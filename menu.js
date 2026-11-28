@@ -3,6 +3,8 @@
    Propre au site Vercel. Quatre boutons ronds remplacent les boutons d'accès de l'en-tête : chacun reprend le logo
    de la pharmacotechnie (le P et sa fleur de gouttes), recoloré selon la page et coiffé d'un accessoire.
    Les images img/menu-*.webp sont tirées de img/logo-p-verre.png : seul le P garde sa couleur.
+   Une cinquième pièce, « Enquête » (sarcelle, laiton, parchemin, une loupe), mène au bloc de l'enquête des brigades,
+   dans la page des Pharmacogames.
    Chaque bouton est un jeton épais qui se retourne en trois dimensions ; sa tranche et son dos sont en verre,
    le dos porte l'accessoire en grand.
    Les boutons du concours et du palmarès n'apparaissent que si leur page existe, c'est-à-dire si le serveur répond.
@@ -19,6 +21,8 @@
     sapin: '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path d="M38.0 -2.0L42.1 7.4L52.3 8.4L44.6 15.1L46.8 25.1L38.0 19.9L29.2 25.1L31.4 15.1L23.7 8.4L33.9 7.4Z" fill="none" stroke="#FFFBF2" stroke-width="7" stroke-linejoin="round"/><path d="M38.0 -2.0L42.1 7.4L52.3 8.4L44.6 15.1L46.8 25.1L38.0 19.9L29.2 25.1L31.4 15.1L23.7 8.4L33.9 7.4Z" fill="#ECD567" stroke="#26076D" stroke-width="2.6" stroke-linejoin="round"/></svg>',
     // un dé roule au pied du P
     pharmacogames: '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><g transform="rotate(12 76 74)"><rect x="60" y="58" width="32" height="32" rx="8" fill="none" stroke="#FFFBF2" stroke-width="7"/><rect x="60" y="58" width="32" height="32" rx="8" fill="#ECD567" stroke="#26076D" stroke-width="2.8"/><circle cx="68" cy="66" r="3.1" fill="#26076D"/><circle cx="84" cy="66" r="3.1" fill="#26076D"/><circle cx="76" cy="74" r="3.1" fill="#26076D"/><circle cx="68" cy="82" r="3.1" fill="#26076D"/><circle cx="84" cy="82" r="3.1" fill="#26076D"/></g></svg>',
+    // une loupe de laiton au pied du P : l'enquête
+    enquete: '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><g transform="rotate(-8 74 72)"><path d="M82 80L93 91" fill="none" stroke="#FFFBF2" stroke-width="14" stroke-linecap="round"/><circle cx="72" cy="70" r="14" fill="none" stroke="#FFFBF2" stroke-width="7"/><path d="M82 80L93 91" fill="none" stroke="#26076D" stroke-width="9" stroke-linecap="round"/><path d="M83.5 81.5L92 90" fill="none" stroke="#C9A24B" stroke-width="4" stroke-linecap="round"/><circle cx="72" cy="70" r="14" fill="#C9A24B" stroke="#26076D" stroke-width="2.8"/><circle cx="72" cy="70" r="9" fill="#DDF1EE" stroke="#26076D" stroke-width="2.2"/><path d="M66.5 67a6.5 6.5 0 0 1 5-3.6" fill="none" stroke="#FFFBF2" stroke-width="2.2" stroke-linecap="round"/></g></svg>',
     // un meeple coiffé d'une charlotte : le joueur
     pharmacomeeple: '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><g transform="translate(58 56) scale(.4)"><path d="M50 4c-9 0-16 7-16 16 0 6 3 11 8 14-14 3-34 12-36 20-1 5 6 14 10 13 6-1 13-6 19-8-3 11-13 26-13 33 0 3 2 4 5 4h16c2 0 3-1 4-3l3-10 3 10c1 2 2 3 4 3h16c3 0 5-1 5-4 0-7-10-22-13-33 6 2 13 7 19 8 4 1 11-8 10-13-2-8-22-17-36-20 5-3 8-8 8-14 0-9-7-16-16-16z" fill="none" stroke="#FFFBF2" stroke-width="22" stroke-linejoin="round"/><path d="M50 4c-9 0-16 7-16 16 0 6 3 11 8 14-14 3-34 12-36 20-1 5 6 14 10 13 6-1 13-6 19-8-3 11-13 26-13 33 0 3 2 4 5 4h16c2 0 3-1 4-3l3-10 3 10c1 2 2 3 4 3h16c3 0 5-1 5-4 0-7-10-22-13-33 6 2 13 7 19 8 4 1 11-8 10-13-2-8-22-17-36-20 5-3 8-8 8-14 0-9-7-16-16-16z" fill="#ECD567" stroke="#26076D" stroke-width="8" stroke-linejoin="round"/><path d="M29 21C23 3 37-9 50-9s27 12 21 30c-13-6-29-6-42 0z" fill="#BFE3F2" stroke="#26076D" stroke-width="7" stroke-linejoin="round"/></g></svg>',
     // le P couronné
@@ -29,6 +33,7 @@
     catalogue: '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><g transform="translate(21 20) scale(.58)"><path d="M50 4c-9 0-16 7-16 16 0 6 3 11 8 14-14 3-34 12-36 20-1 5 6 14 10 13 6-1 13-6 19-8-3 11-13 26-13 33 0 3 2 4 5 4h16c2 0 3-1 4-3l3-10 3 10c1 2 2 3 4 3h16c3 0 5-1 5-4 0-7-10-22-13-33 6 2 13 7 19 8 4 1 11-8 10-13-2-8-22-17-36-20 5-3 8-8 8-14 0-9-7-16-16-16z" fill="#EC7739" stroke="#26076D" stroke-width="7" stroke-linejoin="round"/></g></svg>',
     sapin: '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><rect x="44" y="76" width="12" height="11" rx="2" fill="#A9440F" stroke="#26076D" stroke-width="4"/><path d="M50 20L65 42H58L71 60H62L76 79H24L38 60H29L42 42H35Z" fill="#3E9B76" stroke="#26076D" stroke-width="4" stroke-linejoin="round"/><path d="M50 8L53.2 15.3L61 16.1L55.1 21.3L56.8 29L50 25L43.2 29L44.9 21.3L39 16.1L46.8 15.3Z" fill="#ECD567" stroke="#26076D" stroke-width="3" stroke-linejoin="round"/></svg>',
     pharmacogames: '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><g transform="rotate(12 50 50)"><rect x="26" y="26" width="48" height="48" rx="11" fill="#ECD567" stroke="#26076D" stroke-width="4.5"/><circle cx="38" cy="38" r="4.6" fill="#26076D"/><circle cx="62" cy="38" r="4.6" fill="#26076D"/><circle cx="50" cy="50" r="4.6" fill="#26076D"/><circle cx="38" cy="62" r="4.6" fill="#26076D"/><circle cx="62" cy="62" r="4.6" fill="#26076D"/></g></svg>',
+    enquete: '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><g transform="rotate(-8 50 50)"><path d="M62 62L82 82" fill="none" stroke="#26076D" stroke-width="13" stroke-linecap="round"/><path d="M64 64L81 81" fill="none" stroke="#C9A24B" stroke-width="6.5" stroke-linecap="round"/><circle cx="44" cy="44" r="27" fill="#C9A24B" stroke="#26076D" stroke-width="4"/><circle cx="44" cy="44" r="19" fill="#DDF1EE" stroke="#26076D" stroke-width="3.2"/><path d="M44 31c5 8 8.5 12 8.5 17a8.5 8.5 0 0 1-17 0c0-5 3.5-9 8.5-17z" fill="#EC7739" stroke="#26076D" stroke-width="2.6" stroke-linejoin="round"/><path d="M32 38a13 13 0 0 1 7-7.5" fill="none" stroke="#FFFBF2" stroke-width="3.4" stroke-linecap="round"/></g></svg>',
     pharmacomeeple: '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><g transform="translate(22 26) scale(.56)"><path d="M50 4c-9 0-16 7-16 16 0 6 3 11 8 14-14 3-34 12-36 20-1 5 6 14 10 13 6-1 13-6 19-8-3 11-13 26-13 33 0 3 2 4 5 4h16c2 0 3-1 4-3l3-10 3 10c1 2 2 3 4 3h16c3 0 5-1 5-4 0-7-10-22-13-33 6 2 13 7 19 8 4 1 11-8 10-13-2-8-22-17-36-20 5-3 8-8 8-14 0-9-7-16-16-16z" fill="#ECD567" stroke="#26076D" stroke-width="8" stroke-linejoin="round"/><path d="M29 21C23 3 37-9 50-9s27 12 21 30c-13-6-29-6-42 0z" fill="#BFE3F2" stroke="#26076D" stroke-width="7" stroke-linejoin="round"/></g></svg>',
     vote: '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><g transform="translate(50 54) scale(2)"><path d="M-17 9V-7l8.5 8L0-11l8.5 12L17-7V9z" fill="#ECD567" stroke="#26076D" stroke-width="2.3" stroke-linejoin="round"/><circle cx="-17" cy="-8" r="2.6" fill="#EC7739" stroke="#26076D" stroke-width="1.5"/><circle cx="0" cy="-12" r="2.6" fill="#EC7739" stroke="#26076D" stroke-width="1.5"/><circle cx="17" cy="-8" r="2.6" fill="#EC7739" stroke="#26076D" stroke-width="1.5"/></g></svg>',
   };
@@ -41,7 +46,9 @@
   const PAGES = [
     { id: "catalogue", href: "#", t: "Catalogue", s: n ? n + " jeux à prescrire" : "Les jeux à prescrire", img: "menu-catalogue.webp", fond: "#F59A62" },
     { id: "sapin", href: "#sapin", t: "Sapin de l'Avent", s: "Une dose par jour", sel: "#avent", img: "menu-sapin.webp", fond: "#BFE3C9", pancarte: "En quarantaine", ouvre: "2026-12-01" },
-    { id: "pharmacogames", href: "#pharmacogames", t: "Pharmacogames", s: "Le concours à points", sel: "#pharmacogames", img: "menu-pharmacogames.webp", fond: "#B9A6F0", pancarte: "En attente de libération", ouvre: "2026-12-01" },
+    { id: "pharmacogames", href: "#pharmacogames", t: "Pharmaco\u00ADgames", s: "Le concours à points", sel: "#pharmacogames", img: "menu-pharmacogames.webp", fond: "#B9A6F0", pancarte: "En attente de libération", ouvre: "2026-12-01" },
+    // vers : zone de la page à rejoindre une fois arrivé (le bloc de l'enquête, dessiné plus tard par enquete.js) ; sans elle, on reste en haut des Pharmacogames.
+    { id: "enquete", href: "#pharmacogames", vers: "#egEnquete", t: "Enquête", s: "Par brigade", sel: "#pharmacogames", img: "menu-enquete.webp", fond: "#9CCFCB", pancarte: "Dossier sous scellé", ouvre: "2026-12-01" },
     { id: "vote", href: "#vote", t: "Palmarès", s: "Votez pour votre jeu", sel: "#vote", img: "menu-palmares.webp", fond: "#F2E39A", pancarte: "Jury sous hotte", ouvre: "2026-12-02" },
     // plein : la face est une image entière (autocollant détouré, avec son propre contour), sans logo ni accessoire.
     // haut : pastille à part, en haut à droite de l'en-tête (dans le coin libre sur ordinateur ; sous le titre quand l'écran est trop étroit pour l'aligner avec lui). Elle mène à la fiche d'identification du joueur.
@@ -58,7 +65,7 @@
   const st = document.createElement("style");
   st.textContent = `
 .hero .avgo{display:none!important}
-.pm{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 10px;max-width:640px;margin:24px 0 0}
+.pm{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px 10px;max-width:740px;margin:24px 0 0}
 .pm a{display:grid;justify-items:center;align-content:start;gap:7px;min-width:0;text-align:center;color:var(--on-bg);text-decoration:none;-webkit-tap-highlight-color:transparent}
 .pm-d{position:relative;display:block;width:86px;height:86px;border-radius:50%;perspective:520px;transition:transform .12s}
 .pm-o{position:absolute;inset:0;display:block;border-radius:50%;background:var(--shadow);transform:translate(4px,4px);transition:transform .12s}
@@ -85,7 +92,7 @@
 .pm a:active .pm-o{transform:translate(-1px,-1px)}
 .pm a:focus-visible{outline:0}
 .pm a:focus-visible .pm-d{outline:3px solid var(--focus);outline-offset:4px}
-.pm-s{display:block;margin-top:3px;padding:3px 8px 4px;background:var(--li);color:#26076D;border:2px solid var(--line);border-radius:8px;box-shadow:2px 2px 0 var(--shadow);font:600 .64rem/1.2 var(--mono);font-style:normal;letter-spacing:.03em;text-transform:uppercase;transform:rotate(-4deg);transform-origin:50% 0;animation:pmPend 2.6s ease-in-out infinite}
+.pm-s{display:block;box-sizing:border-box;max-width:calc(100% - 14px);margin-top:3px;padding:3px 8px 4px;background:var(--li);color:#26076D;border:2px solid var(--line);border-radius:8px;box-shadow:2px 2px 0 var(--shadow);font:600 .64rem/1.2 var(--mono);font-style:normal;letter-spacing:.03em;text-transform:uppercase;transform:rotate(-4deg);transform-origin:50% 0;animation:pmPend 2.6s ease-in-out infinite}
 .pm a:nth-child(odd) .pm-s{transform:rotate(3deg);animation-delay:-1.3s}
 .pm-s i{display:block;font-style:normal;font-weight:500;font-size:.9em;text-transform:none;letter-spacing:0}
 @keyframes pmPend{0%,100%{rotate:-2deg}50%{rotate:2deg}}
@@ -118,14 +125,15 @@
 @keyframes pmFleches{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.pm-qd svg{animation:none}}
 @media(min-width:861px){.pm.pm-haut{position:absolute;z-index:2;top:30px;right:22px;margin:0}}
-@media(min-width:861px) and (max-width:1100px){.pm:not(.pm-haut) b{padding:2px 3px;font-size:.68rem}.pm:not(.pm-haut) small,.pm:not(.pm-haut) .pm-s i{display:none}.pm:not(.pm-haut) .pm-s{max-width:74px;padding:2px 4px 3px;font-size:.56rem}}
+@media(min-width:861px) and (max-width:1100px){.pm:not(.pm-haut) .pm-d{width:68px;height:68px}.pm:not(.pm-haut) b{padding:2px 3px;font-size:.62rem;white-space:normal;hyphens:manual}.pm:not(.pm-haut) small,.pm:not(.pm-haut) .pm-s i{display:none}.pm:not(.pm-haut) .pm-s{max-width:70px;padding:2px 4px 3px;font-size:.54rem}}
+@media(min-width:1101px) and (max-width:1279px){.pm:not(.pm-haut) b{padding:2px 4px;font-size:.84rem}.pm:not(.pm-haut) small{font-size:.58rem}}
 .pm a[hidden]{display:none}
-@media(max-width:720px){.pm{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px;max-width:420px}}
+@media(max-width:720px){.pm{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 10px;max-width:480px}}
 @media(max-width:360px){.pm b{font-size:.86rem;padding:2px 6px}}
 /* Téléphone : haut de page resserré, les quatre jetons sur une ligne, sans sous-titre ni motif sous « Bientôt disponible » ;
    encadrés d'introduction et de citation (index.html) en texte plus petit et marges réduites. */
-@media(max-width:560px){.hero .hero-in{padding-top:18px;padding-bottom:18px;gap:10px 34px}.hero .lead{margin-top:12px;padding:8px 11px;border-width:2.5px;box-shadow:4px 4px 0 var(--shadow);font-size:.84rem;line-height:1.4}.hero .pensee{margin-top:10px;padding:7px 11px 8px;border-width:2.5px;box-shadow:4px 4px 0 var(--shadow)}.hero .pensee figcaption{font-size:.68rem}.hero .pensee blockquote{margin-top:3px;font-size:.9rem;line-height:1.25}.hero .pensee .src{margin-top:3px;font-size:.74rem}.hero .pensee .src a{font-size:.68rem}.pm{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 6px;max-width:none;margin-top:18px}.pm a{gap:5px}.pm-d{width:62px;height:62px}.pm b{padding:1px 4px;font-size:.66rem;line-height:1.15}.pm small{display:none}.pm-s{max-width:66px;margin-top:1px;padding:2px 4px 3px;font-size:.5rem;letter-spacing:0;border-width:1.5px;border-radius:6px}.pm-s i{display:none}.ind{padding-top:14px}.pm.pm-haut{margin:12px 0 0}.pm-haut a{column-gap:10px}.pm-haut .pm-d{width:50px;height:50px}.pm-haut b{font-size:.84rem}.pm-haut .pm-s{max-width:none}}
-@media(max-width:350px){.pm{gap:8px 3px}.pm-d{width:56px;height:56px}.pm b{font-size:.56rem;padding:1px 2px}.pm-haut .pm-d{width:50px;height:50px}.pm-haut b{font-size:.84rem;padding:1px 0 1px 4px}}
+@media(max-width:560px){.hero .hero-in{padding-top:18px;padding-bottom:18px;gap:10px 34px}.hero .lead{margin-top:12px;padding:8px 11px;border-width:2.5px;box-shadow:4px 4px 0 var(--shadow);font-size:.84rem;line-height:1.4}.hero .pensee{margin-top:10px;padding:7px 11px 8px;border-width:2.5px;box-shadow:4px 4px 0 var(--shadow)}.hero .pensee figcaption{font-size:.68rem}.hero .pensee blockquote{margin-top:3px;font-size:.9rem;line-height:1.25}.hero .pensee .src{margin-top:3px;font-size:.74rem}.hero .pensee .src a{font-size:.68rem}.pm{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 3px;max-width:none;margin-top:18px}.pm a{gap:5px}.pm-d{width:56px;height:56px}.pm:not(.pm-haut) b{padding:1px 2px;font-size:.58rem;line-height:1.15;white-space:normal;hyphens:manual}.pm small{display:none}.pm-s{max-width:62px;margin-top:1px;padding:2px 3px 3px;font-size:.5rem;letter-spacing:0;border-width:1.5px;border-radius:6px}.pm-s i{display:none}.ind{padding-top:14px}.pm.pm-haut{margin:12px 0 0}.pm-haut a{column-gap:10px}.pm-haut .pm-d{width:50px;height:50px}.pm-haut b{font-size:.84rem}.pm-haut .pm-s{max-width:none}}
+@media(max-width:350px){.pm{gap:8px 2px}.pm-d{width:50px;height:50px}.pm:not(.pm-haut) b{font-size:.52rem;padding:1px}.pm-s{max-width:54px;font-size:.46rem}.pm-haut .pm-d{width:50px;height:50px}.pm-haut b{font-size:.84rem;padding:1px 0 1px 4px}}
 /* Lucioles derrière le sapin de l'Avent : calque posé dans .adv-body, sur la case du sapin, au-dessus de l'image de décor
    et sous le dessin du sapin. Ajout pur : rien n'est retiré, rien ne capte les clics. */
 .adv-body{position:relative}
@@ -141,7 +149,7 @@
 
   const nav = document.createElement("nav");
   nav.className = "pm";
-  nav.setAttribute("aria-label", "Les quatre pages du site");
+  nav.setAttribute("aria-label", "Les pages du site");
   const bouton = p => '<a href="' + p.href + '" data-page="' + p.id + '"' + (p.sel && !q(p.sel) ? ' class="att"' : "") + '><span class="pm-d" style="--fond:' + p.fond + '">'
     + '<span class="pm-o"></span><span class="pm-j"><span class="pm-f' + (p.plein ? " plein" : "") + '"><img src="img/' + p.img + '" alt="" width="224" height="224" decoding="async">' + (p.plein ? "" : PLUS[p.id]) + "</span>" + TRANCHE
     + '<span class="pm-v" style="--fond:' + p.fond + '">' + DOS[p.id] + "</span></span></span><b>" + p.t + "</b><small>" + p.s + "</small>" + (attendu(p) ? '<em class="pm-s">' + (p.pancarte || "Bientôt disponible") + (p.bientot ? "<i>" + p.bientot + "</i>" : "") + "</em>" : "") + (signale(p) ? '<em class="pm-go">' + p.appel + ' <i aria-hidden="true">➜</i></em>' : "") + "</a>";
@@ -214,6 +222,25 @@
       e.preventDefault();
       clearTimeout(attente);
       attente = setTimeout(() => a.click(), 800);
+    });
+  });
+  // Pièce « Enquête » : une fois la page des Pharmacogames affichée, on descend jusqu'au bloc de l'enquête dès qu'il est dessiné
+  // (il n'existe que pour un joueur identifié, à partir de l'amorce). Sans lui, on reste en haut de la page. Le joueur qui
+  // touche l'écran, la molette ou le clavier entre-temps garde la main : on n'insiste pas.
+  let visee = 0;
+  const lacher = () => { clearInterval(visee); visee = 0; };
+  ["wheel", "touchstart", "keydown"].forEach(t => window.addEventListener(t, e => { if (visee && e.isTrusted) lacher(); }, { passive: true }));
+  PAGES.filter(p => p.vers).forEach(p => {
+    const a = liens.find(l => l.dataset.page === p.id);
+    if (a) a.addEventListener("click", e => {
+      if (e.defaultPrevented) return; // premier temps du clic : le jeton tourne, la navigation suit
+      lacher();
+      let n = 0;
+      visee = setInterval(() => {
+        const c = q(p.vers);
+        if (location.hash !== p.href || ++n > 30) return lacher();
+        if (c && !c.hidden && c.offsetHeight > 40) { lacher(); c.scrollIntoView({ block: "start", behavior: calme.matches ? "auto" : "smooth" }); }
+      }, 200);
     });
   });
   // Les pages du vote et du concours arrivent après la réponse du serveur : leur bouton se montre à ce moment-là.
