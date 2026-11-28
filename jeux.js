@@ -3017,7 +3017,7 @@
 
   /* ----- Repère [etageres] : le jeu de plateformes ----- */
   /* --- Les étagères de la réserve : le cœur --- */
-  // Un rayonnage de cinq niveaux à plat, percés de vides, reliés par des escabeaux. Le préparateur part du sol et va chercher
+  // Un rayonnage de cinq niveaux à plat, percés de vides, reliés par des élévateurs à ciseaux. Le préparateur part du sol et va chercher
   // le lot urgent tout en haut ; il le livre, repart d'en bas, et recommence. L'étiqueteuse du dernier rayon lâche des bobines
   // d'étiquettes et des rouleaux de film qui roulent, tombent par les vides et rebondissent sur les montants.
   // Réglages étalonnés par simulation (node outils/etalon-etageres.js) : ils fixent la difficulté.
@@ -3025,14 +3025,14 @@
   const E_PAS = 1 / 120, E_XG = 16, E_XD = 344, E_RB = 9, E_PRISE = 12, E_TAMPON = 0.12;
   const E_NIV = [418, 346, 274, 202, 130];                                  // hauteur du plancher de chaque niveau, du sol au dernier rayon
   const E_VIDES = [[], [[16, 52], [308, 344]], [[165, 195]], [[56, 86], [290, 320]], [[196, 226]]];   // les vides de chaque niveau
-  const E_ESC = [[130, 230], [84, 276], [110, 250], [150]];                 // les escabeaux qui partent de chaque niveau
+  const E_ESC = [[130, 230], [84, 276], [110, 250], [150]];                 // les élévateurs qui partent de chaque niveau
   const E_LOT = 306, E_SOURCE = 72, E_MUR = 62, E_DEPART = 180;
   const eVide = (niv, x, marge) => E_VIDES[niv].some(v => x > v[0] + marge && x < v[1] - marge);
   function creerEtageres(graine) {
     let a = graine || 20261222;
     const h = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     return { t: 0, acc: 0, h, j: { x: E_DEPART, y: E_NIV[0], vy: 0, niv: 0, bas: 0, etat: "sol", vu: 1, pas: 0 }, cmd: { gx: 0, gy: 0 }, saute: 0, bobines: [], prochaine: 1,
-      points: 0, haut: 0, lots: 0, etages: 0, chocs: 0, perdu: 0, etourdi: 0, abri: 0, msg: "", msgT: -9, gainT: -9, gain: 0, chocT: -9, livreT: -9, fini: false };
+      points: 0, haut: 0, lots: 0, etages: 0, chocs: 0, perdu: 0, touche: false, serie: 0, serieMax: 0, propres: 0, propreT: -9, etourdi: 0, abri: 0, msg: "", msgT: -9, gainT: -9, gain: 0, chocT: -9, livreT: -9, fini: false };
   }
   // Un niveau gagné ne compte qu'une fois par montée : retomber puis remonter ne rapporte rien.
   function eGagner(s) {
@@ -3073,7 +3073,7 @@
     const libre = s.etourdi <= 0, gx = libre ? s.cmd.gx : 0, gy = libre ? s.cmd.gy : 0;
     const marcher = () => { j.x = borne(j.x + gx * RE.marche * dt, (j.y <= E_NIV[4] + 30 ? E_MUR : E_XG) + 8, E_XD - 8); if (gx) { j.vu = gx; j.pas += dt; } };
     if (j.etat === "sol") {
-      // L'escabeau se prend en poussant vers le haut (ou vers le bas, du rayon du dessus) quand on est à son pied.
+      // L'élévateur se prend en poussant vers le haut (ou vers le bas, du rayon du dessus) quand on est à son pied.
       const liste = gy < 0 ? E_ESC[j.niv] : gy > 0 ? E_ESC[j.niv - 1] : null, ex = liste && liste.find(x => Math.abs(x - j.x) <= E_PRISE);
       if (ex !== undefined && ex !== null) { j.etat = "esc"; j.x = ex; j.bas = gy < 0 ? j.niv : j.niv - 1; }
       else {
@@ -3083,6 +3083,9 @@
         else if (j.niv === 4 && Math.abs(j.x - E_LOT) < 12) {
           // Lot livré : il part par le passe-plat, le préparateur repart d'en bas pour le suivant.
           s.lots++; s.points += RE.lot; s.haut = 0; s.livreT = s.t; s.msg = "Lot urgent livré ! +" + RE.lot; s.msgT = s.t;
+          // Livré sans avoir reçu de bobine depuis le départ : la série sans faute s'allonge (affichage seulement, pas de points).
+          if (!s.touche) { s.serie++; s.propres++; s.serieMax = Math.max(s.serieMax, s.serie); s.propreT = s.t; }
+          s.touche = false;
           j.x = E_DEPART; j.y = E_NIV[0]; j.niv = 0; j.vu = 1; s.abri = Math.max(s.abri, 1);
         }
       }
@@ -3101,7 +3104,7 @@
     if (s.abri <= 0) for (const b of s.bobines) {
       if (Math.abs(b.x - j.x) >= 13 || Math.abs(b.y - (j.y - 13)) >= 20) continue;
       const perte = Math.min(RE.amende, s.points);
-      s.chocs++; s.points -= perte; s.perdu += perte; s.etourdi = RE.etourdi; s.abri = RE.etourdi + RE.abri; s.chocT = s.t;
+      s.chocs++; s.touche = true; s.serie = 0; s.points -= perte; s.perdu += perte; s.etourdi = RE.etourdi; s.abri = RE.etourdi + RE.abri; s.chocT = s.t;
       s.msg = (b.film ? "Rouleau de film !" : "Bobine d'étiquettes !") + (perte ? " −" + perte : ""); s.msgT = s.t;
       break;
     }
@@ -3113,7 +3116,7 @@
   function etageres(el, opt) {
     const duree = opt.duree || 60, HE = 540, { cv, ctx, liberer } = monter(el, HE);
     cv.style.touchAction = "none";
-    cv.setAttribute("aria-label", "Les étagères de la réserve. Flèches ou Z, Q, S, D pour marcher et prendre les escabeaux, Espace pour sauter. Au doigt : la croix à gauche pour se déplacer, le bouton Saut à droite. Montez chercher le lot urgent tout en haut en évitant les bobines.");
+    cv.setAttribute("aria-label", "Les étagères de la réserve. Flèches ou Z, Q, S, D pour marcher et prendre les élévateurs, Espace pour sauter. Au doigt : la croix à gauche pour se déplacer, le bouton Saut à droite. Montez chercher le lot urgent tout en haut en évitant les bobines.");
     const s = creerEtageres(), media = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = media("(pointer: coarse)"), calme = media("(prefers-reduced-motion: reduce)");
     const PX = 80, PY = 486, SX = 284, SY = 486, BANDE = 430;
     const touches = new Set(), doigts = new Map();
@@ -3149,117 +3152,228 @@
     };
     // Le logo de la pharmacotechnie, sur le flanc de tout ce qui roule.
     const logo = new Image(); logo.src = api._logo;
-    // Le stock de la réserve, au fond des rayons, en teintes pâles et sans contour pour ne pas se confondre avec le jeu :
-    // [genre, x, niveau, largeur, hauteur]. Placé à la main, hors des vides et des escabeaux.
+    // Une réserve en relief : la profondeur fuit vers le haut et la droite (DX, DY). Chaque volume a sa façade, son dessus
+    // plus clair et son flanc plus sombre ; la lumière vient des néons, en haut. Palette : acier laqué, lino, carton.
+    const DX = 8, DY = -6;
+    const ACIER = "#EEF1F7", ACIER_F = "#BCC5D8", ACIER_O = "#8E99B3", LINO = "#CBDDD8", LINO_O = "#AFC6C0", BLANC = "#FBFAF6";
+    const quad = (coul, x1, y1, x2, y2, x3, y3, x4, y4) => { ctx.fillStyle = coul; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.lineTo(x4, y4); ctx.closePath(); ctx.fill(); };
+    function caisse(x, y, l, h, face, dessus, flanc, p) {
+      const dx = DX * (p || 0.6), dy = DY * (p || 0.6);
+      quad(flanc, x + l, y, x + l + dx, y + dy, x + l + dx, y - h + dy, x + l, y - h);
+      quad(dessus, x, y - h, x + l, y - h, x + l + dx, y - h + dy, x + dx, y - h + dy);
+      ctx.fillStyle = face; ctx.fillRect(x, y - h, l, h);
+    }
+    const ombre = (x, y, rx, ry, a) => { ctx.fillStyle = "rgba(38,7,109," + (a || 0.2) + ")"; ctx.beginPath(); ctx.ellipse(x, y, rx, ry || rx * 0.28, 0, 0, 6.3); ctx.fill(); };
+    // Le stock, posé au fond des rayons : [genre, x, niveau, largeur, hauteur]. Sans contour, pour ne pas se confondre avec le jeu.
     const STOCK = [
-      ["palette", 56, 0, 50, 34], ["bac", 158, 0, 44, 22], ["cartons", 254, 0, 44, 30],
-      ["cartons", 96, 1, 20, 22], ["flacons", 150, 1, 62, 22], ["bac", 244, 1, 20, 16],
-      ["bac", 22, 2, 44, 20], ["boites", 126, 2, 34, 30], ["flacons", 200, 2, 30, 20], ["cartons", 294, 2, 44, 34],
-      ["boites", 20, 3, 30, 34], ["flacons", 168, 3, 30, 22], ["bac", 204, 3, 30, 18], ["boites", 324, 3, 16, 26],
+      ["palette", 54, 0, 50, 36], ["bac", 158, 0, 42, 20], ["cartons", 254, 0, 44, 30],
+      ["cartons", 98, 1, 20, 22], ["flacons", 150, 1, 60, 24], ["bac", 244, 1, 20, 15],
+      ["bac", 24, 2, 40, 19], ["boites", 126, 2, 32, 30], ["flacons", 202, 2, 30, 22], ["cartons", 294, 2, 40, 34],
+      ["boites", 22, 3, 26, 34], ["flacons", 170, 3, 26, 24], ["bac", 206, 3, 26, 17], ["boites", 325, 3, 12, 26],
       ["poches", 126, 2, 36, 0], ["poches", 262, 3, 24, 0]];
-    const LAMPES = [R, Y, G, B, P, O];
+    const LAMPES = [R, Y, G, B, P, O], CAPS = [O, G, P, Y, B];
     function objet(genre, x, y, l, ht) {
-      const kraft = "rgba(205,160,110,.5)", ruban = "rgba(160,115,70,.45)", verre = "rgba(38,7,109,.13)", blanc = "rgba(255,255,255,.85)";
       if (genre === "palette" || genre === "cartons") {
-        if (genre === "palette") { ctx.fillStyle = ruban; ctx.fillRect(x - 3, y - 5, l + 6, 2.5); for (let i = 0; i < 3; i++) ctx.fillRect(x - 3 + i * (l + 1) / 2, y - 2.5, 5, 2.5); y -= 5; ht -= 5; }
-        const n = l > 30 ? 2 : 1, lc = l / n;
-        for (let i = 0; i < n; i++) {
-          const h = ht * (i ? 0.72 : 1), cx = x + i * lc;
-          ctx.fillStyle = kraft; ctx.beginPath(); ctx.roundRect(cx + 0.5, y - h, lc - 1, h, 1.5); ctx.fill();
-          ctx.fillStyle = ruban; ctx.fillRect(cx + lc / 2 - 1.5, y - h, 3, h);
-          ctx.fillStyle = blanc; ctx.fillRect(cx + 3, y - h * 0.62, lc * 0.34, 5);
+        if (genre === "palette") {                                         // la palette de bois sous ses cartons
+          caisse(x - 3, y, l + 6, 2.5, "#B8946A", "#D2B48C", "#9C7B55"); caisse(x - 3, y - 2.5, l + 6, 2.5, "#C9A77E", "#DEC29C", "#A8875F");
+          ctx.fillStyle = "rgba(38,7,109,.35)"; ctx.fillRect(x + 6, y - 2.5, 13, 2.5); ctx.fillRect(x + l - 16, y - 2.5, 13, 2.5);
+          y -= 5; ht -= 5;
         }
-      } else if (genre === "bac") {                                        // le bac gerbable bleu et son porte-étiquette
-        ctx.fillStyle = "rgba(143,199,232,.6)"; ctx.beginPath(); ctx.moveTo(x, y - ht); ctx.lineTo(x + l, y - ht); ctx.lineTo(x + l - 3, y); ctx.lineTo(x + 3, y); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = "rgba(90,150,200,.45)"; ctx.fillRect(x - 1, y - ht - 2.5, l + 2, 3);
-        ctx.fillStyle = blanc; ctx.fillRect(x + l / 2 - 6, y - ht * 0.6, 12, 5);
-      } else if (genre === "flacons") {                                    // une rangée de flacons, capsules de couleur
-        const n = Math.max(2, Math.round(l / 11)), lf = l / n, caps = [O, G, P, Y, B];
+        const n = l > 30 ? 2 : 1, lc = l / n;
+        for (let i = n - 1; i >= 0; i--) {
+          const h = ht * (i ? 0.72 : 1), cx = x + i * lc;
+          caisse(cx + 0.5, y, lc - 1.5, h, "#D8BA93", "#EAD3B2", "#BB9B74");
+          ctx.fillStyle = "#C6A57C"; ctx.fillRect(cx + lc / 2 - 2, y - h, 3, h);                       // le ruban adhésif
+          quad("#D6BC98", cx + lc / 2 - 2, y - h, cx + lc / 2 + 1, y - h, cx + lc / 2 + 1 + DX * 0.6, y - h + DY * 0.6, cx + lc / 2 - 2 + DX * 0.6, y - h + DY * 0.6);
+          ctx.fillStyle = BLANC; ctx.fillRect(cx + 2.5, y - h * 0.66, lc * 0.36, 6);
+          ctx.fillStyle = "rgba(38,7,109,.35)"; ctx.fillRect(cx + 3.5, y - h * 0.66 + 1.5, lc * 0.36 - 2, 1); ctx.fillRect(cx + 3.5, y - h * 0.66 + 3.5, lc * 0.2, 1);
+        }
+      } else if (genre === "bac") {                                        // le bac gerbable bleu, ouvert, et son porte-étiquette
+        const dx = DX * 0.6, dy = DY * 0.6;
+        quad("#84B4D0", x + l, y - ht, x + l + dx, y - ht + dy, x + l + dx - 2, y + dy, x + l - 3, y);
+        quad("#5F93B3", x, y - ht, x + l, y - ht, x + l + dx, y - ht + dy, x + dx, y - ht + dy);
+        quad("#A9D0E8", x, y - ht, x + l, y - ht, x + l - 3, y, x + 3, y);
+        ctx.fillStyle = "#C6E2F2"; ctx.fillRect(x - 1, y - ht - 1, l + 2, 2.6);
+        ctx.fillStyle = BLANC; ctx.fillRect(x + l / 2 - 6.5, y - ht * 0.62, 13, 5.5);
+        ctx.fillStyle = "rgba(38,7,109,.35)"; ctx.fillRect(x + l / 2 - 5, y - ht * 0.62 + 2, 8, 1);
+      } else if (genre === "flacons") {                                    // une rangée de flacons de verre, capsules de couleur
+        const n = Math.max(2, Math.round(l / 10)), lf = l / n;
         for (let i = 0; i < n; i++) {
-          const fx = x + i * lf, h = ht * (i % 3 === 1 ? 0.8 : 1);
-          ctx.fillStyle = verre; ctx.beginPath(); ctx.roundRect(fx + 1, y - h + 5, lf - 2, h - 5, 2); ctx.rect(fx + lf / 2 - 2, y - h + 2, 4, 3); ctx.fill();
-          ctx.globalAlpha = 0.55; ctx.fillStyle = caps[i % caps.length]; ctx.fillRect(fx + lf / 2 - 3, y - h, 6, 2.5); ctx.globalAlpha = 1;
-          ctx.fillStyle = blanc; ctx.fillRect(fx + 2, y - h * 0.55, lf - 4, 4.5);
+          const fx = x + i * lf, h = ht * (i % 3 === 1 ? 0.82 : 1), w = lf - 2;
+          const g = ctx.createLinearGradient(fx + 1, 0, fx + 1 + w, 0); g.addColorStop(0, "#C9C5DF"); g.addColorStop(0.3, "#F4F3FA"); g.addColorStop(1, "#B5B0D0");
+          ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(fx + 1, y - h + 6, w, h - 6, [3, 3, 1.5, 1.5]); ctx.rect(fx + lf / 2 - 2, y - h + 2.5, 4, 4); ctx.fill();
+          ctx.globalAlpha = 0.5; ctx.fillStyle = CAPS[(i + l) % CAPS.length]; ctx.fillRect(fx + 1.6, y - h * 0.42, w - 1.2, h * 0.42 - 1.5); ctx.globalAlpha = 1;   // la solution
+          ctx.fillStyle = CAPS[i % CAPS.length]; ctx.beginPath(); ctx.roundRect(fx + lf / 2 - 3, y - h, 6, 3.2, 1); ctx.fill();
+          ctx.fillStyle = BLANC; ctx.fillRect(fx + 1.6, y - h * 0.68, w - 1.2, 5);
         }
       } else if (genre === "boites") {                                     // des boîtes de médicaments empilées, à croix verte
         const etages = Math.max(2, Math.round(ht / 9)), he = ht / etages;
         for (let i = 0; i < etages; i++) {
-          const d = i % 2 ? 2 : 0;
-          ctx.fillStyle = i % 2 ? "rgba(229,180,217,.5)" : "rgba(255,255,255,.9)"; ctx.beginPath(); ctx.roundRect(x + d, y - (i + 1) * he + 0.6, l - 2 - d, he - 1.2, 1.2); ctx.fill();
-          ctx.fillStyle = "rgba(62,155,118,.55)"; ctx.fillRect(x + d + 3, y - (i + 0.5) * he - 0.8, 5, 1.6); ctx.fillRect(x + d + 4.7, y - (i + 0.5) * he - 2.5, 1.6, 5);
+          const d = i % 2 ? 2 : 0, rose = i % 2, by = y - i * he;
+          caisse(x + d, by, l - 3 - d, he - 0.8, rose ? "#EBCDE2" : BLANC, rose ? "#F5E1EE" : "#FFFFFF", rose ? "#D3B0C8" : "#DAD7E6");
+          ctx.fillStyle = "#6FB896"; ctx.fillRect(x + d + 2.5, by - he / 2 - 1.2, 5, 1.6); ctx.fillRect(x + d + 4.2, by - he / 2 - 2.9, 1.6, 5);
         }
       } else {                                                             // des poches de perfusion suspendues sous le rayon du dessus
         const n = Math.max(1, Math.round(l / 12));
         for (let i = 0; i < n; i++) {
-          const px = x + 6 + i * 12, py = y + 7;
-          ctx.strokeStyle = "rgba(38,7,109,.2)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + 5); ctx.moveTo(px, py + 23); ctx.lineTo(px, py + 29); ctx.stroke();
-          ctx.fillStyle = "rgba(143,199,232,.32)"; ctx.beginPath(); ctx.roundRect(px - 4.5, py + 5, 9, 18, 3); ctx.fill();
-          ctx.fillStyle = i % 2 ? "rgba(236,213,103,.6)" : "rgba(143,199,232,.6)"; ctx.beginPath(); ctx.roundRect(px - 4.5, py + 13, 9, 10, [0, 0, 3, 3]); ctx.fill();
-          ctx.fillStyle = blanc; ctx.fillRect(px - 3, py + 8, 6, 3.5);
+          const px = x + 6 + i * 12, py = y + 8;
+          ctx.strokeStyle = "rgba(38,7,109,.3)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(px, py - 2); ctx.lineTo(px, py + 5); ctx.moveTo(px, py + 24); ctx.lineTo(px, py + 30); ctx.stroke();
+          const g = ctx.createLinearGradient(px - 5, 0, px + 5, 0); g.addColorStop(0, "#BFDDEE"); g.addColorStop(0.35, "#F2FAFD"); g.addColorStop(1, "#A7CDE3");
+          ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(px - 5, py + 5, 10, 19, 3.5); ctx.fill();
+          ctx.globalAlpha = 0.6; ctx.fillStyle = i % 2 ? Y : B; ctx.beginPath(); ctx.roundRect(px - 5, py + 13, 10, 11, [0, 0, 3.5, 3.5]); ctx.fill(); ctx.globalAlpha = 1;
+          ctx.fillStyle = BLANC; ctx.fillRect(px - 3.2, py + 8, 6.4, 3.6);
         }
       }
     }
-    function decor() {
-      // Le mur carrelé de la réserve, sa plaque, son thermomètre de contrôle et, Noël oblige, une guirlande.
-      ctx.fillStyle = "#EDEAF6"; ctx.fillRect(0, 39, W, BANDE - 39);
-      ctx.strokeStyle = "rgba(38,7,109,.045)"; ctx.lineWidth = 1; ctx.beginPath();
-      for (let x = 36; x < W; x += 36) { ctx.moveTo(x, 39); ctx.lineTo(x, E_NIV[0]); }
-      for (let y = 58; y < E_NIV[0]; y += 36) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+    // Les élévateurs à ciseaux : la plate-forme suit le préparateur, puis redescend seule. Clé « niveau:x ».
+    const levees = {};
+    function elevateur(n, ex, dt) {
+      const j = s.j, cle = n + ":" + ex, monte = j.etat === "esc" && j.bas === n && j.x === ex, y0 = E_NIV[n];
+      let h = levees[cle] || 0;
+      h = monte ? y0 - j.y : Math.max(0, h - 260 * dt);
+      levees[cle] = h;
+      const yp = y0 - h;
+      if (h > 3) {                                                         // les ciseaux, trois étages
+        for (const [coul, ep] of [[N, 4.6], ["#F0C63E", 2.2]]) {
+          ctx.strokeStyle = coul; ctx.lineWidth = ep; ctx.lineCap = "round"; ctx.beginPath();
+          for (let k = 0; k < 3; k++) { const a = y0 - h * k / 3, b = y0 - h * (k + 1) / 3; ctx.moveTo(ex - 9, a); ctx.lineTo(ex + 9, b); ctx.moveTo(ex + 9, a); ctx.lineTo(ex - 9, b); }
+          ctx.stroke();
+        }
+        ctx.fillStyle = N; for (let k = 1; k < 3; k++) { ctx.beginPath(); ctx.arc(ex, y0 - h * (k - 0.5) / 3, 1.6, 0, 6.3); ctx.fill(); }
+        ombre(ex, y0 + 1.5, 13, 2.6, 0.22);
+      }
+      // La plate-forme : un plateau jaune de sécurité, bord rayé, sous les pieds.
+      trait(ctx, 1.8);
+      quad("#F7DE7A", ex - 12, yp, ex + 12, yp, ex + 12 + DX * 0.5, yp + DY * 0.5, ex - 12 + DX * 0.5, yp + DY * 0.5); ctx.stroke();
+      ctx.fillStyle = "#F0C63E"; ctx.beginPath(); ctx.rect(ex - 12, yp, 24, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = N; for (let k = 0; k < 4; k++) quad(N, ex - 10 + k * 6, yp + 0.9, ex - 7 + k * 6, yp + 0.9, ex - 9 + k * 6, yp + 4.1, ex - 12 + k * 6, yp + 4.1);
+      if (h <= 3 && !clos) {                                               // au repos : la flèche d'appel
+        const k = calme ? 0 : Math.sin(s.t * 5 + ex) * 1.5;
+        ctx.fillStyle = "rgba(38,7,109,.55)"; ctx.beginPath(); ctx.moveTo(ex, yp - 17 + k); ctx.lineTo(ex - 5, yp - 10 + k); ctx.lineTo(ex + 5, yp - 10 + k); ctx.closePath(); ctx.fill();
+      }
+    }
+    function rayon(n) {
+      const y = E_NIV[n];
+      let x = E_XG;
+      for (const v of E_VIDES[n].concat([[E_XD, E_XD]])) {
+        const l = v[0] - x;
+        if (l > 0) {
+          const g = ctx.createLinearGradient(0, y + 6, 0, y + 22); g.addColorStop(0, "rgba(38,7,109,.2)"); g.addColorStop(1, "rgba(38,7,109,0)");
+          ctx.fillStyle = g; ctx.fillRect(x + 3, y + 6, l + DX - 3, 16);                                // l'ombre portée sur le mur
+          trait(ctx, 1.7);
+          quad(ACIER_O, x + l, y, x + l + DX, y + DY, x + l + DX, y + DY + 6, x + l, y + 6); ctx.stroke();
+          quad(ACIER, x, y, x + l, y, x + l + DX, y + DY, x + DX, y + DY); ctx.stroke();
+          ctx.fillStyle = ACIER_F; ctx.beginPath(); ctx.rect(x, y, l, 6); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fillRect(x + 1, y + 0.9, l - 2, 1.2);
+          for (let t = x + 9; t < x + l - 12; t += 27) { ctx.fillStyle = BLANC; ctx.fillRect(t, y + 2.4, 11, 2.8); ctx.fillStyle = CAPS[Math.round(t) % 5]; ctx.fillRect(t, y + 2.4, 2.2, 2.8); }   // les porte-étiquettes
+        }
+        x = v[1];
+      }
+    }
+    function decor(dt) {
+      // Le mur du fond sous les néons, le lino, la plaque, le thermomètre de contrôle et, Noël oblige, une guirlande.
+      const fete = !clos && s.t - s.propreT < 1.5, sol = E_NIV[0];
+      const mur = ctx.createLinearGradient(0, 39, 0, sol); mur.addColorStop(0, "#F6F4FA"); mur.addColorStop(1, "#D6D2E6");
+      ctx.fillStyle = mur; ctx.fillRect(0, 39, W, sol - 39);
+      ctx.strokeStyle = "rgba(38,7,109,.05)"; ctx.lineWidth = 1; ctx.beginPath();
+      for (let x = 36; x < W; x += 36) { ctx.moveTo(x, 39); ctx.lineTo(x, sol - 12); }
+      for (let y = 58; y < sol - 12; y += 36) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
       ctx.stroke();
+      for (const lx of [96, 268]) { const g = ctx.createRadialGradient(lx, 44, 4, lx, 44, 150); g.addColorStop(0, "rgba(255,255,255,.75)"); g.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = g; ctx.fillRect(0, 39, W, 200); }
+      // Le sol : un lino en perspective, sa plinthe, puis le nez de dalle.
+      quad(LINO, 0, sol + DY * 2, W, sol + DY * 2, W, sol, 0, sol);
+      ctx.fillStyle = "#B9B4CF"; ctx.fillRect(0, sol + DY * 2 - 3, W, 3);
+      ctx.strokeStyle = LINO_O; ctx.lineWidth = 1; ctx.beginPath(); for (let x = -20; x < W; x += 30) { ctx.moveTo(x, sol); ctx.lineTo(x + DX * 2, sol + DY * 2); } ctx.stroke();
+      ctx.fillStyle = N; ctx.fillRect(0, sol, W, BANDE - sol);
+      ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.fillRect(0, sol, W, 1.5);
       ctx.fillStyle = "rgba(38,7,109,.1)"; ctx.beginPath(); ctx.roundRect(88, 80, 100, 15, 4); ctx.fill();
-      texte(ctx, "RÉSERVE · 15-25 °C", 138, 88, 8, "rgba(38,7,109,.5)");
-      ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.beginPath(); ctx.roundRect(232, 76, 9, 26, 4.5); ctx.fill();
-      ctx.fillStyle = "rgba(216,64,43,.55)"; ctx.beginPath(); ctx.roundRect(235, 88, 3, 11, 1.5); ctx.arc(236.5, 98, 3, 0, 6.3); ctx.fill();
-      ctx.strokeStyle = "rgba(38,7,109,.35)"; ctx.lineWidth = 1.2; ctx.beginPath();
+      texte(ctx, "RÉSERVE · 15-25 °C", 138, 88, 8, "rgba(38,7,109,.55)");
+      ctx.fillStyle = "rgba(38,7,109,.12)"; ctx.beginPath(); ctx.roundRect(234, 78, 9, 26, 4.5); ctx.fill();
+      ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.roundRect(232, 76, 9, 26, 4.5); ctx.fill();
+      ctx.fillStyle = "#E0705F"; ctx.beginPath(); ctx.roundRect(235, 88, 3, 11, 1.5); ctx.arc(236.5, 98, 3, 0, 6.3); ctx.fill();
+      ctx.strokeStyle = "rgba(38,7,109,.4)"; ctx.lineWidth = 1.2; ctx.beginPath();
       for (let x = 0; x < W; x += 60) { ctx.moveTo(x, 41); ctx.quadraticCurveTo(x + 30, 55, x + 60, 41); }
       ctx.stroke();
       for (let i = 0; i < 18; i++) {
-        const u = (i % 3 + 0.5) / 3, x = Math.floor(i / 3) * 60 + u * 60, y = 41 + 14 * 2 * u * (1 - u), allume = calme || clos || (Math.floor(s.t * 2) + i) % 3 !== 0;
-        ctx.globalAlpha = allume ? 0.9 : 0.3; ctx.fillStyle = LAMPES[i % LAMPES.length]; ctx.beginPath(); ctx.arc(x, y + 3, 2.8, 0, 6.3); ctx.fill(); ctx.globalAlpha = 1;
+        const u = (i % 3 + 0.5) / 3, x = Math.floor(i / 3) * 60 + u * 60, y = 41 + 14 * 2 * u * (1 - u), allume = calme || clos || fete || (Math.floor(s.t * 2) + i) % 3 !== 0;
+        if (allume) { ctx.globalAlpha = fete ? 0.5 : 0.22; ctx.fillStyle = LAMPES[i % 6]; ctx.beginPath(); ctx.arc(x, y + 3, fete && !calme ? 7.5 : 5.5, 0, 6.3); ctx.fill(); }
+        ctx.globalAlpha = allume ? 1 : 0.3; ctx.fillStyle = LAMPES[i % 6]; ctx.beginPath(); ctx.arc(x, y + 3, 2.8, 0, 6.3); ctx.fill(); ctx.globalAlpha = 1;
       }
-      for (const [genre, x, n, l, ht] of STOCK) objet(genre, x, genre === "poches" ? E_NIV[n + 1] : E_NIV[n], l, ht);
-      // Les bacs de récupération, au pied des montants : c'est là que finit tout ce qui a dévalé.
-      for (const bx of [E_XG, E_XD - 22]) {
-        ctx.fillStyle = "rgba(236,213,103,.85)"; ctx.beginPath(); ctx.roundRect(bx, E_NIV[0] - 24, 22, 24, [2, 2, 4, 4]); ctx.fill();
-        ctx.fillStyle = "rgba(38,7,109,.55)"; ctx.fillRect(bx - 1, E_NIV[0] - 26, 24, 3.5);
-        ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fillRect(bx + 5, E_NIV[0] - 16, 12, 7);
-      }
-      // Les montants du rayonnage et le sol.
-      ctx.fillStyle = N; ctx.fillRect(E_XG - 8, 96, 8, E_NIV[0] - 96); ctx.fillRect(E_XD, 96, 8, E_NIV[0] - 96); ctx.fillRect(0, E_NIV[0], W, BANDE - E_NIV[0]);
-      // Les escabeaux, derrière les rayons.
-      for (let n = 0; n < 4; n++) for (const ex of E_ESC[n]) {
-        const y0 = E_NIV[n], y1 = E_NIV[n + 1] - 5;
-        for (const [coul, ep] of [[N, 5.5], [Y, 2.5]]) {
-          ctx.strokeStyle = coul; ctx.lineWidth = ep; ctx.lineCap = "round"; ctx.beginPath();
-          ctx.moveTo(ex - 8, y0); ctx.lineTo(ex - 6, y1); ctx.moveTo(ex + 8, y0); ctx.lineTo(ex + 6, y1);
-          for (let y = y0 - 9; y > y1 + 4; y -= 11) { ctx.moveTo(ex - 6.5, y); ctx.lineTo(ex + 6.5, y); }
-          ctx.stroke();
+      // Les montants du fond, puis chaque niveau de bas en haut : son rayon, puis ce qui est posé dessus.
+      ctx.fillStyle = ACIER_O; ctx.fillRect(E_XG + DX - 5, 96 + DY, 5, sol - 96); ctx.fillRect(E_XD + DX - 1, 96 + DY, 5, sol - 96);
+      for (let n = 0; n <= 4; n++) {
+        if (n) rayon(n);
+        for (const [genre, x, niv, l, ht] of STOCK) {
+          if (genre === "poches") { if (niv + 1 === n) objet(genre, x, E_NIV[n], l, ht); }
+          else if (niv === n) { ombre(x + l / 2 + 3, E_NIV[n] - 2.5, l / 2 + 3, 2.2, 0.16); objet(genre, x, E_NIV[n] - 3, l, ht); }
         }
       }
-      // Les rayons : des tablettes à plat, interrompues par les vides.
-      trait(ctx, 2.2);
-      for (let n = 1; n <= 4; n++) {
-        let x = E_XG;
-        for (const v of E_VIDES[n].concat([[E_XD, E_XD]])) { ctx.fillStyle = V; ctx.beginPath(); ctx.roundRect(x, E_NIV[n], v[0] - x, 7, 2); ctx.fill(); ctx.stroke(); x = v[1]; }
+      // Les bacs de récupération, au pied des montants : c'est là que finit tout ce qui a dévalé.
+      for (const bx of [E_XG + 1, E_XD - 22]) {
+        ombre(bx + 12, sol - 1, 14, 2.4, 0.2);
+        quad("#D9B93A", bx + 20, sol - 24, bx + 20 + DX * 0.6, sol - 24 + DY * 0.6, bx + 18 + DX * 0.6, sol + DY * 0.6, bx + 18, sol);
+        quad("#F0D45C", bx, sol - 24, bx + 20, sol - 24, bx + 18, sol, bx + 2, sol);
+        quad("#A8891F", bx, sol - 24, bx + 20, sol - 24, bx + 20 + DX * 0.6, sol - 24 + DY * 0.6, bx + DX * 0.6, sol - 24 + DY * 0.6);
+        ctx.fillStyle = BLANC; ctx.fillRect(bx + 4.5, sol - 16, 11, 7);
       }
+      // Les montants de façade : cornières perforées, voyants des rayons gagnés à gauche, tube pneumatique à droite.
+      for (const mx of [E_XG - 8, E_XD]) {
+        const g = ctx.createLinearGradient(mx, 0, mx + 8, 0); g.addColorStop(0, "#4A3A8C"); g.addColorStop(0.45, "#6F62A8"); g.addColorStop(1, N);
+        ctx.fillStyle = g; ctx.fillRect(mx, 96, 8, sol - 96);
+        ctx.fillStyle = "rgba(255,251,242,.3)"; for (let y = 104; y < sol - 4; y += 9) ctx.fillRect(mx + 3, y, 2, 4);
+      }
+      for (let n = 1; n <= 4; n++) { const ok = s.haut >= n; trait(ctx, 1.2); ctx.fillStyle = ok ? "#7BE0A6" : "#3A2A7A"; ctx.beginPath(); ctx.arc(E_XG - 4, E_NIV[n] - 9, 3, 0, 6.3); ctx.fill(); ctx.stroke(); if (ok) { ctx.fillStyle = "rgba(123,224,166,.3)"; ctx.beginPath(); ctx.arc(E_XG - 4, E_NIV[n] - 9, 6, 0, 6.3); ctx.fill(); } }
+      ctx.strokeStyle = "rgba(143,199,232,.75)"; ctx.lineWidth = 5; ctx.lineCap = "butt"; ctx.beginPath(); ctx.moveTo(355.5, E_NIV[4] - 14); ctx.lineTo(355.5, sol - 2); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(354.2, E_NIV[4] - 14); ctx.lineTo(354.2, sol - 2); ctx.stroke();
+      ctx.fillStyle = "#6F62A8"; for (let y = E_NIV[4] + 30; y < sol; y += 72) ctx.fillRect(352, y, 8, 3);
+      for (let n = 0; n < 4; n++) for (const ex of E_ESC[n]) elevateur(n, ex, dt);
       // L'étiqueteuse emballée, en haut à gauche, et sa bouche d'où sortent les bobines.
-      const yh = E_NIV[4];
-      trait(ctx, 2.4); ctx.fillStyle = O; ctx.beginPath(); ctx.roundRect(E_XG + 2, yh - 40, E_MUR - E_XG - 2, 40, 5); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(E_MUR - 12, yh - 21, 12, 21, [5, 0, 0, 0]); ctx.fill();
-      ctx.save(); ctx.translate(E_XG + 18, yh - 26); ctx.rotate(calme ? 0 : s.t * 4); ctx.fillStyle = C; ctx.beginPath(); ctx.arc(0, 0, 8, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(8, 0); ctx.moveTo(0, -8); ctx.lineTo(0, 8); ctx.stroke(); ctx.restore();
-      const voyant = s.prochaine < 0.45 && !clos; ctx.fillStyle = voyant ? R : Y; ctx.beginPath(); ctx.arc(E_MUR - 7, yh - 32, 3.2, 0, 6.3); ctx.fill(); ctx.stroke();
-      // Le lot urgent, dans son bac.
-      const k = calme || clos ? 1 : 1 + Math.sin(s.t * 7) * 0.06;
+      const yh = E_NIV[4], lm = E_MUR - E_XG - 6;
+      ombre(E_XG + 24, yh - 1, 26, 3, 0.2);
+      trait(ctx, 2);
+      quad("#C7602A", E_XG + 2 + lm, yh, E_XG + 2 + lm + DX, yh + DY, E_XG + 2 + lm + DX, yh - 40 + DY, E_XG + 2 + lm, yh - 40); ctx.stroke();
+      quad("#F6A473", E_XG + 2, yh - 40, E_XG + 2 + lm, yh - 40, E_XG + 2 + lm + DX, yh - 40 + DY, E_XG + 2 + DX, yh - 40 + DY); ctx.stroke();
+      const gm = ctx.createLinearGradient(0, yh - 40, 0, yh); gm.addColorStop(0, "#F08A4E"); gm.addColorStop(1, "#E06A2C");
+      ctx.fillStyle = gm; ctx.beginPath(); ctx.rect(E_XG + 2, yh - 40, lm, 40); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(E_XG + 2 + lm - 13, yh - 20, 13, 20, [5, 0, 0, 0]); ctx.fill();
+      ctx.fillStyle = "#1B0550"; ctx.beginPath(); ctx.roundRect(E_XG + 6, yh - 13, 17, 9, 2); ctx.fill();
+      ctx.strokeStyle = "#7BE0A6"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(E_XG + 8, yh - 8); for (let i = 1; i <= 6; i++) ctx.lineTo(E_XG + 8 + i * 2.2, yh - 8 + (i % 2 ? -2.5 : 2) * (calme ? 0.6 : Math.sin(s.t * 9 + i))); ctx.stroke();
+      ctx.save(); ctx.translate(E_XG + 16, yh - 27); ctx.rotate(calme ? 0 : s.t * 4); trait(ctx, 1.8); ctx.fillStyle = C; ctx.beginPath(); ctx.arc(0, 0, 8, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(8, 0); ctx.moveTo(0, -8); ctx.lineTo(0, 8); ctx.stroke(); ctx.fillStyle = Y; ctx.beginPath(); ctx.arc(0, 0, 3, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.restore();
+      const voyant = s.prochaine < 0.45 && !clos; trait(ctx, 1.5); ctx.fillStyle = voyant ? R : Y; ctx.beginPath(); ctx.arc(E_XG + lm - 4, yh - 32, 3.2, 0, 6.3); ctx.fill(); ctx.stroke();
+      if (voyant) { ctx.fillStyle = "rgba(216,64,43,.3)"; ctx.beginPath(); ctx.arc(E_XG + lm - 4, yh - 32, 7, 0, 6.3); ctx.fill(); }
+      // Le lot urgent : une caisse isotherme rouge, sous son gyrophare, à côté de la gare du pneumatique.
+      const k = calme || clos ? 1 : 1 + Math.sin(s.t * 7) * 0.05;
+      ombre(E_LOT + 2, yh - 1, 16, 2.6, 0.22);
+      ctx.fillStyle = "#6F62A8"; ctx.beginPath(); ctx.roundRect(E_XD - 12, yh - 26, 14, 26, 3); ctx.fill(); ctx.fillStyle = "#1B0550"; ctx.fillRect(E_XD - 9, yh - 21, 8, 10);
       ctx.save(); ctx.translate(E_LOT, yh); ctx.scale(k, k);
-      trait(ctx, 2.2); ctx.fillStyle = R; ctx.beginPath(); ctx.roundRect(-12, -20, 24, 20, 4); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(-8, -15, 16, 10, 2); ctx.fill();
-      texte(ctx, "!", 0, -9.5, 11, R);
+      trait(ctx, 2);
+      quad("#A82C1C", 12, 0, 12 + DX * 0.7, DY * 0.7, 12 + DX * 0.7, -19 + DY * 0.7, 12, -19); ctx.stroke();
+      quad("#EE7D6C", -12, -19, 12, -19, 12 + DX * 0.7, -19 + DY * 0.7, -12 + DX * 0.7, -19 + DY * 0.7); ctx.stroke();
+      ctx.fillStyle = R; ctx.beginPath(); ctx.rect(-12, -19, 24, 19); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.fillRect(-11, -18, 22, 3);
+      ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(-8, -13, 16, 10, 2); ctx.fill();
+      texte(ctx, "!", 0, -7.5, 11, R);
       ctx.restore();
-      texte(ctx, "LOT URGENT", E_LOT, yh - 30, 9, N);
+      const gyro = calme || clos ? 0.6 : 0.5 + 0.5 * Math.sin(s.t * 9);
+      ctx.fillStyle = "rgba(236,119,57," + (0.12 + 0.3 * gyro) + ")"; ctx.beginPath(); ctx.arc(E_LOT, yh - 44, 9, 0, 6.3); ctx.fill();
+      trait(ctx, 1.4); ctx.fillStyle = O; ctx.beginPath(); ctx.arc(E_LOT, yh - 43, 4, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      texte(ctx, "LOT URGENT", E_LOT, yh - 33, 8, N);
     }
     function bobine(b) {
-      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.tour);
-      trait(ctx, 2); ctx.fillStyle = b.film ? B : Y; ctx.beginPath(); ctx.arc(0, 0, E_RB, 0, 6.3); ctx.fill(); ctx.stroke();
+      const roule = !b.chute;
+      if (roule) ombre(b.x, E_NIV[b.niv] + 0.5, 9, 2.4, 0.26);
+      // Le ruban déroulé qui traîne derrière : des étiquettes pour la bobine, un voile bleu pour le film.
+      for (let i = 1; i <= 3; i++) {
+        const onde = calme ? 0 : Math.sin(s.t * 14 - i * 1.3 + b.x * 0.05) * 1.6, tx = roule ? b.x - b.d * (7 + i * 7) : b.x + onde, ty = roule ? b.y + 6 + onde : b.y - 7 - i * 7;
+        ctx.globalAlpha = 0.9 - i * 0.22;
+        if (b.film) { ctx.fillStyle = B; ctx.fillRect(tx - 4, ty - 1.2, 8, 2.4); }
+        else { ctx.fillStyle = "#FFFFFF"; ctx.strokeStyle = N; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.rect(tx - 3, ty - 2, 6, 4); ctx.fill(); ctx.stroke(); }
+      }
+      ctx.globalAlpha = 1;
+      ctx.save(); ctx.translate(b.x, b.y);
+      const g = ctx.createRadialGradient(-3, -3, 1, 0, 0, E_RB); g.addColorStop(0, b.film ? "#D8EEF9" : "#FFF3B8"); g.addColorStop(0.75, b.film ? B : Y); g.addColorStop(1, b.film ? "#5E9FC4" : "#C9AE3A");
+      trait(ctx, 2); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, E_RB, 0, 6.3); ctx.fill(); ctx.stroke();
+      ctx.rotate(b.tour);
       // Le flanc : le logo de l'unité, qui tourne avec la bobine ; sans image, un simple mandrin.
       ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(0, 0, 6.6, 0, 6.3); ctx.fill();
       if (logo.complete && logo.naturalWidth) { ctx.save(); ctx.clip(); ctx.drawImage(logo, -6.6, -6.6, 13.2, 13.2); ctx.restore(); }
@@ -3270,24 +3384,92 @@
     function preparateur() {
       const j = s.j, sonne = s.etourdi > 0 && !clos, esc = j.etat === "esc", air = j.etat === "air";
       const balance = clos || sonne ? 0 : Math.sin(j.pas * 16) * (s.cmd.gx || (esc && s.cmd.gy) ? 1 : 0);
+      // L'ombre au sol : sous les pieds, ou sur le rayon au-dessus duquel il saute.
+      let ys = j.y; if (air) for (let k = 4; k >= 0; k--) if (E_NIV[k] >= j.y - 0.5 && !eVide(k, j.x, 4)) { ys = E_NIV[k]; break; }
+      const haut = Math.min(1, (ys - j.y) / 60);
+      ombre(j.x, ys + 0.5, 8 - haut * 3, 2.2 - haut * 0.8, 0.28 - haut * 0.14);
+      // En série sans faute, un halo doré l'accompagne.
+      if (s.serie > 0 && !clos) { const g = ctx.createRadialGradient(j.x, j.y - 14, 2, j.x, j.y - 14, 22); g.addColorStop(0, "rgba(236,213,103,.55)"); g.addColorStop(1, "rgba(236,213,103,0)"); ctx.fillStyle = g; ctx.fillRect(j.x - 24, j.y - 38, 48, 48); }
       ctx.save(); ctx.translate(j.x, j.y);
       if (s.abri > 0 && !clos && !sonne) ctx.globalAlpha = calme ? 0.55 : Math.floor(s.t * 10) % 2 ? 0.35 : 0.9;
       if (sonne) ctx.rotate(0.22 * j.vu);
       if (!esc) ctx.scale(j.vu, 1);
-      trait(ctx, 2.6);                                                     // les jambes
-      const ecart = esc ? 3.5 : air ? 4.5 : balance * 4.5;
-      ctx.beginPath(); ctx.moveTo(-2.5, -9); ctx.lineTo(-2.5 - ecart, esc ? -balance * 2.5 : 0); ctx.moveTo(2.5, -9); ctx.lineTo(2.5 + ecart, esc ? balance * 2.5 : 0); ctx.stroke();
-      trait(ctx, 1.8);                                                     // la blouse
-      ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(-6, -20, 12, 13, 3.5); ctx.fill(); ctx.stroke();
-      trait(ctx, 2.2);                                                     // les bras
-      if (esc) { ctx.beginPath(); ctx.moveTo(-6, -17); ctx.lineTo(-8, -23 + balance * 2.5); ctx.moveTo(6, -17); ctx.lineTo(8, -23 - balance * 2.5); ctx.stroke(); }
-      else { ctx.beginPath(); ctx.moveTo(1, -17); ctx.lineTo(air ? 8 : 4 - balance * 3, air ? -22 : -11); ctx.stroke(); }
-      trait(ctx, 1.6);                                                     // la tête et la charlotte
-      ctx.fillStyle = "#F6D2B8"; ctx.beginPath(); ctx.arc(0, -24, 4.6, 0, 6.3); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = B; ctx.beginPath(); ctx.arc(0, -25, 5.4, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-      if (!esc) { ctx.fillStyle = N; ctx.beginPath(); ctx.arc(2.2, -22.6, 0.9, 0, 6.3); ctx.fill(); }
+      const ecart = esc ? 1.5 : air ? 4.5 : balance * 4.5, pg = 0;   // sur l'élévateur, il se tient debout, de dos
+      // Le pantalon de tenue et les sabots.
+      ctx.strokeStyle = N; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-2.4, -9); ctx.lineTo(-2.4 - ecart, -1.5 + pg); ctx.moveTo(2.4, -9); ctx.lineTo(2.4 + ecart, -1.5 - pg); ctx.stroke();
+      ctx.strokeStyle = "#9CC3DD"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(-2.4, -9); ctx.lineTo(-2.4 - ecart, -1.5 + pg); ctx.moveTo(2.4, -9); ctx.lineTo(2.4 + ecart, -1.5 - pg); ctx.stroke();
+      trait(ctx, 1.2); ctx.fillStyle = G;
+      ctx.beginPath(); ctx.ellipse(-2 - ecart + (esc ? 0 : 1), -0.9 + pg, 3.2, 1.7, 0, 0, 6.3); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(2.8 + ecart + (esc ? 0 : 1), -0.9 - pg, 3.2, 1.7, 0, 0, 6.3); ctx.fill(); ctx.stroke();
+      // La blouse : un côté dans l'ombre, la poche et son stylo.
+      trait(ctx, 1.8);
+      ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.roundRect(-6, -20.5, 12, 13.5, 3.5); ctx.fill();
+      ctx.fillStyle = "#DCD9EA"; ctx.beginPath(); ctx.roundRect(-6, -20.5, 4.2, 13.5, [3.5, 0, 0, 3.5]); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(-6, -20.5, 12, 13.5, 3.5); ctx.stroke();
+      if (!esc) { ctx.fillStyle = O; ctx.fillRect(1.8, -16.5, 1.4, 3.6); ctx.strokeStyle = "rgba(38,7,109,.5)"; ctx.lineWidth = 0.9; ctx.strokeRect(0.8, -14, 3.6, 3.4); }
+      // Les bras et les gants.
+      const main = (x, y) => { trait(ctx, 1); ctx.fillStyle = B; ctx.beginPath(); ctx.arc(x, y, 1.9, 0, 6.3); ctx.fill(); ctx.stroke(); };
+      ctx.strokeStyle = N; ctx.lineWidth = 4.4; ctx.lineCap = "round";
+      const bras = esc ? [[-6, -17, -7.5, -10.5], [6, -17, 7.5, -10.5]] : [[0.5, -17, air ? 8 : 4 - balance * 3, air ? -22.5 : -10.5]];
+      for (const [x1, y1, x2, y2] of bras) { ctx.strokeStyle = N; ctx.lineWidth = 4.4; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); main(x2, y2); }
+      // La tête, la charlotte et le masque.
+      trait(ctx, 1.6);
+      ctx.fillStyle = "#F6D2B8"; ctx.beginPath(); ctx.arc(0, -24.5, 4.8, 0, 6.3); ctx.fill(); ctx.stroke();
+      if (!esc) { ctx.fillStyle = "#DDEFF8"; ctx.beginPath(); ctx.moveTo(0.6, -24); ctx.lineTo(4.6, -24.4); ctx.lineTo(4, -20.6); ctx.lineTo(0.6, -20); ctx.closePath(); ctx.fill(); ctx.lineWidth = 0.9; ctx.stroke(); }
+      trait(ctx, 1.6);
+      const gc = ctx.createLinearGradient(-6, 0, 6, 0); gc.addColorStop(0, "#6FB1D8"); gc.addColorStop(0.6, "#B7DDF2"); gc.addColorStop(1, B);
+      ctx.fillStyle = gc; ctx.beginPath(); ctx.ellipse(-0.4, -26.6, 6, 4.4, 0, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      if (!esc) { ctx.fillStyle = N; ctx.beginPath(); ctx.arc(2.4, -24.6, 0.95, 0, 6.3); ctx.fill(); }
       ctx.restore();
-      if (sonne) for (let i = 0; i < 3; i++) { const a = (calme ? 0 : s.t * 6) + i * 2.1; texte(ctx, "✦", j.x + Math.cos(a) * 11, j.y - 33 + Math.sin(a) * 3, 9, O); }
+      if (sonne) for (let i = 0; i < 3; i++) { const a = (calme ? 0 : s.t * 6) + i * 2.1; texte(ctx, "✦", j.x + Math.cos(a) * 11, j.y - 35 + Math.sin(a) * 3, 9, O); }
+    }
+    // Les effets : éclats de papier, anneaux et capsule du pneumatique. Rien de tout cela sous « mouvement réduit ».
+    const eclats = [], anneaux = [];
+    let vuLots = 0, vuChocs = 0, vuEtages = 0, banniere = null;
+    function evenements() {
+      const j = s.j;
+      if (s.etages > vuEtages) { vuEtages = s.etages; if (!calme) anneaux.push({ x: j.x, y: j.y - 2, t: 0, coul: G }); }
+      if (s.chocs > vuChocs) {
+        vuChocs = s.chocs;
+        if (!calme) for (let i = 0; i < 12; i++) eclats.push({ x: j.x, y: j.y - 16, vx: (i - 5.5) * 22 + Math.sin(i * 7) * 20, vy: -150 - (i * 37 % 90), rot: i, vr: 6 + i % 5, t: 0, vie: 0.8, coul: i % 3 ? "#FFFFFF" : Y, l: 6, h: 4 });
+      }
+      if (s.lots > vuLots) {
+        vuLots = s.lots;
+        const propre = s.propreT === s.livreT;
+        if (propre) banniere = { t: s.t, titre: s.serie > 1 ? "ZÉRO DÉFAUT ×" + s.serie : "LIBÉRÉ SANS RÉSERVE", sous: s.serie > 1 ? s.serie + " livraisons sans faute d'affilée" : "livraison sans aucune bobine reçue" };
+        if (!calme) {
+          anneaux.push({ x: E_LOT, y: E_NIV[4] - 10, t: 0, coul: O });
+          const n = propre ? 26 + Math.min(3, s.serie) * 8 : 8;
+          for (let i = 0; i < n; i++) { const a = -Math.PI * (0.1 + 0.8 * ((i * 0.618) % 1)), v = 120 + (i * 53 % 170); eclats.push({ x: propre ? 180 + (i % 7 - 3) * 40 : E_LOT, y: propre ? 250 : E_NIV[4] - 12, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 1.3, rot: i, vr: 5 + i % 7, t: 0, vie: propre ? 1.5 : 0.9, coul: LAMPES[i % 6], l: 5, h: 3 }); }
+        }
+      }
+    }
+    function effets(dt) {
+      for (let i = eclats.length - 1; i >= 0; i--) {
+        const e = eclats[i]; e.t += dt; if (e.t > e.vie) { eclats.splice(i, 1); continue; }
+        e.vy += 420 * dt; e.x += e.vx * dt; e.y += e.vy * dt; e.rot += e.vr * dt;
+        ctx.save(); ctx.globalAlpha = Math.min(1, (e.vie - e.t) * 3); ctx.translate(e.x, e.y); ctx.rotate(e.rot); ctx.fillStyle = e.coul; ctx.fillRect(-e.l / 2, -e.h / 2, e.l, e.h); ctx.strokeStyle = "rgba(38,7,109,.5)"; ctx.lineWidth = 0.6; ctx.strokeRect(-e.l / 2, -e.h / 2, e.l, e.h); ctx.restore();
+      }
+      for (let i = anneaux.length - 1; i >= 0; i--) {
+        const a = anneaux[i]; a.t += dt; if (a.t > 0.45) { anneaux.splice(i, 1); continue; }
+        ctx.globalAlpha = 1 - a.t / 0.45; ctx.strokeStyle = a.coul; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(a.x, a.y, 6 + a.t * 60, (6 + a.t * 60) * 0.4, 0, 0, 6.3); ctx.stroke(); ctx.globalAlpha = 1;
+      }
+      // La capsule du lot file dans le tube pneumatique.
+      const l = s.t - s.livreT;
+      if (l < 0.5 && !calme && !clos) { const y = E_NIV[4] - 10 + (E_NIV[0] - E_NIV[4]) * l / 0.5; trait(ctx, 1.2); ctx.fillStyle = R; ctx.beginPath(); ctx.roundRect(353, y - 6, 5, 12, 2.5); ctx.fill(); ctx.stroke(); }
+    }
+    // L'annonce du combo : une livraison sans avoir reçu de bobine, et le compte de celles qui s'enchaînent.
+    function annonceCombo() {
+      if (!banniere || clos) return;
+      const f = s.t - banniere.t;
+      if (f > 1.7) { banniere = null; return; }
+      const k = calme ? 1 : f < 0.14 ? 0.5 + 0.5 * (f / 0.14) * (2 - f / 0.14) * 1.1 : 1 + Math.sin(f * 12) * 0.02;
+      ctx.save(); ctx.translate(180, 236); ctx.globalAlpha = f > 1.4 ? (1.7 - f) / 0.3 : 1; ctx.scale(k, k);
+      if (!calme) { ctx.save(); ctx.rotate(f * 0.8); for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); quad(i % 2 ? "rgba(236,213,103,.28)" : "rgba(236,119,57,.2)", 0, 0, 150, -16, 150, 16, 0, 0); } ctx.restore(); }
+      trait(ctx, 2.5); ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(-150, -30, 300, 60, 14); ctx.fill(); ctx.strokeStyle = Y; ctx.stroke();
+      texte(ctx, banniere.titre, 0, -8, 21, Y);
+      texte(ctx, banniere.sous, 0, 14, 11, C);
+      ctx.restore();
     }
     function commandes() {
       ctx.fillStyle = N; ctx.fillRect(0, BANDE, W, HE - BANDE);
@@ -3303,21 +3485,30 @@
       texte(ctx, "SAUT", SX, SY + 1, 16, N);
       if (!tactile) { texte(ctx, "Flèches", 184, PY - 9, 12, V); texte(ctx, "+ Espace", 184, PY + 9, 12, V); }
     }
-    function dessiner() {
+    function dessiner(dt) {
       ctx.fillStyle = N; ctx.fillRect(0, 0, W, HE);
       ctx.save();
+      ctx.beginPath(); ctx.rect(0, 39, W, BANDE - 39); ctx.clip();
       const f = s.t - s.chocT;
       if (!calme && !clos && f < 0.25) ctx.translate(Math.sin(f * 90) * 3 * (1 - f / 0.25), 0);   // la secousse du choc
-      decor();
+      decor(dt);
       for (const b of s.bobines) bobine(b);
       preparateur();
-      // Les gains : « +10 » au-dessus du préparateur à chaque rayon gagné, des étoiles autour du bac à chaque lot livré.
+      effets(dt);
+      // Les gains : « +10 » au-dessus du préparateur à chaque rayon gagné.
       const g = s.t - s.gainT;
-      if (g < 0.7 && !clos) { ctx.globalAlpha = 1 - g / 0.7; texte(ctx, "+" + s.gain, s.j.x, s.j.y - 40 - (calme ? 0 : g * 22), 13, G); ctx.globalAlpha = 1; }
-      const l = s.t - s.livreT;
-      if (l < 0.8 && !clos && !calme) for (let i = 0; i < 6; i++) { const a = i * 1.05 - 2.6; ctx.globalAlpha = 1 - l / 0.8; texte(ctx, "✦", E_LOT + Math.cos(a) * (10 + l * 46), E_NIV[4] - 14 + Math.sin(a) * (10 + l * 46), 12, i % 2 ? O : G); ctx.globalAlpha = 1; }
+      if (g < 0.7 && !clos) { ctx.globalAlpha = 1 - g / 0.7; ctx.lineWidth = 3; ctx.strokeStyle = "#FFFFFF"; ctx.font = "800 14px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.strokeText("+" + s.gain, s.j.x, s.j.y - 42 - (calme ? 0 : g * 22)); texte(ctx, "+" + s.gain, s.j.x, s.j.y - 42 - (calme ? 0 : g * 22), 14, G); ctx.globalAlpha = 1; }
+      // Une bobine reçue : un voile rouge, bref. L'éclairage de la réserve : les bords un peu plus sombres.
+      if (!calme && !clos && f < 0.3) { ctx.fillStyle = "rgba(216,64,43," + 0.26 * (1 - f / 0.3) + ")"; ctx.fillRect(-8, 39, W + 16, BANDE - 39); }
+      const vg = ctx.createRadialGradient(180, 220, 150, 180, 220, 330); vg.addColorStop(0, "rgba(38,7,109,0)"); vg.addColorStop(1, "rgba(38,7,109,.2)");
+      ctx.fillStyle = vg; ctx.fillRect(-8, 39, W + 16, BANDE - 39);
+      annonceCombo();
       ctx.restore();
-      if (!clos && s.t - s.msgT < 1.4) { ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(74, 48, 212, 26, 10); ctx.fill(); texte(ctx, s.msg, 180, 62, 13, Y); }
+      if (!clos && s.serie > 0) {                                          // la série en cours de livraisons sans faute
+        const k = calme ? 1 : 1 + Math.sin(s.t * 6) * 0.04;
+        ctx.save(); ctx.translate(58, 61); ctx.scale(k, k); trait(ctx, 1.6); ctx.fillStyle = G; ctx.beginPath(); ctx.roundRect(-46, -11, 92, 22, 11); ctx.fill(); ctx.stroke(); texte(ctx, "sans faute ×" + s.serie, 0, 0.5, 11.5, "#FFFFFF"); ctx.restore();
+      }
+      if (!clos && s.t - s.msgT < 1.4) { ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(112, 48, 238, 26, 10); ctx.fill(); texte(ctx, s.msg, 231, 62, 13, Y); }
       commandes();
       const n = noteEtageres(s);
       bandeau(ctx, s.points + " pts · " + s.lots + (s.lots > 1 ? " lots · " : " lot · ") + n + "/10", duree - s.t, duree);
@@ -3326,16 +3517,17 @@
     const arret = boucle(dt => {
       if (!clos) {
         pasEtageres(s, dt, duree);
+        evenements();
         if (s.fini) {
           clos = true; oubli();
           const n = noteEtageres(s), pl = (k, un, des) => k + " " + (k > 1 ? des : un);
           const bilan = pl(s.lots, "lot urgent livré", "lots urgents livrés") + ", " + pl(s.etages, "rayon gravi", "rayons gravis") + ", " + pl(s.chocs, "bobine reçue", "bobines reçues") + (s.perdu ? " (−" + s.perdu + ")" : "") + " : " + pl(s.points, "point", "points") + ", soit " + n + " sur 10 (1 point de note par tranche de " + RE.palier + " points).";
           // Les quatre chiffres du tableau final commun.
-          const chiffres = [[s.points, s.points > 1 ? "points" : "point"], [s.lots, s.lots > 1 ? "lots livrés" : "lot livré"], [s.etages, s.etages > 1 ? "rayons gravis" : "rayon gravi"], [s.chocs, s.chocs > 1 ? "bobines reçues" : "bobine reçue"]];
+          const chiffres = [[s.points, s.points > 1 ? "points" : "point"], [s.lots, s.lots > 1 ? "lots livrés" : "lot livré"], [s.propres, "sans faute"], [s.chocs, s.chocs > 1 ? "bobines reçues" : "bobine reçue"]];
           minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin(n, bilan, Math.max(0, s.points), chiffres); }, 1300);
         }
       }
-      dessiner();
+      dessiner(dt);
     });
     cv.focus({ preventScroll: true });
     return () => { clearTimeout(minuterie); arret(); liberer(); retirer(); };
