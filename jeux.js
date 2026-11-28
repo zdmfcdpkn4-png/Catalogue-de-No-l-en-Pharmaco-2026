@@ -1798,8 +1798,9 @@
       texte(ctx, dit || (tactile ? "Glissez pour tourner" : "Flèches ou Z Q S D"), 180, 453, dit.length > 20 ? 10.5 : 12.5, dit ? Y : V);
       const n = noteLaby(s);
       bandeau(ctx, s.compte + (s.compte > 1 ? " étiquettes · " : " étiquette · ") + n + "/10", duree - s.t, duree);
-      if (clos) { ctx.fillStyle = "rgba(38,7,109,.92)"; ctx.beginPath(); ctx.roundRect(40, 180, 280, 110, 18); ctx.fill(); texte(ctx, n + " / 10", 180, 220, 40, Y); texte(ctx, s.compte + (s.compte > 1 ? " étiquettes" : " étiquette") + " au compteur", 180, 262, 16, C); }
+      if (clos && !rendu) { ctx.fillStyle = "rgba(38,7,109,.92)"; ctx.beginPath(); ctx.roundRect(40, 180, 280, 110, 18); ctx.fill(); texte(ctx, n + " / 10", 180, 220, 40, Y); texte(ctx, s.compte + (s.compte > 1 ? " étiquettes" : " étiquette") + " au compteur", 180, 262, 16, C); }
     }
+    let rendu = false;   // au moment de rendre la main, le panneau de fin s'efface : le tableau final commun se pose sur la salle seule
     const arret = boucle(dt => {
       if (!clos) {
         pasLaby(s, dt, duree);
@@ -1807,7 +1808,7 @@
           clos = true; ancre = null;
           const n = noteLaby(s), pl = (k, un, des) => k + " " + (k > 1 ? des : un);
           const bilan = pl(s.etiq, "étiquette ramassée", "étiquettes ramassées") + ", " + pl(s.prises, "contamination", "contaminations") + (s.prises ? " (−" + (s.etiq - s.compte) + ")" : "") + " : " + s.compte + " au compteur, soit " + n + " sur 10 (1 point de note par tranche de " + RL.palier + " étiquettes).";
-          minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin(n, bilan, Math.max(0, s.compte), [[s.etiq, s.etiq > 1 ? "étiquettes" : "étiquette"], [s.prises, "fois contaminé"], [s.sprays, s.sprays > 1 ? "sprays vidés" : "spray vidé"], [s.compte, "au compteur"]]); }, 1300);
+          minuterie = setTimeout(() => { rendu = true; dessiner(); arret(); liberer(); retirer(); opt.onFin(n, bilan, Math.max(0, s.compte), [[s.etiq, s.etiq > 1 ? "étiquettes" : "étiquette"], [s.prises, "fois contaminé"], [s.sprays, s.sprays > 1 ? "sprays vidés" : "spray vidé"], [s.compte, "au compteur"]]); }, 1300);
         }
       }
       effets(dt);
