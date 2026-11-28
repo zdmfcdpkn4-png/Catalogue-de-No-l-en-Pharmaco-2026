@@ -537,7 +537,7 @@
     function agir() {
       if (clos) return;
       if (phase === "position") { phase = "angle"; t = 0; }
-      else if (phase === "angle") { sim = creerLancer(posX, angle, debout, horloge, effet, allureSeringue(serie)); phase = "roule"; }
+      else if (phase === "angle") { sim = creerLancer(posX, angle, debout, horloge, effet, allureSeringue(serie)); ages.length = 0; phase = "roule"; }
     }
     // L'effet se choisit avant le tir : boutons du bas (ou flèches du clavier). Un second appui sur le même bouton revient au tir droit.
     const choisirEffet = v => { if (!clos && (phase === "position" || phase === "angle")) effet = effet === v ? 0 : v; };
@@ -602,13 +602,37 @@
       ctx.fillStyle = "#0E022E"; ctx.fillRect(0, B_HAUT, W, PH - B_HAUT);                                      // la fosse
       ctx.strokeStyle = O; ctx.lineWidth = 3; ligne(GAUCHE, DEPART - 26, DROITE, DEPART - 26);         // la ligne de tir
     }
+    // Le flacon brisé : le haut a volé en éclats, le fond roule encore avec son reste de liquide.
+    function flaconBrise(rot, coul) {
+      ctx.rotate(rot); trait(ctx, 2.2);
+      ctx.fillStyle = C; ctx.beginPath(); ctx.moveTo(-8, 11); ctx.lineTo(-8, -3); ctx.lineTo(-4.5, 1); ctx.lineTo(-1.5, -5); ctx.lineTo(1.5, 0); ctx.lineTo(5, -6); ctx.lineTo(8, -1); ctx.lineTo(8, 11); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = coul; ctx.beginPath(); ctx.roundRect(-8, 4, 16, 7, [0, 0, 3, 3]); ctx.fill(); ctx.stroke();
+    }
+    // Le bris d'un flacon (dessin seul) : une flaque à l'endroit du choc, des éclats de verre et des gouttes qui giclent, une secousse.
+    const ages = [], eclats = [], flaques = []; let secousse = 0;
+    function briser(q, i) {
+      flaques.push({ x: q.x, y: q.y + 8, r: 5 + Math.random() * 3, c: COUL[i] });
+      if (calme) return;
+      secousse = 0.2;
+      const cap = Math.atan2(q.vy, q.vx);
+      for (let k = 0; k < 9; k++) { const a = cap + (Math.random() - 0.5) * 3.4, v = 70 + Math.random() * 190; eclats.push({ x: q.x, y: q.y, vx: q.vx * 0.4 + Math.cos(a) * v, vy: q.vy * 0.4 + Math.sin(a) * v, t: 0, vie: 0.45 + Math.random() * 0.45, c: k % 3 === 0 ? COUL[i] : k % 3 === 1 ? "rgba(255,251,242,.95)" : "rgba(143,199,232,.9)", l: 2 + Math.random() * 3.5, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 20, goutte: k % 3 === 0 }); }
+    }
     function dessiner() {
+      const tremble = secousse > 0 && !calme;
+      if (tremble) { ctx.save(); ctx.translate((Math.random() - 0.5) * 5 * secousse / 0.2, (Math.random() - 0.5) * 4 * secousse / 0.2); }
       piste();
+      for (const f of flaques) pose(f.x, f.y, () => { ctx.globalAlpha = 0.55; ctx.fillStyle = f.c; ctx.beginPath(); ctx.ellipse(0, 0, f.r * 1.6, f.r * 0.75, 0, 0, 6.3); ctx.fill(); ctx.globalAlpha = 0.5; ctx.fillStyle = C; ctx.beginPath(); ctx.ellipse(-f.r * 0.5, -f.r * 0.2, f.r * 0.35, f.r * 0.14, 0, 0, 6.3); ctx.fill(); });
       const Q = sim ? sim.quilles : PLACES.map((p, i) => ({ x: p.x, y: p.y, la: debout[i], tombee: false, rot: 0 }));
       Q.map((q, i) => [q, i]).filter(e => e[0].la).sort((a, b) => a[0].y - b[0].y).forEach(([q, i]) => {
         ombre(q.x + 3, q.y + 10, 11, 4.5);
         if (!q.tombee) pose(q.x, q.y + 11, () => { ctx.scale(1, -0.7); ctx.globalAlpha = 0.16; flacon(ctx, 0, -11, 0, COUL[i]); }); // reflet sur le vernis
-        pose(q.x, q.y, () => { ctx.globalAlpha = q.tombee ? 0.6 : 1; flacon(ctx, 0, 0, q.tombee ? q.rot : 0, COUL[i]); });
+        if (!q.tombee) pose(q.x, q.y, () => flacon(ctx, 0, 0, 0, COUL[i]));
+        else pose(q.x, q.y, () => { const a = ages[i] || 0, h = calme ? 1 : 1 + 0.45 * Math.sin(Math.PI * Math.min(1, a / 0.38)); ctx.scale(h, h); flaconBrise(q.rot * 1.8, COUL[i]); }); // il saute sous le choc, puis roule, brisé
+      });
+      for (const e of eclats) pose(e.x, e.y, () => {
+        ctx.globalAlpha = Math.max(0, 1 - e.t / e.vie); ctx.rotate(e.rot); ctx.fillStyle = e.c;
+        if (e.goutte) { ctx.beginPath(); ctx.arc(0, 0, e.l * 0.6, 0, 6.3); ctx.fill(); }
+        else { ctx.beginPath(); ctx.moveTo(-e.l, e.l * 0.5); ctx.lineTo(0, -e.l); ctx.lineTo(e.l, e.l * 0.6); ctx.closePath(); ctx.fill(); ctx.strokeStyle = N; ctx.lineWidth = 0.8; ctx.stroke(); }
       });
       // La seringue de garde, aiguille en avant dans le sens de la marche.
       const ts = sim ? sim.ts : horloge, L = REGL.sl;
@@ -654,6 +678,7 @@
           ctx.fillStyle = on ? N : Y; ctx.beginPath(); ctx.moveTo(ex + v * 5, ey); ctx.lineTo(ex - v * 2, ey - 4.5); ctx.lineTo(ex - v * 2, ey + 4.5); ctx.fill();
         }
       }
+      if (tremble) ctx.restore();
       ecran();
       if (phase !== "fin") dessinerFx();
       if (annonceT > 0) { ctx.fillStyle = "rgba(38,7,109,.86)"; ctx.beginPath(); ctx.roundRect(60, 250, 240, 60, 16); ctx.fill(); texte(ctx, annonce, 180, 281, 24, Y); }
@@ -690,7 +715,7 @@
     }
     // Après un tir : la suite de la série, la série suivante, ou la fin. Dixième série : un tir de plus après un spare, deux après un strike.
     function suite() {
-      const f = feuille[serie - 1], der = serie === SERIES, redresser = () => { aTerre = 0; debout.fill(true); };
+      const f = feuille[serie - 1], der = serie === SERIES, redresser = () => { aTerre = 0; debout.fill(true); flaques.length = 0; };
       if (horsTemps) return finir();
       if (!der) {
         if (aTerre < 10 && f.length === 1) lancerN = 2;
@@ -702,7 +727,9 @@
       phase = "position"; t = 0;
     }
     const arret = boucle(dt => {
-      t += dt; annonceT -= dt;
+      t += dt; annonceT -= dt; secousse -= dt;
+      for (const e of eclats) { e.t += dt; e.x += e.vx * dt; e.y += e.vy * dt; e.vx *= 1 - 2.5 * dt; e.vy *= 1 - 2.5 * dt; e.rot += e.vr * dt; }
+      for (let k = eclats.length - 1; k >= 0; k--) if (eclats[k].t > eclats[k].vie) eclats.splice(k, 1);
       if (fx) { fxT += dt; if (fxT > 1.5) { fx = null; confettis = []; } for (const c of confettis) { c.vy += 520 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vr * dt; } }
       if (phase !== "fin" && !horsTemps) { reste -= dt; if (reste <= 0) { reste = 0; horsTemps = true; annonce = "Temps écoulé"; annonceT = 1.2; if (phase !== "roule") finir(); } } // le chrono court aussi pendant que la boule roule ; un tir parti est compté
       if (phase === "position" || phase === "angle") {
@@ -710,9 +737,10 @@
         if (phase === "position") posX = 180 + Math.sin(t * 2.5) * 100; else angle = Math.sin(t * 3.6) * 12;
       } else if (phase === "roule") {
         for (let i = 0; i < 4; i++) pasLancer(sim, dt / 4);
+        sim.quilles.forEach((q, i) => { if (q.la && q.tombee) { if (ages[i] == null) { ages[i] = 0; briser(q, i); } else ages[i] += dt; } });
         if (sim.fini) {
           const n = tombees(sim), pique = sim.boule.bloquee, rigole = sim.boule.rigole;
-          sim.quilles.forEach((q, i) => { if (q.la && q.tombee) debout[i] = false; });
+          sim.quilles.forEach((q, i) => { if (q.la && q.tombee) { debout[i] = false; flaques.push({ x: q.x, y: q.y + 6, r: 7, c: COUL[i] }); } }); // le lot renversé laisse sa flaque
           horloge = sim.ts; total += n; aTerre += n; sim = null; (feuille[serie - 1] = feuille[serie - 1] || []).push(n);
           const m = marquesBowling(feuille[serie - 1], serie === SERIES), v = m[m.length - 1];
           if (!horsTemps) {
