@@ -53,14 +53,16 @@
     { id: "vote", href: "#vote", t: "Palmarès", s: "Votez pour votre jeu", sel: "#vote", img: "menu-palmares.webp", fond: "#F2E39A", pancarte: "Jury sous hotte", ouvre: "2026-12-02" },
     // plein : la face est une image entière (autocollant détouré, avec son propre contour), sans logo ni accessoire.
     // haut : pastille à part, en haut à droite de l'en-tête (dans le coin libre sur ordinateur ; sous le titre quand l'écran est trop étroit pour l'aligner avec lui). Elle mène à la fiche d'identification du joueur.
-    { id: "pharmacomeeple", href: "#pharmacomeeple", t: "Pharmacomeeple", s: "Votre fiche et votre brigade", sel: "#pharmacogames", img: "emblemes/pharmacomeeple.webp", plein: true, fond: "#BFE3F2", bientot: "lot en quarantaine", ouvre: "2026-11-26T07:00", signal: ["2026-11-26T07:00", "2026-12-02"], appel: "Créez votre profil", haut: true },
+    { id: "pharmacomeeple", href: "#pharmacomeeple", t: "Pharmacomeeple", s: "Votre fiche et votre brigade", sel: "#pharmacogames", img: "emblemes/pharmacomeeple.webp", plein: true, fond: "#BFE3F2", bientot: "lot en quarantaine", ouvre: "2026-11-26T07:00", signal: ["2026-11-26T07:00"], appel: "Créez votre profil", appelPuis: ["2026-12-02", "Connexion"], haut: true },
   ];
   // ouvre : jour d'ouverture de la page, à l'heure de Paris. L'étiquette « Bientôt disponible » tombe d'elle-même ce jour-là ;
   // ce n'est qu'un affichage, la vraie barrière reste le serveur.
   let auj = "";
   try { auj = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date()).replace(" ", "T"); } catch (e) { auj = new Date().toISOString().slice(0, 16); }
-  // signal : entre ces deux instants, une flèche clignotante et un halo guident vers la pastille (retirés dès que le joueur a sa fiche).
-  const signale = p => !!p.signal && auj >= p.signal[0] && auj < p.signal[1];
+  // signal : à partir de cet instant (et jusqu'au second, s'il y en a un), une flèche clignotante et un halo guident vers la pastille,
+  // retirés dès que le joueur est connecté avec sa fiche. appelPuis : le texte de la flèche change à cette date (« Connexion » le 2 décembre).
+  const signale = p => !!p.signal && auj >= p.signal[0] && (!p.signal[1] || auj < p.signal[1]);
+  const appel = p => (p.appelPuis && auj >= p.appelPuis[0] ? p.appelPuis[1] : p.appel);
   const attendu = p => !!(p.bientot || p.pancarte) && (!p.ouvre || auj < p.ouvre);
 
   const st = document.createElement("style");
@@ -156,7 +158,7 @@
   nav.setAttribute("aria-label", "Les pages du site");
   const bouton = p => '<a href="' + p.href + '" data-page="' + p.id + '"' + (p.sel && !q(p.sel) ? ' class="att"' : "") + (p.ruban && attendu(p) ? ' data-ferme="1" aria-disabled="true"' : "") + '><span class="pm-d" style="--fond:' + p.fond + '">'
     + '<span class="pm-o"></span><span class="pm-j"><span class="pm-f' + (p.plein ? " plein" : "") + '"><img src="img/' + p.img + '" alt="" width="224" height="224" decoding="async">' + (p.plein ? "" : PLUS[p.id]) + "</span>" + TRANCHE
-    + '<span class="pm-v" style="--fond:' + p.fond + '">' + DOS[p.id] + "</span></span>" + (p.ruban && attendu(p) ? '<span class="pm-r"></span>' : "") + "</span><b>" + p.t + "</b><small>" + p.s + "</small>" + (attendu(p) ? '<em class="pm-s">' + (p.pancarte || "Bientôt disponible") + (p.bientot ? "<i>" + p.bientot + "</i>" : "") + "</em>" : "") + (signale(p) ? '<em class="pm-go">' + p.appel + ' <i aria-hidden="true">➜</i></em>' : "") + "</a>";
+    + '<span class="pm-v" style="--fond:' + p.fond + '">' + DOS[p.id] + "</span></span>" + (p.ruban && attendu(p) ? '<span class="pm-r"></span>' : "") + "</span><b>" + p.t + "</b><small>" + p.s + "</small>" + (attendu(p) ? '<em class="pm-s">' + (p.pancarte || "Bientôt disponible") + (p.bientot ? "<i>" + p.bientot + "</i>" : "") + "</em>" : "") + (signale(p) ? '<em class="pm-go">' + appel(p) + ' <i aria-hidden="true">➜</i></em>' : "") + "</a>";
   nav.innerHTML = PAGES.filter(p => !p.haut).map(bouton).join("");
   ancre.insertAdjacentElement("afterend", nav);
   const haut = document.createElement("nav");
@@ -168,7 +170,7 @@
   haut.querySelectorAll("a").forEach(a => { if (a.querySelector(".pm-go")) a.classList.add("pm-flash"); });
   // Fiche déjà créée (avatar mémorisé par enigme.js) : plus besoin de guider.
   const eteindre = () => { try { const i = window.PharmacoAcces && window.PharmacoAcces.identite(); if (i && i.avatar) haut.querySelectorAll(".pm-flash").forEach(a => { a.classList.remove("pm-flash"); const g = a.querySelector(".pm-go"); if (g) g.remove(); }); } catch (e) {} };
-  [800, 3000].forEach(t => setTimeout(eteindre, t)); window.addEventListener("hashchange", () => setTimeout(eteindre, 300));
+  [800, 3000].forEach(t => setTimeout(eteindre, t)); window.addEventListener("hashchange", () => setTimeout(eteindre, 300)); window.addEventListener("pharmaco-joueur", eteindre);
   // Poste partagé : sous la pastille, le joueur mémorisé et un raccourci pour le faire oublier. La page se recharge, chaque
   // module repart alors sans joueur (les Pharmacogames redemandent le nom, le sapin son avatar).
   const qui = document.createElement("button");
