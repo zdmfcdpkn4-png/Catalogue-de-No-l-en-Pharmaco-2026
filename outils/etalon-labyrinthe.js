@@ -31,6 +31,12 @@ function decider(s, p, alea) {
   const danger = new Int16Array(NC * NR).fill(999);
   if (s.fige < 0.6) for (const g of s.germes) if (g.attente <= 0.5) { const dg = J.lDistances(g.c, g.r); for (let i = 0; i < dg.length; i++) if (dg[i] < danger[i]) danger[i] = dg[i]; }
   const k0 = c0 + r0 * NC;
+  // Germes figés : le joueur qui chasse fonce sur le plus proche s'il peut l'atteindre avant la fin du bionettoyage.
+  if (p.chasse && s.fige > 0.8) {
+    let mieux = 999, dir = -1;
+    for (const g of s.germes) if (g.attente <= 0) { const dg = J.lDistances(g.c, g.r); if (dg[k0] < mieux && dg[k0] <= Math.min(p.chasse, (s.fige - 0.4) * RL.allure)) for (const d of ouv) if (dg[k0 + D[d][0] + D[d][1] * NC] < dg[k0]) { mieux = dg[k0]; dir = d; } }
+    if (dir >= 0) return dir;
+  }
   if (enRoute && danger[k0] <= Math.min(p.vue, 2) && danger[j.c + j.r * NC] > danger[k0]) return (j.d + 2) % 4;   // un germe droit devant : demi-tour
   // parcours en largeur depuis la prochaine case, en évitant les cases dangereuses
   const vu = new Int16Array(NC * NR).fill(-1), f = [];
@@ -56,15 +62,15 @@ function partie(p, graine) {
   return s;
 }
 function profil(nom, p) {
-  const h = Array(11).fill(0); let m = 0, mm = 0, et = 0, pr = 0, lo = 0;
+  const h = Array(11).fill(0); let m = 0, mm = 0, et = 0, pr = 0, lo = 0, el = 0;
   for (let i = 0; i < K; i++) {
     const a = partie(p, 1000 + i * 2), b = partie(p, 1001 + i * 2), na = J.noteLaby(a), nb = J.noteLaby(b);
-    h[na]++; m += na; mm += Math.max(na, nb); et += a.etiq; pr += a.prises; lo += a.lots;
+    h[na]++; m += na; mm += Math.max(na, nb); et += a.etiq; pr += a.prises; lo += a.lots; el += a.elimines;
   }
-  console.log(nom.padEnd(12), 'une partie :', (m / K).toFixed(1), '| meilleure de deux :', (mm / K).toFixed(1), '| étiquettes', Math.round(et / K), '| contaminations', (pr / K).toFixed(1), '| lots finis', (lo / K).toFixed(2), '| 10 :', Math.round(100 * h[10] / K) + '%', '| répartition', h.map(x => Math.round(100 * x / K)).join(' '));
+  console.log(nom.padEnd(12), 'une partie :', (m / K).toFixed(1), '| meilleure de deux :', (mm / K).toFixed(1), '| étiquettes', Math.round(et / K), '| contaminations', (pr / K).toFixed(1), '| germes éliminés', (el / K).toFixed(1), '| lots finis', (lo / K).toFixed(2), '| 10 :', Math.round(100 * h[10] / K) + '%', '| répartition', h.map(x => Math.round(100 * x / K)).join(' '));
 }
 console.log('labyrinthe, ' + DUREE + ' s, ' + K + ' parties :', JSON.stringify(RL));
-profil('adroit', { reaction: 0.12, erreur: 0.02, vue: 3 });
-profil('moyen', { reaction: 0.36, erreur: 0.14, vue: 2 });   // à mi-chemin des deux autres
+profil('adroit', { reaction: 0.12, erreur: 0.02, vue: 3, chasse: 8 });
+profil('moyen', { reaction: 0.36, erreur: 0.14, vue: 2, chasse: 4 });   // à mi-chemin des deux autres
 profil('maladroit', { reaction: 0.6, erreur: 0.25, vue: 1 });
 profil('immobile', null);
