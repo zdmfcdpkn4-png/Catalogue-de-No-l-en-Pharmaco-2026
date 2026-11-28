@@ -298,7 +298,7 @@
   /* ================= Le labyrinthe de la ZAC : le cœur ================= */
   // Une grille de 15 x 18 cases, parcourue case par case, sans aucune impasse : une salle et son mobilier. Le jeton ramasse les étiquettes ;
   // trois germes le cherchent, chacun à sa façon, et ne le sentent que de près (flair, en cases de couloir).
-  const RL = { allure: 4.6, germe: 4.3, palier: 12, amende: 8, prime: 3, fige: 4, abri: 2, arret: 0.8, contact: 0.6, avance: 4 };
+  const RL = { allure: 4.6, germe: 4.3, palier: 14, amende: 8, prime: 3, fige: 4, abri: 2, arret: 0.8, contact: 0.6, avance: 4 };
   const L_PLAN = [
     "###############",
     "#.............#",
