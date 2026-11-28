@@ -331,6 +331,7 @@
 .pp-vote>summary small{font:600 .68rem var(--mono,monospace);letter-spacing:.04em;text-transform:uppercase;color:var(--muted,#4E3D7C);text-align:right}
 .pp-vote[open]>summary{border-bottom:2.5px solid var(--line,#26076D)}
 .pp-vote>div{padding:10px}
+.pp-pli .pp-set{margin-top:0}.pp-pli .pp-set legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .pp-vote .pp-opt span svg{color:var(--pp-c,#26076D)}
 .pp-vote .pp-opts{grid-template-columns:repeat(auto-fill,minmax(74px,1fr))}
 .pp-vote .pp-opt span img,.pp-vote .pp-opt span svg{display:block;width:58px;height:58px}
@@ -397,6 +398,7 @@ h3 img.pp-emb{width:1.7em;height:1.7em;vertical-align:-.45em}
     const q = s => el.querySelector(s);
     const groupe = (k, titre, liste) => '<fieldset class="pp-set"><legend>' + titre + '</legend><div class="pp-opts">'
       + liste.map((x, i) => '<label class="pp-opt"><input class="pp-vh" type="radio" name="pp' + k + '" value="' + i + '"' + (a[k] === i ? " checked" : "") + '><span data-k="' + k + '" data-i="' + i + '"></span></label>').join("") + "</div></fieldset>";
+    const groupe0 = groupe, pli = (k, titre, liste) => (retouche ? '<details class="pp-vote pp-pli"><summary><span>' + titre + "</span><small>à retoucher</small></summary><div>" + groupe0(k, titre, liste) + "</div></details>" : groupe0(k, titre, liste));
     el.innerHTML = '<div class="pp"><p class="ap-m">Fiche d\'identification · ' + (retouche ? "retouche" : "avant la première prise") + "</p>"
       + '<h3 tabindex="-1" id="ppTitre">' + (retouche ? "Retoucher ma fiche" : "Composez votre avatar, " + h(o.choisirPseudo ? o.nom : o.pseudo)) + "</h3>"
       + (retouche ? "" : '<p class="eg-d">Pas de lot sans étiquette : composez votre meeple.</p>')
@@ -407,7 +409,7 @@ h3 img.pp-emb{width:1.7em;height:1.7em;vertical-align:-.45em}
         + '<p class="eg-hint">Un seul mot, 2 à 24 lettres, modifiable ensuite.</p>' : "")
       + (retouche && o.renommer ? '<label for="ppPseudo">Pseudo ou prénom</label><input class="pp-jeu" id="ppPseudo" type="text" autocomplete="off" maxlength="24" value="' + h(o.pseudo) + '">'
         + '<p class="eg-hint">Un seul mot, de 2 à 24 lettres. Vos réponses, votre avatar et votre brigade vous suivent sous le nouveau nom.</p>' : "")
-      + groupe(0, "Couleur", COULEURS) + groupe(1, "Coiffe", COIFFES) + groupe(2, "Accessoire", ACCESSOIRES) + groupe(4, "Second accessoire (autre main)", ACCESSOIRES) + groupe(3, "Fleur du logo", FLEURS)
+      + pli(0, "Couleur", COULEURS) + pli(1, "Coiffe", COIFFES) + pli(2, "Accessoire", ACCESSOIRES) + pli(4, "Second accessoire (autre main)", ACCESSOIRES) + pli(3, "Fleur du logo", FLEURS)
       + '<p class="eg-hint">' + (retouche ? "Votre brigade ne change pas : seuls le pseudo et l'avatar se retouchent."
         : "Brigade tirée au sort, définitive. Avatar modifiable à tout moment.") + "</p>"
       + '<p class="eg-msg err" id="ppMsg" role="status"></p>'
@@ -522,7 +524,7 @@ h3 img.pp-emb{width:1.7em;height:1.7em;vertical-align:-.45em}
       const note = (n, pris) => (n ? "<em>" + pl(n, "voix", "voix") + (pris ? " · retenu ailleurs" : "") + "</em>" : pris ? "<em>retenu ailleurs</em>" : "");
       // Sections du vote : celles que le joueur a ouvertes restent ouvertes ; au départ, la première où il n'a pas encore voté.
       const cles = ["n", "e", "d", "g"];
-      if (!ouvertes) { const k0 = cles.find(k => moi[k] === undefined); ouvertes = new Set(k0 ? [k0] : []); }
+      if (!ouvertes) { const k0 = cles.every(k => moi[k] === undefined) ? cles[0] : undefined; ouvertes = new Set(k0 ? [k0] : []); } // dès la première voix donnée, tout reste replié aux visites suivantes
       const section = (k, titre, resume, corps) => '<details class="pp-vote" data-k="' + k + '"' + (ouvertes.has(k) ? " open" : "") + "><summary><span>" + titre + "</span><small>" + resume + "</small></summary><div>" + corps + "</div></details>";
       const maVoix = (v, t) => (v === undefined ? "à voter" : "ma voix : " + t);
       el.innerHTML = '<div class="pp" style="--pp-c:' + B.c + '"><p class="ap-m">Carnet de brigade · ' + pl(ligne.n || 0, "membre", "membres") + '</p><h3 tabindex="-1" id="ppTitre">' + emblemeSvg(o.brigade) + " " + h(B.nom) + "</h3>"

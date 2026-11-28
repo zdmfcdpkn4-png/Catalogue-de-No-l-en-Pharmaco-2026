@@ -1839,12 +1839,12 @@
   {
     /* --- Le cœur : règles et trajectoires, sans navigateur --- */
     // Réglages étalonnés par simulation (node outils/etalon-basket.js) : ils fixent la difficulté.
-    const RBK = { g: 900, x0: 180, y0: 432, r: 11, demi: 42, dmin: 27, dd: 1.2, haut: 34, ep: 3, v0: 70, dv: 6, vmax: 130, xmin: 62, xmax: 298, rebond: 0.5, pause: 0.3, vol: 3, lot: 0.8, combo: 3, k: 5.5, vmin: 380, vlim: 960, vxlim: 460, seuils: [3, 7, 11, 16, 21, 27, 36, 50, 85, 115], tops: [184, 156, 206], etage: 4, monte: 70, vie: 4 };
+    const RBK = { g: 900, x0: 180, y0: 432, r: 11, demi: 42, dmin: 27, dd: 1.2, haut: 34, ep: 3, v0: 70, dv: 6, vmax: 130, xmin: 62, xmax: 298, rebond: 0.5, pause: 0.3, vol: 3, lot: 0.8, combo: 3, k: 5.5, vmin: 380, vlim: 960, vxlim: 460, seuils: [4, 8, 13, 19, 25, 32, 43, 60, 102, 138], tops: [184, 156, 206], etage: 4, monte: 70, vie: 4 };
     const BK_PAS = 1 / 240;
     const vitesseBasket = s => Math.min(RBK.vmax, RBK.v0 + RBK.dv * s.paniers);                      // le pilulier accélère à chaque panier
     const demiBasket = s => Math.max(RBK.dmin, RBK.demi - RBK.dd * s.paniers);                       // et rétrécit
     const etageBasket = s => Math.floor(s.paniers / RBK.etage) % RBK.tops.length;                   // et change d'étagère tous les RBK.etage paniers
-    // Le lot : RBK.lot comprimés par seconde de partie (40 pour 50 s), pas un de plus. Mitrailler sans viser vide le lot pour rien.
+    // Le lot : RBK.lot comprimés par seconde de partie (48 pour 60 s), pas un de plus. Mitrailler sans viser vide le lot pour rien.
     const lotBasket = duree => Math.round(RBK.lot * duree);
     const creerBasket = () => ({ t: 0, acc: 0, px: 180, dir: 1, pvx: 0, pvy: 0, top: RBK.tops[0], balles: [], attente: 0.4, perdus: [], points: 0, paniers: 0, directs: 0, lances: 0, serie: 0, record: 0, ev: null, evT: -9, choc: -9, fini: false });
     // Un lancer : vitesse en px/s, vy négatif = vers le haut. Refusé s'il y a déjà RBK.vol comprimés en vol, pendant la courte
@@ -1907,7 +1907,7 @@
 
     /* --- Dessin et commandes (navigateur seulement) --- */
     const basket = (el, opt) => {
-      const duree = opt.duree || 50, { cv, ctx, liberer } = monter(el, H);
+      const duree = opt.duree || 60, { cv, ctx, liberer } = monter(el, H);
       cv.style.touchAction = "none";
       cv.setAttribute("aria-label", "Le basket du pilulier. Glissez vers le haut puis lâchez pour lancer un comprimé dans le pilulier qui se déplace, jusqu'à trois comprimés en vol à la fois. Au clavier : flèches gauche et droite pour l'angle, haut et bas pour la force, Espace pour lancer.");
       const s = creerBasket(), mm = q => typeof matchMedia === "function" && matchMedia(q).matches;

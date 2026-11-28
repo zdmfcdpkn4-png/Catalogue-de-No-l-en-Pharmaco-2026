@@ -1276,7 +1276,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
   const ord = n => n + "<sup>" + (n === 1 ? "er" : "e") + "</sup>";
   let toutVoir = false, vuLib = () => {}, attenteW = false;
   const brigOuvertes = new Set();
-  const clsVue = { gen: "j", quiz: "j", jeu: "j" }, clsTout = {}, clsOuvert = { gen: true };
+  const clsVue = { gen: "j", quiz: "j", jeu: "j" }, clsTout = {}, clsOuvert = { gen: true }; let clsRegle = false;
   // La fleur du logo de l'unité : des gouttes autour d'un cœur qui porte le rang. Les trois premiers reçoivent une médaille
   // (or, argent, bronze) frappée du logo. Sans rang établi (aucun point distribué), la fleur reste vide.
   const PETALES = [[0, 62, 17, "#26076D"], [27, 50, 13, "#ECD567"], [52, 66, 18, "#ECD567"], [80, 52, 13, "#EC7739"], [104, 64, 17, "#26076D"], [131, 50, 12, "#E5B4D9"], [156, 66, 18, "#EC7739"],
@@ -1492,6 +1492,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     const nomB = t => W.embleme(t.b, "eg-emb") + "<div><b>" + h(W.BRIGADES[t.b].nom) + "</b>";
     const nomJ = x => av(x) + "<div>" + '<b class="eg-ps" title="' + h(x.p) + '">' + h(x.p) + "</b>";
     const tete = (k, html) => { q("#egT-" + k).innerHTML = html; };
+    if (!clsRegle && E) { clsRegle = true; if (fiche()) clsOuvert.gen = false; } // joueur déjà inscrit : classement replié à l'arrivée
     const bloc = (k, vu) => { const d = q('.eg-cl[data-k="' + k + '"]'); d.hidden = !vu; if (clsOuvert[k] !== undefined && d.open !== clsOuvert[k]) d.open = clsOuvert[k]; return d; };
     const lignes = (k, S, nom, cls, estMoi, plier) => {
       const max = S.length ? S[0].v : 0, iMoi = S.findIndex(o => estMoi(o.x)), long = plier && S.length > 8;
