@@ -738,11 +738,12 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     // L'avatar de la fiche, quand le module est chargé : un repère de plus pour se reconnaître.
     if (j.profil && j.profil.a) chargerParticipants().then(() => { if (attente && attente.j === j) { q("#egConfQui").innerHTML = window.PharmacoParticipants.avatar(j.profil.a, { cls: "pp-mini" }) + texte; q("#egOuvrir").scrollIntoView({ block: "nearest" }); } }).catch(() => {});
   }
-  // Pastille « Pharmacomeeple » : une fois le joueur entré, sa fiche d'identification s'ouvre (création ou retouche).
+  // Pastille « Pharmacomeeple » : une fois le joueur entré, sa fiche d'identification s'ouvre s'il ne l'a pas encore créée.
   // Avant l'ouverture de l'identification (le 26 novembre), rien ne s'ouvre : la mention « sous scellé » en tête du calendrier suffit.
   function allerFiche() {
     if (!versFiche || !E || relecture) return;
     versFiche = false;
+    if (fiche()) return; // fiche déjà créée : elle reste repliée aux visites suivantes, « Retoucher ma fiche » la rouvre
     if (E.fiche && E.fiche.etat !== "avenir" && !enJeu && !enFiche && brouillon === null && !q("#egTime")) identifier();
   }
 
