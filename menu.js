@@ -47,8 +47,9 @@
     { id: "catalogue", href: "#", t: "Catalogue", s: n ? n + " jeux à prescrire" : "Les jeux à prescrire", img: "menu-catalogue.webp", fond: "#F59A62" },
     { id: "sapin", href: "#sapin", t: "Sapin de l'Avent", s: "Une dose par jour", sel: "#avent", img: "menu-sapin.webp", fond: "#BFE3C9", pancarte: "En quarantaine", ouvre: "2026-12-01" },
     { id: "pharmacogames", href: "#pharmacogames", t: "Pharmaco\u00ADgames", s: "Le concours à points", sel: "#pharmacogames", img: "menu-pharmacogames.webp", fond: "#B9A6F0", pancarte: "En attente de libération", ouvre: "2026-12-01" },
+    // ruban : tant que la page n'est pas ouverte, une rubalise barre le jeton et le clic ne mène nulle part (le jeton fait son tour, c'est tout).
     // vers : zone de la page à rejoindre une fois arrivé (le bloc de l'enquête, dessiné plus tard par enquete.js) ; sans elle, on reste en haut des Pharmacogames.
-    { id: "enquete", href: "#pharmacogames", vers: "#egEnquete", t: "Enquête", s: "Par brigade", sel: "#pharmacogames", img: "menu-enquete.webp", fond: "#9CCFCB", pancarte: "Dossier sous scellé", ouvre: "2026-12-01" },
+    { id: "enquete", href: "#pharmacogames", vers: "#egEnquete", t: "Enquête", s: "Par brigade", sel: "#pharmacogames", img: "menu-enquete.webp", fond: "#9CCFCB", pancarte: "Dossier sous scellé", ouvre: "2026-12-01", ruban: true },
     { id: "vote", href: "#vote", t: "Palmarès", s: "Votez pour votre jeu", sel: "#vote", img: "menu-palmares.webp", fond: "#F2E39A", pancarte: "Jury sous hotte", ouvre: "2026-12-02" },
     // plein : la face est une image entière (autocollant détouré, avec son propre contour), sans logo ni accessoire.
     // haut : pastille à part, en haut à droite de l'en-tête (dans le coin libre sur ordinateur ; sous le titre quand l'écran est trop étroit pour l'aligner avec lui). Elle mène à la fiche d'identification du joueur.
@@ -99,6 +100,9 @@
 .pm a[aria-current="page"] .pm-f{box-shadow:0 0 0 4px var(--mu),0 0 0 7px var(--line)}
 .pm a[aria-current="page"] .pm-o{opacity:0}
 .pm a[aria-current="page"] b{background:var(--pressed);color:var(--pressed-on)}
+/* Rubalise : un ruban de chantier en travers du jeton d'une page pas encore ouverte. Il reste en place quand le jeton tourne. */
+.pm-r{position:absolute;z-index:1;left:-11%;right:-11%;top:50%;height:22%;margin-top:-11%;border:2px solid #26076D;border-radius:2px;background:repeating-linear-gradient(-55deg,#ECD567 0 7px,#26076D 7px 13px);box-shadow:2px 3px 0 rgba(38,7,109,.35);transform:rotate(-17deg);pointer-events:none}
+.pm a[data-ferme]{cursor:not-allowed}
 .pm a.att{visibility:hidden}
 .pm.pm-haut{display:block;max-width:none;margin:14px 0 0;text-align:right}
 .pm.pm-haut[hidden]{display:none}
@@ -150,9 +154,9 @@
   const nav = document.createElement("nav");
   nav.className = "pm";
   nav.setAttribute("aria-label", "Les pages du site");
-  const bouton = p => '<a href="' + p.href + '" data-page="' + p.id + '"' + (p.sel && !q(p.sel) ? ' class="att"' : "") + '><span class="pm-d" style="--fond:' + p.fond + '">'
+  const bouton = p => '<a href="' + p.href + '" data-page="' + p.id + '"' + (p.sel && !q(p.sel) ? ' class="att"' : "") + (p.ruban && attendu(p) ? ' data-ferme="1" aria-disabled="true"' : "") + '><span class="pm-d" style="--fond:' + p.fond + '">'
     + '<span class="pm-o"></span><span class="pm-j"><span class="pm-f' + (p.plein ? " plein" : "") + '"><img src="img/' + p.img + '" alt="" width="224" height="224" decoding="async">' + (p.plein ? "" : PLUS[p.id]) + "</span>" + TRANCHE
-    + '<span class="pm-v" style="--fond:' + p.fond + '">' + DOS[p.id] + "</span></span></span><b>" + p.t + "</b><small>" + p.s + "</small>" + (attendu(p) ? '<em class="pm-s">' + (p.pancarte || "Bientôt disponible") + (p.bientot ? "<i>" + p.bientot + "</i>" : "") + "</em>" : "") + (signale(p) ? '<em class="pm-go">' + p.appel + ' <i aria-hidden="true">➜</i></em>' : "") + "</a>";
+    + '<span class="pm-v" style="--fond:' + p.fond + '">' + DOS[p.id] + "</span></span>" + (p.ruban && attendu(p) ? '<span class="pm-r"></span>' : "") + "</span><b>" + p.t + "</b><small>" + p.s + "</small>" + (attendu(p) ? '<em class="pm-s">' + (p.pancarte || "Bientôt disponible") + (p.bientot ? "<i>" + p.bientot + "</i>" : "") + "</em>" : "") + (signale(p) ? '<em class="pm-go">' + p.appel + ' <i aria-hidden="true">➜</i></em>' : "") + "</a>";
   nav.innerHTML = PAGES.filter(p => !p.haut).map(bouton).join("");
   ancre.insertAdjacentElement("afterend", nav);
   const haut = document.createElement("nav");
@@ -214,6 +218,7 @@
     a.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") tourner(a); });
     a.addEventListener("click", e => {
       tourner(a);
+      if (a.dataset.ferme) return e.preventDefault(); // page sous rubalise : le jeton tourne, rien d'autre
       // Déjà sur cette page (adresse inchangée) : aucun « hashchange » ne partirait, on le donne pour que la page se recale sur sa zone.
       if ((calme.matches || e.detail === 0) && !e.defaultPrevented && a.getAttribute("href") === location.hash) setTimeout(() => window.dispatchEvent(new Event("hashchange")), 0);
       // Clic ou toucher simple : la page attend que le jeton montre son dos, sinon elle défile et l'emporte hors de l'écran.
