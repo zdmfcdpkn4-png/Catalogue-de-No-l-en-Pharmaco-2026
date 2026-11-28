@@ -9,26 +9,28 @@
   const ICI = (typeof document !== "undefined" && document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, "");
 
   /* ================= Bowling des flacons : le cœur ================= */
-  const RB = 15, RQ = 11, RS = 7, GAUCHE = 46, DROITE = 314, DEPART = 508, HB = 556; // HB : hauteur propre au bowling, la paillasse est plus longue que le repère commun
+  const RB = 15, RQ = 11, RS = 7, GAUCHE = 46, DROITE = 314, DEPART = 526, HB = 574, B_HAUT = 66; // B_HAUT : hauteur de la feuille de marque en tête du bowling // HB : hauteur propre au bowling, la paillasse est plus longue que le repère commun
   // Réglages étalonnés par simulation (voir le banc d'essai) : ils fixent la difficulté.
-  const REGL = { elan: 180, frein: 5, relais: 0.55, seuil: 60, cadence: 0.4, vitesse: 280, chute: 85, acc: 3, pas: 0.9, portee: 2, sy: 346, sl: 40, sv: 2.4 };
-  const PLACES = (() => { const q = []; for (let r = 0; r < 4; r++) for (let i = 0; i <= r; i++) q.push({ x: 180 + (i - r / 2) * 37, y: 162 - r * 32 }); return q; })();
+  const REGL = { elan: 180, frein: 3.5, relais: 0.85, seuil: 60, cadence: 0.4, vitesse: 280, chute: 85, acc: 3, pas: 0.9, portee: 2, sy: 364, sl: 40, sv: 2.4, courbe: 200, couche: 4, hate: 0.08 };
+  const PLACES = (() => { const q = []; for (let r = 0; r < 4; r++) for (let i = 0; i <= r; i++) q.push({ x: 180 + (i - r / 2) * 37, y: 180 - r * 32 }); return q; })();
   // La seringue de garde : elle balaie la paillasse d'un bord à l'autre, à la hauteur sy. sl = demi-longueur, sv = cadence.
   const xSeringue = t => 180 + ((DROITE - GAUCHE) / 2 - REGL.sl - RS) * Math.sin(t * REGL.sv);
   // Un lancer : la boule part de x avec un angle en degrés (0 = tout droit). debout[i] dit si le flacon i est encore là.
   // t0 = horloge de la seringue à l'instant du lancer (sans t0, pas de seringue).
-  function creerLancer(x, angle, debout, t0) {
+  // effet = -1 (la boule crochète à gauche), 0 (tout droit) ou 1 (à droite) : le crochet se creuse en fin de course, comme sur une vraie piste.
+  // cadence = allure de la seringue pendant ce lancer (1 par défaut) : elle presse le pas au fil des séries.
+  function creerLancer(x, angle, debout, t0, effet, cadence) {
     const a = angle * Math.PI / 180;
     return {
-      boule: { x, y: DEPART, vx: Math.sin(a) * 540, vy: -Math.cos(a) * 540, rigole: false, sortie: false, bloquee: false, tour: 0 },
+      boule: { x, y: DEPART, vx: Math.sin(a) * 540, vy: -Math.cos(a) * 540, rigole: false, sortie: false, bloquee: false, tour: 0, effet: effet || 0 },
       quilles: PLACES.map((p, i) => ({ x: p.x, y: p.y, vx: 0, vy: 0, la: debout[i], tombee: false, rot: 0 })),
-      ts: t0, fini: false,
+      ts: t0, cadence: cadence || 1, fini: false,
     };
   }
   function pasLancer(s, dt) {
     const b = s.boule;
     if (s.ts != null) {
-      s.ts += dt;
+      s.ts += dt * s.cadence;
       if (!b.sortie && !b.bloquee && !b.rigole) {
         const sx = xSeringue(s.ts), px = Math.max(sx - REGL.sl, Math.min(sx + REGL.sl, b.x));
         // Touchée, la boule repart vers le lanceur : le lancer est perdu.
@@ -36,7 +38,8 @@
       }
     }
     if (!b.sortie) {
-      b.x += b.vx * dt; b.y += b.vy * dt; b.tour += dt * 9;
+      if (b.effet && !b.rigole && !b.bloquee) b.vx += b.effet * REGL.courbe * 2 * Math.max(0, Math.min(1, (DEPART - b.y) / (DEPART - 208))) * dt;
+      b.x += b.vx * dt; b.y += b.vy * dt; b.tour += dt * (9 + 5 * b.effet);
       if (!b.rigole && (b.x < GAUCHE + RB - 4 || b.x > DROITE - RB + 4)) { b.rigole = true; b.x = b.x < 180 ? GAUCHE - 8 : DROITE + 8; b.vx = 0; }
       if (b.y < -30 || b.y > HB + 30) b.sortie = true;
       if (!b.rigole) for (const q of s.quilles) {
@@ -60,12 +63,24 @@
       if (v > REGL.seuil) for (const o of s.quilles) {
         if (!o.la || o.tombee) continue;
         const dx = o.x - q.x, dy = o.y - q.y, d = Math.hypot(dx, dy);
-        if (d < RQ * 2) { o.tombee = true; o.vx = dx / d * v * REGL.relais; o.vy = dy / d * v * REGL.relais; q.vx *= 0.5; q.vy *= 0.5; }
+        if (d >= RQ * 2 + REGL.couche) continue;                       // un flacon couché balaie plus large qu'un flacon debout
+        // Choc de deux quilles de même masse : la vitesse portée par l'axe du choc passe au flacon percuté (part = relais),
+        // le percuteur garde le reste et sa vitesse de travers : il dévie et peut en toucher un autre.
+        const nx = dx / d, ny = dy / d, vn = q.vx * nx + q.vy * ny;
+        if (vn <= REGL.seuil * 0.5) continue;
+        o.tombee = true; o.vx = nx * vn * REGL.relais; o.vy = ny * vn * REGL.relais;
+        q.vx -= nx * vn * REGL.relais; q.vy -= ny * vn * REGL.relais;
       }
     }
     s.fini = b.sortie && !bouge;
   }
   const tombees = s => s.quilles.filter(q => q.la && q.tombee).length;
+  // Le début de la trajectoire d'un lancer, sans flacon ni seringue : sert à dessiner la ligne de visée, courbe comprise.
+  function traceLancer(x, angle, effet, duree) {
+    const s = creerLancer(x, angle, PLACES.map(() => false), undefined, effet), pts = [[x, DEPART - 20]];
+    for (let i = 0; i < duree * 120 && !s.boule.rigole; i++) { pasLancer(s, 1 / 120); if (i % 6 === 5 && s.boule.y < DEPART - 20) pts.push([s.boule.x, s.boule.y]); }
+    return pts;
+  }
 
   /* ================= Le tennis de paillasse : le cœur ================= */
   // Réglages étalonnés par simulation (node outils/etalon-tennis.js) : ils fixent la difficulté.
@@ -139,9 +154,12 @@
     return L;
   }
   function creerTir() {
-    return { t: 0, x: 180, cible: 180, tirs: [], germes: [], file: pluie(), suivant: 0, recharge: 0, touches: 0, rates: 0, serie: 0, record: 0, gouttes: 0, eclats: [], fini: false };
+    return { t: 0, x: 180, cible: 180, tirs: [], germes: [], file: pluie(), suivant: 0, recharge: 0, touches: 0, rates: 0, serie: 0, record: 0, gouttes: 0, points: 0, eclats: [], fini: false };
   }
-  // serie : particules neutralisées d'affilée, sans en laisser passer une. Elle ne rapporte rien, elle sert au spectacle.
+  // Le barème : chaque particule vaut de 10 points (touchée au ras du plan de travail) à 20 (touchée sous le filtre),
+  // plus un bonus de série : 1 point par particule déjà neutralisée d'affilée, 10 au plus. Laisser passer une particule remet la série à zéro.
+  const TIR_PALIER = 85, TIR_MAX = 1145;                                          // 1 point de note par tranche de 85 points ; score parfait théorique
+  const pointsTir = (y, serie) => 10 + Math.max(0, Math.min(10, Math.round((446 - y) / 36))) + Math.min(10, serie - 1);
   function pasTir(s, dt, duree) {
     s.t += dt;
     const dx = s.cible - s.x, vmax = REGL.vitesse * dt;
@@ -154,7 +172,7 @@
     for (const g of s.germes) {
       g.y += g.v * dt;
       g.x = Math.max(g.r + 20, Math.min(W - g.r - 20, g.x0 + Math.sin(g.ph + g.y / 34) * g.amp));
-      for (const t of s.tirs) if (!t.mort && Math.hypot(t.x - g.x, t.y - g.y) < g.r + REGL.portee) { t.mort = g.mort = true; s.touches++; s.serie++; if (s.serie > s.record) s.record = s.serie; s.eclats.push({ x: g.x, y: g.y, t: 0, k: g.k }); break; }
+      for (const t of s.tirs) if (!t.mort && Math.hypot(t.x - g.x, t.y - g.y) < g.r + REGL.portee) { t.mort = g.mort = true; s.touches++; s.serie++; if (s.serie > s.record) s.record = s.serie; const pts = pointsTir(g.y, s.serie); s.points += pts; s.eclats.push({ x: g.x, y: g.y, t: 0, k: g.k, pts }); break; }
       if (!g.mort && g.y > 446) { g.mort = true; s.rates++; s.serie = 0; s.eclats.push({ x: g.x, y: 452, t: 0, k: -1 }); }
     }
     s.tirs = s.tirs.filter(t => !t.mort);
@@ -163,7 +181,7 @@
     s.eclats = s.eclats.filter(e => e.t < 0.45);
     if (s.t >= duree || (s.suivant >= s.file.length && !s.germes.length)) s.fini = true;
   }
-  const noteTir = s => Math.round(10 * s.touches / TOTAL);
+  const noteTir = s => Math.min(10, Math.floor(s.points / TIR_PALIER));
 
   /* ================= Le flipper du préparatoire : le cœur ================= */
   // Réglages étalonnés par simulation (node outils/etalon.js) : ils fixent la difficulté.
@@ -278,32 +296,32 @@
   const noteFlipper = s => Math.min(10, Math.floor(s.score / RF.palier));
 
   /* ================= Le labyrinthe de la ZAC : le cœur ================= */
-  // Une grille de 15 x 18 cases, parcourue case par case, sans aucune impasse. Le préparateur ramasse les étiquettes ;
+  // Une grille de 15 x 18 cases, parcourue case par case, sans aucune impasse : une salle et son mobilier. Le jeton ramasse les étiquettes ;
   // trois germes le cherchent, chacun à sa façon, et ne le sentent que de près (flair, en cases de couloir).
-  const RL = { allure: 4.6, germe: 4.3, palier: 13, amende: 8, fige: 4, abri: 2, arret: 0.8, contact: 0.6, avance: 4 };
+  const RL = { allure: 4.6, germe: 4.3, palier: 13, amende: 8, prime: 3, fige: 4, abri: 2, arret: 0.8, contact: 0.6, avance: 4 };
   const L_PLAN = [
     "###############",
-    "#......#......#",
-    "#.####.#.####.#",
     "#.............#",
-    "#.##.#####.##.#",
-    "#....#.o.#....#",
-    "##.#.#.#.#.#.##",
-    "#..#...#...#..#",
-    "#.####.#.####.#",
-    "#o...........o#",
-    "#.##.##.##.##.#",
-    "#..#.......#..#",
-    "##.#.#####.#.##",
-    "#......#......#",
-    "#.####.#.####.#",
-    "#.#.... ....#.#",
+    "#.##.###.##.#.#",
+    "#.##.###.##.#.#",
+    "#o..........#.#",
+    "#.#.##.##.#...#",
+    "#.#.##.##.#.#.#",
+    "#.............#",
+    "#.###.#.#.###.#",
+    "#.....#.#....o#",
+    "#.#.#.....#.#.#",
+    "#.#.###o###.#.#",
+    "#.............#",
+    "#.##.#.##.#.#.#",
+    "#.##.#.##.#.#.#",
+    "#...... ......#",
     "#...#######...#",
     "###############"];
   const L_NC = 15, L_NR = 18, L_PAS = 1 / 120, L_DEPART = [7, 15];
   const L_DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];                       // haut, droite, bas, gauche
   // Le pisteur suit la trace, l'embusqué vise quelques cases devant le préparateur, le vagabond erre et ne réagit que de près.
-  const L_GERMES = [{ c: 1, r: 1, flair: 9, zele: 0.85, attente: 1 }, { c: 13, r: 1, flair: 11, zele: 0.75, attente: 2.5 }, { c: 7, r: 3, flair: 5, zele: 0.9, attente: 4 }];
+  const L_GERMES = [{ c: 1, r: 1, flair: 9, zele: 0.85, attente: 1 }, { c: 13, r: 1, flair: 11, zele: 0.75, attente: 2.5 }, { c: 7, r: 1, flair: 5, zele: 0.9, attente: 4 }];
   const lOuvert = (c, r) => { const k = (L_PLAN[r] || "")[c]; return !!k && k !== "#"; };
   // Distance en cases de couloir depuis une case vers toutes les autres.
   function lDistances(c, r) {
@@ -325,7 +343,7 @@
     let a = graine || 20261219;
     const hasard = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     const s = { t: 0, acc: 0, hasard, j: { c: L_DEPART[0], r: L_DEPART[1], d: -1, p: 0, veut: -1, vu: 2 }, germes: L_GERMES.map((o, i) => ({ type: i, c: o.c, r: o.r, d: -1, p: 0, flair: o.flair, zele: o.zele, attente: o.attente })),
-      objets: new Uint8Array(L_NC * L_NR), reste: 0, etiq: 0, compte: 0, prises: 0, sprays: 0, lots: 0, fige: 0, abri: 0, arret: 0, msg: "", msgT: -9, fini: false };
+      objets: new Uint8Array(L_NC * L_NR), reste: 0, etiq: 0, compte: 0, prises: 0, sprays: 0, elimines: 0, lots: 0, fige: 0, abri: 0, arret: 0, msg: "", msgT: -9, fini: false };
     lRemplir(s); lFlairer(s);
     return s;
   }
@@ -391,7 +409,8 @@
       }
       const pg = lPos(g);
       if (Math.abs(pg[0] - pj[0]) + Math.abs(pg[1] - pj[1]) >= RL.contact) continue;
-      if (s.fige > 0) { lRenvoi(g, 2); continue; }                         // germe figé : un coup de lingette, retour à l'aération
+      // Germe figé : un coup de lingette, il est éliminé (prime au compteur) et repart de sa bouche d'aération.
+      if (s.fige > 0) { lRenvoi(g, 2); s.elimines++; s.compte += RL.prime; s.msg = "Germe éliminé ! +" + RL.prime; s.msgT = s.t; continue; }
       if (s.abri > 0) continue;
       // Contamination : amende au compteur, tout le monde repart de sa place, la partie continue.
       s.prises++; s.compte = Math.max(0, s.compte - RL.amende);
@@ -411,6 +430,9 @@
     cv.className = "pj-cv";
     cv.tabIndex = 0;
     cv.setAttribute("role", "application");
+    // Sur téléphone, un appui long ou répété ne doit ni sélectionner le jeu ni ouvrir le menu copier / coller.
+    cv.style.userSelect = cv.style.webkitUserSelect = "none"; cv.style.webkitTouchCallout = "none";
+    for (const t of ["selectstart", "contextmenu"]) cv.addEventListener(t, e => e.preventDefault());
     el.innerHTML = "";
     el.appendChild(cv);
     const ctx = cv.getContext("2d");
@@ -450,111 +472,285 @@
     return () => { vivant = false; };
   }
 
-  /* ----- Bowling des flacons : une partie de SERIES séries de 2 lancers, note = flacons à terre ramenés sur 10 ----- */
-  const SERIES = 5, noteBowling = total => Math.round(total / SERIES);
+  /* ----- Bowling des flacons : une vraie partie de bowling, dix séries, score de 0 à 300 ----- */
+  // Feuille de marque : feuille[série] = flacons renversés à chaque tir de la série (deux tirs, un seul après un strike,
+  // jusqu'à trois dans la dixième). Comptage du bowling : un spare vaut 10 plus le tir suivant, un strike 10 plus les deux
+  // tirs suivants ; la dixième série donne un tir de plus après un spare, deux après un strike.
+  // cumulBowling rend le cumul série par série ; une case dont la prime n'est pas encore jouée est rendue « en attente »
+  // (attente : true) avec ce qui est acquis. Partie arrêtée par le chrono : les tirs non joués comptent zéro.
+  const SERIES = 10, BRUT_MAX_BOWLING = 300;
+  function cumulBowling(feuille) {
+    const tirs = [], debut = []; feuille.forEach((f, i) => { debut[i] = tirs.length; (f || []).forEach(n => tirs.push(n)); });
+    const cases = []; let cumul = 0;
+    for (let i = 0; i < SERIES && feuille[i] && feuille[i].length; i++) {
+      const f = feuille[i], d = debut[i]; let pts, attente = false;
+      if (i === SERIES - 1) { pts = f.reduce((a, b) => a + b, 0); attente = !(f.length === 3 || (f.length === 2 && f[0] + f[1] < 10)); }
+      else if (f[0] === 10) { pts = 10 + (tirs[d + 1] || 0) + (tirs[d + 2] || 0); attente = tirs[d + 2] == null; }
+      else if (f.length === 2 && f[0] + f[1] === 10) { pts = 10 + (tirs[d + 2] || 0); attente = tirs[d + 2] == null; }
+      else { pts = f[0] + (f[1] || 0); attente = f.length < 2; }
+      cumul += pts; cases.push({ cumul, attente });
+    }
+    return cases;
+  }
+  const brutBowling = feuille => { const c = cumulBowling(feuille); return c.length ? c[c.length - 1].cumul : 0; };
+  // Note d'affichage : 1 point de note par tranche de 16 points de score, 10 à partir de 160 (arrondi : dès 152). Le classement, lui, se fait sur le score.
+  const noteBowling = brut => Math.min(10, Math.round(brut / 16));
+  // Les marques d'une série, comme sur une feuille de bowling : X strike, / spare, – rien.
+  function marquesBowling(f, derniere) {
+    const m = v => v === 10 ? "X" : v || "–";
+    if (!f || !f.length) return [];
+    if (!derniere) return f[0] === 10 ? ["X"] : [m(f[0])].concat(f.length > 1 ? [f[0] + f[1] === 10 ? "/" : m(f[1])] : []);
+    const out = [m(f[0])];
+    if (f.length > 1) out.push(f[0] < 10 && f[0] + f[1] === 10 ? "/" : m(f[1]));
+    if (f.length > 2) out.push(f[0] === 10 && f[1] < 10 && f[1] + f[2] === 10 ? "/" : m(f[2]));
+    return out;
+  }
+  const allureSeringue = serie => 1 + REGL.hate * (serie - 1);
   function bowling(el, opt) {
-    const duree = opt.duree || 30, { cv, ctx, liberer } = monter(el, HB);
-    cv.setAttribute("aria-label", "Bowling des flacons. Cinq séries de deux lancers. Appuyez ou tapez Espace pour fixer la position, puis l'angle du lancer. Une seringue balaie la paillasse : lancez quand la voie est libre.");
+    const duree = opt.duree || 150, { cv, ctx, liberer } = monter(el, HB);
+    cv.setAttribute("aria-label", "Bowling des flacons. Dix séries comptées comme au bowling : un spare vaut 10 plus le tir suivant, un strike 10 plus les deux suivants. La seringue accélère au fil des séries. Appuyez ou tapez Espace pour fixer la position, puis l'angle du lancer. Une seringue balaie la paillasse : lancez quand la voie est libre. Flèches gauche et droite, ou boutons du bas : donner de l'effet à la boule.");
     const debout = PLACES.map(() => true);
-    let phase = "position", lancerN = 1, serie = 1, aTerre = 0, t = 0, reste = duree, posX = 180, angle = 0, sim = null, total = 0, annonce = "", annonceT = 0, clos = false, horloge = 0;
+    let phase = "position", lancerN = 1, serie = 1, aTerre = 0, horsTemps = false, t = 0, reste = duree, posX = 180, angle = 0, effet = 0, sim = null, total = 0, annonce = "", annonceT = 0, clos = false, horloge = 0;
     const COUL = [O, Y, P, V, Y, O, V, P, O, Y];
     const feuille = [];                       // feuille[série - 1] = [flacons du tir 1, flacons du tir 2]
     const logo = new Image(); logo.src = "img/menu-pharmacogames.webp"; // le logo de l'unité roule sur la boule ; sans image, un comprimé sécable
-    // L'écran suspendu, en un seul bandeau compact : une case par série (les deux tirs, puis le cumul), le total, le chrono.
+    // La feuille de marque suspendue : dix cases (les tirs, puis le cumul), et une ligne d'état (série, seringue, score, chrono).
     function ecran() {
-      const h = 44, lc = 44, x0 = 6;
-      ctx.fillStyle = N; ctx.fillRect(0, 0, W, h);
-      let cumul = 0;
+      const h = 40, lc = 34, x0 = 5;
+      ctx.fillStyle = N; ctx.fillRect(0, 0, W, B_HAUT - 4);
+      const cases = cumulBowling(feuille);
       for (let i = 0; i < SERIES; i++) {
-        const x = x0 + i * lc, f = feuille[i] || [], actif = i === serie - 1 && phase !== "fin";
-        ctx.fillStyle = actif ? "rgba(236,213,103,.22)" : "rgba(255,251,242,.08)"; ctx.beginPath(); ctx.roundRect(x + 2, 4, lc - 4, h - 8, 5); ctx.fill();
+        const der = i === SERIES - 1, x = x0 + i * lc, l = der ? W - x0 - x : lc, f = feuille[i] || [], actif = i === serie - 1 && phase !== "fin";
+        ctx.fillStyle = actif ? "rgba(236,213,103,.24)" : "rgba(255,251,242,.08)"; ctx.beginPath(); ctx.roundRect(x + 1.5, 3, l - 3, h - 5, 4); ctx.fill();
         if (actif) { ctx.strokeStyle = Y; ctx.lineWidth = 1.5; ctx.stroke(); }
-        const m1 = f[0] == null ? "" : f[0] === 10 ? "X" : f[0] || "–", m2 = f[1] == null ? "" : f[0] + f[1] === 10 ? "/" : f[1] || "–";
-        texte(ctx, m1, x + lc / 2 - 9, 14, 13, f[0] === 10 ? O : C); texte(ctx, m2, x + lc / 2 + 9, 14, 13, m2 === "/" ? O : C);
-        if (f.length) { cumul += f[0] + (f[1] || 0); texte(ctx, cumul, x + lc / 2, 30, 14, Y); }
+        const m = marquesBowling(f, der), pas = der ? 13 : 12, x1 = x + l / 2 - pas * ((der ? 3 : 2) - 1) / 2;
+        m.forEach((v, k) => texte(ctx, v, x1 + (!der && v === "X" ? pas / 2 : k * pas), 13, 12, v === "X" || v === "/" ? O : C));
+        if (cases[i]) texte(ctx, cases[i].cumul, x + l / 2, 28, 12, cases[i].attente ? "rgba(236,213,103,.5)" : Y);
       }
-      const xt = x0 + SERIES * lc, lt = 58;
-      ctx.fillStyle = Y; ctx.beginPath(); ctx.roundRect(xt + 2, 4, lt - 4, h - 8, 5); ctx.fill();
-      texte(ctx, "TOTAL", xt + lt / 2, 13, 9, N); texte(ctx, total, xt + lt / 2, 29, 17, N);
-      texte(ctx, Math.max(0, Math.ceil(reste)) + " s", W - 10, 23, 17, reste <= 5 ? O : C, "right");
-      ctx.fillStyle = "rgba(255,251,242,.25)"; ctx.fillRect(0, h, W, 4);
-      ctx.fillStyle = reste <= 5 ? O : Y; ctx.fillRect(0, h, W * Math.max(0, reste / duree), 4);
+      const pts = brutBowling(feuille), al = allureSeringue(serie);
+      texte(ctx, "Série " + serie + "/" + SERIES, 8, h + 11, 12, C, "left");
+      texte(ctx, "seringue ×" + al.toFixed(1).replace(".", ","), 128, h + 11, 12, al > 1.45 ? O : C);
+      texte(ctx, pts + (pts > 1 ? " pts" : " pt"), 236, h + 11, 13, Y);
+      texte(ctx, Math.max(0, Math.ceil(reste)) + " s", W - 8, h + 11, 13, reste <= 10 ? O : C, "right");
+      ctx.fillStyle = "rgba(255,251,242,.25)"; ctx.fillRect(0, B_HAUT - 4, W, 4);
+      ctx.fillStyle = reste <= 10 ? O : Y; ctx.fillRect(0, B_HAUT - 4, W * Math.max(0, reste / duree), 4);
     }
     function agir() {
       if (clos) return;
       if (phase === "position") { phase = "angle"; t = 0; }
-      else if (phase === "angle") { sim = creerLancer(posX, angle, debout, horloge); phase = "roule"; }
+      else if (phase === "angle") { sim = creerLancer(posX, angle, debout, horloge, effet, allureSeringue(serie)); ages.length = 0; phase = "roule"; }
     }
-    const surClic = e => { e.preventDefault(); cv.focus({ preventScroll: true }); agir(); };
-    const surTouche = e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); agir(); } };
+    // L'effet se choisit avant le tir : boutons du bas (ou flèches du clavier). Un second appui sur le même bouton revient au tir droit.
+    const choisirEffet = v => { if (!clos && (phase === "position" || phase === "angle")) effet = effet === v ? 0 : v; };
+    const surClic = e => {
+      e.preventDefault(); cv.focus({ preventScroll: true });
+      const c = cv.getBoundingClientRect(), x = (e.clientX - c.left) / c.width * W, y = (e.clientY - c.top) / c.height * HB;
+      if (y > HB - 38 && x < 96) choisirEffet(-1); else if (y > HB - 38 && x > W - 96) choisirEffet(1); else agir();
+    };
+    const surTouche = e => {
+      if (e.key === " " || e.key === "Enter") { e.preventDefault(); agir(); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); choisirEffet(-1); } else if (e.key === "ArrowRight") { e.preventDefault(); choisirEffet(1); }
+    };
     cv.addEventListener("pointerdown", surClic);
     cv.addEventListener("keydown", surTouche);
-    // Les quatre chiffres de la partie pour le tableau final : flacons, strikes, spares, meilleure série.
+    // Les quatre chiffres de la partie pour le tableau final : points, strikes, spares, flacons.
+    const compte = () => {
+      let x = 0, sp = 0;
+      feuille.forEach((f, i) => marquesBowling(f, i === SERIES - 1).forEach(v => { if (v === "X") x++; else if (v === "/") sp++; }));
+      return { x, sp, pts: brutBowling(feuille) };
+    };
     function chiffres() {
-      const sommes = feuille.map(f => f[0] + (f[1] || 0)), x = feuille.filter(f => f[0] === 10).length, sp = feuille.filter(f => f.length === 2 && f[0] + f[1] === 10).length;
-      return [[total, total > 1 ? "flacons renversés" : "flacon renversé"], [x, x > 1 ? "strikes" : "strike"], [sp, sp > 1 ? "spares" : "spare"], [Math.max(0, ...sommes) + "/10", "meilleure série"]];
+      const c = compte();
+      return [[c.pts, c.pts > 1 ? "points" : "point"], [c.x, c.x > 1 ? "strikes" : "strike"], [c.sp, c.sp > 1 ? "spares" : "spare"], [total, total > 1 ? "flacons" : "flacon"]];
     }
     function finir() {
       if (clos) return;
       clos = true; phase = "fin";
-      setTimeout(() => { arret(); liberer(); opt.onFin(noteBowling(total), total === 10 * SERIES ? "Lot parfait : les " + total + " flacons sont tombés." : total + (total > 1 ? " flacons renversés" : " flacon renversé") + " sur " + 10 * SERIES + ".", total, chiffres()); }, 1100);
+      setTimeout(() => {
+        arret(); liberer(); const c = compte();
+        opt.onFin(noteBowling(c.pts), c.pts + (c.pts > 1 ? " points sur " : " point sur ") + BRUT_MAX_BOWLING + (c.x ? ", " + c.x + (c.x > 1 ? " strikes" : " strike") : "") + (c.sp ? ", " + c.sp + (c.sp > 1 ? " spares" : " spare") : "")
+          + (horsTemps ? ". Temps écoulé à la série " + serie + " : les tirs non joués comptent zéro." : "."), c.pts, chiffres());
+      }, 1100);
+    }
+    // Vue en perspective : la piste fuit vers le fond. Le cœur du jeu reste à plat ; seul le dessin est projeté.
+    // PF = échelle au fond de la piste, PH = hauteur d'écran du fond. Une droite du jeu reste une droite à l'écran.
+    const PF = 0.74, PH = B_HAUT + 14, PD = PF * (HB - B_HAUT) / (1 - PF), PK = (HB - PH) / (1 - PF);
+    const proj = (x, y) => { const s = PD / Math.max(60, PD + HB - y); return { x: 180 + (x - 180) * s, y: HB - PK * (1 - s), s }; };
+    const quad = (x1, y1, x2, y2) => { const a = proj(x1, y1), b = proj(x2, y1), c = proj(x2, y2), d = proj(x1, y2); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); };
+    const ligne = (x1, y1, x2, y2) => { const a = proj(x1, y1), b = proj(x2, y2); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); };
+    const pose = (x, y, f) => { const q = proj(x, y); ctx.save(); ctx.translate(q.x, q.y); ctx.scale(q.s, q.s); f(); ctx.restore(); };
+    const ombre = (x, y, rx, ry) => pose(x, y, () => { ctx.fillStyle = "rgba(38,7,109,.2)"; ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, 6.3); ctx.fill(); });
+    function piste() {
+      let g = ctx.createLinearGradient(0, B_HAUT, 0, HB); g.addColorStop(0, "#1B0550"); g.addColorStop(1, "#3B1C8E");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, HB);                                                    // la salle
+      g = ctx.createLinearGradient(0, PH, 0, HB); g.addColorStop(0, "#A79BC8"); g.addColorStop(1, "#E4DFF0");
+      ctx.fillStyle = g; quad(-400, B_HAUT, GAUCHE - 16, HB + 40); ctx.fill(); quad(DROITE + 16, B_HAUT, W + 400, HB + 40); ctx.fill(); // les abords
+      g = ctx.createLinearGradient(0, PH, 0, HB); g.addColorStop(0, "#12033A"); g.addColorStop(1, "#2A0B78");
+      ctx.fillStyle = g; quad(GAUCHE - 16, B_HAUT, GAUCHE, HB + 40); ctx.fill(); quad(DROITE, B_HAUT, DROITE + 16, HB + 40); ctx.fill();   // les rigoles, en creux
+      ctx.strokeStyle = "rgba(255,251,242,.35)"; ctx.lineWidth = 1.5; ligne(GAUCHE - 16, B_HAUT, GAUCHE - 16, HB + 40); ligne(DROITE + 16, B_HAUT, DROITE + 16, HB + 40);
+      g = ctx.createLinearGradient(0, PH, 0, HB); g.addColorStop(0, "#D2B47A"); g.addColorStop(0.45, "#EFD79E"); g.addColorStop(1, "#FBEBC2");
+      ctx.fillStyle = g; quad(GAUCHE, B_HAUT, DROITE, HB + 40); ctx.fill();                               // la paillasse vernie
+      ctx.strokeStyle = "rgba(120,78,20,.16)"; ctx.lineWidth = 1;
+      for (let k = 1; k < 12; k++) { const x = GAUCHE + k * (DROITE - GAUCHE) / 12; ligne(x, B_HAUT, x, HB + 40); }          // les lattes
+      ctx.fillStyle = "rgba(255,251,242,.3)"; quad(GAUCHE, B_HAUT, DROITE, 208); ctx.fill();              // le plateau des flacons
+      ctx.strokeStyle = "rgba(120,78,20,.3)"; ctx.lineWidth = 1.5; ligne(GAUCHE, 208, DROITE, 208);
+      ctx.fillStyle = "rgba(236,119,57,.6)";                                                           // les flèches de visée
+      for (let k = -2; k <= 2; k++) { const x = 180 + k * 46, y = 422 + Math.abs(k) * 15, a = proj(x, y - 16), b = proj(x - 6, y + 6), c = proj(x + 6, y + 6); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.fill(); }
+      g = ctx.createLinearGradient(0, PH, 0, HB); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.5, "rgba(255,255,255,.3)"); g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g; quad(150, B_HAUT, 206, HB + 40); ctx.fill();                                      // le reflet du vernis
+      g = ctx.createLinearGradient(0, PH, 0, PH + 170); g.addColorStop(0, "rgba(27,5,80,.45)"); g.addColorStop(1, "rgba(27,5,80,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, PH, W, 170);                                                  // le fond s'assombrit
+      ctx.fillStyle = "#0E022E"; ctx.fillRect(0, B_HAUT, W, PH - B_HAUT);                                      // la fosse
+      ctx.strokeStyle = O; ctx.lineWidth = 3; ligne(GAUCHE, DEPART - 26, DROITE, DEPART - 26);         // la ligne de tir
+    }
+    // Le flacon brisé : le haut a volé en éclats, le fond roule encore avec son reste de liquide.
+    function flaconBrise(rot, coul) {
+      ctx.rotate(rot); trait(ctx, 2.2);
+      ctx.fillStyle = C; ctx.beginPath(); ctx.moveTo(-8, 11); ctx.lineTo(-8, -3); ctx.lineTo(-4.5, 1); ctx.lineTo(-1.5, -5); ctx.lineTo(1.5, 0); ctx.lineTo(5, -6); ctx.lineTo(8, -1); ctx.lineTo(8, 11); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = coul; ctx.beginPath(); ctx.roundRect(-8, 4, 16, 7, [0, 0, 3, 3]); ctx.fill(); ctx.stroke();
+    }
+    // Le bris d'un flacon (dessin seul) : une flaque à l'endroit du choc, des éclats de verre et des gouttes qui giclent, une secousse.
+    const ages = [], eclats = [], flaques = []; let secousse = 0;
+    function briser(q, i) {
+      flaques.push({ x: q.x, y: q.y + 8, r: 5 + Math.random() * 3, c: COUL[i] });
+      if (calme) return;
+      secousse = 0.2;
+      const cap = Math.atan2(q.vy, q.vx);
+      for (let k = 0; k < 9; k++) { const a = cap + (Math.random() - 0.5) * 3.4, v = 70 + Math.random() * 190; eclats.push({ x: q.x, y: q.y, vx: q.vx * 0.4 + Math.cos(a) * v, vy: q.vy * 0.4 + Math.sin(a) * v, t: 0, vie: 0.45 + Math.random() * 0.45, c: k % 3 === 0 ? COUL[i] : k % 3 === 1 ? "rgba(255,251,242,.95)" : "rgba(143,199,232,.9)", l: 2 + Math.random() * 3.5, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 20, goutte: k % 3 === 0 }); }
     }
     function dessiner() {
-      ctx.fillStyle = "#F4F2F8"; ctx.fillRect(0, 0, W, HB);
-      ctx.fillStyle = "#D8D3E3"; ctx.fillRect(0, 48, GAUCHE - 16, HB); ctx.fillRect(DROITE + 16, 48, W, HB); // bords
-      ctx.fillStyle = N; ctx.fillRect(GAUCHE - 16, 48, 16, HB); ctx.fillRect(DROITE, 48, 16, HB);              // rigoles
-      ctx.fillStyle = "#F7E7B8"; ctx.fillRect(GAUCHE, 48, DROITE - GAUCHE, HB);                                // paillasse
-      ctx.strokeStyle = "rgba(38,7,109,.12)"; ctx.lineWidth = 2;
-      for (let x = GAUCHE + 38; x < DROITE; x += 38) { ctx.beginPath(); ctx.moveTo(x, 48); ctx.lineTo(x, HB); ctx.stroke(); }
-      ctx.strokeStyle = O; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(GAUCHE, DEPART - 26); ctx.lineTo(DROITE, DEPART - 26); ctx.stroke();
+      const tremble = secousse > 0 && !calme;
+      if (tremble) { ctx.save(); ctx.translate((Math.random() - 0.5) * 5 * secousse / 0.2, (Math.random() - 0.5) * 4 * secousse / 0.2); }
+      piste();
+      for (const f of flaques) pose(f.x, f.y, () => { ctx.globalAlpha = 0.55; ctx.fillStyle = f.c; ctx.beginPath(); ctx.ellipse(0, 0, f.r * 1.6, f.r * 0.75, 0, 0, 6.3); ctx.fill(); ctx.globalAlpha = 0.5; ctx.fillStyle = C; ctx.beginPath(); ctx.ellipse(-f.r * 0.5, -f.r * 0.2, f.r * 0.35, f.r * 0.14, 0, 0, 6.3); ctx.fill(); });
       const Q = sim ? sim.quilles : PLACES.map((p, i) => ({ x: p.x, y: p.y, la: debout[i], tombee: false, rot: 0 }));
-      Q.forEach((q, i) => { if (q.la) { ctx.globalAlpha = q.tombee ? 0.55 : 1; flacon(ctx, q.x, q.y, q.tombee ? q.rot : 0, COUL[i]); ctx.globalAlpha = 1; } });
+      Q.map((q, i) => [q, i]).filter(e => e[0].la).sort((a, b) => a[0].y - b[0].y).forEach(([q, i]) => {
+        ombre(q.x + 3, q.y + 10, 11, 4.5);
+        if (!q.tombee) pose(q.x, q.y + 11, () => { ctx.scale(1, -0.7); ctx.globalAlpha = 0.16; flacon(ctx, 0, -11, 0, COUL[i]); }); // reflet sur le vernis
+        if (!q.tombee) pose(q.x, q.y, () => flacon(ctx, 0, 0, 0, COUL[i]));
+        else pose(q.x, q.y, () => { const a = ages[i] || 0, h = calme ? 1 : 1 + 0.45 * Math.sin(Math.PI * Math.min(1, a / 0.38)); ctx.scale(h, h); flaconBrise(q.rot * 1.8, COUL[i]); }); // il saute sous le choc, puis roule, brisé
+      });
+      for (const e of eclats) pose(e.x, e.y, () => {
+        ctx.globalAlpha = Math.max(0, 1 - e.t / e.vie); ctx.rotate(e.rot); ctx.fillStyle = e.c;
+        if (e.goutte) { ctx.beginPath(); ctx.arc(0, 0, e.l * 0.6, 0, 6.3); ctx.fill(); }
+        else { ctx.beginPath(); ctx.moveTo(-e.l, e.l * 0.5); ctx.lineTo(0, -e.l); ctx.lineTo(e.l, e.l * 0.6); ctx.closePath(); ctx.fill(); ctx.strokeStyle = N; ctx.lineWidth = 0.8; ctx.stroke(); }
+      });
       // La seringue de garde, aiguille en avant dans le sens de la marche.
       const ts = sim ? sim.ts : horloge, L = REGL.sl;
-      ctx.save(); ctx.translate(xSeringue(ts), REGL.sy); ctx.scale(Math.cos(ts * REGL.sv) < 0 ? -1 : 1, 1);
-      trait(ctx, 2.4);
-      ctx.beginPath(); ctx.moveTo(L - 16, 0); ctx.lineTo(L, 0); ctx.stroke();                              // aiguille
-      ctx.beginPath(); ctx.moveTo(-L + 2, 0); ctx.lineTo(-L + 14, 0); ctx.moveTo(-L + 2, -RS); ctx.lineTo(-L + 2, RS); ctx.stroke(); // piston
-      ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(-L + 12, -RS, 2 * L - 28, 2 * RS, 3); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = B; ctx.beginPath(); ctx.roundRect(-L + 30, -RS, 2 * L - 46, 2 * RS, [0, 3, 3, 0]); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = N; ctx.fillRect(-L + 9, -RS - 3, 4, 2 * RS + 6);                                    // collerette
-      ctx.restore();
-      // La boule : un gros comprimé sécable.
+      ombre(xSeringue(ts) + 3, REGL.sy + 11, L, 4);
+      pose(xSeringue(ts), REGL.sy, () => {
+        ctx.scale(Math.cos(ts * REGL.sv) < 0 ? -1 : 1, 1);
+        trait(ctx, 2.4);
+        ctx.beginPath(); ctx.moveTo(L - 16, 0); ctx.lineTo(L, 0); ctx.stroke();                              // aiguille
+        ctx.beginPath(); ctx.moveTo(-L + 2, 0); ctx.lineTo(-L + 14, 0); ctx.moveTo(-L + 2, -RS); ctx.lineTo(-L + 2, RS); ctx.stroke(); // piston
+        ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(-L + 12, -RS, 2 * L - 28, 2 * RS, 3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = B; ctx.beginPath(); ctx.roundRect(-L + 30, -RS, 2 * L - 46, 2 * RS, [0, 3, 3, 0]); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fillRect(-L + 15, -RS + 2.5, 2 * L - 34, 2.5);          // reflet du corps
+        ctx.fillStyle = N; ctx.fillRect(-L + 9, -RS - 3, 4, 2 * RS + 6);                                    // collerette
+      });
+      // La boule : le logo de l'unité sur une sphère (ou un comprimé sécable si l'image manque).
       const b = sim ? sim.boule : { x: posX, y: DEPART, tour: 0 };
       if (!sim || !b.sortie) {
-        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.tour || 0);
-        trait(ctx, 3); ctx.fillStyle = C; ctx.beginPath(); ctx.arc(0, 0, RB, 0, 6.3); ctx.fill(); ctx.stroke();
-        if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, -RB + 1.5, -RB + 1.5, 2 * RB - 3, 2 * RB - 3);
-        else { ctx.beginPath(); ctx.moveTo(-RB + 4, 0); ctx.lineTo(RB - 4, 0); ctx.stroke(); }
-        ctx.restore();
+        ombre(b.x + 4, b.y + 9, RB, RB * 0.45);
+        pose(b.x, b.y, () => {
+          ctx.save(); ctx.rotate(b.tour || 0);
+          trait(ctx, 3); ctx.fillStyle = C; ctx.beginPath(); ctx.arc(0, 0, RB, 0, 6.3); ctx.fill(); ctx.stroke();
+          if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, -RB + 1.5, -RB + 1.5, 2 * RB - 3, 2 * RB - 3);
+          else { ctx.beginPath(); ctx.moveTo(-RB + 4, 0); ctx.lineTo(RB - 4, 0); ctx.stroke(); }
+          ctx.restore();
+          const g = ctx.createRadialGradient(-5, -6, 1, 0, 0, RB); g.addColorStop(0, "rgba(255,255,255,.55)"); g.addColorStop(0.45, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(38,7,109,.28)");
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, RB - 1.5, 0, 6.3); ctx.fill();                  // le volume de la sphère
+        });
       }
       if (phase === "position" || phase === "angle") {
         const a = (phase === "angle" ? angle : 0) * Math.PI / 180;
         ctx.strokeStyle = O; ctx.lineWidth = 4; ctx.setLineDash([9, 8]);
-        ctx.beginPath(); ctx.moveTo(posX, DEPART - 20); ctx.lineTo(posX + Math.sin(a) * 150, DEPART - 20 - Math.cos(a) * 150); ctx.stroke(); ctx.setLineDash([]);
-        ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(60, HB - 30, 240, 24, 12); ctx.fill();
-        texte(ctx, phase === "position" ? "Touchez pour fixer la position" : "Touchez pour fixer l'angle", 180, HB - 18, 13, Y);
+        ctx.beginPath(); traceLancer(posX, phase === "angle" ? angle : 0, effet, effet ? 0.62 : 0.3).forEach((q, i) => { const v = proj(q[0], q[1]); if (i) ctx.lineTo(v.x, v.y); else ctx.moveTo(v.x, v.y); }); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(100, HB - 30, 160, 24, 12); ctx.fill();
+        texte(ctx, phase === "position" ? "Fixez la position" : "Fixez l'angle", 180, HB - 18, 13, Y);
+        for (const v of [-1, 1]) {                                                                       // les deux boutons d'effet
+          const x = v < 0 ? 6 : W - 94, on = effet === v;
+          ctx.fillStyle = on ? Y : N; ctx.beginPath(); ctx.roundRect(x, HB - 32, 88, 28, 14); ctx.fill();
+          ctx.strokeStyle = Y; ctx.lineWidth = 1.5; ctx.stroke();
+          texte(ctx, "effet", x + 44 + v * 14, HB - 18, 13, on ? N : Y);
+          const cx = x + 44 - v * 31, cy = HB - 14;                                                      // flèche courbe
+          ctx.strokeStyle = on ? N : Y; ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(cx + v * 7, cy, 9, v < 0 ? Math.PI : 0, v < 0 ? Math.PI * 1.55 : -Math.PI * 0.55, v > 0); ctx.stroke();
+          const ex = cx + v * 7 + Math.cos(v < 0 ? Math.PI * 1.55 : -Math.PI * 0.55) * 9, ey = cy + Math.sin(-Math.PI * 0.55) * 9;
+          ctx.fillStyle = on ? N : Y; ctx.beginPath(); ctx.moveTo(ex + v * 5, ey); ctx.lineTo(ex - v * 2, ey - 4.5); ctx.lineTo(ex - v * 2, ey + 4.5); ctx.fill();
+        }
       }
+      if (tremble) ctx.restore();
       ecran();
+      if (phase !== "fin") dessinerFx();
       if (annonceT > 0) { ctx.fillStyle = "rgba(38,7,109,.86)"; ctx.beginPath(); ctx.roundRect(60, 250, 240, 60, 16); ctx.fill(); texte(ctx, annonce, 180, 281, 24, Y); }
-      if (phase === "fin") { ctx.fillStyle = "rgba(38,7,109,.9)"; ctx.beginPath(); ctx.roundRect(50, 230, 260, 100, 18); ctx.fill(); texte(ctx, noteBowling(total) + " / 10", 180, 268, 40, Y); texte(ctx, total + " flacons sur " + 10 * SERIES, 180, 306, 16, C); }
+      if (phase === "fin") { ctx.fillStyle = "rgba(38,7,109,.9)"; ctx.beginPath(); ctx.roundRect(50, 230, 260, 100, 18); ctx.fill(); texte(ctx, noteBowling(brutBowling(feuille)) + " / 10", 180, 268, 40, Y); texte(ctx, brutBowling(feuille) + " points sur " + BRUT_MAX_BOWLING + (horsTemps ? " · temps écoulé" : ""), 180, 306, 15, C); }
+    }
+    // Effets visuels (dessin seul, sans effet sur le jeu ni sur le chrono) : strike, spare, tir à zéro.
+    // Ils se jouent pendant la visée suivante. En mouvement réduit : le panneau seul, sans confettis ni rebond.
+    const calme = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let fx = null, fxT = 0, fxMot = "", confettis = [];
+    function lancerFx(genre, mot) {
+      fx = genre; fxT = 0; fxMot = mot; confettis = [];
+      if (calme || genre === "zero") return;
+      const n = genre === "strike" ? 54 : 24, cols = genre === "strike" ? [Y, O, P, V, C, B] : [Y, C, V];
+      for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4, v = 120 + Math.random() * (genre === "strike" ? 260 : 170); confettis.push({ x: 180 + (Math.random() - 0.5) * 90, y: 150, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14, l: 4 + Math.random() * 5, c: cols[i % cols.length] }); }
+    }
+    function dessinerFx() {
+      if (!fx) return;
+      const D = 1.5, k = fxT / D, saut = calme ? 1 : 1 + 0.7 * Math.max(0, 1 - fxT / 0.16), fondu = Math.min(1, (D - fxT) / 0.3);
+      for (const c of confettis) { ctx.save(); ctx.globalAlpha = Math.max(0, 1 - k) ; ctx.translate(c.x, c.y); ctx.rotate(c.rot); ctx.fillStyle = c.c; ctx.fillRect(-c.l / 2, -c.l / 3, c.l, c.l * 0.66); ctx.restore(); }
+      ctx.save(); ctx.globalAlpha = Math.max(0, fondu); ctx.translate(180, 284);
+      if (fx === "zero") {                                                  // un coup de tampon, de travers, qui fait sourire
+        ctx.rotate(-0.12); ctx.scale(saut, saut);
+        ctx.fillStyle = "rgba(255,251,242,.94)"; ctx.beginPath(); ctx.roundRect(-112, -36, 224, 72, 10); ctx.fill();
+        ctx.strokeStyle = O; ctx.lineWidth = 3.5; ctx.stroke(); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(-105, -29, 210, 58, 7); ctx.stroke();
+        texte(ctx, "LOT INTACT", 0, -8, 25, O); texte(ctx, fxMot, 0, 16, 13, N);
+      } else {
+        if (!calme) { ctx.strokeStyle = fx === "strike" ? Y : C; ctx.lineWidth = 5 * (1 - k); ctx.globalAlpha = Math.max(0, 1 - k * 1.6) * fondu; ctx.beginPath(); ctx.arc(0, 0, 30 + k * 230, 0, 6.3); ctx.stroke(); ctx.globalAlpha = Math.max(0, fondu); }
+        ctx.scale(saut, saut);
+        ctx.fillStyle = fx === "strike" ? "rgba(236,119,57,.96)" : "rgba(38,7,109,.92)"; ctx.beginPath(); ctx.roundRect(-118, -38, 236, 76, 18); ctx.fill();
+        ctx.strokeStyle = Y; ctx.lineWidth = 3; ctx.stroke();
+        texte(ctx, fx === "strike" ? "STRIKE !" : "SPARE !", 0, -9, fx === "strike" ? 32 : 28, fx === "strike" ? N : Y); texte(ctx, fxMot, 0, 18, 13, C);
+      }
+      ctx.restore();
+    }
+    // Après un tir : la suite de la série, la série suivante, ou la fin. Dixième série : un tir de plus après un spare, deux après un strike.
+    function suite() {
+      const f = feuille[serie - 1], der = serie === SERIES, redresser = () => { aTerre = 0; debout.fill(true); flaques.length = 0; };
+      if (horsTemps) return finir();
+      if (!der) {
+        if (aTerre < 10 && f.length === 1) lancerN = 2;
+        else { serie++; lancerN = 1; redresser(); }
+      } else {
+        if (f.length === 3 || (f.length === 2 && f[0] < 10 && f[0] + f[1] < 10)) return finir();
+        lancerN = f.length + 1; if (aTerre === 10) redresser();
+      }
+      phase = "position"; t = 0;
     }
     const arret = boucle(dt => {
-      t += dt; annonceT -= dt; horloge += dt;
+      t += dt; annonceT -= dt; secousse -= dt;
+      for (const e of eclats) { e.t += dt; e.x += e.vx * dt; e.y += e.vy * dt; e.vx *= 1 - 2.5 * dt; e.vy *= 1 - 2.5 * dt; e.rot += e.vr * dt; }
+      for (let k = eclats.length - 1; k >= 0; k--) if (eclats[k].t > eclats[k].vie) eclats.splice(k, 1);
+      if (fx) { fxT += dt; if (fxT > 1.5) { fx = null; confettis = []; } for (const c of confettis) { c.vy += 520 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vr * dt; } }
+      if (phase !== "fin" && !horsTemps) { reste -= dt; if (reste <= 0) { reste = 0; horsTemps = true; annonce = "Temps écoulé"; annonceT = 1.2; if (phase !== "roule") finir(); } } // le chrono court aussi pendant que la boule roule ; un tir parti est compté
       if (phase === "position" || phase === "angle") {
-        reste -= dt;
+        horloge += dt * allureSeringue(serie);
         if (phase === "position") posX = 180 + Math.sin(t * 2.5) * 100; else angle = Math.sin(t * 3.6) * 12;
-        if (reste <= 0) { reste = 0; annonce = "Temps écoulé"; annonceT = 1; finir(); }
       } else if (phase === "roule") {
         for (let i = 0; i < 4; i++) pasLancer(sim, dt / 4);
+        sim.quilles.forEach((q, i) => { if (q.la && q.tombee) { if (ages[i] == null) { ages[i] = 0; briser(q, i); } else ages[i] += dt; } });
         if (sim.fini) {
-          const n = tombees(sim), pique = sim.boule.bloquee;
-          sim.quilles.forEach((q, i) => { if (q.la && q.tombee) debout[i] = false; });
-          total += n; aTerre += n; sim = null; (feuille[serie - 1] = feuille[serie - 1] || []).push(n);
-          annonce = aTerre === 10 ? (lancerN === 1 ? "Strike !" : "Spare !") : pique ? "Piqué au vif !" : n === 0 ? "Dans le vide" : "+" + n; annonceT = 0.9;
-          if (aTerre < 10 && lancerN === 1) { lancerN = 2; phase = "position"; t = 0; }
-          else if (serie === SERIES) finir();
-          else { serie++; lancerN = 1; aTerre = 0; debout.fill(true); phase = "position"; t = 0; } // série suivante : on redresse le lot
+          const n = tombees(sim), pique = sim.boule.bloquee, rigole = sim.boule.rigole;
+          sim.quilles.forEach((q, i) => { if (q.la && q.tombee) { debout[i] = false; flaques.push({ x: q.x, y: q.y + 6, r: 7, c: COUL[i] }); } }); // le lot renversé laisse sa flaque
+          horloge = sim.ts; total += n; aTerre += n; sim = null; (feuille[serie - 1] = feuille[serie - 1] || []).push(n);
+          const m = marquesBowling(feuille[serie - 1], serie === SERIES), v = m[m.length - 1];
+          if (!horsTemps) {
+            if (v === "X") lancerFx("strike", "Lot libéré d'un seul geste");
+            else if (v === "/") lancerFx("spare", "Lot rattrapé au second tir");
+            else if (n === 0) lancerFx("zero", pique ? "Piqué au vif par la seringue" : rigole ? "Parti dans la rigole" : "Aucun flacon touché");
+            else { annonce = "+" + n; annonceT = 0.9; }
+          }
+          suite();
         }
       }
       dessiner();
@@ -699,15 +895,32 @@
     }
     // Les séries : un petit « ×N » à chaque touche d'affilée, et aux paliers un numéro en relief qui pivote, entouré de flacons en orbite.
     const PALIERS = [[5, "Geste sûr"], [10, "Asepsie parfaite"], [15, "Lot conforme"], [20, "Zone maîtrisée"], [30, "Classe A !"], [40, "Lot libéré !"]];
-    const pops = [], gerbes = [];
-    let tt = 0, combo = null, alerte = 9, serieVue = 0;
+    // Les figures : des coups remarquables salués d'une étiquette. Comme la série, elles ne rapportent rien : c'est du spectacle.
+    const pops = [], gerbes = [], debris = [], mots = [];
+    let tt = 0, combo = null, alerte = 9, serieVue = 0, rafale = 0, rafaleT = -9, teinte = -1, memeTeinte = 0, secousse = 9, souffle = 0;
+    // De 0 à 1 : la force du souffle, calée sur la vitesse de chute des particules, qui croît au fil de la partie.
+    const vent = () => Math.min(1, s.t * REGL.acc / 110);
+    const figure = (mot, x, y, coul) => mots.push({ mot, x: Math.max(62, Math.min(W - 62, x)), y: Math.max(70, y) - 20 - mots.filter(m => m.t < 0.3).length * 22, t: 0, coul: coul || Y });
     // Après chaque pas du cœur : repérer les nouvelles touches et les paliers franchis.
     function suivre() {
       for (const e of s.eclats) {
         if (e.vu) continue;
         e.vu = true;
-        if (e.k < 0) { alerte = 0; continue; }
-        if (s.serie >= 2) pops.push({ x: e.x, y: e.y, n: s.serie, t: 0 });
+        if (e.k < 0) {
+          alerte = 0; secousse = 0; rafale = 0; memeTeinte = 0; teinte = -1;
+          if (serieVue >= 5) figure("Série rompue", e.x, 440, "#FF9C8C");
+          continue;
+        }
+        // La particule éclate : ses piquants s'envolent, quelques gouttes retombent.
+        const mcx = [];
+        for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + Math.random() * 0.4, v = 60 + Math.random() * 90; mcx.push({ a, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, w: (Math.random() - 0.5) * 16, pique: i % 3 > 0 }); }
+        debris.push({ x: e.x, y: e.y, k: e.k, t: 0, mcx });
+        pops.push({ x: e.x, y: e.y, n: e.pts, t: 0 });
+        rafale = s.t - rafaleT < 0.6 ? rafale + 1 : 1; rafaleT = s.t;
+        memeTeinte = e.k === teinte ? memeTeinte + 1 : 1; teinte = e.k;
+        if (rafale === 2) figure("Doublé !", e.x, e.y); else if (rafale === 3) figure("Triplé !", e.x, e.y); else if (rafale > 3) figure("Rafale ×" + rafale, e.x, e.y);
+        if (e.y > 392) figure("In extremis !", e.x, e.y, "#FFD0C2"); else if (e.y < 112) figure("Dès le filtre !", e.x, e.y, "#CFE9FF");
+        if (memeTeinte === 3) { figure("Lot homogène !", e.x, e.y, [G, R, V][e.k] === R ? "#FFB8AC" : [G, R, V][e.k] === G ? "#A9E8CC" : "#DCD0FF"); memeTeinte = 0; }
         const p = PALIERS.find(q => serieVue < q[0] && s.serie >= q[0]);
         if (p) {
           combo = { n: p[0], mot: p[1], t: 0 };
@@ -719,46 +932,183 @@
       serieVue = s.serie;
     }
     function animer(dt) {
-      tt += dt; alerte += dt;
+      tt += dt; alerte += dt; secousse += dt;
+      souffle += dt * (46 + 170 * vent());                                        // le flux s'emballe avec la vitesse des particules
+      for (const d of debris) d.t += dt;
+      for (const m of mots) m.t += dt;
+      while (debris.length && debris[0].t > 0.55) debris.shift();
+      while (mots.length && mots[0].t > 1.1) mots.shift();
       for (const p of pops) p.t += dt;
       for (const g of gerbes) g.t += dt;
       while (pops.length && pops[0].t > 0.7) pops.shift();
       while (gerbes.length && gerbes[0].t > 0.9) gerbes.shift();
       if (combo && (combo.t += dt) > 1.5) combo = null;
     }
-    const quad = (pts, coul) => { ctx.fillStyle = coul; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill(); };
-    const ligne = (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
-    // Le décor : l'intérieur d'une hotte à flux laminaire, vu de face. Le fond de l'enceinte va de (44,74) à (316,396).
+    const quad = (c, pts, coul) => { c.fillStyle = coul; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fill(); };
+    const ligne = (c, x1, y1, x2, y2) => { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); };
+    // Les traits du décor sont plus fins et plus doux que ceux du jeu : les particules et la seringue restent au premier plan.
+    const FIN = "#6E6A9C", ENCRE = "#4A3F8C";
+    const fin = (c, w) => { c.strokeStyle = FIN; c.lineWidth = w || 1.4; c.lineJoin = "round"; c.lineCap = "round"; };
+    const boite = (c, x, y, w, h, r, coul) => { c.fillStyle = coul; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); c.stroke(); };
+    const degrade = (c, y1, y2, a, b) => { const g = c.createLinearGradient(0, y1, 0, y2); g.addColorStop(0, a); g.addColorStop(1, b); return g; };
+    // Le décor fixe : l'intérieur d'une hotte à flux laminaire vu par l'opérateur. Fond de l'enceinte de (52,86) à (308,388).
+    // Il est peint une seule fois dans une image, recopiée ensuite à chaque tour.
+    const ombre = (c, x, y, rx, ry, a) => { c.fillStyle = "rgba(60,55,110," + (a || 0.16) + ")"; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 6.3); c.fill(); };
+    function peindre(c) {
+      c.fillStyle = "#D9DDE8"; c.fillRect(0, 0, W, H);
+      quad(c, [[8, 47], [352, 47], [308, 86], [52, 86]], degrade(c, 47, 86, "#FFFFFF", "#EDF1F8"));      // plafond : le filtre absolu, éclairé
+      const vg = c.createLinearGradient(8, 0, 52, 0); vg.addColorStop(0, "#AEB4C8"); vg.addColorStop(0.5, "#CBD0DE"); vg.addColorStop(1, "#BDC2D3");
+      quad(c, [[8, 47], [52, 86], [52, 388], [8, 452]], vg);                                              // vitres latérales
+      const vd = c.createLinearGradient(352, 0, 308, 0); vd.addColorStop(0, "#AEB4C8"); vd.addColorStop(0.5, "#CBD0DE"); vd.addColorStop(1, "#BDC2D3");
+      quad(c, [[352, 47], [308, 86], [308, 388], [352, 452]], vd);
+      c.fillStyle = degrade(c, 86, 388, "#EEF1F6", "#D6DAE6"); c.fillRect(52, 86, 256, 302);              // fond en inox
+      c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 0.6;                                         // le brossé de l'inox
+      for (let y = 90; y < 388; y += 5) ligne(c, 53, y, 307, y);
+      c.strokeStyle = "rgba(110,106,156,.07)"; for (let y = 92.5; y < 388; y += 5) ligne(c, 53, y, 307, y);
+      const lum = c.createRadialGradient(180, 86, 10, 180, 86, 230);                                      // la lumière tombe du plafond
+      lum.addColorStop(0, "rgba(255,255,255,.55)"); lum.addColorStop(1, "rgba(255,255,255,0)");
+      c.fillStyle = lum; c.fillRect(52, 86, 256, 302);
+      quad(c, [[52, 388], [308, 388], [352, 452], [8, 452]], degrade(c, 388, 452, "#B4B9CB", "#E3E6EF")); // plan de travail
+      quad(c, [[120, 388], [240, 388], [262, 452], [98, 452]], "rgba(255,255,255,.2)");                   // son reflet
+      c.strokeStyle = "rgba(110,106,156,.32)"; c.lineWidth = 1;
+      for (let i = 0; i <= 16; i++) ligne(c, 8 + i * 21.5, 47, 52 + i * 16, 86);                          // plis du filtre
+      ligne(c, 23, 60, 337, 60); ligne(c, 38, 73, 322, 73);
+      c.fillStyle = "rgba(110,106,156,.4)";                                                               // reprise d'air : tôle perforée au bas du fond
+      for (let r = 0; r < 3; r++) for (let i = 0; i < 31; i++) { c.beginPath(); c.arc(60 + i * 8 + (r % 2) * 4, 362 + r * 8, 1.3, 0, 6.3); c.fill(); }
+      c.strokeStyle = "rgba(110,106,156,.5)"; c.lineWidth = 1.6; c.lineCap = "round";
+      for (let i = 0; i < 27; i++) ligne(c, 20 + i * 12.3, 443, 19 + i * 12.4, 449);                      // grille d'aspiration à l'avant
+      quad(c, [[15, 70], [28, 82], [28, 300], [15, 330]], "rgba(255,255,255,.38)");                       // reflets des vitres
+      quad(c, [[345, 70], [332, 82], [332, 300], [345, 330]], "rgba(255,255,255,.38)");
+      quad(c, [[34, 96], [40, 101], [40, 240], [34, 250]], "rgba(255,255,255,.22)");
+      quad(c, [[326, 96], [320, 101], [320, 240], [326, 250]], "rgba(255,255,255,.22)");
+      c.fillStyle = degrade(c, 300, 388, "rgba(60,55,110,0)", "rgba(60,55,110,.1)"); c.fillRect(52, 300, 256, 88);   // le bas du fond, plus sombre
+      // Le champ stérile, posé au milieu du plan de travail, avec ses plis.
+      ombre(c, 180, 424, 108, 21, 0.12);
+      fin(c, 1.4); quad(c, [[104, 400], [256, 400], [284, 442], [76, 442]], degrade(c, 400, 442, "#BFE1D5", "#D6EEE6")); c.stroke();
+      c.strokeStyle = "rgba(110,106,156,.3)"; ligne(c, 180, 400, 180, 442); ligne(c, 91, 420, 269, 420);
+      c.strokeStyle = "rgba(255,255,255,.6)"; ligne(c, 182, 400, 182, 442); ligne(c, 91, 421.5, 269, 421.5);
+      fin(c, 2); c.strokeRect(52, 86, 256, 302);
+      ligne(c, 8, 47, 52, 86); ligne(c, 352, 47, 308, 86); ligne(c, 8, 452, 52, 388); ligne(c, 352, 452, 308, 388);
+      // Les plaques vissées au fond.
+      c.fillStyle = "rgba(60,55,110,.14)"; c.beginPath(); c.roundRect(63.5, 99.5, 152, 22, 4); c.roundRect(225.5, 99.5, 74, 22, 4); c.fill();
+      fin(c, 1.4);
+      boite(c, 62, 97, 152, 22, 4, C); boite(c, 224, 97, 74, 22, 4, C);
+      texte(c, "Zéro particule, même à Noël", 138, 109, 10, ENCRE); texte(c, "ZAC · ISO 5", 261, 109, 10, ENCRE);
+      c.fillStyle = FIN; for (const x of [66, 210, 228, 294]) { c.beginPath(); c.arc(x, 108, 1.2, 0, 6.3); c.fill(); }
+      // La barre de suspension et ses crochets.
+      c.strokeStyle = "rgba(60,55,110,.14)"; c.lineWidth = 3; ligne(c, 66, 140, 298, 140);
+      fin(c, 4); ligne(c, 64, 136, 296, 136);
+      c.strokeStyle = "rgba(255,255,255,.8)"; c.lineWidth = 1.2; ligne(c, 66, 135, 294, 135);
+      fin(c, 2); ligne(c, 64, 129, 64, 143); ligne(c, 296, 129, 296, 143);
+      fin(c, 1.8); for (const x of [104, 158]) { c.beginPath(); c.arc(x, 142, 4.5, -1.5, 2.7); c.stroke(); }
+      // La poche de perfusion : œillet, graduations, étiquette au logo de l'unité, sites d'injection, chambre compte-gouttes, roulette.
+      c.fillStyle = "rgba(60,55,110,.13)"; c.beginPath(); c.roundRect(81, 153, 56, 80, 10); c.fill();     // son ombre sur le fond
+      fin(c, 1.6);
+      c.beginPath(); c.moveTo(104, 242); c.lineTo(104, 250); c.stroke();
+      boite(c, 99.5, 250, 9, 20, 3, "rgba(255,255,255,.75)");                                             // la chambre compte-gouttes
+      c.fillStyle = "#F3D9EC"; c.fillRect(100.5, 262, 7, 7);
+      c.beginPath(); c.moveTo(104, 270); c.bezierCurveTo(104, 300, 134, 292, 130, 322); c.bezierCurveTo(128, 340, 114, 338, 116, 354); c.stroke();
+      boite(c, 123, 306, 13, 17, 3, "#EEF1F6"); c.fillStyle = FIN; c.beginPath(); c.arc(129.5, 316, 3, 0, 6.3); c.fill();   // la roulette
+      boite(c, 113, 353, 6, 7, 2, O);                                                                    // le bouchon de la tubulure
+      const pp = c.createLinearGradient(76, 0, 132, 0); pp.addColorStop(0, "#F4F6FA"); pp.addColorStop(0.5, "#FFFFFF"); pp.addColorStop(1, "#E6E9F1");
+      boite(c, 76, 148, 56, 80, 10, pp);
+      c.save(); c.beginPath(); c.roundRect(76, 148, 56, 80, 10); c.clip();
+      const liq = c.createLinearGradient(76, 0, 132, 0); liq.addColorStop(0, "#EBC6E1"); liq.addColorStop(0.5, "#F6E0F0"); liq.addColorStop(1, "#E2B9D7");
+      c.fillStyle = liq; c.fillRect(76, 166, 56, 64);
+      c.fillStyle = "rgba(255,255,255,.55)"; c.fillRect(76, 166, 56, 1.5);                               // le ménisque
+      c.fillStyle = "rgba(255,255,255,.5)"; c.beginPath(); c.roundRect(80, 154, 4, 66, 2); c.fill();     // le reflet du plastique
+      c.restore();
+      fin(c, 1.6); c.beginPath(); c.roundRect(76, 148, 56, 80, 10); c.stroke();
+      boite(c, 99, 151, 10, 5, 2.5, "#DADEE9");                                                          // l'œillet de suspension
+      c.strokeStyle = FIN; c.lineWidth = 0.9; for (let i = 0; i < 6; i++) ligne(c, 126, 172 + i * 9, i % 2 ? 129 : 130.5, 172 + i * 9);   // graduations
+      fin(c, 1); boite(c, 85, 160, 38, 56, 3, "#FFFFFF");
+      if (logo.complete && logo.naturalWidth) c.drawImage(logo, 91, 162, 26, 26);
+      texte(c, "Joyeux", 104, 194, 8.5, ENCRE); texte(c, "Noël", 104, 203, 8.5, ENCRE);
+      texte(c, "500 mL", 104, 211.5, 6, ENCRE);
+      fin(c, 1.4); boite(c, 95, 227, 6, 9, 1.5, "#EEF1F6"); boite(c, 101, 227, 6, 15, 1.5, "#EEF1F6"); boite(c, 108, 227, 6, 9, 1.5, "#8FC7E8");
+      c.beginPath(); c.ellipse(158, 164, 9, 17, 0, 0, 6.3); c.stroke(); c.beginPath(); c.ellipse(159, 166, 6, 13, 0.2, 0, 6.3); c.stroke();   // une tubulure lovée
+      // Le manomètre (son aiguille est dessinée à chaque tour).
+      c.fillStyle = "rgba(60,55,110,.14)"; c.beginPath(); c.roundRect(242, 155, 44, 52, 6); c.fill();
+      fin(c, 2); boite(c, 240, 152, 44, 52, 6, degrade(c, 152, 204, "#F4F6FA", "#DDE1EA"));
+      c.fillStyle = C; c.beginPath(); c.arc(262, 176, 17, 0, 6.3); c.fill(); c.stroke();
+      c.lineWidth = 3.5; c.strokeStyle = G; c.beginPath(); c.arc(262, 176, 12.5, Math.PI * 1.1, Math.PI * 1.72); c.stroke();
+      c.strokeStyle = R; c.beginPath(); c.arc(262, 176, 12.5, Math.PI * 1.76, Math.PI * 1.98); c.stroke();
+      c.strokeStyle = FIN; c.lineWidth = 0.9; for (let i = 0; i <= 8; i++) { const a = Math.PI * (1.1 + i * 0.11); ligne(c, 262 + Math.cos(a) * 15, 176 + Math.sin(a) * 15, 262 + Math.cos(a) * 16.5, 176 + Math.sin(a) * 16.5); }
+      c.strokeStyle = "rgba(255,255,255,.9)"; c.lineWidth = 1.4; c.beginPath(); c.arc(262, 176, 14.5, Math.PI * 0.2, Math.PI * 0.45); c.stroke();
+      texte(c, "Pa", 262, 198, 7.5, ENCRE);
+      // Au fond du plan de travail : le plateau, ses compresses et deux seringues capuchonnées ; les flacons ; le collecteur jaune.
+      ombre(c, 95, 393, 42, 5); ombre(c, 202, 388, 40, 4.5); ombre(c, 283, 391, 23, 5);
+      fin(c, 1.4); quad(c, [[64, 378], [126, 378], [132, 392], [58, 392]], degrade(c, 378, 392, "#FFFFFF", "#DDE1EA")); c.stroke();
+      boite(c, 70, 371, 16, 10, 2, "#FFFFFF"); boite(c, 72, 367, 16, 10, 2, "#FFFFFF");
+      c.strokeStyle = "rgba(110,106,156,.4)"; c.lineWidth = 0.8; ligne(c, 75, 370, 85, 370); ligne(c, 75, 373, 85, 373);
+      for (const y of [376, 384]) {
+        fin(c, 1.4); boite(c, 94, y, 24, 5, 2, C); c.fillStyle = O; c.fillRect(110, y + 0.8, 7, 3.4); c.fillStyle = FIN; c.fillRect(88, y + 1.4, 6, 2.2);
+        c.strokeStyle = FIN; c.lineWidth = 0.7; for (let i = 0; i < 4; i++) ligne(c, 97 + i * 3.2, y + 0.8, 97 + i * 3.2, y + 2.4);
+      }
+      fin(c, 1.4);
+      const cj = c.createLinearGradient(264, 0, 298, 0); cj.addColorStop(0, "#DDBF3E"); cj.addColorStop(0.4, "#F2DC6C"); cj.addColorStop(1, "#D2B436");
+      c.fillStyle = cj; c.beginPath(); c.moveTo(264, 353); c.lineTo(298, 353); c.lineTo(295, 388); c.quadraticCurveTo(295, 391, 292, 391); c.lineTo(270, 391); c.quadraticCurveTo(267, 391, 267, 388); c.closePath(); c.fill(); c.stroke();
+      boite(c, 261, 345, 40, 10, 4, "#F3DE7A");
+      c.fillStyle = ENCRE; c.beginPath(); c.roundRect(272, 348, 18, 4, 2); c.fill();
+      c.beginPath(); c.arc(275, 366, 1.6, 0, 6.3); c.arc(287, 366, 1.6, 0, 6.3); c.fill();                // le collecteur a l'air content : il a déjà mangé
+      c.strokeStyle = ENCRE; c.lineWidth = 1.6; c.beginPath(); c.arc(281, 371, 6, 0.35, Math.PI - 0.35); c.stroke();
+      texte(c, "DASRI", 281, 384, 6.5, ENCRE);
+      c.fillStyle = "rgba(255,255,255,.45)"; c.beginPath(); c.roundRect(269, 357, 3, 28, 1.5); c.fill();
+      // Le cadre de la hotte, le bord de la vitre relevée et son reflet.
+      const mo = c.createLinearGradient(0, 0, 8, 0); mo.addColorStop(0, "#7C8199"); mo.addColorStop(0.45, "#A9AEC2"); mo.addColorStop(1, "#80859C");
+      c.fillStyle = mo; c.fillRect(0, 39, 8, 413); c.save(); c.translate(352, 0); c.fillRect(0, 39, 8, 413); c.restore();
+      c.fillStyle = degrade(c, 39, 47, "#A9AEC2", "#7C8199"); c.fillRect(0, 39, W, 8);
+      c.fillStyle = degrade(c, 47, 62, "rgba(190,215,235,.45)", "rgba(190,215,235,0)"); c.fillRect(8, 47, 344, 15);
+      fin(c, 1.4); boite(c, 150, 40.5, 60, 5, 2.5, "#D9DDE8");
+      c.fillStyle = degrade(c, 452, H, "#D9DDE8", "#C2C7D6"); c.fillRect(0, 452, W, H - 452);             // le bandeau de commande
+      c.fillStyle = FIN; for (const x of [5, 355]) { c.beginPath(); c.arc(x, 458, 1.3, 0, 6.3); c.arc(x, 475, 1.3, 0, 6.3); c.fill(); }
+      fin(c, 1.4); boite(c, 8, 457, 132, 19, 4, "#17251F");
+      c.fillStyle = "rgba(255,255,255,.08)"; c.fillRect(10, 458.5, 128, 6);
+    }
+    // Le logo de l'unité, sur l'étiquette de la poche : le décor est repeint dès qu'il est chargé.
+    const logo = new Image();
+    logo.onload = () => { fond = null; };
+    logo.src = opt.logo || ICI + "img/logo-pharmacotechnie.webp";
+    let fond = null;
+    if (typeof document !== "undefined" && document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fond = null; });
+    // Les trois flacons en attente au fond suivent des yeux la particule la plus basse, et sursautent quand elle passe.
+    function flacons() {
+      let vise = null;
+      for (const g of s.germes) if (!vise || g.y > vise.y) vise = g;
+      const saut = alerte < 0.5 && !calme ? Math.sin(Math.PI * alerte / 0.5) * 7 : 0, joie = combo && !calme ? Math.abs(Math.sin(combo.t * 9)) * 3 : 0;
+      [[178, P], [202, Y], [226, V]].forEach(([x, coul], i) => {
+        const y = 374 - saut * (1 - i * 0.15) - joie;
+        flacon(ctx, x, y, 0, coul);
+        // Le ruban cadeau : une bande en croix sur le ventre du flacon, le nœud sur le bouchon.
+        const ruban = [R, G, R][i];
+        ctx.fillStyle = ruban; ctx.fillRect(x - 8, y + 3.5, 16, 3); ctx.fillRect(x - 1.5, y + 0.5, 3, 10);
+        trait(ctx, 1.2); ctx.beginPath(); ctx.ellipse(x - 4.2, y - 16.5, 4, 2.6, -0.5, 0, 6.3); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(x + 4.2, y - 16.5, 4, 2.6, 0.5, 0, 6.3); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y - 15.5, 2, 0, 6.3); ctx.fill(); ctx.stroke();
+        const dx = vise ? vise.x - x : 0, dy = vise ? vise.y - y : -1, d = Math.hypot(dx, dy) || 1, r = alerte < 0.5 ? 3.4 : 2.8;
+        for (const k of [-3.6, 3.6]) {
+          ctx.fillStyle = "#FFFFFF"; ctx.strokeStyle = N; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x + k, y - 4, r, 0, 6.3); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = N; ctx.beginPath(); ctx.arc(x + k + dx / d * 1.3, y - 4 + dy / d * 1.3, 1.3, 0, 6.3); ctx.fill();
+        }
+      });
+    }
     function decor() {
-      quad([[0, 39], [W, 39], [316, 74], [44, 74]], "#F8F6FD");                   // plafond : le filtre absolu
-      quad([[0, 39], [44, 74], [44, 396], [0, 452]], "#D9D4EC");                  // paroi gauche
-      quad([[W, 39], [316, 74], [316, 396], [W, 452]], "#D9D4EC");                // paroi droite
-      ctx.fillStyle = "#E8E5F5"; ctx.fillRect(44, 74, 272, 322);                  // fond de l'enceinte
-      const sol = ctx.createLinearGradient(0, 396, 0, 452); sol.addColorStop(0, "#CCC7DF"); sol.addColorStop(1, "#E4E1F0");
-      quad([[44, 396], [316, 396], [W, 452], [0, 452]], sol);                     // plan de travail en inox
-      ctx.strokeStyle = "rgba(38,7,109,.13)"; ctx.lineWidth = 1.2;
-      for (let i = 0; i <= 8; i++) ligne(i * 45, 39, 44 + i * 34, 74);            // plis du filtre
-      ligne(15, 51, 345, 51); ligne(30, 63, 330, 63);
-      for (let i = 1; i < 8; i++) ligne(44 + i * 34, 396, i * 45, 452);           // rainures du plan de travail
-      ligne(33, 410, 327, 410); ligne(18, 429, 342, 429);
-      quad([[8, 60], [20, 70], [20, 410], [8, 428]], "rgba(255,251,242,.35)");    // reflets des vitres latérales
-      quad([[W - 8, 60], [W - 20, 70], [W - 20, 410], [W - 8, 428]], "rgba(255,251,242,.35)");
-      ctx.strokeStyle = "rgba(38,7,109,.3)"; ctx.lineWidth = 2; ctx.lineJoin = "round";
-      ctx.strokeRect(44, 74, 272, 322);
-      ligne(0, 39, 44, 74); ligne(W, 39, 316, 74); ligne(0, 452, 44, 396); ligne(W, 452, 316, 396);
-      // Au fond : la potence et sa poche, la plaque de classe, trois flacons en attente.
-      ctx.globalAlpha = 0.5;
-      trait(ctx, 2.2); ligne(78, 396, 78, 132); ligne(78, 132, 104, 132); ligne(104, 132, 104, 142);
-      ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(90, 142, 28, 42, 6); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = B; ctx.beginPath(); ctx.roundRect(90, 160, 28, 24, [0, 0, 6, 6]); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(104, 184); ctx.bezierCurveTo(104, 230, 130, 220, 128, 262); ctx.stroke();
-      ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(214, 92, 84, 26, 5); ctx.fill(); ctx.stroke();
-      texte(ctx, "ZAC · ISO 5", 256, 106, 11, N);
-      flacon(ctx, 236, 384, 0, P); flacon(ctx, 258, 386, 0, Y); flacon(ctx, 284, 384, 0, V);
-      ctx.globalAlpha = 1;
-      // Le flux laminaire : des filets d'air qui descendent du filtre.
-      ctx.strokeStyle = "rgba(38,7,109,.1)"; ctx.lineWidth = 2; ctx.lineCap = "round";
-      for (let i = 0; i < 12; i++) for (let j = 0; j < 2; j++) { const x = 15 + i * 30, y = 80 + ((calme ? 0 : tt * 46) + i * 67 + j * 170) % 340; ligne(x, y, x, y + 16); }
+      if (!fond || fond.width !== cv.width || fond.height !== cv.height) {
+        fond = document.createElement("canvas"); fond.width = cv.width; fond.height = cv.height;
+        const c = fond.getContext("2d"); c.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0); peindre(c);
+      }
+      ctx.drawImage(fond, 0, 0, W, H);
+      // L'aiguille du manomètre : elle frémit, et file dans le rouge quand une particule passe.
+      const a = (-118 + (calme ? 0 : Math.sin(tt * 2.3) * 5) + 92 * Math.max(0, 1 - alerte / 0.9)) * Math.PI / 180;
+      trait(ctx, 1.8); ligne(ctx, 262, 176, 262 + Math.cos(a) * 12, 176 + Math.sin(a) * 12);
+      ctx.fillStyle = N; ctx.beginPath(); ctx.arc(262, 176, 2.2, 0, 6.3); ctx.fill();
+      flacons();
+      // Le flux laminaire : des filets d'air qui descendent du filtre, plus longs, plus denses et plus rapides quand les particules accélèrent.
+      const f = vent(), nb = f > 0.66 ? 4 : f > 0.33 ? 3 : 2;
+      ctx.strokeStyle = "rgba(74,63,140," + (0.11 + 0.13 * f) + ")"; ctx.lineWidth = 2; ctx.lineCap = "round";
+      for (let i = 0; i < 11; i++) for (let j = 0; j < nb; j++) { const x = 30 + i * 30, y = 90 + ((calme ? 0 : souffle) + i * 67 + j * 330 / nb) % 330; ligne(ctx, x, y, x, y + 16 + 38 * f); }
+      ctx.strokeStyle = "rgba(255,255,255," + (0.5 * f) + ")"; ctx.lineWidth = 1.2;                    // des bouffées claires entre les filets
+      if (f > 0.15) for (let i = 0; i < 10; i++) { const x = 45 + i * 30, y = 90 + ((calme ? 0 : souffle * 1.35) + i * 113) % 330; ligne(ctx, x, y, x, y + 10 + 30 * f); }
     }
     // Un texte en relief qui pivote autour de son axe vertical : les tranches du fond d'abord, la face ensuite.
     function relief(t, px, a, face) {
@@ -802,40 +1152,91 @@
       texte(ctx, combo.mot, 0, 46 * k + 15, 16, C);
       ctx.restore();
     }
+    function effets() {
+      for (const d of debris) {                                                   // les éclats de la particule touchée
+        const k = d.t / 0.55, coul = [G, R, V][d.k];
+        ctx.globalAlpha = 1 - k * k;
+        for (const m of d.mcx) {
+          const x = d.x + m.vx * d.t, y = d.y + m.vy * d.t + 220 * d.t * d.t;
+          if (m.pique) { const a = m.a + m.w * d.t; trait(ctx, 2.2); ligne(ctx, x - Math.cos(a) * 4, y - Math.sin(a) * 4, x + Math.cos(a) * 4, y + Math.sin(a) * 4); }
+          else { ctx.fillStyle = coul; trait(ctx, 1.4); ctx.beginPath(); ctx.arc(x, y, 3.6 * (1 - k * 0.5), 0, 6.3); ctx.fill(); ctx.stroke(); }
+        }
+        if (d.t < 0.12) { ctx.globalAlpha = 1 - d.t / 0.12; ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(d.x, d.y, 10 + d.t * 120, 0, 6.3); ctx.fill(); }
+      }
+      ctx.globalAlpha = 1;
+      for (const m of mots) {                                                     // les étiquettes des figures
+        const k = m.t / 1.1, g = calme ? 1 : 1 + 0.35 * Math.sin(Math.min(1, m.t / 0.25) * Math.PI);
+        ctx.save(); ctx.translate(m.x, m.y - (calme ? 0 : k * 22)); ctx.scale(g, g); ctx.globalAlpha = Math.min(1, (1 - k) * 3);
+        ctx.font = "800 12px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(m.mot).width + 18;
+        ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(-l / 2, -10, l, 20, 10); ctx.fill();
+        texte(ctx, m.mot, 0, 0.5, 12, m.coul);
+        ctx.restore();
+      }
+    }
     function dessiner() {
+      const tremble = secousse < 0.3 && !calme, chaud = Math.min(3, Math.floor(s.serie / 5));
+      ctx.save();
+      if (tremble) { const f = (1 - secousse / 0.3) * 4; ctx.translate(Math.sin(secousse * 90) * f, Math.cos(secousse * 70) * f * 0.6); }
       decor();
       animations();
-      for (const t of s.tirs) { ctx.fillStyle = B; trait(ctx, 2); ctx.beginPath(); ctx.moveTo(t.x, t.y - 8); ctx.quadraticCurveTo(t.x + 5, t.y, t.x, t.y + 4); ctx.quadraticCurveTo(t.x - 5, t.y, t.x, t.y - 8); ctx.fill(); ctx.stroke(); }
+      if (chaud) {                                                                // la seringue s'échauffe avec la série : un halo, des gouttes dorées
+        const r = 24 + chaud * 7 + (calme ? 0 : Math.sin(tt * 9) * 2.5), h = ctx.createRadialGradient(s.x, 424, 4, s.x, 424, r);
+        h.addColorStop(0, "rgba(236,213,103," + (0.3 + chaud * 0.12) + ")"); h.addColorStop(1, "rgba(236,213,103,0)");
+        ctx.fillStyle = h; ctx.beginPath(); ctx.arc(s.x, 424, r, 0, 6.3); ctx.fill();
+      }
+      ctx.lineCap = "round"; ctx.lineWidth = 3; ctx.strokeStyle = chaud >= 2 ? "rgba(236,213,103,.55)" : "rgba(143,199,232,.5)";
+      for (const t of s.tirs) ligne(ctx, t.x, t.y + 7, t.x, t.y + 20);            // le sillage des gouttes
+      for (const t of s.tirs) { ctx.fillStyle = chaud >= 2 ? Y : B; trait(ctx, 2); ctx.beginPath(); ctx.moveTo(t.x, t.y - 8); ctx.quadraticCurveTo(t.x + 5, t.y, t.x, t.y + 4); ctx.quadraticCurveTo(t.x - 5, t.y, t.x, t.y - 8); ctx.fill(); ctx.stroke(); }
+      ctx.lineCap = "round"; ctx.lineWidth = 2;                                    // l'air file derrière chaque particule, d'autant plus qu'elle tombe vite
+      for (const g of s.germes) {
+        const l = Math.max(0, (g.v - 80) * 0.3), y0 = g.y - g.r - 7;
+        if (l < 3 || y0 < 50) continue;
+        ctx.strokeStyle = "rgba(74,63,140," + Math.min(0.5, 0.18 + l / 90) + ")";
+        for (const k of [-0.7, 0, 0.7]) ligne(ctx, g.x + k * g.r, y0 - (k ? 0 : 4), g.x + k * g.r, Math.max(48, y0 - l * (k ? 0.7 : 1)));
+      }
       for (const g of s.germes) germe(g);
       for (const e of s.eclats) { const k = e.t / 0.45; ctx.globalAlpha = 1 - k; ctx.strokeStyle = e.k < 0 ? R : Y; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(e.x, e.y, 8 + k * 22, 0, 6.3); ctx.stroke(); ctx.globalAlpha = 1; }
       for (const p of pops) {                                                     // « ×N » qui s'élève de la particule touchée
         const k = p.t / 0.7, g = 1 + 0.5 * Math.sin(Math.min(1, k * 3) * Math.PI);
         ctx.save(); ctx.translate(Math.max(30, Math.min(W - 30, p.x)), p.y - 14 - k * 30); ctx.scale(g, g); ctx.globalAlpha = 1 - k * k;
-        ctx.font = "800 17px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; trait(ctx, 4); ctx.strokeText("×" + p.n, 0, 0); ctx.fillStyle = Y; ctx.fillText("×" + p.n, 0, 0);
+        ctx.font = "800 17px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; trait(ctx, 4); ctx.strokeText("+" + p.n, 0, 0); ctx.fillStyle = Y; ctx.fillText("+" + p.n, 0, 0);
         ctx.restore();
       }
-      // Le bandeau de commande de la hotte : voyant du flux à gauche, série en cours à droite.
-      ctx.fillStyle = "#F7E7B8"; ctx.fillRect(0, 452, W, H - 452);
+      effets();
+      // Le bandeau de commande de la hotte : l'afficheur à gauche, la série en cours à droite. La ligne du plan de travail reste nette.
       ctx.strokeStyle = N; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 452); ctx.lineTo(W, 452); ctx.stroke();
       const rouge = alerte < 0.6;
-      trait(ctx, 2); ctx.fillStyle = rouge ? R : G; ctx.beginPath(); ctx.arc(18, 467, 6, 0, 6.3); ctx.fill(); ctx.stroke();
-      texte(ctx, rouge ? "Contamination !" : "Flux conforme", 31, 468, 12, N, "left");
-      if (s.serie >= 2) texte(ctx, "Série ×" + s.serie, W - 12, 468, 13, N, "right");
+      texte(ctx, rouge ? "CONTAMINATION !" : "FLUX CONFORME", 74, 467, 11, rouge ? "#FF9C8C" : "#8DF0B4");
+      trait(ctx, 2); ctx.fillStyle = rouge ? R : G; ctx.beginPath(); ctx.arc(154, 466.5, 6, 0, 6.3); ctx.fill(); ctx.stroke();
+      if (s.serie >= 2) texte(ctx, "Série ×" + s.serie, W - 14, 467, 13, N, "right");
       // La seringue, pointe en l'air.
-      ctx.save(); ctx.translate(s.x, 430); trait(ctx, 2.6);
+      const recul = calme ? 0 : Math.max(0, (s.recharge - REGL.cadence + 0.09) / 0.09);                     // le petit recul à chaque goutte
+      if (recul > 0) { ctx.globalAlpha = recul; ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s.x, 404, 4 + (1 - recul) * 7, 0, 6.3); ctx.stroke(); ctx.globalAlpha = 1; }
+      ctx.save(); ctx.translate(s.x, 430 + recul * 2.5); trait(ctx, 2.6);
       ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(-9, -12, 18, 30, 3); ctx.fill(); ctx.stroke();
       ctx.fillStyle = O; ctx.fillRect(-7.5, 2, 15, 14);
       ctx.fillStyle = N; ctx.fillRect(-2, -24, 4, 12); ctx.beginPath(); ctx.roundRect(-13, 18, 26, 5, 2); ctx.fill();
       ctx.restore();
-      bandeau(ctx, s.touches + " neutralisées · " + s.rates + " passées", duree - s.t, duree);
-      if (clos) { ctx.fillStyle = "rgba(38,7,109,.9)"; ctx.beginPath(); ctx.roundRect(40, 180, 280, 110, 18); ctx.fill(); texte(ctx, noteTir(s) + " / 10", 180, 220, 40, Y); texte(ctx, s.touches + " particules sur " + TOTAL, 180, 262, 16, C); }
+      ctx.restore();
+      if (alerte < 0.5 && !calme) {                                               // une particule est passée : les bords rougissent
+        const v = ctx.createLinearGradient(0, 0, W, 0), a = 0.5 * (1 - alerte / 0.5);
+        v.addColorStop(0, "rgba(216,64,43," + a + ")"); v.addColorStop(0.16, "rgba(216,64,43,0)"); v.addColorStop(0.84, "rgba(216,64,43,0)"); v.addColorStop(1, "rgba(216,64,43," + a + ")");
+        ctx.fillStyle = v; ctx.fillRect(0, 39, W, 413);
+      }
+      if (combo && combo.t < 0.22 && !calme) { ctx.fillStyle = "rgba(255,255,255," + 0.4 * (1 - combo.t / 0.22) + ")"; ctx.fillRect(0, 39, W, 413); }   // l'éclair du palier
+      if (s.t < 6 && !clos) {                                                     // la règle du barème, le temps de la lire
+        ctx.globalAlpha = Math.min(1, 6 - s.t) * 0.94; ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(34, 228, 292, 46, 14); ctx.fill();
+        texte(ctx, "Plus haut, plus de points", 180, 243, 14, Y); texte(ctx, "et chaque série rapporte un bonus", 180, 261, 12, C); ctx.globalAlpha = 1;
+      }
+      bandeau(ctx, s.points + " pts · " + s.touches + "/" + TOTAL, duree - s.t, duree);
+      if (clos) { ctx.fillStyle = "rgba(38,7,109,.9)"; ctx.beginPath(); ctx.roundRect(40, 180, 280, 110, 18); ctx.fill(); texte(ctx, noteTir(s) + " / 10", 180, 220, 40, Y); texte(ctx, s.points + " points · " + s.touches + " sur " + TOTAL, 180, 262, 16, C); }
     }
     const arret = boucle(dt => {
       if (!clos) {
         if (gauche) s.cible = Math.max(24, s.x - 60); if (droite) s.cible = Math.min(W - 24, s.x + 60);
         pasTir(s, dt, duree);
         suivre();
-        if (s.fini) { clos = true; setTimeout(() => { arret(); liberer(); opt.onFin(noteTir(s), s.touches + " particules neutralisées sur " + TOTAL + ".", s.touches, [[s.touches + "/" + TOTAL, s.touches > 1 ? "neutralisées" : "neutralisée"], [s.rates, s.rates > 1 ? "passées" : "passée"], [(s.gouttes ? Math.round(100 * s.touches / s.gouttes) : 0) + " %", "de précision"], [s.record, "d'affilée"]]); }, 1300); }
+        if (s.fini) { clos = true; setTimeout(() => { arret(); liberer(); opt.onFin(noteTir(s), s.points + (s.points > 1 ? " points : " : " point : ") + s.touches + (s.touches > 1 ? " particules neutralisées" : " particule neutralisée") + " sur " + TOTAL + ", meilleure série de " + s.record + ".", s.points, [[s.points, s.points > 1 ? "points" : "point"], [s.touches + "/" + TOTAL, s.touches > 1 ? "neutralisées" : "neutralisée"], [s.record, "d'affilée"], [s.rates, s.rates > 1 ? "passées" : "passée"]]); }, 1300); }
       }
       animer(dt);
       dessiner();
@@ -860,7 +1261,7 @@
   }
   function flipper(el, opt) {
     const duree = opt.duree || 60, { cv, ctx, xDe, liberer } = monter(el, F_H);
-    cv.style.touchAction = "none";
+    cv.style.touchAction = "none"; cv.style.userSelect = cv.style.webkitUserSelect = "none"; cv.style.webkitTouchCallout = "none"; cv.style.webkitTapHighlightColor = "transparent";
     cv.setAttribute("aria-label", "Le flipper du préparatoire. Batteur gauche : flèche gauche, touche S ou moitié gauche de l'écran. Batteur droit : flèche droite, touche L ou moitié droite. Secouer la table, trois fois par partie : barre d'espace, ou toucher l'afficheur en haut.");
     const s = creerFlipper(), media = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = media("(pointer: coarse)"), calme = media("(prefers-reduced-motion: reduce)");
     const logo = new Image(); logo.src = api._logo;
@@ -869,17 +1270,35 @@
     const doigts = new Map(), touches = { g: false, d: false };
     const maj = () => { let g = touches.g, d = touches.d; doigts.forEach(c => { if (c === "g") g = true; else d = true; }); s.g = g; s.d = d; };
     const secouer = () => { if (secouerFlipper(s)) { doigts.clear(); touches.g = touches.d = false; eclair = 0.3; if (!calme) secousse = 0.3; } };
-    const appui = e => { e.preventDefault(); cv.focus({ preventScroll: true }); const r = cv.getBoundingClientRect(); if ((e.clientY - r.top) / r.height * F_H < 47) { secouer(); return; } try { cv.setPointerCapture(e.pointerId); } catch (_) { } doigts.set(e.pointerId, xDe(e) < W / 2 ? "g" : "d"); maj(); };
+    // Au doigt, un relâchement peut ne jamais être signalé (appui long, geste du système) et le batteur resterait levé.
+    // On ne compte donc pas les appuis et les relâchements : à chaque événement tactile, on relit la liste des doigts encore posés.
+    let auDoigt = false; const enHaut = y => { const r = cv.getBoundingClientRect(); return (y - r.top) / r.height * F_H < 47; };
+    const tactiles = e => {
+      auDoigt = true;
+      if (e.cancelable) e.preventDefault();
+      if (e.type === "touchstart") for (const d of e.changedTouches) if (enHaut(d.clientY)) secouer();
+      doigts.clear();
+      for (const d of e.touches) if (d.target === cv && !enHaut(d.clientY)) doigts.set("t" + d.identifier, xDe(d) < W / 2 ? "g" : "d");
+      maj();
+    };
+    const survol = e => { if (e.pointerType === "mouse" && !e.buttons && doigts.has(e.pointerId)) relache(e); };
+    const appui = e => { if (auDoigt && e.pointerType === "touch") return; e.preventDefault(); cv.focus({ preventScroll: true }); const r = cv.getBoundingClientRect(); if ((e.clientY - r.top) / r.height * F_H < 47) { secouer(); return; } try { cv.setPointerCapture(e.pointerId); } catch (_) { } doigts.set(e.pointerId, xDe(e) < W / 2 ? "g" : "d"); maj(); };
     const relache = e => { doigts.delete(e.pointerId); maj(); };
     const cote = e => { const k = e.key; return k === "ArrowLeft" || k === "s" || k === "S" ? "g" : k === "ArrowRight" || k === "l" || k === "L" ? "d" : null; };
     const enfonce = e => { if ((e.key === " " || e.key === "ArrowUp") && !e.repeat && !/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target && e.target.tagName || "")) { e.preventDefault(); secouer(); return; } const c = cote(e); if (!c || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target && e.target.tagName || "")) return; e.preventDefault(); touches[c] = true; maj(); };
     const leve = e => { const c = cote(e); if (c) { touches[c] = false; maj(); } };
     const lache = () => { doigts.clear(); touches.g = touches.d = false; maj(); };
+    const cache = () => { if (document.hidden) lache(); };
+    const TACT = ["touchstart", "touchmove", "touchend", "touchcancel"];
     const menu = e => e.preventDefault();
-    cv.addEventListener("pointerdown", appui); cv.addEventListener("pointerup", relache); cv.addEventListener("pointercancel", relache); cv.addEventListener("lostpointercapture", relache); cv.addEventListener("contextmenu", menu);
+    cv.addEventListener("pointerdown", appui); cv.addEventListener("pointerup", relache); cv.addEventListener("pointercancel", relache); cv.addEventListener("lostpointercapture", relache); cv.addEventListener("pointermove", survol); cv.addEventListener("contextmenu", menu);
+    TACT.forEach(n => cv.addEventListener(n, tactiles, { passive: false })); window.addEventListener("touchend", tactiles); window.addEventListener("touchcancel", tactiles);
+    window.addEventListener("pointerup", relache); document.addEventListener("visibilitychange", cache);
     window.addEventListener("keydown", enfonce); window.addEventListener("keyup", leve); window.addEventListener("blur", lache);
     const retirer = () => {
-      cv.removeEventListener("pointerdown", appui); cv.removeEventListener("pointerup", relache); cv.removeEventListener("pointercancel", relache); cv.removeEventListener("lostpointercapture", relache); cv.removeEventListener("contextmenu", menu);
+      cv.removeEventListener("pointerdown", appui); cv.removeEventListener("pointerup", relache); cv.removeEventListener("pointercancel", relache); cv.removeEventListener("lostpointercapture", relache); cv.removeEventListener("pointermove", survol); cv.removeEventListener("contextmenu", menu);
+      TACT.forEach(n => cv.removeEventListener(n, tactiles)); window.removeEventListener("touchend", tactiles); window.removeEventListener("touchcancel", tactiles);
+      window.removeEventListener("pointerup", relache); document.removeEventListener("visibilitychange", cache);
       window.removeEventListener("keydown", enfonce); window.removeEventListener("keyup", leve); window.removeEventListener("blur", lache);
     };
     const COUL = [O, P, V, G], FETE = [O, Y, P, V, C];
@@ -1125,92 +1544,290 @@
       cv.removeEventListener("pointerdown", appui); cv.removeEventListener("pointermove", bouge); cv.removeEventListener("pointerup", relache); cv.removeEventListener("pointercancel", relache); cv.removeEventListener("contextmenu", menu);
       window.removeEventListener("keydown", enfonce);
     };
-    // Les cloisons : un trait épais d'un centre de case pleine à l'autre, tracé une fois pour toutes.
-    const cloisons = new Path2D();
-    for (let r = 0; r < L_NR; r++) for (let c = 0; c < L_NC; c++) if (!lOuvert(c, r)) {
-      cloisons.moveTo(cx(c), cy(r)); cloisons.lineTo(cx(c), cy(r));
-      if (c + 1 < L_NC && !lOuvert(c + 1, r)) { cloisons.moveTo(cx(c), cy(r)); cloisons.lineTo(cx(c + 1), cy(r)); }
-      if (r + 1 < L_NR && !lOuvert(c, r + 1)) { cloisons.moveTo(cx(c), cy(r)); cloisons.lineTo(cx(c), cy(r + 1)); }
+    // ----- Le décor : une ZAC vue de haut, en léger relief. Il est dessiné une fois pour toutes dans deux images :
+    // `fond` (sol, lumière, ombres portées, mobilier) et `murs` (le mobilier seul, reposé par-dessus ce qui passe derrière lui).
+    const reduit = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const HM = 7, ECH = 2, X = c => c * T, YH = r => Y0 + r * T;
+    const mur = (c, r) => c >= 0 && c < L_NC && r >= 0 && r < L_NR && !lOuvert(c, r);
+    // Les meubles : chaque bloc de cases pleines d'un seul tenant. Le premier trouvé est la cloison de la salle.
+    const meuble = new Int16Array(L_NC * L_NR).fill(-1), meubles = [];
+    for (let k = 0; k < L_NC * L_NR; k++) {
+      if (meuble[k] >= 0 || !mur(k % L_NC, Math.floor(k / L_NC))) continue;
+      const f = [k], id = meubles.length; meuble[k] = id;
+      for (let i = 0; i < f.length; i++) { const x = f[i] % L_NC, y = (f[i] - x) / L_NC; for (const [dx, dy] of L_DIRS) { const n = f[i] + dx + dy * L_NC; if (mur(x + dx, y + dy) && meuble[n] < 0) { meuble[n] = id; f.push(n); } } }
+      meubles.push(f);
     }
-    // Le logo de la pharmacotechnie (img/logo-p.png, réduit à 88 px) : c'est lui que l'on guide, il roule en avançant.
+    // Dessus et façade : cloison, isolateur vitré, paillasse inox, armoire, bac jaune, chariot rose.
+    const GENRES = [["#B9A6F0", "#8873D2"], ["#8FC7E8", "#5C97BF"], ["#D9DFE7", "#9BA7B7"], ["#FFFBF2", "#DDCFAF"], ["#ECD567", "#C4AC45"], ["#E5B4D9", "#BD86B0"]];
+    const genre = meubles.map((f, i) => i === 0 ? 0 : f.length >= 6 ? 1 : f.length >= 4 ? 2 + i % 2 : 4 + i % 2);
+    const paillasse = (c, r) => r === L_NR - 2 && c > 0 && c < L_NC - 1 && mur(c, r);              // la paillasse d'accueil, accolée à la cloison du bas
+    const teinte = (c, r) => GENRES[paillasse(c, r) ? 2 : genre[meuble[c + r * L_NC]]];
+    function decor(g, complet) {
+      g.setTransform(ECH, 0, 0, ECH, 0, 0); g.lineJoin = g.lineCap = "round";
+      const cases = fn => { for (let r = 0; r < L_NR; r++) for (let c = 0; c < L_NC; c++) if (mur(c, r)) fn(c, r, X(c), YH(r)); };
+      if (complet) {
+        g.fillStyle = N; g.fillRect(0, 0, W, H);
+        for (let r = 0; r < L_NR; r++) for (let c = 0; c < L_NC; c++) { g.fillStyle = (c + r) % 2 ? "#E3EAF1" : "#EEF2F7"; g.fillRect(X(c), YH(r), T, T); }   // le sol, en dalles
+        for (const [lx, ly] of [[96, 150], [264, 150], [96, 352], [264, 352]]) {      // les plafonniers
+          const gr = g.createRadialGradient(lx, ly, 4, lx, ly, 96); gr.addColorStop(0, "rgba(255,255,255,.6)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+          g.fillStyle = gr; g.fillRect(lx - 96, ly - 96, 192, 192);
+        }
+        // Le sas d'entrée du jeton, et les bouches d'aération d'où sortent les germes.
+        const sx = cx(L_DEPART[0]), sy = cy(L_DEPART[1]);
+        g.fillStyle = "#FCE3D2"; g.beginPath(); g.roundRect(sx - 11, sy - 11, 22, 22, 5); g.fill();
+        g.strokeStyle = O; g.lineWidth = 2; g.setLineDash([4, 3]); g.stroke(); g.setLineDash([]);
+        texte(g, "SAS", sx, sy + 0.5, 8, O);
+        for (const o of L_GERMES) {
+          const x = cx(o.c), y = cy(o.r);
+          g.fillStyle = "#3A3F55"; g.strokeStyle = N; g.lineWidth = 1.5; g.beginPath(); g.roundRect(x - 9, y - 9, 18, 18, 4); g.fill(); g.stroke();
+          g.strokeStyle = "#7C849E"; g.lineWidth = 1.4; g.beginPath(); for (let i = -1; i <= 1; i++) { g.moveTo(x - 6, y + i * 5); g.lineTo(x + 6, y + i * 5); } g.stroke();
+          g.fillStyle = G; g.beginPath(); g.arc(x + 6, y + 9, 2.2, 0, 6.3); g.arc(x + 2.5, y + 10, 1.3, 0, 6.3); g.fill();
+        }
+        g.save(); g.shadowColor = "rgba(38,7,109,.4)"; g.shadowBlur = 7 * ECH; g.shadowOffsetX = 3 * ECH; g.shadowOffsetY = 5 * ECH;   // les ombres portées
+        g.fillStyle = "#59607A"; g.beginPath(); cases((c, r, x, y) => g.rect(x, y, T, T)); g.fill(); g.restore();
+      }
+      cases((c, r, x, y) => {
+        const coul = teinte(c, r), bas = !mur(c, r + 1), cloison = coul === GENRES[0];
+        if (bas) { g.fillStyle = coul[1]; g.fillRect(x, y + T - HM, T, HM); }
+        g.fillStyle = cloison ? N : coul[0]; g.fillRect(x, y - HM, T, T + (bas ? 0 : 0.6));
+      });
+      // La cloison de la salle : dehors il fait sombre, seul son chant clair borde la pièce.
+      g.strokeStyle = GENRES[0][0]; g.lineWidth = 7; g.lineCap = "butt"; g.beginPath();
+      cases((c, r, x, y) => {
+        if (teinte(c, r) !== GENRES[0]) return;
+        const yt = y - HM, ouvert = (a, b) => a >= 0 && a < L_NC && b >= 0 && b < L_NR && (!mur(a, b) || paillasse(a, b));
+        if (ouvert(c + 1, r)) { g.moveTo(x + T - 3.5, yt - 3.5); g.lineTo(x + T - 3.5, yt + T + 3.5); }
+        if (ouvert(c - 1, r)) { g.moveTo(x + 3.5, yt - 3.5); g.lineTo(x + 3.5, yt + T + 3.5); }
+        if (ouvert(c, r + 1)) { g.moveTo(x - 3.5, yt + T - 3.5); g.lineTo(x + T + 3.5, yt + T - 3.5); }
+        if (ouvert(c, r - 1)) { g.moveTo(x - 3.5, yt + 3.5); g.lineTo(x + T + 3.5, yt + 3.5); }
+      });
+      g.stroke(); g.lineCap = "round";
+      // Les arêtes : contour foncé, pli entre dessus et façade, liseré de lumière côté nord.
+      g.strokeStyle = N; g.lineWidth = 2; g.beginPath();
+      cases((c, r, x, y) => {
+        const yt = y - HM, bas = !mur(c, r + 1), yb = bas ? y + T : y + T - HM;
+        if (!mur(c - 1, r)) { g.moveTo(x, yt); g.lineTo(x, yb); }
+        if (!mur(c + 1, r)) { g.moveTo(x + T, yt); g.lineTo(x + T, yb); }
+        if (!mur(c, r - 1)) { g.moveTo(x, yt); g.lineTo(x + T, yt); }
+        if (bas) { g.moveTo(x, y + T); g.lineTo(x + T, y + T); }
+      });
+      g.stroke();
+      g.strokeStyle = "rgba(38,7,109,.4)"; g.lineWidth = 1.2; g.beginPath();
+      cases((c, r, x, y) => { if (!mur(c, r + 1)) { g.moveTo(x + 1, y + T - HM); g.lineTo(x + T - 1, y + T - HM); } }); g.stroke();
+      g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 1.5; g.beginPath();
+      cases((c, r, x, y) => { if (!mur(c, r - 1)) { g.moveTo(x + (mur(c - 1, r) ? 0 : 3), y - HM + 2.6); g.lineTo(x + T - (mur(c + 1, r) ? 0 : 3), y - HM + 2.6); } }); g.stroke();
+      // Ce qui traîne sur le mobilier.
+      meubles.forEach((f, i) => {
+        if (!i) return;
+        const cs = f.map(k => k % L_NC), rs = f.map(k => Math.floor(k / L_NC)), c0 = Math.min(...cs), c1 = Math.max(...cs), r0 = Math.min(...rs), r1 = Math.max(...rs);
+        const x0 = X(c0), y0 = YH(r0) - HM, w = (c1 - c0 + 1) * T, h = (r1 - r0 + 1) * T, plein = f.length === (c1 - c0 + 1) * (r1 - r0 + 1), ge = genre[i];
+        g.strokeStyle = N; g.lineWidth = 1.2;
+        if (ge === 1 && plein) {                                           // l'isolateur : sa vitre, ses ronds de gants
+          g.fillStyle = "rgba(255,255,255,.5)"; g.beginPath(); g.roundRect(x0 + 5, y0 + 5, w - 10, h - 10, 5); g.fill(); g.stroke();
+          g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = 2; g.beginPath(); g.moveTo(x0 + 11, y0 + h - 12); g.lineTo(x0 + 24, y0 + 11); g.moveTo(x0 + 20, y0 + h - 12); g.lineTo(x0 + 29, y0 + 17); g.stroke();
+          g.fillStyle = N; for (let c = c0; c <= c1; c++) { g.beginPath(); g.arc(X(c) + 7, y0 + h + 3.6, 2.1, 0, 6.3); g.arc(X(c) + 17, y0 + h + 3.6, 2.1, 0, 6.3); g.fill(); }
+        } else if (ge === 3 && plein) {                                    // l'armoire : deux portes, deux poignées, une boîte posée dessus
+          g.beginPath(); g.moveTo(x0 + w / 2, y0 + 4); g.lineTo(x0 + w / 2, y0 + h - 3); g.stroke();
+          g.fillStyle = O; g.beginPath(); g.roundRect(x0 + 6, y0 + 6, 13, 9, 2); g.fill(); g.stroke();
+          g.fillStyle = N; g.beginPath(); g.arc(x0 + w / 2 - 4, y0 + h + 3.4, 1.5, 0, 6.3); g.arc(x0 + w / 2 + 4, y0 + h + 3.4, 1.5, 0, 6.3); g.fill();
+        } else if (ge === 4) {                                             // le bac jaune : son couvercle et son orifice
+          g.beginPath(); g.roundRect(x0 + 4, y0 + 4, w - 8, h - 8, 4); g.stroke();
+          g.fillStyle = N; g.beginPath(); g.arc(x0 + w / 2, y0 + 12, 4, 0, 6.3); g.fill();
+        } else f.forEach((k, n) => {                                       // paillasse ou chariot : flacons, poches, plateaux
+          const x = X(k % L_NC) + T / 2, y = YH(Math.floor(k / L_NC)) + T / 2 - HM, q = (k + i) % 3;
+          if (q === 0) { g.fillStyle = C; g.beginPath(); g.roundRect(x - 4, y - 4, 8, 10, 2); g.fill(); g.stroke(); g.fillStyle = [O, G, V][n % 3]; g.fillRect(x - 3, y - 7, 6, 3.5); g.strokeRect(x - 3, y - 7, 6, 3.5); }
+          else if (q === 1) { g.fillStyle = B; g.beginPath(); g.roundRect(x - 6, y - 5, 12, 11, 3); g.fill(); g.stroke(); g.fillStyle = "rgba(255,255,255,.7)"; g.fillRect(x - 3.5, y - 2.5, 7, 3); }
+          else { g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 7, y + 5); g.lineTo(x + 2, y - 6); g.moveTo(x - 1, y + 6); g.lineTo(x + 7, y - 4); g.stroke(); g.strokeStyle = N; g.lineWidth = 1.2; }
+        });
+      });
+    }
+    const toile = complet => { const c = document.createElement("canvas"); c.width = W * ECH; c.height = H * ECH; decor(c.getContext("2d"), complet); return c; };
+    const fond = toile(true), murs = toile(false);
+    // Repose le mobilier de la rangée du dessous par-dessus ce qui vient d'être dessiné : le relief cache le bas des personnages.
+    const derriere = (x, rang) => { const sx = Math.max(0, Math.min(W - 44, x - 22)), sy = YH(rang + 1) - HM; if (sy + T <= H) ctx.drawImage(murs, sx * ECH, sy * ECH, 44 * ECH, T * ECH, sx, sy, 44, T); };
+
+    // ----- Les effets : étincelles, anneaux, bulles, confettis. Purement visuels, ils ne touchent pas au cœur du jeu.
+    const parts = [];
+    let tv = 0, choc = -9, serie = 0, tRam = -9, tSerie = -9, annonce = "", tAnnonce = -9, fete = false;
+    const jet = (x, y, n, coul, v, g, vie) => { if (reduit) return; for (let i = 0; i < n && parts.length < 170; i++) { const a = Math.random() * 6.283, w = v * (0.35 + Math.random() * 0.65); parts.push({ x, y, vx: Math.cos(a) * w, vy: Math.sin(a) * w, t: 0, vie: vie * (0.7 + Math.random() * 0.6), coul, g, r: 1.4 + Math.random() * 2, a }); } };
+    const anneau = (x, y, coul, v, vie) => { if (!reduit) parts.push({ x, y, vx: v, vy: 0, t: 0, vie, coul, g: 1, r: 4, a: 0 }); };
+    const confettis = n => { if (reduit) return; for (let i = 0; i < n && parts.length < 200; i++) parts.push({ x: 20 + Math.random() * 320, y: 30 - Math.random() * 60, vx: (Math.random() - 0.5) * 50, vy: 70 + Math.random() * 90, t: 0, vie: 2.2 + Math.random(), coul: [Y, O, P, V, G, B][i % 6], g: 2, r: 3 + Math.random() * 2, a: Math.random() * 6 }); };
+    const SERIES_DITES = { 10: "Belle série !", 20: "Cadence de production !", 35: "Série en or !", 50: "Libération express !" };
+    // Compare l'état du jeu d'une image à l'autre pour déclencher les effets. La série compte les étiquettes
+    // ramassées sans s'arrêter plus de 1,2 s : elle s'affiche, mais ne rapporte rien de plus.
+    let av = null; const primes = [];                                     // les « +5 » qui s'envolent d'un germe éliminé
+    function effets(dt) {
+      tv += dt;
+      const q = lPos(s.j), hx = cx(q[0]), hy = cy(q[1]);
+      if (av) {
+        if (s.etiq > av.etiq) {
+          serie = tv - tRam < 1.2 ? serie + s.etiq - av.etiq : 1; tRam = tSerie = tv;
+          jet(hx, hy, 3, Y, 60, 0, 0.4); if (serie % 5 === 0) anneau(hx, hy, serie >= 20 ? O : Y, 70, 0.35);
+          if (SERIES_DITES[serie]) { annonce = SERIES_DITES[serie] + " ×" + serie; tAnnonce = tv; jet(hx, hy, 14, O, 120, 0, 0.6); }
+        } else if (tv - tRam > 1.2) serie = 0;
+        if (s.prises > av.prises) { serie = 0; choc = tv; jet(av.hx, av.hy, 22, R, 170, 0, 0.7); jet(av.hx, av.hy, 10, G, 110, 0, 0.7); anneau(av.hx, av.hy, R, 150, 0.45); }
+        if (s.sprays > av.sprays) { anneau(hx, hy, G, 420, 0.7); anneau(hx, hy, "#fff", 300, 0.6); jet(hx, hy, 18, "#fff", 90, 3, 1.1); }
+        if (s.lots > av.lots) confettis(60);
+        s.germes.forEach((g, i) => { if (g.attente > 0 && av.g[i][2] <= 0 && s.prises === av.prises) { jet(av.g[i][0], av.g[i][1], 12, "#fff", 80, 3, 0.8); jet(av.g[i][0], av.g[i][1], 10, G, 130, 0, 0.6); anneau(av.g[i][0], av.g[i][1], G, 90, 0.35); primes.push([av.g[i][0], av.g[i][1], tv]); } });
+      }
+      if (s.fige > 0 && !clos && Math.random() < 0.35) jet(12 + Math.random() * 336, YH(1) + Math.random() * 380, 1, "#fff", 12, 3, 1.6);
+      if (clos && !fete) { fete = true; if (noteLaby(s) >= 6) confettis(70); }
+      av = { etiq: s.etiq, prises: s.prises, sprays: s.sprays, lots: s.lots, hx, hy, g: s.germes.map(g => { const p = lPos(g); return [cx(p[0]), cy(p[1]), g.attente]; }) };
+      for (const p of parts) { p.t += dt; if (p.g === 1) p.r += p.vx * dt; else { p.x += p.vx * dt; p.y += p.vy * dt; if (p.g === 0) { p.vx *= 0.94; p.vy = p.vy * 0.94 + 90 * dt; } else if (p.g === 3) p.vy = p.vy * 0.96 - 40 * dt; else p.a += dt * 7; } }
+      for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t >= parts[i].vie) parts.splice(i, 1);
+    }
+    function particules() {
+      for (const p of parts) {
+        const k = 1 - p.t / p.vie;
+        ctx.globalAlpha = Math.min(1, k * 1.6);
+        if (p.g === 1) { ctx.strokeStyle = p.coul; ctx.lineWidth = 1 + 4 * k; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.3); ctx.stroke(); }
+        else if (p.g === 2) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.coul; ctx.fillRect(-p.r, -p.r * 0.5 * Math.cos(p.a * 1.7), p.r * 2, p.r * Math.cos(p.a * 1.7)); ctx.restore(); }
+        else if (p.g === 3) { ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.strokeStyle = "rgba(38,7,109,.45)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 1, 0, 6.3); ctx.fill(); ctx.stroke(); }
+        else { ctx.fillStyle = p.coul; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (0.5 + k * 0.7), 0, 6.3); ctx.fill(); }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // ----- Les personnages.
+    // Le jeton : le logo de la pharmacotechnie (img/logo-p.png, réduit à 88 px) sur une rondelle épaisse, qui roule en avançant.
     const logo = new Image(); let roule = 0, vieux = null;
     logo.src = "data:image/webp;base64,UklGRoILAABXRUJQVlA4IHYLAAAQMACdASpYAFgAPk0cjEQioaEZWw6oKATEtgBbQhDjl+E83Kv/1v8N8gsZLr+/Ufcr8Ff0g91XmAfrH0kfMB+236q+7L/pf1d91n03fIB/Rv8r1k3oHfsB6bXsf/uN+7XtZZpv/Ru0v+y+HPiV8pe4fLfiQfG/sH+E/Mv+0/tB8ed7PwH1AvU3+X3scAH1X/2v5mec7/D+hH1E/yv5M/QB/LP5//mvzF5nb7F6gH8l/qH/P/yf5S/HR/wf4v0Dfnv+C/7f+L/xHyFfy/+q/7b+7e1x7RvRu/aZy1/Aa+Nj0lsy7pgX2FPG6M5hkxnD8xHUHU3or/ha5lOl7axkvST+XdNiUfUopqUgegBrrXT+PjqCl4xjE+I/Ozj9Pwta/y1H9z7L3EC2DSdwb8fGsSlT9fKaPkehFsYNr6PZNb/N6ToG7nMlc9kUI6aSjG0EJ31He+WdTsAVGzFpU4k+24qCDqaQ/lvRg+uidQcjqtjYFPKvyaVuFi6qUKYvVeZMcQwdivb7E++l3AAA/v+Yge2mB9XPHRVjJkAlhjrC00HqlhP8D8N9hT1DmJ1HdkK/+XH8yz4n5NHufuo4otugDVd5ZKNU9ca/F7rsk42hvqrETLY+WxtK16FbfXQvV4gYtIkT+dyXUNdny37v6Vv4KyqpAOOkaVK7j/pKwITtglsvA2051Qu6yEUsPFsAFaw2XPV/5YOicRSlZcnn/tq8D6NwlN+/RE0GIkp+OiuBwKSwZ5HxoOBN6cU1ETNFXm3ONSGjl9ITJ/U+Rvr6BwJwp5cX4Bf2If5dXKAj/PEHN6Ofv56u8bjN3/4G/MQcs6bzP+jnBx5C2H+IR4nVzr9CZRQN1P56tkm753xRLMkMf/ThXvfRtnIb2aFzQljOHd19tcGqXi/s1mQ7GRuCB115Tl/02ctEa15lLbtVNdkz7wBx/coQTFuv4JhkSiasYhieSZuYqqQRD7WQnOfhy/zleAPPwYnF++pVxjvH60rCQcRUIqEajHdmTNa/ZhwH0mkMMq0cD8r5X8c4CHbKT5WXYMyNWM5wzcChTXVaXkH6VCJYxqSphqRNnswLf8QSF6/P1kkP/y8hc/+rIZNs7ZPPqBfrn9sG84+X/6254n3Kn3Vobktk3gDIqjjjN4qjKofxUF/jnjGXm/eOIHj0v+vnNreTapRXPUdAyLw8+IDD5lBmkuFA4PUaLUd0mrphT+i0SVTd49s2Oywbd/3kNutzODG5S5FrQjx/wO0YeTnRhVwdw1qc18/TpffqIhb8/p/fY9blCVPl/WVKB7XiV4nk2acGS/DiRLaS3zn9y5gkVv/AkWnWTaH4zYkfZmFcDbaphff8S5b9eZzGiH17lD+Fq+Iv7qct+zqn42i0h/2GGn+ODKn32aTWZvDob6Y8wcVdZXvcshzMICqYNqZlxTrZ/inoKmjBgZI6HUBkWtWuNzqDi6MOrMq8tCD9fAk1/P9uNz4nE21v9I1NGLizJL1sRkhDMqNvmpRkLIKjAyhAkio85DgTGKjLkkvFJ/eNmWv34JUd5N2eEGCHY7UBS5MszQuEB94OyTK7vblP5mIeDb+DvbMady7BS1dcwCdPsY5PoLA+BdQe3n8cF0LUXPcNqwaS3ofyz/3Dc0PeuC0PJLTdyNwvs5sQpJZe9ncSdiNQfw+rRAyviO6ooy0IPODEeI0WjiwqEFvl73v8CdYfbImVlBfZGmSZrmtHGKzf9+QA925gc0qZwaTnmYX1pnMUhc8V6zOQNnbQutRKB2TpRu0AIdBHp0ABWrJQexnES4/O2LSQ+phxYO3qjdA8nlMRTAfbBfcjxGBZ06mrgSIyHq8bn/6xnGCUEVBi4z2hRvOr8TGfLaujMvylPfD5eI1QLz9hLyiiq5fGfGcQ7pCmmqn61bptN4sWbMeG91sK2tD18HvWsfm3t9NWptt4n9LSkCVq84Hh5ZS0fQRHjpujt64pXw6QL/cGNDQPmPyWiLNa8FqKVJ2Ed3pcOzn/e5qQgtRUzbodyKu7etaXLfj7HNytByDR0zm8VEw3udkR5hYCP+9nJqeztoeGIijVl75sKEy4qmejC4gC+Br+bLMW9vkZROG3OItz7zSiUEgxmcAb187E6QLpX60p2EubEfKRgc8nsUnpPgmJAOMymWjge59NAqow+EKnqdxZHCvzqzgUPKc8LxDi8COdd1+0VmD7BdqH70GsZ/ooJ/gMo2n5vJlEcGTHW7T6JwzF386OnTKNjrtywzhsxNYOF3Z+YO07XbhBxU3bhbupB8o8Om0r+K6l0G6jp1chXgTaGpelpRfW8GzbbqxesBrMLVVXAux3yA5Cnr1efSZMPgWfPo7Z2tMg8d8inybyW/8VkQhBs+t/zi5n9WJcdN2sh1AZpuFE5ehQi0ZgcHZkRyh5kb5lKc7MzZC38odH8XxqeLr47FmgimxYnIgLv6ePfxr4AU8UBF5Bd5DcbrW4VeNcp9EuPNu5ypyiAzCOKFkgWd1VM//+vO0Xmh4PJ1nwTNmkDEFtpGdT2d9vz5e21ucoh2JQOJwP98UXNv8dwWxcvUAzmUGuiwVCxhOUto7rQMzoJBdNH+PMb+lTtrrdfC2qxcTej0gdsdjkulA0YF//4CaVn/m+9ISeRkTSFwbMBTxr8CLfzTv8knrqjhdugCJPG2nHQMDFPfyh7clyZhdctXEWwYR9C+10QVfOX0KBjiP8U2M2B9Y8X+pYdP3LHjkWS1ndoIgl4x7fMlFp9HqUC1XkjdkEXbzvQJXmREZnNClpFgxCOjZNc+AufRHNfWkf/pj8TTw7102Nfb1K9qi7LkmRUp++cPT9onmx0aYTuYHiJ8OzRRG9BjeHW5uF8dZViZcd1U/g0B7HHQslBnbZTqt95lqaKNuhYsDOr9bZdBpah7klTtHMa5fcA/yksAB0ZKRgHjo4HTSfSU7xde9reLDlIczCEbIFbrhLGqP4P2f2XtHhEo+1aqqztmBIduAx4KXZ6hqc4Z/j6gXcNj2nfrxwYVcUdfBfSs61TrzK2N61AVcpr71G9rNNf0OGe5lCqvSXEMtjZMoHc7TiI90PwRuFSXb2ZPdkY7Zo47NoclRnm2fZ3vooPzcaAcO/cnXHVmcrs6nNsa4JvnJxMNWedL4fY9VFFyVdtt71CM40RfFw/dpELoKF4Zjora8gnyIilW0hjN2oejMoatEvInHhqyxOW3+IRprAzNQ8pSTVjpUoeUZsb3i2irowWokTth/ckHoJ3dizppMs2BEjfzfHDrl7j4fgAeqOeA7Lx90CTKOux2x/18uZSfM7HBhZ6aWNWsP+zGxUt8XgF38Mx63QhyZiwApvOmO7C6zMK+jKMv5hRmLsK1IHZH7HoF5p2TlH/Og/Dn6Iv1ZRXfqOj0L7tsAjXS4ZQdYLLIaplYYNPn/MLRA6EE+zSNhX8B4W9tMVvBK92CLamseQ9P/hOVBcJQK21UZoA4ia8cXZn4c7EljcAuYtgGSIyoqadNbv+VGpJVTSeq2DsEVvlYtGyOR/jmQpUI6L83hrNspud+sUIFT+SrkrbBAo5/79AIArdiKQwiG6VJ/+D9+5K9AFrsO8PIXfc4k1VYJaNF1YAsN52xk/03/vZ/WTOBqU8VgJqlDrcGhfZAxndgsKrMaeur/IRMfYsXviW6zaAS1iEvmHy9BU29qSc78nQKESRgOALRqZHSzIg+YqHtQC4pC8CCRyKmgUuhFxV2SD0ru5zHL0djQuNL2NROZAJtCXW+IbieEKBswhsio5QD4ovB951/H0Q0nlNxssevFpNyqvQCm3uDczcv2E6jsZsyc5+SP3eNW4zL2ZG+JFq5YB+bonjyRT5vXefkWfWgq3lQOWXH3aIxJrexMUrT2gtmfARqoQJGpV9d1RaO06Sv7jHKdhQHMoywx/KZ0pwYLyAAAAAAA=";
-    const COUL = [G, R, V];
-    function germe(g) {
-      const q = lPos(g), dort = g.attente > 0, fige = s.fige > 0 && !dort, r = dort ? 5 : 7.5;
-      ctx.save(); ctx.translate(cx(q[0]), cy(q[1]));
-      if (dort) ctx.globalAlpha = 0.45;
-      ctx.save(); ctx.rotate(fige ? 0.4 : s.t * 1.6 + g.type * 2);
-      trait(ctx, 2);
-      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.beginPath(); ctx.moveTo(Math.cos(a) * r * 0.8, Math.sin(a) * r * 0.8); ctx.lineTo(Math.cos(a) * (r + 3.5), Math.sin(a) * (r + 3.5)); ctx.stroke(); }
-      ctx.restore();
-      trait(ctx, 2); ctx.fillStyle = fige ? "#D9D6E4" : COUL[g.type]; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.3); ctx.fill(); ctx.stroke();
-      if (fige) { ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-4.5, -1); ctx.lineTo(-1.5, -1); ctx.moveTo(1.5, -1); ctx.lineTo(4.5, -1); ctx.stroke(); }
-      else if (!dort) { ctx.fillStyle = N; ctx.beginPath(); ctx.arc(-2.8, -1, 1.7, 0, 6.3); ctx.arc(2.8, -1, 1.7, 0, 6.3); ctx.fill(); }
+    function jeton(x, y) {
+      // Il roule sans glisser : l'angle suit le chemin parcouru (vers la droite ou le bas, dans le sens des aiguilles).
+      if (vieux) { const d = (x - vieux[0]) + (y - vieux[1]); if (Math.abs(d) < T) roule += d / 14; }
+      vieux = [x, y];
+      const abri = s.abri > 0 && !clos;
+      if (abri && !reduit && Math.floor(tv * 8) % 2) return;                // il clignote tant qu'il est à l'abri
+      ctx.fillStyle = "rgba(38,7,109,.26)"; ctx.beginPath(); ctx.ellipse(x + 2, y + 11.5, 13.5, 4.2, 0, 0, 6.3); ctx.fill();
+      if (serie >= 10) { const gr = ctx.createRadialGradient(x, y, 8, x, y, 24); gr.addColorStop(0, serie >= 20 ? "rgba(236,119,57,.55)" : "rgba(236,213,103,.6)"); gr.addColorStop(1, "rgba(236,213,103,0)"); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, 24, 0, 6.3); ctx.fill(); }
+      ctx.save(); ctx.translate(x, y - 2);
+      if (abri) ctx.globalAlpha = 0.55;
+      ctx.fillStyle = N; ctx.beginPath(); ctx.arc(0, 4.5, 14, 0, 6.3); ctx.fill();          // la tranche
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(0, 0, 14, 0, 6.3); ctx.fill();
+      if (logo.complete && logo.naturalWidth) { ctx.save(); ctx.clip(); ctx.rotate(roule); ctx.drawImage(logo, -13.6, -13.6, 27.2, 27.2); ctx.restore(); }   // l'image a un fond blanc : on la découpe en rond
+      else { ctx.fillStyle = N; ctx.beginPath(); ctx.arc(0, 0, 4, 0, 6.3); ctx.fill(); }
+      trait(ctx, 1.6); ctx.beginPath(); ctx.arc(0, 0, 14, 0, 6.3); ctx.stroke();   // pas de reflet : il masquerait les pétales
       ctx.restore();
     }
-    function preparateur() {
-      const j = s.j, q = lPos(j), x = cx(q[0]), y = cy(q[1]);
-      // Il roule sans glisser : l'angle suit le chemin parcouru (vers la droite ou le bas, dans le sens des aiguilles).
-      if (vieux) { const d = (x - vieux[0]) + (y - vieux[1]); if (Math.abs(d) < T) roule += d / 13; }
-      vieux = [x, y];
-      if (s.abri > 0 && !clos && Math.floor(s.t * 8) % 2) return;        // il clignote tant qu'il est à l'abri
-      ctx.save(); ctx.translate(x, y);
-      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(0, 0, 13, 0, 6.3); ctx.fill();
-      if (logo.complete && logo.naturalWidth) { ctx.save(); ctx.clip(); ctx.rotate(roule); ctx.drawImage(logo, -12.5, -12.5, 25, 25); ctx.restore(); }   // l'image a un fond blanc : on la découpe en rond
-      else { ctx.fillStyle = N; ctx.beginPath(); ctx.arc(0, 0, 4, 0, 6.3); ctx.fill(); }
-      trait(ctx, 1.8); ctx.beginPath(); ctx.arc(0, 0, 13, 0, 6.3); ctx.stroke();
+    // Les germes : le bacille piste, le staphylocoque tend des embuscades, la moisissure vagabonde. Tous regardent le jeton.
+    const COUL = [G, R, V];
+    function germe(g, x, y) {
+      const dort = g.attente > 0, fige = s.fige > 0 && !dort, k = g.type, vif = !dort && !fige && !reduit && !clos;
+      const saut = vif ? -Math.abs(Math.sin(tv * 9 + k * 2)) * 3 : 0, e = dort ? 0.6 : 1;
+      const q = lPos(s.j), dx = cx(q[0]) - x, dy = cy(q[1]) - y, dh = Math.hypot(dx, dy) || 1, rx = dx / dh * 1.3, ry = dy / dh * 1.1;
+      ctx.fillStyle = "rgba(38,7,109,.24)"; ctx.beginPath(); ctx.ellipse(x + 1.5, y + 8.5, (9 + saut) * e, 3.2 * e, 0, 0, 6.3); ctx.fill();
+      ctx.save(); ctx.translate(x + (fige && !reduit ? Math.sin(tv * 40) * 0.6 : 0), y + saut - 1); ctx.scale(e, e);
+      if (dort) ctx.globalAlpha = 0.6;
+      trait(ctx, 1.8); ctx.fillStyle = fige ? "#E6EAEE" : COUL[k];
+      if (k === 0) {                                                        // le bacille : une gélule à flagelles
+        const sens = g.d === 3 ? -1 : 1;
+        ctx.lineWidth = 1.5; ctx.beginPath();
+        for (let i = -1; i <= 1; i += 2) { ctx.moveTo(-8 * sens, i * 2.5); ctx.quadraticCurveTo(-12 * sens, i * 2.5 + (vif ? Math.sin(tv * 12 + i) * 3 : 0), -15.5 * sens, i * 3.5); }
+        ctx.stroke(); ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.roundRect(-10, -6.5, 20, 13, 6.5); ctx.fill(); ctx.stroke();
+      } else if (k === 1) {                                                 // le staphylocoque : une grappe
+        for (const [bx, by, br] of [[-6.5, 3, 4.5], [6.5, 3.5, 4.5], [-4.5, -5.5, 4], [4.5, -6, 4]]) { ctx.beginPath(); ctx.arc(bx, by + (vif ? Math.sin(tv * 9 + bx) * 0.8 : 0), br, 0, 6.3); ctx.fill(); ctx.stroke(); }
+        ctx.beginPath(); ctx.arc(0, 0, 6.8, 0, 6.3); ctx.fill(); ctx.stroke();
+      } else {                                                              // la moisissure : une houppette
+        ctx.beginPath();
+        for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283, rr = (i % 2 ? 6.6 : 10.2) + (vif ? Math.sin(tv * 7 + i) * 0.8 : 0); if (i) ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else ctx.moveTo(rr, 0); }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      if (fige) {                                                           // figé : les yeux en croix, coiffé de mousse
+        ctx.lineWidth = 1.4; ctx.beginPath();
+        for (const ex of [-3.2, 3.2]) { ctx.moveTo(ex - 1.6, -2.4); ctx.lineTo(ex + 1.6, 0.8); ctx.moveTo(ex + 1.6, -2.4); ctx.lineTo(ex - 1.6, 0.8); }
+        ctx.stroke(); ctx.fillStyle = "#fff"; ctx.lineWidth = 1.1;
+        for (const [bx, by, br] of [[-4.5, -7, 3], [1, -9, 3.6], [5.5, -6.5, 2.6]]) { ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.3); ctx.fill(); ctx.stroke(); }
+      } else {
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(-3.2, -1, 2.9, 0, 6.3); ctx.arc(3.2, -1, 2.9, 0, 6.3); ctx.fill();
+        ctx.fillStyle = N; ctx.beginPath(); ctx.arc(-3.2 + rx, -1 + ry, 1.45, 0, 6.3); ctx.arc(3.2 + rx, -1 + ry, 1.45, 0, 6.3); ctx.fill();
+        ctx.lineWidth = 1.4; ctx.beginPath();
+        if (k === 0) { ctx.moveTo(-6.2, -5.2); ctx.lineTo(-1.4, -3.4); ctx.moveTo(6.2, -5.2); ctx.lineTo(1.4, -3.4); }   // sourcils froncés
+        else if (k === 1) ctx.arc(0, 2.4, 2.6, 0.15 * Math.PI, 0.85 * Math.PI);                                         // sourire en coin
+        else { ctx.moveTo(-6.2, -2.2); ctx.lineTo(-0.4, -2.2); ctx.moveTo(0.4, -2.2); ctx.lineTo(6.2, -2.2); }          // paupières lourdes
+        ctx.stroke();
+      }
       ctx.restore();
     }
     function dessiner() {
-      const fige = s.fige > 0 && (s.fige > 1 || Math.floor(s.t * 8) % 2);
+      const sec = !reduit && tv - choc < 0.35 ? (0.35 - (tv - choc)) * 16 : 0;
       ctx.fillStyle = N; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = fige ? "#DDF1E7" : "#EDEAF6"; ctx.fillRect(cx(0), cy(0), cx(L_NC - 1) - cx(0), cy(L_NR - 1) - cy(0));   // le sol de la ZAC
-      ctx.lineCap = "round"; ctx.lineJoin = "round";
-      ctx.strokeStyle = N; ctx.lineWidth = 15; ctx.stroke(cloisons);
-      ctx.strokeStyle = V; ctx.lineWidth = 6; ctx.stroke(cloisons);
-      // Le sas du préparateur et les bouches d'aération d'où sortent les germes.
-      ctx.strokeStyle = O; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.roundRect(cx(L_DEPART[0]) - 11, cy(L_DEPART[1]) - 11, 22, 22, 6); ctx.stroke(); ctx.setLineDash([]);
-      for (const o of L_GERMES) { ctx.fillStyle = "rgba(38,7,109,.2)"; ctx.beginPath(); ctx.roundRect(cx(o.c) - 9, cy(o.r) - 9, 18, 18, 4); ctx.fill(); ctx.strokeStyle = "rgba(38,7,109,.35)"; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = -1; i <= 1; i++) { ctx.moveTo(cx(o.c) - 6, cy(o.r) + i * 5); ctx.lineTo(cx(o.c) + 6, cy(o.r) + i * 5); } ctx.stroke(); }
+      ctx.save();
+      if (sec) ctx.translate(Math.sin(tv * 90) * sec, Math.cos(tv * 70) * sec * 0.6);   // la contamination secoue la salle
+      ctx.drawImage(fond, 0, 0, W, H);
       for (let r = 1; r < L_NR - 1; r++) for (let c = 1; c < L_NC - 1; c++) {
         const o = s.objets[c + r * L_NC], x = cx(c), y = cy(r);
-        if (o === 1) { trait(ctx, 1.4); ctx.fillStyle = Y; ctx.beginPath(); ctx.roundRect(x - 4.5, y - 3, 9, 6, 1.5); ctx.fill(); ctx.stroke(); }
-        else if (o === 2) {                                                // le flacon de désinfectant
-          const k = 1 + Math.sin(s.t * 6) * 0.08;
-          ctx.save(); ctx.translate(x, y); ctx.scale(k, k); trait(ctx, 1.8);
+        if (o === 1) {                                                     // une étiquette, posée un peu de travers
+          ctx.save(); ctx.translate(x, y - 2.5); ctx.rotate(((c * 7 + r * 13) % 5 - 2) * 0.16);
+          ctx.fillStyle = "rgba(38,7,109,.2)"; ctx.fillRect(-3.2, -1.6, 8.6, 5.8);
+          trait(ctx, 1); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(-4, -2.8, 8, 5.6, 1.2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = [Y, O, P][(c + r * 2) % 3]; ctx.fillRect(-3.3, -2.1, 2.4, 4.2);
+          ctx.restore();
+        } else if (o === 2) {                                              // le flacon de désinfectant, dans son halo
+          const k = reduit ? 0 : Math.sin(tv * 5), gr = ctx.createRadialGradient(x, y, 3, x, y, 15 + k * 2);
+          gr.addColorStop(0, "rgba(62,155,118,.55)"); gr.addColorStop(1, "rgba(62,155,118,0)"); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, 17, 0, 6.3); ctx.fill();
+          ctx.fillStyle = "rgba(38,7,109,.25)"; ctx.beginPath(); ctx.ellipse(x + 1, y + 9, 6, 2.2, 0, 0, 6.3); ctx.fill();
+          ctx.save(); ctx.translate(x, y - 1.5 - k * 1.5); trait(ctx, 1.8);
           ctx.fillStyle = G; ctx.beginPath(); ctx.roundRect(-5.5, -2, 11, 11, 3); ctx.fill(); ctx.stroke();
           ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(-2.5, -8, 5, 6, 1); ctx.roundRect(-7.5, -8, 6, 3, 1); ctx.fill();
           ctx.fillStyle = C; ctx.fillRect(-3, 2, 6, 3.5);
           ctx.restore();
         }
       }
-      for (const g of s.germes) germe(g);
-      preparateur();
-      // Le cartouche du bas : le rappel des commandes, remplacé un instant par les annonces (rien ne masque les couloirs).
-      const annonce = !clos && s.t - s.msgT < 1.3;
-      ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(100, 438, 160, 28, 10); ctx.fill();
-      texte(ctx, annonce ? s.msg : tactile ? "Glissez pour tourner" : "Flèches ou Z Q S D", 180, 453, 13, annonce ? Y : V);
+      // Les personnages, du fond vers l'avant ; après chacun, le mobilier placé devant lui est reposé.
+      const q = lPos(s.j), acteurs = s.germes.map(g => { const p = lPos(g); return [p[1], g, cx(p[0]), cy(p[1])]; });
+      acteurs.push([q[1] + 0.01, null, cx(q[0]), cy(q[1])]);
+      acteurs.sort((a, b) => a[0] - b[0]);
+      for (const a of acteurs) { if (a[1]) germe(a[1], a[2], a[3]); else jeton(a[2], a[3]); derriere(a[2], Math.floor(a[0] + 0.5)); }
+      if (s.fige > 0 && !clos && (s.fige > 1 || reduit || Math.floor(tv * 8) % 2)) { ctx.fillStyle = "rgba(62,155,118,.16)"; ctx.fillRect(0, YH(0), W, L_NR * T); }   // la brume du bionettoyage
+      particules();
+      for (let i = primes.length - 1; i >= 0; i--) {
+        const [px, py, t0] = primes[i], k = (tv - t0) / 0.9;
+        if (k >= 1) { primes.splice(i, 1); continue; }
+        ctx.globalAlpha = Math.min(1, (1 - k) * 2); ctx.lineWidth = 3; ctx.strokeStyle = N; ctx.lineJoin = "round";
+        ctx.font = "800 15px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        const y = Math.max(YH(0) + 12, py - 10 - (reduit ? 12 : k * 22)); ctx.strokeText("+" + RL.prime, px, y); texte(ctx, "+" + RL.prime, px, y, 15, Y);
+        ctx.globalAlpha = 1;
+      }
+      if (serie >= 5 && !clos) {                                           // la série en cours, au-dessus du jeton
+        const x = Math.max(22, Math.min(W - 22, cx(q[0]))), y = Math.max(YH(0) + 16, cy(q[1]) - 25), k = reduit ? 1 : 1 + Math.max(0, 0.18 - (tv - tSerie)) * 2.2;
+        ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+        ctx.fillStyle = "rgba(38,7,109,.88)"; ctx.beginPath(); ctx.roundRect(-17, -8.5, 34, 17, 8.5); ctx.fill();
+        texte(ctx, "×" + serie, 0, 0.5, 12, serie >= 20 ? O : Y);
+        ctx.restore();
+      }
+      ctx.restore();
+      const rouge = tv - choc < 0.35 ? (reduit ? 0.14 : (0.35 - (tv - choc)) * 1.1) : 0;
+      if (rouge) { ctx.fillStyle = "rgba(216,64,43," + rouge.toFixed(3) + ")"; ctx.fillRect(0, YH(0), W, L_NR * T); }
+      // L'écran de supervision, sur la paillasse du bas : le rappel des commandes, remplacé un instant par les annonces
+      // (rien ne masque les couloirs).
+      const dit = !clos && s.t - s.msgT < 1.3 ? s.msg : !clos && tv - tAnnonce < 1.4 ? annonce : "";
+      ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(100, 438, 160, 28, 8); ctx.fill();
+      ctx.strokeStyle = dit ? Y : V; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(102.5, 440.5, 155, 23, 6); ctx.stroke();
+      texte(ctx, dit || (tactile ? "Glissez pour tourner" : "Flèches ou Z Q S D"), 180, 453, dit.length > 20 ? 10.5 : 12.5, dit ? Y : V);
       const n = noteLaby(s);
-      bandeau(ctx, s.compte + " étiquettes · " + n + "/10", duree - s.t, duree);
-      if (clos) { ctx.fillStyle = "rgba(38,7,109,.92)"; ctx.beginPath(); ctx.roundRect(40, 180, 280, 110, 18); ctx.fill(); texte(ctx, n + " / 10", 180, 220, 40, Y); texte(ctx, s.compte + " étiquettes au compteur", 180, 262, 16, C); }
+      bandeau(ctx, s.compte + (s.compte > 1 ? " étiquettes · " : " étiquette · ") + n + "/10", duree - s.t, duree);
+      if (clos && !rendu) { ctx.fillStyle = "rgba(38,7,109,.92)"; ctx.beginPath(); ctx.roundRect(40, 180, 280, 110, 18); ctx.fill(); texte(ctx, n + " / 10", 180, 220, 40, Y); texte(ctx, s.compte + (s.compte > 1 ? " étiquettes" : " étiquette") + " au compteur", 180, 262, 16, C); }
     }
+    let rendu = false;   // au moment de rendre la main, le panneau de fin s'efface : le tableau final commun se pose sur la salle seule
     const arret = boucle(dt => {
       if (!clos) {
         pasLaby(s, dt, duree);
         if (s.fini) {
           clos = true; ancre = null;
           const n = noteLaby(s), pl = (k, un, des) => k + " " + (k > 1 ? des : un);
-          const bilan = pl(s.etiq, "étiquette ramassée", "étiquettes ramassées") + ", " + pl(s.prises, "contamination", "contaminations") + (s.prises ? " (−" + (s.etiq - s.compte) + ")" : "") + " : " + s.compte + " au compteur, soit " + n + " sur 10 (1 point de note par tranche de " + RL.palier + " étiquettes).";
-          minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin(n, bilan, Math.max(0, s.compte), [[s.etiq, s.etiq > 1 ? "étiquettes" : "étiquette"], [s.prises, "fois contaminé"], [s.sprays, s.sprays > 1 ? "sprays vidés" : "spray vidé"], [s.compte, "au compteur"]]); }, 1300);
+          const bilan = pl(s.etiq, "étiquette ramassée", "étiquettes ramassées") + ", " + pl(s.prises, "contamination", "contaminations") + (s.prises ? " (−" + (s.etiq + s.elimines * RL.prime - s.compte) + ")" : "") + (s.elimines ? ", " + pl(s.elimines, "germe éliminé", "germes éliminés") + " (+" + s.elimines * RL.prime + ")" : "") + " : " + s.compte + " au compteur, soit " + n + " sur 10 (1 point de note par tranche de " + RL.palier + " étiquettes).";
+          minuterie = setTimeout(() => { rendu = true; dessiner(); arret(); liberer(); retirer(); opt.onFin(n, bilan, Math.max(0, s.compte), [[s.etiq, s.etiq > 1 ? "étiquettes" : "étiquette"], [s.prises, "fois contaminé"], [s.elimines, s.elimines > 1 ? "germes éliminés" : "germe éliminé"], [s.compte, "au compteur"]]); }, 1300);
         }
       }
+      effets(dt);
       dessiner();
     });
     cv.focus({ preventScroll: true });
     return () => { clearTimeout(minuterie); arret(); liberer(); retirer(); };
   }
 
-  const api = { bowling, tir, flipper, tennis, labyrinthe, _logo: ICI + "img/logo-p-verre.png", _coeur: { REGL, creerLancer, pasLancer, tombees, PLACES, DEPART, xSeringue, SERIES, noteBowling, creerTir, pasTir, noteTir, TOTAL, REGL_FLIPPER: RF, creerFlipper, pasFlipper, noteFlipper, secouerFlipper, F_PIVOTS, boutBatteur, REGL_LABY: RL, creerLaby, pasLaby, noteLaby, L_PLAN, L_DIRS, L_GERMES, L_DEPART, lOuvert, lDistances, REGL_TENNIS: RT, creerTennis, pasTennis, noteTennis, viseTennis, T_YJ } };
+  const api = { bowling, tir, flipper, tennis, labyrinthe, _logo: ICI + "img/logo-p-verre.png", _coeur: { REGL, creerLancer, pasLancer, tombees, PLACES, DEPART, xSeringue, traceLancer, SERIES, noteBowling, brutBowling, cumulBowling, marquesBowling, allureSeringue, BRUT_MAX_BOWLING, creerTir, pasTir, noteTir, TOTAL, TIR_PALIER, TIR_MAX, pointsTir, REGL_FLIPPER: RF, creerFlipper, pasFlipper, noteFlipper, secouerFlipper, F_PIVOTS, boutBatteur, REGL_LABY: RL, creerLaby, pasLaby, noteLaby, L_PLAN, L_DIRS, L_GERMES, L_DEPART, lOuvert, lDistances, REGL_TENNIS: RT, creerTennis, pasTennis, noteTennis, viseTennis, T_YJ } };
 
   /* ===== Nouveaux jeux : chacun vit en entier sous son repère (cœur, dessin, inscription), sans toucher au reste du fichier.
      Inscription : api.<nom> = <fonction> ; Object.assign(api._coeur, { … }) pour ce que les outils doivent voir. ===== */
@@ -2098,7 +2715,7 @@
     return HA_TEMOINS[cle];
   }
   function creerHaies(graine, duree, seul) {
-    return { temoin: seul ? null : temoinHaies(graine, duree || 50), pas: 0, t: 0, x: 0, y: 0, vy: 0, v: RH.v0, elan: 0, sol: true, tenu: false, lache: true, grand: false, demande: -1, tSaut: -9, tSalto: -9, arret: 0, tChute: -9, dernier: null,
+    return { temoin: seul ? null : temoinHaies(graine, duree || 50), pas: 0, t: 0, x: 0, y: 0, vy: 0, v: RH.v0, elan: 0, sol: true, tenu: false, lache: true, grand: false, demande: -1, tSaut: -9, tSalto: -9, tVide: -9, arret: 0, tChute: -9, dernier: null,
       file: parcoursHaies(graine, (RH.vmax + RH.sur) * (duree || 50) + 500), suivant: 0, francs: 0, chutes: 0, sauts: 0, salto: null, saltos: 0, fini: false };
   }
   // Le bouton : enfoncé (true) ou relâché (false). Un appui juste avant de toucher le sol est gardé en mémoire un instant.
@@ -2126,7 +2743,7 @@
       const plane = !s.lache && ts >= RH.seuil && ts < RH.tenue;                // bouton tenu : le saut s'allonge
       if (plane) s.grand = true;
       s.vy -= (plane ? RH.gTenu : RH.g) * HA_PAS; s.y += s.vy * HA_PAS;
-      if (s.y <= 0) { s.y = 0; s.vy = 0; s.sol = true; if (s.salto) { s.saltos++; if (s.file.slice(Math.max(0, s.suivant - 2), s.suivant + 1).some(o => !o.touche && o.x >= s.xSaut && o.x + o.w <= s.x + HA_DEMI)) { s.tSalto = s.t; s.elan = Math.min(RH.vmax - RH.v0 + RH.sur, s.elan + RH.gain); } } s.salto = null; }
+      if (s.y <= 0) { s.y = 0; s.vy = 0; s.sol = true; if (s.salto) { s.saltos++; if (s.file.slice(Math.max(0, s.suivant - 2), s.suivant + 1).some(o => !o.touche && o.x >= s.xSaut && o.x + o.w <= s.x + HA_DEMI)) { s.tSalto = s.t; s.elan = Math.min(RH.vmax - RH.v0 + RH.sur, s.elan + RH.gain); } else s.tVide = s.t; } s.salto = null; }
     }
     let o = s.file[s.suivant];
     while (o && o.x + o.w < s.x - HA_DEMI) { if (!o.touche) s.francs++; o = s.file[++s.suivant]; }
@@ -2161,7 +2778,12 @@
     if (opt.essai) opt.essai(s);                                                                       // pour le banc d'essai : l'état du jeu
     let clos = false, minuterie = 0;
     const logo = new Image(); logo.src = opt.logo || "img/logo-pharmacotechnie.webp";               // le logo de l'unité, sur le colis
-    const appui = e => { e.preventDefault(); cv.focus({ preventScroll: true }); try { cv.setPointerCapture(e.pointerId); } catch (_) { } appuiHaies(s, true); };
+    // Sur téléphone, un appui long (le grand saut) ou un double appui (le salto) ne doit ouvrir ni sélection de texte, ni menu
+    // « copier / coller », ni loupe : rien n'est sélectionnable dans la zone de jeu tant que la partie dure, et le geste par défaut du doigt est annulé.
+    const STYLES = ["userSelect", "webkitUserSelect", "webkitTouchCallout", "webkitTapHighlightColor"], avantStyles = STYLES.map(k => el.style[k]);
+    for (const k of STYLES) cv.style[k] = el.style[k] = k === "webkitTapHighlightColor" ? "transparent" : "none";
+    const rien = e => e.preventDefault(), deselect = () => { try { const sel = window.getSelection && window.getSelection(); if (sel && sel.rangeCount) sel.removeAllRanges(); } catch (_) { } };
+    const appui = e => { e.preventDefault(); deselect(); cv.focus({ preventScroll: true }); try { cv.setPointerCapture(e.pointerId); } catch (_) { } appuiHaies(s, true); };
     const lache = () => appuiHaies(s, false);
     const clavier = (e, v) => {
       if (e.key !== " " && e.key !== "Spacebar" && e.key !== "ArrowUp") return;
@@ -2171,10 +2793,13 @@
     };
     const enfonce = e => clavier(e, true), leve = e => clavier(e, false), menu = e => e.preventDefault();
     cv.addEventListener("pointerdown", appui); cv.addEventListener("contextmenu", menu);
+    cv.addEventListener("touchstart", rien, { passive: false }); cv.addEventListener("touchend", rien, { passive: false }); cv.addEventListener("selectstart", rien); cv.addEventListener("dblclick", rien);
     window.addEventListener("pointerup", lache); window.addEventListener("pointercancel", lache);
     window.addEventListener("keydown", enfonce); window.addEventListener("keyup", leve); window.addEventListener("blur", lache);
     const retirer = () => {
       cv.removeEventListener("pointerdown", appui); cv.removeEventListener("contextmenu", menu);
+      cv.removeEventListener("touchstart", rien); cv.removeEventListener("touchend", rien); cv.removeEventListener("selectstart", rien); cv.removeEventListener("dblclick", rien);
+      STYLES.forEach((k, i) => { el.style[k] = avantStyles[i]; });
       window.removeEventListener("pointerup", lache); window.removeEventListener("pointercancel", lache);
       window.removeEventListener("keydown", enfonce); window.removeEventListener("keyup", leve); window.removeEventListener("blur", lache);
     };
@@ -2332,6 +2957,7 @@
     }
     function dessiner() {
       const cam = s.x - HA_XJ, m = Math.floor(metresHaies(s)), n = noteHaies(s, duree);
+      const gagne = s.t - s.tSalto, flash = gagne < 0.7 && !clos;                                      // un salto vient de rapporter de l'élan
       decor(cam);
       for (let i = Math.max(0, s.suivant - 2); i < s.file.length; i++) {
         const o = s.file[i], x = o.x - cam;
@@ -2341,7 +2967,16 @@
         if (o.aide && !o.touche && x + o.w > HA_XJ) pastille(o.bas ? "SAUT BREF" : "MAINTENIR", x + o.w / 2, o.bas ? HA_SOL - o.bas - 40 : HA_SOL - 150);
       }
       coureur();
-      ctx.fillStyle = "rgba(38,7,109,.5)"; texte(ctx, "ÉLAN", 10, HA_H - 12, 9, "rgba(38,7,109,.6)", "left");   // la jauge d'élan
+      if (flash) {                                                                                     // le gain se voit sur le coureur : chevrons de vitesse et « + ÉLAN » qui s'envole
+        const q = gagne / 0.7;
+        ctx.globalAlpha = 1 - q * q;
+        if (!calme) { trait(ctx, 4); ctx.strokeStyle = O; for (let i = 0; i < 3; i++) { const x = HA_XJ - 34 - i * 13 - q * 22; ctx.beginPath(); ctx.moveTo(x - 7, HA_SOL - 58); ctx.lineTo(x, HA_SOL - 42); ctx.lineTo(x - 7, HA_SOL - 26); ctx.stroke(); } }
+        const y = HA_SOL - 96 - (calme ? 0 : q * 22);
+        ctx.fillStyle = Y; trait(ctx, 2.2); ctx.beginPath(); ctx.roundRect(HA_XJ - 26, y - 10, 62, 20, 10); ctx.fill(); ctx.stroke(); texte(ctx, "+ ÉLAN", HA_XJ + 5, y + 0.5, 12, N);
+        ctx.globalAlpha = 1;
+      }
+      texte(ctx, "ÉLAN", 10, HA_H - 12, 9, "rgba(38,7,109,.6)", "left");                                // la jauge d'élan
+      if (flash) { ctx.fillStyle = Y; ctx.beginPath(); ctx.roundRect(36, HA_H - 20, 102, 16, 8); ctx.fill(); trait(ctx, 2); ctx.stroke(); texte(ctx, "+", 126, HA_H - 12, 13, N); }
       ctx.fillStyle = "rgba(38,7,109,.15)"; ctx.beginPath(); ctx.roundRect(40, HA_H - 16, 70, 8, 4); ctx.fill();
       const plein = RH.vmax - RH.v0;
       if (s.elan > plein) { ctx.fillStyle = O; ctx.beginPath(); ctx.roundRect(40, HA_H - 16, 70 + 24 * (s.elan - plein) / RH.sur, 8, 4); ctx.fill(); }   // le surplus gagné aux saltos
@@ -2355,7 +2990,8 @@
       bandeau(ctx, m + " m · " + s.chutes + (s.chutes > 1 ? " chutes" : " chute") + " · " + n + "/10", duree - s.t, duree);
       const cent = Math.floor(m / 100);
       if (!clos && s.arret > 0 && s.dernier) pastilleGrande(s.dernier.tete ? "Attention la tête !" : HA_MOTS[s.dernier.k], P);
-      else if (!clos && (s.salto || s.t - s.tSalto < 0.5)) pastilleGrande(s.salto ? "Salto !" : "Salto : élan gagné !", Y);
+      else if (!clos && (s.salto || gagne < 0.9)) pastilleGrande(s.salto ? "Salto !" : "Salto réussi : + vite !", Y);
+      else if (!clos && s.t - s.tVide < 0.9) pastilleGrande("Salto à vide : pas d'élan", P);
       else if (!clos && cent > 0 && metresHaies(s) - cent * 100 < 9) pastilleGrande(cent * 100 + " m !", Y);
       if (clos) { ctx.fillStyle = "rgba(38,7,109,.92)"; ctx.beginPath(); ctx.roundRect(40, 96, 280, 110, 18); ctx.fill(); texte(ctx, n + " / 10", 180, 136, 40, Y); texte(ctx, m + " m · " + Math.floor(avanceHaies(s)) + " m d'avance", 180, 178, 16, C); }
     }
@@ -3876,6 +4512,8 @@
         g.lineWidth = 4; ligne(212, 238, 348, 238); g.lineWidth = 2;
         g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 3; ligne(224, 226, 252, 176);
       })(decor.getContext("2d"));
+      // Le décor en image (un couloir d'isolateurs) recouvre le décor dessiné, qui reste en place si l'image ne se charge pas.
+      const fondImg = new Image(); fondImg.onload = () => { const g = decor.getContext("2d"); g.setTransform(2, 0, 0, 2, 0, 0); g.drawImage(fondImg, 0, 39, W, 353); }; fondImg.src = opt.decor || "img/decor-seringue.webp";
       const touches = { ArrowLeft: false, ArrowRight: false, ArrowUp: false, ArrowDown: false };
       const posDe = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.width * W]; };
       // À la souris, la mire est sous le pointeur ; au doigt ou au stylet, elle se tient au-dessus pour ne pas être cachée.
@@ -4596,7 +5234,7 @@
     function creerBadminton(graine) {
       let a = graine || 20261224;
       const h = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-      return { t: 0, acc: 0, x: BD_J, ax: BD_A, cible: BD_J, acible: BD_A, v: null, nv: 0, phase: "service", pause: 0, bloque: -9, vide: false, geste: null, ageste: null, avu: -1, aquand: 0, aplan: null, prevu: null, gage: null, echange: 0, pour: 0, contre: 0, points: 0, frappes: 0, parfaites: 0, smashs: 0, combo: 0, comboMax: 0, comboT: -9, casseT: -9, gain: null, gainPoint: null, prevuT: 0, vides: 0, services: 0, record: 0, msg: "", msgT: -9, bon: false, impact: null, h, fini: false };
+      return { t: 0, arret: 0, acc: 0, x: BD_J, ax: BD_A, cible: BD_J, acible: BD_A, v: null, nv: 0, phase: "service", pause: 0, bloque: -9, vide: false, geste: null, ageste: null, avu: -1, aquand: 0, aplan: null, prevu: null, gage: null, echange: 0, pour: 0, contre: 0, points: 0, frappes: 0, parfaites: 0, smashs: 0, combo: 0, comboMax: 0, comboT: -9, casseT: -9, gain: null, gainPoint: null, prevuT: 0, vides: 0, services: 0, record: 0, msg: "", msgT: -9, bon: false, impact: null, h, fini: false };
     }
     const direBadminton = (s, msg, bon) => { s.msg = msg; s.msgT = s.t; s.bon = !!bon; };
     // La frappe du joueur est validée dès que l'automate la reprend ou qu'elle tombe bonne : elle rapporte alors ses points.
@@ -4622,7 +5260,7 @@
     // Le joueur demande un coup : "amorti", "degage" ou "smash". Au service, l'amorti sert court, les deux autres servent long.
     // Rend vrai si le volant est parti. Un geste dans le vide coûte RBD.vide secondes de raquette, et taper encore pendant ce temps le prolonge.
     function frapperBadminton(s, type, duree) {
-      if (s.fini || s.phase === "pause" || (duree !== undefined && s.t >= duree && s.phase !== "jeu")) return false;
+      if (s.fini || s.phase === "pause" || (duree !== undefined && s.t - s.arret >= duree && s.phase !== "jeu")) return false;
       if (s.t < s.bloque) { if (s.vide) s.bloque = s.t + RBD.vide; return false; }                  // marteler ne sert à rien : la raquette reste perdue
       s.vide = false;
       s.geste = { t: s.t, type, ok: false };
@@ -4677,7 +5315,8 @@
       const va = (s.aretour ? RBD.retour : RBD.robot) * BD_PAS, vj = RBD.pas * BD_PAS;
       s.x += borne(s.cible - s.x, -vj, vj);
       if (s.phase !== "jeu" || s.t >= s.aquand || s.aretour) s.ax += borne(s.acible - s.ax, -va, va);
-      if (s.phase === "pause") { s.pause -= BD_PAS; if (s.pause <= 0) { s.phase = "service"; s.v = null; } }
+      if (s.phase === "pause") { s.pause -= BD_PAS; s.arret += BD_PAS;   // le chrono ne tourne pas entre deux points
+        if (s.pause <= 0) { s.phase = "service"; s.v = null; } }
       else if (s.phase === "jeu") {
         const b = s.v;
         volVolant(b, BD_PAS); b.tour += BD_PAS;
@@ -4689,7 +5328,7 @@
           finEchange(s, gagne, faute ? (b.filet ? (joueur ? "Dans le filet" : "Filet : point pour vous !") : dehors ? (joueur ? "Dehors" : "Dehors : point pour vous !") : (joueur ? "Trop court" : "Trop court : point pour vous !")) : (joueur ? "Point !" : "Point pour l'automate"));
         }
       }
-      if (s.t >= duree && (s.phase !== "jeu" || s.t >= duree + RBD.sursis)) s.fini = true;
+      if (s.t - s.arret >= duree && (s.phase !== "jeu" || s.t - s.arret >= duree + RBD.sursis)) s.fini = true;
     }
     // Pas fixe : la physique avance par tranches de 1/120 s quel que soit le rythme d'affichage.
     const pasBadminton = (s, dt, duree) => { s.acc += dt; while (s.acc >= BD_PAS && !s.fini) { s.acc -= BD_PAS; unPasBadminton(s, duree); } };
@@ -4921,7 +5560,7 @@
       }
       // Les trois boutons : toute la colonne au-dessus de chacun répond aussi.
       function boutons() {
-        const b = s.v, vient = s.phase === "jeu" && b && b.de === 1 && !b.mort, haut = vient && s.prevu && s.prevu.xs !== null, service = s.phase === "service" && s.t < duree;
+        const b = s.v, vient = s.phase === "jeu" && b && b.de === 1 && !b.mort, haut = vient && s.prevu && s.prevu.xs !== null, service = s.phase === "service" && s.t - s.arret < duree;
         for (let i = 0; i < 3; i++) {
           const x = 6 + i * 117, vif = s.t - appuiT[i] < 0.14, actif = service || (i < 2 ? vient : haut);
           ctx.fillStyle = "rgba(20,60,45,.35)"; ctx.beginPath(); ctx.roundRect(x, 383, 114, 52, 13); ctx.fill();
@@ -5013,13 +5652,13 @@
           ctx.fillStyle = s.bon ? Y : "rgba(216,64,43,.95)"; ctx.beginPath(); ctx.roundRect(180 - l / 2, 222, l, 32, 16); ctx.fill();
           if (s.bon) { ctx.strokeStyle = N; ctx.lineWidth = 2.5; ctx.stroke(); }
           texte(ctx, s.msg + gp, 180, 238.5, 15, s.bon ? N : C);
-        } else if (!clos && s.phase === "service" && s.t < duree) {
+        } else if (!clos && s.phase === "service" && s.t - s.arret < duree) {
           ctx.fillStyle = "rgba(13,2,40,.9)"; ctx.beginPath(); ctx.roundRect(30, 216, 300, s.services ? 32 : 50, 16); ctx.fill();
           texte(ctx, "À vous de servir : choisissez un coup", 180, 232.5, 13.5, Y);
           if (!s.services) texte(ctx, "Ensuite, frappez quand le cercle se referme sur le tamis", 180, 252, 10.2, C);
         }
         ctx.restore();
-        bandeau(ctx, s.points + (s.points > 1 ? " points" : " point") + (s.combo >= 2 ? " · combo ×" + s.combo : ""), duree - s.t, duree);
+        bandeau(ctx, s.points + (s.points > 1 ? " points" : " point") + (s.combo >= 2 ? " · combo ×" + s.combo : ""), duree - (s.t - s.arret), duree);
         boutons();
         if (clos) { ctx.fillStyle = "rgba(13,2,40,.94)"; ctx.beginPath(); ctx.roundRect(60, 196, 240, 46, 23); ctx.fill(); ctx.strokeStyle = Y; ctx.lineWidth = 2.5; ctx.stroke(); texte(ctx, "Fin du match !", 180, 220, 19, Y); }
       }
@@ -5064,7 +5703,7 @@
       haies: b => [[String(Math.round(b) / 10).replace(".", ",") + " m", "d'avance"]],
       penalty: (b, n) => [[n, n > 1 ? "buts" : "but"]],
     };
-    const STYLE = ".pj-fin{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px 12px;box-sizing:border-box;background:rgba(38,7,109,.86);border-radius:inherit;color:#FFFBF2;text-align:center;overflow:hidden;cursor:pointer;container-type:size;animation:pj-fin-in .35s ease-out both}"
+    const STYLE = ".pj-fin{position:absolute;inset:0;z-index:5;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px 12px;box-sizing:border-box;background:rgba(38,7,109,.97);border-radius:inherit;color:#FFFBF2;text-align:center;overflow:hidden;cursor:pointer;container-type:size;animation:pj-fin-in .35s ease-out both}"
       + ".pj-fin-logo{position:relative;width:min(62%,250px);width:min(62cqw,52cqh,250px);aspect-ratio:1;border-radius:50%;background:#FFFBF2;flex:none;animation:pj-fin-pop .5s cubic-bezier(.3,1.5,.5,1) both}"
       + ".pj-fin-logo img{position:absolute;inset:1.5%;width:97%;height:97%;object-fit:contain;animation:pj-fin-tourne 6s ease-in-out infinite alternate}"
       + ".pj-fin-note{position:absolute;left:50%;top:50%;width:48%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#26076D;border:4px solid #EBD56B;box-sizing:border-box;display:flex;align-items:center;justify-content:center;color:#EBD56B;font-weight:800;line-height:1}"
@@ -5104,16 +5743,28 @@
       setTimeout(() => { if (!fait) doc.addEventListener("keydown", touche, true); }, 500);
       return () => fermer(false);
     };
+    // Pendant une partie, ni sélection, ni menu contextuel, ni copier, couper, coller ou glisser dans la zone du jeu :
+    // un appui long ou un double toucher ne doit pas ouvrir la loupe ou le menu du téléphone. Tout est rendu en fin de partie.
+    const GARDES = ["selectstart", "contextmenu", "copy", "cut", "paste", "dragstart"], STYLES_GARDE = ["userSelect", "webkitUserSelect", "webkitTouchCallout"];
+    const garder = el => {
+      const avant = STYLES_GARDE.map(k => el.style[k]), non = e => e.preventDefault();
+      STYLES_GARDE.forEach(k => { el.style[k] = "none"; });
+      GARDES.forEach(t => el.addEventListener(t, non, true));
+      let rendu = false;
+      return () => { if (rendu) return; rendu = true; GARDES.forEach(t => el.removeEventListener(t, non, true)); STYLES_GARDE.forEach((k, i) => { el.style[k] = avant[i]; }); };
+    };
     for (const nom of Object.keys(api)) {
       const jeu = api[nom];
-      if (nom[0] === "_" || typeof jeu !== "function" || SANS_TABLEAU[nom]) continue;
+      if (nom[0] === "_" || typeof jeu !== "function") continue;
       api[nom] = (el, opt) => {
         let fermerTableau = null, arrete = false;
+        const rendre = garder(el);
         const stop = jeu(el, Object.assign({}, opt, { onFin: (note, bilan, brut, chiffres) => {
-          if (arrete || !opt || !opt.onFin) return;
-          fermerTableau = tableauFinal(el, nom, note, bilan, brut, chiffres, () => { fermerTableau = null; if (!arrete) opt.onFin(note, bilan, brut); });
+          if (arrete || !opt || !opt.onFin) { rendre(); return; }
+          if (SANS_TABLEAU[nom]) { rendre(); return opt.onFin(note, bilan, brut, chiffres); }
+          fermerTableau = tableauFinal(el, nom, note, bilan, brut, chiffres, () => { fermerTableau = null; rendre(); if (!arrete) opt.onFin(note, bilan, brut); });
         } }));
-        return () => { arrete = true; if (fermerTableau) fermerTableau(); if (typeof stop === "function") stop(); };
+        return () => { arrete = true; rendre(); if (fermerTableau) fermerTableau(); if (typeof stop === "function") stop(); };
       };
     }
     api._tableauFinal = tableauFinal;
