@@ -1023,7 +1023,7 @@
       c.fillStyle = ENCRE; c.beginPath(); c.roundRect(272, 348, 18, 4, 2); c.fill();
       c.beginPath(); c.arc(275, 366, 1.6, 0, 6.3); c.arc(287, 366, 1.6, 0, 6.3); c.fill();                // le collecteur a l'air content : il a déjà mangé
       c.strokeStyle = ENCRE; c.lineWidth = 1.6; c.beginPath(); c.arc(281, 371, 6, 0.35, Math.PI - 0.35); c.stroke();
-      texte(c, "OPCT", 281, 384, 6.5, ENCRE);
+      texte(c, "DASRI", 281, 384, 6.5, ENCRE);
       c.fillStyle = "rgba(255,255,255,.45)"; c.beginPath(); c.roundRect(269, 357, 3, 28, 1.5); c.fill();
       // Le cadre de la hotte, le bord de la vitre relevée et son reflet.
       const mo = c.createLinearGradient(0, 0, 8, 0); mo.addColorStop(0, "#7C8199"); mo.addColorStop(0.45, "#A9AEC2"); mo.addColorStop(1, "#80859C");
