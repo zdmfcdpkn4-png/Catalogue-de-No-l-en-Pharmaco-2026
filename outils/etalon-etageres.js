@@ -1,11 +1,11 @@
 // Étalonnage des étagères de la réserve par simulation, sans navigateur : contrôle du plan (élévateurs et vides cohérents),
 // puis des joueurs simulés (adroit, moyen, maladroit, immobile) jouent des centaines de parties.
 // Ce sont des profils inventés, pas des mesures sur de vrais joueurs.
-// Usage : node outils/etalon-etageres.js ['{"palier":46,"cadence":2.3}'] [durée en s] [parties par profil]
+// Usage : node outils/etalon-etageres.js ['{"palier":50,"bonus":10}'] [durée en s] [parties par profil]
 const J = require(require('path').join(__dirname, '..', 'jeux.js'))._coeur, RE = J.REGL_ETAGERES;
 for (const [k, v] of Object.entries(JSON.parse(process.argv[2] || '{}'))) RE[k] = v;
 const DUREE = +(process.argv[3] || 60), K = +(process.argv[4] || 300);
-const NIV = J.E_NIV, ESC = J.E_ESC, VIDES = J.E_VIDES, BONUS = [5, 10, 20];
+const NIV = J.E_NIV, ESC = J.E_ESC, VIDES = J.E_VIDES;
 
 // Le plan : chaque élévateur a le pied et la tête sur du plein, aucun vide n'est au-dessus d'un autre vide,
 // le lot et la sortie des bobines sont sur du plein, et un saut en marchant franchit le plus large des vides.
@@ -64,17 +64,14 @@ function partie(p, graine) {
   return s;
 }
 function profil(nom, p) {
-  const h = Array(11).fill(0); let m = 0, mm = 0, pts = 0, lots = 0, chocs = 0, max = 0, propres = 0, serie = 0, maxB = 0; const mb = BONUS.map(() => 0);
-  const noteB = (s, b) => Math.min(10, Math.floor((s.points + b * s.propres) / RE.palier));
+  const h = Array(11).fill(0); let m = 0, mm = 0, pts = 0, lots = 0, chocs = 0, max = 0, propres = 0, serie = 0;
   for (let i = 0; i < K; i++) {
     const a = partie(p, 1000 + i * 2), b = partie(p, 1001 + i * 2), na = J.noteEtageres(a), nb = J.noteEtageres(b);
     h[na]++; m += na; mm += Math.max(na, nb); pts += a.points; lots += a.lots; chocs += a.chocs; max = Math.max(max, a.points, b.points);
-    propres += a.propres; serie += a.serieMax; BONUS.forEach((v, k) => { mb[k] += Math.max(noteB(a, v), noteB(b, v)); });
-    maxB = Math.max(maxB, a.points + BONUS[BONUS.length - 1] * a.propres, b.points + BONUS[BONUS.length - 1] * b.propres);
+    propres += a.propres; serie += a.serieMax;
   }
   console.log(nom.padEnd(12), 'une partie :', (m / K).toFixed(1), '| meilleure de deux :', (mm / K).toFixed(1), '| points', Math.round(pts / K), '(max ' + max + ')', '| lots', (lots / K).toFixed(1), '| bobines reçues', (chocs / K).toFixed(1), '| 10 :', Math.round(100 * h[10] / K) + '%', '| répartition', h.map(x => Math.round(100 * x / K)).join(' '));
-  // Hypothèse non livrée : un bonus de points par livraison sans faute. La note qui en sortirait, palier inchangé.
-  if (p) console.log(''.padEnd(12), 'livraisons sans faute :', (propres / K).toFixed(1), '| plus longue série', (serie / K).toFixed(1), '| meilleure de deux avec un bonus de', BONUS.map((v, k) => v + ' : ' + (mb[k] / K).toFixed(1)).join(', '), '| brut max avec bonus de ' + BONUS[BONUS.length - 1] + ' :', maxB);
+  if (p) console.log(''.padEnd(12), 'livraisons sans faute :', (propres / K).toFixed(1), '| plus longue série', (serie / K).toFixed(1));
 }
 console.log('étagères, ' + DUREE + ' s, ' + K + ' parties :', JSON.stringify(RE));
 profil('adroit', { reaction: 0.08, erreur: 0.03, pause: 0.02, vue: 90 });

@@ -3021,7 +3021,7 @@
   // le lot urgent tout en haut ; il le livre, repart d'en bas, et recommence. L'étiqueteuse du dernier rayon lâche des bobines
   // d'étiquettes et des rouleaux de film qui roulent, tombent par les vides et rebondissent sur les montants.
   // Réglages étalonnés par simulation (node outils/etalon-etageres.js) : ils fixent la difficulté.
-  const RE = { marche: 104, grimpe: 88, saut: 250, pesanteur: 900, bobine: 96, film: 132, partFilm: 0.3, cadence: 2.3, presse: 1.5, etourdi: 0.8, abri: 1.3, amende: 5, etage: 10, lot: 20, palier: 46 };
+  const RE = { marche: 104, grimpe: 88, saut: 250, pesanteur: 900, bobine: 96, film: 132, partFilm: 0.3, cadence: 2.3, presse: 1.5, etourdi: 0.8, abri: 1.3, amende: 5, etage: 10, lot: 20, bonus: 10, palier: 50 };
   const E_PAS = 1 / 120, E_XG = 16, E_XD = 344, E_RB = 9, E_PRISE = 12, E_TAMPON = 0.12;
   const E_NIV = [418, 346, 274, 202, 130];                                  // hauteur du plancher de chaque niveau, du sol au dernier rayon
   const E_VIDES = [[], [[16, 52], [308, 344]], [[165, 195]], [[56, 86], [290, 320]], [[196, 226]]];   // les vides de chaque niveau
@@ -3032,7 +3032,7 @@
     let a = graine || 20261222;
     const h = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     return { t: 0, acc: 0, h, j: { x: E_DEPART, y: E_NIV[0], vy: 0, niv: 0, bas: 0, etat: "sol", vu: 1, pas: 0 }, cmd: { gx: 0, gy: 0 }, saute: 0, bobines: [], prochaine: 1,
-      points: 0, haut: 0, lots: 0, etages: 0, chocs: 0, perdu: 0, touche: false, serie: 0, serieMax: 0, propres: 0, propreT: -9, etourdi: 0, abri: 0, msg: "", msgT: -9, gainT: -9, gain: 0, chocT: -9, livreT: -9, fini: false };
+      points: 0, haut: 0, lots: 0, etages: 0, chocs: 0, perdu: 0, touche: false, serie: 0, serieMax: 0, propres: 0, primes: 0, propreT: -9, etourdi: 0, abri: 0, msg: "", msgT: -9, gainT: -9, gain: 0, chocT: -9, livreT: -9, fini: false };
   }
   // Un niveau gagné ne compte qu'une fois par montée : retomber puis remonter ne rapporte rien.
   function eGagner(s) {
@@ -3083,8 +3083,8 @@
         else if (j.niv === 4 && Math.abs(j.x - E_LOT) < 12) {
           // Lot livré : il part par le passe-plat, le préparateur repart d'en bas pour le suivant.
           s.lots++; s.points += RE.lot; s.haut = 0; s.livreT = s.t; s.msg = "Lot urgent livré ! +" + RE.lot; s.msgT = s.t;
-          // Livré sans avoir reçu de bobine depuis le départ : la série sans faute s'allonge (affichage seulement, pas de points).
-          if (!s.touche) { s.serie++; s.propres++; s.serieMax = Math.max(s.serieMax, s.serie); s.propreT = s.t; }
+          // Livré sans avoir reçu de bobine depuis le départ : un bonus, et la série sans faute s'allonge.
+          if (!s.touche) { s.serie++; s.propres++; s.serieMax = Math.max(s.serieMax, s.serie); s.propreT = s.t; s.points += RE.bonus; s.primes += RE.bonus; s.msg = "Sans faute ! +" + (RE.lot + RE.bonus); }
           s.touche = false;
           j.x = E_DEPART; j.y = E_NIV[0]; j.niv = 0; j.vu = 1; s.abri = Math.max(s.abri, 1);
         }
@@ -3436,7 +3436,7 @@
       if (s.lots > vuLots) {
         vuLots = s.lots;
         const propre = s.propreT === s.livreT;
-        if (propre) banniere = { t: s.t, titre: s.serie > 1 ? "ZÉRO DÉFAUT ×" + s.serie : "LIBÉRÉ SANS RÉSERVE", sous: s.serie > 1 ? s.serie + " livraisons sans faute d'affilée" : "livraison sans aucune bobine reçue" };
+        if (propre) banniere = { t: s.t, titre: s.serie > 1 ? "ZÉRO DÉFAUT ×" + s.serie : "LIBÉRÉ SANS RÉSERVE", sous: (s.serie > 1 ? s.serie + " livraisons sans faute d'affilée" : "aucune bobine reçue") + " : +" + RE.bonus + " de bonus" };
         if (!calme) {
           anneaux.push({ x: E_LOT, y: E_NIV[4] - 10, t: 0, coul: O });
           const n = propre ? 26 + Math.min(3, s.serie) * 8 : 8;
@@ -3521,7 +3521,7 @@
         if (s.fini) {
           clos = true; oubli();
           const n = noteEtageres(s), pl = (k, un, des) => k + " " + (k > 1 ? des : un);
-          const bilan = pl(s.lots, "lot urgent livré", "lots urgents livrés") + ", " + pl(s.etages, "rayon gravi", "rayons gravis") + ", " + pl(s.chocs, "bobine reçue", "bobines reçues") + (s.perdu ? " (−" + s.perdu + ")" : "") + " : " + pl(s.points, "point", "points") + ", soit " + n + " sur 10 (1 point de note par tranche de " + RE.palier + " points).";
+          const bilan = pl(s.lots, "lot urgent livré", "lots urgents livrés") + ", " + pl(s.etages, "rayon gravi", "rayons gravis") + ", " + pl(s.chocs, "bobine reçue", "bobines reçues") + (s.perdu ? " (−" + s.perdu + ")" : "") + (s.propres ? ", " + pl(s.propres, "livraison sans faute", "livraisons sans faute") + " (+" + s.primes + ")" : "") + " : " + pl(s.points, "point", "points") + ", soit " + n + " sur 10 (1 point de note par tranche de " + RE.palier + " points).";
           // Les quatre chiffres du tableau final commun.
           const chiffres = [[s.points, s.points > 1 ? "points" : "point"], [s.lots, s.lots > 1 ? "lots livrés" : "lot livré"], [s.propres, "sans faute"], [s.chocs, s.chocs > 1 ? "bobines reçues" : "bobine reçue"]];
           minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin(n, bilan, Math.max(0, s.points), chiffres); }, 1300);
