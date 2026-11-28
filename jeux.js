@@ -492,7 +492,8 @@
     return cases;
   }
   const brutBowling = feuille => { const c = cumulBowling(feuille); return c.length ? c[c.length - 1].cumul : 0; };
-  const noteBowling = brut => Math.min(10, Math.round(brut / 20));
+  // Note d'affichage : 1 point de note par tranche de 13 points de score, 10 à partir de 124. Le classement, lui, se fait sur le score.
+  const noteBowling = brut => Math.min(10, Math.round(brut / 13));
   // Les marques d'une série, comme sur une feuille de bowling : X strike, / spare, – rien.
   function marquesBowling(f, derniere) {
     const m = v => v === 10 ? "X" : v || "–";
