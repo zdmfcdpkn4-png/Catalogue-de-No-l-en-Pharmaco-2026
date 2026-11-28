@@ -294,8 +294,8 @@
 /* Porte ouverte : illustration, question, réponse */
 .eg-ill{margin:12px 0 0;border:3px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
 .eg-ill svg{display:block;width:100%;height:auto;font-family:var(--display)}
-.eg-q{margin:12px 0 0;font-size:1.08rem;font-weight:800;line-height:1.3}
-.eg-plus{margin:8px 0 0;font-size:.9rem;line-height:1.4}.eg-plus summary{display:inline-block;cursor:pointer;font-weight:800;text-decoration:underline;text-underline-offset:3px;list-style:none}.eg-plus summary::-webkit-details-marker{display:none}.eg-plus summary::before{content:"+ "}.eg-plus[open] summary::before{content:"\\2212  "}.eg-plus p{margin:6px 0 0}
+.eg-q{margin:10px 0 0;font-size:1rem;font-weight:800;line-height:1.3}
+.eg-plus{margin:8px 0 0;font-size:.9rem;line-height:1.4}.eg-plus summary{display:inline-block;cursor:pointer;font-weight:800;text-decoration:underline;text-underline-offset:3px;list-style:none}.eg-plus summary::-webkit-details-marker{display:none}.eg-plus summary::before{content:"+ "}.eg-plus[open] summary::before{content:"\\2212  "}.eg-plus p{margin:6px 0 0}.eg-rg{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.eg-rg li{margin:0;font-size:.86rem;line-height:1.35}.eg-rg b{display:inline-block;margin-right:4px;padding:0 7px;border:2px solid var(--line);border-radius:999px;background:var(--or);font-size:.68rem;letter-spacing:.04em;text-transform:uppercase;vertical-align:1px}
 .eg-sub{margin-top:18px;padding-top:14px;border-top:2.5px dashed var(--line)}
 .eg-sub h4{margin:2px 0 0;font-weight:800;font-size:1.1rem;line-height:1.15}
 .eg-opts{display:grid;gap:9px;margin:12px 0 0}
@@ -1045,7 +1045,9 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
 
   // Notes des tentatives d'un jeu d'adresse.
   // Règle d'un jeu : l'essentiel en façade, le détail du score à déplier.
-  const lignes = p => (p.detail ? '<details class="eg-plus"><summary>Les petites lignes de la notice</summary><p>' + fr(p.detail) + "</p></details>" : "");
+  // Règles d'un jeu : une ligne par rubrique (« Clavier », « Points », « Pièges », « Astuce », « Note »), l'étiquette en pastille.
+  const regles = d => { const L = String(d).split("\n"); return L.length < 2 ? "<p>" + fr(d) + "</p>" : '<ul class="eg-rg">' + L.map(l => { const m = l.match(/^(Clavier|Points|Pièges|Astuce|Note) : (.*)$/); return "<li>" + (m ? "<b>" + m[1] + "</b> " + fr(m[2].charAt(0).toUpperCase() + m[2].slice(1)) : fr(l)) + "</li>"; }).join("") + "</ul>"; };
+  const lignes = p => (p.detail ? '<details class="eg-plus"><summary>Les petites lignes de la notice</summary>' + regles(p.detail) + "</details>" : "");
   const essaisFaits = p => (tentatives(p) ? '<ul class="eg-tent">' + p.scores.map((n, i) => '<li' + (n !== null && n === p.meilleur ? ' class="top"' : "") + "><span>Tentative " + (i + 1) + "</span>" + (n === null ? "interrompue : 0 / 10" : n + " / 10") + "</li>").join("") + "</ul>" : "");
 
   function panneau(msg, cls) {
