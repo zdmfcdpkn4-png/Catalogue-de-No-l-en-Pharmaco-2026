@@ -1047,7 +1047,9 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
   // Règle d'un jeu : l'essentiel en façade, le détail du score à déplier.
   // Règles d'un jeu : une ligne par rubrique (« Clavier », « Points », « Pièges », « Astuce », « Note »), l'étiquette en pastille.
   const regles = d => { const L = String(d).split("\n"); return L.length < 2 ? "<p>" + fr(d) + "</p>" : '<ul class="eg-rg">' + L.map(l => { const m = l.match(/^(Clavier|Points|Pièges|Astuce|Note) : (.*)$/); return "<li>" + (m ? "<b>" + m[1] + "</b> " + fr(m[2].charAt(0).toUpperCase() + m[2].slice(1)) : fr(l)) + "</li>"; }).join("") + "</ul>"; };
-  const lignes = p => (p.detail ? '<details class="eg-plus"><summary>Les petites lignes de la notice</summary>' + regles(p.detail) + "</details>" : "");
+  // Première partie d'un jeu (ni tentative ni essai libre joués) : les règles s'affichent dépliées.
+  const premiere = p => !relecture && p.etat === "ouverte" && !tentatives(p) && !libres(p);
+  const lignes = p => (p.detail ? '<details class="eg-plus"' + (premiere(p) ? " open" : "") + '><summary>Les petites lignes de la notice</summary>' + regles(p.detail) + "</details>" : "");
   const essaisFaits = p => (tentatives(p) ? '<ul class="eg-tent">' + p.scores.map((n, i) => '<li' + (n !== null && n === p.meilleur ? ' class="top"' : "") + "><span>Tentative " + (i + 1) + "</span>" + (n === null ? "interrompue : 0 / 10" : n + " / 10") + "</li>").join("") + "</ul>" : "");
 
   function panneau(msg, cls) {
