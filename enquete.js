@@ -18,7 +18,10 @@
    révélation acquise à la brigade (énigme close avec `revelation`) se range dans l'album, section « Cartes révélation »,
    sur le modèle img/enquete/carte-revelation.webp (vignette dans vignettes/), et s'ouvre en grand comme les autres, son
    texte repris lisiblement sous la carte. En grand, deux flèches (ou les flèches du clavier) feuillettent toutes les
-   cartes reçues, fiches puis révélations. Animations, une fois par
+   cartes reçues, fiches puis révélations. Carte de l'affaire : une carte unique en tête de l'album, dessinée en CSS,
+   qui rappelle ce que la brigade cherche. Elle ne montre que ce que le serveur a déjà livré au joueur : le titre et le
+   champ `affaire` (texte court) s'il existe, sinon le texte de la première étape d'amorce qui dévoile l'affaire (n >= 2).
+   Elle s'ouvre en grand et se feuillette comme les autres, en premier. Animations, une fois par
    appareil (localStorage) : arrivée des cartes reçues à la première vue du classeur, coup de tampon sur une carte
    nouvellement éliminée ; aucune avec prefers-reduced-motion. Le jour courant vient de
    `enquete.jour`, sinon de l'option `jour()`, sinon du jour de la dernière énigme ouverte ou close.
@@ -167,6 +170,13 @@ button.enq-v{cursor:zoom-in}
 .enq-rv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .enq-rv span{position:absolute;left:24.5%;top:33%;width:51%;height:42.5%;display:grid;place-items:center;font-family:Georgia,"Times New Roman",serif;font-weight:800;font-size:.8rem;font-size:13cqw;line-height:1.15;overflow-wrap:anywhere}
 .enq-rv:focus-visible{outline:3px solid var(--eq-encre);outline-offset:2px}
+.enq-rvl.aff{margin:0 0 14px}
+.enq-af{position:relative;display:block;width:100%;aspect-ratio:768/1376;margin:0 0 4px;padding:0;font-family:inherit;border:2px solid var(--eq-laiton);border-radius:8px;overflow:hidden;background:linear-gradient(160deg,#1B5A5E,#0A2B2E);box-shadow:inset 0 0 0 2px #0A2B2E,inset 0 0 0 3px rgba(201,162,75,.6);cursor:zoom-in;container-type:inline-size}
+.enq-af span{position:absolute;left:12%;top:27%;width:76%;height:46%;display:grid;place-items:center;border:1px solid #C9A24B;border-radius:4px;background:#F3E3BE;color:#3A2410;font-family:Georgia,"Times New Roman",serif;font-weight:800;font-size:.8rem;font-size:13cqw;line-height:1.15}
+.enq-af:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.enq-zi.af{aspect-ratio:768/1376;border:3px solid #C9A24B;border-radius:12px;background:linear-gradient(160deg,#1B5A5E,#0A2B2E);box-shadow:inset 0 0 0 5px #0A2B2E,inset 0 0 0 7px rgba(201,162,75,.6)}
+.enq-ab{position:absolute;left:8%;top:5%;width:84%;height:12%;display:grid;place-items:center;font-family:Georgia,"Times New Roman",serif;font-weight:800;font-size:1.6rem;font-size:9cqw;letter-spacing:.06em;text-transform:uppercase;color:#E6CD8B}
+.enq-zi.af .enq-rt{box-sizing:border-box;left:9%;top:19%;width:82%;height:74%;padding:5% 5%;border:2px solid #C9A24B;border-radius:8px;background:#F3E3BE}
 .enq-v{container-type:inline-size}
 .enq-cols.alb li.x .enq-v::after,.enq-zi.x::after{content:"HORS\\A DE CAUSE";white-space:pre;position:absolute;left:50%;top:50%;width:84%;transform:translate(-50%,-50%) rotate(-18deg);padding:.2em 0;border:3px solid #A8472F;border-radius:5px;background:rgba(244,233,207,.3);text-shadow:0 0 4px #F4E9CF,0 0 2px #F4E9CF;color:#A8472F;font-size:.72rem;font-size:min(.72rem,10.5cqw);font-weight:900;letter-spacing:.05em;text-align:center;line-height:1.15;pointer-events:none}
 .enq-zi{position:relative}
@@ -377,10 +387,22 @@ button.enq-v{cursor:zoom-in}
       return '<div class="enq-rvl"><h5 id="enqT7">Cartes révélation</h5><p class="enq-alb">' + pl(R.length, "carte révélation acquise", "cartes révélation acquises") + '.</p><ul aria-labelledby="enqT7">' + R.map(e =>
         '<li><button type="button" class="enq-rv" data-rev="' + e.k + '" aria-label="Voir en grand : révélation, ' + h(nomRev(e)) + ", " + h(genre(e)) + '"><img src="img/enquete/vignettes/carte-revelation.webp" alt="" loading="lazy"><span aria-hidden="true">' + h(nomRev(e)) + "</span></button><span>" + h(nomRev(e)) + "</span><small>" + h(genre(e)) + "</small></li>").join("") + "</ul></div>";
     };
-    // L'ordre de feuilletage des cartes en grand : les fiches reçues, colonne par colonne, puis les révélations.
+    // La carte de l'affaire, en tête de l'album : le titre et le rappel de ce que la brigade cherche, tels que le serveur
+    // les a déjà livrés au joueur (champ `affaire`, sinon la première étape d'amorce qui dévoile l'affaire).
+    const affaire = () => {
+      const A = Array.isArray(Q.amorces) ? Q.amorces.filter(a => a && a.n >= 2 && a.texte).sort((a, b) => a.n - b.n) : [];
+      const texte = typeof Q.affaire === "string" && Q.affaire.trim() ? Q.affaire.trim() : A.length ? String(A[0].texte) : "", titre = Q.titre ? String(Q.titre) : "";
+      return album() && (texte || titre) ? { titre, texte } : null;
+    };
+    const carteAffaire = () => {
+      const a = affaire();
+      if (!a) return "";
+      return '<div class="enq-rvl aff"><h5 id="enqT8">L\'affaire</h5><ul aria-labelledby="enqT8"><li><button type="button" class="enq-af" data-aff="1" aria-label="Voir en grand : l\'affaire' + (a.titre ? ", " + h(a.titre) : "") + '"><span aria-hidden="true">L\'affaire</span></button><span>' + (a.titre ? fr(a.titre) : "L'affaire") + "</span><small>À relire</small></li></ul></div>";
+    };
+    // L'ordre de feuilletage des cartes en grand : l'affaire, les fiches reçues, colonne par colonne, puis les révélations.
     const ordre = () => {
       const F = Array.isArray(Q.fiches) ? Q.fiches : [], j = aujourdhui(), cats = [...new Set(F.map(f => f.cat))];
-      return cats.flatMap(c => F.filter(f => f.cat === c && (!Number.isInteger(f.vue) || j >= f.vue)).map(f => String(f.id))).concat(revs().map(e => "rev:" + e.k));
+      return (affaire() ? ["affaire"] : []).concat(cats.flatMap(c => F.filter(f => f.cat === c && (!Number.isInteger(f.vue) || j >= f.vue)).map(f => String(f.id)))).concat(revs().map(e => "rev:" + e.k));
     };
 
     const suivi = () => {
@@ -400,7 +422,7 @@ button.enq-v{cursor:zoom-in}
             + (cpt ? '<small class="enq-cpt">' + h(cpt) + "</small>" : "")
             + (v ? '<small class="enq-vd ' + (v.ok ? "ok" : "ko") + '" title="' + h(v.texte) + '">' + h(v.court) + '<span class="enq-sr"> (' + h(v.texte.slice(2)) + ")</span></small>" : "") + "</li>";
         };
-        return '<p class="enq-alb">' + pl(F.filter(recue).length, "carte reçue", "cartes reçues") + " sur " + F.length + "." + (F.every(recue) ? "" : " Les autres paraîtront dans le sapin.") + (F.some(recue) ? " Touchez une carte pour la voir en grand, puis feuilletez l'album avec les flèches." : "") + "</p>"
+        return carteAffaire() + '<p class="enq-alb">' + pl(F.filter(recue).length, "carte reçue", "cartes reçues") + " sur " + F.length + "." + (F.every(recue) ? "" : " Les autres paraîtront dans le sapin.") + (F.some(recue) ? " Touchez une carte pour la voir en grand, puis feuilletez l'album avec les flèches." : "") + "</p>"
           + (actif && F.some(recue) ? '<p class="enq-next">Touchez une carte pour la tamponner « Hors de cause ? » ou « Coupable ? ». Sans effet sur les points.</p>' : "")
           + (erreurTp ? '<p class="enq-err" role="alert">' + h(erreurTp) + "</p>" : "")
           + '<div class="enq-cols alb">' + cats.map(c => "<div><h5>" + h(c) + "</h5><ul>" + F.filter(f => f.cat === c).map(li).join("") + "</ul></div>").join("") + "</div>"
@@ -524,7 +546,7 @@ button.enq-v{cursor:zoom-in}
     function rendre() {
       if (!Q) return cacher();
       const actif = document.activeElement && el.contains(document.activeElement) ? document.activeElement : null;
-      const repere = actif ? (actif.id ? "#" + actif.id : actif.dataset.rep ? '[data-rep="' + actif.dataset.rep + '"]' : actif.dataset.envoi ? '[data-envoi="' + actif.dataset.envoi + '"]' : actif.dataset.carte ? '[data-carte="' + actif.dataset.carte + '"]' : actif.dataset.rev ? '[data-rev="' + actif.dataset.rev + '"]' : actif.dataset.tp ? '[data-tp="' + actif.dataset.tp + '"][data-t="' + actif.dataset.t + '"]' : actif.dataset.trio ? '[data-trio="' + actif.dataset.trio + '"]' : "") : "";
+      const repere = actif ? (actif.id ? "#" + actif.id : actif.dataset.rep ? '[data-rep="' + actif.dataset.rep + '"]' : actif.dataset.envoi ? '[data-envoi="' + actif.dataset.envoi + '"]' : actif.dataset.carte ? '[data-carte="' + actif.dataset.carte + '"]' : actif.dataset.aff ? "[data-aff]" : actif.dataset.rev ? '[data-rev="' + actif.dataset.rev + '"]' : actif.dataset.tp ? '[data-tp="' + actif.dataset.tp + '"][data-t="' + actif.dataset.t + '"]' : actif.dataset.trio ? '[data-trio="' + actif.dataset.trio + '"]' : "") : "";
       const L = Q.enigmes || [], aVenir = L.filter(e => e.etat === "avenir");
       // Amorce : sans le champ, tout s'affiche ; avec, on ne montre que ce que les étapes reçues autorisent.
       const amorce = Array.isArray(Q.amorces), A = amorce ? Q.amorces.slice().sort((a, b) => b.n - a.n) : [];
@@ -565,22 +587,26 @@ button.enq-v{cursor:zoom-in}
     }
 
     // Une carte de l'album en grand, par-dessus la page : un toucher la double, « Fermer » ou Échap la referme, les flèches
-    // (boutons ou clavier) passent à la carte voisine. `cle` : identifiant de fiche, ou « rev:<k> » pour une révélation.
+    // (boutons ou clavier) passent à la carte voisine. `cle` : identifiant de fiche, « rev:<k> » pour une révélation, ou
+    // « affaire » pour la carte de tête.
     const grand = (cle, sens) => {
-      const rv = cle.startsWith("rev:") ? revs().find(e => "rev:" + e.k === cle) : null;
-      const f = rv ? null : (Q.fiches || []).find(x => String(x.id) === cle);
-      if ((!f && !rv) || document.querySelector(".enq-zoom")) return;
-      const d = document.createElement("div"), x = !rv && (Q.enigmes || []).some(e => e.elimine === f.id);
-      const L = ordre(), i = L.indexOf(cle), nom = rv ? "Révélation, " + nomRev(rv) : f.nom;
+      const af = cle === "affaire" ? affaire() : null;
+      const rv = !af && cle.startsWith("rev:") ? revs().find(e => "rev:" + e.k === cle) : null;
+      const f = rv || af ? null : (Q.fiches || []).find(x => String(x.id) === cle);
+      if ((!f && !rv && !af) || document.querySelector(".enq-zoom")) return;
+      const d = document.createElement("div"), x = Boolean(f) && (Q.enigmes || []).some(e => e.elimine === f.id);
+      const L = ordre(), i = L.indexOf(cle), nom = af ? "L'affaire" + (af.titre ? ", " + af.titre : "") : rv ? "Révélation, " + nomRev(rv) : f.nom;
       d.className = "enq-zoom"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", nom + (x ? ", hors de cause" : ""));
       d.innerHTML = '<button type="button" data-fin="1">Fermer</button>'
         + (L.length > 1 && i >= 0 ? '<div class="enq-zn"><button type="button" data-va="-1" aria-label="Carte précédente"' + (i ? "" : " disabled") + '>‹</button><span aria-live="polite">' + (i + 1) + "/" + L.length + '</span><button type="button" data-va="1" aria-label="Carte suivante"' + (i < L.length - 1 ? "" : " disabled") + ">›</button></div>" : "")
-        + (rv
+        + (af
+          ? '<button type="button" class="enq-zi af" aria-pressed="false" aria-label="Doubler la taille de la carte"><span class="enq-ab" aria-hidden="true">L\'affaire</span><span class="enq-rt" aria-hidden="true">' + (af.titre ? "<b>" + h(af.titre) + "</b>" : "") + (af.texte ? "<span>" + h(af.texte) + "</span>" : "") + '</span></button><p>Touchez la carte pour la doubler.</p><div class="enq-zt"><b>L\'affaire' + (af.titre ? " · " + h(af.titre) : "") + "</b>" + nl(af.texte) + "</div>"
+          : rv
           ? '<button type="button" class="enq-zi rv" aria-pressed="false" aria-label="Doubler la taille de la carte"><img src="img/enquete/carte-revelation.webp" alt=""><span class="enq-rt" aria-hidden="true"><b>' + h(nomRev(rv)) + "</b><span>" + h(rv.revelation) + '</span></span></button><p>Touchez la carte pour la doubler.</p><div class="enq-zt"><b>' + h(nomRev(rv)) + " · " + h(genre(rv)) + "</b>" + nl(rv.revelation) + "</div>"
           : '<button type="button" class="enq-zi' + (x ? " x" : "") + '" aria-pressed="false" aria-label="Doubler la taille de la carte"><img src="img/enquete/' + encodeURIComponent(cle) + '.webp" alt="' + h(f.nom) + '"></button><p>' + (x ? "Hors de cause. " : "") + "Touchez la carte pour la doubler.</p>")
         + '<div class="enq-tpz"></div>';
       // Panneau des tampons du joueur sous la carte, redessiné à chaque état reçu tant que la carte est ouverte.
-      majZoom = rv ? null : () => {
+      majZoom = rv || af ? null : () => {
         const hs = horsDeCause(), xx = hs.has(f.id), m = xx ? undefined : tampon(f.id).moi, v = verdict(f.id, hs, trioConnu()), cpt = xx ? "" : decompte(f.id), z = d.querySelector(".enq-zi");
         if (z) { z.classList.toggle("mh", m === "h"); z.classList.toggle("mc", m === "c"); }
         const actif = d.contains(document.activeElement) ? document.activeElement : null, t = actif && actif.dataset.t;
@@ -592,7 +618,7 @@ button.enq-v{cursor:zoom-in}
       if (majZoom) majZoom();
       // Le texte d'une révélation tient dans le parchemin de la carte : on réduit le corps jusqu'à ce qu'il rentre.
       const ajuster = () => { const c = d.querySelector(".enq-rt"); if (!c) return; for (let v = 5.6; v >= 2.6; v -= 0.2) { c.style.fontSize = v.toFixed(1) + "cqw"; if (c.scrollHeight <= c.clientHeight + 1) break; } };
-      const fermer = suite => { majZoom = null; d.remove(); document.removeEventListener("keydown", touche, true); if (suite) return; const v = rv ? el.querySelector('[data-rev="' + rv.k + '"]') : [...el.querySelectorAll("[data-carte]")].find(x => x.dataset.carte === cle); if (v) v.focus({ preventScroll: true }); };
+      const fermer = suite => { majZoom = null; d.remove(); document.removeEventListener("keydown", touche, true); if (suite) return; const v = af ? el.querySelector("[data-aff]") : rv ? el.querySelector('[data-rev="' + rv.k + '"]') : [...el.querySelectorAll("[data-carte]")].find(x => x.dataset.carte === cle); if (v) v.focus({ preventScroll: true }); };
       const aller = pas => { const c = L[i + pas]; if (i < 0 || !c) return; fermer(true); grand(c, pas); };
       const touche = ev => {
         if (ev.key === "Escape") { ev.stopPropagation(); fermer(); }
@@ -608,7 +634,7 @@ button.enq-v{cursor:zoom-in}
         if (z) { z.setAttribute("aria-pressed", String(z.classList.toggle("zz"))); ajuster(); return; }
         if (ev.target === d || ev.target.closest("[data-fin]")) fermer();
       });
-      d.querySelector("img").addEventListener("error", ev => {
+      if (!af) d.querySelector("img").addEventListener("error", ev => {
         if (rv) { ev.target.remove(); d.querySelector(".enq-zi").classList.add("sf"); return ajuster(); }
         d.querySelector(".enq-zi").remove(); d.querySelector("p").textContent = (x ? "Hors de cause. " : "") + "Cette carte n'a pas encore son image en grand.";
       });
@@ -643,6 +669,7 @@ button.enq-v{cursor:zoom-in}
       if (b.dataset.fiche) return opts.identifier && opts.identifier();
       if (b.dataset.carte) return grand(b.dataset.carte);
       if (b.dataset.rev) return grand("rev:" + b.dataset.rev);
+      if (b.dataset.aff) return grand("affaire");
       if (b.dataset.tp) return poser(b.dataset.tp, b.dataset.t);
       if (b.dataset.rep) {
         const k = Number(b.dataset.rep), v = lire(k);

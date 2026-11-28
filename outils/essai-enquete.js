@@ -197,6 +197,35 @@ const ok = (cond, texte) => { console.log((cond ? 'OK   ' : 'ECHEC ') + texte); 
   ok(await page.locator('.enq-zoom .enq-zi').count() === 0 && (await page.locator('.enq-zoom').getAttribute('aria-label')) === 'Personnage factice 2', 'carte en grand sans image : dit, sans image cassée');
   await page.keyboard.press('Escape');
   ok(await page.locator('.enq-zoom').count() === 0 && await page.evaluate(() => document.activeElement.dataset.carte === 'f02'), 'Échap referme la carte et rend le focus à sa vignette');
+  // Carte de l'affaire : une seule, en tête de l'album, faite de ce que le serveur a déjà livré au joueur.
+  const AF = '.enq-sec:has(#enqT2) > .enq-rvl.aff';
+  ok(await page.locator(AF).count() === 1 && await page.locator('#enqT2 + *').evaluate(n => n.classList.contains('aff')) && await page.locator('[data-aff]').count() === 1
+    && (await page.locator('[data-aff]').getAttribute('aria-label')) === "Voir en grand : l'affaire, Affaire factice" && (await txt(AF + ' li')).includes('Affaire factice'), 'carte de l\'affaire : unique, en tête de l\'album, au nom de l\'affaire');
+  await page.evaluate(() => { const Q = window.S.Q; Q.amorces = [{ n: 1, titre: 'Message factice', texte: 'Une surprise demain.' }, { n: 2, titre: 'Synopsis factice', texte: 'Synopsis factice : qui, où, avec quoi ?\nSeconde ligne.' }, { n: 3, titre: 'Tableaux factices', texte: 'Voici la fiche.', fiche: true }]; window.S.bloc.maj(Q); });
+  await page.click('[data-aff]');
+  const za = await txt('.enq-zoom .enq-zt');
+  ok((await page.locator('.enq-zoom').getAttribute('aria-label')) === "L'affaire, Affaire factice" && za.includes('Synopsis factice : qui, où, avec quoi ?') && !za.includes('surprise') && !za.includes('Voici la fiche')
+    && (await page.locator('.enq-zoom .enq-zt').innerHTML()).includes('<br>') && (await txt('.enq-zoom .enq-rt b')) === 'Affaire factice' && await page.locator('.enq-zoom img').count() === 0, 'carte de l\'affaire en grand : titre et texte de l\'étape qui dévoile l\'affaire, rien d\'autre, sans image');
+  ok((await txt('.enq-zn span')).startsWith('1/') && await page.locator('.enq-zn [data-va="-1"]').isDisabled(), 'carte de l\'affaire : première du feuilletage');
+  const la = await page.locator('.enq-zi').evaluate(n => n.offsetWidth);
+  await page.click('.enq-zi');
+  ok(Math.abs((await page.locator('.enq-zi').evaluate(n => n.offsetWidth)) - 2 * la) <= 2, 'carte de l\'affaire : un second toucher la double');
+  await page.keyboard.press('ArrowRight');
+  ok((await txt('.enq-zn span')).startsWith('2/') && (await page.locator('.enq-zoom').getAttribute('aria-label')).startsWith('Personnage factice 1'), 'carte de l\'affaire : la flèche mène à la première fiche');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Escape');
+  ok(await page.locator('.enq-zoom').count() === 0 && await page.evaluate(() => document.activeElement.dataset.aff === '1'), 'carte de l\'affaire : Échap la referme et rend le focus à sa vignette');
+  await page.evaluate(() => { const Q = window.S.Q; Q.affaire = 'Rappel factice, ' + 'très long. '.repeat(60); window.S.bloc.maj(Q); });
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.click('[data-aff]');
+  const zb = await txt('.enq-zoom .enq-zt');
+  ok(zb.includes('Rappel factice') && !zb.includes('Synopsis') && await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth) && await page.locator('.enq-zoom .enq-rt').evaluate(n => n.getBoundingClientRect().width <= n.parentNode.getBoundingClientRect().width), 'carte de l\'affaire : le champ affaire prime sur l\'amorce, texte long sans débordement à 320 px');
+  await page.screenshot({ path: path.join(dossier, '9-affaire-grand-320.png') });
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('.enq-sec:has(#enqT2)').screenshot({ path: path.join(dossier, '9-affaire-album.png') });
+  await page.evaluate(() => { const Q = window.S.Q; delete Q.affaire; delete Q.amorces; const t = Q.titre; delete Q.titre; window.S.bloc.maj(Q); window.S.sansTitre = document.querySelectorAll('[data-aff]').length; Q.titre = t; window.S.bloc.maj(Q); });
+  ok(await page.evaluate(() => window.S.sansTitre === 0) && await page.locator('[data-aff]').count() === 1, 'carte de l\'affaire : absente si le serveur n\'a livré ni titre ni texte');
   // Avec des images servies : la vignette porte img/enquete/<id>.webp, le dos img/enquete/dos.webp.
   const pixel = Buffer.from('UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==', 'base64');
   const demandes = [];
