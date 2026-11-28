@@ -5733,16 +5733,28 @@
       setTimeout(() => { if (!fait) doc.addEventListener("keydown", touche, true); }, 500);
       return () => fermer(false);
     };
+    // Pendant une partie, ni sélection, ni menu contextuel, ni copier, couper, coller ou glisser dans la zone du jeu :
+    // un appui long ou un double toucher ne doit pas ouvrir la loupe ou le menu du téléphone. Tout est rendu en fin de partie.
+    const GARDES = ["selectstart", "contextmenu", "copy", "cut", "paste", "dragstart"], STYLES_GARDE = ["userSelect", "webkitUserSelect", "webkitTouchCallout"];
+    const garder = el => {
+      const avant = STYLES_GARDE.map(k => el.style[k]), non = e => e.preventDefault();
+      STYLES_GARDE.forEach(k => { el.style[k] = "none"; });
+      GARDES.forEach(t => el.addEventListener(t, non, true));
+      let rendu = false;
+      return () => { if (rendu) return; rendu = true; GARDES.forEach(t => el.removeEventListener(t, non, true)); STYLES_GARDE.forEach((k, i) => { el.style[k] = avant[i]; }); };
+    };
     for (const nom of Object.keys(api)) {
       const jeu = api[nom];
-      if (nom[0] === "_" || typeof jeu !== "function" || SANS_TABLEAU[nom]) continue;
+      if (nom[0] === "_" || typeof jeu !== "function") continue;
       api[nom] = (el, opt) => {
         let fermerTableau = null, arrete = false;
+        const rendre = garder(el);
         const stop = jeu(el, Object.assign({}, opt, { onFin: (note, bilan, brut, chiffres) => {
-          if (arrete || !opt || !opt.onFin) return;
-          fermerTableau = tableauFinal(el, nom, note, bilan, brut, chiffres, () => { fermerTableau = null; if (!arrete) opt.onFin(note, bilan, brut); });
+          if (arrete || !opt || !opt.onFin) { rendre(); return; }
+          if (SANS_TABLEAU[nom]) { rendre(); return opt.onFin(note, bilan, brut, chiffres); }
+          fermerTableau = tableauFinal(el, nom, note, bilan, brut, chiffres, () => { fermerTableau = null; rendre(); if (!arrete) opt.onFin(note, bilan, brut); });
         } }));
-        return () => { arrete = true; if (fermerTableau) fermerTableau(); if (typeof stop === "function") stop(); };
+        return () => { arrete = true; rendre(); if (fermerTableau) fermerTableau(); if (typeof stop === "function") stop(); };
       };
     }
     api._tableauFinal = tableauFinal;
