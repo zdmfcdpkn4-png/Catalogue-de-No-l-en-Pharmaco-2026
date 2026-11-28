@@ -328,6 +328,7 @@ function vueEnquete(E, joueurs, cle, jour, tout) {
   if (libre || A.some(a => a.n > premiere)) o.titre = E.titre;
   if (!libre && !A.some(a => a.fiche)) { o.enigmes = []; return o; }
   if (E.fiches) o.fiches = E.fiches;
+  if (typeof E.affaire === 'string' && E.affaire) o.affaire = E.affaire; // le rappel de l'affaire, en tête de l'album : servi avec les fiches
   o.max = E.enigmes.reduce((t, c) => t + c.pts + (c.prime || 0), 0);
   o.enigmes = E.enigmes.map(c => {
     const e = etatEnq(c, jour), x = { k: c.k, jour: c.n, etat: e, ouvre: dateDe(c.n), ferme: dateDe(finEnq(c)), resultat: dateDe(finEnq(c) + 1), pts: c.pts };
