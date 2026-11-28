@@ -298,7 +298,7 @@
   /* ================= Le labyrinthe de la ZAC : le cœur ================= */
   // Une grille de 15 x 18 cases, parcourue case par case, sans aucune impasse : une salle et son mobilier. Le jeton ramasse les étiquettes ;
   // trois germes le cherchent, chacun à sa façon, et ne le sentent que de près (flair, en cases de couloir).
-  const RL = { allure: 4.6, germe: 4.3, palier: 13, amende: 8, fige: 4, abri: 2, arret: 0.8, contact: 0.6, avance: 4 };
+  const RL = { allure: 4.6, germe: 4.3, palier: 12, amende: 8, fige: 4, abri: 2, arret: 0.8, contact: 0.6, avance: 4 };
   const L_PLAN = [
     "###############",
     "#.............#",
@@ -5693,7 +5693,7 @@
       haies: b => [[String(Math.round(b) / 10).replace(".", ",") + " m", "d'avance"]],
       penalty: (b, n) => [[n, n > 1 ? "buts" : "but"]],
     };
-    const STYLE = ".pj-fin{position:absolute;inset:0;z-index:5;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px 12px;box-sizing:border-box;background:rgba(38,7,109,.86);border-radius:inherit;color:#FFFBF2;text-align:center;overflow:hidden;cursor:pointer;container-type:size;animation:pj-fin-in .35s ease-out both}"
+    const STYLE = ".pj-fin{position:absolute;inset:0;z-index:5;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px 12px;box-sizing:border-box;background:rgba(38,7,109,.97);border-radius:inherit;color:#FFFBF2;text-align:center;overflow:hidden;cursor:pointer;container-type:size;animation:pj-fin-in .35s ease-out both}"
       + ".pj-fin-logo{position:relative;width:min(62%,250px);width:min(62cqw,52cqh,250px);aspect-ratio:1;border-radius:50%;background:#FFFBF2;flex:none;animation:pj-fin-pop .5s cubic-bezier(.3,1.5,.5,1) both}"
       + ".pj-fin-logo img{position:absolute;inset:1.5%;width:97%;height:97%;object-fit:contain;animation:pj-fin-tourne 6s ease-in-out infinite alternate}"
       + ".pj-fin-note{position:absolute;left:50%;top:50%;width:48%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#26076D;border:4px solid #EBD56B;box-sizing:border-box;display:flex;align-items:center;justify-content:center;color:#EBD56B;font-weight:800;line-height:1}"
