@@ -296,32 +296,32 @@
   const noteFlipper = s => Math.min(10, Math.floor(s.score / RF.palier));
 
   /* ================= Le labyrinthe de la ZAC : le cœur ================= */
-  // Une grille de 15 x 18 cases, parcourue case par case, sans aucune impasse. Le préparateur ramasse les étiquettes ;
+  // Une grille de 15 x 18 cases, parcourue case par case, sans aucune impasse : une salle et son mobilier. Le jeton ramasse les étiquettes ;
   // trois germes le cherchent, chacun à sa façon, et ne le sentent que de près (flair, en cases de couloir).
   const RL = { allure: 4.6, germe: 4.3, palier: 13, amende: 8, fige: 4, abri: 2, arret: 0.8, contact: 0.6, avance: 4 };
   const L_PLAN = [
     "###############",
-    "#......#......#",
-    "#.####.#.####.#",
     "#.............#",
-    "#.##.#####.##.#",
-    "#....#.o.#....#",
-    "##.#.#.#.#.#.##",
-    "#..#...#...#..#",
-    "#.####.#.####.#",
-    "#o...........o#",
-    "#.##.##.##.##.#",
-    "#..#.......#..#",
-    "##.#.#####.#.##",
-    "#......#......#",
-    "#.####.#.####.#",
-    "#.#.... ....#.#",
+    "#.##.###.##.#.#",
+    "#.##.###.##.#.#",
+    "#o..........#.#",
+    "#.#.##.##.#...#",
+    "#.#.##.##.#.#.#",
+    "#.............#",
+    "#.###.#.#.###.#",
+    "#.....#.#....o#",
+    "#.#.#.....#.#.#",
+    "#.#.###o###.#.#",
+    "#.............#",
+    "#.##.#.##.#.#.#",
+    "#.##.#.##.#.#.#",
+    "#...... ......#",
     "#...#######...#",
     "###############"];
   const L_NC = 15, L_NR = 18, L_PAS = 1 / 120, L_DEPART = [7, 15];
   const L_DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];                       // haut, droite, bas, gauche
   // Le pisteur suit la trace, l'embusqué vise quelques cases devant le préparateur, le vagabond erre et ne réagit que de près.
-  const L_GERMES = [{ c: 1, r: 1, flair: 9, zele: 0.85, attente: 1 }, { c: 13, r: 1, flair: 11, zele: 0.75, attente: 2.5 }, { c: 7, r: 3, flair: 5, zele: 0.9, attente: 4 }];
+  const L_GERMES = [{ c: 1, r: 1, flair: 9, zele: 0.85, attente: 1 }, { c: 13, r: 1, flair: 11, zele: 0.75, attente: 2.5 }, { c: 7, r: 1, flair: 5, zele: 0.9, attente: 4 }];
   const lOuvert = (c, r) => { const k = (L_PLAN[r] || "")[c]; return !!k && k !== "#"; };
   // Distance en cases de couloir depuis une case vers toutes les autres.
   function lDistances(c, r) {
@@ -1543,74 +1543,263 @@
       cv.removeEventListener("pointerdown", appui); cv.removeEventListener("pointermove", bouge); cv.removeEventListener("pointerup", relache); cv.removeEventListener("pointercancel", relache); cv.removeEventListener("contextmenu", menu);
       window.removeEventListener("keydown", enfonce);
     };
-    // Les cloisons : un trait épais d'un centre de case pleine à l'autre, tracé une fois pour toutes.
-    const cloisons = new Path2D();
-    for (let r = 0; r < L_NR; r++) for (let c = 0; c < L_NC; c++) if (!lOuvert(c, r)) {
-      cloisons.moveTo(cx(c), cy(r)); cloisons.lineTo(cx(c), cy(r));
-      if (c + 1 < L_NC && !lOuvert(c + 1, r)) { cloisons.moveTo(cx(c), cy(r)); cloisons.lineTo(cx(c + 1), cy(r)); }
-      if (r + 1 < L_NR && !lOuvert(c, r + 1)) { cloisons.moveTo(cx(c), cy(r)); cloisons.lineTo(cx(c), cy(r + 1)); }
+    // ----- Le décor : une ZAC vue de haut, en léger relief. Il est dessiné une fois pour toutes dans deux images :
+    // `fond` (sol, lumière, ombres portées, mobilier) et `murs` (le mobilier seul, reposé par-dessus ce qui passe derrière lui).
+    const reduit = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const HM = 7, ECH = 2, X = c => c * T, YH = r => Y0 + r * T;
+    const mur = (c, r) => c >= 0 && c < L_NC && r >= 0 && r < L_NR && !lOuvert(c, r);
+    // Les meubles : chaque bloc de cases pleines d'un seul tenant. Le premier trouvé est la cloison de la salle.
+    const meuble = new Int16Array(L_NC * L_NR).fill(-1), meubles = [];
+    for (let k = 0; k < L_NC * L_NR; k++) {
+      if (meuble[k] >= 0 || !mur(k % L_NC, Math.floor(k / L_NC))) continue;
+      const f = [k], id = meubles.length; meuble[k] = id;
+      for (let i = 0; i < f.length; i++) { const x = f[i] % L_NC, y = (f[i] - x) / L_NC; for (const [dx, dy] of L_DIRS) { const n = f[i] + dx + dy * L_NC; if (mur(x + dx, y + dy) && meuble[n] < 0) { meuble[n] = id; f.push(n); } } }
+      meubles.push(f);
     }
-    // Le logo de la pharmacotechnie (img/logo-p.png, réduit à 88 px) : c'est lui que l'on guide, il roule en avançant.
+    // Dessus et façade : cloison, isolateur vitré, paillasse inox, armoire, bac jaune, chariot rose.
+    const GENRES = [["#B9A6F0", "#8873D2"], ["#8FC7E8", "#5C97BF"], ["#D9DFE7", "#9BA7B7"], ["#FFFBF2", "#DDCFAF"], ["#ECD567", "#C4AC45"], ["#E5B4D9", "#BD86B0"]];
+    const genre = meubles.map((f, i) => i === 0 ? 0 : f.length >= 6 ? 1 : f.length >= 4 ? 2 + i % 2 : 4 + i % 2);
+    const paillasse = (c, r) => r === L_NR - 2 && c > 0 && c < L_NC - 1 && mur(c, r);              // la paillasse d'accueil, accolée à la cloison du bas
+    const teinte = (c, r) => GENRES[paillasse(c, r) ? 2 : genre[meuble[c + r * L_NC]]];
+    function decor(g, complet) {
+      g.setTransform(ECH, 0, 0, ECH, 0, 0); g.lineJoin = g.lineCap = "round";
+      const cases = fn => { for (let r = 0; r < L_NR; r++) for (let c = 0; c < L_NC; c++) if (mur(c, r)) fn(c, r, X(c), YH(r)); };
+      if (complet) {
+        g.fillStyle = N; g.fillRect(0, 0, W, H);
+        for (let r = 0; r < L_NR; r++) for (let c = 0; c < L_NC; c++) { g.fillStyle = (c + r) % 2 ? "#E3EAF1" : "#EEF2F7"; g.fillRect(X(c), YH(r), T, T); }   // le sol, en dalles
+        for (const [lx, ly] of [[96, 150], [264, 150], [96, 352], [264, 352]]) {      // les plafonniers
+          const gr = g.createRadialGradient(lx, ly, 4, lx, ly, 96); gr.addColorStop(0, "rgba(255,255,255,.6)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+          g.fillStyle = gr; g.fillRect(lx - 96, ly - 96, 192, 192);
+        }
+        // Le sas d'entrée du jeton, et les bouches d'aération d'où sortent les germes.
+        const sx = cx(L_DEPART[0]), sy = cy(L_DEPART[1]);
+        g.fillStyle = "#FCE3D2"; g.beginPath(); g.roundRect(sx - 11, sy - 11, 22, 22, 5); g.fill();
+        g.strokeStyle = O; g.lineWidth = 2; g.setLineDash([4, 3]); g.stroke(); g.setLineDash([]);
+        texte(g, "SAS", sx, sy + 0.5, 8, O);
+        for (const o of L_GERMES) {
+          const x = cx(o.c), y = cy(o.r);
+          g.fillStyle = "#3A3F55"; g.strokeStyle = N; g.lineWidth = 1.5; g.beginPath(); g.roundRect(x - 9, y - 9, 18, 18, 4); g.fill(); g.stroke();
+          g.strokeStyle = "#7C849E"; g.lineWidth = 1.4; g.beginPath(); for (let i = -1; i <= 1; i++) { g.moveTo(x - 6, y + i * 5); g.lineTo(x + 6, y + i * 5); } g.stroke();
+          g.fillStyle = G; g.beginPath(); g.arc(x + 6, y + 9, 2.2, 0, 6.3); g.arc(x + 2.5, y + 10, 1.3, 0, 6.3); g.fill();
+        }
+        g.save(); g.shadowColor = "rgba(38,7,109,.4)"; g.shadowBlur = 7 * ECH; g.shadowOffsetX = 3 * ECH; g.shadowOffsetY = 5 * ECH;   // les ombres portées
+        g.fillStyle = "#59607A"; g.beginPath(); cases((c, r, x, y) => g.rect(x, y, T, T)); g.fill(); g.restore();
+      }
+      cases((c, r, x, y) => {
+        const coul = teinte(c, r), bas = !mur(c, r + 1), cloison = coul === GENRES[0];
+        if (bas) { g.fillStyle = coul[1]; g.fillRect(x, y + T - HM, T, HM); }
+        g.fillStyle = cloison ? N : coul[0]; g.fillRect(x, y - HM, T, T + (bas ? 0 : 0.6));
+      });
+      // La cloison de la salle : dehors il fait sombre, seul son chant clair borde la pièce.
+      g.strokeStyle = GENRES[0][0]; g.lineWidth = 7; g.lineCap = "butt"; g.beginPath();
+      cases((c, r, x, y) => {
+        if (teinte(c, r) !== GENRES[0]) return;
+        const yt = y - HM, ouvert = (a, b) => a >= 0 && a < L_NC && b >= 0 && b < L_NR && (!mur(a, b) || paillasse(a, b));
+        if (ouvert(c + 1, r)) { g.moveTo(x + T - 3.5, yt - 3.5); g.lineTo(x + T - 3.5, yt + T + 3.5); }
+        if (ouvert(c - 1, r)) { g.moveTo(x + 3.5, yt - 3.5); g.lineTo(x + 3.5, yt + T + 3.5); }
+        if (ouvert(c, r + 1)) { g.moveTo(x - 3.5, yt + T - 3.5); g.lineTo(x + T + 3.5, yt + T - 3.5); }
+        if (ouvert(c, r - 1)) { g.moveTo(x - 3.5, yt + 3.5); g.lineTo(x + T + 3.5, yt + 3.5); }
+      });
+      g.stroke(); g.lineCap = "round";
+      // Les arêtes : contour foncé, pli entre dessus et façade, liseré de lumière côté nord.
+      g.strokeStyle = N; g.lineWidth = 2; g.beginPath();
+      cases((c, r, x, y) => {
+        const yt = y - HM, bas = !mur(c, r + 1), yb = bas ? y + T : y + T - HM;
+        if (!mur(c - 1, r)) { g.moveTo(x, yt); g.lineTo(x, yb); }
+        if (!mur(c + 1, r)) { g.moveTo(x + T, yt); g.lineTo(x + T, yb); }
+        if (!mur(c, r - 1)) { g.moveTo(x, yt); g.lineTo(x + T, yt); }
+        if (bas) { g.moveTo(x, y + T); g.lineTo(x + T, y + T); }
+      });
+      g.stroke();
+      g.strokeStyle = "rgba(38,7,109,.4)"; g.lineWidth = 1.2; g.beginPath();
+      cases((c, r, x, y) => { if (!mur(c, r + 1)) { g.moveTo(x + 1, y + T - HM); g.lineTo(x + T - 1, y + T - HM); } }); g.stroke();
+      g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 1.5; g.beginPath();
+      cases((c, r, x, y) => { if (!mur(c, r - 1)) { g.moveTo(x + (mur(c - 1, r) ? 0 : 3), y - HM + 2.6); g.lineTo(x + T - (mur(c + 1, r) ? 0 : 3), y - HM + 2.6); } }); g.stroke();
+      // Ce qui traîne sur le mobilier.
+      meubles.forEach((f, i) => {
+        if (!i) return;
+        const cs = f.map(k => k % L_NC), rs = f.map(k => Math.floor(k / L_NC)), c0 = Math.min(...cs), c1 = Math.max(...cs), r0 = Math.min(...rs), r1 = Math.max(...rs);
+        const x0 = X(c0), y0 = YH(r0) - HM, w = (c1 - c0 + 1) * T, h = (r1 - r0 + 1) * T, plein = f.length === (c1 - c0 + 1) * (r1 - r0 + 1), ge = genre[i];
+        g.strokeStyle = N; g.lineWidth = 1.2;
+        if (ge === 1 && plein) {                                           // l'isolateur : sa vitre, ses ronds de gants
+          g.fillStyle = "rgba(255,255,255,.5)"; g.beginPath(); g.roundRect(x0 + 5, y0 + 5, w - 10, h - 10, 5); g.fill(); g.stroke();
+          g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = 2; g.beginPath(); g.moveTo(x0 + 11, y0 + h - 12); g.lineTo(x0 + 24, y0 + 11); g.moveTo(x0 + 20, y0 + h - 12); g.lineTo(x0 + 29, y0 + 17); g.stroke();
+          g.fillStyle = N; for (let c = c0; c <= c1; c++) { g.beginPath(); g.arc(X(c) + 7, y0 + h + 3.6, 2.1, 0, 6.3); g.arc(X(c) + 17, y0 + h + 3.6, 2.1, 0, 6.3); g.fill(); }
+        } else if (ge === 3 && plein) {                                    // l'armoire : deux portes, deux poignées, une boîte posée dessus
+          g.beginPath(); g.moveTo(x0 + w / 2, y0 + 4); g.lineTo(x0 + w / 2, y0 + h - 3); g.stroke();
+          g.fillStyle = O; g.beginPath(); g.roundRect(x0 + 6, y0 + 6, 13, 9, 2); g.fill(); g.stroke();
+          g.fillStyle = N; g.beginPath(); g.arc(x0 + w / 2 - 4, y0 + h + 3.4, 1.5, 0, 6.3); g.arc(x0 + w / 2 + 4, y0 + h + 3.4, 1.5, 0, 6.3); g.fill();
+        } else if (ge === 4) {                                             // le bac jaune : son couvercle et son orifice
+          g.beginPath(); g.roundRect(x0 + 4, y0 + 4, w - 8, h - 8, 4); g.stroke();
+          g.fillStyle = N; g.beginPath(); g.arc(x0 + w / 2, y0 + 12, 4, 0, 6.3); g.fill();
+        } else f.forEach((k, n) => {                                       // paillasse ou chariot : flacons, poches, plateaux
+          const x = X(k % L_NC) + T / 2, y = YH(Math.floor(k / L_NC)) + T / 2 - HM, q = (k + i) % 3;
+          if (q === 0) { g.fillStyle = C; g.beginPath(); g.roundRect(x - 4, y - 4, 8, 10, 2); g.fill(); g.stroke(); g.fillStyle = [O, G, V][n % 3]; g.fillRect(x - 3, y - 7, 6, 3.5); g.strokeRect(x - 3, y - 7, 6, 3.5); }
+          else if (q === 1) { g.fillStyle = B; g.beginPath(); g.roundRect(x - 6, y - 5, 12, 11, 3); g.fill(); g.stroke(); g.fillStyle = "rgba(255,255,255,.7)"; g.fillRect(x - 3.5, y - 2.5, 7, 3); }
+          else { g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 7, y + 5); g.lineTo(x + 2, y - 6); g.moveTo(x - 1, y + 6); g.lineTo(x + 7, y - 4); g.stroke(); g.strokeStyle = N; g.lineWidth = 1.2; }
+        });
+      });
+    }
+    const toile = complet => { const c = document.createElement("canvas"); c.width = W * ECH; c.height = H * ECH; decor(c.getContext("2d"), complet); return c; };
+    const fond = toile(true), murs = toile(false);
+    // Repose le mobilier de la rangée du dessous par-dessus ce qui vient d'être dessiné : le relief cache le bas des personnages.
+    const derriere = (x, rang) => { const sx = Math.max(0, Math.min(W - 44, x - 22)), sy = YH(rang + 1) - HM; if (sy + T <= H) ctx.drawImage(murs, sx * ECH, sy * ECH, 44 * ECH, T * ECH, sx, sy, 44, T); };
+
+    // ----- Les effets : étincelles, anneaux, bulles, confettis. Purement visuels, ils ne touchent pas au cœur du jeu.
+    const parts = [];
+    let tv = 0, choc = -9, serie = 0, tRam = -9, tSerie = -9, annonce = "", tAnnonce = -9, fete = false;
+    const jet = (x, y, n, coul, v, g, vie) => { if (reduit) return; for (let i = 0; i < n && parts.length < 170; i++) { const a = Math.random() * 6.283, w = v * (0.35 + Math.random() * 0.65); parts.push({ x, y, vx: Math.cos(a) * w, vy: Math.sin(a) * w, t: 0, vie: vie * (0.7 + Math.random() * 0.6), coul, g, r: 1.4 + Math.random() * 2, a }); } };
+    const anneau = (x, y, coul, v, vie) => { if (!reduit) parts.push({ x, y, vx: v, vy: 0, t: 0, vie, coul, g: 1, r: 4, a: 0 }); };
+    const confettis = n => { if (reduit) return; for (let i = 0; i < n && parts.length < 200; i++) parts.push({ x: 20 + Math.random() * 320, y: 30 - Math.random() * 60, vx: (Math.random() - 0.5) * 50, vy: 70 + Math.random() * 90, t: 0, vie: 2.2 + Math.random(), coul: [Y, O, P, V, G, B][i % 6], g: 2, r: 3 + Math.random() * 2, a: Math.random() * 6 }); };
+    const SERIES_DITES = { 10: "Belle série !", 20: "Cadence de production !", 35: "Série en or !", 50: "Libération express !" };
+    // Compare l'état du jeu d'une image à l'autre pour déclencher les effets. La série compte les étiquettes
+    // ramassées sans s'arrêter plus de 1,2 s : elle s'affiche, mais ne rapporte rien de plus.
+    let av = null;
+    function effets(dt) {
+      tv += dt;
+      const q = lPos(s.j), hx = cx(q[0]), hy = cy(q[1]);
+      if (av) {
+        if (s.etiq > av.etiq) {
+          serie = tv - tRam < 1.2 ? serie + s.etiq - av.etiq : 1; tRam = tSerie = tv;
+          jet(hx, hy, 3, Y, 60, 0, 0.4); if (serie % 5 === 0) anneau(hx, hy, serie >= 20 ? O : Y, 70, 0.35);
+          if (SERIES_DITES[serie]) { annonce = SERIES_DITES[serie] + " ×" + serie; tAnnonce = tv; jet(hx, hy, 14, O, 120, 0, 0.6); }
+        } else if (tv - tRam > 1.2) serie = 0;
+        if (s.prises > av.prises) { serie = 0; choc = tv; jet(av.hx, av.hy, 22, R, 170, 0, 0.7); jet(av.hx, av.hy, 10, G, 110, 0, 0.7); anneau(av.hx, av.hy, R, 150, 0.45); }
+        if (s.sprays > av.sprays) { anneau(hx, hy, G, 420, 0.7); anneau(hx, hy, "#fff", 300, 0.6); jet(hx, hy, 18, "#fff", 90, 3, 1.1); }
+        if (s.lots > av.lots) confettis(60);
+        s.germes.forEach((g, i) => { if (g.attente > 0 && av.g[i][2] <= 0 && s.prises === av.prises) { jet(av.g[i][0], av.g[i][1], 12, "#fff", 80, 3, 0.8); anneau(av.g[i][0], av.g[i][1], G, 90, 0.35); } });
+      }
+      if (s.fige > 0 && !clos && Math.random() < 0.35) jet(12 + Math.random() * 336, YH(1) + Math.random() * 380, 1, "#fff", 12, 3, 1.6);
+      if (clos && !fete) { fete = true; if (noteLaby(s) >= 6) confettis(70); }
+      av = { etiq: s.etiq, prises: s.prises, sprays: s.sprays, lots: s.lots, hx, hy, g: s.germes.map(g => { const p = lPos(g); return [cx(p[0]), cy(p[1]), g.attente]; }) };
+      for (const p of parts) { p.t += dt; if (p.g === 1) p.r += p.vx * dt; else { p.x += p.vx * dt; p.y += p.vy * dt; if (p.g === 0) { p.vx *= 0.94; p.vy = p.vy * 0.94 + 90 * dt; } else if (p.g === 3) p.vy = p.vy * 0.96 - 40 * dt; else p.a += dt * 7; } }
+      for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t >= parts[i].vie) parts.splice(i, 1);
+    }
+    function particules() {
+      for (const p of parts) {
+        const k = 1 - p.t / p.vie;
+        ctx.globalAlpha = Math.min(1, k * 1.6);
+        if (p.g === 1) { ctx.strokeStyle = p.coul; ctx.lineWidth = 1 + 4 * k; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.3); ctx.stroke(); }
+        else if (p.g === 2) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.coul; ctx.fillRect(-p.r, -p.r * 0.5 * Math.cos(p.a * 1.7), p.r * 2, p.r * Math.cos(p.a * 1.7)); ctx.restore(); }
+        else if (p.g === 3) { ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.strokeStyle = "rgba(38,7,109,.45)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 1, 0, 6.3); ctx.fill(); ctx.stroke(); }
+        else { ctx.fillStyle = p.coul; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (0.5 + k * 0.7), 0, 6.3); ctx.fill(); }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // ----- Les personnages.
+    // Le jeton : le logo de la pharmacotechnie (img/logo-p.png, réduit à 88 px) sur une rondelle épaisse, qui roule en avançant.
     const logo = new Image(); let roule = 0, vieux = null;
     logo.src = "data:image/webp;base64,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";
-    const COUL = [G, R, V];
-    function germe(g) {
-      const q = lPos(g), dort = g.attente > 0, fige = s.fige > 0 && !dort, r = dort ? 5 : 7.5;
-      ctx.save(); ctx.translate(cx(q[0]), cy(q[1]));
-      if (dort) ctx.globalAlpha = 0.45;
-      ctx.save(); ctx.rotate(fige ? 0.4 : s.t * 1.6 + g.type * 2);
-      trait(ctx, 2);
-      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.beginPath(); ctx.moveTo(Math.cos(a) * r * 0.8, Math.sin(a) * r * 0.8); ctx.lineTo(Math.cos(a) * (r + 3.5), Math.sin(a) * (r + 3.5)); ctx.stroke(); }
-      ctx.restore();
-      trait(ctx, 2); ctx.fillStyle = fige ? "#D9D6E4" : COUL[g.type]; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.3); ctx.fill(); ctx.stroke();
-      if (fige) { ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-4.5, -1); ctx.lineTo(-1.5, -1); ctx.moveTo(1.5, -1); ctx.lineTo(4.5, -1); ctx.stroke(); }
-      else if (!dort) { ctx.fillStyle = N; ctx.beginPath(); ctx.arc(-2.8, -1, 1.7, 0, 6.3); ctx.arc(2.8, -1, 1.7, 0, 6.3); ctx.fill(); }
-      ctx.restore();
-    }
-    function preparateur() {
-      const j = s.j, q = lPos(j), x = cx(q[0]), y = cy(q[1]);
+    function jeton(x, y) {
       // Il roule sans glisser : l'angle suit le chemin parcouru (vers la droite ou le bas, dans le sens des aiguilles).
       if (vieux) { const d = (x - vieux[0]) + (y - vieux[1]); if (Math.abs(d) < T) roule += d / 13; }
       vieux = [x, y];
-      if (s.abri > 0 && !clos && Math.floor(s.t * 8) % 2) return;        // il clignote tant qu'il est à l'abri
-      ctx.save(); ctx.translate(x, y);
+      const abri = s.abri > 0 && !clos;
+      if (abri && !reduit && Math.floor(tv * 8) % 2) return;                // il clignote tant qu'il est à l'abri
+      ctx.fillStyle = "rgba(38,7,109,.26)"; ctx.beginPath(); ctx.ellipse(x + 2, y + 11, 12.5, 4, 0, 0, 6.3); ctx.fill();
+      if (serie >= 10) { const gr = ctx.createRadialGradient(x, y, 8, x, y, 24); gr.addColorStop(0, serie >= 20 ? "rgba(236,119,57,.55)" : "rgba(236,213,103,.6)"); gr.addColorStop(1, "rgba(236,213,103,0)"); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, 24, 0, 6.3); ctx.fill(); }
+      ctx.save(); ctx.translate(x, y - 2);
+      if (abri) ctx.globalAlpha = 0.55;
+      ctx.fillStyle = N; ctx.beginPath(); ctx.arc(0, 4.5, 13, 0, 6.3); ctx.fill();          // la tranche
       ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(0, 0, 13, 0, 6.3); ctx.fill();
       if (logo.complete && logo.naturalWidth) { ctx.save(); ctx.clip(); ctx.rotate(roule); ctx.drawImage(logo, -12.5, -12.5, 25, 25); ctx.restore(); }   // l'image a un fond blanc : on la découpe en rond
       else { ctx.fillStyle = N; ctx.beginPath(); ctx.arc(0, 0, 4, 0, 6.3); ctx.fill(); }
       trait(ctx, 1.8); ctx.beginPath(); ctx.arc(0, 0, 13, 0, 6.3); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 10.2, -2.7, -1.6); ctx.stroke();   // le reflet
+      ctx.restore();
+    }
+    // Les germes : le bacille piste, le staphylocoque tend des embuscades, la moisissure vagabonde. Tous regardent le jeton.
+    const COUL = [G, R, V];
+    function germe(g, x, y) {
+      const dort = g.attente > 0, fige = s.fige > 0 && !dort, k = g.type, vif = !dort && !fige && !reduit && !clos;
+      const saut = vif ? -Math.abs(Math.sin(tv * 9 + k * 2)) * 3 : 0, e = dort ? 0.6 : 1;
+      const q = lPos(s.j), dx = cx(q[0]) - x, dy = cy(q[1]) - y, dh = Math.hypot(dx, dy) || 1, rx = dx / dh * 1.3, ry = dy / dh * 1.1;
+      ctx.fillStyle = "rgba(38,7,109,.24)"; ctx.beginPath(); ctx.ellipse(x + 1.5, y + 8.5, (9 + saut) * e, 3.2 * e, 0, 0, 6.3); ctx.fill();
+      ctx.save(); ctx.translate(x + (fige && !reduit ? Math.sin(tv * 40) * 0.6 : 0), y + saut - 1); ctx.scale(e, e);
+      if (dort) ctx.globalAlpha = 0.6;
+      trait(ctx, 1.8); ctx.fillStyle = fige ? "#E6EAEE" : COUL[k];
+      if (k === 0) {                                                        // le bacille : une gélule à flagelles
+        const sens = g.d === 3 ? -1 : 1;
+        ctx.lineWidth = 1.5; ctx.beginPath();
+        for (let i = -1; i <= 1; i += 2) { ctx.moveTo(-8 * sens, i * 2.5); ctx.quadraticCurveTo(-12 * sens, i * 2.5 + (vif ? Math.sin(tv * 12 + i) * 3 : 0), -15.5 * sens, i * 3.5); }
+        ctx.stroke(); ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.roundRect(-10, -6.5, 20, 13, 6.5); ctx.fill(); ctx.stroke();
+      } else if (k === 1) {                                                 // le staphylocoque : une grappe
+        for (const [bx, by, br] of [[-6.5, 3, 4.5], [6.5, 3.5, 4.5], [-4.5, -5.5, 4], [4.5, -6, 4]]) { ctx.beginPath(); ctx.arc(bx, by + (vif ? Math.sin(tv * 9 + bx) * 0.8 : 0), br, 0, 6.3); ctx.fill(); ctx.stroke(); }
+        ctx.beginPath(); ctx.arc(0, 0, 6.8, 0, 6.3); ctx.fill(); ctx.stroke();
+      } else {                                                              // la moisissure : une houppette
+        ctx.beginPath();
+        for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283, rr = (i % 2 ? 6.6 : 10.2) + (vif ? Math.sin(tv * 7 + i) * 0.8 : 0); if (i) ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else ctx.moveTo(rr, 0); }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      if (fige) {                                                           // figé : les yeux en croix, coiffé de mousse
+        ctx.lineWidth = 1.4; ctx.beginPath();
+        for (const ex of [-3.2, 3.2]) { ctx.moveTo(ex - 1.6, -2.4); ctx.lineTo(ex + 1.6, 0.8); ctx.moveTo(ex + 1.6, -2.4); ctx.lineTo(ex - 1.6, 0.8); }
+        ctx.stroke(); ctx.fillStyle = "#fff"; ctx.lineWidth = 1.1;
+        for (const [bx, by, br] of [[-4.5, -7, 3], [1, -9, 3.6], [5.5, -6.5, 2.6]]) { ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.3); ctx.fill(); ctx.stroke(); }
+      } else {
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(-3.2, -1, 2.9, 0, 6.3); ctx.arc(3.2, -1, 2.9, 0, 6.3); ctx.fill();
+        ctx.fillStyle = N; ctx.beginPath(); ctx.arc(-3.2 + rx, -1 + ry, 1.45, 0, 6.3); ctx.arc(3.2 + rx, -1 + ry, 1.45, 0, 6.3); ctx.fill();
+        ctx.lineWidth = 1.4; ctx.beginPath();
+        if (k === 0) { ctx.moveTo(-6.2, -5.2); ctx.lineTo(-1.4, -3.4); ctx.moveTo(6.2, -5.2); ctx.lineTo(1.4, -3.4); }   // sourcils froncés
+        else if (k === 1) ctx.arc(0, 2.4, 2.6, 0.15 * Math.PI, 0.85 * Math.PI);                                         // sourire en coin
+        else { ctx.moveTo(-6.2, -2.2); ctx.lineTo(-0.4, -2.2); ctx.moveTo(0.4, -2.2); ctx.lineTo(6.2, -2.2); }          // paupières lourdes
+        ctx.stroke();
+      }
       ctx.restore();
     }
     function dessiner() {
-      const fige = s.fige > 0 && (s.fige > 1 || Math.floor(s.t * 8) % 2);
+      const sec = !reduit && tv - choc < 0.35 ? (0.35 - (tv - choc)) * 16 : 0;
       ctx.fillStyle = N; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = fige ? "#DDF1E7" : "#EDEAF6"; ctx.fillRect(cx(0), cy(0), cx(L_NC - 1) - cx(0), cy(L_NR - 1) - cy(0));   // le sol de la ZAC
-      ctx.lineCap = "round"; ctx.lineJoin = "round";
-      ctx.strokeStyle = N; ctx.lineWidth = 15; ctx.stroke(cloisons);
-      ctx.strokeStyle = V; ctx.lineWidth = 6; ctx.stroke(cloisons);
-      // Le sas du préparateur et les bouches d'aération d'où sortent les germes.
-      ctx.strokeStyle = O; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.roundRect(cx(L_DEPART[0]) - 11, cy(L_DEPART[1]) - 11, 22, 22, 6); ctx.stroke(); ctx.setLineDash([]);
-      for (const o of L_GERMES) { ctx.fillStyle = "rgba(38,7,109,.2)"; ctx.beginPath(); ctx.roundRect(cx(o.c) - 9, cy(o.r) - 9, 18, 18, 4); ctx.fill(); ctx.strokeStyle = "rgba(38,7,109,.35)"; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = -1; i <= 1; i++) { ctx.moveTo(cx(o.c) - 6, cy(o.r) + i * 5); ctx.lineTo(cx(o.c) + 6, cy(o.r) + i * 5); } ctx.stroke(); }
+      ctx.save();
+      if (sec) ctx.translate(Math.sin(tv * 90) * sec, Math.cos(tv * 70) * sec * 0.6);   // la contamination secoue la salle
+      ctx.drawImage(fond, 0, 0, W, H);
       for (let r = 1; r < L_NR - 1; r++) for (let c = 1; c < L_NC - 1; c++) {
         const o = s.objets[c + r * L_NC], x = cx(c), y = cy(r);
-        if (o === 1) { trait(ctx, 1.4); ctx.fillStyle = Y; ctx.beginPath(); ctx.roundRect(x - 4.5, y - 3, 9, 6, 1.5); ctx.fill(); ctx.stroke(); }
-        else if (o === 2) {                                                // le flacon de désinfectant
-          const k = 1 + Math.sin(s.t * 6) * 0.08;
-          ctx.save(); ctx.translate(x, y); ctx.scale(k, k); trait(ctx, 1.8);
+        if (o === 1) {                                                     // une étiquette, posée un peu de travers
+          ctx.save(); ctx.translate(x, y - 2.5); ctx.rotate(((c * 7 + r * 13) % 5 - 2) * 0.16);
+          ctx.fillStyle = "rgba(38,7,109,.2)"; ctx.fillRect(-3.2, -1.6, 8.6, 5.8);
+          trait(ctx, 1); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(-4, -2.8, 8, 5.6, 1.2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = [Y, O, P][(c + r * 2) % 3]; ctx.fillRect(-3.3, -2.1, 2.4, 4.2);
+          ctx.restore();
+        } else if (o === 2) {                                              // le flacon de désinfectant, dans son halo
+          const k = reduit ? 0 : Math.sin(tv * 5), gr = ctx.createRadialGradient(x, y, 3, x, y, 15 + k * 2);
+          gr.addColorStop(0, "rgba(62,155,118,.55)"); gr.addColorStop(1, "rgba(62,155,118,0)"); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, 17, 0, 6.3); ctx.fill();
+          ctx.fillStyle = "rgba(38,7,109,.25)"; ctx.beginPath(); ctx.ellipse(x + 1, y + 9, 6, 2.2, 0, 0, 6.3); ctx.fill();
+          ctx.save(); ctx.translate(x, y - 1.5 - k * 1.5); trait(ctx, 1.8);
           ctx.fillStyle = G; ctx.beginPath(); ctx.roundRect(-5.5, -2, 11, 11, 3); ctx.fill(); ctx.stroke();
           ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(-2.5, -8, 5, 6, 1); ctx.roundRect(-7.5, -8, 6, 3, 1); ctx.fill();
           ctx.fillStyle = C; ctx.fillRect(-3, 2, 6, 3.5);
           ctx.restore();
         }
       }
-      for (const g of s.germes) germe(g);
-      preparateur();
-      // Le cartouche du bas : le rappel des commandes, remplacé un instant par les annonces (rien ne masque les couloirs).
-      const annonce = !clos && s.t - s.msgT < 1.3;
-      ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(100, 438, 160, 28, 10); ctx.fill();
-      texte(ctx, annonce ? s.msg : tactile ? "Glissez pour tourner" : "Flèches ou Z Q S D", 180, 453, 13, annonce ? Y : V);
+      // Les personnages, du fond vers l'avant ; après chacun, le mobilier placé devant lui est reposé.
+      const q = lPos(s.j), acteurs = s.germes.map(g => { const p = lPos(g); return [p[1], g, cx(p[0]), cy(p[1])]; });
+      acteurs.push([q[1] + 0.01, null, cx(q[0]), cy(q[1])]);
+      acteurs.sort((a, b) => a[0] - b[0]);
+      for (const a of acteurs) { if (a[1]) germe(a[1], a[2], a[3]); else jeton(a[2], a[3]); derriere(a[2], Math.floor(a[0] + 0.5)); }
+      if (s.fige > 0 && !clos && (s.fige > 1 || reduit || Math.floor(tv * 8) % 2)) { ctx.fillStyle = "rgba(62,155,118,.16)"; ctx.fillRect(0, YH(0), W, L_NR * T); }   // la brume du bionettoyage
+      particules();
+      if (serie >= 5 && !clos) {                                           // la série en cours, au-dessus du jeton
+        const x = Math.max(22, Math.min(W - 22, cx(q[0]))), y = Math.max(YH(0) + 16, cy(q[1]) - 25), k = reduit ? 1 : 1 + Math.max(0, 0.18 - (tv - tSerie)) * 2.2;
+        ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+        ctx.fillStyle = "rgba(38,7,109,.88)"; ctx.beginPath(); ctx.roundRect(-17, -8.5, 34, 17, 8.5); ctx.fill();
+        texte(ctx, "×" + serie, 0, 0.5, 12, serie >= 20 ? O : Y);
+        ctx.restore();
+      }
+      ctx.restore();
+      const rouge = tv - choc < 0.35 ? (reduit ? 0.14 : (0.35 - (tv - choc)) * 1.1) : 0;
+      if (rouge) { ctx.fillStyle = "rgba(216,64,43," + rouge.toFixed(3) + ")"; ctx.fillRect(0, YH(0), W, L_NR * T); }
+      // L'écran de supervision, sur la paillasse du bas : le rappel des commandes, remplacé un instant par les annonces
+      // (rien ne masque les couloirs).
+      const dit = !clos && s.t - s.msgT < 1.3 ? s.msg : !clos && tv - tAnnonce < 1.4 ? annonce : "";
+      ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(100, 438, 160, 28, 8); ctx.fill();
+      ctx.strokeStyle = dit ? Y : V; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(102.5, 440.5, 155, 23, 6); ctx.stroke();
+      texte(ctx, dit || (tactile ? "Glissez pour tourner" : "Flèches ou Z Q S D"), 180, 453, dit.length > 20 ? 10.5 : 12.5, dit ? Y : V);
       const n = noteLaby(s);
-      bandeau(ctx, s.compte + " étiquettes · " + n + "/10", duree - s.t, duree);
-      if (clos) { ctx.fillStyle = "rgba(38,7,109,.92)"; ctx.beginPath(); ctx.roundRect(40, 180, 280, 110, 18); ctx.fill(); texte(ctx, n + " / 10", 180, 220, 40, Y); texte(ctx, s.compte + " étiquettes au compteur", 180, 262, 16, C); }
+      bandeau(ctx, s.compte + (s.compte > 1 ? " étiquettes · " : " étiquette · ") + n + "/10", duree - s.t, duree);
+      if (clos) { ctx.fillStyle = "rgba(38,7,109,.92)"; ctx.beginPath(); ctx.roundRect(40, 180, 280, 110, 18); ctx.fill(); texte(ctx, n + " / 10", 180, 220, 40, Y); texte(ctx, s.compte + (s.compte > 1 ? " étiquettes" : " étiquette") + " au compteur", 180, 262, 16, C); }
     }
     const arret = boucle(dt => {
       if (!clos) {
@@ -1622,6 +1811,7 @@
           minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin(n, bilan, Math.max(0, s.compte), [[s.etiq, s.etiq > 1 ? "étiquettes" : "étiquette"], [s.prises, "fois contaminé"], [s.sprays, s.sprays > 1 ? "sprays vidés" : "spray vidé"], [s.compte, "au compteur"]]); }, 1300);
         }
       }
+      effets(dt);
       dessiner();
     });
     cv.focus({ preventScroll: true });
