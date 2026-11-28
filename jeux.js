@@ -298,7 +298,7 @@
   /* ================= Le labyrinthe de la ZAC : le cœur ================= */
   // Une grille de 15 x 18 cases, parcourue case par case, sans aucune impasse : une salle et son mobilier. Le jeton ramasse les étiquettes ;
   // trois germes le cherchent, chacun à sa façon, et ne le sentent que de près (flair, en cases de couloir).
-  const RL = { allure: 4.6, germe: 4.3, palier: 12, amende: 8, fige: 4, abri: 2, arret: 0.8, contact: 0.6, avance: 4 };
+  const RL = { allure: 4.6, germe: 4.3, palier: 12, amende: 8, prime: 3, fige: 4, abri: 2, arret: 0.8, contact: 0.6, avance: 4 };
   const L_PLAN = [
     "###############",
     "#.............#",
@@ -343,7 +343,7 @@
     let a = graine || 20261219;
     const hasard = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     const s = { t: 0, acc: 0, hasard, j: { c: L_DEPART[0], r: L_DEPART[1], d: -1, p: 0, veut: -1, vu: 2 }, germes: L_GERMES.map((o, i) => ({ type: i, c: o.c, r: o.r, d: -1, p: 0, flair: o.flair, zele: o.zele, attente: o.attente })),
-      objets: new Uint8Array(L_NC * L_NR), reste: 0, etiq: 0, compte: 0, prises: 0, sprays: 0, lots: 0, fige: 0, abri: 0, arret: 0, msg: "", msgT: -9, fini: false };
+      objets: new Uint8Array(L_NC * L_NR), reste: 0, etiq: 0, compte: 0, prises: 0, sprays: 0, elimines: 0, lots: 0, fige: 0, abri: 0, arret: 0, msg: "", msgT: -9, fini: false };
     lRemplir(s); lFlairer(s);
     return s;
   }
@@ -409,7 +409,8 @@
       }
       const pg = lPos(g);
       if (Math.abs(pg[0] - pj[0]) + Math.abs(pg[1] - pj[1]) >= RL.contact) continue;
-      if (s.fige > 0) { lRenvoi(g, 2); continue; }                         // germe figé : un coup de lingette, retour à l'aération
+      // Germe figé : un coup de lingette, il est éliminé (prime au compteur) et repart de sa bouche d'aération.
+      if (s.fige > 0) { lRenvoi(g, 2); s.elimines++; s.compte += RL.prime; s.msg = "Germe éliminé ! +" + RL.prime; s.msgT = s.t; continue; }
       if (s.abri > 0) continue;
       // Contamination : amende au compteur, tout le monde repart de sa place, la partie continue.
       s.prises++; s.compte = Math.max(0, s.compte - RL.amende);
@@ -1654,7 +1655,7 @@
     const SERIES_DITES = { 10: "Belle série !", 20: "Cadence de production !", 35: "Série en or !", 50: "Libération express !" };
     // Compare l'état du jeu d'une image à l'autre pour déclencher les effets. La série compte les étiquettes
     // ramassées sans s'arrêter plus de 1,2 s : elle s'affiche, mais ne rapporte rien de plus.
-    let av = null;
+    let av = null; const primes = [];                                     // les « +5 » qui s'envolent d'un germe éliminé
     function effets(dt) {
       tv += dt;
       const q = lPos(s.j), hx = cx(q[0]), hy = cy(q[1]);
@@ -1667,7 +1668,7 @@
         if (s.prises > av.prises) { serie = 0; choc = tv; jet(av.hx, av.hy, 22, R, 170, 0, 0.7); jet(av.hx, av.hy, 10, G, 110, 0, 0.7); anneau(av.hx, av.hy, R, 150, 0.45); }
         if (s.sprays > av.sprays) { anneau(hx, hy, G, 420, 0.7); anneau(hx, hy, "#fff", 300, 0.6); jet(hx, hy, 18, "#fff", 90, 3, 1.1); }
         if (s.lots > av.lots) confettis(60);
-        s.germes.forEach((g, i) => { if (g.attente > 0 && av.g[i][2] <= 0 && s.prises === av.prises) { jet(av.g[i][0], av.g[i][1], 12, "#fff", 80, 3, 0.8); anneau(av.g[i][0], av.g[i][1], G, 90, 0.35); } });
+        s.germes.forEach((g, i) => { if (g.attente > 0 && av.g[i][2] <= 0 && s.prises === av.prises) { jet(av.g[i][0], av.g[i][1], 12, "#fff", 80, 3, 0.8); jet(av.g[i][0], av.g[i][1], 10, G, 130, 0, 0.6); anneau(av.g[i][0], av.g[i][1], G, 90, 0.35); primes.push([av.g[i][0], av.g[i][1], tv]); } });
       }
       if (s.fige > 0 && !clos && Math.random() < 0.35) jet(12 + Math.random() * 336, YH(1) + Math.random() * 380, 1, "#fff", 12, 3, 1.6);
       if (clos && !fete) { fete = true; if (noteLaby(s) >= 6) confettis(70); }
@@ -1780,6 +1781,14 @@
       for (const a of acteurs) { if (a[1]) germe(a[1], a[2], a[3]); else jeton(a[2], a[3]); derriere(a[2], Math.floor(a[0] + 0.5)); }
       if (s.fige > 0 && !clos && (s.fige > 1 || reduit || Math.floor(tv * 8) % 2)) { ctx.fillStyle = "rgba(62,155,118,.16)"; ctx.fillRect(0, YH(0), W, L_NR * T); }   // la brume du bionettoyage
       particules();
+      for (let i = primes.length - 1; i >= 0; i--) {
+        const [px, py, t0] = primes[i], k = (tv - t0) / 0.9;
+        if (k >= 1) { primes.splice(i, 1); continue; }
+        ctx.globalAlpha = Math.min(1, (1 - k) * 2); ctx.lineWidth = 3; ctx.strokeStyle = N; ctx.lineJoin = "round";
+        ctx.font = "800 15px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        const y = Math.max(YH(0) + 12, py - 10 - (reduit ? 12 : k * 22)); ctx.strokeText("+" + RL.prime, px, y); texte(ctx, "+" + RL.prime, px, y, 15, Y);
+        ctx.globalAlpha = 1;
+      }
       if (serie >= 5 && !clos) {                                           // la série en cours, au-dessus du jeton
         const x = Math.max(22, Math.min(W - 22, cx(q[0]))), y = Math.max(YH(0) + 16, cy(q[1]) - 25), k = reduit ? 1 : 1 + Math.max(0, 0.18 - (tv - tSerie)) * 2.2;
         ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
@@ -1807,8 +1816,8 @@
         if (s.fini) {
           clos = true; ancre = null;
           const n = noteLaby(s), pl = (k, un, des) => k + " " + (k > 1 ? des : un);
-          const bilan = pl(s.etiq, "étiquette ramassée", "étiquettes ramassées") + ", " + pl(s.prises, "contamination", "contaminations") + (s.prises ? " (−" + (s.etiq - s.compte) + ")" : "") + " : " + s.compte + " au compteur, soit " + n + " sur 10 (1 point de note par tranche de " + RL.palier + " étiquettes).";
-          minuterie = setTimeout(() => { rendu = true; dessiner(); arret(); liberer(); retirer(); opt.onFin(n, bilan, Math.max(0, s.compte), [[s.etiq, s.etiq > 1 ? "étiquettes" : "étiquette"], [s.prises, "fois contaminé"], [s.sprays, s.sprays > 1 ? "sprays vidés" : "spray vidé"], [s.compte, "au compteur"]]); }, 1300);
+          const bilan = pl(s.etiq, "étiquette ramassée", "étiquettes ramassées") + ", " + pl(s.prises, "contamination", "contaminations") + (s.prises ? " (−" + (s.etiq + s.elimines * RL.prime - s.compte) + ")" : "") + (s.elimines ? ", " + pl(s.elimines, "germe éliminé", "germes éliminés") + " (+" + s.elimines * RL.prime + ")" : "") + " : " + s.compte + " au compteur, soit " + n + " sur 10 (1 point de note par tranche de " + RL.palier + " étiquettes).";
+          minuterie = setTimeout(() => { rendu = true; dessiner(); arret(); liberer(); retirer(); opt.onFin(n, bilan, Math.max(0, s.compte), [[s.etiq, s.etiq > 1 ? "étiquettes" : "étiquette"], [s.prises, "fois contaminé"], [s.elimines, s.elimines > 1 ? "germes éliminés" : "germe éliminé"], [s.compte, "au compteur"]]); }, 1300);
         }
       }
       effets(dt);
