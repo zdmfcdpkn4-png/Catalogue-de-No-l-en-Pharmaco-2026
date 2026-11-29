@@ -21,9 +21,13 @@
   // Groupe restreint (serveur : champ `groupe`) : ni enquête ni brigade. Pour le joueur mémorisé qui en fait partie (mem.gr),
   // la page porte la classe pg-groupe : la pièce « Enquête » du menu et le booster du sapin disparaissent, dès le chargement.
   const marquerGroupe = () => { try { document.documentElement.classList.toggle("pg-groupe", Boolean(mem.prenom && mem.gr)); } catch (e) {} };
-  try { const st = document.createElement("style"); st.textContent = '.pg-groupe [data-page="enquete"],.pg-groupe .ap-bo{display:none!important}'; document.head.appendChild(st); } catch (e) {}
+  try { const st = document.createElement("style"); st.textContent = '.pg-groupe [data-page="enquete"],.pg-groupe .ap-bo{display:none!important}'
+    + '.pg-bascule:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0 10px;font:600 .72rem var(--mono,monospace);letter-spacing:.05em;text-transform:uppercase}'
+    + '.pg-seg{display:inline-grid;grid-auto-flow:column;border:2.5px solid var(--line,#26076D);border-radius:999px;overflow:hidden;background:var(--surface,#FFFBF2)}'
+    + '.pg-seg button{min-height:40px;padding:4px 14px;background:none;border:0;color:var(--on-surface,#26076D);font:800 .86rem var(--display,inherit);letter-spacing:0;text-transform:none;cursor:pointer}'
+    + '.pg-seg button[aria-pressed="true"]{background:var(--pressed,#26076D);color:var(--pressed-on,#FFFBF2)}.pg-seg button:focus-visible{outline:3px solid var(--focus,var(--line,#26076D));outline-offset:-4px}'; document.head.appendChild(st); } catch (e) {}
   const save = () => { if (mem.prenom) { if (!mem.jour) mem.jour = ceJour(); } else delete mem.jour; try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} marquerGroupe(); try { window.dispatchEvent(new Event("pharmaco-joueur")); } catch (e) {} }; // le menu suit le joueur mémorisé
-  const oublierJoueur = () => { ["prenom", "nom", "av", "br", "gr", "jour"].forEach(k => delete mem[k]); try { localStorage.removeItem("pharmacotechnie-avent-2026-moi"); } catch (e) {} save(); };
+  const oublierJoueur = () => { if (mem.duo && mem.codeE && mem.code === mem.duo.r) mem.code = mem.codeE; ["prenom", "nom", "av", "br", "gr", "jour"].forEach(k => delete mem[k]); try { localStorage.removeItem("pharmacotechnie-avent-2026-moi"); } catch (e) {} save(); };
   if (perime()) oublierJoueur(); else if (mem.prenom && !mem.jour) { mem.jour = ceJour(); try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} }
   marquerGroupe();
   // Neige derrière les portes : trente-quatre flocons (vingt-deux sur téléphone, aucun en mouvement réduit), décor seul.
@@ -126,6 +130,34 @@
   //   oublier()            : oublie le joueur de cet appareil (le code d'équipe reste).
   //   dessin(avatar, brigade) : promesse du SVG de l'avatar (participants.js, chargé à la demande).
   let codeGroupe = ""; // le dernier code pour lequel joueurs() a reçu la liste du groupe restreint
+  // Interrupteur du groupe affiché, pour la seule fiche qui compte dans les deux groupes (nom dans `aussi` du serveur), sur un
+  // appareil où le joueur est entré une fois avec chaque code. Il change le code employé par la page : classement des
+  // Pharmacogames et palmarès (vote compris) suivent ; les parties, elles, comptent déjà dans les deux. Aucune écriture.
+  //   double() : vrai pour ce joueur ; code() : le code du groupe affiché ("" sinon) ; choisir("principal" | "restreint") ;
+  //   bascule(el) : dessine l'interrupteur dans el (ou le masque). Chaque choix émet l'événement « pharmaco-groupe ».
+  const duo = () => (mem.prenom && mem.code && mem.codeE && mem.duo && mem.duo.r && mem.duo.p === mem.prenom ? mem.duo : null);
+  window.PharmacoGroupe = {
+    double: () => Boolean(duo()),
+    code: () => (duo() ? mem.code : ""),
+    choisir(g) {
+      const d = duo();
+      if (!d || enJeu || document.querySelector("#egTime")) return;
+      const c = g === "restreint" ? d.r : mem.codeE;
+      if (c === mem.code) return;
+      mem.code = c; save();
+      try { window.dispatchEvent(new Event("pharmaco-groupe")); } catch (e) {}
+    },
+    bascule(el) {
+      if (!el) return;
+      const d = duo();
+      el.hidden = !d;
+      if (!d) { el.innerHTML = ""; return; }
+      const a = mem.code === d.r ? "restreint" : "principal";
+      el.innerHTML = '<span id="' + el.id + 'T">Groupe affiché</span><span class="pg-seg" role="group" aria-labelledby="' + el.id + 'T">'
+        + [["principal", "Groupe principal"], ["restreint", "Groupe restreint"]].map(x => '<button type="button" data-grp="' + x[0] + '" aria-pressed="' + (a === x[0]) + '">' + x[1] + "</button>").join("") + "</span>";
+      el.onclick = e => { const b = e.target.closest("button[data-grp]"); if (b) window.PharmacoGroupe.choisir(b.dataset.grp); };
+    },
+  };
   window.PharmacoAcces = {
     // Avatar et brigade : ceux de la fiche chargée dans la page, sinon ceux gardés sur l'appareil à la dernière visite.
     identite: () => (mem.code && mem.prenom ? Object.assign({ pseudo: mem.prenom }, Array.isArray(mem.av) ? { avatar: mem.av, brigade: mem.br } : {}) : null),
@@ -584,6 +616,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
       + '<div class="eg-body" id="egBody" hidden>'
       + '<div class="eg-sheet">' + neige() + '<div class="eg-cap"><span>Calendrier des 25 portes</span><b id="egWho"></b></div>'
       + '<p class="pp-brig" id="egBrig" hidden></p>'
+      + '<p class="pg-bascule" id="egGrp" hidden></p>'
       + '<div class="eg-grid" id="egGrid" role="group" aria-label="Calendrier des 25 portes"></div>'
       + '<p class="eg-legend" aria-hidden="true"><span><i class="k0"></i>Sous scellé</span><span><i class="k1"></i>Ouverte</span><span><i class="k2"></i>Réponse scellée</span><span><i class="k3"></i>Résultat libéré</span></p>'
       + '<p class="eg-score" id="egScore" role="status"></p>'
@@ -645,7 +678,13 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     });
     q("#egPanel").addEventListener("click", e => { const b = e.target.closest("#egAvant"); if (b) { choix = Number(b.dataset.n); brouillon = null; aConfirmer = false; grille(); panneau(); } });
     q("#egPanel").addEventListener("input", e => { if (e.target.id === "egRange") noter(Number(e.target.value)); });
-    q("#egChange").addEventListener("click", () => { window.PharmacoAcces.oublier(); q("#egNom").value = ""; q("#egPrenom").value = ""; sortir(); }); // poste partagé : le joueur suivant ne retrouve pas la fiche du précédent
+    q("#egChange").addEventListener("click", () => {
+      const avant = mem.code;
+      window.PharmacoAcces.oublier(); q("#egNom").value = ""; q("#egPrenom").value = "";
+      // Sorti du groupe restreint : le code d'équipe a repris sa place ; le menu des noms du groupe est vidé puis rechargé.
+      if (mem.code && (mem.code !== avant || (listeCode && listeCode !== mem.code))) { q("#egCode").value = mem.code; q("#egNom").innerHTML = ""; liste = null; listeCode = ""; chercherListe(mem.code); }
+      sortir();
+    }); // poste partagé : le joueur suivant ne retrouve pas la fiche du précédent
     q("#egAvatar").addEventListener("click", () => { if (!enJeu && brouillon === null && !q("#egTime")) identifier(); });
     q("#egBrigade").addEventListener("click", () => { if (!enJeu && brouillon === null && !q("#egTime")) carnet(); });
     q("#egTout").addEventListener("click", () => { toutVoir = !toutVoir; rang(); });
@@ -662,6 +701,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     q("#egBrigsL").addEventListener("toggle", e => { const b = e.target.dataset && e.target.dataset.b; if (b !== undefined) brigOuvertes[e.target.open ? "add" : "delete"](b); }, true);
     q("#egLib").addEventListener("click", e => { if (e.target.id === "egVu") { vuLib(); rang(); } });
     q("#egReload").addEventListener("click", () => charger("Calendrier à jour."));
+    window.addEventListener("pharmaco-groupe", () => { if (E && !relecture) charger(mem.code === (mem.duo && mem.duo.r) ? "Groupe restreint affiché." : "Groupe principal affiché."); });
 
     // Prénom et code déjà donnés pour le vote sur cet appareil : on les propose, sans les imposer.
     let v = {};
@@ -709,6 +749,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     let r;
     try { r = await call({ code, action: "entrer", nom }); } catch (x) { r = { status: 0, j: {} }; }
     if (r.status === 400) { listeCode = ""; return dire("#egGateMsg", "Ce nom n'est plus dans la liste. Choisissez-le de nouveau.", "err"); }
+    if (r.status === 403 && r.j.error === "principal") return dire("#egGateMsg", "Entrez d'abord avec le code d'équipe pour créer votre fiche : elle comptera ensuite dans les deux groupes.", "err");
     if (r.status !== 200) return dire("#egGateMsg", "Le serveur ne répond pas. Réessayez dans un instant.", "err");
     // Une fiche existe déjà sous ce nom : on la montre et on demande le prénom avant d'entrer, pour ne pas ouvrir la fiche d'un collègue par erreur.
     // Première visite sous ce nom : même question, pour ne pas créer la fiche d'un collègue par erreur.
@@ -836,7 +877,11 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
       const P = j.profil && Array.isArray(j.profil.a) ? j.profil : null, avant = JSON.stringify([mem.av, mem.br, mem.gr]);
       if (j.groupe) mem.gr = 1; else delete mem.gr; // groupe restreint, gardé dès l'entrée (avant même la fiche)
       if (mem.prenom) { if (P) { mem.av = P.a; mem.br = P.b; } else { delete mem.av; delete mem.br; } }
-      if (JSON.stringify([mem.av, mem.br, mem.gr]) !== avant) save();
+      // Interrupteur (PharmacoGroupe) : le code d'équipe (codeE) et, pour une fiche qui compte aussi dans le groupe restreint
+      // (lie, servi par le seul code du groupe), le code du groupe et le pseudo (duo). Rien de neuf n'est demandé au serveur.
+      const avant2 = JSON.stringify([mem.codeE, mem.duo]);
+      if (mem.prenom && j.prenom) { if (!j.groupe) mem.codeE = mem.code; else if (j.lie) mem.duo = { r: mem.code, p: mem.prenom }; else if (mem.duo && mem.duo.p === mem.prenom) delete mem.duo; }
+      if (JSON.stringify([mem.av, mem.br, mem.gr]) !== avant || JSON.stringify([mem.codeE, mem.duo]) !== avant2) save();
     }
     // Chronos en cours : le serveur donne le temps restant, on le convertit en échéance locale.
     const vus = {};
@@ -851,6 +896,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     q("#egWho").textContent = relecture ? "Relecture" : mem.prenom || String(mem.nom || "").split(/[ .]/)[0]; // sans fiche : le prénom seul (premier mot du nom de la liste)
     majBrigades();
     identite();
+    window.PharmacoGroupe.bascule(relecture ? null : q("#egGrp"));
     grille();
     panneau(msg, cls);
     rang();
@@ -946,6 +992,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
         let r;
         try { r = await call({ code: mem.code, prenom: mem.prenom, action: "renommer", pseudo: neuf }); } catch (e) { r = { status: 0, j: {} }; }
         if (r.status === 409) return { ok: false, message: "Ce pseudo est déjà porté par un autre joueur. Ajoutez une initiale collée, par exemple " + neuf + "B." };
+        if (r.status === 403 && r.j.error === "principal") return { ok: false, message: "Votre pseudo se change depuis le groupe principal." };
         if (r.status === 400) return { ok: false, message: "Un pseudo ou un prénom en un seul mot, de 2 à 24 lettres, sans espace ni chiffre." };
         if (r.status !== 200 || !r.j.profil) return { ok: false };
         if (mem.vu && mem.vu.p === norm(mem.prenom)) mem.vu.p = norm(neuf);
@@ -963,6 +1010,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
         if (r.status === 400 && r.j.error === "prenom") return { ok: false, message: "Un pseudo en un seul mot, de 2 à 24 lettres, sans espace ni chiffre." };
         if (r.status === 200 && r.j.profil && pseudo) { mem.prenom = pseudo; save(); q("#egWho").textContent = pseudo; q("#egPrenom").value = pseudo; }
         if (r.status === 403 && r.j.error === "scellee") return { ok: false, message: "La fiche d'identification est encore sous scellé." };
+        if (r.status === 403 && r.j.error === "principal") return { ok: false, message: "Créez d'abord votre fiche avec le code d'équipe : elle comptera ensuite dans les deux groupes." };
         if (r.status === 403 && r.j.error === "complet") return { ok: false, message: "Le calendrier affiche complet : plus de place pour un nouveau joueur." };
         if (r.status !== 200 || !r.j.profil) return { ok: false };
         E = r.j;
