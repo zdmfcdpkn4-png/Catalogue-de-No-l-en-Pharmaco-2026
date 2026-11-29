@@ -18,9 +18,14 @@
   // le lendemain, il est oublié, le code d'équipe restant gardé. Simple confort pour les postes partagés.
   const ceJour = () => { try { return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } };
   const perime = () => Boolean(mem.prenom && mem.jour) && mem.jour !== ceJour(); // sans jour (joueur entré avant cette règle) : daté d'aujourd'hui au premier enregistrement
-  const save = () => { if (mem.prenom) { if (!mem.jour) mem.jour = ceJour(); } else delete mem.jour; try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} try { window.dispatchEvent(new Event("pharmaco-joueur")); } catch (e) {} }; // le menu suit le joueur mémorisé
-  const oublierJoueur = () => { ["prenom", "nom", "av", "br", "jour"].forEach(k => delete mem[k]); try { localStorage.removeItem("pharmacotechnie-avent-2026-moi"); } catch (e) {} save(); };
+  // Groupe restreint (serveur : champ `groupe`) : ni enquête ni brigade. Pour le joueur mémorisé qui en fait partie (mem.gr),
+  // la page porte la classe pg-groupe : la pièce « Enquête » du menu et le booster du sapin disparaissent, dès le chargement.
+  const marquerGroupe = () => { try { document.documentElement.classList.toggle("pg-groupe", Boolean(mem.prenom && mem.gr)); } catch (e) {} };
+  try { const st = document.createElement("style"); st.textContent = '.pg-groupe [data-page="enquete"],.pg-groupe .ap-bo{display:none!important}'; document.head.appendChild(st); } catch (e) {}
+  const save = () => { if (mem.prenom) { if (!mem.jour) mem.jour = ceJour(); } else delete mem.jour; try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} marquerGroupe(); try { window.dispatchEvent(new Event("pharmaco-joueur")); } catch (e) {} }; // le menu suit le joueur mémorisé
+  const oublierJoueur = () => { ["prenom", "nom", "av", "br", "gr", "jour"].forEach(k => delete mem[k]); try { localStorage.removeItem("pharmacotechnie-avent-2026-moi"); } catch (e) {} save(); };
   if (perime()) oublierJoueur(); else if (mem.prenom && !mem.jour) { mem.jour = ceJour(); try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} }
+  marquerGroupe();
   // Neige derrière les portes : trente-quatre flocons (vingt-deux sur téléphone, aucun en mouvement réduit), décor seul.
   const neige = () => {
     const al = (a, b) => a + Math.random() * (b - a);
@@ -120,6 +125,7 @@
   //   choisir(code, pseudo): mémorise le joueur ; rend son identité.
   //   oublier()            : oublie le joueur de cet appareil (le code d'équipe reste).
   //   dessin(avatar, brigade) : promesse du SVG de l'avatar (participants.js, chargé à la demande).
+  let codeGroupe = ""; // le dernier code pour lequel joueurs() a reçu la liste du groupe restreint
   window.PharmacoAcces = {
     // Avatar et brigade : ceux de la fiche chargée dans la page, sinon ceux gardés sur l'appareil à la dernière visite.
     identite: () => (mem.code && mem.prenom ? Object.assign({ pseudo: mem.prenom }, Array.isArray(mem.av) ? { avatar: mem.av, brigade: mem.br } : {}) : null),
@@ -130,7 +136,7 @@
       try { r = await call({ code: mem.code, prenom: mem.prenom }); } catch (e) { return null; }
       const P = r.status === 200 && r.j && r.j.profil;
       if (!P || !Array.isArray(P.a)) return null;
-      mem.av = P.a; mem.br = P.b; save();
+      mem.av = P.a; mem.br = P.b; if (r.j.groupe) mem.gr = 1; else delete mem.gr; save();
       return { pseudo: mem.prenom, avatar: P.a, brigade: P.b };
     },
     async joueurs(code) {
@@ -138,11 +144,14 @@
       try { r = await call({ code: String(code || "").trim() }); } catch (e) { return { erreur: "serveur" }; }
       if (r.status === 401 || r.j.relecture) return { erreur: "code" };
       if (r.status !== 200) return { erreur: "serveur" };
+      codeGroupe = r.j.groupe ? String(code || "").trim() : "";
       return { joueurs: (r.j.classement || []).filter(x => Array.isArray(x.a) && (x.b !== undefined || r.j.groupe)).map(x => ({ pseudo: x.p, avatar: x.a, brigade: x.b })).sort((x, y) => x.pseudo.localeCompare(y.pseudo, "fr")) };
     },
     choisir(code, pseudo) {
       if (!code || !pseudo) return null;
-      mem.code = String(code).trim(); mem.prenom = String(pseudo); delete mem.nom; save();
+      mem.code = String(code).trim(); mem.prenom = String(pseudo); delete mem.nom;
+      if (codeGroupe && codeGroupe === mem.code) mem.gr = 1; else delete mem.gr;
+      save();
       return { pseudo: mem.prenom };
     },
     oublier() { oublierJoueur(); },
@@ -823,10 +832,11 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     const premier = !E;
     E = j;
     // Avatar et brigade du joueur, gardés sur l'appareil pour le sapin (PharmacoAcces.identite) ; effacés pour un joueur sans fiche.
-    if (!relecture && mem.prenom) {
-      const P = j.profil && Array.isArray(j.profil.a) ? j.profil : null, avant = JSON.stringify([mem.av, mem.br]);
-      if (P) { mem.av = P.a; mem.br = P.b; } else { delete mem.av; delete mem.br; }
-      if (JSON.stringify([mem.av, mem.br]) !== avant) save();
+    if (!relecture) {
+      const P = j.profil && Array.isArray(j.profil.a) ? j.profil : null, avant = JSON.stringify([mem.av, mem.br, mem.gr]);
+      if (j.groupe) mem.gr = 1; else delete mem.gr; // groupe restreint, gardé dès l'entrée (avant même la fiche)
+      if (mem.prenom) { if (P) { mem.av = P.a; mem.br = P.b; } else { delete mem.av; delete mem.br; } }
+      if (JSON.stringify([mem.av, mem.br, mem.gr]) !== avant) save();
     }
     // Chronos en cours : le serveur donne le temps restant, on le convertit en échéance locale.
     const vus = {};
