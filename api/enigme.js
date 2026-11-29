@@ -12,6 +12,7 @@ const crypto = require('crypto');
 const { get, put } = require('@vercel/blob');
 const COFFRE = require('./_banque.js');
 const { composerIndices } = require('./_indices.js');
+const Restreint = require('./_restreint.js');
 
 const FILE = 'enigme.json';
 const MAX_JOUEURS = 300;
@@ -167,8 +168,8 @@ function points(q, r) {
 // « faible » (W/"…"), que l'écriture conditionnelle refuse. On demande donc le fichier non compressé et on retire ce préfixe.
 const LECTURE = { access: 'private', useCache: false, headers: { 'accept-encoding': 'identity' } };
 const etiquette = e => (typeof e === 'string' ? e.replace(/^W\//, '') : e);
-async function lire() {
-  const r = await get(FILE, LECTURE);
+async function lire(fichier = FILE) {
+  const r = await get(fichier, LECTURE);
   if (!r || r.statusCode !== 200) return { joueurs: {}, etag: null };
   return { joueurs: JSON.parse(await new Response(r.stream).text()), etag: etiquette(r.blob.etag) };
 }
@@ -191,9 +192,9 @@ async function lireFilm() {
 // Le nom de la liste tel qu'il y est écrit, ou rien s'il n'y est pas.
 const dansListe = (liste, nom) => (typeof nom === 'string' ? liste.find(x => norm(x) === norm(propre(nom))) : undefined);
 // Écriture conditionnelle : refusée si le fichier a changé depuis la lecture (deux réponses simultanées).
-function ecrire(joueurs, etag) {
+function ecrire(joueurs, etag, fichier = FILE) {
   const opts = { access: 'private', contentType: 'application/json', cacheControlMaxAge: 60 };
-  return put(FILE, JSON.stringify(joueurs), etag ? { ...opts, ifMatch: etag } : { ...opts, allowOverwrite: false });
+  return put(fichier, JSON.stringify(joueurs), etag ? { ...opts, ifMatch: etag } : { ...opts, allowOverwrite: false });
 }
 // Relit, modifie, réécrit ; recommence si une autre écriture est passée entre-temps.
 async function modifier(fn) {
@@ -213,6 +214,42 @@ async function modifier(fn) {
   throw echec;
 }
 
+// Groupe restreint (voir _restreint.js). Ses joueurs vivent dans leur propre fichier ; les fiches de la liste principale
+// nommées dans `aussi` y sont ajoutées telles quelles (même fiche, jouée une fois, classée dans chaque groupe à part).
+// Une action ne touche qu'un joueur : elle est réécrite dans le fichier qui le porte, celui du groupe ou le principal.
+const estAussi = (G, nom) => Boolean(nom) && G.aussi.some(x => norm(x) === norm(nom));
+async function lireGroupe(G) {
+  const [R, M] = await Promise.all([lire(Restreint.FILE_JOUEURS), lire()]);
+  const L = Object.keys(M.joueurs).filter(c => estAussi(G, M.joueurs[c].l) && !R.joueurs[c]), F = Object.assign({}, R.joueurs);
+  for (const c of L) F[c] = M.joueurs[c];
+  return { joueurs: F, etag: null, R, M, L };
+}
+async function modifierGroupe(G, fn) {
+  let echec;
+  for (let essai = 0; essai < 12; essai++) {
+    if (essai) await new Promise(r => setTimeout(r, Math.random() * 60 * essai));
+    const { joueurs: F, R, M, L } = await lireGroupe(G), avant = L.map(c => JSON.stringify(M.joueurs[c])), avantR = JSON.stringify(R.joueurs);
+    const sortie = fn(F);
+    if (sortie.fin) return sortie.fin(F);
+    const Jr = {};
+    for (const c of Object.keys(F)) if (!L.includes(c)) Jr[c] = F[c];
+    try {
+      if (JSON.stringify(Jr) !== avantR) await ecrire(Jr, R.etag, Restreint.FILE_JOUEURS);
+      if (L.some((c, i) => JSON.stringify(M.joueurs[c]) !== avant[i])) await ecrire(M.joueurs, M.etag);
+      return sortie.ok(F);
+    } catch (e) {
+      echec = e;
+    }
+  }
+  throw echec;
+}
+// Pseudos du groupe restreint, pour qu'une fiche principale qui y compte aussi ne prenne pas le pseudo d'un de ses membres.
+async function pseudosGroupe() {
+  const G = await Restreint.lire().catch(() => null);
+  return G && G.aussi.length ? { G, cles: new Set(Object.keys((await lire(Restreint.FILE_JOUEURS)).joueurs)) } : null;
+}
+const PRINCIPAL = { lire: () => lire(), modifier: fn => modifier(fn), lireListe: () => lireListe() };
+
 function classement(B, joueurs, jour) {
   const closes = B.portes.filter(q => etatDe(q.n, jour) === 'close').map(q => [q, rangsPorte(q, joueurs)]);
   const L = Object.keys(joueurs).map(cle => {
@@ -221,7 +258,7 @@ function classement(B, joueurs, jour) {
     let pts = 0, pj = 0;
     for (const [q, M] of closes) { const v = M ? (M[cle] ? M[cle].pts : 0) : points(q, j.r[q.n]); pts += v; if (M) pj += v; }
     // cl : nombre de portes closes que le joueur a jouées (une porte lancée compte), pour la moyenne de sa brigade.
-    return { p: j.p, pts, pq: pts - pj, pj, rep: Object.keys(j.r).length, cl: closes.filter(([q]) => j.r[q.n]).length, a: j.a, b: j.b };
+    return { p: j.p, pts, pq: pts - pj, pj, rep: Object.keys(j.r).length, cl: closes.filter(([q]) => j.r[q.n]).length, a: j.a, b: B.groupe ? undefined : j.b }; // groupe restreint : pas de brigade
   }).sort((a, b) => b.pts - a.pts || a.p.localeCompare(b.p, 'fr'));
   let rang = 0;
   L.forEach((x, i) => { if (!i || x.pts !== L[i - 1].pts) rang = i + 1; x.rang = rang; });
@@ -645,15 +682,16 @@ function etat(B, joueurs, cle, jour, maintenant) {
     prenom: j ? j.p : undefined,
     sapin: j && j.s ? Object.keys(j.s).map(Number) : [],
     libres: j && j.l2 ? j.l2 : {},
-    profil: j && (j.a || j.b !== undefined) ? { a: j.a, b: j.b, d: j.d, g: j.g, n: j.n, e: j.e } : undefined,
+    profil: j && (j.a || j.b !== undefined) ? (B.groupe ? { a: j.a } : { a: j.a, b: j.b, d: j.d, g: j.g, n: j.n, e: j.e }) : undefined,
     nom: j ? j.l : undefined,
     fiche: { etat: ficheFermee(jour, maintenant) ? 'avenir' : 'ouvert', ouvre: dateDe(FICHE_JOUR), heure: FICHE_HEURE },
-    choix: { etat: ficheFermee(jour, maintenant) ? 'avenir' : jour <= CHOIX_FIN ? 'ouvert' : 'fige', ferme: dateDe(CHOIX_FIN) },
+    choix: B.groupe ? undefined : { etat: ficheFermee(jour, maintenant) ? 'avenir' : jour <= CHOIX_FIN ? 'ouvert' : 'fige', ferme: dateDe(CHOIX_FIN) },
     portes,
     total: portes.reduce((s, p) => s + (p.pts || 0), 0),
     classement: L,
-    brigades: brigades(L, joueurs, j ? j.b : undefined, E && pointsEnq(E, voix(E, joueurs), jour)),
+    brigades: B.groupe ? [] : brigades(L, joueurs, j ? j.b : undefined, E && pointsEnq(E, voix(E, joueurs), jour)),
     enquete: E ? vueEnquete(E, joueurs, cle, jour, false) : undefined,
+    groupe: B.groupe || undefined, // groupe restreint : classement individuel seul, ni brigade ni enquête
   };
 }
 
@@ -669,8 +707,13 @@ async function handler(req, res) {
   let b = {};
   try { if (req.body && typeof req.body === 'object') b = req.body; } catch (e) { /* corps illisible */ }
   const equipe = codeOk(b.code, process.env.VOTE_CODE);
-  const admin = codeOk(b.admin, process.env.ADMIN_CODE) || codeOk(b.code, process.env.ADMIN_CODE);
-  if (!equipe && !admin) return res.status(401).json({ error: 'code' });
+  // Groupe restreint (voir _restreint.js) : reconnu à son propre code. Ses joueurs n'ont aucun pouvoir d'administration.
+  const G = !equipe && !codeOk(b.code, process.env.ADMIN_CODE) ? await Restreint.duCode(b.code) : null;
+  const admin = !G && (codeOk(b.admin, process.env.ADMIN_CODE) || codeOk(b.code, process.env.ADMIN_CODE));
+  if (!equipe && !admin && !G) return res.status(401).json({ error: 'code' });
+  // Dans le groupe restreint, `lire`, `modifier` et `lireListe` portent sur ses joueurs et sa liste : ces trois noms masquent
+  // ici ceux du module. Avec le code d'équipe ou d'administration, ce sont ceux du module, inchangés.
+  const { lire, modifier, lireListe } = G ? { lire: () => lireGroupe(G), modifier: fn => modifierGroupe(G, fn), lireListe: async () => Restreint.liste(G) } : PRINCIPAL;
 
   let B = banque();
   // L'administration peut se placer à une autre date, pour essayer le jeu avant décembre.
@@ -680,7 +723,8 @@ async function handler(req, res) {
   try {
     // Enquête à tirage : composée d'après la graine. Avant le 1er décembre réel, rien n'est tiré et l'enquête n'existe pas encore.
     const reservoir = B.enquete && B.enquete.reservoir ? B.enquete : null;
-    if (reservoir) {
+    if (G) B = Object.assign({}, B, { groupe: true, enquete: undefined }); // groupe restreint : pas d'enquête
+    else if (reservoir) {
       const simule = admin && typeof b.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.date);
       const graine = simule ? 'essai' : jour >= 1 ? await graineTirage() : null;
       B = Object.assign({}, B, { enquete: graine ? composer(reservoir, graine) : undefined });
@@ -732,6 +776,32 @@ async function handler(req, res) {
       const { joueurs } = await lire();
       return res.status(200).json({ ok: true, horsEnquete: F.hors, fiches: Object.values(joueurs).filter(j => j.hx).map(j => ({ nom: j.l, pseudo: j.p })) });
     }
+    // Groupe restreint (voir _restreint.js) : l'administration le définit ({ code, noms, aussi }), le relit ("lire"), le
+    // supprime ("effacer" : son code ne vaut plus rien, ses fiches restent dans leur fichier) ou y retire une fiche
+    // ({ retirer: pseudo }). code : 4 à 64 lettres, chiffres ou traits d'union, distinct du code d'équipe et du code
+    // d'administration ; noms : la liste du groupe ; aussi : des noms de la liste principale dont la fiche compte aussi dans le groupe.
+    if (admin && b.restreint !== undefined) {
+      const x = b.restreint;
+      if (x === 'effacer') await Restreint.ecrire(null);
+      else if (x && typeof x === 'object' && typeof x.retirer === 'string') {
+        const G0 = await Restreint.lire(), cle = norm(x.retirer.trim().replace(/’/g, "'"));
+        if (!G0) return res.status(404).json({ error: 'restreint' });
+        const r = await modifierGroupe(G0, J => (!J[cle] || estAussi(G0, J[cle].l) ? { fin: () => false } : (delete J[cle], { ok: () => true })));
+        if (!r) return res.status(404).json({ error: 'fiche' });
+      } else if (x !== 'lire') {
+        const code = x && typeof x.code === 'string' ? x.code.trim() : '', principale = (await lireFichierListe()).noms;
+        const N = x && Array.isArray(x.noms) ? x.noms.map(y => (typeof y === 'string' ? propre(y) : '')) : null;
+        const A = x && x.aussi !== undefined ? (Array.isArray(x.aussi) ? x.aussi.map(y => dansListe(principale, y)) : null) : [];
+        const tous = N && A ? N.concat(A.map(y => y || '')) : null;
+        if (!/^[\p{L}\p{N}-]{4,64}$/u.test(code) || codeOk(code, process.env.VOTE_CODE) || codeOk(code, process.env.ADMIN_CODE)
+          || !tous || !N.length || N.length > 30 || N.some(y => !NOM_LISTE.test(y)) || A.some(y => !y) || new Set(tous.map(norm)).size !== tous.length) return res.status(400).json({ error: 'restreint' });
+        await Restreint.ecrire({ code, noms: N, aussi: A });
+      }
+      const G0 = await Restreint.lire();
+      if (!G0) return res.status(200).json({ ok: true, restreint: null });
+      const { joueurs } = await lireGroupe(G0);
+      return res.status(200).json({ ok: true, restreint: G0, fiches: Object.values(joueurs).map(j => ({ nom: j.l, pseudo: j.p })), classement: classement({ ...B, groupe: true }, joueurs, jour) });
+    }
     // Film de clôture : l'administration le dépose (MP4 en base64), le retire ("effacer") ou en relit la taille ("lire").
     if (admin && b.film !== undefined) {
       if (b.film === 'effacer') await put(FILE_FILM, '', { access: 'private', contentType: 'video/mp4', allowOverwrite: true });
@@ -770,11 +840,12 @@ async function handler(req, res) {
       return res.status(200).json(b.tete ? { film: true, octets: f.length } : { film: f.toString('base64'), type: 'video/mp4' });
     }
     // Code d'administration seul : relecture des 25 portes, solutions comprises. Rien ne s'enregistre.
-    if (!equipe) {
+    if (!equipe && !G) {
       const { joueurs } = await lire();
       return res.status(200).json({ relecture: true, jour, portes: B.portes.map(q => vue(q, etatDe(q.n, jour), null, true, maintenant)), total: 0, classement: classement(B, joueurs, jour), enquete: reservoir ? { titre: reservoir.titre, tirage: true, fiches: reservoir.fiches, amorces: reservoir.amorces, reservoir: reservoir.reservoir } : B.enquete ? vueEnquete(B.enquete, joueurs, null, jour, true) : undefined });
     }
 
+    if (G && ['brigade', 'enquete', 'tampon', 'film'].includes(b.action)) return res.status(403).json({ error: 'groupe' }); // groupe restreint : ni brigade ni enquête
     // La liste des participants, pour le menu déroulant de l'entrée : elle ne sort qu'ici, avec le code d'équipe.
     if (b.action === 'liste') return res.status(200).json({ liste: (await lireListe()).slice().sort((x, y) => x.localeCompare(y, 'fr')) });
     // Entrée par un nom de la liste : la fiche déjà créée sous ce nom, ou l'invitation à la créer (`nouveau`).
@@ -783,6 +854,7 @@ async function handler(req, res) {
       if (!nom) return res.status(400).json({ error: 'nom' });
       const { joueurs } = await lire(), c = Object.keys(joueurs).find(x => joueurs[x].l && norm(joueurs[x].l) === norm(nom));
       if (c) return res.status(200).json(etat(B, joueurs, c, jour, maintenant));
+      if (G && estAussi(G, nom)) return res.status(403).json({ error: 'principal' }); // sa fiche se crée d'abord avec le code d'équipe
       const mot = nom.split(/[ .]/)[0], libre = mot.length >= 2 && mot.length <= 24 && PRENOM.test(mot) && !joueurs[norm(mot)];
       return res.status(200).json({ ...etat(B, joueurs, null, jour, maintenant), nouveau: true, nom, suggestion: libre ? mot : '' });
     }
@@ -800,12 +872,13 @@ async function handler(req, res) {
       const nom = b.nom === undefined ? undefined : dansListe(await lireListe(), b.nom);
       if (b.nom !== undefined && !nom) return res.status(400).json({ error: 'nom' });
       const fermee = !nom && !admin && (await lireListe()).length > 0;
-      const hors = Boolean(nom) && (await lireFichierListe()).hors.some(x => norm(x) === norm(nom));
+      const hors = !G && Boolean(nom) && (await lireFichierListe()).hors.some(x => norm(x) === norm(nom));
       const s = await modifier(joueurs => {
         if (nom) {
           const c = Object.keys(joueurs).find(x => joueurs[x].l && norm(joueurs[x].l) === norm(nom));
           if (c && c !== cle) return { fin: () => ({ code: 409, corps: { error: 'nom' } }) };      // ce nom a déjà sa fiche, sous un autre pseudo
           if (!c && joueurs[cle]) return { fin: () => ({ code: 409, corps: { error: 'pris' } }) }; // ce pseudo est porté par un autre joueur
+          if (!c && G && estAussi(G, nom)) return { fin: () => ({ code: 403, corps: { error: 'principal' } }) }; // fiche principale d'abord
         }
         if (!joueurs[cle]) {
           if (fermee) return { fin: () => ({ code: 403, corps: { error: 'liste' } }) };
@@ -816,7 +889,7 @@ async function handler(req, res) {
         }
         const j = joueurs[cle];
         j.a = b.avatar.slice();
-        if (j.b === undefined) j.b = tirer(joueurs);
+        if (j.b === undefined && !G) j.b = tirer(joueurs);
         return { ok: J => ({ code: 200, corps: { ok: true, ...etat(B, J, cle, jour, maintenant) } }) };
       });
       return res.status(s.code).json(s.corps);
@@ -827,11 +900,12 @@ async function handler(req, res) {
       if (ficheFermee(jour, maintenant)) return res.status(403).json({ error: 'scellee' });
       const neuf = typeof b.pseudo === 'string' ? b.pseudo.trim().replace(/’/g, "'") : '';
       if (neuf.length < 2 || neuf.length > 24 || !PRENOM.test(neuf)) return res.status(400).json({ error: 'pseudo' });
-      const cle2 = norm(neuf);
+      const cle2 = norm(neuf), P = G ? null : await pseudosGroupe();
       const s = await modifier(joueurs => {
         const j = joueurs[cle];
         if (!j) return { fin: () => ({ code: 403, corps: { error: 'profil' } }) };
-        if (cle2 !== cle && joueurs[cle2]) return { fin: () => ({ code: 409, corps: { error: 'pris' } }) };
+        if (G && estAussi(G, j.l)) return { fin: () => ({ code: 403, corps: { error: 'principal' } }) }; // fiche principale : pseudo changé avec le code d'équipe
+        if (cle2 !== cle && (joueurs[cle2] || (P && estAussi(P.G, j.l) && P.cles.has(cle2)))) return { fin: () => ({ code: 409, corps: { error: 'pris' } }) };
         delete joueurs[cle];
         j.p = neuf;
         joueurs[cle2] = j;
@@ -931,7 +1005,7 @@ async function handler(req, res) {
       if (q.type !== 'jeu' && q.type !== 'duo') return res.status(400).json({ error: 'porte' });
       sortie = await modifier(joueurs => {
         const j = joueurs[cle];
-        if (!j || j.b === undefined) return refus(403, 'profil');
+        if (!j || (j.b === undefined && !G)) return refus(403, 'profil');
         const v = verrou(B, j, q.n, jour);
         if (v) return refus(403, v.verrou);
         const k = q.n + (q.type === 'duo' ? '-' + (Math.min(rangDuo(q, j.r[q.n] || { g: [] }), q.jeux.length - 1) + 1) : ''); // même clé que la page : porte, et rang du jeu dans une finale
@@ -955,7 +1029,7 @@ async function handler(req, res) {
           joueurs[cle] = { p: prenom, t: maintenant, r: {} };
         }
         const j = joueurs[cle];
-        if (j.b === undefined) j.b = tirer(joueurs); // inscrit sans passer par la fiche, ou d'avant les brigades
+        if (j.b === undefined && !G) j.b = tirer(joueurs); // inscrit sans passer par la fiche, ou d'avant les brigades
         if (q.type === 'jeu') {
           const r = j.r[q.n] || (j.r[q.n] = { e: [] });
           if (r.e.length >= q.essais) return refus(409, 'essais');

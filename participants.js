@@ -354,6 +354,7 @@ h3 img.pp-emb{width:1.7em;height:1.7em;vertical-align:-.45em}
      o.choisirPseudo : à la création, la fiche demande aussi le pseudo (entrée par la liste des participants) ; o.nom est alors
        le nom choisi dans la liste, o.pseudo la suggestion, et enregistrer(avatar, pseudo) reçoit le pseudo retenu.
      o.reveler() : appelé au moment où la brigade tirée s'affiche, après la vidéo du tirage ; rien ne doit la montrer avant.
+     o.sansBrigade : joueur du groupe restreint, classé seul : ni tirage ni brigade, la fiche existe dès qu'il a un avatar.
      o.onFin() : la fiche est refermée (validée ou abandonnée). */
   // Vidéo générique du tirage, jouée entre la validation de la fiche et la révélation de la brigade. Tant que `src` est
   // vide, ou si la vidéo ne se charge pas, ne démarre pas ou dure trop, ou si le joueur préfère moins de mouvement,
@@ -392,7 +393,7 @@ h3 img.pp-emb{width:1.7em;height:1.7em;vertical-align:-.45em}
     if (p && p.catch) p.catch(fin);
   }
   function fiche(el, o) {
-    const retouche = Array.isArray(o.avatar) && o.brigade !== undefined;
+    const retouche = Array.isArray(o.avatar) && (o.brigade !== undefined || Boolean(o.sansBrigade));
     const LISTES = [COULEURS, COIFFES, ACCESSOIRES, FLEURS, ACCESSOIRES];
     let a = o.avatar ? sain(o.avatar) : [Math.floor(Math.random() * COULEURS.length), 0, 0, 0, 0], occupe = false;
     const q = s => el.querySelector(s);
@@ -408,12 +409,12 @@ h3 img.pp-emb{width:1.7em;height:1.7em;vertical-align:-.45em}
       + (!retouche && o.choisirPseudo ? '<label for="ppPseudo">Votre pseudo au classement</label><input class="pp-jeu" id="ppPseudo" type="text" autocomplete="off" maxlength="24" value="' + h(o.pseudo || "") + '">'
         + '<p class="eg-hint">Un seul mot, 2 à 24 lettres, modifiable ensuite.</p>' : "")
       + (retouche && o.renommer ? '<label for="ppPseudo">Pseudo ou prénom</label><input class="pp-jeu" id="ppPseudo" type="text" autocomplete="off" maxlength="24" value="' + h(o.pseudo) + '">'
-        + '<p class="eg-hint">Un seul mot, de 2 à 24 lettres. Vos réponses, votre avatar et votre brigade vous suivent sous le nouveau nom.</p>' : "")
+        + '<p class="eg-hint">Un seul mot, de 2 à 24 lettres. Vos réponses, votre avatar' + (o.sansBrigade ? "" : " et votre brigade") + " vous suivent sous le nouveau nom.</p>" : "")
       + pli(0, "Couleur", COULEURS) + pli(1, "Coiffe", COIFFES) + pli(2, "Accessoire", ACCESSOIRES) + pli(4, "Second accessoire (autre main)", ACCESSOIRES) + pli(3, "Fleur du logo", FLEURS)
-      + '<p class="eg-hint">' + (retouche ? "Votre brigade ne change pas : seuls le pseudo et l'avatar se retouchent."
+      + '<p class="eg-hint">' + (o.sansBrigade ? (retouche ? "Le pseudo et l'avatar se retouchent à tout moment." : "Avatar modifiable à tout moment.") : retouche ? "Votre brigade ne change pas : seuls le pseudo et l'avatar se retouchent."
         : "Brigade tirée au sort, définitive. Avatar modifiable à tout moment.") + "</p>"
       + '<p class="eg-msg err" id="ppMsg" role="status"></p>'
-      + '<p class="pp-fin"><button class="go main" type="submit" id="ppOk">' + (retouche ? "Enregistrer ma fiche" : "Valider ma fiche et tirer ma brigade") + "</button>"
+      + '<p class="pp-fin"><button class="go main" type="submit" id="ppOk">' + (retouche ? "Enregistrer ma fiche" : o.sansBrigade ? "Valider ma fiche" : "Valider ma fiche et tirer ma brigade") + "</button>"
       + '<button class="linkbtn" type="button" id="ppNon">' + (retouche ? "Annuler" : "Plus tard") + "</button></p></form></div>";
 
     const peindre = () => {
@@ -472,7 +473,7 @@ h3 img.pp-emb{width:1.7em;height:1.7em;vertical-align:-.45em}
       if (retouche) return o.onFin("Fiche retouchée et enregistrée.");
       if (champ) o.pseudo = neuf;
       const B = BRIGADES[r.brigade];
-      if (!B) return o.onFin();
+      if (!B) return o.onFin(o.sansBrigade ? "Fiche validée : bon jeu !" : undefined);
       jouerTirage(el, () => {
       if (o.reveler) o.reveler(); // la page peut maintenant montrer la brigade : pas avant, la vidéo du tirage vient de finir
       el.innerHTML = '<div class="pp"><p class="ap-m">Affectation · tirage équilibré par le serveur</p><h3 tabindex="-1" id="ppTitre">' + h(B.nom) + "</h3>"
