@@ -121,6 +121,7 @@
 .pm-haut b{padding-right:0}
 .pm-haut a[aria-current="page"] b{padding-right:8px}
 .pm-haut .pm-s{margin-top:2px}
+.pm-nom{display:none}
 .pm-qui{display:block;margin:4px 0 0 auto;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:right;cursor:pointer}
 .pm-qui[hidden]{display:none}
 .pm-qn{display:block;font-weight:800;font-size:.86rem;line-height:1.2}
@@ -143,8 +144,19 @@
 /* Téléphone et tablette : la pastille Pharmacomeeple monte sur la ligne du titre, à droite de « ludique ! » ; dessous, une seule
    rangée alignée à droite (libellé et appel pour un visiteur ; pseudo, « Déconnexion » et « Tableau de bord » pour un joueur).
    Visiteur : le lien reste dans la rangée et son jeton se cale sur le coin (rebours.js pose .pm a en relatif, d'où le « static »).
-   Joueur connecté (.pm-co) : le libellé s'efface devant le pseudo, le lien se réduit au jeton et monte avec lui. */
-@media(max-width:860px){.pm.pm-haut{position:relative;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;margin:14px 0 0}.pm.pm-haut[hidden]{display:none}.pm.pm-haut a{position:static;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px 8px}.pm.pm-haut .pm-d{position:absolute;right:0;top:-48px;width:46px;height:46px}.pm.pm-haut small{display:none}.pm.pm-haut b{padding:0;font-size:.84rem}.pm.pm-haut a[aria-current="page"] b{padding:1px 8px}.pm.pm-haut .pm-go,.pm.pm-haut .pm-s{margin-top:0}.pm.pm-haut.pm-co a{position:absolute;right:0;top:-48px;display:block;width:46px;height:46px}.pm.pm-haut.pm-co .pm-d{position:relative;right:auto;top:auto}.pm.pm-haut.pm-co a b{display:none}.pm-haut .pm-qui:not([hidden]){display:flex;align-items:center;gap:6px;margin:0}.pm-haut .pm-qd{margin-top:0;padding:3px 6px 4px}.pm-haut .pm-tdb-l{margin-top:0}}
+   Joueur connecté (.pm-co) : le lien se réduit au jeton et monte avec lui ; dessous, son pseudo (.pm-nom, un bouton). « Déconnexion »
+   et « Tableau de bord » restent repliés et se déplient sous le pseudo quand on le touche (.pm-ouv). */
+@media(max-width:860px){.pm.pm-haut{position:relative;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;margin:14px 0 0}.pm.pm-haut[hidden]{display:none}.pm.pm-haut a{position:static;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px 8px}.pm.pm-haut .pm-d{position:absolute;right:0;top:-48px;width:46px;height:46px}.pm.pm-haut small{display:none}.pm.pm-haut b{padding:0;font-size:.84rem}.pm.pm-haut a[aria-current="page"] b{padding:1px 8px}.pm.pm-haut .pm-go,.pm.pm-haut .pm-s{margin-top:0}.pm.pm-haut.pm-co a{position:absolute;right:0;top:-48px;display:block;width:46px;height:46px}.pm.pm-haut.pm-co .pm-d{position:relative;right:auto;top:auto}.pm.pm-haut.pm-co a b{display:none}.pm-haut .pm-qui:not([hidden]){display:flex;align-items:center;gap:6px;margin:0}.pm-haut .pm-qd{margin-top:0;padding:3px 6px 4px}.pm-haut .pm-tdb-l{margin-top:0}
+.pm.pm-haut.pm-co{display:grid;grid-template-columns:minmax(0,1fr) auto auto;justify-items:end;align-items:center;gap:6px 0}
+.pm-haut.pm-co .pm-nom:not([hidden]){grid-column:1/-1;display:inline-flex;align-items:center;gap:4px;max-width:100%;margin:0;padding:4px 0 4px 8px;border:0;border-radius:6px;background:none;color:var(--on-bg);font:inherit;font-weight:800;font-size:.86rem;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pm-nom span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm-nom svg{flex:none;width:12px;height:12px;transition:transform .15s}
+.pm-ouv .pm-nom svg{transform:rotate(180deg)}
+.pm-nom:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.pm-haut.pm-co .pm-qn,.pm-haut.pm-co .pm-qui:not([hidden]),.pm-haut.pm-co .pm-tdb-l{display:none}
+.pm-haut.pm-co.pm-ouv .pm-qui:not([hidden]){display:flex;grid-column:2;grid-row:2}
+.pm-haut.pm-co.pm-ouv .pm-tdb-l{display:flex;grid-column:3;grid-row:2;margin-left:6px}}
+@media(prefers-reduced-motion:reduce){.pm-nom svg{transition:none}}
 /* Lucioles derrière le sapin de l'Avent : calque posé dans .adv-body, sur la case du sapin, au-dessus de l'image de décor
    et sous le dessin du sapin. Ajout pur : rien n'est retiré, rien ne capte les clics. */
 .adv-body{position:relative}
@@ -182,6 +194,16 @@
   qui.type = "button"; qui.className = "pm-qui"; qui.hidden = true;
   qui.innerHTML = '<span class="pm-qn"></span><span class="pm-qd"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 0-13.7-5.6L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M4 12a8 8 0 0 0 13.7 5.6L20 15.5"/><path d="M20 20v-4.5h-4.5"/></svg>Déconnexion</span>';
   haut.appendChild(qui);
+  // Téléphone et tablette : le pseudo s'affiche sous le jeton, dans un bouton qui déplie « Déconnexion » (et « Tableau de bord »,
+  // posé par stats.js juste après .pm-qui). Sur ordinateur ce bouton n'est pas affiché, le pseudo reste dans .pm-qui.
+  const nom = document.createElement("button");
+  nom.type = "button"; nom.className = "pm-nom"; nom.hidden = true; nom.setAttribute("aria-expanded", "false");
+  nom.innerHTML = '<span></span><svg viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg>';
+  haut.insertBefore(nom, qui);
+  const plier = o => { haut.classList.toggle("pm-ouv", o); nom.setAttribute("aria-expanded", String(o)); };
+  nom.addEventListener("click", () => plier(!haut.classList.contains("pm-ouv")));
+  document.addEventListener("click", e => { if (haut.classList.contains("pm-ouv") && !haut.contains(e.target)) plier(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && haut.classList.contains("pm-ouv")) { plier(false); if (haut.contains(document.activeElement)) nom.focus(); } });
   // Joueur connecté : son meeple remplace le dessin de la pastille (l'image d'origine revient à la déconnexion).
   let vu = "";
   const portrait = i => {
@@ -192,7 +214,18 @@
     if (!cle) return retirer();
     try { window.PharmacoAcces.dessin(i.avatar, i.brigade).then(svg => { if (vu !== cle) return; retirer(); f.insertAdjacentHTML("beforeend", '<span class="pm-moi">' + svg + "</span>"); f.classList.add("moi"); }).catch(() => { vu = ""; }); } catch (e) { vu = ""; }
   };
-  const joueur = () => { let i = null; try { i = window.PharmacoAcces && window.PharmacoAcces.identite(); } catch (e) {} qui.hidden = !i; haut.classList.toggle("pm-co", !!i); const lien = haut.querySelector("a"); if (lien) { if (i) lien.setAttribute("aria-label", "Pharmacomeeple : votre fiche et votre brigade"); else lien.removeAttribute("aria-label"); } if (i) { qui.querySelector(".pm-qn").textContent = i.pseudo; qui.setAttribute("aria-label", "Vous jouez en tant que " + i.pseudo + " : déconnexion"); } portrait(i); };
+  // Disposition serrée (.pm-co, téléphone et tablette) : seulement pour un joueur dont l'appel « Créez votre profil » est éteint.
+  // Tant que l'appel reste dans le lien (joueur connecté sans fiche), la rangée ordinaire le garde lisible avec le pseudo.
+  const joueur = () => {
+    let i = null; try { i = window.PharmacoAcces && window.PharmacoAcces.identite(); } catch (e) {}
+    eteindre();
+    const serre = !!i && !haut.querySelector(".pm-go"), lien = haut.querySelector("a");
+    qui.hidden = !i; nom.hidden = !serre; haut.classList.toggle("pm-co", serre);
+    if (!serre) plier(false); else { nom.firstChild.textContent = i.pseudo; nom.setAttribute("aria-label", i.pseudo + " : afficher ou masquer la déconnexion"); }
+    if (lien) { if (serre) lien.setAttribute("aria-label", "Pharmacomeeple : votre fiche et votre brigade"); else lien.removeAttribute("aria-label"); }
+    if (i) { qui.querySelector(".pm-qn").textContent = i.pseudo; qui.setAttribute("aria-label", "Vous jouez en tant que " + i.pseudo + " : déconnexion"); }
+    portrait(i);
+  };
   qui.addEventListener("click", () => { try { window.PharmacoAcces.oublier(); } catch (e) {} location.reload(); });
   window.addEventListener("pharmaco-joueur", joueur); [800, 3000].forEach(t => setTimeout(joueur, t));
   // Lucioles derrière le sapin : vingt points lumineux qui tombent en clignotant (douze sur téléphone, aucun en mouvement réduit).
