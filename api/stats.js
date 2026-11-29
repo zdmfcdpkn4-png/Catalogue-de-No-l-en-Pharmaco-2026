@@ -3,9 +3,10 @@
 //  1. Lecture des statistiques ({ admin, action: 'stats' }) : calculées à partir de ce que le magasin garde déjà
 //     (enigme.json : fiches et parties ; participants.json : la liste ; votes.json : le palmarès), et du journal des
 //     connexions s'il est allumé. Rien n'est écrit. Les statistiques nominatives ne sortent qu'avec le code d'administration.
-//  2. Journal des connexions ({ code, prenom?, journal: [...] }), envoyé par stats.js au plus une fois par appareil et par jour.
+//  2. Journal des connexions ({ code, prenom?, journal: [...] }), envoyé par stats.js en temps réel : à chaque connexion et à
+//     la première ouverture d'un module dans la journée (décision du 29 novembre, après le passage en Vercel Pro).
 //     ÉTEINT PAR DÉFAUT : sans la variable STATS_JOURNAL=1, la demande est refusée poliment sans aucune lecture ni écriture
-//     du magasin (offre gratuite de Vercel Blob : 2 000 écritures par mois, déjà très sollicitées par le concours).
+//     du magasin.
 //     Allumé, il garde un seul fichier, frequentation.json : par jour, pour chaque joueur identifié sur l'appareil, son nombre
 //     de connexions, les modules ouverts (oui ou non), le type d'appareil (téléphone ou ordinateur) et l'heure de sa
 //     dernière activité ; sans joueur identifié, des compteurs anonymes ; les heures de connexion, toujours sans nom.
@@ -129,9 +130,11 @@ function calculer(joueurs, liste, votes, journal, auj) {
   return sortie;
 }
 
-// Fusion d'un rapport d'appareil dans le journal. Rapport d'un joueur identifié : idempotent (maximum des connexions,
-// union des modules et des appareils, dernière activité la plus tardive). Rapport anonyme et heures : additionnés, et
-// seulement sur le rapport final d'une journée (f), que l'appareil n'envoie qu'une fois.
+// Fusion d'un rapport d'appareil dans le journal (temps réel : l'appareil envoie l'état de sa journée et ce qui a changé
+// depuis son dernier envoi réussi). Joueur identifié : idempotent (maximum des connexions, union des modules et des
+// appareils, dernière activité la plus tardive). Appareil sans joueur identifié et heures de connexion : seuls les
+// changements sont additionnés (dc nouvelles connexions, dm modules ouverts pour la première fois du jour, dh nouvelles
+// heures, n première fois du jour pour cet appareil).
 function fusionner(journal, cle, R) {
   for (const r of R) {
     const e = journal[r.j] || (journal[r.j] = {});
@@ -141,16 +144,15 @@ function fusionner(journal, cle, R) {
       x.m = MODULES.filter(m => x.m.includes(m) || r.m.includes(m));
       x.a = ['t', 'o'].filter(a => x.a.includes(a) || r.a === a).join('');
       x.h = Math.max(x.h || 0, r.h || 0);
+    } else {
+      const an = e.an || (e.an = { c: 0, m: MODULES.map(() => 0), a: [0, 0] });
+      an.c += r.dc;
+      MODULES.forEach((m, i) => { if (r.dm.includes(m)) an.m[i]++; });
+      if (r.n) an.a[r.a === 't' ? 0 : 1]++;
     }
-    if (r.f) {
-      if (!cle) {
-        const an = e.an || (e.an = { c: 0, m: MODULES.map(() => 0), a: [0, 0] });
-        an.c += r.c;
-        MODULES.forEach((m, i) => { if (r.m.includes(m)) an.m[i]++; });
-        an.a[r.a === 't' ? 0 : 1]++;
-      }
+    if (r.dh.length) {
       const hs = e.hs || (e.hs = new Array(24).fill(0));
-      r.hs.forEach(h => { hs[h]++; });
+      r.dh.forEach(h => { hs[h]++; });
     }
   }
 }
@@ -159,15 +161,16 @@ function fusionner(journal, cle, R) {
 function rapports(L, auj) {
   if (!Array.isArray(L) || !L.length || L.length > 8) return null;
   const R = [];
+  const heures = v => (Array.isArray(v) ? [...new Set(v.filter(h => Number.isInteger(h) && h >= 0 && h < 24))] : []);
+  const modules = v => (Array.isArray(v) ? MODULES.filter(x => v.includes(x)) : []);
   for (const r of L) {
     if (!r || typeof r !== 'object' || typeof r.j !== 'string' || !JOUR.test(r.j)) return null;
     const ec = ecart(r.j, auj);
     if (ec < 0 || ec > 10) continue; // trop ancien ou dans le futur : ignoré
     const c = Number.isInteger(r.c) ? Math.min(Math.max(r.c, 1), 50) : 1;
-    const m = Array.isArray(r.m) ? MODULES.filter(x => r.m.includes(x)) : [];
-    const hs = Array.isArray(r.hs) ? [...new Set(r.hs.filter(h => Number.isInteger(h) && h >= 0 && h < 24))].slice(0, 24) : [];
+    const dc = Number.isInteger(r.dc) ? Math.min(Math.max(r.dc, 0), 50) : 0;
     const h = Number.isFinite(r.h) && jourDe(r.h) === r.j ? r.h : 0;
-    R.push({ j: r.j, c, m, a: r.a === 't' ? 't' : 'o', hs, h, f: r.f === true });
+    R.push({ j: r.j, c, m: modules(r.m), a: r.a === 't' ? 't' : 'o', h, dc, dm: modules(r.dm), dh: heures(r.dh), n: r.n === true });
   }
   return R;
 }

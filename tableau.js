@@ -112,17 +112,17 @@
       JJ.forEach(x => { for (const k in x.modules) M[k] = (M[k] || 0) + x.modules[k]; A.t += x.appareils.t; A.o += x.appareils.o; x.heures.forEach((v, i) => { HS[i] += v; }); });
       const mm = Math.max(1, ...Object.values(M));
       s += '<div class="tdb-grille deux">'
-        + sec("Connexions par jour", pl(tot, "connexion", "connexions") + " depuis l'allumage du journal. Le détail d'une journée arrive avec la première visite du lendemain.",
+        + sec("Connexions par jour", pl(tot, "connexion", "connexions") + " depuis l'allumage du journal, en temps réel.",
           barres(JJ, x => x.connexions, x => court(x.d), x => "<b>" + date(x.d) + "</b><br>" + pl(x.connexions, "connexion", "connexions") + "<br>" + pl(x.joueurs, "joueur identifié", "joueurs identifiés") + (x.anonymes ? "<br>" + x.anonymes + " sans joueur identifié" : ""), x => date(x.d) + " : " + x.connexions + " connexions, " + x.joueurs + " joueurs"))
         + sec("Modules les plus utilisés", "Joueurs-jours ayant ouvert chaque module.",
           lignes(Object.keys(MODULES).map(k => ({ k, n: M[k] || 0 })).sort((a, b) => b.n - a.n).map(x => ({ l: MODULES[x.k], p: x.n / mm * 100, v: x.n })))
           + '<p class="tdb-note" style="margin-top:10px">Appareils : ' + pc(A.t, A.t + A.o) + "\u00A0% téléphone, " + pc(A.o, A.t + A.o) + "\u00A0% ordinateur (" + (A.t + A.o) + " joueurs-jours).</p>")
         + "</div>"
-        + sec("Heures de connexion", "Sans nom, heure de Paris.", barres(HS.map((v, i) => ({ i, v })), x => x.v, x => x.i + "h", x => "<b>" + x.i + " h</b><br>" + pl(x.v, "connexion", "connexions"), x => x.i + " heures : " + x.v));
+        + sec("Heures de connexion", "Appareils connectés à chaque heure (une fois par heure et par jour), sans nom, heure de Paris.", barres(HS.map((v, i) => ({ i, v })), x => x.v, x => x.i + "h", x => "<b>" + x.i + " h</b><br>" + pl(x.v, "connexion", "connexions"), x => x.i + " heures : " + x.v));
     } else {
       s += sec("Connexions et modules", "", '<p class="tdb-off">' + (D.journal && D.journal.allume
-        ? "Journal allumé, aucune journée reçue pour l'instant : le détail d'une journée arrive avec la première visite du lendemain."
-        : "Journal des connexions éteint : l'offre gratuite de Vercel Blob limite les écritures. Pour l'allumer (offre payante conseillée), ajouter la variable STATS_JOURNAL=1 au projet Vercel. Il ne compte qu'à partir de son allumage.") + "</p>");
+        ? "Journal allumé, aucune connexion reçue pour l'instant."
+        : "Journal des connexions éteint. Pour l'allumer, ajouter la variable STATS_JOURNAL=1 au projet Vercel, puis redéployer. Il ne compte qu'à partir de son allumage.") + "</p>");
     }
 
     // Activité du concours, calculée sur ce que le serveur garde déjà.

@@ -3,11 +3,12 @@
       (témoin pm-tdb dans le navigateur ; le code lui-même n'est jamais gardé). L'adresse #tableau-de-bord ouvre le tableau
       sur n'importe quel appareil, code exigé. Le tableau (tableau.js) n'est chargé qu'à l'ouverture ; le serveur
       (api/stats.js) refuse tout sans le code d'administration.
-   2. Le journal des connexions, au plus une demande par appareil et par jour, et seulement sur un appareil qui connaît
-      le code d'équipe. Le serveur l'ignore tant que STATS_JOURNAL n'est pas allumé ; l'appareil le note et se tait jusqu'au
-      lendemain. Gardé sur l'appareil : par jour, le nombre de connexions (arrivée, ou retour après 30 minutes d'absence),
-      les modules ouverts, le type d'appareil, les heures de connexion et l'heure de la dernière activité. Le détail d'une
-      journée part avec la première visite du lendemain ; l'arrivée du jour part tout de suite.
+   2. Le journal des connexions, en temps réel (décision du 29 novembre, après le passage en Vercel Pro), seulement sur un
+      appareil qui connaît le code d'équipe : une demande à chaque connexion (arrivée, ou retour après 30 minutes d'absence)
+      et à la première ouverture d'un module dans la journée, les changements proches regroupés (2,5 s), 40 au plus par jour.
+      Gardé sur l'appareil : par jour, le nombre de connexions, les modules ouverts, le type d'appareil, les heures de
+      connexion et l'heure de la dernière activité ; seul ce qui a changé depuis le dernier envoi réussi repart. Le serveur
+      l'ignore tant que STATS_JOURNAL n'est pas allumé ; l'appareil oublie alors ses journées et se tait jusqu'au lendemain.
    Sans ce fichier, ou si le serveur ne répond pas, rien ne change pour les joueurs. */
 (() => {
   const API = "/api/stats", CLE = "pm-stats", TEMOIN = "pm-tdb", SESSION = "pm-stats-vu", PAUSE = 30 * 60e3;
@@ -50,38 +51,47 @@
   /* ---------- Journal des connexions ---------- */
   const moi = () => { const m = lire(KEY_JOUEUR, {}); return { code: typeof m.code === "string" ? m.code : "", prenom: typeof m.prenom === "string" ? m.prenom : "" }; };
   // Les journées gardées, rangées par joueur ("" : appareil sans joueur identifié), pour qu'un poste partagé ne mélange pas deux personnes.
+  // Chaque journée : c connexions, m modules, hs heures de connexion, h dernière activité, a appareil ; e : ce qui a déjà été envoyé.
   let S = lire(CLE, {});
   if (!S || typeof S !== "object") S = {};
   S.d = S.d && typeof S.d === "object" ? S.d : {};
   const auj = ceJour();
   for (const k of Object.keys(S.d)) { const [j] = k.split("|"); if (j < auj && (Date.parse(auj) - Date.parse(j)) / 864e5 > 8) delete S.d[k]; } // au-delà de 8 jours : oublié
   const garder = () => ecrire(CLE, S);
+  const appareil = () => { try { return matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 820 ? "t" : "o"; } catch (e) { return "o"; } };
+  let envoi = 0;
+  const plusTard = () => { if (S.off === ceJour()) return; clearTimeout(envoi); envoi = setTimeout(envoyer, 2500); }; // les changements proches partent ensemble
+  // La journée du joueur mémorisé ; un joueur qui s'identifie en cours de visite y entre avec une connexion.
   const fiche = () => {
     const k = ceJour() + "|" + moi().prenom;
-    return S.d[k] || (S.d[k] = { c: 0, m: [], hs: [], h: 0, a: "" });
+    if (!S.d[k]) S.d[k] = { c: 1, m: [], hs: [heure()], h: Date.now(), a: appareil(), e: { c: 0, m: [], hs: [], a: false } };
+    return S.d[k];
   };
-  const appareil = () => { try { return matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 820 ? "t" : "o"; } catch (e) { return "o"; } };
   const noter = module => {
     const f = fiche();
-    if (module && !f.m.includes(module)) f.m.push(module);
-    f.h = Date.now(); f.a = f.a || appareil();
+    if (module && !f.m.includes(module)) { f.m.push(module); plusTard(); }
+    f.h = Date.now();
     garder();
   };
   // Connexion : nouvel onglet, ou retour après 30 minutes sans activité.
-  const connexion = () => {
-    let vu = 0;
-    try { vu = Number(sessionStorage.getItem(SESSION)) || 0; } catch (e) {}
+  let vu = 0;
+  try { vu = Number(sessionStorage.getItem(SESSION)) || 0; } catch (e) {}
+  const connexion = premiere => {
     const t = Date.now();
-    if (!vu || t - vu > PAUSE) { const f = fiche(); f.c++; const h = heure(); if (!f.hs.includes(h)) f.hs.push(h); garder(); }
-    try { sessionStorage.setItem(SESSION, String(t)); } catch (e) {}
+    if (premiere ? vu && t - vu <= PAUSE : t - vu <= PAUSE) { vu = t; try { sessionStorage.setItem(SESSION, String(t)); } catch (e) {} return; }
+    const neuve = !S.d[ceJour() + "|" + moi().prenom], f = fiche();
+    if (!neuve) { f.c++; const h = heure(); if (!f.hs.includes(h)) f.hs.push(h); }
+    vu = t; try { sessionStorage.setItem(SESSION, String(t)); } catch (e) {}
+    garder(); plusTard();
   };
   const route = () => {
     const h = location.hash;
     return h === "#sapin" ? "sapin" : h === "#pharmacogames" || h === "#pharmacomeeple" ? "pharmacogames" : h === "#vote" ? "palmares" : h === "#tableau-de-bord" ? "" : "catalogue";
   };
-  connexion(); noter(route());
+  connexion(true); noter(route());
   window.addEventListener("hashchange", () => { connexion(); noter(route()); });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) connexion(); });
+  window.addEventListener("pharmaco-joueur", () => noter(route())); // enigme.js : un joueur vient de s'identifier (ou de se déconnecter)
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) connexion(); else if (envoi) { clearTimeout(envoi); envoyer(); } });
   // Podcast : un appui sur son bouton de lecture. Enquête : son bloc vu à l'écran.
   document.addEventListener("click", e => { if (e.target && e.target.closest && e.target.closest(".pc-go")) noter("podcast"); }, true);
   let regard = 0;
@@ -92,34 +102,45 @@
       const el = document.getElementById("egEnquete");
       if (!el || el.hidden) return;
       const r = el.getBoundingClientRect();
-      if (r.top < innerHeight * 0.8 && r.bottom > innerHeight * 0.2 && !fiche().m.includes("enquete")) noter("enquete");
+      if (r.top < innerHeight * 0.8 && r.bottom > innerHeight * 0.2) noter("enquete");
     }, 800);
   }, { passive: true });
 
-  // Envoi : au plus une demande par jour et par appareil ; rien sans code d'équipe ; silence jusqu'au lendemain si le journal est éteint.
-  const envoyer = () => {
-    const { code, prenom } = moi();
-    if (!code || S.envoi === auj) return;
+  // Envoi : ce qui a changé depuis le dernier envoi réussi, journées du joueur mémorisé seulement, rien sans code d'équipe.
+  // Si le journal est éteint côté serveur, l'appareil oublie ses journées et se tait jusqu'au lendemain.
+  let enCours = false;
+  function envoyer() {
+    envoi = 0;
+    const { code, prenom } = moi(), jour = ceJour();
+    if (!code || enCours || S.off === jour) return;
+    S.n = S.n && S.n.j === jour ? S.n : { j: jour, n: 0 };
+    if (S.n.n >= 40) return; // garde-fou : 40 envois par jour et par appareil au plus
     const L = [];
     for (const [k, f] of Object.entries(S.d)) {
-      const [j, p] = k.split("|");
+      const [j, p] = k.split("|"), e = f.e || (f.e = { c: 0, m: [], hs: [], a: false });
       if (p !== prenom) continue; // les journées d'un autre joueur du poste partiront avec lui
-      if (j < auj && !f.fin) L.push({ j, c: f.c || 1, m: f.m, a: f.a || "o", hs: f.hs, h: f.h, f: true, k });
-      else if (j === auj && prenom) L.push({ j, c: f.c || 1, m: f.m, a: f.a || "o", hs: [], h: f.h, k }); // l'arrivée du jour (joueur identifié seulement)
+      const dm = f.m.filter(x => !e.m.includes(x)), dh = f.hs.filter(x => !e.hs.includes(x)), dc = Math.max(0, f.c - e.c);
+      if (!dc && !dm.length && !dh.length && e.a) continue;
+      L.push({ k, r: { j, c: f.c, m: f.m.slice(), a: f.a || "o", h: f.h, dc, dm, dh, n: !e.a }, avant: e, snap: { c: f.c, m: f.m.slice(), hs: f.hs.slice(), a: true } });
     }
     if (!L.length) return;
-    S.envoi = auj; garder(); // une seule tentative par jour, même en cas d'échec réseau
-    const corps = { code, journal: L.slice(-8).map(({ k, ...r }) => r) };
+    const lot = L.slice(-8);
+    // Marqué envoyé avant de partir : une page qui se ferme pendant l'envoi ne laisse pas la suivante le renvoyer (double compte).
+    // En cas d'échec, l'ancien état revient et les changements repartiront au tour suivant.
+    lot.forEach(x => { S.d[x.k].e = x.snap; });
+    S.n.n++; garder(); enCours = true;
+    const annuler = () => { enCours = false; lot.forEach(x => { if (S.d[x.k] && S.d[x.k].e === x.snap) S.d[x.k].e = x.avant; }); garder(); };
+    const corps = { code, journal: lot.map(x => x.r) };
     if (prenom) corps.prenom = prenom;
     try {
       fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps), keepalive: true })
         .then(r => (r.ok ? r.json() : null))
         .then(j => {
-          if (!j) return;
-          if (j.journal === false) { S.d = {}; garder(); return; } // journal éteint : rien n'est gardé sur l'appareil
-          if (j.ok) { L.forEach(r => { if (r.f && S.d[r.k]) S.d[r.k].fin = true; }); garder(); }
-        }, () => {});
-    } catch (e) {}
-  };
-  setTimeout(envoyer, 4000); // après le chargement de la page, pour ne rien ralentir
+          if (!j || !(j.ok || j.journal === false)) return annuler();
+          enCours = false;
+          if (j.journal === false) { S.d = {}; S.off = jour; garder(); return; }
+          plusTard(); // ce qui a changé pendant l'envoi part au tour suivant
+        }, annuler);
+    } catch (e) { annuler(); }
+  }
 })();
