@@ -162,6 +162,10 @@
 .tdb td.n,.tdb th.n{text-align:right}
 .tdb td .mini{width:26px;height:26px;display:inline-block;vertical-align:middle;margin-right:6px}
 .tdb td .mini svg{width:100%;height:100%}
+.tdb .tdb-joueurs th{white-space:normal;vertical-align:bottom;max-width:84px}
+.tdb .tdb-joueurs td,.tdb .tdb-joueurs th{padding:6px 6px}
+.tdb .tdb-joueurs .qui{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1.2}
+.tdb .tdb-joueurs .qui small{color:var(--doux);font-size:11.5px}
 .tdb-outils{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px;font-size:13.5px}
 .tdb-puces{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
 .tdb-puces li{border:2px solid var(--v);border-radius:999px;padding:3px 10px;font-size:13px;background:#FFF8DC}
@@ -307,6 +311,7 @@
   const GROUPES = [["principal", "Principal"], ["restreint", "Restreint"], ["tous", "Les deux"]];
   const nbJours = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5) + 1;
   const dans = (d, P) => P && d >= P.a && d <= P.b;
+  const accord = (x, un, des) => (Math.abs(x) < 2 ? un : des); // valeurs décimales : singulier en dessous de 2 (« 1,5 joueur »)
   const moyenne = V => (V.length ? V.reduce((a, x) => a + x, 0) / V.length : null);
   const mediane = V => { if (!V.length) return null; const T = V.slice().sort((a, b) => a - b), m = T.length >> 1; return T.length % 2 ? T[m] : (T[m - 1] + T[m]) / 2; };
   const ecartType = V => { const m = moyenne(V); return V.length > 1 ? Math.sqrt(V.reduce((a, x) => a + (x - m) ** 2, 0) / (V.length - 1)) : null; };
@@ -430,12 +435,12 @@
     const libresT = F.reduce((a, f) => a + Object.values(f.libres || {}).reduce((x, y) => x + y, 0), 0);
     s += sec("📐", "Repères statistiques", "Sur la période et le groupe choisis. Médiane : la valeur du milieu, moins sensible aux extrêmes que la moyenne.",
       '<div class="tdb-reps">'
-      + repere("Taux d'activation", pc(actifs.length, inscritsFin) + " %", actifs.length + " actifs sur " + pl(inscritsFin, "inscrit", "inscrits"))
+      + repere("Taux d'activation", pc(actifs.length, inscritsFin) + " %", pl(actifs.length, "actif", "actifs") + " sur " + pl(inscritsFin, "inscrit", "inscrits"))
       + repere("Fidélité", pc(actifs.filter(f => f.m.presence >= 2).length, actifs.length) + " %", "des actifs venus au moins 2 jours")
       + repere("Jours de présence", dec(moyenne(presences), 1), "par actif en moyenne · médiane " + dec(mediane(presences), 1))
       + (journal ? repere("Connexions par joueur", dec(moyenne(cxs), 1), "moyenne · médiane " + dec(mediane(cxs), 1) + " · max " + (cxs.length ? Math.max(...cxs) : 0)) : "")
       + repere("Heure de pointe", heuresC[pointe] ? pointe + " h" : "–", heuresC[pointe] ? pl(heuresC[pointe], "action", "actions") + " du concours à cette heure" : "aucune action")
-      + repere("Jour le plus actif", top && top.moy ? JOURS_LONGS[top.w] : "–", top && top.moy ? dec(top.moy, 1) + " joueurs actifs en moyenne" : "pas assez de données")
+      + repere("Jour le plus actif", top && top.moy ? JOURS_LONGS[top.w] : "–", top && top.moy ? dec(top.moy, 1) + " " + accord(top.moy, "joueur actif", "joueurs actifs") + " en moyenne" : "pas assez de données")
       + repere("Temps de réponse", durees.length ? dec(mediane(durees), 1) + " s" : "–", durees.length ? "médiane sur " + pl(durees.length, "réponse", "réponses") + " aux questions" : "aucune réponse sur la période")
       + repere("Note moyenne aux jeux", notes.length ? dec(moyenne(notes), 1) + "<small>/10</small>" : "–", notes.length ? "écart-type " + dec(ecartType(notes), 1) + " · " + pl(notes.length, "partie", "parties") : "aucune partie notée")
       + repere("Participation par porte", QP.length ? Math.round(100 * partMoy) + " %" : "–", QP.length ? "des inscrits, en moyenne sur " + pl(QP.length, "porte", "portes") : "aucune porte sur la période")
@@ -458,7 +463,7 @@
         + "<details><summary>Voir en tableau</summary><div class=\"tdb-table\"><table><thead><tr><th>Jour</th><th class=\"n\">Actifs</th><th class=\"n\">Actions</th>" + (journal ? "<th class=\"n\">Connexions</th>" : "") + "<th class=\"n\">Inscriptions</th><th class=\"n\">Votes</th></tr></thead><tbody>"
         + PJ.slice().reverse().map(x => "<tr><td>" + jourSem(x.d) + " " + date(x.d) + '</td><td class="n">' + x.n + '</td><td class="n">' + x.actions + "</td>" + (journal ? '<td class="n">' + x.cx + "</td>" : "") + '<td class="n">' + x.ins + '</td><td class="n">' + x.votes + "</td></tr>").join("") + "</tbody></table></div></details>", i++)
       + sec("📅", "Rythme de la semaine", "Joueurs actifs en moyenne, par jour de la semaine.",
-        colonnes([1, 2, 3, 4, 5, 6, 0].map(w => { const x = parSem[w]; return { l: JOURS[w].replace(".", ""), v: Math.round(x.moy * 10) / 10, txt: dec(x.moy, 1), tip: "<b>" + JOURS_LONGS[w] + "</b><br>" + dec(x.moy, 1) + " actifs en moyenne" + (journal ? "<br>" + dec(x.cx, 1) + " connexions en moyenne" : "") + "<br>sur " + pl(x.jours, "jour", "jours") }; })), i++)
+        colonnes([1, 2, 3, 4, 5, 6, 0].map(w => { const x = parSem[w]; return { l: JOURS[w].replace(".", ""), v: Math.round(x.moy * 10) / 10, txt: dec(x.moy, 1), tip: "<b>" + JOURS_LONGS[w] + "</b><br>" + dec(x.moy, 1) + " " + accord(x.moy, "actif", "actifs") + " en moyenne" + (journal ? "<br>" + dec(x.cx, 1) + " " + accord(x.cx, "connexion", "connexions") + " en moyenne" : "") + "<br>sur " + pl(x.jours, "jour", "jours") }; })), i++)
       + "</div>";
 
     // Engagement, appareils, podium.
@@ -510,8 +515,8 @@
     lignesCsv = L.map(f => [f.nom, f.pseudo, f.gr, f.b === null || f.b === undefined ? "" : "Brigade " + (f.b + 1), f.inscrit ? jourDe(f.inscrit) : "", f.m.cx, f.m.joursCx, f.m.presence, f.m.actions, f.m.portes, dec(moyenne(f.m.notes), 1), dec(mediane(f.m.durees), 1), (f.gouttes || []).length, Object.values(f.libres || {}).reduce((a, x) => a + x, 0), f.derniere]);
     s += sec("👥", "Joueurs", "Sur la période (" + (P.a === P.b ? date(P.a) : date(P.a) + " – " + date(P.b)) + "), classés par " + cles[tri] + ". Gouttes et essais libres : totaux non datés. Données nominatives : à ne pas diffuser.",
       '<div class="tdb-outils"><label for="tdbTri">Trier par</label><select id="tdbTri">' + Object.keys(cles).filter(k => journal || k !== "connexions").map(k => '<option value="' + k + '"' + (k === tri ? " selected" : "") + ">" + cles[k] + "</option>").join("") + '</select><button class="tdb-btn disc petit" type="button" data-a="csv" title="Fichier nominatif : à garder pour vous">Exporter (CSV)</button></div>'
-      + '<div class="tdb-table"><table><thead><tr><th>#</th><th>Joueur</th><th>Pseudo</th>' + (S.tous ? "<th>Groupe</th>" : "") + (S.brigades ? "<th>Brigade</th>" : "") + "<th>Inscrit le</th>" + (journal ? '<th class="n">Connexions</th>' : "") + '<th class="n">Jours de présence</th><th class="n">Actions</th><th class="n">Portes</th><th class="n">Note moy.</th><th class="n">Réponse méd.</th><th class="n">Gouttes</th><th class="n">Essais libres</th><th>Dernière activité</th></tr></thead><tbody>'
-      + L.map((f, k) => "<tr" + (f.m.presence ? "" : ' class="inactif"') + "><td>" + (k + 1) + '</td><td><span class="mini">' + meeple(f) + "</span>" + h(f.nom) + (f.liste ? "" : ' <small title="Fiche hors liste">(hors liste)</small>') + "</td><td>" + h(f.pseudo) + "</td>" + (S.tous ? "<td>" + h(f.gr) + "</td>" : "") + (S.brigades ? "<td>" + (f.b === null || f.b === undefined ? "–" : "Brigade " + (f.b + 1)) + "</td>" : "") + "<td>" + (f.inscrit ? quand(f.inscrit) : "") + "</td>"
+      + '<div class="tdb-table"><table class="tdb-joueurs"><thead><tr><th>#</th><th>Joueur</th>' + (S.tous ? "<th>Groupe</th>" : "") + (S.brigades ? "<th>Brigade</th>" : "") + "<th>Inscrit le</th>" + (journal ? '<th class="n">Connexions</th>' : "") + '<th class="n">Jours de présence</th><th class="n">Actions</th><th class="n">Portes</th><th class="n">Note moy.</th><th class="n">Réponse méd.</th><th class="n">Gouttes</th><th class="n">Essais libres</th><th>Dernière activité</th></tr></thead><tbody>'
+      + L.map((f, k) => "<tr" + (f.m.presence ? "" : ' class="inactif"') + "><td>" + (k + 1) + '</td><td><span class="mini">' + meeple(f) + '</span><span class="qui">' + h(f.nom) + (f.liste ? "" : ' <small title="Fiche hors liste">(hors liste)</small>') + (f.pseudo && f.pseudo !== f.nom ? "<small>" + h(f.pseudo) + "</small>" : "") + "</span></td>" + (S.tous ? "<td>" + h(f.gr) + "</td>" : "") + (S.brigades ? "<td>" + (f.b === null || f.b === undefined ? "–" : "Brigade " + (f.b + 1)) + "</td>" : "") + "<td>" + (f.inscrit ? date(jourDe(f.inscrit)) : "") + "</td>"
         + (journal ? '<td class="n">' + f.m.cx + "</td>" : "") + '<td class="n">' + f.m.presence + '</td><td class="n">' + f.m.actions + '</td><td class="n">' + f.m.portes + '</td><td class="n">' + dec(moyenne(f.m.notes), 1) + '</td><td class="n">' + (f.m.durees.length ? dec(mediane(f.m.durees), 1) + " s" : "–") + '</td><td class="n">' + (f.gouttes || []).length + '</td><td class="n">' + Object.values(f.libres || {}).reduce((a, x) => a + x, 0) + "</td><td>" + (f.derniere ? date(f.derniere) : "jamais") + "</td></tr>").join("")
       + "</tbody></table></div>", i++);
 
@@ -549,8 +554,8 @@
     const B = [0, 1, 2, 3, 4].map(b => { const M = F.filter(f => f.b === b); return { b, membres: M.length, actifs: M.filter(f => f.m.presence).length, portes: M.reduce((a, f) => a + f.m.portes, 0), actions: M.reduce((a, f) => a + f.m.actions, 0) }; });
     const maxB = Math.max(1, ...B.map(b => b.membres));
     return sec("🛡️", "Brigades", "Membres, actifs et portes lancées par membre sur la période.",
-      '<div class="tdb-brig">' + B.map(b => '<div class="tdb-b"><span class="ec" style="background:' + BRIG[b.b] + '">' + (b.b + 1) + "</span><div><b>Brigade " + (b.b + 1) + '</b> <span class="ch">' + pl(b.membres, "membre", "membres") + " · " + b.actifs + " actifs</span>"
-        + '<div class="jauge"' + tip("<b>Brigade " + (b.b + 1) + "</b><br>" + b.actifs + " actifs sur " + b.membres + "<br>" + pl(b.actions, "action", "actions"), "Brigade " + (b.b + 1) + " : " + b.actifs + " actifs sur " + b.membres) + '><i style="width:' + pc(b.actifs, maxB) + "%;background:" + BRIG[b.b] + '"></i></div></div><div class="pt"><b>' + (b.membres ? dec(b.portes / b.membres, 1) : "0") + "</b>portes / membre</div></div>").join("") + "</div>", i);
+      '<div class="tdb-brig">' + B.map(b => '<div class="tdb-b"><span class="ec" style="background:' + BRIG[b.b] + '">' + (b.b + 1) + "</span><div><b>Brigade " + (b.b + 1) + '</b> <span class="ch">' + pl(b.membres, "membre", "membres") + " · " + pl(b.actifs, "actif", "actifs") + "</span>"
+        + '<div class="jauge"' + tip("<b>Brigade " + (b.b + 1) + "</b><br>" + pl(b.actifs, "actif", "actifs") + " sur " + b.membres + "<br>" + pl(b.actions, "action", "actions"), "Brigade " + (b.b + 1) + " : " + pl(b.actifs, "actif", "actifs") + " sur " + b.membres) + '><i style="width:' + pc(b.actifs, maxB) + "%;background:" + BRIG[b.b] + '"></i></div></div><div class="pt"><b>' + (b.membres ? dec(b.portes / b.membres, 1) : "0") + "</b>portes / membre</div></div>").join("") + "</div>", i);
   }
 
   // Podium : les trois premiers de la période par connexions (journal), sinon par jours de présence.
