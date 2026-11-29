@@ -692,6 +692,7 @@ function etat(B, joueurs, cle, jour, maintenant) {
     brigades: B.groupe ? [] : brigades(L, joueurs, j ? j.b : undefined, E && pointsEnq(E, voix(E, joueurs), jour)),
     enquete: E ? vueEnquete(E, joueurs, cle, jour, false) : undefined,
     groupe: B.groupe || undefined, // groupe restreint : classement individuel seul, ni brigade ni enquête
+    lie: B.groupe && j && estAussi(B, j.l) ? true : undefined, // groupe restreint : fiche principale qui y compte aussi (interrupteur de la page)
   };
 }
 
@@ -723,7 +724,7 @@ async function handler(req, res) {
   try {
     // Enquête à tirage : composée d'après la graine. Avant le 1er décembre réel, rien n'est tiré et l'enquête n'existe pas encore.
     const reservoir = B.enquete && B.enquete.reservoir ? B.enquete : null;
-    if (G) B = Object.assign({}, B, { groupe: true, enquete: undefined }); // groupe restreint : pas d'enquête
+    if (G) B = Object.assign({}, B, { groupe: true, aussi: G.aussi, enquete: undefined }); // groupe restreint : pas d'enquête
     else if (reservoir) {
       const simule = admin && typeof b.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.date);
       const graine = simule ? 'essai' : jour >= 1 ? await graineTirage() : null;

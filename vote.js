@@ -12,6 +12,9 @@
   let mem = {};
   try { mem = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { mem = {}; }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} };
+  // Interrupteur du groupe affiché (window.PharmacoGroupe, fourni par enigme.js) : pour la seule fiche qui compte dans les deux
+  // groupes, le palmarès suit le groupe choisi aux Pharmacogames (un vote par groupe). Pour tous les autres, rien ne change.
+  const codeVote = () => { try { const c = window.PharmacoGroupe && window.PharmacoGroupe.code(); if (c) return c; } catch (e) {} return mem.code; };
   let votes = [], aConfirmer = "", sec;
   // Liste fermée des participants : elle arrive du serveur avec le classement (code d'équipe exigé). Quand elle existe,
   // le prénom se choisit dans un menu ; sans liste, la saisie libre reste. Le prénom mémorisé vaut s'il est dans la liste.
@@ -117,6 +120,7 @@
     sec.innerHTML = '<p class="adv-back"><a class="go" href="#">Retour au catalogue</a></p>'
       + '<div class="adv-head"><h2 id="vote-t">Le palmarès <span>des jeux</span></h2>'
       + '<p class="adv-intro">Une voix par personne pour votre jeu préféré du catalogue. Le hall of fame classe les jeux, pas les joueurs.</p></div>'
+      + '<p class="pg-bascule" id="vtGrp" hidden></p>'
       + '<div class="vt-body"><div>'
       + '<form class="vt-panel" id="vtGate" novalidate><h3>Réservé à l\'équipe</h3>'
       + '<label for="vtCode">Code d\'équipe</label><input id="vtCode" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64" required>'
@@ -169,7 +173,7 @@
       const cle = norm(prenom) + "|" + jeu;
       btn.disabled = true;
       let r;
-      try { r = await call({ code: mem.code, prenom, jeu, remplacer: aConfirmer === cle }); } catch (err) { r = { status: 0, j: {} }; }
+      try { r = await call({ code: codeVote(), prenom, jeu, remplacer: aConfirmer === cle }); } catch (err) { r = { status: 0, j: {} }; }
       btn.disabled = false;
       if (r.status === 200) {
         mem.prenom = prenom; save();
@@ -194,6 +198,7 @@
     q("#vtJeu").addEventListener("change", () => { reset(); preview(); });
     q("#vtRefresh").addEventListener("click", () => load());
     window.addEventListener("hashchange", view);
+    window.addEventListener("pharmaco-groupe", () => { if (!sec.hidden) { q("#vtNom").innerHTML = ""; reset(); say("#vtMsg", "", ""); load(); } });
     view();
   }
 
@@ -230,10 +235,12 @@
   }
 
   async function load() {
-    if (!mem.code) return show(false);
+    const code = codeVote();
+    try { if (window.PharmacoGroupe) window.PharmacoGroupe.bascule(q("#vtGrp")); } catch (e) {}
+    if (!code) return show(false);
     let r;
-    try { r = await call({ code: mem.code }); } catch (e) { r = { status: 0, j: {} }; }
-    if (r.status === 401) { delete mem.code; save(); return show(false); }
+    try { r = await call({ code }); } catch (e) { r = { status: 0, j: {} }; }
+    if (r.status === 401) { if (code === mem.code) { delete mem.code; save(); } return show(false); }
     show(true);
     if (r.status !== 200) return say("#vtMsg", "Le classement ne répond pas. Réessayez dans un instant.", "err");
     votes = r.j.votes || [];
