@@ -157,15 +157,31 @@ h1 .l2{display:block;color:var(--title2);margin-top:.08em}
 
 /* ---------- Rayons ---------- */
 .rayon{display:flex;align-items:center;gap:14px;margin:44px 0 18px}
-.rayon .num{position:relative;flex:0 0 auto;display:grid;place-items:center;width:52px;height:66px;padding-top:18px;color:var(--on);font:800 1.55rem/1 var(--display)}
-.rayon .num::before,.rayon .num::after{content:"";position:absolute;inset:0;clip-path:polygon(50% 0,85% 42%,100% 68%,82% 100%,18% 100%,0 68%,15% 42%);border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:var(--line)}
-.rayon .num::after{inset:4px 4px 3px;background:var(--c)}
-.rayon .num b{position:relative;z-index:1;font:inherit}
+.rayon .num{flex:0 0 auto;display:block;width:60px;height:76px}
+.rayon .num svg{display:block;width:100%;height:100%;overflow:visible}
+.rayon .num text{font:800 25px/1 var(--display)}
 .rayon h2{margin:0;font-weight:800;font-size:1.55rem;line-height:1.1;text-wrap:balance}
 .rayon h2 small{display:block;margin-top:5px;font:600 .72rem var(--mono);letter-spacing:.06em;text-transform:uppercase;opacity:.85}
 
 /* ---------- Plaquettes ---------- */
 .grid{display:grid;grid-template-columns:1fr;gap:24px}
+/* Vue réduite (téléphone seulement) : deux vignettes par ligne, l'essentiel de la fiche ; un appui sur le nom rouvre la fiche détaillée. */
+.vuebtn{display:none;align-items:center;gap:7px;font:800 .84rem var(--display);border:2.5px solid var(--line);border-radius:999px;padding:6px 13px;background:var(--surface);color:var(--on-surface);cursor:pointer}
+.vuebtn svg{width:16px;height:16px;flex:0 0 auto}
+@media(max-width:699px){
+  .vuebtn{display:inline-flex}
+  .mini .grid{grid-template-columns:1fr 1fr;gap:10px}
+  .mini .card{padding:8px 8px 10px;border-radius:14px;border-width:2.5px;box-shadow:3px 3px 0 var(--shadow)}
+  .mini .card:hover{transform:none;box-shadow:3px 3px 0 var(--shadow)}
+  .mini .cap{margin-bottom:6px;font-size:.54rem}.mini .cap .form{display:none}
+  .mini .dome{height:104px;border-radius:22px}.mini .dome img{max-height:90px;max-width:80%}
+  .mini .rxbtn{right:5px;bottom:5px;padding:0;width:38px;height:38px;justify-content:center}.mini .rxbtn span:last-child{display:none}
+  .mini .perfo,.mini .aw,.mini .tags,.mini .notice,.mini .comp,.mini .dose,.mini details,.mini .pub{display:none}
+  .mini .body{flex:1;gap:6px;padding-top:8px}
+  .mini .body h3{font-size:.98rem;line-height:1.12;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.24em;cursor:pointer}
+  .mini .keys{gap:3px 8px}.mini .keys li{font-size:.72rem;gap:3px}.mini .keys svg{width:15px;height:15px}
+  .mini .price{margin-top:auto;padding-top:6px;gap:2px 6px}.mini .price svg,.mini .price .rng,.mini .price .lvl{display:none}.mini .price .exact{font-size:.8rem;font-weight:800}
+}
 @media(min-width:700px){.grid{grid-template-columns:1fr 1fr}}
 @media(min-width:1060px){.grid{grid-template-columns:1fr 1fr 1fr}}
 .card{position:relative;display:flex;flex-direction:column;min-width:0;padding:12px 14px 14px;color:var(--on-surface);background:linear-gradient(135deg,var(--foil-a),var(--foil-b) 52%,var(--foil-a));border:3px solid var(--line);border-radius:18px;box-shadow:6px 6px 0 var(--shadow);scroll-margin-top:96px;transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s cubic-bezier(.2,.8,.2,1)}
@@ -637,7 +653,7 @@ footer{padding:26px 0 34px;font-size:.86rem}
     <select id="dispo" aria-label="Disponibilité"><option value="">Toute dispo.</option><option value="s">En stock</option><option value="p">Précommande ou sortie imminente</option></select>
     <select id="sort" aria-label="Tri"><option value="cat">Tri : catalogue</option><option value="ix">Dose de plaisir</option><option value="pa">Prix croissant</option><option value="pd">Prix décroissant</option><option value="wd">Du plus concentré au plus léger</option></select>
   </div>
-  <div class="tools"><span id="count" aria-live="polite"></span><span><button class="linkbtn" id="reset" type="button">Tout réafficher</button> · <button class="linkbtn" id="toggleAll" type="button">Déplier les notices</button></span></div>
+  <div class="tools"><span id="count" aria-live="polite"></span><span><button class="linkbtn" id="reset" type="button">Tout réafficher</button> · <button class="linkbtn" id="toggleAll" type="button">Déplier les notices</button></span><button class="vuebtn" id="vue" type="button" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg><span>Vue réduite</span></button></div>
   <div id="list"></div>
 
   <section class="leaflet" id="notice">
@@ -730,6 +746,17 @@ function petals(n,r0,len,seed,cols){
     h+='<path transform="rotate('+f(a)+') translate(0 '+f(-r0)+')" d="M0 0C'+f(-w*.15)+' '+f(-Lg*.3)+' '+f(-w)+' '+f(-Lg*.52)+' '+f(-w)+' '+f(-Lg*.76)+'A'+f(w)+' '+f(w)+' 0 0 1 '+f(w)+' '+f(-Lg*.76)+'C'+f(w)+' '+f(-Lg*.52)+' '+f(w*.15)+' '+f(-Lg*.3)+' 0 0Z" fill="'+c+'"/>'}
   return h;
 }
+/* Goutte numérotée d'un rayon : volume à la manière du sapin (ombre portée, reflet, modelé), une couleur de l'unité par numéro. */
+const GOUTTES=[["#ECD567","#26076D"],["#E5B4D9","#26076D"],["#B79BFF","#26076D"],["#26076D","#ECD567"],["#FFFBF2","#26076D"]];
+function goutte(r){
+  const [c,on]=GOUTTES[r%GOUTTES.length],D="M28 4C22 16 6 33 6 47A22 22 0 0 0 50 47C50 33 34 16 28 4Z",k="gt"+r;
+  return '<svg viewBox="0 0 60 76"><clipPath id="'+k+'"><path d="'+D+'"/></clipPath>'
+    +'<path d="'+D+'" transform="translate(5 5)" fill="#26076D"/><path d="'+D+'" fill="'+c+'"/>'
+    +'<g clip-path="url(#'+k+')"><path d="'+D+'" fill="'+(on==="#ECD567"?"#fff":"#26076D")+'" fill-opacity="'+(on==="#ECD567"?.22:.24)+'"/><path d="'+D+'" transform="translate(-5 -6)" fill="'+c+'"/></g>'
+    +'<path d="'+D+'" fill="none" stroke="#26076D" stroke-width="4" stroke-linejoin="round"/>'
+    +'<path d="M15.5 36q-4.5 8-.5 16" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" opacity=".9"/><circle cx="20" cy="29.5" r="1.9" fill="#fff" opacity=".9"/>'
+    +'<text x="29" y="57" text-anchor="middle" fill="'+on+'">'+(r+1)+'</text></svg>';
+}
 function players(g){return g.jd||(g.j[0]===g.j[1]?g.j[0]+" joueurs":g.j[0]+" à "+g.j[1]+" joueurs")}
 function conc(g){
   const p=[];if(g.w)p.push("Concentration "+g.w+"/5");if(g.g)p.push("BGG "+g.g+"/10");if(g.bm)p.push("note "+g.bm+"/5");
@@ -818,7 +845,7 @@ function render(){
   else if(s==="cat"){let key="";
     L.forEach(g=>{const k=g.c+g.r;
       if(k!==key){if(key)h+="</div>";key=k;const c=CATS[g.c];
-        h+='<div class="rayon" style="--c:var(--c'+c.v+');--on:var(--on'+c.v+')"><span class="num" aria-hidden="true"><b>'+(g.r+1)+'</b></span><h2>'+esc(RAYONS[g.c][g.r])+'<small>'+c.f+' · '+c.n+' · rayon '+(g.r+1)+'</small></h2></div><div class="grid">'}
+        h+='<div class="rayon" style="--c:var(--c'+c.v+');--on:var(--on'+c.v+')"><span class="num" aria-hidden="true">'+goutte(g.r)+'</span><h2>'+esc(RAYONS[g.c][g.r])+'<small>'+c.f+' · '+c.n+' · rayon '+(g.r+1)+'</small></h2></div><div class="grid">'}
       h+=card(g)});h+="</div>";
   }else h='<div class="grid" style="margin-top:20px">'+L.map(card).join("")+'</div>';
   $("#list").innerHTML=h;
@@ -1302,8 +1329,11 @@ function openBag(){
 }
 /* « Voir la plaquette » montre toujours la fiche : si une autre page est ouverte (sapin, palmarès, Pharmacogames), on revient d'abord
    au catalogue en vidant l'ancre ; si la fiche n'est pas dans la liste affichée, on ouvre son onglet, filtres remis à zéro. */
+/* Vue réduite : choix gardé sur l'appareil ; sans effet au-delà de 699 px (voir la feuille de style). */
+function vue(on){document.body.classList.toggle("mini",on);$("#vue").setAttribute("aria-pressed",on);$("#vue").lastElementChild.textContent=on?"Vue détaillée":"Vue réduite";try{localStorage.setItem("pharmacopee-vue",on?"mini":"")}catch(e){}}
 function goTo(id){
   const g=G.find(x=>x.id===id),ref="jeu-"+String(id).padStart(3,"0");if(!g)return;
+  if(document.body.classList.contains("mini"))vue(false);
   const aller=()=>{let el=document.getElementById(ref);if(!el){Object.assign(S,DEF,{cat:g.c});render();rxBar();el=document.getElementById(ref)}if(!el)return;el.querySelector("details").open=true;el.scrollIntoView({block:"start"});el.classList.remove("hit");void el.offsetWidth;el.classList.add("hit")};
   if($("main").hidden){window.addEventListener("hashchange",()=>setTimeout(aller,0),{once:true});location.hash=""}else aller();
 }
@@ -1318,6 +1348,9 @@ function start(saved){
   $("#presets").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;const on=S.preset===b.dataset.p&&!S.rx;Object.assign(S,DEF,{cat:S.cat,preset:on?"":b.dataset.p});render();rxBar();if(!on)$(".bar").scrollIntoView({block:"start"})});
   ["q","budget","players","profil","dispo","sort"].forEach(id=>$("#"+id).addEventListener("input",e=>{S[id]=e.target.value;render()}));
   $("#reset").addEventListener("click",()=>{Object.assign(S,DEF,{cat:"T"});render();rxBar()});
+  try{if(localStorage.getItem("pharmacopee-vue")==="mini")vue(true)}catch(e){}
+  $("#vue").addEventListener("click",()=>vue(!document.body.classList.contains("mini")));
+  $("#list").addEventListener("click",e=>{const h=e.target.closest(".card h3");if(h&&document.body.classList.contains("mini")&&matchMedia("(max-width:699px)").matches)goTo(+h.closest(".card").id.slice(4))});
   $("#toggleAll").addEventListener("click",()=>{allOpen=!allOpen;document.querySelectorAll("#list details").forEach(d=>d.open=allOpen);$("#toggleAll").textContent=allOpen?"Replier les notices":"Déplier les notices"});
   $("#bag").addEventListener("click",openBag);
   $("#avTree").addEventListener("click",e=>{const g=e.target.closest(".dp");if(g)avOpen(+g.dataset.d)});
