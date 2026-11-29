@@ -101,7 +101,7 @@
       if (!mem.code || !mem.prenom || !Number.isInteger(jour)) return vide;
       let r;
       try { r = await call({ code: mem.code, prenom: mem.prenom }); } catch (e) { return vide; }
-      if (r.status !== 200 || !r.j.profil || r.j.profil.b === undefined) return vide;
+      if (r.status !== 200 || !r.j.profil || (r.j.profil.b === undefined && !r.j.groupe)) return vide; // groupe restreint : identifié, sans enquête
       const Q = r.j.enquete, C = [], date = "2026-12-" + String(jour).padStart(2, "0");
       if (!Q || !Array.isArray(Q.enigmes)) return { identifie: true, cartes: C };
       const nom = id => ((Q.fiches || []).find(f => f.id === id) || {}).nom || "";
@@ -138,7 +138,7 @@
       try { r = await call({ code: String(code || "").trim() }); } catch (e) { return { erreur: "serveur" }; }
       if (r.status === 401 || r.j.relecture) return { erreur: "code" };
       if (r.status !== 200) return { erreur: "serveur" };
-      return { joueurs: (r.j.classement || []).filter(x => Array.isArray(x.a) && x.b !== undefined).map(x => ({ pseudo: x.p, avatar: x.a, brigade: x.b })).sort((x, y) => x.pseudo.localeCompare(y.pseudo, "fr")) };
+      return { joueurs: (r.j.classement || []).filter(x => Array.isArray(x.a) && (x.b !== undefined || r.j.groupe)).map(x => ({ pseudo: x.p, avatar: x.a, brigade: x.b })).sort((x, y) => x.pseudo.localeCompare(y.pseudo, "fr")) };
     },
     choisir(code, pseudo) {
       if (!code || !pseudo) return null;
@@ -561,7 +561,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     sec.setAttribute("aria-labelledby", "pharmacogames-t");
     sec.innerHTML = '<p class="adv-back"><a class="go" href="#">Retour au catalogue</a></p>'
       + '<div class="adv-head"><h2 id="pharmacogames-t">Pharmacogames <span>de Noël</span></h2>'
-      + '<p class="adv-intro">25 portes, une par jour du 1<sup>er</sup> au 25 décembre : cinq questions au chrono ou un jeu d\'adresse. Vos points comptent aussi pour votre brigade.</p></div>'
+      + '<p class="adv-intro">25 portes, une par jour du 1<sup>er</sup> au 25 décembre : cinq questions au chrono ou un jeu d\'adresse.<span class="eg-pb"> Vos points comptent aussi pour votre brigade.</span></p></div>'
       + NOTICE
       + '<form class="eg-panel eg-gate" id="egGate" novalidate><h3>Entrer dans le calendrier</h3>'
       + '<details class="eg-notice" id="egProfil"><summary>Première connexion : votre fiche en quatre cases</summary><p class="eg-bd-aide" id="egBdProfil">Faites glisser.</p><div class="eg-bd" role="region" aria-labelledby="egBdProfil" tabindex="0"><img src="img/notice-profil-1.svg" alt="Case 1, Le code. Un champ de saisie masqué et un cadenas, le flacon dit : « Tapez le code d\'équipe, puis choisissez votre nom dans la liste : on entre en zone. »" width="400" height="300" loading="lazy"><img src="img/notice-profil-2.svg" alt="Case 2, Le pseudo. Le flacon montre une étiquette « Dr Meeple » : « Choisissez un pseudo : c\'est lui qui paraîtra au classement. Étiquette obligatoire ! »" width="400" height="300" loading="lazy"><img src="img/notice-profil-3.svg" alt="Case 3, L\'avatar. Trois meeples coiffés d\'une couronne, d\'un bonnet et d\'un chapeau : « Couleur, coiffe, accessoire : composez le meeple qui vous ressemble. Dosage libre. »" width="400" height="300" loading="lazy"><img src="img/notice-profil-4.svg" alt="Case 4, La brigade. Cinq jetons numérotés, le troisième tiré au sort, le flacon dit : « Le sort vous range dans une des cinq brigades. Nom, emblème et devise : au vote jusqu\'au 10 décembre. »" width="400" height="300" loading="lazy"></div></details>'
@@ -836,6 +836,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     q("#egBody").hidden = false;
     q("#egRank").hidden = false;
     q("#egBanner").hidden = !relecture;
+    sec.querySelectorAll('img[src$="notice-profil-4.svg"],img[src$="notice-pharmacogames-6.svg"],.eg-pb').forEach(i => { i.style.display = j.groupe ? "none" : ""; }); // groupe restreint : ni brigade ni enquête
     if (premier) { q("#egNotice").open = false; choix = parDefaut(); brouillon = null; aConfirmer = false; }
     q("#egWho").textContent = relecture ? "Relecture" : mem.prenom || String(mem.nom || "").split(/[ .]/)[0]; // sans fiche : le prénom seul (premier mot du nom de la liste)
     majBrigades();
@@ -927,7 +928,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     enFiche = true;
     clearInterval(tic);
     window.PharmacoParticipants.fiche(q("#egPanel"), {
-      pseudo: mem.prenom || E.suggestion || "", avatar: P.a, brigade: P.b,
+      pseudo: mem.prenom || E.suggestion || "", avatar: P.a, brigade: P.b, sansBrigade: Boolean(E.groupe),
       // Entré par la liste, sans fiche encore : la fiche demande aussi le pseudo.
       choisirPseudo: !mem.prenom && Boolean(mem.nom), nom: mem.nom,
       versCarnet: E.choix && E.choix.etat === "ouvert" ? () => { devoiler(); enFiche = false; carnet(); } : undefined,

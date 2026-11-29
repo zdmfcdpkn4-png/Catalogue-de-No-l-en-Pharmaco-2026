@@ -1,11 +1,14 @@
 // Vote du jeu favori de l'équipe.
 // Un vote par prénom, enregistré dans un seul fichier JSON privé (Vercel Blob).
 // Tout passe par le code d'équipe (variable VOTE_CODE) : lecture du classement, vote et retrait d'un vote.
+// Groupe restreint (voir _restreint.js) : reconnu à son propre code, il vote dans son propre palmarès (votes-restreint.json),
+// sur sa propre liste, et ne voit que celui-là ; le palmarès principal ne contient rien de lui.
 // Liste fermée : si l'administration a chargé une liste de participants (participants.json, voir api/enigme.js), le vote
 // n'est accepté que pour un prénom de cette liste, enregistré sous son orthographe (400 `liste` sinon), sauf avec le code
 // d'administration (votes d'essai des contrôles). La liste ne sort qu'avec le code d'équipe. Les votes déjà là restent.
 const crypto = require('crypto');
 const { get, put } = require('@vercel/blob');
+const Restreint = require('./_restreint.js');
 
 const FILE = 'votes.json';
 const MAX_VOTANTS = 300;
@@ -23,16 +26,16 @@ const codeOk = c =>
 // « faible » (W/"…"), que l'écriture conditionnelle refuse. On demande donc le fichier non compressé et on retire ce préfixe.
 const LECTURE = { access: 'private', useCache: false, headers: { 'accept-encoding': 'identity' } };
 const etiquette = e => (typeof e === 'string' ? e.replace(/^W\//, '') : e);
-async function readVotes() {
-  const r = await get(FILE, LECTURE);
+async function readVotes(fichier = FILE) {
+  const r = await get(fichier, LECTURE);
   if (!r || r.statusCode !== 200) return { votes: {}, etag: null };
   return { votes: JSON.parse(await new Response(r.stream).text()), etag: etiquette(r.blob.etag) };
 }
 
 // Écriture conditionnelle : refusée si le fichier a changé depuis la lecture (deux votes simultanés).
-function writeVotes(votes, etag) {
+function writeVotes(votes, etag, fichier = FILE) {
   const opts = { access: 'private', contentType: 'application/json', cacheControlMaxAge: 60 };
-  return put(FILE, JSON.stringify(votes), etag ? { ...opts, ifMatch: etag } : { ...opts, allowOverwrite: false });
+  return put(fichier, JSON.stringify(votes), etag ? { ...opts, ifMatch: etag } : { ...opts, allowOverwrite: false });
 }
 
 async function lireListe() {
@@ -60,12 +63,14 @@ const handler = async (req, res) => {
 
   let b = {};
   try { if (req.body && typeof req.body === 'object') b = req.body; } catch (e) { /* corps illisible */ }
-  if (!codeOk(b.code)) return res.status(401).json({ error: 'code' });
+  const G = !codeOk(b.code) ? await Restreint.duCode(b.code) : null; // groupe restreint : son palmarès, sa liste
+  if (!codeOk(b.code) && !G) return res.status(401).json({ error: 'code' });
+  const FV = G ? Restreint.FILE_VOTES : FILE;
 
   try {
     // Sans prénom : simple lecture du classement.
-    const L = await lireListe();
-    if (b.prenom === undefined) return res.status(200).json({ votes: liste((await readVotes()).votes), liste: L.slice().sort((x, y) => x.localeCompare(y, 'fr')), ouvre: PARIS.format(handler.maintenant()) < OUVRE ? OUVRE : undefined });
+    const L = G ? Restreint.liste(G) : await lireListe();
+    if (b.prenom === undefined) return res.status(200).json({ votes: liste((await readVotes(FV)).votes), liste: L.slice().sort((x, y) => x.localeCompare(y, 'fr')), ouvre: PARIS.format(handler.maintenant()) < OUVRE ? OUVRE : undefined });
 
     let prenom = typeof b.prenom === 'string' ? b.prenom.trim().replace(/’/g, "'") : '';
     const jeu = typeof b.jeu === 'string' ? b.jeu.trim() : '';
@@ -73,7 +78,7 @@ const handler = async (req, res) => {
     const retrait = b.retirer === true; // retrait d'un vote : le jeu n'est pas demandé
     if (!retrait && (!jeu || jeu.length > 80 || /[\u0000-\u001f]/.test(jeu))) return res.status(400).json({ error: 'jeu' });
     const cle = norm(prenom);
-    const admin = typeof b.admin === 'string' && Boolean(process.env.ADMIN_CODE) && crypto.timingSafeEqual(digest(norm(b.admin.trim())), digest(norm(process.env.ADMIN_CODE.trim())));
+    const admin = !G && typeof b.admin === 'string' && Boolean(process.env.ADMIN_CODE) && crypto.timingSafeEqual(digest(norm(b.admin.trim())), digest(norm(process.env.ADMIN_CODE.trim())));
     if (!retrait && !admin && PARIS.format(handler.maintenant()) < OUVRE) return res.status(403).json({ error: 'scellee', ouvre: OUVRE });
     if (!retrait && L.length && !admin) {
       const dans = L.find(x => norm(x) === cle);
@@ -85,13 +90,13 @@ const handler = async (req, res) => {
     for (let essai = 0; essai < 12; essai++) {
       // Après un conflit, attente aléatoire croissante pour ne pas se heurter de nouveau aux mêmes votes.
       if (essai) await new Promise(r => setTimeout(r, Math.random() * 60 * essai));
-      const { votes, etag } = await readVotes();
+      const { votes, etag } = await readVotes(FV);
       const ancien = votes[cle];
       if (retrait) {
         if (!ancien) return res.status(200).json({ ok: true, retire: false, votes: liste(votes) });
         delete votes[cle];
         try {
-          await writeVotes(votes, etag);
+          await writeVotes(votes, etag, FV);
           return res.status(200).json({ ok: true, retire: true, votes: liste(votes) });
         } catch (e) {
           echec = e;
@@ -103,7 +108,7 @@ const handler = async (req, res) => {
       if (!ancien && Object.keys(votes).length >= MAX_VOTANTS) return res.status(403).json({ error: 'complet' });
       votes[cle] = { p: prenom, g: jeu, t: Date.now() };
       try {
-        await writeVotes(votes, etag);
+        await writeVotes(votes, etag, FV);
         return res.status(200).json({ ok: true, remplace: Boolean(ancien), votes: liste(votes) });
       } catch (e) {
         echec = e; // un autre vote est passé entre la lecture et l'écriture : on relit et on recommence
