@@ -61,14 +61,14 @@ function instants(j) {
 const typeDe = r => (!r ? '' : r.e ? 'jeu' : r.g ? 'duo' : r.q ? 'quiz' : 'question');
 
 function calculer(joueurs, liste, votes, journal, auj) {
-  const jours = {}, heures = new Array(24).fill(0), portes = [], gouttes = new Array(25).fill(0);
+  const jours = {}, heures = new Array(24).fill(0), grille = {}, portes = [], gouttes = new Array(25).fill(0);
   const brigades = [0, 1, 2, 3, 4].map(b => ({ b, membres: 0, actifs: 0, portes: 0 }));
   const jour = d => jours[d] || (jours[d] = { joueurs: 0, actions: 0, inscriptions: 0, votes: 0 });
   for (let n = 1; n <= 25; n++) portes.push({ n, type: '', lances: 0, libres: 0 });
 
   const fiches = Object.keys(joueurs).map(cle => {
     const j = joueurs[cle] || {}, T = instants(j), vus = new Set();
-    for (const t of T) { const d = jourDe(t); jour(d).actions++; vus.add(d); heures[heureDe(t)]++; }
+    for (const t of T) { const d = jourDe(t), hh = heureDe(t); jour(d).actions++; vus.add(d); heures[hh]++; (grille[d] || (grille[d] = new Array(24).fill(0)))[hh]++; }
     vus.forEach(d => jour(d).joueurs++);
     if (Number.isFinite(j.t)) jour(jourDe(j.t)).inscriptions++;
     for (const [n, r] of Object.entries(j.r || {})) { const P = portes[Number(n) - 1]; if (P) { P.lances++; P.type = P.type || typeDe(r); } }
@@ -80,6 +80,7 @@ function calculer(joueurs, liste, votes, journal, auj) {
     if (B) { B.membres++; B.portes += Object.keys(j.r || {}).length; if (actif) B.actifs++; }
     return {
       cle, nom: j.l || j.p || cle, pseudo: j.p || '', liste: Boolean(j.l), b: Number.isInteger(j.b) ? j.b : null,
+      a: Array.isArray(j.a) && j.a.every(Number.isInteger) ? j.a : null, // avatar, pour le dessin du meeple
       inscrit: Number.isFinite(j.t) ? j.t : null, portes: Object.keys(j.r || {}).length, gouttes: Object.keys(j.s || {}).length,
       libres: Object.values(j.l2 || {}).reduce((s, v) => s + (Number.isInteger(v) ? v : 0), 0), enquete: Object.keys(j.x || {}).length,
       joursActifs: vus.size, derniere,
@@ -101,7 +102,7 @@ function calculer(joueurs, liste, votes, journal, auj) {
       gouttes: gouttes.reduce((s, x) => s + x, 0), votes: V.length,
     },
     jours: Object.keys(jours).sort().map(d => Object.assign({ d }, jours[d])),
-    heures, portes, gouttes, brigades,
+    heures, grille, portes, gouttes, brigades, // grille : actions du concours par jour et par heure (carte de chaleur)
     joueurs: fiches,
     nonInscrits: noms.filter(x => !pris.has(norm(x))).sort((a, b) => a.localeCompare(b, 'fr')),
   };
