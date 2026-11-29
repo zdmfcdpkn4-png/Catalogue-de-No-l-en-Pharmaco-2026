@@ -219,7 +219,7 @@ async function modifier(fn) {
 // Une action ne touche qu'un joueur : elle est réécrite dans le fichier qui le porte, celui du groupe ou le principal.
 const estAussi = (G, nom) => Boolean(nom) && G.aussi.some(x => norm(x) === norm(nom));
 async function lireGroupe(G) {
-  const [R, M] = await Promise.all([lire(Restreint.FILE_JOUEURS), lire()]);
+  const [R, M] = await Promise.all([lire(Restreint.FILE_JOUEURS), G.aussi.length ? lire() : { joueurs: {}, etag: null }]);
   const L = Object.keys(M.joueurs).filter(c => estAussi(G, M.joueurs[c].l) && !R.joueurs[c]), F = Object.assign({}, R.joueurs);
   for (const c of L) F[c] = M.joueurs[c];
   return { joueurs: F, etag: null, R, M, L };
@@ -795,6 +795,8 @@ async function handler(req, res) {
         const tous = N && A ? N.concat(A.map(y => y || '')) : null;
         if (!/^[\p{L}\p{N}-]{4,64}$/u.test(code) || codeOk(code, process.env.VOTE_CODE) || codeOk(code, process.env.ADMIN_CODE)
           || !tous || !N.length || N.length > 30 || N.some(y => !NOM_LISTE.test(y)) || A.some(y => !y) || new Set(tous.map(norm)).size !== tous.length) return res.status(400).json({ error: 'restreint' });
+        const doublons = N.filter(y => dansListe(principale, y)); // un nom du groupe déjà dans la liste principale : à lever d'abord
+        if (doublons.length) return res.status(400).json({ error: 'doublon', doublons });
         await Restreint.ecrire({ code, noms: N, aussi: A });
       }
       const G0 = await Restreint.lire();
