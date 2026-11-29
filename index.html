@@ -254,9 +254,13 @@ dd{margin:2px 0 0;font-size:.9rem;font-weight:600}
 dd.plus{padding-left:9px;border-left:1px solid var(--ok);box-shadow:inset 2px 0 0 var(--ok)}
 dd.minus{padding-left:9px;border-left:1px solid var(--off);box-shadow:inset 2px 0 0 var(--off)}
 dd.chk{background:var(--surface);border-radius:8px;padding:6px 9px;font-size:.84rem}
-.shops{display:flex;flex-wrap:wrap;gap:6px}
-.shops a{display:inline-flex;align-items:center;gap:7px;font-size:.8rem;font-weight:800;text-decoration:none;border:2px solid var(--line);border-radius:999px;padding:4px 12px 4px 4px;background:var(--surface)}
-.shops a i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);font-style:normal;font-size:.82rem;line-height:1}
+.shops{display:flex;flex-wrap:wrap;gap:10px 8px;padding-bottom:5px}
+/* Cartouches en relief : tranche sombre sous le bouton, reflet en haut, enfoncement au toucher ; jeton à l'initiale bombé, sans logo de tiers. */
+.shops a{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:.84rem;font-weight:800;text-decoration:none;color:var(--on-surface);border:2.5px solid var(--line);border-radius:999px;padding:4px 15px 4px 5px;background:linear-gradient(180deg,#fff 0,var(--surface) 46%,#EFE3CC 100%);box-shadow:0 5px 0 var(--line),inset 0 2px 0 rgba(255,255,255,.95),inset 0 -3px 0 rgba(38,7,109,.1);transition:transform .12s,box-shadow .12s}
+.shops a:hover{transform:translateY(-1px);box-shadow:0 6px 0 var(--line),inset 0 2px 0 rgba(255,255,255,.95),inset 0 -3px 0 rgba(38,7,109,.1)}
+.shops a:active{transform:translateY(4px);box-shadow:0 1px 0 var(--line),inset 0 2px 0 rgba(255,255,255,.95),inset 0 -3px 0 rgba(38,7,109,.1)}
+.shops a i{position:relative;display:grid;place-items:center;flex:0 0 auto;width:32px;height:32px;border-radius:50%;border:2.5px solid var(--line);font:800 .95rem/1 var(--display);font-style:normal;background-image:radial-gradient(circle at 32% 26%,rgba(255,255,255,.75) 0 9%,rgba(255,255,255,.28) 10% 34%,rgba(255,255,255,0) 58%),radial-gradient(circle at 68% 80%,rgba(38,7,109,.3),rgba(38,7,109,0) 62%);box-shadow:0 2.5px 0 var(--line),inset 0 0 0 2px rgba(255,255,255,.4);text-shadow:0 1px 0 rgba(255,255,255,.35)}
+@media (prefers-reduced-motion:reduce){.shops a{transition:none}.shops a:hover,.shops a:active{transform:none}}
 /* Variante « plaquette simple » (V1) : alvéole plus grande, l'essentiel en façade, le reste dans la notice */
 .compact .dome{height:214px}
 .compact .dome img{max-height:190px;max-width:72%}
@@ -771,7 +775,7 @@ function links(g){
   const q=encodeURIComponent(g.n);
   const A=[["Philibert","https://www.google.com/search?q="+q+"+site%3Aphilibertnet.com","P","#EC7739","#26076D"],["Ludum","https://www.google.com/search?q="+q+"+site%3Aludum.fr","L","#26076D","#FFFBF2"]];
   A.push(["Fiche BGG","https://boardgamegeek.com/geeksearch.php?action=search&objecttype=boardgame&q="+q,"B","#ECD567","#26076D"]);
-  return A.map(l=>'<a href="'+l[1]+'" target="_blank" rel="noopener"><i aria-hidden="true" style="background:'+l[3]+';color:'+l[4]+'">'+l[2]+'</i>'+l[0]+'</a>').join("");
+  return A.map(l=>'<a href="'+l[1]+'" target="_blank" rel="noopener"><i aria-hidden="true" style="background-color:'+l[3]+';color:'+l[4]+'">'+l[2]+'</i>'+l[0]+'</a>').join("");
 }
 function priceRow(g){
   if(g.p==null)return '<div class="price">'+IC.price+'<span class="lvl" role="img" aria-label="Gamme de prix inconnue"><i>€</i><i>€</i><i>€</i><i>€</i></span><span class="rng">Prix à venir</span><span class="exact">non relevé</span></div>';
