@@ -770,7 +770,6 @@ function shopUrl(g){return g.url||"https://www.espritjeu.com/dhtml/resultat_rech
 function links(g){
   const q=encodeURIComponent(g.n);
   const A=[["Philibert","https://www.google.com/search?q="+q+"+site%3Aphilibertnet.com","P","#EC7739","#26076D"],["Ludum","https://www.google.com/search?q="+q+"+site%3Aludum.fr","L","#26076D","#FFFBF2"]];
-  if(g.ps==="Fnac")A.push(["Fnac","https://www.google.com/search?q="+q+"+site%3Afnac.com","F","#E5B4D9","#26076D"]);
   A.push(["Fiche BGG","https://boardgamegeek.com/geeksearch.php?action=search&objecttype=boardgame&q="+q,"B","#ECD567","#26076D"]);
   return A.map(l=>'<a href="'+l[1]+'" target="_blank" rel="noopener"><i aria-hidden="true" style="background:'+l[3]+';color:'+l[4]+'">'+l[2]+'</i>'+l[0]+'</a>').join("");
 }
