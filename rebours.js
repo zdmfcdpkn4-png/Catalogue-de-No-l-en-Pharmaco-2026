@@ -36,14 +36,12 @@
   const st = document.createElement("style");
   st.textContent = `
 .pm-s.rb-porte{position:relative}
-.rb{--cab:9px;display:inline-flex;align-items:center;gap:4px;box-sizing:border-box;padding:3px 4px 3px 5px;background:#ECD567;border:2px solid var(--line,#26076D);border-radius:7px;box-shadow:2px 2px 0 var(--shadow,rgba(38,7,109,.35));font-style:normal;white-space:nowrap;text-transform:none}
+.rb{--cab:9px;display:inline-flex;align-items:center;box-sizing:border-box;padding:3px;background:#ECD567;border:2px solid var(--line,#26076D);border-radius:7px;box-shadow:2px 2px 0 var(--shadow,rgba(38,7,109,.35));font-style:normal;white-space:nowrap;text-transform:none}
 .pm-s>.rb{position:absolute;z-index:1;left:50%;top:100%;margin-top:calc(var(--cab) + 2px);transform:translateX(-50%)}
 .rb-f{position:absolute;left:50%;bottom:100%;width:30px;height:calc(var(--cab) + 7px);margin:0 0 -2px -15px;overflow:visible}
-.rb-l{flex:none;width:6px;height:6px;border-radius:50%;background:#C98A5E;border:1.5px solid #26076D;box-sizing:border-box}
 .rb-e{display:inline-flex;align-items:center;gap:1px;padding:2px 3px;background:#26076D;border-radius:3px;box-shadow:inset 0 1px 2px rgba(0,0,0,.45)}
-.rb-n{display:block;width:8px;height:14px}.rb-p{display:block;width:3px;height:14px}
-.rb-n path{fill:rgba(236,213,103,.16)}.rb-n path.on,.rb-p circle{fill:#ECD567}
-.rb.rb-tic .rb-l{background:#EC7739;box-shadow:0 0 5px 1px rgba(236,119,57,.9)}
+.rb-n{display:block;width:9px;height:16px}.rb-p{display:block;width:3px;height:16px}
+.rb-n path{fill:transparent}.rb-n path.on{fill:#FFFBF2;stroke:#FFFBF2;stroke-width:.7;stroke-linejoin:round}.rb-p circle{fill:#FFFBF2}
 .rb:not(.rb-tic) .rb-p circle{opacity:.2}
 .rb.rb-m{animation:rbTremble .25s ease-in-out}
 .rb.rb-m.rb-tic{animation:rbTremble2 .25s ease-in-out}
@@ -69,8 +67,8 @@
 @keyframes rbTremble2{25%{translate:1px 0}75%{translate:-1px 0}}
 @keyframes rbAlerte{50%{background:#9A3A12}}
 @keyframes rbOk{0%{scale:.6}70%{scale:1.15}100%{scale:1}}
-@media(min-width:861px) and (max-width:1100px){.rb{--cab:7px;gap:3px;padding:2px 3px}.rb-l{width:5px;height:5px}.rb-n{width:6px;height:11px}.rb-p{height:11px}.rb.rb-ok{padding:2px 4px;font-size:.54rem;letter-spacing:0}}
-@media(max-width:560px){.rb{--cab:6px;gap:2px;padding:2px 2px 2px 3px;border-width:1.5px;border-radius:5px;box-shadow:1.5px 1.5px 0 var(--shadow,rgba(38,7,109,.35))}.rb-l{width:4px;height:4px;border-width:1px}.rb-e{padding:1px 2px;gap:.5px}.rb-n{width:5px;height:9px}.rb-p{width:2px;height:9px}.rb-f{width:22px;margin-left:-11px}.rb.rb-ok{margin-top:2px;padding:2px 4px;font-size:.5rem;letter-spacing:0;border-width:1.5px;border-radius:6px}}
+@media(min-width:861px) and (max-width:1100px){.rb{--cab:7px;padding:2px}.rb-n{width:7px;height:12px}.rb-p{width:2.5px;height:12px}.rb.rb-ok{padding:2px 4px;font-size:.54rem;letter-spacing:0}}
+@media(max-width:560px){.rb{--cab:6px;padding:2px;border-width:1.5px;border-radius:5px;box-shadow:1.5px 1.5px 0 var(--shadow,rgba(38,7,109,.35))}.rb-e{padding:1px 2px;gap:.5px}.rb-n{width:6px;height:11px}.rb-p{width:2px;height:11px}.rb-f{width:22px;margin-left:-11px}.rb.rb-ok{margin-top:2px;padding:2px 4px;font-size:.5rem;letter-spacing:0;border-width:1.5px;border-radius:6px}}
 @media(prefers-reduced-motion:reduce){.rb.rb-m,.rb.rb-m.rb-tic,.rb.rb-x .rb-e,.rb.rb-ok,.rb.rb-ok.rb-pop,.pm a.rb-boum .pm-d{animation:none}.rb-bx{display:none}.rb .rb-p circle{opacity:1!important}.pm a.rb-fin .pm-s,.pm a.rb-fin .pm-r,.pm a.rb-fin2 .rb{transition:none}}`;
 
   const montres = [];
@@ -172,8 +170,8 @@
       if (r <= 0) { w.ok = true; return ouvrir(w); }
       const j = Math.floor(r / 86400), h = Math.floor(r / 3600) % 24, mn = Math.floor(r / 60) % 60, s = r % 60;
       // Comme une bombe : heures, minutes, secondes ; les heures comptent les jours (38:00:00 pour 1 jour 14 h).
-      w.m.innerHTML = FILS + '<span class="rb-l"></span><span class="rb-e">' + [Math.floor(r / 3600), mn, s].map(v => [...deux(v)].map(chiffre).join("")).join(POINTS) + "</span>";
-      w.m.classList.toggle("rb-tic", s % 2 === 0); // voyant et deux-points battent la seconde
+      w.m.innerHTML = FILS + '<span class="rb-e">' + [Math.floor(r / 3600), mn, s].map(v => [...deux(v)].map(chiffre).join("")).join(POINTS) + "</span>";
+      w.m.classList.toggle("rb-tic", s % 2 === 0); // les deux-points battent la seconde
       w.m.classList.toggle("rb-m", r <= 60);
       w.m.classList.toggle("rb-x", r <= 10);
       // place réservée sous la pancarte pour le câble et le boîtier (qui pend hors du flux)
