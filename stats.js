@@ -1,6 +1,7 @@
 /* Fréquentation : petit script toujours chargé, propre au site Vercel. Deux rôles, sans rien toucher aux autres modules.
    1. Le bouton « Tableau de bord » : il n'apparaît que sur un appareil où le code d'administration a été validé une fois
-      (témoin pm-tdb dans le navigateur ; le code lui-même n'est jamais gardé). L'adresse #tableau-de-bord ouvre le tableau
+      (témoin pm-tdb dans le navigateur ; le code lui-même n'est jamais gardé). Joueur connecté : étiquette sous son nom,
+      dans le coin Pharmacomeeple ; sinon bouton rond en bas à droite. L'adresse #tableau-de-bord ouvre le tableau
       sur n'importe quel appareil, code exigé. Le tableau (tableau.js) n'est chargé qu'à l'ouverture ; le serveur
       (api/stats.js) refuse tout sans le code d'administration.
    2. Le journal des connexions, en temps réel (décision du 29 novembre, après le passage en Vercel Pro), seulement sur un
@@ -26,23 +27,53 @@
     charge.then(() => window.PharmacoTableau && window.PharmacoTableau.ouvrir(), () => { charge = null; });
   };
   const temoin = () => { try { return localStorage.getItem(TEMOIN) === "1"; } catch (e) { return false; } };
-  let bouton = null;
-  const poser = () => {
-    if (!temoin()) { if (bouton) { bouton.remove(); bouton = null; } return; }
-    if (bouton || !document.body) return;
+  // Deux formes, sur un appareil qui porte le témoin seulement (décision du 29 novembre) : joueur connecté, une étiquette
+  // « Tableau de bord » sous son nom, dans le coin Pharmacomeeple (sous « Déconnexion », .pm-qui de menu.js, que ce fichier
+  // ne modifie pas) ; sinon, un bouton rond en bas à droite.
+  const ICONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="12" width="4" height="8" rx="1.2" fill="#26076D"/><rect x="10" y="7" width="4" height="13" rx="1.2" fill="#26076D"/><rect x="16.5" y="3.5" width="4" height="16.5" rx="1.2" fill="#EC7739" stroke="#26076D" stroke-width="1.2"/></svg>';
+  let bouton = null, etiquette = null, style = false;
+  const habiller = () => {
+    if (style) return;
+    style = true;
     const st = document.createElement("style");
     st.textContent = ".pm-tdb{position:fixed;right:14px;bottom:14px;z-index:60;width:52px;height:52px;border-radius:50%;border:3px solid #26076D;background:#ECD567;box-shadow:0 3px 0 #26076D;display:grid;place-items:center;cursor:pointer;padding:0}"
       + ".pm-tdb:focus-visible{outline:3px solid #EC7739;outline-offset:3px}.pm-tdb svg{width:26px;height:26px}"
-      + "@media print{.pm-tdb{display:none}}";
+      + ".pm-tdb-l{display:flex;justify-content:flex-end;margin-top:6px}"
+      + ".pm-tdb-l button{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 5px;background:#ECD567;color:#26076D;border:2px solid #26076D;border-radius:8px;box-shadow:2px 2px 0 #26076D;font:600 .64rem/1.2 var(--mono,\"IBM Plex Mono\",monospace);letter-spacing:.03em;text-transform:uppercase;transform:rotate(1.5deg);cursor:pointer}"
+      + ".pm-tdb-l button:hover{background:#F3E38F}.pm-tdb-l button:active{transform:rotate(-1deg) translate(1px,1px);box-shadow:1px 1px 0 #26076D}"
+      + ".pm-tdb-l button:focus-visible{outline:3px solid #EC7739;outline-offset:3px}.pm-tdb-l svg{width:15px;height:15px;flex:none}"
+      + "@media print{.pm-tdb,.pm-tdb-l{display:none}}";
     document.head.appendChild(st);
-    bouton = document.createElement("button");
-    bouton.type = "button"; bouton.className = "pm-tdb"; bouton.title = "Tableau de bord (administration)";
-    bouton.setAttribute("aria-label", "Tableau de bord de fréquentation (administration)");
-    bouton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="12" width="4" height="8" rx="1.2" fill="#26076D"/><rect x="10" y="7" width="4" height="13" rx="1.2" fill="#26076D"/><rect x="16.5" y="3.5" width="4" height="16.5" rx="1.2" fill="#EC7739" stroke="#26076D" stroke-width="1.2"/></svg>';
-    bouton.addEventListener("click", ouvrir);
-    document.body.appendChild(bouton);
+  };
+  const poser = () => {
+    if (!document.body) return;
+    const qui = document.querySelector(".pm-haut .pm-qui");
+    const sousNom = temoin() && qui && !qui.hidden;
+    const rond = temoin() && !sousNom;
+    if (!sousNom && etiquette) { etiquette.remove(); etiquette = null; }
+    if (!rond && bouton) { bouton.remove(); bouton = null; }
+    if (sousNom && (!etiquette || etiquette.previousElementSibling !== qui)) {
+      habiller();
+      if (etiquette) etiquette.remove();
+      etiquette = document.createElement("div");
+      etiquette.className = "pm-tdb-l";
+      etiquette.innerHTML = '<button type="button" title="Tableau de bord (administration)" aria-label="Tableau de bord de fréquentation (administration)">' + ICONE + "Tableau de bord</button>";
+      etiquette.querySelector("button").addEventListener("click", ouvrir);
+      qui.after(etiquette);
+    }
+    if (rond && !bouton) {
+      habiller();
+      bouton = document.createElement("button");
+      bouton.type = "button"; bouton.className = "pm-tdb"; bouton.title = "Tableau de bord (administration)";
+      bouton.setAttribute("aria-label", "Tableau de bord de fréquentation (administration)");
+      bouton.innerHTML = ICONE;
+      bouton.addEventListener("click", ouvrir);
+      document.body.appendChild(bouton);
+    }
   };
   window.addEventListener("pm-tdb", poser); // tableau.js prévient quand le témoin change
+  window.addEventListener("pharmaco-joueur", () => setTimeout(poser, 50)); // connexion ou déconnexion d'un joueur (menu.js suit le même signal)
+  [1000, 3300].forEach(t => setTimeout(poser, t)); // menu.js montre le nom du joueur à 0,8 s et 3 s
   const parAdresse = () => { if (location.hash === "#tableau-de-bord") ouvrir(); };
   window.addEventListener("hashchange", parAdresse);
   const pret = () => { poser(); parAdresse(); };
