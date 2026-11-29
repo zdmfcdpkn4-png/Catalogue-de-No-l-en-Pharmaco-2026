@@ -35,14 +35,14 @@
   const MEEPLE = "M50 4c-9 0-16 7-16 16 0 6 3 11 8 14-14 3-34 12-36 20-1 5 6 14 10 13 6-1 13-6 19-8-3 11-13 26-13 33 0 3 2 4 5 4h16c2 0 3-1 4-3l3-10 3 10c1 2 2 3 4 3h16c3 0 5-1 5-4 0-7-10-22-13-33 6 2 13 7 19 8 4 1 11-8 10-13-2-8-22-17-36-20 5-3 8-8 8-14 0-9-7-16-16-16z";
   const meepleSimple = c => '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="' + MEEPLE + '" fill="' + c + '" stroke="#26076D" stroke-width="6" stroke-linejoin="round"/></svg>';
 
-  let code = "", donnees = null, tri = "joursActifs", source = "", racine = null, avant = null;
+  let code = "", donnees = null, tri = "presence", source = "", racine = null, avant = null;
 
   const CSS = `
 .tdb{--v:#26076D;--j:#ECD567;--o:#EC7739;--fond:#FBF7EE;--carte:#fff;--doux:#5F5478;--trait:#E7E0F0;--serie:#5B3CC4;
   position:fixed;inset:0;z-index:1000;background:rgba(38,7,109,.55);display:flex;justify-content:center;align-items:flex-start;overflow-y:auto;overscroll-behavior:contain;
   font:15px/1.45 Urbanist,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--v)}
 .tdb *{box-sizing:border-box}
-.tdb-boite{background:var(--fond);width:min(1180px,100%);min-height:100%;padding:0 0 36px;position:relative;overflow:hidden}
+.tdb-boite{background:var(--fond);width:min(1180px,100%);min-height:100%;padding:0 0 36px;position:relative;overflow:hidden;overflow:clip}
 @media(min-width:760px){.tdb{padding:22px}.tdb-boite{min-height:0;border-radius:24px;border:3px solid var(--v);box-shadow:0 8px 0 var(--v)}}
 .tdb-tete{position:relative;background:var(--v);color:#fff;padding:22px 18px 34px;overflow:hidden}
 .tdb-tete::before{content:"";position:absolute;inset:0;background:
@@ -171,13 +171,47 @@
 @media(min-width:760px){.tdb-pied{padding:0 28px}}
 .tdb-bulle{position:fixed;z-index:1001;pointer-events:none;background:var(--v);color:#fff;font-size:12.5px;line-height:1.35;padding:7px 10px;border-radius:10px;max-width:250px;box-shadow:0 3px 0 rgba(0,0,0,.25)}
 .tdb-vide{color:var(--doux);font-size:13.5px;margin:8px 0}
+/* Filtres */
+.tdb-filtres{position:sticky;top:0;z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--fond);border:2px solid var(--v);border-radius:16px;padding:8px 10px;margin:0 0 14px;box-shadow:0 4px 0 var(--v)}
+.tdb-filtres .tdb-seg{margin:0}
+@media(max-width:600px){.tdb-filtres{position:static}}
+.tdb-per{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13.5px}
+.tdb-per select,.tdb-dates input{padding:5px 8px;font-size:13.5px}
+.tdb-dates{display:inline-flex;flex-wrap:wrap;gap:6px;font-size:13.5px}
+.tdb-cmp{font:600 11px/1.3 "IBM Plex Mono",ui-monospace,monospace;color:var(--doux);letter-spacing:.02em}
+.tdb-pastille{border:2px solid var(--v);border-radius:999px;padding:4px 12px;font-weight:700;font-size:13px;background:var(--j)}
+.tdb-tuile .ev{font:600 10.5px/1.2 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.02em;margin-top:2px}
+/* Repères statistiques */
+.tdb-reps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(min-width:700px){.tdb-reps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1000px){.tdb-reps{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.tdb-rep{border:2px solid var(--trait);border-radius:14px;padding:9px 11px;background:#FDFBF6;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tdb-rep .lab{font:600 10.5px/1.2 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase;color:var(--doux)}
+.tdb-rep b{font:800 24px/1.1 "Bricolage Grotesque",Urbanist,sans-serif}.tdb-rep b small{font-size:14px}
+.tdb-rep small{font-size:12px;color:var(--doux);line-height:1.3}
+/* Barres horizontales et colonnes */
+.tdb-hb{display:grid;grid-template-columns:minmax(90px,auto) 1fr auto;gap:5px 10px;align-items:center;font-size:13px}
+.tdb-hb .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tdb-hb .p{height:14px;background:#F1ECFA;border-radius:0 4px 4px 0;overflow:hidden}
+.tdb-hb .p i{display:block;height:100%;background:var(--serie);border-radius:0 4px 4px 0}
+.tdb-hb .v{font-variant-numeric:tabular-nums;color:var(--doux);white-space:nowrap;font-size:12px}
+.tdb-cols{display:flex;align-items:flex-end;gap:6px;height:170px;padding-top:6px}
+.tdb-cols>div{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;border-radius:8px}
+.tdb-cols>div:hover,.tdb-cols>div:focus{background:rgba(91,60,196,.08);outline:none}
+.tdb-cols i{display:block;width:72%;max-width:44px;background:var(--serie);border-radius:6px 6px 0 0;min-height:2px;transform-origin:bottom}
+.tdb-cols em{font-style:normal;font-size:11.5px;color:var(--doux);font-variant-numeric:tabular-nums}
+.tdb-cols span{font-size:11.5px;color:var(--doux);white-space:nowrap;border-top:1px solid #C9BEDF;width:100%;text-align:center;padding-top:3px}
+.tdb-btn.petit{padding:5px 12px;font-size:13px;box-shadow:0 2px 0 var(--v);margin-left:auto}
+.tdb tr.inactif td{color:#9A90B3}
+@media(min-width:900px){.tdb-grille.g3e{grid-template-columns:1.1fr 1fr 1fr}}
+.tdb-anim .tdb-cols i{animation:tdbPousse .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.25s + var(--k,0) * 50ms)}
 /* Entrées animées, coupées en mouvement réduit */
 @keyframes tdbMonte{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@keyframes tdbTrace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes tdbRevele{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 @keyframes tdbFond{from{opacity:0}to{opacity:1}}
 @keyframes tdbPousse{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 .tdb-anim .tdb-tuile,.tdb-anim .tdb-sec{animation:tdbMonte .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 60ms)}
-.tdb-anim .trace{stroke-dasharray:1;animation:tdbTrace 1.1s ease-out .25s both}
+.tdb-anim .tdb-courbe svg,.tdb-anim .tdb-spark{animation:tdbRevele 1.1s ease-out .2s both}
 .tdb-anim .aire{animation:tdbFond .9s ease-out .35s both}
 .tdb-anim .seg{animation:tdbFond .6s ease-out both;animation-delay:calc(.2s + var(--k,0) * 90ms)}
 .tdb-anim .tdb-marche .bloc{transform-origin:bottom;animation:tdbPousse .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.3s + var(--k,0) * 120ms)}
@@ -209,7 +243,7 @@
       const P = L.map((x, i) => [X(i), Y(s.val(x))]);
       const ligne = P.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ") + (n === 1 ? " l1 0" : "");
       if (s.aire) svg += '<path class="aire" d="' + ligne + " L" + P[n - 1][0].toFixed(1) + " " + (H - 6) + " L" + P[0][0].toFixed(1) + " " + (H - 6) + ' Z" fill="' + s.c + '" fill-opacity=".16"/>';
-      svg += '<path class="trace" pathLength="1" d="' + ligne + '" fill="none" stroke="' + s.c + '" stroke-width="' + (s.fin ? 2 : 3) + '" stroke-linejoin="round" stroke-linecap="round"' + (s.tirets ? ' stroke-dasharray="6 5"' : "") + ' vector-effect="non-scaling-stroke"/>';
+      svg += '<path class="trace" d="' + ligne + '" fill="none" stroke="' + s.c + '" stroke-width="' + (s.fin ? 2 : 3) + '" stroke-linejoin="round" stroke-linecap="round"' + (s.tirets ? ' stroke-dasharray="6 5"' : "") + ' vector-effect="non-scaling-stroke"/>';
     });
     svg += "</svg>";
     const pas = Math.ceil(n / 10);
@@ -236,7 +270,7 @@
     if (V.length < 2) return "";
     const max = Math.max(1, ...V), W = 100, H = 30, P = V.map((v, i) => [(i / (V.length - 1)) * W, H - 2 - (v / max) * (H - 4)]);
     const d = P.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
-    return '<svg class="tdb-spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path class="aire" d="' + d + ' L100 30 L0 30Z" fill="' + c + '" fill-opacity=".18"/><path class="trace" pathLength="1" d="' + d + '" fill="none" stroke="' + c + '" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>';
+    return '<svg class="tdb-spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path class="aire" d="' + d + ' L100 30 L0 30Z" fill="' + c + '" fill-opacity=".18"/><path class="trace" d="' + d + '" fill="none" stroke="' + c + '" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>';
   };
   // Carte de chaleur jour × heure : une teinte, du clair au foncé.
   function chaleur(G, unite) {
@@ -266,116 +300,268 @@
     });
   }
 
+  /* ---------- Filtres : groupe et période ---------- */
+  // Tout se calcule ici, dans la page, à partir des données détaillées par jour : changer de filtre ne redemande rien au serveur.
+  let groupeVu = "principal", periode = "tout", du = "", au = "";
+  const PERIODES = [["tout", "Depuis le début"], ["auj", "Aujourd'hui"], ["7j", "7 derniers jours"], ["30j", "30 derniers jours"], ["dec", "Décembre"], ["perso", "Période choisie"]];
+  const GROUPES = [["principal", "Principal"], ["restreint", "Restreint"], ["tous", "Les deux"]];
+  const nbJours = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5) + 1;
+  const dans = (d, P) => P && d >= P.a && d <= P.b;
+  const moyenne = V => (V.length ? V.reduce((a, x) => a + x, 0) / V.length : null);
+  const mediane = V => { if (!V.length) return null; const T = V.slice().sort((a, b) => a - b), m = T.length >> 1; return T.length % 2 ? T[m] : (T[m - 1] + T[m]) / 2; };
+  const ecartType = V => { const m = moyenne(V); return V.length > 1 ? Math.sqrt(V.reduce((a, x) => a + (x - m) ** 2, 0) / (V.length - 1)) : null; };
+  const dec = (x, n) => (x === null || x === undefined ? "–" : (Math.round(x * 10 ** (n || 0)) / 10 ** (n || 0)).toString().replace(".", ","));
+  const JOURS_LONGS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+
+  // Les joueurs du groupe affiché. « Les deux » : une fiche principale qui compte aussi dans le groupe restreint n'apparaît qu'une fois.
+  function selection() {
+    const G = donnees.groupes, P = G.principal, R = G.restreint;
+    if (groupeVu === "restreint" && R) return { joueurs: R.joueurs.map(f => Object.assign({ k: "r:" + f.cle, gr: "Restreint" }, f)), liste: R.liste, nonInscrits: R.nonInscrits, votes: R.votes, anonymes: false, brigades: false };
+    if (groupeVu === "tous" && R) {
+      const L = P.joueurs.map(f => Object.assign({ k: "p:" + f.cle, gr: R.joueurs.some(x => x.aussi && x.cle === f.cle) ? "Les deux" : "Principal" }, f))
+        .concat(R.joueurs.filter(f => !f.aussi).map(f => Object.assign({ k: "r:" + f.cle, gr: "Restreint" }, f)));
+      return { joueurs: L, liste: P.liste + R.liste - (R.aussi || 0), nonInscrits: [...new Set(P.nonInscrits.concat(R.nonInscrits))].sort((a, b) => a.localeCompare(b, "fr")), votes: P.votes.concat(R.votes), anonymes: true, brigades: true, tous: true };
+    }
+    return { joueurs: P.joueurs.map(f => Object.assign({ k: "p:" + f.cle, gr: "Principal" }, f)), liste: P.liste, nonInscrits: P.nonInscrits, votes: P.votes, anonymes: true, brigades: true };
+  }
+  function bornes(debut) {
+    const A = donnees.auj;
+    let a = A, b = A;
+    if (periode === "tout") a = debut && debut < A ? debut : A;
+    else if (periode === "7j") a = ajoute(A, -6);
+    else if (periode === "30j") a = ajoute(A, -29);
+    else if (periode === "dec") { a = "2026-12-01"; b = A < "2026-12-31" ? A : "2026-12-31"; }
+    else if (periode === "perso") { a = du || A; b = au || A; if (a > b) [a, b] = [b, a]; }
+    if (b < a) b = a;
+    const n = nbJours(a, b);
+    return { a, b, n, avant: periode === "tout" ? null : { a: ajoute(a, -n), b: ajoute(a, -1), n } };
+  }
+  // Mesures d'une fiche sur une période.
+  function mesurer(f, P) {
+    const jA = new Set(), jC = new Set(), M = {};
+    let actions = 0, cx = 0, app = "";
+    for (const [k, v] of Object.entries(f.ah || {})) { const d = k.slice(0, 10); if (dans(d, P)) { actions += v; jA.add(d); } }
+    for (const [d, x] of Object.entries(f.cx || {})) if (dans(d, P)) { cx += x[0]; jC.add(d); x[1].forEach(m => { M[m] = (M[m] || 0) + 1; }); app += x[2]; }
+    const portes = Object.entries(f.portes || {}).filter(([, x]) => x[0] && dans(jourDe(x[0]), P));
+    const presence = new Set([...jA, ...jC]);
+    return { actions, joursActifs: jA.size, cx, joursCx: jC.size, presence: presence.size, portes: portes.length, notes: portes.map(([, x]) => x[2]).filter(Number.isFinite), durees: portes.flatMap(([, x]) => x[3]), portesN: portes.map(([n]) => Number(n)), modules: M, app };
+  }
+  const FJ = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }), jourDe = t => FJ.format(new Date(t));
+  const derniereDe = f => [...Object.keys(f.ah || {}).map(k => k.slice(0, 10)), ...Object.keys(f.cx || {})].sort().pop() || (f.inscrit ? jourDe(f.inscrit) : "");
+
+  // Totaux d'une période (pour les évolutions).
+  function totaux(S, P, JA) {
+    const T = { cx: 0, actifs: 0, actions: 0, portes: 0, votes: 0, inscriptions: 0 };
+    S.joueurs.forEach(f => { const m = mesurer(f, P); T.cx += m.cx; T.actions += m.actions; T.portes += m.portes; if (m.presence) T.actifs++; if (f.inscrit && dans(jourDe(f.inscrit), P)) T.inscriptions++; });
+    if (S.anonymes) JA.forEach(x => { if (dans(x.d, P)) T.cx += x.an.c; });
+    T.votes = S.votes.filter(t => dans(jourDe(t), P)).length;
+    return T;
+  }
+  const evol = (v, w, P) => {
+    if (!P.avant) return "";
+    if (!w) return '<span class="ev">' + (v ? "nouveau" : "=") + " vs " + pl(P.avant.n, "jour", "jours") + " avant</span>";
+    const d = Math.round((100 * (v - w)) / w);
+    return '<span class="ev">' + (d > 0 ? "▲ +" : d < 0 ? "▼ " : "= ") + (d || "") + (d ? " %" : "") + " vs " + pl(P.avant.n, "jour", "jours") + " avant</span>";
+  };
+
+  /* ---------- Petits graphiques en HTML ---------- */
+  const barresH = (L, plafond) => { const max = plafond || Math.max(1, ...L.map(x => x.v)); return '<div class="tdb-hb">' + L.map(x => '<span class="l">' + h(x.l) + '</span><span class="p"' + tip(x.tip || "<b>" + h(x.l) + "</b><br>" + x.txt, x.l + " : " + x.txt) + '><i style="width:' + (100 * x.v / max).toFixed(1) + "%" + (x.c ? ";background:" + x.c : "") + '"></i></span><span class="v">' + h(x.txt) + "</span>").join("") + "</div>"; };
+  const colonnes = L => { const max = Math.max(1, ...L.map(x => x.v)); return '<div class="tdb-cols">' + L.map((x, k) => '<div' + tip(x.tip, x.l + " : " + x.v) + '><em>' + (x.v ? h(x.txt || x.v) : "") + '</em><i style="height:' + (100 * x.v / max).toFixed(1) + "%;--k:" + k + '"></i><span>' + h(x.l) + "</span></div>").join("") + "</div>"; };
+  const repere = (lab, val, sous, cls) => '<div class="tdb-rep' + (cls ? " " + cls : "") + '"><span class="lab">' + h(lab) + "</span><b>" + val + "</b><small>" + sous + "</small></div>";
+
   /* ---------- Mise en page ---------- */
   const sec = (icone, titre, note, corps, i) => '<section class="tdb-sec" style="--i:' + (i || 0) + '"><h3><i aria-hidden="true">' + icone + "</i>" + h(titre) + "</h3>" + (note ? '<p class="tdb-note">' + note + "</p>" : "") + corps + "</section>";
 
   function rendu(anim) {
-    const D = donnees, R = D.resume, ins = R.inscrits, liste = R.liste || ins;
-    const JJ = D.journal && D.journal.allume && D.journal.jours && D.journal.jours.length ? suite(D.journal.jours, { connexions: 0, joueurs: 0, anonymes: 0, modules: {}, appareils: { t: 0, o: 0 }, heures: new Array(24).fill(0) }) : null;
-    const derniers = (L, n, cle) => { const M = Object.fromEntries(L.map(x => [x.d, x])); const out = []; for (let k = n - 1; k >= 0; k--) { const d = ajoute(D.auj, -k); out.push(M[d] ? M[d][cle] || 0 : 0); } return out; };
-    const jAuj = JJ && JJ.find(x => x.d === D.auj);
+    const D = donnees, S = selection(), JA = D.journal && D.journal.jours ? D.journal.jours : [];
+    if (!D.groupes.restreint) groupeVu = "principal";
+    const journal = Boolean(D.journal && D.journal.allume);
+    // Début des données : première inscription, première action ou première connexion.
+    const debut = [...S.joueurs.flatMap(f => [f.inscrit ? jourDe(f.inscrit) : null, ...Object.keys(f.ah || {}).map(k => k.slice(0, 10)), ...Object.keys(f.cx || {})]), ...JA.map(x => x.d)].filter(Boolean).sort()[0];
+    const P = bornes(debut), jours = []; for (let d = P.a; d <= P.b; d = ajoute(d, 1)) jours.push(d);
+    const T = totaux(S, P, JA), T0 = P.avant ? totaux(S, P.avant, JA) : null;
+    // Mesures par joueur et agrégats de la période.
+    const F = S.joueurs.map(f => Object.assign({ m: mesurer(f, P), derniere: derniereDe(f) }, f));
+    const parJour = Object.fromEntries(jours.map(d => [d, { d, actifs: new Set(), actions: 0, cx: 0, idf: 0, anon: 0, ins: 0, votes: 0 }]));
+    const grilleC = {}, mods = Object.fromEntries(MODULES.map(m => [m[0], 0])), app = { t: 0, o: 0 }, portes = {};
+    F.forEach(f => {
+      for (const [k, v] of Object.entries(f.ah || {})) { const d = k.slice(0, 10), hh = Number(k.slice(11)); if (!parJour[d]) continue; parJour[d].actions += v; parJour[d].actifs.add(f.k); (grilleC[d] || (grilleC[d] = new Array(24).fill(0)))[hh] += v; }
+      for (const [d, x] of Object.entries(f.cx || {})) { if (!parJour[d]) continue; parJour[d].cx += x[0]; parJour[d].idf++; parJour[d].actifs.add(f.k); x[1].forEach(m => { if (m in mods) mods[m]++; }); if (x[2].includes("t")) app.t++; if (x[2].includes("o")) app.o++; }
+      if (f.inscrit && parJour[jourDe(f.inscrit)]) parJour[jourDe(f.inscrit)].ins++;
+      for (const [n, x] of Object.entries(f.portes || {})) {
+        if (!x[0] || !dans(jourDe(x[0]), P)) continue;
+        const q = portes[n] || (portes[n] = { n: Number(n), type: x[1], lances: 0, notes: [], durees: [], libres: 0 });
+        q.lances++; if (Number.isFinite(x[2])) q.notes.push(x[2]); q.durees.push(...x[3]); q.libres += (f.libres || {})[n] || 0;
+      }
+    });
+    if (S.anonymes) JA.forEach(x => { if (!parJour[x.d]) return; parJour[x.d].cx += x.an.c; parJour[x.d].anon += x.an.c; MODULES.forEach((m, i) => { mods[m[0]] += x.an.m[i]; }); app.t += x.an.a[0]; app.o += x.an.a[1]; });
+    S.votes.forEach(t => { const d = jourDe(t); if (parJour[d]) parJour[d].votes++; });
+    const PJ = jours.map(d => Object.assign(parJour[d], { n: parJour[d].actifs.size }));
+    const inscritsFin = F.filter(f => f.inscrit && jourDe(f.inscrit) <= P.b).length, actifs = F.filter(f => f.m.presence);
+    const nom = g => (g === "tous" ? "les deux groupes" : "groupe " + g);
     let i = 0, s = "";
 
+    // Barre des filtres.
+    s += '<div class="tdb-filtres">'
+      + (D.groupes.restreint ? '<div class="tdb-seg" role="group" aria-label="Groupe">' + GROUPES.map(g => '<button type="button" data-gr="' + g[0] + '" aria-pressed="' + (groupeVu === g[0]) + '">' + g[1] + "</button>").join("") + "</div>" : '<span class="tdb-pastille">Groupe principal</span>')
+      + '<label class="tdb-per">Période <select id="tdbPer">' + PERIODES.map(x => '<option value="' + x[0] + '"' + (x[0] === periode ? " selected" : "") + ">" + x[1] + "</option>").join("") + "</select></label>"
+      + (periode === "perso" ? '<span class="tdb-dates"><label>du <input type="date" id="tdbDu" value="' + P.a + '" max="' + D.auj + '"></label> <label>au <input type="date" id="tdbAu" value="' + P.b + '" max="' + D.auj + '"></label></span>' : "")
+      + '<span class="tdb-cmp">' + (P.a === P.b ? jourSem(P.a) + " " + date(P.a) : "du " + date(P.a) + " au " + date(P.b)) + " · " + pl(P.n, "jour", "jours") + (P.avant ? " · comparé au " + date(P.avant.a) + (P.avant.n > 1 ? "–" + date(P.avant.b) : "") : "") + "</span></div>";
+
     // Tuiles.
+    const sp = cle => etincelle(PJ.map(x => x[cle]), "#26076D");
     s += '<div class="tdb-tuiles">'
-      + '<div class="tdb-tuile t1" style="--i:' + i++ + '">' + anneauProgres(liste ? R.inscritsListe / liste : 0, pc(R.inscritsListe, liste) + " %", "#ECD567")
-      + '<div><span class="lab" style="color:#ECD567">Inscriptions</span><br><b>' + R.inscritsListe + '</b><span style="font:800 20px Bricolage Grotesque,sans-serif"> / ' + liste + "</span><br><small>" + (ins > R.inscritsListe ? pl(ins - R.inscritsListe, "fiche hors liste", "fiches hors liste") : "fiches sur la liste") + "</small></div></div>"
-      + '<div class="tdb-tuile t2" style="--i:' + i++ + '"><span class="lab">Connexions du jour</span><b>' + (JJ ? (jAuj ? jAuj.connexions : 0) : "–") + "</b>" + (JJ ? etincelle(derniers(JJ, 14, "connexions"), "#26076D") + "<small>14 derniers jours</small>" : "<small>journal éteint</small>") + "</div>"
-      + '<div class="tdb-tuile t3" style="--i:' + i++ + '"><span class="lab">Actifs aujourd\'hui</span><b>' + R.actifsAuj + "</b>" + etincelle(derniers(D.jours, 14, "joueurs"), "#0E9F87") + "<small>dans le concours</small></div>"
-      + '<div class="tdb-tuile t4" style="--i:' + i++ + '"><span class="lab">Actifs sur 7 jours</span><b>' + R.actifs7 + "</b><small>" + pc(R.actifs7, ins) + " % des " + pl(ins, "inscrit", "inscrits") + "</small></div>"
-      + '<div class="tdb-tuile t5" style="--i:' + i++ + '"><span class="lab">Sapin et palmarès</span><div class="tdb-double"><div><b>' + R.gouttes + "</b><br><small>gouttes</small></div><div><b>" + R.votes + "</b><br><small>votes</small></div></div></div>"
+      + '<div class="tdb-tuile t1" style="--i:' + i++ + '">' + anneauProgres(S.liste ? inscritsFin / S.liste : 0, pc(inscritsFin, S.liste) + " %", "#ECD567")
+      + '<div><span class="lab" style="color:#ECD567">Inscrits</span><br><b>' + inscritsFin + '</b><span style="font:800 20px Bricolage Grotesque,sans-serif"> / ' + S.liste + "</span><br><small>au " + date(P.b) + " · +" + T.inscriptions + " sur la période</small></div></div>"
+      + '<div class="tdb-tuile t2" style="--i:' + i++ + '"><span class="lab">Connexions</span><b>' + (journal ? nb(T.cx) : "–") + "</b>" + (journal ? sp("cx") + evol(T.cx, T0 && T0.cx, P) : "<small>journal éteint</small>") + "</div>"
+      + '<div class="tdb-tuile t3" style="--i:' + i++ + '"><span class="lab">Joueurs actifs</span><b>' + T.actifs + "</b>" + etincelle(PJ.map(x => x.n), "#0E9F87") + evol(T.actifs, T0 && T0.actifs, P) + "</div>"
+      + '<div class="tdb-tuile t4" style="--i:' + i++ + '"><span class="lab">Actions du concours</span><b>' + nb(T.actions) + "</b>" + etincelle(PJ.map(x => x.actions), "#E8702A") + evol(T.actions, T0 && T0.actions, P) + "</div>"
+      + '<div class="tdb-tuile t5" style="--i:' + i++ + '"><span class="lab">Portes et votes</span><div class="tdb-double"><div><b>' + T.portes + "</b><br><small>portes lancées</small></div><div><b>" + T.votes + "</b><br><small>votes</small></div></div>" + evol(T.portes, T0 && T0.portes, P) + "</div>"
       + "</div>";
 
-    // Fréquentation (journal).
-    if (JJ) {
-      const M = Object.fromEntries(MODULES.map(m => [m[0], 0])), A = { t: 0, o: 0 };
-      JJ.forEach(x => { for (const k in x.modules) if (k in M) M[k] += x.modules[k]; A.t += x.appareils.t; A.o += x.appareils.o; });
-      const tot = JJ.reduce((a, x) => a + x.connexions, 0);
-      const S = [{ l: "Connexions", c: "#5B3CC4", val: x => x.connexions, aire: true }, { l: "Joueurs identifiés", c: "#E8702A", val: x => x.joueurs, fin: true }];
+    // Repères statistiques.
+    const presences = actifs.map(f => f.m.presence), cxs = actifs.map(f => f.m.cx).filter(x => x > 0);
+    const notes = F.flatMap(f => f.m.notes), durees = F.flatMap(f => f.m.durees);
+    const heuresC = new Array(24).fill(0); Object.values(grilleC).forEach(L => L.forEach((v, k) => { heuresC[k] += v; }));
+    const pointe = heuresC.indexOf(Math.max(...heuresC));
+    const parSem = [0, 1, 2, 3, 4, 5, 6].map(w => { const L = PJ.filter(x => new Date(x.d + "T12:00:00Z").getUTCDay() === w); return { w, jours: L.length, moy: L.length ? L.reduce((a, x) => a + x.n, 0) / L.length : 0, cx: L.length ? L.reduce((a, x) => a + x.cx, 0) / L.length : 0 }; });
+    const top = parSem.filter(x => x.jours).sort((a, b) => b.moy - a.moy)[0];
+    const QP = Object.values(portes), partMoy = moyenne(QP.map(q => q.lances / Math.max(1, inscritsFin)));
+    const libresT = F.reduce((a, f) => a + Object.values(f.libres || {}).reduce((x, y) => x + y, 0), 0);
+    s += sec("📐", "Repères statistiques", "Sur la période et le groupe choisis. Médiane : la valeur du milieu, moins sensible aux extrêmes que la moyenne.",
+      '<div class="tdb-reps">'
+      + repere("Taux d'activation", pc(actifs.length, inscritsFin) + " %", actifs.length + " actifs sur " + pl(inscritsFin, "inscrit", "inscrits"))
+      + repere("Fidélité", pc(actifs.filter(f => f.m.presence >= 2).length, actifs.length) + " %", "des actifs venus au moins 2 jours")
+      + repere("Jours de présence", dec(moyenne(presences), 1), "par actif en moyenne · médiane " + dec(mediane(presences), 1))
+      + (journal ? repere("Connexions par joueur", dec(moyenne(cxs), 1), "moyenne · médiane " + dec(mediane(cxs), 1) + " · max " + (cxs.length ? Math.max(...cxs) : 0)) : "")
+      + repere("Heure de pointe", heuresC[pointe] ? pointe + " h" : "–", heuresC[pointe] ? pl(heuresC[pointe], "action", "actions") + " du concours à cette heure" : "aucune action")
+      + repere("Jour le plus actif", top && top.moy ? JOURS_LONGS[top.w] : "–", top && top.moy ? dec(top.moy, 1) + " joueurs actifs en moyenne" : "pas assez de données")
+      + repere("Temps de réponse", durees.length ? dec(mediane(durees), 1) + " s" : "–", durees.length ? "médiane sur " + pl(durees.length, "réponse", "réponses") + " aux questions" : "aucune réponse sur la période")
+      + repere("Note moyenne aux jeux", notes.length ? dec(moyenne(notes), 1) + "<small>/10</small>" : "–", notes.length ? "écart-type " + dec(ecartType(notes), 1) + " · " + pl(notes.length, "partie", "parties") : "aucune partie notée")
+      + repere("Participation par porte", QP.length ? Math.round(100 * partMoy) + " %" : "–", QP.length ? "des inscrits, en moyenne sur " + pl(QP.length, "porte", "portes") : "aucune porte sur la période")
+      + repere("Essais libres", nb(libresT), "joués en tout (non datés)")
+      + "</div>", i++);
+
+    // Fréquentation.
+    if (journal) {
+      const SER = [{ l: "Connexions", c: "#5B3CC4", val: x => x.cx, aire: true }, { l: "Joueurs identifiés", c: "#E8702A", val: x => x.idf, fin: true }];
       s += '<div class="tdb-grille g2">'
-        + sec("📈", "Connexions par jour", nb(tot) + " connexions depuis l'allumage du journal, en temps réel.", legende(S) + courbe(JJ, S, x => court(x.d), x => "<b>" + jourSem(x.d) + " " + date(x.d) + "</b><br>" + pl(x.connexions, "connexion", "connexions") + "<br>" + pl(x.joueurs, "joueur identifié", "joueurs identifiés") + (x.anonymes ? "<br>" + x.anonymes + " sans joueur identifié" : "")), i++)
-        + sec("🧭", "Modules ouverts", "Joueurs-jours ayant ouvert chaque module.", anneau(MODULES.map(m => ({ l: m[1], v: M[m[0]], c: m[2] })), Object.values(M).reduce((a, v) => a + v, 0), "ouvertures"), i++)
+        + sec("📈", "Connexions par jour", nb(T.cx) + " connexions sur la période" + (S.anonymes ? ", appareils sans joueur identifié compris." : ", joueurs identifiés du groupe."), legende(SER) + courbe(PJ, SER, x => court(x.d), x => "<b>" + jourSem(x.d) + " " + date(x.d) + "</b><br>" + pl(x.cx, "connexion", "connexions") + "<br>" + pl(x.idf, "joueur identifié", "joueurs identifiés") + (x.anon ? "<br>" + x.anon + " sans joueur identifié" : "")), i++)
+        + sec("🧭", "Modules ouverts", "Joueurs-jours ayant ouvert chaque module.", anneau(MODULES.map(m => ({ l: m[1], v: mods[m[0]], c: m[2] })), Object.values(mods).reduce((a, v) => a + v, 0), "ouvertures"), i++)
         + "</div>";
-      s += '<div class="tdb-grille g2b">'
-        + sec("📱", "Téléphone ou ordinateur", "Joueurs-jours par type d'appareil.", anneau([{ l: "Téléphone", v: A.t, c: "#5B3CC4" }, { l: "Ordinateur", v: A.o, c: "#E8702A" }], A.t + A.o, "joueurs-jours"), i++)
-        + podium(i++)
-        + "</div>";
-    } else {
-      s += sec("📈", "Connexions et modules", "", '<p class="tdb-off">' + (D.journal && D.journal.allume ? "Journal allumé, aucune connexion reçue pour l'instant." : "Journal des connexions éteint. Pour l'allumer, ajouter la variable STATS_JOURNAL=1 au projet Vercel, puis redéployer.") + "</p>", i++);
-      s += '<div class="tdb-grille g2b">' + podium(i++) + sec("⏰", "Heures d'activité du concours", "Actions datées, sans nom, heure de Paris.", courbe(D.heures.map((v, k) => ({ k, v })), [{ l: "Actions", c: "#5B3CC4", val: x => x.v, aire: true }], x => x.k + "h", x => "<b>" + x.k + " h</b><br>" + pl(x.v, "action", "actions")), i++) + "</div>";
-    }
+    } else s += sec("📈", "Connexions et modules", "", '<p class="tdb-off">Journal des connexions éteint. Pour l\'allumer, ajouter la variable STATS_JOURNAL=1 au projet Vercel, puis redéployer.</p>', i++);
+
+    // Activité du concours et rythme de la semaine.
+    s += '<div class="tdb-grille g2">'
+      + sec("🎯", "Activité du concours", "Joueurs actifs (au moins une action ou une connexion) et actions du concours, par jour.",
+        legende([{ l: "Joueurs actifs", c: "#0E9F87" }]) + courbe(PJ, [{ l: "Joueurs actifs", c: "#0E9F87", val: x => x.n, aire: true }], x => court(x.d), x => "<b>" + jourSem(x.d) + " " + date(x.d) + "</b><br>" + pl(x.n, "joueur actif", "joueurs actifs") + "<br>" + pl(x.actions, "action", "actions") + (x.ins ? "<br>" + pl(x.ins, "inscription", "inscriptions") : "") + (x.votes ? "<br>" + pl(x.votes, "vote", "votes") : ""))
+        + "<details><summary>Voir en tableau</summary><div class=\"tdb-table\"><table><thead><tr><th>Jour</th><th class=\"n\">Actifs</th><th class=\"n\">Actions</th>" + (journal ? "<th class=\"n\">Connexions</th>" : "") + "<th class=\"n\">Inscriptions</th><th class=\"n\">Votes</th></tr></thead><tbody>"
+        + PJ.slice().reverse().map(x => "<tr><td>" + jourSem(x.d) + " " + date(x.d) + '</td><td class="n">' + x.n + '</td><td class="n">' + x.actions + "</td>" + (journal ? '<td class="n">' + x.cx + "</td>" : "") + '<td class="n">' + x.ins + '</td><td class="n">' + x.votes + "</td></tr>").join("") + "</tbody></table></div></details>", i++)
+      + sec("📅", "Rythme de la semaine", "Joueurs actifs en moyenne, par jour de la semaine.",
+        colonnes([1, 2, 3, 4, 5, 6, 0].map(w => { const x = parSem[w]; return { l: JOURS[w].replace(".", ""), v: Math.round(x.moy * 10) / 10, txt: dec(x.moy, 1), tip: "<b>" + JOURS_LONGS[w] + "</b><br>" + dec(x.moy, 1) + " actifs en moyenne" + (journal ? "<br>" + dec(x.cx, 1) + " connexions en moyenne" : "") + "<br>sur " + pl(x.jours, "jour", "jours") }; })), i++)
+      + "</div>";
+
+    // Engagement, appareils, podium.
+    const tranches = [["0", 0, 0], ["1", 1, 1], ["2", 2, 2], ["3", 3, 3], ["4-5", 4, 5], ["6-9", 6, 9], ["10+", 10, 1e9]];
+    const inscrits = F.filter(f => f.inscrit && jourDe(f.inscrit) <= P.b);
+    s += '<div class="tdb-grille g3e">'
+      + sec("📊", "Assiduité", "Inscrits selon leur nombre de jours de présence sur la période.",
+        colonnes(tranches.map(t => { const n = inscrits.filter(f => f.m.presence >= t[1] && f.m.presence <= t[2]).length; return { l: t[0] + " j", v: n, tip: "<b>" + t[0] + " jour" + (t[0] === "0" || t[0] === "1" ? "" : "s") + "</b><br>" + pl(n, "joueur", "joueurs") + " (" + pc(n, inscrits.length) + " %)" }; })), i++)
+      + (journal ? sec("📱", "Téléphone ou ordinateur", "Joueurs-jours par type d'appareil.", anneau([{ l: "Téléphone", v: app.t, c: "#5B3CC4" }, { l: "Ordinateur", v: app.o, c: "#E8702A" }], app.t + app.o, "joueurs-jours"), i++) : "")
+      + podium(F, journal, i++)
+      + "</div>";
 
     // Carte de chaleur.
-    const GJ = JJ ? Object.fromEntries(JJ.map(x => [x.d, x.heures])) : null;
-    if (!source) source = GJ ? "connexions" : "concours";
-    if (!GJ) source = "concours";
-    s += sec("🔥", "Quand vient-on ?", source === "connexions" ? "Appareils connectés à chaque heure (une fois par heure et par jour), sans nom, heure de Paris." : "Actions du concours (lancements, réponses, tentatives, enquête) par heure, sans nom, heure de Paris.",
+    const GJ = journal ? Object.fromEntries(JA.filter(x => dans(x.d, P)).map(x => [x.d, x.hs])) : null;
+    if (!source || (source === "connexions" && !GJ)) source = GJ && Object.keys(GJ).length ? "connexions" : "concours";
+    const GC = Object.fromEntries(jours.map(d => [d, grilleC[d] || new Array(24).fill(0)]));
+    s += sec("🔥", "Quand vient-on ?", source === "connexions" ? "Appareils connectés à chaque heure (une fois par heure et par jour), sans nom, heure de Paris, tous groupes confondus." : "Actions du concours du groupe par heure (lancements, réponses, tentatives, enquête), sans nom, heure de Paris.",
       (GJ ? '<div class="tdb-seg" role="group" aria-label="Source"><button type="button" data-src="connexions" aria-pressed="' + (source === "connexions") + '">Connexions</button><button type="button" data-src="concours" aria-pressed="' + (source === "concours") + '">Concours</button></div>' : "")
-      + chaleur(source === "connexions" ? GJ : D.grille, source === "connexions" ? "présences" : "actions"), i++);
+      + chaleur(source === "connexions" ? GJ : GC, source === "connexions" ? "présences" : "actions"), i++);
 
-    // Inscriptions et activité du concours.
-    const J = suite(D.jours.filter(x => x.joueurs || x.inscriptions || x.votes || x.actions), { joueurs: 0, actions: 0, inscriptions: 0, votes: 0 });
-    let cumul = 0;
-    const C = J.map(x => ({ d: x.d, n: (cumul += x.inscriptions), j: x.joueurs, a: x.actions, i: x.inscriptions, v: x.votes }));
+    // Inscriptions cumulées.
+    let cumul = F.filter(f => f.inscrit && jourDe(f.inscrit) < P.a).length;
+    const C = PJ.map(x => ({ d: x.d, n: (cumul += x.ins), i: x.ins, obj: S.liste }));
     s += '<div class="tdb-grille g2b">'
-      + sec("🧪", "Inscriptions", R.inscritsListe + " sur " + liste + " noms de la liste ; " + (liste - R.inscritsListe > 0 ? "encore " + (liste - R.inscritsListe) + " à convaincre." : "lot complet."),
-        legende([{ l: "Fiches créées (cumul)", c: "#0E9F87" }, { l: "Objectif : " + liste, c: "#C9A24B" }]) + courbe(C.map(x => Object.assign({ obj: liste }, x)), [{ l: "Fiches", c: "#0E9F87", val: x => x.n, aire: true }, { l: "Objectif", c: "#C9A24B", val: x => x.obj, fin: true, tirets: true }], x => court(x.d), x => "<b>" + date(x.d) + "</b><br>" + pl(x.n, "fiche", "fiches") + " au total" + (x.i ? "<br>+" + x.i + " ce jour-là" : "")), i++)
-      + sec("🎯", "Joueurs actifs par jour", "Au moins une action datée dans le concours.",
-        legende([{ l: "Joueurs actifs", c: "#5B3CC4" }]) + courbe(C, [{ l: "Joueurs actifs", c: "#5B3CC4", val: x => x.j, aire: true }], x => court(x.d), x => "<b>" + jourSem(x.d) + " " + date(x.d) + "</b><br>" + pl(x.j, "joueur actif", "joueurs actifs") + "<br>" + pl(x.a, "action", "actions") + (x.v ? "<br>" + pl(x.v, "vote", "votes") : ""))
-        + "<details><summary>Voir en tableau</summary><div class=\"tdb-table\"><table><thead><tr><th>Jour</th><th class=\"n\">Actifs</th><th class=\"n\">Actions</th><th class=\"n\">Inscriptions</th><th class=\"n\">Votes</th></tr></thead><tbody>"
-        + C.slice().reverse().map(x => "<tr><td>" + date(x.d) + '</td><td class="n">' + x.j + '</td><td class="n">' + x.a + '</td><td class="n">' + x.i + '</td><td class="n">' + x.v + "</td></tr>").join("") + "</tbody></table></div></details>", i++)
+      + sec("🧪", "Inscriptions", inscritsFin + " sur " + S.liste + " noms de la liste au " + date(P.b) + (S.liste - inscritsFin > 0 ? " ; encore " + (S.liste - inscritsFin) + " à convaincre." : " ; lot complet."),
+        legende([{ l: "Fiches créées (cumul)", c: "#0E9F87" }, { l: "Objectif : " + S.liste, c: "#C9A24B" }]) + courbe(C, [{ l: "Fiches", c: "#0E9F87", val: x => x.n, aire: true }, { l: "Objectif", c: "#C9A24B", val: x => x.obj, fin: true, tirets: true }], x => court(x.d), x => "<b>" + date(x.d) + "</b><br>" + pl(x.n, "fiche", "fiches") + " au total" + (x.i ? "<br>+" + x.i + " ce jour-là" : "")), i++)
+      + sec("🎮", "Jeux : note moyenne", "Meilleure note de chaque joueur (sur 10), portes de jeu lancées sur la période.",
+        (QP.filter(q => q.notes.length).length ? barresH(QP.filter(q => q.notes.length).sort((a, b) => a.n - b.n).map(q => ({ l: "Porte " + q.n + " · " + TYPES[q.type], v: moyenne(q.notes), txt: dec(moyenne(q.notes), 1) + "/10 · " + q.notes.length + " j.", tip: "<b>Porte " + q.n + "</b><br>moyenne " + dec(moyenne(q.notes), 1) + "/10, médiane " + dec(mediane(q.notes), 1) + "<br>" + pl(q.notes.length, "joueur", "joueurs") + (q.libres ? "<br>" + pl(q.libres, "essai libre", "essais libres") : "") })), 10) : '<p class="tdb-vide">Aucune partie notée sur la période.</p>'), i++)
       + "</div>";
 
     // Portes et brigades.
-    const maxB = Math.max(1, ...D.brigades.map(b => b.membres));
-    s += '<div class="tdb-grille g3">'
-      + sec("🚪", "Les 25 portes", "Part des " + pl(ins, "inscrit", "inscrits") + " ayant lancé chaque porte ; liseré vert : gouttes du sapin déclarées.",
-        '<div class="tdb-cal">' + D.portes.map(p => {
-          const f = pc(p.lances, ins), fond = p.lances ? teinte(f, 100) : "", g = pc(D.gouttes[p.n - 1] || 0, ins);
-          const info = "<b>Porte " + p.n + (p.type ? " · " + TYPES[p.type] : "") + "</b><br>" + pl(p.lances, "joueur", "joueurs") + " (" + f + " %)" + (p.libres ? "<br>" + pl(p.libres, "essai libre", "essais libres") : "") + "<br>Goutte : " + (D.gouttes[p.n - 1] || 0) + " (" + g + " %)";
-          return "<div" + (p.lances || D.gouttes[p.n - 1] ? ' style="background:' + (fond || "#FAF7F0") + ";color:" + encre(fond) + '"' : ' class="vide"') + tip(info, info.replace(/<[^>]+>/g, " ")) + "><b>" + p.n + "</b>" + (p.lances ? "<small>" + f + " %</small>" : "<small>&nbsp;</small>") + '<span class="t">' + (p.type ? TYPES[p.type] : "") + "</span>" + (g ? '<i class="gt" style="width:' + g + '%"></i>' : "") + "</div>";
+    s += '<div class="tdb-grille' + (S.brigades ? " g3" : "") + '">'
+      + sec("🚪", "Les 25 portes", "Part des " + pl(inscritsFin, "inscrit", "inscrits") + " ayant lancé chaque porte sur la période ; liseré vert : gouttes du sapin déclarées (non datées).",
+        '<div class="tdb-cal">' + Array.from({ length: 25 }, (_, k) => {
+          const n = k + 1, q = portes[n], f = q ? pc(q.lances, inscritsFin) : 0, fond = q ? teinte(f, 100) : "";
+          const g = F.filter(x => (x.gouttes || []).includes(n)).length, gp = pc(g, inscritsFin);
+          const info = "<b>Porte " + n + (q ? " · " + TYPES[q.type] : "") + "</b><br>" + (q ? pl(q.lances, "joueur", "joueurs") + " (" + f + " %)" + (q.notes.length ? "<br>note moyenne " + dec(moyenne(q.notes), 1) + "/10" : "") + (q.durees.length ? "<br>réponse médiane " + dec(mediane(q.durees), 1) + " s" : "") + (q.libres ? "<br>" + pl(q.libres, "essai libre", "essais libres") : "") : "pas lancée sur la période") + "<br>Goutte : " + g + " (" + gp + " %)";
+          return "<div" + (q || g ? ' style="background:' + (fond || "#FAF7F0") + ";color:" + encre(fond) + '"' : ' class="vide"') + tip(info, info.replace(/<[^>]+>/g, " ")) + "><b>" + n + "</b>" + (q ? "<small>" + f + " %</small>" : "<small>&nbsp;</small>") + '<span class="t">' + (q ? TYPES[q.type] : "") + "</span>" + (gp ? '<i class="gt" style="width:' + gp + '%"></i>' : "") + "</div>";
         }).join("") + "</div>", i++)
-      + sec("🛡️", "Brigades", "Membres, actifs sur 7 jours et portes jouées par membre.",
-        '<div class="tdb-brig">' + D.brigades.map(b => '<div class="tdb-b"><span class="ec" style="background:' + BRIG[b.b] + '">' + (b.b + 1) + "</span><div><b>Brigade " + (b.b + 1) + '</b> <span class="ch">' + pl(b.membres, "membre", "membres") + " · " + b.actifs + " actifs</span>"
-          + '<div class="jauge"' + tip("<b>Brigade " + (b.b + 1) + "</b><br>" + b.actifs + " actifs sur " + b.membres, "Brigade " + (b.b + 1) + " : " + b.actifs + " actifs sur " + b.membres) + '><i style="width:' + pc(b.actifs, maxB) + "%;background:" + BRIG[b.b] + '"></i></div></div><div class="pt"><b>' + (b.membres ? (b.portes / b.membres).toFixed(1).replace(".", ",") : "0") + "</b>portes / membre</div></div>").join("") + "</div>", i++)
+      + (S.brigades ? brigades(F, i++) : "")
       + "</div>";
 
     // Joueurs (nominatif).
-    const avecC = D.joueurs.some(j => j.connexions);
-    const cles = { joursActifs: "jours actifs", portes: "portes jouées", derniere: "dernière activité", connexions: "connexions", nom: "nom" };
-    if (!avecC && tri === "connexions") tri = "joursActifs";
-    const val = (j, k) => (k === "connexions" ? (j.connexions ? j.connexions.connexions : 0) : k === "nom" ? j.nom : j[k] || 0);
-    const L = D.joueurs.slice().sort((a, b) => (tri === "nom" ? a.nom.localeCompare(b.nom, "fr") : val(b, tri) - val(a, tri) || a.nom.localeCompare(b.nom, "fr")));
-    s += sec("👥", "Joueurs", "Classement par " + cles[tri] + ". Données nominatives : à ne pas diffuser.",
-      '<div class="tdb-outils"><label for="tdbTri">Trier par</label><select id="tdbTri">' + Object.keys(cles).filter(k => avecC || k !== "connexions").map(k => '<option value="' + k + '"' + (k === tri ? " selected" : "") + ">" + cles[k] + "</option>").join("") + "</select></div>"
-      + '<div class="tdb-table"><table><thead><tr><th>#</th><th>Joueur</th><th>Pseudo</th><th>Brigade</th><th>Inscrit le</th>' + (avecC ? '<th class="n">Connexions</th><th class="n">Jours connectés</th>' : "") + '<th class="n">Jours actifs</th><th class="n">Portes</th><th class="n">Gouttes</th><th class="n">Essais libres</th><th class="n">Enquête</th><th>Dernière activité</th></tr></thead><tbody>'
-      + L.map((j, k) => "<tr><td>" + (k + 1) + '</td><td><span class="mini">' + meeple(j) + "</span>" + h(j.nom) + (j.liste ? "" : ' <small title="Fiche hors liste">(hors liste)</small>') + "</td><td>" + h(j.pseudo) + "</td><td>" + (j.b === null ? "?" : "Brigade " + (j.b + 1)) + "</td><td>" + (j.inscrit ? quand(j.inscrit) : "") + "</td>"
-        + (avecC ? '<td class="n">' + (j.connexions ? j.connexions.connexions : 0) + '</td><td class="n">' + (j.connexions ? j.connexions.jours : 0) + "</td>" : "")
-        + '<td class="n">' + j.joursActifs + '</td><td class="n">' + j.portes + '</td><td class="n">' + j.gouttes + '</td><td class="n">' + j.libres + '</td><td class="n">' + j.enquete + "</td><td>" + quand(j.derniere) + "</td></tr>").join("")
+    const cles = { presence: "jours de présence", connexions: "connexions", actions: "actions", portes: "portes", note: "note moyenne", derniere: "dernière activité", nom: "nom" };
+    if (!journal && tri === "connexions") tri = "presence";
+    if (!cles[tri]) tri = "presence";
+    const val = (f, k) => (k === "connexions" ? f.m.cx : k === "actions" ? f.m.actions : k === "portes" ? f.m.portes : k === "note" ? (moyenne(f.m.notes) || 0) : k === "presence" ? f.m.presence : k === "derniere" ? f.derniere : f.nom);
+    const L = F.slice().sort((a, b) => (tri === "nom" ? a.nom.localeCompare(b.nom, "fr") : tri === "derniere" ? String(b.derniere).localeCompare(String(a.derniere)) : val(b, tri) - val(a, tri)) || a.nom.localeCompare(b.nom, "fr"));
+    lignesCsv = L.map(f => [f.nom, f.pseudo, f.gr, f.b === null || f.b === undefined ? "" : "Brigade " + (f.b + 1), f.inscrit ? jourDe(f.inscrit) : "", f.m.cx, f.m.joursCx, f.m.presence, f.m.actions, f.m.portes, dec(moyenne(f.m.notes), 1), dec(mediane(f.m.durees), 1), (f.gouttes || []).length, Object.values(f.libres || {}).reduce((a, x) => a + x, 0), f.derniere]);
+    s += sec("👥", "Joueurs", "Sur la période (" + (P.a === P.b ? date(P.a) : date(P.a) + " – " + date(P.b)) + "), classés par " + cles[tri] + ". Gouttes et essais libres : totaux non datés. Données nominatives : à ne pas diffuser.",
+      '<div class="tdb-outils"><label for="tdbTri">Trier par</label><select id="tdbTri">' + Object.keys(cles).filter(k => journal || k !== "connexions").map(k => '<option value="' + k + '"' + (k === tri ? " selected" : "") + ">" + cles[k] + "</option>").join("") + '</select><button class="tdb-btn disc petit" type="button" data-a="csv" title="Fichier nominatif : à garder pour vous">Exporter (CSV)</button></div>'
+      + '<div class="tdb-table"><table><thead><tr><th>#</th><th>Joueur</th><th>Pseudo</th>' + (S.tous ? "<th>Groupe</th>" : "") + (S.brigades ? "<th>Brigade</th>" : "") + "<th>Inscrit le</th>" + (journal ? '<th class="n">Connexions</th>' : "") + '<th class="n">Jours de présence</th><th class="n">Actions</th><th class="n">Portes</th><th class="n">Note moy.</th><th class="n">Réponse méd.</th><th class="n">Gouttes</th><th class="n">Essais libres</th><th>Dernière activité</th></tr></thead><tbody>'
+      + L.map((f, k) => "<tr" + (f.m.presence ? "" : ' class="inactif"') + "><td>" + (k + 1) + '</td><td><span class="mini">' + meeple(f) + "</span>" + h(f.nom) + (f.liste ? "" : ' <small title="Fiche hors liste">(hors liste)</small>') + "</td><td>" + h(f.pseudo) + "</td>" + (S.tous ? "<td>" + h(f.gr) + "</td>" : "") + (S.brigades ? "<td>" + (f.b === null || f.b === undefined ? "–" : "Brigade " + (f.b + 1)) + "</td>" : "") + "<td>" + (f.inscrit ? quand(f.inscrit) : "") + "</td>"
+        + (journal ? '<td class="n">' + f.m.cx + "</td>" : "") + '<td class="n">' + f.m.presence + '</td><td class="n">' + f.m.actions + '</td><td class="n">' + f.m.portes + '</td><td class="n">' + dec(moyenne(f.m.notes), 1) + '</td><td class="n">' + (f.m.durees.length ? dec(mediane(f.m.durees), 1) + " s" : "–") + '</td><td class="n">' + (f.gouttes || []).length + '</td><td class="n">' + Object.values(f.libres || {}).reduce((a, x) => a + x, 0) + "</td><td>" + (f.derniere ? date(f.derniere) : "jamais") + "</td></tr>").join("")
       + "</tbody></table></div>", i++);
 
-    if (D.nonInscrits.length) s += sec("📋", "Pas encore inscrits", pl(D.nonInscrits.length, "nom de la liste", "noms de la liste") + " sans fiche.", '<ul class="tdb-puces">' + D.nonInscrits.map(n => "<li>" + h(n) + "</li>").join("") + "</ul>", i++);
+    if (S.nonInscrits.length) s += sec("📋", "Pas encore inscrits", pl(S.nonInscrits.length, "nom de la liste", "noms de la liste") + " sans fiche (" + nom(groupeVu) + ").", '<ul class="tdb-puces">' + S.nonInscrits.map(n => "<li>" + h(n) + "</li>").join("") + "</ul>", i++);
 
     const c = corps();
     c.classList.toggle("tdb-anim", Boolean(anim));
     c.innerHTML = s;
     const sel = racine.querySelector("#tdbTri");
     if (sel) sel.addEventListener("change", () => { tri = sel.value; garderPlace(() => rendu(false)); });
+    const per = racine.querySelector("#tdbPer");
+    if (per) per.addEventListener("change", () => { periode = per.value; if (periode === "perso" && !du) { du = P.a; au = P.b; } garderPlace(() => rendu(false)); });
+    ["tdbDu", "tdbAu"].forEach(id => { const x = racine.querySelector("#" + id); if (x) x.addEventListener("change", () => { if (/^\d{4}-\d{2}-\d{2}$/.test(x.value)) { if (id === "tdbDu") du = x.value; else au = x.value; garderPlace(() => rendu(false)); } }); });
+    racine.querySelectorAll("[data-gr]").forEach(b => b.addEventListener("click", () => { groupeVu = b.getAttribute("data-gr"); garderPlace(() => rendu(false)); }));
     racine.querySelectorAll("[data-src]").forEach(b => b.addEventListener("click", () => { source = b.getAttribute("data-src"); garderPlace(() => rendu(false)); }));
-    racine.querySelector(".tdb-sous").textContent = "Fréquentation du site · données du " + jourSem(D.auj) + " " + date(D.auj) + ", calculées à l'ouverture";
+    racine.querySelector(".tdb-sous").textContent = "Fréquentation du site · " + nom(groupeVu) + " · " + (P.a === P.b ? date(P.a) : "du " + date(P.a) + " au " + date(P.b));
+    csvNom = "tableau-de-bord-" + (groupeVu) + "-" + P.a + "-" + P.b + ".csv";
     dessinerMeeples();
   }
   const garderPlace = f => { const y = racine.scrollTop; f(); racine.scrollTop = y; };
+  // Export du tableau des joueurs de la période (fichier nominatif, enregistré sur l'appareil seulement).
+  let lignesCsv = [], csvNom = "tableau-de-bord.csv";
+  function exporter() {
+    const tete = ["Joueur", "Pseudo", "Groupe", "Brigade", "Inscrit le", "Connexions", "Jours connectés", "Jours de présence", "Actions", "Portes", "Note moyenne", "Réponse médiane (s)", "Gouttes", "Essais libres", "Dernière activité"];
+    const cel = v => { const t = String(v == null ? "" : v); return /[";\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+    const txt = "﻿" + [tete].concat(lignesCsv).map(L => L.map(cel).join(";")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([txt], { type: "text/csv;charset=utf-8" }));
+    a.download = csvNom; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
 
-  // Podium : les trois premiers par connexions (journal), sinon par jours actifs dans le concours.
-  function podium(i) {
-    const D = donnees, parC = D.joueurs.some(j => j.connexions);
-    const v = j => (parC ? (j.connexions ? j.connexions.connexions : 0) : j.joursActifs);
-    const T = D.joueurs.filter(j => v(j) > 0).sort((a, b) => v(b) - v(a) || (b.derniere || 0) - (a.derniere || 0)).slice(0, 3);
-    const unite = parC ? ["connexion", "connexions"] : ["jour actif", "jours actifs"];
-    if (!T.length) return sec("🏆", "Podium des plus assidus", "", '<p class="tdb-vide">Personne sur le podium pour l\'instant.</p>', i);
+  // Brigades (groupe principal) : membres, actifs et portes de la période.
+  function brigades(F, i) {
+    const B = [0, 1, 2, 3, 4].map(b => { const M = F.filter(f => f.b === b); return { b, membres: M.length, actifs: M.filter(f => f.m.presence).length, portes: M.reduce((a, f) => a + f.m.portes, 0), actions: M.reduce((a, f) => a + f.m.actions, 0) }; });
+    const maxB = Math.max(1, ...B.map(b => b.membres));
+    return sec("🛡️", "Brigades", "Membres, actifs et portes lancées par membre sur la période.",
+      '<div class="tdb-brig">' + B.map(b => '<div class="tdb-b"><span class="ec" style="background:' + BRIG[b.b] + '">' + (b.b + 1) + "</span><div><b>Brigade " + (b.b + 1) + '</b> <span class="ch">' + pl(b.membres, "membre", "membres") + " · " + b.actifs + " actifs</span>"
+        + '<div class="jauge"' + tip("<b>Brigade " + (b.b + 1) + "</b><br>" + b.actifs + " actifs sur " + b.membres + "<br>" + pl(b.actions, "action", "actions"), "Brigade " + (b.b + 1) + " : " + b.actifs + " actifs sur " + b.membres) + '><i style="width:' + pc(b.actifs, maxB) + "%;background:" + BRIG[b.b] + '"></i></div></div><div class="pt"><b>' + (b.membres ? dec(b.portes / b.membres, 1) : "0") + "</b>portes / membre</div></div>").join("") + "</div>", i);
+  }
+
+  // Podium : les trois premiers de la période par connexions (journal), sinon par jours de présence.
+  function podium(F, journal, i) {
+    const parC = journal && F.some(f => f.m.cx);
+    const v = f => (parC ? f.m.cx : f.m.presence);
+    const T = F.filter(f => v(f) > 0).sort((a, b) => v(b) - v(a) || b.m.actions - a.m.actions).slice(0, 3);
+    const unite = parC ? ["connexion", "connexions"] : ["jour de présence", "jours de présence"];
+    if (!T.length) return sec("🏆", "Podium des plus assidus", "", '<p class="tdb-vide">Personne sur le podium pour cette période.</p>', i);
     const place = [T[1], T[0], T[2]], rang = [2, 1, 3];
-    return sec("🏆", "Podium des plus assidus", "Classés par " + unite[1] + ". Nominatif : à ne pas diffuser.",
+    return sec("🏆", "Podium des plus assidus", "Classés par " + unite[1] + " sur la période. Nominatif : à ne pas diffuser.",
       '<div class="tdb-podium">' + place.map((j, k) => (j ? '<div class="tdb-marche p' + rang[k] + '" style="--k:' + (3 - rang[k]) + '"><div class="mp">' + meeple(j) + '</div><div class="nom">' + h(j.pseudo || j.nom) + '</div><div class="val">' + pl(v(j), unite[0], unite[1]) + '</div><div class="bloc">' + rang[k] + "</div></div>" : "<div></div>")).join("") + '</div><div class="tdb-sol"></div>', i);
   }
 
@@ -427,6 +613,7 @@
       const a = e.target.closest("[data-a]");
       if (!a) return;
       if (a.dataset.a === "maj") { if (code) charger(code, false); else porte(); }
+      if (a.dataset.a === "csv") exporter();
       if (a.dataset.a === "oublier") { try { localStorage.removeItem(TEMOIN); } catch (x) {} window.dispatchEvent(new Event("pm-tdb")); fermer(); }
     });
     const pointe = e => { const b = e.target.closest && e.target.closest("[data-tip]"); if (b) montrer(b, e.clientX, e.clientY); else cacher(); };

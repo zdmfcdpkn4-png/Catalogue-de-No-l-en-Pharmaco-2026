@@ -1,8 +1,10 @@
 // Tableau de bord de fréquentation : réservé à l'administration (code ADMIN_CODE, vérifié ici à chaque demande).
 // Deux usages :
-//  1. Lecture des statistiques ({ admin, action: 'stats' }) : calculées à partir de ce que le magasin garde déjà
-//     (enigme.json : fiches et parties ; participants.json : la liste ; votes.json : le palmarès), et du journal des
-//     connexions s'il est allumé. Rien n'est écrit. Les statistiques nominatives ne sortent qu'avec le code d'administration.
+//  1. Lecture des statistiques ({ admin, action: 'stats' }) : données détaillées par jour, filtrées par période et par
+//     groupe dans la page, à partir de ce que le magasin garde déjà (enigme.json : fiches et parties ; participants.json : la
+//     liste ; votes.json : le palmarès ; groupe restreint s'il est configuré : restreint.json, enigme-restreint.json,
+//     votes-restreint.json), et du journal des connexions s'il est allumé. Rien n'est écrit. Les statistiques nominatives
+//     ne sortent qu'avec le code d'administration.
 //  2. Journal des connexions ({ code, prenom?, journal: [...] }), envoyé par stats.js en temps réel : à chaque connexion et à
 //     la première ouverture d'un module dans la journée (décision du 29 novembre, après le passage en Vercel Pro).
 //     ÉTEINT PAR DÉFAUT : sans la variable STATS_JOURNAL=1, la demande est refusée poliment sans aucune lecture ni écriture
@@ -14,12 +16,12 @@
 // Le module peut manquer ou tomber en panne sans rien changer aux pages des joueurs.
 const crypto = require('crypto');
 const { get, put } = require('@vercel/blob');
+const Restreint = require('./_restreint.js');
 
 const FILE_JOUEURS = 'enigme.json', FILE_LISTE = 'participants.json', FILE_VOTES = 'votes.json', FILE_JOURNAL = 'frequentation.json';
 const MODULES = ['catalogue', 'sapin', 'pharmacogames', 'enquete', 'palmares', 'podcast'];
 const PRENOM = /^\p{L}+(?:[-']\p{L}+)*$/u;
 const JOUR = /^\d{4}-\d{2}-\d{2}$/;
-const ACTIF = 7; // jours : « actif sur 7 jours »
 
 const norm = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const digest = s => crypto.createHash('sha256').update(s).digest();
@@ -59,74 +61,72 @@ function instants(j) {
   return T;
 }
 const typeDe = r => (!r ? '' : r.e ? 'jeu' : r.g ? 'duo' : r.q ? 'quiz' : 'question');
+const meilleure = E => { const S = (E || []).map(a => a && a.s).filter(Number.isFinite); return S.length ? Math.max(...S) : null; };
+const duree = x => (x && Number.isFinite(x.d) && Number.isFinite(x.t) && x.t >= x.d ? Math.round((x.t - x.d) / 100) / 10 : null);
 
-function calculer(joueurs, liste, votes, journal, auj) {
-  const jours = {}, heures = new Array(24).fill(0), grille = {}, portes = [], gouttes = new Array(25).fill(0);
-  const brigades = [0, 1, 2, 3, 4].map(b => ({ b, membres: 0, actifs: 0, portes: 0 }));
-  const jour = d => jours[d] || (jours[d] = { joueurs: 0, actions: 0, inscriptions: 0, votes: 0 });
-  for (let n = 1; n <= 25; n++) portes.push({ n, type: '', lances: 0, libres: 0 });
-
-  const fiches = Object.keys(joueurs).map(cle => {
-    const j = joueurs[cle] || {}, T = instants(j), vus = new Set();
-    for (const t of T) { const d = jourDe(t), hh = heureDe(t); jour(d).actions++; vus.add(d); heures[hh]++; (grille[d] || (grille[d] = new Array(24).fill(0)))[hh]++; }
-    vus.forEach(d => jour(d).joueurs++);
-    if (Number.isFinite(j.t)) jour(jourDe(j.t)).inscriptions++;
-    for (const [n, r] of Object.entries(j.r || {})) { const P = portes[Number(n) - 1]; if (P) { P.lances++; P.type = P.type || typeDe(r); } }
-    for (const [k, v] of Object.entries(j.l2 || {})) { const P = portes[parseInt(k, 10) - 1]; if (P && Number.isInteger(v)) P.libres += v; }
-    for (const n of Object.keys(j.s || {})) if (gouttes[Number(n) - 1] !== undefined) gouttes[Number(n) - 1]++;
-    const derniere = Math.max(Number.isFinite(j.t) ? j.t : 0, ...T, 0) || null;
-    const actif = derniere && ecart(jourDe(derniere), auj) < ACTIF;
-    const B = brigades[j.b];
-    if (B) { B.membres++; B.portes += Object.keys(j.r || {}).length; if (actif) B.actifs++; }
-    return {
-      cle, nom: j.l || j.p || cle, pseudo: j.p || '', liste: Boolean(j.l), b: Number.isInteger(j.b) ? j.b : null,
-      a: Array.isArray(j.a) && j.a.every(Number.isInteger) ? j.a : null, // avatar, pour le dessin du meeple
-      inscrit: Number.isFinite(j.t) ? j.t : null, portes: Object.keys(j.r || {}).length, gouttes: Object.keys(j.s || {}).length,
-      libres: Object.values(j.l2 || {}).reduce((s, v) => s + (Number.isInteger(v) ? v : 0), 0), enquete: Object.keys(j.x || {}).length,
-      joursActifs: vus.size, derniere,
-    };
-  });
-
-  const V = Object.values(votes || {});
-  for (const v of V) if (v && Number.isFinite(v.t)) jour(jourDe(v.t)).votes++;
-  const pris = new Set(fiches.filter(f => f.liste).map(f => norm(f.nom)));
-  const noms = (liste || []).filter(x => typeof x === 'string');
-
-  const sortie = {
-    auj,
-    journal: { allume: journalAllume() },
-    resume: {
-      liste: noms.length, inscrits: fiches.length, inscritsListe: fiches.filter(f => f.liste).length,
-      actifsAuj: fiches.filter(f => f.derniere && jourDe(f.derniere) === auj).length,
-      actifs7: fiches.filter(f => f.derniere && ecart(jourDe(f.derniere), auj) < ACTIF).length,
-      gouttes: gouttes.reduce((s, x) => s + x, 0), votes: V.length,
-    },
-    jours: Object.keys(jours).sort().map(d => Object.assign({ d }, jours[d])),
-    heures, grille, portes, gouttes, brigades, // grille : actions du concours par jour et par heure (carte de chaleur)
-    joueurs: fiches,
-    nonInscrits: noms.filter(x => !pris.has(norm(x))).sort((a, b) => a.localeCompare(b, 'fr')),
+// Une fiche, détaillée pour que la page filtre elle-même par période : actions par jour et par heure (ah, « jour|heure »),
+// portes lancées (premier départ, type, meilleure note de jeu, durées de réponse aux questions), gouttes (sans date),
+// essais libres (sans date), connexions du journal par jour (cx). Tout est calculé sur les fichiers déjà lus.
+function fiche(cle, j, cx) {
+  const ah = {}, portes = {};
+  for (const t of instants(j)) { const k = jourDe(t) + '|' + heureDe(t); ah[k] = (ah[k] || 0) + 1; }
+  for (const [n, r] of Object.entries(j.r || {})) {
+    if (!r || typeof r !== 'object') continue;
+    const type = typeDe(r), D = [r.d, ...(r.e || []).map(a => a && a.d), ...(r.q || []).map(a => a && a.d), ...(r.g || []).flatMap(g => (g && g.e || []).map(a => a && a.d))].filter(Number.isFinite);
+    const notes = type === 'jeu' ? [meilleure(r.e)] : type === 'duo' ? (r.g || []).map(g => g && meilleure(g.e)) : [];
+    const N = notes.filter(Number.isFinite);
+    const durees = type === 'question' ? [duree(r)] : type === 'quiz' ? (r.q || []).map(duree) : [];
+    portes[n] = [D.length ? Math.min(...D) : null, type, N.length ? Math.round(10 * N.reduce((a, x) => a + x, 0) / N.length) / 10 : null, durees.filter(Number.isFinite)];
+  }
+  return {
+    cle, nom: j.l || j.p || cle, pseudo: j.p || '', liste: Boolean(j.l), b: Number.isInteger(j.b) ? j.b : null,
+    a: Array.isArray(j.a) && j.a.every(Number.isInteger) ? j.a : null, // avatar, pour le dessin du meeple
+    inscrit: Number.isFinite(j.t) ? j.t : null, ah, portes,
+    gouttes: Object.keys(j.s || {}).map(Number).filter(n => n >= 1 && n <= 25),
+    libres: Object.fromEntries(Object.entries(j.l2 || {}).filter(([, v]) => Number.isInteger(v))),
+    cx: cx || {},
   };
+}
+// Connexions du journal par joueur et par jour, pour une des cartes du journal (j : groupe principal, r : groupe restreint).
+function connexions(journal, carte) {
+  const P = {};
+  if (!journal || typeof journal !== 'object') return P;
+  for (const d of Object.keys(journal).filter(x => JOUR.test(x))) {
+    for (const [cle, x] of Object.entries((journal[d] || {})[carte] || {})) (P[cle] || (P[cle] = {}))[d] = [x.c || 0, (x.m || []).filter(m => MODULES.includes(m)), x.a || ''];
+  }
+  return P;
+}
+const unir = (A, B) => { const O = Object.assign({}, A); for (const [d, x] of Object.entries(B || {})) O[d] = O[d] ? [O[d][0] + x[0], MODULES.filter(m => O[d][1].includes(m) || x[1].includes(m)), [...new Set((O[d][2] + x[2]).split(''))].join('')] : x; return O; };
+function groupe(joueurs, noms, votes, cx) {
+  const F = Object.keys(joueurs).map(cle => fiche(cle, joueurs[cle] || {}, cx(cle)));
+  const pris = new Set(F.filter(f => f.liste).map(f => norm(f.nom)));
+  const N = (noms || []).filter(x => typeof x === 'string');
+  return {
+    liste: N.length, joueurs: F,
+    nonInscrits: N.filter(x => !pris.has(norm(x))).sort((a, b) => a.localeCompare(b, 'fr')),
+    votes: Object.values(votes || {}).map(v => v && v.t).filter(Number.isFinite),
+  };
+}
 
-  // Journal des connexions, s'il existe : agrégats par jour et totaux par joueur.
+function calculer({ joueurs, liste, votes, journal, restreint, joueursR, votesR }, auj) {
+  const J = connexions(journal, 'j'), Jr = connexions(journal, 'r');
+  const sortie = { auj, journal: { allume: journalAllume() }, groupes: { principal: groupe(joueurs, liste, votes, cle => J[cle]) } };
+  // Groupe restreint : ses fiches, plus celles de la liste principale qui y comptent aussi (même fiche, comme api/enigme.js).
+  if (restreint) {
+    const aussi = c => Boolean(joueurs[c].l) && restreint.aussi.some(x => norm(x) === norm(joueurs[c].l));
+    const F = Object.assign({}, joueursR);
+    for (const c of Object.keys(joueurs)) if (aussi(c) && !F[c]) F[c] = joueurs[c];
+    const G = groupe(F, restreint.noms.concat(restreint.aussi), votesR, cle => (joueursR[cle] ? Jr[cle] : unir(J[cle], Jr[cle])));
+    G.joueurs.forEach(f => { f.b = null; f.aussi = !joueursR[f.cle] || undefined; }); // pas de brigade dans ce groupe
+    G.aussi = restreint.aussi.length; // noms de la liste principale comptés dans les deux listes
+    sortie.groupes.restreint = G;
+  }
+  // Journal : ce qui n'est rattaché à personne (appareils sans joueur identifié, heures de connexion), par jour.
   if (journal && typeof journal === 'object') {
-    const J = [], parJoueur = {};
-    for (const d of Object.keys(journal).filter(x => JOUR.test(x)).sort()) {
-      const e = journal[d] || {}, M = Object.fromEntries(MODULES.map(m => [m, 0])), app = { t: 0, o: 0 };
-      let c = 0, n = 0;
-      for (const [cle, x] of Object.entries(e.j || {})) {
-        n++; c += x.c || 0;
-        (x.m || []).forEach(m => { if (m in M) M[m]++; });
-        if (/t/.test(x.a || '')) app.t++;
-        if (/o/.test(x.a || '')) app.o++;
-        const p = parJoueur[cle] || (parJoueur[cle] = { connexions: 0, jours: 0, dernier: null });
-        p.connexions += x.c || 0; p.jours++; p.dernier = Math.max(p.dernier || 0, x.h || 0) || p.dernier;
-      }
-      const an = e.an || {};
-      (an.m || []).forEach((v, i) => { if (MODULES[i]) M[MODULES[i]] += v || 0; });
-      J.push({ d, connexions: c + (an.c || 0), joueurs: n, anonymes: an.c || 0, modules: M, appareils: { t: app.t + ((an.a || [])[0] || 0), o: app.o + ((an.a || [])[1] || 0) }, heures: Array.isArray(e.hs) ? e.hs : new Array(24).fill(0) });
-    }
-    sortie.journal.jours = J;
-    for (const f of fiches) if (parJoueur[f.cle]) f.connexions = parJoueur[f.cle];
+    sortie.journal.jours = Object.keys(journal).filter(x => JOUR.test(x)).sort().map(d => {
+      const e = journal[d] || {}, an = e.an || {};
+      return { d, an: { c: an.c || 0, m: MODULES.map((m, i) => (an.m || [])[i] || 0), a: [(an.a || [])[0] || 0, (an.a || [])[1] || 0] }, hs: Array.isArray(e.hs) ? e.hs : new Array(24).fill(0) };
+    });
   }
   return sortie;
 }
@@ -136,11 +136,11 @@ function calculer(joueurs, liste, votes, journal, auj) {
 // appareils, dernière activité la plus tardive). Appareil sans joueur identifié et heures de connexion : seuls les
 // changements sont additionnés (dc nouvelles connexions, dm modules ouverts pour la première fois du jour, dh nouvelles
 // heures, n première fois du jour pour cet appareil).
-function fusionner(journal, cle, R) {
+function fusionner(journal, cle, R, carte) {
   for (const r of R) {
     const e = journal[r.j] || (journal[r.j] = {});
     if (cle) {
-      const J = e.j || (e.j = {}), x = J[cle] || (J[cle] = { c: 0, m: [], a: '', h: 0 });
+      const J = e[carte] || (e[carte] = {}), x = J[cle] || (J[cle] = { c: 0, m: [], a: '', h: 0 });
       x.c = Math.max(x.c, r.c);
       x.m = MODULES.filter(m => x.m.includes(m) || r.m.includes(m));
       x.a = ['t', 'o'].filter(a => x.a.includes(a) || r.a === a).join('');
@@ -189,7 +189,9 @@ async function handler(req, res) {
   // Journal : éteint par défaut, sans toucher au magasin.
   if (b.journal !== undefined) {
     if (!journalAllume() || !stockage()) return res.status(200).json({ journal: false });
-    if (!codeOk(b.code, process.env.VOTE_CODE)) return res.status(401).json({ error: 'code' });
+    // Code d'équipe : carte « j » du journal ; code du groupe restreint : carte « r » (ses pseudos peuvent recouper ceux du groupe principal).
+    const carte = codeOk(b.code, process.env.VOTE_CODE) ? 'j' : (await Restreint.duCode(b.code)) ? 'r' : null;
+    if (!carte) return res.status(401).json({ error: 'code' });
     const auj = PARIS.format(handler.maintenant());
     const R = rapports(b.journal, auj);
     if (!R) return res.status(400).json({ error: 'journal' });
@@ -205,7 +207,7 @@ async function handler(req, res) {
       for (let essai = 0; essai < 8; essai++) {
         if (essai) await new Promise(r => setTimeout(r, Math.random() * 80 * essai));
         const { o, etag } = await lireJson(FILE_JOURNAL, {});
-        fusionner(o, cle, R);
+        fusionner(o, cle, R, carte);
         const opts = { access: 'private', contentType: 'application/json', cacheControlMaxAge: 60 };
         try {
           await put(FILE_JOURNAL, JSON.stringify(o), etag ? { ...opts, ifMatch: etag } : { ...opts, allowOverwrite: false });
@@ -224,12 +226,14 @@ async function handler(req, res) {
   if (!codeOk(b.admin, process.env.ADMIN_CODE)) return res.status(401).json({ error: 'code' });
   if (b.action !== 'stats') return res.status(400).json({ error: 'action' });
   try {
-    const [J, L, V, F] = await Promise.all([
-      lireJson(FILE_JOUEURS, {}), lireJson(FILE_LISTE, { noms: [] }), lireJson(FILE_VOTES, {}),
-      journalAllume() ? lireJson(FILE_JOURNAL, {}) : Promise.resolve({ o: null }),
+    const lu = (nom, defaut) => lireJson(nom, defaut).then(x => x.o, () => defaut);
+    const [J, L, V, F, G] = await Promise.all([
+      lu(FILE_JOUEURS, {}), lu(FILE_LISTE, { noms: [] }), lu(FILE_VOTES, {}), journalAllume() ? lu(FILE_JOURNAL, {}) : null, Restreint.lire().catch(() => null),
     ]);
-    const noms = L.o && Array.isArray(L.o.noms) ? L.o.noms : [];
-    return res.status(200).json(calculer(J.o || {}, noms, V.o || {}, F.o, PARIS.format(handler.maintenant())));
+    // Groupe restreint : ses deux fichiers ne sont lus que s'il est configuré.
+    const [JR, VR] = G ? await Promise.all([lu(Restreint.FILE_JOUEURS, {}), lu(Restreint.FILE_VOTES, {})]) : [{}, {}];
+    const noms = L && Array.isArray(L.noms) ? L.noms : [];
+    return res.status(200).json(calculer({ joueurs: J || {}, liste: noms, votes: V || {}, journal: F, restreint: G, joueursR: JR || {}, votesR: VR || {} }, PARIS.format(handler.maintenant())));
   } catch (e) {
     console.error('stats', e);
     return res.status(500).json({ error: 'serveur' });
