@@ -1,5 +1,5 @@
 /* Mini comptes à rebours du menu : sous la pancarte d'une page pas encore ouverte (« En quarantaine », « En attente de
-   libération », « Dossier sous scellé », « Jury sous hotte »), un minuteur de bombe (afficheur rouge à sept segments) égrène le temps jusqu'à l'ouverture.
+   libération », « Dossier sous scellé », « Jury sous hotte »), un minuteur de bombe aux couleurs du site (afficheur à sept segments), pendu à la pancarte par deux câbles, égrène le temps jusqu'à l'ouverture.
    Propre au site Vercel, chargé après menu.js. Simple affichage : la barrière reste le serveur, aucun appel ni écriture.
    Heure de Paris quel que soit le fuseau de l'appareil. À zéro, le minuteur annonce « Libéré », puis pancarte, rubalise
    et minuterie tombent sans rechargement (le menu ne les dessine plus au chargement suivant).
@@ -30,33 +30,35 @@
   const CAR = { 0: "abcdef", 1: "bc", 2: "abged", 3: "abgcd", 4: "fgbc", 5: "afgcd", 6: "afgedc", 7: "abc", 8: "abcdefg", 9: "abcdfg" };
   const chiffre = c => '<svg class="rb-n" viewBox="0 0 10 18" aria-hidden="true" focusable="false">' + Object.keys(SEG).map(k => '<path d="' + SEG[k] + '"' + (CAR[c].includes(k) ? ' class="on"' : "") + "/>").join("") + "</svg>";
   const POINTS = '<svg class="rb-p" viewBox="0 0 3 18" aria-hidden="true" focusable="false"><circle cx="1.5" cy="5.5" r="1.2"/><circle cx="1.5" cy="12.5" r="1.2"/></svg>';
-  const FILS = '<svg class="rb-f" viewBox="0 0 40 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M3 10C5 1 14 0 20 4S34 9 37 10" fill="none" stroke="#E5332A" stroke-width="2.2" stroke-linecap="round"/><path d="M6 10C10 4 16 2 23 6S33 9 35 10" fill="none" stroke="#2E7BD6" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  // Deux câbles, violet et orange, rivetés sous la pancarte et enfichés dans le boîtier.
+  const FILS = '<svg class="rb-f" viewBox="0 0 30 16" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M9 2C9 8 12 9 12 14" fill="none" stroke="#26076D" stroke-width="2.4" stroke-linecap="round"/><path d="M21 2C21 8 18 9 18 14" fill="none" stroke="#26076D" stroke-width="3.8" stroke-linecap="round"/><path d="M21 2C21 8 18 9 18 14" fill="none" stroke="#EC7739" stroke-width="2" stroke-linecap="round"/><rect x="6.5" y=".6" width="5" height="3" rx="1" fill="#26076D"/><rect x="18.5" y=".6" width="5" height="3" rx="1" fill="#26076D"/><rect x="10" y="12.2" width="4" height="3.8" rx=".8" fill="#26076D"/><rect x="16" y="12.2" width="4" height="3.8" rx=".8" fill="#26076D"/></svg>';
 
   const st = document.createElement("style");
   st.textContent = `
-.rb{position:relative;display:inline-flex;align-items:center;gap:4px;box-sizing:border-box;max-width:calc(100% - 4px);margin-top:9px;padding:3px 5px 3px 4px;background:linear-gradient(#3a3a40,#1d1d22);border:2px solid var(--line,#26076D);border-radius:5px;box-shadow:2px 2px 0 var(--shadow,rgba(38,7,109,.35));font-style:normal;white-space:nowrap;transform:rotate(2deg)}
-.pm a:nth-child(odd) .rb{transform:rotate(-2deg)}
-.rb-f{position:absolute;left:10%;right:10%;bottom:100%;width:80%;height:7px;overflow:visible}
-.rb-l{flex:none;width:5px;height:5px;border-radius:50%;background:#5a1210;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4)}
-.rb-e{display:inline-flex;align-items:center;gap:1px;padding:1px 3px;background:#120404;border-radius:2px;box-shadow:inset 0 1px 3px rgba(0,0,0,.9)}
+.pm-s.rb-porte{position:relative}
+.rb{--cab:9px;display:inline-flex;align-items:center;gap:4px;box-sizing:border-box;padding:3px 4px 3px 5px;background:#ECD567;border:2px solid var(--line,#26076D);border-radius:7px;box-shadow:2px 2px 0 var(--shadow,rgba(38,7,109,.35));font-style:normal;white-space:nowrap;text-transform:none}
+.pm-s>.rb{position:absolute;z-index:1;left:50%;top:100%;margin-top:calc(var(--cab) + 2px);transform:translateX(-50%)}
+.rb-f{position:absolute;left:50%;bottom:100%;width:30px;height:calc(var(--cab) + 7px);margin:0 0 -2px -15px;overflow:visible}
+.rb-l{flex:none;width:6px;height:6px;border-radius:50%;background:#C98A5E;border:1.5px solid #26076D;box-sizing:border-box}
+.rb-e{display:inline-flex;align-items:center;gap:1px;padding:2px 3px;background:#26076D;border-radius:3px;box-shadow:inset 0 1px 2px rgba(0,0,0,.45)}
 .rb-n{display:block;width:8px;height:14px}.rb-p{display:block;width:3px;height:14px}
-.rb-n path{fill:rgba(255,59,48,.13)}.rb-n path.on,.rb-p circle{fill:#FF3B30;filter:drop-shadow(0 0 1.5px rgba(255,70,50,.9))}
-.rb.rb-tic .rb-l{background:#FF3B30;box-shadow:0 0 6px 2px rgba(255,59,48,.85)}
-.rb:not(.rb-tic) .rb-p circle{opacity:.18}
+.rb-n path{fill:rgba(236,213,103,.16)}.rb-n path.on,.rb-p circle{fill:#ECD567}
+.rb.rb-tic .rb-l{background:#EC7739;box-shadow:0 0 5px 1px rgba(236,119,57,.9)}
+.rb:not(.rb-tic) .rb-p circle{opacity:.2}
 .rb.rb-m{animation:rbTremble .25s ease-in-out}
 .rb.rb-m.rb-tic{animation:rbTremble2 .25s ease-in-out}
 .rb.rb-x .rb-e{animation:rbAlerte .5s steps(1) infinite}
-.rb.rb-ok{gap:0;padding:3px 8px;background:#3E9B76;color:#FFFBF2;font:700 .66rem/1.2 var(--mono,monospace);letter-spacing:.06em;text-transform:uppercase;animation:rbOk .5s ease-out both}
+.rb.rb-ok{display:inline-block;margin-top:4px;padding:3px 8px 4px;color:#26076D;font:700 .66rem/1.2 var(--mono,monospace);letter-spacing:.06em;text-transform:uppercase;rotate:-3deg;animation:rbOk .5s ease-out both}
 .pm a.rb-fin2 .rb{transition:opacity .6s;opacity:0}
 .pm a{position:relative}
 .pm a.rb-boum .pm-d{animation:rbSecousse .45s ease-in-out}
 .rb-bx{position:absolute;z-index:3;width:0;height:0;pointer-events:none}
 .rb-bx i{position:absolute;left:0;top:0;display:block}
 .rb-ec{width:70px;height:70px;margin:-35px 0 0 -35px;border-radius:50%;background:radial-gradient(circle,#fff 0 18%,#FFF39A 32%,rgba(236,213,103,.75) 48%,rgba(236,119,57,.35) 62%,rgba(236,119,57,0) 72%);animation:rbEclair .6s ease-out both}
-.rb-mo{width:9px;height:6px;margin:-3px 0 0 -4.5px;background:#26262c;border:1px solid #111;border-radius:1px;animation:rbVol .8s cubic-bezier(.2,.7,.4,1) both}
+.rb-mo{width:9px;height:6px;margin:-3px 0 0 -4.5px;background:#ECD567;border:1.5px solid #26076D;border-radius:2px;animation:rbVol .8s cubic-bezier(.2,.7,.4,1) both}
 .rb-go{width:8px;height:11px;margin:-5.5px 0 0 -4px;animation:rbVol .95s cubic-bezier(.15,.75,.35,1) both}
 .rb-go svg{display:block;width:100%;height:100%}
-.rb-mo.rouge{background:#120404}.rb-mo.fil{width:12px;height:2px;border:0;background:#E5332A}.rb-mo.fil.b{background:#2E7BD6}
+.rb-mo.rouge{background:#26076D}.rb-mo.fil{width:12px;height:2.5px;border:0;background:#26076D}.rb-mo.fil.b{background:#EC7739}
 .pm a.rb-fin .pm-s{transition:opacity .6s,transform .6s cubic-bezier(.3,.6,.5,1);opacity:0;transform:translate(-26px,-30px) rotate(-38deg)}
 .pm a.rb-fin .pm-r{transition:opacity .7s,transform .7s cubic-bezier(.5,0,.8,.6);opacity:0;transform:rotate(-60deg) translate(-10px,40px)}
 .rb.rb-ok.rb-pop{animation:rbOk .45s ease-out .3s both}
@@ -65,10 +67,10 @@
 @keyframes rbVol{0%{opacity:1;translate:0 0;rotate:0}70%{opacity:1}100%{opacity:0;translate:var(--dx) var(--dy);rotate:var(--r)}}
 @keyframes rbTremble{25%{translate:-1px 0}75%{translate:1px 0}}
 @keyframes rbTremble2{25%{translate:1px 0}75%{translate:-1px 0}}
-@keyframes rbAlerte{50%{background:#5a0d08}}
+@keyframes rbAlerte{50%{background:#9A3A12}}
 @keyframes rbOk{0%{scale:.6}70%{scale:1.15}100%{scale:1}}
-@media(min-width:861px) and (max-width:1100px){.rb{gap:3px;padding:2px 3px}.rb-n{width:6px;height:11px}.rb-p{height:11px}}
-@media(max-width:560px){.rb{gap:2px;margin-top:7px;padding:2px 2px 2px 3px;border-width:1.5px;border-radius:4px;box-shadow:1.5px 1.5px 0 var(--shadow,rgba(38,7,109,.35))}.rb-l{width:3px;height:3px}.rb-e{padding:1px 2px;gap:.5px}.rb-n{width:5px;height:9px}.rb-p{width:2px;height:9px}.rb-f{height:5px}.rb.rb-ok{padding:2px 4px;font-size:.5rem;letter-spacing:0}}
+@media(min-width:861px) and (max-width:1100px){.rb{--cab:7px;gap:3px;padding:2px 3px}.rb-l{width:5px;height:5px}.rb-n{width:6px;height:11px}.rb-p{height:11px}.rb.rb-ok{padding:2px 4px;font-size:.54rem;letter-spacing:0}}
+@media(max-width:560px){.rb{--cab:6px;gap:2px;padding:2px 2px 2px 3px;border-width:1.5px;border-radius:5px;box-shadow:1.5px 1.5px 0 var(--shadow,rgba(38,7,109,.35))}.rb-l{width:4px;height:4px;border-width:1px}.rb-e{padding:1px 2px;gap:.5px}.rb-n{width:5px;height:9px}.rb-p{width:2px;height:9px}.rb-f{width:22px;margin-left:-11px}.rb.rb-ok{margin-top:2px;padding:2px 4px;font-size:.5rem;letter-spacing:0;border-width:1.5px;border-radius:6px}}
 @media(prefers-reduced-motion:reduce){.rb.rb-m,.rb.rb-m.rb-tic,.rb.rb-x .rb-e,.rb.rb-ok,.rb.rb-ok.rb-pop,.pm a.rb-boum .pm-d{animation:none}.rb-bx{display:none}.rb .rb-p circle{opacity:1!important}.pm a.rb-fin .pm-s,.pm a.rb-fin .pm-r,.pm a.rb-fin2 .rb{transition:none}}`;
 
   const montres = [];
@@ -78,8 +80,9 @@
     const m = document.createElement("em");
     m.className = "rb";
     m.setAttribute("role", "timer"); // pas d'annonce vocale à chaque seconde : role timer est silencieux par défaut
-    s.insertAdjacentElement("afterend", m);
-    const w = { a, m, fin, id, lu: "" };
+    s.classList.add("rb-porte"); // le boîtier pend sous la pancarte, branché sur elle, et se balance avec elle
+    s.appendChild(m);
+    const w = { a, m, fin, id, s, lu: "" };
     montres.push(w);
     if (bat) afficher(w, Date.now()); else lancer();
   };
@@ -138,6 +141,8 @@
     bx.innerHTML = h;
     a.appendChild(bx);
     a.classList.add("rb-boum", "rb-fin");
+    // le boîtier quitte la pancarte (qui s'envole) et devient l'étiquette « Libéré » sous elle
+    if (w.s && w.s.contains(m)) { w.s.style.marginBottom = ""; w.s.insertAdjacentElement("afterend", m); }
     m.className = "rb rb-ok rb-pop";
     m.textContent = "Libéré";
     setTimeout(() => bx.remove(), 1200);
@@ -171,6 +176,9 @@
       w.m.classList.toggle("rb-tic", s % 2 === 0); // voyant et deux-points battent la seconde
       w.m.classList.toggle("rb-m", r <= 60);
       w.m.classList.toggle("rb-x", r <= 10);
+      // place réservée sous la pancarte pour le câble et le boîtier (qui pend hors du flux)
+      const place = Math.ceil(w.m.offsetHeight + parseFloat(getComputedStyle(w.m).marginTop) + 4) + "px";
+      if (w.s.style.marginBottom !== place) w.s.style.marginBottom = place;
       // Libellé lu par les lecteurs d'écran, mis à jour à la minute seulement.
       const lu = "Ouverture dans " + (j ? j + (j > 1 ? " jours " : " jour ") : "") + (h || j ? h + " h " : "") + (r < 60 ? s + " s" : mn + " min");
       if (lu !== w.lu) { w.lu = lu; w.m.setAttribute("aria-label", lu); w.m.title = lu; }
