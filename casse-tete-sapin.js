@@ -1,4 +1,6 @@
-/* Meurtre sous la hotte dans le sapin : la goutte du 1er décembre (la chanson « Noël en Pharmaco », la moins chargée du calendrier et
+/* Meurtre sous la hotte dans le sapin. Trois séances (SEANCES) : 1er décembre sous la chanson, 11 et 20 décembre en fin de
+   goutte, après le ticket et le booster de l'enquête (demande du pharmacien) ; même barème, distribution et décors propres.
+   Le jour se lit dans le titre de la goutte (« Dose du 11 décembre »). Historique de la séance du 1er : la goutte du 1er décembre (la chanson « Noël en Pharmaco », la moins chargée du calendrier et
    sans booster d'enquête) reçoit sous la chanson le casse-tête sur plan, grille facile seule (décision du 30 novembre).
    Propre au site Vercel, chargé après index.html ; ne touche pas au sapin : il regarde le panneau de la goutte (#avPanel)
    et, quand la goutte du jour 1 s'y affiche, glisse le casse-tête dessous. casse-tete.js n'est chargé qu'à ce moment-là.

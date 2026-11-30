@@ -284,6 +284,24 @@
         { id: "flocon", nom: "Dr Flocon", role: "suspect", indice: "« J'étais plus à l'est que {toupie} et plus au nord que {clochette}. »", regles: [{ t: "est", p: "flocon", q: "toupie" }, { t: "nord", p: "flocon", q: "clochette" }] },
         { id: "cadeau", nom: "Le paquet du Père Noël secret", role: "victime", indice: "Retrouvé plus à l'ouest que {clochette}, hors du préparatoire.", regles: [{ t: "ouest", p: "cadeau", q: "clochette" }, { t: "pasPiece", p: "cadeau", v: "P" }] }
       ]
+    },
+    {
+      id: "epices", niveauNom: "Tentative 8 x 8", niveau: 3, n: 8,
+      titre: "Le pain d'épices grignoté",
+      recit: "Le bonhomme en pain d'épices a été grignoté. Qui était seul avec lui ?",
+      pieces: { P: "Salle de pause", C: "Couloir", B: "Bureau pharma", V: "Vestiaire", L: "Ludothèque", A: "Atelier des lutins", S: "Stockage" },
+      plan: ["PPPPCBBB", "PPPPCBBB", "PPPPCCCC", "VVCCCLLL", "VVCAALLL", "VVCAALLL", "SSSSSSLL", "SSSSSSLL"],
+      meubles: ["F..T...D", "...TH..V", ".......S", "K.......", "K.....E.", ".......J", "E....X..", "E..X...E"],
+      persos: [
+        { id: "clochette", nom: "Mlle Clochette", role: "suspect", indice: "« J'étais dans la même pièce que {sucredorge}. »", regles: [{ t: "meme", p: "clochette", q: "sucredorge" }] },
+        { id: "sucredorge", nom: "M. Sucre d'orge", role: "suspect", indice: "« J'étais plus au sud que {clochette} et plus à l'est que {toupie}. »", regles: [{ t: "sud", p: "sucredorge", q: "clochette" }, { t: "est", p: "sucredorge", q: "toupie" }] },
+        { id: "chaussette", nom: "Mme Chaussette", role: "suspect", indice: "« J'étais dans la même pièce que {flocon}, plus au sud que {toupie}. »", regles: [{ t: "meme", p: "chaussette", q: "flocon" }, { t: "sud", p: "chaussette", q: "toupie" }] },
+        { id: "de", nom: "M. Dé", role: "suspect", indice: "« J'étais plus au nord que {sucredorge}. »", regles: [{ t: "nord", p: "de", q: "sucredorge" }] },
+        { id: "toupie", nom: "Mme Toupie", role: "suspect", indice: "« J'étais dans la même pièce que {de}, plus à l'ouest que {cassenoisette}. »", regles: [{ t: "meme", p: "toupie", q: "de" }, { t: "ouest", p: "toupie", q: "cassenoisette" }] },
+        { id: "flocon", nom: "Dr Flocon", role: "suspect", indice: "« J'étais dans le stockage, à côté d'une étagère. »", regles: [{ t: "piece", p: "flocon", v: "S" }, { t: "voisin", p: "flocon", m: "E" }] },
+        { id: "cassenoisette", nom: "M. Casse-noisette", role: "suspect", indice: "« Je n'étais pas dans le bureau pharma. »", regles: [{ t: "pasPiece", p: "cassenoisette", v: "B" }] },
+        { id: "epices", nom: "Le pain d'épices", role: "victime", indice: "Retrouvé juste à côté de {flocon} en diagonale, plus à l'est que {toupie}.", regles: [{ t: "diag", p: "epices", q: "flocon" }, { t: "est", p: "epices", q: "toupie" }] }
+      ]
     }
   ];
   // Chaîne (décision du 30 novembre) : tentative 6 x 6 obligatoire d'abord, puis 7 x 7 et 8 x 8, chacune ouverte si la précédente est juste.
