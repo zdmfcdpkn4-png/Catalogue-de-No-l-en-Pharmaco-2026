@@ -297,7 +297,7 @@
 .ct{container-type:inline-size;--ct-l:var(--line,#26076D);--ct-s:var(--surface,#FFFBF2);--ct-o:var(--on-surface,#26076D);color:var(--ct-o);font-family:var(--display,"Bricolage Grotesque",system-ui,sans-serif)}
 .ct *{box-sizing:border-box}
 .ct-carte{background:var(--ct-s);border:3px solid var(--ct-l);border-radius:18px;box-shadow:5px 5px 0 var(--shadow,#26076D);padding:14px 14px 16px}
-.ct h2{margin:0;font:800 1.5rem/1.1 var(--display,inherit)}
+.ct h2{margin:0;font:800 1.5rem/1.1 var(--display,inherit);color:var(--ct-o);letter-spacing:-.01em;word-spacing:normal;text-transform:none;text-shadow:none;-webkit-text-stroke:0;background:none;paint-order:normal}
 .ct-tete{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 .ct-plein-b{min-height:44px;padding:6px 14px;border:2.5px solid var(--ct-l);border-radius:999px;background:#26076D;color:#ECD567;font:800 .9rem var(--display,inherit);cursor:pointer;box-shadow:3px 3px 0 #EC7739}
 .ct.ct-plein{position:fixed;inset:0;z-index:2147483000;margin:0;overflow:auto;-webkit-overflow-scrolling:touch;background:#FFFBF2;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
@@ -310,7 +310,7 @@
 .ct-plein-doc,.ct-plein-doc body{overflow:hidden}
 .ct.ct-plein:fullscreen{background:#FFFBF2}
 .ct-sur{margin:0 0 4px;font:600 .7rem/1.2 var(--mono,monospace);letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#4E3D7C)}
-.ct-onglets{display:flex;gap:6px;margin:12px 0 10px;flex-wrap:wrap}
+.ct-onglets{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin:12px 0 10px}
 .ct-onglets button{flex:1 1 0;min-width:88px;min-height:44px;padding:5px 8px;border:2.5px solid var(--ct-l);border-radius:12px;background:var(--ct-s);color:var(--ct-o);font:800 .9rem/1.1 var(--display,inherit);cursor:pointer}
 .ct-onglets button small{display:block;font:600 .62rem/1.2 var(--mono,monospace);letter-spacing:.04em;text-transform:uppercase}
 .ct-onglets button[aria-selected="true"]{background:var(--ct-l);color:var(--pressed-on,#ECD567)}
