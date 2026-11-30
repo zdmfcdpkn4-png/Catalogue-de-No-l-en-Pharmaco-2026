@@ -45,9 +45,9 @@ async function lireListe() {
   return Array.isArray(o.noms) ? o.noms.filter(x => typeof x === 'string') : [];
 }
 
-// Ouverture du vote : le 2 décembre 2026, heure de Paris. Avant, le classement se lit mais aucun vote n'est pris
+// Ouverture du vote : le 7 décembre 2026 (d'abord le 2 ; différé le 30 novembre, le temps de regrouper le palmarès), heure de Paris. Avant, le classement se lit mais aucun vote n'est pris
 // (403 `scellee`), sauf avec le code d'administration (votes d'essai). `maintenant` se remplace dans les bancs.
-const OUVRE = '2026-12-02';
+const OUVRE = '2026-12-07';
 const PARIS = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' });
 
 const liste = votes => Object.values(votes).sort((a, b) => a.t - b.t);
