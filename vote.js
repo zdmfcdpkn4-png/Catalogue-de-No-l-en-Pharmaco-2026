@@ -1,5 +1,7 @@
-/* Vote du jeu favori de l'équipe et hall of fame.
-   Propre au site Vercel : ce module parle à /api/votes (un vote par prénom, code d'équipe exigé).
+/* Vote de la Hype et hall of fame.
+   Propre au site Vercel : ce module parle à /api/votes (un bulletin par prénom, code d'équipe exigé).
+   Cinq voix facultatives par bulletin : la plus grande Hype, toutes catégories, et une voix par catégorie du catalogue
+   (CATS). Le vote se clôt à la date donnée par le serveur (`ferme`) : la page l'annonce, puis retire le bulletin (`clos`).
    Il s'appuie sur les données du catalogue (G, CATS) et n'affiche rien si le serveur de vote
    ne répond pas, par exemple dans l'artefact claude.ai. */
 (() => {
@@ -15,7 +17,12 @@
   // Interrupteur du groupe affiché (window.PharmacoGroupe, fourni par enigme.js) : pour la seule fiche qui compte dans les deux
   // groupes, le palmarès suit le groupe choisi aux Pharmacogames (un vote par groupe). Pour tous les autres, rien ne change.
   const codeVote = () => { try { const c = window.PharmacoGroupe && window.PharmacoGroupe.code(); if (c) return c; } catch (e) {} return mem.code; };
-  let votes = [], aConfirmer = "", sec;
+  let votes = [], aConfirmer = "", sec, ferme = "", clos = false;
+  const KS = Object.keys(CATS).sort((a, b) => CATS[a].o - CATS[b].o);
+  // Voix d'un bulletin dans une catégorie : seulement si le jeu est bien rangé dans cette catégorie du catalogue.
+  const voixCat = (v, k) => { const g = v.c && v.c[k]; return g && BY.has(g) && BY.get(g).c === k ? g : ""; };
+  const etat = j => { ferme = typeof j.ferme === "string" ? j.ferme : ""; clos = j.clos === true; };
+  const jourFin = () => { const d = new Date(ferme + "T12:00:00Z"); return isNaN(d) ? "" : new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(d); };
   // Liste fermée des participants : elle arrive du serveur avec le classement (code d'équipe exigé). Quand elle existe,
   // le prénom se choisit dans un menu ; sans liste, la saisie libre reste. Le prénom mémorisé vaut s'il est dans la liste.
   let noms = [];
@@ -47,6 +54,16 @@
 .vt-panel label{display:block;margin:14px 0 5px;font:600 .72rem var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .vt-panel input,.vt-panel select{display:block;width:100%;min-height:46px;font:700 1rem var(--display);color:var(--on-surface);background:#fff;border:2.5px solid var(--line);border-radius:12px;padding:8px 10px}
 .vt-hint{margin:6px 0 0;font-size:.82rem;color:var(--muted)}
+.vt-panel label span{opacity:.75}
+.vt-cat{margin:16px 0 0;padding:2px 12px 12px;border:2.5px dashed var(--line);border-radius:14px}
+.vt-cat legend{padding:0 6px;font:800 .95rem var(--display)}
+.vt-fin{margin:12px 0 0;font:600 .72rem var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.vt-fin:empty{display:none}
+.vt-formes details{margin-top:6px;font-size:.84rem}
+.vt-formes summary{cursor:pointer;font:600 .7rem var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.vt-formes ol{margin:4px 0 0;padding-left:20px}
+.vt-formes ol li{padding:0;border:0;border-radius:0;background:none;overflow-wrap:anywhere}
+.vt-formes ol span{margin-left:6px}
 .vt-mine{margin:10px 0 0;padding:8px 11px;background:var(--mu);border:2.5px solid var(--line);border-radius:12px;font-size:.92rem}
 .vt-msg{margin:12px 0 0;font-size:.92rem;font-weight:800}
 .vt-msg:empty{display:none}
@@ -99,7 +116,7 @@
 .vt-cites li.me small{color:inherit}
 .vt-hit{animation:hit 1.6s ease-out}
 @media(max-width:860px){.vt-body{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:400px){.vt-step img{width:48px;height:48px}.vt-step li b{font-size:.8rem}}
+@media(max-width:400px){.vt-formes{grid-template-columns:minmax(0,1fr)}.vt-step img{width:48px;height:48px}.vt-step li b{font-size:.8rem}}
 @media (prefers-reduced-motion:reduce){.vt-hit{animation:none}}`;
 
   function init() {
@@ -119,28 +136,35 @@
     sec.setAttribute("aria-labelledby", "vote-t");
     sec.innerHTML = '<p class="adv-back"><a class="go" href="#">Retour au catalogue</a></p>'
       + '<div class="adv-head"><h2 id="vote-t">Le palmarès <span>des jeux</span></h2>'
-      + '<p class="adv-intro">Une voix par personne pour votre jeu préféré du catalogue. Le hall of fame classe les jeux, pas les joueurs.</p></div>'
+      + '<p class="adv-intro">Le vote de la Hype : cinq voix par personne, une pour la plus grande Hype du catalogue et une par catégorie. Le hall of fame classe les jeux, pas les joueurs.</p></div>'
       + '<p class="pg-bascule" id="vtGrp" hidden></p>'
       + '<div class="vt-body"><div>'
       + '<form class="vt-panel" id="vtGate" novalidate><h3>Réservé à l\'équipe</h3>'
       + '<label for="vtCode">Code d\'équipe</label><input id="vtCode" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64" required>'
       + '<p class="vt-hint">Le code vous a été transmis avec le lien du catalogue.</p>'
       + '<p class="vt-msg" id="vtGateMsg" role="status"></p><button class="go main" type="submit">Entrer</button></form>'
-      + '<form class="vt-panel" id="vtForm" novalidate hidden><h3>Votre vote</h3>'
+      + '<form class="vt-panel" id="vtForm" novalidate hidden><h3>Votre bulletin</h3>'
       + '<p class="vt-mine" id="vtMine" hidden></p>'
       + '<label for="vtPrenom">Votre prénom</label><input id="vtPrenom" type="text" autocomplete="given-name" maxlength="24" required>'
       + '<select id="vtNom" aria-label="Votre prénom" hidden></select>'
       + '<p class="vt-hint" id="vtHint">Un seul prénom, sans espace. Un homonyme dans l\'équipe ? Ajoutez une initiale : Marie-L.</p>'
-      + '<label for="vtJeu">Votre jeu favori</label><select id="vtJeu" required><option value="">Choisir un jeu</option>' + options + "</select>"
+      + '<label for="vtJeu">La plus grande Hype <span>· toutes catégories</span></label><select id="vtJeu"><option value="">Choisir un jeu</option>' + options + "</select>"
       + '<div class="vt-prev" id="vtPrev" hidden></div>'
-      + '<p class="vt-msg" id="vtMsg" role="status"></p><button class="go main" type="submit" id="vtBtn">Voter</button></form>'
+      + '<fieldset class="vt-cat"><legend>La Hype par catégorie</legend>'
+      + cats.map(k => '<label for="vtC' + k + '">' + h(CATS[k].n) + " <span>· " + h(CATS[k].f) + '</span></label><select id="vtC' + k + '" data-c="' + k + '"><option value="">Choisir un jeu</option>'
+        + G.filter(g => g.c === k).sort((a, b) => a.n.localeCompare(b.n, "fr")).map(g => '<option value="' + h(g.n) + '">' + h(g.n) + "</option>").join("") + "</select>").join("")
+      + "</fieldset>"
+      + '<p class="vt-hint">Aucune voix n\'est obligatoire : une seule suffit, et le bulletin se complète ou se corrige jusqu\'à la clôture.</p>'
+      + '<p class="vt-fin" id="vtFin"></p>'
+      + '<p class="vt-msg" id="vtMsg" role="status"></p><button class="go main" type="submit" id="vtBtn">Déposer mon bulletin</button></form>'
+      + '<div class="vt-panel" id="vtClos" hidden><h3>Scellé posé</h3><p class="vt-hint" id="vtClosT"></p></div>'
       + "</div>"
       + '<div class="vt-panel" id="vtHall" hidden><div class="vt-head"><h3>Hall of fame</h3><button class="linkbtn" type="button" id="vtRefresh">Actualiser</button></div>'
       + '<p class="vt-sum" id="vtSum"></p><p class="vt-empty" id="vtEmpty">Aucun vote pour l\'instant. À vous d\'ouvrir le bal.</p>'
-      + '<ol class="vt-pod" id="vtPod" aria-label="Podium des jeux" hidden></ol>'
-      + '<h4 class="vt-sub" id="vtFormesT" hidden>Lauréats par forme</h4><ul class="vt-formes" id="vtFormes" aria-labelledby="vtFormesT" hidden></ul>'
+      + '<h4 class="vt-sub" id="vtPodT" hidden>La plus grande Hype</h4><ol class="vt-pod" id="vtPod" aria-label="Podium des jeux" hidden></ol>'
       + '<h4 class="vt-sub" id="vtListT" hidden>Le détail des voix</h4><ol class="vt-list" id="vtList" aria-labelledby="vtListT"></ol>'
-      + '<h4 class="vt-sub" id="vtCitesT" hidden>Également cités, une voix chacun</h4><ul class="vt-cites" id="vtCites" aria-labelledby="vtCitesT" hidden></ul></div>'
+      + '<h4 class="vt-sub" id="vtCitesT" hidden>Également cités, une voix chacun</h4><ul class="vt-cites" id="vtCites" aria-labelledby="vtCitesT" hidden></ul>'
+      + '<h4 class="vt-sub" id="vtFormesT" hidden>La Hype par catégorie</h4><ul class="vt-formes" id="vtFormes" aria-labelledby="vtFormesT" hidden></ul></div>'
       + "</div>";
     (q("#avent") || q("header.hero")).insertAdjacentElement("afterend", sec);
 
@@ -158,7 +182,7 @@
       say("#vtGateMsg", "", "");
       let r;
       try { r = await call({ code }); } catch (err) { r = { status: 0, j: {} }; }
-      if (r.status === 200) { mem.code = code; save(); q("#vtCode").value = ""; votes = r.j.votes || []; if (Array.isArray(r.j.liste)) noms = r.j.liste; show(true); render(); }
+      if (r.status === 200) { mem.code = code; save(); q("#vtCode").value = ""; votes = r.j.votes || []; if (Array.isArray(r.j.liste)) noms = r.j.liste; etat(r.j); show(true); render(); }
       else if (r.status === 401) say("#vtGateMsg", "Code inconnu. Demandez-le à l'équipe de pharmacotechnie.", "err");
       else say("#vtGateMsg", "Le vote ne répond pas. Réessayez dans un instant.", "err");
     });
@@ -169,26 +193,30 @@
       if (noms.length && !prenom) return say("#vtMsg", "Choisissez votre prénom dans la liste.", "err");
       if (prenom.length < 2 || prenom.length > 24 || !/^\p{L}+(?:[-'’]\p{L}+)*$/u.test(prenom))
         return say("#vtMsg", "Un seul prénom, sans espace ni chiffre (trait d'union accepté).", "err");
-      if (!jeu) return say("#vtMsg", "Choisissez un jeu dans la liste.", "err");
-      const cle = norm(prenom) + "|" + jeu;
+      const cats = {};
+      document.querySelectorAll("#vtForm select[data-c]").forEach(e => { if (e.value) cats[e.dataset.c] = e.value; });
+      const nb = (jeu ? 1 : 0) + Object.keys(cats).length;
+      if (!nb) return say("#vtMsg", "Donnez au moins une voix : choisissez un jeu.", "err");
+      const cle = norm(prenom) + "|" + jeu + "|" + KS.map(k => cats[k] || "").join("|");
       btn.disabled = true;
       let r;
-      try { r = await call({ code: codeVote(), prenom, jeu, remplacer: aConfirmer === cle }); } catch (err) { r = { status: 0, j: {} }; }
+      try { r = await call({ code: codeVote(), prenom, jeu, cats, remplacer: aConfirmer === cle }); } catch (err) { r = { status: 0, j: {} }; }
       btn.disabled = false;
       if (r.status === 200) {
         mem.prenom = prenom; save();
         votes = r.j.votes || votes;
         reset();
-        say("#vtMsg", r.j.inchange ? "C'était déjà votre vote : " + jeu + "." : (r.j.remplace ? "Vote remplacé : " : "Vote enregistré : ") + jeu + ". Merci " + prenom + " !", "ok");
-        render(jeu);
+        say("#vtMsg", r.j.inchange ? "C'était déjà votre bulletin." : (r.j.remplace ? "Bulletin remplacé : " : "Bulletin enregistré : ") + voix(nb) + ". Merci " + prenom + " !", "ok");
+        render(jeu || true);
       } else if (r.status === 409) {
         aConfirmer = cle;
-        btn.textContent = "Remplacer ce vote";
-        say("#vtMsg", r.j.prenom + " a déjà voté pour " + r.j.jeu + ". Si c'est vous, validez de nouveau pour remplacer ce vote." + (noms.length ? "" : " Sinon, ajoutez une initiale à votre prénom."), "warn");
+        btn.textContent = "Remplacer ce bulletin";
+        say("#vtMsg", r.j.prenom + " a déjà déposé un bulletin. Si c'est vous, validez de nouveau pour le remplacer." + (noms.length ? "" : " Sinon, ajoutez une initiale à votre prénom."), "warn");
       } else if (r.status === 401) { delete mem.code; save(); show(false); }
       else if (r.status === 400 && r.j.error === "liste") { say("#vtMsg", "Ce prénom n'est pas dans la liste des participants. Prévenez l'équipe de pharmacotechnie.", "err"); load(); }
       else if (r.status === 400 && r.j.error === "prenom") say("#vtMsg", "Un seul prénom, sans espace ni chiffre (trait d'union accepté).", "err");
       else if (r.status === 403 && r.j.error === "scellee") say("#vtMsg", "Jury sous hotte : le vote ouvre le 2 décembre.", "warn");
+      else if (r.status === 403 && r.j.error === "close") load();
       else if (r.status === 403) say("#vtMsg", "Le vote est complet.", "err");
       else say("#vtMsg", "Vote impossible pour l'instant. Réessayez dans un instant.", "err");
     });
@@ -196,6 +224,7 @@
     q("#vtPrenom").addEventListener("input", reset);
     q("#vtNom").addEventListener("change", reset);
     q("#vtJeu").addEventListener("change", () => { reset(); preview(); });
+    document.querySelectorAll("#vtForm select[data-c]").forEach(e => e.addEventListener("change", reset));
     q("#vtRefresh").addEventListener("click", () => load());
     window.addEventListener("hashchange", view);
     window.addEventListener("pharmaco-groupe", () => { if (!sec.hidden) { q("#vtNom").innerHTML = ""; reset(); say("#vtMsg", "", ""); load(); } });
@@ -210,12 +239,13 @@
 
   function reset() {
     aConfirmer = "";
-    q("#vtBtn").textContent = "Voter";
+    q("#vtBtn").textContent = "Déposer mon bulletin";
   }
 
   function show(ok) {
     q("#vtGate").hidden = ok;
-    q("#vtForm").hidden = !ok;
+    q("#vtForm").hidden = !ok || clos;
+    q("#vtClos").hidden = !ok || !clos;
     q("#vtHall").hidden = !ok;
   }
 
@@ -241,6 +271,7 @@
     let r;
     try { r = await call({ code }); } catch (e) { r = { status: 0, j: {} }; }
     if (r.status === 401) { if (code === mem.code) { delete mem.code; save(); } return show(false); }
+    if (r.status === 200) etat(r.j);
     show(true);
     if (r.status !== 200) return say("#vtMsg", "Le classement ne répond pas. Réessayez dans un instant.", "err");
     votes = r.j.votes || [];
@@ -252,7 +283,7 @@
 
   function render(flash) {
     const par = new Map();
-    votes.forEach(v => { if (!par.has(v.g)) par.set(v.g, []); par.get(v.g).push(v); });
+    votes.forEach(v => { if (!v.g) return; if (!par.has(v.g)) par.set(v.g, []); par.get(v.g).push(v); });
     const rows = [...par].map(([g, vs]) => ({ g, vs })).sort((a, b) => b.vs.length - a.vs.length || a.g.localeCompare(b.g, "fr"));
     const moi = mem.prenom ? norm(mem.prenom) : "";
     let rang = 0, prec = -1;
@@ -262,18 +293,24 @@
     // Podium : les trois premiers rangs, les ex aequo partagent une marche. Au-delà de cinq jeux, la liste suffit.
     const tete = rows.filter(r => r.rang <= 3), podium = tete.length && tete.length <= 5;
     q("#vtPod").hidden = !podium;
+    q("#vtPodT").hidden = !rows.length;
+    q("#vtListT").textContent = podium ? "Le détail des voix" : "Le classement et le détail des voix";
     q("#vtPod").innerHTML = !podium ? "" : [1, 2, 3].map(n => {
       const L = tete.filter(r => r.rang === n);
       return !L.length ? "" : '<li class="vt-step s' + n + '"><ul>' + L.map(r => '<li data-g="' + h(r.g) + '">' + img(r.jeu) + "<b>" + h(r.g) + "</b></li>").join("")
         + '</ul><div class="vt-socle"><span class="sr">Rang </span><b>' + n + "</b><span>" + voix(L[0].vs.length) + (L.length > 1 ? '<span class="sr"> chacun, ex aequo</span>' : "") + "</span></div></li>";
     }).join("");
 
-    // Lauréats par forme : le jeu le plus cité de chaque famille du catalogue. Égalité en tête : pas de lauréat désigné.
-    q("#vtFormes").innerHTML = Object.keys(CATS).sort((a, b) => CATS[a].o - CATS[b].o).map(k => {
-      const L = rows.filter(r => r.jeu && r.jeu.c === k), T = L.filter(r => r.vs.length === L[0].vs.length);
-      return "<li" + (L.length ? "" : ' class="vide"') + "><small>" + h(CATS[k].f) + "</small>"
+    // La Hype par catégorie : les voix de catégorie des bulletins, comptées à part de la voix générale. Égalité en tête :
+    // ex aequo. Le classement complet de la catégorie se déplie sous son lauréat.
+    q("#vtFormes").innerHTML = KS.map(k => {
+      const n = new Map();
+      votes.forEach(v => { const g = voixCat(v, k); if (g) n.set(g, (n.get(g) || 0) + 1); });
+      const L = [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr")), T = L.filter(r => r[1] === L[0][1]);
+      return "<li" + (L.length ? "" : ' class="vide"') + "><small>" + h(CATS[k].n + " · " + CATS[k].f) + "</small>"
         + (!L.length ? "<b>Pas encore de voix</b><span>à vous de doser</span>"
-          : "<b>" + (T.length <= 2 ? T.map(r => h(r.g)).join(" et ") : T.length + " jeux à égalité") + "</b><span>" + voix(T[0].vs.length) + (T.length > 1 ? T.length === 2 ? " chacun, ex aequo" : " chacun" : "") + "</span>") + "</li>";
+          : "<b>" + (T.length <= 2 ? T.map(r => h(r[0])).join(" et ") : T.length + " jeux à égalité") + "</b><span>" + voix(T[0][1]) + (T.length > 1 ? T.length === 2 ? " chacun, ex aequo" : " chacun" : "") + "</span>"
+            + (L.length > 1 ? "<details><summary>Le classement</summary><ol>" + L.map(r => "<li>" + h(r[0]) + "<span>" + voix(r[1]) + "</span></li>").join("") + "</ol></details>" : "")) + "</li>";
     }).join("");
 
     // Détail des voix : les jeux du podium et ceux qui ont au moins deux voix. Les autres sont regroupés en dessous.
@@ -289,18 +326,28 @@
     q("#vtFormes").hidden = q("#vtFormesT").hidden = !votes.length;
     q("#vtListT").hidden = !detail.length;
     q("#vtCites").hidden = q("#vtCitesT").hidden = !cites.length;
-    q("#vtSum").textContent = votes.length ? votes.length + (votes.length > 1 ? " votes · " : " vote · ") + rows.length + (rows.length > 1 ? " jeux cités" : " jeu cité") : "";
+    const tous = new Set(rows.map(r => r.g));
+    votes.forEach(v => KS.forEach(k => { const g = voixCat(v, k); if (g) tous.add(g); }));
+    q("#vtSum").textContent = votes.length ? votes.length + (votes.length > 1 ? " bulletins · " : " bulletin · ") + tous.size + (tous.size > 1 ? " jeux cités" : " jeu cité") : "";
+    const fin = jourFin();
+    q("#vtFin").textContent = fin && !clos ? "Clôture : " + fin + " à minuit" : "";
+    q("#vtClosT").textContent = "Le vote est clos" + (fin ? " depuis le " + fin + " à minuit" : "") + ". Le lot est libéré : voici le palmarès.";
     q("#vtEmpty").hidden = votes.length > 0;
 
     const mien = moi && votes.find(v => norm(v.p) === moi);
     const mine = q("#vtMine");
     mine.hidden = !mien;
-    if (mien) mine.textContent = mien.p + ", votre vote actuel : " + mien.g + ".";
+    if (mien) mine.textContent = mien.p + ", votre bulletin : " + [mien.g ? "Hype générale, " + mien.g : ""].concat(KS.map(k => (voixCat(mien, k) ? CATS[k].n + ", " + voixCat(mien, k) : ""))).filter(Boolean).join(" ; ") + ".";
     if (!q("#vtPrenom").value && mem.prenom) q("#vtPrenom").value = mem.prenom;
     lister();
-    if (!q("#vtJeu").value && mien && BY.has(mien.g)) { q("#vtJeu").value = mien.g; preview(); }
+    // Bulletin déjà déposé : il revient dans le formulaire tant que rien n'y est choisi (jamais par-dessus une saisie en cours).
+    const champs = [...document.querySelectorAll("#vtForm select[data-c]")];
+    if (mien && !q("#vtJeu").value && !champs.some(e => e.value)) {
+      if (BY.has(mien.g)) { q("#vtJeu").value = mien.g; preview(); }
+      champs.forEach(e => { e.value = voixCat(mien, e.dataset.c); });
+    }
 
-    if (flash) {
+    if (typeof flash === "string") {
       const cible = [...document.querySelectorAll("#vtHall [data-g]")].filter(e => e.dataset.g === flash);
       cible.forEach(e => e.classList.add("vt-hit"));
       if (cible[0]) cible[0].scrollIntoView({ block: "nearest" });

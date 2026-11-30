@@ -6,6 +6,11 @@
 // Liste fermée : si l'administration a chargé une liste de participants (participants.json, voir api/enigme.js), le vote
 // n'est accepté que pour un prénom de cette liste, enregistré sous son orthographe (400 `liste` sinon), sauf avec le code
 // d'administration (votes d'essai des contrôles). La liste ne sort qu'avec le code d'équipe. Les votes déjà là restent.
+// Vote de la Hype (décision du 30 novembre) : un bulletin par prénom, cinq voix facultatives, une au moins. `g` : la plus
+// grande Hype, toutes catégories ; `c` : une voix par catégorie du catalogue ({ E, F, I, X }, le jeu choisi dans chacune).
+// Un bulletin envoyé remplace le précédent en entier ; sans champ `cats` (ancien format), les voix de catégorie déjà là
+// sont gardées. Le serveur ne connaît pas le catalogue : c'est la page qui écarte un jeu rangé dans la mauvaise catégorie.
+// Clôture : dernier jour de vote le 23 décembre (`FERME`), heure de Paris ; ensuite ni vote ni retrait (403 `close`).
 const crypto = require('crypto');
 const { get, put } = require('@vercel/blob');
 const Restreint = require('./_restreint.js');
@@ -48,6 +53,9 @@ async function lireListe() {
 // Ouverture du vote : le 2 décembre 2026, heure de Paris. Avant, le classement se lit mais aucun vote n'est pris
 // (403 `scellee`), sauf avec le code d'administration (votes d'essai). `maintenant` se remplace dans les bancs.
 const OUVRE = '2026-12-02';
+const FERME = '2026-12-23'; // dernier jour de vote : clos à minuit, le classement reste lisible
+const CATS = ['E', 'F', 'I', 'X'];
+const jeuOk = j => j.length <= 80 && !/[\u0000-\u001f]/.test(j);
 const PARIS = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' });
 
 const liste = votes => Object.values(votes).sort((a, b) => a.t - b.t);
@@ -70,16 +78,30 @@ const handler = async (req, res) => {
   try {
     // Sans prénom : simple lecture du classement.
     const L = G ? Restreint.liste(G) : await lireListe();
-    if (b.prenom === undefined) return res.status(200).json({ votes: liste((await readVotes(FV)).votes), liste: L.slice().sort((x, y) => x.localeCompare(y, 'fr')), ouvre: PARIS.format(handler.maintenant()) < OUVRE ? OUVRE : undefined });
+    if (b.prenom === undefined) return res.status(200).json({ votes: liste((await readVotes(FV)).votes), liste: L.slice().sort((x, y) => x.localeCompare(y, 'fr')), ouvre: PARIS.format(handler.maintenant()) < OUVRE ? OUVRE : undefined, ferme: FERME, clos: PARIS.format(handler.maintenant()) > FERME || undefined });
 
     let prenom = typeof b.prenom === 'string' ? b.prenom.trim().replace(/’/g, "'") : '';
     const jeu = typeof b.jeu === 'string' ? b.jeu.trim() : '';
     if (prenom.length < 2 || prenom.length > 24 || !PRENOM.test(prenom)) return res.status(400).json({ error: 'prenom' });
     const retrait = b.retirer === true; // retrait d'un vote : le jeu n'est pas demandé
-    if (!retrait && (!jeu || jeu.length > 80 || /[\u0000-\u001f]/.test(jeu))) return res.status(400).json({ error: 'jeu' });
+    // Voix par catégorie : absentes (ancien format), ou un objet { E, F, I, X } dont chaque voix est facultative.
+    let cats;
+    if (!retrait && b.cats !== undefined) {
+      if (!b.cats || typeof b.cats !== 'object' || Array.isArray(b.cats)) return res.status(400).json({ error: 'cats' });
+      cats = {};
+      for (const k of Object.keys(b.cats)) {
+        const v = b.cats[k];
+        if (!CATS.includes(k)) return res.status(400).json({ error: 'cats' });
+        if (v === '' || v === null || v === undefined) continue;
+        if (typeof v !== 'string' || !jeuOk(v.trim())) return res.status(400).json({ error: 'cats' });
+        if (v.trim()) cats[k] = v.trim();
+      }
+    }
+    if (!retrait && (jeu ? !jeuOk(jeu) : !(cats && Object.keys(cats).length))) return res.status(400).json({ error: 'jeu' });
     const cle = norm(prenom);
     const admin = !G && typeof b.admin === 'string' && Boolean(process.env.ADMIN_CODE) && crypto.timingSafeEqual(digest(norm(b.admin.trim())), digest(norm(process.env.ADMIN_CODE.trim())));
     if (!retrait && !admin && PARIS.format(handler.maintenant()) < OUVRE) return res.status(403).json({ error: 'scellee', ouvre: OUVRE });
+    if (!admin && PARIS.format(handler.maintenant()) > FERME) return res.status(403).json({ error: 'close', ferme: FERME });
     if (!retrait && L.length && !admin) {
       const dans = L.find(x => norm(x) === cle);
       if (!dans) return res.status(400).json({ error: 'liste' });
@@ -103,10 +125,13 @@ const handler = async (req, res) => {
           continue;
         }
       }
-      if (ancien && ancien.g === jeu) return res.status(200).json({ ok: true, inchange: true, votes: liste(votes) });
-      if (ancien && b.remplacer !== true) return res.status(409).json({ error: 'deja', prenom: ancien.p, jeu: ancien.g });
+      const c = cats === undefined ? ancien && ancien.c : Object.keys(cats).length ? cats : undefined;
+      if (ancien && (ancien.g || '') === jeu && CATS.every(k => ((ancien.c || {})[k] || '') === ((c || {})[k] || ''))) return res.status(200).json({ ok: true, inchange: true, votes: liste(votes) });
+      if (ancien && b.remplacer !== true) return res.status(409).json({ error: 'deja', prenom: ancien.p, jeu: ancien.g, cats: ancien.c });
       if (!ancien && Object.keys(votes).length >= MAX_VOTANTS) return res.status(403).json({ error: 'complet' });
       votes[cle] = { p: prenom, g: jeu, t: Date.now() };
+      if (!jeu) delete votes[cle].g;
+      if (c) votes[cle].c = c;
       try {
         await writeVotes(votes, etag, FV);
         return res.status(200).json({ ok: true, remplace: Boolean(ancien), votes: liste(votes) });
