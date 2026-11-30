@@ -160,6 +160,7 @@
   };
   window.PharmacoAcces = {
     // Avatar et brigade : ceux de la fiche chargée dans la page, sinon ceux gardés sur l'appareil à la dernière visite.
+    code: () => (mem.code && mem.prenom ? mem.code : ""), // le code du joueur mémorisé, pour le vote depuis une fiche du catalogue (vote.js)
     identite: () => (mem.code && mem.prenom ? Object.assign({ pseudo: mem.prenom }, Array.isArray(mem.av) ? { avatar: mem.av, brigade: mem.br } : {}) : null),
     // Le joueur mémorisé, demandé au serveur avec le code gardé sur l'appareil ; rien n'est demandé sans joueur identifié.
     async moi() {

@@ -16,7 +16,7 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} };
   // Interrupteur du groupe affiché (window.PharmacoGroupe, fourni par enigme.js) : pour la seule fiche qui compte dans les deux
   // groupes, le palmarès suit le groupe choisi aux Pharmacogames (un vote par groupe). Pour tous les autres, rien ne change.
-  const codeVote = () => { try { const c = window.PharmacoGroupe && window.PharmacoGroupe.code(); if (c) return c; } catch (e) {} return mem.code; };
+  const codeVote = () => { try { const c = window.PharmacoGroupe && window.PharmacoGroupe.code(); if (c) return c; } catch (e) {} if (mem.code) return mem.code; try { return (window.PharmacoAcces && window.PharmacoAcces.code && window.PharmacoAcces.code()) || undefined; } catch (e) {} return undefined; }; // à défaut, le code du joueur identifié aux Pharmacogames
   let votes = [], aConfirmer = "", sec, ferme = "", clos = false;
   // Sans code d'équipe : le décompte public des jeux (ni prénom ni bulletin). La page en refait des voix anonymes, que le
   // rendu compte comme les autres ; `anonyme` retire alors tout ce qui nomme un votant, `bulletins` garde leur nombre.
@@ -80,12 +80,13 @@
   /* Vote depuis les fiches du catalogue (demande du pharmacien, 30 novembre) : pour le joueur identifié sur l'appareil
      (PharmacoAcces.identite), pendant que le vote est ouvert, chaque fiche porte une pastille. Un toucher déplie deux
      boutons : « Ma plus grande Hype » et « Mon favori » de la catégorie du jeu. Voix déjà donnée à un autre jeu : le bouton
-     le dit, un second toucher confirme. Voix déjà donnée à ce jeu : un toucher la retire. Le bulletin part au nom de la
-     liste que le serveur des Pharmacogames rend pour cette fiche, avec le code du joueur ; le serveur du vote reste seul
-     juge (liste fermée, ouverture, clôture). Sans joueur identifié, avant l'ouverture ou après la clôture : aucune pastille.
+     le dit, un second toucher confirme. Voix déjà donnée à ce jeu : un toucher la retire. Le joueur donne son pseudo
+     (`joueur`) et son code : le serveur du vote retrouve lui-même le nom de la liste et reste seul juge (liste fermée,
+     ouverture, clôture). Sans joueur identifié, avant l'ouverture ou après la clôture : aucune pastille.
      index.html n'est pas touché : les pastilles sont reposées à chaque réaffichage de la liste. */
   let F = null, fTour = 0, fArme = "";
-  const joueurFiche = () => { try { const m = JSON.parse(localStorage.getItem("pharmacotechnie-enigme-2026") || "{}") || {}; return window.PharmacoAcces && window.PharmacoAcces.identite() && m.code && m.prenom ? { code: m.code, pseudo: m.prenom } : null; } catch (e) { return null; } };
+  const joueurFiche = () => { try { const A = window.PharmacoAcces, i = A && A.identite && A.identite(), c = i && A.code && A.code(); return c ? { code: c, pseudo: i.pseudo } : null; } catch (e) { return null; } };
+  const bulletinDe = (r, nom) => (nom && (r.j.votes || []).find(v => norm(v.p) === norm(nom))) || null;
   const ICO_VOTE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h3.4l1.6 5h-3.4zM16 2h-3.4L11 7h3.4z" fill="currentColor" opacity=".55"/><circle cx="12" cy="14.5" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m12 10.4 1.25 2.6 2.85.38-2.08 1.98.52 2.84L12 16.84 9.46 18.2l.52-2.84L7.9 13.38l2.85-.38z" fill="currentColor"/></svg>';
   const CSS_FICHES = `
 .vt-fb{position:absolute;left:10px;bottom:10px;z-index:1;display:grid;place-items:center;width:40px;height:40px;padding:0;border:2.5px solid var(--line);border-radius:50%;background:#FFFBF2;color:#26076D;cursor:pointer;box-shadow:3px 3px 0 rgba(38,7,109,.35)}
@@ -138,16 +139,17 @@
     if (k === "g") B.g = a === g.n ? "" : g.n; else if (a === g.n) delete B.c[k]; else B.c[k] = g.n;
     const vide = !B.g && !Object.keys(B.c).length;
     let r;
-    try { r = await call(vide ? { code: F.code, prenom: F.nom, retirer: true } : { code: F.code, prenom: F.nom, jeu: B.g, cats: B.c, remplacer: true }); } catch (e) { r = { status: 0, j: {} }; }
+    try { r = await call(vide ? { code: F.code, joueur: F.pseudo, retirer: true } : { code: F.code, joueur: F.pseudo, jeu: B.g, cats: B.c, remplacer: true }); } catch (e) { r = { status: 0, j: {} }; }
     if (!F) return;
     if (r.status === 200) {
-      F.mien = (r.j.votes || []).find(v => norm(v.p) === norm(F.nom)) || null;
-      if (F.code === codeVote() || !codeVote()) { mem.prenom = F.nom; save(); }
+      F.mien = bulletinDe(r, r.j.moi);
+      if (r.j.moi) { mem.prenom = r.j.moi; save(); }
+      if (sec && !sec.hidden && F.code === codeVote()) { votes = r.j.votes || votes; render(); }
       poserFiches();
       return panneauFiche(card, a === g.n ? "Voix retirée." : "Voix enregistrée. Merci !");
     }
     if (r.status === 403 && (r.j.error === "scellee" || r.j.error === "close")) return oterFiches();
-    panneauFiche(card, r.status === 400 && r.j.error === "liste" ? "Votre nom n'est pas dans la liste du vote. Prévenez l'équipe de pharmacotechnie." : "Vote impossible pour l'instant. Réessayez dans un instant.");
+    panneauFiche(card, r.status === 400 && (r.j.error === "liste" || r.j.error === "joueur") ? "Votre fiche n'est pas reliée à la liste des participants. Prévenez l'équipe de pharmacotechnie." : "Vote impossible pour l'instant. Réessayez dans un instant.");
   }
   let fPret = false;
   async function fiches() {
@@ -170,20 +172,12 @@
       window.addEventListener("pharmaco-joueur", fiches); // connexion ou déconnexion sur l'appareil
     }
     if (!J) return oterFiches();
-    if (F && F.code === J.code && F.pseudo === J.pseudo) { // même joueur : le bulletin est relu, les pastilles restent
-      let r; try { r = await call({ code: J.code }); } catch (e) { return; }
-      if (n !== fTour || !F) return;
-      if (r.status !== 200 || r.j.ouvre || r.j.clos) return oterFiches();
-      F.mien = (r.j.votes || []).find(v => norm(v.p) === norm(F.nom)) || null;
-      return poserFiches();
-    }
-    oterFiches();
-    let nom = "", r;
-    try { const e = await fetch("/api/enigme", { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: J.code, prenom: J.pseudo }) }); if (e.status === 200) nom = (await e.json()).nom || ""; } catch (e) {}
-    if (!nom) return;
-    try { r = await call({ code: J.code }); } catch (e) { return; }
-    if (n !== fTour || r.status !== 200 || r.j.ouvre || r.j.clos) return;
-    F = { code: J.code, pseudo: J.pseudo, nom, mien: (r.j.votes || []).find(v => norm(v.p) === norm(nom)) || null };
+    if (F && (F.code !== J.code || F.pseudo !== J.pseudo)) oterFiches(); // autre joueur : ses pastilles d'abord retirées
+    let r;
+    try { r = await call({ code: J.code, joueur: J.pseudo }); } catch (e) { return; }
+    if (n !== fTour) return;
+    if (r.status !== 200 || r.j.ouvre || r.j.clos) return oterFiches();
+    F = { code: J.code, pseudo: J.pseudo, mien: r.j.mien || null };
     poserFiches();
   }
 
@@ -275,6 +269,7 @@
 .vt-hit{animation:hit 1.6s ease-out}
 @media(max-width:860px){.vt-body{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:400px){.vt-formes{grid-template-columns:minmax(0,1fr)}.vt-pod{padding-left:2px;padding-right:2px}.vt-step img{width:60px;height:60px}.s1 img{width:76px;height:76px}.vt-step li b{font-size:.8rem}.vt-socle .vt-med{width:50px}.s1 .vt-socle .vt-med{width:60px}}
+@media print{.vt-fb,.vt-fp{display:none}}
 @media (prefers-reduced-motion:reduce){.vt-hit{animation:none}}`;
 
   function init() {
