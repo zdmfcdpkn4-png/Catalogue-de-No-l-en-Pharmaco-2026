@@ -27,8 +27,8 @@
    `enquete.jour`, sinon de l'option `jour()`, sinon du jour de la dernière énigme ouverte ou close.
    Mode individuel (`enquete.solo`, groupe restreint) : chaque joueur est sa propre équipe. La page ne parle alors ni de
    brigade, ni de majorité, ni de concertation : formules à la deuxième personne, primes « au premier joueur juste », pas de
-   classement des brigades, pas de décompte des tampons (ce sont les siens), pas de notice en BD (ses cases parlent de
-   brigade). Rien ne change hors de ce mode.
+   classement des brigades, pas de décompte des tampons (ce sont les siens). La notice en BD reste montrée telle quelle,
+   avec ses mots de brigade (décision du pharmacien, 30 novembre). Rien ne change hors de ce mode.
    Dé d'aide : `de` (1 à 6) sur une énigme, le même pour toute la brigade ; à 3 ou plus, `aide: {forme, texte, cle}`.
    Formes : clair, miroir (retourné ici par CSS), envers, morse (table repliable), decalage (`cle` rangs) ; toute autre
    forme s'affiche telle quelle.
@@ -598,8 +598,6 @@ button.enq-v{cursor:zoom-in}
       if (nomBloc !== null) el.setAttribute("aria-label", solo() ? "L'enquête" : nomBloc); // la section de enigme.js s'appelle « L'enquête des brigades »
       poserMusique(); poserOuverture(); poserFilm();
       if (!corps.isConnected) { notice.open = true; el.replaceChildren(notice, corps); }
-      // En individuel, la notice sort de la page (ses textes alternatifs parlent de brigade), au lieu d'y rester masquée.
-      if (solo()) notice.remove(); else if (!notice.isConnected) el.prepend(notice);
       notice.hidden = !enJeu;
       animer();
       if (repere) { const f = el.querySelector(repere); if (f) f.focus({ preventScroll: true }); }
