@@ -301,7 +301,13 @@ function vueCasse(id, j, jour) {
   return { etat: e, points: CASSE[id].pts, pose, verdict };
 }
 
+// Points d'enquête d'un joueur (décision du 30 novembre) : ceux de sa brigade, s'il a déposé au moins une réponse à
+// l'enquête. Rien pour un membre « hors enquête » (ses réponses ne comptent pas) ni dans le groupe restreint.
+const aEnquete = (E, j) => Boolean(j && j.x && !j.hx && E.enigmes.some(c => j.x[c.k]));
+const enqJoueur = (B, joueurs, j, jour, P) => (!B.enquete || B.groupe || !aEnquete(B.enquete, j) ? 0 : (P || pointsEnq(B.enquete, voix(B.enquete, joueurs), jour))[j.b] || 0);
+
 function classement(B, joueurs, jour) {
+  const PE = B.enquete && !B.groupe ? pointsEnq(B.enquete, voix(B.enquete, joueurs), jour) : null;
   const closes = B.portes.filter(q => etatDe(q.n, jour) === 'close').map(q => [q, rangsPorte(q, joueurs)]);
   const L = Object.keys(joueurs).map(cle => {
     const j = joueurs[cle];
@@ -310,7 +316,9 @@ function classement(B, joueurs, jour) {
     for (const [q, M] of closes) { const v = M ? (M[cle] ? M[cle].pts : 0) : points(q, j.r[q.n]); pts += v; if (M) pj += v; }
     pts += pointsCasse(j, jour); // casse-tête du sapin : compté avec les points de réflexion (pq)
     // cl : nombre de portes closes que le joueur a jouées (une porte lancée compte), pour la moyenne de sa brigade.
-    return { p: j.p, pts, pq: pts - pj, pj, rep: Object.keys(j.r).length, cl: closes.filter(([q]) => j.r[q.n]).length, a: j.a, b: B.groupe ? undefined : j.b }; // groupe restreint : pas de brigade
+    // pe : points d'enquête de sa brigade, s'il y a participé ; pq + pj + pe = pts.
+    const pe = PE ? enqJoueur(B, joueurs, j, jour, PE) : 0;
+    return { p: j.p, pts: pts + pe, pq: pts - pj, pj, pe, rep: Object.keys(j.r).length, cl: closes.filter(([q]) => j.r[q.n]).length, a: j.a, b: B.groupe ? undefined : j.b }; // groupe restreint : pas de brigade
   }).sort((a, b) => b.pts - a.pts || a.p.localeCompare(b.p, 'fr'));
   let rang = 0;
   L.forEach((x, i) => { if (!i || x.pts !== L[i - 1].pts) rang = i + 1; x.rang = rang; });
@@ -589,7 +597,7 @@ async function graineTirage() {
 // `enq` : les points d'enquête de chaque brigade (énigmes closes), ajoutés à sa moyenne pour le classement (`tot`).
 function brigades(L, joueurs, mienne, enq) {
   const T = Array.from({ length: NB_BRIGADES }, (_, b) => ({ b, n: 0, actifs: 0, pts: 0, pj: 0, moy: 0 }));
-  for (const x of L) if (T[x.b]) { T[x.b].n++; T[x.b].pts += x.pts; T[x.b].pj += x.pj || 0; if (x.cl) T[x.b].actifs++; }
+  for (const x of L) if (T[x.b]) { T[x.b].n++; T[x.b].pts += x.pts - (x.pe || 0); T[x.b].pj += x.pj || 0; if (x.cl) T[x.b].actifs++; }
   for (const t of T) { t.moy = t.actifs ? Math.round(t.pts / t.actifs * 10) / 10 : 0; t.mj = t.actifs ? Math.round(t.pj / t.actifs * 10) / 10 : 0; t.mq = Math.round((t.moy - t.mj) * 10) / 10; delete t.pj; t.enq = enq ? enq[t.b] : 0; t.tot = Math.round((t.moy + t.enq) * 10) / 10; }
   // nn : les voix pour le nom, regroupées sans accents ni casse ; n : les mêmes voix telles que les membres les ont écrites.
   const V = Array.from({ length: NB_BRIGADES }, () => ({ d: {}, g: {}, n: {}, e: {}, nn: {}, dd: {} }));
@@ -740,7 +748,7 @@ function etat(B, joueurs, cle, jour, maintenant) {
     fiche: { etat: ficheFermee(jour, maintenant) ? 'avenir' : 'ouvert', ouvre: dateDe(FICHE_JOUR), heure: FICHE_HEURE },
     choix: B.groupe ? undefined : { etat: ficheFermee(jour, maintenant) ? 'avenir' : jour <= CHOIX_FIN ? 'ouvert' : 'fige', ferme: dateDe(CHOIX_FIN) },
     portes,
-    total: portes.reduce((s, p) => s + (p.pts || 0), 0) + pointsCasse(j, jour),
+    total: portes.reduce((s, p) => s + (p.pts || 0), 0) + pointsCasse(j, jour) + enqJoueur(B, joueurs, j, jour),
     classement: L,
     brigades: B.groupe ? [] : brigades(L, joueurs, j ? j.b : undefined, E && pointsEnq(E, voix(E, joueurs), jour)),
     enquete: E ? vueEnquete(E, joueurs, cle, jour, false) : undefined,

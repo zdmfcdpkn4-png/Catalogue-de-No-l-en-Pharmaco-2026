@@ -641,7 +641,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
       + '<details class="eg-cl" data-k="cal" hidden><summary>' + ICO.cal + '<b>Calendrier</b><span class="eg-cl-t" id="egT-cal"></span><i aria-hidden="true"></i></summary><div class="eg-cl-c"><p class="eg-cl-n">Les 25 portes, moyenne par membre actif</p><ol class="eg-lns" id="egL-cal"></ol></div></details>'
       + '<details class="eg-cl" data-k="quiz" hidden><summary>' + ICO.quiz + '<b>Questions</b><span class="eg-cl-t" id="egT-quiz"></span><i aria-hidden="true"></i></summary><div class="eg-cl-c">' + SEG("quiz", "Questions") + '<ol class="eg-lns" id="egL-quiz"></ol><p class="eg-more" hidden><button class="linkbtn" type="button" data-tout="quiz"></button></p></div></details>'
       + '<details class="eg-cl" data-k="jeu" hidden><summary>' + ICO.jeu + '<b>Jeux d\'adresse</b><span class="eg-cl-t" id="egT-jeu"></span><i aria-hidden="true"></i></summary><div class="eg-cl-c">' + SEG("jeu", "Jeux d'adresse") + '<ol class="eg-lns" id="egL-jeu"></ol><p class="eg-more" hidden><button class="linkbtn" type="button" data-tout="jeu"></button></p></div></details>'
-      + '<details class="eg-cl" data-k="enq" hidden><summary>' + ICO.enq + '<b>Enquête</b><span class="eg-cl-t" id="egT-enq"></span><i aria-hidden="true"></i></summary><div class="eg-cl-c"><p class="eg-cl-n" id="egN-enq">Par brigade, 40 points au plus</p><ol class="eg-lns" id="egL-enq"></ol></div></details>'
+      + '<details class="eg-cl" data-k="enq" hidden><summary>' + ICO.enq + '<b>Enquête</b><span class="eg-cl-t" id="egT-enq"></span><i aria-hidden="true"></i></summary><div class="eg-cl-c"><p class="eg-cl-n" id="egN-enq">Par brigade, 40 points au plus, ajoutés aussi au total de chaque membre qui a participé</p><ol class="eg-lns" id="egL-enq"></ol></div></details>'
       + "</div></div></div>";
     (q("#vote") || q("#avent") || q("header.hero")).insertAdjacentElement("afterend", sec);
 
@@ -1409,7 +1409,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     const emb = x => (B(x) ? W.embleme(x.b, "eg-emb") + '<span class="sr"> ' + h(B(x).nom) + "</span>" : "");
     // Détail par épreuve (pq : cases de questions, pj : jeux d'adresse), si le serveur le fournit.
     const epreuves = L.some(x => x.pq !== undefined || x.pj !== undefined), maxPts = clos && L.length ? L[0].pts : 0;
-    const parts = x => (epreuves ? [["q", x.pq || 0], ["j", x.pj || 0]] : [["j", x.pts]]);
+    const parts = x => (epreuves ? [["q", x.pq || 0], ["j", x.pj || 0], ["e", x.pe || 0]] : [["j", x.pts]]);
     brigades(L, clos, moi, W, av, epreuves);
     // Progression : le serveur peut joindre le rang d'avant la dernière clôture (av). Seules les montées s'affichent.
     const monte = x => (x.av > x.rang ? '<span class="eg-up"><span aria-hidden="true">▲' + (x.av - x.rang) + '</span><span class="sr"> gagne ' + pl(x.av - x.rang, "rang", "rangs") + "</span></span>" : "");
@@ -1573,7 +1573,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     const vGen = bascule("gen", T.length > 0);
     q("#egGenJ").hidden = vGen !== "j";
     q("#egBrigs").hidden = vGen !== "b" || !T.length;
-    const legende = vGen === "j" ? (epreuves && clos ? [["questions", "--li"], ["jeux d'adresse", "--or"]] : []) : T.some(t => t.enq > 0) ? (epreuves ? [["questions", "--li"], ["jeux d'adresse", "--or"], ["enquête", "--pressed"]] : [["portes", "--or"], ["enquête", "--pressed"]]) : [];
+    const legende = vGen === "j" ? (epreuves && clos ? [["questions", "--li"], ["jeux d'adresse", "--or"]].concat(L.some(x => x.pe > 0) ? [["enquête", "--pressed"]] : []) : []) : T.some(t => t.enq > 0) ? (epreuves ? [["questions", "--li"], ["jeux d'adresse", "--or"], ["enquête", "--pressed"]] : [["portes", "--or"], ["enquête", "--pressed"]]) : [];
     q("#egLeg-gen").hidden = !legende.length;
     q("#egLeg-gen").innerHTML = legende.map(x => '<span style="--c:var(' + x[1] + ')">' + x[0] + "</span>").join("");
     const premier = clos && L.length && L[0].pts > 0 ? L[0] : null, total = t => (t.tot !== undefined ? t.tot : t.moy), tB = classer(T, total);
@@ -1596,7 +1596,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
 
     // Enquête : les points d'enquête des brigades.
     const enq = T.length > 0 && (Boolean(E.enquete) || T.some(t => t.enq > 0));
-    if (E.enquete && E.enquete.max) q("#egN-enq").textContent = "Par brigade, " + E.enquete.max + " points au plus"; // le maximum vient du serveur
+    if (E.enquete && E.enquete.max) q("#egN-enq").textContent = "Par brigade, " + E.enquete.max + " points au plus, ajoutés aussi au total de chaque membre qui a participé"; // le maximum vient du serveur
     bloc("enq", enq);
     const pEnq = enq ? lignes("enq", classer(T, t => t.enq || 0), nomB, "e", t => t.b === mienne) : null;
     tete("enq", pEnq ? W.embleme(pEnq.b, "eg-emb") : "");
