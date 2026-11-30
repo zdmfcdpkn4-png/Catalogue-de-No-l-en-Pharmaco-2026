@@ -350,6 +350,15 @@ a.tdb-tuile:hover .tdb-go{opacity:1;transform:translate(2px,2px)}
 /* Retour en haut */
 .tdb-haut{position:fixed;right:18px;bottom:18px;z-index:1001;width:46px;height:46px;border-radius:50%;border:3px solid var(--v);background:var(--j);color:var(--v);font:800 20px/1 Urbanist,sans-serif;box-shadow:0 3px 0 var(--v);cursor:pointer}
 .tdb-haut[hidden]{display:none}
+/* Icônes en relief */
+.tdb .img>.tdb-emo{display:none}
+.tdb-img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
+.tdb-pli>i.img{background:none;border:0;width:32px;height:32px;filter:drop-shadow(0 2px 0 rgba(38,7,109,.18))}
+@media(min-width:760px){.tdb-pli>i.img{width:36px;height:36px}}
+.tdb-somm a i.img{background:none;width:20px;height:20px}
+.tdb-tic{position:absolute;top:8px;right:8px;width:40px;height:40px;transition:transform .2s}
+a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
+.tdb-tuile.a-ic .lab{padding-right:42px;display:inline-block}
 @media (prefers-reduced-motion:reduce){.tdb-sec.eclat,.tdb-pan-b{animation:none}.tdb *{transition:none!important}}
 `;
 
@@ -661,10 +670,16 @@ a.tdb-tuile:hover .tdb-go{opacity:1;transform:translate(2px,2px)}
   // Sections : repliables (choix gardé sur l'appareil), numérotées comme des lots, reprises dans le sommaire.
   const COURT = { reperes: "Repères", freq: "Connexions", modules: "Modules", modapp: "Modules croisés", appareils: "Appareils", concours: "Concours", rythme: "Semaine", retour: "Retour", cohortes: "Cohortes", assiduite: "Assiduité", podium: "Podium", comparaison: "Comparaison", correlation: "Corrélations", chaleur: "Horaires", inscriptions: "Inscriptions", jeux: "Jeux", portes: "Portes", brigades: "Brigades", joueurs: "Joueurs", attente: "Non inscrits" };
   let SOMM = [], vue = null;
-  const sec = (icone, titre, note, corps, i, cle) => {
-    SOMM.push([cle, icone, COURT[cle] || titre]);
+  // Icônes en relief (img/tdb/<identifiant>.svg, dessinées par la session Design) : décoratives, chargées à l'ouverture
+  // du tableau seulement ; ICONES ne liste que les fichiers livrés. Sans fichier, ou s'il ne se charge pas, l'emoji reste.
+  const ICONES = new Set([]);
+  const icone = (cle, emoji) => (ICONES.has(cle) ? '<img class="tdb-img" src="img/tdb/' + cle + '.svg" alt="" decoding="async" draggable="false"><span class="tdb-emo">' + emoji + "</span>" : emoji);
+  const avecIcone = cle => (ICONES.has(cle) ? ' class="img"' : "");
+  const sec = (emoji, titre, note, corps, i, cle) => {
+    const icone_ = icone(cle, emoji);
+    SOMM.push([cle, icone_, COURT[cle] || titre]);
     const ferme = plis.includes(cle), lot = "N26-" + String(SOMM.length).padStart(2, "0");
-    return '<section class="tdb-sec' + (ferme ? " ferme" : "") + '" id="tdb-s-' + cle + '" style="--i:' + (i || 0) + '"><h3><button type="button" class="tdb-pli" data-pli="' + cle + '" aria-expanded="' + !ferme + '" aria-controls="tdb-c-' + cle + '"><i aria-hidden="true">' + icone + "</i><span>" + h(titre) + '</span><span class="lotn" aria-hidden="true">' + lot + '</span><span class="chev" aria-hidden="true"></span></button></h3><div class="tdb-sc" id="tdb-c-' + cle + '">' + (note ? '<p class="tdb-note">' + note + "</p>" : "") + corps + "</div></section>";
+    return '<section class="tdb-sec' + (ferme ? " ferme" : "") + '" id="tdb-s-' + cle + '" style="--i:' + (i || 0) + '"><h3><button type="button" class="tdb-pli" data-pli="' + cle + '" aria-expanded="' + !ferme + '" aria-controls="tdb-c-' + cle + '"><i aria-hidden="true"' + avecIcone(cle) + ">" + icone_ + "</i><span>" + h(titre) + '</span><span class="lotn" aria-hidden="true">' + lot + '</span><span class="chev" aria-hidden="true"></span></button></h3><div class="tdb-sc" id="tdb-c-' + cle + '">' + (note ? '<p class="tdb-note">' + note + "</p>" : "") + corps + "</div></section>";
   };
 
   function rendu(anim) {
@@ -721,7 +736,8 @@ a.tdb-tuile:hover .tdb-go{opacity:1;transform:translate(2px,2px)}
 
     // Tuiles : chacune mène à sa section.
     const sp = cle => etincelle(PJ.map(x => x[cle]), "#26076D");
-    const tuile = (cls, go, html) => '<a class="tdb-tuile ' + cls + '" href="#tdb-s-' + go + '" data-go="' + go + '" style="--i:' + i++ + '" title="Voir le détail">' + html + '<span class="tdb-go" aria-hidden="true">↘</span></a>';
+    const TUI = { t1: "t-inscrits", t2: "t-connexions", t3: "t-actifs", t4: "t-actions", t5: "t-portes" };
+    const tuile = (cls, go, html) => '<a class="tdb-tuile ' + cls + (ICONES.has(TUI[cls]) ? " a-ic" : "") + '" href="#tdb-s-' + go + '" data-go="' + go + '" style="--i:' + i++ + '" title="Voir le détail">' + html + (ICONES.has(TUI[cls]) ? '<span class="tdb-tic img" aria-hidden="true">' + icone(TUI[cls], "↘") + "</span>" : '<span class="tdb-go" aria-hidden="true">↘</span>') + "</a>";
     s += '<div class="tdb-tuiles">'
       + tuile("t1", "inscriptions", anneauProgres(S.liste ? inscritsFin / S.liste : 0, pc(inscritsFin, S.liste) + " %", "#ECD567") + '<div><span class="lab" style="color:#ECD567">Inscrits</span><br><b>' + inscritsFin + '</b><span style="font:800 20px Bricolage Grotesque,sans-serif"> / ' + S.liste + "</span><br><small>au " + date(P.b) + " · +" + T.inscriptions + " sur la période</small></div>")
       + tuile("t2", "freq", '<span class="lab">Connexions</span><b>' + (journal ? nb(T.cx) : "–") + "</b>" + (journal ? sp("cx") + evol(T.cx, T0 && T0.cx, P) : "<small>journal éteint</small>"))
@@ -892,7 +908,7 @@ a.tdb-tuile:hover .tdb-go{opacity:1;transform:translate(2px,2px)}
     if (S.nonInscrits.length) s += sec("📋", "Pas encore inscrits", pl(S.nonInscrits.length, "nom de la liste", "noms de la liste") + " sans fiche (" + nom(groupeVu) + ").", '<ul class="tdb-puces">' + S.nonInscrits.map(n => "<li>" + h(n) + "</li>").join("") + "</ul>", i++, "attente");
 
     // Sommaire : une pastille par section, puis tout replier ou tout déplier.
-    s = s.replace("%%SOMMAIRE%%", '<nav class="tdb-somm" aria-label="Sommaire du tableau">' + SOMM.map(x => '<a href="#tdb-s-' + x[0] + '" data-go="' + x[0] + '"><i aria-hidden="true">' + x[1] + "</i>" + h(x[2]) + "</a>").join("")
+    s = s.replace("%%SOMMAIRE%%", '<nav class="tdb-somm" aria-label="Sommaire du tableau">' + SOMM.map(x => '<a href="#tdb-s-' + x[0] + '" data-go="' + x[0] + '"><i aria-hidden="true"' + avecIcone(x[0]) + ">" + x[1] + "</i>" + h(x[2]) + "</a>").join("")
       + '<span class="tdb-somm-a"><button type="button" data-a="replier">Tout replier</button><button type="button" data-a="deplier">Tout déplier</button></span></nav>');
 
     vue = { F, P, D, journal, S, debut };
@@ -1193,6 +1209,8 @@ a.tdb-tuile:hover .tdb-go{opacity:1;transform:translate(2px,2px)}
       if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-porte]:not(button),[data-fiche]:not(button),[data-groupe],[data-jour]:not(button)")) { e.preventDefault(); e.target.click(); }
     });
     const pointe = e => { const b = e.target.closest && e.target.closest("[data-tip]"); if (b) montrer(b, e.clientX, e.clientY); else cacher(); };
+    // Icône qui ne se charge pas : retirée, l'emoji reprend sa place.
+    racine.addEventListener("error", e => { const im = e.target; if (im && im.classList && im.classList.contains("tdb-img")) { const p = im.parentElement; im.remove(); if (p) p.classList.remove("img"); } }, true);
     racine.addEventListener("pointermove", pointe);
     racine.addEventListener("pointerdown", pointe);
     racine.addEventListener("focusin", e => { const b = e.target.closest && e.target.closest("[data-tip]"); if (b) { const r = b.getBoundingClientRect(); montrer(b, r.left + r.width / 2, r.top); } else cacher(); });
