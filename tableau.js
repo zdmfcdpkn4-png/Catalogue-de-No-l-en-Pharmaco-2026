@@ -359,6 +359,8 @@ a.tdb-tuile:hover .tdb-go{opacity:1;transform:translate(2px,2px)}
 .tdb-tic{position:absolute;top:8px;right:8px;width:40px;height:40px;transition:transform .2s}
 a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
 .tdb-tuile.a-ic .lab{padding-right:42px;display:inline-block}
+.mp-g.img,.tdb-sceau.img{background:none;border:0;box-shadow:none;border-radius:0;overflow:visible}
+.tdb-sceau.img{width:58px;height:58px}
 @media (prefers-reduced-motion:reduce){.tdb-sec.eclat,.tdb-pan-b{animation:none}.tdb *{transition:none!important}}
 `;
 
@@ -672,7 +674,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
   let SOMM = [], vue = null;
   // Icônes en relief (img/tdb/<identifiant>.svg, dessinées par la session Design) : décoratives, chargées à l'ouverture
   // du tableau seulement ; ICONES ne liste que les fichiers livrés. Sans fichier, ou s'il ne se charge pas, l'emoji reste.
-  const ICONES = new Set([]);
+  const ICONES = new Set(["reperes", "freq", "modules", "modapp", "appareils", "concours", "rythme", "retour", "cohortes", "assiduite", "podium", "comparaison", "correlation", "chaleur", "inscriptions", "jeux", "portes", "brigades", "joueurs", "attente", "t-inscrits", "t-connexions", "t-actifs", "t-actions", "t-portes", "fiche-joueur", "fiche-porte", "cadenas"]);
   const icone = (cle, emoji) => (ICONES.has(cle) ? '<img class="tdb-img" src="img/tdb/' + cle + '.svg" alt="" decoding="async" draggable="false"><span class="tdb-emo">' + emoji + "</span>" : emoji);
   const avecIcone = cle => (ICONES.has(cle) ? ' class="img"' : "");
   const sec = (emoji, titre, note, corps, i, cle) => {
@@ -1056,7 +1058,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     const ins = vue.F.filter(f => f.inscrit).length, type = L.length ? L[0].x[1] : "";
     const notes = L.map(z => z.x[2]).filter(Number.isFinite), durees = L.flatMap(z => z.x[3]);
     const g = vue.F.filter(f => (f.gouttes || []).includes(n)).length, lib = vue.F.reduce((a, f) => a + ((f.libres || {})[n] || 0), 0);
-    const html = '<header class="tdb-pan-t" style="--bc:#ECD567"><span class="mp-g porte-n">' + n + '</span><div class="id"><p class="tdb-lot">Porte du ' + n + " décembre" + (type ? " · " + TYPES[type] : "") + "</p><h2>Porte " + n + "</h2><p>Toutes dates, " + (vue.S.tous ? "les deux groupes" : groupeVu === "restreint" ? "groupe restreint" : "groupe principal") + '.</p></div><button type="button" class="tdb-pan-x" aria-label="Fermer la fiche">×</button></header>'
+    const html = '<header class="tdb-pan-t" style="--bc:#ECD567"><span class="mp-g porte-n' + (ICONES.has("fiche-porte") ? " img" : "") + '" aria-hidden="true">' + icone("fiche-porte", String(n)) + '</span><div class="id"><p class="tdb-lot">Porte du ' + n + " décembre" + (type ? " · " + TYPES[type] : "") + "</p><h2>Porte " + n + "</h2><p>Toutes dates, " + (vue.S.tous ? "les deux groupes" : groupeVu === "restreint" ? "groupe restreint" : "groupe principal") + '.</p></div><button type="button" class="tdb-pan-x" aria-label="Fermer la fiche">×</button></header>'
       + '<div class="tdb-pan-c"><div class="tdb-reps r4">' + repere("Lancée par", pc(L.length, ins) + " %", L.length + " sur " + pl(ins, "inscrit", "inscrits"))
       + repere("Note moyenne", notes.length ? dec(moyenne(notes), 1) + "<small>/10</small>" : "–", notes.length ? "médiane " + dec(mediane(notes), 1) + " · écart-type " + dec(ecartType(notes), 1) : "pas de jeu noté")
       + repere("Temps de réponse", durees.length ? dec(mediane(durees), 1) + " s" : "–", durees.length ? "médiane sur " + pl(durees.length, "réponse", "réponses") : "pas de question")
@@ -1068,7 +1070,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
   }
   function ouvrirGroupe(cles) {
     const L = cles.split(",").map(k => vue.F.find(f => f.k === k)).filter(Boolean);
-    panneau('<header class="tdb-pan-t" style="--bc:#B6A2E8"><div class="id"><p class="tdb-lot">Points confondus</p><h2>' + pl(L.length, "joueur", "joueurs") + '</h2></div><button type="button" class="tdb-pan-x" aria-label="Fermer">×</button></header><div class="tdb-pan-c"><ul class="tdb-puces">'
+    panneau('<header class="tdb-pan-t" style="--bc:#B6A2E8">' + (ICONES.has("fiche-joueur") ? '<span class="mp-g img" aria-hidden="true">' + icone("fiche-joueur", "") + "</span>" : "") + '<div class="id"><p class="tdb-lot">Points confondus</p><h2>' + pl(L.length, "joueur", "joueurs") + '</h2></div><button type="button" class="tdb-pan-x" aria-label="Fermer">×</button></header><div class="tdb-pan-c"><ul class="tdb-puces">'
       + L.map(f => '<li><button type="button" class="tdb-nom" data-fiche="' + h(f.k) + '">' + h(f.nom) + "</button></li>").join("") + "</ul></div>", "Joueurs du point");
   }
 
@@ -1110,11 +1112,11 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     const P = profil();
     const message = msg ? '<p class="tdb-msg' + (err ? " err" : "") + '" role="status">' + h(msg) + "</p>" : '<p class="tdb-msg" role="status"></p>';
     if (!P) {
-      corps().innerHTML = '<div class="tdb-porte"><span class="tdb-sceau" aria-hidden="true">🔒</span><p><b>Connexion au profil requise</b></p><p class="tdb-note">Le tableau ne s\'ouvre qu\'après la connexion au profil Pharmacomeeple de l\'administrateur sur cet appareil, puis avec le code d\'administration.</p>'
+      corps().innerHTML = '<div class="tdb-porte"><span class="tdb-sceau' + (ICONES.has("cadenas") ? " img" : "") + '" aria-hidden="true">' + icone("cadenas", "🔒") + '</span><p><b>Connexion au profil requise</b></p><p class="tdb-note">Le tableau ne s\'ouvre qu\'après la connexion au profil Pharmacomeeple de l\'administrateur sur cet appareil, puis avec le code d\'administration.</p>'
         + '<a class="tdb-btn" href="#pharmacomeeple" data-a="profil">Se connecter à mon profil</a>' + message + "</div>";
       return;
     }
-    corps().innerHTML = '<form class="tdb-porte" autocomplete="off"><span class="tdb-sceau" aria-hidden="true">🔑</span><p class="tdb-prof">Profil connecté : <b>' + h(P.prenom) + '</b></p><label for="tdbCode"><b>Code d\'administration</b></label>'
+    corps().innerHTML = '<form class="tdb-porte" autocomplete="off"><span class="tdb-sceau' + (ICONES.has("cadenas") ? " img" : "") + '" aria-hidden="true">' + icone("cadenas", "🔑") + '</span><p class="tdb-prof">Profil connecté : <b>' + h(P.prenom) + '</b></p><label for="tdbCode"><b>Code d\'administration</b></label>'
       + '<input id="tdbCode" type="password" autocomplete="off" required maxlength="64" spellcheck="false">'
       + '<button class="tdb-btn" type="submit">Ouvrir le tableau</button>' + message + '<p class="tdb-note">Pas votre profil ? <a href="#pharmacomeeple" data-a="profil">Changer de profil</a></p></form>';
     const f = corps().querySelector("form"), inp = f.querySelector("input");
