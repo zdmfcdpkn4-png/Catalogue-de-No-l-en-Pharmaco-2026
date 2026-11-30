@@ -34,6 +34,12 @@
 .pl-h3{margin:30px 0 -6px;scroll-margin-top:12px}.pl-h3 h3{margin:0;font:800 1.5rem/1.1 var(--display);color:#fff;text-shadow:3px 3px 0 var(--shadow)}
 .pl-sec{scroll-margin-top:12px}
 .pl-d{margin:12px 0 0}
+.pl-mb summary{display:inline-flex;align-items:center;gap:6px;min-height:24px;margin-top:4px;cursor:pointer;font:600 .68rem var(--mono);color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.pl-mb summary::-webkit-details-marker{display:none}
+.pl-mb ul{list-style:none;display:grid;gap:4px;margin:6px 0 2px;padding:0}
+.pl-mb li{display:flex;align-items:center;gap:8px;padding:3px 8px;border-radius:10px;background:var(--foil-a);min-width:0}.pl-mb li.me{background:var(--mu)}
+.pl-mb li i{flex:0 0 2.6em;font:800 .8rem var(--display);font-style:normal;font-variant-numeric:tabular-nums}.pl-mb li b{flex:1 1 auto;min-width:0;font-weight:800;font-size:.86rem;overflow-wrap:anywhere}
+.pl-mb li span{flex:0 0 auto;font:600 .74rem var(--mono);white-space:nowrap}.pl .pl-mb .pl-av{width:28px;height:28px}
 .pl-dep{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px 8px;margin:14px 0 0;padding:0}
 .pl-dep li{display:grid;justify-items:center;gap:4px;padding:8px 4px;border:2.5px solid var(--line);border-radius:14px;background:#fff;text-align:center;min-width:0}
 .pl-dep li.me{background:var(--mu)}.pl-dep b{max-width:100%;font-weight:800;font-size:.82rem;line-height:1.15;overflow-wrap:anywhere}
@@ -72,7 +78,7 @@
     document.head.appendChild(st);
     zone.classList.add("pl");
     const med = o.medaille;
-    let D = null, W = null, vue = { b: "gen", j: "gen" }, tout = false, tour = 0;
+    let D = null, W = null, vue = { b: "gen", j: "gen" }, tout = false, tour = 0; const ouvertes = new Set();
 
     const barre = (P, max) => (max > 0 ? '<span class="pl-bar" aria-hidden="true">' + P.map(p => '<u class="' + p[0] + '" style="width:' + Math.max(0, p[1]) / max * 100 + '%"></u>').join("") + "</span>" : "");
     const insigne = (r, etabli) => (!etabli ? "" : r <= 3 ? med(r) : '<span class="pl-rk"><span class="sr">Rang </span>' + r + "</span>");
@@ -121,11 +127,18 @@
         }).join("") + "</ol>" + (long ? '<p class="pl-more"><button class="linkbtn" type="button" data-tout aria-expanded="' + tout + '">' + (tout ? "Replier le classement" : "Afficher les " + S.length + " joueurs") + "</button></p>" : "");
       };
 
+      // Sous chaque brigade, ses membres avec leur rang au classement individuel (demande du pharmacien, 30 novembre) ; avant la première clôture, sans rang ni point.
+      const membres = t => {
+        const M = L.filter(x => x.b === t.b).sort((a, b) => (clos ? (a.rang || 999) - (b.rang || 999) : 0) || a.p.localeCompare(b.p, "fr"));
+        if (!M.length) return "<small>" + pl(t.n, "membre", "membres") + "</small>";
+        return '<details class="pl-mb" data-b="' + t.b + '"' + (ouvertes.has(t.b) ? " open" : "") + "><summary>" + pl(t.n, "membre", "membres") + "</summary><ul>" + M.map(x => '<li' + (x === me ? ' class="me"' : "") + ">"
+          + (clos ? '<i><span class="sr">Rang </span>' + ord(x.rang) + "</i>" : "") + av(x) + '<b title="' + h(x.p) + '">' + h(x.p) + "</b>" + (clos ? "<span>" + pts(x.pts || 0) + "</span>" : "") + "</li>").join("") + "</ul></details>";
+      };
       const brigs = !T.length ? "" : '<section class="vt-panel pl-sec" id="plB" aria-labelledby="plBT"><div class="pl-h">' + med(1) + '<div><h3 id="plBT">Les brigades</h3><p class="vt-sum">' + pl(T.length, "brigade", "brigades") + " · " + comptees + "</p></div></div>"
         + (attente ? '<p class="pl-d">' + attente + "</p>" : '<p class="vt-hint">Moyenne des portes par membre actif, plus les points de l\'enquête.</p>')
         + podium(classer(T, VB.gen), t => emb(t.b, "pl-emb gd"), nomB, "Podium des brigades")
         + (clos ? tuiles("b", VB, t => emb(t.b), nomB) + LEGENDE : "")
-        + liste("b", VB, (t, v, bar) => emb(t.b) + "<div><p><b>" + h(nomB(t)) + "</b>" + (t.b === mienne ? "<em>la vôtre</em>" : "") + "<span>" + v + "</span></p>" + bar + "<small>" + pl(t.n, "membre", "membres") + "</small></div>", false, t => t.b === mienne)
+        + liste("b", VB, (t, v, bar) => emb(t.b) + "<div><p><b>" + h(nomB(t)) + "</b>" + (t.b === mienne ? "<em>la vôtre</em>" : "") + "<span>" + v + "</span></p>" + bar + membres(t) + "</div>", false, t => t.b === mienne)
         + "</section>";
 
       let fiche = "";
@@ -146,6 +159,7 @@
         + '<div class="pl-h pl-h3" id="plG">' + med(1) + "<div><h3>Les jeux : le vote de la Hype</h3></div></div>";
     }
 
+    zone.addEventListener("toggle", e => { const d = e.target; if (d.matches && d.matches(".pl-mb")) ouvertes[d.open ? "add" : "delete"](+d.dataset.b); }, true);
     zone.addEventListener("click", e => {
       const t = e.target.closest(".pl-tuile"), a = e.target.closest("a[data-vers]");
       if (t) { vue[t.dataset.sec] = t.dataset.e; rendre(); const n = zone.querySelector('.pl-tuile[data-sec="' + t.dataset.sec + '"][data-e="' + t.dataset.e + '"]'); if (n) n.focus(); }
