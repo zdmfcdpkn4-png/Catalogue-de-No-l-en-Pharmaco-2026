@@ -219,6 +219,24 @@
       ]
     },
     {
+      id: "calendrier", niveauNom: "Tentative 8 x 8", niveau: 3, n: 8,
+      titre: "Le calendrier ouvert en avance",
+      recit: "Une case du calendrier de l'Avent a été ouverte en avance. Qui était seul avec lui ?",
+      pieces: { R: "Atelier des lutins", A: "Sas", C: "Préparatoire", O: "Couloir", L: "Ludothèque", P: "Salle de pause", S: "Stockage" },
+      plan: ["RRRRAACC", "RRRRAACC", "RRRROOCC", "OOOOOOCC", "LLLOOPPP", "LLLOOPPP", "SSSSOPPP", "SSSSOPPP"],
+      meubles: ["TT..M..O", "...H....", "T.......", "...S....", "E......F", "..N..TH.", "EE......", "....E..T"],
+      persos: [
+        { id: "seringue", nom: "Mme Seringue", role: "suspect", indice: "« J'étais sur la première ligne, plus au nord que {poche}. »", regles: [{ t: "nord", p: "seringue", q: "poche" }, { t: "ligne", p: "seringue", v: 0 }] },
+        { id: "gelule", nom: "M. Gélule", role: "suspect", indice: "« J'étais juste à côté du calendrier, en diagonale. »", regles: [{ t: "diag", p: "gelule", q: "calendrier" }] },
+        { id: "mortier", nom: "M. Mortier", role: "suspect", indice: "« J'étais dans la première colonne. »", regles: [{ t: "colonne", p: "mortier", v: 0 }] },
+        { id: "etiquette", nom: "Mlle Étiquette", role: "suspect", indice: "« J'étais à côté d'une table, dans la même pièce que {thermometre}. »", regles: [{ t: "voisin", p: "etiquette", m: "T" }, { t: "meme", p: "etiquette", q: "thermometre" }] },
+        { id: "poche", nom: "Mme Poche", role: "suspect", indice: "« J'étais dans la même pièce que {mortier}. »", regles: [{ t: "meme", p: "poche", q: "mortier" }] },
+        { id: "thermometre", nom: "Dr Thermomètre", role: "suspect", indice: "« J'étais dans l'atelier des lutins, à côté d'une chaise. »", regles: [{ t: "voisin", p: "thermometre", m: "H" }, { t: "piece", p: "thermometre", v: "R" }] },
+        { id: "mitaine", nom: "Mlle Mitaine", role: "suspect", indice: "« J'étais dans la ludothèque, pas dans la salle de pause. »", regles: [{ t: "piece", p: "mitaine", v: "L" }, { t: "pasPiece", p: "mitaine", v: "P" }] },
+        { id: "calendrier", nom: "Le calendrier de l'Avent", role: "victime", indice: "Retrouvé plus au nord que {gelule}, pas dans la même pièce que {mitaine}.", regles: [{ t: "pasMeme", p: "calendrier", q: "mitaine" }, { t: "nord", p: "calendrier", q: "gelule" }] }
+      ]
+    },
+    {
       id: "bonnet", niveauNom: "Essai", niveau: 2, n: 6,
       titre: "Le bonnet en goguette",
       recit: "Le bonnet de Noël a quitté sa patère. Qui était seul avec lui ?",
