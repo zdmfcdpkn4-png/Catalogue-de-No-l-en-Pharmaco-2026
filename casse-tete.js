@@ -107,12 +107,12 @@
       plan: ["PPPPVV", "PPPPVV", "PPCCVV", "BBCCLL", "BBCCLL", "BBCCLL"],
       meubles: [".F..MM", "cTTc..", "......", "..I..E", "Vc..t.", "V....E"],
       persos: [
-        { id: "pipette", nom: "Mme Pipette", role: "suspect", indice: "« J'étais tout au sud, sur la dernière ligne du plan. »", regles: [{ t: "ligne", p: "pipette", v: -1 }] },
-        { id: "spatule", nom: "M. Spatule", role: "suspect", indice: "« Je me tenais plus à l'ouest que le ballotin. »", regles: [{ t: "ouest", p: "spatule", q: "ballotin" }] },
-        { id: "ampoule", nom: "Mlle Ampoule", role: "suspect", indice: "« J'enfilais ma surblouse, juste à côté du portant. »", regles: [{ t: "voisin", p: "ampoule", m: "M" }] },
-        { id: "bouchon", nom: "M. Bouchon", role: "suspect", indice: "« Je relisais les règles d'un jeu dans la ludothèque. »", regles: [{ t: "piece", p: "bouchon", v: "L" }] },
-        { id: "compresse", nom: "Mme Compresse", role: "suspect", indice: "« Je me tenais sur une chaise. »", regles: [{ t: "sur", p: "compresse", m: "c" }] },
-        { id: "ballotin", nom: "Le ballotin", role: "victime", indice: "Il avait été posé à côté du frigo.", regles: [{ t: "voisin", p: "ballotin", m: "F" }] }
+        { id: "pipette", nom: "Mme Pipette", role: "suspect", indice: "« J'étais sur la dernière ligne. »", regles: [{ t: "ligne", p: "pipette", v: -1 }] },
+        { id: "spatule", nom: "M. Spatule", role: "suspect", indice: "« J'étais plus à l'ouest que le ballotin. »", regles: [{ t: "ouest", p: "spatule", q: "ballotin" }] },
+        { id: "ampoule", nom: "Mlle Ampoule", role: "suspect", indice: "« J'étais à côté du portant de surblouses. »", regles: [{ t: "voisin", p: "ampoule", m: "M" }] },
+        { id: "bouchon", nom: "M. Bouchon", role: "suspect", indice: "« J'étais dans la ludothèque. »", regles: [{ t: "piece", p: "bouchon", v: "L" }] },
+        { id: "compresse", nom: "Mme Compresse", role: "suspect", indice: "« J'étais sur une chaise. »", regles: [{ t: "sur", p: "compresse", m: "c" }] },
+        { id: "ballotin", nom: "Le ballotin", role: "victime", indice: "Posé à côté du frigo.", regles: [{ t: "voisin", p: "ballotin", m: "F" }] }
       ]
     },
     {
@@ -123,13 +123,13 @@
       plan: ["SSSCRRR", "SSSCRRR", "SSSCRRR", "CCCCCCC", "LLLCPPP", "LLLCPPP", "LLLCPPP"],
       meubles: ["EE...T.", "....cTc", "E..S.T.", ".......", ".t..F..", "Et...Tc", "E......"],
       persos: [
-        { id: "pipette", nom: "Mme Pipette", role: "suspect", indice: "« J'étais sur la première ligne du plan, tout au nord, dans la même pièce que {bouchon}. »", regles: [{ t: "meme", p: "pipette", q: "bouchon" }, { t: "ligne", p: "pipette", v: 0 }] },
+        { id: "pipette", nom: "Mme Pipette", role: "suspect", indice: "« J'étais sur la première ligne, dans la même pièce que {bouchon}. »", regles: [{ t: "meme", p: "pipette", q: "bouchon" }, { t: "ligne", p: "pipette", v: 0 }] },
         { id: "spatule", nom: "M. Spatule", role: "suspect", indice: "« J'étais plus à l'est que {godet}. »", regles: [{ t: "est", p: "spatule", q: "godet" }] },
-        { id: "ampoule", nom: "Mlle Ampoule", role: "suspect", indice: "« J'admirais le sapin, juste à côté, et personne d'autre que moi dans ma pièce. »", regles: [{ t: "voisin", p: "ampoule", m: "S" }, { t: "seul", p: "ampoule" }] },
-        { id: "bouchon", nom: "M. Bouchon", role: "suspect", indice: "« {compresse} était sur une case voisine de la mienne, en diagonale. »", regles: [{ t: "diag", p: "bouchon", q: "compresse" }] },
+        { id: "ampoule", nom: "Mlle Ampoule", role: "suspect", indice: "« J'étais à côté du sapin, et personne d'autre dans ma pièce. »", regles: [{ t: "voisin", p: "ampoule", m: "S" }, { t: "seul", p: "ampoule" }] },
+        { id: "bouchon", nom: "M. Bouchon", role: "suspect", indice: "« {compresse} était juste à côté de moi, en diagonale. »", regles: [{ t: "diag", p: "bouchon", q: "compresse" }] },
         { id: "compresse", nom: "Mme Compresse", role: "suspect", indice: "« J'étais sur un tapis, plus à l'est que {bouchon}. »", regles: [{ t: "sur", p: "compresse", m: "t" }, { t: "est", p: "compresse", q: "bouchon" }] },
         { id: "godet", nom: "M. Godet", role: "suspect", indice: "« J'étais plus à l'ouest que le pion. »", regles: [{ t: "ouest", p: "godet", q: "pion" }] },
-        { id: "pion", nom: "Le pion jaune", role: "victime", indice: "Il a été retrouvé sur une case voisine de celle de {godet}, en diagonale.", regles: [{ t: "diag", p: "pion", q: "godet" }] }
+        { id: "pion", nom: "Le pion jaune", role: "victime", indice: "Retrouvé juste à côté de {godet}, en diagonale.", regles: [{ t: "diag", p: "pion", q: "godet" }] }
       ]
     },
     {
@@ -141,13 +141,13 @@
       meubles: ["KK..D..A", "...cD.c.", ".......F", "...S..cT", "E.....TT", "E....c..", "E...tt.E", ".......E"],
       persos: [
         { id: "pipette", nom: "Mme Pipette", role: "suspect", indice: "« J'étais plus au nord que {compresse}. »", regles: [{ t: "nord", p: "pipette", q: "compresse" }] },
-        { id: "spatule", nom: "M. Spatule", role: "suspect", indice: "« J'étais dans la première colonne du plan, tout à l'ouest. »", regles: [{ t: "colonne", p: "spatule", v: 0 }] },
-        { id: "ampoule", nom: "Mlle Ampoule", role: "suspect", indice: "« Il n'y avait personne d'autre que moi dans ma pièce. »", regles: [{ t: "seul", p: "ampoule" }] },
-        { id: "bouchon", nom: "M. Bouchon", role: "suspect", indice: "« Je comptais les cartons, à côté d'une étagère. »", regles: [{ t: "voisin", p: "bouchon", m: "E" }] },
-        { id: "compresse", nom: "Mme Compresse", role: "suspect", indice: "« J'étais à côté des casiers, et {eprouvette} sur une case voisine de la mienne, en diagonale. »", regles: [{ t: "voisin", p: "compresse", m: "K" }, { t: "diag", p: "compresse", q: "eprouvette" }] },
+        { id: "spatule", nom: "M. Spatule", role: "suspect", indice: "« J'étais dans la première colonne. »", regles: [{ t: "colonne", p: "spatule", v: 0 }] },
+        { id: "ampoule", nom: "Mlle Ampoule", role: "suspect", indice: "« Personne d'autre dans ma pièce. »", regles: [{ t: "seul", p: "ampoule" }] },
+        { id: "bouchon", nom: "M. Bouchon", role: "suspect", indice: "« J'étais à côté d'une étagère. »", regles: [{ t: "voisin", p: "bouchon", m: "E" }] },
+        { id: "compresse", nom: "Mme Compresse", role: "suspect", indice: "« J'étais à côté des casiers ; {eprouvette}, juste à côté de moi en diagonale. »", regles: [{ t: "voisin", p: "compresse", m: "K" }, { t: "diag", p: "compresse", q: "eprouvette" }] },
         { id: "godet", nom: "M. Godet", role: "suspect", indice: "« J'étais plus à l'est que la bûche. »", regles: [{ t: "est", p: "godet", q: "buche" }] },
         { id: "eprouvette", nom: "Dr Éprouvette", role: "suspect", indice: "« {ampoule} était plus au sud et plus à l'est que moi. »", regles: [{ t: "ouest", p: "eprouvette", q: "ampoule" }, { t: "nord", p: "eprouvette", q: "ampoule" }] },
-        { id: "buche", nom: "La bûche", role: "victime", indice: "On l'avait mise de côté dans la ludothèque, plus au nord que {bouchon}.", regles: [{ t: "piece", p: "buche", v: "L" }, { t: "nord", p: "buche", q: "bouchon" }] }
+        { id: "buche", nom: "La bûche", role: "victime", indice: "Dans la ludothèque, plus au nord que {bouchon}.", regles: [{ t: "piece", p: "buche", v: "L" }, { t: "nord", p: "buche", q: "bouchon" }] }
       ]
     }
   ];
@@ -170,7 +170,7 @@
     spatule: '<rect x="17.5" y="21" width="5" height="16" rx="2.5" fill="#ECD567" ' + T + '/><ellipse cx="20" cy="13" rx="9" ry="10" fill="#ECD567" ' + T + '/>' + visage(20, 12, 3),
     ampoule: '<path d="M18 4.5h4v3l-1 1.5v4.5c4 1 8 3.5 8 9v8a6.5 6.5 0 0 1-6.5 6.5h-5A6.5 6.5 0 0 1 11 30.5v-8c0-5.5 4-8 8-9V9l-1-1.5z" fill="#FFFBF2" ' + T + '/><path d="M12 27h16v3.5a5.5 5.5 0 0 1-5.5 5.5h-5a5.5 5.5 0 0 1-5.5-5.5z" fill="#EC7739"/>' + visage(20, 19.5, 2.8),
     bouchon: '<path d="M10 10h20l-3 25H13z" fill="#C98A5A" ' + T + '/><ellipse cx="20" cy="10" rx="10" ry="3" fill="#DDA77C" ' + T + '/><circle cx="15" cy="29" r="1" fill="#8B5A35"/><circle cx="25" cy="27" r=".9" fill="#8B5A35"/><circle cx="22" cy="32" r=".8" fill="#8B5A35"/>' + visage(20, 19, 3),
-    compresse: '<rect x="7" y="7" width="26" height="26" rx="4" fill="#FFFBF2" ' + T + '/><path d="M7 15.7h26M7 24.3h26M15.7 7v26M24.3 7v26" stroke="#E5B4D9" stroke-width="1.4" stroke-dasharray="2 1.6"/>' + visage(20, 18, 3),
+    compresse: '<path d="M6 8h22l6 6v20H6z" fill="#FFFBF2" ' + T + '/><path d="M6 13.5h28M6 19h28M6 24.5h28M6 30h28M11.5 8v26M17 8v26M22.5 8v26M28 8v26" stroke="#C9B8F0" stroke-width="1"/><path d="M28 8v6h6z" fill="#E5B4D9" ' + T + '/>' + visage(19, 20, 3.2),
     godet: '<path d="M10 11h20l-2.5 24h-15z" fill="#C9B8F0" ' + T + '/><path d="M25 16h3M25.5 21h2.5M26 26h2" stroke="' + L + '" stroke-width="1.4" stroke-linecap="round"/><path d="M9 11h22" stroke="' + L + '" stroke-width="3" stroke-linecap="round"/>' + visage(19, 20, 2.8),
     eprouvette: '<rect x="14.5" y="6" width="11" height="31" rx="5.5" fill="#FFFBF2" ' + T + '/><path d="M15.5 21h9v10.5a4.5 4.5 0 0 1-9 0z" fill="#7FC8A9"/><rect x="12.5" y="4" width="15" height="4" rx="2" fill="#FFFBF2" ' + T + '/>' + visage(20, 15, 2.3),
     ballotin: '<rect x="7" y="15" width="26" height="20" rx="2" fill="#EC7739" ' + T + '/><rect x="5.5" y="11.5" width="29" height="6.5" rx="1.5" fill="#E5B4D9" ' + T + '/><rect x="18" y="11.5" width="4" height="23.5" fill="#ECD567" stroke="' + L + '" stroke-width="1.2"/><path d="M20 11c-3-5-9-5-8-1s6 2 8 1c2 1 7 3 8-1s-5-4-8 1z" fill="#ECD567" ' + T + '/>',
@@ -196,6 +196,22 @@
   };
   const TEINTES = ["#FFF1CF", "#F6DDEF", "#FBE3D2", "#E9E3FA", "#F3EEC2", "#DDEFE5", "#FFE6DA", "#EDE7DD"];
 
+  const CHAISE = '<path d="M2.4 1.4h1.5v4.1h4v1.4h-.8v2.3H5.9V6.9H3.7v2.3H2.4z" fill="#F6B48C" stroke="' + L + '" stroke-width=".45" stroke-linejoin="round"/>';
+  const TAPIS = '<rect x=".9" y=".9" width="8.2" height="8.2" fill="#E5B4D9"/><path d="M.9 3.6h8.2M.9 6.4h8.2" stroke="#FFFBF2" stroke-width=".8"/>';
+  // Dessin d'un meuble dans une case de 10 x 10 (plan et légende).
+  const iconeMeuble = m => {
+    if (m === "F") return '<rect x="2.3" y=".9" width="5.4" height="8.2" rx=".7" fill="#E6EEF6"/><path d="M2.3 3.9h5.4M6.6 1.9v1.2M6.6 5v2.2"/>';
+    if (m === "T") return '<circle cx="3.4" cy="4.6" r="1.6" fill="#FFFBF2"/><circle cx="3.4" cy="4.6" r=".8" fill="#E5B4D9" stroke="none"/><circle cx="6.9" cy="5.6" r=".9" fill="#FFFBF2"/><path d="M7.8 5.6h.6"/>';
+    if (m === "K") return '<path d="M3.3 1.3v7.4M6.6 1.3v7.4M1.7 3h1M4.9 3h1M8.1 3h.6"/>';
+    if (m === "S") return '<path d="M5 1.2l2.6 3.2H6.3l2.3 3H1.4l2.3-3H2.4z" fill="#1C7454"/><path d="M4.4 7.4h1.2v1.6H4.4z" fill="#A0673F"/><circle cx="5" cy="1.3" r=".8" fill="#ECD567" stroke-width=".35"/><circle cx="3.6" cy="6.2" r=".45" fill="#AE3A2C" stroke="none"/><circle cx="6.2" cy="4.9" r=".45" fill="#E5B4D9" stroke="none"/>';
+    if (m === "E") return '<path d="M1.4 3.6h7.2M1.4 6.6h7.2"/><rect x="2" y="1.5" width="1.3" height="2.1" fill="#FFFBF2"/><rect x="4" y="2" width="1.8" height="1.6" fill="#EC7739"/><rect x="2.6" y="4.6" width="2" height="2" fill="#E5B4D9"/><rect x="5.6" y="4.4" width="1.2" height="2.2" fill="#FFFBF2"/>';
+    if (m === "D") return '<rect x="3" y="2.2" width="4" height="2.8" rx=".3" fill="#26076D"/><path d="M5 5v1M3.6 6.9h2.8"/>';
+    if (m === "M") return '<path d="M1.2 1.6h7.6M1.6 1.6v7.4M8.4 1.6v7.4M.9 9h1.4M7.7 9h1.4"/><path d="M2.9 2.9l-1.5 1 .6 1.1.6-.3v3.6h2.6V4.7l.6.3.6-1.1-1.5-1q-.7.6-1.4 0z" fill="#FFFBF2"/><path d="M2.9 2.9l.7-.9.7.9"/><path d="M5.7 2.9l-1.5 1 .6 1.1.6-.3v3.6h2.6V4.7l.6.3.6-1.1-1.5-1q-.7.6-1.4 0z" fill="#E5B4D9"/><path d="M5.7 2.9l.7-.9.7.9"/>';
+    if (m === "I") return '<rect x="1.2" y="2" width="7.6" height="6" rx="1.2" fill="#FFFBF2"/><rect x="2.2" y="2.8" width="5.6" height="2.4" rx=".5" fill="#CFE3F0"/><circle cx="3.6" cy="6.6" r=".9" fill="#E5B4D9"/><circle cx="6.4" cy="6.6" r=".9" fill="#E5B4D9"/><path d="M1.8 8.6h6.4"/>';
+    if (m === "V") return '<rect x="2.4" y="1.8" width="5.2" height="3.4" rx=".3" fill="#26076D"/><path d="M3.3 4.3l1 .8 1.7-2" stroke="#ECD567" stroke-width=".6"/><path d="M5 5.2v1M3.4 7h3.2"/>';
+    if (m === "A") return '<path d="M5 1.6v6.8M4.2 4.6v1M5.8 4.6v1"/>';
+    return "";
+  };
   // Teinte de la face avant d'un meuble : sa couleur assombrie vers le violet du site.
   const sombre = hex => { const v = parseInt(hex.slice(1), 16), m = (a, b) => Math.round(a * .62 + b * .38); return "rgb(" + m(v >> 16, 38) + "," + m((v >> 8) & 255, 7) + "," + m(v & 255, 109) + ")"; };
   const planSVG = (g, P) => {
@@ -211,7 +227,7 @@
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
       const m = P.meuble[r][c]; if (m === ".") continue;
       const x = c * 10, y = r * 10, M = MEUBLES[m] || { fond: "#ddd" };
-      if (m === "c") { s += '<path transform="translate(' + x + " " + y + ')" d="M2.4 1.4h1.5v4.1h4v1.4h-.8v2.3H5.9V6.9H3.7v2.3H2.4z" fill="#F6B48C" stroke="' + L + '" stroke-width=".45" stroke-linejoin="round"/>'; continue; }
+      if (m === "c") { s += '<g transform="translate(' + x + " " + y + ')">' + CHAISE + "</g>"; continue; }
       if (m === "t") {
         const g0 = meme(r, c - 1, "t") ? 0 : .9, d0 = meme(r, c + 1, "t") ? 0 : .9, h0 = meme(r - 1, c, "t") ? 0 : .9, b0 = meme(r + 1, c, "t") ? 0 : .9;
         s += '<rect x="' + (x + g0) + '" y="' + (y + h0) + '" width="' + (10 - g0 - d0) + '" height="' + (10 - h0 - b0) + '" fill="#E5B4D9" fill-opacity=".75"/><path d="M' + (x + g0) + " " + (y + 3.3) + "H" + (x + 10 - d0) + "M" + (x + g0) + " " + (y + 6.6) + "H" + (x + 10 - d0) + '" stroke="#FFFBF2" stroke-width=".8"/>';
@@ -224,16 +240,7 @@
       s += '<rect x="' + (x + g1) + '" y="' + (y + h1 - (h1 ? .6 : 0)) + '" width="' + lg + '" height="' + (10 - h1 - b1 - H + (h1 ? .6 : 0)) + '" rx="' + (g1 && h1 ? .8 : 0) + '" fill="' + M.fond + '"/>';
       s += '<rect x="' + (x + g1) + '" y="' + (y + h1 - (h1 ? .6 : 0)) + '" width="' + lg + '" height="' + (10 - h1 - b1 - H + (h1 ? .6 : 0)) + '" fill="url(#ct-dessus)"/>';
       s += '<g transform="translate(' + x + " " + (y - .9) + ') scale(1 .92)" fill="none" stroke="' + L + '" stroke-width=".55" stroke-linecap="round" stroke-linejoin="round">';
-      if (m === "F") s += '<rect x="2.3" y=".9" width="5.4" height="8.2" rx=".7" fill="#E6EEF6"/><path d="M2.3 3.9h5.4M6.6 1.9v1.2M6.6 5v2.2"/>';
-      else if (m === "T") s += '<path d="M1.8 5h6.4" stroke-opacity=".45"/>';
-      else if (m === "K") s += '<path d="M3.3 1.3v7.4M6.6 1.3v7.4M1.7 3h1M4.9 3h1M8.1 3h.6"/>';
-      else if (m === "S") s += '<path d="M5 1.2l2.6 3.2H6.3l2.3 3H1.4l2.3-3H2.4z" fill="#1C7454"/><path d="M4.4 7.4h1.2v1.6H4.4z" fill="#A0673F"/><circle cx="5" cy="1.3" r=".8" fill="#ECD567" stroke-width=".35"/><circle cx="3.6" cy="6.2" r=".45" fill="#AE3A2C" stroke="none"/><circle cx="6.2" cy="4.9" r=".45" fill="#E5B4D9" stroke="none"/>';
-      else if (m === "E") s += '<path d="M1.4 3.6h7.2M1.4 6.6h7.2"/><rect x="2" y="1.5" width="1.3" height="2.1" fill="#FFFBF2"/><rect x="4" y="2" width="1.8" height="1.6" fill="#EC7739"/><rect x="2.6" y="4.6" width="2" height="2" fill="#E5B4D9"/><rect x="5.6" y="4.4" width="1.2" height="2.2" fill="#FFFBF2"/>';
-      else if (m === "D") s += '<rect x="3" y="2.2" width="4" height="2.8" rx=".3" fill="#26076D"/><path d="M5 5v1M3.6 6.9h2.8"/>';
-      else if (m === "M") s += '<path d="M.8 2h8.4"/><path d="M2 2.4l-.9 6h2.6l-.4-6zM5.2 2.4l-.9 6h2.6l-.4-6z" fill="#FFFBF2"/><path d="M8.2 2.4l-.7 6h1.7V2.4z" fill="#E5B4D9"/>';
-      else if (m === "I") s += '<rect x="1.2" y="2" width="7.6" height="6" rx="1.2" fill="#FFFBF2"/><rect x="2.2" y="2.8" width="5.6" height="2.4" rx=".5" fill="#CFE3F0"/><circle cx="3.6" cy="6.6" r=".9" fill="#E5B4D9"/><circle cx="6.4" cy="6.6" r=".9" fill="#E5B4D9"/><path d="M1.8 8.6h6.4"/>';
-      else if (m === "V") s += '<rect x="2.4" y="1.8" width="5.2" height="3.4" rx=".3" fill="#26076D"/><path d="M3.3 4.3l1 .8 1.7-2" stroke="#ECD567" stroke-width=".6"/><path d="M5 5.2v1M3.4 7h3.2"/>';
-      else if (m === "A") s += '<path d="M5 1.6v6.8M4.2 4.6v1M5.8 4.6v1"/>';
+      s += iconeMeuble(m);
       s += "</g>";
       if (!(m === "T" || m === "D")) {} // les hachures viennent par-dessus, communes à tous les gros meubles
       s += '<rect x="' + (x + g1) + '" y="' + (y + h1 - (h1 ? .6 : 0)) + '" width="' + lg + '" height="' + (10 - h1 - b1 + (h1 ? .6 : 0)) + '" fill="url(#ct-hach)"/>';
@@ -335,8 +342,11 @@
 .ct-indices b{display:block;font:800 .95rem/1.15 var(--display,inherit)}
 .ct-indices span{display:block;font-weight:600;line-height:1.35}
 .ct-indices em{display:block;font:600 .66rem/1.3 var(--mono,monospace);letter-spacing:.04em;text-transform:uppercase;font-style:normal;color:var(--muted,#4E3D7C)}
-.ct-leg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:8px 0 12px;font:600 .66rem/1.3 var(--mono,monospace);letter-spacing:.03em;text-transform:uppercase;color:var(--muted,#4E3D7C)}
-.ct-leg i{display:inline-block;width:14px;height:14px;margin-right:4px;vertical-align:-3px;border:1.5px solid #26076D;border-radius:3px}
+.ct-leg{margin:8px 0 12px}
+.ct-leg-l{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:0 0 6px;font:700 .85rem/1.2 var(--display,inherit)}
+.ct-leg-l b{font-weight:800}
+.ct-leg-l span{display:inline-flex;align-items:center;gap:5px}
+.ct-leg-l svg{width:30px;height:30px;flex:none;filter:drop-shadow(1px 1px 0 rgba(38,7,109,.35))}
 .ct-h3{margin:14px 0 8px;font:800 1.1rem var(--display,inherit)}
 .ct-vu{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @keyframes ctSecoue{0%,100%{transform:none}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
@@ -424,29 +434,31 @@
       }
       const indices = g.persos.map(p => '<li' + (p.role === "victime" ? ' class="ct-v"' : "") + ">" + dessin(p.id) + "<div><em>" + (p.role === "victime" ? "Victime" : "Suspect") + "</em><b>" + h(p.nom) + "</b><span>" + fr(p.indice || (p.role === "victime" ? "Pas d'indice : sa place se déduit des autres." : "")) + "</span></div></li>").join("");
       const types = new Set(g.meubles.join("").split("").filter(m => m !== "."));
-      const leg = [...types].map(m => '<span><i style="background:' + (m === m.toLowerCase() ? (m === "t" ? "#E5B4D9" : "#F6B48C") : (MEUBLES[m] || {}).fond + ";background-image:repeating-linear-gradient(45deg,rgba(38,7,109,.3) 0 1px,transparent 1px 4px)") + '"></i>' + h((MEUBLES[m] || {}).nom || m) + (m === m.toLowerCase() ? " (praticable)" : "") + "</span>").join("");
+      const mini = m => '<svg viewBox="-.5 -.5 11 11" aria-hidden="true" focusable="false">' + (m === "c" ? '<rect width="10" height="10" rx="1.5" fill="#FFF1CF"/>' + CHAISE : m === "t" ? '<rect width="10" height="10" rx="1.5" fill="#FFF1CF"/>' + TAPIS : '<rect width="10" height="10" rx="1.5" fill="' + (MEUBLES[m] || {}).fond + '"/><g fill="none" stroke="' + L + '" stroke-width=".55" stroke-linecap="round" stroke-linejoin="round">' + iconeMeuble(m) + "</g>") + "</svg>";
+      const legT = l => l.map(m => "<span>" + mini(m) + h((MEUBLES[m] || {}).nom || m) + "</span>").join("");
+      const gros = [...types].filter(m => m !== m.toLowerCase()), sol = [...types].filter(m => m === m.toLowerCase());
+      const leg = '<p class="ct-leg-l"><b>Interdit :</b>' + legT(gros) + "</p>" + (sol.length ? '<p class="ct-leg-l"><b>On peut s\'y tenir :</b>' + legT(sol) + "</p>" : "");
       el.innerHTML = '<div class="ct-carte"><div class="ct-tete"><h2>' + h(NOM) + '</h2><button type="button" class="ct-plein-b" data-a="plein" aria-pressed="' + plein + '">' + (plein ? "Quitter le plein écran" : "Jouer en plein écran") + "</button></div>"
         + (grilles.length > 1 ? '<div class="ct-onglets" role="tablist" aria-label="Grilles">' + onglets + "</div>" : "")
         + '<div id="ct-panneau"' + (grilles.length > 1 ? ' role="tabpanel" aria-labelledby="ct-tab-' + gi + '"' : "") + ">"
         + '<p class="ct-recit">' + fr(g.recit || "") + "</p>"
         + '<details' + (memo.regles === false ? "" : " open") + ' class="ct-regles"><summary>Règles</summary><ol>'
         + "<li>Un seul personnage par ligne et par colonne.</li>"
-        + "<li>Tous les témoignages sont vrais.</li>"
-        + "<li>Personne sur un meuble hachuré. Le nord est en haut ; « à côté » : case voisine par un côté.</li>"
-        + "<li>Le coupable est le seul suspect dans la même pièce que la victime.</li></ol></details>"
+        + "<li>Personne sur un meuble.</li>" + "<li>Le nord est en haut.</li>"
+        + "<li>Le coupable est seul avec la victime dans sa pièce.</li></ol></details>"
         + '<div class="ct-corps"><div>'
         + '<div class="ct-outils" role="group" aria-label="Personnage à poser ou marque">' + persos + "</div>"
         + '<div class="ct-zone ct-z' + g.n + (E.fini ? " ct-ok" : "") + '">' + planSVG(g, P) + '<div class="ct-grille" role="grid" aria-label="Plan de ' + h(g.titre) + ", " + g.n + " lignes et " + g.n + ' colonnes">' + cases + "</div></div>"
-        + '<div class="ct-leg">' + leg + '<span><i style="background:repeating-linear-gradient(-45deg,rgba(38,7,109,.25) 0 2px,#FFFBF2 2px 6px)"></i>case bloquée</span></div>'
+        + '<div class="ct-leg">' + leg + "</div>"
         + '<p class="ct-etat" role="status" aria-live="polite"></p>'
         + (scelle ? "" : '<div class="ct-actions"><button type="button" class="ct-main" data-a="clore">' + (confirmer ? "Confirmer le dépôt définitif" : D ? "Déposer le dossier (" + (D.points || 5) + " points)" : "Clore le dossier") + '</button>' + (confirmer ? '<button type="button" data-a="annuler">Annuler</button>' : '<button type="button" data-a="croix">Effacer les croix</button><button type="button" data-a="tout">Tout effacer</button>') + "</div>")
         + '<label class="ct-cases"><input type="checkbox" data-a="bl"' + (montrerBl ? " checked" : "") + "> Montrer les cases bloquées</label>"
-        + "</div><div><h3 class=\"ct-h3\">Témoignages</h3><ul class=\"ct-indices\">" + indices + "</ul>"
+        + "</div><div><h3 class=\"ct-h3\">Témoignages (tous vrais)</h3><ul class=\"ct-indices\">" + indices + "</ul>"
         + '<p class="ct-vu">Au clavier : flèches pour se déplacer, 1 à ' + g.persos.length + " pour choisir un personnage, X pour une croix, Entrée pour poser, Suppr pour retirer, Échap pour quitter le plein écran.</p></div></div></div></div>";
       if (scelle && !S.verdict) dire("Dossier scellé : un seul dépôt, définitif. Verdict et " + (D.points || 5) + " points à la clôture de la porte.");
       else if (scelle && !S.verdict.juste) { dire("Dossier faux : 0 point." + (S.verdict.solution ? " Voici la bonne pose" + (S.verdict.coupable ? " : le coupable était " + nomDe(S.verdict.coupable) : "") + "." : ""), "mal"); if (S.verdict.coupable) projecteur(E.pos[S.verdict.coupable], g.n); }
       else if (E.fini) { dire((scelle ? "+" + (D.points || 5) + " points ! " : "") + "Dossier libéré : dans " + articlePiece(g, P, E.pos[vic]) + ", il n'y avait que " + nomDe(E.fini) + " avec " + nomDe(vic).replace(/^L[ea] /, m => m.toLowerCase()) + ". Coupable !", "bon"); projecteur(E.pos[E.fini], g.n); }
-      else if (outil) { const p = g.persos.find(x => x.id === outil); dire(outil === "x" ? "Touchez une case libre pour la marquer impossible, ou la démarquer." : "Touchez une case pour poser " + p.nom + (p.indice ? ". Son indice : " + p.indice : ".")); }
+      else if (outil) { const p = g.persos.find(x => x.id === outil); dire(outil === "x" ? "Touchez une case libre pour la marquer impossible, ou la démarquer." : p.nom + (p.indice ? " : " + p.indice : "") + " Touchez une case."); }
       else dire("Choisissez un personnage, puis touchez une case du plan.");
     };
     // Fin d'enquête : la pièce s'assombrit, un projecteur reste sur le coupable ; les innocents s'écartent (CSS ct-fin).
