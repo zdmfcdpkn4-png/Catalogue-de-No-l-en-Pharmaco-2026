@@ -26,7 +26,8 @@ const FAUX = ['Testeur', 'Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'
   }).listen(0);
   const base = 'http://127.0.0.1:' + serveur.address().port + '/';
   const nav = await chromium.launch();
-  const essai = async (identifie, largeur) => {
+  const essai = async (identifie, largeur, epreuve) => {
+    const depot = { pose: null, verdict: null };
     const nomEssai = (identifie ? 'identifié' : 'anonyme') + ' ' + largeur + ' px';
     const ctx = await nav.newContext({ viewport: { width: largeur, height: 900 }, deviceScaleFactor: largeur < 500 ? 2 : 1 });
     const page = await ctx.newPage();
@@ -39,6 +40,10 @@ const FAUX = ['Testeur', 'Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'
       if (q.method() === 'GET') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ready: false }) });
       if (!identifie) return route.fulfill({ status: 500, body: '{}' }); // serveur muet : le sapin s'ouvre sans identification
       const b = JSON.parse(q.postData() || '{}');
+      if (epreuve && b.action === 'casse') {
+        if (b.pose) { if (depot.pose) return route.fulfill({ status: 409, body: '{}' }); depot.pose = b.pose; }
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ casse: depot }) });
+      }
       const classement = FAUX.map((p, i) => ({ p, a: [i * 3 % 30, i % 5, i % 7, 0], b: i % 5 }));
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, classement, sapin: [1], profil: b.prenom ? { a: [1, 1, 1, 0], b: 0 } : undefined }) });
     });
@@ -73,11 +78,25 @@ const FAUX = ['Testeur', 'Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'
       if (p.id === 'ampoule') { await page.waitForTimeout(250); await page.screenshot({ path: path.join(dossier, (identifie ? 'id' : 'anon') + '-' + largeur + '-entree.png') }); }
     }
     await page.waitForTimeout(700);
-    await page.click('#avPanel [data-a="clore"]');
+    if (epreuve) {
+      ok(/5 points/.test(await page.textContent('#avPanel [data-a="clore"]')), 'épreuve : bouton « Déposer le dossier (5 points) »');
+      await page.click('#avPanel [data-a="clore"]');
+      ok(!depot.pose && /Confirmer/.test(await page.textContent('#avPanel [data-a="clore"]')), 'épreuve : confirmation demandée avant le dépôt');
+      await page.click('#avPanel [data-a="clore"]');
+      await page.waitForTimeout(600);
+      ok(!!depot.pose && /Dossier scellé/.test(await page.textContent('#avPanel .ct-etat')) && !(await page.$('#avPanel [data-a="clore"]')), 'épreuve : dépôt unique enregistré, dossier scellé, verdict à la clôture');
+      await page.click('#avPanel .ct-c[data-r="0"][data-c="0"]');
+      ok(/scellé/.test(await page.textContent('#avPanel .ct-etat')), 'épreuve : plus rien ne bouge après le dépôt');
+      depot.verdict = { juste: true, coupable: CT.coupable(g, sol), solution: sol }; // clôture simulée
+      await page.evaluate(() => avOpen(2)); await page.waitForTimeout(200); await page.evaluate(() => avOpen(1));
+      await page.waitForSelector('#avPanel .ct-zone.ct-fin', { timeout: 5000 }).catch(() => {});
+    } else {
+      await page.click('#avPanel [data-a="clore"]');
+    }
     await page.waitForTimeout(900);
     const fin = await page.textContent('#avPanel .ct-etat');
     const coup = noms[g.persos.findIndex(p => p.id === CT.coupable(g, sol))];
-    ok(/Dossier libéré/.test(fin) && fin.includes(coup), 'coupable désigné : ' + fin.trim());
+    ok(/Dossier libéré/.test(fin) && fin.includes(coup) && (!epreuve || /\+5 points/.test(fin)), 'coupable désigné : ' + fin.trim());
     ok(await page.$eval('#avPanel .ct-zone', e => e.classList.contains('ct-fin')), 'projecteur de fin d\'enquête');
     ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'pas de défilement horizontal à ' + largeur + ' px');
     const t = await page.$$eval('#avPanel .ct button', l => l.map(b => { const r = b.getBoundingClientRect(); return [Math.min(r.width, r.height), b.className]; }));
@@ -94,6 +113,7 @@ const FAUX = ['Testeur', 'Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'
   await essai(true, 390);
   await essai(true, 1280);
   await essai(false, 390);
+  await essai(true, 390, true);
   await nav.close(); serveur.close();
   console.log(echecs ? echecs + ' échec(s)' : 'Tout est bon. Captures : ' + dossier);
   process.exit(echecs ? 1 : 0);

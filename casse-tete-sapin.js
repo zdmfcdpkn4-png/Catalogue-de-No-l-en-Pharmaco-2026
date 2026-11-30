@@ -1,4 +1,4 @@
-/* Sudosage dans le sapin : la goutte du 1er décembre (la chanson « Noël en Pharmaco », la moins chargée du calendrier et
+/* Meurtre sous la hotte dans le sapin : la goutte du 1er décembre (la chanson « Noël en Pharmaco », la moins chargée du calendrier et
    sans booster d'enquête) reçoit sous la chanson le casse-tête sur plan, grille facile seule (décision du 30 novembre).
    Propre au site Vercel, chargé après index.html ; ne touche pas au sapin : il regarde le panneau de la goutte (#avPanel)
    et, quand la goutte du jour 1 s'y affiche, glisse le casse-tête dessous. casse-tete.js n'est chargé qu'à ce moment-là.
@@ -6,7 +6,10 @@
    exclu, coupable compris : décision du 30 novembre). La liste ne vient que du serveur, avec le code d'équipe gardé sur
    l'appareil (window.PharmacoAcces.joueurs, fourni par enigme.js) ; elle n'est jamais dans le dépôt. Sans joueur identifié,
    sans liste ou avec trop peu de noms, les personnages-objets du module complètent la distribution.
-   Bonus sans point : rien n'est envoyé au serveur, l'avancement reste sur l'appareil. */
+   Points (décision du 30 novembre) : 5 points, un seul dépôt, scellé, jugé par le serveur. Action « casse » de /api/enigme :
+   { code, prenom, action: "casse", grille } rend { casse: { pose, verdict } } (pose déposée ou null ; verdict null jusqu'à
+   la clôture, puis { juste, coupable, solution }) ; avec en plus { pose } elle enregistre l'unique dépôt. Tant que le
+   serveur ne connaît pas cette action (pas de champ casse), la goutte reste un bonus sans point jugé sur la page. */
 (() => {
   const JOUR = 1, GRILLE = "ballotin", CLE = "pharmaco-casse-tete-sapin-2026", CLE_ENIGME = "pharmacotechnie-enigme-2026";
   let module = null, arret = null, enCours = false;
@@ -54,19 +57,42 @@
     st.textContent = ".ct-sapin .ct-carte{padding:12px 8px 14px;border-width:2px;box-shadow:none}.ct-sapin .ct-zone:not(.ct-z8){width:calc(100% + 12px);max-width:none;margin:0 -6px}";
     document.head.appendChild(st);
   };
+  // Épreuve à points si le serveur la connaît ; sinon null (bonus).
+  const API = "/api/enigme";
+  const appel = async corps => {
+    const mem = lire(CLE_ENIGME) || {};
+    if (!mem.code || !mem.prenom) return null;
+    const r = await fetch(API, { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ code: mem.code, prenom: mem.prenom, action: "casse" }, corps)) });
+    let j = {}; try { j = await r.json(); } catch (e) {}
+    return { status: r.status, j };
+  };
+  const epreuve = async grille => {
+    let r = null; try { r = await appel({ grille: grille.id }); } catch (e) { r = null; }
+    if (!r || r.status !== 200 || !r.j || !r.j.casse) return null;
+    return {
+      points: 5,
+      lire: async g => { const x = await appel({ grille: g.id }); return x && x.status === 200 && x.j.casse ? x.j.casse : null; },
+      deposer: async (g, pose) => {
+        let x = null; try { x = await appel({ grille: g.id, pose }); } catch (e) { x = null; }
+        if (x && x.status === 200) return { ok: true };
+        const E = { 409: "Un dossier est déjà déposé pour ce joueur.", 403: "Dépôt fermé : la porte est close ou la goutte n'est pas ouverte." };
+        return { erreur: (x && E[x.status]) || "Dépôt impossible pour l'instant : rien n'est enregistré. Réessayez dans un moment." };
+      }
+    };
+  };
   const poser = async panneau => {
     if (enCours || panneau.querySelector(".ct-sapin")) return;
     enCours = true;
     try {
       const CT = await charger();
       const grille = CT.GRILLES.find(g => g.id === GRILLE);
-      const dist = await distribuer(grille);
+      const [dist, depot] = await Promise.all([distribuer(grille), epreuve(grille)]);
       if (!panneau.isConnected || !panneau.querySelector(".ap-song") || panneau.querySelector(".ct-sapin")) return;
       const z = document.createElement("section");
       z.className = "ct-sapin"; z.style.marginTop = "18px"; z.setAttribute("aria-label", "Casse-tête sur plan du 1er décembre");
       habit(); panneau.appendChild(z);
       if (arret) try { arret(); } catch (e) {}
-      arret = CT.monter(z, { grilles: [grille], distribution: dist, cle: CLE + "-" + ((window.PharmacoAcces && window.PharmacoAcces.identite && (window.PharmacoAcces.identite() || {}).pseudo) || "anonyme").toLowerCase() });
+      arret = CT.monter(z, { grilles: [grille], distribution: dist, depot: depot || undefined, cle: CLE + "-" + ((window.PharmacoAcces && window.PharmacoAcces.identite && (window.PharmacoAcces.identite() || {}).pseudo) || "anonyme").toLowerCase() });
     } catch (e) { /* casse-tête indisponible : la goutte reste telle quelle */ } finally { enCours = false; }
   };
   const regarder = () => {
