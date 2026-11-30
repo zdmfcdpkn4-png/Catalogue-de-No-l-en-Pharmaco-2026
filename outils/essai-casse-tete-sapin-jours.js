@@ -1,5 +1,5 @@
 // Banc d'essai des séances du 11 et du 20 décembre (casse-tete-sapin.js), sur la vraie page index.html.
-//   node outils/essai-casse-tete-sapin-jours.js [dossier des captures]
+//   node outils/essai-casse-tete-sapin-jours.js [dossier des captures]      (JOURS=11 pour un seul jour)
 // Serveur local de fichiers, API simulée (faux participants, aucun vrai nom), horloge fixée au jour de la goutte à 10 h.
 // Pour chaque jour (11 et 20), trois profils : joueur identifié, joueur du groupe restreint (sans booster), serveur muet ;
 // à 390 et 1280 px. Contrôles : le ticket du jour reste en tête, le casse-tête se glisse après le booster sans le gêner
@@ -71,15 +71,17 @@ const grille = id => CT.GRILLES.find(g => g.id === id);
     // Ticket en tête, casse-tête en fin de goutte, après le booster.
     const ordre = await page.evaluate(() => { const p = document.querySelector('#avPanel'), k = [...p.children]; const i = s => k.findIndex(e => e.matches(s) || e.querySelector(s)); return { tk: i('.ap-tk'), bo: i('.ap-bo'), ct: i('.ct-sapin'), n: k.length }; });
     ok(ordre.tk >= 0 && ordre.ct === ordre.n - 1 && (ordre.bo < 0 || ordre.bo < ordre.ct), 'ticket en tête, casse-tête en dernier, après le booster (' + JSON.stringify(ordre) + ')');
-    const bo = await page.evaluate(() => { const b = document.querySelector('#avPanel [data-bo]'); if (!b) return null; const r = b.getBoundingClientRect(); b.scrollIntoView({ block: 'center' }); const q = b.getBoundingClientRect(); const e = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return { visible: r.width > 0 && r.height > 0, dessus: !!e && b.contains(e) }; });
+    const bo = await page.evaluate(() => { const b = document.querySelector('#avPanel [data-bo]'); if (!b) return null; const r = b.getBoundingClientRect(); b.scrollIntoView({ block: 'center' }); const q = b.getBoundingClientRect(); const e = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return { visible: r.width > 0 && r.height > 0, dessus: !!e && b.contains(e), quoi: e ? e.tagName + '.' + e.className : null, r: [Math.round(q.top), Math.round(q.height)] }; });
     if (groupe) ok(!bo || !bo.visible, 'groupe restreint : pas de booster, le casse-tête est là');
-    else ok(bo && bo.visible && bo.dessus, 'booster visible et touchable, rien ne le recouvre');
+    else { // Playwright fait défiler jusqu'au bouton et vérifie qu'il recevrait le toucher (visible, stable, non recouvert), sans cliquer.
+      let touchable = false; try { await page.click('#avPanel [data-bo]', { trial: true, timeout: 3000 }); touchable = true; } catch (e) {}
+      ok(bo && bo.visible && touchable, 'booster visible et touchable, rien ne le recouvre'); }
     ok(await page.$eval('#avPanel .ct-sapin', (e, j) => e.dataset.jour === String(j) && e.getAttribute('aria-label').includes(j + ' décembre'), jour), 'séance étiquetée au ' + jour + ' décembre');
     const onglets = await page.$$eval('#avPanel .ct-onglets [role="tab"]', l => l.map(x => x.textContent));
     const ge = grille(S.essai);
-    ok(onglets.length === 4 && /^Essai/.test(onglets[0]) && /^Tentative 6 x 6/.test(onglets[1]) && /verrouillée/.test(onglets[2]) && /verrouillée/.test(onglets[3]) && (await page.textContent('#avPanel .ct-recit')).trim() === ge.recit, 'onglets de la séance (' + onglets.join(' | ') + '), essai « ' + ge.titre + ' »');
+    ok(onglets.length === 4 && /^Essai/.test(onglets[0]) && /^Tentative 6 x 6/.test(onglets[1]) && /verrouillée/.test(onglets[2]) && /verrouillée/.test(onglets[3]) && (await page.textContent('#avPanel .ct-recit')).replace(/\s+/g, ' ').trim() === ge.recit.replace(/\s+/g, ' '), 'onglets de la séance (' + onglets.join(' | ') + '), essai « ' + ge.titre + ' »');
     const noms = await page.$$eval('#avPanel .ct-perso .ct-nm', l => l.map(x => x.textContent));
-    if (muet) ok(noms[0] === 'Mme Pipette', 'serveur muet : personnages-objets');
+    if (muet) ok(noms[0] === ge.persos[0].nom, 'serveur muet : personnages-objets de la séance (' + noms.slice(0, 3).join(', ') + ')');
     else ok(noms.filter((n, i) => ge.persos[i] && ge.persos[i].role === 'suspect').every(n => FAUX.includes(n) && n !== 'Testeur'), 'suspects = pseudos de participants, sans le joueur : ' + noms.slice(0, 5).join(', '));
     const poser = async (gx, pose) => { for (const p of gx.persos) { await page.click('#avPanel .ct-perso[data-o="' + p.id + '"]'); await page.click('#avPanel .ct-c[data-r="' + pose[p.id][0] + '"][data-c="' + pose[p.id][1] + '"]'); } };
     // Essai : libre, sans dépôt.
@@ -122,7 +124,7 @@ const grille = id => CT.GRILLES.find(g => g.id === id);
     ok(!erreurs.length, 'aucune erreur JavaScript' + (erreurs.length ? ' : ' + erreurs.join(' | ') : ''));
     await ctx.close();
   };
-  for (const jour of [11, 20]) for (const profil of ['identifie', 'groupe', 'muet']) for (const l of [390, 1280]) await essai(jour, profil, l);
+  for (const jour of (process.env.JOURS || '11,20').split(',').map(Number)) for (const profil of ['identifie', 'groupe', 'muet']) for (const l of [390, 1280]) await essai(jour, profil, l);
   await nav.close(); serveur.close();
   console.log(echecs ? echecs + ' échec(s)' : 'Tout est bon. Captures : ' + dossier);
   process.exit(echecs ? 1 : 0);
