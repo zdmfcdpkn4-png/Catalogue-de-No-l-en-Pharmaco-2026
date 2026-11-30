@@ -110,6 +110,41 @@
         { id: "compresse", nom: "Mme Compresse", role: "suspect", indice: "« J'étais assise sur une chaise. »", regles: [{ t: "sur", p: "compresse", m: "c" }] },
         { id: "ballotin", nom: "Le ballotin", role: "victime", indice: "Il avait été posé à côté du frigo.", regles: [{ t: "voisin", p: "ballotin", m: "F" }] }
       ]
+    },
+    {
+      id: "pion", niveauNom: "Moyenne", niveau: 2, n: 7,
+      titre: "Le pion jaune a pris la tangente",
+      recit: "Le pion jaune du jeu de Noël a quitté sa boîte. On sait où il a fini sa course ; reste à savoir qui l'a emporté. Six suspects, un seul a eu le pion en main.",
+      pieces: { S: "Stockage", C: "Couloir", R: "Salle de réunion", L: "Ludothèque", P: "Salle de pause" },
+      plan: ["SSSCRRR", "SSSCRRR", "SSSCRRR", "CCCCCCC", "LLLCPPP", "LLLCPPP", "LLLCPPP"],
+      meubles: ["EE...T.", "....cTc", "E..S.T.", ".......", ".t..F..", "Et...Tc", "E......"],
+      persos: [
+        { id: "pipette", nom: "Mme Pipette", role: "suspect", indice: "« J'étais sur la première ligne du plan, tout au nord, dans la même pièce que M. Bouchon. »", regles: [{ t: "meme", p: "pipette", q: "bouchon" }, { t: "ligne", p: "pipette", v: 0 }] },
+        { id: "spatule", nom: "M. Spatule", role: "suspect", indice: "« J'étais plus à l'est que M. Godet. »", regles: [{ t: "est", p: "spatule", q: "godet" }] },
+        { id: "ampoule", nom: "Mlle Ampoule", role: "suspect", indice: "« J'admirais le sapin, juste à côté, et j'étais seule dans ma pièce. »", regles: [{ t: "voisin", p: "ampoule", m: "S" }, { t: "seul", p: "ampoule" }] },
+        { id: "bouchon", nom: "M. Bouchon", role: "suspect", indice: "« Mme Compresse était sur une case voisine de la mienne, en diagonale. »", regles: [{ t: "diag", p: "bouchon", q: "compresse" }] },
+        { id: "compresse", nom: "Mme Compresse", role: "suspect", indice: "« J'étais sur un tapis, plus à l'est que M. Bouchon. »", regles: [{ t: "sur", p: "compresse", m: "t" }, { t: "est", p: "compresse", q: "bouchon" }] },
+        { id: "godet", nom: "M. Godet", role: "suspect", indice: "« J'étais plus à l'ouest que le pion. »", regles: [{ t: "ouest", p: "godet", q: "pion" }] },
+        { id: "pion", nom: "Le pion jaune", role: "victime", indice: "Il a été retrouvé sur une case voisine de celle de M. Godet, en diagonale.", regles: [{ t: "diag", p: "pion", q: "godet" }] }
+      ]
+    },
+    {
+      id: "buche", niveauNom: "Difficile", niveau: 3, n: 8,
+      titre: "La bûche entamée",
+      recit: "La bûche de Noël attendait le pot de l'équipe. Quand on a sorti le couteau, un bout manquait déjà, côté chocolat. Sept suspects, sept pièces, une seule bouche gourmande.",
+      pieces: { V: "Vestiaire", B: "Bureau", A: "Sas", C: "Couloir", P: "Salle de pause", S: "Stockage", L: "Ludothèque" },
+      plan: ["VVVBBBBB", "VVVBBBBB", "AACCCCPP", "AACCCCPP", "SSSCCPPP", "SSSCCPPP", "SSSLLLLL", "SSSLLLLL"],
+      meubles: ["KK..D..A", "...cD.c.", ".......F", "...S..cT", "E.....TT", "E....c..", "E...tt.E", ".......E"],
+      persos: [
+        { id: "pipette", nom: "Mme Pipette", role: "suspect", indice: "« J'étais plus au nord que Mme Compresse. »", regles: [{ t: "nord", p: "pipette", q: "compresse" }] },
+        { id: "spatule", nom: "M. Spatule", role: "suspect", indice: "« J'étais dans la première colonne du plan, tout à l'ouest. »", regles: [{ t: "colonne", p: "spatule", v: 0 }] },
+        { id: "ampoule", nom: "Mlle Ampoule", role: "suspect", indice: "« J'étais seule dans ma pièce. »", regles: [{ t: "seul", p: "ampoule" }] },
+        { id: "bouchon", nom: "M. Bouchon", role: "suspect", indice: "« Je comptais les cartons, à côté d'une étagère. »", regles: [{ t: "voisin", p: "bouchon", m: "E" }] },
+        { id: "compresse", nom: "Mme Compresse", role: "suspect", indice: "« J'étais à côté des casiers, et le Dr Éprouvette sur une case voisine de la mienne, en diagonale. »", regles: [{ t: "voisin", p: "compresse", m: "K" }, { t: "diag", p: "compresse", q: "eprouvette" }] },
+        { id: "godet", nom: "M. Godet", role: "suspect", indice: "« J'étais plus à l'est que la bûche. »", regles: [{ t: "est", p: "godet", q: "buche" }] },
+        { id: "eprouvette", nom: "Dr Éprouvette", role: "suspect", indice: "« Mlle Ampoule était plus au sud et plus à l'est que moi. »", regles: [{ t: "ouest", p: "eprouvette", q: "ampoule" }, { t: "nord", p: "eprouvette", q: "ampoule" }] },
+        { id: "buche", nom: "La bûche", role: "victime", indice: "On l'avait mise de côté dans la ludothèque, plus au nord que M. Bouchon.", regles: [{ t: "piece", p: "buche", v: "L" }, { t: "nord", p: "buche", q: "bouchon" }] }
+      ]
     }
   ];
   // ==== Fin des grilles ====
@@ -151,7 +186,7 @@
   const planSVG = (g, P) => {
     const n = g.n, codes = Object.keys(g.pieces), teinte = {};
     codes.forEach((k, i) => (teinte[k] = TEINTES[i % TEINTES.length]));
-    let s = '<svg class="ct-plan" viewBox="-1 -1 ' + (n * 10 + 2) + " " + (n * 10 + 2) + '" aria-hidden="true" focusable="false">';
+    let s = '<svg class="ct-plan" viewBox="-.8 -.8 ' + (n * 10 + 1.6) + " " + (n * 10 + 1.6) + '" aria-hidden="true" focusable="false">';
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) s += '<rect x="' + c * 10 + '" y="' + r * 10 + '" width="10" height="10" fill="' + teinte[P.piece[r][c]] + '"/>';
     // Quadrillage fin, puis meubles, puis murs entre les pièces.
     for (let i = 1; i < n; i++) s += '<path d="M' + i * 10 + " 0V" + n * 10 + "M0 " + i * 10 + "H" + n * 10 + '" stroke="' + L + '" stroke-opacity=".22" stroke-width=".35"/>';
@@ -219,15 +254,15 @@
 .ct-perso{display:flex;align-items:center;gap:4px;min-height:48px;min-width:48px;padding:3px 8px 3px 3px;border:2.5px solid var(--ct-l);border-radius:999px;background:var(--ct-s);color:var(--ct-o);font:800 .8rem/1.05 var(--display,inherit);cursor:pointer;text-align:left}
 .ct-perso .ct-av{width:38px;height:38px;flex:none}
 .ct-perso[aria-pressed="true"]{background:var(--ct-l);color:var(--pressed-on,#ECD567);box-shadow:0 0 0 3px #ECD567}
-.ct-perso.ct-pose{opacity:.55}.ct-perso.ct-pose[aria-pressed="true"]{opacity:1}
-.ct-perso.ct-pose .ct-av{filter:grayscale(.2)}
+.ct-perso.ct-pose{border-style:dashed;background:#F4F2F8}
+.ct-perso.ct-pose .ct-nm::after{content:" \\2713"}
 .ct-perso .ct-nm{max-width:6.2em}
 .ct-perso.ct-x{padding:3px 12px}
 .ct-perso.ct-x b{display:grid;place-items:center;width:30px;height:30px;font:800 1.2rem/1 var(--mono,monospace)}
 .ct-zone{position:relative;width:100%;max-width:min(100%,calc(var(--n) * 64px));margin:0 auto;aspect-ratio:1}
 .ct-plan{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ct-pn{font:700 2.05px var(--mono,monospace);letter-spacing:.02em;text-transform:uppercase;fill:#26076D;paint-order:stroke;stroke:#FFFBF2;stroke-width:.7px}
-.ct-grille{position:absolute;inset:calc(100% / (var(--n) * 10 + 2));display:grid;grid-template-columns:repeat(var(--n),1fr);grid-template-rows:repeat(var(--n),1fr)}
+.ct-grille{position:absolute;inset:calc(100% * .8 / (var(--n) * 10 + 1.6));display:grid;grid-template-columns:repeat(var(--n),1fr);grid-template-rows:repeat(var(--n),1fr)}
 .ct-c{position:relative;display:grid;place-items:center;min-width:0;min-height:0;padding:0;margin:0;border:0;background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ct-c:focus-visible{outline:3px solid #EC7739;outline-offset:-3px;z-index:2}
 .ct-c.ct-mur{cursor:not-allowed}
@@ -259,6 +294,7 @@
 @keyframes ctSecoue{0%,100%{transform:none}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 @keyframes ctPose{from{transform:scale(.6)}to{transform:none}}
 @keyframes ctHalo{50%{transform:scale(1.12)}}
+@media (max-width:520px){.ct-zone{width:calc(100vw - 8px);max-width:none;margin-left:calc(50% - 50vw + 4px)}}
 @media (prefers-reduced-motion:reduce){.ct *{animation:none!important;transition:none!important}}
 @media (min-width:720px){.ct-corps{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}}
 `;
@@ -316,7 +352,7 @@
         + '<p class="ct-recit">' + fr(g.recit || "") + "</p>"
         + '<details' + (memo.regles === false ? "" : " open") + ' class="ct-regles"><summary>Les quatre règles du dossier</summary><ol>'
         + "<li>Un seul personnage par ligne et par colonne, victime comprise. Une fois posé, un personnage bloque sa ligne et sa colonne.</li>"
-        + "<li>Tous les indices sont vrais, sans exception : ce sont des contraintes, pas des rumeurs.</li>"
+        + "<li>Tous les indices sont vrais, sans exception : ce sont des contraintes, pas des rumeurs. « Seul dans sa pièce » veut dire qu'aucun autre personnage, victime comprise, n'est dans la même pièce.</li>"
         + "<li>Le plan fait partie de l'enquête. Le nord est en haut. « À côté de » veut dire sur une case voisine par un côté ; « au nord de », « plus à l'ouest que » veulent dire plus haut, plus à gauche sur le plan, pas forcément juste à côté. Un gros meuble (case hachurée) occupe sa case : personne ne peut s'y tenir.</li>"
         + "<li>Tout le monde placé, le coupable est le seul suspect qui se trouve dans la même pièce que la victime.</li></ol></details>"
         + '<div class="ct-corps"><div>'

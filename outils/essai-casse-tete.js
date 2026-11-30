@@ -55,7 +55,8 @@ const ok = (c, t) => { console.log((c ? 'OK   ' : 'ECHEC ') + t); if (!c) echecs
     // Ligne occupée refusée.
     const dernier = ids[ids.length - 1];
     await tel.tap('.ct-perso[data-o="' + dernier + '"]');
-    await tel.tap(cell(sol[ids[0]][0], sol[dernier][1]));
+    const rl = sol[ids[0]][0], cl = [...Array(g.n).keys()].find(c => c !== sol[ids[0]][1] && P.libre[rl][c]);
+    await tel.tap(cell(rl, cl));
     ok(/Règle 1/.test(await tel.textContent('.ct-etat')), g.id + ' : ligne déjà occupée refusée (règle 1)');
     // Pose fausse : la seule case libre de ligne et de colonne est la bonne ; on fausse en échangeant deux personnages.
     await tel.tap(cell(...sol[dernier]));
