@@ -37,6 +37,13 @@
    dans un volet aux classes de la notice des Pharmacogames (`.eg-notice`, `.eg-bd`, stylées par enigme.js). Le volet est
    déplié à chaque ouverture du bloc et aucun script ne le replie : seul le joueur le fait, et son choix tient tant que
    le bloc reste affiché. Ses textes disent la règle du jeu, jamais le contenu de l'enquête.
+   Générique (audio/generique-enquete.mp3) : à la dernière image du film d'ouverture ou du film de clôture, un mini-lecteur
+   flottant en bas de l'écran lance la chanson (lecture, pause, fermer). Le fichier n'est demandé qu'à ce moment-là. Si le
+   navigateur refuse la lecture, le lecteur s'affiche quand même, son bouton de lecture mis en avant. À cette dernière
+   image le film quitte le plein écran, pour que le lecteur se voie ; la chanson finie, le lecteur se ferme seul. Il reste en place
+   quand le joueur ferme le film ou change de page ; il se met en pause et s'efface pendant une partie ou une question au
+   chrono (repérées dans la page : `#egTime`, `.eg-ill.jeu`), puis revient, en pause. La musique d'ambiance se tait tant
+   qu'il joue. Un film interrompu avant la fin ne déclenche rien ; sans la chanson, rien ne change. Un seul lecteur par page.
    Révélation décalée : à la clôture, sans `revelation` mais avec `attente` (date), la page annonce « Révélation le … ».
 
    window.PharmacoEnquete.monter(element, {
@@ -211,6 +218,22 @@ button.enq-v{cursor:zoom-in}
 .enq-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .enq-zi.x::after{font-size:2rem;font-size:10.5cqw;border-width:6px;border-radius:10px;background:rgba(244,233,207,.3);text-shadow:0 0 6px #F4E9CF,0 0 2px #F4E9CF}
 .enq-zi{container-type:inline-size}
+.enq-gen{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:50;transform:translateX(-50%);box-sizing:border-box;display:flex;align-items:center;gap:10px;width:min(360px,calc(100vw - 20px));padding:8px 10px;border:2px solid #C9A24B;border-radius:14px;background:#0A2B2E;color:#F4E9CF;box-shadow:0 6px 18px rgba(0,0,0,.4);font:600 .85rem/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left}
+.enq-gen[hidden]{display:none}
+.enq-gen button{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:2px solid #16302F;border-radius:50%;background:#C9A24B;color:#16302F;cursor:pointer}
+.enq-gen button svg{display:block;width:18px;height:18px;fill:currentColor}
+.enq-gen .enq-gen-x{background:transparent;border-color:#C9A24B;color:#F4E9CF}
+.enq-gen button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.enq-gen-c{flex:1;min-width:0;display:grid;gap:4px}
+.enq-gen-c b{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.enq-gen-b{display:block;height:4px;border-radius:2px;background:rgba(244,233,207,.25);overflow:hidden}
+.enq-gen-b i{display:block;height:100%;width:0;background:#C9A24B}
+.enq-gen small{font-size:.74rem;opacity:.9;font-variant-numeric:tabular-nums}
+.enq-gen.att .enq-gen-j{outline:3px solid #F4E9CF;outline-offset:3px}
+.enq-gen-cale{height:calc(80px + env(safe-area-inset-bottom,0px))}
+@keyframes enqGen{from{opacity:0;transform:translate(-50%,16px)}}
+@keyframes enqGenP{50%{box-shadow:0 0 0 9px rgba(201,162,75,.4)}}
+@media (prefers-reduced-motion:no-preference){.enq-gen{animation:enqGen .35s ease-out}.enq-gen.att .enq-gen-j{animation:enqGenP 1.4s ease-in-out infinite}}
 @media (prefers-reduced-motion:no-preference){.enq-e{transition:background .2s}
 .enq-cols.alb li.arr{animation:enqArr .6s cubic-bezier(.2,.8,.3,1.08) var(--d,0s) backwards}
 .enq-cols.alb li.x.tam .enq-v::after{animation:enqTam .5s cubic-bezier(.3,1.3,.5,1) var(--dt,0s) backwards}
@@ -233,17 +256,94 @@ button.enq-v{cursor:zoom-in}
     return Number.isInteger(j) ? (j === 1 ? "1er" : j) + " décembre" : "";
   };
 
+  // Générique de l'enquête : un seul mini-lecteur par page, posé dans le corps du document pour survivre aux rendus du
+  // bloc et aux changements de page. Rien n'existe (ni élément audio, ni requête) tant qu'aucun film n'est allé à son terme.
+  const generique = (() => {
+    const SRC = "audio/generique-enquete.mp3", ICO = { lire: '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 2l12 7-12 7z"/></svg>', pause: '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg>', fin: '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4.2 2.8L9 7.6l4.8-4.8 1.4 1.4L10.4 9l4.8 4.8-1.4 1.4L9 10.4l-4.8 4.8-1.4-1.4L7.6 9 2.8 4.2z"/></svg>' };
+    const abonnes = new Set();
+    let a = null, boite = null, cale = null, guet = 0, enPartie = false;
+    const mn = t => (Number.isFinite(t) && t > 0 ? Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0") : "0:00");
+    const joue = () => Boolean(a && !a.paused && !a.ended);
+    const partie = () => Boolean(document.querySelector("#egTime,.eg-ill.jeu"));
+    const prevenir = () => abonnes.forEach(f => { try { f(); } catch (e) {} });
+    function peindre() {
+      if (!boite) return;
+      const b = boite.querySelector("[data-gen=jeu]"), j = joue(), att = boite.classList.contains("att");
+      b.innerHTML = j ? ICO.pause : ICO.lire;
+      b.setAttribute("aria-label", j ? "Mettre le générique en pause" : "Lire le générique");
+      boite.querySelector(".enq-gen-b i").style.width = (a.duration > 0 ? Math.min(100, (a.currentTime / a.duration) * 100) : 0).toFixed(1) + "%";
+      boite.querySelector("small").textContent = att && !j ? "Touchez lecture pour l'écouter" : mn(a.currentTime) + (a.duration > 0 ? " / " + mn(a.duration) : "") + (j ? "" : a.currentTime > 0 ? " · en pause" : "");
+    }
+    function fermer() {
+      if (!boite) return;
+      clearInterval(guet); guet = 0; enPartie = false;
+      try { a.pause(); a.removeAttribute("src"); a.load(); } catch (e) {}
+      boite.remove(); cale.remove(); a = null; boite = null; cale = null;
+      prevenir();
+    }
+    const lire = () => {
+      const p = a.play();
+      if (p && p.then) p.then(() => { if (boite) { boite.classList.remove("att"); peindre(); } }).catch(() => { if (boite) { boite.classList.add("att"); peindre(); } });
+    };
+    // Tant que le lecteur existe : il s'efface et se tait pendant une partie ou une question au chrono, puis revient en
+    // pause ; il se range au-dessus de la barre fixe du catalogue quand elle est là.
+    function veiller() {
+      if (!boite) return;
+      const p = partie();
+      if (p && !enPartie) { enPartie = true; a.pause(); boite.hidden = true; }
+      else if (!p && enPartie) { enPartie = false; boite.hidden = false; peindre(); }
+      const rx = document.querySelector(".rx"), h = rx && rx.offsetParent !== null ? rx.offsetHeight : 0;
+      boite.style.bottom = h ? "calc(" + (h + 10) + "px + env(safe-area-inset-bottom,0px))" : "";
+    }
+    function construire() {
+      a = new Audio(); a.preload = "auto"; a.src = SRC;
+      boite = document.createElement("div"); boite.className = "enq-gen"; boite.setAttribute("role", "region"); boite.setAttribute("aria-label", "Générique de l'enquête");
+      boite.innerHTML = '<button type="button" class="enq-gen-j" data-gen="jeu"></button><div class="enq-gen-c"><b>Générique de l\'enquête</b><span class="enq-gen-b" aria-hidden="true"><i></i></span><small></small></div><button type="button" class="enq-gen-x" data-gen="fin" aria-label="Fermer le lecteur">' + ICO.fin + "</button>";
+      cale = document.createElement("div"); cale.className = "enq-gen-cale"; cale.setAttribute("aria-hidden", "true"); // de quoi faire défiler la page au-dessus du lecteur
+      boite.addEventListener("click", ev => {
+        const b = ev.target.closest("[data-gen]"); if (!b) return;
+        if (b.dataset.gen === "fin") return fermer();
+        if (joue()) a.pause(); else lire();
+      });
+      const son = a;
+      ["play", "pause", "ended", "timeupdate", "loadedmetadata"].forEach(k => son.addEventListener(k, () => {
+        if (son !== a) return;
+        if (k === "ended") return fermer(); // la chanson finie, le lecteur se retire comme un générique
+        peindre(); if (k !== "timeupdate" && k !== "loadedmetadata") prevenir();
+      }));
+      son.addEventListener("error", () => { if (son === a) fermer(); }); // la chanson ne se charge pas : le lecteur disparaît, tout reste comme avant
+      document.body.append(boite, cale);
+      guet = setInterval(veiller, 400);
+      peindre();
+    }
+    // Un autre son de la page démarre (film remis en route avec le son, chanson du sapin, podcast) : le générique s'efface.
+    ["play", "volumechange"].forEach(k => document.addEventListener(k, ev => { const m = ev.target; if (a && m !== a && m && (m.tagName === "VIDEO" || m.tagName === "AUDIO") && !m.paused && !m.muted && m.volume > 0) a.pause(); }, true));
+    // Poste partagé : le joueur mémorisé est oublié (déconnexion), le lecteur se ferme.
+    window.addEventListener("pharmaco-joueur", () => { const A = window.PharmacoAcces; if (boite && A && A.identite && !A.identite()) fermer(); });
+    return {
+      joue, fermer, ouvert: () => Boolean(boite), abonner: f => abonnes.add(f),
+      // Fin d'un film : le lecteur paraît et la chanson part du début, sauf si elle joue déjà.
+      lancer() {
+        if (partie()) return;
+        if (!boite) construire();
+        if (joue()) return;
+        try { a.currentTime = 0; } catch (e) {}
+        lire();
+      },
+    };
+  })();
+
   function monter(el, options) {
     // Un seul bloc par élément : un second appel ne fait que remplacer les options (pas de double écoute des clics).
     if (el.pharmacoEnquete) { el.pharmacoEnquete.options(options); return el.pharmacoEnquete.bloc; }
     let opts = options || {};
     style();
-    let Q = null, occupe = false;
+    let Q = null, occupe = false, aLance = false; // aLance : ce bloc a lancé le générique (il le ferme quand il se vide)
     // La notice et le corps du bloc sont deux nœuds durables : le corps est redessiné à chaque état reçu, la notice jamais,
     // pour que le volet reste comme le joueur l'a laissé. Bloc caché : les deux sont retirés ; bloc rouvert : volet déplié.
     const notice = document.createElement("details"), corps = document.createElement("div");
     notice.className = "eg-panel eg-notice"; notice.id = "enqNotice"; notice.innerHTML = NOTICE;
-    const cacher = () => { el.hidden = true; el.replaceChildren(); if (el._muet) el._muet(); };
+    const cacher = () => { el.hidden = true; el.replaceChildren(); if (el._muet) el._muet(); if (aLance) { aLance = false; generique.fermer(); } };
     const saisie = {}, confirme = {}, erreur = {};
     const peut = () => (opts.peutRepondre ? Boolean(opts.peutRepondre()) : true);
     const solo = () => Boolean(Q && Q.solo);
@@ -518,6 +618,12 @@ button.enq-v{cursor:zoom-in}
     // l'album est acquis au joueur (étape d'amorce marquée `fiche`, le 3 décembre). Nœud durable, rattaché à chaque rendu.
     // Plein écran à la lecture (demande faite sur le geste du joueur ; un refus du navigateur est ignoré).
     const plein = v => { try { const f = v.requestFullscreen || v.webkitRequestFullscreen; if (f) { const r = f.call(v); if (r && r.catch) r.catch(() => {}); } else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); } catch (e) {} };
+    // À la dernière image, le film quitte le plein écran pour laisser voir le lecteur du générique (un refus est ignoré).
+    const horsPlein = v => { try {
+      const d = document, f = d.fullscreenElement || d.webkitFullscreenElement;
+      if (f && (f === v || f.contains(v))) { const r = (d.exitFullscreen || d.webkitExitFullscreen).call(d); if (r && r.catch) r.catch(() => {}); }
+      else if (v.webkitDisplayingFullscreen && v.webkitExitFullscreen) v.webkitExitFullscreen();
+    } catch (e) {} };
     const ouv = document.createElement("div"); ouv.className = "enq-ouv";
     ouv.innerHTML = '<div class="enq-b"><button type="button" data-ouv="1">Voir le film d\'ouverture</button></div>';
     // Musique de l'enquête : coupée par défaut, choix gardé sur l'appareil. Un extrait par phase (audio/ambiance-enquete-1 à 3 :
@@ -533,7 +639,7 @@ button.enq-v{cursor:zoom-in}
       const b = mus.querySelector("[data-mus]"), on = musOn();
       b.setAttribute("aria-pressed", on ? "true" : "false"); b.textContent = on ? "Musique : activée" : "Musique : coupée";
       const film = [...el.querySelectorAll("video")].some(v => !v.paused && !v.ended && !v.muted);
-      if (!on || el.hidden || el.offsetParent === null || document.hidden || film) { if (piste && !piste.paused) vers(0, 600, () => piste.pause()); return; }
+      if (!on || el.hidden || el.offsetParent === null || document.hidden || film || generique.joue()) { if (piste && !piste.paused) vers(0, 600, () => piste.pause()); return; }
       if (!piste) { piste = new Audio(); piste.loop = true; }
       const n = phase();
       if (pisteN !== n) { pisteN = n; piste.src = "audio/ambiance-enquete-" + n + ".mp3"; }
@@ -542,7 +648,14 @@ button.enq-v{cursor:zoom-in}
     }
     mus.addEventListener("click", ev => { if (!ev.target.closest("[data-mus]")) return; musOn(!musOn()); musique(); });
     ["hashchange", "visibilitychange"].forEach(k => (k === "hashchange" ? window : document).addEventListener(k, () => setTimeout(musique, 60)));
-    ["play", "pause", "ended", "volumechange"].forEach(k => el.addEventListener(k, ev => { if (ev.target.tagName === "VIDEO") musique(); }, true));
+    ["play", "pause", "ended", "volumechange"].forEach(k => el.addEventListener(k, ev => {
+      if (ev.target.tagName !== "VIDEO") return;
+      musique();
+      if (k === "ended" && (ouv.contains(ev.target) || film.contains(ev.target))) { // dernière image d'un film de l'enquête
+        horsPlein(ev.target); aLance = true; generique.lancer();
+      }
+    }, true));
+    generique.abonner(() => { if (Q && !el.hidden) musique(); }); // l'ambiance se tait pendant le générique et reprend après
     document.addEventListener("pointerdown", () => { if (musOn() && piste && piste.paused) musique(); }); // lecture refusée sans geste : on réessaie au premier toucher
     el._muet = () => { if (piste) piste.pause(); };
     function poserMusique() { const t = corps.querySelector(".enq-fic") || corps.querySelector("h3"); if (!Q) return; if (t) t.after(mus); else corps.append(mus); musique(); }
