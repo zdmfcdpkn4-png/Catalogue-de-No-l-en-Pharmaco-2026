@@ -218,17 +218,17 @@ button.enq-v{cursor:zoom-in}
 .enq-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .enq-zi.x::after{font-size:2rem;font-size:10.5cqw;border-width:6px;border-radius:10px;background:rgba(244,233,207,.3);text-shadow:0 0 6px #F4E9CF,0 0 2px #F4E9CF}
 .enq-zi{container-type:inline-size}
-.enq-gen{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:50;transform:translateX(-50%);box-sizing:border-box;display:flex;align-items:center;gap:10px;width:min(360px,calc(100vw - 20px));padding:8px 10px;border:2px solid #C9A24B;border-radius:14px;background:#0A2B2E;color:#F4E9CF;box-shadow:0 6px 18px rgba(0,0,0,.4);font:600 .85rem/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left}
+.enq-gen{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:50;transform:translateX(-50%);box-sizing:border-box;display:flex;align-items:center;gap:8px;width:min(372px,calc(100vw - 20px));padding:7px;border:2px solid #C9A24B;border-radius:12px;background:linear-gradient(160deg,#1B5A5E,#0A2B2E);color:#F4E9CF;box-shadow:inset 0 0 0 2px #0A2B2E,inset 0 0 0 3px rgba(201,162,75,.6),0 6px 18px rgba(0,0,0,.45);font:600 .85rem/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left}
 .enq-gen[hidden]{display:none}
-.enq-gen button{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:2px solid #16302F;border-radius:50%;background:#C9A24B;color:#16302F;cursor:pointer}
+.enq-gen button{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:2px solid #0A2B2E;border-radius:50%;background:radial-gradient(circle at 35% 30%,#EBD79B,#C9A24B 55%,#A9853A);box-shadow:0 0 0 1px #C9A24B;color:#16302F;cursor:pointer}
 .enq-gen button svg{display:block;width:18px;height:18px;fill:currentColor}
-.enq-gen .enq-gen-x{background:transparent;border-color:#C9A24B;color:#F4E9CF}
+.enq-gen .enq-gen-x{background:transparent;border:1.5px solid #C9A24B;box-shadow:none;color:#F4E9CF}
 .enq-gen button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.enq-gen-c{flex:1;min-width:0;display:grid;gap:4px}
-.enq-gen-c b{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.enq-gen-b{display:block;height:4px;border-radius:2px;background:rgba(244,233,207,.25);overflow:hidden}
-.enq-gen-b i{display:block;height:100%;width:0;background:#C9A24B}
-.enq-gen small{font-size:.74rem;opacity:.9;font-variant-numeric:tabular-nums}
+.enq-gen-c{flex:1;min-width:0;display:grid;gap:2px;padding:3px 8px;border:1px solid #C9A24B;border-radius:4px;background:#F3E3BE;color:#3A2410}
+.enq-gen-c b{font:800 clamp(.84rem,4.1vw,.94rem)/1.15 Georgia,"Times New Roman",serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.enq-gen-b{display:block;height:5px;border-radius:3px;background:rgba(58,36,16,.2);overflow:hidden}
+.enq-gen-b i{display:block;height:100%;width:0;background:repeating-linear-gradient(-45deg,#C9A24B 0 4px,#16302F 4px 8px)}
+.enq-gen small{font-size:clamp(.66rem,3.3vw,.72rem);line-height:1.15;font-variant-numeric:tabular-nums}
 .enq-gen.att .enq-gen-j{outline:3px solid #F4E9CF;outline-offset:3px}
 .enq-gen-cale{height:calc(80px + env(safe-area-inset-bottom,0px))}
 @keyframes enqGen{from{opacity:0;transform:translate(-50%,16px)}}
@@ -298,7 +298,7 @@ button.enq-v{cursor:zoom-in}
     function construire() {
       a = new Audio(); a.preload = "auto"; a.src = SRC;
       boite = document.createElement("div"); boite.className = "enq-gen"; boite.setAttribute("role", "region"); boite.setAttribute("aria-label", "Générique de l'enquête");
-      boite.innerHTML = '<button type="button" class="enq-gen-j" data-gen="jeu"></button><div class="enq-gen-c"><b>Générique de l\'enquête</b><span class="enq-gen-b" aria-hidden="true"><i></i></span><small></small></div><button type="button" class="enq-gen-x" data-gen="fin" aria-label="Fermer le lecteur">' + ICO.fin + "</button>";
+      boite.innerHTML = '<button type="button" class="enq-gen-j" data-gen="jeu"></button><div class="enq-gen-c"><b>Enquête en Pharmaco</b><span class="enq-gen-b" aria-hidden="true"><i></i></span><small></small></div><button type="button" class="enq-gen-x" data-gen="fin" aria-label="Fermer le lecteur">' + ICO.fin + "</button>";
       cale = document.createElement("div"); cale.className = "enq-gen-cale"; cale.setAttribute("aria-hidden", "true"); // de quoi faire défiler la page au-dessus du lecteur
       boite.addEventListener("click", ev => {
         const b = ev.target.closest("[data-gen]"); if (!b) return;
