@@ -6,12 +6,16 @@
    exclu, coupable compris : décision du 30 novembre). La liste ne vient que du serveur, avec le code d'équipe gardé sur
    l'appareil (window.PharmacoAcces.joueurs, fourni par enigme.js) ; elle n'est jamais dans le dépôt. Sans joueur identifié,
    sans liste ou avec trop peu de noms, les personnages-objets du module complètent la distribution.
-   Points (décision du 30 novembre) : 5 points, un seul dépôt, scellé, jugé par le serveur. Action « casse » de /api/enigme :
+   Sans durée (décisions du 30 novembre) : l'essai 6 x 6 (pion6), à volonté, puis une série de tentatives uniques, sans
+   essai : ballotin (6 x 6, 5 points, obligatoire d'abord), guirlande (7 x 7, +2) si la précédente est juste, bûche (8 x 8,
+   +2) si la précédente est juste. Verdict juste ou faux dès le dépôt (sans la solution, montrée à la clôture). Action « casse » de /api/enigme :
    { code, prenom, action: "casse", grille } rend { casse: { pose, verdict } } (pose déposée ou null ; verdict null jusqu'à
    la clôture, puis { juste, coupable, solution }) ; avec en plus { pose } elle enregistre l'unique dépôt. Tant que le
-   serveur ne connaît pas cette action (pas de champ casse), la goutte reste un bonus sans point jugé sur la page. */
+   serveur ne connaît pas cette action (pas de champ casse), la tentative reste unique mais sans point : dépôt gardé sur
+   l'appareil, verdict tout de suite. */
 (() => {
-  const JOUR = 1, GRILLE = "ballotin", CLE = "pharmaco-casse-tete-sapin-2026", CLE_ENIGME = "pharmacotechnie-enigme-2026";
+  const JOUR = 1, GRILLE = "ballotin", ESSAI = "pion6",
+    CHAINE = ["ballotin", "guirlande", "buche"], POINTS = { ballotin: 5, guirlande: 2, buche: 2 }, CLE = "pharmaco-casse-tete-sapin-2026", CLE_ENIGME = "pharmacotechnie-enigme-2026";
   let module = null, arret = null, enCours = false, courant = null; // courant : la section montée (en plein écran, elle passe sous body)
   const charger = () => module || (module = new Promise((ok, ko) => {
     if (window.PharmacoCasseTete) return ok(window.PharmacoCasseTete);
@@ -28,10 +32,10 @@
     return a;
   };
   // Distribution : un participant par suspect. Gardée sur l'appareil, par joueur, pour que les rôles ne changent pas.
-  const distribuer = async grille => {
+  const distribuer = async liste0 => {
     const A = window.PharmacoAcces, moi = A && A.identite && A.identite(), mem = lire(CLE_ENIGME) || {};
     if (!A || !A.joueurs || !moi || !mem.code) return {};
-    const suspects = grille.persos.filter(p => p.role === "suspect").map(p => p.id);
+    const suspects = [...new Set(liste0.flatMap(g => g.persos.filter(p => p.role === "suspect").map(p => p.id)))];
     const garde = lire(CLE + "-roles") || {}, cle = String(moi.pseudo).toLowerCase();
     let r;
     try { r = await A.joueurs(mem.code); } catch (e) { r = null; }
@@ -70,7 +74,7 @@
     let r = null; try { r = await appel({ grille: grille.id }); } catch (e) { r = null; }
     if (!r || r.status !== 200 || !r.j || !r.j.casse) return null;
     return {
-      points: 5,
+      points: POINTS, grilles: CHAINE, chaine: true,
       lire: async g => { const x = await appel({ grille: g.id }); return x && x.status === 200 && x.j.casse ? x.j.casse : null; },
       deposer: async (g, pose) => {
         let x = null; try { x = await appel({ grille: g.id, pose }); } catch (e) { x = null; }
@@ -80,19 +84,34 @@
       }
     };
   };
+  // Repli sans serveur : tentative unique gardée sur l'appareil, par joueur, verdict immédiat (sans point).
+  const local = () => {
+    const A = window.PharmacoAcces, qui = ((A && A.identite && (A.identite() || {}).pseudo) || "anonyme").toLowerCase(), k = CLE + "-depot-" + qui;
+    return {
+      points: 0, grilles: CHAINE, chaine: true,
+      lire: async g => (lire(k) || {})[g.id] || null,
+      deposer: async (g, pose) => {
+        const t = lire(k) || {}; if (t[g.id]) return { erreur: "Un dossier est déjà déposé." };
+        // Verdict immédiat, juste ou faux, sans la solution (décision du 30 novembre).
+        const N = window.PharmacoCasseTete.NOYAU, juste = N.controler(g, pose).ok;
+        t[g.id] = { pose, verdict: juste ? { juste: true, coupable: N.coupable(g, pose) } : { juste: false } };
+        ecrire(k, t); return { ok: true };
+      }
+    };
+  };
   const poser = async panneau => {
     if (enCours || panneau.querySelector(".ct-sapin") || (courant && courant.isConnected)) return;
     enCours = true;
     try {
       const CT = await charger();
-      const grille = CT.GRILLES.find(g => g.id === GRILLE);
-      const [dist, depot] = await Promise.all([distribuer(grille), epreuve(grille)]);
+      const grille = CT.GRILLES.find(g => g.id === GRILLE), essai = CT.GRILLES.find(g => g.id === ESSAI), serie = CHAINE.map(id => CT.GRILLES.find(g => g.id === id));
+      const [dist, depot] = await Promise.all([distribuer(serie), epreuve(grille)]);
       if (!panneau.isConnected || !panneau.querySelector(".ap-song") || panneau.querySelector(".ct-sapin")) return;
       const z = document.createElement("section");
       z.className = "ct-sapin"; z.style.marginTop = "18px"; z.setAttribute("aria-label", "Casse-tête sur plan du 1er décembre");
       habit(); panneau.appendChild(z); courant = z;
       if (arret) try { arret(); } catch (e) {}
-      arret = CT.monter(z, { grilles: [grille], distribution: dist, depot: depot || undefined, cle: CLE + "-" + ((window.PharmacoAcces && window.PharmacoAcces.identite && (window.PharmacoAcces.identite() || {}).pseudo) || "anonyme").toLowerCase() });
+      arret = CT.monter(z, { grilles: [essai].concat(serie), distribution: dist, depot: depot || local(), cle: CLE + "-" + ((window.PharmacoAcces && window.PharmacoAcces.identite && (window.PharmacoAcces.identite() || {}).pseudo) || "anonyme").toLowerCase() });
     } catch (e) { /* casse-tête indisponible : la goutte reste telle quelle */ } finally { enCours = false; }
   };
   const regarder = () => {
