@@ -72,7 +72,7 @@ const ok = (c, t) => { console.log((c ? 'OK   ' : 'ECHEC ') + t); if (!c) echecs
     const posees = await tel.$$eval('.ct-c .ct-av', l => l.length);
     if (posees !== ids.length) {
       // Dernier recours : tout effacer et rejouer la solution.
-      tel.once('dialog', d => d.accept()); await tel.tap('[data-a="tout"]');
+      await tel.tap('[data-a="tout"]'); await tel.tap('[data-a="tout"]');
       for (const id of ids) { await tel.tap('.ct-perso[data-o="' + id + '"]'); await tel.tap(cell(...sol[id])); }
     }
     await tel.tap('[data-a="clore"]');
@@ -83,7 +83,12 @@ const ok = (c, t) => { console.log((c ? 'OK   ' : 'ECHEC ') + t); if (!c) echecs
   }
   // Pose fausse sur la première grille (rejouée) : deux personnages échangés hors règle 1 par une grille sans conflit.
   await tel.tap('[role="tab"][data-g="0"]');
-  tel.once('dialog', d => d.accept()); await tel.tap('[data-a="tout"]');
+  // « Tout effacer » demande une seconde touche (« Confirmer l'effacement »), sans fenêtre du navigateur.
+  let dialogue = false; tel.once('dialog', d => { dialogue = true; d.dismiss(); });
+  await tel.tap('[data-a="tout"]');
+  ok(/Confirmer l'effacement/.test(await tel.textContent('[data-a="tout"]')) && !dialogue, 'tout effacer : seconde touche demandée, sans fenêtre de confirmation');
+  await tel.tap('[data-a="tout"]');
+  ok(await tel.$$eval('.ct-c .ct-av', l => l.length) === 0, 'tout effacer : plan vidé à la seconde touche');
   const g0 = CT.GRILLES[0], P0 = CT.preparer(g0), s0 = enumerer(g0, 1)[0];
   // Fausse pose : une permutation des colonnes de la solution qui reste sur des cases libres.
   const ids0 = g0.persos.map(p => p.id);

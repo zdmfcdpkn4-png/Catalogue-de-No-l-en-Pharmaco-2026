@@ -406,7 +406,7 @@
     const verrou = g => { const k = precedente(g); if (!k) return null; const d = depots[k]; return d && d.verdict && d.verdict.juste ? null : d && d.verdict ? "faux" : "attente"; };
     const suivante = g => { const l = D0 && D0.chaine ? D0.grilles || [] : [], i = l.indexOf(g.id); return i >= 0 && i < l.length - 1 ? l[i + 1] : null; };
     const nomGrille = id => (grilles.find(x => x.id === id) || {}).niveauNom || id;
-    let confirmer = false, plein = false, repere = null;
+    let confirmer = false, vider = false, plein = false, repere = null;
     const fs = () => document.fullscreenElement || document.webkitFullscreenElement;
     const pleinEcran = on => {
       if (on === plein) return;
@@ -490,7 +490,7 @@
         + '<div class="ct-zone ct-z' + g.n + (E.fini ? " ct-ok" : "") + '">' + planSVG(g, P) + '<div class="ct-grille" role="grid" aria-label="Plan de ' + h(g.titre) + ", " + g.n + " lignes et " + g.n + ' colonnes">' + cases + "</div></div>"
         + '<div class="ct-leg">' + leg + "</div>"
         + '<p class="ct-etat" role="status" aria-live="polite"></p>'
-        + (scelle ? "" : '<div class="ct-actions"><button type="button" class="ct-main" data-a="clore">' + (confirmer ? "Confirmer le dépôt définitif" : D ? "Déposer le dossier" + (pts(D, g) ? " (" + pts(D, g) + ")" : " (définitif)") : "Clore le dossier") + '</button>' + (confirmer ? '<button type="button" data-a="annuler">Annuler</button>' : '<button type="button" data-a="croix">Effacer les croix</button><button type="button" data-a="tout">Tout effacer</button>') + "</div>")
+        + (scelle ? "" : '<div class="ct-actions"><button type="button" class="ct-main" data-a="clore">' + (confirmer ? "Confirmer le dépôt définitif" : D ? "Déposer le dossier" + (pts(D, g) ? " (" + pts(D, g) + ")" : " (définitif)") : "Clore le dossier") + '</button>' + (confirmer ? '<button type="button" data-a="annuler">Annuler</button>' : '<button type="button" data-a="croix">Effacer les croix</button><button type="button" data-a="tout">' + (vider ? "Confirmer l'effacement" : "Tout effacer") + '</button>') + "</div>")
         + '<label class="ct-cases"><input type="checkbox" data-a="bl"' + (montrerBl ? " checked" : "") + "> Montrer les cases bloquées</label>"
         + "</div><div><h3 class=\"ct-h3\">Témoignages (tous vrais)</h3><ul class=\"ct-indices\">" + indices + "</ul>"
         + '<p class="ct-vu">Au clavier : flèches pour se déplacer, 1 à ' + g.persos.length + " pour choisir un personnage, X pour une croix, Entrée pour poser, Suppr pour retirer, Échap pour quitter le plein écran.</p></div></div></div></div>";
@@ -591,6 +591,7 @@
 
     const surClic = e => {
       const t = e.target.closest("button,input"); if (!t || !el.contains(t)) return;
+      if (t.dataset.a !== "tout") vider = false;
       if (t.dataset.g !== undefined) { gi = +t.dataset.g; memo.g = gi; outil = null; focus = [0, 0]; garder(); rendre(); const o = el.querySelector('[role="tab"][aria-selected="true"]'); if (o) o.focus(); return; }
       if (t.dataset.o !== undefined) { outil = t.dataset.o; rendre(); const b = el.querySelector('.ct-perso[data-o="' + t.dataset.o + '"]'); if (b) b.focus(); return; }
       if (t.dataset.r !== undefined) { focus = [+t.dataset.r, +t.dataset.c]; agir(+t.dataset.r, +t.dataset.c); return; }
@@ -599,7 +600,7 @@
       if (a === "clore") clore();
       else if (a === "annuler") { confirmer = false; rendre(); }
       else if (a === "croix") { etat().x = []; garder(); rendre(); dire("Croix effacées."); }
-      else if (a === "tout") { if (Object.keys(etat().pos).length && !confirm("Effacer toute la pose de cette grille ?")) return; memo[grilles[gi].id] = { pos: {}, x: [], fini: null }; outil = null; garder(); rendre(); dire("Plan vidé."); }
+      else if (a === "tout") { if (Object.keys(etat().pos).length && !vider) { vider = true; rendre(); dire("Touchez « Confirmer l'effacement » pour vider le plan."); const b = el.querySelector('[data-a="tout"]'); if (b) b.focus(); return; } vider = false; memo[grilles[gi].id] = { pos: {}, x: [], fini: null }; outil = null; garder(); rendre(); dire("Plan vidé."); }
       else if (a === "bl") { montrerBl = t.checked; memo.bl = montrerBl; garder(); rendre(); const c = el.querySelector('[data-a="bl"]'); if (c) c.focus(); }
     };
     const surTouche = e => {
