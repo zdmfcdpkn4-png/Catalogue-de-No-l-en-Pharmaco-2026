@@ -76,7 +76,7 @@
 
   /* ---------- La banderole ---------- */
   const banderole = () => {
-    const lead = document.querySelector(".hero .lead");
+    const lead = document.querySelector(".hero .pensee") || document.querySelector(".hero .lead"); // sous le titre : avant la citation du jour (la présentation est descendue en bas du catalogue)
     if (!lead || document.querySelector(".ov-b")) return;
     const boite = document.createElement("div"), cv = document.createElement("canvas"), c = cv.getContext("2d");
     boite.className = "ov-b"; cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "Banderole : « " + MESSAGE + " » signé " + SIGNATURE);
