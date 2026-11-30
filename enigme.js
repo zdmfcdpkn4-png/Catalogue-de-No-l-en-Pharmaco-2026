@@ -18,11 +18,11 @@
   // le lendemain, il est oublié, le code d'équipe restant gardé. Simple confort pour les postes partagés.
   const ceJour = () => { try { return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } };
   const perime = () => Boolean(mem.prenom && mem.jour) && mem.jour !== ceJour(); // sans jour (joueur entré avant cette règle) : daté d'aujourd'hui au premier enregistrement
-  // Groupe restreint (serveur : champ `groupe`) : ni enquête ni brigade. Pour le joueur mémorisé qui en fait partie (mem.gr),
-  // la page porte la classe pg-groupe : la pièce « Enquête » du menu et le booster du sapin disparaissent, dès le chargement.
+  // Groupe restreint (serveur : champ `groupe`) : pas de brigade, et l'enquête en individuel (`enquete.solo`). Pour le joueur
+  // mémorisé qui en fait partie (mem.gr), la page porte la classe pg-groupe, dès le chargement. Elle ne masque plus rien :
+  // la pièce « Enquête » du menu et le booster du sapin lui sont ouverts comme aux autres.
   const marquerGroupe = () => { try { document.documentElement.classList.toggle("pg-groupe", Boolean(mem.prenom && mem.gr)); } catch (e) {} };
-  try { const st = document.createElement("style"); st.textContent = '.pg-groupe [data-page="enquete"],.pg-groupe .ap-bo{display:none!important}'
-    + '.pg-bascule:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0 10px;font:600 .72rem var(--mono,monospace);letter-spacing:.05em;text-transform:uppercase}'
+  try { const st = document.createElement("style"); st.textContent = '.pg-bascule:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0 10px;font:600 .72rem var(--mono,monospace);letter-spacing:.05em;text-transform:uppercase}'
     + '.pg-seg{display:inline-grid;grid-auto-flow:column;border:2.5px solid var(--line,#26076D);border-radius:999px;overflow:hidden;background:var(--surface,#FFFBF2)}'
     + '.pg-seg button{min-height:40px;padding:4px 14px;background:none;border:0;color:var(--on-surface,#26076D);font:800 .86rem var(--display,inherit);letter-spacing:0;text-transform:none;cursor:pointer}'
     + '.pg-seg button[aria-pressed="true"]{background:var(--pressed,#26076D);color:var(--pressed-on,#FFFBF2)}.pg-seg button:focus-visible{outline:3px solid var(--focus,var(--line,#26076D));outline-offset:-4px}'; document.head.appendChild(st); } catch (e) {}
@@ -110,7 +110,7 @@
       if (!mem.code || !mem.prenom || !Number.isInteger(jour)) return vide;
       let r;
       try { r = await call({ code: mem.code, prenom: mem.prenom }); } catch (e) { return vide; }
-      if (r.status !== 200 || !r.j.profil || (r.j.profil.b === undefined && !r.j.groupe)) return vide; // groupe restreint : identifié, sans enquête
+      if (r.status !== 200 || !r.j.profil || (r.j.profil.b === undefined && !r.j.groupe)) return vide; // groupe restreint : identifié sans brigade, son enquête est individuelle
       const Q = r.j.enquete, C = [], date = "2026-12-" + String(jour).padStart(2, "0");
       if (!Q || !Array.isArray(Q.enigmes)) return { identifie: true, cartes: C };
       const nom = id => ((Q.fiches || []).find(f => f.id === id) || {}).nom || "";
@@ -891,7 +891,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     q("#egBody").hidden = false;
     q("#egRank").hidden = false;
     q("#egBanner").hidden = !relecture;
-    sec.querySelectorAll('img[src$="notice-profil-4.svg"],img[src$="notice-pharmacogames-6.svg"],.eg-pb').forEach(i => { i.style.display = j.groupe ? "none" : ""; }); // groupe restreint : ni brigade ni enquête
+    sec.querySelectorAll('img[src$="notice-profil-4.svg"],img[src$="notice-pharmacogames-6.svg"],.eg-pb').forEach(i => { i.style.display = j.groupe ? "none" : ""; }); // groupe restreint : pas de brigade, ces trois éléments en parlent
     if (premier) { q("#egNotice").open = false; choix = parDefaut(); brouillon = null; aConfirmer = false; }
     q("#egWho").textContent = relecture ? "Relecture" : mem.prenom || String(mem.nom || "").split(/[ .]/)[0]; // sans fiche : le prénom seul (premier mot du nom de la liste)
     majBrigades();
@@ -1379,7 +1379,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
         envoyer: envoyerEnquete,
         film: tete => call({ code: mem.code, prenom: mem.prenom, action: "film", tete: Boolean(tete) }),
         tamponner: async (id, t) => { const r = await call({ code: mem.code, prenom: mem.prenom, action: "tampon", id, t }); if (r.j && r.j.portes) { E = r.j; majBrigades(); rang(); } return r; },
-        peutRepondre: () => Boolean(!relecture && E && E.profil && E.profil.b !== undefined),
+        peutRepondre: () => Boolean(!relecture && E && E.profil && (E.profil.b !== undefined || (E.enquete && E.enquete.solo))), // en individuel, la fiche suffit
         identifier: () => { if (!relecture && !enJeu && brouillon === null && !q("#egTime")) identifier(); },
         brigade: b => { const W = window.PharmacoParticipants, B = W && W.BRIGADES[b]; return B ? B.nom : "Brigade " + (b + 1); },
         mienne: () => (E && E.profil ? E.profil.b : undefined),
