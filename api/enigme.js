@@ -19,6 +19,7 @@ const MAX_JOUEURS = 300;
 let DELAI = 5; // jours de classement après le jour de la porte (décision du 25 novembre : J+5 ; les bancs le règlent avec handler.delai)
 const DELAI_ENQ = 2; // l'enquête des brigades garde son rythme : une énigme reste ouverte son jour et les deux suivants
 const GRACE = 4; // secondes tolérées après la fin du chrono d'une question, pour le trajet réseau
+let BAREME = 2; // coefficient des points des portes (décision du 30 novembre : doublés, 20 par porte, 40 pour la finale) ; les bancs écrits pour 10 points le règlent avec handler.bareme
 const NB_LIBRES = 2; // essais libres par joueur et par jeu d'adresse
 const JEU_MIN = 3, JEU_MARGE = 45; // une note de jeu n'est acceptée ni trop tôt ni trop longtemps après le départ
 // Score brut le plus haut qu'un jeu puisse rendre : au-delà, la note est refusée.
@@ -112,7 +113,7 @@ const etatJ2 = (n, jour) => (jour < n ? 'avenir' : jour <= n + DELAI_ENQ ? 'ouve
 const meilleure = r => Math.max(0, ...r.e.map(a => (a.s === undefined ? 0 : a.s)));
 // Performance classée : le meilleur score brut des tentatives (à défaut, la note).
 const perf = r => (r ? Math.max(0, ...r.e.map(a => (a.s === undefined ? 0 : a.b !== undefined ? a.b : a.s))) : 0);
-// Rangs d'un jeu d'adresse : seuls ceux qui ont marqué sont classés (N joueurs). Le premier a 10 points, le dernier 1,
+// Rangs d'un jeu d'adresse : seuls ceux qui ont marqué sont classés (N joueurs). Le premier a 10 points, le dernier 1 (multipliés par BAREME : 20 et 2),
 // les autres sont répartis régulièrement ; les ex aequo partagent rang et points ; un joueur seul a 10. Sans rien marquer : 0.
 // `i` désigne un des jeux d'une porte à plusieurs jeux (duo) : chacun a son propre classement.
 function rangs(q, joueurs, i) {
@@ -120,7 +121,7 @@ function rangs(q, joueurs, i) {
   const L = Object.keys(joueurs).map(cle => [cle, perf(de(joueurs[cle].r[q.n]))]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
   const N = L.length, M = {};
   let rang = 0;
-  L.forEach((x, i) => { if (!i || x[1] !== L[i - 1][1]) rang = i + 1; M[x[0]] = { rang, sur: N, pts: N === 1 ? 10 : 1 + Math.round(9 * (N - rang) / (N - 1)) }; });
+  L.forEach((x, i) => { if (!i || x[1] !== L[i - 1][1]) rang = i + 1; M[x[0]] = { rang, sur: N, pts: BAREME * (N === 1 ? 10 : 1 + Math.round(9 * (N - rang) / (N - 1))) }; });
   return M;
 }
 // Porte à plusieurs jeux (duo, la finale) : { g: [ { e: [tentatives] }, … ] }, un par jeu, joués dans l'ordre.
@@ -139,13 +140,13 @@ function rangsPorte(q, joueurs) {
   D.forEach((m, i) => { for (const cle of Object.keys(m)) { const x = M[cle] || (M[cle] = { pts: 0, d: [] }); x.pts += m[cle].pts; x.d[i] = m[cle]; } });
   return M;
 }
-// Case de cinq questions : 2 points par question, soit 10 au plus. Bon flacon : 2. Dosage : 2 à 2 près, 1 à 10 près.
+// Case de cinq questions : 2 points par question, soit 10 au plus. Bon flacon : 2. Dosage : 2 à 2 près, 1 à 10 près. Le tout multiplié par BAREME (4, 20, 4, 4 et 2).
 //   quiz     : { q: [ { d: départ du chrono, v: réponse, t: heure de la réponse }, … ] }   (une entrée par question lancée, dans l'ordre)
 const pointsQuestion = (c, a) => {
   if (!a || a.v === undefined) return 0;
-  if (c.type === 'qcm') return a.v === c.bonne ? 2 : 0;
+  if (c.type === 'qcm') return a.v === c.bonne ? 2 * BAREME : 0;
   const e = Math.abs(a.v - c.bonne);
-  return e <= 2 ? 2 : e <= 10 ? 1 : 0;
+  return BAREME * (e <= 2 ? 2 : e <= 10 ? 1 : 0);
 };
 // Rang de la question en cours d'une case : la première qui n'a ni réponse ni chrono écoulé. Vaut le nombre de questions quand tout est joué.
 function rangQuiz(q, r, maintenant) {
@@ -161,7 +162,7 @@ function points(q, r) {
   if (q.type === 'jeu') return meilleure(r);
   if (q.type === 'quiz') return q.questions.reduce((s, c, i) => s + pointsQuestion(c, (r.q || [])[i]), 0);
   if (r.v === undefined) return 0;
-  return q.type === 'qcm' ? (r.v === q.bonne ? 10 : 0) : Math.max(0, 10 - Math.ceil(Math.abs(r.v - q.bonne) / 2));
+  return BAREME * (q.type === 'qcm' ? (r.v === q.bonne ? 10 : 0) : Math.max(0, 10 - Math.ceil(Math.abs(r.v - q.bonne) / 2)));
 }
 
 // Étiquette de version du fichier : au-delà d'environ 1 Ko, le magasin sert le fichier compressé et son étiquette devient
@@ -726,6 +727,7 @@ function etat(B, joueurs, cle, jour, maintenant) {
   const L = classementSuivi(B, joueurs, jour), E = B.enquete;
   return {
     jour,
+    bareme: BAREME, // coefficient des points des portes : la page en tire ses maxima (10 x bareme par porte)
     prenom: j ? j.p : undefined,
     sapin: j && j.s ? Object.keys(j.s).map(Number) : [],
     libres: j && j.l2 ? j.l2 : {},
@@ -1175,6 +1177,7 @@ async function handler(req, res) {
   }
 }
 handler.maintenant = () => new Date(); // remplaçable par le banc d'essai
+handler.bareme = n => { if (Number.isInteger(n) && n >= 1) BAREME = n; return BAREME; }; // les bancs écrits pour 10 points par porte le règlent ainsi
 handler.delai = n => { if (Number.isInteger(n) && n >= 0) DELAI = n; return DELAI; }; // les bancs écrits pour J+2 le règlent ainsi
 handler.casse = { CASSE, solutionCasse }; // pour les bancs
 handler.composer = composer; // pour le contrôle de la banque (outils/banque.js)
