@@ -21,6 +21,6 @@ main{max-width:1100px;margin:0 auto;padding:16px 12px 40px}
 <body>
 <main><section id="casse-tete" aria-label="Casse-tête sur plan"></section></main>
 <script src="../casse-tete.js"></script>
-<script>window.arreterCasseTete = PharmacoCasseTete.monter(document.getElementById("casse-tete"));</script>
+<script>window.arreterCasseTete = PharmacoCasseTete.monter(document.getElementById("casse-tete"), { grilles: (() => { const C = PharmacoCasseTete, S = C.SEANCES[+new URLSearchParams(location.search).get("jour")]; return S ? [S.essai].concat(S.serie).map(id => C.GRILLES.find(g => g.id === id)) : C.GRILLES; })() });</script>
 </body>
 </html>
