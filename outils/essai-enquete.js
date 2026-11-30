@@ -392,7 +392,8 @@ const ok = (cond, texte) => { console.log((cond ? 'OK   ' : 'ECHEC ') + texte); 
   await page.keyboard.press('Escape');
   await page.evaluate(() => document.getElementById('zT').remove());
   // Mode individuel (enquete.solo, groupe restreint) : le joueur est sa propre équipe ; aucun mot de brigade, de majorité,
-  // de concertation ni de membre ; pas de classement des brigades, pas de décompte des tampons, pas de notice en BD.
+  // de concertation ni de membre ; pas de classement des brigades, pas de décompte des tampons. Seule la notice en BD,
+  // montrée telle quelle sur décision du pharmacien, garde ses mots de brigade : elle est mise de côté pour ce contrôle.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => {
     const z = document.createElement('section'); z.id = 'zS'; z.setAttribute('aria-label', "L'enquête des brigades"); document.body.prepend(z);
@@ -422,11 +423,11 @@ const ok = (cond, texte) => { console.log((cond ? 'OK   ' : 'ECHEC ') + texte); 
     z.querySelectorAll('details').forEach(d => { d.open = true; });
   });
   const interdit = /brigade|majorit|concert|membre/i;
-  const lu = async () => page.locator('#zS').evaluate(n => n.textContent + ' ' + [...n.querySelectorAll('[aria-label],[title],[alt]')].map(x => (x.getAttribute('aria-label') || '') + ' ' + (x.getAttribute('title') || '') + ' ' + (x.getAttribute('alt') || '')).join(' ') + ' ' + (n.getAttribute('aria-label') || ''));
+  const lu = async () => page.locator('#zS').evaluate(z => { const n = z.cloneNode(true), N = n.querySelector('#enqNotice'); if (N) N.remove(); return n.textContent + ' ' + [...n.querySelectorAll('[aria-label],[title],[alt]')].map(x => (x.getAttribute('aria-label') || '') + ' ' + (x.getAttribute('title') || '') + ' ' + (x.getAttribute('alt') || '')).join(' ') + ' ' + (z.getAttribute('aria-label') || ''); });
   const s1 = (await lu()).replace(/ /g, ' ');
-  ok(!interdit.test(s1), 'individuel : aucun mot de brigade, de majorité, de concertation ni de membre dans le bloc (textes et libellés)' + (interdit.test(s1) ? ' : « ' + s1.match(new RegExp('.{0,40}(' + interdit.source + ').{0,40}', 'i'))[0] + ' »' : ''));
+  ok(!interdit.test(s1), 'individuel : aucun mot de brigade, de majorité, de concertation ni de membre dans le bloc, hors notice (textes et libellés)' + (interdit.test(s1) ? ' : « ' + s1.match(new RegExp('.{0,40}(' + interdit.source + ').{0,40}', 'i'))[0] + ' »' : ''));
   ok((await page.locator('#zS').getAttribute('aria-label')) === "L'enquête" && s1.includes("Vos points d'enquête : 4 points sur 40.") && s1.includes('Votre album') && await page.locator('#zS #enqT5').count() === 0, 'individuel : « Vos points d\'enquête », « Votre album », pas de classement des brigades');
-  ok(await page.locator('#zS #enqNotice').isHidden(), 'individuel : pas de notice en BD (ses cases parlent de brigade)');
+  ok(await page.locator('#zS > #enqNotice').isVisible() && await page.locator('#zS #enqNotice').evaluate(n => n.open) && await page.locator('#zS #enqNotice img').count() === 6, 'individuel : la notice en BD est montrée telle quelle, dépliée');
   const zs = k => '#zS li[data-k="' + k + '"]';
   ok((await txt(zs(1) + ' .enq-etat')) === 'Énigme résolue.' && (await txt(zs(2) + ' .enq-etat')) === 'Réponse fausse : pas de point.' && (await txt(zs(3) + ' .enq-etat')) === 'Aucune réponse : pas de point.', 'individuel : énigme résolue, réponse fausse, aucune réponse');
   ok((await txt(zs(30) + ' .enq-etat')) === 'Hypothèse juste. Premier joueur juste : +2 points.' && (await txt(zs(31) + ' .enq-etat')) === 'Hypothèse juste. Un autre joueur a été plus rapide : pas de prime.', 'individuel : la prime se joue entre joueurs');
