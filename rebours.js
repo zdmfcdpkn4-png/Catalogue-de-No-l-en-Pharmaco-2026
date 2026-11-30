@@ -3,7 +3,7 @@
    Propre au site Vercel, chargé après menu.js. Simple affichage : la barrière reste le serveur, aucun appel ni écriture.
    Heure de Paris quel que soit le fuseau de l'appareil. À zéro, le minuteur annonce « Libéré », puis pancarte, rubalise
    et minuterie tombent sans rechargement (le menu ne les dessine plus au chargement suivant).
-   Explosion à zéro : secousse du jeton, éclair, boîtier en éclats et gerbe de gouttes du logo, pancarte et rubalise emportées.
+   Explosion à zéro : secousse du jeton, éclair, boîtier en éclats et gerbe de gouttes du logo, pancarte emportée, rubalise coupée en deux moitiés qui tombent.
    Rattrapage : qui n'était pas là à l'heure voit, à sa première visite dans les 48 h suivant l'ouverture, les cinq dernières
    secondes rejouées puis l'explosion, une fois par module et par appareil (clé « pm-rebours » du navigateur ; sans elle, pas
    de rattrapage). Le rattrapage attend que la pièce soit affichée et visible à l'écran.
@@ -58,7 +58,11 @@
 .rb-go svg{display:block;width:100%;height:100%}
 .rb-mo.rouge{background:#26076D}.rb-mo.fil{width:12px;height:2.5px;border:0;background:#26076D}.rb-mo.fil.b{background:#EC7739}
 .pm a.rb-fin .pm-s{transition:opacity .6s,transform .6s cubic-bezier(.3,.6,.5,1);opacity:0;transform:translate(-26px,-30px) rotate(-38deg)}
-.pm a.rb-fin .pm-r{transition:opacity .7s,transform .7s cubic-bezier(.5,0,.8,.6);opacity:0;transform:rotate(-60deg) translate(-10px,40px)}
+/* rubalise coupée net au milieu par l'explosion : chaque moitié pivote sur son bout et tombe */
+.pm-r.rb-cg{clip-path:polygon(-5% -50%,51% -50%,48% 150%,-5% 150%);transform-origin:4% 50%;animation:rbChuteG 1.1s cubic-bezier(.4,0,.7,.5) forwards}
+.pm-r.rb-cd{clip-path:polygon(52% -50%,105% -50%,105% 150%,49% 150%);transform-origin:96% 50%;animation:rbChuteD 1.2s cubic-bezier(.4,0,.7,.5) .05s forwards}
+@keyframes rbChuteG{0%{transform:rotate(-17deg)}35%{transform:rotate(38deg);translate:0 4px}75%{opacity:1}100%{transform:rotate(72deg);translate:-6px 70px;opacity:0}}
+@keyframes rbChuteD{0%{transform:rotate(-17deg)}35%{transform:rotate(-72deg);translate:0 4px}75%{opacity:1}100%{transform:rotate(-104deg);translate:6px 70px;opacity:0}}
 .rb.rb-ok.rb-pop{animation:rbOk .45s ease-out .3s both}
 @keyframes rbSecousse{15%{translate:-4px 2px;rotate:-6deg}35%{translate:4px -2px;rotate:5deg}55%{translate:-3px 1px;rotate:-3deg}75%{translate:2px 0;rotate:2deg}}
 @keyframes rbEclair{0%{opacity:0;scale:.2}25%{opacity:1}100%{opacity:0;scale:1.6}}
@@ -69,7 +73,7 @@
 @keyframes rbOk{0%{scale:.6}70%{scale:1.15}100%{scale:1}}
 @media(min-width:861px) and (max-width:1100px){.rb{--cab:7px;padding:2px}.rb-n{width:7px;height:12px}.rb-p{width:2.5px;height:12px}.rb.rb-ok{padding:2px 4px;font-size:.54rem;letter-spacing:0}}
 @media(max-width:560px){.rb{--cab:6px;padding:2px;border-width:1.5px;border-radius:5px;box-shadow:1.5px 1.5px 0 var(--shadow,rgba(38,7,109,.35))}.rb-e{padding:1px 2px;gap:.5px}.rb-n{width:6px;height:11px}.rb-p{width:2px;height:11px}.rb-f{width:22px;margin-left:-11px}.rb.rb-ok{margin-top:2px;padding:2px 4px;font-size:.5rem;letter-spacing:0;border-width:1.5px;border-radius:6px}}
-@media(prefers-reduced-motion:reduce){.rb.rb-m,.rb.rb-m.rb-tic,.rb.rb-x .rb-e,.rb.rb-ok,.rb.rb-ok.rb-pop,.pm a.rb-boum .pm-d{animation:none}.rb-bx{display:none}.rb .rb-p circle{opacity:1!important}.pm a.rb-fin .pm-s,.pm a.rb-fin .pm-r,.pm a.rb-fin2 .rb{transition:none}}`;
+@media(prefers-reduced-motion:reduce){.rb.rb-m,.rb.rb-m.rb-tic,.rb.rb-x .rb-e,.rb.rb-ok,.rb.rb-ok.rb-pop,.pm a.rb-boum .pm-d{animation:none}.rb-bx,.pm-r.rb-cg,.pm-r.rb-cd{display:none}.rb .rb-p circle{opacity:1!important}.pm a.rb-fin .pm-s,.pm a.rb-fin .pm-r,.pm a.rb-fin2 .rb{transition:none}}`;
 
   const montres = [];
   let pose = false, bat = false, commun = 0;
@@ -155,8 +159,11 @@
     w.m.setAttribute("aria-label", "Ouvert");
     const a = w.a;
     if (a.dataset.ferme) { delete a.dataset.ferme; a.removeAttribute("aria-disabled"); }
+    // la rubalise est coupée en deux moitiés qui tombent chacune de son côté
+    a.querySelectorAll(".pm-r").forEach(r => { r.insertAdjacentHTML("afterend", '<span class="pm-r rb-cg"></span><span class="pm-r rb-cd"></span>'); r.remove(); });
     exploser(w);
-    setTimeout(() => { a.querySelectorAll(".pm-s,.pm-r").forEach(e => e.remove()); }, 800);
+    setTimeout(() => { a.querySelectorAll(".pm-s").forEach(e => e.remove()); }, 800);
+    setTimeout(() => { a.querySelectorAll(".pm-r").forEach(e => e.remove()); }, 1400);
     setTimeout(() => {
       a.classList.add("rb-fin2");
       setTimeout(() => { a.querySelectorAll(".rb").forEach(e => e.remove()); a.classList.remove("rb-fin", "rb-fin2"); }, 700);
