@@ -6,12 +6,14 @@
 // Liste fermée : si l'administration a chargé une liste de participants (participants.json, voir api/enigme.js), le vote
 // n'est accepté que pour un prénom de cette liste, enregistré sous son orthographe (400 `liste` sinon), sauf avec le code
 // d'administration (votes d'essai des contrôles). La liste ne sort qu'avec le code d'équipe. Les votes déjà là restent.
-// Vote de la Hype (décision du 30 novembre) : un bulletin par prénom, cinq voix facultatives, une au moins. `g` : la plus
-// grande Hype, toutes catégories ; `c` : une voix par catégorie du catalogue ({ E, F, I, X }, le jeu choisi dans chacune).
+// Vote de la Hype (décisions du 30 novembre) : un bulletin par prénom. `c` : une médaille par catégorie du catalogue
+// ({ E, F, I, X }, le jeu choisi dans chacune, une au moins) ; `g` : la plus grande Hype, toutes catégories, désignée
+// parmi ses propres médaillés (400 `hype` si `g` n'est pas l'une des valeurs de `cats`). Un vote à l'ancien format
+// ({ p, g, t }, sans `c`) reste lu : la page y voit la médaille de la catégorie du jeu et la plus grande Hype.
 // Un bulletin envoyé remplace le précédent en entier ; sans champ `cats` (ancien format), les voix de catégorie déjà là
 // sont gardées. Le serveur ne connaît pas le catalogue : c'est la page qui écarte un jeu rangé dans la mauvaise catégorie.
-// Sans code (`public: true`) : le seul décompte des jeux du palmarès principal, par voix générale et par catégorie, sans
-// prénom ni bulletin (rien de nominatif ne sort sans le code d'équipe) ; le groupe restreint n'y figure pas.
+// Sans code (`public: true`) : les bulletins du palmarès principal réduits à leurs jeux ({ g, c }), sans prénom ni heure
+// et rangés par contenu (rien de nominatif ne sort sans le code d'équipe) ; le groupe restreint n'y figure pas.
 // Clôture : dernier jour de vote le 23 décembre (`FERME`), heure de Paris ; ensuite ni vote ni retrait (403 `close`).
 const crypto = require('crypto');
 const { get, put } = require('@vercel/blob');
@@ -87,11 +89,10 @@ const handler = async (req, res) => {
   try { if (req.body && typeof req.body === 'object') b = req.body; } catch (e) { /* corps illisible */ }
   if (b.public === true && b.code === undefined) {
     try {
-      const V = Object.values((await readVotes()).votes), g = {}, c = {};
-      const plus = (o, k) => { if (typeof k === 'string' && k) o[k] = (o[k] || 0) + 1; };
-      V.forEach(v => { plus(g, v.g); CATS.forEach(k => { if (v.c && v.c[k]) plus(c[k] = c[k] || {}, v.c[k]); }); });
+      // Les bulletins sans prénom ni heure, rangés par contenu (l'ordre de dépôt ne se lit pas).
+      const b2 = Object.values((await readVotes()).votes).map(v => JSON.stringify({ g: v.g || undefined, c: v.c || undefined })).sort().map(x => JSON.parse(x));
       const auj = PARIS.format(handler.maintenant());
-      return res.status(200).json({ public: true, n: V.length, g, c, ouvre: auj < OUVRE ? OUVRE : undefined, ferme: FERME, clos: auj > FERME || undefined });
+      return res.status(200).json({ public: true, n: b2.length, b: b2, ouvre: auj < OUVRE ? OUVRE : undefined, ferme: FERME, clos: auj > FERME || undefined });
     } catch (e) {
       console.error('votes', e);
       return res.status(500).json({ error: 'serveur' });
@@ -131,6 +132,7 @@ const handler = async (req, res) => {
       }
     }
     if (!retrait && (jeu ? !jeuOk(jeu) : !(cats && Object.keys(cats).length))) return res.status(400).json({ error: 'jeu' });
+    if (!retrait && cats && jeu && !Object.values(cats).includes(jeu)) return res.status(400).json({ error: 'hype' }); // la plus grande Hype se désigne parmi ses médaillés
     const cle = norm(prenom);
     const admin = !G && typeof b.admin === 'string' && Boolean(process.env.ADMIN_CODE) && crypto.timingSafeEqual(digest(norm(b.admin.trim())), digest(norm(process.env.ADMIN_CODE.trim())));
     if (!retrait && !admin && PARIS.format(handler.maintenant()) < OUVRE) return res.status(403).json({ error: 'scellee', ouvre: OUVRE });

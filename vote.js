@@ -1,7 +1,7 @@
 /* Vote de la Hype et hall of fame.
    Propre au site Vercel : ce module parle à /api/votes (un bulletin par prénom, code d'équipe exigé).
-   Cinq voix facultatives par bulletin : la plus grande Hype, toutes catégories, et une voix par catégorie du catalogue
-   (CATS). Le vote se clôt à la date donnée par le serveur (`ferme`) : la page l'annonce, puis retire le bulletin (`clos`).
+   Un bulletin : une médaille par catégorie du catalogue (CATS), puis la plus grande Hype désignée parmi ses médaillés
+   (décision du 30 novembre ; si le jeu désigné perd sa médaille, la distinction tombe). Le vote se clôt à la date donnée par le serveur (`ferme`) : la page l'annonce, puis retire le bulletin (`clos`).
    Il s'appuie sur les données du catalogue (G, CATS) et n'affiche rien si le serveur de vote
    ne répond pas, par exemple dans l'artefact claude.ai. */
 (() => {
@@ -27,8 +27,7 @@
     anonyme = true; votes = []; bulletins = 0;
     if (r.status === 200 && r.j.public) {
       etat(r.j); bulletins = r.j.n || 0;
-      Object.entries(r.j.g || {}).forEach(([g, n]) => { for (let i = 0; i < n && i < 300; i++) votes.push({ p: "", g }); });
-      Object.entries(r.j.c || {}).forEach(([k, o]) => Object.entries(o || {}).forEach(([g, n]) => { for (let i = 0; i < n && i < 300; i++) votes.push({ p: "", c: { [k]: g } }); }));
+      votes = recu((r.j.b || []).slice(0, 300).map(x => ({ p: "", g: x && x.g, c: x && x.c })));
     }
     show(false);
     q("#vtHall").hidden = !votes.length;
@@ -37,6 +36,17 @@
   const KS = Object.keys(CATS).sort((a, b) => CATS[a].o - CATS[b].o);
   // Voix d'un bulletin dans une catégorie : seulement si le jeu est bien rangé dans cette catégorie du catalogue.
   const voixCat = (v, k) => { const g = v.c && v.c[k]; return g && BY.has(g) && BY.get(g).c === k ? g : ""; };
+  // Bulletin remis d'aplomb d'après le catalogue : une médaille par catégorie (jeu bien rangé dans la sienne), et la plus
+  // grande Hype seulement si elle est l'un de ces médaillés. Vote à l'ancien format (un jeu, sans catégorie) : ce jeu
+  // reçoit la médaille de sa catégorie et la plus grande Hype.
+  const normer = v => {
+    const c = {};
+    KS.forEach(k => { const g = voixCat(v, k); if (g) c[k] = g; });
+    let g = v.g && BY.has(v.g) ? v.g : "";
+    if (g) { const k = BY.get(g).c; if (!c[k]) c[k] = g; if (c[k] !== g) g = ""; }
+    return { p: v.p, t: v.t, g, c };
+  };
+  const recu = L => (L || []).filter(Boolean).map(normer);
   const etat = j => { ferme = typeof j.ferme === "string" ? j.ferme : ""; clos = j.clos === true; };
   const jourFin = () => { const d = new Date(ferme + "T12:00:00Z"); return isNaN(d) ? "" : new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(d); };
   // Liste fermée des participants : elle arrive du serveur avec le classement (code d'équipe exigé). Quand elle existe,
@@ -78,20 +88,22 @@
   fetch(API, { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).then(j => { if (j && j.ready) { init(); fiches(); } }).catch(() => {});
 
   /* Vote depuis les fiches du catalogue (demande du pharmacien, 30 novembre) : pour le joueur identifié sur l'appareil
-     (PharmacoAcces.identite), pendant que le vote est ouvert, chaque fiche porte une pastille. Un toucher déplie deux
-     boutons : « Ma plus grande Hype » et « Mon favori » de la catégorie du jeu. Voix déjà donnée à un autre jeu : le bouton
-     le dit, un second toucher confirme. Voix déjà donnée à ce jeu : un toucher la retire. Le joueur donne son pseudo
+     (PharmacoAcces.identite), pendant que le vote est ouvert, chaque fiche porte une pastille. Un toucher déplie le
+     choix : la médaille de la catégorie du jeu (une seule par catégorie : médailler un autre jeu la déplace, après un
+     second toucher de confirmation ; un toucher sur sa propre médaille la retire) et, sur une fiche déjà médaillée
+     seulement, « Ma plus grande Hype » (une seule, parmi ses médaillés ; elle tombe si le jeu perd sa médaille). Le joueur donne son pseudo
      (`joueur`) et son code : le serveur du vote retrouve lui-même le nom de la liste et reste seul juge (liste fermée,
      ouverture, clôture). Sans joueur identifié, avant l'ouverture ou après la clôture : aucune pastille.
      index.html n'est pas touché : les pastilles sont reposées à chaque réaffichage de la liste. */
   let F = null, fTour = 0, fArme = "";
   const joueurFiche = () => { try { const A = window.PharmacoAcces, i = A && A.identite && A.identite(), c = i && A.code && A.code(); return c ? { code: c, pseudo: i.pseudo } : null; } catch (e) { return null; } };
-  const bulletinDe = (r, nom) => (nom && (r.j.votes || []).find(v => norm(v.p) === norm(nom))) || null;
+  const bulletinDe = (r, nom) => { const v = nom && (r.j.votes || []).find(x => norm(x.p) === norm(nom)); return v ? normer(v) : null; };
   const ICO_VOTE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h3.4l1.6 5h-3.4zM16 2h-3.4L11 7h3.4z" fill="currentColor" opacity=".55"/><circle cx="12" cy="14.5" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m12 10.4 1.25 2.6 2.85.38-2.08 1.98.52 2.84L12 16.84 9.46 18.2l.52-2.84L7.9 13.38l2.85-.38z" fill="currentColor"/></svg>';
   const CSS_FICHES = `
 .vt-fb{position:absolute;left:10px;bottom:10px;z-index:1;display:grid;place-items:center;width:40px;height:40px;padding:0;border:2.5px solid var(--line);border-radius:50%;background:#FFFBF2;color:#26076D;cursor:pointer;box-shadow:3px 3px 0 rgba(38,7,109,.35)}
 .vt-fb svg{width:24px;height:24px}
 .vt-fb[aria-pressed="true"]{color:#4A2F00;background:radial-gradient(circle at 32% 28%,#fff 0,rgba(255,255,255,0) 34%),#F2C230}
+.vt-fb.hype{box-shadow:0 0 0 3px #EC7739,3px 3px 0 3px rgba(38,7,109,.35)}
 .mini .vt-fb{left:5px;bottom:5px;width:38px;height:38px}
 .vt-fp{display:grid;gap:8px;margin:0;padding:10px 12px 12px;background:#FFFBF2;color:#26076D;border-top:2.5px dashed #26076D}
 .vt-fp[hidden]{display:none}
@@ -101,15 +113,16 @@
 .vt-fp button small{display:block;font:600 .72rem var(--mono);opacity:.8}
 .vt-fp p{margin:0;font-size:.84rem;font-weight:800}.vt-fp p:empty{display:none}`;
   const monBulletin = () => ({ g: (F.mien && F.mien.g) || "", c: Object.assign({}, F.mien && F.mien.c) });
-  const voixDe = (jeu, k) => { const B = monBulletin(); return k === "g" ? B.g : B.c[k] || ""; };
   function panneauFiche(card, msg) {
     const g = BY.get(card.querySelector(".vt-fb").dataset.n), pan = card.querySelector(".vt-fp");
     if (!g || !pan) return;
-    pan.innerHTML = [["g", "Ma plus grande Hype"], [g.c, "Mon favori " + (CATS[g.c] ? CATS[g.c].n : "")]].map(([k, t]) => {
-      const a = voixDe(g.n, k), ici = a === g.n, arme = fArme === g.n + "|" + k;
-      return '<button type="button" data-k="' + k + '" aria-pressed="' + ici + '"' + (arme ? ' class="arme"' : "") + ">" + h(t)
-        + "<small>" + (arme ? "Touchez de nouveau pour confirmer : remplace " + h(a) : ici ? "C'est votre choix. Un toucher le retire." : a ? "Remplace " + h(a) : "Voix libre") + "</small></button>";
-    }).join("") + '<p role="status">' + h(msg || "") + "</p>";
+    const B = monBulletin(), a = B.c[g.c] || "", ici = a === g.n, hype = ici && B.g === g.n, cat = CATS[g.c] ? CATS[g.c].n : "";
+    const bouton = (k, t, presse, arme, etat) => '<button type="button" data-k="' + k + '" aria-pressed="' + presse + '"' + (arme ? ' class="arme"' : "") + ">" + h(t) + "<small>" + h(etat) + "</small></button>";
+    pan.innerHTML = bouton("m", "Ma médaille " + cat, ici, fArme === g.n + "|m",
+      fArme === g.n + "|m" ? "Touchez de nouveau pour confirmer : remplace " + a : ici ? "Ce jeu porte votre médaille. Un toucher la retire." : a ? "Remplace " + a : "Médaille libre")
+      + (ici ? bouton("g", "Ma plus grande Hype", hype, fArme === g.n + "|g",
+        fArme === g.n + "|g" ? "Touchez de nouveau pour confirmer : remplace " + B.g : hype ? "C'est votre meilleur jeu, toutes catégories. Un toucher le retire." : B.g ? "Remplace " + B.g : "À désigner parmi vos médaillés") : "")
+      + '<p role="status">' + h(msg || "") + "</p>";
   }
   function poserFiches() {
     if (!F) return;
@@ -125,18 +138,21 @@
         pan.className = "vt-fp"; pan.hidden = true;
         zone.insertAdjacentElement("afterend", pan);
       }
-      const g = BY.get(b.dataset.n), mien = voixDe(g.n, "g") === g.n || voixDe(g.n, g.c) === g.n;
+      const g = BY.get(b.dataset.n), B = monBulletin(), mien = B.c[g.c] === g.n, hype = mien && B.g === g.n;
       b.setAttribute("aria-pressed", mien);
-      b.setAttribute("aria-label", (mien ? "Votre vote : " : "Voter pour ") + g.n);
+      b.classList.toggle("hype", hype);
+      b.setAttribute("aria-label", (hype ? "Votre plus grande Hype : " : mien ? "Votre médaille : " : "Médailler ") + g.n);
       if (!card.querySelector(".vt-fp").hidden) panneauFiche(card);
     });
   }
   const oterFiches = () => { F = null; document.querySelectorAll("#list .vt-fb,#list .vt-fp").forEach(e => e.remove()); };
   async function voterFiche(card, k) {
-    const g = BY.get(card.querySelector(".vt-fb").dataset.n), a = voixDe(g.n, k), B = monBulletin();
+    const g = BY.get(card.querySelector(".vt-fb").dataset.n), B = monBulletin(), a = k === "g" ? B.g : B.c[g.c] || "";
+    if (k === "g" && B.c[g.c] !== g.n) return panneauFiche(card);
     if (a && a !== g.n && fArme !== g.n + "|" + k) { fArme = g.n + "|" + k; return panneauFiche(card); }
     fArme = "";
-    if (k === "g") B.g = a === g.n ? "" : g.n; else if (a === g.n) delete B.c[k]; else B.c[k] = g.n;
+    if (k === "g") B.g = a === g.n ? "" : g.n;
+    else { if (B.g && B.g === B.c[g.c]) B.g = ""; if (a === g.n) delete B.c[g.c]; else B.c[g.c] = g.n; } // la médaille bouge : la plus grande Hype tombe
     const vide = !B.g && !Object.keys(B.c).length;
     let r;
     try { r = await call(vide ? { code: F.code, joueur: F.pseudo, retirer: true } : { code: F.code, joueur: F.pseudo, jeu: B.g, cats: B.c, remplacer: true }); } catch (e) { r = { status: 0, j: {} }; }
@@ -144,9 +160,9 @@
     if (r.status === 200) {
       F.mien = bulletinDe(r, r.j.moi);
       if (r.j.moi) { mem.prenom = r.j.moi; save(); }
-      if (sec && !sec.hidden && F.code === codeVote()) { votes = r.j.votes || votes; render(); }
+      if (sec && !sec.hidden && F.code === codeVote()) { votes = r.j.votes ? recu(r.j.votes) : votes; render(); }
       poserFiches();
-      return panneauFiche(card, a === g.n ? "Voix retirée." : "Voix enregistrée. Merci !");
+      return panneauFiche(card, k === "g" ? (a === g.n ? "Distinction retirée." : "Plus grande Hype enregistrée. Merci !") : a === g.n ? "Médaille retirée." : "Médaille décernée. Merci !");
     }
     if (r.status === 403 && (r.j.error === "scellee" || r.j.error === "close")) return oterFiches();
     panneauFiche(card, r.status === 400 && (r.j.error === "liste" || r.j.error === "joueur") ? "Votre fiche n'est pas reliée à la liste des participants. Prévenez l'équipe de pharmacotechnie." : "Vote impossible pour l'instant. Réessayez dans un instant.");
@@ -177,7 +193,7 @@
     try { r = await call({ code: J.code, joueur: J.pseudo }); } catch (e) { return; }
     if (n !== fTour) return;
     if (r.status !== 200 || r.j.ouvre || r.j.clos) return oterFiches();
-    F = { code: J.code, pseudo: J.pseudo, mien: r.j.mien || null };
+    F = { code: J.code, pseudo: J.pseudo, mien: r.j.mien ? normer(r.j.mien) : null };
     poserFiches();
   }
 
@@ -193,6 +209,9 @@
 .vt-panel label span{opacity:.75}
 .vt-cat{margin:16px 0 0;padding:2px 12px 12px;border:2.5px dashed var(--line);border-radius:14px}
 .vt-cat legend{padding:0 6px;font:800 .95rem var(--display)}
+.vt-panel label.vt-hype{display:flex;align-items:center;gap:8px;margin:6px 0 0;font:800 .86rem var(--display);letter-spacing:0;text-transform:none;color:var(--on-surface);cursor:pointer}
+.vt-panel label.vt-hype input{display:inline-block;flex:0 0 auto;width:22px;min-height:22px;height:22px;padding:0;accent-color:#26076D}
+.vt-panel label.vt-hype:has(input:disabled){opacity:.45;cursor:default}
 .vt-fin{margin:12px 0 0;font:600 .72rem var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .vt-fin:empty{display:none}
 .vt-formes details{margin-top:6px;font-size:.84rem}
@@ -278,10 +297,6 @@
     document.head.appendChild(st);
 
     const cats = Object.keys(CATS).sort((a, b) => CATS[a].o - CATS[b].o);
-    const options = cats.map(k => '<optgroup label="' + h(CATS[k].n + " · " + CATS[k].f) + '">'
-      + G.filter(g => g.c === k).sort((a, b) => a.n.localeCompare(b.n, "fr")).map(g => '<option value="' + h(g.n) + '">' + h(g.n) + "</option>").join("")
-      + "</optgroup>").join("");
-
     sec = document.createElement("section");
     sec.className = "wrap adv vt";
     sec.id = "vote";
@@ -289,7 +304,7 @@
     sec.setAttribute("aria-labelledby", "vote-t");
     sec.innerHTML = '<p class="adv-back"><a class="go" href="#">Retour au catalogue</a></p>'
       + '<div class="adv-head"><h2 id="vote-t">Le palmarès <span>des jeux</span></h2>'
-      + '<p class="adv-intro">Tout le palmarès de Noël en Pharmaco : les brigades, les joueurs, puis les jeux du catalogue et le vote de la Hype, cinq voix par personne.</p></div>'
+      + '<p class="adv-intro">Tout le palmarès de Noël en Pharmaco : les brigades, les joueurs, puis les jeux du catalogue et le vote de la Hype : une médaille par catégorie, et la plus grande Hype parmi ses médaillés.</p></div>'
       + '<p class="pg-bascule" id="vtGrp" hidden></p>'
       + '<div id="vtPal"></div>'
       + '<div class="vt-body"><div>'
@@ -303,13 +318,12 @@
       + '<label for="vtPrenom">Votre prénom</label><input id="vtPrenom" type="text" autocomplete="given-name" maxlength="24" required>'
       + '<select id="vtNom" aria-label="Votre prénom" hidden></select>'
       + '<p class="vt-hint" id="vtHint">Un seul prénom, sans espace. Un homonyme dans l\'équipe ? Ajoutez une initiale : Marie-L.</p>'
-      + '<label for="vtJeu">La plus grande Hype <span>· toutes catégories</span></label><select id="vtJeu"><option value="">Choisir un jeu</option>' + options + "</select>"
-      + '<div class="vt-prev" id="vtPrev" hidden></div>'
-      + '<fieldset class="vt-cat"><legend>La Hype par catégorie</legend>'
+      + '<fieldset class="vt-cat"><legend>Une médaille par catégorie</legend>'
       + cats.map(k => '<label for="vtC' + k + '">' + h(CATS[k].n) + " <span>· " + h(CATS[k].f) + '</span></label><select id="vtC' + k + '" data-c="' + k + '"><option value="">Choisir un jeu</option>'
-        + G.filter(g => g.c === k).sort((a, b) => a.n.localeCompare(b.n, "fr")).map(g => '<option value="' + h(g.n) + '">' + h(g.n) + "</option>").join("") + "</select>").join("")
+        + G.filter(g => g.c === k).sort((a, b) => a.n.localeCompare(b.n, "fr")).map(g => '<option value="' + h(g.n) + '">' + h(g.n) + "</option>").join("") + "</select>"
+        + '<label class="vt-hype"><input type="checkbox" data-h="' + k + '" disabled><span>Ma plus grande Hype</span></label>').join("")
       + "</fieldset>"
-      + '<p class="vt-hint">Aucune voix n\'est obligatoire : une seule suffit, et le bulletin se complète ou se corrige jusqu\'à la clôture.</p>'
+      + '<p class="vt-hint">Médaillez un jeu par catégorie (une seule suffit), puis cochez votre plus grande Hype parmi vos médaillés. Le bulletin se complète ou se corrige jusqu\'à la clôture.</p>'
       + '<p class="vt-fin" id="vtFin"></p>'
       + '<p class="vt-msg" id="vtMsg" role="status"></p><button class="go main" type="submit" id="vtBtn">Déposer mon bulletin</button></form>'
       + '<div class="vt-panel" id="vtClos" hidden><h3>Scellé posé</h3><p class="vt-hint" id="vtClosT"></p></div>'
@@ -319,7 +333,7 @@
       + '<h4 class="vt-sub" id="vtPodT" hidden>La plus grande Hype</h4><ol class="vt-pod" id="vtPod" aria-label="Podium des jeux" hidden></ol>'
       + '<h4 class="vt-sub" id="vtListT" hidden>Le détail des voix</h4><ol class="vt-list" id="vtList" aria-labelledby="vtListT"></ol>'
       + '<h4 class="vt-sub" id="vtCitesT" hidden>Également cités, une voix chacun</h4><ul class="vt-cites" id="vtCites" aria-labelledby="vtCitesT" hidden></ul>'
-      + '<h4 class="vt-sub" id="vtFormesT" hidden>La Hype par catégorie</h4><ul class="vt-formes" id="vtFormes" aria-labelledby="vtFormesT" hidden></ul></div>'
+      + '<h4 class="vt-sub" id="vtFormesT" hidden>Les médaillés par catégorie</h4><ul class="vt-formes" id="vtFormes" aria-labelledby="vtFormesT" hidden></ul></div>'
       + "</div>";
     (q("#avent") || q("header.hero")).insertAdjacentElement("afterend", sec);
 
@@ -337,21 +351,22 @@
       say("#vtGateMsg", "", "");
       let r;
       try { r = await call({ code }); } catch (err) { r = { status: 0, j: {} }; }
-      if (r.status === 200) { mem.code = code; save(); q("#vtCode").value = ""; votes = r.j.votes || []; if (Array.isArray(r.j.liste)) noms = r.j.liste; anonyme = false; etat(r.j); show(true); render(); palmares(); }
+      if (r.status === 200) { mem.code = code; save(); q("#vtCode").value = ""; votes = recu(r.j.votes); if (Array.isArray(r.j.liste)) noms = r.j.liste; anonyme = false; etat(r.j); show(true); render(); palmares(); }
       else if (r.status === 401) say("#vtGateMsg", "Code inconnu. Demandez-le à l'équipe de pharmacotechnie.", "err");
       else say("#vtGateMsg", "Le vote ne répond pas. Réessayez dans un instant.", "err");
     });
 
     q("#vtForm").addEventListener("submit", async e => {
       e.preventDefault();
-      const prenom = (noms.length ? q("#vtNom").value : q("#vtPrenom").value).trim(), jeu = q("#vtJeu").value, btn = q("#vtBtn");
+      const prenom = (noms.length ? q("#vtNom").value : q("#vtPrenom").value).trim(), btn = q("#vtBtn");
       if (noms.length && !prenom) return say("#vtMsg", "Choisissez votre prénom dans la liste.", "err");
       if (prenom.length < 2 || prenom.length > 24 || !/^\p{L}+(?:[-'’]\p{L}+)*$/u.test(prenom))
         return say("#vtMsg", "Un seul prénom, sans espace ni chiffre (trait d'union accepté).", "err");
       const cats = {};
       document.querySelectorAll("#vtForm select[data-c]").forEach(e => { if (e.value) cats[e.dataset.c] = e.value; });
+      const hy = q("#vtForm input[data-h]:checked"), jeu = (hy && cats[hy.dataset.h]) || "";
       const nb = (jeu ? 1 : 0) + Object.keys(cats).length;
-      if (!nb) return say("#vtMsg", "Donnez au moins une voix : choisissez un jeu.", "err");
+      if (!nb) return say("#vtMsg", "Décernez au moins une médaille : choisissez un jeu.", "err");
       const cle = norm(prenom) + "|" + jeu + "|" + KS.map(k => cats[k] || "").join("|");
       btn.disabled = true;
       let r;
@@ -359,9 +374,9 @@
       btn.disabled = false;
       if (r.status === 200) {
         mem.prenom = prenom; save();
-        votes = r.j.votes || votes;
+        votes = r.j.votes ? recu(r.j.votes) : votes;
         reset();
-        say("#vtMsg", r.j.inchange ? "C'était déjà votre bulletin." : (r.j.remplace ? "Bulletin remplacé : " : "Bulletin enregistré : ") + voix(nb) + ". Merci " + prenom + " !", "ok");
+        say("#vtMsg", r.j.inchange ? "C'était déjà votre bulletin." : (r.j.remplace ? "Bulletin remplacé : " : "Bulletin enregistré : ") + (nb - (jeu ? 1 : 0)) + (nb - (jeu ? 1 : 0) > 1 ? " médailles" : " médaille") + (jeu ? " et votre plus grande Hype" : "") + ". Merci " + prenom + " !", "ok");
         render(jeu || true);
       } else if (r.status === 409) {
         aConfirmer = cle;
@@ -378,8 +393,12 @@
 
     q("#vtPrenom").addEventListener("input", reset);
     q("#vtNom").addEventListener("change", reset);
-    q("#vtJeu").addEventListener("change", () => { reset(); preview(); });
-    document.querySelectorAll("#vtForm select[data-c]").forEach(e => e.addEventListener("change", reset));
+    // Une seule plus grande Hype, cochée sur une catégorie médaillée ; changer ou vider la médaille la fait tomber.
+    const cases = () => [...document.querySelectorAll("#vtForm input[data-h]")];
+    const accorder = () => cases().forEach(c => { c.disabled = !q("#vtC" + c.dataset.h).value; if (c.disabled) c.checked = false; });
+    document.querySelectorAll("#vtForm select[data-c]").forEach(e => e.addEventListener("change", () => { const c = q('#vtForm input[data-h="' + e.dataset.c + '"]'); c.checked = false; accorder(); reset(); }));
+    cases().forEach(c => c.addEventListener("change", () => { if (c.checked) cases().forEach(x => { if (x !== c) x.checked = false; }); reset(); }));
+    sec.addEventListener("vt-accorder", accorder);
     q("#vtRefresh").addEventListener("click", () => load());
     window.addEventListener("hashchange", view);
     window.addEventListener("pharmaco-groupe", () => { if (!sec.hidden) { q("#vtNom").innerHTML = ""; reset(); say("#vtMsg", "", ""); load(); } });
@@ -404,12 +423,6 @@
     q("#vtHall").hidden = !ok;
   }
 
-  function preview() {
-    const g = BY.get(q("#vtJeu").value), el = q("#vtPrev");
-    el.hidden = !g;
-    if (g) el.innerHTML = '<img src="img/' + h(g.img) + '" alt=""><span><b>' + h(g.n) + "</b><small>" + h(CATS[g.c] ? CATS[g.c].f + " · " : "") + h(g.e) + "</small></span>";
-  }
-
   function view() {
     const on = location.hash === "#vote";
     sec.hidden = !on;
@@ -430,7 +443,7 @@
     if (r.status === 200) etat(r.j);
     show(true);
     if (r.status !== 200) return say("#vtMsg", "Le classement ne répond pas. Réessayez dans un instant.", "err");
-    votes = r.j.votes || [];
+    votes = recu(r.j.votes);
     if (Array.isArray(r.j.liste)) noms = r.j.liste;
     render();
     palmares();
@@ -495,14 +508,15 @@
     const mien = !anonyme && moi && votes.find(v => norm(v.p) === moi);
     const mine = q("#vtMine");
     mine.hidden = !mien;
-    if (mien) mine.textContent = mien.p + ", votre bulletin : " + [mien.g ? "Hype générale, " + mien.g : ""].concat(KS.map(k => (voixCat(mien, k) ? CATS[k].n + ", " + voixCat(mien, k) : ""))).filter(Boolean).join(" ; ") + ".";
+    if (mien) mine.textContent = mien.p + ", votre bulletin : " + KS.map(k => (voixCat(mien, k) ? CATS[k].n + ", " + voixCat(mien, k) : "")).concat([mien.g ? "plus grande Hype, " + mien.g : "plus grande Hype à désigner"]).filter(Boolean).join(" ; ") + ".";
     if (!q("#vtPrenom").value && mem.prenom) q("#vtPrenom").value = mem.prenom;
     lister();
     // Bulletin déjà déposé : il revient dans le formulaire tant que rien n'y est choisi (jamais par-dessus une saisie en cours).
     const champs = [...document.querySelectorAll("#vtForm select[data-c]")];
-    if (mien && !q("#vtJeu").value && !champs.some(e => e.value)) {
-      if (BY.has(mien.g)) { q("#vtJeu").value = mien.g; preview(); }
+    if (mien && !champs.some(e => e.value)) {
       champs.forEach(e => { e.value = voixCat(mien, e.dataset.c); });
+      sec.dispatchEvent(new Event("vt-accorder"));
+      document.querySelectorAll("#vtForm input[data-h]").forEach(c => { c.checked = Boolean(mien.g) && voixCat(mien, c.dataset.h) === mien.g; });
     }
 
     if (typeof flash === "string") {
