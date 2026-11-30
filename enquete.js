@@ -39,7 +39,8 @@
    le bloc reste affiché. Ses textes disent la règle du jeu, jamais le contenu de l'enquête.
    Générique (audio/generique-enquete.mp3) : à la dernière image du film d'ouverture ou du film de clôture, un mini-lecteur
    flottant en bas de l'écran lance la chanson (lecture, pause, fermer). Le fichier n'est demandé qu'à ce moment-là. Si le
-   navigateur refuse la lecture, le lecteur s'affiche quand même, son bouton de lecture mis en avant. Il reste en place
+   navigateur refuse la lecture, le lecteur s'affiche quand même, son bouton de lecture mis en avant. À cette dernière
+   image le film quitte le plein écran, pour que le lecteur se voie ; la chanson finie, le lecteur se ferme seul. Il reste en place
    quand le joueur ferme le film ou change de page ; il se met en pause et s'efface pendant une partie ou une question au
    chrono (repérées dans la page : `#egTime`, `.eg-ill.jeu`), puis revient, en pause. La musique d'ambiance se tait tant
    qu'il joue. Un film interrompu avant la fin ne déclenche rien ; sans la chanson, rien ne change. Un seul lecteur par page.
@@ -271,7 +272,7 @@ button.enq-v{cursor:zoom-in}
       b.innerHTML = j ? ICO.pause : ICO.lire;
       b.setAttribute("aria-label", j ? "Mettre le générique en pause" : "Lire le générique");
       boite.querySelector(".enq-gen-b i").style.width = (a.duration > 0 ? Math.min(100, (a.currentTime / a.duration) * 100) : 0).toFixed(1) + "%";
-      boite.querySelector("small").textContent = att && !j ? "Touchez lecture pour l'écouter" : mn(a.currentTime) + (a.duration > 0 ? " / " + mn(a.duration) : "") + (j ? "" : a.ended ? " · terminé" : a.currentTime > 0 ? " · en pause" : "");
+      boite.querySelector("small").textContent = att && !j ? "Touchez lecture pour l'écouter" : mn(a.currentTime) + (a.duration > 0 ? " / " + mn(a.duration) : "") + (j ? "" : a.currentTime > 0 ? " · en pause" : "");
     }
     function fermer() {
       if (!boite) return;
@@ -302,10 +303,14 @@ button.enq-v{cursor:zoom-in}
       boite.addEventListener("click", ev => {
         const b = ev.target.closest("[data-gen]"); if (!b) return;
         if (b.dataset.gen === "fin") return fermer();
-        if (joue()) a.pause(); else { if (a.ended) { try { a.currentTime = 0; } catch (e) {} } lire(); }
+        if (joue()) a.pause(); else lire();
       });
       const son = a;
-      ["play", "pause", "ended", "timeupdate", "loadedmetadata"].forEach(k => son.addEventListener(k, () => { if (son !== a) return; peindre(); if (k !== "timeupdate" && k !== "loadedmetadata") prevenir(); }));
+      ["play", "pause", "ended", "timeupdate", "loadedmetadata"].forEach(k => son.addEventListener(k, () => {
+        if (son !== a) return;
+        if (k === "ended") return fermer(); // la chanson finie, le lecteur se retire comme un générique
+        peindre(); if (k !== "timeupdate" && k !== "loadedmetadata") prevenir();
+      }));
       son.addEventListener("error", () => { if (son === a) fermer(); }); // la chanson ne se charge pas : le lecteur disparaît, tout reste comme avant
       document.body.append(boite, cale);
       guet = setInterval(veiller, 400);
@@ -613,6 +618,12 @@ button.enq-v{cursor:zoom-in}
     // l'album est acquis au joueur (étape d'amorce marquée `fiche`, le 3 décembre). Nœud durable, rattaché à chaque rendu.
     // Plein écran à la lecture (demande faite sur le geste du joueur ; un refus du navigateur est ignoré).
     const plein = v => { try { const f = v.requestFullscreen || v.webkitRequestFullscreen; if (f) { const r = f.call(v); if (r && r.catch) r.catch(() => {}); } else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); } catch (e) {} };
+    // À la dernière image, le film quitte le plein écran pour laisser voir le lecteur du générique (un refus est ignoré).
+    const horsPlein = v => { try {
+      const d = document, f = d.fullscreenElement || d.webkitFullscreenElement;
+      if (f && (f === v || f.contains(v))) { const r = (d.exitFullscreen || d.webkitExitFullscreen).call(d); if (r && r.catch) r.catch(() => {}); }
+      else if (v.webkitDisplayingFullscreen && v.webkitExitFullscreen) v.webkitExitFullscreen();
+    } catch (e) {} };
     const ouv = document.createElement("div"); ouv.className = "enq-ouv";
     ouv.innerHTML = '<div class="enq-b"><button type="button" data-ouv="1">Voir le film d\'ouverture</button></div>';
     // Musique de l'enquête : coupée par défaut, choix gardé sur l'appareil. Un extrait par phase (audio/ambiance-enquete-1 à 3 :
@@ -640,7 +651,9 @@ button.enq-v{cursor:zoom-in}
     ["play", "pause", "ended", "volumechange"].forEach(k => el.addEventListener(k, ev => {
       if (ev.target.tagName !== "VIDEO") return;
       musique();
-      if (k === "ended" && (ouv.contains(ev.target) || film.contains(ev.target))) { aLance = true; generique.lancer(); } // dernière image d'un film de l'enquête
+      if (k === "ended" && (ouv.contains(ev.target) || film.contains(ev.target))) { // dernière image d'un film de l'enquête
+        horsPlein(ev.target); aLance = true; generique.lancer();
+      }
     }, true));
     generique.abonner(() => { if (Q && !el.hidden) musique(); }); // l'ambiance se tait pendant le générique et reprend après
     document.addEventListener("pointerdown", () => { if (musOn() && piste && piste.paused) musique(); }); // lecture refusée sans geste : on réessaie au premier toucher

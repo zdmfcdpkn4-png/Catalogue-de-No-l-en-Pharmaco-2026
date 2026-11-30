@@ -489,6 +489,14 @@ const ok = (cond, texte) => { console.log((cond ? 'OK   ' : 'ECHEC ') + texte); 
   await page.click('#zG [data-ouv]');
   await page.waitForSelector('#zG .enq-ouv video');
   await sortirDuPleinEcran();
+  // À la dernière image, le film quitte le plein écran : sinon il cache le lecteur.
+  const reste = await page.evaluate(async () => { const v = document.querySelector('#zG .enq-ouv video'); try { await v.requestFullscreen(); } catch (e) { return 'refus'; } const avant = document.fullscreenElement === v; window.gen.pleinAvant = avant; return avant ? 'plein' : 'non'; });
+  if (reste === 'plein') {
+    await page.evaluate(() => { const j = document.createElement('div'); j.className = 'eg-ill jeu'; j.id = 'fauxJeu0'; document.body.append(j); window.gen.fin('#zG .enq-ouv video'); }); // partie en cours : pas de générique, mais le film sort quand même du plein écran
+    await page.waitForFunction(() => !document.fullscreenElement, null, { timeout: 3000 }).catch(() => {});
+    ok(await page.evaluate(() => !document.fullscreenElement) && await page.locator('.enq-gen').count() === 0, 'générique : à sa dernière image, le film quitte le plein écran');
+    await page.evaluate(() => document.getElementById('fauxJeu0').remove());
+  } else ok(false, 'générique : plein écran indisponible dans ce navigateur d\'essai, sortie non contrôlée');
   await page.evaluate(() => { const v = document.querySelector('#zG .enq-ouv video'); v.dispatchEvent(new Event('play')); v.dispatchEvent(new Event('pause')); });
   await page.waitForTimeout(200);
   ok(await page.locator('.enq-gen').count() === 0 && !sonsDemandes.some(f => f.startsWith('generique')), 'générique : rien avant la fin d\'un film (ni lecteur, ni fichier demandé), film interrompu compris');
@@ -556,6 +564,11 @@ const ok = (cond, texte) => { console.log((cond ? 'OK   ' : 'ECHEC ') + texte); 
   await page.click('.enq-gen [data-gen=jeu]');
   await page.waitForFunction(() => !document.querySelector('.enq-gen').classList.contains('att') && !window.gen.son().paused);
   ok(true, 'générique : un toucher sur lecture lance la chanson');
+  // La chanson arrive à sa fin : le lecteur se ferme seul.
+  await page.evaluate(() => window.gen.son().dispatchEvent(new Event('ended')));
+  ok(await page.locator('.enq-gen').count() === 0 && await page.locator('.enq-gen-cale').count() === 0, 'générique : la chanson finie, le lecteur se ferme seul');
+  await page.evaluate(() => document.getElementById('fauxFilm').dispatchEvent(new Event('ended')));
+  await page.waitForSelector('.enq-gen');
   // Mouvement réduit : le lecteur s'affiche, sans animation.
   await page.click('.enq-gen [data-gen=fin]');
   await page.emulateMedia({ reducedMotion: 'reduce' });
