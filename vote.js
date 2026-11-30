@@ -240,7 +240,7 @@
       const rx = d.querySelector(".rxbtn"), n = rx && rx.dataset.n;
       let b = d.querySelector(".vt-fb");
       if (!J || !n || !BY.has(n)) { if (b) b.remove(); return; }
-      if (!b) { b = document.createElement("button"); b.type = "button"; b.className = "vt-fb"; b.dataset.n = n; b.innerHTML = MEDAILLE; d.appendChild(b); }
+      if (!b) { b = document.createElement("button"); b.type = "button"; b.className = "vt-fb"; b.dataset.n = n; b.innerHTML = MEDAILLE; b.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); voterFiche(b); }); d.appendChild(b); } // le toucher s'arrête ici : en vue réduite, la fiche ouvrirait sinon sa vue détaillée
       const oui = n === mienF, conf = n === confF;
       if (b.getAttribute("aria-pressed") !== String(oui)) b.setAttribute("aria-pressed", String(oui));
       if (b.classList.contains("conf") !== conf) b.classList.toggle("conf", conf);
@@ -279,7 +279,6 @@
   function fiches() {
     const zone = q("main");
     if (!zone) return;
-    zone.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".vt-fb"); if (b) { e.preventDefault(); voterFiche(b); } });
     let att = 0;
     new MutationObserver(() => { if (!att) att = requestAnimationFrame(() => { att = 0; poser(); }); }).observe(zone, { childList: true, subtree: true });
     window.addEventListener("pharmaco-joueur", () => setTimeout(suivre, 60));
