@@ -125,7 +125,7 @@
       z.className = "ct-sapin"; z.style.marginTop = "18px"; z.dataset.jour = jour; z.setAttribute("aria-label", "Casse-tête sur plan du " + (jour === 1 ? "1er" : jour) + " décembre");
       habit(); panneau.appendChild(z); courant = z;
       if (arret) try { arret(); } catch (e) {}
-      arret = CT.monter(z, { grilles: [essai].concat(serie), distribution: dist, depot: depot || local(S), cle: CLE + S.suffixe + "-" + ((window.PharmacoAcces && window.PharmacoAcces.identite && (window.PharmacoAcces.identite() || {}).pseudo) || "anonyme").toLowerCase() });
+      arret = CT.monter(z, { grilles: [essai].concat(serie), distribution: dist, depot: depot || local(S), regles: jour === 1, cle: CLE + S.suffixe + "-" + ((window.PharmacoAcces && window.PharmacoAcces.identite && (window.PharmacoAcces.identite() || {}).pseudo) || "anonyme").toLowerCase() });
     } catch (e) { /* casse-tête indisponible : la goutte reste telle quelle */ } finally { enCours = false; }
   };
   const regarder = () => {
