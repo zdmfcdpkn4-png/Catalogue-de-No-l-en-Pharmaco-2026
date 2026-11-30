@@ -250,6 +250,48 @@ async function pseudosGroupe() {
 }
 const PRINCIPAL = { lire: () => lire(), modifier: fn => modifier(fn), lireListe: () => lireListe() };
 
+// Casse-tête sur plan de la goutte du 1er décembre (casse-tete.js, décision du 30 novembre) : 5 points au classement
+// individuel si la pose déposée est juste, un seul dépôt, scellé. Dépôt ouvert comme la porte du même jour (J+DELAI),
+// goutte du jour ouverte d'abord ; verdict et points à la clôture. Gardé dans ct: { grille: { p: pose, t: instant } }.
+// Rien de secret : les indices sont publics, la solution se retrouve par déduction (elle est unique, prouvée par le solveur).
+const CASSE = { ballotin: { n: 1, pts: 5 } };
+let noyauCasse = null;
+const casseTete = () => noyauCasse || (noyauCasse = require('../casse-tete.js'));
+const grilleCasse = id => casseTete().GRILLES.find(g => g.id === id);
+const solutionsCasse = {};
+function solutionCasse(id) {
+  if (solutionsCasse[id]) return solutionsCasse[id];
+  const CT = casseTete(), g = grilleCasse(id), ids = g.persos.map(p => p.id), pos = {};
+  const suite = k => {
+    if (k === ids.length) return CT.controler(g, pos).ok;
+    for (let r = 0; r < g.n; r++) for (let c = 0; c < g.n; c++) {
+      pos[ids[k]] = [r, c];
+      const v = CT.controler(g, pos);
+      if (!v.conflits.length && !v.interdits.length && !v.faux.length && suite(k + 1)) return true;
+    }
+    delete pos[ids[k]];
+    return false;
+  };
+  return (solutionsCasse[id] = suite(0) ? JSON.parse(JSON.stringify(pos)) : null);
+}
+function poseCasse(id, pose) {
+  const g = grilleCasse(id), ids = g.persos.map(p => p.id);
+  if (!pose || typeof pose !== 'object' || Array.isArray(pose) || Object.keys(pose).length !== ids.length) return null;
+  const P = {};
+  for (const k of ids) {
+    const v = pose[k];
+    if (!Array.isArray(v) || v.length !== 2 || !v.every(x => Number.isInteger(x) && x >= 0 && x < g.n)) return null;
+    P[k] = [v[0], v[1]];
+  }
+  return P;
+}
+const justeCasse = (id, j) => Boolean(j && j.ct && j.ct[id] && casseTete().controler(grilleCasse(id), j.ct[id].p).ok);
+const pointsCasse = (j, jour) => Object.keys(CASSE).reduce((t, id) => t + (etatDe(CASSE[id].n, jour) === 'close' && justeCasse(id, j) ? CASSE[id].pts : 0), 0);
+function vueCasse(id, j, jour) {
+  const e = etatDe(CASSE[id].n, jour), sol = e === 'close' ? solutionCasse(id) : null;
+  return { etat: e, points: CASSE[id].pts, pose: j && j.ct && j.ct[id] ? j.ct[id].p : null, verdict: sol ? { juste: justeCasse(id, j), coupable: casseTete().coupable(grilleCasse(id), sol), solution: sol } : null };
+}
+
 function classement(B, joueurs, jour) {
   const closes = B.portes.filter(q => etatDe(q.n, jour) === 'close').map(q => [q, rangsPorte(q, joueurs)]);
   const L = Object.keys(joueurs).map(cle => {
@@ -257,6 +299,7 @@ function classement(B, joueurs, jour) {
     // pq : points des cases de questions ; pj : points des jeux d'adresse (finale comprise) ; pq + pj = pts.
     let pts = 0, pj = 0;
     for (const [q, M] of closes) { const v = M ? (M[cle] ? M[cle].pts : 0) : points(q, j.r[q.n]); pts += v; if (M) pj += v; }
+    pts += pointsCasse(j, jour); // casse-tête du sapin : compté avec les points de réflexion (pq)
     // cl : nombre de portes closes que le joueur a jouées (une porte lancée compte), pour la moyenne de sa brigade.
     return { p: j.p, pts, pq: pts - pj, pj, rep: Object.keys(j.r).length, cl: closes.filter(([q]) => j.r[q.n]).length, a: j.a, b: B.groupe ? undefined : j.b }; // groupe restreint : pas de brigade
   }).sort((a, b) => b.pts - a.pts || a.p.localeCompare(b.p, 'fr'));
@@ -687,7 +730,7 @@ function etat(B, joueurs, cle, jour, maintenant) {
     fiche: { etat: ficheFermee(jour, maintenant) ? 'avenir' : 'ouvert', ouvre: dateDe(FICHE_JOUR), heure: FICHE_HEURE },
     choix: B.groupe ? undefined : { etat: ficheFermee(jour, maintenant) ? 'avenir' : jour <= CHOIX_FIN ? 'ouvert' : 'fige', ferme: dateDe(CHOIX_FIN) },
     portes,
-    total: portes.reduce((s, p) => s + (p.pts || 0), 0),
+    total: portes.reduce((s, p) => s + (p.pts || 0), 0) + pointsCasse(j, jour),
     classement: L,
     brigades: B.groupe ? [] : brigades(L, joueurs, j ? j.b : undefined, E && pointsEnq(E, voix(E, joueurs), jour)),
     enquete: E ? vueEnquete(E, joueurs, cle, jour, false) : undefined,
@@ -991,6 +1034,24 @@ async function handler(req, res) {
       });
       return res.status(s.code).json(s.corps);
     }
+    // Casse-tête sur plan du sapin : lecture du dépôt du joueur, ou dépôt unique de sa pose (voir CASSE).
+    if (b.action === 'casse') {
+      const id = typeof b.grille === 'string' && Object.prototype.hasOwnProperty.call(CASSE, b.grille) ? b.grille : null;
+      if (!id) return res.status(400).json({ error: 'grille' });
+      if (b.pose === undefined) return res.status(200).json({ casse: vueCasse(id, (await lire()).joueurs[cle], jour) });
+      const pose = poseCasse(id, b.pose), n = CASSE[id].n, e = etatDe(n, jour);
+      if (!pose) return res.status(400).json({ error: 'pose' });
+      if (e !== 'ouverte') return res.status(403).json({ error: e === 'avenir' ? 'scellee' : 'close' });
+      const s = await modifier(joueurs => {
+        const j = joueurs[cle], refus = (code, error) => ({ fin: () => ({ code, corps: { error, casse: vueCasse(id, j, jour) } }) });
+        if (!j || (j.b === undefined && !G)) return refus(403, 'profil');
+        if (!handler.sansVerrou && !(j.s && j.s[n])) return refus(403, 'sapin');
+        if (j.ct && j.ct[id]) return refus(409, 'deja');
+        (j.ct || (j.ct = {}))[id] = { p: pose, t: maintenant };
+        return { ok: J => ({ code: 200, corps: { ok: true, casse: vueCasse(id, J[cle], jour) } }) };
+      });
+      return res.status(s.code).json(s.corps);
+    }
     if (b.n === undefined) return res.status(200).json(etat(B, (await lire()).joueurs, cle, jour, maintenant));
 
     // Action sur une porte ouverte.
@@ -1110,6 +1171,7 @@ async function handler(req, res) {
 }
 handler.maintenant = () => new Date(); // remplaçable par le banc d'essai
 handler.delai = n => { if (Number.isInteger(n) && n >= 0) DELAI = n; return DELAI; }; // les bancs écrits pour J+2 le règlent ainsi
+handler.casse = { CASSE, solutionCasse }; // pour les bancs
 handler.composer = composer; // pour le contrôle de la banque (outils/banque.js)
 module.exports = handler;
 handler.aideServie = aideServie;
