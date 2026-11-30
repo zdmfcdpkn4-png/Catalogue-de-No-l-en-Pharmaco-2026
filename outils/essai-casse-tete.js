@@ -103,7 +103,9 @@ const ok = (c, t) => { console.log((c ? 'OK   ' : 'ECHEC ') + t); if (!c) echecs
   ok(/Non conforme/.test(msg), 'pose fausse refusée : ' + msg.trim());
   await tel.screenshot({ path: path.join(dossier, 'telephone-non-conforme.png'), fullPage: true });
 
-  // Plein écran : le casse-tête passe au premier plan, sans récit ni règles, puis revient à sa place.
+  // Plein écran, sur une séance réelle (quatre onglets, comme dans le sapin) : le casse-tête passe au premier plan,
+  // sans récit ni règles, puis revient à sa place.
+  await tel.goto(demo + '?jour=1');
   await tel.tap('[data-a="plein"]');
   const pl = await tel.evaluate(() => { const e = document.querySelector('.ct'), r = e.getBoundingClientRect(), z = document.querySelector('.ct-zone').getBoundingClientRect(); return { fixe: getComputedStyle(e).position === 'fixed', w: r.width, h: r.height, regles: getComputedStyle(document.querySelector('.ct-regles')).display, zb: z.bottom }; });
   ok(pl.fixe && pl.w >= 389 && pl.h >= 843 && pl.regles === 'none' && pl.zb < 844, 'plein écran : jeu au premier plan, plan entier dans l\'écran (bas du plan à ' + Math.round(pl.zb) + ' px), règles masquées');
