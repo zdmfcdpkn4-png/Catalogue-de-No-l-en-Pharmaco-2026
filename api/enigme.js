@@ -250,11 +250,13 @@ async function pseudosGroupe() {
 }
 const PRINCIPAL = { lire: () => lire(), modifier: fn => modifier(fn), lireListe: () => lireListe() };
 
-// Casse-tête sur plan de la goutte du 1er décembre (casse-tete.js, décision du 30 novembre) : 5 points au classement
-// individuel si la pose déposée est juste, un seul dépôt, scellé. Dépôt ouvert comme la porte du même jour (J+DELAI),
-// goutte du jour ouverte d'abord ; verdict et points à la clôture. Gardé dans ct: { grille: { p: pose, t: instant } }.
-// Rien de secret : les indices sont publics, la solution se retrouve par déduction (elle est unique, prouvée par le solveur).
-const CASSE = { ballotin: { n: 1, pts: 5 } };
+// Casse-tête sur plan de la goutte du 1er décembre (casse-tete.js, décisions du 30 novembre) : une série de trois grilles,
+// un seul dépôt scellé par grille. La première vaut 5 points ; la suivante ne se dépose que si la précédente est juste
+// (`apres`, 403 « chaine ») et vaut 2 points, soit 9 au plus, au classement individuel. Dépôt ouvert comme la porte du même
+// jour (J+DELAI), goutte du jour ouverte d'abord. Par exception à la règle du concours, le verdict juste ou faux sort au
+// dépôt (il ouvre la grille suivante) ; la solution et les points ne sortent qu'à la clôture.
+// Gardé dans ct: { grille: { p: pose, t: instant } }. Rien de secret : les indices sont publics, la solution est unique.
+const CASSE = { ballotin: { n: 1, pts: 5 }, guirlande: { n: 1, pts: 2, apres: 'ballotin' }, buche: { n: 1, pts: 2, apres: 'guirlande' } };
 let noyauCasse = null;
 const casseTete = () => noyauCasse || (noyauCasse = require('../casse-tete.js'));
 const grilleCasse = id => casseTete().GRILLES.find(g => g.id === id);
@@ -289,7 +291,9 @@ const justeCasse = (id, j) => Boolean(j && j.ct && j.ct[id] && casseTete().contr
 const pointsCasse = (j, jour) => Object.keys(CASSE).reduce((t, id) => t + (etatDe(CASSE[id].n, jour) === 'close' && justeCasse(id, j) ? CASSE[id].pts : 0), 0);
 function vueCasse(id, j, jour) {
   const e = etatDe(CASSE[id].n, jour), sol = e === 'close' ? solutionCasse(id) : null;
-  return { etat: e, points: CASSE[id].pts, pose: j && j.ct && j.ct[id] ? j.ct[id].p : null, verdict: sol ? { juste: justeCasse(id, j), coupable: casseTete().coupable(grilleCasse(id), sol), solution: sol } : null };
+  const pose = j && j.ct && j.ct[id] ? j.ct[id].p : null, juste = justeCasse(id, j);
+  const verdict = sol ? { juste, coupable: casseTete().coupable(grilleCasse(id), sol), solution: sol } : !pose ? null : juste ? { juste, coupable: casseTete().coupable(grilleCasse(id), pose) } : { juste };
+  return { etat: e, points: CASSE[id].pts, pose, verdict };
 }
 
 function classement(B, joueurs, jour) {
@@ -1047,6 +1051,7 @@ async function handler(req, res) {
         if (!j || (j.b === undefined && !G)) return refus(403, 'profil');
         if (!handler.sansVerrou && !(j.s && j.s[n])) return refus(403, 'sapin');
         if (j.ct && j.ct[id]) return refus(409, 'deja');
+        if (CASSE[id].apres && !justeCasse(CASSE[id].apres, j)) return refus(403, 'chaine');
         (j.ct || (j.ct = {}))[id] = { p: pose, t: maintenant };
         return { ok: J => ({ code: 200, corps: { ok: true, casse: vueCasse(id, J[cle], jour) } }) };
       });
