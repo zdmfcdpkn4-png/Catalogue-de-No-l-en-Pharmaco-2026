@@ -1,4 +1,4 @@
-/* Sudosage : casse-tête de logique et d'enquête sur plan, dans l'esprit de la pharmacotechnie (création maison).
+/* Meurtre sous la hotte (d'abord appelé Sudosage) : casse-tête de logique et d'enquête sur plan, dans l'esprit de la pharmacotechnie (création maison).
    Mécanique : l'élimination d'une grille de logique (un seul personnage par ligne et par colonne) et des indices spatiaux
    sur le plan des locaux. Quatre règles, rappelées au joueur :
      1. un seul personnage par ligne et par colonne ; un personnage posé bloque sa ligne et sa colonne ;
@@ -12,6 +12,10 @@
      contrôle elle-même (NOYAU.controler). Pour une épreuve classée, le serveur prendra cette place : la page lui envoie la
      pose, il répond, et rien d'autre ne change ici.
    - onFin(grille, coupable) : appelé quand un dossier est clos juste ;
+   - depot : épreuve à points (décision du 30 novembre : 5 points, un seul dépôt, scellé), { points, deposer(grille, pose),
+     lire(grille) }, fonctions asynchrones du serveur. lire rend { pose, verdict } : pose déposée ou null ; verdict null
+     jusqu'à la clôture, puis { juste, coupable, solution }. deposer rend { ok } ou { erreur }. Avec depot, la page ne juge
+     rien elle-même : elle montre la pose scellée, puis le verdict quand le serveur le donne ;
    - cle : clé du navigateur pour garder l'avancement (simple confort, sur l'appareil).
    La solution n'est écrite nulle part : la pose juste est la seule qui respecte toutes les règles (unicité prouvée par
    outils/casse-tete-solveur.js), donc la page vérifie la pose du joueur contre les indices. Les indices sont publics par
@@ -98,7 +102,7 @@
     {
       id: "ballotin", niveauNom: "Facile", niveau: 2, n: 6,
       titre: "Le ballotin de la salle de pause",
-      recit: "À 8 h, le ballotin de chocolats offert à l'équipe attendait en salle de pause. À 10 h, toute la rangée pralinée avait disparu. Du sas au préparatoire, du bureau des pharmaciens à la ludothèque : cinq suspects, un plan, une seule vérité.",
+      recit: "Le ballotin de chocolats a été entamé. Qui était seul avec lui ?",
       pieces: { P: "Salle de pause", V: "Sas", C: "Préparatoire", B: "Bureau pharma", L: "Ludothèque" },
       plan: ["PPPPVV", "PPPPVV", "PPCCVV", "BBCCLL", "BBCCLL", "BBCCLL"],
       meubles: [".F..MM", "cTTc..", "......", "..I..E", "Vc..t.", "V....E"],
@@ -114,7 +118,7 @@
     {
       id: "pion", niveauNom: "Moyenne", niveau: 2, n: 7,
       titre: "Le pion jaune a pris la tangente",
-      recit: "Le pion jaune du jeu de Noël a quitté sa boîte. On sait où il a fini sa course ; reste à savoir qui l'a emporté. Six suspects, un seul a eu le pion en main.",
+      recit: "Le pion jaune a quitté sa boîte. Qui était seul avec lui ?",
       pieces: { S: "Stockage", C: "Couloir", R: "Salle de réunion", L: "Ludothèque", P: "Salle de pause" },
       plan: ["SSSCRRR", "SSSCRRR", "SSSCRRR", "CCCCCCC", "LLLCPPP", "LLLCPPP", "LLLCPPP"],
       meubles: ["EE...T.", "....cTc", "E..S.T.", ".......", ".t..F..", "Et...Tc", "E......"],
@@ -131,7 +135,7 @@
     {
       id: "buche", niveauNom: "Difficile", niveau: 3, n: 8,
       titre: "La bûche entamée",
-      recit: "La bûche de Noël attendait le pot de l'équipe. Quand on a sorti le couteau, un bout manquait déjà, côté chocolat. Sept suspects, sept pièces, une seule bouche gourmande.",
+      recit: "La bûche de Noël a été entamée. Qui était seul avec elle ?",
       pieces: { V: "Vestiaire", B: "Bureau", A: "Sas", C: "Couloir", P: "Salle de pause", S: "Stockage", L: "Ludothèque" },
       plan: ["VVVBBBBB", "VVVBBBBB", "AACCCCPP", "AACCCCPP", "SSSCCPPP", "SSSCCPPP", "SSSLLLLL", "SSSLLLLL"],
       meubles: ["KK..D..A", "...cD.c.", ".......F", "...S..cT", "E.....TT", "E....c..", "E...tt.E", ".......E"],
@@ -152,7 +156,7 @@
   if (typeof module === "object" && module.exports) { module.exports = Object.assign({ GRILLES }, NOYAU); return; }
 
   // ==== Page ====
-  const NOM = "Sudosage";
+  const NOM = "Meurtre sous la hotte";
   const h = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fr = s => h(s).replace(/ ([?!:;»])/g, " $1").replace(/« /g, "« ");
   const reduit = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
@@ -192,13 +196,17 @@
   };
   const TEINTES = ["#FFF1CF", "#F6DDEF", "#FBE3D2", "#E9E3FA", "#F3EEC2", "#DDEFE5", "#FFE6DA", "#EDE7DD"];
 
+  // Teinte de la face avant d'un meuble : sa couleur assombrie vers le violet du site.
+  const sombre = hex => { const v = parseInt(hex.slice(1), 16), m = (a, b) => Math.round(a * .62 + b * .38); return "rgb(" + m(v >> 16, 38) + "," + m((v >> 8) & 255, 7) + "," + m(v & 255, 109) + ")"; };
   const planSVG = (g, P) => {
     const n = g.n, codes = Object.keys(g.pieces), teinte = {};
     codes.forEach((k, i) => (teinte[k] = TEINTES[i % TEINTES.length]));
     let s = '<svg class="ct-plan" viewBox="-.8 -.8 ' + (n * 10 + 1.6) + " " + (n * 10 + 1.6) + '" aria-hidden="true" focusable="false">';
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) s += '<rect x="' + c * 10 + '" y="' + r * 10 + '" width="10" height="10" fill="' + teinte[P.piece[r][c]] + '"/>';
-    // Quadrillage fin, puis meubles, puis murs entre les pièces.
-    for (let i = 1; i < n; i++) s += '<path d="M' + i * 10 + " 0V" + n * 10 + "M0 " + i * 10 + "H" + n * 10 + '" stroke="' + L + '" stroke-opacity=".22" stroke-width=".35"/>';
+    // Rendu en relief (décision du 30 novembre) : carrelage, lumière du nord-ouest, meubles en volume, murs et objets ombrés.
+    s += '<rect width="' + n * 10 + '" height="' + n * 10 + '" fill="url(#ct-carreau)"/><rect width="' + n * 10 + '" height="' + n * 10 + '" fill="url(#ct-lum)"/>';
+    for (let i = 1; i < n; i++) s += '<path d="M' + i * 10 + " 0V" + n * 10 + "M0 " + i * 10 + "H" + n * 10 + '" stroke="' + L + '" stroke-opacity=".2" stroke-width=".3"/>';
+    s += '<g filter="url(#ct-om)">';
     const meme = (r, c, m) => r >= 0 && c >= 0 && r < n && c < n && P.meuble[r][c] === m;
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
       const m = P.meuble[r][c]; if (m === ".") continue;
@@ -211,8 +219,11 @@
       }
       // Gros meuble : bloc plein, soudé à ses voisins du même type, hachures « case interdite ».
       const e = .7, g1 = meme(r, c - 1, m) ? 0 : e, d1 = meme(r, c + 1, m) ? 0 : e, h1 = meme(r - 1, c, m) ? 0 : e, b1 = meme(r + 1, c, m) ? 0 : e;
-      s += '<rect x="' + (x + g1) + '" y="' + (y + h1) + '" width="' + (10 - g1 - d1) + '" height="' + (10 - h1 - b1) + '" rx="' + (g1 && h1 ? .8 : 0) + '" fill="' + M.fond + '"/>';
-      s += '<g transform="translate(' + x + " " + y + ')" fill="none" stroke="' + L + '" stroke-width=".55" stroke-linecap="round" stroke-linejoin="round">';
+      const H = b1 ? 1.7 : 0, lg = 10 - g1 - d1;
+      if (H) s += '<rect x="' + (x + g1) + '" y="' + (y + 10 - b1 - H - .6) + '" width="' + lg + '" height="' + (H + .6) + '" rx=".5" fill="' + sombre(M.fond) + '"/>';
+      s += '<rect x="' + (x + g1) + '" y="' + (y + h1 - (h1 ? .6 : 0)) + '" width="' + lg + '" height="' + (10 - h1 - b1 - H + (h1 ? .6 : 0)) + '" rx="' + (g1 && h1 ? .8 : 0) + '" fill="' + M.fond + '"/>';
+      s += '<rect x="' + (x + g1) + '" y="' + (y + h1 - (h1 ? .6 : 0)) + '" width="' + lg + '" height="' + (10 - h1 - b1 - H + (h1 ? .6 : 0)) + '" fill="url(#ct-dessus)"/>';
+      s += '<g transform="translate(' + x + " " + (y - .9) + ') scale(1 .92)" fill="none" stroke="' + L + '" stroke-width=".55" stroke-linecap="round" stroke-linejoin="round">';
       if (m === "F") s += '<rect x="2.3" y=".9" width="5.4" height="8.2" rx=".7" fill="#E6EEF6"/><path d="M2.3 3.9h5.4M6.6 1.9v1.2M6.6 5v2.2"/>';
       else if (m === "T") s += '<path d="M1.8 5h6.4" stroke-opacity=".45"/>';
       else if (m === "K") s += '<path d="M3.3 1.3v7.4M6.6 1.3v7.4M1.7 3h1M4.9 3h1M8.1 3h.6"/>';
@@ -225,15 +236,17 @@
       else if (m === "A") s += '<path d="M5 1.6v6.8M4.2 4.6v1M5.8 4.6v1"/>';
       s += "</g>";
       if (!(m === "T" || m === "D")) {} // les hachures viennent par-dessus, communes à tous les gros meubles
-      s += '<rect x="' + (x + g1) + '" y="' + (y + h1) + '" width="' + (10 - g1 - d1) + '" height="' + (10 - h1 - b1) + '" fill="url(#ct-hach)"/>';
+      s += '<rect x="' + (x + g1) + '" y="' + (y + h1 - (h1 ? .6 : 0)) + '" width="' + lg + '" height="' + (10 - h1 - b1 + (h1 ? .6 : 0)) + '" fill="url(#ct-hach)"/>';
     }
+    s += "</g>";
     // Murs : trait épais là où deux cases voisines sont de pièces différentes, et tout autour.
     let murs = "";
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
       if (c < n - 1 && P.piece[r][c] !== P.piece[r][c + 1]) murs += "M" + (c + 1) * 10 + " " + r * 10 + "v10";
       if (r < n - 1 && P.piece[r][c] !== P.piece[r + 1][c]) murs += "M" + c * 10 + " " + (r + 1) * 10 + "h10";
     }
-    s += '<path d="' + murs + '" stroke="' + L + '" stroke-width="1.3" stroke-linecap="square"/><rect x="0" y="0" width="' + n * 10 + '" height="' + n * 10 + '" fill="none" stroke="' + L + '" stroke-width="1.6"/>';
+    s += '<g filter="url(#ct-om2)"><path d="' + murs + '" stroke="' + L + '" stroke-width="1.5" stroke-linecap="square"/><rect x="0" y="0" width="' + n * 10 + '" height="' + n * 10 + '" fill="none" stroke="' + L + '" stroke-width="1.6"/></g>'
+      + '<path d="' + murs + '" stroke="#6B4FB8" stroke-width=".35" stroke-linecap="square" transform="translate(-.25 -.25)"/>';
     // Nom de chaque pièce, dans sa première case libre (en lisant ligne par ligne) pour ne pas couvrir un meuble.
     codes.forEach(k => {
       let o = null;
@@ -241,7 +254,12 @@
       if (!o) return;
       s += '<text class="ct-pn" x="' + (o[1] * 10 + .9) + '" y="' + (o[0] * 10 + 2.5) + '">' + h(g.pieces[k]) + "</text>";
     });
-    s += '<defs><pattern id="ct-hach" width="2.2" height="2.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v2.2" stroke="' + L + '" stroke-opacity=".28" stroke-width=".55"/></pattern></defs></svg>';
+    s += '<defs><filter id="ct-om" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx=".55" dy=".85" stdDeviation=".45" flood-color="#26076D" flood-opacity=".42"/></filter>'
+      + '<filter id="ct-om2" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx=".35" dy=".6" stdDeviation=".4" flood-color="#26076D" flood-opacity=".5"/></filter>'
+      + '<linearGradient id="ct-dessus" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+      + '<radialGradient id="ct-lum" cx="0" cy="0" r="1.45"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#26076D" stop-opacity=".14"/></radialGradient>'
+      + '<pattern id="ct-carreau" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M5 0H0V5" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".3"/><path d="M5 0V5H0" fill="none" stroke="#26076D" stroke-opacity=".06" stroke-width=".3"/></pattern>'
+      + '<pattern id="ct-hach" width="2.2" height="2.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v2.2" stroke="' + L + '" stroke-opacity=".28" stroke-width=".55"/></pattern></defs></svg>';
     return s;
   };
 
@@ -250,13 +268,24 @@
 .ct *{box-sizing:border-box}
 .ct-carte{background:var(--ct-s);border:3px solid var(--ct-l);border-radius:18px;box-shadow:5px 5px 0 var(--shadow,#26076D);padding:14px 14px 16px}
 .ct h2{margin:0;font:800 1.5rem/1.1 var(--display,inherit)}
+.ct-tete{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.ct-plein-b{min-height:44px;padding:6px 14px;border:2.5px solid var(--ct-l);border-radius:999px;background:#26076D;color:#ECD567;font:800 .9rem var(--display,inherit);cursor:pointer;box-shadow:3px 3px 0 #EC7739}
+.ct.ct-plein{position:fixed;inset:0;z-index:2147483000;margin:0;overflow:auto;-webkit-overflow-scrolling:touch;background:#FFFBF2;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.ct.ct-plein .ct-carte{border:0;border-radius:0;box-shadow:none;min-height:100%;padding:10px 8px 16px}
+.ct.ct-plein .ct-recit,.ct.ct-plein .ct-regles,.ct.ct-plein .ct-leg,.ct.ct-plein .ct-cases{display:none}
+.ct.ct-plein .ct-zone{max-width:min(100%,calc(100dvh - 250px),calc(var(--n) * 96px));width:100%;margin-left:auto;margin-right:auto}
+.ct.ct-plein .ct-outils{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.ct.ct-plein .ct-perso{flex:none}
+.ct.ct-plein .ct-etat{margin:6px 0}
+.ct-plein-doc,.ct-plein-doc body{overflow:hidden}
+.ct.ct-plein:fullscreen{background:#FFFBF2}
 .ct-sur{margin:0 0 4px;font:600 .7rem/1.2 var(--mono,monospace);letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#4E3D7C)}
 .ct-onglets{display:flex;gap:6px;margin:12px 0 10px;flex-wrap:wrap}
 .ct-onglets button{flex:1 1 0;min-width:88px;min-height:44px;padding:5px 8px;border:2.5px solid var(--ct-l);border-radius:12px;background:var(--ct-s);color:var(--ct-o);font:800 .9rem/1.1 var(--display,inherit);cursor:pointer}
 .ct-onglets button small{display:block;font:600 .62rem/1.2 var(--mono,monospace);letter-spacing:.04em;text-transform:uppercase}
 .ct-onglets button[aria-selected="true"]{background:var(--ct-l);color:var(--pressed-on,#ECD567)}
 .ct-onglets button.ct-fini::after{content:" \\2713"}
-.ct-recit{margin:6px 0 10px;font-weight:600;line-height:1.4}
+.ct-recit{margin:8px 0 10px;font-weight:700;font-size:1.05rem;line-height:1.35}
 .ct details{margin:0 0 12px;border:2px solid var(--ct-l);border-radius:12px;background:#FFF6E4}
 .ct summary{min-height:44px;display:flex;align-items:center;padding:6px 12px;font:800 .95rem var(--display,inherit);cursor:pointer}
 .ct summary:focus-visible,.ct button:focus-visible{outline:3px solid var(--focus,#26076D);outline-offset:2px}
@@ -280,7 +309,8 @@
 .ct-c.ct-mur{cursor:not-allowed}
 .ct-c.ct-bl::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-45deg,rgba(38,7,109,.2) 0 2px,transparent 2px 6px)}
 .ct-c.ct-croix::after{content:"";position:absolute;inset:22%;background:linear-gradient(45deg,transparent 43%,#AE3A2C 43% 57%,transparent 57%),linear-gradient(-45deg,transparent 43%,#AE3A2C 43% 57%,transparent 57%)}
-.ct-c .ct-av{position:relative;z-index:1;width:88%;height:88%;filter:drop-shadow(1px 1.5px 0 rgba(38,7,109,.45))}
+.ct-c .ct-av{position:relative;z-index:1;width:86%;height:86%;margin-top:-10%;filter:drop-shadow(1px 1.5px 0 rgba(38,7,109,.45)) drop-shadow(0 3px 3px rgba(38,7,109,.25))}
+.ct-c .ct-sol{position:absolute;left:20%;right:20%;bottom:7%;height:14%;border-radius:50%;background:radial-gradient(closest-side,rgba(38,7,109,.45),rgba(38,7,109,0));pointer-events:none}
 .ct-c.ct-faux .ct-av{animation:ctSecoue .4s}
 .ct-av-m{display:block}.ct-av-m svg{display:block;width:100%;height:100%}
 .ct-c .ct-av{animation:ctVie 3.4s ease-in-out infinite;animation-delay:calc(var(--i,0) * -.7s);transform-origin:50% 90%}
@@ -335,10 +365,36 @@
     let outil = null, focus = [0, 0], montrerBl = memo.bl !== false, enCours = false, arrete = false;
     const etat = () => (memo[grilles[gi].id] = memo[grilles[gi].id] || { pos: {}, x: [], fini: null });
 
+    const D = opts.depot || null, depots = {}; // id de grille -> { pose, verdict } lus au serveur
+    let confirmer = false, plein = false, repere = null;
+    const fs = () => document.fullscreenElement || document.webkitFullscreenElement;
+    const pleinEcran = on => {
+      if (on === plein) return;
+      plein = on;
+      if (on) {
+        repere = document.createComment("casse-tete"); el.parentNode.insertBefore(repere, el); document.body.appendChild(el);
+        el.classList.add("ct-plein"); document.documentElement.classList.add("ct-plein-doc");
+        try { const f = el.requestFullscreen || el.webkitRequestFullscreen; if (f) { const x = f.call(el); if (x && x.catch) x.catch(() => {}); } } catch (e) {}
+      } else {
+        el.classList.remove("ct-plein"); document.documentElement.classList.remove("ct-plein-doc");
+        try { if (fs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {}
+        if (repere && repere.parentNode) repere.parentNode.replaceChild(el, repere);
+        repere = null;
+      }
+      rendre(); const b = el.querySelector('[data-a="plein"]'); if (b) b.focus({ preventScroll: true });
+      if (on) el.scrollTop = 0;
+    };
+    const surFs = () => { if (plein && !fs()) pleinEcran(false); };
+    let fsVu = false; // le navigateur a vraiment passé en plein écran : sa sortie (Échap) ferme aussi le mode
+    const surFs2 = () => { if (fs()) fsVu = true; else if (fsVu) { fsVu = false; surFs(); } };
+    document.addEventListener("fullscreenchange", surFs2); document.addEventListener("webkitfullscreenchange", surFs2);
     el.classList.add("ct");
     const rendre = () => {
       if (arrete) return;
-      const g = grilles[gi], P = NOYAU.preparer(g), E = etat();
+      const g = grilles[gi], P = NOYAU.preparer(g), E0 = etat(), S = D && depots[g.id];
+      // En épreuve : après le dépôt, le plan montre la pose scellée, puis au verdict la solution ; rien ne se modifie plus.
+      const E = S && S.pose ? { pos: (S.verdict && S.verdict.solution) || S.pose, x: [], fini: S.verdict && S.verdict.coupable } : E0;
+      const scelle = Boolean(S && S.pose);
       const nomDe = id => g.persos.find(p => p.id === id).nom;
       const piece = (r, c) => g.pieces[P.piece[r][c]];
       PROPRES = {}; g.persos.forEach(p => { if (p.dessin) PROPRES[p.id] = p.dessin; });
@@ -362,33 +418,34 @@
           if (id) lab += " : " + nomDe(id);
           else if (!mur && bl[k]) lab += ", bloquée par " + nomDe(bl[k]);
           if (!id && croix.has(k)) lab += ", marquée impossible";
-          cases += '<button type="button" role="gridcell" class="' + cls + '" data-r="' + r + '" data-c="' + c + '" tabindex="' + (focus[0] === r && focus[1] === c ? 0 : -1) + '" aria-label="' + h(lab) + '"' + (id ? ' style="--i:' + P.ids.indexOf(id) + '"' : "") + ">" + (id ? dessin(id) : "") + "</button>";
+          cases += '<button type="button" role="gridcell" class="' + cls + '" data-r="' + r + '" data-c="' + c + '" tabindex="' + (focus[0] === r && focus[1] === c ? 0 : -1) + '" aria-label="' + h(lab) + '"' + (id ? ' style="--i:' + P.ids.indexOf(id) + '"' : "") + ">" + (id ? '<i class="ct-sol" aria-hidden="true"></i>' + dessin(id) : "") + "</button>";
         }
         cases += "</div>";
       }
       const indices = g.persos.map(p => '<li' + (p.role === "victime" ? ' class="ct-v"' : "") + ">" + dessin(p.id) + "<div><em>" + (p.role === "victime" ? "Victime" : "Suspect") + "</em><b>" + h(p.nom) + "</b><span>" + fr(p.indice || (p.role === "victime" ? "Pas d'indice : sa place se déduit des autres." : "")) + "</span></div></li>").join("");
       const types = new Set(g.meubles.join("").split("").filter(m => m !== "."));
-      const leg = [...types].map(m => '<span><i style="background:' + (m === m.toLowerCase() ? (m === "t" ? "#E5B4D9" : "#F6B48C") : (MEUBLES[m] || {}).fond + ";background-image:repeating-linear-gradient(45deg,rgba(38,7,109,.3) 0 1px,transparent 1px 4px)") + '"></i>' + h((MEUBLES[m] || {}).nom || m) + (m === m.toLowerCase() ? " (on peut s'y tenir)" : "") + "</span>").join("");
-      el.innerHTML = '<div class="ct-carte"><p class="ct-sur">Casse-tête sur plan</p><h2>' + h(NOM) + "</h2>"
-        + '<div class="ct-onglets" role="tablist" aria-label="Grilles">' + onglets + "</div>"
-        + '<div id="ct-panneau" role="tabpanel" aria-labelledby="ct-tab-' + gi + '">'
-        + '<p class="ct-sur">' + h(g.niveauNom || "") + " · " + g.n + " x " + g.n + "</p><h3 class=\"ct-h3\" style=\"margin-top:0\">" + fr(g.titre) + "</h3>"
+      const leg = [...types].map(m => '<span><i style="background:' + (m === m.toLowerCase() ? (m === "t" ? "#E5B4D9" : "#F6B48C") : (MEUBLES[m] || {}).fond + ";background-image:repeating-linear-gradient(45deg,rgba(38,7,109,.3) 0 1px,transparent 1px 4px)") + '"></i>' + h((MEUBLES[m] || {}).nom || m) + (m === m.toLowerCase() ? " (praticable)" : "") + "</span>").join("");
+      el.innerHTML = '<div class="ct-carte"><div class="ct-tete"><h2>' + h(NOM) + '</h2><button type="button" class="ct-plein-b" data-a="plein" aria-pressed="' + plein + '">' + (plein ? "Quitter le plein écran" : "Jouer en plein écran") + "</button></div>"
+        + (grilles.length > 1 ? '<div class="ct-onglets" role="tablist" aria-label="Grilles">' + onglets + "</div>" : "")
+        + '<div id="ct-panneau"' + (grilles.length > 1 ? ' role="tabpanel" aria-labelledby="ct-tab-' + gi + '"' : "") + ">"
         + '<p class="ct-recit">' + fr(g.recit || "") + "</p>"
-        + '<details' + (memo.regles === false ? "" : " open") + ' class="ct-regles"><summary>Les quatre règles du dossier</summary><ol>'
-        + "<li>Un seul personnage par ligne et par colonne, victime comprise. Une fois posé, un personnage bloque sa ligne et sa colonne.</li>"
-        + "<li>Tous les indices sont vrais, sans exception : ce sont des contraintes, pas des rumeurs. « Seul dans sa pièce » veut dire qu'aucun autre personnage, victime comprise, n'est dans la même pièce.</li>"
-        + "<li>Le plan fait partie de l'enquête. Le nord est en haut. « À côté de » veut dire sur une case voisine par un côté ; « au nord de », « plus à l'ouest que » veulent dire plus haut, plus à gauche sur le plan, pas forcément juste à côté. Un gros meuble (case hachurée) occupe sa case : personne ne peut s'y tenir.</li>"
-        + "<li>Tout le monde placé, le coupable est le seul suspect qui se trouve dans la même pièce que la victime.</li></ol></details>"
+        + '<details' + (memo.regles === false ? "" : " open") + ' class="ct-regles"><summary>Règles</summary><ol>'
+        + "<li>Un seul personnage par ligne et par colonne.</li>"
+        + "<li>Tous les témoignages sont vrais.</li>"
+        + "<li>Personne sur un meuble hachuré. Le nord est en haut ; « à côté » : case voisine par un côté.</li>"
+        + "<li>Le coupable est le seul suspect dans la même pièce que la victime.</li></ol></details>"
         + '<div class="ct-corps"><div>'
         + '<div class="ct-outils" role="group" aria-label="Personnage à poser ou marque">' + persos + "</div>"
         + '<div class="ct-zone ct-z' + g.n + (E.fini ? " ct-ok" : "") + '">' + planSVG(g, P) + '<div class="ct-grille" role="grid" aria-label="Plan de ' + h(g.titre) + ", " + g.n + " lignes et " + g.n + ' colonnes">' + cases + "</div></div>"
-        + '<div class="ct-leg">' + leg + '<span><i style="background:repeating-linear-gradient(-45deg,rgba(38,7,109,.25) 0 2px,#FFFBF2 2px 6px)"></i>ligne ou colonne bloquée</span></div>'
+        + '<div class="ct-leg">' + leg + '<span><i style="background:repeating-linear-gradient(-45deg,rgba(38,7,109,.25) 0 2px,#FFFBF2 2px 6px)"></i>case bloquée</span></div>'
         + '<p class="ct-etat" role="status" aria-live="polite"></p>'
-        + '<div class="ct-actions"><button type="button" class="ct-main" data-a="clore">Clore le dossier</button><button type="button" data-a="croix">Effacer les croix</button><button type="button" data-a="tout">Tout effacer</button></div>'
-        + '<label class="ct-cases"><input type="checkbox" data-a="bl"' + (montrerBl ? " checked" : "") + "> Montrer les lignes et colonnes bloquées</label>"
-        + "</div><div><h3 class=\"ct-h3\">Indices et témoignages</h3><ul class=\"ct-indices\">" + indices + "</ul>"
-        + '<p class="ct-sur" style="margin-top:12px">Au clavier : flèches pour se déplacer, 1 à ' + g.persos.length + " pour choisir un personnage, X pour une croix, Entrée pour poser, Suppr pour retirer.</p></div></div></div></div>";
-      if (E.fini) { dire("Dossier libéré : dans " + articlePiece(g, P, E.pos[vic]) + ", il n'y avait que " + nomDe(E.fini) + " avec " + nomDe(vic).replace(/^L[ea] /, m => m.toLowerCase()) + ". Coupable !", "bon"); projecteur(E.pos[E.fini], g.n); }
+        + (scelle ? "" : '<div class="ct-actions"><button type="button" class="ct-main" data-a="clore">' + (confirmer ? "Confirmer le dépôt définitif" : D ? "Déposer le dossier (" + (D.points || 5) + " points)" : "Clore le dossier") + '</button>' + (confirmer ? '<button type="button" data-a="annuler">Annuler</button>' : '<button type="button" data-a="croix">Effacer les croix</button><button type="button" data-a="tout">Tout effacer</button>') + "</div>")
+        + '<label class="ct-cases"><input type="checkbox" data-a="bl"' + (montrerBl ? " checked" : "") + "> Montrer les cases bloquées</label>"
+        + "</div><div><h3 class=\"ct-h3\">Témoignages</h3><ul class=\"ct-indices\">" + indices + "</ul>"
+        + '<p class="ct-vu">Au clavier : flèches pour se déplacer, 1 à ' + g.persos.length + " pour choisir un personnage, X pour une croix, Entrée pour poser, Suppr pour retirer, Échap pour quitter le plein écran.</p></div></div></div></div>";
+      if (scelle && !S.verdict) dire("Dossier scellé : un seul dépôt, définitif. Verdict et " + (D.points || 5) + " points à la clôture de la porte.");
+      else if (scelle && !S.verdict.juste) { dire("Dossier faux : 0 point." + (S.verdict.solution ? " Voici la bonne pose" + (S.verdict.coupable ? " : le coupable était " + nomDe(S.verdict.coupable) : "") + "." : ""), "mal"); if (S.verdict.coupable) projecteur(E.pos[S.verdict.coupable], g.n); }
+      else if (E.fini) { dire((scelle ? "+" + (D.points || 5) + " points ! " : "") + "Dossier libéré : dans " + articlePiece(g, P, E.pos[vic]) + ", il n'y avait que " + nomDe(E.fini) + " avec " + nomDe(vic).replace(/^L[ea] /, m => m.toLowerCase()) + ". Coupable !", "bon"); projecteur(E.pos[E.fini], g.n); }
       else if (outil) { const p = g.persos.find(x => x.id === outil); dire(outil === "x" ? "Touchez une case libre pour la marquer impossible, ou la démarquer." : "Touchez une case pour poser " + p.nom + (p.indice ? ". Son indice : " + p.indice : ".")); }
       else dire("Choisissez un personnage, puis touchez une case du plan.");
     };
@@ -405,6 +462,7 @@
 
     const agir = (r, c, retirer) => {
       const g = grilles[gi], P = NOYAU.preparer(g), E = etat(), k = r + "," + c;
+      if (D && depots[g.id] && depots[g.id].pose) { dire("Dossier scellé : plus rien ne bouge."); return; }
       if (E.fini) { dire("Ce dossier est clos. « Tout effacer » permet de le rejouer."); return; }
       const ici = Object.keys(E.pos).find(id => E.pos[id][0] === r && E.pos[id][1] === c);
       const nomDe = id => g.persos.find(p => p.id === id).nom;
@@ -443,7 +501,23 @@
       const g = grilles[gi], E = etat();
       if (enCours || E.fini) return;
       const manque = g.persos.filter(p => !E.pos[p.id]).length;
-      if (manque) { dire("Il manque " + manque + " personnage" + (manque > 1 ? "s" : "") + " sur le plan.", "mal"); return; }
+      if (manque) { confirmer = false; dire("Il manque " + manque + " personnage" + (manque > 1 ? "s" : "") + " sur le plan.", "mal"); return; }
+      if (D) {
+        if (depots[g.id] && depots[g.id].pose) return;
+        if (!confirmer) { confirmer = true; rendre(); dire("Un seul dépôt, définitif : vérifiez chaque témoignage, puis confirmez.", "mal"); const b = el.querySelector('[data-a="clore"]'); if (b) b.focus(); return; }
+        confirmer = false; enCours = true;
+        let r = null;
+        try { r = await D.deposer(g, JSON.parse(JSON.stringify(E.pos))); } catch (e) { r = null; }
+        let lu = null;
+        if (r && r.ok) { try { lu = await D.lire(g); } catch (e) { lu = null; } }
+        enCours = false;
+        if (arrete) return;
+        if (!r || !r.ok) { rendre(); dire(r && r.erreur ? r.erreur : "Dépôt impossible pour l'instant : rien n'est enregistré. Réessayez dans un moment.", "mal"); return; }
+        depots[g.id] = lu && lu.pose ? lu : { pose: JSON.parse(JSON.stringify(E.pos)), verdict: null };
+        outil = null; rendre();
+        if (depots[g.id].verdict && depots[g.id].verdict.juste && typeof opts.onFin === "function") try { opts.onFin(g, depots[g.id].verdict.coupable); } catch (e) {}
+        return;
+      }
       enCours = true;
       let rep;
       try {
@@ -467,13 +541,16 @@
       if (t.dataset.o !== undefined) { outil = t.dataset.o; rendre(); const b = el.querySelector('.ct-perso[data-o="' + t.dataset.o + '"]'); if (b) b.focus(); return; }
       if (t.dataset.r !== undefined) { focus = [+t.dataset.r, +t.dataset.c]; agir(+t.dataset.r, +t.dataset.c); return; }
       const a = t.dataset.a;
+      if (a === "plein") { pleinEcran(!plein); return; }
       if (a === "clore") clore();
+      else if (a === "annuler") { confirmer = false; rendre(); }
       else if (a === "croix") { etat().x = []; garder(); rendre(); dire("Croix effacées."); }
       else if (a === "tout") { if (Object.keys(etat().pos).length && !confirm("Effacer toute la pose de cette grille ?")) return; memo[grilles[gi].id] = { pos: {}, x: [], fini: null }; outil = null; garder(); rendre(); dire("Plan vidé."); }
       else if (a === "bl") { montrerBl = t.checked; memo.bl = montrerBl; garder(); rendre(); const c = el.querySelector('[data-a="bl"]'); if (c) c.focus(); }
     };
     const surTouche = e => {
       const t = e.target;
+      if (e.key === "Escape" && plein) { e.preventDefault(); pleinEcran(false); return; }
       if (t.getAttribute && t.getAttribute("role") === "tab" && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
         e.preventDefault(); gi = (gi + (e.key === "ArrowRight" ? 1 : grilles.length - 1)) % grilles.length; memo.g = gi; outil = null; garder(); rendre();
         const o = el.querySelector('[role="tab"][aria-selected="true"]'); if (o) o.focus(); return;
@@ -492,7 +569,8 @@
     el.addEventListener("keydown", surTouche);
     el.addEventListener("toggle", surRegles, true);
     rendre();
-    return () => { arrete = true; el.removeEventListener("click", surClic); el.removeEventListener("keydown", surTouche); el.removeEventListener("toggle", surRegles, true); el.innerHTML = ""; el.classList.remove("ct"); };
+    if (D && D.lire) grilles.forEach(g => Promise.resolve().then(() => D.lire(g)).then(r => { if (r && r.pose) { depots[g.id] = r; if (!arrete) rendre(); } }).catch(() => {}));
+    return () => { if (plein) pleinEcran(false); document.removeEventListener("fullscreenchange", surFs2); document.removeEventListener("webkitfullscreenchange", surFs2); arrete = true; el.removeEventListener("click", surClic); el.removeEventListener("keydown", surTouche); el.removeEventListener("toggle", surRegles, true); el.innerHTML = ""; el.classList.remove("ct"); };
   };
 
   window.PharmacoCasseTete = { monter, NOYAU, GRILLES, NOM };

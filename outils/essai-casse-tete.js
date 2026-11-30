@@ -98,6 +98,13 @@ const ok = (c, t) => { console.log((c ? 'OK   ' : 'ECHEC ') + t); if (!c) echecs
   ok(/Non conforme/.test(msg), 'pose fausse refusée : ' + msg.trim());
   await tel.screenshot({ path: path.join(dossier, 'telephone-non-conforme.png'), fullPage: true });
 
+  // Plein écran : le casse-tête passe au premier plan, sans récit ni règles, puis revient à sa place.
+  await tel.tap('[data-a="plein"]');
+  const pl = await tel.evaluate(() => { const e = document.querySelector('.ct'), r = e.getBoundingClientRect(), z = document.querySelector('.ct-zone').getBoundingClientRect(); return { fixe: getComputedStyle(e).position === 'fixed', w: r.width, h: r.height, regles: getComputedStyle(document.querySelector('.ct-regles')).display, zb: z.bottom }; });
+  ok(pl.fixe && pl.w >= 389 && pl.h >= 843 && pl.regles === 'none' && pl.zb < 844, 'plein écran : jeu au premier plan, plan entier dans l\'écran (bas du plan à ' + Math.round(pl.zb) + ' px), règles masquées');
+  await tel.screenshot({ path: path.join(dossier, 'telephone-plein-ecran.png') });
+  await tel.tap('[data-a="plein"]');
+  ok(await tel.evaluate(() => getComputedStyle(document.querySelector('.ct')).position !== 'fixed' && document.querySelector('#casse-tete').classList.contains('ct')), 'sortie du plein écran : retour à sa place');
   // Ordinateur, clavier seul, sur une page neuve.
   const pc = await nav.newPage({ viewport: { width: 1280, height: 900 } });
   pc.on('pageerror', e => erreurs.push(e.message));
