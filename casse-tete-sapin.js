@@ -14,8 +14,16 @@
    serveur ne connaît pas cette action (pas de champ casse), la tentative reste unique mais sans point : dépôt gardé sur
    l'appareil, verdict tout de suite. */
 (() => {
-  const JOUR = 1, GRILLE = "ballotin", ESSAI = "pion6",
-    CHAINE = ["ballotin", "guirlande", "buche"], POINTS = { ballotin: 5, guirlande: 2, buche: 2 }, CLE = "pharmaco-casse-tete-sapin-2026", CLE_ENIGME = "pharmacotechnie-enigme-2026";
+  // Séances par jour de goutte (décision du 30 novembre pour le 1er ; 11 et 20 décembre ajoutés à la demande du pharmacien) :
+  // type et marque du contenu de la goutte sous lequel se glisser, grille d'essai (jamais déposée), série dans l'ordre.
+  // Le 1er garde ses clés d'origine (suffixe vide) : rien ne change pour les dépôts déjà faits.
+  const SEANCES = {
+    1: { type: "chanson", marque: ".ap-song", essai: "pion6", serie: ["ballotin", "guirlande", "buche"], suffixe: "" },
+    11: { type: "ticket", marque: ".ap-tk", essai: "sablier", serie: ["tampon", "clementines", "calendrier"], suffixe: "-j11" },
+    20: { type: "ticket", marque: ".ap-tk", essai: "bonnet", serie: ["boule", "cadeau", "epices"], suffixe: "-j20" }
+  }, BAREME = [5, 2, 2];
+  const pointsDe = S => { const o = {}; S.serie.forEach((id, i) => (o[id] = BAREME[i])); return o; };
+  const CLE = "pharmaco-casse-tete-sapin-2026", CLE_ENIGME = "pharmacotechnie-enigme-2026";
   let module = null, arret = null, enCours = false, courant = null; // courant : la section montée (en plein écran, elle passe sous body)
   const charger = () => module || (module = new Promise((ok, ko) => {
     if (window.PharmacoCasseTete) return ok(window.PharmacoCasseTete);
@@ -32,19 +40,19 @@
     return a;
   };
   // Distribution : un participant par suspect. Gardée sur l'appareil, par joueur, pour que les rôles ne changent pas.
-  const distribuer = async liste0 => {
+  const distribuer = async (liste0, S) => {
     const A = window.PharmacoAcces, moi = A && A.identite && A.identite(), mem = lire(CLE_ENIGME) || {};
     if (!A || !A.joueurs || !moi || !mem.code) return {};
     const suspects = [...new Set(liste0.flatMap(g => g.persos.filter(p => p.role === "suspect").map(p => p.id)))];
-    const garde = lire(CLE + "-roles") || {}, cle = String(moi.pseudo).toLowerCase();
+    const garde = lire(CLE + "-roles" + S.suffixe) || {}, cle = String(moi.pseudo).toLowerCase();
     let r;
     try { r = await A.joueurs(mem.code); } catch (e) { r = null; }
     const liste = r && Array.isArray(r.joueurs) ? r.joueurs.filter(j => j.pseudo && j.pseudo.toLowerCase() !== cle) : [];
     if (!liste.length) return {};
     let noms = Array.isArray(garde[cle]) ? garde[cle].filter(n => liste.some(j => j.pseudo === n)) : [];
     if (noms.length < Math.min(suspects.length, liste.length)) {
-      noms = melanger(liste.map(j => j.pseudo).sort(), cle + GRILLE).slice(0, suspects.length);
-      garde[cle] = noms; ecrire(CLE + "-roles", garde);
+      noms = melanger(liste.map(j => j.pseudo).sort(), cle + S.serie[0]).slice(0, suspects.length);
+      garde[cle] = noms; ecrire(CLE + "-roles" + S.suffixe, garde);
     }
     const D = {};
     await Promise.all(noms.map(async (n, i) => {
@@ -70,11 +78,11 @@
     let j = {}; try { j = await r.json(); } catch (e) {}
     return { status: r.status, j };
   };
-  const epreuve = async grille => {
+  const epreuve = async (grille, S) => {
     let r = null; try { r = await appel({ grille: grille.id }); } catch (e) { r = null; }
     if (!r || r.status !== 200 || !r.j || !r.j.casse) return null;
     return {
-      points: POINTS, grilles: CHAINE, chaine: true,
+      points: pointsDe(S), grilles: S.serie, chaine: true,
       lire: async g => { const x = await appel({ grille: g.id }); return x && x.status === 200 && x.j.casse ? x.j.casse : null; },
       deposer: async (g, pose) => {
         let x = null; try { x = await appel({ grille: g.id, pose }); } catch (e) { x = null; }
@@ -85,10 +93,10 @@
     };
   };
   // Repli sans serveur : tentative unique gardée sur l'appareil, par joueur, verdict immédiat (sans point).
-  const local = () => {
-    const A = window.PharmacoAcces, qui = ((A && A.identite && (A.identite() || {}).pseudo) || "anonyme").toLowerCase(), k = CLE + "-depot-" + qui;
+  const local = S => {
+    const A = window.PharmacoAcces, qui = ((A && A.identite && (A.identite() || {}).pseudo) || "anonyme").toLowerCase(), k = CLE + S.suffixe + "-depot-" + qui;
     return {
-      points: 0, grilles: CHAINE, chaine: true,
+      points: 0, grilles: S.serie, chaine: true,
       lire: async g => (lire(k) || {})[g.id] || null,
       deposer: async (g, pose) => {
         const t = lire(k) || {}; if (t[g.id]) return { erreur: "Un dossier est déjà déposé." };
@@ -99,27 +107,32 @@
       }
     };
   };
-  const poser = async panneau => {
-    if (enCours || panneau.querySelector(".ct-sapin") || (courant && courant.isConnected)) return;
+  // Jour affiché dans le panneau, lu dans son titre (« Dose du 11 décembre ») ; la goutte sous scellé dit « Goutte du ».
+  const jourDe = panneau => { const t = panneau.querySelector(".ap-h h3"), m = t && /^Dose du (\d+)/.exec(t.textContent.trim()); return m ? +m[1] : 0; };
+  const poser = async (panneau, jour) => {
+    const S = SEANCES[jour];
+    if (!S || enCours || panneau.querySelector(".ct-sapin") || (courant && courant.isConnected)) return;
     enCours = true;
     try {
       const CT = await charger();
-      const grille = CT.GRILLES.find(g => g.id === GRILLE), essai = CT.GRILLES.find(g => g.id === ESSAI), serie = CHAINE.map(id => CT.GRILLES.find(g => g.id === id));
-      const [dist, depot] = await Promise.all([distribuer(serie), epreuve(grille)]);
-      if (!panneau.isConnected || !panneau.querySelector(".ap-song") || panneau.querySelector(".ct-sapin")) return;
+      const essai = CT.GRILLES.find(g => g.id === S.essai), serie = S.serie.map(id => CT.GRILLES.find(g => g.id === id));
+      if (!essai || serie.some(g => !g)) return;
+      const [dist, depot] = await Promise.all([distribuer(serie, S), epreuve(serie[0], S)]);
+      if (!panneau.isConnected || jourDe(panneau) !== jour || !panneau.querySelector(S.marque) || panneau.querySelector(".ct-sapin")) return;
       const z = document.createElement("section");
-      z.className = "ct-sapin"; z.style.marginTop = "18px"; z.setAttribute("aria-label", "Casse-tête sur plan du 1er décembre");
+      z.className = "ct-sapin"; z.style.marginTop = "18px"; z.dataset.jour = jour; z.setAttribute("aria-label", "Casse-tête sur plan du " + (jour === 1 ? "1er" : jour) + " décembre");
       habit(); panneau.appendChild(z); courant = z;
       if (arret) try { arret(); } catch (e) {}
-      arret = CT.monter(z, { grilles: [essai].concat(serie), distribution: dist, depot: depot || local(), cle: CLE + "-" + ((window.PharmacoAcces && window.PharmacoAcces.identite && (window.PharmacoAcces.identite() || {}).pseudo) || "anonyme").toLowerCase() });
+      arret = CT.monter(z, { grilles: [essai].concat(serie), distribution: dist, depot: depot || local(S), cle: CLE + S.suffixe + "-" + ((window.PharmacoAcces && window.PharmacoAcces.identite && (window.PharmacoAcces.identite() || {}).pseudo) || "anonyme").toLowerCase() });
     } catch (e) { /* casse-tête indisponible : la goutte reste telle quelle */ } finally { enCours = false; }
   };
   const regarder = () => {
     const panneau = document.getElementById("avPanel"); if (!panneau) return false;
     const voir = () => {
       const AV = typeof AVENT !== "undefined" ? AVENT : null;
-      const ok = panneau.querySelector(".ap-song") && (!AV || (AV[JOUR - 1] || {}).type === "chanson");
-      if (ok) poser(panneau);
+      const j = jourDe(panneau), S = SEANCES[j];
+      const ok = S && panneau.querySelector(S.marque) && (!AV || (AV[j - 1] || {}).type === S.type);
+      if (ok) poser(panneau, j);
       else if (arret && !(courant && courant.isConnected)) { try { arret(); } catch (e) {} arret = null; courant = null; }
     };
     new MutationObserver(voir).observe(panneau, { childList: true });
