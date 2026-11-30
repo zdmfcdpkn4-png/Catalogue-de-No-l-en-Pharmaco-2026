@@ -136,7 +136,7 @@ module.exports = { enumerer, deduire, bilan };
 
 if (require.main === module) {
   const detail = process.argv.includes('--detail');
-  const grilles = NOYAU.GRILLES || [];
+  const grilles = (NOYAU.GRILLES || []).concat(NOYAU.RESERVE || []);
   let echecs = 0;
   const ok = (c, t) => { console.log((c ? 'OK   ' : 'ECHEC ') + t); if (!c) echecs++; };
   grilles.forEach(g => {

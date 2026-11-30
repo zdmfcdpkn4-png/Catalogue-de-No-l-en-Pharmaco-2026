@@ -61,7 +61,8 @@ const FAUX = ['Testeur', 'Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'
     ok(!!z, nomEssai + ' : la goutte 1 reçoit le casse-tête');
     if (!z) { await page.screenshot({ path: path.join(dossier, 'echec.png'), fullPage: true }); console.log(erreurs); await ctx.close(); return; }
     ok(!!(await page.$('#avPanel .ap-song')), 'la chanson reste en tête de la goutte');
-    ok(!(await page.$('#avPanel .ct-onglets')) && (await page.textContent('#avPanel .ct-recit')).includes('ballotin'), 'grille facile seule, sans onglets');
+    const onglets = await page.$$eval('#avPanel .ct-onglets [role="tab"]', l => l.map(x => x.textContent));
+    ok(onglets.length === 2 && /^Essai/.test(onglets[0]) && /^Tentative/.test(onglets[1]) && /pion/.test(await page.textContent('#avPanel .ct-recit')), 'deux grilles 6 x 6 : essai à volonté puis tentative unique (' + onglets.join(' | ') + ')');
     await page.click('#avPanel [data-a="plein"]');
     await page.waitForTimeout(300);
     ok(await page.evaluate(() => document.querySelectorAll('.ct').length === 1 && document.querySelector('body > .ct.ct-plein') !== null), 'plein écran : le jeu passe au premier plan, un seul exemplaire');
@@ -70,7 +71,14 @@ const FAUX = ['Testeur', 'Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'
     await page.waitForTimeout(300);
     ok(await page.evaluate(() => document.querySelectorAll('.ct').length === 1 && document.querySelector('#avPanel .ct-sapin.ct') !== null), 'sortie du plein écran : retour dans la goutte');
     const noms = await page.$$eval('#avPanel .ct-perso .ct-nm', l => l.map(x => x.textContent));
-    const g = CT.GRILLES[0], sol = enumerer(g, 1)[0];
+    // Essai : joué et clos librement, sans dépôt.
+    const ge = CT.GRILLES[0], se = enumerer(ge, 1)[0];
+    for (const p of ge.persos) { await page.click('#avPanel .ct-perso[data-o="' + p.id + '"]'); await page.click('#avPanel .ct-c[data-r="' + se[p.id][0] + '"][data-c="' + se[p.id][1] + '"]'); }
+    ok(/^Clore le dossier$/.test(await page.textContent('#avPanel [data-a="clore"]')), 'essai : clôture libre, sans dépôt');
+    await page.click('#avPanel [data-a="clore"]'); await page.waitForTimeout(400);
+    ok(/Dossier libéré/.test(await page.textContent('#avPanel .ct-etat')), 'essai résolu : ' + (await page.textContent('#avPanel .ct-etat')).trim());
+    await page.click('#avPanel [role="tab"][data-g="1"]'); await page.waitForTimeout(200);
+    const g = CT.GRILLES[1], sol = enumerer(g, 1)[0];
     if (identifie) {
       const suspects = noms.slice(0, 5);
       ok(suspects.every(n => FAUX.includes(n)) && !suspects.includes('Testeur') && new Set(suspects).size === 5, 'suspects = pseudos de participants, sans le joueur : ' + suspects.join(', '));
@@ -98,7 +106,8 @@ const FAUX = ['Testeur', 'Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'
       await page.evaluate(() => avOpen(2)); await page.waitForTimeout(200); await page.evaluate(() => avOpen(1));
       await page.waitForSelector('#avPanel .ct-zone.ct-fin', { timeout: 5000 }).catch(() => {});
     } else {
-      await page.click('#avPanel [data-a="clore"]');
+      ok(/définitif/.test(await page.textContent('#avPanel [data-a="clore"]')), 'tentative sans serveur : « Déposer le dossier (définitif) », une seule tentative');
+      await page.click('#avPanel [data-a="clore"]'); await page.click('#avPanel [data-a="clore"]');
     }
     await page.waitForTimeout(900);
     const fin = await page.textContent('#avPanel .ct-etat');

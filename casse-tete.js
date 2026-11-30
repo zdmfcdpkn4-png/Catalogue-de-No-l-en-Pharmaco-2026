@@ -100,7 +100,23 @@
   // ==== Grilles ====
   const GRILLES = [
     {
-      id: "ballotin", niveauNom: "Facile", niveau: 2, n: 6,
+      id: "pion6", niveauNom: "Essai", niveau: 2, n: 6,
+      titre: "Le pion jaune a pris la tangente",
+      recit: "Le pion jaune a quitté sa boîte. Qui était seul avec lui ?",
+      pieces: { L: "Ludothèque", S: "Stockage", C: "Couloir", P: "Salle de pause", B: "Bureau pharma" },
+      plan: ["LLLSSS", "LLLSSS", "LLCCSS", "PPCCBB", "PPCCBB", "PPPCBB"],
+      meubles: ["E....A", "ER...A", "......", "...S.V", ".T....", "F....."],
+      persos: [
+        { id: "pipette", nom: "Mme Pipette", role: "suspect", indice: "« J'étais plus à l'est que {ampoule}. »", regles: [{ t: "est", p: "pipette", q: "ampoule" }] },
+        { id: "spatule", nom: "M. Spatule", role: "suspect", indice: "« J'étais plus à l'ouest que {ampoule}. »", regles: [{ t: "ouest", p: "spatule", q: "ampoule" }] },
+        { id: "ampoule", nom: "Mlle Ampoule", role: "suspect", indice: "« J'étais à côté de l'armoire. »", regles: [{ t: "voisin", p: "ampoule", m: "A" }] },
+        { id: "bouchon", nom: "M. Bouchon", role: "suspect", indice: "« J'étais sur la dernière ligne. »", regles: [{ t: "ligne", p: "bouchon", v: -1 }] },
+        { id: "compresse", nom: "Mme Compresse", role: "suspect", indice: "« J'étais juste à côté du pion, en diagonale. »", regles: [{ t: "diag", p: "compresse", q: "pion" }] },
+        { id: "pion", nom: "Le pion jaune", role: "victime", indice: "Retrouvé dans le stockage.", regles: [{ t: "piece", p: "pion", v: "S" }] }
+      ]
+    },
+    {
+      id: "ballotin", niveauNom: "Tentative", niveau: 2, n: 6,
       titre: "Le ballotin de la salle de pause",
       recit: "Le ballotin de chocolats a été entamé. Qui était seul avec lui ?",
       pieces: { P: "Salle de pause", V: "Sas", C: "Préparatoire", B: "Bureau pharma", L: "Ludothèque" },
@@ -114,9 +130,12 @@
         { id: "compresse", nom: "Mme Compresse", role: "suspect", indice: "« J'étais à côté d'une chaise. »", regles: [{ t: "voisin", p: "compresse", m: "H" }] },
         { id: "ballotin", nom: "Le ballotin", role: "victime", indice: "Posé à côté du frigo.", regles: [{ t: "voisin", p: "ballotin", m: "F" }] }
       ]
-    },
+    }
+  ];
+  // Réserve (décision du 30 novembre : on reste en 6 x 6) : grilles 7 x 7 et 8 x 8 prouvées, non proposées.
+  const RESERVE = [
     {
-      id: "pion", niveauNom: "Moyenne", niveau: 2, n: 7,
+      id: "pion", niveauNom: "Moyenne (7 x 7)", niveau: 2, n: 7,
       titre: "Le pion jaune a pris la tangente",
       recit: "Le pion jaune a quitté sa boîte. Qui était seul avec lui ?",
       pieces: { S: "Stockage", C: "Couloir", R: "Salle de réunion", L: "Ludothèque", P: "Salle de pause" },
@@ -133,7 +152,7 @@
       ]
     },
     {
-      id: "buche", niveauNom: "Difficile", niveau: 3, n: 8,
+      id: "buche", niveauNom: "Difficile (8 x 8)", niveau: 3, n: 8,
       titre: "La bûche entamée",
       recit: "La bûche de Noël a été entamée. Qui était seul avec elle ?",
       pieces: { V: "Vestiaire", B: "Bureau", A: "Sas", C: "Couloir", P: "Salle de pause", S: "Stockage", L: "Ludothèque" },
@@ -153,7 +172,7 @@
   ];
   // ==== Fin des grilles ====
 
-  if (typeof module === "object" && module.exports) { module.exports = Object.assign({ GRILLES }, NOYAU); return; }
+  if (typeof module === "object" && module.exports) { module.exports = Object.assign({ GRILLES, RESERVE }, NOYAU); return; }
 
   // ==== Page ====
   const NOM = "Meurtre sous la hotte";
@@ -377,7 +396,9 @@
     let outil = null, focus = [0, 0], montrerBl = memo.bl !== false, enCours = false, arrete = false;
     const etat = () => (memo[grilles[gi].id] = memo[grilles[gi].id] || { pos: {}, x: [], fini: null });
 
-    const D = opts.depot || null, depots = {}; // id de grille -> { pose, verdict } lus au serveur
+    const D0 = opts.depot || null, depots = {}; // id de grille -> { pose, verdict } lus au serveur
+    const dep = g => (D0 && (!D0.grilles || D0.grilles.includes(g.id)) ? D0 : null);
+    const pts = D => (D && D.points > 0 ? D.points + " points" : "");
     let confirmer = false, plein = false, repere = null;
     const fs = () => document.fullscreenElement || document.webkitFullscreenElement;
     const pleinEcran = on => {
@@ -403,7 +424,7 @@
     el.classList.add("ct");
     const rendre = () => {
       if (arrete) return;
-      const g = grilles[gi], P = NOYAU.preparer(g), E0 = etat(), S = D && depots[g.id];
+      const g = grilles[gi], P = NOYAU.preparer(g), E0 = etat(), D = dep(g), S = D && depots[g.id];
       // En épreuve : après le dépôt, le plan montre la pose scellée, puis au verdict la solution ; rien ne se modifie plus.
       const E = S && S.pose ? { pos: (S.verdict && S.verdict.solution) || S.pose, x: [], fini: S.verdict && S.verdict.coupable } : E0;
       const scelle = Boolean(S && S.pose);
@@ -411,7 +432,7 @@
       const piece = (r, c) => g.pieces[P.piece[r][c]];
       PROPRES = {}; g.persos.forEach(p => { if (p.dessin) PROPRES[p.id] = p.dessin; });
       el.style.setProperty("--n", g.n);
-      const onglets = grilles.map((x, i) => '<button type="button" role="tab" id="ct-tab-' + i + '" aria-selected="' + (i === gi) + '" aria-controls="ct-panneau" data-g="' + i + '"' + (memo[x.id] && memo[x.id].fini ? ' class="ct-fini"' : "") + ">" + h(x.niveauNom || "Grille " + (i + 1)) + "<small>" + x.n + " x " + x.n + "</small></button>").join("");
+      const onglets = grilles.map((x, i) => '<button type="button" role="tab" id="ct-tab-' + i + '" aria-selected="' + (i === gi) + '" aria-controls="ct-panneau" data-g="' + i + '"' + (memo[x.id] && memo[x.id].fini ? ' class="ct-fini"' : "") + ">" + h(x.niveauNom || "Grille " + (i + 1)) + "<small>" + (dep(x) ? "une seule tentative" : "à volonté") + "</small></button>").join("");
       const persos = g.persos.map((p, i) => '<button type="button" class="ct-perso' + (E.pos[p.id] ? " ct-pose" : "") + '" data-o="' + h(p.id) + '" aria-pressed="' + (outil === p.id) + '" aria-label="' + h(p.nom) + (p.role === "victime" ? ", victime" : "") + (E.pos[p.id] ? ", posé" : ", à poser") + ", touche " + (i + 1) + '">' + dessin(p.id) + '<span class="ct-nm">' + h(p.nom) + "</span></button>").join("")
         + '<button type="button" class="ct-perso ct-x" data-o="x" aria-pressed="' + (outil === "x") + '" aria-label="Marquer une case impossible, touche X"><b aria-hidden="true">✕</b><span class="ct-nm">Case impossible</span></button>';
       const occupe = {}; Object.entries(E.pos).forEach(([id, [r, c]]) => (occupe[r + "," + c] = id));
@@ -453,13 +474,13 @@
         + '<div class="ct-zone ct-z' + g.n + (E.fini ? " ct-ok" : "") + '">' + planSVG(g, P) + '<div class="ct-grille" role="grid" aria-label="Plan de ' + h(g.titre) + ", " + g.n + " lignes et " + g.n + ' colonnes">' + cases + "</div></div>"
         + '<div class="ct-leg">' + leg + "</div>"
         + '<p class="ct-etat" role="status" aria-live="polite"></p>'
-        + (scelle ? "" : '<div class="ct-actions"><button type="button" class="ct-main" data-a="clore">' + (confirmer ? "Confirmer le dépôt définitif" : D ? "Déposer le dossier (" + (D.points || 5) + " points)" : "Clore le dossier") + '</button>' + (confirmer ? '<button type="button" data-a="annuler">Annuler</button>' : '<button type="button" data-a="croix">Effacer les croix</button><button type="button" data-a="tout">Tout effacer</button>') + "</div>")
+        + (scelle ? "" : '<div class="ct-actions"><button type="button" class="ct-main" data-a="clore">' + (confirmer ? "Confirmer le dépôt définitif" : D ? "Déposer le dossier" + (pts(D) ? " (" + pts(D) + ")" : " (définitif)") : "Clore le dossier") + '</button>' + (confirmer ? '<button type="button" data-a="annuler">Annuler</button>' : '<button type="button" data-a="croix">Effacer les croix</button><button type="button" data-a="tout">Tout effacer</button>') + "</div>")
         + '<label class="ct-cases"><input type="checkbox" data-a="bl"' + (montrerBl ? " checked" : "") + "> Montrer les cases bloquées</label>"
         + "</div><div><h3 class=\"ct-h3\">Témoignages (tous vrais)</h3><ul class=\"ct-indices\">" + indices + "</ul>"
         + '<p class="ct-vu">Au clavier : flèches pour se déplacer, 1 à ' + g.persos.length + " pour choisir un personnage, X pour une croix, Entrée pour poser, Suppr pour retirer, Échap pour quitter le plein écran.</p></div></div></div></div>";
-      if (scelle && !S.verdict) dire("Dossier scellé : un seul dépôt, définitif. Verdict et " + (D.points || 5) + " points à la clôture de la porte.");
-      else if (scelle && !S.verdict.juste) { dire("Dossier faux : 0 point." + (S.verdict.solution ? " Voici la bonne pose" + (S.verdict.coupable ? " : le coupable était " + nomDe(S.verdict.coupable) : "") + "." : ""), "mal"); if (S.verdict.coupable) projecteur(E.pos[S.verdict.coupable], g.n); }
-      else if (E.fini) { dire((scelle ? "+" + (D.points || 5) + " points ! " : "") + "Dossier libéré : dans " + articlePiece(g, P, E.pos[vic]) + ", il n'y avait que " + nomDe(E.fini) + " avec " + nomDe(vic).replace(/^L[ea] /, m => m.toLowerCase()) + ". Coupable !", "bon"); projecteur(E.pos[E.fini], g.n); }
+      if (scelle && !S.verdict) dire("Dossier scellé : un seul dépôt, définitif. Verdict" + (pts(D) ? " et " + pts(D) : "") + " à la clôture de la porte.");
+      else if (scelle && !S.verdict.juste) { dire("Dossier faux" + (pts(D) ? " : 0 point." : ".") + (S.verdict.solution ? " Voici la bonne pose" + (S.verdict.coupable ? " : le coupable était " + nomDe(S.verdict.coupable) : "") + "." : ""), "mal"); if (S.verdict.coupable) projecteur(E.pos[S.verdict.coupable], g.n); }
+      else if (E.fini) { dire((scelle && pts(D) ? "+" + pts(D) + " ! " : "") + "Dossier libéré : dans " + articlePiece(g, P, E.pos[vic]) + ", il n'y avait que " + nomDe(E.fini) + " avec " + nomDe(vic).replace(/^L[ea] /, m => m.toLowerCase()) + ". Coupable !", "bon"); projecteur(E.pos[E.fini], g.n); }
       else if (outil) { const p = g.persos.find(x => x.id === outil); dire(outil === "x" ? "Touchez une case libre pour la marquer impossible, ou la démarquer." : p.nom + (p.indice ? " : " + p.indice : "") + " Touchez une case."); }
       else dire("Choisissez un personnage, puis touchez une case du plan.");
     };
@@ -470,13 +491,13 @@
       z.style.setProperty("--sx", x + "%"); z.style.setProperty("--sy", y + "%"); z.style.setProperty("--sr", (7 * u) + "%");
       z.classList.add("ct-fin");
     };
-    const articlePiece = (g, P, rc) => { const n = g.pieces[P.piece[rc[0]][rc[1]]]; return /^[AEIOUYÉH]/i.test(n) ? "l'" + n.charAt(0).toLowerCase() + n.slice(1) : "la " + n.charAt(0).toLowerCase() + n.slice(1); };
+    const articlePiece = (g, P, rc) => { const n = g.pieces[P.piece[rc[0]][rc[1]]], b = n.charAt(0).toLowerCase() + n.slice(1); return /^[AEIOUYÉH]/i.test(n) ? "l'" + b : /^(Stockage|Sas|Couloir|Bureau|Préparatoire|Vestiaire)/.test(n) ? "le " + b : "la " + b; };
     const dire = (t, ton) => { const p = el.querySelector(".ct-etat"); if (!p) return; p.textContent = t; p.className = "ct-etat" + (ton ? " ct-" + ton : ""); };
     const focaliser = () => { const b = el.querySelector('.ct-c[data-r="' + focus[0] + '"][data-c="' + focus[1] + '"]'); if (b) b.focus({ preventScroll: false }); };
 
     const agir = (r, c, retirer) => {
       const g = grilles[gi], P = NOYAU.preparer(g), E = etat(), k = r + "," + c;
-      if (D && depots[g.id] && depots[g.id].pose) { dire("Dossier scellé : plus rien ne bouge."); return; }
+      if (dep(g) && depots[g.id] && depots[g.id].pose) { dire("Dossier scellé : plus rien ne bouge."); return; }
       if (E.fini) { dire("Ce dossier est clos. « Tout effacer » permet de le rejouer."); return; }
       const ici = Object.keys(E.pos).find(id => E.pos[id][0] === r && E.pos[id][1] === c);
       const nomDe = id => g.persos.find(p => p.id === id).nom;
@@ -516,6 +537,7 @@
       if (enCours || E.fini) return;
       const manque = g.persos.filter(p => !E.pos[p.id]).length;
       if (manque) { confirmer = false; dire("Il manque " + manque + " personnage" + (manque > 1 ? "s" : "") + " sur le plan.", "mal"); return; }
+      const D = dep(g);
       if (D) {
         if (depots[g.id] && depots[g.id].pose) return;
         if (!confirmer) { confirmer = true; rendre(); dire("Un seul dépôt, définitif : vérifiez chaque témoignage, puis confirmez.", "mal"); const b = el.querySelector('[data-a="clore"]'); if (b) b.focus(); return; }
@@ -583,9 +605,9 @@
     el.addEventListener("keydown", surTouche);
     el.addEventListener("toggle", surRegles, true);
     rendre();
-    if (D && D.lire) grilles.forEach(g => Promise.resolve().then(() => D.lire(g)).then(r => { if (r && r.pose) { depots[g.id] = r; if (!arrete) rendre(); } }).catch(() => {}));
+    grilles.forEach(g => dep(g) && dep(g).lire && Promise.resolve().then(() => dep(g).lire(g)).then(r => { if (r && r.pose) { depots[g.id] = r; if (!arrete) rendre(); } }).catch(() => {}));
     return () => { if (plein) pleinEcran(false); document.removeEventListener("fullscreenchange", surFs2); document.removeEventListener("webkitfullscreenchange", surFs2); arrete = true; el.removeEventListener("click", surClic); el.removeEventListener("keydown", surTouche); el.removeEventListener("toggle", surRegles, true); el.innerHTML = ""; el.classList.remove("ct"); };
   };
 
-  window.PharmacoCasseTete = { monter, NOYAU, GRILLES, NOM };
+  window.PharmacoCasseTete = { monter, NOYAU, GRILLES, RESERVE, NOM };
 })();
