@@ -322,14 +322,14 @@
 .ct details ol{margin:0;padding:0 14px 12px 32px;font-weight:600;line-height:1.4}
 .ct details li{margin:5px 0}
 .ct-outils{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
-.ct-perso{display:flex;align-items:center;gap:4px;min-height:48px;min-width:48px;padding:3px 8px 3px 3px;border:2.5px solid var(--ct-l);border-radius:999px;background:var(--ct-s);color:var(--ct-o);font:800 .8rem/1.05 var(--display,inherit);cursor:pointer;text-align:left}
-.ct-perso .ct-av{width:38px;height:38px;flex:none}
+.ct-perso{display:flex;align-items:center;gap:5px;min-height:44px;min-width:44px;padding:2px 10px 2px 3px;border:2.5px solid var(--ct-l);border-radius:999px;background:var(--ct-s);color:var(--ct-o);font:800 .8rem/1.05 var(--display,inherit);cursor:pointer;text-align:left}
+.ct-perso .ct-av{width:32px;height:32px;flex:none}
 .ct-perso[aria-pressed="true"]{background:var(--ct-l);color:var(--pressed-on,#ECD567);box-shadow:0 0 0 3px #ECD567}
 .ct-perso.ct-pose{border-style:dashed;background:#F4F2F8}
 .ct-perso.ct-pose .ct-nm::after{content:" \\2713"}
-.ct-perso .ct-nm{max-width:6.2em}
+.ct-perso .ct-nm{max-width:10em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ct-perso.ct-x{padding:3px 12px}
-.ct-perso.ct-x b{display:grid;place-items:center;width:30px;height:30px;font:800 1.2rem/1 var(--mono,monospace)}
+.ct-perso.ct-x b{display:grid;place-items:center;width:26px;height:26px;font:800 1.2rem/1 var(--mono,monospace)}
 .ct-zone{position:relative;width:100%;max-width:min(100%,calc(var(--n) * 64px));margin:0 auto;aspect-ratio:1}
 .ct-plan{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ct-pn{font:700 2.05px var(--mono,monospace);letter-spacing:.02em;text-transform:uppercase;fill:#26076D;paint-order:stroke;stroke:#FFFBF2;stroke-width:.7px}
