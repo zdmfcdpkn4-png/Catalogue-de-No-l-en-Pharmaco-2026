@@ -641,7 +641,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
       + '<details class="eg-cl" data-k="cal" hidden><summary>' + ICO.cal + '<b>Calendrier</b><span class="eg-cl-t" id="egT-cal"></span><i aria-hidden="true"></i></summary><div class="eg-cl-c"><p class="eg-cl-n">Les 25 portes, moyenne par membre actif</p><ol class="eg-lns" id="egL-cal"></ol></div></details>'
       + '<details class="eg-cl" data-k="quiz" hidden><summary>' + ICO.quiz + '<b>Questions</b><span class="eg-cl-t" id="egT-quiz"></span><i aria-hidden="true"></i></summary><div class="eg-cl-c">' + SEG("quiz", "Questions") + '<ol class="eg-lns" id="egL-quiz"></ol><p class="eg-more" hidden><button class="linkbtn" type="button" data-tout="quiz"></button></p></div></details>'
       + '<details class="eg-cl" data-k="jeu" hidden><summary>' + ICO.jeu + '<b>Jeux d\'adresse</b><span class="eg-cl-t" id="egT-jeu"></span><i aria-hidden="true"></i></summary><div class="eg-cl-c">' + SEG("jeu", "Jeux d'adresse") + '<ol class="eg-lns" id="egL-jeu"></ol><p class="eg-more" hidden><button class="linkbtn" type="button" data-tout="jeu"></button></p></div></details>'
-      + '<details class="eg-cl" data-k="enq" hidden><summary>' + ICO.enq + '<b>Enquête</b><span class="eg-cl-t" id="egT-enq"></span><i aria-hidden="true"></i></summary><div class="eg-cl-c"><p class="eg-cl-n">Par brigade, 30 points au plus</p><ol class="eg-lns" id="egL-enq"></ol></div></details>'
+      + '<details class="eg-cl" data-k="enq" hidden><summary>' + ICO.enq + '<b>Enquête</b><span class="eg-cl-t" id="egT-enq"></span><i aria-hidden="true"></i></summary><div class="eg-cl-c"><p class="eg-cl-n" id="egN-enq">Par brigade, 40 points au plus</p><ol class="eg-lns" id="egL-enq"></ol></div></details>'
       + "</div></div></div>";
     (q("#vote") || q("#avent") || q("header.hero")).insertAdjacentElement("afterend", sec);
 
@@ -1596,6 +1596,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
 
     // Enquête : les points d'enquête des brigades.
     const enq = T.length > 0 && (Boolean(E.enquete) || T.some(t => t.enq > 0));
+    if (E.enquete && E.enquete.max) q("#egN-enq").textContent = "Par brigade, " + E.enquete.max + " points au plus"; // le maximum vient du serveur
     bloc("enq", enq);
     const pEnq = enq ? lignes("enq", classer(T, t => t.enq || 0), nomB, "e", t => t.b === mienne) : null;
     tete("enq", pEnq ? W.embleme(pEnq.b, "eg-emb") : "");
