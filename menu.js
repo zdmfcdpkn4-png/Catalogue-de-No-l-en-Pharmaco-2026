@@ -234,7 +234,9 @@
   let suivi = null;
   const outils = i => {
     const a = document.querySelector("#egAvatar"), b = document.querySelector("#egBrigade"), fiche = !!(i && i.avatar);
-    const brig = fiche && (a && b && !a.hidden ? !b.hidden : i.brigade !== undefined);
+    let restreint = document.documentElement.classList.contains("pg-groupe"); // groupe restreint (classe posée par enigme.js) : pas de brigade
+    try { if (window.PharmacoGroupe && window.PharmacoGroupe.affiche && window.PharmacoGroupe.affiche() === "restreint") restreint = true; } catch (e) {} // fiche des deux groupes
+    const brig = fiche && (a && b && !a.hidden ? !b.hidden : i.brigade !== undefined && !restreint);
     if (!suivi && a && b) { suivi = new MutationObserver(() => { let j = null; try { j = window.PharmacoAcces && window.PharmacoAcces.identite(); } catch (e) {} outils(j); }); [a, b].forEach(x => suivi.observe(x, { attributes: true, attributeFilter: ["hidden"] })); }
     oFiche.hidden = !fiche; oBrig.hidden = !brig; out.hidden = !fiche; haut.classList.toggle("pm-avec", fiche);
     document.documentElement.classList.toggle("pm-o-f", fiche); document.documentElement.classList.toggle("pm-o-b", brig);

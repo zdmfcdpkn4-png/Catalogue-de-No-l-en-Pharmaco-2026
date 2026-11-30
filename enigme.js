@@ -139,6 +139,7 @@
   window.PharmacoGroupe = {
     double: () => Boolean(duo()),
     code: () => (duo() ? mem.code : ""),
+    affiche: () => { const d = duo(); return d ? (mem.code === d.r ? "restreint" : "principal") : ""; }, // le groupe affiché par la fiche des deux groupes (menu.js)
     choisir(g) {
       const d = duo();
       if (!d || enJeu || document.querySelector("#egTime")) return;
