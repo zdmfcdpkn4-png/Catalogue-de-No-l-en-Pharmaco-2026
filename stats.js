@@ -64,7 +64,8 @@
   window.addEventListener("pm-tdb", poser); // tableau.js prévient quand le témoin change
   window.addEventListener("pharmaco-joueur", () => setTimeout(poser, 50)); // connexion ou déconnexion d'un joueur (menu.js suit le même signal)
   [1000, 3300].forEach(t => setTimeout(poser, t)); // menu.js montre le nom du joueur à 0,8 s et 3 s
-  const parAdresse = () => { if (location.hash === "#tableau-de-bord") ouvrir(); };
+  // Une autre adresse (#sapin, #pharmacogames…) referme le tableau s'il est ouvert.
+  const parAdresse = () => { if (location.hash === "#tableau-de-bord") ouvrir(); else if (window.PharmacoTableau) window.PharmacoTableau.fermer(); };
   window.addEventListener("hashchange", parAdresse);
   const pret = () => { poser(); parAdresse(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pret); else pret();
