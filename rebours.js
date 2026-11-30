@@ -107,6 +107,9 @@
     const t = setInterval(() => { if (pret()) { io.unobserve(a); io.observe(a); } if (++n > 400) { clearInterval(t); io.disconnect(); } }, 300);
     io.observe(a);
   };
+  // Pour ouverture.js : reste-t-il, sur cet appareil, un minuteur du jour à faire sauter en rattrapage (pièce ouverte
+  // depuis moins de 48 h, explosion jamais vue) ? Lu dans la clé du navigateur, donc juste avant même la pose des minuteurs.
+  window.PharmacoRebours = { attente: () => { const v = vus(), t = Date.now(); return Boolean(v) && Object.keys(OUVRE).some(id => { const fin = instant(OUVRE[id]); return !v[id] && t >= fin && t < fin + RATTRAPAGE; }); } };
   const poser = () => {
     if (pose) return;
     const nav = document.querySelector("nav.pm:not(.pm-haut)");
@@ -148,6 +151,7 @@
   };
   const ouvrir = w => {
     marquer(w.id);
+    try { window.dispatchEvent(new CustomEvent("pm-rebours-ouvert", { detail: { id: w.id } })); } catch (e) {} // ouverture.js enchaîne après l'explosion
     w.m.setAttribute("aria-label", "Ouvert");
     const a = w.a;
     if (a.dataset.ferme) { delete a.dataset.ferme; a.removeAttribute("aria-disabled"); }
