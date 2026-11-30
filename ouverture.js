@@ -34,6 +34,46 @@
 @media print{.ov-b,.ov-f,.ov-v{display:none}}`;
   document.head.appendChild(st);
 
+  /* ---------- Les sons ---------- */
+  // Synthèse dans le navigateur, aucun fichier. Un navigateur ne laisse sortir un son qu'après un geste du visiteur : le
+  // contexte audio s'ouvre au premier toucher ou à la première touche du clavier ; avant ce geste, tout reste muet, sans
+  // erreur (la séquence ne l'attend pas). Rien en mouvement réduit. « ?ouverture=essai&son=non » coupe le son.
+  const AC = !calme && new URLSearchParams(location.search).get("son") !== "non" && (window.AudioContext || window.webkitAudioContext);
+  let ac = null, sortie = null;
+  // Le contexte audio n'est créé que le jour de l'ouverture, ou dans l'heure qui la précède (page gardée ouverte jusqu'à minuit).
+  const jourDans = ms => { try { return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(new Date(Date.now() + ms)); } catch (e) { return jour; } };
+  const bientot = () => essai || [0, 3600e3].some(ms => { const j = jourDans(ms); return j >= FEU[0] && j <= FEU[1]; });
+  const ouvrirSon = () => { if (!AC || !bientot()) return; try { if (!ac) { ac = new AC(); sortie = ac.createGain(); sortie.gain.value = .5; sortie.connect(ac.destination); } if (ac.state === "suspended") ac.resume(); } catch (e) {} };
+  ["pointerdown", "touchend", "keydown"].forEach(e => window.addEventListener(e, ouvrirSon, { passive: true, capture: true }));
+  const sonne = fn => { if (ac && ac.state === "running") try { fn(ac.currentTime); } catch (e) {} };
+  const bruit = d => { const n = Math.floor(ac.sampleRate * d), b = ac.createBuffer(1, n, ac.sampleRate), x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(); s.buffer = b; return s; };
+  // Détonation : un souffle de bruit filtré qui s'assourdit, sur un coup grave. vol de 0 à 1 ; grave : le pétard d'un minuteur.
+  const boum = (vol, grave) => sonne(t => {
+    const s = bruit(1.3), f = ac.createBiquadFilter(), g = ac.createGain();
+    f.type = "lowpass"; f.frequency.setValueAtTime(grave ? 1400 : 2600, t); f.frequency.exponentialRampToValueAtTime(grave ? 70 : 140, t + .9);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + 1.2);
+    s.connect(f); f.connect(g); g.connect(sortie); s.start(t); s.stop(t + 1.3);
+    const o = ac.createOscillator(), go = ac.createGain();
+    o.frequency.setValueAtTime(grave ? 120 : 160, t); o.frequency.exponentialRampToValueAtTime(40, t + .32);
+    go.gain.setValueAtTime(vol * .9, t); go.gain.exponentialRampToValueAtTime(.001, t + .42);
+    o.connect(go); go.connect(sortie); o.start(t); o.stop(t + .45);
+  });
+  // Montée d'une fusée : un sifflement qui grimpe, discret.
+  const sifflet = d => sonne(t => {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(al(520, 700), t); o.frequency.exponentialRampToValueAtTime(al(1500, 1900), t + d);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.05, t + d * .5); g.gain.exponentialRampToValueAtTime(.0005, t + d);
+    o.connect(g); g.connect(sortie); o.start(t); o.stop(t + d + .02);
+  });
+  // Retombées d'un saule : un crépitement de petites étincelles.
+  const crepite = () => sonne(t => {
+    const s = bruit(1.6), f = ac.createBiquadFilter(), g = ac.createGain();
+    f.type = "highpass"; f.frequency.value = 3200;
+    g.gain.setValueAtTime(0, t);
+    for (let u = .25; u < 1.5; u += al(.02, .07)) { g.gain.setValueAtTime(al(.03, .12) * (1 - u / 1.6), t + u); g.gain.setValueAtTime(0, t + u + .012); }
+    s.connect(f); f.connect(g); g.connect(sortie); s.start(t); s.stop(t + 1.6);
+  });
+
   /* ---------- La banderole ---------- */
   const banderole = () => {
     const lead = document.querySelector(".hero .lead");
@@ -148,9 +188,10 @@
       const d = g.createRadialGradient(32, 32, 0, 32, 32, 32); d.addColorStop(0, "rgba(255,255,255,1)"); d.addColorStop(.16, "rgba(" + TEINTES[k] + ",.95)"); d.addColorStop(.42, "rgba(" + TEINTES[k] + ",.32)"); d.addColorStop(1, "rgba(" + TEINTES[k] + ",0)");
       g.fillStyle = d; g.fillRect(0, 0, 64, 64); lueur[k] = s; }
     const fusees = [], etincelles = [], eclairs = [];
-    const tirer = (x, y, genre, teinte, teinte2) => fusees.push({ x: x * L, y: H + 12, x0: x * L + al(-30, 30) * ech, tx: x * L, ty: y * H, t: 0, duree: al(.75, .95), genre, teinte, teinte2 });
+    const tirer = (x, y, genre, teinte, teinte2) => { const f = {  x: x * L, y: H + 12, x0: x * L + al(-30, 30) * ech, tx: x * L, ty: y * H, t: 0, duree: al(.75, .95), genre, teinte, teinte2 }; fusees.push(f); sifflet(f.duree); };
     const eclater = f => {
       eclairs.push({ x: f.tx, y: f.ty, t: 0, teinte: f.teinte });
+      boum(f.genre === "saule" ? .32 : .42); if (f.genre === "saule" || f.genre === "double") crepite();
       const n = Math.round((f.genre === "saule" ? 70 : f.genre === "anneau" ? 56 : 96) * (petit ? .62 : 1)), v0 = (f.genre === "saule" ? 150 : 215) * ech;
       const inc = al(.5, 1.1), tour = al(0, Math.PI);
       for (let i = 0; i < n; i++) {
@@ -201,10 +242,11 @@
   // Ordre voulu par le pharmacien (30 novembre) : les minuteurs du menu sautent d'abord (rebours.js, événement
   // « pm-rebours-ouvert »), puis la banderole se déroule et le feu d'artifice part. Sans minuteur à faire sauter (déjà vus
   // sur l'appareil, mouvement réduit, rebours.js absent), la séquence part aussitôt ; garde de neuf secondes sinon.
-  let parti = false, garde = 0, apres = 0;
+  let parti = false, garde = 0, apres = 0, petard = 0;
   const leJour = () => { try { jour = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(new Date()); } catch (e) {} };
   window.addEventListener("pm-rebours-ouvert", () => {
     leJour(); // à minuit pile, page restée ouverte : le jour vient de changer
+    if ((entre(FEU) || entre(BANDEROLE)) && Date.now() - petard > 300) { petard = Date.now(); boum(.5, true); } // le pétard des minuteurs, une fois s'ils sautent ensemble
     if (parti || !(entre(FEU) || entre(BANDEROLE))) return;
     clearTimeout(garde); clearTimeout(apres); apres = setTimeout(sequence, 1500);
   });
