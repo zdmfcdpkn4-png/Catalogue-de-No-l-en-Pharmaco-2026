@@ -10,6 +10,8 @@
 // grande Hype, toutes catégories ; `c` : une voix par catégorie du catalogue ({ E, F, I, X }, le jeu choisi dans chacune).
 // Un bulletin envoyé remplace le précédent en entier ; sans champ `cats` (ancien format), les voix de catégorie déjà là
 // sont gardées. Le serveur ne connaît pas le catalogue : c'est la page qui écarte un jeu rangé dans la mauvaise catégorie.
+// Sans code (`public: true`) : le seul décompte des jeux du palmarès principal, par voix générale et par catégorie, sans
+// prénom ni bulletin (rien de nominatif ne sort sans le code d'équipe) ; le groupe restreint n'y figure pas.
 // Clôture : dernier jour de vote le 23 décembre (`FERME`), heure de Paris ; ensuite ni vote ni retrait (403 `close`).
 const crypto = require('crypto');
 const { get, put } = require('@vercel/blob');
@@ -71,6 +73,18 @@ const handler = async (req, res) => {
 
   let b = {};
   try { if (req.body && typeof req.body === 'object') b = req.body; } catch (e) { /* corps illisible */ }
+  if (b.public === true && b.code === undefined) {
+    try {
+      const V = Object.values((await readVotes()).votes), g = {}, c = {};
+      const plus = (o, k) => { if (typeof k === 'string' && k) o[k] = (o[k] || 0) + 1; };
+      V.forEach(v => { plus(g, v.g); CATS.forEach(k => { if (v.c && v.c[k]) plus(c[k] = c[k] || {}, v.c[k]); }); });
+      const auj = PARIS.format(handler.maintenant());
+      return res.status(200).json({ public: true, n: V.length, g, c, ouvre: auj < OUVRE ? OUVRE : undefined, ferme: FERME, clos: auj > FERME || undefined });
+    } catch (e) {
+      console.error('votes', e);
+      return res.status(500).json({ error: 'serveur' });
+    }
+  }
   const G = !codeOk(b.code) ? await Restreint.duCode(b.code) : null; // groupe restreint : son palmarès, sa liste
   if (!codeOk(b.code) && !G) return res.status(401).json({ error: 'code' });
   const FV = G ? Restreint.FILE_VOTES : FILE;
