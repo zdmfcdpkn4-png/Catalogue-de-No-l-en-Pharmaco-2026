@@ -12,7 +12,7 @@
    serveur ne connaît pas cette action (pas de champ casse), la goutte reste un bonus sans point jugé sur la page. */
 (() => {
   const JOUR = 1, GRILLE = "ballotin", CLE = "pharmaco-casse-tete-sapin-2026", CLE_ENIGME = "pharmacotechnie-enigme-2026";
-  let module = null, arret = null, enCours = false;
+  let module = null, arret = null, enCours = false, courant = null; // courant : la section montée (en plein écran, elle passe sous body)
   const charger = () => module || (module = new Promise((ok, ko) => {
     if (window.PharmacoCasseTete) return ok(window.PharmacoCasseTete);
     const sc = document.createElement("script"); sc.src = "casse-tete.js";
@@ -81,7 +81,7 @@
     };
   };
   const poser = async panneau => {
-    if (enCours || panneau.querySelector(".ct-sapin")) return;
+    if (enCours || panneau.querySelector(".ct-sapin") || (courant && courant.isConnected)) return;
     enCours = true;
     try {
       const CT = await charger();
@@ -90,7 +90,7 @@
       if (!panneau.isConnected || !panneau.querySelector(".ap-song") || panneau.querySelector(".ct-sapin")) return;
       const z = document.createElement("section");
       z.className = "ct-sapin"; z.style.marginTop = "18px"; z.setAttribute("aria-label", "Casse-tête sur plan du 1er décembre");
-      habit(); panneau.appendChild(z);
+      habit(); panneau.appendChild(z); courant = z;
       if (arret) try { arret(); } catch (e) {}
       arret = CT.monter(z, { grilles: [grille], distribution: dist, depot: depot || undefined, cle: CLE + "-" + ((window.PharmacoAcces && window.PharmacoAcces.identite && (window.PharmacoAcces.identite() || {}).pseudo) || "anonyme").toLowerCase() });
     } catch (e) { /* casse-tête indisponible : la goutte reste telle quelle */ } finally { enCours = false; }
@@ -101,7 +101,7 @@
       const AV = typeof AVENT !== "undefined" ? AVENT : null;
       const ok = panneau.querySelector(".ap-song") && (!AV || (AV[JOUR - 1] || {}).type === "chanson");
       if (ok) poser(panneau);
-      else if (arret && !panneau.querySelector(".ct-sapin")) { try { arret(); } catch (e) {} arret = null; }
+      else if (arret && !(courant && courant.isConnected)) { try { arret(); } catch (e) {} arret = null; courant = null; }
     };
     new MutationObserver(voir).observe(panneau, { childList: true });
     voir();

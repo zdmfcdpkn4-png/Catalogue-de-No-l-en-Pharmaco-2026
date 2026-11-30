@@ -61,7 +61,14 @@ const FAUX = ['Testeur', 'Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'
     ok(!!z, nomEssai + ' : la goutte 1 reçoit le casse-tête');
     if (!z) { await page.screenshot({ path: path.join(dossier, 'echec.png'), fullPage: true }); console.log(erreurs); await ctx.close(); return; }
     ok(!!(await page.$('#avPanel .ap-song')), 'la chanson reste en tête de la goutte');
-    ok((await page.$$('#avPanel .ct-onglets [role="tab"]')).length === 1, 'grille facile seule');
+    ok(!(await page.$('#avPanel .ct-onglets')) && (await page.textContent('#avPanel .ct-recit')).includes('ballotin'), 'grille facile seule, sans onglets');
+    await page.click('#avPanel [data-a="plein"]');
+    await page.waitForTimeout(300);
+    ok(await page.evaluate(() => document.querySelectorAll('.ct').length === 1 && document.querySelector('body > .ct.ct-plein') !== null), 'plein écran : le jeu passe au premier plan, un seul exemplaire');
+    await page.screenshot({ path: path.join(dossier, (identifie ? 'id' : 'anon') + '-' + largeur + '-plein.png') });
+    await page.click('.ct-plein [data-a="plein"]');
+    await page.waitForTimeout(300);
+    ok(await page.evaluate(() => document.querySelectorAll('.ct').length === 1 && document.querySelector('#avPanel .ct-sapin.ct') !== null), 'sortie du plein écran : retour dans la goutte');
     const noms = await page.$$eval('#avPanel .ct-perso .ct-nm', l => l.map(x => x.textContent));
     const g = CT.GRILLES[0], sol = enumerer(g, 1)[0];
     if (identifie) {

@@ -102,7 +102,7 @@
     {
       id: "ballotin", niveauNom: "Facile", niveau: 2, n: 6,
       titre: "Le ballotin de la salle de pause",
-      recit: "À 8 h, le ballotin de chocolats offert à l'équipe attendait en salle de pause. À 10 h, toute la rangée pralinée avait disparu. Du sas au préparatoire, du bureau des pharmaciens à la ludothèque : cinq suspects, un plan, une seule vérité.",
+      recit: "Le ballotin de chocolats a été entamé. Qui était seul avec lui ?",
       pieces: { P: "Salle de pause", V: "Sas", C: "Préparatoire", B: "Bureau pharma", L: "Ludothèque" },
       plan: ["PPPPVV", "PPPPVV", "PPCCVV", "BBCCLL", "BBCCLL", "BBCCLL"],
       meubles: [".F..MM", "cTTc..", "......", "..I..E", "Vc..t.", "V....E"],
@@ -118,7 +118,7 @@
     {
       id: "pion", niveauNom: "Moyenne", niveau: 2, n: 7,
       titre: "Le pion jaune a pris la tangente",
-      recit: "Le pion jaune du jeu de Noël a quitté sa boîte. On sait où il a fini sa course ; reste à savoir qui l'a emporté. Six suspects, un seul a eu le pion en main.",
+      recit: "Le pion jaune a quitté sa boîte. Qui était seul avec lui ?",
       pieces: { S: "Stockage", C: "Couloir", R: "Salle de réunion", L: "Ludothèque", P: "Salle de pause" },
       plan: ["SSSCRRR", "SSSCRRR", "SSSCRRR", "CCCCCCC", "LLLCPPP", "LLLCPPP", "LLLCPPP"],
       meubles: ["EE...T.", "....cTc", "E..S.T.", ".......", ".t..F..", "Et...Tc", "E......"],
@@ -135,7 +135,7 @@
     {
       id: "buche", niveauNom: "Difficile", niveau: 3, n: 8,
       titre: "La bûche entamée",
-      recit: "La bûche de Noël attendait le pot de l'équipe. Quand on a sorti le couteau, un bout manquait déjà, côté chocolat. Sept suspects, sept pièces, une seule bouche gourmande.",
+      recit: "La bûche de Noël a été entamée. Qui était seul avec elle ?",
       pieces: { V: "Vestiaire", B: "Bureau", A: "Sas", C: "Couloir", P: "Salle de pause", S: "Stockage", L: "Ludothèque" },
       plan: ["VVVBBBBB", "VVVBBBBB", "AACCCCPP", "AACCCCPP", "SSSCCPPP", "SSSCCPPP", "SSSLLLLL", "SSSLLLLL"],
       meubles: ["KK..D..A", "...cD.c.", ".......F", "...S..cT", "E.....TT", "E....c..", "E...tt.E", ".......E"],
@@ -268,13 +268,24 @@
 .ct *{box-sizing:border-box}
 .ct-carte{background:var(--ct-s);border:3px solid var(--ct-l);border-radius:18px;box-shadow:5px 5px 0 var(--shadow,#26076D);padding:14px 14px 16px}
 .ct h2{margin:0;font:800 1.5rem/1.1 var(--display,inherit)}
+.ct-tete{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.ct-plein-b{min-height:44px;padding:6px 14px;border:2.5px solid var(--ct-l);border-radius:999px;background:#26076D;color:#ECD567;font:800 .9rem var(--display,inherit);cursor:pointer;box-shadow:3px 3px 0 #EC7739}
+.ct.ct-plein{position:fixed;inset:0;z-index:2147483000;margin:0;overflow:auto;-webkit-overflow-scrolling:touch;background:#FFFBF2;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.ct.ct-plein .ct-carte{border:0;border-radius:0;box-shadow:none;min-height:100%;padding:10px 8px 16px}
+.ct.ct-plein .ct-recit,.ct.ct-plein .ct-regles,.ct.ct-plein .ct-leg,.ct.ct-plein .ct-cases{display:none}
+.ct.ct-plein .ct-zone{max-width:min(100%,calc(100dvh - 250px),calc(var(--n) * 96px));width:100%;margin-left:auto;margin-right:auto}
+.ct.ct-plein .ct-outils{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.ct.ct-plein .ct-perso{flex:none}
+.ct.ct-plein .ct-etat{margin:6px 0}
+.ct-plein-doc,.ct-plein-doc body{overflow:hidden}
+.ct.ct-plein:fullscreen{background:#FFFBF2}
 .ct-sur{margin:0 0 4px;font:600 .7rem/1.2 var(--mono,monospace);letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#4E3D7C)}
 .ct-onglets{display:flex;gap:6px;margin:12px 0 10px;flex-wrap:wrap}
 .ct-onglets button{flex:1 1 0;min-width:88px;min-height:44px;padding:5px 8px;border:2.5px solid var(--ct-l);border-radius:12px;background:var(--ct-s);color:var(--ct-o);font:800 .9rem/1.1 var(--display,inherit);cursor:pointer}
 .ct-onglets button small{display:block;font:600 .62rem/1.2 var(--mono,monospace);letter-spacing:.04em;text-transform:uppercase}
 .ct-onglets button[aria-selected="true"]{background:var(--ct-l);color:var(--pressed-on,#ECD567)}
 .ct-onglets button.ct-fini::after{content:" \\2713"}
-.ct-recit{margin:6px 0 10px;font-weight:600;line-height:1.4}
+.ct-recit{margin:8px 0 10px;font-weight:700;font-size:1.05rem;line-height:1.35}
 .ct details{margin:0 0 12px;border:2px solid var(--ct-l);border-radius:12px;background:#FFF6E4}
 .ct summary{min-height:44px;display:flex;align-items:center;padding:6px 12px;font:800 .95rem var(--display,inherit);cursor:pointer}
 .ct summary:focus-visible,.ct button:focus-visible{outline:3px solid var(--focus,#26076D);outline-offset:2px}
@@ -355,7 +366,28 @@
     const etat = () => (memo[grilles[gi].id] = memo[grilles[gi].id] || { pos: {}, x: [], fini: null });
 
     const D = opts.depot || null, depots = {}; // id de grille -> { pose, verdict } lus au serveur
-    let confirmer = false;
+    let confirmer = false, plein = false, repere = null;
+    const fs = () => document.fullscreenElement || document.webkitFullscreenElement;
+    const pleinEcran = on => {
+      if (on === plein) return;
+      plein = on;
+      if (on) {
+        repere = document.createComment("casse-tete"); el.parentNode.insertBefore(repere, el); document.body.appendChild(el);
+        el.classList.add("ct-plein"); document.documentElement.classList.add("ct-plein-doc");
+        try { const f = el.requestFullscreen || el.webkitRequestFullscreen; if (f) { const x = f.call(el); if (x && x.catch) x.catch(() => {}); } } catch (e) {}
+      } else {
+        el.classList.remove("ct-plein"); document.documentElement.classList.remove("ct-plein-doc");
+        try { if (fs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {}
+        if (repere && repere.parentNode) repere.parentNode.replaceChild(el, repere);
+        repere = null;
+      }
+      rendre(); const b = el.querySelector('[data-a="plein"]'); if (b) b.focus({ preventScroll: true });
+      if (on) el.scrollTop = 0;
+    };
+    const surFs = () => { if (plein && !fs()) pleinEcran(false); };
+    let fsVu = false; // le navigateur a vraiment passé en plein écran : sa sortie (Échap) ferme aussi le mode
+    const surFs2 = () => { if (fs()) fsVu = true; else if (fsVu) { fsVu = false; surFs(); } };
+    document.addEventListener("fullscreenchange", surFs2); document.addEventListener("webkitfullscreenchange", surFs2);
     el.classList.add("ct");
     const rendre = () => {
       if (arrete) return;
@@ -392,26 +424,25 @@
       }
       const indices = g.persos.map(p => '<li' + (p.role === "victime" ? ' class="ct-v"' : "") + ">" + dessin(p.id) + "<div><em>" + (p.role === "victime" ? "Victime" : "Suspect") + "</em><b>" + h(p.nom) + "</b><span>" + fr(p.indice || (p.role === "victime" ? "Pas d'indice : sa place se déduit des autres." : "")) + "</span></div></li>").join("");
       const types = new Set(g.meubles.join("").split("").filter(m => m !== "."));
-      const leg = [...types].map(m => '<span><i style="background:' + (m === m.toLowerCase() ? (m === "t" ? "#E5B4D9" : "#F6B48C") : (MEUBLES[m] || {}).fond + ";background-image:repeating-linear-gradient(45deg,rgba(38,7,109,.3) 0 1px,transparent 1px 4px)") + '"></i>' + h((MEUBLES[m] || {}).nom || m) + (m === m.toLowerCase() ? " (on peut s'y tenir)" : "") + "</span>").join("");
-      el.innerHTML = '<div class="ct-carte"><p class="ct-sur">Casse-tête sur plan</p><h2>' + h(NOM) + "</h2>"
-        + '<div class="ct-onglets" role="tablist" aria-label="Grilles">' + onglets + "</div>"
-        + '<div id="ct-panneau" role="tabpanel" aria-labelledby="ct-tab-' + gi + '">'
-        + '<p class="ct-sur">' + h(g.niveauNom || "") + " · " + g.n + " x " + g.n + "</p><h3 class=\"ct-h3\" style=\"margin-top:0\">" + fr(g.titre) + "</h3>"
+      const leg = [...types].map(m => '<span><i style="background:' + (m === m.toLowerCase() ? (m === "t" ? "#E5B4D9" : "#F6B48C") : (MEUBLES[m] || {}).fond + ";background-image:repeating-linear-gradient(45deg,rgba(38,7,109,.3) 0 1px,transparent 1px 4px)") + '"></i>' + h((MEUBLES[m] || {}).nom || m) + (m === m.toLowerCase() ? " (praticable)" : "") + "</span>").join("");
+      el.innerHTML = '<div class="ct-carte"><div class="ct-tete"><h2>' + h(NOM) + '</h2><button type="button" class="ct-plein-b" data-a="plein" aria-pressed="' + plein + '">' + (plein ? "Quitter le plein écran" : "Jouer en plein écran") + "</button></div>"
+        + (grilles.length > 1 ? '<div class="ct-onglets" role="tablist" aria-label="Grilles">' + onglets + "</div>" : "")
+        + '<div id="ct-panneau"' + (grilles.length > 1 ? ' role="tabpanel" aria-labelledby="ct-tab-' + gi + '"' : "") + ">"
         + '<p class="ct-recit">' + fr(g.recit || "") + "</p>"
-        + '<details' + (memo.regles === false ? "" : " open") + ' class="ct-regles"><summary>Les quatre règles du dossier</summary><ol>'
-        + "<li>Un seul personnage par ligne et par colonne, victime comprise. Une fois posé, un personnage bloque sa ligne et sa colonne.</li>"
-        + "<li>Tous les indices sont vrais, sans exception : ce sont des contraintes, pas des rumeurs. « Seul dans sa pièce » veut dire qu'aucun autre personnage, victime comprise, n'est dans la même pièce.</li>"
-        + "<li>Le plan fait partie de l'enquête. Le nord est en haut. « À côté de » veut dire sur une case voisine par un côté ; « au nord de », « plus à l'ouest que » veulent dire plus haut, plus à gauche sur le plan, pas forcément juste à côté. Un gros meuble (case hachurée) occupe sa case : personne ne peut s'y tenir.</li>"
-        + "<li>Tout le monde placé, le coupable est le seul suspect qui se trouve dans la même pièce que la victime.</li></ol></details>"
+        + '<details' + (memo.regles === false ? "" : " open") + ' class="ct-regles"><summary>Règles</summary><ol>'
+        + "<li>Un seul personnage par ligne et par colonne.</li>"
+        + "<li>Tous les témoignages sont vrais.</li>"
+        + "<li>Personne sur un meuble hachuré. Le nord est en haut ; « à côté » : case voisine par un côté.</li>"
+        + "<li>Le coupable est le seul suspect dans la même pièce que la victime.</li></ol></details>"
         + '<div class="ct-corps"><div>'
         + '<div class="ct-outils" role="group" aria-label="Personnage à poser ou marque">' + persos + "</div>"
         + '<div class="ct-zone ct-z' + g.n + (E.fini ? " ct-ok" : "") + '">' + planSVG(g, P) + '<div class="ct-grille" role="grid" aria-label="Plan de ' + h(g.titre) + ", " + g.n + " lignes et " + g.n + ' colonnes">' + cases + "</div></div>"
-        + '<div class="ct-leg">' + leg + '<span><i style="background:repeating-linear-gradient(-45deg,rgba(38,7,109,.25) 0 2px,#FFFBF2 2px 6px)"></i>ligne ou colonne bloquée</span></div>'
+        + '<div class="ct-leg">' + leg + '<span><i style="background:repeating-linear-gradient(-45deg,rgba(38,7,109,.25) 0 2px,#FFFBF2 2px 6px)"></i>case bloquée</span></div>'
         + '<p class="ct-etat" role="status" aria-live="polite"></p>'
         + (scelle ? "" : '<div class="ct-actions"><button type="button" class="ct-main" data-a="clore">' + (confirmer ? "Confirmer le dépôt définitif" : D ? "Déposer le dossier (" + (D.points || 5) + " points)" : "Clore le dossier") + '</button>' + (confirmer ? '<button type="button" data-a="annuler">Annuler</button>' : '<button type="button" data-a="croix">Effacer les croix</button><button type="button" data-a="tout">Tout effacer</button>') + "</div>")
-        + '<label class="ct-cases"><input type="checkbox" data-a="bl"' + (montrerBl ? " checked" : "") + "> Montrer les lignes et colonnes bloquées</label>"
-        + "</div><div><h3 class=\"ct-h3\">Indices et témoignages</h3><ul class=\"ct-indices\">" + indices + "</ul>"
-        + '<p class="ct-sur" style="margin-top:12px">Au clavier : flèches pour se déplacer, 1 à ' + g.persos.length + " pour choisir un personnage, X pour une croix, Entrée pour poser, Suppr pour retirer.</p></div></div></div></div>";
+        + '<label class="ct-cases"><input type="checkbox" data-a="bl"' + (montrerBl ? " checked" : "") + "> Montrer les cases bloquées</label>"
+        + "</div><div><h3 class=\"ct-h3\">Témoignages</h3><ul class=\"ct-indices\">" + indices + "</ul>"
+        + '<p class="ct-vu">Au clavier : flèches pour se déplacer, 1 à ' + g.persos.length + " pour choisir un personnage, X pour une croix, Entrée pour poser, Suppr pour retirer, Échap pour quitter le plein écran.</p></div></div></div></div>";
       if (scelle && !S.verdict) dire("Dossier scellé : un seul dépôt, définitif. Verdict et " + (D.points || 5) + " points à la clôture de la porte.");
       else if (scelle && !S.verdict.juste) { dire("Dossier faux : 0 point." + (S.verdict.solution ? " Voici la bonne pose" + (S.verdict.coupable ? " : le coupable était " + nomDe(S.verdict.coupable) : "") + "." : ""), "mal"); if (S.verdict.coupable) projecteur(E.pos[S.verdict.coupable], g.n); }
       else if (E.fini) { dire((scelle ? "+" + (D.points || 5) + " points ! " : "") + "Dossier libéré : dans " + articlePiece(g, P, E.pos[vic]) + ", il n'y avait que " + nomDe(E.fini) + " avec " + nomDe(vic).replace(/^L[ea] /, m => m.toLowerCase()) + ". Coupable !", "bon"); projecteur(E.pos[E.fini], g.n); }
@@ -510,6 +541,7 @@
       if (t.dataset.o !== undefined) { outil = t.dataset.o; rendre(); const b = el.querySelector('.ct-perso[data-o="' + t.dataset.o + '"]'); if (b) b.focus(); return; }
       if (t.dataset.r !== undefined) { focus = [+t.dataset.r, +t.dataset.c]; agir(+t.dataset.r, +t.dataset.c); return; }
       const a = t.dataset.a;
+      if (a === "plein") { pleinEcran(!plein); return; }
       if (a === "clore") clore();
       else if (a === "annuler") { confirmer = false; rendre(); }
       else if (a === "croix") { etat().x = []; garder(); rendre(); dire("Croix effacées."); }
@@ -518,6 +550,7 @@
     };
     const surTouche = e => {
       const t = e.target;
+      if (e.key === "Escape" && plein) { e.preventDefault(); pleinEcran(false); return; }
       if (t.getAttribute && t.getAttribute("role") === "tab" && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
         e.preventDefault(); gi = (gi + (e.key === "ArrowRight" ? 1 : grilles.length - 1)) % grilles.length; memo.g = gi; outil = null; garder(); rendre();
         const o = el.querySelector('[role="tab"][aria-selected="true"]'); if (o) o.focus(); return;
@@ -537,7 +570,7 @@
     el.addEventListener("toggle", surRegles, true);
     rendre();
     if (D && D.lire) grilles.forEach(g => Promise.resolve().then(() => D.lire(g)).then(r => { if (r && r.pose) { depots[g.id] = r; if (!arrete) rendre(); } }).catch(() => {}));
-    return () => { arrete = true; el.removeEventListener("click", surClic); el.removeEventListener("keydown", surTouche); el.removeEventListener("toggle", surRegles, true); el.innerHTML = ""; el.classList.remove("ct"); };
+    return () => { if (plein) pleinEcran(false); document.removeEventListener("fullscreenchange", surFs2); document.removeEventListener("webkitfullscreenchange", surFs2); arrete = true; el.removeEventListener("click", surClic); el.removeEventListener("keydown", surTouche); el.removeEventListener("toggle", surRegles, true); el.innerHTML = ""; el.classList.remove("ct"); };
   };
 
   window.PharmacoCasseTete = { monter, NOYAU, GRILLES, NOM };
