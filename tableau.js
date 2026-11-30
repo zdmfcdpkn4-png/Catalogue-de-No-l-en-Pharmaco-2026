@@ -3,7 +3,8 @@
    demandé à chaque ouverture de la page et gardé en mémoire seulement, le temps de la page ; le serveur (api/stats.js) vérifie
    les deux à chaque demande. Une fois le tableau ouvert, l'appareil garde un témoin (pm-tdb : le pseudo du profil, jamais le
    code) qui fait apparaître l'étiquette sous ce profil, et ses réglages d'affichage (pm-tdb-prefs : filtres, tris, sections
-   repliées, sans aucun nom). Fiches détaillées d'un joueur et d'une porte, sommaire, comparaison de périodes, corrélations.
+   repliées, case « Compter mon profil », sans aucun nom). Le profil de l'administrateur (fiche marquée admin par le serveur,
+   avec son vote et sa place dans la liste) est sorti des statistiques par défaut ; la case le remet. Fiches détaillées d'un joueur et d'une porte, sommaire, comparaison de périodes, corrélations.
    Fenêtre posée par-dessus le site, styles préfixés .tdb-, rien d'autre n'est touché. Graphiques dessinés ici en SVG et en
    HTML, sans bibliothèque ; animations d'entrée coupées en mouvement réduit. Les meeples viennent de PharmacoAcces.dessin
    (enigme.js) quand il est là, sinon un meeple simple aux couleurs de la brigade. */
@@ -281,6 +282,7 @@ a.tdb-tuile:hover .tdb-go{opacity:1;transform:translate(2px,2px)}
 .tdb-outils select{padding:5px 8px;font-size:13.5px}
 .tdb-case{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
 .tdb-case input{width:17px;height:17px;accent-color:var(--v);padding:0}
+.tdb-moi{font-weight:700;font-size:13.5px}
 .tdb-compte{font:600 11px/1.2 "IBM Plex Mono",ui-monospace,monospace;color:var(--doux)}
 .tdb-bp{display:inline-block;width:10px;height:10px;border-radius:50%;border:1.5px solid var(--v);margin-right:5px;vertical-align:-1px}
 /* Brigades et podium cliquables */
@@ -451,7 +453,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
   /* ---------- Filtres : groupe, période, comparaison ; préférences gardées sur l'appareil ---------- */
   // Tout se calcule ici, dans la page, à partir des données détaillées par jour : changer de filtre ne redemande rien au serveur.
   let groupeVu = "principal", periode = "tout", du = "", au = "", cmp = "prec", cdu = "", cau = "", axeX = "presence", axeY = "note", modVue = "app", plis = [];
-  let cherche = "", brigF = "", actifsSeul = false, prefsLues = false;
+  let cherche = "", brigF = "", actifsSeul = false, prefsLues = false, avecMoi = false;
   const PERIODES = [["tout", "Depuis le début"], ["auj", "Aujourd'hui"], ["7j", "7 derniers jours"], ["30j", "30 derniers jours"], ["dec", "Décembre"], ["perso", "Période choisie"]];
   const GROUPES = [["principal", "Principal"], ["restreint", "Restreint"], ["tous", "Les deux"]];
   const COMPARER = [["prec", "la période précédente"], ["sem", "la même, 7 jours plus tôt"], ["perso", "une période choisie"], ["aucune", "rien"]];
@@ -464,7 +466,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     gouttes: ["Gouttes du sapin (non datées)", f => (f.gouttes || []).length], libres: ["Essais libres (non datés)", f => somme(f.libres)],
   };
   const ISO = /^\d{4}-\d{2}-\d{2}$/, PREFS = "pm-tdb-prefs"; // filtres, tris et sections repliées : confort de l'appareil, sans aucun nom
-  const garderPrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify({ groupeVu, periode, du, au, cmp, cdu, cau, tri, source, axeX, axeY, modVue, plis })); } catch (e) {} };
+  const garderPrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify({ groupeVu, periode, du, au, cmp, cdu, cau, tri, source, axeX, axeY, modVue, plis, avecMoi })); } catch (e) {} };
   function reprendre() {
     if (prefsLues) return;
     prefsLues = true;
@@ -485,6 +487,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     if (AXES[o.axeY]) axeY = o.axeY;
     if (o.modVue === "app" || o.modVue === "groupe") modVue = o.modVue;
     if (Array.isArray(o.plis)) plis = o.plis.filter(x => typeof x === "string").slice(0, 40);
+    avecMoi = o.avecMoi === true;
   }
   const nbJours = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5) + 1;
   const dans = (d, P) => P && d >= P.a && d <= P.b;
@@ -549,7 +552,18 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
   const fp = p => (p === null ? "" : p < 0.001 ? "p < 0,001" : "p = " + dec(p, 3));
 
   // Les joueurs du groupe affiché. « Les deux » : une fiche principale qui compte aussi dans le groupe restreint n'apparaît qu'une fois.
+  // Profil de l'administrateur : hors des statistiques sauf case cochée (sa fiche, son vote, son nom dans la liste). Les compteurs
+  // sans nom du journal (appareils non identifiés, heures de connexion) ne peuvent pas lui être retirés.
+  const aMoi = () => Object.values(donnees.groupes).some(g => g && g.joueurs.some(f => f.admin));
   function selection() {
+    const S = selectionBrute();
+    if (avecMoi) return S;
+    const G = donnees.groupes, Gs = groupeVu === "restreint" && G.restreint ? [G.restreint] : groupeVu === "tous" && G.restreint ? [G.principal, G.restreint] : [G.principal];
+    const V = S.votes.slice();
+    Gs.forEach(g => { const i = g.va ? V.indexOf(g.va) : -1; if (i >= 0) V.splice(i, 1); });
+    return Object.assign(S, { joueurs: S.joueurs.filter(f => !f.admin), votes: V, liste: Math.max(0, S.liste - (Gs.some(g => g.la) ? 1 : 0)) });
+  }
+  function selectionBrute() {
     const G = donnees.groupes, P = G.principal, R = G.restreint;
     if (groupeVu === "restreint" && R) return { joueurs: R.joueurs.map(f => Object.assign({ k: "r:" + f.cle, gr: "Restreint" }, f)), liste: R.liste, nonInscrits: R.nonInscrits, votes: R.votes, anonymes: false, brigades: false };
     if (groupeVu === "tous" && R) {
@@ -726,8 +740,9 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
       + (periode === "perso" ? '<span class="tdb-dates"><label>du <input type="date" id="tdbDu" value="' + P.a + '" max="' + D.auj + '"></label> <label>au <input type="date" id="tdbAu" value="' + P.b + '" max="' + D.auj + '"></label></span>' : "")
       + '<label class="tdb-per">Comparer à <select id="tdbCmp">' + COMPARER.map(x => '<option value="' + x[0] + '"' + (x[0] === cmp ? " selected" : "") + ">" + x[1] + "</option>").join("") + "</select></label>"
       + (cmp === "perso" ? '<span class="tdb-dates"><label>du <input type="date" id="tdbCdu" value="' + (cdu || "") + '" max="' + D.auj + '"></label> <label>au <input type="date" id="tdbCau" value="' + (cau || "") + '" max="' + D.auj + '"></label></span>' : "")
+      + (aMoi() ? '<label class="tdb-case tdb-moi" title="Décochée : votre fiche, votre vote et votre nom dans la liste sont sortis des statistiques. Les compteurs sans nom du journal (appareils non identifiés, heures de connexion) gardent vos visites."><input type="checkbox" id="tdbMoi"' + (avecMoi ? " checked" : "") + "> Compter mon profil</label>" : "")
       + "</div>"
-      + '<p class="tdb-cmp">' + (P.a === P.b ? jourSem(P.a) + " " + date(P.a) : "du " + date(P.a) + " au " + date(P.b)) + " · " + pl(P.n, "jour", "jours") + (P.avant ? " · comparé au " + plage(P.avant) : cmp !== "aucune" && periode === "tout" && cmp !== "perso" ? " · pas de comparaison « depuis le début »" : cmp === "perso" ? " · choisissez les dates de comparaison" : "") + "</p>"
+      + '<p class="tdb-cmp">' + (P.a === P.b ? jourSem(P.a) + " " + date(P.a) : "du " + date(P.a) + " au " + date(P.b)) + " · " + pl(P.n, "jour", "jours") + (P.avant ? " · comparé au " + plage(P.avant) : cmp !== "aucune" && periode === "tout" && cmp !== "perso" ? " · pas de comparaison « depuis le début »" : cmp === "perso" ? " · choisissez les dates de comparaison" : "") + (aMoi() ? (avecMoi ? " · votre profil compté" : " · sans votre profil") : "") + "</p>"
       + "%%SOMMAIRE%%</div>";
 
     // Bulletin du lot : la période en une phrase.
@@ -863,7 +878,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     const GJ = journal ? Object.fromEntries(JA.filter(x => dans(x.d, P)).map(x => [x.d, x.hs])) : null;
     if (!source || (source === "connexions" && !GJ)) source = GJ && Object.keys(GJ).length ? "connexions" : "concours";
     const GC = Object.fromEntries(jours.map(d => [d, grilleC[d] || new Array(24).fill(0)]));
-    s += sec("🔥", "Quand vient-on ?", (source === "connexions" ? "Appareils connectés à chaque heure (une fois par heure et par jour), sans nom, heure de Paris, tous groupes confondus." : "Actions du concours du groupe par heure (lancements, réponses, tentatives, enquête), sans nom, heure de Paris.") + " Un jour se choisit d'un clic sur sa date.",
+    s += sec("🔥", "Quand vient-on ?", (source === "connexions" ? "Appareils connectés à chaque heure (une fois par heure et par jour), sans nom, heure de Paris, tous groupes confondus" + (avecMoi || !aMoi() ? "." : " ; vos propres connexions y restent (compteur sans nom).") : "Actions du concours du groupe par heure (lancements, réponses, tentatives, enquête), sans nom, heure de Paris.") + " Un jour se choisit d'un clic sur sa date.",
       (GJ ? seg("data-src", [["connexions", "Connexions"], ["concours", "Concours"]], source, "Source") : "")
       + chaleur(source === "connexions" ? GJ : GC, source === "connexions" ? "présences" : "actions"), i++, "chaleur");
 
@@ -928,6 +943,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     brancher("tdbCherche", "input", x => { cherche = x.value; filtrerTable(); });
     brancher("tdbBrig", "change", x => { brigF = x.value; filtrerTable(); });
     brancher("tdbActifs", "change", x => { actifsSeul = x.checked; filtrerTable(); });
+    brancher("tdbMoi", "change", x => { avecMoi = x.checked; refaire(); });
     racine.querySelectorAll("[data-gr]").forEach(b => b.addEventListener("click", () => { groupeVu = b.getAttribute("data-gr"); refaire(); }));
     racine.querySelectorAll("[data-src]").forEach(b => b.addEventListener("click", () => { source = b.getAttribute("data-src"); refaire(); }));
     racine.querySelectorAll("[data-mv]").forEach(b => b.addEventListener("click", () => { modVue = b.getAttribute("data-mv"); refaire(); }));
