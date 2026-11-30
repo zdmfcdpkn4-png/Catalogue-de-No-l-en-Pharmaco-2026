@@ -98,26 +98,34 @@ function connexions(journal, carte) {
   return P;
 }
 const unir = (A, B) => { const O = Object.assign({}, A); for (const [d, x] of Object.entries(B || {})) O[d] = O[d] ? [O[d][0] + x[0], MODULES.filter(m => O[d][1].includes(m) || x[1].includes(m)), [...new Set((O[d][2] + x[2]).split(''))].join('')] : x; return O; };
-function groupe(joueurs, noms, votes, cx) {
+// Administrateur (an : son nom de liste normalisé) : sa fiche est marquée (admin), avec l'heure de son vote (va) et sa
+// présence dans la liste (la), pour que la page puisse le sortir des statistiques (case « Compter mon profil »).
+function groupe(joueurs, noms, votes, cx, an) {
   const F = Object.keys(joueurs).map(cle => fiche(cle, joueurs[cle] || {}, cx(cle)));
+  if (an) F.forEach(f => { if (f.liste && norm(f.nom.trim()) === an) f.admin = true; });
   const pris = new Set(F.filter(f => f.liste).map(f => norm(f.nom)));
   const N = (noms || []).filter(x => typeof x === 'string');
+  // Vote : rangé sous le nom choisi dans la liste (api/votes.js) ; repéré par sa clé ou par le nom qu'il porte.
+  const vA = an ? Object.entries(votes || {}).find(([k, v]) => v && (k === an || (typeof v.p === 'string' && norm(v.p.trim()) === an))) : null;
+  const va = vA && Number.isFinite(vA[1].t) ? vA[1].t : null;
   return {
     liste: N.length, joueurs: F,
     nonInscrits: N.filter(x => !pris.has(norm(x))).sort((a, b) => a.localeCompare(b, 'fr')),
     votes: Object.values(votes || {}).map(v => v && v.t).filter(Number.isFinite),
+    va, la: Boolean(an) && N.some(x => norm(x.trim()) === an),
   };
 }
 
-function calculer({ joueurs, liste, votes, journal, restreint, joueursR, votesR }, auj) {
+function calculer({ joueurs, liste, votes, journal, restreint, joueursR, votesR, admin }, auj) {
+  const an = admin ? norm(String(admin).trim()) : '';
   const J = connexions(journal, 'j'), Jr = connexions(journal, 'r');
-  const sortie = { auj, journal: { allume: journalAllume() }, groupes: { principal: groupe(joueurs, liste, votes, cle => J[cle]) } };
+  const sortie = { auj, journal: { allume: journalAllume() }, groupes: { principal: groupe(joueurs, liste, votes, cle => J[cle], an) } };
   // Groupe restreint : ses fiches, plus celles de la liste principale qui y comptent aussi (même fiche, comme api/enigme.js).
   if (restreint) {
     const aussi = c => Boolean(joueurs[c].l) && restreint.aussi.some(x => norm(x) === norm(joueurs[c].l));
     const F = Object.assign({}, joueursR);
     for (const c of Object.keys(joueurs)) if (aussi(c) && !F[c]) F[c] = joueurs[c];
-    const G = groupe(F, restreint.noms.concat(restreint.aussi), votesR, cle => (joueursR[cle] ? Jr[cle] : unir(J[cle], Jr[cle])));
+    const G = groupe(F, restreint.noms.concat(restreint.aussi), votesR, cle => (joueursR[cle] ? Jr[cle] : unir(J[cle], Jr[cle])), an);
     G.joueurs.forEach(f => { f.b = null; f.aussi = !joueursR[f.cle] || undefined; }); // pas de brigade dans ce groupe
     G.aussi = restreint.aussi.length; // noms de la liste principale comptés dans les deux listes
     sortie.groupes.restreint = G;
@@ -245,7 +253,7 @@ async function handler(req, res) {
     const moi = (J || {})[norm(pseudo)] || (carteP === 'r' ? (JR || {})[norm(pseudo)] : null);
     if (!moi || typeof moi.l !== 'string' || norm(moi.l.trim()) !== norm(admin)) return res.status(403).json({ error: 'profil' });
     const noms = L && Array.isArray(L.noms) ? L.noms : [];
-    return res.status(200).json(calculer({ joueurs: J || {}, liste: noms, votes: V || {}, journal: F, restreint: G, joueursR: JR || {}, votesR: VR || {} }, PARIS.format(handler.maintenant())));
+    return res.status(200).json(calculer({ joueurs: J || {}, liste: noms, votes: V || {}, journal: F, restreint: G, joueursR: JR || {}, votesR: VR || {}, admin }, PARIS.format(handler.maintenant())));
   } catch (e) {
     console.error('stats', e);
     return res.status(500).json({ error: 'serveur' });
