@@ -10,7 +10,7 @@
    Les dates sont celles du champ « ouvre » de PAGES dans menu.js : les garder accordées. Une pièce sans pancarte dans le
    menu (date passée, pancarte retirée, pièce masquée pour le groupe restreint) n'a pas de minuterie. */
 (() => {
-  const OUVRE = { sapin: "2026-12-01T00:00", pharmacogames: "2026-12-01T00:00", enquete: "2026-12-03T00:00", vote: "2026-12-03T00:00" };
+  const OUVRE = { sapin: "2026-12-01T00:00", pharmacogames: "2026-12-01T00:00", enquete: "2026-12-03T00:00", vote: "2026-12-04T00:00" };
   // Pancartes de menu.js (champ « pancarte »), redessinées le temps du rattrapage ; ruban : la rubalise de la pièce Enquête.
   const PANCARTE = { sapin: "En quarantaine", pharmacogames: "En attente de libération", enquete: "Dossier sous scellé", vote: "Jury sous hotte" };
   const RUBAN = { enquete: true };
