@@ -1,6 +1,7 @@
 // Tableau de bord de fréquentation : réservé à l'administration (code ADMIN_CODE, vérifié ici à chaque demande).
 // Deux usages :
-//  1. Lecture des statistiques ({ admin, action: 'stats' }) : données détaillées par jour, filtrées par période et par
+//  1. Lecture des statistiques ({ admin, action: 'stats', profil: { code, prenom } }) : code d'administration et profil de
+//     l'administrateur connecté (variable ADMIN_JOUEUR : son nom dans la liste), vérifiés ici. Données détaillées par jour, filtrées par période et par
 //     groupe dans la page, à partir de ce que le magasin garde déjà (enigme.json : fiches et parties ; participants.json : la
 //     liste ; votes.json : le palmarès ; groupe restreint s'il est configuré : restreint.json, enigme-restreint.json,
 //     votes-restreint.json), et du journal des connexions s'il est allumé. Rien n'est écrit. Les statistiques nominatives
@@ -221,10 +222,19 @@ async function handler(req, res) {
     }
   }
 
-  // Lecture : code d'administration exigé, rien d'autre ne l'ouvre.
+  // Lecture : code d'administration ET profil de l'administrateur connecté (décision du 30 novembre). Le profil est la fiche
+  // du joueur mémorisé sur l'appareil ({ code, prenom } d'enigme.js) ; son nom de liste doit être celui de la variable
+  // ADMIN_JOUEUR (jamais dans le dépôt). Le code reste exigé : se connecter à une fiche ne prouve pas l'identité.
   if (!process.env.ADMIN_CODE || !stockage()) return res.status(503).json({ error: 'indisponible' });
   if (!codeOk(b.admin, process.env.ADMIN_CODE)) return res.status(401).json({ error: 'code' });
   if (b.action !== 'stats') return res.status(400).json({ error: 'action' });
+  const admin = String(process.env.ADMIN_JOUEUR || '').trim();
+  if (!admin) return res.status(503).json({ error: 'profil-config' });
+  const pr = b.profil && typeof b.profil === 'object' ? b.profil : {};
+  const pseudo = typeof pr.prenom === 'string' ? pr.prenom.trim().replace(/’/g, "'") : '';
+  if (pseudo.length < 2 || pseudo.length > 24 || !PRENOM.test(pseudo)) return res.status(403).json({ error: 'profil' });
+  const carteP = codeOk(pr.code, process.env.VOTE_CODE) ? 'j' : (await Restreint.duCode(pr.code)) ? 'r' : null;
+  if (!carteP) return res.status(403).json({ error: 'profil' });
   try {
     const lu = (nom, defaut) => lireJson(nom, defaut).then(x => x.o, () => defaut);
     const [J, L, V, F, G] = await Promise.all([
@@ -232,6 +242,8 @@ async function handler(req, res) {
     ]);
     // Groupe restreint : ses deux fichiers ne sont lus que s'il est configuré.
     const [JR, VR] = G ? await Promise.all([lu(Restreint.FILE_JOUEURS, {}), lu(Restreint.FILE_VOTES, {})]) : [{}, {}];
+    const moi = (J || {})[norm(pseudo)] || (carteP === 'r' ? (JR || {})[norm(pseudo)] : null);
+    if (!moi || typeof moi.l !== 'string' || norm(moi.l.trim()) !== norm(admin)) return res.status(403).json({ error: 'profil' });
     const noms = L && Array.isArray(L.noms) ? L.noms : [];
     return res.status(200).json(calculer({ joueurs: J || {}, liste: noms, votes: V || {}, journal: F, restreint: G, joueursR: JR || {}, votesR: VR || {} }, PARIS.format(handler.maintenant())));
   } catch (e) {
