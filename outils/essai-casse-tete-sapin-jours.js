@@ -72,8 +72,8 @@ const grille = id => CT.GRILLES.find(g => g.id === id);
     const ordre = await page.evaluate(() => { const p = document.querySelector('#avPanel'), k = [...p.children]; const i = s => k.findIndex(e => e.matches(s) || e.querySelector(s)); return { tk: i('.ap-tk'), bo: i('.ap-bo'), ct: i('.ct-sapin'), n: k.length }; });
     ok(ordre.tk >= 0 && ordre.ct === ordre.n - 1 && (ordre.bo < 0 || ordre.bo < ordre.ct), 'ticket en tête, casse-tête en dernier, après le booster (' + JSON.stringify(ordre) + ')');
     const bo = await page.evaluate(() => { const b = document.querySelector('#avPanel [data-bo]'); if (!b) return null; const r = b.getBoundingClientRect(); b.scrollIntoView({ block: 'center' }); const q = b.getBoundingClientRect(); const e = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return { visible: r.width > 0 && r.height > 0, dessus: !!e && b.contains(e), quoi: e ? e.tagName + '.' + e.className : null, r: [Math.round(q.top), Math.round(q.height)] }; });
-    if (groupe) ok(!bo || !bo.visible, 'groupe restreint : pas de booster, le casse-tête est là');
-    else { // Playwright fait défiler jusqu'au bouton et vérifie qu'il recevrait le toucher (visible, stable, non recouvert), sans cliquer.
+    { // groupe restreint compris : depuis son enquête individuelle (30 novembre), le booster lui est ouvert aussi
+      // Playwright fait défiler jusqu'au bouton et vérifie qu'il recevrait le toucher (visible, stable, non recouvert), sans cliquer.
       let touchable = false; try { await page.click('#avPanel [data-bo]', { trial: true, timeout: 3000 }); touchable = true; } catch (e) {}
       ok(bo && bo.visible && touchable, 'booster visible et touchable, rien ne le recouvre'); }
     ok(await page.$eval('#avPanel .ct-regles', e => !e.open && /Règles/.test(e.querySelector('summary').textContent)), 'règles repliées par défaut');
