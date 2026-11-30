@@ -7,6 +7,7 @@
      4. le coupable est le seul suspect qui se trouve dans la même pièce que la victime.
    Module autonome, sans dépendance, chargé à la demande :
      PharmacoCasseTete.monter(element, { grilles, verifier, onFin, cle }) rend une fonction d'arrêt.
+   - regles : false pour des règles repliées tant que le joueur ne les a pas ouvertes (dépliées par défaut) ;
    - grilles : liste de grilles (par défaut GRILLES ci-dessous) ;
    - verifier(grille, pose) : facultatif, peut être asynchrone ; rend { ok, coupable, faux, complet }. Par défaut la page
      contrôle elle-même (NOYAU.controler). Pour une épreuve classée, le serveur prendra cette place : la page lui envoie la
@@ -681,7 +682,7 @@
         + (grilles.length > 1 ? '<div class="ct-onglets" role="tablist" aria-label="Grilles">' + onglets + "</div>" : "")
         + '<div id="ct-panneau"' + (grilles.length > 1 ? ' role="tabpanel" aria-labelledby="ct-tab-' + gi + '"' : "") + ">"
         + '<p class="ct-recit">' + fr(g.recit || "") + "</p>"
-        + '<details' + (memo.regles === false ? "" : " open") + ' class="ct-regles"><summary>Règles</summary><ol>'
+        + '<details' + (memo.regles === false || (memo.regles === undefined && opts.regles === false) ? "" : " open") + ' class="ct-regles"><summary>Règles</summary><ol>'
         + "<li>Un seul personnage par ligne et par colonne.</li>"
         + "<li>Un personnage se tient toujours sur une case libre : jamais sur un meuble ni un objet.</li>" + "<li>Le nord est en haut.</li>"
         + "<li>Le coupable est seul avec la victime dans sa pièce.</li></ol></details>"

@@ -76,6 +76,7 @@ const grille = id => CT.GRILLES.find(g => g.id === id);
     else { // Playwright fait défiler jusqu'au bouton et vérifie qu'il recevrait le toucher (visible, stable, non recouvert), sans cliquer.
       let touchable = false; try { await page.click('#avPanel [data-bo]', { trial: true, timeout: 3000 }); touchable = true; } catch (e) {}
       ok(bo && bo.visible && touchable, 'booster visible et touchable, rien ne le recouvre'); }
+    ok(await page.$eval('#avPanel .ct-regles', e => !e.open && /Règles/.test(e.querySelector('summary').textContent)), 'règles repliées par défaut');
     ok(await page.$eval('#avPanel .ct-sapin', (e, j) => e.dataset.jour === String(j) && e.getAttribute('aria-label').includes(j + ' décembre'), jour), 'séance étiquetée au ' + jour + ' décembre');
     const onglets = await page.$$eval('#avPanel .ct-onglets [role="tab"]', l => l.map(x => x.textContent));
     const ge = grille(S.essai);
