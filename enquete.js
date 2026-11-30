@@ -25,6 +25,10 @@
    appareil (localStorage) : arrivée des cartes reçues à la première vue du classeur, coup de tampon sur une carte
    nouvellement éliminée ; aucune avec prefers-reduced-motion. Le jour courant vient de
    `enquete.jour`, sinon de l'option `jour()`, sinon du jour de la dernière énigme ouverte ou close.
+   Mode individuel (`enquete.solo`, groupe restreint) : chaque joueur est sa propre équipe. La page ne parle alors ni de
+   brigade, ni de majorité, ni de concertation : formules à la deuxième personne, primes « au premier joueur juste », pas de
+   classement des brigades, pas de décompte des tampons (ce sont les siens), pas de notice en BD (ses cases parlent de
+   brigade). Rien ne change hors de ce mode.
    Dé d'aide : `de` (1 à 6) sur une énigme, le même pour toute la brigade ; à 3 ou plus, `aide: {forme, texte, cle}`.
    Formes : clair, miroir (retourné ici par CSS), envers, morse (table repliable), decalage (`cle` rangs) ; toute autre
    forme s'affiche telle quelle.
@@ -242,6 +246,11 @@ button.enq-v{cursor:zoom-in}
     const cacher = () => { el.hidden = true; el.replaceChildren(); if (el._muet) el._muet(); };
     const saisie = {}, confirme = {}, erreur = {};
     const peut = () => (opts.peutRepondre ? Boolean(opts.peutRepondre()) : true);
+    const solo = () => Boolean(Q && Q.solo);
+    const nomBloc = el.getAttribute("aria-label");
+    // Refus du serveur : en mode individuel, les mêmes messages sans brigade ni membre.
+    const REFUS_SOLO = { profil: "Il faut une fiche d'identification pour répondre.", deja: "Votre réponse est déjà déposée : une seule par énigme.", code: "Code refusé." };
+    const refus = c => (solo() && REFUS_SOLO[c]) || REFUS[c];
 
     const genre = e => (e.quete ? "Quête secondaire" : e.elimine ? "Carte éliminée" : e.libre ? "Rien de neuf au dossier" : e.k > 21 ? "Pièce à conviction" : "Indice");
     const revelation = e => (e.revelation
@@ -252,7 +261,7 @@ button.enq-v{cursor:zoom-in}
     const de = e => {
       if (!Number.isInteger(e.de) || e.de < 1 || e.de > 6) return "";
       let s = '<p class="enq-de"><i role="img" aria-label="Dé : ' + e.de + '">' + [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => "<u" + (POINTS[e.de].includes(i) ? ' class="p"' : "") + "></u>").join("")
-        + "</i><span><small>Le dé de la brigade</small>" + e.de + " : " + NIVEAU[e.de] + ".</span></p>";
+        + "</i><span><small>" + (solo() ? "Votre dé" : "Le dé de la brigade") + "</small>" + e.de + " : " + NIVEAU[e.de] + ".</span></p>";
       const a = e.aide;
       if (!a || typeof a.texte !== "string" || !a.texte) return s;
       const cle = Number.isInteger(a.cle) && a.cle > 0 ? a.cle : 1;
@@ -286,7 +295,9 @@ button.enq-v{cursor:zoom-in}
       }
       if (erreur[e.k]) s += '<p class="enq-err" role="alert">' + fr(erreur[e.k]) + "</p>";
       if (confirme[e.k]) {
-        s += (e.quete
+        s += (solo()
+          ? '<p class="enq-warn" role="alert">' + (e.quete ? "Une seule hypothèse, définitive." : "Une seule réponse, définitive.") + "</p>"
+          : e.quete
           ? '<p class="enq-warn" role="alert">Une seule hypothèse, définitive. L\'hypothèse majoritaire de la brigade compte : concertez-vous d\'abord.</p>'
           : '<p class="enq-warn" role="alert">Une seule réponse, définitive. La réponse majoritaire de la brigade compte : concertez-vous d\'abord.</p>')
           + '<div class="enq-b"><button type="button" data-envoi="' + e.k + '"' + (occupe ? " disabled" : "") + ">" + (e.quete ? "Je confirme, je verrouille" : "Je confirme, je dépose") + '</button><button type="button" class="sec" data-non="' + e.k + '">Pas maintenant</button></div>';
@@ -300,10 +311,14 @@ button.enq-v{cursor:zoom-in}
       const finale = e.k > 21 && !e.quete;
       let s = '<li class="enq-e" data-k="' + e.k + '"><h5><small>' + (e.quete ? (e.saisie === "trio" ? "Hypothèse finale" : "Quête secondaire") + (e.etat !== "close" && dateDe(e.ferme) ? " · jusqu'au " + dateDe(e.ferme) : "") : (finale ? "Dénouement" : "Énigme " + e.k) + (dateDe(e.jour) ? " · " + dateDe(e.jour) : "")) + "</small>" + fr(e.titre || "") + "</h5>";
       if (e.enonce) s += "<p>" + nl(e.enonce) + "</p>";
-      if (e.quete && e.etat !== "close" && (e.pts || e.prime)) s += '<p class="enq-bar">' + (e.pts ? pl(e.pts, "point", "points") + " pour une hypothèse juste" + (e.prime ? ", plus " + e.prime + " à la première brigade juste" : "") : e.prime + " points à la première brigade juste") + ".</p>";
+      if (e.quete && e.etat !== "close" && (e.pts || e.prime)) s += '<p class="enq-bar">' + (e.pts ? pl(e.pts, "point", "points") + " pour une hypothèse juste" + (e.prime ? ", plus " + e.prime + (solo() ? " au premier joueur juste" : " à la première brigade juste") : "") : e.prime + (solo() ? " points au premier joueur juste" : " points à la première brigade juste")) + ".</p>";
       if (e.etat !== "close") s += de(e);
       if (e.etat === "close") {
-        s += e.quete && !e.resolue
+        s += solo()
+          ? (e.resolue
+            ? '<p class="enq-etat ok">' + (e.quete ? "Hypothèse juste." : "Énigme résolue.") + (e.quete && e.prime ? (e.premiere ? " Premier joueur juste : +" + pl(e.prime, "point", "points") + "." : " Un autre joueur a été plus rapide : pas de prime.") : "") + "</p>"
+            : '<p class="enq-etat ko">' + (e.quete ? (e.repondu ? "Hypothèse fausse" : "Aucune hypothèse") : (e.repondu ? "Réponse fausse" : "Aucune réponse")) + " : pas de point.</p>")
+          : e.quete && !e.resolue
           ? '<p class="enq-etat ko">Hypothèse non retenue : hypothèse majoritaire fausse ou aucune hypothèse. Pas de point.</p>'
           : e.resolue
           ? '<p class="enq-etat ok">' + (e.quete ? "Hypothèse juste." : "Énigme acquise par la brigade.") + (e.quete && e.prime ? (e.premiere ? " Première brigade : +" + pl(e.prime, "point", "points") + "." : " Une autre brigade a été plus rapide : pas de prime.") : "") + (e.repondu ? (e.quete ? (e.juste ? " La vôtre aussi." : " La vôtre ne l'était pas.") : (e.juste ? " Votre réponse était juste." : " Votre réponse ne l'était pas.")) : "") + "</p>"
@@ -313,7 +328,7 @@ button.enq-v{cursor:zoom-in}
         const nomDe = x => { const f = (Q.fiches || []).find(y => y.id === x); return f ? f.nom : String(x); };
         const lu = Array.isArray(e.reponse) ? e.reponse.map(nomDe).join(" · ") : Array.isArray(e.options) && Number.isInteger(e.reponse) ? e.options[e.reponse] : e.reponse;
         s += '<p class="enq-etat">' + (e.quete ? "Votre hypothèse est verrouillée" : "Votre réponse est déposée et scellée") + (e.reponse !== undefined && e.reponse !== null ? " : «\u00A0" + fr(lu) + "\u00A0»" : "") + ". "
-          + (Number.isInteger(e.deposes) ? (e.quete ? pl(e.deposes, "hypothèse verrouillée", "hypothèses verrouillées") : pl(e.deposes, "réponse déposée", "réponses déposées")) + " dans la brigade. " : "") + "Résultat à la clôture" + (cloture(e) ? ", le " + cloture(e) : "") + ".</p>";
+          + (Number.isInteger(e.deposes) && !solo() ? (e.quete ? pl(e.deposes, "hypothèse verrouillée", "hypothèses verrouillées") : pl(e.deposes, "réponse déposée", "réponses déposées")) + " dans la brigade. " : "") + "Résultat à la clôture" + (cloture(e) ? ", le " + cloture(e) : "") + ".</p>";
         // « Lors de la réponse » : proposer de reporter la déduction dans l'album, sur la carte désignée si elle est reconnue.
         if (!e.quete && peutTamponner()) {
           const f = typeof lu === "string" ? (Q.fiches || []).find(y => y.nom === lu.trim()) : null;
@@ -321,7 +336,7 @@ button.enq-v{cursor:zoom-in}
           else s += '<p class="enq-next">Reportez votre déduction dans l\'album : touchez une carte pour la tamponner.</p>';
         }
       } else if (!peut()) {
-        s += '<p class="enq-etat">Pour répondre, il faut votre fiche d\'identification et votre brigade.</p>'
+        s += '<p class="enq-etat">Pour répondre, il faut votre fiche d\'identification' + (solo() ? "" : " et votre brigade") + ".</p>"
           + (opts.identifier ? '<div class="enq-b"><button type="button" data-fiche="1">Créer ma fiche</button></div>' : "");
       } else s += formulaire(e);
       return s + "</li>";
@@ -343,7 +358,7 @@ button.enq-v{cursor:zoom-in}
     const trioConnu = () => { const e = (Q.enigmes || []).find(x => x.saisie === "trio" && x.etat === "close" && Array.isArray(x.trio)); return e ? e.trio : null; };
     const peutTamponner = () => Boolean(opts.tamponner) && peut() && !Q.denouement;
     const tampon = id => (Q.tampons && Q.tampons[id]) || {};
-    const decompte = id => { const t = tampon(id), L = []; if (t.h) L.push(t.h + " hors de cause"); if (t.c) L.push(pl(t.c, "coupable", "coupables")); return L.join(" · "); };
+    const decompte = id => { const t = tampon(id), L = []; if (solo()) return ""; /* en individuel, ce ne serait que son propre tampon */ if (t.h) L.push(t.h + " hors de cause"); if (t.c) L.push(pl(t.c, "coupable", "coupables")); return L.join(" · "); };
     const verdict = (id, hors, trio) => {
       const m = tampon(id).moi;
       if (m !== "h" && m !== "c") return null;
@@ -364,6 +379,7 @@ button.enq-v{cursor:zoom-in}
       scellee: "L'album n'est pas encore ouvert à votre brigade.",
       close: "Le dossier est clos : les tampons sont figés.",
     };
+    const REFUS_TP_SOLO = { profil: "Il faut une fiche d'identification pour tamponner.", scellee: "L'album n'est pas encore ouvert." };
     let majZoom = null;
     const poser = async (id, t) => {
       if (occupeTp || !opts.tamponner) return;
@@ -372,7 +388,7 @@ button.enq-v{cursor:zoom-in}
       try { r = await opts.tamponner(id, tampon(id).moi === t ? null : t); } catch (e) { r = { status: 0, j: {} }; }
       occupeTp = false;
       const j = (r && r.j) || {};
-      erreurTp = r && r.status === 200 ? "" : REFUS_TP[j.error] || "Le serveur ne répond pas : rien n'a changé, réessayez.";
+      erreurTp = r && r.status === 200 ? "" : (solo() && REFUS_TP_SOLO[j.error]) || REFUS_TP[j.error] || "Le serveur ne répond pas : rien n'a changé, réessayez.";
       if (j.enquete) Q = j.enquete;
       rendre();
       if (majZoom) majZoom();
@@ -563,24 +579,27 @@ button.enq-v{cursor:zoom-in}
         s += '<section class="enq-sec enq-am" aria-live="polite">' + une(A[0]) + "</section>";
         if (A.length > 1) s += '<section class="enq-sec"><details><summary>' + pl(A.length - 1, "message précédent", "messages précédents") + "</summary>" + A.slice(1).map(a => '<div style="margin-top:10px">' + une(a) + "</div>").join("") + "</details></section>";
       }
-      if (commence) s += '<p class="enq-pts" role="status">Votre brigade : ' + pl(Q.points || 0, "point", "points") + " sur " + max + ". La réponse majoritaire compte.</p>";
+      if (commence) s += '<p class="enq-pts" role="status">' + (solo() ? "Vos points d'enquête : " : "Votre brigade : ") + pl(Q.points || 0, "point", "points") + " sur " + max + "." + (solo() ? "" : " La réponse majoritaire compte.") + "</p>";
       if (enJeu) s += '<section class="enq-sec" aria-labelledby="enqT1"><h4 id="enqT1">' + (aFaire.length ? pl(aFaire.length, "énigme à résoudre", "énigmes à résoudre") : "Aucune énigme à résoudre pour l'instant") + "</h4>"
         + (aFaire.length ? '<ol class="enq-l">' + aFaire.map(carte).join("") + "</ol>" : "")
         + (aVenir.length ? '<p class="enq-next">Prochaine énigme' + (dateDe(aVenir[0].jour) ? " le " + dateDe(aVenir[0].jour) : " bientôt") + ", ouverte trois jours.</p>" : "") + "</section>";
       if (scellees.length) s += '<section class="enq-sec" aria-labelledby="enqT6"><h4 id="enqT6">' + pl(scellees.length, "réponse scellée", "réponses scellées") + '</h4><ol class="enq-l">' + scellees.map(carte).join("") + "</ol></section>";
-      if (enJeu && Array.isArray(Q.fiches) && Q.fiches.length) s += '<section class="enq-sec" aria-labelledby="enqT2"><h4 id="enqT2">' + (album() ? "Album de la brigade" : "Fiche de suivi de la brigade") + "</h4>" + suivi() + "</section>";
+      if (enJeu && Array.isArray(Q.fiches) && Q.fiches.length) s += '<section class="enq-sec" aria-labelledby="enqT2"><h4 id="enqT2">' + (solo() ? (album() ? "Votre album" : "Votre fiche de suivi") : album() ? "Album de la brigade" : "Fiche de suivi de la brigade") + "</h4>" + suivi() + "</section>";
       if (indices.length) s += '<section class="enq-sec" aria-labelledby="enqT3"><h4 id="enqT3">Carnet d\'indices</h4><ol class="enq-ind">' + indices.map(e => "<li>" + nl(e.revelation) + "</li>").join("") + "</ol></section>";
       if (closes.length) s += '<section class="enq-sec"><details><summary>' + pl(closes.length, "énigme close", "énigmes closes") + '</summary><ol class="enq-l" style="margin-top:10px">' + closes.map(carte).join("") + "</ol></details></section>";
       if (enJeu && Q.denouement) s += '<section class="enq-sec" aria-labelledby="enqT4"><h4 id="enqT4">Dénouement</h4><p style="margin:0;line-height:1.5">' + nl(Q.denouement) + "</p></section>";
-      if (commence && Array.isArray(Q.classement) && Q.classement.length) {
+      if (commence && !solo() && Array.isArray(Q.classement) && Q.classement.length) {
         const C = Q.classement.slice().sort((a, b) => b.points - a.points || a.b - b.b);
         s += '<section class="enq-sec" aria-labelledby="enqT5"><h4 id="enqT5">Les brigades à l\'enquête</h4><ol class="enq-cl">' + C.map(x =>
           "<li" + (x.b === moi ? ' class="me"' : "") + "><span>" + h(opts.brigade ? opts.brigade(x.b) : "Brigade " + (x.b + 1)) + "</span><b>" + pl(x.points, "point", "points") + "</b></li>").join("")
           + '</ol><p class="enq-next">Seules les énigmes closes comptent ici.</p></section>';
       }
       el.className = "enq"; el.hidden = false; corps.innerHTML = s;
+      if (nomBloc !== null) el.setAttribute("aria-label", solo() ? "L'enquête" : nomBloc); // la section de enigme.js s'appelle « L'enquête des brigades »
       poserMusique(); poserOuverture(); poserFilm();
       if (!corps.isConnected) { notice.open = true; el.replaceChildren(notice, corps); }
+      // En individuel, la notice sort de la page (ses textes alternatifs parlent de brigade), au lieu d'y rester masquée.
+      if (solo()) notice.remove(); else if (!notice.isConnected) el.prepend(notice);
       notice.hidden = !enJeu;
       animer();
       if (repere) { const f = el.querySelector(repere); if (f) f.focus({ preventScroll: true }); }
@@ -689,7 +708,7 @@ button.enq-v{cursor:zoom-in}
         occupe = false; delete confirme[k];
         const j = (r && r.j) || {};
         if (r && r.status === 200) { delete saisie[k]; erreur[k] = ""; }
-        else erreur[k] = REFUS[j.error] || "Le serveur ne répond pas : votre essai n'est pas compté, réessayez.";
+        else erreur[k] = refus(j.error) || "Le serveur ne répond pas : votre essai n'est pas compté, réessayez.";
         if (j.enquete) Q = j.enquete;
         rendre();
       }

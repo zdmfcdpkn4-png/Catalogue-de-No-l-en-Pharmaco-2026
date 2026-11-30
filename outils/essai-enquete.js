@@ -391,6 +391,75 @@ const ok = (cond, texte) => { console.log((cond ? 'OK   ' : 'ECHEC ') + texte); 
   ok(await page.locator('.enq-zoom [data-tp]').count() === 0 && await page.locator('#zT [data-tp]').count() === 0, 'relecture : aucun bouton de tampon, ni dans l\'album ni en grand');
   await page.keyboard.press('Escape');
   await page.evaluate(() => document.getElementById('zT').remove());
+  // Mode individuel (enquete.solo, groupe restreint) : le joueur est sa propre équipe ; aucun mot de brigade, de majorité,
+  // de concertation ni de membre ; pas de classement des brigades, pas de décompte des tampons, pas de notice en BD.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => {
+    const z = document.createElement('section'); z.id = 'zS'; z.setAttribute('aria-label', "L'enquête des brigades"); document.body.prepend(z);
+    const cats = ['Personnages', 'Lieux', 'Objets'], fiches = [];
+    cats.forEach((cat, c) => { for (let i = 1; i <= 6; i++) fiches.push({ id: 's' + c + i, cat, nom: cat.slice(0, -1) + ' factice ' + i, vue: 1 }); });
+    const c = (k, x) => Object.assign({ k, jour: 3 + k, etat: 'close', titre: 'Factice ' + k, enonce: 'Énoncé factice.', saisie: 'texte', deposes: 1 }, x);
+    const Q = { solo: true, titre: 'Affaire factice', points: 4, max: 40, jour: 12, fiches, tampons: { s02: { h: 1, moi: 'h' } },
+      classement: [{ b: 0, points: 9 }, { b: 1, points: 2 }],
+      enigmes: [
+        c(1, { repondu: true, juste: true, resolue: true, revelation: 'Personnage factice 1 est hors de cause.', elimine: 's01' }),
+        c(2, { repondu: true, juste: false, resolue: false, attente: '2026-12-13' }),
+        c(3, { repondu: false, resolue: false, deposes: 0, revelation: 'Indice factice.' }),
+        c(30, { quete: true, prime: 2, pts: 5, repondu: true, juste: true, resolue: true, premiere: true, revelation: 'Révélation factice de quête.' }),
+        c(31, { quete: true, saisie: 'trio', prime: 3, repondu: true, juste: true, resolue: true, premiere: false, trio: ['s02', 's12', 's22'] }),
+        { k: 5, jour: 11, etat: 'ouverte', titre: 'Factice 5', enonce: 'Énoncé factice.', saisie: 'texte', repondu: true, reponse: 'essai', deposes: 1, de: 4 },
+        { k: 6, jour: 12, etat: 'ouverte', titre: 'Factice 6', enonce: 'Énoncé factice.', saisie: 'choix', options: ['A', 'B'], repondu: false, deposes: 0 },
+        { k: 32, jour: 12, etat: 'ouverte', quete: true, prime: 2, pts: 5, ferme: '2026-12-24', titre: 'Quête factice', enonce: 'Énoncé factice.', saisie: 'texte', repondu: false, deposes: 0 },
+        { k: 7, jour: 13, etat: 'avenir' },
+      ] };
+    window.solo = { Q, refus: null, fiche: true };
+    window.solo.bloc = window.PharmacoEnquete.monter(z, {
+      envoyer: async () => (window.solo.refus ? { status: window.solo.refus[0], j: { error: window.solo.refus[1] } } : { status: 200, j: {} }),
+      tamponner: async () => ({ status: 403, j: { error: 'scellee' } }),
+      peutRepondre: () => window.solo.fiche, identifier: () => {}, brigade: b => 'Brigade ' + (b + 1), mienne: () => 0,
+    });
+    window.solo.bloc.maj(Q);
+    z.querySelectorAll('details').forEach(d => { d.open = true; });
+  });
+  const interdit = /brigade|majorit|concert|membre/i;
+  const lu = async () => page.locator('#zS').evaluate(n => n.textContent + ' ' + [...n.querySelectorAll('[aria-label],[title],[alt]')].map(x => (x.getAttribute('aria-label') || '') + ' ' + (x.getAttribute('title') || '') + ' ' + (x.getAttribute('alt') || '')).join(' ') + ' ' + (n.getAttribute('aria-label') || ''));
+  const s1 = (await lu()).replace(/ /g, ' ');
+  ok(!interdit.test(s1), 'individuel : aucun mot de brigade, de majorité, de concertation ni de membre dans le bloc (textes et libellés)' + (interdit.test(s1) ? ' : « ' + s1.match(new RegExp('.{0,40}(' + interdit.source + ').{0,40}', 'i'))[0] + ' »' : ''));
+  ok((await page.locator('#zS').getAttribute('aria-label')) === "L'enquête" && s1.includes("Vos points d'enquête : 4 points sur 40.") && s1.includes('Votre album') && await page.locator('#zS #enqT5').count() === 0, 'individuel : « Vos points d\'enquête », « Votre album », pas de classement des brigades');
+  ok(await page.locator('#zS #enqNotice').isHidden(), 'individuel : pas de notice en BD (ses cases parlent de brigade)');
+  const zs = k => '#zS li[data-k="' + k + '"]';
+  ok((await txt(zs(1) + ' .enq-etat')) === 'Énigme résolue.' && (await txt(zs(2) + ' .enq-etat')) === 'Réponse fausse : pas de point.' && (await txt(zs(3) + ' .enq-etat')) === 'Aucune réponse : pas de point.', 'individuel : énigme résolue, réponse fausse, aucune réponse');
+  ok((await txt(zs(30) + ' .enq-etat')) === 'Hypothèse juste. Premier joueur juste : +2 points.' && (await txt(zs(31) + ' .enq-etat')) === 'Hypothèse juste. Un autre joueur a été plus rapide : pas de prime.', 'individuel : la prime se joue entre joueurs');
+  ok((await txt(zs(32) + ' .enq-bar')).includes('plus 2 au premier joueur juste'), 'individuel : prime annoncée « au premier joueur juste »');
+  const t5s = (await txt(zs(5))).replace(/ /g, ' ');
+  ok(t5s.includes('Votre réponse est déposée et scellée : « essai ». Résultat à la clôture') && !/déposées?\s+dans/.test(t5s) && (await txt(zs(5) + ' .enq-de small')) === 'Votre dé', 'individuel : réponse scellée sans décompte, « Votre dé »');
+  ok(await page.locator('#zS li[data-f="s02"] .enq-cpt').count() === 0 && (await page.locator('#zS [data-carte="s02"]').getAttribute('aria-label')).includes('votre tampon : hors de cause ?'), 'individuel : son tampon se voit, sans décompte');
+  await page.check('#zS input[name="enq6"][value="0"]');
+  await page.click('#zS [data-rep="6"]');
+  ok((await txt(zs(6) + ' .enq-warn')) === 'Une seule réponse, définitive.', 'individuel : avertissement avant le dépôt, sans majorité ni concertation');
+  await page.evaluate(() => { window.solo.refus = [409, 'deja']; });
+  await page.click('#zS [data-envoi="6"]');
+  await page.waitForSelector(zs(6) + ' .enq-err');
+  ok((await txt(zs(6) + ' .enq-err')) === 'Votre réponse est déjà déposée : une seule par énigme.', 'individuel : refus du serveur redit sans « membre »');
+  await page.fill('#zS #enq32', 'essai');
+  await page.click('#zS [data-rep="32"]');
+  ok((await txt(zs(32) + ' .enq-warn')) === 'Une seule hypothèse, définitive.', 'individuel : avertissement de la quête, sans majorité');
+  await page.click('#zS [data-carte="s03"]');
+  await page.click('.enq-zoom [data-tp][data-t="h"]');
+  await page.waitForSelector('.enq-zoom .enq-err');
+  const zt = await txt('.enq-zoom');
+  ok((await txt('.enq-zoom .enq-err')) === "L'album n'est pas encore ouvert." && !interdit.test(zt), 'individuel : carte en grand et refus de tampon sans mot de brigade');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { window.solo.fiche = false; window.solo.bloc.maj(window.solo.Q); document.querySelectorAll('#zS details').forEach(d => { d.open = true; }); });
+  const s2 = (await lu()).replace(/ /g, ' ');
+  ok(s2.includes("Pour répondre, il faut votre fiche d'identification.") && !interdit.test(s2), 'individuel : sans fiche, seule la fiche est demandée');
+  await page.locator('#zS').screenshot({ path: path.join(dossier, '10-individuel.png') });
+  // Le même état sans `solo` retrouve les formules de brigade : le mode individuel ne change rien pour le groupe principal.
+  await page.evaluate(() => { window.solo.fiche = true; delete window.solo.Q.solo; window.solo.bloc.maj(window.solo.Q); document.querySelectorAll('#zS details').forEach(d => { d.open = true; }); });
+  const s3 = (await lu()).replace(/ /g, ' ');
+  ok((await page.locator('#zS').getAttribute('aria-label')) === "L'enquête des brigades" && s3.includes('Votre brigade : 4 points sur 40. La réponse majoritaire compte.') && s3.includes('Album de la brigade') && s3.includes('Énigme acquise par la brigade.') && s3.includes('Première brigade : +2 points.')
+    && await page.locator('#zS #enqT5').count() === 1 && await page.locator('#zS li[data-f="s02"] .enq-cpt').count() === 1 && await page.locator('#zS #enqNotice').isVisible(), 'groupe principal : rien ne change (formules de brigade, classement, décompte, notice)');
+  await page.evaluate(() => { window.solo.bloc.maj(null); document.getElementById('zS').remove(); });
   await page.evaluate(() => window.PharmacoEnquete.monter(document.getElementById('zone')).maj(null));
   ok(await page.locator('#zone').isHidden(), 'sans champ enquete : le bloc se cache');
   ok(erreurs.length === 0, 'aucune erreur de script' + (erreurs.length ? ' : ' + erreurs.join(' | ') : ''));
