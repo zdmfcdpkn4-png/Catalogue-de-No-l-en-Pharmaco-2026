@@ -429,7 +429,36 @@
     const surFs2 = () => { if (fs()) fsVu = true; else if (fsVu) { fsVu = false; surFs(); } };
     document.addEventListener("fullscreenchange", surFs2); document.addEventListener("webkitfullscreenchange", surFs2);
     el.classList.add("ct");
+    // Garder l'affichage en place : le bouton touché reste au même endroit de l'écran après le nouveau rendu
+    // (sans quoi le remplacement du contenu peut faire remonter la page, surtout sur iPhone).
+    let ancre = null;
+    // Rendu en place : on ne remplace que ce qui change (le bouton touché reste le même élément, avec son focus).
+    const accorder = (a, b) => {
+      const na = [...a.childNodes], nb = [...b.childNodes];
+      nb.forEach((y, i) => {
+        const x = na[i];
+        if (!x) { a.appendChild(y); return; }
+        if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName || (x.nodeType === 1 && x.getAttribute("data-o") !== y.getAttribute("data-o"))) { a.replaceChild(y, x); return; }
+        if (x.nodeType !== 1) { if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; return; }
+        [...x.attributes].forEach(t => { if (!y.hasAttribute(t.name)) x.removeAttribute(t.name); });
+        [...y.attributes].forEach(t => { if (x.getAttribute(t.name) !== t.value) x.setAttribute(t.name, t.value); });
+        if (x.tagName === "INPUT") x.checked = y.hasAttribute("checked");
+        accorder(x, y);
+      });
+      for (let i = na.length - 1; i >= nb.length; i--) a.removeChild(na[i]);
+    };
+    const vue = { set innerHTML(html) { const t = document.createElement("template"); t.innerHTML = html; if (!el.firstChild) el.appendChild(t.content); else accorder(el, t.content); } };
+    const cleDe = b => !b || !b.dataset ? null : b.dataset.o !== undefined ? '[data-o="' + b.dataset.o + '"]' : b.dataset.r !== undefined ? '.ct-c[data-r="' + b.dataset.r + '"][data-c="' + b.dataset.c + '"]' : b.dataset.g !== undefined ? '[data-g="' + b.dataset.g + '"]' : b.dataset.a ? '[data-a="' + b.dataset.a + '"]' : null;
     const rendre = () => {
+      if (arrete) return;
+      const sel = ancre || (el.contains(document.activeElement) ? cleDe(document.activeElement) : null) || ".ct-outils";
+      const a0 = el.querySelector(sel), y0 = a0 ? a0.getBoundingClientRect().top : null;
+      rendre0();
+      const a1 = el.querySelector(sel); if (y0 === null || !a1) return;
+      const d = a1.getBoundingClientRect().top - y0;
+      if (Math.abs(d) > 1) { if (plein) el.scrollTop += d; else window.scrollBy(0, d); }
+    };
+    const rendre0 = () => {
       if (arrete) return;
       const g = grilles[gi], P = NOYAU.preparer(g), E0 = etat(), D = dep(g), S = D && depots[g.id];
       // En épreuve : après le dépôt, le plan montre la pose scellée, puis au verdict la solution ; rien ne se modifie plus.
@@ -471,13 +500,13 @@
       const leg = '<p class="ct-leg-l"><b>Cases interdites :</b>' + legT(gros) + "</p>" + (sol.length ? '<p class="ct-leg-l"><b>On peut s\'y tenir :</b>' + legT(sol) + "</p>" : "");
       const ferme = verrou(g);
       if (ferme) {
-        el.innerHTML = '<div class="ct-carte"><div class="ct-tete"><h2>' + h(NOM) + "</h2></div>"
+        vue.innerHTML = '<div class="ct-carte"><div class="ct-tete"><h2>' + h(NOM) + "</h2></div>"
           + '<div class="ct-onglets" role="tablist" aria-label="Grilles">' + onglets + "</div>"
           + '<div id="ct-panneau" role="tabpanel" aria-labelledby="ct-tab-' + gi + '"><p class="ct-recit">' + fr(g.titre) + "</p>"
           + '<p class="ct-etat ct-' + (ferme === "faux" ? "mal" : "bon") + '" role="status">' + fr(ferme === "faux" ? "Dossier fermé : la tentative précédente est fausse, la série s'arrête là." : "Dossier sous scellé : réussissez d'abord « " + nomGrille(precedente(g)) + " » pour l'ouvrir" + (pts(D, g) ? " (+" + pts(D, g) + ")" : "") + ".") + "</p></div></div>";
         return;
       }
-      el.innerHTML = '<div class="ct-carte"><div class="ct-tete"><h2>' + h(NOM) + '</h2><button type="button" class="ct-plein-b" data-a="plein" aria-pressed="' + plein + '">' + (plein ? "Quitter le plein écran" : "Jouer en plein écran") + "</button></div>"
+      vue.innerHTML = '<div class="ct-carte"><div class="ct-tete"><h2>' + h(NOM) + '</h2><button type="button" class="ct-plein-b" data-a="plein" aria-pressed="' + plein + '">' + (plein ? "Quitter le plein écran" : "Jouer en plein écran") + "</button></div>"
         + (grilles.length > 1 ? '<div class="ct-onglets" role="tablist" aria-label="Grilles">' + onglets + "</div>" : "")
         + '<div id="ct-panneau"' + (grilles.length > 1 ? ' role="tabpanel" aria-labelledby="ct-tab-' + gi + '"' : "") + ">"
         + '<p class="ct-recit">' + fr(g.recit || "") + "</p>"
@@ -558,7 +587,7 @@
       if (verrou(g)) return;
       if (D) {
         if (depots[g.id] && depots[g.id].pose) return;
-        if (!confirmer) { confirmer = true; rendre(); dire("Un seul dépôt, définitif : vérifiez chaque témoignage, puis confirmez.", "mal"); const b = el.querySelector('[data-a="clore"]'); if (b) b.focus(); return; }
+        if (!confirmer) { confirmer = true; rendre(); dire("Un seul dépôt, définitif : vérifiez chaque témoignage, puis confirmez.", "mal"); const b = el.querySelector('[data-a="clore"]'); if (b) b.focus({ preventScroll: true }); return; }
         confirmer = false; enCours = true;
         let r = null;
         try { r = await D.deposer(g, JSON.parse(JSON.stringify(E.pos))); } catch (e) { r = null; }
@@ -591,17 +620,18 @@
 
     const surClic = e => {
       const t = e.target.closest("button,input"); if (!t || !el.contains(t)) return;
+      ancre = cleDe(t); setTimeout(() => (ancre = null), 0);
       if (t.dataset.a !== "tout") vider = false;
-      if (t.dataset.g !== undefined) { gi = +t.dataset.g; memo.g = gi; outil = null; focus = [0, 0]; garder(); rendre(); const o = el.querySelector('[role="tab"][aria-selected="true"]'); if (o) o.focus(); return; }
-      if (t.dataset.o !== undefined) { outil = t.dataset.o; rendre(); const b = el.querySelector('.ct-perso[data-o="' + t.dataset.o + '"]'); if (b) b.focus(); return; }
+      if (t.dataset.g !== undefined) { gi = +t.dataset.g; memo.g = gi; outil = null; focus = [0, 0]; garder(); rendre(); const o = el.querySelector('[role="tab"][aria-selected="true"]'); if (o) o.focus({ preventScroll: true }); return; }
+      if (t.dataset.o !== undefined) { outil = t.dataset.o; rendre(); const b = el.querySelector('.ct-perso[data-o="' + t.dataset.o + '"]'); if (b) b.focus({ preventScroll: true }); return; }
       if (t.dataset.r !== undefined) { focus = [+t.dataset.r, +t.dataset.c]; agir(+t.dataset.r, +t.dataset.c); return; }
       const a = t.dataset.a;
       if (a === "plein") { pleinEcran(!plein); return; }
       if (a === "clore") clore();
       else if (a === "annuler") { confirmer = false; rendre(); }
       else if (a === "croix") { etat().x = []; garder(); rendre(); dire("Croix effacées."); }
-      else if (a === "tout") { if (Object.keys(etat().pos).length && !vider) { vider = true; rendre(); dire("Touchez « Confirmer l'effacement » pour vider le plan."); const b = el.querySelector('[data-a="tout"]'); if (b) b.focus(); return; } vider = false; memo[grilles[gi].id] = { pos: {}, x: [], fini: null }; outil = null; garder(); rendre(); dire("Plan vidé."); }
-      else if (a === "bl") { montrerBl = t.checked; memo.bl = montrerBl; garder(); rendre(); const c = el.querySelector('[data-a="bl"]'); if (c) c.focus(); }
+      else if (a === "tout") { if (Object.keys(etat().pos).length && !vider) { vider = true; rendre(); dire("Touchez « Confirmer l'effacement » pour vider le plan."); const b = el.querySelector('[data-a="tout"]'); if (b) b.focus({ preventScroll: true }); return; } vider = false; memo[grilles[gi].id] = { pos: {}, x: [], fini: null }; outil = null; garder(); rendre(); dire("Plan vidé."); }
+      else if (a === "bl") { montrerBl = t.checked; memo.bl = montrerBl; garder(); rendre(); const c = el.querySelector('[data-a="bl"]'); if (c) c.focus({ preventScroll: true }); }
     };
     const surTouche = e => {
       const t = e.target;
