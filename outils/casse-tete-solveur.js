@@ -148,6 +148,7 @@ if (require.main === module) {
     ok(d.resolu && b.accord, 'résolue par déduction pas à pas, sans essai, et identique à l\'énumération');
     ok(!g.niveau || d.niveau === g.niveau, 'niveau de raisonnement requis : ' + d.niveau + (g.niveau ? ' (attendu ' + g.niveau + ')' : '') + ', emplois ' + JSON.stringify(d.emplois) + ', ' + d.etapes.length + ' étapes');
     ok(g.persos.filter(p => p.role === 'suspect').every(p => (p.regles || []).length), 'chaque suspect a son indice');
+    ok(!/[a-z]/.test(g.meubles.join('')), 'règle du 30 novembre : tout objet occupe sa case, un personnage est toujours sur une case libre');
     if (detail) d.etapes.forEach(e => console.log('     ' + e));
   });
   console.log(echecs ? '\n' + echecs + ' échec(s)' : '\nTout est bon.');

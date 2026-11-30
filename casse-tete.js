@@ -105,13 +105,13 @@
       recit: "Le ballotin de chocolats a été entamé. Qui était seul avec lui ?",
       pieces: { P: "Salle de pause", V: "Sas", C: "Préparatoire", B: "Bureau pharma", L: "Ludothèque" },
       plan: ["PPPPVV", "PPPPVV", "PPCCVV", "BBCCLL", "BBCCLL", "BBCCLL"],
-      meubles: [".F..MM", "cTTc..", "......", "..I..E", "Vc..t.", "V....E"],
+      meubles: [".F..MM", ".TTH..", "......", "..I..E", "V...R.", "VH...E"],
       persos: [
         { id: "pipette", nom: "Mme Pipette", role: "suspect", indice: "« J'étais sur la dernière ligne. »", regles: [{ t: "ligne", p: "pipette", v: -1 }] },
         { id: "spatule", nom: "M. Spatule", role: "suspect", indice: "« J'étais plus à l'ouest que le ballotin. »", regles: [{ t: "ouest", p: "spatule", q: "ballotin" }] },
         { id: "ampoule", nom: "Mlle Ampoule", role: "suspect", indice: "« J'étais à côté du portant de surblouses. »", regles: [{ t: "voisin", p: "ampoule", m: "M" }] },
         { id: "bouchon", nom: "M. Bouchon", role: "suspect", indice: "« J'étais dans la ludothèque. »", regles: [{ t: "piece", p: "bouchon", v: "L" }] },
-        { id: "compresse", nom: "Mme Compresse", role: "suspect", indice: "« J'étais sur une chaise. »", regles: [{ t: "sur", p: "compresse", m: "c" }] },
+        { id: "compresse", nom: "Mme Compresse", role: "suspect", indice: "« J'étais à côté d'une chaise. »", regles: [{ t: "voisin", p: "compresse", m: "H" }] },
         { id: "ballotin", nom: "Le ballotin", role: "victime", indice: "Posé à côté du frigo.", regles: [{ t: "voisin", p: "ballotin", m: "F" }] }
       ]
     },
@@ -121,13 +121,13 @@
       recit: "Le pion jaune a quitté sa boîte. Qui était seul avec lui ?",
       pieces: { S: "Stockage", C: "Couloir", R: "Salle de réunion", L: "Ludothèque", P: "Salle de pause" },
       plan: ["SSSCRRR", "SSSCRRR", "SSSCRRR", "CCCCCCC", "LLLCPPP", "LLLCPPP", "LLLCPPP"],
-      meubles: ["EE...T.", "....cTc", "E..S.T.", ".......", ".t..F..", "Et...Tc", "E......"],
+      meubles: ["EE...T.", "....HT.", "E..S.T.", ".......", "....F..", "ER...TH", "E......"],
       persos: [
         { id: "pipette", nom: "Mme Pipette", role: "suspect", indice: "« J'étais sur la première ligne, dans la même pièce que {bouchon}. »", regles: [{ t: "meme", p: "pipette", q: "bouchon" }, { t: "ligne", p: "pipette", v: 0 }] },
         { id: "spatule", nom: "M. Spatule", role: "suspect", indice: "« J'étais plus à l'est que {godet}. »", regles: [{ t: "est", p: "spatule", q: "godet" }] },
         { id: "ampoule", nom: "Mlle Ampoule", role: "suspect", indice: "« J'étais à côté du sapin, et personne d'autre dans ma pièce. »", regles: [{ t: "voisin", p: "ampoule", m: "S" }, { t: "seul", p: "ampoule" }] },
         { id: "bouchon", nom: "M. Bouchon", role: "suspect", indice: "« {compresse} était juste à côté de moi, en diagonale. »", regles: [{ t: "diag", p: "bouchon", q: "compresse" }] },
-        { id: "compresse", nom: "Mme Compresse", role: "suspect", indice: "« J'étais sur un tapis, plus à l'est que {bouchon}. »", regles: [{ t: "sur", p: "compresse", m: "t" }, { t: "est", p: "compresse", q: "bouchon" }] },
+        { id: "compresse", nom: "Mme Compresse", role: "suspect", indice: "« J'étais à côté d'un tapis, plus à l'est que {bouchon}. »", regles: [{ t: "voisin", p: "compresse", m: "R" }, { t: "est", p: "compresse", q: "bouchon" }] },
         { id: "godet", nom: "M. Godet", role: "suspect", indice: "« J'étais plus à l'ouest que le pion. »", regles: [{ t: "ouest", p: "godet", q: "pion" }] },
         { id: "pion", nom: "Le pion jaune", role: "victime", indice: "Retrouvé juste à côté de {godet}, en diagonale.", regles: [{ t: "diag", p: "pion", q: "godet" }] }
       ]
@@ -138,7 +138,7 @@
       recit: "La bûche de Noël a été entamée. Qui était seul avec elle ?",
       pieces: { V: "Vestiaire", B: "Bureau", A: "Sas", C: "Couloir", P: "Salle de pause", S: "Stockage", L: "Ludothèque" },
       plan: ["VVVBBBBB", "VVVBBBBB", "AACCCCPP", "AACCCCPP", "SSSCCPPP", "SSSCCPPP", "SSSLLLLL", "SSSLLLLL"],
-      meubles: ["KK..D..A", "...cD.c.", ".......F", "...S..cT", "E.....TT", "E....c..", "E...tt.E", ".......E"],
+      meubles: ["KK..D..A", "...HD.H.", ".......F", "...S..HT", "E.....TT", "E....H..", "E...RR.E", ".......E"],
       persos: [
         { id: "pipette", nom: "Mme Pipette", role: "suspect", indice: "« J'étais plus au nord que {compresse}. »", regles: [{ t: "nord", p: "pipette", q: "compresse" }] },
         { id: "spatule", nom: "M. Spatule", role: "suspect", indice: "« J'étais dans la première colonne. »", regles: [{ t: "colonne", p: "spatule", v: 0 }] },
@@ -191,7 +191,7 @@
   const MEUBLES = {
     F: { nom: "frigo", fond: "#E6EEF6" }, T: { nom: "table", fond: "#D9A57A" }, K: { nom: "casiers", fond: "#C9B8F0" },
     S: { nom: "sapin", fond: "#DDF0E6" }, E: { nom: "étagère", fond: "#ECD567" }, D: { nom: "bureau", fond: "#D9A57A" },
-    A: { nom: "armoire", fond: "#E5B4D9" }, M: { nom: "portant de surblouses", fond: "#F6DDEF" },
+    A: { nom: "armoire", fond: "#E5B4D9" }, H: { nom: "chaise", fond: "#FBE3D2" }, R: { nom: "tapis", fond: "#E5B4D9" }, M: { nom: "portant de surblouses", fond: "#F6DDEF" },
     I: { nom: "isolateur", fond: "#E6EEF6" }, V: { nom: "poste de validation", fond: "#D9A57A" }, c: { nom: "chaise" }, t: { nom: "tapis" }
   };
   const TEINTES = ["#FFF1CF", "#F6DDEF", "#FBE3D2", "#E9E3FA", "#F3EEC2", "#DDEFE5", "#FFE6DA", "#EDE7DD"];
@@ -210,6 +210,8 @@
     if (m === "I") return '<rect x="1.2" y="2" width="7.6" height="6" rx="1.2" fill="#FFFBF2"/><rect x="2.2" y="2.8" width="5.6" height="2.4" rx=".5" fill="#CFE3F0"/><circle cx="3.6" cy="6.6" r=".9" fill="#E5B4D9"/><circle cx="6.4" cy="6.6" r=".9" fill="#E5B4D9"/><path d="M1.8 8.6h6.4"/>';
     if (m === "V") return '<rect x="2.4" y="1.8" width="5.2" height="3.4" rx=".3" fill="#26076D"/><path d="M3.3 4.3l1 .8 1.7-2" stroke="#ECD567" stroke-width=".6"/><path d="M5 5.2v1M3.4 7h3.2"/>';
     if (m === "A") return '<path d="M5 1.6v6.8M4.2 4.6v1M5.8 4.6v1"/>';
+    if (m === "H") return CHAISE.replace(' stroke="' + L + '" stroke-width=".45" stroke-linejoin="round"', "");
+    if (m === "R") return '<path d="M1.4 3.6h7.2M1.4 6.4h7.2" stroke="#FFFBF2" stroke-width=".8"/><path d="M1.4 1.6v6.8M8.6 1.6v6.8" stroke-dasharray=".4 .5"/>';
     return "";
   };
   // Teinte de la face avant d'un meuble : sa couleur assombrie vers le violet du site.
@@ -437,14 +439,14 @@
       const mini = m => '<svg viewBox="-.5 -.5 11 11" aria-hidden="true" focusable="false">' + (m === "c" ? '<rect width="10" height="10" rx="1.5" fill="#FFF1CF"/>' + CHAISE : m === "t" ? '<rect width="10" height="10" rx="1.5" fill="#FFF1CF"/>' + TAPIS : '<rect width="10" height="10" rx="1.5" fill="' + (MEUBLES[m] || {}).fond + '"/><g fill="none" stroke="' + L + '" stroke-width=".55" stroke-linecap="round" stroke-linejoin="round">' + iconeMeuble(m) + "</g>") + "</svg>";
       const legT = l => l.map(m => "<span>" + mini(m) + h((MEUBLES[m] || {}).nom || m) + "</span>").join("");
       const gros = [...types].filter(m => m !== m.toLowerCase()), sol = [...types].filter(m => m === m.toLowerCase());
-      const leg = '<p class="ct-leg-l"><b>Interdit :</b>' + legT(gros) + "</p>" + (sol.length ? '<p class="ct-leg-l"><b>On peut s\'y tenir :</b>' + legT(sol) + "</p>" : "");
+      const leg = '<p class="ct-leg-l"><b>Cases interdites :</b>' + legT(gros) + "</p>" + (sol.length ? '<p class="ct-leg-l"><b>On peut s\'y tenir :</b>' + legT(sol) + "</p>" : "");
       el.innerHTML = '<div class="ct-carte"><div class="ct-tete"><h2>' + h(NOM) + '</h2><button type="button" class="ct-plein-b" data-a="plein" aria-pressed="' + plein + '">' + (plein ? "Quitter le plein écran" : "Jouer en plein écran") + "</button></div>"
         + (grilles.length > 1 ? '<div class="ct-onglets" role="tablist" aria-label="Grilles">' + onglets + "</div>" : "")
         + '<div id="ct-panneau"' + (grilles.length > 1 ? ' role="tabpanel" aria-labelledby="ct-tab-' + gi + '"' : "") + ">"
         + '<p class="ct-recit">' + fr(g.recit || "") + "</p>"
         + '<details' + (memo.regles === false ? "" : " open") + ' class="ct-regles"><summary>Règles</summary><ol>'
         + "<li>Un seul personnage par ligne et par colonne.</li>"
-        + "<li>Personne sur un meuble.</li>" + "<li>Le nord est en haut.</li>"
+        + "<li>Un personnage se tient toujours sur une case libre : jamais sur un meuble ni un objet.</li>" + "<li>Le nord est en haut.</li>"
         + "<li>Le coupable est seul avec la victime dans sa pièce.</li></ol></details>"
         + '<div class="ct-corps"><div>'
         + '<div class="ct-outils" role="group" aria-label="Personnage à poser ou marque">' + persos + "</div>"
