@@ -229,8 +229,13 @@
     let n = 0; const t = setInterval(() => { const b = document.querySelector(id); if (b && !b.hidden) { clearInterval(t); b.click(); } else if (++n > 40) clearInterval(t); }, 150);
   };
   oBrig.addEventListener("click", () => outil("#egBrigade")); oFiche.addEventListener("click", () => outil("#egAvatar"));
+  // La brigade se lit dans l'identité mémorisée tant que les Pharmacogames n'ont pas chargé le joueur (leurs deux boutons
+  // existent alors, encore masqués) ; ensuite leur bouton « Ma brigade » fait foi, et ses changements sont suivis (suivi).
+  let suivi = null;
   const outils = i => {
-    const b = document.querySelector("#egBrigade"), fiche = !!(i && i.avatar), brig = fiche && (b ? !b.hidden : i.brigade !== undefined);
+    const a = document.querySelector("#egAvatar"), b = document.querySelector("#egBrigade"), fiche = !!(i && i.avatar);
+    const brig = fiche && (a && b && !a.hidden ? !b.hidden : i.brigade !== undefined);
+    if (!suivi && a && b) { suivi = new MutationObserver(() => { let j = null; try { j = window.PharmacoAcces && window.PharmacoAcces.identite(); } catch (e) {} outils(j); }); [a, b].forEach(x => suivi.observe(x, { attributes: true, attributeFilter: ["hidden"] })); }
     oFiche.hidden = !fiche; oBrig.hidden = !brig; out.hidden = !fiche; haut.classList.toggle("pm-avec", fiche);
     document.documentElement.classList.toggle("pm-o-f", fiche); document.documentElement.classList.toggle("pm-o-b", brig);
   };
