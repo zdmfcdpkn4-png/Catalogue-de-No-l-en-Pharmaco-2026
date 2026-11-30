@@ -129,9 +129,22 @@
 .pm-qd svg{width:13px;height:13px;flex:none;animation:pmFleches 2.4s linear infinite}
 .pm-qui:hover .pm-qd{background:#ECD567}.pm-qui:active .pm-qd{transform:rotate(-3deg) translate(1px,1px);box-shadow:1px 1px 0 var(--shadow)}
 .pm-qui:focus-visible{outline:0}.pm-qui:focus-visible .pm-qd{outline:3px solid var(--focus);outline-offset:3px}
+/* « Ma brigade » et « Ma fiche » : deux étiquettes sous le pseudo, qui ouvrent le carnet de brigade et la fiche des Pharmacogames.
+   Quand elles sont montrées, les deux liens du même nom sous le calendrier s'effacent (classes pm-o-b et pm-o-f sur la page). */
+.pm-out{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px 8px;margin-top:8px}
+.pm-out[hidden]{display:none}
+.pm-out button{display:inline-flex;align-items:center;gap:5px;padding:3px 8px 4px;color:#26076D;border:2px solid var(--line);border-radius:8px;box-shadow:2px 2px 0 var(--shadow);font:600 .64rem/1.2 var(--mono,monospace);letter-spacing:.03em;text-transform:uppercase;cursor:pointer}
+.pm-out button[hidden]{display:none}
+.pm-out svg{width:17px;height:17px;flex:none;margin:-2px 0}
+.pm-out .pm-ob{background:#BFE0EE;transform:rotate(-1.5deg)}.pm-out .pm-of{background:#C9E3B5;transform:rotate(1.5deg)}
+.pm-out button:hover{background:#ECD567}.pm-out button:active{translate:1px 1px;box-shadow:1px 1px 0 var(--shadow)}
+.pm-out button:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.pm-o-b #egBrigade,.pm-o-f #egAvatar{display:none}
 @keyframes pmFleches{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.pm-qd svg{animation:none}}
 @media(min-width:861px){.pm.pm-haut{position:absolute;z-index:2;top:30px;right:22px;margin:0}}
+/* Ordinateur, joueur avec sa fiche (.pm-avec) : les deux étiquettes tiennent à gauche de « Déconnexion », sans allonger le bloc. */
+@media(min-width:861px){.pm.pm-haut.pm-avec{display:grid;grid-template-columns:1fr auto;justify-items:end;align-items:end;column-gap:8px}.pm-haut.pm-avec>a{grid-column:1/-1}.pm-haut.pm-avec .pm-qui{grid-column:2;grid-row:2;margin:4px 0 0}.pm-haut.pm-avec .pm-out{grid-column:1;grid-row:2;flex-wrap:nowrap;margin:0 0 1px}.pm-haut.pm-avec .pm-tdb-l{grid-column:1/-1}}
 @media(min-width:861px) and (max-width:1100px){.pm:not(.pm-haut) .pm-d{width:68px;height:68px}.pm:not(.pm-haut) b{padding:2px 3px;font-size:.62rem;white-space:normal;hyphens:manual}.pm:not(.pm-haut) small,.pm:not(.pm-haut) .pm-s i{display:none}.pm:not(.pm-haut) .pm-s{max-width:70px;padding:2px 4px 3px;font-size:.54rem}}
 @media(min-width:1101px) and (max-width:1279px){.pm:not(.pm-haut) b{padding:2px 4px;font-size:.84rem}.pm:not(.pm-haut) small{font-size:.58rem}}
 .pm a[hidden]{display:none}
@@ -153,9 +166,11 @@
 .pm-nom svg{flex:none;width:12px;height:12px;transition:transform .15s}
 .pm-ouv .pm-nom svg{transform:rotate(180deg)}
 .pm-nom:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
-.pm-haut.pm-co .pm-qn,.pm-haut.pm-co .pm-qui:not([hidden]),.pm-haut.pm-co .pm-tdb-l{display:none}
-.pm-haut.pm-co.pm-ouv .pm-qui:not([hidden]){display:flex;grid-column:2;grid-row:2}
-.pm-haut.pm-co.pm-ouv .pm-tdb-l{display:flex;grid-column:3;grid-row:2;margin-left:6px}}
+.pm-haut.pm-co .pm-qn,.pm-haut.pm-co .pm-qui:not([hidden]),.pm-haut.pm-co .pm-tdb-l,.pm-haut.pm-co .pm-out{display:none}
+.pm-haut .pm-out:not([hidden]){margin-top:0}
+.pm-haut.pm-co.pm-ouv .pm-out:not([hidden]){display:flex;grid-column:1/-1;grid-row:2}
+.pm-haut.pm-co.pm-ouv .pm-qui:not([hidden]){display:flex;grid-column:2;grid-row:3}
+.pm-haut.pm-co.pm-ouv .pm-tdb-l{display:flex;grid-column:3;grid-row:3;margin-left:6px}}
 @media(prefers-reduced-motion:reduce){.pm-nom svg{transition:none}}
 /* Lucioles derrière le sapin de l'Avent : calque posé dans .adv-body, sur la case du sapin, au-dessus de l'image de décor
    et sous le dessin du sapin. Ajout pur : rien n'est retiré, rien ne capte les clics. */
@@ -200,6 +215,25 @@
   nom.type = "button"; nom.className = "pm-nom"; nom.hidden = true; nom.setAttribute("aria-expanded", "false");
   nom.innerHTML = '<span></span><svg viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg>';
   haut.insertBefore(nom, qui);
+  // « Ma brigade » et « Ma fiche » : les deux boutons des Pharmacogames (#egBrigade, #egAvatar) restent dans la page, ces
+  // étiquettes les actionnent ; elles ne se montrent qu'au joueur qui a sa fiche (et une brigade pour la première).
+  const out = document.createElement("div");
+  out.className = "pm-out"; out.hidden = true;
+  out.innerHTML = '<button type="button" class="pm-ob" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="pmOb1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9B7BE8"/><stop offset=".55" stop-color="#5B2FC4"/><stop offset="1" stop-color="#2E0F86"/></linearGradient><linearGradient id="pmOb2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3A6"/><stop offset="1" stop-color="#E0A92B"/></linearGradient></defs><path d="M12 1.6l8.6 2.2v7.6c0 5.300-3.700 8.900-8.600 11-4.900-2.100-8.600-5.700-8.600-11V3.800z" fill="url(#pmOb2)" stroke="#26076D" stroke-width="1.300" stroke-linejoin="round"/><path d="M12 4.300l6 1.600v5.600c0 3.900-2.600 6.600-6 8.300-3.400-1.700-6-4.400-6-8.300V5.900z" fill="url(#pmOb1)"/><path d="M12 4.300l6 1.600v5.600c0 3.900-2.600 6.600-6 8.300z" fill="#1B0660" opacity=".28"/><path d="M7.300 6.600L12 5.400v2.200L7.300 8.900z" fill="#fff" opacity=".35"/><path d="M12 7.600l1.300 2.700 2.900.4-2.100 2 .5 2.900-2.600-1.400-2.600 1.400.5-2.900-2.100-2 2.900-.4z" fill="url(#pmOb2)" stroke="#26076D" stroke-width=".7" stroke-linejoin="round"/></svg>Ma brigade</button>'
+    + '<button type="button" class="pm-of" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="pmOf1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE98A"/><stop offset=".5" stop-color="#F2B92E"/><stop offset="1" stop-color="#C77F12"/></linearGradient></defs><g transform="rotate(45 12 12)" stroke="#26076D" stroke-width="1.200" stroke-linejoin="round"><rect x="8.700" y="-.5" width="6.600" height="3.600" rx="1.300" fill="#F08BA9"/><rect x="8.700" y="3.100" width="6.600" height="2.400" fill="#C9CED8"/><rect x="8.700" y="5.500" width="6.600" height="11.500" fill="url(#pmOf1)"/><path d="M8.700 17h6.600L12 24z" fill="#F6DDB5"/><path d="M10.800 21.400h2.400L12 24z" fill="#26076D"/><path d="M10.900 5.500v11.500" stroke="#fff" stroke-width=".9" opacity=".6"/><path d="M13.300 5.500v11.500" stroke="#8A5206" stroke-width=".7" opacity=".5"/></g></svg>Ma fiche</button>';
+  haut.appendChild(out);
+  const [oBrig, oFiche] = out.children;
+  const outil = id => {
+    plier(false);
+    if (location.hash !== "#pharmacogames") location.hash = "#pharmacogames";
+    let n = 0; const t = setInterval(() => { const b = document.querySelector(id); if (b && !b.hidden) { clearInterval(t); b.click(); } else if (++n > 40) clearInterval(t); }, 150);
+  };
+  oBrig.addEventListener("click", () => outil("#egBrigade")); oFiche.addEventListener("click", () => outil("#egAvatar"));
+  const outils = i => {
+    const b = document.querySelector("#egBrigade"), fiche = !!(i && i.avatar), brig = fiche && (b ? !b.hidden : i.brigade !== undefined);
+    oFiche.hidden = !fiche; oBrig.hidden = !brig; out.hidden = !fiche; haut.classList.toggle("pm-avec", fiche);
+    document.documentElement.classList.toggle("pm-o-f", fiche); document.documentElement.classList.toggle("pm-o-b", brig);
+  };
   const plier = o => { haut.classList.toggle("pm-ouv", o); nom.setAttribute("aria-expanded", String(o)); };
   nom.addEventListener("click", () => plier(!haut.classList.contains("pm-ouv")));
   document.addEventListener("click", e => { if (haut.classList.contains("pm-ouv") && !haut.contains(e.target)) plier(false); });
@@ -221,10 +255,10 @@
     eteindre();
     const serre = !!i && !haut.querySelector(".pm-go"), lien = haut.querySelector("a");
     qui.hidden = !i; nom.hidden = !serre; haut.classList.toggle("pm-co", serre);
-    if (!serre) plier(false); else { nom.firstChild.textContent = i.pseudo; nom.setAttribute("aria-label", i.pseudo + " : afficher ou masquer la déconnexion"); }
+    if (!serre) plier(false); else { nom.firstChild.textContent = i.pseudo; nom.setAttribute("aria-label", i.pseudo + " : afficher ou masquer votre brigade, votre fiche et la déconnexion"); }
     if (lien) { if (serre) lien.setAttribute("aria-label", "Pharmacomeeple : votre fiche et votre brigade"); else lien.removeAttribute("aria-label"); }
     if (i) { qui.querySelector(".pm-qn").textContent = i.pseudo; qui.setAttribute("aria-label", "Vous jouez en tant que " + i.pseudo + " : déconnexion"); }
-    portrait(i);
+    portrait(i); outils(i);
   };
   qui.addEventListener("click", () => { try { window.PharmacoAcces.oublier(); } catch (e) {} location.reload(); });
   window.addEventListener("pharmaco-joueur", joueur); [800, 3000].forEach(t => setTimeout(joueur, t));
