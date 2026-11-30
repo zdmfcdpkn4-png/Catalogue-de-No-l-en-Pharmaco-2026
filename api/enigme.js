@@ -302,12 +302,12 @@ function vueCasse(id, j, jour) {
 }
 
 // Points d'enquête d'un joueur (décision du 30 novembre) : ceux de sa brigade, s'il a déposé au moins une réponse à
-// l'enquête. Rien pour un membre « hors enquête » (ses réponses ne comptent pas) ni dans le groupe restreint.
+// l'enquête. Rien pour un membre « hors enquête » (ses réponses ne comptent pas). Groupe restreint : ses propres points.
 const aEnquete = (E, j) => Boolean(j && j.x && !j.hx && E.enigmes.some(c => j.x[c.k]));
-const enqJoueur = (B, joueurs, j, jour, P) => (!B.enquete || B.groupe || !aEnquete(B.enquete, j) ? 0 : (P || pointsEnq(B.enquete, voix(B.enquete, joueurs), jour))[j.b] || 0);
+const enqJoueur = (B, joueurs, j, jour, P) => (!B.enquete || !aEnquete(B.enquete, j) ? 0 : (P || pointsEnq(B.enquete, voix(B.enquete, joueurs), jour))[equipes(B.enquete, joueurs).de(j)] || 0);
 
 function classement(B, joueurs, jour) {
-  const PE = B.enquete && !B.groupe ? pointsEnq(B.enquete, voix(B.enquete, joueurs), jour) : null;
+  const PE = B.enquete ? pointsEnq(B.enquete, voix(B.enquete, joueurs), jour) : null;
   const closes = B.portes.filter(q => etatDe(q.n, jour) === 'close').map(q => [q, rangsPorte(q, joueurs)]);
   const L = Object.keys(joueurs).map(cle => {
     const j = joueurs[cle];
@@ -376,11 +376,21 @@ const normRep = s => norm(s).replace(/[^a-z0-9]/g, '');
 const justeEnq = (c, v) => (c.saisie === 'choix' ? v === c.bonne : c.saisie === 'trio' ? Array.isArray(v) && v.length === c.trio.length && c.trio.every((x, i) => x === v[i]) : c.reponses.some(x => normRep(x) === normRep(v)));
 // Par brigade et par énigme, les voix : { k: { n: réponses déposées, v: { réponse: voix } } }. Un texte est compté sans casse,
 // accents, espaces ni ponctuation ; toutes les écritures acceptées de la bonne réponse comptent ensemble (clé « = »).
+// Les équipes de l'enquête : les cinq brigades, ou, dans le groupe restreint (`solo` : enquête individuelle, décision du
+// 30 novembre), chaque joueur pour lui. `de(j)` rend le rang de l'équipe d'un joueur, `n` leur nombre.
+// Variantes individuelles des textes (champ `solo` d'une amorce ou d'une énigme de la banque, qui remplace ses champs pour
+// le groupe restreint) : appliquées en solo, retirées sinon. Rien de ces textes n'est écrit ici.
+const variante = (E, solo) => { const v = x => { if (!x || x.solo === undefined) return x; const { solo: s, ...r } = x; return solo ? Object.assign(r, s) : r; }; return Object.assign({}, E, { amorces: E.amorces && E.amorces.map(v), enigmes: E.enigmes.map(v) }, solo ? { solo: true } : {}); };
+function equipes(E, joueurs) {
+  if (!E.solo) return { n: NB_BRIGADES, de: j => j.b };
+  const M = new Map(Object.values(joueurs).map((j, i) => [j, i]));
+  return { n: M.size, de: j => M.get(j) };
+}
 function voix(E, joueurs) {
-  const S = Array.from({ length: NB_BRIGADES }, () => ({})), C = {};
+  const Q = equipes(E, joueurs), S = Array.from({ length: Q.n }, () => ({})), C = {};
   for (const c of E.enigmes) C[c.k] = c;
   for (const cle of Object.keys(joueurs)) {
-    const j = joueurs[cle], s = S[j.b];
+    const j = joueurs[cle], s = S[Q.de(j)];
     if (!s || !j.x || j.hx) continue; // hors enquête : sa réponse reste la sienne, la brigade ne la compte pas
     for (const k of Object.keys(j.x)) {
       if (!C[k]) continue;
@@ -414,13 +424,14 @@ const pointsEnq = (E, S, jour) => S.map((s, b) => E.enigmes.reduce((t, c) => t +
 // Ce qu'un joueur voit de l'enquête : l'énoncé à l'ouverture, sa propre réponse, le nombre de réponses de sa brigade ;
 // à la clôture seulement, le résultat et la révélation ; les réponses attendues en relecture seulement (`tout`).
 function vueEnquete(E, joueurs, cle, jour, tout) {
-  const j = cle ? joueurs[cle] : null, S = voix(E, joueurs), s = j && S[j.b];
-  const D = s ? des(E, j.b) : {};
+  const j = cle ? joueurs[cle] : null, S = voix(E, joueurs), Q = equipes(E, joueurs), eq = j ? Q.de(j) : undefined, s = j && S[eq];
+  const D = s ? des(E, eq) : {};
   const A = (E.amorces || []).filter(a => tout || (jour >= a.n && (etatJ2(a.n, jour) === 'close' || Boolean(j && j.r && j.r[a.n]))));
   const libre = tout || !E.amorces;
   if (!libre && !A.length) return undefined;
   const premiere = E.amorces ? Math.min(...E.amorces.map(a => a.n)) : 0;
   const o = { fiction: true, jour };
+  if (E.solo) o.solo = true; // groupe restreint : chacun pour soi, sans brigade
   if (E.amorces) o.amorces = A;
   if (libre || A.some(a => a.n > premiere)) o.titre = E.titre;
   if (!libre && !A.some(a => a.fiche)) { o.enigmes = []; return o; }
@@ -447,7 +458,7 @@ function vueEnquete(E, joueurs, cle, jour, tout) {
       // `paru` : le jour où la révélation est sortie pour cette brigade (clôture, ou clôture plus le retard).
       if (e === 'close') x.paru = dateDe(finEnq(c) + 1 + (!E.retard || c.final || c.quete || juste ? 0 : E.retard));
       if (s && e === 'close') x.resolue = juste;
-      if (s && e === 'close' && c.prime) x.premiere = primees(c, S, jour).includes(j.b);
+      if (s && e === 'close' && c.prime) x.premiere = primees(c, S, jour).includes(eq);
       if (a && e === 'close') x.juste = justeEnq(c, a.v);
     }
     if (e === 'close' && c.saisie === 'trio') x.trio = c.trio; // le trio sort à la clôture de l'hypothèse, avec le dénouement
@@ -458,15 +469,15 @@ function vueEnquete(E, joueurs, cle, jour, tout) {
   // joueur ; la brigade voit le décompte par fiche, et chacun son propre tampon (`moi`).
   if (s && E.fiches) {
     const ids = new Set(E.fiches.map(f => f.id)); o.tampons = {};
-    for (const m of Object.values(joueurs)) if (m.b === j.b && m.tp && !m.hx) for (const id of Object.keys(m.tp)) if (ids.has(id) && (m.tp[id] === 'h' || m.tp[id] === 'c')) { const t = o.tampons[id] || (o.tampons[id] = { h: 0, c: 0 }); t[m.tp[id]]++; }
+    for (const m of Object.values(joueurs)) if (Q.de(m) === eq && m.tp && !m.hx) for (const id of Object.keys(m.tp)) if (ids.has(id) && (m.tp[id] === 'h' || m.tp[id] === 'c')) { const t = o.tampons[id] || (o.tampons[id] = { h: 0, c: 0 }); t[m.tp[id]]++; }
     for (const id of Object.keys(j.tp || {})) if (ids.has(id) && (j.tp[id] === 'h' || j.tp[id] === 'c')) (o.tampons[id] || (o.tampons[id] = { h: 0, c: 0 })).moi = j.tp[id]; // hors enquête : il garde son tampon, sans le compter
   }
   const P = pointsEnq(E, S, jour);
-  if (s) o.points = P[j.b];
+  if (s) o.points = P[eq];
   // Le dénouement : quand toutes les énigmes du dernier jour sont closes.
   const fin = Math.max(...E.enigmes.map(c => c.n));
   if (E.denouement && (tout || etatJ2(fin, jour) === 'close')) o.denouement = E.denouement;
-  o.classement = P.map((points, b) => ({ b, points }));
+  if (!E.solo) o.classement = P.map((points, b) => ({ b, points })); // en solo, les points des autres se lisent au classement individuel
   return o;
 }
 
@@ -752,7 +763,7 @@ function etat(B, joueurs, cle, jour, maintenant) {
     classement: L,
     brigades: B.groupe ? [] : brigades(L, joueurs, j ? j.b : undefined, E && pointsEnq(E, voix(E, joueurs), jour)),
     enquete: E ? vueEnquete(E, joueurs, cle, jour, false) : undefined,
-    groupe: B.groupe || undefined, // groupe restreint : classement individuel seul, ni brigade ni enquête
+    groupe: B.groupe || undefined, // groupe restreint : classement individuel seul, sans brigade ; enquête individuelle
     lie: B.groupe && j && estAussi(B, j.l) ? true : undefined, // groupe restreint : fiche principale qui y compte aussi (interrupteur de la page)
   };
 }
@@ -785,7 +796,8 @@ async function handler(req, res) {
   try {
     // Enquête à tirage : composée d'après la graine. Avant le 1er décembre réel, rien n'est tiré et l'enquête n'existe pas encore.
     const reservoir = B.enquete && B.enquete.reservoir ? B.enquete : null;
-    if (G) B = Object.assign({}, B, { groupe: true, aussi: G.aussi, enquete: undefined }); // groupe restreint : pas d'enquête
+    if (G) B = Object.assign({}, B, { groupe: true, aussi: G.aussi, enquete: B.enquete && !reservoir ? variante(B.enquete, true) : undefined }); // groupe restreint : enquête individuelle
+    else if (B.enquete && !reservoir) B = Object.assign({}, B, { enquete: variante(B.enquete, false) });
     else if (reservoir) {
       const simule = admin && typeof b.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.date);
       const graine = simule ? 'essai' : jour >= 1 ? await graineTirage() : null;
@@ -909,7 +921,7 @@ async function handler(req, res) {
       return res.status(200).json({ relecture: true, jour, portes: B.portes.map(q => vue(q, etatDe(q.n, jour), null, true, maintenant)), total: 0, classement: classement(B, joueurs, jour), enquete: reservoir ? { titre: reservoir.titre, tirage: true, fiches: reservoir.fiches, amorces: reservoir.amorces, reservoir: reservoir.reservoir } : B.enquete ? vueEnquete(B.enquete, joueurs, null, jour, true) : undefined });
     }
 
-    if (G && ['brigade', 'enquete', 'tampon', 'film'].includes(b.action)) return res.status(403).json({ error: 'groupe' }); // groupe restreint : ni brigade ni enquête
+    if (G && b.action === 'brigade') return res.status(403).json({ error: 'groupe' }); // groupe restreint : pas de brigade
     // La liste des participants, pour le menu déroulant de l'entrée : elle ne sort qu'ici, avec le code d'équipe.
     if (b.action === 'liste') return res.status(200).json({ liste: (await lireListe()).slice().sort((x, y) => x.localeCompare(y, 'fr')) });
     // Entrée par un nom de la liste : la fiche déjà créée sous ce nom, ou l'invitation à la créer (`nouveau`).
@@ -1021,7 +1033,7 @@ async function handler(req, res) {
       if (c.saisie === 'trio' ? !(Array.isArray(v) && v.length === cats.length && v.every((id, i) => B.enquete.fiches.some(f => f.id === id && f.cat === cats[i]))) : c.saisie === 'choix' ? !(Number.isInteger(v) && v >= 0 && v < c.options.length) : !(typeof v === 'string' && normRep(v) && v.length <= 80 && !/[\u0000-\u001f<>]/.test(v))) return res.status(400).json({ error: 'reponse' });
       const s = await modifier(joueurs => {
         const j = joueurs[cle], vu = J => etat(B, J, cle, jour, maintenant);
-        if (!j || j.b === undefined) return { fin: () => ({ code: 403, corps: { error: 'profil' } }) };
+        if (!j || (j.b === undefined && !G)) return { fin: () => ({ code: 403, corps: { error: 'profil' } }) };
         if (j.x && j.x[c.k]) return { fin: J => ({ code: 409, corps: { error: 'deja', ...vu(J) } }) };
         (j.x || (j.x = {}))[c.k] = { v, t: maintenant };
         return { ok: J => ({ code: 200, corps: { ok: true, ...vu(J) } }) };
@@ -1043,7 +1055,7 @@ async function handler(req, res) {
       if (etatJ2(Math.max(...E.enigmes.map(c => finEnq(c))) - DELAI_ENQ, jour) === 'close') return res.status(403).json({ error: 'close' });
       const s = await modifier(joueurs => {
         const j = joueurs[cle], vu = J => etat(B, J, cle, jour, maintenant);
-        if (!j || j.b === undefined) return { fin: () => ({ code: 403, corps: { error: 'profil' } }) };
+        if (!j || (j.b === undefined && !G)) return { fin: () => ({ code: 403, corps: { error: 'profil' } }) };
         const V = vueEnquete(E, joueurs, cle, jour);
         if (!V || !V.fiches) return { fin: () => ({ code: 403, corps: { error: 'scellee' } }) };
         const T = Object.assign({}, j.tp); if (b.t) T[f.id] = b.t; else delete T[f.id];
