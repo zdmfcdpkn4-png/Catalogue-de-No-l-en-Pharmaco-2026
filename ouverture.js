@@ -200,7 +200,7 @@
 
   // Ordre voulu par le pharmacien (30 novembre) : les minuteurs du menu sautent d'abord (rebours.js, événement
   // « pm-rebours-ouvert »), puis la banderole se déroule et le feu d'artifice part. Sans minuteur à faire sauter (déjà vus
-  // sur l'appareil, mouvement réduit, rebours.js absent), la séquence part aussitôt ; garde de douze secondes sinon.
+  // sur l'appareil, mouvement réduit, rebours.js absent), la séquence part aussitôt ; garde de neuf secondes sinon.
   let parti = false, garde = 0, apres = 0;
   const leJour = () => { try { jour = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(new Date()); } catch (e) {} };
   window.addEventListener("pm-rebours-ouvert", () => {
@@ -210,7 +210,9 @@
   });
   const partir = () => {
     const R = window.PharmacoRebours;
-    if (!calme && (entre(FEU) || entre(BANDEROLE)) && R && R.attente && R.attente()) { garde = setTimeout(sequence, 12000); return; }
+    let vu = ""; try { vu = localStorage.getItem(CLE) || ""; } catch (e) {}
+    // déjà jouée aujourd'hui sur cet appareil : la banderole revient aussitôt, sans attendre un minuteur qui ne sautera plus
+    if (!calme && vu !== jour && (entre(FEU) || entre(BANDEROLE)) && R && R.attente && R.attente()) { garde = setTimeout(sequence, 9000); return; }
     sequence();
   };
   const sequence = () => {
