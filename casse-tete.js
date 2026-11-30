@@ -98,14 +98,14 @@
     {
       id: "ballotin", niveauNom: "Facile", niveau: 2, n: 6,
       titre: "Le ballotin de la salle de pause",
-      recit: "À 8 h, le ballotin de chocolats offert à l'équipe était plein. À la pause de 10 h, toute la rangée pralinée avait disparu. Cinq suspects, un plan, une seule vérité.",
-      pieces: { P: "Salle de pause", V: "Vestiaire", C: "Couloir", B: "Bureau", L: "Ludothèque" },
+      recit: "À 8 h, le ballotin de chocolats offert à l'équipe attendait en salle de pause. À 10 h, toute la rangée pralinée avait disparu. Du sas au préparatoire, du bureau des pharmaciens à la ludothèque : cinq suspects, un plan, une seule vérité.",
+      pieces: { P: "Salle de pause", V: "Sas", C: "Préparatoire", B: "Bureau pharma", L: "Ludothèque" },
       plan: ["PPPPVV", "PPPPVV", "PPCCVV", "BBCCLL", "BBCCLL", "BBCCLL"],
-      meubles: [".F..KK", "cTTc..", "......", "..S..E", "Dc..t.", "D....E"],
+      meubles: [".F..MM", "cTTc..", "......", "..I..E", "Vc..t.", "V....E"],
       persos: [
         { id: "pipette", nom: "Mme Pipette", role: "suspect", indice: "« J'étais tout au sud, sur la dernière ligne du plan. »", regles: [{ t: "ligne", p: "pipette", v: -1 }] },
         { id: "spatule", nom: "M. Spatule", role: "suspect", indice: "« Je me tenais plus à l'ouest que le ballotin. »", regles: [{ t: "ouest", p: "spatule", q: "ballotin" }] },
-        { id: "ampoule", nom: "Mlle Ampoule", role: "suspect", indice: "« Je rangeais ma blouse, juste à côté des casiers. »", regles: [{ t: "voisin", p: "ampoule", m: "K" }] },
+        { id: "ampoule", nom: "Mlle Ampoule", role: "suspect", indice: "« J'enfilais ma surblouse, juste à côté du portant. »", regles: [{ t: "voisin", p: "ampoule", m: "M" }] },
         { id: "bouchon", nom: "M. Bouchon", role: "suspect", indice: "« Je relisais les règles d'un jeu dans la ludothèque. »", regles: [{ t: "piece", p: "bouchon", v: "L" }] },
         { id: "compresse", nom: "Mme Compresse", role: "suspect", indice: "« Je me tenais sur une chaise. »", regles: [{ t: "sur", p: "compresse", m: "c" }] },
         { id: "ballotin", nom: "Le ballotin", role: "victime", indice: "Il avait été posé à côté du frigo.", regles: [{ t: "voisin", p: "ballotin", m: "F" }] }
@@ -187,7 +187,8 @@
   const MEUBLES = {
     F: { nom: "frigo", fond: "#E6EEF6" }, T: { nom: "table", fond: "#D9A57A" }, K: { nom: "casiers", fond: "#C9B8F0" },
     S: { nom: "sapin", fond: "#DDF0E6" }, E: { nom: "étagère", fond: "#ECD567" }, D: { nom: "bureau", fond: "#D9A57A" },
-    A: { nom: "armoire", fond: "#E5B4D9" }, c: { nom: "chaise" }, t: { nom: "tapis" }
+    A: { nom: "armoire", fond: "#E5B4D9" }, M: { nom: "portant de surblouses", fond: "#F6DDEF" },
+    I: { nom: "isolateur", fond: "#E6EEF6" }, V: { nom: "poste de validation", fond: "#D9A57A" }, c: { nom: "chaise" }, t: { nom: "tapis" }
   };
   const TEINTES = ["#FFF1CF", "#F6DDEF", "#FBE3D2", "#E9E3FA", "#F3EEC2", "#DDEFE5", "#FFE6DA", "#EDE7DD"];
 
@@ -218,6 +219,9 @@
       else if (m === "S") s += '<path d="M5 1.2l2.6 3.2H6.3l2.3 3H1.4l2.3-3H2.4z" fill="#1C7454"/><path d="M4.4 7.4h1.2v1.6H4.4z" fill="#A0673F"/><circle cx="5" cy="1.3" r=".8" fill="#ECD567" stroke-width=".35"/><circle cx="3.6" cy="6.2" r=".45" fill="#AE3A2C" stroke="none"/><circle cx="6.2" cy="4.9" r=".45" fill="#E5B4D9" stroke="none"/>';
       else if (m === "E") s += '<path d="M1.4 3.6h7.2M1.4 6.6h7.2"/><rect x="2" y="1.5" width="1.3" height="2.1" fill="#FFFBF2"/><rect x="4" y="2" width="1.8" height="1.6" fill="#EC7739"/><rect x="2.6" y="4.6" width="2" height="2" fill="#E5B4D9"/><rect x="5.6" y="4.4" width="1.2" height="2.2" fill="#FFFBF2"/>';
       else if (m === "D") s += '<rect x="3" y="2.2" width="4" height="2.8" rx=".3" fill="#26076D"/><path d="M5 5v1M3.6 6.9h2.8"/>';
+      else if (m === "M") s += '<path d="M.8 2h8.4"/><path d="M2 2.4l-.9 6h2.6l-.4-6zM5.2 2.4l-.9 6h2.6l-.4-6z" fill="#FFFBF2"/><path d="M8.2 2.4l-.7 6h1.7V2.4z" fill="#E5B4D9"/>';
+      else if (m === "I") s += '<rect x="1.2" y="2" width="7.6" height="6" rx="1.2" fill="#FFFBF2"/><rect x="2.2" y="2.8" width="5.6" height="2.4" rx=".5" fill="#CFE3F0"/><circle cx="3.6" cy="6.6" r=".9" fill="#E5B4D9"/><circle cx="6.4" cy="6.6" r=".9" fill="#E5B4D9"/><path d="M1.8 8.6h6.4"/>';
+      else if (m === "V") s += '<rect x="2.4" y="1.8" width="5.2" height="3.4" rx=".3" fill="#26076D"/><path d="M3.3 4.3l1 .8 1.7-2" stroke="#ECD567" stroke-width=".6"/><path d="M5 5.2v1M3.4 7h3.2"/>';
       else if (m === "A") s += '<path d="M5 1.6v6.8M4.2 4.6v1M5.8 4.6v1"/>';
       s += "</g>";
       if (!(m === "T" || m === "D")) {} // les hachures viennent par-dessus, communes à tous les gros meubles
