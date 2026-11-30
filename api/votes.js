@@ -45,10 +45,22 @@ async function lireListe() {
   return Array.isArray(o.noms) ? o.noms.filter(x => typeof x === 'string') : [];
 }
 
-// Ouverture du vote : le 7 décembre 2026 (d'abord le 2 ; différé le 30 novembre, le temps de regrouper le palmarès), heure de Paris. Avant, le classement se lit mais aucun vote n'est pris
+// Ouverture du vote : le 30 novembre 2026, heure de Paris (décision du pharmacien le 30 novembre au soir : on vote dès à présent,
+// depuis les fiches du catalogue ; la pancarte du menu, elle, annonce le palmarès regroupé pour le 7 décembre). Avant, le classement se lit mais aucun vote n'est pris
 // (403 `scellee`), sauf avec le code d'administration (votes d'essai). `maintenant` se remplace dans les bancs.
-const OUVRE = '2026-12-07';
+const OUVRE = '2026-11-30';
 const PARIS = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' });
+
+// Vote depuis la fiche d'un jeu du catalogue : le joueur identifié donne son pseudo (`joueur`), le serveur retrouve dans sa
+// fiche des Pharmacogames le nom de la liste sous lequel son vote est rangé. Groupe restreint : ses fiches, ou celle de la
+// liste principale qui y compte aussi. Rien de plus ne sort du serveur que par le menu des noms.
+async function nomDuJoueur(pseudo, G) {
+  const lire = async f => { const r = await get(f, LECTURE); return r && r.statusCode === 200 ? JSON.parse(await new Response(r.stream).text()) : {}; };
+  const cle = norm(pseudo), J = await lire('enigme.json');
+  let j = J[cle];
+  if (G) { const JR = await lire(Restreint.FILE_JOUEURS); j = JR[cle] || (j && typeof j.l === 'string' && G.aussi.some(x => norm(x) === norm(j.l)) ? j : null); }
+  return j && typeof j.l === 'string' ? j.l.trim() : '';
+}
 
 const liste = votes => Object.values(votes).sort((a, b) => a.t - b.t);
 
@@ -70,7 +82,14 @@ const handler = async (req, res) => {
   try {
     // Sans prénom : simple lecture du classement.
     const L = G ? Restreint.liste(G) : await lireListe();
-    if (b.prenom === undefined) return res.status(200).json({ votes: liste((await readVotes(FV)).votes), liste: L.slice().sort((x, y) => x.localeCompare(y, 'fr')), ouvre: PARIS.format(handler.maintenant()) < OUVRE ? OUVRE : undefined });
+    let moi = '';
+    if (typeof b.joueur === 'string' && b.prenom === undefined) {
+      const pj = b.joueur.trim().replace(/’/g, "'");
+      moi = pj.length >= 2 && pj.length <= 24 && PRENOM.test(pj) ? await nomDuJoueur(pj, G) : '';
+      if (!moi) return res.status(400).json({ error: 'joueur' });
+      if (b.jeu !== undefined || b.retirer === true) b.prenom = moi;
+    }
+    if (b.prenom === undefined) { const V = (await readVotes(FV)).votes; return res.status(200).json({ votes: liste(V), mien: moi ? (V[norm(moi)] || {}).g || '' : undefined, liste: L.slice().sort((x, y) => x.localeCompare(y, 'fr')), ouvre: PARIS.format(handler.maintenant()) < OUVRE ? OUVRE : undefined }); }
 
     let prenom = typeof b.prenom === 'string' ? b.prenom.trim().replace(/’/g, "'") : '';
     const jeu = typeof b.jeu === 'string' ? b.jeu.trim() : '';
@@ -103,13 +122,13 @@ const handler = async (req, res) => {
           continue;
         }
       }
-      if (ancien && ancien.g === jeu) return res.status(200).json({ ok: true, inchange: true, votes: liste(votes) });
+      if (ancien && ancien.g === jeu) return res.status(200).json({ ok: true, inchange: true, votes: liste(votes), moi: moi ? prenom : undefined });
       if (ancien && b.remplacer !== true) return res.status(409).json({ error: 'deja', prenom: ancien.p, jeu: ancien.g });
       if (!ancien && Object.keys(votes).length >= MAX_VOTANTS) return res.status(403).json({ error: 'complet' });
       votes[cle] = { p: prenom, g: jeu, t: Date.now() };
       try {
         await writeVotes(votes, etag, FV);
-        return res.status(200).json({ ok: true, remplace: Boolean(ancien), votes: liste(votes) });
+        return res.status(200).json({ ok: true, remplace: Boolean(ancien), votes: liste(votes), moi: moi ? prenom : undefined });
       } catch (e) {
         echec = e; // un autre vote est passé entre la lecture et l'écriture : on relit et on recommence
       }

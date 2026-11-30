@@ -14,7 +14,7 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} };
   // Interrupteur du groupe affiché (window.PharmacoGroupe, fourni par enigme.js) : pour la seule fiche qui compte dans les deux
   // groupes, le palmarès suit le groupe choisi aux Pharmacogames (un vote par groupe). Pour tous les autres, rien ne change.
-  const codeVote = () => { try { const c = window.PharmacoGroupe && window.PharmacoGroupe.code(); if (c) return c; } catch (e) {} return mem.code; };
+  const codeVote = () => { try { const c = window.PharmacoGroupe && window.PharmacoGroupe.code(); if (c) return c; } catch (e) {} if (mem.code) return mem.code; try { return (window.PharmacoAcces && window.PharmacoAcces.code && window.PharmacoAcces.code()) || undefined; } catch (e) {} return undefined; }; // à défaut, le code du joueur identifié aux Pharmacogames
   let votes = [], aConfirmer = "", sec;
   // Liste fermée des participants : elle arrive du serveur avec le classement (code d'équipe exigé). Quand elle existe,
   // le prénom se choisit dans un menu ; sans liste, la saisie libre reste. Le prénom mémorisé vaut s'il est dans la liste.
@@ -100,6 +100,22 @@
 .vt-hit{animation:hit 1.6s ease-out}
 @media(max-width:860px){.vt-body{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:400px){.vt-step img{width:48px;height:48px}.vt-step li b{font-size:.8rem}}
+/* Vote depuis une fiche du catalogue : médaille en bas à gauche de la photo, pour le joueur identifié. */
+.vt-fb{position:absolute;left:10px;bottom:10px;z-index:1;display:grid;place-items:center;width:44px;height:44px;padding:0;border:2.5px solid var(--line);border-radius:50%;background:#FFFBF2;box-shadow:3px 3px 0 rgba(38,7,109,.35);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vt-fb svg{width:30px;height:30px}
+.vt-fb .on{display:none}.vt-fb[aria-pressed="true"] .on{display:inline}.vt-fb[aria-pressed="true"] .off{display:none}
+.vt-fb[aria-pressed="true"]{background:#ECD567}
+.vt-fb.conf{background:#F5B7A0;animation:vtConf .9s ease-in-out infinite alternate}
+.vt-fb:hover{background:#F3E38F}.vt-fb:active{transform:translate(1px,1px);box-shadow:2px 2px 0 rgba(38,7,109,.35)}
+.vt-fb:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.vt-fb:disabled{opacity:.6}
+.mini .vt-fb{left:5px;bottom:5px;width:38px;height:38px}.mini .vt-fb svg{width:26px;height:26px}
+@keyframes vtConf{to{transform:scale(1.08)}}
+.vt-fmsg{position:fixed;left:50%;bottom:86px;z-index:60;transform:translateX(-50%);width:max-content;max-width:min(92vw,460px);padding:10px 14px;background:#FFFBF2;color:#26076D;border:3px solid #26076D;border-radius:14px;box-shadow:5px 5px 0 #26076D;font-weight:800;font-size:.92rem;line-height:1.3;text-align:center}
+.vt-fmsg[hidden]{display:none}
+.vt-fmsg.ok{background:#DDF0CF}.vt-fmsg.warn{background:#F8E7A8}.vt-fmsg.err{background:#F6C9C0}
+@media (prefers-reduced-motion:reduce){.vt-fb.conf{animation:none}}
+@media print{.vt-fb,.vt-fmsg{display:none}}
 @media (prefers-reduced-motion:reduce){.vt-hit{animation:none}}`;
 
   function init() {
@@ -199,7 +215,76 @@
     q("#vtRefresh").addEventListener("click", () => load());
     window.addEventListener("hashchange", view);
     window.addEventListener("pharmaco-groupe", () => { if (!sec.hidden) { q("#vtNom").innerHTML = ""; reset(); say("#vtMsg", "", ""); load(); } });
+    fiches();
     view();
+  }
+
+  // Vote depuis une fiche du catalogue (demande du pharmacien, 30 novembre) : le joueur identifié aux Pharmacogames
+  // (PharmacoAcces) touche la médaille d'une fiche ; le serveur retrouve son nom de liste par son pseudo (`joueur`).
+  // Un vote déjà déposé se remplace au second toucher. Sans joueur identifié, aucune médaille. index.html n'est pas touché :
+  // les médailles sont reposées à chaque réaffichage des fiches (filtres, tri, poche surprise).
+  const MEDAILLE = '<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="vtFbO" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF6B0"/><stop offset=".5" stop-color="#F2C230"/><stop offset="1" stop-color="#B9790C"/></linearGradient><linearGradient id="vtFbA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#D5D2E2"/><stop offset="1" stop-color="#8E88A8"/></linearGradient><linearGradient id="vtFbR" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7B4BE0"/><stop offset=".5" stop-color="#4A1FB0"/><stop offset="1" stop-color="#26076D"/></linearGradient></defs>'
+    + '<path d="M9 1.500h5.500l3 9-4.5 2.500z" fill="url(#vtFbR)" stroke="#26076D" stroke-width="1.2" stroke-linejoin="round"/><path d="M23 1.500h-5.500l-3 9 4.5 2.500z" fill="#EC7739" stroke="#26076D" stroke-width="1.2" stroke-linejoin="round"/>'
+    + '<g class="off"><circle cx="16" cy="20" r="9.5" fill="url(#vtFbA)" stroke="#26076D" stroke-width="1.4"/><circle cx="16" cy="20" r="6.3" fill="none" stroke="#fff" stroke-width="1.2" opacity=".8"/><path d="M16 15.200l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" fill="#F4F2FA" stroke="#26076D" stroke-width="1" stroke-linejoin="round"/></g>'
+    + '<g class="on"><circle cx="16" cy="20" r="9.5" fill="url(#vtFbO)" stroke="#26076D" stroke-width="1.4"/><circle cx="16" cy="20" r="6.3" fill="none" stroke="#FFF8C8" stroke-width="1.2" opacity=".9"/><path d="M11.8 20.300l3 3 5.6-6" fill="none" stroke="#26076D" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
+  let mienF = "", quiF = "", confF = "", tMsg = 0, msgF;
+  const joueurF = () => { try { const A = window.PharmacoAcces, i = A && A.identite && A.identite(), c = i && A.code && A.code(); return c ? { pseudo: i.pseudo, code: c } : null; } catch (e) { return null; } };
+  function dire(texte, genre) {
+    if (!msgF) { msgF = document.createElement("div"); msgF.setAttribute("role", "status"); document.body.appendChild(msgF); }
+    msgF.className = "vt-fmsg " + (genre || ""); msgF.textContent = texte; msgF.hidden = false;
+    clearTimeout(tMsg); tMsg = setTimeout(() => { msgF.hidden = true; }, 6000);
+  }
+  function poser() {
+    const J = joueurF();
+    document.querySelectorAll(".card .domewrap").forEach(d => {
+      const rx = d.querySelector(".rxbtn"), n = rx && rx.dataset.n;
+      let b = d.querySelector(".vt-fb");
+      if (!J || !n || !BY.has(n)) { if (b) b.remove(); return; }
+      if (!b) { b = document.createElement("button"); b.type = "button"; b.className = "vt-fb"; b.dataset.n = n; b.innerHTML = MEDAILLE; d.appendChild(b); }
+      const oui = n === mienF, conf = n === confF;
+      if (b.getAttribute("aria-pressed") !== String(oui)) b.setAttribute("aria-pressed", String(oui));
+      if (b.classList.contains("conf") !== conf) b.classList.toggle("conf", conf);
+      const lib = oui ? "Votre vote au palmarès : " + n : conf ? "Remplacer mon vote par : " + n : "Voter pour ce jeu au palmarès : " + n;
+      if (b.getAttribute("aria-label") !== lib) { b.setAttribute("aria-label", lib); b.title = oui ? "Votre vote" : "Voter pour ce jeu"; }
+    });
+  }
+  async function suivre() {
+    const J = joueurF(), cle = J ? J.pseudo + "|" + J.code : "";
+    if (cle !== quiF) {
+      quiF = cle; mienF = ""; confF = "";
+      if (J) { try { const r = await call({ code: J.code, joueur: J.pseudo }); if (quiF === cle && r.status === 200) mienF = r.j.mien || ""; } catch (e) {} }
+    }
+    poser();
+  }
+  async function voterFiche(b) {
+    const J = joueurF(), n = b.dataset.n;
+    if (!J) return poser();
+    if (n === mienF) return dire("C'est déjà votre vote : " + n + ".", "ok");
+    b.disabled = true;
+    let r;
+    try { r = await call({ code: J.code, joueur: J.pseudo, jeu: n, remplacer: confF === n }); } catch (e) { r = { status: 0, j: {} }; }
+    b.disabled = false;
+    if (r.status === 200) {
+      mienF = n; confF = ""; votes = r.j.votes || votes;
+      if (r.j.moi) { mem.prenom = r.j.moi; save(); }
+      dire((r.j.remplace ? "Vote remplacé : " : "Vote enregistré : ") + n + ". Merci !", "ok");
+      if (sec && !sec.hidden) render(n);
+    } else if (r.status === 409) { confF = n; dire("Vous avez déjà voté pour " + r.j.jeu + ". Touchez de nouveau la médaille pour le remplacer par " + n + ".", "warn"); }
+    else if (r.status === 403 && r.j.error === "scellee") dire("Jury sous hotte : le vote n'est pas encore ouvert.", "warn");
+    else if (r.status === 400 && (r.j.error === "joueur" || r.j.error === "liste")) dire("Votre fiche n'est pas reliée à la liste des participants. Prévenez l'équipe de pharmacotechnie.", "err");
+    else if (r.status === 403) dire("Le vote est complet.", "err");
+    else dire("Vote impossible pour l'instant. Réessayez dans un instant.", "err");
+    poser();
+  }
+  function fiches() {
+    const zone = q("main");
+    if (!zone) return;
+    zone.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".vt-fb"); if (b) { e.preventDefault(); voterFiche(b); } });
+    let att = 0;
+    new MutationObserver(() => { if (!att) att = requestAnimationFrame(() => { att = 0; poser(); }); }).observe(zone, { childList: true, subtree: true });
+    window.addEventListener("pharmaco-joueur", () => setTimeout(suivre, 60));
+    window.addEventListener("pharmaco-groupe", () => { quiF = ""; setTimeout(suivre, 60); });
+    [900, 3200].forEach(t => setTimeout(suivre, t));
   }
 
   function say(sel, text, kind) {
