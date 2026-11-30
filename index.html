@@ -170,17 +170,17 @@ h1 .l2{display:block;color:var(--title2);margin-top:.08em}
 .vuebtn svg{width:16px;height:16px;flex:0 0 auto}
 @media(max-width:699px){
   .vuebtn{display:inline-flex}
-  .mini .grid{grid-template-columns:1fr 1fr;gap:10px}
-  .mini .card{padding:8px 8px 10px;border-radius:14px;border-width:2.5px;box-shadow:3px 3px 0 var(--shadow)}
-  .mini .card:hover{transform:none;box-shadow:3px 3px 0 var(--shadow)}
-  .mini .cap{margin-bottom:6px;font-size:.54rem}.mini .cap .form{display:none}
-  .mini .dome{height:104px;border-radius:22px}.mini .dome img{max-height:90px;max-width:80%}
-  .mini .rxbtn{right:5px;bottom:5px;padding:0;width:38px;height:38px;justify-content:center}.mini .rxbtn span:last-child{display:none}
-  .mini .perfo,.mini .aw,.mini .tags,.mini .notice,.mini .comp,.mini .dose,.mini details,.mini .pub{display:none}
-  .mini .body{flex:1;gap:6px;padding-top:8px}
-  .mini .body h3{font-size:.98rem;line-height:1.12;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.24em;cursor:pointer}
-  .mini .keys{gap:3px 8px}.mini .keys li{font-size:.72rem;gap:3px}.mini .keys svg{width:15px;height:15px}
-  .mini .price{margin-top:auto;padding-top:6px;gap:2px 6px}.mini .price svg,.mini .price .rng,.mini .price .lvl{display:none}.mini .price .exact{font-size:.8rem;font-weight:800}
+  .mini #list .grid{grid-template-columns:1fr 1fr;gap:10px}
+  .mini #list .card{cursor:pointer;padding:8px 8px 10px;border-radius:14px;border-width:2.5px;box-shadow:3px 3px 0 var(--shadow)}
+  .mini #list .card:hover{transform:none;box-shadow:3px 3px 0 var(--shadow)}
+  .mini #list .cap{margin-bottom:6px;font-size:.54rem}.mini #list .cap .form{display:none}
+  .mini #list .dome{height:104px;border-radius:22px}.mini #list .dome img{max-height:90px;max-width:80%}
+  .mini #list .rxbtn{right:5px;bottom:5px;padding:0;width:38px;height:38px;justify-content:center}.mini #list .rxbtn span:last-child{display:none}
+  .mini #list .perfo,.mini #list .aw,.mini #list .tags,.mini #list .notice,.mini #list .comp,.mini #list .dose,.mini #list details,.mini #list .pub{display:none}
+  .mini #list .body{flex:1;gap:6px;padding-top:8px}
+  .mini #list .body h3{font-size:.98rem;line-height:1.12;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.24em;cursor:pointer}
+  .mini #list .keys{gap:3px 8px}.mini #list .keys li{font-size:.72rem;gap:3px}.mini #list .keys svg{width:15px;height:15px}
+  .mini #list .price{margin-top:auto;padding-top:6px;gap:2px 6px}.mini #list .price svg,.mini #list .price .rng,.mini #list .price .lvl{display:none}.mini #list .price .exact{font-size:.8rem;font-weight:800}
 }
 @media(min-width:700px){.grid{grid-template-columns:1fr 1fr}}
 @media(min-width:1060px){.grid{grid-template-columns:1fr 1fr 1fr}}
@@ -1334,7 +1334,7 @@ function openBag(){
 /* « Voir la plaquette » montre toujours la fiche : si une autre page est ouverte (sapin, palmarès, Pharmacogames), on revient d'abord
    au catalogue en vidant l'ancre ; si la fiche n'est pas dans la liste affichée, on ouvre son onglet, filtres remis à zéro. */
 /* Vue réduite : choix gardé sur l'appareil ; sans effet au-delà de 699 px (voir la feuille de style). */
-function vue(on){document.body.classList.toggle("mini",on);$("#vue").setAttribute("aria-pressed",on);$("#vue").lastElementChild.textContent=on?"Vue détaillée":"Vue réduite";try{localStorage.setItem("pharmacopee-vue",on?"mini":"")}catch(e){}}
+function vue(on,garder){document.body.classList.toggle("mini",on);$("#vue").setAttribute("aria-pressed",on);$("#vue").lastElementChild.textContent=on?"Vue détaillée":"Vue réduite";if(garder)try{localStorage.setItem("pharmacopee-vue",on?"mini":"detail")}catch(e){}}
 function goTo(id){
   const g=G.find(x=>x.id===id),ref="jeu-"+String(id).padStart(3,"0");if(!g)return;
   if(document.body.classList.contains("mini"))vue(false);
@@ -1352,9 +1352,10 @@ function start(saved){
   $("#presets").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;const on=S.preset===b.dataset.p&&!S.rx;Object.assign(S,DEF,{cat:S.cat,preset:on?"":b.dataset.p});render();rxBar();if(!on)$(".bar").scrollIntoView({block:"start"})});
   ["q","budget","players","profil","dispo","sort"].forEach(id=>$("#"+id).addEventListener("input",e=>{S[id]=e.target.value;render()}));
   $("#reset").addEventListener("click",()=>{Object.assign(S,DEF,{cat:"T"});render();rxBar()});
-  try{if(localStorage.getItem("pharmacopee-vue")==="mini")vue(true)}catch(e){}
-  $("#vue").addEventListener("click",()=>vue(!document.body.classList.contains("mini")));
-  $("#list").addEventListener("click",e=>{const h=e.target.closest(".card h3");if(h&&document.body.classList.contains("mini")&&matchMedia("(max-width:699px)").matches)goTo(+h.closest(".card").id.slice(4))});
+  let v="";try{v=localStorage.getItem("pharmacopee-vue")}catch(e){}
+  if(v!=="detail")vue(true);
+  $("#vue").addEventListener("click",()=>vue(!document.body.classList.contains("mini"),true));
+  $("#list").addEventListener("click",e=>{const h=e.target.closest(".card");if(h&&!e.target.closest(".rxbtn,.vt-fb")&&document.body.classList.contains("mini")&&matchMedia("(max-width:699px)").matches){e.preventDefault();goTo(+h.id.slice(4))}});
   $("#toggleAll").addEventListener("click",()=>{allOpen=!allOpen;document.querySelectorAll("#list details").forEach(d=>d.open=allOpen);$("#toggleAll").textContent=allOpen?"Replier les notices":"Déplier les notices"});
   $("#bag").addEventListener("click",openBag);
   $("#avTree").addEventListener("click",e=>{const g=e.target.closest(".dp");if(g)avOpen(+g.dataset.d)});

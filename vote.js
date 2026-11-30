@@ -180,9 +180,10 @@
       liste.addEventListener("click", e => {
         const b = e.target.closest(".vt-fb"), v = e.target.closest(".vt-fp button");
         if (!F) return;
+        if (b || e.target.closest(".vt-fp")) e.stopPropagation(); // en vue réduite, le toucher ouvrirait sinon la vue détaillée de la fiche
         if (b) { const pan = b.closest(".card").querySelector(".vt-fp"); pan.hidden = !pan.hidden; b.setAttribute("aria-expanded", !pan.hidden); fArme = ""; if (!pan.hidden) panneauFiche(b.closest(".card")); }
         else if (v) voterFiche(v.closest(".card"), v.dataset.k);
-      });
+      }, true);
       window.addEventListener("hashchange", () => { if (!location.hash || location.hash === "#") fiches(); });
       window.addEventListener("pharmaco-groupe", fiches);
       window.addEventListener("pharmaco-joueur", fiches); // connexion ou déconnexion sur l'appareil

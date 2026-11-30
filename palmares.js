@@ -34,6 +34,9 @@
 .pl-h3{margin:30px 0 -6px;scroll-margin-top:12px}.pl-h3 h3{margin:0;font:800 1.5rem/1.1 var(--display);color:#fff;text-shadow:3px 3px 0 var(--shadow)}
 .pl-sec{scroll-margin-top:12px}
 .pl-d{margin:12px 0 0}
+.pl-dep{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px 8px;margin:14px 0 0;padding:0}
+.pl-dep li{display:grid;justify-items:center;gap:4px;padding:8px 4px;border:2.5px solid var(--line);border-radius:14px;background:#fff;text-align:center;min-width:0}
+.pl-dep li.me{background:var(--mu)}.pl-dep b{max-width:100%;font-weight:800;font-size:.82rem;line-height:1.15;overflow-wrap:anywhere}
 .pl .pl-av{display:block;width:44px;height:44px;flex:0 0 auto}.pl-av0{border-radius:50%;border:2.5px dashed var(--line);background:var(--foil-a)}
 .pl .pl-emb{display:block;width:40px;height:40px;flex:0 0 auto;object-fit:contain}
 .pl .pl-pod .gd{position:relative;z-index:2;width:84px;height:84px;filter:drop-shadow(0 9px 5px rgba(38,7,109,.5))}.pl .pl-pod .s1 .gd{width:104px;height:104px}
@@ -72,7 +75,7 @@
     let D = null, W = null, vue = { b: "gen", j: "gen" }, tout = false, tour = 0;
 
     const barre = (P, max) => (max > 0 ? '<span class="pl-bar" aria-hidden="true">' + P.map(p => '<u class="' + p[0] + '" style="width:' + Math.max(0, p[1]) / max * 100 + '%"></u>').join("") + "</span>" : "");
-    const insigne = (r, etabli) => (!etabli ? '<span class="pl-rk" aria-hidden="true">·</span>' : r <= 3 ? med(r) : '<span class="pl-rk"><span class="sr">Rang </span>' + r + "</span>");
+    const insigne = (r, etabli) => (!etabli ? "" : r <= 3 ? med(r) : '<span class="pl-rk"><span class="sr">Rang </span>' + r + "</span>");
     const av = (x, c) => (x.a ? W.avatar(x.a, { brigade: x.b, cls: c || "pl-av" }) : '<span class="' + (c || "pl-av") + ' pl-av0" aria-hidden="true"></span>');
     const emb = (b, c) => (W.BRIGADES[b] ? W.embleme(b, c || "pl-emb") : "");
     const nomB = t => W.BRIGADES[t.b].nom;
@@ -98,7 +101,9 @@
       const moi = D.prenom ? norm(D.prenom) : "", me = moi ? L.find(x => norm(x.p) === moi) : null;
       const T = D.groupe ? [] : (D.brigades || []).filter(t => t.n > 0 && W.BRIGADES[t.b]), mienne = D.profil ? D.profil.b : undefined;
       const attente = !L.length ? "Personne n'a encore scellé de réponse. La première place est à prendre." : !clos ? "Les premiers points tomberont à la clôture de la porte 1." : "";
-      const comptees = pl(clos, "porte comptée", "portes comptées");
+      const comptees = clos ? pl(clos, "porte comptée", "portes comptées") : "classement à venir";
+      // Avant la première clôture : les joueurs sur la ligne de départ, par ordre alphabétique, sans rang ni point.
+      const depart = () => '<ul class="pl-dep" aria-label="Sur la ligne de départ">' + L.slice().sort((a, b) => a.p.localeCompare(b.p, "fr")).map(x => '<li' + (x === me ? ' class="me"' : "") + ">" + av(x) + '<b title="' + h(x.p) + '">' + h(x.p) + "</b></li>").join("") + "</ul>";
 
       // Brigades : le total du serveur (moyenne des portes par membre actif, plus l'enquête) et ses parts par épreuve.
       const actifs = b => L.filter(x => x.b === b && x.cl > 0).length;
@@ -112,7 +117,7 @@
           const cache = long && !tout && i >= 5 && Math.abs(i - iMoi) > 1, saut = cache && !trou;
           trou = cache;
           return (saut ? '<li class="pl-gap" aria-hidden="true">…</li>' : "") + (cache ? "" : '<li class="pl-ln' + (estMoi(s.x) ? " me" : "") + '">' + insigne(s.r, max > 0)
-            + ligne(s.x, pts(s.v), barre(e === "gen" ? [["q", V.q(s.x)], ["j", V.j(s.x)], ["e", V.e(s.x)]] : [[e, s.v]], max)) + "</li>");
+            + ligne(s.x, max > 0 ? pts(s.v) : "", barre(e === "gen" ? [["q", V.q(s.x)], ["j", V.j(s.x)], ["e", V.e(s.x)]] : [[e, s.v]], max)) + "</li>");
         }).join("") + "</ol>" + (long ? '<p class="pl-more"><button class="linkbtn" type="button" data-tout aria-expanded="' + tout + '">' + (tout ? "Replier le classement" : "Afficher les " + S.length + " joueurs") + "</button></p>" : "");
       };
 
@@ -133,7 +138,7 @@
         + (attente ? '<p class="pl-d">' + attente + "</p>" : "")
         + podium(classer(L, VJ.gen), x => av(x, "pl-av gd"), x => x.p, "Podium des joueurs") + fiche
         + (clos && L.length ? tuiles("j", VJ, x => av(x), x => x.p) + LEGENDE : "")
-        + (clos ? liste("j", VJ, (x, v, bar) => av(x) + '<div><p><b title="' + h(x.p) + '">' + h(x.p) + "</b>" + (x === me ? "<em>vous</em>" : "") + "<span>" + v + "</span></p>" + bar + "</div>" + (T.length && x.b !== undefined ? emb(x.b, "pl-emb pt") : ""), true, x => x === me) : "")
+        + (clos ? liste("j", VJ, (x, v, bar) => av(x) + '<div><p><b title="' + h(x.p) + '">' + h(x.p) + "</b>" + (x === me ? "<em>vous</em>" : "") + "<span>" + v + "</span></p>" + bar + "</div>" + (T.length && x.b !== undefined ? emb(x.b, "pl-emb pt") : ""), true, x => x === me) : L.length ? depart() : "")
         + "</section>";
 
       zone.innerHTML = '<nav class="pl-nav" aria-label="Sections du palmarès">' + (brigs ? '<a href="#plB" data-vers="plB">' + med(1) + "Brigades</a>" : "") + '<a href="#plJ" data-vers="plJ">' + med(brigs ? 2 : 1) + 'Joueurs</a><a href="#plG" data-vers="plG">' + med(brigs ? 3 : 2) + "Jeux</a></nav>"
