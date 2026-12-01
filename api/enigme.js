@@ -262,7 +262,7 @@ const CASSE = {
   tampon: { n: 11, pts: 5 }, clementines: { n: 11, pts: 2, apres: 'tampon' }, calendrier: { n: 11, pts: 2, apres: 'clementines' }, // séance du 11 décembre
   boule: { n: 20, pts: 5 }, cadeau: { n: 20, pts: 2, apres: 'boule' }, epices: { n: 20, pts: 2, apres: 'cadeau' }, // séance du 20 décembre
   bascule: { n: 6, pts: 5 }, musique: { n: 6, pts: 2, apres: 'bascule' }, marionnette: { n: 6, pts: 2, apres: 'musique' }, // séance du 6 décembre (demande du 1er décembre)
-  // Séance du 15 décembre (carte, lanterne, boussole) : ses lignes viendront avec sa grille 8 x 8, encore en fabrication.
+  carte: { n: 15, pts: 5 }, lanterne: { n: 15, pts: 2, apres: 'carte' }, boussole: { n: 15, pts: 2, apres: 'lanterne' }, // séance du 15 décembre (demande du 1er décembre)
 };
 let noyauCasse = null;
 const casseTete = () => noyauCasse || (noyauCasse = require('../casse-tete.js'));
