@@ -443,10 +443,15 @@
       const g = grand();
       el.style.maxWidth = ""; // place libre mesurée sans contrainte, puis, sur ordinateur, la zone épouse le jeu (le tableau final s'y pose)
       // Un bouton posé juste avant la zone (sortie d'un essai, enigme.js) tient à l'écran avec le jeu : sa hauteur est retirée.
-      const av = el.previousElementSibling, garde = g && av && av.tagName === "BUTTON" ? av.offsetHeight + (parseFloat(getComputedStyle(av).marginBottom) || 0) : 0;
-      const w = g ? Math.max(300, Math.floor(Math.min((el.clientWidth || 320) - 6, (window.innerHeight - 30 - garde) * W / hauteur))) : Math.min(el.clientWidth || 320, 430);
-      const r = Math.min(window.devicePixelRatio || 1, 2.5, g ? Math.sqrt(2.4e6 * W / (w * w * hauteur)) : 9);
-      if (g) el.style.maxWidth = (w + 6) + "px";
+      // Barre de la page (enigme.js : plein écran, sortie d'un essai) : sa hauteur aussi. En plein écran (classe eg-plein sur la page),
+      // le jeu prend toute la place sous la barre, sur tout appareil, en gardant ses proportions.
+      const av = el.previousElementSibling, barre = av && (av.tagName === "BUTTON" || av.classList.contains("eg-jbar")) ? av.offsetHeight + (parseFloat(getComputedStyle(av).marginBottom) || 0) : 0;
+      const plein = document.documentElement.classList.contains("eg-plein"), vv = window.visualViewport;
+      const w = plein ? Math.max(200, Math.floor(Math.min((vv ? vv.width : window.innerWidth) - 12, ((vv ? vv.height : window.innerHeight) - barre - 14) * W / hauteur)))
+        : g ? Math.max(300, Math.floor(Math.min((el.clientWidth || 320) - 6, (window.innerHeight - 30 - barre) * W / hauteur))) : Math.min(el.clientWidth || 320, 430);
+      const r = Math.min(window.devicePixelRatio || 1, 2.5, g || plein ? Math.sqrt(2.4e6 * W / (w * w * hauteur)) : 9);
+      if (g || plein) el.style.maxWidth = (w + (plein ? 0 : 6)) + "px";
+      el.style.top = plein ? barre + "px" : "";
       cv.style.width = w + "px"; cv.style.height = Math.round(w * hauteur / W) + "px";
       cv.width = Math.round(w * r); cv.height = Math.round(w * hauteur / W * r);
       ctx.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0);

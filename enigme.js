@@ -373,6 +373,12 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
 .eg-time i{display:block;height:100%;width:100%;background:var(--ok);transition:width .2s linear}
 .eg-time.fin b{color:var(--off)}.eg-time.fin i{background:var(--off)}
 .eg-ill.jeu{border:0;border-radius:0;background:none;overflow:visible}
+/* Barre d'un jeu en cours (bouton « Plein écran », et « Quitter l'essai » hors tentative classée), puis le plein écran :
+   la barre et le jeu passent par-dessus la page (classe eg-plein sur la page ; taille du jeu dans monter, jeux.js). */
+.eg-jbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}.eg-jbar .go{margin:0}
+html.eg-plein,html.eg-plein body{overflow:hidden}
+html.eg-plein .eg-jbar{position:fixed;top:0;left:0;right:0;z-index:2147483001;justify-content:center;margin:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;background:#26076D}
+html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width:100%;margin:6px auto 0;box-shadow:0 0 0 100vmax #FFFBF2}
 /* Ordinateur (fenêtre d'au moins 1000 px, souris) : pendant une partie ou une question au chrono, la porte prend toute la
    largeur, le calendrier revient à la fin ; le jeu tient dans la hauteur de la fenêtre (jeux.js, monter) et son tableau final
    suit sa taille ; la question se lit à côté de son illustration. Téléphone et tablette : rien ne change. Sans :has, rien ne change.
@@ -382,8 +388,8 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
 #egBanner[hidden]~.eg-body:has(.eg-ill.jeu,#egTime){grid-template-columns:minmax(0,1fr)}
 #egBanner[hidden]~.eg-body:has(.eg-ill.jeu,#egTime)>.eg-sheet{display:none}
 .eg-ill.jeu{margin-left:auto;margin-right:auto}
-#egQuit{position:relative;left:50%;translate:-50% 0}
-#egQuit+.eg-ill.jeu{scroll-margin-top:72px}
+.eg-jbar{justify-content:center}
+.eg-jbar+.eg-ill.jeu{scroll-margin-top:72px}
 #egPanel:has(#egTime) .eg-ill{float:left;width:46%;margin:12px 26px 10px 0}
 #egPanel:has(#egTime)::after{content:"";display:table;clear:both}
 #egPanel:has(#egTime) .eg-q{margin-top:14px;font-size:1.18rem}
@@ -703,6 +709,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
       else if (e.target.closest("#egNon")) panneau();
       else if (e.target.closest("#egTry")) jouer(false);
       else if (e.target.closest("#egQuit")) quitter();
+      else if (e.target.closest("#egPlein")) plein(!enPlein);
       else if (e.target.closest("[data-try]")) jouer(false, Number(e.target.closest("[data-try]").dataset.try));
     });
     q("#egPanel").addEventListener("click", e => { const b = e.target.closest("#egAvant"); if (b) { choix = Number(b.dataset.n); brouillon = null; aConfirmer = false; grille(); panneau(); } });
@@ -865,7 +872,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
   }
 
   function sortir() {
-    if (enJeu) { enJeu(); enJeu = null; }
+    if (enJeu) { enJeu(); enJeu = null; plein(false); }
     clearInterval(tic); echeance = {};
     relecture = "";
     E = null; enFiche = false; enTirage = false; majEnquete();
@@ -1092,7 +1099,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
   }
 
   function choisir(n) {
-    if (enJeu) { if (!relecture) return; enJeu(); enJeu = null; } // partie en cours : on ne change pas de porte, sauf en relecture
+    if (enJeu) { if (!relecture) return; enJeu(); enJeu = null; plein(false); } // partie en cours : on ne change pas de porte, sauf en relecture
     enFiche = false;
     choix = n; brouillon = null; aConfirmer = false;
     grille();
@@ -1142,6 +1149,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
   const essaisFaits = p => (tentatives(p) ? '<ul class="eg-tent">' + p.scores.map((n, i) => '<li' + (n !== null && n === p.meilleur ? ' class="top"' : "") + "><span>Tentative " + (i + 1) + "</span>" + (n === null ? "interrompue : 0 / 10" : n + " / 10") + "</li>").join("") + "</ul>" : "");
 
   function panneau(msg, cls) {
+    if (enPlein) plein(false); // la porte se réécrit : plus de jeu à montrer en grand
     if (enFiche) return; // la fiche d'identification reste en place tant qu'elle n'est pas refermée
     const p = E.portes[choix - 1];
     let html;
@@ -1313,7 +1321,28 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
   // Sortie d'un essai (essai libre, partie hors classement, relecture ; demande du pharmacien, 1er décembre) : la partie
   // s'arrête, rien n'est enregistré, un essai libre reste décompté. Une tentative classée n'a pas ce bouton.
   let finQuitter = "";
-  function quitter() { if (!enJeu) return; enJeu(); enJeu = null; panneau(finQuitter); }
+  function quitter() { if (!enJeu) return; enJeu(); enJeu = null; plein(false); panneau(finQuitter); }
+  // Plein écran d'un jeu (demande du pharmacien, 1er décembre, comme pour le casse-tête) : la barre et la zone du jeu passent
+  // par-dessus la page (classe eg-plein) et le navigateur passe vraiment en plein écran quand il le permet (pas sur iPhone).
+  // Il se referme à la fin de la partie, à la sortie de l'essai, au changement de porte et à la sortie du plein écran (Échap).
+  let enPlein = false, fsVrai = false;
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  function plein(on) {
+    on = Boolean(on);
+    if (on === enPlein) return;
+    enPlein = on;
+    document.documentElement.classList.toggle("eg-plein", on);
+    const b = q("#egPlein");
+    if (b) { b.textContent = on ? "Quitter le plein écran" : "Plein écran"; b.setAttribute("aria-pressed", String(on)); }
+    try {
+      if (on) { const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; if (f) { const x = f.call(d); if (x && x.then) x.then(() => { fsVrai = true; }, () => {}); else fsVrai = true; } }
+      else if (fsEl()) { const f = document.exitFullscreen || document.webkitExitFullscreen; if (f) { const x = f.call(document); if (x && x.catch) x.catch(() => {}); } }
+    } catch (e) {}
+    if (!on) fsVrai = false;
+    window.dispatchEvent(new Event("resize"));
+  }
+  const surFs = () => { if (enPlein && fsVrai && !fsEl()) plein(false); };
+  document.addEventListener("fullscreenchange", surFs); document.addEventListener("webkitfullscreenchange", surFs);
   async function jouer(reel, i) {
     const P = E.portes[choix - 1], p = P && P.type === "duo" ? P.jeux[i] : P;
     if (!p || (P.type !== "jeu" && P.type !== "duo") || !p.jeu || enJeu || occupe) return;
@@ -1347,13 +1376,14 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     (P.type === "duo" ? [q('[data-try="' + i + '"]')] : [q("#egPlay"), q("#egTry")]).forEach(b => { if (b) b.hidden = true; });
     const entrainement = !reel && !relecture && P.etat === "ouverte" && tentatives(P) < P.essais;
     zone.classList.add("jeu");
+    zone.insertAdjacentHTML("beforebegin", '<div class="eg-jbar" id="egJbar"><button class="go" type="button" id="egPlein" aria-pressed="false">Plein écran</button>'
+      + (reel ? "" : '<button class="go" type="button" id="egQuit">' + (entrainement || relecture ? "Quitter l'essai" : "Quitter la partie") + "</button>") + "</div>");
     if (!reel) {
-      zone.insertAdjacentHTML("beforebegin", '<button class="go" type="button" id="egQuit" style="margin:0 0 8px">' + (entrainement || relecture ? "Quitter l'essai" : "Quitter la partie") + "</button>");
       finQuitter = (entrainement ? "Essai libre arrêté : il reste décompté." : relecture ? "Essai arrêté." : "Partie hors classement arrêtée.") + " Rien n'a été enregistré.";
     }
     dire("#egMsg", "");
     enJeu = window.PharmacoJeux[p.jeu](zone, { duree: p.duree, onFin: async (note, bilan, brut) => {
-      enJeu = null;
+      enJeu = null; plein(false);
       if (!reel) return panneau((entrainement ? "Essai libre" : relecture ? "Essai libre" : "Partie hors classement") + " : " + note + " sur 10. " + bilan + " Rien n'a été enregistré.");
       let r = { status: 0, j: {} };
       for (let i = 0; i < 4 && !(r.j && r.j.portes); i++) {
