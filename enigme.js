@@ -139,6 +139,7 @@
   window.PharmacoGroupe = {
     double: () => Boolean(duo()),
     code: () => (duo() ? mem.code : ""),
+    affiche: () => { const d = duo(); return d ? (mem.code === d.r ? "restreint" : "principal") : ""; }, // le groupe affiché par la fiche des deux groupes (menu.js)
     choisir(g) {
       const d = duo();
       if (!d || enJeu || document.querySelector("#egTime")) return;
@@ -160,6 +161,7 @@
   };
   window.PharmacoAcces = {
     // Avatar et brigade : ceux de la fiche chargée dans la page, sinon ceux gardés sur l'appareil à la dernière visite.
+    code: () => (mem.code && mem.prenom ? mem.code : ""), // le code du joueur mémorisé, pour le vote depuis une fiche du catalogue (vote.js)
     identite: () => (mem.code && mem.prenom ? Object.assign({ pseudo: mem.prenom }, Array.isArray(mem.av) ? { avatar: mem.av, brigade: mem.br } : {}) : null),
     // Le joueur mémorisé, demandé au serveur avec le code gardé sur l'appareil ; rien n'est demandé sans joueur identifié.
     async moi() {
@@ -477,6 +479,10 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
 .eg-scene-r{margin:8px 0 0}
 /* Les classements : blocs repliables, rang dans la fleur du logo, médailles des trois premiers */
 .eg-cls{display:grid;gap:10px;min-width:0}
+/* Palmarès regroupé dans la page Palmarès (vote.js présent) : ici, le résumé du joueur et un bouton ; les blocs restent dans la page, masqués */
+.eg-rank.eg-resume .eg-cls{display:none}
+.eg-rank.eg-resume .eg-rbody.duo{grid-template-columns:minmax(0,1fr)}
+.eg-vers{margin:14px 0 0}
 .eg-cl{padding:0;background:#fff;border:2.5px solid var(--line);border-radius:14px;overflow:hidden}
 .eg-cl>summary{display:grid;grid-template-columns:34px minmax(0,1fr) auto 14px;gap:10px;align-items:center;min-height:52px;padding:6px 12px;background:var(--tI);cursor:pointer;list-style:none}
 .eg-cl>summary::-webkit-details-marker{display:none}
@@ -642,7 +648,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
       + '<details class="eg-cl" data-k="quiz" hidden><summary>' + ICO.quiz + '<b>Questions</b><span class="eg-cl-t" id="egT-quiz"></span><i aria-hidden="true"></i></summary><div class="eg-cl-c">' + SEG("quiz", "Questions") + '<ol class="eg-lns" id="egL-quiz"></ol><p class="eg-more" hidden><button class="linkbtn" type="button" data-tout="quiz"></button></p></div></details>'
       + '<details class="eg-cl" data-k="jeu" hidden><summary>' + ICO.jeu + '<b>Jeux d\'adresse</b><span class="eg-cl-t" id="egT-jeu"></span><i aria-hidden="true"></i></summary><div class="eg-cl-c">' + SEG("jeu", "Jeux d'adresse") + '<ol class="eg-lns" id="egL-jeu"></ol><p class="eg-more" hidden><button class="linkbtn" type="button" data-tout="jeu"></button></p></div></details>'
       + '<details class="eg-cl" data-k="enq" hidden><summary>' + ICO.enq + '<b>Enquête</b><span class="eg-cl-t" id="egT-enq"></span><i aria-hidden="true"></i></summary><div class="eg-cl-c"><p class="eg-cl-n" id="egN-enq">Par brigade, 40 points au plus, ajoutés aussi au total de chaque membre qui a participé</p><ol class="eg-lns" id="egL-enq"></ol></div></details>'
-      + "</div></div></div>";
+      + '</div></div><p class="eg-vers" id="egVers" hidden><a class="go" href="#vote">Voir tout le palmarès</a></p></div>';
     (q("#vote") || q("#avent") || q("header.hero")).insertAdjacentElement("afterend", sec);
 
     const a = document.createElement("a");
@@ -1475,6 +1481,10 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     q("#egTout").textContent = toutVoir ? "Replier le classement" : "Afficher les " + L.length + " joueurs";
     q("#egTout").setAttribute("aria-expanded", toutVoir);
     blocs(L, clos, moi, W, av, epreuves);
+    // Le classement complet vit dans la page Palmarès dès que le module du vote est là ; en relecture, tout reste ici.
+    const resume = !relecture && Boolean(document.querySelector("#vote"));
+    q("#egRank").classList.toggle("eg-resume", resume);
+    q("#egVers").hidden = !resume;
     const tete2 = !lib.hidden || !fiche.hidden;
     q("#egCol").hidden = !tete2;
     q("#egRBody").classList.toggle("duo", tete2);

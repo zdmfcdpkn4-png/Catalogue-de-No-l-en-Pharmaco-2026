@@ -39,7 +39,9 @@
     if (style) return;
     style = true;
     const st = document.createElement("style");
-    st.textContent = ".pm-tdb-l{display:flex;justify-content:flex-end;margin-top:6px}"
+    // Le coin Pharmacomeeple (z-index 2 dans menu.js) passerait sous les cartes du catalogue posées plus bas dans la page
+    // (« La poche surprise », z-index 2) : relevé d'un cran, seulement quand il porte l'étiquette.
+    st.textContent = ".pm-haut:has(.pm-tdb-l){z-index:6}.pm-tdb-l{display:flex;justify-content:flex-end;margin-top:6px}"
       + ".pm-tdb-l button{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 5px;background:#ECD567;color:#26076D;border:2px solid #26076D;border-radius:8px;box-shadow:2px 2px 0 #26076D;font:600 .64rem/1.2 var(--mono,\"IBM Plex Mono\",monospace);letter-spacing:.03em;text-transform:uppercase;transform:rotate(1.5deg);cursor:pointer}"
       + ".pm-tdb-l button:hover{background:#F3E38F}.pm-tdb-l button:active{transform:rotate(-1deg) translate(1px,1px);box-shadow:1px 1px 0 #26076D}"
       + ".pm-tdb-l button:focus-visible{outline:3px solid #EC7739;outline-offset:3px}.pm-tdb-l svg{width:15px;height:15px;flex:none}"
