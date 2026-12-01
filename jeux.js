@@ -442,7 +442,9 @@
     const taille = () => {
       const g = grand();
       el.style.maxWidth = ""; // place libre mesurée sans contrainte, puis, sur ordinateur, la zone épouse le jeu (le tableau final s'y pose)
-      const w = g ? Math.max(300, Math.floor(Math.min((el.clientWidth || 320) - 6, (window.innerHeight - 30) * W / hauteur))) : Math.min(el.clientWidth || 320, 430);
+      // Un bouton posé juste avant la zone (sortie d'un essai, enigme.js) tient à l'écran avec le jeu : sa hauteur est retirée.
+      const av = el.previousElementSibling, garde = g && av && av.tagName === "BUTTON" ? av.offsetHeight + (parseFloat(getComputedStyle(av).marginBottom) || 0) : 0;
+      const w = g ? Math.max(300, Math.floor(Math.min((el.clientWidth || 320) - 6, (window.innerHeight - 30 - garde) * W / hauteur))) : Math.min(el.clientWidth || 320, 430);
       const r = Math.min(window.devicePixelRatio || 1, 2.5, g ? Math.sqrt(2.4e6 * W / (w * w * hauteur)) : 9);
       if (g) el.style.maxWidth = (w + 6) + "px";
       cv.style.width = w + "px"; cv.style.height = Math.round(w * hauteur / W) + "px";
