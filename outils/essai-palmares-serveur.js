@@ -50,6 +50,24 @@ if (require.main === module) (async () => {
   r = await post({ ...C, prenom: 'Chloé', retirer: true }); t(r.s === 403 && r.j.error === 'close', 'retrait clos');
   r = await post({ ...C, prenom: 'Chloé', retirer: true, admin: 'admin' }); t(r.s === 200 && r.j.retire, 'retrait par administration après clôture');
   t(Object.values(JSON.parse(mag.get('votes.json').d)).every(x => Number.isFinite(x.t)), 'format lisible par le tableau de bord (t)');
+  // Évolution depuis la veille : état de minuit gardé à la première modification du jour, lu dans `hier` (avec ou sans code).
+  const sauve = mag.get('votes.json'), A = { ...C, admin: 'admin' };
+  mag.set('votes.json', { d: '{}', e: '"ev0"' });
+  le('2026-12-25T10:00:00+01:00');
+  await post({ ...A, prenom: 'Alice', jeu: 'e1', cats: { E: 'e1' } }); await post({ ...A, prenom: 'Bruno', jeu: '', cats: { F: 'f1' } });
+  r = await post(C); t(Array.isArray(r.j.hier) && r.j.hier.length === 0, 'évolution : rien la veille du premier bulletin');
+  le('2026-12-26T09:00:00+01:00');
+  r = await post(C); t(r.j.hier.length === 2 && r.j.votes.every(v => !('av' in v)), "évolution : hier = bulletins de la veille, sans av dans la liste");
+  await post({ ...A, prenom: 'Alice', jeu: 'e2', cats: { E: 'e2' }, remplacer: true }); await post({ ...A, prenom: 'Alice', jeu: 'e3', cats: { E: 'e3' }, remplacer: true });
+  await post({ ...A, prenom: 'Chloé', jeu: 'x1', cats: { X: 'x1' } });
+  const S = JSON.parse(mag.get('votes.json').d);
+  t(S.alice.av && S.alice.av.g === 'e1' && S.alice.av.c.E === 'e1' && !S.chloe.av && !S.bruno.av, 'évolution : état de la veille gardé à la première modification du jour seulement');
+  r = await post(C); const hj = JSON.stringify(r.j.hier);
+  t(r.j.hier.length === 2 && hj.includes('"e1"') && !hj.includes('e3') && !hj.includes('x1'), 'évolution : hier = état de minuit');
+  r = await post({ public: true }); t(JSON.stringify(r.j.hier) === hj && !JSON.stringify(r.j).includes('Alice'), 'évolution : hier public et anonyme');
+  le('2026-12-27T09:00:00+01:00');
+  r = await post(C); t(r.j.hier.length === 3 && JSON.stringify(r.j.hier).includes('e3') && !JSON.stringify(r.j.hier).includes('"e1"'), 'évolution : le lendemain, hier = état de la veille au soir');
+  mag.set('votes.json', sauve);
   console.log(n - ko + ' / ' + n + ' contrôles');
   process.exit(ko ? 1 : 0);
 })();

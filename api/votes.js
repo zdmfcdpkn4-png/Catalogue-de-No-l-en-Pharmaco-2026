@@ -15,6 +15,10 @@
 // Sans code (`public: true`) : les bulletins du palmarès principal réduits à leurs jeux ({ g, c }), sans prénom ni heure
 // et rangés par contenu (rien de nominatif ne sort sans le code d'équipe) ; le groupe restreint n'y figure pas.
 // Clôture : dernier jour de vote le 23 décembre (`FERME`), heure de Paris ; ensuite ni vote ni retrait (403 `close`).
+// Évolution depuis la veille (demande du pharmacien, 1er décembre) : un bulletin modifié dans la journée garde son état de
+// la veille (`av` : { g, c }, posé à sa première modification du jour, absent s'il est né aujourd'hui) ; les lectures rendent
+// `hier`, les bulletins tels qu'ils étaient à minuit (heure de Paris), réduits à leurs jeux et rangés par contenu comme `b`.
+// `av` ne sort jamais avec le bulletin. Un bulletin retiré dans la journée manque à `hier` (pas de trace gardée).
 const crypto = require('crypto');
 const { get, put } = require('@vercel/blob');
 const Restreint = require('./_restreint.js');
@@ -74,7 +78,11 @@ async function nomDuJoueur(pseudo, G) {
   return j && typeof j.l === 'string' ? j.l.trim() : '';
 }
 
-const liste = votes => Object.values(votes).sort((a, b) => a.t - b.t);
+const liste = votes => Object.values(votes).map(({ av, ...v }) => v).sort((a, b) => a.t - b.t);
+const jourDe = t => PARIS.format(new Date(t));
+const jeux = v => JSON.stringify({ g: v.g || undefined, c: v.c || undefined });
+const anonymes = L => L.map(jeux).sort().map(x => JSON.parse(x)); // sans prénom ni heure, rangés par contenu
+const veille = (votes, auj) => anonymes(Object.values(votes).map(v => (jourDe(v.t) < auj ? v : v.av)).filter(v => v && (v.g || v.c)));
 
 const handler = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -90,9 +98,8 @@ const handler = async (req, res) => {
   if (b.public === true && b.code === undefined) {
     try {
       // Les bulletins sans prénom ni heure, rangés par contenu (l'ordre de dépôt ne se lit pas).
-      const b2 = Object.values((await readVotes()).votes).map(v => JSON.stringify({ g: v.g || undefined, c: v.c || undefined })).sort().map(x => JSON.parse(x));
-      const auj = PARIS.format(handler.maintenant());
-      return res.status(200).json({ public: true, n: b2.length, b: b2, ouvre: auj < OUVRE ? OUVRE : undefined, ferme: FERME, clos: auj > FERME || undefined });
+      const V = (await readVotes()).votes, b2 = anonymes(Object.values(V)), auj = PARIS.format(handler.maintenant());
+      return res.status(200).json({ public: true, n: b2.length, b: b2, hier: veille(V, auj), ouvre: auj < OUVRE ? OUVRE : undefined, ferme: FERME, clos: auj > FERME || undefined });
     } catch (e) {
       console.error('votes', e);
       return res.status(500).json({ error: 'serveur' });
@@ -112,7 +119,7 @@ const handler = async (req, res) => {
       if (!moi) return res.status(400).json({ error: 'joueur' });
       if (b.jeu !== undefined || b.cats !== undefined || b.retirer === true) b.prenom = moi;
     }
-    if (b.prenom === undefined) { const V = (await readVotes(FV)).votes; return res.status(200).json({ votes: liste(V), mien: moi ? (v => (v ? { g: v.g || '', c: v.c || {} } : null))(V[norm(moi)]) : undefined, liste: L.slice().sort((x, y) => x.localeCompare(y, 'fr')), ouvre: PARIS.format(handler.maintenant()) < OUVRE ? OUVRE : undefined, ferme: FERME, clos: PARIS.format(handler.maintenant()) > FERME || undefined }); }
+    if (b.prenom === undefined) { const V = (await readVotes(FV)).votes; return res.status(200).json({ votes: liste(V), hier: veille(V, PARIS.format(handler.maintenant())), mien: moi ? (v => (v ? { g: v.g || '', c: v.c || {} } : null))(V[norm(moi)]) : undefined, liste: L.slice().sort((x, y) => x.localeCompare(y, 'fr')), ouvre: PARIS.format(handler.maintenant()) < OUVRE ? OUVRE : undefined, ferme: FERME, clos: PARIS.format(handler.maintenant()) > FERME || undefined }); }
 
     let prenom = typeof b.prenom === 'string' ? b.prenom.trim().replace(/’/g, "'") : '';
     const jeu = typeof b.jeu === 'string' ? b.jeu.trim() : '';
@@ -164,9 +171,12 @@ const handler = async (req, res) => {
       if (ancien && (ancien.g || '') === jeu && CATS.every(k => ((ancien.c || {})[k] || '') === ((c || {})[k] || ''))) return res.status(200).json({ ok: true, inchange: true, votes: liste(votes), moi: moi ? prenom : undefined });
       if (ancien && b.remplacer !== true) return res.status(409).json({ error: 'deja', prenom: ancien.p, jeu: ancien.g, cats: ancien.c });
       if (!ancien && Object.keys(votes).length >= MAX_VOTANTS) return res.status(403).json({ error: 'complet' });
-      votes[cle] = { p: prenom, g: jeu, t: Date.now() };
+      // État de la veille : le bulletin tel qu'il était à minuit, gardé à sa première modification du jour.
+      const auj = PARIS.format(handler.maintenant()), av = !ancien ? undefined : jourDe(ancien.t) < auj ? { g: ancien.g, c: ancien.c } : ancien.av;
+      votes[cle] = { p: prenom, g: jeu, t: handler.maintenant().getTime() };
       if (!jeu) delete votes[cle].g;
       if (c) votes[cle].c = c;
+      if (av && (av.g || av.c)) votes[cle].av = JSON.parse(jeux(av));
       try {
         await writeVotes(votes, etag, FV);
         return res.status(200).json({ ok: true, remplace: Boolean(ancien), votes: liste(votes), moi: moi ? prenom : undefined });
