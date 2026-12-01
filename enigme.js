@@ -698,6 +698,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
       else if (e.target.closest("#egPlay")) avertir("#egPlay", () => jouer(true));
       else if (e.target.closest("#egNon")) panneau();
       else if (e.target.closest("#egTry")) jouer(false);
+      else if (e.target.closest("#egQuit")) quitter();
       else if (e.target.closest("[data-try]")) jouer(false, Number(e.target.closest("[data-try]").dataset.try));
     });
     q("#egPanel").addEventListener("click", e => { const b = e.target.closest("#egAvant"); if (b) { choix = Number(b.dataset.n); brouillon = null; aConfirmer = false; grille(); panneau(); } });
@@ -1305,6 +1306,10 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
   const REJOUER = '<button class="go" type="button" id="egTry" style="margin-top:8px">Rejouer hors classement</button>';
   // reel : la tentative compte et sa note part au serveur ; sinon c'est un essai libre de la relecture.
   // i : en relecture d'une finale à deux jeux, celui des deux qu'on essaie.
+  // Sortie d'un essai (essai libre, partie hors classement, relecture ; demande du pharmacien, 1er décembre) : la partie
+  // s'arrête, rien n'est enregistré, un essai libre reste décompté. Une tentative classée n'a pas ce bouton.
+  let finQuitter = "";
+  function quitter() { if (!enJeu) return; enJeu(); enJeu = null; panneau(finQuitter); }
   async function jouer(reel, i) {
     const P = E.portes[choix - 1], p = P && P.type === "duo" ? P.jeux[i] : P;
     if (!p || (P.type !== "jeu" && P.type !== "duo") || !p.jeu || enJeu || occupe) return;
@@ -1338,6 +1343,10 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     (P.type === "duo" ? [q('[data-try="' + i + '"]')] : [q("#egPlay"), q("#egTry")]).forEach(b => { if (b) b.hidden = true; });
     const entrainement = !reel && !relecture && P.etat === "ouverte" && tentatives(P) < P.essais;
     zone.classList.add("jeu");
+    if (!reel) {
+      zone.insertAdjacentHTML("beforebegin", '<button class="go" type="button" id="egQuit" style="margin:0 0 8px">' + (entrainement || relecture ? "Quitter l'essai" : "Quitter la partie") + "</button>");
+      finQuitter = (entrainement ? "Essai libre arrêté : il reste décompté." : relecture ? "Essai arrêté." : "Partie hors classement arrêtée.") + " Rien n'a été enregistré.";
+    }
     dire("#egMsg", "");
     enJeu = window.PharmacoJeux[p.jeu](zone, { duree: p.duree, onFin: async (note, bilan, brut) => {
       enJeu = null;
