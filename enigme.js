@@ -375,11 +375,15 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
 .eg-ill.jeu{border:0;border-radius:0;background:none;overflow:visible}
 /* Ordinateur (fenêtre d'au moins 1000 px, souris) : pendant une partie ou une question au chrono, la porte prend toute la
    largeur, le calendrier revient à la fin ; le jeu tient dans la hauteur de la fenêtre (jeux.js, monter) et son tableau final
-   suit sa taille ; la question se lit à côté de son illustration. Téléphone et tablette : rien ne change. Sans :has, rien ne change. */
+   suit sa taille ; la question se lit à côté de son illustration. Téléphone et tablette : rien ne change. Sans :has, rien ne change.
+   En relecture (bandeau #egBanner affiché), le calendrier reste : toucher une autre porte y arrête l'essai en cours (choisir).
+   Le bouton de sortie d'un essai (#egQuit) se centre au-dessus du jeu et reste à l'écran avec lui (hauteur retirée dans monter). */
 @media(min-width:1000px) and (hover:hover) and (pointer:fine){
-.eg-body:has(.eg-ill.jeu,#egTime){grid-template-columns:minmax(0,1fr)}
-.eg-body:has(.eg-ill.jeu,#egTime)>.eg-sheet{display:none}
+#egBanner[hidden]~.eg-body:has(.eg-ill.jeu,#egTime){grid-template-columns:minmax(0,1fr)}
+#egBanner[hidden]~.eg-body:has(.eg-ill.jeu,#egTime)>.eg-sheet{display:none}
 .eg-ill.jeu{margin-left:auto;margin-right:auto}
+#egQuit{position:relative;left:50%;translate:-50% 0}
+#egQuit+.eg-ill.jeu{scroll-margin-top:72px}
 #egPanel:has(#egTime) .eg-ill{float:left;width:46%;margin:12px 26px 10px 0}
 #egPanel:has(#egTime)::after{content:"";display:table;clear:both}
 #egPanel:has(#egTime) .eg-q{margin-top:14px;font-size:1.18rem}
