@@ -436,8 +436,15 @@
     el.innerHTML = "";
     el.appendChild(cv);
     const ctx = cv.getContext("2d");
+    // Sur ordinateur (fenêtre d'au moins 1000 px, souris), le jeu prend la largeur libre et tient en entier dans la hauteur
+    // de la fenêtre ; ailleurs, rien ne change. Agrandissement visuel seul : le jeu calcule toujours dans ses coordonnées.
+    const grand = () => !!(window.matchMedia && matchMedia("(min-width:1000px) and (hover:hover) and (pointer:fine)").matches);
     const taille = () => {
-      const w = Math.min(el.clientWidth || 320, 430), r = Math.min(window.devicePixelRatio || 1, 2.5);
+      const g = grand();
+      el.style.maxWidth = ""; // place libre mesurée sans contrainte, puis, sur ordinateur, la zone épouse le jeu (le tableau final s'y pose)
+      const w = g ? Math.max(300, Math.floor(Math.min((el.clientWidth || 320) - 6, (window.innerHeight - 30) * W / hauteur))) : Math.min(el.clientWidth || 320, 430);
+      const r = Math.min(window.devicePixelRatio || 1, 2.5, g ? Math.sqrt(2.4e6 * W / (w * w * hauteur)) : 9);
+      if (g) el.style.maxWidth = (w + 6) + "px";
       cv.style.width = w + "px"; cv.style.height = Math.round(w * hauteur / W) + "px";
       cv.width = Math.round(w * r); cv.height = Math.round(w * hauteur / W * r);
       ctx.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0);
