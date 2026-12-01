@@ -303,6 +303,123 @@
         { id: "cassenoisette", nom: "M. Casse-noisette", role: "suspect", indice: "« Je n'étais pas dans le bureau pharma. »", regles: [{ t: "pasPiece", p: "cassenoisette", v: "B" }] },
         { id: "epices", nom: "Le pain d'épices", role: "victime", indice: "Retrouvé juste à côté de {flocon} en diagonale, plus à l'est que {toupie}.", regles: [{ t: "diag", p: "epices", q: "flocon" }, { t: "est", p: "epices", q: "toupie" }] }
       ]
+    },
+    // Séances du 6 et du 15 décembre (demande du pharmacien, 1er décembre) : mêmes règles et même barème ; le 6 l'atelier des lutins, le 15 le pôle Nord.
+    {
+      id: "liste", niveauNom: "Essai", niveau: 2, n: 6,
+      titre: "La liste des enfants sages égarée",
+      recit: "La liste des enfants sages a quitté son pupitre. Qui était seul avec elle ?",
+      pieces: { A: "Atelier de montage", P: "Atelier de peinture", C: "Couloir", D: "Dortoir des lutins", R: "Réfectoire" },
+      plan: ["AAAPPP", "AAAPPP", "CCCCCC", "DDCRRR", "DDCRRR", "DDCRRR"],
+      meubles: ["W....E", "W..H..", "......", "X.....", "...TT.", "H....S"],
+      persos: [
+        { id: "marteau", nom: "M. Marteau", role: "suspect", indice: "« Personne d'autre n'était dans ma pièce. »", regles: [{ t: "seul", p: "marteau" }] },
+        { id: "peluche", nom: "Mlle Peluche", role: "suspect", indice: "« J'étais dans l'atelier de montage. »", regles: [{ t: "piece", p: "peluche", v: "A" }] },
+        { id: "robot", nom: "Dr Robot", role: "suspect", indice: "« J'étais à côté de l'étagère. »", regles: [{ t: "voisin", p: "robot", m: "E" }] },
+        { id: "colle", nom: "Mme Colle", role: "suspect", indice: "« J'étais sur la dernière ligne. »", regles: [{ t: "ligne", p: "colle", v: -1 }] },
+        { id: "ruban", nom: "Mlle Ruban", role: "suspect", indice: "« J'étais dans le réfectoire. »", regles: [{ t: "piece", p: "ruban", v: "R" }] },
+        { id: "liste", nom: "La liste des sages", role: "victime", indice: "Retrouvée juste à côté de {robot}, en diagonale.", regles: [{ t: "diag", p: "liste", q: "robot" }] }
+      ]
+    },
+    {
+      id: "bascule", niveauNom: "Tentative 6 x 6", niveau: 2, n: 6,
+      titre: "Le cheval à bascule dérobé",
+      recit: "Le cheval à bascule a quitté la vitrine des jouets finis. Qui était seul avec lui ?",
+      pieces: { E: "Entrepôt des jouets", B: "Bureau du chef lutin", C: "Couloir", M: "Atelier de montage", K: "Salle d'emballage" },
+      plan: ["EEEBBB", "EECCBB", "EECCCC", "MMCCKK", "MMMCKK", "MMMCKK"],
+      meubles: ["X....D", "X.....", "......", "W....X", "W..H..", ".Q...R"],
+      persos: [
+        { id: "marteau", nom: "M. Marteau", role: "suspect", indice: "« J'étais sur la première ligne. »", regles: [{ t: "ligne", p: "marteau", v: 0 }] },
+        { id: "peluche", nom: "Mlle Peluche", role: "suspect", indice: "« J'étais dans la dernière colonne. »", regles: [{ t: "colonne", p: "peluche", v: -1 }] },
+        { id: "robot", nom: "Dr Robot", role: "suspect", indice: "« J'étais dans la même pièce que {marteau}. »", regles: [{ t: "meme", p: "robot", q: "marteau" }] },
+        { id: "colle", nom: "Mme Colle", role: "suspect", indice: "« J'étais dans la salle d'emballage. »", regles: [{ t: "piece", p: "colle", v: "K" }] },
+        { id: "ruban", nom: "Mlle Ruban", role: "suspect", indice: "« J'étais dans le couloir. »", regles: [{ t: "piece", p: "ruban", v: "C" }] },
+        { id: "bascule", nom: "Le cheval à bascule", role: "victime", indice: "Retrouvé juste à côté de {colle}, en diagonale.", regles: [{ t: "diag", p: "bascule", q: "colle" }] }
+      ]
+    },
+    {
+      id: "musique", niveauNom: "Tentative 7 x 7", niveau: 2, n: 7,
+      titre: "La boîte à musique muette",
+      recit: "La boîte à musique a cessé de jouer sa ritournelle. Qui était seul avec elle ?",
+      pieces: { M: "Atelier de montage", C: "Couloir", P: "Atelier de peinture", R: "Réfectoire", D: "Dortoir des lutins", K: "Salle d'emballage" },
+      plan: ["MMMMCPP", "MMMMCPP", "MMMMCCC", "CCCCCRR", "DDDCRRR", "DDDCRRR", "DDDCKKK"],
+      meubles: ["W..W..E", ".H.....", ".......", ".......", "Q.....T", "...H..T", "H...X.."],
+      persos: [
+        { id: "marteau", nom: "M. Marteau", role: "suspect", indice: "« Je n'étais pas dans la même pièce que {colle}, et j'étais plus au nord que la boîte à musique. »", regles: [{ t: "pasMeme", p: "marteau", q: "colle" }, { t: "nord", p: "marteau", q: "musique" }] },
+        { id: "peluche", nom: "Mlle Peluche", role: "suspect", indice: "« J'étais juste à côté de la boîte à musique en diagonale et au bord du plan. »", regles: [{ t: "diag", p: "peluche", q: "musique" }, { t: "bord", p: "peluche" }] },
+        { id: "robot", nom: "Dr Robot", role: "suspect", indice: "« J'étais à côté d'un établi. »", regles: [{ t: "voisin", p: "robot", m: "W" }] },
+        { id: "colle", nom: "Mme Colle", role: "suspect", indice: "« J'étais dans le couloir et à côté d'une chaise. »", regles: [{ t: "piece", p: "colle", v: "C" }, { t: "voisin", p: "colle", m: "H" }] },
+        { id: "ruban", nom: "Mlle Ruban", role: "suspect", indice: "« J'étais plus à l'est que {robot}. »", regles: [{ t: "est", p: "ruban", q: "robot" }] },
+        { id: "pinceau", nom: "M. Pinceau", role: "suspect", indice: "« J'étais juste à côté de {robot} en diagonale, sans personne d'autre dans ma pièce. »", regles: [{ t: "diag", p: "pinceau", q: "robot" }, { t: "seul", p: "pinceau" }] },
+        { id: "musique", nom: "La boîte à musique", role: "victime", indice: "Retrouvée dans la première colonne.", regles: [{ t: "colonne", p: "musique", v: 0 }] }
+      ]
+    },
+    {
+      id: "marionnette", niveauNom: "Tentative 8 x 8", niveau: 3, n: 8,
+      titre: "La marionnette emmêlée",
+      recit: "Les fils de la marionnette ont été emmêlés. Qui était seul avec elle ?",
+      pieces: { P: "Atelier de peinture", C: "Couloir", M: "Atelier de montage", E: "Entrepôt des jouets", D: "Dortoir des lutins", R: "Réfectoire", S: "Bureau du chef lutin" },
+      plan: ["PPPPCMMM", "PPPPCMMM", "PPPPCMMM", "CCCCCCCC", "EEEECDDD", "EEEECDDD", "RRRRCSSS", "RRRRCSSS"],
+      meubles: ["E..H.W.W", "........", "T......Q", "........", "X.......", "X....H.R", "...T...D", "H...S..."],
+      persos: [
+        { id: "marteau", nom: "M. Marteau", role: "suspect", indice: "« J'étais plus à l'ouest que {colle} et juste à côté de {train} en diagonale. »", regles: [{ t: "ouest", p: "marteau", q: "colle" }, { t: "diag", p: "marteau", q: "train" }] },
+        { id: "peluche", nom: "Mlle Peluche", role: "suspect", indice: "« Je n'étais pas dans l'atelier de montage. »", regles: [{ t: "pasPiece", p: "peluche", v: "M" }] },
+        { id: "robot", nom: "Dr Robot", role: "suspect", indice: "« J'étais dans la première colonne. »", regles: [{ t: "colonne", p: "robot", v: 0 }] },
+        { id: "colle", nom: "Mme Colle", role: "suspect", indice: "« J'étais à côté d'un établi et dans la même pièce que {train}. »", regles: [{ t: "voisin", p: "colle", m: "W" }, { t: "meme", p: "colle", q: "train" }] },
+        { id: "ruban", nom: "Mlle Ruban", role: "suspect", indice: "« J'étais à côté des cartons de cadeaux. »", regles: [{ t: "voisin", p: "ruban", m: "X" }] },
+        { id: "pinceau", nom: "M. Pinceau", role: "suspect", indice: "« J'étais dans le réfectoire. »", regles: [{ t: "piece", p: "pinceau", v: "R" }] },
+        { id: "train", nom: "M. Petit-Train", role: "suspect", indice: "« J'étais à côté d'un établi, mais pas dans la même pièce que la marionnette. »", regles: [{ t: "voisin", p: "train", m: "W" }, { t: "pasMeme", p: "train", q: "marionnette" }] },
+        { id: "marionnette", nom: "La marionnette", role: "victime", indice: "Retrouvée plus au nord que {peluche} et juste à côté de {marteau} en diagonale.", regles: [{ t: "nord", p: "marionnette", q: "peluche" }, { t: "diag", p: "marionnette", q: "marteau" }] }
+      ]
+    },
+    {
+      id: "grelot", niveauNom: "Essai", niveau: 2, n: 6,
+      titre: "Le grelot qui ne sonne plus",
+      recit: "Le grelot du traîneau a quitté son harnais. Qui était seul avec lui ?",
+      pieces: { B: "Bureau du Père Noël", I: "Village d'igloos", S: "Sentier enneigé", E: "Écurie des rennes", O: "Observatoire" },
+      plan: ["BBBBII", "BBBBII", "SSSSII", "EESSOO", "EESSOO", "EESSOO"],
+      meubles: ["Z...U.", "..Z...", "......", "Y....E", "......", "H..S.R"],
+      persos: [
+        { id: "pingouin", nom: "M. Pingouin", role: "suspect", indice: "« J'étais dans l'observatoire. »", regles: [{ t: "piece", p: "pingouin", v: "O" }] },
+        { id: "ourse", nom: "Mme Ourse", role: "suspect", indice: "« J'étais à côté du sapin. »", regles: [{ t: "voisin", p: "ourse", m: "S" }] },
+        { id: "renne", nom: "Dr Renne", role: "suspect", indice: "« J'étais dans la même pièce que {bonhomme}. »", regles: [{ t: "meme", p: "renne", q: "bonhomme" }] },
+        { id: "phoque", nom: "Mlle Phoque", role: "suspect", indice: "« J'étais à côté d'un bloc de glace. »", regles: [{ t: "voisin", p: "phoque", m: "Z" }] },
+        { id: "bonhomme", nom: "M. Bonhomme de neige", role: "suspect", indice: "« J'étais juste à côté du grelot, en diagonale. »", regles: [{ t: "diag", p: "bonhomme", q: "grelot" }] },
+        { id: "grelot", nom: "Le grelot", role: "victime", indice: "Retrouvé dans la première colonne.", regles: [{ t: "colonne", p: "grelot", v: 0 }] }
+      ]
+    },
+    {
+      id: "carte", niveauNom: "Tentative 6 x 6", niveau: 2, n: 6,
+      titre: "La carte des étoiles égarée",
+      recit: "La carte des étoiles a disparu juste avant la tournée. Qui était seul avec elle ?",
+      pieces: { O: "Observatoire", B: "Bureau du Père Noël", S: "Sentier enneigé", P: "Patinoire", G: "Grotte de glace" },
+      plan: ["OOOBBB", "OOOBBB", "SSSSSS", "PPSGGG", "PPSGGG", "PPSGGG"],
+      meubles: ["E....N", ".H....", "......", "Z....Z", "......", ".Y..Z."],
+      persos: [
+        { id: "pingouin", nom: "M. Pingouin", role: "suspect", indice: "« J'étais sur la dernière ligne. »", regles: [{ t: "ligne", p: "pingouin", v: -1 }] },
+        { id: "ourse", nom: "Mme Ourse", role: "suspect", indice: "« J'étais à côté d'un bloc de glace. »", regles: [{ t: "voisin", p: "ourse", m: "Z" }] },
+        { id: "renne", nom: "Dr Renne", role: "suspect", indice: "« J'étais à côté du traîneau. »", regles: [{ t: "voisin", p: "renne", m: "Y" }] },
+        { id: "phoque", nom: "Mlle Phoque", role: "suspect", indice: "« J'étais plus au sud que {bonhomme}. »", regles: [{ t: "sud", p: "phoque", q: "bonhomme" }] },
+        { id: "bonhomme", nom: "M. Bonhomme de neige", role: "suspect", indice: "« J'étais dans la même pièce que {phoque}. »", regles: [{ t: "meme", p: "bonhomme", q: "phoque" }] },
+        { id: "carte", nom: "La carte des étoiles", role: "victime", indice: "Retrouvée dans la première colonne.", regles: [{ t: "colonne", p: "carte", v: 0 }] }
+      ]
+    },
+    {
+      id: "lanterne", niveauNom: "Tentative 7 x 7", niveau: 2, n: 7,
+      titre: "La lanterne polaire éteinte",
+      recit: "La lanterne polaire a été soufflée. Qui était seul avec elle ?",
+      pieces: { E: "Écurie des rennes", S: "Sentier enneigé", B: "Bureau du Père Noël", I: "Village d'igloos", P: "Patinoire", O: "Observatoire" },
+      plan: ["EEESBBB", "EEESBBB", "EEESSSS", "SSSSIII", "PPPSIII", "PPPSIII", "PPPSOOO"],
+      meubles: ["Y.....N", ".......", "H......", ".....U.", "Z......", "..Z...U", "...S.T."],
+      persos: [
+        { id: "pingouin", nom: "M. Pingouin", role: "suspect", indice: "« J'étais dans le bureau du Père Noël, sans personne d'autre. »", regles: [{ t: "seul", p: "pingouin" }, { t: "piece", p: "pingouin", v: "B" }] },
+        { id: "ourse", nom: "Mme Ourse", role: "suspect", indice: "« J'étais dans la même pièce que {bonhomme}. »", regles: [{ t: "meme", p: "ourse", q: "bonhomme" }] },
+        { id: "renne", nom: "Dr Renne", role: "suspect", indice: "« J'étais à côté du sapin. »", regles: [{ t: "voisin", p: "renne", m: "S" }] },
+        { id: "phoque", nom: "Mlle Phoque", role: "suspect", indice: "« J'étais plus à l'ouest que la lanterne polaire et que {ourse}. »", regles: [{ t: "ouest", p: "phoque", q: "lanterne" }, { t: "ouest", p: "phoque", q: "ourse" }] },
+        { id: "bonhomme", nom: "M. Bonhomme de neige", role: "suspect", indice: "« J'étais plus au nord que {ourse}. »", regles: [{ t: "nord", p: "bonhomme", q: "ourse" }] },
+        { id: "morse", nom: "M. Morse", role: "suspect", indice: "« J'étais à côté de la table. »", regles: [{ t: "voisin", p: "morse", m: "T" }] },
+        { id: "lanterne", nom: "La lanterne polaire", role: "victime", indice: "Retrouvée juste à côté de {morse} en diagonale et dans la dernière colonne.", regles: [{ t: "diag", p: "lanterne", q: "morse" }, { t: "colonne", p: "lanterne", v: -1 }] }
+      ]
     }
   ];
   // Chaîne (décision du 30 novembre) : tentative 6 x 6 obligatoire d'abord, puis 7 x 7 et 8 x 8, chacune ouverte si la précédente est juste.
