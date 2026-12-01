@@ -67,6 +67,9 @@
 .pl-gap{text-align:center;font-weight:800;color:var(--muted)}
 .pl-moi{display:flex;align-items:center;gap:12px;margin:12px 0;padding:10px 12px;border:2.5px solid var(--line);border-radius:14px;background:var(--mu);box-shadow:3px 3px 0 var(--shadow)}
 .pl-moi b{display:block;font-weight:800}.pl-moi small{font-size:.84rem}
+.pl-evo{display:flex;align-items:center;gap:8px;margin:5px 0 0;font-size:.84rem;font-weight:800}
+.pl-ln p .vt-evo{margin-left:2px}.pl-mb li .vt-evo{flex:0 0 auto}
+.pl-pod .vt-step li .vt-evo{order:-1}
 .pl-more{margin:10px 0 0;text-align:center}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:860px){.pl-duo{grid-template-columns:minmax(0,1fr)}}
@@ -77,7 +80,7 @@
     st.textContent = CSS;
     document.head.appendChild(st);
     zone.classList.add("pl");
-    const med = o.medaille;
+    const med = o.medaille, evo = o.evolution || (() => "");
     let D = null, W = null, vue = { b: "gen", j: "gen" }, tout = false, tour = 0; const ouvertes = new Set();
 
     const barre = (P, max) => (max > 0 ? '<span class="pl-bar" aria-hidden="true">' + P.map(p => '<u class="' + p[0] + '" style="width:' + Math.max(0, p[1]) / max * 100 + '%"></u>').join("") + "</span>" : "");
@@ -86,12 +89,12 @@
     const emb = (b, c) => (W.BRIGADES[b] ? W.embleme(b, c || "pl-emb") : "");
     const nomB = t => W.BRIGADES[t.b].nom;
     // Podium : les trois premiers rangs une fois des points distribués, les ex aequo sur la même marche.
-    const podium = (S, sujet, nom, titre) => {
+    const podium = (S, sujet, nom, titre, ev) => {
       const tete = S.filter(s => s.r <= 3 && s.v > 0);
       if (!tete.length || tete.length > 6) return "";
       return '<ol class="vt-pod pl-pod" aria-label="' + titre + '">' + [1, 2, 3].map(n => {
         const T = tete.filter(s => s.r === n);
-        return !T.length ? "" : '<li class="vt-step s' + n + '"><ul>' + T.map(s => "<li><b>" + h(nom(s.x)) + "</b>" + sujet(s.x) + "</li>").join("")
+        return !T.length ? "" : '<li class="vt-step s' + n + '"><ul>' + T.map(s => "<li><b>" + h(nom(s.x)) + "</b>" + sujet(s.x) + (ev ? ev(s.x) : "") + "</li>").join("")
           + '</ul><div class="vt-socle">' + med(n) + "<span>" + pts(T[0].v) + (T.length > 1 ? '<span class="sr"> chacun, ex aequo</span>' : "") + "</span></div></li>";
       }).join("") + "</ol>";
     };
@@ -116,6 +119,12 @@
       const moy = (t, k, cle) => (t[cle] !== undefined ? t[cle] : actifs(t.b) ? un(L.filter(x => x.b === t.b).reduce((s, x) => s + (x[k] || 0), 0) / actifs(t.b)) : 0);
       const VB = { liste: T, gen: t => (t.tot !== undefined ? t.tot : t.moy) || 0, q: t => moy(t, "pq", "mq"), j: t => moy(t, "pj", "mj"), e: t => t.enq || 0 };
       const VJ = { liste: L, gen: x => x.pts || 0, q: x => x.pq || 0, j: x => x.pj || 0, e: x => x.pe || 0 };
+      // Évolution depuis la veille (demande du pharmacien, 1er décembre) : le serveur rend `av`, le rang d'avant la dernière
+      // clôture, le jour où une porte close. Sans `av` nulle part, pas de pastille ; sans `av` pour un seul, il est nouveau.
+      // Seulement sur le classement général (pas quand une tuile reclasse la liste par épreuve).
+      const suiviJ = clos > 0 && L.some(x => x.av !== undefined), suiviB = clos > 0 && T.some(t => t.av !== undefined);
+      const evoJ = x => (!suiviJ ? "" : x.av === undefined ? evo(0, true) : evo(x.av - x.rang));
+      const evoB = t => (!suiviB ? "" : t.av === undefined ? evo(0, true) : evo(t.av - t.rang));
       const liste = (k, V, ligne, plier, estMoi) => {
         const e = vue[k], S = classer(V.liste, V[e]), max = S.length ? S[0].v : 0, iMoi = S.findIndex(s => estMoi(s.x)), long = plier && S.length > 8;
         let trou = false;
@@ -132,26 +141,27 @@
         const M = L.filter(x => x.b === t.b).sort((a, b) => (clos ? (a.rang || 999) - (b.rang || 999) : 0) || a.p.localeCompare(b.p, "fr"));
         if (!M.length) return "<small>" + pl(t.n, "membre", "membres") + "</small>";
         return '<details class="pl-mb" data-b="' + t.b + '"' + (ouvertes.has(t.b) ? " open" : "") + "><summary>" + pl(t.n, "membre", "membres") + "</summary><ul>" + M.map(x => '<li' + (x === me ? ' class="me"' : "") + ">"
-          + (clos ? '<i><span class="sr">Rang </span>' + ord(x.rang) + "</i>" : "") + av(x) + '<b title="' + h(x.p) + '">' + h(x.p) + "</b>" + (clos ? "<span>" + pts(x.pts || 0) + "</span>" : "") + "</li>").join("") + "</ul></details>";
+          + (clos ? '<i><span class="sr">Rang </span>' + ord(x.rang) + "</i>" : "") + av(x) + '<b title="' + h(x.p) + '">' + h(x.p) + "</b>" + evoJ(x) + (clos ? "<span>" + pts(x.pts || 0) + "</span>" : "") + "</li>").join("") + "</ul></details>";
       };
       const brigs = !T.length ? "" : '<section class="vt-panel pl-sec" id="plB" aria-labelledby="plBT"><div class="pl-h">' + med(1) + '<div><h3 id="plBT">Les brigades</h3><p class="vt-sum">' + pl(T.length, "brigade", "brigades") + " · " + comptees + "</p></div></div>"
         + (attente ? '<p class="pl-d">' + attente + "</p>" : '<p class="vt-hint">Moyenne des portes par membre actif, plus les points de l\'enquête.</p>')
-        + podium(classer(T, VB.gen), t => emb(t.b, "pl-emb gd"), nomB, "Podium des brigades")
+        + podium(classer(T, VB.gen), t => emb(t.b, "pl-emb gd"), nomB, "Podium des brigades", evoB)
         + (clos ? tuiles("b", VB, t => emb(t.b), nomB) + LEGENDE : "")
-        + liste("b", VB, (t, v, bar) => emb(t.b) + "<div><p><b>" + h(nomB(t)) + "</b>" + (t.b === mienne ? "<em>la vôtre</em>" : "") + "<span>" + v + "</span></p>" + bar + membres(t) + "</div>", false, t => t.b === mienne)
+        + liste("b", VB, (t, v, bar) => emb(t.b) + "<div><p><b>" + h(nomB(t)) + "</b>" + (vue.b === "gen" ? evoB(t) : "") + (t.b === mienne ? "<em>la vôtre</em>" : "") + "<span>" + v + "</span></p>" + bar + membres(t) + "</div>", false, t => t.b === mienne)
         + "</section>";
 
       let fiche = "";
       if (me && clos) {
         const dessus = L.filter(x => x.pts > me.pts).pop(), pairs = L.filter(x => x.rang === me.rang).length - 1;
         fiche = '<div class="pl-moi">' + av(me) + "<div><b>" + h(me.p) + ", " + ord(me.rang) + " sur " + L.length + " · " + pl(me.pts, "point", "points") + "</b><small>"
-          + (dessus ? "À " + pl(dessus.pts - me.pts, "point", "points") + " du " + ord(dessus.rang) + " rang." : !me.pts ? "Tout reste à jouer." : pairs ? "En tête, à égalité avec " + pl(pairs, "joueur", "joueurs") + "." : "En tête du classement.") + "</small></div></div>";
+          + (dessus ? "À " + pl(dessus.pts - me.pts, "point", "points") + " du " + ord(dessus.rang) + " rang." : !me.pts ? "Tout reste à jouer." : pairs ? "En tête, à égalité avec " + pl(pairs, "joueur", "joueurs") + "." : "En tête du classement.") + "</small>"
+          + (suiviJ ? '<p class="pl-evo">' + evoJ(me) + "<span>" + (me.av === undefined ? "Nouveau au classement" : me.av > me.rang ? "Vous montez de " + pl(me.av - me.rang, "place", "places") + " depuis hier" : me.av < me.rang ? "Vous reculez de " + pl(me.rang - me.av, "place", "places") + " depuis hier" : "Même place qu'hier") + "</span></p>" : "") + "</div></div>";
       }
       const joueurs = '<section class="vt-panel pl-sec" id="plJ" aria-labelledby="plJT"><div class="pl-h">' + med(1) + '<div><h3 id="plJT">Les joueurs</h3><p class="vt-sum">' + pl(L.length, "joueur", "joueurs") + " · " + comptees + "</p></div></div>"
         + (attente ? '<p class="pl-d">' + attente + "</p>" : "")
-        + podium(classer(L, VJ.gen), x => av(x, "pl-av gd"), x => x.p, "Podium des joueurs") + fiche
+        + podium(classer(L, VJ.gen), x => av(x, "pl-av gd"), x => x.p, "Podium des joueurs", evoJ) + fiche
         + (clos && L.length ? tuiles("j", VJ, x => av(x), x => x.p) + LEGENDE : "")
-        + (clos ? liste("j", VJ, (x, v, bar) => av(x) + '<div><p><b title="' + h(x.p) + '">' + h(x.p) + "</b>" + (x === me ? "<em>vous</em>" : "") + "<span>" + v + "</span></p>" + bar + "</div>" + (T.length && x.b !== undefined ? emb(x.b, "pl-emb pt") : ""), true, x => x === me) : L.length ? depart() : "")
+        + (clos ? liste("j", VJ, (x, v, bar) => av(x) + '<div><p><b title="' + h(x.p) + '">' + h(x.p) + "</b>" + (vue.j === "gen" ? evoJ(x) : "") + (x === me ? "<em>vous</em>" : "") + "<span>" + v + "</span></p>" + bar + "</div>" + (T.length && x.b !== undefined ? emb(x.b, "pl-emb pt") : ""), true, x => x === me) : L.length ? depart() : "")
         + "</section>";
 
       zone.innerHTML = '<nav class="pl-nav" aria-label="Sections du palmarès">' + (brigs ? '<a href="#plB" data-vers="plB">' + med(1) + "Brigades</a>" : "") + '<a href="#plJ" data-vers="plJ">' + med(brigs ? 2 : 1) + 'Joueurs</a><a href="#plG" data-vers="plG">' + med(brigs ? 3 : 2) + "Jeux</a></nav>"

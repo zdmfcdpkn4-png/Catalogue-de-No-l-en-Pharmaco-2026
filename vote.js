@@ -20,14 +20,15 @@
   let votes = [], aConfirmer = "", sec, ferme = "", clos = false;
   // Sans code d'équipe : le décompte public des jeux (ni prénom ni bulletin). La page en refait des voix anonymes, que le
   // rendu compte comme les autres ; `anonyme` retire alors tout ce qui nomme un votant, `bulletins` garde leur nombre.
-  let anonyme = false, bulletins = 0;
+  let anonyme = false, bulletins = 0, hier = null; // hier : les bulletins tels qu'à minuit (évolution depuis la veille)
   async function lirePublic() {
     let r;
     try { r = await call({ public: true }); } catch (e) { r = { status: 0, j: {} }; }
-    anonyme = true; votes = []; bulletins = 0;
+    anonyme = true; votes = []; bulletins = 0; hier = null;
     if (r.status === 200 && r.j.public) {
       etat(r.j); bulletins = r.j.n || 0;
       votes = recu((r.j.b || []).slice(0, 300).map(x => ({ p: "", g: x && x.g, c: x && x.c })));
+      hier = Array.isArray(r.j.hier) ? recu(r.j.hier.slice(0, 300)) : null;
     }
     show(false);
     q("#vtHall").hidden = !votes.length;
@@ -65,6 +66,30 @@
   // Médaille au logo de l'unité (or, argent, bronze), la même que celle des classements : ruban, disque frappé du logo, rang.
   const METAL = { 1: ["#F2C230", "#FFE89A", "Médaille d'or"], 2: ["#C9CEDA", "#F1F3F8", "Médaille d'argent"], 3: ["#D98A4E", "#F6C9A4", "Médaille de bronze"] };
   let nMed = 0;
+  // Pastille d'évolution depuis la veille (demande du pharmacien, 1er décembre), la même pour les jeux, les joueurs et les
+  // brigades : flèche en relief verte (places gagnées), rouge (places perdues), signe égal doré (stable), étoile violette
+  // (nouveau au classement). d : places gagnées (rang d'hier moins rang du jour).
+  const FLE = {
+    up: '<path d="M8 1.6 14.6 8.4H10.6V14.4H5.4V8.4H1.4Z"/>',
+    down: '<path d="M8 14.4 14.6 7.6H10.6V1.6H5.4V7.6H1.4Z"/>',
+    eq: '<rect x="2" y="3.6" width="12" height="3.3" rx="1.2"/><rect x="2" y="9.1" width="12" height="3.3" rx="1.2"/>',
+    neuf: '<path d="M8 1.2 10 5.6 14.8 6.1 11.2 9.3 12.2 14 8 11.6 3.8 14 4.8 9.3 1.2 6.1 6 5.6Z"/>'
+  };
+  const evo = (d, neuf) => {
+    const k = neuf ? "neuf" : d > 0 ? "up" : d < 0 ? "down" : "eq", n = Math.abs(d || 0);
+    const dit = neuf ? "Nouveau au classement depuis hier" : d > 0 ? n + (n > 1 ? " places gagnées" : " place gagnée") + " depuis hier" : d < 0 ? n + (n > 1 ? " places perdues" : " place perdue") + " depuis hier" : "Stable depuis hier";
+    return '<span class="vt-evo ' + k + '" title="' + dit + '"><svg viewBox="0 0 16 16" aria-hidden="true"><g class="ep">' + FLE[k] + '</g><g class="fa">' + FLE[k] + "</g></svg>"
+      + (n && !neuf ? '<b aria-hidden="true">' + n + "</b>" : "") + '<span class="sr">' + dit + "</span></span>";
+  };
+  // Rangs d'une liste de bulletins pour une clé (jeu de la plus grande Hype, ou médaille d'une catégorie) : rang de compétition.
+  const rangsDe = (L, cle) => {
+    const n = new Map();
+    L.forEach(v => { const g = cle(v); if (g) n.set(g, (n.get(g) || 0) + 1); });
+    const S = [...n].sort((a, b) => b[1] - a[1]), R = new Map();
+    let r = 0;
+    S.forEach((x, i) => { if (!i || x[1] !== S[i - 1][1]) r = i + 1; R.set(x[0], r); });
+    return R;
+  };
   const med = n => { const id = "vtm" + (++nMed); return '<svg class="vt-med" viewBox="0 0 120 150" role="img" aria-label="' + METAL[n][2] + ", rang " + n + '"><defs><radialGradient id="' + id + '" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="' + METAL[n][1] + '"/><stop offset="1" stop-color="' + METAL[n][0] + '"/></radialGradient></defs>'
     + '<path d="M34 4h22l14 46H48Z" fill="#EC7739" stroke="#26076D" stroke-width="5" stroke-linejoin="round"/><path d="M86 4H64L50 50h22Z" fill="#E5B4D9" stroke="#26076D" stroke-width="5" stroke-linejoin="round"/>'
     + '<circle cx="60" cy="97" r="50" fill="#1b0550" opacity=".35"/><circle cx="60" cy="94" r="50" fill="' + METAL[n][0] + '" stroke="#26076D" stroke-width="6"/><circle cx="60" cy="94" r="40" fill="url(#' + id + ')" stroke="#26076D" stroke-width="3"/>'
@@ -74,7 +99,7 @@
   const palmares = () => {
     if (pal) return pal.charger();
     if (!palAttente) palAttente = new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "palmares.js"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); })
-      .then(() => { pal = window.PharmacoPalmares.monter(q("#vtPal"), { code: codeVote, medaille: med }); });
+      .then(() => { pal = window.PharmacoPalmares.monter(q("#vtPal"), { code: codeVote, medaille: med, evolution: evo }); });
     return palAttente.then(() => pal.charger()).catch(() => {});
   };
 
@@ -257,6 +282,22 @@
 .vt-row .vt-med{width:34px;height:auto}
 .vt-row img,.vt-prev img{filter:drop-shadow(0 4px 3px rgba(38,7,109,.38))}
 .vt-row,.vt-formes>li{box-shadow:0 2px 0 rgba(255,255,255,.9) inset,0 6px 10px -6px rgba(38,7,109,.35)}
+/* Pastille d'évolution depuis la veille : bonbon en relief (dégradé, reflet, tranche dessous), flèche extrudée. */
+.vt-evo{--e0:#7BE3A0;--e1:#1E9E57;--e2:#0E6B37;position:relative;display:inline-flex;align-items:center;gap:1px;flex:0 0 auto;align-self:center;height:20px;padding:0 6px 0 3px;border-radius:999px;font:800 .74rem/1 var(--display);color:#fff;white-space:nowrap;vertical-align:middle;text-shadow:0 1px 0 rgba(0,0,0,.3);border:1.5px solid var(--e2);background:radial-gradient(130% 80% at 30% 0,rgba(255,255,255,.6) 0,rgba(255,255,255,0) 52%),linear-gradient(180deg,var(--e0),var(--e1));box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -2px 2px rgba(0,0,0,.18),0 2px 0 var(--e2),0 3px 5px rgba(20,3,66,.35)}
+.vt-evo svg{display:block;width:14px;height:14px;flex:0 0 auto;overflow:visible}
+.vt-evo .ep{fill:var(--e2);transform:translate(.9px,1.3px)}.vt-evo .fa{fill:#fff}
+.vt-evo.down{--e0:#FF9C8C;--e1:#DA4238;--e2:#932120}
+.vt-evo.eq{--e0:#FFF2B0;--e1:#E5B42A;--e2:#9A7208;color:#4A2F00;text-shadow:0 1px 0 rgba(255,255,255,.55);padding:0 4px}
+.vt-evo.eq .fa{fill:#FFFBF2}
+.vt-evo.neuf{--e0:#D5C4FF;--e1:#7048DA;--e2:#3A1A97;padding:0 4px}
+.vt-evo.neuf .fa{fill:#FFE27A}
+.vt-evo.up svg{animation:vtMonte 1.6s ease-in-out infinite}.vt-evo.down svg{animation:vtDescend 1.6s ease-in-out infinite}
+@keyframes vtMonte{0%,100%{transform:translateY(.5px)}50%{transform:translateY(-1.5px)}}
+@keyframes vtDescend{0%,100%{transform:translateY(-.5px)}50%{transform:translateY(1.5px)}}
+.vt-n .vt-evo{margin:0 auto 0 6px}
+.vt-step li .vt-evo{order:-1}.vt-step li .vt-evo b{order:0;font-size:inherit;line-height:1}
+.vt-formes .vt-mrk b .vt-evo,.vt-formes ol li .vt-evo{margin-left:6px;vertical-align:-3px;font-family:var(--display)}
+.vt-formes .vt-evo b{display:inline;margin:0;font-size:inherit;line-height:1}
 /* Mini podium de chaque catégorie (demande du pharmacien, 1er décembre) : les trois premiers rangs, ex aequo sur la même
    marche (deux jaquettes au plus, puis +n), marche vide grisée ; la légende dessous porte les noms et les voix. */
 .vt-formes .vt-mini{position:relative;isolation:isolate;display:flex;align-items:flex-end;justify-content:center;max-width:250px;margin:6px auto 0;padding:10px 4px 9px;list-style:none;border-radius:12px;background:radial-gradient(70% 72% at 50% 30%,#FFF4C2 0,rgba(255,244,194,0) 72%)}
@@ -310,7 +351,7 @@
 @media(max-width:860px){.vt-body{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:400px){.vt-formes{grid-template-columns:minmax(0,1fr)}.vt-pod{padding-left:2px;padding-right:2px}.vt-step img{width:60px;height:60px}.s1 img{width:76px;height:76px}.vt-step li b{font-size:.8rem}.vt-socle .vt-med{width:50px}.s1 .vt-socle .vt-med{width:60px}}
 @media print{.vt-fb,.vt-fp{display:none}}
-@media (prefers-reduced-motion:reduce){.vt-hit{animation:none}}
+@media (prefers-reduced-motion:reduce){.vt-hit{animation:none}.vt-evo svg{animation:none!important}}
 /* Soirée de gala (demande du pharmacien, 1er décembre) : fond propre à la page Palmarès, posé par-dessus le fond du site
    (classe vt-on sur <html> tant que #vote est affiché) : violet nuit, faisceaux de projecteurs dorés, confettis et
    paillettes fixes, reflet doré au sol. Décor seul ; les paillettes scintillent, sauf en mouvement réduit. */
@@ -395,7 +436,7 @@ html.vt-on .pm a:not([aria-current="page"]) b,html.vt-on .pm small{color:#FFF6DC
       say("#vtGateMsg", "", "");
       let r;
       try { r = await call({ code }); } catch (err) { r = { status: 0, j: {} }; }
-      if (r.status === 200) { mem.code = code; save(); q("#vtCode").value = ""; votes = recu(r.j.votes); if (Array.isArray(r.j.liste)) noms = r.j.liste; anonyme = false; etat(r.j); show(true); render(); palmares(); }
+      if (r.status === 200) { mem.code = code; save(); q("#vtCode").value = ""; votes = recu(r.j.votes); hier = Array.isArray(r.j.hier) ? recu(r.j.hier) : hier; if (Array.isArray(r.j.liste)) noms = r.j.liste; anonyme = false; etat(r.j); show(true); render(); palmares(); }
       else if (r.status === 401) say("#vtGateMsg", "Code inconnu. Demandez-le à l'équipe de pharmacotechnie.", "err");
       else say("#vtGateMsg", "Le vote ne répond pas. Réessayez dans un instant.", "err");
     });
@@ -489,6 +530,7 @@ html.vt-on .pm a:not([aria-current="page"]) b,html.vt-on .pm small{color:#FFF6DC
     show(true);
     if (r.status !== 200) return say("#vtMsg", "Le classement ne répond pas. Réessayez dans un instant.", "err");
     votes = recu(r.j.votes);
+    hier = Array.isArray(r.j.hier) ? recu(r.j.hier) : null;
     if (Array.isArray(r.j.liste)) noms = r.j.liste;
     render();
     palmares();
@@ -504,6 +546,9 @@ html.vt-on .pm a:not([aria-current="page"]) b,html.vt-on .pm small{color:#FFF6DC
     let rang = 0, prec = -1;
     rows.forEach((r, i) => { if (r.vs.length !== prec) { rang = i + 1; prec = r.vs.length; } r.rang = rang; r.jeu = BY.get(r.g); });
     const img = (g, lazy) => (g ? '<img src="img/' + h(g.img) + '" alt=""' + (lazy ? ' loading="lazy"' : "") + ">" : "");
+    // Évolution depuis la veille : seulement s'il y avait des bulletins à minuit (sinon, pas de point de comparaison).
+    const H = hier && hier.length ? hier : null, RH = H ? rangsDe(H, v => v.g) : null;
+    const evoDe = (R, g, rang) => (!R ? "" : R.has(g) ? evo(R.get(g) - rang) : evo(0, true));
 
     // Podium : les trois premiers rangs, les ex aequo partagent une marche. Au-delà de cinq jeux, la liste suffit.
     const tete = rows.filter(r => r.rang <= 3), podium = tete.length && tete.length <= 5;
@@ -512,7 +557,7 @@ html.vt-on .pm a:not([aria-current="page"]) b,html.vt-on .pm small{color:#FFF6DC
     q("#vtListT").textContent = podium ? "Le détail des voix" : "Le classement et le détail des voix";
     q("#vtPod").innerHTML = !podium ? "" : [1, 2, 3].map(n => {
       const L = tete.filter(r => r.rang === n);
-      return !L.length ? "" : '<li class="vt-step s' + n + '"><ul>' + L.map(r => '<li data-g="' + h(r.g) + '">' + img(r.jeu) + "<b>" + h(r.g) + "</b></li>").join("")
+      return !L.length ? "" : '<li class="vt-step s' + n + '"><ul>' + L.map(r => '<li data-g="' + h(r.g) + '">' + img(r.jeu) + "<b>" + h(r.g) + "</b>" + evoDe(RH, r.g, r.rang) + "</li>").join("")
         + '</ul><div class="vt-socle">' + med(n) + "<span>" + voix(L[0].vs.length) + (L.length > 1 ? '<span class="sr"> chacun, ex aequo</span>' : "") + "</span></div></li>";
     }).join("");
 
@@ -524,13 +569,13 @@ html.vt-on .pm a:not([aria-current="page"]) b,html.vt-on .pm small{color:#FFF6DC
       const L = [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr"));
       let rg = 0;
       L.forEach((r, i) => { if (!i || r[1] !== L[i - 1][1]) rg = i + 1; r.rg = rg; });
-      const P = [1, 2, 3].map(m => L.filter(r => r.rg === m)), vus = P.reduce((t, S) => t + S.length, 0);
+      const P = [1, 2, 3].map(m => L.filter(r => r.rg === m)), vus = P.reduce((t, S) => t + S.length, 0), RK = H ? rangsDe(H, v => voixCat(v, k)) : null;
       const jaq = r => { const g = BY.get(r[0]); return g ? '<img src="img/' + h(g.img) + '" alt="" title="' + h(r[0]) + '" loading="lazy">' : ""; };
       return "<li" + (L.length ? "" : ' class="vide"') + "><small>" + h(CATS[k].n + " · " + CATS[k].f) + "</small>"
         + (!L.length ? "<b>Pas encore de voix</b><span>à vous de doser</span>"
           : '<ol class="vt-mini" aria-hidden="true">' + P.map((S, i) => '<li class="s' + (i + 1) + (S.length ? "" : " nul") + '"><span class="vt-mj">' + S.slice(0, 2).map(jaq).join("") + (S.length > 2 ? "<em>+" + (S.length - 2) + "</em>" : "") + '</span><span class="vt-mb">' + med(i + 1) + "</span></li>").join("") + "</ol>"
-            + '<ol class="vt-mrk" aria-label="' + h("Podium " + CATS[k].n) + '">' + P.map((S, i) => !S.length ? "" : '<li class="r' + (i + 1) + '"><i><span class="sr">Rang </span>' + (i + 1) + "</i><b>" + (S.length <= 2 ? S.map(r => h(r[0])).join(" et ") : S.length + " jeux à égalité") + "</b><span>" + voix(S[0][1]) + (S.length > 1 ? S.length === 2 ? " chacun, ex\u00a0aequo" : " chacun" : "") + "</span></li>").join("") + "</ol>"
-            + (L.length > vus || P.some(S => S.length > 2) ? "<details><summary>Le classement</summary><ol>" + L.map(r => "<li>" + h(r[0]) + "<span>" + voix(r[1]) + "</span></li>").join("") + "</ol></details>" : "")) + "</li>";
+            + '<ol class="vt-mrk" aria-label="' + h("Podium " + CATS[k].n) + '">' + P.map((S, i) => !S.length ? "" : '<li class="r' + (i + 1) + '"><i><span class="sr">Rang </span>' + (i + 1) + "</i><b>" + (S.length <= 2 ? S.map(r => h(r[0]) + evoDe(RK, r[0], r.rg)).join(" et ") : S.length + " jeux à égalité") + "</b><span>" + voix(S[0][1]) + (S.length > 1 ? S.length === 2 ? " chacun, ex\u00a0aequo" : " chacun" : "") + "</span></li>").join("") + "</ol>"
+            + (L.length > vus || P.some(S => S.length > 2) ? "<details><summary>Le classement</summary><ol>" + L.map(r => "<li>" + h(r[0]) + "<span>" + voix(r[1]) + "</span>" + evoDe(RK, r[0], r.rg) + "</li>").join("") + "</ol></details>" : "")) + "</li>";
     }).join("");
 
     // Détail des voix : les jeux du podium et ceux qui ont au moins deux voix. Les autres sont regroupés en dessous.
@@ -539,7 +584,7 @@ html.vt-on .pm a:not([aria-current="page"]) b,html.vt-on .pm small{color:#FFF6DC
       const vu = podium && r.rang <= 3;
       return '<li class="vt-row' + (r.rang <= 3 ? " r" + r.rang : "") + (vu ? " np" : "") + '" data-g="' + h(r.g) + '">' + (r.rang <= 3 ? med(r.rang) : '<span class="vt-rk"><span class="sr">Rang </span>' + r.rang + "</span>")
         + (vu ? "" : img(r.jeu, true) || "<span></span>")
-        + '<div class="vt-main"><p class="vt-n"><b>' + h(r.g) + "</b><span>" + voix(r.vs.length) + "</span></p>"
+        + '<div class="vt-main"><p class="vt-n"><b>' + h(r.g) + "</b>" + evoDe(RH, r.g, r.rang) + "<span>" + voix(r.vs.length) + "</span></p>"
         + (anonyme ? "" : '<ul class="vt-who" aria-label="Ont voté pour ce jeu">' + r.vs.map(v => "<li" + (norm(v.p) === moi ? ' class="me"' : "") + ">" + h(v.p) + "</li>").join("") + "</ul>") + "</div></li>";
     }).join("");
     q("#vtCites").innerHTML = cites.map(r => '<li data-g="' + h(r.g) + '"' + (!anonyme && norm(r.vs[0].p) === moi ? ' class="me"' : "") + ">" + h(r.g) + (anonyme ? "" : "<small>" + h(r.vs[0].p) + "</small>") + "</li>").join("");
