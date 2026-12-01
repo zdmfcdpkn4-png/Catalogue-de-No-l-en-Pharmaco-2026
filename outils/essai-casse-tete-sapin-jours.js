@@ -1,9 +1,9 @@
-// Banc d'essai des séances du 11 et du 20 décembre (casse-tete-sapin.js), sur la vraie page index.html.
+// Banc d'essai des séances du 6, du 11, du 15 et du 20 décembre (casse-tete-sapin.js), sur la vraie page index.html.
 //   node outils/essai-casse-tete-sapin-jours.js [dossier des captures]      (JOURS=11 pour un seul jour)
 // Serveur local de fichiers, API simulée (faux participants, aucun vrai nom), horloge fixée au jour de la goutte à 10 h.
-// Pour chaque jour (11 et 20), trois profils : joueur identifié, joueur du groupe restreint (sans booster), serveur muet ;
+// Pour chaque jour (6, 11, 15 et 20), trois profils : joueur identifié, joueur du groupe restreint, serveur muet ;
 // à 390 et 1280 px. Contrôles : le ticket du jour reste en tête, le casse-tête se glisse après le booster sans le gêner
-// (booster toujours visible et touchable, caché pour le groupe restreint) ; onglets de la séance du jour (essai, puis
+// (booster toujours visible et touchable, groupe restreint compris) ; onglets de la séance du jour (essai, puis
 // 6 x 6, 7 x 7 et 8 x 8 verrouillées) ; essai libre ; série : 6 x 6 juste (5 points), 7 x 7 faux, 8 x 8 fermé
 // (épreuve simulée) ou série jouée juste (serveur muet) ; zones de toucher de 44 px ; pas de défilement horizontal ;
 // la goutte du 1er garde sa séance, la goutte du 12 n'a pas de casse-tête ; aucune erreur JavaScript.
@@ -37,7 +37,7 @@ const grille = id => CT.GRILLES.find(g => g.id === id);
     const page = await ctx.newPage();
     const erreurs = [];
     page.on('pageerror', e => erreurs.push(e.message));
-    await page.clock.install({ time: new Date('2026-12-' + jour + 'T10:00:00+01:00') });
+    await page.clock.install({ time: new Date('2026-12-' + String(jour).padStart(2, '0') + 'T10:00:00+01:00') });
     await page.route('**/api/**', (route, q) => {
       if (!q.url().includes('/api/enigme')) return route.fulfill({ status: 404, body: '{}' });
       if (q.method() === 'GET') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ready: false }) });
@@ -59,7 +59,7 @@ const grille = id => CT.GRILLES.find(g => g.id === id);
       const sapin = Array.from({ length: jour }, (x, i) => i + 1);
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(Object.assign({ ok: true, classement, sapin, profil: b.prenom ? { a: [1, 1, 1, 0], b: 0 } : undefined }, groupe ? { groupe: true } : {})) });
     });
-    if (!muet) await page.addInitScript(([g, j]) => { try { localStorage.setItem('pharmacotechnie-enigme-2026', JSON.stringify(Object.assign({ code: 'code-essai', prenom: 'Testeur', jour: '2026-12-' + j }, g ? { gr: 1 } : {}))); } catch (e) {} }, [groupe, jour]);
+    if (!muet) await page.addInitScript(([g, j]) => { try { localStorage.setItem('pharmacotechnie-enigme-2026', JSON.stringify(Object.assign({ code: 'code-essai', prenom: 'Testeur', jour: '2026-12-' + String(j).padStart(2, '0') }, g ? { gr: 1 } : {}))); } catch (e) {} }, [groupe, jour]);
     await page.goto(base + 'index.html#sapin');
     await page.waitForTimeout(800);
     if (muet) { await page.fill('#avent input', 'code-essai'); await page.click('#avent form button, #avent button[type="submit"]'); await page.waitForTimeout(800); }
@@ -125,7 +125,7 @@ const grille = id => CT.GRILLES.find(g => g.id === id);
     ok(!erreurs.length, 'aucune erreur JavaScript' + (erreurs.length ? ' : ' + erreurs.join(' | ') : ''));
     await ctx.close();
   };
-  for (const jour of (process.env.JOURS || '11,20').split(',').map(Number)) for (const profil of ['identifie', 'groupe', 'muet']) for (const l of [390, 1280]) await essai(jour, profil, l);
+  for (const jour of (process.env.JOURS || '6,11,15,20').split(',').map(Number)) for (const profil of ['identifie', 'groupe', 'muet']) for (const l of [390, 1280]) await essai(jour, profil, l);
   await nav.close(); serveur.close();
   console.log(echecs ? echecs + ' échec(s)' : 'Tout est bon. Captures : ' + dossier);
   process.exit(echecs ? 1 : 0);

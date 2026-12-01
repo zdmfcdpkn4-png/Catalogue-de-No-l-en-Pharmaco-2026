@@ -1,4 +1,4 @@
-/* Meurtre sous la hotte dans le sapin. Trois séances (SEANCES) : 1er décembre sous la chanson, 11 et 20 décembre en fin de
+/* Meurtre sous la hotte dans le sapin. Cinq séances (SEANCES) : 1er décembre sous la chanson, 6, 11, 15 et 20 décembre en fin de
    goutte, après le ticket et le booster de l'enquête (demande du pharmacien) ; même barème, distribution et décors propres.
    Le jour se lit dans le titre de la goutte (« Dose du 11 décembre »). Historique de la séance du 1er : la goutte du 1er décembre (la chanson « Noël en Pharmaco », la moins chargée du calendrier et
    sans booster d'enquête) reçoit sous la chanson le casse-tête sur plan, grille facile seule (décision du 30 novembre).
@@ -16,12 +16,14 @@
    serveur ne connaît pas cette action (pas de champ casse), la tentative reste unique mais sans point : dépôt gardé sur
    l'appareil, verdict tout de suite. */
 (() => {
-  // Séances par jour de goutte (décision du 30 novembre pour le 1er ; 11 et 20 décembre ajoutés à la demande du pharmacien) :
+  // Séances par jour de goutte (décision du 30 novembre pour le 1er ; 11 et 20 décembre puis 6 et 15 ajoutés à la demande du pharmacien) :
   // type et marque du contenu de la goutte sous lequel se glisser, grille d'essai (jamais déposée), série dans l'ordre.
   // Le 1er garde ses clés d'origine (suffixe vide) : rien ne change pour les dépôts déjà faits.
   const SEANCES = {
     1: { type: "chanson", marque: ".ap-song", essai: "pion6", serie: ["ballotin", "guirlande", "buche"], suffixe: "" },
+    6: { type: "ticket", marque: ".ap-tk", essai: "liste", serie: ["bascule", "musique", "marionnette"], suffixe: "-j6" },
     11: { type: "ticket", marque: ".ap-tk", essai: "sablier", serie: ["tampon", "clementines", "calendrier"], suffixe: "-j11" },
+    15: { type: "ticket", marque: ".ap-tk", essai: "grelot", serie: ["carte", "lanterne", "boussole"], suffixe: "-j15" },
     20: { type: "ticket", marque: ".ap-tk", essai: "bonnet", serie: ["boule", "cadeau", "epices"], suffixe: "-j20" }
   }, BAREME = [5, 2, 2];
   const pointsDe = S => { const o = {}; S.serie.forEach((id, i) => (o[id] = BAREME[i])); return o; };
