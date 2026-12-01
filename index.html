@@ -538,6 +538,42 @@ footer{padding:26px 0 34px;font-size:.86rem}
 .ap-next{display:flex;gap:8px;align-items:center;margin:14px 0 0;padding:9px 11px;border:2.5px dashed var(--line);border-radius:12px;font-size:.86rem}
 .ap-next .avi{width:18px;height:18px;flex:0 0 auto}
 @media(max-width:860px){.adv-body{grid-template-columns:minmax(0,1fr)}}
+/* Grand écran, 1000 px et plus (demande du 1er décembre) : le panneau de la goutte prend la moitié de la largeur et son contenu
+   s'agrandit sans déformation, borné par la hauteur de l'écran (--avh) ; le sapin réduit un peu pour garder son décor et tenir à 768 px de haut.
+   Vue en grand des cartes réglée sur la hauteur. Téléphone et tablette inchangés. */
+@media(min-width:1000px){
+#avent{max-width:1640px}
+#avent .adv-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;--avh:max(380px,calc(100vh - 240px))}
+#avent .adv-tree{position:sticky;top:8px}
+#avent .adv-tree{padding-top:calc(min(100% / 1.25,640px)*.22)}
+#avent .adv-tree svg{max-width:min(100% / 1.25,640px)}
+#avent .adv-tree::before{width:calc(min(100% / 1.25,640px)*1.3)}
+#avent .adv-panel{padding:20px 26px 24px}
+#avent .ap-ic{width:56px;height:56px}#avent .ap-ic .avi{width:28px;height:28px}
+#avent .adv-panel h3{font-size:1.65rem}
+#avent .ap-m{font-size:.8rem}
+#avent .adv-panel blockquote{font-size:1.65rem}
+#avent .ap-t{font-size:1.45rem}
+#avent .ap-p{font-size:1.08rem}#avent .ap-src{font-size:.98rem}
+#avent .adv-panel figure img{max-height:var(--avh)}
+#avent .ap-bd{width:min(100%,var(--avh)*.8);margin-inline:auto}
+#avent .ap-bd.og,#avent .ap-ca{width:min(100%,var(--avh)*.75);margin-inline:auto}
+#avent .ap-ca .cn{width:44px;height:44px;margin-top:-22px}#avent .ap-ca .cc{font-size:.95rem}
+#avent .ap-song{zoom:1.45}
+#avent .ap-ori{max-width:min(100%,var(--avh)*.9,520px)}
+#avent .ap-tk{min-height:270px;gap:26px;padding:30px 40px}
+#avent .ap-tk .tk-x{font-size:1.8rem}#avent .ap-tk .tk-h{font-size:1.85rem}
+#avent .ap-tk .tk-s{font-size:.86rem}#avent .ap-tk .tk-o{font-size:1.45rem}
+#avent .ap-vx{width:min(100%,var(--avh)*.7);margin-inline:auto}
+#avent .co-d{width:min(100%,var(--avh));margin-inline:auto}
+#avent .co-d.gr{width:auto}
+#avent .adv-panel .vx-v{max-height:var(--avh)}
+#avent .or-j{grid-template-columns:88px minmax(0,1fr)}#avent .adv-panel .or-j img{width:88px;height:88px}#avent .or-j p{font-size:.98rem}
+#avent .ap-ts label{font-size:1.02rem}
+.bdz .bdc,.bdz .bdc.pl{width:min(100%,(100vh - 110px)*.664)}
+.bdz .bdc.en{width:min(100%,(100vh - 110px)*.558)}
+.bdz .bdc.zz{width:200%;max-width:1200px}
+}
 @media(max-width:560px){.adv h2{-webkit-text-stroke:2px var(--line);text-shadow:4px 4px 0 var(--shadow)}.adv-tree .avz{transform:scale(1.45)}}
 /* Animations du sapin : cascade dorée à l'arrivée (.casc), remplissage de la goutte à l'ouverture (.fill), scintillement d'ambiance */
 .adv-tree .lq,.adv-tree .cz{display:none}
