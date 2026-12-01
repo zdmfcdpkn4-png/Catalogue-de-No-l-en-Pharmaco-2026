@@ -339,6 +339,17 @@ function classementSuivi(B, joueurs, jour) {
   return L;
 }
 
+// Les brigades du jour, avec pour chacune son rang d'avant la dernière clôture (`av`), aux mêmes conditions que les joueurs
+// (classementSuivi : seulement le jour où une porte vient de clore, s'il y en avait déjà une la veille) ; demande du 1er décembre.
+function brigadesSuivies(B, L, joueurs, mienne, jour) {
+  const E = B.enquete, T = brigades(L, joueurs, mienne, E && pointsEnq(E, voix(E, joueurs), jour));
+  if (L.some(x => x.av !== undefined)) {
+    const hier = new Map(brigades(classement(B, joueurs, jour - 1), joueurs, undefined, E && pointsEnq(E, voix(E, joueurs), jour - 1)).map(t => [t.b, t.rang]));
+    T.forEach(t => { t.av = hier.get(t.b); });
+  }
+  return T;
+}
+
 // Classement des brigades, tiré du classement individuel (donc des seules portes closes) : la moyenne par membre actif,
 // pour qu'une brigade plus nombreuse ne soit pas avantagée. Est actif (`actifs`) le membre qui a joué au moins une porte
 // close : un inscrit qui ne joue pas ne pèse pas sur sa brigade. `n` reste l'effectif. Les ex aequo partagent le rang.
@@ -763,7 +774,7 @@ function etat(B, joueurs, cle, jour, maintenant) {
     portes,
     total: portes.reduce((s, p) => s + (p.pts || 0), 0) + pointsCasse(j, jour) + enqJoueur(B, joueurs, j, jour),
     classement: L,
-    brigades: B.groupe ? [] : brigades(L, joueurs, j ? j.b : undefined, E && pointsEnq(E, voix(E, joueurs), jour)),
+    brigades: B.groupe ? [] : brigadesSuivies(B, L, joueurs, j ? j.b : undefined, jour),
     enquete: E ? vueEnquete(E, joueurs, cle, jour, false) : undefined,
     groupe: B.groupe || undefined, // groupe restreint : classement individuel seul, sans brigade ; enquête individuelle
     lie: B.groupe && j && estAussi(B, j.l) ? true : undefined, // groupe restreint : fiche principale qui y compte aussi (interrupteur de la page)
