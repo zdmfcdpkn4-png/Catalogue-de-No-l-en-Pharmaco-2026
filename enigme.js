@@ -373,6 +373,24 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
 .eg-time i{display:block;height:100%;width:100%;background:var(--ok);transition:width .2s linear}
 .eg-time.fin b{color:var(--off)}.eg-time.fin i{background:var(--off)}
 .eg-ill.jeu{border:0;border-radius:0;background:none;overflow:visible}
+/* Ordinateur (fenêtre d'au moins 1000 px, souris) : pendant une partie ou une question au chrono, la porte prend toute la
+   largeur, le calendrier revient à la fin ; le jeu tient dans la hauteur de la fenêtre (jeux.js, monter) et son tableau final
+   suit sa taille ; la question se lit à côté de son illustration. Téléphone et tablette : rien ne change. Sans :has, rien ne change. */
+@media(min-width:1000px) and (hover:hover) and (pointer:fine){
+.eg-body:has(.eg-ill.jeu,#egTime){grid-template-columns:minmax(0,1fr)}
+.eg-body:has(.eg-ill.jeu,#egTime)>.eg-sheet{display:none}
+.eg-ill.jeu{margin-left:auto;margin-right:auto}
+#egPanel:has(#egTime) .eg-ill{float:left;width:46%;margin:12px 26px 10px 0}
+#egPanel:has(#egTime)::after{content:"";display:table;clear:both}
+#egPanel:has(#egTime) .eg-q{margin-top:14px;font-size:1.18rem}
+#egPanel:has(#egTime) .eg-opts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.eg .pj-fin-logo{width:min(62cqw,52cqh,420px)}
+.eg .pj-fin-note b{font-size:clamp(1.5rem,min(15cqw,13cqh),6.4rem)}
+.eg .pj-fin-note small{font-size:clamp(.7rem,min(4.6cqw,4cqh),1.9rem)}
+.eg .pj-fin-ch,.eg .pj-fin-bilan{max-width:min(560px,92cqw)}
+.eg .pj-fin-ch b{font-size:clamp(.95rem,5cqw,1.9rem)}
+.eg .pj-fin-ch small{font-size:clamp(.58rem,2.4cqw,.95rem)}
+.eg .pj-fin-bilan{font-size:clamp(.82rem,2.5cqw,1.12rem)}}
 .pj-cv{display:block;margin:0 auto;border:3px solid var(--line);border-radius:14px;box-shadow:4px 4px 0 var(--shadow);touch-action:none;outline-offset:3px}
 .eg-tent{display:grid;gap:6px;margin:12px 0 0;padding:0;list-style:none}
 .eg-tent li{display:flex;justify-content:space-between;gap:10px;padding:7px 12px;background:#fff;border:2.5px solid var(--line);border-radius:12px;font-weight:800}
