@@ -420,6 +420,24 @@
         { id: "morse", nom: "M. Morse", role: "suspect", indice: "« J'étais à côté de la table. »", regles: [{ t: "voisin", p: "morse", m: "T" }] },
         { id: "lanterne", nom: "La lanterne polaire", role: "victime", indice: "Retrouvée juste à côté de {morse} en diagonale et dans la dernière colonne.", regles: [{ t: "diag", p: "lanterne", q: "morse" }, { t: "colonne", p: "lanterne", v: -1 }] }
       ]
+    },
+    {
+      id: "boussole", niveauNom: "Tentative 8 x 8", niveau: 3, n: 8,
+      titre: "La boussole déboussolée",
+      recit: "La boussole du Père Noël indique le sud. Qui était seul avec elle ?",
+      pieces: { B: "Bureau du Père Noël", S: "Sentier enneigé", I: "Village d'igloos", E: "Écurie des rennes", O: "Observatoire", G: "Grotte de glace", P: "Patinoire" },
+      plan: ["BBBBSIII", "BBBBSIII", "BBBBSIII", "SSSSSSSS", "EEESOOOO", "EEESOOOO", "GGGSPPPP", "GGGSPPPP"],
+      meubles: ["N..D..U.", ".H......", "E......U", "........", "Y.......", ".....T..", "Z.Z.....", ".......Y"],
+      persos: [
+        { id: "pingouin", nom: "M. Pingouin", role: "suspect", indice: "« J'étais plus au nord que {harfang}, sans personne d'autre dans ma pièce. »", regles: [{ t: "seul", p: "pingouin" }, { t: "nord", p: "pingouin", q: "harfang" }] },
+        { id: "ourse", nom: "Mme Ourse", role: "suspect", indice: "« J'étais dans la dernière colonne et à côté d'un traîneau. »", regles: [{ t: "colonne", p: "ourse", v: -1 }, { t: "voisin", p: "ourse", m: "Y" }] },
+        { id: "renne", nom: "Dr Renne", role: "suspect", indice: "« J'étais plus au sud que la boussole du Père Noël. »", regles: [{ t: "sud", p: "renne", q: "boussole" }] },
+        { id: "phoque", nom: "Mlle Phoque", role: "suspect", indice: "« J'étais au bord du plan et plus à l'ouest que {renne}. »", regles: [{ t: "bord", p: "phoque" }, { t: "ouest", p: "phoque", q: "renne" }] },
+        { id: "bonhomme", nom: "M. Bonhomme de neige", role: "suspect", indice: "« J'étais juste à côté de {ourse} en diagonale et plus à l'est que {renne}. »", regles: [{ t: "diag", p: "bonhomme", q: "ourse" }, { t: "est", p: "bonhomme", q: "renne" }] },
+        { id: "morse", nom: "M. Morse", role: "suspect", indice: "« J'étais à côté de la chaise. »", regles: [{ t: "voisin", p: "morse", m: "H" }] },
+        { id: "harfang", nom: "Mme Harfang", role: "suspect", indice: "« J'étais à côté de l'étagère. »", regles: [{ t: "voisin", p: "harfang", m: "E" }] },
+        { id: "boussole", nom: "La boussole", role: "victime", indice: "Retrouvée à côté d'un traîneau.", regles: [{ t: "voisin", p: "boussole", m: "Y" }] }
+      ]
     }
   ];
   // Chaîne (décision du 30 novembre) : tentative 6 x 6 obligatoire d'abord, puis 7 x 7 et 8 x 8, chacune ouverte si la précédente est juste.
