@@ -182,6 +182,24 @@
 @keyframes pmLucEclat{0%,100%{opacity:.3;transform:scale(.7)}50%{opacity:1;transform:scale(1.2)}}
 @media(max-width:560px){.pm-luc i:nth-child(n+13){display:none}}
 @media(prefers-reduced-motion:reduce){.pm-luc{display:none}}
+/* Vinyle des chansons du sapin, en relief (surcharge d'index.html, qui n'est pas modifié) : le disque (i) tourne avec son
+   étiquette au logo, la lumière et l'ombre restent fixes sur le porteur (.disc). Décor seul : ni le son ni la lecture ne changent. */
+.ap-song .disc::before{content:"";position:absolute;inset:0;border-radius:50%;background:#07011C;transform:translate(1.5px,2.5px);box-shadow:3px 5px 8px rgba(20,2,63,.42)}
+.ap-song .disc i{border:0;box-shadow:inset 0 0 0 1.5px #07011C,inset 0 0 0 3px rgba(255,255,255,.13),inset 0 0 12px rgba(0,0,0,.5);background:
+radial-gradient(circle closest-side,#14023F 0 2%,rgba(20,2,63,.35) 2.2% 2.9%,transparent 3.1%),
+url(img/menu-catalogue.webp) center/29% 29% no-repeat,
+radial-gradient(circle closest-side,#FFFDF6 0 29%,#F6EFD9 31.6%,#26076D 32% 32.8%,#F1E7CC 33.2% 34.4%,#B9AD8C 34.8%,transparent 35.2%),
+radial-gradient(circle closest-side,transparent 35%,#0A0126 35.4% 36.4%,#25115F 37% 40.4%,#0C022C 41%,transparent 41.4%),
+radial-gradient(circle closest-side,transparent 55.2%,rgba(86,66,160,.55) 55.7% 56.5%,transparent 57%,transparent 69.2%,rgba(86,66,160,.5) 69.7% 70.4%,transparent 70.9%,transparent 83%,rgba(86,66,160,.5) 83.5% 84.2%,transparent 84.7%),
+radial-gradient(circle closest-side,transparent 94.6%,#231160 95.2% 97.6%,#0A0126 98.6%),
+repeating-radial-gradient(circle closest-side,#0D0232 0 1px,#1E0C55 1px 2px)}
+.ap-song .disc i::after{display:none}
+.ap-song .disc::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:
+radial-gradient(circle closest-side,rgba(255,255,255,0) 96.4%,rgba(255,255,255,.5) 97.6%,rgba(255,255,255,0) 99%),
+conic-gradient(from 0deg,rgba(255,255,255,0) 22deg,rgba(255,255,255,.1) 34deg,rgba(255,255,255,.34) 47deg,rgba(214,198,255,.16) 56deg,rgba(255,255,255,0) 74deg,rgba(255,255,255,0) 104deg,rgba(255,255,255,.07) 114deg,rgba(255,255,255,.5) 127deg,rgba(214,198,255,.22) 136deg,rgba(255,255,255,0) 152deg,rgba(255,255,255,0) 215deg,rgba(255,255,255,.3) 232deg,rgba(255,255,255,0) 250deg,rgba(255,255,255,0) 296deg,rgba(255,255,255,.36) 310deg,rgba(255,255,255,0) 326deg);
+-webkit-mask:conic-gradient(from 0deg,#000 20deg 76deg,rgba(0,0,0,.45) 92deg,#000 104deg 154deg,transparent 172deg 205deg,#000 215deg 250deg,transparent 262deg 286deg,#000 296deg 326deg,transparent 340deg 8deg,#000 20deg),radial-gradient(circle closest-side,transparent 35.4%,#000 36.4% 99.2%,transparent 100%);-webkit-mask-composite:source-in;
+mask:conic-gradient(from 0deg,#000 20deg 76deg,rgba(0,0,0,.45) 92deg,#000 104deg 154deg,transparent 172deg 205deg,#000 215deg 250deg,transparent 262deg 286deg,#000 296deg 326deg,transparent 340deg 8deg,#000 20deg),radial-gradient(circle closest-side,transparent 35.4%,#000 36.4% 99.2%,transparent 100%);mask-composite:intersect}
+@media(prefers-reduced-motion:reduce){.ap-song.playing .disc i{animation:none}}
 @media(prefers-reduced-motion:reduce){.pm-d,.pm-o{transition:none}.pm a.tourne .pm-j,.pm a.tourne .pm-o,.pm-s{animation:none}}`;
   document.head.appendChild(st);
 
