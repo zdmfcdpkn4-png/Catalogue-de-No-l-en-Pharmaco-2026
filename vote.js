@@ -255,12 +255,31 @@
 .vt-socle .vt-med{width:62px;height:auto}.s1 .vt-socle .vt-med{width:76px}
 .vt-socle>span:last-child{font:600 .72rem var(--mono);white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.5)}
 .vt-row .vt-med{width:34px;height:auto}
-.vt-row img,.vt-lau img,.vt-prev img{filter:drop-shadow(0 4px 3px rgba(38,7,109,.38))}
+.vt-row img,.vt-prev img{filter:drop-shadow(0 4px 3px rgba(38,7,109,.38))}
 .vt-row,.vt-formes>li{box-shadow:0 2px 0 rgba(255,255,255,.9) inset,0 6px 10px -6px rgba(38,7,109,.35)}
-.vt-lau{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:4px}
-.vt-lau img{flex:0 0 auto;width:54px;height:54px;object-fit:contain}
-.vt-lau.duo img{width:46px;height:46px}
-.vt-lau div{flex:1 1 7.5em;min-width:0;overflow-wrap:break-word}
+/* Mini podium de chaque catégorie (demande du pharmacien, 1er décembre) : les trois premiers rangs, ex aequo sur la même
+   marche (deux jaquettes au plus, puis +n), marche vide grisée ; la légende dessous porte les noms et les voix. */
+.vt-formes .vt-mini{position:relative;isolation:isolate;display:flex;align-items:flex-end;justify-content:center;max-width:250px;margin:6px auto 0;padding:10px 4px 9px;list-style:none;border-radius:12px;background:radial-gradient(70% 72% at 50% 30%,#FFF4C2 0,rgba(255,244,194,0) 72%)}
+.vt-mini::after{content:"";position:absolute;z-index:-1;left:5%;right:5%;bottom:3px;height:14px;background:radial-gradient(closest-side,rgba(38,7,109,.4),rgba(38,7,109,0))}
+.vt-formes .vt-mini>li{--p0:#8E72E0;--p1:#5330B4;--p2:#26076D;flex:1 1 0;min-width:0;display:grid;justify-items:center}
+.vt-mini>.s1{order:2;z-index:1}.vt-mini>.s2{order:1}.vt-mini>.s3{order:3}
+.vt-mj{position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:center;max-width:100%}
+.vt-mj img{display:block;width:38px;height:38px;max-width:100%;object-fit:contain;filter:drop-shadow(0 5px 3px rgba(38,7,109,.5)) drop-shadow(0 1px 1px rgba(38,7,109,.3))}
+.s1 .vt-mj img{width:48px;height:48px}
+.vt-mj img+img{margin-left:-10px}
+.vt-mj:has(img+img) img{width:30px;height:30px}.s1 .vt-mj:has(img+img) img{width:36px;height:36px}
+.vt-formes .vt-mj em{position:relative;z-index:1;flex:0 0 auto;align-self:flex-start;margin-left:-8px;white-space:nowrap;padding:1px 5px;border-radius:999px;background:#26076D;color:#FFFBF2;font:800 .66rem/1.3 var(--display);font-style:normal}
+.vt-mb{position:relative;display:grid;justify-items:center;align-content:start;width:100%;margin-top:9px;padding-top:4px;border-radius:0 0 5px 5px;background:linear-gradient(90deg,rgba(0,0,0,.26),rgba(0,0,0,0) 16%,rgba(255,255,255,.08) 50%,rgba(0,0,0,0) 84%,rgba(0,0,0,.3)),linear-gradient(180deg,var(--p1),var(--p2));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -8px 10px -6px rgba(0,0,0,.45)}
+.vt-mb::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:9px;background:linear-gradient(180deg,var(--p0),#6A49CC);clip-path:polygon(9% 0,91% 0,100% 100%,0 100%)}
+.s1 .vt-mb{height:50px}.s2 .vt-mb{height:38px}.s3 .vt-mb{height:30px}
+.vt-mb .vt-med{width:21px;height:auto}.s1 .vt-mb .vt-med{width:25px}
+.vt-mini>.nul .vt-mb{filter:saturate(.25);opacity:.4}
+.vt-formes .vt-mrk{display:grid;gap:5px;margin:8px 0 0;padding:0;list-style:none}
+.vt-formes .vt-mrk li{display:grid;grid-template-columns:20px minmax(0,1fr);column-gap:7px;align-items:start}
+.vt-mrk .r1{--m1:#F6C83C;--m2:#B97D0C;--mt:#4A2F00}.vt-mrk .r2{--m1:#D3D9E6;--m2:#7F8AA3;--mt:#252C3D}.vt-mrk .r3{--m1:#E09A60;--m2:#96501F;--mt:#3D1C05}
+.vt-mrk i{grid-row:span 2;display:grid;place-items:center;width:20px;height:20px;margin-top:1px;border-radius:50%;border:1.5px solid var(--m2);background:radial-gradient(circle at 32% 28%,#fff 0,rgba(255,255,255,0) 42%),var(--m1);color:var(--mt);font:800 .68rem/1 var(--display);font-style:normal}
+.vt-formes .vt-mrk b{margin:0;font-size:.86rem;line-height:1.15;overflow-wrap:break-word}.vt-formes .vt-mrk .r1 b{font-size:.95rem}
+.vt-formes .vt-mrk span{font:600 .7rem var(--mono);color:var(--muted)}
 .vt-formes>li{position:relative}
 .vt-formes>li:not(.vide)::after{content:"★";position:absolute;top:-9px;right:-7px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font-size:.9rem;line-height:1;color:#4A2F00;background:radial-gradient(circle at 31% 26%,rgba(255,255,255,.95) 0,rgba(255,255,255,0) 32%),radial-gradient(circle,#F6C83C 0 58%,#B97D0C 60% 66%,#F6C83C 68%);box-shadow:0 0 0 2px #B97D0C,0 4px 5px rgba(0,0,0,.35),inset 0 -3px 4px rgba(0,0,0,.2)}
 .vt-sub{margin:20px 0 0;font:600 .72rem var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
@@ -291,7 +310,25 @@
 @media(max-width:860px){.vt-body{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:400px){.vt-formes{grid-template-columns:minmax(0,1fr)}.vt-pod{padding-left:2px;padding-right:2px}.vt-step img{width:60px;height:60px}.s1 img{width:76px;height:76px}.vt-step li b{font-size:.8rem}.vt-socle .vt-med{width:50px}.s1 .vt-socle .vt-med{width:60px}}
 @media print{.vt-fb,.vt-fp{display:none}}
-@media (prefers-reduced-motion:reduce){.vt-hit{animation:none}}`;
+@media (prefers-reduced-motion:reduce){.vt-hit{animation:none}}
+/* Soirée de gala (demande du pharmacien, 1er décembre) : fond propre à la page Palmarès, posé par-dessus le fond du site
+   (classe vt-on sur <html> tant que #vote est affiché) : violet nuit, faisceaux de projecteurs dorés, confettis et
+   paillettes fixes, reflet doré au sol. Décor seul ; les paillettes scintillent, sauf en mouvement réduit. */
+.vt-gala{display:none;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:radial-gradient(62% 34% at 50% 102%,rgba(246,200,60,.34),rgba(246,200,60,0) 72%),radial-gradient(95% 55% at 50% -8%,#5428B8 0,rgba(84,40,184,0) 70%),linear-gradient(180deg,#2B0C7C 0,#1A0656 52%,#0D0232 100%)}
+html.vt-on .vt-gala{display:block}
+.vt-gala i{position:absolute;inset:0}
+.vt-gala .vt-gb{background:conic-gradient(from 146deg at 6% -4%,rgba(255,224,140,0) 0deg,rgba(255,224,140,.22) 6deg,rgba(255,224,140,.08) 13deg,rgba(255,224,140,0) 19deg),conic-gradient(from 195deg at 94% -4%,rgba(255,224,140,0) 0deg,rgba(255,224,140,.08) 6deg,rgba(255,224,140,.22) 13deg,rgba(255,224,140,0) 19deg),conic-gradient(from 171deg at 50% -10%,rgba(255,244,210,0) 0deg,rgba(255,244,210,.11) 9deg,rgba(255,244,210,0) 18deg);filter:blur(5px)}
+.vt-gala .vt-gc{background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><g opacity='.85'><rect x='22' y='30' width='9' height='4' rx='1' fill='%23F6C83C' transform='rotate(28 26 32)'/><rect x='132' y='18' width='8' height='4' rx='1' fill='%23EC7739' transform='rotate(-35 136 20)'/><rect x='242' y='52' width='9' height='4' rx='1' fill='%23E9A6D8' transform='rotate(60 246 54)'/><rect x='70' y='118' width='8' height='4' rx='1' fill='%23FFFBF2' transform='rotate(-15 74 120)'/><rect x='196' y='140' width='9' height='4' rx='1' fill='%23F6C83C' transform='rotate(75 200 142)'/><rect x='280' y='190' width='8' height='4' rx='1' fill='%238E72E0' transform='rotate(20 284 192)'/><rect x='36' y='230' width='9' height='4' rx='1' fill='%23EC7739' transform='rotate(-55 40 232)'/><rect x='150' y='262' width='8' height='4' rx='1' fill='%23E9A6D8' transform='rotate(40 154 264)'/><circle cx='96' cy='58' r='2.2' fill='%23F6C83C'/><circle cx='214' cy='96' r='1.8' fill='%23FFFBF2'/><circle cx='14' cy='160' r='2' fill='%23E9A6D8'/><circle cx='120' cy='196' r='2.4' fill='%23EC7739'/><circle cx='252' cy='252' r='2' fill='%23F6C83C'/><circle cx='176' cy='6' r='1.6' fill='%238E72E0'/></g></svg>") 0 0/300px 300px;opacity:.75}
+.vt-gala .vt-gp{background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><g fill='%23FFF4C2'><path d='M40 20l2 7 7 2-7 2-2 7-2-7-7-2 7-2z'/><path d='M170 60l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z'/><path d='M100 140l2.4 8 8 2.4-8 2.4-2.4 8-2.4-8-8-2.4 8-2.4z'/><path d='M200 190l1.2 4 4 1.2-4 1.2-1.2 4-1.2-4-4-1.2 4-1.2z'/><circle cx='130' cy='30' r='1.2'/><circle cx='20' cy='110' r='1'/><circle cx='60' cy='200' r='1.3'/><circle cx='190' cy='120' r='1'/></g></svg>") 40px 70px/220px 220px;animation:vtScint 3.8s ease-in-out infinite alternate}
+.vt-gala .vt-gv{background:radial-gradient(130% 95% at 50% 38%,rgba(6,0,24,0) 58%,rgba(6,0,24,.6) 100%)}
+@keyframes vtScint{from{opacity:.3}to{opacity:.95}}
+html.vt-on .vt{--shadow:#08001F}
+html.vt-on .vt h2{text-shadow:0 0 22px rgba(246,200,60,.5),5px 5px 0 #08001F}
+html.vt-on .pl-h3 h3{text-shadow:0 0 16px rgba(246,200,60,.45),3px 3px 0 #08001F}
+html.vt-on footer{color:#E6DCFA}
+html.vt-on .pm a:not([aria-current="page"]) b,html.vt-on .pm small{color:#FFF6DC;text-shadow:0 1px 2px rgba(8,0,31,.8)}
+@media print{.vt-gala{display:none!important}}
+@media (prefers-reduced-motion:reduce){.vt-gala .vt-gp{animation:none;opacity:.7}}`;
 
   function init() {
     const st = document.createElement("style");
@@ -338,6 +375,11 @@
       + '<h4 class="vt-sub" id="vtFormesT" hidden>Les médaillés par catégorie</h4><ul class="vt-formes" id="vtFormes" aria-labelledby="vtFormesT" hidden></ul></div>'
       + "</div>";
     (q("#avent") || q("header.hero")).insertAdjacentElement("afterend", sec);
+    const gala = document.createElement("div");
+    gala.className = "vt-gala";
+    gala.setAttribute("aria-hidden", "true");
+    gala.innerHTML = '<i class="vt-gb"></i><i class="vt-gc"></i><i class="vt-gp"></i><i class="vt-gv"></i>';
+    document.body.appendChild(gala);
 
     const a = document.createElement("a");
     a.className = "go avgo";
@@ -428,6 +470,7 @@
   function view() {
     const on = location.hash === "#vote";
     sec.hidden = !on;
+    document.documentElement.classList.toggle("vt-on", on); // fond de gala propre à la page
     if (!on) return;
     document.querySelectorAll("#avent,.ind,.bar,main").forEach(e => { e.hidden = true; });
     sec.scrollIntoView({ block: "start" });
@@ -478,11 +521,16 @@
     q("#vtFormes").innerHTML = KS.map(k => {
       const n = new Map();
       votes.forEach(v => { const g = voixCat(v, k); if (g) n.set(g, (n.get(g) || 0) + 1); });
-      const L = [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr")), T = L.filter(r => r[1] === L[0][1]);
+      const L = [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr"));
+      let rg = 0;
+      L.forEach((r, i) => { if (!i || r[1] !== L[i - 1][1]) rg = i + 1; r.rg = rg; });
+      const P = [1, 2, 3].map(m => L.filter(r => r.rg === m)), vus = P.reduce((t, S) => t + S.length, 0);
+      const jaq = r => { const g = BY.get(r[0]); return g ? '<img src="img/' + h(g.img) + '" alt="" title="' + h(r[0]) + '" loading="lazy">' : ""; };
       return "<li" + (L.length ? "" : ' class="vide"') + "><small>" + h(CATS[k].n + " · " + CATS[k].f) + "</small>"
         + (!L.length ? "<b>Pas encore de voix</b><span>à vous de doser</span>"
-          : '<div class="vt-lau' + (T.length === 2 ? " duo" : "") + '">' + (T.length <= 2 ? T.map(r => img(BY.get(r[0]), true)).join("") : "") + "<div><b>" + (T.length <= 2 ? T.map(r => h(r[0])).join(" et ") : T.length + " jeux à égalité") + "</b><span>" + voix(T[0][1]) + (T.length > 1 ? T.length === 2 ? " chacun, ex\u00a0aequo" : " chacun" : "") + "</span></div></div>"
-            + (L.length > 1 ? "<details><summary>Le classement</summary><ol>" + L.map(r => "<li>" + h(r[0]) + "<span>" + voix(r[1]) + "</span></li>").join("") + "</ol></details>" : "")) + "</li>";
+          : '<ol class="vt-mini" aria-hidden="true">' + P.map((S, i) => '<li class="s' + (i + 1) + (S.length ? "" : " nul") + '"><span class="vt-mj">' + S.slice(0, 2).map(jaq).join("") + (S.length > 2 ? "<em>+" + (S.length - 2) + "</em>" : "") + '</span><span class="vt-mb">' + med(i + 1) + "</span></li>").join("") + "</ol>"
+            + '<ol class="vt-mrk" aria-label="' + h("Podium " + CATS[k].n) + '">' + P.map((S, i) => !S.length ? "" : '<li class="r' + (i + 1) + '"><i><span class="sr">Rang </span>' + (i + 1) + "</i><b>" + (S.length <= 2 ? S.map(r => h(r[0])).join(" et ") : S.length + " jeux à égalité") + "</b><span>" + voix(S[0][1]) + (S.length > 1 ? S.length === 2 ? " chacun, ex\u00a0aequo" : " chacun" : "") + "</span></li>").join("") + "</ol>"
+            + (L.length > vus || P.some(S => S.length > 2) ? "<details><summary>Le classement</summary><ol>" + L.map(r => "<li>" + h(r[0]) + "<span>" + voix(r[1]) + "</span></li>").join("") + "</ol></details>" : "")) + "</li>";
     }).join("");
 
     // Détail des voix : les jeux du podium et ceux qui ont au moins deux voix. Les autres sont regroupés en dessous.
