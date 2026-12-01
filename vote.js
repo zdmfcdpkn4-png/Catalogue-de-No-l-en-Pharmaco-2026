@@ -257,9 +257,10 @@
 .vt-row .vt-med{width:34px;height:auto}
 .vt-row img,.vt-lau img,.vt-prev img{filter:drop-shadow(0 4px 3px rgba(38,7,109,.38))}
 .vt-row,.vt-formes>li{box-shadow:0 2px 0 rgba(255,255,255,.9) inset,0 6px 10px -6px rgba(38,7,109,.35)}
-.vt-lau{display:flex;align-items:center;gap:10px;margin-top:4px}
+.vt-lau{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:4px}
 .vt-lau img{flex:0 0 auto;width:54px;height:54px;object-fit:contain}
-.vt-lau div{min-width:0}
+.vt-lau.duo img{width:46px;height:46px}
+.vt-lau div{flex:1 1 7.5em;min-width:0;overflow-wrap:break-word}
 .vt-formes>li{position:relative}
 .vt-formes>li:not(.vide)::after{content:"★";position:absolute;top:-9px;right:-7px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font-size:.9rem;line-height:1;color:#4A2F00;background:radial-gradient(circle at 31% 26%,rgba(255,255,255,.95) 0,rgba(255,255,255,0) 32%),radial-gradient(circle,#F6C83C 0 58%,#B97D0C 60% 66%,#F6C83C 68%);box-shadow:0 0 0 2px #B97D0C,0 4px 5px rgba(0,0,0,.35),inset 0 -3px 4px rgba(0,0,0,.2)}
 .vt-sub{margin:20px 0 0;font:600 .72rem var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
@@ -480,7 +481,7 @@
       const L = [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr")), T = L.filter(r => r[1] === L[0][1]);
       return "<li" + (L.length ? "" : ' class="vide"') + "><small>" + h(CATS[k].n + " · " + CATS[k].f) + "</small>"
         + (!L.length ? "<b>Pas encore de voix</b><span>à vous de doser</span>"
-          : '<div class="vt-lau">' + (T.length <= 2 ? T.map(r => img(BY.get(r[0]), true)).join("") : "") + "<div><b>" + (T.length <= 2 ? T.map(r => h(r[0])).join(" et ") : T.length + " jeux à égalité") + "</b><span>" + voix(T[0][1]) + (T.length > 1 ? T.length === 2 ? " chacun, ex aequo" : " chacun" : "") + "</span></div></div>"
+          : '<div class="vt-lau' + (T.length === 2 ? " duo" : "") + '">' + (T.length <= 2 ? T.map(r => img(BY.get(r[0]), true)).join("") : "") + "<div><b>" + (T.length <= 2 ? T.map(r => h(r[0])).join(" et ") : T.length + " jeux à égalité") + "</b><span>" + voix(T[0][1]) + (T.length > 1 ? T.length === 2 ? " chacun, ex\u00a0aequo" : " chacun" : "") + "</span></div></div>"
             + (L.length > 1 ? "<details><summary>Le classement</summary><ol>" + L.map(r => "<li>" + h(r[0]) + "<span>" + voix(r[1]) + "</span></li>").join("") + "</ol></details>" : "")) + "</li>";
     }).join("");
 
