@@ -851,8 +851,9 @@
         + '<p class="ct-recit">' + fr(g.recit || "") + "</p>"
         + '<details' + (memo.regles === false || (memo.regles === undefined && opts.regles === false) ? "" : " open") + ' class="ct-regles"><summary>Règles</summary><ol>'
         + "<li>Un seul personnage par ligne et par colonne.</li>"
-        + "<li>Un personnage se tient toujours sur une case libre : jamais sur un meuble ni un objet.</li>" + "<li>Le nord est en haut.</li>"
-        + "<li>Le coupable est seul avec la victime dans sa pièce.</li></ol></details>"
+        + "<li>Un personnage se tient toujours sur une case libre : jamais sur un meuble ni un objet.</li>" + "<li>Le nord est en haut. Lignes et colonnes se comptent sur tout le plan : la première ligne est celle du nord, la première colonne celle de l'ouest.</li>"
+        + "<li>«\u00a0À côté\u00a0»\u00a0: sur une case voisine par un côté. Une case voisine en diagonale est toujours dite «\u00a0en diagonale\u00a0».</li>"
+        + "<li>Le coupable est seul avec la victime dans sa pièce. La victime compte comme un personnage : un suspect «\u00a0seul dans sa pièce\u00a0» n'y est pas avec elle.</li></ol></details>"
         + '<div class="ct-corps"><div>'
         + '<div class="ct-outils" role="group" aria-label="Personnage à poser ou marque">' + persos + "</div>"
         + '<div class="ct-zone ct-z' + g.n + (E.fini ? " ct-ok" : "") + '">' + planSVG(g, P) + '<div class="ct-grille" role="grid" aria-label="Plan de ' + h(g.titre) + ", " + g.n + " lignes et " + g.n + ' colonnes">' + cases + "</div></div>"
