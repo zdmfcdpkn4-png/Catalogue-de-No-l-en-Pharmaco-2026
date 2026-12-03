@@ -98,7 +98,11 @@ const ready = () => Boolean(process.env.VOTE_CODE && (process.env.BLOB_READ_WRIT
 const PARIS = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });
 const rangDe = iso => { const [a, m, j] = iso.split('-').map(Number); return Math.round((Date.UTC(a, m - 1, j) - JOUR1) / 864e5) + 1; };
 const dateDe = n => new Date(JOUR1 + (n - 1) * 864e5).toISOString().slice(0, 10);
-const etatDe = (n, jour) => (jour < n ? 'avenir' : jour <= n + DELAI ? 'ouverte' : 'close');
+// Dernier jour d'ouverture d'une porte : J+DELAI, et jamais avant le lundi 7 décembre (demande du pharmacien, 3 décembre :
+// portes et casse-tête ouverts jusqu'au lundi 7 au moins ; seule la porte 1 en est allongée). Les bancs écrits pour J+2 l'annulent.
+let FIN_MIN = 7;
+const finDe = n => Math.max(n + DELAI, FIN_MIN);
+const etatDe = (n, jour) => (jour < n ? 'avenir' : jour <= finDe(n) ? 'ouverte' : 'close');
 const etatJ2 = (n, jour) => (jour < n ? 'avenir' : jour <= n + DELAI_ENQ ? 'ouverte' : 'close'); // calendrier de l'enquête
 
 // Ce que le serveur garde par joueur : { p: nom affiché, t: heure d'inscription, r: { porte: réponses },
@@ -660,7 +664,7 @@ function brigades(L, joueurs, mienne, enq) {
 // Ce que le joueur a le droit de voir d'une porte : rien avant son jour ; l'énoncé d'une question seulement une fois
 // son chrono lancé ; la solution seulement après la clôture. La règle d'un jeu d'adresse se lit avant de jouer.
 function vue(q, etat, r, tout, maintenant, rg) {
-  const o = { n: q.n, etat, ouvre: dateDe(q.n), ferme: dateDe(q.n + DELAI) };
+  const o = { n: q.n, etat, ouvre: dateDe(q.n), ferme: dateDe(finDe(q.n)) };
   if (etat === 'avenir' && !tout) return o;
   const clos = etat === 'close' || tout;
   if (q.type === 'quiz') return vueQuiz(o, q, etat, r, clos, maintenant);
@@ -1217,7 +1221,7 @@ async function handler(req, res) {
 }
 handler.maintenant = () => new Date(); // remplaçable par le banc d'essai
 handler.bareme = n => { if (Number.isInteger(n) && n >= 1) BAREME = n; return BAREME; }; // les bancs écrits pour 10 points par porte le règlent ainsi
-handler.delai = n => { if (Number.isInteger(n) && n >= 0) DELAI = n; return DELAI; }; // les bancs écrits pour J+2 le règlent ainsi
+handler.delai = n => { if (Number.isInteger(n) && n >= 0) { DELAI = n; FIN_MIN = 0; } return DELAI; }; // les bancs écrits pour J+2 le règlent ainsi
 handler.casse = { CASSE, solutionCasse }; // pour les bancs
 handler.composer = composer; // pour le contrôle de la banque (outils/banque.js)
 module.exports = handler;
