@@ -1151,26 +1151,26 @@ function avPleinFin(now){
   if(now)d.remove();else{d.classList.add("out");setTimeout(()=>d.remove(),350)}
   if(d._fin)d._fin();if(!avFm&&d._ret&&d._ret.isConnected&&d._ret!==document.body)d._ret.focus({preventScroll:true});
 }
-function avPleinAuto(r){const f=r&&r.querySelector("[data-plv]:not(.fin)");if(f)avPlein(f.dataset.plv,{amb:f.dataset.amb,fin:()=>{f.classList.add("fin");avFilmAuto(r)}})}
-/* Film d'ouverture de l'enquête (champ « film » d'une case « cartes », goutte du 3) : enchaîné en plein écran après le film du booster,
-   une fois par joueur et par appareil en automatique (avCle("-film" + jour)) ; ensuite, et toujours en mouvement réduit, bouton « Voir le film d'ouverture ».
-   Le film garde son propre son : musique du sapin coupée pendant la lecture. Lecture refusée par le navigateur (iPhone sans geste) :
-   grand bouton de lecture sur le film, jamais d'écran vide. À la dernière image : générique de l'enquête si enquete.js l'expose (window.PharmacoEnquete.generique). */
+function avPleinAuto(r,sansFilm){const f=r&&r.isConnected&&r.querySelector("[data-plv]:not(.fin)");if(!f)return;if(!sansFilm&&avFilmAuto(r))return;avPlein(f.dataset.plv,{amb:f.dataset.amb,fin:()=>f.classList.add("fin")})}
+/* Film d'ouverture de l'enquête (champ « film » d'une case « cartes », goutte du 3, demande du pharmacien du 3 décembre) : en plein écran AVANT le booster,
+   qui s'ouvre à la fin du film, à « Passer » ou à Échap. Automatique une fois par joueur et par appareil (avCle("-film" + jour)) ; aux réouvertures,
+   et toujours en mouvement réduit, le booster vient directement et le bouton « Voir le film d'ouverture » reste dans la goutte.
+   Musique du sapin coupée pendant le film. Lecture refusée (iPhone sans geste) : essai en muet, puis grand bouton de lecture sur le film, jamais d'écran vide.
+   Pas de générique de l'enquête ici : il couvrirait le film du booster (décision du 3 décembre). */
 let avFm=null;
-function avFilmAuto(r){const b=r&&r.isConnected&&r.querySelector("[data-film]");if(!b||matchMedia("(prefers-reduced-motion:reduce)").matches)return;const k=avCle("-film"+b.dataset.d);
-  try{if(localStorage.getItem(k))return;localStorage.setItem(k,"1")}catch(e){}avFilm(b.dataset.film)}
-function avFilm(src){
+function avFilmAuto(r){const b=r&&r.isConnected&&r.querySelector("[data-film]");if(!b||matchMedia("(prefers-reduced-motion:reduce)").matches)return false;const k=avCle("-film"+b.dataset.d);
+  try{if(localStorage.getItem(k))return false;localStorage.setItem(k,"1")}catch(e){}avFilm(b.dataset.film,()=>avPleinAuto(r,true));return true}
+function avFilm(src,apres){
   avFilmFin();avMusique();const d=document.createElement("div");d.className="av-fm";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-label","Film d'ouverture de l'enquête");
   d.innerHTML='<div class="pl-b"><button type="button" data-fm="fin">Passer</button></div><video src="'+esc(src)+'" playsinline preload="auto" controls></video><button type="button" class="fm-go" data-fm="go" hidden>Voir le film d\'ouverture</button>';
-  d._ret=document.activeElement;document.body.appendChild(d);avFm=d;const v=d.querySelector("video"),go=d.querySelector(".fm-go");
-  v.addEventListener("ended",()=>avFilmFin(true));v.addEventListener("error",()=>avFilmFin());v.addEventListener("play",()=>{go.hidden=true;avMusique()});
+  d._ret=document.activeElement;d._apres=apres;document.body.appendChild(d);avFm=d;const v=d.querySelector("video"),go=d.querySelector(".fm-go");
+  v.addEventListener("ended",()=>avFilmFin());v.addEventListener("error",()=>avFilmFin());v.addEventListener("play",()=>{go.hidden=true;avMusique();if(!d.contains(document.activeElement))d.querySelector('[data-fm="fin"]').focus({preventScroll:true})});
   const non=()=>{if(avFm===d&&v.paused){go.hidden=false;go.focus({preventScroll:true})}},lp=()=>{let p;try{p=v.play()}catch(e){}return p&&p.catch?p:Promise.reject()};
   d._lire=m=>{go.hidden=true;lp().catch(()=>{if(m||avFm!==d)return non();v.muted=true;lp().catch(non)})};   /* refus avec le son : nouvel essai en muet (le film actuel n'a pas de piste son), puis le bouton */
   d.querySelector('[data-fm="fin"]').focus({preventScroll:true});d._lire();
 }
-function avFilmFin(fini){const d=avFm;if(!d)return;avFm=null;try{d.querySelector("video").pause()}catch(e){}d.remove();
-  if(fini){const E=window.PharmacoEnquete;try{if(E&&typeof E.generique==="function")E.generique()}catch(e){}}
-  avMusique(avGratte());if(d._ret&&d._ret.isConnected&&d._ret!==document.body)d._ret.focus({preventScroll:true})}
+function avFilmFin(){const d=avFm;if(!d)return;avFm=null;try{d.querySelector("video").pause()}catch(e){}d.remove();
+  avMusique(avGratte());if(d._ret&&d._ret.isConnected&&d._ret!==document.body)d._ret.focus({preventScroll:true});if(d._apres)d._apres()}
 /* « Ouvrir l'album » (champ « vers ») : une fois les Pharmacogames affichées, on descend jusqu'au titre de l'album dès qu'enquete.js l'a dessiné,
    à défaut jusqu'au bloc de l'enquête ; comme la pièce Enquête du menu, le joueur qui touche l'écran, la molette ou le clavier garde la main. */
 let avVise=0;const avLache=()=>{clearInterval(avVise);avVise=0};
