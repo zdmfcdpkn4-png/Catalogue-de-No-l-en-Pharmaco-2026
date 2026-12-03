@@ -1151,18 +1151,20 @@ function avPleinFin(now){
   if(now)d.remove();else{d.classList.add("out");setTimeout(()=>d.remove(),350)}
   if(d._fin)d._fin();if(!avFm&&d._ret&&d._ret.isConnected&&d._ret!==document.body)d._ret.focus({preventScroll:true});
 }
-function avPleinAuto(r,sansFilm){if(!r||!r.isConnected||!sansFilm&&avFilmAuto(r))return;const f=r.querySelector("[data-plv]:not(.fin)");if(f)avPlein(f.dataset.plv,{amb:f.dataset.amb,fin:()=>f.classList.add("fin")})}
+function avPleinAuto(r,sansFilm,ensuite){if(!r||!r.isConnected||!sansFilm&&avFilmAuto(r))return;const f=r.querySelector("[data-plv]:not(.fin)");if(f)avPlein(f.dataset.plv,{amb:f.dataset.amb,fin:()=>{f.classList.add("fin");if(ensuite)ensuite()}});else if(ensuite)ensuite()}
 /* Films de l'enquête (champ « film » d'une case « cartes », goutte du 3 ; champ « video » d'une case « voeux », goutte du 25 ; demandes du pharmacien du 3 décembre).
    Goutte du 3 : film d'ouverture : en plein écran AVANT le booster,
    qui s'ouvre à la fin du film, à « Passer » ou à Échap. Automatique une fois par joueur et par appareil (avCle("-film" + jour)) ; aux réouvertures,
    et toujours en mouvement réduit, le booster vient directement et le bouton « Voir le film d'ouverture » reste dans la goutte.
    Musique du sapin coupée pendant le film. Lecture refusée (iPhone sans geste) : essai en muet, puis grand bouton de lecture sur le film, jamais d'écran vide.
-   Goutte du 25 : le film du banc passe à l'ouverture, avant le reste de la goutte (le booster du jour s'y ouvre toujours par son bouton), puis le tampon du certificat rejoue ;
+   Goutte du 25 : le film du banc passe à l'ouverture ; à sa fin (ou « Passer », Échap), le booster du jour s'ouvre tout seul, puis le tampon du certificat rejoue
+   (décision du pharmacien, 3 décembre ; aux réouvertures, le booster garde son bouton) ;
    la vidéo sous le certificat (affiche, titre, texte) sert à le revoir.
    Pas de générique de l'enquête ici : il couvrirait le film du booster (décision du 3 décembre). */
 let avFm=null;
 function avFilmAuto(r){const b=r&&r.isConnected&&r.querySelector("[data-film]");if(!b||matchMedia("(prefers-reduced-motion:reduce)").matches)return false;const k=avCle("-film"+b.dataset.d);
-  try{if(localStorage.getItem(k))return false;localStorage.setItem(k,"1")}catch(e){}avFilm(b.dataset.film,()=>{const t=r.querySelector(".vx-t");if(t){t.style.animation="none";void t.offsetWidth;t.style.animation=""}avPleinAuto(r,true)},b.dataset.titre);return true}
+  try{if(localStorage.getItem(k))return false;localStorage.setItem(k,"1")}catch(e){}avFilm(b.dataset.film,()=>{const rej=()=>{const t=r.querySelector(".vx-t");if(t){t.style.animation="none";void t.offsetWidth;t.style.animation=""}},bo=r.querySelector("[data-bo]:not(:disabled)");
+    if(bo&&!r.querySelector("[data-plv]:not(.fin)"))avBoOpen(bo,rej);else{rej();avPleinAuto(r,true)}},b.dataset.titre);   /* booster du jour à bouton (le 25) : ouvert tout seul après le film, puis le tampon rejoue */return true}
 function avFilm(src,apres,titre){
   avFilmFin();avMusique();const d=document.createElement("div");d.className="av-fm";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-label",titre||"Film d'ouverture de l'enquête");
   d.innerHTML='<div class="pl-b"><button type="button" data-fm="fin">Passer</button></div><video src="'+esc(src)+'" playsinline preload="auto" controls></video><button type="button" class="fm-go" data-fm="go" hidden>'+(titre?"Voir « "+esc(titre)+" »":"Voir le film d\'ouverture")+'</button>';
@@ -1220,12 +1222,12 @@ function avCaMaj(s){
   x.appendChild(document.createTextNode(k.texte||""));
   if(k.options&&k.options.length){const u=document.createElement("ul");k.options.forEach(v=>{const l=document.createElement("li");l.textContent=v;u.appendChild(l)});x.appendChild(u)}
 }
-async function avBoOpen(btn){
+async function avBoOpen(btn,ensuite){
   const d=+btn.dataset.bo,o=btn.parentNode,mv=!matchMedia("(prefers-reduced-motion:reduce)").matches;
   /* Le film suit le contenu : une seule carte, le booster à une carte ; sinon, ou si le serveur tarde plus de 1,2 s, celui à trois cartes. */
   btn.disabled=true;const pr=(async()=>{try{if(window.PharmacoBooster)return await window.PharmacoBooster.cartes(d)}catch(e){}return null})();
   const tot=mv?await Promise.race([pr,new Promise(f=>setTimeout(f,1200))]):null;if(!o.isConnected)return;
-  o.innerHTML='<p class="ap-t">Le booster de l\'enquête</p><div class="ap-ca'+(mv?'" data-plv="'+(tot&&tot.identifie&&(tot.cartes||[]).length===1?AV_BOOSTER_1:AV_BOOSTER)+'" data-amb="enquete':' fin')+'"><div class="cas"></div></div><div class="bo-su"></div>';avPleinAuto(o);
+  o.innerHTML='<p class="ap-t">Le booster de l\'enquête</p><div class="ap-ca'+(mv?'" data-plv="'+(tot&&tot.identifie&&(tot.cartes||[]).length===1?AV_BOOSTER_1:AV_BOOSTER)+'" data-amb="enquete':' fin')+'"><div class="cas"></div></div><div class="bo-su"></div>';avPleinAuto(o,false,ensuite);
   const r=await pr;
   if(!o.isConnected)return;
   const s=o.querySelector(".cas"),su=o.querySelector(".bo-su"),L=r&&r.identifie?(r.cartes||[]):null;
