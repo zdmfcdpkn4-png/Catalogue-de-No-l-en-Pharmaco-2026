@@ -378,7 +378,8 @@ function attribuer(V, k) {
 //   saisie: 'choix' | 'texte', options (choix), bonne: indice (choix), reponses: [textes acceptés] (texte), revelation,
 //   elimine, source, pts } ] }.
 // Amorce (facultative) : amorces: [ { n: jour, titre, texte, fiche: vrai si elle dévoile la fiche de suivi } ]. Chacune sort
-// pour le joueur qui a joué la porte de ce jour (une porte lancée compte), et pour tous quand cette porte est close.
+// pour le joueur qui a joué la porte de ce jour (une porte lancée compte), et pour tous quand cette porte est close ;
+// celle marquée `fiche` sort aussi pour le joueur qui a ouvert la goutte du même jour dans le sapin.
 // Avec une amorce, rien d'identifiable ne sort avant l'étape qui le dévoile : pas de champ `enquete` sans étape acquise,
 // le titre à partir de la deuxième étape, les fiches et les énigmes à partir de l'étape marquée `fiche`.
 // Ce que le serveur garde par joueur : x: { k: { v: sa réponse, t: heure } }.
@@ -439,7 +440,8 @@ const pointsEnq = (E, S, jour) => S.map((s, b) => E.enigmes.reduce((t, c) => t +
 function vueEnquete(E, joueurs, cle, jour, tout) {
   const j = cle ? joueurs[cle] : null, S = voix(E, joueurs), Q = equipes(E, joueurs), eq = j ? Q.de(j) : undefined, s = j && S[eq];
   const D = s ? des(E, eq) : {};
-  const A = (E.amorces || []).filter(a => tout || (jour >= a.n && (etatJ2(a.n, jour) === 'close' || Boolean(j && j.r && j.r[a.n]))));
+  // L'étape qui ouvre l'album (`fiche`) sort aussi dès que la goutte du même jour est ouverte (demande du 3 décembre).
+  const A = (E.amorces || []).filter(a => tout || (jour >= a.n && (etatJ2(a.n, jour) === 'close' || Boolean(j && j.r && j.r[a.n]) || Boolean(a.fiche && j && j.s && j.s[a.n]))));
   const libre = tout || !E.amorces;
   if (!libre && !A.length) return undefined;
   const premiere = E.amorces ? Math.min(...E.amorces.map(a => a.n)) : 0;
