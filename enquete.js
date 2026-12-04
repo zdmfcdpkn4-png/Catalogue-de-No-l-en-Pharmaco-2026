@@ -205,6 +205,16 @@ button.enq-v{cursor:zoom-in}
 .enq-tpz{width:min(100%,440px);margin:10px auto 0}
 .enq-tpz p{margin:8px 0 0}
 .enq-tpt{font-weight:800}
+.enq-tpc{margin:14px 0 0;padding:12px 12px 14px;border:2px solid #C9A24B;border-radius:14px;background:rgba(201,162,75,.14)}
+.enq-tpc .enq-tpt{margin:0;font-size:1.1rem;color:#F6D98A}
+.enq-tpc .enq-tpb{gap:10px;margin:10px 0 0}
+.enq-tpc .enq-act{flex:1 1 140px;min-height:54px;padding:8px 12px;border-width:3px;border-radius:12px;font-size:1.05rem;box-shadow:0 4px 0 rgba(0,0,0,.45)}
+.enq-tpc .enq-act.th{background:rgba(46,125,91,.3);border-color:#8FD3A9;color:#DFF5E7}
+.enq-tpc .enq-act.tc{background:rgba(123,63,160,.32);border-color:#D4B0E8;color:#F1E3FA}
+.enq-tpc .enq-act.th[aria-pressed="true"]{background:#2E7D5B;color:#fff;box-shadow:0 0 0 3px #fff,0 4px 0 rgba(0,0,0,.45)}
+.enq-tpc .enq-act.tc[aria-pressed="true"]{background:#7B3FA0;color:#fff;box-shadow:0 0 0 3px #fff,0 4px 0 rgba(0,0,0,.45)}
+.enq-tpc .enq-act:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.45)}
+.enq-tpc .enq-tpa{margin:10px 0 0;font-size:.85rem;opacity:.92}
 .enq-tpz .enq-err{color:#F0A58F}
 .enq-tpz .enq-vd.ok{color:#8FD3A9}
 .enq-tpi{margin:10px 0 0;padding:8px 10px;border:2px dashed var(--eq-encre);border-radius:8px}
@@ -741,7 +751,7 @@ button.enq-v{cursor:zoom-in}
         const hs = horsDeCause(), xx = hs.has(f.id), m = xx ? undefined : tampon(f.id).moi, v = verdict(f.id, hs, trioConnu()), cpt = xx ? "" : decompte(f.id), z = d.querySelector(".enq-zi");
         if (z) { z.classList.toggle("mh", m === "h"); z.classList.toggle("mc", m === "c"); }
         const actif = d.contains(document.activeElement) ? document.activeElement : null, t = actif && actif.dataset.t;
-        d.querySelector(".enq-tpz").innerHTML = (!xx && peutTamponner() ? '<p class="enq-tpt">Votre tampon</p>' + boutonsTp(f.id, f.nom) : "")
+        d.querySelector(".enq-tpz").innerHTML = (!xx && peutTamponner() ? '<div class="enq-tpc"><p class="enq-tpt">' + (m ? "Votre tampon est posé" : "À vous : tamponnez cette carte") + '</p>' + boutonsTp(f.id, f.nom) + '<p class="enq-tpa">' + (m ? "Touchez l'autre tampon pour changer d'avis, le même pour le retirer." : "Votre avis du moment, sans point, modifiable à tout instant.") + (Q && Q.solo ? "" : " Seule votre brigade le voit.") + "</p></div>" : "")
           + (cpt ? "<p>Brigade : " + h(cpt) + "</p>" : "") + (v ? '<p class="enq-vd ' + (v.ok ? "ok" : "ko") + '">' + h(v.texte) + "</p>" : "")
           + (erreurTp ? '<p class="enq-err" role="alert">' + h(erreurTp) + "</p>" : "");
         if (t) { const b = d.querySelector('[data-t="' + t + '"]'); if (b) b.focus({ preventScroll: true }); }
