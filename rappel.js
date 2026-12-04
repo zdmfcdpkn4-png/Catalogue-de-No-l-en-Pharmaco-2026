@@ -8,7 +8,8 @@
      le halo survit donc à leurs réaffichages.
    Lecture seule de /api/enigme avec le code gardé sur l'appareil (la même demande que la page), relue au retour sur
    l'onglet, au changement de page et quelques secondes après un geste dans le sapin ou les Pharmacogames, jamais pendant
-   un chrono ni un jeu d'adresse. Rien pour un visiteur sans joueur identifié, ni en relecture, ni quand tout est ouvert.
+   un chrono ni un jeu d'adresse. Rien pour un visiteur sans joueur identifié, ni en relecture, ni quand tout est ouvert (sauf, une
+   seule fois par joueur et par appareil, le rouleau déroulé sur la précision de l'enquête, que « Bien noté, je range » referme).
    Mouvement réduit : meeple posé, halo fixe. « ?rappel=non » coupe tout. Sans ce fichier, rien ne change. */
 (() => {
   if (new URLSearchParams(location.search).get("rappel") === "non") return;
@@ -110,16 +111,20 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
   const occupe = () => Boolean(document.querySelector("#egTime, .eg-ill.jeu"));
 
   // Replié : le titre et le meeple seulement. Le bouton déroule le détail (posologie, gouttes et portes à ouvrir).
-  let ouvert = false, precision = false, enquete = false;
+  let ouvert = false, precision = false, enquete = false, seul = false, range = false; // seul : rouleau montré pour la seule précision (aucune porte en attente)
+  const precVue = () => { try { return localStorage.getItem(clePrec()) === "1"; } catch (e) { return false; } };
+  const precNoter = () => { try { localStorage.setItem(clePrec(), "1"); } catch (e) {} };
   const clePrec = () => { try { return A().cle ? A().cle("pm-rappel-precision") : "pm-rappel-precision"; } catch (e) { return "pm-rappel-precision"; } };
   function plier() {
     const b = bloc && bloc.querySelector(".rp-plus"), d = bloc && bloc.querySelector(".rp-dc");
     if (!b || !d) return;
+    const o0 = bloc.querySelector(".rp-oups");
+    if (seul) { bloc.classList.add("ouv"); d.inert = false; b.setAttribute("aria-expanded", "true"); b.textContent = "Bien noté, je range"; if (o0) o0.hidden = false; return; }
     bloc.classList.toggle("ouv", ouvert); d.inert = !ouvert;
     b.setAttribute("aria-expanded", String(ouvert)); b.textContent = ouvert ? "Replier" : "Tirer pour dérouler";
     // Première ouverture du rouleau par ce joueur sur cet appareil : la précision sur l'enquête, une fois (elle reste jusqu'au rechargement).
     const o = bloc.querySelector(".rp-oups");
-    if (o && ouvert && enquete && !precision) { let vu = false; try { vu = localStorage.getItem(clePrec()) === "1"; if (!vu) localStorage.setItem(clePrec(), "1"); } catch (e) {} if (!vu) precision = true; }
+    if (o && ouvert && enquete && !precision) { const vu = precVue(); if (!vu) { precNoter(); precision = true; } }
     if (o) o.hidden = !precision;
   }
   function montrer(pseudo, L, P, noms, groupe) {
@@ -128,30 +133,30 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
     if (!bloc) {
       bloc = document.createElement("aside");
       bloc.className = "rp"; bloc.setAttribute("aria-label", "Rappel : gouttes et portes à ouvrir");
-      bloc.addEventListener("click", e => { if (e.target.closest(".rp-plus")) { ouvert = !ouvert; const t = bloc.querySelector(".rp-tir"); if (t) { t.classList.remove("tire"); void t.offsetWidth; t.classList.add("tire"); setTimeout(() => t.classList.remove("tire"), 600); } return plier(); } const a = e.target.closest("a[data-rp]"); if (a) setTimeout(() => { const c = document.querySelector(a.dataset.rp); if (c) c.scrollIntoView({ block: "center" }); }, 450); });
+      bloc.addEventListener("click", e => { if (e.target.closest(".rp-plus") && seul) { seul = false; range = true; return cacher(); } if (e.target.closest(".rp-plus")) { ouvert = !ouvert; const t = bloc.querySelector(".rp-tir"); if (t) { t.classList.remove("tire"); void t.offsetWidth; t.classList.add("tire"); setTimeout(() => t.classList.remove("tire"), 600); } return plier(); } const a = e.target.closest("a[data-rp]"); if (a) setTimeout(() => { const c = document.querySelector(a.dataset.rp); if (c) c.scrollIntoView({ block: "center" }); }, 450); });
     }
     if (ancre.nextElementSibling !== bloc) ancre.after(bloc);
     const oublis = L.filter(x => x.vieux), n = L.length, id = P && Array.isArray(P.a) ? { avatar: P.a, brigade: P.b } : null;
-    const sig = pseudo + "|" + JSON.stringify(L) + "|" + (id ? id.avatar.join(",") : "");
+    const sig = pseudo + "|" + JSON.stringify(L) + "|" + (id ? id.avatar.join(",") : "") + (seul ? "|seul" : "");
     if (sig !== signe || !bloc.firstChild) {
       signe = sig;
       // Accroche tirée au sort parmi celles qui collent à la situation du joueur, la même toute la journée.
       const de = [...(pseudo + new Date().getDate())].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-      const T = oublis.length
+      const T = seul ? [pseudo + ", l'enquêteur a un aveu à vous faire…"] : oublis.length
         ? [pseudo + ", la porte " + oublis[0].n + " prend la poussière !", "Alerte observance : " + pseudo + " a sauté " + (oublis.length > 1 ? oublis.length + " prises" : "une prise") + " !", pseudo + ", la porte " + oublis[0].n + " vous attend depuis le " + oublis[0].n + (oublis[0].n === 1 ? "er" : "") + ". Elle s'impatiente."]
         : ["Psst, " + pseudo + " ! Votre dose du jour n'est pas administrée.", pseudo + ", la porte " + L[0].n + " est libérée. Il ne manque que vous.", "Ordonnance du jour pour " + pseudo + " : à honorer avant péremption."];
-      bulles = (L.some(x => x.goutte) ? ["La goutte d'abord !", "Puis la porte !"] : ["À vos portes !"]).concat(["Psst, " + pseudo + " !", "Observance !", n > 1 ? n + " portes, quand même…" : "Une seule porte, allez !", "Je repasse, hein.", "Ne me faites pas courir !"]);
+      bulles = seul ? ["Erratum !", "Lot rappelé !", "Hors de cause, on a dit.", "Mea culpa, " + pseudo + "."] : (L.some(x => x.goutte) ? ["La goutte d'abord !", "Puis la porte !"] : ["À vos portes !"]).concat(["Psst, " + pseudo + " !", "Observance !", n > 1 ? n + " portes, quand même…" : "Une seule porte, allez !", "Je repasse, hein.", "Ne me faites pas courir !"]);
       tourB = 0;
       bloc.innerHTML = '<div class="rp-toile"><div class="rp-rod" aria-hidden="true"></div><div class="rp-pap"><div class="rp-clip"><div class="rp-in">'
-        + '<div class="rp-tete"><span class="rp-tamp" aria-hidden="true">Rappel<br>de prise</span><p class="rp-t">' + h(T[de % T.length]) + "</p></div>"
+        + '<div class="rp-tete"><span class="rp-tamp" aria-hidden="true">' + (seul ? "Erratum<br>de notice" : "Rappel<br>de prise") + '</span><p class="rp-t">' + h(T[de % T.length]) + "</p></div>"
         + '<div class="rp-det"><div class="rp-dc" id="rpDet">'
         + '<p class="rp-oups" hidden><b>Oups, petite précision…</b> Dans l\'enquête, quand la réponse porte le nom d\'une des 18 cartes de l\'album, c\'est que cette carte est <strong>hors de cause</strong> (sauf au dénouement du 25). On avait oublié de le dire : erreur de notice, lot rappelé.</p>'
         + '<p class="rp-br" hidden></p>'
-        + '<p class="rp-s">Posologie : <b>la goutte du sapin d\'abord</b>, <b>la porte ensuite</b>' + (oublis.length ? ", en commençant par la plus ancienne" : "") + ". " + (n > 1 ? "Il vous en reste " + n + "." : "") + "</p>"
+        + (seul ? "" : '<p class="rp-s">Posologie : <b>la goutte du sapin d\'abord</b>, <b>la porte ensuite</b>' + (oublis.length ? ", en commençant par la plus ancienne" : "") + ". " + (n > 1 ? "Il vous en reste " + n + "." : "") + "</p>"
         + '<ul class="rp-l">' + L.map(x => "<li><b>Le " + x.n + (x.n === 1 ? "er" : "") + "</b>"
           + (x.goutte ? '<a class="rp-c g" href="#sapin" data-rp=\'#avTree [data-d="' + x.n + '"]\'>' + GOUTTE + "Goutte " + x.n + '</a><i aria-hidden="true">puis</i>' : "")
           + '<a class="rp-c p" href="#pharmacogames" data-rp=\'#egGrid [data-n="' + x.n + '"]\'>' + PORTE + "Porte " + x.n + "</a>"
-          + (x.vieux ? "<em>oubliée" + (x.ferme ? ", ferme le " + h(x.ferme) + " au soir" : "") + "</em>" : "") + "</li>").join("") + "</ul></div></div>"
+          + (x.vieux ? "<em>oubliée" + (x.ferme ? ", ferme le " + h(x.ferme) + " au soir" : "") + "</em>" : "") + "</li>").join("") + "</ul>") + "</div></div>"
         + '<div class="rp-pi" aria-hidden="true"><div class="rp-m"><span class="rp-mm"><span></span></span><span class="rp-b">' + h(bulles[0]) + '</span></div></div></div></div></div><div class="rp-bas" aria-hidden="true"></div><div class="rp-tir"><i aria-hidden="true"></i><button type="button" class="rp-plus" aria-controls="rpDet"></button></div></div>';
       plier();
       // À chaque traversée, le meeple fait demi-tour et change de réplique.
@@ -176,7 +181,7 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
     // Halos : gouttes à ouvrir (elles se balancent), portes à lancer.
     const g = L.filter(x => x.goutte).map(x => x.n), calme = matchMedia("(prefers-reduced-motion:reduce)").matches;
     const sg = suf => g.map(n => '#avTree .dp[data-d="' + n + '"]' + suf).join(","), sp = suf => L.map(x => '#egGrid .eg-cell[data-n="' + x.n + '"]' + suf).join(",");
-    halo.textContent = (g.length ? sg(":not(.pop):not(.shake) .lift") + "{transform-origin:50% 0;animation:" + (calme ? "none" : "rpBalance 1.5s ease-in-out infinite,rpHaloG 1.5s ease-in-out infinite") + ";filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 14px #FFC400)}"
+    halo.textContent = !L.length ? "" : (g.length ? sg(":not(.pop):not(.shake) .lift") + "{transform-origin:50% 0;animation:" + (calme ? "none" : "rpBalance 1.5s ease-in-out infinite,rpHaloG 1.5s ease-in-out infinite") + ";filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 14px #FFC400)}"
       + sg(" .fr") + "{opacity:1;stroke:#FFD21F;stroke-width:5;stroke-dasharray:none;fill:rgba(255,216,74,.4);animation:" + (calme ? "none" : "rpCadre 1.5s ease-in-out infinite") + "}" : "")
       + sp(" .eg-door") + "{animation:" + (calme ? "none" : "rpHaloP 1.3s ease-in-out infinite") + ";filter:drop-shadow(0 0 8px #FFC400) drop-shadow(2px 3px 0 rgba(38,7,109,.28))}";
   }
@@ -193,8 +198,10 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
     const gouttes = new Set(Array.isArray(j.sapin) ? j.sapin.map(Number) : []), ouvertes = j.portes.filter(p => p.etat === "ouverte");
     const auj = ouvertes.reduce((m, p) => Math.max(m, p.n), 0);
     const L = ouvertes.filter(jamais).sort((a, b) => a.n - b.n).map(p => ({ n: p.n, goutte: !gouttes.has(p.n), vieux: p.n < auj, ferme: date(p.ferme) }));
-    if (!L.length) return cacher();
     enquete = Boolean(j.enquete);
+    // Aucune porte en attente : le rouleau ne sort qu'une fois, pour la précision sur l'enquête, à la première connexion du joueur sur l'appareil.
+    if (!L.length) { if (!enquete || range || (!seul && precVue())) { seul = false; return cacher(); } if (!seul) { seul = true; precNoter(); } }
+    else seul = false;
     montrer(id.pseudo, L, j.profil, j.brigades, Boolean(j.groupe));
   }
   const bientot = ms => { clearTimeout(attente); attente = setTimeout(lire, ms); };

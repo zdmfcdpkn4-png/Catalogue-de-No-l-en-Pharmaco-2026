@@ -79,7 +79,15 @@ const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { co
     const ctx = await br.newContext({ viewport: { width: 1280, height: 900 } });
     if (init) await ctx.addInitScript(INIT, simule); else await ctx.addInitScript(HEURE, simule);
     const page = await ctx.newPage(); await page.goto(base + '/?ouverture=non'); await page.waitForTimeout(3500);
-    ok(await page.locator('.rp:visible').count() === 0, nom + ' : aucune banderole');
+    if (init) {
+      // Aucune porte en attente : le rouleau sort une fois, déroulé sur la seule précision de l'enquête.
+      ok(await page.evaluate(() => { const o = document.querySelector('.rp-oups'), r = document.querySelector('.rp'); return r && !r.hidden && r.classList.contains('ouv') && o && !o.hidden && /hors de cause/.test(o.textContent) && !document.querySelector('.rp-l') && /Camille, l.enquêteur/.test(document.querySelector('.rp-t').textContent); }), nom + ' : rouleau déroulé sur la seule précision, sans liste de portes');
+      await page.waitForTimeout(900); await page.locator('.rp').scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(outDir, 'oups-seul.png') });
+      await page.evaluate(() => document.querySelector('.rp-plus').click()); await page.waitForTimeout(400);
+      ok(await page.locator('.rp:visible').count() === 0, nom + ' : « Bien noté, je range » referme le rouleau');
+      await page.reload(); await page.waitForTimeout(3500);
+    }
+    ok(await page.locator('.rp:visible').count() === 0, nom + (init ? ' : plus de rouleau à la visite suivante' : ' : aucune banderole'));
     await ctx.close();
   }
   console.log(res.filter(Boolean).length + ' / ' + res.length + ' contrôles');
