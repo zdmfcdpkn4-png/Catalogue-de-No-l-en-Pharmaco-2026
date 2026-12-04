@@ -16,17 +16,20 @@
   const h = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const st = document.createElement("style"), halo = document.createElement("style");
   st.textContent = `
-.rp{position:relative;max-width:54ch;margin:16px 0 8px;color:#2A0B5E}
+.rp{position:relative;max-width:52ch;margin:30px 0 46px;color:#2A0B5E}
 .rp[hidden]{display:none}
-.rp-toile{position:relative;padding:0 9px;transform-origin:50% 5px;animation:rpVent 6s ease-in-out 1.4s infinite}
-.rp-rod,.rp-bas{position:relative;z-index:2;height:11px;margin:0 -9px;border-radius:6px;background:linear-gradient(#f7e3b0,#d9a94a 30%,#a8741f 62%,#6f4a10);box-shadow:0 2px 3px rgba(38,7,109,.35)}
-.rp-rod::before,.rp-rod::after,.rp-bas::before,.rp-bas::after{content:"";position:absolute;top:-2px;width:9px;height:15px;border-radius:4px;background:linear-gradient(#ffe9a8,#c48a22 45%,#6a430c)}
-.rp-rod::before,.rp-bas::before{left:-3px}.rp-rod::after,.rp-bas::after{right:-3px}
-.rp-bas{height:13px;margin-top:-2px;background:linear-gradient(#fffaf0,#efe0bd 30%,#cdb685 65%,#9c8454);box-shadow:0 5px 7px -2px rgba(38,7,109,.45)}
+.rp-toile{position:relative;padding:0 15px;transform-origin:50% -16px;animation:rpVent 6s ease-in-out 1.4s infinite}
+.rp-toile::before{content:"";position:absolute;left:9%;right:9%;top:-17px;height:20px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M0 19 L50 2 L100 19' fill='none' stroke='%236b4a14' stroke-width='1.6' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M0 19 L50 2 L100 19' fill='none' stroke='%23e9c98a' stroke-width='.5' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center/100% 100% no-repeat;pointer-events:none}
+.rp-toile::after{content:"";position:absolute;left:50%;top:-22px;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 10%,#d9dde6 24%,#8b93a3 60%,#4b5262);box-shadow:0 2px 3px rgba(20,0,60,.45);pointer-events:none}
+.rp-rod,.rp-bas{position:relative;z-index:2;height:9px;margin:0 -15px;border-radius:5px;background:repeating-linear-gradient(90deg,rgba(80,45,5,.13) 0 2px,rgba(255,255,255,0) 2px 9px,rgba(80,45,5,.08) 9px 10px,rgba(255,255,255,0) 10px 23px),linear-gradient(#f3d9a0,#cf9a43 28%,#9c6a1c 62%,#5f3d0c);box-shadow:0 2px 3px rgba(38,7,109,.4)}
+.rp-rod::before,.rp-rod::after,.rp-bas::before,.rp-bas::after{content:"";position:absolute;top:-3px;width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff3cf 0 9%,#e0aa4a 30%,#9a6617 66%,#4f3108);box-shadow:0 2px 2px rgba(38,7,109,.35)}
+.rp-rod::before,.rp-bas::before{left:-9px}.rp-rod::after,.rp-bas::after{right:-9px}
+.rp-bas{height:14px;margin:-3px -6px 0;border-radius:7px;background:repeating-linear-gradient(180deg,rgba(120,90,40,.2) 0 1px,rgba(255,255,255,0) 1px 4px),linear-gradient(#fffdf6,#f4e8cb 28%,#d3bf92 64%,#9a8356);box-shadow:0 6px 8px -2px rgba(38,7,109,.5)}
+.rp-bas::before{left:-12px}.rp-bas::after{right:-12px}.rp-bas::before,.rp-bas::after{top:0}
 .rp-pap{display:grid;grid-template-rows:0fr;animation:rpDeroule 1.15s cubic-bezier(.3,1.25,.5,1) .25s forwards}
 .rp-clip{min-height:0;overflow:hidden}
-.rp-in{position:relative;overflow:hidden;padding:9px 13px 50px;border-left:1px solid #cbb37c;border-right:1px solid #cbb37c;
-background:linear-gradient(90deg,rgba(150,110,40,.16),rgba(255,255,255,0) 5%,rgba(255,255,255,0) 95%,rgba(150,110,40,.16)),linear-gradient(180deg,rgba(120,85,25,.2),rgba(255,255,255,0) 14px),linear-gradient(0deg,rgba(120,85,25,.16),rgba(255,255,255,0) 18px),#FFF8E6}
+.rp-in{position:relative;overflow:hidden;padding:8px 12px 44px;border-left:1px solid #cbb37c;border-right:1px solid #cbb37c;
+background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,255,255,0) 1px 3px),linear-gradient(90deg,rgba(150,110,40,.2),rgba(255,255,255,0) 4%,rgba(255,255,255,.35) 50%,rgba(255,255,255,0) 96%,rgba(150,110,40,.2)),linear-gradient(180deg,rgba(90,60,10,.34),rgba(120,85,25,.1) 7px,rgba(255,255,255,0) 16px),linear-gradient(0deg,rgba(90,60,10,.3),rgba(120,85,25,.1) 8px,rgba(255,255,255,0) 20px),#FFF8E6}
 .rp-in::before{content:"";position:absolute;inset:4px 5px;border:1px solid rgba(190,150,60,.55);pointer-events:none}
 .rp-in::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-45%;width:26%;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.7),rgba(255,255,255,0));transform:skewX(-18deg);animation:rpReflet 6s ease-in-out 1.6s infinite;pointer-events:none}
 .rp-tete{display:flex;align-items:center;gap:9px}
@@ -45,9 +48,9 @@ background:linear-gradient(90deg,rgba(150,110,40,.16),rgba(255,255,255,0) 5%,rgb
 .rp-c svg{width:10px;height:13px;flex:0 0 auto}
 .rp-c:focus-visible{outline:3px solid #EC7739;outline-offset:3px}
 .rp-l em{font-style:normal;font:600 .58rem/1.2 var(--mono,monospace);letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:5px;border:1px solid #D9571C;color:#B8430F;background:rgba(236,119,57,.12)}
-.rp-pi{position:absolute;left:0;right:0;bottom:0;height:52px;pointer-events:none}
+.rp-pi{position:absolute;left:0;right:0;bottom:0;height:44px;pointer-events:none}
 .rp-m{position:absolute;left:0;bottom:1px;display:flex;align-items:flex-end;gap:4px;animation:rpTrot 16s linear 1.4s infinite backwards}
-.rp-mm{position:relative;display:block;width:40px;height:40px;perspective:220px}
+.rp-mm{position:relative;display:block;width:34px;height:34px;perspective:200px}
 .rp-mm::after{content:"";position:absolute;left:3px;right:-3px;bottom:-5px;height:7px;border-radius:50%;background:rgba(60,30,0,.35);filter:blur(1.5px);animation:rpOmbre .42s ease-in-out infinite alternate}
 .rp-mm>span{position:relative;display:block;width:100%;height:100%;border-radius:50%;animation:rpSaut .46s ease-in-out infinite alternate;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55),1px 1px 0 #9a7426,2px 2px 0 #86631f,3px 3px 0 #735319,4px 4px 0 #5f4413,5px 6px 5px rgba(40,20,0,.4)}
 .rp-mm>span::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.8),rgba(255,255,255,0) 36%),radial-gradient(circle at 74% 88%,rgba(20,0,60,.32),rgba(20,0,60,0) 55%);pointer-events:none}
@@ -59,12 +62,15 @@ background:linear-gradient(90deg,rgba(150,110,40,.16),rgba(255,255,255,0) 5%,rgb
 .rp-det{display:grid;grid-template-rows:0fr;transition:grid-template-rows .7s cubic-bezier(.3,1.2,.5,1)}
 .rp.ouv .rp-det{grid-template-rows:1fr}
 .rp-dc{min-height:0;overflow:hidden}
-.rp-plus{position:relative;display:inline-flex;align-items:center;gap:6px;margin:9px 0 0 3px;padding:2px 11px 3px;border:1px solid #26076D;border-radius:999px;background:linear-gradient(#fff,#FFF1C4);color:#26076D;font:700 .72rem/1.2 var(--display,inherit);letter-spacing:.01em;cursor:pointer;animation:rpAura 1.7s ease-in-out infinite}
+.rp-tir{position:absolute;right:30px;top:100%;z-index:1;display:flex;flex-direction:column;align-items:center;margin-top:-3px}
+.rp-tir i{width:2px;height:13px;background:linear-gradient(90deg,#5f3d0c,#c9984a,#5f3d0c)}
+.rp-plus{position:relative;display:inline-flex;align-items:center;gap:6px;padding:2px 11px 3px;border:1px solid #26076D;border-radius:999px;background:linear-gradient(#fff,#FFF1C4);color:#26076D;font:700 .72rem/1.2 var(--display,inherit);letter-spacing:.01em;cursor:pointer;transform-origin:50% -13px;animation:rpAura 1.7s ease-in-out infinite,rpPend 3.2s ease-in-out infinite}
+@keyframes rpPend{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
 .rp-plus::before{content:"";position:absolute;inset:-9px -6px}
 @keyframes rpAura{0%,100%{box-shadow:0 0 0 0 rgba(255,196,0,0),0 0 5px 1px rgba(255,196,0,.55)}50%{box-shadow:0 0 0 4px rgba(255,196,0,.35),0 0 14px 5px rgba(255,170,0,.85)}}
 .rp-plus::after{content:"";width:5px;height:5px;border-right:1.5px solid;border-bottom:1.5px solid;transform:translateY(-2px) rotate(45deg);transition:transform .3s}
 .rp.ouv .rp-plus::after{transform:translateY(2px) rotate(225deg)}
-.rp-plus:active{transform:translateY(1px)}
+.rp-plus:active{animation-play-state:paused;translate:0 3px}
 .rp-plus:focus-visible{outline:3px solid #EC7739;outline-offset:3px}
 @keyframes rpDeroule{0%{grid-template-rows:0fr}100%{grid-template-rows:1fr}}
 @keyframes rpTrot{0%{left:-150px}100%{left:100%}}
@@ -102,7 +108,7 @@ background:linear-gradient(90deg,rgba(150,110,40,.16),rgba(255,255,255,0) 5%,rgb
     const b = bloc && bloc.querySelector(".rp-plus"), d = bloc && bloc.querySelector(".rp-dc");
     if (!b || !d) return;
     bloc.classList.toggle("ouv", ouvert); d.inert = !ouvert;
-    b.setAttribute("aria-expanded", String(ouvert)); b.textContent = ouvert ? "Replier" : "Voir le détail";
+    b.setAttribute("aria-expanded", String(ouvert)); b.textContent = ouvert ? "Replier" : "Tirer pour le détail";
   }
   function montrer(pseudo, L, P, noms, groupe) {
     const ancre = document.querySelector(".hero .pensee");
@@ -133,8 +139,7 @@ background:linear-gradient(90deg,rgba(150,110,40,.16),rgba(255,255,255,0) 5%,rgb
           + (x.goutte ? '<a class="rp-c g" href="#sapin" data-rp=\'#avTree [data-d="' + x.n + '"]\'>' + GOUTTE + "Goutte " + x.n + '</a><i aria-hidden="true">puis</i>' : "")
           + '<a class="rp-c p" href="#pharmacogames" data-rp=\'#egGrid [data-n="' + x.n + '"]\'>' + PORTE + "Porte " + x.n + "</a>"
           + (x.vieux ? "<em>oubliée" + (x.ferme ? ", ferme le " + h(x.ferme) + " au soir" : "") + "</em>" : "") + "</li>").join("") + "</ul></div></div>"
-        + '<button type="button" class="rp-plus" aria-controls="rpDet"></button>'
-        + '<div class="rp-pi" aria-hidden="true"><div class="rp-m"><span class="rp-mm"><span></span></span><span class="rp-b">' + h(bulles[0]) + '</span></div></div></div></div></div><div class="rp-bas" aria-hidden="true"></div></div>';
+        + '<div class="rp-pi" aria-hidden="true"><div class="rp-m"><span class="rp-mm"><span></span></span><span class="rp-b">' + h(bulles[0]) + '</span></div></div></div></div></div><div class="rp-bas" aria-hidden="true"></div><div class="rp-tir"><i aria-hidden="true"></i><button type="button" class="rp-plus" aria-controls="rpDet"></button></div></div>';
       plier();
       // À chaque traversée, le meeple fait demi-tour et change de réplique.
       const m = bloc.querySelector(".rp-m");
