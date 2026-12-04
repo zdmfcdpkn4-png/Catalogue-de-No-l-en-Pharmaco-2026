@@ -8,9 +8,10 @@
    de chaque épreuve ; un toucher reclasse la liste sur cette épreuve. Avatars et emblèmes : participants.js.
    Cérémonie de remise des médailles (demande du pharmacien, 4 décembre) : à chaque nouveau classement (nombre de portes
    closes), une fois par joueur et par appareil, les trois premières brigades puis les trois premiers joueurs montent sur
-   les marches (3e, 2e, 1er) et reçoivent leur médaille au logo, en une dizaine de secondes, en plein écran (demande du
-   pharmacien, 4 décembre) ; « Passer » l'arrête, « Revoir la cérémonie » la rejoue. Trace sur l'appareil seulement (clé pm-ceremonie,
-   rangée par joueur avec PharmacoAcces.cle), aucun appel serveur de plus. Mouvement réduit : podiums posés, sans animation. */
+   les marches (3e, 2e, 1er) et reçoivent leur médaille au logo, chacun avec sa pastille d'évolution, puis la suite du
+   classement monte et défile d'elle-même (demande du pharmacien, 4 décembre : tous les rangs, 30 s au plus en tout), en
+   plein écran ; fanfare de 30 s coupée par défaut, bouton « Son » ; « Passer » l'arrête, « Revoir la cérémonie » la rejoue. Trace sur l'appareil seulement (clé pm-ceremonie,
+   rangée par joueur avec PharmacoAcces.cle), aucun appel serveur de plus. Mouvement réduit : podiums et listes posés, sans animation ni défilement. */
 (() => {
   const API = "/api/enigme";
   const h = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -64,6 +65,23 @@
 .pl-cer-cf.vole i{animation:plConf 1.7s cubic-bezier(.15,.7,.4,1) forwards}
 @keyframes plConf{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r))}}
 .pl-cer.fixe .pl-cer-sc+.pl-cer-sc{margin-top:14px}
+/* Suite du classement dans la cérémonie : le podium se replie en un rappel, la liste monte puis défile d'elle-même. */
+.pl-cer-rec,.pl-cer-suite{display:none}
+.pl-cer-sc .pl-pod{transition:opacity .4s,transform .4s}.pl-cer-sc.replie .pl-pod{opacity:0;transform:scale(.92) translateY(-12px)}.pl-cer-sc.suite .pl-pod{display:none}
+.pl-cer-sc.suite .pl-cer-rec{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin:8px 0 10px;font:800 .95rem var(--display);color:#FFF6DC}
+.pl-cer-rec span{display:inline-flex;align-items:center;gap:6px}.pl-cer-rec .vt-med{width:26px;height:auto}
+.pl-cer-sc.suite .pl-cer-suite,.pl-cer.fixe .pl-cer-suite{display:grid}
+.pl-cer-suite{gap:6px;max-width:580px;max-height:min(56vh,520px);margin:0 auto;padding:2px 4px 6px;list-style:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.pl-cer.fixe .pl-cer-suite{max-height:none;margin-top:12px}
+.pl-cer-suite>li{display:flex;align-items:center;gap:9px;padding:6px 10px;border:1.5px solid rgba(236,213,103,.28);border-radius:12px;background:rgba(255,251,242,.09);color:#FFF6DC}
+.pl-cer-suite>li.me{border-color:#ECD567;background:rgba(236,213,103,.3)}
+.pl-cer-suite>li>i{flex:0 0 2.3em;font:800 .9rem var(--display);font-style:normal;color:#ECD567;font-variant-numeric:tabular-nums}
+.pl .pl-cer-suite .pl-av,.pl .pl-cer-suite .pl-emb{width:32px;height:32px;flex:0 0 auto}
+.pl-cs-n{flex:1 1 0;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px}.pl-cs-n b{min-width:0;font-weight:800;overflow-wrap:anywhere}
+.pl-cs-n em{font:600 .64rem var(--mono);font-style:normal;text-transform:uppercase;padding:1px 6px;border-radius:6px;background:#ECD567;color:#26076D}
+.pl-cer-suite>li>span:last-child{flex:0 0 auto;font:600 .8rem var(--mono);white-space:nowrap}
+@keyframes plSuite{from{opacity:0;transform:translateY(18px)}}
+.pl-cer.anime .pl-cer-sc.suite .pl-cer-suite>li{animation:plSuite .45s cubic-bezier(.2,1.2,.4,1) backwards;animation-delay:calc(var(--k,0)*60ms)}
 @media (prefers-reduced-motion:reduce){.pl-cer,.pl-cer *{animation:none!important;transition:none!important}}
 /* Plein écran (demande du pharmacien, 4 décembre) : la scène couvre l'écran, au-dessus du menu, sur la seule page Palmarès. */
 .pl-cer.plein{position:fixed;inset:0;z-index:1100;display:flex;flex-direction:column;margin:0;padding:max(18px,env(safe-area-inset-top)) 12px max(18px,env(safe-area-inset-bottom));border:0;border-radius:0;box-shadow:none;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
@@ -180,17 +198,25 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
       if (!D || !W) return [];
       const L = D.classement || [], T = D.groupe ? [] : (D.brigades || []).filter(t => t.n > 0 && W.BRIGADES[t.b]);
       const marches = S => { const tete = S.filter(s => s.r <= 3 && s.v > 0); return tete.length ? [1, 2, 3].map(n => tete.filter(s => s.r === n)) : null; };
-      const P = [], mb = marches(classer(T, t => (t.tot !== undefined ? t.tot : t.moy) || 0)), mj = marches(classer(L, x => x.pts || 0));
-      if (mb) P.push({ titre: "Les brigades", marches: mb, vis: t => emb(t.b, "pl-emb gd"), nom: nomB });
-      if (mj) P.push({ titre: D.groupe ? "Les joueurs du groupe" : "Les joueurs", marches: mj, vis: x => av(x, "pl-av gd"), nom: x => x.p });
+      // La suite : tous ceux qui ne sont pas sur le podium ; pastilles d'évolution aux mêmes conditions que dans la page.
+      const clos = (D.portes || []).filter(p => p.etat === "close").length, hors = S => S.filter(s => !(s.r <= 3 && s.v > 0));
+      const ev = A => { const suivi = clos > 0 && A.some(x => x.av !== undefined); return x => (!suivi ? "" : x.av === undefined ? evo(0, true) : evo(x.av - x.rang)); };
+      const moi = D.prenom ? norm(D.prenom) : "", mienne = D.profil ? D.profil.b : undefined;
+      const SB = classer(T, t => (t.tot !== undefined ? t.tot : t.moy) || 0), SJ = classer(L, x => x.pts || 0);
+      const P = [], mb = marches(SB), mj = marches(SJ);
+      if (mb) P.push({ titre: "Les brigades", marches: mb, suite: hors(SB), vis: t => emb(t.b, "pl-emb gd"), pt: t => emb(t.b), nom: nomB, evo: ev(T), moi: t => t.b === mienne, ici: "la vôtre" });
+      if (mj) P.push({ titre: D.groupe ? "Les joueurs du groupe" : "Les joueurs", marches: mj, suite: hors(SJ), vis: x => av(x, "pl-av gd"), pt: x => av(x), nom: x => x.p, evo: ev(L), moi: x => Boolean(moi) && norm(x.p) === moi, ici: "vous" });
       return P;
     };
     const scene = (ph, i) => '<div class="pl-cer-sc" data-i="' + i + '"><p class="pl-cer-t"><span>Remise des médailles</span><b>' + h(ph.titre) + "</b></p>"
       + '<ol class="vt-pod pl-pod" aria-hidden="true">' + [1, 2, 3].map(n => {
         const M = ph.marches[n - 1], vus = M.slice(0, 3);
-        return '<li class="vt-step s' + n + '"><ul>' + vus.map(s => "<li><b>" + h(ph.nom(s.x)) + "</b>" + ph.vis(s.x) + "</li>").join("") + (M.length > 3 ? "<li><em>+" + (M.length - 3) + "</em></li>" : "")
+        return '<li class="vt-step s' + n + '"><ul>' + vus.map(s => "<li><b>" + h(ph.nom(s.x)) + "</b>" + ph.evo(s.x) + ph.vis(s.x) + "</li>").join("") + (M.length > 3 ? "<li><em>+" + (M.length - 3) + "</em></li>" : "")
           + '</ul><div class="vt-socle">' + (M.length ? med(n) + "<span>" + pts(M[0].v) + "</span>" : "") + "</div></li>";
       }).join("") + "</ol>"
+      + (!ph.suite.length ? "" : '<div class="pl-cer-rec" aria-hidden="true">' + ph.marches.map((M, k) => (M.length ? "<span>" + med(k + 1) + h(M.map(s => ph.nom(s.x)).join(" et ")) + "</span>" : "")).join("") + "</div>"
+        + '<ol class="pl-cer-suite" aria-label="' + h(ph.titre + " : la suite du classement") + '">' + ph.suite.map((s, k) => '<li' + (ph.moi(s.x) ? ' class="me"' : "") + ' style="--k:' + Math.min(k, 12) + '"><i><span class="sr">Rang </span>' + ord(s.r) + "</i>" + ph.pt(s.x)
+          + '<span class="pl-cs-n"><b>' + h(ph.nom(s.x)) + "</b>" + ph.evo(s.x) + (ph.moi(s.x) ? "<em>" + ph.ici + "</em>" : "") + "</span><span>" + pts(s.v) + "</span></li>").join("") + "</ol>")
       + '<p class="sr">' + h(ph.titre) + " : " + ph.marches.map((M, k) => (M.length ? ord(k + 1) + ", " + M.map(s => ph.nom(s.x)).join(" et ") + ", " + pts(M[0].v) : "")).filter(Boolean).join(" ; ") + ".</p></div>";
     const confettis = () => '<div class="pl-cer-cf" aria-hidden="true">' + Array.from({ length: 34 }, (_, k) => { const a = (k / 34) * Math.PI * 2, d = 90 + (k * 37) % 110; return '<i style="--c:' + CONF[k % CONF.length] + ";--x:" + Math.round(Math.cos(a) * d * 1.6) + "px;--y:" + Math.round(Math.sin(a) * d - 40) + "px;--r:" + (k * 67 % 360) + 'deg"></i>'; }).join("") + "</div>";
     // Fanfare de la cérémonie (demande du pharmacien, 4 décembre) : coupée par défaut, bouton « Son » dans la scène, choix gardé sur
@@ -208,17 +234,27 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
       if (a.readyState >= 1) caler(); else a.addEventListener("loadedmetadata", caler, { once: true });
       if (p && p.catch) p.catch(() => etat(false)); // lecture refusée par le navigateur (aucun geste encore) : le bouton reste à toucher
     }
+    function defiler(ol, d) {
+      if (!ol || !cer || ol.scrollHeight <= ol.clientHeight + 2) return;
+      let main = false; const stop = () => { main = true; };
+      ["pointerdown", "wheel", "touchstart", "keydown"].forEach(ev => ol.addEventListener(ev, stop, { once: true, passive: true }));
+      const max = ol.scrollHeight - ol.clientHeight, t0 = performance.now();
+      const pas = n => { if (main || !cer || !ol.isConnected) return; const k = Math.min(1, (n - t0) / d); ol.scrollTop = max * (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2); if (k < 1) cer.raf = requestAnimationFrame(pas); };
+      cer.raf = requestAnimationFrame(pas);
+    }
     function liberer(c) {
       document.documentElement.classList.remove("pl-cer-on");
       // Focus rendu à l'élément d'avant ; « Revoir la cérémonie », redessiné entre-temps, est retrouvé dans la page.
       let a = c && c.avant; if (a && !a.isConnected && a.matches && a.matches('[data-cer="revoir"]')) a = zone.querySelector('[data-cer="revoir"]');
       if (a && a.isConnected && a !== document.body && a.focus) try { a.focus({ preventScroll: true }); } catch (e) { /* rien */ }
     }
-    function arreter() { if (!cer) return; const c = cer; cer.t.forEach(clearTimeout); cer = null; taire(); sceneZ.innerHTML = ""; liberer(c); }
+    function arreter() { if (!cer) return; const c = cer; cer.t.forEach(clearTimeout); cancelAnimationFrame(cer.raf); cer = null; taire(); sceneZ.innerHTML = ""; liberer(c); }
     function finir() {
       if (!cer) return;
-      const el = sceneZ.firstChild; cer.t.forEach(clearTimeout); cer.t = [];
+      const el = sceneZ.firstChild; cer.t.forEach(clearTimeout); cer.t = []; cancelAnimationFrame(cer.raf);
       if (el) el.classList.add("fin");
+      const a = sceneZ.querySelector(".pl-son-a");
+      if (a && !a.paused) { const v0 = a.volume, t0 = performance.now(); const pas = n => { const k = Math.min(1, (n - t0) / 420); try { a.volume = v0 * (1 - k); } catch (e) { /* volume imposé (iPhone) */ } if (k < 1 && a.isConnected) requestAnimationFrame(pas); }; requestAnimationFrame(pas); }
       const c = cer; cer.t.push(setTimeout(() => { cer = null; taire(); sceneZ.innerHTML = ""; rendre(); liberer(c); }, calme() ? 0 : 450));
     }
     const calme = () => Boolean(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -249,7 +285,14 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
           at(t + 380, () => { const s = el.querySelector(".vt-step.s" + n); if (!s) return; s.classList.add("recu"); const m = s.querySelector(".vt-socle .vt-med"); if (m) m.classList.add("pose"); if (n === 1) { const cf = el.querySelector(".pl-cer-cf"); if (cf) cf.classList.add("vole"); } });
           t += n === 1 ? 900 : 780;
         });
-        t += 1500; // le podium complet reste un instant
+        if (!ph.suite.length) { t += 1500; return; } // le podium complet reste un instant
+        // Suite du classement : le podium se replie, la liste monte, puis défile si elle dépasse l'écran (durée bornée : 30 s en tout).
+        t += 1100; at(t, () => { const sc = el.querySelector(".pl-cer-sc"); if (sc) sc.classList.add("replie"); });
+        t += 400; at(t, () => { const sc = el.querySelector(".pl-cer-sc"); if (sc) sc.classList.add("suite"); });
+        t += 450 + Math.min(ph.suite.length, 12) * 60;
+        const visibles = Math.max(4, Math.floor(Math.min(innerHeight * 0.56, 520) / 48)), d = Math.min(9000, Math.max(0, (ph.suite.length - visibles) * 600));
+        if (d) at(t, () => defiler(el.querySelector(".pl-cer-suite"), d));
+        t += d + 1500;
       });
       at(t, finir);
     }
