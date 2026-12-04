@@ -359,9 +359,9 @@ const ok = (cond, texte) => { console.log((cond ? 'OK   ' : 'ECHEC ') + texte); 
   ok((await txt('.enq-zoom .enq-err')).includes('dossier est clos') && await page.locator('.enq-zoom [data-t="h"][aria-pressed="false"]').count() === 1, 'tampons : refus du serveur dit en clair, rien ne change');
   await page.keyboard.press('Escape');
   await page.evaluate(() => { delete window.tp.refus; });
-  ok((await txt('#zT li[data-k="1"] .enq-tpi')).includes('Personnage factice 3') && await page.locator('#zT .enq-tpi [data-tp="p3"]').count() === 2, 'lors de la réponse : la carte désignée par la réponse est proposée au tampon');
-  await page.click('#zT .enq-tpi [data-tp="p3"][data-t="c"]');
-  ok(await page.locator('#zT li.mc[data-f="p3"]').count() === 1, 'lors de la réponse : le tampon posé apparaît dans l\'album');
+  ok(await page.locator('#zT .enq-tpi').count() === 0 && (await txt('#zT li[data-k="1"] .enq-next')).includes('Reportez votre déduction dans l\'album') && !(await txt('#zT li[data-k="1"] .enq-next')).includes('Personnage factice'), 'lors de la réponse : invitation à tamponner dans l\'album, sans nommer de carte');
+  await page.click('#zT [data-carte="p3"]'); await page.waitForSelector('.enq-zoom [data-tp="p3"][data-t="c"]'); await page.click('.enq-zoom [data-tp="p3"][data-t="c"]'); await page.keyboard.press('Escape');
+  ok(await page.locator('#zT li.mc[data-f="p3"]').count() === 1, 'tampon posé depuis la carte en grand : il apparaît dans l\'album');
   // Hypothèse finale du trio et quête du lot, présentées comme des hypothèses à verrouiller.
   const t26 = await txt('#zT li[data-k="26"]');
   ok(t26.includes('Hypothèse finale') && t26.includes('3 points à la première brigade juste') && !/\b0 point/.test(t26) && await page.locator('#zT li[data-k="26"] select').count() === 3 && (await txt('#zT li[data-k="26"] label')) === 'Personnages', 'trio : trois choix, un par catégorie, barème sans « 0 point »');

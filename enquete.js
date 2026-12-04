@@ -429,12 +429,9 @@ button.enq-v{cursor:zoom-in}
         const lu = Array.isArray(e.reponse) ? e.reponse.map(nomDe).join(" · ") : Array.isArray(e.options) && Number.isInteger(e.reponse) ? e.options[e.reponse] : e.reponse;
         s += '<p class="enq-etat">' + (e.quete ? "Votre hypothèse est verrouillée" : "Votre réponse est déposée et scellée") + (e.reponse !== undefined && e.reponse !== null ? " : «\u00A0" + fr(lu) + "\u00A0»" : "") + ". "
           + (Number.isInteger(e.deposes) && !solo() ? (e.quete ? pl(e.deposes, "hypothèse verrouillée", "hypothèses verrouillées") : pl(e.deposes, "réponse déposée", "réponses déposées")) + " dans la brigade. " : "") + "Résultat à la clôture" + (cloture(e) ? ", le " + cloture(e) : "") + ".</p>";
-        // « Lors de la réponse » : proposer de reporter la déduction dans l'album, sur la carte désignée si elle est reconnue.
-        if (!e.quete && peutTamponner()) {
-          const f = typeof lu === "string" ? (Q.fiches || []).find(y => y.nom === lu.trim()) : null;
-          if (f && !horsDeCause().has(f.id)) s += '<div class="enq-tpi"><p>Reporter votre déduction sur la carte « ' + h(f.nom) + " » :</p>" + boutonsTp(f.id, f.nom) + "</div>";
-          else s += '<p class="enq-next">Reportez votre déduction dans l\'album : touchez une carte pour la tamponner.</p>';
-        }
+        // « Lors de la réponse » : inviter à reporter la déduction dans l'album, sans nommer de carte (demande du pharmacien,
+        // 4 décembre : le cadre qui reprenait la carte choisie se lisait comme une confirmation).
+        if (!e.quete && peutTamponner()) s += '<p class="enq-next">Reportez votre déduction dans l\'album : touchez une carte pour la tamponner.</p>';
       } else if (!peut()) {
         s += '<p class="enq-etat">Pour répondre, il faut votre fiche d\'identification' + (solo() ? "" : " et votre brigade") + ".</p>"
           + (opts.identifier ? '<div class="enq-b"><button type="button" data-fiche="1">Créer ma fiche</button></div>' : "");
