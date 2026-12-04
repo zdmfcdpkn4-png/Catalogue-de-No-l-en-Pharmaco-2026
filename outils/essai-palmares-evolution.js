@@ -65,6 +65,23 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
       const fi = await p.textContent('#plJ .pl-moi .pl-evo').catch(() => '');
       t(/Vous montez de 2 places depuis hier/.test(fi) && await p.locator('#plJ .pl-moi .vt-evo.up').count() === 1, 'fiche du joueur : « ' + fi + ' »');
       await (await p.$('#plJ .pl-moi')).screenshot({ path: path.join(OUT, 'evo-fiche.png') });
+    } else {
+      // Téléphone : la ligne de sa brigade (« la vôtre ») et les membres dépliés gardent des noms lisibles, la pastille ne couvre pas les points.
+      await p.evaluate(() => localStorage.setItem('pharmacotechnie-enigme-2026', JSON.stringify({ code: 'equipe', prenom: 'Pipette' })));
+      await p.reload(); await p.waitForSelector('#plB .pl-ln.me');
+      for (const w of [390, 360]) {
+        await p.setViewportSize({ width: w, height: 844 }); await p.evaluate(() => document.querySelectorAll('#plB details.pl-mb').forEach(d => { d.open = true; })); await p.waitForTimeout(200);
+        const mise = await p.evaluate(() => {
+          const lignes = el => { const r = document.createRange(); r.selectNodeContents(el); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size; };
+          const casses = [...document.querySelectorAll('#plB .pl-ln p > b, #plB .pl-mb li > b, #plJ .pl-ln p > b')].filter(b => lignes(b) > b.textContent.trim().split(/\s+/).length).map(b => b.textContent);
+          const touche = (a, c) => a.right > c.left + 1 && c.right > a.left + 1 && a.bottom > c.top + 1 && c.bottom > a.top + 1;
+          const couverts = [...document.querySelectorAll('#plB .pl-mb li')].filter(li => { const e = li.querySelector(':scope > .vt-evo'), s = li.querySelector(':scope > span:not(.vt-evo)'); return e && s && touche(e.getBoundingClientRect(), s.getBoundingClientRect()); }).length;
+          return { casses, couverts, moi: !!document.querySelector('#plB .pl-ln.me em'), membres: document.querySelectorAll('#plB .pl-mb li .vt-evo').length };
+        });
+        t(mise.moi && mise.membres >= 2 && !mise.casses.length && !mise.couverts, 'tel ' + w + ' px : noms lisibles dans « la vôtre » et les membres, pastille à côté des points (' + JSON.stringify(mise) + ')');
+      }
+      await (await p.$('#plB .pl-ln.me')).screenshot({ path: path.join(OUT, 'evo-membres-tel.png') });
+      await p.setViewportSize(vp);
     }
     suivi = false; await p.click('#vtRefresh'); await p.waitForTimeout(600);
     t(!(await p.$('#plJ .vt-evo')) && !(await p.$('#plB .vt-evo')), nom + ' : sans rang de la veille, aucune pastille sur les joueurs ni les brigades');

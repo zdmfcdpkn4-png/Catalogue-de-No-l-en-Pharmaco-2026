@@ -105,6 +105,8 @@
 .pl-moi b{display:block;font-weight:800}.pl-moi small{font-size:.84rem}
 .pl-evo{display:flex;align-items:center;gap:8px;margin:5px 0 0;font-size:.84rem;font-weight:800}
 .pl-ln p .vt-evo{margin-left:2px}.pl-mb li .vt-evo{flex:0 0 auto}
+.pl-ln p{flex-wrap:wrap;row-gap:3px}
+@media (max-width:560px){.pl-mb li:has(.vt-evo){display:grid;grid-template-columns:1.7rem 28px minmax(0,1fr);column-gap:6px;row-gap:2px}.pl-mb li:has(.vt-evo)>i,.pl-mb li:has(.vt-evo)>.pl-av{grid-row:1/3}.pl-mb li:has(.vt-evo)>b{grid-column:3}.pl-mb li:has(.vt-evo)>.vt-evo{grid-column:3;grid-row:2;justify-self:start}.pl-mb li:has(.vt-evo)>span:not(.vt-evo){grid-column:3;grid-row:2;justify-self:end}}
 .pl-pod .vt-step li .vt-evo{order:-1}
 .pl-more{margin:10px 0 0;text-align:center}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
