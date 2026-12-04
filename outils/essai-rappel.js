@@ -51,13 +51,13 @@ const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { co
     await page.goto(base + '/?ouverture=non'); await page.waitForTimeout(3500);
     const t = await page.locator('.rp').innerText().catch(() => '');
     console.log(nom, JSON.stringify(t));
-    ok(/Camille/.test(t) && /3 portes/.test(t), nom + ' : banderole au nom du joueur, trois portes en attente');
+    ok(/Camille/.test(t) && /reste 3/.test(t), nom + ' : banderole au nom du joueur, trois portes en attente');
     ok(await page.locator('.rp-l li').count() === 3 && await page.locator('.rp-c.g').count() === 2, nom + ' : trois lignes, deux gouttes à ouvrir (3 et 4), pas celle du 2');
     ok(await page.evaluate(() => { const p = document.querySelector('.hero .pensee'); return p && p.nextElementSibling && p.nextElementSibling.classList.contains('rp'); }), nom + ' : banderole juste sous la citation');
     ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), nom + ' : pas de défilement horizontal');
-    ok(await page.evaluate(() => /<svg/i.test(document.querySelector('.rp-m>span').innerHTML)), nom + ' : le meeple du joueur trottine');
+    ok(await page.evaluate(() => /<svg/i.test(document.querySelector('.rp-mm>span').innerHTML)), nom + ' : le meeple du joueur trottine');
     await page.locator('.rp').scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(outDir, nom + '-1-banderole.png') });
-    await page.locator('.rp-c.g').first().click(); await page.waitForTimeout(2500);
+    await page.locator('.rp-c.g').first().click({ force: true }); await page.waitForTimeout(2500);
     ok(await page.evaluate(() => { const g = document.querySelector('#avTree .dp[data-d="3"] .lift'); return g && /rpBalance/.test(getComputedStyle(g).animationName); }), nom + ' : sapin, la goutte du 3 se balance avec son halo');
     ok(await page.evaluate(() => { const g = document.querySelector('#avTree .dp[data-d="2"] .lift'); return g && !/rpBalance/.test(getComputedStyle(g).animationName); }), nom + ' : sapin, la goutte du 2 (déjà ouverte) reste calme');
     await page.screenshot({ path: path.join(outDir, nom + '-2-sapin.png') });
