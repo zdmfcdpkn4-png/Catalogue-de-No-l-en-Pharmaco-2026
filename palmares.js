@@ -48,6 +48,7 @@
 .pl-cer .vt-step li em{order:-1;font:800 .8rem var(--display);font-style:normal;color:#ECD567}
 .pl-cer .vt-step.recu.s1 ul{filter:drop-shadow(0 0 16px rgba(255,226,140,.85))}
 .pl-cer-b{display:flex;justify-content:center;gap:10px;margin:8px 0 0}
+.pl-cer-b .pl-son{display:inline-flex;align-items:center;gap:6px}.pl-son svg{width:20px;height:20px;flex:0 0 auto}.pl-son .on,.pl-son[aria-pressed="true"] .off{display:none}.pl-son[aria-pressed="true"] .on{display:inline}
 .pl-cer.anime .vt-step{opacity:0;transform:translateY(46px);transition:opacity .45s,transform .6s cubic-bezier(.2,1.4,.4,1)}
 .pl-cer.anime .vt-step.on{opacity:1;transform:none}
 .pl-cer.anime .vt-step ul li{opacity:0}
@@ -148,6 +149,8 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
     // sur la même marche (trois au plus, puis « +n »). Le même moteur servira à la scène du 25 (jouer(phases, options)).
     let cer = null;
     const CONF = ["#F6C83C", "#EC7739", "#E9A6D8", "#FFFBF2", "#8E72E0", "#7BE3A0"];
+    const SON = "audio/ceremonie-medailles.mp3", CLE_SON = "pm-ceremonie-son";
+    const ICONE_SON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></g></svg>';
     const phases = () => {
       if (!D || !W) return [];
       const L = D.classement || [], T = D.groupe ? [] : (D.brigades || []).filter(t => t.n > 0 && W.BRIGADES[t.b]);
@@ -165,18 +168,33 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
       }).join("") + "</ol>"
       + '<p class="sr">' + h(ph.titre) + " : " + ph.marches.map((M, k) => (M.length ? ord(k + 1) + ", " + M.map(s => ph.nom(s.x)).join(" et ") + ", " + pts(M[0].v) : "")).filter(Boolean).join(" ; ") + ".</p></div>";
     const confettis = () => '<div class="pl-cer-cf" aria-hidden="true">' + Array.from({ length: 34 }, (_, k) => { const a = (k / 34) * Math.PI * 2, d = 90 + (k * 37) % 110; return '<i style="--c:' + CONF[k % CONF.length] + ";--x:" + Math.round(Math.cos(a) * d * 1.6) + "px;--y:" + Math.round(Math.sin(a) * d - 40) + "px;--r:" + (k * 67 % 360) + 'deg"></i>'; }).join("") + "</div>";
+    // Fanfare de la cérémonie (demande du pharmacien, 4 décembre) : coupée par défaut, bouton « Son » dans la scène, choix gardé sur
+    // l'appareil. Le fichier n'est chargé qu'au premier « Son ». Mise en route tardive : la musique reprend où en est la scène.
+    const sonVoulu = v => { try { if (v === undefined) return localStorage.getItem(CLE_SON) === "1"; localStorage.setItem(CLE_SON, v ? "1" : "0"); } catch (e) { /* choix du seul chargement */ } return false; };
+    const taire = () => { const a = sceneZ.querySelector(".pl-son-a"); if (a) try { a.pause(); } catch (e) { /* rien */ } };
+    function son(marche) {
+      const a = sceneZ.querySelector(".pl-son-a"), b = sceneZ.querySelector('[data-cer="son"]');
+      if (!a || !b) return;
+      const etat = on => b.setAttribute("aria-pressed", String(on));
+      if (!marche) { taire(); etat(false); return; }
+      const debut = cer && cer.debut, caler = () => { const t = debut ? (Date.now() - debut) / 1000 : 0; if (t > 0.4 && t < (a.duration || 60)) try { a.currentTime = t; } catch (e) { /* rien */ } };
+      etat(true);
+      let p; try { p = a.play(); } catch (e) { etat(false); return; }
+      if (a.readyState >= 1) caler(); else a.addEventListener("loadedmetadata", caler, { once: true });
+      if (p && p.catch) p.catch(() => etat(false)); // lecture refusée par le navigateur (aucun geste encore) : le bouton reste à toucher
+    }
     function liberer(c) {
       document.documentElement.classList.remove("pl-cer-on");
       // Focus rendu à l'élément d'avant ; « Revoir la cérémonie », redessiné entre-temps, est retrouvé dans la page.
       let a = c && c.avant; if (a && !a.isConnected && a.matches && a.matches('[data-cer="revoir"]')) a = zone.querySelector('[data-cer="revoir"]');
       if (a && a.isConnected && a !== document.body && a.focus) try { a.focus({ preventScroll: true }); } catch (e) { /* rien */ }
     }
-    function arreter() { if (!cer) return; const c = cer; cer.t.forEach(clearTimeout); cer = null; sceneZ.innerHTML = ""; liberer(c); }
+    function arreter() { if (!cer) return; const c = cer; cer.t.forEach(clearTimeout); cer = null; taire(); sceneZ.innerHTML = ""; liberer(c); }
     function finir() {
       if (!cer) return;
       const el = sceneZ.firstChild; cer.t.forEach(clearTimeout); cer.t = [];
       if (el) el.classList.add("fin");
-      const c = cer; cer.t.push(setTimeout(() => { cer = null; sceneZ.innerHTML = ""; rendre(); liberer(c); }, calme() ? 0 : 450));
+      const c = cer; cer.t.push(setTimeout(() => { cer = null; taire(); sceneZ.innerHTML = ""; rendre(); liberer(c); }, calme() ? 0 : 450));
     }
     const calme = () => Boolean(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
     function jouer(P) {
@@ -187,10 +205,13 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
       cer.avant = document.activeElement;
       sceneZ.innerHTML = '<section class="pl-cer plein' + (fixe ? " fixe" : " anime") + '" role="dialog" aria-modal="true" aria-label="Cérémonie de remise des médailles"><div class="pl-cer-fx" aria-hidden="true"></div>'
         + (fixe ? P.map(scene).join("") : scene(P[0], 0)) + (fixe ? "" : confettis())
-        + '<p class="pl-cer-b"><button class="go" type="button" data-cer="passer">' + (fixe ? "Fermer" : "Passer") + "</button></p></section>";
+        + '<p class="pl-cer-b"><button class="go" type="button" data-cer="passer">' + (fixe ? "Fermer" : "Passer") + '</button><button class="go pl-son" type="button" data-cer="son" aria-pressed="false">' + ICONE_SON + "Son</button></p>"
+        + '<audio class="pl-son-a" src="' + SON + '" preload="none"></audio></section>';
       rendre(); // retire « Revoir la cérémonie » le temps de la scène
       document.documentElement.classList.add("pl-cer-on");
       const bt = sceneZ.querySelector('[data-cer="passer"]'); if (bt) try { bt.focus({ preventScroll: true }); } catch (e) { /* navigateur ancien */ }
+      if (!fixe) cer.debut = Date.now();
+      if (sonVoulu()) son(true);
       if (fixe) return;
       const el = sceneZ.firstChild, at = (ms, f) => cer.t.push(setTimeout(f, ms));
       let t = 0;
@@ -293,15 +314,18 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
     // Plein écran : Échap referme la scène, Tab reste sur son bouton (dialogue modal).
     document.addEventListener("keydown", e => {
       if (!cer || !document.documentElement.classList.contains("vt-on")) return;
-      const bt = sceneZ.querySelector('[data-cer="passer"]');
+      const B = [...sceneZ.querySelectorAll(".pl-cer-b button")];
       if (e.key === "Escape") { e.preventDefault(); finir(); }
-      else if (e.key === "Tab" && bt) { e.preventDefault(); bt.focus(); }
+      else if (e.key === "Tab" && B.length) { e.preventDefault(); const i = B.indexOf(document.activeElement); B[i < 0 ? 0 : (i + (e.shiftKey ? B.length - 1 : 1)) % B.length].focus(); }
     });
+    // Une autre page ouverte pendant la scène : la fanfare se tait.
+    addEventListener("hashchange", () => setTimeout(() => { if (cer && !document.documentElement.classList.contains("vt-on")) son(false); }, 0));
     zone.addEventListener("click", e => {
       const t = e.target.closest(".pl-tuile"), a = e.target.closest("a[data-vers]");
       if (t) { vue[t.dataset.sec] = t.dataset.e; rendre(); const n = zone.querySelector('.pl-tuile[data-sec="' + t.dataset.sec + '"][data-e="' + t.dataset.e + '"]'); if (n) n.focus(); }
       else if (e.target.closest("[data-tout]")) { tout = !tout; rendre(); }
       else if (e.target.closest('[data-cer="passer"]')) finir();
+      else if (e.target.closest('[data-cer="son"]')) { const a = sceneZ.querySelector(".pl-son-a"), on = Boolean(a && !a.paused); sonVoulu(!on); son(!on); }
       else if (e.target.closest('[data-cer="revoir"]')) { jouer(phases()); sceneZ.scrollIntoView({ block: "start", behavior: calme() ? "auto" : "smooth" }); }
       else if (a) { e.preventDefault(); const c = document.getElementById(a.dataset.vers); if (c) c.scrollIntoView({ block: "start" }); } // l'adresse reste #vote
     });
