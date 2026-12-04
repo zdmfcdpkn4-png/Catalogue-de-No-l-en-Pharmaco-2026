@@ -27,7 +27,10 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
   await new Promise(r => srv.listen(0, r)); const base = 'http://127.0.0.1:' + srv.address().port, b = await chromium.launch(), err = []; let n = 0;
   const t = (c, m) => { n++; if (!c) err.push(m); };
   for (const [nom, vp] of [['ordi', { width: 1280, height: 900 }], ['tel', { width: 390, height: 844 }]]) {
-    const ctx = await b.newContext({ viewport: vp, deviceScaleFactor: 2, reducedMotion: 'reduce' }), p = await ctx.newPage(); p.on('pageerror', e => err.push(nom + ' ' + e.message));
+    const ctx = await b.newContext({ viewport: vp, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+    // La cérémonie plein écran a son banc (essai-palmares-ceremonie.js) : ici, elle est masquée pour ne pas couvrir la page.
+    await ctx.addInitScript(() => addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '.pl-cer.plein{display:none!important}html.pl-cer-on,html.pl-cer-on body{overflow:visible!important}'; document.head.appendChild(s); }));
+    const p = await ctx.newPage(); p.on('pageerror', e => err.push(nom + ' ' + e.message));
     mode = 'points'; demandes = [];
     await p.goto(base + '/?ouverture=non#vote'); await p.waitForSelector('#vtGate:not([hidden])');
     t(!(await p.$('#plJ')) && !demandes.length, nom + ' : rien de nominatif ni demandé sans code');

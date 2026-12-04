@@ -2,7 +2,8 @@
 // serveur des Pharmacogames simulé. Contrôles : rien avant la première clôture ; lecture automatique une fois par joueur et
 // par classement ; brigades puis joueurs, marches 3, 2, 1, médailles posées ; ex aequo sur la même marche ; « Passer »,
 // « Revoir la cérémonie » ; nouveau classement : nouvelle lecture ; groupe restreint : joueurs seulement ; mouvement réduit :
-// podiums posés, sans animation ; page utilisable pendant la scène ; aucun appel serveur de plus. Codes et noms factices.
+// podiums posés, sans animation ; plein écran (couvre l'écran et le menu, défilement bloqué, focus sur « Passer », Échap,
+// rien sur une autre page) ; aucun appel serveur de plus. Codes et noms factices.
 // node outils/essai-palmares-ceremonie.js [racine] [captures]
 const path = require('path'), fs = require('fs'), http = require('http'), R = process.argv[2] || path.join(__dirname, '..'), OUT = process.argv[3] || require('os').tmpdir();
 const { post, mag, le, h } = require(path.join(R, 'outils/essai-palmares-serveur.js')); const { chromium } = require('playwright');
@@ -47,9 +48,11 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
     await p.waitForSelector('.pl-cer .vt-step.s1 .vt-med.pose'); await p.waitForTimeout(350);
     if (nom === 'ordi' || nom === 'tel') await (await p.$('.pl-cer')).screenshot({ path: path.join(OUT, 'cer-brigades-' + nom + '.png') });
     t(await p.locator('.pl-cer .vt-step.s1 ul li.monte').count() === 1 && await p.locator('.pl-cer .vt-step .vt-med.pose').count() === 3, nom + ' : brigades sur les trois marches, trois médailles posées');
-    // Page utilisable pendant la scène.
-    await p.click('#plJ .pl-tuile[data-e="q"]'); t(await p.$('.pl-cer') && await p.getAttribute('#plJ .pl-tuile[data-e="q"]', 'aria-pressed') === 'true', nom + ' : la page reste utilisable pendant la cérémonie');
-    await p.click('#plJ .pl-tuile[data-e="gen"]');
+    // Plein écran (demande du pharmacien, 4 décembre) : la scène couvre l'écran et le menu, la page ne défile pas, « Passer » a le focus.
+    const plein = await p.evaluate(() => { const c = document.querySelector('.pl-cer'), r = c.getBoundingClientRect(), x = document.elementFromPoint(innerWidth / 2, 12), y = document.elementFromPoint(innerWidth / 2, innerHeight - 12);
+      return { cadre: Math.round(r.left) === 0 && Math.round(r.top) === 0 && Math.round(r.width) === innerWidth && Math.round(r.height) === innerHeight, dessus: c.contains(x) && c.contains(y), dialogue: c.getAttribute('role') === 'dialog' && c.getAttribute('aria-modal') === 'true', focus: document.activeElement === c.querySelector('[data-cer="passer"]'), bloque: document.documentElement.classList.contains('pl-cer-on'), y: scrollY }; });
+    await p.mouse.move(vp.width / 2, vp.height / 2); await p.mouse.wheel(0, 700); await p.waitForTimeout(250);
+    t(plein.cadre && plein.dessus && plein.dialogue && plein.focus && plein.bloque && await p.evaluate(() => scrollY) === plein.y, nom + ' : plein écran, au-dessus du menu, page immobile, focus sur « Passer » (' + JSON.stringify(plein) + ')');
     await p.waitForFunction(() => /Les joueurs/.test((document.querySelector('.pl-cer-t b') || {}).textContent || ''), null, { timeout: 8000 });
     await p.waitForSelector('.pl-cer .vt-step.s1 .vt-med.pose'); await p.waitForTimeout(600);
     t(await p.locator('.pl-cer .vt-step.s1 ul li').count() === 2 && !(await p.locator('.pl-cer .vt-step.s2 ul li').count()) && !(await p.$('.pl-cer .vt-step.s2 .vt-med')), nom + ' : joueurs ex aequo sur la même marche, marche 2 vide et sans médaille');
@@ -64,6 +67,13 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
     t(!(await p.$('.pl-cer')), nom + ' : même classement, pas de nouvelle lecture automatique');
     // Revoir, puis Passer.
     await p.click('.pl-revoir'); await p.waitForSelector('.pl-cer.anime'); t(!(await p.$('.pl-revoir')), nom + ' : « Revoir » rejoue la scène');
+    await p.keyboard.press('Escape'); await p.waitForSelector('.pl-cer', { state: 'detached', timeout: 2000 }).catch(() => {});
+    t(!(await p.$('.pl-cer')) && !(await p.evaluate(() => document.documentElement.classList.contains('pl-cer-on'))) && await p.evaluate(() => document.activeElement && document.activeElement.classList.contains('pl-revoir')), nom + ' : Échap referme la scène, défilement et focus rendus');
+    // Changement de page pendant la scène : rien ne reste par-dessus l'autre page, qui défile.
+    await p.click('.pl-revoir'); await p.waitForSelector('.pl-cer.anime'); await p.evaluate(() => { location.hash = '#avent'; }); await p.waitForTimeout(300);
+    t(await p.evaluate(() => { const c = document.querySelector('.pl-cer'); return (!c || getComputedStyle(c).display === 'none') && getComputedStyle(document.documentElement).overflowY !== 'hidden'; }), nom + ' : une autre page ouverte pendant la scène reste visible et défile');
+    await p.evaluate(() => { location.hash = '#vote'; }); await p.waitForSelector('.pl-cer', { state: 'detached', timeout: 12000 }).catch(() => {}); await p.waitForSelector('.pl-revoir');
+    await p.click('.pl-revoir'); await p.waitForSelector('.pl-cer.anime');
     await p.click('[data-cer="passer"]'); await p.waitForSelector('.pl-cer', { state: 'detached', timeout: 2000 }).catch(() => {});
     t(!(await p.$('.pl-cer')) && await p.$('.pl-revoir') !== null, nom + ' : « Passer » arrête aussitôt la scène');
     // Nouveau classement : nouvelle lecture.
