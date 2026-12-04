@@ -8,8 +8,8 @@
    de chaque épreuve ; un toucher reclasse la liste sur cette épreuve. Avatars et emblèmes : participants.js.
    Cérémonie de remise des médailles (demande du pharmacien, 4 décembre) : à chaque nouveau classement (nombre de portes
    closes), une fois par joueur et par appareil, les trois premières brigades puis les trois premiers joueurs montent sur
-   les marches (3e, 2e, 1er) et reçoivent leur médaille au logo, en une dizaine de secondes, au-dessus de la page qui reste
-   utilisable ; « Passer » l'arrête, « Revoir la cérémonie » la rejoue. Trace sur l'appareil seulement (clé pm-ceremonie,
+   les marches (3e, 2e, 1er) et reçoivent leur médaille au logo, en une dizaine de secondes, en plein écran (demande du
+   pharmacien, 4 décembre) ; « Passer » l'arrête, « Revoir la cérémonie » la rejoue. Trace sur l'appareil seulement (clé pm-ceremonie,
    rangée par joueur avec PharmacoAcces.cle), aucun appel serveur de plus. Mouvement réduit : podiums posés, sans animation. */
 (() => {
   const API = "/api/enigme";
@@ -113,6 +113,29 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
 .pl-evo{display:flex;align-items:center;gap:8px;margin:5px 0 0;font-size:.84rem;font-weight:800}
 .pl-ln p .vt-evo{margin-left:2px}.pl-mb li .vt-evo{flex:0 0 auto}
 .pl-ln p{flex-wrap:wrap;row-gap:3px}
+/* Tiroirs (proposition A retenue par le pharmacien, 4 décembre) : un toucher sur la ligne déplie ses détails. */
+.pl-ln[data-t]{position:relative;flex-wrap:wrap;padding-bottom:15px;cursor:pointer;transition:box-shadow .3s,transform .3s}.pl-ln>div{flex:1 1 0}
+.pl-ln.ouvert{box-shadow:0 14px 22px -10px rgba(38,7,109,.55);transform:translateY(-2px)}
+.pl-tg{all:unset;cursor:pointer;overflow-wrap:anywhere}.pl-tg:focus-visible{outline:3px solid var(--or);outline-offset:2px;border-radius:4px}
+.pl-poi{position:absolute;left:50%;bottom:3px;display:grid;place-items:center;width:30px;height:12px;margin-left:-15px;border-radius:999px;background:var(--foil-a);color:var(--on-surface);transition:transform .35s,background .35s}
+.pl-poi svg{width:11px;height:8px}.pl-ln.ouvert .pl-poi{transform:rotate(180deg);background:var(--mu)}
+.pl-ln>.pl-tir{flex:0 0 100%;display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s cubic-bezier(.2,.9,.3,1)}.pl-ln.ouvert .pl-tir{grid-template-rows:1fr}
+.pl-tir>div{overflow:hidden;visibility:hidden;transition:visibility 0s .45s}.pl-ln.ouvert .pl-tir>div{visibility:visible;transition-delay:0s}
+.pl-tir-in{margin-top:8px;padding:8px 2px 2px;border-top:2px dashed var(--li);cursor:default}
+.pl-jg{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:.86rem}
+.pl-jg small{display:block;font:600 .7rem var(--mono);color:var(--muted);white-space:nowrap}
+.pl-jb{position:relative;height:10px;border-radius:999px;background:var(--foil-a);box-shadow:inset 0 2px 2px rgba(38,7,109,.25);overflow:hidden}
+.pl-jb u{position:absolute;inset:0 auto 0 0;border-radius:999px;transform-origin:left;transition:transform .7s cubic-bezier(.2,.9,.3,1)}
+.pl-tir.ferme .pl-jb u{transform:scaleX(0)}
+.pl-jv{font:600 .78rem var(--mono);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pl-pc{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 0}.pl-pc span{padding:2px 9px;border-radius:999px;background:var(--foil-a);font:600 .74rem var(--mono)}
+.pl-st{margin:0;font:600 .72rem var(--mono);color:var(--muted)}
+.pl-pile{display:flex;height:18px;margin:4px 0 3px;border:2px solid var(--line);border-radius:7px;overflow:hidden}.pl-pile u{display:block;height:100%;transition:flex-grow .7s cubic-bezier(.2,.9,.3,1)}
+.pl-tir.ferme .pl-pile u{flex-grow:0!important}
+.pl-lg{display:flex;flex-wrap:wrap;gap:2px 10px;margin:0 0 8px;font:600 .72rem var(--mono)}.pl-lg i{display:inline-block;width:9px;height:9px;margin-right:4px;border-radius:3px;background:var(--c)}
+@keyframes plEntre{from{opacity:0;transform:translateY(14px)}}
+.pl-list.attend .pl-ln{opacity:0}.pl-list.entre .pl-ln{animation:plEntre .5s cubic-bezier(.2,.9,.3,1.2) backwards;animation-delay:calc(var(--i,0)*45ms)}
+@media (prefers-reduced-motion:reduce){.pl-list.attend .pl-ln{opacity:1}.pl-list .pl-ln,.pl-tir,.pl-tir *,.pl-poi{animation:none!important;transition:none!important}}
 @media (max-width:560px){.pl-mb li:has(.vt-evo){display:grid;grid-template-columns:1.7rem 28px minmax(0,1fr);column-gap:6px;row-gap:2px}.pl-mb li:has(.vt-evo)>i,.pl-mb li:has(.vt-evo)>.pl-av{grid-row:1/3}.pl-mb li:has(.vt-evo)>b{grid-column:3}.pl-mb li:has(.vt-evo)>.vt-evo{grid-column:3;grid-row:2;justify-self:start}.pl-mb li:has(.vt-evo)>span:not(.vt-evo){grid-column:3;grid-row:2;justify-self:end}}
 .pl-pod .vt-step li .vt-evo{order:-1}
 .pl-more{margin:10px 0 0;text-align:center}
@@ -128,7 +151,7 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
     zone.innerHTML = '<div class="pl-cerz"></div><div class="pl-cont"></div>';
     const sceneZ = zone.firstChild, cont = zone.lastChild; // la cérémonie survit aux réaffichages du classement
     const med = o.medaille, evo = o.evolution || (() => "");
-    let D = null, W = null, vue = { b: "gen", j: "gen" }, tout = false, tour = 0; const ouvertes = new Set();
+    let D = null, W = null, vue = { b: "gen", j: "gen" }, tout = false, tour = 0; const ouvertes = new Set(), tiroirs = new Set(), entrees = new Set(); let io = null;
 
     const barre = (P, max) => (max > 0 ? '<span class="pl-bar" aria-hidden="true">' + P.map(p => '<u class="' + p[0] + '" style="width:' + Math.max(0, p[1]) / max * 100 + '%"></u>').join("") + "</span>" : "");
     const insigne = (r, etabli) => (!etabli ? "" : r <= 3 ? med(r) : '<span class="pl-rk"><span class="sr">Rang </span>' + r + "</span>");
@@ -148,6 +171,8 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
     // Cérémonie : phases (brigades puis joueurs), chacune les trois premiers rangs une fois des points distribués, ex aequo
     // sur la même marche (trois au plus, puis « +n »). Le même moteur servira à la scène du 25 (jouer(phases, options)).
     let cer = null;
+    const POI = '<span class="pl-poi" aria-hidden="true"><svg viewBox="0 0 12 8"><path d="M2 2l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>';
+    const PAL = ["#EC7739", "#8E72E0", "#ECD567", "#E5B4D9", "#59CF8B", "#4FB3E8", "#F27C6B", "#B9A6F0"];
     const CONF = ["#F6C83C", "#EC7739", "#E9A6D8", "#FFFBF2", "#8E72E0", "#7BE3A0"];
     const SON = "audio/ceremonie-medailles.mp3", CLE_SON = "pm-ceremonie-son";
     const ICONE_SON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></g></svg>';
@@ -266,14 +291,51 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
       const suiviJ = clos > 0 && L.some(x => x.av !== undefined), suiviB = clos > 0 && T.some(t => t.av !== undefined);
       const evoJ = x => (!suiviJ ? "" : x.av === undefined ? evo(0, true) : evo(x.av - x.rang));
       const evoB = t => (!suiviB ? "" : t.av === undefined ? evo(0, true) : evo(t.av - t.rang));
-      const liste = (k, V, ligne, plier, estMoi) => {
+      // Contenu des tiroirs : tout se calcule à partir du classement déjà reçu (rangs par épreuve, écarts, assiduité, parts).
+      const rangsPar = (A, f) => new Map(classer(A, f).map(o => [o.x, o.r])), maxi = (A, f) => Math.max(0, ...A.map(f));
+      const voisins = (A, f, x) => { const v = f(x), au = A.filter(y => f(y) > v), sous = A.filter(y => f(y) < v); return [au.length ? au.reduce((m, y) => (f(y) < f(m) ? y : m)) : null, sous.length ? sous.reduce((m, y) => (f(y) > f(m) ? y : m)) : null]; };
+      const jauges = (G, n) => '<div class="pl-jg">' + G.map(([lib, v, max, r, c], k) => "<span>" + lib + (r ? "<small>" + ord(r) + " sur " + n + "</small>" : "") + '</span><span class="pl-jb" aria-hidden="true"><u style="width:' + (max > 0 ? Math.max(0, v) / max * 100 : 0) + "%;background:" + c + ";transition-delay:" + k * 0.12 + 's"></u></span><span class="pl-jv" data-n="' + un(v) + '">' + pts(v) + "</span>").join("") + "</div>";
+      const puces = P => '<div class="pl-pc">' + P.filter(Boolean).map(x => "<span>" + x + "</span>").join("") + "</div>";
+      const RJ = { q: rangsPar(L, VJ.q), j: rangsPar(L, VJ.j), e: rangsPar(L, VJ.e) }, MJ = { q: maxi(L, VJ.q), j: maxi(L, VJ.j), e: maxi(L, VJ.e) };
+      const tirJ = x => {
+        const v = VJ.gen(x), [dessus, dessous] = voisins(L, VJ.gen, x), egaux = L.filter(y => y !== x && VJ.gen(y) === v).length;
+        const G = [["Questions", VJ.q(x), MJ.q, RJ.q.get(x), "var(--li)"], ["Jeux d'adresse", VJ.j(x), MJ.j, RJ.j.get(x), "var(--or)"]];
+        if (MJ.e > 0) G.push(["Enquête", VJ.e(x), MJ.e, RJ.e.get(x), "var(--pressed)"]);
+        return jauges(G, L.length) + puces([
+          dessus ? "À " + pts(VJ.gen(dessus) - v) + " de " + h(dessus.p) : v > 0 ? (egaux ? "En tête, à égalité" : "En tête") : "",
+          dessus && egaux ? "À égalité avec " + pl(egaux, "joueur", "joueurs") : "",
+          dessous ? pts(v - VJ.gen(dessous)) + " d'avance sur " + h(dessous.p) : "",
+          pl(x.cl || 0, "porte jouée", "portes jouées") + " sur " + clos,
+          MJ.e > 0 ? "" : "Enquête : pas encore de points",
+          !suiviJ ? "" : x.av === undefined ? "Nouveau au classement" : x.av > x.rang ? "Monte de " + pl(x.av - x.rang, "place", "places") + " depuis hier" : x.av < x.rang ? "Recule de " + pl(x.rang - x.av, "place", "places") + " depuis hier" : "Même place qu'hier"]);
+      };
+      const RB = { q: rangsPar(T, VB.q), j: rangsPar(T, VB.j), e: rangsPar(T, VB.e) }, MB = { q: maxi(T, VB.q), j: maxi(T, VB.j), e: maxi(T, VB.e) };
+      const tirB = t => {
+        const M = L.filter(x => x.b === t.b).map(x => [x, (x.pq || 0) + (x.pj || 0)]).filter(m => m[1] > 0).sort((a, b) => b[1] - a[1] || a[0].p.localeCompare(b[0].p, "fr")), tot = M.reduce((s, m) => s + m[1], 0);
+        const v = VB.gen(t), [dessus, dessous] = voisins(T, VB.gen, t), act = t.actifs !== undefined ? t.actifs : actifs(t.b);
+        const G = [["Questions", VB.q(t), MB.q, RB.q.get(t), "var(--li)"], ["Jeux d'adresse", VB.j(t), MB.j, RB.j.get(t), "var(--or)"]];
+        if (MB.e > 0) G.push(["Enquête", VB.e(t), MB.e, RB.e.get(t), "var(--pressed)"]);
+        return (tot > 0 ? '<div class="pl-st">Part de chaque membre dans les points de la brigade</div><span class="pl-pile" aria-hidden="true">' + M.map((m, k) => '<u style="flex-grow:' + m[1] + ";background:" + PAL[k % PAL.length] + '"></u>').join("") + '</span><div class="pl-lg">' + M.map((m, k) => '<span><i style="--c:' + PAL[k % PAL.length] + '"></i>' + h(m[0].p) + " " + Math.round(m[1] / tot * 100) + " %</span>").join("") + "</div>" : "")
+          + jauges(G, T.length) + puces([
+            dessus ? "À " + pts(VB.gen(dessus) - v) + " de " + h(nomB(dessus)) : v > 0 ? "En tête" : "",
+            dessous ? pts(v - VB.gen(dessous)) + " d'avance sur " + h(nomB(dessous)) : "",
+            pl(act, "membre actif", "membres actifs") + " sur " + t.n,
+            tot > 0 ? "Meilleur apport : " + h(M[0][0].p) : "",
+            MB.e > 0 ? "" : "Enquête : pas encore de points"]);
+      };
+      // Chaque ligne s'ouvre en tiroir (après la première clôture) : le nom est le bouton, toute la ligne répond au toucher.
+      const liste = (k, V, ligne, plier, estMoi, cle, tiroir) => {
         const e = vue[k], S = classer(V.liste, V[e]), max = S.length ? S[0].v : 0, iMoi = S.findIndex(s => estMoi(s.x)), long = plier && S.length > 8;
         let trou = false;
-        return '<ol class="pl-list">' + S.map((s, i) => {
+        return '<ol class="pl-list" data-k="' + k + '">' + S.map((s, i) => {
           const cache = long && !tout && i >= 5 && Math.abs(i - iMoi) > 1, saut = cache && !trou;
           trou = cache;
-          return (saut ? '<li class="pl-gap" aria-hidden="true">…</li>' : "") + (cache ? "" : '<li class="pl-ln' + (estMoi(s.x) ? " me" : "") + '">' + insigne(s.r, max > 0)
-            + ligne(s.x, max > 0 ? pts(s.v) : "", barre(e === "gen" ? [["q", V.q(s.x)], ["j", V.j(s.x)], ["e", V.e(s.x)]] : [[e, s.v]], max)) + "</li>");
+          if (cache) return saut ? '<li class="pl-gap" aria-hidden="true">…</li>' : "";
+          const t = tiroir ? k + ":" + cle(s.x) : "", id = "plt-" + k + "-" + i, ouv = Boolean(t) && tiroirs.has(t);
+          const tg = nom => (!t ? nom : '<button type="button" class="pl-tg" aria-expanded="' + ouv + '" aria-controls="' + id + '">' + nom + "</button>");
+          return (saut ? '<li class="pl-gap" aria-hidden="true">…</li>' : "") + '<li class="pl-ln' + (estMoi(s.x) ? " me" : "") + (ouv ? " ouvert" : "") + '"' + (t ? ' data-t="' + h(t) + '" style="--i:' + Math.min(i, 14) + '"' : "") + ">" + insigne(s.r, max > 0)
+            + ligne(s.x, max > 0 ? pts(s.v) : "", barre(e === "gen" ? [["q", V.q(s.x)], ["j", V.j(s.x)], ["e", V.e(s.x)]] : [[e, s.v]], max), tg)
+            + (t ? POI + '<div class="pl-tir" id="' + id + '"><div><div class="pl-tir-in">' + tiroir(s.x) + "</div></div></div>" : "") + "</li>";
         }).join("") + "</ol>" + (long ? '<p class="pl-more"><button class="linkbtn" type="button" data-tout aria-expanded="' + tout + '">' + (tout ? "Replier le classement" : "Afficher les " + S.length + " joueurs") + "</button></p>" : "");
       };
 
@@ -288,7 +350,7 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
         + (attente ? '<p class="pl-d">' + attente + "</p>" : '<p class="vt-hint">Moyenne des portes par membre actif, plus les points de l\'enquête.</p>')
         + podium(classer(T, VB.gen), t => emb(t.b, "pl-emb gd"), nomB, "Podium des brigades", evoB)
         + (clos ? tuiles("b", VB, t => emb(t.b), nomB) + LEGENDE : "")
-        + liste("b", VB, (t, v, bar) => emb(t.b) + "<div><p><b>" + h(nomB(t)) + "</b>" + (vue.b === "gen" ? evoB(t) : "") + (t.b === mienne ? "<em>la vôtre</em>" : "") + "<span>" + v + "</span></p>" + bar + membres(t) + "</div>", false, t => t.b === mienne)
+        + liste("b", VB, (t, v, bar, tg) => emb(t.b) + "<div><p><b>" + tg(h(nomB(t))) + "</b>" + (vue.b === "gen" ? evoB(t) : "") + (t.b === mienne ? "<em>la vôtre</em>" : "") + "<span>" + v + "</span></p>" + bar + membres(t) + "</div>", false, t => t.b === mienne, t => t.b, clos ? tirB : null)
         + "</section>";
 
       let fiche = "";
@@ -302,12 +364,32 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
         + (attente ? '<p class="pl-d">' + attente + "</p>" : "")
         + podium(classer(L, VJ.gen), x => av(x, "pl-av gd"), x => x.p, "Podium des joueurs", evoJ) + fiche
         + (clos && L.length ? tuiles("j", VJ, x => av(x), x => x.p) + LEGENDE : "")
-        + (clos ? liste("j", VJ, (x, v, bar) => av(x) + '<div><p><b title="' + h(x.p) + '">' + h(x.p) + "</b>" + (vue.j === "gen" ? evoJ(x) : "") + (x === me ? "<em>vous</em>" : "") + "<span>" + v + "</span></p>" + bar + "</div>" + (T.length && x.b !== undefined ? emb(x.b, "pl-emb pt") : ""), true, x => x === me) : L.length ? depart() : "")
+        + (clos ? liste("j", VJ, (x, v, bar, tg) => av(x) + '<div><p><b title="' + h(x.p) + '">' + tg(h(x.p)) + "</b>" + (vue.j === "gen" ? evoJ(x) : "") + (x === me ? "<em>vous</em>" : "") + "<span>" + v + "</span></p>" + bar + "</div>" + (T.length && x.b !== undefined ? emb(x.b, "pl-emb pt") : ""), true, x => x === me, x => norm(x.p), tirJ) : L.length ? depart() : "")
         + "</section>";
 
       cont.innerHTML = '<nav class="pl-nav" aria-label="Sections du palmarès">' + (brigs ? '<a href="#plB" data-vers="plB">' + med(1) + "Brigades</a>" : "") + '<a href="#plJ" data-vers="plJ">' + med(brigs ? 2 : 1) + 'Joueurs</a><a href="#plG" data-vers="plG">' + med(brigs ? 3 : 2) + "Jeux</a>" + (clos && phases().length && !cer ? '<button type="button" class="pl-revoir" data-cer="revoir">' + med(1) + "Revoir la cérémonie</button>" : "") + "</nav>"
         + '<div class="pl-duo' + (brigs ? "" : " solo") + '">' + brigs + joueurs + "</div>"
         + '<div class="pl-h pl-h3" id="plG">' + med(1) + "<div><h3>Les jeux : le vote de la Hype</h3></div></div>";
+      entree();
+    }
+    // Les lignes d'une liste montent en cascade la première fois qu'elle paraît à l'écran (une fois par chargement de la page).
+    function entree() {
+      if (io) io.disconnect();
+      if (calme() || !("IntersectionObserver" in window)) return;
+      const L = [...cont.querySelectorAll(".pl-list[data-k]")].filter(ol => !entrees.has(ol.dataset.k) && ol.querySelector(".pl-ln[data-t]"));
+      if (!L.length) return;
+      io = new IntersectionObserver(E => E.forEach(en => { if (!en.isIntersecting) return; const ol = en.target; entrees.add(ol.dataset.k); ol.classList.remove("attend"); ol.classList.add("entre"); io.unobserve(ol); }), { rootMargin: "0px 0px -8% 0px" });
+      L.forEach(ol => { ol.classList.add("attend"); io.observe(ol); });
+    }
+    // Ouvrir ou fermer un tiroir : jauges qui se remplissent en cascade, nombres qui défilent ; l'état survit aux réaffichages.
+    function basculer(ln) {
+      const t = ln.dataset.t, on = !ln.classList.contains("ouvert"), tir = ln.querySelector(".pl-tir"), bt = ln.querySelector(".pl-tg");
+      ln.classList.toggle("ouvert", on); if (bt) bt.setAttribute("aria-expanded", String(on));
+      tiroirs[on ? "add" : "delete"](t);
+      if (!on || !tir || calme()) return;
+      tir.classList.add("ferme"); void tir.offsetWidth;
+      requestAnimationFrame(() => requestAnimationFrame(() => tir.classList.remove("ferme")));
+      tir.querySelectorAll("[data-n]").forEach(el => { const to = +el.dataset.n, t0 = performance.now(); const pas = n => { const k = Math.min(1, (n - t0) / 700); el.textContent = pts(to * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(pas); }; requestAnimationFrame(pas); });
     }
 
     zone.addEventListener("toggle", e => { const d = e.target; if (d.matches && d.matches(".pl-mb")) ouvertes[d.open ? "add" : "delete"](+d.dataset.b); }, true);
@@ -328,6 +410,7 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
       else if (e.target.closest('[data-cer="son"]')) { const a = sceneZ.querySelector(".pl-son-a"), on = Boolean(a && !a.paused); sonVoulu(!on); son(!on); }
       else if (e.target.closest('[data-cer="revoir"]')) { jouer(phases()); sceneZ.scrollIntoView({ block: "start", behavior: calme() ? "auto" : "smooth" }); }
       else if (a) { e.preventDefault(); const c = document.getElementById(a.dataset.vers); if (c) c.scrollIntoView({ block: "start" }); } // l'adresse reste #vote
+      else { const ln = e.target.closest(".pl-ln[data-t]"); if (ln && !e.target.closest(".pl-tir,.pl-mb")) basculer(ln); }
     });
 
     // Joueur identifié sur l'appareil : son rang et sa brigade sont surlignés. Sans lui, ou s'il est inconnu de ce groupe,

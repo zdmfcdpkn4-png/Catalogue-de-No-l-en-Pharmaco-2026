@@ -75,7 +75,7 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
       for (const w of [390, 360]) {
         await p.setViewportSize({ width: w, height: 844 }); await p.evaluate(() => document.querySelectorAll('#plB details.pl-mb').forEach(d => { d.open = true; })); await p.waitForTimeout(200);
         const mise = await p.evaluate(() => {
-          const lignes = el => { const r = document.createRange(); r.selectNodeContents(el); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size; };
+          const lignes = el => { const T = new Set(), w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const r = document.createRange(); r.selectNodeContents(n); [...r.getClientRects()].forEach(x => T.add(Math.round(x.top))); } return T.size; }; // lignes du seul texte (un nom peut être un bouton)
           const casses = [...document.querySelectorAll('#plB .pl-ln p > b, #plB .pl-mb li > b, #plJ .pl-ln p > b')].filter(b => lignes(b) > b.textContent.trim().split(/\s+/).length).map(b => b.textContent);
           const touche = (a, c) => a.right > c.left + 1 && c.right > a.left + 1 && a.bottom > c.top + 1 && c.bottom > a.top + 1;
           const couverts = [...document.querySelectorAll('#plB .pl-mb li')].filter(li => { const e = li.querySelector(':scope > .vt-evo'), s = li.querySelector(':scope > span:not(.vt-evo)'); return e && s && touche(e.getBoundingClientRect(), s.getBoundingClientRect()); }).length;
