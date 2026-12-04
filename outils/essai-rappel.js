@@ -53,6 +53,7 @@ const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { co
     await page.screenshot({ path: path.join(outDir, nom + '-0-replie.png') });
     await page.evaluate(() => document.querySelector('.rp-plus').click()); await page.waitForTimeout(1100);
     ok(await page.evaluate(() => { const d = document.querySelector('.rp-dc'); return !d.inert && d.getBoundingClientRect().height > 60 && document.querySelector('.rp-plus').getAttribute('aria-expanded') === 'true'; }), nom + ' : « Voir le détail » déroule la liste');
+    ok(await page.evaluate(() => { const o = document.querySelector('.rp-oups'); return o && !o.hidden && /hors de cause/.test(o.textContent) && !/cluedo/i.test(o.textContent); }), nom + ' : première ouverture, la précision sur l\'enquête s\'affiche');
     const t = await page.locator('.rp').innerText().catch(() => '');
     console.log(nom, JSON.stringify(t));
     ok(/Camille/.test(t) && /reste 3/.test(t), nom + ' : banderole au nom du joueur, trois portes en attente');

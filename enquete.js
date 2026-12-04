@@ -119,6 +119,10 @@
 .enq-rev{padding:8px 10px;border:2px dashed var(--eq-encre);border-radius:8px;background:#fff}
 .enq-rev b{display:block;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase}
 .enq-next{margin:10px 0 0;font-size:.9rem;opacity:.9}
+.enq-prec{margin:12px 0 0;padding:8px 11px 9px;border:2px solid #E0A21A;border-radius:10px;background:#FFF3C2;color:#3A2500;font-size:.92rem;font-weight:700;line-height:1.35;animation:enqPrec 1.8s ease-in-out infinite}
+.enq-prec b{display:inline-block;margin-right:7px;padding:1px 7px 2px;border-radius:6px;background:#C2321C;color:#fff;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;vertical-align:1px}
+@keyframes enqPrec{0%,100%{box-shadow:0 0 0 0 rgba(255,196,0,0),0 0 6px 1px rgba(255,196,0,.5)}50%{box-shadow:0 0 0 4px rgba(255,196,0,.4),0 0 16px 5px rgba(255,170,0,.85)}}
+@media (prefers-reduced-motion:reduce){.enq-prec{animation:none;box-shadow:0 0 0 3px rgba(255,196,0,.45)}}
 .enq-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
 .enq-cols h5{margin:0 0 6px;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--eq-laiton)}
 .enq-cols ul{display:grid;gap:4px;margin:0;padding:0;list-style:none}
@@ -424,7 +428,7 @@ button.enq-v{cursor:zoom-in}
       // Règle rappelée sur les énigmes dont les propositions sont des cartes de l'album, hors dénouement (demande du
       // pharmacien, 4 décembre) : la bonne réponse y désigne la carte mise hors de cause. Le 25, c'est l'inverse : on accuse.
       if (e.etat !== "close" && !e.quete && !finale && Array.isArray(e.options) && e.options.length && e.options.every(o => (Q.fiches || []).some(f => f.nom === String(o).trim())))
-        s += '<p class="enq-next">Les propositions sont des cartes de l\'album : la bonne réponse désigne une carte hors de cause.</p>';
+        s += '<p class="enq-prec"><b>Précision</b> Les propositions sont des cartes de l\'album : la bonne réponse désigne une carte hors de cause.</p>';
       if (e.quete && e.etat !== "close" && (e.pts || e.prime)) s += '<p class="enq-bar">' + (e.pts ? pl(e.pts, "point", "points") + " pour une hypothèse juste" + (e.prime ? ", plus " + e.prime + (solo() ? " au premier joueur juste" : " à la première brigade juste") : "") : e.prime + (solo() ? " points au premier joueur juste" : " points à la première brigade juste")) + ".</p>";
       if (e.etat !== "close") s += de(e);
       if (e.etat === "close") {

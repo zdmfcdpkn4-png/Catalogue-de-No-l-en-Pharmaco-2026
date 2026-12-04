@@ -75,6 +75,10 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
 .rp.ouv .rp-plus::after{transform:translateY(2px) rotate(225deg)}
 .rp-plus:active{translate:1px 2px}
 .rp-plus:focus-visible{outline:3px solid #EC7739;outline-offset:3px}
+.rp-oups{margin:2px 0 8px;padding:7px 10px 8px;border:1.5px solid #E0A21A;border-radius:9px;background:#FFF3C2;color:#3A2500;font-size:.78rem;line-height:1.35;transform:rotate(-.6deg);animation:rpAuraP 1.8s ease-in-out infinite}
+.rp-oups[hidden]{display:none}
+.rp-oups b{display:block;font:800 .86rem/1.2 var(--display,inherit);color:#C2321C}
+@keyframes rpAuraP{0%,100%{box-shadow:0 0 5px 1px rgba(255,196,0,.5)}50%{box-shadow:0 0 0 3px rgba(255,196,0,.4),0 0 14px 4px rgba(255,170,0,.85)}}
 @keyframes rpDeroule{0%{grid-template-rows:0fr}100%{grid-template-rows:1fr}}
 @keyframes rpTrot{0%{left:-150px}100%{left:100%}}
 @keyframes rpTrotR{0%{left:100%}100%{left:-150px}}
@@ -106,12 +110,17 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
   const occupe = () => Boolean(document.querySelector("#egTime, .eg-ill.jeu"));
 
   // Replié : le titre et le meeple seulement. Le bouton déroule le détail (posologie, gouttes et portes à ouvrir).
-  let ouvert = false;
+  let ouvert = false, precision = false, enquete = false;
+  const clePrec = () => { try { return A().cle ? A().cle("pm-rappel-precision") : "pm-rappel-precision"; } catch (e) { return "pm-rappel-precision"; } };
   function plier() {
     const b = bloc && bloc.querySelector(".rp-plus"), d = bloc && bloc.querySelector(".rp-dc");
     if (!b || !d) return;
     bloc.classList.toggle("ouv", ouvert); d.inert = !ouvert;
     b.setAttribute("aria-expanded", String(ouvert)); b.textContent = ouvert ? "Replier" : "Tirer pour dérouler";
+    // Première ouverture du rouleau par ce joueur sur cet appareil : la précision sur l'enquête, une fois (elle reste jusqu'au rechargement).
+    const o = bloc.querySelector(".rp-oups");
+    if (o && ouvert && enquete && !precision) { let vu = false; try { vu = localStorage.getItem(clePrec()) === "1"; if (!vu) localStorage.setItem(clePrec(), "1"); } catch (e) {} if (!vu) precision = true; }
+    if (o) o.hidden = !precision;
   }
   function montrer(pseudo, L, P, noms, groupe) {
     const ancre = document.querySelector(".hero .pensee");
@@ -136,6 +145,7 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
       bloc.innerHTML = '<div class="rp-toile"><div class="rp-rod" aria-hidden="true"></div><div class="rp-pap"><div class="rp-clip"><div class="rp-in">'
         + '<div class="rp-tete"><span class="rp-tamp" aria-hidden="true">Rappel<br>de prise</span><p class="rp-t">' + h(T[de % T.length]) + "</p></div>"
         + '<div class="rp-det"><div class="rp-dc" id="rpDet">'
+        + '<p class="rp-oups" hidden><b>Oups, petite précision…</b> Dans l\'enquête, quand la réponse porte le nom d\'une des 18 cartes de l\'album, c\'est que cette carte est <strong>hors de cause</strong> (sauf au dénouement du 25). On avait oublié de le dire : erreur de notice, lot rappelé.</p>'
         + '<p class="rp-br" hidden></p>'
         + '<p class="rp-s">Posologie : <b>la goutte du sapin d\'abord</b>, <b>la porte ensuite</b>' + (oublis.length ? ", en commençant par la plus ancienne" : "") + ". " + (n > 1 ? "Il vous en reste " + n + "." : "") + "</p>"
         + '<ul class="rp-l">' + L.map(x => "<li><b>Le " + x.n + (x.n === 1 ? "er" : "") + "</b>"
@@ -184,6 +194,7 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
     const auj = ouvertes.reduce((m, p) => Math.max(m, p.n), 0);
     const L = ouvertes.filter(jamais).sort((a, b) => a.n - b.n).map(p => ({ n: p.n, goutte: !gouttes.has(p.n), vieux: p.n < auj, ferme: date(p.ferme) }));
     if (!L.length) return cacher();
+    enquete = Boolean(j.enquete);
     montrer(id.pseudo, L, j.profil, j.brigades, Boolean(j.groupe));
   }
   const bientot = ms => { clearTimeout(attente); attente = setTimeout(lire, ms); };
