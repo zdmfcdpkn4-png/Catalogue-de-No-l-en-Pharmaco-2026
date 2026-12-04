@@ -39,10 +39,10 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
   for (const [nom, vp] of [['ordi', { width: 1280, height: 900 }], ['tel', { width: 390, height: 844 }]]) {
     const ctx = await b.newContext({ viewport: vp, deviceScaleFactor: 2, reducedMotion: 'no-preference' }), p = await ctx.newPage(); p.on('pageerror', e => err.push(nom + ' ' + e.message));
     let sons = 0; p.on('request', r => { if (/ceremonie-medailles\.mp3/.test(r.url())) sons++; });
-    await p.goto(base + '/?ouverture=non'); await p.evaluate(() => localStorage.setItem('pharmacotechnie-enigme-2026', JSON.stringify({ code: 'equipe', prenom: 'Pipette' })));
+    await p.goto(base + '/?ouverture=non&rappel=non'); await p.evaluate(() => localStorage.setItem('pharmacotechnie-enigme-2026', JSON.stringify({ code: 'equipe', prenom: 'Pipette' })));
     // Avant la première clôture : rien.
     clos = 0; groupe = false;
-    await p.goto(base + '/?ouverture=non#vote'); await entrer(p); await p.waitForTimeout(500);
+    await p.goto(base + '/?ouverture=non&rappel=non#vote'); await entrer(p); await p.waitForTimeout(500);
     t(!(await p.$('.pl-cer')) && !(await p.$('.pl-revoir')), nom + ' : avant la première clôture, ni cérémonie ni bouton');
     // Premier classement : lecture automatique.
     clos = 3; const a0 = appels;
@@ -111,8 +111,8 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
   }
   // Mouvement réduit : podiums posés, sans animation.
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, reducedMotion: 'reduce' }), p = await ctx.newPage(); p.on('pageerror', e => err.push('calme ' + e.message));
-  await p.goto(base + '/?ouverture=non'); await p.evaluate(() => localStorage.setItem('pharmacotechnie-enigme-2026', JSON.stringify({ code: 'equipe', prenom: 'Pipette' })));
-  clos = 3; await p.goto(base + '/?ouverture=non#vote'); await entrer(p); await p.waitForSelector('.pl-cer.fixe');
+  await p.goto(base + '/?ouverture=non&rappel=non'); await p.evaluate(() => localStorage.setItem('pharmacotechnie-enigme-2026', JSON.stringify({ code: 'equipe', prenom: 'Pipette' })));
+  clos = 3; await p.goto(base + '/?ouverture=non&rappel=non#vote'); await entrer(p); await p.waitForSelector('.pl-cer.fixe');
   t(!(await p.$('.pl-cer.anime')) && await p.locator('.pl-cer .pl-cer-sc').count() === 2 && /Fermer/.test(await p.textContent('[data-cer="passer"]')), 'mouvement réduit : les deux podiums posés, bouton Fermer');
   await (await p.$('.pl-cer')).screenshot({ path: path.join(OUT, 'cer-calme.png') });
   await p.click('[data-cer="passer"]'); await p.waitForTimeout(200); t(!(await p.$('.pl-cer')), 'mouvement réduit : Fermer retire la scène');
