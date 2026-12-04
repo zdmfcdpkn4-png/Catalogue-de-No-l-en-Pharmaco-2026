@@ -64,6 +64,12 @@
 @keyframes plConf{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r))}}
 .pl-cer.fixe .pl-cer-sc+.pl-cer-sc{margin-top:14px}
 @media (prefers-reduced-motion:reduce){.pl-cer,.pl-cer *{animation:none!important;transition:none!important}}
+/* Plein écran (demande du pharmacien, 4 décembre) : la scène couvre l'écran, au-dessus du menu, sur la seule page Palmarès. */
+.pl-cer.plein{position:fixed;inset:0;z-index:1100;display:flex;flex-direction:column;margin:0;padding:max(18px,env(safe-area-inset-top)) 12px max(18px,env(safe-area-inset-bottom));border:0;border-radius:0;box-shadow:none;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+.pl-cer.plein>.pl-cer-sc,.pl-cer.plein>.pl-cer-b{width:100%;max-width:680px;margin-left:auto;margin-right:auto}
+.pl-cer.plein>.pl-cer-sc:nth-child(2){margin-top:auto}.pl-cer.plein>.pl-cer-b{margin-bottom:auto;padding-top:6px}
+.pl-cer.plein .pl-cer-t span{font-size:.8rem}.pl-cer.plein .pl-cer-t b{font-size:clamp(1.7rem,7vw,2.6rem)}
+html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-cer-on body{overflow:hidden}
 .pl-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 28px;align-items:start;margin-top:18px}
 .pl-duo.solo{grid-template-columns:minmax(0,640px)}
 .pl-h{display:flex;align-items:center;gap:12px}.pl-h>.vt-med{width:46px;height:auto;flex:0 0 auto}
@@ -159,12 +165,18 @@
       }).join("") + "</ol>"
       + '<p class="sr">' + h(ph.titre) + " : " + ph.marches.map((M, k) => (M.length ? ord(k + 1) + ", " + M.map(s => ph.nom(s.x)).join(" et ") + ", " + pts(M[0].v) : "")).filter(Boolean).join(" ; ") + ".</p></div>";
     const confettis = () => '<div class="pl-cer-cf" aria-hidden="true">' + Array.from({ length: 34 }, (_, k) => { const a = (k / 34) * Math.PI * 2, d = 90 + (k * 37) % 110; return '<i style="--c:' + CONF[k % CONF.length] + ";--x:" + Math.round(Math.cos(a) * d * 1.6) + "px;--y:" + Math.round(Math.sin(a) * d - 40) + "px;--r:" + (k * 67 % 360) + 'deg"></i>'; }).join("") + "</div>";
-    function arreter() { if (!cer) return; cer.t.forEach(clearTimeout); cer = null; sceneZ.innerHTML = ""; }
+    function liberer(c) {
+      document.documentElement.classList.remove("pl-cer-on");
+      // Focus rendu à l'élément d'avant ; « Revoir la cérémonie », redessiné entre-temps, est retrouvé dans la page.
+      let a = c && c.avant; if (a && !a.isConnected && a.matches && a.matches('[data-cer="revoir"]')) a = zone.querySelector('[data-cer="revoir"]');
+      if (a && a.isConnected && a !== document.body && a.focus) try { a.focus({ preventScroll: true }); } catch (e) { /* rien */ }
+    }
+    function arreter() { if (!cer) return; const c = cer; cer.t.forEach(clearTimeout); cer = null; sceneZ.innerHTML = ""; liberer(c); }
     function finir() {
       if (!cer) return;
       const el = sceneZ.firstChild; cer.t.forEach(clearTimeout); cer.t = [];
       if (el) el.classList.add("fin");
-      cer.t.push(setTimeout(() => { cer = null; sceneZ.innerHTML = ""; rendre(); }, calme() ? 0 : 450));
+      const c = cer; cer.t.push(setTimeout(() => { cer = null; sceneZ.innerHTML = ""; rendre(); liberer(c); }, calme() ? 0 : 450));
     }
     const calme = () => Boolean(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
     function jouer(P) {
@@ -172,10 +184,13 @@
       if (!P.length) return;
       cer = { t: [] };
       const fixe = calme();
-      sceneZ.innerHTML = '<section class="pl-cer' + (fixe ? " fixe" : " anime") + '" aria-label="Cérémonie de remise des médailles"><div class="pl-cer-fx" aria-hidden="true"></div>'
+      cer.avant = document.activeElement;
+      sceneZ.innerHTML = '<section class="pl-cer plein' + (fixe ? " fixe" : " anime") + '" role="dialog" aria-modal="true" aria-label="Cérémonie de remise des médailles"><div class="pl-cer-fx" aria-hidden="true"></div>'
         + (fixe ? P.map(scene).join("") : scene(P[0], 0)) + (fixe ? "" : confettis())
         + '<p class="pl-cer-b"><button class="go" type="button" data-cer="passer">' + (fixe ? "Fermer" : "Passer") + "</button></p></section>";
       rendre(); // retire « Revoir la cérémonie » le temps de la scène
+      document.documentElement.classList.add("pl-cer-on");
+      const bt = sceneZ.querySelector('[data-cer="passer"]'); if (bt) try { bt.focus({ preventScroll: true }); } catch (e) { /* navigateur ancien */ }
       if (fixe) return;
       const el = sceneZ.firstChild, at = (ms, f) => cer.t.push(setTimeout(f, ms));
       let t = 0;
@@ -275,6 +290,13 @@
     }
 
     zone.addEventListener("toggle", e => { const d = e.target; if (d.matches && d.matches(".pl-mb")) ouvertes[d.open ? "add" : "delete"](+d.dataset.b); }, true);
+    // Plein écran : Échap referme la scène, Tab reste sur son bouton (dialogue modal).
+    document.addEventListener("keydown", e => {
+      if (!cer || !document.documentElement.classList.contains("vt-on")) return;
+      const bt = sceneZ.querySelector('[data-cer="passer"]');
+      if (e.key === "Escape") { e.preventDefault(); finir(); }
+      else if (e.key === "Tab" && bt) { e.preventDefault(); bt.focus(); }
+    });
     zone.addEventListener("click", e => {
       const t = e.target.closest(".pl-tuile"), a = e.target.closest("a[data-vers]");
       if (t) { vue[t.dataset.sec] = t.dataset.e; rendre(); const n = zone.querySelector('.pl-tuile[data-sec="' + t.dataset.sec + '"][data-e="' + t.dataset.e + '"]'); if (n) n.focus(); }
