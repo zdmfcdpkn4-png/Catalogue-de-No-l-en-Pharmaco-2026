@@ -1,7 +1,7 @@
 /* Rappel des gouttes et des portes à ouvrir (demande du pharmacien, 4 décembre). Propre au site, sans dépendance.
    Pour le seul joueur identifié sur l'appareil (PharmacoAcces, enigme.js) qui a encore une porte ouverte jamais lancée :
    - un rouleau de papier sous la citation du jour (.hero .pensee), qui se déroule à l'arrivée : son meeple le traverse en trottinant, et elle liste, jour par
-     jour, ce qu'il lui reste à ouvrir, dans l'ordre : la goutte du sapin d'abord, la porte ensuite. Une étiquette mène à
+     jour, ce qu'il lui reste à ouvrir (détail replié, déroulé par le bouton « Voir le détail »), dans l'ordre : la goutte du sapin d'abord, la porte ensuite. Une étiquette mène à
      la page concernée ;
    - un halo doré qui bat sur les gouttes à ouvrir dans le sapin (elles se balancent) et sur les portes à lancer dans le
      calendrier. Les sélecteurs sont posés dans une feuille de styles : rien n'est écrit dans le sapin ni dans le calendrier,
@@ -25,7 +25,7 @@
 .rp-bas{height:13px;margin-top:-2px;background:linear-gradient(#fffaf0,#efe0bd 30%,#cdb685 65%,#9c8454);box-shadow:0 5px 7px -2px rgba(38,7,109,.45)}
 .rp-pap{display:grid;grid-template-rows:0fr;animation:rpDeroule 1.15s cubic-bezier(.3,1.25,.5,1) .25s forwards}
 .rp-clip{min-height:0;overflow:hidden}
-.rp-in{position:relative;overflow:hidden;padding:9px 13px 40px;border-left:1px solid #cbb37c;border-right:1px solid #cbb37c;
+.rp-in{position:relative;overflow:hidden;padding:9px 13px 50px;border-left:1px solid #cbb37c;border-right:1px solid #cbb37c;
 background:linear-gradient(90deg,rgba(150,110,40,.16),rgba(255,255,255,0) 5%,rgba(255,255,255,0) 95%,rgba(150,110,40,.16)),linear-gradient(180deg,rgba(120,85,25,.2),rgba(255,255,255,0) 14px),linear-gradient(0deg,rgba(120,85,25,.16),rgba(255,255,255,0) 18px),#FFF8E6}
 .rp-in::before{content:"";position:absolute;inset:4px 5px;border:1px solid rgba(190,150,60,.55);pointer-events:none}
 .rp-in::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-45%;width:26%;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.7),rgba(255,255,255,0));transform:skewX(-18deg);animation:rpReflet 6s ease-in-out 1.6s infinite;pointer-events:none}
@@ -45,19 +45,29 @@ background:linear-gradient(90deg,rgba(150,110,40,.16),rgba(255,255,255,0) 5%,rgb
 .rp-c svg{width:10px;height:13px;flex:0 0 auto}
 .rp-c:focus-visible{outline:3px solid #EC7739;outline-offset:3px}
 .rp-l em{font-style:normal;font:600 .58rem/1.2 var(--mono,monospace);letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:5px;border:1px solid #D9571C;color:#B8430F;background:rgba(236,119,57,.12)}
-.rp-pi{position:absolute;left:0;right:0;bottom:0;height:36px;pointer-events:none}
+.rp-pi{position:absolute;left:0;right:0;bottom:0;height:52px;pointer-events:none}
 .rp-m{position:absolute;left:0;bottom:1px;display:flex;align-items:flex-end;gap:4px;animation:rpTrot 16s linear 1.4s infinite backwards}
-.rp-mm{position:relative;display:block;width:27px;height:27px}
-.rp-mm::after{content:"";position:absolute;left:5px;right:5px;bottom:-3px;height:5px;border-radius:50%;background:rgba(60,30,0,.35);filter:blur(1.5px);animation:rpOmbre .42s ease-in-out infinite alternate}
-.rp-mm>span{display:block;width:100%;height:100%;animation:rpSaut .42s ease-in-out infinite alternate;filter:drop-shadow(0 2px 1px rgba(60,30,0,.3))}
+.rp-mm{position:relative;display:block;width:40px;height:40px;perspective:220px}
+.rp-mm::after{content:"";position:absolute;left:3px;right:-3px;bottom:-5px;height:7px;border-radius:50%;background:rgba(60,30,0,.35);filter:blur(1.5px);animation:rpOmbre .42s ease-in-out infinite alternate}
+.rp-mm>span{position:relative;display:block;width:100%;height:100%;border-radius:50%;animation:rpSaut .46s ease-in-out infinite alternate;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55),1px 1px 0 #9a7426,2px 2px 0 #86631f,3px 3px 0 #735319,4px 4px 0 #5f4413,5px 6px 5px rgba(40,20,0,.4)}
+.rp-mm>span::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.8),rgba(255,255,255,0) 36%),radial-gradient(circle at 74% 88%,rgba(20,0,60,.32),rgba(20,0,60,0) 55%);pointer-events:none}
 .rp-m.retour .rp-mm>span{scale:-1 1}
 .rp-m svg,.rp-m img{display:block;width:100%;height:100%}
 .rp-b{margin:0 0 12px;padding:1px 7px 2px;border:1.5px solid #26076D;border-radius:9px 9px 9px 2px;background:#fff;font:800 .62rem/1.2 var(--display,inherit);white-space:nowrap;box-shadow:0 2px 0 rgba(38,7,109,.22)}
 .rp-m.retour{flex-direction:row-reverse;animation-name:rpTrotR}.rp-m.retour .rp-b{border-radius:9px 9px 2px 9px}
+
+.rp-det{display:grid;grid-template-rows:0fr;transition:grid-template-rows .7s cubic-bezier(.3,1.2,.5,1)}
+.rp.ouv .rp-det{grid-template-rows:1fr}
+.rp-dc{min-height:0;overflow:hidden}
+.rp-plus{display:inline-flex;align-items:center;gap:6px;margin:8px 0 0;min-height:32px;padding:3px 12px 4px;border:1.5px solid #26076D;border-radius:999px;background:linear-gradient(#fff,#F6E7B4);color:#26076D;font:800 .78rem/1.1 var(--display,inherit);cursor:pointer;box-shadow:0 2px 0 #b08a2e}
+.rp-plus::after{content:"";width:7px;height:7px;border-right:2px solid;border-bottom:2px solid;transform:translateY(-2px) rotate(45deg);transition:transform .3s}
+.rp.ouv .rp-plus::after{transform:translateY(2px) rotate(225deg)}
+.rp-plus:active{transform:translateY(2px);box-shadow:none}
+.rp-plus:focus-visible{outline:3px solid #EC7739;outline-offset:3px}
 @keyframes rpDeroule{0%{grid-template-rows:0fr}100%{grid-template-rows:1fr}}
 @keyframes rpTrot{0%{left:-150px}100%{left:100%}}
 @keyframes rpTrotR{0%{left:100%}100%{left:-150px}}
-@keyframes rpSaut{0%{transform:translateY(0) rotate(-6deg)}100%{transform:translateY(-6px) rotate(6deg)}}
+@keyframes rpSaut{0%{transform:translateY(0) rotateY(-26deg) rotateZ(-7deg)}100%{transform:translateY(-8px) rotateY(26deg) rotateZ(7deg)}}
 @keyframes rpOmbre{0%{transform:scale(1);opacity:1}100%{transform:scale(.6);opacity:.5}}
 @keyframes rpVent{0%,100%{transform:rotate(-.6deg)}50%{transform:rotate(.6deg)}}
 @keyframes rpReflet{0%,55%{left:-45%}85%,100%{left:125%}}
@@ -66,7 +76,7 @@ background:linear-gradient(90deg,rgba(150,110,40,.16),rgba(255,255,255,0) 5%,rgb
 @keyframes rpHaloG{0%,100%{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #FFC400)}50%{filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 18px #FFC400) drop-shadow(0 0 30px #FF8A1E)}}
 @keyframes rpBalance{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.14)}}
 @keyframes rpCadre{0%,100%{opacity:.45;fill:rgba(255,216,74,.18)}50%{opacity:1;fill:rgba(255,216,74,.6)}}
-@media (prefers-reduced-motion:reduce){.rp-toile,.rp-in::after,.rp-m,.rp-mm>span,.rp-mm::after,.rp-pap{animation:none}.rp-pap{grid-template-rows:1fr}.rp-c{animation-duration:0s}.rp-m{left:auto;right:12px}}
+@media (prefers-reduced-motion:reduce){.rp-toile,.rp-in::after,.rp-m,.rp-mm>span,.rp-mm::after,.rp-pap{animation:none}.rp-det{transition:none}.rp-pap{grid-template-rows:1fr}.rp-c{animation-duration:0s}.rp-m{left:auto;right:12px}}
 @media print{.rp{display:none}}`;
   document.head.append(st, halo);
 
@@ -84,13 +94,21 @@ background:linear-gradient(90deg,rgba(150,110,40,.16),rgba(255,255,255,0) 5%,rgb
   const cacher = () => { halo.textContent = ""; if (bloc) { bloc.hidden = true; bloc.innerHTML = ""; } };
   const occupe = () => Boolean(document.querySelector("#egTime, .eg-ill.jeu"));
 
+  // Replié : le titre et le meeple seulement. Le bouton déroule le détail (posologie, gouttes et portes à ouvrir).
+  let ouvert = false;
+  function plier() {
+    const b = bloc && bloc.querySelector(".rp-plus"), d = bloc && bloc.querySelector(".rp-dc");
+    if (!b || !d) return;
+    bloc.classList.toggle("ouv", ouvert); d.inert = !ouvert;
+    b.setAttribute("aria-expanded", String(ouvert)); b.textContent = ouvert ? "Replier" : "Voir le détail";
+  }
   function montrer(pseudo, L, P, noms, groupe) {
     const ancre = document.querySelector(".hero .pensee");
     if (!ancre) return;
     if (!bloc) {
       bloc = document.createElement("aside");
       bloc.className = "rp"; bloc.setAttribute("aria-label", "Rappel : gouttes et portes à ouvrir");
-      bloc.addEventListener("click", e => { const a = e.target.closest("a[data-rp]"); if (a) setTimeout(() => { const c = document.querySelector(a.dataset.rp); if (c) c.scrollIntoView({ block: "center" }); }, 450); });
+      bloc.addEventListener("click", e => { if (e.target.closest(".rp-plus")) { ouvert = !ouvert; return plier(); } const a = e.target.closest("a[data-rp]"); if (a) setTimeout(() => { const c = document.querySelector(a.dataset.rp); if (c) c.scrollIntoView({ block: "center" }); }, 450); });
     }
     if (ancre.nextElementSibling !== bloc) ancre.after(bloc);
     const oublis = L.filter(x => x.vieux), n = L.length, id = P && Array.isArray(P.a) ? { avatar: P.a, brigade: P.b } : null;
@@ -106,13 +124,16 @@ background:linear-gradient(90deg,rgba(150,110,40,.16),rgba(255,255,255,0) 5%,rgb
       tourB = 0;
       bloc.innerHTML = '<div class="rp-toile"><div class="rp-rod" aria-hidden="true"></div><div class="rp-pap"><div class="rp-clip"><div class="rp-in">'
         + '<div class="rp-tete"><span class="rp-tamp" aria-hidden="true">Rappel<br>de prise</span><p class="rp-t">' + h(T[de % T.length]) + "</p></div>"
+        + '<div class="rp-det"><div class="rp-dc" id="rpDet">'
         + '<p class="rp-br" hidden></p>'
         + '<p class="rp-s">Posologie : <b>la goutte du sapin d\'abord</b>, <b>la porte ensuite</b>' + (oublis.length ? ", en commençant par la plus ancienne" : "") + ". " + (n > 1 ? "Il vous en reste " + n + "." : "") + "</p>"
         + '<ul class="rp-l">' + L.map(x => "<li><b>Le " + x.n + (x.n === 1 ? "er" : "") + "</b>"
           + (x.goutte ? '<a class="rp-c g" href="#sapin" data-rp=\'#avTree [data-d="' + x.n + '"]\'>' + GOUTTE + "Goutte " + x.n + '</a><i aria-hidden="true">puis</i>' : "")
           + '<a class="rp-c p" href="#pharmacogames" data-rp=\'#egGrid [data-n="' + x.n + '"]\'>' + PORTE + "Porte " + x.n + "</a>"
-          + (x.vieux ? "<em>oubliée" + (x.ferme ? ", ferme le " + h(x.ferme) + " au soir" : "") + "</em>" : "") + "</li>").join("") + "</ul>"
+          + (x.vieux ? "<em>oubliée" + (x.ferme ? ", ferme le " + h(x.ferme) + " au soir" : "") + "</em>" : "") + "</li>").join("") + "</ul></div></div>"
+        + '<button type="button" class="rp-plus" aria-controls="rpDet"></button>'
         + '<div class="rp-pi" aria-hidden="true"><div class="rp-m"><span class="rp-mm"><span></span></span><span class="rp-b">' + h(bulles[0]) + '</span></div></div></div></div></div><div class="rp-bas" aria-hidden="true"></div></div>';
+      plier();
       // À chaque traversée, le meeple fait demi-tour et change de réplique.
       const m = bloc.querySelector(".rp-m");
       m.addEventListener("animationiteration", e => { if (e.target !== m) return; tourB++; m.classList.toggle("retour"); m.querySelector(".rp-b").textContent = bulles[tourB % bulles.length]; });

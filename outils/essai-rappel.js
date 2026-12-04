@@ -49,6 +49,10 @@ const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { co
     const page = await ctx.newPage(); const errs = [];
     page.on('pageerror', e => errs.push(String(e)));
     await page.goto(base + '/?ouverture=non'); await page.waitForTimeout(3500);
+    ok(await page.evaluate(() => { const d = document.querySelector('.rp-dc'), b = document.querySelector('.rp-plus'); return d && d.inert && d.getBoundingClientRect().height < 5 && b && b.getAttribute('aria-expanded') === 'false' && document.querySelector('.rp-t').getBoundingClientRect().height > 10; }), nom + ' : rouleau replié sur le titre, détail fermé');
+    await page.screenshot({ path: path.join(outDir, nom + '-0-replie.png') });
+    await page.evaluate(() => document.querySelector('.rp-plus').click()); await page.waitForTimeout(1100);
+    ok(await page.evaluate(() => { const d = document.querySelector('.rp-dc'); return !d.inert && d.getBoundingClientRect().height > 60 && document.querySelector('.rp-plus').getAttribute('aria-expanded') === 'true'; }), nom + ' : « Voir le détail » déroule la liste');
     const t = await page.locator('.rp').innerText().catch(() => '');
     console.log(nom, JSON.stringify(t));
     ok(/Camille/.test(t) && /reste 3/.test(t), nom + ' : banderole au nom du joueur, trois portes en attente');
