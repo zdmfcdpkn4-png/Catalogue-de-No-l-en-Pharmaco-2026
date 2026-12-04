@@ -38,9 +38,9 @@
 @keyframes rpSaut{0%{transform:translateY(0) rotate(-5deg)}100%{transform:translateY(-6px) rotate(5deg)}}
 @keyframes rpBat{0%,100%{box-shadow:2px 2px 0 rgba(38,7,109,.35),0 0 0 0 rgba(236,119,57,0)}50%{box-shadow:2px 2px 0 rgba(38,7,109,.35),0 0 0 5px rgba(236,119,57,.5)}}
 @keyframes rpHaloP{0%,100%{filter:drop-shadow(0 0 2px #FFD84A) drop-shadow(2px 3px 0 rgba(38,7,109,.28))}50%{filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 14px #FFC400) drop-shadow(0 0 22px #FF9D2E)}}
-@keyframes rpHaloG{0%,100%{filter:drop-shadow(0 0 2px #FFD84A)}50%{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 12px #FFC400)}}
-@keyframes rpBalance{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
-@keyframes rpCadre{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes rpHaloG{0%,100%{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #FFC400)}50%{filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 18px #FFC400) drop-shadow(0 0 30px #FF8A1E)}}
+@keyframes rpBalance{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.14)}}
+@keyframes rpCadre{0%,100%{opacity:.45;fill:rgba(255,216,74,.18)}50%{opacity:1;fill:rgba(255,216,74,.6)}}
 @media (prefers-reduced-motion:reduce){.rp-c,.rp-m,.rp-m>span:first-child{animation:none}.rp-m{left:auto;right:10px}}
 @media print{.rp{display:none}}`;
   document.head.append(st, halo);
@@ -90,8 +90,8 @@
     // Halos : gouttes à ouvrir (elles se balancent), portes à lancer.
     const g = L.filter(x => x.goutte).map(x => x.n), calme = matchMedia("(prefers-reduced-motion:reduce)").matches;
     const sg = suf => g.map(n => '#avTree .dp[data-d="' + n + '"]' + suf).join(","), sp = suf => L.map(x => '#egGrid .eg-cell[data-n="' + x.n + '"]' + suf).join(",");
-    halo.textContent = (g.length ? sg(":not(.pop):not(.shake) .lift") + "{transform-origin:50% 0;animation:" + (calme ? "none" : "rpBalance 1.5s ease-in-out infinite,rpHaloG 1.5s ease-in-out infinite") + ";filter:drop-shadow(0 0 5px #FFC400)}"
-      + sg(" .fr") + "{opacity:1;stroke:#EC7739;stroke-width:4;animation:" + (calme ? "none" : "rpCadre 1.5s ease-in-out infinite") + "}" : "")
+    halo.textContent = (g.length ? sg(":not(.pop):not(.shake) .lift") + "{transform-origin:50% 0;animation:" + (calme ? "none" : "rpBalance 1.5s ease-in-out infinite,rpHaloG 1.5s ease-in-out infinite") + ";filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 14px #FFC400)}"
+      + sg(" .fr") + "{opacity:1;stroke:#FFD21F;stroke-width:5;stroke-dasharray:none;fill:rgba(255,216,74,.4);animation:" + (calme ? "none" : "rpCadre 1.5s ease-in-out infinite") + "}" : "")
       + sp(" .eg-door") + "{animation:" + (calme ? "none" : "rpHaloP 1.3s ease-in-out infinite") + ";filter:drop-shadow(0 0 8px #FFC400) drop-shadow(2px 3px 0 rgba(38,7,109,.28))}";
   }
 
