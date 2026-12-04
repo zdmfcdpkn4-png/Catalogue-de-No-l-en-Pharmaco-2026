@@ -411,6 +411,10 @@ button.enq-v{cursor:zoom-in}
       const finale = e.k > 21 && !e.quete;
       let s = '<li class="enq-e" data-k="' + e.k + '"><h5><small>' + (e.quete ? (e.saisie === "trio" ? "Hypothèse finale" : "Quête secondaire") + (e.etat !== "close" && dateDe(e.ferme) ? " · jusqu'au " + dateDe(e.ferme) : "") : (finale ? "Dénouement" : "Énigme " + e.k) + (dateDe(e.jour) ? " · " + dateDe(e.jour) : "")) + "</small>" + fr(e.titre || "") + "</h5>";
       if (e.enonce) s += "<p>" + nl(e.enonce) + "</p>";
+      // Règle rappelée sur les énigmes dont les propositions sont des cartes de l'album, hors dénouement (demande du
+      // pharmacien, 4 décembre) : la bonne réponse y désigne la carte mise hors de cause. Le 25, c'est l'inverse : on accuse.
+      if (e.etat !== "close" && !e.quete && !finale && Array.isArray(e.options) && e.options.length && e.options.every(o => (Q.fiches || []).some(f => f.nom === String(o).trim())))
+        s += '<p class="enq-next">Les propositions sont des cartes de l\'album : la bonne réponse désigne une carte hors de cause.</p>';
       if (e.quete && e.etat !== "close" && (e.pts || e.prime)) s += '<p class="enq-bar">' + (e.pts ? pl(e.pts, "point", "points") + " pour une hypothèse juste" + (e.prime ? ", plus " + e.prime + (solo() ? " au premier joueur juste" : " à la première brigade juste") : "") : e.prime + (solo() ? " points au premier joueur juste" : " points à la première brigade juste")) + ".</p>";
       if (e.etat !== "close") s += de(e);
       if (e.etat === "close") {
