@@ -3,11 +3,12 @@
 // par classement ; brigades puis joueurs, marches 3, 2, 1, médailles posées ; ex aequo sur la même marche ; « Passer »,
 // « Revoir la cérémonie » ; nouveau classement : nouvelle lecture ; groupe restreint : joueurs seulement ; mouvement réduit :
 // podiums posés, sans animation ; plein écran (couvre l'écran et le menu, défilement bloqué, focus sur « Passer », Échap,
-// rien sur une autre page) ; aucun appel serveur de plus. Codes et noms factices.
+// rien sur une autre page) ; fanfare coupée par défaut et non chargée, bouton « Son » (lecture calée sur la scène, choix gardé,
+// reprise avec « Revoir », silence à la fermeture et sur une autre page) ; aucun appel serveur de plus. Codes et noms factices.
 // node outils/essai-palmares-ceremonie.js [racine] [captures]
 const path = require('path'), fs = require('fs'), http = require('http'), R = process.argv[2] || path.join(__dirname, '..'), OUT = process.argv[3] || require('os').tmpdir();
 const { post, mag, le, h } = require(path.join(R, 'outils/essai-palmares-serveur.js')); const { chromium } = require('playwright');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg' };
 const pseudos = ['Pipette', 'Dr Flacon', 'Capsule', 'Sirop', 'Gélule', 'Bécher', 'Ampoule', 'Mortier', 'Pilulier', 'Spatule'];
 let clos = 0, groupe = false, appels = 0;
 function enigme(b) {
@@ -25,7 +26,10 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
     if (u === '/api/votes') return h({ method: q.method, body: b }, res); if (b.code !== 'equipe') return res.status(401).json({ error: 'code' }); res.status(200).json(enigme(b)); }); return; }
   if (u.startsWith('/api/')) { s.writeHead(404); return s.end(); }
   const f = path.join(R, u === '/' ? 'index.html' : u); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); }
-  s.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s); });
+  // Requêtes partielles (comme l'hébergeur) : le lecteur audio peut se placer dans la fanfare.
+  const ty = TYPES[path.extname(f)] || 'application/octet-stream', taille = fs.statSync(f).size, m = /^bytes=(\d*)-(\d*)$/.exec(q.headers.range || '');
+  if (m) { const de = m[1] ? +m[1] : taille - +m[2], a = m[1] && m[2] ? Math.min(+m[2], taille - 1) : taille - 1; s.writeHead(206, { 'content-type': ty, 'accept-ranges': 'bytes', 'content-range': 'bytes ' + de + '-' + a + '/' + taille, 'content-length': a - de + 1 }); return fs.createReadStream(f, { start: de, end: a }).pipe(s); }
+  s.writeHead(200, { 'content-type': ty, 'accept-ranges': 'bytes', 'content-length': taille }); fs.createReadStream(f).pipe(s); });
 (async () => {
   mag.set('participants.json', { d: JSON.stringify({ noms: ['Alice', 'Bruno'] }), e: '"p"' }); le('2026-12-09T10:00:00+01:00');
   await new Promise(r => srv.listen(0, r)); const base = 'http://127.0.0.1:' + srv.address().port, b = await chromium.launch(), err = []; let n = 0;
@@ -34,6 +38,7 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
   const entrer = async p => { await p.waitForSelector('#vtGate:not([hidden]), #plJ'); if (await p.$('#vtGate:not([hidden])')) { await p.fill('#vtCode', 'equipe'); await p.click('#vtGate button'); } await p.waitForSelector('#plJ'); };
   for (const [nom, vp] of [['ordi', { width: 1280, height: 900 }], ['tel', { width: 390, height: 844 }]]) {
     const ctx = await b.newContext({ viewport: vp, deviceScaleFactor: 2, reducedMotion: 'no-preference' }), p = await ctx.newPage(); p.on('pageerror', e => err.push(nom + ' ' + e.message));
+    let sons = 0; p.on('request', r => { if (/ceremonie-medailles\.mp3/.test(r.url())) sons++; });
     await p.goto(base + '/?ouverture=non'); await p.evaluate(() => localStorage.setItem('pharmacotechnie-enigme-2026', JSON.stringify({ code: 'equipe', prenom: 'Pipette' })));
     // Avant la première clôture : rien.
     clos = 0; groupe = false;
@@ -53,6 +58,12 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
       return { cadre: Math.round(r.left) === 0 && Math.round(r.top) === 0 && Math.round(r.width) === innerWidth && Math.round(r.height) === innerHeight, dessus: c.contains(x) && c.contains(y), dialogue: c.getAttribute('role') === 'dialog' && c.getAttribute('aria-modal') === 'true', focus: document.activeElement === c.querySelector('[data-cer="passer"]'), bloque: document.documentElement.classList.contains('pl-cer-on'), y: scrollY }; });
     await p.mouse.move(vp.width / 2, vp.height / 2); await p.mouse.wheel(0, 700); await p.waitForTimeout(250);
     t(plein.cadre && plein.dessus && plein.dialogue && plein.focus && plein.bloque && await p.evaluate(() => scrollY) === plein.y, nom + ' : plein écran, au-dessus du menu, page immobile, focus sur « Passer » (' + JSON.stringify(plein) + ')');
+    // Fanfare : coupée par défaut et non chargée ; « Son » la lance, calée sur l'avancée de la scène, et le choix est gardé.
+    t(await p.getAttribute('[data-cer="son"]', 'aria-pressed') === 'false' && sons === 0 && await p.evaluate(() => document.querySelector('.pl-cer .pl-son-a').paused), nom + ' : fanfare coupée par défaut, fichier non chargé');
+    await p.click('[data-cer="son"]');
+    const lu = await p.waitForFunction(() => { const a = document.querySelector('.pl-cer .pl-son-a'); return a && !a.paused && a.currentTime > 0.2 ? a.currentTime : false; }, null, { timeout: 5000 }).then(h => h.jsonValue()).catch(() => 0);
+    const ecoule = (Date.now() - t0) / 1000;
+    t(lu && Math.abs(lu - ecoule) < 1.2 && await p.getAttribute('[data-cer="son"]', 'aria-pressed') === 'true' && sons > 0 && await p.evaluate(() => localStorage.getItem('pm-ceremonie-son')) === '1', nom + ' : « Son » lance la fanfare au point de la scène (' + Number(lu).toFixed(1) + ' s pour ' + ecoule.toFixed(1) + ' s), choix gardé');
     await p.waitForFunction(() => /Les joueurs/.test((document.querySelector('.pl-cer-t b') || {}).textContent || ''), null, { timeout: 8000 });
     await p.waitForSelector('.pl-cer .vt-step.s1 .vt-med.pose'); await p.waitForTimeout(600);
     t(await p.locator('.pl-cer .vt-step.s1 ul li').count() === 2 && !(await p.locator('.pl-cer .vt-step.s2 ul li').count()) && !(await p.$('.pl-cer .vt-step.s2 .vt-med')), nom + ' : joueurs ex aequo sur la même marche, marche 2 vide et sans médaille');
@@ -67,15 +78,25 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
     t(!(await p.$('.pl-cer')), nom + ' : même classement, pas de nouvelle lecture automatique');
     // Revoir, puis Passer.
     await p.click('.pl-revoir'); await p.waitForSelector('.pl-cer.anime'); t(!(await p.$('.pl-revoir')), nom + ' : « Revoir » rejoue la scène');
+    t(await p.waitForFunction(() => { const a = document.querySelector('.pl-cer .pl-son-a'); return a && !a.paused; }, null, { timeout: 4000 }).then(() => true).catch(() => false) && await p.getAttribute('[data-cer="son"]', 'aria-pressed') === 'true', nom + ' : son gardé, la fanfare repart avec « Revoir »');
+    const fanfare = await p.$('.pl-cer .pl-son-a');
     await p.keyboard.press('Escape'); await p.waitForSelector('.pl-cer', { state: 'detached', timeout: 2000 }).catch(() => {});
+    t(await fanfare.evaluate(a => a.paused), nom + ' : la fanfare se tait à la fermeture');
     t(!(await p.$('.pl-cer')) && !(await p.evaluate(() => document.documentElement.classList.contains('pl-cer-on'))) && await p.evaluate(() => document.activeElement && document.activeElement.classList.contains('pl-revoir')), nom + ' : Échap referme la scène, défilement et focus rendus');
     // Changement de page pendant la scène : rien ne reste par-dessus l'autre page, qui défile.
-    await p.click('.pl-revoir'); await p.waitForSelector('.pl-cer.anime'); await p.evaluate(() => { location.hash = '#avent'; }); await p.waitForTimeout(300);
+    await p.click('.pl-revoir'); await p.waitForSelector('.pl-cer.anime'); await p.waitForFunction(() => !document.querySelector('.pl-cer .pl-son-a').paused, null, { timeout: 4000 }).catch(() => {});
+    await p.evaluate(() => { location.hash = '#avent'; }); await p.waitForTimeout(300);
+    t(await p.evaluate(() => { const a = document.querySelector('.pl-cer .pl-son-a'); return !a || a.paused; }), nom + ' : la fanfare se tait sur une autre page');
     t(await p.evaluate(() => { const c = document.querySelector('.pl-cer'); return (!c || getComputedStyle(c).display === 'none') && getComputedStyle(document.documentElement).overflowY !== 'hidden'; }), nom + ' : une autre page ouverte pendant la scène reste visible et défile');
     await p.evaluate(() => { location.hash = '#vote'; }); await p.waitForSelector('.pl-cer', { state: 'detached', timeout: 12000 }).catch(() => {}); await p.waitForSelector('.pl-revoir');
     await p.click('.pl-revoir'); await p.waitForSelector('.pl-cer.anime');
     await p.click('[data-cer="passer"]'); await p.waitForSelector('.pl-cer', { state: 'detached', timeout: 2000 }).catch(() => {});
     t(!(await p.$('.pl-cer')) && await p.$('.pl-revoir') !== null, nom + ' : « Passer » arrête aussitôt la scène');
+    // « Son » une seconde fois : la fanfare se coupe, le choix est gardé.
+    await p.click('.pl-revoir'); await p.waitForSelector('.pl-cer.anime'); await p.waitForFunction(() => !document.querySelector('.pl-cer .pl-son-a').paused, null, { timeout: 4000 }).catch(() => {});
+    await p.click('[data-cer="son"]');
+    t(await p.evaluate(() => document.querySelector('.pl-cer .pl-son-a').paused) && await p.getAttribute('[data-cer="son"]', 'aria-pressed') === 'false' && await p.evaluate(() => localStorage.getItem('pm-ceremonie-son')) === '0', nom + ' : « Son » coupe la fanfare, choix gardé');
+    await p.click('[data-cer="passer"]'); await p.waitForSelector('.pl-cer', { state: 'detached', timeout: 2000 }).catch(() => {});
     // Nouveau classement : nouvelle lecture.
     clos = 4; await p.reload(); await p.waitForSelector('.pl-cer.anime', { timeout: 5000 }).catch(() => {});
     t(await p.$('.pl-cer') !== null, nom + ' : nouveau classement, nouvelle cérémonie'); await p.click('[data-cer="passer"]').catch(() => {});
