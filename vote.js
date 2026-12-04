@@ -20,7 +20,7 @@
   let votes = [], aConfirmer = "", sec, ferme = "", clos = false;
   // Sans code d'équipe : le décompte public des jeux (ni prénom ni bulletin). La page en refait des voix anonymes, que le
   // rendu compte comme les autres ; `anonyme` retire alors tout ce qui nomme un votant, `bulletins` garde leur nombre.
-  let anonyme = false, bulletins = 0, hier = null; // hier : les bulletins tels qu'à minuit (évolution depuis la veille)
+  let anonyme = false, bulletins = 0, hier = null; const catOuv = new Set(); // catOuv : tiroirs « Toutes les voix » ouverts // hier : les bulletins tels qu'à minuit (évolution depuis la veille)
   async function lirePublic() {
     let r;
     try { r = await call({ public: true }); } catch (e) { r = { status: 0, j: {} }; }
@@ -245,6 +245,24 @@
 .vt-formes ol{margin:4px 0 0;padding-left:20px}
 .vt-formes ol li{padding:0;border:0;border-radius:0;background:none;overflow-wrap:anywhere}
 .vt-formes ol span{margin-left:6px}
+/* Tiroir « Toutes les voix » d'une catégorie (proposition A retenue par le pharmacien, 4 décembre). */
+.vt-formes .vt-tg{display:flex;align-items:center;gap:6px;min-height:32px;margin:8px auto 0;padding:3px 12px;border:2px solid var(--line);border-radius:999px;background:var(--foil-a);color:var(--on-surface);font:600 .74rem var(--mono);cursor:pointer}
+.vt-tg svg{width:11px;height:8px;transition:transform .35s}.vt-tg[aria-expanded="true"]{background:var(--mu)}.vt-tg[aria-expanded="true"] svg{transform:rotate(180deg)}
+.vt-tg:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.vt-tir{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s cubic-bezier(.2,.9,.3,1)}.vt-tir.ouvert{grid-template-rows:1fr}
+.vt-tir>div{overflow:hidden;visibility:hidden;transition:visibility 0s .45s}.vt-tir.ouvert>div{visibility:visible;transition-delay:0s}
+.vt-formes .vt-tl{display:grid;gap:7px;margin:8px 0 0;padding:8px 0 0;list-style:none;border-top:2px dashed var(--li);text-align:left}
+.vt-tl li{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto;gap:2px 8px;align-items:center;font-size:.86rem}
+.vt-tl i{grid-row:1/3;font:800 .9rem var(--display);font-style:normal;font-variant-numeric:tabular-nums}
+.vt-tl .vt-tn{min-width:0;overflow-wrap:anywhere}.vt-tl .vt-tn b{font-weight:800}.vt-tl .vt-tn .vt-evo{margin-left:6px;vertical-align:-3px}
+.vt-tl small{display:block;font:600 .7rem var(--mono);color:var(--muted)}
+.vt-tl .vt-tb{grid-column:2/4;position:relative;height:8px;border-radius:999px;background:var(--foil-a);box-shadow:inset 0 2px 2px rgba(38,7,109,.2);overflow:hidden}
+.vt-tl .vt-tb u{position:absolute;inset:0 auto 0 0;border-radius:999px;background:var(--or);transform-origin:left;transition:transform .7s cubic-bezier(.2,.9,.3,1)}
+.vt-tl .r1 .vt-tb u{background:#F2C230}.vt-tl .r2 .vt-tb u{background:#B9B6C8}.vt-tl .r3 .vt-tb u{background:#D98B4E}
+.vt-tir.ferme .vt-tb u{transform:scaleX(0)}
+.vt-tl .vt-tv{font:600 .74rem var(--mono);white-space:nowrap}
+.vt-formes .vt-tl li{padding:0;background:none;border:0;border-radius:0;box-shadow:none}.vt-formes .vt-tl .vt-tn{font:600 .9rem/1.2 var(--display)}.vt-formes .vt-tl .vt-tn b{display:inline;margin:0;font:800 .9rem/1.2 var(--display)}
+.vt-formes .vt-tl small{font:600 .7rem var(--mono);letter-spacing:0;text-transform:none}.vt-formes .vt-tl .vt-tv{font:600 .74rem var(--mono)}
 .vt-mine{margin:10px 0 0;padding:8px 11px;background:var(--mu);border:2.5px solid var(--line);border-radius:12px;font-size:.92rem}
 .vt-msg{margin:12px 0 0;font-size:.92rem;font-weight:800}
 .vt-msg:empty{display:none}
@@ -351,7 +369,7 @@
 @media(max-width:860px){.vt-body{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:400px){.vt-formes{grid-template-columns:minmax(0,1fr)}.vt-pod{padding-left:2px;padding-right:2px}.vt-step img{width:60px;height:60px}.s1 img{width:76px;height:76px}.vt-step li b{font-size:.8rem}.vt-socle .vt-med{width:50px}.s1 .vt-socle .vt-med{width:60px}}
 @media print{.vt-fb,.vt-fp{display:none}}
-@media (prefers-reduced-motion:reduce){.vt-hit{animation:none}.vt-evo svg{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.vt-hit{animation:none}.vt-evo svg{animation:none!important}.vt-tir,.vt-tir *,.vt-tg svg{transition:none!important}}
 /* Soirée de gala (demande du pharmacien, 1er décembre) : fond propre à la page Palmarès, posé par-dessus le fond du site
    (classe vt-on sur <html> tant que #vote est affiché) : violet nuit, faisceaux de projecteurs dorés, confettis et
    paillettes fixes, reflet doré au sol. Décor seul ; les paillettes scintillent, sauf en mouvement réduit. */
@@ -485,6 +503,13 @@ html.vt-on .pm a:not([aria-current="page"]) b,html.vt-on .pm small{color:#FFF6DC
     cases().forEach(c => c.addEventListener("change", () => { if (c.checked) cases().forEach(x => { if (x !== c) x.checked = false; }); reset(); }));
     sec.addEventListener("vt-accorder", accorder);
     q("#vtRefresh").addEventListener("click", () => load());
+    q("#vtFormes").addEventListener("click", e => {
+      const b = e.target.closest(".vt-tg"); if (!b) return;
+      const k = b.dataset.cat, tir = q("#vtc-" + k), on = !catOuv.has(k);
+      catOuv[on ? "add" : "delete"](k); b.setAttribute("aria-expanded", String(on)); if (!tir) return;
+      tir.classList.toggle("ouvert", on);
+      if (on && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) { tir.classList.add("ferme"); void tir.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(() => tir.classList.remove("ferme"))); }
+    });
     window.addEventListener("hashchange", view);
     window.addEventListener("pharmaco-groupe", () => { if (!sec.hidden) { q("#vtNom").innerHTML = ""; reset(); say("#vtMsg", "", ""); load(); } });
     view();
@@ -563,19 +588,26 @@ html.vt-on .pm a:not([aria-current="page"]) b,html.vt-on .pm small{color:#FFF6DC
 
     // La Hype par catégorie : les voix de catégorie des bulletins, comptées à part de la voix générale. Égalité en tête :
     // ex aequo. Le classement complet de la catégorie se déplie sous son lauréat.
+    // Tiroir de chaque catégorie : tous ses jeux, leurs voix, leurs plus grandes Hype et leur évolution depuis hier.
+    const tiroirCat = (k, L, RK) => {
+      const ouv = catOuv.has(k), tot = L.reduce((t, r) => t + r[1], 0), hy = g => (par.get(g) || []).length;
+      return '<button type="button" class="vt-tg" data-cat="' + k + '" aria-expanded="' + ouv + '" aria-controls="vtc-' + k + '">Toutes les voix (' + tot + ')<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M2 2l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>'
+        + '<div class="vt-tir' + (ouv ? " ouvert" : "") + '" id="vtc-' + k + '"><div><ul class="vt-tl">' + L.map(r => '<li class="r' + r.rg + '"><i><span class="sr">Rang </span>' + r.rg + '</i><span class="vt-tn"><b>' + h(r[0]) + "</b>" + evoDe(RK, r[0], r.rg)
+          + (hy(r[0]) ? "<small>dont " + hy(r[0]) + (hy(r[0]) > 1 ? " plus grandes Hype" : " plus grande Hype") + "</small>" : "") + '</span><span class="vt-tv">' + voix(r[1]) + '</span><span class="vt-tb" aria-hidden="true"><u style="width:' + r[1] / L[0][1] * 100 + '%"></u></span></li>').join("") + "</ul></div></div>";
+    };
     q("#vtFormes").innerHTML = KS.map(k => {
       const n = new Map();
       votes.forEach(v => { const g = voixCat(v, k); if (g) n.set(g, (n.get(g) || 0) + 1); });
       const L = [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr"));
       let rg = 0;
       L.forEach((r, i) => { if (!i || r[1] !== L[i - 1][1]) rg = i + 1; r.rg = rg; });
-      const P = [1, 2, 3].map(m => L.filter(r => r.rg === m)), vus = P.reduce((t, S) => t + S.length, 0), RK = H ? rangsDe(H, v => voixCat(v, k)) : null;
+      const P = [1, 2, 3].map(m => L.filter(r => r.rg === m)), RK = H ? rangsDe(H, v => voixCat(v, k)) : null;
       const jaq = r => { const g = BY.get(r[0]); return g ? '<img src="img/' + h(g.img) + '" alt="" title="' + h(r[0]) + '" loading="lazy">' : ""; };
       return "<li" + (L.length ? "" : ' class="vide"') + "><small>" + h(CATS[k].n + " · " + CATS[k].f) + "</small>"
         + (!L.length ? "<b>Pas encore de voix</b><span>à vous de doser</span>"
           : '<ol class="vt-mini" aria-hidden="true">' + P.map((S, i) => '<li class="s' + (i + 1) + (S.length ? "" : " nul") + '"><span class="vt-mj">' + S.slice(0, 2).map(jaq).join("") + (S.length > 2 ? "<em>+" + (S.length - 2) + "</em>" : "") + '</span><span class="vt-mb">' + med(i + 1) + "</span></li>").join("") + "</ol>"
             + '<ol class="vt-mrk" aria-label="' + h("Podium " + CATS[k].n) + '">' + P.map((S, i) => !S.length ? "" : '<li class="r' + (i + 1) + '"><i><span class="sr">Rang </span>' + (i + 1) + "</i><b>" + (S.length <= 2 ? S.map(r => h(r[0]) + evoDe(RK, r[0], r.rg)).join(" et ") : S.length + " jeux à égalité") + "</b><span>" + voix(S[0][1]) + (S.length > 1 ? S.length === 2 ? " chacun, ex\u00a0aequo" : " chacun" : "") + "</span></li>").join("") + "</ol>"
-            + (L.length > vus || P.some(S => S.length > 2) ? "<details><summary>Le classement</summary><ol>" + L.map(r => "<li>" + h(r[0]) + "<span>" + voix(r[1]) + "</span>" + evoDe(RK, r[0], r.rg) + "</li>").join("") + "</ol></details>" : "")) + "</li>";
+            + tiroirCat(k, L, RK)) + "</li>";
     }).join("");
 
     // Détail des voix : les jeux du podium et ceux qui ont au moins deux voix. Les autres sont regroupés en dessous.
