@@ -25,6 +25,10 @@
    appareil (localStorage) : arrivée des cartes reçues à la première vue du classeur, coup de tampon sur une carte
    nouvellement éliminée ; aucune avec prefers-reduced-motion. Le jour courant vient de
    `enquete.jour`, sinon de l'option `jour()`, sinon du jour de la dernière énigme ouverte ou close.
+   Mode individuel (`enquete.solo`, groupe restreint) : chaque joueur est sa propre équipe. La page ne parle alors ni de
+   brigade, ni de majorité, ni de concertation : formules à la deuxième personne, primes « au premier joueur juste », pas de
+   classement des brigades, pas de décompte des tampons (ce sont les siens). La notice en BD reste montrée telle quelle,
+   avec ses mots de brigade (décision du pharmacien, 30 novembre). Rien ne change hors de ce mode.
    Dé d'aide : `de` (1 à 6) sur une énigme, le même pour toute la brigade ; à 3 ou plus, `aide: {forme, texte, cle}`.
    Formes : clair, miroir (retourné ici par CSS), envers, morse (table repliable), decalage (`cle` rangs) ; toute autre
    forme s'affiche telle quelle.
@@ -33,6 +37,13 @@
    dans un volet aux classes de la notice des Pharmacogames (`.eg-notice`, `.eg-bd`, stylées par enigme.js). Le volet est
    déplié à chaque ouverture du bloc et aucun script ne le replie : seul le joueur le fait, et son choix tient tant que
    le bloc reste affiché. Ses textes disent la règle du jeu, jamais le contenu de l'enquête.
+   Générique (audio/generique-enquete.mp3) : à la dernière image du film d'ouverture ou du film de clôture, un mini-lecteur
+   flottant en bas de l'écran lance la chanson (lecture, pause, fermer). Le fichier n'est demandé qu'à ce moment-là. Si le
+   navigateur refuse la lecture, le lecteur s'affiche quand même, son bouton de lecture mis en avant. À cette dernière
+   image le film quitte le plein écran, pour que le lecteur se voie ; la chanson finie, le lecteur se ferme seul. Il reste en place
+   quand le joueur ferme le film ou change de page ; il se met en pause et s'efface pendant une partie ou une question au
+   chrono (repérées dans la page : `#egTime`, `.eg-ill.jeu`), puis revient, en pause. La musique d'ambiance se tait tant
+   qu'il joue. Un film interrompu avant la fin ne déclenche rien ; sans la chanson, rien ne change. Un seul lecteur par page.
    Révélation décalée : à la clôture, sans `revelation` mais avec `attente` (date), la page annonce « Révélation le … ».
 
    window.PharmacoEnquete.monter(element, {
@@ -108,6 +119,10 @@
 .enq-rev{padding:8px 10px;border:2px dashed var(--eq-encre);border-radius:8px;background:#fff}
 .enq-rev b{display:block;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase}
 .enq-next{margin:10px 0 0;font-size:.9rem;opacity:.9}
+.enq-prec{margin:12px 0 0;padding:8px 11px 9px;border:2px solid #E0A21A;border-radius:10px;background:#FFF3C2;color:#3A2500;font-size:.92rem;font-weight:700;line-height:1.35;animation:enqPrec 1.8s ease-in-out infinite}
+.enq-prec b{display:inline-block;margin-right:7px;padding:1px 7px 2px;border-radius:6px;background:#C2321C;color:#fff;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;vertical-align:1px}
+@keyframes enqPrec{0%,100%{box-shadow:0 0 0 0 rgba(255,196,0,0),0 0 6px 1px rgba(255,196,0,.5)}50%{box-shadow:0 0 0 4px rgba(255,196,0,.4),0 0 16px 5px rgba(255,170,0,.85)}}
+@media (prefers-reduced-motion:reduce){.enq-prec{animation:none;box-shadow:0 0 0 3px rgba(255,196,0,.45)}}
 .enq-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
 .enq-cols h5{margin:0 0 6px;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--eq-laiton)}
 .enq-cols ul{display:grid;gap:4px;margin:0;padding:0;list-style:none}
@@ -194,6 +209,16 @@ button.enq-v{cursor:zoom-in}
 .enq-tpz{width:min(100%,440px);margin:10px auto 0}
 .enq-tpz p{margin:8px 0 0}
 .enq-tpt{font-weight:800}
+.enq-tpc{margin:14px 0 0;padding:12px 12px 14px;border:2px solid #C9A24B;border-radius:14px;background:rgba(201,162,75,.14)}
+.enq-tpc .enq-tpt{margin:0;font-size:1.1rem;color:#F6D98A}
+.enq-tpc .enq-tpb{gap:10px;margin:10px 0 0}
+.enq-tpc .enq-act{flex:1 1 140px;min-height:54px;padding:8px 12px;border-width:3px;border-radius:12px;font-size:1.05rem;box-shadow:0 4px 0 rgba(0,0,0,.45)}
+.enq-tpc .enq-act.th{background:rgba(46,125,91,.3);border-color:#8FD3A9;color:#DFF5E7}
+.enq-tpc .enq-act.tc{background:rgba(123,63,160,.32);border-color:#D4B0E8;color:#F1E3FA}
+.enq-tpc .enq-act.th[aria-pressed="true"]{background:#2E7D5B;color:#fff;box-shadow:0 0 0 3px #fff,0 4px 0 rgba(0,0,0,.45)}
+.enq-tpc .enq-act.tc[aria-pressed="true"]{background:#7B3FA0;color:#fff;box-shadow:0 0 0 3px #fff,0 4px 0 rgba(0,0,0,.45)}
+.enq-tpc .enq-act:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.45)}
+.enq-tpc .enq-tpa{margin:10px 0 0;font-size:.85rem;opacity:.92}
 .enq-tpz .enq-err{color:#F0A58F}
 .enq-tpz .enq-vd.ok{color:#8FD3A9}
 .enq-tpi{margin:10px 0 0;padding:8px 10px;border:2px dashed var(--eq-encre);border-radius:8px}
@@ -207,6 +232,22 @@ button.enq-v{cursor:zoom-in}
 .enq-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .enq-zi.x::after{font-size:2rem;font-size:10.5cqw;border-width:6px;border-radius:10px;background:rgba(244,233,207,.3);text-shadow:0 0 6px #F4E9CF,0 0 2px #F4E9CF}
 .enq-zi{container-type:inline-size}
+.enq-gen{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:50;transform:translateX(-50%);box-sizing:border-box;display:flex;align-items:center;gap:8px;width:min(372px,calc(100vw - 20px));padding:7px;border:2px solid #C9A24B;border-radius:12px;background:linear-gradient(160deg,#1B5A5E,#0A2B2E);color:#F4E9CF;box-shadow:inset 0 0 0 2px #0A2B2E,inset 0 0 0 3px rgba(201,162,75,.6),0 6px 18px rgba(0,0,0,.45);font:600 .85rem/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left}
+.enq-gen[hidden]{display:none}
+.enq-gen button{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:2px solid #0A2B2E;border-radius:50%;background:radial-gradient(circle at 35% 30%,#EBD79B,#C9A24B 55%,#A9853A);box-shadow:0 0 0 1px #C9A24B;color:#16302F;cursor:pointer}
+.enq-gen button svg{display:block;width:18px;height:18px;fill:currentColor}
+.enq-gen .enq-gen-x{background:transparent;border:1.5px solid #C9A24B;box-shadow:none;color:#F4E9CF}
+.enq-gen button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.enq-gen-c{flex:1;min-width:0;display:grid;gap:2px;padding:3px 8px;border:1px solid #C9A24B;border-radius:4px;background:#F3E3BE;color:#3A2410}
+.enq-gen-c b{font:800 clamp(.84rem,4.1vw,.94rem)/1.15 Georgia,"Times New Roman",serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.enq-gen-b{display:block;height:5px;border-radius:3px;background:rgba(58,36,16,.2);overflow:hidden}
+.enq-gen-b i{display:block;height:100%;width:0;background:repeating-linear-gradient(-45deg,#C9A24B 0 4px,#16302F 4px 8px)}
+.enq-gen small{font-size:clamp(.66rem,3.3vw,.72rem);line-height:1.15;font-variant-numeric:tabular-nums}
+.enq-gen.att .enq-gen-j{outline:3px solid #F4E9CF;outline-offset:3px}
+.enq-gen-cale{height:calc(80px + env(safe-area-inset-bottom,0px))}
+@keyframes enqGen{from{opacity:0;transform:translate(-50%,16px)}}
+@keyframes enqGenP{50%{box-shadow:0 0 0 9px rgba(201,162,75,.4)}}
+@media (prefers-reduced-motion:no-preference){.enq-gen{animation:enqGen .35s ease-out}.enq-gen.att .enq-gen-j{animation:enqGenP 1.4s ease-in-out infinite}}
 @media (prefers-reduced-motion:no-preference){.enq-e{transition:background .2s}
 .enq-cols.alb li.arr{animation:enqArr .6s cubic-bezier(.2,.8,.3,1.08) var(--d,0s) backwards}
 .enq-cols.alb li.x.tam .enq-v::after{animation:enqTam .5s cubic-bezier(.3,1.3,.5,1) var(--dt,0s) backwards}
@@ -229,19 +270,101 @@ button.enq-v{cursor:zoom-in}
     return Number.isInteger(j) ? (j === 1 ? "1er" : j) + " décembre" : "";
   };
 
+  // Générique de l'enquête : un seul mini-lecteur par page, posé dans le corps du document pour survivre aux rendus du
+  // bloc et aux changements de page. Rien n'existe (ni élément audio, ni requête) tant qu'aucun film n'est allé à son terme.
+  const generique = (() => {
+    const SRC = "audio/generique-enquete.mp3", ICO = { lire: '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 2l12 7-12 7z"/></svg>', pause: '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg>', fin: '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4.2 2.8L9 7.6l4.8-4.8 1.4 1.4L10.4 9l4.8 4.8-1.4 1.4L9 10.4l-4.8 4.8-1.4-1.4L7.6 9 2.8 4.2z"/></svg>' };
+    const abonnes = new Set();
+    let a = null, boite = null, cale = null, guet = 0, enPartie = false;
+    const mn = t => (Number.isFinite(t) && t > 0 ? Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0") : "0:00");
+    const joue = () => Boolean(a && !a.paused && !a.ended);
+    const partie = () => Boolean(document.querySelector("#egTime,.eg-ill.jeu"));
+    const prevenir = () => abonnes.forEach(f => { try { f(); } catch (e) {} });
+    function peindre() {
+      if (!boite) return;
+      const b = boite.querySelector("[data-gen=jeu]"), j = joue(), att = boite.classList.contains("att");
+      b.innerHTML = j ? ICO.pause : ICO.lire;
+      b.setAttribute("aria-label", j ? "Mettre le générique en pause" : "Lire le générique");
+      boite.querySelector(".enq-gen-b i").style.width = (a.duration > 0 ? Math.min(100, (a.currentTime / a.duration) * 100) : 0).toFixed(1) + "%";
+      boite.querySelector("small").textContent = att && !j ? "Touchez lecture pour l'écouter" : mn(a.currentTime) + (a.duration > 0 ? " / " + mn(a.duration) : "") + (j ? "" : a.currentTime > 0 ? " · en pause" : "");
+    }
+    function fermer() {
+      if (!boite) return;
+      clearInterval(guet); guet = 0; enPartie = false;
+      try { a.pause(); a.removeAttribute("src"); a.load(); } catch (e) {}
+      boite.remove(); cale.remove(); a = null; boite = null; cale = null;
+      prevenir();
+    }
+    const lire = () => {
+      const p = a.play();
+      if (p && p.then) p.then(() => { if (boite) { boite.classList.remove("att"); peindre(); } }).catch(() => { if (boite) { boite.classList.add("att"); peindre(); } });
+    };
+    // Tant que le lecteur existe : il s'efface et se tait pendant une partie ou une question au chrono, puis revient en
+    // pause ; il se range au-dessus de la barre fixe du catalogue quand elle est là.
+    function veiller() {
+      if (!boite) return;
+      const p = partie();
+      if (p && !enPartie) { enPartie = true; a.pause(); boite.hidden = true; }
+      else if (!p && enPartie) { enPartie = false; boite.hidden = false; peindre(); }
+      const rx = document.querySelector(".rx"), h = rx && rx.offsetParent !== null ? rx.offsetHeight : 0;
+      boite.style.bottom = h ? "calc(" + (h + 10) + "px + env(safe-area-inset-bottom,0px))" : "";
+    }
+    function construire() {
+      a = new Audio(); a.preload = "auto"; a.src = SRC;
+      boite = document.createElement("div"); boite.className = "enq-gen"; boite.setAttribute("role", "region"); boite.setAttribute("aria-label", "Générique de l'enquête");
+      boite.innerHTML = '<button type="button" class="enq-gen-j" data-gen="jeu"></button><div class="enq-gen-c"><b>Enquête en Pharmaco</b><span class="enq-gen-b" aria-hidden="true"><i></i></span><small></small></div><button type="button" class="enq-gen-x" data-gen="fin" aria-label="Fermer le lecteur">' + ICO.fin + "</button>";
+      cale = document.createElement("div"); cale.className = "enq-gen-cale"; cale.setAttribute("aria-hidden", "true"); // de quoi faire défiler la page au-dessus du lecteur
+      boite.addEventListener("click", ev => {
+        const b = ev.target.closest("[data-gen]"); if (!b) return;
+        if (b.dataset.gen === "fin") return fermer();
+        if (joue()) a.pause(); else lire();
+      });
+      const son = a;
+      ["play", "pause", "ended", "timeupdate", "loadedmetadata"].forEach(k => son.addEventListener(k, () => {
+        if (son !== a) return;
+        if (k === "ended") return fermer(); // la chanson finie, le lecteur se retire comme un générique
+        peindre(); if (k !== "timeupdate" && k !== "loadedmetadata") prevenir();
+      }));
+      son.addEventListener("error", () => { if (son === a) fermer(); }); // la chanson ne se charge pas : le lecteur disparaît, tout reste comme avant
+      document.body.append(boite, cale);
+      guet = setInterval(veiller, 400);
+      peindre();
+    }
+    // Un autre son de la page démarre (film remis en route avec le son, chanson du sapin, podcast) : le générique s'efface.
+    ["play", "volumechange"].forEach(k => document.addEventListener(k, ev => { const m = ev.target; if (a && m !== a && m && (m.tagName === "VIDEO" || m.tagName === "AUDIO") && !m.paused && !m.muted && m.volume > 0) a.pause(); }, true));
+    // Poste partagé : le joueur mémorisé est oublié (déconnexion), le lecteur se ferme.
+    window.addEventListener("pharmaco-joueur", () => { const A = window.PharmacoAcces; if (boite && A && A.identite && !A.identite()) fermer(); });
+    return {
+      joue, fermer, ouvert: () => Boolean(boite), abonner: f => abonnes.add(f),
+      // Fin d'un film : le lecteur paraît et la chanson part du début, sauf si elle joue déjà.
+      lancer() {
+        if (partie()) return;
+        if (!boite) construire();
+        if (joue()) return;
+        try { a.currentTime = 0; } catch (e) {}
+        lire();
+      },
+    };
+  })();
+
   function monter(el, options) {
     // Un seul bloc par élément : un second appel ne fait que remplacer les options (pas de double écoute des clics).
     if (el.pharmacoEnquete) { el.pharmacoEnquete.options(options); return el.pharmacoEnquete.bloc; }
     let opts = options || {};
     style();
-    let Q = null, occupe = false;
+    let Q = null, occupe = false, aLance = false; // aLance : ce bloc a lancé le générique (il le ferme quand il se vide)
     // La notice et le corps du bloc sont deux nœuds durables : le corps est redessiné à chaque état reçu, la notice jamais,
     // pour que le volet reste comme le joueur l'a laissé. Bloc caché : les deux sont retirés ; bloc rouvert : volet déplié.
     const notice = document.createElement("details"), corps = document.createElement("div");
     notice.className = "eg-panel eg-notice"; notice.id = "enqNotice"; notice.innerHTML = NOTICE;
-    const cacher = () => { el.hidden = true; el.replaceChildren(); if (el._muet) el._muet(); };
+    const cacher = () => { el.hidden = true; el.replaceChildren(); if (el._muet) el._muet(); if (aLance) { aLance = false; generique.fermer(); } };
     const saisie = {}, confirme = {}, erreur = {};
     const peut = () => (opts.peutRepondre ? Boolean(opts.peutRepondre()) : true);
+    const solo = () => Boolean(Q && Q.solo);
+    const nomBloc = el.getAttribute("aria-label");
+    // Refus du serveur : en mode individuel, les mêmes messages sans brigade ni membre.
+    const REFUS_SOLO = { profil: "Il faut une fiche d'identification pour répondre.", deja: "Votre réponse est déjà déposée : une seule par énigme.", code: "Code refusé." };
+    const refus = c => (solo() && REFUS_SOLO[c]) || REFUS[c];
 
     const genre = e => (e.quete ? "Quête secondaire" : e.elimine ? "Carte éliminée" : e.libre ? "Rien de neuf au dossier" : e.k > 21 ? "Pièce à conviction" : "Indice");
     const revelation = e => (e.revelation
@@ -252,7 +375,7 @@ button.enq-v{cursor:zoom-in}
     const de = e => {
       if (!Number.isInteger(e.de) || e.de < 1 || e.de > 6) return "";
       let s = '<p class="enq-de"><i role="img" aria-label="Dé : ' + e.de + '">' + [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => "<u" + (POINTS[e.de].includes(i) ? ' class="p"' : "") + "></u>").join("")
-        + "</i><span><small>Le dé de la brigade</small>" + e.de + " : " + NIVEAU[e.de] + ".</span></p>";
+        + "</i><span><small>" + (solo() ? "Votre dé" : "Le dé de la brigade") + "</small>" + e.de + " : " + NIVEAU[e.de] + ".</span></p>";
       const a = e.aide;
       if (!a || typeof a.texte !== "string" || !a.texte) return s;
       const cle = Number.isInteger(a.cle) && a.cle > 0 ? a.cle : 1;
@@ -286,7 +409,9 @@ button.enq-v{cursor:zoom-in}
       }
       if (erreur[e.k]) s += '<p class="enq-err" role="alert">' + fr(erreur[e.k]) + "</p>";
       if (confirme[e.k]) {
-        s += (e.quete
+        s += (solo()
+          ? '<p class="enq-warn" role="alert">' + (e.quete ? "Une seule hypothèse, définitive." : "Une seule réponse, définitive.") + "</p>"
+          : e.quete
           ? '<p class="enq-warn" role="alert">Une seule hypothèse, définitive. L\'hypothèse majoritaire de la brigade compte : concertez-vous d\'abord.</p>'
           : '<p class="enq-warn" role="alert">Une seule réponse, définitive. La réponse majoritaire de la brigade compte : concertez-vous d\'abord.</p>')
           + '<div class="enq-b"><button type="button" data-envoi="' + e.k + '"' + (occupe ? " disabled" : "") + ">" + (e.quete ? "Je confirme, je verrouille" : "Je confirme, je dépose") + '</button><button type="button" class="sec" data-non="' + e.k + '">Pas maintenant</button></div>';
@@ -300,10 +425,18 @@ button.enq-v{cursor:zoom-in}
       const finale = e.k > 21 && !e.quete;
       let s = '<li class="enq-e" data-k="' + e.k + '"><h5><small>' + (e.quete ? (e.saisie === "trio" ? "Hypothèse finale" : "Quête secondaire") + (e.etat !== "close" && dateDe(e.ferme) ? " · jusqu'au " + dateDe(e.ferme) : "") : (finale ? "Dénouement" : "Énigme " + e.k) + (dateDe(e.jour) ? " · " + dateDe(e.jour) : "")) + "</small>" + fr(e.titre || "") + "</h5>";
       if (e.enonce) s += "<p>" + nl(e.enonce) + "</p>";
-      if (e.quete && e.etat !== "close" && (e.pts || e.prime)) s += '<p class="enq-bar">' + (e.pts ? pl(e.pts, "point", "points") + " pour une hypothèse juste" + (e.prime ? ", plus " + e.prime + " à la première brigade juste" : "") : e.prime + " points à la première brigade juste") + ".</p>";
+      // Règle rappelée sur les énigmes dont les propositions sont des cartes de l'album, hors dénouement (demande du
+      // pharmacien, 4 décembre) : la bonne réponse y désigne la carte mise hors de cause. Le 25, c'est l'inverse : on accuse.
+      if (e.etat !== "close" && !e.quete && !finale && Array.isArray(e.options) && e.options.length && e.options.every(o => (Q.fiches || []).some(f => f.nom === String(o).trim())))
+        s += '<p class="enq-prec"><b>Précision</b> Les propositions sont des cartes de l\'album : la bonne réponse désigne une carte hors de cause.</p>';
+      if (e.quete && e.etat !== "close" && (e.pts || e.prime)) s += '<p class="enq-bar">' + (e.pts ? pl(e.pts, "point", "points") + " pour une hypothèse juste" + (e.prime ? ", plus " + e.prime + (solo() ? " au premier joueur juste" : " à la première brigade juste") : "") : e.prime + (solo() ? " points au premier joueur juste" : " points à la première brigade juste")) + ".</p>";
       if (e.etat !== "close") s += de(e);
       if (e.etat === "close") {
-        s += e.quete && !e.resolue
+        s += solo()
+          ? (e.resolue
+            ? '<p class="enq-etat ok">' + (e.quete ? "Hypothèse juste." : "Énigme résolue.") + (e.quete && e.prime ? (e.premiere ? " Premier joueur juste : +" + pl(e.prime, "point", "points") + "." : " Un autre joueur a été plus rapide : pas de prime.") : "") + "</p>"
+            : '<p class="enq-etat ko">' + (e.quete ? (e.repondu ? "Hypothèse fausse" : "Aucune hypothèse") : (e.repondu ? "Réponse fausse" : "Aucune réponse")) + " : pas de point.</p>")
+          : e.quete && !e.resolue
           ? '<p class="enq-etat ko">Hypothèse non retenue : hypothèse majoritaire fausse ou aucune hypothèse. Pas de point.</p>'
           : e.resolue
           ? '<p class="enq-etat ok">' + (e.quete ? "Hypothèse juste." : "Énigme acquise par la brigade.") + (e.quete && e.prime ? (e.premiere ? " Première brigade : +" + pl(e.prime, "point", "points") + "." : " Une autre brigade a été plus rapide : pas de prime.") : "") + (e.repondu ? (e.quete ? (e.juste ? " La vôtre aussi." : " La vôtre ne l'était pas.") : (e.juste ? " Votre réponse était juste." : " Votre réponse ne l'était pas.")) : "") + "</p>"
@@ -313,15 +446,12 @@ button.enq-v{cursor:zoom-in}
         const nomDe = x => { const f = (Q.fiches || []).find(y => y.id === x); return f ? f.nom : String(x); };
         const lu = Array.isArray(e.reponse) ? e.reponse.map(nomDe).join(" · ") : Array.isArray(e.options) && Number.isInteger(e.reponse) ? e.options[e.reponse] : e.reponse;
         s += '<p class="enq-etat">' + (e.quete ? "Votre hypothèse est verrouillée" : "Votre réponse est déposée et scellée") + (e.reponse !== undefined && e.reponse !== null ? " : «\u00A0" + fr(lu) + "\u00A0»" : "") + ". "
-          + (Number.isInteger(e.deposes) ? (e.quete ? pl(e.deposes, "hypothèse verrouillée", "hypothèses verrouillées") : pl(e.deposes, "réponse déposée", "réponses déposées")) + " dans la brigade. " : "") + "Résultat à la clôture" + (cloture(e) ? ", le " + cloture(e) : "") + ".</p>";
-        // « Lors de la réponse » : proposer de reporter la déduction dans l'album, sur la carte désignée si elle est reconnue.
-        if (!e.quete && peutTamponner()) {
-          const f = typeof lu === "string" ? (Q.fiches || []).find(y => y.nom === lu.trim()) : null;
-          if (f && !horsDeCause().has(f.id)) s += '<div class="enq-tpi"><p>Reporter votre déduction sur la carte « ' + h(f.nom) + " » :</p>" + boutonsTp(f.id, f.nom) + "</div>";
-          else s += '<p class="enq-next">Reportez votre déduction dans l\'album : touchez une carte pour la tamponner.</p>';
-        }
+          + (Number.isInteger(e.deposes) && !solo() ? (e.quete ? pl(e.deposes, "hypothèse verrouillée", "hypothèses verrouillées") : pl(e.deposes, "réponse déposée", "réponses déposées")) + " dans la brigade. " : "") + "Résultat à la clôture" + (cloture(e) ? ", le " + cloture(e) : "") + ".</p>";
+        // « Lors de la réponse » : inviter à reporter la déduction dans l'album, sans nommer de carte (demande du pharmacien,
+        // 4 décembre : le cadre qui reprenait la carte choisie se lisait comme une confirmation).
+        if (!e.quete && peutTamponner()) s += '<p class="enq-next">Reportez votre déduction dans l\'album : touchez une carte pour la tamponner.</p>';
       } else if (!peut()) {
-        s += '<p class="enq-etat">Pour répondre, il faut votre fiche d\'identification et votre brigade.</p>'
+        s += '<p class="enq-etat">Pour répondre, il faut votre fiche d\'identification' + (solo() ? "" : " et votre brigade") + ".</p>"
           + (opts.identifier ? '<div class="enq-b"><button type="button" data-fiche="1">Créer ma fiche</button></div>' : "");
       } else s += formulaire(e);
       return s + "</li>";
@@ -343,7 +473,7 @@ button.enq-v{cursor:zoom-in}
     const trioConnu = () => { const e = (Q.enigmes || []).find(x => x.saisie === "trio" && x.etat === "close" && Array.isArray(x.trio)); return e ? e.trio : null; };
     const peutTamponner = () => Boolean(opts.tamponner) && peut() && !Q.denouement;
     const tampon = id => (Q.tampons && Q.tampons[id]) || {};
-    const decompte = id => { const t = tampon(id), L = []; if (t.h) L.push(t.h + " hors de cause"); if (t.c) L.push(pl(t.c, "coupable", "coupables")); return L.join(" · "); };
+    const decompte = id => { const t = tampon(id), L = []; if (solo()) return ""; /* en individuel, ce ne serait que son propre tampon */ if (t.h) L.push(t.h + " hors de cause"); if (t.c) L.push(pl(t.c, "coupable", "coupables")); return L.join(" · "); };
     const verdict = (id, hors, trio) => {
       const m = tampon(id).moi;
       if (m !== "h" && m !== "c") return null;
@@ -364,6 +494,7 @@ button.enq-v{cursor:zoom-in}
       scellee: "L'album n'est pas encore ouvert à votre brigade.",
       close: "Le dossier est clos : les tampons sont figés.",
     };
+    const REFUS_TP_SOLO = { profil: "Il faut une fiche d'identification pour tamponner.", scellee: "L'album n'est pas encore ouvert." };
     let majZoom = null;
     const poser = async (id, t) => {
       if (occupeTp || !opts.tamponner) return;
@@ -372,7 +503,7 @@ button.enq-v{cursor:zoom-in}
       try { r = await opts.tamponner(id, tampon(id).moi === t ? null : t); } catch (e) { r = { status: 0, j: {} }; }
       occupeTp = false;
       const j = (r && r.j) || {};
-      erreurTp = r && r.status === 200 ? "" : REFUS_TP[j.error] || "Le serveur ne répond pas : rien n'a changé, réessayez.";
+      erreurTp = r && r.status === 200 ? "" : (solo() && REFUS_TP_SOLO[j.error]) || REFUS_TP[j.error] || "Le serveur ne répond pas : rien n'a changé, réessayez.";
       if (j.enquete) Q = j.enquete;
       rendre();
       if (majZoom) majZoom();
@@ -502,6 +633,12 @@ button.enq-v{cursor:zoom-in}
     // l'album est acquis au joueur (étape d'amorce marquée `fiche`, le 3 décembre). Nœud durable, rattaché à chaque rendu.
     // Plein écran à la lecture (demande faite sur le geste du joueur ; un refus du navigateur est ignoré).
     const plein = v => { try { const f = v.requestFullscreen || v.webkitRequestFullscreen; if (f) { const r = f.call(v); if (r && r.catch) r.catch(() => {}); } else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); } catch (e) {} };
+    // À la dernière image, le film quitte le plein écran pour laisser voir le lecteur du générique (un refus est ignoré).
+    const horsPlein = v => { try {
+      const d = document, f = d.fullscreenElement || d.webkitFullscreenElement;
+      if (f && (f === v || f.contains(v))) { const r = (d.exitFullscreen || d.webkitExitFullscreen).call(d); if (r && r.catch) r.catch(() => {}); }
+      else if (v.webkitDisplayingFullscreen && v.webkitExitFullscreen) v.webkitExitFullscreen();
+    } catch (e) {} };
     const ouv = document.createElement("div"); ouv.className = "enq-ouv";
     ouv.innerHTML = '<div class="enq-b"><button type="button" data-ouv="1">Voir le film d\'ouverture</button></div>';
     // Musique de l'enquête : coupée par défaut, choix gardé sur l'appareil. Un extrait par phase (audio/ambiance-enquete-1 à 3 :
@@ -517,7 +654,7 @@ button.enq-v{cursor:zoom-in}
       const b = mus.querySelector("[data-mus]"), on = musOn();
       b.setAttribute("aria-pressed", on ? "true" : "false"); b.textContent = on ? "Musique : activée" : "Musique : coupée";
       const film = [...el.querySelectorAll("video")].some(v => !v.paused && !v.ended && !v.muted);
-      if (!on || el.hidden || el.offsetParent === null || document.hidden || film) { if (piste && !piste.paused) vers(0, 600, () => piste.pause()); return; }
+      if (!on || el.hidden || el.offsetParent === null || document.hidden || film || generique.joue()) { if (piste && !piste.paused) vers(0, 600, () => piste.pause()); return; }
       if (!piste) { piste = new Audio(); piste.loop = true; }
       const n = phase();
       if (pisteN !== n) { pisteN = n; piste.src = "audio/ambiance-enquete-" + n + ".mp3"; }
@@ -526,7 +663,14 @@ button.enq-v{cursor:zoom-in}
     }
     mus.addEventListener("click", ev => { if (!ev.target.closest("[data-mus]")) return; musOn(!musOn()); musique(); });
     ["hashchange", "visibilitychange"].forEach(k => (k === "hashchange" ? window : document).addEventListener(k, () => setTimeout(musique, 60)));
-    ["play", "pause", "ended", "volumechange"].forEach(k => el.addEventListener(k, ev => { if (ev.target.tagName === "VIDEO") musique(); }, true));
+    ["play", "pause", "ended", "volumechange"].forEach(k => el.addEventListener(k, ev => {
+      if (ev.target.tagName !== "VIDEO") return;
+      musique();
+      if (k === "ended" && (ouv.contains(ev.target) || film.contains(ev.target))) { // dernière image d'un film de l'enquête
+        horsPlein(ev.target); aLance = true; generique.lancer();
+      }
+    }, true));
+    generique.abonner(() => { if (Q && !el.hidden) musique(); }); // l'ambiance se tait pendant le générique et reprend après
     document.addEventListener("pointerdown", () => { if (musOn() && piste && piste.paused) musique(); }); // lecture refusée sans geste : on réessaie au premier toucher
     el._muet = () => { if (piste) piste.pause(); };
     function poserMusique() { const t = corps.querySelector(".enq-fic") || corps.querySelector("h3"); if (!Q) return; if (t) t.after(mus); else corps.append(mus); musique(); }
@@ -563,22 +707,23 @@ button.enq-v{cursor:zoom-in}
         s += '<section class="enq-sec enq-am" aria-live="polite">' + une(A[0]) + "</section>";
         if (A.length > 1) s += '<section class="enq-sec"><details><summary>' + pl(A.length - 1, "message précédent", "messages précédents") + "</summary>" + A.slice(1).map(a => '<div style="margin-top:10px">' + une(a) + "</div>").join("") + "</details></section>";
       }
-      if (commence) s += '<p class="enq-pts" role="status">Votre brigade : ' + pl(Q.points || 0, "point", "points") + " sur " + max + ". La réponse majoritaire compte.</p>";
+      if (commence) s += '<p class="enq-pts" role="status">' + (solo() ? "Vos points d'enquête : " : "Votre brigade : ") + pl(Q.points || 0, "point", "points") + " sur " + max + "." + (solo() ? "" : " La réponse majoritaire compte.") + "</p>";
       if (enJeu) s += '<section class="enq-sec" aria-labelledby="enqT1"><h4 id="enqT1">' + (aFaire.length ? pl(aFaire.length, "énigme à résoudre", "énigmes à résoudre") : "Aucune énigme à résoudre pour l'instant") + "</h4>"
         + (aFaire.length ? '<ol class="enq-l">' + aFaire.map(carte).join("") + "</ol>" : "")
         + (aVenir.length ? '<p class="enq-next">Prochaine énigme' + (dateDe(aVenir[0].jour) ? " le " + dateDe(aVenir[0].jour) : " bientôt") + ", ouverte trois jours.</p>" : "") + "</section>";
       if (scellees.length) s += '<section class="enq-sec" aria-labelledby="enqT6"><h4 id="enqT6">' + pl(scellees.length, "réponse scellée", "réponses scellées") + '</h4><ol class="enq-l">' + scellees.map(carte).join("") + "</ol></section>";
-      if (enJeu && Array.isArray(Q.fiches) && Q.fiches.length) s += '<section class="enq-sec" aria-labelledby="enqT2"><h4 id="enqT2">' + (album() ? "Album de la brigade" : "Fiche de suivi de la brigade") + "</h4>" + suivi() + "</section>";
+      if (enJeu && Array.isArray(Q.fiches) && Q.fiches.length) s += '<section class="enq-sec" aria-labelledby="enqT2"><h4 id="enqT2">' + (solo() ? (album() ? "Votre album" : "Votre fiche de suivi") : album() ? "Album de la brigade" : "Fiche de suivi de la brigade") + "</h4>" + suivi() + "</section>";
       if (indices.length) s += '<section class="enq-sec" aria-labelledby="enqT3"><h4 id="enqT3">Carnet d\'indices</h4><ol class="enq-ind">' + indices.map(e => "<li>" + nl(e.revelation) + "</li>").join("") + "</ol></section>";
       if (closes.length) s += '<section class="enq-sec"><details><summary>' + pl(closes.length, "énigme close", "énigmes closes") + '</summary><ol class="enq-l" style="margin-top:10px">' + closes.map(carte).join("") + "</ol></details></section>";
       if (enJeu && Q.denouement) s += '<section class="enq-sec" aria-labelledby="enqT4"><h4 id="enqT4">Dénouement</h4><p style="margin:0;line-height:1.5">' + nl(Q.denouement) + "</p></section>";
-      if (commence && Array.isArray(Q.classement) && Q.classement.length) {
+      if (commence && !solo() && Array.isArray(Q.classement) && Q.classement.length) {
         const C = Q.classement.slice().sort((a, b) => b.points - a.points || a.b - b.b);
         s += '<section class="enq-sec" aria-labelledby="enqT5"><h4 id="enqT5">Les brigades à l\'enquête</h4><ol class="enq-cl">' + C.map(x =>
           "<li" + (x.b === moi ? ' class="me"' : "") + "><span>" + h(opts.brigade ? opts.brigade(x.b) : "Brigade " + (x.b + 1)) + "</span><b>" + pl(x.points, "point", "points") + "</b></li>").join("")
           + '</ol><p class="enq-next">Seules les énigmes closes comptent ici.</p></section>';
       }
       el.className = "enq"; el.hidden = false; corps.innerHTML = s;
+      if (nomBloc !== null) el.setAttribute("aria-label", solo() ? "L'enquête" : nomBloc); // la section de enigme.js s'appelle « L'enquête des brigades »
       poserMusique(); poserOuverture(); poserFilm();
       if (!corps.isConnected) { notice.open = true; el.replaceChildren(notice, corps); }
       notice.hidden = !enJeu;
@@ -610,7 +755,7 @@ button.enq-v{cursor:zoom-in}
         const hs = horsDeCause(), xx = hs.has(f.id), m = xx ? undefined : tampon(f.id).moi, v = verdict(f.id, hs, trioConnu()), cpt = xx ? "" : decompte(f.id), z = d.querySelector(".enq-zi");
         if (z) { z.classList.toggle("mh", m === "h"); z.classList.toggle("mc", m === "c"); }
         const actif = d.contains(document.activeElement) ? document.activeElement : null, t = actif && actif.dataset.t;
-        d.querySelector(".enq-tpz").innerHTML = (!xx && peutTamponner() ? '<p class="enq-tpt">Votre tampon</p>' + boutonsTp(f.id, f.nom) : "")
+        d.querySelector(".enq-tpz").innerHTML = (!xx && peutTamponner() ? '<div class="enq-tpc"><p class="enq-tpt">' + (m ? "Votre tampon est posé" : "À vous : tamponnez cette carte") + '</p>' + boutonsTp(f.id, f.nom) + '<p class="enq-tpa">' + (m ? "Touchez l'autre tampon pour changer d'avis, le même pour le retirer." : "Votre avis du moment, sans point, modifiable à tout instant.") + (Q && Q.solo ? "" : " Seule votre brigade le voit.") + "</p></div>" : "")
           + (cpt ? "<p>Brigade : " + h(cpt) + "</p>" : "") + (v ? '<p class="enq-vd ' + (v.ok ? "ok" : "ko") + '">' + h(v.texte) + "</p>" : "")
           + (erreurTp ? '<p class="enq-err" role="alert">' + h(erreurTp) + "</p>" : "");
         if (t) { const b = d.querySelector('[data-t="' + t + '"]'); if (b) b.focus({ preventScroll: true }); }
@@ -689,7 +834,7 @@ button.enq-v{cursor:zoom-in}
         occupe = false; delete confirme[k];
         const j = (r && r.j) || {};
         if (r && r.status === 200) { delete saisie[k]; erreur[k] = ""; }
-        else erreur[k] = REFUS[j.error] || "Le serveur ne répond pas : votre essai n'est pas compté, réessayez.";
+        else erreur[k] = refus(j.error) || "Le serveur ne répond pas : votre essai n'est pas compté, réessayez.";
         if (j.enquete) Q = j.enquete;
         rendre();
       }

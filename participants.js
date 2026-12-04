@@ -41,6 +41,13 @@
       t: '<rect x="0" y="35" width="100" height="65" fill="#2B2540"/><path d="M38 35l4 6 4-5 4 6 4-6 4 5 4-6z" fill="#4CAF7D"/><path d="M36 50l7-8 5 8zM52 50l5-8 7 8z" fill="#ECD567"/><path d="M32 58h7l3 5 4-5h8l4 5 3-5h7l-5 12-5-5-4 6-4-6-4 6-4-6-5 5z" fill="#ECD567"/><path d="M4 50l4 6 4-6 4 6M84 56l4-6 4 6 4-6" fill="none" stroke="#EC7739" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 84l4 6 4-6M70 84l4 6 4-6" fill="none" stroke="#EC7739" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/>' },
     { nom: "fantôme", c: "#FFFFFF", p: "linear-gradient(180deg,#FFFFFF 62%,#CFC6EC 62%)",
       t: '<path d="M62 36q14 6 30 14v12l-20-4q8 22 12 42H58l-8-14z" fill="#EEEAF8"/><path d="M31 42q-5 18-7 30M69 42q5 18 7 30" fill="none" stroke="#CFC6EC" stroke-width="3" stroke-linecap="round"/><path d="M10 100V84q4-7 8 0t8 0 8 0 8 0v16zM58 100V84q4-7 8 0t8 0 8 0 8 0v16z" fill="#CFC6EC"/><path d="M0 64V52q5-6 10 0v12zM90 64V52q5-6 10 0v12z" fill="#CFC6EC"/>', visage: '<ellipse cx="43.500" cy="21" rx="3.600" ry="5.200" fill="#26076D"/><ellipse cx="56.500" cy="21" rx="3.600" ry="5.200" fill="#26076D"/><circle cx="44.600" cy="19" r="1.200" fill="#fff"/><circle cx="57.600" cy="19" r="1.200" fill="#fff"/><ellipse cx="50" cy="31" rx="3.200" ry="4" fill="#26076D"/>' },
+    { nom: "poussin", c: "#F7D548", p: "linear-gradient(180deg,#F7D548 72%,#EC7739 72%)",
+      t: '<ellipse cx="50" cy="62" rx="13" ry="17" fill="#FFF3B0"/><path d="M4 55c9-7 21-11 32-14l-3 13c-8 2-15 7-20 13z" fill="#EDB92E"/><path d="M96 55c-9-7-21-11-32-14l3 13c8 2 15 7 20 13z" fill="#EDB92E"/><path d="M14 58l8-4M19 63l7-4M86 58l-8-4M81 63l-7-4" fill="none" stroke="#C9952A" stroke-width="2" stroke-linecap="round"/><rect x="0" y="89" width="100" height="11" fill="#EC7739"/><path d="M30 89v11M38 89v11M62 89v11M70 89v11" fill="none" stroke="#C85F24" stroke-width="1.800"/>',
+      t2: '<path d="M50 5c-3-5-2-9 0-12 2 3 3 7 0 12zM46 6c-5-3-7-7-6-10 4 1 7 4 6 10zM54 6c5-3 7-7 6-10-4 1-7 4-6 10z" fill="#F7D548" stroke="#26076D" stroke-width="3" stroke-linejoin="round"/>',
+      visage: '<circle cx="38" cy="26.500" r="2.800" fill="#F59A62" fill-opacity=".8"/><circle cx="62" cy="26.500" r="2.800" fill="#F59A62" fill-opacity=".8"/><circle cx="43" cy="19" r="2.800" fill="#26076D"/><circle cx="57" cy="19" r="2.800" fill="#26076D"/><circle cx="44" cy="18" r=".900" fill="#fff"/><circle cx="58" cy="18" r=".900" fill="#fff"/><path d="M44.500 24.500h11l-5.500 7z" fill="#EC7739" stroke="#26076D" stroke-width="1.800" stroke-linejoin="round"/>' },
+    { nom: "squelette", c: "#F4F1FA", p: "linear-gradient(180deg,#F4F1FA 34%,#2B2540 34%)",
+      t: '<rect x="0" y="35" width="100" height="65" fill="#2B2540"/><path d="M50 37v30" fill="none" stroke="#F4F1FA" stroke-width="3.500" stroke-linecap="round"/><path d="M39 44q11-5 22 0M38 51q12-5 24 0M40 58q10-4 20 0" fill="none" stroke="#F4F1FA" stroke-width="3" stroke-linecap="round"/><path d="M40 67q10 8 20 0l-3 8H43z" fill="#F4F1FA"/><path d="M33 44L14 58M67 44L86 58M43 77L31 95M57 77L69 95" fill="none" stroke="#F4F1FA" stroke-width="4" stroke-linecap="round"/><circle cx="33" cy="44" r="3" fill="#F4F1FA"/><circle cx="67" cy="44" r="3" fill="#F4F1FA"/><circle cx="13" cy="59" r="3.400" fill="#F4F1FA"/><circle cx="87" cy="59" r="3.400" fill="#F4F1FA"/><circle cx="43" cy="77" r="3" fill="#F4F1FA"/><circle cx="57" cy="77" r="3" fill="#F4F1FA"/><circle cx="30.500" cy="95.500" r="3.400" fill="#F4F1FA"/><circle cx="69.500" cy="95.500" r="3.400" fill="#F4F1FA"/>',
+      visage: '<ellipse cx="43" cy="19" rx="4.200" ry="4.800" fill="#26076D"/><ellipse cx="57" cy="19" rx="4.200" ry="4.800" fill="#26076D"/><path d="M50 24l-2.400 4.200h4.800z" fill="#26076D"/><path d="M43 31.500h14M46.500 29.800v3.400M50 29.800v3.400M53.500 29.800v3.400" fill="none" stroke="#26076D" stroke-width="1.600" stroke-linecap="round"/>' },
   ];
   // Teinte d'une couleur à plusieurs teintes : son dégradé SVG (remplissage du meeple) et son équivalent CSS (pastille du choix).
   const arrets = C => C.g.map((c, i) => (C.doux ? [[c, i / (C.g.length - 1)]] : [[c, i / C.g.length], [c, (i + 1) / C.g.length]])).flat();
@@ -331,6 +338,7 @@
 .pp-vote>summary small{font:600 .68rem var(--mono,monospace);letter-spacing:.04em;text-transform:uppercase;color:var(--muted,#4E3D7C);text-align:right}
 .pp-vote[open]>summary{border-bottom:2.5px solid var(--line,#26076D)}
 .pp-vote>div{padding:10px}
+.pp-pli .pp-set{margin-top:0}.pp-pli .pp-set legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .pp-vote .pp-opt span svg{color:var(--pp-c,#26076D)}
 .pp-vote .pp-opts{grid-template-columns:repeat(auto-fill,minmax(74px,1fr))}
 .pp-vote .pp-opt span img,.pp-vote .pp-opt span svg{display:block;width:58px;height:58px}
@@ -353,6 +361,7 @@ h3 img.pp-emb{width:1.7em;height:1.7em;vertical-align:-.45em}
      o.choisirPseudo : à la création, la fiche demande aussi le pseudo (entrée par la liste des participants) ; o.nom est alors
        le nom choisi dans la liste, o.pseudo la suggestion, et enregistrer(avatar, pseudo) reçoit le pseudo retenu.
      o.reveler() : appelé au moment où la brigade tirée s'affiche, après la vidéo du tirage ; rien ne doit la montrer avant.
+     o.sansBrigade : joueur du groupe restreint, classé seul : ni tirage ni brigade, la fiche existe dès qu'il a un avatar.
      o.onFin() : la fiche est refermée (validée ou abandonnée). */
   // Vidéo générique du tirage, jouée entre la validation de la fiche et la révélation de la brigade. Tant que `src` est
   // vide, ou si la vidéo ne se charge pas, ne démarre pas ou dure trop, ou si le joueur préfère moins de mouvement,
@@ -391,12 +400,13 @@ h3 img.pp-emb{width:1.7em;height:1.7em;vertical-align:-.45em}
     if (p && p.catch) p.catch(fin);
   }
   function fiche(el, o) {
-    const retouche = Array.isArray(o.avatar) && o.brigade !== undefined;
+    const retouche = Array.isArray(o.avatar) && (o.brigade !== undefined || Boolean(o.sansBrigade));
     const LISTES = [COULEURS, COIFFES, ACCESSOIRES, FLEURS, ACCESSOIRES];
     let a = o.avatar ? sain(o.avatar) : [Math.floor(Math.random() * COULEURS.length), 0, 0, 0, 0], occupe = false;
     const q = s => el.querySelector(s);
     const groupe = (k, titre, liste) => '<fieldset class="pp-set"><legend>' + titre + '</legend><div class="pp-opts">'
       + liste.map((x, i) => '<label class="pp-opt"><input class="pp-vh" type="radio" name="pp' + k + '" value="' + i + '"' + (a[k] === i ? " checked" : "") + '><span data-k="' + k + '" data-i="' + i + '"></span></label>').join("") + "</div></fieldset>";
+    const groupe0 = groupe, pli = (k, titre, liste) => (retouche ? '<details class="pp-vote pp-pli"><summary><span>' + titre + "</span><small>à retoucher</small></summary><div>" + groupe0(k, titre, liste) + "</div></details>" : groupe0(k, titre, liste));
     el.innerHTML = '<div class="pp"><p class="ap-m">Fiche d\'identification · ' + (retouche ? "retouche" : "avant la première prise") + "</p>"
       + '<h3 tabindex="-1" id="ppTitre">' + (retouche ? "Retoucher ma fiche" : "Composez votre avatar, " + h(o.choisirPseudo ? o.nom : o.pseudo)) + "</h3>"
       + (retouche ? "" : '<p class="eg-d">Pas de lot sans étiquette : composez votre meeple.</p>')
@@ -406,12 +416,12 @@ h3 img.pp-emb{width:1.7em;height:1.7em;vertical-align:-.45em}
       + (!retouche && o.choisirPseudo ? '<label for="ppPseudo">Votre pseudo au classement</label><input class="pp-jeu" id="ppPseudo" type="text" autocomplete="off" maxlength="24" value="' + h(o.pseudo || "") + '">'
         + '<p class="eg-hint">Un seul mot, 2 à 24 lettres, modifiable ensuite.</p>' : "")
       + (retouche && o.renommer ? '<label for="ppPseudo">Pseudo ou prénom</label><input class="pp-jeu" id="ppPseudo" type="text" autocomplete="off" maxlength="24" value="' + h(o.pseudo) + '">'
-        + '<p class="eg-hint">Un seul mot, de 2 à 24 lettres. Vos réponses, votre avatar et votre brigade vous suivent sous le nouveau nom.</p>' : "")
-      + groupe(0, "Couleur", COULEURS) + groupe(1, "Coiffe", COIFFES) + groupe(2, "Accessoire", ACCESSOIRES) + groupe(4, "Second accessoire (autre main)", ACCESSOIRES) + groupe(3, "Fleur du logo", FLEURS)
-      + '<p class="eg-hint">' + (retouche ? "Votre brigade ne change pas : seuls le pseudo et l'avatar se retouchent."
+        + '<p class="eg-hint">Un seul mot, de 2 à 24 lettres. Vos réponses, votre avatar' + (o.sansBrigade ? "" : " et votre brigade") + " vous suivent sous le nouveau nom.</p>" : "")
+      + pli(0, "Couleur", COULEURS) + pli(1, "Coiffe", COIFFES) + pli(2, "Accessoire", ACCESSOIRES) + pli(4, "Second accessoire (autre main)", ACCESSOIRES) + pli(3, "Fleur du logo", FLEURS)
+      + '<p class="eg-hint">' + (o.sansBrigade ? (retouche ? "Le pseudo et l'avatar se retouchent à tout moment." : "Avatar modifiable à tout moment.") : retouche ? "Votre brigade ne change pas : seuls le pseudo et l'avatar se retouchent."
         : "Brigade tirée au sort, définitive. Avatar modifiable à tout moment.") + "</p>"
       + '<p class="eg-msg err" id="ppMsg" role="status"></p>'
-      + '<p class="pp-fin"><button class="go main" type="submit" id="ppOk">' + (retouche ? "Enregistrer ma fiche" : "Valider ma fiche et tirer ma brigade") + "</button>"
+      + '<p class="pp-fin"><button class="go main" type="submit" id="ppOk">' + (retouche ? "Enregistrer ma fiche" : o.sansBrigade ? "Valider ma fiche" : "Valider ma fiche et tirer ma brigade") + "</button>"
       + '<button class="linkbtn" type="button" id="ppNon">' + (retouche ? "Annuler" : "Plus tard") + "</button></p></form></div>";
 
     const peindre = () => {
@@ -470,7 +480,7 @@ h3 img.pp-emb{width:1.7em;height:1.7em;vertical-align:-.45em}
       if (retouche) return o.onFin("Fiche retouchée et enregistrée.");
       if (champ) o.pseudo = neuf;
       const B = BRIGADES[r.brigade];
-      if (!B) return o.onFin();
+      if (!B) return o.onFin(o.sansBrigade ? "Fiche validée : bon jeu !" : undefined);
       jouerTirage(el, () => {
       if (o.reveler) o.reveler(); // la page peut maintenant montrer la brigade : pas avant, la vidéo du tirage vient de finir
       el.innerHTML = '<div class="pp"><p class="ap-m">Affectation · tirage équilibré par le serveur</p><h3 tabindex="-1" id="ppTitre">' + h(B.nom) + "</h3>"
@@ -522,7 +532,7 @@ h3 img.pp-emb{width:1.7em;height:1.7em;vertical-align:-.45em}
       const note = (n, pris) => (n ? "<em>" + pl(n, "voix", "voix") + (pris ? " · retenu ailleurs" : "") + "</em>" : pris ? "<em>retenu ailleurs</em>" : "");
       // Sections du vote : celles que le joueur a ouvertes restent ouvertes ; au départ, la première où il n'a pas encore voté.
       const cles = ["n", "e", "d", "g"];
-      if (!ouvertes) { const k0 = cles.find(k => moi[k] === undefined); ouvertes = new Set(k0 ? [k0] : []); }
+      if (!ouvertes) { const k0 = cles.every(k => moi[k] === undefined) ? cles[0] : undefined; ouvertes = new Set(k0 ? [k0] : []); } // dès la première voix donnée, tout reste replié aux visites suivantes
       const section = (k, titre, resume, corps) => '<details class="pp-vote" data-k="' + k + '"' + (ouvertes.has(k) ? " open" : "") + "><summary><span>" + titre + "</span><small>" + resume + "</small></summary><div>" + corps + "</div></details>";
       const maVoix = (v, t) => (v === undefined ? "à voter" : "ma voix : " + t);
       el.innerHTML = '<div class="pp" style="--pp-c:' + B.c + '"><p class="ap-m">Carnet de brigade · ' + pl(ligne.n || 0, "membre", "membres") + '</p><h3 tabindex="-1" id="ppTitre">' + emblemeSvg(o.brigade) + " " + h(B.nom) + "</h3>"

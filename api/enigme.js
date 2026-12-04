@@ -12,22 +12,24 @@ const crypto = require('crypto');
 const { get, put } = require('@vercel/blob');
 const COFFRE = require('./_banque.js');
 const { composerIndices } = require('./_indices.js');
+const Restreint = require('./_restreint.js');
 
 const FILE = 'enigme.json';
 const MAX_JOUEURS = 300;
 let DELAI = 5; // jours de classement après le jour de la porte (décision du 25 novembre : J+5 ; les bancs le règlent avec handler.delai)
 const DELAI_ENQ = 2; // l'enquête des brigades garde son rythme : une énigme reste ouverte son jour et les deux suivants
 const GRACE = 4; // secondes tolérées après la fin du chrono d'une question, pour le trajet réseau
+let BAREME = 2; // coefficient des points des portes (décision du 30 novembre : doublés, 20 par porte, 40 pour la finale) ; les bancs écrits pour 10 points le règlent avec handler.bareme
 const NB_LIBRES = 2; // essais libres par joueur et par jeu d'adresse
 const JEU_MIN = 3, JEU_MARGE = 45; // une note de jeu n'est acceptée ni trop tôt ni trop longtemps après le départ
 // Score brut le plus haut qu'un jeu puisse rendre : au-delà, la note est refusée.
-const PLAFOND = { bowling: 300, tir: 1145, flipper: 20000, tennis: 10099, labyrinthe: 1000, pastilles: 3000, penalty: 1500, etageres: 600, basket: 300, volley: 10099, haies: 4400, twirling: 600, tour: 6500, seringue: 1800, minigolf: 2000, badminton: 3000 };
+const PLAFOND = { bowling: 300, tir: 1145, flipper: 20000, tennis: 10099, labyrinthe: 1000, pastilles: 3000, penalty: 1500, etageres: 900, basket: 400, volley: 10099, haies: 4400, twirling: 600, tour: 6500, seringue: 1800, minigolf: 2000, badminton: 3000 };
 const JOUR1 = Date.UTC(2026, 11, 1);
 const PRENOM = /^\p{L}+(?:[-']\p{L}+)*$/u;
 // Participants : cinq brigades, tirées par le serveur ; un avatar est trois numéros [couleur, coiffe, accessoire],
 // chacun sous le nombre de choix de sa liste (les listes sont dessinées dans participants.js : garder les longueurs accordées).
 const NB_BRIGADES = 5;
-const AVATAR = [39, 20, 38, 8, 38]; // couleur, coiffe, accessoire, fleur du logo, second accessoire (les deux derniers facultatifs : les fiches anciennes ont trois ou quatre numéros)
+const AVATAR = [41, 20, 38, 8, 38]; // couleur, coiffe, accessoire, fleur du logo, second accessoire (les deux derniers facultatifs : les fiches anciennes ont trois ou quatre numéros)
 // Paramètres d'une brigade (nom, emblème, devise, jeu emblème) : chaque membre vote du 26 novembre au 10 décembre,
 // puis tout est figé. Les brigades sont tirées sans nom (« Brigade 1 » à « Brigade 5 »). L'emblème est un numéro de la liste
 // EMBLEMES de participants.js. Le nom est un texte : l'un des noms proposés par la page, ou celui qu'un membre propose.
@@ -96,7 +98,11 @@ const ready = () => Boolean(process.env.VOTE_CODE && (process.env.BLOB_READ_WRIT
 const PARIS = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });
 const rangDe = iso => { const [a, m, j] = iso.split('-').map(Number); return Math.round((Date.UTC(a, m - 1, j) - JOUR1) / 864e5) + 1; };
 const dateDe = n => new Date(JOUR1 + (n - 1) * 864e5).toISOString().slice(0, 10);
-const etatDe = (n, jour) => (jour < n ? 'avenir' : jour <= n + DELAI ? 'ouverte' : 'close');
+// Dernier jour d'ouverture d'une porte : J+DELAI, et jamais avant le lundi 7 décembre (demande du pharmacien, 3 décembre :
+// portes et casse-tête ouverts jusqu'au lundi 7 au moins ; seule la porte 1 en est allongée). Les bancs écrits pour J+2 l'annulent.
+let FIN_MIN = 7;
+const finDe = n => Math.max(n + DELAI, FIN_MIN);
+const etatDe = (n, jour) => (jour < n ? 'avenir' : jour <= finDe(n) ? 'ouverte' : 'close');
 const etatJ2 = (n, jour) => (jour < n ? 'avenir' : jour <= n + DELAI_ENQ ? 'ouverte' : 'close'); // calendrier de l'enquête
 
 // Ce que le serveur garde par joueur : { p: nom affiché, t: heure d'inscription, r: { porte: réponses },
@@ -111,7 +117,7 @@ const etatJ2 = (n, jour) => (jour < n ? 'avenir' : jour <= n + DELAI_ENQ ? 'ouve
 const meilleure = r => Math.max(0, ...r.e.map(a => (a.s === undefined ? 0 : a.s)));
 // Performance classée : le meilleur score brut des tentatives (à défaut, la note).
 const perf = r => (r ? Math.max(0, ...r.e.map(a => (a.s === undefined ? 0 : a.b !== undefined ? a.b : a.s))) : 0);
-// Rangs d'un jeu d'adresse : seuls ceux qui ont marqué sont classés (N joueurs). Le premier a 10 points, le dernier 1,
+// Rangs d'un jeu d'adresse : seuls ceux qui ont marqué sont classés (N joueurs). Le premier a 10 points, le dernier 1 (multipliés par BAREME : 20 et 2),
 // les autres sont répartis régulièrement ; les ex aequo partagent rang et points ; un joueur seul a 10. Sans rien marquer : 0.
 // `i` désigne un des jeux d'une porte à plusieurs jeux (duo) : chacun a son propre classement.
 function rangs(q, joueurs, i) {
@@ -119,7 +125,7 @@ function rangs(q, joueurs, i) {
   const L = Object.keys(joueurs).map(cle => [cle, perf(de(joueurs[cle].r[q.n]))]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
   const N = L.length, M = {};
   let rang = 0;
-  L.forEach((x, i) => { if (!i || x[1] !== L[i - 1][1]) rang = i + 1; M[x[0]] = { rang, sur: N, pts: N === 1 ? 10 : 1 + Math.round(9 * (N - rang) / (N - 1)) }; });
+  L.forEach((x, i) => { if (!i || x[1] !== L[i - 1][1]) rang = i + 1; M[x[0]] = { rang, sur: N, pts: BAREME * (N === 1 ? 10 : 1 + Math.round(9 * (N - rang) / (N - 1))) }; });
   return M;
 }
 // Porte à plusieurs jeux (duo, la finale) : { g: [ { e: [tentatives] }, … ] }, un par jeu, joués dans l'ordre.
@@ -138,13 +144,13 @@ function rangsPorte(q, joueurs) {
   D.forEach((m, i) => { for (const cle of Object.keys(m)) { const x = M[cle] || (M[cle] = { pts: 0, d: [] }); x.pts += m[cle].pts; x.d[i] = m[cle]; } });
   return M;
 }
-// Case de cinq questions : 2 points par question, soit 10 au plus. Bon flacon : 2. Dosage : 2 à 2 près, 1 à 10 près.
+// Case de cinq questions : 2 points par question, soit 10 au plus. Bon flacon : 2. Dosage : 2 à 2 près, 1 à 10 près. Le tout multiplié par BAREME (4, 20, 4, 4 et 2).
 //   quiz     : { q: [ { d: départ du chrono, v: réponse, t: heure de la réponse }, … ] }   (une entrée par question lancée, dans l'ordre)
 const pointsQuestion = (c, a) => {
   if (!a || a.v === undefined) return 0;
-  if (c.type === 'qcm') return a.v === c.bonne ? 2 : 0;
+  if (c.type === 'qcm') return a.v === c.bonne ? 2 * BAREME : 0;
   const e = Math.abs(a.v - c.bonne);
-  return e <= 2 ? 2 : e <= 10 ? 1 : 0;
+  return BAREME * (e <= 2 ? 2 : e <= 10 ? 1 : 0);
 };
 // Rang de la question en cours d'une case : la première qui n'a ni réponse ni chrono écoulé. Vaut le nombre de questions quand tout est joué.
 function rangQuiz(q, r, maintenant) {
@@ -160,15 +166,15 @@ function points(q, r) {
   if (q.type === 'jeu') return meilleure(r);
   if (q.type === 'quiz') return q.questions.reduce((s, c, i) => s + pointsQuestion(c, (r.q || [])[i]), 0);
   if (r.v === undefined) return 0;
-  return q.type === 'qcm' ? (r.v === q.bonne ? 10 : 0) : Math.max(0, 10 - Math.ceil(Math.abs(r.v - q.bonne) / 2));
+  return BAREME * (q.type === 'qcm' ? (r.v === q.bonne ? 10 : 0) : Math.max(0, 10 - Math.ceil(Math.abs(r.v - q.bonne) / 2)));
 }
 
 // Étiquette de version du fichier : au-delà d'environ 1 Ko, le magasin sert le fichier compressé et son étiquette devient
 // « faible » (W/"…"), que l'écriture conditionnelle refuse. On demande donc le fichier non compressé et on retire ce préfixe.
 const LECTURE = { access: 'private', useCache: false, headers: { 'accept-encoding': 'identity' } };
 const etiquette = e => (typeof e === 'string' ? e.replace(/^W\//, '') : e);
-async function lire() {
-  const r = await get(FILE, LECTURE);
+async function lire(fichier = FILE) {
+  const r = await get(fichier, LECTURE);
   if (!r || r.statusCode !== 200) return { joueurs: {}, etag: null };
   return { joueurs: JSON.parse(await new Response(r.stream).text()), etag: etiquette(r.blob.etag) };
 }
@@ -191,9 +197,9 @@ async function lireFilm() {
 // Le nom de la liste tel qu'il y est écrit, ou rien s'il n'y est pas.
 const dansListe = (liste, nom) => (typeof nom === 'string' ? liste.find(x => norm(x) === norm(propre(nom))) : undefined);
 // Écriture conditionnelle : refusée si le fichier a changé depuis la lecture (deux réponses simultanées).
-function ecrire(joueurs, etag) {
+function ecrire(joueurs, etag, fichier = FILE) {
   const opts = { access: 'private', contentType: 'application/json', cacheControlMaxAge: 60 };
-  return put(FILE, JSON.stringify(joueurs), etag ? { ...opts, ifMatch: etag } : { ...opts, allowOverwrite: false });
+  return put(fichier, JSON.stringify(joueurs), etag ? { ...opts, ifMatch: etag } : { ...opts, allowOverwrite: false });
 }
 // Relit, modifie, réécrit ; recommence si une autre écriture est passée entre-temps.
 async function modifier(fn) {
@@ -213,15 +219,112 @@ async function modifier(fn) {
   throw echec;
 }
 
+// Groupe restreint (voir _restreint.js). Ses joueurs vivent dans leur propre fichier ; les fiches de la liste principale
+// nommées dans `aussi` y sont ajoutées telles quelles (même fiche, jouée une fois, classée dans chaque groupe à part).
+// Une action ne touche qu'un joueur : elle est réécrite dans le fichier qui le porte, celui du groupe ou le principal.
+const estAussi = (G, nom) => Boolean(nom) && G.aussi.some(x => norm(x) === norm(nom));
+async function lireGroupe(G) {
+  const [R, M] = await Promise.all([lire(Restreint.FILE_JOUEURS), G.aussi.length ? lire() : { joueurs: {}, etag: null }]);
+  const L = Object.keys(M.joueurs).filter(c => estAussi(G, M.joueurs[c].l) && !R.joueurs[c]), F = Object.assign({}, R.joueurs);
+  for (const c of L) F[c] = M.joueurs[c];
+  return { joueurs: F, etag: null, R, M, L };
+}
+async function modifierGroupe(G, fn) {
+  let echec;
+  for (let essai = 0; essai < 12; essai++) {
+    if (essai) await new Promise(r => setTimeout(r, Math.random() * 60 * essai));
+    const { joueurs: F, R, M, L } = await lireGroupe(G), avant = L.map(c => JSON.stringify(M.joueurs[c])), avantR = JSON.stringify(R.joueurs);
+    const sortie = fn(F);
+    if (sortie.fin) return sortie.fin(F);
+    const Jr = {};
+    for (const c of Object.keys(F)) if (!L.includes(c)) Jr[c] = F[c];
+    try {
+      if (JSON.stringify(Jr) !== avantR) await ecrire(Jr, R.etag, Restreint.FILE_JOUEURS);
+      if (L.some((c, i) => JSON.stringify(M.joueurs[c]) !== avant[i])) await ecrire(M.joueurs, M.etag);
+      return sortie.ok(F);
+    } catch (e) {
+      echec = e;
+    }
+  }
+  throw echec;
+}
+// Pseudos du groupe restreint, pour qu'une fiche principale qui y compte aussi ne prenne pas le pseudo d'un de ses membres.
+async function pseudosGroupe() {
+  const G = await Restreint.lire().catch(() => null);
+  return G && G.aussi.length ? { G, cles: new Set(Object.keys((await lire(Restreint.FILE_JOUEURS)).joueurs)) } : null;
+}
+const PRINCIPAL = { lire: () => lire(), modifier: fn => modifier(fn), lireListe: () => lireListe() };
+
+// Casse-tête sur plan des gouttes du 1er, du 6, du 11 et du 20 décembre (casse-tete.js, décisions du 30 novembre et du 1er décembre) : par séance, une série de trois grilles,
+// un seul dépôt scellé par grille. La première vaut 5 points ; la suivante ne se dépose que si la précédente est juste
+// (`apres`, 403 « chaine ») et vaut 2 points, soit 9 au plus, au classement individuel. Dépôt ouvert comme la porte du même
+// jour (J+DELAI), goutte du jour ouverte d'abord. Par exception à la règle du concours, le verdict juste ou faux sort au
+// dépôt (il ouvre la grille suivante) ; la solution et les points ne sortent qu'à la clôture.
+// Gardé dans ct: { grille: { p: pose, t: instant } }. Rien de secret : les indices sont publics, la solution est unique.
+const CASSE = {
+  ballotin: { n: 1, pts: 5 }, guirlande: { n: 1, pts: 2, apres: 'ballotin' }, buche: { n: 1, pts: 2, apres: 'guirlande' },
+  tampon: { n: 11, pts: 5 }, clementines: { n: 11, pts: 2, apres: 'tampon' }, calendrier: { n: 11, pts: 2, apres: 'clementines' }, // séance du 11 décembre
+  boule: { n: 20, pts: 5 }, cadeau: { n: 20, pts: 2, apres: 'boule' }, epices: { n: 20, pts: 2, apres: 'cadeau' }, // séance du 20 décembre
+  bascule: { n: 6, pts: 5 }, musique: { n: 6, pts: 2, apres: 'bascule' }, marionnette: { n: 6, pts: 2, apres: 'musique' }, // séance du 6 décembre (demande du 1er décembre)
+  carte: { n: 15, pts: 5 }, lanterne: { n: 15, pts: 2, apres: 'carte' }, boussole: { n: 15, pts: 2, apres: 'lanterne' }, // séance du 15 décembre (demande du 1er décembre)
+};
+let noyauCasse = null;
+const casseTete = () => noyauCasse || (noyauCasse = require('../casse-tete.js'));
+const grilleCasse = id => casseTete().GRILLES.find(g => g.id === id);
+const solutionsCasse = {};
+function solutionCasse(id) {
+  if (solutionsCasse[id]) return solutionsCasse[id];
+  const CT = casseTete(), g = grilleCasse(id), ids = g.persos.map(p => p.id), pos = {};
+  const suite = k => {
+    if (k === ids.length) return CT.controler(g, pos).ok;
+    for (let r = 0; r < g.n; r++) for (let c = 0; c < g.n; c++) {
+      pos[ids[k]] = [r, c];
+      const v = CT.controler(g, pos);
+      if (!v.conflits.length && !v.interdits.length && !v.faux.length && suite(k + 1)) return true;
+    }
+    delete pos[ids[k]];
+    return false;
+  };
+  return (solutionsCasse[id] = suite(0) ? JSON.parse(JSON.stringify(pos)) : null);
+}
+function poseCasse(id, pose) {
+  const g = grilleCasse(id), ids = g.persos.map(p => p.id);
+  if (!pose || typeof pose !== 'object' || Array.isArray(pose) || Object.keys(pose).length !== ids.length) return null;
+  const P = {};
+  for (const k of ids) {
+    const v = pose[k];
+    if (!Array.isArray(v) || v.length !== 2 || !v.every(x => Number.isInteger(x) && x >= 0 && x < g.n)) return null;
+    P[k] = [v[0], v[1]];
+  }
+  return P;
+}
+const justeCasse = (id, j) => Boolean(j && j.ct && j.ct[id] && casseTete().controler(grilleCasse(id), j.ct[id].p).ok);
+const pointsCasse = (j, jour) => Object.keys(CASSE).reduce((t, id) => t + (etatDe(CASSE[id].n, jour) === 'close' && justeCasse(id, j) ? CASSE[id].pts : 0), 0);
+function vueCasse(id, j, jour) {
+  const e = etatDe(CASSE[id].n, jour), sol = e === 'close' ? solutionCasse(id) : null;
+  const pose = j && j.ct && j.ct[id] ? j.ct[id].p : null, juste = justeCasse(id, j);
+  const verdict = sol ? { juste, coupable: casseTete().coupable(grilleCasse(id), sol), solution: sol } : !pose ? null : juste ? { juste, coupable: casseTete().coupable(grilleCasse(id), pose) } : { juste };
+  return { etat: e, points: CASSE[id].pts, pose, verdict };
+}
+
+// Points d'enquête d'un joueur (décision du 30 novembre) : ceux de sa brigade, s'il a déposé au moins une réponse à
+// l'enquête. Rien pour un membre « hors enquête » (ses réponses ne comptent pas). Groupe restreint : ses propres points.
+const aEnquete = (E, j) => Boolean(j && j.x && !j.hx && E.enigmes.some(c => j.x[c.k]));
+const enqJoueur = (B, joueurs, j, jour, P) => (!B.enquete || !aEnquete(B.enquete, j) ? 0 : (P || pointsEnq(B.enquete, voix(B.enquete, joueurs), jour))[equipes(B.enquete, joueurs).de(j)] || 0);
+
 function classement(B, joueurs, jour) {
+  const PE = B.enquete ? pointsEnq(B.enquete, voix(B.enquete, joueurs), jour) : null;
   const closes = B.portes.filter(q => etatDe(q.n, jour) === 'close').map(q => [q, rangsPorte(q, joueurs)]);
   const L = Object.keys(joueurs).map(cle => {
     const j = joueurs[cle];
     // pq : points des cases de questions ; pj : points des jeux d'adresse (finale comprise) ; pq + pj = pts.
     let pts = 0, pj = 0;
     for (const [q, M] of closes) { const v = M ? (M[cle] ? M[cle].pts : 0) : points(q, j.r[q.n]); pts += v; if (M) pj += v; }
+    pts += pointsCasse(j, jour); // casse-tête du sapin : compté avec les points de réflexion (pq)
     // cl : nombre de portes closes que le joueur a jouées (une porte lancée compte), pour la moyenne de sa brigade.
-    return { p: j.p, pts, pq: pts - pj, pj, rep: Object.keys(j.r).length, cl: closes.filter(([q]) => j.r[q.n]).length, a: j.a, b: j.b };
+    // pe : points d'enquête de sa brigade, s'il y a participé ; pq + pj + pe = pts.
+    const pe = PE ? enqJoueur(B, joueurs, j, jour, PE) : 0;
+    return { p: j.p, pts: pts + pe, pq: pts - pj, pj, pe, rep: Object.keys(j.r).length, cl: closes.filter(([q]) => j.r[q.n]).length, a: j.a, b: B.groupe ? undefined : j.b }; // groupe restreint : pas de brigade
   }).sort((a, b) => b.pts - a.pts || a.p.localeCompare(b.p, 'fr'));
   let rang = 0;
   L.forEach((x, i) => { if (!i || x.pts !== L[i - 1].pts) rang = i + 1; x.rang = rang; });
@@ -238,6 +341,17 @@ function classementSuivi(B, joueurs, jour) {
     L.forEach(x => { x.av = hier.get(x.p); });
   }
   return L;
+}
+
+// Les brigades du jour, avec pour chacune son rang d'avant la dernière clôture (`av`), aux mêmes conditions que les joueurs
+// (classementSuivi : seulement le jour où une porte vient de clore, s'il y en avait déjà une la veille) ; demande du 1er décembre.
+function brigadesSuivies(B, L, joueurs, mienne, jour) {
+  const E = B.enquete, T = brigades(L, joueurs, mienne, E && pointsEnq(E, voix(E, joueurs), jour));
+  if (L.some(x => x.av !== undefined)) {
+    const hier = new Map(brigades(classement(B, joueurs, jour - 1), joueurs, undefined, E && pointsEnq(E, voix(E, joueurs), jour - 1)).map(t => [t.b, t.rang]));
+    T.forEach(t => { t.av = hier.get(t.b); });
+  }
+  return T;
 }
 
 // Classement des brigades, tiré du classement individuel (donc des seules portes closes) : la moyenne par membre actif,
@@ -268,7 +382,8 @@ function attribuer(V, k) {
 //   saisie: 'choix' | 'texte', options (choix), bonne: indice (choix), reponses: [textes acceptés] (texte), revelation,
 //   elimine, source, pts } ] }.
 // Amorce (facultative) : amorces: [ { n: jour, titre, texte, fiche: vrai si elle dévoile la fiche de suivi } ]. Chacune sort
-// pour le joueur qui a joué la porte de ce jour (une porte lancée compte), et pour tous quand cette porte est close.
+// pour le joueur qui a joué la porte de ce jour (une porte lancée compte), et pour tous quand cette porte est close ;
+// celle marquée `fiche` sort aussi pour le joueur qui a ouvert la goutte du même jour dans le sapin.
 // Avec une amorce, rien d'identifiable ne sort avant l'étape qui le dévoile : pas de champ `enquete` sans étape acquise,
 // le titre à partir de la deuxième étape, les fiches et les énigmes à partir de l'étape marquée `fiche`.
 // Ce que le serveur garde par joueur : x: { k: { v: sa réponse, t: heure } }.
@@ -279,11 +394,21 @@ const normRep = s => norm(s).replace(/[^a-z0-9]/g, '');
 const justeEnq = (c, v) => (c.saisie === 'choix' ? v === c.bonne : c.saisie === 'trio' ? Array.isArray(v) && v.length === c.trio.length && c.trio.every((x, i) => x === v[i]) : c.reponses.some(x => normRep(x) === normRep(v)));
 // Par brigade et par énigme, les voix : { k: { n: réponses déposées, v: { réponse: voix } } }. Un texte est compté sans casse,
 // accents, espaces ni ponctuation ; toutes les écritures acceptées de la bonne réponse comptent ensemble (clé « = »).
+// Les équipes de l'enquête : les cinq brigades, ou, dans le groupe restreint (`solo` : enquête individuelle, décision du
+// 30 novembre), chaque joueur pour lui. `de(j)` rend le rang de l'équipe d'un joueur, `n` leur nombre.
+// Variantes individuelles des textes (champ `solo` d'une amorce ou d'une énigme de la banque, qui remplace ses champs pour
+// le groupe restreint) : appliquées en solo, retirées sinon. Rien de ces textes n'est écrit ici.
+const variante = (E, solo) => { const v = x => { if (!x || x.solo === undefined) return x; const { solo: s, ...r } = x; return solo ? Object.assign(r, s) : r; }; return Object.assign({}, E, { amorces: E.amorces && E.amorces.map(v), enigmes: E.enigmes.map(v) }, solo ? { solo: true } : {}); };
+function equipes(E, joueurs) {
+  if (!E.solo) return { n: NB_BRIGADES, de: j => j.b };
+  const M = new Map(Object.values(joueurs).map((j, i) => [j, i]));
+  return { n: M.size, de: j => M.get(j) };
+}
 function voix(E, joueurs) {
-  const S = Array.from({ length: NB_BRIGADES }, () => ({})), C = {};
+  const Q = equipes(E, joueurs), S = Array.from({ length: Q.n }, () => ({})), C = {};
   for (const c of E.enigmes) C[c.k] = c;
   for (const cle of Object.keys(joueurs)) {
-    const j = joueurs[cle], s = S[j.b];
+    const j = joueurs[cle], s = S[Q.de(j)];
     if (!s || !j.x || j.hx) continue; // hors enquête : sa réponse reste la sienne, la brigade ne la compte pas
     for (const k of Object.keys(j.x)) {
       if (!C[k]) continue;
@@ -317,13 +442,15 @@ const pointsEnq = (E, S, jour) => S.map((s, b) => E.enigmes.reduce((t, c) => t +
 // Ce qu'un joueur voit de l'enquête : l'énoncé à l'ouverture, sa propre réponse, le nombre de réponses de sa brigade ;
 // à la clôture seulement, le résultat et la révélation ; les réponses attendues en relecture seulement (`tout`).
 function vueEnquete(E, joueurs, cle, jour, tout) {
-  const j = cle ? joueurs[cle] : null, S = voix(E, joueurs), s = j && S[j.b];
-  const D = s ? des(E, j.b) : {};
-  const A = (E.amorces || []).filter(a => tout || (jour >= a.n && (etatJ2(a.n, jour) === 'close' || Boolean(j && j.r && j.r[a.n]))));
+  const j = cle ? joueurs[cle] : null, S = voix(E, joueurs), Q = equipes(E, joueurs), eq = j ? Q.de(j) : undefined, s = j && S[eq];
+  const D = s ? des(E, eq) : {};
+  // L'étape qui ouvre l'album (`fiche`) sort aussi dès que la goutte du même jour est ouverte (demande du 3 décembre).
+  const A = (E.amorces || []).filter(a => tout || (jour >= a.n && (etatJ2(a.n, jour) === 'close' || Boolean(j && j.r && j.r[a.n]) || Boolean(a.fiche && j && j.s && j.s[a.n]))));
   const libre = tout || !E.amorces;
   if (!libre && !A.length) return undefined;
   const premiere = E.amorces ? Math.min(...E.amorces.map(a => a.n)) : 0;
   const o = { fiction: true, jour };
+  if (E.solo) o.solo = true; // groupe restreint : chacun pour soi, sans brigade
   if (E.amorces) o.amorces = A;
   if (libre || A.some(a => a.n > premiere)) o.titre = E.titre;
   if (!libre && !A.some(a => a.fiche)) { o.enigmes = []; return o; }
@@ -350,7 +477,7 @@ function vueEnquete(E, joueurs, cle, jour, tout) {
       // `paru` : le jour où la révélation est sortie pour cette brigade (clôture, ou clôture plus le retard).
       if (e === 'close') x.paru = dateDe(finEnq(c) + 1 + (!E.retard || c.final || c.quete || juste ? 0 : E.retard));
       if (s && e === 'close') x.resolue = juste;
-      if (s && e === 'close' && c.prime) x.premiere = primees(c, S, jour).includes(j.b);
+      if (s && e === 'close' && c.prime) x.premiere = primees(c, S, jour).includes(eq);
       if (a && e === 'close') x.juste = justeEnq(c, a.v);
     }
     if (e === 'close' && c.saisie === 'trio') x.trio = c.trio; // le trio sort à la clôture de l'hypothèse, avec le dénouement
@@ -361,15 +488,15 @@ function vueEnquete(E, joueurs, cle, jour, tout) {
   // joueur ; la brigade voit le décompte par fiche, et chacun son propre tampon (`moi`).
   if (s && E.fiches) {
     const ids = new Set(E.fiches.map(f => f.id)); o.tampons = {};
-    for (const m of Object.values(joueurs)) if (m.b === j.b && m.tp && !m.hx) for (const id of Object.keys(m.tp)) if (ids.has(id) && (m.tp[id] === 'h' || m.tp[id] === 'c')) { const t = o.tampons[id] || (o.tampons[id] = { h: 0, c: 0 }); t[m.tp[id]]++; }
+    for (const m of Object.values(joueurs)) if (Q.de(m) === eq && m.tp && !m.hx) for (const id of Object.keys(m.tp)) if (ids.has(id) && (m.tp[id] === 'h' || m.tp[id] === 'c')) { const t = o.tampons[id] || (o.tampons[id] = { h: 0, c: 0 }); t[m.tp[id]]++; }
     for (const id of Object.keys(j.tp || {})) if (ids.has(id) && (j.tp[id] === 'h' || j.tp[id] === 'c')) (o.tampons[id] || (o.tampons[id] = { h: 0, c: 0 })).moi = j.tp[id]; // hors enquête : il garde son tampon, sans le compter
   }
   const P = pointsEnq(E, S, jour);
-  if (s) o.points = P[j.b];
+  if (s) o.points = P[eq];
   // Le dénouement : quand toutes les énigmes du dernier jour sont closes.
   const fin = Math.max(...E.enigmes.map(c => c.n));
   if (E.denouement && (tout || etatJ2(fin, jour) === 'close')) o.denouement = E.denouement;
-  o.classement = P.map((points, b) => ({ b, points }));
+  if (!E.solo) o.classement = P.map((points, b) => ({ b, points })); // en solo, les points des autres se lisent au classement individuel
   return o;
 }
 
@@ -500,7 +627,7 @@ async function graineTirage() {
 // `enq` : les points d'enquête de chaque brigade (énigmes closes), ajoutés à sa moyenne pour le classement (`tot`).
 function brigades(L, joueurs, mienne, enq) {
   const T = Array.from({ length: NB_BRIGADES }, (_, b) => ({ b, n: 0, actifs: 0, pts: 0, pj: 0, moy: 0 }));
-  for (const x of L) if (T[x.b]) { T[x.b].n++; T[x.b].pts += x.pts; T[x.b].pj += x.pj || 0; if (x.cl) T[x.b].actifs++; }
+  for (const x of L) if (T[x.b]) { T[x.b].n++; T[x.b].pts += x.pts - (x.pe || 0); T[x.b].pj += x.pj || 0; if (x.cl) T[x.b].actifs++; }
   for (const t of T) { t.moy = t.actifs ? Math.round(t.pts / t.actifs * 10) / 10 : 0; t.mj = t.actifs ? Math.round(t.pj / t.actifs * 10) / 10 : 0; t.mq = Math.round((t.moy - t.mj) * 10) / 10; delete t.pj; t.enq = enq ? enq[t.b] : 0; t.tot = Math.round((t.moy + t.enq) * 10) / 10; }
   // nn : les voix pour le nom, regroupées sans accents ni casse ; n : les mêmes voix telles que les membres les ont écrites.
   const V = Array.from({ length: NB_BRIGADES }, () => ({ d: {}, g: {}, n: {}, e: {}, nn: {}, dd: {} }));
@@ -537,7 +664,7 @@ function brigades(L, joueurs, mienne, enq) {
 // Ce que le joueur a le droit de voir d'une porte : rien avant son jour ; l'énoncé d'une question seulement une fois
 // son chrono lancé ; la solution seulement après la clôture. La règle d'un jeu d'adresse se lit avant de jouer.
 function vue(q, etat, r, tout, maintenant, rg) {
-  const o = { n: q.n, etat, ouvre: dateDe(q.n), ferme: dateDe(q.n + DELAI) };
+  const o = { n: q.n, etat, ouvre: dateDe(q.n), ferme: dateDe(finDe(q.n)) };
   if (etat === 'avenir' && !tout) return o;
   const clos = etat === 'close' || tout;
   if (q.type === 'quiz') return vueQuiz(o, q, etat, r, clos, maintenant);
@@ -642,18 +769,21 @@ function etat(B, joueurs, cle, jour, maintenant) {
   const L = classementSuivi(B, joueurs, jour), E = B.enquete;
   return {
     jour,
+    bareme: BAREME, // coefficient des points des portes : la page en tire ses maxima (10 x bareme par porte)
     prenom: j ? j.p : undefined,
     sapin: j && j.s ? Object.keys(j.s).map(Number) : [],
     libres: j && j.l2 ? j.l2 : {},
-    profil: j && (j.a || j.b !== undefined) ? { a: j.a, b: j.b, d: j.d, g: j.g, n: j.n, e: j.e } : undefined,
+    profil: j && (j.a || j.b !== undefined) ? (B.groupe ? { a: j.a } : { a: j.a, b: j.b, d: j.d, g: j.g, n: j.n, e: j.e }) : undefined,
     nom: j ? j.l : undefined,
     fiche: { etat: ficheFermee(jour, maintenant) ? 'avenir' : 'ouvert', ouvre: dateDe(FICHE_JOUR), heure: FICHE_HEURE },
-    choix: { etat: ficheFermee(jour, maintenant) ? 'avenir' : jour <= CHOIX_FIN ? 'ouvert' : 'fige', ferme: dateDe(CHOIX_FIN) },
+    choix: B.groupe ? undefined : { etat: ficheFermee(jour, maintenant) ? 'avenir' : jour <= CHOIX_FIN ? 'ouvert' : 'fige', ferme: dateDe(CHOIX_FIN) },
     portes,
-    total: portes.reduce((s, p) => s + (p.pts || 0), 0),
+    total: portes.reduce((s, p) => s + (p.pts || 0), 0) + pointsCasse(j, jour) + enqJoueur(B, joueurs, j, jour),
     classement: L,
-    brigades: brigades(L, joueurs, j ? j.b : undefined, E && pointsEnq(E, voix(E, joueurs), jour)),
+    brigades: B.groupe ? [] : brigadesSuivies(B, L, joueurs, j ? j.b : undefined, jour),
     enquete: E ? vueEnquete(E, joueurs, cle, jour, false) : undefined,
+    groupe: B.groupe || undefined, // groupe restreint : classement individuel seul, sans brigade ; enquête individuelle
+    lie: B.groupe && j && estAussi(B, j.l) ? true : undefined, // groupe restreint : fiche principale qui y compte aussi (interrupteur de la page)
   };
 }
 
@@ -669,8 +799,13 @@ async function handler(req, res) {
   let b = {};
   try { if (req.body && typeof req.body === 'object') b = req.body; } catch (e) { /* corps illisible */ }
   const equipe = codeOk(b.code, process.env.VOTE_CODE);
-  const admin = codeOk(b.admin, process.env.ADMIN_CODE) || codeOk(b.code, process.env.ADMIN_CODE);
-  if (!equipe && !admin) return res.status(401).json({ error: 'code' });
+  // Groupe restreint (voir _restreint.js) : reconnu à son propre code. Ses joueurs n'ont aucun pouvoir d'administration.
+  const G = !equipe && !codeOk(b.code, process.env.ADMIN_CODE) ? await Restreint.duCode(b.code) : null;
+  const admin = !G && (codeOk(b.admin, process.env.ADMIN_CODE) || codeOk(b.code, process.env.ADMIN_CODE));
+  if (!equipe && !admin && !G) return res.status(401).json({ error: 'code' });
+  // Dans le groupe restreint, `lire`, `modifier` et `lireListe` portent sur ses joueurs et sa liste : ces trois noms masquent
+  // ici ceux du module. Avec le code d'équipe ou d'administration, ce sont ceux du module, inchangés.
+  const { lire, modifier, lireListe } = G ? { lire: () => lireGroupe(G), modifier: fn => modifierGroupe(G, fn), lireListe: async () => Restreint.liste(G) } : PRINCIPAL;
 
   let B = banque();
   // L'administration peut se placer à une autre date, pour essayer le jeu avant décembre.
@@ -680,7 +815,9 @@ async function handler(req, res) {
   try {
     // Enquête à tirage : composée d'après la graine. Avant le 1er décembre réel, rien n'est tiré et l'enquête n'existe pas encore.
     const reservoir = B.enquete && B.enquete.reservoir ? B.enquete : null;
-    if (reservoir) {
+    if (G) B = Object.assign({}, B, { groupe: true, aussi: G.aussi, enquete: B.enquete && !reservoir ? variante(B.enquete, true) : undefined }); // groupe restreint : enquête individuelle
+    else if (B.enquete && !reservoir) B = Object.assign({}, B, { enquete: variante(B.enquete, false) });
+    else if (reservoir) {
       const simule = admin && typeof b.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.date);
       const graine = simule ? 'essai' : jour >= 1 ? await graineTirage() : null;
       B = Object.assign({}, B, { enquete: graine ? composer(reservoir, graine) : undefined });
@@ -732,6 +869,34 @@ async function handler(req, res) {
       const { joueurs } = await lire();
       return res.status(200).json({ ok: true, horsEnquete: F.hors, fiches: Object.values(joueurs).filter(j => j.hx).map(j => ({ nom: j.l, pseudo: j.p })) });
     }
+    // Groupe restreint (voir _restreint.js) : l'administration le définit ({ code, noms, aussi }), le relit ("lire"), le
+    // supprime ("effacer" : son code ne vaut plus rien, ses fiches restent dans leur fichier) ou y retire une fiche
+    // ({ retirer: pseudo }). code : 4 à 64 lettres, chiffres ou traits d'union, distinct du code d'équipe et du code
+    // d'administration ; noms : la liste du groupe ; aussi : des noms de la liste principale dont la fiche compte aussi dans le groupe.
+    if (admin && b.restreint !== undefined) {
+      const x = b.restreint;
+      if (x === 'effacer') await Restreint.ecrire(null);
+      else if (x && typeof x === 'object' && typeof x.retirer === 'string') {
+        const G0 = await Restreint.lire(), cle = norm(x.retirer.trim().replace(/’/g, "'"));
+        if (!G0) return res.status(404).json({ error: 'restreint' });
+        const r = await modifierGroupe(G0, J => (!J[cle] || estAussi(G0, J[cle].l) ? { fin: () => false } : (delete J[cle], { ok: () => true })));
+        if (!r) return res.status(404).json({ error: 'fiche' });
+      } else if (x !== 'lire') {
+        const code = x && typeof x.code === 'string' ? x.code.trim() : '', principale = (await lireFichierListe()).noms;
+        const N = x && Array.isArray(x.noms) ? x.noms.map(y => (typeof y === 'string' ? propre(y) : '')) : null;
+        const A = x && x.aussi !== undefined ? (Array.isArray(x.aussi) ? x.aussi.map(y => dansListe(principale, y)) : null) : [];
+        const tous = N && A ? N.concat(A.map(y => y || '')) : null;
+        if (!/^[\p{L}\p{N}-]{4,64}$/u.test(code) || codeOk(code, process.env.VOTE_CODE) || codeOk(code, process.env.ADMIN_CODE)
+          || !tous || !N.length || N.length > 30 || N.some(y => !NOM_LISTE.test(y)) || A.some(y => !y) || new Set(tous.map(norm)).size !== tous.length) return res.status(400).json({ error: 'restreint' });
+        const doublons = N.filter(y => dansListe(principale, y)); // un nom du groupe déjà dans la liste principale : à lever d'abord
+        if (doublons.length) return res.status(400).json({ error: 'doublon', doublons });
+        await Restreint.ecrire({ code, noms: N, aussi: A });
+      }
+      const G0 = await Restreint.lire();
+      if (!G0) return res.status(200).json({ ok: true, restreint: null });
+      const { joueurs } = await lireGroupe(G0);
+      return res.status(200).json({ ok: true, restreint: G0, fiches: Object.values(joueurs).map(j => ({ nom: j.l, pseudo: j.p })), classement: classement({ ...B, groupe: true }, joueurs, jour) });
+    }
     // Film de clôture : l'administration le dépose (MP4 en base64), le retire ("effacer") ou en relit la taille ("lire").
     if (admin && b.film !== undefined) {
       if (b.film === 'effacer') await put(FILE_FILM, '', { access: 'private', contentType: 'video/mp4', allowOverwrite: true });
@@ -770,11 +935,12 @@ async function handler(req, res) {
       return res.status(200).json(b.tete ? { film: true, octets: f.length } : { film: f.toString('base64'), type: 'video/mp4' });
     }
     // Code d'administration seul : relecture des 25 portes, solutions comprises. Rien ne s'enregistre.
-    if (!equipe) {
+    if (!equipe && !G) {
       const { joueurs } = await lire();
       return res.status(200).json({ relecture: true, jour, portes: B.portes.map(q => vue(q, etatDe(q.n, jour), null, true, maintenant)), total: 0, classement: classement(B, joueurs, jour), enquete: reservoir ? { titre: reservoir.titre, tirage: true, fiches: reservoir.fiches, amorces: reservoir.amorces, reservoir: reservoir.reservoir } : B.enquete ? vueEnquete(B.enquete, joueurs, null, jour, true) : undefined });
     }
 
+    if (G && b.action === 'brigade') return res.status(403).json({ error: 'groupe' }); // groupe restreint : pas de brigade
     // La liste des participants, pour le menu déroulant de l'entrée : elle ne sort qu'ici, avec le code d'équipe.
     if (b.action === 'liste') return res.status(200).json({ liste: (await lireListe()).slice().sort((x, y) => x.localeCompare(y, 'fr')) });
     // Entrée par un nom de la liste : la fiche déjà créée sous ce nom, ou l'invitation à la créer (`nouveau`).
@@ -783,6 +949,7 @@ async function handler(req, res) {
       if (!nom) return res.status(400).json({ error: 'nom' });
       const { joueurs } = await lire(), c = Object.keys(joueurs).find(x => joueurs[x].l && norm(joueurs[x].l) === norm(nom));
       if (c) return res.status(200).json(etat(B, joueurs, c, jour, maintenant));
+      if (G && estAussi(G, nom)) return res.status(403).json({ error: 'principal' }); // sa fiche se crée d'abord avec le code d'équipe
       const mot = nom.split(/[ .]/)[0], libre = mot.length >= 2 && mot.length <= 24 && PRENOM.test(mot) && !joueurs[norm(mot)];
       return res.status(200).json({ ...etat(B, joueurs, null, jour, maintenant), nouveau: true, nom, suggestion: libre ? mot : '' });
     }
@@ -800,12 +967,13 @@ async function handler(req, res) {
       const nom = b.nom === undefined ? undefined : dansListe(await lireListe(), b.nom);
       if (b.nom !== undefined && !nom) return res.status(400).json({ error: 'nom' });
       const fermee = !nom && !admin && (await lireListe()).length > 0;
-      const hors = Boolean(nom) && (await lireFichierListe()).hors.some(x => norm(x) === norm(nom));
+      const hors = !G && Boolean(nom) && (await lireFichierListe()).hors.some(x => norm(x) === norm(nom));
       const s = await modifier(joueurs => {
         if (nom) {
           const c = Object.keys(joueurs).find(x => joueurs[x].l && norm(joueurs[x].l) === norm(nom));
           if (c && c !== cle) return { fin: () => ({ code: 409, corps: { error: 'nom' } }) };      // ce nom a déjà sa fiche, sous un autre pseudo
           if (!c && joueurs[cle]) return { fin: () => ({ code: 409, corps: { error: 'pris' } }) }; // ce pseudo est porté par un autre joueur
+          if (!c && G && estAussi(G, nom)) return { fin: () => ({ code: 403, corps: { error: 'principal' } }) }; // fiche principale d'abord
         }
         if (!joueurs[cle]) {
           if (fermee) return { fin: () => ({ code: 403, corps: { error: 'liste' } }) };
@@ -816,7 +984,7 @@ async function handler(req, res) {
         }
         const j = joueurs[cle];
         j.a = b.avatar.slice();
-        if (j.b === undefined) j.b = tirer(joueurs);
+        if (j.b === undefined && !G) j.b = tirer(joueurs);
         return { ok: J => ({ code: 200, corps: { ok: true, ...etat(B, J, cle, jour, maintenant) } }) };
       });
       return res.status(s.code).json(s.corps);
@@ -827,11 +995,12 @@ async function handler(req, res) {
       if (ficheFermee(jour, maintenant)) return res.status(403).json({ error: 'scellee' });
       const neuf = typeof b.pseudo === 'string' ? b.pseudo.trim().replace(/’/g, "'") : '';
       if (neuf.length < 2 || neuf.length > 24 || !PRENOM.test(neuf)) return res.status(400).json({ error: 'pseudo' });
-      const cle2 = norm(neuf);
+      const cle2 = norm(neuf), P = G ? null : await pseudosGroupe();
       const s = await modifier(joueurs => {
         const j = joueurs[cle];
         if (!j) return { fin: () => ({ code: 403, corps: { error: 'profil' } }) };
-        if (cle2 !== cle && joueurs[cle2]) return { fin: () => ({ code: 409, corps: { error: 'pris' } }) };
+        if (G && estAussi(G, j.l)) return { fin: () => ({ code: 403, corps: { error: 'principal' } }) }; // fiche principale : pseudo changé avec le code d'équipe
+        if (cle2 !== cle && (joueurs[cle2] || (P && estAussi(P.G, j.l) && P.cles.has(cle2)))) return { fin: () => ({ code: 409, corps: { error: 'pris' } }) };
         delete joueurs[cle];
         j.p = neuf;
         joueurs[cle2] = j;
@@ -883,7 +1052,7 @@ async function handler(req, res) {
       if (c.saisie === 'trio' ? !(Array.isArray(v) && v.length === cats.length && v.every((id, i) => B.enquete.fiches.some(f => f.id === id && f.cat === cats[i]))) : c.saisie === 'choix' ? !(Number.isInteger(v) && v >= 0 && v < c.options.length) : !(typeof v === 'string' && normRep(v) && v.length <= 80 && !/[\u0000-\u001f<>]/.test(v))) return res.status(400).json({ error: 'reponse' });
       const s = await modifier(joueurs => {
         const j = joueurs[cle], vu = J => etat(B, J, cle, jour, maintenant);
-        if (!j || j.b === undefined) return { fin: () => ({ code: 403, corps: { error: 'profil' } }) };
+        if (!j || (j.b === undefined && !G)) return { fin: () => ({ code: 403, corps: { error: 'profil' } }) };
         if (j.x && j.x[c.k]) return { fin: J => ({ code: 409, corps: { error: 'deja', ...vu(J) } }) };
         (j.x || (j.x = {}))[c.k] = { v, t: maintenant };
         return { ok: J => ({ code: 200, corps: { ok: true, ...vu(J) } }) };
@@ -905,12 +1074,31 @@ async function handler(req, res) {
       if (etatJ2(Math.max(...E.enigmes.map(c => finEnq(c))) - DELAI_ENQ, jour) === 'close') return res.status(403).json({ error: 'close' });
       const s = await modifier(joueurs => {
         const j = joueurs[cle], vu = J => etat(B, J, cle, jour, maintenant);
-        if (!j || j.b === undefined) return { fin: () => ({ code: 403, corps: { error: 'profil' } }) };
+        if (!j || (j.b === undefined && !G)) return { fin: () => ({ code: 403, corps: { error: 'profil' } }) };
         const V = vueEnquete(E, joueurs, cle, jour);
         if (!V || !V.fiches) return { fin: () => ({ code: 403, corps: { error: 'scellee' } }) };
         const T = Object.assign({}, j.tp); if (b.t) T[f.id] = b.t; else delete T[f.id];
         if (Object.keys(T).length) j.tp = T; else delete j.tp;
         return { ok: J => ({ code: 200, corps: { ok: true, ...vu(J) } }) };
+      });
+      return res.status(s.code).json(s.corps);
+    }
+    // Casse-tête sur plan du sapin : lecture du dépôt du joueur, ou dépôt unique de sa pose (voir CASSE).
+    if (b.action === 'casse') {
+      const id = typeof b.grille === 'string' && Object.prototype.hasOwnProperty.call(CASSE, b.grille) ? b.grille : null;
+      if (!id) return res.status(400).json({ error: 'grille' });
+      if (b.pose === undefined) return res.status(200).json({ casse: vueCasse(id, (await lire()).joueurs[cle], jour) });
+      const pose = poseCasse(id, b.pose), n = CASSE[id].n, e = etatDe(n, jour);
+      if (!pose) return res.status(400).json({ error: 'pose' });
+      if (e !== 'ouverte') return res.status(403).json({ error: e === 'avenir' ? 'scellee' : 'close' });
+      const s = await modifier(joueurs => {
+        const j = joueurs[cle], refus = (code, error) => ({ fin: () => ({ code, corps: { error, casse: vueCasse(id, j, jour) } }) });
+        if (!j || (j.b === undefined && !G)) return refus(403, 'profil');
+        if (!handler.sansVerrou && !(j.s && j.s[n])) return refus(403, 'sapin');
+        if (j.ct && j.ct[id]) return refus(409, 'deja');
+        if (CASSE[id].apres && !justeCasse(CASSE[id].apres, j)) return refus(403, 'chaine');
+        (j.ct || (j.ct = {}))[id] = { p: pose, t: maintenant };
+        return { ok: J => ({ code: 200, corps: { ok: true, casse: vueCasse(id, J[cle], jour) } }) };
       });
       return res.status(s.code).json(s.corps);
     }
@@ -931,7 +1119,7 @@ async function handler(req, res) {
       if (q.type !== 'jeu' && q.type !== 'duo') return res.status(400).json({ error: 'porte' });
       sortie = await modifier(joueurs => {
         const j = joueurs[cle];
-        if (!j || j.b === undefined) return refus(403, 'profil');
+        if (!j || (j.b === undefined && !G)) return refus(403, 'profil');
         const v = verrou(B, j, q.n, jour);
         if (v) return refus(403, v.verrou);
         const k = q.n + (q.type === 'duo' ? '-' + (Math.min(rangDuo(q, j.r[q.n] || { g: [] }), q.jeux.length - 1) + 1) : ''); // même clé que la page : porte, et rang du jeu dans une finale
@@ -955,7 +1143,7 @@ async function handler(req, res) {
           joueurs[cle] = { p: prenom, t: maintenant, r: {} };
         }
         const j = joueurs[cle];
-        if (j.b === undefined) j.b = tirer(joueurs); // inscrit sans passer par la fiche, ou d'avant les brigades
+        if (j.b === undefined && !G) j.b = tirer(joueurs); // inscrit sans passer par la fiche, ou d'avant les brigades
         if (q.type === 'jeu') {
           const r = j.r[q.n] || (j.r[q.n] = { e: [] });
           if (r.e.length >= q.essais) return refus(409, 'essais');
@@ -1032,7 +1220,9 @@ async function handler(req, res) {
   }
 }
 handler.maintenant = () => new Date(); // remplaçable par le banc d'essai
-handler.delai = n => { if (Number.isInteger(n) && n >= 0) DELAI = n; return DELAI; }; // les bancs écrits pour J+2 le règlent ainsi
+handler.bareme = n => { if (Number.isInteger(n) && n >= 1) BAREME = n; return BAREME; }; // les bancs écrits pour 10 points par porte le règlent ainsi
+handler.delai = n => { if (Number.isInteger(n) && n >= 0) { DELAI = n; FIN_MIN = 0; } return DELAI; }; // les bancs écrits pour J+2 le règlent ainsi
+handler.casse = { CASSE, solutionCasse }; // pour les bancs
 handler.composer = composer; // pour le contrôle de la banque (outils/banque.js)
 module.exports = handler;
 handler.aideServie = aideServie;

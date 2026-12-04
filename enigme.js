@@ -18,9 +18,18 @@
   // le lendemain, il est oublié, le code d'équipe restant gardé. Simple confort pour les postes partagés.
   const ceJour = () => { try { return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } };
   const perime = () => Boolean(mem.prenom && mem.jour) && mem.jour !== ceJour(); // sans jour (joueur entré avant cette règle) : daté d'aujourd'hui au premier enregistrement
-  const save = () => { if (mem.prenom) { if (!mem.jour) mem.jour = ceJour(); } else delete mem.jour; try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} try { window.dispatchEvent(new Event("pharmaco-joueur")); } catch (e) {} }; // le menu suit le joueur mémorisé
-  const oublierJoueur = () => { ["prenom", "nom", "av", "br", "jour"].forEach(k => delete mem[k]); try { localStorage.removeItem("pharmacotechnie-avent-2026-moi"); } catch (e) {} save(); };
+  // Groupe restreint (serveur : champ `groupe`) : pas de brigade, et l'enquête en individuel (`enquete.solo`). Pour le joueur
+  // mémorisé qui en fait partie (mem.gr), la page porte la classe pg-groupe, dès le chargement. Elle ne masque plus rien :
+  // la pièce « Enquête » du menu et le booster du sapin lui sont ouverts comme aux autres.
+  const marquerGroupe = () => { try { document.documentElement.classList.toggle("pg-groupe", Boolean(mem.prenom && mem.gr)); } catch (e) {} };
+  try { const st = document.createElement("style"); st.textContent = '.pg-groupe [data-page="enquete"] small{visibility:hidden}' /* sous-titre « Par brigade » du menu : sans objet pour le groupe */ + '.pg-bascule:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0 10px;font:600 .72rem var(--mono,monospace);letter-spacing:.05em;text-transform:uppercase}'
+    + '.pg-seg{display:inline-grid;grid-auto-flow:column;border:2.5px solid var(--line,#26076D);border-radius:999px;overflow:hidden;background:var(--surface,#FFFBF2)}'
+    + '.pg-seg button{min-height:40px;padding:4px 14px;background:none;border:0;color:var(--on-surface,#26076D);font:800 .86rem var(--display,inherit);letter-spacing:0;text-transform:none;cursor:pointer}'
+    + '.pg-seg button[aria-pressed="true"]{background:var(--pressed,#26076D);color:var(--pressed-on,#FFFBF2)}.pg-seg button:focus-visible{outline:3px solid var(--focus,var(--line,#26076D));outline-offset:-4px}'; document.head.appendChild(st); } catch (e) {}
+  const save = () => { if (mem.prenom) { if (!mem.jour) mem.jour = ceJour(); } else delete mem.jour; try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} marquerGroupe(); try { window.dispatchEvent(new Event("pharmaco-joueur")); } catch (e) {} }; // le menu suit le joueur mémorisé
+  const oublierJoueur = () => { if (mem.duo && mem.codeE && mem.code === mem.duo.r) mem.code = mem.codeE; ["prenom", "nom", "av", "br", "gr", "jour"].forEach(k => delete mem[k]); try { localStorage.removeItem("pharmacotechnie-avent-2026-moi"); } catch (e) {} save(); };
   if (perime()) oublierJoueur(); else if (mem.prenom && !mem.jour) { mem.jour = ceJour(); try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} }
+  marquerGroupe();
   // Neige derrière les portes : trente-quatre flocons (vingt-deux sur téléphone, aucun en mouvement réduit), décor seul.
   const neige = () => {
     const al = (a, b) => a + Math.random() * (b - a);
@@ -101,7 +110,7 @@
       if (!mem.code || !mem.prenom || !Number.isInteger(jour)) return vide;
       let r;
       try { r = await call({ code: mem.code, prenom: mem.prenom }); } catch (e) { return vide; }
-      if (r.status !== 200 || !r.j.profil || r.j.profil.b === undefined) return vide;
+      if (r.status !== 200 || !r.j.profil || (r.j.profil.b === undefined && !r.j.groupe)) return vide; // groupe restreint : identifié sans brigade, son enquête est individuelle
       const Q = r.j.enquete, C = [], date = "2026-12-" + String(jour).padStart(2, "0");
       if (!Q || !Array.isArray(Q.enigmes)) return { identifie: true, cartes: C };
       const nom = id => ((Q.fiches || []).find(f => f.id === id) || {}).nom || "";
@@ -120,8 +129,39 @@
   //   choisir(code, pseudo): mémorise le joueur ; rend son identité.
   //   oublier()            : oublie le joueur de cet appareil (le code d'équipe reste).
   //   dessin(avatar, brigade) : promesse du SVG de l'avatar (participants.js, chargé à la demande).
+  let codeGroupe = ""; // le dernier code pour lequel joueurs() a reçu la liste du groupe restreint
+  // Interrupteur du groupe affiché, pour la seule fiche qui compte dans les deux groupes (nom dans `aussi` du serveur), sur un
+  // appareil où le joueur est entré une fois avec chaque code. Il change le code employé par la page : classement des
+  // Pharmacogames et palmarès (vote compris) suivent ; les parties, elles, comptent déjà dans les deux. Aucune écriture.
+  //   double() : vrai pour ce joueur ; code() : le code du groupe affiché ("" sinon) ; choisir("principal" | "restreint") ;
+  //   bascule(el) : dessine l'interrupteur dans el (ou le masque). Chaque choix émet l'événement « pharmaco-groupe ».
+  const duo = () => (mem.prenom && mem.code && mem.codeE && mem.duo && mem.duo.r && mem.duo.p === mem.prenom ? mem.duo : null);
+  window.PharmacoGroupe = {
+    double: () => Boolean(duo()),
+    code: () => (duo() ? mem.code : ""),
+    affiche: () => { const d = duo(); return d ? (mem.code === d.r ? "restreint" : "principal") : ""; }, // le groupe affiché par la fiche des deux groupes (menu.js)
+    choisir(g) {
+      const d = duo();
+      if (!d || enJeu || document.querySelector("#egTime")) return;
+      const c = g === "restreint" ? d.r : mem.codeE;
+      if (c === mem.code) return;
+      mem.code = c; save();
+      try { window.dispatchEvent(new Event("pharmaco-groupe")); } catch (e) {}
+    },
+    bascule(el) {
+      if (!el) return;
+      const d = duo();
+      el.hidden = !d;
+      if (!d) { el.innerHTML = ""; return; }
+      const a = mem.code === d.r ? "restreint" : "principal";
+      el.innerHTML = '<span id="' + el.id + 'T">Groupe affiché</span><span class="pg-seg" role="group" aria-labelledby="' + el.id + 'T">'
+        + [["principal", "Groupe principal"], ["restreint", "Groupe restreint"]].map(x => '<button type="button" data-grp="' + x[0] + '" aria-pressed="' + (a === x[0]) + '">' + x[1] + "</button>").join("") + "</span>";
+      el.onclick = e => { const b = e.target.closest("button[data-grp]"); if (b) window.PharmacoGroupe.choisir(b.dataset.grp); };
+    },
+  };
   window.PharmacoAcces = {
     // Avatar et brigade : ceux de la fiche chargée dans la page, sinon ceux gardés sur l'appareil à la dernière visite.
+    code: () => (mem.code && mem.prenom ? mem.code : ""), // le code du joueur mémorisé, pour le vote depuis une fiche du catalogue (vote.js)
     identite: () => (mem.code && mem.prenom ? Object.assign({ pseudo: mem.prenom }, Array.isArray(mem.av) ? { avatar: mem.av, brigade: mem.br } : {}) : null),
     // Le joueur mémorisé, demandé au serveur avec le code gardé sur l'appareil ; rien n'est demandé sans joueur identifié.
     async moi() {
@@ -130,7 +170,7 @@
       try { r = await call({ code: mem.code, prenom: mem.prenom }); } catch (e) { return null; }
       const P = r.status === 200 && r.j && r.j.profil;
       if (!P || !Array.isArray(P.a)) return null;
-      mem.av = P.a; mem.br = P.b; save();
+      mem.av = P.a; mem.br = P.b; if (r.j.groupe) mem.gr = 1; else delete mem.gr; save();
       return { pseudo: mem.prenom, avatar: P.a, brigade: P.b };
     },
     async joueurs(code) {
@@ -138,11 +178,14 @@
       try { r = await call({ code: String(code || "").trim() }); } catch (e) { return { erreur: "serveur" }; }
       if (r.status === 401 || r.j.relecture) return { erreur: "code" };
       if (r.status !== 200) return { erreur: "serveur" };
-      return { joueurs: (r.j.classement || []).filter(x => Array.isArray(x.a) && x.b !== undefined).map(x => ({ pseudo: x.p, avatar: x.a, brigade: x.b })).sort((x, y) => x.pseudo.localeCompare(y.pseudo, "fr")) };
+      codeGroupe = r.j.groupe ? String(code || "").trim() : "";
+      return { joueurs: (r.j.classement || []).filter(x => Array.isArray(x.a) && (x.b !== undefined || r.j.groupe)).map(x => ({ pseudo: x.p, avatar: x.a, brigade: x.b })).sort((x, y) => x.pseudo.localeCompare(y.pseudo, "fr")) };
     },
     choisir(code, pseudo) {
       if (!code || !pseudo) return null;
-      mem.code = String(code).trim(); mem.prenom = String(pseudo); delete mem.nom; save();
+      mem.code = String(code).trim(); mem.prenom = String(pseudo); delete mem.nom;
+      if (codeGroupe && codeGroupe === mem.code) mem.gr = 1; else delete mem.gr;
+      save();
       return { pseudo: mem.prenom };
     },
     oublier() { oublierJoueur(); },
@@ -178,7 +221,7 @@
 
   const NOTICE = `<details class="eg-panel eg-notice" id="egNotice"><summary>Notice des Pharmacogames : à lire avant la première prise</summary>
 <p class="eg-bd-aide" id="egBdAide">Mode d'emploi en six cases : faites glisser.</p>
-<div class="eg-bd" role="region" aria-labelledby="egBdAide" tabindex="0"><img src="img/notice-pharmacogames-1.svg" alt="Case 1, Étiquetage. Le flacon montre son avatar en forme de meeple et un badge de brigade : « Nom, pseudo, avatar : flacon bien étiqueté ! Le sort me range dans l'une des cinq brigades. »" width="400" height="300" loading="lazy"><img src="img/notice-pharmacogames-2.svg" alt="Case 2, Le sapin d'abord. Une flèche va du sapin à la porte du jour : « La goutte du sapin avant la porte, et les portes dans l'ordre : on ne saute pas d'étape en ZAC. »" width="400" height="300" loading="lazy"><img src="img/notice-pharmacogames-3.svg" alt="Case 3, Au chrono. Un chronomètre tourne à côté du flacon concentré : « Cinq questions, 30 ou 40 secondes chacune, une seule prise, 2 points pièce. Dose : 2 points à 2 près, 1 point à 10 près. »" width="400" height="300" loading="lazy"><img src="img/notice-pharmacogames-4.svg" alt="Case 4, Jeux d'adresse. Une cible touchée et un podium : « Deux essais, je garde le meilleur. Au rang : 10 points au premier, 1 au dernier. Le 25, double dose : 20 points ! »" width="400" height="300" loading="lazy"><img src="img/notice-pharmacogames-5.svg" alt="Case 5, Quarantaine. Six jours au calendrier et une enveloppe scellée : « Porte ouverte six jours. Les résultats ? En quarantaine jusqu'à la clôture. Patience ! »" width="400" height="300" loading="lazy"><img src="img/notice-pharmacogames-6.svg" alt="Case 6, En brigade. Trois meeples entourent le flacon : « Enquête d'équipe : un avis chacun, la majorité tranche. Jusqu'à 40 points pour la brigade. »" width="400" height="300" loading="lazy"></div>
+<div class="eg-bd" role="region" aria-labelledby="egBdAide" tabindex="0"><img src="img/notice-pharmacogames-1.svg" alt="Case 1, Étiquetage. Le flacon montre son avatar en forme de meeple et un badge de brigade : « Nom, pseudo, avatar : flacon bien étiqueté ! Le sort me range dans l'une des cinq brigades. »" width="400" height="300" loading="lazy"><img src="img/notice-pharmacogames-2.svg" alt="Case 2, Le sapin d'abord. Une flèche va du sapin à la porte du jour : « La goutte du sapin avant la porte, et les portes dans l'ordre : on ne saute pas d'étape en ZAC. »" width="400" height="300" loading="lazy"><img src="img/notice-pharmacogames-3.svg" alt="Case 3, Au chrono. Un chronomètre tourne à côté du flacon concentré : « Cinq questions, 30 ou 40 secondes chacune, une seule prise, 4 points pièce. Dose : 4 points à 2 près, 2 points à 10 près. »" width="400" height="300" loading="lazy"><img src="img/notice-pharmacogames-4.svg" alt="Case 4, Jeux d'adresse. Une cible touchée et un podium : « Deux essais, je garde le meilleur. Au rang : 20 points au premier, 2 au dernier. Le 25, double dose : 40 points ! »" width="400" height="300" loading="lazy"><img src="img/notice-pharmacogames-5.svg" alt="Case 5, Quarantaine. Six jours au calendrier et une enveloppe scellée : « Porte ouverte six jours. Les résultats ? En quarantaine jusqu'à la clôture. Patience ! »" width="400" height="300" loading="lazy"><img src="img/notice-pharmacogames-6.svg" alt="Case 6, En brigade. Trois meeples entourent le flacon : « Enquête d'équipe : un avis chacun, la majorité tranche. Jusqu'à 40 points pour la brigade. »" width="400" height="300" loading="lazy"></div>
 <p class="eg-fx">Effet indésirable très fréquent : consultation compulsive du classement.</p></details>`;
   const SCEAU = '<svg class="eg-ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5l2.2 2 3-.3.7 2.9 2.6 1.5-1.2 2.7 1.2 2.7-2.6 1.5-.7 2.9-3-.3-2.2 2-2.2-2-3 .3-.7-2.9L1.5 13l1.2-2.7L1.5 7.6l2.6-1.5.7-2.9 3 .3z" fill="currentColor"/><path d="M6.4 10.3l2.4 2.4 4.6-4.9" fill="none" stroke="#26076D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const CADENAS = '<svg class="eg-ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 9V6.5a4 4 0 0 1 8 0V9" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="3.5" y="9" width="13" height="9.5" rx="2.5" fill="currentColor"/></svg>';
@@ -330,6 +373,34 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
 .eg-time i{display:block;height:100%;width:100%;background:var(--ok);transition:width .2s linear}
 .eg-time.fin b{color:var(--off)}.eg-time.fin i{background:var(--off)}
 .eg-ill.jeu{border:0;border-radius:0;background:none;overflow:visible}
+/* Barre d'un jeu en cours (bouton « Plein écran », et « Quitter l'essai » hors tentative classée), puis le plein écran :
+   la barre et le jeu passent par-dessus la page (classe eg-plein sur la page ; taille du jeu dans monter, jeux.js). */
+.eg-jbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}.eg-jbar .go{margin:0}
+html.eg-plein,html.eg-plein body{overflow:hidden}
+html.eg-plein .eg-jbar{position:fixed;top:0;left:0;right:0;z-index:2147483001;justify-content:center;margin:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;background:#26076D}
+html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width:100%;margin:6px auto 0;box-shadow:0 0 0 100vmax #FFFBF2}
+/* Ordinateur (fenêtre d'au moins 1000 px, souris) : pendant une partie ou une question au chrono, la porte prend toute la
+   largeur, le calendrier revient à la fin ; le jeu tient dans la hauteur de la fenêtre (jeux.js, monter) et son tableau final
+   suit sa taille ; la question se lit à côté de son illustration. Téléphone et tablette : rien ne change. Sans :has, rien ne change.
+   En relecture (bandeau #egBanner affiché), le calendrier reste : toucher une autre porte y arrête l'essai en cours (choisir).
+   Le bouton de sortie d'un essai (#egQuit) se centre au-dessus du jeu et reste à l'écran avec lui (hauteur retirée dans monter). */
+@media(min-width:1000px) and (hover:hover) and (pointer:fine){
+#egBanner[hidden]~.eg-body:has(.eg-ill.jeu,#egTime){grid-template-columns:minmax(0,1fr)}
+#egBanner[hidden]~.eg-body:has(.eg-ill.jeu,#egTime)>.eg-sheet{display:none}
+.eg-ill.jeu{margin-left:auto;margin-right:auto}
+.eg-jbar{justify-content:center}
+.eg-jbar+.eg-ill.jeu{scroll-margin-top:72px}
+#egPanel:has(#egTime) .eg-ill{float:left;width:46%;margin:12px 26px 10px 0}
+#egPanel:has(#egTime)::after{content:"";display:table;clear:both}
+#egPanel:has(#egTime) .eg-q{margin-top:14px;font-size:1.18rem}
+#egPanel:has(#egTime) .eg-opts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.eg .pj-fin-logo{width:min(62cqw,52cqh,420px)}
+.eg .pj-fin-note b{font-size:clamp(1.5rem,min(15cqw,13cqh),6.4rem)}
+.eg .pj-fin-note small{font-size:clamp(.7rem,min(4.6cqw,4cqh),1.9rem)}
+.eg .pj-fin-ch,.eg .pj-fin-bilan{max-width:min(560px,92cqw)}
+.eg .pj-fin-ch b{font-size:clamp(.95rem,5cqw,1.9rem)}
+.eg .pj-fin-ch small{font-size:clamp(.58rem,2.4cqw,.95rem)}
+.eg .pj-fin-bilan{font-size:clamp(.82rem,2.5cqw,1.12rem)}}
 .pj-cv{display:block;margin:0 auto;border:3px solid var(--line);border-radius:14px;box-shadow:4px 4px 0 var(--shadow);touch-action:none;outline-offset:3px}
 .eg-tent{display:grid;gap:6px;margin:12px 0 0;padding:0;list-style:none}
 .eg-tent li{display:flex;justify-content:space-between;gap:10px;padding:7px 12px;background:#fff;border:2.5px solid var(--line);border-radius:12px;font-weight:800}
@@ -436,6 +507,10 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
 .eg-scene-r{margin:8px 0 0}
 /* Les classements : blocs repliables, rang dans la fleur du logo, médailles des trois premiers */
 .eg-cls{display:grid;gap:10px;min-width:0}
+/* Palmarès regroupé dans la page Palmarès (vote.js présent) : ici, le résumé du joueur et un bouton ; les blocs restent dans la page, masqués */
+.eg-rank.eg-resume .eg-cls{display:none}
+.eg-rank.eg-resume .eg-rbody.duo{grid-template-columns:minmax(0,1fr)}
+.eg-vers{margin:14px 0 0}
 .eg-cl{padding:0;background:#fff;border:2.5px solid var(--line);border-radius:14px;overflow:hidden}
 .eg-cl>summary{display:grid;grid-template-columns:34px minmax(0,1fr) auto 14px;gap:10px;align-items:center;min-height:52px;padding:6px 12px;background:var(--tI);cursor:pointer;list-style:none}
 .eg-cl>summary::-webkit-details-marker{display:none}
@@ -561,7 +636,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     sec.setAttribute("aria-labelledby", "pharmacogames-t");
     sec.innerHTML = '<p class="adv-back"><a class="go" href="#">Retour au catalogue</a></p>'
       + '<div class="adv-head"><h2 id="pharmacogames-t">Pharmacogames <span>de Noël</span></h2>'
-      + '<p class="adv-intro">25 portes, une par jour du 1<sup>er</sup> au 25 décembre : cinq questions au chrono ou un jeu d\'adresse. Vos points comptent aussi pour votre brigade.</p></div>'
+      + '<p class="adv-intro">25 portes, une par jour du 1<sup>er</sup> au 25 décembre : cinq questions au chrono ou un jeu d\'adresse.<span class="eg-pb"> Vos points comptent aussi pour votre brigade.</span></p></div>'
       + NOTICE
       + '<form class="eg-panel eg-gate" id="egGate" novalidate><h3>Entrer dans le calendrier</h3>'
       + '<details class="eg-notice" id="egProfil"><summary>Première connexion : votre fiche en quatre cases</summary><p class="eg-bd-aide" id="egBdProfil">Faites glisser.</p><div class="eg-bd" role="region" aria-labelledby="egBdProfil" tabindex="0"><img src="img/notice-profil-1.svg" alt="Case 1, Le code. Un champ de saisie masqué et un cadenas, le flacon dit : « Tapez le code d\'équipe, puis choisissez votre nom dans la liste : on entre en zone. »" width="400" height="300" loading="lazy"><img src="img/notice-profil-2.svg" alt="Case 2, Le pseudo. Le flacon montre une étiquette « Dr Meeple » : « Choisissez un pseudo : c\'est lui qui paraîtra au classement. Étiquette obligatoire ! »" width="400" height="300" loading="lazy"><img src="img/notice-profil-3.svg" alt="Case 3, L\'avatar. Trois meeples coiffés d\'une couronne, d\'un bonnet et d\'un chapeau : « Couleur, coiffe, accessoire : composez le meeple qui vous ressemble. Dosage libre. »" width="400" height="300" loading="lazy"><img src="img/notice-profil-4.svg" alt="Case 4, La brigade. Cinq jetons numérotés, le troisième tiré au sort, le flacon dit : « Le sort vous range dans une des cinq brigades. Nom, emblème et devise : au vote jusqu\'au 10 décembre. »" width="400" height="300" loading="lazy"></div></details>'
@@ -575,6 +650,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
       + '<div class="eg-body" id="egBody" hidden>'
       + '<div class="eg-sheet">' + neige() + '<div class="eg-cap"><span>Calendrier des 25 portes</span><b id="egWho"></b></div>'
       + '<p class="pp-brig" id="egBrig" hidden></p>'
+      + '<p class="pg-bascule" id="egGrp" hidden></p>'
       + '<div class="eg-grid" id="egGrid" role="group" aria-label="Calendrier des 25 portes"></div>'
       + '<p class="eg-legend" aria-hidden="true"><span><i class="k0"></i>Sous scellé</span><span><i class="k1"></i>Ouverte</span><span><i class="k2"></i>Réponse scellée</span><span><i class="k3"></i>Résultat libéré</span></p>'
       + '<p class="eg-score" id="egScore" role="status"></p>'
@@ -596,11 +672,11 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
       + '<p class="eg-more" id="egMore" hidden><button class="linkbtn" type="button" id="egTout"></button></p></div>'
       + '<section class="eg-brigs" id="egBrigs" aria-labelledby="egBrigsT" hidden><h4 class="sr" id="egBrigsT">Classement des brigades</h4><p id="egBrigsS"></p><ol id="egBrigsL"></ol></section>'
       + '<p class="eg-leg" id="egLeg-gen" hidden></p></div></details>'
-      + '<details class="eg-cl" data-k="cal" hidden><summary>' + ICO.cal + '<b>Calendrier</b><span class="eg-cl-t" id="egT-cal"></span><i aria-hidden="true"></i></summary><div class="eg-cl-c"><p class="eg-cl-n">Les 25 portes, moyenne par membre actif</p><ol class="eg-lns" id="egL-cal"></ol></div></details>'
+      + '<details class="eg-cl" data-k="cal" hidden><summary>' + ICO.cal + '<b>Brigades : les portes</b><span class="eg-cl-t" id="egT-cal"></span><i aria-hidden="true"></i></summary><div class="eg-cl-c"><p class="eg-cl-n">Les 25 portes, moyenne par membre actif</p><ol class="eg-lns" id="egL-cal"></ol></div></details>'
       + '<details class="eg-cl" data-k="quiz" hidden><summary>' + ICO.quiz + '<b>Questions</b><span class="eg-cl-t" id="egT-quiz"></span><i aria-hidden="true"></i></summary><div class="eg-cl-c">' + SEG("quiz", "Questions") + '<ol class="eg-lns" id="egL-quiz"></ol><p class="eg-more" hidden><button class="linkbtn" type="button" data-tout="quiz"></button></p></div></details>'
       + '<details class="eg-cl" data-k="jeu" hidden><summary>' + ICO.jeu + '<b>Jeux d\'adresse</b><span class="eg-cl-t" id="egT-jeu"></span><i aria-hidden="true"></i></summary><div class="eg-cl-c">' + SEG("jeu", "Jeux d'adresse") + '<ol class="eg-lns" id="egL-jeu"></ol><p class="eg-more" hidden><button class="linkbtn" type="button" data-tout="jeu"></button></p></div></details>'
-      + '<details class="eg-cl" data-k="enq" hidden><summary>' + ICO.enq + '<b>Enquête</b><span class="eg-cl-t" id="egT-enq"></span><i aria-hidden="true"></i></summary><div class="eg-cl-c"><p class="eg-cl-n">Par brigade, 30 points au plus</p><ol class="eg-lns" id="egL-enq"></ol></div></details>'
-      + "</div></div></div>";
+      + '<details class="eg-cl" data-k="enq" hidden><summary>' + ICO.enq + '<b>Enquête</b><span class="eg-cl-t" id="egT-enq"></span><i aria-hidden="true"></i></summary><div class="eg-cl-c"><p class="eg-cl-n" id="egN-enq">Par brigade, 40 points au plus, ajoutés aussi au total de chaque membre qui a participé</p><ol class="eg-lns" id="egL-enq"></ol></div></details>'
+      + '</div></div><p class="eg-vers" id="egVers" hidden><a class="go" href="#vote">Voir tout le palmarès</a></p></div>';
     (q("#vote") || q("#avent") || q("header.hero")).insertAdjacentElement("afterend", sec);
 
     const a = document.createElement("a");
@@ -632,11 +708,19 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
       else if (e.target.closest("#egPlay")) avertir("#egPlay", () => jouer(true));
       else if (e.target.closest("#egNon")) panneau();
       else if (e.target.closest("#egTry")) jouer(false);
+      else if (e.target.closest("#egQuit")) quitter();
+      else if (e.target.closest("#egPlein")) plein(!enPlein);
       else if (e.target.closest("[data-try]")) jouer(false, Number(e.target.closest("[data-try]").dataset.try));
     });
     q("#egPanel").addEventListener("click", e => { const b = e.target.closest("#egAvant"); if (b) { choix = Number(b.dataset.n); brouillon = null; aConfirmer = false; grille(); panneau(); } });
     q("#egPanel").addEventListener("input", e => { if (e.target.id === "egRange") noter(Number(e.target.value)); });
-    q("#egChange").addEventListener("click", () => { window.PharmacoAcces.oublier(); q("#egNom").value = ""; q("#egPrenom").value = ""; sortir(); }); // poste partagé : le joueur suivant ne retrouve pas la fiche du précédent
+    q("#egChange").addEventListener("click", () => {
+      const avant = mem.code;
+      window.PharmacoAcces.oublier(); q("#egNom").value = ""; q("#egPrenom").value = "";
+      // Sorti du groupe restreint : le code d'équipe a repris sa place ; le menu des noms du groupe est vidé puis rechargé.
+      if (mem.code && (mem.code !== avant || (listeCode && listeCode !== mem.code))) { q("#egCode").value = mem.code; q("#egNom").innerHTML = ""; liste = null; listeCode = ""; chercherListe(mem.code); }
+      sortir();
+    }); // poste partagé : le joueur suivant ne retrouve pas la fiche du précédent
     q("#egAvatar").addEventListener("click", () => { if (!enJeu && brouillon === null && !q("#egTime")) identifier(); });
     q("#egBrigade").addEventListener("click", () => { if (!enJeu && brouillon === null && !q("#egTime")) carnet(); });
     q("#egTout").addEventListener("click", () => { toutVoir = !toutVoir; rang(); });
@@ -653,6 +737,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     q("#egBrigsL").addEventListener("toggle", e => { const b = e.target.dataset && e.target.dataset.b; if (b !== undefined) brigOuvertes[e.target.open ? "add" : "delete"](b); }, true);
     q("#egLib").addEventListener("click", e => { if (e.target.id === "egVu") { vuLib(); rang(); } });
     q("#egReload").addEventListener("click", () => charger("Calendrier à jour."));
+    window.addEventListener("pharmaco-groupe", () => { if (E && !relecture) charger(mem.code === (mem.duo && mem.duo.r) ? "Groupe restreint affiché." : "Groupe principal affiché."); });
 
     // Prénom et code déjà donnés pour le vote sur cet appareil : on les propose, sans les imposer.
     let v = {};
@@ -700,6 +785,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     let r;
     try { r = await call({ code, action: "entrer", nom }); } catch (x) { r = { status: 0, j: {} }; }
     if (r.status === 400) { listeCode = ""; return dire("#egGateMsg", "Ce nom n'est plus dans la liste. Choisissez-le de nouveau.", "err"); }
+    if (r.status === 403 && r.j.error === "principal") return dire("#egGateMsg", "Entrez d'abord avec le code d'équipe pour créer votre fiche : elle comptera ensuite dans les deux groupes.", "err");
     if (r.status !== 200) return dire("#egGateMsg", "Le serveur ne répond pas. Réessayez dans un instant.", "err");
     // Une fiche existe déjà sous ce nom : on la montre et on demande le prénom avant d'entrer, pour ne pas ouvrir la fiche d'un collègue par erreur.
     // Première visite sous ce nom : même question, pour ne pas créer la fiche d'un collègue par erreur.
@@ -738,11 +824,12 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     // L'avatar de la fiche, quand le module est chargé : un repère de plus pour se reconnaître.
     if (j.profil && j.profil.a) chargerParticipants().then(() => { if (attente && attente.j === j) { q("#egConfQui").innerHTML = window.PharmacoParticipants.avatar(j.profil.a, { cls: "pp-mini" }) + texte; q("#egOuvrir").scrollIntoView({ block: "nearest" }); } }).catch(() => {});
   }
-  // Pastille « Pharmacomeeple » : une fois le joueur entré, sa fiche d'identification s'ouvre (création ou retouche).
+  // Pastille « Pharmacomeeple » : une fois le joueur entré, sa fiche d'identification s'ouvre s'il ne l'a pas encore créée.
   // Avant l'ouverture de l'identification (le 26 novembre), rien ne s'ouvre : la mention « sous scellé » en tête du calendrier suffit.
   function allerFiche() {
     if (!versFiche || !E || relecture) return;
     versFiche = false;
+    if (fiche()) return; // fiche déjà créée : elle reste repliée aux visites suivantes, « Retoucher ma fiche » la rouvre
     if (E.fiche && E.fiche.etat !== "avenir" && !enJeu && !enFiche && brouillon === null && !q("#egTime")) identifier();
   }
 
@@ -785,7 +872,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
   }
 
   function sortir() {
-    if (enJeu) { enJeu(); enJeu = null; }
+    if (enJeu) { enJeu(); enJeu = null; plein(false); }
     clearInterval(tic); echeance = {};
     relecture = "";
     E = null; enFiche = false; enTirage = false; majEnquete();
@@ -822,10 +909,15 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     const premier = !E;
     E = j;
     // Avatar et brigade du joueur, gardés sur l'appareil pour le sapin (PharmacoAcces.identite) ; effacés pour un joueur sans fiche.
-    if (!relecture && mem.prenom) {
-      const P = j.profil && Array.isArray(j.profil.a) ? j.profil : null, avant = JSON.stringify([mem.av, mem.br]);
-      if (P) { mem.av = P.a; mem.br = P.b; } else { delete mem.av; delete mem.br; }
-      if (JSON.stringify([mem.av, mem.br]) !== avant) save();
+    if (!relecture) {
+      const P = j.profil && Array.isArray(j.profil.a) ? j.profil : null, avant = JSON.stringify([mem.av, mem.br, mem.gr]);
+      if (j.groupe) mem.gr = 1; else delete mem.gr; // groupe restreint, gardé dès l'entrée (avant même la fiche)
+      if (mem.prenom) { if (P) { mem.av = P.a; mem.br = P.b; } else { delete mem.av; delete mem.br; } }
+      // Interrupteur (PharmacoGroupe) : le code d'équipe (codeE) et, pour une fiche qui compte aussi dans le groupe restreint
+      // (lie, servi par le seul code du groupe), le code du groupe et le pseudo (duo). Rien de neuf n'est demandé au serveur.
+      const avant2 = JSON.stringify([mem.codeE, mem.duo]);
+      if (mem.prenom && j.prenom) { if (!j.groupe) mem.codeE = mem.code; else if (j.lie) mem.duo = { r: mem.code, p: mem.prenom }; else if (mem.duo && mem.duo.p === mem.prenom) delete mem.duo; }
+      if (JSON.stringify([mem.av, mem.br, mem.gr]) !== avant || JSON.stringify([mem.codeE, mem.duo]) !== avant2) save();
     }
     // Chronos en cours : le serveur donne le temps restant, on le convertit en échéance locale.
     const vus = {};
@@ -835,10 +927,12 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     q("#egBody").hidden = false;
     q("#egRank").hidden = false;
     q("#egBanner").hidden = !relecture;
+    sec.querySelectorAll('img[src$="notice-profil-4.svg"],img[src$="notice-pharmacogames-6.svg"],.eg-pb').forEach(i => { i.style.display = j.groupe ? "none" : ""; }); // groupe restreint : pas de brigade, ces trois éléments en parlent
     if (premier) { q("#egNotice").open = false; choix = parDefaut(); brouillon = null; aConfirmer = false; }
     q("#egWho").textContent = relecture ? "Relecture" : mem.prenom || String(mem.nom || "").split(/[ .]/)[0]; // sans fiche : le prénom seul (premier mot du nom de la liste)
     majBrigades();
     identite();
+    window.PharmacoGroupe.bascule(relecture ? null : q("#egGrp"));
     grille();
     panneau(msg, cls);
     rang();
@@ -926,7 +1020,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     enFiche = true;
     clearInterval(tic);
     window.PharmacoParticipants.fiche(q("#egPanel"), {
-      pseudo: mem.prenom || E.suggestion || "", avatar: P.a, brigade: P.b,
+      pseudo: mem.prenom || E.suggestion || "", avatar: P.a, brigade: P.b, sansBrigade: Boolean(E.groupe),
       // Entré par la liste, sans fiche encore : la fiche demande aussi le pseudo.
       choisirPseudo: !mem.prenom && Boolean(mem.nom), nom: mem.nom,
       versCarnet: E.choix && E.choix.etat === "ouvert" ? () => { devoiler(); enFiche = false; carnet(); } : undefined,
@@ -934,6 +1028,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
         let r;
         try { r = await call({ code: mem.code, prenom: mem.prenom, action: "renommer", pseudo: neuf }); } catch (e) { r = { status: 0, j: {} }; }
         if (r.status === 409) return { ok: false, message: "Ce pseudo est déjà porté par un autre joueur. Ajoutez une initiale collée, par exemple " + neuf + "B." };
+        if (r.status === 403 && r.j.error === "principal") return { ok: false, message: "Votre pseudo se change depuis le groupe principal." };
         if (r.status === 400) return { ok: false, message: "Un pseudo ou un prénom en un seul mot, de 2 à 24 lettres, sans espace ni chiffre." };
         if (r.status !== 200 || !r.j.profil) return { ok: false };
         if (mem.vu && mem.vu.p === norm(mem.prenom)) mem.vu.p = norm(neuf);
@@ -951,6 +1046,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
         if (r.status === 400 && r.j.error === "prenom") return { ok: false, message: "Un pseudo en un seul mot, de 2 à 24 lettres, sans espace ni chiffre." };
         if (r.status === 200 && r.j.profil && pseudo) { mem.prenom = pseudo; save(); q("#egWho").textContent = pseudo; q("#egPrenom").value = pseudo; }
         if (r.status === 403 && r.j.error === "scellee") return { ok: false, message: "La fiche d'identification est encore sous scellé." };
+        if (r.status === 403 && r.j.error === "principal") return { ok: false, message: "Créez d'abord votre fiche avec le code d'équipe : elle comptera ensuite dans les deux groupes." };
         if (r.status === 403 && r.j.error === "complet") return { ok: false, message: "Le calendrier affiche complet : plus de place pour un nouveau joueur." };
         if (r.status !== 200 || !r.j.profil) return { ok: false };
         E = r.j;
@@ -992,7 +1088,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
         else if (p.hors) { k = "ko"; lab = "Hors délai"; dit = "chrono écoulé sans réponse"; }
         else if (p.reste !== undefined) { k = "ou"; lab = "Chrono"; dit = "chrono en cours"; }
         else { k = "ou"; lab = "Ouverte"; dit = "ouverte, à faire"; }
-      } else { const f = p.pts !== undefined; k = f ? "ok" + (p.pts === (p.type === "duo" ? 10 * p.nb : 10) ? " max" : "") : "ko"; lab = f ? "+" + p.pts : "Manquée"; dit = f ? pl(p.pts, "point", "points") : "manquée"; }
+      } else { const f = p.pts !== undefined; k = f ? "ok" + (p.pts === (p.type === "duo" ? 10 * p.nb : 10) * ((E && E.bareme) || 1) ? " max" : "") : "ko"; lab = f ? "+" + p.pts : "Manquée"; dit = f ? pl(p.pts, "point", "points") : "manquée"; }
       return '<button class="eg-cell ' + k + (p.n === choix ? " sel" : "") + '" type="button" data-n="' + p.n + '" aria-pressed="' + (p.n === choix) + '" aria-label="' + h("Porte " + p.n + " : " + dit) + '">'
         + '<span class="eg-door' + (k === "av" ? "" : " op") + '">' + (k === "av" ? "" : symbole(p)) + "<b>" + p.n + "</b><small>" + lab + "</small></span></button>";
     }).join("");
@@ -1003,7 +1099,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
   }
 
   function choisir(n) {
-    if (enJeu) { if (!relecture) return; enJeu(); enJeu = null; } // partie en cours : on ne change pas de porte, sauf en relecture
+    if (enJeu) { if (!relecture) return; enJeu(); enJeu = null; plein(false); } // partie en cours : on ne change pas de porte, sauf en relecture
     enFiche = false;
     choix = n; brouillon = null; aConfirmer = false;
     grille();
@@ -1053,6 +1149,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
   const essaisFaits = p => (tentatives(p) ? '<ul class="eg-tent">' + p.scores.map((n, i) => '<li' + (n !== null && n === p.meilleur ? ' class="top"' : "") + "><span>Tentative " + (i + 1) + "</span>" + (n === null ? "interrompue : 0 / 10" : n + " / 10") + "</li>").join("") + "</ul>" : "");
 
   function panneau(msg, cls) {
+    if (enPlein) plein(false); // la porte se réécrit : plus de jeu à montrer en grand
     if (enFiche) return; // la fiche d'identification reste en place tant qu'elle n'est pas refermée
     const p = E.portes[choix - 1];
     let html;
@@ -1093,7 +1190,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
         // Finale à deux jeux : tout joué (notes scellées), ou close ou en relecture (chaque jeu, sa règle et son résultat).
         if (p.fini) html += '<div class="eg-ill">' + p.ill + "</div>" + p.jeux.map(c => '<div class="eg-seal">' + SCEAU + "<span><small>" + fr(c.titre) + " : note scellée</small><b>" + (c.meilleur || 0) + " / 10</b></span></div>").join("")
           + '<p class="eg-d">Vos points seront libérés à la clôture de la porte : rendez-vous le ' + jour(dt(p.ferme, 1)) + ".</p>";
-        else html += (relecture ? "" : '<p class="eg-pts' + (p.pts ? "" : " zero") + '">' + (p.pts !== undefined ? "Total de la finale : +" + pl(p.pts, "point", "points") + " sur " + 10 * p.nb : "Porte manquée : 0 point") + "</p>")
+        else html += (relecture ? "" : '<p class="eg-pts' + (p.pts ? "" : " zero") + '">' + (p.pts !== undefined ? "Total de la finale : +" + pl(p.pts, "point", "points") + " sur " + 10 * p.nb * ((E && E.bareme) || 1) : "Porte manquée : 0 point") + "</p>")
           + p.jeux.map((c, i) => '<section class="eg-sub"><p class="ap-m">Jeu ' + (i + 1) + " sur " + p.nb + " · jeu d'adresse</p><h4>" + fr(c.titre) + '</h4><div class="eg-ill" id="egJeu' + i + '">' + c.ill + '</div><p class="eg-q">' + fr(c.question) + "</p>" + lignes(c)
             + (relecture ? '<p class="eg-hint">Chrono de ' + c.duree + " s, " + pl(c.essais, "tentative", "tentatives") + ', la meilleure compte.</p><button class="go main" type="button" data-try="' + i + '">Essayer le jeu, sans rien enregistrer</button>'
               : '<button class="go" type="button" data-try="' + i + '" style="margin-top:8px">Rejouer hors classement</button>' + essaisFaits(c) + (p.pts !== undefined ? '<p class="eg-pts' + (c.pts ? "" : " zero") + '">' + (c.rang ? "Rang " + c.rang + " sur " + c.sur + " : " : "") + "+" + pl(c.pts || 0, "point", "points") + "</p>" : ""))
@@ -1102,7 +1199,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
         // Case de cinq questions : toutes jouées (réponses scellées), ou close (les cinq solutions).
         if (!p.qs) html += '<div class="eg-ill">' + p.ill + '</div><div class="eg-seal">' + SCEAU + "<span><small>Case jouée</small><b>" + pl(p.scellees, "réponse scellée", "réponses scellées") + " sur " + p.nb + "</b></span></div>"
           + '<p class="eg-d">Bonnes réponses et points seront libérés à la clôture de la porte : rendez-vous le ' + jour(dt(p.ferme, 1)) + ".</p>";
-        else html += (relecture ? "" : '<p class="eg-pts' + (p.pts ? "" : " zero") + '">' + (p.pts !== undefined ? "Total de la case : +" + pl(p.pts, "point", "points") + " sur 10" : "Porte manquée : 0 point") + "</p>")
+        else html += (relecture ? "" : '<p class="eg-pts' + (p.pts ? "" : " zero") + '">' + (p.pts !== undefined ? "Total de la case : +" + pl(p.pts, "point", "points") + " sur " + 10 * ((E && E.bareme) || 1) : "Porte manquée : 0 point") + "</p>")
           + p.qs.map((c, i) => '<section class="eg-sub"><p class="ap-m">Question ' + (i + 1) + " sur " + p.nb + " · " + forme(c) + (relecture ? " · " + c.duree + " s" : "") + "</p><h4>" + fr(c.titre || "") + '</h4><div class="eg-ill">' + c.ill + '</div><p class="eg-q">' + fr(c.question) + "</p>" + solution(Object.assign({ deCase: true }, c, p.pts === undefined ? { pts: undefined } : {})) + "</section>").join("");
       } else if (ouverte && p.rep === undefined && !p.hors && p.reste === undefined) {
         // Énoncé encore sous scellé : il n'arrive qu'avec le chrono.
@@ -1221,6 +1318,31 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
   const REJOUER = '<button class="go" type="button" id="egTry" style="margin-top:8px">Rejouer hors classement</button>';
   // reel : la tentative compte et sa note part au serveur ; sinon c'est un essai libre de la relecture.
   // i : en relecture d'une finale à deux jeux, celui des deux qu'on essaie.
+  // Sortie d'un essai (essai libre, partie hors classement, relecture ; demande du pharmacien, 1er décembre) : la partie
+  // s'arrête, rien n'est enregistré, un essai libre reste décompté. Une tentative classée n'a pas ce bouton.
+  let finQuitter = "";
+  function quitter() { if (!enJeu) return; enJeu(); enJeu = null; plein(false); panneau(finQuitter); }
+  // Plein écran d'un jeu (demande du pharmacien, 1er décembre, comme pour le casse-tête) : la barre et la zone du jeu passent
+  // par-dessus la page (classe eg-plein) et le navigateur passe vraiment en plein écran quand il le permet (pas sur iPhone).
+  // Il se referme à la fin de la partie, à la sortie de l'essai, au changement de porte et à la sortie du plein écran (Échap).
+  let enPlein = false, fsVrai = false;
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  function plein(on) {
+    on = Boolean(on);
+    if (on === enPlein) return;
+    enPlein = on;
+    document.documentElement.classList.toggle("eg-plein", on);
+    const b = q("#egPlein");
+    if (b) { b.textContent = on ? "Quitter le plein écran" : "Plein écran"; b.setAttribute("aria-pressed", String(on)); }
+    try {
+      if (on) { const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; if (f) { const x = f.call(d); if (x && x.then) x.then(() => { fsVrai = true; }, () => {}); else fsVrai = true; } }
+      else if (fsEl()) { const f = document.exitFullscreen || document.webkitExitFullscreen; if (f) { const x = f.call(document); if (x && x.catch) x.catch(() => {}); } }
+    } catch (e) {}
+    if (!on) fsVrai = false;
+    window.dispatchEvent(new Event("resize"));
+  }
+  const surFs = () => { if (enPlein && fsVrai && !fsEl()) plein(false); };
+  document.addEventListener("fullscreenchange", surFs); document.addEventListener("webkitfullscreenchange", surFs);
   async function jouer(reel, i) {
     const P = E.portes[choix - 1], p = P && P.type === "duo" ? P.jeux[i] : P;
     if (!p || (P.type !== "jeu" && P.type !== "duo") || !p.jeu || enJeu || occupe) return;
@@ -1254,9 +1376,14 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     (P.type === "duo" ? [q('[data-try="' + i + '"]')] : [q("#egPlay"), q("#egTry")]).forEach(b => { if (b) b.hidden = true; });
     const entrainement = !reel && !relecture && P.etat === "ouverte" && tentatives(P) < P.essais;
     zone.classList.add("jeu");
+    zone.insertAdjacentHTML("beforebegin", '<div class="eg-jbar" id="egJbar"><button class="go" type="button" id="egPlein" aria-pressed="false">Plein écran</button>'
+      + (reel ? "" : '<button class="go" type="button" id="egQuit">' + (entrainement || relecture ? "Quitter l'essai" : "Quitter la partie") + "</button>") + "</div>");
+    if (!reel) {
+      finQuitter = (entrainement ? "Essai libre arrêté : il reste décompté." : relecture ? "Essai arrêté." : "Partie hors classement arrêtée.") + " Rien n'a été enregistré.";
+    }
     dire("#egMsg", "");
     enJeu = window.PharmacoJeux[p.jeu](zone, { duree: p.duree, onFin: async (note, bilan, brut) => {
-      enJeu = null;
+      enJeu = null; plein(false);
       if (!reel) return panneau((entrainement ? "Essai libre" : relecture ? "Essai libre" : "Partie hors classement") + " : " + note + " sur 10. " + bilan + " Rien n'a été enregistré.");
       let r = { status: 0, j: {} };
       for (let i = 0; i < 4 && !(r.j && r.j.portes); i++) {
@@ -1275,7 +1402,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
   const ord = n => n + "<sup>" + (n === 1 ? "er" : "e") + "</sup>";
   let toutVoir = false, vuLib = () => {}, attenteW = false;
   const brigOuvertes = new Set();
-  const clsVue = { gen: "j", quiz: "j", jeu: "j" }, clsTout = {}, clsOuvert = { gen: true };
+  const clsVue = { gen: "j", quiz: "j", jeu: "j" }, clsTout = {}, clsOuvert = { gen: true }; let clsRegle = false;
   // La fleur du logo de l'unité : des gouttes autour d'un cœur qui porte le rang. Les trois premiers reçoivent une médaille
   // (or, argent, bronze) frappée du logo. Sans rang établi (aucun point distribué), la fleur reste vide.
   const PETALES = [[0, 62, 17, "#26076D"], [27, 50, 13, "#ECD567"], [52, 66, 18, "#ECD567"], [80, 52, 13, "#EC7739"], [104, 64, 17, "#26076D"], [131, 50, 12, "#E5B4D9"], [156, 66, 18, "#EC7739"],
@@ -1319,7 +1446,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
         envoyer: envoyerEnquete,
         film: tete => call({ code: mem.code, prenom: mem.prenom, action: "film", tete: Boolean(tete) }),
         tamponner: async (id, t) => { const r = await call({ code: mem.code, prenom: mem.prenom, action: "tampon", id, t }); if (r.j && r.j.portes) { E = r.j; majBrigades(); rang(); } return r; },
-        peutRepondre: () => Boolean(!relecture && E && E.profil && E.profil.b !== undefined),
+        peutRepondre: () => Boolean(!relecture && E && E.profil && (E.profil.b !== undefined || (E.enquete && E.enquete.solo))), // en individuel, la fiche suffit
         identifier: () => { if (!relecture && !enJeu && brouillon === null && !q("#egTime")) identifier(); },
         brigade: b => { const W = window.PharmacoParticipants, B = W && W.BRIGADES[b]; return B ? B.nom : "Brigade " + (b + 1); },
         mienne: () => (E && E.profil ? E.profil.b : undefined),
@@ -1349,7 +1476,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     const emb = x => (B(x) ? W.embleme(x.b, "eg-emb") + '<span class="sr"> ' + h(B(x).nom) + "</span>" : "");
     // Détail par épreuve (pq : cases de questions, pj : jeux d'adresse), si le serveur le fournit.
     const epreuves = L.some(x => x.pq !== undefined || x.pj !== undefined), maxPts = clos && L.length ? L[0].pts : 0;
-    const parts = x => (epreuves ? [["q", x.pq || 0], ["j", x.pj || 0]] : [["j", x.pts]]);
+    const parts = x => (epreuves ? [["q", x.pq || 0], ["j", x.pj || 0], ["e", x.pe || 0]] : [["j", x.pts]]);
     brigades(L, clos, moi, W, av, epreuves);
     // Progression : le serveur peut joindre le rang d'avant la dernière clôture (av). Seules les montées s'affichent.
     const monte = x => (x.av > x.rang ? '<span class="eg-up"><span aria-hidden="true">▲' + (x.av - x.rang) + '</span><span class="sr"> gagne ' + pl(x.av - x.rang, "rang", "rangs") + "</span></span>" : "");
@@ -1415,6 +1542,10 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     q("#egTout").textContent = toutVoir ? "Replier le classement" : "Afficher les " + L.length + " joueurs";
     q("#egTout").setAttribute("aria-expanded", toutVoir);
     blocs(L, clos, moi, W, av, epreuves);
+    // Le classement complet vit dans la page Palmarès dès que le module du vote est là ; en relecture, tout reste ici.
+    const resume = !relecture && Boolean(document.querySelector("#vote"));
+    q("#egRank").classList.toggle("eg-resume", resume);
+    q("#egVers").hidden = !resume;
     const tete2 = !lib.hidden || !fiche.hidden;
     q("#egCol").hidden = !tete2;
     q("#egRBody").classList.toggle("duo", tete2);
@@ -1491,6 +1622,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     const nomB = t => W.embleme(t.b, "eg-emb") + "<div><b>" + h(W.BRIGADES[t.b].nom) + "</b>";
     const nomJ = x => av(x) + "<div>" + '<b class="eg-ps" title="' + h(x.p) + '">' + h(x.p) + "</b>";
     const tete = (k, html) => { q("#egT-" + k).innerHTML = html; };
+    if (!clsRegle && E) { clsRegle = true; if (fiche()) clsOuvert.gen = false; } // joueur déjà inscrit : classement replié à l'arrivée
     const bloc = (k, vu) => { const d = q('.eg-cl[data-k="' + k + '"]'); d.hidden = !vu; if (clsOuvert[k] !== undefined && d.open !== clsOuvert[k]) d.open = clsOuvert[k]; return d; };
     const lignes = (k, S, nom, cls, estMoi, plier) => {
       const max = S.length ? S[0].v : 0, iMoi = S.findIndex(o => estMoi(o.x)), long = plier && S.length > 8;
@@ -1512,7 +1644,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
     const vGen = bascule("gen", T.length > 0);
     q("#egGenJ").hidden = vGen !== "j";
     q("#egBrigs").hidden = vGen !== "b" || !T.length;
-    const legende = vGen === "j" ? (epreuves && clos ? [["questions", "--li"], ["jeux d'adresse", "--or"]] : []) : T.some(t => t.enq > 0) ? (epreuves ? [["questions", "--li"], ["jeux d'adresse", "--or"], ["enquête", "--pressed"]] : [["portes", "--or"], ["enquête", "--pressed"]]) : [];
+    const legende = vGen === "j" ? (epreuves && clos ? [["questions", "--li"], ["jeux d'adresse", "--or"]].concat(L.some(x => x.pe > 0) ? [["enquête", "--pressed"]] : []) : []) : T.some(t => t.enq > 0) ? (epreuves ? [["questions", "--li"], ["jeux d'adresse", "--or"], ["enquête", "--pressed"]] : [["portes", "--or"], ["enquête", "--pressed"]]) : [];
     q("#egLeg-gen").hidden = !legende.length;
     q("#egLeg-gen").innerHTML = legende.map(x => '<span style="--c:var(' + x[1] + ')">' + x[0] + "</span>").join("");
     const premier = clos && L.length && L[0].pts > 0 ? L[0] : null, total = t => (t.tot !== undefined ? t.tot : t.moy), tB = classer(T, total);
@@ -1535,6 +1667,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
 
     // Enquête : les points d'enquête des brigades.
     const enq = T.length > 0 && (Boolean(E.enquete) || T.some(t => t.enq > 0));
+    if (E.enquete && E.enquete.max) q("#egN-enq").textContent = "Par brigade, " + E.enquete.max + " points au plus, ajoutés aussi au total de chaque membre qui a participé"; // le maximum vient du serveur
     bloc("enq", enq);
     const pEnq = enq ? lignes("enq", classer(T, t => t.enq || 0), nomB, "e", t => t.b === mienne) : null;
     tete("enq", pEnq ? W.embleme(pEnq.b, "eg-emb") : "");

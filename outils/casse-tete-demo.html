@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meurtre sous la hotte : démonstration</title>
+<!-- Page de démonstration du casse-tête sur plan (casse-tete.js), hors site (outils/ n'est pas publié).
+     Ouvrir depuis la racine du dépôt, par exemple : npx serve . puis /outils/casse-tete-demo.html -->
+<style>
+@font-face{font-family:"Bricolage Grotesque";font-weight:600;font-display:swap;src:url(../fonts/bricolage-grotesque-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Bricolage Grotesque";font-weight:800;font-display:swap;src:url(../fonts/bricolage-grotesque-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-weight:600;font-display:swap;src:url(../fonts/ibm-plex-mono-latin-600-normal.woff2) format("woff2")}
+:root{--bg:#EC7739;--on-bg:#26076D;--line:#26076D;--shadow:#26076D;--surface:#FFFBF2;--on-surface:#26076D;--muted:#4E3D7C;
+  --pressed:#26076D;--pressed-on:#ECD567;--focus:#26076D;--display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--on-bg);font:600 16px/1.45 var(--display)}
+main{max-width:1100px;margin:0 auto;padding:16px 12px 40px}
+</style>
+</head>
+<body>
+<main><section id="casse-tete" aria-label="Casse-tête sur plan"></section></main>
+<script src="../casse-tete.js"></script>
+<script>window.arreterCasseTete = PharmacoCasseTete.monter(document.getElementById("casse-tete"), { grilles: (() => { const C = PharmacoCasseTete, S = C.SEANCES[+new URLSearchParams(location.search).get("jour")]; return S ? [S.essai].concat(S.serie).map(id => C.GRILLES.find(g => g.id === id)) : C.GRILLES; })() });</script>
+</body>
+</html>

@@ -359,9 +359,9 @@ const ok = (cond, texte) => { console.log((cond ? 'OK   ' : 'ECHEC ') + texte); 
   ok((await txt('.enq-zoom .enq-err')).includes('dossier est clos') && await page.locator('.enq-zoom [data-t="h"][aria-pressed="false"]').count() === 1, 'tampons : refus du serveur dit en clair, rien ne change');
   await page.keyboard.press('Escape');
   await page.evaluate(() => { delete window.tp.refus; });
-  ok((await txt('#zT li[data-k="1"] .enq-tpi')).includes('Personnage factice 3') && await page.locator('#zT .enq-tpi [data-tp="p3"]').count() === 2, 'lors de la réponse : la carte désignée par la réponse est proposée au tampon');
-  await page.click('#zT .enq-tpi [data-tp="p3"][data-t="c"]');
-  ok(await page.locator('#zT li.mc[data-f="p3"]').count() === 1, 'lors de la réponse : le tampon posé apparaît dans l\'album');
+  ok(await page.locator('#zT .enq-tpi').count() === 0 && (await txt('#zT li[data-k="1"] .enq-next')).includes('Reportez votre déduction dans l\'album') && !(await txt('#zT li[data-k="1"] .enq-next')).includes('Personnage factice'), 'lors de la réponse : invitation à tamponner dans l\'album, sans nommer de carte');
+  await page.click('#zT [data-carte="p3"]'); await page.waitForSelector('.enq-zoom [data-tp="p3"][data-t="c"]'); await page.click('.enq-zoom [data-tp="p3"][data-t="c"]'); await page.keyboard.press('Escape');
+  ok(await page.locator('#zT li.mc[data-f="p3"]').count() === 1, 'tampon posé depuis la carte en grand : il apparaît dans l\'album');
   // Hypothèse finale du trio et quête du lot, présentées comme des hypothèses à verrouiller.
   const t26 = await txt('#zT li[data-k="26"]');
   ok(t26.includes('Hypothèse finale') && t26.includes('3 points à la première brigade juste') && !/\b0 point/.test(t26) && await page.locator('#zT li[data-k="26"] select').count() === 3 && (await txt('#zT li[data-k="26"] label')) === 'Personnages', 'trio : trois choix, un par catégorie, barème sans « 0 point »');
@@ -391,6 +391,201 @@ const ok = (cond, texte) => { console.log((cond ? 'OK   ' : 'ECHEC ') + texte); 
   ok(await page.locator('.enq-zoom [data-tp]').count() === 0 && await page.locator('#zT [data-tp]').count() === 0, 'relecture : aucun bouton de tampon, ni dans l\'album ni en grand');
   await page.keyboard.press('Escape');
   await page.evaluate(() => document.getElementById('zT').remove());
+  // Mode individuel (enquete.solo, groupe restreint) : le joueur est sa propre équipe ; aucun mot de brigade, de majorité,
+  // de concertation ni de membre ; pas de classement des brigades, pas de décompte des tampons. Seule la notice en BD,
+  // montrée telle quelle sur décision du pharmacien, garde ses mots de brigade : elle est mise de côté pour ce contrôle.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => {
+    const z = document.createElement('section'); z.id = 'zS'; z.setAttribute('aria-label', "L'enquête des brigades"); document.body.prepend(z);
+    const cats = ['Personnages', 'Lieux', 'Objets'], fiches = [];
+    cats.forEach((cat, c) => { for (let i = 1; i <= 6; i++) fiches.push({ id: 's' + c + i, cat, nom: cat.slice(0, -1) + ' factice ' + i, vue: 1 }); });
+    const c = (k, x) => Object.assign({ k, jour: 3 + k, etat: 'close', titre: 'Factice ' + k, enonce: 'Énoncé factice.', saisie: 'texte', deposes: 1 }, x);
+    const Q = { solo: true, titre: 'Affaire factice', points: 4, max: 40, jour: 12, fiches, tampons: { s02: { h: 1, moi: 'h' } },
+      classement: [{ b: 0, points: 9 }, { b: 1, points: 2 }],
+      enigmes: [
+        c(1, { repondu: true, juste: true, resolue: true, revelation: 'Personnage factice 1 est hors de cause.', elimine: 's01' }),
+        c(2, { repondu: true, juste: false, resolue: false, attente: '2026-12-13' }),
+        c(3, { repondu: false, resolue: false, deposes: 0, revelation: 'Indice factice.' }),
+        c(30, { quete: true, prime: 2, pts: 5, repondu: true, juste: true, resolue: true, premiere: true, revelation: 'Révélation factice de quête.' }),
+        c(31, { quete: true, saisie: 'trio', prime: 3, repondu: true, juste: true, resolue: true, premiere: false, trio: ['s02', 's12', 's22'] }),
+        { k: 5, jour: 11, etat: 'ouverte', titre: 'Factice 5', enonce: 'Énoncé factice.', saisie: 'texte', repondu: true, reponse: 'essai', deposes: 1, de: 4 },
+        { k: 6, jour: 12, etat: 'ouverte', titre: 'Factice 6', enonce: 'Énoncé factice.', saisie: 'choix', options: ['A', 'B'], repondu: false, deposes: 0 },
+        { k: 32, jour: 12, etat: 'ouverte', quete: true, prime: 2, pts: 5, ferme: '2026-12-24', titre: 'Quête factice', enonce: 'Énoncé factice.', saisie: 'texte', repondu: false, deposes: 0 },
+        { k: 7, jour: 13, etat: 'avenir' },
+      ] };
+    window.solo = { Q, refus: null, fiche: true };
+    window.solo.bloc = window.PharmacoEnquete.monter(z, {
+      envoyer: async () => (window.solo.refus ? { status: window.solo.refus[0], j: { error: window.solo.refus[1] } } : { status: 200, j: {} }),
+      tamponner: async () => ({ status: 403, j: { error: 'scellee' } }),
+      peutRepondre: () => window.solo.fiche, identifier: () => {}, brigade: b => 'Brigade ' + (b + 1), mienne: () => 0,
+    });
+    window.solo.bloc.maj(Q);
+    z.querySelectorAll('details').forEach(d => { d.open = true; });
+  });
+  const interdit = /brigade|majorit|concert|membre/i;
+  const lu = async () => page.locator('#zS').evaluate(z => { const n = z.cloneNode(true), N = n.querySelector('#enqNotice'); if (N) N.remove(); return n.textContent + ' ' + [...n.querySelectorAll('[aria-label],[title],[alt]')].map(x => (x.getAttribute('aria-label') || '') + ' ' + (x.getAttribute('title') || '') + ' ' + (x.getAttribute('alt') || '')).join(' ') + ' ' + (z.getAttribute('aria-label') || ''); });
+  const s1 = (await lu()).replace(/ /g, ' ');
+  ok(!interdit.test(s1), 'individuel : aucun mot de brigade, de majorité, de concertation ni de membre dans le bloc, hors notice (textes et libellés)' + (interdit.test(s1) ? ' : « ' + s1.match(new RegExp('.{0,40}(' + interdit.source + ').{0,40}', 'i'))[0] + ' »' : ''));
+  ok((await page.locator('#zS').getAttribute('aria-label')) === "L'enquête" && s1.includes("Vos points d'enquête : 4 points sur 40.") && s1.includes('Votre album') && await page.locator('#zS #enqT5').count() === 0, 'individuel : « Vos points d\'enquête », « Votre album », pas de classement des brigades');
+  ok(await page.locator('#zS > #enqNotice').isVisible() && await page.locator('#zS #enqNotice').evaluate(n => n.open) && await page.locator('#zS #enqNotice img').count() === 6, 'individuel : la notice en BD est montrée telle quelle, dépliée');
+  const zs = k => '#zS li[data-k="' + k + '"]';
+  ok((await txt(zs(1) + ' .enq-etat')) === 'Énigme résolue.' && (await txt(zs(2) + ' .enq-etat')) === 'Réponse fausse : pas de point.' && (await txt(zs(3) + ' .enq-etat')) === 'Aucune réponse : pas de point.', 'individuel : énigme résolue, réponse fausse, aucune réponse');
+  ok((await txt(zs(30) + ' .enq-etat')) === 'Hypothèse juste. Premier joueur juste : +2 points.' && (await txt(zs(31) + ' .enq-etat')) === 'Hypothèse juste. Un autre joueur a été plus rapide : pas de prime.', 'individuel : la prime se joue entre joueurs');
+  ok((await txt(zs(32) + ' .enq-bar')).includes('plus 2 au premier joueur juste'), 'individuel : prime annoncée « au premier joueur juste »');
+  const t5s = (await txt(zs(5))).replace(/ /g, ' ');
+  ok(t5s.includes('Votre réponse est déposée et scellée : « essai ». Résultat à la clôture') && !/déposées?\s+dans/.test(t5s) && (await txt(zs(5) + ' .enq-de small')) === 'Votre dé', 'individuel : réponse scellée sans décompte, « Votre dé »');
+  ok(await page.locator('#zS li[data-f="s02"] .enq-cpt').count() === 0 && (await page.locator('#zS [data-carte="s02"]').getAttribute('aria-label')).includes('votre tampon : hors de cause ?'), 'individuel : son tampon se voit, sans décompte');
+  await page.check('#zS input[name="enq6"][value="0"]');
+  await page.click('#zS [data-rep="6"]');
+  ok((await txt(zs(6) + ' .enq-warn')) === 'Une seule réponse, définitive.', 'individuel : avertissement avant le dépôt, sans majorité ni concertation');
+  await page.evaluate(() => { window.solo.refus = [409, 'deja']; });
+  await page.click('#zS [data-envoi="6"]');
+  await page.waitForSelector(zs(6) + ' .enq-err');
+  ok((await txt(zs(6) + ' .enq-err')) === 'Votre réponse est déjà déposée : une seule par énigme.', 'individuel : refus du serveur redit sans « membre »');
+  await page.fill('#zS #enq32', 'essai');
+  await page.click('#zS [data-rep="32"]');
+  ok((await txt(zs(32) + ' .enq-warn')) === 'Une seule hypothèse, définitive.', 'individuel : avertissement de la quête, sans majorité');
+  await page.click('#zS [data-carte="s03"]');
+  await page.click('.enq-zoom [data-tp][data-t="h"]');
+  await page.waitForSelector('.enq-zoom .enq-err');
+  const zt = await txt('.enq-zoom');
+  ok((await txt('.enq-zoom .enq-err')) === "L'album n'est pas encore ouvert." && !interdit.test(zt), 'individuel : carte en grand et refus de tampon sans mot de brigade');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { window.solo.fiche = false; window.solo.bloc.maj(window.solo.Q); document.querySelectorAll('#zS details').forEach(d => { d.open = true; }); });
+  const s2 = (await lu()).replace(/ /g, ' ');
+  ok(s2.includes("Pour répondre, il faut votre fiche d'identification.") && !interdit.test(s2), 'individuel : sans fiche, seule la fiche est demandée');
+  await page.locator('#zS').screenshot({ path: path.join(dossier, '10-individuel.png') });
+  // Le même état sans `solo` retrouve les formules de brigade : le mode individuel ne change rien pour le groupe principal.
+  await page.evaluate(() => { window.solo.fiche = true; delete window.solo.Q.solo; window.solo.bloc.maj(window.solo.Q); document.querySelectorAll('#zS details').forEach(d => { d.open = true; }); });
+  const s3 = (await lu()).replace(/ /g, ' ');
+  ok((await page.locator('#zS').getAttribute('aria-label')) === "L'enquête des brigades" && s3.includes('Votre brigade : 4 points sur 40. La réponse majoritaire compte.') && s3.includes('Album de la brigade') && s3.includes('Énigme acquise par la brigade.') && s3.includes('Première brigade : +2 points.')
+    && await page.locator('#zS #enqT5').count() === 1 && await page.locator('#zS li[data-f="s02"] .enq-cpt').count() === 1 && await page.locator('#zS #enqNotice').isVisible(), 'groupe principal : rien ne change (formules de brigade, classement, décompte, notice)');
+  await page.evaluate(() => { window.solo.bloc.maj(null); document.getElementById('zS').remove(); });
+  // Générique : à la dernière image d'un film de l'enquête, un mini-lecteur flottant lance la chanson. Le fichier n'est
+  // demandé qu'à ce moment-là ; un film interrompu ne déclenche rien ; partie ou question au chrono : pause et effacement.
+  const sonsDemandes = [];
+  let chansonAbsente = false;
+  await page.route('**/audio/*.mp3', r => { const f = r.request().url().split('/').pop(); sonsDemandes.push(f); if (chansonAbsente && f.startsWith('generique')) return r.fulfill({ status: 404, body: '' }); r.fulfill({ contentType: 'audio/mpeg', body: fs.readFileSync(path.join(racine, 'audio', f)) }); });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => {
+    // Un contrôle précédent bloque exprès le stockage du navigateur : on le rétablit à partir d'un cadre neuf.
+    const c = document.createElement('iframe'); document.body.append(c);
+    ['getItem', 'setItem', 'removeItem', 'clear'].forEach(k => { Storage.prototype[k] = c.contentWindow.Storage.prototype[k]; });
+    try { localStorage.clear(); } catch (e) {}
+    const A = window.Audio; window.sons = []; window.Audio = function () { const a = new A(); window.sons.push(a); return a; }; // pour suivre les sons créés par le bloc
+    const z = document.createElement('section'); z.id = 'zG'; document.body.prepend(z);
+    const fiches = [1, 2, 3].map(i => ({ id: 'g' + i, cat: 'Personnages', nom: 'Personnage factice ' + i, vue: 1 }));
+    const Q = { titre: 'Affaire factice', points: 0, max: 40, jour: 26, fiches, denouement: 'Dénouement factice.',
+      amorces: [{ n: 2, titre: 'Synopsis', texte: 'Synopsis factice.' }, { n: 3, titre: 'Tableaux', texte: 'La fiche.', fiche: true }],
+      enigmes: [{ k: 1, jour: 4, etat: 'close', titre: 'Factice', enonce: 'Énoncé.', saisie: 'texte', resolue: true, revelation: 'Indice.' }] };
+    window.gen = { Q, bloc: window.PharmacoEnquete.monter(z, { envoyer: async () => ({ status: 200, j: {} }), film: async tete => ({ status: 200, j: { film: tete ? true : '' } }), peutRepondre: () => true }) };
+    window.gen.bloc.maj(Q);
+    window.gen.son = () => window.sons.find(a => /generique/.test(a.src || ''));
+    window.gen.amb = () => window.sons.find(a => /ambiance/.test(a.src || ''));
+    window.gen.fin = sel => document.querySelector(sel).dispatchEvent(new Event('ended'));
+  });
+  // Le film passe en plein écran à la lecture : le banc en sort, sinon le film recouvre toute la page (lecteur compris).
+  const sortirDuPleinEcran = async () => { await page.waitForFunction(() => document.fullscreenElement, null, { timeout: 1500 }).catch(() => {}); await page.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : null)).catch(() => {}); await page.waitForFunction(() => !document.fullscreenElement); };
+  await page.click('#zG [data-ouv]');
+  await page.waitForSelector('#zG .enq-ouv video');
+  await sortirDuPleinEcran();
+  // À la dernière image, le film quitte le plein écran : sinon il cache le lecteur.
+  const reste = await page.evaluate(async () => { const v = document.querySelector('#zG .enq-ouv video'); try { await v.requestFullscreen(); } catch (e) { return 'refus'; } const avant = document.fullscreenElement === v; window.gen.pleinAvant = avant; return avant ? 'plein' : 'non'; });
+  if (reste === 'plein') {
+    await page.evaluate(() => { const j = document.createElement('div'); j.className = 'eg-ill jeu'; j.id = 'fauxJeu0'; document.body.append(j); window.gen.fin('#zG .enq-ouv video'); }); // partie en cours : pas de générique, mais le film sort quand même du plein écran
+    await page.waitForFunction(() => !document.fullscreenElement, null, { timeout: 3000 }).catch(() => {});
+    ok(await page.evaluate(() => !document.fullscreenElement) && await page.locator('.enq-gen').count() === 0, 'générique : à sa dernière image, le film quitte le plein écran');
+    await page.evaluate(() => document.getElementById('fauxJeu0').remove());
+  } else ok(false, 'générique : plein écran indisponible dans ce navigateur d\'essai, sortie non contrôlée');
+  await page.evaluate(() => { const v = document.querySelector('#zG .enq-ouv video'); v.dispatchEvent(new Event('play')); v.dispatchEvent(new Event('pause')); });
+  await page.waitForTimeout(200);
+  ok(await page.locator('.enq-gen').count() === 0 && !sonsDemandes.some(f => f.startsWith('generique')), 'générique : rien avant la fin d\'un film (ni lecteur, ni fichier demandé), film interrompu compris');
+  await page.evaluate(() => window.gen.fin('#zG .enq-ouv video'));
+  await page.waitForFunction(() => { const b = document.querySelector('.enq-gen [data-gen=jeu]'); return b && b.getAttribute('aria-label') === 'Mettre le générique en pause'; });
+  await page.evaluate(() => document.querySelector('.enq-gen').getAnimations().forEach(a => a.finish()));
+  const g1 = await page.evaluate(() => { const g = document.querySelector('.enq-gen'), r = g.getBoundingClientRect(), s = getComputedStyle(g); return { fixe: s.position, bas: innerHeight - r.bottom, dedans: r.left >= 0 && r.right <= innerWidth, haut: r.height, corps: g.parentNode === document.body, cale: document.querySelectorAll('.enq-gen-cale').length, joue: !window.gen.son().paused, z: Number(s.zIndex), boutons: [...g.querySelectorAll('button')].map(b => b.offsetWidth).join() }; });
+  ok(sonsDemandes.filter(f => f.startsWith('generique')).length === 1 && g1.joue && await page.locator('.enq-gen').count() === 1, 'générique : à la dernière image du film d\'ouverture, la chanson est demandée une fois et part toute seule');
+  ok(g1.fixe === 'fixed' && g1.corps && g1.bas >= 8 && g1.bas <= 14 && g1.dedans && g1.haut <= 72 && g1.cale === 1 && g1.boutons === '44,44' && g1.z < 1000 && await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'générique : mini-lecteur fixe en bas de l\'écran, sous les fenêtres plein écran du site, boutons de 44 px, pas de défilement horizontal à 390 px ' + JSON.stringify([Math.round(g1.bas), Math.round(g1.haut)]));
+  ok((await txt('.enq-gen b')) === "Enquête en Pharmaco" && (await page.locator('.enq-gen').getAttribute('aria-label')) === "Générique de l'enquête" && (await page.locator('.enq-gen [data-gen=fin]').getAttribute('aria-label')) === 'Fermer le lecteur', 'générique : lecteur et boutons nommés');
+  await page.waitForFunction(() => window.gen.son().currentTime > 0.3);
+  const tAvant = await page.evaluate(() => { const t = window.gen.son().currentTime; window.gen.fin('#zG .enq-ouv video'); return t; });
+  await page.waitForTimeout(300);
+  ok(await page.locator('.enq-gen').count() === 1 && await page.evaluate(t => window.gen.son().currentTime >= t && !window.gen.son().paused, tAvant), 'générique : film revu jusqu\'au bout pendant la chanson, un seul lecteur, la chanson ne repart pas de zéro');
+  // La musique d'ambiance se tait tant que le générique joue, et reprend après.
+  await page.click('.enq-gen [data-gen=jeu]');
+  await page.waitForFunction(() => document.querySelector('.enq-gen [data-gen=jeu]').getAttribute('aria-label') === 'Lire le générique', null, { timeout: 3000 }).catch(() => {});
+  ok(await page.evaluate(() => window.gen.son().paused) && (await page.locator('.enq-gen [data-gen=jeu]').getAttribute('aria-label')) === 'Lire le générique' && (await txt('.enq-gen small')).includes('en pause'), 'générique : pause par le bouton, dite dans le lecteur');
+  await page.locator('#zG [data-mus]').scrollIntoViewIfNeeded();
+  await page.click('#zG [data-mus]');
+  await page.waitForFunction(() => { const a = window.gen.amb(); return a && !a.paused && a.volume > 0.3; }, null, { timeout: 6000 }).catch(async () => console.log('  état :', JSON.stringify(await page.evaluate(() => ({ sons: window.sons.map(a => [a.src.split('/').pop(), a.paused, a.volume, a.error && a.error.code]), bouton: document.querySelector('#zG [data-mus]').textContent, cache: document.hidden, parent: Boolean(document.getElementById('zG').offsetParent) })))));
+  await page.click('.enq-gen [data-gen=jeu]');
+  await page.waitForFunction(() => { const a = window.gen.amb(); return !window.gen.son().paused && a.paused; }, null, { timeout: 5000 });
+  ok(true, 'générique : la musique d\'ambiance se tait tant qu\'il joue');
+  // Partie ou question au chrono : pause et effacement, puis retour en pause.
+  await page.evaluate(() => { const t = document.createElement('div'); t.id = 'egTime'; document.body.append(t); });
+  await page.waitForFunction(() => document.querySelector('.enq-gen').hidden && window.gen.son().paused, null, { timeout: 3000 });
+  ok(await page.locator('.enq-gen').isHidden(), 'générique : question au chrono, le lecteur se tait et s\'efface');
+  await page.evaluate(() => { document.getElementById('egTime').remove(); const j = document.createElement('div'); j.className = 'eg-ill jeu'; j.id = 'fauxJeu'; document.body.append(j); });
+  await page.waitForTimeout(900);
+  ok(await page.locator('.enq-gen').isHidden() && await page.evaluate(() => window.gen.son().paused), 'générique : jeu d\'adresse en cours, toujours effacé');
+  await page.evaluate(() => { window.gen.fin('#zG .enq-ouv video'); });
+  ok(await page.evaluate(() => window.gen.son().paused), 'générique : rien ne repart pendant une partie');
+  await page.evaluate(() => document.getElementById('fauxJeu').remove());
+  await page.waitForFunction(() => !document.querySelector('.enq-gen').hidden, null, { timeout: 3000 });
+  ok(await page.evaluate(() => window.gen.son().paused) && (await page.locator('.enq-gen [data-gen=jeu]').getAttribute('aria-label')) === 'Lire le générique', 'générique : après la partie, le lecteur revient, en pause, reprise au toucher');
+  await page.waitForFunction(() => { const a = window.gen.amb(); return a && !a.paused; }, null, { timeout: 5000 });
+  ok(true, 'générique : en pause, la musique d\'ambiance reprend');
+  // Un autre son de la page démarre : le générique s'efface devant lui.
+  await page.click('.enq-gen [data-gen=jeu]');
+  await page.waitForFunction(() => !window.gen.son().paused);
+  await page.evaluate(() => { const v = document.createElement('audio'); v.id = 'autreSon'; document.body.append(v); Object.defineProperty(v, 'paused', { get: () => false }); v.dispatchEvent(new Event('play')); });
+  ok(await page.evaluate(() => window.gen.son().paused), 'générique : un autre son de la page démarre, il se met en pause');
+  await page.evaluate(() => document.getElementById('autreSon').remove());
+  // Fermer, puis film de clôture : le lecteur revient et repart du début.
+  await page.click('.enq-gen [data-gen=fin]');
+  ok(await page.locator('.enq-gen').count() === 0 && await page.locator('.enq-gen-cale').count() === 0, 'générique : « Fermer » retire le lecteur et sa cale');
+  await page.waitForSelector('#zG .enq-film [data-film]');
+  await page.evaluate(() => { const v = document.createElement('video'); v.id = 'fauxFilm'; document.querySelector('#zG .enq-film').append(v); v.dispatchEvent(new Event('ended')); });
+  await page.waitForFunction(() => { const b = document.querySelector('.enq-gen [data-gen=jeu]'); return b && b.getAttribute('aria-label') === 'Mettre le générique en pause'; });
+  ok(await page.locator('.enq-gen').count() === 1, 'générique : il part aussi à la dernière image du film de clôture');
+  await page.setViewportSize({ width: 320, height: 700 });
+  ok(await page.evaluate(() => { const r = document.querySelector('.enq-gen').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; }), 'générique : tient à 320 px sans défilement horizontal');
+  await page.setViewportSize({ width: 390, height: 844 });
+  // Poste partagé : le joueur est oublié, le lecteur se ferme.
+  await page.evaluate(() => { window.PharmacoAcces = { identite: () => ({ pseudo: 'x' }) }; window.dispatchEvent(new Event('pharmaco-joueur')); });
+  const encoreLa = await page.locator('.enq-gen').count();
+  await page.evaluate(() => { window.PharmacoAcces = { identite: () => null }; window.dispatchEvent(new Event('pharmaco-joueur')); });
+  ok(encoreLa === 1 && await page.locator('.enq-gen').count() === 0, 'générique : déconnexion du joueur, le lecteur se ferme (et seulement alors)');
+  // Lecture refusée par le navigateur : le lecteur paraît quand même, bouton de lecture mis en avant.
+  await page.evaluate(() => { window.gen.jouer = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { return Promise.reject(new DOMException('refus', 'NotAllowedError')); }; document.getElementById('fauxFilm').dispatchEvent(new Event('ended')); });
+  await page.waitForSelector('.enq-gen.att');
+  ok((await txt('.enq-gen small')) === "Touchez lecture pour l'écouter" && (await page.locator('.enq-gen [data-gen=jeu]').getAttribute('aria-label')) === 'Lire le générique' && (await page.locator('.enq-gen.att .enq-gen-j').evaluate(n => getComputedStyle(n).outlineStyle)) === 'solid', 'générique : lecture refusée, le lecteur s\'affiche avec son bouton de lecture mis en avant');
+  await page.evaluate(() => { HTMLMediaElement.prototype.play = window.gen.jouer; });
+  await page.click('.enq-gen [data-gen=jeu]');
+  await page.waitForFunction(() => !document.querySelector('.enq-gen').classList.contains('att') && !window.gen.son().paused);
+  ok(true, 'générique : un toucher sur lecture lance la chanson');
+  // La chanson arrive à sa fin : le lecteur se ferme seul.
+  await page.evaluate(() => window.gen.son().dispatchEvent(new Event('ended')));
+  ok(await page.locator('.enq-gen').count() === 0 && await page.locator('.enq-gen-cale').count() === 0, 'générique : la chanson finie, le lecteur se ferme seul');
+  await page.evaluate(() => document.getElementById('fauxFilm').dispatchEvent(new Event('ended')));
+  await page.waitForSelector('.enq-gen');
+  // Mouvement réduit : le lecteur s'affiche, sans animation.
+  await page.click('.enq-gen [data-gen=fin]');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(() => document.getElementById('fauxFilm').dispatchEvent(new Event('ended')));
+  await page.waitForSelector('.enq-gen');
+  ok((await page.locator('.enq-gen').evaluate(n => getComputedStyle(n).animationName)) === 'none', 'générique : mouvement réduit, lecteur affiché sans animation');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  // Le bloc se vide (plus d'enquête pour ce joueur) : le lecteur se ferme.
+  await page.evaluate(() => window.gen.bloc.maj(null));
+  ok(await page.locator('.enq-gen').count() === 0, 'générique : le bloc se vide, le lecteur se ferme');
+  // La chanson ne se charge pas : rien ne reste à l'écran, le bloc est intact.
+  chansonAbsente = true;
+  await page.evaluate(() => { window.gen.bloc.maj(window.gen.Q); });
+  await page.evaluate(() => { const v = document.querySelector('#zG .enq-ouv video'); v.dispatchEvent(new Event('ended')); }); // le film déjà ouvert est resté dans le bloc
+  await page.waitForTimeout(800);
+  ok(await page.locator('.enq-gen').count() === 0 && await page.locator('.enq-gen-cale').count() === 0 && await page.locator('#zG #enqT2').count() === 1, 'générique : chanson introuvable, aucun lecteur, le bloc reste comme avant');
+  await page.evaluate(() => { window.gen.bloc.maj(null); document.getElementById('zG').remove(); });
   await page.evaluate(() => window.PharmacoEnquete.monter(document.getElementById('zone')).maj(null));
   ok(await page.locator('#zone').isHidden(), 'sans champ enquete : le bloc se cache');
   ok(erreurs.length === 0, 'aucune erreur de script' + (erreurs.length ? ' : ' + erreurs.join(' | ') : ''));

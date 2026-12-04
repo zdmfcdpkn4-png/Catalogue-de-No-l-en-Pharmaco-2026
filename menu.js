@@ -49,8 +49,8 @@
     { id: "pharmacogames", href: "#pharmacogames", t: "Pharmaco\u00ADgames", s: "Le concours à points", sel: "#pharmacogames", img: "menu-pharmacogames.webp", fond: "#B9A6F0", pancarte: "En attente de libération", ouvre: "2026-12-01" },
     // ruban : tant que la page n'est pas ouverte, une rubalise barre le jeton et le clic ne mène nulle part (le jeton fait son tour, c'est tout).
     // vers : zone de la page à rejoindre une fois arrivé (le bloc de l'enquête, dessiné plus tard par enquete.js) ; sans elle, on reste en haut des Pharmacogames.
-    { id: "enquete", href: "#pharmacogames", vers: "#egEnquete", t: "Enquête", s: "Par brigade", sel: "#pharmacogames", img: "menu-enquete.webp", fond: "#9CCFCB", pancarte: "Dossier sous scellé", ouvre: "2026-12-01", ruban: true },
-    { id: "vote", href: "#vote", t: "Palmarès", s: "Votez pour votre jeu", sel: "#vote", img: "menu-palmares.webp", fond: "#F2E39A", pancarte: "Jury sous hotte", ouvre: "2026-12-02" },
+    { id: "enquete", href: "#pharmacogames", vers: "#egEnquete", t: "Enquête", s: "Par brigade", sel: "#pharmacogames", img: "menu-enquete.webp", fond: "#9CCFCB", pancarte: "Dossier sous scellé", ouvre: "2026-12-03", ruban: true },
+    { id: "vote", href: "#vote", t: "Palmarès", s: "Votez pour votre jeu", sel: "#vote", img: "menu-palmares.webp", fond: "#F2E39A", pancarte: "Jury sous hotte", ouvre: "2026-12-08" },
     // plein : la face est une image entière (autocollant détouré, avec son propre contour), sans logo ni accessoire.
     // haut : pastille à part, en haut à droite de l'en-tête (dans le coin libre sur ordinateur ; sous le titre quand l'écran est trop étroit pour l'aligner avec lui). Elle mène à la fiche d'identification du joueur.
     { id: "pharmacomeeple", href: "#pharmacomeeple", t: "Pharmacomeeple", s: "Votre fiche et votre brigade", sel: "#pharmacogames", img: "emblemes/pharmacomeeple.webp", plein: true, fond: "#BFE3F2", bientot: "lot en quarantaine", ouvre: "2026-11-26T07:00", signal: ["2026-11-26T07:00"], appel: "Créez votre profil", appelPuis: ["2026-12-02", "Connexion"], haut: true },
@@ -121,6 +121,7 @@
 .pm-haut b{padding-right:0}
 .pm-haut a[aria-current="page"] b{padding-right:8px}
 .pm-haut .pm-s{margin-top:2px}
+.pm-nom{display:none}
 .pm-qui{display:block;margin:4px 0 0 auto;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:right;cursor:pointer}
 .pm-qui[hidden]{display:none}
 .pm-qn{display:block;font-weight:800;font-size:.86rem;line-height:1.2}
@@ -128,9 +129,22 @@
 .pm-qd svg{width:13px;height:13px;flex:none;animation:pmFleches 2.4s linear infinite}
 .pm-qui:hover .pm-qd{background:#ECD567}.pm-qui:active .pm-qd{transform:rotate(-3deg) translate(1px,1px);box-shadow:1px 1px 0 var(--shadow)}
 .pm-qui:focus-visible{outline:0}.pm-qui:focus-visible .pm-qd{outline:3px solid var(--focus);outline-offset:3px}
+/* « Ma brigade » et « Ma fiche » : deux étiquettes sous le pseudo, qui ouvrent le carnet de brigade et la fiche des Pharmacogames.
+   Quand elles sont montrées, les deux liens du même nom sous le calendrier s'effacent (classes pm-o-b et pm-o-f sur la page). */
+.pm-out{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px 8px;margin-top:8px}
+.pm-out[hidden]{display:none}
+.pm-out button{display:inline-flex;align-items:center;gap:5px;padding:3px 8px 4px;color:#26076D;border:2px solid var(--line);border-radius:8px;box-shadow:2px 2px 0 var(--shadow);font:600 .64rem/1.2 var(--mono,monospace);letter-spacing:.03em;text-transform:uppercase;cursor:pointer}
+.pm-out button[hidden]{display:none}
+.pm-out svg{width:17px;height:17px;flex:none;margin:-2px 0}
+.pm-out .pm-ob{background:#BFE0EE;transform:rotate(-1.5deg)}.pm-out .pm-of{background:#C9E3B5;transform:rotate(1.5deg)}
+.pm-out button:hover{background:#ECD567}.pm-out button:active{translate:1px 1px;box-shadow:1px 1px 0 var(--shadow)}
+.pm-out button:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.pm-o-b #egBrigade,.pm-o-f #egAvatar{display:none}
 @keyframes pmFleches{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.pm-qd svg{animation:none}}
 @media(min-width:861px){.pm.pm-haut{position:absolute;z-index:2;top:30px;right:22px;margin:0}}
+/* Ordinateur, joueur avec sa fiche (.pm-avec) : les deux étiquettes tiennent à gauche de « Déconnexion », sans allonger le bloc. */
+@media(min-width:861px){.pm.pm-haut.pm-avec{display:grid;grid-template-columns:1fr auto;justify-items:end;align-items:end;column-gap:8px}.pm-haut.pm-avec>a{grid-column:1/-1}.pm-haut.pm-avec .pm-qui{grid-column:2;grid-row:2;margin:4px 0 0}.pm-haut.pm-avec .pm-out{grid-column:1;grid-row:2;flex-wrap:nowrap;margin:0 0 1px}.pm-haut.pm-avec .pm-tdb-l{grid-column:1/-1}}
 @media(min-width:861px) and (max-width:1100px){.pm:not(.pm-haut) .pm-d{width:68px;height:68px}.pm:not(.pm-haut) b{padding:2px 3px;font-size:.62rem;white-space:normal;hyphens:manual}.pm:not(.pm-haut) small,.pm:not(.pm-haut) .pm-s i{display:none}.pm:not(.pm-haut) .pm-s{max-width:70px;padding:2px 4px 3px;font-size:.54rem}}
 @media(min-width:1101px) and (max-width:1279px){.pm:not(.pm-haut) b{padding:2px 4px;font-size:.84rem}.pm:not(.pm-haut) small{font-size:.58rem}}
 .pm a[hidden]{display:none}
@@ -140,6 +154,24 @@
    encadrés d'introduction et de citation (index.html) en texte plus petit et marges réduites. */
 @media(max-width:560px){.hero .hero-in{padding-top:18px;padding-bottom:18px;gap:10px 34px}.hero .lead{margin-top:12px;padding:8px 11px;border-width:2.5px;box-shadow:4px 4px 0 var(--shadow);font-size:.84rem;line-height:1.4}.hero .pensee{margin-top:10px;padding:7px 11px 8px;border-width:2.5px;box-shadow:4px 4px 0 var(--shadow)}.hero .pensee figcaption{font-size:.68rem}.hero .pensee blockquote{margin-top:3px;font-size:.9rem;line-height:1.25}.hero .pensee .src{margin-top:3px;font-size:.74rem}.hero .pensee .src a{font-size:.68rem}.pm{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 3px;max-width:none;margin-top:18px}.pm a{gap:5px}.pm-d{width:56px;height:56px}.pm:not(.pm-haut) b{padding:1px 2px;font-size:.58rem;line-height:1.15;white-space:normal;hyphens:manual}.pm small{display:none}.pm-s{max-width:62px;margin-top:1px;padding:2px 3px 3px;font-size:.5rem;letter-spacing:0;border-width:1.5px;border-radius:6px}.pm-s i{display:none}.ind{padding-top:14px}.pm.pm-haut{margin:12px 0 0}.pm-haut a{column-gap:10px}.pm-haut .pm-d{width:50px;height:50px}.pm-haut b{font-size:.84rem}.pm-haut .pm-s{max-width:none}}
 @media(max-width:350px){.pm{gap:8px 2px}.pm-d{width:50px;height:50px}.pm:not(.pm-haut) b{font-size:.52rem;padding:1px}.pm-s{max-width:54px;font-size:.46rem}.pm-haut .pm-d{width:50px;height:50px}.pm-haut b{font-size:.84rem;padding:1px 0 1px 4px}}
+/* Téléphone et tablette : la pastille Pharmacomeeple monte sur la ligne du titre, à droite de « ludique ! » ; dessous, une seule
+   rangée alignée à droite (libellé et appel pour un visiteur ; pseudo, « Déconnexion » et « Tableau de bord » pour un joueur).
+   Visiteur : le lien reste dans la rangée et son jeton se cale sur le coin (rebours.js pose .pm a en relatif, d'où le « static »).
+   Joueur connecté (.pm-co) : le lien se réduit au jeton et monte avec lui ; dessous, son pseudo (.pm-nom, un bouton). « Déconnexion »
+   et « Tableau de bord » restent repliés et se déplient sous le pseudo quand on le touche (.pm-ouv). */
+@media(max-width:860px){.pm.pm-haut{position:relative;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;margin:14px 0 0}.pm.pm-haut[hidden]{display:none}.pm.pm-haut a{position:static;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px 8px}.pm.pm-haut .pm-d{position:absolute;right:0;top:-48px;width:46px;height:46px}.pm.pm-haut small{display:none}.pm.pm-haut b{padding:0;font-size:.84rem}.pm.pm-haut a[aria-current="page"] b{padding:1px 8px}.pm.pm-haut .pm-go,.pm.pm-haut .pm-s{margin-top:0}.pm.pm-haut.pm-co a{position:absolute;right:0;top:-48px;display:block;width:46px;height:46px}.pm.pm-haut.pm-co .pm-d{position:relative;right:auto;top:auto}.pm.pm-haut.pm-co a b{display:none}.pm-haut .pm-qui:not([hidden]){display:flex;align-items:center;gap:6px;margin:0}.pm-haut .pm-qd{margin-top:0;padding:3px 6px 4px}.pm-haut .pm-tdb-l{margin-top:0}
+.pm.pm-haut.pm-co{display:grid;grid-template-columns:minmax(0,1fr) auto auto;justify-items:end;align-items:center;gap:6px 0}
+.pm-haut.pm-co .pm-nom:not([hidden]){grid-column:1/-1;display:inline-flex;align-items:center;gap:4px;max-width:100%;margin:0;padding:4px 0 4px 8px;border:0;border-radius:6px;background:none;color:var(--on-bg);font:inherit;font-weight:800;font-size:.86rem;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pm-nom span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm-nom svg{flex:none;width:12px;height:12px;transition:transform .15s}
+.pm-ouv .pm-nom svg{transform:rotate(180deg)}
+.pm-nom:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.pm-haut.pm-co .pm-qn,.pm-haut.pm-co .pm-qui:not([hidden]),.pm-haut.pm-co .pm-tdb-l,.pm-haut.pm-co .pm-out{display:none}
+.pm-haut .pm-out:not([hidden]){margin-top:0}
+.pm-haut.pm-co.pm-ouv .pm-out:not([hidden]){display:flex;grid-column:1/-1;grid-row:2}
+.pm-haut.pm-co.pm-ouv .pm-qui:not([hidden]){display:flex;grid-column:2;grid-row:3}
+.pm-haut.pm-co.pm-ouv .pm-tdb-l{display:flex;grid-column:3;grid-row:3;margin-left:6px}}
+@media(prefers-reduced-motion:reduce){.pm-nom svg{transition:none}}
 /* Lucioles derrière le sapin de l'Avent : calque posé dans .adv-body, sur la case du sapin, au-dessus de l'image de décor
    et sous le dessin du sapin. Ajout pur : rien n'est retiré, rien ne capte les clics. */
 .adv-body{position:relative}
@@ -150,6 +182,24 @@
 @keyframes pmLucEclat{0%,100%{opacity:.3;transform:scale(.7)}50%{opacity:1;transform:scale(1.2)}}
 @media(max-width:560px){.pm-luc i:nth-child(n+13){display:none}}
 @media(prefers-reduced-motion:reduce){.pm-luc{display:none}}
+/* Vinyle des chansons du sapin, en relief (surcharge d'index.html, qui n'est pas modifié) : le disque (i) tourne avec son
+   étiquette au logo, la lumière et l'ombre restent fixes sur le porteur (.disc). Décor seul : ni le son ni la lecture ne changent. */
+.ap-song .disc::before{content:"";position:absolute;inset:0;border-radius:50%;background:#07011C;transform:translate(1.5px,2.5px);box-shadow:3px 5px 8px rgba(20,2,63,.42)}
+.ap-song .disc i{border:0;box-shadow:inset 0 0 0 1.5px #07011C,inset 0 0 0 3px rgba(255,255,255,.13),inset 0 0 12px rgba(0,0,0,.5);background:
+radial-gradient(circle closest-side,#14023F 0 2%,rgba(20,2,63,.35) 2.2% 2.9%,transparent 3.1%),
+url(img/menu-catalogue.webp) center/29% 29% no-repeat,
+radial-gradient(circle closest-side,#FFFDF6 0 29%,#F6EFD9 31.6%,#26076D 32% 32.8%,#F1E7CC 33.2% 34.4%,#B9AD8C 34.8%,transparent 35.2%),
+radial-gradient(circle closest-side,transparent 35%,#0A0126 35.4% 36.4%,#25115F 37% 40.4%,#0C022C 41%,transparent 41.4%),
+radial-gradient(circle closest-side,transparent 55.2%,rgba(86,66,160,.55) 55.7% 56.5%,transparent 57%,transparent 69.2%,rgba(86,66,160,.5) 69.7% 70.4%,transparent 70.9%,transparent 83%,rgba(86,66,160,.5) 83.5% 84.2%,transparent 84.7%),
+radial-gradient(circle closest-side,transparent 94.6%,#231160 95.2% 97.6%,#0A0126 98.6%),
+repeating-radial-gradient(circle closest-side,#0D0232 0 1px,#1E0C55 1px 2px)}
+.ap-song .disc i::after{display:none}
+.ap-song .disc::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:
+radial-gradient(circle closest-side,rgba(255,255,255,0) 96.4%,rgba(255,255,255,.5) 97.6%,rgba(255,255,255,0) 99%),
+conic-gradient(from 0deg,rgba(255,255,255,0) 22deg,rgba(255,255,255,.1) 34deg,rgba(255,255,255,.34) 47deg,rgba(214,198,255,.16) 56deg,rgba(255,255,255,0) 74deg,rgba(255,255,255,0) 104deg,rgba(255,255,255,.07) 114deg,rgba(255,255,255,.5) 127deg,rgba(214,198,255,.22) 136deg,rgba(255,255,255,0) 152deg,rgba(255,255,255,0) 215deg,rgba(255,255,255,.3) 232deg,rgba(255,255,255,0) 250deg,rgba(255,255,255,0) 296deg,rgba(255,255,255,.36) 310deg,rgba(255,255,255,0) 326deg);
+-webkit-mask:conic-gradient(from 0deg,#000 20deg 76deg,rgba(0,0,0,.45) 92deg,#000 104deg 154deg,transparent 172deg 205deg,#000 215deg 250deg,transparent 262deg 286deg,#000 296deg 326deg,transparent 340deg 8deg,#000 20deg),radial-gradient(circle closest-side,transparent 35.4%,#000 36.4% 99.2%,transparent 100%);-webkit-mask-composite:source-in;
+mask:conic-gradient(from 0deg,#000 20deg 76deg,rgba(0,0,0,.45) 92deg,#000 104deg 154deg,transparent 172deg 205deg,#000 215deg 250deg,transparent 262deg 286deg,#000 296deg 326deg,transparent 340deg 8deg,#000 20deg),radial-gradient(circle closest-side,transparent 35.4%,#000 36.4% 99.2%,transparent 100%);mask-composite:intersect}
+@media(prefers-reduced-motion:reduce){.ap-song.playing .disc i{animation:none}}
 @media(prefers-reduced-motion:reduce){.pm-d,.pm-o{transition:none}.pm a.tourne .pm-j,.pm a.tourne .pm-o,.pm-s{animation:none}}`;
   document.head.appendChild(st);
 
@@ -177,6 +227,42 @@
   qui.type = "button"; qui.className = "pm-qui"; qui.hidden = true;
   qui.innerHTML = '<span class="pm-qn"></span><span class="pm-qd"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 0-13.7-5.6L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M4 12a8 8 0 0 0 13.7 5.6L20 15.5"/><path d="M20 20v-4.5h-4.5"/></svg>Déconnexion</span>';
   haut.appendChild(qui);
+  // Téléphone et tablette : le pseudo s'affiche sous le jeton, dans un bouton qui déplie « Déconnexion » (et « Tableau de bord »,
+  // posé par stats.js juste après .pm-qui). Sur ordinateur ce bouton n'est pas affiché, le pseudo reste dans .pm-qui.
+  const nom = document.createElement("button");
+  nom.type = "button"; nom.className = "pm-nom"; nom.hidden = true; nom.setAttribute("aria-expanded", "false");
+  nom.innerHTML = '<span></span><svg viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg>';
+  haut.insertBefore(nom, qui);
+  // « Ma brigade » et « Ma fiche » : les deux boutons des Pharmacogames (#egBrigade, #egAvatar) restent dans la page, ces
+  // étiquettes les actionnent ; elles ne se montrent qu'au joueur qui a sa fiche (et une brigade pour la première).
+  const out = document.createElement("div");
+  out.className = "pm-out"; out.hidden = true;
+  out.innerHTML = '<button type="button" class="pm-ob" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="pmOb1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9B7BE8"/><stop offset=".55" stop-color="#5B2FC4"/><stop offset="1" stop-color="#2E0F86"/></linearGradient><linearGradient id="pmOb2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3A6"/><stop offset="1" stop-color="#E0A92B"/></linearGradient></defs><path d="M12 1.6l8.6 2.2v7.6c0 5.300-3.700 8.900-8.600 11-4.900-2.100-8.600-5.700-8.600-11V3.800z" fill="url(#pmOb2)" stroke="#26076D" stroke-width="1.300" stroke-linejoin="round"/><path d="M12 4.300l6 1.600v5.600c0 3.900-2.600 6.600-6 8.300-3.400-1.700-6-4.400-6-8.300V5.900z" fill="url(#pmOb1)"/><path d="M12 4.300l6 1.600v5.600c0 3.900-2.600 6.600-6 8.300z" fill="#1B0660" opacity=".28"/><path d="M7.300 6.600L12 5.400v2.200L7.300 8.900z" fill="#fff" opacity=".35"/><path d="M12 7.600l1.300 2.700 2.900.4-2.100 2 .5 2.900-2.600-1.400-2.600 1.400.5-2.900-2.100-2 2.900-.4z" fill="url(#pmOb2)" stroke="#26076D" stroke-width=".7" stroke-linejoin="round"/></svg>Ma brigade</button>'
+    + '<button type="button" class="pm-of" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="pmOf1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE98A"/><stop offset=".5" stop-color="#F2B92E"/><stop offset="1" stop-color="#C77F12"/></linearGradient></defs><g transform="rotate(45 12 12)" stroke="#26076D" stroke-width="1.200" stroke-linejoin="round"><rect x="8.700" y="-.5" width="6.600" height="3.600" rx="1.300" fill="#F08BA9"/><rect x="8.700" y="3.100" width="6.600" height="2.400" fill="#C9CED8"/><rect x="8.700" y="5.500" width="6.600" height="11.500" fill="url(#pmOf1)"/><path d="M8.700 17h6.600L12 24z" fill="#F6DDB5"/><path d="M10.800 21.400h2.400L12 24z" fill="#26076D"/><path d="M10.900 5.500v11.500" stroke="#fff" stroke-width=".9" opacity=".6"/><path d="M13.300 5.500v11.500" stroke="#8A5206" stroke-width=".7" opacity=".5"/></g></svg>Ma fiche</button>';
+  haut.appendChild(out);
+  const [oBrig, oFiche] = out.children;
+  const outil = id => {
+    plier(false);
+    if (location.hash !== "#pharmacogames") location.hash = "#pharmacogames";
+    let n = 0; const t = setInterval(() => { const b = document.querySelector(id); if (b && !b.hidden) { clearInterval(t); b.click(); } else if (++n > 40) clearInterval(t); }, 150);
+  };
+  oBrig.addEventListener("click", () => outil("#egBrigade")); oFiche.addEventListener("click", () => outil("#egAvatar"));
+  // La brigade se lit dans l'identité mémorisée tant que les Pharmacogames n'ont pas chargé le joueur (leurs deux boutons
+  // existent alors, encore masqués) ; ensuite leur bouton « Ma brigade » fait foi, et ses changements sont suivis (suivi).
+  let suivi = null;
+  const outils = i => {
+    const a = document.querySelector("#egAvatar"), b = document.querySelector("#egBrigade"), fiche = !!(i && i.avatar);
+    let restreint = document.documentElement.classList.contains("pg-groupe"); // groupe restreint (classe posée par enigme.js) : pas de brigade
+    try { if (window.PharmacoGroupe && window.PharmacoGroupe.affiche && window.PharmacoGroupe.affiche() === "restreint") restreint = true; } catch (e) {} // fiche des deux groupes
+    const brig = fiche && (a && b && !a.hidden ? !b.hidden : i.brigade !== undefined && !restreint);
+    if (!suivi && a && b) { suivi = new MutationObserver(() => { let j = null; try { j = window.PharmacoAcces && window.PharmacoAcces.identite(); } catch (e) {} outils(j); }); [a, b].forEach(x => suivi.observe(x, { attributes: true, attributeFilter: ["hidden"] })); }
+    oFiche.hidden = !fiche; oBrig.hidden = !brig; out.hidden = !fiche; haut.classList.toggle("pm-avec", fiche);
+    document.documentElement.classList.toggle("pm-o-f", fiche); document.documentElement.classList.toggle("pm-o-b", brig);
+  };
+  const plier = o => { haut.classList.toggle("pm-ouv", o); nom.setAttribute("aria-expanded", String(o)); };
+  nom.addEventListener("click", () => plier(!haut.classList.contains("pm-ouv")));
+  document.addEventListener("click", e => { if (haut.classList.contains("pm-ouv") && !haut.contains(e.target)) plier(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && haut.classList.contains("pm-ouv")) { plier(false); if (haut.contains(document.activeElement)) nom.focus(); } });
   // Joueur connecté : son meeple remplace le dessin de la pastille (l'image d'origine revient à la déconnexion).
   let vu = "";
   const portrait = i => {
@@ -187,7 +273,18 @@
     if (!cle) return retirer();
     try { window.PharmacoAcces.dessin(i.avatar, i.brigade).then(svg => { if (vu !== cle) return; retirer(); f.insertAdjacentHTML("beforeend", '<span class="pm-moi">' + svg + "</span>"); f.classList.add("moi"); }).catch(() => { vu = ""; }); } catch (e) { vu = ""; }
   };
-  const joueur = () => { let i = null; try { i = window.PharmacoAcces && window.PharmacoAcces.identite(); } catch (e) {} qui.hidden = !i; if (i) { qui.querySelector(".pm-qn").textContent = i.pseudo; qui.setAttribute("aria-label", "Vous jouez en tant que " + i.pseudo + " : déconnexion"); } portrait(i); };
+  // Disposition serrée (.pm-co, téléphone et tablette) : seulement pour un joueur dont l'appel « Créez votre profil » est éteint.
+  // Tant que l'appel reste dans le lien (joueur connecté sans fiche), la rangée ordinaire le garde lisible avec le pseudo.
+  const joueur = () => {
+    let i = null; try { i = window.PharmacoAcces && window.PharmacoAcces.identite(); } catch (e) {}
+    eteindre();
+    const serre = !!i && !haut.querySelector(".pm-go"), lien = haut.querySelector("a");
+    qui.hidden = !i; nom.hidden = !serre; haut.classList.toggle("pm-co", serre);
+    if (!serre) plier(false); else { nom.firstChild.textContent = i.pseudo; nom.setAttribute("aria-label", i.pseudo + " : afficher ou masquer votre brigade, votre fiche et la déconnexion"); }
+    if (lien) { if (serre) lien.setAttribute("aria-label", "Pharmacomeeple : votre fiche et votre brigade"); else lien.removeAttribute("aria-label"); }
+    if (i) { qui.querySelector(".pm-qn").textContent = i.pseudo; qui.setAttribute("aria-label", "Vous jouez en tant que " + i.pseudo + " : déconnexion"); }
+    portrait(i); outils(i);
+  };
   qui.addEventListener("click", () => { try { window.PharmacoAcces.oublier(); } catch (e) {} location.reload(); });
   window.addEventListener("pharmaco-joueur", joueur); [800, 3000].forEach(t => setTimeout(joueur, t));
   // Lucioles derrière le sapin : vingt points lumineux qui tombent en clignotant (douze sur téléphone, aucun en mouvement réduit).
