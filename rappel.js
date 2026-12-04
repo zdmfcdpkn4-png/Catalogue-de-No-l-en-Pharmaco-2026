@@ -62,15 +62,18 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
 .rp-det{display:grid;grid-template-rows:0fr;transition:grid-template-rows .7s cubic-bezier(.3,1.2,.5,1)}
 .rp.ouv .rp-det{grid-template-rows:1fr}
 .rp-dc{min-height:0;overflow:hidden}
-.rp-tir{position:absolute;right:30px;top:100%;z-index:1;display:flex;flex-direction:column;align-items:center;margin-top:-3px}
-.rp-tir i{width:2px;height:13px;background:linear-gradient(90deg,#5f3d0c,#c9984a,#5f3d0c)}
-.rp-plus{position:relative;display:inline-flex;align-items:center;gap:6px;padding:2px 11px 3px;border:1px solid #26076D;border-radius:999px;background:linear-gradient(#fff,#FFF1C4);color:#26076D;font:700 .72rem/1.2 var(--display,inherit);letter-spacing:.01em;cursor:pointer;transform-origin:50% -13px;animation:rpAura 1.7s ease-in-out infinite,rpPend 3.2s ease-in-out infinite}
-@keyframes rpPend{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+.rp-tir{position:absolute;right:26px;top:100%;z-index:1;display:flex;flex-direction:column;align-items:center;margin-top:-4px;transform-origin:50% 0;animation:rpPend 2.6s ease-in-out infinite}
+.rp-tir.tire{animation:rpTire .55s cubic-bezier(.3,1.6,.5,1)}
+.rp-tir i{width:1.5px;height:20px;background:linear-gradient(90deg,#4a2f08,#d8ab5c,#4a2f08);box-shadow:1px 0 1px rgba(38,7,109,.25)}
+.rp-tir i::after{content:"";display:block;width:5px;height:5px;margin:17px 0 0 -1.75px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a8,#9a6617 70%)}
+.rp-plus{position:relative;display:inline-flex;align-items:center;gap:5px;margin-top:1px;padding:3px 8px 4px;border:2px solid var(--line,#26076D);border-radius:8px;background:var(--li,#E9A6D8);color:#26076D;font:600 .64rem/1.2 var(--mono,monospace);letter-spacing:.03em;text-transform:uppercase;cursor:pointer;animation:rpAura 1.7s ease-in-out infinite}
+@keyframes rpPend{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(3deg)}}
+@keyframes rpTire{0%{transform:translateY(0)}35%{transform:translateY(9px)}100%{transform:translateY(0)}}
 .rp-plus::before{content:"";position:absolute;inset:-9px -6px}
-@keyframes rpAura{0%,100%{box-shadow:0 0 0 0 rgba(255,196,0,0),0 0 5px 1px rgba(255,196,0,.55)}50%{box-shadow:0 0 0 4px rgba(255,196,0,.35),0 0 14px 5px rgba(255,170,0,.85)}}
+@keyframes rpAura{0%,100%{box-shadow:2px 2px 0 var(--shadow,#26076D),0 0 5px 1px rgba(255,196,0,.5)}50%{box-shadow:2px 2px 0 var(--shadow,#26076D),0 0 0 3px rgba(255,196,0,.4),0 0 14px 5px rgba(255,170,0,.9)}}
 .rp-plus::after{content:"";width:5px;height:5px;border-right:1.5px solid;border-bottom:1.5px solid;transform:translateY(-2px) rotate(45deg);transition:transform .3s}
 .rp.ouv .rp-plus::after{transform:translateY(2px) rotate(225deg)}
-.rp-plus:active{animation-play-state:paused;translate:0 3px}
+.rp-plus:active{translate:1px 2px}
 .rp-plus:focus-visible{outline:3px solid #EC7739;outline-offset:3px}
 @keyframes rpDeroule{0%{grid-template-rows:0fr}100%{grid-template-rows:1fr}}
 @keyframes rpTrot{0%{left:-150px}100%{left:100%}}
@@ -84,7 +87,7 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
 @keyframes rpHaloG{0%,100%{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #FFC400)}50%{filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 18px #FFC400) drop-shadow(0 0 30px #FF8A1E)}}
 @keyframes rpBalance{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.14)}}
 @keyframes rpCadre{0%,100%{opacity:.45;fill:rgba(255,216,74,.18)}50%{opacity:1;fill:rgba(255,216,74,.6)}}
-@media (prefers-reduced-motion:reduce){.rp-toile,.rp-in::after,.rp-m,.rp-mm>span,.rp-mm::after,.rp-pap{animation:none}.rp-det{transition:none}.rp-plus{animation:none;box-shadow:0 0 0 3px rgba(255,196,0,.4),0 0 10px 3px rgba(255,170,0,.7)}.rp-pap{grid-template-rows:1fr}.rp-c{animation-duration:0s}.rp-m{left:auto;right:12px}}
+@media (prefers-reduced-motion:reduce){.rp-toile,.rp-in::after,.rp-m,.rp-mm>span,.rp-mm::after,.rp-pap{animation:none}.rp-det{transition:none}.rp-tir,.rp-tir.tire{animation:none}.rp-plus{animation:none;box-shadow:2px 2px 0 var(--shadow,#26076D),0 0 0 3px rgba(255,196,0,.4),0 0 10px 3px rgba(255,170,0,.7)}.rp-pap{grid-template-rows:1fr}.rp-c{animation-duration:0s}.rp-m{left:auto;right:12px}}
 @media print{.rp{display:none}}`;
   document.head.append(st, halo);
 
@@ -108,7 +111,7 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
     const b = bloc && bloc.querySelector(".rp-plus"), d = bloc && bloc.querySelector(".rp-dc");
     if (!b || !d) return;
     bloc.classList.toggle("ouv", ouvert); d.inert = !ouvert;
-    b.setAttribute("aria-expanded", String(ouvert)); b.textContent = ouvert ? "Replier" : "Tirer pour le détail";
+    b.setAttribute("aria-expanded", String(ouvert)); b.textContent = ouvert ? "Replier" : "Tirer pour dérouler";
   }
   function montrer(pseudo, L, P, noms, groupe) {
     const ancre = document.querySelector(".hero .pensee");
@@ -116,7 +119,7 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
     if (!bloc) {
       bloc = document.createElement("aside");
       bloc.className = "rp"; bloc.setAttribute("aria-label", "Rappel : gouttes et portes à ouvrir");
-      bloc.addEventListener("click", e => { if (e.target.closest(".rp-plus")) { ouvert = !ouvert; return plier(); } const a = e.target.closest("a[data-rp]"); if (a) setTimeout(() => { const c = document.querySelector(a.dataset.rp); if (c) c.scrollIntoView({ block: "center" }); }, 450); });
+      bloc.addEventListener("click", e => { if (e.target.closest(".rp-plus")) { ouvert = !ouvert; const t = bloc.querySelector(".rp-tir"); if (t) { t.classList.remove("tire"); void t.offsetWidth; t.classList.add("tire"); setTimeout(() => t.classList.remove("tire"), 600); } return plier(); } const a = e.target.closest("a[data-rp]"); if (a) setTimeout(() => { const c = document.querySelector(a.dataset.rp); if (c) c.scrollIntoView({ block: "center" }); }, 450); });
     }
     if (ancre.nextElementSibling !== bloc) ancre.after(bloc);
     const oublis = L.filter(x => x.vieux), n = L.length, id = P && Array.isArray(P.a) ? { avatar: P.a, brigade: P.b } : null;
