@@ -4938,43 +4938,59 @@
       const NV = 16, ROSE = "#F3D3E9";                                                               // les voyants sertis dans la capsule ; la teinte du septum intérieur
       // Les quatre zones de points, du centre vers le bord : c'est aussi la légende affichée près du plateau.
       const ZONES = [[Y, "100"], [ROSE, "90 à 65"], [C, "65 à 40"], [B, "15"]];
+      const degrade = (g, arrets) => { arrets.forEach((c, k) => g.addColorStop(k / (arrets.length - 1), c)); return g; };
+      const rond = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); };
+      // Un secteur d'anneau entre les rayons r0 et r1 et les angles a0 et a1.
+      const secteur = (x, y, r0, r1, a0, a1) => { ctx.beginPath(); ctx.arc(x, y, r1, a0, a1); ctx.arc(x, y, r0, a1, a0, true); ctx.closePath(); };
+      // Le flacon vu de face, en relief : capsule d'aluminium sertie (bleue), septum de caoutchouc en creux (deux couronnes), plein centre bombé.
+      // La lumière vient d'en haut à gauche. Chaque zone est découpée en huit secteurs : celui que la seringue pique s'allume.
       const flaconCible = (x, y, r, serie, alpha) => {
-        // La cible lumineuse : le dernier impact, s'il est sur ce flacon, allume pendant 0,9 s la zone touchée et les voyants de la capsule.
         const der = s.impacts[s.impacts.length - 1], dtL = s.t - s.evT, lum = der && der.serie === serie && der.zone > 0 && dtL < 0.9 && !clos ? der : null;
         const ang = lum ? Math.atan2(lum.dy, lum.dx) : 0, tic = calme ? 0 : Math.floor(dtL * 10) % 2, rc = r * RSG.coeur, rs = r * RSG.septum, rm = (rc + rs) / 2, rv = (r + rs) / 2;
-        const ecart = a => Math.abs(((a - ang) % 6.2832 + 9.4248) % 6.2832 - 3.1416);
+        const sk = Math.floor(((ang % 6.2832) + 6.2832) % 6.2832 / 0.7854), a0 = sk * 0.7854, a1 = a0 + 0.7854, centre = lum && lum.zone === 3;
+        const force = calme ? 1 : Math.max(0.35, 1 - dtL / 0.9);                                    // la lumière s'éteint en douceur
         ctx.globalAlpha = alpha;
-        if (lum && lum.zone === 3) { const g = ctx.createRadialGradient(x, y, r * 0.7, x, y, r + 30); g.addColorStop(0, "rgba(236,213,103,.85)"); g.addColorStop(1, "rgba(236,213,103,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r + 30, 0, 6.3); ctx.fill(); }
+        if (centre) { ctx.fillStyle = degrade(ctx.createRadialGradient(x, y, r * 0.7, x, y, r + 30), ["rgba(236,213,103,.85)", "rgba(236,213,103,0)"]); rond(x, y, r + 30); ctx.fill(); }
         ctx.strokeStyle = "rgba(38,7,109,.45)"; ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x, 47); ctx.lineTo(x, y - r - 9); ctx.stroke();
+        ctx.fillStyle = "rgba(38,7,109,.2)"; rond(x + r * 0.1, y + r * 0.17, r + 2); ctx.fill();                                                          // l'ombre portée du flacon
         ctx.strokeStyle = "rgba(38,7,109,.45)"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x, y, r + 6, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();   // la pince de l'automate : tout le disque du flacon rapporte
-        // La capsule (15 points) : l'arc touché s'allume, et ses voyants sertis avec lui.
-        trait(ctx, 3); ctx.fillStyle = B; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.fill(); ctx.stroke();
-        if (lum && lum.zone === 1) { ctx.save(); lueur(O, 12); ctx.strokeStyle = O; ctx.lineWidth = r - rs - 4; ctx.lineCap = "butt"; ctx.beginPath(); ctx.arc(x, y, rv, ang - 0.5, ang + 0.5); ctx.stroke(); ctx.restore(); }
-        for (let i = 0; i < NV; i++) {
-          const a = i * 6.2832 / NV - 1.5708, vx = x + Math.cos(a) * rv, vy = y + Math.sin(a) * rv, rl = Math.min(3.4, (r - rs) * 0.2);
-          let c = null;
-          if (lum) c = lum.zone === 3 ? ((i + tic) % 2 ? Y : O) : ecart(a) < (lum.zone === 2 ? 1.3 : 0.45) ? (lum.zone === 2 ? G : C) : null;
-          else if (!calme && !clos && Math.floor(s.t * 7) % NV === i) c = Y;
-          ctx.save(); if (c) lueur(c, 9);
-          ctx.fillStyle = c || "rgba(255,251,242,.55)"; ctx.strokeStyle = N; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(vx, vy, c ? rl + 0.7 : rl, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.restore();
-        }
-        // Le septum, en deux couronnes : l'extérieure (de 40 à 65 points) et l'intérieure (de 65 à 90).
-        trait(ctx, 2.4); ctx.fillStyle = C; ctx.beginPath(); ctx.arc(x, y, rs, 0, 6.3); ctx.fill(); ctx.stroke();
-        trait(ctx, 2); ctx.fillStyle = ROSE; ctx.beginPath(); ctx.arc(x, y, rm, 0, 6.3); ctx.fill(); ctx.stroke();
-        // Chaque couronne est découpée en huit secteurs : celui qui est touché s'allume ; en plein centre, tout le septum s'éclaire.
-        if (lum && lum.zone >= 2) {
-          const k = Math.floor(((ang % 6.2832) + 6.2832) % 6.2832 / 0.7854), tout = lum.zone === 3, dedans = Math.hypot(lum.dx, lum.dy) <= rm;
-          const a0 = tout ? 0 : k * 0.7854, a1 = tout ? 6.2832 : a0 + 0.7854, r0 = tout || dedans ? rc + 1 : rm + 1, r1 = tout || !dedans ? rs - 1.5 : rm - 1;
-          ctx.save(); lueur(tout ? Y : G, 12); ctx.fillStyle = tout ? (tic ? "rgba(236,119,57,.6)" : "rgba(236,213,103,.85)") : "rgba(62,155,118,.8)";
-          ctx.beginPath(); ctx.arc(x, y, r1, a0, a1); ctx.arc(x, y, r0, a1, a0, true); ctx.closePath(); ctx.fill(); ctx.restore();
-        }
-        ctx.strokeStyle = "rgba(38,7,109,.28)"; ctx.lineWidth = 1.2; ctx.beginPath();
-        for (let i = 0; i < 8; i++) { const a = i * 0.7854; ctx.moveTo(x + Math.cos(a) * rc, y + Math.sin(a) * rc); ctx.lineTo(x + Math.cos(a) * rs, y + Math.sin(a) * rs); }
+        // La capsule (15 points) : métal bleuté, bord serti, reflet.
+        trait(ctx, 3); ctx.fillStyle = degrade(ctx.createLinearGradient(x - r, y - r, x + r, y + r), ["#D6EEFB", B, "#5C9BC8"]); rond(x, y, r); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "rgba(38,7,109,.22)"; ctx.lineWidth = 1; ctx.beginPath();
+        for (let k = 0; k < 40; k++) { const a = k * 0.15708; ctx.moveTo(x + Math.cos(a) * (r - 2), y + Math.sin(a) * (r - 2)); ctx.lineTo(x + Math.cos(a) * (r - 5), y + Math.sin(a) * (r - 5)); }
         ctx.stroke();
-        // Le plein centre (100 points) : toujours un peu lumineux, éclatant quand il est touché.
-        ctx.save(); lueur(lum && lum.zone === 3 ? O : Y, lum && lum.zone === 3 ? 18 : 7);
-        trait(ctx, 2.2); ctx.fillStyle = lum && lum.zone === 3 && !tic ? O : Y; ctx.beginPath(); ctx.arc(x, y, rc, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.restore();
-        for (const p of s.impacts) if (p.serie === serie && p.zone >= 2) plantee(x + p.dx, y + p.dy, 0.6 + 0.4 * RSG.tailles[p.ser].k);
+        if (lum && lum.zone === 1) { ctx.save(); lueur(O, 14); ctx.globalAlpha = alpha * force; ctx.fillStyle = degrade(ctx.createRadialGradient(x, y, rs, x, y, r), ["#FFE7A8", O]); secteur(x, y, rs + 1.5, r - 2, a0, a1); ctx.fill(); ctx.restore(); }
+        else if (centre) { ctx.save(); ctx.globalAlpha = alpha * 0.45 * force; ctx.fillStyle = Y; secteur(x, y, rs + 1.5, r - 2, 0, 6.2832); ctx.fill(); ctx.restore(); }
+        ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(x, y, r - 4.5, 3.5, 4.5); ctx.stroke();
+        // Les voyants sertis dans la capsule : de petits dômes, allumés du côté de l'impact (tous en plein centre).
+        for (let k = 0; k < NV; k++) {
+          const a = (k + 0.5) * 6.2832 / NV, vx = x + Math.cos(a) * rv, vy = y + Math.sin(a) * rv, rl = Math.min(3.2, (r - rs) * 0.19), dans = Math.floor(k / 2) === sk;
+          let c = null, f = 1;
+          if (lum) c = centre ? ((k + tic) % 2 ? Y : O) : dans ? (lum.zone === 2 ? G : O) : null;
+          else if (!calme && !clos) { const d = (Math.floor(s.t * 8) - k + NV * 9999) % NV; if (d < 3) { c = Y; f = 1 - d * 0.33; } }
+          ctx.save(); if (c) { lueur(c, 8 * f); }
+          ctx.fillStyle = c ? degrade(ctx.createRadialGradient(vx - rl * 0.3, vy - rl * 0.3, 0.3, vx, vy, rl + 1), ["#FFFFFF", c]) : degrade(ctx.createRadialGradient(vx - rl * 0.3, vy - rl * 0.3, 0.3, vx, vy, rl), ["#F7F4FC", "#A9A2CC"]);
+          ctx.globalAlpha = alpha * (c ? 0.45 + 0.55 * f : 1); ctx.strokeStyle = N; ctx.lineWidth = 1.1; rond(vx, vy, rl); ctx.fill(); ctx.stroke(); ctx.restore();
+        }
+        // Le septum, en creux : couronne extérieure (de 40 à 65 points), couronne intérieure (de 65 à 90).
+        trait(ctx, 2.4); ctx.fillStyle = degrade(ctx.createRadialGradient(x - r * 0.12, y - r * 0.12, rc, x, y, rs), ["#FFFDF7", "#F3EAD3", "#D9CDAF"]); rond(x, y, rs); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "rgba(38,7,109,.16)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, rs - 2.6, 2.6, 5.4); ctx.stroke();                // l'ombre de la capsule dans le creux
+        trait(ctx, 2); ctx.fillStyle = degrade(ctx.createRadialGradient(x - r * 0.1, y - r * 0.1, rc * 0.5, x, y, rm), ["#FDEFF8", ROSE, "#DBA9CC"]); rond(x, y, rm); ctx.fill(); ctx.stroke();
+        if (lum && lum.zone >= 2) {
+          const dedans = Math.hypot(lum.dx, lum.dy) <= rm, r0 = centre || dedans ? rc + 1 : rm + 1, r1 = centre || !dedans ? rs - 1.5 : rm - 1;
+          ctx.save(); lueur(centre ? Y : G, 14); ctx.globalAlpha = alpha * force;
+          ctx.fillStyle = centre ? (tic ? "rgba(236,119,57,.6)" : "rgba(236,213,103,.9)") : degrade(ctx.createRadialGradient(x, y, r0, x, y, r1), ["#C9F3DF", G]);
+          secteur(x, y, r0, r1, centre ? 0 : a0, centre ? 6.2832 : a1); ctx.fill(); ctx.restore();
+        }
+        ctx.strokeStyle = "rgba(38,7,109,.26)"; ctx.lineWidth = 1.1; ctx.beginPath();
+        for (let k = 0; k < 8; k++) { const a = k * 0.7854; ctx.moveTo(x + Math.cos(a) * rc, y + Math.sin(a) * rc); ctx.lineTo(x + Math.cos(a) * rs, y + Math.sin(a) * rs); }
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(x, y, rs - 2.6, 5.7, 7.6); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, rm - 2, 3.4, 4.6); ctx.stroke();   // filets de lumière
+        // Le plein centre (100 points) : un bouton bombé, toujours un peu lumineux, éclatant quand il est touché.
+        ctx.save(); lueur(centre ? O : Y, centre ? 18 : 6);
+        trait(ctx, 2.2); ctx.fillStyle = degrade(ctx.createRadialGradient(x - rc * 0.35, y - rc * 0.35, rc * 0.1, x, y, rc), centre && !tic ? ["#FFE9C9", O, "#B9501C"] : ["#FFFBE0", Y, "#C2A235"]); rond(x, y, rc); ctx.fill(); ctx.stroke(); ctx.restore();
+        ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.beginPath(); ctx.ellipse(x - rc * 0.35, y - rc * 0.4, rc * 0.28, rc * 0.17, -0.6, 0, 6.3); ctx.fill();
+        for (const p of s.impacts) if (p.serie === serie && p.zone >= 1) plantee(x + p.dx, y + p.dy, 0.6 + 0.4 * RSG.tailles[p.ser].k);
         ctx.globalAlpha = 1;
       };
       const pilule = (t, x, y, coul, px) => {
@@ -5054,14 +5070,14 @@
         // Le dernier impact : d'où l'on visait, où la seringue est arrivée.
         const dtE = s.t - s.evT, e = s.ev;
         if (e && dtE < 1.3 && !clos) {
-          const dxF = s.releve > 0 || e.zone < 2 ? 0 : s.cx - e.cx, dyF = s.releve > 0 || e.zone < 2 ? 0 : s.cy - e.cy;   // un impact dans le septum suit le flacon
-          if (s.releve <= 0 || e.zone < 2) {
+          const dxF = s.releve > 0 || e.zone < 1 ? 0 : s.cx - e.cx, dyF = s.releve > 0 || e.zone < 1 ? 0 : s.cy - e.cy;   // un impact dans le septum suit le flacon
+          if (s.releve <= 0 || e.zone < 1) {
             ctx.strokeStyle = "rgba(38,7,109,.5)"; ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(e.ax, e.ay); ctx.lineTo(e.x, e.y); ctx.stroke(); ctx.setLineDash([]);
             ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(e.ax - 5, e.ay - 5); ctx.lineTo(e.ax + 5, e.ay + 5); ctx.moveTo(e.ax + 5, e.ay - 5); ctx.lineTo(e.ax - 5, e.ay + 5); ctx.stroke();
-            if (e.zone < 2) { ctx.fillStyle = e.zone ? O : "rgba(38,7,109,.5)"; ctx.beginPath(); ctx.arc(e.x, e.y, 4, 0, 6.3); ctx.fill(); }
+            if (e.zone < 1) { ctx.fillStyle = e.zone ? O : "rgba(38,7,109,.5)"; ctx.beginPath(); ctx.arc(e.x, e.y, 4, 0, 6.3); ctx.fill(); }
           }
-          if (!calme && e.zone >= 2 && dtE < 0.6 && s.releve <= 0) { ctx.globalAlpha = 1 - dtE / 0.6; ctx.strokeStyle = e.zone === 3 ? O : G; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(e.x + dxF, e.y + dyF, 12 + dtE * 50, 0, 6.3); ctx.stroke(); ctx.globalAlpha = 1; }
-          pilule((e.zone === 3 ? "+100 · Plein centre !" : e.zone === 2 ? "+" + e.pts + " · Dans le septum" : e.zone ? "+" + e.pts + " · Sur la capsule" : "À côté…") + (e.zone >= 2 && s.suite >= 2 ? " · combo ×" + s.suite : ""), 180, 368, e.zone === 3 ? Y : C);                // sous la course du flacon, pour ne rien masquer
+          if (!calme && e.zone >= 1 && dtE < 0.6 && s.releve <= 0) { ctx.globalAlpha = 1 - dtE / 0.6; ctx.strokeStyle = e.zone === 3 ? O : e.zone === 2 ? G : B; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(e.x + dxF, e.y + dyF, 12 + dtE * 50, 0, 6.3); ctx.stroke(); ctx.globalAlpha = 1; }
+          pilule((e.zone === 3 ? "+100 · Plein centre !" : e.zone === 2 ? "+" + e.pts + " · Dans le septum" : e.zone ? "+" + e.pts + " · Piqué sur la capsule" : "À côté…") + (e.zone >= 2 && s.suite >= 2 ? " · combo ×" + s.suite : ""), 180, 368, e.zone === 3 ? Y : C);                // sous la course du flacon, pour ne rien masquer
         }
         // La seringue en vol : elle s'éloigne (donc rapetisse) et dérive avec le flux.
         if (s.vol) {
@@ -5119,7 +5135,7 @@
           }
           for (const q of eclats) { q.t += dt; q.vy += 420 * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
           while (eclats.length && eclats[0].t > 0.8) eclats.shift();
-          if (s.poses > vus) { vus = s.poses; if (!calme && s.ev.zone < 2) chutes.push({ x: s.ev.x, y: s.ev.y, a: -Math.PI / 2, vx: (s.ev.x < 180 ? -1 : 1) * 30, vy: -60, w: (s.ev.x < 180 ? -1 : 1) * 5, t: 0, k: RSG.tailles[s.ev.ser].k }); }
+          if (s.poses > vus) { vus = s.poses; if (!calme && s.ev.zone < 1) chutes.push({ x: s.ev.x, y: s.ev.y, a: -Math.PI / 2, vx: (s.ev.x < 180 ? -1 : 1) * 30, vy: -60, w: (s.ev.x < 180 ? -1 : 1) * 5, t: 0, k: RSG.tailles[s.ev.ser].k }); }
           for (const c of chutes) { c.t += dt; c.vy += 900 * dt; c.x += c.vx * dt; c.y = Math.min(400, c.y + c.vy * dt); c.a += c.w * dt; }
           while (chutes.length && chutes[0].t > 0.9) chutes.shift();
           if (s.fini) {
