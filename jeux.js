@@ -6261,7 +6261,7 @@
         const rendre = garder(el);
         const stop = jeu(el, Object.assign({}, opt, { onFin: (note, bilan, brut, chiffres) => {
           if (arrete || !opt || !opt.onFin) { rendre(); return; }
-          vib("fin");
+          if (!SANS_TABLEAU[nom]) vib("fin"); // le twirling vibre à l'affichage de son propre tableau
           if (SANS_TABLEAU[nom]) { rendre(); return opt.onFin(note, bilan, brut, chiffres); }
           fermerTableau = tableauFinal(el, nom, note, bilan, brut, chiffres, () => { fermerTableau = null; rendre(); if (!arrete) opt.onFin(note, bilan, brut); });
         } }));
