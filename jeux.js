@@ -2252,7 +2252,13 @@
             force = borne(force + ((touches.ArrowUp ? 1 : 0) - (touches.ArrowDown ? 1 : 0)) * 170 * dt, 620, RBK.vlim);
             viseClavier();
           }
+          // Vibrations : l'état est comparé avant et après le pas, le cœur n'en sait rien.
+          const vLances = s.lances, vPaniers = s.paniers, vEvT = s.evT, vChoc = s.choc, vNote = noteBasket(s);
           pasBasket(s, dt, duree);
+          if (s.paniers > vPaniers) vib(noteBasket(s) > vNote || s.serie >= 3 ? "bravo" : "ok");   // panier ; palier de note ou combo de trois : exploit
+          else if (s.evT !== vEvT && s.ev && !s.ev.pts) vib("rate");                                // comprimé hors pilulier
+          else if (s.choc - vChoc > 0.15) vib("tic");                                               // rebond sur le bord du pilulier
+          else if (s.lances > vLances) vib("tic");                                                  // lancer
           animer(dt);
           if (s.fini) {
             clos = true; lache(); annule();
@@ -2349,7 +2355,7 @@
     cv.setAttribute("aria-label", "Penalty au préparatoire. Glissez vers la cage puis lâchez pour tirer le bouchon : la direction du geste vise, sa longueur dose la force, sa courbure donne de l'effet. Trois tirs au choix en bas : tendu, brossé, boulet. Au clavier : flèches gauche et droite pour viser, haut et bas pour la force, Majuscule avec gauche ou droite pour l'effet, 1, 2, 3 pour le type de tir, Espace pour tirer.");
     const media = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = media("(pointer: coarse)"), calme = media("(prefers-reduced-motion: reduce)");
     const s = creerPenalty(opt.graine || Math.floor(Math.random() * 2147483646) + 1);
-    let clos = false, minuterie = 0, prise = null, visee = null, auClavier = false, ka = 0, kp = 0.5, ke = 0, type = "tendu", maj = false, vuIssue = 0, horloge = 0;
+    let clos = false, minuterie = 0, prise = null, visee = null, auClavier = false, ka = 0, kp = 0.5, ke = 0, type = "tendu", maj = false, vuIssue = 0, horloge = 0, vuTir = null;
     const touches = { ArrowLeft: false, ArrowRight: false, ArrowUp: false, ArrowDown: false }, eclats = [];
     const TYPES = [["tendu", "Tendu"], ["brosse", "Brossé"], ["boulet", "Boulet"]], pastille = i => [12 + i * 114, 448, 108, 26];
     const MSG = { but: "Lot libéré !", arret: "Intercepté par l'automate", poteau: "Sur le montant…", barre: "Sur la barre…", cote: "À côté de la cage…", dessus: "Au-dessus…", court: "Trop mou…" };
@@ -2530,9 +2536,12 @@
         if (g && maj) ke = borne(ke + g * 1.3 * dt, -1, 1); else if (g) ka = borne(ka + g * 0.75 * dt, -PN.AMAX, PN.AMAX);
         if (f) kp = borne(kp + f * 0.5 * dt, 0, 1);
         pasPenalty(s, dt, duree);
+        if (s.tir !== vuTir) { vuTir = s.tir; if (vuTir) vib("tic"); }                               // vibration : le tir part
         if (s.issues.length > vuIssue) {
           vuIssue = s.issues.length;
-          const v = s.tir;
+          const v = s.tir, r = s.issues[vuIssue - 1];
+          // Vibrations : but (lucarne : exploit), arrêt de l'automate ou montant (gros impact), tir manqué.
+          vib(r === "but" ? (v && v.lucarne ? "bravo" : "ok") : r === "arret" || r === "poteau" || r === "barre" ? "coup" : "rate");
           if (v && v.issue === "but" && !calme) for (let i = 0; i < 14; i++) eclats.push({ x: v.ax, y: PN.SOL - v.z, vx: (i - 6.5) * 22, vy: -150 - (i * 37 % 90), t: 0, d: 0.8, c: [Y, O, G, P][i % 4] });
         }
         if (s.fini) {
@@ -2845,7 +2854,13 @@
     const arret = boucle(dt => {
       if (!clos) {
         if (gauche !== droite) s.cible = borne(s.x + (gauche ? -1 : 1) * RVO.clavier * dt, XMIN, XMAX);
+        // Vibrations : l'état est comparé avant et après le pas, le cœur n'en sait rien.
+        const vPour = s.pour, vContre = s.contre, vFrappes = s.frappes, vSmashs = s.smashs;
         pasVolley(s, dt, duree);
+        if (s.pour > vPour) vib(s.t - s.smashT < 1.5 ? "bravo" : "ok");                              // point gagné ; sur un smash : exploit
+        else if (s.contre > vContre) vib("rate");                                                    // point perdu
+        else if (s.smashs > vSmashs) vib("coup");                                                    // smash
+        else if (s.frappes > vFrappes) vib("tic");                                                   // frappe du joueur
         if (s.fini) {
           clos = true; lache();
           const n = noteVolley(s), joues = s.pour + s.contre, pl = (k, un, des) => k + " " + (k > 1 ? des : un);
@@ -3180,7 +3195,13 @@
     function pastilleGrande(t, coul) { ctx.fillStyle = "rgba(38,7,109,.86)"; ctx.beginPath(); ctx.roundRect(80, 78, 200, 34, 14); ctx.fill(); texte(ctx, t, 180, 96, 16, coul); }
     const arret = boucle(dt => {
       if (!clos) {
+        // Vibrations : l'état est comparé avant et après le pas, le cœur n'en sait rien.
+        const vSauts = s.sauts, vChutes = s.chutes, vFrancs = s.francs, vSalto = s.tSalto, vCent = Math.floor(metresHaies(s) / 100);
         pasHaies(s, dt, duree);
+        if (s.chutes > vChutes) vib("rate");                                                         // chute sur un obstacle
+        else if (s.tSalto !== vSalto || Math.floor(metresHaies(s) / 100) > vCent) vib("bravo");      // salto réussi, ou cent mètres de plus
+        else if (s.francs > vFrancs) vib("ok");                                                      // obstacle franchi
+        else if (s.sauts > vSauts) vib("tic");                                                       // saut
         if (s.fini) {
           clos = true;
           const n = noteHaies(s, duree), pl = (k, un, des) => k + " " + (k > 1 ? des : un);
