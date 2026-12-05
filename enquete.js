@@ -654,7 +654,7 @@ button.enq-v{cursor:zoom-in}
       const b = mus.querySelector("[data-mus]"), on = musOn();
       b.setAttribute("aria-pressed", on ? "true" : "false"); b.textContent = on ? "Musique : activée" : "Musique : coupée";
       const film = [...el.querySelectorAll("video")].some(v => !v.paused && !v.ended && !v.muted);
-      if (!on || el.hidden || el.offsetParent === null || document.hidden || film || generique.joue()) { if (piste && !piste.paused) vers(0, 600, () => piste.pause()); return; }
+      if (!on || el.hidden || el.offsetParent === null || document.hidden || film || generique.joue() || window.PharmacoJeuxSon) { if (piste && !piste.paused) vers(0, 600, () => piste.pause()); return; }
       if (!piste) { piste = new Audio(); piste.loop = true; }
       const n = phase();
       if (pisteN !== n) { pisteN = n; piste.src = "audio/ambiance-enquete-" + n + ".mp3"; }
@@ -671,6 +671,7 @@ button.enq-v{cursor:zoom-in}
       }
     }, true));
     generique.abonner(() => { if (Q && !el.hidden) musique(); }); // l'ambiance se tait pendant le générique et reprend après
+    window.addEventListener("pm-jeux-son", () => { if (Q && !el.hidden) musique(); }); // l'ambiance se tait aussi pendant la musique d'un jeu d'adresse (témoin window.PharmacoJeuxSon posé par enigme.js)
     document.addEventListener("pointerdown", () => { if (musOn() && piste && piste.paused) musique(); }); // lecture refusée sans geste : on réessaie au premier toucher
     el._muet = () => { if (piste) piste.pause(); };
     function poserMusique() { const t = corps.querySelector(".enq-fic") || corps.querySelector("h3"); if (!Q) return; if (t) t.after(mus); else corps.append(mus); musique(); }

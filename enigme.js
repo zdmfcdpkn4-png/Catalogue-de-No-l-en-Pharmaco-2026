@@ -376,6 +376,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
 /* Barre d'un jeu en cours (bouton « Plein écran », et « Quitter l'essai » hors tentative classée), puis le plein écran :
    la barre et le jeu passent par-dessus la page (classe eg-plein sur la page ; taille du jeu dans monter, jeux.js). */
 .eg-jbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}.eg-jbar .go{margin:0}
+@media (max-width:520px){#egJbar{gap:6px}#egJbar .go{font-size:12.5px;padding:8px 9px;white-space:nowrap;min-width:0}}
 html.eg-plein,html.eg-plein body{overflow:hidden}
 html.eg-plein .eg-jbar{position:fixed;top:0;left:0;right:0;z-index:2147483001;justify-content:center;margin:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;background:#26076D}
 html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width:100%;margin:6px auto 0;box-shadow:0 0 0 100vmax #FFFBF2}
@@ -710,6 +711,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
       else if (e.target.closest("#egTry")) jouer(false);
       else if (e.target.closest("#egQuit")) quitter();
       else if (e.target.closest("#egPlein")) plein(!enPlein);
+      else if (e.target.closest("#egSon")) zikChoisir(!zikVeut());
       else if (e.target.closest("[data-try]")) jouer(false, Number(e.target.closest("[data-try]").dataset.try));
     });
     q("#egPanel").addEventListener("click", e => { const b = e.target.closest("#egAvant"); if (b) { choix = Number(b.dataset.n); brouillon = null; aConfirmer = false; grille(); panneau(); } });
@@ -872,7 +874,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
   }
 
   function sortir() {
-    if (enJeu) { enJeu(); enJeu = null; plein(false); }
+    if (enJeu) { enJeu(); enJeu = null; plein(false); zikPartie(false); }
     clearInterval(tic); echeance = {};
     relecture = "";
     E = null; enFiche = false; enTirage = false; majEnquete();
@@ -1099,7 +1101,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
   }
 
   function choisir(n) {
-    if (enJeu) { if (!relecture) return; enJeu(); enJeu = null; plein(false); } // partie en cours : on ne change pas de porte, sauf en relecture
+    if (enJeu) { if (!relecture) return; enJeu(); enJeu = null; plein(false); zikPartie(false); } // partie en cours : on ne change pas de porte, sauf en relecture
     enFiche = false;
     choix = n; brouillon = null; aConfirmer = false;
     grille();
@@ -1321,7 +1323,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
   // Sortie d'un essai (essai libre, partie hors classement, relecture ; demande du pharmacien, 1er décembre) : la partie
   // s'arrête, rien n'est enregistré, un essai libre reste décompté. Une tentative classée n'a pas ce bouton.
   let finQuitter = "";
-  function quitter() { if (!enJeu) return; enJeu(); enJeu = null; plein(false); panneau(finQuitter); }
+  function quitter() { if (!enJeu) return; enJeu(); enJeu = null; plein(false); zikPartie(false); panneau(finQuitter); }
   // Plein écran d'un jeu (demande du pharmacien, 1er décembre, comme pour le casse-tête) : la barre et la zone du jeu passent
   // par-dessus la page (classe eg-plein) et le navigateur passe vraiment en plein écran quand il le permet (pas sur iPhone).
   // Il se referme à la fin de la partie, à la sortie de l'essai, au changement de porte et à la sortie du plein écran (Échap).
@@ -1343,10 +1345,51 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
   }
   const surFs = () => { if (enPlein && fsVrai && !fsEl()) plein(false); };
   document.addEventListener("fullscreenchange", surFs); document.addEventListener("webkitfullscreenchange", surFs);
+  // Musique des jeux d'adresse (demande du pharmacien, 5 décembre) : une boucle (audio/musique-jeux-adresse.mp3) pendant toute
+  // partie d'un jeu d'adresse, coupée par défaut, bouton « Musique » de la barre du jeu, choix gardé sur l'appareil (pm-jeux-son).
+  // Le fichier n'est chargé qu'au premier besoin. Lecture par Web Audio, pour une boucle sans blanc au raccord ; elle s'arrête
+  // à la fin de la partie, à la sortie de l'essai, au changement de porte et quand l'onglet passe à l'arrière-plan.
+  const ZIK_CLE = "pm-jeux-son", ZIK_SRC = "audio/musique-jeux-adresse.mp3", ZIK_VOL = 0.3;
+  const zik = { ctx: null, gain: null, buf: null, charge: null, src: null, partie: false, choix: null };
+  const zikVeut = () => { if (zik.choix === null) { try { zik.choix = localStorage.getItem(ZIK_CLE) === "1"; } catch (e) { zik.choix = false; } } return zik.choix; };
+  const zikActive = () => zik.partie && zikVeut() && !document.hidden;
+  // À appeler dans le geste du joueur (règle des navigateurs) : ouvre la sortie son et lance le chargement.
+  function zikEveil() {
+    if (!zikVeut()) return;
+    try {
+      const A = window.AudioContext || window.webkitAudioContext;
+      if (!A) return;
+      if (!zik.ctx) { zik.ctx = new A(); zik.gain = zik.ctx.createGain(); zik.gain.gain.value = ZIK_VOL; zik.gain.connect(zik.ctx.destination); }
+      if (zik.ctx.state === "suspended") { const x = zik.ctx.resume(); if (x && x.catch) x.catch(() => {}); }
+      if (!zik.charge) {
+        zik.charge = fetch(ZIK_SRC).then(r => { if (!r.ok) throw new Error("musique"); return r.arrayBuffer(); })
+          .then(a => new Promise((ok, ko) => zik.ctx.decodeAudioData(a, ok, ko))).then(b => { zik.buf = b; }).catch(() => { zik.charge = null; });
+      }
+    } catch (e) {}
+  }
+  function zikMaj() {
+    const b = q("#egSon");
+    if (b) { b.textContent = "Musique : " + (zikVeut() ? "oui" : "non"); b.setAttribute("aria-pressed", String(zikVeut())); }
+    window.PharmacoJeuxSon = zikActive(); try { window.dispatchEvent(new Event("pm-jeux-son")); } catch (e) {} // l'ambiance de l'enquête se tait pendant la musique du jeu
+    if (!zikActive()) {
+      if (zik.src) { try { zik.src.stop(); zik.src.disconnect(); } catch (e) {} zik.src = null; }
+      return;
+    }
+    zikEveil();
+    if (zik.src || !zik.charge) return;
+    zik.charge.then(() => {
+      if (zik.src || !zik.buf || !zikActive()) return;
+      try { const s = zik.ctx.createBufferSource(); s.buffer = zik.buf; s.loop = true; s.connect(zik.gain); s.start(); zik.src = s; } catch (e) {}
+    });
+  }
+  function zikPartie(on) { zik.partie = Boolean(on); zikMaj(); }
+  function zikChoisir(on) { zik.choix = Boolean(on); try { localStorage.setItem(ZIK_CLE, on ? "1" : "0"); } catch (e) {} zikMaj(); }
+  document.addEventListener("visibilitychange", zikMaj);
   async function jouer(reel, i) {
     const P = E.portes[choix - 1], p = P && P.type === "duo" ? P.jeux[i] : P;
     if (!p || (P.type !== "jeu" && P.type !== "duo") || !p.jeu || enJeu || occupe) return;
     if (reel && !fiche()) return identifier(); // première porte : on s'identifie d'abord, aucune tentative n'est décomptée
+    zikEveil();
     occupe = true;
     try { await chargerJeux(); } catch (e) { occupe = false; return dire("#egMsg", "Le jeu ne s'est pas chargé. Vérifiez la connexion et réessayez : aucune tentative n'a été décomptée.", "err"); }
     let jeton = "";
@@ -1377,13 +1420,14 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
     const entrainement = !reel && !relecture && P.etat === "ouverte" && tentatives(P) < P.essais;
     zone.classList.add("jeu");
     zone.insertAdjacentHTML("beforebegin", '<div class="eg-jbar" id="egJbar"><button class="go" type="button" id="egPlein" aria-pressed="false">Plein écran</button>'
+      + '<button class="go" type="button" id="egSon" aria-pressed="false">Musique : non</button>'
       + (reel ? "" : '<button class="go" type="button" id="egQuit">' + (entrainement || relecture ? "Quitter l'essai" : "Quitter la partie") + "</button>") + "</div>");
     if (!reel) {
       finQuitter = (entrainement ? "Essai libre arrêté : il reste décompté." : relecture ? "Essai arrêté." : "Partie hors classement arrêtée.") + " Rien n'a été enregistré.";
     }
     dire("#egMsg", "");
     enJeu = window.PharmacoJeux[p.jeu](zone, { duree: p.duree, onFin: async (note, bilan, brut) => {
-      enJeu = null; plein(false);
+      enJeu = null; plein(false); zikPartie(false);
       if (!reel) return panneau((entrainement ? "Essai libre" : relecture ? "Essai libre" : "Partie hors classement") + " : " + note + " sur 10. " + bilan + " Rien n'a été enregistré.");
       let r = { status: 0, j: {} };
       for (let i = 0; i < 4 && !(r.j && r.j.portes); i++) {
@@ -1394,6 +1438,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
       if (r.j && r.j.portes) return recevoir(r.j, "La note de cette tentative n'a pas été acceptée par le serveur.", "err");
       panneau("La note n'a pas pu partir : connexion perdue. La tentative compte pour 0.", "err");
     } });
+    zikPartie(true);
     zone.scrollIntoView({ block: "nearest" });
   }
 
