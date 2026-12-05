@@ -5709,7 +5709,7 @@
     /* --- Dessin et commandes (navigateur seulement) --- */
     const COUPS = ["amorti", "degage", "smash"], NOMS = ["AMORTI", "DÉGAGÉ", "SMASH"];
     const badminton = (el, opt) => {
-      const duree = opt.duree || 55, { cv, ctx, xDe, liberer } = monter(el, BD_H);
+      const duree = opt.duree || 60, { cv, ctx, xDe, liberer } = monter(el, BD_H);
       cv.style.touchAction = "none";
       cv.setAttribute("aria-label", "Le badminton des bouchons. Renvoyez le volant par-dessus le filet, face à l'automate : le préparateur se place tout seul, à vous de choisir le coup et de frapper quand le volant arrive sur la raquette. Trois coups : amorti (tiers gauche de l'écran, flèche gauche ou touche 1), dégagement au fond (tiers du milieu, flèche haut, Espace ou touche 2), smash quand le volant arrive haut (tiers droit, flèche droite ou touche 3). Le premier coup de chaque échange est votre service.");
       const s = creerBadminton(opt.graine), mm = q => typeof matchMedia === "function" && matchMedia(q).matches;
