@@ -4778,7 +4778,7 @@
       niv: [{ ser: 0, r: 46, ax: 60, ay: 0, wx: 0.75, wy: 0, vent: 1, raf: 0, wraf: 0 }, { ser: 0, r: 42, ax: 75, ay: 0, wx: 0.85, wy: 0, vent: -2, raf: 0, wraf: 0 },
         { ser: 1, r: 40, ax: 80, ay: 22, wx: 0.8, wy: 1.2, vent: 2, raf: 0, wraf: 0 }, { ser: 1, r: 37, ax: 80, ay: 32, wx: 0.85, wy: 1.4, vent: -2.5, raf: 0, wraf: 0 },
         { ser: 2, r: 36, ax: 75, ay: 34, wx: 0.8, wy: 1.3, vent: 3, raf: 0, wraf: 0 }, { ser: 2, r: 33, ax: 80, ay: 38, wx: 0.9, wy: 1.5, vent: -2, raf: 1, wraf: 1.6 }],
-      seuils: [150, 450, 720, 950, 1150, 1320, 1470, 1590, 1680, 1750] };
+      seuils: [150, 450, 720, 950, 1150, 1320, 1470, 1570, 1640, 1730] };
     const SG_PAS = 1 / 240;
     const totalSeringue = () => RSG.series * RSG.par;
     const tailleSeringue = s => RSG.tailles[RSG.niv[s.serie].ser];
@@ -4845,6 +4845,10 @@
       const logo = new Image(); logo.src = opt.logo || api._logo;
       let clos = false, minuterie = 0, tenu = false, clavier = false, tenue = 0, vus = 0, souffle = 0;
       const mire = { x: 180, y: 310 }, chutes = [], eclats = [];
+      // Les paliers du combo (septums piqués d'affilée) : seuil, teinte, nom. Pour le spectacle seulement.
+      const PALIERS = [[2, Y, "Bien dosé"], [4, O, "Série stérile"], [7, P, "Lot conforme"], [10, B, "Libération !"]];
+      const palier = n => n >= 10 ? 3 : n >= 7 ? 2 : n >= 4 ? 1 : 0;
+      let pop = -9, rompu = null, eclair = null;                                                     // dernier combo monté, combo rompu, éclair de changement de palier
       // Le décor : la zone de production, isolateur à gauche, hotte à flux laminaire à droite. Dessiné une fois, en teintes pâles pour laisser la vedette au flacon.
       const decor = document.createElement("canvas"); decor.width = W * 2; decor.height = H * 2;
       (g => {
@@ -5000,7 +5004,7 @@
         texte(ctx, t, cx, y + 1, px || 14, coul);
       };
       function dessiner() {
-        const combo = s.suite >= 2 && !clos, TEINTE = s.suite >= 6 ? P : s.suite >= 4 ? O : Y;
+        const combo = s.suite >= 2 && !clos, pal = palier(s.suite), TEINTE = PALIERS[pal][1], dtP = s.t - pop;
         const tl = tailleSeringue(s), seq = RSG.niv[s.serie].ser;
         const total = totalSeringue(), reste = total - s.lances, pret = !s.vol && s.attente <= 0 && s.releve <= 0 && reste > 0 && s.t < duree;
         ctx.drawImage(decor, 0, 0, W, H);                                                            // la zone de production
@@ -5022,11 +5026,14 @@
             ctx.restore();
           }
         } else {
-          if (combo) {                                                                               // le flacon s'auréole tant que la série tient
-            const b = calme ? 0 : Math.sin(s.t * 9) * 2.5;
-            ctx.globalAlpha = 0.85; ctx.strokeStyle = TEINTE; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(s.cx, s.cy, s.r + 12 + b, 0, 6.3); ctx.stroke();
-            if (s.suite >= 4) { ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.arc(s.cx, s.cy, s.r + 19 + 2 * b, 0, 6.3); ctx.stroke(); }
-            ctx.globalAlpha = 1;
+          if (combo) {                                                                               // le flacon s'auréole tant que la série tient : des tirets de lumière qui tournent
+            const k = calme ? 0 : Math.max(0, 0.3 - dtP) * 26;                                       // l'auréole gonfle à chaque septum de plus
+            ctx.save(); lueur(TEINTE, 10); ctx.strokeStyle = TEINTE; ctx.lineCap = "round";
+            for (let n = 0; n <= pal; n++) {
+              ctx.globalAlpha = 0.9 - n * 0.2; ctx.lineWidth = 4 - n * 0.6; ctx.setLineDash([10 + n * 4, 9]); ctx.lineDashOffset = calme ? 0 : (n % 2 ? 1 : -1) * s.t * (34 + n * 10);
+              ctx.beginPath(); ctx.arc(s.cx, s.cy, s.r + 11 + n * 7 + k, 0, 6.3); ctx.stroke();
+            }
+            ctx.restore();
           }
           flaconCible(s.cx, s.cy, s.r, s.serie, 1);
         }
@@ -5054,15 +5061,48 @@
         }
         ctx.globalAlpha = 1;
         texte(ctx, "Séquence " + (seq + 1) + "/" + RSG.tailles.length + " · " + tl.nom, W - 10, 467, 11, "rgba(38,7,109,.65)", "right");
-        if (combo) {                                                                                 // la médaille du combo : une étoile qui grossit à chaque septum de plus
-          const k = calme ? 1 : 1 + Math.max(0, 0.35 - (s.t - s.evT)) * 1.2, br = 9 + Math.min(s.suite, 8);
-          ctx.save(); ctx.translate(292, 417); ctx.scale(k, k); if (!calme) ctx.rotate(s.t * 0.8);
-          trait(ctx, 2.4); ctx.fillStyle = TEINTE; ctx.beginPath();
-          for (let i = 0; i < 2 * br; i++) { const a = i * Math.PI / br, r = i % 2 ? 19 : 26; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+        // La médaille du combo, près du poste de lancer : rayons qui tournent, jauge vers le palier suivant, étoile en relief, nom du palier.
+        if (combo) {
+          const mx = 292, my = 416, k = calme ? 1 : 1 + Math.max(0, 0.32 - dtP) * 1.5, suiv = PALIERS[pal + 1], bas = PALIERS[pal][0];
+          if (!calme && dtP < 0.55) { ctx.globalAlpha = 1 - dtP / 0.55; ctx.strokeStyle = TEINTE; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(mx, my, 24 + dtP * 70, 0, 6.3); ctx.stroke(); ctx.globalAlpha = 1; }   // l'onde du septum de plus
+          ctx.save(); ctx.translate(mx, my);
+          ctx.save(); if (!calme) ctx.rotate(-s.t * 0.5); ctx.fillStyle = TEINTE; ctx.globalAlpha = 0.3;
+          for (let n = 0; n < 10; n++) { const a = n * 0.6283; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a - 0.12) * 37, Math.sin(a - 0.12) * 37); ctx.lineTo(Math.cos(a + 0.12) * 37, Math.sin(a + 0.12) * 37); ctx.closePath(); ctx.fill(); }
+          ctx.restore();
+          ctx.lineCap = "round"; ctx.strokeStyle = "rgba(38,7,109,.18)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 30, 0, 6.3); ctx.stroke();
+          ctx.strokeStyle = N; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 30, -1.5708, -1.5708 + 6.2832 * (suiv ? (s.suite - bas + 1) / (suiv[0] - bas + 1) : 1)); ctx.stroke();
+          ctx.scale(k, k); ctx.save(); if (!calme) ctx.rotate(s.t * 0.8);
+          lueur(TEINTE, 12); trait(ctx, 2.4); ctx.fillStyle = degrade(ctx.createRadialGradient(-6, -7, 2, 0, 0, 25), ["#FFFFFF", TEINTE, TEINTE]); ctx.beginPath();
+          const br = 10 + pal * 2; for (let n = 0; n < 2 * br; n++) { const a = n * Math.PI / br, rr = n % 2 ? 18 : 25; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
           ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
-          texte(ctx, "×" + s.suite, 292, 418, 17, N); texte(ctx, "COMBO", 292, 449, 9, N);
+          trait(ctx, 2); ctx.fillStyle = degrade(ctx.createRadialGradient(-4, -5, 1, 0, 0, 14), ["#FFFFFF", C]); rond(0, 0, 14); ctx.fill(); ctx.stroke();
+          texte(ctx, "×" + s.suite, 0, 1, s.suite > 9 ? 13 : 16, N);
+          ctx.restore();
+          texte(ctx, PALIERS[pal][2], mx, 453, 9, N);
+        } else if (rompu && s.t - rompu.t < 0.8 && !clos) {                                           // le combo rompu : la médaille grise bascule et tombe
+          const d = s.t - rompu.t, u = calme ? 0 : d / 0.8;
+          ctx.save(); ctx.globalAlpha = 1 - d / 0.8; ctx.translate(292 + u * 14, 416 + u * u * 46); ctx.rotate(u * 1.1);
+          trait(ctx, 2); ctx.fillStyle = "#CFCADB"; ctx.beginPath(); for (let n = 0; n < 20; n++) { const a = n * Math.PI / 10, rr = n % 2 ? 18 : 25; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); ctx.stroke();
+          texte(ctx, "×" + rompu.n, 0, 1, 15, "rgba(38,7,109,.6)"); ctx.restore();
+          ctx.globalAlpha = 1 - d / 0.8; texte(ctx, "Série rompue", 292, 453, 9, "rgba(38,7,109,.7)"); ctx.globalAlpha = 1;
         }
-        for (const q of eclats) { ctx.globalAlpha = Math.max(0, 1 - q.t / 0.8); ctx.fillStyle = q.c; trait(ctx, 1.2); ctx.beginPath(); ctx.ellipse(q.x, q.y, q.r, q.r * 1.5, Math.atan2(q.vy, q.vx) + 1.57, 0, 6.3); ctx.fill(); ctx.stroke(); }
+        // Le « ×N » qui s'envole du septum à chaque combo, et l'éclair de bord d'écran quand on change de palier.
+        if (combo && dtP < 0.9 && s.ev) {
+          const u = calme ? 0 : dtP / 0.9, k = calme ? 1 : 0.7 + Math.min(1, dtP / 0.12) * 0.5;
+          ctx.save(); ctx.globalAlpha = calme ? 1 : 1 - u * u; ctx.translate(borne(s.ev.x + 30, 40, W - 40), s.ev.y - 34 - u * 34); ctx.scale(k, k);
+          ctx.font = "800 24px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.strokeStyle = N; ctx.lineWidth = 5; ctx.strokeText("×" + s.suite, 0, 0); ctx.fillStyle = TEINTE; ctx.fillText("×" + s.suite, 0, 0);
+          ctx.restore();
+        }
+        if (eclair && !calme && s.t - eclair.t < 0.5 && !clos) {
+          const g = ctx.createRadialGradient(180, 215, 120, 180, 215, 290); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(1, eclair.c);
+          ctx.globalAlpha = (1 - (s.t - eclair.t) / 0.5) * 0.75; ctx.fillStyle = g; ctx.fillRect(0, 39, W, 353); ctx.globalAlpha = 1;
+        }
+        for (const q of eclats) {
+          ctx.globalAlpha = Math.max(0, 1 - q.t / 0.9); ctx.fillStyle = q.c; trait(ctx, 1.2); ctx.beginPath();
+          if (q.e) { for (let n = 0; n < 8; n++) { const a = n * 0.7854 + q.t * 6, rr = n % 2 ? q.r * 0.45 : q.r * 1.5; ctx.lineTo(q.x + Math.cos(a) * rr, q.y + Math.sin(a) * rr); } ctx.closePath(); }
+          else ctx.ellipse(q.x, q.y, q.r, q.r * 1.5, Math.atan2(q.vy, q.vx) + 1.57, 0, 6.3);
+          ctx.fill(); ctx.stroke();
+        }
         ctx.globalAlpha = 1;
         if (pret) profil(RSG.x0, RSG.y0 - (tl.k - 1) * 22, -Math.PI / 2, tl.k, 1);
         // Les seringues qui n'ont pas tenu : elles retombent sur le plan de travail.
@@ -5082,9 +5122,15 @@
         // La seringue en vol : elle s'éloigne (donc rapetisse) et dérive avec le flux.
         if (s.vol) {
           const v = s.vol, u = v.t / tl.vol;
-          if (combo && !calme) for (let i = 4; i >= 1; i--) {                                        // en combo, la seringue laisse un sillage
-            const w = u - i * 0.07; if (w <= 0) continue;
-            ctx.globalAlpha = 0.6 - i * 0.12; ctx.fillStyle = TEINTE; ctx.beginPath(); ctx.arc(RSG.x0 + (v.ax - RSG.x0) * w + v.dx * w / u, RSG.y0 + (v.ay - RSG.y0) * w - Math.sin(w * Math.PI) * 16, (7 - i) * tl.k * (1 - 0.55 * w), 0, 6.3); ctx.fill();
+          if (combo && !calme) {                                                                     // en combo, la seringue laisse un trait de lumière effilé
+            const pt = w => [RSG.x0 + (v.ax - RSG.x0) * w + v.dx * w / u, RSG.y0 + (v.ay - RSG.y0) * w - Math.sin(w * Math.PI) * 16];
+            ctx.save(); lueur(TEINTE, 10); ctx.lineCap = "round";
+            for (let n = 6 + pal * 2; n >= 1; n--) {
+              const w0 = u - n * 0.045, w1 = w0 + 0.05; if (w0 <= 0) continue;
+              const [x0, y0] = pt(w0), [x1, y1] = pt(Math.min(u, w1));
+              ctx.globalAlpha = 0.75 - n * 0.06; ctx.strokeStyle = n < 3 ? "#FFFFFF" : TEINTE; ctx.lineWidth = Math.max(1, (9 - n * 0.8) * tl.k * (1 - 0.55 * w0)); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+            }
+            ctx.restore();
           }
           ctx.globalAlpha = 1;
           profil(RSG.x0 + (v.ax - RSG.x0) * u + v.dx, RSG.y0 + (v.ay - RSG.y0) * u - (calme ? 0 : Math.sin(u * Math.PI) * 16), Math.atan2(v.ay - RSG.y0, v.ax - RSG.x0), tl.k * (1 - 0.55 * u), 1, true);
@@ -5129,12 +5175,20 @@
           } else tenue = 0;
           pasSeringue(s, dt, duree);
           souffle += s.vent * 55 * dt;
-          if (s.poses > vus && !calme && s.suite >= 2) for (let i = 0, n = Math.min(22, 6 + 3 * s.suite); i < n; i++) {   // un combo : gerbe de gouttes aux couleurs de l'unité
-            const a = i / n * 6.283 + s.suite, v = 110 + (i * 53 % 90);
-            eclats.push({ x: s.ev.x, y: s.ev.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, r: 2.5 + i % 3, c: [Y, O, P, V, B][i % 5], t: 0 });
+          if (s.poses > vus) {
+            const avant = s.impacts.length > 1 ? (() => { let n = 0; for (let k = s.impacts.length - 2; k >= 0 && s.impacts[k].zone >= 2; k--) n++; return n; })() : 0;
+            if (s.suite >= 2) {
+              pop = s.t;
+              const monte = PALIERS.some(q => q[0] === s.suite) && s.suite > 2;                        // un nouveau palier : éclair et gerbe double
+              if (monte) eclair = { t: s.t, c: PALIERS[palier(s.suite)][1] };
+              if (!calme) for (let k = 0, n = Math.min(30, 8 + 2 * s.suite) * (monte ? 2 : 1); k < n; k++) {   // gerbe de gouttes et d'étoiles aux couleurs de l'unité
+                const a = k / n * 6.283 + s.suite, v = (monte ? 150 : 110) + (k * 53 % 90);
+                eclats.push({ x: s.ev.x, y: s.ev.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, r: 2.5 + k % 3, c: [Y, O, P, V, B][k % 5], e: k % 3 === 0, t: 0 });
+              }
+            } else if (avant >= 2) rompu = { t: s.t, n: avant };
           }
           for (const q of eclats) { q.t += dt; q.vy += 420 * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
-          while (eclats.length && eclats[0].t > 0.8) eclats.shift();
+          while (eclats.length && eclats[0].t > 0.9) eclats.shift();
           if (s.poses > vus) { vus = s.poses; if (!calme && s.ev.zone < 1) chutes.push({ x: s.ev.x, y: s.ev.y, a: -Math.PI / 2, vx: (s.ev.x < 180 ? -1 : 1) * 30, vy: -60, w: (s.ev.x < 180 ? -1 : 1) * 5, t: 0, k: RSG.tailles[s.ev.ser].k }); }
           for (const c of chutes) { c.t += dt; c.vy += 900 * dt; c.x += c.vx * dt; c.y = Math.min(400, c.y + c.vy * dt); c.a += c.w * dt; }
           while (chutes.length && chutes[0].t > 0.9) chutes.shift();
