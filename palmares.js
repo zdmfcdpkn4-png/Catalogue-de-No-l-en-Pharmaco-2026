@@ -11,7 +11,14 @@
    les marches (3e, 2e, 1er) et reçoivent leur médaille au logo, chacun avec sa pastille d'évolution, puis la suite du
    classement monte et défile d'elle-même (demande du pharmacien, 4 décembre : tous les rangs, 30 s au plus en tout), en
    plein écran ; fanfare de 30 s coupée par défaut, bouton « Son » ; « Passer » l'arrête, « Revoir la cérémonie » la rejoue. Trace sur l'appareil seulement (clé pm-ceremonie,
-   rangée par joueur avec PharmacoAcces.cle), aucun appel serveur de plus. Mouvement réduit : podiums et listes posés, sans animation ni défilement. */
+   rangée par joueur avec PharmacoAcces.cle), aucun appel serveur de plus. Mouvement réduit : podiums et listes posés, sans animation ni défilement.
+   Remise des prix (décisions du pharmacien, 5 décembre), dans la même scène plein écran : le 25 dès minuit (jour du serveur, vote
+   clos), les jeux du vote de la Hype (une médaille par catégorie, puis la Hype d'or) ; quand les 25 portes sont closes (le 31 dès
+   minuit), l'enquête (brigades sur leurs seuls points d'enquête ; joueurs dans le groupe restreint), les brigades, puis les joueurs
+   (3e et 2e, puis certificat de libération et coupe pour le 1er, puis toute la promotion). Une fois par joueur et par appareil
+   chacune (clé pm-prix), boutons « Remise des prix » pour la rejouer ; elle passe avant la cérémonie du jour. Morceau de 2 min
+   (audio/remise-des-prix.mp3), coupé par défaut ; le 31, il est calé pour finir sur son accord final. Rien de l'enquête au-delà
+   des points. */
 (() => {
   const API = "/api/enigme";
   const h = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -34,7 +41,7 @@
 .pl-nav{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 0}
 .pl-nav a{display:flex;align-items:center;gap:8px;padding:6px 16px 6px 8px;border:2.5px solid var(--line);border-radius:999px;background:var(--surface);color:var(--on-surface);font:800 1rem var(--display);text-decoration:none;box-shadow:3px 3px 0 var(--shadow)}
 .pl-nav .vt-med{width:30px;height:auto}
-.pl-nav .pl-revoir{display:flex;align-items:center;gap:8px;padding:6px 16px 6px 8px;border:2.5px solid var(--line);border-radius:999px;background:#ECD567;color:#26076D;font:800 1rem var(--display);cursor:pointer;box-shadow:3px 3px 0 var(--shadow)}
+.pl-nav .pl-revoir,.pl-nav .pl-prixb{display:flex;align-items:center;gap:8px;padding:6px 16px 6px 8px;border:2.5px solid var(--line);border-radius:999px;background:#ECD567;color:#26076D;font:800 1rem var(--display);cursor:pointer;box-shadow:3px 3px 0 var(--shadow)}
 /* Cérémonie : scène de gala (projecteurs, reflet au sol), podium en volume repris de vote.js, entrées et médailles animées. */
 .pl-cer{position:relative;isolation:isolate;overflow:hidden;margin:18px 0 0;padding:16px 10px 14px;border:3px solid #08001F;border-radius:22px;color:#FFF6DC;background:radial-gradient(55% 45% at 50% -5%,rgba(255,228,150,.42),rgba(255,228,150,0) 72%),radial-gradient(70% 34% at 50% 104%,rgba(246,200,60,.32),rgba(246,200,60,0) 72%),linear-gradient(180deg,#3B169C 0,#1B0758 58%,#0D0232 100%);box-shadow:6px 6px 0 #08001F;transition:opacity .45s}
 .pl-cer.fin{opacity:0}
@@ -81,6 +88,30 @@
 .pl-cs-n em{font:600 .64rem var(--mono);font-style:normal;text-transform:uppercase;padding:1px 6px;border-radius:6px;background:#ECD567;color:#26076D}
 .pl-cer-suite>li>span:last-child{flex:0 0 auto;font:600 .8rem var(--mono);white-space:nowrap}
 @keyframes plSuite{from{opacity:0;transform:translateY(18px)}}
+/* Remise des prix : rideau, certificat de libération tamponné, coupe, tableau d'honneur. */
+.pl-cer.plein>.pl-px{width:100%;max-width:680px;margin:auto auto 0;transition:opacity .32s}.pl-px.sort{opacity:0}
+.pl-rideau{position:absolute;inset:0;z-index:4;display:flex;pointer-events:none}
+.pl-rideau i{flex:1;background:repeating-linear-gradient(90deg,#7A0F24 0 14px,#B5223D 22px,#7A0F24 36px);box-shadow:inset 0 -30px 40px rgba(0,0,0,.4);transition:transform 1.4s cubic-bezier(.6,0,.2,1)}
+.pl-rideau.ouvert i:first-child{transform:translateX(-102%)}.pl-rideau.ouvert i:last-child{transform:translateX(102%)}.pl-cer.fixe .pl-rideau{display:none}
+.pl-px-p{max-width:32ch;margin:10px auto 0;text-align:center;color:#EDE6FF}
+.pl-cer .pl-cov{display:block;width:auto;max-width:96px;height:74px;margin:0 auto;object-fit:contain;filter:drop-shadow(0 6px 6px rgba(0,0,0,.45))}
+.pl-certif{position:relative;width:min(320px,88%);margin:14px auto 0;padding:16px 14px 46px;border:3px double #26076D;border-radius:10px;background:#FFFBF2;color:#26076D;text-align:left;font:600 .86rem/1.5 var(--mono);box-shadow:6px 6px 0 #08001F;opacity:0;transform:translateY(40px) rotate(-2deg);transition:transform .7s cubic-bezier(.3,1.4,.5,1),opacity .4s}
+.pl-certif.vu{opacity:1;transform:rotate(-2deg)}.pl-certif.part{opacity:0;transform:translateY(-140%) rotate(-8deg);transition:transform .6s ease-in,opacity .6s}
+.pl-certif h4{margin:0 0 6px;padding-bottom:4px;border-bottom:2px solid #26076D;font:800 1.05rem var(--display);text-align:center}
+.pl-tampon{position:absolute;right:10px;bottom:10px;padding:2px 10px;border:3px solid #AE3A2C;border-radius:8px;color:#AE3A2C;font:800 1.1rem var(--display);opacity:0;transform:rotate(-14deg) scale(2.4);transition:transform .35s cubic-bezier(.5,0,.6,1.6),opacity .2s}
+.pl-tampon.pose{opacity:1;transform:rotate(-14deg) scale(1)}
+.pl-laur{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:10px;text-align:center;opacity:0;transform:scale(.6);transition:opacity .5s,transform .8s cubic-bezier(.3,1.6,.5,1)}
+.pl-laur.vu,.pl-cer.fixe .pl-laur{opacity:1;transform:none}.pl-cer.fixe .pl-certif{display:none}
+.pl-laur>span{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.pl-cer .pl-laur .pl-cov{max-width:150px;height:128px}.pl .pl-laur .pl-av{width:104px;height:104px}
+.pl-laur b{font:800 clamp(1.5rem,6vw,1.9rem)/1.1 var(--display);color:#FFF6DC;text-shadow:0 0 18px rgba(246,200,60,.6),3px 3px 0 #08001F}
+.pl-laur small{font-size:.95rem;color:#EDE6FF}.pl-coupe{width:84px;height:auto;filter:drop-shadow(0 0 18px rgba(246,200,60,.6))}
+.pl-recap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;max-width:420px;margin:12px auto 0}
+.pl-recap>div{padding:8px;border:1.5px solid rgba(236,213,103,.4);border-radius:12px;background:rgba(255,251,242,.08);color:#FFF6DC;font:700 .9rem/1.25 var(--display);text-align:center;overflow-wrap:anywhere}
+.pl-cer .pl-recap .pl-cov{height:48px;margin-bottom:4px}.pl .pl-recap .pl-av,.pl .pl-recap .pl-emb{display:block;width:46px;height:46px;margin:0 auto 4px}
+.pl-recap small{display:block;font:600 .74rem var(--mono);color:#ECD567}.pl-recap .grand{grid-column:1/-1;background:rgba(236,213,103,.22)}
+.pl-cer.anime .pl-recap>div{animation:plSuite .45s cubic-bezier(.2,1.2,.4,1) backwards;animation-delay:calc(var(--k,0)*90ms)}
+.pl-cer.fixe .pl-px-b+.pl-px-b{margin-top:18px;padding-top:14px;border-top:1px dashed rgba(236,213,103,.35)}
 .pl-cer.anime .pl-cer-sc.suite .pl-cer-suite>li{animation:plSuite .45s cubic-bezier(.2,1.2,.4,1) backwards;animation-delay:calc(var(--k,0)*60ms)}
 @media (prefers-reduced-motion:reduce){.pl-cer,.pl-cer *{animation:none!important;transition:none!important}}
 /* Plein écran (demande du pharmacien, 4 décembre) : la scène couvre l'écran, au-dessus du menu, sur la seule page Palmarès. */
@@ -192,7 +223,7 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
     const POI = '<span class="pl-poi" aria-hidden="true"><svg viewBox="0 0 12 8"><path d="M2 2l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>';
     const PAL = ["#EC7739", "#8E72E0", "#ECD567", "#E5B4D9", "#59CF8B", "#4FB3E8", "#F27C6B", "#B9A6F0"];
     const CONF = ["#F6C83C", "#EC7739", "#E9A6D8", "#FFFBF2", "#8E72E0", "#7BE3A0"];
-    const SON = "audio/ceremonie-medailles.mp3", CLE_SON = "pm-ceremonie-son";
+    const SON = "audio/ceremonie-medailles.mp3", CLE_SON = "pm-ceremonie-son", SON_PRIX = "audio/remise-des-prix.mp3", FIN_PRIX = 117; // fin naturelle du morceau des prix (s)
     const ICONE_SON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></g></svg>';
     const phases = () => {
       if (!D || !W) return [];
@@ -228,7 +259,7 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
       if (!a || !b) return;
       const etat = on => b.setAttribute("aria-pressed", String(on));
       if (!marche) { taire(); etat(false); return; }
-      const debut = cer && cer.debut, caler = () => { const t = debut ? (Date.now() - debut) / 1000 : 0; if (t > 0.4 && t < (a.duration || 60)) try { a.currentTime = t; } catch (e) { /* rien */ } };
+      const debut = cer && cer.debut, decal = (cer && cer.decal) || 0, caler = () => { const t = (debut ? (Date.now() - debut) / 1000 : 0) + decal; if (t > 0.4 && t < (a.duration || 600)) try { a.currentTime = t; } catch (e) { /* rien */ } };
       etat(true);
       let p; try { p = a.play(); } catch (e) { etat(false); return; }
       if (a.readyState >= 1) caler(); else a.addEventListener("loadedmetadata", caler, { once: true });
@@ -258,16 +289,17 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
       const c = cer; cer.t.push(setTimeout(() => { cer = null; taire(); sceneZ.innerHTML = ""; rendre(); liberer(c); }, calme() ? 0 : 450));
     }
     const calme = () => Boolean(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const coque = (contenu, fixe, src, titre) => '<section class="pl-cer plein' + (fixe ? " fixe" : " anime") + '" role="dialog" aria-modal="true" aria-label="' + titre + '"><div class="pl-cer-fx" aria-hidden="true"></div>'
+      + contenu + (fixe ? "" : confettis())
+      + '<p class="pl-cer-b"><button class="go" type="button" data-cer="passer">' + (fixe ? "Fermer" : "Passer") + '</button><button class="go pl-son" type="button" data-cer="son" aria-pressed="false">' + ICONE_SON + "Son</button></p>"
+      + '<audio class="pl-son-a" src="' + src + '" preload="none"></audio></section>';
     function jouer(P) {
       arreter();
       if (!P.length) return;
       cer = { t: [] };
       const fixe = calme();
       cer.avant = document.activeElement;
-      sceneZ.innerHTML = '<section class="pl-cer plein' + (fixe ? " fixe" : " anime") + '" role="dialog" aria-modal="true" aria-label="Cérémonie de remise des médailles"><div class="pl-cer-fx" aria-hidden="true"></div>'
-        + (fixe ? P.map(scene).join("") : scene(P[0], 0)) + (fixe ? "" : confettis())
-        + '<p class="pl-cer-b"><button class="go" type="button" data-cer="passer">' + (fixe ? "Fermer" : "Passer") + '</button><button class="go pl-son" type="button" data-cer="son" aria-pressed="false">' + ICONE_SON + "Son</button></p>"
-        + '<audio class="pl-son-a" src="' + SON + '" preload="none"></audio></section>';
+      sceneZ.innerHTML = coque(fixe ? P.map(scene).join("") : scene(P[0], 0), fixe, SON, "Cérémonie de remise des médailles");
       rendre(); // retire « Revoir la cérémonie » le temps de la scène
       document.documentElement.classList.add("pl-cer-on");
       const bt = sceneZ.querySelector('[data-cer="passer"]'); if (bt) try { bt.focus({ preventScroll: true }); } catch (e) { /* navigateur ancien */ }
@@ -300,10 +332,138 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
     const cleCer = () => { try { return window.PharmacoAcces && window.PharmacoAcces.cle ? window.PharmacoAcces.cle("pm-ceremonie") : "pm-ceremonie"; } catch (e) { return "pm-ceremonie"; } };
     function auto() {
       if (!D || !W || cer) return;
+      if (autoPrix()) return; // la remise des prix passe avant la cérémonie du jour
       const clos = (D.portes || []).filter(p => p.etat === "close").length, P = phases(), sig = (D.groupe ? "g" : "p") + clos;
       if (!clos || !P.length) return;
       try { if (localStorage.getItem(cleCer()) === sig) return; localStorage.setItem(cleCer(), sig); } catch (e) { /* appareil sans mémoire : on joue quand même */ }
       jouer(P);
+    }
+
+    // ——— Remise des prix ———
+    const CLE_PRIX = () => { try { return window.PharmacoAcces && window.PharmacoAcces.cle ? window.PharmacoAcces.cle("pm-prix") : "pm-prix"; } catch (e) { return "pm-prix"; } };
+    const voix = n => n + " voix";
+    const COUPE = '<svg class="pl-coupe" viewBox="0 0 120 140" aria-hidden="true"><defs><linearGradient id="plgo" x1="0" x2="1"><stop offset="0" stop-color="#C9921A"/><stop offset=".45" stop-color="#FFE89A"/><stop offset="1" stop-color="#E0A92A"/></linearGradient></defs><path d="M28 22C8 22 6 54 34 60M92 22c20 0 22 32-6 38" fill="none" stroke="#26076D" stroke-width="7"/><path d="M28 22C8 22 6 54 34 60M92 22c20 0 22 32-6 38" fill="none" stroke="url(#plgo)" stroke-width="3"/><path d="M26 12h68v22c0 24-14 40-34 40S26 58 26 34Z" fill="url(#plgo)" stroke="#26076D" stroke-width="5" stroke-linejoin="round"/><path d="M50 74h20l4 22H46Z" fill="url(#plgo)" stroke="#26076D" stroke-width="5" stroke-linejoin="round"/><rect x="34" y="96" width="52" height="14" rx="3" fill="url(#plgo)" stroke="#26076D" stroke-width="5"/><rect x="26" y="110" width="68" height="16" rx="3" fill="#26076D"/><path d="M60 24l4.4 9 9.9 1.4-7.2 7 1.7 9.8L60 46.6l-8.8 4.6 1.7-9.8-7.2-7 9.9-1.4Z" fill="#FFFBF2" stroke="#26076D" stroke-width="2.5" stroke-linejoin="round"/><path d="M36 18h8v20c0 8 3 14 7 18" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="4" stroke-linecap="round"/></svg>';
+    const QUI = '<svg class="pl-av gd" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="#3B1A9C" stroke="#ECD567" stroke-width="5" stroke-dasharray="10 8"/><text x="60" y="78" text-anchor="middle" font-size="54" font-weight="800" fill="#ECD567">?</text></svg>';
+    const cov = (j, c) => (j && j.img ? '<img class="pl-cov' + (c ? " " + c : "") + '" src="' + h(j.img) + '" alt="">' : "");
+    const jeuxPrix = () => { try { return o.jeux ? o.jeux() : null; } catch (e) { return null; } };
+    const prixDispo = () => {
+      const r = { 25: false, 31: false };
+      if (!D || !W || D.relecture) return r;
+      const P = D.portes || [], J = jeuxPrix();
+      r[31] = P.length >= 25 && P.every(p => p.etat === "close") && (D.classement || []).length > 0;
+      r[25] = (D.jour || 0) >= 25 && Boolean(J && J.cats.length) && (!o.voteClos || o.voteClos());
+      return r;
+    };
+    const rideau = (sur, titre, p) => ({ ms: 3600, html: '<div class="pl-rideau" aria-hidden="true"><i></i><i></i></div><div class="pl-cer-sc"><p class="pl-cer-t"><span>' + sur + "</span><b>" + titre + '</b></p><p class="pl-px-p">' + p + "</p></div>", pas: [[400, z => { const r = z.querySelector(".pl-rideau"); if (r) r.classList.add("ouvert"); }]] });
+    // Podium d'un prix : M, trois marches d'entrées { x, v } ; une entrée « q » garde la plus haute marche en suspens.
+    const podPrix = (sur, titre, M, vis, nom, val) => {
+      const html = '<div class="pl-cer-sc"><p class="pl-cer-t"><span>' + sur + "</span><b>" + titre + '</b></p><ol class="vt-pod pl-pod" aria-hidden="true">' + [1, 2, 3].map(n => {
+        const S = M[n - 1], q = S.length && S[0].q;
+        return '<li class="vt-step s' + n + '"><ul>' + S.slice(0, 2).map(s => "<li><b>" + h(nom(s)) + "</b>" + vis(s) + "</li>").join("") + (S.length > 2 ? "<li><em>+" + (S.length - 2) + "</em></li>" : "")
+          + '</ul><div class="vt-socle">' + (S.length && !q ? med(n) + "<span>" + val(S[0]) + "</span>" : "") + "</div></li>";
+      }).join("") + '</ol><p class="sr">' + M.map((S, k) => (S.length && !S[0].q ? ord(k + 1) + ", " + S.map(s => nom(s)).join(" et ") + ", " + val(S[0]) : "")).filter(Boolean).join(" ; ") + ".</p></div>";
+      const pas = [[0, z => z.querySelectorAll(".vt-step").forEach(e => e.classList.add("on"))]];
+      let t = 650;
+      [3, 2, 1].forEach(n => {
+        const S = M[n - 1];
+        if (!S.length) return;
+        pas.push([t, z => z.querySelectorAll(".vt-step.s" + n + " ul li").forEach(li => li.classList.add("monte"))]);
+        if (!S[0].q) pas.push([t + 380, z => { const e = z.querySelector(".vt-step.s" + n); if (!e) return; e.classList.add("recu"); const m = e.querySelector(".vt-socle .vt-med"); if (m) m.classList.add("pose"); if (n === 1) { const cf = sceneZ.querySelector(".pl-cer-cf"); if (cf) cf.classList.add("vole"); } }]);
+        t += n === 1 ? 900 : 780;
+      });
+      return { ms: t + 1700, html, pas };
+    };
+    const suitePrix = (sur, titre, S, vis, nom, val, evoF, moiF, ici) => {
+      const d = Math.max(0, Math.min(9000, (S.length - 8) * 600));
+      return { ms: Math.min(14000, 2200 + S.length * 420), pas: d ? [[900, z => defiler(z.querySelector(".pl-cer-suite"), d)]] : [],
+        html: '<div class="pl-cer-sc suite"><p class="pl-cer-t"><span>' + sur + "</span><b>" + titre + '</b></p><ol class="pl-cer-suite" aria-label="' + h(sur + " : " + titre) + '">' + S.map((s, k) => "<li" + (moiF(s.x) ? ' class="me"' : "") + ' style="--k:' + Math.min(k, 12) + '"><i><span class="sr">Rang </span>' + ord(s.r) + "</i>" + vis(s)
+          + '<span class="pl-cs-n"><b>' + h(nom(s)) + "</b>" + evoF(s.x) + (moiF(s.x) ? "<em>" + ici + "</em>" : "") + "</span><span>" + val(s) + "</span></li>").join("") + "</ol></div>" };
+    };
+    const certif = (sur, titre, lot, par, vis, noms, sous) => ({ ms: 7600,
+      html: '<div class="pl-cer-sc"><p class="pl-cer-t"><span>' + sur + "</span><b>" + titre + '</b></p><div class="pl-certif" aria-hidden="true"><h4>Certificat de libération</h4>Lot : ' + lot + "<br>Contrôle : conforme<br>Libéré par : " + par + '<span class="pl-tampon">Libéré</span></div><div class="pl-laur">' + COUPE + "<span>" + vis + "</span><b>" + noms + "</b><small>" + sous + "</small></div></div>",
+      pas: [[300, z => z.querySelector(".pl-certif").classList.add("vu")], [1700, z => z.querySelector(".pl-tampon").classList.add("pose")], [2900, z => z.querySelector(".pl-certif").classList.add("part")],
+        [3500, z => { z.querySelector(".pl-certif").hidden = true; z.querySelector(".pl-laur").classList.add("vu"); const cf = sceneZ.querySelector(".pl-cer-cf"); if (cf) cf.classList.add("vole"); }]] });
+    const recap = (sur, titre, C) => ({ ms: 5200, pas: [], html: '<div class="pl-cer-sc"><p class="pl-cer-t"><span>' + sur + "</span><b>" + titre + '</b></p><div class="pl-recap">' + C.map((c, k) => "<div" + (c.grand ? ' class="grand"' : "") + ' style="--k:' + k + '">' + c.vis + h(c.nom) + "<small>" + c.prix + "</small></div>").join("") + "</div></div>" });
+    const plansPrix = k => {
+      if (!D || !W) return [];
+      if (k === "25") {
+        const J = jeuxPrix();
+        if (!J || !J.cats.length) return [];
+        const P = [rideau("Remise des prix", "Les jeux de Noël", "Le vote est scellé : " + pl(J.bulletins, "bulletin", "bulletins") + ", " + pl(J.cats.length, "catégorie", "catégories") + ". Les jurés ont médaillé, la Hype a parlé.")];
+        J.cats.forEach((c, i) => P.push(podPrix("Catégorie " + (i + 1) + " sur " + J.cats.length, h(c.titre), c.marches.map(S => S.map(j => ({ x: j, v: j.v }))), s => cov(s.x), s => s.x.nom, s => voix(s.v))));
+        const hn = J.hype.jeux.map(j => j.nom).join(" et ");
+        if (J.hype.n) P.push(certif("La plus grande Hype", "Et la Hype d'or revient à…", "HYPE-2026", "le jury de la Hype", J.hype.jeux.slice(0, 2).map(j => cov(j)).join(""), h(hn), pl(J.hype.n, "plus grande Hype", "plus grandes Hype")));
+        P.push(recap("Tableau d'honneur", "Les lauréats 2026", J.cats.map(c => ({ vis: cov(c.marches[0][0]), nom: c.marches[0].map(j => j.nom).join(" et "), prix: h(c.nom) })).concat(J.hype.n ? [{ grand: true, vis: "", nom: hn, prix: "Hype d'or 2026" }] : [])));
+        return P;
+      }
+      const L = D.classement || [], T = D.groupe ? [] : (D.brigades || []).filter(t => t.n > 0 && W.BRIGADES[t.b]);
+      const moi = D.prenom ? norm(D.prenom) : "", mienne = D.profil ? D.profil.b : undefined, estMoi = x => Boolean(moi) && norm(x.p) === moi;
+      const ev = A => { const suivi = A.some(x => x.av !== undefined); return x => (!suivi ? "" : x.av === undefined ? evo(0, true) : evo(x.av - x.rang)); };
+      const marches = S => [1, 2, 3].map(n => S.filter(s => s.r === n && s.v > 0)), hors = S => S.filter(s => !(s.r <= 3 && s.v > 0));
+      const P = [rideau("Remise des prix", "La grande finale", "25 portes closes, l'enquête résolue : le lot est prêt à être libéré.")];
+      // L'enquête : les brigades sur leurs seuls points d'enquête (le groupe restreint, chacun pour soi).
+      const SE = D.groupe ? classer(L, x => x.pe || 0) : classer(T, t => t.enq || 0), solo = Boolean(D.groupe);
+      const visE = s => (solo ? av(s.x, "pl-av gd") : emb(s.x.b, "pl-emb gd")), ptE = s => (solo ? av(s.x) : emb(s.x.b)), nomE = s => (solo ? s.x.p : nomB(s.x));
+      if (SE.some(s => s.v > 0)) {
+        P.push(podPrix("Prix de l'enquête", "Les fins limiers", marches(SE), visE, nomE, s => pts(s.v)));
+        const R = hors(SE);
+        if (R.length) P.push(suitePrix("Prix de l'enquête", "La suite", R, ptE, nomE, s => pts(s.v), () => "", solo ? estMoi : t => t.b === mienne, solo ? "vous" : "la vôtre"));
+      }
+      const SB = classer(T, t => (t.tot !== undefined ? t.tot : t.moy) || 0);
+      if (T.length) {
+        P.push(podPrix("Classement des brigades", "Les brigades", marches(SB), s => emb(s.x.b, "pl-emb gd"), s => nomB(s.x), s => pts(s.v)));
+        const R = hors(SB);
+        if (R.length) P.push(suitePrix("Classement des brigades", "La suite", R, s => emb(s.x.b), s => nomB(s.x), s => pts(s.v), ev(T), t => t.b === mienne, "la vôtre"));
+      }
+      // Les joueurs : 3e et 2e, la plus haute marche en suspens, puis le certificat et la coupe, puis toute la promotion.
+      const SJ = classer(L, x => x.pts || 0), MJ = marches(SJ);
+      if (MJ[0].length) {
+        P.push(podPrix("Classement individuel", D.groupe ? "Les joueurs du groupe" : "Les joueurs", [[{ q: true, x: null, v: 0 }], MJ[1], MJ[2]], s => (s.q ? QUI : av(s.x, "pl-av gd")), s => (s.q ? "À suivre…" : s.x.p), s => pts(s.v)));
+        P.push(certif("Et la coupe revient à…", "La coupe de Noël en Pharmaco", "COUPE-2026", "le jury des Pharmacogames", MJ[0].slice(0, 3).map(s => av(s.x, "pl-av")).join(""), h(MJ[0].map(s => s.x.p).join(" et ")), "1re place, " + pl(MJ[0][0].v, "point", "points") + (MJ[0].length > 1 ? ", ex aequo" : "")));
+        const R = hors(SJ);
+        if (R.length) P.push(suitePrix("Classement individuel", "Toute la promotion", R, s => av(s.x), s => s.x.p, s => pts(s.v), ev(L), estMoi, "vous"));
+      }
+      const C = [], b1 = marches(SB)[0], e1 = marches(SE)[0];
+      if (MJ[0].length) C.push({ grand: true, vis: av(MJ[0][0].x), nom: MJ[0].map(s => s.x.p).join(" et "), prix: "Coupe des Pharmacogames" });
+      if (T.length && b1.length) C.push({ vis: emb(b1[0].x.b), nom: b1.map(s => nomB(s.x)).join(" et "), prix: "1re brigade" });
+      if (e1.length) C.push({ vis: ptE(e1[0]), nom: e1.map(nomE).join(" et "), prix: "Prix de l'enquête" });
+      P.push(recap("Tableau d'honneur 2026", "Merci à toutes et à tous", C));
+      return P;
+    };
+    function jouerPrix(k) {
+      const L = plansPrix(k);
+      if (!L.length) return;
+      arreter();
+      cer = { t: [], prix: k };
+      const fixe = calme(), total = L.reduce((t, p) => t + p.ms, 0) + (L.length - 1) * 380;
+      cer.avant = document.activeElement;
+      cer.decal = k === "31" ? Math.max(0, FIN_PRIX - total / 1000) : 0; // le 31, la musique finit sur son accord final
+      sceneZ.innerHTML = coque(fixe ? L.map(p => '<div class="pl-px-b">' + p.html + "</div>").join("") : '<div class="pl-px">' + L[0].html + "</div>", fixe, SON_PRIX, "Remise des prix");
+      rendre();
+      document.documentElement.classList.add("pl-cer-on");
+      const bt = sceneZ.querySelector('[data-cer="passer"]'); if (bt) try { bt.focus({ preventScroll: true }); } catch (e) { /* navigateur ancien */ }
+      if (!fixe) cer.debut = Date.now();
+      if (sonVoulu()) son(true);
+      if (fixe) return;
+      const el = sceneZ.firstChild, z = el.querySelector(".pl-px"), at = (ms, f) => cer.t.push(setTimeout(f, ms));
+      let t = 0;
+      L.forEach((p, i) => {
+        if (i) { at(t, () => z.classList.add("sort")); t += 320; at(t, () => { z.innerHTML = p.html; z.classList.remove("sort"); const cf = el.querySelector(".pl-cer-cf"); if (cf) cf.outerHTML = confettis(); }); t += 60; }
+        p.pas.forEach(([ms, f]) => at(t + ms, () => f(z)));
+        t += p.ms;
+      });
+      at(t, finir);
+    }
+    // Une fois par joueur et par appareil chaque soirée ; le 31, la grande finale d'abord. La cérémonie du jour ne s'y ajoute pas.
+    function autoPrix() {
+      const d = prixDispo(), k = d[31] ? "31" : d[25] ? "25" : "";
+      if (!k) return false;
+      let vus = "";
+      try { vus = localStorage.getItem(CLE_PRIX()) || ""; } catch (e) { /* appareil sans mémoire */ }
+      if (vus.split(",").includes(k)) return false;
+      try { localStorage.setItem(CLE_PRIX(), (vus ? vus + "," : "") + k); localStorage.setItem(cleCer(), (D.groupe ? "g" : "p") + (D.portes || []).filter(p => p.etat === "close").length); } catch (e) { /* on joue quand même */ }
+      jouerPrix(k);
+      return true;
     }
 
     const tuiles = (k, V, sujet, nom) => '<div class="pl-stats" role="group" aria-label="Statistiques par épreuve">' + EPREUVES.map(([e, t]) => {
@@ -410,7 +570,8 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
         + (clos ? liste("j", VJ, (x, v, bar, tg) => av(x) + '<div><p><b title="' + h(x.p) + '">' + tg(h(x.p)) + "</b>" + (vue.j === "gen" ? evoJ(x) : "") + (x === me ? "<em>vous</em>" : "") + "<span>" + v + "</span></p>" + bar + "</div>" + (T.length && x.b !== undefined ? emb(x.b, "pl-emb pt") : ""), true, x => x === me, x => norm(x.p), tirJ) : L.length ? depart() : "")
         + "</section>";
 
-      cont.innerHTML = '<nav class="pl-nav" aria-label="Sections du palmarès">' + (brigs ? '<a href="#plB" data-vers="plB">' + med(1) + "Brigades</a>" : "") + '<a href="#plJ" data-vers="plJ">' + med(brigs ? 2 : 1) + 'Joueurs</a><a href="#plG" data-vers="plG">' + med(brigs ? 3 : 2) + "Jeux</a>" + (clos && phases().length && !cer ? '<button type="button" class="pl-revoir" data-cer="revoir">' + med(1) + "Revoir la cérémonie</button>" : "") + "</nav>"
+      cont.innerHTML = '<nav class="pl-nav" aria-label="Sections du palmarès">' + (brigs ? '<a href="#plB" data-vers="plB">' + med(1) + "Brigades</a>" : "") + '<a href="#plJ" data-vers="plJ">' + med(brigs ? 2 : 1) + 'Joueurs</a><a href="#plG" data-vers="plG">' + med(brigs ? 3 : 2) + "Jeux</a>" + (clos && phases().length && !cer ? '<button type="button" class="pl-revoir" data-cer="revoir">' + med(1) + "Revoir la cérémonie</button>" : "")
+        + (cer ? "" : (() => { const d = prixDispo(); return (d[25] ? '<button type="button" class="pl-prixb" data-prix="25">' + med(1) + "Remise des prix : les jeux</button>" : "") + (d[31] ? '<button type="button" class="pl-prixb" data-prix="31">' + med(1) + "Remise des prix : la finale</button>" : ""); })()) + "</nav>"
         + '<div class="pl-duo' + (brigs ? "" : " solo") + '">' + brigs + joueurs + "</div>"
         + '<div class="pl-h pl-h3" id="plG">' + med(1) + "<div><h3>Les jeux : le vote de la Hype</h3></div></div>";
       entree();
@@ -451,6 +612,7 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
       else if (e.target.closest("[data-tout]")) { tout = !tout; rendre(); }
       else if (e.target.closest('[data-cer="passer"]')) finir();
       else if (e.target.closest('[data-cer="son"]')) { const a = sceneZ.querySelector(".pl-son-a"), on = Boolean(a && !a.paused); sonVoulu(!on); son(!on); }
+      else if (e.target.closest("[data-prix]")) { jouerPrix(e.target.closest("[data-prix]").dataset.prix); sceneZ.scrollIntoView({ block: "start", behavior: "auto" }); }
       else if (e.target.closest('[data-cer="revoir"]')) { jouer(phases()); sceneZ.scrollIntoView({ block: "start", behavior: calme() ? "auto" : "smooth" }); }
       else if (a) { e.preventDefault(); const c = document.getElementById(a.dataset.vers); if (c) c.scrollIntoView({ block: "start" }); } // l'adresse reste #vote
       else { const ln = e.target.closest(".pl-ln[data-t]"); if (ln && !e.target.closest(".pl-tir,.pl-mb")) basculer(ln); }

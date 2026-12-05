@@ -94,12 +94,30 @@
     + '<path d="M34 4h22l14 46H48Z" fill="#EC7739" stroke="#26076D" stroke-width="5" stroke-linejoin="round"/><path d="M86 4H64L50 50h22Z" fill="#E5B4D9" stroke="#26076D" stroke-width="5" stroke-linejoin="round"/>'
     + '<circle cx="60" cy="97" r="50" fill="#1b0550" opacity=".35"/><circle cx="60" cy="94" r="50" fill="' + METAL[n][0] + '" stroke="#26076D" stroke-width="6"/><circle cx="60" cy="94" r="40" fill="url(#' + id + ')" stroke="#26076D" stroke-width="3"/>'
     + '<image href="img/logo-pharmacotechnie.webp" x="26" y="60" width="68" height="68"/><circle cx="98" cy="128" r="17" fill="#26076D"/><text x="98" y="136" text-anchor="middle" font-size="24" fill="#ECD567">' + n + "</text></svg>"; };
+  // Remise des prix du 25 décembre (décisions du pharmacien, 5 décembre) : le palmarès final des jeux, lu par palmares.js qui
+  // joue la scène. Médailles par catégorie (ex aequo au même rang) et plus grande Hype ; null tant qu'aucun bulletin n'est lu.
+  const prixJeux = () => {
+    if (!votes.length) return null;
+    const img = g => { const x = BY.get(g); return x && x.img ? "img/" + x.img : ""; };
+    const cats = KS.map(k => {
+      const n = new Map();
+      votes.forEach(v => { const g = voixCat(v, k); if (g) n.set(g, (n.get(g) || 0) + 1); });
+      const L = [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr"));
+      let rg = 0;
+      L.forEach((r, i) => { if (!i || r[1] !== L[i - 1][1]) rg = i + 1; r.rg = rg; });
+      return { titre: CATS[k].n + " · " + CATS[k].f, nom: CATS[k].n, marches: [1, 2, 3].map(m => L.filter(r => r.rg === m).map(r => ({ nom: r[0], img: img(r[0]), v: r[1] }))) };
+    }).filter(c => c.marches[0].length);
+    const hy = new Map();
+    votes.forEach(v => { if (v.g) hy.set(v.g, (hy.get(v.g) || 0) + 1); });
+    const n = Math.max(0, ...hy.values());
+    return { bulletins: votes.length, cats, hype: { n, jeux: !n ? [] : [...hy].filter(e => e[1] === n).map(e => ({ nom: e[0], img: img(e[0]) })).sort((a, b) => a.nom.localeCompare(b.nom, "fr")) } };
+  };
   // Classements des brigades et des joueurs : palmares.js, chargé à la première ouverture de la page avec un code valable.
   let pal = null, palAttente = null;
   const palmares = () => {
     if (pal) return pal.charger();
     if (!palAttente) palAttente = new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "palmares.js"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); })
-      .then(() => { pal = window.PharmacoPalmares.monter(q("#vtPal"), { code: codeVote, medaille: med, evolution: evo }); });
+      .then(() => { pal = window.PharmacoPalmares.monter(q("#vtPal"), { code: codeVote, medaille: med, evolution: evo, jeux: prixJeux, voteClos: () => clos }); });
     return palAttente.then(() => pal.charger()).catch(() => {});
   };
 
