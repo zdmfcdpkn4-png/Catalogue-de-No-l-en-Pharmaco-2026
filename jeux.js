@@ -3607,17 +3607,20 @@
     }
     // Les effets : éclats de papier, anneaux et capsule du pneumatique. Rien de tout cela sous « mouvement réduit ».
     const eclats = [], anneaux = [];
-    let vuLots = 0, vuChocs = 0, vuEtages = 0, banniere = null;
+    let vuLots = 0, vuChocs = 0, vuEtages = 0, vuEtat = "sol", banniere = null;
     function evenements() {
       const j = s.j;
-      if (s.etages > vuEtages) { vuEtages = s.etages; if (!calme) anneaux.push({ x: j.x, y: j.y - 2, t: 0, coul: G }); }
+      // Vibrations : le saut et la pose, puis le rayon gagné, la bobine reçue, le lot livré.
+      if (j.etat !== vuEtat) { if ((j.etat === "air" && j.vy < 0) || (vuEtat === "air" && j.etat === "sol")) vib("tic"); vuEtat = j.etat; }
+      if (s.etages > vuEtages) { vuEtages = s.etages; vib("ok"); if (!calme) anneaux.push({ x: j.x, y: j.y - 2, t: 0, coul: G }); }
       if (s.chocs > vuChocs) {
-        vuChocs = s.chocs;
+        vuChocs = s.chocs; vib("rate");
         if (!calme) for (let i = 0; i < 12; i++) eclats.push({ x: j.x, y: j.y - 16, vx: (i - 5.5) * 22 + Math.sin(i * 7) * 20, vy: -150 - (i * 37 % 90), rot: i, vr: 6 + i % 5, t: 0, vie: 0.8, coul: i % 3 ? "#FFFFFF" : Y, l: 6, h: 4 });
       }
       if (s.lots > vuLots) {
         vuLots = s.lots;
         const propre = s.propreT === s.livreT;
+        vib(propre ? "bravo" : "ok");
         if (propre) banniere = { t: s.t, titre: s.serie > 1 ? "ZÉRO DÉFAUT ×" + s.serie : "LIBÉRÉ SANS RÉSERVE", sous: (s.serie > 1 ? s.serie + " livraisons sans faute d'affilée" : "aucune bobine reçue") + " : +" + RE.bonus + " de bonus" };
         if (!calme) {
           anneaux.push({ x: E_LOT, y: E_NIV[4] - 10, t: 0, coul: O });
@@ -4065,9 +4068,18 @@
         bandeau(ctx, s.score + " points · " + n + "/10", duree - s.t, duree);
         if (clos) { ctx.fillStyle = "rgba(38,7,109,.92)"; ctx.beginPath(); ctx.roundRect(40, 150, 280, 110, 18); ctx.fill(); texte(ctx, n + " / 10", 180, 190, 40, Y); texte(ctx, s.score + " points au compteur", 180, 232, 16, C); }
       };
+      // Vibrations : l'état des compteurs avant et après le pas, un seul battement par image, le plus marquant d'abord.
+      const vu = { rates: 0, livraisons: 0, prises: 0, parties: 0, poses: 0 };
+      const vibrer = () => {
+        const rates = s.savons + s.prises, prises = s.ramasses + s.neutralises, parties = s.poses - s.pastilles.length;
+        const n = rates > vu.rates ? "rate" : s.livraisons > vu.livraisons ? "bravo" : prises > vu.prises ? "ok" : parties > vu.parties ? "boum" : s.poses > vu.poses ? "tic" : "";
+        vu.rates = rates; vu.livraisons = s.livraisons; vu.prises = prises; vu.parties = parties; vu.poses = s.poses;
+        if (n) vib(n);
+      };
       const arret = boucle(dt => {
         if (!clos) {
           pasPastilles(s, dt, duree);
+          vibrer();
           if (s.fini) {
             clos = true; perdu();
             const n = notePastilles(s), pl = (k, un, des) => k + " " + (k > 1 ? des : un);
@@ -4201,7 +4213,12 @@
       const logo = new Image(); logo.src = opt.logo || api._logo;
       let clos = false, minuterie = 0, vu = performance.now(), joue = false, tFin = 0, salve = 0;
       // L'appui est daté au plus juste : le temps écoulé depuis la dernière image s'ajoute à l'horloge du jeu.
-      const geste = m => { if (clos) return; joue = true; frapperTwirling(s, m, borne((performance.now() - vu) / 1000, 0, 0.05)); };
+      // Le geste vibre selon son verdict : dans le vide, rattrapé, parfait, ou palier de série (les mêmes paliers que l'annonce de combo).
+      const geste = m => {
+        if (clos) return; joue = true;
+        const q = frapperTwirling(s, m, borne((performance.now() - vu) / 1000, 0, 0.05));
+        vib(!q ? "rate" : (s.serie % RTW.serie === 0 && s.serie / RTW.serie <= RTW.bonus) || (s.serie >= 20 && s.serie % 10 === 0) ? "bravo" : q === 3 ? "ok" : "tic");
+      };
       const TOUCHES = { ArrowLeft: 0, ArrowRight: 1, f: 0, F: 0, j: 1, J: 1 };
       const appui = e => { e.preventDefault(); cv.focus({ preventScroll: true }); if (e.pointerType === "mouse" && e.button > 0) return; geste(xDe(e) < W / 2 ? 0 : 1); };
       const enfonce = e => {
@@ -4253,7 +4270,7 @@
         if (s.evT !== evVu) {                                                                        // un nouveau geste vient d'être jugé
           evVu = s.evT; const e = s.ev;
           if (e && e.q === 3) paillettes(TW_MX[e.m], TW_YH, 5 + 2 * bonus(), 26);
-          if (e && e.q === 0) secousse = s.t;
+          if (e && e.q === 0) { secousse = s.t; vib("rate"); }
         }
         if (s.serie > serieVue) {
           const k = Math.floor(s.serie / RTW.serie);
@@ -4458,7 +4475,7 @@
         if (!clos) {
           pasTwirling(s, dt); effets(dt);
           if (s.fini) {
-            clos = true; serieVue = s.serie; if (s.points) { rubans(14); paillettes(180, 196, 30, 150); }
+            clos = true; serieVue = s.serie; vib("fin"); if (s.points) { rubans(14); paillettes(180, 196, 30, 150); }
             const n = noteTwirling(s), pl = (k, un, des) => k + " " + (k > 1 ? des : un);
             const bilan = pl(s.pris, "rattrapage", "rattrapages") + " sur " + s.choree.length + ", dont " + pl(s.q[3], "parfait", "parfaits") + ", meilleure série de " + s.meilleure + (s.trois ? ", bouquet final à trois objets" : "") + " : " + pl(s.points, "point", "points") + ", soit " + n + " sur 10 (1 à 3 points selon la justesse du geste, jusqu'à 3 de bonus de série, 1 point perdu par geste dans le vide ; 10 sur 10 à partir de " + palierTwirling(s, 9) + " points).";
             minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin(n, bilan, brutTwirling(s)); }, 3600);
@@ -4587,8 +4604,11 @@
       if (typeof opt.espion === "function") opt.espion(s);                                         // pour le banc d'essai seulement
       const logo = new Image(); logo.src = opt.logo || api._logo;                                  // le logo de l'unité, sur une boîte sur quatre
       const SOL = 426, RAIL = 52, TEINTES = [Y, O, P, V, B, G];
-      let clos = false, minuterie = 0, cam = 0, hautVu = 0;
-      const lacher = () => { if (!clos) lacherTour(s, duree); };
+      let clos = false, minuterie = 0, cam = 0, hautVu = 0, evVu = null;
+      const lacher = () => { if (!clos && lacherTour(s, duree)) vib("tic"); };
+      // Vibrations : le verdict de la dernière boîte (pose, pose parfaite, à côté, bascule, effondrement), une fois par verdict.
+      const VIBS = { pose: "ok", parfait: "bravo", rate: "rate", bascule: "coup" };
+      const vibrer = () => { const e = s.ev; if (e === evVu) return; evVu = e; if (e) vib(e.type === "chute" ? (e.n > 1 ? "boum" : "rate") : VIBS[e.type]); };
       const appui = e => { e.preventDefault(); cv.focus({ preventScroll: true }); lacher(); };
       const enfonce = e => {
         if (e.key !== " " && e.key !== "Spacebar" && e.key !== "Enter" && e.key !== "ArrowDown") return;
@@ -4743,6 +4763,7 @@
       const arret = boucle(dt => {
         if (!clos) {
           pasTour(s, dt, duree);
+          vibrer();
           if (s.fini) {
             clos = true;
             const n = noteTour(s), k = s.pile.length, pl = (q, un, des) => q + " " + (q > 1 ? des : un);
