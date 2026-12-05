@@ -4873,6 +4873,7 @@
       const PALIERS = [[2, Y, "Bien dosé"], [4, O, "Série stérile"], [7, P, "Lot conforme"], [10, B, "Libération !"]];
       const palier = n => n >= 10 ? 3 : n >= 7 ? 2 : n >= 4 ? 1 : 0;
       let pop = -9, rompu = null, eclair = null;                                                     // dernier combo monté, combo rompu, éclair de changement de palier
+      let vibL = 0, vibP = 0;                                                                        // vibrations : lancers et impacts déjà signalés
       // Le décor : la zone de production, isolateur à gauche, hotte à flux laminaire à droite. Dessiné une fois, en teintes pâles pour laisser la vedette au flacon.
       const decor = document.createElement("canvas"); decor.width = W * 2; decor.height = H * 2;
       (g => {
@@ -5208,6 +5209,8 @@
           } else tenue = 0;
           pasSeringue(s, dt, duree);
           souffle += s.vent * 55 * dt;
+          if (s.lances > vibL) { vibL = s.lances; vib("tic"); }                                      // vibration : la seringue part
+          if (s.poses > vibP) { vibP = s.poses; const z = s.ev.zone; vib(z === 3 || (z === 2 && s.suite > 2 && PALIERS.some(q => q[0] === s.suite)) ? "bravo" : z === 2 ? "ok" : z ? "tic" : "rate"); }   // vibration de l'impact : plein centre ou palier de combo, septum, capsule, à côté
           if (s.poses > vus) {
             const avant = s.impacts.length > 1 ? (() => { let n = 0; for (let k = s.impacts.length - 2; k >= 0 && s.impacts[k].zone >= 2; k--) n++; return n; })() : 0;
             if (s.suite >= 2) {
@@ -5423,6 +5426,7 @@
       // Le comprimé porte le logo de l'unité ; tant que l'image n'est pas là (ou si elle manque), c'est un comprimé sécable.
       const logo = new Image(); logo.src = opt.logo || api._logo;
       let clos = false, minuterie = 0, depart = null, vise = null, clavier = false, angle = 0, force = 330, tenue = 0, vuN = -1, etaitPret = false;
+      const vu = { coups: 0, pen: 0, choc: -9, saut: -9, ev: null };                                 // vibrations : ce qui a déjà été signalé
       const touches = { ArrowLeft: false, ArrowRight: false, ArrowUp: false, ArrowDown: false };
       const posDe = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.width * W]; };
       // Le geste : on tire le piston en arrière. Le comprimé part à l'opposé, d'autant plus fort que le piston est tiré loin.
@@ -5635,6 +5639,12 @@
             viseClavier();
           }
           pasMinigolf(s, dt, duree);
+          // Vibrations : pénalité au DASRI, coup de piston, trou (en un coup : exploit), trou sauté, rebond.
+          if (s.penalites > vu.pen) { vu.pen = s.penalites; vu.coups = s.coupsT; vib("rate"); }
+          else if (s.coupsT > vu.coups) { vu.coups = s.coupsT; vib("tic"); }
+          if (s.ev && s.ev !== vu.ev) { vu.ev = s.ev; vib(s.ev.coups === 1 ? "bravo" : "ok"); }
+          if (s.saut !== vu.saut) { if (s.saut - vu.saut > 0.5) vib("rate"); vu.saut = s.saut; }
+          if (s.choc !== vu.choc) { vu.choc = s.choc; vib("tic"); }
           if (s.fini) {
             clos = true; lache(); annule();
             const n = noteMinigolf(s), pl = (k, un, des) => k + " " + (k > 1 ? des : un);
@@ -5868,6 +5878,7 @@
       if (typeof opt.espion === "function") opt.espion(s);                                         // pour le banc d'essai seulement
       const logo = new Image(); logo.src = opt.logo || api._logo;
       let clos = false, minuterie = 0, pasJ = 0, xAvant = s.x, vuImpact = null, vuPoint = null, secousse = -9;
+      let vibPoint = null, vibContre = 0, vibVides = 0;                                              // vibrations : points gagnés, échanges perdus et gestes dans le vide déjà signalés
       const appuiT = [-9, -9, -9];
       const trace = [], eclats = [];
       const jouer = i => { if (clos) return; appuiT[i] = s.t; frapperBadminton(s, COUPS[i], duree); };
@@ -6109,8 +6120,12 @@
           vuImpact = im;
           if (!im.qui && im.grade === 2) eclater(im.x, im.y, 6 + 2 * Math.min(6, s.combo), 130 + 12 * Math.min(6, s.combo));
           if (im.type === "smash") secousse = s.t;
+          if (im.type === "smash") vib("coup"); else if (!im.qui) vib(im.grade === 2 ? "ok" : "tic");   // vibration : smash (des deux côtés), frappe parfaite, frappe ou service du joueur
         }
         if (s.gainPoint && s.gainPoint !== vuPoint) { vuPoint = s.gainPoint; for (const x of [60, 180, 300]) eclater(x, 112, 14, 190, true); }
+        if (s.gainPoint && s.gainPoint !== vibPoint) { vibPoint = s.gainPoint; vib(s.gainPoint.pts > RBD.gain ? "bravo" : "ok"); }   // vibration : point gagné, smash gagnant
+        if (s.contre > vibContre) { vibContre = s.contre; vib("rate"); }                              // vibration : point perdu
+        if (s.vides > vibVides) { vibVides = s.vides; vib("rate"); }                                  // vibration : geste dans le vide
       }
       function dessiner() {
         animer();
