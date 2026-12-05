@@ -50,7 +50,7 @@ const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
   const tiers = async (p, i) => { const bx = await p.locator('.pj-cv').boundingBox(); return [bx.x + (i + 0.5) / 3 * bx.width, bx.y + bx.height * 0.93]; };
   // 1. Téléphone large, à la souris : un vrai clic pour servir, puis le joueur automatique.
   const p = await ouvrir({ viewport: { width: 390, height: 560 }, deviceScaleFactor: 2 });
-  await lancer(p, 55);
+  await lancer(p, 60);
   await p.waitForTimeout(700); await p.screenshot({ path: dir + '/badminton-1-depart.png' });
   await p.mouse.click(...await tiers(p, 1)); await p.waitForTimeout(450); await p.screenshot({ path: dir + '/badminton-2-service.png' });
   const servicesApresClic = await p.evaluate(() => window.etat.services);

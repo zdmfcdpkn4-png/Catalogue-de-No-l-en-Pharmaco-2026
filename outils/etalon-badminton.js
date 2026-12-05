@@ -3,7 +3,7 @@
 // Usage : node outils/etalon-badminton.js ['{"robot":160,"seuils":[...]}'] [durée en s] [parties par profil]   (réglages à essayer, voir RBD dans jeux.js)
 const J = require(require('path').join(__dirname, '..', 'jeux.js'))._coeur, R = J.REGL_BADMINTON, BD = J.BD;
 for (const [k, v] of Object.entries(JSON.parse(process.argv[2] || '{}'))) R[k] = v;
-const D = +(process.argv[3] || 55), K = +(process.argv[4] || 300);
+const D = +(process.argv[3] || 60), K = +(process.argv[4] || 300);
 let g = 7; const alea = () => { g = (g * 1103515245 + 12345) & 0x7fffffff; return g / 0x7fffffff; };
 const gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.7;
 const COUPS = ['amorti', 'degage', 'smash'];
