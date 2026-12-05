@@ -4778,7 +4778,7 @@
       niv: [{ ser: 0, r: 46, ax: 60, ay: 0, wx: 0.75, wy: 0, vent: 1, raf: 0, wraf: 0 }, { ser: 0, r: 42, ax: 75, ay: 0, wx: 0.85, wy: 0, vent: -2, raf: 0, wraf: 0 },
         { ser: 1, r: 40, ax: 80, ay: 22, wx: 0.8, wy: 1.2, vent: 2, raf: 0, wraf: 0 }, { ser: 1, r: 37, ax: 80, ay: 32, wx: 0.85, wy: 1.4, vent: -2.5, raf: 0, wraf: 0 },
         { ser: 2, r: 36, ax: 75, ay: 34, wx: 0.8, wy: 1.3, vent: 3, raf: 0, wraf: 0 }, { ser: 2, r: 33, ax: 80, ay: 38, wx: 0.9, wy: 1.5, vent: -2, raf: 1, wraf: 1.6 }],
-      seuils: [150, 450, 720, 950, 1150, 1320, 1470, 1570, 1640, 1730] };
+      seuils: [100, 300, 520, 740, 930, 1100, 1280, 1440, 1590, 1720] };
     const SG_PAS = 1 / 240;
     const totalSeringue = () => RSG.series * RSG.par;
     const tailleSeringue = s => RSG.tailles[RSG.niv[s.serie].ser];
@@ -5051,8 +5051,8 @@
         trait(ctx, 2.4); ctx.fillStyle = C; ctx.beginPath(); ctx.arc(RSG.x0, RSG.y0, 25, 0, 6.3); ctx.fill(); ctx.stroke();
         if (logo.complete && logo.naturalWidth) { ctx.globalAlpha = 0.5; ctx.drawImage(logo, RSG.x0 - 17, RSG.y0 - 17, 34, 34); ctx.globalAlpha = 1; }
         ZONES.forEach(([c, t], i) => {                                                               // la légende des zones de points
-          trait(ctx, 1.3); ctx.fillStyle = c; ctx.beginPath(); ctx.arc(17, 405 + i * 11.5, 4, 0, 6.3); ctx.fill(); ctx.stroke();
-          texte(ctx, t + (i ? "" : " pts"), 26, 405.5 + i * 11.5, 9, "rgba(38,7,109,.8)", "left");
+          trait(ctx, 1.4); ctx.fillStyle = c; ctx.beginPath(); ctx.arc(18, 404 + i * 12.5, 5, 0, 6.3); ctx.fill(); ctx.stroke();
+          texte(ctx, t + (i ? "" : " pts"), 28, 404.5 + i * 12.5, 11.5, N, "left");
         });
         for (let i = 0; i < total; i++) {                                                            // le plateau : des seringues de plus en plus hautes, séquence après séquence
           const x = 10 + i * 6.3 + Math.floor(i / RSG.par) * 4.5, la = i >= s.lances, h = 9 + 3.5 * RSG.niv[Math.floor(i / RSG.par)].ser;
@@ -5118,6 +5118,15 @@
           }
           if (!calme && e.zone >= 1 && dtE < 0.6 && s.releve <= 0) { ctx.globalAlpha = 1 - dtE / 0.6; ctx.strokeStyle = e.zone === 3 ? O : e.zone === 2 ? G : B; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(e.x + dxF, e.y + dyF, 12 + dtE * 50, 0, 6.3); ctx.stroke(); ctx.globalAlpha = 1; }
           pilule((e.zone === 3 ? "+100 · Plein centre !" : e.zone === 2 ? "+" + e.pts + " · Dans le septum" : e.zone ? "+" + e.pts + " · Piqué sur la capsule" : "À côté…") + (e.zone >= 2 && s.suite >= 2 ? " · combo ×" + s.suite : ""), 180, 368, e.zone === 3 ? Y : C);                // sous la course du flacon, pour ne rien masquer
+          if (dtE < 1.1) {                                                                           // les points marqués jaillissent de l'impact, gros et lisibles
+            const m = calme ? 0 : dtE, k = calme ? 1 : 1 + Math.max(0, 0.15 - m) * 3, cl = e.zone === 3 ? Y : e.zone === 2 ? ROSE : e.zone ? B : "#FFFBF2";
+            const px = e.zone === 3 ? 34 : e.zone === 2 ? 28 : 22, yP = borne(e.y + dyF - 30 - m * 34, 34, 330), xP = borne(e.x + dxF, 40, W - 40);
+            ctx.save(); ctx.globalAlpha = Math.min(1, (1.1 - dtE) / 0.35); ctx.translate(xP, yP); ctx.scale(k, k);
+            ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+            const tP = e.zone ? "+" + e.pts : "0";
+            ctx.strokeStyle = N; ctx.lineWidth = 6; ctx.strokeText(tP, 0, 0); ctx.fillStyle = cl; ctx.fillText(tP, 0, 0);
+            ctx.restore();
+          }
         }
         // La seringue en vol : elle s'éloigne (donc rapetisse) et dérive avec le flux.
         if (s.vol) {
