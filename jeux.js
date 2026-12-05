@@ -554,8 +554,8 @@
     }
     function agir() {
       if (clos) return;
-      if (phase === "position") { phase = "angle"; t = 0; }
-      else if (phase === "angle") { sim = creerLancer(posX, angle, debout, horloge, effet, allureSeringue(serie)); ages.length = 0; phase = "roule"; }
+      if (phase === "position") { phase = "angle"; t = 0; vib("tic"); }
+      else if (phase === "angle") { sim = creerLancer(posX, angle, debout, horloge, effet, allureSeringue(serie)); ages.length = 0; phase = "roule"; pique0 = false; vib("tic"); }
     }
     // L'effet se choisit avant le tir : boutons du bas (ou flèches du clavier). Un second appui sur le même bouton revient au tir droit.
     const choisirEffet = v => { if (!clos && (phase === "position" || phase === "angle")) effet = effet === v ? 0 : v; };
@@ -627,8 +627,9 @@
       ctx.fillStyle = coul; ctx.beginPath(); ctx.roundRect(-8, 4, 16, 7, [0, 0, 3, 3]); ctx.fill(); ctx.stroke();
     }
     // Le bris d'un flacon (dessin seul) : une flaque à l'endroit du choc, des éclats de verre et des gouttes qui giclent, une secousse.
-    const ages = [], eclats = [], flaques = []; let secousse = 0;
+    const ages = [], eclats = [], flaques = []; let secousse = 0, pique0 = false; // pique0 : la boule de ce lancer a déjà été piquée (vibration, une fois)
     function briser(q, i) {
+      vib("coup");
       flaques.push({ x: q.x, y: q.y + 8, r: 5 + Math.random() * 3, c: COUL[i] });
       if (calme) return;
       secousse = 0.2;
@@ -755,6 +756,7 @@
         if (phase === "position") posX = 180 + Math.sin(t * 2.5) * 100; else angle = Math.sin(t * 3.6) * 12;
       } else if (phase === "roule") {
         for (let i = 0; i < 4; i++) pasLancer(sim, dt / 4);
+        if (sim.boule.bloquee && !pique0) { pique0 = true; vib("coup"); }
         sim.quilles.forEach((q, i) => { if (q.la && q.tombee) { if (ages[i] == null) { ages[i] = 0; briser(q, i); } else ages[i] += dt; } });
         if (sim.fini) {
           const n = tombees(sim), pique = sim.boule.bloquee, rigole = sim.boule.rigole;
@@ -762,6 +764,7 @@
           horloge = sim.ts; total += n; aTerre += n; sim = null; (feuille[serie - 1] = feuille[serie - 1] || []).push(n);
           const m = marquesBowling(feuille[serie - 1], serie === SERIES), v = m[m.length - 1];
           if (!horsTemps) {
+            if (v === "X") vib("bravo"); else if (v === "/") vib("ok"); else if (n === 0) vib("rate");
             if (v === "X") lancerFx("strike", "Lot libéré d'un seul geste");
             else if (v === "/") lancerFx("spare", "Lot rattrapé au second tir");
             else if (n === 0) lancerFx("zero", pique ? "Piqué au vif par la seringue" : rigole ? "Parti dans la rigole" : "Aucun flacon touché");
@@ -873,7 +876,12 @@
     const arret = boucle(dt => {
       if (!clos) {
         if (gauche !== droite) s.cible = borne(s.x + (gauche ? -1 : 1) * RT.clavier * dt, T_G + RT.demi, T_D - RT.demi);
+        const vPour = s.pour, vContre = s.contre, vRenvois = s.renvois, vBalle = !!s.balle;
         pasTennis(s, dt, duree);
+        // Vibrations : point gagné, point perdu, renvoi du joueur (le cinquième d'affilée, le dixième… : exploit), service.
+        if (s.pour > vPour) vib("ok"); else if (s.contre > vContre) vib("rate");
+        else if (s.renvois > vRenvois) vib(s.serie % 5 === 0 ? "bravo" : "tic");
+        else if (s.balle && !vBalle) vib("tic");
         if (s.fini) {
           clos = true; lache();
           const n = noteTennis(s), joues = s.pour + s.contre, pl = (k, un, des) => k + " " + (k > 1 ? des : un);
@@ -926,6 +934,7 @@
         if (e.k < 0) {
           alerte = 0; secousse = 0; rafale = 0; memeTeinte = 0; teinte = -1;
           if (serieVue >= 5) figure("Série rompue", e.x, 440, "#FF9C8C");
+          vib("rate");
           continue;
         }
         // La particule éclate : ses piquants s'envolent, quelques gouttes retombent.
@@ -939,6 +948,7 @@
         if (e.y > 392) figure("In extremis !", e.x, e.y, "#FFD0C2"); else if (e.y < 112) figure("Dès le filtre !", e.x, e.y, "#CFE9FF");
         if (memeTeinte === 3) { figure("Lot homogène !", e.x, e.y, [G, R, V][e.k] === R ? "#FFB8AC" : [G, R, V][e.k] === G ? "#A9E8CC" : "#DCD0FF"); memeTeinte = 0; }
         const p = PALIERS.find(q => serieVue < q[0] && s.serie >= q[0]);
+        vib(p ? "bravo" : "ok");
         if (p) {
           combo = { n: p[0], mot: p[1], t: 0 };
           const pts = [];
@@ -1282,11 +1292,11 @@
     cv.setAttribute("aria-label", "Le flipper du préparatoire. Batteur gauche : flèche gauche, touche S ou moitié gauche de l'écran. Batteur droit : flèche droite, touche L ou moitié droite. Secouer la table, trois fois par partie : barre d'espace, ou toucher l'afficheur en haut.");
     const s = creerFlipper(), media = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = media("(pointer: coarse)"), calme = media("(prefers-reduced-motion: reduce)");
     const logo = new Image(); logo.src = api._logo;
-    let clos = false, minuterie = 0, tFin = 0, affiche = 0, vu = null, secousse = 0, eclair = 0;
+    let clos = false, minuterie = 0, tFin = 0, affiche = 0, vu = null, secousse = 0, eclair = 0, vLots = 0, vPertes = 0, vBille = false; // vLots, vPertes, vBille : mémoire des vibrations
     const etincelles = [], bulles = [];
     const doigts = new Map(), touches = { g: false, d: false };
-    const maj = () => { let g = touches.g, d = touches.d; doigts.forEach(c => { if (c === "g") g = true; else d = true; }); s.g = g; s.d = d; };
-    const secouer = () => { if (secouerFlipper(s)) { doigts.clear(); touches.g = touches.d = false; eclair = 0.3; if (!calme) secousse = 0.3; } };
+    const maj = () => { let g = touches.g, d = touches.d; doigts.forEach(c => { if (c === "g") g = true; else d = true; }); if (!clos && ((g && !s.g) || (d && !s.d))) vib("tic"); s.g = g; s.d = d; };
+    const secouer = () => { if (secouerFlipper(s)) { vib("coup"); doigts.clear(); touches.g = touches.d = false; eclair = 0.3; if (!calme) secousse = 0.3; } };
     // Au doigt, un relâchement peut ne jamais être signalé (appui long, geste du système) et le batteur resterait levé.
     // On ne compte donc pas les appuis et les relâchements : à chaque événement tactile, on relit la liste des doigts encore posés.
     let auDoigt = false; const enHaut = y => { const r = cv.getBoundingClientRect(); return (y - r.top) / r.height * F_H < 47; };
@@ -1321,8 +1331,12 @@
     const COUL = [O, P, V, G], FETE = [O, Y, P, V, C];
     // Les effets : chaque touche lance des gouttelettes, et une série qui s'allonge fait monter le spectacle.
     function effets(dt) {
+      // Vibrations : lot libéré, bille perdue, bille mise en jeu ; plus bas, chaque touche (la cinquième d'une série : exploit).
+      if (s.lots > vLots) vib("bravo"); else if (s.pertes > vPertes) vib("rate"); else if (s.bille && !vBille) vib("tic");
+      vLots = s.lots; vPertes = s.pertes; vBille = !!s.bille;
       if (s.choc && s.choc !== vu) {
         vu = s.choc;
+        vib(vu.n === 5 ? "bravo" : "tic");
         const n = vu.n, k = Math.min(3 + n * 2, 16);
         for (let i = 0; i < k; i++) { const a = Math.random() * 6.283, v = 60 + Math.random() * (60 + n * 14); etincelles.push({ x: vu.x, y: vu.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, t: 0, c: FETE[(i + n) % FETE.length] }); }
         if (n >= 3) bulles.push({ x: Math.max(40, Math.min(W - 40, vu.x)), y: vu.y, t: 0, n, onde: n === 3 || n === 5 || n >= 8 });
@@ -1680,12 +1694,13 @@
         if (s.etiq > av.etiq) {
           serie = tv - tRam < 1.2 ? serie + s.etiq - av.etiq : 1; tRam = tSerie = tv;
           jet(hx, hy, 3, Y, 60, 0, 0.4); if (serie % 5 === 0) anneau(hx, hy, serie >= 20 ? O : Y, 70, 0.35);
-          if (SERIES_DITES[serie]) { annonce = SERIES_DITES[serie] + " ×" + serie; tAnnonce = tv; jet(hx, hy, 14, O, 120, 0, 0.6); }
+          if (SERIES_DITES[serie]) { annonce = SERIES_DITES[serie] + " ×" + serie; tAnnonce = tv; jet(hx, hy, 14, O, 120, 0, 0.6); vib("bravo"); }
+          else if (s.lots > av.lots) vib("bravo"); else if (serie % 5 === 0) vib("tic");
         } else if (tv - tRam > 1.2) serie = 0;
-        if (s.prises > av.prises) { serie = 0; choc = tv; jet(av.hx, av.hy, 22, R, 170, 0, 0.7); jet(av.hx, av.hy, 10, G, 110, 0, 0.7); anneau(av.hx, av.hy, R, 150, 0.45); }
-        if (s.sprays > av.sprays) { anneau(hx, hy, G, 420, 0.7); anneau(hx, hy, "#fff", 300, 0.6); jet(hx, hy, 18, "#fff", 90, 3, 1.1); }
+        if (s.prises > av.prises) { vib("rate"); serie = 0; choc = tv; jet(av.hx, av.hy, 22, R, 170, 0, 0.7); jet(av.hx, av.hy, 10, G, 110, 0, 0.7); anneau(av.hx, av.hy, R, 150, 0.45); }
+        if (s.sprays > av.sprays) { vib("ok"); anneau(hx, hy, G, 420, 0.7); anneau(hx, hy, "#fff", 300, 0.6); jet(hx, hy, 18, "#fff", 90, 3, 1.1); }
         if (s.lots > av.lots) confettis(60);
-        s.germes.forEach((g, i) => { if (g.attente > 0 && av.g[i][2] <= 0 && s.prises === av.prises) { jet(av.g[i][0], av.g[i][1], 12, "#fff", 80, 3, 0.8); jet(av.g[i][0], av.g[i][1], 10, G, 130, 0, 0.6); anneau(av.g[i][0], av.g[i][1], G, 90, 0.35); primes.push([av.g[i][0], av.g[i][1], tv]); } });
+        s.germes.forEach((g, i) => { if (g.attente > 0 && av.g[i][2] <= 0 && s.prises === av.prises) { vib("coup"); jet(av.g[i][0], av.g[i][1], 12, "#fff", 80, 3, 0.8); jet(av.g[i][0], av.g[i][1], 10, G, 130, 0, 0.6); anneau(av.g[i][0], av.g[i][1], G, 90, 0.35); primes.push([av.g[i][0], av.g[i][1], tv]); } });
       }
       if (s.fige > 0 && !clos && Math.random() < 0.35) jet(12 + Math.random() * 336, YH(1) + Math.random() * 380, 1, "#fff", 12, 3, 1.6);
       if (clos && !fete) { fete = true; if (noteLaby(s) >= 6) confettis(70); }
