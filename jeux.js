@@ -4933,14 +4933,42 @@
         ctx.restore();
       };
       // Le flacon au bout du bras de l'automate, bouchon vers le joueur : capsule, septum, plein centre, et les seringues déjà plantées.
+      // Un voyant ou un anneau allumé : la couleur pleine et son halo.
+      const lueur = (coul, flou) => { ctx.shadowColor = coul; ctx.shadowBlur = flou; };
+      const NV = 16;                                                                                 // les voyants de la couronne
       const flaconCible = (x, y, r, serie, alpha) => {
+        // La cible lumineuse : le dernier impact, s'il est sur ce flacon, allume pendant 0,9 s la zone touchée et les voyants de la couronne.
+        const der = s.impacts[s.impacts.length - 1], dtL = s.t - s.evT, lum = der && der.serie === serie && der.zone > 0 && dtL < 0.9 && !clos ? der : null;
+        const ang = lum ? Math.atan2(lum.dy, lum.dx) : 0, tic = calme ? 0 : Math.floor(dtL * 10) % 2, rc = r * RSG.coeur, rs = r * RSG.septum;
+        const ecart = a => Math.abs(((a - ang) % 6.2832 + 9.4248) % 6.2832 - 3.1416);
         ctx.globalAlpha = alpha;
+        if (lum && lum.zone === 3) { const g = ctx.createRadialGradient(x, y, r * 0.6, x, y, r + 36); g.addColorStop(0, "rgba(236,213,103,.85)"); g.addColorStop(1, "rgba(236,213,103,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r + 36, 0, 6.3); ctx.fill(); }
         ctx.strokeStyle = "rgba(38,7,109,.45)"; ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x, 47); ctx.lineTo(x, y - r - 9); ctx.stroke();
         ctx.strokeStyle = "rgba(38,7,109,.45)"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x, y, r + 6, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();   // la pince de l'automate : tout le disque du flacon rapporte
         trait(ctx, 3); ctx.fillStyle = B; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.fill(); ctx.stroke();
-        trait(ctx, 2.4); ctx.fillStyle = C; ctx.beginPath(); ctx.arc(x, y, r * RSG.septum, 0, 6.3); ctx.fill(); ctx.stroke();
+        if (lum && lum.zone === 1) { ctx.save(); lueur(O, 12); ctx.strokeStyle = O; ctx.lineWidth = r - rs - 4; ctx.lineCap = "butt"; ctx.beginPath(); ctx.arc(x, y, (r + rs) / 2, ang - 0.5, ang + 0.5); ctx.stroke(); ctx.restore(); }   // la capsule : l'arc touché
+        trait(ctx, 2.4); ctx.fillStyle = C; ctx.beginPath(); ctx.arc(x, y, rs, 0, 6.3); ctx.fill(); ctx.stroke();
+        // Le septum est découpé en huit secteurs : celui qui est touché s'allume ; en plein centre, tout le septum s'éclaire.
+        if (lum && lum.zone >= 2) {
+          const k = Math.floor(((ang % 6.2832) + 6.2832) % 6.2832 / 0.7854), a0 = lum.zone === 3 ? 0 : k * 0.7854, a1 = lum.zone === 3 ? 6.2832 : a0 + 0.7854;
+          ctx.save(); lueur(lum.zone === 3 ? Y : G, 10); ctx.fillStyle = lum.zone === 3 ? (tic ? "rgba(236,119,57,.55)" : "rgba(236,213,103,.8)") : "rgba(62,155,118,.6)";
+          ctx.beginPath(); ctx.arc(x, y, rs - 1.5, a0, a1); ctx.arc(x, y, rc + 1, a1, a0, true); ctx.closePath(); ctx.fill(); ctx.restore();
+        }
+        ctx.strokeStyle = "rgba(38,7,109,.2)"; ctx.lineWidth = 1.2; ctx.beginPath();
+        for (let i = 0; i < 8; i++) { const a = i * 0.7854; ctx.moveTo(x + Math.cos(a) * rc, y + Math.sin(a) * rc); ctx.lineTo(x + Math.cos(a) * rs, y + Math.sin(a) * rs); }
+        ctx.stroke();
         ctx.strokeStyle = "rgba(38,7,109,.22)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r * (RSG.septum + RSG.coeur) / 2, 0, 6.3); ctx.stroke();
-        trait(ctx, 2); ctx.fillStyle = Y; ctx.beginPath(); ctx.arc(x, y, r * RSG.coeur, 0, 6.3); ctx.fill(); ctx.stroke();
+        ctx.save(); if (lum && lum.zone === 3) lueur(O, 16);
+        trait(ctx, 2); ctx.fillStyle = lum && lum.zone === 3 && !tic ? O : Y; ctx.beginPath(); ctx.arc(x, y, rc, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.restore();
+        // La couronne de voyants : au repos un seul court autour du flacon ; à l'impact, ceux du côté touché s'allument (tous en plein centre).
+        for (let i = 0; i < NV; i++) {
+          const a = i * 6.2832 / NV - 1.5708, vx = x + Math.cos(a) * (r + 13), vy = y + Math.sin(a) * (r + 13);
+          let c = null;
+          if (lum) c = lum.zone === 3 ? ((i + tic) % 2 ? Y : O) : ecart(a) < (lum.zone === 2 ? 1.3 : 0.45) ? (lum.zone === 2 ? G : O) : null;
+          else if (!calme && !clos && Math.floor(s.t * 7) % NV === i) c = Y;
+          ctx.save(); if (c) lueur(c, 9);
+          ctx.fillStyle = c || "rgba(255,251,242,.8)"; ctx.strokeStyle = N; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(vx, vy, c ? 3.4 : 2.6, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.restore();
+        }
         for (const p of s.impacts) if (p.serie === serie && p.zone >= 2) plantee(x + p.dx, y + p.dy, 0.6 + 0.4 * RSG.tailles[p.ser].k);
         ctx.globalAlpha = 1;
       };
@@ -4975,8 +5003,8 @@
         } else {
           if (combo) {                                                                               // le flacon s'auréole tant que la série tient
             const b = calme ? 0 : Math.sin(s.t * 9) * 2.5;
-            ctx.globalAlpha = 0.85; ctx.strokeStyle = TEINTE; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(s.cx, s.cy, s.r + 13 + b, 0, 6.3); ctx.stroke();
-            if (s.suite >= 4) { ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.arc(s.cx, s.cy, s.r + 20 + 2 * b, 0, 6.3); ctx.stroke(); }
+            ctx.globalAlpha = 0.85; ctx.strokeStyle = TEINTE; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(s.cx, s.cy, s.r + 21 + b, 0, 6.3); ctx.stroke();
+            if (s.suite >= 4) { ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.arc(s.cx, s.cy, s.r + 28 + 2 * b, 0, 6.3); ctx.stroke(); }
             ctx.globalAlpha = 1;
           }
           flaconCible(s.cx, s.cy, s.r, s.serie, 1);
@@ -5045,6 +5073,17 @@
           ctx.moveTo(mire.x, mire.y - 16); ctx.lineTo(mire.x, mire.y - 5); ctx.moveTo(mire.x, mire.y + 5); ctx.lineTo(mire.x, mire.y + 16); ctx.stroke();
           ctx.fillStyle = O; ctx.beginPath(); ctx.arc(mire.x, mire.y, 1.8, 0, 6.3); ctx.fill();
           ctx.globalAlpha = 1;
+        }
+        // L'annonce du plein centre, graduée selon les pleins centres d'affilée.
+        if (e && e.zone === 3 && dtE < 1.3 && !clos) {
+          let nc = 0; for (let i = s.impacts.length - 1; i >= 0 && s.impacts[i].zone === 3; i--) nc++;
+          const an = nc >= 4 ? ["LOT PARFAIT ! ×" + nc, nc + " pleins centres d'affilée"] : nc === 3 ? ["TRIPLÉ ASEPTIQUE !", "trois pleins centres d'affilée"] : nc === 2 ? ["DOUBLÉ !", "deux pleins centres d'affilée"] : ["PLEIN CENTRE !", "septum piqué net"];
+          const k = calme ? 1 : 1 + Math.max(0, 0.16 - dtE) * 2.5, cl = nc >= 3 ? O : Y;
+          ctx.save(); ctx.translate(180, 284); ctx.scale(k, k);
+          ctx.save(); lueur(cl, 18); ctx.fillStyle = N; ctx.strokeStyle = cl; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(-132, -25, 264, 50, 16); ctx.fill(); ctx.stroke(); ctx.restore();
+          for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) { ctx.fillStyle = calme || (Math.floor(dtE * 10) + i) % 2 ? cl : "rgba(255,251,242,.35)"; ctx.beginPath(); ctx.arc(sx * 118, -12 + i * 12, 3, 0, 6.3); ctx.fill(); }
+          texte(ctx, an[0], 0, -6, 20, cl); texte(ctx, an[1], 0, 14, 11, C);
+          ctx.restore();
         }
         if (s.releve > 0 || (s.serie > 0 && s.lances % RSG.par === 0 && !s.vol && s.t - s.evT < 2.2 && s.t - s.evT >= 1.3 && !clos)) pilule(seq !== RSG.niv[s.serie - 1].ser ? "Séquence " + (seq + 1) + " · seringues de " + tl.nom + (seq === 1 ? " : plus lentes" : " : lentes, mais le flux les pousse peu") : RSG.niv[s.serie].raf ? "Flacon suivant · flux en rafales !" : "Flacon suivant · le flux a changé", 180, 330, Y, 13);
         else if (s.t < 6 && !clos && !s.lances) {
