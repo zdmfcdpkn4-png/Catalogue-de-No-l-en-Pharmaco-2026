@@ -1232,6 +1232,9 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
       el.querySelector("b").textContent = Math.max(0, Math.ceil(reste)) + " s";
       el.querySelector("i").style.width = Math.max(0, Math.min(100, reste / p.duree * 100)) + "%";
       el.classList.toggle("fin", reste <= 10);
+      // Vibration des cinq dernières secondes (vibre.js), une par seconde.
+      const sec5 = Math.ceil(reste);
+      if (sec5 >= 1 && sec5 <= 5 && sec5 !== pas.vu) { pas.vu = sec5; try { if (window.PharmacoVibre) window.PharmacoVibre(sec5 === 1 ? "coup" : "tic"); } catch (e) {} }
       if (reste <= 0) {
         clearInterval(tic);
         if (brouillon !== null) { aConfirmer = true; envoyer(); } else charger("Chrono écoulé : aucune réponse n'a été scellée.");

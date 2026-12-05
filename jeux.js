@@ -7,6 +7,9 @@
   const N = "#26076D", C = "#FFFBF2", Y = "#ECD567", O = "#EC7739", P = "#E5B4D9", V = "#B9A6F0", G = "#3E9B76", R = "#D8402B", B = "#8FC7E8";
   const W = 360, H = 480; // repère logique des jeux
   const ICI = (typeof document !== "undefined" && document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, "");
+  // Vibration du téléphone (vibre.js) : vib("tic" | "ok" | "coup" | "rate" | "bravo" | "boum"). Sans effet hors navigateur, sans le
+  // fichier, en mouvement réduit. À appeler depuis le dessin ou les gestes d'un jeu, jamais depuis son cœur (simulé hors navigateur).
+  const vib = n => { try { if (root.PharmacoVibre) root.PharmacoVibre(n); } catch (e) {} };
 
   /* ================= Bowling des flacons : le cœur ================= */
   const RB = 15, RQ = 11, RS = 7, GAUCHE = 46, DROITE = 314, DEPART = 526, HB = 574, B_HAUT = 66; // B_HAUT : hauteur de la feuille de marque en tête du bowling // HB : hauteur propre au bowling, la paillasse est plus longue que le repère commun
@@ -6258,6 +6261,7 @@
         const rendre = garder(el);
         const stop = jeu(el, Object.assign({}, opt, { onFin: (note, bilan, brut, chiffres) => {
           if (arrete || !opt || !opt.onFin) { rendre(); return; }
+          vib("fin");
           if (SANS_TABLEAU[nom]) { rendre(); return opt.onFin(note, bilan, brut, chiffres); }
           fermerTableau = tableauFinal(el, nom, note, bilan, brut, chiffres, () => { fermerTableau = null; rendre(); if (!arrete) opt.onFin(note, bilan, brut); });
         } }));
