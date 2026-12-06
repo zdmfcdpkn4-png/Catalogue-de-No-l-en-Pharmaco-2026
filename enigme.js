@@ -1443,7 +1443,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
       panneau("La note n'a pas pu partir : connexion perdue. La tentative compte pour 0.", "err");
     } });
     zikPartie(true);
-    plein(true); // plein écran d'office au lancement (demande du pharmacien, 6 décembre) ; le bouton de la barre en sort
+    if (!relecture) plein(true); // plein écran d'office au lancement (demande du pharmacien, 6 décembre) ; le bouton de la barre en sort. Pas en relecture : le calendrier y sert à changer de porte
     zone.scrollIntoView({ block: "nearest" });
   }
 
