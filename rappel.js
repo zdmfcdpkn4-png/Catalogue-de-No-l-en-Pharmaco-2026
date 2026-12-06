@@ -49,6 +49,8 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
 .rp-c svg{width:10px;height:13px;flex:0 0 auto}
 .rp-c small{font:600 .56rem/1 var(--mono,monospace);letter-spacing:.03em;opacity:.8}
 .rp-l.rp-k{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px}
+.rp-l.rp-k li{flex-wrap:nowrap;gap:0}
+.rp-pl .rp-c.g{padding-right:8px;border-right:0;border-radius:999px 0 0 999px}.rp-pl .rp-c.g+.rp-c.p{border-radius:0 999px 999px 0}
 .rp-l.rp-k li.rp-et{flex:0 0 100%;font:600 .62rem/1.2 var(--mono,monospace);letter-spacing:.05em;text-transform:uppercase}
 .rp-c:focus-visible{outline:3px solid #EC7739;outline-offset:3px}
 .rp-l em{font-style:normal;font:600 .58rem/1.2 var(--mono,monospace);letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:5px;border:1px solid #D9571C;color:#B8430F;background:rgba(236,119,57,.12)}
@@ -179,8 +181,8 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
           + (V.brig.length ? '<li><a class="rp-c p" href="#pharmacogames" data-rpv="1" aria-label="' + h("Voter dans ma brigade : " + V.brig.join(", ") + (V.fin ? ", jusqu'au " + V.fin + " au soir" : "")) + '">Ma brigade' + (V.fin ? "<small>" + h(V.fin) + "</small>" : "") + "</a></li>" : "")
           + (V.hype ? '<li><a class="rp-c p" href="#vote" aria-label="Voter pour mes jeux préférés : vote de la Hype">Vote de la Hype</a></li>' : "") + "</ul>" : "")
         + (seul || !n ? "" : '<ul class="rp-l rp-k rp-pl"><li class="rp-et">À ouvrir : la goutte, puis la porte</li>' + L.map(x => { const quand = x.vieux && x.ferme ? "<small>" + h(x.ferme) + "</small>" : "", dit = (x.vieux && x.ferme ? ", ferme le " + x.ferme + " au soir" : ""); return "<li>"
-          + (x.goutte ? '<a class="rp-c g" href="#sapin" data-rp=\'#avTree [data-d="' + x.n + '"]\' aria-label="' + h("Ouvrir la goutte " + x.n + ", puis la porte" + dit) + '">' + GOUTTE + "Goutte " + x.n + quand + "</a>"
-            : '<a class="rp-c p" href="#pharmacogames" data-rp=\'#egGrid [data-n="' + x.n + '"]\' aria-label="' + h("Lancer la porte " + x.n + dit) + '">' + PORTE + "Porte " + x.n + quand + "</a>") + "</li>"; }).join("") + "</ul>") + "</div></div>"
+          + (x.goutte ? '<a class="rp-c g" href="#sapin" data-rp=\'#avTree [data-d="' + x.n + '"]\' aria-label="' + h("Ouvrir la goutte " + x.n + ", puis la porte") + '">' + GOUTTE + x.n + "</a>" : "")
+            + '<a class="rp-c p" href="#pharmacogames" data-rp=\'#egGrid [data-n="' + x.n + '"]\' aria-label="' + h("Lancer la porte " + x.n + dit) + '">' + PORTE + "Porte " + x.n + quand + "</a>" + "</li>"; }).join("") + "</ul>") + "</div></div>"
         + '<div class="rp-pi" aria-hidden="true"><div class="rp-m"><span class="rp-mm"><span></span></span><span class="rp-b">' + h(bulles[0]) + '</span></div></div></div></div></div><div class="rp-bas" aria-hidden="true"></div><div class="rp-tir"><i aria-hidden="true"></i><button type="button" class="rp-plus" aria-controls="rpDet"></button></div></div>';
       plier();
       // À chaque traversée, le meeple fait demi-tour et change de réplique.
