@@ -47,7 +47,7 @@ const srv = http.createServer((q, s) => {
     }
     await p.evaluate(() => document.querySelectorAll('.vt-formes details').forEach((d, i) => { d.open = i === 1; }));
     await (await p.$('#vote')).screenshot({ path: path.join(OUT, 'vote-' + nom + '.png') });
-    if (nom === 'ordi') { le('2026-12-24T09:00:00+01:00'); await p.reload(); await p.waitForSelector('#vtClos:not([hidden])'); if (await p.isVisible('#vtForm')) err.push('formulaire visible après clôture'); console.log('clos :', await p.textContent('#vtClosT')); await (await p.$('.vt-body')).screenshot({ path: path.join(OUT, 'vote-clos.png') }); le('2026-12-08T10:00:00+01:00'); }
+    if (nom === 'ordi') { le('2026-12-26T09:00:00+01:00'); await p.reload(); await p.waitForSelector('#vtClos:not([hidden])'); if (await p.isVisible('#vtForm')) err.push('formulaire visible après clôture'); console.log('clos :', await p.textContent('#vtClosT')); await (await p.$('.vt-body')).screenshot({ path: path.join(OUT, 'vote-clos.png') }); le('2026-12-08T10:00:00+01:00'); }
     await ctx.close();
   }
   await b.close(); srv.close(); console.log(err.length ? 'ERREURS ' + err.join(' ; ') : 'page : sans erreur');

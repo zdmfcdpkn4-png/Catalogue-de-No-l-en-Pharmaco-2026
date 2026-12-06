@@ -60,7 +60,7 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
     t(!V().jules, nom + ' : dernière médaille retirée, bulletin retiré');
     await p.locator('#presets .chip').first().click(); await p.waitForTimeout(300);
     const nb2 = await p.locator('#list .card').count(); t(nb2 > 0 && await p.locator('.vt-fb').count() === nb2, nom + ' : pastilles reposées après un filtre (' + nb2 + ')');
-    le('2026-12-24T10:00:00+01:00'); await p.reload(); await p.waitForSelector('#list .card'); await p.waitForTimeout(600);
+    le('2026-12-26T10:00:00+01:00'); await p.reload(); await p.waitForSelector('#list .card'); await p.waitForTimeout(600);
     t(!(await p.$('.vt-fb')), nom + ' : après la clôture, aucune pastille');
     await ctx.close();
   }

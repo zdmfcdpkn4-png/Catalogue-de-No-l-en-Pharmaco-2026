@@ -129,32 +129,52 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
     if (o && ouvert && enquete && !precDebut()) precNoter();
     if (o) o.hidden = !(enquete && (seul || (precDebut() && precActive())));
   }
-  function montrer(pseudo, L, P, noms, groupe) {
+  // Rappel des votes (demande du pharmacien, 6 décembre) : du 7 au 10 décembre, jour du serveur, le rouleau rappelle au joueur
+  // les voix qui lui manquent : les choix de sa brigade (nom, emblème, devise, jeu emblème ; clos le 10 au soir) et le vote de la
+  // Hype du palmarès (lecture de /api/votes, gardée une minute). Chaque ligne disparaît une fois la voix donnée.
+  const VOTES = [7, 10], API_VOTES = "/api/votes";
+  let hypeMem = { qui: "", t: 0, manque: false };
+  async function votesManquants(j, code, pseudo) {
+    if (!(j.jour >= VOTES[0] && j.jour <= VOTES[1])) return null;
+    const P = j.profil, brig = [];
+    if (!j.groupe && j.choix && j.choix.etat === "ouvert" && P && P.b !== undefined) [["n", "le nom"], ["e", "l'emblème"], ["d", "la devise"], ["g", "le jeu emblème"]].forEach(([k, t]) => { if (P[k] === undefined || P[k] === null || P[k] === "") brig.push(t); });
+    if (hypeMem.qui !== pseudo || Date.now() - hypeMem.t > 60000) {
+      let manque = false;
+      try { const r = await fetch(API_VOTES, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, joueur: pseudo }), cache: "no-store" }); const v = r.ok ? await r.json() : null; manque = Boolean(v && v.mien === null && !v.clos && !v.ouvre); } catch (e) { manque = false; }
+      hypeMem = { qui: pseudo, t: Date.now(), manque };
+    }
+    return brig.length || hypeMem.manque ? { brig, hype: hypeMem.manque, fin: date(j.choix && j.choix.ferme) } : null;
+  }
+  function montrer(pseudo, L, P, noms, groupe, V) {
     const ancre = document.querySelector(".hero .pensee");
     if (!ancre) return;
     if (!bloc) {
       bloc = document.createElement("aside");
-      bloc.className = "rp"; bloc.setAttribute("aria-label", "Rappel : gouttes et portes à ouvrir");
-      bloc.addEventListener("click", e => { if (e.target.closest(".rp-plus")) { ouvert = !ouvert; const t = bloc.querySelector(".rp-tir"); if (t) { t.classList.remove("tire"); void t.offsetWidth; t.classList.add("tire"); setTimeout(() => t.classList.remove("tire"), 600); } return plier(); } const a = e.target.closest("a[data-rp]"); if (a) setTimeout(() => { const c = document.querySelector(a.dataset.rp); if (c) c.scrollIntoView({ block: "center" }); }, 450); });
+      bloc.className = "rp"; bloc.setAttribute("aria-label", "Rappel : gouttes, portes et votes");
+      bloc.addEventListener("click", e => { if (e.target.closest("a[data-rpv]")) setTimeout(() => { const b = document.querySelector("#egBrigade"); if (b) b.click(); }, 700);
+        if (e.target.closest(".rp-plus")) { ouvert = !ouvert; const t = bloc.querySelector(".rp-tir"); if (t) { t.classList.remove("tire"); void t.offsetWidth; t.classList.add("tire"); setTimeout(() => t.classList.remove("tire"), 600); } return plier(); } const a = e.target.closest("a[data-rp]"); if (a) setTimeout(() => { const c = document.querySelector(a.dataset.rp); if (c) c.scrollIntoView({ block: "center" }); }, 450); });
     }
     if (ancre.nextElementSibling !== bloc) ancre.after(bloc);
     const oublis = L.filter(x => x.vieux), n = L.length, id = P && Array.isArray(P.a) ? { avatar: P.a, brigade: P.b } : null;
-    const sig = pseudo + "|" + JSON.stringify(L) + "|" + (id ? id.avatar.join(",") : "") + (seul ? "|seul" : "");
+    const sig = pseudo + "|" + JSON.stringify(L) + "|" + (id ? id.avatar.join(",") : "") + (seul ? "|seul" : "") + "|" + JSON.stringify(V || 0);
     if (sig !== signe || !bloc.firstChild) {
       signe = sig;
       // Accroche tirée au sort parmi celles qui collent à la situation du joueur, la même toute la journée.
       const de = [...(pseudo + new Date().getDate())].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-      const T = seul ? [pseudo + ", l'enquêteur a un aveu à vous faire…"] : oublis.length
+      const T = seul ? [pseudo + ", l'enquêteur a un aveu à vous faire…"] : !n ? [pseudo + ", votre voix manque à l'appel !", "Bulletin en attente de libération : à vous, " + pseudo + ".", pseudo + ", le jury sous hotte attend votre voix."] : oublis.length
         ? [pseudo + ", la porte " + oublis[0].n + " prend la poussière !", "Alerte observance : " + pseudo + " a sauté " + (oublis.length > 1 ? oublis.length + " prises" : "une prise") + " !", pseudo + ", la porte " + oublis[0].n + " vous attend depuis le " + oublis[0].n + (oublis[0].n === 1 ? "er" : "") + ". Elle s'impatiente."]
         : ["Psst, " + pseudo + " ! Votre dose du jour n'est pas administrée.", pseudo + ", la porte " + L[0].n + " est libérée. Il ne manque que vous.", "Ordonnance du jour pour " + pseudo + " : à honorer avant péremption."];
-      bulles = seul ? ["Erratum !", "Lot rappelé !", "Hors de cause, on a dit.", "Mea culpa, " + pseudo + "."] : (L.some(x => x.goutte) ? ["La goutte d'abord !", "Puis la porte !"] : ["À vos portes !"]).concat(["Psst, " + pseudo + " !", "Observance !", n > 1 ? n + " portes, quand même…" : "Une seule porte, allez !", "Je repasse, hein.", "Ne me faites pas courir !"]);
+      bulles = !seul && !n ? ["Aux urnes !", "Psst, " + pseudo + " !", "Votre voix compte.", "Je repasse, hein."] : seul ? ["Erratum !", "Lot rappelé !", "Hors de cause, on a dit.", "Mea culpa, " + pseudo + "."] : (L.some(x => x.goutte) ? ["La goutte d'abord !", "Puis la porte !"] : ["À vos portes !"]).concat(["Psst, " + pseudo + " !", "Observance !", n > 1 ? n + " portes, quand même…" : "Une seule porte, allez !", "Je repasse, hein.", "Ne me faites pas courir !"]);
       tourB = 0;
       bloc.innerHTML = '<div class="rp-toile"><div class="rp-rod" aria-hidden="true"></div><div class="rp-pap"><div class="rp-clip"><div class="rp-in">'
-        + '<div class="rp-tete"><span class="rp-tamp" aria-hidden="true">' + (seul ? "Erratum<br>de notice" : "Rappel<br>de prise") + '</span><p class="rp-t">' + h(T[de % T.length]) + "</p></div>"
+        + '<div class="rp-tete"><span class="rp-tamp" aria-hidden="true">' + (seul ? "Erratum<br>de notice" : !n ? "Rappel<br>de vote" : "Rappel<br>de prise") + '</span><p class="rp-t">' + h(T[de % T.length]) + "</p></div>"
         + '<div class="rp-det"><div class="rp-dc" id="rpDet">'
         + '<p class="rp-oups" hidden><b>Oups, petite précision…</b> Dans l\'enquête, quand la réponse porte le nom d\'une des 18 cartes de l\'album, c\'est que cette carte est <strong>hors de cause</strong> (sauf au dénouement du 25). On avait oublié de le dire : erreur de notice, lot rappelé.</p>'
         + '<p class="rp-br" hidden></p>'
-        + (seul ? "" : '<p class="rp-s">Posologie : <b>la goutte du sapin d\'abord</b>, <b>la porte ensuite</b>' + (oublis.length ? ", en commençant par la plus ancienne" : "") + ". " + (n > 1 ? "Il vous en reste " + n + "." : "") + "</p>"
+        + (V ? '<p class="rp-s rp-vo"><b>Vos voix manquent à l\'appel.</b></p><ul class="rp-l rp-vl">'
+          + (V.brig.length ? '<li><b>Brigade</b><a class="rp-c p" href="#pharmacogames" data-rpv="1">Ma brigade</a><em>à voter : ' + h(V.brig.join(", ")) + (V.fin ? " · jusqu'au " + h(V.fin) + " au soir" : "") + "</em></li>" : "")
+          + (V.hype ? '<li><b>Hype</b><a class="rp-c p" href="#vote">Vote de la Hype</a><em>vos jeux préférés du catalogue</em></li>' : "") + "</ul>" : "")
+        + (seul || !n ? "" : '<p class="rp-s">Posologie : <b>la goutte du sapin d\'abord</b>, <b>la porte ensuite</b>' + (oublis.length ? ", en commençant par la plus ancienne" : "") + ". " + (n > 1 ? "Il vous en reste " + n + "." : "") + "</p>"
         + '<ul class="rp-l">' + L.map(x => "<li><b>Le " + x.n + (x.n === 1 ? "er" : "") + "</b>"
           + (x.goutte ? '<a class="rp-c g" href="#sapin" data-rp=\'#avTree [data-d="' + x.n + '"]\'>' + GOUTTE + "Goutte " + x.n + '</a><i aria-hidden="true">puis</i>' : "")
           + '<a class="rp-c p" href="#pharmacogames" data-rp=\'#egGrid [data-n="' + x.n + '"]\'>' + PORTE + "Porte " + x.n + "</a>"
@@ -203,9 +223,12 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
     enquete = Boolean(j.enquete);
     // Aucune porte en attente : le rouleau sort quand même pour la précision sur l'enquête, déroulé à la première connexion du
     // joueur sur l'appareil, replié ensuite (la tirette le rouvre), et il disparaît 24 h après cette première ouverture.
-    if (!L.length) { if (!enquete || !precActive()) { seul = false; return cacher(); } if (!seul) { seul = true; if (!precDebut()) { precNoter(); ouvert = true; } } }
+    const V = await votesManquants(j, code, id.pseudo);
+    if (moi !== tour) return;
+    if (!L.length && V) seul = false;
+    else if (!L.length) { if (!enquete || !precActive()) { seul = false; return cacher(); } if (!seul) { seul = true; if (!precDebut()) { precNoter(); ouvert = true; } } }
     else seul = false;
-    montrer(id.pseudo, L, j.profil, j.brigades, Boolean(j.groupe));
+    montrer(id.pseudo, L, j.profil, j.brigades, Boolean(j.groupe), V);
   }
   const bientot = ms => { clearTimeout(attente); attente = setTimeout(lire, ms); };
 

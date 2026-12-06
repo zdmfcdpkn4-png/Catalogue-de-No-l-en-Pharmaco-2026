@@ -15,7 +15,7 @@ if (require.main === module) (async () => {
   mag.set('participants.json', { d: JSON.stringify({ noms: ['Alice', 'Bruno', 'Chloé'] }), e: '"p"' });
   const C = { code: 'equipe' };
   le('2026-11-29T12:00:00+01:00');
-  let r = await post(C); t(r.s === 200 && r.j.ouvre === '2026-11-30' && r.j.ferme === '2026-12-23' && !r.j.clos, 'lecture avant ouverture');
+  let r = await post(C); t(r.s === 200 && r.j.ouvre === '2026-11-30' && r.j.ferme === '2026-12-25' && !r.j.clos, 'lecture avant ouverture');
   r = await post({ ...C, prenom: 'Alice', jeu: 'A' }); t(r.s === 403 && r.j.error === 'scellee', 'scellee');
   le('2026-11-30T08:00:00+01:00');
   r = await post({ ...C, prenom: 'Alice', jeu: 'A' }); t(r.s === 200 && r.j.votes[0].g === 'A' && !r.j.votes[0].c, 'ancien format');
@@ -41,10 +41,10 @@ if (require.main === module) (async () => {
   r = await post({ ...C, joueur: 'Capsule' }); t(r.j.mien.c.X === 'x1' && r.j.mien.g === '', 'joueur : mien rend g et c');
   r = await post({ ...C, joueur: 'Capsule', retirer: true }); t(r.s === 200 && r.j.retire && r.j.moi === 'Chloé', 'joueur : retrait');
   r = await post({ ...C, joueur: 'Capsule' }); t(r.s === 200 && r.j.mien === null, 'joueur : plus de bulletin');
-  le('2026-12-23T23:59:30+01:00');
+  le('2026-12-25T23:59:30+01:00');
   r = await post({ ...C, prenom: 'Chloé', jeu: 'i1', cats: { I: 'i1' } }); t(r.s === 200, 'dernier jour, 23 h 59');
-  r = await post(C); t(!r.j.clos, 'pas clos le 23');
-  le('2026-12-24T00:00:05+01:00');
+  r = await post(C); t(!r.j.clos, 'pas clos le 25');
+  le('2026-12-26T00:00:05+01:00');
   r = await post(C); t(r.s === 200 && r.j.clos === true && r.j.votes.length === 3, 'lecture après clôture');
   r = await post({ ...C, prenom: 'Chloé', jeu: 'B', remplacer: true }); t(r.s === 403 && r.j.error === 'close', 'vote clos');
   r = await post({ ...C, prenom: 'Chloé', retirer: true }); t(r.s === 403 && r.j.error === 'close', 'retrait clos');

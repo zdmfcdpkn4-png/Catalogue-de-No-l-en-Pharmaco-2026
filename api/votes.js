@@ -14,7 +14,7 @@
 // sont gardées. Le serveur ne connaît pas le catalogue : c'est la page qui écarte un jeu rangé dans la mauvaise catégorie.
 // Sans code (`public: true`) : les bulletins du palmarès principal réduits à leurs jeux ({ g, c }), sans prénom ni heure
 // et rangés par contenu (rien de nominatif ne sort sans le code d'équipe) ; le groupe restreint n'y figure pas.
-// Clôture : dernier jour de vote le 23 décembre (`FERME`), heure de Paris ; ensuite ni vote ni retrait (403 `close`).
+// Clôture : dernier jour de vote le 25 décembre (report demandé par le pharmacien le 6 décembre ; d'abord le 23) (`FERME`), heure de Paris ; ensuite ni vote ni retrait (403 `close`).
 // Évolution depuis la veille (demande du pharmacien, 1er décembre) : un bulletin modifié dans la journée garde son état de
 // la veille (`av` : { g, c }, posé à sa première modification du jour, absent s'il est né aujourd'hui) ; les lectures rendent
 // `hier`, les bulletins tels qu'ils étaient à minuit (heure de Paris), réduits à leurs jeux et rangés par contenu comme `b`.
@@ -62,7 +62,7 @@ async function lireListe() {
 // depuis les fiches du catalogue ; la pancarte du menu, elle, annonce le palmarès regroupé pour le 7 décembre). Avant, le classement se lit mais aucun vote n'est pris
 // (403 `scellee`), sauf avec le code d'administration (votes d'essai). `maintenant` se remplace dans les bancs.
 const OUVRE = '2026-11-30';
-const FERME = '2026-12-23'; // dernier jour de vote : clos à minuit, le classement reste lisible
+const FERME = '2026-12-25'; // dernier jour de vote : clos à minuit, le classement reste lisible
 const CATS = ['E', 'F', 'I', 'X'];
 const jeuOk = j => j.length <= 80 && !/[\u0000-\u001f]/.test(j);
 const PARIS = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' });
