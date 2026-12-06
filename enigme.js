@@ -1443,6 +1443,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
       panneau("La note n'a pas pu partir : connexion perdue. La tentative compte pour 0.", "err");
     } });
     zikPartie(true);
+    plein(true); // plein écran d'office au lancement (demande du pharmacien, 6 décembre) ; le bouton de la barre en sort
     zone.scrollIntoView({ block: "nearest" });
   }
 

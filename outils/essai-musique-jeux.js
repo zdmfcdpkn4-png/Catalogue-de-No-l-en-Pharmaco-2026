@@ -83,8 +83,7 @@ const INIT = ([t, qui]) => {
     ok(s.boucle === true && s.duree > 65 && s.duree < 66.2, nom + ' : lecture en boucle, ' + s.duree.toFixed(3) + ' s décodées');
     ok(s.volume > 0.2 && s.volume < 0.4, nom + ' : volume bas (' + s.volume + ')');
     await page.screenshot({ path: path.join(outDir, nom + '-1-musique.png') });
-    await page.locator('#egPlein').click(); await page.waitForTimeout(700);
-    ok(await page.evaluate(() => { const b = document.querySelector('#egJbar').getBoundingClientRect(), j = document.querySelector('.eg-ill.jeu').getBoundingClientRect(); return j.top >= b.bottom - 1 && j.bottom <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth; }), nom + ' : plein écran, le jeu tient sous la barre à trois boutons');
+    ok(await page.evaluate(() => { const b = document.querySelector('#egJbar').getBoundingClientRect(), j = document.querySelector('.eg-ill.jeu').getBoundingClientRect(); return j.top >= b.bottom - 1 && j.bottom <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth; }), nom + ' : plein écran d\'office, le jeu tient sous la barre à trois boutons');
     await page.screenshot({ path: path.join(outDir, nom + '-2-plein.png') });
     await page.locator('#egPlein').click(); await page.waitForTimeout(400);
     await page.locator('#egSon').click(); await page.waitForTimeout(300);
