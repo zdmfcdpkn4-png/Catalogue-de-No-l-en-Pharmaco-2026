@@ -1331,7 +1331,26 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
   // Plein écran d'un jeu (demande du pharmacien, 1er décembre, comme pour le casse-tête) : la barre et la zone du jeu passent
   // par-dessus la page (classe eg-plein) et le navigateur passe vraiment en plein écran quand il le permet (pas sur iPhone).
   // Il se referme à la fin de la partie, à la sortie de l'essai, au changement de porte et à la sortie du plein écran (Échap).
-  let enPlein = false, fsVrai = false;
+  let enPlein = false, fsVrai = false, fsAvance = false, fsPris = null;
+  // Le vrai plein écran du navigateur se demande dans le geste même du joueur (Safari sur iPad et sur Mac le refuse après une
+  // attente du serveur) : fsTot le prend au toucher du bouton de lancement, avant tout appel ; fsRendre le rend si la partie ne part pas.
+  function fsTot() {
+    if (fsAvance || fsEl()) return;
+    try {
+      const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
+      if (!f) return;
+      fsAvance = true;
+      const x = f.call(d);
+      fsPris = x && x.then ? x.then(() => { fsVrai = true; }, () => { fsAvance = false; }) : (fsVrai = true, null);
+    } catch (e) { fsAvance = false; }
+  }
+  function fsRendre() {
+    if (!fsAvance || enPlein) return;
+    fsAvance = fsVrai = false;
+    // La demande peut être encore en cours : on attend sa réponse avant de sortir, sauf si une partie est repartie entre-temps.
+    const sortir = () => { try { if (!enPlein && !fsAvance && fsEl()) { const f = document.exitFullscreen || document.webkitExitFullscreen; if (f) { const x = f.call(document); if (x && x.catch) x.catch(() => {}); } } } catch (e) {} };
+    Promise.resolve(fsPris).then(sortir, sortir);
+  }
   const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
   function plein(on) {
     on = Boolean(on);
@@ -1341,10 +1360,10 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
     const b = q("#egPlein");
     if (b) { b.textContent = on ? "Quitter le plein écran" : "Plein écran"; b.setAttribute("aria-pressed", String(on)); }
     try {
-      if (on) { const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; if (f) { const x = f.call(d); if (x && x.then) x.then(() => { fsVrai = true; }, () => {}); else fsVrai = true; } }
+      if (on) { const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; if (f && !fsAvance && !fsEl()) { const x = f.call(d); if (x && x.then) x.then(() => { fsVrai = true; }, () => {}); else fsVrai = true; } }
       else if (fsEl()) { const f = document.exitFullscreen || document.webkitExitFullscreen; if (f) { const x = f.call(document); if (x && x.catch) x.catch(() => {}); } }
     } catch (e) {}
-    if (!on) fsVrai = false;
+    if (!on) fsVrai = fsAvance = false;
     window.dispatchEvent(new Event("resize"));
   }
   const surFs = () => { if (enPlein && fsVrai && !fsEl()) plein(false); };
@@ -1390,6 +1409,11 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
   function zikChoisir(on) { zik.choix = Boolean(on); try { localStorage.setItem(ZIK_CLE, on ? "1" : "0"); } catch (e) {} zikMaj(); }
   document.addEventListener("visibilitychange", zikMaj);
   async function jouer(reel, i) {
+    const tot = !relecture && !enJeu && !occupe && Boolean(fiche());
+    if (tot) fsTot();
+    try { await lancerJeu(reel, i); } finally { if (!enJeu) fsRendre(); }
+  }
+  async function lancerJeu(reel, i) {
     const P = E.portes[choix - 1], p = P && P.type === "duo" ? P.jeux[i] : P;
     if (!p || (P.type !== "jeu" && P.type !== "duo") || !p.jeu || enJeu || occupe) return;
     if (reel && !fiche()) return identifier(); // première porte : on s'identifie d'abord, aucune tentative n'est décomptée
