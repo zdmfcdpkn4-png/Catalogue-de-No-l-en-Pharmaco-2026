@@ -56,8 +56,8 @@ const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { co
     ok(await page.evaluate(() => { const o = document.querySelector('.rp-oups'); return o && !o.hidden && /hors de cause/.test(o.textContent) && !/cluedo/i.test(o.textContent); }), nom + ' : première ouverture, la précision sur l\'enquête s\'affiche');
     const t = await page.locator('.rp').innerText().catch(() => '');
     console.log(nom, JSON.stringify(t));
-    ok(/Camille/.test(t) && /reste 3/.test(t), nom + ' : banderole au nom du joueur, trois portes en attente');
-    ok(await page.locator('.rp-l li').count() === 3 && await page.locator('.rp-c.g').count() === 2, nom + ' : trois lignes, deux gouttes à ouvrir (3 et 4), pas celle du 2');
+    ok(/Camille/.test(t) && /À ouvrir/i.test(t), nom + ' : banderole au nom du joueur, portes à ouvrir annoncées');
+    ok(await page.locator('.rp-pl li:not(.rp-et)').count() === 3 && await page.locator('.rp-c.g').count() === 2, nom + ' : trois lignes, deux gouttes à ouvrir (3 et 4), pas celle du 2');
     ok(await page.evaluate(() => { const p = document.querySelector('.hero .pensee'); return p && p.nextElementSibling && p.nextElementSibling.classList.contains('rp'); }), nom + ' : banderole juste sous la citation');
     ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), nom + ' : pas de défilement horizontal');
     ok(await page.evaluate(() => /<svg/i.test(document.querySelector('.rp-mm>span').innerHTML)), nom + ' : le meeple du joueur trottine');

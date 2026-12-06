@@ -47,6 +47,9 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
 .rp-c.p{background:radial-gradient(120% 90% at 30% 0,#fff 0,rgba(255,255,255,0) 46%),linear-gradient(#F1EAFF,#C9B8F5);--o:#6a4fc0}
 .rp-c:active{transform:translateY(2px)}
 .rp-c svg{width:10px;height:13px;flex:0 0 auto}
+.rp-c small{font:600 .56rem/1 var(--mono,monospace);letter-spacing:.03em;opacity:.8}
+.rp-l.rp-k{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px}
+.rp-l.rp-k li.rp-et{flex:0 0 100%;font:600 .62rem/1.2 var(--mono,monospace);letter-spacing:.05em;text-transform:uppercase}
 .rp-c:focus-visible{outline:3px solid #EC7739;outline-offset:3px}
 .rp-l em{font-style:normal;font:600 .58rem/1.2 var(--mono,monospace);letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:5px;border:1px solid #D9571C;color:#B8430F;background:rgba(236,119,57,.12)}
 .rp-pi{position:absolute;left:0;right:0;bottom:0;height:44px;pointer-events:none}
@@ -169,16 +172,15 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
       bloc.innerHTML = '<div class="rp-toile"><div class="rp-rod" aria-hidden="true"></div><div class="rp-pap"><div class="rp-clip"><div class="rp-in">'
         + '<div class="rp-tete"><span class="rp-tamp" aria-hidden="true">' + (seul ? "Erratum<br>de notice" : !n ? "Rappel<br>de vote" : "Rappel<br>de prise") + '</span><p class="rp-t">' + h(T[de % T.length]) + "</p></div>"
         + '<div class="rp-det"><div class="rp-dc" id="rpDet">'
-        + '<p class="rp-oups" hidden><b>Oups, petite précision…</b> Dans l\'enquête, quand la réponse porte le nom d\'une des 18 cartes de l\'album, c\'est que cette carte est <strong>hors de cause</strong> (sauf au dénouement du 25). On avait oublié de le dire : erreur de notice, lot rappelé.</p>'
+        + '<p class="rp-oups" hidden><b>Précision enquête :</b> une réponse au nom d\'une carte de l\'album = carte <strong>hors de cause</strong> (sauf le 25).</p>'
         + '<p class="rp-br" hidden></p>'
-        + (V ? '<p class="rp-s rp-vo"><b>Vos voix manquent à l\'appel.</b></p><ul class="rp-l rp-vl">'
-          + (V.brig.length ? '<li><b>Brigade</b><a class="rp-c p" href="#pharmacogames" data-rpv="1">Ma brigade</a><em>à voter : ' + h(V.brig.join(", ")) + (V.fin ? " · jusqu'au " + h(V.fin) + " au soir" : "") + "</em></li>" : "")
-          + (V.hype ? '<li><b>Hype</b><a class="rp-c p" href="#vote">Vote de la Hype</a><em>vos jeux préférés du catalogue</em></li>' : "") + "</ul>" : "")
-        + (seul || !n ? "" : '<p class="rp-s">Posologie : <b>la goutte du sapin d\'abord</b>, <b>la porte ensuite</b>' + (oublis.length ? ", en commençant par la plus ancienne" : "") + ". " + (n > 1 ? "Il vous en reste " + n + "." : "") + "</p>"
-        + '<ul class="rp-l">' + L.map(x => "<li><b>Le " + x.n + (x.n === 1 ? "er" : "") + "</b>"
-          + (x.goutte ? '<a class="rp-c g" href="#sapin" data-rp=\'#avTree [data-d="' + x.n + '"]\'>' + GOUTTE + "Goutte " + x.n + '</a><i aria-hidden="true">puis</i>' : "")
-          + '<a class="rp-c p" href="#pharmacogames" data-rp=\'#egGrid [data-n="' + x.n + '"]\'>' + PORTE + "Porte " + x.n + "</a>"
-          + (x.vieux ? "<em>oubliée" + (x.ferme ? ", ferme le " + h(x.ferme) + " au soir" : "") + "</em>" : "") + "</li>").join("") + "</ul>") + "</div></div>"
+        // Condensé (demande du pharmacien, 6 décembre) : une étiquette, puis un bouton par action à faire, sans phrase.
+        + (V ? '<ul class="rp-l rp-k rp-vl"><li class="rp-et">À voter</li>'
+          + (V.brig.length ? '<li><a class="rp-c p" href="#pharmacogames" data-rpv="1" aria-label="' + h("Voter dans ma brigade : " + V.brig.join(", ") + (V.fin ? ", jusqu'au " + V.fin + " au soir" : "")) + '">Ma brigade' + (V.fin ? "<small>" + h(V.fin) + "</small>" : "") + "</a></li>" : "")
+          + (V.hype ? '<li><a class="rp-c p" href="#vote" aria-label="Voter pour mes jeux préférés : vote de la Hype">Vote de la Hype</a></li>' : "") + "</ul>" : "")
+        + (seul || !n ? "" : '<ul class="rp-l rp-k rp-pl"><li class="rp-et">À ouvrir : la goutte, puis la porte</li>' + L.map(x => { const quand = x.vieux && x.ferme ? "<small>" + h(x.ferme) + "</small>" : "", dit = (x.vieux && x.ferme ? ", ferme le " + x.ferme + " au soir" : ""); return "<li>"
+          + (x.goutte ? '<a class="rp-c g" href="#sapin" data-rp=\'#avTree [data-d="' + x.n + '"]\' aria-label="' + h("Ouvrir la goutte " + x.n + ", puis la porte" + dit) + '">' + GOUTTE + "Goutte " + x.n + quand + "</a>"
+            : '<a class="rp-c p" href="#pharmacogames" data-rp=\'#egGrid [data-n="' + x.n + '"]\' aria-label="' + h("Lancer la porte " + x.n + dit) + '">' + PORTE + "Porte " + x.n + quand + "</a>") + "</li>"; }).join("") + "</ul>") + "</div></div>"
         + '<div class="rp-pi" aria-hidden="true"><div class="rp-m"><span class="rp-mm"><span></span></span><span class="rp-b">' + h(bulles[0]) + '</span></div></div></div></div></div><div class="rp-bas" aria-hidden="true"></div><div class="rp-tir"><i aria-hidden="true"></i><button type="button" class="rp-plus" aria-controls="rpDet"></button></div></div>';
       plier();
       // À chaque traversée, le meeple fait demi-tour et change de réplique.

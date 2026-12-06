@@ -52,7 +52,7 @@ const INIT = ([t, qui, jour]) => {
     await ctx.addInitScript(INIT, [simule, qui, iso.slice(0, 10)]);
     const page = await ctx.newPage(), errs = []; page.on('pageerror', e => errs.push(String(e)));
     await page.goto(base + '/?ouverture=non'); await page.waitForTimeout(3500);
-    const o = await page.evaluate(() => { const b = document.querySelector('.rp'); return { la: Boolean(b && !b.hidden && b.firstChild), tamp: b ? (b.querySelector('.rp-tamp') || {}).textContent : '', titre: b ? (b.querySelector('.rp-t') || {}).textContent : '', votes: [...document.querySelectorAll('.rp-vl li')].map(x => x.textContent), poso: Boolean(b && b.querySelector('.rp-s:not(.rp-vo)')), portes: document.querySelectorAll('.rp-l:not(.rp-vl) li').length }; });
+    const o = await page.evaluate(() => { const b = document.querySelector('.rp'); return { la: Boolean(b && !b.hidden && b.firstChild), tamp: b ? (b.querySelector('.rp-tamp') || {}).textContent : '', titre: b ? (b.querySelector('.rp-t') || {}).textContent : '', votes: [...document.querySelectorAll('.rp-vl li:not(.rp-et) a')].map(x => x.textContent + ' | ' + x.getAttribute('aria-label')), poso: Boolean(b && b.querySelector('.rp-pl .rp-et')), portes: document.querySelectorAll('.rp-pl li:not(.rp-et)').length, phrases: b ? b.querySelectorAll('.rp-dc p:not([hidden])').length : 0 }; });
     if (nom) { await page.evaluate(() => { document.querySelector('.rp-plus').click(); document.querySelector('.rp').scrollIntoView({ block: 'start' }); }); await page.waitForTimeout(1500); await page.screenshot({ path: path.join(outDir, nom + '.png') }); }
     return { o, page, ctx, errs };
   };
@@ -62,16 +62,16 @@ const INIT = ([t, qui, jour]) => {
   await v.ctx.close();
   // Le 7, portes en attente : le rappel des deux votes s'ajoute en tête du détail.
   v = await voir('2026-12-07T10:00:00+01:00', 'Camille', '1-portes-et-votes');
-  ok(v.o.la && v.o.votes.length === 2 && v.o.poso && v.o.portes > 0 && v.o.tamp === 'Rappelde prise', 'le 7, portes en attente : deux lignes de vote, posologie et portes gardées (' + v.o.tamp + ')');
-  ok(/le nom, l'emblème, la devise, le jeu emblème/.test(v.o.votes[0]) && /jusqu'au 10\/12 au soir/.test(v.o.votes[0]), 'ligne Brigade : les quatre voix manquantes, clôture le 10 (' + v.o.votes[0] + ')');
-  ok(/Vote de la Hype/.test(v.o.votes[1]), 'ligne Hype : vers le palmarès');
+  ok(v.o.la && v.o.votes.length === 2 && v.o.poso && v.o.portes === 7 && v.o.tamp === 'Rappelde prise', 'le 7, portes en attente : deux boutons de vote, portes gardées, un bouton par jour (' + v.o.tamp + ')');
+  ok(/^Ma brigade10\/12 \| /.test(v.o.votes[0]) && /le nom, l'emblème, la devise, le jeu emblème, jusqu'au 10\/12 au soir/.test(v.o.votes[0]), 'bouton « Ma brigade », clôture le 10 ; le détail des voix manquantes est dit aux lecteurs d\'écran (' + v.o.votes[0] + ')');
+  ok(/Vote de la Hype/.test(v.o.votes[1]), 'bouton « Vote de la Hype » : vers le palmarès');
   ok(await v.page.evaluate(() => document.querySelector('.rp-vl a[href="#vote"]') && document.querySelector('.rp-vl a[data-rpv]').getAttribute('href') === '#pharmacogames'), 'liens : palmarès et Pharmacogames');
   ok(!v.errs.length, 'aucune erreur de page ' + v.errs.join(' ; '));
   await v.ctx.close();
   // Bulletin de la Hype déposé : il ne reste que la brigade.
   bulletin = { g: '', c: { E: 'x' } };
   v = await voir('2026-12-08T10:00:00+01:00', 'Camille');
-  ok(v.o.votes.length === 1 && /^Brigade/.test(v.o.votes[0]), 'Hype votée : seule la ligne Brigade reste');
+  ok(v.o.votes.length === 1 && /^Ma brigade/.test(v.o.votes[0]), 'Hype votée : seul le bouton « Ma brigade » reste');
   await v.ctx.close(); bulletin = null;
   // Sacha a tout lancé : le rouleau sort pour les seuls votes.
   le('2026-12-09T09:00:00+01:00');
