@@ -47,11 +47,9 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
 .rp-c.p{background:radial-gradient(120% 90% at 30% 0,#fff 0,rgba(255,255,255,0) 46%),linear-gradient(#F1EAFF,#C9B8F5);--o:#6a4fc0}
 .rp-c:active{transform:translateY(2px)}
 .rp-c svg{width:10px;height:13px;flex:0 0 auto}
-.rp-c small{font:600 .56rem/1 var(--mono,monospace);letter-spacing:.03em;opacity:.8}
-.rp-l.rp-k{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px}
-.rp-l.rp-k li{flex-wrap:nowrap;gap:0}
-.rp-pl .rp-c.g{padding-right:8px;border-right:0;border-radius:999px 0 0 999px}.rp-pl .rp-c.g+.rp-c.p{border-radius:0 999px 999px 0}
-.rp-l.rp-k li.rp-et{flex:0 0 100%;font:600 .62rem/1.2 var(--mono,monospace);letter-spacing:.05em;text-transform:uppercase}
+.rp-suite{margin:8px 0 0}.rp-suite>summary{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:2px 12px 3px;border:1.5px dashed #26076D;border-radius:999px;font:800 .76rem/1.1 var(--display,inherit);color:#26076D;cursor:pointer;list-style:none}
+.rp-suite>summary::-webkit-details-marker{display:none}.rp .rp-suite{border:0!important;padding:0!important;background:none!important}
+.rp-suite>summary:focus-visible{outline:3px solid #EC7739;outline-offset:3px}
 .rp-c:focus-visible{outline:3px solid #EC7739;outline-offset:3px}
 .rp-l em{font-style:normal;font:600 .58rem/1.2 var(--mono,monospace);letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:5px;border:1px solid #D9571C;color:#B8430F;background:rgba(236,119,57,.12)}
 .rp-pi{position:absolute;left:0;right:0;bottom:0;height:44px;pointer-events:none}
@@ -138,6 +136,7 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
   // les voix qui lui manquent : les choix de sa brigade (nom, emblème, devise, jeu emblème ; clos le 10 au soir) et le vote de la
   // Hype du palmarès (lecture de /api/votes, gardée une minute). Chaque ligne disparaît une fois la voix donnée.
   const VOTES = [7, 10], API_VOTES = "/api/votes";
+  let suite = false; // les portes suivantes sont dépliées
   let hypeMem = { qui: "", t: 0, manque: false };
   async function votesManquants(j, code, pseudo) {
     if (!(j.jour >= VOTES[0] && j.jour <= VOTES[1])) return null;
@@ -171,19 +170,24 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
         : ["Psst, " + pseudo + " ! Votre dose du jour n'est pas administrée.", pseudo + ", la porte " + L[0].n + " est libérée. Il ne manque que vous.", "Ordonnance du jour pour " + pseudo + " : à honorer avant péremption."];
       bulles = !seul && !n ? ["Aux urnes !", "Psst, " + pseudo + " !", "Votre voix compte.", "Je repasse, hein."] : seul ? ["Erratum !", "Lot rappelé !", "Hors de cause, on a dit.", "Mea culpa, " + pseudo + "."] : (L.some(x => x.goutte) ? ["La goutte d'abord !", "Puis la porte !"] : ["À vos portes !"]).concat(["Psst, " + pseudo + " !", "Observance !", n > 1 ? n + " portes, quand même…" : "Une seule porte, allez !", "Je repasse, hein.", "Ne me faites pas courir !"]);
       tourB = 0;
+      const ligne = x => "<li><b>Le " + x.n + (x.n === 1 ? "er" : "") + "</b>"
+          + (x.goutte ? '<a class="rp-c g" href="#sapin" data-rp=\'#avTree [data-d="' + x.n + '"]\'>' + GOUTTE + "Goutte " + x.n + '</a><i aria-hidden="true">puis</i>' : "")
+          + '<a class="rp-c p" href="#pharmacogames" data-rp=\'#egGrid [data-n="' + x.n + '"]\'>' + PORTE + "Porte " + x.n + "</a>"
+          + (x.vieux ? "<em>oubliée" + (x.ferme ? ", ferme le " + h(x.ferme) + " au soir" : "") + "</em>" : "") + "</li>";
       bloc.innerHTML = '<div class="rp-toile"><div class="rp-rod" aria-hidden="true"></div><div class="rp-pap"><div class="rp-clip"><div class="rp-in">'
         + '<div class="rp-tete"><span class="rp-tamp" aria-hidden="true">' + (seul ? "Erratum<br>de notice" : !n ? "Rappel<br>de vote" : "Rappel<br>de prise") + '</span><p class="rp-t">' + h(T[de % T.length]) + "</p></div>"
         + '<div class="rp-det"><div class="rp-dc" id="rpDet">'
-        + '<p class="rp-oups" hidden><b>Précision enquête :</b> une réponse au nom d\'une carte de l\'album = carte <strong>hors de cause</strong> (sauf le 25).</p>'
+        + '<p class="rp-oups" hidden><b>Oups, petite précision…</b> Dans l\'enquête, quand la réponse porte le nom d\'une des 18 cartes de l\'album, c\'est que cette carte est <strong>hors de cause</strong> (sauf au dénouement du 25). On avait oublié de le dire : erreur de notice, lot rappelé.</p>'
         + '<p class="rp-br" hidden></p>'
-        // Condensé (demande du pharmacien, 6 décembre) : une étiquette, puis un bouton par action à faire, sans phrase.
-        + (V ? '<ul class="rp-l rp-k rp-vl"><li class="rp-et">À voter</li>'
-          + (V.brig.length ? '<li><a class="rp-c p" href="#pharmacogames" data-rpv="1" aria-label="' + h("Voter dans ma brigade : " + V.brig.join(", ") + (V.fin ? ", jusqu'au " + V.fin + " au soir" : "")) + '">Ma brigade' + (V.fin ? "<small>" + h(V.fin) + "</small>" : "") + "</a></li>" : "")
-          + (V.hype ? '<li><a class="rp-c p" href="#vote" aria-label="Voter pour mes jeux préférés : vote de la Hype">Vote de la Hype</a></li>' : "") + "</ul>" : "")
-        + (seul || !n ? "" : '<ul class="rp-l rp-k rp-pl"><li class="rp-et">À ouvrir : la goutte, puis la porte</li>' + L.map(x => { const quand = x.vieux && x.ferme ? "<small>" + h(x.ferme) + "</small>" : "", dit = (x.vieux && x.ferme ? ", ferme le " + x.ferme + " au soir" : ""); return "<li>"
-          + (x.goutte ? '<a class="rp-c g" href="#sapin" data-rp=\'#avTree [data-d="' + x.n + '"]\' aria-label="' + h("Ouvrir la goutte " + x.n + ", puis la porte") + '">' + GOUTTE + x.n + "</a>" : "")
-            + '<a class="rp-c p" href="#pharmacogames" data-rp=\'#egGrid [data-n="' + x.n + '"]\' aria-label="' + h("Lancer la porte " + x.n + dit) + '">' + PORTE + "Porte " + x.n + quand + "</a>" + "</li>"; }).join("") + "</ul>") + "</div></div>"
+        + (V ? '<p class="rp-s rp-vo"><b>Vos voix manquent à l\'appel.</b></p><ul class="rp-l rp-vl">'
+          + (V.brig.length ? '<li><b>Brigade</b><a class="rp-c p" href="#pharmacogames" data-rpv="1">Ma brigade</a><em>à voter : ' + h(V.brig.join(", ")) + (V.fin ? " · jusqu'au " + h(V.fin) + " au soir" : "") + "</em></li>" : "")
+          + (V.hype ? '<li><b>Hype</b><a class="rp-c p" href="#vote">Vote de la Hype</a><em>vos jeux préférés du catalogue</em></li>' : "") + "</ul>" : "")
+        + (seul || !n ? "" : '<p class="rp-s">Posologie : <b>la goutte du sapin d\'abord</b>, <b>la porte ensuite</b>' + (oublis.length ? ", en commençant par la plus ancienne" : "") + ". " + (n > 1 ? "Il vous en reste " + n + "." : "") + "</p>"
+        // La plus urgente d'abord (la plus ancienne, qui ferme la première) ; les suivantes se déplient (demande du pharmacien, 6 décembre).
+        + '<ul class="rp-l">' + ligne(L[0]) + "</ul>"
+        + (n > 1 ? '<details class="rp-suite"' + (suite ? " open" : "") + "><summary>" + (n === 2 ? "Voir la suivante" : "Voir les " + (n - 1) + " suivantes") + '</summary><ul class="rp-l">' + L.slice(1).map(ligne).join("") + "</ul></details>" : "")) + "</div></div>"
         + '<div class="rp-pi" aria-hidden="true"><div class="rp-m"><span class="rp-mm"><span></span></span><span class="rp-b">' + h(bulles[0]) + '</span></div></div></div></div></div><div class="rp-bas" aria-hidden="true"></div><div class="rp-tir"><i aria-hidden="true"></i><button type="button" class="rp-plus" aria-controls="rpDet"></button></div></div>';
+      const su = bloc.querySelector(".rp-suite"); if (su) su.addEventListener("toggle", () => { suite = su.open; });
       plier();
       // À chaque traversée, le meeple fait demi-tour et change de réplique.
       const m = bloc.querySelector(".rp-m");
