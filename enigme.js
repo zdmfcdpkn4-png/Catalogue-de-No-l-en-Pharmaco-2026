@@ -376,7 +376,8 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
 /* Barre d'un jeu en cours (bouton « Plein écran », et « Quitter l'essai » hors tentative classée), puis le plein écran :
    la barre et le jeu passent par-dessus la page (classe eg-plein sur la page ; taille du jeu dans monter, jeux.js). */
 .eg-jbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}.eg-jbar .go{margin:0}
-@media (max-width:520px){#egJbar{gap:6px}#egJbar .go{font-size:12.5px;padding:8px 9px;white-space:nowrap;min-width:0}}
+@media (max-width:520px){#egJbar{gap:5px;flex-wrap:nowrap}#egJbar .go{font-size:12px;padding:8px 7px;white-space:nowrap;min-width:0;flex:0 1 auto}}
+@media (max-width:350px){#egJbar{gap:4px}#egJbar .go{font-size:10.5px;padding:7px 5px}}
 html.eg-plein,html.eg-plein body{overflow:hidden}
 html.eg-plein .eg-jbar{position:fixed;top:0;left:0;right:0;z-index:2147483001;justify-content:center;margin:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;background:#26076D}
 html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width:100%;margin:6px auto 0;box-shadow:0 0 0 100vmax #FFFBF2}

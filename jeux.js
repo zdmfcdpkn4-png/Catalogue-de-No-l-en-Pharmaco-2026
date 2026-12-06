@@ -1302,7 +1302,8 @@
     let auDoigt = false; const enHaut = y => { const r = cv.getBoundingClientRect(); return (y - r.top) / r.height * F_H < 47; };
     const tactiles = e => {
       auDoigt = true;
-      if (e.cancelable) e.preventDefault();
+      // Seuls les touchers du jeu sont retenus : un toucher fini ailleurs (barre « Plein écran », « Musique », « Quitter l'essai ») doit garder son clic.
+      if (e.cancelable && e.target === cv) e.preventDefault();
       if (e.type === "touchstart") for (const d of e.changedTouches) if (enHaut(d.clientY)) secouer();
       doigts.clear();
       for (const d of e.touches) if (d.target === cv && !enHaut(d.clientY)) doigts.set("t" + d.identifier, xDe(d) < W / 2 ? "g" : "d");
