@@ -103,6 +103,13 @@ const dateDe = n => new Date(JOUR1 + (n - 1) * 864e5).toISOString().slice(0, 10)
 let FIN_MIN = 7;
 const finDe = n => Math.max(n + DELAI, FIN_MIN);
 const etatDe = (n, jour) => (jour < n ? 'avenir' : jour <= finDe(n) ? 'ouverte' : 'close');
+// Prolongation (demande du pharmacien, 6 décembre) : après son premier classement à J+DELAI, un jeu d'adresse (finale comprise)
+// reste jouable en tentatives classées jusqu'au 30 décembre au soir, comme le dépôt d'un casse-tête ; les points des jeux, donnés
+// au rang, sont recalculés à chaque partie tardive : le classement peut bouger jusqu'au bout. Les questions gardent J+DELAI,
+// l'enquête J+2. La solution d'un casse-tête ne sort qu'après la fin des dépôts. Les bancs écrits avant l'annulent (handler.delai).
+let FIN_JEUX = 30;
+const tardif = (n, jour) => Boolean(FIN_JEUX) && etatDe(n, jour) === 'close' && jour <= FIN_JEUX;
+const prolongee = (q, jour) => (q.type === 'jeu' || q.type === 'duo') && tardif(q.n, jour);
 const etatJ2 = (n, jour) => (jour < n ? 'avenir' : jour <= n + DELAI_ENQ ? 'ouverte' : 'close'); // calendrier de l'enquête
 
 // Ce que le serveur garde par joueur : { p: nom affiché, t: heure d'inscription, r: { porte: réponses },
@@ -301,7 +308,8 @@ function poseCasse(id, pose) {
 const justeCasse = (id, j) => Boolean(j && j.ct && j.ct[id] && casseTete().controler(grilleCasse(id), j.ct[id].p).ok);
 const pointsCasse = (j, jour) => Object.keys(CASSE).reduce((t, id) => t + (etatDe(CASSE[id].n, jour) === 'close' && justeCasse(id, j) ? CASSE[id].pts : 0), 0);
 function vueCasse(id, j, jour) {
-  const e = etatDe(CASSE[id].n, jour), sol = e === 'close' ? solutionCasse(id) : null;
+  // Dépôt ouvert jusqu'à la fin de la prolongation ; la solution ne sort qu'ensuite (un retardataire ne peut pas la recopier).
+  const e = tardif(CASSE[id].n, jour) ? 'ouverte' : etatDe(CASSE[id].n, jour), sol = e === 'close' ? solutionCasse(id) : null;
   const pose = j && j.ct && j.ct[id] ? j.ct[id].p : null, juste = justeCasse(id, j);
   const verdict = sol ? { juste, coupable: casseTete().coupable(grilleCasse(id), sol), solution: sol } : !pose ? null : juste ? { juste, coupable: casseTete().coupable(grilleCasse(id), pose) } : { juste };
   return { etat: e, points: CASSE[id].pts, pose, verdict };
@@ -762,9 +770,13 @@ function verrou(B, j, n, jour) {
 function etat(B, joueurs, cle, jour, maintenant) {
   const j = cle ? joueurs[cle] : null;
   const portes = B.portes.map(q => {
-    const e = etatDe(q.n, jour);
+    const e = etatDe(q.n, jour), pro = prolongee(q, jour);
     if (e === 'ouverte' && cle) { const v = verrou(B, j, q.n, jour); if (v) return Object.assign(vue(q, e, j && j.r[q.n], false, maintenant), v); }
-    return vue(q, e, j && j.r[q.n], false, maintenant, j && (q.type === 'jeu' || q.type === 'duo') && e === 'close' ? rangsPorte(q, joueurs)[cle] : undefined);
+    const o = vue(q, e, j && j.r[q.n], false, maintenant, j && (q.type === 'jeu' || q.type === 'duo') && e === 'close' ? rangsPorte(q, joueurs)[cle] : undefined);
+    // `jusqu` : dernier jour des tentatives classées d'un jeu d'adresse ; porte prolongée jamais lancée : le sapin d'abord, comme avant.
+    if (FIN_JEUX && (q.type === 'jeu' || q.type === 'duo') && e !== 'avenir' && jour <= FIN_JEUX) o.jusqu = dateDe(FIN_JEUX);
+    if (pro && cle) Object.assign(o, verrou(B, j, q.n, jour));
+    return o;
   });
   const L = classementSuivi(B, joueurs, jour), E = B.enquete;
   return {
@@ -1090,7 +1102,7 @@ async function handler(req, res) {
       if (b.pose === undefined) return res.status(200).json({ casse: vueCasse(id, (await lire()).joueurs[cle], jour) });
       const pose = poseCasse(id, b.pose), n = CASSE[id].n, e = etatDe(n, jour);
       if (!pose) return res.status(400).json({ error: 'pose' });
-      if (e !== 'ouverte') return res.status(403).json({ error: e === 'avenir' ? 'scellee' : 'close' });
+      if (e !== 'ouverte' && !tardif(n, jour)) return res.status(403).json({ error: e === 'avenir' ? 'scellee' : 'close' });
       const s = await modifier(joueurs => {
         const j = joueurs[cle], refus = (code, error) => ({ fin: () => ({ code, corps: { error, casse: vueCasse(id, j, jour) } }) });
         if (!j || (j.b === undefined && !G)) return refus(403, 'profil');
@@ -1108,7 +1120,7 @@ async function handler(req, res) {
     const q = Number.isInteger(b.n) ? B.portes[b.n - 1] : null;
     if (!q) return res.status(400).json({ error: 'porte' });
     const e = etatDe(q.n, jour);
-    if (e !== 'ouverte') return res.status(403).json({ error: e === 'avenir' ? 'scellee' : 'close' });
+    if (e !== 'ouverte' && !prolongee(q, jour)) return res.status(403).json({ error: e === 'avenir' ? 'scellee' : 'close' });
     const vu = J => etat(B, J, cle, jour, maintenant);
     const refus = (code, error) => ({ fin: J => ({ code, corps: { error, ...vu(J) } }) });
     let sortie;
@@ -1221,7 +1233,8 @@ async function handler(req, res) {
 }
 handler.maintenant = () => new Date(); // remplaçable par le banc d'essai
 handler.bareme = n => { if (Number.isInteger(n) && n >= 1) BAREME = n; return BAREME; }; // les bancs écrits pour 10 points par porte le règlent ainsi
-handler.delai = n => { if (Number.isInteger(n) && n >= 0) { DELAI = n; FIN_MIN = 0; } return DELAI; }; // les bancs écrits pour J+2 le règlent ainsi
+handler.delai = n => { if (Number.isInteger(n) && n >= 0) { DELAI = n; FIN_MIN = 0; FIN_JEUX = 0; } return DELAI; }; // les bancs écrits pour J+2 le règlent ainsi (sans prolongation)
+handler.finJeux = n => { if (Number.isInteger(n) && n >= 0) FIN_JEUX = n; return FIN_JEUX; }; // dernier jour des jeux d'adresse et des casse-tête ; 0 : pas de prolongation
 handler.casse = { CASSE, solutionCasse }; // pour les bancs
 handler.composer = composer; // pour le contrôle de la banque (outils/banque.js)
 module.exports = handler;
