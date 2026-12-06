@@ -75,13 +75,10 @@ const TEMOIN = sans => {
   ({ ctx, page } = await ouvrir({ viewport: { width: 1280, height: 900 } }));
   await page.evaluate(() => window.PharmacoVibre('boum')); ok(!(await v(page)).length, 'ordinateur sans écran tactile : aucune vibration'); await ctx.close();
 
-  // iPhone : pas de navigator.vibrate ; l'interrupteur caché est basculé (le retour haptique lui-même ne se mesure pas ici).
+  // iPhone : pas de navigator.vibrate, donc rien (tentative de retour haptique abandonnée le 6 décembre).
   ({ ctx, page, errs } = await ouvrir(devices['iPhone 13'], '', true));
-  const etat = () => page.evaluate(() => { const i = document.querySelector('label[aria-hidden] > input[switch]'); return i ? String(i.checked) : 'absent'; });
-  ok(await etat() === 'absent', 'iPhone : rien n\'est ajouté à la page avant la première vibration');
-  await page.evaluate(() => window.PharmacoVibre('ok')); ok(await etat() === 'true', 'iPhone : l\'interrupteur caché bascule');
-  await pause(page); await page.evaluate(() => window.PharmacoVibre('ok')); ok(await etat() === 'false', 'iPhone : il rebascule au battement suivant');
-  ok(await page.evaluate(() => { const l = document.querySelector('label[aria-hidden]'), r = l.getBoundingClientRect(); return r.right <= 0 && document.documentElement.scrollWidth <= innerWidth; }), 'iPhone : l\'interrupteur reste hors de l\'écran, sans défilement');
+  ok(await page.evaluate(() => window.PharmacoVibre('ok')) === false, 'iPhone : aucune vibration, l\'appel rend faux');
+  ok(await page.evaluate(() => !document.querySelector('input[switch], label.pm-vib')), 'iPhone : rien n\'est ajouté à la page');
   ok(!errs.length, 'iPhone : aucune erreur de page ' + errs.join(' ; '));
   await ctx.close();
 

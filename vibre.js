@@ -1,7 +1,7 @@
 /* Vibrations sur téléphone (demande du pharmacien, 5 décembre) : propre au site Vercel.
    window.PharmacoVibre(nom) fait vibrer l'appareil selon un motif court : "tic", "ok", "coup", "rate", "bravo", "boum", "fin".
-   Android : navigator.vibrate. iPhone : pas de vibration pour les pages web ; on tente le retour haptique d'un interrupteur
-   caché (Safari récent), qui ne répond que pendant un toucher du joueur : un seul battement, résultat non garanti.
+   Android : navigator.vibrate. iPhone : rien. Safari ne fait pas vibrer les pages web, et le retour haptique d'un interrupteur
+   caché, tenté le 5 décembre, ne répond plus aux pages depuis iOS 26.5 : abandonné (décision du pharmacien, 6 décembre).
    Actives d'office, courtes ; rien en mouvement réduit ; `?vibre=non` coupe tout. Aucun appel serveur, aucune trace gardée.
    Les jeux d'adresse (jeux.js), le chrono des questions (enigme.js) l'appellent ; le reste est écouté ici, sans toucher aux
    autres fichiers : gouttes et booster du sapin, tampons de l'enquête, tirette du rappel, réponses, minuteurs du menu,
@@ -14,25 +14,13 @@
   try { const m = matchMedia("(prefers-reduced-motion: reduce)"); calme = m.matches; m.addEventListener("change", e => { calme = e.matches; }); } catch (e) {}
   const android = typeof navigator.vibrate === "function";
   const tactile = "ontouchstart" in window || navigator.maxTouchPoints > 0;
-  // iPhone : un interrupteur hors de l'écran, basculé par son étiquette. Sans effet ailleurs.
-  let levier = null;
-  const haptique = () => {
-    if (!levier) {
-      levier = document.createElement("label");
-      levier.setAttribute("aria-hidden", "true");
-      levier.style.cssText = "position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none";
-      const i = document.createElement("input"); i.type = "checkbox"; i.setAttribute("switch", ""); i.tabIndex = -1;
-      levier.appendChild(i); (document.body || document.documentElement).appendChild(levier);
-    }
-    levier.click();
-  };
   let dernier = 0;
   const vibre = nom => {
-    if (coupe || calme || !tactile || document.hidden) return false;
+    if (coupe || calme || !android || !tactile || document.hidden) return false;
     const m = MOTIFS[nom] || MOTIFS.tic, t = Date.now();
     if (t - dernier < 45) return false; // pas de bourdonnement continu quand les événements se bousculent
     dernier = t;
-    try { if (android) return navigator.vibrate(m); haptique(); return true; } catch (e) { return false; }
+    try { return navigator.vibrate(m); } catch (e) { return false; }
   };
   window.PharmacoVibre = vibre;
   window.PharmacoVibre.motifs = MOTIFS;
