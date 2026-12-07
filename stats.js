@@ -8,7 +8,9 @@
       appareil qui connaît le code d'équipe : une demande à chaque connexion (arrivée, ou retour après 30 minutes d'absence)
       et à la première ouverture d'un module dans la journée, les changements proches regroupés (2,5 s), 40 au plus par jour.
       Gardé sur l'appareil : par jour, le nombre de connexions, les modules ouverts, le type d'appareil, les heures de
-      connexion et l'heure de la dernière activité ; seul ce qui a changé depuis le dernier envoi réussi repart. Le serveur
+      connexion, l'heure de la dernière activité et, pour un joueur identifié, ce qu'il a fait de la banderole de rappel
+      (rappel.js, lue dans la page sans y toucher : vue à l'écran, déroulée, étiquette suivie ; demande du pharmacien du
+      7 décembre) ; seul ce qui a changé depuis le dernier envoi réussi repart. Le serveur
       l'ignore tant que STATS_JOURNAL n'est pas allumé ; l'appareil oublie alors ses journées et se tait jusqu'au lendemain.
    Sans ce fichier, ou si le serveur ne répond pas, rien ne change pour les joueurs. */
 (() => {
@@ -74,7 +76,8 @@
 
   /* ---------- Journal des connexions ---------- */
   // Les journées gardées, rangées par joueur ("" : appareil sans joueur identifié), pour qu'un poste partagé ne mélange pas deux personnes.
-  // Chaque journée : c connexions, m modules, hs heures de connexion, h dernière activité, a appareil ; e : ce qui a déjà été envoyé.
+  // Chaque journée : c connexions, m modules, hs heures de connexion, h dernière activité, a appareil, rp banderole de
+  // rappel ; e : ce qui a déjà été envoyé.
   let S = lire(CLE, {});
   if (!S || typeof S !== "object") S = {};
   S.d = S.d && typeof S.d === "object" ? S.d : {};
@@ -87,7 +90,7 @@
   // La journée du joueur mémorisé ; un joueur qui s'identifie en cours de visite y entre avec une connexion.
   const fiche = () => {
     const k = ceJour() + "|" + moi().prenom;
-    if (!S.d[k]) S.d[k] = { c: 1, m: [], hs: [heure()], h: Date.now(), a: appareil(), e: { c: 0, m: [], hs: [], a: false } };
+    if (!S.d[k]) S.d[k] = { c: 1, m: [], hs: [heure()], h: Date.now(), a: appareil(), rp: [], e: { c: 0, m: [], hs: [], a: false, rp: [] } };
     return S.d[k];
   };
   const noter = module => {
@@ -117,11 +120,34 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden) connexion(); else if (envoi) { clearTimeout(envoi); envoyer(); } });
   // Podcast : un appui sur son bouton de lecture. Enquête : son bloc vu à l'écran.
   document.addEventListener("click", e => { if (e.target && e.target.closest && e.target.closest(".pc-go")) noter("podcast"); }, true);
+  // Banderole de rappel (rappel.js, .rp sous la citation du jour) : vue à l'écran, déroulée (« Tirer pour dérouler »),
+  // étiquette suivie. Joueur identifié seulement ; une fois par jour et par geste.
+  const noterRp = geste => {
+    if (!geste || !moi().prenom) return;
+    const f = fiche();
+    if (!f.rp) f.rp = [];
+    if (!f.rp.includes(geste)) { f.rp.push(geste); plusTard(); }
+    garder();
+  };
+  const aLEcran = el => { if (!el || el.hidden) return false; const r = el.getBoundingClientRect(); return r.height > 0 && r.top < innerHeight * 0.85 && r.bottom > innerHeight * 0.15; };
+  const regarderRp = () => { if (aLEcran(document.querySelector(".rp"))) noterRp("vu"); };
+  document.addEventListener("click", e => {
+    const t = e.target && e.target.closest ? e.target : null, rp = t && t.closest(".rp");
+    if (!rp) return;
+    const b = t.closest(".rp-plus");
+    if (b) return setTimeout(() => { if (b.getAttribute("aria-expanded") === "true") noterRp("ouvert"); }, 0);
+    const a = t.closest("a");
+    if (!a) return;
+    noterRp(a.hasAttribute("data-rpv") ? "brigade" : a.getAttribute("href") === "#vote" ? "hype" : a.classList.contains("g") ? "goutte" : a.hasAttribute("data-rp") ? "porte" : "");
+  }, true);
+  [2500, 6000].forEach(t => setTimeout(regarderRp, t)); // le rouleau se pose après la lecture de /api/enigme
+  window.addEventListener("hashchange", () => setTimeout(regarderRp, 1500));
   let regard = 0;
   window.addEventListener("scroll", () => {
     if (regard) return;
     regard = setTimeout(() => {
       regard = 0;
+      regarderRp();
       const el = document.getElementById("egEnquete");
       if (!el || el.hidden) return;
       const r = el.getBoundingClientRect();
@@ -142,9 +168,10 @@
     for (const [k, f] of Object.entries(S.d)) {
       const [j, p] = k.split("|"), e = f.e || (f.e = { c: 0, m: [], hs: [], a: false });
       if (p !== prenom) continue; // les journées d'un autre joueur du poste partiront avec lui
+      const rp = f.rp || [], drp = rp.filter(x => !(e.rp || []).includes(x));
       const dm = f.m.filter(x => !e.m.includes(x)), dh = f.hs.filter(x => !e.hs.includes(x)), dc = Math.max(0, f.c - e.c);
-      if (!dc && !dm.length && !dh.length && e.a) continue;
-      L.push({ k, r: { j, c: f.c, m: f.m.slice(), a: f.a || "o", h: f.h, dc, dm, dh, n: !e.a }, avant: e, snap: { c: f.c, m: f.m.slice(), hs: f.hs.slice(), a: true } });
+      if (!dc && !dm.length && !dh.length && !drp.length && e.a) continue;
+      L.push({ k, r: Object.assign({ j, c: f.c, m: f.m.slice(), a: f.a || "o", h: f.h, dc, dm, dh, n: !e.a }, rp.length ? { rp: rp.slice() } : {}), avant: e, snap: { c: f.c, m: f.m.slice(), hs: f.hs.slice(), a: true, rp: rp.slice() } });
     }
     if (!L.length) return;
     const lot = L.slice(-8);

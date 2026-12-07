@@ -450,6 +450,38 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     });
   }
 
+  /* ---------- Banderole de rappel (rappel.js), relevée par stats.js dans le journal (demande du pharmacien, 7 décembre) ---------- */
+  // Par joueur et par jour (quatrième case du journal) : vue à l'écran, déroulée, étiquette suivie. Joueurs-jours du groupe et
+  // de la période ; une journée compte comme « banderole vue » dès qu'un de ces gestes y est relevé.
+  const GESTES = [["ouvert", "Déroulée", "#5B3CC4"], ["goutte", "Goutte suivie (sapin)", "#0E9F87"], ["porte", "Porte suivie (Pharmacogames)", "#E8702A"], ["brigade", "Carnet de brigade", "#2F7FD0"], ["hype", "Vote de la Hype", "#B8860B"]];
+  function rappel(F, P, PJ, i) {
+    const J = Object.fromEntries(PJ.map(x => [x.d, { d: x.d, vu: 0, ouvert: 0 }])), G = Object.fromEntries(GESTES.map(g => [g[0], 0]));
+    let jj = 0, suite = 0;
+    const touches = new Set();
+    F.forEach(f => {
+      const lances = new Set(Object.values(f.portes || {}).map(x => (x[0] ? jourDe(x[0]) : "")));
+      for (const [d, x] of Object.entries(f.cx || {})) {
+        const rp = (x && x[3]) || [];
+        if (!dans(d, P) || !rp.length) continue;
+        jj++; touches.add(f.k);
+        if (J[d]) { J[d].vu++; if (rp.includes("ouvert")) J[d].ouvert++; }
+        GESTES.forEach(g => { if (rp.includes(g[0])) G[g[0]]++; });
+        if (lances.has(d)) suite++;
+      }
+    });
+    const note = "Joueurs identifiés du groupe, sur la période, une fois par jour et par geste, relevé depuis sa mise en ligne (journal allumé). La banderole ne sort qu'aux joueurs qui ont une porte en attente, des voix à donner ou l'erratum de l'enquête.";
+    if (!jj) return sec("📜", "Banderole de rappel", note, '<p class="tdb-vide">Aucune banderole relevée sur la période.</p>', i, "rappel");
+    const SER = [{ l: "Vue", c: "#C9A24B", val: x => x.vu, aire: true }, { l: "Déroulée", c: "#5B3CC4", val: x => x.ouvert, fin: true }];
+    const L = Object.values(J);
+    return sec("📜", "Banderole de rappel", note,
+      '<div class="tdb-reps">' + repere("Joueurs touchés", touches.size, pl(touches.size, "joueur a vu", "joueurs ont vu") + " la banderole")
+      + repere("Banderoles vues", jj, "joueurs-jours")
+      + repere("Déroulées", pc(G.ouvert, jj) + " %", G.ouvert + " sur " + pl(jj, "vue", "vues"))
+      + repere("Porte lancée le jour même", pc(suite, jj) + " %", suite + " sur " + jj + " (avant ou après la banderole : l'ordre n'est pas relevé)") + "</div>"
+      + barresH(GESTES.map(g => ({ l: g[1], v: G[g[0]], c: g[2], txt: G[g[0]] + " (" + pc(G[g[0]], jj) + " %)" })), jj)
+      + (L.length > 1 ? legende(SER) + courbe(L, SER, x => court(x.d), x => "<b>" + jourSem(x.d) + " " + date(x.d) + "</b><br>" + pl(x.vu, "banderole vue", "banderoles vues") + "<br>" + pl(x.ouvert, "déroulée", "déroulées"), { clic: true }) : ""), i, "rappel");
+  }
+
   /* ---------- Filtres : groupe, période, comparaison ; préférences gardées sur l'appareil ---------- */
   // Tout se calcule ici, dans la page, à partir des données détaillées par jour : changer de filtre ne redemande rien au serveur.
   let groupeVu = "principal", periode = "tout", du = "", au = "", cmp = "prec", cdu = "", cau = "", axeX = "presence", axeY = "note", modVue = "app", plis = [];
@@ -809,6 +841,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
           + '<div class="tdb-gb">' + MA.map(e => '<span class="l"><i style="background:' + e.m[2] + '"></i>' + h(e.m[1]) + '</span><span class="bs">' + SR.map(x => '<span class="b"' + tip("<b>" + h(e.m[1]) + "</b><br>" + h(x[1]) + " : " + pl(e[x[0]], "joueur-jour", "joueurs-jours"), e.m[1] + ", " + x[1] + " : " + e[x[0]]) + '><i style="width:' + ((100 * e[x[0]]) / maxMA).toFixed(1) + "%;background:" + x[2] + '"></i><em>' + e[x[0]] + "</em></span>").join("") + "</span>").join("") + "</div>", i++, "modapp")
         + sec("📱", "Téléphone ou ordinateur", "Joueurs-jours par type d'appareil.", anneau([{ l: "Téléphone", v: app.t, c: "#5B3CC4" }, { l: "Ordinateur", v: app.o, c: "#E8702A" }], app.t + app.o, "joueurs-jours"), i++, "appareils")
         + "</div>";
+      s += rappel(F, P, PJ, i++);
     } else s += sec("📈", "Connexions et modules", "", '<p class="tdb-off">Journal des connexions éteint. Pour l\'allumer, ajouter la variable STATS_JOURNAL=1 au projet Vercel, puis redéployer.</p>', i++, "freq");
 
     // Activité du concours et rythme de la semaine.

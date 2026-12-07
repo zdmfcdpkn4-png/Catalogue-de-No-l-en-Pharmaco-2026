@@ -12,7 +12,9 @@
 //     du magasin.
 //     Allumé, il garde un seul fichier, frequentation.json : par jour, pour chaque joueur identifié sur l'appareil, son nombre
 //     de connexions, les modules ouverts (oui ou non), le type d'appareil (téléphone ou ordinateur) et l'heure de sa
-//     dernière activité ; sans joueur identifié, des compteurs anonymes ; les heures de connexion, toujours sans nom.
+//     dernière activité, et ce qu'il a fait de la banderole de rappel (rappel.js : vue à l'écran, déroulée, étiquette suivie ;
+//     champ rp, demande du pharmacien du 7 décembre) ; sans joueur identifié, des compteurs anonymes ; les heures de
+//     connexion, toujours sans nom.
 //     Ni adresse IP, ni empreinte du navigateur, ni outil tiers.
 // Le module peut manquer ou tomber en panne sans rien changer aux pages des joueurs.
 const crypto = require('crypto');
@@ -21,6 +23,9 @@ const Restreint = require('./_restreint.js');
 
 const FILE_JOUEURS = 'enigme.json', FILE_LISTE = 'participants.json', FILE_VOTES = 'votes.json', FILE_JOURNAL = 'frequentation.json';
 const MODULES = ['catalogue', 'sapin', 'pharmacogames', 'enquete', 'palmares', 'podcast'];
+// Banderole de rappel (rappel.js), joueur identifié seulement : vue à l'écran, déroulée, étiquette suivie (goutte, porte,
+// carnet de brigade, vote de la Hype). Oui ou non par jour, comme les modules.
+const RAPPEL = ['vu', 'ouvert', 'goutte', 'porte', 'brigade', 'hype'];
 const PRENOM = /^\p{L}+(?:[-']\p{L}+)*$/u;
 const JOUR = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -93,11 +98,11 @@ function connexions(journal, carte) {
   const P = {};
   if (!journal || typeof journal !== 'object') return P;
   for (const d of Object.keys(journal).filter(x => JOUR.test(x))) {
-    for (const [cle, x] of Object.entries((journal[d] || {})[carte] || {})) (P[cle] || (P[cle] = {}))[d] = [x.c || 0, (x.m || []).filter(m => MODULES.includes(m)), x.a || ''];
+    for (const [cle, x] of Object.entries((journal[d] || {})[carte] || {})) (P[cle] || (P[cle] = {}))[d] = [x.c || 0, (x.m || []).filter(m => MODULES.includes(m)), x.a || '', (x.rp || []).filter(v => RAPPEL.includes(v))];
   }
   return P;
 }
-const unir = (A, B) => { const O = Object.assign({}, A); for (const [d, x] of Object.entries(B || {})) O[d] = O[d] ? [O[d][0] + x[0], MODULES.filter(m => O[d][1].includes(m) || x[1].includes(m)), [...new Set((O[d][2] + x[2]).split(''))].join('')] : x; return O; };
+const unir = (A, B) => { const O = Object.assign({}, A); for (const [d, x] of Object.entries(B || {})) O[d] = O[d] ? [O[d][0] + x[0], MODULES.filter(m => O[d][1].includes(m) || x[1].includes(m)), [...new Set((O[d][2] + x[2]).split(''))].join(''), RAPPEL.filter(v => O[d][3].includes(v) || x[3].includes(v))] : x; return O; };
 // Administrateur (an : son nom de liste normalisé) : sa fiche est marquée (admin), avec l'heure de son vote (va) et sa
 // présence dans la liste (la), pour que la page puisse le sortir des statistiques (case « Compter mon profil »).
 function groupe(joueurs, noms, votes, cx, an) {
@@ -154,6 +159,7 @@ function fusionner(journal, cle, R, carte) {
       x.m = MODULES.filter(m => x.m.includes(m) || r.m.includes(m));
       x.a = ['t', 'o'].filter(a => x.a.includes(a) || r.a === a).join('');
       x.h = Math.max(x.h || 0, r.h || 0);
+      if (r.rp.length || x.rp) x.rp = RAPPEL.filter(v => (x.rp || []).includes(v) || r.rp.includes(v));
     } else {
       const an = e.an || (e.an = { c: 0, m: MODULES.map(() => 0), a: [0, 0] });
       an.c += r.dc;
@@ -180,7 +186,7 @@ function rapports(L, auj) {
     const c = Number.isInteger(r.c) ? Math.min(Math.max(r.c, 1), 50) : 1;
     const dc = Number.isInteger(r.dc) ? Math.min(Math.max(r.dc, 0), 50) : 0;
     const h = Number.isFinite(r.h) && jourDe(r.h) === r.j ? r.h : 0;
-    R.push({ j: r.j, c, m: modules(r.m), a: r.a === 't' ? 't' : 'o', h, dc, dm: modules(r.dm), dh: heures(r.dh), n: r.n === true });
+    R.push({ j: r.j, c, m: modules(r.m), a: r.a === 't' ? 't' : 'o', h, dc, dm: modules(r.dm), dh: heures(r.dh), n: r.n === true, rp: Array.isArray(r.rp) ? RAPPEL.filter(x => r.rp.includes(x)) : [] });
   }
   return R;
 }
