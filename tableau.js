@@ -184,7 +184,6 @@
 /* Filtres */
 .tdb-filtres{position:sticky;top:0;z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--fond);border:2px solid var(--v);border-radius:16px;padding:8px 10px;margin:0 0 14px;box-shadow:0 4px 0 var(--v)}
 .tdb-filtres .tdb-seg{margin:0}
-@media(max-width:600px){.tdb-filtres{position:static}}
 .tdb-per{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13.5px}
 .tdb-per select,.tdb-dates input{padding:5px 8px;font-size:13.5px}
 .tdb-dates{display:inline-flex;flex-wrap:wrap;gap:6px;font-size:13.5px}
@@ -363,6 +362,50 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
 .tdb-tuile.a-ic .lab{padding-right:42px;display:inline-block}
 .mp-g.img,.tdb-sceau.img{background:none;border:0;box-shadow:none;border-radius:0;overflow:visible}
 .tdb-sceau.img{width:58px;height:58px}
+/* Sections : bouton flottant et liste de toutes les sections ; section en cours marquée dans le sommaire */
+.tdb-sect{position:fixed;right:74px;bottom:18px;z-index:1001;height:46px;display:inline-flex;align-items:center;gap:7px;padding:0 16px 0 13px;border-radius:999px;border:3px solid var(--v);background:var(--v);color:#fff;font:800 14.5px/1 Urbanist,sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.3);cursor:pointer}
+.tdb-sect[hidden]{display:none}
+.tdb-sect svg{width:18px;height:18px;flex:none}
+.tdb-sect[aria-expanded="true"]{background:var(--j);color:var(--v)}
+.tdb-sect:focus-visible,.tdb-feuille a:focus-visible,.tdb-feuille button:focus-visible{outline:3px solid var(--o);outline-offset:2px}
+.tdb-feuille{position:fixed;right:18px;bottom:76px;z-index:1002;width:min(420px,calc(100vw - 32px));max-height:min(70vh,560px);overflow:auto;overscroll-behavior:contain;background:var(--fond);border:3px solid var(--v);border-radius:18px;box-shadow:0 6px 0 var(--v),0 18px 40px rgba(20,0,60,.35);padding:12px 12px 14px}
+.tdb-feuille[hidden]{display:none}
+.tdb-feuille-t{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 10px}
+.tdb-feuille-t b{font:800 16px/1.2 "Bricolage Grotesque",Urbanist,sans-serif;color:var(--v)}
+.tdb-feuille-t button{border:2px solid var(--v);background:var(--carte);color:var(--v);border-radius:999px;width:34px;height:34px;font-size:20px;line-height:1;cursor:pointer;flex:none}
+.tdb-feuille nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px}
+.tdb-feuille nav a{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 10px 4px 6px;border:2px solid var(--v);border-radius:12px;background:var(--carte);color:var(--v);font-weight:700;font-size:14px;line-height:1.15;text-decoration:none}
+.tdb-feuille nav a i{flex:none;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:#F4F0FA;font-style:normal;font-size:15px}
+.tdb-feuille nav a i.img{background:none}
+.tdb-feuille nav a:hover,.tdb-feuille nav a[aria-current="true"]{background:var(--j)}
+.tdb-feuille-a{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+.tdb-feuille-a button{border:0;background:none;color:var(--doux);font:600 12px/1.2 "IBM Plex Mono",ui-monospace,monospace;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px 4px}
+.tdb-somm a[aria-current="true"]{background:var(--v);color:#fff}
+.tdb-somm a[aria-current="true"] i:not(.img){background:#fff}
+@media(max-width:600px){.tdb-sect{right:auto;left:16px;bottom:16px}.tdb-haut{right:16px;bottom:16px}.tdb-feuille{left:16px;right:16px;width:auto;bottom:74px;max-height:68vh}.tdb-feuille nav{grid-template-columns:1fr 1fr}.tdb-feuille nav a{font-size:13.5px}}
+/* Téléphone : barre des filtres réduite à une ligne collée en haut (résumé des filtres actifs), dépliée d'un toucher ; le
+   bouton « Sections » remplace le sommaire défilant. */
+.tdb-fbtn{display:none}
+@media(max-width:600px){
+.tdb-filtres{margin:0 -4px 14px;padding:6px 8px;border-radius:14px;gap:8px}
+.tdb-fbtn{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;border:0;background:none;color:var(--v);font:inherit;text-align:left;cursor:pointer;padding:2px 2px}
+.tdb-fbtn svg{width:20px;height:20px;flex:none}
+.tdb-fbtn b{font:800 15px/1.1 Urbanist,sans-serif;flex:none}
+.tdb-fres{flex:1;min-width:0;font:600 12px/1.3 "IBM Plex Mono",ui-monospace,monospace;color:var(--doux);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tdb-fbtn .chev{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--v);display:grid;place-items:center;transition:transform .2s}
+.tdb-fbtn .chev::before{content:"";width:8px;height:8px;border:solid var(--v);border-width:0 2.5px 2.5px 0;transform:translateY(-2px) rotate(45deg)}
+.tdb-fbtn[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.tdb-filtres.replie .tdb-f1,.tdb-filtres.replie .tdb-cmp{display:none}
+.tdb-filtres .tdb-f1{display:grid;grid-template-columns:1fr;gap:10px;width:100%;padding:4px 2px 2px;border-top:1px dashed #C9BEDF}
+.tdb-filtres .tdb-seg{display:flex}.tdb-filtres .tdb-seg button{flex:1}.tdb-seg button{min-height:40px}
+.tdb-per{display:grid;grid-template-columns:96px 1fr;align-items:center}.tdb-per select{width:100%;min-height:42px}
+.tdb-dates{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tdb-dates label{display:grid;gap:2px}.tdb-dates input{width:100%;min-height:42px}
+.tdb-moi{min-height:40px}.tdb-moi input{width:22px;height:22px}
+.tdb-filtres .tdb-cmp{width:100%}
+.tdb-filtres .tdb-somm{display:none}
+}
+/* Écran tactile : 16 px au moins dans les champs, sinon Safari (iPhone) zoome la page au toucher et la laisse agrandie */
+@media(pointer:coarse){.tdb input:not([type=checkbox]):not([type=radio]),.tdb select,.tdb textarea{font-size:16px}}
 @media (prefers-reduced-motion:reduce){.tdb-sec.eclat,.tdb-pan-b{animation:none}.tdb *{transition:none!important}}
 `;
 
@@ -485,7 +528,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
   /* ---------- Filtres : groupe, période, comparaison ; préférences gardées sur l'appareil ---------- */
   // Tout se calcule ici, dans la page, à partir des données détaillées par jour : changer de filtre ne redemande rien au serveur.
   let groupeVu = "principal", periode = "tout", du = "", au = "", cmp = "prec", cdu = "", cau = "", axeX = "presence", axeY = "note", modVue = "app", plis = [];
-  let cherche = "", brigF = "", actifsSeul = false, prefsLues = false, avecMoi = false;
+  let cherche = "", brigF = "", actifsSeul = false, prefsLues = false, avecMoi = false, filtresOuverts = false; // filtresOuverts : barre dépliée sur téléphone, le temps de la page
   const PERIODES = [["tout", "Depuis le début"], ["auj", "Aujourd'hui"], ["7j", "7 derniers jours"], ["30j", "30 derniers jours"], ["dec", "Décembre"], ["perso", "Période choisie"]];
   const GROUPES = [["principal", "Principal"], ["restreint", "Restreint"], ["tous", "Les deux"]];
   const COMPARER = [["prec", "la période précédente"], ["sem", "la même, 7 jours plus tôt"], ["perso", "une période choisie"], ["aucune", "rien"]];
@@ -716,7 +759,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
 
   /* ---------- Mise en page ---------- */
   // Sections : repliables (choix gardé sur l'appareil), numérotées comme des lots, reprises dans le sommaire.
-  const COURT = { reperes: "Repères", freq: "Connexions", modules: "Modules", modapp: "Modules croisés", appareils: "Appareils", concours: "Concours", rythme: "Semaine", retour: "Retour", cohortes: "Cohortes", assiduite: "Assiduité", podium: "Podium", comparaison: "Comparaison", correlation: "Corrélations", chaleur: "Horaires", inscriptions: "Inscriptions", jeux: "Jeux", portes: "Portes", brigades: "Brigades", joueurs: "Joueurs", attente: "Non inscrits" };
+  const COURT = { reperes: "Repères", freq: "Connexions", modules: "Modules", modapp: "Modules croisés", appareils: "Appareils", concours: "Concours", rythme: "Semaine", retour: "Retour", cohortes: "Cohortes", assiduite: "Assiduité", podium: "Podium", comparaison: "Comparaison", correlation: "Corrélations", chaleur: "Horaires", inscriptions: "Inscriptions", jeux: "Jeux", portes: "Portes", brigades: "Brigades", joueurs: "Joueurs", attente: "Non inscrits", rappel: "Banderole" };
   let SOMM = [], vue = null;
   // Icônes en relief (img/tdb/<identifiant>.svg, dessinées par la session Design) : décoratives, chargées à l'ouverture
   // du tableau seulement ; ICONES ne liste que les fichiers livrés. Sans fichier, ou s'il ne se charge pas, l'emoji reste.
@@ -766,7 +809,8 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     let i = 0, s = "";
 
     // Barre des filtres, puis le sommaire (placé à la fin, quand on connaît les sections).
-    s += '<div class="tdb-filtres"><div class="tdb-f1">'
+    const resume = [D.groupes.restreint ? (GROUPES.find(x => x[0] === groupeVu) || [, ""])[1] : "Principal", periode === "perso" ? plage(P) : (PERIODES.find(x => x[0] === periode) || [, ""])[1], P.avant ? "vs " + plage(P.avant) : "", aMoi() ? (avecMoi ? "avec mon profil" : "sans mon profil") : ""].filter(Boolean).join(" · ");
+    s += '<div class="tdb-filtres' + (filtresOuverts ? "" : " replie") + '"><button type="button" class="tdb-fbtn" data-a="filtres" aria-expanded="' + filtresOuverts + '" aria-controls="tdbF1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5h17l-6.5 7.5v5.5l-4 2v-7.5z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><b>Filtres</b><span class="tdb-fres">' + h(resume) + '</span><span class="chev" aria-hidden="true"></span></button><div class="tdb-f1" id="tdbF1">'
       + (D.groupes.restreint ? seg("data-gr", GROUPES, groupeVu, "Groupe") : '<span class="tdb-pastille">Groupe principal</span>')
       + '<label class="tdb-per">Période <select id="tdbPer">' + PERIODES.map(x => '<option value="' + x[0] + '"' + (x[0] === periode ? " selected" : "") + ">" + x[1] + "</option>").join("") + "</select></label>"
       + (periode === "perso" ? '<span class="tdb-dates"><label>du <input type="date" id="tdbDu" value="' + P.a + '" max="' + D.auj + '"></label> <label>au <input type="date" id="tdbAu" value="' + P.b + '" max="' + D.auj + '"></label></span>' : "")
@@ -984,6 +1028,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     csvNom = "tableau-de-bord-" + groupeVu + "-" + P.a + "-" + P.b + ".csv";
     filtrerTable();
     dessinerMeeples();
+    remplirSections();
   }
   const garderPlace = f => { const y = racine.scrollTop; f(); racine.scrollTop = y; };
   function filtrerTable() {
@@ -1124,6 +1169,51 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
   }
 
   /* ---------- Navigation : sommaire, sections repliables ---------- */
+  /* ---------- Sections : bouton flottant, liste de toutes les sections, section en cours ---------- */
+  // Le sommaire de la barre des filtres reste ; le bouton « Sections » mène partout, même sur téléphone où la barre ne suit pas.
+  let feuille = null, enCours = "", lecture = 0;
+  function remplirSections() {
+    feuille = racine && racine.querySelector(".tdb-feuille");
+    const b = racine && racine.querySelector(".tdb-sect");
+    if (!feuille || !b) return;
+    b.hidden = !SOMM.length;
+    feuille.innerHTML = '<div class="tdb-feuille-t"><b>Aller à une section</b><button type="button" data-a="sections-x" aria-label="Fermer la liste des sections">×</button></div><nav aria-label="Toutes les sections">'
+      + SOMM.map(x => '<a href="#tdb-s-' + x[0] + '" data-go="' + x[0] + '"' + (x[0] === enCours ? ' aria-current="true"' : "") + '><i aria-hidden="true"' + avecIcone(x[0]) + ">" + x[1] + "</i><span>" + h(x[2]) + "</span></a>").join("")
+      + '</nav><div class="tdb-feuille-a"><button type="button" data-a="replier">Tout replier</button><button type="button" data-a="deplier">Tout déplier</button></div>';
+    enCours = ""; suivreLecture(true);
+  }
+  function ouvrirSections() {
+    if (!feuille) return;
+    feuille.hidden = false;
+    racine.querySelector(".tdb-sect").setAttribute("aria-expanded", "true");
+    const a = feuille.querySelector('a[aria-current="true"]') || feuille.querySelector("a");
+    if (a) { try { a.focus({ preventScroll: true }); a.scrollIntoView({ block: "nearest" }); } catch (e) {} }
+  }
+  function fermerSections(rendre) {
+    if (!feuille || feuille.hidden) return;
+    feuille.hidden = true;
+    const b = racine.querySelector(".tdb-sect");
+    b.setAttribute("aria-expanded", "false");
+    if (rendre) b.focus();
+  }
+  // Section en cours de lecture : la dernière dont le titre est passé sous la barre collée, ou dans le tiers haut de l'écran.
+  function suivreLecture(tout) {
+    if (lecture && !tout) return;
+    lecture = requestAnimationFrame(() => {
+      lecture = 0;
+      if (!racine) return;
+      const haut = racine.getBoundingClientRect().top, barre = racine.querySelector(".tdb-filtres");
+      const seuil = haut + Math.max((barre && getComputedStyle(barre).position === "sticky" ? barre.getBoundingClientRect().bottom - haut : 0) + 60, racine.clientHeight * 0.3);
+      let cle = "";
+      racine.querySelectorAll(".tdb-corps .tdb-sec").forEach(el => { if (el.getBoundingClientRect().top <= seuil) cle = el.id.slice(6); });
+      if (racine.scrollTop + racine.clientHeight >= racine.scrollHeight - 4) { const L = racine.querySelectorAll(".tdb-corps .tdb-sec"); if (L.length) cle = L[L.length - 1].id.slice(6); }
+      if (cle === enCours && !tout) return;
+      enCours = cle;
+      racine.querySelectorAll(".tdb-somm a[data-go],.tdb-feuille a[data-go]").forEach(a => { if (a.getAttribute("data-go") === cle) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+      const somm = racine.querySelector(".tdb-somm"), a = somm && cle && somm.querySelector('a[data-go="' + cle + '"]');
+      if (a && somm.getBoundingClientRect().bottom > haut) somm.scrollTo({ left: Math.max(0, a.offsetLeft - somm.clientWidth / 2 + a.offsetWidth / 2), behavior: doux() ? "smooth" : "auto" });
+    });
+  }
   function basculer(cle, ferme) {
     const el = racine && racine.querySelector("#tdb-s-" + cle);
     if (!el) return;
@@ -1158,6 +1248,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
   const corps = () => racine.querySelector(".tdb-corps");
   function porte(msg, err) {
     corps().classList.remove("tdb-anim");
+    fermerSections(false); SOMM = []; remplirSections(); // pas de sections derrière la porte
     const P = profil();
     const message = msg ? '<p class="tdb-msg' + (err ? " err" : "") + '" role="status">' + h(msg) + "</p>" : '<p class="tdb-msg" role="status"></p>';
     if (!P) {
@@ -1205,14 +1296,14 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
   function fermer() {
     if (!racine) return;
     fermerPanneau();
-    racine.remove(); racine = null; bulle = null;
+    racine.remove(); racine = null; bulle = null; feuille = null; enCours = "";
     document.documentElement.style.overflow = avant || "";
     document.removeEventListener("keydown", clavier);
     window.removeEventListener("pharmaco-joueur", suivreProfil);
     window.removeEventListener("storage", surStockage);
     if (location.hash === "#tableau-de-bord") { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
   }
-  const clavier = e => { if (e.key === "Escape") { if (pan) fermerPanneau(); else fermer(); } };
+  const clavier = e => { if (e.key === "Escape") { if (feuille && !feuille.hidden) fermerSections(true); else if (pan) fermerPanneau(); else fermer(); } };
 
   function ouvrir() {
     if (racine) return;
@@ -1223,13 +1314,17 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     racine.innerHTML = '<div class="tdb-boite"><header class="tdb-tete"><div class="tdb-tete-l"><div><p class="tdb-lot">Lot N26 · contrôle de la fréquentation</p><h2>Tableau de bord</h2><p class="tdb-sous">Réservé à l\'administration</p></div><button class="tdb-x" type="button" aria-label="Fermer">×</button></div></header>'
       + '<div class="tdb-corps"></div>'
       + '<div class="tdb-pied"><button class="tdb-btn disc" type="button" data-a="oublier">Retirer le bouton de cet appareil</button><button class="tdb-btn" type="button" data-a="maj">Actualiser</button></div></div>'
-      + '<button class="tdb-haut" type="button" data-a="haut" aria-label="Revenir en haut du tableau" hidden>↑</button>';
+      + '<button class="tdb-haut" type="button" data-a="haut" aria-label="Revenir en haut du tableau" hidden>↑</button>'
+      + '<button class="tdb-sect" type="button" data-a="sections" aria-expanded="false" aria-controls="tdbSect" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Sections</button>'
+      + '<div class="tdb-feuille" id="tdbSect" role="dialog" aria-label="Sections du tableau" hidden></div>';
     racine.addEventListener("click", e => {
       const t = e.target;
       if (pan && (t === pan || t.closest(".tdb-pan-x"))) return fermerPanneau();
       if (t === racine || t.closest(".tdb-x")) return fermer();
       const go = t.closest("[data-go]");
-      if (go) { e.preventDefault(); return aller(go.getAttribute("data-go")); }
+      if (go) { e.preventDefault(); fermerSections(false); aller(go.getAttribute("data-go")); return; }
+      if (feuille && !feuille.hidden && !t.closest(".tdb-feuille,.tdb-sect")) fermerSections(false);
+      if (filtresOuverts && !t.closest(".tdb-filtres")) { const f = racine.querySelector(".tdb-filtres"), fb = f && f.querySelector(".tdb-fbtn"); if (fb && getComputedStyle(fb).display !== "none") { filtresOuverts = false; f.classList.add("replie"); fb.setAttribute("aria-expanded", "false"); } }
       const pli = t.closest("[data-pli]");
       if (pli) return basculer(pli.getAttribute("data-pli"));
       const fi = t.closest("[data-fiche]");
@@ -1250,6 +1345,9 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
       if (q === "maj") { if (code) charger(code, false); else porte(); }
       if (q === "csv") exporter();
       if (q === "haut") racine.scrollTo({ top: 0, behavior: doux() ? "smooth" : "auto" });
+      if (q === "sections") { if (feuille.hidden) ouvrirSections(); else fermerSections(true); }
+      if (q === "sections-x") fermerSections(true);
+      if (q === "filtres") { filtresOuverts = !filtresOuverts; const f = a.closest(".tdb-filtres"); f.classList.toggle("replie", !filtresOuverts); a.setAttribute("aria-expanded", String(filtresOuverts)); }
       if (q === "inverser") { [axeX, axeY] = [axeY, axeX]; garderPrefs(); garderPlace(() => rendu(false)); }
       if (q === "replier" || q === "deplier") SOMM.forEach(x => basculer(x[0], q === "replier"));
       if (q === "profil") { e.preventDefault(); fermer(); location.hash = "#pharmacomeeple"; }
@@ -1266,7 +1364,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     racine.addEventListener("pointerdown", pointe);
     racine.addEventListener("focusin", e => { const b = e.target.closest && e.target.closest("[data-tip]"); if (b) { const r = b.getBoundingClientRect(); montrer(b, r.left + r.width / 2, r.top); } else cacher(); });
     const haut = racine.querySelector(".tdb-haut"), R = racine; // R : un défilement doux peut finir après la fermeture
-    R.addEventListener("scroll", () => { cacher(); haut.hidden = R.scrollTop < 700; }, { passive: true });
+    R.addEventListener("scroll", () => { cacher(); haut.hidden = R.scrollTop < 700; suivreLecture(); }, { passive: true });
     document.body.appendChild(racine);
     avant = document.documentElement.style.overflow; document.documentElement.style.overflow = "hidden";
     document.addEventListener("keydown", clavier);
