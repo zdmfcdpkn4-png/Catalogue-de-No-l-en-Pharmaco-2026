@@ -110,6 +110,12 @@ const etatDe = (n, jour) => (jour < n ? 'avenir' : jour <= finDe(n) ? 'ouverte' 
 let FIN_JEUX = 30;
 const tardif = (n, jour) => Boolean(FIN_JEUX) && etatDe(n, jour) === 'close' && jour <= FIN_JEUX;
 const prolongee = (q, jour) => (q.type === 'jeu' || q.type === 'duo') && tardif(q.n, jour);
+// Libération retenue (demande du pharmacien, 7 décembre) : le mardi 8 décembre, premiers points, classement et cérémonie ne
+// sortent qu'à 6 h, heure de Paris. Les portes ferment à minuit comme prévu (lancements refusés), mais jusqu'à 6 h la page les
+// reçoit encore « ouvertes », verrouillées (`verrou: 'retenue'`) sauf un jeu d'adresse prolongé, et le classement reste celui de
+// la veille. Rien d'autre n'est retardé : porte et goutte du 8, enquête. Les bancs réglés par handler.delai l'annulent.
+let RETENUE = { jour: 8, heure: 6 };
+const jourPoints = (jour, t) => (RETENUE && jour === RETENUE.jour && Number(HEURE_PARIS.format(new Date(t))) < RETENUE.heure ? jour - 1 : jour);
 const etatJ2 = (n, jour) => (jour < n ? 'avenir' : jour <= n + DELAI_ENQ ? 'ouverte' : 'close'); // calendrier de l'enquête
 
 // Ce que le serveur garde par joueur : { p: nom affiché, t: heure d'inscription, r: { porte: réponses },
@@ -769,16 +775,18 @@ function verrou(B, j, n, jour) {
 
 function etat(B, joueurs, cle, jour, maintenant) {
   const j = cle ? joueurs[cle] : null;
+  const jp = jourPoints(jour, maintenant); // jour des points : la veille tant que la libération est retenue
   const portes = B.portes.map(q => {
-    const e = etatDe(q.n, jour), pro = prolongee(q, jour);
-    if (e === 'ouverte' && cle) { const v = verrou(B, j, q.n, jour); if (v) return Object.assign(vue(q, e, j && j.r[q.n], false, maintenant), v); }
+    const reel = etatDe(q.n, jour), retenue = reel === 'close' && etatDe(q.n, jp) !== 'close', e = retenue ? 'ouverte' : reel, pro = prolongee(q, jour);
+    if (e === 'ouverte' && cle && !retenue) { const v = verrou(B, j, q.n, jour); if (v) return Object.assign(vue(q, e, j && j.r[q.n], false, maintenant), v); }
     const o = vue(q, e, j && j.r[q.n], false, maintenant, j && (q.type === 'jeu' || q.type === 'duo') && e === 'close' ? rangsPorte(q, joueurs)[cle] : undefined);
     // `jusqu` : dernier jour des tentatives classées d'un jeu d'adresse ; porte prolongée jamais lancée : le sapin d'abord, comme avant.
     if (FIN_JEUX && (q.type === 'jeu' || q.type === 'duo') && e !== 'avenir' && jour <= FIN_JEUX) o.jusqu = dateDe(FIN_JEUX);
     if (pro && cle) Object.assign(o, verrou(B, j, q.n, jour));
+    if (retenue && !pro) o.verrou = 'retenue'; // close pour de bon : plus de lancement, points à l'heure de la libération
     return o;
   });
-  const L = classementSuivi(B, joueurs, jour), E = B.enquete;
+  const L = classementSuivi(B, joueurs, jp), E = B.enquete;
   return {
     jour,
     bareme: BAREME, // coefficient des points des portes : la page en tire ses maxima (10 x bareme par porte)
@@ -790,9 +798,10 @@ function etat(B, joueurs, cle, jour, maintenant) {
     fiche: { etat: ficheFermee(jour, maintenant) ? 'avenir' : 'ouvert', ouvre: dateDe(FICHE_JOUR), heure: FICHE_HEURE },
     choix: B.groupe ? undefined : { etat: ficheFermee(jour, maintenant) ? 'avenir' : jour <= CHOIX_FIN ? 'ouvert' : 'fige', ferme: dateDe(CHOIX_FIN) },
     portes,
-    total: portes.reduce((s, p) => s + (p.pts || 0), 0) + pointsCasse(j, jour) + enqJoueur(B, joueurs, j, jour),
+    total: portes.reduce((s, p) => s + (p.pts || 0), 0) + pointsCasse(j, jp) + enqJoueur(B, joueurs, j, jp),
+    retenue: jp !== jour ? RETENUE.heure : undefined, // heure de la libération des points, tant qu'elle est retenue
     classement: L,
-    brigades: B.groupe ? [] : brigadesSuivies(B, L, joueurs, j ? j.b : undefined, jour),
+    brigades: B.groupe ? [] : brigadesSuivies(B, L, joueurs, j ? j.b : undefined, jp),
     enquete: E ? vueEnquete(E, joueurs, cle, jour, false) : undefined,
     groupe: B.groupe || undefined, // groupe restreint : classement individuel seul, sans brigade ; enquête individuelle
     lie: B.groupe && j && estAussi(B, j.l) ? true : undefined, // groupe restreint : fiche principale qui y compte aussi (interrupteur de la page)
@@ -1233,8 +1242,9 @@ async function handler(req, res) {
 }
 handler.maintenant = () => new Date(); // remplaçable par le banc d'essai
 handler.bareme = n => { if (Number.isInteger(n) && n >= 1) BAREME = n; return BAREME; }; // les bancs écrits pour 10 points par porte le règlent ainsi
-handler.delai = n => { if (Number.isInteger(n) && n >= 0) { DELAI = n; FIN_MIN = 0; FIN_JEUX = 0; } return DELAI; }; // les bancs écrits pour J+2 le règlent ainsi (sans prolongation)
+handler.delai = n => { if (Number.isInteger(n) && n >= 0) { DELAI = n; FIN_MIN = 0; FIN_JEUX = 0; RETENUE = null; } return DELAI; }; // les bancs écrits pour J+2 le règlent ainsi (sans prolongation)
 handler.finJeux = n => { if (Number.isInteger(n) && n >= 0) FIN_JEUX = n; return FIN_JEUX; }; // dernier jour des jeux d'adresse et des casse-tête ; 0 : pas de prolongation
+handler.retenue = r => { RETENUE = r && Number.isInteger(r.jour) && Number.isInteger(r.heure) ? { jour: r.jour, heure: r.heure } : null; return RETENUE; }; // pour les bancs
 handler.casse = { CASSE, solutionCasse }; // pour les bancs
 handler.composer = composer; // pour le contrôle de la banque (outils/banque.js)
 module.exports = handler;

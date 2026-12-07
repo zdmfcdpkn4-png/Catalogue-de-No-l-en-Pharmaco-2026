@@ -47,6 +47,14 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
 .rp-c.p{background:radial-gradient(120% 90% at 30% 0,#fff 0,rgba(255,255,255,0) 46%),linear-gradient(#F1EAFF,#C9B8F5);--o:#6a4fc0}
 .rp-c:active{transform:translateY(2px)}
 .rp-c svg{width:10px;height:13px;flex:0 0 auto}
+.rp.rp-neuf{animation:rpNeuf 1.7s ease-in-out infinite}
+.rp-nv{position:absolute;z-index:3;top:-13px;right:-6px;padding:3px 10px 4px;border:2px solid #26076D;border-radius:999px;background:radial-gradient(120% 90% at 30% 0,#fff 0,rgba(255,255,255,0) 46%),linear-gradient(#FFE98A,#F6C83C);color:#4A2F00;font:800 .7rem/1.1 var(--display,inherit);letter-spacing:.03em;text-transform:uppercase;transform:rotate(7deg);box-shadow:2px 2px 0 #26076D;animation:rpNvB 1.1s ease-in-out infinite;pointer-events:none}
+.rp-fl{position:absolute;z-index:2;right:100%;bottom:4px;margin-right:9px;font:800 .78rem/1 var(--display,inherit);color:#26076D;white-space:nowrap;text-shadow:0 1px 0 #fff;animation:rpFl 1s ease-in-out infinite;pointer-events:none}
+.rp.ouv .rp-fl{display:none}
+@keyframes rpNeuf{0%,100%{filter:drop-shadow(0 0 2px rgba(255,196,0,.5))}50%{filter:drop-shadow(0 0 7px #fff) drop-shadow(0 0 16px #FFC400)}}
+@keyframes rpNvB{0%,100%{transform:rotate(7deg) scale(1)}50%{transform:rotate(4deg) scale(1.12)}}
+@keyframes rpFl{0%,100%{transform:translateX(0)}50%{transform:translateX(9px)}}
+@media (prefers-reduced-motion:reduce){.rp.rp-neuf{animation:none;filter:drop-shadow(0 0 8px #FFC400)}.rp-nv,.rp-fl{animation:none}}
 .rp-suite{margin:8px 0 0}.rp-suite>summary{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:2px 12px 3px;border:1.5px dashed #26076D;border-radius:999px;font:800 .76rem/1.1 var(--display,inherit);color:#26076D;cursor:pointer;list-style:none}
 .rp-suite>summary::-webkit-details-marker{display:none}.rp .rp-suite{border:0!important;padding:0!important;background:none!important}
 .rp-suite>summary:focus-visible{outline:3px solid #EC7739;outline-offset:3px}
@@ -104,7 +112,7 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
   const PORTE = '<svg viewBox="0 0 18 22" aria-hidden="true"><path d="M3 21V8a6 6 0 0 1 12 0v13Z" fill="#26076D"/><circle cx="12" cy="13" r="1.4" fill="#FFFBF2"/></svg>';
   const date = iso => { const m = /^\d{4}-(\d\d)-(\d\d)$/.exec(iso || ""); return m ? Number(m[2]) + "/" + m[1] : ""; };
   // Porte ouverte que le joueur n'a jamais lancée : ni note, ni réponse, ni chrono parti, ni question déjà jouée.
-  const jamais = p => p.etat === "ouverte" && (
+  const jamais = p => p.etat === "ouverte" && p.verrou !== "retenue" && (
     p.type === "jeu" ? !(p.scores && p.scores.length) && !(p.duo && p.duo.i > 1)
       : p.type === "duo" || p.type === "quiz" ? false
         : p.rep === undefined && !p.hors && p.reste === undefined && !(p.quiz && p.quiz.i > 1));
@@ -136,6 +144,9 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
   // les voix qui lui manquent : les choix de sa brigade (nom, emblème, devise, jeu emblème ; clos le 10 au soir) et le vote de la
   // Hype du palmarès (lecture de /api/votes, gardée une minute). Chaque ligne disparaît une fois la voix donnée.
   const VOTES = [7, 10], API_VOTES = "/api/votes";
+  // Mise en évidence d'un jour (demande du pharmacien, 7 décembre) : le mardi 8 décembre seulement, jour du serveur, le rouleau
+  // porte une pastille « Nouveau », un halo doré battant et une flèche vers la tirette, pour signaler qu'il vient d'arriver.
+  const NEUF = 8; let neuf = false;
   let suite = false; // les portes suivantes sont dépliées
   let hypeMem = { qui: "", t: 0, manque: false };
   async function votesManquants(j, code, pseudo) {
@@ -194,6 +205,9 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
       m.addEventListener("animationiteration", e => { if (e.target !== m) return; tourB++; m.classList.toggle("retour"); m.querySelector(".rp-b").textContent = bulles[tourB % bulles.length]; });
     }
     bloc.hidden = false;
+    bloc.classList.toggle("rp-neuf", neuf);
+    if (neuf && !bloc.querySelector(".rp-nv")) { bloc.insertAdjacentHTML("beforeend", '<span class="rp-nv" aria-hidden="true">Nouveau</span>'); const t = bloc.querySelector(".rp-tir"); if (t) t.insertAdjacentHTML("beforeend", '<span class="rp-fl" aria-hidden="true">Tirez ici ➜</span>'); }
+    if (!neuf) bloc.querySelectorAll(".rp-nv, .rp-fl").forEach(x => x.remove());
     // Le meeple du joueur ; l'icône du site tant que son dessin n'est pas arrivé (ou s'il n'en a pas).
     const cadre = bloc.querySelector(".rp-mm>span");
     if (!cadre.firstChild) cadre.innerHTML = dessinSvg || '<img src="img/apple-touch-icon.png" alt="">';
@@ -228,7 +242,7 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
     const gouttes = new Set(Array.isArray(j.sapin) ? j.sapin.map(Number) : []), ouvertes = j.portes.filter(p => p.etat === "ouverte");
     const auj = ouvertes.reduce((m, p) => Math.max(m, p.n), 0);
     const L = ouvertes.filter(jamais).sort((a, b) => a.n - b.n).map(p => ({ n: p.n, goutte: !gouttes.has(p.n), vieux: p.n < auj, ferme: date(p.ferme) }));
-    enquete = Boolean(j.enquete);
+    enquete = Boolean(j.enquete); neuf = j.jour === NEUF;
     // Aucune porte en attente : le rouleau sort quand même pour la précision sur l'enquête, déroulé à la première connexion du
     // joueur sur l'appareil, replié ensuite (la tirette le rouvre), et il disparaît 24 h après cette première ouverture.
     const V = await votesManquants(j, code, id.pseudo);

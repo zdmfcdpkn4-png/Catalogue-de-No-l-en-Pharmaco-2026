@@ -11,13 +11,24 @@
 (() => {
   const voulu = new URLSearchParams(location.search).get("ouverture");
   if (voulu === "non") return;
-  const essai = voulu === "essai";
-  const FEU = ["2026-12-01", "2026-12-01"], BANDEROLE = ["2026-12-01", "2026-12-01"]; // premier et dernier jour, inclus
-  const MESSAGE = "Amusez-vous bien !", SIGNATURE = "Le père Noël";
+  const essai = voulu === "essai" || voulu === "essai-palmares";
+  // Les jours de fête, du premier au dernier instant, heure de Paris. Le 1er décembre : l'ouverture du site. Le mardi 8 décembre
+  // à partir de 6 h (demande du pharmacien, 7 décembre) : l'ouverture du palmarès et les premiers points, avec en plus un
+  // habillage doré du jour (`or` : pièce Palmarès du menu en or, pluie de confettis dorés en haut de page).
+  // « ?ouverture=essai » rejoue le 1er, « ?ouverture=essai-palmares » le 8.
+  const FETES = [
+    { de: "2026-12-01 00:00", a: "2026-12-01 23:59", message: "Amusez-vous bien !", signature: "Le père Noël" },
+    { de: "2026-12-08 06:00", a: "2026-12-08 23:59", message: "Le palmarès est ouvert : premiers points !", signature: "Le jury, sorti de hotte", or: true },
+  ];
+  const instant = ms => { try { return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(Date.now() + (ms || 0))).replace(",", ""); } catch (e) { return ""; } };
+  const feteA = ms => { const i = instant(ms); return FETES.find(f => i >= f.de && i <= f.a) || null; };
+  const fete = () => (essai ? FETES[voulu === "essai-palmares" ? 1 : 0] : feteA(0));
+  const FEU = 1, BANDEROLE = 1; // les deux se jouent à chaque fête
+  let MESSAGE = "", SIGNATURE = "";
   const CLE = "pm-ouverture";
   let jour = "";
   try { jour = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(new Date()); } catch (e) { jour = new Date().toISOString().slice(0, 10); }
-  const entre = d => essai || (jour >= d[0] && jour <= d[1]);
+  const entre = () => Boolean(fete());
   const calme = !!(window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches);
   const al = (a, b) => a + Math.random() * (b - a);
 
@@ -31,7 +42,14 @@
 .ov-v.on{opacity:1}
 .ov-f{transition:opacity .9s ease}
 .ov-f.fin,.ov-v.fin{opacity:0;transition-duration:.9s}
-@media print{.ov-b,.ov-f,.ov-v{display:none}}`;
+.ov-or{position:absolute;top:0;left:0;right:0;height:340px;overflow:hidden;pointer-events:none;z-index:0}
+.ov-or i{position:absolute;top:-14px;width:var(--t);height:calc(var(--t)*1.5);background:var(--c);opacity:.85;box-shadow:0 0 4px rgba(255,214,110,.7);animation:ovOr var(--d) linear var(--r) infinite}
+@keyframes ovOr{0%{transform:translateY(-20px) rotate(0);opacity:0}8%{opacity:.9}80%{opacity:.7}100%{transform:translateY(340px) rotate(540deg);opacity:0}}
+.ov-dore .pm a[data-page="vote"] .pm-j{border-radius:50%;animation:ovHalo 2.2s ease-in-out infinite}
+.ov-dore .pm a[data-page="vote"] b{padding:1px 8px 2px;border-radius:999px;background:linear-gradient(#FFE98A,#F6C83C);color:#26076D;box-shadow:0 0 0 2px #26076D}
+@keyframes ovHalo{0%,100%{box-shadow:0 0 0 3px #F6C83C,0 0 10px 3px rgba(255,196,0,.55)}50%{box-shadow:0 0 0 4px #FFE98A,0 0 22px 9px rgba(255,196,0,.9)}}
+@media (prefers-reduced-motion:reduce){.ov-or i{animation:none;top:auto;opacity:.6;transform:translateY(calc(var(--t)*14))}.ov-dore .pm a[data-page="vote"] .pm-j{animation:none;box-shadow:0 0 0 3px #F6C83C,0 0 14px 5px rgba(255,196,0,.7)}}
+@media print{.ov-b,.ov-f,.ov-v,.ov-or{display:none}}`;
   document.head.appendChild(st);
 
   /* ---------- Les sons ---------- */
@@ -42,7 +60,7 @@
   let ac = null, sortie = null;
   // Le contexte audio n'est créé que le jour de l'ouverture, ou dans l'heure qui la précède (page gardée ouverte jusqu'à minuit).
   const jourDans = ms => { try { return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(new Date(Date.now() + ms)); } catch (e) { return jour; } };
-  const bientot = () => essai || [0, 3600e3].some(ms => { const j = jourDans(ms); return j >= FEU[0] && j <= FEU[1]; });
+  const bientot = () => essai || [0, 3600e3].some(ms => Boolean(feteA(ms)));
   const ouvrirSon = () => { if (!AC || !bientot()) return; try { if (!ac) { ac = new AC(); sortie = ac.createGain(); sortie.gain.value = .5; sortie.connect(ac.destination); } if (ac.state === "suspended") ac.resume(); } catch (e) {} };
   ["pointerdown", "touchend", "keydown"].forEach(e => window.addEventListener(e, ouvrirSon, { passive: true, capture: true }));
   const sonne = fn => { if (ac && ac.state === "running") try { fn(ac.currentTime); } catch (e) {} };
@@ -78,6 +96,7 @@
   const banderole = () => {
     const lead = document.querySelector(".hero .pensee") || document.querySelector(".hero .lead"); // sous le titre : avant la citation du jour (la présentation est descendue en bas du catalogue)
     if (!lead || document.querySelector(".ov-b")) return;
+    const F = fete() || FETES[0]; MESSAGE = F.message; SIGNATURE = F.signature;
     const boite = document.createElement("div"), cv = document.createElement("canvas"), c = cv.getContext("2d");
     boite.className = "ov-b"; cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "Banderole : « " + MESSAGE + " » signé " + SIGNATURE);
     boite.appendChild(cv); lead.insertAdjacentElement("beforebegin", boite);
@@ -261,12 +280,27 @@
     if (parti || !(entre(FEU) || entre(BANDEROLE))) return; // hors des jours d'ouverture, rien n'est consommé : minuit peut encore la lancer
     parti = true; clearTimeout(garde);
     if (entre(BANDEROLE)) banderole();
+    dorer();
     if (calme || !entre(FEU)) return;
     let vu = ""; try { vu = localStorage.getItem(CLE) || ""; } catch (e) {}
     if (!essai && vu === jour) return;
     const allumer = () => { try { localStorage.setItem(CLE, jour); } catch (e) {} feu(); };
     const quandVisible = () => { if (document.hidden) return; document.removeEventListener("visibilitychange", quandVisible); setTimeout(allumer, 700); };
     if (document.hidden) document.addEventListener("visibilitychange", quandVisible); else setTimeout(allumer, 700);
+  };
+  /* ---------- L'habillage doré du jour ---------- */
+  // Fête marquée `or` : la pièce Palmarès du menu passe à l'or avec un halo, et une pluie discrète de confettis dorés tombe en
+  // haut de page (calque sans prise sur les touchers, derrière le contenu). Retiré quand la fête finit ; confettis fixes en
+  // mouvement réduit.
+  const dorer = () => {
+    const F = fete();
+    if (!F || !F.or || document.querySelector(".ov-or")) return;
+    document.documentElement.classList.add("ov-dore");
+    const pluie = document.createElement("div"); pluie.className = "ov-or"; pluie.setAttribute("aria-hidden", "true");
+    const n = window.innerWidth < 600 ? 14 : 26; let h = "";
+    for (let i = 0; i < n; i++) h += '<i style="left:' + al(1, 98).toFixed(1) + "%;--d:" + al(5, 11).toFixed(1) + "s;--r:" + al(-8, 0).toFixed(1) + "s;--t:" + Math.round(al(4, 9)) + "px;--c:" + ["#F6C83C", "#FFE98A", "#E8C24A", "#FFF6DC", "#D9A21B"][i % 5] + (i % 3 ? "" : ";border-radius:50%") + '"></i>';
+    pluie.innerHTML = h; document.body.appendChild(pluie);
+    const veille = setInterval(() => { if (!essai && !feteA(0)) { clearInterval(veille); pluie.remove(); document.documentElement.classList.remove("ov-dore"); } }, 60000);
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", partir); else partir();
 })();

@@ -904,7 +904,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
   const prolo = p => !relecture && p.etat === "close" && Boolean(p.jusqu);
   // La finale du 25 n'est pas concernée : son premier classement tombe le même soir que la fin des jeux.
   const classable = p => prolo(p) && p.type === "jeu" && tentatives(p) < p.essais;
-  const aFaire = p => p.etat === "ouverte" && (p.type === "jeu" ? tentatives(p) < p.essais : p.type === "quiz" || p.type === "duo" ? !p.fini : p.rep === undefined && !p.hors);
+  const aFaire = p => p.etat === "ouverte" && p.verrou !== "retenue" && (p.type === "jeu" ? tentatives(p) < p.essais : p.type === "quiz" || p.type === "duo" ? !p.fini : p.rep === undefined && !p.hors);
   // Porte montrée d'office : la plus ancienne encore à faire, sinon la dernière ouverte, sinon la dernière close.
   function parDefaut() {
     if (relecture) return 1;
@@ -1171,7 +1171,9 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
     } else if ((p.etat === "ouverte" || prolo(p)) && !relecture && p.verrou && fiche()) { // sans fiche, le bouton habituel mène d'abord à l'identification
       // Porte verrouillée : le sapin d'abord (la goutte du même jour), et les portes dans l'ordre.
       html = '<p class="ap-m">Porte ' + p.n + " · " + jour(dt(p.ouvre)) + " · " + forme(p) + "</p><h3>" + fr(p.titre) + "</h3>"
-        + (p.verrou === "ordre"
+        + (p.verrou === "retenue"
+          ? '<p class="eg-d"><b>Porte refermée à minuit.</b> Le jury est encore sous hotte : points et classement seront libérés à ' + ((E && E.retenue) || 6) + " h.</p>"
+          : p.verrou === "ordre"
           ? '<p class="eg-d"><b>Chaque dose en son temps !</b> Les portes se prennent dans l\'ordre : celle du ' + jour(dt(E.portes[p.avant - 1].ouvre)) + " passe d'abord.</p>"
             + '<button class="go main" type="button" id="egAvant" style="margin-top:14px" data-n="' + p.avant + '">Aller à la porte ' + p.avant + "</button>"
           : '<p class="eg-d"><b>Pas si vite !</b> Ouvrez d\'abord la goutte du ' + jour(dt(p.ouvre)) + " dans le sapin.</p>"
