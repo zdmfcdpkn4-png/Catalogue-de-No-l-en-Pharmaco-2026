@@ -6260,6 +6260,485 @@
   }
   /* ----- Fin [badminton] ----- */
 
+  /* ----- Repère [halterophilie] : l'haltérophilie ----- */
+  // L'arraché du préparatoire. Vue de face, sur un plateau de bois : une barre chargée de disques, à amener d'un seul geste du sol
+  // jusqu'au bout des bras. Quatre temps, comme sur un vrai plateau : la prise (on dose son élan), le tirage (la barre monte, tirée par
+  // les jambes puis lancée par l'extension), le passage sous la barre (on la reçoit bras tendus, accroupi) et la stabilisation (on se
+  // relève et on tient la barre immobile jusqu'aux trois voyants). Chaque barre validée appelle une barre plus lourde.
+  // Tout le jeu vit dans ce bloc (cœur, dessin, inscription) : aucun nom ne déborde sur les jeux voisins.
+  {
+    /* --- Le cœur : règles et mécanique, sans navigateur --- */
+    // Réglages étalonnés par simulation (node outils/etalon-halterophilie.js) : ils fixent la difficulté.
+    // Mécanique de la barre, en unités réelles (m, kg, s), jouée au ralenti (ralenti : part du temps réel par seconde de jeu) :
+    //  g : pesanteur ; force : poussée maximale de l'athlète (N) ; vmax : vitesse au-delà de laquelle il ne pousse plus (loi force-vitesse) ;
+    //  y0 : hauteur de la barre au sol (rayon d'un disque) ; ygenou, ypuiss : fin du premier tirage, début de l'extension ;
+    //  yext : hauteur de l'extension complète (au-delà, plus de poussée) ; p0 : part de la force au décollage ;
+    //  tau : temps (réel) pour passer sous la barre ; hc : hauteur minimale de réception, bras tendus en flexion ; vcrash : vitesse de
+    //  chute au-delà de laquelle la barre écrase l'athlète ; haut : hauteur de la barre debout, bras tendus.
+    // L'élan : jauge en va-et-vient (periode0 à periode1 selon la charge), cible : la graduation à viser, large : écart qui annule l'élan,
+    //  elan : part de la force qui dépend de l'élan ; usure : ce que la fatigue retire à la force, effort, repos : fatigue prise par essai, rendue par seconde.
+    // Le passage : fen : écart (s de jeu) à l'instant de l'extension qui annule la qualité du passage.
+    // L'équilibre (x de -1 à 1, perdu au-delà) : w0, w1 : instabilité, qui croît avec la charge ; main : autorité du joueur ; frein : amortissement ;
+    //  houle0, houle1, houleF : perturbation (base, par 100 kg, par fatigue) ; coup0, coup1 : écart à la réception (base, selon le passage) ;
+    //  lever0, lever1, leverF : durée du relevé (base, selon la charge, selon la fatigue) ; xok, vok : barre « immobile » ; tenue : durée du maintien.
+    // Le concours : depart, pas, plein : première barre, plus petit ajout, barre pleine ; blancs : seuils des trois voyants (élan, passage, équilibre) ;
+    //  prime : part de la charge ajoutée pour un style sans défaut, parfait : prime des trois voyants ; allege : kg retirés après deux essais manqués
+    //  à la même barre ; lasse : ce que l'instabilité gagne par seconde au-delà de 3 s sous la barre ; sursis : temps laissé à l'essai en cours quand le chrono tombe.
+    const RHA = { g: 9.81, ralenti: 0.55, force: 4400, vmax: 3.2, y0: 0.225, ygenou: 0.55, ypuiss: 1, yext: 1.05, p0: 0.8, tau: 0.26, hc: 1.1, vcrash: 2.3, haut: 1.95,
+      periode0: 1.5, periode1: 1.0, cible: 0.75, large: 0.42, elan: 0.14, usure: 0.08, effort: 0.11, repos: 0.012, fen: 0.24,
+      w0: 0.3, w1: 1.4, main: 3.3, frein: 1.3, lasse: 0.1, houle0: 0.1, houle1: 0.5, houleF: 0.35, coup0: 0.1, coup1: 0.45, lever0: 0.8, lever1: 1.5, leverF: 0.5, xok: 0.3, vok: 0.9, tenue: 1,
+      entree: 1.0, bon: 1.3, rate: 1.25, depart: 40, pas: 5, plein: 200, blancs: [0.8, 0.75, 0.7], prime: 0.5, parfait: 10, allege: 10, sursis: 9, plafond: 2400,
+      seuils: [40, 100, 190, 300, 440, 620, 840, 1100, 1400, 1800] };
+    const HA_PAS = 1 / 240;
+    // Le seul hasard : le sens du déséquilibre à chaque réception et la houle qui suit, tirés d'une graine (reproductible dans l'étalon).
+    // En jeu, la graine change à chaque partie : on ne peut pas apprendre par cœur de quel côté la barre va pencher.
+    const creerHalterophilie = graine => {
+      let a = graine || 20261208;
+      const h = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+      const s = { t: 0, acc: 0, h, phase: "entree", tp: 0, charge: RHA.depart, essai: 1, manques: 0, fat: 0, jauge: 0, elan: 0, y: RHA.y0, v: 0, tient: false, text: null, tr: null,
+        passage: 0, ecartPassage: 0, sous: 0, yc: 0, x: 0, vx: 0, cmd: 0, sens: 1, ph: [0, 0, 0], lever: 0, tenu: 0, ecart: 0, ecartT: 0, equilibre: 0, voyants: null, gain: 0, ajout: 0, motif: "", msgT: -9,
+        chocs: 0, points: 0, valides: 0, tentes: 0, parfaits: 0, record: 0, tonnage: 0, journal: [], fini: false };
+      return s;
+    };
+    // La part de la force disponible selon la hauteur de la barre : premier tirage, extension, puis plus rien au-dessus de l'extension complète.
+    const profilHalt = y => y >= RHA.yext ? 0 : y >= RHA.ypuiss ? (RHA.yext - y) / (RHA.yext - RHA.ypuiss) : y >= RHA.ygenou ? 1 : RHA.p0 + (1 - RHA.p0) * (y - RHA.y0) / (RHA.ygenou - RHA.y0);
+    const forceHalt = (s, elan) => RHA.force * (1 - RHA.elan + RHA.elan * elan) * (1 - RHA.usure * s.fat);
+    // La jauge d'élan : un va-et-vient en dents de scie, plus vif quand la barre est lourde.
+    const periodeHalt = c => RHA.periode0 + (RHA.periode1 - RHA.periode0) * Math.min(1, (c - RHA.depart) / (RHA.plein - RHA.depart));
+    const jaugeHalt = (c, tp) => { const u = tp / periodeHalt(c) % 1; return u < 0.5 ? u * 2 : 2 - u * 2; };
+    const elanHalt = j => Math.max(0, 1 - Math.abs(j - RHA.cible) / RHA.large);
+    // Un pas de la barre pendant le tirage (dt en temps réel) : poussée de l'athlète tant qu'il tire, pesanteur toujours.
+    const tirerHalt = (b, m, F, tire, dt) => {
+      const pousse = tire ? F * profilHalt(b.y) * Math.max(0, 1 - b.v / RHA.vmax) : 0;
+      b.v += (pousse / m - RHA.g) * dt; b.y += b.v * dt;
+      if (b.y < RHA.y0) { b.y = RHA.y0; if (b.v < 0) b.v = 0; }
+    };
+    // La réception, tau après le relâchement : hauteur et vitesse de la barre à cet instant (vol libre).
+    const receptionHalt = (y, v) => ({ y: y + v * RHA.tau - RHA.g * RHA.tau * RHA.tau / 2, v: v - RHA.g * RHA.tau });
+    const valideHalt = r => r.y >= RHA.hc && r.v >= -RHA.vcrash;
+    // Ce que donnerait un tirage tenu jusqu'au bout, à cette charge, avec cet élan : l'instant de l'extension et la fenêtre de
+    // relâchement valable (s de jeu depuis le début du tirage). Sert à la toise affichée et aux joueurs simulés. null : barre trop lourde.
+    const lireHalt = (s, elan) => {
+      const b = { y: RHA.y0, v: 0 }, F = forceHalt(s, elan), dt = HA_PAS * RHA.ralenti; let t = 0, ext = null, de = null, a = null, haut = 0;
+      for (let i = 0; i < 2400; i++) {
+        tirerHalt(b, s.charge, F, true, dt); t += HA_PAS; haut = Math.max(haut, b.y);
+        if (ext === null && b.y >= RHA.yext) ext = t;
+        if (valideHalt(receptionHalt(b.y, b.v))) { if (de === null) de = t; a = t; }
+        if (b.v < 0 && b.y < RHA.yext - 0.12 || t > 0.5 && b.v < 0.02 && b.y < RHA.yext) break;
+      }
+      return { ext, de, a, haut };
+    };
+    const ajoutHalt = n => RHA.pas * (n === 3 ? 5 : 1 + n);                  // 5 kg, plus 5 par voyant blanc ; 25 kg après un mouvement parfait
+    // Le joueur appuie (début du tirage) ou relâche (passage sous la barre).
+    function appuiHalt(s, duree) {
+      if (s.fini || s.phase !== "prise" || s.t >= duree) return false;
+      s.elan = elanHalt(s.jauge); s.phase = "tirage"; s.tp = 0; s.tient = true; s.text = null; s.tr = null; s.tentes++;
+      s.fat = Math.min(1, s.fat + RHA.effort * (0.5 + s.charge / RHA.plein));
+      return true;
+    }
+    function relacheHalt(s) {
+      if (s.fini || s.phase !== "tirage" || !s.tient) return false;
+      s.tient = false; s.tr = s.tp;
+      // Qualité du passage : l'écart à l'instant de l'extension complète (estimé à la vitesse de la barre s'il est encore à venir).
+      const ecart = s.text !== null ? s.tp - s.text : s.v > 0.05 ? -(RHA.yext - s.y) / s.v / RHA.ralenti : -9;
+      s.passage = Math.max(0, 1 - Math.abs(ecart) / RHA.fen); s.ecartPassage = ecart;
+      s.phase = "passage"; s.tp = 0;
+      return true;
+    }
+    const manquer = (s, motif) => {
+      s.phase = "rate"; s.tp = 0; s.motif = motif; s.msgT = s.t; s.cmd = 0; s.voyants = null; s.gain = 0;
+      s.journal.push({ charge: s.charge, bon: false, motif });
+      if (++s.manques >= 2) { s.ajout = -Math.min(RHA.allege, s.charge - RHA.depart); s.manques = 0; } else s.ajout = 0;
+    };
+    const houleHalt = s => (Math.sin(1.7 * s.t + s.ph[0]) + Math.sin(2.9 * s.t + s.ph[1]) + Math.sin(4.3 * s.t + s.ph[2])) / 3 * (RHA.houle0 + RHA.houle1 * s.charge / 100 + RHA.houleF * s.fat);
+    const instabiliteHalt = c => RHA.w0 + RHA.w1 * c / 100;
+    function unPasHalt(s, duree) {
+      const dt = HA_PAS; s.t += dt; s.tp += dt;
+      if (s.t >= duree + RHA.sursis) { s.fini = true; return; }
+      s.fat = Math.max(0, s.fat - RHA.repos * dt);
+      const ph = s.phase;
+      if (ph === "entree") {
+        if (s.t >= duree) { s.fini = true; return; }
+        if (s.tp >= RHA.entree) { s.phase = "prise"; s.tp = 0; s.jauge = 0; s.y = RHA.y0; s.v = 0; s.x = s.vx = 0; }
+      } else if (ph === "prise") {
+        if (s.t >= duree) { s.fini = true; return; }                          // pas de nouvel essai après le chrono ; un essai lancé va au bout
+        s.jauge = jaugeHalt(s.charge, s.tp);
+      } else if (ph === "tirage") {
+        tirerHalt(s, s.charge, forceHalt(s, s.elan), true, dt * RHA.ralenti);
+        if (s.text === null && s.y >= RHA.yext) s.text = s.tp;
+        // Tenue trop longtemps, la barre retombe : l'athlète la lâche.
+        if (s.v < 0 && s.y < RHA.yext - 0.12 || s.tp > 0.5 && s.v < 0.02 && s.y < RHA.yext) manquer(s, s.text === null ? "lourd" : "tard");
+      } else if (ph === "passage") {
+        tirerHalt(s, s.charge, 0, false, dt * RHA.ralenti);
+        if (s.tp >= RHA.tau / RHA.ralenti) {
+          if (s.y < RHA.hc) manquer(s, s.text === null ? "tot" : "bas");
+          else if (s.v < -RHA.vcrash) manquer(s, "ecrase");
+          else {
+            s.phase = "releve"; s.tp = 0; s.yc = s.y; s.v = 0; s.sens = s.h() < 0.5 ? -1 : 1; s.ph = [s.h() * 6.283, s.h() * 6.283, s.h() * 6.283];
+            const k = RHA.coup0 + RHA.coup1 * (1 - s.passage);
+            s.x = s.sens * k; s.vx = s.sens * k * instabiliteHalt(s.charge) * 0.6; s.cmd = 0; s.tenu = 0; s.ecart = 0; s.ecartT = 0; s.sous = 0;
+            s.lever = RHA.lever0 + RHA.lever1 * Math.pow(s.charge / 150, 1.5) + RHA.leverF * s.fat;
+          }
+        }
+      } else if (ph === "releve" || ph === "maintien") {
+        s.sous += dt; const w = instabiliteHalt(s.charge) * (1 + RHA.lasse * Math.max(0, s.sous - 3));
+        s.vx += (w * w * s.x + RHA.main * Math.max(-1, Math.min(1, s.cmd)) - RHA.frein * s.vx + houleHalt(s)) * dt; s.x += s.vx * dt;
+        s.ecart += Math.abs(s.x) * dt; s.ecartT += dt;
+        if (Math.abs(s.x) >= 1) { manquer(s, "perdu"); return; }
+        if (ph === "releve") { s.y = s.yc + (RHA.haut - s.yc) * Math.min(1, s.tp / s.lever); if (s.tp >= s.lever) { s.phase = "maintien"; s.tp = 0; s.tenu = 0; } }
+        else {
+          s.tenu = Math.abs(s.x) < RHA.xok && Math.abs(s.vx) < RHA.vok ? s.tenu + dt : 0;
+          if (s.tenu >= RHA.tenue) {
+            s.equilibre = Math.max(0, 1 - s.ecart / s.ecartT / 0.45);
+            const v = [s.elan >= RHA.blancs[0], s.passage >= RHA.blancs[1], s.equilibre >= RHA.blancs[2]], n = v.filter(Boolean).length;
+            const style = 0.3 * s.elan + 0.4 * s.passage + 0.3 * s.equilibre;
+            s.voyants = v; s.gain = Math.round(s.charge * (1 + RHA.prime * style)) + (n === 3 ? RHA.parfait : 0);
+            s.points += s.gain; s.valides++; if (n === 3) s.parfaits++; s.record = Math.max(s.record, s.charge); s.tonnage += s.charge;
+            s.journal.push({ charge: s.charge, bon: true, gain: s.gain, voyants: n });
+            s.ajout = Math.min(ajoutHalt(n), RHA.plein - s.charge); s.manques = 0;
+            s.phase = "bon"; s.tp = 0; s.msgT = s.t; s.cmd = 0;
+          }
+        }
+      } else if (ph === "bon" || ph === "rate") {
+        // La barre retombe sur le plateau (affichage) ; puis la barre suivante est chargée, si le chrono le permet.
+        s.v -= RHA.g * dt * (ph === "bon" && s.tp < 0.45 ? 0 : 1) * 0.9; s.y += s.v * dt; if (s.y < RHA.y0) { s.y = RHA.y0; if (s.v < -1.2) { s.v = -s.v * 0.28; s.chocs++; } else s.v = 0; }
+        s.x *= 1 - Math.min(1, 6 * dt); s.vx = 0;
+        if (s.tp >= (ph === "bon" ? RHA.bon : RHA.rate)) {
+          if (s.t >= duree) { s.fini = true; return; }
+          s.charge += s.ajout; s.essai++; s.phase = "entree"; s.tp = 0; s.y = RHA.y0; s.v = 0; s.x = 0;
+        }
+      }
+    }
+    // Pas fixe : la simulation avance par tranches de 1/240 s quel que soit le rythme d'affichage.
+    const pasHalterophilie = (s, dt, duree) => { s.acc += dt; while (s.acc >= HA_PAS && !s.fini) { s.acc -= HA_PAS; unPasHalt(s, duree); } };
+    // La note : le nombre de paliers atteints. Le score brut : les points, bornés par le plafond.
+    const noteHalterophilie = s => RHA.seuils.filter(p => s.points >= p).length;
+    const brutHalterophilie = s => Math.min(RHA.plafond, Math.round(s.points));
+
+    /* --- Dessin et commandes (navigateur seulement) --- */
+    const HA_H = 500;
+    const halterophilie = (el, opt) => {
+      const duree = opt.duree || 70, { cv, ctx, xDe, liberer } = monter(el, HA_H);
+      cv.style.touchAction = "none";
+      cv.setAttribute("aria-label", "L'arraché du préparatoire. Amenez la barre du sol au bout des bras, en quatre temps. Un : appuyez et tenez (doigt, clic ou Espace) quand la jauge d'élan est dans la zone verte. Deux : la barre monte tant que vous tenez. Trois : relâchez à l'extension complète, au plus près du trait doré, pour passer sous la barre. Quatre : gardez l'équilibre en glissant le doigt ou la souris vers la gauche ou la droite, ou avec les flèches, pour ramener la bulle au centre, puis tenez la barre immobile jusqu'aux trois voyants. Chaque barre validée appelle une barre plus lourde.");
+      const s = creerHalterophilie(opt.graine || 1 + Math.floor(Math.random() * 2e9)), mm = q => typeof matchMedia === "function" && matchMedia(q).matches;
+      const tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)");
+      if (typeof opt.espion === "function") opt.espion(s);                                         // pour le banc d'essai seulement
+      const logo = new Image(); logo.src = opt.logo || api._logo;
+      const SOL = 430, PX = 132, CX = 180, DZ = 0.61, NUIT = "#0D0228", PEAU = "#F3D2B3", ACIER = "#C9CCDD", BOIS = "#EBCB98";
+      const ye = m => SOL - m * PX, lerp = (a, b, u) => a + (b - a) * u, doux = u => { u = borne(u, 0, 1); return u * u * (3 - 2 * u); };
+      let clos = false, minuterie = 0, tv = 0, vuPhase = "", lecture = null, relache = null, shVu = 1.44, vAvant = 0, fl = 0, flv = 0, vuChocs = 0;
+      let doigt = null, gauche = false, droite = false, clavier = false, cmdK = 0, xVu = null, xRef = null;
+      const pous = [];                                                                               // la magnésie qui vole
+      const nuage = (x, y, n) => { if (calme) return; for (let i = 0; i < n && pous.length < 60; i++) pous.push({ x: x + (Math.random() - 0.5) * 14, y, vx: (Math.random() - 0.5) * 50, vy: -12 - Math.random() * 30, t: 0, r: 2 + Math.random() * 3 }); };
+      /* Les commandes : appuyer et tenir pour tirer, relâcher pour passer sous la barre, puis gauche ou droite pour l'équilibre. */
+      const equilibre = () => s.phase === "releve" || s.phase === "maintien";
+      // L'équilibre se commande en glissant : la poussée suit l'écart entre le doigt et l'endroit où il s'est posé (pour la souris,
+      // l'endroit où elle se trouvait à la réception de la barre). 70 px de course donnent la poussée entière.
+      const viser = e => { xVu = xDe(e); if (equilibre()) { if (xRef === null) xRef = xVu; clavier = false; s.cmd = borne((xVu - xRef) / 70, -1, 1); } };
+      const tirer = () => { if (!clos && appuiHalt(s, duree)) { lecture = lireHalt(s, s.elan); relache = null; vib("tic"); nuage(CX - 58, ye(RHA.y0), 5); nuage(CX + 58, ye(RHA.y0), 5); } };
+      const passer = () => { if (!clos && relacheHalt(s)) { relache = s.tr; vib("tic"); } };
+      const appui = e => { e.preventDefault(); cv.focus({ preventScroll: true }); doigt = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (x) {} tirer(); if (e.pointerType !== "mouse") xRef = null; viser(e); };
+      const glisse = e => { if (e.pointerType === "mouse" || doigt === e.pointerId) viser(e); };
+      const leve = e => { if (doigt !== e.pointerId) return; doigt = null; passer(); if (e.pointerType !== "mouse" && equilibre() && !clavier) s.cmd = 0; };
+      const libre = e => !(e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(e.target && e.target.tagName || ""));
+      const TIRE = { " ": 1, Spacebar: 1, Enter: 1, ArrowUp: 1 };
+      const enfonce = e => {
+        if (!libre(e)) return;
+        if (e.key in TIRE) { e.preventDefault(); if (!e.repeat) tirer(); }
+        else if (e.key === "ArrowLeft") { e.preventDefault(); gauche = true; clavier = true; }
+        else if (e.key === "ArrowRight") { e.preventDefault(); droite = true; clavier = true; }
+      };
+      const relacheT = e => { if (e.key in TIRE) passer(); else if (e.key === "ArrowLeft") gauche = false; else if (e.key === "ArrowRight") droite = false; };
+      const perdu = () => { gauche = droite = false; passer(); };
+      const menu = e => e.preventDefault();
+      cv.addEventListener("pointerdown", appui); cv.addEventListener("pointermove", glisse); cv.addEventListener("pointerup", leve); cv.addEventListener("pointercancel", leve);
+      cv.addEventListener("contextmenu", menu); window.addEventListener("keydown", enfonce); window.addEventListener("keyup", relacheT); window.addEventListener("blur", perdu);
+      const retirer = () => {
+        cv.removeEventListener("pointerdown", appui); cv.removeEventListener("pointermove", glisse); cv.removeEventListener("pointerup", leve); cv.removeEventListener("pointercancel", leve);
+        cv.removeEventListener("contextmenu", menu); window.removeEventListener("keydown", enfonce); window.removeEventListener("keyup", relacheT); window.removeEventListener("blur", perdu);
+      };
+      // Les disques d'un côté de la barre (barre de 20 kg) : [rayon, épaisseur, couleur], du plus lourd au plus léger, comme sur un vrai plateau.
+      const DISQUES = [[25, 30, 7.5, R], [20, 30, 6.5, B], [15, 30, 5.5, Y], [10, 30, 4.5, G], [5, 15, 4.5, C], [2.5, 12, 3.5, P]];
+      const chargement = c => { const l = []; let k = (c - 20) / 2; for (const d of DISQUES) while (k >= d[0] - 0.01) { l.push(d); k -= d[0]; } return l; };
+      // Le coude ou le genou : l'articulation entre deux segments de même longueur l, du côté « cote » (1 : vers la droite de l'écran).
+      const pli = (ax, ay, bx, by, l, cote) => {
+        const dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy) || 0.001, a = Math.min(d, 2 * l - 0.01) / 2, h = Math.sqrt(Math.max(0, l * l - a * a)), ux = dx / d, uy = dy / d;
+        const x1 = ax + ux * a - uy * h, x2 = ax + ux * a + uy * h;
+        return (x1 - x2) * cote >= 0 ? [x1, ay + uy * a + ux * h] : [x2, ay + uy * a - ux * h];
+      };
+      const membre = (pts, large, coul) => { for (const [w, c] of [[large + 4.4, N], [large, coul]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke(); } };
+      // La barre : un fût d'acier qui plie sous la charge (fleche, en px aux extrémités), les disques vus par la tranche, les colliers.
+      function barre(x, y, a, fleche) {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+        for (const [w, c] of [[6.4, N], [3.2, ACIER]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-145, fleche); ctx.quadraticCurveTo(0, -fleche, 145, fleche); ctx.stroke(); }
+        const l = chargement(s.charge);
+        for (const k of [-1, 1]) {
+          ctx.save(); ctx.translate(k * 86, fleche * 0.3); ctx.rotate(k * fleche / 90);
+          trait(ctx, 1.8); ctx.fillStyle = ACIER; ctx.beginPath(); ctx.roundRect(k > 0 ? -5 : 0, -5, 5, 10, 1.5); ctx.fill(); ctx.stroke();        // la butée du manchon
+          let u = 0;
+          for (const d of l) {
+            const x0 = k > 0 ? u : -u - d[2];
+            ctx.fillStyle = d[3]; ctx.beginPath(); ctx.roundRect(x0, -d[1], d[2], d[1] * 2, 2.4); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.fillRect(x0 + 1.2, -d[1] + 4, 1.6, d[1] * 2 - 8);
+            ctx.fillStyle = "rgba(38,7,109,.2)"; ctx.fillRect(x0 + d[2] - 2.4, -d[1] + 3, 1.4, d[1] * 2 - 6);
+            u += d[2] + 0.6;
+          }
+          ctx.fillStyle = "#8C8A9E"; ctx.beginPath(); ctx.roundRect(k > 0 ? u : -u - 6, -6.5, 6, 13, 2); ctx.fill(); ctx.stroke();                  // le collier de serrage
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+      // L'athlète, de face : charlotte (on ne se refait pas), maillot au logo de l'unité, ceinture de force, genouillères.
+      // sx, sy : milieu des épaules ; hx, hy : milieu des hanches ; mains : [[x, y], [x, y]] (gauche, droite) ; mine : calme, effort, joie, dépit.
+      function athlete(sx, sy, hx, hy, mains, mine) {
+        ctx.fillStyle = "rgba(13,2,40,.2)"; ctx.beginPath(); ctx.ellipse(CX, SOL + 4, 52, 6, 0, 0, 6.3); ctx.fill();
+        for (const k of [-1, 1]) {                                                                   // les jambes : cuisse, genou tourné vers l'extérieur, mollet
+          // Vu de face, un genou qui plie avance vers nous : la cuisse raccourcit à l'écran, le genou s'écarte un peu et reste à hauteur de tibia.
+          const ax = hx + k * 13, px = CX + k * 30, flex = borne(1 - (SOL - 5 - hy) / 118, 0, 1), g = [px + k * (1 + 25 * flex), SOL - 5 - lerp(61, 50, flex)];
+          membre([g, [px, SOL - 5]], 9.5, PEAU);
+          membre([[ax, hy], g], 9.5 + 3 * flex, PEAU);
+          membre([[ax, hy], [lerp(ax, g[0], 0.6), lerp(hy, g[1], 0.6)]], 11.5 + 3 * flex, N);        // le cuissard
+          trait(ctx, 1.8); ctx.fillStyle = B; ctx.beginPath(); ctx.roundRect(g[0] - 6.5, g[1] - 5.5, 13, 11, 4.5); ctx.fill(); ctx.stroke();   // la genouillère
+          ctx.fillStyle = O; ctx.beginPath(); ctx.roundRect(px - 9 + k * 3, SOL - 9, 18, 9.5, [4, 4, 2, 2]); ctx.fill(); ctx.stroke();   // la chaussure, talon de bois
+          ctx.fillStyle = N; ctx.fillRect(px - 9 + k * 3, SOL - 2.2, 18, 2.2);
+        }
+        // Le buste : maillot, ceinture.
+        trait(ctx, 2.4); ctx.fillStyle = V;
+        ctx.beginPath(); ctx.moveTo(sx - 25, sy); ctx.quadraticCurveTo(sx, sy - 5, sx + 25, sy); ctx.lineTo(hx + 19, hy + 5); ctx.lineTo(hx - 19, hy + 5); ctx.closePath(); ctx.fill(); ctx.stroke();
+        const haut = hy - sy;
+        if (haut > 34 && logo.complete && logo.naturalWidth) ctx.drawImage(logo, sx - 9, sy + haut * 0.2, 18, 18);
+        ctx.fillStyle = Y; ctx.beginPath(); ctx.roundRect(lerp(sx, hx, 0.82) - 20.5, lerp(sy, hy, 0.82) - 4.5, 41, 10, 3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = N; ctx.fillRect(lerp(sx, hx, 0.82) - 3.5, lerp(sy, hy, 0.82) - 2.5, 7, 6);
+        // La tête.
+        const tx = sx, ty = sy - 21;
+        ctx.fillStyle = PEAU; ctx.beginPath(); ctx.roundRect(tx - 5, ty + 8, 10, 12, 3); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(tx, ty, 13.5, 0, 6.3); ctx.fill(); ctx.stroke();
+        if (mine === "effort") { ctx.fillStyle = "rgba(236,119,57,.4)"; for (const k of [-1, 1]) { ctx.beginPath(); ctx.arc(tx + k * 7.5, ty + 3.5, 3.6, 0, 6.3); ctx.fill(); } }
+        ctx.fillStyle = B; ctx.beginPath(); ctx.arc(tx, ty, 13.5, Math.PI * 1.04, Math.PI * 1.96); ctx.quadraticCurveTo(tx, ty - 9, tx - 13.3, ty - 1.6); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = N; trait(ctx, 1.8);
+        if (mine === "effort") { for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(tx + k * 2.6, ty - 1.2); ctx.lineTo(tx + k * 7.6, ty - 3); ctx.stroke(); } ctx.beginPath(); ctx.roundRect(tx - 4, ty + 4.6, 8, 4.4, 1.6); ctx.fill(); }
+        else {
+          for (const k of [-1, 1]) { ctx.beginPath(); ctx.arc(tx + k * 5, ty - 1, 1.7, 0, 6.3); ctx.fill(); }
+          ctx.beginPath();
+          if (mine === "joie") ctx.arc(tx, ty + 3.6, 5, 0.15 * Math.PI, 0.85 * Math.PI); else if (mine === "depit") ctx.arc(tx, ty + 9.4, 4, 1.2 * Math.PI, 1.8 * Math.PI); else { ctx.moveTo(tx - 3, ty + 6); ctx.lineTo(tx + 3, ty + 6); }
+          ctx.stroke();
+        }
+        // Les bras : épaule, coude tourné vers l'extérieur, main.
+        for (const k of [-1, 1]) { const ax = sx + k * 24, m = mains[k < 0 ? 0 : 1]; membre([[ax, sy + 3], pli(ax, sy + 3, m[0], m[1], 42, k), m], 7, PEAU); }
+      }
+      const main = m => { trait(ctx, 2); ctx.fillStyle = "#FBF3E4"; ctx.beginPath(); ctx.arc(m[0], m[1], 5.6, 0, 6.3); ctx.fill(); ctx.stroke(); };   // la main, blanche de magnésie
+      // Le public, tiré une fois pour toutes : cinq rangs de collègues dans les gradins, dont certains ont gardé leur charlotte.
+      const PUBLIC = (() => {
+        let a = 77; const h = () => { a = (a * 1103515245 + 12345) & 0x7fffffff; return a / 0x7fffffff; };
+        const T = ["#5B4A9C", "#7A63C9", "#3E9B76", "#C96A3A", "#B98FB0", "#6FA3C4", "#C9B657", "#8C8A9E", "#D8402B", "#E9E3F5"], PE = ["#F3D2B3", "#E2B48F", "#C8946B", "#8E5F42", "#F6DFC8"], l = [];
+        for (let r = 0; r < 5; r++) for (let i = 0; i < 16; i++) l.push({ x: -6 + i * 24.6 + (r % 2 ? 12 : 0) + (h() - 0.5) * 6, y: 276 + r * 23 + (h() - 0.5) * 4, c: T[Math.floor(h() * T.length)], p: PE[Math.floor(h() * PE.length)], ch: h() < 0.3, ph: h() * 6.3, r });
+        return l;
+      })();
+      // Le décor : un gymnase un soir de décembre. Verrière sur la neige, guirlande de fanions, gradins pleins, banderoles, plateau de bois.
+      function decor() {
+        const mur = ctx.createLinearGradient(0, 39, 0, 260); mur.addColorStop(0, "#160742"); mur.addColorStop(1, "#2D1878");
+        ctx.fillStyle = mur; ctx.fillRect(0, 0, W, 262);
+        // La verrière : six hautes fenêtres, la nuit et la neige derrière.
+        for (let i = 0; i < 6; i++) {
+          const x = 7 + i * 58.6;
+          const ciel = ctx.createLinearGradient(0, 132, 0, 240); ciel.addColorStop(0, "#2B4480"); ciel.addColorStop(1, "#5C7FC0");
+          ctx.fillStyle = ciel; ctx.beginPath(); ctx.roundRect(x, 132, 51, 110, [14, 14, 0, 0]); ctx.fill();
+          ctx.save(); ctx.clip(); ctx.fillStyle = "rgba(255,255,255,.8)";
+          for (let n = 0; n < 5; n++) { const u = (i * 5 + n) * 0.618 % 1, v = ((i * 3 + n * 7) * 0.377 + (calme ? 0 : tv * (0.05 + 0.03 * (n % 3)))) % 1; ctx.beginPath(); ctx.arc(x + 4 + u * 43 + (calme ? 0 : Math.sin(tv * 0.8 + n + i) * 3), 132 + v * 112, 1 + n % 2 * 0.6, 0, 6.3); ctx.fill(); }
+          ctx.fillStyle = "#E9EEF8"; ctx.beginPath(); ctx.ellipse(x + 25, 244, 30, 5 + i % 2 * 2, 0, 0, 6.3); ctx.fill();          // la neige sur l'appui
+          ctx.restore();
+          ctx.strokeStyle = "#160742"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x + 25.5, 132); ctx.lineTo(x + 25.5, 242); ctx.moveTo(x, 186); ctx.lineTo(x + 51, 186); ctx.stroke();
+          ctx.lineWidth = 2; ctx.strokeStyle = "#3D2A8C"; ctx.beginPath(); ctx.roundRect(x, 132, 51, 110, [14, 14, 0, 0]); ctx.stroke();
+        }
+        // Les rampes de projecteurs et leur faisceau sur le plateau.
+        for (const k of [-1, 1]) {
+          const x = CX + k * 142;
+          ctx.fillStyle = "rgba(255,251,242,.05)"; ctx.beginPath(); ctx.moveTo(x - 20, 86); ctx.lineTo(x + 20, 86); ctx.lineTo(CX + k * 20 + 95, SOL + 10); ctx.lineTo(CX + k * 20 - 95, SOL + 10); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = NUIT; ctx.beginPath(); ctx.roundRect(x - 24, 72, 48, 14, 5); ctx.fill();
+          ctx.fillStyle = "#FFF6D0"; for (const u of [-13, 0, 13]) { ctx.beginPath(); ctx.arc(x + u, 79, 3.8, 0, 6.3); ctx.fill(); }
+        }
+        // La guirlande de fanions.
+        ctx.strokeStyle = "rgba(255,251,242,.6)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, 44); ctx.quadraticCurveTo(90, 60, 180, 47); ctx.quadraticCurveTo(270, 60, 360, 44); ctx.stroke();
+        const F = [Y, O, P, V, B, G];
+        for (let i = 0; i < 14; i++) { const x = 13 + i * 25.7, y = 45.5 + Math.sin((x % 180) / 180 * Math.PI) * 7; ctx.fillStyle = F[i % 6]; ctx.beginPath(); ctx.moveTo(x - 6.5, y); ctx.lineTo(x + 6.5, y); ctx.lineTo(x, y + 13); ctx.closePath(); ctx.fill(); }
+        // Les gradins et le public. Après une barre validée, tout le monde se lève.
+        ctx.fillStyle = "#1B0A52"; ctx.fillRect(0, 258, W, SOL - 258);
+        const fete = s.phase === "bon" && !calme ? Math.min(1, s.tp * 4) : 0;
+        for (const q of PUBLIC) {
+          const y = q.y - (fete ? Math.abs(Math.sin(tv * 9 + q.ph)) * 5 * fete : 0);
+          if (q.r && q.x < -4) continue;
+          ctx.fillStyle = q.c; ctx.beginPath(); ctx.roundRect(q.x - 9.5, y + 6, 19, 26, [7, 7, 0, 0]); ctx.fill();
+          if (fete) { ctx.strokeStyle = q.c; ctx.lineWidth = 3.6; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(q.x - 8, y + 10); ctx.lineTo(q.x - 12, y - 6); ctx.moveTo(q.x + 8, y + 10); ctx.lineTo(q.x + 12, y - 6); ctx.stroke(); }
+          ctx.fillStyle = q.p; ctx.beginPath(); ctx.arc(q.x, y, 7.2, 0, 6.3); ctx.fill();
+          ctx.fillStyle = q.ch ? B : "#2A1A55"; ctx.beginPath(); ctx.arc(q.x, y - 0.6, 7.4, Math.PI * 1.02, Math.PI * 1.98); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "rgba(13,2,40," + (0.5 - q.r * 0.07) + ")"; ctx.beginPath(); ctx.roundRect(q.x - 10, y - 8.5, 20, 41, 7); ctx.fill();          // les rangs du fond dans la pénombre
+        }
+        // La main courante et ses banderoles : la devise du plateau.
+        ctx.fillStyle = NUIT; ctx.fillRect(0, 386, W, 30);
+        const BAND = [[4, 112, C, "LA DOSE", O], [124, 112, Y, "LE GESTE", N], [244, 112, B, "LE SCELLÉ", N]];
+        for (const [x, l, fond, t, coul] of BAND) { ctx.fillStyle = fond; ctx.beginPath(); ctx.roundRect(x, 390, l, 21, 3); ctx.fill(); texte(ctx, t, x + l / 2, 401, 10.5, coul); }
+        if (logo.complete && logo.naturalWidth) for (const x of [120, 240]) { ctx.fillStyle = C; ctx.beginPath(); ctx.arc(x, 400.5, 12, 0, 6.3); ctx.fill(); ctx.drawImage(logo, x - 11, 389.5, 22, 22); }
+        // Le sol du gymnase et le plateau : bois clair au centre, caoutchouc sombre là où retombent les disques.
+        const sol = ctx.createLinearGradient(0, SOL - 14, 0, HA_H); sol.addColorStop(0, "#B9AEDA"); sol.addColorStop(1, "#DAD3EC");
+        ctx.fillStyle = sol; ctx.fillRect(0, SOL - 14, W, HA_H - SOL + 14);
+        trait(ctx, 2); ctx.beginPath(); ctx.moveTo(0, SOL - 14); ctx.lineTo(W, SOL - 14); ctx.stroke();
+        const poly = (c, ...p) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]); ctx.closePath(); ctx.fill(); ctx.stroke(); };
+        poly("#4A3A86", 26, SOL - 9, 334, SOL - 9, 356, SOL + 13, 4, SOL + 13);
+        poly(BOIS, 104, SOL - 9, 256, SOL - 9, 266, SOL + 13, 94, SOL + 13);
+        ctx.strokeStyle = "rgba(38,7,109,.2)"; ctx.lineWidth = 1; ctx.beginPath(); for (const u of [0.25, 0.5, 0.75]) { ctx.moveTo(104 + 152 * u, SOL - 9); ctx.lineTo(94 + 172 * u, SOL + 13); } ctx.stroke();
+        trait(ctx, 2); ctx.fillStyle = "#2C1D66"; ctx.beginPath(); ctx.rect(4, SOL + 13, 352, 6); ctx.fill(); ctx.stroke();
+        // La toise : hauteur de la barre, le trait de l'extension complète, la hauteur de réception.
+        ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(4, ye(1.62), 17, 1.62 * PX - 10, 4); ctx.fill(); trait(ctx, 1.8); ctx.stroke();
+        ctx.fillStyle = "rgba(38,7,109,.5)"; for (let m = 1; m <= 7; m++) ctx.fillRect(5, ye(m * 0.2) - 0.6, m % 5 ? 5 : 9, 1.2);
+        texte(ctx, "1 m", 15, ye(1) - 5, 5.6, "rgba(38,7,109,.7)");
+        ctx.fillStyle = "#C9A227"; ctx.fillRect(5, ye(RHA.yext) - 1.5, 15, 3);
+        if (s.phase === "prise" || s.phase === "tirage" || s.phase === "passage") { ctx.fillStyle = O; trait(ctx, 1.4); ctx.beginPath(); ctx.moveTo(22, ye(s.y)); ctx.lineTo(31, ye(s.y) - 5); ctx.lineTo(31, ye(s.y) + 5); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      }
+      // Le tableau lumineux : le numéro du lot (l'essai), la charge, les trois voyants (la dose, le geste, le scellé).
+      function tableau() {
+        trait(ctx, 2.4); ctx.fillStyle = NUIT; ctx.beginPath(); ctx.roundRect(72, 64, 216, 52, 9); ctx.fill(); ctx.stroke();
+        texte(ctx, "LOT N° " + (s.essai < 10 ? "0" : "") + s.essai, 84, 77, 9, "rgba(255,251,242,.75)", "left");
+        texte(ctx, s.charge + " kg", 84, 98, 23, Y, "left");
+        const ph = s.phase, v = s.voyants, NOMS = ["DOSE", "GESTE", "SCELLÉ"];
+        for (let i = 0; i < 3; i++) {
+          const x = 196 + i * 33, y = 85;
+          let c = "#3A2F63";
+          // Chaque voyant s'allume dès que son verdict est connu : blanc si le critère est rempli, orange sinon ; rouge, essai refusé.
+          const geste = ph === "tirage" || ph === "passage" || equilibre();
+          if (ph === "bon" && v) c = v[i] ? "#FFFFFF" : O; else if (ph === "rate") c = R;
+          else if (geste && i === 0) c = s.elan >= RHA.blancs[0] ? "#FFFFFF" : O;
+          else if (equilibre() && i === 1) c = s.passage >= RHA.blancs[1] ? "#FFFFFF" : O;
+          if (c !== "#3A2F63") { ctx.fillStyle = c === R ? "rgba(216,64,43,.3)" : c === O ? "rgba(236,119,57,.25)" : "rgba(255,255,255,.25)"; ctx.beginPath(); ctx.arc(x, y, 13.5, 0, 6.3); ctx.fill(); }
+          ctx.fillStyle = c; ctx.strokeStyle = "rgba(255,251,242,.55)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 9.5, 0, 6.3); ctx.fill(); ctx.stroke();
+          if (ph === "maintien" && i === 2 && s.tenu > 0) { ctx.strokeStyle = Y; ctx.lineWidth = 3.4; ctx.lineCap = "butt"; ctx.beginPath(); ctx.arc(x, y, 9.5, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.min(1, s.tenu / RHA.tenue)); ctx.stroke(); }
+          texte(ctx, NOMS[i], x, 105, 6.4, "rgba(255,251,242,.75)");
+        }
+      }
+      // Le pupitre, en bas : la consigne du moment et son instrument (seringue d'élan, réglette du tirage, niveau à bulle).
+      const X0 = 62, X1 = 300, YG = 482;
+      const MOTIFS = { tot: "Passage trop tôt : la barre n'était pas assez haute.", bas: "Passage trop tard : la barre était déjà retombée.", ecrase: "Passage trop tard : la barre vous a écrasé.", tard: "Barre tenue trop longtemps : relâchez pour passer dessous.", lourd: "Barre trop lourde pour cet élan : soignez la dose.", perdu: "Équilibre perdu : corrigez plus tôt, par petites touches." };
+      function pupitre() {
+        trait(ctx, 2.4); ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(6, 453, 348, 43, 10); ctx.fill();
+        const ph = s.phase, ligne = (t, coul) => texte(ctx, t, 180, 464.5, 10.6, coul || C);
+        const tube = coul => { ctx.fillStyle = coul || "rgba(255,251,242,.16)"; ctx.beginPath(); ctx.roundRect(X0, YG - 7, X1 - X0, 14, 7); ctx.fill(); ctx.strokeStyle = "rgba(255,251,242,.7)"; ctx.lineWidth = 1.5; ctx.stroke(); };
+        const zone = (a, b, coul) => { ctx.fillStyle = coul; ctx.beginPath(); ctx.roundRect(lerp(X0, X1, borne(a, 0, 1)), YG - 6, Math.max(2, (borne(b, 0, 1) - borne(a, 0, 1)) * (X1 - X0)), 12, 3); ctx.fill(); };
+        if (ph === "entree") {
+          ligne(s.essai === 1 ? "Première barre : " + s.charge + " kg" : "Barre suivante : " + s.charge + " kg" + (s.record ? " · record " + s.record + " kg" : ""), Y);
+          texte(ctx, "L'athlète se place, les mains dans la magnésie…", 180, YG, 10, "rgba(255,251,242,.8)");
+        } else if (ph === "prise") {
+          ligne(tactile ? "Dosez l'élan : appuyez et tenez dans le vert" : "Dosez l'élan : maintenez Espace ou le clic dans le vert");
+          // La seringue : le piston va et vient, la zone verte est la bonne dose.
+          tube(); const d = RHA.large * (1 - RHA.blancs[0]); zone(RHA.cible - d, RHA.cible + d, "rgba(62,155,118,.9)");
+          ctx.fillStyle = O; ctx.beginPath(); ctx.roundRect(X0 + 2, YG - 3.5, Math.max(1, s.jauge * (X1 - X0) - 4), 7, 3); ctx.fill();
+          const x = lerp(X0, X1, s.jauge); ctx.fillStyle = C; trait(ctx, 1.6); ctx.beginPath(); ctx.roundRect(x - 3.5, YG - 10, 7, 20, 2.5); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = C; ctx.fillRect(X1, YG - 2.5, 9, 5); ctx.fillRect(X1 + 9, YG - 0.8, 14, 1.6);             // l'embout et l'aiguille
+          texte(ctx, "DOSE", 34, YG + 0.5, 9, Y);
+          for (let i = 1; i < 10; i++) { ctx.fillStyle = "rgba(255,251,242,.45)"; ctx.fillRect(lerp(X0, X1, i / 10) - 0.5, YG + 7, 1, i % 5 ? 3 : 5); }
+        } else if (ph === "tirage" || ph === "passage") {
+          const L = lecture || {}, T = (L.a || L.ext || 1.2) + 0.3, tp = ph === "tirage" ? s.tp : relache;
+          ligne(ph === "passage" ? "Passage sous la barre : " + Math.round(s.passage * 100) + " %" : L.de == null ? "Tirez… cette barre demande plus d'élan !" : "Tirez… et relâchez dans le vert, au trait doré", ph === "passage" ? Y : C);
+          tube(); if (L.de != null) zone(L.de / T, L.a / T, "rgba(62,155,118,.9)");
+          if (L.ext != null) { ctx.fillStyle = Y; ctx.fillRect(lerp(X0, X1, L.ext / T) - 1.5, YG - 9, 3, 18); }
+          const x = lerp(X0, X1, borne(tp / T, 0, 1)); ctx.fillStyle = ph === "passage" ? Y : C; trait(ctx, 1.6); ctx.beginPath(); ctx.roundRect(x - 3.5, YG - 10, 7, 20, 2.5); ctx.fill(); ctx.stroke();
+          texte(ctx, "GESTE", 34, YG + 0.5, 9, Y);
+        } else if (ph === "releve" || ph === "maintien") {
+          ligne(ph === "maintien" ? "Tenez la barre immobile : " + Math.round(Math.min(1, s.tenu / RHA.tenue) * 100) + " %" : tactile ? "Équilibre : glissez le doigt, ramenez la bulle au centre" : "Équilibre : souris ou flèches, ramenez la bulle au centre", ph === "maintien" ? Y : C);
+          // Le niveau à bulle : au centre, la zone où la barre est tenue pour immobile.
+          tube("rgba(207,232,221,.25)"); zone(0.5 - RHA.xok / 2, 0.5 + RHA.xok / 2, "rgba(62,155,118,.75)");
+          const x = lerp(X0, X1, 0.5 + borne(s.x, -1, 1) / 2), alerte = Math.abs(s.x) > 0.6;
+          ctx.fillStyle = alerte ? O : C; trait(ctx, 1.8); ctx.beginPath(); ctx.arc(x, YG, 7.5, 0, 6.3); ctx.fill(); ctx.stroke();
+          // Les flèches : de quel côté pousser ; la petite marque : la poussée du joueur.
+          const pousse = Math.abs(s.x) > RHA.xok * 0.6 ? -Math.sign(s.x) : 0;
+          for (const k of [-1, 1]) { const fx = k < 0 ? 34 : 326, vif = pousse === k && (calme || Math.floor(tv * 5) % 2 === 0); ctx.fillStyle = vif ? Y : "rgba(255,251,242,.3)"; ctx.beginPath(); ctx.moveTo(fx + k * 11, YG); ctx.lineTo(fx - k * 6, YG - 9); ctx.lineTo(fx - k * 6, YG + 9); ctx.closePath(); ctx.fill(); }
+          ctx.fillStyle = Y; ctx.beginPath(); const cxm = lerp(X0, X1, 0.5 + borne(s.cmd, -1, 1) * 0.46); ctx.moveTo(cxm, YG + 8); ctx.lineTo(cxm - 4.5, YG + 13.5); ctx.lineTo(cxm + 4.5, YG + 13.5); ctx.closePath(); ctx.fill();
+        } else if (ph === "bon") {
+          const n = s.voyants.filter(Boolean).length;
+          ligne((n === 3 ? "Mouvement parfait, lot libéré : +" : "Bon ! Lot libéré : +") + s.gain + " points", Y);
+          texte(ctx, s.charge >= RHA.plein ? "Barre pleine : on la garde !" : n + (n > 1 ? " voyants blancs sur 3" : " voyant blanc sur 3") + " : barre suivante +" + s.ajout + " kg", 180, YG, 10.6, C);
+        } else if (ph === "rate") {
+          ligne("Essai refusé" + (s.ajout < 0 ? " deux fois : on allège de " + -s.ajout + " kg" : " : même barre au prochain lot"), "#FFB59E");
+          texte(ctx, MOTIFS[s.motif] || "", 180, YG, 9.6, C);
+        }
+      }
+      function dessiner(dt) {
+        tv += dt;
+        const ph = s.phase, tau = RHA.tau / RHA.ralenti;
+        // Vibrations et poussière : une fois par changement de phase.
+        if (ph !== vuPhase) {
+          if (ph === "releve") { xRef = doigt === null ? xVu : null; vib("coup"); flv += s.charge * 0.9; nuage(CX - 31, SOL, 4); nuage(CX + 31, SOL, 4); }
+          else if (ph === "bon") vib(s.voyants.every(Boolean) ? "bravo" : "ok"); else if (ph === "rate") vib("rate");
+          vuPhase = ph;
+        }
+        // La barre qui touche le plateau.
+        if (s.chocs !== vuChocs) { if (s.chocs === vuChocs + 1) { vib("boum"); nuage(CX - 110, SOL, 6); nuage(CX + 110, SOL, 6); } vuChocs = s.chocs; }
+        // La flèche de la barre : elle plie sous la charge, un peu plus quand on l'arrache du sol, et vibre à la réception.
+        const acc = ph === "tirage" || ph === "passage" ? borne((s.v - vAvant) / Math.max(dt, 0.004) / RHA.ralenti, -12, 24) : 0; vAvant = s.v;
+        const tenue = ph === "tirage" || ph === "passage" || ph === "releve" || ph === "maintien" || ph === "bon" && s.tp < 0.45, repos = tenue ? s.charge / 200 * (2.2 + Math.max(0, acc) * 0.22) : 0;
+        if (calme) { fl = repos; flv = 0; } else { flv += (-150 * (fl - repos) - 11 * flv) * dt; fl = borne(fl + flv * dt, -9, 12); }
+        decor(); tableau();
+        // La pose de l'athlète selon le moment du geste.
+        let sh, prise = 1, libres = "bas", mine = "calme";
+        if (ph === "entree") { const u = doux((s.tp - 0.25) / (RHA.entree - 0.3)); sh = lerp(1.44, RHA.y0 + DZ, u); prise = doux((u - 0.55) / 0.4); }
+        else if (ph === "prise") sh = RHA.y0 + DZ + (calme ? 0 : Math.sin(tv * 3.2) * 0.008);
+        else if (ph === "tirage") { sh = Math.min(s.y + DZ, 1.44 + 0.07 * borne((s.y - 0.85) / 0.2, 0, 1)); mine = "effort"; }
+        else if (ph === "passage") { sh = lerp(shVu, Math.max(0.62, s.y - DZ), doux(s.tp / tau) * 0.5 + 0.12); mine = "effort"; }
+        else if (ph === "releve" || ph === "maintien") { sh = s.y - DZ; mine = "effort"; }
+        else if (ph === "bon") { if (s.tp < 0.45) { sh = RHA.haut - DZ; mine = "joie"; } else { sh = lerp(shVu, 1.44, 0.2); prise = 0; libres = "haut"; mine = "joie"; } }
+        else { sh = lerp(shVu, 1.44, Math.min(1, 7 * dt)); prise = 0; mine = "depit"; }
+        shVu = sh;
+        const hh = borne(sh - 0.52, 0.4, 0.99), penche = equilibre() ? s.x : 0, tremble = !calme && equilibre() ? Math.sin(tv * 47) * (0.4 + Math.abs(s.x)) * s.charge / 160 : 0;
+        const sx = CX + penche * 8 + tremble, sy = ye(sh), hx = CX + penche * 3, hy = ye(hh);
+        const bx = CX + penche * 13 + tremble, by = ye(s.y), ba = penche * 0.1;
+        const mains = [-1, 1].map(k => {
+          const tx = bx + k * 58 * Math.cos(ba), ty = by + k * 58 * Math.sin(ba) - fl * 0.25;
+          const lx = sx + k * (libres === "haut" ? 46 : 33), ly = sy + (libres === "haut" ? -66 : 76);
+          return [lerp(lx, tx, prise), lerp(ly, ty, prise)];
+        });
+        athlete(sx, sy, hx, hy, mains, mine);
+        barre(bx, by, ba, fl);
+        if (prise > 0.9) mains.forEach(main);
+        // La magnésie.
+        for (let i = pous.length - 1; i >= 0; i--) { const q = pous[i]; q.t += dt; if (q.t > 0.7) { pous.splice(i, 1); continue; } q.x += q.vx * dt; q.y += q.vy * dt; ctx.fillStyle = "rgba(255,255,255," + (0.75 * (1 - q.t / 0.7)) + ")"; ctx.beginPath(); ctx.arc(q.x, q.y, q.r + q.t * 6, 0, 6.3); ctx.fill(); }
+        // Les annonces : la barre chargée, l'extension, le verdict.
+        const pastille = (t, y, px, fond, coul, k) => { ctx.save(); ctx.translate(180, y); ctx.scale(k || 1, k || 1); ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(t).width + 30; ctx.fillStyle = fond; ctx.beginPath(); ctx.roundRect(-l / 2, -px * 0.85, l, px * 1.7, px * 0.85); ctx.fill(); texte(ctx, t, 0, 1, px, coul); ctx.restore(); };
+        if (!clos) {
+          if (ph === "entree" && s.tp < 0.85) pastille((s.essai === 1 ? "Première barre : " : "Barre à ") + s.charge + " kg", 134, 14, "rgba(255,251,242,.95)", N);
+          else if (ph === "tirage" && s.text !== null) pastille("Extension !", 134, 14, "rgba(236,213,103,.95)", N, calme ? 1 : 1 + Math.max(0, 0.12 - (s.tp - s.text)) * 2);
+          else if (ph === "bon") pastille(s.voyants.every(Boolean) ? "Parfait ! +" + s.gain : "Bon ! +" + s.gain, 134, 16.5, G, C, calme ? 1 : 1 + Math.max(0, 0.18 - s.tp) * 1.6);
+          else if (ph === "rate" && s.tp < 1.1) pastille("Essai refusé", 134, 16, R, C);
+          else if (ph === "maintien" && s.t >= duree) pastille("Dernière barre : tenez bon !", 134, 12.5, "rgba(255,251,242,.95)", N);
+        }
+        pupitre();
+        const note = noteHalterophilie(s);
+        bandeau(ctx, s.points + " pts · " + s.valides + (s.valides > 1 ? " barres · " : " barre · ") + note + "/10", duree - s.t, duree);
+        if (clos) { ctx.fillStyle = "rgba(38,7,109,.92)"; ctx.beginPath(); ctx.roundRect(40, 190, 280, 110, 18); ctx.fill(); texte(ctx, note + " / 10", 180, 230, 40, Y); texte(ctx, s.points + (s.points > 1 ? " points" : " point") + (s.record ? " · record " + s.record + " kg" : ""), 180, 272, 16, C); }
+      }
+      const arret = boucle(dt => {
+        if (!clos) {
+          // Au clavier, la poussée monte progressivement : une touche brève donne une petite correction.
+          if (clavier) { const but = (droite ? 1 : 0) - (gauche ? 1 : 0); cmdK += borne(but - cmdK, -9 * dt, 9 * dt); if (equilibre()) s.cmd = cmdK; }
+          if (!equilibre()) cmdK = 0;
+          pasHalterophilie(s, dt, duree);
+          if (s.fini) {
+            clos = true;
+            const n = noteHalterophilie(s), brut = brutHalterophilie(s), pl = (q, un, des) => q + " " + (q > 1 ? des : un);
+            const bilan = pl(s.valides, "barre validée", "barres validées") + " sur " + pl(s.tentes, "essai", "essais") + (s.record ? ", record à " + s.record + " kg" : "") + ", dont " + pl(s.parfaits, "mouvement parfait", "mouvements parfaits") + " (trois voyants blancs) : " + pl(brut, "point", "points") + ", soit " + n + " sur 10 (chaque barre validée rapporte sa charge en points, jusqu'à moitié plus selon l'élan, le passage et l'équilibre ; barème progressif, 10 sur 10 à partir de " + RHA.seuils[9] + " points).";
+            // Les quatre chiffres du tableau final : points, record, barres validées sur essais, mouvements parfaits.
+            const chiffres = [[brut, brut > 1 ? "points" : "point"], [s.record + " kg", "record"], [s.valides + "/" + s.tentes, s.valides > 1 ? "barres validées" : "barre validée"], [s.parfaits, s.parfaits > 1 ? "mouvements parfaits" : "mouvement parfait"]];
+            minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin(n, bilan, brut, chiffres); }, 1300);
+          }
+        }
+        dessiner(dt);
+      });
+      cv.focus({ preventScroll: true });
+      return () => { clearTimeout(minuterie); arret(); liberer(); retirer(); };
+    };
+    api.halterophilie = halterophilie;
+    Object.assign(api._coeur, { REGL_HALTEROPHILIE: RHA, HA: { PAS: HA_PAS }, creerHalterophilie, pasHalterophilie, appuiHalt, relacheHalt, lireHalt, noteHalterophilie, brutHalterophilie, jaugeHalt, elanHalt, periodeHalt, profilHalt, instabiliteHalt, ajoutHalt });
+  }
+  /* ----- Fin [halterophilie] ----- */
+
   /* ----- Tableau final commun ----- */
   // À la fin de chaque jeu, avant de rendre la main : la note en grand au cœur du logo de l'unité, et les chiffres de la partie.
   // Le jeu appelle onFin(note, bilan, brut, chiffres) comme avant ; le tableau s'affiche par-dessus, puis onFin est transmis.
