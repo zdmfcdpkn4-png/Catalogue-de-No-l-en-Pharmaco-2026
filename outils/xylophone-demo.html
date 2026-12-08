@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Xylophone : démonstration</title>
+<!-- Page de démonstration du lecteur xylophone.js, servie par outils/essai-xylophone.js (option « servir »).
+     Gammes, arpèges et une ritournelle inventée pour l'occasion : aucun air du concours ici, jamais. -->
+<style>
+@font-face{font-family:"Bricolage Grotesque";font-weight:600;font-display:swap;src:url(../fonts/bricolage-grotesque-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Bricolage Grotesque";font-weight:800;font-display:swap;src:url(../fonts/bricolage-grotesque-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-weight:600;font-display:swap;src:url(../fonts/ibm-plex-mono-latin-600-normal.woff2) format("woff2")}
+:root{--bg:#EC7739;--line:#26076D;--shadow:#26076D;--surface:#FFFBF2;--on-surface:#26076D;--muted:#4E3D7C;--foil-a:#F4F2F8;--pressed:#26076D;--pressed-on:#ECD567;--focus:#26076D;--mu:#ECD567;--or:#EC7739;
+--display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;padding:12px;background:var(--bg);color:var(--on-surface);font:600 16px/1.45 var(--display)}
+main{max-width:640px;margin:0 auto}
+h1{margin:0 0 8px;font:800 1.3rem/1.2 var(--display);color:#FFFBF2}
+.carte{padding:14px;background:var(--surface);border:2.5px solid var(--line);border-radius:16px;box-shadow:4px 4px 0 var(--shadow)}
+.choix{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.choix button{min-height:40px;padding:6px 12px;font:800 .85rem/1.1 var(--display);color:var(--on-surface);background:var(--foil-a);border:2px solid var(--line);border-radius:10px;cursor:pointer}
+.choix button[aria-pressed="true"]{background:var(--pressed);color:var(--pressed-on)}
+label{display:flex;align-items:center;gap:8px;font:600 .75rem/1.2 var(--mono);margin:0 0 10px}
+label input{flex:1;min-width:0}
+.eg-q{margin:6px 0 0;font:800 1.1rem/1.25 var(--display)}
+.eg-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0 0}
+.eg-opt{display:flex;align-items:center;gap:10px;min-width:0;min-height:50px;margin:0;padding:8px 12px;text-align:left;font:700 .98rem/1.25 var(--display);color:var(--on-surface);background:#fff;border:2.5px solid var(--line);border-radius:12px}
+.eg-opt i{display:grid;place-items:center;flex:0 0 auto;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:var(--foil-a);font:800 .85rem/1 var(--display);font-style:normal}
+#journal{margin:10px 0 0;font:600 .72rem/1.4 var(--mono);color:#FFFBF2;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<main>
+<h1>Xylophone : démonstration</h1>
+<div class="carte">
+  <div class="choix" id="choix"></div>
+  <label>Tempo <input type="range" id="tempo" min="60" max="200" value="120"> <span id="tv">120</span></label>
+  <p class="eg-q">Quel est cet air ? (exemple de mise en page)</p>
+  <div id="scene"></div>
+  <div class="eg-opts"><button class="eg-opt"><i>A</i><span>Flacon témoin</span></button><button class="eg-opt"><i>B</i><span>Flacon placebo</span></button><button class="eg-opt"><i>C</i><span>Flacon d'essai</span></button><button class="eg-opt"><i>D</i><span>Flacon de réserve</span></button></div>
+</div>
+<p id="journal"></p>
+</main>
+<script src="../vibre.js"></script>
+<script src="../xylophone.js"></script>
+<script>
+// Démonstrations : gammes, arpèges, et une ritournelle composée pour cette page (elle ne cite aucun air connu).
+const gamme = (d, pas, duree) => { const L = []; let m = d; pas.forEach(p => { L.push([m, duree]); m += p; }); return L; };
+const MAJ = [2, 2, 1, 2, 2, 2, 1, 0];
+const AIRS = {
+  "Gamme": gamme(72, MAJ, 1),
+  "Gamme rapide": gamme(72, MAJ, .5).concat(gamme(84, MAJ.map(x => -x).reverse().slice(1).concat(0), .5)),
+  "Arpèges": [[60, .5], [64, .5], [67, .5], [72, .5], [76, .5], [79, .5], [84, 1], [null, .5], [84, .5], [79, .5], [76, .5], [72, .5], [67, .5], [64, .5], [60, 2]],
+  "Étendue": Array.from({ length: 21 }, (_, i) => [48 + i * 3, .5]),
+  "Chromatique": Array.from({ length: 25 }, (_, i) => [72 + i, .25]),
+  "Ritournelle": [[74, 1], [77, .5], [81, .5], [79, 1.5], [null, .5], [84, .5], [83, .5], [79, .5], [76, .5], [74, 1], [70, .5], [72, .5], [69, 1], [null, .5], [81, .25], [81, .25], [77, .5], [74, 2]],
+};
+const P = new URLSearchParams(location.search);
+const scene = document.getElementById("scene"), choix = document.getElementById("choix"), tempo = document.getElementById("tempo"), journal = document.getElementById("journal");
+let x = null, nom = P.get("air") || "Gamme";
+window.__fins = [];
+function monter() {
+  if (x) x.demonter();
+  const r = P.get("relectures");
+  x = window.__x = PharmacoXylophone.monter(scene, { notes: AIRS[nom], tempo: Number(tempo.value), relectures: r === null ? undefined : Number(r),
+    onFin: e => { window.__fins.push(e); journal.textContent = "Fin de la lecture " + e.lecture + ", réécoutes restantes : " + e.restantes; } });
+  choix.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.textContent === nom)));
+  journal.textContent = "";
+}
+Object.keys(AIRS).forEach(n => { const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.addEventListener("click", () => { nom = n; PharmacoXylophone.eveil(); monter(); x.jouer(); }); choix.appendChild(b); });
+if (P.get("tempo")) tempo.value = P.get("tempo");
+document.getElementById("tv").textContent = tempo.value;
+tempo.addEventListener("input", () => { document.getElementById("tv").textContent = tempo.value; });
+tempo.addEventListener("change", monter);
+monter();
+</script>
+</body>
+</html>

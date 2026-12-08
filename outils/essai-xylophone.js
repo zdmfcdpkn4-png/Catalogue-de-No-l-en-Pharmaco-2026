@@ -1,0 +1,210 @@
+// Banc du xylophone du blind test (xylophone.js) :
+//   node outils/essai-xylophone.js "$PWD" [dossier des captures]    passe les contrôles, écrit captures et extraits sonores
+//   node outils/essai-xylophone.js "$PWD" servir [port]              sert la page de démonstration (8765 par défaut)
+// Aucun serveur d'api. Le banc n'a pas d'oreille : il contrôle le graphe audio (fréquences, instants programmés sur
+// l'horloge audio), un rendu hors ligne (niveau, spectre, extinction) et la page. Le timbre se juge à l'écoute, sur la
+// page de démonstration ou sur les extraits .wav du dossier. Gammes et ritournelle inventée seulement : aucun air du concours.
+const http = require('http'), fs = require('fs'), path = require('path');
+const repo = path.resolve(process.argv[2] || '.');
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
+const server = http.createServer((req, res) => {
+  const u = new URL(req.url, 'http://x');
+  const f = path.join(repo, u.pathname === '/' ? 'outils/xylophone-demo.html' : decodeURIComponent(u.pathname));
+  if (!f.startsWith(repo) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.statusCode = 404; return res.end('404'); }
+  res.setHeader('Content-Type', TYPES[path.extname(f)] || 'application/octet-stream'); res.setHeader('Cache-Control', 'no-store'); fs.createReadStream(f).pipe(res);
+});
+if (process.argv[3] === 'servir') {
+  const port = Number(process.argv[4]) || 8765;
+  server.listen(port, '0.0.0.0', () => console.log('Démonstration du xylophone : http://localhost:' + port + '/outils/xylophone-demo.html  (Ctrl+C pour arrêter)'));
+  return;
+}
+const { chromium } = require('playwright');
+const dossier = path.resolve(process.argv[3] || 'essai-xylophone');
+fs.mkdirSync(dossier, { recursive: true });
+
+// Témoins posés avant la page : chaque oscillateur démarré (fréquence, instant programmé, instant de la programmation),
+// chaque arrêt, la séance audio d'iOS simulée, et les lames frappées.
+const TEMOIN = () => {
+  window.__osc = []; window.__stops = 0; window.__seances = [];
+  const A = window.AudioContext;
+  const d = A.prototype.createOscillator;
+  A.prototype.createOscillator = function () {
+    const o = d.call(this), c = this, s = o.start.bind(o), p = o.stop.bind(o);
+    o.start = t => { window.__osc.push({ f: o.frequency.value, t, a: c.currentTime }); return s(t); };
+    o.stop = t => { window.__stops++; return p(t); };
+    return o;
+  };
+  // Règle des navigateurs, simulée en plus strict que Safari : Chromium sans tête laisse sortir le son sans geste, et
+  // les appels du banc comptent pour lui comme des gestes. Ici un contexte créé hors d'un vrai évènement de toucher,
+  // de clic ou de clavier reste suspendu, et resume() ne répond que pendant un tel évènement, pas un instant après.
+  let geste = false;
+  ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(e => window.addEventListener(e, v => { if (!v.isTrusted) return; geste = true; setTimeout(() => { geste = false; }, 0); }, true));
+  window.AudioContext = class extends A {
+    constructor(o) { super(o); if (!geste) { this.__bloque = true; super.suspend(); } }
+    get state() { return this.__bloque ? 'suspended' : super.state; }
+    resume() { if (this.__bloque && !geste) return new Promise(() => {}); this.__bloque = false; return super.resume(); }
+  };
+  let type = 'auto';
+  Object.defineProperty(navigator, 'audioSession', { configurable: true, value: { get type() { return type; }, set type(v) { type = v; window.__seances.push(v); } } });
+  window.__lames = []; window.__mail = [];
+  // Une frappe retire puis remet la classe « on » : une seule frappe comptée par élément et par lot de mutations.
+  document.addEventListener('DOMContentLoaded', () => new MutationObserver(L => new Set(L.map(m => m.target)).forEach(n => {
+    if (!n.classList || !n.classList.contains('on')) return;
+    if (n.classList.contains('xy-l')) window.__lames.push(Array.from(n.parentNode.querySelectorAll('.xy-l')).indexOf(n));
+    if (n.classList.contains('xy-m')) window.__mail.push(n.style.getPropertyValue('--x'));
+  })).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] }));
+};
+const wav = (f32, sr) => {
+  const b = Buffer.alloc(44 + f32.length * 2);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + f32.length * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(sr, 24); b.writeUInt32LE(sr * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(f32.length * 2, 40);
+  f32.forEach((v, i) => b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32767), 44 + i * 2));
+  return b;
+};
+
+(async () => {
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const base = 'http://127.0.0.1:' + server.address().port + '/outils/xylophone-demo.html';
+  const br = await chromium.launch();
+  const res = [];
+  const ok = (c, t) => { res.push(Boolean(c)); console.log((c ? 'OK    ' : 'ÉCHEC ') + t); };
+  const ouvrir = async (opt, params) => {
+    const ctx = await br.newContext(opt); await ctx.addInitScript(TEMOIN);
+    const page = await ctx.newPage(), errs = [];
+    page.on('pageerror', e => errs.push(String(e))); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+    await page.goto(base + '?' + (params || 'tempo=200')); await page.waitForSelector('.xy'); await page.evaluate(() => document.fonts.ready);
+    return { ctx, page, errs };
+  };
+  const TEL = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+  const fins = page => page.evaluate(() => window.__fins.slice());
+  const fin = (page, n) => page.waitForFunction(k => window.__fins.length >= k, n, { timeout: 15000 });
+  const btn = page => page.evaluate(() => { const b = document.querySelector('.xy-btn'); return { t: b.textContent, d: b.disabled, go: b.classList.contains('go') }; });
+
+  /* ---------- Téléphone : montage, lecture refusée sans geste, lecture d'une gamme ---------- */
+  let { ctx, page, errs } = await ouvrir(TEL);
+  await page.evaluate(() => { window.__vib = []; window.PharmacoVibre = n => { window.__vib.push(n); return true; }; });
+  ok(await page.evaluate(() => typeof PharmacoXylophone.monter === 'function' && typeof PharmacoXylophone.eveil === 'function' && PharmacoXylophone.etendue.join() === '48,108'), 'interface : monter, eveil, étendue 48 à 108');
+  ok(await page.evaluate(() => document.querySelectorAll('.xy .xy-l').length === 8 && Boolean(document.querySelector('.xy .xy-m')) && ['jouer', 'arreter', 'demonter'].every(k => typeof window.__x[k] === 'function')), 'montage : huit lames, une mailloche, { jouer, arreter, demonter }');
+  ok(/mode silencieux/.test(await page.textContent('.xy-aide')) && await page.isVisible('.xy-aide'), 'rappel « Montez le volume et désactivez le mode silencieux » affiché');
+  ok(await page.evaluate(() => !/[A-G]\d|do|ré|mi|fa|sol/i.test(document.querySelector('.xy-inst').textContent) && document.querySelector('.xy-inst').getAttribute('aria-hidden') === 'true'), 'lames sans nom de note, dessin masqué aux lecteurs d\'écran');
+  await page.screenshot({ path: path.join(dossier, 'telephone-repos.png') });
+  const r0 = await page.evaluate(() => window.__x.jouer()); await page.waitForTimeout(600);
+  let b = await btn(page);
+  ok(r0 === true && b.go && /Écouter/.test(b.t) && !b.d && (await fins(page)).length === 0 && (await page.evaluate(() => window.__osc.length)) === 0, 'sans geste du joueur : aucun son programmé, bouton « Écouter » mis en avant');
+  await page.screenshot({ path: path.join(dossier, 'telephone-ecouter.png') });
+  const t1 = Date.now(); await page.click('.xy-btn'); await page.waitForTimeout(250);
+  b = await btn(page);
+  ok(b.d && /Écoute en cours/.test(b.t) && !b.go, 'toucher « Écouter » : la lecture part, bouton neutralisé pendant l\'écoute');
+  ok(await page.evaluate(() => window.__x.jouer()) === false, 'jouer() pendant une lecture : refusé');
+  ok(await page.evaluate(() => window.__seances.slice(-1)[0]) === 'playback', 'séance audio « playback » pendant la lecture (parade au mode silencieux de l\'iPhone)');
+  await page.waitForTimeout(700); await page.screenshot({ path: path.join(dossier, 'telephone-lecture.png') });
+  await fin(page, 1); const d1 = (Date.now() - t1) / 1000;
+  const osc = await page.evaluate(() => window.__osc.slice());
+  const GAMME = [72, 74, 76, 77, 79, 81, 83, 84], hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  // Par note : fondamentale, douzième, partiel haut, tube, soit des oscillateurs à f, 3f, 6,1f et f ; le témoin de fin en plus.
+  const fond = osc.filter((o, i) => i % 4 === 1).slice(0, 8);
+  ok(osc.length === 8 * 4 + 1 && fond.every((o, i) => Math.abs(o.f - hz(GAMME[i])) < 0.01) && osc.filter((o, i) => i % 4 === 2).slice(0, 8).every((o, i) => Math.abs(o.f - 3 * hz(GAMME[i])) < 0.05), 'graphe : huit notes, fondamentales exactes (do 4 à do 5 en MIDI 72 à 84), partiel à la douzième');
+  const pas = fond.slice(1).map((o, i) => o.t - fond[i].t);
+  ok(pas.every(p => Math.abs(p - 0.3) < 1e-9), 'horloge : notes espacées de 60/tempo à la nanoseconde près (0,3 s à 200), sur l\'horloge audio');
+  ok(osc.every(o => o.a <= fond[0].t && o.t >= o.a), 'toute la lecture est programmée d\'avance, avant la première note');
+  ok(Math.abs(d1 - (8 * 0.3 + 0.45 + 0.12)) < 0.6, 'durée de la lecture conforme (' + d1.toFixed(2) + ' s pour 2,97 s attendues, marge du banc comprise)');
+  let F = await fins(page);
+  ok(F.length === 1 && F[0].lecture === 1 && F[0].restantes === 2, 'onFin({ lecture: 1, restantes: 2 }) à la fin de la première lecture');
+  const lames = await page.evaluate(() => window.__lames.slice()), mail = await page.evaluate(() => window.__mail.slice());
+  ok(lames.length === 8 && lames.every((l, i) => !i || l >= lames[i - 1]) && lames[0] < lames[7] && new Set(mail).size > 3, 'dessin : une lame frappée par note, de gauche à droite pour une gamme montante, la mailloche se déplace (lames ' + lames.join(' ') + ')');
+  ok(await page.evaluate(() => window.__seances.slice(-1)[0]) === 'auto', 'séance audio rendue (« auto ») à la fin de la lecture');
+  ok(await page.evaluate(() => window.__vib.join()) === 'tic', 'vibration : un seul « tic », au lancement');
+
+  /* ---------- Réécoutes ---------- */
+  b = await btn(page); ok(b.t === 'Réécouter (2)' && !b.d, 'bouton « Réécouter (2) » après la première lecture');
+  await page.click('.xy-btn'); await fin(page, 2); F = await fins(page); b = await btn(page);
+  ok(F[1].lecture === 2 && F[1].restantes === 1 && b.t === 'Réécouter (1)', 'première réécoute décomptée : il en reste 1');
+  await page.click('.xy-btn'); await fin(page, 3); F = await fins(page); b = await btn(page);
+  ok(F[2].lecture === 3 && F[2].restantes === 0 && b.d && b.t === 'Plus de réécoute', 'seconde réécoute : il n\'en reste plus, bouton neutralisé');
+  ok(await page.evaluate(() => window.__x.jouer()) === false && (await page.evaluate(() => window.__osc.length)) === 3 * 33, 'réécoutes épuisées : jouer() refusé, rien de programmé');
+  ok(await page.evaluate(() => window.__vib.join()) === 'tic,tic,tic', 'un « tic » par lecture, pas par note');
+
+  /* ---------- Arrêt, onglet masqué, démontage ---------- */
+  await page.click('#choix button:nth-child(3)'); await page.waitForTimeout(500); // arpèges : le clic réveille, monte et joue
+  let n = await page.evaluate(() => window.__fins.length), st = await page.evaluate(() => window.__stops);
+  await page.evaluate(() => window.__x.arreter()); await page.waitForTimeout(150);
+  const nl = await page.evaluate(() => window.__lames.length); await page.waitForTimeout(900);
+  b = await btn(page);
+  ok((await page.evaluate(() => window.__fins.length)) === n && (await page.evaluate(() => window.__stops)) > st && (await page.evaluate(() => window.__lames.length)) === nl && b.t === 'Réécouter (2)' && !b.d, 'arreter() : sources coupées, plus aucune lame frappée, pas d\'onFin, réécoutes intactes');
+  await page.click('.xy-btn'); await page.waitForTimeout(300);
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForTimeout(200); b = await btn(page);
+  ok(b.t === 'Réécouter (1)' && !b.d, 'onglet à l\'arrière-plan : lecture arrêtée, la réécoute entamée reste décomptée');
+  await page.evaluate(() => { delete document.hidden; });
+  ok(await page.evaluate(() => { window.__x.demonter(); return !document.querySelector('.xy') && window.__x.jouer() === false; }), 'demonter() : élément vidé, jouer() refusé ensuite');
+  ok(errs.length === 0, 'téléphone : aucune erreur de page' + (errs.length ? ' : ' + errs.join(' | ') : ''));
+  await ctx.close();
+
+  /* ---------- Le parcours prévu : éveil dans le geste, lecture après l'attente du serveur ---------- */
+  ({ ctx, page, errs } = await ouvrir(TEL, 'tempo=200&relectures=0'));
+  await page.evaluate(() => { document.querySelector('.eg-q').addEventListener('click', () => { PharmacoXylophone.eveil(); setTimeout(() => { window.__r = window.__x.jouer(); }, 700); }); });
+  await page.click('.eg-q'); await page.waitForTimeout(1000); b = await btn(page);
+  ok(await page.evaluate(() => window.__r) === true && b.d && !b.go && /Écoute en cours/.test(b.t), 'eveil() dans le geste puis jouer() 0,7 s plus tard (attente du serveur) : la lecture part sans autre toucher');
+  await fin(page, 1); b = await btn(page);
+  ok(b.d && b.t === 'Plus de réécoute' && (await fins(page))[0].restantes === 0, 'relectures : 0, aucune réécoute offerte');
+  ok(await page.evaluate(() => { const p = PharmacoXylophone._partition([[30, 1], [null, 1], [120, .5], [60]], 120); return p.coups.map(c => c.m + '@' + c.t).join() === '54@0,108@1,60@1.25' && p.duree === 1.75; }), 'partition : silence respecté, hauteurs hors étendue ramenées par octaves, durée absente = un temps');
+  ok(await page.evaluate(() => { const L = n => PharmacoXylophone._partition(n, 100).coups.map(c => c.l).join(''); return L([[60, 1], [62, 1], [64, 1]]) === '135' && L([[60, 1], [84, 1], [72, 1]]) === '074' && L(Array.from({ length: 25 }, (_, i) => [60 + i, 1])).length === 25; }), 'lames : petit ambitus centré, grand ambitus réparti sur les huit lames');
+  ok(errs.length === 0, 'parcours prévu : aucune erreur de page' + (errs.length ? ' : ' + errs.join(' | ') : ''));
+  await ctx.close();
+
+  /* ---------- Mouvement réduit ---------- */
+  ({ ctx, page, errs } = await ouvrir(Object.assign({ reducedMotion: 'reduce' }, TEL)));
+  await page.click('.xy-btn'); await page.waitForTimeout(450);
+  const calme = await page.evaluate(() => { const l = document.querySelector('.xy-l.on'), m = document.querySelector('.xy-m'); return { cls: document.querySelector('.xy').classList.contains('calme'), mail: getComputedStyle(m).display, anim: l ? getComputedStyle(l).animationName : '', tr: l ? getComputedStyle(l).transform : '', mouv: window.__mail.length }; });
+  ok(calme.cls && calme.mail === 'none' && calme.anim === 'xy-fc' && calme.tr === 'none' && calme.mouv === 0, 'mouvement réduit : la lame s\'éclaire sans bouger, mailloche retirée');
+  await page.screenshot({ path: path.join(dossier, 'telephone-mouvement-reduit.png') });
+  await fin(page, 1); ok((await page.evaluate(() => window.__lames.length)) === 8 && errs.length === 0, 'mouvement réduit : huit lames éclairées, aucune erreur');
+  await ctx.close();
+
+  /* ---------- 320 px de large ---------- */
+  ({ ctx, page, errs } = await ouvrir({ viewport: { width: 320, height: 568 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, 'tempo=200&air=Ritournelle'));
+  await page.evaluate(() => { document.querySelector('h1').remove(); document.querySelector('.choix').remove(); document.querySelector('label').remove(); });
+  await page.click('.xy-btn'); await page.waitForTimeout(600);
+  const g = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), x = r('.xy'), o = Array.from(document.querySelectorAll('.eg-opt')).map(e => e.getBoundingClientRect()), l = Array.from(document.querySelectorAll('.xy-l')).map(e => e.getBoundingClientRect()); return { sw: document.documentElement.scrollWidth, xl: x.left, xr: x.right, xh: x.height, bas: Math.max.apply(null, o.map(e => e.bottom)), lmin: Math.min.apply(null, l.map(e => e.width)), ldr: l[7].right, bh: r('.xy-btn').height }; });
+  ok(g.sw <= 320 && g.xl >= 0 && g.xr <= 320 && g.ldr <= g.xr, '320 px : pas de débordement horizontal');
+  ok(g.xh <= 200 && g.bas <= 568, '320 x 568 : xylophone de ' + Math.round(g.xh) + ' px de haut, les quatre propositions restent à l\'écran (bas à ' + Math.round(g.bas) + ' px)');
+  ok(g.lmin >= 20 && g.bh >= 44, '320 px : lames lisibles (' + g.lmin.toFixed(0) + ' px), bouton de 44 px au moins');
+  await page.screenshot({ path: path.join(dossier, 'telephone-320.png') });
+  ok(errs.length === 0, '320 px : aucune erreur de page');
+  await ctx.close();
+
+  /* ---------- Ordinateur ---------- */
+  ({ ctx, page, errs } = await ouvrir({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 }, 'tempo=200&air=Ritournelle'));
+  await page.click('.xy-btn'); await page.waitForTimeout(800);
+  await page.screenshot({ path: path.join(dossier, 'ordinateur-lecture.png') });
+  await fin(page, 1); ok(errs.length === 0 && (await page.evaluate(() => window.__lames.length)) === 16, 'ordinateur : ritournelle jouée (16 notes, silences sautés), aucune erreur');
+
+  /* ---------- Rendu hors ligne : niveau, spectre, extinction ; extraits à écouter ---------- */
+  const rendu = (notes, tempo) => page.evaluate(async ([N, T]) => {
+    const p = PharmacoXylophone._partition(N, T), sr = 44100, c = new OfflineAudioContext(1, Math.ceil((p.duree + 1.2) * sr), sr);
+    const g = c.createGain(); g.gain.value = 0.8; g.connect(c.destination); PharmacoXylophone._tracer(c, g, p, 0.05);
+    return Array.from((await c.startRendering()).getChannelData(0));
+  }, [notes, tempo]);
+  const rms = (x, a, z) => { let s = 0; for (let i = a; i < z; i++) s += x[i] * x[i]; return Math.sqrt(s / (z - a)); };
+  const raie = (x, f, a, z) => { let re = 0, im = 0; for (let i = a; i < z; i++) { re += x[i] * Math.cos(2 * Math.PI * f * i / 44100); im += x[i] * Math.sin(2 * Math.PI * f * i / 44100); } return 2 * Math.hypot(re, im) / (z - a); };
+  const la = await rendu([[69, 4]], 120), S = 44100, d0 = Math.round(0.05 * S);
+  const a1 = raie(la, 440, d0, d0 + 4410), a3 = raie(la, 1320, d0, d0 + 4410), faux = Math.max(raie(la, 880, d0, d0 + 4410), raie(la, 660, d0, d0 + 4410));
+  ok(la.every(Number.isFinite) && a1 > 0.1 && a3 > a1 * 0.03 && a3 < a1 && faux < a1 * 0.08, 'la 440 rendu hors ligne : raie à 440 Hz dominante, douzième à 1320 Hz présente, rien à l\'octave ni à la quinte (440 : ' + a1.toFixed(3) + ', 1320 : ' + a3.toFixed(3) + ')');
+  const e0 = rms(la, d0, d0 + 2205), e1 = rms(la, d0 + Math.round(0.8 * S), d0 + Math.round(0.9 * S)), e2 = rms(la, d0 + Math.round(1.8 * S), d0 + Math.round(1.9 * S));
+  ok(e1 < e0 * 0.2 && e2 < e0 * 0.01, 'extinction courte : ' + (20 * Math.log10(e1 / e0)).toFixed(0) + ' dB à 0,8 s, ' + (20 * Math.log10(e2 / e0)).toFixed(0) + ' dB à 1,8 s');
+  const att = la.findIndex((v, i) => i >= d0 && Math.abs(v) > 0.05);
+  ok(att - d0 < 0.005 * S, 'attaque de mailloche : le son monte en moins de 5 ms');
+  const extraits = { gamme: [[72, 1], [74, 1], [76, 1], [77, 1], [79, 1], [81, 1], [83, 1], [84, 2]], etendue: Array.from({ length: 21 }, (_, i) => [48 + i * 3, .5]), rapide: Array.from({ length: 25 }, (_, i) => [72 + i, .25]) };
+  let cretes = [];
+  for (const k of Object.keys(extraits)) {
+    const x = await rendu(extraits[k], 120), cr = x.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+    cretes.push(k + ' ' + cr.toFixed(2)); fs.writeFileSync(path.join(dossier, 'xylophone-' + k + '.wav'), wav(x, S));
+    ok(cr > 0.15 && cr < 0.9 && x.every(Number.isFinite), 'rendu « ' + k + ' » : crête à ' + cr.toFixed(2) + ' (ni muet ni saturé, avant le limiteur de la page), extrait écrit');
+  }
+  await ctx.close();
+
+  await br.close(); server.close();
+  const bons = res.filter(Boolean).length;
+  console.log('\n' + bons + ' / ' + res.length + ' contrôles passés. Captures et extraits : ' + dossier);
+  process.exit(bons === res.length ? 0 : 1);
+})().catch(e => { console.error(e); process.exit(1); });
