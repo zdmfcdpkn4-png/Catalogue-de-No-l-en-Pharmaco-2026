@@ -166,7 +166,7 @@ const wav = (f32, sr) => {
 
   /* ---------- 320 px de large ---------- */
   ({ ctx, page, errs } = await ouvrir({ viewport: { width: 320, height: 568 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, 'tempo=200&air=Ritournelle'));
-  await page.evaluate(() => { document.querySelector('h1').remove(); document.querySelector('.choix').remove(); document.querySelector('label').remove(); });
+  await page.evaluate(() => { document.querySelector('h1').remove(); document.querySelectorAll('.choix').forEach(e => e.remove()); document.querySelector('label').remove(); });
   await page.click('.xy-btn'); await page.waitForTimeout(600);
   const g = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), x = r('.xy'), o = Array.from(document.querySelectorAll('.eg-opt')).map(e => e.getBoundingClientRect()), l = Array.from(document.querySelectorAll('.xy-l')).map(e => e.getBoundingClientRect()); return { sw: document.documentElement.scrollWidth, xl: x.left, xr: x.right, xh: x.height, bas: Math.max.apply(null, o.map(e => e.bottom)), lmin: Math.min.apply(null, l.map(e => e.width)), ldr: l[7].right, bh: r('.xy-btn').height }; });
   ok(g.sw <= 320 && g.xl >= 0 && g.xr <= 320 && g.ldr <= g.xr, '320 px : pas de débordement horizontal');
@@ -183,11 +183,11 @@ const wav = (f32, sr) => {
   await fin(page, 1); ok(errs.length === 0 && (await page.evaluate(() => window.__lames.length)) === 16, 'ordinateur : ritournelle jouée (16 notes, silences sautés), aucune erreur');
 
   /* ---------- Rendu hors ligne : niveau, spectre, extinction ; extraits à écouter ---------- */
-  const rendu = (notes, tempo) => page.evaluate(async ([N, T]) => {
+  const rendu = (notes, tempo, timbre) => page.evaluate(async ([N, T, I]) => {
     const p = PharmacoXylophone._partition(N, T), sr = 44100, c = new OfflineAudioContext(1, Math.ceil((p.duree + 1.2) * sr), sr);
-    PharmacoXylophone._tracer(c, PharmacoXylophone._chaine(c), p, 0.05); // la chaîne de la page : salle et limiteur compris
+    PharmacoXylophone._tracer(c, PharmacoXylophone._chaine(c), p, 0.05, I); // la chaîne de la page : salle et limiteur compris
     return Array.from((await c.startRendering()).getChannelData(0));
-  }, [notes, tempo]);
+  }, [notes, tempo, timbre]);
   const rms = (x, a, z) => { let s = 0; for (let i = a; i < z; i++) s += x[i] * x[i]; return Math.sqrt(s / (z - a)); };
   const raie = (x, f, a, z) => { let re = 0, im = 0; for (let i = a; i < z; i++) { re += x[i] * Math.cos(2 * Math.PI * f * i / 44100); im += x[i] * Math.sin(2 * Math.PI * f * i / 44100); } return 2 * Math.hypot(re, im) / (z - a); };
   const la = await rendu([[69, 4]], 120), S = 44100, d0 = Math.round(0.05 * S);
@@ -205,6 +205,36 @@ const wav = (f32, sr) => {
     cretes.push(k + ' ' + cr.toFixed(2)); fs.writeFileSync(path.join(dossier, 'xylophone-' + k + '.wav'), wav(x, S));
     ok(cr > 0.15 && cr < 0.9 && x.every(Number.isFinite), 'rendu « ' + k + ' » : crête à ' + cr.toFixed(2) + ' (ni muet ni saturé), extrait écrit');
   }
+  /* ---------- Les cinq timbres et les effets de jeu ---------- */
+  ok(await page.evaluate(() => PharmacoXylophone.timbres.join()) === 'xylophone,marimba,vibraphone,celesta,glockenspiel', 'cinq timbres : xylophone, marimba, vibraphone, célesta, glockenspiel');
+  const spectre = {};
+  for (const tb of ['xylophone', 'marimba', 'vibraphone', 'celesta', 'glockenspiel']) {
+    const x = await rendu([[69, 6]], 120, tb), cr = x.reduce((m, v) => Math.max(m, Math.abs(v)), 0), a = Math.round(0.056 * S), z = a + 4410;
+    spectre[tb] = { f: raie(x, 440, a, z), d: raie(x, 1320, a, z), q: raie(x, 1760, a, z), b: raie(x, 440 * 2.76, a, z), tenue: rms(x, a + S, a + S + 4410) / rms(x, a, a + 4410), cr };
+    const g = await rendu(extraits.gamme, 120, tb); fs.writeFileSync(path.join(dossier, 'timbre-' + tb + '.wav'), wav(g, S));
+  }
+  const sp = spectre;
+  ok(Object.values(sp).every(v => v.cr > 0.12 && v.cr < 0.9 && v.f > 0.08), 'chaque timbre rendu hors ligne : fondamentale à 440 Hz présente, ni muet ni saturé (crêtes ' + Object.keys(sp).map(k => k + ' ' + sp[k].cr.toFixed(2)).join(', ') + ')');
+  ok(sp.xylophone.d > 3 * sp.xylophone.q && sp.marimba.q > 3 * sp.marimba.d && sp.vibraphone.q > 3 * sp.vibraphone.d && sp.glockenspiel.b > 3 * sp.glockenspiel.d && sp.celesta.b > 3 * sp.celesta.d, 'signatures : douzième pour le xylophone, double octave pour le marimba et le vibraphone, partiel à 2,76 pour le glockenspiel et le célesta');
+  ok(sp.vibraphone.tenue > 5 * sp.xylophone.tenue && sp.glockenspiel.tenue > 5 * sp.xylophone.tenue && sp.marimba.tenue > sp.xylophone.tenue, 'tenue : le métal sonne plus longtemps que le bois, le marimba plus que le xylophone');
+  ok(await page.evaluate(() => { const P = (n, t) => PharmacoXylophone._partition(n, t || 120).coups; const r = P([[72, 2, { tr: true }]]), o = P([[72, 1, { oct: true }]]), g = P([[60, 1], [84, 1, { gl: 72 }]]), n = P([[72, 1, { n: 0.5 }], [72, 1, { n: 9 }]]);
+    return r.length === 11 && r.every(c => c.m === 72) && Math.abs(r[1].t - 0.09) < 1e-9 && r[10].t < 1 && o.map(c => c.m).join() === '72,84' && o[0].t === o[1].t && g.length > 4 && g[g.length - 1].m === 84 && g[g.length - 1].t === 0.5 && g.slice(1, -1).every((c, i, L) => c.t < 0.5 && c.t > 0.5 - 0.6 && (!i || c.m > L[i - 1].m)) && n[0].n === 0.5 && n[1].n === 1.5; }),
+  'effets : roulement en frappes serrées sur la durée, doublure à l\'octave au même instant, glissando montant qui arrive sur la note à l\'heure, nuance bornée');
+  ok(await page.evaluate(() => PharmacoXylophone._partition([[72, 1], [74, 1]], 120).coups.every(c => c.n === 1)), 'sans effet : partition inchangée, nuance 1');
+  const effets = await rendu([[72, 2, { tr: true, n: .7 }], [79, 1, { gl: 67 }], [76, 1, { oct: true }], [84, 2, { gl: 72, n: 1.3, oct: true }], [null, .5], [67, 3, { tr: true, n: 1.2 }]], 120, 'xylophone');
+  fs.writeFileSync(path.join(dossier, 'effets-xylophone.wav'), wav(effets, S));
+  const ce = effets.reduce((m, v) => Math.max(m, Math.abs(v)), 0); ok(ce > 0.15 && ce < 0.95 && effets.every(Number.isFinite), 'rendu des effets : crête à ' + ce.toFixed(2) + ', extrait écrit');
+  await ctx.close();
+  for (const tb of ['marimba', 'vibraphone', 'celesta', 'glockenspiel']) {
+    ({ ctx, page, errs } = await ouvrir(TEL, 'tempo=200&air=Effets&timbre=' + tb));
+    await page.click('.xy-btn'); await page.waitForTimeout(700); await page.locator('.carte').screenshot({ path: path.join(dossier, 'timbre-' + tb + '.png') });
+    await fin(page, 1);
+    ok(errs.length === 0 && await page.evaluate(t => document.querySelector('.xy').classList.contains('t-' + t) && window.__lames.length > 20, tb), tb + ' : air à effets joué dans la page, dessin du timbre, aucune erreur');
+    await ctx.close();
+  }
+  ({ ctx, page, errs } = await ouvrir(TEL, 'tempo=200&timbre=inconnu'));
+  ok(await page.evaluate(() => document.querySelector('.xy').classList.contains('t-xylophone')), 'timbre inconnu : xylophone');
+
   await ctx.close();
 
   await br.close(); server.close();

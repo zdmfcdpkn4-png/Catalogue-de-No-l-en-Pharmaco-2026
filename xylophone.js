@@ -4,7 +4,7 @@
    aucune mélodie : les airs viennent de l'appelant (banque chiffrée, servis au lancement du chrono).
 
    INTERFACE
-     const x = window.PharmacoXylophone.monter(element, { notes, tempo, relectures, onFin });
+     const x = window.PharmacoXylophone.monter(element, { notes, tempo, timbre, relectures, onFin });
      x.jouer()     lance une lecture ; rend true si elle part ou va partir, false sinon (lecture déjà en cours,
                    réécoutes épuisées, Web Audio absent). La première lecture est offerte, les suivantes sont décomptées
                    des réécoutes, comme le bouton « Réécouter » (qui appelle la même fonction).
@@ -19,6 +19,16 @@
                  Exemple, une gamme montante : [[60, 1], [62, 1], [64, 1], [65, 1], [null, 1], [67, 2]].
                  La durée fixe l'instant de la note suivante ; une lame sonne puis s'éteint d'elle-même, comme une vraie.
                  Une hauteur hors de l'étendue est ramenée dedans par octaves entières. 400 notes au plus.
+                 Effets de jeu, en troisième élément facultatif : [hauteur, durée, { n, tr, oct, gl }]
+                   n    nuance, de 0.2 (très doux) à 1.5 (très fort) ; 1 par défaut ;
+                   tr   true : roulement (trémolo), la note est tenue par des frappes serrées pendant sa durée ;
+                   oct  true : note doublée à l'octave supérieure ;
+                   gl   hauteur MIDI de départ d'un glissando qui court sur les lames et arrive sur la note.
+                 Exemple : [[72, 2, { tr: true }], [84, 1, { gl: 72, n: 1.3 }], [79, 1, { oct: true, n: 0.6 }]].
+     timbre      "xylophone" (par défaut), "marimba", "vibraphone", "celesta" ou "glockenspiel" ; un nom inconnu vaut
+                 "xylophone". Les notes sont jouées à la hauteur écrite, sans transposition : écrire un glockenspiel
+                 ou un célesta dans l'aigu (72 à 108), un marimba plutôt dans le grave et le médium (48 à 84).
+                 La liste est dans window.PharmacoXylophone.timbres. Le dessin suit : bois clair, bois sombre, métal.
      tempo       battements par minute (un battement = un temps), de 30 à 300 ; 100 par défaut.
      relectures  nombre de réécoutes permises après la première lecture ; 2 par défaut, 0 pour aucune.
      onFin       appelée à la fin de chaque lecture menée à son terme : onFin({ lecture, restantes }) (numéro de la
@@ -59,7 +69,7 @@
    ni déplacement. */
 (() => {
   if (typeof window === "undefined" || window.PharmacoXylophone) return;
-  const GRAVE = 48, AIGU = 108, LAMES = 8, MAX_NOTES = 400, VOLUME = 0.8, SALLE = 0.22, AVANCE = 0.12;
+  const GRAVE = 48, AIGU = 108, LAMES = 8, MAX_NOTES = 400, MAX_COUPS = 1500, VOLUME = 0.8, SALLE = 0.22, AVANCE = 0.12;
     const AC = window.AudioContext || window.webkitAudioContext;
   let ctx = null, sortie = null;
 
@@ -114,64 +124,98 @@
     if (!b) { const n = Math.floor(c.sampleRate * 0.05), al = tirage(42); b = c.createBuffer(1, n, c.sampleRate); const x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = al(); bruits.set(c, b); }
     return b;
   };
-  // Une frappe à l'instant t (horloge du contexte c), vers le nœud dest ; k : rang de la note dans l'air.
-  // Rend les sources créées, pour pouvoir les couper.
-  function frappe(c, dest, midi, t, k) {
+  // Les cinq instruments. modes : [rapport à la fondamentale, niveau, extinction relative] ; tau : extinction de la
+  // fondamentale au do 4 (523 Hz), en secondes, et son plafond ; tube : niveau et tenue du résonateur ; clic : niveau
+  // de la mailloche, hauteur du filtre (multiple de la fondamentale, plancher, plafond) ; choc : coup sourd sur le bâti ;
+  // moteur : battement lent du vibraphone. Rapports des modes : lame de xylophone accordée à la douzième (3), de
+  // marimba et de vibraphone à la double octave (4) ; barres d'acier libres du glockenspiel et du célesta : 2,76, 5,40
+  // et 8,93, les modes d'une barre aux bouts libres.
+  const TIMBRES = {
+    xylophone:    { modes: [[1, 1, 1], [3, 0.36, 0.3], [6.27, 0.13, 0.12], [9.9, 0.05, 0.06]], tau: 0.19, max: 0.45, tube: [0.2, 1.5], clic: [0.34, 3.5, 1500, 6500], choc: 0.16, gain: 0.4 },
+    marimba:      { modes: [[1, 1, 1], [4, 0.2, 0.25], [9.2, 0.05, 0.1]], tau: 0.34, max: 0.95, tube: [0.4, 1.5], clic: [0.14, 2, 700, 2600], choc: 0.2, gain: 0.4 },
+    vibraphone:   { modes: [[1, 1, 1], [4, 0.16, 0.4], [10, 0.05, 0.15]], tau: 1.1, max: 2.4, tube: [0.35, 1.1], clic: [0.1, 3, 1200, 4000], choc: 0, gain: 0.3, moteur: [5.2, 0.24] },
+    celesta:      { modes: [[1, 1, 1], [2.76, 0.16, 0.45], [5.4, 0.06, 0.2]], tau: 0.5, max: 1.2, tube: [0.3, 1.2], clic: [0.07, 2.5, 1000, 3500], choc: 0.05, gain: 0.38 },
+    glockenspiel: { modes: [[1, 1, 1], [2.76, 0.42, 0.6], [5.4, 0.2, 0.35], [8.93, 0.08, 0.2]], tau: 0.9, max: 2, tube: [0, 1], clic: [0.3, 5, 3000, 9000], choc: 0, gain: 0.3 },
+  };
+  const timbreDe = nom => TIMBRES[nom] ? nom : "xylophone";
+  // Une frappe à l'instant t (horloge du contexte c), vers le nœud dest ; k : rang de la note dans l'air ; T : timbre ;
+  // nuance : force demandée (1 par défaut). Rend les sources créées, pour pouvoir les couper.
+  function frappe(c, dest, midi, t, k, T, nuance) {
     const f = hz(midi), haut = Math.min(18000, c.sampleRate * 0.45), src = [];
-    const tau = Math.min(0.45, Math.max(0.045, 0.19 * Math.pow(523.25 / f, 0.6))); // une lame grave sonne plus longtemps
-    const aigu = Math.min(1, Math.max(0, (midi - 60) / 36));                          // 0 au do 3, 1 au do 6
+    const tau = Math.min(T.max, Math.max(T.tau * 0.24, T.tau * Math.pow(523.25 / f, 0.6))); // une lame grave sonne plus longtemps
+    const aigu = Math.min(1, Math.max(0, (midi - 60) / 36));                                  // 0 au do 3, 1 au do 6
     // Une main ne frappe jamais deux fois pareil : la force varie un peu d'une note à l'autre (toujours la même pour un air donné).
-    const force = 1 + 0.09 * Math.sin((k || 0) * 2.399 + 0.7);
-    const voix = c.createGain(); voix.gain.value = 0.4 * force;
+    const force = (1 + 0.09 * Math.sin((k || 0) * 2.399 + 0.7)) * Math.min(1.5, Math.max(0.2, nuance || 1));
+    const voix = c.createGain(); voix.gain.value = T.gain * force;
     let vers = dest;
     if (c.createStereoPanner) { const pan = c.createStereoPanner(); pan.pan.value = (aigu - 0.5) * 0.7; pan.connect(dest); vers = pan; } // grave à gauche, aigu à droite, comme devant l'instrument
     voix.connect(vers);
     const partiel = (rapport, niveau, extinction, attaque) => {
-      if (f * rapport > haut) return;
+      if (f * rapport > haut || niveau <= 0) return;
       const o = c.createOscillator(), g = c.createGain();
       o.type = "sine"; o.frequency.value = f * rapport;
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(niveau, t + attaque); g.gain.setTargetAtTime(0, t + attaque, extinction);
       o.connect(g); g.connect(voix); o.start(t); o.stop(t + attaque + extinction * 7); src.push(o);
     };
-    partiel(1, 1, tau, 0.0015);                            // la fondamentale
-    partiel(3, 0.36 * force, tau * 0.3, 0.001);            // la douzième, signature du xylophone ; une frappe forte l'éclaire
-    partiel(6.27, 0.13 * force, tau * 0.12, 0.001);        // troisième mode de la lame, inharmonique : le bois
-    partiel(9.9, 0.05 * force, tau * 0.06, 0.0008);        // quatrième mode, à peine un éclat
-    partiel(1.003, 0.2, tau * 1.5, 0.018);                 // le tube sous la lame : il répond en retard, tient plus, et bat un peu contre elle
+    // Les modes de la lame : la fondamentale, puis des partiels de plus en plus brefs ; une frappe forte les éclaire.
+    T.modes.forEach((m, i) => partiel(m[0], i ? m[1] * force : m[1], tau * m[2], i ? 0.001 : 0.0015));
+    partiel(1.003, T.tube[0], tau * T.tube[1], 0.018); // le tube sous la lame : il répond en retard, tient plus, et bat un peu contre elle
+    if (T.moteur) { // vibraphone : les papillons du moteur ouvrent et ferment les tubes, le son ondule
+      const lfo = c.createOscillator(), prof = c.createGain();
+      lfo.frequency.value = T.moteur[0]; prof.gain.value = T.gain * force * T.moteur[1];
+      lfo.connect(prof); prof.connect(voix.gain); lfo.start(t); lfo.stop(t + tau * 7); src.push(lfo);
+    }
     // La mailloche : un clic de bruit filtré, plus sec et plus clair sur les petites lames.
     const s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
-    s.buffer = souffle(c); bp.type = "bandpass"; bp.frequency.value = Math.min(6500, Math.max(1500, f * 3.5)); bp.Q.value = 0.7;
-    g.gain.setValueAtTime(0.34 * force, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.014 - 0.006 * aigu);
+    s.buffer = souffle(c); bp.type = "bandpass"; bp.frequency.value = Math.min(T.clic[3], Math.max(T.clic[2], f * T.clic[1])); bp.Q.value = 0.7;
+    g.gain.setValueAtTime(T.clic[0] * force, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.014 - 0.006 * aigu);
     s.connect(bp); bp.connect(g); g.connect(voix); s.start(t); s.stop(t + 0.03); src.push(s);
-    // Le choc sur le bâti : un coup sourd et très bref, qui donne du corps à la frappe.
-    const o = c.createOscillator(), go = c.createGain();
-    o.type = "sine"; o.frequency.value = 210; o.frequency.setValueAtTime(210, t); o.frequency.exponentialRampToValueAtTime(95, t + 0.05);
-    go.gain.setValueAtTime(0.16 * force, t); go.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
-    o.connect(go); go.connect(voix); o.start(t); o.stop(t + 0.07); src.push(o);
+    if (T.choc > 0) { // le choc sur le bâti : un coup sourd et très bref, qui donne du corps à la frappe
+      const o = c.createOscillator(), go = c.createGain();
+      o.type = "sine"; o.frequency.value = 210; o.frequency.setValueAtTime(210, t); o.frequency.exponentialRampToValueAtTime(95, t + 0.05);
+      go.gain.setValueAtTime(T.choc * force, t); go.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+      o.connect(go); go.connect(voix); o.start(t); o.stop(t + 0.07); src.push(o);
+    }
     return src;
   }
 
   /* ---------- La partition ---------- */
   const dansEtendue = m => { m = Math.round(m); while (m < GRAVE) m += 12; while (m > AIGU) m -= 12; return m; };
-  // Rend { coups: [{ t (secondes depuis le début), m (MIDI), l (lame) }], duree } à partir des notes de l'appelant.
+  // Rend { coups: [{ t (secondes depuis le début), m (MIDI), l (lame), n (nuance) }], duree } à partir des notes de
+  // l'appelant. Les effets de jeu y sont déroulés en frappes : roulement, glissando, doublure à l'octave.
   function partition(notes, tempo) {
     const bpm = Math.min(300, Math.max(30, Number(tempo) || 100)), temps = 60 / bpm, coups = [];
+    const pose = (t, m, n) => { if (coups.length < MAX_COUPS) coups.push({ t: Math.max(0, t), m: dansEtendue(m), n }); };
     let t = 0;
     (Array.isArray(notes) ? notes.slice(0, MAX_NOTES) : []).forEach(n => {
       if (!Array.isArray(n)) return;
-      const d = Math.min(16, Math.max(0, Number(n[1]) || (n[1] === 0 ? 0 : 1)));
-      if (n[0] !== null && n[0] !== undefined && Number.isFinite(Number(n[0]))) coups.push({ t, m: dansEtendue(Number(n[0])) });
-      t += d * temps;
+      const d = Math.min(16, Math.max(0, Number(n[1]) || (n[1] === 0 ? 0 : 1))) * temps;
+      if (n[0] !== null && n[0] !== undefined && Number.isFinite(Number(n[0]))) {
+        const m = Number(n[0]), e = n[2] && typeof n[2] === "object" ? n[2] : {};
+        const nu = Math.min(1.5, Math.max(0.2, Number(e.n) || 1)), frappes = (quand, f) => { pose(quand, m, f); if (e.oct) pose(quand, m + 12, f * 0.55); };
+        if (Number.isFinite(Number(e.gl)) && e.gl !== null && Math.round(Number(e.gl)) !== Math.round(m)) {
+          // Glissando : la mailloche court sur les lames, de la hauteur donnée jusqu'à la note, juste avant elle.
+          const de = dansEtendue(Number(e.gl)), sens = de < dansEtendue(m) ? 1 : -1, pas = Math.max(1, Math.ceil(Math.abs(dansEtendue(m) - de) / 10));
+          const L = []; for (let x = de; sens * (dansEtendue(m) - x) > 0; x += sens * pas) L.push(x);
+          L.forEach((x, i) => pose(t - (L.length - i) * 0.045, x, nu * (0.45 + 0.25 * i / L.length)));
+        }
+        frappes(t, nu);
+        // Roulement (trémolo) : la note est tenue par des frappes serrées, onze par seconde, un peu moins appuyées.
+        if (e.tr) for (let u = 0.09, i = 1; u < d - 0.04; u += 0.09, i++) frappes(t + u, nu * (i % 2 ? 0.72 : 0.82));
+      }
+      t += d;
     });
+    coups.sort((a, b) => a.t - b.t);
     // La lame suit la place de la note dans l'ambitus de l'air : fidèle au contour, muette sur la hauteur exacte.
     const ms = coups.map(c => c.m), bas = Math.min.apply(null, ms), haut = Math.max.apply(null, ms), amb = haut - bas;
     coups.forEach(c => { c.l = amb < LAMES ? Math.floor((LAMES - 1 - amb) / 2) + (c.m - bas) : Math.round((c.m - bas) / amb * (LAMES - 1)); });
     return { coups, duree: t };
   }
   // Programme toute la partition sur le contexte c à partir de l'instant t0 ; rend les sources.
-  function tracer(c, dest, part, t0) {
+  function tracer(c, dest, part, t0, timbre) {
+    const T = TIMBRES[timbreDe(timbre)];
     let src = [];
-    part.coups.forEach((k, i) => { src = src.concat(frappe(c, dest, k.m, t0 + k.t, i)); });
+    part.coups.forEach((k, i) => { src = src.concat(frappe(c, dest, k.m, t0 + k.t, i, T, k.n)); });
     return src;
   }
 
@@ -205,6 +249,15 @@ box-shadow:0 7px 0 #5a2a11,0 8px 0 #2b1207,0 15px 9px rgba(38,7,109,.38),inset 0
 .xy-m.on::before{animation:xy-o .22s cubic-bezier(.5,0,.9,.4)}
 @keyframes xy-t{0%{transform:translate(5px,-17px)}32%{transform:none}100%{transform:translate(5px,-17px)}}
 @keyframes xy-o{0%{transform:translate(7px,5px) scale(1.5);opacity:.45}32%{transform:none;opacity:.9}100%{transform:translate(7px,5px) scale(1.5);opacity:.45}}
+.xy.t-marimba .xy-l{background:linear-gradient(90deg,rgba(255,226,200,.34),rgba(255,226,200,0) 24%,rgba(20,4,0,0) 70%,rgba(20,4,0,.34)),repeating-linear-gradient(calc(88deg + var(--g)*1deg),rgba(30,8,2,0) 0 3px,rgba(30,8,2,.24) 3px 4px,rgba(30,8,2,0) 4px 9px,rgba(30,8,2,.13) 9px 10px),linear-gradient(180deg,#9c5a35,#7b3d20 45%,#5e2a14);box-shadow:0 7px 0 #3d1a0b,0 8px 0 #1c0a04,0 15px 9px rgba(38,7,109,.38),inset 0 1.5px 0 rgba(255,226,200,.6),inset 0 -2px 0 rgba(20,4,0,.4)}
+.xy.t-vibraphone .xy-l,.xy.t-glockenspiel .xy-l,.xy.t-celesta .xy-l{border-color:#3a3d52;background:linear-gradient(90deg,rgba(255,255,255,.75),rgba(255,255,255,0) 26%,rgba(20,20,50,0) 68%,rgba(20,20,50,.3)),repeating-linear-gradient(90deg,rgba(255,255,255,0) 0 2px,rgba(255,255,255,.16) 2px 3px),linear-gradient(180deg,var(--m1),var(--m2) 50%,var(--m3));box-shadow:0 var(--ep) 0 var(--m4),0 calc(var(--ep) + 1px) 0 #2a2c3d,0 calc(var(--ep) + 8px) 9px rgba(38,7,109,.38),inset 0 1.5px 0 rgba(255,255,255,.9),inset 0 -2px 0 rgba(20,20,50,.3)}
+.xy.t-vibraphone{--m1:#eef1f6;--m2:#c3c9d6;--m3:#99a0b1;--m4:#6d7386;--ep:5px}
+.xy.t-glockenspiel{--m1:#f4f7fb;--m2:#cfd6e2;--m3:#a4adbf;--m4:#757d92;--ep:4px}
+.xy.t-celesta{--m1:#fbeebf;--m2:#e6c873;--m3:#c09a3f;--m4:#8a6a22;--ep:4px}
+.xy.t-glockenspiel .xy-tb,.xy.t-celesta .xy-tb{display:none}
+.xy.t-glockenspiel .xy-pl,.xy.t-celesta .xy-pl{top:20px}
+.xy.t-glockenspiel .xy-m i,.xy.t-celesta .xy-m i{width:14px;height:14px;left:-7px;top:-8px;background:radial-gradient(circle at 34% 30%,#fff,#d9dde6 40%,#8e94a6 75%,#5a5f72)}
+.xy.t-glockenspiel .xy-m i::before,.xy.t-celesta .xy-m i::before{left:8px;bottom:8px}
 .xy-bar{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 12px;margin-top:8px}
 .xy-btn{min-height:44px;margin:0;padding:8px 18px;font:800 .95rem/1.1 var(--display,"Bricolage Grotesque",system-ui,sans-serif);color:var(--on-surface,#26076D);background:#fff;border:2.5px solid var(--line,#26076D);border-radius:999px;box-shadow:3px 3px 0 var(--shadow,#26076D);cursor:pointer;touch-action:manipulation}
 .xy-btn:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 var(--shadow,#26076D)}
@@ -231,14 +284,14 @@ box-shadow:0 7px 0 #5a2a11,0 8px 0 #2b1207,0 15px 9px rgba(38,7,109,.38),inset 0
     opt = opt || {};
     if (!el) return { jouer: () => false, arreter() {}, demonter() {} };
     styles();
-    const part = partition(opt.notes, opt.tempo);
+    const part = partition(opt.notes, opt.tempo), timbre = timbreDe(opt.timbre);
     const permises = Math.max(0, Math.floor(opt.relectures === undefined || opt.relectures === null ? 2 : Number(opt.relectures) || 0));
     let lectures = 0, joue = null, attente = false, garde = 0, monte = true;
     let calme = false, mq = null;
     const majCalme = () => { calme = Boolean(mq && mq.matches); racine.classList.toggle("calme", calme); };
 
     const racine = document.createElement("div");
-    racine.className = "xy"; racine.setAttribute("role", "group"); racine.setAttribute("aria-label", "Xylophone : écoutez l'air");
+    racine.className = "xy t-" + timbre; racine.setAttribute("role", "group"); racine.setAttribute("aria-label", "Xylophone : écoutez l'air");
     let h = '<div class="xy-inst" aria-hidden="true"><div class="xy-pl">', tubes = "";
     for (let i = 0; i < LAMES; i++) {
       const haut = (100 - i * 38 / (LAMES - 1)).toFixed(1);
@@ -305,10 +358,10 @@ box-shadow:0 7px 0 #5a2a11,0 8px 0 #2b1207,0 15px 9px rgba(38,7,109,.38),inset 0
       const bus = ctx.createGain(); bus.connect(sortie);
       // Un témoin muet, arrêté à la fin de l'air : sa fin, donnée par l'horloge audio, clôt la lecture.
       const tem = ctx.createOscillator(), muet = ctx.createGain(); muet.gain.value = 0; tem.connect(muet); muet.connect(bus); tem.start(t0); tem.stop(fin);
-      const J = joue = { t0, bus, src: tracer(ctx, bus, part, t0), garde: tem, iv: 0, il: 0, raf: 0 };
+      const J = joue = { t0, bus, src: tracer(ctx, bus, part, t0, timbre), garde: tem, iv: 0, il: 0, raf: 0 };
       tem.onended = () => {
         if (joue !== J) return;
-        joue = null; cancelAnimationFrame(J.raf); setTimeout(() => { try { bus.disconnect(); } catch (e) {} }, 3500); // la dernière lame finit de sonner
+        joue = null; cancelAnimationFrame(J.raf); setTimeout(() => { try { bus.disconnect(); } catch (e) {} }, 9000); // la dernière lame finit de sonner (un vibraphone tient longtemps)
         seance("auto"); affiche();
         if (typeof opt.onFin === "function") try { opt.onFin({ lecture: lectures, restantes: restantes() }); } catch (e) {}
       };
@@ -348,5 +401,5 @@ box-shadow:0 7px 0 #5a2a11,0 8px 0 #2b1207,0 15px 9px rgba(38,7,109,.38),inset 0
     return { jouer, arreter, demonter };
   }
 
-  window.PharmacoXylophone = { monter, eveil, etendue: [GRAVE, AIGU], _partition: partition, _tracer: tracer, _chaine: chaine };
+  window.PharmacoXylophone = { monter, eveil, etendue: [GRAVE, AIGU], timbres: Object.keys(TIMBRES), _partition: partition, _tracer: tracer, _chaine: chaine };
 })();
