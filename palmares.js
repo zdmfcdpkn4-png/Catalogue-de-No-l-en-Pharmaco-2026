@@ -61,6 +61,10 @@
 .pl-cer.anime .vt-step.on{opacity:1;transform:none}
 .pl-cer.anime .vt-step ul li{opacity:0}
 .pl-cer.anime .vt-step ul li.monte{animation:plMonte .7s cubic-bezier(.3,1.5,.5,1) both}
+.pl-cer.anime .vt-step .pl-exq,.pl-cer.anime .vt-step .pl-exa .gd{opacity:0}
+.pl-cer.anime .vt-step .pl-exq.monte,.pl-cer.anime .vt-step .pl-exa .gd.monte{animation:plMonte .7s cubic-bezier(.3,1.5,.5,1) both}
+.pl-cer.anime .vt-step .pl-exa .gd:nth-child(2){animation-delay:.12s}.pl-cer.anime .vt-step .pl-exa .gd:nth-child(n+3){animation-delay:.24s}
+.pl-cer .vt-step.ex ul{position:static}.pl-cer .vt-step .pl-exq{position:relative;z-index:2;border-color:#08001F;box-shadow:0 2px 0 #08001F}
 .pl-cer.anime .vt-socle .vt-med{opacity:0}
 .pl-cer.anime .vt-socle .vt-med.pose{animation:plMedaille .85s cubic-bezier(.3,1.6,.5,1) both}
 .pl-cer.anime .vt-socle>span:last-child{opacity:0;transition:opacity .4s}
@@ -252,6 +256,9 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
     const scene = (ph, i) => '<div class="pl-cer-sc" data-i="' + i + '"><p class="pl-cer-t"><span>Remise des médailles</span><b>' + h(ph.titre) + "</b></p>"
       + '<ol class="vt-pod pl-pod" aria-hidden="true">' + [1, 2, 3].map(n => {
         const M = ph.marches[n - 1], vus = M.slice(0, 3);
+        // Ex aequo : même rendu que le podium de la page (pastille, noms serrés, jetons côte à côte), six au plus.
+        if (M.length > 1) { const V = M.slice(0, 6); return '<li class="vt-step s' + n + " ex ex" + Math.min(V.length, 3) + '"><p class="pl-exq">' + M.length + ' ex aequo</p><ul>' + V.map(s => "<li><b>" + h(ph.nom(s.x)) + "</b>" + ph.evo(s.x) + "</li>").join("") + (M.length > 6 ? "<li><em>+" + (M.length - 6) + "</em></li>" : "")
+          + '</ul><div class="pl-exa">' + V.map(s => ph.vis(s.x)).join("") + '</div><div class="vt-socle">' + med(n) + "<span>" + pts(M[0].v) + "</span></div></li>"; }
         return '<li class="vt-step s' + n + '"><ul>' + vus.map(s => "<li><b>" + h(ph.nom(s.x)) + "</b>" + ph.evo(s.x) + ph.vis(s.x) + "</li>").join("") + (M.length > 3 ? "<li><em>+" + (M.length - 3) + "</em></li>" : "")
           + '</ul><div class="vt-socle">' + (M.length ? med(n) + "<span>" + pts(M[0].v) + "</span>" : "") + "</div></li>";
       }).join("") + "</ol>"
@@ -323,7 +330,7 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
         at(t, () => el.querySelectorAll(".vt-step").forEach(s => s.classList.add("on"))); t += 650;
         [3, 2, 1].forEach(n => {
           if (!ph.marches[n - 1].length) return;
-          at(t, () => { const s = el.querySelector(".vt-step.s" + n); if (s) s.querySelectorAll("ul li").forEach(li => li.classList.add("monte")); });
+          at(t, () => { const s = el.querySelector(".vt-step.s" + n); if (s) s.querySelectorAll("ul li,.pl-exq,.pl-exa .gd").forEach(li => li.classList.add("monte")); });
           at(t + 380, () => { const s = el.querySelector(".vt-step.s" + n); if (!s) return; s.classList.add("recu"); const m = s.querySelector(".vt-socle .vt-med"); if (m) m.classList.add("pose"); if (n === 1) { const cf = el.querySelector(".pl-cer-cf"); if (cf) cf.classList.add("vole"); } });
           t += n === 1 ? 900 : 780;
         });
