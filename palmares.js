@@ -187,10 +187,17 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
 @media (prefers-reduced-motion:reduce){.pl-list.attend .pl-ln{opacity:1}.pl-list .pl-ln,.pl-tir,.pl-tir *,.pl-poi{animation:none!important;transition:none!important}}
 @media (max-width:560px){.pl-mb li:has(.vt-evo){display:grid;grid-template-columns:1.7rem 28px minmax(0,1fr);column-gap:6px;row-gap:2px}.pl-mb li:has(.vt-evo)>i,.pl-mb li:has(.vt-evo)>.pl-av{grid-row:1/3}.pl-mb li:has(.vt-evo)>b{grid-column:3}.pl-mb li:has(.vt-evo)>.vt-evo{grid-column:3;grid-row:2;justify-self:start}.pl-mb li:has(.vt-evo)>span:not(.vt-evo){grid-column:3;grid-row:2;justify-self:end}}
 .pl-pod .vt-step li .vt-evo{order:-1}
+.pl-pod .vt-step.ex{flex-grow:1.35;max-width:44%}
+.pl-exq{margin:0 0 6px;padding:2px 9px;border:2px solid var(--line);border-radius:999px;background:#ECD567;color:var(--line);font:800 .66rem var(--display);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;box-shadow:0 2px 0 var(--line)}
+.pl-pod .vt-step.ex ul{gap:3px}.pl-pod .vt-step.ex li{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 5px}
+.pl-pod .vt-step.ex li b{order:0;font-size:.8rem}.pl-pod .vt-step.ex li .vt-evo{order:0}
+.pl-exa{position:relative;z-index:2;display:flex;flex-wrap:wrap;justify-content:center;width:100%;margin-top:8px;padding:0 2px}
+.pl .pl-pod .pl-exa .gd{top:11px;width:66px;height:66px;margin:0 -7px}.pl .pl-pod .ex3 .pl-exa .gd{width:52px;height:52px;margin:0 -8px}
+.pl .pl-pod .pl-exa .gd:nth-child(n+4){margin-top:-14px}.pl .pl-pod .pl-exa .gd:nth-child(even){z-index:3}
 .pl-more{margin:10px 0 0;text-align:center}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:860px){.pl-duo{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:400px){.pl-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pl .pl-pod .gd{width:62px;height:62px}.pl .pl-pod .s1 .gd{width:78px;height:78px}}`;
+@media(max-width:400px){.pl-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pl .pl-pod .gd{width:62px;height:62px}.pl .pl-pod .s1 .gd{width:78px;height:78px}.pl .pl-pod .pl-exa .gd{width:52px;height:52px;margin:0 -6px}.pl .pl-pod .ex3 .pl-exa .gd{width:42px;height:42px;margin:0 -7px}.pl-pod .vt-step.ex li b{font-size:.74rem}}`;
 
   function monter(zone, o) {
     const st = document.createElement("style");
@@ -213,6 +220,9 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
       if (!tete.length || tete.length > 6) return "";
       return '<ol class="vt-pod pl-pod" aria-label="' + titre + '">' + [1, 2, 3].map(n => {
         const T = tete.filter(s => s.r === n);
+        // Ex aequo : les noms en liste serrée, les jetons côte à côte sur la marche (et non empilés en colonne).
+        if (T.length > 1) return '<li class="vt-step s' + n + " ex ex" + Math.min(T.length, 3) + '"><p class="pl-exq">' + T.length + ' ex aequo</p><ul>' + T.map(s => "<li><b>" + h(nom(s.x)) + "</b>" + (ev ? ev(s.x) : "") + "</li>").join("")
+          + '</ul><div class="pl-exa" aria-hidden="true">' + T.map(s => sujet(s.x)).join("") + '</div><div class="vt-socle">' + med(n) + "<span>" + pts(T[0].v) + '<span class="sr"> chacun</span></span></div></li>';
         return !T.length ? "" : '<li class="vt-step s' + n + '"><ul>' + T.map(s => "<li><b>" + h(nom(s.x)) + "</b>" + sujet(s.x) + (ev ? ev(s.x) : "") + "</li>").join("")
           + '</ul><div class="vt-socle">' + med(n) + "<span>" + pts(T[0].v) + (T.length > 1 ? '<span class="sr"> chacun, ex aequo</span>' : "") + "</span></div></li>";
       }).join("") + "</ol>";
