@@ -1,4 +1,4 @@
-// Aperçu de l'arraché du préparatoire hors du site : concours automatiques dans Chromium (souris, clavier, doigt), avec captures.
+// Aperçu du total du préparatoire (développé strict, squat, soulevé de terre) hors du site : concours automatiques dans Chromium (souris, clavier, doigt), avec captures.
 // Usage : node outils/essai-halterophilie.js <dossier de captures>
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -21,7 +21,7 @@ const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
   const lancer = (p, duree) => p.evaluate(d => { window.fin = null; window.fois = 0; window.vibs = window.vibs || {}; window.PharmacoVibre = n => { window.vibs[n] = (window.vibs[n] || 0) + 1; }; window.stop = PharmacoJeux.halterophilie(document.querySelector('#z'), { duree: d, espion: s => { window.etat = s; }, onFin: (n, t, brut) => { window.fois++; window.fin = [n, t, brut]; } }); }, duree);
   const fin = async p => { await p.waitForFunction(() => window.fin, null, { timeout: 120000 }); return p.evaluate(() => window.fin); };
   // Un joueur automatique, par de vrais évènements du navigateur (pointeur ou clavier) : il appuie quand la jauge d'élan passe sur
-  // la graduation, relâche à l'instant de l'extension (ramené dans la fenêtre valable), puis tient la bulle au centre.
+  // la graduation, relâche dès le trait doré (verrouillage, ou parallèle du squat), reprend au contact du sol, puis tient la bulle au centre.
   // marteler : il appuie et relâche sans arrêt, sans regarder, la main au hasard.
   const joueur = (p, type, marteler) => p.evaluate(([type, marteler]) => {
     const J = PharmacoJeux._coeur, R = J.REGL_HALTEROPHILIE, c = () => document.querySelector('.pj-cv');
@@ -37,42 +37,42 @@ const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
     };
     const lever = () => { if (type === 'touch' && window.pose) { pt('pointerup', 0, false); window.pose = false; } if (type === 'clavier') pousser(0); };
     cancelAnimationFrame(window.auto); window.gestes = 0; window.pose = false;
-    let vu = '', vise = 0, tenu = false, suivant = 0;
+    let vu = '', tenu = false, suivant = 0;
     const tour = () => {
       window.auto = requestAnimationFrame(tour);
       const s = window.etat; if (!s || s.fini) return;
-      const ph = s.phase;
+      const ph = s.phase, tp = s.temps;
       if (marteler) { if (s.t >= suivant) { if (tenu) relacher(); else appuyer(); tenu = !tenu; suivant = s.t + 0.05 + Math.random() * 0.2; } return; }
-      if (ph !== vu) { if (vu === 'releve' || vu === 'maintien') lever(); vu = ph; }
-      if (ph === 'prise' && !tenu && Math.abs(s.jauge - R.cible) < 0.05) {
-        appuyer(); tenu = true;
-        const L = J.lireHalt(s, s.elan), ext = L.ext === null ? (L.a === null ? 9 : L.a) : L.ext;
-        vise = L.de === null ? ext : Math.max(L.de + Math.min(0.03, (L.a - L.de) / 2), Math.min(L.a - Math.min(0.03, (L.a - L.de) / 2), ext));
-      } else if (ph === 'tirage' && tenu && s.tp >= vise - 0.008) { relacher(); tenu = false; }
-      else if (ph !== 'tirage' && ph !== 'prise') tenu = false;
-      if (ph === 'releve' || ph === 'maintien') pousser(Math.max(-1, Math.min(1, -(3.2 * s.x + 1.4 * s.vx))));
+      if (ph !== vu) { if (vu === 'maintien') lever(); vu = ph; if (ph !== 'geste') tenu = false; }
+      if (ph === 'prise' && !tenu && Math.abs(s.jauge - R.cible) < 0.05) { appuyer(); tenu = true; }
+      else if (ph === 'geste') {
+        if (tenu && (tp === 'verrou' || tp === 'fond' || tp === 'flexion' && s.tdore !== null)) { relacher(); tenu = false; }
+        else if (!tenu && (tp === 'sol' || tp === 'debout' && s.ts > 0.2)) { appuyer(); tenu = true; }
+      }
+      if (ph === 'maintien') pousser(Math.max(-1, Math.min(1, -(3.2 * s.x + 1.4 * s.vx))));
     };
     tour();
   }, [type, !!marteler]);
-  const etat = p => p.evaluate(() => { const s = window.etat; return { points: s.points, valides: s.valides, tentes: s.tentes, parfaits: s.parfaits, record: s.record, charge: s.charge, journal: s.journal.map(e => e.charge + (e.bon ? ' bon ' + e.voyants : ' ' + e.motif)).join(', '), duree: Math.round(s.t), gestes: window.gestes }; });
+  const etat = p => p.evaluate(() => { const s = window.etat; return { points: s.points, valides: s.valides, tentes: s.tentes, parfaits: s.parfaits, records: s.records.join('/'), total: s.records[0] + s.records[1] + s.records[2], serieMax: s.serieMax, journal: s.journal.map(e => e.mv.slice(0, 1) + e.charge + (e.bon ? ' bon ' + e.voyants : ' ' + e.motif)).join(', '), duree: Math.round(s.t), gestes: window.gestes }; });
   const centre = async p => { const bx = await p.locator('.pj-cv').boundingBox(); return [bx.x + bx.width / 2, bx.y + bx.height * 0.8]; };
-  // 1. Téléphone large, à la souris : un vrai clic tenu pour le premier tirage, puis le joueur automatique.
+  // 1. Téléphone large, à la souris : un vrai clic tenu pour le premier développé, puis le joueur automatique.
   const p = await ouvrir({ viewport: { width: 390, height: 580 }, deviceScaleFactor: 2 });
   await lancer(p, 70);
   await p.waitForTimeout(500); await p.screenshot({ path: dir + '/halterophilie-1-depart.png' });
   await p.waitForFunction(() => window.etat.phase === 'prise'); await p.waitForTimeout(350); await p.screenshot({ path: dir + '/halterophilie-2-prise.png' });
-  await p.mouse.move(...await centre(p)); await p.mouse.down(); await p.waitForTimeout(250);
-  const tirageApresClic = await p.evaluate(() => window.etat.phase); await p.screenshot({ path: dir + '/halterophilie-2-tirage.png' });
-  await p.waitForFunction(() => window.etat.text !== null || window.etat.phase !== 'tirage'); await p.mouse.up(); await p.waitForTimeout(120);
-  const passageApresRelache = await p.evaluate(() => window.etat.phase); await p.screenshot({ path: dir + '/halterophilie-2-passage.png' });
+  await p.mouse.move(...await centre(p)); await p.mouse.down(); await p.waitForTimeout(200);
+  const gesteApresClic = await p.evaluate(() => window.etat.phase); await p.screenshot({ path: dir + '/halterophilie-2-developpe.png' });
+  await p.waitForFunction(() => window.etat.temps === 'verrou' || window.etat.phase !== 'geste'); await p.mouse.up(); await p.waitForTimeout(120);
+  const maintienApresRelache = await p.evaluate(() => window.etat.phase); await p.screenshot({ path: dir + '/halterophilie-2-maintien.png' });
   await joueur(p, 'mouse');
-  // Des captures en cours de jeu : chaque phase du geste, un verdict, un échec s'il s'en présente un.
+  // Des captures en cours de jeu : chaque mouvement à ses moments clés, le maintien final, un verdict.
   const vues = {};
-  for (let i = 0; i < 6000 && Object.keys(vues).length < 7; i++) {
-    const v = await p.evaluate(() => { const s = window.etat; if (window.fin || s.fini) return 'fin'; return s.essai < 4 ? '' : s.phase === 'tirage' && s.y > 0.7 ? 'tirage' : s.phase === 'releve' && s.tp > 0.15 && s.tp < 0.5 ? 'flexion' : s.phase === 'releve' && s.tp > s.lever * 0.6 ? 'releve' : s.phase === 'maintien' && s.tenu > 0.5 ? 'maintien' : s.phase === 'bon' && s.tp > 0.1 && s.tp < 0.4 ? 'bon' : s.phase === 'bon' && s.tp > 0.75 ? 'lacher' : s.phase === 'rate' && s.tp > 0.2 ? 'refuse' : ''; });
+  for (let i = 0; i < 6000 && Object.keys(vues).length < 9; i++) {
+    const v = await p.evaluate(() => { const s = window.etat, m = PharmacoJeux._coeur.HA.MV[s.mv].id, g = s.phase === 'geste', t = s.temps; if (window.fin || s.fini) return 'fin';
+      return g && m === 'developpe' && s.essai > 3 && s.y > 1.62 ? 'developpe-monte' : s.phase === 'prise' && m === 'squat' ? 'squat-prise' : g && m === 'squat' && t === 'flexion' && s.y < 1.02 ? 'squat-flexion' : g && m === 'squat' && t === 'montee' && s.y > 1.1 && s.rep === 1 ? 'squat-remonte' : s.phase === 'prise' && m === 'terre' ? 'terre-prise' : g && m === 'terre' && t === 'montee' && s.y > 0.5 ? 'terre-monte' : g && m === 'terre' && t === 'pose' ? 'terre-pose' : s.phase === 'maintien' && m === 'terre' && s.tenu > 0.3 ? 'terre-maintien' : s.phase === 'bon' && s.tp > 0.1 && s.tp < 0.4 && s.essai > 3 ? 'bon' : ''; });
     if (v === 'fin') break;
     if (v && !vues[v]) { vues[v] = 1; await p.screenshot({ path: dir + '/halterophilie-3-' + v + '.png' }); }
-    await p.waitForTimeout(15);
+    await p.waitForTimeout(12);
   }
   // Le signal de fin du jeu, puis le tableau final commun et ses quatre chiffres.
   await p.waitForFunction(() => window.etat.fini, null, { timeout: 90000 }); await p.waitForTimeout(300); await p.screenshot({ path: dir + '/halterophilie-4-signal.png' });
@@ -98,16 +98,16 @@ const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
   const apresArretSignal = await p.evaluate(() => window.fois);
   await lancer(p, 2); await p.waitForSelector('.pj-fin', { timeout: 9000 }); await p.evaluate(() => window.stop()); await p.waitForTimeout(5000);
   const apresArretTableau = [await p.evaluate(() => window.fois), await p.locator('.pj-fin').count()];
-  // 6. Téléphone de 320 px, au doigt, mouvements réduits : un vrai toucher tenu pour le premier tirage, puis le joueur automatique.
+  // 6. Téléphone de 320 px, au doigt, mouvements réduits : le joueur automatique.
   const tel = await ouvrir({ viewport: { width: 320, height: 568 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, reducedMotion: 'reduce' }, 296);
   await lancer(tel, 30); await tel.waitForFunction(() => window.etat.phase === 'prise'); await tel.waitForTimeout(300); await tel.screenshot({ path: dir + '/halterophilie-6-telephone-320-prise.png' });
   await joueur(tel, 'touch');
-  await tel.waitForFunction(() => window.etat.phase === 'releve' && window.etat.tp > 0.3, null, { timeout: 20000 }); await tel.screenshot({ path: dir + '/halterophilie-6-telephone-320-equilibre.png' });
+  await tel.waitForFunction(() => window.etat.phase === 'maintien' && window.etat.tp > 0.2, null, { timeout: 20000 }); await tel.screenshot({ path: dir + '/halterophilie-6-telephone-320-equilibre.png' });
   await tel.waitForFunction(() => window.etat.phase === 'bon' && window.etat.tp > 0.2, null, { timeout: 20000 }); await tel.screenshot({ path: dir + '/halterophilie-6-telephone-320-bon.png' });
   const telephone = [await fin(tel), await tel.evaluate(() => document.documentElement.scrollWidth), await etat(tel)];
   // 7. Largeur PC, sans jouer : la note et le score brut doivent être 0.
   const pc = await ouvrir({ viewport: { width: 1280, height: 800 } }, 640);
   await lancer(pc, 5); await pc.waitForTimeout(2500); await pc.screenshot({ path: dir + '/halterophilie-7-pc.png' });
-  console.log(JSON.stringify({ souris, chiffres, etatSouris, vibrations, tirageApresClic, passageApresRelache, capturesEnJeu: Object.keys(vues), clavier, etatClavier, martele, etatMartele, tropTot, telephone, pcSansJouer: await fin(pc), appelsApresArret: apresArret, appelsApresArretPendantLeSignal: apresArretSignal, appelsApresArretPendantLeTableau: apresArretTableau, erreurs: errs }, null, 1));
+  console.log(JSON.stringify({ souris, chiffres, etatSouris, vibrations, gesteApresClic, maintienApresRelache, capturesEnJeu: Object.keys(vues), clavier, etatClavier, martele, etatMartele, tropTot, telephone, pcSansJouer: await fin(pc), appelsApresArret: apresArret, appelsApresArretPendantLeSignal: apresArretSignal, appelsApresArretPendantLeTableau: apresArretTableau, erreurs: errs }, null, 1));
   await b.close();
 })();
