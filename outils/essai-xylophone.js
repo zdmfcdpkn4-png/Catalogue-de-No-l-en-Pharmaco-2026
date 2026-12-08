@@ -6,7 +6,7 @@
 // page de démonstration ou sur les extraits .wav du dossier. Gammes et ritournelle inventée seulement : aucun air du concours.
 const http = require('http'), fs = require('fs'), path = require('path');
 const repo = path.resolve(process.argv[2] || '.');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png' };
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   const f = path.join(repo, u.pathname === '/' ? 'outils/xylophone-demo.html' : decodeURIComponent(u.pathname));
@@ -232,6 +232,23 @@ const wav = (f32, sr) => {
     ok(errs.length === 0 && await page.evaluate(t => document.querySelector('.xy').classList.contains('t-' + t) && window.__lames.length > 20, tb), tb + ' : air à effets joué dans la page, dessin du timbre, aucune erreur');
     await ctx.close();
   }
+  /* ---------- Le tableau de fin ---------- */
+  ({ ctx, page, errs } = await ouvrir({ viewport: { width: 320, height: 568 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }));
+  await page.evaluate(() => { window.__vib = []; window.PharmacoVibre = n => { window.__vib.push(n); return true; }; });
+  await page.click('#voirBilan'); await page.waitForTimeout(1600);
+  const tf = await page.evaluate(() => { const d = document.querySelector('.xy-fin'), r = s => d.querySelector(s).getBoundingClientRect(), l = r('.xy-fin-logo'), n = r('.xy-fin-note'), im = d.querySelector('.xy-fin-logo img');
+    return { note: d.querySelector('.xy-fin-note').textContent, centre: Math.abs((l.left + l.right) - (n.left + n.right)) < 2 && Math.abs((l.top + l.bottom) - (n.top + n.bottom)) < 2, img: Boolean(im && im.naturalWidth > 0), airs: Array.from(d.querySelectorAll('.xy-fin-airs li')).map(x => x.className || 'vide').join(), ch: d.querySelectorAll('.xy-fin-ch span').length, sw: document.documentElement.scrollWidth, dr: r('.xy-fin-ch').right <= d.getBoundingClientRect().right, aria: d.getAttribute('aria-label') }; });
+  ok(tf.note === '14/20' && tf.centre && tf.img, 'tableau de fin : le score compté jusqu\'à 14/20, au centre de la fleur du logo');
+  ok(tf.airs === 'plein,plein,demi,vide,plein,demi,plein,plein,vide,plein' && tf.ch === 4 && /14 sur 20/.test(tf.aria), 'tableau de fin : une pastille par air (pleine, à demi, vide), quatre chiffres, libellé pour lecteur d\'écran');
+  ok(tf.sw <= 320 && tf.dr && await page.evaluate(() => window.__vib.join()) === 'fin', 'tableau de fin : tient sur 320 px, vibration « fin »');
+  await page.locator('.xy-fin').screenshot({ path: path.join(dossier, 'tableau-de-fin.png') });
+  await page.click('.xy-fin .xy-btn');
+  ok(await page.evaluate(() => window.__suite === true && !document.querySelector('.xy-fin')) && errs.length === 0, 'tableau de fin : « Continuer » le referme et appelle onSuite, aucune erreur');
+  await ctx.close();
+  ({ ctx, page, errs } = await ouvrir(Object.assign({ reducedMotion: 'reduce' }, TEL)));
+  await page.click('#voirBilan');
+  ok(await page.evaluate(() => document.querySelector('.xy-fin-note b').textContent === '14' && getComputedStyle(document.querySelector('.xy-fin-logo')).animationName === 'none'), 'tableau de fin en mouvement réduit : score posé d\'emblée, sans animation');
+  await ctx.close();
   ({ ctx, page, errs } = await ouvrir(TEL, 'tempo=200&timbre=inconnu'));
   ok(await page.evaluate(() => document.querySelector('.xy').classList.contains('t-xylophone')), 'timbre inconnu : xylophone');
 

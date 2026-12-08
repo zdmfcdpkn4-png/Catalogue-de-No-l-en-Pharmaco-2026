@@ -10,6 +10,17 @@
                    des réécoutes, comme le bouton « Réécouter » (qui appelle la même fonction).
      x.arreter()   coupe la lecture en cours, sans appeler onFin ; une réécoute entamée reste décomptée.
      x.demonter()  arrête tout et vide l'élément.
+     window.PharmacoXylophone.bilan(element, { score, max, airs, chiffres, phrase, logo, onSuite })
+                   affiche le tableau de fin, sur le modèle du tableau final des jeux d'adresse : le score au cœur
+                   de la fleur du logo de l'unité, une pastille par air, des chiffres et une phrase. Rend { fermer() }.
+                     score, max   points gagnés et points possibles (le score se compte de 0 à sa valeur) ;
+                     airs         facultatif : points de chaque air, dans l'ordre, par exemple [2, 1, 0, 2] ; une
+                                  pastille pleine, à demi ou vide par air selon sa part du meilleur palier ;
+                     chiffres     facultatif : quatre couples [valeur, libellé] au plus, comme pour les jeux ;
+                     phrase       facultatif : une ligne de commentaire ;
+                     logo         adresse de l'image du logo ("img/logo-p-verre.png" par défaut) ;
+                     onSuite      facultatif : affiche un bouton « Continuer » qui ferme le tableau et l'appelle.
+                   Simple affichage : le score vient du serveur, ce tableau ne calcule rien.
      window.PharmacoXylophone.eveil()   ouvre la sortie son. À APPELER DANS LE GESTE DU JOUEUR (voir « iPhone »).
      window.PharmacoXylophone.etendue   [48, 108] : hauteurs MIDI jouables, du do 2 au do 7 (C3 à C8).
 
@@ -401,5 +412,61 @@ box-shadow:0 7px 0 #5a2a11,0 8px 0 #2b1207,0 15px 9px rgba(38,7,109,.38),inset 0
     return { jouer, arreter, demonter };
   }
 
-  window.PharmacoXylophone = { monter, eveil, etendue: [GRAVE, AIGU], timbres: Object.keys(TIMBRES), _partition: partition, _tracer: tracer, _chaine: chaine };
+  /* ---------- Le tableau de fin ---------- */
+  const CSS_FIN = `
+.xy-fin{container-type:inline-size;display:flex;flex-direction:column;align-items:center;gap:12px;margin:10px 0 0;padding:18px 12px 16px;background:radial-gradient(120% 90% at 50% 0,#3a1a8c,#26076D 62%);border:2.5px solid var(--line,#26076D);border-radius:16px;box-shadow:4px 4px 0 var(--shadow,#26076D);color:#FFFBF2;text-align:center;font-family:var(--display,"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif);animation:xy-fin-in .35s ease-out both}
+.xy-fin-logo{position:relative;width:min(62cqw,250px);aspect-ratio:1;border-radius:50%;background:#FFFBF2;flex:none;box-shadow:0 0 0 5px rgba(235,213,107,.28),0 10px 22px rgba(0,0,0,.35);animation:xy-fin-pop .5s cubic-bezier(.3,1.5,.5,1) both}
+.xy-fin-logo img{position:absolute;inset:1.5%;width:97%;height:97%;object-fit:contain;animation:xy-fin-tourne 6s ease-in-out infinite alternate}
+.xy-fin-note{position:absolute;left:50%;top:50%;width:48%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#26076D;border:4px solid #EBD56B;box-sizing:border-box;display:flex;align-items:center;justify-content:center;color:#EBD56B;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.xy-fin-note b{font-size:clamp(1.3rem,11.5cqw,3rem)}
+.xy-fin-note small{font-size:clamp(.65rem,4cqw,1.05rem);color:#FFFBF2;align-self:flex-end;margin:0 0 24% 2px}
+.xy-fin-airs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:340px;margin:0;padding:0;list-style:none}
+.xy-fin-airs li{width:18px;height:18px;border-radius:50%;border:2.5px solid #EBD56B;box-sizing:border-box;background:transparent;animation:xy-fin-pop .35s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(.35s + var(--i)*.06s)}
+.xy-fin-airs li.demi{background:linear-gradient(90deg,#EBD56B 50%,transparent 50%)}
+.xy-fin-airs li.plein{background:#EBD56B}
+.xy-fin-ch{display:flex;width:100%;max-width:340px;background:#FFFBF2;color:#26076D;border:3px solid #26076D;border-radius:16px;box-sizing:border-box}
+.xy-fin-ch span{flex:1;min-width:0;padding:8px 4px;display:flex;flex-direction:column;gap:2px}
+.xy-fin-ch span+span{border-left:1.5px solid rgba(38,7,109,.18)}
+.xy-fin-ch b{font-size:clamp(.95rem,5.6cqw,1.25rem);font-weight:800;line-height:1.1;white-space:nowrap}
+.xy-fin-ch small{font-size:clamp(.58rem,3.3cqw,.7rem);line-height:1.15;opacity:.75;overflow-wrap:anywhere}
+.xy-fin-phrase{margin:0;max-width:340px;font-size:.86rem;line-height:1.3;color:#EBD56B;font-weight:700}
+.xy-fin .xy-btn{background:#EBD56B;color:#26076D;border-color:#EBD56B;box-shadow:3px 3px 0 rgba(0,0,0,.35)}
+.xy-fin .xy-btn:focus-visible{outline-color:#FFFBF2}
+@keyframes xy-fin-in{from{opacity:0}}@keyframes xy-fin-pop{from{transform:scale(.6);opacity:0}}@keyframes xy-fin-tourne{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+@media(prefers-reduced-motion:reduce){.xy-fin,.xy-fin-logo,.xy-fin-logo img,.xy-fin-airs li{animation:none}}
+`;
+  function bilan(el, opt) {
+    opt = opt || {};
+    if (!el) return { fermer() {} };
+    styles();
+    if (!document.getElementById("xy-fin-css")) { const st = document.createElement("style"); st.id = "xy-fin-css"; st.textContent = CSS_FIN; document.head.appendChild(st); }
+    const mk = (t, c, txt) => { const x = document.createElement(t); if (c) x.className = c; if (txt !== undefined) x.textContent = txt; return x; };
+    const max = Math.max(0, Math.round(Number(opt.max) || 0)), score = Math.min(max || Infinity, Math.max(0, Math.round(Number(opt.score) || 0)));
+    const d = mk("div", "xy-fin"); d.setAttribute("role", "status");
+    d.setAttribute("aria-label", "Blind test terminé : " + score + (max ? " sur " + max : "") + " points");
+    const logo = mk("div", "xy-fin-logo"), img = document.createElement("img"), rond = mk("div", "xy-fin-note"), nb = mk("b", "", "0");
+    img.alt = ""; img.src = opt.logo || "img/logo-p-verre.png"; img.onerror = () => img.remove();
+    rond.append(nb); if (max) rond.append(mk("small", "", "/" + max)); logo.append(img, rond); d.append(logo);
+    const airs = Array.isArray(opt.airs) ? opt.airs.slice(0, 40).map(Number).filter(Number.isFinite) : [];
+    if (airs.length) {
+      const haut = Math.max.apply(null, airs.concat(1)), ul = mk("ul", "xy-fin-airs"); ul.setAttribute("aria-hidden", "true");
+      airs.forEach((p, i) => { const li = mk("li", p >= haut ? "plein" : p > 0 ? "demi" : ""); li.style.setProperty("--i", i); ul.append(li); });
+      d.append(ul);
+    }
+    const L = (Array.isArray(opt.chiffres) ? opt.chiffres : []).filter(c => Array.isArray(c) && c.length === 2).slice(0, 4);
+    if (L.length) { const r = mk("div", "xy-fin-ch"); L.forEach(c => { const x = mk("span"); x.append(mk("b", "", String(c[0])), mk("small", "", String(c[1]))); r.append(x); }); d.append(r); }
+    if (opt.phrase) d.append(mk("p", "xy-fin-phrase", String(opt.phrase)));
+    let fait = false, raf = 0;
+    const fermer = () => { if (fait) return; fait = true; cancelAnimationFrame(raf); d.remove(); };
+    if (typeof opt.onSuite === "function") { const b = mk("button", "xy-btn", "Continuer"); b.type = "button"; b.addEventListener("click", () => { fermer(); try { opt.onSuite(); } catch (e) {} }); d.append(b); }
+    el.appendChild(d);
+    // Le score se compte de 0 à sa valeur, en moins d'une seconde ; posé d'un coup en mouvement réduit.
+    let calme = false; try { calme = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+    if (calme || !score) nb.textContent = String(score);
+    else { const t0 = performance.now(), pas = t => { const u = Math.min(1, (t - t0 - 350) / 800); nb.textContent = String(Math.round(score * (u < 0 ? 0 : 1 - Math.pow(1 - u, 3)))); if (u < 1 && !fait) raf = requestAnimationFrame(pas); }; raf = requestAnimationFrame(pas); }
+    try { if (typeof window.PharmacoVibre === "function") window.PharmacoVibre("fin"); } catch (e) {}
+    return { fermer };
+  }
+
+  window.PharmacoXylophone = { monter, eveil, bilan, etendue: [GRAVE, AIGU], timbres: Object.keys(TIMBRES), _partition: partition, _tracer: tracer, _chaine: chaine };
 })();

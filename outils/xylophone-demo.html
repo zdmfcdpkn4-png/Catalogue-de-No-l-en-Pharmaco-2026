@@ -40,6 +40,8 @@ label input{flex:1;min-width:0}
   <div id="scene"></div>
   <div class="eg-opts"><button class="eg-opt"><i>A</i><span>Flacon témoin</span></button><button class="eg-opt"><i>B</i><span>Flacon placebo</span></button><button class="eg-opt"><i>C</i><span>Flacon d'essai</span></button><button class="eg-opt"><i>D</i><span>Flacon de réserve</span></button></div>
 </div>
+<p><button type="button" id="voirBilan" style="min-height:44px;padding:8px 16px;font:800 .95rem/1.1 var(--display);color:var(--on-surface);background:var(--surface);border:2.5px solid var(--line);border-radius:999px;cursor:pointer">Voir le tableau de fin (exemple)</button></p>
+<div id="fin"></div>
 <p id="journal"></p>
 </main>
 <script src="../vibre.js"></script>
@@ -77,6 +79,13 @@ document.getElementById("tv").textContent = tempo.value;
 tempo.addEventListener("input", () => { document.getElementById("tv").textContent = tempo.value; });
 tempo.addEventListener("change", monter);
 monter();
+// Exemple de tableau de fin : dix airs à 2 points, chiffres inventés pour la démonstration.
+let tableau = null;
+document.getElementById("voirBilan").addEventListener("click", () => {
+  if (tableau) tableau.fermer();
+  tableau = window.__bilan = PharmacoXylophone.bilan(document.getElementById("fin"), { score: 14, max: 20, airs: [2, 2, 1, 0, 2, 1, 2, 2, 0, 2], logo: "../img/logo-p-verre.png",
+    chiffres: [["8/10", "airs reconnus"], ["6", "du premier coup"], ["4,2 s", "temps moyen"], ["3", "réécoutes"]], phrase: "Oreille libérée : lot conforme, deux fausses notes au contrôle.", onSuite: () => { window.__suite = true; } });
+});
 </script>
 </body>
 </html>
