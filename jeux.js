@@ -6283,12 +6283,14 @@
     //  lever0, lever1, leverF : durée du relevé (base, selon la charge, selon la fatigue) ; xok, vok : barre « immobile » ; tenue : durée du maintien.
     // Le concours : depart, pas, plein : première barre, plus petit ajout, barre pleine ; blancs : seuils des trois voyants (élan, passage, équilibre) ;
     //  prime : part de la charge ajoutée pour un style sans défaut, parfait : prime des trois voyants ; allege : kg retirés après deux essais manqués
-    //  à la même barre ; lasse : ce que l'instabilité gagne par seconde au-delà de 3 s sous la barre ; sursis : temps laissé à l'essai en cours quand le chrono tombe.
+    //  à la même barre ; serie : part de la charge ajoutée par barre validée d'affilée (à partir de la deuxième, jusqu'à seriemax) ;
+    //  suitemax : la prime des trois voyants grandit à chaque mouvement parfait d'affilée, jusqu'à suitemax fois ; dur : creux de vitesse
+    //  au milieu du relevé, le « point dur » des barres lourdes ; lasse : ce que l'instabilité gagne par seconde au-delà de 3 s sous la barre ; sursis : temps laissé à l'essai en cours quand le chrono tombe.
     const RHA = { g: 9.81, ralenti: 0.55, force: 4400, vmax: 3.2, y0: 0.225, ygenou: 0.55, ypuiss: 1, yext: 1.05, p0: 0.8, tau: 0.26, hc: 1.1, vcrash: 2.3, haut: 1.95,
       periode0: 1.5, periode1: 1.0, cible: 0.75, large: 0.42, elan: 0.14, usure: 0.08, effort: 0.11, repos: 0.012, fen: 0.24,
       w0: 0.3, w1: 1.4, main: 3.3, frein: 1.3, lasse: 0.1, houle0: 0.1, houle1: 0.5, houleF: 0.35, coup0: 0.1, coup1: 0.45, lever0: 0.8, lever1: 1.5, leverF: 0.5, xok: 0.3, vok: 0.9, tenue: 1,
-      entree: 1.0, bon: 1.3, rate: 1.25, depart: 40, pas: 5, plein: 200, blancs: [0.8, 0.75, 0.7], prime: 0.5, parfait: 10, allege: 10, sursis: 9, plafond: 2400,
-      seuils: [40, 100, 190, 300, 440, 620, 840, 1100, 1400, 1800] };
+      entree: 1.0, bon: 1.3, rate: 1.25, depart: 40, pas: 5, plein: 200, blancs: [0.8, 0.75, 0.7], prime: 0.5, parfait: 10, suitemax: 5, serie: 0.06, seriemax: 5, dur: 0.11, allege: 10, sursis: 9, plafond: 3000,
+      seuils: [40, 110, 210, 340, 500, 720, 980, 1300, 1700, 2200] };
     const HA_PAS = 1 / 240;
     // Le seul hasard : le sens du déséquilibre à chaque réception et la houle qui suit, tirés d'une graine (reproductible dans l'étalon).
     // En jeu, la graine change à chaque partie : on ne peut pas apprendre par cœur de quel côté la barre va pencher.
@@ -6297,7 +6299,7 @@
       const h = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
       const s = { t: 0, acc: 0, h, phase: "entree", tp: 0, charge: RHA.depart, essai: 1, manques: 0, fat: 0, jauge: 0, elan: 0, y: RHA.y0, v: 0, tient: false, text: null, tr: null,
         passage: 0, ecartPassage: 0, sous: 0, yc: 0, x: 0, vx: 0, cmd: 0, sens: 1, ph: [0, 0, 0], lever: 0, tenu: 0, ecart: 0, ecartT: 0, equilibre: 0, voyants: null, gain: 0, ajout: 0, motif: "", msgT: -9,
-        chocs: 0, points: 0, valides: 0, tentes: 0, parfaits: 0, record: 0, tonnage: 0, journal: [], fini: false };
+        chocs: 0, serie: 0, suite: 0, serieMax: 0, suiteMax: 0, primeSerie: 0, primeParfait: 0, points: 0, valides: 0, tentes: 0, parfaits: 0, record: 0, tonnage: 0, journal: [], fini: false };
       return s;
     };
     // La part de la force disponible selon la hauteur de la barre : premier tirage, extension, puis plus rien au-dessus de l'extension complète.
@@ -6346,7 +6348,7 @@
       return true;
     }
     const manquer = (s, motif) => {
-      s.phase = "rate"; s.tp = 0; s.motif = motif; s.msgT = s.t; s.cmd = 0; s.voyants = null; s.gain = 0;
+      s.phase = "rate"; s.tp = 0; s.motif = motif; s.msgT = s.t; s.cmd = 0; s.voyants = null; s.gain = 0; s.serie = 0; s.suite = 0;
       s.journal.push({ charge: s.charge, bon: false, motif });
       if (++s.manques >= 2) { s.ajout = -Math.min(RHA.allege, s.charge - RHA.depart); s.manques = 0; } else s.ajout = 0;
     };
@@ -6385,14 +6387,18 @@
         s.vx += (w * w * s.x + RHA.main * Math.max(-1, Math.min(1, s.cmd)) - RHA.frein * s.vx + houleHalt(s)) * dt; s.x += s.vx * dt;
         s.ecart += Math.abs(s.x) * dt; s.ecartT += dt;
         if (Math.abs(s.x) >= 1) { manquer(s, "perdu"); return; }
-        if (ph === "releve") { s.y = s.yc + (RHA.haut - s.yc) * Math.min(1, s.tp / s.lever); if (s.tp >= s.lever) { s.phase = "maintien"; s.tp = 0; s.tenu = 0; } }
+        if (ph === "releve") { const u = Math.min(1, s.tp / s.lever); s.y = s.yc + (RHA.haut - s.yc) * (u + RHA.dur * Math.min(1, s.charge / 150) * Math.sin(6.2832 * u));   // départ vif, point dur à mi-course
+          if (s.tp >= s.lever) { s.phase = "maintien"; s.tp = 0; s.tenu = 0; } }
         else {
           s.tenu = Math.abs(s.x) < RHA.xok && Math.abs(s.vx) < RHA.vok ? s.tenu + dt : 0;
           if (s.tenu >= RHA.tenue) {
             s.equilibre = Math.max(0, 1 - s.ecart / s.ecartT / 0.45);
             const v = [s.elan >= RHA.blancs[0], s.passage >= RHA.blancs[1], s.equilibre >= RHA.blancs[2]], n = v.filter(Boolean).length;
             const style = 0.3 * s.elan + 0.4 * s.passage + 0.3 * s.equilibre;
-            s.voyants = v; s.gain = Math.round(s.charge * (1 + RHA.prime * style)) + (n === 3 ? RHA.parfait : 0);
+            // Les combos : la série (barres validées d'affilée) et la suite parfaite (trois voyants blancs d'affilée).
+            s.serie++; s.suite = n === 3 ? s.suite + 1 : 0; s.serieMax = Math.max(s.serieMax, s.serie); s.suiteMax = Math.max(s.suiteMax, s.suite);
+            s.primeSerie = Math.round(s.charge * RHA.serie * Math.min(s.serie - 1, RHA.seriemax)); s.primeParfait = n === 3 ? RHA.parfait * Math.min(s.suite, RHA.suitemax) : 0;
+            s.voyants = v; s.gain = Math.round(s.charge * (1 + RHA.prime * style)) + s.primeSerie + s.primeParfait;
             s.points += s.gain; s.valides++; if (n === 3) s.parfaits++; s.record = Math.max(s.record, s.charge); s.tonnage += s.charge;
             s.journal.push({ charge: s.charge, bon: true, gain: s.gain, voyants: n });
             s.ajout = Math.min(ajoutHalt(n), RHA.plein - s.charge); s.manques = 0;
@@ -6427,9 +6433,11 @@
       const logo = new Image(); logo.src = opt.logo || api._logo;
       const SOL = 430, PX = 132, CX = 180, DZ = 0.61, NUIT = "#0D0228", PEAU = "#F3D2B3", ACIER = "#C9CCDD", BOIS = "#EBCB98";
       const ye = m => SOL - m * PX, lerp = (a, b, u) => a + (b - a) * u, doux = u => { u = borne(u, 0, 1); return u * u * (3 - 2 * u); };
-      let clos = false, minuterie = 0, tv = 0, vuPhase = "", lecture = null, relache = null, shVu = 1.44, vAvant = 0, fl = 0, flv = 0, vuChocs = 0;
+      let clos = false, minuterie = 0, tv = 0, vuPhase = "", lecture = null, relache = null, shVu = 1.44, vAvant = 0, fl = 0, flv = 0, vuChocs = 0, pied = 30, saut = 0, secousse = -9, eclair = -9, fievre = 0;
+      const confs = [], gouttes = [];                                                                // confettis, gouttes de sueur
       let doigt = null, gauche = false, droite = false, clavier = false, cmdK = 0, xVu = null, xRef = null;
       const pous = [];                                                                               // la magnésie qui vole
+      const confettis = n => { const T = [Y, O, P, V, B, G, C]; for (let i = 0; i < n && confs.length < 90; i++) confs.push({ x: 20 + Math.random() * 320, y: 40 - Math.random() * 50, vx: (Math.random() - 0.5) * 30, vy: 60 + Math.random() * 80, t: 0, vie: 1.6 + Math.random() * 0.8, a: Math.random() * 6.3, c: T[i % 7] }); };
       const nuage = (x, y, n) => { if (calme) return; for (let i = 0; i < n && pous.length < 60; i++) pous.push({ x: x + (Math.random() - 0.5) * 14, y, vx: (Math.random() - 0.5) * 50, vy: -12 - Math.random() * 30, t: 0, r: 2 + Math.random() * 3 }); };
       /* Les commandes : appuyer et tenir pour tirer, relâcher pour passer sous la barre, puis gauche ou droite pour l'équilibre. */
       const equilibre = () => s.phase === "releve" || s.phase === "maintien";
@@ -6495,13 +6503,13 @@
         ctx.fillStyle = "rgba(13,2,40,.2)"; ctx.beginPath(); ctx.ellipse(CX, SOL + 4, 52, 6, 0, 0, 6.3); ctx.fill();
         for (const k of [-1, 1]) {                                                                   // les jambes : cuisse, genou tourné vers l'extérieur, mollet
           // Vu de face, un genou qui plie avance vers nous : la cuisse raccourcit à l'écran, le genou s'écarte un peu et reste à hauteur de tibia.
-          const ax = hx + k * 13, px = CX + k * 30, flex = borne(1 - (SOL - 5 - hy) / 118, 0, 1), g = [px + k * (1 + 25 * flex), SOL - 5 - lerp(61, 50, flex)];
-          membre([g, [px, SOL - 5]], 9.5, PEAU);
+          const ax = hx + k * 13, px = CX + k * pied, flex = borne(1 - (SOL - 5 - hy) / 118, 0, 1), g = [px + k * (1 + 25 * flex), SOL - 5 - lerp(61, 50, flex)], sp = SOL - saut;
+          membre([g, [px, sp - 5]], 9.5, PEAU);
           membre([[ax, hy], g], 9.5 + 3 * flex, PEAU);
           membre([[ax, hy], [lerp(ax, g[0], 0.6), lerp(hy, g[1], 0.6)]], 11.5 + 3 * flex, N);        // le cuissard
           trait(ctx, 1.8); ctx.fillStyle = B; ctx.beginPath(); ctx.roundRect(g[0] - 6.5, g[1] - 5.5, 13, 11, 4.5); ctx.fill(); ctx.stroke();   // la genouillère
-          ctx.fillStyle = O; ctx.beginPath(); ctx.roundRect(px - 9 + k * 3, SOL - 9, 18, 9.5, [4, 4, 2, 2]); ctx.fill(); ctx.stroke();   // la chaussure, talon de bois
-          ctx.fillStyle = N; ctx.fillRect(px - 9 + k * 3, SOL - 2.2, 18, 2.2);
+          ctx.fillStyle = O; ctx.beginPath(); ctx.roundRect(px - 9 + k * 3, sp - 9, 18, 9.5, [4, 4, 2, 2]); ctx.fill(); ctx.stroke();   // la chaussure, talon de bois
+          ctx.fillStyle = N; ctx.fillRect(px - 9 + k * 3, sp - 2.2, 18, 2.2);
         }
         // Le buste : maillot, ceinture.
         trait(ctx, 2.4); ctx.fillStyle = V;
@@ -6514,7 +6522,8 @@
         const tx = sx, ty = sy - 21;
         ctx.fillStyle = PEAU; ctx.beginPath(); ctx.roundRect(tx - 5, ty + 8, 10, 12, 3); ctx.fill(); ctx.stroke();
         ctx.beginPath(); ctx.arc(tx, ty, 13.5, 0, 6.3); ctx.fill(); ctx.stroke();
-        if (mine === "effort") { ctx.fillStyle = "rgba(236,119,57,.4)"; for (const k of [-1, 1]) { ctx.beginPath(); ctx.arc(tx + k * 7.5, ty + 3.5, 3.6, 0, 6.3); ctx.fill(); } }
+        if (mine === "effort") { ctx.fillStyle = "rgba(236,119,57," + (0.3 + 0.45 * s.fat) + ")";   // les joues rougissent avec la fatigue
+          for (const k of [-1, 1]) { ctx.beginPath(); ctx.arc(tx + k * 7.5, ty + 3.5, 3.6, 0, 6.3); ctx.fill(); } }
         ctx.fillStyle = B; ctx.beginPath(); ctx.arc(tx, ty, 13.5, Math.PI * 1.04, Math.PI * 1.96); ctx.quadraticCurveTo(tx, ty - 9, tx - 13.3, ty - 1.6); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.fillStyle = N; trait(ctx, 1.8);
         if (mine === "effort") { for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(tx + k * 2.6, ty - 1.2); ctx.lineTo(tx + k * 7.6, ty - 3); ctx.stroke(); } ctx.beginPath(); ctx.roundRect(tx - 4, ty + 4.6, 8, 4.4, 1.6); ctx.fill(); }
@@ -6554,7 +6563,7 @@
         // Les rampes de projecteurs et leur faisceau sur le plateau.
         for (const k of [-1, 1]) {
           const x = CX + k * 142;
-          ctx.fillStyle = "rgba(255,251,242,.05)"; ctx.beginPath(); ctx.moveTo(x - 20, 86); ctx.lineTo(x + 20, 86); ctx.lineTo(CX + k * 20 + 95, SOL + 10); ctx.lineTo(CX + k * 20 - 95, SOL + 10); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = fievre > 0.05 ? "rgba(236,213,103," + (0.05 + 0.09 * fievre) + ")" : "rgba(255,251,242,.05)"; ctx.beginPath(); ctx.moveTo(x - 20, 86); ctx.lineTo(x + 20, 86); ctx.lineTo(CX + k * 20 + 95, SOL + 10); ctx.lineTo(CX + k * 20 - 95, SOL + 10); ctx.closePath(); ctx.fill();
           ctx.fillStyle = NUIT; ctx.beginPath(); ctx.roundRect(x - 24, 72, 48, 14, 5); ctx.fill();
           ctx.fillStyle = "#FFF6D0"; for (const u of [-13, 0, 13]) { ctx.beginPath(); ctx.arc(x + u, 79, 3.8, 0, 6.3); ctx.fill(); }
         }
@@ -6564,9 +6573,10 @@
         for (let i = 0; i < 14; i++) { const x = 13 + i * 25.7, y = 45.5 + Math.sin((x % 180) / 180 * Math.PI) * 7; ctx.fillStyle = F[i % 6]; ctx.beginPath(); ctx.moveTo(x - 6.5, y); ctx.lineTo(x + 6.5, y); ctx.lineTo(x, y + 13); ctx.closePath(); ctx.fill(); }
         // Les gradins et le public. Après une barre validée, tout le monde se lève.
         ctx.fillStyle = "#1B0A52"; ctx.fillRect(0, 258, W, SOL - 258);
-        const fete = s.phase === "bon" && !calme ? Math.min(1, s.tp * 4) : 0;
+        const fete = s.phase === "bon" && !calme ? Math.min(1, s.tp * 4) : 0, houle = calme ? 0 : fievre;
         for (const q of PUBLIC) {
-          const y = q.y - (fete ? Math.abs(Math.sin(tv * 9 + q.ph)) * 5 * fete : 0);
+          // La fièvre de la série : le public ondule de plus en plus, et se lève tout à fait pour une barre validée.
+          const y = q.y - (fete ? Math.abs(Math.sin(tv * 9 + q.ph)) * 5 * fete : houle ? Math.max(0, Math.sin(tv * 5 + q.ph + q.x * 0.03)) * 3 * houle : 0);
           if (q.r && q.x < -4) continue;
           ctx.fillStyle = q.c; ctx.beginPath(); ctx.roundRect(q.x - 9.5, y + 6, 19, 26, [7, 7, 0, 0]); ctx.fill();
           if (fete) { ctx.strokeStyle = q.c; ctx.lineWidth = 3.6; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(q.x - 8, y + 10); ctx.lineTo(q.x - 12, y - 6); ctx.moveTo(q.x + 8, y + 10); ctx.lineTo(q.x + 12, y - 6); ctx.stroke(); }
@@ -6654,7 +6664,8 @@
           ctx.fillStyle = Y; ctx.beginPath(); const cxm = lerp(X0, X1, 0.5 + borne(s.cmd, -1, 1) * 0.46); ctx.moveTo(cxm, YG + 8); ctx.lineTo(cxm - 4.5, YG + 13.5); ctx.lineTo(cxm + 4.5, YG + 13.5); ctx.closePath(); ctx.fill();
         } else if (ph === "bon") {
           const n = s.voyants.filter(Boolean).length;
-          ligne((n === 3 ? "Mouvement parfait, lot libéré : +" : "Bon ! Lot libéré : +") + s.gain + " points", Y);
+          const combo = (s.primeSerie ? " · série +" + s.primeSerie : "") + (s.suite > 1 ? " · parfait ×" + s.suite : "");
+          ligne((n === 3 ? "Parfait, lot libéré : +" : "Bon ! Lot libéré : +") + s.gain + " points" + combo, Y);
           texte(ctx, s.charge >= RHA.plein ? "Barre pleine : on la garde !" : n + (n > 1 ? " voyants blancs sur 3" : " voyant blanc sur 3") + " : barre suivante +" + s.ajout + " kg", 180, YG, 10.6, C);
         } else if (ph === "rate") {
           ligne("Essai refusé" + (s.ajout < 0 ? " deux fois : on allège de " + -s.ajout + " kg" : " : même barre au prochain lot"), "#FFB59E");
@@ -6666,16 +6677,25 @@
         const ph = s.phase, tau = RHA.tau / RHA.ralenti;
         // Vibrations et poussière : une fois par changement de phase.
         if (ph !== vuPhase) {
-          if (ph === "releve") { xRef = doigt === null ? xVu : null; vib("coup"); flv += s.charge * 0.9; nuage(CX - 31, SOL, 4); nuage(CX + 31, SOL, 4); }
-          else if (ph === "bon") vib(s.voyants.every(Boolean) ? "bravo" : "ok"); else if (ph === "rate") vib("rate");
+          if (ph === "releve") { xRef = doigt === null ? xVu : null; vib("coup"); flv += s.charge * 0.9; eclair = tv; nuage(CX - 37, SOL, 4); nuage(CX + 37, SOL, 4); }
+          else if (ph === "bon") { const pf = s.voyants.every(Boolean); vib(pf || s.serie >= 3 ? "bravo" : "ok"); if (!calme) confettis(pf ? 26 + 8 * Math.min(s.suite, 5) : s.serie >= 3 ? 14 : 0); }
+          else if (ph === "rate") vib("rate");
           vuPhase = ph;
         }
         // La barre qui touche le plateau.
-        if (s.chocs !== vuChocs) { if (s.chocs === vuChocs + 1) { vib("boum"); nuage(CX - 110, SOL, 6); nuage(CX + 110, SOL, 6); } vuChocs = s.chocs; }
+        if (s.chocs !== vuChocs) { if (s.chocs === vuChocs + 1) { secousse = tv; vib("boum"); nuage(CX - 110, SOL, 6); nuage(CX + 110, SOL, 6); } vuChocs = s.chocs; }
         // La flèche de la barre : elle plie sous la charge, un peu plus quand on l'arrache du sol, et vibre à la réception.
         const acc = ph === "tirage" || ph === "passage" ? borne((s.v - vAvant) / Math.max(dt, 0.004) / RHA.ralenti, -12, 24) : 0; vAvant = s.v;
         const tenue = ph === "tirage" || ph === "passage" || ph === "releve" || ph === "maintien" || ph === "bon" && s.tp < 0.45, repos = tenue ? s.charge / 200 * (2.2 + Math.max(0, acc) * 0.22) : 0;
         if (calme) { fl = repos; flv = 0; } else { flv += (-150 * (fl - repos) - 11 * flv) * dt; fl = borne(fl + flv * dt, -9, 12); }
+        // L'appui des pieds : serrés pour tirer, ils s'écartent d'un petit saut au passage sous la barre, comme sur un vrai plateau.
+        const large = ph === "passage" && s.tp > tau * 0.3 || ph === "releve" || ph === "maintien" || ph === "bon" && s.tp < 0.45;
+        pied += ((large ? 38 : 30) - pied) * Math.min(1, 16 * dt); saut = !calme && ph === "passage" ? Math.sin(borne(s.tp / tau, 0, 1) * Math.PI) * 5 : 0;
+        // La fièvre du gymnase : elle monte avec la série de barres validées.
+        fievre += (Math.min(1, s.serie / 5) - fievre) * Math.min(1, 2 * dt);
+        // Le plateau tremble quand la barre retombe.
+        const choc = !calme && tv - secousse < 0.28 ? (0.28 - (tv - secousse)) / 0.28 : 0;
+        ctx.save(); if (choc) ctx.translate(Math.sin(tv * 90) * 2.2 * choc, Math.cos(tv * 75) * 2.6 * choc);
         decor(); tableau();
         // La pose de l'athlète selon le moment du geste.
         let sh, prise = 1, libres = "bas", mine = "calme";
@@ -6696,7 +6716,15 @@
           return [lerp(lx, tx, prise), lerp(ly, ty, prise)];
         });
         athlete(sx, sy, hx, hy, mains, mine);
+        // Suite parfaite : les disques s'auréolent d'or. Pendant le tirage, des traits de vitesse.
+        if (s.suite >= 2 && prise > 0.9) for (const k of [-1, 1]) { const gl = ctx.createRadialGradient(bx + k * 100, by, 6, bx + k * 100, by, 44); gl.addColorStop(0, "rgba(236,213,103," + (0.35 + 0.1 * Math.min(s.suite, 5)) + ")"); gl.addColorStop(1, "rgba(236,213,103,0)"); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(bx + k * 100, by, 44, 0, 6.3); ctx.fill(); }
+        if (!calme && ph === "tirage" && s.v > 0.9) { ctx.strokeStyle = "rgba(255,251,242," + Math.min(0.55, s.v * 0.2) + ")"; ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.beginPath(); for (const k of [-1, 1]) for (const u of [88, 100, 112]) { ctx.moveTo(bx + k * u, by + 36); ctx.lineTo(bx + k * u, by + 36 + s.v * (10 + u % 9)); } ctx.stroke(); }
         barre(bx, by, ba, fl);
+        // La réception : un éclair bref autour de la barre.
+        if (!calme && tv - eclair < 0.3) { const u = (tv - eclair) / 0.3; ctx.strokeStyle = "rgba(255,255,255," + (0.8 * (1 - u)) + ")"; ctx.lineWidth = 4 * (1 - u) + 1; for (const k of [-1, 1]) { ctx.beginPath(); ctx.arc(bx + k * 100, by, 30 + u * 26, 0, 6.3); ctx.stroke(); } }
+        // La sueur : plus la fatigue monte, plus elle perle pendant l'effort.
+        if (!calme && mine === "effort" && s.fat > 0.25 && gouttes.length < 12 && Math.random() < dt * 10 * s.fat) gouttes.push({ x: sx + (Math.random() < 0.5 ? -13 : 13), y: sy - 22, vx: (Math.random() - 0.5) * 30, vy: -20, t: 0 });
+        for (let i = gouttes.length - 1; i >= 0; i--) { const q = gouttes[i]; q.t += dt; if (q.t > 0.6) { gouttes.splice(i, 1); continue; } q.vy += 260 * dt; q.x += q.vx * dt; q.y += q.vy * dt; ctx.fillStyle = "rgba(143,199,232," + (1 - q.t / 0.6) + ")"; ctx.beginPath(); ctx.ellipse(q.x, q.y, 1.6, 2.6, 0, 0, 6.3); ctx.fill(); }
         if (prise > 0.9) mains.forEach(main);
         // La magnésie.
         for (let i = pous.length - 1; i >= 0; i--) { const q = pous[i]; q.t += dt; if (q.t > 0.7) { pous.splice(i, 1); continue; } q.x += q.vx * dt; q.y += q.vy * dt; ctx.fillStyle = "rgba(255,255,255," + (0.75 * (1 - q.t / 0.7)) + ")"; ctx.beginPath(); ctx.arc(q.x, q.y, q.r + q.t * 6, 0, 6.3); ctx.fill(); }
@@ -6709,6 +6737,13 @@
           else if (ph === "rate" && s.tp < 1.1) pastille("Essai refusé", 134, 16, R, C);
           else if (ph === "maintien" && s.t >= duree) pastille("Dernière barre : tenez bon !", 134, 12.5, "rgba(255,251,242,.95)", N);
         }
+        // Les confettis d'un mouvement parfait ou d'une belle série.
+        for (let i = confs.length - 1; i >= 0; i--) { const q = confs[i]; q.t += dt; if (q.t > q.vie) { confs.splice(i, 1); continue; } q.vy += 60 * dt; q.x += (q.vx + Math.sin(q.t * 6 + q.a) * 22) * dt; q.y += q.vy * dt; ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.a + q.t * 7); ctx.globalAlpha = Math.min(1, (q.vie - q.t) * 3); ctx.fillStyle = q.c; ctx.fillRect(-3, -1.6, 6, 3.2); ctx.restore(); }
+        // Les combos : la série en cours, à droite sous la rampe, et la suite parfaite, à gauche.
+        const badge = (t, x, coul, fond, n) => { const k = calme ? 1 : 1 + Math.max(0, 0.25 - (s.phase === "bon" ? s.tp : 9)) * 1.2; ctx.save(); ctx.translate(x, 106); ctx.scale(k, k); ctx.fillStyle = fond; ctx.beginPath(); ctx.roundRect(-30, -10, 60, 20, 10); ctx.fill(); ctx.strokeStyle = coul; ctx.lineWidth = 1.6; ctx.stroke(); texte(ctx, t + " ×" + n, 0, 0.5, 9.4, coul); ctx.restore(); };
+        if (!clos && s.serie >= 2) badge("Série", 322, Y, "rgba(13,2,40,.9)", s.serie);
+        if (!clos && s.suite >= 2) badge("Parfait", 38, N, "rgba(236,213,103,.96)", s.suite);
+        ctx.restore();
         pupitre();
         const note = noteHalterophilie(s);
         bandeau(ctx, s.points + " pts · " + s.valides + (s.valides > 1 ? " barres · " : " barre · ") + note + "/10", duree - s.t, duree);
@@ -6723,9 +6758,9 @@
           if (s.fini) {
             clos = true;
             const n = noteHalterophilie(s), brut = brutHalterophilie(s), pl = (q, un, des) => q + " " + (q > 1 ? des : un);
-            const bilan = pl(s.valides, "barre validée", "barres validées") + " sur " + pl(s.tentes, "essai", "essais") + (s.record ? ", record à " + s.record + " kg" : "") + ", dont " + pl(s.parfaits, "mouvement parfait", "mouvements parfaits") + " (trois voyants blancs) : " + pl(brut, "point", "points") + ", soit " + n + " sur 10 (chaque barre validée rapporte sa charge en points, jusqu'à moitié plus selon l'élan, le passage et l'équilibre ; barème progressif, 10 sur 10 à partir de " + RHA.seuils[9] + " points).";
-            // Les quatre chiffres du tableau final : points, record, barres validées sur essais, mouvements parfaits.
-            const chiffres = [[brut, brut > 1 ? "points" : "point"], [s.record + " kg", "record"], [s.valides + "/" + s.tentes, s.valides > 1 ? "barres validées" : "barre validée"], [s.parfaits, s.parfaits > 1 ? "mouvements parfaits" : "mouvement parfait"]];
+            const bilan = pl(s.valides, "barre validée", "barres validées") + " sur " + pl(s.tentes, "essai", "essais") + (s.record ? ", record à " + s.record + " kg" : "") + ", dont " + pl(s.parfaits, "mouvement parfait", "mouvements parfaits") + " (trois voyants blancs)" + (s.serieMax > 1 ? ", meilleure série de " + s.serieMax + " barres" : "") + " : " + pl(brut, "point", "points") + ", soit " + n + " sur 10 (chaque barre validée rapporte sa charge en points, jusqu'à moitié plus selon l'élan, le passage et l'équilibre, plus les primes de série et de mouvements parfaits enchaînés ; barème progressif, 10 sur 10 à partir de " + RHA.seuils[9] + " points).";
+            // Les quatre chiffres du tableau final : points, record, barres validées sur essais, meilleure série.
+            const chiffres = [[brut, brut > 1 ? "points" : "point"], [s.record + " kg", "record"], [s.valides + "/" + s.tentes, s.valides > 1 ? "barres validées" : "barre validée"], ["×" + s.serieMax, "meilleure série"]];
             minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin(n, bilan, brut, chiffres); }, 1300);
           }
         }
