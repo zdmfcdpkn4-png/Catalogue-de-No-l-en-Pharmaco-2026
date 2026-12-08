@@ -101,9 +101,12 @@ const wav = (f32, sr) => {
   await fin(page, 1); const d1 = (Date.now() - t1) / 1000;
   const osc = await page.evaluate(() => window.__osc.slice());
   const GAMME = [72, 74, 76, 77, 79, 81, 83, 84], hz = m => 440 * Math.pow(2, (m - 69) / 12);
-  // Par note : fondamentale, douzième, partiel haut, tube, soit des oscillateurs à f, 3f, 6,1f et f ; le témoin de fin en plus.
-  const fond = osc.filter((o, i) => i % 4 === 1).slice(0, 8);
-  ok(osc.length === 8 * 4 + 1 && fond.every((o, i) => Math.abs(o.f - hz(GAMME[i])) < 0.01) && osc.filter((o, i) => i % 4 === 2).slice(0, 8).every((o, i) => Math.abs(o.f - 3 * hz(GAMME[i])) < 0.05), 'graphe : huit notes, fondamentales exactes (do 4 à do 5 en MIDI 72 à 84), partiel à la douzième');
+  // Par note, des oscillateurs démarrés au même instant : la fondamentale (la plus grave au-dessus de 250 Hz, le choc
+  // sur le bâti est à 210 Hz), sa douzième, les modes hauts, le tube ; le témoin de fin de lecture est créé le premier.
+  const groupes = new Map(); osc.slice(1).forEach(o => { const k = o.t.toFixed(6); groupes.set(k, (groupes.get(k) || []).concat(o)); });
+  const G = Array.from(groupes.values()), fond = G.map(g => g.filter(o => o.f > 250).sort((a, b) => a.f - b.f)[0]);
+  const NB = G[0].length;
+  ok(G.length === 8 && G.every(g => g.length === NB) && fond.every((o, i) => Math.abs(o.f - hz(GAMME[i])) < 0.01) && G.every((g, i) => g.some(o => Math.abs(o.f - 3 * hz(GAMME[i])) < 0.05) && g.some(o => o.f > 5 * hz(GAMME[i]))), 'graphe : huit notes de ' + NB + ' oscillateurs, fondamentales exactes (MIDI 72 à 84), partiel à la douzième, modes hauts');
   const pas = fond.slice(1).map((o, i) => o.t - fond[i].t);
   ok(pas.every(p => Math.abs(p - 0.3) < 1e-9), 'horloge : notes espacées de 60/tempo à la nanoseconde près (0,3 s à 200), sur l\'horloge audio');
   ok(osc.every(o => o.a <= fond[0].t && o.t >= o.a), 'toute la lecture est programmée d\'avance, avant la première note');
@@ -121,7 +124,7 @@ const wav = (f32, sr) => {
   ok(F[1].lecture === 2 && F[1].restantes === 1 && b.t === 'Réécouter (1)', 'première réécoute décomptée : il en reste 1');
   await page.click('.xy-btn'); await fin(page, 3); F = await fins(page); b = await btn(page);
   ok(F[2].lecture === 3 && F[2].restantes === 0 && b.d && b.t === 'Plus de réécoute', 'seconde réécoute : il n\'en reste plus, bouton neutralisé');
-  ok(await page.evaluate(() => window.__x.jouer()) === false && (await page.evaluate(() => window.__osc.length)) === 3 * 33, 'réécoutes épuisées : jouer() refusé, rien de programmé');
+  ok(await page.evaluate(() => window.__x.jouer()) === false && (await page.evaluate(() => window.__osc.length)) === 3 * (8 * NB + 1), 'réécoutes épuisées : jouer() refusé, rien de programmé');
   ok(await page.evaluate(() => window.__vib.join()) === 'tic,tic,tic', 'un « tic » par lecture, pas par note');
 
   /* ---------- Arrêt, onglet masqué, démontage ---------- */
@@ -167,7 +170,7 @@ const wav = (f32, sr) => {
   await page.click('.xy-btn'); await page.waitForTimeout(600);
   const g = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), x = r('.xy'), o = Array.from(document.querySelectorAll('.eg-opt')).map(e => e.getBoundingClientRect()), l = Array.from(document.querySelectorAll('.xy-l')).map(e => e.getBoundingClientRect()); return { sw: document.documentElement.scrollWidth, xl: x.left, xr: x.right, xh: x.height, bas: Math.max.apply(null, o.map(e => e.bottom)), lmin: Math.min.apply(null, l.map(e => e.width)), ldr: l[7].right, bh: r('.xy-btn').height }; });
   ok(g.sw <= 320 && g.xl >= 0 && g.xr <= 320 && g.ldr <= g.xr, '320 px : pas de débordement horizontal');
-  ok(g.xh <= 200 && g.bas <= 568, '320 x 568 : xylophone de ' + Math.round(g.xh) + ' px de haut, les quatre propositions restent à l\'écran (bas à ' + Math.round(g.bas) + ' px)');
+  ok(g.xh <= 230 && g.bas <= 568, '320 x 568 : xylophone de ' + Math.round(g.xh) + ' px de haut, les quatre propositions restent à l\'écran (bas à ' + Math.round(g.bas) + ' px)');
   ok(g.lmin >= 20 && g.bh >= 44, '320 px : lames lisibles (' + g.lmin.toFixed(0) + ' px), bouton de 44 px au moins');
   await page.screenshot({ path: path.join(dossier, 'telephone-320.png') });
   ok(errs.length === 0, '320 px : aucune erreur de page');
@@ -182,7 +185,7 @@ const wav = (f32, sr) => {
   /* ---------- Rendu hors ligne : niveau, spectre, extinction ; extraits à écouter ---------- */
   const rendu = (notes, tempo) => page.evaluate(async ([N, T]) => {
     const p = PharmacoXylophone._partition(N, T), sr = 44100, c = new OfflineAudioContext(1, Math.ceil((p.duree + 1.2) * sr), sr);
-    const g = c.createGain(); g.gain.value = 0.8; g.connect(c.destination); PharmacoXylophone._tracer(c, g, p, 0.05);
+    PharmacoXylophone._tracer(c, PharmacoXylophone._chaine(c), p, 0.05); // la chaîne de la page : salle et limiteur compris
     return Array.from((await c.startRendering()).getChannelData(0));
   }, [notes, tempo]);
   const rms = (x, a, z) => { let s = 0; for (let i = a; i < z; i++) s += x[i] * x[i]; return Math.sqrt(s / (z - a)); };
@@ -192,14 +195,15 @@ const wav = (f32, sr) => {
   ok(la.every(Number.isFinite) && a1 > 0.1 && a3 > a1 * 0.03 && a3 < a1 && faux < a1 * 0.08, 'la 440 rendu hors ligne : raie à 440 Hz dominante, douzième à 1320 Hz présente, rien à l\'octave ni à la quinte (440 : ' + a1.toFixed(3) + ', 1320 : ' + a3.toFixed(3) + ')');
   const e0 = rms(la, d0, d0 + 2205), e1 = rms(la, d0 + Math.round(0.8 * S), d0 + Math.round(0.9 * S)), e2 = rms(la, d0 + Math.round(1.8 * S), d0 + Math.round(1.9 * S));
   ok(e1 < e0 * 0.2 && e2 < e0 * 0.01, 'extinction courte : ' + (20 * Math.log10(e1 / e0)).toFixed(0) + ' dB à 0,8 s, ' + (20 * Math.log10(e2 / e0)).toFixed(0) + ' dB à 1,8 s');
-  const att = la.findIndex((v, i) => i >= d0 && Math.abs(v) > 0.05);
-  ok(att - d0 < 0.005 * S, 'attaque de mailloche : le son monte en moins de 5 ms');
+  // Le limiteur de la page retarde tout le son de quelques millisecondes : la montée se mesure depuis le premier signal.
+  const deb = la.findIndex(v => Math.abs(v) > 0.004), att = la.findIndex((v, i) => i >= deb && Math.abs(v) > 0.05);
+  ok(deb > 0 && att - deb < 0.005 * S && deb - d0 < 0.012 * S, 'attaque de mailloche : le son monte en moins de 5 ms (' + ((att - deb) / S * 1000).toFixed(1) + ' ms), ' + ((deb - d0) / S * 1000).toFixed(1) + ' ms de retard dû au limiteur');
   const extraits = { gamme: [[72, 1], [74, 1], [76, 1], [77, 1], [79, 1], [81, 1], [83, 1], [84, 2]], etendue: Array.from({ length: 21 }, (_, i) => [48 + i * 3, .5]), rapide: Array.from({ length: 25 }, (_, i) => [72 + i, .25]) };
   let cretes = [];
   for (const k of Object.keys(extraits)) {
     const x = await rendu(extraits[k], 120), cr = x.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
     cretes.push(k + ' ' + cr.toFixed(2)); fs.writeFileSync(path.join(dossier, 'xylophone-' + k + '.wav'), wav(x, S));
-    ok(cr > 0.15 && cr < 0.9 && x.every(Number.isFinite), 'rendu « ' + k + ' » : crête à ' + cr.toFixed(2) + ' (ni muet ni saturé, avant le limiteur de la page), extrait écrit');
+    ok(cr > 0.15 && cr < 0.9 && x.every(Number.isFinite), 'rendu « ' + k + ' » : crête à ' + cr.toFixed(2) + ' (ni muet ni saturé), extrait écrit');
   }
   await ctx.close();
 

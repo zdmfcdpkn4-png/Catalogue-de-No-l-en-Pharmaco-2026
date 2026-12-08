@@ -42,36 +42,60 @@
         silencieux. », seule réponse possible à un silence que la page ne peut pas détecter (volume à zéro compris).
      4. Onglet à l'arrière-plan : la lecture est arrêtée (Safari suspend le son de toute façon).
 
-   SON : une lame de bois frappée. Fondamentale, deuxième partiel à la douzième (3 fois la fondamentale : accord
-   habituel des lames de xylophone, celles de marimba sont à 4 fois), troisième partiel inharmonique plus haut,
-   chacun s'éteignant plus vite que le précédent ; un clic de mailloche (bruit filtré de 12 ms) ; une légère
-   résonance de tube sous la lame. Les notes d'une lecture sont toutes programmées d'avance sur l'horloge audio
-   (jamais par setTimeout) : le rythme ne dépend pas de la charge de la page. L'animation suit la même horloge.
+   SON : une lame de palissandre frappée. Fondamentale, deuxième partiel à la douzième (3 fois la fondamentale :
+   accord habituel des lames de xylophone, celles de marimba sont à 4 fois), troisième et quatrième modes
+   inharmoniques, chacun s'éteignant plus vite que le précédent ; un clic de mailloche (bruit filtré, plus sec dans
+   l'aigu) et le choc sourd sur le bâti ; le tube résonateur sous la lame, qui répond en retard et bat un peu contre
+   elle ; une force de frappe qui varie légèrement d'une note à l'autre ; grave à gauche et aigu à droite au casque ;
+   un peu de salle (réverbération fabriquée dans le navigateur, sans fichier). Les notes d'une lecture sont toutes
+   programmées d'avance sur l'horloge audio (jamais par setTimeout) : le rythme ne dépend pas de la charge de la
+   page. L'animation suit la même horloge.
 
-   DESSIN : huit lames sans nom de note. Chaque note frappe la lame qui correspond à sa place dans l'ambitus de l'air
-   (grave à gauche, aigu à droite), si bien que le geste reste fidèle au contour de la mélodie sans donner ni la
-   hauteur exacte ni les intervalles : avec plus de huit hauteurs, des notes voisines partagent une lame. Rien ne
-   reste affiché après la frappe. Mouvement réduit : la lame s'éclaire, sans mailloche ni déplacement. */
+   DESSIN : un xylophone vu de trois quarts, en relief : huit lames de palissandre sans nom de note sur leur bâti,
+   les tubes résonateurs dessous, une mailloche à tête de feutre. Chaque note frappe la lame qui correspond à sa
+   place dans l'ambitus de l'air (grave à gauche, aigu à droite), si bien que le geste reste fidèle au contour de la
+   mélodie sans donner ni la hauteur exacte ni les intervalles : avec plus de huit hauteurs, des notes voisines
+   partagent une lame. Rien ne reste affiché après la frappe. Mouvement réduit : la lame s'éclaire, sans mailloche
+   ni déplacement. */
 (() => {
   if (typeof window === "undefined" || window.PharmacoXylophone) return;
-  const GRAVE = 48, AIGU = 108, LAMES = 8, MAX_NOTES = 400, VOLUME = 0.8, AVANCE = 0.12;
-  const TEINTES = ["#ECD567", "#F59A62", "#E5B4D9", "#B9A6F0", "#ECD567", "#F59A62", "#E5B4D9", "#B9A6F0"];
-  const AC = window.AudioContext || window.webkitAudioContext;
+  const GRAVE = 48, AIGU = 108, LAMES = 8, MAX_NOTES = 400, VOLUME = 0.8, SALLE = 0.22, AVANCE = 0.12;
+    const AC = window.AudioContext || window.webkitAudioContext;
   let ctx = null, sortie = null;
 
   /* ---------- La sortie son ---------- */
+  // Tirage reproductible (petit générateur à graine) : le bruit de la mailloche et la salle sont les mêmes à chaque page.
+  const tirage = g => () => { g = (g * 1664525 + 1013904223) >>> 0; return g / 4294967296 * 2 - 1; };
+  // La chaîne de sortie d'un contexte : volume, un peu de salle (réponse impulsionnelle fabriquée : un bruit qui
+  // s'éteint en 0,7 s, de plus en plus sourd), puis un limiteur, garde-fou quand les résonances se cumulent.
+  // Rend le nœud d'entrée. Sert aussi au rendu hors ligne du banc : même son que dans la page.
+  function chaine(c) {
+    const entree = c.createGain(); entree.gain.value = VOLUME;
+    const lim = c.createDynamicsCompressor();
+    lim.threshold.value = -9; lim.knee.value = 6; lim.ratio.value = 8; lim.attack.value = 0.002; lim.release.value = 0.12;
+    entree.connect(lim); lim.connect(c.destination);
+    try {
+      const n = Math.floor(c.sampleRate * 0.7), ri = c.createBuffer(2, n, c.sampleRate);
+      for (let v = 0; v < 2; v++) {
+        const x = ri.getChannelData(v), al = tirage(7 + v * 101); let y = 0;
+        for (let k = 0; k < n; k++) {
+          const u = k / n, coupe = 0.55 - 0.45 * u;               // le haut du spectre meurt d'abord, comme dans une pièce
+          y += coupe * (al() - y);
+          x[k] = y * Math.pow(1 - u, 2) * Math.exp(-4.2 * u) * (k < c.sampleRate * 0.004 ? k / (c.sampleRate * 0.004) : 1);
+        }
+      }
+      const salle = c.createConvolver(), dose = c.createGain(), clair = c.createBiquadFilter();
+      salle.buffer = ri; dose.gain.value = SALLE; clair.type = "highpass"; clair.frequency.value = 250; // pas de bourdon dans la salle
+      entree.connect(clair); clair.connect(salle); salle.connect(dose); dose.connect(lim);
+    } catch (e) {} // sans convolution, le son reste sec
+    return entree;
+  }
   // Un seul contexte audio pour la page (Safari en limite le nombre). Appelée dans un geste, elle lève aussi le
   // verrou de Safari : reprise du contexte et un échantillon de silence joué dans le geste.
   function eveil() {
     if (!AC) return null;
     try {
-      if (!ctx) {
-        ctx = new AC();
-        const lim = ctx.createDynamicsCompressor(); // garde-fou : jamais de saturation quand les résonances se cumulent
-        lim.threshold.value = -9; lim.knee.value = 6; lim.ratio.value = 8; lim.attack.value = 0.002; lim.release.value = 0.12;
-        sortie = ctx.createGain(); sortie.gain.value = VOLUME;
-        sortie.connect(lim); lim.connect(ctx.destination);
-      }
+      if (!ctx) { ctx = new AC(); sortie = chaine(ctx); }
       if (ctx.state !== "running") {
         const p = ctx.resume(); if (p && p.catch) p.catch(() => {});
         const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); s.connect(ctx.destination); s.start(0);
@@ -87,14 +111,21 @@
   const bruits = new WeakMap();
   const souffle = c => {
     let b = bruits.get(c);
-    if (!b) { const n = Math.floor(c.sampleRate * 0.05); b = c.createBuffer(1, n, c.sampleRate); const x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = Math.random() * 2 - 1; bruits.set(c, b); }
+    if (!b) { const n = Math.floor(c.sampleRate * 0.05), al = tirage(42); b = c.createBuffer(1, n, c.sampleRate); const x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = al(); bruits.set(c, b); }
     return b;
   };
-  // Une frappe à l'instant t (horloge du contexte c), vers le nœud dest. Rend les sources créées, pour pouvoir les couper.
-  function frappe(c, dest, midi, t) {
+  // Une frappe à l'instant t (horloge du contexte c), vers le nœud dest ; k : rang de la note dans l'air.
+  // Rend les sources créées, pour pouvoir les couper.
+  function frappe(c, dest, midi, t, k) {
     const f = hz(midi), haut = Math.min(18000, c.sampleRate * 0.45), src = [];
-    const tau = Math.min(0.4, Math.max(0.05, 0.16 * Math.pow(523.25 / f, 0.55))); // une lame grave sonne plus longtemps
-    const voix = c.createGain(); voix.gain.value = 0.42; voix.connect(dest);
+    const tau = Math.min(0.45, Math.max(0.045, 0.19 * Math.pow(523.25 / f, 0.6))); // une lame grave sonne plus longtemps
+    const aigu = Math.min(1, Math.max(0, (midi - 60) / 36));                          // 0 au do 3, 1 au do 6
+    // Une main ne frappe jamais deux fois pareil : la force varie un peu d'une note à l'autre (toujours la même pour un air donné).
+    const force = 1 + 0.09 * Math.sin((k || 0) * 2.399 + 0.7);
+    const voix = c.createGain(); voix.gain.value = 0.4 * force;
+    let vers = dest;
+    if (c.createStereoPanner) { const pan = c.createStereoPanner(); pan.pan.value = (aigu - 0.5) * 0.7; pan.connect(dest); vers = pan; } // grave à gauche, aigu à droite, comme devant l'instrument
+    voix.connect(vers);
     const partiel = (rapport, niveau, extinction, attaque) => {
       if (f * rapport > haut) return;
       const o = c.createOscillator(), g = c.createGain();
@@ -102,14 +133,21 @@
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(niveau, t + attaque); g.gain.setTargetAtTime(0, t + attaque, extinction);
       o.connect(g); g.connect(voix); o.start(t); o.stop(t + attaque + extinction * 7); src.push(o);
     };
-    partiel(1, 1, tau, 0.002);            // la fondamentale
-    partiel(3, 0.3, tau * 0.35, 0.002);   // la douzième, signature du xylophone
-    partiel(6.1, 0.1, tau * 0.15, 0.001); // un partiel haut, un peu faux : le bois
-    partiel(1, 0.16, tau * 1.4, 0.02);    // le tube sous la lame : il répond avec un léger retard et tient un peu plus
-    const s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain(); // la mailloche
-    s.buffer = souffle(c); bp.type = "bandpass"; bp.frequency.value = Math.min(7000, Math.max(1800, f * 4)); bp.Q.value = 0.8;
-    g.gain.setValueAtTime(0.28, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.012);
+    partiel(1, 1, tau, 0.0015);                            // la fondamentale
+    partiel(3, 0.36 * force, tau * 0.3, 0.001);            // la douzième, signature du xylophone ; une frappe forte l'éclaire
+    partiel(6.27, 0.13 * force, tau * 0.12, 0.001);        // troisième mode de la lame, inharmonique : le bois
+    partiel(9.9, 0.05 * force, tau * 0.06, 0.0008);        // quatrième mode, à peine un éclat
+    partiel(1.003, 0.2, tau * 1.5, 0.018);                 // le tube sous la lame : il répond en retard, tient plus, et bat un peu contre elle
+    // La mailloche : un clic de bruit filtré, plus sec et plus clair sur les petites lames.
+    const s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = souffle(c); bp.type = "bandpass"; bp.frequency.value = Math.min(6500, Math.max(1500, f * 3.5)); bp.Q.value = 0.7;
+    g.gain.setValueAtTime(0.34 * force, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.014 - 0.006 * aigu);
     s.connect(bp); bp.connect(g); g.connect(voix); s.start(t); s.stop(t + 0.03); src.push(s);
+    // Le choc sur le bâti : un coup sourd et très bref, qui donne du corps à la frappe.
+    const o = c.createOscillator(), go = c.createGain();
+    o.type = "sine"; o.frequency.value = 210; o.frequency.setValueAtTime(210, t); o.frequency.exponentialRampToValueAtTime(95, t + 0.05);
+    go.gain.setValueAtTime(0.16 * force, t); go.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+    o.connect(go); go.connect(voix); o.start(t); o.stop(t + 0.07); src.push(o);
     return src;
   }
 
@@ -133,27 +171,40 @@
   // Programme toute la partition sur le contexte c à partir de l'instant t0 ; rend les sources.
   function tracer(c, dest, part, t0) {
     let src = [];
-    part.coups.forEach(k => { src = src.concat(frappe(c, dest, k.m, t0 + k.t)); });
+    part.coups.forEach((k, i) => { src = src.concat(frappe(c, dest, k.m, t0 + k.t, i)); });
     return src;
   }
 
   /* ---------- Le dessin ---------- */
+  // Vue de trois quarts : un plateau de lames en palissandre incliné vers le joueur (perspective), chaque lame avec
+  // son épaisseur, son veinage, ses deux trous de cordon et son ombre ; dessous, les tubes résonateurs en métal,
+  // plus longs sous les lames graves ; une mailloche à tête de feutre, dont l'ombre se resserre à la frappe.
   const CSS = `
 .xy{container-type:inline-size;margin:10px 0 0;font-family:var(--display,"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif);color:var(--on-surface,#26076D);-webkit-user-select:none;user-select:none}
-.xy-inst{position:relative;display:flex;align-items:center;gap:clamp(3px,1.6cqw,8px);height:98px;padding:22px 12px 4px;max-width:520px;margin:0 auto}
-.xy-inst::before,.xy-inst::after{content:"";position:absolute;left:5px;right:5px;top:22px;bottom:4px;background:var(--line,#26076D)}
-.xy-inst::before{clip-path:polygon(0 15%,100% 30%,100% 40%,0 25%)}
-.xy-inst::after{clip-path:polygon(0 75%,100% 60%,100% 70%,0 85%)}
-.xy-l{position:relative;z-index:1;flex:1 1 0;min-width:0;height:calc(var(--h)*1%);background:var(--c);border:2.5px solid var(--line,#26076D);border-radius:7px;box-shadow:0 3px 0 var(--shadow,#26076D),inset 0 3px 0 rgba(255,255,255,.55),inset 0 -5px 0 rgba(38,7,109,.16)}
-.xy-l::before,.xy-l::after{content:"";position:absolute;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--line,#26076D)}
-.xy-l::before{top:11%}.xy-l::after{bottom:13%}
-.xy-l.on{animation:xy-f .3s ease-out}
-@keyframes xy-f{0%{transform:translateY(3px);background:#fff;box-shadow:0 0 0 var(--shadow,#26076D),0 0 0 5px rgba(255,251,242,.95)}55%{background:#fff}100%{transform:none}}
-.xy-m{position:absolute;left:0;top:0;z-index:3;width:0;height:0;pointer-events:none;transform:translate(var(--x,40px),var(--y,40px));transition:transform .08s ease-out}
-.xy-m i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:var(--or,#EC7739);border:2.5px solid var(--line,#26076D);box-shadow:inset -3px -3px 0 rgba(38,7,109,.2);transform:translate(4px,-15px)}
-.xy-m i::before{content:"";position:absolute;left:10px;bottom:9px;width:5px;height:38px;border-radius:3px;background:var(--line,#26076D);transform-origin:50% 100%;transform:rotate(38deg)}
-.xy-m.on i{animation:xy-t .22s ease-in}
-@keyframes xy-t{0%{transform:translate(4px,-15px)}32%{transform:none}100%{transform:translate(4px,-15px)}}
+.xy-inst{position:relative;height:128px;max-width:520px;margin:0 auto}
+.xy-inst::after{content:"";position:absolute;left:4%;right:4%;bottom:0;height:16px;border-radius:50%;background:radial-gradient(closest-side,rgba(38,7,109,.3),rgba(38,7,109,0))}
+.xy-pl{position:absolute;left:12px;right:12px;top:6px;height:92px;display:flex;align-items:center;gap:clamp(3px,1.6cqw,8px);padding:0 6px;transform:perspective(430px) rotateX(38deg);transform-origin:50% 100%}
+.xy-pl::before,.xy-pl::after{content:"";position:absolute;left:-4px;right:-4px;top:0;bottom:0;background:linear-gradient(180deg,#5b3a25,#2f1b10);filter:drop-shadow(0 5px 3px rgba(38,7,109,.35))}
+.xy-pl::before{clip-path:polygon(0 12%,100% 27%,100% 38%,0 23%)}
+.xy-pl::after{clip-path:polygon(0 77%,100% 62%,100% 73%,0 88%)}
+.xy-l{position:relative;z-index:1;flex:1 1 0;min-width:0;height:calc(var(--h)*1%);border-radius:5px;border:1px solid #3d1c0c;
+background:linear-gradient(90deg,rgba(255,236,205,.42),rgba(255,236,205,0) 24%,rgba(30,8,0,0) 70%,rgba(30,8,0,.3)),repeating-linear-gradient(calc(88deg + var(--g)*1deg),rgba(52,18,4,0) 0 3px,rgba(52,18,4,.2) 3px 4px,rgba(52,18,4,0) 4px 9px,rgba(52,18,4,.11) 9px 10px),linear-gradient(180deg,#d08f4f,#b4672f 45%,#93491f);
+box-shadow:0 7px 0 #5a2a11,0 8px 0 #2b1207,0 15px 9px rgba(38,7,109,.38),inset 0 1.5px 0 rgba(255,240,214,.75),inset 0 -2px 0 rgba(40,12,0,.35);filter:brightness(var(--b))}
+.xy-l::before,.xy-l::after{content:"";position:absolute;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:radial-gradient(circle at 50% 70%,#120703 45%,#6b3a1c 62%,rgba(255,236,205,.55) 78%,rgba(255,236,205,0) 82%)}
+.xy-l::before{top:10%}.xy-l::after{bottom:12%}
+.xy-l.on{animation:xy-f .34s cubic-bezier(.2,.7,.3,1)}
+@keyframes xy-f{0%{transform:translateY(5px);filter:brightness(1.75) saturate(1.2);box-shadow:0 2px 0 #5a2a11,0 3px 0 #2b1207,0 5px 4px rgba(38,7,109,.45),0 0 16px 5px rgba(255,214,110,.95),inset 0 1.5px 0 rgba(255,240,214,.75)}35%{transform:translateY(-1px)}100%{transform:none}}
+.xy-tb{position:absolute;left:12px;right:12px;top:96px;display:flex;align-items:flex-start;gap:clamp(3px,1.6cqw,8px);padding:0 6px}
+.xy-tb i{flex:1 1 0;min-width:0;display:flex;justify-content:center}
+.xy-tb i::before{content:"";width:68%;height:calc(var(--h)*.27px);border-radius:1px 1px 45% 45%/1px 1px 7px 7px;border:1px solid #3a3d52;border-top:0;background:linear-gradient(90deg,#5d6273,#c9cfdb 22%,#fff 38%,#b5bbc9 60%,#6a6f80 86%,#4d5162);box-shadow:inset 0 5px 5px -2px rgba(38,7,109,.55)}
+.xy-m{position:absolute;left:0;top:0;z-index:3;width:0;height:0;pointer-events:none;transform:translate(var(--x,40px),var(--y,40px));transition:transform .085s cubic-bezier(.3,.6,.4,1)}
+.xy-m::before{content:"";position:absolute;left:-9px;top:-3px;width:20px;height:9px;border-radius:50%;background:radial-gradient(closest-side,rgba(20,4,60,.5),rgba(20,4,60,0));transform:translate(7px,5px) scale(1.5);opacity:.45}
+.xy-m i{position:absolute;left:-9px;top:-10px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#ffc59e,#f0703a 38%,#c1431b 70%,#7e2409);box-shadow:inset -2px -3px 4px rgba(60,10,0,.45),0 1px 2px rgba(38,7,109,.4);transform:translate(5px,-17px)}
+.xy-m i::before{content:"";position:absolute;left:11px;bottom:10px;width:5px;height:46px;border-radius:3px;background:linear-gradient(90deg,#f4dcae,#d9b074 45%,#9c7440);box-shadow:1px 0 1px rgba(38,7,109,.35);transform-origin:50% 100%;transform:rotate(36deg)}
+.xy-m.on i{animation:xy-t .22s cubic-bezier(.5,0,.9,.4)}
+.xy-m.on::before{animation:xy-o .22s cubic-bezier(.5,0,.9,.4)}
+@keyframes xy-t{0%{transform:translate(5px,-17px)}32%{transform:none}100%{transform:translate(5px,-17px)}}
+@keyframes xy-o{0%{transform:translate(7px,5px) scale(1.5);opacity:.45}32%{transform:none;opacity:.9}100%{transform:translate(7px,5px) scale(1.5);opacity:.45}}
 .xy-bar{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 12px;margin-top:8px}
 .xy-btn{min-height:44px;margin:0;padding:8px 18px;font:800 .95rem/1.1 var(--display,"Bricolage Grotesque",system-ui,sans-serif);color:var(--on-surface,#26076D);background:#fff;border:2.5px solid var(--line,#26076D);border-radius:999px;box-shadow:3px 3px 0 var(--shadow,#26076D);cursor:pointer;touch-action:manipulation}
 .xy-btn:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 var(--shadow,#26076D)}
@@ -164,8 +215,8 @@
 .xy-etat{font:600 .7rem/1.3 var(--mono,"IBM Plex Mono",ui-monospace,monospace);letter-spacing:.04em;text-transform:uppercase;color:var(--muted,#4E3D7C)}
 .xy-aide{margin:6px 0 0;text-align:center;font:600 .7rem/1.35 var(--mono,"IBM Plex Mono",ui-monospace,monospace);color:var(--muted,#4E3D7C)}
 .xy.calme .xy-m{display:none}
-.xy.calme .xy-l.on{animation:xy-fc .3s steps(1,end)}
-@keyframes xy-fc{0%{background:#fff;box-shadow:0 3px 0 var(--shadow,#26076D),0 0 0 5px rgba(255,251,242,.95)}100%{background:var(--c)}}
+.xy.calme .xy-l.on{animation:xy-fc .34s steps(1,end)}
+@keyframes xy-fc{0%{filter:brightness(1.75) saturate(1.2);box-shadow:0 7px 0 #5a2a11,0 8px 0 #2b1207,0 15px 9px rgba(38,7,109,.38),0 0 16px 5px rgba(255,214,110,.95)}100%{filter:brightness(var(--b))}}
 .xy.calme .xy-btn.go{animation:none}
 .xy.calme .xy-btn:active:not(:disabled){transform:none}
 @media(prefers-reduced-motion:reduce){.xy-m{display:none}.xy-btn.go{animation:none}}
@@ -188,8 +239,14 @@
 
     const racine = document.createElement("div");
     racine.className = "xy"; racine.setAttribute("role", "group"); racine.setAttribute("aria-label", "Xylophone : écoutez l'air");
-    let h = '<div class="xy-inst" aria-hidden="true">';
-    for (let i = 0; i < LAMES; i++) h += '<span class="xy-l" style="--h:' + (100 - i * 38 / (LAMES - 1)).toFixed(1) + ";--c:" + TEINTES[i] + '"></span>';
+    let h = '<div class="xy-inst" aria-hidden="true"><div class="xy-pl">', tubes = "";
+    for (let i = 0; i < LAMES; i++) {
+      const haut = (100 - i * 38 / (LAMES - 1)).toFixed(1);
+      // Chaque lame a son veinage et sa teinte : aucune planche de palissandre ne ressemble à sa voisine.
+      h += '<span class="xy-l" style="--h:' + haut + ";--g:" + ((i * 5) % 7 - 3) + ";--b:" + (0.94 + ((i * 3) % 5) * 0.035).toFixed(3) + '"></span>';
+      tubes += '<i style="--h:' + haut + '"></i>';
+    }
+    h += '</div><div class="xy-tb">' + tubes + "</div>";
     h += '<span class="xy-m"><i></i></span></div><div class="xy-bar"><button type="button" class="xy-btn"></button><span class="xy-etat" role="status" aria-live="polite"></span></div>'
       + '<p class="xy-aide">Aucun son ? Montez le volume et désactivez le mode silencieux.</p>';
     racine.innerHTML = h;
@@ -213,10 +270,12 @@
     }
 
     const relance = (n, cls) => { n.classList.remove(cls); void n.offsetWidth; n.classList.add(cls); };
+    // Le plateau est en perspective : la mailloche vise la lame là où elle est réellement dessinée.
     function viser(l) {
       const b = lames[l]; if (!b) return;
-      mail.style.setProperty("--x", (b.offsetLeft + b.offsetWidth / 2) + "px");
-      mail.style.setProperty("--y", (b.offsetTop + Math.min(16, b.offsetHeight * 0.3)) + "px");
+      const r = b.getBoundingClientRect(), o = inst.getBoundingClientRect();
+      mail.style.setProperty("--x", (r.left - o.left + r.width / 2).toFixed(1) + "px");
+      mail.style.setProperty("--y", (r.top - o.top + r.height * 0.36).toFixed(1) + "px");
     }
     // L'animation suit l'horloge audio : la mailloche part un peu avant la note pour toucher la lame à l'instant du son.
     function image() {
@@ -249,7 +308,7 @@
       const J = joue = { t0, bus, src: tracer(ctx, bus, part, t0), garde: tem, iv: 0, il: 0, raf: 0 };
       tem.onended = () => {
         if (joue !== J) return;
-        joue = null; cancelAnimationFrame(J.raf); setTimeout(() => { try { bus.disconnect(); } catch (e) {} }, 200);
+        joue = null; cancelAnimationFrame(J.raf); setTimeout(() => { try { bus.disconnect(); } catch (e) {} }, 3500); // la dernière lame finit de sonner
         seance("auto"); affiche();
         if (typeof opt.onFin === "function") try { opt.onFin({ lecture: lectures, restantes: restantes() }); } catch (e) {}
       };
@@ -289,5 +348,5 @@
     return { jouer, arreter, demonter };
   }
 
-  window.PharmacoXylophone = { monter, eveil, etendue: [GRAVE, AIGU], _partition: partition, _tracer: tracer };
+  window.PharmacoXylophone = { monter, eveil, etendue: [GRAVE, AIGU], _partition: partition, _tracer: tracer, _chaine: chaine };
 })();
