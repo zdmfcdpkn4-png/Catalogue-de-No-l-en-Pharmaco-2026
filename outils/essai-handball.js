@@ -36,10 +36,16 @@ const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
       if (type === 'clavier') { fleche('ArrowRight', dx > 0.07); fleche('ArrowLeft', dx < -0.07); fleche('ArrowUp', dz > 0.07); fleche('ArrowDown', dz < -0.07); }
       else { px += Math.max(-9, Math.min(9, dx * 30)); py -= Math.max(-9, Math.min(9, dz * 30)); pt('pointermove'); }
     };
+    // Son plan : le genre de tir et le point visé qui rapportent le plus (force au sommet, lob à la redescente, rebond viseur au sol).
     const choisir = s => {
       let mieux = null, pts = -1;
-      for (let x = -1.25; x <= 1.26; x += 0.125) for (let z = 0.3; z <= 1.76; z += 0.125) { const r = J.issueHB(s, x, z, Math.max(0.6, s.p)); if (r.type !== 'but') continue; let v = J.gainHB(s, r); for (const [a, e] of [[-0.15, 0], [0.15, 0], [0, -0.15], [0, 0.15]]) if (J.issueHB(s, x + a, z + e, Math.max(0.6, s.p)).type !== 'but') v *= 0.6; if (v > pts) { pts = v; mieux = [x, z]; } }
-      return mieux || [s.gk.x > 0 ? -1.2 : 1.2, 1.7];
+      const essai = (genre, x, c, pu) => { const r = J.issueHB(s, x, c, pu, genre); if (r.type !== 'but') return; let v = J.gainHB(s, r); for (const [a, e] of [[-0.15, 0], [0.15, 0], [0, -0.15], [0, 0.15]]) if (J.issueHB(s, x + a, c + e, pu, genre).type !== 'but') v *= 0.6; if (v > pts) { pts = v; mieux = { genre, x, c }; } };
+      for (let x = -1.25; x <= 1.26; x += 0.125) {
+        for (let c = 0.3; c <= 1.76; c += 0.125) essai('force', x, c, 1);
+        for (let c = 1.1; c <= 1.81; c += 0.125) essai('lob', x, c, 0.2);
+        if (s.type !== 'sept') for (let c = -0.25; c >= -1.2; c -= 0.125) essai('rebond', x, c, 1);
+      }
+      return mieux || { genre: 'force', x: s.gk.x > 0 ? -1.2 : 1.2, c: 1.7 };
     };
     cancelAnimationFrame(window.auto); window.gestes = 0;
     let tenu = false, suivant = 0;
@@ -53,14 +59,18 @@ const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
       if (ph === 'elan' && !tenu && s.tp >= 3 * R.pas - 0.012) { appuyer(); tenu = true; }
       else if (ph === 'sept' && !tenu && s.tp >= R.siffle + 0.15) { appuyer(); tenu = true; }
       else if ((ph === 'air' || ph === 'arme') && tenu) {
-        const cible = choisir(s); viser(cible[0], cible[1]);
-        const bon = J.issueHB(s, s.ax, s.az, s.p).type === 'but', mur = ph === 'air' ? s.tau >= J.sommetHB(s) - 0.012 : s.p > 0.9, tard = ph === 'air' ? s.tau > J.sommetHB(s) * 1.5 : s.tp > R.siffle + 2.4;
-        if (mur && bon || tard) { relacher(); tenu = false; }
+        if (!window.plan || window.planN !== s.n || performance.now() - window.planT > 180) { window.plan = choisir(s); window.planN = s.n; window.planT = performance.now(); }
+        const pl = window.plan; viser(pl.x, pl.c);
+        const g = J.genreHB(s, s.az, s.p), bon = J.issueHB(s, s.ax, s.az, s.p).type === 'but', ts = J.sommetHB(s);
+        // l'instant de relâcher : au sommet (force, rebond), ou à la redescente quand la jauge repasse sous 0,25 (lob)
+        const mur = pl.genre === 'lob' ? (ph === 'air' ? s.tau > ts && s.p < 0.25 : J.redescendHB(s) && s.p < 0.25) && g === 'lob' : ph === 'air' ? s.tau >= ts - 0.012 : s.p > 0.9;
+        const tard = ph === 'air' ? s.tau > ts * 1.85 : s.tp > R.siffle + 2.4;
+        if (mur && (bon || pl.genre === 'lob') || tard) { relacher(); tenu = false; }
       }
     };
     tour();
   }, [type, !!marteler]);
-  const etat = p => p.evaluate(() => { const s = window.etat; return { points: s.points, buts: s.buts, tirs: s.tirs, attaques: s.attaques, lucarnes: s.lucarnes, feintes: s.feintes, septs: s.septs, serieMax: s.serieMax, niveau: s.niveau, vmax: s.vmax, journal: s.journal.map(e => (e.type === 'sept' ? '7m:' : '') + e.res + (e.gain ? '+' + e.gain : '')).join(', '), duree: Math.round(s.t), gestes: window.gestes }; });
+  const etat = p => p.evaluate(() => { const s = window.etat; return { points: s.points, buts: s.buts, tirs: s.tirs, attaques: s.attaques, lucarnes: s.lucarnes, feintes: s.feintes, septs: s.septs, serieMax: s.serieMax, niveau: s.niveau, vmax: s.vmax, lobs: s.lobs, rebonds: s.rebonds, journal: s.journal.map(e => (e.type === 'sept' ? '7m:' : '') + (e.genre && e.genre !== 'force' ? e.genre + ':' : '') + e.res + (e.gain ? '+' + e.gain : '')).join(', '), duree: Math.round(s.t), gestes: window.gestes }; });
   const centre = async p => { const bx = await p.locator('.pj-cv').boundingBox(); return [bx.x + bx.width / 2, bx.y + bx.height * 0.78]; };
   // 1. Téléphone large, à la souris : un vrai clic tenu, glissé et relâché pour la première attaque, puis le joueur automatique.
   const p = await ouvrir({ viewport: { width: 390, height: 620 }, deviceScaleFactor: 2 });
@@ -79,10 +89,13 @@ const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
   await joueur(p, 'mouse');
   // Des captures en cours de jeu : les moments clés d'une attaque, les verdicts, le jet de 7 m.
   const vues = {};
-  for (let i = 0; i < 14000 && Object.keys(vues).length < 12; i++) {
+  for (let i = 0; i < 20000 && Object.keys(vues).length < 24; i++) {
     const v = await p.evaluate(() => { const s = window.etat, r = s.res, ph = s.phase, C = window.PharmacoJeux._coeur; if (window.fin || s.fini) return 'fin';
-      return ph === 'passe' && s.type === 'neuf' && s.tp > 0.3 && s.n > 1 ? 'passe' : ph === 'elan' && s.tp > 0.9 && s.poste !== 0 ? 'elan-aile' : ph === 'air' && s.niveau >= 3 && s.tau > C.sommetHB(s) * 0.7 ? 'mur-trois' : ph === 'air' && s.niveau >= 6 && s.tau > C.sommetHB(s) * 0.8 ? 'mur-haut' : ph === 'vol' && s.bt > r.fin * 0.6 ? 'vol-' + (s.type === 'sept' ? 'sept' : 'neuf')
-        : ph === 'verdict' && s.tp > 0.12 && s.tp < 0.4 ? 'verdict-' + r.type : ph === 'sept' && s.tp > 0.9 ? 'sept-siffle' : ph === 'arme' && s.ta > 0.3 ? 'sept-arme' : ph === 'passe' && s.type === 'sept' && s.tp > 0.2 ? 'sept-annonce' : ''; });
+      const g = ph === 'air' ? C.genreHB(s, s.az, s.p) : '';
+      return ph === 'passe' && s.type === 'neuf' && s.gk.sorti && s.tp > 0.4 ? 'gardien-sorti' : ph === 'passe' && s.type === 'neuf' && s.gk.garde === 'haute' && s.tp > 0.4 ? 'garde-haute'
+        : ph === 'elan' && s.tp > 0.9 && s.poste !== 0 ? 'elan-aile' : ph === 'air' && g === 'lob' ? 'air-lob' : ph === 'air' && g === 'rebond' ? 'air-rebond' : ph === 'air' && s.mur.length === 3 && s.tau > C.sommetHB(s) * 0.8 ? 'mur-trois'
+        : ph === 'vol' && r.genre === 'lob' && s.bt > r.fin * 0.5 ? 'vol-lob' : ph === 'vol' && r.genre === 'rebond' && s.bt > r.fin * 0.7 ? 'vol-rebond' : ph === 'vol' && s.bt > r.fin * 0.85 && r.pk ? 'plongeon-' + (r.pk.z < 0.6 ? 'bas' : r.pk.z > 1.45 ? 'haut' : 'mi') + (r.type === 'arret' ? '-arret' : '')
+        : ph === 'verdict' && s.tp > 0.12 && s.tp < 0.4 ? 'verdict-' + r.type + (r.genre && r.genre !== 'force' ? '-' + r.genre : '') : ph === 'arme' && s.ta > 0.3 ? 'sept-arme' : ph === 'passe' && s.type === 'sept' && s.tp > 0.2 ? 'sept-annonce' : ''; });
     if (v === 'fin') break;
     if (v && !vues[v]) { vues[v] = 1; await p.screenshot({ path: dir + '/handball-3-' + v + '.png' }); }
     await p.waitForTimeout(10);
