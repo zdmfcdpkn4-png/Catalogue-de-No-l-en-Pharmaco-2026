@@ -6512,7 +6512,7 @@
       const tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)");
       if (typeof opt.espion === "function") opt.espion(s);                                         // pour le banc d'essai seulement
       const logo = new Image(); logo.src = opt.logo || api._logo;
-      const SOL = 430, PX = 132, CX = 180, DZ = 0.61, NUIT = "#0D0228", PEAU = "#F3D2B3", ACIER = "#C9CCDD", BOIS = "#EBCB98";
+      const SOL = 430, PX = 132, CX = 180, DZ = 0.61, NUIT = "#0D0228", PEAU = "#F3D2B3", ACIER = "#C9CCDD";
       const ye = m => SOL - m * PX, lerp = (a, b, u) => a + (b - a) * u, doux = u => { u = borne(u, 0, 1); return u * u * (3 - 2 * u); };
       let clos = false, minuterie = 0, tv = 0, vuPhase = "", vuRep = -9, shVu = 1.44, vAvant = 0, fl = 0, flv = 0, vuChocs = 0, pied = 30, saut = 0, secousse = -9, eclair = -9, fievre = 0, zoom = 0, vuProche = false;
       const confs = [], gouttes = [];                                                                // confettis, gouttes de sueur
@@ -6561,7 +6561,7 @@
       // La barre : un fût d'acier qui plie sous la charge (fleche, en px aux extrémités), les disques vus par la tranche, les colliers.
       function barre(x, y, a, fleche) {
         ctx.save(); ctx.translate(x, y); ctx.rotate(a);
-        for (const [w, c] of [[6.4, N], [3.2, ACIER]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-145, fleche); ctx.quadraticCurveTo(0, -fleche, 145, fleche); ctx.stroke(); }
+        for (const [w, c, o] of [[6.4, N, 0], [3.2, ACIER, 0], [0.9, "rgba(255,255,255,.9)", -0.8]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-145, fleche + o); ctx.quadraticCurveTo(0, -fleche + o, 145, fleche + o); ctx.stroke(); }
         const l = chargement(s.charge);
         for (const k of [-1, 1]) {
           ctx.save(); ctx.translate(k * 86, fleche * 0.3); ctx.rotate(k * fleche / 90);
@@ -6569,9 +6569,8 @@
           let u = 0;
           for (const d of l) {
             const x0 = k > 0 ? u : -u - d[2];
-            ctx.fillStyle = d[3]; ctx.beginPath(); ctx.roundRect(x0, -d[1], d[2], d[1] * 2, 2.4); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.fillRect(x0 + 1.2, -d[1] + 4, 1.6, d[1] * 2 - 8);
-            ctx.fillStyle = "rgba(38,7,109,.2)"; ctx.fillRect(x0 + d[2] - 2.4, -d[1] + 3, 1.4, d[1] * 2 - 6);
+            ctx.fillStyle = d[3]; ctx.beginPath(); ctx.roundRect(x0, -d[1], d[2], d[1] * 2, 2.4); ctx.fill(); volume(x0, -d[1], d[2], d[1] * 2, 2.4);   // un cylindre vu par la tranche
+            trait(ctx, 1.8); ctx.beginPath(); ctx.roundRect(x0, -d[1], d[2], d[1] * 2, 2.4); ctx.stroke();
             u += d[2] + 0.6;
           }
           ctx.fillStyle = "#8C8A9E"; ctx.beginPath(); ctx.roundRect(k > 0 ? u : -u - 6, -6.5, 6, 13, 2); ctx.fill(); ctx.stroke();                  // le collier de serrage
@@ -6619,101 +6618,224 @@
         for (const k of [-1, 1]) { const ax = sx + k * 24, m = mains[k < 0 ? 0 : 1]; membre([[ax, sy + 3], pli(ax, sy + 3, m[0], m[1], 42, k), m], 7, PEAU); }
       }
       const main = m => { trait(ctx, 2); ctx.fillStyle = "#FBF3E4"; ctx.beginPath(); ctx.arc(m[0], m[1], 5.6, 0, 6.3); ctx.fill(); ctx.stroke(); };   // la main, blanche de magnésie
+      // Le gymnase est vu en perspective : tout file vers le point de fuite (FX, FY), à hauteur de poitrine de l'athlète.
+      // Les rangs du public : [hauteur des têtes, échelle], du fond (petit, serré, dans la pénombre) vers le plateau.
+      const FX = CX, FY = 275, RANGS = [[274, 0.8], [293, 0.86], [314, 0.92], [337, 0.98], [362, 1.04]];
+      const suite = g => { let a = g; return () => { a = (a * 1103515245 + 12345) & 0x7fffffff; return a / 0x7fffffff; }; };
       // Le public, tiré une fois pour toutes : cinq rangs de collègues dans les gradins, dont certains ont gardé leur charlotte.
       const PUBLIC = (() => {
-        let a = 77; const h = () => { a = (a * 1103515245 + 12345) & 0x7fffffff; return a / 0x7fffffff; };
-        const T = ["#5B4A9C", "#7A63C9", "#3E9B76", "#C96A3A", "#B98FB0", "#6FA3C4", "#C9B657", "#8C8A9E", "#D8402B", "#E9E3F5"], PE = ["#F3D2B3", "#E2B48F", "#C8946B", "#8E5F42", "#F6DFC8"], l = [];
-        for (let r = 0; r < 5; r++) for (let i = 0; i < 16; i++) l.push({ x: -6 + i * 24.6 + (r % 2 ? 12 : 0) + (h() - 0.5) * 6, y: 276 + r * 23 + (h() - 0.5) * 4, c: T[Math.floor(h() * T.length)], p: PE[Math.floor(h() * PE.length)], ch: h() < 0.3, ph: h() * 6.3, r });
+        const h = suite(77), l = [];
+        const T = ["#5B4A9C", "#7A63C9", "#3E9B76", "#C96A3A", "#B98FB0", "#6FA3C4", "#C9B657", "#8C8A9E", "#D8402B", "#E9E3F5"], PE = ["#F3D2B3", "#E2B48F", "#C8946B", "#8E5F42", "#F6DFC8"], CH = ["#2A1A55", "#3B2412", "#5A3A1E", "#1A1030", "#8A6A3A", "#B9B4C9"];
+        for (let r = 0; r < 5; r++) for (let i = -2; i < 18; i++) {
+          const k = RANGS[r][1], q = { x: FX + (-6 + i * 24.6 + (r % 2 ? 12 : 0) + (h() - 0.5) * 6 - FX) * k, y: RANGS[r][0] + (h() - 0.5) * 4 * k, k, c: T[Math.floor(h() * T.length)], p: PE[Math.floor(h() * PE.length)], ch: h() < 0.3, cv: CH[Math.floor(h() * CH.length)], ph: h() * 6.3, r };
+          if (q.x > -11 && q.x < W + 11) l.push(q);
+        }
         return l;
       })();
-      // Le décor : un gymnase un soir de décembre. Verrière sur la neige, guirlande de fanions, gradins pleins, banderoles, plateau de bois.
-      function decor() {
-        const mur = ctx.createLinearGradient(0, 39, 0, 260); mur.addColorStop(0, "#160742"); mur.addColorStop(1, "#2D1878");
-        ctx.fillStyle = mur; ctx.fillRect(0, 0, W, 262);
-        // La verrière : six hautes fenêtres, la nuit et la neige derrière.
+      // Les vitres de la verrière, en retrait dans l'épaisseur du mur : plus la fenêtre est loin du centre, plus on voit son embrasure.
+      const VITRES = [0, 1, 2, 3, 4, 5].map(i => 11.5 + i * 58.6 + (FX - (32.5 + i * 58.6)) * 0.03), VY = 139;
+      const degrade = (g, x0, y0, x1, y1, ...p) => { const d = g.createLinearGradient(x0, y0, x1, y1); for (let i = 0; i < p.length; i += 2) d.addColorStop(p[i], p[i + 1]); return d; };
+      const halo = (g, x, y, r0, r1, ...p) => { const d = g.createRadialGradient(x, y, r0, x, y, r1); for (let i = 0; i < p.length; i += 2) d.addColorStop(p[i], p[i + 1]); return d; };
+      const calque = (l, h) => { const c = document.createElement("canvas"); c.width = l * 3; c.height = h * 3; const g = c.getContext("2d"); g.scale(3, 3); return [c, g]; };
+      // Le volume : un reflet d'un côté, une ombre de l'autre, posés sur une forme déjà peinte (de haut en bas, ou de gauche à droite pour un tube debout).
+      const volume = (x, y, l, h, r, debout) => {
+        ctx.fillStyle = debout ? degrade(ctx, x, 0, x + l, 0, 0, "rgba(255,255,255,.08)", 0.28, "rgba(255,255,255,.5)", 0.55, "rgba(255,255,255,0)", 1, "rgba(13,2,40,.36)") : degrade(ctx, 0, y, 0, y + h, 0, "rgba(255,255,255,.08)", 0.28, "rgba(255,255,255,.5)", 0.55, "rgba(255,255,255,0)", 1, "rgba(13,2,40,.36)");
+        ctx.beginPath(); ctx.roundRect(x, y, l, h, r || 0); ctx.fill();
+      };
+      // Chaque spectateur est peint une fois, en volume, sur une planche (une case de 30 x 46 chacun) : il ne reste qu'à le poser à chaque image.
+      const peindrePublic = () => {
+        const [c, g] = calque(300, 46 * Math.ceil(PUBLIC.length / 10));
+        PUBLIC.forEach((q, i) => {
+          const k = q.k, x = (i % 10) * 30 + 15, y = Math.floor(i / 10) * 46 + 11;                   // le centre de la tête
+          g.save(); g.beginPath(); g.rect(x - 15, y - 11, 30, 46); g.clip();
+          const corps = () => { g.beginPath(); g.moveTo(x - 10 * k, y + 36 * k); g.lineTo(x - 10 * k, y + 14 * k); g.quadraticCurveTo(x - 10 * k, y + 6.6 * k, x - 3 * k, y + 6 * k); g.lineTo(x + 3 * k, y + 6 * k); g.quadraticCurveTo(x + 10 * k, y + 6.6 * k, x + 10 * k, y + 14 * k); g.lineTo(x + 10 * k, y + 36 * k); g.closePath(); };
+          g.fillStyle = q.c; corps(); g.fill();
+          g.fillStyle = degrade(g, 0, y + 6 * k, 0, y + 34 * k, 0, "rgba(255,255,255,.2)", 0.2, "rgba(255,255,255,0)", 1, "rgba(13,2,40,.6)"); corps(); g.fill();
+          g.fillStyle = degrade(g, x - 10 * k, 0, x + 10 * k, 0, 0, "rgba(13,2,40,.3)", 0.3, "rgba(13,2,40,0)", 0.7, "rgba(13,2,40,0)", 1, "rgba(13,2,40,.3)"); corps(); g.fill();
+          g.fillStyle = "rgba(13,2,40,.35)"; g.beginPath(); g.ellipse(x, y + 7.4 * k, 5.4 * k, 2.6 * k, 0, 0, 6.3); g.fill();          // l'ombre du menton
+          g.fillStyle = q.p; g.beginPath(); g.arc(x, y, 7.2 * k, 0, 6.3); g.fill();
+          g.fillStyle = halo(g, x - 2.2 * k, y - 2.4 * k, 0.6 * k, 8.6 * k, 0, "rgba(255,255,255,.34)", 0.45, "rgba(255,255,255,0)", 1, "rgba(70,20,60,.45)"); g.fill();
+          g.fillStyle = q.ch ? B : q.cv; g.beginPath(); g.arc(x, y - 0.6 * k, 7.5 * k, Math.PI * 1.02, Math.PI * 1.98); g.closePath(); g.fill();
+          g.strokeStyle = q.ch ? "rgba(255,255,255,.6)" : "rgba(255,255,255,.2)"; g.lineWidth = 1.1 * k; g.lineCap = "round"; g.beginPath(); g.arc(x, y - 0.6 * k, 5.6 * k, Math.PI * 1.2, Math.PI * 1.48); g.stroke();
+          if (q.r) { g.fillStyle = "rgba(20,5,50,.78)"; for (const u of [-1, 1]) { g.beginPath(); g.arc(x + u * 2.7 * k, y + 1.3 * k, 0.8 * k, 0, 6.3); g.fill(); } }
+          g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(20,7,66," + (0.46 - q.r * 0.09) + ")"; g.fillRect(x - 15, y - 11, 30, 46);   // les rangs du fond dans la pénombre
+          g.restore();
+        });
+        return c;
+      };
+      // Le fond fixe, peint une fois pour toutes sur un calque : charpente, murs, verrière sur la neige, gradins, balustrade, parquet et plateau.
+      const BAND = [[4, 112, C, "LA DOSE", O], [124, 112, Y, "LE GESTE", N], [244, 112, B, "LE SCELLÉ", N]];
+      const peindreFond = () => {
+        const [c, g] = calque(W, HA_H), h = suite(2026), d = (...p) => degrade(g, ...p);
+        const quad = (coul, ...p) => { g.fillStyle = coul; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fill(); };
+        const ligne = (coul, w, ...p) => { g.strokeStyle = coul; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); };
+        // Le plafond : les pannes filent vers le point de fuite, les fermes traversent la salle de plus en plus près de nous.
+        g.fillStyle = d(0, 39, 0, 124, 0, "#07011C", 1, "#1B0B50"); g.fillRect(0, 0, W, 124);
+        const KP = (FY - 39) / (FY - 124), fx = (x, k) => FX + (x - FX) * k;
+        for (let x = 0; x <= W; x += 60) { quad("#2A1B6C", x - 2, 124, x + 2, 124, fx(x + 2, KP), 39, fx(x - 2, KP), 39); ligne("rgba(170,150,255,.3)", 0.7, x - 2, 124, fx(x - 2, KP), 39); }
+        for (const k of [1.14, 1.3, 1.5]) { const y = FY - (FY - 124) * k; g.fillStyle = d(0, y - 2 * k, 0, y + 2 * k, 0, "#150847", 0.7, "#34257E", 1, "#5A48B0"); g.fillRect(0, y - 2 * k, W, 4 * k); for (let x = -30; x < W + 30; x += 15 * k) ligne("rgba(7,1,28,.5)", 0.6 * k, x, y - 2 * k, x + 7.5 * k, y + 2 * k, x + 15 * k, y - 2 * k); }
+        // Le mur du fond : plus clair vers le bas, plus sombre dans les angles, une corniche qui porte son ombre.
+        g.fillStyle = d(0, 124, 0, 258, 0, "#1A0A50", 0.55, "#2C1A7C", 1, "#35228E"); g.fillRect(0, 124, W, 136);
+        g.fillStyle = d(0, 0, W, 0, 0, "rgba(7,1,28,.55)", 0.22, "rgba(7,1,28,0)", 0.78, "rgba(7,1,28,0)", 1, "rgba(7,1,28,.55)"); g.fillRect(0, 39, W, 221);
+        g.fillStyle = d(0, 121, 0, 128, 0, "#7A69D2", 0.4, "#4C3BA8", 1, "#2A1A72"); g.fillRect(0, 121, W, 7);
+        g.fillStyle = d(0, 128, 0, 140, 0, "rgba(7,1,28,.6)", 1, "rgba(7,1,28,0)"); g.fillRect(0, 128, W, 12);
+        // La verrière : six hautes fenêtres en retrait dans l'épaisseur du mur. Derrière la vitre, la nuit, la lune, les sapins sous la neige.
+        const SAPINS = []; for (let x = -4; x < W + 6; x += 7 + h() * 9) SAPINS.push([x, 234 + h() * 5, 7 + h() * 13]);
         for (let i = 0; i < 6; i++) {
-          const x = 7 + i * 58.6;
-          const ciel = ctx.createLinearGradient(0, 132, 0, 240); ciel.addColorStop(0, "#2B4480"); ciel.addColorStop(1, "#5C7FC0");
-          ctx.fillStyle = ciel; ctx.beginPath(); ctx.roundRect(x, 132, 51, 110, [14, 14, 0, 0]); ctx.fill();
-          ctx.save(); ctx.clip(); ctx.fillStyle = "rgba(255,255,255,.8)";
-          for (let n = 0; n < 5; n++) { const u = (i * 5 + n) * 0.618 % 1, v = ((i * 3 + n * 7) * 0.377 + (calme ? 0 : tv * (0.05 + 0.03 * (n % 3)))) % 1; ctx.beginPath(); ctx.arc(x + 4 + u * 43 + (calme ? 0 : Math.sin(tv * 0.8 + n + i) * 3), 132 + v * 112, 1 + n % 2 * 0.6, 0, 6.3); ctx.fill(); }
-          ctx.fillStyle = "#E9EEF8"; ctx.beginPath(); ctx.ellipse(x + 25, 244, 30, 5 + i % 2 * 2, 0, 0, 6.3); ctx.fill();          // la neige sur l'appui
-          ctx.restore();
-          ctx.strokeStyle = "#160742"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x + 25.5, 132); ctx.lineTo(x + 25.5, 242); ctx.moveTo(x, 186); ctx.lineTo(x + 51, 186); ctx.stroke();
-          ctx.lineWidth = 2; ctx.strokeStyle = "#3D2A8C"; ctx.beginPath(); ctx.roundRect(x, 132, 51, 110, [14, 14, 0, 0]); ctx.stroke();
+          const x = 7 + i * 58.6, vx = VITRES[i], aGauche = vx - x > 4.5;
+          g.save(); g.beginPath(); g.roundRect(x, 132, 51, 110, [14, 14, 0, 0]); g.clip();
+          g.fillStyle = d(x, 0, x + 51, 0, 0, aGauche ? "#5545B4" : "#241466", 1, aGauche ? "#241466" : "#5545B4"); g.fillRect(x, 132, 51, 110);      // l'embrasure, éclairée par la salle
+          g.fillStyle = d(0, 132, 0, 152, 0, "rgba(7,1,28,.75)", 1, "rgba(7,1,28,0)"); g.fillRect(x, 132, 51, 20);
+          g.save(); g.beginPath(); g.roundRect(vx, VY, 42, 106, [11, 11, 0, 0]); g.clip();
+          g.fillStyle = d(0, VY, 0, 244, 0, "#16245C", 0.55, "#34549C", 1, "#86A4DA"); g.fillRect(vx, VY, 42, 106);
+          g.fillStyle = "rgba(255,255,255,.75)"; for (let n = 0; n < 5; n++) g.fillRect(vx + 3 + h() * 36, VY + 6 + h() * 46, 0.7, 0.7);                    // quelques étoiles
+          if (i === 4) { g.fillStyle = halo(g, vx + 29, VY + 24, 3, 24, 0, "rgba(255,250,220,.5)", 1, "rgba(255,250,220,0)"); g.fillRect(vx, VY, 42, 60); g.fillStyle = "#F6F1D8"; g.beginPath(); g.arc(vx + 29, VY + 24, 6, 0, 6.3); g.fill(); g.fillStyle = "rgba(160,160,190,.45)"; g.beginPath(); g.arc(vx + 27, VY + 22.5, 1.5, 0, 6.3); g.arc(vx + 31.5, VY + 26.5, 1, 0, 6.3); g.fill(); }
+          g.fillStyle = "#93A9D8"; g.beginPath(); g.ellipse(FX + 30, 270, 330, 38, 0, 0, 6.3); g.fill();                                              // la colline sous la neige
+          for (const [sx, sy, sh] of SAPINS) { quad("#1C2F62", sx - sh * 0.3, sy, sx + sh * 0.3, sy, sx, sy - sh); quad("rgba(233,238,248,.55)", sx - sh * 0.12, sy - sh * 0.62, sx + sh * 0.12, sy - sh * 0.62, sx, sy - sh); }
+          g.fillStyle = "#E9EEF8"; g.beginPath(); g.ellipse(vx + 21, 245, 28, 5 + i % 2 * 2, 0, 0, 6.3); g.fill();                                     // la neige sur l'appui
+          quad("rgba(255,255,255,.075)", vx + 24, VY, vx + 35, VY, vx + 5, VY + 106, vx - 6, VY + 106); quad("rgba(255,255,255,.05)", vx + 39, VY, vx + 43, VY, vx + 13, VY + 106, vx + 9, VY + 106);   // les reflets de la salle sur la vitre
+          g.fillStyle = d(vx, 0, vx + 42, 0, 0, aGauche ? "rgba(7,1,28,.5)" : "rgba(7,1,28,0)", 0.18, "rgba(7,1,28,0)", 0.82, "rgba(7,1,28,0)", 1, aGauche ? "rgba(7,1,28,0)" : "rgba(7,1,28,.5)"); g.fillRect(vx, VY, 42, 106);   // l'ombre de l'embrasure
+          g.restore();
+          ligne("#120538", 2.6, vx + 21, VY, vx + 21, 242); ligne("#120538", 2.6, vx, 191, vx + 42, 191); ligne("rgba(140,122,230,.75)", 0.7, vx + 20, VY + 1, vx + 20, 242); ligne("rgba(140,122,230,.75)", 0.7, vx, 190, vx + 42, 190);
+          g.strokeStyle = "#120538"; g.lineWidth = 2.2; g.beginPath(); g.roundRect(vx, VY, 42, 106, [11, 11, 0, 0]); g.stroke();
+          g.restore();
+          g.strokeStyle = "#6453C0"; g.lineWidth = 1.3; g.beginPath(); g.roundRect(x, 132, 51, 110, [14, 14, 0, 0]); g.stroke();
         }
-        // Les rampes de projecteurs et leur faisceau sur le plateau.
+        // L'appui qui court sous la verrière : sa tranche éclairée, son dessous dans l'ombre.
+        g.fillStyle = "#130645"; g.fillRect(0, 250, W, 136);
+        g.fillStyle = d(0, 242, 0, 250, 0, "#8676DC", 0.22, "#5445B0", 1, "#33238A"); g.fillRect(0, 242, W, 8);
+        // Les gradins : une marche par rang, le nez de marche accroche la lumière.
+        RANGS.forEach(([y, k], r) => { const y0 = y + 13 * k, y1 = r < 4 ? RANGS[r + 1][0] + 13 * RANGS[r + 1][1] : 386; g.fillStyle = d(0, y0, 0, y1, 0, "#2E1D78", 0.25, "#1C0C56", 1, "#0E033A"); g.fillRect(0, y0, W, y1 - y0); ligne("rgba(170,150,255,.3)", 0.8, 0, y0, W, y0); });
+        g.fillStyle = d(0, 250, 0, 266, 0, "rgba(7,1,28,.8)", 1, "rgba(7,1,28,0)"); g.fillRect(0, 250, W, 16);
+        // Le tableau lumineux est suspendu à la charpente : ses câbles, et son ombre sur le mur.
+        ligne("#8C8A9E", 0.9, 100, 39, 100, 66); ligne("#8C8A9E", 0.9, 260, 39, 260, 66);
+        g.save(); g.shadowColor = "rgba(3,0,16,.8)"; g.shadowBlur = 30; g.shadowOffsetY = 18; g.fillStyle = "#0D0228"; g.beginPath(); g.roundRect(76, 68, 208, 44, 9); g.fill(); g.restore();
+        // Les rampes de projecteurs, pendues à la ferme : boîtier, lentilles, halo.
         for (const k of [-1, 1]) {
           const x = CX + k * 142;
-          ctx.fillStyle = fievre > 0.05 ? "rgba(236,213,103," + (0.05 + 0.09 * fievre) + ")" : "rgba(255,251,242,.05)"; ctx.beginPath(); ctx.moveTo(x - 20, 86); ctx.lineTo(x + 20, 86); ctx.lineTo(CX + k * 20 + 95, SOL + 10); ctx.lineTo(CX + k * 20 - 95, SOL + 10); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = NUIT; ctx.beginPath(); ctx.roundRect(x - 24, 72, 48, 14, 5); ctx.fill();
-          ctx.fillStyle = "#FFF6D0"; for (const u of [-13, 0, 13]) { ctx.beginPath(); ctx.arc(x + u, 79, 3.8, 0, 6.3); ctx.fill(); }
+          ligne("#55516F", 1.4, x - 15, 60, x - 15, 73); ligne("#55516F", 1.4, x + 15, 60, x + 15, 73);
+          g.fillStyle = d(0, 72, 0, 86, 0, "#4A4468", 0.3, "#1D1638", 1, "#05010F"); g.beginPath(); g.roundRect(x - 24, 72, 48, 14, 5); g.fill(); ligne("rgba(255,255,255,.28)", 0.7, x - 20, 72.8, x + 20, 72.8);
+          for (const u of [-13, 0, 13]) { g.fillStyle = halo(g, x + u, 79, 2, 11, 0, "rgba(255,240,190,.6)", 1, "rgba(255,240,190,0)"); g.beginPath(); g.arc(x + u, 79, 11, 0, 6.3); g.fill(); g.fillStyle = halo(g, x + u - 0.8, 78.2, 0.3, 4.2, 0, "#FFFFFF", 0.55, "#FFF1B8", 1, "#D9A93A"); g.beginPath(); g.arc(x + u, 79, 3.8, 0, 6.3); g.fill(); }
         }
-        // La guirlande de fanions.
-        ctx.strokeStyle = "rgba(255,251,242,.6)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, 44); ctx.quadraticCurveTo(90, 60, 180, 47); ctx.quadraticCurveTo(270, 60, 360, 44); ctx.stroke();
+        // La guirlande de fanions : chaque fanion a son pli.
+        g.strokeStyle = "rgba(255,251,242,.6)"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, 44); g.quadraticCurveTo(90, 60, 180, 47); g.quadraticCurveTo(270, 60, 360, 44); g.stroke();
         const F = [Y, O, P, V, B, G];
-        for (let i = 0; i < 14; i++) { const x = 13 + i * 25.7, y = 45.5 + Math.sin((x % 180) / 180 * Math.PI) * 7; ctx.fillStyle = F[i % 6]; ctx.beginPath(); ctx.moveTo(x - 6.5, y); ctx.lineTo(x + 6.5, y); ctx.lineTo(x, y + 13); ctx.closePath(); ctx.fill(); }
-        // Les gradins et le public. Après une barre validée, tout le monde se lève.
-        ctx.fillStyle = "#1B0A52"; ctx.fillRect(0, 258, W, SOL - 258);
-        const fete = s.phase === "bon" && !calme ? Math.min(1, s.tp * 4) : 0, houle = calme ? 0 : fievre;
-        for (const q of PUBLIC) {
-          // La fièvre de la série : le public ondule de plus en plus, et se lève tout à fait pour une barre validée.
-          const y = q.y - (fete ? Math.abs(Math.sin(tv * 9 + q.ph)) * 5 * fete : houle ? Math.max(0, Math.sin(tv * 5 + q.ph + q.x * 0.03)) * 3 * houle : 0);
-          if (q.r && q.x < -4) continue;
-          ctx.fillStyle = q.c; ctx.beginPath(); ctx.roundRect(q.x - 9.5, y + 6, 19, 26, [7, 7, 0, 0]); ctx.fill();
-          if (fete) { ctx.strokeStyle = q.c; ctx.lineWidth = 3.6; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(q.x - 8, y + 10); ctx.lineTo(q.x - 12, y - 6); ctx.moveTo(q.x + 8, y + 10); ctx.lineTo(q.x + 12, y - 6); ctx.stroke(); }
-          ctx.fillStyle = q.p; ctx.beginPath(); ctx.arc(q.x, y, 7.2, 0, 6.3); ctx.fill();
-          ctx.fillStyle = q.ch ? B : "#2A1A55"; ctx.beginPath(); ctx.arc(q.x, y - 0.6, 7.4, Math.PI * 1.02, Math.PI * 1.98); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = "rgba(13,2,40," + (0.5 - q.r * 0.07) + ")"; ctx.beginPath(); ctx.roundRect(q.x - 10, y - 8.5, 20, 41, 7); ctx.fill();          // les rangs du fond dans la pénombre
+        for (let i = 0; i < 14; i++) { const x = 13 + i * 25.7, y = 45.5 + Math.sin((x % 180) / 180 * Math.PI) * 7; quad(F[i % 6], x - 6.5, y, x + 6.5, y, x, y + 13); quad("rgba(13,2,40,.22)", x + 1, y, x + 6.5, y, x, y + 13); quad("rgba(255,255,255,.22)", x - 6.5, y, x - 3.5, y, x, y + 13); }
+        // La balustrade : la lisse ronde, le panneau, les banderoles et leur reflet.
+        g.fillStyle = d(0, 386, 0, 416, 0, "#0A0122", 1, "#1D0E52"); g.fillRect(0, 386, W, 30);
+        g.fillStyle = d(0, 381, 0, 388, 0, "#9C8CEC", 0.35, "#5445B0", 1, "#1B0B50"); g.fillRect(0, 381, W, 7);
+        for (const [x, l, fond] of BAND) {
+          g.fillStyle = fond; g.beginPath(); g.roundRect(x, 390, l, 21, 3); g.fill();
+          g.fillStyle = d(0, 390, 0, 411, 0, "rgba(255,255,255,.42)", 0.4, "rgba(255,255,255,0)", 0.7, "rgba(13,2,40,0)", 1, "rgba(13,2,40,.3)"); g.fill();
+          g.fillStyle = "rgba(13,2,40,.45)"; for (const [u, v] of [[3, 3], [l - 3, 3], [3, 18], [l - 3, 18]]) { g.beginPath(); g.arc(x + u, 390 + v, 0.9, 0, 6.3); g.fill(); }           // les œillets
         }
-        // La main courante et ses banderoles : la devise du plateau.
-        ctx.fillStyle = NUIT; ctx.fillRect(0, 386, W, 30);
-        const BAND = [[4, 112, C, "LA DOSE", O], [124, 112, Y, "LE GESTE", N], [244, 112, B, "LE SCELLÉ", N]];
-        for (const [x, l, fond, t, coul] of BAND) { ctx.fillStyle = fond; ctx.beginPath(); ctx.roundRect(x, 390, l, 21, 3); ctx.fill(); texte(ctx, t, x + l / 2, 401, 10.5, coul); }
-        if (logo.complete && logo.naturalWidth) for (const x of [120, 240]) { ctx.fillStyle = C; ctx.beginPath(); ctx.arc(x, 400.5, 12, 0, 6.3); ctx.fill(); ctx.drawImage(logo, x - 11, 389.5, 22, 22); }
-        // Le sol du gymnase et le plateau : bois clair au centre, caoutchouc sombre là où retombent les disques.
-        const sol = ctx.createLinearGradient(0, SOL - 14, 0, HA_H); sol.addColorStop(0, "#B9AEDA"); sol.addColorStop(1, "#DAD3EC");
-        ctx.fillStyle = sol; ctx.fillRect(0, SOL - 14, W, HA_H - SOL + 14);
-        trait(ctx, 2); ctx.beginPath(); ctx.moveTo(0, SOL - 14); ctx.lineTo(W, SOL - 14); ctx.stroke();
-        const poly = (c, ...p) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]); ctx.closePath(); ctx.fill(); ctx.stroke(); };
-        poly("#4A3A86", 26, SOL - 9, 334, SOL - 9, 356, SOL + 13, 4, SOL + 13);
-        poly(BOIS, 104, SOL - 9, 256, SOL - 9, 266, SOL + 13, 94, SOL + 13);
-        ctx.strokeStyle = "rgba(38,7,109,.2)"; ctx.lineWidth = 1; ctx.beginPath(); for (const u of [0.25, 0.5, 0.75]) { ctx.moveTo(104 + 152 * u, SOL - 9); ctx.lineTo(94 + 172 * u, SOL + 13); } ctx.stroke();
-        trait(ctx, 2); ctx.fillStyle = "#2C1D66"; ctx.beginPath(); ctx.rect(4, SOL + 13, 352, 6); ctx.fill(); ctx.stroke();
-        // Le support de barre, pour le développé et le squat : deux montants, les crochets à hauteur d'épaules, les barres de sécurité du squat.
-        const m = mouvementHalt(s);
+        // Le parquet du gymnase : les lames filent vers le point de fuite, la balustrade y porte son ombre.
+        g.fillStyle = d(0, 416, 0, HA_H, 0, "#8F82C4", 0.3, "#C6BDE2", 1, "#DAD3EC"); g.fillRect(0, 416, W, HA_H - 416);
+        for (let x = -300; x <= 660; x += 24) ligne("rgba(38,7,109,.16)", 0.6, fx(x, (416 - FY) / (HA_H - FY)), 416, x, HA_H);
+        g.fillStyle = d(0, 416, 0, 424, 0, "rgba(7,1,28,.6)", 1, "rgba(7,1,28,0)"); g.fillRect(0, 416, W, 8);
+        // Le plateau, en volume : caoutchouc granuleux là où retombent les disques, bois verni au centre, une tranche épaisse.
+        const Y0 = SOL - 9, Y1 = SOL + 13, prof = (x, y) => fx(x, (y - FY) / (Y1 - FY));               // x sur le bord avant -> x à la profondeur y
+        g.save(); g.shadowColor = "rgba(3,0,16,.75)"; g.shadowBlur = 24; g.shadowOffsetY = 12; quad("#3A2B78", 26, Y0, 334, Y0, 356, Y1 + 8, 4, Y1 + 8); g.restore();
+        g.save(); g.beginPath(); g.moveTo(26, Y0); g.lineTo(334, Y0); g.lineTo(356, Y1); g.lineTo(4, Y1); g.closePath(); g.clip();
+        g.fillStyle = d(0, Y0, 0, Y1, 0, "#33246E", 1, "#5B4DA6"); g.fillRect(0, Y0, W, 22);
+        for (let n = 0; n < 420; n++) { const y = Y0 + h() * 22; g.fillStyle = h() < 0.5 ? "rgba(255,255,255,.16)" : "rgba(7,1,28,.3)"; g.fillRect(4 + h() * 352, y, 0.5 + (y - Y0) / 40, 0.45); }
+        for (const x of [49, 311]) ligne("rgba(7,1,28,.5)", 0.7, prof(x, Y0), Y0, x, Y1);
+        ligne("rgba(7,1,28,.45)", 0.6, 0, Y0 + 9, W, Y0 + 9);
+        g.restore();
+        g.save(); g.beginPath(); g.moveTo(104, Y0); g.lineTo(256, Y0); g.lineTo(266, Y1); g.lineTo(94, Y1); g.closePath(); g.clip();
+        g.fillStyle = d(0, Y0, 0, Y1, 0, "#C79C62", 1, "#F3D7A6"); g.fillRect(90, Y0, 180, 22);
+        for (let n = 0; n < 8; n++) { const x0 = 94 + 21.5 * n, x1 = x0 + 21.5; if (n % 2) quad("rgba(150,92,36,.13)", prof(x0, Y0), Y0, prof(x1, Y0), Y0, x1, Y1, x0, Y1); ligne("rgba(110,64,20,.5)", 0.6, prof(x0, Y0), Y0, x0, Y1); const y = Y0 + 3 + h() * 16; ligne("rgba(110,64,20,.5)", 0.6, prof(x0, y), y, prof(x1, y), y); }
+        for (let n = 0; n < 90; n++) { const x = 94 + h() * 172, y = Y0 + h() * 18, l = 2 + h() * 5; ligne("rgba(110,64,20,.24)", 0.35, prof(x, y), y, prof(x, y + l), y + l); }
+        g.save(); g.translate(CX, Y1 - 6); g.scale(1, 0.11); g.fillStyle = halo(g, 0, 0, 4, 84, 0, "rgba(255,255,255,.5)", 1, "rgba(255,255,255,0)"); g.beginPath(); g.arc(0, 0, 84, 0, 6.3); g.fill(); g.restore();   // le vernis
+        for (const x of [CX - 30, CX + 30]) { g.save(); g.translate(x, SOL + 2); g.scale(1, 0.3); g.fillStyle = halo(g, 0, 0, 1, 13, 0, "rgba(255,255,255,.5)", 1, "rgba(255,255,255,0)"); g.beginPath(); g.arc(0, 0, 13, 0, 6.3); g.fill(); g.restore(); }   // la magnésie, là où se posent les pieds
+        g.restore();
+        g.strokeStyle = "rgba(38,7,109,.7)"; g.lineWidth = 1.1; g.lineJoin = "round"; g.beginPath(); g.moveTo(104, Y0); g.lineTo(94, Y1); g.moveTo(256, Y0); g.lineTo(266, Y1); g.stroke();
+        g.fillStyle = d(0, Y1, 0, Y1 + 8, 0, "#3D2E90", 1, "#100438"); g.fillRect(4, Y1, 352, 8);
+        g.fillStyle = d(0, Y1, 0, Y1 + 8, 0, "#C0915A", 1, "#6E4A26"); g.fillRect(94, Y1, 172, 8);
+        for (const x of [49, 94, 266, 311]) ligne("rgba(7,1,28,.55)", 0.7, x, Y1, x, Y1 + 8);
+        ligne("rgba(255,255,255,.5)", 0.8, 5, Y1 + 0.9, 355, Y1 + 0.9);
+        trait(g, 2); g.beginPath(); g.moveTo(26, Y0); g.lineTo(334, Y0); g.lineTo(356, Y1); g.lineTo(356, Y1 + 8); g.lineTo(4, Y1 + 8); g.lineTo(4, Y1); g.closePath(); g.stroke();
+        return c;
+      };
+      let fond = null, planche = null;
+      // Le décor : un gymnase un soir de décembre. Sur le fond peint, ce qui bouge : la neige, le public, les faisceaux, les ombres, le matériel.
+      function decor() {
+        if (!fond) { fond = peindreFond(); planche = peindrePublic(); }
+        ctx.drawImage(fond, 0, 0, W, HA_H);
+        // La neige qui tombe derrière les vitres.
+        for (let i = 0; i < 6; i++) {
+          const x = VITRES[i];
+          ctx.save(); ctx.beginPath(); ctx.roundRect(x, VY, 42, 242 - VY, [11, 11, 0, 0]); ctx.clip(); ctx.fillStyle = "rgba(255,255,255,.8)";
+          for (let n = 0; n < 5; n++) { const u = (i * 5 + n) * 0.618 % 1, v = ((i * 3 + n * 7) * 0.377 + (calme ? 0 : tv * (0.05 + 0.03 * (n % 3)))) % 1; ctx.beginPath(); ctx.arc(x + 3 + u * 36 + (calme ? 0 : Math.sin(tv * 0.8 + n + i) * 3), VY + v * 106, 1 + n % 2 * 0.6, 0, 6.3); ctx.fill(); }
+          ctx.restore();
+        }
+        // Le public. Après une barre validée, tout le monde se lève.
+        const fete = s.phase === "bon" && !calme ? Math.min(1, s.tp * 4) : 0, houle = calme ? 0 : fievre;
+        PUBLIC.forEach((q, i) => {
+          // La fièvre de la série : le public ondule de plus en plus, et se lève tout à fait pour une barre validée.
+          const k = q.k, y = q.y - (fete ? Math.abs(Math.sin(tv * 9 + q.ph)) * 5 * fete : houle ? Math.max(0, Math.sin(tv * 5 + q.ph + q.x * 0.03)) * 3 * houle : 0) * k, vu = Math.min(46, 381.5 - (y - 11));
+          if (fete) { ctx.strokeStyle = q.c; ctx.lineWidth = 3.6 * k; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(q.x - 8 * k, y + 10 * k); ctx.lineTo(q.x - 12 * k, y - 6 * k); ctx.moveTo(q.x + 8 * k, y + 10 * k); ctx.lineTo(q.x + 12 * k, y - 6 * k); ctx.stroke(); }
+          ctx.drawImage(planche, (i % 10) * 90, Math.floor(i / 10) * 138, 90, vu * 3, q.x - 15, y - 11, 30, vu);
+        });
+        // Les faisceaux des projecteurs traversent la salle jusqu'au plateau, où ils font une flaque de lumière : plus vifs avec la série.
+        ctx.save(); ctx.globalCompositeOperation = "lighter";
+        const feu = 0.1 + 0.12 * fievre;
+        for (const k of [-1, 1]) {
+          const x = CX + k * 142;
+          ctx.fillStyle = degrade(ctx, x, 86, CX + k * 20, SOL + 10, 0, "rgba(255,236,170," + feu * 1.7 + ")", 0.45, "rgba(255,236,170," + feu * 0.6 + ")", 1, "rgba(255,236,170," + feu * 0.15 + ")");
+          ctx.beginPath(); ctx.moveTo(x - 20, 86); ctx.lineTo(x + 20, 86); ctx.lineTo(CX + k * 20 + 95, SOL + 10); ctx.lineTo(CX + k * 20 - 95, SOL + 10); ctx.closePath(); ctx.fill();
+        }
+        ctx.translate(CX, SOL + 3); ctx.scale(1, 0.12); ctx.fillStyle = halo(ctx, 0, 0, 10, 130, 0, "rgba(255,236,170," + (feu + 0.08) + ")", 1, "rgba(255,236,170,0)"); ctx.beginPath(); ctx.arc(0, 0, 130, 0, 6.3); ctx.fill();
+        ctx.restore();
+        // La devise du plateau sur les banderoles, le logo de l'unité entre elles.
+        for (const [x, l, , t, coul] of BAND) texte(ctx, t, x + l / 2, 401, 10.5, coul);
+        if (logo.complete && logo.naturalWidth) for (const x of [120, 240]) { ctx.fillStyle = "rgba(7,1,28,.45)"; ctx.beginPath(); ctx.arc(x, 402, 12.6, 0, 6.3); ctx.fill(); ctx.fillStyle = C; ctx.beginPath(); ctx.arc(x, 400.5, 12, 0, 6.3); ctx.fill(); ctx.drawImage(logo, x - 11, 389.5, 22, 22); }
+        // Les ombres portées sur le plateau : celle des disques se resserre et fonce quand la barre descend.
+        const m = mouvementHalt(s), hb = borne(s.y / 2, 0, 1), xb = CX + (s.phase === "maintien" ? s.x * 13 : 0);
+        for (const k of [-1, 1]) for (const [e, a] of [[1.35, 0.14], [1, 0.2]]) { ctx.fillStyle = "rgba(7,1,28," + a * (1.5 - hb) + ")"; ctx.beginPath(); ctx.ellipse(xb + k * 104, SOL + 6, (20 + 12 * hb) * e, (3.2 + 1.6 * hb) * e, 0, 0, 6.3); ctx.fill(); }
+        // Le support de barre, pour le développé et le squat : deux montants d'acier, les crochets à hauteur d'épaules, les barres de sécurité du squat.
         if (m.id !== "terre") for (const k of [-1, 1]) {
           const x = CX + k * 73, yc = ye(m.id === "squat" ? m.haut : m.bas);
-          trait(ctx, 2); ctx.fillStyle = "#6E6A8C"; ctx.beginPath(); ctx.roundRect(x - 13, SOL - 3, 26, 6, 2); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = "#8C8A9E"; ctx.beginPath(); ctx.roundRect(x - 4, yc - 26, 8, SOL - yc + 24, 2); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = "rgba(38,7,109,.35)"; for (let y = yc - 18; y < SOL - 10; y += 11) ctx.fillRect(x - 1.2, y, 2.4, 2.4);          // les trous de réglage
-          ctx.fillStyle = O; ctx.beginPath(); ctx.roundRect(x - 7, yc + 4, 14, 7, 2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.roundRect(x + (k > 0 ? 3 : -7), yc - 5, 4, 10, 1.5); ctx.fill(); ctx.stroke();   // le crochet
-          if (m.id === "squat") { const ys = ye(m.fond - 0.06) + 4; ctx.fillStyle = Y; ctx.beginPath(); ctx.roundRect(x - 16, ys, 32, 6, 2.5); ctx.fill(); ctx.stroke(); }
+          ctx.fillStyle = "rgba(7,1,28,.3)"; ctx.beginPath(); ctx.ellipse(x + 2, SOL + 3.5, 19, 3.2, 0, 0, 6.3); ctx.fill();
+          trait(ctx, 2); ctx.fillStyle = "#6E6A8C"; ctx.beginPath(); ctx.moveTo(x - 11, SOL - 4); ctx.lineTo(x + 11, SOL - 4); ctx.lineTo(x + 14, SOL + 3); ctx.lineTo(x - 14, SOL + 3); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = degrade(ctx, 0, SOL - 4, 0, SOL + 3, 0, "rgba(255,255,255,.4)", 1, "rgba(13,2,40,.25)"); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#8C8A9E"; ctx.beginPath(); ctx.roundRect(x - 4, yc - 26, 8, SOL - yc + 24, 2); ctx.fill(); volume(x - 4, yc - 26, 8, SOL - yc + 24, 2, true);
+          trait(ctx, 2); ctx.beginPath(); ctx.roundRect(x - 4, yc - 26, 8, SOL - yc + 24, 2); ctx.stroke();
+          ctx.fillStyle = "rgba(13,2,40,.55)"; for (let y = yc - 18; y < SOL - 10; y += 11) { ctx.beginPath(); ctx.arc(x, y + 1.2, 1.3, 0, 6.3); ctx.fill(); }          // les trous de réglage
+          for (const [a, b, l, h, r] of [[x - 7, yc + 4, 14, 7, 2], [x + (k > 0 ? 3 : -7), yc - 5, 4, 10, 1.5]]) { ctx.fillStyle = O; ctx.beginPath(); ctx.roundRect(a, b, l, h, r); ctx.fill(); volume(a, b, l, h, r); trait(ctx, 2); ctx.beginPath(); ctx.roundRect(a, b, l, h, r); ctx.stroke(); }   // le crochet
+          if (m.id === "squat") { const ys = ye(m.fond - 0.06) + 4; ctx.fillStyle = Y; ctx.beginPath(); ctx.roundRect(x - 16, ys, 32, 6, 2.5); ctx.fill(); volume(x - 16, ys, 32, 6, 2.5); trait(ctx, 2); ctx.beginPath(); ctx.roundRect(x - 16, ys, 32, 6, 2.5); ctx.stroke(); }
         }
-        // La toise est une seringue géante, embout en bas : son corps gradué mesure la hauteur de la barre, son piston la suit.
+        // La toise est une seringue géante, embout en bas : son corps de verre gradué mesure la hauteur de la barre, son piston la suit.
         // Le trait doré du mouvement (le verrouillage, ou la parallèle du squat) y est marqué.
         const ys = ye(2.02), hs = 2.02 * PX - 12;
         trait(ctx, 1.8); ctx.fillStyle = "#8C8A9E"; ctx.beginPath(); ctx.roundRect(10, ys + hs, 5, 9, 1.5); ctx.fill(); ctx.stroke(); ctx.fillRect(11.8, ys + hs + 9, 1.4, 6);      // l'embout et l'aiguille
-        ctx.fillStyle = "rgba(255,251,242,.92)"; ctx.beginPath(); ctx.roundRect(4, ys, 17, hs, 4); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = B; ctx.beginPath(); ctx.roundRect(1, ys - 4, 23, 5, 2); ctx.fill(); ctx.stroke();                                                        // la collerette
+        ctx.fillStyle = "rgba(255,251,242,.92)"; ctx.beginPath(); ctx.roundRect(4, ys, 17, hs, 4); ctx.fill();
         const yp = ye(Math.min(2, Math.max(0.1, s.y)));
-        ctx.fillStyle = "rgba(143,199,232,.45)"; ctx.fillRect(5.5, yp, 14, ys + hs - yp - 1.5);                                                                   // le liquide, jusqu'à la barre
+        ctx.fillStyle = "rgba(143,199,232,.5)"; ctx.fillRect(5.5, yp, 14, ys + hs - yp - 1.5);                                                                    // le liquide, jusqu'à la barre
         ctx.fillStyle = N; ctx.fillRect(5, yp - 2, 15, 4); ctx.fillRect(11.2, ys - 13, 2.6, yp - ys + 12); ctx.beginPath(); ctx.roundRect(6, ys - 16, 13, 4, 2); ctx.fill();   // le piston et sa tige
         ctx.fillStyle = "rgba(38,7,109,.55)"; for (let i = 1; i <= 9; i++) ctx.fillRect(5, ye(i * 0.2) - 0.6, i % 5 ? 5 : 9, 1.2);
         texte(ctx, "1 m", 15, ye(1) - 5, 5.6, "rgba(38,7,109,.75)");
         ctx.fillStyle = "#C9A227"; ctx.fillRect(5, ye(m.id === "squat" ? m.par : m.haut) - 1.5, 15, 3);
+        ctx.fillStyle = degrade(ctx, 4, 0, 21, 0, 0, "rgba(13,2,40,.16)", 0.16, "rgba(255,255,255,.75)", 0.3, "rgba(255,255,255,0)", 0.75, "rgba(13,2,40,0)", 1, "rgba(13,2,40,.3)"); ctx.beginPath(); ctx.roundRect(4, ys, 17, hs, 4); ctx.fill();   // le reflet du verre
+        trait(ctx, 1.8); ctx.stroke();
+        ctx.fillStyle = B; ctx.beginPath(); ctx.roundRect(1, ys - 4, 23, 5, 2); ctx.fill(); volume(1, ys - 4, 23, 5, 2); trait(ctx, 1.8); ctx.beginPath(); ctx.roundRect(1, ys - 4, 23, 5, 2); ctx.stroke();   // la collerette
         // Le coin de l'athlète, à droite : un pied à perfusion (sa boisson d'effort, en poche) et le mortier de magnésie avec son pilon.
         const px = 349;
+        ctx.fillStyle = "rgba(7,1,28,.28)"; ctx.beginPath(); ctx.ellipse(px - 6, SOL + 3, 19, 3, 0, 0, 6.3); ctx.fill();
         trait(ctx, 1.8); ctx.strokeStyle = "#8C8A9E"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px, SOL + 2); ctx.lineTo(px, 262); ctx.moveTo(px - 8, 262); ctx.lineTo(px + 3, 262); ctx.moveTo(px - 9, SOL + 2); ctx.lineTo(px + 6, SOL + 2); ctx.stroke();
-        trait(ctx, 1.6); ctx.fillStyle = "rgba(255,251,242,.9)"; ctx.beginPath(); ctx.roundRect(px - 16, 266, 15, 24, 4); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = O; ctx.beginPath(); ctx.roundRect(px - 15, 277 + Math.min(9, s.t / duree * 10), 13, 12 - Math.min(9, s.t / duree * 10), [0, 0, 3, 3]); ctx.fill();   // la poche se vide au fil du chrono
+        ctx.strokeStyle = "rgba(255,255,255,.65)"; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(px - 0.7, SOL); ctx.lineTo(px - 0.7, 264); ctx.stroke();                 // le reflet de l'acier
+        const vide = Math.min(9, s.t / duree * 10);
+        ctx.fillStyle = "rgba(255,251,242,.9)"; ctx.beginPath(); ctx.roundRect(px - 16, 266, 15, 24, 4); ctx.fill();
+        ctx.fillStyle = O; ctx.beginPath(); ctx.roundRect(px - 15, 277 + vide, 13, 12 - vide, [0, 0, 3, 3]); ctx.fill();   // la poche se vide au fil du chrono
         ctx.fillStyle = N; ctx.fillRect(px - 12, 270, 7, 1.4); ctx.fillRect(px - 12, 273, 5, 1.4);
+        volume(px - 16, 266, 15, 24, 4, true); trait(ctx, 1.6); ctx.beginPath(); ctx.roundRect(px - 16, 266, 15, 24, 4); ctx.stroke();
         ctx.strokeStyle = "rgba(255,251,242,.8)"; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(px - 8.5, 290); ctx.quadraticCurveTo(px - 14, 330, px - 6, 362); ctx.stroke();
         trait(ctx, 1.8); ctx.strokeStyle = N; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(px - 2, SOL - 21); ctx.lineTo(px - 11, SOL - 6); ctx.stroke(); ctx.strokeStyle = C; ctx.lineWidth = 1.6; ctx.stroke();                 // le pilon
-        trait(ctx, 1.8); ctx.fillStyle = C; ctx.beginPath(); ctx.moveTo(px - 21, SOL - 12); ctx.lineTo(px - 3, SOL - 12); ctx.quadraticCurveTo(px - 4, SOL + 1, px - 9, SOL + 1); ctx.lineTo(px - 15, SOL + 1); ctx.quadraticCurveTo(px - 20, SOL + 1, px - 21, SOL - 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+        trait(ctx, 1.8); ctx.fillStyle = C; ctx.beginPath(); ctx.moveTo(px - 21, SOL - 12); ctx.lineTo(px - 3, SOL - 12); ctx.quadraticCurveTo(px - 4, SOL + 1, px - 9, SOL + 1); ctx.lineTo(px - 15, SOL + 1); ctx.quadraticCurveTo(px - 20, SOL + 1, px - 21, SOL - 12); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = degrade(ctx, px - 21, 0, px - 3, 0, 0, "rgba(13,2,40,.1)", 0.3, "rgba(255,255,255,.6)", 0.55, "rgba(255,255,255,0)", 1, "rgba(13,2,40,.34)"); ctx.fill(); ctx.stroke();   // la porcelaine
         ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.ellipse(px - 12, SOL - 12, 8, 2.2, 0, 0, 6.3); ctx.fill(); ctx.stroke();
-        // Des flacons sur les appuis de la verrière : les lots libérés, un par barre validée (six au plus).
-        for (let i = 0; i < Math.min(6, s.valides); i++) flacon(ctx, 33 + i * 58.6, 233, 0, [Y, O, P, V, B, G][i % 6]);
+        // Des flacons sur l'appui de la verrière : les lots libérés, un par barre validée (six au plus).
+        for (let i = 0; i < Math.min(6, s.valides); i++) flacon(ctx, 33 + i * 58.6, 232, 0, [Y, O, P, V, B, G][i % 6]);
       }
       // Le tableau lumineux : le mouvement et ses répétitions, la charge, les trois voyants (la dose, le geste, le scellé).
       function tableau() {
