@@ -49,7 +49,7 @@
     { id: "pharmacogames", href: "#pharmacogames", t: "Pharmaco\u00ADgames", s: "Le concours à points", sel: "#pharmacogames", img: "menu-pharmacogames.webp", fond: "#B9A6F0", pancarte: "En attente de libération", ouvre: "2026-12-01" },
     // ruban : tant que la page n'est pas ouverte, une rubalise barre le jeton et le clic ne mène nulle part (le jeton fait son tour, c'est tout).
     // vers : zone de la page à rejoindre une fois arrivé (le bloc de l'enquête, dessiné plus tard par enquete.js) ; sans elle, on reste en haut des Pharmacogames.
-    { id: "enquete", href: "#pharmacogames", vers: "#egEnquete", t: "Enquête", s: "Par brigade", sel: "#pharmacogames", img: "menu-enquete.webp", fond: "#9CCFCB", pancarte: "Dossier sous scellé", ouvre: "2026-12-03", ruban: true },
+    { id: "enquete", href: "#enquete", vers: "#egEnquete", t: "Enquête", s: "Par brigade", sel: "#pharmacogames", img: "menu-enquete.webp", fond: "#9CCFCB", pancarte: "Dossier sous scellé", ouvre: "2026-12-03", ruban: true },
     { id: "vote", href: "#vote", t: "Palmarès", s: "Votez pour votre jeu", sel: "#vote", img: "menu-palmares.webp", fond: "#F2E39A", pancarte: "Jury sous hotte", ouvre: "2026-12-08T06:00" },
     // plein : la face est une image entière (autocollant détouré, avec son propre contour), sans logo ni accessoire.
     // haut : pastille à part, en haut à droite de l'en-tête (dans le coin libre sur ordinateur ; sous le titre quand l'écran est trop étroit pour l'aligner avec lui). Elle mène à la fiche d'identification du joueur.
@@ -299,7 +299,7 @@ mask:conic-gradient(from 0deg,#000 20deg 76deg,rgba(0,0,0,.45) 92deg,#000 104deg
   }
   const liens = [...nav.querySelectorAll("a"), ...haut.querySelectorAll("a")];
 
-  const page = () => (location.hash === "#sapin" ? "sapin" : location.hash === "#vote" ? "vote" : location.hash === "#pharmacomeeple" ? "pharmacomeeple" : location.hash === "#pharmacogames" || location.hash === "#enigme" ? "pharmacogames" : "catalogue");
+  const page = () => (location.hash === "#sapin" ? "sapin" : location.hash === "#vote" ? "vote" : location.hash === "#pharmacomeeple" ? "pharmacomeeple" : location.hash === "#enquete" ? "enquete" : location.hash === "#pharmacogames" || location.hash === "#enigme" ? "pharmacogames" : "catalogue");
   function repere() {
     const ici = page();
     liens.forEach(a => { if (a.dataset.page === ici) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });

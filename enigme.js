@@ -22,7 +22,12 @@
   // mémorisé qui en fait partie (mem.gr), la page porte la classe pg-groupe, dès le chargement. Elle ne masque plus rien :
   // la pièce « Enquête » du menu et le booster du sapin lui sont ouverts comme aux autres.
   const marquerGroupe = () => { try { document.documentElement.classList.toggle("pg-groupe", Boolean(mem.prenom && mem.gr)); } catch (e) {} };
-  try { const st = document.createElement("style"); st.textContent = '.pg-groupe [data-page="enquete"] small{visibility:hidden}' /* sous-titre « Par brigade » du menu : sans objet pour le groupe */ + '.pg-bascule:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0 10px;font:600 .72rem var(--mono,monospace);letter-spacing:.05em;text-transform:uppercase}'
+  try { const st = document.createElement("style"); st.textContent = '.pg-groupe [data-page="enquete"] small{visibility:hidden}'
+    /* Classeur d'enquête en vue séparée (#enquete, classe eg-vue-enq) : hors de cette vue il ne se montre pas sous le calendrier ; dans cette vue, lui seul (et la connexion) */
+    + '.eg:not(.eg-vue-enq) #egEnquete,.eg:not(.eg-vue-enq) #egEnqVide,#egEnquete:not([hidden])~#egEnqVide{display:none}'
+    + '.eg.eg-vue-enq>.adv-head,.eg.eg-vue-enq>#egNotice,.eg.eg-vue-enq .eg-sheet,.eg.eg-vue-enq #egRank,.eg.eg-vue-enq #egVers{display:none}'
+    + '.eg.eg-vue-enq #egEnquete{margin-top:0}'
+    + '#egEnqVide{text-align:center}#egEnqVide .go{margin-top:10px}' /* sous-titre « Par brigade » du menu : sans objet pour le groupe */ + '.pg-bascule:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0 10px;font:600 .72rem var(--mono,monospace);letter-spacing:.05em;text-transform:uppercase}'
     + '.pg-seg{display:inline-grid;grid-auto-flow:column;border:2.5px solid var(--line,#26076D);border-radius:999px;overflow:hidden;background:var(--surface,#FFFBF2)}'
     + '.pg-seg button{min-height:40px;padding:4px 14px;background:none;border:0;color:var(--on-surface,#26076D);font:800 .86rem var(--display,inherit);letter-spacing:0;text-transform:none;cursor:pointer}'
     + '.pg-seg button[aria-pressed="true"]{background:var(--pressed,#26076D);color:var(--pressed-on,#FFFBF2)}.pg-seg button:focus-visible{outline:3px solid var(--focus,var(--line,#26076D));outline-offset:-4px}'; document.head.appendChild(st); } catch (e) {}
@@ -663,6 +668,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
       + '<aside class="eg-panel" id="egPanel" aria-live="polite"></aside>'
       + "</div>"
       + '<section id="egEnquete" aria-label="L\'enquête des brigades" hidden></section>'
+      + '<div class="eg-panel" id="egEnqVide"><p>Dossier encore sous scellé : aucune pièce de l\'enquête ne vous a été remise pour l\'instant.</p><a class="go" href="#pharmacogames">Aller aux Pharmacogames</a></div>'
       + '<div class="eg-panel eg-rank" id="egRank" hidden><div class="eg-rhead"><h3>Classement des Pharmacogames</h3><p class="eg-sum" id="egSum"></p></div>'
       + '<p class="eg-d" id="egRankMsg"></p>'
       + '<section class="eg-scene" id="egScene" aria-label="Remise des prix" hidden><div class="eg-scene-c" id="egSceneC" aria-hidden="true"><div class="eg-face f1"></div><div class="eg-face f2"></div><div class="eg-face f3"></div></div>'
@@ -759,8 +765,12 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
 
   function view() {
     if (location.hash === "#enigme") history.replaceState(null, "", "#pharmacogames"); // ancienne adresse de la page
-    const on = location.hash === "#pharmacogames" || location.hash === "#pharmacomeeple";
+    // #enquete : le classeur d'enquête en vue séparée (demande du pharmacien, 9 décembre) ; même section, le calendrier et le classement masqués.
+    const enq = location.hash === "#enquete";
+    const on = location.hash === "#pharmacogames" || location.hash === "#pharmacomeeple" || enq;
     sec.hidden = !on;
+    sec.classList.toggle("eg-vue-enq", enq);
+    if (enq && enFiche) { enFiche = false; if (E) panneau(); } // la fiche ouverte se referme, comme en quittant la page
     if (!on) { if (enTirage) devoiler(); if (enFiche) { enFiche = false; if (E) panneau(); } return; } // en quittant la page, la fiche ouverte se referme
     versFiche = location.hash === "#pharmacomeeple";
     document.querySelectorAll("#avent,.ind,.bar,main").forEach(e => { e.hidden = true; });
@@ -1570,7 +1580,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
         film: tete => call({ code: mem.code, prenom: mem.prenom, action: "film", tete: Boolean(tete) }),
         tamponner: async (id, t) => { const r = await call({ code: mem.code, prenom: mem.prenom, action: "tampon", id, t }); if (r.j && r.j.portes) { E = r.j; majBrigades(); rang(); } return r; },
         peutRepondre: () => Boolean(!relecture && E && E.profil && (E.profil.b !== undefined || (E.enquete && E.enquete.solo))), // en individuel, la fiche suffit
-        identifier: () => { if (!relecture && !enJeu && brouillon === null && !q("#egTime")) identifier(); },
+        identifier: () => { if (!relecture && !enJeu && brouillon === null && !q("#egTime")) { if (location.hash === "#enquete") { location.hash = "#pharmacogames"; setTimeout(identifier, 0); } else identifier(); } }, // la fiche s'ouvre sous le calendrier
         brigade: b => { const W = window.PharmacoParticipants, B = W && W.BRIGADES[b]; return B ? B.nom : "Brigade " + (b + 1); },
         mienne: () => (E && E.profil ? E.profil.b : undefined),
       });
