@@ -7344,12 +7344,13 @@
         const p = [ax + ux * a - uy * hh, ay + uy * a + ux * hh], q = [ax + ux * a + uy * hh, ay + uy * a - ux * hh];
         return p[0] * cote + p[1] * bas >= q[0] * cote + q[1] * bas ? p : q;
       };
-      // Le ballon : cuir clair, coutures à la couleur de l'unité. r : rayon, a : rotation, e : épaisseur du trait.
+      // Le ballon : il porte le logo de l'unité (demande du pharmacien, 9 décembre) ; sans l'image, cuir clair et coutures. r : rayon, a : rotation, e : épaisseur du trait.
       const ballon = (x, y, r, a, e) => {
         ctx.save(); ctx.translate(x, y); ctx.rotate(a);
-        ctx.fillStyle = "#FFF6DC"; ctx.strokeStyle = N; ctx.lineWidth = e; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.3); ctx.fill(); ctx.stroke();
-        ctx.strokeStyle = O; ctx.lineWidth = e * 0.8; ctx.beginPath(); ctx.arc(-r * 0.9, 0, r, -0.9, 0.9); ctx.stroke(); ctx.beginPath(); ctx.arc(r * 0.9, 0, r, Math.PI - 0.9, Math.PI + 0.9); ctx.stroke();
-        ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.beginPath(); ctx.arc(-r * 0.3, -r * 0.35, r * 0.22, 0, 6.3); ctx.fill();
+        ctx.fillStyle = "#FFF6DC"; ctx.strokeStyle = N; ctx.lineWidth = e; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.3); ctx.fill();
+        if (logo.complete && logo.naturalWidth) { ctx.save(); ctx.clip(); ctx.drawImage(logo, -r * 1.04, -r * 1.04, r * 2.08, r * 2.08); ctx.restore(); }
+        else { ctx.save(); ctx.strokeStyle = O; ctx.lineWidth = e * 0.8; ctx.beginPath(); ctx.arc(-r * 0.9, 0, r, -0.9, 0.9); ctx.stroke(); ctx.beginPath(); ctx.arc(r * 0.9, 0, r, Math.PI - 0.9, Math.PI + 0.9); ctx.stroke(); ctx.restore(); }
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.3); ctx.stroke();
         ctx.restore();
       };
       // Un joueur, en centimètres, l'origine au sol sous le bassin (y négatif vers le haut), dessiné à l'échelle k.
@@ -7391,7 +7392,7 @@
           membre([[ax, sy + 4], [lerp(ax, cd[0], 0.5), lerp(sy + 4, cd[1], 0.5)]], 12.5, o.maillot);
           ctx.fillStyle = o.gants || peau; ctx.strokeStyle = N; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.arc(m[0], m[1], o.gants ? 8 : 6.4, 0, 6.3); ctx.fill(); ctx.stroke();
         }
-        if (o.balle !== undefined) { const m = o.mains[o.balle]; ballon(m[0] + (o.deux ? -m[0] : 2), m[1] - (o.deux ? 2 : 9), 10.5, tv * (o.deux ? 0 : 0.6), 3.4); }
+        if (o.balle !== undefined) { const m = o.mains[o.balle]; ballon(m[0] + (o.deux ? -m[0] : 2), m[1] - (o.deux ? 2 : 10), 13, 0, 3.4); }
         ctx.restore();
       }
       const ombreSol = (x, y, l) => { ctx.fillStyle = "rgba(13,2,40,.22)"; ctx.beginPath(); ctx.ellipse(PX(x, y), PY(y) + 1.5, l * E(y) / 100, l * E(y) / 330, 0, 0, 6.3); ctx.fill(); };
@@ -7578,10 +7579,10 @@
           const acteurs = [[s.gk.y, gardien]]; s.mur.forEach((m, i) => acteurs.push([m.y, () => defenseur(m, i)])); acteurs.push([J.y, tireur]);
           const b = balle();
           if (b) acteurs.push([b[1] - 0.05, () => {
-            const x = PX(b[0], b[1]), y = PZ(b[1], b[2]), rr = Math.max(4.6, 0.115 * E(b[1]));
+            const x = PX(b[0], b[1]), y = PZ(b[1], b[2]), rr = Math.max(6.4, 0.125 * E(b[1]));
             ctx.fillStyle = "rgba(13,2,40,.2)"; ctx.beginPath(); ctx.ellipse(x, PY(b[1]) + 1, rr, rr * 0.35, 0, 0, 6.3); ctx.fill();
             if (ph === "vol" && !calme) { trainee.push([x, y]); if (trainee.length > 7) trainee.shift(); trainee.forEach((p, i) => { ctx.fillStyle = "rgba(255,246,220," + (0.07 * i) + ")"; ctx.beginPath(); ctx.arc(p[0], p[1], rr * (0.5 + 0.07 * i), 0, 6.3); ctx.fill(); }); }
-            ballon(x, y, rr, tv * 14, 1.8);
+            ballon(x, y, rr, calme ? 0 : tv * 9, 1.8);
           }]);
           acteurs.sort((a, c) => a[0] - c[0]).forEach(a => a[1]());
           // La poussière des appuis.
