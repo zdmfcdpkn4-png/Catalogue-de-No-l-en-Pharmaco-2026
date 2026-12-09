@@ -462,7 +462,9 @@ function attribuer(V, k) {
 const normRep = s => norm(s).replace(/[^a-z0-9]/g, '');
 // Saisie `trio` (hypothèse finale) : la réponse est la liste des identifiants de fiche, un par catégorie, dans l'ordre des
 // catégories ; la bonne est `trio`.
-const justeEnq = (c, v) => (c.saisie === 'choix' ? v === c.bonne : c.saisie === 'trio' ? Array.isArray(v) && v.length === c.trio.length && c.trio.every((x, i) => x === v[i]) : c.reponses.some(x => normRep(x) === normRep(v)));
+// Réponse libre (demande du pharmacien, 9 décembre) : juste aussi quand elle contient tous les mots du champ `contient` de l'énigme, quelle que soit la tournure.
+const contientEnq = (c, v) => Array.isArray(c.contient) && c.contient.length > 0 && c.contient.every(m => normRep(m) && normRep(v).includes(normRep(m)));
+const justeEnq = (c, v) => (c.saisie === 'choix' ? v === c.bonne : c.saisie === 'trio' ? Array.isArray(v) && v.length === c.trio.length && c.trio.every((x, i) => x === v[i]) : (c.reponses.some(x => normRep(x) === normRep(v)) || contientEnq(c, v)));
 // Par brigade et par énigme, les voix : { k: { n: réponses déposées, v: { réponse: voix } } }. Un texte est compté sans casse,
 // accents, espaces ni ponctuation ; toutes les écritures acceptées de la bonne réponse comptent ensemble (clé « = »).
 // Les équipes de l'enquête : les cinq brigades, ou, dans le groupe restreint (`solo` : enquête individuelle, décision du
@@ -552,7 +554,7 @@ function vueEnquete(E, joueurs, cle, jour, tout) {
       if (a && e === 'close') x.juste = justeEnq(c, a.v);
     }
     if (e === 'close' && c.saisie === 'trio') x.trio = c.trio; // le trio sort à la clôture de l'hypothèse, avec le dénouement
-    if (tout) { if (c.saisie === 'choix') x.bonne = c.bonne; else if (c.saisie === 'trio') x.trio = c.trio; else x.reponses = c.reponses; }
+    if (tout) { if (c.saisie === 'choix') x.bonne = c.bonne; else if (c.saisie === 'trio') x.trio = c.trio; else { x.reponses = c.reponses; if (c.contient) x.contient = c.contient; } }
     return x;
   });
   // Tampons des joueurs (sans point) : chacun marque les fiches « hors de cause » (h) ou « coupable » (c), champ `tp` du
