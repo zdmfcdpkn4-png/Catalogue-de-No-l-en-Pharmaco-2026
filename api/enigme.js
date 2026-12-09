@@ -24,7 +24,7 @@ const NB_LIBRES = 2; // essais libres par joueur et par jeu d'adresse
 const JEU_MARGE_DE = { halterophilie: 90 }; // l'haltérophilie arrête son chrono devant la fiche de chacune de ses trois manches (15 s au plus chacune)
 const JEU_MIN = 3, JEU_MARGE = 45; // une note de jeu n'est acceptée ni trop tôt ni trop longtemps après le départ
 // Score brut le plus haut qu'un jeu puisse rendre : au-delà, la note est refusée.
-const PLAFOND = { bowling: 300, tir: 1145, flipper: 20000, tennis: 10099, labyrinthe: 1000, pastilles: 3000, penalty: 1500, etageres: 900, basket: 400, volley: 10099, haies: 4400, twirling: 600, tour: 6500, seringue: 1800, minigolf: 2000, badminton: 3000, halterophilie: 4500, handball: 8000 };
+const PLAFOND = { bowling: 300, tir: 1145, flipper: 20000, tennis: 10099, labyrinthe: 1000, pastilles: 3000, penalty: 1500, etageres: 900, basket: 400, volley: 10099, haies: 4400, twirling: 600, tour: 6500, seringue: 1800, minigolf: 2000, badminton: 3000, halterophilie: 4500, handball: 8000, velo: 4500 };
 const JOUR1 = Date.UTC(2026, 11, 1);
 const PRENOM = /^\p{L}+(?:[-']\p{L}+)*$/u;
 // Participants : cinq brigades, tirées par le serveur ; un avatar est trois numéros [couleur, coiffe, accessoire],
@@ -315,8 +315,8 @@ function poseCasse(id, pose) {
 // Blind test au xylophone de la goutte du 24 décembre (demandes du pharmacien, 8 et 9 décembre ; page : blind-test-sapin.js).
 // La banque porte `blind` : { n: jour de la goutte, nb: airs à reconnaître, pts: points par bonne réponse, duree: secondes de
 // réflexion en plus de l'air, airs: [{ t: titre, bpm, n: notes }] }. Le serveur tire pour chaque joueur `nb` airs et, pour chacun,
-// quatre titres ; l'air ne sort qu'au lancement de son chrono, la réponse est scellée, et rien ne dit si elle est juste avant la
-// clôture (J+5, comme la porte du même jour). Champ `bt` du joueur : { t: airs tirés, o: propositions (rangs d'airs), r: [{ d: départ,
+// quatre titres ; l'air ne sort qu'au lancement de son chrono, la réponse est scellée, le verdict tombe aussitôt et les points
+// comptent au classement à la clôture (J+5, comme la porte du même jour). Champ `bt` du joueur : { t: airs tirés, o: propositions (rangs d'airs), r: [{ d: départ,
 // c: rang choisi ou -1, v: heure du scellé }] }. Points au classement individuel, avec les points de réflexion (pq).
 const blindDe = B => (B && B.blind && Array.isArray(B.blind.airs) && B.blind.airs.length >= 4 ? B.blind : null);
 const nbBlind = X => Math.min(X.nb || 10, X.airs.length);
@@ -329,7 +329,7 @@ const tirerBlind = X => {
 // Une question dont le chrono est passé sans réponse est scellée vide.
 const echoirBlind = (X, bt, maintenant) => { const c = bt.r[bt.r.length - 1]; if (c && c.c === undefined && (maintenant - c.d) / 1000 > dureeBlind(X, X.airs[bt.t[bt.r.length - 1]]) + GRACE) { c.c = -1; c.v = maintenant; } };
 const justesBlind = bt => bt.r.filter((r, i) => r.c >= 0 && bt.o[i][r.c] === bt.t[i]).length;
-const pointsBlind = (B, j, jour) => { const X = blindDe(B); return X && j && j.bt && etatDe(X.n, jour) === 'close' ? justesBlind(j.bt) * (X.pts || 4) : 0; };
+const pointsBlind = (B, j, jour) => { const X = blindDe(B); return X && j && j.bt && etatDe(X.n, jour) === 'close' ? justesBlind(j.bt) * (X.pts || 2) : 0; };
 function vueBlind(B, j, jour, maintenant) {
   const X = blindDe(B), e = etatDe(X.n, jour), nb = nbBlind(X), o = { etat: e, jour: X.n, ferme: dateDe(finDe(X.n)), nb, i: 0, fini: false };
   const bt = j && j.bt ? JSON.parse(JSON.stringify(j.bt)) : null;
@@ -338,7 +338,11 @@ function vueBlind(B, j, jour, maintenant) {
   o.i = bt.r.filter(r => r.c !== undefined).length; o.fini = o.i >= nb;
   const k = bt.r.length - 1, c = bt.r[k];
   if (e === 'ouverte' && c && c.c === undefined) { const a = X.airs[bt.t[k]], d = dureeBlind(X, a); o.q = { k: k + 1, notes: a.n, tempo: a.bpm || 100, options: bt.o[k].map(i => X.airs[i].t), duree: d, reste: Math.max(0, Math.round((d - (maintenant - c.d) / 1000) * 10) / 10) }; }
-  if (e === 'close') { o.bonnes = justesBlind(bt); o.pts = o.bonnes * (X.pts || 4); o.detail = bt.r.map((r, i) => ({ titre: X.airs[bt.t[i]].t, choix: r.c >= 0 ? X.airs[bt.o[i][r.c]].t : null, juste: r.c >= 0 && bt.o[i][r.c] === bt.t[i] })); }
+  // Verdict immédiat (décision du pharmacien, 9 décembre) : chaque air scellé rend aussitôt son titre et la justesse de la réponse ;
+  // les points ne rejoignent le classement qu'à la clôture (pointsBlind), comme pour les casse-tête.
+  const P = X.pts || 2, faits = bt.r.map((r, i) => [r, i]).filter(x => x[0].c !== undefined);
+  o.max = nb * P; o.bonnes = justesBlind(bt); o.pts = o.bonnes * P;
+  o.detail = faits.map(([r, i]) => { const juste = r.c >= 0 && bt.o[i][r.c] === bt.t[i]; return { titre: X.airs[bt.t[i]].t, choix: r.c >= 0 ? X.airs[bt.o[i][r.c]].t : null, juste, pts: juste ? P : 0 }; });
   return o;
 }
 const justeCasse = (id, j) => Boolean(j && j.ct && j.ct[id] && casseTete().controler(grilleCasse(id), j.ct[id].p).ok);

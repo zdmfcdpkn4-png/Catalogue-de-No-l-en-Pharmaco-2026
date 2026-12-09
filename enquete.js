@@ -282,7 +282,7 @@ button.enq-v{cursor:zoom-in}
     let a = null, boite = null, cale = null, guet = 0, enPartie = false;
     const mn = t => (Number.isFinite(t) && t > 0 ? Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0") : "0:00");
     const joue = () => Boolean(a && !a.paused && !a.ended);
-    const partie = () => Boolean(document.querySelector("#egTime,.eg-ill.jeu"));
+    const partie = () => Boolean(window.PharmacoBlindSon || document.querySelector("#egTime,.eg-ill.jeu")); // un air du blind test compte comme une partie
     const prevenir = () => abonnes.forEach(f => { try { f(); } catch (e) {} });
     function peindre() {
       if (!boite) return;
@@ -658,7 +658,7 @@ button.enq-v{cursor:zoom-in}
       const b = mus.querySelector("[data-mus]"), on = musOn();
       b.setAttribute("aria-pressed", on ? "true" : "false"); b.textContent = on ? "Musique : activée" : "Musique : coupée";
       const film = [...el.querySelectorAll("video")].some(v => !v.paused && !v.ended && !v.muted);
-      if (!on || el.hidden || el.offsetParent === null || document.hidden || film || generique.joue() || window.PharmacoJeuxSon) { if (piste && !piste.paused) vers(0, 600, () => piste.pause()); return; }
+      if (!on || el.hidden || el.offsetParent === null || document.hidden || film || generique.joue() || window.PharmacoJeuxSon || window.PharmacoBlindSon) { if (piste && !piste.paused) vers(0, 600, () => piste.pause()); return; }
       if (!piste) { piste = new Audio(); piste.loop = true; }
       const n = phase();
       if (pisteN !== n) { pisteN = n; piste.src = "audio/ambiance-enquete-" + n + ".mp3"; }
@@ -675,6 +675,7 @@ button.enq-v{cursor:zoom-in}
       }
     }, true));
     generique.abonner(() => { if (Q && !el.hidden) musique(); }); // l'ambiance se tait pendant le générique et reprend après
+    window.addEventListener("pm-blind-son", () => { if (Q && !el.hidden) musique(); }); // de même pendant un air du blind test (témoin window.PharmacoBlindSon posé par blind-test-sapin.js)
     window.addEventListener("pm-jeux-son", () => { if (Q && !el.hidden) musique(); }); // l'ambiance se tait aussi pendant la musique d'un jeu d'adresse (témoin window.PharmacoJeuxSon posé par enigme.js)
     document.addEventListener("pointerdown", () => { if (musOn() && piste && piste.paused) musique(); }); // lecture refusée sans geste : on réessaie au premier toucher
     el._muet = () => { if (piste) piste.pause(); };
