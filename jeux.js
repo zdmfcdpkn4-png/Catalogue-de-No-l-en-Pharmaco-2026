@@ -6275,8 +6275,10 @@
     //  g : pesanteur ; marge : force de l'athlète, en multiple du poids de la barre pleine du mouvement ; vmax : vitesse au-delà de
     //  laquelle il ne pousse plus (loi force-vitesse) ; tol : écart au verrouillage encore accepté (m) ; tient0, tient1, tientMin : temps
     //  pendant lequel il tient la barre verrouillée (ou au fond du squat) avant de céder, plus court quand elle est lourde ;
+    //  lent, repit : à partir de la deuxième répétition d'un mouvement qui en compte plusieurs, la barre va moins vite et se tient plus
+    //  longtemps au bout (demande du pharmacien, 9 décembre : les enchaînements de plus de deux gestes étaient trop durs à manier) ;
     //  descente : vitesse de la flexion du squat ; pose : vitesse à laquelle la barre du soulevé de terre est reposée ;
-    //  rebond : part de la force qui dépend du rythme (relance du squat, reprise du soulevé de terre), fenR : écart qui l'annule.
+    //  rebond : part de la force qui dépend de la relance du squat (relâché au plus près de la parallèle).
     // L'élan : jauge en va-et-vient (periode0 à periode1 selon la charge), cible : la graduation à viser, large : écart qui annule l'élan,
     //  elan : part de la force qui dépend de l'élan ; usure : ce que la fatigue retire à la force, effort, effortRep, repos : fatigue prise
     //  par essai, par répétition, rendue par seconde. Le geste : fen : écart (s de jeu) au trait doré qui annule la qualité d'une répétition.
@@ -6287,7 +6289,7 @@
     //  geste, équilibre) ; prime : part de la charge ajoutée pour un style sans défaut ; parfait : prime des trois voyants, qui grandit à
     //  chaque mouvement parfait d'affilée, jusqu'à suitemax fois ; serie : part de la charge ajoutée par barre validée d'affilée (à partir de
     //  la deuxième, jusqu'à seriemax) ; sursis : temps laissé à l'essai en cours quand le chrono tombe.
-    const RHA = { g: 9.81, ralenti: 0.8, marge: 1.42, vmax: 1.7, tol: 0.03, tient0: 0.8, tient1: 1.25, tientMin: 0.14, descente: 1.25, pose: 1.7, rebond: 0.08, fenR: 0.3,
+    const RHA = { g: 9.81, ralenti: 0.8, marge: 1.42, vmax: 1.7, tol: 0.03, tient0: 0.95, tient1: 1.25, tientMin: 0.22, lent: 0.75, repit: 1.4, descente: 1.25, pose: 1.7, rebond: 0.08,
       periode0: 1.5, periode1: 1.0, cible: 0.75, large: 0.42, elan: 0.14, usure: 0.08, effort: 0.09, effortRep: 0.012, repos: 0.012, fen: 0.28,
       w0: 0.3, w1: 2.8, main: 3.3, frein: 1.3, lasse: 0.1, houle0: 0.1, houle1: 1, houleF: 0.35, coup0: 0.1, coup1: 0.45, xok: 0.3, vok: 0.9,
       entree: 1.0, bon: 1.3, rate: 1.25, ajouts: [1, 2, 3, 5], blancs: [0.8, 0.75, 0.7], prime: 0.5, parfait: 10, suitemax: 5, serie: 0.06, seriemax: 5, sursis: 9, plafond: 3200,
@@ -6308,7 +6310,7 @@
       let a = graine || 20261208;
       const h = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
       return { t: 0, acc: 0, h, phase: "entree", tp: 0, mv: 0, charges: HA_MV.map(m => m.depart), manques: [0, 0, 0], records: [0, 0, 0], charge: HA_MV[0].depart, essai: 1, fat: 0, jauge: 0, elan: 0,
-        y: HA_MV[0].bas, v: 0, tient: false, temps: "", ts: 0, rep: 0, qs: [], relance: 1, tdore: null, tfond: 0, avance: null, dernierQ: 0, repT: -9,
+        y: HA_MV[0].bas, v: 0, tient: false, temps: "", ts: 0, rep: 0, qs: [], relance: 1, tdore: null, tfond: 0, dernierQ: 0, repT: -9,
         passage: 0, sous: 0, x: 0, vx: 0, cmd: 0, sens: 1, ph: [0, 0, 0], tenu: 0, ecart: 0, ecartT: 0, equilibre: 0, voyants: null, gain: 0, ajout: 0, motif: "", msgT: -9,
         chocs: 0, serie: 0, suite: 0, serieMax: 0, suiteMax: 0, primeSerie: 0, primeParfait: 0, points: 0, valides: 0, tentes: 0, parfaits: 0, journal: [], fini: false };
     };
@@ -6319,7 +6321,9 @@
     const profilHalt = (m, u) => 1 - m.creux * Math.exp(-Math.pow((u - m.uc) / 0.2, 2));
     const forceHalt = (s, relance) => HA_MV[s.mv].plein * RHA.g * RHA.marge * (1 - RHA.elan + RHA.elan * s.elan) * (1 - RHA.usure * s.fat) * (1 - RHA.rebond + RHA.rebond * relance);
     // Combien de temps l'athlète tient la barre verrouillée, ou au fond de sa flexion, avant de céder.
-    const tenirHalt = s => Math.max(RHA.tientMin, RHA.tient0 * (RHA.tient1 - relatifHalt(s)));
+    const suiteHalt = s => HA_MV[s.mv].reps > 1 && s.rep >= 1;               // une répétition de plus dans un enchaînement : geste ralenti, tenue allongée
+    const tenirHalt = s => Math.max(RHA.tientMin, RHA.tient0 * (RHA.tient1 - relatifHalt(s))) * (suiteHalt(s) ? RHA.repit : 1);
+    const allureHalt = s => RHA.ralenti * (suiteHalt(s) ? RHA.lent : 1);       // temps réel par seconde de jeu
     // La jauge d'élan : un va-et-vient en dents de scie, plus vif quand la barre est lourde.
     const periodeHalt = r => RHA.periode0 + (RHA.periode1 - RHA.periode0) * Math.min(1, Math.max(0, (r - 0.3) / 0.7));
     const jaugeHalt = (r, tp) => { const u = tp / periodeHalt(r) % 1; return u < 0.5 ? u * 2 : 2 - u * 2; };
@@ -6335,7 +6339,7 @@
     // Sert aux joueurs simulés et à l'affichage ; depuis la prise, il dit ce que vaudrait le premier effort avec cet élan.
     const prevoirHalt = (s, elan, depuis) => {
       const m = HA_MV[s.mv], c = Object.assign({}, s, { elan: elan === undefined ? s.elan : elan }), b = { y: depuis === undefined ? s.y : depuis, v: depuis === undefined ? s.v : 0 }, F = forceHalt(c, s.phase === "geste" ? s.relance : 1);
-      for (let i = 1; i < 2400; i++) { if (monterHalt(b, m, s.charge, F, HA_PAS * RHA.ralenti)) return i * HA_PAS; if (i > 120 && b.v < 0.02) return null; }
+      for (let i = 1; i < 2400; i++) { if (monterHalt(b, m, s.charge, F, HA_PAS * allureHalt(s))) return i * HA_PAS; if (i > 120 && b.v < 0.02) return null; }
       return null;
     };
     const ajoutHalt = (m, n) => m.pas * RHA.ajouts[n];
@@ -6371,9 +6375,9 @@
       }
       if (s.phase !== "geste" || s.tient) return false;
       if (s.temps === "debout") { s.temps = "flexion"; s.ts = 0; s.tdore = null; s.tient = true; return true; }
-      // Soulevé de terre : la reprise. Au sol, elle part tout de suite ; pendant que la barre redescend, elle attend le contact.
-      if (s.temps === "sol") { s.relance = Math.max(0, 1 - s.ts / RHA.fenR); s.qs.push(s.relance); s.temps = "montee"; s.ts = 0; s.tdore = null; s.v = 0; s.tient = true; return true; }
-      if (s.temps === "pose") { s.tient = true; s.avance = 0; return true; }
+      // Soulevé de terre : la reprise, sans rythme à tenir. Au sol, elle part tout de suite ; pendant que la barre redescend, elle attend le contact.
+      if (s.temps === "sol") { s.relance = 1; s.temps = "montee"; s.ts = 0; s.tdore = null; s.v = 0; s.tient = true; return true; }
+      if (s.temps === "pose") { s.tient = true; return true; }
       return false;
     }
     // Le joueur relâche : il verrouille la répétition (développé, soulevé de terre) ou relance sa flexion (squat).
@@ -6387,10 +6391,10 @@
         const q = qualite(s.ts - s.tdore); s.qs.push(q); s.dernierQ = q; s.repT = s.t; s.relance = q; s.temps = "montee"; s.ts = 0; s.v = 0;
         return true;
       }
-      if (s.temps === "verrou") { repetition(s, qualite(s.ts)) || (s.temps = "pose", s.ts = 0, s.avance = null); return true; }
+      if (s.temps === "verrou") { repetition(s, qualite(s.ts)) || (s.temps = "pose", s.ts = 0); return true; }
       if (s.temps === "montee") {
         if (s.y < m.haut - RHA.tol) { manquer(s, "tot"); return true; }
-        repetition(s, qualite(s.v > 0.05 ? (m.haut - s.y) / s.v / RHA.ralenti : 0)) || (s.temps = "pose", s.ts = 0, s.avance = null);
+        repetition(s, qualite(s.v > 0.05 ? (m.haut - s.y) / s.v / allureHalt(s) : 0)) || (s.temps = "pose", s.ts = 0);
         return true;
       }
       s.tient = true; return false;
@@ -6398,7 +6402,7 @@
     const houleHalt = s => (Math.sin(1.7 * s.t + s.ph[0]) + Math.sin(2.9 * s.t + s.ph[1]) + Math.sin(4.3 * s.t + s.ph[2])) / 3 * (RHA.houle0 + RHA.houle1 * relatifHalt(s) + RHA.houleF * s.fat);
     const instabiliteHalt = s => (RHA.w0 + RHA.w1 * relatifHalt(s)) * HA_MV[s.mv].stab;
     function unPasHalt(s, duree) {
-      const dt = HA_PAS, m = HA_MV[s.mv], dr = dt * RHA.ralenti; s.t += dt; s.tp += dt; s.ts += dt;
+      const dt = HA_PAS, m = HA_MV[s.mv], dr = dt * allureHalt(s); s.t += dt; s.tp += dt; s.ts += dt;
       if (s.t >= duree + RHA.sursis) { s.fini = true; return; }
       s.fat = Math.max(0, s.fat - RHA.repos * dt);
       const ph = s.phase;
@@ -6422,10 +6426,10 @@
           if (s.tdore === null && s.y <= m.par) s.tdore = s.ts;
           if (s.y <= m.fond) { s.y = m.fond; s.temps = "fond"; s.tfond = s.ts; s.ts = 0; s.tdore -= s.tfond; }
         } else if (tp === "pose") {
-          s.y -= RHA.pose * dr; if (s.tient) s.avance += dt;
+          s.y -= RHA.pose * RHA.ralenti * dt;
           if (s.y <= m.bas) {
             s.y = m.bas; s.chocs++;
-            if (s.tient) { s.relance = Math.max(0, 1 - s.avance / RHA.fenR); s.qs.push(s.relance); s.temps = "montee"; s.ts = 0; s.tdore = null; s.v = 0; } else { s.temps = "sol"; s.ts = 0; }
+            if (s.tient) { s.relance = 1; s.temps = "montee"; s.ts = 0; s.tdore = null; s.v = 0; } else { s.temps = "sol"; s.ts = 0; }
           }
         }
       } else if (ph === "maintien") {
@@ -6712,9 +6716,9 @@
           const tp = s.temps, tmax = RHA.tient0 * RHA.tient1, fin = PART + (1 - PART) * tenirHalt(s) / tmax, squat = m.id === "squat";
           const course = squat ? (m.haut - s.y) / (m.haut - m.fond) : (s.y - m.bas) / (m.haut - m.bas), or = squat ? PART * (m.haut - m.par) / (m.haut - m.fond) : PART;
           const n = (s.rep + 1) + " sur " + m.reps;
-          ligne(tp === "verrou" ? "Verrouillé : relâchez !" : tp === "fond" ? "Au fond : relâchez !" : tp === "flexion" ? "Descendez… et relâchez sous le trait doré" : tp === "debout" ? "Squat " + n + " : appuyez et tenez pour redescendre" : tp === "pose" ? "Répétition " + n + " : rappuyez quand la barre touche le sol" : tp === "sol" ? "Répétition " + n + " : rappuyez et tenez !" : squat ? "Remontez !" : (m.id === "terre" ? "Tirez" : "Poussez") + "… et relâchez au trait doré", tp === "verrou" || tp === "fond" ? Y : C);
+          ligne(tp === "verrou" ? "Verrouillé : relâchez !" : tp === "fond" ? "Au fond : relâchez !" : tp === "flexion" ? "Descendez… et relâchez sous le trait doré" : tp === "debout" ? "Squat " + n + " : appuyez et tenez pour redescendre" : tp === "pose" || tp === "sol" ? "Répétition " + n + " : rappuyez et tenez, sans vous presser" : squat ? "Remontez !" : (m.id === "terre" ? "Tirez" : "Poussez") + "… et relâchez au trait doré", tp === "verrou" || tp === "fond" ? Y : C);
           tube();
-          if (tp === "pose" || tp === "sol") zone(0, 0.07, "rgba(62,155,118,.9)"); else if (!(squat && (tp === "montee" || tp === "debout"))) zone(squat ? or : PART * (1 - RHA.tol / (m.haut - m.bas)), fin, "rgba(62,155,118,.9)");
+          if (tp === "pose" || tp === "sol") { } else if (!(squat && (tp === "montee" || tp === "debout"))) zone(squat ? or : PART * (1 - RHA.tol / (m.haut - m.bas)), fin, "rgba(62,155,118,.9)");
           if (tp !== "pose" && tp !== "sol") dore(or);
           curseur(tp === "verrou" || tp === "fond" ? PART + (1 - PART) * s.ts / tmax : PART * borne(course, 0, 1), tp === "verrou" || tp === "fond" ? Y : C);
           pastilles();
@@ -6751,7 +6755,7 @@
         // La barre qui touche le plateau ou retombe sur son support.
         if (s.chocs !== vuChocs) { if (s.chocs === vuChocs + 1) { vib("boum"); if (ph !== "geste") secousse = tv; if (id === "terre") { nuage(CX - 110, SOL, 5); nuage(CX + 110, SOL, 5); } } vuChocs = s.chocs; }
         // La flèche de la barre : elle plie sous la charge, un peu plus quand on l'arrache à son appui, et vibre à chaque verrouillage.
-        const acc = monte ? borne((s.v - vAvant) / Math.max(dt, 0.004) / RHA.ralenti, -12, 24) : 0; vAvant = s.v;
+        const acc = monte ? borne((s.v - vAvant) / Math.max(dt, 0.004) / allureHalt(s), -12, 24) : 0; vAvant = s.v;
         const tenue = ph === "geste" || ph === "maintien" || ph === "bon" && s.tp < 0.45, repos = tenue ? relatifHalt(s) * (2.4 + Math.max(0, acc) * 0.3) : 0;
         if (calme) { fl = repos; flv = 0; } else { flv += (-150 * (fl - repos) - 11 * flv) * dt; fl = borne(fl + flv * dt, -9, 12); }
         // L'appui des pieds : large pour le squat, serré pour le soulevé de terre.
@@ -6839,7 +6843,7 @@
       return () => { clearTimeout(minuterie); arret(); liberer(); retirer(); };
     };
     api.halterophilie = halterophilie;
-    Object.assign(api._coeur, { REGL_HALTEROPHILIE: RHA, HA: { PAS: HA_PAS, MV: HA_MV }, creerHalterophilie, pasHalterophilie, appuiHalt, relacheHalt, prevoirHalt, tenirHalt, noteHalterophilie, brutHalterophilie, jaugeHalt, elanHalt, periodeHalt, profilHalt, instabiliteHalt, relatifHalt, totalHalt, mouvementHalt, ajoutHalt });
+    Object.assign(api._coeur, { REGL_HALTEROPHILIE: RHA, HA: { PAS: HA_PAS, MV: HA_MV }, creerHalterophilie, pasHalterophilie, appuiHalt, relacheHalt, prevoirHalt, tenirHalt, allureHalt, noteHalterophilie, brutHalterophilie, jaugeHalt, elanHalt, periodeHalt, profilHalt, instabiliteHalt, relatifHalt, totalHalt, mouvementHalt, ajoutHalt });
   }
   /* ----- Fin [halterophilie] ----- */
 
