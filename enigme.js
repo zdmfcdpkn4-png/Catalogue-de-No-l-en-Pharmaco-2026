@@ -1163,9 +1163,8 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
   // Règle d'un jeu : l'essentiel en façade, le détail du score à déplier.
   // Règles d'un jeu : une ligne par rubrique (« Clavier », « Points », « Pièges », « Astuce », « Note »), l'étiquette en pastille.
   const regles = d => { const L = String(d).split("\n"); return L.length < 2 ? "<p>" + fr(d) + "</p>" : '<ul class="eg-rg">' + L.map(l => { const m = l.match(/^(Clavier|Points|Pièges|Astuce|Note) : (.*)$/); return "<li>" + (m ? "<b>" + m[1] + "</b> " + fr(m[2].charAt(0).toUpperCase() + m[2].slice(1)) : fr(l)) + "</li>"; }).join("") + "</ul>"; };
-  // Première partie d'un jeu (ni tentative ni essai libre joués) : les règles s'affichent dépliées.
-  const premiere = p => !relecture && p.etat === "ouverte" && !tentatives(p) && !libres(p);
-  const lignes = p => (p.detail ? '<details class="eg-plus"' + (premiere(p) ? " open" : "") + '><summary>Les petites lignes de la notice</summary>' + regles(p.detail) + "</details>" : "");
+  // Notice courte (demande du pharmacien, 9 décembre) : le détail reste replié, même avant la première partie.
+  const lignes = p => (p.detail ? '<details class="eg-plus"><summary>Les petites lignes de la notice</summary>' + regles(p.detail) + "</details>" : "");
   // Élément déjà joué d'une porte double : note scellée d'un jeu, ou réponses scellées d'une case de questions (porte mixte).
   const sceauEtape = a => '<div class="eg-seal">' + SCEAU + "<span><small>" + (a.type === "quiz" ? "Cinq questions : réponses scellées" : fr(a.titre) + " : note scellée") + "</small><b>"
     + (a.type === "quiz" ? (a.scellees || 0) + " sur " + (a.nb || 5) : (a.meilleur || 0) + " / 10") + "</b></span></div>";
