@@ -6289,6 +6289,8 @@
     //  geste, équilibre) ; prime : part de la charge ajoutée pour un style sans défaut ; parfait : prime des trois voyants, qui grandit à
     //  chaque mouvement parfait d'affilée, jusqu'à suitemax fois ; serie : part de la charge ajoutée par barre validée d'affilée (à partir de
     //  la deuxième, jusqu'à seriemax) ; sursis : temps laissé à l'essai en cours quand le chrono de la manche tombe.
+    //  combo, combomax : le combo d'or (demande du pharmacien, 9 décembre, pour écarter les scores) : part de la charge ajoutée par barre
+    //  d'affilée validée avec au moins comboVoyants voyant blanc, à partir de la deuxième, jusqu'à combomax crans.
     // Les manches (demande du pharmacien, 9 décembre) : une par mouvement, un tiers de la durée chacune. Chacune s'ouvre sur une fiche, chrono
     //  en pause : il part au premier appui du joueur (pas avant ficheMin, pour ne pas la passer par mégarde ; d'office après ficheMax).
     //  barres : une manche est une série de quatre barres du même mouvement (trois d'abord, quatre à sa demande) (même demande : ne pas changer de geste à chaque barre) ;
@@ -6296,8 +6298,8 @@
     const RHA = { g: 9.81, ralenti: 0.8, marge: 1.42, vmax: 1.7, tol: 0.03, tient0: 0.95, tient1: 1.25, tientMin: 0.22, lent: 0.75, repit: 1.4, descente: 1.25, pose: 1.7, rebond: 0.08,
       periode0: 1.5, periode1: 1.0, cible: 0.75, large: 0.42, elan: 0.14, usure: 0.08, effort: 0.09, effortRep: 0.012, repos: 0.012, fen: 0.28,
       w0: 0.3, w1: 2.8, main: 3.3, frein: 1.3, lasse: 0.1, houle0: 0.1, houle1: 1, houleF: 0.35, coup0: 0.1, coup1: 0.45, xok: 0.3, vok: 0.9,
-      barres: 4, ficheMin: 0.7, ficheMax: 15, entree: 1.0, bon: 1.3, rate: 1.25, ajouts: [1, 2, 3, 5], blancs: [0.8, 0.75, 0.7], prime: 0.5, parfait: 10, suitemax: 5, serie: 0.06, seriemax: 5, sursis: 9, plafond: 3200,
-      seuils: [40, 120, 240, 400, 600, 830, 1090, 1400, 1780, 2250] };
+      barres: 4, ficheMin: 0.7, ficheMax: 15, entree: 1.0, bon: 1.3, rate: 1.25, ajouts: [1, 2, 3, 5], blancs: [0.8, 0.75, 0.7], prime: 0.5, parfait: 10, suitemax: 5, serie: 0.06, seriemax: 5, combo: 0.12, combomax: 6, comboVoyants: 1, sursis: 9, plafond: 4000,
+      seuils: [40, 120, 240, 400, 600, 850, 1150, 1500, 1950, 2600] };
     // Les trois mouvements du total, toujours dans cet ordre, chacun avec sa barre et son record.
     //  reps : répétitions à enchaîner pour valider la barre ; bas, haut : course de la barre (m) ; par : la parallèle du squat (la flexion
     //  doit passer dessous), fond : sa butée basse ; depart, plein, pas, allege : première barre, barre pleine, plus petit ajout, kg retirés
@@ -6316,7 +6318,7 @@
       return { t: 0, acc: 0, h, phase: "fiche", tp: 0, tm: 0, pause: 0, faites: 0, mv: 0, charges: HA_MV.map(m => m.depart), manques: [0, 0, 0], records: [0, 0, 0], charge: HA_MV[0].depart, essai: 1, fat: 0, jauge: 0, elan: 0,
         y: HA_MV[0].bas, v: 0, tient: false, temps: "", ts: 0, rep: 0, qs: [], relance: 1, tdore: null, tfond: 0, dernierQ: 0, repT: -9,
         passage: 0, sous: 0, x: 0, vx: 0, cmd: 0, sens: 1, ph: [0, 0, 0], tenu: 0, ecart: 0, ecartT: 0, equilibre: 0, voyants: null, gain: 0, ajout: 0, motif: "", msgT: -9,
-        chocs: 0, serie: 0, suite: 0, serieMax: 0, suiteMax: 0, primeSerie: 0, primeParfait: 0, points: 0, valides: 0, tentes: 0, parfaits: 0, journal: [], fini: false };
+        chocs: 0, serie: 0, suite: 0, chaine: 0, serieMax: 0, suiteMax: 0, chaineMax: 0, primeSerie: 0, primeParfait: 0, primeCombo: 0, points: 0, valides: 0, tentes: 0, parfaits: 0, journal: [], fini: false };
     };
     const mouvementHalt = s => HA_MV[s.mv];
     const relatifHalt = s => s.charge / HA_MV[s.mv].plein;                    // la charge, en part de la barre pleine du mouvement
@@ -6356,7 +6358,7 @@
     };
     const manquer = (s, motif) => {
       const m = HA_MV[s.mv];
-      s.phase = "rate"; s.tp = 0; s.temps = ""; s.tient = false; s.motif = motif; s.msgT = s.t; s.cmd = 0; s.voyants = null; s.gain = 0; s.serie = 0; s.suite = 0;
+      s.phase = "rate"; s.tp = 0; s.temps = ""; s.tient = false; s.motif = motif; s.msgT = s.t; s.cmd = 0; s.voyants = null; s.gain = 0; s.serie = 0; s.suite = 0; s.chaine = 0;
       s.journal.push({ mv: m.id, charge: s.charge, bon: false, motif });
       if (++s.manques[s.mv] >= 2) { s.ajout = -Math.min(m.allege, s.charge - m.depart); s.manques[s.mv] = 0; } else s.ajout = 0;
     };
@@ -6459,7 +6461,10 @@
           // Les combos : la série (barres validées d'affilée) et la suite parfaite (trois voyants blancs d'affilée).
           s.serie++; s.suite = n === 3 ? s.suite + 1 : 0; s.serieMax = Math.max(s.serieMax, s.serie); s.suiteMax = Math.max(s.suiteMax, s.suite);
           s.primeSerie = Math.round(s.charge * RHA.serie * Math.min(s.serie - 1, RHA.seriemax)); s.primeParfait = n === 3 ? RHA.parfait * Math.min(s.suite, RHA.suitemax) : 0;
-          s.voyants = v; s.gain = Math.round(s.charge * (1 + RHA.prime * style)) + s.primeSerie + s.primeParfait;
+          // Le combo d'or : les barres d'affilée validées avec au moins un voyant blanc. Il récompense la qualité tenue dans la durée.
+          s.chaine = n >= RHA.comboVoyants ? s.chaine + 1 : 0; s.chaineMax = Math.max(s.chaineMax, s.chaine);
+          s.primeCombo = Math.round(s.charge * RHA.combo * Math.min(Math.max(0, s.chaine - 1), RHA.combomax));
+          s.voyants = v; s.gain = Math.round(s.charge * (1 + RHA.prime * style)) + s.primeSerie + s.primeParfait + s.primeCombo;
           s.points += s.gain; s.valides++; if (n === 3) s.parfaits++; s.records[s.mv] = Math.max(s.records[s.mv], s.charge);
           s.journal.push({ mv: m.id, charge: s.charge, bon: true, gain: s.gain, voyants: n });
           s.ajout = Math.min(ajoutHalt(m, n), m.plein - s.charge); s.manques[s.mv] = 0;
@@ -6750,8 +6755,8 @@
           for (const k of [-1, 1]) { const fx = k < 0 ? 34 : 326, vif = pousse === k && (calme || Math.floor(tv * 5) % 2 === 0); ctx.fillStyle = vif ? Y : "rgba(255,251,242,.3)"; ctx.beginPath(); ctx.moveTo(fx + k * 11, YG); ctx.lineTo(fx - k * 6, YG - 9); ctx.lineTo(fx - k * 6, YG + 9); ctx.closePath(); ctx.fill(); }
           ctx.fillStyle = Y; ctx.beginPath(); const cxm = lerp(X0, X1, 0.5 + borne(s.cmd, -1, 1) * 0.46); ctx.moveTo(cxm, YG + 8); ctx.lineTo(cxm - 4.5, YG + 13.5); ctx.lineTo(cxm + 4.5, YG + 13.5); ctx.closePath(); ctx.fill();
         } else if (ph === "bon") {
-          const n = s.voyants.filter(Boolean).length, combo = (s.primeSerie ? " · série +" + s.primeSerie : "") + (s.suite > 1 ? " · parfait ×" + s.suite : "");
-          ligne((n === 3 ? "Parfait, lot libéré : +" : "Bon ! Lot libéré : +") + s.gain + " points" + combo, Y);
+          const n = s.voyants.filter(Boolean).length, combo = (s.primeSerie ? " · série +" + s.primeSerie : "") + (s.primeCombo ? " · combo d'or +" + s.primeCombo : "") + (s.primeParfait > RHA.parfait ? " · parfait +" + s.primeParfait : "");
+          ligne((n === 3 ? "Parfait ! +" : "Bon ! +") + s.gain + " pts" + combo, Y);
           texte(ctx, s.charge >= m.plein ? "Barre pleine : on la garde !" : n + (n > 1 ? " voyants blancs sur 3 : " : " voyant blanc sur 3 : ") + m.nom.toLowerCase() + " +" + String(s.ajout).replace(".", ",") + " kg", 180, YG, 10.2, C);
         } else if (ph === "rate") {
           ligne("Essai refusé" + (s.ajout < 0 ? " deux fois : on allège de " + -s.ajout + " kg" : " : même barre au prochain passage"), "#FFB59E");
@@ -6839,8 +6844,8 @@
           const lx = sx + k * (libres === "haut" ? 46 : 33), ly = sy + (libres === "haut" ? -66 : 76);
           return [lerp(lx, tx, prise), lerp(ly, ty, prise)];
         });
-        // Suite parfaite : les disques s'auréolent d'or. Pendant une montée, des traits de vitesse.
-        const aureole = () => { if (s.suite >= 2 && prise > 0.9) for (const k of [-1, 1]) { const gl = ctx.createRadialGradient(bx + k * 100, by, 6, bx + k * 100, by, 44); gl.addColorStop(0, "rgba(236,213,103," + (0.35 + 0.1 * Math.min(s.suite, 5)) + ")"); gl.addColorStop(1, "rgba(236,213,103,0)"); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(bx + k * 100, by, 44, 0, 6.3); ctx.fill(); } };
+        // Combo d'or : les disques s'auréolent, de plus en plus fort. Pendant une montée, des traits de vitesse.
+        const aureole = () => { if (s.chaine >= 2 && prise > 0.9) for (const k of [-1, 1]) { const gl = ctx.createRadialGradient(bx + k * 100, by, 6, bx + k * 100, by, 44); gl.addColorStop(0, "rgba(236,213,103," + (0.3 + 0.08 * Math.min(s.chaine, 6)) + ")"); gl.addColorStop(1, "rgba(236,213,103,0)"); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(bx + k * 100, by, 44, 0, 6.3); ctx.fill(); } };
         // Au squat, la barre passe derrière la nuque : elle se dessine avant l'athlète. Ailleurs, elle est devant lui.
         if (id === "squat") { aureole(); barre(bx, by, ba, fl); }
         athlete(sx, sy, hx, hy, mains, mine);
@@ -6868,10 +6873,10 @@
         }
         // Les confettis d'un mouvement parfait ou d'une belle série.
         for (let i = confs.length - 1; i >= 0; i--) { const q = confs[i]; q.t += dt; if (q.t > q.vie) { confs.splice(i, 1); continue; } q.vy += 60 * dt; q.x += (q.vx + Math.sin(q.t * 6 + q.a) * 22) * dt; q.y += q.vy * dt; ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.a + q.t * 7); ctx.globalAlpha = Math.min(1, (q.vie - q.t) * 3); ctx.fillStyle = q.c; ctx.fillRect(-3, -1.6, 6, 3.2); ctx.restore(); }
-        // Les combos : la série en cours, à droite sous la rampe, et la suite parfaite, à gauche.
+        // Les combos : la série en cours, à droite sous la rampe, et le combo d'or, à gauche.
         const badge = (t, x, coul, fond, n) => { const k = calme ? 1 : 1 + Math.max(0, 0.25 - (s.phase === "bon" ? s.tp : 9)) * 1.2; ctx.save(); ctx.translate(x, 106); ctx.scale(k, k); ctx.fillStyle = fond; ctx.beginPath(); ctx.roundRect(-30, -10, 60, 20, 10); ctx.fill(); ctx.strokeStyle = coul; ctx.lineWidth = 1.6; ctx.stroke(); texte(ctx, t + " ×" + n, 0, 0.5, 9.4, coul); ctx.restore(); };
         if (!clos && s.serie >= 2) badge("Série", 322, Y, "rgba(13,2,40,.9)", s.serie);
-        if (!clos && s.suite >= 2) badge("Parfait", 38, N, "rgba(236,213,103,.96)", s.suite);
+        if (!clos && s.chaine >= 2) badge("Combo", 38, N, "rgba(236,213,103,.96)", s.chaine);
         ctx.restore();
         if (ph === "fiche" && !clos) fiche();
         pupitre();
@@ -6888,9 +6893,9 @@
           if (s.fini) {
             clos = true;
             const n = noteHalterophilie(s), brut = brutHalterophilie(s), pl = (q, un, des) => q + " " + (q > 1 ? des : un), kg = v => String(v).replace(".", ",") + " kg";
-            const bilan = pl(s.valides, "barre validée", "barres validées") + " sur " + pl(s.tentes, "essai", "essais") + ", total de " + kg(totalHalt(s)) + " (développé " + kg(s.records[0]) + ", squat " + kg(s.records[1]) + ", soulevé de terre " + kg(s.records[2]) + "), dont " + pl(s.parfaits, "mouvement parfait", "mouvements parfaits") + " (trois voyants blancs)" + (s.serieMax > 1 ? ", meilleure série de " + s.serieMax + " barres" : "") + " : " + pl(brut, "point", "points") + ", soit " + n + " sur 10 (chaque barre validée rapporte sa charge en points, jusqu'à moitié plus selon l'élan, le geste et l'équilibre, plus les primes de série et de mouvements parfaits enchaînés ; barème progressif, 10 sur 10 à partir de " + RHA.seuils[9] + " points).";
-            // Les quatre chiffres du tableau final : points, total des trois records, barres validées sur essais, meilleure série.
-            const chiffres = [[brut, brut > 1 ? "points" : "point"], [kg(totalHalt(s)), "total des 3 records"], [s.valides + "/" + s.tentes, s.valides > 1 ? "barres validées" : "barre validée"], ["×" + s.serieMax, "meilleure série"]];
+            const bilan = pl(s.valides, "barre validée", "barres validées") + " sur " + pl(s.tentes, "essai", "essais") + ", total de " + kg(totalHalt(s)) + " (développé " + kg(s.records[0]) + ", squat " + kg(s.records[1]) + ", soulevé de terre " + kg(s.records[2]) + "), dont " + pl(s.parfaits, "mouvement parfait", "mouvements parfaits") + " (trois voyants blancs)" + (s.serieMax > 1 ? ", meilleure série de " + s.serieMax + " barres" : "") + (s.chaineMax > 1 ? ", meilleur combo d'or ×" + s.chaineMax : "") + " : " + pl(brut, "point", "points") + ", soit " + n + " sur 10 (chaque barre validée rapporte sa charge en points, jusqu'à moitié plus selon l'élan, le geste et l'équilibre, plus les primes de série, de combo d'or et de mouvements parfaits enchaînés ; barème progressif, 10 sur 10 à partir de " + RHA.seuils[9] + " points).";
+            // Les quatre chiffres du tableau final : points, total des trois records, barres validées sur essais, meilleur combo d'or.
+            const chiffres = [[brut, brut > 1 ? "points" : "point"], [kg(totalHalt(s)), "total des 3 records"], [s.valides + "/" + s.tentes, s.valides > 1 ? "barres validées" : "barre validée"], ["×" + s.chaineMax, "meilleur combo d'or"]];
             minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin(n, bilan, brut, chiffres); }, 1300);
           }
         }
