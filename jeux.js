@@ -6285,6 +6285,7 @@
     //  elan : part de la force qui dépend de l'élan ; usure : ce que la fatigue retire à la force, effort, effortRep, repos : fatigue prise
     //  par essai, par répétition, rendue par seconde. Le geste : fen : écart (s de jeu) au trait doré qui annule la qualité d'une répétition.
     // L'équilibre (x de -1 à 1, perdu au-delà) : w0, w1 : instabilité, qui croît avec la charge ; main : autorité du joueur ; frein : amortissement ;
+    //  (depuis le 9 décembre, la bulle part assez loin et assez vite pour qu'aucune barre ne se valide sans que le joueur corrige) ;
     //  houle0, houle1, houleF : perturbation (base, selon la charge, selon la fatigue) ; coup0, coup1 : écart au verrouillage final (base,
     //  selon la qualité du geste) ; xok, vok : barre « immobile » ; lasse : ce que l'instabilité gagne par seconde au-delà de 3 s sous la barre.
     // Le concours : ajouts : multiples du pas du mouvement ajoutés selon le nombre de voyants blancs ; blancs : seuils des trois voyants (élan,
@@ -6299,9 +6300,9 @@
     //  elle s'arrête plus tôt si son chrono tombe.
     const RHA = { g: 9.81, ralenti: 0.8, marge: 1.42, vmax: 1.7, tol: 0.03, tient0: 0.95, tient1: 1.25, tientMin: 0.22, lent: 0.75, repit: 1.4, focus: 0.55, approche: 0.16, descente: 1.25, pose: 1.7, rebond: 0.08,
       periode0: 1.5, periode1: 1.0, cible: 0.75, large: 0.42, elan: 0.14, usure: 0.08, effort: 0.09, effortRep: 0.012, repos: 0.012, fen: 0.28,
-      w0: 0.3, w1: 2.8, main: 3.3, frein: 1.3, lasse: 0.1, houle0: 0.1, houle1: 1, houleF: 0.35, coup0: 0.1, coup1: 0.45, xok: 0.3, vok: 0.9,
-      barres: 4, ficheMin: 0.7, ficheMax: 15, entree: 1.0, bon: 1.3, rate: 1.25, ajouts: [1, 2, 3, 5], blancs: [0.8, 0.75, 0.7], prime: 0.5, parfait: 10, suitemax: 5, serie: 0.06, seriemax: 5, combo: 0.12, combomax: 6, comboVoyants: 1, sursis: 9, plafond: 4000,
-      seuils: [40, 130, 280, 480, 720, 1000, 1320, 1700, 2150, 2800] };
+      w0: 0.8, w1: 2.2, main: 3.3, frein: 1.3, lasse: 0.1, houle0: 0.25, houle1: 1, houleF: 0.35, coup0: 0.24, coup1: 0.4, xok: 0.3, vok: 0.9, eqRef: 0.8,
+      barres: 4, ficheMin: 0.7, ficheMax: 15, entree: 1.0, bon: 1.3, rate: 1.25, ajouts: [1, 2, 3, 5], blancs: [0.8, 0.75, 0.7], prime: 0.5, parfait: 10, suitemax: 5, serie: 0.06, seriemax: 5, combo: 0.15, combomax: 8, comboVoyants: 1, sursis: 9, plafond: 4500,
+      seuils: [40, 130, 280, 480, 720, 1000, 1300, 1650, 2100, 2800] };
     // Les trois mouvements du total, toujours dans cet ordre, chacun avec sa barre et son record.
     //  reps : répétitions à enchaîner pour valider la barre ; bas, haut : course de la barre (m) ; par : la parallèle du squat (la flexion
     //  doit passer dessous), fond : sa butée basse ; depart, plein, pas, allege : première barre, barre pleine, plus petit ajout, kg retirés
@@ -6309,8 +6310,8 @@
     //  final (1 : barre au-dessus de la tête) ; tenue : durée du maintien final.
     const HA_MV = [
       { id: "developpe", nom: "Développé strict", court: "DÉVELOPPÉ", reps: 1, bas: 1.4, haut: 1.95, depart: 30, plein: 90, pas: 5, allege: 5, creux: 0.22, uc: 0.45, stab: 1, tenue: 1 },
-      { id: "squat", nom: "Squat", court: "SQUAT", reps: 2, bas: 0.8, fond: 0.8, par: 0.95, haut: 1.42, depart: 60, plein: 210, pas: 10, allege: 10, creux: 0.2, uc: 0.2, stab: 0.75, tenue: 0.7 },
-      { id: "terre", nom: "Soulevé de terre", court: "SOULEVÉ", reps: 3, bas: 0.225, haut: 0.78, depart: 80, plein: 230, pas: 10, allege: 10, creux: 0.18, uc: 0.4, stab: 0.55, tenue: 0.7 }];
+      { id: "squat", nom: "Squat", court: "SQUAT", reps: 2, bas: 0.8, fond: 0.8, par: 0.95, haut: 1.42, depart: 60, plein: 210, pas: 10, allege: 10, creux: 0.2, uc: 0.2, stab: 0.9, tenue: 0.7 },
+      { id: "terre", nom: "Soulevé de terre", court: "SOULEVÉ", reps: 3, bas: 0.225, haut: 0.78, depart: 80, plein: 230, pas: 10, allege: 10, creux: 0.18, uc: 0.4, stab: 0.8, tenue: 0.7 }];
     const HA_PAS = 1 / 240;
     // Le seul hasard : le sens du déséquilibre à chaque verrouillage final et la houle qui suit, tirés d'une graine (reproductible dans l'étalon).
     // En jeu, la graine change à chaque partie : on ne peut pas apprendre par cœur de quel côté la barre va pencher.
@@ -6466,7 +6467,7 @@
         if (Math.abs(s.x) >= 1) { manquer(s, "perdu"); return; }
         s.tenu = Math.abs(s.x) < RHA.xok && Math.abs(s.vx) < RHA.vok ? s.tenu + dt : 0;
         if (s.tenu >= m.tenue) {
-          s.equilibre = Math.max(0, 1 - s.ecart / s.ecartT / 0.45);
+          s.equilibre = Math.max(0, 1 - s.ecart / s.ecartT / RHA.eqRef);
           const v = [s.elan >= RHA.blancs[0], s.passage >= RHA.blancs[1], s.equilibre >= RHA.blancs[2]], n = v.filter(Boolean).length;
           const style = 0.3 * s.elan + 0.4 * s.passage + 0.3 * s.equilibre;
           // Les combos : la série (barres validées d'affilée) et la suite parfaite (trois voyants blancs d'affilée).
