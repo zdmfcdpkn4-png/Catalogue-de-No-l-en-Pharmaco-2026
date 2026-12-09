@@ -42,8 +42,9 @@ const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
       window.auto = requestAnimationFrame(tour);
       const s = window.etat; if (!s || s.fini) return;
       const ph = s.phase, tp = s.temps;
-      if (marteler) { if (s.t >= suivant) { if (tenu) relacher(); else appuyer(); tenu = !tenu; suivant = s.t + 0.05 + Math.random() * 0.2; } return; }
+      if (marteler) { const h = performance.now() / 1000; if (h >= suivant) { if (tenu) relacher(); else appuyer(); tenu = !tenu; suivant = h + 0.05 + Math.random() * 0.2; } return; }   // à l'horloge : le chrono du jeu est en pause pendant les fiches
       if (ph !== vu) { if (vu === 'maintien') lever(); vu = ph; if (ph !== 'geste') tenu = false; }
+      if (ph === 'fiche') { if (s.tp > R.ficheMin + 0.2) { appuyer(); relacher(); } return; }                // un appui lance le chrono de la manche
       if (ph === 'prise' && !tenu && Math.abs(s.jauge - R.cible) < 0.05) { appuyer(); tenu = true; }
       else if (ph === 'geste') {
         if (tenu && (tp === 'verrou' || tp === 'fond' || tp === 'flexion' && s.tdore !== null)) { relacher(); tenu = false; }
@@ -58,7 +59,9 @@ const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
   // 1. Téléphone large, à la souris : un vrai clic tenu pour le premier développé, puis le joueur automatique.
   const p = await ouvrir({ viewport: { width: 390, height: 580 }, deviceScaleFactor: 2 });
   await lancer(p, 70);
-  await p.waitForTimeout(500); await p.screenshot({ path: dir + '/halterophilie-1-depart.png' });
+  await p.waitForTimeout(1100); await p.screenshot({ path: dir + '/halterophilie-1-fiche-developpe.png' });
+  const chronoEnPause = await p.evaluate(() => [window.etat.phase, window.etat.t]);
+  await p.mouse.click(...await centre(p));                                                         // le premier appui lance le chrono
   await p.waitForFunction(() => window.etat.phase === 'prise'); await p.waitForTimeout(350); await p.screenshot({ path: dir + '/halterophilie-2-prise.png' });
   await p.mouse.move(...await centre(p)); await p.mouse.down(); await p.waitForTimeout(200);
   const gesteApresClic = await p.evaluate(() => window.etat.phase); await p.screenshot({ path: dir + '/halterophilie-2-developpe.png' });
@@ -67,9 +70,9 @@ const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
   await joueur(p, 'mouse');
   // Des captures en cours de jeu : chaque mouvement à ses moments clés, le maintien final, un verdict.
   const vues = {};
-  for (let i = 0; i < 6000 && Object.keys(vues).length < 9; i++) {
+  for (let i = 0; i < 6000 && Object.keys(vues).length < 11; i++) {
     const v = await p.evaluate(() => { const s = window.etat, m = PharmacoJeux._coeur.HA.MV[s.mv].id, g = s.phase === 'geste', t = s.temps; if (window.fin || s.fini) return 'fin';
-      return g && m === 'developpe' && s.essai > 3 && s.y > 1.62 ? 'developpe-monte' : s.phase === 'prise' && m === 'squat' ? 'squat-prise' : g && m === 'squat' && t === 'flexion' && s.y < 1.02 ? 'squat-flexion' : g && m === 'squat' && t === 'montee' && s.y > 1.1 && s.rep === 1 ? 'squat-remonte' : s.phase === 'prise' && m === 'terre' ? 'terre-prise' : g && m === 'terre' && t === 'montee' && s.y > 0.5 ? 'terre-monte' : g && m === 'terre' && t === 'pose' ? 'terre-pose' : s.phase === 'maintien' && m === 'terre' && s.tenu > 0.3 ? 'terre-maintien' : s.phase === 'bon' && s.tp > 0.1 && s.tp < 0.4 && s.essai > 3 ? 'bon' : ''; });
+      return s.phase === 'fiche' && s.tp > 0.75 ? 'fiche-' + m : g && m === 'developpe' && s.essai > 1 && s.y > 1.62 ? 'developpe-monte' : s.phase === 'prise' && m === 'squat' ? 'squat-prise' : g && m === 'squat' && t === 'flexion' && s.y < 1.02 ? 'squat-flexion' : g && m === 'squat' && t === 'montee' && s.y > 1.1 && s.rep === 1 ? 'squat-remonte' : s.phase === 'prise' && m === 'terre' ? 'terre-prise' : g && m === 'terre' && t === 'montee' && s.y > 0.5 ? 'terre-monte' : g && m === 'terre' && t === 'pose' ? 'terre-pose' : s.phase === 'maintien' && m === 'terre' && s.tenu > 0.3 ? 'terre-maintien' : s.phase === 'bon' && s.tp > 0.1 && s.tp < 0.4 && s.essai > 2 ? 'bon' : ''; });
     if (v === 'fin') break;
     if (v && !vues[v]) { vues[v] = 1; await p.screenshot({ path: dir + '/halterophilie-3-' + v + '.png' }); }
     await p.waitForTimeout(12);
@@ -87,27 +90,28 @@ const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
   await lancer(p, 12); await joueur(p, 'mouse', true);
   const martele = await fin(p), etatMartele = await etat(p); await p.evaluate(() => cancelAnimationFrame(window.auto));
   // 4. Relâcher bien trop tôt : la barre n'est pas assez haute, l'essai est refusé ; le jeu doit finir quand même, sans point.
-  await lancer(p, 8); await p.waitForFunction(() => window.etat.phase === 'prise'); await p.waitForTimeout(500);
+  await lancer(p, 8); await p.waitForFunction(() => window.etat.phase === 'fiche' && window.etat.tp > 0.9); await p.keyboard.press(' '); await p.waitForFunction(() => window.etat.phase === 'prise'); await p.waitForTimeout(500);
   await p.keyboard.down(' '); await p.waitForTimeout(140); await p.keyboard.up(' ');
   await p.waitForFunction(() => window.etat.phase === 'rate', null, { timeout: 20000 }); await p.waitForTimeout(350); await p.screenshot({ path: dir + '/halterophilie-5-refuse.png' });
-  const tropTot = [await fin(p), await etat(p)];
+  await joueur(p, 'mouse', true);                                                                  // les manches suivantes sont passées en martelant
+  const tropTot = [await fin(p), await etat(p)]; await p.evaluate(() => cancelAnimationFrame(window.auto));
   // 5. Arrêt en cours de partie, pendant le signal de fin, puis pendant le tableau final : plus rien ne doit arriver ensuite.
   await lancer(p, 6); await p.waitForTimeout(500); await p.evaluate(() => window.stop()); await p.waitForTimeout(8500);
   const apresArret = await p.evaluate(() => window.fois);
-  await lancer(p, 2); await p.waitForFunction(() => window.etat.fini, null, { timeout: 9000 }); await p.waitForTimeout(300); await p.evaluate(() => window.stop()); await p.waitForTimeout(5500);
+  await lancer(p, 2); await joueur(p, 'mouse', true); await p.waitForFunction(() => window.etat.fini, null, { timeout: 30000 }); await p.evaluate(() => cancelAnimationFrame(window.auto)); await p.waitForTimeout(300); await p.evaluate(() => window.stop()); await p.waitForTimeout(5500);
   const apresArretSignal = await p.evaluate(() => window.fois);
-  await lancer(p, 2); await p.waitForSelector('.pj-fin', { timeout: 9000 }); await p.evaluate(() => window.stop()); await p.waitForTimeout(5000);
+  await lancer(p, 2); await joueur(p, 'mouse', true); await p.waitForSelector('.pj-fin', { timeout: 30000 }); await p.evaluate(() => cancelAnimationFrame(window.auto)); await p.evaluate(() => window.stop()); await p.waitForTimeout(5000);
   const apresArretTableau = [await p.evaluate(() => window.fois), await p.locator('.pj-fin').count()];
   // 6. Téléphone de 320 px, au doigt, mouvements réduits : le joueur automatique.
   const tel = await ouvrir({ viewport: { width: 320, height: 568 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, reducedMotion: 'reduce' }, 296);
-  await lancer(tel, 30); await tel.waitForFunction(() => window.etat.phase === 'prise'); await tel.waitForTimeout(300); await tel.screenshot({ path: dir + '/halterophilie-6-telephone-320-prise.png' });
+  await lancer(tel, 30); await tel.waitForTimeout(1100); await tel.screenshot({ path: dir + '/halterophilie-6-telephone-320-fiche.png' });
   await joueur(tel, 'touch');
   await tel.waitForFunction(() => window.etat.phase === 'maintien' && window.etat.tp > 0.2, null, { timeout: 20000 }); await tel.screenshot({ path: dir + '/halterophilie-6-telephone-320-equilibre.png' });
   await tel.waitForFunction(() => window.etat.phase === 'bon' && window.etat.tp > 0.2, null, { timeout: 20000 }); await tel.screenshot({ path: dir + '/halterophilie-6-telephone-320-bon.png' });
   const telephone = [await fin(tel), await tel.evaluate(() => document.documentElement.scrollWidth), await etat(tel)];
-  // 7. Largeur PC, sans jouer : la note et le score brut doivent être 0.
+  // 7. Largeur PC, sans jouer : chaque fiche finit par lancer son chrono d'office ; la note et le score brut doivent être 0.
   const pc = await ouvrir({ viewport: { width: 1280, height: 800 } }, 640);
   await lancer(pc, 5); await pc.waitForTimeout(2500); await pc.screenshot({ path: dir + '/halterophilie-7-pc.png' });
-  console.log(JSON.stringify({ souris, chiffres, etatSouris, vibrations, gesteApresClic, maintienApresRelache, capturesEnJeu: Object.keys(vues), clavier, etatClavier, martele, etatMartele, tropTot, telephone, pcSansJouer: await fin(pc), appelsApresArret: apresArret, appelsApresArretPendantLeSignal: apresArretSignal, appelsApresArretPendantLeTableau: apresArretTableau, erreurs: errs }, null, 1));
+  console.log(JSON.stringify({ souris, chiffres, etatSouris, vibrations, chronoEnPause, gesteApresClic, maintienApresRelache, capturesEnJeu: Object.keys(vues), clavier, etatClavier, martele, etatMartele, tropTot, telephone, pcSansJouer: await fin(pc), appelsApresArret: apresArret, appelsApresArretPendantLeSignal: apresArretSignal, appelsApresArretPendantLeTableau: apresArretTableau, erreurs: errs }, null, 1));
   await b.close();
 })();

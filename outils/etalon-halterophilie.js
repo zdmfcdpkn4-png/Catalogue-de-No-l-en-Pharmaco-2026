@@ -20,6 +20,7 @@ function partie(p, graine) {
   while (!s.fini) {
     const m = MV[s.mv], cle = s.phase + '/' + s.temps + '/' + s.rep, neuf = cle !== vu; vu = cle;
     if (p.immobile) { }
+    else if (s.phase === 'fiche') { if (s.tp >= R.ficheMin + 0.3) { J.appuiHalt(s, D); if (s.tient) J.relacheHalt(s); } }   // un appui lance le chrono de la manche
     else if (p.hasard) {
       if ((s.phase === 'prise' || s.phase === 'geste') && !s.tient && s.t >= suivant) { if (J.appuiHalt(s, D)) lache = s.t + p.hasard * (0.3 + 1.4 * alea()); }
       else if (s.phase === 'geste' && s.tient && s.t >= lache) { J.relacheHalt(s); suivant = s.t + 0.1 + 0.5 * alea(); }
