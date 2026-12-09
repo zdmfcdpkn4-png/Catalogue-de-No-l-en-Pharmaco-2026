@@ -21,9 +21,10 @@ const DELAI_ENQ = 2; // l'enquête des brigades garde son rythme : une énigme r
 const GRACE = 4; // secondes tolérées après la fin du chrono d'une question, pour le trajet réseau
 let BAREME = 2; // coefficient des points des portes (décision du 30 novembre : doublés, 20 par porte, 40 pour la finale) ; les bancs écrits pour 10 points le règlent avec handler.bareme
 const NB_LIBRES = 2; // essais libres par joueur et par jeu d'adresse
+const JEU_MARGE_DE = { halterophilie: 90 }; // l'haltérophilie arrête son chrono devant la fiche de chacune de ses trois manches (15 s au plus chacune)
 const JEU_MIN = 3, JEU_MARGE = 45; // une note de jeu n'est acceptée ni trop tôt ni trop longtemps après le départ
 // Score brut le plus haut qu'un jeu puisse rendre : au-delà, la note est refusée.
-const PLAFOND = { bowling: 300, tir: 1145, flipper: 20000, tennis: 10099, labyrinthe: 1000, pastilles: 3000, penalty: 1500, etageres: 900, basket: 400, volley: 10099, haies: 4400, twirling: 600, tour: 6500, seringue: 1800, minigolf: 2000, badminton: 3000 };
+const PLAFOND = { bowling: 300, tir: 1145, flipper: 20000, tennis: 10099, labyrinthe: 1000, pastilles: 3000, penalty: 1500, etageres: 900, basket: 400, volley: 10099, haies: 4400, twirling: 600, tour: 6500, seringue: 1800, minigolf: 2000, badminton: 3000, halterophilie: 4500 };
 const JOUR1 = Date.UTC(2026, 11, 1);
 const PRENOM = /^\p{L}+(?:[-']\p{L}+)*$/u;
 // Participants : cinq brigades, tirées par le serveur ; un avatar est trois numéros [couleur, coiffe, accessoire],
@@ -311,6 +312,35 @@ function poseCasse(id, pose) {
   }
   return P;
 }
+// Blind test au xylophone de la goutte du 24 décembre (demandes du pharmacien, 8 et 9 décembre ; page : blind-test-sapin.js).
+// La banque porte `blind` : { n: jour de la goutte, nb: airs à reconnaître, pts: points par bonne réponse, duree: secondes de
+// réflexion en plus de l'air, airs: [{ t: titre, bpm, n: notes }] }. Le serveur tire pour chaque joueur `nb` airs et, pour chacun,
+// quatre titres ; l'air ne sort qu'au lancement de son chrono, la réponse est scellée, et rien ne dit si elle est juste avant la
+// clôture (J+5, comme la porte du même jour). Champ `bt` du joueur : { t: airs tirés, o: propositions (rangs d'airs), r: [{ d: départ,
+// c: rang choisi ou -1, v: heure du scellé }] }. Points au classement individuel, avec les points de réflexion (pq).
+const blindDe = B => (B && B.blind && Array.isArray(B.blind.airs) && B.blind.airs.length >= 4 ? B.blind : null);
+const nbBlind = X => Math.min(X.nb || 10, X.airs.length);
+const dureeBlind = (X, a) => Math.ceil((X.duree || 30) + a.n.reduce((t, x) => t + x[1], 0) * 60 / (a.bpm || 100));
+const melange = L => { L = L.slice(); for (let i = L.length - 1; i > 0; i--) { const k = crypto.randomInt(i + 1); [L[i], L[k]] = [L[k], L[i]]; } return L; };
+const tirerBlind = X => {
+  const tous = X.airs.map((_, i) => i), t = melange(tous).slice(0, nbBlind(X));
+  return { t, o: t.map(i => melange([i].concat(melange(tous.filter(k => k !== i)).slice(0, 3)))), r: [] };
+};
+// Une question dont le chrono est passé sans réponse est scellée vide.
+const echoirBlind = (X, bt, maintenant) => { const c = bt.r[bt.r.length - 1]; if (c && c.c === undefined && (maintenant - c.d) / 1000 > dureeBlind(X, X.airs[bt.t[bt.r.length - 1]]) + GRACE) { c.c = -1; c.v = maintenant; } };
+const justesBlind = bt => bt.r.filter((r, i) => r.c >= 0 && bt.o[i][r.c] === bt.t[i]).length;
+const pointsBlind = (B, j, jour) => { const X = blindDe(B); return X && j && j.bt && etatDe(X.n, jour) === 'close' ? justesBlind(j.bt) * (X.pts || 4) : 0; };
+function vueBlind(B, j, jour, maintenant) {
+  const X = blindDe(B), e = etatDe(X.n, jour), nb = nbBlind(X), o = { etat: e, jour: X.n, ferme: dateDe(finDe(X.n)), nb, i: 0, fini: false };
+  const bt = j && j.bt ? JSON.parse(JSON.stringify(j.bt)) : null;
+  if (!bt) return o;
+  echoirBlind(X, bt, maintenant);
+  o.i = bt.r.filter(r => r.c !== undefined).length; o.fini = o.i >= nb;
+  const k = bt.r.length - 1, c = bt.r[k];
+  if (e === 'ouverte' && c && c.c === undefined) { const a = X.airs[bt.t[k]], d = dureeBlind(X, a); o.q = { k: k + 1, notes: a.n, tempo: a.bpm || 100, options: bt.o[k].map(i => X.airs[i].t), duree: d, reste: Math.max(0, Math.round((d - (maintenant - c.d) / 1000) * 10) / 10) }; }
+  if (e === 'close') { o.bonnes = justesBlind(bt); o.pts = o.bonnes * (X.pts || 4); o.detail = bt.r.map((r, i) => ({ titre: X.airs[bt.t[i]].t, choix: r.c >= 0 ? X.airs[bt.o[i][r.c]].t : null, juste: r.c >= 0 && bt.o[i][r.c] === bt.t[i] })); }
+  return o;
+}
 const justeCasse = (id, j) => Boolean(j && j.ct && j.ct[id] && casseTete().controler(grilleCasse(id), j.ct[id].p).ok);
 const pointsCasse = (j, jour) => Object.keys(CASSE).reduce((t, id) => t + (etatDe(CASSE[id].n, jour) === 'close' && justeCasse(id, j) ? CASSE[id].pts : 0), 0);
 function vueCasse(id, j, jour) {
@@ -335,6 +365,7 @@ function classement(B, joueurs, jour) {
     let pts = 0, pj = 0;
     for (const [q, M] of closes) { const v = M ? (M[cle] ? M[cle].pts : 0) : points(q, j.r[q.n]); pts += v; if (M) pj += v; }
     pts += pointsCasse(j, jour); // casse-tête du sapin : compté avec les points de réflexion (pq)
+    pts += pointsBlind(B, j, jour); // blind test de la goutte du 24, de même
     // cl : nombre de portes closes que le joueur a jouées (une porte lancée compte), pour la moyenne de sa brigade.
     // pe : points d'enquête de sa brigade, s'il y a participé ; pq + pj + pe = pts.
     const pe = PE ? enqJoueur(B, joueurs, j, jour, PE) : 0;
@@ -798,7 +829,7 @@ function etat(B, joueurs, cle, jour, maintenant) {
     fiche: { etat: ficheFermee(jour, maintenant) ? 'avenir' : 'ouvert', ouvre: dateDe(FICHE_JOUR), heure: FICHE_HEURE },
     choix: B.groupe ? undefined : { etat: ficheFermee(jour, maintenant) ? 'avenir' : jour <= CHOIX_FIN ? 'ouvert' : 'fige', ferme: dateDe(CHOIX_FIN) },
     portes,
-    total: portes.reduce((s, p) => s + (p.pts || 0), 0) + pointsCasse(j, jp) + enqJoueur(B, joueurs, j, jp),
+    total: portes.reduce((s, p) => s + (p.pts || 0), 0) + pointsCasse(j, jp) + pointsBlind(B, j, jp) + enqJoueur(B, joueurs, j, jp),
     retenue: jp !== jour ? RETENUE.heure : undefined, // heure de la libération des points, tant qu'elle est retenue
     classement: L,
     brigades: B.groupe ? [] : brigadesSuivies(B, L, joueurs, j ? j.b : undefined, jp),
@@ -1123,6 +1154,32 @@ async function handler(req, res) {
       });
       return res.status(s.code).json(s.corps);
     }
+    // Blind test de la goutte du 24 : lecture, lancement du chrono d'un air, réponse scellée (voir blindDe).
+    if (b.action === 'blind') {
+      const X = blindDe(B);
+      if (!X) return res.status(404).json({ error: 'blind' });
+      if (!b.lancer && b.rep === undefined) return res.status(200).json({ blind: vueBlind(B, (await lire()).joueurs[cle], jour, maintenant) });
+      if (b.rep !== undefined && !(Number.isInteger(b.rep) && b.rep >= -1 && b.rep <= 3)) return res.status(400).json({ error: 'reponse' });
+      const e = etatDe(X.n, jour);
+      if (e !== 'ouverte') return res.status(403).json({ error: e === 'avenir' ? 'avenir' : 'close', blind: vueBlind(B, (await lire()).joueurs[cle], jour, maintenant) });
+      const s = await modifier(joueurs => {
+        const j = joueurs[cle], refus = (code, error) => ({ fin: () => ({ code, corps: { error, blind: vueBlind(B, j, jour, maintenant) } }) });
+        const rendu = (code, error) => ({ ok: J => ({ code, corps: Object.assign(error ? { error } : { ok: true }, { blind: vueBlind(B, J[cle], jour, maintenant) }) }) });
+        if (!j || (j.b === undefined && !G)) return refus(403, 'profil');
+        if (!handler.sansVerrou && !(j.s && j.s[X.n])) return refus(403, 'sapin');
+        const bt = j.bt || (j.bt = tirerBlind(X));
+        echoirBlind(X, bt, maintenant);
+        const k = bt.r.length, cours = k && bt.r[k - 1].c === undefined ? bt.r[k - 1] : null;
+        if (b.rep === undefined) { // lancer : l'air en cours, sinon le suivant
+          if (!cours) { if (k >= nbBlind(X)) return rendu(409, 'fini'); bt.r.push({ d: maintenant }); }
+          return rendu(200);
+        }
+        if (!cours) return rendu(k >= nbBlind(X) ? 409 : 403, k >= nbBlind(X) ? 'fini' : 'delai');
+        cours.c = b.rep; cours.v = maintenant;
+        return rendu(200);
+      });
+      return res.status(s.code).json(s.corps);
+    }
     if (b.n === undefined) return res.status(200).json(etat(B, (await lire()).joueurs, cle, jour, maintenant));
 
     // Action sur une porte ouverte.
@@ -1201,7 +1258,7 @@ async function handler(req, res) {
         if (b.brut !== undefined && b.brut > (PLAFOND[c.jeu] || 0)) return { fin: () => ({ code: 400, corps: { error: 'reponse' } }) };
         if (a.s !== undefined) return refus(409, 'deja');
         const dt = (maintenant - a.d) / 1000;
-        if (dt < JEU_MIN || dt > c.duree + JEU_MARGE) return refus(403, 'delai');
+        if (dt < JEU_MIN || dt > c.duree + (JEU_MARGE_DE[c.jeu] || JEU_MARGE)) return refus(403, 'delai');
         a.s = b.score; a.t = maintenant;
         if (b.brut !== undefined) a.b = b.brut;
         return { ok: J => ({ code: 200, corps: { ok: true, ...vu(J) } }) };
