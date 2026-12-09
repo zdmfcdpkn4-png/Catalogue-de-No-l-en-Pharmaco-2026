@@ -7111,7 +7111,7 @@
     //  retard sur le tireur ; glisseN : leur pas chassé, par cran.
     // Le gardien : gy : avancée devant sa ligne ; sortie0, sortieN, gyS0, gyS1 : il sort de sa ligne (probabilité, par cran ; avancée, et ce
     //  qu'elle varie) ; garde0, gardeN, basH, zBasH : il prend une garde haute, bras levés (probabilité, par cran ; ce qu'un ballon
-    //  au ras du sol lui retire alors, jusqu'à quelle hauteur : il ne perd plus rien en haut) ; R0 : ce qu'il couvre sans bouger ; suit0, suitN, gv0, gvN, gmax : il se décale vers le côté visé (part, par cran ;
+    //  au ras du sol lui retire alors, jusqu'à quelle hauteur : il ne perd plus rien en haut) ; R0, RN : ce qu'il couvre sans bouger (base, par cran) ; suit0, suitN, gv0, gvN, gmax : il se décale vers le côté visé (part, par cran ;
     //  vitesse, par cran ; limite) ; gacc, gk : son accélération, sa raideur (il ralentit en arrivant à sa place) ; tr0, trN : temps de réaction au tir ; vd0, vdN : vitesse du plongeon ; haut : ce que la hauteur lui
     //  retire, bas, zBas : ce qu'un ballon au ras du sol lui retire ; hautG : le plus haut qu'il touche ; trLob, recul : face au lob, son
     //  retard et sa vitesse de recul vers sa ligne ; trReb : son retard sur un ballon qui a rebondi devant lui.
@@ -7122,10 +7122,10 @@
     //  lob, rebond) ; sept : coefficient d'un but sur jet de sept mètres ; serie, seriemax : prime par but d'affilée ;
     //  ficheMin, ficheMax : la fiche d'ouverture, chrono en pause (pas avant, d'office après) ; plafond : borne du score brut ; seuils : notes.
     const RHB = { g: 9.81, pas: 0.42, y0: 12.3, y3: 9.6, aile: 1.9, fenE: 0.2, tolE: 0.3,
-      ralenti: 0.45, h0: 0.36, h1: 0.8, bras: 2.15, court: 2.3, armeMin: 0.07, fenP: 0.8, v0: 15, v1: 27, rb: 0.095, clavier: 2.6, houle0: 0.04, houleN: 0.018, houleE: 0.16,
+      ralenti: 0.45, h0: 0.36, h1: 0.8, bras: 2.15, court: 2.3, armeMin: 0.07, fenP: 0.8, v0: 15, v1: 27, rb: 0.095, clavier: 2.6, houle0: 0.03, houleN: 0.018, houleE: 0.12,
       lobP: 0.4, lob0: 1.4, lob1: 0.9, rebY: 2.6, rebMin: 0.5, rebMax: 3.4, rebV: 0.85, rebE: 0.62, rebH: 0.85, rebX: 0.5, rebZ: 0.6,
-      demi: 0.3, demiBas: 0.22, epaule: 1.45, base0: 2.1, baseN: 0.025, ecart: 0.78, decal: 1.1, trois: 4, saut0: 0.16, sautN: 0.025, react0: 0.26, reactN: 0.022, glisseN: 0.07,
-      gy: 0.7, sortie0: 0.15, sortieN: 0.035, garde0: 0.18, gardeN: 0.035, basH: 0.55, zBasH: 0.8, gyS0: 1.5, gyS1: 0.8, R0: 0.45, suit0: 0.2, suitN: 0.05, gv0: 1, gvN: 0.25, gmax: 1, gacc: 22, gk: 20, tr0: 0.3, trN: 0.012, vd0: 2.6, vdN: 0.22,
+      demi: 0.28, demiBas: 0.22, epaule: 1.45, base0: 1.9, baseN: 0.05, ecart: 0.78, decal: 1.3, trois: 5, saut0: 0.06, sautN: 0.04, react0: 0.36, reactN: 0.036, glisseN: 0.07,
+      gy: 0.7, sortie0: 0.15, sortieN: 0.035, garde0: 0.18, gardeN: 0.035, basH: 0.55, zBasH: 0.8, gyS0: 1.5, gyS1: 0.8, R0: 0.28, suit0: 0.2, suitN: 0.05, gv0: 1, gvN: 0.25, gmax: 1, gacc: 22, gk: 20, RN: 0.025, tr0: 0.36, trN: 0.022, vd0: 2.2, vdN: 0.28,
       haut: 0.35, bas: 0.15, zBas: 0.4, hautG: 2.55, trLob: 0.3, recul: 1.0, trReb: 0.18,
       y7: 7, gy7: 2.4, sort7: 0.5, bras7: 2.1, per7: 0.9, delai7: 3, siffle: 0.7, suit7: 0.8, gv7: 1.3,
       passe: 0.6, bon: 1.1, rate: 0.95, palier: 2, nmax: 7, serie7: 3, pts: { but: 40, coin: 60, force: 30, elan: 20, lucarne: 20, feinte: 25, lob: 40, rebond: 40 }, sept: 1.25, serie: 0.1, seriemax: 10,
@@ -7199,7 +7199,7 @@
       if (t === null) return null;
       const k = w.tr.pos(t), reb = w.tr.segs.length > 1 && t >= w.tr.segs[1].t0;
       const hg = g.garde === "haute", zb = hg ? RHB.zBasH : RHB.zBas;
-      const portee = RHB.R0 + (RHB.vd0 + RHB.vdN * n) * Math.max(0, t - tr - (reb ? RHB.trReb : 0)) - (hg ? 0 : RHB.haut * Math.max(0, k.z - 1.3)) - (hg ? RHB.basH : RHB.bas) * Math.max(0, zb - k.z) / zb;
+      const portee = RHB.R0 + RHB.RN * n + (RHB.vd0 + RHB.vdN * n) * Math.max(0, t - tr - (reb ? RHB.trReb : 0)) - (hg ? 0 : RHB.haut * Math.max(0, k.z - 1.3)) - (hg ? RHB.basH : RHB.bas) * Math.max(0, zb - k.z) / zb;
       return { k, t, yk, portee, trk: tr + (reb ? RHB.trReb : 0), prend: Math.abs(k.x - g.x) <= portee + RHB.rb && k.z <= RHB.hautG + RHB.rb };
     };
     // Ce que donnerait un tir visé en (x, c) à la puissance p (genre : celui du moment, sauf s'il est donné), tout de suite : contré par le
