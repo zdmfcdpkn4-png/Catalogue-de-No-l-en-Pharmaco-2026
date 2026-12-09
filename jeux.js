@@ -7112,7 +7112,7 @@
     // Le gardien : gy : avancée devant sa ligne ; sortie0, sortieN, gyS0, gyS1 : il sort de sa ligne (probabilité, par cran ; avancée, et ce
     //  qu'elle varie) ; garde0, gardeN, basH, zBasH : il prend une garde haute, bras levés (probabilité, par cran ; ce qu'un ballon
     //  au ras du sol lui retire alors, jusqu'à quelle hauteur : il ne perd plus rien en haut) ; R0 : ce qu'il couvre sans bouger ; suit0, suitN, gv0, gvN, gmax : il se décale vers le côté visé (part, par cran ;
-    //  vitesse, par cran ; limite) ; tr0, trN : temps de réaction au tir ; vd0, vdN : vitesse du plongeon ; haut : ce que la hauteur lui
+    //  vitesse, par cran ; limite) ; gacc, gk : son accélération, sa raideur (il ralentit en arrivant à sa place) ; tr0, trN : temps de réaction au tir ; vd0, vdN : vitesse du plongeon ; haut : ce que la hauteur lui
     //  retire, bas, zBas : ce qu'un ballon au ras du sol lui retire ; hautG : le plus haut qu'il touche ; trLob, recul : face au lob, son
     //  retard et sa vitesse de recul vers sa ligne ; trReb : son retard sur un ballon qui a rebondi devant lui.
     // Le jet de sept mètres : y7, gy7, bras7 : places du tireur, du gardien avancé (sort7 : une fois sur combien), hauteur de la main ; per7 : période de la jauge de puissance ;
@@ -7125,11 +7125,11 @@
       ralenti: 0.45, h0: 0.36, h1: 0.8, bras: 2.15, court: 2.3, armeMin: 0.07, fenP: 0.8, v0: 15, v1: 27, rb: 0.095, clavier: 2.6, houle0: 0.04, houleN: 0.018, houleE: 0.16,
       lobP: 0.4, lob0: 1.4, lob1: 0.9, rebY: 2.6, rebMin: 0.5, rebMax: 3.4, rebV: 0.85, rebE: 0.62, rebH: 0.85, rebX: 0.5, rebZ: 0.6,
       demi: 0.3, demiBas: 0.22, epaule: 1.45, base0: 2.1, baseN: 0.025, ecart: 0.78, decal: 1.1, trois: 4, saut0: 0.16, sautN: 0.025, react0: 0.26, reactN: 0.022, glisseN: 0.07,
-      gy: 0.7, sortie0: 0.15, sortieN: 0.035, garde0: 0.18, gardeN: 0.035, basH: 0.55, zBasH: 0.8, gyS0: 1.5, gyS1: 0.8, R0: 0.45, suit0: 0.2, suitN: 0.05, gv0: 1, gvN: 0.25, gmax: 1, tr0: 0.3, trN: 0.012, vd0: 2.6, vdN: 0.22,
+      gy: 0.7, sortie0: 0.15, sortieN: 0.035, garde0: 0.18, gardeN: 0.035, basH: 0.55, zBasH: 0.8, gyS0: 1.5, gyS1: 0.8, R0: 0.45, suit0: 0.2, suitN: 0.05, gv0: 1, gvN: 0.25, gmax: 1, gacc: 22, gk: 20, tr0: 0.3, trN: 0.012, vd0: 2.6, vdN: 0.22,
       haut: 0.35, bas: 0.15, zBas: 0.4, hautG: 2.55, trLob: 0.3, recul: 1.0, trReb: 0.18,
       y7: 7, gy7: 2.4, sort7: 0.5, bras7: 2.1, per7: 0.9, delai7: 3, siffle: 0.7, suit7: 0.8, gv7: 1.3,
       passe: 0.6, bon: 1.1, rate: 0.95, palier: 2, nmax: 7, serie7: 3, pts: { but: 40, coin: 60, force: 30, elan: 20, lucarne: 20, feinte: 25, lob: 40, rebond: 40 }, sept: 1.25, serie: 0.1, seriemax: 10,
-      ficheMin: 0.7, ficheMax: 12, plafond: 8000, seuils: [80, 240, 450, 700, 1000, 1400, 1900, 2600, 3500, 4600] };
+      ficheMin: 0.7, ficheMax: 12, plafond: 8000, seuils: [70, 200, 380, 600, 880, 1200, 1650, 2300, 3000, 3900] };
     const HB_PAS = 1 / 240, HB_L = 1.5, HB_HT = 2;                                                  // demi-largeur et hauteur du but (m)
     // La ligne de zone : à 6 m du but, droite devant la cage, en quart de cercle autour de chaque poteau.
     const zoneHB = x => Math.abs(x) <= HB_L ? 6 : Math.sqrt(Math.max(0, 36 - Math.pow(Math.abs(x) - HB_L, 2)));
@@ -7286,7 +7286,10 @@
       const A = RHB.houle0 + RHB.houleN * n + (sept ? 0 : RHB.houleE * (1 - s.q));
       s.ax = s.cx + A * Math.sin(5.1 * s.tp + s.ph[0]); s.az = s.cz + 0.6 * A * Math.sin(6.7 * s.tp + s.ph[1]);
       s.az = s.cz < 0 ? Math.min(-0.01, s.az) : Math.max(0, s.az);                                   // le flottement ne change pas le genre du tir
-      const o = mainHB(s), uk = (o.y - g.y) / o.y, vise = o.x + (s.ax - o.x) * uk, but = borne(g.x0 + (sept ? RHB.suit7 : RHB.suit0 + RHB.suitN * n) * (vise - g.x0), -RHB.gmax, RHB.gmax), v = (RHB.gv0 + RHB.gvN * n) * dg, dx = borne(but - g.x, -v, v);
+      const o = mainHB(s), uk = (o.y - g.y) / o.y, vise = o.x + (s.ax - o.x) * uk, but = borne(g.x0 + (sept ? RHB.suit7 : RHB.suit0 + RHB.suitN * n) * (vise - g.x0), -RHB.gmax, RHB.gmax);
+      // Il se déplace en pas chassés : il accélère (gacc), ne dépasse pas sa vitesse, ralentit en approchant de sa place (gk : raideur).
+      const vm = RHB.gv0 + RHB.gvN * n, voulu = borne((but - g.x) * RHB.gk, -vm, vm); g.v = (g.v || 0) + borne(voulu - (g.v || 0), -RHB.gacc * dg, RHB.gacc * dg);
+      const dx = g.v * dg;
       g.x += dx; if (Math.abs(dx) > 1e-6) g.sens = Math.sign(dx);
     };
     function unPasHB(s, duree) {
@@ -7533,7 +7536,7 @@
           ctx.fillStyle = N; ctx.lineWidth = 3.2; ctx.lineCap = "round";
           if (o.mine === "effort") { for (const c of [-1, 1]) { ctx.beginPath(); ctx.moveTo(tx + c * 2.6, ty - 0.2); ctx.lineTo(tx + c * 7.6, ty - 2.4); ctx.stroke(); } ctx.beginPath(); ctx.roundRect(tx - 3.6, ty + 4.8, 7.2, 4.4, 1.6); ctx.fill(); }
           else {
-            for (const c of [-1, 1]) { ctx.beginPath(); ctx.arc(tx + c * 5, ty, 2, 0, 6.3); ctx.fill(); }
+            const rg = o.regard || [0, 0]; for (const c of [-1, 1]) { ctx.beginPath(); ctx.arc(tx + c * 5 + rg[0] * 1.8, ty + rg[1] * 1.4, 2, 0, 6.3); ctx.fill(); }
             ctx.beginPath();
             if (o.mine === "joie") ctx.arc(tx, ty + 4, 4.6, 0.15 * Math.PI, 0.85 * Math.PI); else if (o.mine === "depit") ctx.arc(tx, ty + 10, 4, 1.2 * Math.PI, 1.8 * Math.PI); else { ctx.moveTo(tx - 3, ty + 6.4); ctx.lineTo(tx + 3, ty + 6.4); }
             ctx.stroke();
@@ -7596,43 +7599,91 @@
         ombreSol(x, m.y, 30);
         perso(PX(x, m.y), PZ(m.y, z), k, o);
       }
-      // Le gardien, de face, en tenue à manches longues et pantalon, genouillères, bandeau : position de base (genoux fléchis, bras en W),
-      // pas chassés quand il suit le bras du tireur. Au tir, la parade dépend de la hauteur du ballon : grand écart au ras du sol, extension
-      // (bras et jambe du même côté) à mi-hauteur, saut bras tendus en lucarne ; face au lob, il recule vers sa ligne puis saute. Il va aussi
-      // loin que sa portée le permet au moment où le ballon le passe : sur un but, on le voit s'étirer sans l'atteindre.
+      // Le ballon est-il capté (et non repoussé) ? Un arrêt près du corps, à mi-hauteur, ou un lob cueilli : il le garde dans les mains.
+      const capte = r => !!(r && r.type === "arret" && r.pk && (r.genre === "lob" || Math.abs(r.pk.x - s.gk.x) < 0.45 && r.pk.z > 0.5 && r.pk.z < 1.75));
+      // Le gardien, de face, en tenue à manches longues et pantalon, genouillères, bandeau. Position de base : genoux fléchis, bras en W à
+      // hauteur de tête, poids vers l'avant ; il suit le bras du tireur en pas chassés (le pied d'attaque part, l'autre le rejoint), penche
+      // les épaules et lève le bras du côté menacé, suit le ballon des yeux ; au moment du tir, un sautillement d'appel (pieds décollés),
+      // puis l'appel (il fléchit) et la parade selon la hauteur du ballon : grand écart au ras du sol, plongeon en arc à mi-hauteur ou en
+      // lucarne, qui finit au sol, couché sur le côté, avant de se relever ; face au lob, il recule à petits pas puis saute bras tendus.
+      // Un ballon près du corps est capté et gardé contre la poitrine. Il va aussi loin que sa portée le permet au moment où le ballon le
+      // passe : sur un but, on le voit s'étirer sans l'atteindre.
       function gardien(mir) {
         const ph = s.phase, g = s.gk, r = s.res, sept = s.type === "sept", L = 100 / KZ;            // L : centimètres de figure par mètre de terrain
         const o = { maillot: G, manches: true, short: "#1B4D3A", bas: "#1B4D3A", num: "1", encre: Y, coiffe: "#3B2412", bandeau: Y, h: 80, pieds: [[-26, 0], [26, 0]], mains: [[-44, -152], [44, -152]], coudes: 0.15, mine: "calme", chaussure: Y };
         let x = g.x, y = g.y, z = 0;
-        if (sept && ph !== "passe" || g.sorti && ph === "air") o.mains = [[-52, -176], [52, -176]];
-        if (g.garde === "haute" && ph !== "passe") { o.mains = [[-30, -214], [30, -214]]; o.coudes = 0; o.h = 88; }   // la garde haute : bras levés, le bas s'ouvre
-        const b = !calme ? Math.sin(pasG) * 9 * Math.min(1, vitG * 30) : 0;
-        o.pieds = [[-26, -Math.max(0, b)], [26, -Math.max(0, -b)]];
-        if (!calme && !(r && r.pk)) o.h += Math.sin(tv * 6) * 1.2;
-        if ((ph === "vol" || ph === "verdict") && r && r.pk) {
-          const k = r.pk, dx = k.x - g.x, cote = Math.sign(dx) || g.sens || 1, tn = ph === "vol" ? s.bt : r.tk + s.tp;
-          const a = doux((tn - r.trk) / Math.max(0.14, r.tk - r.trk)), lat = (r.type === "arret" ? Math.abs(dx) : Math.min(Math.abs(dx), Math.max(0.12, r.portee))) * L, H = k.z * L;
-          const tombe = ph === "verdict" ? doux((s.tp - 0.25) / 0.4) : 0;
+        // Le regard : vers le ballon (dans la main du tireur, ou en vol).
+        const bv = balle(), J = s.tireur, cible = bv ? { x: bv[0], z: bv[2] } : { x: J.x, z: J.z + RHB.bras };
+        o.regard = [borne((cible.x - x) * 1.4, -1, 1), borne((1.5 - cible.z) * 0.6, -1, 1)];
+        const enJeu = !(ph === "vol" || ph === "verdict") || !r || !r.pk;
+        if (enJeu) {
+          // Les pas chassés : la phase avance avec la distance parcourue ; le pied du côté où il va décolle le premier.
+          const mov = calme ? 0 : Math.min(1, vitG * 26), phi = pasG, dir = Math.sign(g.v || 0) || 1;
+          const tete = mov * 8 * Math.max(0, Math.sin(phi)), suit = mov * 8 * Math.max(0, -Math.sin(phi)), lg = 26 + mov * 6 * Math.cos(phi);
+          o.pieds = dir > 0 ? [[-lg, -suit], [lg, -tete]] : [[-lg, -tete], [lg, -suit]];
+          o.h = 80 - mov * 3 * Math.abs(Math.sin(phi)) + (calme ? 0 : Math.sin(tv * 6) * 1.1 * (1 - mov));
+          // Le côté menacé : les épaules penchent, le bras de ce côté monte un peu.
+          const menace = enVisee() ? borne((s.ax - x) * 0.8, -1, 1) : 0;
+          o.dx = menace * 6;
+          if (sept && ph !== "passe" || g.sorti && ph === "air") o.mains = [[-52, -176], [52, -176]];
+          else if (g.garde === "haute" && ph !== "passe") { o.mains = [[-30, -214], [30, -214]]; o.coudes = 0; o.h = 88; }
+          o.mains = o.mains.map((m, i) => [m[0], m[1] - Math.max(0, (i ? 1 : -1) * menace) * 12]);
+          // Le sautillement d'appel, juste avant le tir : au sommet du saut du tireur, ou quand la jauge du jet de 7 m approche du plein.
+          const ts = ph === "air" ? sommetHB(s) : 0, hop = ph === "air" ? borne((s.tau - 0.7 * ts) / (0.3 * ts), 0, 1) : ph === "arme" ? borne((s.p - 0.6) / 0.3, 0, 1) : 0;
+          if (hop > 0 && !calme) { const k = Math.sin(Math.PI * hop); z = 0.05 * k; o.pieds = o.pieds.map(f => [f[0] * 0.92, f[1] - 4 * k]); o.h += 2 * k; }
+          if (ph === "verdict" && r && r.type === "but") o.mine = "depit";
+        } else {
+          const k = r.pk, dx = k.x - g.x, cote = Math.sign(dx) || g.sens || 1, tn = ph === "vol" ? s.bt : r.fin + s.tp, tR = r.trk, tk = r.tk;
+          // Sur un tir rapide, le ballon le passe à peine son temps de réaction écoulé : à l'image, il part dès le tir (il anticipe, comme un
+          // vrai gardien) et arrive en extension au contact. Sur un but, il s'étire un peu au-delà de sa portée et le manque de peu.
+          const t0 = Math.min(tR, tk * 0.4), appel = doux(tn / 0.08) * (1 - doux((tn - t0) / 0.1));   // il fléchit pour prendre son appel
+          const a = doux((tn - t0) / Math.max(0.12, tk - t0)), apres = Math.max(0, tn - tk), pris = capte(r);
+          const lat = (r.type === "arret" ? Math.abs(dx) : Math.min(Math.abs(dx), Math.max(0.12, r.portee + 0.25))) * L, H = k.z * L;
+          const releve = doux((apres - 0.62) / 0.32);                                               // il se relève
+          o.h = 80 - 7 * appel;
           if (r.genre === "lob") {
-            y = g.y + (r.yk - g.y) * doux((tn - r.trk) / Math.max(0.2, r.tk - r.trk));
-            const sa = doux((tn - r.tk + 0.32) / 0.28);
-            z = sa * 0.4 * (1 - tombe); o.h = lerp(80, 94, sa); o.mains = [[cote * lat * 0.4 - 16, -224], [cote * lat * 0.4 + 16, -224]]; o.pieds = [[-14, -6 * sa], [14, -6 * sa]]; o.coudes = 0;
+            const u = doux((tn - t0) / Math.max(0.2, tk - t0)), pas = calme ? 0 : Math.sin(tn * 16) * 7 * (1 - u * 0.5);
+            y = g.y + (r.yk - g.y) * u;
+            const sa = doux((tn - tk + 0.32) / 0.28) * (1 - doux((apres - 0.15) / 0.3));
+            z = sa * 0.42; o.h = lerp(78, 94, sa);
+            o.pieds = [[-16, -Math.max(0, pas) - 6 * sa], [16, -Math.max(0, -pas) - 6 * sa]];
+            const hx = pris && apres > 0 ? 0 : cote * Math.min(lat, 60) * 0.5;
+            o.mains = [[hx - 14, -226], [hx + 14, -226]]; o.coudes = 0;
+            if (pris && apres > 0) { o.balle = 1; o.deux = true; o.mains = apres > 0.35 ? [[-12, -150], [12, -150]] : [[-12, -222], [12, -222]]; }
+          } else if (pris) {
+            // L'arrêt capté : il glisse vers le ballon, les mains se referment dessus, puis il le serre contre lui.
+            x = g.x + dx * 0.55 * a;
+            const vise = [(k.x - x) * L, -Math.max(70, H)], tenu = apres > 0;
+            o.mains = tenu ? (apres > 0.25 ? [[-12, -150], [12, -150]] : [[vise[0] - 11, vise[1]], [vise[0] + 11, vise[1]]]) : [[lerp(-44, vise[0] - 12, a), lerp(-152, vise[1], a)], [lerp(44, vise[0] + 12, a), lerp(-152, vise[1], a)]];
+            if (tenu) { o.balle = 1; o.deux = true; }
+            if (k.z < 0.9) { o.h = lerp(80 - 7 * appel, 62, a); o.pieds = [[-30, 0], [30, 0]]; }
+            else { z = 0.12 * a * (1 - doux(apres / 0.25)); o.h = lerp(o.h, 90, a); }
+            o.coudes = 0.5;
           } else if (k.z < 0.6) {
-            const hanche = cote * Math.min(lat * 0.4, 36) * a, pied = Math.max(30, lat - Math.abs(hanche) + 10);
-            x = g.x + hanche / L; o.h = lerp(80, 48, a);
-            o.pieds = cote > 0 ? [[lerp(-26, -40, a), 0], [lerp(26, pied, a), 0]] : [[lerp(-26, -pied, a), 0], [lerp(26, 40, a), 0]];
-            const basse = [cote * lerp(44, Math.min(lat, 80), a), lerp(-152, -Math.max(40, H + 30), a)], libre = [-cote * 34, lerp(-152, -176, a)];
+            // Le grand écart : la jambe part vers le ballon, la main du même côté descend, l'autre bras reste haut ; il se relève ensuite.
+            const e = a * (1 - releve), hanche = cote * Math.min(lat * 0.4, 36) * e, pied = Math.max(30, lat - Math.abs(hanche) + 10);
+            x = g.x + hanche / L; o.h = lerp(80 - 7 * appel, 46, e);
+            o.pieds = cote > 0 ? [[lerp(-26, -40, e), 0], [lerp(26, pied, e), 0]] : [[lerp(-26, -pied, e), 0], [lerp(26, 40, e), 0]];
+            const basse = [cote * lerp(44, Math.min(lat, 80), e), lerp(-152, -Math.max(40, H + 30), e)], libre = [-cote * 34, lerp(-152, -176, e)];
             o.mains = cote > 0 ? [libre, basse] : [basse, libre];
           } else {
-            const glisse = cote * Math.max(0, lat - 70) * a;
-            x = g.x + glisse / L; z = a * Math.min(0.42, Math.max(0, k.z - 0.9) * 0.45 + (lat > 90 ? 0.12 : 0)) * (1 - tombe);
-            o.rot = cote * a * borne((lat - 15) / 130, 0, 1) * (k.z > 1.45 ? 0.6 : 1.1); o.h = lerp(80, 94, a); o.coudes = 0;
+            // Le plongeon : une poussée de la jambe opposée, le corps part en arc vers le ballon en basculant, bras tendus ; après le contact,
+            // il retombe au sol, couché sur le côté, puis se relève.
+            const glisse = cote * Math.max(0, lat - 70) * a, haut = Math.min(0.45, Math.max(0.08, k.z - 0.9) * 0.5 + (lat > 90 ? 0.1 : 0));
+            const chute = doux(apres / 0.32) * (1 - releve), bascule = cote * a * borne((lat - 15) / 130, 0, 1) * (k.z > 1.45 ? 0.6 : 1.1);
+            x = g.x + glisse / L * (1 - 0.6 * releve);
+            z = haut * Math.sin(Math.PI * 0.5 * a) * (1 - chute) * (1 - releve);
+            o.rot = lerp(bascule, cote * 1.38, chute) * (1 - releve);
+            o.h = lerp(lerp(80 - 7 * appel, 94, a), 30, chute); o.coudes = 0;
             const tendue = [cote * 34, -212], autre = [cote * 6, -206];
             o.mains = cote > 0 ? [autre, tendue] : [tendue, autre];
-            o.pieds = cote > 0 ? [[-18, 0], [lerp(26, 46, a), -lerp(0, 34, a)]] : [[lerp(-26, -46, a), -lerp(0, 34, a)], [18, 0]];
+            const pousse = lerp(0, 34, a) * (1 - chute);
+            o.pieds = cote > 0 ? [[-18 - 10 * a, -lerp(0, 8, a)], [lerp(26, 46, a), -pousse]] : [[lerp(-26, -46, a), -pousse], [18 + 10 * a, -lerp(0, 8, a)]];
+            if (releve > 0) { o.mains = o.mains.map(m => [lerp(m[0], m[0] > 0 ? 44 : -44, releve), lerp(m[1], -152, releve)]); o.pieds = [[lerp(o.pieds[0][0], -26, releve), o.pieds[0][1] * (1 - releve)], [lerp(o.pieds[1][0], 26, releve), o.pieds[1][1] * (1 - releve)]]; o.h = lerp(o.h, 80, releve); }
           }
           o.mine = r.type === "arret" ? (ph === "verdict" ? "joie" : "effort") : ph === "verdict" && s.tp > 0.2 ? "depit" : "effort";
-        } else if (ph === "verdict" && r && r.type === "but") o.mine = "depit";
+          if (ph === "verdict" && r.type === "but") o.regard = [0, -1];                               // il regarde le ballon au fond du filet
+        }
         if (mir) return () => perso(PX(x, y), PZ(y, z), echelle(y), o);
         ombreSol(x, y, 36);
         perso(PX(x, y), PZ(y, z), echelle(y), o);
@@ -7648,6 +7699,8 @@
         const a = s.tp, e = r.tr.pos(r.fin), v = r.tr.vit(r.fin);
         if (r.type === "but") return [e.x + v.x * 0.05 * Math.min(1, a * 6), -Math.min(0.85, a * 7), rebondir(e.z, 0, a)];
         if (r.type === "contre") return [e.x + (v.x * 0.3 + (e.x - J.x) * 0.3) * a, e.y - v.y * 0.25 * a, rebondir(e.z, 1.8, a)];
+        if (r.type === "arret" && capte(r)) return null;                                          // capté : il le tient (dessiné dans ses mains)
+        if (r.type === "arret" && e.z > 1.6) return [e.x + Math.sign(e.x - s.gk.x || 1) * 0.6 * a, e.y - Math.min(1, a * 3), rebondir(e.z, 3, a)];   // claqué par-dessus la barre
         if (r.type === "arret") { const c = Math.sign(e.x - s.gk.x) || 1; return [e.x + c * 1.6 * a, e.y + 2.2 * a, rebondir(e.z, 2.2, a)]; }
         if (r.type === "poteau" || r.type === "barre") return [e.x + (r.type === "poteau" ? -Math.sign(e.x) * 2.2 : v.x * 0.2) * a, -v.y * 0.35 * a, rebondir(e.z, r.type === "barre" ? 2.5 : v.z * 0.3, a)];
         if (a > 0.45) return null;
@@ -7762,7 +7815,7 @@
         if (ph === "elan") { const k = Math.min(3, Math.floor(s.tp / RHB.pas)); if (k !== vuPas) { if (k > 0) { vib("tic"); nuage(PX(J.x, J.y), PY(J.y), 2); } vuPas = k; } }
         zVu = ph === "air" ? J.z : Math.max(0, zVu - 3.2 * dt);
         joie = Math.max(0, joie - dt);
-        vitG = Math.abs(s.gk.x - gxVu) / Math.max(dt, 1e-3) * 0.05 + vitG * 0.8; gxVu = s.gk.x; pasG += Math.min(1, vitG * 30) * dt * 16;
+        vitG = Math.abs(s.gk.x - gxVu) / Math.max(dt, 1e-3) * 0.05 + vitG * 0.8; gxVu = s.gk.x; pasG += Math.abs(s.gk.v || 0) * dt * 14;   // un pas chassé tous les 45 cm environ
         const choc = !calme && tv - secousse < 0.25 ? (0.25 - (tv - secousse)) / 0.25 : 0;
         ctx.save(); if (choc) ctx.translate(Math.sin(tv * 90) * 2 * choc, Math.cos(tv * 75) * 2 * choc);
         ctx.drawImage(fond, 0, 0, W, HB_H);
@@ -7853,7 +7906,7 @@
           }
           // Les annonces.
           if (!clos) {
-            const OR = "rgba(236,213,103,.96)", BLANC = "rgba(255,251,242,.96)", YA = 112;
+            const OR = "rgba(236,213,103,.96)", BLANC = "rgba(255,251,242,.96)", YA = 68, YV = 450;   // annonces en haut (sur le public) avant le tir ; verdict en bas, sous le tireur
             if (ph === "passe" && sept) { pastille("Faute du mur : jet de 7 mètres !", 180, YA, 13.5, OR, N, calme ? 1 : 1 + Math.max(0, 0.15 - s.tp) * 1.6); if (premierSept) pastille(tactile ? "Touchez, visez, relâchez en 3 s" : "Espace, flèches, relâchez en 3 s", 180, YA + 22, 10, BLANC, N); }
             else if ((ph === "passe" || ph === "elan") && s.gk.sorti && sortiesVues <= 3) pastille("Gardien sorti de sa ligne : tentez le lob !", 180, YA, 11, "rgba(185,166,240,.96)", N);
             else if ((ph === "passe" || ph === "elan") && s.gk.garde === "haute" && gardesVues <= 3) pastille("Garde haute : tirez bas ou à rebond !", 180, YA, 11, "rgba(62,155,118,.96)", C);
@@ -7863,10 +7916,10 @@
             else if (ph === "verdict" && r) {
               const k = calme ? 1 : 1 + Math.max(0, 0.18 - s.tp) * 1.6;
               if (r.type === "but") {
-                pastille((r.genre === "lob" ? "Lob ! " : r.genre === "rebond" ? "Rebond ! " : r.lucarne ? "Lucarne ! " : "But ! ") + "+" + s.gain, 180, YA, 17, G, C, k);
+                pastille((r.genre === "lob" ? "Lob ! " : r.genre === "rebond" ? "Rebond ! " : r.lucarne ? "Lucarne ! " : "But ! ") + "+" + s.gain, 180, YV, 17, G, C, k);
                 const mots = []; if (r.lucarne && r.genre !== "force") mots.push("lucarne"); if (r.feinte) mots.push("feinte"); mots.push(Math.round(r.v * 3.6) + " km/h"); if (s.serie > 1) mots.push("série ×" + s.serie); if (mots.length === 1) mots.unshift("lot libéré");
-                pastille(mots.join(" · "), 180, YA + 23, 10, BLANC, N);
-              } else pastille(VERDICTS[r.type][0], 180, YA, 16, R, C, k);
+                pastille(mots.join(" · "), 180, YV + 23, 10, BLANC, N);
+              } else pastille(VERDICTS[r.type][0], 180, YV, 16, R, C, k);
             }
           }
           // Les confettis d'une lucarne, d'un lob ou d'une série : une pluie de gélules.
