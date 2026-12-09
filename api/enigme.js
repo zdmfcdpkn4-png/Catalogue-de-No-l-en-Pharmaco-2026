@@ -329,7 +329,9 @@ const tirerBlind = X => {
 // Une question dont le chrono est passé sans réponse est scellée vide.
 const echoirBlind = (X, bt, maintenant) => { const c = bt.r[bt.r.length - 1]; if (c && c.c === undefined && (maintenant - c.d) / 1000 > dureeBlind(X, X.airs[bt.t[bt.r.length - 1]]) + GRACE) { c.c = -1; c.v = maintenant; } };
 const justesBlind = bt => bt.r.filter((r, i) => r.c >= 0 && bt.o[i][r.c] === bt.t[i]).length;
-const pointsBlind = (B, j, jour) => { const X = blindDe(B); return X && j && j.bt && etatDe(X.n, jour) === 'close' ? justesBlind(j.bt) * (X.pts || 2) : 0; };
+// Points au classement (décisions du pharmacien, 9 décembre) : dès que la série du joueur est finie (ses airs tous scellés), par
+// exception à la règle des points à la clôture ; une série inachevée compte ses airs joués à la clôture.
+const pointsBlind = (B, j, jour) => { const X = blindDe(B); return X && j && j.bt && (etatDe(X.n, jour) === 'close' || j.bt.r.filter(r => r.c !== undefined).length >= nbBlind(X)) ? justesBlind(j.bt) * (X.pts || 2) : 0; };
 function vueBlind(B, j, jour, maintenant) {
   const X = blindDe(B), e = etatDe(X.n, jour), nb = nbBlind(X), o = { etat: e, jour: X.n, ferme: dateDe(finDe(X.n)), nb, i: 0, fini: false };
   const bt = j && j.bt ? JSON.parse(JSON.stringify(j.bt)) : null;
@@ -339,7 +341,7 @@ function vueBlind(B, j, jour, maintenant) {
   const k = bt.r.length - 1, c = bt.r[k];
   if (e === 'ouverte' && c && c.c === undefined) { const a = X.airs[bt.t[k]], d = dureeBlind(X, a); o.q = { k: k + 1, notes: a.n, tempo: a.bpm || 100, options: bt.o[k].map(i => X.airs[i].t), duree: d, reste: Math.max(0, Math.round((d - (maintenant - c.d) / 1000) * 10) / 10) }; }
   // Verdict immédiat (décision du pharmacien, 9 décembre) : chaque air scellé rend aussitôt son titre et la justesse de la réponse ;
-  // les points ne rejoignent le classement qu'à la clôture (pointsBlind), comme pour les casse-tête.
+  // les points rejoignent le classement à la fin de la série (pointsBlind).
   const P = X.pts || 2, faits = bt.r.map((r, i) => [r, i]).filter(x => x[0].c !== undefined);
   o.max = nb * P; o.bonnes = justesBlind(bt); o.pts = o.bonnes * P;
   o.detail = faits.map(([r, i]) => { const juste = r.c >= 0 && bt.o[i][r.c] === bt.t[i]; return { titre: X.airs[bt.t[i]].t, choix: r.c >= 0 ? X.airs[bt.o[i][r.c]].t : null, juste, pts: juste ? P : 0 }; });
