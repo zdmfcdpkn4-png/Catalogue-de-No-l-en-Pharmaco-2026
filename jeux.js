@@ -6291,11 +6291,13 @@
     //  la deuxième, jusqu'à seriemax) ; sursis : temps laissé à l'essai en cours quand le chrono de la manche tombe.
     // Les manches (demande du pharmacien, 9 décembre) : une par mouvement, un tiers de la durée chacune. Chacune s'ouvre sur une fiche, chrono
     //  en pause : il part au premier appui du joueur (pas avant ficheMin, pour ne pas la passer par mégarde ; d'office après ficheMax).
+    //  barres : une manche est une série de trois barres du même mouvement (même demande : ne pas changer de geste à chaque barre) ;
+    //  elle s'arrête plus tôt si son chrono tombe.
     const RHA = { g: 9.81, ralenti: 0.8, marge: 1.42, vmax: 1.7, tol: 0.03, tient0: 0.95, tient1: 1.25, tientMin: 0.22, lent: 0.75, repit: 1.4, descente: 1.25, pose: 1.7, rebond: 0.08,
       periode0: 1.5, periode1: 1.0, cible: 0.75, large: 0.42, elan: 0.14, usure: 0.08, effort: 0.09, effortRep: 0.012, repos: 0.012, fen: 0.28,
       w0: 0.3, w1: 2.8, main: 3.3, frein: 1.3, lasse: 0.1, houle0: 0.1, houle1: 1, houleF: 0.35, coup0: 0.1, coup1: 0.45, xok: 0.3, vok: 0.9,
-      ficheMin: 0.7, ficheMax: 15, entree: 1.0, bon: 1.3, rate: 1.25, ajouts: [1, 2, 3, 5], blancs: [0.8, 0.75, 0.7], prime: 0.5, parfait: 10, suitemax: 5, serie: 0.06, seriemax: 5, sursis: 9, plafond: 3200,
-      seuils: [40, 110, 210, 340, 500, 720, 980, 1300, 1700, 2200] };
+      barres: 3, ficheMin: 0.7, ficheMax: 15, entree: 1.0, bon: 1.3, rate: 1.25, ajouts: [1, 2, 3, 5], blancs: [0.8, 0.75, 0.7], prime: 0.5, parfait: 10, suitemax: 5, serie: 0.06, seriemax: 5, sursis: 9, plafond: 2100,
+      seuils: [40, 100, 180, 280, 400, 540, 720, 950, 1250, 1650] };
     // Les trois mouvements du total, toujours dans cet ordre, chacun avec sa barre et son record.
     //  reps : répétitions à enchaîner pour valider la barre ; bas, haut : course de la barre (m) ; par : la parallèle du squat (la flexion
     //  doit passer dessous), fond : sa butée basse ; depart, plein, pas, allege : première barre, barre pleine, plus petit ajout, kg retirés
@@ -6311,7 +6313,7 @@
     const creerHalterophilie = graine => {
       let a = graine || 20261208;
       const h = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-      return { t: 0, acc: 0, h, phase: "fiche", tp: 0, tm: 0, pause: 0, mv: 0, charges: HA_MV.map(m => m.depart), manques: [0, 0, 0], records: [0, 0, 0], charge: HA_MV[0].depart, essai: 1, fat: 0, jauge: 0, elan: 0,
+      return { t: 0, acc: 0, h, phase: "fiche", tp: 0, tm: 0, pause: 0, faites: 0, mv: 0, charges: HA_MV.map(m => m.depart), manques: [0, 0, 0], records: [0, 0, 0], charge: HA_MV[0].depart, essai: 1, fat: 0, jauge: 0, elan: 0,
         y: HA_MV[0].bas, v: 0, tient: false, temps: "", ts: 0, rep: 0, qs: [], relance: 1, tdore: null, tfond: 0, dernierQ: 0, repT: -9,
         passage: 0, sous: 0, x: 0, vx: 0, cmd: 0, sens: 1, ph: [0, 0, 0], tenu: 0, ecart: 0, ecartT: 0, equilibre: 0, voyants: null, gain: 0, ajout: 0, motif: "", msgT: -9,
         chocs: 0, serie: 0, suite: 0, serieMax: 0, suiteMax: 0, primeSerie: 0, primeParfait: 0, points: 0, valides: 0, tentes: 0, parfaits: 0, journal: [], fini: false };
@@ -6350,7 +6352,7 @@
     const finManche = s => {
       if (s.mv >= HA_MV.length - 1) { s.fini = true; return; }
       s.mv++; s.charge = s.charges[s.mv]; const n = HA_MV[s.mv];
-      s.phase = "fiche"; s.tp = 0; s.tm = 0; s.temps = ""; s.tient = false; s.y = n.id === "squat" ? n.haut : n.bas; s.v = 0; s.x = 0; s.cmd = 0; s.voyants = null;
+      s.phase = "fiche"; s.tp = 0; s.tm = 0; s.faites = 0; s.temps = ""; s.tient = false; s.y = n.id === "squat" ? n.haut : n.bas; s.v = 0; s.x = 0; s.cmd = 0; s.voyants = null;
     };
     const manquer = (s, motif) => {
       const m = HA_MV[s.mv];
@@ -6472,7 +6474,7 @@
         s.x *= 1 - Math.min(1, 6 * dt); s.vx = 0;
         if (s.tp >= (ph === "bon" ? RHA.bon : RHA.rate)) {
           s.charges[s.mv] += s.ajout; s.essai++; s.charge = s.charges[s.mv];
-          if (s.tm >= dm) { finManche(s); return; }
+          if (++s.faites >= RHA.barres || s.tm >= dm) { finManche(s); return; }
           s.phase = "entree"; s.tp = 0; s.y = m.id === "squat" ? m.haut : m.bas; s.v = 0; s.x = 0;
         }
       }
@@ -6682,7 +6684,7 @@
       function tableau() {
         const m = mouvementHalt(s);
         trait(ctx, 2.4); ctx.fillStyle = NUIT; ctx.beginPath(); ctx.roundRect(72, 64, 216, 52, 9); ctx.fill(); ctx.stroke();
-        texte(ctx, m.court + " ×" + m.reps + " · " + Math.max(0, Math.ceil(mancheHalt(duree) - s.tm)) + " s", 82, 77, 7.6, "rgba(255,251,242,.8)", "left");
+        texte(ctx, m.court + " ×" + m.reps + " · barre " + Math.min(RHA.barres, s.faites + 1) + "/" + RHA.barres + " · " + Math.max(0, Math.ceil(mancheHalt(duree) - s.tm)) + " s", 80, 77, 6.9, "rgba(255,251,242,.8)", "left");
         texte(ctx, String(s.charge).replace(".", ",") + " kg", 82, 98, 23, Y, "left");
         const ph = s.phase, v = s.voyants, NOMS = ["DOSE", "GESTE", "SCELLÉ"];
         for (let i = 0; i < 3; i++) {
@@ -6770,7 +6772,7 @@
         ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(22, 150, 316, 46, [16, 16, 0, 0]); ctx.fill();
         texte(ctx, "MANCHE " + (s.mv + 1) + " SUR " + HA_MV.length, 180, 163, 9, Y);
         texte(ctx, m.nom, 180, 181, 17, C);
-        texte(ctx, (m.reps > 1 ? m.reps + " répétitions par barre" : "1 répétition par barre") + " · " + Math.round(mancheHalt(duree)) + " s de chrono", 180, 211, 10.6, N);
+        texte(ctx, RHA.barres + " barres de suite · " + (m.reps > 1 ? m.reps + " répétitions par barre" : "1 répétition par barre") + " · " + Math.round(mancheHalt(duree)) + " s", 180, 211, 10.6, N);
         const X = u => gx + u * gl, Yh = h => yb - h * (yb - yh);
         // Le trait doré, la course de la barre, les points où relâcher.
         texte(ctx, "BARRE", 40, (yh + yb) / 2, 7.2, "rgba(38,7,109,.6)"); texte(ctx, "DOIGT", 40, yd + 7, 7.2, "rgba(38,7,109,.6)");
@@ -6864,7 +6866,7 @@
           else if (ph === "geste" && s.rep > 0 && s.t - s.repT < 0.6 && s.temps !== "montee") pastille("Répétition " + s.rep + " sur " + m.reps, 134, 13, BLANC, N);
           else if (ph === "bon") pastille(s.voyants.every(Boolean) ? "Parfait ! +" + s.gain : "Bon ! +" + s.gain, 134, 16.5, G, C, calme ? 1 : 1 + Math.max(0, 0.18 - s.tp) * 1.6);
           else if (ph === "rate" && s.tp < 1.1) pastille("Essai refusé", 134, 16, R, C);
-          else if (ph === "maintien" && s.tm >= mancheHalt(duree)) pastille(s.mv < HA_MV.length - 1 ? "Dernière barre de la manche !" : "Dernière barre : tenez bon !", 134, 12.5, BLANC, N);
+          else if (ph === "maintien" && s.tm >= mancheHalt(duree)) pastille(s.mv < HA_MV.length - 1 ? "Chrono tombé : dernière barre de la manche !" : "Chrono tombé : dernière barre !", 134, 12.5, BLANC, N);
         }
         // Les confettis d'un mouvement parfait ou d'une belle série.
         for (let i = confs.length - 1; i >= 0; i--) { const q = confs[i]; q.t += dt; if (q.t > q.vie) { confs.splice(i, 1); continue; } q.vy += 60 * dt; q.x += (q.vx + Math.sin(q.t * 6 + q.a) * 22) * dt; q.y += q.vy * dt; ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.a + q.t * 7); ctx.globalAlpha = Math.min(1, (q.vie - q.t) * 3); ctx.fillStyle = q.c; ctx.fillRect(-3, -1.6, 6, 3.2); ctx.restore(); }
