@@ -7123,10 +7123,10 @@
     // L'étape (tracé nerveux, demande du pharmacien, 9 décembre) : [longueur (m), pente (%), sommet à la fin du tronçon, sa prime, son genre].
     // Genres : "site" (une ville à livrer : le coureur part de La Roche-sur-Yon, son sac de préparations sur le dos, et y revient), "service"
     // (oncologie, hématologie), sinon un clin d'œil de pharmacotechnie. Les pentes se raccordent sur VE_LISSE mètres de part et d'autre.
-    const VE_ETAPE = [[24, 0], [20, 4], [20, 8], [25, 5, "Côte de la Pesée", 30], [30, -7], [20, 2], [16, -4], [24, 9, "Montaigu", 40, "site"],
-      [30, -8], [16, 3], [16, -3], [20, 10, "Col du Dosage", 40], [34, -9], [18, 7], [16, -5], [22, 10, "Luçon", 50, "site"],
-      [26, -8], [16, 4], [16, -4], [18, 9], [18, 12, "Col de l'Hématologie", 50, "service"], [38, -10], [16, 2], [16, 8], [16, -6], [20, 11, "Challans", 60, "site"],
-      [24, -8], [16, 6], [16, -5], [16, 9], [18, 13, "Col de l'Oncologie", 60, "service"], [34, -10], [16, 3], [16, -6], [22, 12, "Fontenay-le-Comte", 70, "site"],
+    const VE_ETAPE = [[24, 0], [20, 4], [20, 8], [25, 5, "Côte de la Pesée", 30], [30, -7], [20, 2], [16, -4], [24, 9, "Mont Aigu", 40, "site"],
+      [30, -8], [16, 3], [16, -3], [20, 10, "Col du Dosage", 40], [34, -9], [18, 7], [16, -5], [22, 10, "Mont-Luçon", 50, "site"],
+      [26, -8], [16, 4], [16, -4], [18, 9], [18, 12, "Col de l'Hématologie", 50, "service"], [38, -10], [16, 2], [16, 8], [16, -6], [20, 11, "Mont Challans", 60, "site"],
+      [24, -8], [16, 6], [16, -5], [16, 9], [18, 13, "Col de l'Oncologie", 60, "service"], [34, -10], [16, 3], [16, -6], [22, 12, "Fontenay-le-Mont", 70, "site"],
       [30, -9], [16, 0], [24, 12, "La Roche-sur-Yon", 100, "site"], [30, -9], [16, 7], [16, -4], [20, 14, "Mur du Scellé", 80],
       [35, -8], [16, 5], [30, 15, "Mur de la Libération", 120], [60, -8], [600, 2]];
     const VE_TR = (() => { let x = 0; return VE_ETAPE.map(e => { const k = { x0: x, x1: x + e[0], p: e[1] / 100, nom: e[2] || "", pts: e[3] || 0, genre: e[4] || "" }; x += e[0]; return k; }); })();
@@ -7235,7 +7235,7 @@
     const velo = (el, opt) => {
       const duree = opt.duree || 90, { cv, ctx, liberer } = monter(el, VE_H);
       cv.style.touchAction = "none";
-      cv.setAttribute("aria-label", "L'échappée du préparatoire. Une étape de montagne à vélo, vue de profil. Appuyez et tenez (doigt, clic ou Espace) pour pédaler ; glissez vers le haut pour passer une vitesse plus dure, vers le bas pour une vitesse plus facile (ou flèches haut et bas, ou la molette). Gardez l'aiguille du compte-tours dans le vert quand la pente change. Dans les vraies descentes, relâchez : le coureur se couche sur le vélo et refait sa réserve. Le coureur part de La Roche-sur-Yon, un sac isotherme de préparations sur le dos, et livre cinq sites : Montaigu, Luçon, Challans, Fontenay-le-Comte, puis retour à La Roche-sur-Yon. Doublez les collègues de l'échappée, franchissez les sommets et enchaînez les beaux gestes (vitesse passée au bon moment, sommet franchi dans le vert, collègue doublé après avoir pris sa roue, descente en position aérodynamique) pour faire grimper le combo.");
+      cv.setAttribute("aria-label", "L'échappée du préparatoire. Une étape de montagne à vélo, vue de profil. Appuyez et tenez (doigt, clic ou Espace) pour pédaler ; glissez vers le haut pour passer une vitesse plus dure, vers le bas pour une vitesse plus facile (ou flèches haut et bas, ou la molette). Gardez l'aiguille du compte-tours dans le vert quand la pente change. Dans les vraies descentes, relâchez : le coureur se couche sur le vélo et refait sa réserve. Le coureur part de La Roche-sur-Yon, un sac isotherme de préparations sur le dos, et livre cinq sites : Mont Aigu, Mont-Luçon, Mont Challans, Fontenay-le-Mont, puis retour à La Roche-sur-Yon. Doublez les collègues de l'échappée, franchissez les sommets et enchaînez les beaux gestes (vitesse passée au bon moment, sommet franchi dans le vert, collègue doublé après avoir pris sa roue, descente en position aérodynamique) pour faire grimper le combo.");
       const s = creerVelo(), mm = q => typeof matchMedia === "function" && matchMedia(q).matches;
       const tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)");
       if (typeof opt.espion === "function") opt.espion(s);                                         // pour le banc d'essai seulement
