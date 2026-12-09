@@ -145,6 +145,8 @@
 @media(min-width:861px){.pm.pm-haut{position:absolute;z-index:2;top:30px;right:22px;margin:0}}
 /* Ordinateur, joueur avec sa fiche (.pm-avec) : les deux étiquettes tiennent à gauche de « Déconnexion », sans allonger le bloc. */
 @media(min-width:861px){.pm.pm-haut.pm-avec{display:grid;grid-template-columns:1fr auto;justify-items:end;align-items:end;column-gap:8px}.pm-haut.pm-avec>a{grid-column:1/-1}.pm-haut.pm-avec .pm-qui{grid-column:2;grid-row:2;margin:4px 0 0}.pm-haut.pm-avec .pm-out{grid-column:1;grid-row:2;flex-wrap:nowrap;margin:0 0 1px}.pm-haut.pm-avec .pm-tdb-l{grid-column:1/-1}}
+/* La poche surprise, centrée dans l'en-tête, ne remonte jamais sous le pseudo et ses étiquettes quand la citation du jour est courte (9 décembre). */
+@media(min-width:861px){.hero:has(.pm-haut.pm-avec) .bagzone{margin-top:112px}}
 @media(min-width:861px) and (max-width:1100px){.pm:not(.pm-haut) .pm-d{width:68px;height:68px}.pm:not(.pm-haut) b{padding:2px 3px;font-size:.62rem;white-space:normal;hyphens:manual}.pm:not(.pm-haut) small,.pm:not(.pm-haut) .pm-s i{display:none}.pm:not(.pm-haut) .pm-s{max-width:70px;padding:2px 4px 3px;font-size:.54rem}}
 @media(min-width:1101px) and (max-width:1279px){.pm:not(.pm-haut) b{padding:2px 4px;font-size:.84rem}.pm:not(.pm-haut) small{font-size:.58rem}}
 .pm a[hidden]{display:none}
