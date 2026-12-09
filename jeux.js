@@ -7330,8 +7330,8 @@
       const s = creerHandball(opt.graine || 1 + Math.floor(Math.random() * 2e9)), mm = q => typeof matchMedia === "function" && matchMedia(q).matches;
       const tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)");
       if (typeof opt.espion === "function") opt.espion(s);                                         // pour le banc d'essai seulement
-      let fond = null, foule = null, ruban = null, motif = null;
-      const logo = new Image(); logo.onload = () => { fond = null; ruban = null; }; logo.src = opt.logo || api._logo;
+      let fond = null, cage = null, foule = null, ruban = null, motif = null;
+      const logo = new Image(); logo.onload = () => { fond = null; ruban = null; cage = null; }; logo.src = opt.logo || api._logo;
       const NUIT = "#0D0228", PEAU = "#F3D2B3", GAIN = 0.027;                                        // GAIN : mètres de viseur par pixel de glissé
       // La salle est vue de derrière le tireur et de haut : le but en haut de l'écran, le terrain qui descend vers nous.
       // E : pixels par mètre à la distance y du but ; PY : hauteur à l'écran du sol ; KZ : part des hauteurs qu'on voit sous cet angle.
@@ -7416,7 +7416,7 @@
         }
         return c;
       }
-      // Le fond fixe, peint une fois pour toutes sur un calque : mur du fond, terrain (zone, lignes, reflets des projecteurs) et cage.
+      // Le fond fixe, peint une fois pour toutes sur un calque : mur du fond, terrain (zone, lignes, reflets des projecteurs). La cage a le sien.
       function peindreFond() {
         const [c, g] = calque(W, HB_H), h = suite(2026);
         let d = g.createLinearGradient(0, 36, 0, 92); d.addColorStop(0, NUIT); d.addColorStop(1, "#2B1470"); g.fillStyle = d; g.fillRect(0, 0, W, 92);
@@ -7437,6 +7437,12 @@
         g.beginPath(); g.moveTo(PX(-0.5, 7), PY(7)); g.lineTo(PX(0.5, 7), PY(7)); g.moveTo(PX(-0.12, 4), PY(4)); g.lineTo(PX(0.12, 4), PY(4)); g.stroke();
         d = g.createLinearGradient(0, 430, 0, HB_H); d.addColorStop(0, "rgba(13,2,40,0)"); d.addColorStop(1, "rgba(13,2,40,.3)"); g.fillStyle = d; g.fillRect(0, 430, W, HB_H - 430);
         d = g.createLinearGradient(0, YM, 0, YM + 26); d.addColorStop(0, "rgba(13,2,40,.35)"); d.addColorStop(1, "rgba(13,2,40,0)"); g.fillStyle = d; g.fillRect(0, YM, W, 26);   // l'ombre du pied des panneaux
+        return c;
+      }
+      // La cage, sur son propre calque transparent : dessinée après les panneaux et le tableau de score, elle passe devant eux.
+      function peindreCage() {
+        const [c, g] = calque(W, HB_H);
+        let d;
         // La cage : l'ombre au sol, le filet (fond, toit, côtés), puis les poteaux et la barre, ronds et rayés.
         const q = (x, y, z) => [PX(x, y), PZ(y, z)], A = q(-HB_L, 0, 0), Bq = q(HB_L, 0, 0), Ah = q(-HB_L, 0, HB_HT), Bh = q(HB_L, 0, HB_HT), Af = q(-HB_L, -1, 0), Bf = q(HB_L, -1, 0), Afh = q(-HB_L, -0.5, HB_HT), Bfh = q(HB_L, -0.5, HB_HT);
         g.fillStyle = "rgba(13,2,40,.22)"; g.beginPath(); for (const p of [A, Bq, q(HB_L + 0.25, 0.35, 0), q(-HB_L + 0.25, 0.35, 0)]) g.lineTo(p[0], p[1]); g.closePath(); g.fill();
@@ -7794,7 +7800,7 @@
       const ecranVise = (x, c) => c < 0 ? [PX(x, borne(-c * RHB.rebY, RHB.rebMin, RHB.rebMax)), PY(borne(-c * RHB.rebY, RHB.rebMin, RHB.rebMax))] : [PX(x, 0), PZ(0, c)];
       function dessiner(dt) {
         tv += dt;
-        if (!fond) fond = peindreFond(); if (!foule) foule = peindreFoule(); if (!ruban) ruban = peindreRuban();
+        if (!fond) fond = peindreFond(); if (!cage) cage = peindreCage(); if (!foule) foule = peindreFoule(); if (!ruban) ruban = peindreRuban();
         if (!motif) { const t = document.createElement("canvas"); t.width = t.height = 12; const g = t.getContext("2d"); g.fillStyle = "rgba(13,2,40,.6)"; g.fillRect(0, 0, 12, 12); g.strokeStyle = "rgba(236,119,57,.85)"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-3, 15); g.lineTo(15, -3); g.moveTo(-3, 3); g.lineTo(3, -3); g.moveTo(9, 15); g.lineTo(15, 9); g.stroke(); motif = ctx.createPattern(t, "repeat"); }
         const ph = s.phase, J = s.tireur, r = s.res, sept = s.type === "sept";
         // Ce qui vient de se passer : vibrations, poussière, confettis, public.
@@ -7833,6 +7839,7 @@
         if (or && !calme && Math.floor(tv * 6) % 2) { ctx.fillStyle = "rgba(236,213,103,.18)"; ctx.fillRect(0, 92, W, HP); }
         ctx.fillStyle = "rgba(255,255,255,.08)"; ctx.fillRect(0, 92, W, 1.2);
         tableauScore();
+        ctx.drawImage(cage, 0, 0, W, HB_H);                                                          // la cage, devant les panneaux et le tableau
         if (ph !== "fiche") {
           // Les appuis de l'élan, marqués au sol : le troisième, doré, est celui du saut.
           if (!sept && (ph === "passe" || ph === "elan")) for (let i = 1; i <= 3; i++) {
