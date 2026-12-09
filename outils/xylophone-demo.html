@@ -66,7 +66,7 @@ window.__fins = [];
 function monter() {
   if (x) x.demonter();
   const r = P.get("relectures");
-  x = window.__x = PharmacoXylophone.monter(scene, { notes: AIRS[nom], timbre, tempo: Number(tempo.value), relectures: r === null ? undefined : Number(r),
+  x = window.__x = PharmacoXylophone.monter(scene, { notes: AIRS[nom], timbre, ambiance: P.get("ambiance") || undefined, tempo: Number(tempo.value), relectures: r === null ? undefined : Number(r),
     onFin: e => { window.__fins.push(e); journal.textContent = "Fin de la lecture " + e.lecture + ", réécoutes restantes : " + e.restantes; } });
   choix.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.textContent === nom)));
   document.querySelectorAll("#timbres button").forEach(b => b.setAttribute("aria-pressed", String(b.textContent === timbre)));

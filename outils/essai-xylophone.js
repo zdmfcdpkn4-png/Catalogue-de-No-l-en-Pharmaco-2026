@@ -164,13 +164,29 @@ const wav = (f32, sr) => {
   await fin(page, 1); ok((await page.evaluate(() => window.__lames.length)) === 8 && errs.length === 0, 'mouvement réduit : huit lames éclairées, aucune erreur');
   await ctx.close();
 
+  /* ---------- Ambiance de soirée ---------- */
+  ({ ctx, page, errs } = await ouvrir(TEL, 'tempo=200'));
+  const so = await page.evaluate(() => { const sc = document.querySelector('.xy-sc'), pj = Array.from(document.querySelectorAll('.xy-pj')); return { sc: Boolean(sc), cache: sc && sc.getAttribute('aria-hidden'), dans: Boolean(sc && sc.querySelector('.xy-inst')), pj: pj.length, lp: document.querySelectorAll('.xy-lp').length, anim: pj.map(e => getComputedStyle(e).animationName).join(), clic: pj.map(e => getComputedStyle(e).pointerEvents).join() }; });
+  ok(so.sc && so.cache === 'true' && so.dans && so.pj === 3 && so.lp === 3 && so.anim === 'xy-pj,xy-pj,xy-pj' && so.clic === 'none,none,none', 'ambiance de soirée par défaut : scène masquée aux lecteurs d\'écran, trois projecteurs qui balaient, sans prise sur les touchers');
+  await page.click('.xy-btn'); await page.waitForTimeout(500);
+  ok(await page.evaluate(() => document.querySelector('.xy').classList.contains('joue') && document.querySelector('.xy-sc').classList.contains('pop')) && errs.length === 0, 'pendant l\'air : projecteurs renforcés, la scène s\'éclaire à chaque frappe, aucune erreur');
+  await page.locator('.xy').screenshot({ path: path.join(dossier, 'ambiance-soiree.png') });
+  await ctx.close();
+  ({ ctx, page, errs } = await ouvrir(TEL, 'tempo=200&ambiance=non'));
+  await page.click('.xy-btn'); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => !document.querySelector('.xy-sc') && !document.querySelector('.xy-pj') && Boolean(document.querySelector('.xy > .xy-inst')) && window.__lames.length > 0) && errs.length === 0, 'ambiance « non » : l\'instrument seul, lecture inchangée');
+  await ctx.close();
+  ({ ctx, page, errs } = await ouvrir(Object.assign({}, TEL, { reducedMotion: 'reduce' }), 'tempo=200'));
+  ok(await page.evaluate(() => Array.from(document.querySelectorAll('.xy-pj')).every(e => getComputedStyle(e).animationName === 'none') && getComputedStyle(document.querySelector('.xy-sc'), '::after').animationName === 'none'), 'ambiance en mouvement réduit : projecteurs et lumières fixes');
+  await ctx.close();
+
   /* ---------- 320 px de large ---------- */
   ({ ctx, page, errs } = await ouvrir({ viewport: { width: 320, height: 568 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, 'tempo=200&air=Ritournelle'));
   await page.evaluate(() => { document.querySelector('h1').remove(); document.querySelectorAll('.choix').forEach(e => e.remove()); document.querySelector('label').remove(); });
   await page.click('.xy-btn'); await page.waitForTimeout(600);
   const g = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), x = r('.xy'), o = Array.from(document.querySelectorAll('.eg-opt')).map(e => e.getBoundingClientRect()), l = Array.from(document.querySelectorAll('.xy-l')).map(e => e.getBoundingClientRect()); return { sw: document.documentElement.scrollWidth, xl: x.left, xr: x.right, xh: x.height, bas: Math.max.apply(null, o.map(e => e.bottom)), lmin: Math.min.apply(null, l.map(e => e.width)), ldr: l[7].right, bh: r('.xy-btn').height }; });
   ok(g.sw <= 320 && g.xl >= 0 && g.xr <= 320 && g.ldr <= g.xr, '320 px : pas de débordement horizontal');
-  ok(g.xh <= 230 && g.bas <= 568, '320 x 568 : xylophone de ' + Math.round(g.xh) + ' px de haut, les quatre propositions restent à l\'écran (bas à ' + Math.round(g.bas) + ' px)');
+  ok(g.xh <= 265 && g.bas <= 568, '320 x 568 : xylophone de ' + Math.round(g.xh) + ' px de haut, les quatre propositions restent à l\'écran (bas à ' + Math.round(g.bas) + ' px)');
   ok(g.lmin >= 20 && g.bh >= 44, '320 px : lames lisibles (' + g.lmin.toFixed(0) + ' px), bouton de 44 px au moins');
   await page.screenshot({ path: path.join(dossier, 'telephone-320.png') });
   ok(errs.length === 0, '320 px : aucune erreur de page');

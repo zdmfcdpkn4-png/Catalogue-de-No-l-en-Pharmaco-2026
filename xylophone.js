@@ -36,6 +36,9 @@
                    oct  true : note doublée à l'octave supérieure ;
                    gl   hauteur MIDI de départ d'un glissando qui court sur les lames et arrive sur la note.
                  Exemple : [[72, 2, { tr: true }], [84, 1, { gl: 72, n: 1.3 }], [79, 1, { oct: true, n: 0.6 }]].
+     ambiance    "soiree" (par défaut) : l'instrument est posé sur une scène sombre, sous trois projecteurs qui
+                 balaient et des lumières de fête ; false ou "non" : l'instrument seul, sur le fond de la page.
+                 Décor seul, fixe en mouvement réduit.
      timbre      "xylophone" (par défaut), "marimba", "vibraphone", "celesta" ou "glockenspiel" ; un nom inconnu vaut
                  "xylophone". Les notes sont jouées à la hauteur écrite, sans transposition : écrire un glockenspiel
                  ou un célesta dans l'aigu (72 à 108), un marimba plutôt dans le grave et le médium (48 à 84).
@@ -269,6 +272,23 @@ box-shadow:0 7px 0 #5a2a11,0 8px 0 #2b1207,0 15px 9px rgba(38,7,109,.38),inset 0
 .xy.t-glockenspiel .xy-pl,.xy.t-celesta .xy-pl{top:20px}
 .xy.t-glockenspiel .xy-m i,.xy.t-celesta .xy-m i{width:14px;height:14px;left:-7px;top:-8px;background:radial-gradient(circle at 34% 30%,#fff,#d9dde6 40%,#8e94a6 75%,#5a5f72)}
 .xy.t-glockenspiel .xy-m i::before,.xy.t-celesta .xy-m i::before{left:8px;bottom:8px}
+.xy-sc{position:relative;overflow:hidden;isolation:isolate;max-width:560px;margin:0 auto;padding:30px 8px 12px;border-radius:16px;border:2.5px solid var(--line,#26076D);background:linear-gradient(180deg,#0b0222 0 7px,rgba(11,2,34,0) 7px),radial-gradient(95% 75% at 50% 100%,#4b219f 0,#26076D 46%,#10032f 100%)}
+.xy-sc::before{content:"";position:absolute;z-index:0;left:6%;right:6%;bottom:2px;height:54px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,226,150,.55),rgba(255,226,150,0));opacity:.6;transition:opacity .5s}
+.xy-sc::after{content:"";position:absolute;z-index:0;inset:0;background:radial-gradient(circle at 9% 30%,rgba(255,122,200,.7) 0 2.5px,rgba(255,122,200,0) 5px),radial-gradient(circle at 24% 16%,rgba(235,213,107,.8) 0 2px,rgba(235,213,107,0) 4.5px),radial-gradient(circle at 41% 27%,rgba(120,220,255,.65) 0 2px,rgba(120,220,255,0) 5px),radial-gradient(circle at 60% 14%,rgba(255,150,90,.75) 0 2.5px,rgba(255,150,90,0) 5px),radial-gradient(circle at 77% 29%,rgba(235,213,107,.75) 0 2px,rgba(235,213,107,0) 4.5px),radial-gradient(circle at 92% 18%,rgba(120,220,255,.7) 0 2.5px,rgba(120,220,255,0) 5px),radial-gradient(circle at 4% 72%,rgba(120,220,255,.45) 0 2px,rgba(120,220,255,0) 5px),radial-gradient(circle at 96% 66%,rgba(255,122,200,.5) 0 2px,rgba(255,122,200,0) 5px);animation:xy-sc-b 1.7s ease-in-out infinite alternate}
+.xy-sc .xy-inst{z-index:1}
+.xy-sc .xy-inst::after{background:radial-gradient(closest-side,rgba(5,0,25,.6),rgba(5,0,25,0))}
+.xy-pj{position:absolute;z-index:2;top:4px;width:46%;height:125%;pointer-events:none;mix-blend-mode:screen;transform-origin:50% 0;clip-path:polygon(47% 0,53% 0,100% 100%,0 100%);background:linear-gradient(180deg,rgba(var(--c),.8),rgba(var(--c),.2) 62%,rgba(var(--c),0));opacity:.5;transform:rotate(var(--a));transition:opacity .5s;animation:xy-pj var(--d) ease-in-out infinite alternate}
+.xy-pj.g{left:-8%;--c:255,214,110;--a:-4deg;--z:17deg;--d:4.6s}
+.xy-pj.d{right:-8%;--c:255,110,190;--a:4deg;--z:-17deg;--d:5.3s}
+.xy-pj.c{left:27%;--c:110,215,255;--a:-13deg;--z:13deg;--d:3.7s;clip-path:polygon(48% 0,52% 0,78% 100%,22% 100%);opacity:.32}
+.xy-lp{position:absolute;z-index:3;top:3px;width:24px;height:13px;margin-left:-12px;border-radius:3px 3px 9px 9px;background:linear-gradient(180deg,#2a2440,#0b0222);box-shadow:0 4px 9px 1px rgba(var(--c),.85),inset 0 -3px 0 rgba(var(--c),.95)}
+.xy-lp.g{left:15%;--c:255,214,110}.xy-lp.c{left:50%;--c:110,215,255}.xy-lp.d{left:85%;--c:255,110,190}
+.xy.joue .xy-pj{opacity:.85}.xy.joue .xy-pj.c{opacity:.6}.xy.joue .xy-sc::before{opacity:1}
+.xy-sc.pop::before{animation:xy-sc-p .3s ease-out}
+@keyframes xy-pj{to{transform:rotate(var(--z))}}
+@keyframes xy-sc-b{from{opacity:.35}to{opacity:1}}
+@keyframes xy-sc-p{0%{filter:brightness(1.9);transform:scale(1.08)}100%{filter:none;transform:none}}
+.xy.calme .xy-pj,.xy.calme .xy-sc::after,.xy.calme .xy-sc.pop::before{animation:none}
 .xy-bar{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 12px;margin-top:8px}
 .xy-btn{min-height:44px;margin:0;padding:8px 18px;font:800 .95rem/1.1 var(--display,"Bricolage Grotesque",system-ui,sans-serif);color:var(--on-surface,#26076D);background:#fff;border:2.5px solid var(--line,#26076D);border-radius:999px;box-shadow:3px 3px 0 var(--shadow,#26076D);cursor:pointer;touch-action:manipulation}
 .xy-btn:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 var(--shadow,#26076D)}
@@ -283,7 +303,7 @@ box-shadow:0 7px 0 #5a2a11,0 8px 0 #2b1207,0 15px 9px rgba(38,7,109,.38),inset 0
 @keyframes xy-fc{0%{filter:brightness(1.75) saturate(1.2);box-shadow:0 7px 0 #5a2a11,0 8px 0 #2b1207,0 15px 9px rgba(38,7,109,.38),0 0 16px 5px rgba(255,214,110,.95)}100%{filter:brightness(var(--b))}}
 .xy.calme .xy-btn.go{animation:none}
 .xy.calme .xy-btn:active:not(:disabled){transform:none}
-@media(prefers-reduced-motion:reduce){.xy-m{display:none}.xy-btn.go{animation:none}}
+@media(prefers-reduced-motion:reduce){.xy-m{display:none}.xy-btn.go,.xy-pj,.xy-sc::after,.xy-sc.pop::before{animation:none}}
 `;
   function styles() {
     if (document.getElementById("xy-css")) return;
@@ -303,7 +323,10 @@ box-shadow:0 7px 0 #5a2a11,0 8px 0 #2b1207,0 15px 9px rgba(38,7,109,.38),inset 0
 
     const racine = document.createElement("div");
     racine.className = "xy t-" + timbre; racine.setAttribute("role", "group"); racine.setAttribute("aria-label", "Xylophone : écoutez l'air");
-    let h = '<div class="xy-inst" aria-hidden="true"><div class="xy-pl">', tubes = "";
+    // Ambiance de soirée : une scène sombre, trois projecteurs qui balaient, des lumières autour de l'instrument.
+    const soiree = !(opt.ambiance === false || opt.ambiance === "non");
+    let h = (soiree ? '<div class="xy-sc" aria-hidden="true"><b class="xy-lp g"></b><b class="xy-lp c"></b><b class="xy-lp d"></b><i class="xy-pj g"></i><i class="xy-pj c"></i><i class="xy-pj d"></i>' : "")
+      + '<div class="xy-inst" aria-hidden="true"><div class="xy-pl">', tubes = "";
     for (let i = 0; i < LAMES; i++) {
       const haut = (100 - i * 38 / (LAMES - 1)).toFixed(1);
       // Chaque lame a son veinage et sa teinte : aucune planche de palissandre ne ressemble à sa voisine.
@@ -311,12 +334,12 @@ box-shadow:0 7px 0 #5a2a11,0 8px 0 #2b1207,0 15px 9px rgba(38,7,109,.38),inset 0
       tubes += '<i style="--h:' + haut + '"></i>';
     }
     h += '</div><div class="xy-tb">' + tubes + "</div>";
-    h += '<span class="xy-m"><i></i></span></div><div class="xy-bar"><button type="button" class="xy-btn"></button><span class="xy-etat" role="status" aria-live="polite"></span></div>'
+    h += '<span class="xy-m"><i></i></span></div>' + (soiree ? "</div>" : "") + '<div class="xy-bar"><button type="button" class="xy-btn"></button><span class="xy-etat" role="status" aria-live="polite"></span></div>'
       + '<p class="xy-aide">Aucun son ? Montez le volume et désactivez le mode silencieux.</p>';
     racine.innerHTML = h;
     el.appendChild(racine);
     const inst = racine.querySelector(".xy-inst"), lames = Array.from(racine.querySelectorAll(".xy-l")), mail = racine.querySelector(".xy-m");
-    const btn = racine.querySelector(".xy-btn"), etat = racine.querySelector(".xy-etat");
+    const btn = racine.querySelector(".xy-btn"), etat = racine.querySelector(".xy-etat"), scene = racine.querySelector(".xy-sc");
     try { mq = matchMedia("(prefers-reduced-motion: reduce)"); mq.addEventListener("change", majCalme); } catch (e) {}
     majCalme();
 
@@ -324,6 +347,7 @@ box-shadow:0 7px 0 #5a2a11,0 8px 0 #2b1207,0 15px 9px rgba(38,7,109,.38),inset 0
     function affiche() {
       const r = restantes();
       btn.classList.toggle("go", attente);
+      racine.classList.toggle("joue", Boolean(joue));
       if (!AC) { btn.hidden = true; etat.textContent = "Ce navigateur ne sait pas jouer le xylophone."; return; }
       if (attente) { btn.disabled = false; btn.textContent = "♪ Écouter"; etat.textContent = "Touchez « Écouter » pour lancer l'air."; return; }
       if (joue) { btn.disabled = true; btn.textContent = lectures > 1 ? "Réécoute en cours…" : "Écoute en cours…"; etat.textContent = lectures > 1 ? "Réécoutes restantes : " + r : ""; return; }
@@ -346,7 +370,7 @@ box-shadow:0 7px 0 #5a2a11,0 8px 0 #2b1207,0 15px 9px rgba(38,7,109,.38),inset 0
       if (!joue) return;
       const J = joue, t = ctx.currentTime - (ctx.outputLatency || 0) - J.t0, K = part.coups;
       while (J.iv < K.length && K[J.iv].t - 0.07 <= t) { if (!calme) { viser(K[J.iv].l); relance(mail, "on"); } J.iv++; }
-      while (J.il < K.length && K[J.il].t <= t) { if (K[J.il].t > t - 0.25) relance(lames[K[J.il].l], "on"); J.il++; }
+      while (J.il < K.length && K[J.il].t <= t) { if (K[J.il].t > t - 0.25) { relance(lames[K[J.il].l], "on"); if (scene) relance(scene, "pop"); } J.il++; }
       J.raf = requestAnimationFrame(image);
     }
 
