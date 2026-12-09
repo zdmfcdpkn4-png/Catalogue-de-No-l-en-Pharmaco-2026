@@ -30,7 +30,7 @@
     + '.eg-enq-head{margin-bottom:44px}.pg-groupe .eg-enq-head h2 span{display:none}'
     + '.eg-ruba{flex:1 0 100%;display:flex;align-items:center;justify-content:center;height:36px;margin:8px -4px 0;border:2.5px solid #26076D;border-radius:3px;background:repeating-linear-gradient(-55deg,#ECD567 0 12px,#26076D 12px 22px);box-shadow:3px 4px 0 rgba(38,7,109,.35);transform:rotate(-1.2deg);overflow:hidden}'
     + '.eg-ruba b{padding:3px 12px;background:#ECD567;color:#26076D;font:800 clamp(.56rem,2.7vw,.8rem) var(--mono,ui-monospace,monospace);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}'
-    + '.eg.eg-vue-enq #egEnquete{margin-top:0}'
+    + '.eg.eg-vue-enq #egEnquete{margin-top:0}.pg-vue-enq .bagzone{display:none}'
     + '#egEnqVide{text-align:center}#egEnqVide .go{margin-top:10px}' /* sous-titre « Par brigade » du menu : sans objet pour le groupe */ + '.pg-bascule:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0 10px;font:600 .72rem var(--mono,monospace);letter-spacing:.05em;text-transform:uppercase}'
     + '.pg-seg{display:inline-grid;grid-auto-flow:column;border:2.5px solid var(--line,#26076D);border-radius:999px;overflow:hidden;background:var(--surface,#FFFBF2)}'
     + '.pg-seg button{min-height:40px;padding:4px 14px;background:none;border:0;color:var(--on-surface,#26076D);font:800 .86rem var(--display,inherit);letter-spacing:0;text-transform:none;cursor:pointer}'
@@ -777,6 +777,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
     const on = location.hash === "#pharmacogames" || location.hash === "#pharmacomeeple" || enq;
     sec.hidden = !on;
     sec.classList.toggle("eg-vue-enq", enq);
+    document.documentElement.classList.toggle("pg-vue-enq", enq); // la poche surprise du catalogue ne s'affiche pas au-dessus du classeur
     if (enq && enFiche) { enFiche = false; if (E) panneau(); } // la fiche ouverte se referme, comme en quittant la page
     if (!on) { if (enTirage) devoiler(); if (enFiche) { enFiche = false; if (E) panneau(); } return; } // en quittant la page, la fiche ouverte se referme
     versFiche = location.hash === "#pharmacomeeple";

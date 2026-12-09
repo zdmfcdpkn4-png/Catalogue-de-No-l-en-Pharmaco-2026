@@ -134,15 +134,15 @@ const ok = (cond, texte) => { console.log((cond ? 'OK   ' : 'ECHEC ') + texte); 
   ok(await page.locator('.enq-cols li').count() === 18 && (await txt('.enq-am')).includes('Tableaux factices') && await page.locator('li[data-k="5"]').count() === 1, 'étape 3 : fiche de suivi et énigmes');
   // Notice en BD : en tête du bloc dès l'étape de la fiche, dépliée, jamais repliée par le script.
   const N = '#zone > details#enqNotice';
-  ok(await page.locator(N).isVisible() && await page.locator('#zone > :first-child').evaluate(n => n.id === 'enqNotice' && n.open) && await page.locator(N + ' .eg-bd img').count() === 6
+  ok(await page.locator(N).isVisible() && await page.locator('#zone > :first-child').evaluate(n => n.id === 'enqNotice' && !n.open) && await page.locator(N + ' .eg-bd img').count() === 6
     && (await page.locator(N + ' .eg-bd img').evaluateAll(L => L.map(i => i.getAttribute('src')).join())) === [1, 2, 3, 4, 5, 6].map(i => 'img/notice-enquete-' + i + '.svg').join()
-    && (await page.locator(N + ' .eg-bd img').evaluateAll(L => L.every((i, n) => i.alt.startsWith('Case ' + (n + 1) + ',') && i.alt.length > 60))), 'notice : en tête du bloc, dépliée, six cases dans l\'ordre avec leur texte alternatif');
+    && (await page.locator(N + ' .eg-bd img').evaluateAll(L => L.every((i, n) => i.alt.startsWith('Case ' + (n + 1) + ',') && i.alt.length > 60))), 'notice : en tête du bloc, repliée à l\'arrivée, six cases dans l\'ordre avec leur texte alternatif');
   ok(await page.locator(N + ' .eg-bd').evaluate(n => n.getAttribute('role') === 'region' && n.tabIndex === 0 && Boolean(document.getElementById(n.getAttribute('aria-labelledby')))), 'notice : bande nommée et atteignable au clavier');
   await page.click(N + ' > summary');
   await page.evaluate(() => window.S.bloc.maj(window.S.Q));
-  ok(await page.locator(N).evaluate(n => !n.open), 'notice : repliée par le joueur, elle le reste quand l\'état est redessiné');
+  ok(await page.locator(N).evaluate(n => n.open) && /Case 1 sur 6/.test(await page.locator(N + ' .enq-pg').innerText()), 'notice : dépliée par le joueur, elle le reste quand l\'état est redessiné ; repère « Case 1 sur 6 »');
   await page.evaluate(() => { window.S.bloc.maj(null); window.S.bloc.maj(window.S.Q); });
-  ok(await page.locator(N).evaluate(n => n.open), 'notice : dépliée de nouveau à chaque ouverture du bloc');
+  ok(await page.locator(N).evaluate(n => n.open), 'notice : laissée comme le joueur l\'a mise quand le bloc se rouvre');
   await amorce(2);
   ok(await page.locator(N).isHidden() && (await zone()).indexOf('Notice') < 0, 'notice : absente tant que la fiche de suivi n\'est pas acquise');
   await amorce(3);
@@ -272,6 +272,7 @@ const ok = (cond, texte) => { console.log((cond ? 'OK   ' : 'ECHEC ') + texte); 
   await page.screenshot({ path: path.join(dossier, '6-album-images.png'), fullPage: true });
   // La notice avec ses vraies images, aux trois largeurs : pas de débordement de page, une case à la fois sur téléphone, trois sur grand écran.
   const mesure = [];
+  await page.evaluate(() => { document.querySelector('#enqNotice').open = true; }); // repliée à l'arrivée : on la déplie comme le joueur
   for (const w of [320, 390, 1280]) {
     await page.setViewportSize({ width: w, height: 844 });
     await page.locator('#enqNotice .eg-bd img').first().scrollIntoViewIfNeeded();
@@ -306,6 +307,7 @@ const ok = (cond, texte) => { console.log((cond ? 'OK   ' : 'ECHEC ') + texte); 
   await page.evaluate(() => window.anim.b.maj({ fiches: window.anim.fiches, enigmes: window.anim.enigmes }));
   ok(await page.locator('#zA li.arr, #zA li.tam').count() === 0 && (await page.locator('#zA li.x .enq-v').evaluate(n => getComputedStyle(n, '::after').content)).includes('HORS'), 'animation : rien ne rejoue au rendu suivant, l\'état final ne dépend pas de l\'animation');
   await albumAnime('zB', ['a2', 'a4']);
+  await page.evaluate(() => document.querySelector('#zB li[data-f="a4"]').scrollIntoView({ block: 'nearest', inline: 'center' })); // sur téléphone l'album est en rangées à faire glisser : le tampon se joue quand la carte arrive à l'écran
   await page.waitForFunction(() => document.querySelectorAll('#zB li.tam').length > 0);
   ok(await page.locator('#zB li.arr').count() === 0 && (await page.locator('#zB li.tam').evaluate(n => n.dataset.f)) === 'a4' && await page.locator('#zB li.tam').count() === 1, 'animation : sur un appareil qui a déjà vu l\'album, seule la carte nouvellement éliminée reçoit le tampon');
   const tdur = await page.evaluate(() => Math.max(...document.getAnimations().map(a => a.effect.getComputedTiming().endTime)));

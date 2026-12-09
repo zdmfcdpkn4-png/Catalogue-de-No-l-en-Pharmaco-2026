@@ -320,6 +320,17 @@ button.enq-v{cursor:zoom-in}
 .enq-cols h5,.enq-rvl h5{font-size:.84rem}
 .enq-cl{gap:6px}.enq-cl li{align-items:center;min-height:44px;padding:8px 12px}.enq-cl li.me{background:rgba(201,162,75,.22)}
 .enq-ind{gap:10px}.enq-ind li{line-height:1.45}
+.enq-pg{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0 0;font-weight:800;font-size:.9rem;color:var(--on-surface,#26076D)}
+.enq-pg[hidden]{display:none}
+.enq-pg button{width:44px;height:44px;border:2.5px solid var(--line,#26076D);border-radius:50%;background:var(--mu,#ECD567);color:#26076D;font-family:inherit;font-size:1.8rem;font-weight:800;line-height:1;padding:0 0 4px;cursor:pointer}
+.enq-pg button:disabled{opacity:.35;cursor:default}
+.enq-pg span{min-width:11ch;text-align:center}
+.enq-fic{font-size:.8rem}.enq-e h5 small,.enq-prec b{font-size:.8rem}
+.enq-cols.alb li,.enq-rvl li{font-size:.85rem}
+.enq-cols li small,.enq-rvl li small,.enq-cols li small.enq-cpt,.enq-cols li small.enq-vd,.enq-de small{font-size:.8rem;letter-spacing:.02em}
+.enq-cols.alb{grid-template-columns:minmax(0,1fr)}.enq-cols.alb>div{min-width:0}
+@media (max-width:699px){.enq-cols.alb ul,.enq-rvl:not(.aff) ul{display:flex;gap:10px;margin:0 -14px;padding:2px 14px 10px;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--eq-laiton) transparent}
+.enq-cols.alb li,.enq-rvl:not(.aff) li{flex:0 0 30%;min-width:96px;scroll-snap-align:start;scroll-margin-left:14px}}
 @media (min-width:900px){.enq{padding:30px 28px 26px}.enq-l{grid-template-columns:repeat(auto-fit,minmax(400px,1fr));align-items:start}.enq-l>li:only-child{max-width:720px}.enq-cl{max-width:720px}}
 `;
   const style = () => {
@@ -418,9 +429,22 @@ button.enq-v{cursor:zoom-in}
     style();
     let Q = null, occupe = false, aLance = false; // aLance : ce bloc a lancé le générique (il le ferme quand il se vide)
     // La notice et le corps du bloc sont deux nœuds durables : le corps est redessiné à chaque état reçu, la notice jamais,
-    // pour que le volet reste comme le joueur l'a laissé. Bloc caché : les deux sont retirés ; bloc rouvert : volet déplié.
+    // pour que le volet reste comme le joueur l'a laissé. Bloc caché : les deux sont retirés ; bloc rouvert : volet replié (demande du pharmacien, 9 décembre).
     const notice = document.createElement("details"), corps = document.createElement("div");
     notice.className = "eg-panel eg-notice"; notice.id = "enqNotice"; notice.innerHTML = NOTICE;
+    // Repère de la notice illustrée : « Cases 1 à 3 sur 6 » et deux flèches, quand toutes les cases ne tiennent pas à l'écran.
+    notice.insertAdjacentHTML("beforeend", '<p class="enq-pg" hidden><button type="button" data-pg="-1" aria-label="Cases précédentes">\u2039</button><span aria-live="polite"></span><button type="button" data-pg="1" aria-label="Cases suivantes">\u203A</button></p>');
+    const bd = notice.querySelector(".eg-bd"), pgEl = notice.querySelector(".enq-pg");
+    const mesurePg = () => { const c = bd.children, n = c.length, pas = n > 1 ? c[1].offsetLeft - c[0].offsetLeft : 0; if (!pas) return null; const vis = Math.max(1, Math.floor((bd.clientWidth + 12) / pas)), a = Math.min(n, Math.round(bd.scrollLeft / pas) + 1); return { n, pas, vis, a, b: Math.min(n, a + vis - 1) }; };
+    const majPg = () => {
+      const m = notice.open ? mesurePg() : null;
+      if (!m || bd.scrollWidth <= bd.clientWidth + 4) { pgEl.hidden = true; return; }
+      pgEl.hidden = false;
+      pgEl.querySelector("span").textContent = (m.a === m.b ? "Case " + m.a : "Cases " + m.a + " à " + m.b) + " sur " + m.n;
+      pgEl.querySelector('[data-pg="-1"]').disabled = m.a <= 1; pgEl.querySelector('[data-pg="1"]').disabled = m.b >= m.n;
+    };
+    bd.addEventListener("scroll", majPg, { passive: true }); notice.addEventListener("toggle", majPg); window.addEventListener("resize", majPg);
+    pgEl.addEventListener("click", ev => { const b = ev.target.closest("[data-pg]"); if (!b) return; ev.stopPropagation(); const m = mesurePg(); if (m) bd.scrollBy({ left: Number(b.dataset.pg) * m.pas * m.vis, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); });
     const cacher = () => { el.hidden = true; el.replaceChildren(); if (el._muet) el._muet(); if (aLance) { aLance = false; generique.fermer(); } };
     const saisie = {}, confirme = {}, erreur = {};
     const peut = () => (opts.peutRepondre ? Boolean(opts.peutRepondre()) : true);
@@ -592,7 +616,7 @@ button.enq-v{cursor:zoom-in}
     const carteAffaire = () => {
       const a = affaire();
       if (!a) return "";
-      return '<div class="enq-rvl aff"><h5 id="enqT8">L\'affaire</h5><ul aria-labelledby="enqT8"><li><button type="button" class="enq-af" data-aff="1" aria-label="Voir en grand : l\'affaire' + (a.titre ? ", " + h(a.titre) : "") + '"><span aria-hidden="true">L\'affaire</span></button><span>' + (a.titre ? fr(a.titre) : "L'affaire") + "</span><small>À relire</small></li></ul></div>";
+      return '<div class="enq-rvl aff"><h5 id="enqT8">L\'affaire</h5><ul aria-labelledby="enqT8"><li><button type="button" class="enq-af" data-aff="1" aria-label="Voir en grand : l\'affaire' + (a.titre ? ", " + h(a.titre) : "") + '"><span aria-hidden="true">L\'affaire</span></button><span>' + (a.titre ? fr(a.titre) : "L'affaire") + "</span></li></ul></div>";
     };
     // L'ordre de feuilletage des cartes en grand : l'affaire, les fiches reçues, colonne par colonne, puis les révélations.
     const ordre = () => {
@@ -795,7 +819,7 @@ button.enq-v{cursor:zoom-in}
       el.className = "enq"; el.hidden = false; corps.innerHTML = s;
       if (nomBloc !== null) el.setAttribute("aria-label", solo() ? "L'enquête" : nomBloc); // la section de enigme.js s'appelle « L'enquête des brigades »
       poserMusique(); poserOuverture(); poserFilm();
-      if (!corps.isConnected) { notice.open = true; el.replaceChildren(notice, corps); }
+      if (!corps.isConnected) { el.replaceChildren(notice, corps); majPg(); }
       notice.hidden = !enJeu;
       animer();
       if (repere) { const f = el.querySelector(repere); if (f) f.focus({ preventScroll: true }); }
