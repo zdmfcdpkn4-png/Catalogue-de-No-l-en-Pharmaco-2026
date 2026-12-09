@@ -76,7 +76,7 @@
   const CASES = [
     "Case 1, Le mystère. Trois cartes, un personnage, un lieu et un objet, sous une loupe : « Six personnages, six lieux, six objets… et un seul trio coupable. À la brigade de le démasquer ! »",
     "Case 2, L'album. Des cartes vont du sapin à l'album orange de la brigade : « Les cartes tombent du sapin et se rangent dans l'album de la brigade. Ouvrez l'œil. »",
-    "Case 3, L'énigme du jour. Le flacon glisse son bulletin dans une urne, à côté d'une carte énigme : « Du 4 au 24, une énigme par jour. Je réponds dans les Pharmacogames : une seule fois, c'est définitif. »",
+    "Case 3, L'énigme du jour. Le flacon glisse son bulletin dans une urne, à côté d'une carte énigme : « Du 4 au 24, une énigme par jour. Je réponds dans le classeur : une seule fois, c'est définitif. »",
     "Case 4, La majorité. Trois jours au calendrier, trois membres de la brigade dont deux d'accord : « Trois jours pour répondre. À la clôture, la réponse majoritaire de la brigade l'emporte. »",
     "Case 5, Révélation. Une carte tamponnée « Hors de cause » et une horloge marquée « +1 jour » : « Juste : une carte hors de cause ou un indice, dès la clôture. Faux : la révélation arrive un jour après. »",
     "Case 6, Le 25, on accuse. Le flacon désigne trois cartes face cachée : « On désigne le coupable, le lieu et l'objet. Et qui sait bien observer trouvera plus encore… »",
@@ -84,6 +84,19 @@
   const NOTICE = '<summary>Notice de l\'enquête : à lire avant d\'ouvrir l\'album</summary><p class="eg-bd-aide" id="enqBdAide">Mode d\'emploi en six cases : faites glisser.</p>'
     + '<div class="eg-bd" role="region" aria-labelledby="enqBdAide" tabindex="0">' + CASES.map((a, i) => '<img src="img/notice-enquete-' + (i + 1) + '.svg" alt="' + h(a) + '" width="400" height="300" loading="lazy">').join("") + "</div>";
 
+  // Icônes des sections (refonte du 9 décembre) : traits sombres, posés sur une pastille à la couleur de la section.
+  const ico = d => `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230A2B2E' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E${d}%3C/svg%3E")`;
+  const ICO = {
+    loupe: ico("%3Ccircle cx='10.5' cy='10.5' r='6'/%3E%3Cpath d='M15 15l5.5 5.5'/%3E"),
+    cadenas: ico("%3Crect x='5' y='10.5' width='14' height='10' rx='2'/%3E%3Cpath d='M8 10.5V8a4 4 0 0 1 8 0v2.5'/%3E"),
+    cartes: ico("%3Crect x='4' y='6' width='10' height='14' rx='2'/%3E%3Cpath d='M9 3.5h9a2 2 0 0 1 2 2V17'/%3E"),
+    ampoule: ico("%3Cpath d='M9.5 17h5M10.5 20.5h3M12 3.5a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3.5z'/%3E"),
+    archive: ico("%3Crect x='3.5' y='4.5' width='17' height='5' rx='1'/%3E%3Cpath d='M5 9.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5M10 13.5h4'/%3E"),
+    coupe: ico("%3Cpath d='M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5a3 3 0 0 0 3.5 4M16 6h3.5a3 3 0 0 1-3.5 4M12 13v4M8.5 20h7'/%3E"),
+    dossier: ico("%3Cpath d='M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z'/%3E"),
+    etoile: ico("%3Cpath d='M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8L3.5 9.7l5.9-.8z'/%3E"),
+    medaille: ico("%3Ccircle cx='12' cy='15' r='5'/%3E%3Cpath d='M7.5 3.5l4.5 6.5 4.5-6.5'/%3E"),
+  };
   const CSS = `
 .enq{--eq-fond:#0F3D40;--eq-fonce:#0A2B2E;--eq-laiton:#C9A24B;--eq-clair:#F4E9CF;--eq-encre:#16302F;--eq-ok:#2E7D5B;--eq-ko:#A8472F;
   position:relative;margin-top:58px;padding:22px 16px 16px;border:3px solid var(--eq-laiton);border-radius:4px 16px 16px 16px;color:var(--eq-clair);text-align:left;
@@ -261,6 +274,53 @@ button.enq-v{cursor:zoom-in}
 @keyframes enqTam{from{opacity:0;transform:translate(-50%,-50%) rotate(-32deg) scale(2.6)}60%{opacity:1;transform:translate(-50%,-50%) rotate(-16deg) scale(.9)}}
 @keyframes enqTer{from{filter:none}}
 @keyframes enqMen{from{opacity:0}}
+/* Refonte de la zone (demande du pharmacien, 9 décembre) : sections individualisées (pastille à icône, liseré de couleur, bandeau de titre),
+   sommaire collant, plaque des points, cartes d'énigme en deux colonnes sur grand écran, cibles tactiles de 44 px au moins. */
+.enq{padding:24px 18px 20px}
+.enq h3{font-size:1.5rem}.enq-fic{display:table}
+.enq-ouv,.enq-mus{display:inline-block;vertical-align:top;margin:12px 8px 0 0}
+.enq-ouv:has(video){display:block;margin-right:0}
+.enq-ouv .enq-b,.enq-mus .enq-b{margin:0}
+.enq-b button.sec{color:inherit;border-color:currentColor}
+.enq-pts{display:flex;align-items:center;gap:12px;margin:18px 0 0;padding:10px 14px;border:2px solid var(--eq-laiton);border-radius:12px;background:linear-gradient(180deg,rgba(201,162,75,.24),rgba(201,162,75,.08));font-weight:800;line-height:1.35}
+.enq-pts::before{content:"";flex:none;width:34px;height:34px;border-radius:50%;background:var(--eq-laiton) ${ICO.medaille} center/20px no-repeat}
+.enq-som{position:sticky;top:0;z-index:3;display:flex;gap:8px;margin:14px -8px 0;padding:8px;overflow-x:auto;scrollbar-width:none;background:var(--eq-fond);border-bottom:2px solid rgba(201,162,75,.5);box-shadow:0 10px 10px -10px rgba(0,0,0,.7)}
+.enq-som::-webkit-scrollbar{display:none}
+.enq-som button{flex:none;min-height:44px;padding:6px 14px;border:2px solid var(--eq-laiton);border-radius:999px;background:var(--eq-fonce);color:var(--eq-clair);font:inherit;font-weight:800;font-size:.9rem;white-space:nowrap;cursor:pointer}
+.enq-som button b{display:inline-block;min-width:22px;margin-left:8px;padding:1px 6px;border-radius:999px;background:var(--eq-laiton);color:var(--eq-fonce);font-size:.8rem;text-align:center}
+@media (hover:hover){.enq-som button:hover{background:var(--eq-laiton);color:var(--eq-fonce)}.enq-som button:hover b{background:var(--eq-fonce);color:var(--eq-clair)}}
+.enq-sec{--acc:var(--eq-laiton);--ico:${ICO.dossier};margin-top:24px;padding:0 14px 14px;border:2px solid rgba(201,162,75,.38);border-top:5px solid var(--acc);border-radius:14px;box-shadow:0 6px 0 rgba(0,0,0,.28);scroll-margin-top:74px}
+.enq-sec>h4,.enq-sec>details>summary{display:flex;align-items:center;gap:11px;min-height:54px;margin:0 -14px;padding:9px 14px;font-size:1.08rem;font-weight:800;line-height:1.2;color:var(--eq-clair)}
+.enq-sec>h4{margin-bottom:12px;border-bottom:1px solid rgba(255,255,255,.13);border-radius:9px 9px 0 0;background:rgba(255,255,255,.055)}
+.enq-sec>h4::before,.enq-sec>details>summary::before{content:"";flex:none;display:block;width:34px;height:34px;border:0;border-radius:50%;background:var(--acc) var(--ico) center/20px no-repeat;box-shadow:0 0 0 2px var(--eq-fonce),0 0 0 4px var(--acc)}
+.enq-sec>details>summary{list-style:none}.enq-sec>details>summary::-webkit-details-marker{display:none}
+.enq-sec>details>summary::after{content:"+";margin-left:auto;display:grid;place-items:center;width:30px;height:30px;border:2px solid var(--acc);border-radius:50%;color:var(--acc);font-weight:800;line-height:1}
+.enq-sec>details[open]>summary::after{content:"\\2212"}
+.enq-sec>details[open]>summary{margin-bottom:4px;border-bottom:1px solid rgba(255,255,255,.13)}
+.enq-sec:has(>details){padding-bottom:0}.enq-sec>details[open]{padding-bottom:14px}
+.enq-sec.s-faire{--acc:#F2A541;--ico:${ICO.loupe}}
+.enq-sec.s-scel{--acc:#77C79A;--ico:${ICO.cadenas}}
+.enq-sec.s-alb{--acc:var(--eq-laiton);--ico:${ICO.cartes}}
+.enq-sec.s-ind{--acc:#8CBFEA;--ico:${ICO.ampoule}}
+.enq-sec.s-clos,.enq-sec.s-msg{--acc:#B4BFC0;--ico:${ICO.archive}}
+.enq-sec.s-msg{--ico:${ICO.dossier}}
+.enq-sec.s-den{--acc:#EC7F6B;--ico:${ICO.etoile}}
+.enq-sec.s-brig{--acc:#C3B2F5;--ico:${ICO.coupe}}
+.enq-sec.s-faire{background:linear-gradient(180deg,rgba(242,165,65,.16),rgba(242,165,65,0) 150px),var(--eq-fonce)}
+.enq-am p,.s-msg p,.s-den p,.enq-ind{max-width:78ch}
+.enq-e{padding:14px;border-left:6px solid var(--eq-laiton);box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.enq-e h5{font-size:1.08rem;line-height:1.25}
+.enq-e h5 small{display:table;margin-bottom:7px;padding:3px 10px;border-radius:999px;background:var(--eq-encre);color:var(--eq-clair);font-size:.75rem;font-weight:700;opacity:1}
+.enq-e.qt{border-left-color:#7C5CD6;background:#EFE7F6}.enq-e.qt h5 small{background:#4A2FA0;color:#fff}
+.enq-o{gap:8px}.enq-o legend{margin-bottom:2px;font-size:.9rem}
+.enq-o label{min-height:46px;padding:6px 12px;font-weight:700}
+.enq-o label:has(input:checked){border-color:#9A6B00;box-shadow:inset 0 0 0 2px #E0A21A}
+.enq-o input{flex:none;width:20px;height:20px;accent-color:#16302F}
+.enq-l{gap:14px}
+.enq-cols h5,.enq-rvl h5{font-size:.84rem}
+.enq-cl{gap:6px}.enq-cl li{align-items:center;min-height:44px;padding:8px 12px}.enq-cl li.me{background:rgba(201,162,75,.22)}
+.enq-ind{gap:10px}.enq-ind li{line-height:1.45}
+@media (min-width:900px){.enq{padding:30px 28px 26px}.enq-l{grid-template-columns:repeat(auto-fit,minmax(400px,1fr));align-items:start}.enq-l>li:only-child{max-width:720px}.enq-cl{max-width:720px}}
 `;
   const style = () => {
     if (document.getElementById("enqCss")) return;
@@ -427,7 +487,7 @@ button.enq-v{cursor:zoom-in}
     const cloture = e => (e.resultat !== undefined ? dateDe(e.resultat) : Number.isInteger(e.jour) && e.jour + 3 <= 31 ? dateDe(e.jour + 3) : "");
     const carte = e => {
       const finale = e.k > 21 && !e.quete;
-      let s = '<li class="enq-e" data-k="' + e.k + '"><h5><small>' + (e.quete ? (e.saisie === "trio" ? "Hypothèse finale" : "Quête secondaire") + (e.etat !== "close" && dateDe(e.ferme) ? " · jusqu'au " + dateDe(e.ferme) : "") : (finale ? "Dénouement" : "Énigme " + e.k) + (dateDe(e.jour) ? " · " + dateDe(e.jour) : "")) + "</small>" + fr(e.titre || "") + "</h5>";
+      let s = '<li class="enq-e' + (e.quete ? " qt" : "") + '" data-k="' + e.k + '"><h5><small>' + (e.quete ? (e.saisie === "trio" ? "Hypothèse finale" : "Quête secondaire") + (e.etat !== "close" && dateDe(e.ferme) ? " · jusqu'au " + dateDe(e.ferme) : "") : (finale ? "Dénouement" : "Énigme " + e.k) + (dateDe(e.jour) ? " · " + dateDe(e.jour) : "")) + "</small>" + fr(e.titre || "") + "</h5>";
       if (e.enonce) s += "<p>" + nl(e.enonce) + "</p>";
       // Règle rappelée sur les énigmes dont les propositions sont des cartes de l'album, hors dénouement (demande du
       // pharmacien, 4 décembre) : la bonne réponse y désigne la carte mise hors de cause. Le 25, c'est l'inverse : on accuse.
@@ -711,20 +771,24 @@ button.enq-v{cursor:zoom-in}
       if (A.length) {
         const une = a => "<h4>" + fr(a.titre || "") + '</h4><p style="margin:0;line-height:1.5">' + nl(a.texte || "") + "</p>";
         s += '<section class="enq-sec enq-am" aria-live="polite">' + une(A[0]) + "</section>";
-        if (A.length > 1) s += '<section class="enq-sec"><details><summary>' + pl(A.length - 1, "message précédent", "messages précédents") + "</summary>" + A.slice(1).map(a => '<div style="margin-top:10px">' + une(a) + "</div>").join("") + "</details></section>";
+        if (A.length > 1) s += '<section class="enq-sec s-msg"><details><summary>' + pl(A.length - 1, "message précédent", "messages précédents") + "</summary>" + A.slice(1).map(a => '<div style="margin-top:10px">' + une(a) + "</div>").join("") + "</details></section>";
       }
       if (commence) s += '<p class="enq-pts" role="status">' + (solo() ? "Vos points d'enquête : " : "Votre brigade : ") + pl(Q.points || 0, "point", "points") + " sur " + max + "." + (solo() ? "" : " La réponse majoritaire compte.") + "</p>";
-      if (enJeu) s += '<section class="enq-sec" aria-labelledby="enqT1"><h4 id="enqT1">' + (aFaire.length ? pl(aFaire.length, "énigme à résoudre", "énigmes à résoudre") : "Aucune énigme à résoudre pour l'instant") + "</h4>"
+      // Sommaire collant : un bouton par section présente (au moins deux), qui y fait défiler la page.
+      const avecBrig = commence && !solo() && Array.isArray(Q.classement) && Q.classement.length > 0;
+      const som = enJeu ? [["enqT1", aFaire.length ? "À résoudre" : "Énigmes", aFaire.length], scellees.length && ["enqT6", "Scellées", scellees.length], Array.isArray(Q.fiches) && Q.fiches.length && ["enqT2", "Album"], indices.length && ["enqT3", "Indices", indices.length], closes.length && ["enqT9", "Closes", closes.length], Q.denouement && ["enqT4", "Dénouement"], avecBrig && ["enqT5", "Brigades"]].filter(Boolean) : [];
+      if (som.length > 1) s += '<nav class="enq-som" aria-label="Sections du classeur">' + som.map(x => '<button type="button" data-som="' + x[0] + '">' + x[1] + (x[2] ? "<b>" + x[2] + "</b>" : "") + "</button>").join("") + "</nav>";
+      if (enJeu) s += '<section class="enq-sec s-faire" aria-labelledby="enqT1"><h4 id="enqT1">' + (aFaire.length ? pl(aFaire.length, "énigme à résoudre", "énigmes à résoudre") : "Aucune énigme à résoudre pour l'instant") + "</h4>"
         + (aFaire.length ? '<ol class="enq-l">' + aFaire.map(carte).join("") + "</ol>" : "")
         + (aVenir.length ? '<p class="enq-next">Prochaine énigme' + (dateDe(aVenir[0].jour) ? " le " + dateDe(aVenir[0].jour) : " bientôt") + ", ouverte trois jours.</p>" : "") + "</section>";
-      if (scellees.length) s += '<section class="enq-sec" aria-labelledby="enqT6"><h4 id="enqT6">' + pl(scellees.length, "réponse scellée", "réponses scellées") + '</h4><ol class="enq-l">' + scellees.map(carte).join("") + "</ol></section>";
-      if (enJeu && Array.isArray(Q.fiches) && Q.fiches.length) s += '<section class="enq-sec" aria-labelledby="enqT2"><h4 id="enqT2">' + (solo() ? (album() ? "Votre album" : "Votre fiche de suivi") : album() ? "Album de la brigade" : "Fiche de suivi de la brigade") + "</h4>" + suivi() + "</section>";
-      if (indices.length) s += '<section class="enq-sec" aria-labelledby="enqT3"><h4 id="enqT3">Carnet d\'indices</h4><ol class="enq-ind">' + indices.map(e => "<li>" + nl(e.revelation) + "</li>").join("") + "</ol></section>";
-      if (closes.length) s += '<section class="enq-sec"><details><summary>' + pl(closes.length, "énigme close", "énigmes closes") + '</summary><ol class="enq-l" style="margin-top:10px">' + closes.map(carte).join("") + "</ol></details></section>";
-      if (enJeu && Q.denouement) s += '<section class="enq-sec" aria-labelledby="enqT4"><h4 id="enqT4">Dénouement</h4><p style="margin:0;line-height:1.5">' + nl(Q.denouement) + "</p></section>";
+      if (scellees.length) s += '<section class="enq-sec s-scel" aria-labelledby="enqT6"><h4 id="enqT6">' + pl(scellees.length, "réponse scellée", "réponses scellées") + '</h4><ol class="enq-l">' + scellees.map(carte).join("") + "</ol></section>";
+      if (enJeu && Array.isArray(Q.fiches) && Q.fiches.length) s += '<section class="enq-sec s-alb" aria-labelledby="enqT2"><h4 id="enqT2">' + (solo() ? (album() ? "Votre album" : "Votre fiche de suivi") : album() ? "Album de la brigade" : "Fiche de suivi de la brigade") + "</h4>" + suivi() + "</section>";
+      if (indices.length) s += '<section class="enq-sec s-ind" aria-labelledby="enqT3"><h4 id="enqT3">Carnet d\'indices</h4><ol class="enq-ind">' + indices.map(e => "<li>" + nl(e.revelation) + "</li>").join("") + "</ol></section>";
+      if (closes.length) s += '<section class="enq-sec s-clos"><details><summary id="enqT9">' + pl(closes.length, "énigme close", "énigmes closes") + '</summary><ol class="enq-l" style="margin-top:10px">' + closes.map(carte).join("") + "</ol></details></section>";
+      if (enJeu && Q.denouement) s += '<section class="enq-sec s-den" aria-labelledby="enqT4"><h4 id="enqT4">Dénouement</h4><p style="margin:0;line-height:1.5">' + nl(Q.denouement) + "</p></section>";
       if (commence && !solo() && Array.isArray(Q.classement) && Q.classement.length) {
         const C = Q.classement.slice().sort((a, b) => b.points - a.points || a.b - b.b);
-        s += '<section class="enq-sec" aria-labelledby="enqT5"><h4 id="enqT5">Les brigades à l\'enquête</h4><ol class="enq-cl">' + C.map(x =>
+        s += '<section class="enq-sec s-brig" aria-labelledby="enqT5"><h4 id="enqT5">Les brigades à l\'enquête</h4><ol class="enq-cl">' + C.map(x =>
           "<li" + (x.b === moi ? ' class="me"' : "") + "><span>" + h(opts.brigade ? opts.brigade(x.b) : "Brigade " + (x.b + 1)) + "</span><b>" + pl(x.points, "point", "points") + "</b></li>").join("")
           + '</ol><p class="enq-next">Seules les énigmes closes comptent ici.</p></section>';
       }
@@ -817,6 +881,7 @@ button.enq-v{cursor:zoom-in}
     el.addEventListener("click", async ev => {
       const b = ev.target.closest("button");
       if (!b || !Q) return;
+      if (b.dataset.som) { const c = corps.querySelector("#" + b.dataset.som), z = c && c.closest("section"); if (z) z.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); return; }
       if (b.dataset.fiche) return opts.identifier && opts.identifier();
       if (b.dataset.carte) return grand(b.dataset.carte);
       if (b.dataset.rev) return grand("rev:" + b.dataset.rev);
