@@ -520,7 +520,7 @@ button.enq-v{cursor:zoom-in}
       const R = revs();
       if (!R.length) return "";
       return '<div class="enq-rvl"><h5 id="enqT7">Cartes révélation</h5><p class="enq-alb">' + pl(R.length, "carte révélation acquise", "cartes révélation acquises") + '.</p><ul aria-labelledby="enqT7">' + R.map(e =>
-        '<li><button type="button" class="enq-rv" data-rev="' + e.k + '" aria-label="Voir en grand : révélation, ' + h(nomRev(e)) + ", " + h(genre(e)) + '"><img src="img/enquete/vignettes/carte-revelation.webp" alt="" loading="lazy"><span aria-hidden="true">' + h(nomRev(e)) + "</span></button><span>" + h(nomRev(e)) + "</span><small>" + h(genre(e)) + "</small></li>").join("") + "</ul></div>";
+        '<li><button type="button" class="enq-rv" data-rev="' + e.k + '" aria-label="Voir en grand : révélation, ' + h(nomRev(e)) + ", " + h(genre(e)) + '"><img src="img/enquete/vignettes/carte-revelation.webp" alt=""><span aria-hidden="true">' + h(nomRev(e)) + "</span></button><span>" + h(nomRev(e)) + "</span><small>" + h(genre(e)) + "</small></li>").join("") + "</ul></div>";
     };
     // La carte de l'affaire, en tête de l'album : le titre et le rappel de ce que la brigade cherche, tels que le serveur
     // les a déjà livrés au joueur (champ `affaire`, sinon la première étape d'amorce qui dévoile l'affaire).
@@ -551,7 +551,7 @@ button.enq-v{cursor:zoom-in}
           const cl = (x ? "x" : m === "h" ? "mh" : m === "c" ? "mc" : "");
           const etiq = x ? ", hors de cause" : (m === "h" ? ", votre tampon : hors de cause ?" : m === "c" ? ", votre tampon : coupable ?" : "") + (cpt ? ", brigade : " + cpt : "");
           return '<li data-f="' + h(f.id) + '"' + (recue(f) ? " data-recue" : "") + (cl ? ' class="' + cl + '"' : "") + ">" + (recue(f)
-            ? '<button type="button" class="enq-v" data-carte="' + h(f.id) + '" aria-label="' + (actif && !x ? "Voir en grand et tamponner : " : "Voir en grand : ") + h(f.nom) + etiq + '"><span aria-hidden="true">' + h(f.nom) + '</span><img src="img/enquete/vignettes/' + id(f) + '.webp" alt="" loading="lazy"></button>'
+            ? '<button type="button" class="enq-v" data-carte="' + h(f.id) + '" aria-label="' + (actif && !x ? "Voir en grand et tamponner : " : "Voir en grand : ") + h(f.nom) + etiq + '"><span aria-hidden="true">' + h(f.nom) + '</span><img src="img/enquete/vignettes/' + id(f) + '.webp" alt=""></button>'
             : '<div class="enq-v dos" data-id="' + h(f.id) + '"><span aria-hidden="true">?</span><img src="img/enquete/vignettes/dos.webp" alt="" loading="lazy"></div>')
             + "<span>" + h(f.nom) + "</span>" + (x ? "<small>Hors de cause</small>" : recue(f) ? "" : "<small>Carte à venir</small>")
             + (cpt ? '<small class="enq-cpt">' + h(cpt) + "</small>" : "")
@@ -805,7 +805,7 @@ button.enq-v{cursor:zoom-in}
       return t && t.value.trim() ? t.value.trim() : undefined;
     };
 
-    el.addEventListener("error", ev => { const t = ev.target; if (t && t.tagName === "IMG" && t.closest(".enq-v,.enq-rv")) t.remove(); }, true);
+    el.addEventListener("error", ev => { const t = ev.target; if (!t || t.tagName !== "IMG" || !t.closest(".enq-v,.enq-rv")) return; const n = +(t.dataset.re || 0); if (n < 3) { t.dataset.re = n + 1; setTimeout(() => { if (t.isConnected) t.src = t.src.replace(/\?.*$/, "") + "?r=" + (n + 1); }, 1500 * (n + 1)); } else t.remove(); }, true); // vignette qui ne se charge pas (réseau du téléphone) : trois nouveaux essais avant le pavé de repli
     // Les listes du trio : « change » en plus de « input », pour les navigateurs qui ne signalent que le premier.
     el.addEventListener("change", ev => { const t = ev.target; if (t.matches("[data-trio]")) { const k = Number(t.dataset.trio.split("-")[0]), L = [...el.querySelectorAll('[data-trio^="' + k + '-"]')].map(x => x.value); if (JSON.stringify(L) !== JSON.stringify(saisie[k])) { saisie[k] = L; erreur[k] = ""; rendre(); } } });
     el.addEventListener("input", ev => {
