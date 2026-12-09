@@ -270,6 +270,9 @@
 .eg-panel{min-width:0;padding:16px 18px 18px;background:var(--surface);color:var(--on-surface);border:3px solid var(--line);border-radius:18px;box-shadow:6px 6px 0 var(--shadow)}
 .eg-gate{max-width:420px;margin-top:18px}
 .eg-panel h3{margin:0;font-weight:800;font-size:1.3rem;line-height:1.1}
+/* La porte choisie se détache du reste de la page (demande du pharmacien, 9 décembre) : bandeau d'en-tête plein et liseré doré. */
+#egPanel{box-shadow:0 0 0 3px #ECD567,8px 8px 0 3px var(--shadow)}
+#egPanel>.ap-m:first-child{margin:-16px -18px 12px;padding:10px 18px 9px;border-radius:14px 14px 0 0;background:#26076D;color:#ECD567;letter-spacing:.07em}
 .eg-panel label{display:block;margin:14px 0 5px;font:600 .72rem var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .eg-gate input,.eg-gate select{display:block;width:100%;min-height:46px;font:700 1rem var(--display);color:var(--on-surface);background:#fff;border:2.5px solid var(--line);border-radius:12px;padding:8px 10px}
 .eg-hint{margin:8px 0 0;font-size:.82rem;color:var(--muted)}
@@ -596,7 +599,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
 .eg-brig-m .eg-av{width:24px;height:24px}
 @media(min-width:861px){.eg-rules{grid-template-columns:1fr 1fr;gap:11px 30px}.eg-rbody.duo{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
 @media(max-width:860px){.eg-body{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:480px){.eg-sheet{padding:10px 8px 12px}.eg-grid{gap:8px 6px}.eg-notice{padding:6px 12px}.eg-notice[open]{padding-bottom:14px}.eg-panel{padding:14px 14px 16px}}
+@media(max-width:480px){.eg-sheet{padding:10px 8px 12px}.eg-grid{gap:8px 6px}.eg-notice{padding:6px 12px}.eg-notice[open]{padding-bottom:14px}.eg-panel{padding:14px 14px 16px}#egPanel>.ap-m:first-child{margin:-14px -14px 12px;padding:9px 14px 8px}}
 /* Neige derrière le calendrier des 25 portes : calque au fond de la feuille, sous les portes. Ajout pur, sans prise sur les clics. */
 .eg-sheet{isolation:isolate}
 .eg-neige{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:15px;pointer-events:none}
@@ -802,7 +805,11 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
     save();
     dire("#egGateMsg", "");
     if (j.nouveau) versFiche = true; // première visite : la fiche s'ouvre d'elle-même
+    // Connexion par la pastille du menu (demande du pharmacien, 9 décembre) : un joueur qui a déjà sa fiche arrive sur le sapin,
+    // puisque la goutte du jour s'ouvre avant la porte. Entré depuis la page des Pharmacogames, il y reste.
+    const versSapin = !j.nouveau && Boolean(j.profil && j.profil.a) && location.hash === "#pharmacomeeple" && Boolean(document.querySelector("#avent"));
     recevoir(j);
+    if (versSapin) location.hash = "#sapin";
   }
   // Confirmation d'identité (simple garde-fou contre l'erreur, pas un contrôle d'accès) : les lettres saisies (trois au moins,
   // ou le mot entier s'il est plus court) doivent ouvrir l'un des mots du nom choisi dans la liste, accents et casse ignorés.

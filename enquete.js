@@ -86,7 +86,11 @@
 
   const CSS = `
 .enq{--eq-fond:#0F3D40;--eq-fonce:#0A2B2E;--eq-laiton:#C9A24B;--eq-clair:#F4E9CF;--eq-encre:#16302F;--eq-ok:#2E7D5B;--eq-ko:#A8472F;
-  margin-top:18px;padding:16px;border:3px solid var(--eq-laiton);border-radius:16px;background:var(--eq-fond);color:var(--eq-clair);text-align:left}
+  position:relative;margin-top:58px;padding:22px 16px 16px;border:3px solid var(--eq-laiton);border-radius:4px 16px 16px 16px;color:var(--eq-clair);text-align:left;
+  background:radial-gradient(120% 60% at 50% 0,rgba(255,255,255,.07),rgba(255,255,255,0) 60%),var(--eq-fond);box-shadow:inset 0 0 0 5px var(--eq-fond),inset 0 0 0 6.5px rgba(201,162,75,.5),8px 8px 0 #082022}
+/* Le classeur de l'enquête (demande du pharmacien, 9 décembre) : onglet d'intercalaire au-dessus du bord, anneaux en haut à droite. */
+.enq::before{content:"Classeur d'enquête";position:absolute;left:-3px;bottom:100%;padding:7px 16px 5px;border:3px solid var(--eq-laiton);border-bottom:0;border-radius:12px 12px 0 0;background:var(--eq-laiton);color:var(--eq-fonce);font:800 .86rem/1.1 var(--display,inherit);letter-spacing:.05em;text-transform:uppercase}
+.enq::after{content:"";position:absolute;top:-15px;right:22px;width:96px;height:30px;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,0) 6px,#0A2B2E 6.5px,#0A2B2E 8px,#E4E8F0 8.5px,#AEB6C6 11px,#0A2B2E 11.5px,#0A2B2E 13px,rgba(0,0,0,0) 13.5px) 0 0/32px 30px repeat-x}
 .enq *{box-sizing:border-box}
 .enq>.eg-notice{margin:0 0 14px}
 .enq-film,.enq-ouv,.enq-mus{margin-top:12px}.enq-film video,.enq-ouv video{display:block;width:100%;max-width:420px;margin:0 auto;border-radius:12px;background:#000}
