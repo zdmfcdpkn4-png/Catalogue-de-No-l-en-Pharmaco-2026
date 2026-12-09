@@ -8836,7 +8836,10 @@
       };
       const suite = g => { let a = g; return () => { a = (a * 1103515245 + 12345) & 0x7fffffff; return a / 0x7fffffff; }; };
       const degrade = (g, x0, y0, x1, y1, ...p) => { const d = g.createLinearGradient(x0, y0, x1, y1); for (let i = 0; i < p.length; i += 2) d.addColorStop(p[i], p[i + 1]); return d; };
-      const membre = (g, pts, large, coul, bord) => { for (const [w, c] of [[large + 3.4, bord || N], [large, coul]]) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = "round"; g.lineJoin = "round"; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.stroke(); } };
+      const membre = (g, pts, large, coul, bord) => {
+        g.lineCap = "round"; g.lineJoin = "round";
+        for (const [w, c, d] of [[large + 3.4, bord || N, 0], [large, coul, 0], [large * 0.3, "rgba(255,255,255,.3)", -large * 0.2]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(pts[0][0] + d, pts[0][1] + d); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0] + d, pts[i][1] + d); g.stroke(); }
+      };
       // L'articulation entre deux segments de longueurs l1 et l2 : des deux positions possibles, celle qui va le plus loin dans la direction (kx, ky).
       const pli = (ax, ay, bx, by, l1, l2, kx, ky) => {
         const dx = bx - ax, dy = by - ay, d = borne(Math.hypot(dx, dy), Math.abs(l1 - l2) + 0.01, l1 + l2 - 0.01), a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)), n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n;
@@ -8845,7 +8848,9 @@
       };
       const pastille = (t, x, y, px, fond, coul, k) => { ctx.save(); ctx.translate(x, y); ctx.scale(k || 1, k || 1); ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(t).width + 22; ctx.fillStyle = fond; ctx.beginPath(); ctx.roundRect(-l / 2, -px * 0.85, l, px * 1.7, px * 0.85); ctx.fill(); texte(ctx, t, 0, 1, px, coul); ctx.restore(); };
       // Le logo de l'unité dans un disque (repli : un disque crème au liseré doré).
-      const rond = (g, x, y, r, bord) => { g.fillStyle = C; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); if (logoPret()) { g.save(); g.beginPath(); g.arc(x, y, r, 0, 6.3); g.clip(); g.drawImage(logo, x - r, y - r, r * 2, r * 2); g.restore(); } g.strokeStyle = bord || Y; g.lineWidth = Math.max(0.5, r * 0.12); g.beginPath(); g.arc(x, y, r, 0, 6.3); g.stroke(); };
+      let logoD = null;
+      const disque = () => { if (!logoD && logoPret()) { const c = document.createElement("canvas"); c.width = c.height = 192; const g = c.getContext("2d"); g.fillStyle = C; g.beginPath(); g.arc(96, 96, 96, 0, 6.3); g.fill(); g.save(); g.beginPath(); g.arc(96, 96, 96, 0, 6.3); g.clip(); g.drawImage(logo, 0, 0, 192, 192); g.restore(); logoD = c; } return logoD; };
+      const rond = (g, x, y, r, bord) => { const d = disque(); if (d) g.drawImage(d, x - r, y - r, r * 2, r * 2); else { g.fillStyle = C; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); } g.strokeStyle = bord || Y; g.lineWidth = Math.max(0.5, r * 0.12); g.beginPath(); g.arc(x, y, r, 0, 6.3); g.stroke(); };
       /* Le fond, peint une fois hors écran : un matin d'hiver, puis trois plans qui défilent à des allures différentes. */
       const LF = 720, HF = BAS - HAUT;
       const calque = (l, h) => { const c = document.createElement("canvas"); c.width = l * 2; c.height = h * 2; const g = c.getContext("2d"); g.scale(2, 2); return [c, g]; };
@@ -8882,6 +8887,8 @@
           const crete = (x, base) => { let y = base; for (const [px, ph, pl] of pics) for (const d of [-LF, 0, LF]) { const u = Math.abs(x - px - d) / pl; if (u < 1) y = Math.min(y, base - ph * (1 - u) * (0.85 + 0.15 * Math.cos(u * 9))); } return y; };
           g.fillStyle = degrade(g, 0, 60, 0, 230, 0, "#8D7AD6", 1, "#D9CEF2"); g.beginPath(); g.moveTo(0, HF); for (let x = 0; x <= LF; x += 2) g.lineTo(x, crete(x, 196)); g.lineTo(LF, HF); g.closePath(); g.fill();
           g.fillStyle = "rgba(255,255,255,.92)"; for (const [px, ph, pl] of pics) for (const d of [-LF, 0, LF]) { const x = px + d, y = 196 - ph; g.beginPath(); g.moveTo(x, y); g.lineTo(x - pl * 0.34, y + ph * 0.38); g.lineTo(x - pl * 0.12, y + ph * 0.26); g.lineTo(x + pl * 0.04, y + ph * 0.42); g.lineTo(x + pl * 0.18, y + ph * 0.28); g.lineTo(x + pl * 0.36, y + ph * 0.4); g.closePath(); g.fill(); }
+          g.fillStyle = "rgba(94,72,170,.3)"; for (const [px, ph, pl] of pics) for (const d of [-LF, 0, LF]) { const x = px + d, y = 196 - ph; g.beginPath(); g.moveTo(x, y); g.lineTo(x + pl * 0.95, 196); g.lineTo(x + pl * 0.2, 196); g.lineTo(x + pl * 0.04, y + ph * 0.42); g.closePath(); g.fill(); }
+          g.fillStyle = degrade(g, 0, 130, 0, 250, 0, "rgba(255,255,255,0)", 1, "rgba(255,255,255,.75)"); g.fillRect(0, 130, LF, HF - 130);
           l.push({ c, k: 0.012 });
         }
         { // La forêt, le chalet de l'unité et sa cheminée, une tour de flacons géants.
@@ -8890,6 +8897,7 @@
           for (let i = 0; i < 70; i++) { const x = h() * LF, t = 18 + h() * 24, y = col(x) + 4 + h() * 30; for (const d of [-LF, 0, LF]) sapin(g, x + d, y, t, "#2B5E6B", "rgba(255,255,255,.7)"); }
           for (const x of [130, 470]) { const y = col(x) + 16; g.fillStyle = "#6B4A2E"; g.fillRect(x - 16, y - 14, 32, 14); g.fillStyle = "#FFFFFF"; g.beginPath(); g.moveTo(x - 21, y - 13); g.lineTo(x, y - 29); g.lineTo(x + 21, y - 13); g.closePath(); g.fill(); g.fillStyle = Y; g.fillRect(x - 10, y - 10, 5, 5); g.fillRect(x + 5, y - 10, 5, 5); g.fillStyle = G; g.fillRect(x - 2, y - 11, 4, 1.4); g.fillRect(x - 0.7, y - 12.3, 1.4, 4); }
           for (const [x, hh, cc] of [[300, 34, O], [318, 26, P], [620, 30, B]]) grandFlacon(g, x, col(x) + 14, hh, cc);
+          g.fillStyle = degrade(g, 0, 226, 0, 290, 0, "rgba(255,255,255,0)", 1, "rgba(255,255,255,.7)"); g.fillRect(0, 226, LF, HF - 226);
           l.push({ c, k: 0.05 });
         }
         { // Le bord de la piste : sapins sous la neige, guirlandes de gélules, bonshommes de neige en charlotte.
@@ -8903,9 +8911,24 @@
         }
         return l;
       })();
+      const DEVANT = (() => {
+        const [c, g] = calque(LF, 44), h = suite(47), dos = x => 20 + 7 * Math.sin(x / LF * 6.283 * 4) + 4 * Math.sin(x / LF * 6.283 * 9 + 2);
+        g.fillStyle = degrade(g, 0, 8, 0, 44, 0, "#FFFFFF", 1, "#DCD2F3"); g.beginPath(); g.moveTo(0, 44); for (let x = 0; x <= LF; x += 3) g.lineTo(x, dos(x)); g.lineTo(LF, 44); g.closePath(); g.fill();
+        g.strokeStyle = "rgba(122,99,201,.35)"; g.lineWidth = 1; g.beginPath(); for (let x = 0; x <= LF; x += 3) x ? g.lineTo(x, dos(x)) : g.moveTo(x, dos(x)); g.stroke();
+        for (let i = 0; i < 12; i++) { const x = 20 + i * 58 + h() * 26, y = dos(x) + 3; g.strokeStyle = "#7A63C9"; g.lineWidth = 1.3; g.lineCap = "round"; g.beginPath(); for (const a of [-0.7, -0.25, 0.2, 0.65]) { g.moveTo(x, y); g.lineTo(x + Math.sin(a) * (6 + h() * 5), y - Math.cos(a) * (6 + h() * 5)); } g.stroke(); g.fillStyle = "#FFFFFF"; g.beginPath(); g.arc(x, y - 9, 2, 0, 6.3); g.fill(); }
+        for (let i = 0; i < 40; i++) { g.fillStyle = "rgba(143,199,232,.5)"; g.beginPath(); g.arc(h() * LF, 24 + h() * 18, 0.7, 0, 6.3); g.fill(); }
+        return c;
+      })();
+      /* La neige : des flocons sur trois profondeurs (les lointains petits et lents, les proches gros et vifs, emportés par la vitesse). */
+      const semer = () => { while (flocons.length < 64) flocons.push({ x: Math.random() * (W + 20) - 10, y: HAUT + Math.random() * (BAS - HAUT), z: 0.3 + Math.random() * 1.4, ph: Math.random() * 6.3 }); };
+      const neiger = (dt, vent) => { for (const f of flocons) { f.y += (16 + f.z * 34) * dt; f.x += (Math.sin(tv * 1.3 + f.ph) * 6 - vent * f.z * 7) * dt; if (f.y > BAS + 4) { f.y = HAUT - 4; f.x = Math.random() * (W + 20) - 10; } if (f.x < -10) f.x += W + 20; else if (f.x > W + 10) f.x -= W + 20; } };
+      const flocon = devant => { ctx.fillStyle = "#FFFFFF"; for (const f of flocons) { if ((f.z >= 1.15) !== devant) continue; ctx.globalAlpha = 0.45 + 0.3 * f.z; ctx.beginPath(); ctx.arc(f.x, f.y, 0.6 + f.z * 1.15, 0, 6.3); ctx.fill(); } ctx.globalAlpha = 1; };
+      // Un dégradé du décor n'est créé qu'une fois.
+      const teintes = {}, teinte = (cle, ...a) => teintes[cle] || (teintes[cle] = degrade(ctx, ...a));
+      let xv = 0, dv = 0;                                                                          // la position affichée, lissée entre deux pas du cœur
       /* Le repère de la piste : abscisse et hauteur à l'écran d'un point du parcours (dans l'anneau de pénalité, la piste est plate). */
       const anneau = () => s.pen > 0;
-      const ex = wx => XR + (wx - s.x) * S, ey = wx => anneau() ? YR : YR - (altBi(wx) - altBi(s.x)) * S * EX, inclin = wx => anneau() ? 0 : Math.atan(penteBi(wx) * EX);
+      const ex = wx => XR + (wx - xv) * S, ey = wx => anneau() ? YR : YR - (altBi(wx) - altBi(xv)) * S * EX, inclin = wx => anneau() ? 0 : Math.atan(penteBi(wx) * EX);
       /* Le skieur, de profil, posé sur la piste au point (x, y), incliné de a. Repère local : origine sous le pied de glisse.
          q : { u (part du cycle depuis la poussée), cote (jambe qui pousse), schuss (0 à 1), chasse, joie, mine, rouge } */
       function skieur(x, y, a, q) {
@@ -8984,33 +9007,43 @@
         ctx.strokeStyle = coul; ctx.lineWidth = 13; ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.3)"; ctx.lineWidth = 3; ctx.setLineDash([10, 14]); ctx.stroke(); ctx.setLineDash([]);
         texte(ctx, mot, X, Yp - 145.5, 11, coul === Y ? N : C); rond(ctx, X - l + 0, Yp - 80, 9, N); rond(ctx, X + l, Yp - 80, 9, N);
       };
+      const chapeau = (x, y, l) => { ctx.fillStyle = "#FFFFFF"; ctx.strokeStyle = "rgba(122,99,201,.45)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y + 1); const n = Math.max(3, Math.round(l / 16)); for (let i = 0; i < n; i++) ctx.quadraticCurveTo(x + (i + 0.5) * l / n, y - 5.5 - (i % 2) * 2, x + (i + 1) * l / n, y + 1); ctx.lineTo(x + l, y + 3.5); ctx.quadraticCurveTo(x + l * 0.5, y + 5.5, x, y + 3.5); ctx.closePath(); ctx.fill(); ctx.stroke(); };
       const enseigne = (wx, t1, t2, fond, coul) => {
         const X = ex(wx), Yp = ey(wx) - 10, L = 62;
-        for (const dx of [-L + 6, L - 6]) { ctx.strokeStyle = N; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(X + dx, Yp + 2); ctx.lineTo(X + dx, Yp - 116); ctx.stroke(); ctx.strokeStyle = Y; ctx.lineWidth = 1.8; ctx.stroke(); }
+        ctx.fillStyle = "rgba(38,7,109,.12)"; ctx.beginPath(); ctx.ellipse(X + 6, Yp + 3, L + 4, 4, 0, 0, 6.3); ctx.fill();
+        for (const dx of [-L + 6, L - 6]) { ctx.strokeStyle = N; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(X + dx, Yp + 2); ctx.lineTo(X + dx, Yp - 116); ctx.stroke(); ctx.strokeStyle = BOIS; ctx.lineWidth = 2.6; ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.4)"; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(X + dx - 0.8, Yp); ctx.lineTo(X + dx - 0.8, Yp - 114); ctx.stroke(); }
+        ctx.fillStyle = NUIT; ctx.beginPath(); ctx.roundRect(X - L + 3.5, Yp - 114.5, L * 2, 30, 6); ctx.fill();
         trait(ctx, 2.2); ctx.fillStyle = fond; ctx.beginPath(); ctx.roundRect(X - L, Yp - 118, L * 2, 30, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.beginPath(); ctx.roundRect(X - L + 2, Yp - 116, L * 2 - 4, 11, [5, 5, 0, 0]); ctx.fill(); ctx.fillStyle = "rgba(13,2,40,.16)"; ctx.fillRect(X - L + 2, Yp - 96, L * 2 - 4, 6);
         rond(ctx, X - L + 16, Yp - 103, 10, coul === N ? N : C); texte(ctx, t1, X + 10, Yp - 108, t1.length > 16 ? 9 : 10.6, coul); texte(ctx, t2, X + 10, Yp - 96.5, 7.4, coul);
+        chapeau(X - L + 3, Yp - 120, L * 2 - 6);
       };
       function decor() {
         ctx.drawImage(CIEL, 0, HAUT, W, HF);
         // La montgolfière de l'unité, tout là-haut : une poche souple en guise de ballon, le logo en grand.
-        { const bx = 250 - ((s.d * 0.35) % 460) + 110, by = HAUT + 62 + (calme ? 0 : Math.sin(tv * 0.7) * 3);
+        { const bx = 250 - ((dv * 0.35) % 460) + 110, by = HAUT + 62 + (calme ? 0 : Math.sin(tv * 0.7) * 3);
           trait(ctx, 1.6); ctx.fillStyle = P; ctx.beginPath(); ctx.moveTo(bx, by - 22); ctx.bezierCurveTo(bx + 24, by - 22, 24 + bx, by + 6, bx + 5, by + 18); ctx.lineTo(bx - 5, by + 18); ctx.bezierCurveTo(bx - 24, by + 6, bx - 24, by - 22, bx, by - 22); ctx.fill(); ctx.stroke();
           rond(ctx, bx, by - 5, 9.5, N); ctx.strokeStyle = N; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(bx - 4, by + 18); ctx.lineTo(bx - 3, by + 26); ctx.moveTo(bx + 4, by + 18); ctx.lineTo(bx + 3, by + 26); ctx.stroke(); ctx.fillStyle = BOIS; trait(ctx, 1.2); ctx.beginPath(); ctx.roundRect(bx - 4.5, by + 26, 9, 6, 1.5); ctx.fill(); ctx.stroke(); }
-        const haut = anneau() ? 0 : altBi(s.x);
-        for (const p of PLANS) { const d = ((s.d * S * p.k) % LF + LF) % LF, yy = HAUT + Math.min(16, Math.max(-6, haut * p.k * 10)); ctx.drawImage(p.c, -d, yy, LF, HF); if (d > LF - W) ctx.drawImage(p.c, LF - d, yy, LF, HF); }
+        const haut = anneau() ? 0 : altBi(xv);
+        for (const p of PLANS) { const d = ((dv * S * p.k) % LF + LF) % LF, yy = HAUT + Math.min(16, Math.max(-6, haut * p.k * 10)); ctx.drawImage(p.c, -d, yy, LF, HF); if (d > LF - W) ctx.drawImage(p.c, LF - d, yy, LF, HF); }
         // Le talus de neige derrière la piste.
         const pts = []; for (let wx = s.x - 3.4; wx <= s.x + 6.2; wx += 0.2) pts.push([ex(wx), ey(wx)]);
-        ctx.fillStyle = degrade(ctx, 0, YR - 70, 0, BAS, 0, "#FFFFFF", 1, "#E4DCF5"); ctx.beginPath(); ctx.moveTo(pts[0][0], BAS); for (const p of pts) ctx.lineTo(p[0], p[1] - 12); ctx.lineTo(pts[pts.length - 1][0], BAS); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = teinte("talus", 0, YR - 70, 0, BAS, 0, "#FFFFFF", 1, "#E4DCF5"); ctx.beginPath(); ctx.moveTo(pts[0][0], BAS); for (const p of pts) ctx.lineTo(p[0], p[1] - 12); ctx.lineTo(pts[pts.length - 1][0], BAS); ctx.closePath(); ctx.fill();
         if (anneau()) {
           // L'anneau de pénalité : barrières rouges et blanches, banderole, compteur de tours.
-          const d0 = s.d;
+          const d0 = dv;
           for (let i = Math.ceil((d0 - 3.6) / 1.5); i * 1.5 <= d0 + 6.4; i++) { const X = XR + (i * 1.5 - d0) * S, Yp = YR - 12; ctx.strokeStyle = N; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(X, Yp + 2); ctx.lineTo(X, Yp - 22); ctx.stroke(); ctx.fillStyle = i % 2 ? R : C; trait(ctx, 1.2); ctx.beginPath(); ctx.rect(X, Yp - 21, 1.5 * S, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = i % 2 ? C : R; ctx.beginPath(); ctx.rect(X, Yp - 12, 1.5 * S, 5); ctx.fill(); ctx.stroke(); }
         } else {
           // Les fanions de piste tous les six mètres, les panneaux des partenaires, les sommets, les stands, les arches.
           for (let i = Math.ceil((s.x - 3.6) / 6); i * 6 <= s.x + 6.4; i++) { const wx = i * 6, X = ex(wx), Yp = ey(wx) - 12; ctx.strokeStyle = N; ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(X, Yp + 2); ctx.lineTo(X, Yp - 24); ctx.stroke(); const bat = calme ? 0 : Math.sin(tv * 6 + i) * 2; ctx.fillStyle = i % 2 ? B : R; trait(ctx, 1.1); ctx.beginPath(); ctx.moveTo(X, Yp - 24); ctx.lineTo(X + 13, Yp - 20 + bat); ctx.lineTo(X, Yp - 15); ctx.closePath(); ctx.fill(); ctx.stroke(); }
           for (const [wx, t, fond, coul] of PANNEAUX) { if (wx < s.x - 6 || wx > s.x + 8) continue; const X = ex(wx), Yp = ey(wx) - 11, l = t.length > 10 ? 104 : 84;
-            trait(ctx, 2); ctx.fillStyle = fond; ctx.beginPath(); ctx.roundRect(X - l / 2, Yp - 30, l, 28, 4); ctx.fill(); ctx.stroke(); ctx.fillStyle = "rgba(255,255,255,.14)"; ctx.fillRect(X - l / 2 + 2, Yp - 28, l - 4, 9);
-            rond(ctx, X - l / 2 + 15, Yp - 16, 10, coul === N ? N : C); texte(ctx, t, X + 11, Yp - 15.5, t.length > 10 ? 9 : 11.5, coul); }
+            // Un panneau de bord de piste : deux pieds, l'épaisseur du caisson, le reflet, la neige posée dessus, l'ombre au sol.
+            ctx.fillStyle = "rgba(38,7,109,.13)"; ctx.beginPath(); ctx.ellipse(X + 5, Yp + 3, l / 2 + 4, 3.6, 0, 0, 6.3); ctx.fill();
+            for (const dx of [-l / 2 + 10, l / 2 - 10]) { ctx.strokeStyle = N; ctx.lineWidth = 4.4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(X + dx, Yp + 2); ctx.lineTo(X + dx, Yp - 8); ctx.stroke(); ctx.strokeStyle = "#8C8A9E"; ctx.lineWidth = 2; ctx.stroke(); }
+            ctx.fillStyle = NUIT; ctx.beginPath(); ctx.roundRect(X - l / 2 + 3.5, Yp - 32.5, l, 28, 4); ctx.fill();
+            trait(ctx, 2); ctx.fillStyle = fond; ctx.beginPath(); ctx.roundRect(X - l / 2, Yp - 36, l, 28, 4); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.beginPath(); ctx.roundRect(X - l / 2 + 2, Yp - 34, l - 4, 10, [3, 3, 0, 0]); ctx.fill(); ctx.fillStyle = "rgba(13,2,40,.16)"; ctx.fillRect(X - l / 2 + 2, Yp - 15, l - 4, 5);
+            rond(ctx, X - l / 2 + 15, Yp - 22, 10, coul === N ? N : C); texte(ctx, t, X + 11, Yp - 21.5, t.length > 10 ? 9 : 11.5, coul); chapeau(X - l / 2 + 2, Yp - 38, l - 4); }
           BI_SOMMETS.forEach((c, n) => { if (c.x < s.x - 5 || c.x > s.x + 8) return; spectateurs(c.x - 0.5, n, tv - joie < 1.2);
             grandFlacon(ctx, ex(c.x + 1.9), ey(c.x + 1.9) - 10, 58, [O, B, P, G][n], (g, x, y, r) => rond(g, x, y, r * 1.05, N));
             enseigne(c.x, c.nom, "Sommet · " + (n < 1 ? "1re" : n < 2 ? "2e" : "3e") + " boucle", N, Y); });
@@ -9027,9 +9060,9 @@
           if (s.x > BI_LONG - 11) { spectateurs(BI_LONG - 2.6, 3, true); arche(BI_LONG, "ARRIVÉE", Y); }
         }
         // La piste damée : la neige, ses stries, sa lisière dans l'ombre.
-        ctx.fillStyle = degrade(ctx, 0, YR - 30, 0, BAS, 0, "#FFFFFF", 1, "#EDE7FA"); ctx.beginPath(); ctx.moveTo(pts[0][0], BAS); for (const p of pts) ctx.lineTo(p[0], p[1] - 3); ctx.lineTo(pts[pts.length - 1][0], BAS); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = teinte("piste", 0, YR - 30, 0, BAS, 0, "#FFFFFF", 0.5, "#F1ECFB", 1, "#DDD3F2"); ctx.beginPath(); ctx.moveTo(pts[0][0], BAS); for (const p of pts) ctx.lineTo(p[0], p[1] - 3); ctx.lineTo(pts[pts.length - 1][0], BAS); ctx.closePath(); ctx.fill();
         ctx.strokeStyle = "rgba(122,99,201,.5)"; ctx.lineWidth = 1.2; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1] - 3) : ctx.moveTo(p[0], p[1] - 3)); ctx.stroke();
-        ctx.strokeStyle = "rgba(122,99,201,.22)"; ctx.lineWidth = 1; ctx.beginPath(); const ref = anneau() ? s.d : s.x; for (let i = Math.ceil((ref - 3.4) * 2); i / 2 <= ref + 6.2; i++) { const wx = anneau() ? s.x : i / 2, X = XR + (i / 2 - ref) * S, Yj = anneau() ? YR : ey(wx); ctx.moveTo(X, Yj + 3); ctx.lineTo(X - 7, Yj + 16); } ctx.stroke();
+        ctx.strokeStyle = "rgba(122,99,201,.22)"; ctx.lineWidth = 1; ctx.beginPath(); const ref = anneau() ? dv : xv; for (let i = Math.ceil((ref - 3.4) * 2); i / 2 <= ref + 6.2; i++) { const wx = anneau() ? s.x : i / 2, X = XR + (i / 2 - ref) * S, Yj = anneau() ? YR : ey(wx); ctx.moveTo(X, Yj + 3); ctx.lineTo(X - 7, Yj + 16); } ctx.stroke();
         if (!anneau() && s.x > BI_LONG - 11) { const X = ex(BI_LONG), Yl = ey(BI_LONG); for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? N : C; ctx.beginPath(); ctx.moveTo(X - i * 1.6, Yl - 2 + i * 4); ctx.lineTo(X + 5 - i * 1.6, Yl - 2 + i * 4); ctx.lineTo(X + 3.4 - i * 1.6, Yl + 2 + i * 4); ctx.lineTo(X - 1.6 - i * 1.6, Yl + 2 + i * 4); ctx.closePath(); ctx.fill(); } }
       }
       /* Le profil du parcours, en tête : les trois boucles, les deux pas de tir, l'arrivée, et où l'on en est. */
@@ -9089,10 +9122,11 @@
         else if (p < -0.05 && s.v > 5) { t = "Vraie descente : ne touchez plus, laissez glisser"; coul = "#8FF0C4"; }
         else if (s.etape < 4 && s.pen <= 0 && BI_STANDS[s.etape >> 1] - s.x < 28) { t = s.pouls > RBI.calme ? "Le pas de tir approche : levez le pied, calmez le pouls" : "Pouls calme : parfait pour tirer"; coul = s.pouls > RBI.calme ? Y : "#8FF0C4"; }
         else if (s.pen > 0) { t = "Anneau de pénalité : poussez en rythme"; coul = "#FFB59E"; }
+        else if (u >= M && s.v < 1) t = tactile ? "Touchez pour pousser sur vos skis" : "Espace ou clic pour pousser sur vos skis";
         else if (s.poussees < 4) t = tactile ? "Touchez quand le curseur est dans le vert" : "Espace ou clic quand le curseur est dans le vert";
         else if (p > 0.05) { t = "Ça grimpe : le bon rythme se resserre"; coul = Y; }
         else if (s.serie >= 3) { t = "Glisse parfaite ×" + s.serie + " : gardez ce rythme"; coul = "#8FF0C4"; }
-        else t = "Poussez quand la glisse s'achève, dans le vert";
+        else t = "Poussez à chaque passage dans le vert";
         texte(ctx, t, 180, BAS + 17, 11.2, coul);
         // La barre : trop tôt (orangé), la fenêtre parfaite (vert), la glisse qui meurt (bleu).
         ctx.fillStyle = "rgba(255,251,242,.1)"; ctx.beginPath(); ctx.roundRect(x0 - 4, yb - 13, L + 8, 26, 13); ctx.fill();
@@ -9100,56 +9134,109 @@
         ctx.fillStyle = degrade(ctx, x0, 0, X(RBI.fen[0]), 0, 0, "rgba(216,64,43,.75)", 1, "rgba(236,119,57,.8)"); ctx.fillRect(x0, yb - 9, X(RBI.fen[0]) - x0, 18);
         const vert = u >= RBI.fen[0] && u <= RBI.fen[1] && s.phase === "course" && !s.schuss; ctx.fillStyle = vert ? "#5FE0A8" : G; ctx.fillRect(X(RBI.fen[0]), yb - 9, X(RBI.fen[1]) - X(RBI.fen[0]), 18);
         ctx.fillStyle = "rgba(143,199,232,.6)"; ctx.fillRect(X(RBI.fen[1]), yb - 9, x0 + L - X(RBI.fen[1]), 18); ctx.restore();
-        texte(ctx, "trop tôt", (x0 + X(RBI.fen[0])) / 2, yb + 0.5, 8, "rgba(255,251,242,.9)"); texte(ctx, "POUSSEZ", (X(RBI.fen[0]) + X(RBI.fen[1])) / 2, yb + 0.5, 8.6, vert ? N : C); texte(ctx, "la glisse meurt", (X(RBI.fen[1]) + x0 + L) / 2, yb + 0.5, 8, "rgba(13,2,40,.75)");
-        if (s.phase === "course" || s.phase === "fiche") { const xc = s.phase === "fiche" ? X(RBI.fen[0] + 0.15) : X(u), kP = calme ? 1 : 1 + Math.max(0, 0.16 - (tv - pousseT)) * 2;
+        texte(ctx, "trop tôt", (x0 + X(RBI.fen[0])) / 2, yb + 0.5, 8, "rgba(255,251,242,.9)"); texte(ctx, "POUSSEZ", (X(RBI.fen[0]) + X(RBI.fen[1])) / 2, yb + 0.5, 8.6, vert ? N : C); texte(ctx, "trop tard", (X(RBI.fen[1]) + x0 + L) / 2, yb + 0.5, 8, "rgba(13,2,40,.75)");
+        if (s.phase === "course" || s.phase === "fiche") { const arret = s.phase === "course" && u >= M, xc = s.phase === "fiche" || arret ? X(RBI.fen[0] + 0.15) : X(u), kP = calme ? 1 : 1 + Math.max(0, 0.16 - (tv - pousseT)) * 2;
           ctx.fillStyle = C; trait(ctx, 2.2); ctx.beginPath(); ctx.roundRect(xc - 3.5 * kP, yb - 15, 7 * kP, 30, 3.5); ctx.fill(); ctx.stroke(); }
         if (pousseQ && tv - pousseT < 0.7 && s.phase === "course") { const q = pousseQ, m = q.parfaite ? "Parfait !" : q.u < RBI.fen[0] ? (q.q < 0.5 ? "Précipité" : "Un peu tôt") : "Tardif"; texte(ctx, m, borne(X(Math.min(q.u, M)), 50, 310), yb + 20, 8.6, q.parfaite ? "#8FF0C4" : q.u < RBI.fen[0] ? "#FFB59E" : B); }
         texte(ctx, tactile ? "un toucher = une poussée · descente : on lâche tout" : "Espace ou clic = une poussée · descente : on lâche tout", 180, yb + 34, 8, "rgba(255,251,242,.55)");
       }
       /* Le pas de tir : la lunette (la plaque défile derrière la mire fixe), le compte à rebours, le pouls, le souffle, le vent. */
+      // Le stand vu du tireur, peint une fois : la forêt, la butte, la rampe des cinq couloirs au loin, les lignes qui fuient, le tapis.
+      let STAND = null;
+      const stand = () => {
+        if (STAND) return STAND; const [c, g] = calque(W, HF), h = suite(71);
+        g.drawImage(CIEL, 0, 0, W, HF); g.drawImage(PLANS[0].c, -140, -34, LF, HF); g.drawImage(PLANS[1].c, -200, -52, LF, HF);
+        // La butte de tir, son ombre, la rampe et ses cinq plaques.
+        g.fillStyle = degrade(g, 0, 150, 0, 190, 0, "#FFFFFF", 1, "#D9CEF2"); g.beginPath(); g.moveTo(0, 190); g.lineTo(0, 168); for (let x = 0; x <= W; x += 6) g.lineTo(x, 160 + 4 * Math.sin(x / 40) + 3 * Math.sin(x / 17 + 1)); g.lineTo(W, 190); g.closePath(); g.fill();
+        for (let i = 0; i < 9; i++) sapin(g, 18 + i * 41 + h() * 10, 164, 34 + h() * 14, "#2B5E6B", "rgba(255,255,255,.85)");
+        g.fillStyle = degrade(g, 0, 176, 0, HF, 0, "#FFFFFF", 0.5, "#F1ECFB", 1, "#D9CEF2"); g.fillRect(0, 178, W, HF - 178);
+        g.fillStyle = "rgba(38,7,109,.14)"; g.beginPath(); g.ellipse(180, 184, 150, 5, 0, 0, 6.3); g.fill();
+        g.fillStyle = "#3B2412"; for (const x of [44, 316]) g.fillRect(x - 2, 162, 4, 22); g.fillStyle = "#2A1A55"; g.beginPath(); g.roundRect(38, 160, 284, 15, 3); g.fill(); g.fillStyle = "#FFFFFF"; g.beginPath(); g.ellipse(180, 160, 142, 3, 0, Math.PI, 0); g.fill();
+        for (let i = 0; i < 5; i++) { const x = 68 + i * 56; g.fillStyle = C; g.beginPath(); g.roundRect(x - 22, 162.5, 44, 10, 1.5); g.fill(); g.fillStyle = NUIT; for (let j = 0; j < 5; j++) { g.beginPath(); g.arc(x - 16 + j * 8, 167.5, 2.4, 0, 6.3); g.fill(); } }
+        // Les couloirs, en perspective : cordes, fanions, numéros.
+        for (let i = 0; i <= 5; i++) { const x0 = 40 + i * 56, x1 = 180 + (i - 2.5) * 190; g.strokeStyle = "rgba(122,99,201,.4)"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x0, 186); g.lineTo(x1, HF); g.stroke();
+          for (let j = 1; j < 6; j++) { const u = j / 6, e = u * u, x = lerp(x0, x1, e), y = lerp(186, HF, e); g.fillStyle = (i + j) % 2 ? R : B; g.beginPath(); g.moveTo(x, y - 2 - 8 * e); g.lineTo(x + 3 + 8 * e, y + 1); g.lineTo(x, y + 2); g.closePath(); g.fill(); } }
+        // Le tapis du tireur, au premier plan, et la pénombre des bords : le regard va à la lunette.
+        g.fillStyle = degrade(g, 0, 262, 0, HF, 0, "#2F8A66", 1, "#1F5C49"); g.beginPath(); g.moveTo(118, 270); g.lineTo(242, 270); g.lineTo(300, HF); g.lineTo(60, HF); g.closePath(); g.fill(); g.strokeStyle = "rgba(255,255,255,.25)"; g.lineWidth = 1; for (let i = 1; i < 5; i++) { g.beginPath(); g.moveTo(118 + i * 24.8, 270); g.lineTo(60 + i * 48, HF); g.stroke(); }
+        const v = g.createRadialGradient(180, 150, 120, 180, 150, 300); v.addColorStop(0, "rgba(13,2,40,0)"); v.addColorStop(1, "rgba(13,2,40,.5)"); g.fillStyle = v; g.fillRect(0, 0, W, HF);
+        return (STAND = c);
+      };
+      // La rampe de cibles vue dans la lunette, peinte une fois par séance (8 points par unité de plaque) : la butte, les sapins, le
+      // portique de bois, le caisson d'acier coiffé de neige et ses cinq bouchons sertis.
+      const PLAQUES = {}, PK = 8, PL = 110, PH = 46;
+      const plaque = k => {
+        if (PLAQUES[k]) return PLAQUES[k]; const r = RBI.seances[k].r, c = document.createElement("canvas"); c.width = PL * 2 * PK; c.height = PH * 2 * PK; const g = c.getContext("2d"), h = suite(13 + k); g.scale(PK, PK); g.translate(PL, PH);
+        g.fillStyle = degrade(g, 0, -PH, 0, PH, 0, "#BCD6EE", 0.35, "#E6EEF8", 0.5, "#FFFFFF", 1, "#DCD2F3"); g.fillRect(-PL, -PH, PL * 2, PH * 2);
+        for (let i = -6; i <= 6; i++) sapin(g, i * 18 + h() * 6, -17 + h() * 3, 15 + h() * 7, "#2B5E6B", "rgba(255,255,255,.85)");
+        g.fillStyle = "#FFFFFF"; g.beginPath(); g.moveTo(-PL, -15); for (let x = -PL; x <= PL; x += 4) g.lineTo(x, -17 + 1.6 * Math.sin(x / 9)); g.lineTo(PL, PH); g.lineTo(-PL, PH); g.closePath(); g.fill();
+        g.fillStyle = "rgba(38,7,109,.12)"; g.beginPath(); g.ellipse(4, 31, 64, 3.4, 0, 0, 6.3); g.fill();
+        // Le portique de bois.
+        for (const x of [-68, 64]) { g.fillStyle = degrade(g, x, 0, x + 4, 0, 0, "#6B4A2E", 0.5, "#B5793C", 1, "#4A2F1A"); g.fillRect(x, -24, 4, 55); } g.fillStyle = degrade(g, 0, -27, 0, -22, 0, "#C48A4C", 1, "#6B4A2E"); g.fillRect(-72, -27, 144, 4.5);
+        // Le caisson d'acier, son biseau, sa plaque blanche, ses boulons.
+        g.fillStyle = "#0D0228"; g.beginPath(); g.roundRect(-55, -14, 112, 30, 3); g.fill();
+        g.fillStyle = degrade(g, 0, -15.5, 0, 14.5, 0, "#5B4A9C", 0.12, "#2A1A55", 1, "#170845"); g.beginPath(); g.roundRect(-56, -15.5, 112, 30, 3); g.fill();
+        g.fillStyle = degrade(g, 0, -12, 0, 11, 0, "#FFFFFF", 1, "#E9E1F6"); g.beginPath(); g.roundRect(-53, -12, 106, 23, 1.6); g.fill(); g.strokeStyle = "rgba(13,2,40,.35)"; g.lineWidth = 0.4; g.stroke();
+        g.fillStyle = "#C9CCDD"; for (const [x, y] of [[-54.3, -13.8], [54.3, -13.8], [-54.3, 12.8], [54.3, 12.8]]) { g.beginPath(); g.arc(x, y, 0.8, 0, 6.3); g.fill(); }
+        for (let i = 0; i < BI_CIBLES; i++) { const X = BI_X[i];
+          // Le logement dans l'ombre, la bague sertie, le bouchon bombé et son reflet.
+          g.fillStyle = "rgba(13,2,40,.28)"; g.beginPath(); g.arc(X + 0.7, 0.9, r + 1.5, 0, 6.3); g.fill();
+          const ba = g.createLinearGradient(X - r, -r, X + r, r); ba.addColorStop(0, "#F4F4FA"); ba.addColorStop(0.5, "#9A9CB0"); ba.addColorStop(1, "#E3E4EE"); g.fillStyle = ba; g.beginPath(); g.arc(X, 0, r + 1.3, 0, 6.3); g.fill();
+          g.strokeStyle = "rgba(13,2,40,.45)"; g.lineWidth = 0.18; g.beginPath(); for (let j = 0; j < 28; j++) { const a = j * 6.2832 / 28; g.moveTo(X + Math.cos(a) * (r + 0.25), Math.sin(a) * (r + 0.25)); g.lineTo(X + Math.cos(a) * (r + 1.2), Math.sin(a) * (r + 1.2)); } g.stroke();
+          const bo = g.createRadialGradient(X - r * 0.35, -r * 0.4, r * 0.05, X, 0, r); bo.addColorStop(0, "#5A506E"); bo.addColorStop(0.35, "#221A30"); bo.addColorStop(1, "#08040F"); g.fillStyle = bo; g.beginPath(); g.arc(X, 0, r, 0, 6.3); g.fill();
+          g.fillStyle = "rgba(255,255,255,.22)"; g.beginPath(); g.ellipse(X - r * 0.36, -r * 0.42, r * 0.3, r * 0.17, -0.6, 0, 6.3); g.fill();
+          g.fillStyle = N; g.beginPath(); g.roundRect(X - 2.6, 17.2, 5.2, 4.4, 1); g.fill(); g.font = "800 3.2px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = Y; g.fillText(String(i + 1), X, 19.6); }
+        // La neige posée sur le caisson et sur le portique.
+        g.fillStyle = "#FFFFFF"; g.strokeStyle = "rgba(122,99,201,.4)"; g.lineWidth = 0.25; for (const [x0, l, y] of [[-55, 110, -15.6], [-71, 142, -27.2]]) { g.beginPath(); g.moveTo(x0, y + 0.4); for (let j = 0; j < 9; j++) g.quadraticCurveTo(x0 + (j + 0.5) * l / 9, y - 2.4 - (j % 3) * 0.7, x0 + (j + 1) * l / 9, y + 0.4); g.lineTo(x0 + l, y + 1.2); g.lineTo(x0, y + 1.2); g.closePath(); g.fill(); g.stroke(); }
+        return (PLAQUES[k] = c);
+      };
+      let VERRE = null;
       function vueTir() {
         const q = s.st, cfg = RBI.seances[q.k], r = cfg.r;
-        // Le fond : le ciel, la butte de tir, les couloirs.
-        ctx.drawImage(CIEL, 0, HAUT, W, HF); const d = 200; ctx.drawImage(PLANS[1].c, -d, HAUT - 40, LF, HF);
-        ctx.fillStyle = degrade(ctx, 0, 250, 0, BAS, 0, "#FFFFFF", 1, "#E4DCF5"); ctx.fillRect(0, 262, W, BAS - 262);
-        ctx.strokeStyle = "rgba(122,99,201,.3)"; ctx.lineWidth = 1.4; for (let i = 0; i <= 5; i++) { ctx.beginPath(); ctx.moveTo(60 + i * 48, 262); ctx.lineTo(-120 + i * 120, BAS); ctx.stroke(); }
-        // Le fanion du vent.
-        { const fx = 322, fy = 150, f = q.ventF / 3, bat = calme ? 0 : Math.sin(tv * 9) * 2; ctx.strokeStyle = N; ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(fx, fy + 38); ctx.lineTo(fx, fy); ctx.stroke(); ctx.fillStyle = O; trait(ctx, 1.4); ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx + f * 30, fy + 5 + bat + (1 - Math.abs(f)) * 12); ctx.lineTo(fx, fy + 12); ctx.closePath(); ctx.fill(); ctx.stroke(); texte(ctx, "VENT", fx, fy + 47, 6.6, N); }
-        // La lunette.
+        ctx.drawImage(stand(), 0, HAUT, W, HF);
+        if (!calme) flocon(false);
+        // Le fanion du vent, sur son mât.
+        { const fx = 322, fy = 168, f = q.ventF / 3, bat = calme ? 0 : Math.sin(tv * 9) * 2; ctx.strokeStyle = N; ctx.lineWidth = 3.4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(fx, fy + 40); ctx.lineTo(fx, fy); ctx.stroke(); ctx.strokeStyle = "#C9CCDD"; ctx.lineWidth = 1.4; ctx.stroke(); ctx.fillStyle = O; trait(ctx, 1.4); ctx.beginPath(); ctx.moveTo(fx, fy); ctx.quadraticCurveTo(fx + f * 16, fy + 2 + bat * 0.5, fx + f * 32, fy + 5 + bat + (1 - Math.abs(f)) * 12); ctx.lineTo(fx, fy + 13); ctx.closePath(); ctx.fill(); ctx.stroke(); pastille("VENT", fx - 2, fy + 50, 6.6, "rgba(13,2,40,.6)", C); }
+        // La lunette : son ombre portée, puis ce qu'elle montre.
         const rec = calme ? 0 : Math.max(0, 0.16 - (tv - coupT)) / 0.16, cy = LY - rec * 9;
+        ctx.fillStyle = "rgba(13,2,40,.28)"; ctx.beginPath(); ctx.arc(LX + 5, cy + 8, LR + 8, 0, 6.3); ctx.fill();
         ctx.save(); ctx.beginPath(); ctx.arc(LX, cy, LR, 0, 6.3); ctx.clip();
-        ctx.fillStyle = degrade(ctx, 0, cy - LR, 0, cy + LR, 0, "#DDEBF7", 0.45, "#FFFFFF", 1, "#E4DCF5"); ctx.fillRect(LX - LR, cy - LR, LR * 2, LR * 2);
+        ctx.drawImage(plaque(q.k), LX - (q.R.x + PL) * Z, cy - (q.R.y + PH) * Z, PL * 2 * Z, PH * 2 * Z);
         ctx.save(); ctx.translate(LX - q.R.x * Z, cy - q.R.y * Z); ctx.scale(Z, Z);
-        // La butte, les pieds de la rampe, la plaque et ses cinq bouchons.
-        ctx.fillStyle = "#C9D9EE"; ctx.fillRect(-90, -40, 180, 26); for (let i = -4; i <= 4; i++) sapin(ctx, i * 21 + 6, -13.5, 13, "#2B5E6B", "rgba(255,255,255,.8)");
-        ctx.fillStyle = "#3B2412"; ctx.fillRect(-46, 10, 3, 26); ctx.fillRect(43, 10, 3, 26);
-        ctx.fillStyle = "#2A1A55"; ctx.beginPath(); ctx.roundRect(-55, -13.5, 110, 27, 3); ctx.fill(); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(-52.5, -11, 105, 22, 2); ctx.fill();
         for (let i = 0; i < BI_CIBLES; i++) {
           const X = BI_X[i], c = q.res[i];
-          ctx.fillStyle = "#C9CCDD"; ctx.beginPath(); ctx.arc(X, 0, r + 0.9, 0, 6.3); ctx.fill(); ctx.fillStyle = "#17101F"; ctx.beginPath(); ctx.arc(X, 0, r, 0, 6.3); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.12)"; ctx.beginPath(); ctx.arc(X - r * 0.3, -r * 0.3, r * 0.35, 0, 6.3); ctx.fill();
-          if (c && c.ok) { const a = calme || !c.t ? 1 : Math.min(1, (s.t - c.t) / 0.18); ctx.save(); ctx.translate(X, 0); ctx.scale(1, Math.max(0.05, a)); rond(ctx, 0, 0, r + 0.6, Y); ctx.restore(); }
-          else if (c) { ctx.strokeStyle = R; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.arc(X, 0, r + 1.6, 0, 6.3); ctx.stroke(); if (!c.perdu) { ctx.fillStyle = "rgba(38,7,109,.55)"; ctx.beginPath(); ctx.arc(X + c.dx, c.dy, 0.9, 0, 6.3); ctx.fill(); ctx.strokeStyle = "rgba(38,7,109,.4)"; ctx.lineWidth = 0.3; ctx.beginPath(); for (let j = 0; j < 6; j++) { ctx.moveTo(X + c.dx, c.dy); ctx.lineTo(X + c.dx + Math.cos(j) * 2.2, c.dy + Math.sin(j) * 2.2); } ctx.stroke(); } }
-          else if (i === q.cible) { ctx.strokeStyle = Y; ctx.lineWidth = 0.5; ctx.setLineDash([1.6, 1.2]); ctx.lineDashOffset = calme ? 0 : -tv * 6; ctx.beginPath(); ctx.arc(X, 0, r + 2.2, 0, 6.3); ctx.stroke(); ctx.setLineDash([]); }
-          texte(ctx, String(i + 1), X, 17.5, 3.6, N);
+          if (c && c.ok) { const a = calme || !c.t ? 1 : Math.min(1, (s.t - c.t) / 0.2); ctx.fillStyle = "rgba(13,2,40,.3)"; ctx.beginPath(); ctx.arc(X + 0.8, 1, r + 0.9, 0, 6.3); ctx.fill(); ctx.save(); ctx.translate(X, -(1 - a) * r); ctx.scale(1, Math.max(0.06, a)); rond(ctx, 0, 0, r + 0.7, Y); ctx.fillStyle = "rgba(255,255,255," + 0.5 * (1 - a) + ")"; ctx.beginPath(); ctx.arc(0, 0, r + 0.7, 0, 6.3); ctx.fill(); ctx.restore(); }
+          else if (c) { ctx.strokeStyle = R; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.arc(X, 0, r + 2, 0, 6.3); ctx.stroke(); if (!c.perdu) { const ix = X + c.dx, iy = c.dy; ctx.fillStyle = "rgba(13,2,40,.6)"; ctx.beginPath(); ctx.arc(ix, iy, 0.9, 0, 6.3); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.9)"; for (let j = 0; j < 7; j++) { ctx.beginPath(); ctx.arc(ix + Math.cos(j * 0.9) * 2, iy + Math.sin(j * 0.9) * 2, 0.55, 0, 6.3); ctx.fill(); } } }
+          else if (i === q.cible) { ctx.strokeStyle = Y; ctx.lineWidth = 0.5; ctx.setLineDash([1.6, 1.2]); ctx.lineDashOffset = calme ? 0 : -tv * 6; ctx.beginPath(); ctx.arc(X, 0, r + 2.6, 0, 6.3); ctx.stroke(); ctx.setLineDash([]); }
         }
         ctx.restore();
-        // Le bouchon de liège qui part, puis l'éclat.
+        // Le bouchon de liège qui part, la neige qui passe devant l'objectif.
         if (coupA && tv - coupT < 0.12 && !calme) { const u = (tv - coupT) / 0.12; ctx.fillStyle = LIEGE; trait(ctx, 1.2); ctx.beginPath(); ctx.roundRect(LX - 5 * (1 - u) - 1, lerp(cy + LR, cy, u) - 4 * (1 - u), 10 * (1 - u) + 2, 12 * (1 - u) + 2, 2); ctx.fill(); ctx.stroke(); }
-        // L'ombre du bord, la buée d'un pouls trop haut, le voile de l'apnée qui dure.
-        const vg = ctx.createRadialGradient(LX, cy, LR * 0.62, LX, cy, LR); vg.addColorStop(0, "rgba(13,2,40,0)"); vg.addColorStop(1, "rgba(13,2,40,.55)"); ctx.fillStyle = vg; ctx.fillRect(LX - LR, cy - LR, LR * 2, LR * 2);
+        if (!calme) flocon(true);
+        // Le verre : l'ombre du bord, un reflet ; le voile rouge de l'apnée qui dure.
+        if (!VERRE) { VERRE = ctx.createRadialGradient(LX, LY, LR * 0.6, LX, LY, LR); VERRE.addColorStop(0, "rgba(13,2,40,0)"); VERRE.addColorStop(0.8, "rgba(13,2,40,.28)"); VERRE.addColorStop(1, "rgba(13,2,40,.78)"); }
+        ctx.save(); ctx.translate(0, cy - LY); ctx.fillStyle = VERRE; ctx.fillRect(LX - LR, LY - LR, LR * 2, LR * 2); ctx.restore();
+        ctx.strokeStyle = "rgba(255,255,255,.16)"; ctx.lineWidth = 13; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(LX, cy, LR - 15, 3.5, 4.5); ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.1)"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(LX, cy, LR - 28, 0.5, 1.0); ctx.stroke();
         const hyp = q.apnee ? Math.max(0, q.ta - RBI.hypoxie) : 0; if (hyp > 0) { ctx.fillStyle = "rgba(216,64,43," + Math.min(0.35, hyp * 0.2) + ")"; ctx.fillRect(LX - LR, cy - LR, LR * 2, LR * 2); }
         ctx.restore();
-        // Le dioptre : anneau de visée, repères, point central (vert sur le bouchon).
-        const dedans = Math.hypot(q.R.x - BI_X[Math.min(q.cible, 4)], q.R.y) < r, kb = calme ? 0 : Math.exp(-((q.phh) % 1) / 0.12);
-        ctx.strokeStyle = "rgba(13,2,40,.85)"; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(LX, cy, (r + 2.4) * Z, 0, 6.3); ctx.stroke();
-        ctx.lineWidth = 1.6; ctx.beginPath(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(LX + dx * (r + 2.4) * Z, cy + dy * (r + 2.4) * Z); ctx.lineTo(LX + dx * (LR - 6), cy + dy * (LR - 6)); } ctx.stroke();
-        ctx.fillStyle = dedans && q.cible < 5 ? "#2FBF7F" : R; trait(ctx, 1.2); ctx.beginPath(); ctx.arc(LX, cy, 3.2, 0, 6.3); ctx.fill(); ctx.stroke();
-        ctx.strokeStyle = N; ctx.lineWidth = 9; ctx.beginPath(); ctx.arc(LX, cy, LR + 3, 0, 6.3); ctx.stroke(); ctx.strokeStyle = "#5B4A9C"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(LX, cy, LR + 4.5, 0, 6.3); ctx.stroke();
+        // Le dioptre : l'anneau de visée, ses quatre repères, le point central (vert sur le bouchon).
+        const dedans = Math.hypot(q.R.x - BI_X[Math.min(q.cible, 4)], q.R.y) < r, kb = calme ? 0 : Math.exp(-((q.phh) % 1) / 0.12), ra = (r + 2.6) * Z;
+        ctx.strokeStyle = "rgba(13,2,40,.9)"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(LX, cy, ra, 0, 6.3); ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.arc(LX, cy, ra + 1.8, 3.4, 5.2); ctx.stroke();
+        ctx.strokeStyle = "rgba(13,2,40,.9)"; ctx.lineWidth = 1.8; ctx.lineCap = "butt"; ctx.beginPath(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(LX + dx * ra, cy + dy * ra); ctx.lineTo(LX + dx * (LR - 4), cy + dy * (LR - 4)); } ctx.stroke();
+        ctx.lineWidth = 1; ctx.beginPath(); for (let i = 1; i <= 3; i++) for (const sg of [-1, 1]) { const d = ra + i * (LR - ra) / 4; ctx.moveTo(LX + sg * d, cy - 3); ctx.lineTo(LX + sg * d, cy + 3); ctx.moveTo(LX - 3, cy + sg * d); ctx.lineTo(LX + 3, cy + sg * d); } ctx.stroke();
+        ctx.fillStyle = dedans && q.cible < 5 ? "#2FBF7F" : R; trait(ctx, 1.2); ctx.beginPath(); ctx.arc(LX, cy, 3.2, 0, 6.3); ctx.fill(); ctx.stroke(); if (dedans && q.cible < 5 && !calme) { ctx.strokeStyle = "rgba(47,191,127,.6)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(LX, cy, 6 + Math.sin(tv * 12) * 1.2, 0, 6.3); ctx.stroke(); }
+        // Le corps de la lunette : un tube d'acier bleui, son filet clair, ses molettes.
+        ctx.strokeStyle = NUIT; ctx.lineWidth = 12; ctx.beginPath(); ctx.arc(LX, cy, LR + 4, 0, 6.3); ctx.stroke(); ctx.strokeStyle = teinte("tube", LX - LR, LY - LR, LX + LR, LY + LR, 0, "#8D7AD6", 0.3, "#3A2A80", 0.6, "#170845", 1, "#5B4A9C"); ctx.lineWidth = 8; ctx.stroke();
+        ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(LX, cy, LR + 7, 3.5, 4.9); ctx.stroke();
+        for (const [a, cc] of [[-Math.PI / 2, Y], [0, "#C9CCDD"]]) { ctx.save(); ctx.translate(LX + Math.cos(a) * (LR + 11), cy + Math.sin(a) * (LR + 11)); ctx.rotate(a + Math.PI / 2); trait(ctx, 1.8); ctx.fillStyle = cc; ctx.beginPath(); ctx.roundRect(-8, -5, 16, 10, 3); ctx.fill(); ctx.stroke(); ctx.strokeStyle = "rgba(13,2,40,.4)"; ctx.lineWidth = 0.8; ctx.beginPath(); for (let i = -2; i <= 2; i++) { ctx.moveTo(i * 3, -4); ctx.lineTo(i * 3, 4); } ctx.stroke(); ctx.restore(); }
         ctx.strokeStyle = "rgba(216,64,43," + kb * Math.min(1, Math.max(0, s.pouls - 110) / 60) + ")"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(LX, cy, LR - 2, 0, 6.3); ctx.stroke();
         if (!calme && tv - coupT < 0.3 && coupA) { const u = (tv - coupT) / 0.3; ctx.strokeStyle = (coupA.ok ? "rgba(236,213,103," : "rgba(255,251,242,") + (1 - u) + ")"; ctx.lineWidth = 5 * (1 - u) + 1; ctx.beginPath(); ctx.arc(LX, cy, 14 + u * (coupA.ok ? 70 : 34), 0, 6.3); ctx.stroke(); }
-        // Le fût de la carabine à bouchons, au premier plan : bois, canon, le bouchon réarmé.
-        { const by = cy + LR + 4; trait(ctx, 2.2); ctx.fillStyle = BOIS; ctx.beginPath(); ctx.moveTo(LX - 15, BAS); ctx.lineTo(LX - 9, by + 18 + rec * 8); ctx.lineTo(LX + 9, by + 18 + rec * 8); ctx.lineTo(LX + 15, BAS); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#8C8A9E"; ctx.beginPath(); ctx.roundRect(LX - 6, by + 2 + rec * 8, 12, 18, 2); ctx.fill(); ctx.stroke();
-          if (q.arme <= 0 && q.cible < 5) { ctx.fillStyle = LIEGE; ctx.beginPath(); ctx.roundRect(LX - 4.5, by - 5 + rec * 8, 9, 9, 2); ctx.fill(); ctx.stroke(); } }
+        // La carabine à bouchons, au premier plan : le fût de bois galbé, le canon d'acier, le guidon, le bouchon réarmé.
+        { const by = cy + LR + 10, d = rec * 8; trait(ctx, 2.2);
+          ctx.fillStyle = teinte("fut", LX - 22, 0, LX + 22, 0, 0, "#5E3B1C", 0.3, "#C48A4C", 0.55, "#D9A566", 0.8, "#9A6430", 1, "#4A2F1A"); ctx.beginPath(); ctx.moveTo(LX - 24, BAS); ctx.quadraticCurveTo(LX - 15, by + 40 + d, LX - 10, by + 20 + d); ctx.lineTo(LX + 10, by + 20 + d); ctx.quadraticCurveTo(LX + 15, by + 40 + d, LX + 24, BAS); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = "rgba(74,47,26,.5)"; ctx.lineWidth = 0.8; ctx.beginPath(); for (const x of [-7, -1, 6]) { ctx.moveTo(LX + x, by + 26 + d); ctx.quadraticCurveTo(LX + x * 1.5, by + 44, LX + x * 2, BAS); } ctx.stroke();
+          trait(ctx, 2); ctx.fillStyle = teinte("canon", LX - 7, 0, LX + 7, 0, 0, "#4A4860", 0.4, "#D5D7E6", 0.6, "#C9CCDD", 1, "#3A384E"); ctx.beginPath(); ctx.roundRect(LX - 7, by + 1 + d, 14, 21, 2.5); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = N; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(LX, by - 3 + d, 5.4, Math.PI, 0); ctx.stroke(); ctx.beginPath(); ctx.moveTo(LX - 5.4, by - 3 + d); ctx.lineTo(LX - 5.4, by + 2 + d); ctx.moveTo(LX + 5.4, by - 3 + d); ctx.lineTo(LX + 5.4, by + 2 + d); ctx.stroke();
+          if (q.arme <= 0 && q.cible < 5) { trait(ctx, 1.4); ctx.fillStyle = teinte("liege", LX - 4, 0, LX + 4, 0, 0, "#B98A5A", 0.5, "#F0CFA4", 1, "#A87848"); ctx.beginPath(); ctx.roundRect(LX - 4, by - 4 + d, 8, 7, 2); ctx.fill(); ctx.stroke(); } }
         // Le tireur, en médaillon : couché sur son tapis, ou debout.
         ctx.fillStyle = "rgba(13,2,40,.55)"; ctx.beginPath(); ctx.roundRect(6, 346, 104, 52, 12); ctx.fill(); tireur(q.k ? 50 : 64, q.k ? 394 : 388, q.k, rec, q.k ? 0.62 : 0.8); texte(ctx, q.k ? "DEBOUT" : "COUCHÉ", 100, 356, 7, Y, "right");
         // Le compte à rebours.
@@ -9214,6 +9301,8 @@
       }
       function dessiner(dt) {
         tv += dt;
+        { const av = s.phase === "course" && !s.fini ? s.v * s.acc : 0; xv = s.x + (s.pen > 0 ? 0 : av); dv = s.d + av; }
+        if (!calme) { semer(); neiger(dt, s.phase === "course" ? s.v : s.phase === "tir" ? -s.st.ventF * 2 : 0); }
         // Les évènements de la course.
         for (; vuJ < s.journal.length; vuJ++) { const e = s.journal[vuJ];
           if (e.type === "geste") { vib(e.n % 5 === 0 ? "bravo" : "coup"); comboT = tv; gesteA = { t: e.nom + " +" + e.pts, n: tv, ok: true }; if (e.nom === "Cinq sur cinq" && !calme) confettis(40); }
@@ -9234,9 +9323,7 @@
           const choc = !calme && tv - secousse < 0.3 ? (0.3 - (tv - secousse)) / 0.3 : 0;
           ctx.save(); ctx.beginPath(); ctx.rect(0, HAUT, W, BAS - HAUT); ctx.clip(); if (choc) ctx.translate(Math.sin(tv * 90) * 2.4 * choc, Math.cos(tv * 75) * 2 * choc);
           decor();
-          // La neige qui tombe, emportée par la vitesse.
-          if (!calme) { if (flocons.length < 22 && Math.random() < dt * 12) flocons.push({ x: Math.random() * (W + 120), y: HAUT - 4, vy: 24 + Math.random() * 22, r: 0.9 + Math.random() * 1.3, ph: Math.random() * 6.3 });
-            ctx.fillStyle = "rgba(255,255,255,.9)"; for (let i = flocons.length - 1; i >= 0; i--) { const f = flocons[i]; f.y += f.vy * dt; f.x += (Math.sin(tv * 1.7 + f.ph) * 8 - s.v * 9) * dt; if (f.y > BAS - 6 || f.x < -6) { flocons.splice(i, 1); continue; } ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.3); ctx.fill(); } }
+          if (!calme) flocon(false);
           // Le skieur : en course, ou en position au pas de tir.
           const auStand = s.phase === "pose" || s.phase === "releve", k = s.etape === 1 ? 0 : 1;
           poseU += ((s.phase === "pose" ? 1 : 0) - poseU) * Math.min(1, 6 * dt);
@@ -9256,6 +9343,8 @@
             for (let i = poudre.length - 1; i >= 0; i--) { const q = poudre[i]; q.t += dt; if (q.t > 0.5) { poudre.splice(i, 1); continue; } q.vy += 160 * dt; q.x += q.vx * dt; q.y += q.vy * dt; ctx.fillStyle = "rgba(255,255,255," + (0.9 * (1 - q.t / 0.5)) + ")"; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.3); ctx.fill(); }
           }
           if (anneau()) enseigne(s.x + 0.4, "Anneau de pénalité", "encore " + Math.ceil(s.pen / RBI.anneau - 1e-6) + " tour" + (s.pen > RBI.anneau ? "s" : "") + " · " + Math.ceil(s.pen) + " m", R, C);
+          { const d = ((dv * S * 1.3) % LF + LF) % LF; ctx.drawImage(DEVANT, -d, BAS - 36, LF, 44); if (d > LF - W) ctx.drawImage(DEVANT, LF - d, BAS - 36, LF, 44); }
+          if (!calme) flocon(true);
           if (!calme && tv - flashRouge < 0.4) { ctx.fillStyle = "rgba(216,64,43," + 0.3 * (1 - (tv - flashRouge) / 0.4) + ")"; ctx.fillRect(0, HAUT, W, BAS - HAUT); }
           ctx.restore();
           instruments();
