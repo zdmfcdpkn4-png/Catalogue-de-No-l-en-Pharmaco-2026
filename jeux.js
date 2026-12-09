@@ -6291,13 +6291,13 @@
     //  la deuxième, jusqu'à seriemax) ; sursis : temps laissé à l'essai en cours quand le chrono de la manche tombe.
     // Les manches (demande du pharmacien, 9 décembre) : une par mouvement, un tiers de la durée chacune. Chacune s'ouvre sur une fiche, chrono
     //  en pause : il part au premier appui du joueur (pas avant ficheMin, pour ne pas la passer par mégarde ; d'office après ficheMax).
-    //  barres : une manche est une série de trois barres du même mouvement (même demande : ne pas changer de geste à chaque barre) ;
+    //  barres : une manche est une série de quatre barres du même mouvement (trois d'abord, quatre à sa demande) (même demande : ne pas changer de geste à chaque barre) ;
     //  elle s'arrête plus tôt si son chrono tombe.
     const RHA = { g: 9.81, ralenti: 0.8, marge: 1.42, vmax: 1.7, tol: 0.03, tient0: 0.95, tient1: 1.25, tientMin: 0.22, lent: 0.75, repit: 1.4, descente: 1.25, pose: 1.7, rebond: 0.08,
       periode0: 1.5, periode1: 1.0, cible: 0.75, large: 0.42, elan: 0.14, usure: 0.08, effort: 0.09, effortRep: 0.012, repos: 0.012, fen: 0.28,
       w0: 0.3, w1: 2.8, main: 3.3, frein: 1.3, lasse: 0.1, houle0: 0.1, houle1: 1, houleF: 0.35, coup0: 0.1, coup1: 0.45, xok: 0.3, vok: 0.9,
-      barres: 3, ficheMin: 0.7, ficheMax: 15, entree: 1.0, bon: 1.3, rate: 1.25, ajouts: [1, 2, 3, 5], blancs: [0.8, 0.75, 0.7], prime: 0.5, parfait: 10, suitemax: 5, serie: 0.06, seriemax: 5, sursis: 9, plafond: 2100,
-      seuils: [40, 100, 180, 280, 400, 540, 720, 950, 1250, 1650] };
+      barres: 4, ficheMin: 0.7, ficheMax: 15, entree: 1.0, bon: 1.3, rate: 1.25, ajouts: [1, 2, 3, 5], blancs: [0.8, 0.75, 0.7], prime: 0.5, parfait: 10, suitemax: 5, serie: 0.06, seriemax: 5, sursis: 9, plafond: 3200,
+      seuils: [40, 120, 240, 400, 600, 830, 1090, 1400, 1780, 2250] };
     // Les trois mouvements du total, toujours dans cet ordre, chacun avec sa barre et son record.
     //  reps : répétitions à enchaîner pour valider la barre ; bas, haut : course de la barre (m) ; par : la parallèle du squat (la flexion
     //  doit passer dessous), fond : sa butée basse ; depart, plein, pas, allege : première barre, barre pleine, plus petit ajout, kg retirés
@@ -6488,7 +6488,7 @@
     /* --- Dessin et commandes (navigateur seulement) --- */
     const HA_H = 500;
     const halterophilie = (el, opt) => {
-      const duree = opt.duree || 70, { cv, ctx, xDe, liberer } = monter(el, HA_H);
+      const duree = opt.duree || 120, { cv, ctx, xDe, liberer } = monter(el, HA_H);
       cv.style.touchAction = "none";
       cv.setAttribute("aria-label", "Le total du préparatoire. Trois mouvements de force s'enchaînent, chacun avec sa barre : un développé strict (1 répétition), un squat (2 répétitions) et un soulevé de terre (3 répétitions). Pour chaque barre : appuyez et tenez (doigt, clic ou Espace) quand la jauge d'élan est dans la zone verte ; la barre bouge tant que vous tenez ; relâchez au trait doré pour verrouiller la répétition (au squat, relâchez une fois descendu sous le trait doré, puis appuyez de nouveau pour la répétition suivante ; au soulevé de terre, rappuyez quand la barre touche le sol). Après la dernière répétition, gardez la barre immobile en glissant le doigt ou la souris vers la gauche ou la droite, ou avec les flèches, jusqu'aux trois voyants.");
       const s = creerHalterophilie(opt.graine || 1 + Math.floor(Math.random() * 2e9)), mm = q => typeof matchMedia === "function" && matchMedia(q).matches;
@@ -6758,45 +6758,43 @@
           texte(ctx, MOTIFS[s.motif] || "", 180, YG, 9.6, C);
         }
       }
-      // La fiche de la manche, chrono en pause : le mouvement, ses répétitions, et le schéma de l'enchaînement. En haut, la course de
-      // la barre au fil du temps ; en bas, le doigt : un pavé quand il appuie, rien quand il relâche. Les ronds dorés : où relâcher.
-      const SCHEMAS = {
-        developpe: { c: [[0, 0], [0.22, 0], [0.6, 1], [1, 1]], d: [[0.22, 0.6]], or: 1, eq: 0.6 },
-        squat: { c: [[0, 1], [0.1, 1], [0.27, 0], [0.42, 1], [0.5, 1], [0.67, 0], [0.82, 1], [1, 1]], d: [[0.1, 0.27], [0.5, 0.67]], or: 0.22, eq: 0.82 },
-        terre: { c: [[0, 0], [0.07, 0], [0.22, 1], [0.32, 0], [0.38, 0], [0.53, 1], [0.63, 0], [0.69, 0], [0.84, 1], [1, 1]], d: [[0.07, 0.22], [0.38, 0.53], [0.69, 0.84]], or: 1, eq: 0.84 } };
+      // La fiche de la manche, chrono en pause : le mouvement, puis l'enchaînement en quatre vignettes, un pictogramme et deux mots chacune
+      // (appuyer, tenir, relâcher, équilibrer). Un crochet marque ce qui se répète. Le rond plein : le doigt appuyé ; le rond vide : relâché.
       function fiche() {
-        const m = mouvementHalt(s), sc = SCHEMAS[m.id], k = calme ? 1 : Math.min(1, s.tp / 0.25), gx = 62, gl = 258, yh = 262, yb = 306, yd = 330;
+        const m = mouvementHalt(s), squat = m.id === "squat", k = calme ? 1 : Math.min(1, s.tp / 0.25), LT = 66, GT = 9, X0f = 180 - (4 * LT + 3 * GT) / 2, YT = 238, HT = 70;
         ctx.save(); ctx.globalAlpha = k;
         ctx.fillStyle = "rgba(13,2,40,.55)"; ctx.fillRect(0, 39, W, 414);
-        trait(ctx, 3); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(22, 150, 316, 250, 16); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(22, 150, 316, 46, [16, 16, 0, 0]); ctx.fill();
-        texte(ctx, "MANCHE " + (s.mv + 1) + " SUR " + HA_MV.length, 180, 163, 9, Y);
-        texte(ctx, m.nom, 180, 181, 17, C);
-        texte(ctx, RHA.barres + " barres de suite · " + (m.reps > 1 ? m.reps + " répétitions par barre" : "1 répétition par barre") + " · " + Math.round(mancheHalt(duree)) + " s", 180, 211, 10.6, N);
-        const X = u => gx + u * gl, Yh = h => yb - h * (yb - yh);
-        // Le trait doré, la course de la barre, les points où relâcher.
-        texte(ctx, "BARRE", 40, (yh + yb) / 2, 7.2, "rgba(38,7,109,.6)"); texte(ctx, "DOIGT", 40, yd + 7, 7.2, "rgba(38,7,109,.6)");
-        ctx.fillStyle = "rgba(62,155,118,.2)"; ctx.fillRect(X(sc.eq), yh - 8, X(1) - X(sc.eq), yd + 22 - yh);
-        ctx.strokeStyle = "#C9A227"; ctx.lineWidth = 2.5; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(gx, Yh(sc.or)); ctx.lineTo(X(sc.eq), Yh(sc.or)); ctx.stroke(); ctx.setLineDash([]);
-        trait(ctx, 3.2); ctx.beginPath(); sc.c.forEach((p, i) => { if (i) ctx.lineTo(X(p[0]), Yh(p[1])); else ctx.moveTo(X(p[0]), Yh(p[1])); }); ctx.stroke();
-        // Le doigt : un pavé par appui tenu ; le premier commence dans le vert de la dose.
-        ctx.fillStyle = "rgba(38,7,109,.12)"; ctx.beginPath(); ctx.roundRect(gx, yd, gl, 14, 7); ctx.fill();
-        sc.d.forEach((d, i) => {
-          ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(X(d[0]), yd, X(d[1]) - X(d[0]), 14, 5); ctx.fill();
-          if (!i) { ctx.fillStyle = G; ctx.beginPath(); ctx.roundRect(X(d[0]), yd, 9, 14, [5, 0, 0, 5]); ctx.fill(); }
-          texte(ctx, "tenir", (X(d[0]) + X(d[1])) / 2 + (i ? 0 : 4), yd + 7.5, 7.4, C);
-          const yr = m.id === "squat" ? Yh(0) : Yh(1);
-          ctx.strokeStyle = "rgba(38,7,109,.35)"; ctx.lineWidth = 1.2; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(X(d[1]), yr); ctx.lineTo(X(d[1]), yd); ctx.stroke(); ctx.setLineDash([]);
-          trait(ctx, 2); ctx.fillStyle = Y; ctx.beginPath(); ctx.arc(X(d[1]), yr, 5.2, 0, 6.3); ctx.fill(); ctx.stroke();
-        });
-        texte(ctx, "↔", (X(sc.eq) + X(1)) / 2, yd + 7.5, 13, G);
-        // La légende, en trois temps.
-        const L = m.id === "squat" ? ["Appuyez dans le vert : vous descendez", "Relâchez sous le trait doré : vous remontez", "Deux fois, puis tenez la bulle au centre"] : m.id === "terre" ? ["Appuyez dans le vert : la barre monte", "Relâchez au trait doré, rappuyez sans hâte", "Trois fois, puis tenez la bulle au centre"] : ["Appuyez dans le vert : la barre monte", "Relâchez au trait doré", "Puis tenez la bulle au centre"];
-        texte(ctx, "1 " + L[0], 180, 228, 9.6, N); texte(ctx, "2 " + L[1], 180, 241, 9.6, N); texte(ctx, "3 " + L[2], 180, 357, 9.6, "#2E7D5E");
+        trait(ctx, 3); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(18, 142, 324, 262, 16); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(18, 142, 324, 46, [16, 16, 0, 0]); ctx.fill();
+        texte(ctx, "MANCHE " + (s.mv + 1) + " SUR " + HA_MV.length, 180, 155, 9, Y);
+        texte(ctx, m.nom, 180, 173, 17, C);
+        texte(ctx, RHA.barres + " barres · " + Math.round(mancheHalt(duree)) + " s de chrono", 180, 203, 11, N);
+        const doigt = (x, y, appuye) => { trait(ctx, 2.2); ctx.fillStyle = appuye ? N : C; ctx.beginPath(); ctx.arc(x, y, 6.5, 0, 6.3); ctx.fill(); ctx.stroke(); };
+        const fleche = (x, y, dy, coul) => { ctx.strokeStyle = coul; ctx.lineWidth = 3.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x, y - dy); ctx.lineTo(x, y + dy); ctx.moveTo(x - 6, y + dy - Math.sign(dy) * 6); ctx.lineTo(x, y + dy); ctx.lineTo(x + 6, y + dy - Math.sign(dy) * 6); ctx.stroke(); };
+        const haltere = (x, y) => { trait(ctx, 2.6); ctx.beginPath(); ctx.moveTo(x - 20, y); ctx.lineTo(x + 20, y); ctx.stroke(); ctx.fillStyle = R; for (const c of [-1, 1]) { ctx.beginPath(); ctx.roundRect(x + c * 14 - 2.5, y - 8, 5, 16, 2); ctx.fill(); trait(ctx, 1.6); ctx.stroke(); } };
+        const reglette = (x, y, vert0, vert1, cur) => { ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(x - 24, y - 5, 48, 10, 5); ctx.fill(); ctx.fillStyle = G; ctx.beginPath(); ctx.roundRect(x - 24 + 48 * vert0, y - 3.5, 48 * (vert1 - vert0), 7, 2.5); ctx.fill(); trait(ctx, 1.6); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(x - 24 + 48 * cur - 2.5, y - 8, 5, 16, 2); ctx.fill(); ctx.stroke(); };
+        const TITRES = ["Appuyer", "Tenir", "Relâcher", "Équilibrer"], SOUS = ["dans le vert", squat ? "on descend" : "la barre monte", squat ? "sous le trait doré" : "au trait doré", "bulle au centre"];
+        for (let i = 0; i < 4; i++) {
+          const x = X0f + i * (LT + GT), cx = x + LT / 2;
+          trait(ctx, 2); ctx.fillStyle = "#EFE9FB"; ctx.beginPath(); ctx.roundRect(x, YT, LT, HT, 10); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = N; ctx.beginPath(); ctx.arc(x + 4, YT + 4, 9, 0, 6.3); ctx.fill(); texte(ctx, String(i + 1), x + 4, YT + 4.5, 10, Y);
+          if (i === 0) { reglette(cx, YT + 24, 0.62, 0.88, 0.75); doigt(cx, YT + 50, true); }
+          else if (i === 1) { haltere(cx, YT + (squat ? 22 : 38)); fleche(cx, YT + (squat ? 42 : 18), squat ? 8 : -8, O); doigt(cx + 23, YT + 57, true); }
+          else if (i === 2) { ctx.strokeStyle = "#C9A227"; ctx.lineWidth = 2.6; ctx.setLineDash([5, 3]); ctx.beginPath(); ctx.moveTo(x + 7, YT + 27); ctx.lineTo(x + LT - 7, YT + 27); ctx.stroke(); ctx.setLineDash([]); haltere(cx, YT + (squat ? 37 : 22)); doigt(cx + 23, YT + 57, false); }
+          else { ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(cx - 24, YT + 19, 48, 10, 5); ctx.fill(); ctx.fillStyle = G; ctx.beginPath(); ctx.roundRect(cx - 9, YT + 20.5, 18, 7, 2.5); ctx.fill(); trait(ctx, 1.8); ctx.fillStyle = C; ctx.beginPath(); ctx.arc(cx + 2, YT + 24, 6, 0, 6.3); ctx.fill(); ctx.stroke(); texte(ctx, "←  →", cx, YT + 50, 15, O); }
+          texte(ctx, TITRES[i], cx, YT + HT + 12, 10.4, N); texte(ctx, SOUS[i], cx, YT + HT + 24, 7.4, "rgba(38,7,109,.75)");
+          if (i < 3) texte(ctx, "›", x + LT + GT / 2, YT + HT / 2, 16, "rgba(38,7,109,.5)");
+        }
+        // Ce qui se répète : un crochet au-dessus des vignettes 2 et 3.
+        if (m.reps > 1) {
+          const xa = X0f + LT + GT + 4, xb = X0f + 3 * LT + 2 * GT - 4, y = YT - 9;
+          ctx.strokeStyle = O; ctx.lineWidth = 2.4; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(xa, y + 6); ctx.lineTo(xa, y); ctx.lineTo(xb, y); ctx.lineTo(xb, y + 6); ctx.stroke();
+          ctx.fillStyle = O; ctx.beginPath(); ctx.roundRect((xa + xb) / 2 - 34, y - 9, 68, 17, 8.5); ctx.fill(); texte(ctx, m.reps + " fois de suite", (xa + xb) / 2, y, 8.6, C);
+        }
         // L'invitation : le chrono part au premier appui.
         const pret = s.tp >= RHA.ficheMin, vif = pret && (calme || Math.floor(tv * 2.4) % 2 === 0);
-        ctx.fillStyle = pret ? (vif ? Y : "#F3E7A8") : "rgba(38,7,109,.12)"; trait(ctx, 2.4); ctx.beginPath(); ctx.roundRect(70, 369, 220, 24, 12); ctx.fill(); if (pret) ctx.stroke();
-        texte(ctx, pret ? (tactile ? "Touchez pour lancer le chrono" : "Espace ou clic pour lancer le chrono") : "Chrono en pause…", 180, 381.5, 10.8, pret ? N : "rgba(38,7,109,.55)");
+        ctx.fillStyle = pret ? (vif ? Y : "#F3E7A8") : "rgba(38,7,109,.12)"; trait(ctx, 2.4); ctx.beginPath(); ctx.roundRect(64, 366, 232, 28, 14); ctx.fill(); if (pret) ctx.stroke();
+        texte(ctx, pret ? (tactile ? "Touchez pour lancer le chrono" : "Espace ou clic pour lancer le chrono") : "Chrono en pause…", 180, 380.5, 11.4, pret ? N : "rgba(38,7,109,.55)");
         ctx.restore();
       }
       function dessiner(dt) {

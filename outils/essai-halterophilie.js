@@ -19,7 +19,7 @@ const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
   };
   // espion : le jeu confie son état au banc, qui s'en sert pour jouer comme un joueur appliqué. Le témoin de vibration compte les appels.
   const lancer = (p, duree) => p.evaluate(d => { window.fin = null; window.fois = 0; window.vibs = window.vibs || {}; window.PharmacoVibre = n => { window.vibs[n] = (window.vibs[n] || 0) + 1; }; window.stop = PharmacoJeux.halterophilie(document.querySelector('#z'), { duree: d, espion: s => { window.etat = s; }, onFin: (n, t, brut) => { window.fois++; window.fin = [n, t, brut]; } }); }, duree);
-  const fin = async p => { await p.waitForFunction(() => window.fin, null, { timeout: 120000 }); return p.evaluate(() => window.fin); };
+  const fin = async p => { await p.waitForFunction(() => window.fin, null, { timeout: 260000 }); return p.evaluate(() => window.fin); };
   // Un joueur automatique, par de vrais évènements du navigateur (pointeur ou clavier) : il appuie quand la jauge d'élan passe sur
   // la graduation, relâche dès le trait doré (verrouillage, ou parallèle du squat), reprend au contact du sol, puis tient la bulle au centre.
   // marteler : il appuie et relâche sans arrêt, sans regarder, la main au hasard.
@@ -58,7 +58,7 @@ const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
   const centre = async p => { const bx = await p.locator('.pj-cv').boundingBox(); return [bx.x + bx.width / 2, bx.y + bx.height * 0.8]; };
   // 1. Téléphone large, à la souris : un vrai clic tenu pour le premier développé, puis le joueur automatique.
   const p = await ouvrir({ viewport: { width: 390, height: 580 }, deviceScaleFactor: 2 });
-  await lancer(p, 70);
+  await lancer(p, 120);
   await p.waitForTimeout(1100); await p.screenshot({ path: dir + '/halterophilie-1-fiche-developpe.png' });
   const chronoEnPause = await p.evaluate(() => [window.etat.phase, window.etat.t]);
   await p.mouse.click(...await centre(p));                                                         // le premier appui lance le chrono
@@ -70,7 +70,7 @@ const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
   await joueur(p, 'mouse');
   // Des captures en cours de jeu : chaque mouvement à ses moments clés, le maintien final, un verdict.
   const vues = {};
-  for (let i = 0; i < 6000 && Object.keys(vues).length < 11; i++) {
+  for (let i = 0; i < 12000 && Object.keys(vues).length < 11; i++) {
     const v = await p.evaluate(() => { const s = window.etat, m = PharmacoJeux._coeur.HA.MV[s.mv].id, g = s.phase === 'geste', t = s.temps; if (window.fin || s.fini) return 'fin';
       return s.phase === 'fiche' && s.tp > 0.75 ? 'fiche-' + m : g && m === 'developpe' && s.essai > 1 && s.y > 1.62 ? 'developpe-monte' : s.phase === 'prise' && m === 'squat' ? 'squat-prise' : g && m === 'squat' && t === 'flexion' && s.y < 1.02 ? 'squat-flexion' : g && m === 'squat' && t === 'montee' && s.y > 1.1 && s.rep === 1 ? 'squat-remonte' : s.phase === 'prise' && m === 'terre' ? 'terre-prise' : g && m === 'terre' && t === 'montee' && s.y > 0.5 ? 'terre-monte' : g && m === 'terre' && t === 'pose' ? 'terre-pose' : s.phase === 'maintien' && m === 'terre' && s.tenu > 0.3 ? 'terre-maintien' : s.phase === 'bon' && s.tp > 0.1 && s.tp < 0.4 && s.essai > 2 ? 'bon' : ''; });
     if (v === 'fin') break;
@@ -78,7 +78,7 @@ const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
     await p.waitForTimeout(12);
   }
   // Le signal de fin du jeu, puis le tableau final commun et ses quatre chiffres.
-  await p.waitForFunction(() => window.etat.fini, null, { timeout: 90000 }); await p.waitForTimeout(300); await p.screenshot({ path: dir + '/halterophilie-4-signal.png' });
+  await p.waitForFunction(() => window.etat.fini, null, { timeout: 220000 }); await p.waitForTimeout(300); await p.screenshot({ path: dir + '/halterophilie-4-signal.png' });
   const chiffres = await p.waitForSelector('.pj-fin-ch', { timeout: 6000 }).then(async h => { await p.waitForTimeout(500); await p.screenshot({ path: dir + '/halterophilie-4-tableau.png' }); return h.evaluate(d => [...d.children].map(c => c.innerText.replace(/\s+/g, ' '))); }).catch(() => null);
   const souris = await fin(p), etatSouris = await etat(p), vibrations = await p.evaluate(() => window.vibs); await p.evaluate(() => cancelAnimationFrame(window.auto));
   // 2. Au clavier : Espace tenu puis relâché, flèches pour l'équilibre.
