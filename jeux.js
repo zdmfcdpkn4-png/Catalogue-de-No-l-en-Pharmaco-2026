@@ -8612,7 +8612,7 @@
       cycle: 0.8, cyclePente: 2.4, cycleMin: 0.5, cycleMax: 1.1, fen: [0.85, 1.15], tot: 1.5, qMin: 0.1, lache: 1.7,
       repos: 70, kPoussee: 7, kMontee: 3, tau: 10, tauTir: 18, dur: 178, max: 205, effMin: 0.7, rouge: 188, rougeSortie: 178,
       frein: 4, pose: 1.2, releve: 0.9, anneau: 20,
-      seances: [{ nom: "couché", duree: 20, r: 5, souffle: 3, tremble: 5, roulis: 1, roulisT: 0.7, vent: 0.8 }, { nom: "debout", duree: 22, r: 7, souffle: 5, tremble: 9, roulis: 4.5, roulisT: 0.4, vent: 2.4 }],
+      seances: [{ nom: "couché", duree: 20, r: 4.2, souffle: 3, tremble: 5, roulis: 1, roulisT: 0.7, vent: 0.8 }, { nom: "debout", duree: 22, r: 6, souffle: 5, tremble: 9, roulis: 4.5, roulisT: 0.4, vent: 2.4 }],
       fb: 0.28, apnee: 0.15, apneeT: 0.6, hypoxie: 3, hypoxieK: 0.8, rearme: 0.45, recul: 2.5, ecart: 2,
       kD: 1, kT: 12, gTouche: 25, gCentre: 15, mouche: 0.3, gMouche: 10, gGlisse: 6, glisseN: 8, gSchuss: 6, abri: 0.7, gCalme: 10, calme: 150, gSansFaute: 40, gSommet: 8, sommetN: 3, gEclair: 6, eclair: 1.8, gBattement: 4, battement: [0.45, 0.95], gSprint: 12, sprintN: 4,
       comboDelai: 10, comboPlus: 3, comboMax: 12,
