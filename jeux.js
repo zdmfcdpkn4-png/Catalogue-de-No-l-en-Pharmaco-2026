@@ -6664,7 +6664,7 @@
         return c;
       };
       // Le fond fixe, peint une fois pour toutes sur un calque : charpente, murs, verrière sur la neige, gradins, balustrade, parquet et plateau.
-      const BAND = [[4, 112, C, "LA DOSE", O], [124, 112, Y, "LE GESTE", N], [244, 112, B, "LE SCELLÉ", N]];
+      const BAND = [[4, 112, C, "", O], [124, 112, Y, "", N], [244, 112, B, "", N]];
       const peindreFond = () => {
         const [c, g] = calque(W, HA_H), h = suite(2026), d = (...p) => degrade(g, ...p);
         const quad = (coul, ...p) => { g.fillStyle = coul; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fill(); };
@@ -6787,11 +6787,16 @@
         }
         ctx.translate(CX, SOL + 3); ctx.scale(1, 0.12); ctx.fillStyle = halo(ctx, 0, 0, 10, 130, 0, "rgba(255,236,170," + (feu + 0.08) + ")", 1, "rgba(255,236,170,0)"); ctx.beginPath(); ctx.arc(0, 0, 130, 0, 6.3); ctx.fill();
         ctx.restore();
-        // La devise du plateau sur les banderoles, le logo de l'unité entre elles.
-        for (const [x, l, , t, coul] of BAND) texte(ctx, t, x + l / 2, 401, 10.5, coul);
+        // Les banderoles : le nom du mouvement en cours à gauche et au centre, la charge de la barre qui défile à droite, là où les jambes de l'athlète ne la cachent pas ; le logo de l'unité entre elles.
+        const m = mouvementHalt(s), annonce = "BARRE : " + String(s.charge).replace(".", ",") + " KG   \u00b7   ";
+        for (const [x, l, , , coul] of [BAND[0], BAND[1]]) texte(ctx, m.court, x + l / 2, 401, 10.5, coul);
+        ctx.save(); ctx.beginPath(); ctx.rect(253, 390, 103, 21); ctx.clip();
+        if (calme) texte(ctx, String(s.charge).replace(".", ",") + " KG", 304, 401, 10.5, N);
+        else { texte(ctx, "", 0, 0, 10.5, N); const la = ctx.measureText(annonce).width; for (let x = 253 - tv * 26 % la; x < 356; x += la) texte(ctx, annonce, x, 401, 10.5, N, "left"); }
+        ctx.restore();
         if (logo.complete && logo.naturalWidth) for (const x of [120, 240]) { ctx.fillStyle = "rgba(7,1,28,.45)"; ctx.beginPath(); ctx.arc(x, 402, 12.6, 0, 6.3); ctx.fill(); ctx.fillStyle = C; ctx.beginPath(); ctx.arc(x, 400.5, 12, 0, 6.3); ctx.fill(); ctx.drawImage(logo, x - 11, 389.5, 22, 22); }
         // Les ombres portées sur le plateau : celle des disques se resserre et fonce quand la barre descend.
-        const m = mouvementHalt(s), hb = borne(s.y / 2, 0, 1), xb = CX + (s.phase === "maintien" ? s.x * 13 : 0);
+        const hb = borne(s.y / 2, 0, 1), xb = CX + (s.phase === "maintien" ? s.x * 13 : 0);
         for (const k of [-1, 1]) for (const [e, a] of [[1.35, 0.14], [1, 0.2]]) { ctx.fillStyle = "rgba(7,1,28," + a * (1.5 - hb) + ")"; ctx.beginPath(); ctx.ellipse(xb + k * 104, SOL + 6, (20 + 12 * hb) * e, (3.2 + 1.6 * hb) * e, 0, 0, 6.3); ctx.fill(); }
         // Le support de barre, pour le développé et le squat : deux montants d'acier, les crochets à hauteur d'épaules, les barres de sécurité du squat.
         if (m.id !== "terre") for (const k of [-1, 1]) {
