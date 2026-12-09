@@ -44,9 +44,17 @@ function controler(b) {
       else p.questions.forEach((c, k) => question(c, ou + 'question ' + (k + 1) + ' : '));
     } else if (p.type === 'jeu') jeu(p, ou);
     else if (p.type === 'duo') {
-      // Porte à plusieurs jeux (la finale) : deux jeux différents, chacun avec son titre et son illustration.
-      if (!Array.isArray(p.jeux) || p.jeux.length !== 2 || p.jeux[0].jeu === p.jeux[1].jeu) e.push(ou + 'il faut exactement 2 jeux différents');
-      else p.jeux.forEach((c, k) => { for (const x of ['titre', 'ill']) if (typeof c[x] !== 'string' || !c[x]) e.push(ou + 'jeu ' + (k + 1) + ' : ' + x + ' manquant'); jeu(c, ou + 'jeu ' + (k + 1) + ' : '); });
+      // Porte à plusieurs épreuves : deux jeux différents (la finale), ou une case de cinq questions et un jeu (porte mixte,
+      // élément { type: 'quiz', titre, sym, ill, questions }), chacune avec son titre et son illustration, jouées dans l'ordre.
+      const J = Array.isArray(p.jeux) ? p.jeux : [], cases = J.filter(c => c && c.type === 'quiz'), jx = J.filter(c => c && c.type !== 'quiz');
+      if (J.length !== 2 || J.some(c => !c) || cases.length > 1 || (jx.length === 2 && jx[0].jeu === jx[1].jeu)) e.push(ou + 'il faut exactement 2 épreuves : 2 jeux différents, ou une case de 5 questions et un jeu');
+      else J.forEach((c, k) => {
+        const o = ou + 'épreuve ' + (k + 1) + ' : ';
+        for (const x of ['titre', 'ill']) if (typeof c[x] !== 'string' || !c[x]) e.push(o + x + ' manquant');
+        if (c.type !== 'quiz') return jeu(c, o);
+        if (!Array.isArray(c.questions) || c.questions.length !== 5) e.push(o + 'il faut exactement 5 questions');
+        else c.questions.forEach((x, i) => question(x, o + 'question ' + (i + 1) + ' : '));
+      });
     } else question(p, ou);
     if (/—/.test(JSON.stringify(p))) e.push(ou + 'tiret cadratin');
   });

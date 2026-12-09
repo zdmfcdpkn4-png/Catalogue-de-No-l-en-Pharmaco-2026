@@ -910,7 +910,11 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
   // jusqu'au jour `jusqu` donné par le serveur ; les points, donnés au rang, bougent à chaque partie tardive.
   const prolo = p => !relecture && p.etat === "close" && Boolean(p.jusqu);
   // La finale du 25 n'est pas concernée : son premier classement tombe le même soir que la fin des jeux.
-  const classable = p => prolo(p) && p.type === "jeu" && tentatives(p) < p.essais;
+  // Porte double (deux jeux, ou mixte : cinq questions puis un jeu) : le serveur désigne par `cours` le jeu encore jouable.
+  const classable = p => prolo(p) && (p.type === "jeu" ? tentatives(p) < p.essais : p.type === "duo" && Boolean(p.cours));
+  // Porte mixte (demande du pharmacien, 9 décembre) : une case de cinq questions puis un jeu d'adresse, dans la même porte.
+  const mixte = p => Boolean(p.mixte || p.etape);
+  const ETAPE = { quiz: "cinq questions", jeu: "jeu d'adresse" };
   const aFaire = p => p.etat === "ouverte" && p.verrou !== "retenue" && (p.type === "jeu" ? tentatives(p) < p.essais : p.type === "quiz" || p.type === "duo" ? !p.fini : p.rep === undefined && !p.hors);
   // Porte montrée d'office : la plus ancienne encore à faire, sinon la dernière ouverte, sinon la dernière close.
   function parDefaut() {
@@ -1087,23 +1091,23 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
   function grille() {
     q("#egGrid").innerHTML = E.portes.map(p => {
       let k, lab, dit;
-      if (relecture) { k = "rl"; lab = p.type === "qcm" ? "QCM" : p.type === "jeu" ? "Jeu" : p.type === "duo" ? "2 jeux" : p.type === "quiz" ? "5 Q" : "Dose"; dit = "relecture"; }
+      if (relecture) { k = "rl"; lab = p.type === "qcm" ? "QCM" : p.type === "jeu" ? "Jeu" : p.type === "duo" ? (mixte(p) ? "5 Q + jeu" : "2 jeux") : p.type === "quiz" ? "5 Q" : "Dose"; dit = "relecture"; }
       else if (p.etat === "avenir") { k = "av"; lab = CADENAS; dit = "sous scellé jusqu'au " + jour(dt(p.ouvre)); }
       else if (p.etat === "ouverte") {
         if (p.type === "jeu") {
           const nb = tentatives(p);
-          if (!nb && p.duo && p.duo.i > 1) { k = "ou"; lab = (p.duo.i - 1) + "/" + p.duo.nb; dit = pl(p.duo.i - 1, "jeu joué", "jeux joués") + " sur " + p.duo.nb; }
+          if (!nb && p.duo && p.duo.i > 1) { k = "ou"; lab = (p.duo.i - 1) + "/" + p.duo.nb; dit = mixte(p) ? "cinq questions scellées, jeu d'adresse à faire" : pl(p.duo.i - 1, "jeu joué", "jeux joués") + " sur " + p.duo.nb; }
           else if (!nb) { k = "ou"; lab = "Ouverte"; dit = p.duo ? "finale ouverte, deux jeux d'adresse" : "jeu d'adresse ouvert"; }
           else if (nb < p.essais) { k = "ou"; lab = p.meilleur + "/10"; dit = "note " + p.meilleur + " sur 10, une tentative restante"; }
           else { k = "sc"; lab = SCEAU + p.meilleur + "/10"; dit = "note scellée, " + p.meilleur + " sur 10"; }
-        } else if (p.type === "duo") { k = "sc"; lab = SCEAU + "Scellée"; dit = (p.n === 25 ? "finale jouée" : "porte double jouée") + ", notes scellées"; }
+        } else if (p.type === "duo") { k = "sc"; lab = SCEAU + "Scellée"; dit = (p.n === 25 ? "finale jouée" : "porte double jouée") + (mixte(p) ? ", réponses et notes scellées" : ", notes scellées"); }
         else if (p.type === "quiz") { k = "sc"; lab = SCEAU + "Scellée"; dit = "cinq questions jouées, réponses scellées"; }
-        else if (p.quiz && p.reste === undefined) { k = "ou"; lab = p.quiz.i > 1 ? (p.quiz.i - 1) + "/" + p.quiz.nb : "Ouverte"; dit = p.quiz.i > 1 ? pl(p.quiz.i - 1, "question jouée", "questions jouées") + " sur " + p.quiz.nb : "ouverte, cinq questions à faire"; }
+        else if (p.quiz && p.reste === undefined) { k = "ou"; lab = p.quiz.i > 1 ? (p.quiz.i - 1) + "/" + p.quiz.nb : "Ouverte"; dit = (p.etape ? "porte double, étape " + p.etape.i + " sur " + p.etape.nb + " : " : "") + (p.quiz.i > 1 ? pl(p.quiz.i - 1, "question jouée", "questions jouées") + " sur " + p.quiz.nb : "ouverte, cinq questions à faire"); }
         else if (p.rep !== undefined) { k = "sc"; lab = SCEAU + "Scellée"; dit = "réponse scellée"; }
         else if (p.hors) { k = "ko"; lab = "Hors délai"; dit = "chrono écoulé sans réponse"; }
         else if (p.reste !== undefined) { k = "ou"; lab = "Chrono"; dit = "chrono en cours"; }
         else { k = "ou"; lab = "Ouverte"; dit = "ouverte, à faire"; }
-      } else if (classable(p) && p.pts === undefined) { k = "ou"; lab = "Jouable"; dit = "jeu d'adresse encore jouable jusqu'au " + jour(dt(p.jusqu)); }
+      } else if (classable(p) && p.pts === undefined) { k = "ou"; lab = "Jouable"; dit = (p.type === "duo" ? "jeu " + p.cours + " sur " + p.nb : "jeu d'adresse") + " encore jouable jusqu'au " + jour(dt(p.jusqu)); }
       else { const f = p.pts !== undefined; k = f ? "ok" + (p.pts === (p.type === "duo" ? 10 * p.nb : 10) * ((E && E.bareme) || 1) ? " max" : "") : "ko"; lab = f ? "+" + p.pts : "Manquée"; dit = f ? pl(p.pts, "point", "points") : "manquée"; }
       return '<button class="eg-cell ' + k + (p.n === choix ? " sel" : "") + '" type="button" data-n="' + p.n + '" aria-pressed="' + (p.n === choix) + '" aria-label="' + h("Porte " + p.n + " : " + dit) + '">'
         + '<span class="eg-door' + (k === "av" ? "" : " op") + '">' + (k === "av" ? "" : symbole(p)) + "<b>" + p.n + "</b><small>" + lab + "</small></span></button>";
@@ -1127,7 +1131,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
   const LETTRES = ["A", "B", "C", "D"];
   const flacon = (o, i, tag, cls, note) => "<" + tag + ' class="eg-opt' + (cls ? " " + cls : "") + '"' + (tag === "button" ? ' type="button" data-v="' + i + '" aria-pressed="false"' : "") + "><i>" + LETTRES[i] + "</i>"
     + (o.img ? '<img src="img/' + h(o.img) + '" alt="" loading="lazy">' : "") + "<span>" + fr(o.t) + (note ? "<em>" + note + "</em>" : "") + "</span></" + tag + ">";
-  const forme = p => (p.type === "quiz" ? "cinq questions" : p.type === "duo" ? (p.n === 25 ? "finale" : "porte double") + ", deux jeux d'adresse" : (p.quiz ? "question " + p.quiz.i + " sur " + p.quiz.nb + " · " : "") + (p.type === "qcm" ? "quatre flacons" : p.type === "jeu" ? "jeu d'adresse" : "dosage de 0 à 100"));
+  const forme = p => (p.type === "quiz" ? "cinq questions" : p.type === "duo" ? (p.n === 25 ? "finale" : "porte double") + (mixte(p) ? ", cinq questions puis un jeu d'adresse" : ", deux jeux d'adresse") : (p.quiz ? "question " + p.quiz.i + " sur " + p.quiz.nb + " · " : "") + (p.type === "qcm" ? "quatre flacons" : p.type === "jeu" ? "jeu d'adresse" : "dosage de 0 à 100"));
 
   function saisie(p) {
     const fin = '<p class="eg-hint">À zéro, la proposition affichée part telle quelle.</p>'
@@ -1162,7 +1166,26 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
   // Première partie d'un jeu (ni tentative ni essai libre joués) : les règles s'affichent dépliées.
   const premiere = p => !relecture && p.etat === "ouverte" && !tentatives(p) && !libres(p);
   const lignes = p => (p.detail ? '<details class="eg-plus"' + (premiere(p) ? " open" : "") + '><summary>Les petites lignes de la notice</summary>' + regles(p.detail) + "</details>" : "");
+  // Élément déjà joué d'une porte double : note scellée d'un jeu, ou réponses scellées d'une case de questions (porte mixte).
+  const sceauEtape = a => '<div class="eg-seal">' + SCEAU + "<span><small>" + (a.type === "quiz" ? "Cinq questions : réponses scellées" : fr(a.titre) + " : note scellée") + "</small><b>"
+    + (a.type === "quiz" ? (a.scellees || 0) + " sur " + (a.nb || 5) : (a.meilleur || 0) + " / 10") + "</b></span></div>";
   const essaisFaits = p => (tentatives(p) ? '<ul class="eg-tent">' + p.scores.map((n, i) => '<li' + (n !== null && n === p.meilleur ? ' class="top"' : "") + "><span>Tentative " + (i + 1) + "</span>" + (n === null ? "interrompue : 0 / 10" : n + " / 10") + "</li>").join("") + "</ul>" : "");
+
+  // Porte double close ou en relecture : une case de questions (porte mixte), avec ses cinq solutions comme une porte quiz close.
+  const sousCase = (p, c, i) => '<section class="eg-sub"><p class="ap-m">Étape ' + (i + 1) + " sur " + p.nb + " · cinq questions</p><h4>" + fr(c.titre) + "</h4>"
+    + (relecture ? "" : '<p class="eg-pts' + (c.pts ? "" : " zero") + '">' + (c.pts !== undefined ? "Total de la case : +" + pl(c.pts, "point", "points") + " sur " + 10 * ((E && E.bareme) || 1) : "Case non jouée : 0 point") + "</p>") + "</section>"
+    + (c.qs || []).map((x, k) => '<section class="eg-sub"><p class="ap-m">Question ' + (k + 1) + " sur " + c.nb + " · " + forme(x) + (relecture ? " · " + x.duree + " s" : "") + "</p><h4>" + fr(x.titre || "") + '</h4><div class="eg-ill">' + x.ill + '</div><p class="eg-q">' + fr(x.question) + "</p>"
+      + solution(Object.assign({ deCase: true }, x, c.pts === undefined ? { pts: undefined } : {})) + "</section>").join("");
+  // … ou un jeu d'adresse : sa règle, ses notes, son rang ; prolongé (`cours`), ses tentatives classées restantes.
+  const sousJeu = (p, c, i) => {
+    const joue = classable(p) && p.cours === i + 1, nb = tentatives(c);
+    return '<section class="eg-sub"><p class="ap-m">' + (mixte(p) ? "Étape " : "Jeu ") + (i + 1) + " sur " + p.nb + " · jeu d'adresse</p><h4>" + fr(c.titre) + '</h4><div class="eg-ill" id="egJeu' + i + '">' + c.ill + '</div><p class="eg-q">' + fr(c.question) + "</p>" + lignes(c)
+      + (relecture ? '<p class="eg-hint">Chrono de ' + c.duree + " s, " + pl(c.essais, "tentative", "tentatives") + ', la meilleure compte.</p><button class="go main" type="button" data-try="' + i + '">Essayer le jeu, sans rien enregistrer</button>'
+        : (joue ? '<p class="eg-hint">' + c.duree + " s par tentative, " + pl(c.essais, "tentative", "tentatives") + ", la meilleure compte. " + TARDIF(p) + '</p><button class="go main" type="button" id="egPlay">Lancer la tentative ' + (nb + 1) + " sur " + c.essais + "</button>" + boutonLibre({ n: p.n, duo: { i: i + 1 } })
+          : '<button class="go" type="button" data-try="' + i + '" style="margin-top:8px">Rejouer hors classement</button>')
+          + essaisFaits(c) + (p.pts !== undefined || joue ? '<p class="eg-pts' + (c.pts ? "" : " zero") + '">' + (c.rang ? "Rang " + c.rang + " sur " + c.sur + " : " : "") + "+" + pl(c.pts || 0, "point", "points") + (prolo(p) ? ", provisoire" : "") + "</p>" : ""))
+      + '<p class="eg-ex">' + fr(c.explication) + "</p>" + origine(c) + "</section>";
+  };
 
   function panneau(msg, cls) {
     if (enPlein) plein(false); // la porte se réécrit : plus de jeu à montrer en grand
@@ -1188,8 +1211,9 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
     } else {
       const ouverte = p.etat === "ouverte" && !relecture;
       html = '<p class="ap-m">Porte ' + p.n + " · " + jour(dt(p.ouvre)) + " · " + forme(p) + "</p><h3>" + fr(p.titre) + "</h3>"
+        + (p.etape ? '<p class="ap-m eg-etape">Étape ' + p.etape.i + " sur " + p.etape.nb + " : " + ETAPE[p.etape.quoi] + (p.etape.quoi === "jeu" ? " · " + fr(p.etape.titre) : "") + "</p>" : "")
         + (p.quiz && p.quiz.titre ? '<p class="ap-m">Question ' + p.quiz.i + " sur " + p.quiz.nb + " · " + fr(p.quiz.titre) + "</p>" : "")
-        + (p.duo ? '<p class="ap-m">Jeu ' + p.duo.i + " sur " + p.duo.nb + " · " + fr(p.duo.titre) + "</p>" : "");
+        + (p.duo && !p.etape ? '<p class="ap-m">Jeu ' + p.duo.i + " sur " + p.duo.nb + " · " + fr(p.duo.titre) + "</p>" : "");
       const enonce = () => '<div class="eg-ill" id="egJeu">' + p.ill + '</div><p class="eg-q">' + fr(p.question) + "</p>" + lignes(p);
       if (p.type === "jeu") {
         const nb = tentatives(p);
@@ -1197,7 +1221,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
         if (relecture) html += '<p class="eg-hint">Chrono de ' + p.duree + " s, " + pl(p.essais, "tentative", "tentatives") + ', la meilleure compte.</p><button class="go main" type="button" id="egTry">Essayer le jeu, sans rien enregistrer</button>'
           + '<p class="eg-ex">' + fr(p.explication) + "</p>" + origine(p);
         else if (ouverte) {
-          if (p.duo) html += p.duo.avant.map(a => '<div class="eg-seal">' + SCEAU + "<span><small>" + fr(a.titre) + " : note scellée</small><b>" + (a.meilleur || 0) + " / 10</b></span></div>").join("");
+          if (p.duo) html += p.duo.avant.map(sceauEtape).join("");
           html += essaisFaits(p);
           if (nb < p.essais) html += '<p class="eg-hint">' + p.duree + " s par tentative, " + pl(p.essais, "tentative", "tentatives") + ", la meilleure compte. " + (p.jusqu ? "Premier classement le " + jour(dt(p.ferme, 1)) + ", jeu encore jouable ensuite jusqu'au " + jour(dt(p.jusqu)) + " au soir." : "Clôture " + jour(dt(p.ferme)) + " à minuit.") + "</p>"
             + '<button class="go main" type="button" id="egPlay">Lancer la tentative ' + (nb + 1) + " sur " + p.essais + "</button>" + boutonLibre(p);
@@ -1207,13 +1231,10 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
           + essaisFaits(p) + '<p class="eg-pts' + (p.pts ? "" : " zero") + '">' + (p.pts !== undefined ? (p.rang ? "Rang " + p.rang + " sur " + p.sur + " : " : "") + "+" + pl(p.pts, "point", "points") + (prolo(p) ? ", provisoire" : "") : classable(p) ? "Pas encore jouée : 0 point pour l'instant" : "Porte manquée : 0 point") + '</p><p class="eg-ex">' + fr(p.explication) + "</p>" + origine(p);
       } else if (p.type === "duo") {
         // Finale à deux jeux : tout joué (notes scellées), ou close ou en relecture (chaque jeu, sa règle et son résultat).
-        if (p.fini) html += '<div class="eg-ill">' + p.ill + "</div>" + p.jeux.map(c => '<div class="eg-seal">' + SCEAU + "<span><small>" + fr(c.titre) + " : note scellée</small><b>" + (c.meilleur || 0) + " / 10</b></span></div>").join("")
-          + '<p class="eg-d">Vos points seront libérés à la clôture de la porte : rendez-vous le ' + jour(dt(p.ferme, 1)) + ".</p>";
-        else html += (relecture ? "" : '<p class="eg-pts' + (p.pts ? "" : " zero") + '">' + (p.pts !== undefined ? "Total de la " + (p.n === 25 ? "finale" : "porte") + " : +" + pl(p.pts, "point", "points") + " sur " + 10 * p.nb * ((E && E.bareme) || 1) : "Porte manquée : 0 point") + "</p>")
-          + p.jeux.map((c, i) => '<section class="eg-sub"><p class="ap-m">Jeu ' + (i + 1) + " sur " + p.nb + " · jeu d'adresse</p><h4>" + fr(c.titre) + '</h4><div class="eg-ill" id="egJeu' + i + '">' + c.ill + '</div><p class="eg-q">' + fr(c.question) + "</p>" + lignes(c)
-            + (relecture ? '<p class="eg-hint">Chrono de ' + c.duree + " s, " + pl(c.essais, "tentative", "tentatives") + ', la meilleure compte.</p><button class="go main" type="button" data-try="' + i + '">Essayer le jeu, sans rien enregistrer</button>'
-              : '<button class="go" type="button" data-try="' + i + '" style="margin-top:8px">Rejouer hors classement</button>' + essaisFaits(c) + (p.pts !== undefined ? '<p class="eg-pts' + (c.pts ? "" : " zero") + '">' + (c.rang ? "Rang " + c.rang + " sur " + c.sur + " : " : "") + "+" + pl(c.pts || 0, "point", "points") + "</p>" : ""))
-            + '<p class="eg-ex">' + fr(c.explication) + "</p>" + origine(c) + "</section>").join("");
+        if (p.fini) html += '<div class="eg-ill">' + p.ill + "</div>" + p.jeux.map(sceauEtape).join("")
+          + '<p class="eg-d">Vos points seront libérés à la clôture de la porte : rendez-vous le ' + jour(dt(p.ferme, 1)) + "." + (p.jusqu ? " Ceux des jeux pourront encore bouger jusqu'au " + jour(dt(p.jusqu)) + " : les retardataires jouent jusqu'au bout." : "") + "</p>";
+        else html += (relecture ? "" : '<p class="eg-pts' + (p.pts ? "" : " zero") + '">' + (p.pts !== undefined ? "Total de la " + (p.n === 25 ? "finale" : "porte") + " : +" + pl(p.pts, "point", "points") + " sur " + 10 * p.nb * ((E && E.bareme) || 1) + (prolo(p) ? ", provisoire" : "") : classable(p) ? "Pas encore jouée : 0 point pour l'instant" : "Porte manquée : 0 point") + "</p>")
+          + p.jeux.map((c, i) => c.type === "quiz" ? sousCase(p, c, i) : sousJeu(p, c, i)).join("");
       } else if (p.type === "quiz") {
         // Case de cinq questions : toutes jouées (réponses scellées), ou close (les cinq solutions).
         if (!p.qs) html += '<div class="eg-ill">' + p.ill + '</div><div class="eg-seal">' + SCEAU + "<span><small>Case jouée</small><b>" + pl(p.scellees, "réponse scellée", "réponses scellées") + " sur " + p.nb + "</b></span></div>"
@@ -1267,12 +1288,20 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
     const b = q(sel), p = E.portes[choix - 1];
     if (!b || !p) return;
     if (b.dataset.ok || !fiche()) return fn(); // pas encore identifié : la fiche passe d'abord, rien n'est lancé
+    const c = p.type === "duo" && p.cours ? p.jeux[p.cours - 1] : p; // porte double prolongée : le jeu encore jouable
+    if (c !== p) return avertirJeu(b, c);
     const reste = p.type === "jeu" ? p.essais - tentatives(p) : 1;
     const msg = p.type === "jeu"
       ? (reste > 1 ? "Il vous reste " + pl(reste, "tentative", "tentatives") + " sur " + p.essais + " pour ce jeu." : "C'est votre dernière tentative pour ce jeu.") + " Dès le lancement, elle est décomptée, même interrompue."
       : "Chrono de " + p.duree + " s, impossible à arrêter.";
     b.dataset.ok = "1"; b.textContent = "Je confirme, je lance";
     b.insertAdjacentHTML("beforebegin", '<p class="eg-warn" role="alert">' + (mem.prenom ? "Vous jouez en tant que <b>" + h(mem.prenom) + "</b>. " : "") + msg + "</p>");
+    b.insertAdjacentHTML("afterend", '<button class="go" type="button" id="egNon">Pas maintenant</button>');
+  }
+  function avertirJeu(b, c) {
+    const reste = c.essais - tentatives(c);
+    b.dataset.ok = "1"; b.textContent = "Je confirme, je lance";
+    b.insertAdjacentHTML("beforebegin", '<p class="eg-warn" role="alert">' + (mem.prenom ? "Vous jouez en tant que <b>" + h(mem.prenom) + "</b>. " : "") + (reste > 1 ? "Il vous reste " + pl(reste, "tentative", "tentatives") + " sur " + c.essais + " pour ce jeu." : "C'est votre dernière tentative pour ce jeu.") + " Dès le lancement, elle est décomptée, même interrompue.</p>");
     b.insertAdjacentHTML("afterend", '<button class="go" type="button" id="egNon">Pas maintenant</button>');
   }
   async function lancer() {
@@ -1312,7 +1341,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
     try { r = await call({ code: mem.code, prenom: mem.prenom, n: p.n, reponse: brouillon, i: p.quiz ? p.quiz.i : undefined }); } catch (e) { r = { status: 0, j: {} }; }
     occupe = false;
     brouillon = null; aConfirmer = false;
-    if (r.status === 200) return recevoir(r.j, p.quiz && p.quiz.i < p.quiz.nb ? "Réponse scellée. Question suivante quand vous voulez." : "Réponse scellée. La traçabilité vous remercie.");
+    if (r.status === 200) return recevoir(r.j, p.quiz && p.quiz.i < p.quiz.nb ? "Réponse scellée. Question suivante quand vous voulez." : p.etape ? "Cinq questions scellées : place au jeu d'adresse." : "Réponse scellée. La traçabilité vous remercie.");
     if (r.status === 409) return recevoir(r.j, "Une réponse était déjà scellée pour cette porte : elle fait foi.", "err");
     if (r.status === 403 && r.j.error === "delai") return recevoir(r.j, "Trop tard : le chrono était écoulé à l'arrivée de la réponse.", "err");
     if (r.status === 403 && (r.j.error === "close" || r.j.error === "scellee")) return charger("Trop tard : cette porte vient de se refermer.");
@@ -1431,7 +1460,9 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
     try { await lancerJeu(reel, i); } finally { if (!enJeu) fsRendre(); }
   }
   async function lancerJeu(reel, i) {
-    const P = E.portes[choix - 1], p = P && P.type === "duo" ? P.jeux[i] : P;
+    const P0 = E.portes[choix - 1];
+    if (P0 && P0.type === "duo" && i === undefined) i = (P0.cours || 1) - 1; // porte double prolongée : le jeu encore jouable
+    const P = P0, p = P && P.type === "duo" ? P.jeux[i] : P;
     if (!p || (P.type !== "jeu" && P.type !== "duo") || !p.jeu || enJeu || occupe) return;
     if (reel && !fiche()) return identifier(); // première porte : on s'identifie d'abord, aucune tentative n'est décomptée
     zikEveil();
@@ -1439,7 +1470,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
     try { await chargerJeux(); } catch (e) { occupe = false; return dire("#egMsg", "Le jeu ne s'est pas chargé. Vérifiez la connexion et réessayez : aucune tentative n'a été décomptée.", "err"); }
     let jeton = "";
     // Essai libre (décompté par le serveur) : tentatives classées encore à lancer, porte ouverte ou prolongée ; sinon partie hors classement.
-    const libre = !reel && !relecture && (P.etat === "ouverte" || classable(P)) && tentatives(P) < P.essais;
+    const libre = !reel && !relecture && (P.etat === "ouverte" || classable(P)) && tentatives(p) < p.essais && (P.type !== "duo" || P.cours === i + 1);
     if (reel) {
       let r;
       try { r = await call({ code: mem.code, prenom: mem.prenom, n: P.n, action: "ouvrir" }); } catch (e) { r = { status: 0, j: {} }; }
@@ -1463,7 +1494,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
     }
     occupe = false;
     const zone = q(P.type === "duo" ? "#egJeu" + i : "#egJeu");
-    (P.type === "duo" ? [q('[data-try="' + i + '"]')] : [q("#egPlay"), q("#egTry")]).forEach(b => { if (b) b.hidden = true; });
+    (P.type === "duo" ? [q('[data-try="' + i + '"]'), q("#egPlay"), q("#egTry")] : [q("#egPlay"), q("#egTry")]).forEach(b => { if (b) b.hidden = true; });
     const entrainement = libre;
     zone.classList.add("jeu");
     zone.insertAdjacentHTML("beforebegin", '<div class="eg-jbar" id="egJbar"><button class="go" type="button" id="egPlein" aria-pressed="false">Plein écran</button>'
