@@ -8995,7 +8995,7 @@
         ctx.restore();
       }
       /* Le décor de la piste. */
-      const PANNEAUX = [[38, "LOT 2026", V, C], [92, "AU MG PRÈS", Y, N], [196, "BIEN DOSÉ", O, C], [262, "SCELLÉ !", R, C], [352, "LIBÉRÉ", G, C], [428, "PHARMACOGAMES", N, Y]];
+      const PANNEAUX = [[38, "LOT 2026", V, C], [92, "AU MG PRÈS", Y, N], [196, "BIEN DOSÉ", O, C], [262, "SCELLÉ !", R, C], [352, "LIBÉRÉ", G, C], [446, "PHARMACOGAMES", N, Y]];
       const PUBLIC = (() => { const h = suite(9), T = [O, G, B, P, Y, R, V, C]; return [0, 1, 2, 3].map(() => [0, 1, 2, 3, 4, 5].map(j => ({ dx: -3 + j * 1.2 + (h() - 0.5) * 0.4, c: T[Math.floor(h() * 8)], ph: h() * 6.3, ch: h() < 0.6 }))); })();
       const spectateurs = (wx, n, fete) => { for (const q of PUBLIC[n]) { const X = ex(wx + q.dx), Yp = ey(wx + q.dx) - 12, saute = calme ? 0 : Math.abs(Math.sin(tv * (fete ? 9 : 5) + q.ph)) * (fete ? 5 : 2.4);
         membre(ctx, [[X, Yp - 2], [X, Yp - 15 - saute]], 8, q.c); membre(ctx, [[X - 3, Yp - 13 - saute], [X - 8, Yp - 24 - saute]], 2.6, q.c); membre(ctx, [[X + 3, Yp - 13 - saute], [X + 8, Yp - 24 - saute]], 2.6, q.c);
@@ -9008,22 +9008,55 @@
         texte(ctx, mot, X, Yp - 145.5, 11, coul === Y ? N : C); rond(ctx, X - l + 0, Yp - 80, 9, N); rond(ctx, X + l, Yp - 80, 9, N);
       };
       const chapeau = (x, y, l) => { ctx.fillStyle = "#FFFFFF"; ctx.strokeStyle = "rgba(122,99,201,.45)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y + 1); const n = Math.max(3, Math.round(l / 16)); for (let i = 0; i < n; i++) ctx.quadraticCurveTo(x + (i + 0.5) * l / n, y - 5.5 - (i % 2) * 2, x + (i + 1) * l / n, y + 1); ctx.lineTo(x + l, y + 3.5); ctx.quadraticCurveTo(x + l * 0.5, y + 5.5, x, y + 3.5); ctx.closePath(); ctx.fill(); ctx.stroke(); };
-      const enseigne = (wx, t1, t2, fond, coul) => {
-        const X = ex(wx), Yp = ey(wx) - 10, L = 62;
+      // Un texte de panneau : la plus grande taille qui tient dans la largeur donnée (mesurée une fois par texte).
+      const TAILLES = new Map();
+      const ajuste = (t, px, large) => { const k = t + "|" + px + "|" + large; let v = TAILLES.get(k); if (!v) { v = px; for (; v > 7; v -= 0.5) { ctx.font = "800 " + v + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; if (ctx.measureText(t).width <= large) break; } if (document.fonts && document.fonts.status === "loaded") TAILLES.set(k, v); } return v; };
+      // Le fond d'écriture d'un panneau : un cartouche crème à texte marine sur les panneaux de couleur, le jaune sur marine sinon.
+      const cartouche = (x, y, l, h, fond) => { if (fond === N) return Y; ctx.fillStyle = C; ctx.strokeStyle = "rgba(38,7,109,.35)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(x, y, l, h, 4); ctx.fill(); ctx.stroke(); return N; };
+      const enseigne = (wx, t1, t2, fond) => {
+        const X = ex(wx), Yp = ey(wx) - 10, L = 84;
         ctx.fillStyle = "rgba(38,7,109,.12)"; ctx.beginPath(); ctx.ellipse(X + 6, Yp + 3, L + 4, 4, 0, 0, 6.3); ctx.fill();
-        for (const dx of [-L + 6, L - 6]) { ctx.strokeStyle = N; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(X + dx, Yp + 2); ctx.lineTo(X + dx, Yp - 116); ctx.stroke(); ctx.strokeStyle = BOIS; ctx.lineWidth = 2.6; ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.4)"; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(X + dx - 0.8, Yp); ctx.lineTo(X + dx - 0.8, Yp - 114); ctx.stroke(); }
-        ctx.fillStyle = NUIT; ctx.beginPath(); ctx.roundRect(X - L + 3.5, Yp - 114.5, L * 2, 30, 6); ctx.fill();
-        trait(ctx, 2.2); ctx.fillStyle = fond; ctx.beginPath(); ctx.roundRect(X - L, Yp - 118, L * 2, 30, 6); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.beginPath(); ctx.roundRect(X - L + 2, Yp - 116, L * 2 - 4, 11, [5, 5, 0, 0]); ctx.fill(); ctx.fillStyle = "rgba(13,2,40,.16)"; ctx.fillRect(X - L + 2, Yp - 96, L * 2 - 4, 6);
-        rond(ctx, X - L + 16, Yp - 103, 10, coul === N ? N : C); texte(ctx, t1, X + 10, Yp - 108, t1.length > 16 ? 9 : 10.6, coul); texte(ctx, t2, X + 10, Yp - 96.5, 7.4, coul);
-        chapeau(X - L + 3, Yp - 120, L * 2 - 6);
+        for (const dx of [-L + 8, L - 8]) { ctx.strokeStyle = N; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(X + dx, Yp + 2); ctx.lineTo(X + dx, Yp - 122); ctx.stroke(); ctx.strokeStyle = BOIS; ctx.lineWidth = 2.6; ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.4)"; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(X + dx - 0.8, Yp); ctx.lineTo(X + dx - 0.8, Yp - 120); ctx.stroke(); }
+        ctx.fillStyle = NUIT; ctx.beginPath(); ctx.roundRect(X - L + 3.5, Yp - 124.5, L * 2, 44, 6); ctx.fill();
+        trait(ctx, 2.2); ctx.fillStyle = fond; ctx.beginPath(); ctx.roundRect(X - L, Yp - 128, L * 2, 44, 6); ctx.fill(); ctx.stroke();
+        const coul = cartouche(X - L + 32, Yp - 122, L * 2 - 37, 34, fond), lt = L * 2 - 47, xt = X - L + 32 + (L * 2 - 37) / 2;
+        rond(ctx, X - L + 17, Yp - 105, 11.5, fond === N ? Y : C); texte(ctx, t1, xt, Yp - 111, ajuste(t1, 13, lt), coul); texte(ctx, t2, xt, Yp - 96, ajuste(t2, 9.5, lt), coul);
+        chapeau(X - L + 3, Yp - 130, L * 2 - 6);
+      };
+      // La montgolfière de l'unité, peinte une fois : enveloppe à fuseaux, ombre de volume, jupe, suspentes, nacelle d'osier, le logo sur le ventre.
+      let BALLON = null;
+      const ballon = () => {
+        if (BALLON || !logoPret()) return BALLON; const K = 4, c = document.createElement("canvas"); c.width = 72 * K; c.height = 108 * K; const g = c.getContext("2d"); g.scale(K, K); g.translate(36, 36);
+        const ray = y => y <= -6 ? 27 * Math.sqrt(Math.max(0, 1 - ((y + 6) / 26) * ((y + 6) / 26))) : 6.5 + 20.5 * Math.pow(Math.cos((y + 6) / 34 * Math.PI / 2), 1.2);
+        const ys = []; for (let y = -32; y <= 28.01; y += 1.5) ys.push(y);
+        const bord = k => { g.beginPath(); ys.forEach((y, n) => { const x = k * ray(y); n ? g.lineTo(x, y) : g.moveTo(x, y); }); };
+        const coupe = (a, b) => { g.beginPath(); ys.forEach((y, n) => { const x = Math.sin(a) * ray(y); n ? g.lineTo(x, y) : g.moveTo(x, y); }); for (let n = ys.length - 1; n >= 0; n--) g.lineTo(Math.sin(b) * ray(ys[n]), ys[n]); g.closePath(); };
+        const F = [V, C, O, C, V, C, O, C, V], nf = F.length;
+        for (let i = 0; i < nf; i++) { const a = -Math.PI / 2 + i * Math.PI / nf, b = a + Math.PI / nf; coupe(a, b); g.fillStyle = F[i]; g.fill(); }
+        // La ceinture, puis les coutures entre fuseaux.
+        g.save(); coupe(-Math.PI / 2, Math.PI / 2); g.clip(); g.fillStyle = N; g.beginPath(); g.ellipse(0, 12.5, 30, 3.2, 0, 0, 6.3); g.fill(); g.fillStyle = Y; g.beginPath(); g.ellipse(0, 12, 30, 1.6, 0, 0, 6.3); g.fill();
+        g.strokeStyle = "rgba(38,7,109,.5)"; g.lineWidth = 0.5; for (let i = 1; i < nf; i++) bord(Math.sin(-Math.PI / 2 + i * Math.PI / nf)), g.stroke();
+        // Le volume : la lumière vient d'en haut à gauche, le flanc droit et le dessous sont à l'ombre.
+        let d = g.createRadialGradient(-10, -18, 2, -4, -6, 36); d.addColorStop(0, "rgba(255,255,255,.5)"); d.addColorStop(0.35, "rgba(255,255,255,.08)"); d.addColorStop(0.7, "rgba(13,2,40,.1)"); d.addColorStop(1, "rgba(13,2,40,.42)"); g.fillStyle = d; g.fillRect(-30, -34, 60, 64);
+        d = g.createLinearGradient(0, 4, 0, 28); d.addColorStop(0, "rgba(13,2,40,0)"); d.addColorStop(1, "rgba(13,2,40,.3)"); g.fillStyle = d; g.fillRect(-30, 4, 60, 26); g.restore();
+        coupe(-Math.PI / 2, Math.PI / 2); g.strokeStyle = N; g.lineWidth = 1.5; g.lineJoin = "round"; g.stroke();
+        // Le logo, la jupe, les suspentes, le brûleur et la nacelle.
+        rond(g, 0, -9, 11.5, N);
+        g.fillStyle = "#3A1A8C"; g.strokeStyle = N; g.lineWidth = 1.1; g.beginPath(); g.moveTo(-6.5, 28); g.lineTo(6.5, 28); g.lineTo(5, 33); g.lineTo(-5, 33); g.closePath(); g.fill(); g.stroke();
+        g.strokeStyle = N; g.lineWidth = 0.6; for (const [a, b] of [[-5, -6], [-1.8, -2.2], [1.8, 2.2], [5, 6]]) { g.beginPath(); g.moveTo(a, 33); g.lineTo(b, 46); g.stroke(); }
+        g.fillStyle = "#8C8A9E"; g.lineWidth = 0.8; g.beginPath(); g.roundRect(-2.4, 38.5, 4.8, 3, 1); g.fill(); g.stroke();
+        d = g.createLinearGradient(-7, 0, 7, 0); d.addColorStop(0, "#C89355"); d.addColorStop(0.5, "#A8713A"); d.addColorStop(1, "#7A4E24"); g.fillStyle = d; g.lineWidth = 1.2; g.beginPath(); g.roundRect(-6.5, 46, 13, 10.5, [1, 1, 3, 3]); g.fill(); g.stroke();
+        g.strokeStyle = "rgba(38,7,109,.35)"; g.lineWidth = 0.5; for (let y = 49.5; y < 56; y += 2.2) { g.beginPath(); g.moveTo(-6, y); g.lineTo(6, y); g.stroke(); } for (let x = -4; x <= 4; x += 2.7) { g.beginPath(); g.moveTo(x, 47.5); g.lineTo(x, 56); g.stroke(); }
+        g.fillStyle = "#5E3A18"; g.strokeStyle = N; g.lineWidth = 0.9; g.beginPath(); g.roundRect(-7.3, 45, 14.6, 2.6, 1.2); g.fill(); g.stroke();
+        return BALLON = c;
       };
       function decor() {
         ctx.drawImage(CIEL, 0, HAUT, W, HF);
-        // La montgolfière de l'unité, tout là-haut : une poche souple en guise de ballon, le logo en grand.
-        { const bx = 250 - ((dv * 0.35) % 460) + 110, by = HAUT + 62 + (calme ? 0 : Math.sin(tv * 0.7) * 3);
-          trait(ctx, 1.6); ctx.fillStyle = P; ctx.beginPath(); ctx.moveTo(bx, by - 22); ctx.bezierCurveTo(bx + 24, by - 22, 24 + bx, by + 6, bx + 5, by + 18); ctx.lineTo(bx - 5, by + 18); ctx.bezierCurveTo(bx - 24, by + 6, bx - 24, by - 22, bx, by - 22); ctx.fill(); ctx.stroke();
-          rond(ctx, bx, by - 5, 9.5, N); ctx.strokeStyle = N; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(bx - 4, by + 18); ctx.lineTo(bx - 3, by + 26); ctx.moveTo(bx + 4, by + 18); ctx.lineTo(bx + 3, by + 26); ctx.stroke(); ctx.fillStyle = BOIS; trait(ctx, 1.2); ctx.beginPath(); ctx.roundRect(bx - 4.5, by + 26, 9, 6, 1.5); ctx.fill(); ctx.stroke(); }
+        // La montgolfière de l'unité, tout là-haut ; la flamme du brûleur souffle par bouffées.
+        { const bx = 250 - ((dv * 0.35) % 480) + 120, by = HAUT + 64 + (calme ? 0 : Math.sin(tv * 0.7) * 3), b = ballon();
+          if (b) { ctx.save(); ctx.translate(bx, by); if (!calme) ctx.rotate(Math.sin(tv * 0.5) * 0.03); ctx.drawImage(b, -36, -36, 72, 108);
+            const f = calme ? 0.6 : Math.max(0, Math.sin(tv * 1.3)) * (0.7 + 0.3 * Math.sin(tv * 23)); if (f > 0.05) { ctx.fillStyle = O; ctx.beginPath(); ctx.moveTo(-2.2, 38.5); ctx.quadraticCurveTo(-3, 34, 0, 38.5 - 9 * f); ctx.quadraticCurveTo(3, 34, 2.2, 38.5); ctx.closePath(); ctx.fill(); ctx.fillStyle = Y; ctx.beginPath(); ctx.moveTo(-1.1, 38.5); ctx.quadraticCurveTo(-1.4, 36, 0, 38.5 - 5 * f); ctx.quadraticCurveTo(1.4, 36, 1.1, 38.5); ctx.closePath(); ctx.fill(); }
+            ctx.restore(); } }
         const haut = anneau() ? 0 : altBi(xv);
         for (const p of PLANS) { const d = ((dv * S * p.k) % LF + LF) % LF, yy = HAUT + Math.min(16, Math.max(-6, haut * p.k * 10)); ctx.drawImage(p.c, -d, yy, LF, HF); if (d > LF - W) ctx.drawImage(p.c, LF - d, yy, LF, HF); }
         // Le talus de neige derrière la piste.
@@ -9036,14 +9069,14 @@
         } else {
           // Les fanions de piste tous les six mètres, les panneaux des partenaires, les sommets, les stands, les arches.
           for (let i = Math.ceil((s.x - 3.6) / 6); i * 6 <= s.x + 6.4; i++) { const wx = i * 6, X = ex(wx), Yp = ey(wx) - 12; ctx.strokeStyle = N; ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(X, Yp + 2); ctx.lineTo(X, Yp - 24); ctx.stroke(); const bat = calme ? 0 : Math.sin(tv * 6 + i) * 2; ctx.fillStyle = i % 2 ? B : R; trait(ctx, 1.1); ctx.beginPath(); ctx.moveTo(X, Yp - 24); ctx.lineTo(X + 13, Yp - 20 + bat); ctx.lineTo(X, Yp - 15); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-          for (const [wx, t, fond, coul] of PANNEAUX) { if (wx < s.x - 6 || wx > s.x + 8) continue; const X = ex(wx), Yp = ey(wx) - 11, l = t.length > 10 ? 104 : 84;
-            // Un panneau de bord de piste : deux pieds, l'épaisseur du caisson, le reflet, la neige posée dessus, l'ombre au sol.
+          for (const [wx, t, fond] of PANNEAUX) { if (wx < s.x - 6 || wx > s.x + 8) continue; const X = ex(wx), Yp = ey(wx) - 11, l = t.length > 10 ? 148 : 116;
+            // Un panneau de bord de piste : deux pieds, l'épaisseur du caisson, le cartouche d'écriture, la neige posée dessus, l'ombre au sol.
             ctx.fillStyle = "rgba(38,7,109,.13)"; ctx.beginPath(); ctx.ellipse(X + 5, Yp + 3, l / 2 + 4, 3.6, 0, 0, 6.3); ctx.fill();
             for (const dx of [-l / 2 + 10, l / 2 - 10]) { ctx.strokeStyle = N; ctx.lineWidth = 4.4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(X + dx, Yp + 2); ctx.lineTo(X + dx, Yp - 8); ctx.stroke(); ctx.strokeStyle = "#8C8A9E"; ctx.lineWidth = 2; ctx.stroke(); }
-            ctx.fillStyle = NUIT; ctx.beginPath(); ctx.roundRect(X - l / 2 + 3.5, Yp - 32.5, l, 28, 4); ctx.fill();
-            trait(ctx, 2); ctx.fillStyle = fond; ctx.beginPath(); ctx.roundRect(X - l / 2, Yp - 36, l, 28, 4); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.beginPath(); ctx.roundRect(X - l / 2 + 2, Yp - 34, l - 4, 10, [3, 3, 0, 0]); ctx.fill(); ctx.fillStyle = "rgba(13,2,40,.16)"; ctx.fillRect(X - l / 2 + 2, Yp - 15, l - 4, 5);
-            rond(ctx, X - l / 2 + 15, Yp - 22, 10, coul === N ? N : C); texte(ctx, t, X + 11, Yp - 21.5, t.length > 10 ? 9 : 11.5, coul); chapeau(X - l / 2 + 2, Yp - 38, l - 4); }
+            ctx.fillStyle = NUIT; ctx.beginPath(); ctx.roundRect(X - l / 2 + 3.5, Yp - 40.5, l, 34, 5); ctx.fill();
+            trait(ctx, 2); ctx.fillStyle = fond; ctx.beginPath(); ctx.roundRect(X - l / 2, Yp - 44, l, 34, 5); ctx.fill(); ctx.stroke();
+            const coul = cartouche(X - l / 2 + 30, Yp - 38.5, l - 35, 24, fond), lt = l - 45;
+            rond(ctx, X - l / 2 + 16, Yp - 26.5, 11, fond === N ? Y : C); texte(ctx, t, X - l / 2 + 30 + (l - 35) / 2, Yp - 26, ajuste(t, 14, lt), coul); chapeau(X - l / 2 + 2, Yp - 46, l - 4); }
           BI_SOMMETS.forEach((c, n) => { if (c.x < s.x - 5 || c.x > s.x + 8) return; spectateurs(c.x - 0.5, n, tv - joie < 1.2);
             grandFlacon(ctx, ex(c.x + 1.9), ey(c.x + 1.9) - 10, 58, [O, B, P, G][n], (g, x, y, r) => rond(g, x, y, r * 1.05, N));
             enseigne(c.x, c.nom, "Sommet · " + (n < 1 ? "1re" : n < 2 ? "2e" : "3e") + " boucle", N, Y); });
