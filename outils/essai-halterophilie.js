@@ -70,9 +70,9 @@ const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
   await joueur(p, 'mouse');
   // Des captures en cours de jeu : chaque mouvement à ses moments clés, le maintien final, un verdict.
   const vues = {};
-  for (let i = 0; i < 12000 && Object.keys(vues).length < 11; i++) {
+  for (let i = 0; i < 12000 && Object.keys(vues).length < 13; i++) {
     const v = await p.evaluate(() => { const s = window.etat, m = PharmacoJeux._coeur.HA.MV[s.mv].id, g = s.phase === 'geste', t = s.temps; if (window.fin || s.fini) return 'fin';
-      return s.phase === 'fiche' && s.tp > 0.75 ? 'fiche-' + m : g && m === 'developpe' && s.essai > 1 && s.y > 1.62 ? 'developpe-monte' : s.phase === 'prise' && m === 'squat' ? 'squat-prise' : g && m === 'squat' && t === 'flexion' && s.y < 1.02 ? 'squat-flexion' : g && m === 'squat' && t === 'montee' && s.y > 1.1 && s.rep === 1 ? 'squat-remonte' : s.phase === 'prise' && m === 'terre' ? 'terre-prise' : g && m === 'terre' && t === 'montee' && s.y > 0.5 ? 'terre-monte' : g && m === 'terre' && t === 'pose' ? 'terre-pose' : s.phase === 'maintien' && m === 'terre' && s.tenu > 0.3 ? 'terre-maintien' : s.phase === 'bon' && s.tp > 0.1 && s.tp < 0.4 && s.essai > 2 ? 'bon' : ''; });
+      return s.phase === 'fiche' && s.tp > 0.75 ? 'fiche-' + m : g && s.proche && t === 'montee' && m === 'terre' ? 'ralenti-terre' : g && s.proche && t === 'flexion' ? 'ralenti-squat' : g && m === 'developpe' && s.essai > 1 && s.y > 1.62 ? 'developpe-monte' : s.phase === 'prise' && m === 'squat' ? 'squat-prise' : g && m === 'squat' && t === 'flexion' && s.y < 1.02 ? 'squat-flexion' : g && m === 'squat' && t === 'montee' && s.y > 1.1 && s.rep === 1 ? 'squat-remonte' : s.phase === 'prise' && m === 'terre' ? 'terre-prise' : g && m === 'terre' && t === 'montee' && s.y > 0.5 ? 'terre-monte' : g && m === 'terre' && t === 'pose' ? 'terre-pose' : s.phase === 'maintien' && m === 'terre' && s.tenu > 0.3 ? 'terre-maintien' : s.phase === 'bon' && s.tp > 0.1 && s.tp < 0.4 && s.essai > 2 ? 'bon' : ''; });
     if (v === 'fin') break;
     if (v && !vues[v]) { vues[v] = 1; await p.screenshot({ path: dir + '/halterophilie-3-' + v + '.png' }); }
     await p.waitForTimeout(12);

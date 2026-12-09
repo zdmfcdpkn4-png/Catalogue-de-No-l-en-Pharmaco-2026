@@ -33,7 +33,7 @@ function partie(p, graine) {
       if (neuf && tp !== 'verrou' && tp !== 'fond' && tp !== 'sol') {
         quand = null;
         if (tp === 'montee' && m.id !== 'squat') { const T = J.prevoirHalt(s); quand = T === null ? Infinity : viser(T); }
-        else if (tp === 'flexion') quand = viser((s.y - m.par) / (R.descente * J.allureHalt(s)));
+        else if (tp === 'flexion') quand = viser(J.flechirHalt(s));
         else if (tp === 'pose') quand = s.t + (p.anticipe ? 0.15 : p.reaction + 0.25) + Math.abs(gauss()) * p.sigma;   // la reprise n'a plus de rythme à tenir
         else if (tp === 'debout') quand = s.t + p.pause * (0.7 + 0.6 * alea());
       }
