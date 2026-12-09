@@ -7079,6 +7079,581 @@
   }
   /* ----- Fin [halterophilie] ----- */
 
+  /* ----- Repère [handball] : le handball ----- */
+  // Le tir en suspension. Vue de derrière et de haut, face au but : le tireur reçoit le ballon, prend ses trois appuis d'élan (pas un de
+  // plus : au quatrième, « marcher »), décolle devant le mur de défenseurs, vise en l'air et arme son bras ; le tir part quand on relâche.
+  // Le mur saute, bras levés, et couvre une partie du but (son ombre se lit dans la cage) ; le gardien suit le bras du tireur, puis plonge.
+  // Trois buts d'affilée : la défense fait faute, jet de sept mètres (trois secondes pour tirer, seul face au gardien avancé).
+  // La défense monte d'un cran tous les deux buts : mur plus haut, plus mobile, à trois ; gardien plus vif.
+  // Tout le jeu vit dans ce bloc (cœur, dessin, inscription) : aucun nom ne déborde sur les jeux voisins.
+  {
+    /* --- Le cœur : règles et mécanique, sans navigateur --- */
+    // Réglages étalonnés par simulation (node outils/etalon-handball.js) : ils fixent la difficulté. Unités réelles (m, s, m/s).
+    // L'élan : pas : durée d'un appui ; y0, y3 : distance au but au départ et au troisième appui ; aile : décalage des postes d'arrière ;
+    //  fenE : écart (s) au troisième appui qui annule l'élan ; tolE : délai après le troisième appui avant le « marcher ».
+    // La suspension : ralenti : part du temps réel pendant le saut (on a le temps de viser) ; h0, h1 : hauteur du saut sans élan, avec un élan
+    //  parfait ; bras : hauteur de la main au-dessus des pieds ; court : vitesse vers l'avant en l'air ; armeMin : temps de saut avant lequel
+    //  le bras n'est pas armé ; fenP : écart au sommet du saut (en part de la montée) qui annule la puissance ; v0, v1 : vitesse du ballon
+    //  sans puissance, à pleine puissance ; rb : rayon du ballon ; clavier : vitesse du viseur aux flèches ;
+    //  houle0, houleN, houleE : flottement du viseur (base, par cran de défense, par manque d'élan).
+    // Le mur : demi : demi-largeur d'un défenseur bras levés ; base0, baseN : hauteur des mains, pieds au sol (base, par cran) ; ecart : entre deux
+    //  défenseurs ; saut0, sautN : hauteur de leur saut ; react0, reactN : leur retard sur le tireur ; glisseN : leur pas chassé, par cran.
+    // Le gardien : gy : avancée devant sa ligne ; R0 : ce qu'il couvre sans bouger ; suit0, suitN, gv0, gvN, gmax : il se décale vers le côté visé
+    //  (part, par cran ; vitesse, par cran ; limite) ; tr0, trN : temps de réaction au tir ; vd0, vdN : vitesse du plongeon ; haut : ce que la hauteur lui retire.
+    // Le jet de sept mètres : y7, gy7, bras7 : places du tireur, du gardien, hauteur de la main ; per7 : période de la jauge de puissance ;
+    //  delai7 : secondes pour tirer après le coup de sifflet (siffle) ; suit7, gv7 : le gardien y suit de plus près, plus vite.
+    // Le concours : passe : durée de la passe ; bon, rate : durée du verdict ; palier : buts par cran de défense, nmax : dernier cran ;
+    //  serie7 : buts d'affilée qui valent un jet de sept mètres ; pts : barème d'un but (base, placement, puissance, élan, lucarne, feinte) ;
+    //  sept : coefficient d'un but sur jet de sept mètres ; serie, seriemax : prime par but d'affilée ;
+    //  ficheMin, ficheMax : la fiche d'ouverture, chrono en pause (pas avant, d'office après) ; plafond : borne du score brut ; seuils : notes.
+    const RHB = { g: 9.81, pas: 0.42, y0: 12.3, y3: 9.6, aile: 1.9, fenE: 0.2, tolE: 0.3,
+      ralenti: 0.45, h0: 0.36, h1: 0.8, bras: 2.15, court: 2.3, armeMin: 0.07, fenP: 0.8, v0: 15, v1: 27, rb: 0.095, clavier: 2.6, houle0: 0.04, houleN: 0.018, houleE: 0.16,
+      demi: 0.3, base0: 2.1, baseN: 0.025, ecart: 0.78, saut0: 0.16, sautN: 0.025, react0: 0.26, reactN: 0.022, glisseN: 0.07,
+      gy: 0.7, R0: 0.45, suit0: 0.2, suitN: 0.05, gv0: 1, gvN: 0.25, gmax: 1, tr0: 0.3, trN: 0.012, vd0: 2.6, vdN: 0.22, haut: 0.35,
+      y7: 7, gy7: 2.6, bras7: 2.1, per7: 0.9, delai7: 3, siffle: 0.7, suit7: 0.8, gv7: 1.3,
+      passe: 0.6, bon: 1.1, rate: 0.95, palier: 2, nmax: 7, serie7: 3, pts: { but: 40, coin: 60, force: 30, elan: 20, lucarne: 20, feinte: 25 }, sept: 1.25, serie: 0.1, seriemax: 10,
+      ficheMin: 0.7, ficheMax: 12, plafond: 8000, seuils: [60, 180, 350, 550, 800, 1100, 1450, 1900, 2500, 3300] };
+    const HB_PAS = 1 / 240, HB_L = 1.5, HB_HT = 2;                                                  // demi-largeur et hauteur du but (m)
+    // La ligne de zone : à 6 m du but, droite devant la cage, en quart de cercle autour de chaque poteau.
+    const zoneHB = x => Math.abs(x) <= HB_L ? 6 : Math.sqrt(Math.max(0, 36 - Math.pow(Math.abs(x) - HB_L, 2)));
+    // Le seul hasard : le poste du tireur, la place et la détente du mur, le flottement du viseur, tirés d'une graine (reproductible dans l'étalon).
+    const creerHandball = graine => {
+      let a = graine || 20261209;
+      const h = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+      return { t: 0, acc: 0, h, phase: "fiche", tp: 0, n: 0, type: "neuf", poste: 0, niveau: 0, tireur: { x: 0, y: RHB.y0, z: 0 }, q: 0, tau: 0, vz: 0, ta: 0, p: 0, lache: false,
+        cx: 0, cz: 1, ax: 0, az: 1, kx: 0, kz: 0, ph: [0, 0], mur: [], gk: { x: 0, x0: 0, y: RHB.gy, sens: 0 }, res: null, bt: 0, gain: 0,
+        points: 0, buts: 0, tirs: 0, attaques: 0, serie: 0, serieMax: 0, lucarnes: 0, feintes: 0, septs: 0, vmax: 0, septDu: false, journal: [], fini: false };
+    };
+    const niveauHB = s => Math.min(RHB.nmax, Math.floor(s.buts / RHB.palier));
+    const sommetHB = s => s.vz / RHB.g;                                                              // l'instant (temps du saut) du sommet
+    // La main qui tient le ballon : le point d'où part le tir.
+    const mainHB = s => ({ x: s.tireur.x, y: s.tireur.y, z: s.type === "sept" ? RHB.bras7 : s.tireur.z + RHB.bras });
+    const vitesseHB = p => RHB.v0 + (RHB.v1 - RHB.v0) * p;
+    // Le vol du ballon : parti de o, il arrive au point (xa, za) du plan du but au bout du temps T ; u : part du trajet (0 au départ, 1 au but).
+    // Trajectoire tendue, soumise à la pesanteur : elle passe un peu au-dessus de la droite.
+    const pointHB = (o, xa, za, T, u) => ({ x: o.x + (xa - o.x) * u, y: o.y * (1 - u), z: o.z + (za - o.z) * u + 0.5 * RHB.g * T * T * u * (1 - u) });
+    // Ce que donnerait un tir vers (xa, za) à la puissance p, tout de suite : contré par le mur, hors cadre, sur le cadre, arrêté, ou but.
+    const issueHB = (s, xa, za, p) => {
+      const o = mainHB(s), v = vitesseHB(p), T = Math.hypot(xa - o.x, o.y, za - o.z) / v, n = s.niveau, g = s.gk, r = { xa, za, p, v, T, o, u: 1, type: "but" };
+      for (let i = 0; i < s.mur.length; i++) {
+        const m = s.mur[i], u = (o.y - m.y) / o.y, q = pointHB(o, xa, za, T, u);
+        if (Math.abs(q.x - m.x) < RHB.demi + RHB.rb && q.z < m.haut + RHB.rb) { r.type = "contre"; r.u = u; r.qui = i; r.fin = T * u; return r; }
+      }
+      const ex = Math.abs(xa) - HB_L, ez = za - HB_HT;
+      r.fin = T;
+      if (ex > RHB.rb || ez > RHB.rb) { r.type = ex > RHB.rb ? "cote" : "dessus"; return r; }
+      if (ex > -RHB.rb || ez > -RHB.rb) { r.type = ex > -RHB.rb ? "poteau" : "barre"; return r; }
+      const uk = (o.y - g.y) / o.y, k = pointHB(o, xa, za, T, uk), portee = RHB.R0 + (RHB.vd0 + RHB.vdN * n) * Math.max(0, T * uk - (RHB.tr0 - RHB.trN * n)) - RHB.haut * Math.max(0, k.z - 1.3);
+      r.pk = k; r.uk = uk;
+      if (Math.abs(k.x - g.x) <= portee + RHB.rb) { r.type = "arret"; r.u = uk; r.fin = T * uk; return r; }
+      // Le placement : loin du centre, haut. La lucarne : le coin haut. La feinte : le gardien parti de l'autre côté.
+      r.coin = 0.6 * borne((Math.abs(xa) - 0.45) / 0.9, 0, 1) + 0.4 * borne((za - 0.9) / 0.95, 0, 1);
+      r.lucarne = Math.abs(xa) > 1.1 && za > 1.55;
+      r.feinte = Math.abs(g.x - g.x0) >= 0.25 && (k.x - g.x) * (g.x - g.x0) < 0;
+      return r;
+    };
+    // L'ombre du mur dans la cage : pour chaque défenseur, la bande du but qu'il couvre (de x0 à x1, du sol jusqu'à zt), vue de la main du tireur.
+    const ombresHB = s => {
+      const o = mainHB(s), T = Math.hypot(o.x, o.y, o.z - 1.2) / vitesseHB(s.p);
+      return s.mur.map(m => { const u = (o.y - m.y) / o.y, l = RHB.demi + RHB.rb; return { x0: o.x + (m.x - l - o.x) / u, x1: o.x + (m.x + l - o.x) / u, zt: o.z + (m.haut + RHB.rb - o.z - 0.5 * RHB.g * T * T * u * (1 - u)) / u }; });
+    };
+    const gainHB = (s, r) => { const pt = RHB.pts; return Math.round((pt.but + pt.coin * r.coin + pt.force * r.p + pt.elan * (s.type === "sept" ? 0.5 : s.q) + (r.lucarne ? pt.lucarne : 0) + (r.feinte ? pt.feinte : 0)) * (s.type === "sept" ? RHB.sept : 1) * (1 + RHB.serie * Math.min(s.serie, RHB.seriemax))); };
+    // Une nouvelle attaque : la passe, puis l'élan (ou le coup de sifflet du jet de sept mètres).
+    const attaqueHB = s => {
+      const sept = s.septDu, n = s.niveau = niveauHB(s);
+      s.septDu = false; s.n++; s.attaques++; s.type = sept ? "sept" : "neuf"; s.phase = "passe"; s.tp = 0; s.res = null; s.lache = false; s.q = 0; s.p = 0; s.tau = 0; s.ta = 0; s.gain = 0;
+      s.ph = [s.h() * 6.283, s.h() * 6.283];
+      if (sept) { s.septs++; s.poste = 0; s.tireur = { x: 0, y: RHB.y7, z: 0 }; s.mur = []; s.gk = { x: 0, x0: 0, y: RHB.gy7, sens: 0 }; }
+      else {
+        s.poste = Math.floor(s.h() * 3) - 1;
+        const xs = s.poste * RHB.aile, c = xs * 0.73 + (s.h() - 0.5) * 0.5, nb = n < 2 ? 2 : 3, base = RHB.base0 + RHB.baseN * n;
+        s.tireur = { x: xs * 1.12, y: RHB.y0, z: 0 };
+        s.mur = []; for (let i = 0; i < nb; i++) {
+          const x0 = c + (i - (nb - 1) / 2) * RHB.ecart, hj = (RHB.saut0 + RHB.sautN * n) * (0.7 + 0.6 * s.h());
+          s.mur.push({ x0, x: x0, y: zoneHB(x0) + 0.35, z: 0, haut: base, amp: RHB.glisseN * n * (0.6 + 0.8 * s.h()), w: 4 + 3 * s.h(), ph: s.h() * 6.283, react: Math.max(0.03, RHB.react0 - RHB.reactN * n + (s.h() - 0.5) * 0.12), vj: Math.sqrt(2 * RHB.g * hj) });
+        }
+        s.gk = { x: xs * 0.1, x0: xs * 0.1, y: RHB.gy, sens: 0 };
+      }
+      s.cx = s.ax = s.gk.x0; s.cz = s.az = 1;
+    };
+    const fauteHB = (s, motif) => { s.res = { type: motif }; s.serie = 0; s.phase = "verdict"; s.tp = 0; s.lache = false; s.journal.push({ n: s.n, type: s.type, res: motif }); };
+    const tirerHB = s => { s.res = issueHB(s, s.ax, s.az, s.p); s.bt = 0; s.phase = "vol"; s.tp = 0; s.tirs++; s.lache = false; };
+    const conclureHB = s => {
+      const r = s.res;
+      if (r.type === "but") {
+        s.gain = gainHB(s, r); s.points += s.gain; s.buts++; s.serie++; s.serieMax = Math.max(s.serieMax, s.serie); s.vmax = Math.max(s.vmax, Math.round(r.v * 3.6));
+        if (r.lucarne) s.lucarnes++; if (r.feinte) s.feintes++;
+        if (s.serie % RHB.serie7 === 0) s.septDu = true;
+      } else s.serie = 0;
+      s.phase = "verdict"; s.tp = 0;
+      s.journal.push({ n: s.n, type: s.type, res: r.type, gain: s.gain, p: +r.p.toFixed(2), q: +s.q.toFixed(2) });
+    };
+    // Le joueur appuie : il lance le chrono (fiche), décolle (élan) ou arme son bras (jet de sept mètres).
+    function appuiHB(s) {
+      if (s.fini) return false;
+      if (s.phase === "fiche") { if (s.tp < RHB.ficheMin) return false; attaqueHB(s); return true; }
+      if (s.phase === "elan" && s.tp >= 0.1) {
+        s.q = Math.max(0, 1 - Math.abs(s.tp - 3 * RHB.pas) / RHB.fenE); s.vz = Math.sqrt(2 * RHB.g * (RHB.h0 + (RHB.h1 - RHB.h0) * s.q));
+        s.phase = "air"; s.tp = 0; s.tau = 0; s.lache = false; return true;
+      }
+      if (s.phase === "sept" && s.tp >= RHB.siffle) { s.phase = "arme"; s.ta = 0; s.lache = false; return true; }
+      return false;
+    }
+    // Le joueur relâche : le tir part (dès que le bras est armé).
+    function relacheHB(s) { if (s.fini || s.phase !== "air" && s.phase !== "arme") return false; s.lache = true; return true; }
+    // La puissance du tir s'il partait maintenant : en suspension, entière au sommet du saut ; au jet de sept mètres, une jauge en va-et-vient.
+    const puissanceHB = s => { if (s.phase === "arme") { const u = s.ta / RHB.per7 % 1; return u < 0.5 ? u * 2 : 2 - u * 2; } const ts = sommetHB(s); return Math.max(0, 1 - Math.abs(s.tau - ts) / (RHB.fenP * ts)); };
+    // Le viseur (commandé en cx, cz ; il flotte un peu) et le gardien, qui se décale vers le côté visé. dg : le temps qui passe pour le gardien.
+    const viserHB = (s, dt, dg) => {
+      const n = s.niveau, g = s.gk, sept = s.type === "sept";
+      s.cx = borne(s.cx + s.kx * RHB.clavier * dt, -2.1, 2.1); s.cz = borne(s.cz + s.kz * RHB.clavier * dt, 0.15, 2.5);
+      const A = RHB.houle0 + RHB.houleN * n + (sept ? 0 : RHB.houleE * (1 - s.q));
+      s.ax = s.cx + A * Math.sin(5.1 * s.tp + s.ph[0]); s.az = s.cz + 0.6 * A * Math.sin(6.7 * s.tp + s.ph[1]);
+      const o = mainHB(s), uk = (o.y - g.y) / o.y, vise = o.x + (s.ax - o.x) * uk, but = borne(g.x0 + (sept ? RHB.suit7 : RHB.suit0 + RHB.suitN * n) * (vise - g.x0), -RHB.gmax, RHB.gmax), v = (RHB.gv0 + RHB.gvN * n) * dg, dx = borne(but - g.x, -v, v);
+      g.x += dx; if (Math.abs(dx) > 1e-6) g.sens = Math.sign(dx);
+    };
+    function unPasHB(s, duree) {
+      const dt = HB_PAS; s.tp += dt;
+      if (s.phase === "fiche") { if (s.tp >= RHB.ficheMax) attaqueHB(s); return; }                  // chrono en pause
+      s.t += dt;
+      const ph = s.phase, J = s.tireur;
+      if (ph === "passe") { if (s.tp >= RHB.passe) { s.phase = s.type === "sept" ? "sept" : "elan"; s.tp = 0; } }
+      else if (ph === "elan") {
+        const u = Math.min(1, s.tp / (3 * RHB.pas)); J.y = RHB.y0 + (RHB.y3 - RHB.y0) * u; J.x = s.poste * RHB.aile * (1.12 - 0.12 * u);
+        if (s.tp > 3 * RHB.pas + RHB.tolE) fauteHB(s, "marcher");                                    // un quatrième appui
+      } else if (ph === "air") {
+        const d = dt * RHB.ralenti, base = RHB.base0 + RHB.baseN * s.niveau; s.tau += d;
+        J.z = Math.max(0, s.vz * s.tau - 0.5 * RHB.g * s.tau * s.tau); J.y -= RHB.court * d;
+        for (const m of s.mur) { const tj = s.tau - m.react; m.z = tj > 0 ? Math.max(0, m.vj * tj - 0.5 * RHB.g * tj * tj) : 0; m.x = m.x0 + m.amp * Math.sin(m.w * s.tau + m.ph); m.haut = base + m.z; }
+        viserHB(s, dt, d); s.p = puissanceHB(s);
+        if (s.lache && s.tau >= RHB.armeMin) tirerHB(s);
+        else if (J.z <= 0 && s.tau > sommetHB(s)) fauteHB(s, "retombe");                              // retombé ballon en main
+      } else if (ph === "sept") { if (s.tp > RHB.siffle + RHB.delai7) fauteHB(s, "trois"); }
+      else if (ph === "arme") {
+        s.ta += dt; viserHB(s, dt, dt * RHB.gv7); s.p = puissanceHB(s);
+        if (s.lache && s.ta >= 0.12) tirerHB(s); else if (s.tp > RHB.siffle + RHB.delai7) fauteHB(s, "trois");
+      } else if (ph === "vol") { s.bt += dt; if (s.bt >= s.res.fin) conclureHB(s); }
+      else if (ph === "verdict") { if (s.tp >= (s.res.type === "but" ? RHB.bon : RHB.rate)) { if (s.t >= duree) s.fini = true; else attaqueHB(s); } }
+    }
+    // Pas fixe : la simulation avance par tranches de 1/240 s quel que soit le rythme d'affichage.
+    const pasHandball = (s, dt, duree) => { s.acc += dt; while (s.acc >= HB_PAS && !s.fini) { s.acc -= HB_PAS; unPasHB(s, duree); } };
+    // La note : le nombre de paliers atteints. Le score brut : les points, bornés par le plafond.
+    const noteHandball = s => RHB.seuils.filter(p => s.points >= p).length;
+    const brutHandball = s => Math.min(RHB.plafond, Math.round(s.points));
+
+    /* --- Dessin et commandes (navigateur seulement) --- */
+    const HB_H = 540;
+    const handball = (el, opt) => {
+      const duree = opt.duree || 90, { cv, ctx, liberer } = monter(el, HB_H);
+      cv.style.touchAction = "none";
+      cv.setAttribute("aria-label", "Le tir en suspension, un jeu de handball. Le tireur prend trois appuis d'élan : appuyez et tenez (doigt, clic ou Espace) au troisième appui pour sauter. En l'air, visez la cage en glissant le doigt ou la souris, ou avec les flèches, hors de l'ombre du mur de défenseurs et loin du gardien, puis relâchez au sommet du saut pour tirer. Trois buts d'affilée donnent un jet de sept mètres : appuyez, visez, relâchez en moins de trois secondes.");
+      const s = creerHandball(opt.graine || 1 + Math.floor(Math.random() * 2e9)), mm = q => typeof matchMedia === "function" && matchMedia(q).matches;
+      const tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)");
+      if (typeof opt.espion === "function") opt.espion(s);                                         // pour le banc d'essai seulement
+      let fond = null;
+      const logo = new Image(); logo.onload = () => { fond = null; }; logo.src = opt.logo || api._logo;
+      const NUIT = "#0D0228", PEAU = "#F3D2B3", GAIN = 0.027;                                        // GAIN : mètres de viseur par pixel de glissé
+      // La salle est vue de derrière le tireur et de haut : le but en haut de l'écran, le terrain qui descend vers nous.
+      // E : pixels par mètre à la distance y du but ; PY : hauteur à l'écran du sol ; KZ : part des hauteurs qu'on voit sous cet angle.
+      const KZ = 0.85, E = y => 56 + y, PY = y => 190 + 20.3 * y + 0.22 * y * y, PX = (x, y) => 180 + x * E(y), PZ = (y, z) => PY(y) - z * KZ * E(y);
+      const lerp = (a, b, u) => a + (b - a) * u, doux = u => { u = borne(u, 0, 1); return u * u * (3 - 2 * u); };
+      let clos = false, minuterie = 0, tv = 0, doigt = null, ref = null, depart = null, vuPhase = "", vuPas = -1, zVu = 0, secousse = -9, eclair = -9, premierSept = true;
+      const touches = { g: false, d: false, h: false, b: false }, confs = [], pous = [], trainee = [];
+      const confettis = n => { if (calme) return; const T = [Y, O, P, V, B, G, C]; for (let i = 0; i < n && confs.length < 90; i++) confs.push({ x: 20 + Math.random() * 320, y: 40 - Math.random() * 50, vx: (Math.random() - 0.5) * 30, vy: 60 + Math.random() * 80, t: 0, vie: 1.6 + Math.random() * 0.8, a: Math.random() * 6.3, c: T[i % 7] }); };
+      const nuage = (x, y, n) => { if (calme) return; for (let i = 0; i < n && pous.length < 40; i++) pous.push({ x: x + (Math.random() - 0.5) * 12, y, vx: (Math.random() - 0.5) * 44, vy: -8 - Math.random() * 18, t: 0, r: 1.6 + Math.random() * 2.4 }); };
+      /* Les commandes : appuyer pour sauter, glisser (doigt posé) pour viser, relâcher pour tirer. Au clavier : Espace et les flèches. */
+      const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * HB_H]; };
+      const enVisee = () => s.phase === "air" || s.phase === "arme";
+      const presser = () => { if (clos) return; const ph = s.phase; if (appuiHB(s)) vib(ph === "fiche" ? "ok" : "tic"); };
+      const lacher = () => { if (!clos) relacheHB(s); };
+      const appui = e => { e.preventDefault(); cv.focus({ preventScroll: true }); doigt = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (x) {} presser(); ref = pos(e); depart = [s.cx, s.cz]; };
+      const glisse = e => { if (doigt !== e.pointerId || !ref || !enVisee()) return; const p = pos(e); s.cx = borne(depart[0] + (p[0] - ref[0]) * GAIN, -2.1, 2.1); s.cz = borne(depart[1] - (p[1] - ref[1]) * GAIN, 0.15, 2.5); };
+      const leve = e => { if (doigt !== e.pointerId) return; doigt = null; ref = null; lacher(); };
+      const libre = e => !(e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(e.target && e.target.tagName || ""));
+      const TIRE = { " ": 1, Spacebar: 1, Enter: 1 }, FLECHES = { ArrowLeft: "g", ArrowRight: "d", ArrowUp: "h", ArrowDown: "b" };
+      const fleches = () => { s.kx = (touches.d ? 1 : 0) - (touches.g ? 1 : 0); s.kz = (touches.h ? 1 : 0) - (touches.b ? 1 : 0); };
+      const enfonce = e => {
+        if (!libre(e)) return;
+        if (e.key in TIRE) { e.preventDefault(); if (!e.repeat) presser(); }
+        else if (FLECHES[e.key]) { e.preventDefault(); touches[FLECHES[e.key]] = true; fleches(); }
+      };
+      const relacheT = e => { if (e.key in TIRE) lacher(); else if (FLECHES[e.key]) { touches[FLECHES[e.key]] = false; fleches(); } };
+      const perdu = () => { for (const k in touches) touches[k] = false; fleches(); lacher(); };
+      const menu = e => e.preventDefault();
+      cv.addEventListener("pointerdown", appui); cv.addEventListener("pointermove", glisse); cv.addEventListener("pointerup", leve); cv.addEventListener("pointercancel", leve);
+      cv.addEventListener("contextmenu", menu); window.addEventListener("keydown", enfonce); window.addEventListener("keyup", relacheT); window.addEventListener("blur", perdu);
+      const retirer = () => {
+        cv.removeEventListener("pointerdown", appui); cv.removeEventListener("pointermove", glisse); cv.removeEventListener("pointerup", leve); cv.removeEventListener("pointercancel", leve);
+        cv.removeEventListener("contextmenu", menu); window.removeEventListener("keydown", enfonce); window.removeEventListener("keyup", relacheT); window.removeEventListener("blur", perdu);
+      };
+      const calque = (l, h) => { const c = document.createElement("canvas"); c.width = l * 3; c.height = h * 3; const g = c.getContext("2d"); g.scale(3, 3); return [c, g]; };
+      const suite = g0 => { let a = g0; return () => { a = (a * 1103515245 + 12345) & 0x7fffffff; return a / 0x7fffffff; }; };
+      const neufM = x => Math.abs(x) <= HB_L ? 9 : Math.sqrt(Math.max(0, 81 - Math.pow(Math.abs(x) - HB_L, 2)));   // la ligne de jet franc, à 9 m
+      // Le fond fixe, peint une fois pour toutes sur un calque : tribunes, panneaux, terrain, zone, lignes, cage et filet.
+      const YM = PY(-3), PANNEAUX = [["AGITER AVANT EMPLOI", O, C], ["LOT 2026", Y, N], ["SCELLÉ GARANTI", G, C], ["LIBÉRÉ CONFORME", P, N]];
+      function peindreFond() {
+        const [c, g] = calque(W, HB_H), h = suite(2026);
+        // Le mur du fond et les tribunes : trois rangs de collègues, dont certains ont gardé leur charlotte.
+        let d = g.createLinearGradient(0, 36, 0, YM); d.addColorStop(0, NUIT); d.addColorStop(1, "#2B1470"); g.fillStyle = d; g.fillRect(0, 0, W, YM);
+        const TEINTES = ["#5B4A9C", "#7A63C9", "#3E9B76", "#C96A3A", "#B98FB0", "#6FA3C4", "#C9B657", "#8C8A9E", "#D8402B", "#E9E3F5"], PEAUX = ["#F3D2B3", "#E2B48F", "#C8946B", "#8E5F42", "#F6DFC8"];
+        for (let r = 0; r < 3; r++) {
+          const y = 49 + r * 12.5;
+          g.fillStyle = "rgba(255,251,242,.07)"; g.fillRect(0, y + 9, W, 4);
+          for (let x = -3 + (r % 2) * 7.5; x < W + 8; x += 15) {
+            const xx = x + (h() - 0.5) * 4, yy = y + (h() - 0.5) * 2.4;
+            g.fillStyle = TEINTES[Math.floor(h() * TEINTES.length)]; g.beginPath(); g.roundRect(xx - 6, yy + 3.4, 12, 11, 3.5); g.fill();
+            g.fillStyle = PEAUX[Math.floor(h() * PEAUX.length)]; g.beginPath(); g.arc(xx, yy, 4, 0, 6.3); g.fill();
+            if (h() < 0.35) { g.fillStyle = B; g.beginPath(); g.arc(xx, yy - 0.5, 4.2, Math.PI, 0); g.fill(); }
+          }
+        }
+        d = g.createLinearGradient(0, 39, 0, 90); d.addColorStop(0, "rgba(13,2,40,.6)"); d.addColorStop(1, "rgba(13,2,40,.12)"); g.fillStyle = d; g.fillRect(0, 39, W, 51);
+        // Les panneaux du bord de terrain.
+        PANNEAUX.forEach((p, i) => {
+          const x = i * 90;
+          g.fillStyle = p[1]; g.fillRect(x, 92, 90, YM - 92); g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(x, 92, 90, 5); g.fillStyle = "rgba(13,2,40,.18)"; g.fillRect(x, YM - 7, 90, 7);
+          g.strokeStyle = N; g.lineWidth = 1.6; g.strokeRect(x, 92, 90, YM - 92);
+          texte(g, p[0], x + 45, 92 + (YM - 92) / 2, p[0].length > 12 ? 7.4 : 9.6, p[2]);
+        });
+        g.fillStyle = N; g.fillRect(0, 89, W, 3.5);
+        // Le terrain : un sol clair, la zone d'une autre couleur, les lignes.
+        d = g.createLinearGradient(0, YM, 0, HB_H); d.addColorStop(0, "#5E9DC9"); d.addColorStop(0.25, "#86C3E6"); d.addColorStop(1, "#6FB0DA"); g.fillStyle = d; g.fillRect(0, YM, W, HB_H - YM);
+        const tracer = f => { g.beginPath(); for (let i = 0; i <= 64; i++) { const x = -8 + i * 0.25, y = f(x); i ? g.lineTo(PX(x, y), PY(y)) : g.moveTo(PX(x, y), PY(y)); } };
+        tracer(zoneHB); g.closePath(); d = g.createLinearGradient(0, PY(0), 0, PY(6)); d.addColorStop(0, "#F1DF93"); d.addColorStop(1, "#F8EDB8"); g.fillStyle = d; g.fill();
+        d = g.createRadialGradient(180, 300, 20, 180, 300, 260); d.addColorStop(0, "rgba(255,255,255,.2)"); d.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = d; g.fillRect(0, YM, W, HB_H - YM);
+        if (logo.complete && logo.naturalWidth) { g.save(); g.globalAlpha = 0.2; g.translate(180, PY(11.2)); g.scale(1, 0.5); g.drawImage(logo, -44, -44, 88, 88); g.restore(); }
+        g.strokeStyle = C; g.lineWidth = 2.6; g.lineJoin = "round"; g.lineCap = "round";
+        g.beginPath(); g.moveTo(0, PY(0)); g.lineTo(W, PY(0)); g.stroke();
+        tracer(zoneHB); g.stroke();
+        g.setLineDash([9, 7]); tracer(neufM); g.stroke(); g.setLineDash([]);
+        g.beginPath(); g.moveTo(PX(-0.5, 7), PY(7)); g.lineTo(PX(0.5, 7), PY(7)); g.moveTo(PX(-0.12, 4), PY(4)); g.lineTo(PX(0.12, 4), PY(4)); g.stroke();
+        d = g.createLinearGradient(0, 430, 0, HB_H); d.addColorStop(0, "rgba(13,2,40,0)"); d.addColorStop(1, "rgba(13,2,40,.28)"); g.fillStyle = d; g.fillRect(0, 430, W, HB_H - 430);
+        // La cage : le filet (fond, toit, côtés), puis les poteaux et la barre, rayés.
+        const q = (x, y, z) => [PX(x, y), PZ(y, z)], A = q(-HB_L, 0, 0), Bq = q(HB_L, 0, 0), Ah = q(-HB_L, 0, HB_HT), Bh = q(HB_L, 0, HB_HT), Af = q(-HB_L, -1, 0), Bf = q(HB_L, -1, 0), Afh = q(-HB_L, -0.5, HB_HT), Bfh = q(HB_L, -0.5, HB_HT);
+        g.fillStyle = "rgba(13,2,40,.3)"; g.beginPath(); for (const p of [A, Af, Afh, Bfh, Bf, Bq]) g.lineTo(p[0], p[1]); g.closePath(); g.fill();
+        g.strokeStyle = "rgba(255,251,242,.42)"; g.lineWidth = 0.7;
+        const maille = (a, b, c2, d2, nu, nv) => { g.beginPath(); for (let i = 0; i <= nu; i++) { const u = i / nu; g.moveTo(lerp(a[0], b[0], u), lerp(a[1], b[1], u)); g.lineTo(lerp(d2[0], c2[0], u), lerp(d2[1], c2[1], u)); } for (let i = 0; i <= nv; i++) { const u = i / nv; g.moveTo(lerp(a[0], d2[0], u), lerp(a[1], d2[1], u)); g.lineTo(lerp(b[0], c2[0], u), lerp(b[1], c2[1], u)); } g.stroke(); };
+        maille(Afh, Bfh, Bf, Af, 16, 9); maille(Ah, Bh, Bfh, Afh, 16, 2); maille(Ah, Afh, Af, A, 3, 9); maille(Bh, Bfh, Bf, Bq, 3, 9);
+        const raye = (a, b, n) => { g.lineCap = "butt"; g.strokeStyle = N; g.lineWidth = 7.4; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); for (let i = 0; i < n; i++) { g.strokeStyle = i % 2 ? C : R; g.lineWidth = 4.6; g.beginPath(); g.moveTo(lerp(a[0], b[0], i / n), lerp(a[1], b[1], i / n)); g.lineTo(lerp(a[0], b[0], (i + 1) / n), lerp(a[1], b[1], (i + 1) / n)); g.stroke(); } };
+        raye(A, Ah, 8); raye(Bq, Bh, 8); raye([Ah[0] - 3.7, Ah[1]], [Bh[0] + 3.7, Bh[1]], 13);
+        return c;
+      }
+      const membre = (pts, large, coul) => { for (const [w, c] of [[large + 5, N], [large, coul]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke(); } };
+      // Le coude ou le genou : l'articulation entre deux segments de longueur l, tournée vers le côté « cote », plutôt vers le bas si « bas » est positif.
+      const pli = (ax, ay, bx, by, l, cote, bas) => {
+        const dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy) || 0.001, a = Math.min(d, 2 * l - 0.01) / 2, hh = Math.sqrt(Math.max(0, l * l - a * a)), ux = dx / d, uy = dy / d;
+        const p = [ax + ux * a - uy * hh, ay + uy * a + ux * hh], q = [ax + ux * a + uy * hh, ay + uy * a - ux * hh];
+        return p[0] * cote + p[1] * bas >= q[0] * cote + q[1] * bas ? p : q;
+      };
+      // Le ballon : il porte le logo de l'unité (demande du pharmacien, 9 décembre) ; sans l'image, cuir clair et coutures. r : rayon, a : rotation, e : épaisseur du trait.
+      const ballon = (x, y, r, a, e) => {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+        ctx.fillStyle = "#FFF6DC"; ctx.strokeStyle = N; ctx.lineWidth = e; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.3); ctx.fill();
+        if (logo.complete && logo.naturalWidth) { ctx.save(); ctx.clip(); ctx.drawImage(logo, -r * 1.04, -r * 1.04, r * 2.08, r * 2.08); ctx.restore(); }
+        else { ctx.save(); ctx.strokeStyle = O; ctx.lineWidth = e * 0.8; ctx.beginPath(); ctx.arc(-r * 0.9, 0, r, -0.9, 0.9); ctx.stroke(); ctx.beginPath(); ctx.arc(r * 0.9, 0, r, Math.PI - 0.9, Math.PI + 0.9); ctx.stroke(); ctx.restore(); }
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.3); ctx.stroke();
+        ctx.restore();
+      };
+      // Un joueur, en centimètres, l'origine au sol sous le bassin (y négatif vers le haut), dessiné à l'échelle k.
+      //  h : hauteur du bassin ; dx : épaules décalées ; pieds, mains : [[x, y] gauche, [x, y] droite] ; dos : vu de dos ; balle : main qui tient le ballon ;
+      //  rot : corps basculé (plongeon) ; mine : calme, effort, joie, dépit ; maillot, short, bas (pantalon), coiffe, gants, num, encre.
+      function perso(X, Yp, k, o) {
+        ctx.save(); ctx.translate(X, Yp); if (o.rot) { ctx.translate(0, -70 * k); ctx.rotate(o.rot); ctx.translate(0, 70 * k); } ctx.scale(k, k);
+        const hy = -(o.h || 96), sx = o.dx || 0, sy = hy - 56, peau = o.peau || PEAU;
+        for (const c of [-1, 1]) {
+          const f = o.pieds[c < 0 ? 0 : 1], ax = c * 10, gn = pli(ax, hy, f[0], f[1] - 6, 46, c, 0.3);
+          membre([[ax, hy], gn, [f[0], f[1] - 6]], 12, o.bas || peau);
+          membre([[ax, hy], [lerp(ax, gn[0], 0.6), lerp(hy, gn[1], 0.6)]], 15.5, o.bas || o.short);
+          if (!o.bas) membre([[lerp(gn[0], f[0], 0.55), lerp(gn[1], f[1] - 6, 0.55)], [f[0], f[1] - 6]], 12, C);   // la chaussette
+          ctx.fillStyle = o.chaussure || O; ctx.strokeStyle = N; ctx.lineWidth = 3.6; ctx.beginPath(); ctx.roundRect(f[0] - 8.5, f[1] - 10, 17, 11, 4.5); ctx.fill(); ctx.stroke();
+        }
+        ctx.lineWidth = 4.4; ctx.strokeStyle = N; ctx.lineJoin = "round"; ctx.fillStyle = o.maillot;
+        ctx.beginPath(); ctx.moveTo(sx - 23, sy); ctx.quadraticCurveTo(sx, sy - 7, sx + 23, sy); ctx.lineTo(16.5, hy + 7); ctx.lineTo(-16.5, hy + 7); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = o.short; ctx.beginPath(); ctx.roundRect(-17.5, hy - 6, 35, 15, 4); ctx.fill(); ctx.stroke();
+        if (o.num) texte(ctx, o.num, sx * 0.7, sy + 24, 25, o.encre || C);
+        const tx = sx, ty = sy - 20 + (o.mine === "depit" ? 3 : 0);
+        ctx.lineWidth = 4.4; ctx.strokeStyle = N; ctx.fillStyle = peau; ctx.beginPath(); ctx.roundRect(tx - 5.5, ty + 8, 11, 12, 3); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(tx, ty, 13.5, 0, 6.3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = o.coiffe || B;
+        if (o.dos) { ctx.beginPath(); ctx.arc(tx, ty - 1, 13.5, Math.PI * 0.88, Math.PI * 2.12); ctx.quadraticCurveTo(tx, ty + 10, tx - 12.6, ty + 4); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+        else {
+          ctx.beginPath(); ctx.arc(tx, ty, 13.5, Math.PI * 1.04, Math.PI * 1.96); ctx.quadraticCurveTo(tx, ty - 9, tx - 13.3, ty - 1.6); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = N; ctx.lineWidth = 3.2; ctx.lineCap = "round";
+          if (o.mine === "effort") { for (const c of [-1, 1]) { ctx.beginPath(); ctx.moveTo(tx + c * 2.6, ty - 0.2); ctx.lineTo(tx + c * 7.6, ty - 2.4); ctx.stroke(); } ctx.beginPath(); ctx.roundRect(tx - 3.6, ty + 4.8, 7.2, 4.4, 1.6); ctx.fill(); }
+          else {
+            for (const c of [-1, 1]) { ctx.beginPath(); ctx.arc(tx + c * 5, ty, 2, 0, 6.3); ctx.fill(); }
+            ctx.beginPath();
+            if (o.mine === "joie") ctx.arc(tx, ty + 4, 4.6, 0.15 * Math.PI, 0.85 * Math.PI); else if (o.mine === "depit") ctx.arc(tx, ty + 10, 4, 1.2 * Math.PI, 1.8 * Math.PI); else { ctx.moveTo(tx - 3, ty + 6.4); ctx.lineTo(tx + 3, ty + 6.4); }
+            ctx.stroke();
+          }
+        }
+        for (const c of [-1, 1]) {
+          const ax = sx + c * 21, m = o.mains[c < 0 ? 0 : 1], cd = pli(ax, sy + 4, m[0], m[1], 31, c, o.coudes === undefined ? 0.7 : o.coudes);
+          membre([[ax, sy + 4], cd, m], 9.5, peau);
+          membre([[ax, sy + 4], [lerp(ax, cd[0], 0.5), lerp(sy + 4, cd[1], 0.5)]], 12.5, o.maillot);
+          ctx.fillStyle = o.gants || peau; ctx.strokeStyle = N; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.arc(m[0], m[1], o.gants ? 8 : 6.4, 0, 6.3); ctx.fill(); ctx.stroke();
+        }
+        if (o.balle !== undefined) { const m = o.mains[o.balle]; ballon(m[0] + (o.deux ? -m[0] : 2), m[1] - (o.deux ? 2 : 10), 13, 0, 3.4); }
+        ctx.restore();
+      }
+      const ombreSol = (x, y, l) => { ctx.fillStyle = "rgba(13,2,40,.22)"; ctx.beginPath(); ctx.ellipse(PX(x, y), PY(y) + 1.5, l * E(y) / 100, l * E(y) / 330, 0, 0, 6.3); ctx.fill(); };
+      const echelle = y => KZ * E(y) / 100;                                                          // pixels par centimètre d'un joueur à la distance y
+      const pastille = (t, x, y, px, fondP, coul, k) => { ctx.save(); ctx.translate(x, y); ctx.scale(k || 1, k || 1); ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(t).width + 22; ctx.fillStyle = fondP; ctx.beginPath(); ctx.roundRect(-l / 2, -px * 0.85, l, px * 1.7, px * 0.85); ctx.fill(); ctx.strokeStyle = N; ctx.lineWidth = 1.6; ctx.stroke(); texte(ctx, t, 0, 1, px, coul); ctx.restore(); };
+      const VERDICTS = { contre: ["Contré !", "Visez hors de l'ombre du mur"], arret: ["Arrêt du gardien", "Retenu en quarantaine : visez loin de lui"], poteau: ["Poteau !", "Hors tolérance, de peu"], barre: ["Barre !", "Hors tolérance, de peu"], cote: ["À côté", "Hors spécifications"], dessus: ["Au-dessus", "Léger surdosage"],
+        marcher: ["Marcher !", "Sautez dès le troisième appui"], retombe: ["Retombé ballon en main", "Relâchez avant de toucher le sol"], trois: ["Trois secondes !", "Le jet de 7 m n'attend pas"] };
+      const POSTES = ["Arrière gauche", "Demi-centre", "Arrière droit"];
+      // Le tireur, vu de dos : maillot de l'unité, charlotte (on ne se refait pas).
+      function tireur() {
+        const ph = s.phase, J = s.tireur, r = s.res, sept = s.type === "sept", o = { dos: true, maillot: V, short: N, num: "7", encre: Y, h: 96, pieds: [[-11, 0], [11, 0]], mains: [[-25, -100], [25, -100]], coiffe: B };
+        let z = zVu, saut = 0;
+        if (ph === "passe") { o.h = 92; o.mains = [[-13, -124], [13, -124]]; if (sept) { o.pieds = [[-15, 0], [15, 0]]; o.balle = 1; o.deux = true; } }
+        else if (ph === "elan") {
+          const u = s.tp / RHB.pas, k = Math.floor(u), f = u - k, leve = u < 3 ? Math.sin(f * Math.PI) * 26 : 0, gauche = k % 2 === 0;
+          o.pieds = [[-11, gauche ? -leve : 0], [11, gauche ? 0 : -leve]]; o.h = u < 3 ? 93 + Math.sin(f * Math.PI) * 4 : 88; o.dx = gauche ? -2 : 2;
+          o.mains = [[-27, -112 + (gauche ? -8 : 8) * Math.sin(f * Math.PI)], [24, -158]]; o.balle = 1;
+        } else if (ph === "air") { o.pieds = [[-9, -3], [15, -36]]; o.mains = [[-34, -150 - 16 * doux(s.tau / 0.15)], [24, -208]]; o.dx = 3; o.balle = 1; o.coudes = -0.2; }
+        else if (ph === "sept") { o.pieds = [[-15, 0], [15, 0]]; o.mains = [[-10, -126], [10, -126]]; o.balle = 1; o.deux = true; }
+        else if (ph === "arme") { o.pieds = [[-16, 0], [13, 0]]; o.mains = [[-28, -134], [24, -206]]; o.dx = 3; o.balle = 1; o.coudes = -0.2; }
+        else if (ph === "vol" || ph === "verdict") {
+          const depuis = ph === "vol" ? s.tp : 9, u = doux(depuis / 0.14), faute = r && !("T" in r);
+          if (faute) { o.mains = [[-22, -100], [22, -100]]; o.mine = "depit"; o.h = 94; o.balle = r.type === "trois" || r.type === "retombe" || r.type === "marcher" ? 1 : undefined; if (o.balle !== undefined) { o.mains = [[-10, -118], [10, -118]]; o.deux = true; } }
+          else if (ph === "verdict" && r.type === "but") { o.mains = [[-31, -203], [31, -203]]; saut = calme ? 0 : Math.abs(Math.sin(s.tp * 9)) * 0.12 * Math.max(0, 1 - s.tp); }
+          else if (ph === "verdict" && s.tp > 0.25) { o.mains = [[-21, -98], [21, -98]]; o.mine = "depit"; }
+          else { o.mains = [[-31, -122], [lerp(24, 3, u), lerp(-208, -132, u)]]; o.dx = lerp(3, -3, u); if (z > 0.02) o.pieds = [[-10, -2], [12, -14]]; }
+        }
+        ombreSol(J.x, J.y, 30);
+        perso(PX(J.x, J.y), PZ(J.y, z + saut), echelle(J.y), o);
+      }
+      const NUMS = ["3", "5", "8"];
+      function defenseur(m, i) {
+        const ph = s.phase, r = s.res, haut = ph === "air" || ph === "vol" || ph === "verdict" && r && r.type === "contre", k = echelle(m.y) * (RHB.base0 + RHB.baseN * s.niveau) / 2.16;
+        const o = { maillot: O, short: "#3B2A7A", num: NUMS[i], encre: C, coiffe: "#3B2412", h: 88, pieds: [[-17, 0], [17, 0]], mains: [[-33, -124], [33, -124]], mine: "calme" };
+        let x = m.x, z = m.z;
+        if (haut) { o.h = 96; o.pieds = z > 0.01 ? [[-10, -3], [10, -3]] : [[-13, 0], [13, 0]]; o.mains = [[-13, -209], [13, -209]]; o.mine = "effort"; o.coudes = 0; if (ph === "verdict") { o.mine = r.qui === i ? "joie" : "calme"; z = 0; } else if (ph === "vol") z = Math.max(0, m.z - s.tp * 1.6); }
+        else if (ph === "verdict" && r && r.type === "but") { o.mine = "depit"; o.mains = [[-22, -96], [22, -96]]; o.h = 94; }
+        else if (!calme) x += Math.sin(tv * 3 + i * 2.1) * 0.05;
+        ombreSol(x, m.y, 30);
+        perso(PX(x, m.y), PZ(m.y, z), k, o);
+      }
+      // Le gardien, de face : il suit le bras du tireur, puis plonge.
+      function gardien() {
+        const ph = s.phase, g = s.gk, r = s.res, o = { maillot: G, short: N, bas: N, num: "1", encre: Y, coiffe: P, gants: Y, h: 86, pieds: [[-22, 0], [22, 0]], mains: [[-45, -134], [45, -134]], mine: "calme", chaussure: C };
+        let x = g.x;
+        if (s.type === "sept" && ph !== "passe") o.mains = [[-46, -168], [46, -168]];
+        if ((ph === "vol" || ph === "verdict") && r && r.pk) {
+          const dx = r.pk.x - g.x, cote = Math.sign(dx) || 1, a = doux(ph === "vol" ? s.bt / Math.max(0.12, r.fin) : 1), loin = r.type === "arret" ? Math.abs(dx) : Math.min(Math.abs(dx), 0.75) * 0.8;
+          x = g.x + cote * loin * a * (r.type === "arret" ? Math.max(0, 1 - 30 / (KZ * E(g.y)) / Math.max(0.3, Math.abs(dx))) : 1);
+          o.rot = cote * a * Math.min(1.15, Math.abs(dx) * 1.1) * (r.pk.z > 1.2 || Math.abs(dx) > 0.5 ? 1 : 0.4); o.h = lerp(86, 96, a);
+          const haut = -lerp(140, 205, borne(r.pk.z / 1.6, 0, 1)); o.mains = [[lerp(-45, -12, a), lerp(-134, haut, a)], [lerp(45, 12, a), lerp(-134, haut, a)]]; o.mine = r.type === "arret" ? "joie" : "effort";
+          if (ph === "verdict" && r.type === "but") o.mine = "depit";
+        } else if (ph === "verdict" && r && r.type === "but") o.mine = "depit";
+        else if (!calme) o.h += Math.sin(tv * 6) * 1.5;
+        ombreSol(x, g.y, 34);
+        perso(PX(x, g.y), PY(g.y), echelle(g.y), o);
+      }
+      // Où est le ballon quand il n'est dans la main de personne : [x, y, z], ou rien.
+      function balle() {
+        const ph = s.phase, J = s.tireur, r = s.res;
+        if (ph === "passe" && s.type !== "sept") { const u = s.tp / RHB.passe, cote = s.poste > 0 ? 1 : -1; return [lerp(J.x - cote * 5.5, J.x, u), J.y + 0.2, 1.2 + 1.1 * Math.sin(u * Math.PI) * 0.6 + 0.1 * u]; }
+        if ((ph !== "vol" && ph !== "verdict") || !r || !("T" in r)) return null;
+        const apres = ph === "verdict" ? s.tp : 0, q = pointHB(r.o, r.xa, r.za, r.T, ph === "vol" ? Math.min(r.u, s.bt / r.T) : r.u), chute = z0 => { const t = apres, zz = z0 - 4.9 * t * t; return zz > 0.1 ? zz : 0.1 + Math.abs(Math.sin((t - Math.sqrt(Math.max(0, z0 - 0.1) / 4.9)) * 7)) * 0.25 * Math.max(0, 1 - t); };
+        if (!apres) return [q.x, q.y, q.z];
+        if (r.type === "but") return [q.x * (1 - 0.1 * Math.min(1, apres * 5)), -Math.min(0.75, apres * 6), chute(q.z)];
+        if (r.type === "contre") return [q.x + (q.x - r.o.x) * 0.4 * apres, q.y + 2.2 * apres, chute(q.z + 0.3)];
+        if (r.type === "arret") return [q.x, q.y + 0.2 * apres, Math.max(0.2, q.z - 0.6 * apres)];
+        if (r.type === "poteau" || r.type === "barre") return [q.x + (r.type === "poteau" ? -Math.sign(q.x) * 2.4 : 0.4) * apres, 3.2 * apres, r.type === "barre" ? q.z + 1.6 * apres - 4.9 * apres * apres : chute(q.z)];
+        const u = 1 + apres * 2.5; return apres < 0.45 ? [r.o.x + (r.xa - r.o.x) * u, r.o.y * (1 - u), q.z + (r.type === "dessus" ? 0.6 : 0) * apres] : null;
+      }
+      // Le pupitre, en bas : la série vers le jet de 7 m, la consigne et son instrument, le cran de la défense.
+      const X0 = 78, X1 = 282, YG = 523;
+      function pupitre() {
+        ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(6, 492, 348, 44, 10); ctx.fill();
+        const ph = s.phase, r = s.res, ligne = (t, coul) => { let px = 10.2; ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(t).width; if (l > 206) px = Math.max(7.4, px * 206 / l); texte(ctx, t, 180, 504, px, coul || C); };
+        const tube = () => { ctx.fillStyle = "rgba(255,251,242,.16)"; ctx.beginPath(); ctx.roundRect(X0, YG - 6, X1 - X0, 12, 6); ctx.fill(); ctx.strokeStyle = "rgba(255,251,242,.7)"; ctx.lineWidth = 1.4; ctx.stroke(); };
+        const plein = (u, coul) => { if (u <= 0.01) return; ctx.fillStyle = coul; ctx.beginPath(); ctx.roundRect(X0 + 1.5, YG - 4.5, Math.max(6, (X1 - X0 - 3) * borne(u, 0, 1)), 9, 4.5); ctx.fill(); };
+        const curseur = (u, coul) => { const x = lerp(X0, X1, borne(u, 0, 1)); ctx.fillStyle = coul || C; trait(ctx, 1.6); ctx.beginPath(); ctx.roundRect(x - 3.2, YG - 9, 6.4, 18, 2.5); ctx.fill(); ctx.stroke(); };
+        // À gauche : les buts d'affilée, trois pastilles vers le jet de 7 m. À droite : le cran de la défense.
+        texte(ctx, "SÉRIE", 40, 503, 7.6, Y); const dans = s.septDu ? 3 : s.serie % RHB.serie7;
+        for (let i = 0; i < 3; i++) { ctx.fillStyle = i < dans ? Y : "rgba(255,251,242,.18)"; ctx.strokeStyle = Y; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(26 + i * 14, 518, 4.6, 0, 6.3); ctx.fill(); ctx.stroke(); }
+        texte(ctx, s.serie > 1 ? "×" + s.serie : "7 m", 40, 530.5, 7.4, s.serie > 1 ? C : "rgba(255,251,242,.6)");
+        texte(ctx, "DÉFENSE", 320, 503, 7.6, Y);
+        for (let i = 0; i <= RHB.nmax; i++) { ctx.fillStyle = i <= s.niveau ? (i > 4 ? R : i > 1 ? O : G) : "rgba(255,251,242,.18)"; ctx.beginPath(); ctx.roundRect(297 + i * 5.9, 524 - 2 - i * 1.3, 4.3, 6 + i * 1.3, 1.5); ctx.fill(); }
+        if (ph === "fiche") { ligne("Chrono en pause", Y); texte(ctx, tactile ? "Touchez l'écran quand vous êtes prêt" : "Espace ou clic quand vous êtes prêt", 180, YG, 9.6, C); }
+        else if (ph === "passe" || ph === "elan") {
+          if (s.type === "sept") { ligne("Jet de 7 mètres : attendez le coup de sifflet", Y); tube(); return; }
+          const tot = 3 * RHB.pas + RHB.tolE, u = ph === "elan" ? s.tp / tot : 0, k = 3 * RHB.pas / tot;
+          ligne(ph === "passe" ? POSTES[s.poste + 1] + " : la passe arrive…" : tactile ? "Touchez et tenez au 3e appui : saut" : "Espace (tenu) au 3e appui : saut", ph === "elan" && s.tp > 2 * RHB.pas ? Y : C);
+          tube(); ctx.fillStyle = "rgba(236,213,103,.9)"; ctx.beginPath(); ctx.roundRect(lerp(X0, X1, k - RHB.fenE * 0.5 / tot), YG - 4.5, (X1 - X0) * RHB.fenE / tot, 9, 3); ctx.fill();
+          for (let i = 1; i <= 3; i++) { const x = lerp(X0, X1, k * i / 3); ctx.fillStyle = i === 3 ? N : C; ctx.fillRect(x - 1, YG - 5, 2, 10); }
+          curseur(u, C);
+        } else if (ph === "air" || ph === "arme" || ph === "sept") {
+          if (ph === "sept") ligne(s.tp < RHB.siffle ? "Jet de 7 mètres : attendez le coup de sifflet" : tactile ? "Sifflé ! Touchez, visez, relâchez : 3 s" : "Sifflé ! Espace, flèches, relâchez : 3 s", Y);
+          else ligne(tactile ? "Glissez pour viser · relâchez " + (ph === "air" ? "au sommet" : "à pleine jauge") : "Flèches pour viser · relâchez " + (ph === "air" ? "au sommet" : "à pleine jauge"), s.p > 0.85 ? Y : C);
+          tube(); plein(ph === "sept" ? 0 : s.p, s.p > 0.85 ? Y : s.p > 0.5 ? G : B);
+          texte(ctx, "PUISSANCE", 180, YG + 0.5, 7, ph !== "sept" && s.p > 0.5 ? N : "rgba(255,251,242,.75)");
+        } else if (ph === "vol" || ph === "verdict") {
+          const tir = r && "T" in r;
+          if (r && r.type === "but") ligne("Élan " + Math.round((s.type === "sept" ? 0.5 : s.q) * 100) + " % · puissance " + Math.round(r.p * 100) + " % · placement " + Math.round(r.coin * 100) + " %", Y);
+          else if (ph === "verdict" && r) ligne(VERDICTS[r.type][1]);
+          else ligne("Le tir est parti…");
+          tube(); if (tir) { plein(r.p, r.p > 0.85 ? Y : r.p > 0.5 ? G : B); texte(ctx, Math.round(r.v * 3.6) + " km/h", 180, YG + 0.5, 7.6, r.p > 0.5 ? N : C); }
+        }
+      }
+      // La fiche d'ouverture, chrono en pause : le geste en trois vignettes (sauter, viser, tirer). Le rond plein : le doigt appuyé ; le rond vide : relâché.
+      function fiche() {
+        const k = calme ? 1 : Math.min(1, s.tp / 0.25), LT = 92, GT = 10, X0f = 180 - (3 * LT + 2 * GT) / 2, YT = 232, HT = 78;
+        ctx.save(); ctx.globalAlpha = k;
+        ctx.fillStyle = "rgba(13,2,40,.55)"; ctx.fillRect(0, 39, W, 453);
+        trait(ctx, 3); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(18, 140, 324, 290, 16); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(18, 140, 324, 46, [16, 16, 0, 0]); ctx.fill();
+        texte(ctx, "HANDBALL · " + duree + " S DE CHRONO", 180, 153, 9, Y);
+        texte(ctx, "Le tir en suspension", 180, 171, 17, C);
+        texte(ctx, "Agiter avant emploi : trois appuis, un saut, un tir.", 180, 203, 10.6, N);
+        const doigtF = (x, y, appuye) => { trait(ctx, 2.2); ctx.fillStyle = appuye ? N : C; ctx.beginPath(); ctx.arc(x, y, 6.5, 0, 6.3); ctx.fill(); ctx.stroke(); };
+        const cage = (x, y) => { ctx.strokeStyle = R; ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x - 26, y + 14); ctx.lineTo(x - 26, y - 14); ctx.lineTo(x + 26, y - 14); ctx.lineTo(x + 26, y + 14); ctx.stroke(); ctx.fillStyle = "rgba(38,7,109,.3)"; ctx.fillRect(x - 24, y, 30, 14); };
+        const mire = (x, y, r2) => { ctx.strokeStyle = N; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 5, 0, 6.3); ctx.moveTo(x - 8, y); ctx.lineTo(x + 8, y); ctx.moveTo(x, y - 8); ctx.lineTo(x, y + 8); ctx.stroke(); if (r2) { ctx.strokeStyle = "#C9A227"; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r2, 0, 6.3); ctx.stroke(); } };
+        const TITRES = ["Sauter", "Viser", "Tirer"], SOUS = [tactile ? "touchez au 3e appui" : "Espace au 3e appui", tactile ? "glissez, doigt posé" : "flèches, Espace tenu", "relâchez au sommet"];
+        for (let i = 0; i < 3; i++) {
+          const x = X0f + i * (LT + GT), cx = x + LT / 2;
+          trait(ctx, 2); ctx.fillStyle = "#EFE9FB"; ctx.beginPath(); ctx.roundRect(x, YT, LT, HT, 10); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = N; ctx.beginPath(); ctx.arc(x + 4, YT + 4, 9, 0, 6.3); ctx.fill(); texte(ctx, String(i + 1), x + 4, YT + 4.5, 10, Y);
+          if (i === 0) { for (let j = 0; j < 3; j++) { const px = cx - 26 + j * 24, py = YT + 46 - j * 12; ctx.fillStyle = j === 2 ? Y : "rgba(38,7,109,.35)"; trait(ctx, j === 2 ? 2 : 0.01); ctx.beginPath(); ctx.ellipse(px, py, 5, 8.5, 0.5, 0, 6.3); ctx.fill(); if (j === 2) ctx.stroke(); texte(ctx, String(j + 1), px + 12, py - 8, 9, j === 2 ? O : "rgba(38,7,109,.6)"); } doigtF(cx + 30, YT + 62, true); }
+          else if (i === 1) { cage(cx, YT + 30); mire(cx + 14, YT + 23); texte(ctx, "↔", cx - 16, YT + 60, 17, O); doigtF(cx + 12, YT + 61, true); }
+          else { cage(cx, YT + 30); mire(cx + 14, YT + 23, 8.5); ctx.strokeStyle = "rgba(201,162,39,.45)"; ctx.lineWidth = 1.6; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(cx + 14, YT + 23, 15, 0, 6.3); ctx.stroke(); ctx.setLineDash([]); doigtF(cx, YT + 61, false); }
+          texte(ctx, TITRES[i], cx, YT + HT + 12, 11, N); texte(ctx, SOUS[i], cx, YT + HT + 25, 8, "rgba(38,7,109,.78)");
+          if (i < 2) texte(ctx, "›", x + LT + GT / 2, YT + HT / 2, 16, "rgba(38,7,109,.5)");
+        }
+        texte(ctx, "Visez hors de l'ombre du mur, loin du gardien.", 180, 352, 9.6, N);
+        texte(ctx, "3 buts d'affilée : jet de 7 m. La défense monte tous les 2 buts.", 180, 366, 8.6, "rgba(38,7,109,.78)");
+        const pret = s.tp >= RHB.ficheMin, vif = pret && (calme || Math.floor(tv * 2.4) % 2 === 0);
+        ctx.fillStyle = pret ? (vif ? Y : "#F3E7A8") : "rgba(38,7,109,.12)"; trait(ctx, 2.4); ctx.beginPath(); ctx.roundRect(64, 388, 232, 28, 14); ctx.fill(); if (pret) ctx.stroke();
+        texte(ctx, pret ? (tactile ? "Touchez pour lancer le chrono" : "Espace ou clic pour lancer le chrono") : "Chrono en pause…", 180, 402.5, 11.4, pret ? N : "rgba(38,7,109,.55)");
+        ctx.restore();
+      }
+      function dessiner(dt) {
+        tv += dt;
+        if (!fond) fond = peindreFond();
+        const ph = s.phase, J = s.tireur, r = s.res, sept = s.type === "sept";
+        // Ce qui vient de se passer : vibrations, poussière, confettis.
+        if (ph !== vuPhase) {
+          if (ph === "air") nuage(PX(J.x, J.y), PY(J.y), 6);
+          if (ph === "vol") { vib("coup"); trainee.length = 0; }
+          if (ph === "sept") vib("tic");
+          if (ph === "verdict" && r) {
+            if (r.type === "but") { vib(r.lucarne || s.septDu ? "bravo" : "ok"); eclair = tv; if (r.lucarne || s.septDu) confettis(r.lucarne && s.septDu ? 46 : 28); }
+            else { vib(r.type === "poteau" || r.type === "barre" || r.type === "contre" ? "boum" : "rate"); if (r.type === "poteau" || r.type === "barre" || r.type === "contre") secousse = tv; }
+          }
+          if (vuPhase === "sept" || vuPhase === "arme") premierSept = false;
+          vuPhase = ph; vuPas = -1;
+        }
+        if (ph === "elan") { const k = Math.min(3, Math.floor(s.tp / RHB.pas)); if (k !== vuPas) { if (k > 0) { vib("tic"); nuage(PX(J.x, J.y), PY(J.y), 2); } vuPas = k; } }
+        zVu = ph === "air" ? J.z : Math.max(0, zVu - 3.2 * dt);
+        const choc = !calme && tv - secousse < 0.25 ? (0.25 - (tv - secousse)) / 0.25 : 0;
+        ctx.save(); if (choc) ctx.translate(Math.sin(tv * 90) * 2 * choc, Math.cos(tv * 75) * 2 * choc);
+        ctx.drawImage(fond, 0, 0, W, HB_H);
+        if (ph !== "fiche") {
+          // Les appuis de l'élan, marqués au sol : le troisième, doré, est celui du saut.
+          if (!sept && (ph === "passe" || ph === "elan")) for (let i = 1; i <= 3; i++) {
+            const u = i / 3, y = RHB.y0 + (RHB.y3 - RHB.y0) * u, x = s.poste * RHB.aile * (1.12 - 0.12 * u) + (i % 2 ? -0.13 : 0.13), fait = ph === "elan" && s.tp >= i * RHB.pas, e = E(y) / 100;
+            if (i === 3) { const bat = calme ? 1 : 0.6 + 0.4 * Math.sin(tv * 9); ctx.strokeStyle = "rgba(236,213,103," + (0.9 * bat) + ")"; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.ellipse(PX(x, y), PY(y), 26 * e, 11 * e, 0, 0, 6.3); ctx.stroke(); }
+            ctx.fillStyle = i === 3 ? Y : fait ? "rgba(38,7,109,.6)" : "rgba(255,251,242,.75)"; ctx.strokeStyle = N; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(PX(x, y), PY(y), 9 * e, 15 * e * 0.6, 0, 0, 6.3); ctx.fill(); ctx.stroke();
+            texte(ctx, String(i), PX(x, y) + (i % 2 ? -17 : 17) * e * 1.2, PY(y), 12, i === 3 ? Y : C);
+          }
+          // L'ombre du mur dans la cage : ce que les défenseurs couvrent, vu de la main du tireur.
+          if (ph === "air") {
+            ctx.save(); ctx.beginPath(); ctx.rect(PX(-HB_L, 0) + 2, PZ(0, HB_HT) + 2, 2 * HB_L * E(0) - 4, HB_HT * KZ * E(0) - 2); ctx.clip();
+            for (const b of ombresHB(s)) {
+              if (b.zt <= 0.02) continue;
+              const xa = PX(b.x0, 0), xb = PX(b.x1, 0), yt = PZ(0, Math.min(b.zt, HB_HT + 0.2));
+              ctx.fillStyle = "rgba(13,2,40,.62)"; ctx.fillRect(xa, yt, xb - xa, PY(0) - yt);
+              ctx.strokeStyle = "rgba(236,119,57,.7)"; ctx.lineWidth = 1.2; ctx.beginPath(); for (let x = xa - 100; x < xb; x += 7) { ctx.moveTo(x, PY(0)); ctx.lineTo(x + 100, PY(0) - 100); } ctx.save(); ctx.beginPath(); ctx.rect(xa, yt, xb - xa, PY(0) - yt); ctx.clip(); ctx.beginPath(); for (let x = xa - 100; x < xb; x += 7) { ctx.moveTo(x, PY(0)); ctx.lineTo(x + 100, PY(0) - 100); } ctx.stroke(); ctx.restore();
+              ctx.strokeStyle = O; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xa, yt); ctx.lineTo(xb, yt); ctx.stroke();
+            }
+            ctx.restore();
+          }
+          // Le filet qui se gonfle sur un but.
+          if (ph === "verdict" && r && r.type === "but" && s.tp < 0.6 && !calme) {
+            const x = PX(r.xa * 0.95, -0.6), y = PZ(-0.6, r.za * 0.9), u = s.tp / 0.6;
+            ctx.strokeStyle = "rgba(255,251,242," + (0.9 * (1 - u)) + ")"; ctx.lineWidth = 1.6; for (const k of [1, 2, 3]) { ctx.beginPath(); ctx.arc(x, y, 5 * k + 14 * u * k / 2, 0, 6.3); ctx.stroke(); }
+          }
+          // Les acteurs, du plus loin au plus près ; le ballon à sa place dans la profondeur.
+          const acteurs = [[s.gk.y, gardien]]; s.mur.forEach((m, i) => acteurs.push([m.y, () => defenseur(m, i)])); acteurs.push([J.y, tireur]);
+          const b = balle();
+          if (b) acteurs.push([b[1] - 0.05, () => {
+            const x = PX(b[0], b[1]), y = PZ(b[1], b[2]), rr = Math.max(6.4, 0.125 * E(b[1]));
+            ctx.fillStyle = "rgba(13,2,40,.2)"; ctx.beginPath(); ctx.ellipse(x, PY(b[1]) + 1, rr, rr * 0.35, 0, 0, 6.3); ctx.fill();
+            if (ph === "vol" && !calme) { trainee.push([x, y]); if (trainee.length > 7) trainee.shift(); trainee.forEach((p, i) => { ctx.fillStyle = "rgba(255,246,220," + (0.07 * i) + ")"; ctx.beginPath(); ctx.arc(p[0], p[1], rr * (0.5 + 0.07 * i), 0, 6.3); ctx.fill(); }); }
+            ballon(x, y, rr, calme ? 0 : tv * 9, 1.8);
+          }]);
+          acteurs.sort((a, c) => a[0] - c[0]).forEach(a => a[1]());
+          // La poussière des appuis.
+          for (let i = pous.length - 1; i >= 0; i--) { const q = pous[i]; q.t += dt; if (q.t > 0.6) { pous.splice(i, 1); continue; } q.x += q.vx * dt; q.y += q.vy * dt; ctx.fillStyle = "rgba(255,255,255," + (0.6 * (1 - q.t / 0.6)) + ")"; ctx.beginPath(); ctx.arc(q.x, q.y, q.r + q.t * 5, 0, 6.3); ctx.fill(); }
+          // En suspension : le regard se resserre sur la cage (bords assombris).
+          if (enVisee() && !calme) { const vg = ctx.createRadialGradient(180, 170, 120, 180, 170, 400); vg.addColorStop(0, "rgba(13,2,40,0)"); vg.addColorStop(1, "rgba(13,2,40,.45)"); ctx.fillStyle = vg; ctx.fillRect(0, 39, W, 453); }
+          // Le viseur : la mire sur la cage, et le cercle de puissance qui se referme sur elle au sommet du saut.
+          if (enVisee()) {
+            const x = PX(s.ax, 0), y = PZ(0, s.az), o = mainHB(s), fort = s.p > 0.85;
+            ctx.strokeStyle = "rgba(255,251,242,.5)"; ctx.lineWidth = 1.4; ctx.setLineDash([3, 6]); ctx.beginPath(); ctx.moveTo(PX(o.x, o.y) + 13, PZ(o.y, o.z) - 6); ctx.lineTo(x, y); ctx.stroke(); ctx.setLineDash([]);
+            for (const [w, c] of [[5, N], [2.2, fort ? Y : C]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(x, y, 8, 0, 6.3); ctx.moveTo(x - 13, y); ctx.lineTo(x - 5, y); ctx.moveTo(x + 5, y); ctx.lineTo(x + 13, y); ctx.moveTo(x, y - 13); ctx.lineTo(x, y - 5); ctx.moveTo(x, y + 5); ctx.lineTo(x, y + 13); ctx.stroke(); }
+            const rr = 10 + 26 * (1 - s.p);
+            ctx.strokeStyle = N; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.3); ctx.stroke();
+            ctx.strokeStyle = fort ? Y : s.p > 0.5 ? G : B; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.3); ctx.stroke();
+          }
+          // Le jet de sept mètres : les trois secondes qui s'égrènent autour du tireur.
+          if ((ph === "sept" || ph === "arme") && s.tp >= RHB.siffle) {
+            const u = borne((s.tp - RHB.siffle) / RHB.delai7, 0, 1), x = PX(J.x, J.y) + 44, y = PY(J.y) - 70;
+            ctx.fillStyle = "rgba(13,2,40,.85)"; ctx.beginPath(); ctx.arc(x, y, 15, 0, 6.3); ctx.fill();
+            ctx.strokeStyle = u > 0.66 ? O : Y; ctx.lineWidth = 4; ctx.lineCap = "butt"; ctx.beginPath(); ctx.arc(x, y, 11, -Math.PI / 2, -Math.PI / 2 + 6.283 * (1 - u)); ctx.stroke();
+            texte(ctx, String(Math.max(1, Math.ceil(RHB.delai7 * (1 - u)))), x, y + 0.5, 12, C);
+          }
+          // Les annonces.
+          if (!clos) {
+            const OR = "rgba(236,213,103,.96)", BLANC = "rgba(255,251,242,.96)";
+            if (ph === "passe" && sept) { pastille("Faute du mur : jet de 7 mètres !", 180, 62, 13.5, OR, N, calme ? 1 : 1 + Math.max(0, 0.15 - s.tp) * 1.6); if (premierSept) pastille(tactile ? "Touchez, visez, relâchez en 3 s" : "Espace, flèches, relâchez en 3 s", 180, 84, 10, BLANC, N); }
+            else if (ph === "sept" && s.tp >= RHB.siffle && s.tp < RHB.siffle + 0.7) pastille("Sifflé !", 180, 62, 15, OR, N);
+            else if (ph === "elan") { const k = Math.min(3, Math.floor(s.tp / RHB.pas)), f = s.tp - k * RHB.pas; if (k > 0) pastille(k === 3 ? "3 : sautez !" : String(k), PX(J.x, J.y), PZ(J.y, 2.3), k === 3 ? 14 : 13, k === 3 ? OR : BLANC, N, calme ? 1 : 1 + Math.max(0, 0.12 - f) * 2.5); }
+            else if (ph === "air" && s.tp < 0.5 && s.n <= 2) pastille(s.q > 0.75 ? "Bel élan !" : s.q > 0.3 ? "Élan correct" : "Élan trop " + (s.q <= 0 && s.vz ? "décalé" : "court"), PX(J.x, J.y), PY(J.y) + 14, 10, BLANC, N);
+            else if (ph === "verdict" && r) {
+              const k = calme ? 1 : 1 + Math.max(0, 0.18 - s.tp) * 1.6;
+              if (r.type === "but") {
+                pastille((r.lucarne ? "Lucarne ! " : sept ? "But ! " : "But ! ") + "+" + s.gain, 180, 60, 17, G, C, k);
+                const mots = []; if (r.feinte) mots.push("feinte"); mots.push(Math.round(r.v * 3.6) + " km/h"); if (s.serie > 1) mots.push("série ×" + s.serie); if (!r.lucarne && !r.feinte) mots.unshift("lot libéré");
+                pastille(mots.join(" · "), 180, 83, 10, BLANC, N);
+              } else { pastille(VERDICTS[r.type][0], 180, 60, 16, R, C, k); }
+            }
+          }
+          // Les confettis d'une lucarne ou d'une série : une pluie de gélules.
+          for (let i = confs.length - 1; i >= 0; i--) { const q = confs[i]; q.t += dt; if (q.t > q.vie) { confs.splice(i, 1); continue; } q.vy += 60 * dt; q.x += (q.vx + Math.sin(q.t * 6 + q.a) * 22) * dt; q.y += q.vy * dt; ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.a + q.t * 7); ctx.globalAlpha = Math.min(1, (q.vie - q.t) * 3); ctx.fillStyle = q.c; ctx.beginPath(); ctx.roundRect(-4.5, -2, 9, 4, 2); ctx.fill(); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(0, -2, 4.5, 4, [0, 2, 2, 0]); ctx.fill(); ctx.restore(); }
+          if (!calme && tv - eclair < 0.25) { ctx.fillStyle = "rgba(255,251,242," + (0.25 * (1 - (tv - eclair) / 0.25)) + ")"; ctx.fillRect(0, 39, W, 453); }
+        }
+        ctx.restore();
+        if (ph === "fiche" && !clos) fiche();
+        pupitre();
+        const note = noteHandball(s);
+        bandeau(ctx, s.points + " pts · " + s.buts + (s.buts > 1 ? " buts · " : " but · ") + note + "/10", duree - s.t, duree);
+        if (clos) { ctx.fillStyle = "rgba(38,7,109,.92)"; ctx.beginPath(); ctx.roundRect(40, 200, 280, 110, 18); ctx.fill(); texte(ctx, note + " / 10", 180, 240, 40, Y); texte(ctx, s.points + (s.points > 1 ? " points" : " point") + " · " + s.buts + (s.buts > 1 ? " buts" : " but"), 180, 282, 16, C); }
+      }
+      const arret = boucle(dt => {
+        if (!clos) {
+          pasHandball(s, dt, duree);
+          if (s.fini) {
+            clos = true;
+            const n = noteHandball(s), brut = brutHandball(s), pl = (q, un, des) => q + " " + (q > 1 ? des : un);
+            const bilan = pl(s.buts, "but", "buts") + " en " + pl(s.attaques, "attaque", "attaques") + " (" + pl(s.tirs, "tir", "tirs") + "), dont " + pl(s.lucarnes, "lucarne", "lucarnes") + " et " + pl(s.feintes, "feinte réussie", "feintes réussies") + (s.serieMax > 1 ? ", meilleure série de " + s.serieMax + " buts" : "") + (s.vmax ? ", tir le plus fort à " + s.vmax + " km/h" : "") + " : " + pl(brut, "point", "points") + ", soit " + n + " sur 10 (un but rapporte de 40 à 195 points selon le placement, la puissance, l'élan, la lucarne et la feinte, un quart de plus sur jet de 7 mètres, plus 10 % par but d'affilée ; barème progressif, 10 sur 10 à partir de " + RHB.seuils[9] + " points).";
+            // Les quatre chiffres du tableau final : points, buts sur attaques, meilleure série, tir le plus fort.
+            const chiffres = [[brut, brut > 1 ? "points" : "point"], [s.buts + "/" + s.attaques, s.buts > 1 ? "buts marqués" : "but marqué"], ["×" + s.serieMax, "meilleure série"], [s.vmax, "km/h, tir le plus fort"]];
+            minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin(n, bilan, brut, chiffres); }, 1300);
+          }
+        }
+        dessiner(dt);
+      });
+      cv.focus({ preventScroll: true });
+      return () => { clearTimeout(minuterie); arret(); liberer(); retirer(); };
+    };
+    api.handball = handball;
+    Object.assign(api._coeur, { REGL_HANDBALL: RHB, HB: { PAS: HB_PAS, L: HB_L, HT: HB_HT }, creerHandball, pasHandball, appuiHB, relacheHB, issueHB, ombresHB, mainHB, sommetHB, puissanceHB, vitesseHB, pointHB, zoneHB, niveauHB, gainHB, noteHandball, brutHandball });
+  }
+  /* ----- Fin [handball] ----- */
+
   /* ----- Tableau final commun ----- */
   // À la fin de chaque jeu, avant de rendre la main : la note en grand au cœur du logo de l'unité, et les chiffres de la partie.
   // Le jeu appelle onFin(note, bilan, brut, chiffres) comme avant ; le tableau s'affiche par-dessus, puis onFin est transmis.
