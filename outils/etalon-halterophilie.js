@@ -4,7 +4,7 @@
 // Usage : node outils/etalon-halterophilie.js ['{"marge":1.42,"seuils":[...]}'] [durée en s] [parties par profil]   (réglages à essayer, voir RHA dans jeux.js)
 const J = require(require('path').join(__dirname, '..', 'jeux.js'))._coeur, R = J.REGL_HALTEROPHILIE, PAS = J.HA.PAS, MV = J.HA.MV;
 for (const [k, v] of Object.entries(JSON.parse(process.argv[2] || '{}'))) R[k] = v;
-const D = +(process.argv[3] || 70), K = +(process.argv[4] || 300);
+const D = +(process.argv[3] || 120), K = +(process.argv[4] || 300);
 let g = 7; const alea = () => { g = (g * 1103515245 + 12345) & 0x7fffffff; return g / 0x7fffffff; };
 const gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.7;
 // Un joueur :
@@ -20,6 +20,7 @@ function partie(p, graine) {
   while (!s.fini) {
     const m = MV[s.mv], cle = s.phase + '/' + s.temps + '/' + s.rep, neuf = cle !== vu; vu = cle;
     if (p.immobile) { }
+    else if (s.phase === 'fiche') { if (s.tp >= R.ficheMin + 0.3) { J.appuiHalt(s, D); if (s.tient) J.relacheHalt(s); } }   // un appui lance le chrono de la manche
     else if (p.hasard) {
       if ((s.phase === 'prise' || s.phase === 'geste') && !s.tient && s.t >= suivant) { if (J.appuiHalt(s, D)) lache = s.t + p.hasard * (0.3 + 1.4 * alea()); }
       else if (s.phase === 'geste' && s.tient && s.t >= lache) { J.relacheHalt(s); suivant = s.t + 0.1 + 0.5 * alea(); }
@@ -32,8 +33,8 @@ function partie(p, graine) {
       if (neuf && tp !== 'verrou' && tp !== 'fond' && tp !== 'sol') {
         quand = null;
         if (tp === 'montee' && m.id !== 'squat') { const T = J.prevoirHalt(s); quand = T === null ? Infinity : viser(T); }
-        else if (tp === 'flexion') quand = viser((s.y - m.par) / (R.descente * R.ralenti));
-        else if (tp === 'pose') quand = s.t + (s.y - m.bas) / (R.pose * R.ralenti) + (p.anticipe ? 0 : p.reaction) + gauss() * p.sigma;
+        else if (tp === 'flexion') quand = viser(J.flechirHalt(s));
+        else if (tp === 'pose') quand = s.t + (p.anticipe ? 0.15 : p.reaction + 0.25) + Math.abs(gauss()) * p.sigma;   // la reprise n'a plus de rythme à tenir
         else if (tp === 'debout') quand = s.t + p.pause * (0.7 + 0.6 * alea());
       }
       if (quand !== null && s.t >= quand) {
