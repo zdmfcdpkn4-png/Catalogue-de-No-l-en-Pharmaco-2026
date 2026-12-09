@@ -7106,19 +7106,31 @@
     // Les points : un par mètre, plus prime par niveau de rythme ; vert : la bonne plage de cadence ; palier : secondes dans le vert par
     //  niveau, jusqu'à niveaux ; grace : temps hors du vert toléré, fonte : niveaux perdus par seconde ensuite ; passe, passePlus : prime
     //  du premier collègue doublé et supplément pour chacun des suivants ; les sommets ont leur prime dans le tracé de l'étape.
+    // Les combos (demande du pharmacien, 9 décembre) : une chaîne de beaux gestes, chacun payé de sa base plus comboPlus par geste déjà
+    //  enchaîné (jusqu'à comboMax) ; elle retombe à zéro après comboDelai secondes sans beau geste, ou sur une faute (pied à terre, rupture
+    //  de stock, vitesse passée à contretemps). Les beaux gestes : gVitesse, la vitesse au cordeau (un changement fait quand l'aiguille
+    //  touchait le bord du vert, à moins de « marge » tr/min, et qui la ramène dedans, jugé « juge » secondes après ; un aller-retour en
+    //  moins de « aller » secondes ne compte pas) ; gSommet, le sommet au train (franchi en pédalant dans le vert) ; gAspi, le coup
+    //  d'aspiration (collègue doublé après aspiMin secondes dans sa roue) ; gDescente, la descente à l'abri (une vraie descente passée
+    //  en position aérodynamique pour la part « abri » du temps au moins).
     //  seuils : points des dix notes ; plafond : borne du score brut.
     // La fiche du départ : chrono en pause, il part au premier appui (pas avant ficheMin, d'office après ficheMax).
     const RVE = { masse: 75, g: 9.81, crr: 0.006, rho: 1.2, cda: 0.38, cdaAero: 0.22, vAero: 5, dev: [2, 2.5, 3.1, 3.85, 4.8, 5.95, 7.4, 9.2], depart: 0,
       copt: 90, cmax: 135, pic: 440, coupe: 0.2, cp: 200, reserve: 5000, recup: 1.2, force: 3, vide: 0.6, seuil: 0.3, creux: 0.45, rupture: 0.02, reprise: 0.2,
       calage: 0.5, pied: 1.2, aspi: 0.4, aspiD: 9, double: 1, vert: [78, 102], palier: 3, niveaux: 8, grace: 0.8, fonte: 1, prime: 0.2,
-      passe: 20, passePlus: 4, seuils: [80, 220, 400, 600, 820, 1060, 1320, 1600, 1900, 2250], plafond: 4500, ficheMin: 0.8, ficheMax: 12 };
-    const VE_PAS = 1 / 120, VE_LISSE = 6;
-    // L'étape : [longueur (m), pente (%), sommet à la fin du tronçon, sa prime]. Les pentes se raccordent sur VE_LISSE mètres de part et d'autre.
-    const VE_ETAPE = [[40, 0], [35, 3], [40, 6, "Côte de la Pesée", 30], [70, -6], [35, 0], [30, 5], [35, 9, "Col du Dosage", 50], [80, -7], [30, 1], [30, 7, "Bosse du Flacon", 30], [45, -5],
-      [30, 8], [30, 11, "Col du Scellé", 70], [80, -9], [25, -1], [25, 7, "Raidard du Lot", 40], [35, -6], [25, 9, "Bosse de l'Étiquette", 40], [40, -5], [40, 12, "Mur de la Libération", 100],
-      [70, -8], [30, 0], [40, 10, "Pas du Contrôle", 80], [50, -7], [40, 13, "Toit du Préparatoire", 120], [70, -8], [600, 2]];
-    const VE_TR = (() => { let x = 0; return VE_ETAPE.map(e => { const k = { x0: x, x1: x + e[0], p: e[1] / 100, nom: e[2] || "", pts: e[3] || 0 }; x += e[0]; return k; }); })();
-    const VE_LONG = VE_TR[VE_TR.length - 1].x1, VE_SOMMETS = VE_TR.filter(k => k.nom).map(k => ({ x: k.x1, nom: k.nom, pts: k.pts }));
+      passe: 20, passePlus: 4, comboDelai: 10, comboPlus: 3, comboMax: 12, gVitesse: 4, gSommet: 10, gAspi: 8, gDescente: 6, juge: 0.5, marge: 5, aller: 3, aspiMin: 0.8, abri: 0.7, seuils: [100, 300, 550, 800, 1050, 1350, 1700, 2100, 2550, 3000], plafond: 6000, ficheMin: 0.8, ficheMax: 12 };
+    const VE_PAS = 1 / 120, VE_LISSE = 4;
+    // L'étape (tracé nerveux, demande du pharmacien, 9 décembre) : [longueur (m), pente (%), sommet à la fin du tronçon, sa prime, son genre].
+    // Genres : "site" (une ville à livrer : le coureur part de La Roche-sur-Yon, son sac de préparations sur le dos, et y revient), "service"
+    // (oncologie, hématologie), sinon un clin d'œil de pharmacotechnie. Les pentes se raccordent sur VE_LISSE mètres de part et d'autre.
+    const VE_ETAPE = [[24, 0], [20, 4], [20, 8], [25, 5, "Côte de la Pesée", 30], [30, -7], [20, 2], [16, -4], [24, 9, "Montaigu", 40, "site"],
+      [30, -8], [16, 3], [16, -3], [20, 10, "Col du Dosage", 40], [34, -9], [18, 7], [16, -5], [22, 10, "Luçon", 50, "site"],
+      [26, -8], [16, 4], [16, -4], [18, 9], [18, 12, "Col de l'Hématologie", 50, "service"], [38, -10], [16, 2], [16, 8], [16, -6], [20, 11, "Challans", 60, "site"],
+      [24, -8], [16, 6], [16, -5], [16, 9], [18, 13, "Col de l'Oncologie", 60, "service"], [34, -10], [16, 3], [16, -6], [22, 12, "Fontenay-le-Comte", 70, "site"],
+      [30, -9], [16, 0], [24, 12, "La Roche-sur-Yon", 100, "site"], [30, -9], [16, 7], [16, -4], [20, 14, "Mur du Scellé", 80],
+      [35, -8], [16, 5], [30, 15, "Mur de la Libération", 120], [60, -8], [600, 2]];
+    const VE_TR = (() => { let x = 0; return VE_ETAPE.map(e => { const k = { x0: x, x1: x + e[0], p: e[1] / 100, nom: e[2] || "", pts: e[3] || 0, genre: e[4] || "" }; x += e[0]; return k; }); })();
+    const VE_LONG = VE_TR[VE_TR.length - 1].x1, VE_SOMMETS = VE_TR.filter(k => k.nom).map(k => ({ x: k.x1, nom: k.nom, pts: k.pts, genre: k.genre })), VE_SITES = VE_SOMMETS.filter(c => c.genre === "site").length;
     const veDoux = u => { u = borne(u, 0, 1); return u * u * (3 - 2 * u); };
     const tronconVelo = x => { let i = 0; while (i < VE_TR.length - 1 && x >= VE_TR[i].x1) i++; return i; };
     // La pente (en fraction) au point x de l'étape.
@@ -7135,7 +7147,7 @@
     const VE_COLLEGUES = [[8, 70], [22, 85], [40, 100], [60, 112], [82, 124], [105, 136], [130, 150], [155, 165], [180, 185], [205, 210]];
     const resisteVelo = (x, v, cda) => RVE.masse * RVE.g * (penteVelo(x) + (v > 0.01 ? RVE.crr : 0)) + 0.5 * RVE.rho * cda * v * v;
     const creerVelo = () => ({ t: 0, acc: 0, tp: 0, phase: "fiche", x: 0, v: 0, vit: RVE.depart, tient: false, pedale: false, coupe: 0, pied: 0, cale: 0, res: RVE.reserve, rupture: false, ruptures: 0, pieds: 0,
-      rt: 0, hors: 0, niveau: 0, niveauMax: 0, pts: 0, doubles: 0, cols: 0, primes: 0, sommet: 0, cad: 0, watts: 0, forme: 1, asp: 0, pente: 0, aero: false, vmax: 0, vertT: 0, pedT: 0, changes: 0, tour: 0,
+      rt: 0, hors: 0, niveau: 0, niveauMax: 0, pts: 0, doubles: 0, cols: 0, livraisons: 0, primes: 0, sommet: 0, combo: 0, comboMax: 0, comboT: 0, comboPts: 0, gestes: 0, juge: null, sensT: -9, sensV: 0, aspT: 0, desc: null, cad: 0, watts: 0, forme: 1, asp: 0, pente: 0, aero: false, vmax: 0, vertT: 0, pedT: 0, changes: 0, tour: 0,
       autres: VE_COLLEGUES.map((c, i) => ({ i, x: c[0], v: 5, w: c[1], passe: false })), journal: [], fini: false });
     const cadenceVelo = (s, vit) => s.v / RVE.dev[vit === undefined ? s.vit : vit] * 60;
     // La part du pic de puissance disponible à la cadence c, et la force à la roue (N) à la vitesse v sur la vitesse vit, pour une forme donnée.
@@ -7145,6 +7157,10 @@
       return 2 * Math.PI / d * (c <= RVE.copt ? c90 * (2 - c / RVE.copt) : c90 * rendementVelo(c) * RVE.copt / c);
     };
     const formeVelo = s => RVE.creux + (1 - RVE.creux) * Math.min(1, Math.max(0, s.res) / (RVE.seuil * RVE.reserve));
+    // Un beau geste : il allonge la chaîne et rapporte d'autant plus qu'elle est longue. Une faute : la chaîne retombe.
+    const gesteVelo = (s, nom, base) => { s.combo++; s.comboT = RVE.comboDelai; s.comboMax = Math.max(s.comboMax, s.combo); s.gestes++; const g = base + RVE.comboPlus * (Math.min(s.combo, RVE.comboMax) - 1); s.pts += g; s.comboPts += g; s.journal.push({ t: s.t, type: "geste", nom, pts: g, n: s.combo }); };
+    const fauteVelo = (s, nom) => { if (s.combo > 1) s.journal.push({ t: s.t, type: "faute", nom, n: s.combo }); s.combo = 0; s.comboT = 0; };
+    const dansLeVert = c => c >= RVE.vert[0] && c <= RVE.vert[1];
     const partir = s => { if (s.phase === "fiche") { s.phase = "course"; s.tp = 0; } };
     // Le joueur appuie (il pédale tant qu'il tient) : rend vrai si l'appui a lancé le chrono. Il relâche : roue libre.
     const appuiVelo = s => { if (s.fini) return false; s.tient = true; if (s.phase === "fiche" && s.tp >= RVE.ficheMin) { partir(s); return true; } return false; };
@@ -7154,6 +7170,10 @@
       if (s.fini || s.phase !== "course") return false;
       const n = borne(s.vit + (sens > 0 ? 1 : -1), 0, RVE.dev.length - 1);
       if (n === s.vit) return false;
+      // Le changement sera jugé un instant plus tard : utile (l'aiguille touchait le bord du vert, du bon côté) ou à contretemps.
+      const c = cadenceVelo(s), d = sens > 0 ? 1 : -1, utile = s.tient && s.pied <= 0 && (d > 0 ? c >= RVE.vert[1] - RVE.marge : c <= RVE.vert[0] + RVE.marge && s.v > 1), retour = d === -s.sensV && s.t - s.sensT < RVE.aller;
+      s.juge = { t: s.t + RVE.juge, utile: utile && !retour, tort: s.tient && s.pied <= 0 && dansLeVert(c) && !retour && c > RVE.vert[0] + 2 * RVE.marge && c < RVE.vert[1] - 2 * RVE.marge };
+      s.sensV = d; s.sensT = s.t;
       s.vit = n; s.coupe = RVE.coupe; s.changes++; return true;
     };
     const unPasVelo = (s, duree) => {
@@ -7174,14 +7194,14 @@
       s.asp = asp; s.aero = !s.pedale && s.v > RVE.vAero;
       const Fr = resisteVelo(s.x, s.v, (s.aero ? RVE.cdaAero : RVE.cda) * (1 - RVE.aspi * asp));
       // Braquet trop gros pour repartir dans la pente : pied à terre, et le petit braquet est remis d'office.
-      if (transmet && s.v < 0.4 && F <= Fr) { s.cale += dt; if (s.cale >= RVE.calage) { s.cale = 0; s.pied = RVE.pied; s.pieds++; s.vit = 0; s.rt = 0; s.v = 0; s.journal.push({ t: s.t, type: "pied" }); } } else s.cale = 0;
+      if (transmet && s.v < 0.4 && F <= Fr) { s.cale += dt; if (s.cale >= RVE.calage) { s.cale = 0; s.pied = RVE.pied; s.pieds++; s.vit = 0; s.rt = 0; s.v = 0; s.juge = null; s.journal.push({ t: s.t, type: "pied" }); fauteVelo(s, "pied à terre"); } } else s.cale = 0;
       if (s.pied <= 0) { s.v = Math.max(0, s.v + (F - Fr) / RVE.masse * dt); if (s.v === 0 && !transmet) s.v = 0; }
       const dx = s.v * dt; s.x += dx; s.vmax = Math.max(s.vmax, s.v);
       if (s.pedale) { s.tour += s.cad / 60 * dt; s.pedT += dt; }
       // La réserve : elle se vide au-dessus de la puissance critique, se refait en dessous.
       const u = transmet ? Math.max(0, 1 - s.cad / RVE.copt) : 0, w = transmet ? borne((s.cad - RVE.copt) / (RVE.cmax - RVE.copt), 0, 1) : 0, meta = s.watts + RVE.pic * (RVE.force * u * u + RVE.vide * w * w);
       s.res = borne(s.res + (meta > RVE.cp ? RVE.cp - meta : RVE.recup * (RVE.cp - meta)) * dt, 0, RVE.reserve);
-      if (!s.rupture && s.res <= RVE.rupture * RVE.reserve) { s.rupture = true; s.ruptures++; s.rt = 0; s.journal.push({ t: s.t, type: "rupture" }); }
+      if (!s.rupture && s.res <= RVE.rupture * RVE.reserve) { s.rupture = true; s.ruptures++; s.rt = 0; s.journal.push({ t: s.t, type: "rupture" }); fauteVelo(s, "rupture de stock"); }
       else if (s.rupture && s.res >= RVE.reprise * RVE.reserve) s.rupture = false;
       // Le rythme : du temps dans la bonne plage de cadence fait monter le niveau ; la roue libre en position aérodynamique et le
       // changement de vitesse le gèlent ; hors du vert, il fond après un temps de grâce.
@@ -7191,12 +7211,18 @@
       else { s.hors += dt; if (s.hors > RVE.grace) s.rt = Math.max(0, s.rt - RVE.fonte * RVE.palier * dt); }
       s.niveau = Math.min(RVE.niveaux, Math.floor(s.rt / RVE.palier)); s.niveauMax = Math.max(s.niveauMax, s.niveau);
       s.pts += dx * (1 + RVE.prime * s.niveau);
+      // Les combos : le changement de vitesse jugé, la roue d'un collègue, la descente à l'abri, la chaîne qui s'éteint.
+      if (s.juge && s.t >= s.juge.t) { const q = s.juge; s.juge = null; if (s.pedale && s.pied <= 0) { if (q.utile && dansLeVert(s.cad)) gesteVelo(s, "Vitesse au cordeau", RVE.gVitesse); else if (q.tort && !dansLeVert(s.cad)) fauteVelo(s, "vitesse à contretemps"); } }
+      s.aspT = asp > 0.3 ? s.aspT + dt : Math.max(0, s.aspT - dt * 0.5);
+      if (p <= -0.05 && s.v > RVE.vAero) { if (!s.desc) s.desc = { t: 0, a: 0 }; s.desc.t += dt; if (s.aero) s.desc.a += dt; }
+      else if (s.desc && p > -0.03) { const q = s.desc; s.desc = null; if (q.t > 1 && q.a >= RVE.abri * q.t) gesteVelo(s, "Descente à l'abri", RVE.gDescente); }
+      if (s.combo > 0) { s.comboT -= dt; if (s.comboT <= 0) { s.combo = 0; s.comboT = 0; } }
       // Les sommets : la prime de la montagne.
-      while (s.sommet < VE_SOMMETS.length && s.x >= VE_SOMMETS[s.sommet].x) { const c = VE_SOMMETS[s.sommet++]; s.cols++; s.primes += c.pts; s.pts += c.pts; s.journal.push({ t: s.t, type: "col", nom: c.nom, pts: c.pts }); }
+      while (s.sommet < VE_SOMMETS.length && s.x >= VE_SOMMETS[s.sommet].x) { const c = VE_SOMMETS[s.sommet++]; s.cols++; if (c.genre === "site") s.livraisons++; s.primes += c.pts; s.pts += c.pts; s.journal.push({ t: s.t, type: "col", nom: c.nom, pts: c.pts, genre: c.genre, x: c.x }); if (transmet && dansLeVert(s.cad)) gesteVelo(s, "Sommet au train", RVE.gSommet); }
       // Les collègues : ils roulent à leur train ; les doubler rapporte.
       for (const o of s.autres) {
         o.v = Math.max(1.5, o.v + (o.w / Math.max(o.v, 1.5) - resisteVelo(o.x, o.v, RVE.cda)) / RVE.masse * dt); o.x += o.v * dt;
-        if (!o.passe && s.x > o.x + RVE.double) { o.passe = true; const g = RVE.passe + RVE.passePlus * s.doubles; s.doubles++; s.primes += g; s.pts += g; s.journal.push({ t: s.t, type: "double", i: o.i, pts: g }); }
+        if (!o.passe && s.x > o.x + RVE.double) { o.passe = true; const g = RVE.passe + RVE.passePlus * s.doubles; s.doubles++; s.primes += g; s.pts += g; s.journal.push({ t: s.t, type: "double", i: o.i, pts: g }); if (s.aspT >= RVE.aspiMin) gesteVelo(s, "Coup d'aspiration", RVE.gAspi); s.aspT = 0; }
       }
     };
     const pasVelo = (s, dt, duree) => { s.acc += dt; while (s.acc >= VE_PAS && !s.fini) { s.acc -= VE_PAS; unPasVelo(s, duree); } };
@@ -7209,7 +7235,7 @@
     const velo = (el, opt) => {
       const duree = opt.duree || 90, { cv, ctx, liberer } = monter(el, VE_H);
       cv.style.touchAction = "none";
-      cv.setAttribute("aria-label", "L'échappée du préparatoire. Une étape de montagne à vélo, vue de profil. Appuyez et tenez (doigt, clic ou Espace) pour pédaler ; glissez vers le haut pour passer une vitesse plus dure, vers le bas pour une vitesse plus facile (ou flèches haut et bas, ou la molette). Gardez l'aiguille du compte-tours dans le vert quand la pente change. Dans les vraies descentes, relâchez : le coureur se couche sur le vélo et refait sa réserve. Doublez les collègues de l'échappée et franchissez les sommets.");
+      cv.setAttribute("aria-label", "L'échappée du préparatoire. Une étape de montagne à vélo, vue de profil. Appuyez et tenez (doigt, clic ou Espace) pour pédaler ; glissez vers le haut pour passer une vitesse plus dure, vers le bas pour une vitesse plus facile (ou flèches haut et bas, ou la molette). Gardez l'aiguille du compte-tours dans le vert quand la pente change. Dans les vraies descentes, relâchez : le coureur se couche sur le vélo et refait sa réserve. Le coureur part de La Roche-sur-Yon, un sac isotherme de préparations sur le dos, et livre cinq sites : Montaigu, Luçon, Challans, Fontenay-le-Comte, puis retour à La Roche-sur-Yon. Doublez les collègues de l'échappée, franchissez les sommets et enchaînez les beaux gestes (vitesse passée au bon moment, sommet franchi dans le vert, collègue doublé après avoir pris sa roue, descente en position aérodynamique) pour faire grimper le combo.");
       const s = creerVelo(), mm = q => typeof matchMedia === "function" && matchMedia(q).matches;
       const tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)");
       if (typeof opt.espion === "function") opt.espion(s);                                         // pour le banc d'essai seulement
@@ -7218,7 +7244,8 @@
       const S = 46, EX = 2, XR = 122, YR = 352, HAUT = 96, BAS = 404, CRAN = 24, NV = RVE.dev.length;   // S : pixels par mètre ; EX : relief accentué à l'écran ; CRAN : course du doigt par vitesse
       const lerp = (a, b, u) => a + (b - a) * u, doux = veDoux, kmh = v => Math.round(v * 3.6);
       let clos = false, minuterie = 0, tv = 0, vuJ = 0, vuNiv = 0, doigt = null, yRef = 0, clavier = false, geste = -9, sensVu = 0, clac = -9, joie = -9, niveauT = -9;
-      let aero = 0, danse = 0, flechi = 0, vuX = 0, roule = 0;
+      let aero = 0, danse = 0, vuX = 0, roule = 0, saut = 0, comboT = -9, gesteA = null, secousse = -9;
+      const colis = [];                                                                              // les préparations qui volent du sac vers l'équipe du site
       const confs = [], gouttes = [], flocons = [], annonces = [], poudre = [];
       const confettis = n => { const T = [Y, O, P, V, B, G, C]; for (let i = 0; i < n && confs.length < 90; i++) confs.push({ x: 20 + Math.random() * 320, y: HAUT + 10 - Math.random() * 40, vx: (Math.random() - 0.5) * 30, vy: 70 + Math.random() * 80, t: 0, vie: 1.6 + Math.random() * 0.8, a: Math.random() * 6.3, c: T[i % 7] }); };
       const annoncer = (t, fond, coul) => { annonces.push({ t, fond, coul, n: tv }); if (annonces.length > 3) annonces.shift(); };
@@ -7335,6 +7362,7 @@
       function coureur(x, y, a, q) {
         ctx.save(); ctx.translate(x, y); ctx.rotate(-a);
         ctx.fillStyle = "rgba(13,2,40,.22)"; ctx.beginPath(); ctx.ellipse(4, 1.5, 32, 3.6, 0, 0, 6.3); ctx.fill();
+        if (q.saut) ctx.translate(0, -q.saut);                                                       // sur une crête prise vite, le vélo décolle un peu (l'ombre reste au sol)
         const th = q.tour * 6.2832, PY = -12.5, AR = [-19, -15.5], AV = [27, -15.5];
         const ped = k => { const t = th + (k ? Math.PI : 0); return [8 * Math.cos(t), PY + 8 * Math.sin(t)]; };
         const bob = q.danse * Math.sin(th * 2) * 1.6;
@@ -7366,6 +7394,19 @@
         // Le buste : maillot au logo de l'unité, dossard.
         membre(ctx, [hanche, epaule], 11.5, q.maillot);
         if (q.logo && logo.complete && logo.naturalWidth) { const mx = lerp(hanche[0], epaule[0], 0.55), my = lerp(hanche[1], epaule[1], 0.55); ctx.drawImage(logo, mx - 4.6, my - 4.6, 9.2, 9.2); }
+        // Le sac isotherme du coureur (demande du pharmacien, 9 décembre) : il transporte les préparations vers les sites. Sangle, couvercle,
+        // croix verte, scellé rouge qui pend ; une pastille par préparation encore à livrer.
+        if (q.sac !== undefined) {
+          const tx = epaule[0] - hanche[0], ty = epaule[1] - hanche[1], n = Math.hypot(tx, ty) || 1, ux = tx / n, uy = ty / n;
+          trait(ctx, 2); ctx.beginPath(); ctx.moveTo(epaule[0] - ux * 2, epaule[1] - uy * 2); ctx.lineTo(hanche[0] + ux * 5 - uy * 3, hanche[1] + uy * 5 + ux * 3); ctx.stroke();
+          ctx.save(); ctx.translate(lerp(hanche[0], epaule[0], 0.52) + uy * 11.5, lerp(hanche[1], epaule[1], 0.52) - ux * 11.5); ctx.rotate(Math.atan2(uy, ux));
+          trait(ctx, 1.8); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(-10, -7, 20, 14, 3.2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = O; ctx.beginPath(); ctx.roundRect(6, -7, 4, 14, [0, 3.2, 3.2, 0]); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = G; ctx.fillRect(-7.6, -1.3, 6.4, 2.6); ctx.fillRect(-5.7, -3.2, 2.6, 6.4);
+          ctx.fillStyle = N; for (let i = 0; i < q.sac; i++) { ctx.beginPath(); ctx.arc(0.6 + (i % 3) * 2.2, i < 3 ? -3.4 : -0.6, 0.85, 0, 6.3); ctx.fill(); }
+          ctx.strokeStyle = N; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(-10, 5); ctx.lineTo(-12.5, 8.5 + (calme ? 0 : Math.sin(tv * 9) * 1.2)); ctx.stroke(); ctx.fillStyle = R; ctx.beginPath(); ctx.arc(-12.8, 9.6 + (calme ? 0 : Math.sin(tv * 9) * 1.2), 2, 0, 6.3); ctx.fill();
+          ctx.restore();
+        }
         // La tête : casque sur la charlotte (on ne se refait pas), lunettes.
         trait(ctx, 1.8); ctx.fillStyle = PEAU; ctx.beginPath(); ctx.arc(tete[0], tete[1], 6.6, 0, 6.3); ctx.fill(); ctx.stroke();
         if (q.mine === "effort" || q.mine === "vide") { ctx.fillStyle = "rgba(236,119,57," + (q.mine === "vide" ? 0.7 : 0.4) + ")"; ctx.beginPath(); ctx.arc(tete[0] + 2.2, tete[1] + 2.4, 2.2, 0, 6.3); ctx.fill(); }
@@ -7389,7 +7430,7 @@
         const k = Math.min(2.4, 30 / (hi - lo + 0.5)), py = a => Y1 - 7 - (a - lo) * k;
         for (let i = 0; i < 52; i++) { const a = x0 + i * 5, b = a + 5; ctx.fillStyle = teinte(penteVelo(a + 2.5)); ctx.beginPath(); ctx.moveTo(px(a), Y1 - 2); ctx.lineTo(px(a), py(altVelo(a))); ctx.lineTo(px(b) + 0.5, py(altVelo(b))); ctx.lineTo(px(b) + 0.5, Y1 - 2); ctx.closePath(); ctx.fill(); }
         ctx.strokeStyle = "rgba(13,2,40,.55)"; ctx.lineWidth = 1; ctx.beginPath(); for (let i = 1; i < 52; i++) { const a = x0 + i * 5; if (Math.round(a / 5) % 10 === 0) { ctx.moveTo(px(a), Y1 - 2); ctx.lineTo(px(a), py(altVelo(a))); } } ctx.stroke();
-        for (const c of VE_SOMMETS) if (c.x > x0 + 4 && c.x < x0 + L - 4) { const X = px(c.x), Yc = py(altVelo(c.x)); ctx.strokeStyle = C; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(X, Yc); ctx.lineTo(X, Yc - 11); ctx.stroke(); ctx.fillStyle = c.x > s.x ? Y : "rgba(255,251,242,.45)"; ctx.beginPath(); ctx.moveTo(X, Yc - 11); ctx.lineTo(X + 8, Yc - 8); ctx.lineTo(X, Yc - 5); ctx.closePath(); ctx.fill(); }
+        for (const c of VE_SOMMETS) if (c.x > x0 + 4 && c.x < x0 + L - 4) { const X = px(c.x), Yc = py(altVelo(c.x)); ctx.strokeStyle = C; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(X, Yc); ctx.lineTo(X, Yc - 11); ctx.stroke(); ctx.fillStyle = c.x <= s.x ? "rgba(255,251,242,.45)" : c.genre === "site" ? C : c.genre === "service" ? P : Y; ctx.beginPath(); ctx.moveTo(X, Yc - 11); ctx.lineTo(X + 8, Yc - 8); ctx.lineTo(X, Yc - 5); ctx.closePath(); ctx.fill(); }
         for (const o of s.autres) if (o.x > x0 && o.x < x0 + L) { ctx.fillStyle = COLLEGUES[o.i][0]; ctx.strokeStyle = NUIT; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(px(o.x), py(altVelo(o.x)) - 3.2, 2.6, 0, 6.3); ctx.fill(); ctx.stroke(); }
         const X = px(s.x), Ys = py(altVelo(s.x)); ctx.fillStyle = C; trait(ctx, 1.6); ctx.beginPath(); ctx.arc(X, Ys - 4.5, 4.2, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.fillStyle = V; ctx.beginPath(); ctx.arc(X, Ys - 4.5, 2, 0, 6.3); ctx.fill();
         // Ce qui vient : le prochain changement de pente, le prochain sommet.
@@ -7399,7 +7440,28 @@
         const c = VE_SOMMETS[s.sommet]; if (c && s.phase === "course") texte(ctx, c.nom + " : " + Math.max(0, Math.round(c.x - s.x)) + " m", W - 10, Y0 + 21.5, 8.6, "rgba(236,213,103,.95)", "right");
       }
       /* Le décor : le ciel, les trois plans, la route et son talus, les piquets, les bornes, les banderoles des sommets et leur public. */
-      const PUBLIC = (() => { const h = suite(9), T = [O, G, B, P, Y, R, V, C]; return VE_SOMMETS.map(() => [0, 1, 2, 3, 4].map(j => ({ dx: -2.6 + j * 1.25 + (h() - 0.5) * 0.4, c: T[Math.floor(h() * 8)], ph: h() * 6.3, ch: h() < 0.6 }))); })();
+      const PUBLIC = (() => { const h = suite(9), T = [O, G, B, P, Y, R, V, C]; return VE_SOMMETS.map(c => [0, 1, 2, 3, 4].map(j => ({ dx: -2.6 + j * 1.25 + (h() - 0.5) * 0.4, c: c.genre === "site" ? C : T[Math.floor(h() * 8)], ph: h() * 6.3, ch: c.genre === "site" || h() < 0.6 }))); })();
+      // Une banderole tendue entre deux mâts, qui ondule au vent. Trois habillages : le panneau d'entrée de ville d'un site à livrer (fond
+      // clair, liseré rouge, colis), le service (rose au ruban pour l'oncologie, rouge à la goutte pour l'hématologie), et le clin d'œil de
+      // pharmacotechnie (fond nuit, flacon ou scellé). Dessous, une guirlande de fanions.
+      function banderole(wx, nom, sous, genre) {
+        const X = ex(wx), Yp = ey(wx), L = 1.95 * S, onde = k => calme ? 0 : Math.sin(tv * 4.2 + k * 0.9 + wx) * 1.7;
+        for (const dx of [-1.95, 1.95]) { const xm = X + dx * S, ym = ey(wx + dx) - 6; ctx.strokeStyle = N; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(xm, ym); ctx.lineTo(xm, Yp - 134); ctx.stroke(); ctx.strokeStyle = genre === "site" ? C : Y; ctx.lineWidth = 2.2; ctx.stroke(); ctx.fillStyle = genre === "site" ? R : Y; trait(ctx, 1.6); ctx.beginPath(); ctx.arc(xm, Yp - 136, 3.6, 0, 6.3); ctx.fill(); ctx.stroke(); }
+        const onc = /Oncologie/.test(nom), fond = genre === "site" ? C : genre === "service" ? (onc ? P : R) : N, encre = genre === "site" ? N : genre === "service" ? (onc ? N : C) : Y, bord = genre === "site" ? R : genre === "service" ? N : Y;
+        ctx.beginPath(); for (let i = 0; i <= 12; i++) { const x = X - L + i * L / 6, y = Yp - 131 + onde(i); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } for (let i = 12; i >= 0; i--) ctx.lineTo(X - L + i * L / 6, Yp - 103 + onde(i + 0.6));
+        ctx.closePath(); ctx.fillStyle = fond; ctx.fill(); ctx.strokeStyle = bord; ctx.lineWidth = genre === "site" ? 3 : 2.2; ctx.lineJoin = "round"; ctx.stroke(); if (genre === "site") { ctx.strokeStyle = N; ctx.lineWidth = 0.9; ctx.stroke(); }
+        const ym = Yp - 117 + onde(6.3), xi = X - L + 15;
+        // Le pictogramme, à gauche du nom.
+        trait(ctx, 1.5);
+        if (genre === "site") { ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(xi - 7, ym - 5.5, 14, 11, 2.4); ctx.fill(); ctx.stroke(); ctx.fillStyle = O; ctx.fillRect(xi - 7, ym - 5.5, 14, 3.2); ctx.strokeRect(xi - 7, ym - 5.5, 14, 3.2); ctx.fillStyle = G; ctx.fillRect(xi - 3.2, ym + 0.6, 6.4, 2); ctx.fillRect(xi - 1, ym - 1.6, 2, 6.4); }
+        else if (genre === "service" && onc) { ctx.strokeStyle = N; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(xi - 4.5, ym + 7); ctx.bezierCurveTo(xi + 7, ym - 5, xi + 2, ym - 9, xi, ym - 5); ctx.bezierCurveTo(xi - 2, ym - 9, xi - 7, ym - 5, xi + 4.5, ym + 7); ctx.stroke(); ctx.strokeStyle = C; ctx.lineWidth = 1.2; ctx.stroke(); }
+        else if (genre === "service") { ctx.fillStyle = C; ctx.beginPath(); ctx.moveTo(xi, ym - 8); ctx.bezierCurveTo(xi + 8, ym + 1, xi + 5, ym + 7, xi, ym + 7); ctx.bezierCurveTo(xi - 5, ym + 7, xi - 8, ym + 1, xi, ym - 8); ctx.fill(); ctx.stroke(); }
+        else if (genre === "scelle") { ctx.fillStyle = R; ctx.beginPath(); for (let i = 0; i < 16; i++) { const a2 = i * Math.PI / 8, r2 = i % 2 ? 6 : 8; ctx.lineTo(xi + Math.cos(a2) * r2, ym + Math.sin(a2) * r2); } ctx.closePath(); ctx.fill(); ctx.strokeStyle = Y; ctx.stroke(); ctx.fillStyle = Y; ctx.beginPath(); ctx.arc(xi, ym, 2.4, 0, 6.3); ctx.fill(); }
+        else flacon(ctx, xi, ym + 1, 0, O);
+        texte(ctx, nom, X + 9, ym - 4, nom.length > 17 ? 9.4 : 10.6, encre); texte(ctx, sous, X + 9, ym + 7.5, 7.2, genre === "site" ? "rgba(38,7,109,.8)" : genre === "service" && onc ? "rgba(38,7,109,.8)" : C);
+        const T = genre === "site" ? [R, C] : genre === "service" ? [P, C, R] : [Y, O, P, B, G, C];
+        for (let k = 0; k < 12; k++) { const fx = X - L + 5 + k * (2 * L - 10) / 11, fy = Yp - 102 + onde(k + 0.6), bat = calme ? 0 : Math.sin(tv * 7 + k) * 1.6; ctx.fillStyle = T[k % T.length]; ctx.beginPath(); ctx.moveTo(fx - 4, fy); ctx.lineTo(fx + 4, fy); ctx.lineTo(fx + bat, fy + 8.5); ctx.closePath(); ctx.fill(); }
+      }
       function decor() {
         ctx.drawImage(CIEL, 0, HAUT, W, HF);
         const haut = altVelo(s.x);
@@ -7419,17 +7481,14 @@
           ctx.strokeStyle = N; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(X, Yp); ctx.lineTo(X, Yp - 34); ctx.stroke();
           trait(ctx, 2.2); ctx.fillStyle = C; ctx.beginPath(); ctx.moveTo(X, Yp - 58); ctx.lineTo(X + 17, Yp - 30); ctx.lineTo(X - 17, Yp - 30); ctx.closePath(); ctx.fill(); ctx.strokeStyle = R; ctx.stroke();
           texte(ctx, Math.round(Math.abs(k.p) * 100) + "%", X, Yp - 38.5, 8.4, N); texte(ctx, k.p > 0 ? "▲" : "▼", X, Yp - 48, 6, N); }
+        if (s.x < 9) banderole(1.6, "La Roche-sur-Yon", "Départ · " + VE_SITES + " sites à livrer", "site");
         // Les sommets : le public derrière la route, les deux mâts et la banderole.
         VE_SOMMETS.forEach((c, n) => {
           if (c.x < s.x - 5 || c.x > s.x + 7.5) return;
           for (const q of PUBLIC[n]) { const X = ex(c.x + q.dx), Yp = ey(c.x + q.dx) - 9, saute = calme ? 0 : Math.abs(Math.sin(tv * 6 + q.ph)) * 3;
             membre(ctx, [[X, Yp - 2], [X, Yp - 15 - saute]], 8, q.c); membre(ctx, [[X - 3, Yp - 13 - saute], [X - 8, Yp - 24 - saute]], 2.6, q.c); membre(ctx, [[X + 3, Yp - 13 - saute], [X + 8, Yp - 24 - saute]], 2.6, q.c);
             trait(ctx, 1.5); ctx.fillStyle = PEAU; ctx.beginPath(); ctx.arc(X, Yp - 23 - saute, 5, 0, 6.3); ctx.fill(); ctx.stroke(); if (q.ch) { ctx.fillStyle = B; ctx.beginPath(); ctx.arc(X, Yp - 23 - saute, 5, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); } }
-          const X = ex(c.x), Yp = ey(c.x);
-          for (const dx of [-1.9, 1.9]) { ctx.strokeStyle = N; ctx.lineWidth = 4.4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(X + dx * S, ey(c.x + dx) - 6); ctx.lineTo(X + dx * S, Yp - 128); ctx.stroke(); ctx.strokeStyle = Y; ctx.lineWidth = 2; ctx.stroke(); }
-          trait(ctx, 2.2); ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(X - 1.9 * S - 3, Yp - 130, 3.8 * S + 6, 24, 5); ctx.fill(); ctx.strokeStyle = Y; ctx.stroke();
-          texte(ctx, c.nom, X, Yp - 121.5, 10, Y); texte(ctx, "Sommet · prime +" + c.pts, X, Yp - 111.5, 7.2, C);
-          for (let j = 0; j < 12; j++) { ctx.fillStyle = [Y, O, P, B, G, C][j % 6]; ctx.beginPath(); const fx = X - 1.9 * S + 4 + j * (3.8 * S - 8) / 11; ctx.moveTo(fx - 4, Yp - 106); ctx.lineTo(fx + 4, Yp - 106); ctx.lineTo(fx, Yp - 98); ctx.closePath(); ctx.fill(); }
+          banderole(c.x, c.nom, (c.genre === "site" ? "Livraison" : c.genre === "service" ? "Service" : "Sommet") + " · prime +" + c.pts, c.genre || (/Scellé|Libération/.test(c.nom) ? "scelle" : "flacon"));
         });
         // La chaussée : un ruban sombre, un liseré clair, des joints qui défilent.
         ctx.strokeStyle = "#2E2060"; ctx.lineWidth = 11; ctx.lineJoin = "round"; ctx.lineCap = "butt"; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1] + 4.5) : ctx.moveTo(p[0], p[1] + 4.5)); ctx.stroke();
@@ -7457,9 +7516,15 @@
         texte(ctx, s.niveau ? "Rythme ×" + String(Math.round((1 + RVE.prime * s.niveau) * 10) / 10).replace(".", ",") : "Rythme", 0, -1.5, 10.4, s.niveau ? N : "rgba(255,251,242,.7)");
         ctx.fillStyle = s.niveau ? "rgba(38,7,109,.25)" : "rgba(255,251,242,.2)"; ctx.beginPath(); ctx.roundRect(-34, 5.5, 68, 2.6, 1.3); ctx.fill(); ctx.fillStyle = s.niveau ? N : Y; ctx.beginPath(); ctx.roundRect(-34, 5.5, Math.max(1.5, 68 * borne(u, 0, 1)), 2.6, 1.3); ctx.fill();
         ctx.restore();
+        // Le combo : la chaîne de beaux gestes, et le temps qu'il reste pour l'allonger.
+        if (s.combo > 0) { const kC = calme ? 1 : 1 + Math.max(0, 0.22 - (tv - comboT)) * 1.6;
+          ctx.save(); ctx.translate(81, 192); ctx.scale(kC, kC); ctx.fillStyle = O; trait(ctx, 2); ctx.beginPath(); ctx.roundRect(-58, -13, 116, 26, 13); ctx.fill(); ctx.strokeStyle = C; ctx.stroke();
+          texte(ctx, "COMBO ×" + s.combo, 0, -2, 12.5, C); ctx.fillStyle = "rgba(38,7,109,.35)"; ctx.beginPath(); ctx.roundRect(-44, 7, 88, 2.8, 1.4); ctx.fill(); ctx.fillStyle = s.comboT < 3 ? Y : C; ctx.beginPath(); ctx.roundRect(-44, 7, Math.max(1.5, 88 * s.comboT / RVE.comboDelai), 2.8, 1.4); ctx.fill(); ctx.restore(); }
+        if (gesteA && tv - gesteA.n < 1.4 && !clos) pastille(gesteA.t, 81, 218, 9.4, gesteA.ok ? "rgba(255,251,242,.95)" : "rgba(13,2,40,.8)", gesteA.ok ? N : "#FFB59E", calme ? 1 : 1 + Math.max(0, 0.14 - (tv - gesteA.n)) * 1.5);
         // Le compte-tours : la cadence de pédalage, la plage verte, et la vitesse engagée au centre.
         const cx = 276, cy = 176, R0 = 50, A0 = Math.PI * 160 / 180, AT = Math.PI * 220 / 180, CM = 150, ang = c => A0 + AT * borne(c, 0, CM) / CM;
         ctx.fillStyle = "rgba(13,2,40,.6)"; ctx.beginPath(); ctx.arc(cx, cy, R0 + 12, 0, 6.3); ctx.fill();
+        if (!calme && gesteA && gesteA.ok && tv - gesteA.n < 0.35) { const u = (tv - gesteA.n) / 0.35; ctx.strokeStyle = "rgba(95,224,168," + (1 - u) + ")"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, R0 + 12 + u * 10, 0, 6.3); ctx.stroke(); }
         const arc = (c0, c1, coul, w) => { ctx.strokeStyle = coul; ctx.lineWidth = w; ctx.lineCap = "butt"; ctx.beginPath(); ctx.arc(cx, cy, R0, ang(c0), ang(c1)); ctx.stroke(); };
         const cad = s.cad, tourne = s.pedale && s.coupe <= 0, vert = cad >= RVE.vert[0] && cad <= RVE.vert[1];
         arc(0, RVE.vert[0] - 1, "rgba(236,119,57,.6)", 8); arc(RVE.vert[0], RVE.vert[1], tourne && vert ? "#5FE0A8" : G, 11); arc(RVE.vert[1] + 1, CM, "rgba(216,64,43,.7)", 8);
@@ -7509,8 +7574,8 @@
         ctx.fillStyle = "rgba(13,2,40,.6)"; ctx.fillRect(0, 39, W, VE_H - 39);
         trait(ctx, 3); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(14, 128, 332, 282, 16); ctx.fill(); ctx.stroke();
         ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(14, 128, 332, 48, [16, 16, 0, 0]); ctx.fill();
-        texte(ctx, "ÉTAPE DE MONTAGNE · " + Math.round(duree) + " S DE CHRONO", 180, 142, 9, Y); texte(ctx, "L'échappée du préparatoire", 180, 160, 16.5, C);
-        texte(ctx, "Gardez l'aiguille du compte-tours dans le vert,", 180, 192, 10.6, N); texte(ctx, "doublez les collègues, franchissez les sommets.", 180, 205, 10.6, N);
+        texte(ctx, "TOURNÉE DE LIVRAISON · " + Math.round(duree) + " S DE CHRONO", 180, 142, 9, Y); texte(ctx, "L'échappée du préparatoire", 180, 160, 16.5, C);
+        texte(ctx, "Livrez les " + VE_SITES + " sites, l'aiguille du compte-tours dans le vert,", 180, 192, 10.2, N); texte(ctx, "et enchaînez les beaux gestes pour faire grimper le combo.", 180, 205, 10.2, N);
         const doigt = (x, y, appuye) => { trait(ctx, 2.2); ctx.fillStyle = appuye ? N : C; ctx.beginPath(); ctx.arc(x, y, 6.5, 0, 6.3); ctx.fill(); ctx.stroke(); };
         const fleche = (x, y, dy, coul) => { ctx.strokeStyle = coul; ctx.lineWidth = 3.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x, y - dy); ctx.lineTo(x, y + dy); ctx.moveTo(x - 6, y + dy - Math.sign(dy) * 6); ctx.lineTo(x, y + dy); ctx.lineTo(x + 6, y + dy - Math.sign(dy) * 6); ctx.stroke(); };
         const cadran = (x, y, c) => { ctx.lineCap = "butt"; ctx.lineWidth = 5; ctx.strokeStyle = "rgba(236,119,57,.8)"; ctx.beginPath(); ctx.arc(x, y, 15, Math.PI, Math.PI * 1.38); ctx.stroke(); ctx.strokeStyle = G; ctx.beginPath(); ctx.arc(x, y, 15, Math.PI * 1.38, Math.PI * 1.66); ctx.stroke(); ctx.strokeStyle = "rgba(216,64,43,.8)"; ctx.beginPath(); ctx.arc(x, y, 15, Math.PI * 1.66, Math.PI * 2); ctx.stroke(); const a = Math.PI * (1 + c); trait(ctx, 2.4); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * 13, y + Math.sin(a) * 13); ctx.stroke(); ctx.fillStyle = N; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 6.3); ctx.fill(); };
@@ -7539,15 +7604,22 @@
         tv += dt;
         // Les évènements de l'étape : sommets, dépassements, pied à terre, rupture de stock.
         for (; vuJ < s.journal.length; vuJ++) { const e = s.journal[vuJ];
-          if (e.type === "col") { vib("bravo"); joie = tv; annoncer(e.nom + " : +" + e.pts, G, C); if (!calme) confettis(30); }
+          if (e.type === "col") { vib("bravo"); joie = tv; annoncer((e.genre === "site" ? "Livré à " + e.nom : e.nom) + " : +" + e.pts, G, C); if (!calme) confettis(30); if (e.genre === "site") colis.push({ t: tv, wx: e.x + 1 }); }
+          else if (e.type === "geste") { vib(e.n >= 5 ? "bravo" : "coup"); comboT = tv; gesteA = { t: e.nom + " +" + e.pts, n: tv, ok: true }; }
+          else if (e.type === "faute") { gesteA = { t: "Combo perdu : " + e.nom, n: tv, ok: false }; }
           else if (e.type === "double") { vib("ok"); annoncer("Collègue doublé : +" + e.pts, "rgba(255,251,242,.96)", N); }
-          else if (e.type === "pied") { vib("rate"); annoncer("Pied à terre !", R, C); }
+          else if (e.type === "pied") { vib("rate"); secousse = tv; annoncer("Pied à terre !", R, C); }
           else if (e.type === "rupture") { vib("rate"); annoncer("Rupture de stock !", R, C); } }
         if (s.niveau !== vuNiv) { if (s.niveau > vuNiv) { vib("coup"); niveauT = tv; } vuNiv = s.niveau; }
         // La posture : couché sur le vélo en roue libre rapide, en danseuse quand ça force ou au démarrage.
         const force = s.pedale && s.pied <= 0 && s.cad < 62 && (s.pente > 0.03 || s.v < 3);
         aero += ((s.aero ? 1 : 0) - aero) * Math.min(1, 7 * dt); danse += ((force ? 1 : 0) - danse) * Math.min(1, 6 * dt);
         roule += (s.x - vuX) / 0.34; vuX = s.x;
+        // Le tracé nerveux se sent : sur une crête prise vite, le vélo s'allège et décolle un peu ; un pied à terre secoue l'image.
+        const courbe = (penteVelo(s.x + 1.5) - penteVelo(s.x - 1.5)) / 3, leve = calme ? 0 : borne((s.v * s.v * -courbe - 0.5) * 7, 0, 10);
+        saut += (leve - saut) * Math.min(1, (leve > saut ? 9 : 5) * dt);
+        const choc = !calme && tv - secousse < 0.3 ? (0.3 - (tv - secousse)) / 0.3 : 0;
+        ctx.save(); if (choc) ctx.translate(Math.sin(tv * 90) * 2.4 * choc, Math.cos(tv * 75) * 2 * choc);
         decor();
         // La neige qui tombe, emportée par la vitesse.
         if (!calme) { if (flocons.length < 26 && Math.random() < dt * 14) flocons.push({ x: Math.random() * (W + 120), y: HAUT - 4, vy: 26 + Math.random() * 24, r: 0.9 + Math.random() * 1.3, ph: Math.random() * 6.3 });
@@ -7557,7 +7629,11 @@
         const fete = tv - joie < 1.1, mine = s.rupture ? "vide" : fete ? "joie" : s.pedale && (s.forme < 0.95 || danse > 0.4 || s.pente > 0.05) ? "effort" : "calme";
         // L'aspiration : des filets d'air autour du coureur. Le rythme : une auréole dorée sous les roues, de plus en plus vive.
         if (s.niveau >= 2) { const gl = ctx.createRadialGradient(XR + 4, YR - 14, 4, XR + 4, YR - 14, 58); gl.addColorStop(0, "rgba(236,213,103," + (0.12 + 0.05 * s.niveau) + ")"); gl.addColorStop(1, "rgba(236,213,103,0)"); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(XR + 4, YR - 14, 58, 0, 6.3); ctx.fill(); }
-        coureur(XR, YR, inclin(s.x), { tour: s.tour, rot: roule, aero, danse, pied: s.pied > 0, joie: fete && !s.aero, mine, vit: s.vit, vite: borne((s.v - 6) / 8, 0, 1), maillot: V, casque: Y, cadre: R, logo: true });
+        coureur(XR, YR, inclin(s.x), { tour: s.tour, rot: roule, aero, danse, pied: s.pied > 0, joie: fete && !s.aero, mine, vit: s.vit, vite: borne((s.v - 6) / 8, 0, 1), maillot: V, casque: Y, cadre: R, logo: true, saut, sac: VE_SITES - s.livraisons });
+        // Une livraison : la préparation quitte le sac et vole jusqu'à l'équipe du site.
+        for (let i = colis.length - 1; i >= 0; i--) { const q = colis[i], u = (tv - q.t) / 0.75; if (u >= 1) { colis.splice(i, 1); continue; }
+          const x1 = ex(q.wx), y1 = ey(q.wx) - 34, x = lerp(XR - 12, x1, u), y = lerp(YR - 62, y1, u) - Math.sin(u * Math.PI) * 46;
+          ctx.save(); ctx.translate(x, y); ctx.rotate(calme ? 0 : u * 7); trait(ctx, 1.6); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(-7, -5.5, 14, 11, 2.4); ctx.fill(); ctx.stroke(); ctx.fillStyle = O; ctx.fillRect(-7, -5.5, 14, 3); ctx.fillStyle = G; ctx.fillRect(-3.2, 0.4, 6.4, 2); ctx.fillRect(-1, -1.8, 2, 6.4); ctx.restore(); }
         if (!calme) {
           const a = inclin(s.x);
           if (s.v > 9 || s.asp > 0.15) { const n = s.asp > 0.15 ? 6 : 4, f = Math.min(0.6, (s.v - 6) * 0.05 + s.asp * 0.4); ctx.strokeStyle = s.asp > 0.15 ? "rgba(143,199,232," + f + ")" : "rgba(255,251,242," + f + ")"; ctx.lineWidth = 1.8; ctx.lineCap = "round"; ctx.beginPath(); for (let i = 0; i < n; i++) { const yy = YR - 14 - i * 11 - ((tv * 50 + i * 17) % 9), xx = XR - 34 - ((tv * 260 + i * 53) % 60); ctx.moveTo(xx, yy + Math.tan(a) * (XR - xx)); ctx.lineTo(xx - 12 - s.v, yy + Math.tan(a) * (XR - xx + 12 + s.v)); } ctx.stroke(); }
@@ -7571,6 +7647,7 @@
         // Les confettis d'un sommet : une pluie de gélules.
         for (let i = confs.length - 1; i >= 0; i--) { const q = confs[i]; q.t += dt; if (q.t > q.vie) { confs.splice(i, 1); continue; } q.vy += 60 * dt; q.x += (q.vx + Math.sin(q.t * 6 + q.a) * 22) * dt; q.y += q.vy * dt; ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.a + q.t * 7); ctx.globalAlpha = Math.min(1, (q.vie - q.t) * 3); ctx.fillStyle = q.c; ctx.beginPath(); ctx.roundRect(-4.5, -2, 9, 4, 2); ctx.fill(); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(0, -2, 4.5, 4, [0, 2, 2, 0]); ctx.fill(); ctx.restore(); }
         { const d = ((s.x * S * 1.35) % LF + LF) % LF; ctx.drawImage(DEVANT, -d, BAS - 34, LF, 40); if (d > LF - W) ctx.drawImage(DEVANT, LF - d, BAS - 34, LF, 40); }
+        ctx.restore();
         const sens = instruments();
         // Les annonces : la dernière en grand, sous le compte-tours.
         if (!clos) { const a = annonces[annonces.length - 1]; if (a && tv - a.n < 1.7) pastille(a.t, 180, 262, 13.5, a.fond, a.coul, calme ? 1 : 1 + Math.max(0, 0.16 - (tv - a.n)) * 1.8); }
@@ -7587,9 +7664,9 @@
           if (s.fini) {
             clos = true;
             const n = noteVelo(s), brut = brutVelo(s), pl = (q, un, des) => q + " " + (q > 1 ? des : un), fois = "×" + String(Math.round((1 + RVE.prime * s.niveauMax) * 10) / 10).replace(".", ",");
-            const bilan = Math.round(s.x) + " m d'étape en " + Math.round(duree) + " s, " + pl(s.cols, "sommet franchi", "sommets franchis") + ", " + pl(s.doubles, "collègue doublé", "collègues doublés") + ", " + Math.round(100 * s.vertT / Math.max(1, s.t)) + " % du temps dans le vert, meilleur rythme " + fois + ", pointe à " + kmh(s.vmax) + " km/h" + (s.ruptures ? ", " + pl(s.ruptures, "rupture de stock", "ruptures de stock") : "") + (s.pieds ? ", " + pl(s.pieds, "pied à terre", "pieds à terre") : "") + " : " + pl(brut, "point", "points") + ", soit " + n + " sur 10 (un point par mètre, multiplié par le rythme tenu dans le vert, plus les primes des sommets et des collègues doublés ; barème progressif, 10 sur 10 à partir de " + RVE.seuils[9] + " points).";
-            // Les quatre chiffres du tableau final : points, distance, collègues doublés, meilleur rythme.
-            const chiffres = [[brut, brut > 1 ? "points" : "point"], [Math.round(s.x) + " m", "d'étape"], [s.doubles + "/" + s.autres.length, s.doubles > 1 ? "collègues doublés" : "collègue doublé"], [fois, "meilleur rythme"]];
+            const bilan = Math.round(s.x) + " m d'étape en " + Math.round(duree) + " s, " + pl(s.livraisons, "site livré", "sites livrés") + " sur " + VE_SITES + ", " + pl(s.cols, "sommet franchi", "sommets franchis") + ", meilleur combo ×" + s.comboMax + " (" + pl(s.gestes, "beau geste", "beaux gestes") + "), " + pl(s.doubles, "collègue doublé", "collègues doublés") + ", " + Math.round(100 * s.vertT / Math.max(1, s.t)) + " % du temps dans le vert, meilleur rythme " + fois + ", pointe à " + kmh(s.vmax) + " km/h" + (s.ruptures ? ", " + pl(s.ruptures, "rupture de stock", "ruptures de stock") : "") + (s.pieds ? ", " + pl(s.pieds, "pied à terre", "pieds à terre") : "") + " : " + pl(brut, "point", "points") + ", soit " + n + " sur 10 (un point par mètre, multiplié par le rythme tenu dans le vert, plus les primes des sommets, des livraisons, des collègues doublés et des combos ; barème progressif, 10 sur 10 à partir de " + RVE.seuils[9] + " points).";
+            // Les quatre chiffres du tableau final : points, distance, sites livrés, meilleur combo.
+            const chiffres = [[brut, brut > 1 ? "points" : "point"], [Math.round(s.x) + " m", "d'étape"], [s.livraisons + "/" + VE_SITES, s.livraisons > 1 ? "sites livrés" : "site livré"], ["×" + s.comboMax, "meilleur combo"]];
             minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin(n, bilan, brut, chiffres); }, 1300);
           }
         }
@@ -7599,7 +7676,7 @@
       return () => { clearTimeout(minuterie); arret(); liberer(); retirer(); };
     };
     api.velo = velo;
-    Object.assign(api._coeur, { REGL_VELO: RVE, VE: { PAS: VE_PAS, TR: VE_TR, LONG: VE_LONG, SOMMETS: VE_SOMMETS, COLLEGUES: VE_COLLEGUES }, creerVelo, pasVelo, appuiVelo, relacheVelo, vitesseVelo, penteVelo, altVelo, cadenceVelo, rendementVelo, forceVelo, formeVelo, resisteVelo, noteVelo, brutVelo });
+    Object.assign(api._coeur, { REGL_VELO: RVE, VE: { PAS: VE_PAS, TR: VE_TR, LONG: VE_LONG, SOMMETS: VE_SOMMETS, SITES: VE_SITES, COLLEGUES: VE_COLLEGUES }, creerVelo, pasVelo, appuiVelo, relacheVelo, vitesseVelo, penteVelo, altVelo, cadenceVelo, rendementVelo, forceVelo, formeVelo, resisteVelo, noteVelo, brutVelo });
   }
   /* ----- Fin [velo] ----- */
 

@@ -52,7 +52,7 @@ const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
     };
     tour();
   }, [type, !!marteler]);
-  const etat = p => p.evaluate(() => { const s = window.etat; return { points: Math.round(s.pts), metres: Math.round(s.x), sommets: s.cols, doubles: s.doubles, niveauMax: s.niveauMax, vert: Math.round(100 * s.vertT / Math.max(1, s.t)) + ' %', ruptures: s.ruptures, pieds: s.pieds, changements: s.changes, pointe: Math.round(s.vmax * 3.6) + ' km/h', duree: Math.round(s.t), gestes: window.gestes }; });
+  const etat = p => p.evaluate(() => { const s = window.etat; return { points: Math.round(s.pts), metres: Math.round(s.x), sommets: s.cols, livraisons: s.livraisons, comboMax: s.comboMax, gestes: s.gestes, doubles: s.doubles, niveauMax: s.niveauMax, vert: Math.round(100 * s.vertT / Math.max(1, s.t)) + ' %', ruptures: s.ruptures, pieds: s.pieds, changements: s.changes, pointe: Math.round(s.vmax * 3.6) + ' km/h', duree: Math.round(s.t), gestes: window.gestes }; });
   const centre = async p => { const bx = await p.locator('.pj-cv').boundingBox(); return [bx.x + bx.width * 0.6, bx.y + bx.height * 0.8]; };
   // 0. Le cœur seul, dans la page : braquet trop gros au pied d'un mur (pied à terre, petit braquet remis), et réserve vidée en force (rupture de stock).
   const p = await ouvrir({ viewport: { width: 390, height: 580 }, deviceScaleFactor: 2 });
@@ -81,9 +81,9 @@ const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
   await joueur(p, 'mouse');
   // Des captures en cours d'étape : les moments clés.
   const vues = {};
-  for (let i = 0; i < 14000 && Object.keys(vues).length < 9; i++) {
-    const v = await p.evaluate(() => { const s = window.etat, j = s.journal[s.journal.length - 1], frais = j && s.t - j.t > 0.15 && s.t - j.t < 0.5; if (window.fin || s.fini) return 'fin';
-      return frais && j.type === 'col' ? 'sommet' : frais && j.type === 'double' ? 'double' : s.aero && s.v > 11 ? 'descente-aero' : s.pedale && s.pente > 0.085 && s.cad < 62 ? 'danseuse' : s.pedale && s.pente > 0.055 && s.pente < 0.08 ? 'montee' : s.asp > 0.5 && s.pedale ? 'aspiration' : s.niveau >= 4 && s.pedale && Math.abs(s.pente) < 0.02 ? 'rythme-plat' : s.rupture ? 'rupture' : s.t > 4 && s.t < 4.4 ? 'lancement' : ''; });
+  for (let i = 0; i < 14000 && Object.keys(vues).length < 12; i++) {
+    const v = await p.evaluate(() => { const s = window.etat; let j; const jj = s.journal.filter(e => e.type !== 'geste' && e.type !== 'faute'); j = jj[jj.length - 1]; const frais = j && s.t - j.t > 0.15 && s.t - j.t < 0.5; if (window.fin || s.fini) return 'fin';
+      return frais && j.type === 'col' && j.genre === 'site' && !window.vuSite ? (window.vuSite = 1, 'livraison') : frais && j.type === 'col' && j.genre === 'service' ? 'service' : frais && j.type === 'col' && !j.genre ? 'sommet' : s.combo >= 6 && s.pedale ? 'combo' : frais && j.type === 'double' ? 'double' : s.aero && s.v > 11 ? 'descente-aero' : s.pedale && s.pente > 0.085 && s.cad < 62 ? 'danseuse' : s.pedale && s.pente > 0.055 && s.pente < 0.08 ? 'montee' : s.asp > 0.5 && s.pedale ? 'aspiration' : s.niveau >= 4 && s.pedale && Math.abs(s.pente) < 0.02 ? 'rythme-plat' : s.rupture ? 'rupture' : s.t > 4 && s.t < 4.4 ? 'lancement' : ''; });
     if (v === 'fin') break;
     if (v && !vues[v]) { vues[v] = 1; await p.screenshot({ path: dir + '/velo-3-' + v + '.png' }); }
     await p.waitForTimeout(12);

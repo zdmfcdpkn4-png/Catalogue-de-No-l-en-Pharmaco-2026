@@ -40,15 +40,15 @@ function partie(p) {
   return s;
 }
 function profil(nom, p) {
-  const h = Array(11).fill(0), bruts = []; let m = 0, mm = 0, max = 0, dist = 0, dbl = 0, cols = 0, niv = 0, vert = 0, rup = 0, pieds = 0, chg = 0, vmax = 0;
+  const h = Array(11).fill(0), bruts = []; let m = 0, mm = 0, max = 0, dist = 0, dbl = 0, cols = 0, cbo = 0, cpt = 0, liv = 0, niv = 0, vert = 0, rup = 0, pieds = 0, chg = 0, vmax = 0;
   const n = p.hasard || p.pause || p.flou ? K : 1;                                                  // sans hasard, l'étape se joue toujours pareil
   for (let i = 0; i < n; i++) {
     const a = partie(p), b = partie(p), na = J.noteVelo(a), nb = J.noteVelo(b);
-    h[na]++; m += na; mm += Math.max(na, nb); bruts.push(J.brutVelo(a)); max = Math.max(max, a.pts, b.pts); dist += a.x; dbl += a.doubles; cols += a.cols; niv += a.niveauMax; vert += a.vertT / D; rup += a.ruptures; pieds += a.pieds; chg += a.changes; vmax = Math.max(vmax, a.vmax);
+    h[na]++; m += na; mm += Math.max(na, nb); bruts.push(J.brutVelo(a)); max = Math.max(max, a.pts, b.pts); dist += a.x; dbl += a.doubles; cols += a.cols; cbo += a.comboMax; cpt += a.comboPts; liv += a.livraisons; niv += a.niveauMax; vert += a.vertT / D; rup += a.ruptures; pieds += a.pieds; chg += a.changes; vmax = Math.max(vmax, a.vmax);
   }
   bruts.sort((x, y) => x - y); const q = u => bruts[Math.min(n - 1, Math.floor(u * n))], distincts = new Set(bruts).size;
   console.log(nom.padEnd(18), 'une partie :', (m / n).toFixed(1), '| meilleure de deux :', (mm / n).toFixed(1), '| brut p10', String(q(0.1)).padStart(4), 'médiane', String(q(0.5)).padStart(4), 'p90', String(q(0.9)).padStart(4), '(max ' + Math.round(max) + ', ' + distincts + ' valeurs sur ' + n + ')',
-    '| ' + (dist / n).toFixed(0) + ' m, doublés', (dbl / n).toFixed(1), 'sommets', (cols / n).toFixed(1), 'rythme max', (niv / n).toFixed(1), 'dans le vert', Math.round(100 * vert / n) + ' %', 'ruptures', (rup / n).toFixed(1), 'pieds à terre', (pieds / n).toFixed(1), 'changements', (chg / n).toFixed(0), 'pointe', Math.round(vmax * 3.6) + ' km/h', '| notes', h.join(' '));
+    '| ' + (dist / n).toFixed(0) + ' m, doublés', (dbl / n).toFixed(1), 'sommets', (cols / n).toFixed(1), 'livraisons', (liv / n).toFixed(1), 'combo max', (cbo / n).toFixed(1), '(' + (cpt / n).toFixed(0) + ' pts)', 'rythme max', (niv / n).toFixed(1), 'dans le vert', Math.round(100 * vert / n) + ' %', 'ruptures', (rup / n).toFixed(1), 'pieds à terre', (pieds / n).toFixed(1), 'changements', (chg / n).toFixed(0), 'pointe', Math.round(vmax * 3.6) + ' km/h', '| notes', h.join(' '));
 }
 console.log('échappée du préparatoire, ' + D + ' s, étape de ' + J.VE.LONG + ' m :', JSON.stringify(R));
 profil('adroit', { bas: 76, haut: 104, reaction: 0.25, flou: 0.08, aero: 0.04, garde: 0.3, pause: 0 });
