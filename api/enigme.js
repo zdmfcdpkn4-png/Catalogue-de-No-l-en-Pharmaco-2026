@@ -21,9 +21,10 @@ const DELAI_ENQ = 2; // l'enquête des brigades garde son rythme : une énigme r
 const GRACE = 4; // secondes tolérées après la fin du chrono d'une question, pour le trajet réseau
 let BAREME = 2; // coefficient des points des portes (décision du 30 novembre : doublés, 20 par porte, 40 pour la finale) ; les bancs écrits pour 10 points le règlent avec handler.bareme
 const NB_LIBRES = 2; // essais libres par joueur et par jeu d'adresse
+const JEU_MARGE_DE = { halterophilie: 90 }; // l'haltérophilie arrête son chrono devant la fiche de chacune de ses trois manches (15 s au plus chacune)
 const JEU_MIN = 3, JEU_MARGE = 45; // une note de jeu n'est acceptée ni trop tôt ni trop longtemps après le départ
 // Score brut le plus haut qu'un jeu puisse rendre : au-delà, la note est refusée.
-const PLAFOND = { bowling: 300, tir: 1145, flipper: 20000, tennis: 10099, labyrinthe: 1000, pastilles: 3000, penalty: 1500, etageres: 900, basket: 400, volley: 10099, haies: 4400, twirling: 600, tour: 6500, seringue: 1800, minigolf: 2000, badminton: 3000, halterophilie: 3200 };
+const PLAFOND = { bowling: 300, tir: 1145, flipper: 20000, tennis: 10099, labyrinthe: 1000, pastilles: 3000, penalty: 1500, etageres: 900, basket: 400, volley: 10099, haies: 4400, twirling: 600, tour: 6500, seringue: 1800, minigolf: 2000, badminton: 3000, halterophilie: 4500 };
 const JOUR1 = Date.UTC(2026, 11, 1);
 const PRENOM = /^\p{L}+(?:[-']\p{L}+)*$/u;
 // Participants : cinq brigades, tirées par le serveur ; un avatar est trois numéros [couleur, coiffe, accessoire],
@@ -1201,7 +1202,7 @@ async function handler(req, res) {
         if (b.brut !== undefined && b.brut > (PLAFOND[c.jeu] || 0)) return { fin: () => ({ code: 400, corps: { error: 'reponse' } }) };
         if (a.s !== undefined) return refus(409, 'deja');
         const dt = (maintenant - a.d) / 1000;
-        if (dt < JEU_MIN || dt > c.duree + JEU_MARGE) return refus(403, 'delai');
+        if (dt < JEU_MIN || dt > c.duree + (JEU_MARGE_DE[c.jeu] || JEU_MARGE)) return refus(403, 'delai');
         a.s = b.score; a.t = maintenant;
         if (b.brut !== undefined) a.b = b.brut;
         return { ok: J => ({ code: 200, corps: { ok: true, ...vu(J) } }) };
