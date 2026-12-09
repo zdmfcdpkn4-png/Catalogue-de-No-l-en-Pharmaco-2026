@@ -843,13 +843,13 @@ function vueDuo(o, q, etat, r, clos, rg, maintenant, pro) {
 }
 
 // Verrou d'une porte ouverte pas encore lancée par le joueur. Les portes se jouent dans l'ordre : « ordre » tant qu'une porte
-// plus ancienne, encore ouverte, n'a pas été lancée (`avant` : laquelle). Le sapin d'abord : « sapin » tant que la goutte du
-// même jour n'a pas été ouverte (action « sapin », gardée dans s: { n: 1 }). Une porte déjà lancée n'est plus verrouillée.
+// plus ancienne, encore ouverte, n'a pas été lancée (`avant` : laquelle). Une porte déjà lancée n'est plus verrouillée.
+// La goutte du même jour n'est plus exigée pour lancer une porte (demande du pharmacien, 9 décembre : le rappel suffit) ;
+// les gouttes déclarées (action « sapin », gardées dans s: { n: 1 }) servent encore au casse-tête, au blind test, à l'album et au rappel.
 function verrou(B, j, n, jour) {
   if (handler.sansVerrou || (j && j.r[n])) return null;
   const m = B.portes.find(q => q.n < n && etatDe(q.n, jour) === 'ouverte' && !(j && j.r[q.n]));
-  if (m) return { verrou: 'ordre', avant: m.n };
-  return j && j.s && j.s[n] ? null : { verrou: 'sapin' };
+  return m ? { verrou: 'ordre', avant: m.n } : null;
 }
 
 function etat(B, joueurs, cle, jour, maintenant) {
@@ -859,7 +859,7 @@ function etat(B, joueurs, cle, jour, maintenant) {
     const reel = etatDe(q.n, jour), retenue = reel === 'close' && etatDe(q.n, jp) !== 'close', e = retenue ? 'ouverte' : reel, pro = prolongee(q, jour);
     if (e === 'ouverte' && cle && !retenue) { const v = verrou(B, j, q.n, jour); if (v) return Object.assign(vue(q, e, j && j.r[q.n], false, maintenant), v); }
     const o = vue(q, e, j && j.r[q.n], false, maintenant, j && (q.type === 'jeu' || q.type === 'duo') && e === 'close' ? rangsPorte(q, joueurs)[cle] : undefined, pro);
-    // `jusqu` : dernier jour des tentatives classées d'un jeu d'adresse ; porte prolongée jamais lancée : le sapin d'abord, comme avant.
+    // `jusqu` : dernier jour des tentatives classées d'un jeu d'adresse ; une porte prolongée n'a plus de verrou (l'ordre l'ignore).
     if (FIN_JEUX && (q.type === 'jeu' || q.type === 'duo') && e !== 'avenir' && jour <= FIN_JEUX) o.jusqu = dateDe(FIN_JEUX);
     if (pro && cle) Object.assign(o, verrou(B, j, q.n, jour));
     if (retenue && !pro) o.verrou = 'retenue'; // close pour de bon : plus de lancement, points à l'heure de la libération

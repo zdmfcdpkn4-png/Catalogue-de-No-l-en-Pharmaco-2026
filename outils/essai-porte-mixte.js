@@ -195,12 +195,11 @@ const INIT = ([t, qui, jour]) => {
   ok(p.cours === 2 && p.jeux[0].qs[0].rep === undefined, 'Lou : sa question lancée le 19 est close sans réponse ; le jeu reste jouable');
   r = await post({ code: C, prenom: 'Lou', n: 14, i: 1, reponse: 1 });
   ok(r.s === 403 && r.j.error === 'close', 'prolongation : la case de questions ferme à J+5 (réponse refusée)');
-  // Dominique, jamais venu : le sapin d'abord, puis le jeu, directement.
+  // Dominique, jamais venu : sans la goutte, le jeu, directement.
   enigme.sansVerrou = false;
   r = await post({ code: C, prenom: 'Dominique' }); p = porte(r.j, 14);
-  ok(p.etat === 'close' && p.verrou === 'sapin' && p.cours === 2, 'Dominique : mixte prolongée verrouillée par le sapin, jeu 2 annoncé');
-  r = await post({ code: C, prenom: 'Dominique', n: 14, action: 'ouvrir' });
-  ok(r.s === 403 && r.j.error === 'sapin', 'tentative tardive sans la goutte : 403 « sapin »');
+  ok(p.etat === 'close' && p.verrou === undefined && p.cours === 2, 'Dominique : mixte prolongée sans verrou, jeu 2 annoncé');
+  ok(!(r.j.sapin || []).includes(14), 'sa goutte du 14 n\'est pas ouverte : plus exigée');
   await post({ code: C, prenom: 'Dominique', action: 'sapin', jours: [14, 15] });
   enigme.sansVerrou = true;
   r = await post({ code: C, prenom: 'Dominique', n: 14, action: 'libre' });

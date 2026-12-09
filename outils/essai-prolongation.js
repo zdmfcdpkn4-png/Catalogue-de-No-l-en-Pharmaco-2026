@@ -67,11 +67,10 @@ const INIT = ([t, qui, jour]) => {
   r = await post({ code: C, prenom: 'Sacha' });
   ok(porte(r.j, 1).pts === B, 'Sacha dernier sur 2 : ' + B + ' points');
   r = await post({ code: C, prenom: 'Dominique' });
-  ok(porte(r.j, 1).etat === 'close' && porte(r.j, 1).verrou === 'sapin' && porte(r.j, 1).pts === undefined, 'Dominique, jamais venu : porte 1 verrouillée par le sapin, pas par l\'ordre');
-  r = await post({ code: C, prenom: 'Dominique', n: 1, action: 'ouvrir' });
-  ok(r.s === 403 && r.j.error === 'sapin', 'tentative tardive sans la goutte : 403 « sapin »');
-  await post({ code: C, prenom: 'Dominique', action: 'sapin', jours: [1, 2] });
+  ok(porte(r.j, 1).etat === 'close' && porte(r.j, 1).verrou === undefined && porte(r.j, 1).pts === undefined, 'Dominique, jamais venu : porte 1 sans verrou (ni sapin, ni ordre)');
   r = await post({ code: C, prenom: 'Dominique', n: 1, action: 'libre' });
+  ok(r.s === 200, 'essai libre tardif sans la goutte du jour : accepté');
+  await post({ code: C, prenom: 'Dominique', action: 'sapin', jours: [1, 2] });
   ok(r.s === 200 && r.j.libres['1'] === 1, 'essai libre tardif accepté et décompté');
   r = await partie('Dominique', 1, 200, 9);
   ok(r.s === 200 && porte(r.j, 1).pts === 10 * B && porte(r.j, 1).rang === 1 && porte(r.j, 1).sur === 3, 'tentative tardive classée : Dominique premier sur 3, points aussitôt');
