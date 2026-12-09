@@ -24,8 +24,12 @@
   const marquerGroupe = () => { try { document.documentElement.classList.toggle("pg-groupe", Boolean(mem.prenom && mem.gr)); } catch (e) {} };
   try { const st = document.createElement("style"); st.textContent = '.pg-groupe [data-page="enquete"] small{visibility:hidden}'
     /* Classeur d'enquête en vue séparée (#enquete, classe eg-vue-enq) : hors de cette vue il ne se montre pas sous le calendrier ; dans cette vue, lui seul (et la connexion) */
-    + '.eg:not(.eg-vue-enq) #egEnquete,.eg:not(.eg-vue-enq) #egEnqVide,#egEnquete:not([hidden])~#egEnqVide{display:none}'
-    + '.eg.eg-vue-enq>.adv-head,.eg.eg-vue-enq>#egNotice,.eg.eg-vue-enq .eg-sheet,.eg.eg-vue-enq #egRank,.eg.eg-vue-enq #egVers{display:none}'
+    + '.eg:not(.eg-vue-enq) #egEnquete,.eg:not(.eg-vue-enq) #egEnqVide,#egEnquete:not([hidden])~#egEnqVide,#egGate:not([hidden])~#egEnqVide{display:none}'
+    + '.eg.eg-vue-enq>.adv-head:not(.eg-enq-head),.eg:not(.eg-vue-enq)>.eg-enq-head,.eg.eg-vue-enq>#egNotice,.eg.eg-vue-enq .eg-sheet,.eg.eg-vue-enq #egPanel,.eg.eg-vue-enq #egRank,.eg.eg-vue-enq #egVers{display:none}'
+    /* en-tête de la vue : titre, phrase d'accroche et rubalise (le ruban de chantier de la pièce Enquête du menu, en bandeau) */
+    + '.eg-enq-head{margin-bottom:44px}.pg-groupe .eg-enq-head h2 span{display:none}'
+    + '.eg-ruba{flex:1 0 100%;display:flex;align-items:center;justify-content:center;height:36px;margin:8px -4px 0;border:2.5px solid #26076D;border-radius:3px;background:repeating-linear-gradient(-55deg,#ECD567 0 12px,#26076D 12px 22px);box-shadow:3px 4px 0 rgba(38,7,109,.35);transform:rotate(-1.2deg);overflow:hidden}'
+    + '.eg-ruba b{padding:3px 12px;background:#ECD567;color:#26076D;font:800 clamp(.56rem,2.7vw,.8rem) var(--mono,ui-monospace,monospace);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}'
     + '.eg.eg-vue-enq #egEnquete{margin-top:0}'
     + '#egEnqVide{text-align:center}#egEnqVide .go{margin-top:10px}' /* sous-titre « Par brigade » du menu : sans objet pour le groupe */ + '.pg-bascule:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0 10px;font:600 .72rem var(--mono,monospace);letter-spacing:.05em;text-transform:uppercase}'
     + '.pg-seg{display:inline-grid;grid-auto-flow:column;border:2.5px solid var(--line,#26076D);border-radius:999px;overflow:hidden;background:var(--surface,#FFFBF2)}'
@@ -647,6 +651,9 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
     sec.innerHTML = '<p class="adv-back"><a class="go" href="#">Retour au catalogue</a></p>'
       + '<div class="adv-head"><h2 id="pharmacogames-t">Pharmacogames <span>de Noël</span></h2>'
       + '<p class="adv-intro">25 portes, une par jour du 1<sup>er</sup> au 25 décembre : cinq questions au chrono ou un jeu d\'adresse.<span class="eg-pb"> Vos points comptent aussi pour votre brigade.</span></p></div>'
+      + '<div class="adv-head eg-enq-head"><h2>L\'enquête <span>des brigades</span></h2>'
+      + '<p class="adv-intro">Une énigme par jour jusqu\'au 25 décembre, une seule réponse par joueur, définitive.<span class="eg-pb"> La majorité de votre brigade l\'emporte.</span></p>'
+      + '<div class="eg-ruba" aria-hidden="true"><b>Enquête en cours · ne pas franchir</b></div></div>'
       + NOTICE
       + '<form class="eg-panel eg-gate" id="egGate" novalidate><h3>Entrer dans le calendrier</h3>'
       + '<details class="eg-notice" id="egProfil"><summary>Première connexion : votre fiche en quatre cases</summary><p class="eg-bd-aide" id="egBdProfil">Faites glisser.</p><div class="eg-bd" role="region" aria-labelledby="egBdProfil" tabindex="0"><img src="img/notice-profil-1.svg" alt="Case 1, Le code. Un champ de saisie masqué et un cadenas, le flacon dit : « Tapez le code d\'équipe, puis choisissez votre nom dans la liste : on entre en zone. »" width="400" height="300" loading="lazy"><img src="img/notice-profil-2.svg" alt="Case 2, Le pseudo. Le flacon montre une étiquette « Dr Meeple » : « Choisissez un pseudo : c\'est lui qui paraîtra au classement. Étiquette obligatoire ! »" width="400" height="300" loading="lazy"><img src="img/notice-profil-3.svg" alt="Case 3, L\'avatar. Trois meeples coiffés d\'une couronne, d\'un bonnet et d\'un chapeau : « Couleur, coiffe, accessoire : composez le meeple qui vous ressemble. Dosage libre. »" width="400" height="300" loading="lazy"><img src="img/notice-profil-4.svg" alt="Case 4, La brigade. Cinq jetons numérotés, le troisième tiré au sort, le flacon dit : « Le sort vous range dans une des cinq brigades. Nom, emblème et devise : au vote jusqu\'au 10 décembre. »" width="400" height="300" loading="lazy"></div></details>'
