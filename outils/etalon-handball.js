@@ -14,13 +14,13 @@ const borne = (v, a, b) => Math.max(a, Math.min(b, v));
 //  lit : il lit l'ombre du mur et la place du gardien (il choisit, parmi les points de la cage, celui qui rapporte le plus) ;
 //        sinon il vise un coin haut, d'un côté choisi d'avance ; marge : distance au cadre qu'il se garde (m) ;
 //  tirs : les genres de tir qu'il sait choisir quand il lit le jeu (force, lob, rebond) ; sans lecture, toujours en force ;
-//  lache : écart type (s) de son relâchement autour de l'instant visé (sommet du saut en force et à rebond, redescente pour un lob) ;
-//  feinte : il montre un côté puis change au dernier moment ;
+//  lache : écart type (s) de son relâchement autour du sommet du saut (le lob se vise au-dessus de la barre, sans timing propre) ;
+//  feinte : il montre un côté puis change au dernier moment ; auHasard : il vise un point de la cage pris au hasard à chaque tir ;
 //  sept : écart type (s) de son relâchement autour de l'instant visé de la jauge, au jet de sept mètres.
 // hasard : il appuie, glisse et relâche sans regarder (durées tirées au sort). marteau : il tapote sans arrêt.
-const LOB_P = 0.2;                                                                                  // la puissance qu'il vise pour un lob : au milieu de la zone
 // Son plan : le genre et le point visé (x, c) qui rapportent le plus, avec la puissance qu'il compte donner.
 const choisir = (s, p) => {
+  if (p.auHasard) return { genre: 'force', x: p.rx, c: p.rz };                                     // un point de la cage pris au hasard, sans lire le jeu
   if (!p.lit) return { genre: 'force', x: p.cote * (1.5 - p.marge), c: 2 - p.marge };             // son côté, choisi une fois pour toutes
   let mieux = null, pts = -1;
   const essai = (genre, x, c, pu) => {
@@ -32,7 +32,7 @@ const choisir = (s, p) => {
   };
   for (let x = -1.5 + p.marge; x <= 1.5 - p.marge + 1e-9; x += 0.1) {
     if (p.tirs.includes('force')) for (let c = 0.3; c <= 2 - p.marge + 1e-9; c += 0.1) essai('force', x, c, 1);
-    if (p.tirs.includes('lob')) for (let c = 1.1; c <= 2 - p.marge + 1e-9; c += 0.1) essai('lob', x, c, LOB_P);
+    if (p.tirs.includes('lob')) for (let c = 2.2; c <= 2.46; c += 0.08) essai('lob', x, c, 1);          // le lob : viseur au-dessus de la barre
     if (p.tirs.includes('rebond') && s.type !== 'sept') for (let c = -0.2; c >= -1.2; c -= 0.1) essai('rebond', x, c, 1);
   }
   return mieux || { genre: 'force', x: (s.gk.x > 0 ? -1 : 1) * (1.5 - p.marge), c: 2 - p.marge };
@@ -55,12 +55,11 @@ function partie(p, graine) {
     } else if (s.phase === 'air' || s.phase === 'arme') {
       const air = s.phase === 'air';
       if (neuf) {
-        plan = null; cible = null; revoir = 0; p.cote = alea() < 0.5 ? -1 : 1; bx = gauss() * p.bruit; bz = gauss() * p.bruit * 0.8;
-        // les instants visés pour relâcher (temps réel depuis le début de la phase) : en force, le sommet du saut, ou le deuxième sommet de
-        // la jauge ; en lob, la redescente, quand la puissance repasse par LOB_P
-        const ts = J.sommetHB(s), dl = (1 - LOB_P) * R.fenP * ts, gl = gauss() * p.lache;
-        quand = air ? { force: ts / R.ralenti + gauss() * p.lache, lob: (ts + dl) / R.ralenti + gl } : { force: R.per7 * 1.5 + gauss() * p.sept, lob: R.per7 * (1 + 0.5 + 0.5 * (1 - LOB_P)) + gauss() * p.sept };
-        quand.rebond = quand.force;
+        plan = null; cible = null; revoir = 0; p.cote = alea() < 0.5 ? -1 : 1; p.rx = (alea() * 2 - 1) * 1.15; p.rz = 0.5 + alea() * 1.3; bx = gauss() * p.bruit; bz = gauss() * p.bruit * 0.8;
+        // l'instant visé pour relâcher (temps réel depuis le début de la phase) : le sommet du saut, ou le deuxième sommet de la jauge
+        const ts = J.sommetHB(s);
+        quand = air ? { force: ts / R.ralenti + gauss() * p.lache } : { force: R.per7 * 1.5 + gauss() * p.sept };
+        quand.lob = quand.rebond = quand.force;
       }
       const tps = air ? s.tp : s.ta, fin = air ? 2 * J.sommetHB(s) / R.ralenti - 0.1 : 9;
       if (tps >= p.reac && tps >= revoir) {
@@ -98,6 +97,9 @@ profil('bon', { tirs: ['force', 'lob', 'rebond'], elan: 0.05, reac: 0.18, vise: 
 profil('moyen', { tirs: ['force', 'lob'], elan: 0.075, reac: 0.28, vise: 4.5, bruit: 0.16, lit: true, marge: 0.3, lache: 0.14, sept: 0.1 });
 profil('maladroit', { elan: 0.11, reac: 0.38, vise: 3.5, bruit: 0.24, marge: 0.35, lache: 0.22, sept: 0.15 });
 profil('débutant', { elan: 0.15, reac: 0.5, vise: 3, bruit: 0.32, marge: 0.4, lache: 0.3, sept: 0.2 });
+// Le novice : calé sur une vraie partie du pharmacien (9 décembre, version 3 : 4 buts en 26 attaques, 405 points) : il vise n'importe où
+// dans la cage, sans lire le mur ni le gardien, avec un timing approximatif.
+profil('novice', { auHasard: true, elan: 0.13, reac: 0.45, vise: 3, bruit: 0.3, marge: 0, lache: 0.25, sept: 0.2 });
 profil('immobile', { immobile: true });
 // Appuyer sans regarder : en tapotant, par appuis brefs, par appuis longs.
 profil('marteau', { marteau: true });

@@ -7100,8 +7100,9 @@
     //  le bras n'est pas armé ; fenP : écart au sommet du saut (en part de la montée) qui annule la puissance ; v0, v1 : vitesse du ballon
     //  sans puissance, à pleine puissance ; rb : rayon du ballon ; clavier : vitesse du viseur aux flèches ;
     //  houle0, houleN, houleE : flottement du viseur (base, par cran de défense, par manque d'élan).
-    // Les genres de tir : lobP : sous cette puissance, jauge qui redescend, le tir part en lob ; lob0, lob1 : hauteur du sommet du lob au-dessus du
-    //  plus haut de la main ou du point visé (à lobP, et ce qu'elle gagne jauge vide) ;
+    // Les genres de tir : lobC : au-dessus de cette hauteur visée (la barre est à 2 m), le tir part en lob (demande du pharmacien, 9 décembre :
+    //  sans timing à trouver) ; lobA0, lobA1 : là où il retombe dans la cage, viseur juste au-dessus de lobC, viseur tout en haut ;
+    //  lob0 : hauteur du sommet de la cloche au-dessus du plus haut de la main ou du point d'arrivée ;
     //  rebY : mètres devant le but par mètre de viseur sous la ligne ; rebMin, rebMax : point de rebond le plus proche, le plus loin ;
     //  rebV : part de la vitesse gardée par un tir à rebond ; rebE, rebH : ce que le rebond rend de la vitesse verticale, horizontale ;
     //  rebX, rebZ : sa main, écartée sur le côté et plus basse (bras bas).
@@ -7111,7 +7112,7 @@
     //  retard sur le tireur ; glisseN : leur pas chassé, par cran.
     // Le gardien : gy : avancée devant sa ligne ; sortie0, sortieN, gyS0, gyS1 : il sort de sa ligne (probabilité, par cran ; avancée, et ce
     //  qu'elle varie) ; garde0, gardeN, basH, zBasH : il prend une garde haute, bras levés (probabilité, par cran ; ce qu'un ballon
-    //  au ras du sol lui retire alors, jusqu'à quelle hauteur : il ne perd plus rien en haut) ; R0 : ce qu'il couvre sans bouger ; suit0, suitN, gv0, gvN, gmax : il se décale vers le côté visé (part, par cran ;
+    //  au ras du sol lui retire alors, jusqu'à quelle hauteur : il ne perd plus rien en haut) ; R0, RN : ce qu'il couvre sans bouger (base, par cran) ; suit0, suitN, gv0, gvN, gmax : il se décale vers le côté visé (part, par cran ;
     //  vitesse, par cran ; limite) ; gacc, gk : son accélération, sa raideur (il ralentit en arrivant à sa place) ; tr0, trN : temps de réaction au tir ; vd0, vdN : vitesse du plongeon ; haut : ce que la hauteur lui
     //  retire, bas, zBas : ce qu'un ballon au ras du sol lui retire ; hautG : le plus haut qu'il touche ; trLob, recul : face au lob, son
     //  retard et sa vitesse de recul vers sa ligne ; trReb : son retard sur un ballon qui a rebondi devant lui.
@@ -7122,10 +7123,10 @@
     //  lob, rebond) ; sept : coefficient d'un but sur jet de sept mètres ; serie, seriemax : prime par but d'affilée ;
     //  ficheMin, ficheMax : la fiche d'ouverture, chrono en pause (pas avant, d'office après) ; plafond : borne du score brut ; seuils : notes.
     const RHB = { g: 9.81, pas: 0.42, y0: 12.3, y3: 9.6, aile: 1.9, fenE: 0.2, tolE: 0.3,
-      ralenti: 0.45, h0: 0.36, h1: 0.8, bras: 2.15, court: 2.3, armeMin: 0.07, fenP: 0.8, v0: 15, v1: 27, rb: 0.095, clavier: 2.6, houle0: 0.04, houleN: 0.018, houleE: 0.16,
-      lobP: 0.4, lob0: 1.4, lob1: 0.9, rebY: 2.6, rebMin: 0.5, rebMax: 3.4, rebV: 0.85, rebE: 0.62, rebH: 0.85, rebX: 0.5, rebZ: 0.6,
-      demi: 0.3, demiBas: 0.22, epaule: 1.45, base0: 2.1, baseN: 0.025, ecart: 0.78, decal: 1.1, trois: 4, saut0: 0.16, sautN: 0.025, react0: 0.26, reactN: 0.022, glisseN: 0.07,
-      gy: 0.7, sortie0: 0.15, sortieN: 0.035, garde0: 0.18, gardeN: 0.035, basH: 0.55, zBasH: 0.8, gyS0: 1.5, gyS1: 0.8, R0: 0.45, suit0: 0.2, suitN: 0.05, gv0: 1, gvN: 0.25, gmax: 1, gacc: 22, gk: 20, tr0: 0.3, trN: 0.012, vd0: 2.6, vdN: 0.22,
+      ralenti: 0.45, h0: 0.36, h1: 0.8, bras: 2.15, court: 2.3, armeMin: 0.07, fenP: 0.8, v0: 15, v1: 27, rb: 0.095, clavier: 2.6, houle0: 0.03, houleN: 0.018, houleE: 0.12,
+      lobC: 2.12, lobA0: 1.55, lobA1: 1.9, lob0: 1.85, rebY: 2.6, rebMin: 0.5, rebMax: 3.4, rebV: 0.85, rebE: 0.62, rebH: 0.85, rebX: 0.5, rebZ: 0.6,
+      demi: 0.28, demiBas: 0.22, epaule: 1.45, base0: 1.9, baseN: 0.05, ecart: 0.78, decal: 1.3, trois: 5, saut0: 0.06, sautN: 0.04, react0: 0.36, reactN: 0.036, glisseN: 0.07,
+      gy: 0.7, sortie0: 0.15, sortieN: 0.035, garde0: 0.18, gardeN: 0.035, basH: 0.55, zBasH: 0.8, gyS0: 1.5, gyS1: 0.8, R0: 0.28, suit0: 0.2, suitN: 0.05, gv0: 1, gvN: 0.25, gmax: 1, gacc: 22, gk: 20, RN: 0.025, tr0: 0.36, trN: 0.022, vd0: 2.2, vdN: 0.28,
       haut: 0.35, bas: 0.15, zBas: 0.4, hautG: 2.55, trLob: 0.3, recul: 1.0, trReb: 0.18,
       y7: 7, gy7: 2.4, sort7: 0.5, bras7: 2.1, per7: 0.9, delai7: 3, siffle: 0.7, suit7: 0.8, gv7: 1.3,
       passe: 0.6, bon: 1.1, rate: 0.95, palier: 2, nmax: 7, serie7: 3, pts: { but: 40, coin: 60, force: 30, elan: 20, lucarne: 20, feinte: 25, lob: 40, rebond: 40 }, sept: 1.25, serie: 0.1, seriemax: 10,
@@ -7147,11 +7148,11 @@
     //  Le tir à rebond part bras bas, écarté sur le côté visé (rebX plus loin, rebZ plus bas) : il passe à côté des défenseurs.
     const mainHB = (s, genre, x) => { const z = s.type === "sept" ? RHB.bras7 : s.tireur.z + RHB.bras; return genre === "rebond" ? { x: s.tireur.x + (x >= s.tireur.x ? 1 : -1) * RHB.rebX, y: s.tireur.y, z: z - RHB.rebZ } : { x: s.tireur.x, y: s.tireur.y, z }; };
     const vitesseHB = p => RHB.v0 + (RHB.v1 - RHB.v0) * p;
-    // La jauge redescend-elle ? En suspension, après le sommet du saut ; au jet de sept mètres, dans la seconde moitié de son va-et-vient.
-    const redescendHB = s => s.phase === "arme" ? s.ta / RHB.per7 % 1 >= 0.5 : s.tau > sommetHB(s);
     // Le genre du tir s'il partait maintenant, visé en (x, c) : c, hauteur dans le plan du but, ou sous zéro, point du sol devant le but.
-    //  Viseur au sol : rebond ; jauge qui redescend sous lobP : lob ; sinon, tir en force.
-    const genreHB = (s, c, p) => c < 0 ? "rebond" : p < RHB.lobP && redescendHB(s) ? "lob" : "force";
+    //  Viseur au sol : rebond ; viseur au-dessus de la barre (plus haut que lobC) : lob ; sinon, tir en force. Le moment du relâcher n'y change rien.
+    const genreHB = (s, c) => c < 0 ? "rebond" : c > RHB.lobC ? "lob" : "force";
+    // Le point d'arrivée d'un lob dans la cage, pour un viseur à la hauteur c (au-dessus de la barre).
+    const arriveeLobHB = c => RHB.lobA0 + (RHB.lobA1 - RHB.lobA0) * borne((c - RHB.lobC) / (2.5 - RHB.lobC), 0, 1);
     // Un segment de vol libre (pesanteur seule) : parti de o à l'instant t0, vitesses vx, vy (vers le but, donc négative), vz.
     const segHB = (o, t0, vx, vy, vz) => ({ o, t0, vx, vy, vz });
     const versHB = (o, x, y, z, T, t0) => segHB(o, t0 || 0, (x - o.x) / T, (y - o.y) / T, (z - o.z) / T + 0.5 * RHB.g * T);
@@ -7165,7 +7166,7 @@
     };
     // Le vol d'un tir visé en (x, c), à la puissance p, selon son genre : { o (la main), v (vitesse au départ), tr (trajectoire), T (arrivée
     //  dans le plan du but), yb (point de rebond) }.
-    //  En force : tendu, la vitesse croît avec la puissance. En lob : la cloche qui monte à lob0 à lob0 + lob1 au-dessus de son départ ou du point visé (plus haut si la jauge est plus basse).
+    //  En force : tendu, la vitesse croît avec la puissance. En lob : la cloche qui monte à lob0 au-dessus de son départ ou de son arrivée, et retombe sous la barre (arriveeLobHB).
     //  À rebond : droit vers le sol, puis le rebond (il garde rebH de sa vitesse horizontale, rend rebE de sa vitesse verticale).
     const tirHB = (s, x, c, p, genre) => {
       const o = mainHB(s, genre, x), g = RHB.g;
@@ -7175,7 +7176,7 @@
         return { o, v, yb, tr: trajHB([a, b]), T: T1 + yb / -b.vy };
       }
       if (genre === "lob") {
-        const som = Math.max(o.z, c) + RHB.lob0 + RHB.lob1 * (1 - borne(p / RHB.lobP, 0, 1)), T = Math.sqrt(2 * (som - o.z) / g) + Math.sqrt(2 * (som - c) / g), a = versHB(o, x, 0, c, T);
+        const ca = arriveeLobHB(c), som = Math.max(o.z, ca) + RHB.lob0, T = Math.sqrt(2 * (som - o.z) / g) + Math.sqrt(2 * (som - ca) / g), a = versHB(o, x, 0, ca, T);
         return { o, v: Math.hypot(a.vx, a.vy, a.vz), tr: trajHB([a]), T };
       }
       const v = vitesseHB(p), T = Math.hypot(x - o.x, o.y, c - o.z) / v;
@@ -7199,7 +7200,7 @@
       if (t === null) return null;
       const k = w.tr.pos(t), reb = w.tr.segs.length > 1 && t >= w.tr.segs[1].t0;
       const hg = g.garde === "haute", zb = hg ? RHB.zBasH : RHB.zBas;
-      const portee = RHB.R0 + (RHB.vd0 + RHB.vdN * n) * Math.max(0, t - tr - (reb ? RHB.trReb : 0)) - (hg ? 0 : RHB.haut * Math.max(0, k.z - 1.3)) - (hg ? RHB.basH : RHB.bas) * Math.max(0, zb - k.z) / zb;
+      const portee = RHB.R0 + RHB.RN * n + (RHB.vd0 + RHB.vdN * n) * Math.max(0, t - tr - (reb ? RHB.trReb : 0)) - (hg ? 0 : RHB.haut * Math.max(0, k.z - 1.3)) - (hg ? RHB.basH : RHB.bas) * Math.max(0, zb - k.z) / zb;
       return { k, t, yk, portee, trk: tr + (reb ? RHB.trReb : 0), prend: Math.abs(k.x - g.x) <= portee + RHB.rb && k.z <= RHB.hautG + RHB.rb };
     };
     // Ce que donnerait un tir visé en (x, c) à la puissance p (genre : celui du moment, sauf s'il est donné), tout de suite : contré par le
@@ -7224,8 +7225,8 @@
     //  (tir à rebond). Une grille de cases : [x, c] de leur centre.
     const HB_OX = Array.from({ length: 23 }, (_, i) => -1.65 + i * 0.15), HB_OC = Array.from({ length: 14 }, (_, i) => 0.075 + i * 0.15).concat(Array.from({ length: 8 }, (_, i) => -0.075 - i * 0.15));
     const ombreHB = s => {
-      const l = [], gb = genreHB(s, 1, s.p);
-      if (s.mur.length) for (const x of HB_OX) for (const c of HB_OC) if (murHB(s, tirHB(s, x, c, s.p, c < 0 ? "rebond" : gb))) l.push([x, c]);
+      const l = [];
+      if (s.mur.length) for (const x of HB_OX) for (const c of HB_OC) if (murHB(s, tirHB(s, x, c, s.p, genreHB(s, c)))) l.push([x, c]);
       return l;
     };
     const gainHB = (s, r) => {
@@ -7326,7 +7327,7 @@
     const handball = (el, opt) => {
       const duree = opt.duree || 90, { cv, ctx, liberer } = monter(el, HB_H);
       cv.style.touchAction = "none";
-      cv.setAttribute("aria-label", "Le tir en suspension, un jeu de handball. Le tireur prend trois appuis d'élan : appuyez et tenez (doigt, clic ou Espace) au troisième appui pour sauter. En l'air, visez en glissant le doigt ou la souris, ou avec les flèches, hors de l'ombre du mur de défenseurs et loin du gardien, puis relâchez. Trois tirs : relâché au sommet du saut, tir en force ; relâché à la redescente, quand la jauge repasse sous la zone lob, un lob par-dessus le gardien ; viseur posé au sol devant le but, un tir à rebond. Trois buts d'affilée donnent un jet de sept mètres : appuyez, visez, relâchez en moins de trois secondes.");
+      cv.setAttribute("aria-label", "Le tir en suspension, un jeu de handball. Le tireur prend trois appuis d'élan : appuyez et tenez (doigt, clic ou Espace) au troisième appui pour sauter. En l'air, visez en glissant le doigt ou la souris, ou avec les flèches, hors de l'ombre du mur de défenseurs et loin du gardien, puis relâchez. Trois tirs : relâché au sommet du saut, tir en force ; viseur glissé au-dessus de la barre, un lob par-dessus le gardien ; viseur posé au sol devant le but, un tir à rebond. Trois buts d'affilée donnent un jet de sept mètres : appuyez, visez, relâchez en moins de trois secondes.");
       const s = creerHandball(opt.graine || 1 + Math.floor(Math.random() * 2e9)), mm = q => typeof matchMedia === "function" && matchMedia(q).matches;
       const tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)");
       if (typeof opt.espion === "function") opt.espion(s);                                         // pour le banc d'essai seulement
@@ -7578,7 +7579,7 @@
           o.mains = [[-27, -112 + (gauche ? -8 : 8) * Math.sin(f * Math.PI)], [24, -158]]; o.balle = 1;
         } else if (ph === "air") {
           o.pieds = [[-9, -3], [15, -36]]; o.mains = [[-34, -150 - 16 * doux(s.tau / 0.15)], [24, -208]]; o.dx = 3; o.balle = 1; o.coudes = -0.2;
-          if (genreHB(s, s.az, s.p) === "rebond") { const c = s.ax >= J.x ? 1 : -1; o.mains = c > 0 ? [[-30, -176], [48, -148]] : [[-48, -148], [30, -176]]; o.balle = c > 0 ? 1 : 0; o.dx = 8 * c; o.coudes = 0.4; }   // bras bas, sur le côté
+          if (genreHB(s, s.az) === "rebond") { const c = s.ax >= J.x ? 1 : -1; o.mains = c > 0 ? [[-30, -176], [48, -148]] : [[-48, -148], [30, -176]]; o.balle = c > 0 ? 1 : 0; o.dx = 8 * c; o.coudes = 0.4; }   // bras bas, sur le côté
         }
         else if (ph === "sept") { o.pieds = [[-15, 0], [15, 0]]; o.mains = [[-10, -126], [10, -126]]; o.balle = 1; o.deux = true; }
         else if (ph === "arme") { o.pieds = [[-16, 0], [13, 0]]; o.mains = [[-28, -134], [24, -206]]; o.dx = 3; o.balle = 1; o.coudes = -0.2; }
@@ -7734,22 +7735,17 @@
           for (let i = 1; i <= 3; i++) { const x = lerp(X0, X1, k * i / 3); ctx.fillStyle = i === 3 ? N : C; ctx.fillRect(x - 1, YG - 5, 2, 10); }
           curseur(u, C);
         } else if (ph === "air" || ph === "arme" || ph === "sept") {
-          const genre = ph === "sept" ? "force" : genreHB(s, s.az, s.p), desc = ph !== "sept" && redescendHB(s);
+          const genre = ph === "sept" ? "force" : genreHB(s, s.az);
           if (ph === "sept") ligne(s.tp < RHB.siffle ? "Jet de 7 mètres : attendez le coup de sifflet" : tactile ? "Sifflé ! Touchez, visez, relâchez : 3 s" : "Sifflé ! Espace, flèches, relâchez : 3 s", Y);
           else if (genre === "rebond") ligne("Viseur au sol : tir à rebond · relâchez " + (ph === "air" ? "au sommet" : "jauge haute"), Y);
-          else if (genre === "lob") ligne("Relâchez : lob par-dessus le gardien", Y);
-          else if (desc) ligne("Elle redescend : sous LOB, le tir part en lob", C);
+          else if (genre === "lob") ligne("Viseur au-dessus de la barre : lob · relâchez quand vous voulez", Y);
           else ligne(tactile ? "Glissez pour viser · relâchez " + (ph === "air" ? "au sommet" : "jauge pleine") : "Flèches pour viser · relâchez " + (ph === "air" ? "au sommet" : "jauge pleine"), s.p > 0.85 ? Y : C);
           tube();
-          if (ph !== "sept") {                                                                      // la zone du lob, au bas de la jauge : vive quand elle redescend
-            const xl = lerp(X0, X1, RHB.lobP); ctx.fillStyle = desc && genre !== "rebond" ? "rgba(185,166,240,.55)" : "rgba(185,166,240,.16)"; ctx.beginPath(); ctx.roundRect(X0 + 1.5, YG - 4.5, xl - X0 - 1.5, 9, [4.5, 0, 0, 4.5]); ctx.fill();
-            ctx.fillStyle = "rgba(255,251,242,.6)"; ctx.fillRect(xl - 0.7, YG - 6, 1.4, 12);
-          }
-          plein(ph === "sept" ? 0 : s.p, genre === "lob" ? V : s.p > 0.85 ? Y : s.p > 0.5 ? G : B);
-          if (ph !== "sept") { texte(ctx, "LOB", lerp(X0, X1, RHB.lobP / 2), YG + 0.5, 7, genre === "lob" ? N : "rgba(255,251,242,.85)"); texte(ctx, "FORCE", lerp(X0, X1, 0.78), YG + 0.5, 7, s.p > 0.7 && genre !== "lob" ? N : "rgba(255,251,242,.75)"); }
+          plein(ph === "sept" ? 0 : genre === "lob" ? 1 : s.p, genre === "lob" ? V : s.p > 0.85 ? Y : s.p > 0.5 ? G : B);
+          if (ph !== "sept") texte(ctx, genre === "lob" ? "LOB" : "PUISSANCE", 180, YG + 0.5, 7, genre === "lob" || s.p > 0.5 ? N : "rgba(255,251,242,.85)");
         } else if (ph === "vol" || ph === "verdict") {
           const tir = r && r.tr;
-          if (r && r.type === "but") ligne((r.genre === "lob" ? "Lob · " : r.genre === "rebond" ? "Rebond · " : "") + "élan " + Math.round((s.type === "sept" ? 0.5 : s.q) * 100) + " % · puissance " + Math.round(r.p * 100) + " % · placement " + Math.round(r.coin * 100) + " %", Y);
+          if (r && r.type === "but") ligne((r.genre === "lob" ? "Lob · " : r.genre === "rebond" ? "Rebond · " : "") + "élan " + Math.round((s.type === "sept" ? 0.5 : s.q) * 100) + " % · " + (r.genre === "lob" ? "" : "puissance " + Math.round(r.p * 100) + " % · ") + "placement " + Math.round(r.coin * 100) + " %", Y);
           else if (ph === "verdict" && r) ligne(r.tr ? conseil(r) : VERDICTS[r.type][1]);
           else ligne("Le tir est parti…");
           tube(); if (tir) { plein(r.genre === "lob" ? 0.25 : r.p, r.genre === "lob" ? V : r.p > 0.85 ? Y : r.p > 0.5 ? G : B); texte(ctx, Math.round(r.v * 3.6) + " km/h", 180, YG + 0.5, 7.6, r.p > 0.5 && r.genre !== "lob" ? N : C); }
@@ -7780,7 +7776,7 @@
           if (i < 2) texte(ctx, "›", x + LT + GT / 2, YT + HT / 2, 16, "rgba(38,7,109,.5)");
         }
         // Les trois tirs : un pictogramme de la trajectoire, le nom, quand relâcher.
-        const YR = 346, TIRS = [["En force", "au sommet du saut", 0], ["Lob", "à la redescente", 1], ["Rebond", "viseur au sol", 2]];
+        const YR = 346, TIRS = [["En force", "au sommet du saut", 0], ["Lob", "viseur sur la barre", 1], ["Rebond", "viseur au sol", 2]];
         texte(ctx, "TROIS TIRS", 180, YR - 18, 8.6, O);
         TIRS.forEach(([t, st, j], i) => {
           const x = X0f + i * (LT + GT), cx = x + LT / 2;
@@ -7889,17 +7885,18 @@
           // Le viseur : la mire dans la cage (ou l'anneau posé au sol pour un rebond, avec le point d'arrivée), le début de la trajectoire en
           // pointillé, le cercle de puissance qui se referme au sommet du saut, et le nom du tir qui partirait.
           if (enVisee()) {
-            const genre = genreHB(s, s.az, s.p), w = issueHB(s, s.ax, s.az, s.p, genre), [x, y] = ecranVise(s.ax, s.az), fort = s.p > 0.85, coul = genre === "lob" ? V : genre === "rebond" ? G : fort ? Y : C;
+            const genre = genreHB(s, s.az), w = issueHB(s, s.ax, s.az, s.p, genre), [x, y] = ecranVise(s.ax, s.az), fort = s.p > 0.85, coul = genre === "lob" ? V : genre === "rebond" ? G : fort ? Y : C;
             ctx.strokeStyle = "rgba(255,251,242,.7)"; ctx.lineWidth = 1.6; ctx.setLineDash([2, 5]); ctx.beginPath();
             const fin = genre === "rebond" ? w.T : w.T * 0.45;
             for (let i = 0; i <= 18; i++) { const q = w.tr.pos(fin * i / 18), px = PX(q.x, q.y), py = PZ(q.y, Math.max(0, q.z)); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
             ctx.stroke(); ctx.setLineDash([]);
+            if (genre === "lob") { const xa = PX(w.xa, 0), ya = PZ(0, w.za); ctx.strokeStyle = "rgba(255,251,242,.9)"; ctx.lineWidth = 1.6; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(xa, ya, 7, 0, 6.3); ctx.stroke(); ctx.setLineDash([]); }   // où il retombera
             if (genre === "rebond") {
               const e = E(w.yb) / 100;
               for (const [l, c] of [[4.5, N], [2.2, coul]]) { ctx.strokeStyle = c; ctx.lineWidth = l; ctx.beginPath(); ctx.ellipse(x, y, 20 * e, 8 * e, 0, 0, 6.3); ctx.stroke(); }
               const xa = PX(w.xa, 0), ya = PZ(0, w.za); ctx.strokeStyle = "rgba(255,251,242,.9)"; ctx.lineWidth = 1.6; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(xa, ya, 7, 0, 6.3); ctx.stroke(); ctx.setLineDash([]);
             } else for (const [l, c] of [[5, N], [2.2, coul]]) { ctx.strokeStyle = c; ctx.lineWidth = l; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(x, y, 8, 0, 6.3); ctx.moveTo(x - 13, y); ctx.lineTo(x - 5, y); ctx.moveTo(x + 5, y); ctx.lineTo(x + 13, y); ctx.moveTo(x, y - 13); ctx.lineTo(x, y - 5); ctx.moveTo(x, y + 5); ctx.lineTo(x, y + 13); ctx.stroke(); }
-            const rr = 10 + 26 * (1 - (genre === "lob" ? 1 - s.p / RHB.lobP : s.p));
+            const rr = genre === "lob" ? 12 : 10 + 26 * (1 - s.p);
             ctx.strokeStyle = N; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.3); ctx.stroke();
             ctx.strokeStyle = genre === "lob" ? V : fort ? Y : s.p > 0.5 ? G : B; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.3); ctx.stroke();
             if (s.type !== "sept" || s.ta > 0.2) pastille(GENRES[genre], borne(x, 44, W - 44), Math.min(480, y + rr + 13), 8.4, coul, N);
@@ -7958,7 +7955,7 @@
       return () => { clearTimeout(minuterie); arret(); liberer(); retirer(); };
     };
     api.handball = handball;
-    Object.assign(api._coeur, { REGL_HANDBALL: RHB, HB: { PAS: HB_PAS, L: HB_L, HT: HB_HT }, creerHandball, pasHandball, appuiHB, relacheHB, issueHB, ombreHB, tirHB, murHB, gardienHB, genreHB, redescendHB, trajHB, mainHB, sommetHB, puissanceHB, vitesseHB, zoneHB, niveauHB, gainHB, noteHandball, brutHandball });
+    Object.assign(api._coeur, { REGL_HANDBALL: RHB, HB: { PAS: HB_PAS, L: HB_L, HT: HB_HT }, creerHandball, pasHandball, appuiHB, relacheHB, issueHB, ombreHB, tirHB, murHB, gardienHB, genreHB, arriveeLobHB, trajHB, mainHB, sommetHB, puissanceHB, vitesseHB, zoneHB, niveauHB, gainHB, noteHandball, brutHandball });
   }
   /* ----- Fin [handball] ----- */
 
