@@ -15,6 +15,7 @@ const fake = {
 const blobId = require.resolve('@vercel/blob', { paths: [repo] });
 require.cache[blobId] = { id: blobId, filename: blobId, loaded: true, exports: fake };
 const enigme = require(path.join(repo, 'api/enigme.js'));
+require(path.join(repo, 'api/enigme.js')).tentatives(2, 2); // banc écrit pour deux tentatives et deux essais libres (trois depuis le 10 décembre)
 const votes = require(path.join(repo, 'api/votes.js'));
 let simule = 0; enigme.maintenant = () => new Date(simule); votes.maintenant = () => new Date(simule);
 const le = iso => { simule = new Date(iso).getTime(); };

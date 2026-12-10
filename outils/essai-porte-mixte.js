@@ -47,6 +47,7 @@ const fake = {
 const blobId = require.resolve('@vercel/blob', { paths: [repo] });
 require.cache[blobId] = { id: blobId, filename: blobId, loaded: true, exports: fake };
 const enigme = require(path.join(repo, 'api/enigme.js'));
+require(path.join(repo, 'api/enigme.js')).tentatives(2, 2); // banc écrit pour deux tentatives et deux essais libres (trois depuis le 10 décembre)
 enigme.sansVerrou = true; // l'ordre des portes et le sapin ont leurs bancs ; ici, rétabli pour le contrôle de la prolongation
 let simule = 0; enigme.maintenant = () => new Date(simule);
 const le = iso => { simule = new Date(iso).getTime(); };

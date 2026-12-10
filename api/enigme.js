@@ -21,7 +21,9 @@ let DELAI = 5; // jours de classement après le jour de la porte (décision du 2
 const DELAI_ENQ = 2; // l'enquête des brigades garde son rythme : une énigme reste ouverte son jour et les deux suivants
 const GRACE = 4; // secondes tolérées après la fin du chrono d'une question, pour le trajet réseau
 let BAREME = 2; // coefficient des points des portes (décision du 30 novembre : doublés, 20 par porte, 40 pour la finale) ; les bancs écrits pour 10 points le règlent avec handler.bareme
-const NB_LIBRES = 2; // essais libres par joueur et par jeu d'adresse
+let NB_LIBRES = 3; // essais libres par joueur et par jeu d'adresse (demande du pharmacien, 10 décembre : trois, d'abord deux)
+let TENT = 3; // tentatives classées par jeu d'adresse (même demande : trois, d'abord deux) ; l'emporte sur le champ `essais` de la banque ; 0 : la banque décide
+const nbT = c => TENT || c.essais;
 const JEU_MARGE_DE = { halterophilie: 90 }; // l'haltérophilie arrête son chrono devant la fiche de chacune de ses trois manches (15 s au plus chacune)
 const JEU_MIN = 3, JEU_MARGE = 45; // une note de jeu n'est acceptée ni trop tôt ni trop longtemps après le départ
 // Score brut le plus haut qu'un jeu puisse rendre : au-delà, la note est refusée.
@@ -154,7 +156,7 @@ function rangs(q, joueurs, i) {
 const estQuiz = c => Boolean(c) && c.type === 'quiz';
 function elemFini(c, g, maintenant, fin) {
   if (estQuiz(c)) return Boolean(fin) || rangQuiz(c, g, maintenant) >= c.questions.length;
-  return Boolean(g && g.e && g.e.length >= c.essais);
+  return Boolean(g && g.e && g.e.length >= nbT(c));
 }
 function rangDuo(q, r, maintenant, fin) {
   const g = (r && r.g) || [];
@@ -742,7 +744,7 @@ function vue(q, etat, r, tout, maintenant, rg, pro) {
   const clos = etat === 'close' || tout;
   if (q.type === 'quiz') return vueQuiz(o, q, etat, r, clos, maintenant);
   if (q.type === 'duo') return vueDuo(o, q, etat, r, clos, rg, maintenant, pro && !tout);
-  Object.assign(o, { type: q.type, titre: q.titre, duree: q.duree, essais: q.type === 'jeu' ? q.essais : 1 });
+  Object.assign(o, { type: q.type, titre: q.titre, duree: q.duree, essais: q.type === 'jeu' ? nbT(q) : 1 });
   if (q.type === 'jeu') {
     Object.assign(o, { jeu: q.jeu, question: q.question, detail: q.detail, ill: q.ill });
     if (r) { o.scores = r.e.map(a => (a.s === undefined ? null : a.s)); o.meilleur = points(q, r); }
@@ -820,7 +822,7 @@ function vueDuo(o, q, etat, r, clos, rg, maintenant, pro) {
         delete x.essais; if (!r) delete x.pts;
         return x;
       }
-      const x = Object.assign({ type: 'jeu', jeu: c.jeu, titre: c.titre, duree: c.duree, essais: c.essais, question: c.question, detail: c.detail, ill: c.ill, explication: c.explication, source: c.source }, notes(i));
+      const x = Object.assign({ type: 'jeu', jeu: c.jeu, titre: c.titre, duree: c.duree, essais: nbT(c), question: c.question, detail: c.detail, ill: c.ill, explication: c.explication, source: c.source }, notes(i));
       const d = rg && rg.d[i];
       if (r && etat === 'close') { x.pts = d ? d.pts : 0; if (d) { x.rang = d.rang; x.sur = d.sur; } }
       return x;
@@ -836,7 +838,7 @@ function vueDuo(o, q, etat, r, clos, rg, maintenant, pro) {
     vueQuiz(o, c, etat, g[k], false, maintenant);
     return Object.assign(o, { titre: q.titre, etape: { i: k + 1, nb, quoi: 'quiz', titre: c.titre, avant } });
   }
-  Object.assign(o, { type: 'jeu', titre: q.titre, duree: c.duree, essais: c.essais, jeu: c.jeu, question: c.question, detail: c.detail, ill: c.ill },
+  Object.assign(o, { type: 'jeu', titre: q.titre, duree: c.duree, essais: nbT(c), jeu: c.jeu, question: c.question, detail: c.detail, ill: c.ill },
     notes(k), { duo: { i: k + 1, nb, titre: c.titre, avant } });
   if (mixte) o.etape = { i: k + 1, nb, quoi: 'jeu', titre: c.titre, avant };
   return o;
@@ -872,6 +874,7 @@ function etat(B, joueurs, cle, jour, maintenant) {
     prenom: j ? j.p : undefined,
     sapin: j && j.s ? Object.keys(j.s).map(Number) : [],
     libres: j && j.l2 ? j.l2 : {},
+    nbLibres: NB_LIBRES,
     profil: j && (j.a || j.b !== undefined) ? (B.groupe ? { a: j.a } : { a: j.a, b: j.b, d: j.d, g: j.g, n: j.n, e: j.e }) : undefined,
     nom: j ? j.l : undefined,
     fiche: { etat: ficheFermee(jour, maintenant) ? 'avenir' : 'ouvert', ouvre: dateDe(FICHE_JOUR), heure: FICHE_HEURE },
@@ -1274,7 +1277,7 @@ async function handler(req, res) {
         if (j.b === undefined && !G) j.b = tirer(joueurs); // inscrit sans passer par la fiche, ou d'avant les brigades
         if (q.type === 'jeu') {
           const r = j.r[q.n] || (j.r[q.n] = { e: [] });
-          if (r.e.length >= q.essais) return refus(409, 'essais');
+          if (r.e.length >= nbT(q)) return refus(409, 'essais');
           jeton = crypto.randomBytes(8).toString('hex');
           r.e.push({ d: maintenant, k: jeton });
         } else if (q.type === 'duo') {
@@ -1374,6 +1377,7 @@ async function handler(req, res) {
 handler.maintenant = () => new Date(); // remplaçable par le banc d'essai
 handler.bareme = n => { if (Number.isInteger(n) && n >= 1) BAREME = n; return BAREME; }; // les bancs écrits pour 10 points par porte le règlent ainsi
 handler.delai = n => { if (Number.isInteger(n) && n >= 0) { DELAI = n; FIN_MIN = 0; FIN_JEUX = 0; RETENUE = null; } return DELAI; }; // les bancs écrits pour J+2 le règlent ainsi (sans prolongation)
+handler.tentatives = (t, l) => { if (Number.isInteger(t) && t >= 0) TENT = t; if (Number.isInteger(l) && l >= 0) NB_LIBRES = l; return [TENT, NB_LIBRES]; }; // les bancs écrits pour deux tentatives et deux essais libres le règlent ainsi
 handler.finJeux = n => { if (Number.isInteger(n) && n >= 0) FIN_JEUX = n; return FIN_JEUX; }; // dernier jour des jeux d'adresse et des casse-tête ; 0 : pas de prolongation
 handler.retenue = r => { RETENUE = r && Number.isInteger(r.jour) && Number.isInteger(r.heure) ? { jour: r.jour, heure: r.heure } : null; return RETENUE; }; // pour les bancs
 handler.casse = { CASSE, solutionCasse }; // pour les bancs
