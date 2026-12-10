@@ -10018,8 +10018,8 @@
         const mur = s.phase === "nage" && dm < 4, zone = s.phase === "nage" && dm < RNA.zone, dansVert = s.phase === "nage" && !mur && u >= RNA.fen[0] && u <= RNA.fen[1];
         let t, coul = C, aide = tactile ? "gauche, droite · garder l'appui = respirer" : "← → (ou F J, ou clics gauche et droit) · maintenir = respirer";
         if (clos) { t = s.arrivee ? "Plaque touchée : chrono arrêté" : "Barrière horaire : course arrêtée"; coul = Y; }
-        else if (s.phase === "fiche") t = "Le chrono partira au bip";
-        else if (s.phase === "marques") { t = s.parti ? "BIP ! Plongez !" : s.faux >= RNA.fauxMax ? "Deux faux départs : départ d'office au bip" : s.faux ? "Faux départ : +" + RNA.faux * s.faux + " s. Attendez le bip…" : "À vos marques… attendez le bip"; coul = s.parti ? VERT : s.faux ? ROSE : Y; aide = tactile ? "au bip : touchez pour plonger · avant : faux départ" : "au bip : une touche ou un clic pour plonger · avant : faux départ"; }
+        else if (s.phase === "fiche") t = "Le chrono partira au feu vert";
+        else if (s.phase === "marques") { t = s.parti ? "Feux verts : plongez !" : s.faux >= RNA.fauxMax ? "Deux faux départs : départ d'office au bip" : s.faux ? "Faux départ : +" + RNA.faux * s.faux + " s. Attendez le vert…" : "Trois feux rouges… plongez au vert"; coul = s.parti ? VERT : s.faux ? ROSE : Y; aide = tactile ? "feux verts : touchez pour plonger · avant : faux départ" : "feux verts : une touche ou un clic pour plonger · avant : faux départ"; }
         else if (s.phase === "vol") { t = "Réaction : " + virgule(s.reac, 2) + " s"; coul = s.reac <= RNA.reacBonne ? "#8FF0C4" : C; }
         else if (s.phase === "coulee") { t = s.v > RNA.vReprise[1] ? "En coulée : attendez le vert pour reprendre" : "Reprenez la nage : un coup de bras !"; coul = s.v > RNA.vReprise[1] ? B : "#8FF0C4"; aide = "sous l'eau, l'eau freine moins : on file tant que ça glisse"; }
         else if (s.phase === "culbute") { t = s.cul.choc ? "Aïe, le mur ! Culbute oubliée" : s.cul.parfaite ? "Culbute parfaite : poussée franche" : s.cul.dm > RNA.ideal[1] ? "Culbute lancée trop loin : poussée molle" : "Culbute trop près : poussée à l'étroit"; coul = s.cul.choc ? ROSE : s.cul.parfaite ? "#8FF0C4" : Y; }
@@ -10060,12 +10060,12 @@
         texte(ctx, "4 LONGUEURS · 3 VIRAGES · BARRIÈRE À " + Math.round(duree) + " S", 196, 123, 8.6, Y); texte(ctx, "Le 100 mètres bain-marie", 196, 141, 15.5, C);
         texte(ctx, "Nagez en rythme, un bras après l'autre, gardez de l'air", 180, 176, 9.6, N); texte(ctx, "et soignez vos virages. Trois concurrents à battre !", 180, 189, 9.6, N);
         const doigtF = (x, y, appuye) => { trait(ctx, 2.2); ctx.fillStyle = appuye ? N : C; ctx.beginPath(); ctx.arc(x, y, 6.5, 0, 6.3); ctx.fill(); ctx.stroke(); };
-        const TITRES = ["Au bip", "Gauche, droite", "Garder l'appui", "Dans le vert"], SOUS = ["touchez : on plonge", "en rythme : dans le vert", "on respire : au 3e coup", "culbute au mur : et reprise"];
+        const TITRES = ["Au feu vert", "Gauche, droite", "Garder l'appui", "Dans le vert"], SOUS = ["touchez : on plonge", "en rythme : dans le vert", "on respire : au 3e coup", "culbute au mur : et reprise"];
         for (let i = 0; i < 4; i++) {
           const x = X0f + i * (LT + GT), cx = x + LT / 2, ph = calme ? 0.62 : (tv * 0.8) % 1;
           trait(ctx, 2); ctx.fillStyle = CARREAU; ctx.beginPath(); ctx.roundRect(x, YT, LT, HT, 10); ctx.fill(); ctx.stroke();
           ctx.fillStyle = N; ctx.beginPath(); ctx.arc(x + 4, YT + 4, 9, 0, 6.3); ctx.fill(); texte(ctx, String(i + 1), x + 4, YT + 4.5, 10, Y);
-          if (i === 0) { const vert = ph > 0.55; ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(cx - 21, YT + 14, 14, 34, 5); ctx.fill(); ctx.fillStyle = vert ? "#3A2A6E" : R; ctx.beginPath(); ctx.arc(cx - 14, YT + 23, 4.4, 0, 6.3); ctx.fill(); ctx.fillStyle = vert ? VERT : "#3A2A6E"; ctx.beginPath(); ctx.arc(cx - 14, YT + 38, 4.4, 0, 6.3); ctx.fill(); texte(ctx, vert ? "BIP" : "…", cx + 12, YT + 24, 10, vert ? G : "rgba(38,7,109,.5)"); doigtF(cx + 12, YT + 54, vert && ph < 0.8); }
+          if (i === 0) { const vert = ph > 0.55; ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(cx - 21, YT + 14, 14, 34, 5); ctx.fill(); ctx.fillStyle = vert ? "#3A2A6E" : R; ctx.beginPath(); ctx.arc(cx - 14, YT + 23, 4.4, 0, 6.3); ctx.fill(); ctx.fillStyle = vert ? VERT : "#3A2A6E"; ctx.beginPath(); ctx.arc(cx - 14, YT + 38, 4.4, 0, 6.3); ctx.fill(); texte(ctx, vert ? "VERT" : "…", cx + 12, YT + 24, 9, vert ? G : "rgba(38,7,109,.5)"); doigtF(cx + 12, YT + 54, vert && ph < 0.8); }
           else if (i === 1) { const g = ph < 0.5; for (let j = 0; j < 2; j++) { const on = (j === 0) === g; trait(ctx, 2); ctx.fillStyle = on ? Y : "rgba(38,7,109,.1)"; ctx.beginPath(); ctx.arc(cx - 15 + j * 30, YT + 28, 11, 0, 6.3); ctx.fill(); ctx.stroke(); texte(ctx, j ? "D" : "G", cx - 15 + j * 30, YT + 28.5, 10, N); } doigtF(cx + (g ? -15 : 15), YT + 56, (ph % 0.5) < 0.2); }
           else if (i === 2) { ctx.fillStyle = "rgba(236,119,57,.8)"; ctx.beginPath(); ctx.roundRect(x + 9, YT + 16, 52, 8, 4); ctx.fill(); ctx.fillStyle = VERT; ctx.beginPath(); ctx.roundRect(x + 9, YT + 16, 52 * (0.35 + 0.6 * ph), 8, 4); ctx.fill(); for (let j = 0; j < 3; j++) { ctx.fillStyle = B; trait(ctx, 1.4); ctx.beginPath(); ctx.arc(cx - 16 + j * 9, YT + 44 - j * 7 - ph * 4, 3 + j, 0, 6.3); ctx.fill(); ctx.stroke(); } doigtF(cx + 20, YT + 54, true); }
           else { ctx.fillStyle = EAU[2]; ctx.beginPath(); ctx.roundRect(x + 8, YT + 14, 46, 30, 4); ctx.fill(); ctx.fillStyle = CARREAU; trait(ctx, 1.6); ctx.beginPath(); ctx.rect(x + 52, YT + 10, 10, 38); ctx.fill(); ctx.stroke(); ctx.fillStyle = VERT; ctx.fillRect(x + 34, YT + 14, 10, 30); ctx.fillStyle = Y; trait(ctx, 1.4); ctx.beginPath(); ctx.arc(x + 12 + ph * 30, YT + 24, 4, 0, 6.3); ctx.fill(); ctx.stroke(); doigtF(cx + 2, YT + 58, ph > 0.7 && ph < 0.95); }
@@ -10073,7 +10073,7 @@
           const mots = SOUS[i].split(" : "); texte(ctx, mots[0], cx, YT + HT + 24, 7.2, "rgba(38,7,109,.78)"); texte(ctx, mots[1], cx, YT + HT + 33.5, 7.2, "rgba(38,7,109,.78)");
           if (i < 3) texte(ctx, "›", x + LT + GT / 2, YT + HT / 2, 16, "rgba(38,7,109,.5)");
         }
-        texte(ctx, "Réserve d'air vide : on boit la tasse. Avant le bip : faux départ.", 180, 338, 8.6, "rgba(38,7,109,.85)");
+        texte(ctx, "Réserve d'air vide : on boit la tasse. Avant le feu vert : faux départ.", 180, 338, 8.6, "rgba(38,7,109,.85)");
         texte(ctx, tactile ? "Moitié gauche de l'écran : bras gauche ; moitié droite : bras droit." : "Flèches gauche et droite (ou F et J, ou clics gauche et droit) ; maintenir pour respirer.", 180, 351, tactile ? 7.8 : 7.2, "rgba(38,7,109,.7)");
         const pret = s.tp >= RNA.ficheMin, vif = pret && (calme || Math.floor(tv * 2.4) % 2 === 0);
         ctx.fillStyle = pret ? (vif ? Y : "#F3E7A8") : "rgba(38,7,109,.12)"; trait(ctx, 2.4); ctx.beginPath(); ctx.roundRect(58, 366, 244, 30, 15); ctx.fill(); if (pret) ctx.stroke();
@@ -10115,7 +10115,24 @@
         for (let i = confs.length - 1; i >= 0; i--) { const q = confs[i]; q.t += dt; if (q.t > q.vie) { confs.splice(i, 1); continue; } q.vy += 60 * dt; q.x += (q.vx + Math.sin(q.t * 6 + q.a) * 22) * dt; q.y += q.vy * dt; ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.a + q.t * 7); ctx.globalAlpha = Math.min(1, (q.vie - q.t) * 3); ctx.fillStyle = q.c; ctx.beginPath(); ctx.roundRect(-4.5, -2, 9, 4, 2); ctx.fill(); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(0, -2, 4.5, 4, [0, 2, 2, 0]); ctx.fill(); ctx.restore(); }
         if (!clos) { const a = annonces[annonces.length - 1]; if (a && tv - a.n < 1.9) pastille(a.t, 180, 182, 9.6, a.fond, a.coul, calme ? 1 : 1 + Math.max(0, 0.16 - (tv - a.n)) * 1.8); }
         if (jalon && !clos && tv - jalon.t < 1.5) { const u = tv - jalon.t, k = calme ? 1 : 1 + Math.max(0, 0.28 - u) * 2.6, al = u > 1.1 ? 1 - (u - 1.1) / 0.4 : 1; ctx.save(); ctx.globalAlpha = al; ctx.translate(180, 222); ctx.scale(k, k); if (!calme) ctx.rotate(-0.05 + 0.03 * Math.sin(u * 12)); ctx.lineJoin = "round"; ctx.font = "800 30px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 7; ctx.strokeStyle = NUIT; ctx.strokeText("COMBO ×" + jalon.n, 0, 0); texte(ctx, "COMBO ×" + jalon.n, 0, 0, 30, Y); ctx.restore(); ctx.globalAlpha = al; pastille(jalon.txt, 180, 248, 11, N, Y, k); ctx.globalAlpha = 1; }
-        if (s.phase === "marques" && !clos) { if (s.parti) pastille("BIP !", 240, 204, 22, VERT, N, calme ? 1 : 1 + Math.max(0, 0.2 - (tv - bipT)) * 1.5); else pastille("À vos marques…", 240, 204, 13, "rgba(13,2,40,.82)", Y); }
+        // La rampe des feux de départ : trois feux rouges s'allument l'un après l'autre (toujours au même pas, bien avant le bip), restent
+        // allumés le temps de l'attente tirée au sort, puis passent au vert tous ensemble : c'est le bip. Un faux départ les fait clignoter.
+        if (s.phase === "marques" && !clos) {
+          const vert = s.parti, n = vert ? 3 : Math.min(3, Math.floor(s.tm / 0.3)), fauxT = s.faux && s.tm < 0.5, cx = 240, cy = 196, k = calme || !vert ? 1 : 1 + Math.max(0, 0.2 - (tv - bipT)) * 1.2;
+          ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k);
+          ctx.fillStyle = "rgba(13,2,40,.3)"; ctx.beginPath(); ctx.roundRect(-64, -21, 132, 50, 14); ctx.fill();
+          trait(ctx, 2.6); ctx.fillStyle = teinte("rampe", 0, cy - 26, 0, cy + 24, 0, "#3A1C8C", 1, N); ctx.beginPath(); ctx.roundRect(-66, -26, 132, 50, 14); ctx.fill(); ctx.strokeStyle = vert ? VERT : Y; ctx.stroke();
+          rond(ctx, -66, -26, 9, Y);
+          for (let i = 0; i < 3; i++) {
+            const x = -38 + i * 38, on = vert || i < n || (fauxT && (calme || Math.floor(tv * 10) % 2 === 0)), coul = vert ? VERT : fauxT ? O : R;
+            ctx.fillStyle = NUIT; ctx.beginPath(); ctx.arc(x, -1, 15.5, 0, 6.3); ctx.fill();
+            if (on) { const g = ctx.createRadialGradient(x, -1, 2, x, -1, 26); g.addColorStop(0, vert ? "rgba(95,224,168,.75)" : "rgba(216,64,43,.7)"); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, -1, 26, 0, 6.3); ctx.fill(); }
+            ctx.fillStyle = on ? coul : "#2A1A5E"; ctx.beginPath(); ctx.arc(x, -1, 12, 0, 6.3); ctx.fill();
+            ctx.fillStyle = on ? "rgba(255,255,255,.6)" : "rgba(255,255,255,.12)"; ctx.beginPath(); ctx.ellipse(x - 4, -6, 4.2, 2.6, -0.6, 0, 6.3); ctx.fill();
+          }
+          ctx.restore();
+          pastille(vert ? "PLONGEZ !" : fauxT ? "Faux départ !" : n < 3 ? "À vos marques…" : "Prêts… attendez le vert", cx, cy + 40, vert ? 15 : 10.5, vert ? VERT : fauxT ? R : "rgba(13,2,40,.85)", vert ? N : fauxT ? C : Y, k);
+        }
         entete(); bassin(); pupitre();
         if (s.phase === "fiche" && !clos) fiche();
         if (clos) { ctx.fillStyle = "rgba(38,7,109,.93)"; trait(ctx, 3); ctx.beginPath(); ctx.roundRect(36, 130, 288, 110, 18); ctx.fill(); ctx.strokeStyle = Y; ctx.stroke(); texte(ctx, s.arrivee ? "Arrivée ! " + rang(s.place) + " place" : "Barrière horaire", 180, 152, 15, C); texte(ctx, s.arrivee ? temps(s.tA) : Math.floor(distNa(s)) + " m sur " + NA_TOTAL, 180, 184, 34, Y); texte(ctx, Math.round(100 * s.parfaits / Math.max(1, s.coups)) + " % de coups parfaits · " + brutNatation(s) + " pts · " + noteNatation(s) + "/10", 180, 220, 12, C); }
