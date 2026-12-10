@@ -292,7 +292,7 @@ mask:conic-gradient(from 0deg,#000 20deg 76deg,rgba(0,0,0,.45) 92deg,#000 104deg
     portrait(i); outils(i);
   };
   qui.addEventListener("click", () => { try { window.PharmacoAcces.oublier(); } catch (e) {} location.reload(); });
-  window.addEventListener("pharmaco-joueur", joueur); [800, 3000].forEach(t => setTimeout(joueur, t));
+  window.addEventListener("pharmaco-joueur", () => { joueur(); repere(); }); [800, 3000].forEach(t => setTimeout(() => { joueur(); repere(); }, t));
   // Lucioles derrière le sapin : vingt points lumineux qui tombent en clignotant (douze sur téléphone, aucun en mouvement réduit).
   const arbre = q("#avent .adv-body > #avTree");
   if (arbre) {
@@ -305,7 +305,9 @@ mask:conic-gradient(from 0deg,#000 20deg 76deg,rgba(0,0,0,.45) 92deg,#000 104deg
 
   const page = () => (location.hash === "#sapin" ? "sapin" : location.hash === "#vote" ? "vote" : location.hash === "#pharmacomeeple" ? "pharmacomeeple" : location.hash === "#enquete" ? "enquete" : location.hash === "#pharmacogames" || location.hash === "#enigme" ? "pharmacogames" : "catalogue");
   function repere() {
-    const ici = page();
+    let ici = page();
+    // Sans joueur connecté, à l'arrivée sur l'accueil, aucune pièce n'est entourée (demande du pharmacien, 10 décembre).
+    if (ici === "catalogue") { let i = null; try { i = window.PharmacoAcces && window.PharmacoAcces.identite(); } catch (e) {} if (!i) ici = ""; }
     liens.forEach(a => { if (a.dataset.page === ici) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   }
   // Le bouton du catalogue ramène aux fiches, pas seulement en haut de page.
