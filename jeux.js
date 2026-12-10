@@ -9491,8 +9491,14 @@
       const avant = STYLES_GARDE.map(k => el.style[k]), non = e => e.preventDefault();
       STYLES_GARDE.forEach(k => { el.style[k] = "none"; });
       GARDES.forEach(t => el.addEventListener(t, non, true));
+      // Sur iPhone et iPad, un doigt tenu sur le jeu (la croix des pastilles, par exemple) ouvrait la bulle « Copier » du système :
+      // le toucher posé sur le dessin du jeu est donc retenu dès son départ (demande du pharmacien, 10 décembre). Les gestes du jeu
+      // passent par les évènements de pointeur, qui continuent d'arriver ; les boutons posés ailleurs gardent leur clic.
+      const tact = e => { if (e.cancelable && e.target && e.target.classList && e.target.classList.contains("pj-cv")) e.preventDefault(); };
+      const TACT_G = ["touchstart", "touchend"], OPT_G = { capture: true, passive: false };
+      TACT_G.forEach(t => el.addEventListener(t, tact, OPT_G));
       let rendu = false;
-      return () => { if (rendu) return; rendu = true; GARDES.forEach(t => el.removeEventListener(t, non, true)); STYLES_GARDE.forEach((k, i) => { el.style[k] = avant[i]; }); };
+      return () => { if (rendu) return; rendu = true; TACT_G.forEach(t => el.removeEventListener(t, tact, OPT_G)); GARDES.forEach(t => el.removeEventListener(t, non, true)); STYLES_GARDE.forEach((k, i) => { el.style[k] = avant[i]; }); };
     };
     for (const nom of Object.keys(api)) {
       const jeu = api[nom];
