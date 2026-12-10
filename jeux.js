@@ -9628,6 +9628,7 @@
       let clos = false, minuterie = 0, tv = 0, vuJ = 0, comboT = -9, gesteA = null, coupT = -9, coupQ = null, bipT = -9, flashT = -9, flashC = "", joie = -9, XR = 124, xv = 0, prof = 0, ang = 0, vuBulle = 0, masque = 0;
       const tenus = {}, sourisC = {}, cotes = new Map();
       const confs = [], annonces = [], bulles = [], gouttes = [], flottants = [];
+      const etoiles = [], ondes = [], petales = [], debris = []; let jalon = null, foule = -9;
       const confettis = n => { const T = [Y, O, P, V, B, G, C]; for (let i = 0; i < n && confs.length < 110; i++) confs.push({ x: 20 + Math.random() * 320, y: HAUT + 10 - Math.random() * 40, vx: (Math.random() - 0.5) * 30, vy: 70 + Math.random() * 80, t: 0, vie: 1.6 + Math.random() * 0.8, a: Math.random() * 6.3, c: T[i % 7] }); };
       const annoncer = (t, fond, coul) => { annonces.push({ t, fond, coul, n: tv }); if (annonces.length > 3) annonces.shift(); };
       const eclabousser = (x, y, n, force) => { if (calme) return; for (let i = 0; i < n && gouttes.length < 70; i++) gouttes.push({ x: x + (Math.random() - 0.5) * 10, y, vx: (Math.random() - 0.5) * 70 * force, vy: -(30 + Math.random() * 80) * force, t: 0, r: 1 + Math.random() * 1.8 }); };
@@ -9635,6 +9636,24 @@
       /* Le repère : le bassin est vu de profil à travers une vitre ; la surface fuit vers le fond de la halle. */
       const sensJ = () => s.L % 2 ? -1 : 1, wxDe = (L, d) => L % 2 ? LB - d : d;
       const ex = wx => XR + (wx - xv) * S, fx = (wx, f) => 180 + (ex(wx) - 180) * f, fy = f => YL + (YS - YL) * (f - FL) / (1 - FL);
+      const gy = f => YS + (YF - YS) * f;                                                          // le fond du bassin, sous le plan f
+      // Les paliers du combo : la pastille change de couleur, le nageur prend un halo, puis un sillage d'étincelles, puis le liseré d'or.
+      const JALONS = [5, 10, 20, 30, 40], COMBOS = [[O, C], [O, C], [R, C], [V, C], [Y, N], [Y, N]], palier = n => JALONS.filter(j => n >= j).length;
+      // Un flacon de verre serti (décor) et un meeple de la tribune, qui saute aux beaux gestes.
+      const flacon = (x, y, h, coul) => {
+        const l = h * 0.46; ctx.fillStyle = "rgba(13,2,40,.18)"; ctx.beginPath(); ctx.ellipse(x + 2, y, l * 0.62, 2.2, 0, 0, 6.3); ctx.fill();
+        trait(ctx, 1.4); ctx.fillStyle = "rgba(255,255,255,.78)"; ctx.beginPath(); ctx.roundRect(x - l / 2, y - h * 0.74, l, h * 0.74, [l * 0.28, l * 0.28, 2.5, 2.5]); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = coul; ctx.beginPath(); ctx.roundRect(x - l / 2 + 1.2, y - h * 0.46, l - 2.4, h * 0.46 - 1.2, [0, 0, 2, 2]); ctx.fill();
+        ctx.fillStyle = C; ctx.strokeStyle = "rgba(38,7,109,.5)"; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.rect(x - l / 2 + 1.6, y - h * 0.4, l - 3.2, h * 0.22); ctx.fill(); ctx.stroke(); ctx.fillStyle = N; ctx.fillRect(x - l / 2 + 3, y - h * 0.34, l - 6, 1.2); ctx.fillRect(x - l / 2 + 3, y - h * 0.28, (l - 6) * 0.6, 1.2);
+        trait(ctx, 1.4); ctx.fillStyle = "#C9CBD6"; ctx.beginPath(); ctx.roundRect(x - l * 0.3, y - h * 0.9, l * 0.6, h * 0.18, 1.5); ctx.fill(); ctx.stroke(); ctx.fillStyle = coul; ctx.beginPath(); ctx.roundRect(x - l * 0.34, y - h, l * 0.68, h * 0.11, 1.5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fillRect(x - l / 2 + 2.2, y - h * 0.7, 1.6, h * 0.6);
+      };
+      const meeple = (x, y, h, coul, k) => {
+        const saut = calme ? 0 : Math.max(0, 1 - (tv - foule) / 0.7) * Math.abs(Math.sin((tv - foule) * 10 + k)) * 5 + Math.abs(Math.sin(tv * 2 + k * 1.7)) * 0.8;
+        ctx.save(); ctx.translate(x, y - saut); ctx.scale(h, h); ctx.lineJoin = "round"; ctx.strokeStyle = N; ctx.lineWidth = 0.13; ctx.fillStyle = coul;
+        ctx.beginPath(); ctx.moveTo(-0.14, -0.62); ctx.lineTo(-0.5, -0.52); ctx.lineTo(-0.52, -0.34); ctx.lineTo(-0.22, -0.36); ctx.lineTo(-0.42, 0); ctx.lineTo(-0.12, 0); ctx.lineTo(0, -0.2); ctx.lineTo(0.12, 0); ctx.lineTo(0.42, 0); ctx.lineTo(0.22, -0.36); ctx.lineTo(0.52, -0.34); ctx.lineTo(0.5, -0.52); ctx.lineTo(0.14, -0.62); ctx.closePath(); ctx.stroke(); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, -0.78, 0.21, 0, 6.3); ctx.stroke(); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.arc(-0.07, -0.85, 0.07, 0, 6.3); ctx.fill(); ctx.restore();
+      };
       /* Les commandes : un toucher par coup de bras, à gauche ou à droite ; garder l'appui, c'est respirer. */
       const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * NA_H]; };
       const appuyer = c => {
@@ -9724,6 +9743,7 @@
         ctx.save(); ctx.translate(x, y); if (haute) ctx.rotate(-0.5);
         trait(ctx, 1.6); ctx.fillStyle = PEAU; ctx.beginPath(); ctx.arc(0, 0, 6.6, 0, 6.3); ctx.fill(); ctx.stroke();
         ctx.fillStyle = BONNET; ctx.beginPath(); ctx.arc(0, 0, 6.6, haute ? 2.2 : 1.7, haute ? 5.6 : 5.3); ctx.closePath(); ctx.fill(); ctx.stroke();
+        rond(ctx, haute ? -3.4 : -2.9, haute ? -1.2 : -2.2, 3, N);
         ctx.fillStyle = N; ctx.beginPath(); ctx.ellipse(haute ? 3.6 : 3.2, haute ? -0.6 : 2.4, 2.4, 1.7, haute ? 0.2 : 0.7, 0, 6.3); ctx.fill(); ctx.fillStyle = B; ctx.beginPath(); ctx.arc(haute ? 4 : 3.5, haute ? -0.8 : 2.6, 0.9, 0, 6.3); ctx.fill();
         if (haute || joieT) { ctx.fillStyle = "#7A2E3A"; ctx.beginPath(); ctx.ellipse(5, 3.2, 1.4, joieT ? 1 : 1.7, 0.3, 0, 6.3); ctx.fill(); }
         ctx.restore();
@@ -9833,7 +9853,7 @@
         ctx.strokeStyle = "rgba(122,99,201,.3)"; ctx.lineWidth = 0.8; ctx.beginPath(); for (let k = 1; k < 12; k++) { const x = X1 + cote * k * 12; ctx.moveTo(x, YS - 9); ctx.lineTo(x, BAS); } for (let y = YS + 3; y < BAS; y += 12) { ctx.moveTo(x0, y); ctx.lineTo(x0 + l, y); } ctx.stroke();
         trait(ctx, 2.4); ctx.beginPath(); ctx.moveTo(cote < 0 ? -4 : W + 4, YS - 9); ctx.lineTo(X1, YS - 9); ctx.lineTo(X1, YF); ctx.stroke();
         ctx.fillStyle = Y; trait(ctx, 1.4); ctx.beginPath(); ctx.roundRect(X1 - (cote < 0 ? 0 : 3.5), YS - 7, 3.5, 34, 1.5); ctx.fill(); ctx.stroke();
-        if (cote < 0) { const xb = ex(-0.55); trait(ctx, 2); ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(xb - 12, YS - 24, 24, 15, 3); ctx.fill(); ctx.stroke(); ctx.fillStyle = Y; ctx.beginPath(); ctx.moveTo(xb - 15, YS - 24); ctx.lineTo(xb + 15, YS - 27); ctx.lineTo(xb + 15, YS - 23); ctx.lineTo(xb - 15, YS - 20); ctx.closePath(); ctx.fill(); ctx.stroke(); texte(ctx, "4", xb, YS - 15.5, 9, Y);
+        if (cote < 0) { const xb = ex(-0.55); trait(ctx, 2); ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(xb - 12, YS - 24, 24, 15, 3); ctx.fill(); ctx.stroke(); ctx.fillStyle = Y; ctx.beginPath(); ctx.moveTo(xb - 15, YS - 24); ctx.lineTo(xb + 15, YS - 27); ctx.lineTo(xb + 15, YS - 23); ctx.lineTo(xb - 15, YS - 20); ctx.closePath(); ctx.fill(); ctx.stroke(); rond(ctx, xb - 5, YS - 16.5, 5.2, Y); texte(ctx, "4", xb + 6, YS - 15.5, 8, Y);
           // Le feu du départ : rouge en attendant, vert au bip.
           const vert = s.parti; trait(ctx, 1.6); ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(xb - 30, YS - 46, 9, 37, 3); ctx.fill(); ctx.fillStyle = vert ? "#3A2A6E" : R; ctx.beginPath(); ctx.arc(xb - 25.5, YS - 39, 3, 0, 6.3); ctx.fill(); ctx.fillStyle = vert ? VERT : "#3A2A6E"; ctx.beginPath(); ctx.arc(xb - 25.5, YS - 29, 3, 0, 6.3); ctx.fill(); }
       };
@@ -9850,27 +9870,58 @@
         ctx.save(); ctx.beginPath(); ctx.rect(0, HAUT, W, BAS - HAUT); ctx.clip();
         // La halle, au loin.
         { const d = ((xv * S * FL * 0.8) % LF + LF) % LF; ctx.drawImage(HALLE, -d, HAUT, LF, HH); if (d > LF - W) ctx.drawImage(HALLE, LF - d, HAUT, LF, HH); }
+        // Sur la plage du fond : les flacons géants de l'unité et la tribune des meeples.
+        for (let wx = -3.5; wx < LB + 5; wx += 5) { const x = fx(wx, FL - 0.02); if (x > -20 && x < W + 20) flacon(x, YL - 4, 30, [V, O, G, P, Y, B][Math.abs(Math.round(wx / 5)) % 6]); }
+        for (let k = 0; k < 30; k++) { const wx = -2 + k * 1 + (k % 5 === 0 ? 0.4 : 0), x = fx(wx, FL - 0.02); if (k % 5 === 4 || x < -10 || x > W + 10) continue; meeple(x, YL - 4 - (k % 2) * 3, 13 + (k % 3), [O, G, P, Y, R, V, C][k % 7], k); }
         // La surface : l'eau qui fuit vers le fond, les lignes de fond devinées, les lignes d'eau.
         ctx.fillStyle = teinte("surf", 0, YL, 0, YS, 0, EAU[0], 1, EAU[1]); ctx.fillRect(0, YL, W, YS - YL);
+        { const d = disque(), cx = fx(LB / 2, 0.81), cy = fy(0.81); if (d && cx > -110 && cx < W + 110) { ctx.save(); ctx.globalAlpha = 0.2; ctx.translate(cx, cy); ctx.scale(1, 0.4); ctx.drawImage(d, -86, -86, 172, 172); ctx.restore(); } }
+        ctx.fillStyle = "rgba(255,255,255,.1)"; { const dd = ((xv * S * FL * 0.8) % LF + LF) % LF; for (let i = 0; i < 8; i++) { const x = 80 + i * 180 - dd; if (x < -60 || x > W + 60) continue; ctx.beginPath(); ctx.moveTo(x - 30, YL); ctx.lineTo(x + 30, YL); ctx.lineTo(x + 50 + (x - 180) * 0.2, YS); ctx.lineTo(x - 50 + (x - 180) * 0.2, YS); ctx.fill(); } }
+        ctx.fillStyle = teinte("lustre", 0, YL, 0, YL + 30, 0, "rgba(255,255,255,.4)", 1, "rgba(255,255,255,0)"); ctx.fillRect(0, YL, W, 30);
+        ctx.fillStyle = teinte("bord", 0, YS - 16, 0, YS, 0, "rgba(28,58,134,0)", 1, "rgba(28,58,134,.22)"); ctx.fillRect(0, YS - 16, W, 16);
         COULOIRS.forEach(f => { const a = fx(2, f), b = fx(LB - 2, f), y = fy(f); ctx.fillStyle = "rgba(28,58,134,.28)"; ctx.fillRect(a, y - 1.6 * f, b - a, 3.2 * f); ctx.fillRect(a - 1.5 * f, y - 7 * f, 3 * f, 14 * f); ctx.fillRect(b - 1.5 * f, y - 7 * f, 3 * f, 14 * f); });
         if (!calme) { ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 1; ctx.beginPath(); for (let i = 0; i < 16; i++) { const f = FL + 0.02 + ((i * 0.618) % 1) * (1 - FL - 0.04), wx = ((i * 7.3 + Math.sin(tv * 0.6 + i) * 0.6) % 40) - 6, x = fx(wx, f), y = fy(f); ctx.moveTo(x - 7 * f, y); ctx.quadraticCurveTo(x, y - 2.4 * f, x + 7 * f, y); } ctx.stroke(); }
         mur(0, -1); mur(LB, 1);
         for (const f of CORDES) {
           const y = fy(f), a = Math.max(0, Math.ceil((xv + (-20 - XR) / S / f) * 2) / 2), b = Math.min(LB, xv + (W + 20 - XR) / S / f + 10);
           ctx.strokeStyle = "rgba(28,58,134,.35)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(fx(0, f), y + 2.2 * f); ctx.lineTo(fx(LB, f), y + 2.2 * f); ctx.stroke();
-          for (let wx = a; wx <= b; wx += 0.5) { const x = fx(wx, f); if (x < -6 || x > W + 6) continue; ctx.fillStyle = wx < 5 || wx > LB - 5 ? R : Math.abs(wx - LB / 2) < 0.3 ? Y : (wx * 2) % 2 ? C : "#3B62C9"; ctx.beginPath(); ctx.arc(x, y, 2.5 * f, 0, 6.3); ctx.fill(); }
+          // Les flotteurs : des gélules à deux couleurs, qui dansent un peu.
+          for (let wx = a; wx <= b; wx += 0.5) { const x = fx(wx, f); if (x < -6 || x > W + 6) continue; const r = 2.3 * f, l = 4.3 * f, yy = y + (calme ? 0 : Math.sin(tv * 2 + wx * 1.7) * 0.5 * f); ctx.fillStyle = "rgba(13,2,40,.16)"; ctx.beginPath(); ctx.ellipse(x, y + r + 0.8, l, r * 0.45, 0, 0, 6.3); ctx.fill(); ctx.fillStyle = wx < 5 || wx > LB - 5 ? R : Math.abs(wx - LB / 2) < 0.3 ? Y : (wx * 2) % 2 ? O : "#3B62C9"; ctx.beginPath(); ctx.roundRect(x - l, yy - r, l, r * 2, [r, 0, 0, r]); ctx.fill(); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(x, yy - r, l, r * 2, [0, r, r, 0]); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fillRect(x - l * 0.6, yy - r * 0.6, l * 1.2, r * 0.36); }
         }
         for (let i = 2; i >= 0; i--) rival(i);
         fanions(5); fanions(LB - 5);
         // Derrière la vitre : l'eau en épaisseur, les rais de lumière, le fond carrelé et sa ligne noire.
         ctx.fillStyle = teinte("fond", 0, YS, 0, YF, 0, EAU[2], 0.55, EAU[3], 1, EAU[4]); ctx.fillRect(0, YS, W, YF - YS);
-        ctx.fillStyle = "rgba(255,255,255,.07)"; for (let i = 0; i < 6; i++) { const x = (((i * 83 - xv * S * 0.6 + (calme ? 0 : tv * 5)) % 480) + 480) % 480 - 60, l = 16 + (i % 3) * 9; ctx.beginPath(); ctx.moveTo(x, YS); ctx.lineTo(x + l, YS); ctx.lineTo(x + l - 46, YF); ctx.lineTo(x - 56, YF); ctx.fill(); }
-        ctx.strokeStyle = "rgba(255,255,255,.07)"; ctx.lineWidth = 1; ctx.beginPath(); for (let wx = Math.max(0, Math.ceil(xv - XR / S / FL - 6)); wx <= LB && fx(wx, FL) < W + 2; wx++) { ctx.moveTo(fx(wx, FL), YS); ctx.lineTo(fx(wx, FL), YF - 22); } for (let y = YS + 16; y < YF - 22; y += 16) { ctx.moveTo(0, y); ctx.lineTo(W, y); } ctx.stroke();
-        ctx.fillStyle = "rgba(13,2,40,.2)"; ctx.fillRect(0, YF - 22, W, 22);
-        if (s.phase !== "fiche" && s.phase !== "marques" && s.phase !== "vol") { ctx.fillStyle = "rgba(13,2,40,.22)"; ctx.beginPath(); ctx.ellipse(ex(xv) - sensJ() * 26, YF - 3, 30, 3.2, 0, 0, 6.3); ctx.fill(); }
-        ctx.fillStyle = "#D8CFF2"; ctx.fillRect(0, YF, W, BAS - YF); ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(0, YF, W, 2);
+        { // Le volume du bassin en perspective : la paroi d'en face, les deux murs, le fond carrelé qui vient vers la vitre.
+          const xa = fx(0, FL), xb = fx(LB, FL), yb = gy(FL), x0 = ex(0), x1 = ex(LB), d = disque();
+          ctx.fillStyle = teinte("paroi", 0, YS, 0, yb, 0, "#58A6DC", 1, "#2F68B8"); ctx.fillRect(xa, YS, xb - xa, yb - YS);
+          ctx.strokeStyle = "rgba(255,255,255,.13)"; ctx.lineWidth = 0.8; ctx.beginPath(); for (let wx = 0; wx <= LB; wx++) { const x = fx(wx, FL); if (x < -2 || x > W + 2) continue; ctx.moveTo(x, YS); ctx.lineTo(x, yb); } for (let y = YS + 11; y < yb; y += 11) { ctx.moveTo(Math.max(0, xa), y); ctx.lineTo(Math.min(W, xb), y); } ctx.stroke();
+          // La frise de gélules en mosaïque et le logo de l'unité, sur la paroi d'en face.
+          for (let wx = 0.5; wx < LB; wx++) { const x = fx(wx, FL); if (x < -12 || x > W + 12 || Math.abs(wx - LB / 2) < 1) continue; const l = 5.5, k = Math.floor(wx); ctx.globalAlpha = 0.62; ctx.fillStyle = [Y, O, P, V, G][k % 5]; ctx.beginPath(); ctx.roundRect(x - l, yb - 11, l, 5, [2.5, 0, 0, 2.5]); ctx.fill(); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(x, yb - 11, l, 5, [0, 2.5, 2.5, 0]); ctx.fill(); ctx.globalAlpha = 1; }
+          if (d) { const x = fx(LB / 2, FL); if (x > -30 && x < W + 30) { ctx.globalAlpha = 0.72; ctx.drawImage(d, x - 21, YS + 9, 42, 42); ctx.globalAlpha = 1; ctx.strokeStyle = "rgba(255,251,242,.5)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, YS + 30, 22.5, 0, 6.3); ctx.stroke(); } }
+          ctx.fillStyle = "rgba(47,104,184,.3)"; ctx.fillRect(xa, YS, xb - xa, yb - YS);
+          for (const [wx, X, xf] of [[0, x0, xa], [LB, x1, xb]]) { if (Math.min(X, xf) > W || Math.max(X, xf) < 0) continue;
+            ctx.fillStyle = teinte("mur" + wx, xf, 0, X, 0, 0, "#2B5FAE", 1, "#4C93D2"); ctx.beginPath(); ctx.moveTo(xf, YS); ctx.lineTo(X, YS); ctx.lineTo(X, YF); ctx.lineTo(xf, yb); ctx.fill();
+            ctx.strokeStyle = "rgba(255,255,255,.14)"; ctx.lineWidth = 0.8; ctx.beginPath(); for (const f of [0.715, 0.81, 0.905]) { ctx.moveTo(fx(wx, f), YS); ctx.lineTo(fx(wx, f), gy(f)); } ctx.stroke();
+            ctx.strokeStyle = "#17224F"; ctx.lineCap = "butt"; for (const f of COULOIRS) { const cx = fx(wx, f), cy = YS + (gy(f) - YS) * 0.5; ctx.lineWidth = 2.2 * f; ctx.beginPath(); ctx.moveTo(cx, cy - 9 * f); ctx.lineTo(cx, cy + 9 * f); ctx.stroke(); } }
+          // Le fond : carrelage fuyant, logo géant au centre, lignes noires des quatre couloirs et leurs T.
+          ctx.save(); ctx.beginPath(); ctx.moveTo(xa, yb); ctx.lineTo(xb, yb); ctx.lineTo(x1, YF); ctx.lineTo(x0, YF); ctx.closePath(); ctx.clip();
+          ctx.fillStyle = teinte("sol", 0, yb, 0, YF, 0, "#3A7EC6", 1, "#7CC4EC"); ctx.fillRect(0, yb, W, YF - yb);
+          ctx.strokeStyle = "rgba(255,255,255,.2)"; ctx.lineWidth = 0.8; ctx.beginPath(); for (let wx = 0; wx <= LB; wx++) { ctx.moveTo(fx(wx, FL), yb); ctx.lineTo(ex(wx), YF); } for (const f of [0.715, 0.81, 0.905]) { ctx.moveTo(0, gy(f)); ctx.lineTo(W, gy(f)); } ctx.stroke();
+          if (d) { const x = fx(LB / 2, 0.81); if (x > -110 && x < W + 110) { ctx.save(); ctx.globalAlpha = 0.6; ctx.translate(x, gy(0.81)); ctx.scale(1, 0.2); ctx.drawImage(d, -92, -92, 184, 184); ctx.restore(); } }
+          ctx.fillStyle = "#17224F"; for (const f of COULOIRS) { const e = 0.011; ctx.beginPath(); ctx.moveTo(fx(2, f - e), gy(f - e)); ctx.lineTo(fx(LB - 2, f - e), gy(f - e)); ctx.lineTo(fx(LB - 2, f + e), gy(f + e)); ctx.lineTo(fx(2, f + e), gy(f + e)); ctx.fill(); for (const wx of [2, LB - 2]) { ctx.beginPath(); ctx.moveTo(fx(wx - 0.14, f - 0.034), gy(f - 0.034)); ctx.lineTo(fx(wx + 0.14, f - 0.034), gy(f - 0.034)); ctx.lineTo(fx(wx + 0.14, f + 0.034), gy(f + 0.034)); ctx.lineTo(fx(wx - 0.14, f + 0.034), gy(f + 0.034)); ctx.fill(); } }
+          // Les reflets de lumière qui dansent sur le fond, puis les ombres portées des nageurs.
+          ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = "rgba(255,255,255,.11)"; for (let i = 0; i < 18; i++) { const f = FL + 0.03 + ((i * 0.618) % 1) * (1 - FL - 0.05), wx = (i * 1.47 + (calme ? 0 : Math.sin(tv * 0.9 + i * 1.3) * 0.5)) % LB, x = fx(wx, f); if (x < -30 || x > W + 30) continue; ctx.beginPath(); ctx.ellipse(x, gy(f), (18 + (i % 4) * 6) * f * (calme ? 1 : 1 + 0.25 * Math.sin(tv * 1.7 + i)), 2.2 * f, 0, 0, 6.3); ctx.fill(); } ctx.globalCompositeOperation = "source-over";
+          ctx.fillStyle = "rgba(13,2,40,.24)"; if (s.parti) for (let i = 0; i < 3; i++) { const q = rivalNa(i, s.tc), f = COULOIRS[2 - i]; ctx.beginPath(); ctx.ellipse(fx(wxDe(q.L, Math.max(q.d, 1.2)), f) - (q.L % 2 ? -1 : 1) * 16 * f, gy(f), 24 * f, 2.6 * f, 0, 0, 6.3); ctx.fill(); }
+          if (s.phase !== "fiche" && s.phase !== "marques" && s.phase !== "vol") { ctx.beginPath(); ctx.ellipse(ex(xv) - sensJ() * 32, gy(0.9525), 36, 3.2, 0, 0, 6.3); ctx.fill(); }
+          ctx.restore();
+          ctx.strokeStyle = "rgba(13,2,40,.35)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(Math.max(0, xa), yb); ctx.lineTo(Math.min(W, xb), yb); ctx.stroke();
+        }
+        { const p = palier(s.combo); ctx.fillStyle = p >= 3 && !clos && !calme ? "rgba(255,236,150,.1)" : "rgba(255,255,255,.07)"; for (let i = 0; i < 6; i++) { const x = (((i * 83 - xv * S * 0.6 + (calme ? 0 : tv * 5)) % 480) + 480) % 480 - 60, l = 16 + (i % 3) * 9; ctx.beginPath(); ctx.moveTo(x, YS); ctx.lineTo(x + l, YS); ctx.lineTo(x + l - 46, YF); ctx.lineTo(x - 56, YF); ctx.fill(); } }
+        // Le socle de la vitre : carrelage, repères de distance, plaque du bain-marie.
+        ctx.fillStyle = teinte("socle", 0, YF, 0, BAS, 0, "#E4DCF7", 1, "#C9BEEA"); ctx.fillRect(0, YF, W, BAS - YF); ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fillRect(0, YF, W, 2);
         ctx.strokeStyle = "rgba(122,99,201,.35)"; ctx.lineWidth = 0.8; ctx.beginPath(); for (let wx = Math.ceil((xv - XR / S) * 2) / 2; ex(wx) < W + 2; wx += 0.5) { ctx.moveTo(ex(wx), YF + 2); ctx.lineTo(ex(wx), BAS); } ctx.moveTo(0, YF + 17); ctx.lineTo(W, YF + 17); ctx.stroke();
-        ctx.fillStyle = "#17224F"; ctx.fillRect(ex(2), YF - 4, (LB - 4) * S, 4); ctx.fillRect(ex(2) - 2, YF - 11, 5, 11); ctx.fillRect(ex(LB - 2) - 3, YF - 11, 5, 11);
+        { const x = ex(LB / 2); if (x > -70 && x < W + 70) { trait(ctx, 1.4); ctx.fillStyle = Y; ctx.beginPath(); ctx.roundRect(x - 58, YF + 7, 116, 20, 4); ctx.fill(); ctx.stroke(); rond(ctx, x - 46, YF + 17, 7, N); texte(ctx, "BAIN-MARIE · 37 °C", x + 8, YF + 17.5, 8, N); } }
         for (let m = 5; m < LB; m += 5) { const x = ex(m); if (x > -30 && x < W + 30) pastille(m + " m", x, YF + 17, 8, "rgba(38,7,109,.82)", C); }
         // La zone du mur qui vient : la bande où lancer la culbute (ou la touche), en vert, et l'entrée de la zone.
         if (!clos && (s.phase === "nage" || s.phase === "coulee") && LB - s.d < 9) {
@@ -9881,14 +9932,28 @@
         }
         tranche(0, -1); tranche(LB, 1);
         // Le nageur, puis l'eau devant lui, la ligne de flottaison, les bulles et les gouttes.
+        // Le halo du nageur en combo, puis le nageur.
+        { const p = palier(s.combo); if (p > 0 && !calme && !clos && s.phase !== "fiche" && s.phase !== "marques") { const X = ex(xv) - sensJ() * 34, Yc = YS + prof + 2, b = 1 + 0.08 * Math.sin(tv * 9), g = ctx.createRadialGradient(X, Yc, 4, X, Yc, 74 * b); g.addColorStop(0, "rgba(" + (p >= 4 ? "236,119,57" : "236,213,103") + "," + (0.16 + 0.07 * p) + ")"); g.addColorStop(1, "rgba(236,213,103,0)"); ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.translate(X, Yc); ctx.scale(1, 0.4); ctx.translate(-X, -Yc); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X, Yc, 74 * b, 0, 6.3); ctx.fill(); ctx.restore();
+          if (p >= 2) { ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1.4; ctx.lineCap = "round"; ctx.beginPath(); for (let i = 0; i < 5; i++) { const yy = Yc - 8 + i * 6 + ((i * 7) % 5), xx = X - sensJ() * (50 + ((tv * 240 + i * 47) % 70)); ctx.moveTo(xx, yy); ctx.lineTo(xx - sensJ() * (10 + 4 * p), yy); } ctx.stroke(); } } }
         nageur();
         ctx.beginPath(); ctx.moveTo(0, YF); ctx.lineTo(0, YS); for (let x = 0; x <= W; x += 8) ctx.lineTo(x, YS + onde(x + xv * S)); ctx.lineTo(W, YF); ctx.closePath(); ctx.fillStyle = "rgba(63,143,208,.17)"; ctx.fill();
-        ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 2; ctx.beginPath(); for (let x = 0; x <= W; x += 8) { const y = YS + onde(x + xv * S); if (x) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke();
+        { const p = palier(s.combo); ctx.strokeStyle = p >= 2 && !clos ? "rgba(255,240,170,.95)" : "rgba(255,255,255,.9)"; ctx.lineWidth = p >= 2 && !clos ? 2.6 : 2; } ctx.beginPath(); for (let x = 0; x <= W; x += 8) { const y = YS + onde(x + xv * S); if (x) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.fillRect(0, YS + 2, W, 3);
         { const xa = Math.max(0, ex(0)), xb = Math.min(W, ex(LB)); if (xa > 0) { ctx.fillStyle = CARREAU; ctx.fillRect(0, YS - 3, xa - 1, 8); } if (xb < W) { ctx.fillStyle = CARREAU; ctx.fillRect(xb + 1, YS - 3, W - xb, 8); } }
         for (let i = bulles.length - 1; i >= 0; i--) { const q = bulles[i]; q.t += dt; q.y -= q.vy * dt; q.x += Math.sin(q.t * 9 + q.ph) * 8 * dt; if (q.y < YS + 2 || q.t > 2.5) { bulles.splice(i, 1); continue; } ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 0.9; ctx.fillStyle = "rgba(255,255,255,.22)"; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.3); ctx.fill(); ctx.stroke(); }
         for (let i = gouttes.length - 1; i >= 0; i--) { const q = gouttes[i]; q.t += dt; q.vy += 300 * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.y > YS + 2 || q.t > 1) { gouttes.splice(i, 1); continue; } ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.3); ctx.fill(); }
         // Le reflet de la vitre et son montant du bas.
+        ctx.globalCompositeOperation = "lighter";
+        for (let i = etoiles.length - 1; i >= 0; i--) { const q = etoiles[i]; q.t += dt; if (q.t > q.vie) { etoiles.splice(i, 1); continue; } q.x += q.vx * dt; q.y += q.vy * dt; const u = 1 - q.t / q.vie, r = q.r * (0.5 + u); ctx.globalAlpha = u; ctx.fillStyle = q.c; ctx.beginPath(); for (let k = 0; k < 8; k++) { const a = q.a + q.t * 3 + k * 0.7854, d = k % 2 ? r * 0.38 : r * 1.5; ctx.lineTo(q.x + Math.cos(a) * d, q.y + Math.sin(a) * d); } ctx.fill(); }
+        for (let i = ondes.length - 1; i >= 0; i--) { const q = ondes[i], u = (tv - q.t) / 0.6; if (u < 0) continue; if (u > 1) { ondes.splice(i, 1); continue; } ctx.globalAlpha = 1; ctx.strokeStyle = "rgba(" + q.c + "," + 0.75 * (1 - u) + ")"; ctx.lineWidth = 4 * (1 - u) + 1; ctx.beginPath(); ctx.ellipse(q.x, q.y, q.r * doux(u), q.r * doux(u) * 0.42, 0, 0, 6.3); ctx.stroke(); }
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+        for (let i = petales.length - 1; i >= 0; i--) { const q = petales[i]; q.t += dt; if (q.t > 1.2) { petales.splice(i, 1); continue; } q.vy += 260 * dt; q.x += q.vx * dt; q.y += q.vy * dt; ctx.save(); ctx.globalAlpha = Math.min(1, (1.2 - q.t) * 3); ctx.translate(q.x, q.y); ctx.rotate(q.w * q.t); rond(ctx, 0, 0, q.r, Y); ctx.restore(); }
+        // La vitre : son reflet, ses bords dans l'ombre, et le liseré d'or des grands combos.
         if (!calme) { ctx.fillStyle = "rgba(255,255,255,.05)"; ctx.beginPath(); ctx.moveTo(40, YS + 4); ctx.lineTo(86, YS + 4); ctx.lineTo(30, YF); ctx.lineTo(-16, YF); ctx.fill(); }
+        ctx.fillStyle = teinte("ombreG", 0, 0, 22, 0, 0, "rgba(13,2,40,.3)", 1, "rgba(13,2,40,0)"); ctx.fillRect(0, YS, 22, BAS - YS); ctx.fillStyle = teinte("ombreD", W - 22, 0, W, 0, 0, "rgba(13,2,40,0)", 1, "rgba(13,2,40,.3)"); ctx.fillRect(W - 22, YS, 22, BAS - YS);
+        ctx.fillStyle = teinte("ombreH", 0, HAUT, 0, HAUT + 12, 0, "rgba(13,2,40,.35)", 1, "rgba(13,2,40,0)"); ctx.fillRect(0, HAUT, W, 12);
+        { const p = palier(s.combo); if (p >= 3 && !clos) { const b = calme ? 0.6 : 0.5 + 0.5 * Math.sin(tv * 6); ctx.strokeStyle = "rgba(" + (p >= 4 ? "236,119,57" : "236,213,103") + "," + (0.35 + 0.4 * b) + ")"; ctx.lineWidth = 5 + 2 * b; ctx.strokeRect(1.5, HAUT + 1.5, W - 3, BAS - HAUT - 3); } }
+        for (let i = debris.length - 1; i >= 0; i--) { const q = debris[i]; q.t += dt; if (q.t > 0.9) { debris.splice(i, 1); continue; } q.vy += 420 * dt; q.x += q.vx * dt; q.y += q.vy * dt; ctx.save(); ctx.globalAlpha = 1 - q.t / 0.9; ctx.translate(q.x, q.y); ctx.rotate(q.a + q.t * 8); ctx.fillStyle = q.c; ctx.fillRect(-q.l / 2, -2, q.l, 4); ctx.restore(); }
         if (tv - flashT < 0.45) { ctx.fillStyle = "rgba(" + flashC + "," + 0.34 * (1 - (tv - flashT) / 0.45) + ")"; ctx.fillRect(0, HAUT, W, BAS - HAUT); }
         ctx.restore();
       }
@@ -9907,9 +9972,12 @@
         const n = s.phase === "nage" ? Math.min(3, s.depuisResp) : 0;
         for (let i = 0; i < 3; i++) { ctx.fillStyle = i < n ? (n >= 3 ? Y : C) : "rgba(255,251,242,.22)"; ctx.beginPath(); ctx.arc(gx + 5 + i * 13, y + 52, i === 2 && n >= 3 && !calme ? 4.4 + Math.sin(tv * 10) : 4, 0, 6.3); ctx.fill(); }
         texte(ctx, n >= 3 ? "gardez l'appui : air !" : "3e coup : on respire", gx + 44, y + 52.5, 7, n >= 3 ? Y : "rgba(255,251,242,.7)", "left");
-        if (s.combo > 0) { const kC = calme ? 1 : 1 + Math.max(0, 0.22 - (tv - comboT)) * 1.6;
-          ctx.save(); ctx.translate(304, 114); ctx.scale(kC, kC); ctx.fillStyle = O; trait(ctx, 2); ctx.beginPath(); ctx.roundRect(-50, -12, 100, 24, 12); ctx.fill(); ctx.strokeStyle = C; ctx.stroke();
-          texte(ctx, "COMBO ×" + s.combo, 0, -2, 11.5, C); ctx.fillStyle = "rgba(38,7,109,.35)"; ctx.beginPath(); ctx.roundRect(-38, 6.5, 76, 2.6, 1.3); ctx.fill(); ctx.fillStyle = s.comboT < 3 ? Y : C; ctx.beginPath(); ctx.roundRect(-38, 6.5, Math.max(1.5, 76 * s.comboT / RNA.comboDelai), 2.6, 1.3); ctx.fill(); ctx.restore(); }
+        if (s.combo > 0) { const p = palier(s.combo), kC = (1 + 0.05 * p) * (calme ? 1 : 1 + Math.max(0, 0.22 - (tv - comboT)) * 1.6), [fond, coul] = COMBOS[p];
+          ctx.save(); ctx.translate(300, 114); ctx.scale(kC, kC);
+          if (p >= 2 && !calme) { for (let i = 0; i < 4 + p; i++) { const a = tv * (1.4 + 0.2 * p) + i * 6.283 / (4 + p); ctx.fillStyle = i % 2 ? Y : C; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(Math.cos(a) * 56, Math.sin(a) * 17, 2 + (i % 3) * 0.6, 0, 6.3); ctx.fill(); } ctx.globalAlpha = 1; }
+          ctx.fillStyle = fond; trait(ctx, 2); ctx.beginPath(); ctx.roundRect(-50, -12, 100, 24, 12); ctx.fill(); ctx.strokeStyle = p >= 4 ? N : C; ctx.stroke();
+          ctx.fillStyle = "rgba(255,255,255,.22)"; ctx.beginPath(); ctx.roundRect(-44, -9.5, 88, 6, 3); ctx.fill();
+          texte(ctx, "COMBO ×" + s.combo, 0, -2, 11.5, coul); ctx.fillStyle = "rgba(38,7,109,.35)"; ctx.beginPath(); ctx.roundRect(-38, 6.5, 76, 2.6, 1.3); ctx.fill(); ctx.fillStyle = s.comboT < 3 ? (p >= 4 ? R : Y) : coul; ctx.beginPath(); ctx.roundRect(-38, 6.5, Math.max(1.5, 76 * s.comboT / RNA.comboDelai), 2.6, 1.3); ctx.fill(); ctx.restore(); }
         if (gesteA && tv - gesteA.n < 1.4 && !clos) pastille(gesteA.t, 262, 137, 9, gesteA.ok ? "rgba(255,251,242,.96)" : "rgba(13,2,40,.85)", gesteA.ok ? N : ROSE, calme ? 1 : 1 + Math.max(0, 0.14 - (tv - gesteA.n)) * 1.5);
       }
       /* Le bandeau : le chrono de course, les quatre longueurs, la barrière horaire. */
@@ -10020,8 +10088,10 @@
         { const cible = s.phase === "coulee" ? (s.sousT < 0.25 ? 30 : 34 * borne((s.v - 1.35) / 1.1, 0.25, 1)) : s.phase === "culbute" && !s.cul.choc ? 20 : 0; ang = borne((cible - prof) * 0.035, -0.4, 0.4); prof += (cible - prof) * Math.min(1, dt * (s.phase === "coulee" && s.sousT < 0.25 ? 14 : 5)); if (s.phase === "vol") prof = 14; }
         // Les évènements de la course.
         for (; vuJ < s.journal.length; vuJ++) { const e = s.journal[vuJ];
-          if (e.type === "geste") { vib(e.n % 5 === 0 ? "bravo" : "coup"); comboT = tv; gesteA = { t: e.nom + " +" + e.pts, n: tv, ok: true }; flottants.push({ t: "+" + e.pts, x: ex(xv) + sensJ() * 4, y: YS - 26, n: tv, c: Y }); }
-          else if (e.type === "faute") gesteA = { t: (e.n > 1 ? "Combo perdu : " : "") + e.nom, n: tv, ok: false };
+          if (e.type === "geste") { vib(e.n % 5 === 0 ? "bravo" : "coup"); comboT = tv; gesteA = { t: e.nom + " +" + e.pts, n: tv, ok: true }; const p = palier(e.n), Xs = ex(xv) + sensJ() * 4; flottants.push({ t: "+" + e.pts, x: Xs, y: YS - 26, n: tv, c: COMBOS[p][1] === C ? Y : COMBOS[p][1], px: 15 + 2 * p }); foule = tv;
+            if (!calme) ondes.push({ x: Xs - sensJ() * 24, y: YS + prof, t: tv, r: 24 + 6 * p, c: "255,251,242" });
+            const k = JALONS.indexOf(e.n); if (k >= 0) { jalon = { n: e.n, t: tv, txt: ["Bien dosé !", "Lot conforme !", "Scellé !", "Libéré !", "Bain-marie en ébullition !"][k] }; if (!calme) { ondes.push({ x: Xs - sensJ() * 24, y: YS + prof, t: tv, r: 120, c: "236,213,103" }, { x: Xs - sensJ() * 24, y: YS + prof, t: tv + 0.12, r: 170, c: "236,119,57" }); confettis(24 + 10 * k); for (let i = 0; i < 5 + k; i++) { const a = -0.4 - Math.random() * 2.3; petales.push({ x: Xs - sensJ() * 20, y: YS - 4, vx: Math.cos(a) * (70 + Math.random() * 90), vy: Math.sin(a) * (90 + Math.random() * 90), t: 0, r: 5 + Math.random() * 4, w: (Math.random() - 0.5) * 9 }); } } } }
+          else if (e.type === "faute") { gesteA = { t: (e.n > 1 ? "Combo perdu : " : "") + e.nom, n: tv, ok: false }; if (e.n >= 5 && !calme) { const coul = COMBOS[palier(e.n)][0]; for (let i = 0; i < 16; i++) debris.push({ x: 262 + Math.random() * 84, y: 104 + Math.random() * 20, vx: (Math.random() - 0.5) * 120, vy: -40 - Math.random() * 80, t: 0, a: Math.random() * 6.3, c: i % 3 ? coul : "#7A6E9E", l: 5 + Math.random() * 8 }); } }
           else if (e.type === "bip") { bipT = tv; flashT = tv; flashC = "95,224,168"; vib("coup"); }
           else if (e.type === "plongeon") annoncer(e.office ? "Départ d'office" : "Réaction " + virgule(e.r, 2) + " s", e.office ? R : N, e.office ? C : Y);
           else if (e.type === "reprise") { if (e.tard) annoncer("Remontée tardive", "rgba(13,2,40,.85)", B); }
@@ -10035,13 +10105,16 @@
         if (s.phase === "tasse" && !calme && Math.random() < dt * 14) eclabousser(ex(xv) - sensJ() * 6, YS, 2, 1);
         if (s.phase === "vol" && s.minuteur < 0.12 && s.minuteur > 0.12 - dt * 1.5) eclabousser(ex(xv), YS, 16, 1.5);
         ctx.fillStyle = NUIT; ctx.fillRect(0, 0, W, NA_H);
+        { const p = palier(s.combo), sj = sensJ(), Xs = ex(xv);
+          if (p > 0 && !calme && !clos && (s.phase === "nage" || s.phase === "coulee") && Math.random() < dt * (6 + 9 * p) && etoiles.length < 90) etoiles.push({ x: Xs - sj * (18 + Math.random() * 70), y: YS + prof + (Math.random() - 0.4) * 14, vx: -sj * (10 + Math.random() * 30), vy: -6 - Math.random() * 22, t: 0, vie: 0.5 + Math.random() * 0.5, r: 1.6 + Math.random() * (1.2 + p * 0.5), c: [Y, C, O, P, V][Math.floor(Math.random() * (2 + p))], a: Math.random() * 6.3 }); }
         scene(dt);
         // Les bulles de la coulée et du souffle.
         { const n = Math.floor(tv * (s.phase === "coulee" ? 9 : 2.5)); if (n !== vuBulle) { vuBulle = n; if (s.phase === "coulee" || s.phase === "culbute" || (s.phase === "nage" && !s.tete)) buller(bouche[0], Math.max(YS + 5, bouche[1]), 1); } }
         if (!clos && s.phase !== "fiche") instruments();
-        for (let i = flottants.length - 1; i >= 0; i--) { const q = flottants[i], u = (tv - q.n) / 0.9; if (u > 1) { flottants.splice(i, 1); continue; } ctx.globalAlpha = 1 - u * u; ctx.lineWidth = 3; ctx.strokeStyle = NUIT; ctx.font = "800 15px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.strokeText(q.t, q.x, q.y - u * 30); texte(ctx, q.t, q.x, q.y - u * 30, 15, q.c); ctx.globalAlpha = 1; }
+        for (let i = flottants.length - 1; i >= 0; i--) { const q = flottants[i], u = (tv - q.n) / 0.9; if (u > 1) { flottants.splice(i, 1); continue; } ctx.globalAlpha = 1 - u * u; ctx.lineWidth = 3; ctx.strokeStyle = NUIT; ctx.font = "800 " + (q.px || 15) + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.strokeText(q.t, q.x, q.y - u * 30); texte(ctx, q.t, q.x, q.y - u * 30, q.px || 15, q.c); ctx.globalAlpha = 1; }
         for (let i = confs.length - 1; i >= 0; i--) { const q = confs[i]; q.t += dt; if (q.t > q.vie) { confs.splice(i, 1); continue; } q.vy += 60 * dt; q.x += (q.vx + Math.sin(q.t * 6 + q.a) * 22) * dt; q.y += q.vy * dt; ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.a + q.t * 7); ctx.globalAlpha = Math.min(1, (q.vie - q.t) * 3); ctx.fillStyle = q.c; ctx.beginPath(); ctx.roundRect(-4.5, -2, 9, 4, 2); ctx.fill(); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(0, -2, 4.5, 4, [0, 2, 2, 0]); ctx.fill(); ctx.restore(); }
         if (!clos) { const a = annonces[annonces.length - 1]; if (a && tv - a.n < 1.9) pastille(a.t, 180, 182, 9.6, a.fond, a.coul, calme ? 1 : 1 + Math.max(0, 0.16 - (tv - a.n)) * 1.8); }
+        if (jalon && !clos && tv - jalon.t < 1.5) { const u = tv - jalon.t, k = calme ? 1 : 1 + Math.max(0, 0.28 - u) * 2.6, al = u > 1.1 ? 1 - (u - 1.1) / 0.4 : 1; ctx.save(); ctx.globalAlpha = al; ctx.translate(180, 222); ctx.scale(k, k); if (!calme) ctx.rotate(-0.05 + 0.03 * Math.sin(u * 12)); ctx.lineJoin = "round"; ctx.font = "800 30px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 7; ctx.strokeStyle = NUIT; ctx.strokeText("COMBO ×" + jalon.n, 0, 0); texte(ctx, "COMBO ×" + jalon.n, 0, 0, 30, Y); ctx.restore(); ctx.globalAlpha = al; pastille(jalon.txt, 180, 248, 11, N, Y, k); ctx.globalAlpha = 1; }
         if (s.phase === "marques" && !clos) { if (s.parti) pastille("BIP !", 240, 204, 22, VERT, N, calme ? 1 : 1 + Math.max(0, 0.2 - (tv - bipT)) * 1.5); else pastille("À vos marques…", 240, 204, 13, "rgba(13,2,40,.82)", Y); }
         entete(); bassin(); pupitre();
         if (s.phase === "fiche" && !clos) fiche();
