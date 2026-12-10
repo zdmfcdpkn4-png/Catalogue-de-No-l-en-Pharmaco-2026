@@ -144,11 +144,21 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
 .pl .pl-pod .gd{position:relative;z-index:2;width:84px;height:84px;filter:drop-shadow(0 9px 5px rgba(38,7,109,.5))}.pl .pl-pod .s1 .gd{width:104px;height:104px}
 .pl-pod li:last-child .gd{top:11px}
 .pl-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:6px}
-.pl-tuile{display:grid;justify-items:center;align-content:start;gap:2px;min-width:0;padding:8px 4px;border:2.5px solid var(--line);border-radius:14px;background:#fff;color:var(--on-surface);font:inherit;cursor:pointer;box-shadow:0 6px 10px -6px rgba(38,7,109,.35)}
-.pl-tuile[aria-pressed="true"]{background:var(--mu);box-shadow:3px 3px 0 var(--shadow)}
-.pl-tuile small{font:600 .64rem var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
-.pl-tuile b{max-width:100%;font-weight:800;font-size:.84rem;line-height:1.1;overflow-wrap:anywhere;text-align:center}.pl-tuile i{font:600 .72rem var(--mono);font-style:normal}
-.pl .pl-tuile .pl-av,.pl .pl-tuile .pl-emb{width:40px;height:40px}
+.pl-tuile{--ep:#ECD567;--ept:#26076D;display:grid;grid-template-rows:auto auto 1fr auto;justify-items:center;align-content:start;gap:4px;min-width:0;padding:0 4px 9px;overflow:hidden;border:2.5px solid var(--line);border-radius:14px;background:linear-gradient(#fff,#FBF6FF);color:var(--on-surface);font:inherit;cursor:pointer;box-shadow:0 6px 10px -6px rgba(38,7,109,.35);transition:transform .12s}
+.pl-tuile.t-q{--ep:#E5B4D9}.pl-tuile.t-j{--ep:#EC7739}.pl-tuile.t-e{--ep:#26076D;--ept:#fff}
+@media(hover:hover){.pl-tuile:hover{transform:translateY(-2px)}}
+.pl-tuile[aria-pressed="true"]{background:linear-gradient(#FFF6C9,var(--mu));box-shadow:3px 3px 0 var(--shadow)}
+.pl-tuile small{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:calc(100% + 8px);min-height:30px;margin:0 -4px 3px;padding:4px 4px;border-bottom:2.5px solid var(--line);background:var(--ep);color:var(--ept);font:700 .64rem/1.15 var(--mono);letter-spacing:.04em;text-transform:uppercase;text-align:center}
+.pl-tuile b{align-self:center;max-width:100%;font-weight:800;font-size:.84rem;line-height:1.1;overflow-wrap:anywhere;text-align:center}
+.pl-tuile i{padding:2px 9px;border-radius:999px;background:var(--line);color:#fff;font:700 .7rem var(--mono);font-style:normal;white-space:nowrap}
+.pl-tuile.vide i{background:none;color:var(--muted)}
+.pl-tv{position:relative;display:flex;justify-content:center;align-items:center;min-height:50px}
+.pl .pl-tuile .pl-av,.pl .pl-tuile .pl-emb{width:48px;height:48px;filter:drop-shadow(0 4px 3px rgba(38,7,109,.3))}
+.pl .pl-tuile .pl-tv.ex .pl-av,.pl .pl-tuile .pl-tv.ex .pl-emb{width:38px;height:38px;margin:0 -5px}
+.pl-tv em{font:700 .7rem var(--mono);font-style:normal;margin-left:8px}
+.pl-tv .pl-t1{position:absolute;right:-9px;bottom:-2px;display:grid;place-items:center;width:19px;height:19px;margin:0;border:2px solid var(--line);border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFF6C2,#F2C232 60%,#C8900E);color:#26076D;font-size:.62rem}
+.pl-tn{max-width:100%;font-size:.66rem;line-height:1.15;color:var(--muted);text-align:center;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){.pl-tuile{transition:none}}
 .pl-leg{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0 0;font:600 .68rem var(--mono);text-transform:uppercase;color:var(--muted)}
 .pl-leg span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:50%;background:var(--c);border:1.5px solid var(--line)}
 .pl-list{display:grid;gap:8px;margin:8px 0 0;padding:0;list-style:none}
@@ -345,12 +355,14 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
       });
       at(t, finir);
     }
-    // Une fois par joueur et par appareil à chaque nouveau classement : la trace retient le nombre de portes closes.
+    // Une fois par joueur et par appareil chaque jour, à la première ouverture du palmarès (demande du pharmacien, 10 décembre),
+    // et à chaque nouveau classement : la trace retient le nombre de portes closes et le jour du serveur.
+    const sigCer = () => (D.groupe ? "g" : "p") + (D.portes || []).filter(p => p.etat === "close").length + "j" + (D.jour || 0);
     const cleCer = () => { try { return window.PharmacoAcces && window.PharmacoAcces.cle ? window.PharmacoAcces.cle("pm-ceremonie") : "pm-ceremonie"; } catch (e) { return "pm-ceremonie"; } };
     function auto() {
       if (!D || !W || cer) return;
       if (autoPrix()) return; // la remise des prix passe avant la cérémonie du jour
-      const clos = (D.portes || []).filter(p => p.etat === "close").length, P = phases(), sig = (D.groupe ? "g" : "p") + clos;
+      const clos = (D.portes || []).filter(p => p.etat === "close").length, P = phases(), sig = sigCer();
       if (!clos || !P.length) return;
       try { if (localStorage.getItem(cleCer()) === sig) return; localStorage.setItem(cleCer(), sig); } catch (e) { /* appareil sans mémoire : on joue quand même */ }
       jouer(P);
@@ -478,15 +490,19 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
       let vus = "";
       try { vus = localStorage.getItem(CLE_PRIX()) || ""; } catch (e) { /* appareil sans mémoire */ }
       if (vus.split(",").includes(k)) return false;
-      try { localStorage.setItem(CLE_PRIX(), (vus ? vus + "," : "") + k); localStorage.setItem(cleCer(), (D.groupe ? "g" : "p") + (D.portes || []).filter(p => p.etat === "close").length); } catch (e) { /* on joue quand même */ }
+      try { localStorage.setItem(CLE_PRIX(), (vus ? vus + "," : "") + k); localStorage.setItem(cleCer(), sigCer()); } catch (e) { /* on joue quand même */ }
       jouerPrix(k);
       return true;
     }
 
     const tuiles = (k, V, sujet, nom) => '<div class="pl-stats" role="group" aria-label="Statistiques par épreuve">' + EPREUVES.map(([e, t]) => {
       const S = classer(V.liste, V[e]), p = S.length && S[0].v > 0 ? S[0] : null, pairs = p ? S.filter(s => s.r === 1).length : 0;
-      return '<button type="button" class="pl-tuile" data-sec="' + k + '" data-e="' + e + '" aria-pressed="' + (vue[k] === e) + '"><small>' + t + "</small>"
-        + (p ? (pairs > 1 ? "<b>" + pairs + " à égalité</b>" : sujet(p.x) + "<b>" + h(nom(p.x)) + "</b>") + "<i>" + pts(p.v) + "</i>" : "<b>·</b><i>à venir</i>") + "</button>";
+      // À égalité, les visuels de tous les premiers sont montrés côte à côte (quatre au plus, « +n » au-delà), leurs noms dessous.
+      const T = pairs > 1 ? S.filter(s => s.r === 1) : [];
+      return '<button type="button" class="pl-tuile t-' + e + (p ? "" : " vide") + '" data-sec="' + k + '" data-e="' + e + '" aria-pressed="' + (vue[k] === e) + '"><small>' + t + "</small>"
+        + (p ? (pairs > 1
+          ? '<span class="pl-tv ex">' + T.slice(0, pairs > 4 ? 3 : 4).map(s => sujet(s.x)).join("") + (pairs > 4 ? '<em>+' + (pairs - 3) + "</em>" : "") + "</span><b>" + pairs + ' à égalité</b><span class="pl-tn">' + T.slice(0, 4).map(s => h(nom(s.x))).join(" · ") + (pairs > 4 ? " …" : "") + "</span>"
+          : '<span class="pl-tv">' + sujet(p.x) + '<em class="pl-t1" aria-hidden="true">1</em></span><b>' + h(nom(p.x)) + "</b>") + "<i>" + pts(p.v) + "</i>" : '<span class="pl-tv"></span><b>·</b><i>à venir</i>') + "</button>";
     }).join("") + "</div>";
 
     function rendre() {

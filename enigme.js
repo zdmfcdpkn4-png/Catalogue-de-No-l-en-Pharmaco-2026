@@ -391,6 +391,7 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
 @media (max-width:520px){#egJbar{gap:5px;flex-wrap:nowrap}#egJbar .go{font-size:12px;padding:8px 7px;white-space:nowrap;min-width:0;flex:0 1 auto}}
 @media (max-width:350px){#egJbar{gap:4px}#egJbar .go{font-size:10.5px;padding:7px 5px}}
 html.eg-plein,html.eg-plein body{overflow:hidden}
+html.eg-plein,html.eg-plein body,html.eg-plein .eg-jbar,html.eg-plein .eg-jbar *,html.eg-plein .eg-ill.jeu,html.eg-plein .eg-ill.jeu *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html.eg-plein .eg-jbar{position:fixed;top:0;left:0;right:0;z-index:2147483001;justify-content:center;margin:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;background:#26076D}
 html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width:100%;margin:6px auto 0;box-shadow:0 0 0 100vmax #FFFBF2}
 /* Ordinateur (fenêtre d'au moins 1000 px, souris) : pendant une partie ou une question au chrono, la porte prend toute la
@@ -1415,6 +1416,9 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
     Promise.resolve(fsPris).then(sortir, sortir);
   }
   const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  // Partie en plein écran : ni sélection, ni menu contextuel, ni copier, couper, coller ou glisser sur toute la page, barre du jeu
+  // comprise (demande du pharmacien, 10 décembre ; la garde de jeux.js ne couvre que la zone du jeu).
+  ["selectstart", "contextmenu", "copy", "cut", "paste", "dragstart"].forEach(t => document.addEventListener(t, e => { if (enPlein) e.preventDefault(); }, true));
   function plein(on) {
     on = Boolean(on);
     if (on === enPlein) return;

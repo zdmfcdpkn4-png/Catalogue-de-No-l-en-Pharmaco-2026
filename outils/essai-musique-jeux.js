@@ -85,6 +85,10 @@ const INIT = ([t, qui]) => {
     await page.screenshot({ path: path.join(outDir, nom + '-1-musique.png') });
     ok(await page.evaluate(() => { const b = document.querySelector('#egJbar').getBoundingClientRect(), j = document.querySelector('.eg-ill.jeu').getBoundingClientRect(); return j.top >= b.bottom - 1 && j.bottom <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth; }), nom + ' : plein écran d\'office, le jeu tient sous la barre à trois boutons');
     await page.screenshot({ path: path.join(outDir, nom + '-2-plein.png') });
+    // Garde de la partie : ni sélection, ni menu contextuel, ni copier, couper, coller ou glisser, sur toute la page.
+    const garde = () => page.evaluate(() => ['body', '#egJbar', '#egSon', '.eg-ill.jeu', 'h1'].map(c => ['selectstart', 'contextmenu', 'copy', 'cut', 'paste', 'dragstart'].filter(t => { const e = new Event(t, { bubbles: true, cancelable: true }); (document.querySelector(c) || document.body).dispatchEvent(e); return !e.defaultPrevented; }).map(t => c + ' ' + t)).flat());
+    const libre = await garde();
+    ok(!libre.length && await page.evaluate(() => getComputedStyle(document.querySelector('#egJbar')).userSelect === 'none' && getComputedStyle(document.body).userSelect === 'none'), nom + ' : partie lancée, sélection et copier-coller bloqués sur toute la page ' + libre.join(', '));
     await page.locator('#egPlein').click(); await page.waitForTimeout(400);
     await page.locator('#egSon').click(); await page.waitForTimeout(300);
     s = await z();
@@ -94,6 +98,7 @@ const INIT = ([t, qui]) => {
     await page.locator('#egQuit').click(); await page.waitForTimeout(500);
     s = await z();
     ok(s.arrets === 2 && !(await page.locator('#egJbar').count()), nom + ' : « Quitter l\'essai » arrête la musique');
+    ok((await page.evaluate(() => ['copy', 'paste', 'selectstart'].filter(t => { const e = new Event(t, { bubbles: true, cancelable: true }); document.body.dispatchEvent(e); return e.defaultPrevented; }))).length === 0 && await page.evaluate(() => getComputedStyle(document.body).userSelect !== 'none'), nom + ' : partie quittée, sélection et copier-coller rendus à la page');
     ok(await page.evaluate(() => window.PharmacoJeuxSon === false), nom + ' : témoin levé à la fin de la partie');
     ok(await page.evaluate(() => localStorage.getItem('pm-jeux-son')) === '1', nom + ' : choix gardé sur l\'appareil');
     await lancer();

@@ -85,7 +85,7 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
     t(duree > 9 && duree <= 30, nom + ' : durée ' + duree.toFixed(1) + ' s (30 s au plus)');
     t(await p.$('.pl-revoir') !== null, nom + ' : « Revoir la cérémonie » après la scène');
     t(appels - a0 <= 2, nom + ' : aucun appel serveur pour la cérémonie (' + (appels - a0) + ' lecture(s) du classement)');
-    t(await p.evaluate(() => localStorage.getItem('pm-ceremonie:pipette')) === 'p3', nom + ' : trace rangée par joueur sur l\'appareil');
+    t(await p.evaluate(() => localStorage.getItem('pm-ceremonie:pipette')) === 'p3j9', nom + ' : trace rangée par joueur sur l\'appareil');
     // Même classement : pas de nouvelle lecture automatique.
     await p.reload(); await p.waitForSelector('#plJ'); await p.waitForTimeout(600);
     t(!(await p.$('.pl-cer')), nom + ' : même classement, pas de nouvelle lecture automatique');
