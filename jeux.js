@@ -450,7 +450,7 @@
       // le jeu prend toute la place sous la barre, sur tout appareil, en gardant ses proportions.
       const av = el.previousElementSibling, barre = av && (av.tagName === "BUTTON" || av.classList.contains("eg-jbar")) ? av.offsetHeight + (parseFloat(getComputedStyle(av).marginBottom) || 0) : 0;
       const plein = document.documentElement.classList.contains("eg-plein"), vv = window.visualViewport;
-      const w = plein ? Math.max(200, Math.floor(Math.min((vv ? vv.width : window.innerWidth) - 12, ((vv ? vv.height : window.innerHeight) - barre - 14) * W / hauteur)))
+      const w = plein ? Math.max(160, Math.floor(Math.min((vv ? vv.width : window.innerWidth) - 12, ((vv ? vv.height : window.innerHeight) - barre - 14) * W / hauteur)))
         : g ? Math.max(300, Math.floor(Math.min((el.clientWidth || 320) - 6, (window.innerHeight - 30 - barre) * W / hauteur))) : Math.min(el.clientWidth || 320, 430);
       const r = Math.min(window.devicePixelRatio || 1, 2.5, g || plein ? Math.sqrt(2.4e6 * W / (w * w * hauteur)) : 9);
       if (g || plein) el.style.maxWidth = (w + (plein ? 0 : 6)) + "px";
@@ -3952,8 +3952,13 @@
       const bloc = (x, y, h, dessus, face) => {                            // un pavé posé sur la case : face avant, puis dessus décalé de sa hauteur
         trait(ctx, 2);
         ctx.fillStyle = face; ctx.beginPath(); ctx.roundRect(x - 14, y - 13 - h, 28, 27 + h, 4); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = dessus; ctx.beginPath(); ctx.roundRect(x - 14, y - 13 - h, 28, 27, 4); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.roundRect(x - 11, y - 10.5 - h, 22, 3, 1.5); ctx.fill();   // le reflet de l'arête
+        const gf = ctx.createLinearGradient(0, y + 14 - h, 0, y + 14); gf.addColorStop(0, "rgba(38,7,109,.08)"); gf.addColorStop(1, "rgba(38,7,109,.34)");
+        ctx.fillStyle = gf; ctx.fillRect(x - 13, y + 14 - h, 26, h - 1);                                                   // la face avant s'assombrit vers le sol
+        ctx.fillStyle = "rgba(38,7,109,.12)"; ctx.fillRect(x + 8, y + 14 - h, 5, h - 1);                                    // et vers la droite, à l'opposé de la lumière
+        ctx.fillStyle = dessus; ctx.beginPath(); ctx.roundRect(x - 14, y - 13 - h, 28, 27, 4); ctx.fill();
+        const gd = ctx.createLinearGradient(x - 14, y - 13 - h, x + 14, y + 14 - h); gd.addColorStop(0, "rgba(255,255,255,.34)"); gd.addColorStop(0.55, "rgba(255,255,255,0)"); gd.addColorStop(1, "rgba(38,7,109,.14)");
+        ctx.fillStyle = gd; ctx.fill(); ctx.stroke();                                                                      // le dessus, éclairé depuis le fond à gauche
+        ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.beginPath(); ctx.roundRect(x - 11, y - 10.5 - h, 22, 3, 1.5); ctx.fill();   // le reflet de l'arête
       };
       const bulles = (x, y, k, t, coul) => {                               // un paquet de mousse : quelques bulles rondes, avec leur reflet
         ombre(x + 2, y + 10, 13 * t, 4 * t, 0.12);
@@ -4010,8 +4015,10 @@
         if (eclot) ctx.globalAlpha = 0.55;
         trait(ctx, 2); ctx.fillStyle = g.neuf ? P : G; ctx.beginPath();
         for (let i = 0; i <= 24; i++) { const a = i * Math.PI / 12, rr = r + Math.sin(a * 3 + (calme ? 0 : s.t * 5) + g.c) * 1.7; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.beginPath(); ctx.ellipse(-r * 0.35, -r * 0.5, r * 0.3, r * 0.17, -0.5, 0, 6.3); ctx.fill();   // le reflet : il a du volume
+        ctx.closePath(); ctx.fill();
+        const gg = ctx.createRadialGradient(-r * 0.35, -r * 0.45, 0.5, 0, 0, r * 1.25); gg.addColorStop(0, "rgba(255,255,255,.38)"); gg.addColorStop(0.5, "rgba(255,255,255,0)"); gg.addColorStop(1, "rgba(38,7,109,.3)");
+        ctx.fillStyle = gg; ctx.fill(); ctx.stroke();                                                                      // une boule : claire en haut à gauche, sombre en bas à droite
+        ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.beginPath(); ctx.ellipse(-r * 0.35, -r * 0.5, r * 0.3, r * 0.17, -0.5, 0, 6.3); ctx.fill();   // le reflet : il a du volume
         if (!eclot) { ctx.fillStyle = "#fff"; rond(-3, -1, 2.6); ctx.fill(); rond(3, -1, 2.6); ctx.fill(); ctx.fillStyle = N; rond(-3, -1, 1.2); ctx.fill(); rond(3, -1, 1.2); ctx.fill(); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(0, 2.5, 3, 0.3, 2.84); ctx.stroke(); }
         ctx.restore();
       };
@@ -4024,8 +4031,9 @@
         trait(ctx, 2);
         ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(-6, 11, 5, 5, 2); ctx.roundRect(1, 11, 5, 5, 2); ctx.fill();          // les sabots
         ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(-8, -1, 16, 15, [5, 5, 3, 3]); ctx.fill(); ctx.stroke();        // la blouse
-        ctx.fillStyle = "rgba(38,7,109,.12)"; ctx.fillRect(2, 1, 5, 12);
-        ctx.fillStyle = "#F2D3B8"; rond(0, -6, 8); ctx.fill(); ctx.stroke();                                                // la tête
+        ctx.fillStyle = "rgba(38,7,109,.12)"; ctx.fillRect(2, 1, 5, 12); ctx.fillStyle = "rgba(38,7,109,.1)"; ctx.fillRect(-7, 9, 14, 4);   // le côté et le bas de la blouse, dans l'ombre
+        const gt = ctx.createRadialGradient(-3, -9, 1, 0, -6, 9); gt.addColorStop(0, "#FBE6D2"); gt.addColorStop(1, "#E3B893");
+        ctx.fillStyle = gt; rond(0, -6, 8); ctx.fill(); ctx.stroke();                                                       // la tête, ronde
         ctx.fillStyle = B; ctx.beginPath(); ctx.arc(0, -7.5, 9, Math.PI * 0.95, Math.PI * 2.05); ctx.closePath(); ctx.fill(); ctx.stroke();   // la charlotte
         ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.beginPath(); ctx.ellipse(-3.5, -12.5, 3, 1.5, -0.4, 0, 6.3); ctx.fill();
         const ox = j.vu === 1 ? 1.8 : j.vu === 3 ? -1.8 : 0;
@@ -4055,6 +4063,10 @@
         g.fillStyle = l; g.fillRect(0, 0, NC * T, NR * T);
         const m = g.createLinearGradient(0, 0, 0, 9); m.addColorStop(0, "rgba(38,7,109,.28)"); m.addColorStop(1, "rgba(38,7,109,0)");
         g.fillStyle = m; g.fillRect(0, 0, NC * T, 9);                      // l'ombre du mur du fond
+        const mg = g.createLinearGradient(0, 0, 7, 0); mg.addColorStop(0, "rgba(38,7,109,.2)"); mg.addColorStop(1, "rgba(38,7,109,0)");
+        g.fillStyle = mg; g.fillRect(0, 0, 7, NR * T);                     // et celle du mur de gauche
+        g.save(); g.globalAlpha = 0.16; g.fillStyle = "#fff"; g.transform(1, 0, -0.55, 1, 0, 0);
+        g.fillRect(NC * T * 0.42, 0, 26, NR * T); g.fillRect(NC * T * 0.42 + 38, 0, 9, NR * T); g.fillRect(NC * T * 0.95, 0, 16, NR * T); g.restore();   // le carrelage brille : reflets du plafonnier
       })();
       const dessiner = () => {
         ctx.fillStyle = N; ctx.fillRect(0, 0, W, HP);
@@ -4063,7 +4075,7 @@
         // La zone que chaque pastille va mouiller : de plus en plus marquée à mesure que le délai s'écoule.
         for (const q of s.pastilles) { ctx.fillStyle = "rgba(143,199,232," + (0.25 + 0.4 * (1 - q.t / RE.delai)).toFixed(2) + ")"; for (const k of croix(s, q.c, q.r)) { ctx.beginPath(); ctx.roundRect(kx(k) - 14, ky(k) - 14, 28, 28, 6); ctx.fill(); } }
         const arrive = calme ? 1 : Math.min(1, (s.t - s.livreT) / 0.35);
-        for (let k = 0; k < NC * NR; k++) if (s.sol[k]) { ctx.fillStyle = "rgba(38,7,109," + (s.sol[k] === 1 ? 0.2 : 0.17 * arrive).toFixed(2) + ")"; ctx.beginPath(); ctx.roundRect(kx(k) - 11, ky(k) - 8, 31, 27, 5); ctx.fill(); }   // les ombres portées, vers la droite
+        for (let k = 0; k < NC * NR; k++) if (s.sol[k]) { ctx.fillStyle = "rgba(38,7,109," + (s.sol[k] === 1 ? 0.2 : 0.17 * arrive).toFixed(2) + ")"; ctx.beginPath(); ctx.roundRect(kx(k) - 11, ky(k) - 8, 31, 27, 5); ctx.fill(); ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.roundRect(kx(k) - 9, ky(k) - 5, 34, 28, 7); ctx.fill(); ctx.globalAlpha = 1; }   // les ombres portées, vers la droite : le cœur, puis la pénombre
         // Rangée par rangée : les pavés de la rangée, puis ce qui s'y tient debout.
         const rang = e => Math.max(0, Math.min(NR - 1, Math.round(posDe(e)[1])));
         for (let r = 0; r < NR; r++) {
@@ -4084,7 +4096,12 @@
           ctx.globalAlpha = 1 - u * u; ctx.lineWidth = 3.5; ctx.strokeStyle = "#fff"; ctx.lineJoin = "round"; ctx.font = "800 14px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.strokeText(t, x, y);
           texte(ctx, t, x, y, 14, e.pts > 0 ? N : R); ctx.globalAlpha = 1;
         }
-        ctx.strokeStyle = V; ctx.lineWidth = 3; ctx.strokeRect(X0 - 1.5, Y0 - 1.5, NC * T + 3, NR * T + 3);              // les murs du sas
+        // Les murs du sas, en relief : le mur du fond montre sa face (plus claire en haut), les côtés et l'avant leur tranche.
+        const LS = NC * T, HS = NR * T, gm = ctx.createLinearGradient(0, Y0 - 8, 0, Y0);
+        gm.addColorStop(0, "#E4DAFB"); gm.addColorStop(0.3, V); gm.addColorStop(1, "#7C68C4");
+        ctx.fillStyle = gm; ctx.fillRect(X0 - 3, Y0 - 8, LS + 6, 8);
+        ctx.fillStyle = "#8F7BD6"; ctx.fillRect(X0 - 3, Y0, 3, HS + 3); ctx.fillStyle = V; ctx.fillRect(X0 + LS, Y0, 3, HS + 3);
+        ctx.fillStyle = "#D3C6F7"; ctx.fillRect(X0 - 3, Y0 + HS, LS + 6, 3);
         // Le bas : annonces et rappel des commandes, la croix de direction, le bouton de pose avec le tube de pastilles.
         ctx.fillStyle = N; ctx.fillRect(0, Y0 + NR * T + 2, W, HP);
         const annonce = !clos && s.t - s.msgT < 1.4;
@@ -4103,7 +4120,6 @@
         for (let i = 0; i < RE.tube; i++) { ctx.fillStyle = i < dispo ? "#CFC8E6" : "rgba(255,251,242,.12)"; rond(BTN.x + 62, BTN.y - 16 + i * 18, 6); ctx.fill(); ctx.fillStyle = i < dispo ? "#fff" : "rgba(255,251,242,.2)"; rond(BTN.x + 62, BTN.y - 18 + i * 18, 6); ctx.fill(); }
         const n = notePastilles(s);
         bandeau(ctx, s.score + " points · " + n + "/10", duree - s.t, duree);
-        if (clos) { ctx.fillStyle = "rgba(38,7,109,.92)"; ctx.beginPath(); ctx.roundRect(40, 150, 280, 110, 18); ctx.fill(); texte(ctx, n + " / 10", 180, 190, 40, Y); texte(ctx, s.score + " points au compteur", 180, 232, 16, C); }
       };
       // Vibrations : l'état des compteurs avant et après le pas, un seul battement par image, le plus marquant d'abord.
       const vu = { rates: 0, livraisons: 0, prises: 0, parties: 0, poses: 0 };
@@ -4120,9 +4136,9 @@
           if (s.fini) {
             clos = true; perdu();
             const n = notePastilles(s), pl = (k, un, des) => k + " " + (k > 1 ? des : un);
-            const bilan = pl(s.dissous, "carton dissous", "cartons dissous") + ", " + pl(s.ramasses, "flacon récupéré", "flacons récupérés") + ", " + pl(s.neutralises, "germe neutralisé", "germes neutralisés") + ", " + pl(s.savons, "glissade", "glissades") + " dans la mousse, " + pl(s.prises, "contamination", "contaminations") + " : " + pl(s.score, "point", "points") + ", soit " + n + " sur 10 (1 point de note par tranche de " + RE.palier + " points).";
+            const bilan = pl(s.savons, "glissade", "glissades") + ", " + pl(s.prises, "contamination", "contaminations") + " : " + n + " sur 10.";   // court : les autres chiffres sont dans le tableau final
             const chiffres = [[s.score, s.score > 1 ? "points" : "point"], [s.dissous, s.dissous > 1 ? "cartons" : "carton"], [s.ramasses, s.ramasses > 1 ? "flacons" : "flacon"], [s.neutralises, s.neutralises > 1 ? "germes" : "germe"]];   // pour le tableau final commun
-            minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin(n, bilan, Math.max(0, Math.round(s.score)), chiffres); }, 1300);
+            minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin(n, bilan, Math.max(0, Math.round(s.score)), chiffres); }, 450);   // le tableau final commun prend la suite, sans panneau en double
           }
         }
         dessiner();
