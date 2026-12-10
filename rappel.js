@@ -193,7 +193,7 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
           + (x.vieux ? "<em>oubliée" + (x.ferme ? ", ferme le " + h(x.ferme) + " au soir" : "") + "</em>" : "") + "</li>";
       bloc.innerHTML = '<div class="rp-toile"><div class="rp-rod" aria-hidden="true"></div><div class="rp-pap"><div class="rp-clip"><div class="rp-in">'
         + '<div class="rp-tete"><span class="rp-tamp" aria-hidden="true">' + (io ? "Réclamation<br>traitée" : seul ? "Erratum<br>de notice" : !n ? "Rappel<br>de vote" : "Rappel<br>de prise") + '</span><p class="rp-t">' + h(T[de % T.length]) + "</p></div>"
-        + (info ? '<p class="rp-info"><b>Suite à des réclamations…</b> Le service qualité a tranché : 3 tentatives par jeu d\'adresse au lieu de 2. Réclamation close, aucun râleur n\'a été maltraité.</p>' : "")
+        + (info ? '<p class="rp-info"><b>Suite à des réclamations…</b> Le service qualité a tranché : 3 tentatives par jeu d\'adresse au lieu de 2.</p>' : "")
         + '<div class="rp-det"><div class="rp-dc" id="rpDet">'
         + (io ? '<p class="rp-s">Rien d\'autre à signaler : toutes vos portes sont lancées. Observance exemplaire.</p>' : "")
         + '<p class="rp-oups" hidden><b>Oups, petite précision…</b> Dans l\'enquête, quand la réponse porte le nom d\'une des 18 cartes de l\'album, c\'est que cette carte est <strong>hors de cause</strong> (sauf au dénouement du 25). On avait oublié de le dire : erreur de notice, lot rappelé.</p>'
