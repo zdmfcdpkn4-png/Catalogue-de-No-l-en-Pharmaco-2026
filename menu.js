@@ -99,9 +99,13 @@
 .pm a:nth-child(odd) .pm-s{transform:rotate(3deg);animation-delay:-1.3s}
 .pm-s i{display:block;font-style:normal;font-weight:500;font-size:.9em;text-transform:none;letter-spacing:0}
 @keyframes pmPend{0%,100%{rotate:-2deg}50%{rotate:2deg}}
-.pm a[aria-current="page"] .pm-f{box-shadow:0 0 0 4px var(--mu),0 0 0 7px var(--line)}
+.pm a[aria-current="page"] .pm-d::before{content:"";position:absolute;inset:-8px;border-radius:50%;background:conic-gradient(#C8900E,#F6CB45 9%,#FFF8D6 17%,#FFD95A 26%,#B9820A 41%,#F2C232 54%,#FFFBE3 65%,#FFD95A 74%,#B9820A 89%,#C8900E);box-shadow:0 0 0 2.5px var(--line),inset 0 0 0 1px rgba(255,255,255,.55);animation:pmOrTour 7s linear infinite}
+.pm a[aria-current="page"] .pm-d::after{content:"";position:absolute;inset:-11px;z-index:-1;border-radius:50%;box-shadow:0 0 12px 4px rgba(255,214,90,.85),0 0 24px 9px rgba(255,190,40,.38);animation:pmOrHalo 2.8s ease-in-out infinite;pointer-events:none}
+@keyframes pmOrTour{to{transform:rotate(1turn)}}
+@keyframes pmOrHalo{0%,100%{opacity:.55}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.pm a[aria-current="page"] .pm-d::before,.pm a[aria-current="page"] .pm-d::after{animation:none}}
 .pm a[aria-current="page"] .pm-o{opacity:0}
-.pm a[aria-current="page"] b{background:var(--pressed);color:var(--pressed-on)}
+.pm a[aria-current="page"] b{position:relative;z-index:1;background:var(--pressed);color:var(--pressed-on)}
 /* Rubalise : un ruban de chantier en travers du jeton d'une page pas encore ouverte. Il reste en place quand le jeton tourne. */
 .pm-r{position:absolute;z-index:1;left:-11%;right:-11%;top:50%;height:22%;margin-top:-11%;border:2px solid #26076D;border-radius:2px;background:repeating-linear-gradient(-55deg,#ECD567 0 7px,#26076D 7px 13px);box-shadow:2px 3px 0 rgba(38,7,109,.35);transform:rotate(-17deg);pointer-events:none}
 .pm a[data-ferme]{cursor:not-allowed}
