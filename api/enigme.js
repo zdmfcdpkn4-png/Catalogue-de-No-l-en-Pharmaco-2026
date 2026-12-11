@@ -336,7 +336,7 @@ function poseCasse(id, pose) {
 }
 // Blind test au xylophone de la goutte du 24 décembre (demandes du pharmacien, 8 et 9 décembre ; page : blind-test-sapin.js).
 // La banque porte `blind` : { n: jour de la goutte, nb: airs à reconnaître, pts: points par bonne réponse, duree: secondes de
-// réflexion en plus de l'air, airs: [{ t: titre, bpm, n: notes }] }. Le serveur tire pour chaque joueur `nb` airs et, pour chacun,
+// réflexion en plus de l'air, airs: [{ t: titre, bpm, n: notes, timbre facultatif, g: 1 pour un air de Noël }], noel facultatif (voir tirerBlind) }. Le serveur tire pour chaque joueur `nb` airs et, pour chacun,
 // quatre titres ; l'air ne sort qu'au lancement de son chrono, la réponse est scellée, le verdict tombe aussitôt et les points
 // comptent au classement à la clôture (J+5, comme la porte du même jour). Champ `bt` du joueur : { t: airs tirés, o: propositions (rangs d'airs), r: [{ d: départ,
 // c: rang choisi ou -1, v: heure du scellé }] }. Points au classement individuel, avec les points de réflexion (pq).
@@ -344,9 +344,17 @@ const blindDe = B => (B && B.blind && Array.isArray(B.blind.airs) && B.blind.air
 const nbBlind = X => Math.min(X.nb || 10, X.airs.length);
 const dureeBlind = (X, a) => Math.ceil((X.duree || 30) + a.n.reduce((t, x) => t + x[1], 0) * 60 / (a.bpm || 100));
 const melange = L => { L = L.slice(); for (let i = L.length - 1; i > 0; i--) { const k = crypto.randomInt(i + 1); [L[i], L[k]] = [L[k], L[i]]; } return L; };
+// Tirage par famille (demande du pharmacien, 11 décembre) : si la banque dit `noel` (nombre d'airs de Noël par série) et marque
+// ses airs de Noël (`g: 1`), chaque joueur reçoit ce nombre d'airs de Noël et le reste hors Noël, dans un ordre mêlé ; les trois
+// autres titres proposés viennent de la même famille que l'air (sinon la famille désignerait la réponse), complétés par
+// l'autre famille si elle est trop petite. Sans `noel`, tirage parmi tous les airs, comme avant.
 const tirerBlind = X => {
-  const tous = X.airs.map((_, i) => i), t = melange(tous).slice(0, nbBlind(X));
-  return { t, o: t.map(i => melange([i].concat(melange(tous.filter(k => k !== i)).slice(0, 3)))), r: [] };
+  const tous = X.airs.map((_, i) => i), nb = nbBlind(X), fam = i => (X.airs[i].g ? 1 : 0);
+  const N = tous.filter(i => fam(i)), A = tous.filter(i => !fam(i)), parFam = Number.isInteger(X.noel) && X.noel >= 0;
+  const kN = parFam ? Math.max(Math.min(X.noel, N.length, nb), nb - A.length) : 0;
+  const t = parFam ? melange(melange(N).slice(0, kN).concat(melange(A).slice(0, nb - kN))) : melange(tous).slice(0, nb);
+  const autres = i => { if (!parFam) return melange(tous.filter(k => k !== i)).slice(0, 3); const m = melange((fam(i) ? N : A).filter(k => k !== i)).slice(0, 3); return m.length < 3 ? m.concat(melange((fam(i) ? A : N)).slice(0, 3 - m.length)) : m; };
+  return { t, o: t.map(i => melange([i].concat(autres(i)))), r: [] };
 };
 // Une question dont le chrono est passé sans réponse est scellée vide.
 const echoirBlind = (X, bt, maintenant) => { const c = bt.r[bt.r.length - 1]; if (c && c.c === undefined && (maintenant - c.d) / 1000 > dureeBlind(X, X.airs[bt.t[bt.r.length - 1]]) + GRACE) { c.c = -1; c.v = maintenant; } };
@@ -361,7 +369,7 @@ function vueBlind(B, j, jour, maintenant) {
   echoirBlind(X, bt, maintenant);
   o.i = bt.r.filter(r => r.c !== undefined).length; o.fini = o.i >= nb;
   const k = bt.r.length - 1, c = bt.r[k];
-  if (e === 'ouverte' && c && c.c === undefined) { const a = X.airs[bt.t[k]], d = dureeBlind(X, a); o.q = { k: k + 1, notes: a.n, tempo: a.bpm || 100, options: bt.o[k].map(i => X.airs[i].t), duree: d, reste: Math.max(0, Math.round((d - (maintenant - c.d) / 1000) * 10) / 10) }; }
+  if (e === 'ouverte' && c && c.c === undefined) { const a = X.airs[bt.t[k]], d = dureeBlind(X, a); o.q = { k: k + 1, notes: a.n, tempo: a.bpm || 100, timbre: a.timbre || undefined, options: bt.o[k].map(i => X.airs[i].t), duree: d, reste: Math.max(0, Math.round((d - (maintenant - c.d) / 1000) * 10) / 10) }; }
   // Verdict immédiat (décision du pharmacien, 9 décembre) : chaque air scellé rend aussitôt son titre et la justesse de la réponse ;
   // les points rejoignent le classement à la fin de la série (pointsBlind).
   const P = X.pts || 2, faits = bt.r.map((r, i) => [r, i]).filter(x => x[0].c !== undefined);
