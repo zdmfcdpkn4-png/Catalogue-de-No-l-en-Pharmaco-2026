@@ -4,6 +4,7 @@
    Sous 780 px : la recherche et un bouton « Filtres » sur une seule ligne, collée sous la barre des formes galéniques et
    voilée de verre dépoli quand la liste défile dessous ; les cinq listes (budget, effectif, profil, disponibilité, tri)
    passent dans un panneau qui monte du bas ; les filtres posés restent visibles en étiquettes à croix sous la barre.
+   Écran de moins de 500 px de haut (téléphone tenu en paysage) : la ligne ne se colle pas, pour laisser la place à la liste.
    À partir de 780 px, les listes tiennent déjà sur une ligne : rien ne change.
    Reliefs, à toute largeur : ombre portée et liseré de lumière des badges, arrivée en cascade, lecteur du podcast en
    dégradé, forme galénique choisie soulevée. Rien de tout cela ne bouge en mouvement réduit.
@@ -57,6 +58,7 @@ ${[1, 2, 3, 4, 5, 6, 7, 8].map(i => "#presets .chip.bd:nth-child(" + i + "){anim
 .fl-ok{display:block;width:100%;min-height:48px;margin-top:16px;border:3px solid var(--line);border-radius:14px;background:var(--pressed);color:var(--pressed-on);font:800 .95rem var(--display);cursor:pointer;box-shadow:0 6px 12px rgba(38,7,109,.3)}
 html.fl-ouvert{overflow:hidden}
 html.fl-ouvert .filters{z-index:900}
+@media(max-height:500px){.filters{position:relative;top:auto}}
 }
 @media(prefers-reduced-motion:reduce){.tab,.fl-pan,.fl-voile,.filters::before{transition:none}}`;
   document.head.appendChild(st);
@@ -114,7 +116,7 @@ html.fl-ouvert .filters{z-index:900}
     const h = barre ? barre.offsetHeight : 0;
     racine.style.setProperty("--fl-haut", h + "px");
     if (marge) racine.style.setProperty("--fl-g", getComputedStyle(marge).paddingLeft);
-    zone.classList.toggle("fl-colle", etroit.matches && zone.getBoundingClientRect().top <= h + 1 && window.scrollY > 0);
+    zone.classList.toggle("fl-colle", etroit.matches && getComputedStyle(zone).position === "sticky" && zone.getBoundingClientRect().top <= h + 1 && window.scrollY > 0);
   };
   window.addEventListener("scroll", mesurer, { passive: true });
   window.addEventListener("resize", mesurer);
