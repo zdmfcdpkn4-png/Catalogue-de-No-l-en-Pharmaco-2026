@@ -16,7 +16,7 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} };
   // Interrupteur du groupe affiché (window.PharmacoGroupe, fourni par enigme.js) : pour la seule fiche qui compte dans les deux
   // groupes, le palmarès suit le groupe choisi aux Pharmacogames (un vote par groupe). Pour tous les autres, rien ne change.
-  const codeVote = () => { try { const c = window.PharmacoGroupe && window.PharmacoGroupe.code(); if (c) return c; } catch (e) {} if (mem.code) return mem.code; try { return (window.PharmacoAcces && window.PharmacoAcces.code && window.PharmacoAcces.code()) || undefined; } catch (e) {} return undefined; }; // à défaut, le code du joueur identifié aux Pharmacogames
+  const codeVote = () => { try { const c = window.PharmacoGroupe && window.PharmacoGroupe.code(); if (c) return c; } catch (e) {} try { const c = window.PharmacoAcces && window.PharmacoAcces.code && window.PharmacoAcces.code(); if (c) return c; } catch (e) {} try { const c = (JSON.parse(localStorage.getItem("pharmacotechnie-enigme-2026") || "{}") || {}).code; if (c) return c; } catch (e) {} return mem.code || undefined; }; // le code du joueur identifié aux Pharmacogames, puis le code gardé par les Pharmacogames sur l'appareil (joueur déconnecté), passent avant le code gardé par le palmarès : un joueur du groupe restreint voit son groupe, même si l'appareil a gardé un jour le code d'équipe (signalé le 11 décembre)
   let votes = [], aConfirmer = "", sec, ferme = "", clos = false;
   // Sans code d'équipe : le décompte public des jeux (ni prénom ni bulletin). La page en refait des voix anonymes, que le
   // rendu compte comme les autres ; `anonyme` retire alors tout ce qui nomme un votant, `bulletins` garde leur nombre.
