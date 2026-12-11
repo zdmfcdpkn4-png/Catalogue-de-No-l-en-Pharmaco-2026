@@ -249,6 +249,17 @@ button.enq-v{cursor:zoom-in}
 .enq-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .enq-zi.x::after{font-size:2rem;font-size:10.5cqw;border-width:6px;border-radius:10px;background:rgba(244,233,207,.3);text-shadow:0 0 6px #F4E9CF,0 0 2px #F4E9CF}
 .enq-zi{container-type:inline-size}
+.enq-zi.tl{transform-style:preserve-3d;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--sc,1));transition:transform .55s cubic-bezier(.2,.8,.2,1);touch-action:pan-y}
+.enq-zi.tl.vif{transition:transform .09s linear}
+.enq-zi.tl img,.enq-zi.tl.af,.enq-zi.tl.sf{box-shadow:calc(var(--ox,0)*-18px) calc(14px + var(--oy,0)*16px) 34px rgba(0,0,0,.5)}
+.enq-zi.tl.af{box-shadow:inset 0 0 0 5px #0A2B2E,inset 0 0 0 7px rgba(201,162,75,.6),calc(var(--ox,0)*-18px) calc(14px + var(--oy,0)*16px) 34px rgba(0,0,0,.5)}
+.enq-zi.tl::after{translate:calc(var(--ox,0)*5px) calc(var(--oy,0)*-5px) 46px}
+.enq-zi.tl .enq-rt{translate:0 0 16px}
+.enq-zi.tl .enq-ab{translate:0 0 30px}
+.enq-gl{position:absolute;inset:0;border-radius:12px;pointer-events:none;translate:0 0 2px;opacity:var(--go,0);transition:opacity .45s;mix-blend-mode:screen;background:radial-gradient(circle at var(--gx,50%) var(--gy,30%),rgba(255,255,255,.5),rgba(255,255,255,0) 42%),linear-gradient(115deg,rgba(255,255,255,0) 32%,rgba(255,214,120,.3) 44%,rgba(150,225,255,.26) 54%,rgba(255,255,255,0) 66%) var(--gx,50%) var(--gy,50%)/240% 240% no-repeat}
+.enq-zi.rv .enq-gl{border-radius:5.5% / 3.2%}
+.enq-zi.zz .enq-gl{display:none}
+.enq-gy{display:block;min-height:44px;margin:10px auto 0;padding:8px 14px;border:2px solid #C9A24B;border-radius:8px;font:inherit;font-weight:800;background:none;color:#F4E9CF;cursor:pointer}
 .enq-gen{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:50;transform:translateX(-50%);box-sizing:border-box;display:flex;align-items:center;gap:8px;width:min(372px,calc(100vw - 20px));padding:7px;border:2px solid #C9A24B;border-radius:12px;background:linear-gradient(160deg,#1B5A5E,#0A2B2E);color:#F4E9CF;box-shadow:inset 0 0 0 2px #0A2B2E,inset 0 0 0 3px rgba(201,162,75,.6),0 6px 18px rgba(0,0,0,.45);font:600 .85rem/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left}
 .enq-gen[hidden]{display:none}
 .enq-gen button{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:2px solid #0A2B2E;border-radius:50%;background:radial-gradient(circle at 35% 30%,#EBD79B,#C9A24B 55%,#A9853A);box-shadow:0 0 0 1px #C9A24B;color:#16302F;cursor:pointer}
@@ -828,6 +839,55 @@ button.enq-v{cursor:zoom-in}
     // Une carte de l'album en grand, par-dessus la page : un toucher la double, « Fermer » ou Échap la referme, les flèches
     // (boutons ou clavier) passent à la carte voisine. `cle` : identifiant de fiche, « rev:<k> » pour une révélation, ou
     // « affaire » pour la carte de tête.
+    // Carte en grand : elle s'incline sous la souris ou le doigt (et, sur téléphone, avec l'appareil), un reflet la balaie, et ce
+    // qui est posé dessus (tampons, texte, titre) flotte au-dessus de l'image : relief et parallaxe (demande du pharmacien,
+    // 11 décembre). Rien en mouvement réduit ni carte doublée. Rend la fonction qui retire les écoutes.
+    let gyroOk = false;
+    const incliner = (z, d) => {
+      if (!z || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion:reduce)").matches)) return () => {};
+      const MAX = 13, borne = v => Math.max(-1, Math.min(1, v)), gl = document.createElement("span");
+      gl.className = "enq-gl"; gl.setAttribute("aria-hidden", "true"); z.appendChild(gl); z.classList.add("tl");
+      let doigt = null, glisse = 0, base = null, recu = false, bouton = null;
+      const poser = (px, py, vif) => {
+        z.classList.toggle("vif", Boolean(vif));
+        const S = z.style; S.setProperty("--ry", (px * MAX).toFixed(2) + "deg"); S.setProperty("--rx", (-py * MAX).toFixed(2) + "deg"); S.setProperty("--ox", px.toFixed(3)); S.setProperty("--oy", py.toFixed(3));
+        S.setProperty("--gx", ((px + 1) * 50).toFixed(1) + "%"); S.setProperty("--gy", ((py + 1) * 50).toFixed(1) + "%"); S.setProperty("--go", px || py ? "1" : "0"); S.setProperty("--sc", px || py ? "1.03" : "1");
+      };
+      const repos = () => { doigt = null; poser(0, 0); };
+      const suivre = ev => {
+        if (z.classList.contains("zz")) return repos();
+        if (ev.pointerType !== "mouse" && doigt === null) return;
+        const r = z.getBoundingClientRect();
+        if (doigt && Math.hypot(ev.clientX - doigt.x, ev.clientY - doigt.y) > 10) glisse = Date.now();
+        poser(borne((ev.clientX - r.left) / r.width * 2 - 1), borne((ev.clientY - r.top) / r.height * 2 - 1), true);
+      };
+      z.addEventListener("pointerdown", ev => { if (ev.pointerType !== "mouse") { doigt = { x: ev.clientX, y: ev.clientY }; suivre(ev); } });
+      z.addEventListener("pointermove", suivre);
+      ["pointerleave", "pointerup", "pointercancel"].forEach(t => z.addEventListener(t, repos));
+      // Un doigt qui a fait pencher la carte ne la double pas en se relevant.
+      z.addEventListener("click", ev => { if (Date.now() - glisse < 400) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+      // L'appareil qu'on penche : écart avec sa position à l'ouverture de la carte.
+      const penche = ev => {
+        if (ev.beta === null || ev.gamma === null) return;
+        recu = true; if (bouton) { bouton.remove(); bouton = null; }
+        if (doigt || z.classList.contains("zz")) return;
+        if (!base) base = { b: ev.beta, g: ev.gamma };
+        poser(borne((ev.gamma - base.g) / 22), borne((ev.beta - base.b) / 22), true);
+      };
+      const DO = window.DeviceOrientationEvent, tactile = typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches;
+      let minuterie = 0;
+      if (DO && tactile) {
+        window.addEventListener("deviceorientation", penche);
+        // iPhone et iPad : rien n'arrive sans l'accord du joueur, demandé dans son geste, par un bouton sous la carte.
+        if (typeof DO.requestPermission === "function" && !gyroOk) minuterie = setTimeout(() => {
+          if (recu || !z.isConnected) return;
+          bouton = document.createElement("button"); bouton.type = "button"; bouton.className = "enq-gy"; bouton.textContent = "Incliner la carte en penchant l'appareil";
+          bouton.addEventListener("click", ev => { ev.stopPropagation(); const b = bouton; bouton = null; DO.requestPermission().then(r => { gyroOk = r === "granted"; }).catch(() => {}).then(() => b.remove()); });
+          z.insertAdjacentElement("afterend", bouton);
+        }, 700);
+      }
+      return () => { clearTimeout(minuterie); window.removeEventListener("deviceorientation", penche); };
+    };
     const grand = (cle, sens) => {
       const af = cle === "affaire" ? affaire() : null;
       const rv = !af && cle.startsWith("rev:") ? revs().find(e => "rev:" + e.k === cle) : null;
@@ -857,7 +917,8 @@ button.enq-v{cursor:zoom-in}
       if (majZoom) majZoom();
       // Le texte d'une révélation tient dans le parchemin de la carte : on réduit le corps jusqu'à ce qu'il rentre.
       const ajuster = () => { const c = d.querySelector(".enq-rt"); if (!c) return; for (let v = 5.6; v >= 2.6; v -= 0.2) { c.style.fontSize = v.toFixed(1) + "cqw"; if (c.scrollHeight <= c.clientHeight + 1) break; } };
-      const fermer = suite => { majZoom = null; d.remove(); document.removeEventListener("keydown", touche, true); if (suite) return; const v = af ? el.querySelector("[data-aff]") : rv ? el.querySelector('[data-rev="' + rv.k + '"]') : [...el.querySelectorAll("[data-carte]")].find(x => x.dataset.carte === cle); if (v) v.focus({ preventScroll: true }); };
+      let finTilt = () => {};
+      const fermer = suite => { majZoom = null; finTilt(); d.remove(); document.removeEventListener("keydown", touche, true); if (suite) return; const v = af ? el.querySelector("[data-aff]") : rv ? el.querySelector('[data-rev="' + rv.k + '"]') : [...el.querySelectorAll("[data-carte]")].find(x => x.dataset.carte === cle); if (v) v.focus({ preventScroll: true }); };
       const aller = pas => { const c = L[i + pas]; if (i < 0 || !c) return; fermer(true); grand(c, pas); };
       const touche = ev => {
         if (ev.key === "Escape") { ev.stopPropagation(); fermer(); }
@@ -880,6 +941,7 @@ button.enq-v{cursor:zoom-in}
       document.addEventListener("keydown", touche, true);
       document.body.appendChild(d);
       ajuster();
+      finTilt = incliner(d.querySelector(".enq-zi"), d);
       const va = sens && d.querySelector('[data-va="' + sens + '"]:not(:disabled)');
       (va || d.querySelector("button")).focus();
     };
