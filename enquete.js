@@ -249,6 +249,9 @@ button.enq-v{cursor:zoom-in}
 .enq-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .enq-zi.x::after{font-size:2rem;font-size:10.5cqw;border-width:6px;border-radius:10px;background:rgba(244,233,207,.3);text-shadow:0 0 6px #F4E9CF,0 0 2px #F4E9CF}
 .enq-zi{container-type:inline-size}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){button.enq-v,.enq-rv,.enq-af{transition:transform .18s ease,box-shadow .18s ease}
+button.enq-v:hover,.enq-rv:hover,button.enq-v:focus-visible,.enq-rv:focus-visible{transform:translateY(-6px) scale(1.05);box-shadow:0 14px 22px rgba(0,0,0,.4);z-index:1}
+.enq-af:hover,.enq-af:focus-visible{transform:translateY(-6px) scale(1.05);box-shadow:inset 0 0 0 2px #0A2B2E,inset 0 0 0 3px rgba(201,162,75,.6),0 14px 22px rgba(0,0,0,.4);z-index:1}}
 .enq-zi.tl{transform-style:preserve-3d;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--sc,1));transition:transform .55s cubic-bezier(.2,.8,.2,1);touch-action:pan-y}
 .enq-zi.tl.vif{transition:transform .09s linear}
 .enq-zi.tl img,.enq-zi.tl.af,.enq-zi.tl.sf{box-shadow:calc(var(--ox,0)*-18px) calc(14px + var(--oy,0)*16px) 34px rgba(0,0,0,.5)}
