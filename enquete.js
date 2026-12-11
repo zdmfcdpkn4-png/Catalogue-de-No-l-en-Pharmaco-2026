@@ -249,7 +249,10 @@ button.enq-v{cursor:zoom-in}
 .enq-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .enq-zi.x::after{font-size:2rem;font-size:10.5cqw;border-width:6px;border-radius:10px;background:rgba(244,233,207,.3);text-shadow:0 0 6px #F4E9CF,0 0 2px #F4E9CF}
 .enq-zi{container-type:inline-size}
-@media (hover:hover) and (prefers-reduced-motion:no-preference){button.enq-v,.enq-rv,.enq-af{transition:transform .18s ease,box-shadow .18s ease}
+@media (prefers-reduced-motion:no-preference){button.enq-v,.enq-rv,.enq-af{transition:transform .18s ease,box-shadow .18s ease}
+button.enq-v.lv,.enq-rv.lv{transform:translateY(-4px) scale(1.05);box-shadow:0 6px 10px rgba(0,0,0,.4);z-index:1}
+.enq-af.lv{transform:translateY(-4px) scale(1.05);box-shadow:inset 0 0 0 2px #0A2B2E,inset 0 0 0 3px rgba(201,162,75,.6),0 6px 10px rgba(0,0,0,.4);z-index:1}}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
 button.enq-v:hover,.enq-rv:hover,button.enq-v:focus-visible,.enq-rv:focus-visible{transform:translateY(-6px) scale(1.05);box-shadow:0 14px 22px rgba(0,0,0,.4);z-index:1}
 .enq-af:hover,.enq-af:focus-visible{transform:translateY(-6px) scale(1.05);box-shadow:inset 0 0 0 2px #0A2B2E,inset 0 0 0 3px rgba(201,162,75,.6),0 14px 22px rgba(0,0,0,.4);z-index:1}}
 .enq-zi.tl{transform-style:preserve-3d;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--sc,1));transition:transform .55s cubic-bezier(.2,.8,.2,1);touch-action:pan-y}
@@ -343,7 +346,7 @@ button.enq-v:hover,.enq-rv:hover,button.enq-v:focus-visible,.enq-rv:focus-visibl
 .enq-cols.alb li,.enq-rvl li{font-size:.85rem}
 .enq-cols li small,.enq-rvl li small,.enq-cols li small.enq-cpt,.enq-cols li small.enq-vd,.enq-de small{font-size:.8rem;letter-spacing:.02em}
 .enq-cols.alb{grid-template-columns:minmax(0,1fr)}.enq-cols.alb>div{min-width:0}
-@media (max-width:699px){.enq-cols.alb ul,.enq-rvl:not(.aff) ul{display:flex;gap:10px;margin:0 -14px;padding:2px 14px 10px;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--eq-laiton) transparent}
+@media (max-width:699px){.enq-cols.alb ul,.enq-rvl:not(.aff) ul{display:flex;gap:10px;margin:-8px -14px 0;padding:10px 14px 12px;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--eq-laiton) transparent}
 .enq-cols.alb li,.enq-rvl:not(.aff) li{flex:0 0 30%;min-width:96px;scroll-snap-align:start;scroll-margin-left:14px}}
 @media (min-width:900px){.enq{padding:30px 28px 26px}.enq-l{grid-template-columns:repeat(auto-fit,minmax(400px,1fr));align-items:start}.enq-l>li:only-child{max-width:720px}.enq-cl{max-width:720px}}
 `;
@@ -967,6 +970,11 @@ button.enq-v:hover,.enq-rv:hover,button.enq-v:focus-visible,.enq-rv:focus-visibl
       else if (t.matches(".enq-t")) saisie[Number(t.id.slice(3))] = t.value;
       else if (t.matches("[data-trio]")) { const k = Number(t.dataset.trio.split("-")[0]); saisie[k] = [...el.querySelectorAll('[data-trio^="' + k + '-"]')].map(x => x.value); erreur[k] = ""; rendre(); }
     });
+    // Vignette de l'album soulevée tant que le doigt (ou le bouton de la souris) appuie dessus : classe « lv », plus sûre que
+    // :active sur téléphone.
+    const VIG = "button.enq-v,.enq-rv,.enq-af", poserLv = () => el.querySelectorAll(".lv").forEach(x => x.classList.remove("lv"));
+    el.addEventListener("pointerdown", ev => { const v = ev.target.closest(VIG); poserLv(); if (v) v.classList.add("lv"); });
+    ["pointerup", "pointercancel", "pointerout"].forEach(t => el.addEventListener(t, poserLv));
     el.addEventListener("click", async ev => {
       const b = ev.target.closest("button");
       if (!b || !Q) return;
