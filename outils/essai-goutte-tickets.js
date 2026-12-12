@@ -1,0 +1,86 @@
+const http = require('http'), fs = require('fs'), path = require('path');
+const { chromium, devices } = require('playwright');
+const [, , repo, outDir] = process.argv;
+fs.mkdirSync(outDir, { recursive: true });
+process.env.VOTE_CODE = 'poche-1234'; process.env.BLOB_READ_WRITE_TOKEN = 'x';
+const store = new Map(); let etagN = 0;
+const fake = {
+  async get(p) { const f = store.get(p); return f ? { statusCode: 200, stream: new Response(f.body).body, headers: new Headers(), blob: { etag: 'W/' + f.etag } } : null; },
+  async put(p, body, o) { const g = store.get(p); if (o.ifMatch ? (!g || g.etag !== o.ifMatch) : (g && !o.allowOverwrite)) throw new Error('précondition'); store.set(p, { body: Buffer.isBuffer(body) ? body : String(body), etag: 'e' + (++etagN) }); return { pathname: p }; },
+};
+const blobId = require.resolve('@vercel/blob', { paths: [repo] });
+require.cache[blobId] = { id: blobId, filename: blobId, loaded: true, exports: fake };
+const enigme = require(path.join(repo, 'api/enigme.js'));
+let simule = 0; enigme.maintenant = () => new Date(simule);
+const le = iso => { simule = new Date(iso).getTime(); };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.mp3': 'audio/mpeg' };
+const server = http.createServer(async (req, res) => {
+  const u = new URL(req.url, 'http://x');
+  if (u.pathname.startsWith('/api/')) {
+    if (u.pathname !== '/api/enigme') { res.statusCode = 404; return res.end('{}'); }
+    let raw = ''; for await (const c of req) raw += c;
+    try { req.body = raw ? JSON.parse(raw) : undefined; } catch (e) { req.body = undefined; }
+    res.status = c => { res.statusCode = c; return res; };
+    res.json = o => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(o)); };
+    return enigme(req, res);
+  }
+  const f = path.join(repo, u.pathname === '/' ? 'index.html' : decodeURIComponent(u.pathname));
+  if (!f.startsWith(repo) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.statusCode = 404; return res.end('404'); }
+  res.setHeader('Content-Type', TYPES[path.extname(f)] || 'application/octet-stream'); fs.createReadStream(f).pipe(res);
+});
+const HEURE = t => { const D = Date, d = t - D.now(); Date = class extends D { constructor(...a) { super(...(a.length ? a : [D.now() + d])); } static now() { return D.now() + d; } }; };
+const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { constructor(...a) { super(...(a.length ? a : [D.now() + d])); } static now() { return D.now() + d; } }; localStorage.setItem('pharmacotechnie-enigme-2026', JSON.stringify({ code: 'poche-1234', prenom: 'Camille', jour: JOUR })); };
+// Banc des tickets de la goutte (goutte-tickets.js) : ADMIN_CODE=… node outils/essai-goutte-tickets.js "$PWD" <dossier>. Code d'équipe factice.
+(async () => {
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const base = 'http://127.0.0.1:' + server.address().port, C = 'poche-1234';
+  const post = async body => { const r = await fetch(base + '/api/enigme', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return { s: r.status, j: await r.json() }; };
+  const res = [];
+  const ok = (c, t) => { res.push(Boolean(c)); console.log((c ? 'OK   ' : 'ÉCHEC ') + t); };
+  le('2026-11-27T10:00:00+01:00'); await post({ code: C, prenom: 'Camille', action: 'profil', avatar: [1, 2, 3] });
+  const br = await chromium.launch();
+  const ouvrir = async (d, dev) => {
+    le('2026-12-' + String(d).padStart(2, '0') + 'T10:00:00+01:00');
+    const ctx = await br.newContext({ ...dev, reducedMotion: 'reduce' }); await ctx.addInitScript("const JOUR='2026-12-" + String(d).padStart(2, '0') + "';(" + INIT.toString() + ")(" + simule + ")");
+    const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(String(e)));
+    await page.goto(base + '/?ouverture=non&rappel=non#sapin'); await page.waitForTimeout(3500);
+    await page.evaluate(d => avOpen(d), d); await page.waitForTimeout(4500);
+    return { ctx, page, errs };
+  };
+  const lire = page => page.evaluate(() => { const g = document.querySelector('#avPanel > .gt'); return { la: Boolean(g), place: Boolean(g && g.previousElementSibling && g.previousElementSibling.classList.contains('ap-h')), t: [...document.querySelectorAll('.gt-t')].map(x => x.dataset.gt + ':' + (x.querySelector('.s') ? x.querySelector('.s').textContent : '') + (x.classList.contains('fait') ? ':fait' : '')), sous: [...document.querySelectorAll('.gt-t small')].map(x => x.textContent), large: document.documentElement.scrollWidth <= innerWidth + 1,
+    hauts: [...document.querySelectorAll('.gt-t')].map(x => { const r = x.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; }) }; });
+  const TEL = devices['iPhone 13'], ORDI = { viewport: { width: 1280, height: 900 } };
+  for (const [nom, dev] of [['tel', TEL], ['ordi', ORDI]]) {
+    const { ctx, page, errs } = await ouvrir(11, dev);
+    const o = await lire(page);
+    ok(o.la && o.place && o.t.join(' ') === 's:Ouverte:fait b:À ouvrir c:À résoudre', nom + ' : le 11, trois tickets sous le titre (surprise ouverte, booster à ouvrir, casse-tête à résoudre) : ' + o.t.join(' '));
+    ok(o.sous[0] === 'Ticket à gratter', nom + ' : le ticket de la surprise dit ce qu\'elle est (' + o.sous[0] + ')');
+    ok(o.large && o.hauts.every((a, i) => o.hauts.every((b, k) => k <= i || b[1] >= a[3] - 1 || b[0] >= a[2] - 1)) && o.hauts.every(a => a[2] - a[0] > 150 && a[3] - a[1] >= 44), nom + ' : ni débordement ni chevauchement, tickets d\'au moins 44 px');
+    await page.evaluate(() => document.querySelector('#avPanel > .gt').scrollIntoView({ block: 'start' })); await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(outDir, 'goutte-' + nom + '.png') });
+    await page.locator('.gt-t[data-gt="c"]').click(); await page.waitForTimeout(700);
+    ok(await page.evaluate(() => { const r = document.querySelector('#avPanel > .ct-sapin').getBoundingClientRect(); return r.top > -40 && r.top < innerHeight * 0.6; }), nom + ' : le ticket du casse-tête y mène');
+    ok(await page.evaluate(() => Boolean(document.querySelector('#avPanel > .ap-tk') && document.querySelector('#avPanel > .ap-bo') && document.querySelector('#avPanel > .ct-sapin'))), nom + ' : tout reste empilé dessous');
+    await page.locator('#avPanel [data-bo]').click(); await page.waitForTimeout(3500);
+    const o2 = await lire(page);
+    ok(o2.t[1] === 'b:Ouvert:fait', nom + ' : booster ouvert, son ticket passe à « Ouvert » (' + o2.t[1] + ')');
+    ok(!errs.length, nom + ' : aucune erreur de page ' + errs.join(' ; '));
+    await ctx.close();
+  }
+  // Série arrêtée par une grille fausse : le ticket du casse-tête passe à « Série finie ».
+  const sol = enigme.casse.solutionCasse('tampon'), ids = Object.keys(sol), faux = Object.assign({}, sol, { [ids[0]]: sol[ids[1]], [ids[1]]: sol[ids[0]] });
+  le('2026-12-11T11:00:00+01:00');
+  const dep = await post({ code: C, prenom: 'Camille', action: 'casse', grille: 'tampon', pose: faux });
+  let v = await ouvrir(11, TEL), o = await lire(v.page);
+  ok(dep.s === 200 && o.t[2] === 'c:Série finie:fait', 'casse-tête déposé : ticket « Série finie » (' + dep.s + ' ' + o.t[2] + ')');
+  await v.ctx.close();
+  v = await ouvrir(24, TEL); o = await lire(v.page);
+  ok(o.la && o.t.length === 3 && o.t[2] === 'x:', 'le 24 : surprise, booster et blind test (' + o.t.join(' ') + ')');
+  ok(!v.errs.length && o.large, 'le 24 : ni erreur ni débordement ' + v.errs.join(' ; '));
+  await v.ctx.close();
+  v = await ouvrir(2, TEL); o = await lire(v.page);
+  ok(!o.la, 'le 2 : un seul élément, pas de tickets');
+  await v.ctx.close();
+  console.log(res.filter(Boolean).length + ' sur ' + res.length);
+  await br.close(); server.close(); process.exit(res.every(Boolean) ? 0 : 1);
+})();
