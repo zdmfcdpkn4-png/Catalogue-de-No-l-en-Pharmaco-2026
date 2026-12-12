@@ -165,7 +165,8 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
     }
     return brig.length || hypeMem.manque ? { brig, hype: hypeMem.manque, fin: date(j.choix && j.choix.ferme) } : null;
   }
-  function montrer(pseudo, L, P, noms, groupe, V) {
+  function montrer(pseudo, L, P, noms, groupe, V, C) {
+    C = C || [];
     const ancre = document.querySelector(".hero .pensee");
     if (!ancre) return;
     if (!bloc) {
@@ -176,23 +177,23 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
     }
     if (ancre.nextElementSibling !== bloc) ancre.after(bloc);
     const oublis = L.filter(x => x.vieux), n = L.length, id = P && Array.isArray(P.a) ? { avatar: P.a, brigade: P.b } : null;
-    const io = info && !seul && !n && !V; // rien d'autre à rappeler que l'avis
-    const sig = pseudo + "|" + JSON.stringify(L) + "|" + (id ? id.avatar.join(",") : "") + (seul ? "|seul" : "") + "|" + JSON.stringify(V || 0) + (info ? "|info" : "");
+    const io = info && !seul && !n && !V && !C.length, ca = !n && !V && C.length > 0; // ca : rien d'autre à rappeler que des casse-tête // rien d'autre à rappeler que l'avis
+    const sig = pseudo + "|" + JSON.stringify(L) + "|" + (id ? id.avatar.join(",") : "") + (seul ? "|seul" : "") + "|" + JSON.stringify(V || 0) + "|" + C.join(",") + (info ? "|info" : "");
     if (sig !== signe || !bloc.firstChild) {
       signe = sig;
       // Accroche tirée au sort parmi celles qui collent à la situation du joueur, la même toute la journée.
       const de = [...(pseudo + new Date().getDate())].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-      const T = io ? [pseudo + ", vos réclamations ont été entendues !"] : seul ? [pseudo + ", l'enquêteur a un aveu à vous faire…"] : !n ? [pseudo + ", votre voix manque à l'appel !", "Bulletin en attente de libération : à vous, " + pseudo + ".", pseudo + ", le jury sous hotte attend votre voix."] : oublis.length
+      const T = io ? [pseudo + ", vos réclamations ont été entendues !"] : seul ? [pseudo + ", l'enquêteur a un aveu à vous faire…"] : ca ? [pseudo + ", un casse-tête vous attend dans le sapin !", "Meurtre sous la hotte : l'enquête piétine sans " + pseudo + ".", pseudo + ", une goutte cache encore un casse-tête."] : !n ? [pseudo + ", votre voix manque à l'appel !", "Bulletin en attente de libération : à vous, " + pseudo + ".", pseudo + ", le jury sous hotte attend votre voix."] : oublis.length
         ? [pseudo + ", la porte " + oublis[0].n + " prend la poussière !", "Alerte observance : " + pseudo + " a sauté " + (oublis.length > 1 ? oublis.length + " prises" : "une prise") + " !", pseudo + ", la porte " + oublis[0].n + " vous attend depuis le " + oublis[0].n + (oublis[0].n === 1 ? "er" : "") + ". Elle s'impatiente."]
         : ["Psst, " + pseudo + " ! Votre dose du jour n'est pas administrée.", pseudo + ", la porte " + L[0].n + " est libérée. Il ne manque que vous.", "Ordonnance du jour pour " + pseudo + " : à honorer avant péremption."];
-      bulles = io ? ["Trois tentatives !", "Réclamation traitée !", "Dose augmentée !", "De rien, " + pseudo + "."] : !seul && !n ? ["Aux urnes !", "Psst, " + pseudo + " !", "Votre voix compte.", "Je repasse, hein."] : seul ? ["Erratum !", "Lot rappelé !", "Hors de cause, on a dit.", "Mea culpa, " + pseudo + "."] : (L.some(x => x.goutte) ? ["La goutte d'abord !", "Puis la porte !"] : ["À vos portes !"]).concat(["Psst, " + pseudo + " !", "Observance !", n > 1 ? n + " portes, quand même…" : "Une seule porte, allez !", "Je repasse, hein.", "Ne me faites pas courir !"]);
+      bulles = io ? ["Trois tentatives !", "Réclamation traitée !", "Dose augmentée !", "De rien, " + pseudo + "."] : ca ? ["Au sapin !", "Psst, " + pseudo + " !", "Qui est le coupable ?", "Je repasse, hein."] : !seul && !n ? ["Aux urnes !", "Psst, " + pseudo + " !", "Votre voix compte.", "Je repasse, hein."] : seul ? ["Erratum !", "Lot rappelé !", "Hors de cause, on a dit.", "Mea culpa, " + pseudo + "."] : (L.some(x => x.goutte) ? ["La goutte d'abord !", "Puis la porte !"] : ["À vos portes !"]).concat(["Psst, " + pseudo + " !", "Observance !", n > 1 ? n + " portes, quand même…" : "Une seule porte, allez !", "Je repasse, hein.", "Ne me faites pas courir !"]);
       tourB = 0;
       const ligne = x => "<li><b>Le " + x.n + (x.n === 1 ? "er" : "") + "</b>"
           + (x.goutte ? '<a class="rp-c g" href="#sapin" data-rp=\'#avTree [data-d="' + x.n + '"]\'>' + GOUTTE + "Goutte " + x.n + '</a><i aria-hidden="true">puis</i>' : "")
           + '<a class="rp-c p" href="#pharmacogames" data-rp=\'#egGrid [data-n="' + x.n + '"]\'>' + PORTE + "Porte " + x.n + "</a>"
           + (x.vieux ? "<em>oubliée" + (x.ferme ? ", ferme le " + h(x.ferme) + " au soir" : "") + "</em>" : "") + "</li>";
       bloc.innerHTML = '<div class="rp-toile"><div class="rp-rod" aria-hidden="true"></div><div class="rp-pap"><div class="rp-clip"><div class="rp-in">'
-        + '<div class="rp-tete"><span class="rp-tamp" aria-hidden="true">' + (io ? "Réclamation<br>traitée" : seul ? "Erratum<br>de notice" : !n ? "Rappel<br>de vote" : "Rappel<br>de prise") + '</span><p class="rp-t">' + h(T[de % T.length]) + "</p></div>"
+        + '<div class="rp-tete"><span class="rp-tamp" aria-hidden="true">' + (io ? "Réclamation<br>traitée" : seul ? "Erratum<br>de notice" : !n && V ? "Rappel<br>de vote" : "Rappel<br>de prise") + '</span><p class="rp-t">' + h(T[de % T.length]) + "</p></div>"
         + (info ? '<p class="rp-info"><b>Suite à des réclamations…</b> Le service qualité a tranché : 3 tentatives par jeu d\'adresse au lieu de 2.</p>' : "")
         + '<div class="rp-det"><div class="rp-dc" id="rpDet">'
         + (io ? '<p class="rp-s">Rien d\'autre à signaler : toutes vos portes sont lancées. Observance exemplaire.</p>' : "")
@@ -201,6 +202,8 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
         + (V ? '<p class="rp-s rp-vo"><b>Vos voix manquent à l\'appel.</b></p><ul class="rp-l rp-vl">'
           + (V.brig.length ? '<li><b>Brigade</b><a class="rp-c p" href="#pharmacogames" data-rpv="1">Ma brigade</a><em>à voter : ' + h(V.brig.join(", ")) + (V.fin ? " · jusqu'au " + h(V.fin) + " au soir" : "") + "</em></li>" : "")
           + (V.hype ? '<li><b>Hype</b><a class="rp-c p" href="#vote">Vote de la Hype</a><em>vos jeux préférés du catalogue</em></li>' : "") + "</ul>" : "")
+        // Casse-tête pas encore fait (ou série à poursuivre) : la goutte du jour est rappelée, même déjà ouverte (demande du pharmacien, 12 décembre).
+        + (C.length ? '<p class="rp-s rp-ca"><b>Casse-tête à résoudre dans le sapin.</b></p><ul class="rp-l rp-cl">' + C.map(c => "<li><b>Le " + c + (c === 1 ? "er" : "") + '</b><a class="rp-c g" href="#sapin" data-rp=\'#avTree [data-d="' + c + '"]\'>' + GOUTTE + "Goutte " + c + "</a><em>casse-tête « Meurtre sous la hotte », en fin de goutte</em></li>").join("") + "</ul>" : "")
         + (seul || !n ? "" : '<p class="rp-s">Posologie : <b>la goutte du sapin d\'abord</b>, <b>la porte ensuite</b>' + (oublis.length ? ", en commençant par la plus ancienne" : "") + ". " + (n > 1 ? "Il vous en reste " + n + "." : "") + "</p>"
         // La plus urgente d'abord (la plus ancienne, qui ferme la première) ; les suivantes se déplient (demande du pharmacien, 6 décembre).
         + '<ul class="rp-l">' + ligne(L[0]) + "</ul>"
@@ -231,11 +234,11 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
       }).catch(() => {});
     }
     // Halos : gouttes à ouvrir (elles se balancent), portes à lancer.
-    const g = L.filter(x => x.goutte).map(x => x.n), calme = matchMedia("(prefers-reduced-motion:reduce)").matches;
+    const g = [...new Set(L.filter(x => x.goutte).map(x => x.n).concat(C))], calme = matchMedia("(prefers-reduced-motion:reduce)").matches;
     const sg = suf => g.map(n => '#avTree .dp[data-d="' + n + '"]' + suf).join(","), sp = suf => L.map(x => '#egGrid .eg-cell[data-n="' + x.n + '"]' + suf).join(",");
-    halo.textContent = !L.length ? "" : (g.length ? sg(":not(.pop):not(.shake) .lift") + "{transform-origin:50% 0;animation:" + (calme ? "none" : "rpBalance 1.5s ease-in-out infinite,rpHaloG 1.5s ease-in-out infinite") + ";filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 14px #FFC400)}"
+    halo.textContent = !L.length && !g.length ? "" : (g.length ? sg(":not(.pop):not(.shake) .lift") + "{transform-origin:50% 0;animation:" + (calme ? "none" : "rpBalance 1.5s ease-in-out infinite,rpHaloG 1.5s ease-in-out infinite") + ";filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 14px #FFC400)}"
       + sg(" .fr") + "{opacity:1;stroke:#FFD21F;stroke-width:5;stroke-dasharray:none;fill:rgba(255,216,74,.4);animation:" + (calme ? "none" : "rpCadre 1.5s ease-in-out infinite") + "}" : "")
-      + sp(" .eg-door") + "{animation:" + (calme ? "none" : "rpHaloP 1.3s ease-in-out infinite") + ";filter:drop-shadow(0 0 8px #FFC400) drop-shadow(2px 3px 0 rgba(38,7,109,.28))}";
+      + (!L.length ? "" : sp(" .eg-door") + "{animation:" + (calme ? "none" : "rpHaloP 1.3s ease-in-out infinite") + ";filter:drop-shadow(0 0 8px #FFC400) drop-shadow(2px 3px 0 rgba(38,7,109,.28))}");
   }
 
   async function lire() {
@@ -255,10 +258,11 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
     // joueur sur l'appareil, replié ensuite (la tirette le rouvre), et il disparaît 24 h après cette première ouverture.
     const V = await votesManquants(j, code, id.pseudo);
     if (moi !== tour) return;
-    if (!L.length && V) seul = false;
+    const C = (Array.isArray(j.casse) ? j.casse : []).map(Number).filter(c => c > 0);
+    if (!L.length && (V || C.length)) seul = false;
     else if (!L.length) { if (!enquete || !precActive()) { seul = false; if (!info) return cacher(); } else if (!seul) { seul = true; if (!precDebut()) { precNoter(); ouvert = true; } } }
     else seul = false;
-    montrer(id.pseudo, L, j.profil, j.brigades, Boolean(j.groupe), V);
+    montrer(id.pseudo, L, j.profil, j.brigades, Boolean(j.groupe), V, C);
   }
   const bientot = ms => { clearTimeout(attente); attente = setTimeout(lire, ms); };
 

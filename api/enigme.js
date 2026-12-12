@@ -378,6 +378,9 @@ function vueBlind(B, j, jour, maintenant) {
   return o;
 }
 const justeCasse = (id, j) => Boolean(j && j.ct && j.ct[id] && casseTete().controler(grilleCasse(id), j.ct[id].p).ok);
+// Séances de casse-tête que le joueur peut encore avancer (demande du pharmacien, 12 décembre, pour la banderole de rappel) :
+// dépôt ouvert, une grille pas encore déposée dont la précédente est juste (ou la première). Rend les jours, sans rien de secret.
+const casseAFaire = (j, jour) => [...new Set(Object.keys(CASSE).filter(id => { const c = CASSE[id]; return (etatDe(c.n, jour) === 'ouverte' || tardif(c.n, jour)) && !(j && j.ct && j.ct[id]) && (!c.apres || justeCasse(c.apres, j)); }).map(id => CASSE[id].n))].sort((a, b) => a - b);
 const pointsCasse = (j, jour) => Object.keys(CASSE).reduce((t, id) => t + (etatDe(CASSE[id].n, jour) === 'close' && justeCasse(id, j) ? CASSE[id].pts : 0), 0);
 function vueCasse(id, j, jour) {
   // Dépôt ouvert jusqu'à la fin de la prolongation ; la solution ne sort qu'ensuite (un retardataire ne peut pas la recopier).
@@ -881,6 +884,7 @@ function etat(B, joueurs, cle, jour, maintenant) {
     bareme: BAREME, // coefficient des points des portes : la page en tire ses maxima (10 x bareme par porte)
     prenom: j ? j.p : undefined,
     sapin: j && j.s ? Object.keys(j.s).map(Number) : [],
+    casse: j ? casseAFaire(j, jour) : [], // jours dont le casse-tête reste à faire (rappel.js)
     libres: j && j.l2 ? j.l2 : {},
     nbLibres: NB_LIBRES,
     profil: j && (j.a || j.b !== undefined) ? (B.groupe ? { a: j.a } : { a: j.a, b: j.b, d: j.d, g: j.g, n: j.n, e: j.e }) : undefined,
