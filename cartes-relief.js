@@ -91,9 +91,9 @@
     guet = setInterval(() => {
       if (Date.now() > limite) { clearInterval(guet); guet = 0; return; }
       const a = document.querySelector(".ap-bo .ap-ca.fin:not([data-cr])"), s = a && a.querySelector(".cas");
-      if (!s || !s.querySelector(".carte:not(.dos)") || document.querySelector(".av-pl,.bdz")) return;
+      if (!s || !s.getClientRects().length || !s.querySelector(".carte:not(.dos)") || document.querySelector(".av-pl,.bdz")) return; // booster hors de l'écran (page quittée) : rien
       a.setAttribute("data-cr", "1"); clearInterval(guet); guet = 0;
-      setTimeout(() => { if (s.isConnected && !document.querySelector(".av-pl,.bdz") && typeof window.avCaZ === "function") { try { window.avCaZ(s, 0); } catch (e) {} } }, 900);
+      setTimeout(() => { if (s.isConnected && s.getClientRects().length && !document.querySelector(".av-pl,.bdz") && typeof window.avCaZ === "function") { try { window.avCaZ(s, 0); } catch (e) {} } }, 900);
     }, 300);
   }
   function scruter() {

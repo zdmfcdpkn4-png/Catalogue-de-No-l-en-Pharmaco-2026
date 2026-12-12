@@ -38,6 +38,8 @@ const INIT = ([t, qui]) => {
   const D = Date, d = t - D.now(); Date = class extends D { constructor(...a) { super(...(a.length ? a : [D.now() + d])); } static now() { return D.now() + d; } };
   localStorage.setItem('pharmacotechnie-enigme-2026', JSON.stringify({ code: 'poche-1234', prenom: qui, jour: '2026-12-01' }));
   window.__zik = { departs: 0, arrets: 0, boucle: null, duree: 0, volume: null };
+  window.__fs = 0; const rf = Element.prototype.requestFullscreen; // témoin des demandes de plein écran du navigateur
+  Element.prototype.requestFullscreen = function () { window.__fs++; return rf ? rf.apply(this, arguments) : Promise.resolve(); };
   const A = window.AudioContext;
   if (A) {
     const c = A.prototype.createBufferSource;
@@ -56,7 +58,7 @@ const INIT = ([t, qui]) => {
   const base = 'http://127.0.0.1:' + server.address().port, C = 'poche-1234';
   const post = async body => { const r = await fetch(base + '/api/enigme', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return { s: r.status, j: await r.json() }; };
   // Un joueur par appareil : les deux essais libres sont comptés par le serveur, par joueur.
-  for (const qui of ['Camille', 'Sacha']) {
+  for (const qui of ['Camille', 'Sacha', 'Alix']) {
     le('2026-11-27T10:00:00+01:00'); await post({ code: C, prenom: qui, action: 'profil', avatar: [1, 2, 3] });
     le('2026-12-01T10:00:00+01:00'); await post({ code: C, prenom: qui, action: 'sapin', jours: [1] });
   }
@@ -110,6 +112,21 @@ const INIT = ([t, qui]) => {
     await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); }); await page.waitForTimeout(400);
     ok((await z()).departs === 4, nom + ' : retour sur l\'onglet, elle reprend');
     ok(!errs.length, nom + ' : aucune erreur de page ' + errs.join(' ; '));
+    await ctx.close();
+  }
+  // Plein écran sur iPad (12 décembre) : Safari quitte le sien au premier doigt glissé vers le bas ; la page garde donc le sien seul.
+  for (const [nom, dev, qui, veut] of [['iPad', devices['iPad (gen 7)'], 'Alix', false], ['ordi', { viewport: { width: 1280, height: 900 } }, 'Alix', true]]) {
+    const ctx = await br.newContext({ ...dev });
+    await ctx.addInitScript(INIT, [simule, qui]);
+    const page = await ctx.newPage();
+    await page.goto(base + '/?ouverture=non&rappel=non#pharmacogames'); await page.waitForTimeout(3000);
+    await page.locator('#egGrid .eg-cell[data-n="1"]').click(); await page.waitForTimeout(800);
+    await page.locator('#egTry').click(); await page.waitForSelector('#egJbar', { timeout: 15000 }); await page.waitForTimeout(1500);
+    const e = await page.evaluate(() => ({ fs: window.__fs, plein: document.documentElement.classList.contains('eg-plein') }));
+    ok(e.plein && (e.fs > 0) === veut, nom + ' : partie en plein écran de la page, plein écran du navigateur ' + (veut ? 'demandé' : 'jamais demandé') + ' (' + e.fs + ')');
+    await page.locator('#egPlein').click(); await page.waitForTimeout(300); await page.locator('#egPlein').click(); await page.waitForTimeout(300);
+    const g = await page.evaluate(() => ({ fs: window.__fs, plein: document.documentElement.classList.contains('eg-plein') }));
+    ok(g.plein && (veut || g.fs === 0), nom + ' : bouton « Plein écran », sortie puis retour' + (veut ? '' : ', toujours sans le navigateur'));
     await ctx.close();
   }
   await br.close(); server.close();

@@ -1398,8 +1398,12 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
   let enPlein = false, fsVrai = false, fsAvance = false, fsPris = null;
   // Le vrai plein écran du navigateur se demande dans le geste même du joueur (Safari sur iPad et sur Mac le refuse après une
   // attente du serveur) : fsTot le prend au toucher du bouton de lancement, avant tout appel ; fsRendre le rend si la partie ne part pas.
+  // Sur iPad, Safari quitte son plein écran dès qu'un doigt glisse vers le bas, sans que la page puisse l'empêcher (constaté par le
+  // pharmacien au tir du biathlon, 12 décembre ; WebKit, bogues 206855 et 264215) : l'iPad garde donc le plein écran de la page
+  // (classe eg-plein), comme l'iPhone, sans prendre celui du navigateur.
+  const IPAD = /iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   function fsTot() {
-    if (fsAvance || fsEl()) return;
+    if (IPAD || fsAvance || fsEl()) return;
     try {
       const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
       if (!f) return;
@@ -1427,7 +1431,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
     const b = q("#egPlein");
     if (b) { b.textContent = on ? "Quitter le plein écran" : "Plein écran"; b.setAttribute("aria-pressed", String(on)); }
     try {
-      if (on) { const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; if (f && !fsAvance && !fsEl()) { const x = f.call(d); if (x && x.then) x.then(() => { fsVrai = true; }, () => {}); else fsVrai = true; } }
+      if (on) { const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; if (f && !IPAD && !fsAvance && !fsEl()) { const x = f.call(d); if (x && x.then) x.then(() => { fsVrai = true; }, () => {}); else fsVrai = true; } }
       else if (fsEl()) { const f = document.exitFullscreen || document.webkitExitFullscreen; if (f) { const x = f.call(document); if (x && x.catch) x.catch(() => {}); } }
     } catch (e) {}
     if (!on) fsVrai = fsAvance = false;
