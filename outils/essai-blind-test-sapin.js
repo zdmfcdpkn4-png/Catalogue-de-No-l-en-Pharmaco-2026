@@ -1,5 +1,6 @@
 // Banc d'essai du blind test de la goutte du 24 décembre (blind-test-sapin.js), sur la vraie page index.html.
 //   node outils/essai-blind-test-sapin.js [dossier des captures]
+// Plein écran, bal des meeples et révélation sur la scène compris (demande du pharmacien, 12 décembre).
 // Serveur local de fichiers, action « blind » de /api/enigme simulée selon le contrat de l'orchestration, horloge
 // fixée au 24 décembre à 10 h. Les airs du faux serveur sont des gammes et des arpèges inventés, sous des titres de
 // démonstration : aucun vrai titre, aucune vraie mélodie, aucun code réel.
@@ -88,7 +89,7 @@ function fauxServeur(o) {
         const [code, corps] = F.traiter(b);
         return route.fulfill({ status: code, contentType: 'application/json', body: JSON.stringify(corps) });
       }
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, classement: [], sapin: Array.from({ length: 24 }, (x, i) => i + 1), profil: b.prenom ? { a: [1, 1, 1, 0], b: 0 } : undefined }) });
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, classement: [{ p: 'Testeur', a: [1, 1, 1, 0], b: 0 }, { p: 'Essai deux', a: [2, 2, 0, 0], b: 1 }, { p: 'Essai trois', a: [3, 0, 2, 0], b: 2 }], sapin: Array.from({ length: 24 }, (x, i) => i + 1), profil: b.prenom ? { a: [1, 1, 1, 0], b: 0 } : undefined }) });
     });
     await page.addInitScript(anonyme => {
       try { if (!anonyme) localStorage.setItem('pharmacotechnie-enigme-2026', JSON.stringify({ code: 'code-essai', prenom: 'Testeur', jour: '2026-12-24' })); } catch (e) {}
@@ -115,6 +116,7 @@ function fauxServeur(o) {
   ok(/Lancer le blind test/.test(await vuePage(page)) && /Montez le son/.test(await vuePage(page)) && await page.locator('.bt-regles li').count() === 3 && F.S.appels.every(a => !a.lancer), 'accueil : trois règles, rappel du son, rien de lancé');
   await page.$eval('.bt-sapin', e => e.scrollIntoView());
   await page.screenshot({ path: path.join(dossier, 'tel-accueil.png') });
+  await page.locator('.bt-rideau').screenshot({ path: path.join(dossier, 'tel-rideau.png') });
   await page.click('.bt-go'); await page.waitForTimeout(150);
   ok(/Je confirme, je lance/.test(await vuePage(page)) && /en tant que Testeur/.test(await vuePage(page)) && F.S.appels.every(a => !a.lancer), 'validation avant le premier lancement : pseudo rappelé, toujours rien de lancé');
   await page.click('.bt-non'); await page.waitForTimeout(100);
@@ -125,6 +127,9 @@ function fauxServeur(o) {
   ok(m1.sc && m1.joue && m1.osc > 5, 'l\'air part seul après le lancement (éveil dans le geste), xylophone en ambiance de soirée');
   ok(m1.son === true && /^(29|30) s pour répondre$/.test(m1.temps), 'pendant l\'air : témoin PharmacoBlindSon posé, chrono visible (' + m1.temps + ')');
   ok(m1.sw <= 390, 'pas de défilement horizontal à 390 px');
+  const pl = await page.evaluate(() => { const z = document.querySelector('.bt-sapin'), r = z.getBoundingClientRect(), o = [...document.querySelectorAll('.bt-opt')].map(b => b.getBoundingClientRect().bottom); return { plein: z.classList.contains('bt-plein'), l: r.width, h: r.height, bas: Math.max(...o), ih: innerHeight, decor: Boolean(z.querySelector('.xy.d-meeples')), dans: z.querySelectorAll('.xy-mp .mp').length, av: z.querySelectorAll('.xy-mp svg.pp-av').length, rid: z.querySelectorAll('.bt-ouv').length, dessus: document.elementFromPoint(195, 300) && Boolean(document.elementFromPoint(195, 300).closest('.bt-sapin')) }; });
+  ok(pl.plein && pl.l === 390 && pl.h === pl.ih && pl.bas <= pl.ih && pl.dessus, 'air en plein écran : le bloc couvre la fenêtre, par-dessus la page, propositions à l\'écran (bas à ' + Math.round(pl.bas) + ' px sur ' + pl.ih + ')');
+  ok(pl.decor && pl.dans === 6 && pl.av === 3 && pl.rid === 2, 'bal des meeples : six danseurs, dont les ' + pl.av + ' joueurs connus du serveur, rideau qui s\'ouvre');
   const cibles = await page.$$eval('.bt-sapin button', l => Math.min(...l.filter(b => b.offsetParent).map(b => { const r = b.getBoundingClientRect(); return Math.min(r.width, r.height); })));
   ok(cibles >= 44, 'zones de toucher de 44 px au moins (plus petite : ' + cibles.toFixed(0) + ' px)');
   await page.$eval('.bt-sapin', e => e.scrollIntoView());
@@ -133,11 +138,14 @@ function fauxServeur(o) {
   await page.click('.bt-opt[data-k="' + F.bonne() + '"]'); await page.waitForTimeout(2600);
   ok(coupes() === 1 && F.S.r[0].c === F.S.opts[0].indexOf(F.S.t[0]), 'réseau coupé sur la réponse : gardée et renvoyée, scellée une seule fois côté serveur');
   ok(/Bien entendu : \+2 points/.test(await vuePage(page)) && /C'était « Air de démonstration \d+ »/.test(await vuePage(page)) && /Score 2/.test(await texte(page, '.bt-tete')) && await page.evaluate(() => window.PharmacoBlindSon === false), 'verdict immédiat : juste, bon titre, +2 points, score 2, témoin du son rendu');
-  await page.$eval('.bt-sapin', e => e.scrollIntoView());
+  const rv = await page.evaluate(() => { const z = document.querySelector('.bt-sapin'); return { plein: z.classList.contains('bt-plein'), gagne: Boolean(z.querySelector('.xy.gagne')), pan: (z.querySelector('.xy-rv b') || {}).textContent, bon: z.querySelectorAll('.bt-opt.bon').length, faux: z.querySelectorAll('.bt-opt.faux').length, go: (z.querySelector('.bt-go') || {}).textContent, cf: z.querySelectorAll('.xy-cf').length }; });
+  ok(rv.plein && rv.gagne && /^Air de démonstration \d+$/.test(rv.pan || '') && rv.bon === 1 && rv.faux === 0 && rv.go === 'Air suivant' && rv.cf > 0, 'révélation sur la scène : panneau au bon titre, proposition allumée, confettis, « Air suivant », toujours en plein écran');
   await page.screenshot({ path: path.join(dossier, 'tel-verdict.png') });
   // Air 2 : mauvaise réponse.
   await page.click('.bt-go'); await page.waitForTimeout(500);
   await page.click('.bt-opt[data-k="' + ((F.bonne() + 1) % 4) + '"]'); await page.waitForTimeout(500);
+  ok(await page.evaluate(() => { const z = document.querySelector('.bt-sapin'); return Boolean(z.querySelector('.xy.perdu')) && z.querySelectorAll('.bt-opt.bon').length === 1 && z.querySelectorAll('.bt-opt.faux').length === 1 && !z.querySelector('.xy-cf'); }), 'air 2 faux : scène éteinte, la bonne proposition allumée, la mauvaise barrée, pas de confettis');
+  await page.screenshot({ path: path.join(dossier, 'tel-rate.png') });
   ok(/Raté/.test(await vuePage(page)) && /Vous aviez répondu « Air de démonstration/.test(await vuePage(page)) && /Score 2/.test(await texte(page, '.bt-tete')), 'air 2 faux : « Raté », bon titre et réponse donnée, score inchangé');
   // Air 3 : page rechargée pendant l'air, il reprend avec le temps restant du serveur.
   await page.click('.bt-go'); await page.waitForTimeout(1500);
@@ -150,7 +158,10 @@ function fauxServeur(o) {
   await page.click('.bt-go'); await page.waitForTimeout(4200);
   ok(/Temps écoulé/.test(await vuePage(page)) && F.S.r[3].c === -1 && /Air 4 sur 10/.test(await texte(page, '.bt-tete')), 'air 4 sans réponse : « Temps écoulé », scellé vide côté serveur');
   for (let k = 5; k <= 10; k++) { await page.click('.bt-go'); await page.waitForTimeout(350); await page.click('.bt-opt[data-k="' + (k % 2 ? F.bonne() : (F.bonne() + 2) % 4) + '"]'); await page.waitForTimeout(350); }
-  await page.waitForTimeout(1600);
+  await page.waitForTimeout(600);
+  ok(/Voir mon score/.test(await texte(page, '.bt-plein .bt-go') || ''), 'dixième air : verdict sur la scène, bouton « Voir mon score »');
+  await page.click('.bt-go'); await page.waitForTimeout(1600);
+  ok(await page.evaluate(() => !document.querySelector('.bt-plein') && !document.documentElement.classList.contains('bt-plein-on')), 'fin : le plein écran est rendu');
   const fin = await page.evaluate(() => ({ note: (document.querySelector('.bt-sapin .xy-fin-note') || {}).textContent, pastilles: document.querySelectorAll('.bt-sapin .xy-fin-airs li').length, lignes: document.querySelectorAll('.bt-detail li').length, go: document.querySelectorAll('.bt-sapin .bt-go').length, sw: document.documentElement.scrollWidth }));
   const attendu = F.S.r.filter((r, i) => r.c >= 0 && F.S.opts[i][r.c] === F.S.t[i]).length * 2;
   ok(fin.note === attendu + '/20' && attendu === 10 && fin.pastilles === 10 && fin.lignes === 10 && fin.go === 0, 'fin : tableau au logo, ' + fin.note + ', dix pastilles, détail des dix airs, plus rien à lancer');

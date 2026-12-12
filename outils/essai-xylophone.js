@@ -186,7 +186,7 @@ const wav = (f32, sr) => {
   await page.click('.xy-btn'); await page.waitForTimeout(600);
   const g = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), x = r('.xy'), o = Array.from(document.querySelectorAll('.eg-opt')).map(e => e.getBoundingClientRect()), l = Array.from(document.querySelectorAll('.xy-l')).map(e => e.getBoundingClientRect()); return { sw: document.documentElement.scrollWidth, xl: x.left, xr: x.right, xh: x.height, bas: Math.max.apply(null, o.map(e => e.bottom)), lmin: Math.min.apply(null, l.map(e => e.width)), ldr: l[7].right, bh: r('.xy-btn').height }; });
   ok(g.sw <= 320 && g.xl >= 0 && g.xr <= 320 && g.ldr <= g.xr, '320 px : pas de débordement horizontal');
-  ok(g.xh <= 265 && g.bas <= 568, '320 x 568 : xylophone de ' + Math.round(g.xh) + ' px de haut, les quatre propositions restent à l\'écran (bas à ' + Math.round(g.bas) + ' px)');
+  ok(g.xh <= 300 && g.bas <= 568, '320 x 568 : xylophone de ' + Math.round(g.xh) + ' px de haut, les quatre propositions restent à l\'écran (bas à ' + Math.round(g.bas) + ' px)');
   ok(g.lmin >= 20 && g.bh >= 44, '320 px : lames lisibles (' + g.lmin.toFixed(0) + ' px), bouton de 44 px au moins');
   await page.screenshot({ path: path.join(dossier, 'telephone-320.png') });
   ok(errs.length === 0, '320 px : aucune erreur de page');

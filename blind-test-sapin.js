@@ -25,6 +25,13 @@
    Son : PharmacoXylophone.eveil() est appelée dans le geste qui lance chaque air (règle de Safari). Pendant un air,
    le témoin window.PharmacoBlindSon vaut true et l'évènement « pm-blind-son » part sur window (même modèle que
    PharmacoJeuxSon) ; les sons et vidéos du panneau de la goutte sont mis en pause et l'ambiance du sapin arrêtée.
+   Apparence (demande du pharmacien, 12 décembre) : chaque air se joue en plein écran, de l'ouverture du rideau au
+   verdict (classe bt-plein sur le bloc, bt-plein-on sur la page) ; sur la scène, le « bal des meeples » de
+   xylophone.js, où dansent les meeples de six joueurs (celui du joueur d'abord, les autres au hasard ; liste et dessins
+   demandés à PharmacoAcces, meeples de bois si elle manque) ; l'air est repris en boucle pendant ECOUTE secondes ; le
+   verdict du serveur s'affiche sur le panneau lumineux de la scène (lecteur.reveler), avec le bouton de l'air suivant.
+   Sans verdict du serveur, le plein écran se referme à la réponse. Les boutons de lancement se tiennent devant un
+   rideau fermé. La page ne juge toujours rien : le bon titre et le score viennent du serveur.
    Adresse d'essai : ?blind=12 monte le blind test dans la goutte du 12 ; ?blind=non coupe tout. */
 (() => {
   let essai = null; try { essai = new URLSearchParams(location.search).get("blind"); } catch (e) {}
@@ -33,6 +40,8 @@
   const API = "/api/enigme", CLE_ENIGME = "pharmacotechnie-enigme-2026", CLE = "pharmaco-blind-test-2026";
   const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
   let vue = null, zone = null, lecteur = null, tableau = null, raf = 0, echeance = 0, duree = 0, enCours = false;
+  let troupe = [];
+  const ECOUTE = 20; // secondes de musique par lecture : l'air est repris en boucle jusque-là
   let geste = false, confirme = false, envoi = false, choisi = null, dernier = null, note = "", seconde = -1, module = null;
 
   const lire = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
@@ -115,6 +124,58 @@
 .bt-detail em{font:800 .8rem/1 var(--display,"Bricolage Grotesque",system-ui,sans-serif);font-style:normal;font-variant-numeric:tabular-nums}
 @media(max-width:380px){.bt-opt{font-size:.8rem;padding:6px;gap:6px}.bt-opt i{width:24px;height:24px;font-size:.75rem}}
 @media(prefers-reduced-motion:reduce){.bt-go:active:not(:disabled){transform:none}}
+/* Devant le rideau : les boutons de lancement. */
+.bt-rideau{--velours:linear-gradient(180deg,rgba(0,0,0,.4),rgba(0,0,0,0) 24%,rgba(0,0,0,0) 80%,rgba(0,0,0,.45)),repeating-linear-gradient(90deg,#5c0a22 0,#a3173f 8px,#d42a5c 12px,#8c1235 19px,#5c0a22 26px);position:relative;isolation:isolate;min-height:200px;margin:12px 0 0;border-radius:16px;overflow:hidden;border:2.5px solid var(--line,#26076D);background:#12032f;box-shadow:0 5px 12px rgba(38,7,109,.35)}
+.bt-rideau .pan{position:absolute;top:0;bottom:0;width:51%;background:var(--velours);animation:bt-rid 5s ease-in-out infinite alternate}
+.bt-rideau .pan.g{left:0;transform-origin:0 0}.bt-rideau .pan.d{right:0;transform-origin:100% 0;animation-delay:-2.5s}
+.bt-rideau .pan::after,.bt-ouv::after{content:"";position:absolute;left:0;right:0;bottom:0;height:9px;background:repeating-linear-gradient(90deg,#f7e08a 0 2px,#b98d1e 2px 4px);box-shadow:0 -2px 0 #8a6a12}
+@keyframes bt-rid{to{transform:skewX(1.3deg)}}
+.bt-rideau::before{content:"";position:absolute;z-index:1;inset:0;pointer-events:none;background:radial-gradient(ellipse 48% 62% at 50% 56%,rgba(255,236,170,.55),rgba(255,236,170,0) 70%),linear-gradient(180deg,rgba(0,0,0,.5),rgba(0,0,0,0) 32%,rgba(0,0,0,0) 76%,rgba(0,0,0,.5)),radial-gradient(ellipse 4px 100% at 50% 50%,rgba(0,0,0,.6),rgba(0,0,0,0))}
+.bt-rideau .fr{position:absolute;z-index:2;left:0;right:0;top:0;height:34px;background:linear-gradient(180deg,#4d0719 0 5px,rgba(0,0,0,0) 5px),radial-gradient(ellipse 28px 34px at 50% 0,#c9245a 0,#93133a 55%,#5c0a22 90%,#e9c95a 91% 98%,rgba(0,0,0,0) 100%) 50% 0/56px 34px repeat-x;filter:drop-shadow(0 4px 4px rgba(0,0,0,.65))}
+.bt-rideau .aff{position:relative;z-index:3;min-height:200px;padding:46px 12px 16px;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center}
+.bt-rideau small{font:600 .72rem/1.3 var(--mono,"IBM Plex Mono",ui-monospace,monospace);letter-spacing:.06em;text-transform:uppercase;color:#FFF3C9;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.8)}
+.bt-rideau .bt-acts{margin:0;justify-content:center}
+.bt-rideau .bt-go{position:relative;flex:0 1 auto;min-height:58px;padding:12px 28px;font-size:1.15rem;color:#26076D;background:linear-gradient(180deg,#fff8cf,#ECD567 45%,#c49c22);border:2px solid #6e5413;box-shadow:inset 0 2px 0 rgba(255,255,255,.85),inset 0 -3px 0 rgba(110,84,19,.45),0 6px 0 #6e5413,0 14px 20px rgba(0,0,0,.6),0 0 26px 6px rgba(255,236,170,.45)}
+.bt-rideau .bt-go::after{content:"";position:absolute;inset:-4px;border-radius:999px;border:3px solid rgba(255,240,180,.9);pointer-events:none;animation:bt-lance 1.5s ease-out infinite}
+.bt-rideau .bt-go:active:not(:disabled){transform:translateY(5px);box-shadow:inset 0 2px 0 rgba(255,255,255,.85),0 1px 0 #6e5413,0 4px 6px rgba(0,0,0,.6)}
+.bt-rideau .bt-go:disabled::after{animation:none;opacity:0}
+@keyframes bt-lance{from{transform:scale(1);opacity:.9}to{transform:scale(1.22,1.5);opacity:0}}
+/* Le rideau s'ouvre sur la scène au lancement de l'air. */
+.bt-ouv{--velours:linear-gradient(180deg,rgba(0,0,0,.4),rgba(0,0,0,0) 24%,rgba(0,0,0,0) 80%,rgba(0,0,0,.45)),repeating-linear-gradient(90deg,#5c0a22 0,#a3173f 8px,#d42a5c 12px,#8c1235 19px,#5c0a22 26px);position:absolute;z-index:5;top:0;bottom:0;width:51%;background:var(--velours);pointer-events:none}
+.bt-ouv.g{left:0;animation:bt-ouv-g 1.1s cubic-bezier(.6,0,.3,1) .1s both}.bt-ouv.d{right:0;animation:bt-ouv-d 1.1s cubic-bezier(.6,0,.3,1) .1s both}
+@keyframes bt-ouv-g{to{transform:translateX(-94%) skewX(-2deg)}}@keyframes bt-ouv-d{to{transform:translateX(94%) skewX(2deg)}}
+/* Plein écran, de l'ouverture du rideau au verdict : le bloc devient la salle de spectacle. */
+html.bt-plein-on,html.bt-plein-on body{overflow:hidden}
+.bt-sapin.bt-plein{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;margin:0;border:0;overflow:hidden;padding:max(12px,env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));background:radial-gradient(130% 60% at 50% 0,#3a1a8c,#16043f 55%,#07011c);color:#FFFBF2;animation:bt-plein-in .4s cubic-bezier(.2,.8,.3,1)}
+@keyframes bt-plein-in{from{transform:scale(.88);opacity:0}}
+.bt-plein .bt-h{display:none}
+.bt-plein .bt-tete{margin:0;color:#cfc6ee;flex:none}.bt-plein .bt-tete b{color:#ECD567}
+.bt-plein .bt-chrono{height:20px;border-color:#ECD567;flex:none}
+.bt-plein .bt-temps,.bt-plein .bt-note{color:#cfc6ee;flex:none}
+.bt-plein .bt-scene{flex:1 1 0;min-height:0;display:flex;margin-top:8px}
+.bt-plein .xy{flex:1 1 0;min-height:0;min-width:0;display:flex;flex-direction:column;margin:0}
+.bt-plein .xy-sc{flex:1 1 0;min-height:0;width:100%;max-width:none;display:flex;flex-direction:column;justify-content:flex-end;border-color:#0b0222;box-shadow:inset 0 0 44px rgba(0,0,0,.65),0 0 0 1.5px rgba(236,213,103,.45)}
+.bt-plein .xy-inst{width:100%}
+.bt-plein .xy-btn{color:#26076D}
+.bt-plein .xy-aide{color:#cfc6ee}
+.bt-plein .bt-opts,.bt-plein .bt-acts{width:100%;max-width:720px;margin-inline:auto;flex:none}
+.bt-plein .bt-opts{gap:15px 9px;padding-bottom:7px}
+.bt-plein .bt-opt{position:relative;border:1.5px solid #6b3a16;border-radius:10px;transition:transform .08s,box-shadow .08s;background:linear-gradient(90deg,rgba(255,255,255,.55),rgba(255,255,255,0) 22%,rgba(90,50,10,0) 75%,rgba(90,50,10,.16)),repeating-linear-gradient(91deg,rgba(120,70,20,0) 0 4px,rgba(120,70,20,.11) 4px 5px,rgba(120,70,20,0) 5px 11px),linear-gradient(180deg,#fcebc8,#efd09a 55%,#e0b877);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9),inset 0 -2px 0 rgba(90,50,10,.25),0 5px 0 #8a5527,0 6px 0 #3d1c0c,0 12px 10px rgba(0,0,0,.35)}
+.bt-plein .bt-opt:active:not(:disabled){transform:translateY(4px);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9),0 1px 0 #8a5527,0 2px 0 #3d1c0c}
+.bt-plein .bt-opt i{border:0;background:radial-gradient(circle at 34% 28%,#8f72e0,#3a1a8c 46%,#190448);box-shadow:inset -2px -3px 4px rgba(0,0,0,.4),0 2px 2px rgba(60,30,0,.45);color:#ECD567}
+.bt-plein .bt-opt:disabled{opacity:.72;filter:saturate(.75)}
+.bt-plein .bt-opt.pris{opacity:1;filter:none;color:#26076D;box-shadow:inset 0 1.5px 0 #fff,0 5px 0 #8a5527,0 6px 0 #3d1c0c,0 0 0 3px #ECD567}
+.bt-plein .bt-opt.bon{opacity:1;filter:none;background:linear-gradient(180deg,#eefaf2,#c4e9d3 60%,#a5d9bb);border-color:#1C7454;box-shadow:inset 0 1.5px 0 #fff,0 5px 0 #1C7454,0 6px 0 #0e3f2d,0 0 14px 3px rgba(28,116,84,.45);animation:bt-bon .6s cubic-bezier(.3,1.5,.5,1)}
+.bt-plein .bt-opt.bon i{background:radial-gradient(circle at 34% 28%,#5fc79c,#1C7454 50%,#0e3f2d);color:#fff}
+.bt-plein .bt-opt.faux{opacity:1;filter:none;background:linear-gradient(180deg,#fdeeea,#f3cfc7);border:2px dashed #AE3A2C;box-shadow:0 2px 0 #7e2a1f;transform:translateY(3px);animation:bt-faux .42s ease-out}
+@keyframes bt-bon{0%{transform:scale(.93)}55%{transform:scale(1.06)}}
+@keyframes bt-faux{20%{transform:translate(-6px,3px)}40%{transform:translate(6px,3px)}60%{transform:translate(-4px,3px)}80%{transform:translate(3px,3px)}}
+.bt-plein .bt-verdict{position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%)}
+.bt-plein .bt-acts{margin-top:10px}
+.bt-plein .bt-go{flex:1 1 auto;color:#26076D;background:linear-gradient(180deg,#fff8cf,#ECD567 45%,#c49c22);border:2px solid #6e5413;box-shadow:inset 0 2px 0 rgba(255,255,255,.85),0 5px 0 #6e5413}
+.bt-plein.bt-vu .xy-aide{display:none}
+@media(max-height:620px){.bt-plein.bt-vu .xy-bar{display:none}.bt-plein .xy-rv>div{padding:10px 10px 11px}}
+@media(prefers-reduced-motion:reduce){.bt-rideau .pan,.bt-rideau .bt-go::after,.bt-sapin.bt-plein,.bt-plein .bt-opt.bon,.bt-plein .bt-opt.faux{animation:none}.bt-ouv.g{animation:none;transform:translateX(-94%)}.bt-ouv.d{animation:none;transform:translateX(94%)}}
 `;
   const styles = () => { if (document.getElementById("bt-css")) return; const s = mk("style"); s.id = "bt-css"; s.textContent = CSS; document.head.appendChild(s); };
 
@@ -123,6 +184,37 @@
     cancelAnimationFrame(raf); raf = 0;
     if (lecteur) { try { lecteur.demonter(); } catch (e) {} lecteur = null; }
     if (tableau) { try { tableau.fermer(); } catch (e) {} tableau = null; }
+  };
+  // Plein écran de l'air : le bloc passe par-dessus la page ; la scène prend la place libre, l'instrument grandit avec elle.
+  const plein = on => {
+    if (zone) zone.classList.toggle("bt-plein", on);
+    if (zone && !on) zone.classList.remove("bt-vu");
+    document.documentElement.classList.toggle("bt-plein-on", on);
+  };
+  const grandir = () => {
+    const x = zone && zone.querySelector(".xy"); if (!x) return;
+    x.classList.add("grand"); x.style.setProperty("--u", 1);
+    const sc = x.querySelector(".xy-sc"); if (sc) x.style.setProperty("--u", Math.min(1.7, Math.max(1, (sc.clientHeight - 124) * 0.6 / 128)).toFixed(2));
+  };
+  // Les boutons de lancement devant le rideau fermé.
+  const rideau = (acts, haut, bas) => {
+    const r = mk("div", "bt-rideau"), a = mk("div", "aff");
+    r.append(mk("i", "pan g"), mk("i", "pan d"), mk("b", "fr"));
+    if (haut) a.append(mk("small", "", haut));
+    a.append(acts);
+    if (bas) a.append(mk("small", "", bas));
+    r.append(a); return r;
+  };
+  // Les danseurs : le meeple du joueur d'abord, puis cinq autres joueurs au hasard. Sans liste, meeples de bois.
+  const reunir = async () => {
+    try {
+      const A = window.PharmacoAcces; if (!A || !A.joueurs || !A.dessin) return;
+      const r = await A.joueurs(A.code()), moi = String(memoire().prenom || ""), L = ((r && r.joueurs) || []).slice();
+      for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = L[i]; L[i] = L[j]; L[j] = t; }
+      L.sort((a, b) => (b.pseudo === moi) - (a.pseudo === moi));
+      const D = await Promise.all(L.slice(0, 6).map(j => A.dessin(j.avatar, j.brigade)));
+      troupe = D.filter(d => typeof d === "string" && /^<svg[\s>]/.test(d));
+    } catch (e) {}
   };
   const tete = (gauche, score) => {
     const t = mk("p", "bt-tete"); t.append(mk("span", "", gauche));
@@ -159,6 +251,7 @@
     const fini = vue.fini || vue.i >= vue.nb;
     if (vue.etat === "close") { son(false); return clos(); }
     if (vue.q) return manche();
+    plein(false);
     son(false);
     if (fini) return termine();
     if (!vue.i) return accueil();
@@ -177,7 +270,7 @@
       zone.append(w);
       acts.append(bouton("bt-go", "Je confirme, je lance", lancer), bouton("bt-non", "Pas maintenant", () => { confirme = false; peindre(); }));
     } else acts.append(bouton("bt-go", "Lancer le blind test", () => { confirme = true; peindre(); const b = zone.querySelector(".bt-go"); if (b) b.focus({ preventScroll: true }); }));
-    zone.append(acts, mk("p", "bt-note", note));
+    zone.append(rideau(acts, "Dix airs, vingt points", confirme ? "" : ECOUTE + " s de musique par air, en plein écran"), mk("p", "bt-note", note));
   }
   function verdict() {
     const D = jugee() ? vue.detail[vue.detail.length - 1] : null;
@@ -193,7 +286,7 @@
   function entreDeux() {
     zone.append(tete("Air " + vue.i + " sur " + vue.nb, jugee()), verdict());
     const acts = mk("div", "bt-acts"); acts.append(bouton("bt-go", "Air suivant", lancer));
-    zone.append(acts, mk("p", "bt-note", note));
+    zone.append(rideau(acts, "Air " + (vue.i + 1) + " sur " + vue.nb, ECOUTE + " s de musique, en plein écran"), mk("p", "bt-note", note));
   }
   function termine() {
     zone.append(tete(vue.nb + " airs sur " + vue.nb, false));
@@ -212,7 +305,7 @@
     zone.append(tete("Air " + Q.k + " sur " + vue.nb, jugee()));
     const barre = mk("div", "bt-chrono"), jauge = mk("i"), temps = mk("p", "bt-temps");
     barre.setAttribute("aria-hidden", "true"); barre.append(jauge);
-    const scene = mk("div"), opts = mk("div", "bt-opts"), msg = mk("p", "bt-note", note);
+    const scene = mk("div", "bt-scene"), opts = mk("div", "bt-opts"), msg = mk("p", "bt-note", note);
     msg.setAttribute("role", "status");
     (Q.options || []).slice(0, 4).forEach((t, k) => {
       const b = mk("button", "bt-opt" + (choisi === k ? " pris" : "")); b.type = "button"; b.dataset.k = k; b.disabled = envoi;
@@ -222,8 +315,11 @@
     });
     zone.append(barre, temps, scene, opts, msg);
     duree = Number(Q.duree) || 30;
+    plein(true);
     if (X) {
-      lecteur = X.monter(scene, { notes: Q.notes, tempo: Q.tempo, timbre: Q.timbre, relectures: 2 });
+      lecteur = X.monter(scene, { notes: Q.notes, tempo: Q.tempo, timbre: Q.timbre, relectures: 2, decor: "meeples", duree: ECOUTE, danseurs: troupe, onDebut: grandir });
+      const sc = scene.querySelector(".xy-sc"); if (sc) { sc.append(mk("i", "bt-ouv g"), mk("i", "bt-ouv d")); }
+      grandir();
       if (geste) { geste = false; lecteur.jouer(); } // lancé dans un geste : l'air part seul ; page rechargée : bouton « Écouter »
     }
     seconde = -1;
@@ -272,7 +368,7 @@
         dernier = { vide: k < 0 || r.j.error === "delai" }; note = r.j.error === "delai" ? "Réponse arrivée après le chrono : air scellé sans réponse." : "";
         recoit(r.j.blind); choisi = null;
         if (jugee() && vue.detail.length) vibre(vue.detail[vue.detail.length - 1].juste ? "bravo" : "rate");
-        if (z === zone) peindre();
+        if (z === zone) { if (!reveler(k)) peindre(); }
         return;
       }
       if (r && r.status === 401) { envoi = false; note = "Code inconnu : reconnectez-vous aux Pharmacogames."; if (msg) msg.textContent = note; return; }
@@ -282,9 +378,28 @@
     }
   }
 
+  // Verdict sur la scène, sans quitter le plein écran : le panneau lumineux donne le bon titre (venu du serveur), la
+  // bonne proposition s'allume, et le bouton de l'air suivant prend place au-dessus des propositions.
+  function reveler(k) {
+    const D = jugee() && vue.detail.length ? vue.detail[vue.detail.length - 1] : null, opts = zone.querySelector(".bt-opts");
+    if (!D || !lecteur || !lecteur.reveler || !opts || !zone.classList.contains("bt-plein") || vue.etat === "close") return false;
+    const fini = vue.fini || vue.i >= vue.nb, pts = Number(D.pts) || 2;
+    son(false);
+    zone.querySelectorAll(".bt-opt").forEach(b => { const t = b.querySelector("span").textContent; b.classList.remove("pris"); if (t === String(D.titre)) b.classList.add("bon"); else if (+b.dataset.k === k) b.classList.add("faux"); });
+    const sc = zone.querySelector(".bt-tete b"); if (sc) sc.textContent = String(vue.pts || 0);
+    const tp = zone.querySelector(".bt-temps"); if (tp) tp.textContent = D.juste ? "Air reconnu" : D.choix ? "Air manqué" : "Temps écoulé";
+    const acts = mk("div", "bt-acts"); acts.append(bouton("bt-go", fini ? "Voir mon score" : "Air suivant", fini ? peindre : lancer));
+    opts.before(verdict(), acts);
+    const msg = zone.querySelector(".bt-note"); if (msg) msg.textContent = note;
+    zone.classList.add("bt-vu"); grandir();
+    try { lecteur.reveler(Boolean(D.juste), String(D.titre), D.juste ? "Bien entendu : +" + pts + (pts > 1 ? " points" : " point") : D.choix ? "Raté, c'était" : "Temps écoulé, c'était"); } catch (e) { return false; }
+    const b = acts.querySelector(".bt-go"); if (b) b.focus({ preventScroll: true });
+    return true;
+  }
+
   /* ---------- La pose dans la goutte ---------- */
   const jourDe = panneau => { const t = panneau.querySelector(".ap-h h3"), m = t && /^Dose du (\d+)/.exec(t.textContent.trim()); return m ? +m[1] : 0; };
-  const quitter = () => { libere(); son(false); zone = null; envoi = false; geste = false; };
+  const quitter = () => { libere(); plein(false); son(false); zone = null; envoi = false; geste = false; };
   async function poser(panneau) {
     if (enCours || panneau.querySelector(".bt-sapin")) return;
     enCours = true;
@@ -299,6 +414,7 @@
       let r = null; try { r = await appel({}); } catch (e) { r = null; }
       if (!r || r.status !== 200 || !r.j || !r.j.blind || r.j.blind.etat === "avenir") return; // serveur muet : la goutte reste telle quelle
       try { await charger(); } catch (e) { return; }
+      reunir(); // sans attendre : la troupe arrive pendant la lecture des règles
       if (!panneau.isConnected || jourDe(panneau) !== JOUR || panneau.querySelector(".bt-sapin")) return;
       const z = mk("section", "bt-sapin"); z.dataset.jour = JOUR; z.setAttribute("aria-label", "Blind test au xylophone du " + JOUR + " décembre");
       panneau.appendChild(z); zone = z; confirme = false; choisi = null; dernier = null; note = ""; geste = false; envoi = false;
