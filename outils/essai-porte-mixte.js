@@ -274,6 +274,23 @@ const INIT = ([t, qui, jour]) => {
     const passer = page.locator('button:visible', { hasText: /^Passer$/ });
     if (await passer.count()) { await passer.first().click().catch(() => {}); await page.waitForTimeout(500); }
   };
+  // Ordre libre des épreuves (12 décembre) : action « epreuve », côté serveur.
+  {
+    le('2026-12-14T08:00:00+01:00');
+    await post({ code: C, prenom: 'Zoe', action: 'profil', avatar: [2, 3, 4] });
+    let z = await post({ code: C, prenom: 'Zoe' });
+    ok(porte(z.j, 14).etape && porte(z.j, 14).etape.quoi === 'quiz' && porte(z.j, 14).epreuves.length === 2 && porte(z.j, 14).epreuves.every(x => !x.fini), 'ordre libre : par défaut les questions, deux épreuves annoncées, aucune faite');
+    z = await post({ code: C, prenom: 'Zoe', n: 14, action: 'epreuve', i: 1 });
+    ok(z.s === 200 && porte(z.j, 14).type === 'jeu' && porte(z.j, 14).duo.i === 2 && !(porte(z.j, 14).scores || []).length, 'ordre libre : le jeu choisi d\'abord, rien de lancé');
+    ok((await post({ code: C, prenom: 'Zoe', n: 14, action: 'epreuve', i: 5 })).s === 400, 'ordre libre : épreuve inconnue refusée (400)');
+    z = await post({ code: C, prenom: 'Zoe', n: 14, action: 'ouvrir' });
+    ok(z.s === 200 && typeof z.j.jeton === 'string' && porte(z.j, 14).scores.length === 1, 'ordre libre : tentative du jeu lancée avant les questions');
+    z = await post({ code: C, prenom: 'Zoe', n: 14, action: 'epreuve', i: 0 });
+    ok(z.s === 200 && porte(z.j, 14).etape.quoi === 'quiz' && porte(z.j, 14).epreuves[1].scores.length === 1, 'ordre libre : retour aux questions, la tentative du jeu est gardée');
+    z = await post({ code: C, prenom: 'Zoe', n: 14, action: 'ouvrir' });
+    const z2 = await post({ code: C, prenom: 'Zoe', n: 14, action: 'epreuve', i: 1 });
+    ok(z.s === 200 && z2.s === 409 && z2.j.error === 'chrono', 'ordre libre : pas de changement d\'épreuve pendant le chrono d\'une question (409)');
+  }
   for (const [nom, dev] of VUES) {
     const qui = nom === '390' ? 'Mael' : 'Iris';
     le('2026-12-14T09:00:00+01:00');
@@ -283,7 +300,16 @@ const INIT = ([t, qui, jour]) => {
     let { ctx, page, errs } = await ouvrirPage(dev, qui, '2026-12-14T09:05:00+01:00');
     await choisir(page, 14);
     let txt = await page.locator('#egPanel').textContent();
-    ok(/Étape 1 sur 2 : cinq questions/.test(txt) && /Lancer la question 1 sur 5/.test(txt), nom + ' : repère « Étape 1 sur 2 : cinq questions », lancement de la question 1');
+    ok(/Dans l'ordre que vous voulez/.test(txt) && await page.locator('#egPanel .eg-epr').count() === 2 && await page.locator('#egPanel .eg-epr.ici.q').count() === 1 && /Lancer la question 1 sur 5/.test(txt), nom + ' : deux tickets, les cinq questions affichées d\'abord, lancement de la question 1');
+    // Ordre libre : le joueur choisit le jeu, puis revient aux questions, sans rien lancer.
+    await page.locator('#egPanel .eg-epr.j [data-epr]').click(); await page.waitForTimeout(900);
+    txt = await page.locator('#egPanel').textContent();
+    ok(await page.locator('#egPanel .eg-epr.ici.j').count() === 1 && /Lancer la tentative 1 sur/.test(txt) && !/Lancer la question/.test(txt), nom + ' : « Choisir cette épreuve » affiche le jeu d\'adresse, première tentative');
+    ok(await page.evaluate(() => { const g = document.querySelector('#egPanel .eg-epr-g'), a = g.children[0].getBoundingClientRect(), b = g.children[1].getBoundingClientRect(); return document.documentElement.scrollWidth <= innerWidth + 1 && a.width > 120 && b.width > 120 && (b.top >= a.bottom - 1 || b.left >= a.right - 1); }), nom + ' : tickets sans débordement ni chevauchement');
+    await page.screenshot({ path: path.join(outDir, nom + '-0-tickets.png') });
+    await page.locator('#egPanel .eg-epr.q [data-epr]').click(); await page.waitForTimeout(900);
+    txt = await page.locator('#egPanel').textContent();
+    ok(await page.locator('#egPanel .eg-epr.ici.q').count() === 1 && /Lancer la question 1 sur 5/.test(txt), nom + ' : retour aux cinq questions');
     ok(/Ouverte/.test(await cellule(page, 14).textContent()), nom + ' : cellule de la porte 14 « Ouverte »');
     await page.screenshot({ path: path.join(outDir, nom + '-1-etape-questions.png') });
     await page.locator('#egStart').click(); await page.waitForTimeout(200);
@@ -292,14 +318,14 @@ const INIT = ([t, qui, jour]) => {
     await page.locator('#egPanel button.eg-opt[data-v="1"]').click();
     await page.locator('#egSend').click(); await page.locator('#egSend').click(); await page.waitForTimeout(800);
     txt = await page.locator('#egPanel').textContent();
-    ok(/Question 2 sur 5/.test(txt) && /Étape 1 sur 2/.test(txt), nom + ' : réponse scellée par la page, question 2 annoncée');
+    ok(/Question 2 sur 5/.test(txt) && /1 sur 5 répondues/.test(txt), nom + ' : réponse scellée par la page, question 2 annoncée');
     await ctx.close();
     for (let i = 2; i <= 5; i++) await question(qui, 14, i, BONNES[i - 1], 3);
     // Étape 2 : le jeu, rappel des questions scellées.
     ({ ctx, page, errs } = await ouvrirPage(dev, qui, '2026-12-14T09:20:00+01:00'));
     await choisir(page, 14);
     txt = await page.locator('#egPanel').textContent();
-    ok(/Étape 2 sur 2 : jeu d'adresse/.test(txt) && /Cinq questions : réponses scellées/.test(txt) && /5 sur 5/.test(txt), nom + ' : « Étape 2 sur 2 : jeu d\'adresse », questions scellées 5 sur 5');
+    ok(await page.locator('#egPanel .eg-epr.ici.j').count() === 1 && await page.locator('#egPanel .eg-epr.q.fait').count() === 1 && /5 sur 5 scellées/.test(txt) && /1 épreuve faite sur 2/.test(txt), nom + ' : questions finies, le jeu d\'adresse s\'affiche, ticket des questions scellé 5 sur 5');
     ok(await page.locator('#egPlay').innerText() === 'Lancer la tentative 1 sur 2' && await page.locator('#egTry').count() === 1, nom + ' : tentative 1 sur 2 et essai libre proposés');
     ok(/1\/2/.test(await cellule(page, 14).textContent()), nom + ' : cellule « 1/2 »');
     await page.screenshot({ path: path.join(outDir, nom + '-2-etape-jeu.png') });

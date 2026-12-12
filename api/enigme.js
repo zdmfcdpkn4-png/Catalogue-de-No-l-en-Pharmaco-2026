@@ -158,8 +158,11 @@ function elemFini(c, g, maintenant, fin) {
   if (estQuiz(c)) return Boolean(fin) || rangQuiz(c, g, maintenant) >= c.questions.length;
   return Boolean(g && g.e && g.e.length >= nbT(c));
 }
-function rangDuo(q, r, maintenant, fin) {
+// Ordre libre (demande du pharmacien, 12 décembre) : le joueur choisit l'épreuve qu'il veut faire (`ch`, gardé par joueur dans
+// ce: { porte: rang }, action « epreuve ») ; son choix l'emporte tant que cette épreuve n'est pas finie, sinon la première qui reste.
+function rangDuo(q, r, maintenant, fin, ch) {
   const g = (r && r.g) || [];
+  if (Number.isInteger(ch) && ch >= 0 && ch < q.jeux.length && !elemFini(q.jeux[ch], g[ch], maintenant, fin)) return ch;
   for (let i = 0; i < q.jeux.length; i++) if (!elemFini(q.jeux[i], g[i], maintenant, fin)) return i;
   return q.jeux.length;
 }
@@ -749,12 +752,12 @@ function brigades(L, joueurs, mienne, enq) {
 
 // Ce que le joueur a le droit de voir d'une porte : rien avant son jour ; l'énoncé d'une question seulement une fois
 // son chrono lancé ; la solution seulement après la clôture. La règle d'un jeu d'adresse se lit avant de jouer.
-function vue(q, etat, r, tout, maintenant, rg, pro) {
+function vue(q, etat, r, tout, maintenant, rg, pro, ch) {
   const o = { n: q.n, etat, ouvre: dateDe(q.n), ferme: dateDe(finDe(q.n)) };
   if (etat === 'avenir' && !tout) return o;
   const clos = etat === 'close' || tout;
   if (q.type === 'quiz') return vueQuiz(o, q, etat, r, clos, maintenant);
-  if (q.type === 'duo') return vueDuo(o, q, etat, r, clos, rg, maintenant, pro && !tout);
+  if (q.type === 'duo') return vueDuo(o, q, etat, r, clos, rg, maintenant, pro && !tout, ch);
   Object.assign(o, { type: q.type, titre: q.titre, duree: q.duree, essais: q.type === 'jeu' ? nbT(q) : 1 });
   if (q.type === 'jeu') {
     Object.assign(o, { jeu: q.jeu, question: q.question, detail: q.detail, ill: q.ill });
@@ -819,7 +822,7 @@ function vueQuiz(o, q, etat, r, clos, maintenant) {
 // énoncé au lancement de son chrono), le jeu comme ci-dessus ; une case déjà jouée ne montre que le nombre de réponses
 // scellées. Close : la case a ses cinq questions, solutions et points, comme une porte quiz close.
 // Prolongation (`pro` : porte close, jeux encore jouables) : `cours` désigne le jeu dont il reste des tentatives classées.
-function vueDuo(o, q, etat, r, clos, rg, maintenant, pro) {
+function vueDuo(o, q, etat, r, clos, rg, maintenant, pro, ch) {
   const nb = q.jeux.length, g = (r && r.g) || [], mixte = q.jeux.some(estQuiz);
   if (mixte) o.mixte = true;
   const notes = i => (!g[i] ? {} : estQuiz(q.jeux[i]) ? { scellees: (g[i].q || []).filter(a => a && a.v !== undefined).length }
@@ -839,12 +842,15 @@ function vueDuo(o, q, etat, r, clos, rg, maintenant, pro) {
       return x;
     });
     if (r && etat === 'close') o.pts = rg ? rg.pts : 0;
-    if (pro) { const k = rangDuo(q, r, maintenant, true); if (k < nb) o.cours = k + 1; }
+    if (pro) { const k = rangDuo(q, r, maintenant, true, ch); if (k < nb) o.cours = k + 1; }
     return o;
   }
-  const k = rangDuo(q, r, maintenant, pro);
+  const k = rangDuo(q, r, maintenant, pro, ch);
   if (k >= nb) return Object.assign(o, { type: 'duo', titre: q.titre, ill: q.ill, nb, fini: true, jeux: q.jeux.map(court) });
-  const c = q.jeux[k], avant = q.jeux.slice(0, k).map(court);
+  // Toutes les épreuves de la porte, avec leur état : la page en fait un ticket chacune, le joueur choisit par laquelle commencer.
+  const ep = q.jeux.map((x, i) => Object.assign(court(x, i), { fini: elemFini(x, g[i], maintenant, pro) }, estQuiz(x) ? {} : { essais: nbT(x) }));
+  o.epreuves = ep;
+  const c = q.jeux[k], avant = ep.filter((x, i) => i !== k && x.fini);
   if (estQuiz(c)) {
     vueQuiz(o, c, etat, g[k], false, maintenant);
     return Object.assign(o, { titre: q.titre, etape: { i: k + 1, nb, quoi: 'quiz', titre: c.titre, avant } });
@@ -870,8 +876,9 @@ function etat(B, joueurs, cle, jour, maintenant) {
   const jp = jourPoints(jour, maintenant); // jour des points : la veille tant que la libération est retenue
   const portes = B.portes.map(q => {
     const reel = etatDe(q.n, jour), retenue = reel === 'close' && etatDe(q.n, jp) !== 'close', e = retenue ? 'ouverte' : reel, pro = prolongee(q, jour);
-    if (e === 'ouverte' && cle && !retenue) { const v = verrou(B, j, q.n, jour); if (v) return Object.assign(vue(q, e, j && j.r[q.n], false, maintenant), v); }
-    const o = vue(q, e, j && j.r[q.n], false, maintenant, j && (q.type === 'jeu' || q.type === 'duo') && e === 'close' ? rangsPorte(q, joueurs)[cle] : undefined, pro);
+    const ch = j && j.ce ? j.ce[q.n] : undefined; // épreuve choisie d'une porte à plusieurs épreuves
+    if (e === 'ouverte' && cle && !retenue) { const v = verrou(B, j, q.n, jour); if (v) return Object.assign(vue(q, e, j && j.r[q.n], false, maintenant, undefined, undefined, ch), v); }
+    const o = vue(q, e, j && j.r[q.n], false, maintenant, j && (q.type === 'jeu' || q.type === 'duo') && e === 'close' ? rangsPorte(q, joueurs)[cle] : undefined, pro, ch);
     // `jusqu` : dernier jour des tentatives classées d'un jeu d'adresse ; une porte prolongée n'a plus de verrou (l'ordre l'ignore).
     if (FIN_JEUX && (q.type === 'jeu' || q.type === 'duo') && e !== 'avenir' && jour <= FIN_JEUX) o.jusqu = dateDe(FIN_JEUX);
     if (pro && cle) Object.assign(o, verrou(B, j, q.n, jour));
@@ -1254,6 +1261,23 @@ async function handler(req, res) {
     const refus = (code, error) => ({ fin: J => ({ code, corps: { error, ...vu(J) } }) });
     let sortie;
 
+    // Porte à plusieurs épreuves : le joueur choisit celle qu'il veut faire (`i`, rang à partir de 0). Rien n'est lancé ; le choix
+    // ne marque pas la porte comme lancée. Refusé pendant le chrono d'une question (elle doit être scellée d'abord).
+    if (b.action === 'epreuve') {
+      if (q.type !== 'duo' || !Number.isInteger(b.i) || b.i < 0 || b.i >= q.jeux.length) return res.status(400).json({ error: 'porte' });
+      sortie = await modifier(joueurs => {
+        const j = joueurs[cle];
+        if (!j || (j.b === undefined && !G)) return refus(403, 'profil');
+        const g = (j.r[q.n] && j.r[q.n].g) || [];
+        const chrono = q.jeux.some((c, y) => estQuiz(c) && g[y] && (g[y].q || []).some((a, z) => a && a.v === undefined && (maintenant - a.d) / 1000 < c.questions[z].duree));
+        if (chrono) return refus(409, 'chrono');
+        if (elemFini(q.jeux[b.i], g[b.i], maintenant, e === 'close')) return refus(409, 'essais');
+        (j.ce || (j.ce = {}))[q.n] = b.i;
+        return { ok: J => ({ code: 200, corps: { ok: true, ...vu(J) } }) };
+      });
+      return res.status(sortie.code).json(sortie.corps);
+    }
+
     // Essai libre d'un jeu d'adresse (entraînement, hors classement) : compté par joueur et par jeu, NB_LIBRES au plus,
     // quel que soit l'appareil. Rien d'autre n'est gardé : ni note, ni durée.
     if (b.action === 'libre') {
@@ -1263,7 +1287,7 @@ async function handler(req, res) {
         if (!j || (j.b === undefined && !G)) return refus(403, 'profil');
         const v = verrou(B, j, q.n, jour);
         if (v) return refus(403, v.verrou);
-        const x = q.type === 'duo' ? Math.min(rangDuo(q, j.r[q.n] || { g: [] }, maintenant, e === 'close'), q.jeux.length - 1) : 0;
+        const x = q.type === 'duo' ? Math.min(rangDuo(q, j.r[q.n] || { g: [] }, maintenant, e === 'close', (j.ce || {})[q.n]), q.jeux.length - 1) : 0;
         if (q.type === 'duo' && estQuiz(q.jeux[x])) return { fin: () => ({ code: 400, corps: { error: 'porte' } }) }; // porte mixte : pas d'essai sur les questions
         const k = q.n + (q.type === 'duo' ? '-' + (x + 1) : ''); // même clé que la page : porte, et rang du jeu dans une finale
         if (((j.l2 || {})[k] || 0) >= NB_LIBRES) return refus(409, 'libres');
@@ -1294,7 +1318,7 @@ async function handler(req, res) {
           r.e.push({ d: maintenant, k: jeton });
         } else if (q.type === 'duo') {
           const r = j.r[q.n] || (j.r[q.n] = { g: [] });
-          const k = rangDuo(q, r, maintenant, e === 'close');
+          const k = rangDuo(q, r, maintenant, e === 'close', (j.ce || {})[q.n]);
           if (k >= q.jeux.length) return refus(409, 'essais');
           const c = q.jeux[k];
           if (estQuiz(c)) { // porte mixte : la question en cours de sa case, comme une porte quiz

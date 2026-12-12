@@ -390,6 +390,31 @@ div.eg-opt.bon i{background:var(--ok);border-color:var(--ok);color:#fff}
 .eg-jbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}.eg-jbar .go{margin:0}
 @media (max-width:520px){#egJbar{gap:5px;flex-wrap:nowrap}#egJbar .go{font-size:12px;padding:8px 7px;white-space:nowrap;min-width:0;flex:0 1 auto}}
 @media (max-width:350px){#egJbar{gap:4px}#egJbar .go{font-size:10.5px;padding:7px 5px}}
+/* Porte à plusieurs épreuves : un ticket en relief par épreuve, à faire dans l'ordre que l'on veut (demande du pharmacien, 12 décembre,
+   proposition A puis relief) : face bombée, tranche, ombre au sol ; ticket choisi soulevé et doré, ticket fait enfoncé et verdi. */
+.eg-eprs{margin:14px 0 22px}
+.eg-epr-l{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 10px;align-items:center;margin:0 0 14px;font-weight:800;font-size:.86rem;color:#26076D}
+.eg-epr-l span:first-child{padding:5px 10px;background:#E9E1FB;border-radius:9px;box-shadow:inset 0 2px 3px rgba(38,7,109,.18),0 1px 0 #fff}
+.eg-epr-g{display:grid;gap:16px}
+@media(min-width:640px){.eg-epr-g{grid-template-columns:1fr 1fr}}
+.eg-epr{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;padding:11px 12px 12px 60px;border:2px solid #26076D;border-radius:16px;text-align:left;background:linear-gradient(180deg,#fff 0,#FCF7EC 58%,#EFE5CE 100%);box-shadow:inset 0 2px 0 #fff,inset 0 -3px 0 rgba(38,7,109,.07),0 6px 0 #4A2EA0,0 6px 0 2px #26076D,0 16px 18px -6px rgba(38,7,109,.5);transition:transform .16s,box-shadow .16s}
+.eg-epr::before{content:"";position:absolute;left:49px;top:9px;bottom:9px;border-left:2px dashed #b9add9}
+.eg-epr::after{content:"";position:absolute;left:8px;right:8px;top:4px;height:38%;border-radius:12px 12px 40% 40%;background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,0));pointer-events:none}
+.eg-epr>*{position:relative;z-index:1}
+.eg-epr .i{position:absolute;left:8px;top:11px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:2px solid #26076D;background:radial-gradient(circle at 34% 28%,#fff 0,#FFD9C2 42%,#EE9C70 100%);box-shadow:inset -2px -3px 4px rgba(0,0,0,.18),0 3px 0 #26076D,0 6px 7px rgba(38,7,109,.35)}
+.eg-epr.j .i{background:radial-gradient(circle at 34% 28%,#fff 0,#CFF0DD 42%,#7CCBA2 100%)}
+.eg-epr b{font-size:1rem;line-height:1.2;color:#26076D}
+.eg-epr small{color:#6B6485;font-size:.82rem}
+.eg-epr .s{font-weight:800;font-size:.7rem;letter-spacing:.05em;text-transform:uppercase;border-radius:999px;padding:2px 8px;border:2px solid currentColor;box-shadow:inset 0 2px 2px rgba(255,255,255,.7),0 2px 0 rgba(38,7,109,.12)}
+.eg-epr .s.af{color:#C8452C;background:#FDEDE7}.eg-epr .s.ec{color:#8a5a00;background:#FFF3C9}.eg-epr .s.ok{color:#1F8A5B;background:#DDF3E6}
+.eg-epr.ici{transform:translateY(-4px);background:linear-gradient(180deg,#FFFEF2 0,#FFF3BD 60%,#F1DB78 100%);box-shadow:inset 0 2px 0 #fff,inset 0 -3px 0 rgba(184,150,28,.25),0 9px 0 #B8961C,0 9px 0 2px #26076D,0 0 0 4px rgba(236,213,103,.55),0 24px 22px -8px rgba(38,7,109,.55)}
+.eg-epr.fait{transform:translateY(4px);border-color:#1F8A5B;background:linear-gradient(180deg,#EAF6EF,#F6FBF7 70%);box-shadow:inset 0 4px 7px rgba(31,138,91,.28),0 2px 0 #14633F,0 2px 0 2px #1F8A5B,0 6px 8px -4px rgba(38,7,109,.3)}
+.eg-epr.fait::after{display:none}
+.eg-epr .v{font-weight:800;font-size:.82rem;color:#26076D}
+.eg-epr button{min-height:44px;margin-top:4px;padding:8px 16px;font:inherit;font-weight:800;color:#26076D;border:2px solid #26076D;border-radius:999px;cursor:pointer;background:linear-gradient(180deg,#FFF6B8,#ECD567 55%,#D9BC3C);box-shadow:inset 0 2px 0 rgba(255,255,255,.8),0 4px 0 #B8961C,0 4px 0 2px #26076D,0 9px 10px -4px rgba(38,7,109,.45);transition:transform .1s,box-shadow .1s}
+.eg-epr button:active{transform:translateY(3px);box-shadow:inset 0 2px 0 rgba(255,255,255,.8),0 1px 0 #B8961C,0 1px 0 2px #26076D}
+.eg-epr button:focus-visible{outline:3px solid #EE7B3C;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.eg-epr,.eg-epr button{transition:none}}
 html.eg-plein,html.eg-plein body{overflow:hidden}
 html.eg-plein,html.eg-plein *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 html.eg-plein .eg-jbar{position:fixed;top:0;left:0;right:0;z-index:2147483001;justify-content:center;margin:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;background:#26076D}
@@ -732,7 +757,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
       else if (e.target.closest("#egSon")) zikChoisir(!zikVeut());
       else if (e.target.closest("[data-try]")) jouer(false, Number(e.target.closest("[data-try]").dataset.try));
     });
-    q("#egPanel").addEventListener("click", e => { const b = e.target.closest("#egAvant"); if (b) { choix = Number(b.dataset.n); brouillon = null; aConfirmer = false; grille(); panneau(); } });
+    q("#egPanel").addEventListener("click", e => { const t = e.target.closest("[data-epr]"); if (t) return choisirEpreuve(Number(t.dataset.epr)); const b = e.target.closest("#egAvant"); if (b) { choix = Number(b.dataset.n); brouillon = null; aConfirmer = false; grille(); panneau(); } });
     q("#egPanel").addEventListener("input", e => { if (e.target.id === "egRange") noter(Number(e.target.value)); });
     q("#egChange").addEventListener("click", () => {
       const avant = mem.code;
@@ -1115,13 +1140,14 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
       else if (p.etat === "ouverte") {
         if (p.type === "jeu") {
           const nb = tentatives(p);
-          if (!nb && p.duo && p.duo.i > 1) { k = "ou"; lab = (p.duo.i - 1) + "/" + p.duo.nb; dit = mixte(p) ? "cinq questions scellées, jeu d'adresse à faire" : pl(p.duo.i - 1, "jeu joué", "jeux joués") + " sur " + p.duo.nb; }
+          const fd = p.epreuves ? p.epreuves.filter(x => x.fini).length : p.duo ? p.duo.i - 1 : 0; // épreuves déjà faites d'une porte double (ordre libre)
+          if (!nb && p.duo && fd > 0) { k = "ou"; lab = fd + "/" + p.duo.nb; dit = mixte(p) ? "cinq questions scellées, jeu d'adresse à faire" : pl(fd, "jeu joué", "jeux joués") + " sur " + p.duo.nb; }
           else if (!nb) { k = "ou"; lab = "Ouverte"; dit = p.duo ? "finale ouverte, deux jeux d'adresse" : "jeu d'adresse ouvert"; }
           else if (nb < p.essais) { k = "ou"; lab = p.meilleur + "/10"; dit = "note " + p.meilleur + " sur 10, " + pl(p.essais - nb, "tentative restante", "tentatives restantes"); }
           else { k = "sc"; lab = SCEAU + p.meilleur + "/10"; dit = "note scellée, " + p.meilleur + " sur 10"; }
         } else if (p.type === "duo") { k = "sc"; lab = SCEAU + "Scellée"; dit = (p.n === 25 ? "finale jouée" : "porte double jouée") + (mixte(p) ? ", réponses et notes scellées" : ", notes scellées"); }
         else if (p.type === "quiz") { k = "sc"; lab = SCEAU + "Scellée"; dit = "cinq questions jouées, réponses scellées"; }
-        else if (p.quiz && p.reste === undefined) { k = "ou"; lab = p.quiz.i > 1 ? (p.quiz.i - 1) + "/" + p.quiz.nb : "Ouverte"; dit = (p.etape ? "porte double, étape " + p.etape.i + " sur " + p.etape.nb + " : " : "") + (p.quiz.i > 1 ? pl(p.quiz.i - 1, "question jouée", "questions jouées") + " sur " + p.quiz.nb : "ouverte, cinq questions à faire"); }
+        else if (p.quiz && p.reste === undefined) { k = "ou"; lab = p.quiz.i > 1 ? (p.quiz.i - 1) + "/" + p.quiz.nb : "Ouverte"; dit = (p.etape ? "porte double, cinq questions : " : "") + (p.quiz.i > 1 ? pl(p.quiz.i - 1, "question jouée", "questions jouées") + " sur " + p.quiz.nb : "ouverte, cinq questions à faire"); }
         else if (p.rep !== undefined) { k = "sc"; lab = SCEAU + "Scellée"; dit = "réponse scellée"; }
         else if (p.hors) { k = "ko"; lab = "Hors délai"; dit = "chrono écoulé sans réponse"; }
         else if (p.reste !== undefined) { k = "ou"; lab = "Chrono"; dit = "chrono en cours"; }
@@ -1205,6 +1231,34 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
       + '<p class="eg-ex">' + fr(c.explication) + "</p>" + origine(c) + "</section>";
   };
 
+  // Porte à plusieurs épreuves (demande du pharmacien, 12 décembre, proposition A d'une maquette) : un ticket par épreuve, avec
+  // son état ; le joueur choisit celle qu'il veut faire (action « epreuve » du serveur), l'épreuve choisie s'affiche dessous.
+  const ICO_Q = '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.2 2.7c-.8.4-1.2 1-1.2 1.8M12 17.500v.01" fill="none" stroke="#26076D" stroke-width="2.600" stroke-linecap="round"/></svg>';
+  const ICO_J = '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12" fill="none" stroke="#26076D" stroke-width="2.600" stroke-linecap="round"/></svg>';
+  const epreuves = p => {
+    const L = p.epreuves;
+    if (!L || L.length < 2) return "";
+    const ici = (p.etape ? p.etape.i : p.duo ? p.duo.i : 0) - 1, faits = L.filter(x => x.fini).length;
+    return '<div class="eg-eprs"><p class="eg-epr-l"><span>Dans l\'ordre que vous voulez.</span><span>' + pl(faits, "épreuve faite", "épreuves faites") + " sur " + L.length + '</span></p><div class="eg-epr-g">' + L.map((x, i) => {
+      const qz = x.type === "quiz", nb = qz ? x.scellees || 0 : (x.scores || []).length;
+      const etat = x.fini ? '<span class="s ok">' + (qz ? nb + " sur " + (x.nb || 5) + " scellées" : "Note scellée : " + (x.meilleur || 0) + " / 10") + "</span>"
+        : nb ? '<span class="s ec">' + (qz ? nb + " sur " + (x.nb || 5) + " répondues" : nb + " sur " + x.essais + (nb > 1 ? " jouées" : " jouée")) + "</span>" : '<span class="s af">À faire</span>';
+      return '<div class="eg-epr ' + (qz ? "q" : "j") + (i === ici ? " ici" : "") + (x.fini ? " fait" : "") + '"><span class="i" aria-hidden="true">' + (qz ? ICO_Q : ICO_J) + "</span><b>" + (qz ? "Cinq questions" : fr(x.titre)) + "</b><small>"
+        + (qz ? "Au chrono, une seule tentative" : "Jeu d'adresse, " + pl(x.essais, "tentative", "tentatives")) + "</small>" + etat
+        + (i === ici ? '<span class="v">Affichée ci-dessous</span>' : x.fini ? "" : '<button type="button" data-epr="' + i + '">Choisir cette épreuve</button>') + "</div>";
+    }).join("") + "</div></div>";
+  };
+  async function choisirEpreuve(i) {
+    const p = E && E.portes[choix - 1];
+    if (!p || occupe || enJeu || q("#egTime")) return;
+    occupe = true;
+    let r;
+    try { r = await call({ code: mem.code, prenom: mem.prenom, n: p.n, action: "epreuve", i }); } catch (e) { r = { status: 0, j: {} }; }
+    occupe = false;
+    if (r.j && r.j.portes) return recevoir(r.j, r.status === 200 ? "" : r.j.error === "chrono" ? "Une question est en cours : scellez-la d'abord." : "Cette épreuve ne peut pas être choisie.", r.status === 200 ? "" : "err");
+    dire("#egMsg", "Le serveur ne répond pas : épreuve inchangée.", "err");
+  }
+
   function panneau(msg, cls) {
     if (enPlein) plein(false); // la porte se réécrit : plus de jeu à montrer en grand
     if (enFiche) return; // la fiche d'identification reste en place tant qu'elle n'est pas refermée
@@ -1229,9 +1283,10 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
     } else {
       const ouverte = p.etat === "ouverte" && !relecture;
       html = '<p class="ap-m">Porte ' + p.n + " · " + jour(dt(p.ouvre)) + " · " + forme(p) + "</p><h3>" + fr(p.titre) + "</h3>"
-        + (p.etape ? '<p class="ap-m eg-etape">Étape ' + p.etape.i + " sur " + p.etape.nb + " : " + ETAPE[p.etape.quoi] + (p.etape.quoi === "jeu" ? " · " + fr(p.etape.titre) : "") + "</p>" : "")
+        + (p.epreuves ? epreuves(p) : "")
+        + (p.etape && !p.epreuves ? '<p class="ap-m eg-etape">Étape ' + p.etape.i + " sur " + p.etape.nb + " : " + ETAPE[p.etape.quoi] + (p.etape.quoi === "jeu" ? " · " + fr(p.etape.titre) : "") + "</p>" : "")
         + (p.quiz && p.quiz.titre ? '<p class="ap-m">Question ' + p.quiz.i + " sur " + p.quiz.nb + " · " + fr(p.quiz.titre) + "</p>" : "")
-        + (p.duo && !p.etape ? '<p class="ap-m">Jeu ' + p.duo.i + " sur " + p.duo.nb + " · " + fr(p.duo.titre) + "</p>" : "");
+        + (p.duo && !p.etape && !p.epreuves ? '<p class="ap-m">Jeu ' + p.duo.i + " sur " + p.duo.nb + " · " + fr(p.duo.titre) + "</p>" : "");
       const enonce = () => '<div class="eg-ill" id="egJeu">' + p.ill + '</div><p class="eg-q">' + fr(p.question) + "</p>" + lignes(p);
       if (p.type === "jeu") {
         const nb = tentatives(p);
@@ -1239,7 +1294,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
         if (relecture) html += '<p class="eg-hint">Chrono de ' + p.duree + " s, " + pl(p.essais, "tentative", "tentatives") + ', la meilleure compte.</p><button class="go main" type="button" id="egTry">Essayer le jeu, sans rien enregistrer</button>'
           + '<p class="eg-ex">' + fr(p.explication) + "</p>" + origine(p);
         else if (ouverte) {
-          if (p.duo) html += p.duo.avant.map(sceauEtape).join("");
+          if (p.duo && !p.epreuves) html += p.duo.avant.map(sceauEtape).join("");
           html += essaisFaits(p);
           if (nb < p.essais) html += '<p class="eg-hint">' + p.duree + " s par tentative, " + pl(p.essais, "tentative", "tentatives") + ", la meilleure compte. " + (p.jusqu ? "Premier classement le " + jour(dt(p.ferme, 1)) + ", jeu encore jouable ensuite jusqu'au " + jour(dt(p.jusqu)) + " au soir." : "Clôture " + jour(dt(p.ferme)) + " à minuit.") + "</p>"
             + '<button class="go main" type="button" id="egPlay">Lancer la tentative ' + (nb + 1) + " sur " + p.essais + "</button>" + boutonLibre(p);
