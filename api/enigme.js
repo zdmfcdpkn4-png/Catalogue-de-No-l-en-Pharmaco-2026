@@ -952,6 +952,28 @@ async function handler(req, res) {
         return { ok: J => ({ ok: true, retire: true, classement: classement(B, J, jour) }) };
       }));
     }
+    // Remise à zéro d'une porte pour un joueur (administration ; demande du pharmacien, 12 décembre) :
+    // `reinitialiser: { joueur, n, groupe, essai }`. joueur : pseudo ou nom de liste ; groupe : true pour une fiche du groupe
+    // restreint ; essai : true pour relire sans rien changer. Efface la partie de la porte (tentatives, réponses), ses essais
+    // libres et le choix d'épreuve, et rend ce qui a été effacé. La porte redevient « jamais lancée ».
+    if (admin && b.reinitialiser && typeof b.reinitialiser === 'object') {
+      const o = b.reinitialiser, nom = norm(String(o.joueur || '').trim().replace(/’/g, "'")), n = o.n;
+      if (!nom || !Number.isInteger(n) || n < 1 || n > 25) return res.status(400).json({ error: 'reinitialiser' });
+      const Gr = o.groupe ? await Restreint.lire().catch(() => null) : null;
+      if (o.groupe && !Gr) return res.status(400).json({ error: 'restreint' });
+      const mod = Gr ? fn => modifierGroupe(Gr, fn) : modifier;
+      return res.status(200).json(await mod(joueurs => {
+        const cles = Object.keys(joueurs).filter(c => c === nom || norm(joueurs[c].l || '') === nom);
+        if (cles.length !== 1) return { fin: () => ({ ok: true, reinitialise: false, trouves: cles.length }) };
+        const j = joueurs[cles[0]], L = Object.keys(j.l2 || {}).filter(k => k === String(n) || k.startsWith(n + '-'));
+        const avant = { r: j.r[n] || null, libres: Object.fromEntries(L.map(k => [k, j.l2[k]])), lancees: Object.keys(j.r) };
+        if (o.essai) return { fin: () => ({ ok: true, reinitialise: false, avant }) };
+        delete j.r[n];
+        for (const k of L) delete j.l2[k];
+        if (j.ce) delete j.ce[n];
+        return { ok: () => ({ ok: true, reinitialise: true, avant }) };
+      }));
+    }
     // Diagnostic du magasin (administration, lecture seule) : l'étiquette du fichier des joueurs vue par l'API et par la lecture.
     if (admin && b.diag === 'magasin') {
       const blob = require('@vercel/blob'), o = {};
