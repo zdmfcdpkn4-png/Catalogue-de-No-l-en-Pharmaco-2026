@@ -10,6 +10,10 @@
                    des réécoutes, comme le bouton « Réécouter » (qui appelle la même fonction).
      x.arreter()   coupe la lecture en cours, sans appeler onFin ; une réécoute entamée reste décomptée.
      x.demonter()  arrête tout et vide l'élément.
+     x.reveler(ok, titre, sous)   verdict sur la scène : un panneau lumineux descend avec le titre (et la ligne « sous »
+                   au-dessus), confettis et arpège si ok, scène éteinte et deux notes graves sinon. Simple affichage :
+                   le titre et le verdict viennent de l'appelant (du serveur), ce fichier ne connaît aucun air.
+     window.PharmacoXylophone.meeple(couleur, bord, coiffe)   dessin SVG d'un meeple de bois (chaîne).
      window.PharmacoXylophone.bilan(element, { score, max, airs, chiffres, phrase, logo, onSuite })
                    affiche le tableau de fin, sur le modèle du tableau final des jeux d'adresse : le score au cœur
                    de la fleur du logo de l'unité, une pastille par air, des chiffres et une phrase. Rend { fermer() }.
@@ -45,6 +49,13 @@
                  La liste est dans window.PharmacoXylophone.timbres. Le dessin suit : bois clair, bois sombre, métal.
      tempo       battements par minute (un battement = un temps), de 30 à 300 ; 100 par défaut.
      relectures  nombre de réécoutes permises après la première lecture ; 2 par défaut, 0 pour aucune.
+     duree       facultatif, en secondes (120 au plus) : l'air est repris en boucle, après une respiration calée sur le
+                 temps, puis fondu et coupé à cette durée. Sans elle, l'air est joué une fois.
+     decor       "concert" (par défaut), "meeples" (le bal des meeples : six danseurs derrière l'instrument, un public
+                 devant, qui bougent en rythme) ou "disco". Demande du pharmacien, 12 décembre.
+     danseurs    facultatif : six dessins SVG au plus (chaînes), fournis par l'appelant, à la place des meeples de bois ;
+                 sur le site, les meeples des joueurs. Insérés tels quels : ne passer que des dessins de la page.
+     onDebut     appelée au départ de chaque lecture : onDebut({ lecture }).
      onFin       appelée à la fin de chaque lecture menée à son terme : onFin({ lecture, restantes }) (numéro de la
                  lecture, 1 pour la première ; réécoutes restantes). Pas appelée après arreter().
 
@@ -83,6 +94,15 @@
    ni déplacement. */
 (() => {
   if (typeof window === "undefined" || window.PharmacoXylophone) return;
+  const COUL = ["255,214,110", "110,215,255", "255,110,190", "255,150,90"], NB_EQ = 16;
+  // Le meeple : une silhouette de pion en bois, ombrée pour le relief. Six danseurs derrière l'instrument, un public devant.
+  const MEEPLE = "M50 4c-9 0-16 7-16 16 0 5 2 9 5 12C24 36 6 44 6 54c0 6 6 8 12 6l14-5c-3 12-10 24-16 34-2 4 0 7 4 7h18c3 0 5-2 6-5l6-14 6 14c1 3 3 5 6 5h18c4 0 6-3 4-7-6-10-13-22-16-34l14 5c6 2 12 0 12-6 0-10-18-18-33-22 3-3 5-7 5-12 0-9-7-16-16-16z";
+  const TEINTES = ["#e0483c", "#3f86e8", "#f2c230", "#37ad66", "#f08a2e", "#a35be0"];
+  // meeple(couleur, bord, coiffe) : le pion a son épaisseur (une tranche sombre décalée), son ombrage et un reflet ;
+  // coiffe : du SVG posé sur la tête (centre 50, 20), facultatif.
+  const meeple = (c, bord, coiffe) => '<svg viewBox="0 0 100 98"><g transform="translate(5 4)"><path d="' + MEEPLE + '" fill="' + c + '"/><path d="' + MEEPLE + '" fill="rgba(0,0,0,.5)"/></g><path d="' + MEEPLE + '" fill="' + c + '" stroke="' + (bord || "rgba(0,0,0,.6)") + '" stroke-width="2.5"/><path d="' + MEEPLE + '" fill="url(#xy-mg)"/>' + (coiffe || "") + '<path d="M39 13c3-4 8-6 13-5" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="4" stroke-linecap="round" opacity="' + (coiffe ? 0 : 1) + '"/></svg>';
+  const DEGRADE = '<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="xy-mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient></defs></svg>';
+  const DECORS = ["concert", "meeples", "disco"];
   const GRAVE = 48, AIGU = 108, LAMES = 8, MAX_NOTES = 400, MAX_COUPS = 1500, VOLUME = 0.8, SALLE = 0.22, AVANCE = 0.12;
     const AC = window.AudioContext || window.webkitAudioContext;
   let ctx = null, sortie = null;
@@ -191,6 +211,13 @@
       o.connect(go); go.connect(voix); o.start(t); o.stop(t + 0.07); src.push(o);
     }
     return src;
+  }
+
+  // Deux signaux brefs pour le verdict : un arpège montant de glockenspiel, ou deux notes graves de marimba.
+  function jingle(ok) {
+    const c = ctx; if (!c || c.state !== "running" || !sortie) return;
+    const t = c.currentTime + 0.04;
+    (ok ? [[72, 0], [76, 0.09], [79, 0.18], [84, 0.27], [88, 0.42]] : [[55, 0], [49, 0.24]]).forEach((n, i) => frappe(c, sortie, n[0], t + n[1], i, ok ? TIMBRES.glockenspiel : TIMBRES.marimba, ok ? 0.9 : 1.2));
   }
 
   /* ---------- La partition ---------- */
@@ -304,6 +331,98 @@ box-shadow:0 7px 0 #5a2a11,0 8px 0 #2b1207,0 15px 9px rgba(38,7,109,.38),inset 0
 .xy.calme .xy-btn.go{animation:none}
 .xy.calme .xy-btn:active:not(:disabled){transform:none}
 @media(prefers-reduced-motion:reduce){.xy-m{display:none}.xy-btn.go,.xy-pj,.xy-sc::after,.xy-sc.pop::before{animation:none}}
+.xy{--u:1}
+.xy-inst{height:calc(128px*var(--u))}
+.xy-pl{top:calc(6px*var(--u));height:calc(92px*var(--u))}
+.xy-tb{top:calc(96px*var(--u))}
+.xy-tb i::before{height:calc(var(--h)*.27px*var(--u))}
+.xy-sc{padding-top:60px}
+.xy-fr{position:absolute;z-index:4;left:0;right:0;top:0;height:24px;background:linear-gradient(180deg,#4d0719 0 4px,rgba(0,0,0,0) 4px),radial-gradient(ellipse 23px 24px at 50% 0,#c9245a 0,#93133a 55%,#5c0a22 97%,rgba(0,0,0,0) 100%) 50% 0/46px 24px repeat-x;filter:drop-shadow(0 3px 3px rgba(0,0,0,.6))}
+.xy-lp{top:20px}.xy-pj{top:22px;filter:hue-rotate(var(--hu,0deg));transition:opacity .5s,filter .5s}
+.xy-lp.on{animation:xy-lp .24s ease-out}
+@keyframes xy-lp{0%{filter:brightness(2.4);box-shadow:0 6px 24px 9px rgba(var(--c),1),inset 0 -3px 0 #fff}100%{filter:none}}
+.xy-gu{position:absolute;z-index:3;left:5%;right:5%;top:42px;display:flex;justify-content:space-between;pointer-events:none}
+.xy-gu i{width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,rgb(var(--c)) 55%);opacity:.3;transform:translateY(var(--y));transition:opacity .3s,box-shadow .3s}
+.xy-gu i.on{opacity:1;box-shadow:0 0 10px 3px rgba(var(--c),.9);transition:none}
+.xy-eq{position:absolute;z-index:0;left:7%;right:7%;bottom:calc(54px*var(--u));height:min(44%,240px);display:flex;align-items:flex-end;gap:3px;pointer-events:none;opacity:.6}
+.xy-eq i{flex:1 1 0;height:100%;border-radius:3px 3px 0 0;transform:scaleY(.04);transform-origin:50% 100%;background:linear-gradient(180deg,#ff6ebe,#ecd567 45%,#6ed7ff)}
+.xy-sol{position:absolute;z-index:-1;left:-45%;right:-45%;bottom:0;height:calc(72px*var(--u));transform:perspective(240px) rotateX(60deg);transform-origin:50% 100%;background:linear-gradient(180deg,rgba(9,1,32,.95),rgba(9,1,32,.1) 75%),repeating-linear-gradient(90deg,#5a34a0 0 5.2%,#2a1058 5.2% 5.6%)}
+.xy-fx{position:absolute;inset:0;z-index:4;pointer-events:none}
+.xy-fx b{position:absolute;left:0;top:0;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgb(var(--c));box-shadow:0 0 6px 2px rgba(var(--c),.8);transform:translate(var(--x),var(--y));animation:xy-et .56s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes xy-et{to{transform:translate(calc(var(--x) + var(--dx)),calc(var(--y) + var(--dy))) scale(.2);opacity:0}}
+.xy-fx em{position:absolute;left:-7px;top:-12px;font:800 calc(19px*var(--u))/1 var(--display,system-ui);font-style:normal;color:rgb(var(--c));text-shadow:0 0 8px rgba(var(--c),.9);transform:translate(var(--x),var(--y));animation:xy-nt 1.3s ease-out forwards}
+@keyframes xy-nt{to{transform:translate(calc(var(--x) + var(--dx)),calc(var(--y) - 95px*var(--u))) rotate(var(--r));opacity:0}}
+.xy-fx u{position:absolute;left:-16px;top:-7px;width:32px;height:14px;box-sizing:border-box;border-radius:50%;border:2px solid rgba(255,230,160,.95);transform:translate(var(--x),var(--y)) scale(.4);animation:xy-on .5s ease-out forwards}
+@keyframes xy-on{to{transform:translate(var(--x),var(--y)) scale(2.3);opacity:0}}
+.xy-inst.bat{animation:xy-bat .2s ease-out}
+@keyframes xy-bat{0%{transform:translateY(2px) scale(1.014)}100%{transform:none}}
+.xy.calme .xy-fx,.xy.calme .xy-eq{display:none}.xy.calme .xy-inst.bat,.xy.calme .xy-lp.on{animation:none}
+@media(prefers-reduced-motion:reduce){.xy-fx,.xy-eq{display:none}.xy-inst.bat,.xy-lp.on{animation:none}}
+.xy-sc{--pb:12px;padding-bottom:var(--pb);box-shadow:inset 0 0 34px rgba(0,0,0,.6)}
+.xy-fr{z-index:6}
+.xy-eq{bottom:calc(54px*var(--u) + var(--pb) - 12px);gap:4px;filter:blur(.6px)}
+.xy-eq i{border-radius:5px 5px 0 0}
+.xy-sol{height:calc(72px*var(--u) + var(--pb) - 12px)}
+.xy-sol::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 40% 70% at 50% 70%,rgba(255,236,190,.4),rgba(255,236,190,0))}
+.xy-mp{position:absolute;z-index:0;left:4%;right:4%;bottom:calc(98px*var(--u) + var(--pb));display:flex;justify-content:space-around;align-items:flex-end;pointer-events:none}
+.xy-mp .mp{position:relative;width:min(calc(50px*var(--u)),16%);transform:translateY(calc(var(--up)*-1px*var(--u))) scale(var(--s))}
+.xy-mp .mp::after{content:"";position:absolute;z-index:-1;left:6%;right:6%;bottom:-5%;height:11%;border-radius:50%;background:rgba(0,0,0,.55);filter:blur(1.5px)}
+.xy-mp .hp,.xy-mp .st{display:block;transform-origin:50% 100%}
+.xy-mp svg,.xy-pu svg{display:block;width:100%;height:auto;overflow:visible}
+.xy-mp svg{transform-origin:50% 100%;transform:rotate(var(--r,0deg));transition:transform .17s cubic-bezier(.3,1.7,.5,1);filter:drop-shadow(0 0 5px rgba(255,255,255,.28))}
+.xy-mp .hp.on{animation:xy-hop .27s cubic-bezier(.3,.6,.4,1)}
+@keyframes xy-hop{0%{transform:scale(1.09,.89)}42%{transform:translateY(-17%) scale(.95,1.06)}100%{transform:none}}
+.xy-mp .st.on{animation:xy-saut .36s cubic-bezier(.3,.6,.4,1)}
+@keyframes xy-saut{0%{transform:scale(1.12,.85)}42%{transform:translateY(-40%) scale(.93,1.09)}100%{transform:none}}
+.xy-pu{position:absolute;z-index:5;left:-4%;right:-4%;bottom:-16px;display:none;justify-content:space-between;align-items:flex-end;pointer-events:none}
+.xy-pu i{width:15%;margin:0 -1.5%;transform:translateY(var(--y,0px)) scale(var(--s));transform-origin:50% 100%;transition:transform .15s cubic-bezier(.3,1.6,.5,1)}
+.xy.grand .xy-pu{display:flex}
+.xy.grand.d-meeples .xy-sc,.xy.grand.d-disco .xy-sc{--pb:52px}
+.xy-bf{position:absolute;z-index:4;left:50%;top:24px;width:calc(40px*var(--u));height:calc(40px*var(--u));margin-left:calc(-20px*var(--u));border-radius:50%;background:radial-gradient(circle at 31% 27%,rgba(255,255,255,.95),rgba(255,255,255,0) 24%),radial-gradient(circle at 50% 50%,rgba(0,0,0,0) 52%,rgba(10,0,40,.6) 72%),repeating-linear-gradient(0deg,rgba(20,10,60,.5) 0 1px,rgba(0,0,0,0) 1px 12.5%),repeating-linear-gradient(90deg,rgba(20,10,60,.5) 0 1px,rgba(0,0,0,0) 1px 12.5%),linear-gradient(135deg,#f6f8fc,#aab3c8 45%,#59607a);background-size:auto,auto,auto,25% 100%,auto;box-shadow:0 0 18px 4px rgba(200,225,255,.5);animation:xy-bf 1.1s linear infinite}
+.xy-bf::before{content:"";position:absolute;left:50%;bottom:100%;width:2px;height:26px;margin-left:-1px;background:#9aa3b8}
+@keyframes xy-bf{to{background-position:0 0,0 0,0 0,25% 0,0 0}}
+.xy-sp{position:absolute;z-index:2;top:0;bottom:0;left:0;width:200%;pointer-events:none;mix-blend-mode:screen;opacity:.75;background:radial-gradient(circle at 8% 22%,#fff 0 3px,rgba(255,255,255,0) 7px),radial-gradient(circle at 21% 58%,#ffd0ee 0 4px,rgba(255,208,238,0) 8px),radial-gradient(circle at 34% 34%,#d0f1ff 0 3px,rgba(208,241,255,0) 7px),radial-gradient(circle at 47% 76%,#fff 0 3px,rgba(255,255,255,0) 7px),radial-gradient(circle at 59% 18%,#fff2b8 0 4px,rgba(255,242,184,0) 8px),radial-gradient(circle at 72% 49%,#fff 0 3px,rgba(255,255,255,0) 7px),radial-gradient(circle at 86% 30%,#ffd0ee 0 3px,rgba(255,208,238,0) 7px),radial-gradient(circle at 95% 66%,#d0f1ff 0 4px,rgba(208,241,255,0) 8px);background-size:50% 100%;animation:xy-sp 9s linear infinite}
+@keyframes xy-sp{to{transform:translateX(-50%)}}
+.xy.d-disco .xy-lp.c,.xy.d-disco .xy-gu{display:none}
+.xy.d-disco .xy-sol{background:linear-gradient(180deg,rgba(9,1,32,.95),rgba(9,1,32,.05) 70%),repeating-conic-gradient(rgba(255,110,190,.85) 0 25%,rgba(110,215,255,.75) 0 50%) 0 0/8% 46%;filter:hue-rotate(var(--hf,0deg))}
+.xy.d-meeples .xy-eq,.xy.d-disco .xy-eq{opacity:.32}
+.xy.calme .xy-bf,.xy.calme .xy-sp,.xy.calme .xy-mp .hp.on,.xy.calme .xy-mp .st.on{animation:none}.xy.calme .xy-mp svg,.xy.calme .xy-pu i{transition:none}
+@media(prefers-reduced-motion:reduce){.xy-bf,.xy-sp,.xy-mp .hp.on,.xy-mp .st.on{animation:none}}
+/* Profondeur : rang du fond assombri et flou, brume, flaques de lumière au sol, vignette, glissement des plans. */
+.xy-mp .mp:nth-child(even){filter:brightness(.68) saturate(.85) blur(.6px)}
+.xy-mp .mp::after{left:-4%;right:-4%;bottom:-7%;height:14%;background:radial-gradient(closest-side,rgba(0,0,0,.75),rgba(0,0,0,0));filter:none}
+.xy-sc .xy-inst::after{left:0;right:0;bottom:calc(-6px*var(--u));height:calc(30px*var(--u));background:radial-gradient(closest-side,rgba(2,0,18,.85),rgba(2,0,18,0))}
+.xy-sol::after{background:radial-gradient(ellipse 13% 46% at 24% 60%,rgba(255,214,110,.55),rgba(255,214,110,0)),radial-gradient(ellipse 13% 46% at 50% 72%,rgba(110,215,255,.5),rgba(110,215,255,0)),radial-gradient(ellipse 13% 46% at 76% 60%,rgba(255,110,190,.55),rgba(255,110,190,0))}
+.xy-br{position:absolute;z-index:0;left:0;right:0;bottom:calc(70px*var(--u) + var(--pb));height:34%;pointer-events:none;background:linear-gradient(180deg,rgba(150,120,255,0),rgba(160,130,255,.2) 62%,rgba(150,120,255,0))}
+.xy-vg{position:absolute;z-index:5;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 50% 48%,rgba(2,0,16,0) 55%,rgba(2,0,16,.72));transition:background .5s}
+.xy-pu{filter:blur(1.1px)}
+.xy.joue .xy-mp{animation:xy-pa 6s ease-in-out infinite alternate}
+.xy.joue .xy-pu{animation:xy-pb 6s ease-in-out infinite alternate}
+@keyframes xy-pa{from{transform:translateX(-5px)}to{transform:translateX(5px)}}
+@keyframes xy-pb{from{transform:translateX(11px)}to{transform:translateX(-11px)}}
+/* Révélation : un panneau lumineux tombe des cintres, les projecteurs convergent, la salle réagit. */
+.xy{--rc:255,236,170}.xy.gagne{--rc:130,255,180}.xy.perdu{--rc:255,130,115}
+.xy-rv{position:absolute;z-index:6;left:50%;top:20px;width:min(88%,430px);margin-left:calc(min(88%,430px)/-2);pointer-events:none;perspective:600px}
+.xy-rv>div{position:relative;margin-top:24px;padding:15px 14px 16px;text-align:center;border-radius:12px;border:3px solid #e9c95a;background:radial-gradient(circle,#fff3c4 0 2px,rgba(255,243,196,0) 3px) 0 3px/16px 6px repeat-x,radial-gradient(circle,#fff3c4 0 2px,rgba(255,243,196,0) 3px) 8px calc(100% - 3px)/16px 6px repeat-x,linear-gradient(180deg,#32127c,#12032f);box-shadow:0 0 0 2px #6e5413,inset 0 0 18px rgba(0,0,0,.7),0 16px 22px rgba(0,0,0,.65),0 0 34px 6px rgba(var(--rc),.6);transform-origin:50% -24px;animation:xy-rv .95s cubic-bezier(.3,1.3,.5,1) both,xy-rvb .5s steps(1,end) infinite}
+.xy-rv>div::before,.xy-rv>div::after{content:"";position:absolute;top:-29px;width:2px;height:27px;background:linear-gradient(90deg,#fff,#8c84a8)}
+.xy-rv>div::before{left:16%}.xy-rv>div::after{right:16%}
+@keyframes xy-rv{0%{transform:translateY(-160%) rotateX(75deg)}55%{transform:translateY(0) rotateX(-16deg)}76%{transform:rotateX(8deg)}100%{transform:none}}
+@keyframes xy-rvb{50%{background-position:8px 3px,0 calc(100% - 3px),0 0}}
+.xy-rv small{display:block;font:600 .68rem/1.3 var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:rgb(var(--rc))}
+.xy-rv b{display:block;margin-top:3px;font:800 clamp(1.05rem,5.6cqw,1.65rem)/1.15 var(--display,system-ui);color:#FFFBF2;text-shadow:0 0 14px rgba(var(--rc),.95),0 2px 0 #000;text-wrap:balance}
+.xy-pj{transition:opacity .5s,filter .5s,transform .6s}
+.xy.gagne .xy-pj{animation:none;opacity:.62}.xy.gagne .xy-pj.g{transform:rotate(-20deg)}.xy.gagne .xy-pj.d{transform:rotate(20deg)}.xy.gagne .xy-pj.c{transform:none}
+.xy.gagne .xy-mp .hp{animation:xy-hop .52s cubic-bezier(.3,.6,.4,1) infinite;animation-delay:calc(var(--i)*-.09s)}
+.xy.gagne .xy-pu i{animation:xy-pub .42s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-.13s)}
+@keyframes xy-pub{to{transform:translateY(-11px) scale(var(--s))}}
+.xy.perdu .xy-pj{animation-play-state:paused;opacity:.16}
+.xy.perdu .xy-vg{background:radial-gradient(ellipse 60% 42% at 50% 24%,rgba(2,0,16,0) 45%,rgba(2,0,16,.66))}
+.xy.perdu .xy-mp svg{transform:rotate(0deg) translateY(4%) scaleY(.9)}
+.xy-cf{position:absolute;z-index:6;inset:0;overflow:hidden;pointer-events:none}
+.xy-cf i{position:absolute;top:-14px;left:var(--l);width:var(--w);height:calc(var(--w)*1.6);background:rgb(var(--c));border-radius:1.5px;animation:xy-cf var(--d) cubic-bezier(.3,.2,.6,1) var(--t) both}
+@keyframes xy-cf{from{transform:translate(0,0) rotate(0deg) rotateX(0deg)}to{transform:translate(var(--dx),var(--h)) rotate(var(--r)) rotateX(720deg)}}
+.xy.calme .xy-mp,.xy.calme .xy-pu,.xy.calme .xy-rv>div,.xy.calme .xy-mp .hp,.xy.calme .xy-pu i{animation:none}
+@media(prefers-reduced-motion:reduce){.xy-mp,.xy-pu,.xy-rv>div,.xy.gagne .xy-mp .hp,.xy.gagne .xy-pu i{animation:none!important}}
 `;
   function styles() {
     if (document.getElementById("xy-css")) return;
@@ -316,16 +435,34 @@ box-shadow:0 7px 0 #5a2a11,0 8px 0 #2b1207,0 15px 9px rgba(38,7,109,.38),inset 0
     if (!el) return { jouer: () => false, arreter() {}, demonter() {} };
     styles();
     const part = partition(opt.notes, opt.tempo), timbre = timbreDe(opt.timbre);
+    // duree (secondes, facultatif) : l'écoute dure exactement ce temps. L'air est repris en boucle, après une courte
+    // respiration calée sur le temps, puis fondu à la fin ; un air plus long est coupé en fondu.
+    const temps = 60 / Math.min(300, Math.max(30, Number(opt.tempo) || 100)), D = Number(opt.duree) > 0 ? Math.min(120, Number(opt.duree)) : 0;
+    if (D && part.coups.length && part.duree > 0) {
+      const base = part.coups, per = (Math.ceil(part.duree / temps - 1e-6) + Math.max(1, Math.round(0.9 / temps))) * temps, tous = [];
+      for (let off = 0; off < D; off += per) base.forEach(k => { if (k.t + off < D - 0.2 && tous.length < MAX_COUPS) tous.push({ t: k.t + off, m: k.m, n: k.n, l: k.l }); });
+      part.coups = tous; part.duree = D;
+    }
     const permises = Math.max(0, Math.floor(opt.relectures === undefined || opt.relectures === null ? 2 : Number(opt.relectures) || 0));
     let lectures = 0, joue = null, attente = false, garde = 0, monte = true;
     let calme = false, mq = null;
     const majCalme = () => { calme = Boolean(mq && mq.matches); racine.classList.toggle("calme", calme); };
 
     const racine = document.createElement("div");
-    racine.className = "xy t-" + timbre; racine.setAttribute("role", "group"); racine.setAttribute("aria-label", "Xylophone : écoutez l'air");
+    racine.className = "xy t-" + timbre + " d-" + (opt.decor === "meeples" || opt.decor === "disco" ? opt.decor : "concert"); racine.setAttribute("role", "group"); racine.setAttribute("aria-label", "Xylophone : écoutez l'air");
     // Ambiance de soirée : une scène sombre, trois projecteurs qui balaient, des lumières autour de l'instrument.
     const soiree = !(opt.ambiance === false || opt.ambiance === "non");
-    let h = (soiree ? '<div class="xy-sc" aria-hidden="true"><b class="xy-lp g"></b><b class="xy-lp c"></b><b class="xy-lp d"></b><i class="xy-pj g"></i><i class="xy-pj c"></i><i class="xy-pj d"></i>' : "")
+    const GU = Array.from({ length: 12 }, (_, i) => '<i style="--c:' + COUL[i % 4] + ";--y:" + (Math.sin(i / 11 * Math.PI) * 5).toFixed(1) + 'px"></i>').join("");
+    const decor = DECORS.indexOf(opt.decor) > 0 ? opt.decor : "concert";
+    let extra = "";
+    const DS = Array.isArray(opt.danseurs) ? opt.danseurs.map(String) : []; // meeples des joueurs, fournis par l'appelant
+    if (decor !== "concert") {
+      extra = DEGRADE + '<span class="xy-mp">' + TEINTES.map((c, i) => '<span class="mp" style="--s:' + (i % 2 ? 0.78 : 1) + ";--up:" + (i % 2 ? 22 : 0) + ";--i:" + i + '"><span class="hp"><span class="st">' + (DS[i] || meeple(c)) + "</span></span></span>").join("") + "</span>"
+        + '<span class="xy-pu">' + Array.from({ length: 9 }, (_, i) => '<i style="--s:' + (0.85 + (i * 7 % 4) * 0.08).toFixed(2) + ";--i:" + i + '">' + meeple("#150536", "rgba(255,150,220,.55)") + "</i>").join("") + "</span>";
+      extra += '<b class="xy-br"></b>';
+      if (decor === "disco") extra += '<b class="xy-bf"></b><i class="xy-sp"></i>';
+    }
+    let h = (soiree ? '<div class="xy-sc" aria-hidden="true"><b class="xy-fr"></b><b class="xy-sol"></b><span class="xy-gu">' + GU + '</span><span class="xy-eq">' + "<i></i>".repeat(NB_EQ) + "</span>" + extra + '<b class="xy-vg"></b><b class="xy-lp g"></b><b class="xy-lp c"></b><b class="xy-lp d"></b><i class="xy-pj g"></i><i class="xy-pj c"></i><i class="xy-pj d"></i>' : "")
       + '<div class="xy-inst" aria-hidden="true"><div class="xy-pl">', tubes = "";
     for (let i = 0; i < LAMES; i++) {
       const haut = (100 - i * 38 / (LAMES - 1)).toFixed(1);
@@ -334,12 +471,15 @@ box-shadow:0 7px 0 #5a2a11,0 8px 0 #2b1207,0 15px 9px rgba(38,7,109,.38),inset 0
       tubes += '<i style="--h:' + haut + '"></i>';
     }
     h += '</div><div class="xy-tb">' + tubes + "</div>";
-    h += '<span class="xy-m"><i></i></span></div>' + (soiree ? "</div>" : "") + '<div class="xy-bar"><button type="button" class="xy-btn"></button><span class="xy-etat" role="status" aria-live="polite"></span></div>'
+    h += '<span class="xy-m"><i></i></span><span class="xy-fx"></span></div>' + (soiree ? "</div>" : "") + '<div class="xy-bar"><button type="button" class="xy-btn"></button><span class="xy-etat" role="status" aria-live="polite"></span></div>'
       + '<p class="xy-aide">Aucun son ? Montez le volume et désactivez le mode silencieux.</p>';
     racine.innerHTML = h;
     el.appendChild(racine);
     const inst = racine.querySelector(".xy-inst"), lames = Array.from(racine.querySelectorAll(".xy-l")), mail = racine.querySelector(".xy-m");
     const btn = racine.querySelector(".xy-btn"), etat = racine.querySelector(".xy-etat"), scene = racine.querySelector(".xy-sc");
+    const fx = racine.querySelector(".xy-fx"), lampes = Array.from(racine.querySelectorAll(".xy-lp")), bulbes = Array.from(racine.querySelectorAll(".xy-gu i")), eq = Array.from(racine.querySelectorAll(".xy-eq i")), niv = eq.map(() => 0);
+    const danse = Array.from(racine.querySelectorAll(".xy-mp .mp")).map(m => ({ hp: m.querySelector(".hp"), st: m.querySelector(".st"), sv: m.querySelector("svg") })), pub = Array.from(racine.querySelectorAll(".xy-pu i"));
+    let nbEclats = 0;
     try { mq = matchMedia("(prefers-reduced-motion: reduce)"); mq.addEventListener("change", majCalme); } catch (e) {}
     majCalme();
 
@@ -365,12 +505,41 @@ box-shadow:0 7px 0 #5a2a11,0 8px 0 #2b1207,0 15px 9px rgba(38,7,109,.38),inset 0
       mail.style.setProperty("--x", (r.left - o.left + r.width / 2).toFixed(1) + "px");
       mail.style.setProperty("--y", (r.top - o.top + r.height * 0.36).toFixed(1) + "px");
     }
+    // Le spectacle, en rythme : à chaque frappe, une onde, des étincelles et une note s'envolent de la lame, le
+    // projecteur de son côté claque et l'égaliseur bondit ; à chaque temps, la guirlande avance et l'instrument bat.
+    function eclat(k) {
+      const b = lames[k.l]; if (!b) return;
+      const f = Math.min(1.5, k.n || 1), lp = lampes[k.l < 3 ? 0 : k.l > 4 ? 2 : 1]; if (lp) relance(lp, "on");
+      eq.forEach((_, i) => { const d = Math.abs(i - (k.l * 2 + 0.5)); niv[i] = Math.min(1, Math.max(niv[i], f * (d < 1 ? 0.95 : d < 3 ? 0.6 : 0.16 + 0.22 * Math.random()))); });
+      if (danse.length) relance(danse[Math.min(danse.length - 1, Math.floor(k.l * danse.length / LAMES))].st, "on"); // le danseur placé derrière la lame bondit
+      if (!fx || fx.childElementCount > 60) return;
+      const r = b.getBoundingClientRect(), o = inst.getBoundingClientRect(), x = r.left - o.left + r.width / 2, y = r.top - o.top + r.height * 0.36;
+      const pose = (tag, vars, ms, txt) => { const e = document.createElement(tag); e.setAttribute("style", "--x:" + x.toFixed(1) + "px;--y:" + y.toFixed(1) + "px;" + vars); if (txt) e.textContent = txt; fx.appendChild(e); setTimeout(() => e.remove(), ms); };
+      pose("u", "", 520);
+      for (let i = 0; i < 5; i++) { const a = -Math.PI * (0.15 + 0.7 * Math.random()), d = (22 + 30 * Math.random()) * f; pose("b", "--c:" + COUL[(k.l + i) % 4] + ";--dx:" + (Math.cos(a) * d).toFixed(1) + "px;--dy:" + (Math.sin(a) * d).toFixed(1) + "px", 600); }
+      if (nbEclats++ % 2 === 0) pose("em", "--c:" + COUL[k.l % 4] + ";--dx:" + (Math.random() * 50 - 25).toFixed(1) + "px;--r:" + (Math.random() * 50 - 25).toFixed(0) + "deg", 1340, nbEclats % 4 === 1 ? "\u266A" : "\u266B");
+    }
+    function battement(b) {
+      // Les danseurs se balancent d'un temps sur l'autre et sautent un temps sur deux, en vague ; le public suit.
+      danse.forEach(m => m.hp.classList.remove("on"));
+      relance(inst, "bat");
+      danse.forEach((m, i) => { m.sv.style.setProperty("--r", ((b + i) % 2 ? 11 : -11) + "deg"); if ((b + i) % 2 === 0) m.hp.classList.add("on"); });
+      pub.forEach((x, i) => x.style.setProperty("--y", ((b + i) % 2 ? -9 : 0) + "px"));
+      if (scene) scene.style.setProperty("--hf", (b % 3) * 120 + "deg");
+      bulbes.forEach((x, i) => x.classList.toggle("on", (i + b) % 3 === 0));
+      if (scene && b % 4 === 0) scene.style.setProperty("--hu", (b / 4 % 6) * 45 + "deg");
+    }
+    function repos() { danse.forEach(m => m.sv.style.setProperty("--r", "0deg")); pub.forEach(x => x.style.setProperty("--y", "0px")); bulbes.forEach(x => x.classList.remove("on")); eq.forEach((x, i) => { niv[i] = 0; x.style.transform = ""; }); }
     // L'animation suit l'horloge audio : la mailloche part un peu avant la note pour toucher la lame à l'instant du son.
     function image() {
       if (!joue) return;
       const J = joue, t = ctx.currentTime - (ctx.outputLatency || 0) - J.t0, K = part.coups;
       while (J.iv < K.length && K[J.iv].t - 0.07 <= t) { if (!calme) { viser(K[J.iv].l); relance(mail, "on"); } J.iv++; }
-      while (J.il < K.length && K[J.il].t <= t) { if (K[J.il].t > t - 0.25) { relance(lames[K[J.il].l], "on"); if (scene) relance(scene, "pop"); } J.il++; }
+      while (J.il < K.length && K[J.il].t <= t) { if (K[J.il].t > t - 0.25) { relance(lames[K[J.il].l], "on"); if (scene) relance(scene, "pop"); if (!calme) eclat(K[J.il]); } J.il++; }
+      if (!calme) {
+        const b = Math.floor(t / temps); if (t >= 0 && b !== J.b) { J.b = b; battement(b); }
+        for (let i = 0; i < eq.length; i++) { niv[i] *= 0.9; eq[i].style.transform = "scaleY(" + Math.max(0.04, niv[i]).toFixed(3) + ")"; }
+      }
       J.raf = requestAnimationFrame(image);
     }
 
@@ -389,19 +558,21 @@ box-shadow:0 7px 0 #5a2a11,0 8px 0 #2b1207,0 15px 9px rgba(38,7,109,.38),inset 0
       if (joue || !monte) return;
       lectures++;
       seance("playback");
-      const t0 = ctx.currentTime + AVANCE, fin = t0 + part.duree + 0.45;
+      const t0 = ctx.currentTime + AVANCE, fin = t0 + part.duree + (D ? 0 : 0.45);
       const bus = ctx.createGain(); bus.connect(sortie);
+      if (D) { bus.gain.setValueAtTime(1, fin - 0.7); bus.gain.linearRampToValueAtTime(0, fin); }
       // Un témoin muet, arrêté à la fin de l'air : sa fin, donnée par l'horloge audio, clôt la lecture.
       const tem = ctx.createOscillator(), muet = ctx.createGain(); muet.gain.value = 0; tem.connect(muet); muet.connect(bus); tem.start(t0); tem.stop(fin);
-      const J = joue = { t0, bus, src: tracer(ctx, bus, part, t0, timbre), garde: tem, iv: 0, il: 0, raf: 0 };
+      const J = joue = { t0, bus, src: tracer(ctx, bus, part, t0, timbre), garde: tem, iv: 0, il: 0, raf: 0, b: -1 };
       tem.onended = () => {
         if (joue !== J) return;
         joue = null; cancelAnimationFrame(J.raf); setTimeout(() => { try { bus.disconnect(); } catch (e) {} }, 9000); // la dernière lame finit de sonner (un vibraphone tient longtemps)
-        seance("auto"); affiche();
+        seance("auto"); repos(); affiche();
         if (typeof opt.onFin === "function") try { opt.onFin({ lecture: lectures, restantes: restantes() }); } catch (e) {}
       };
       try { if (typeof window.PharmacoVibre === "function") window.PharmacoVibre("tic"); } catch (e) {}
       affiche();
+      if (typeof opt.onDebut === "function") try { opt.onDebut({ lecture: lectures }); } catch (e) {}
       J.raf = requestAnimationFrame(image);
     }
     function jouer() {
@@ -420,7 +591,21 @@ box-shadow:0 7px 0 #5a2a11,0 8px 0 #2b1207,0 15px 9px rgba(38,7,109,.38),inset 0
       clearTimeout(garde); garde = setTimeout(() => { if (attente) affiche(); }, 350);
       return true;
     }
-    function arreter() { attente = false; clearTimeout(garde); const J = joue; joue = null; couper(J); if (monte) affiche(); }
+    // La révélation : panneau lumineux au titre de l'air, lumières et salle selon le verdict, confettis si c'est juste.
+    function reveler(ok, titre, sous) {
+      if (!monte || !scene) return;
+      racine.classList.remove("gagne", "perdu"); racine.classList.add(ok ? "gagne" : "perdu");
+      scene.querySelectorAll(".xy-rv,.xy-cf").forEach(x => x.remove());
+      const rv = document.createElement("div"), d = document.createElement("div"), sm = document.createElement("small"), b = document.createElement("b");
+      rv.className = "xy-rv"; sm.textContent = sous || ""; b.textContent = titre || ""; d.append(sm, b); rv.append(d); scene.appendChild(rv);
+      jingle(ok);
+      if (ok && !calme) {
+        const cf = document.createElement("span"); cf.className = "xy-cf"; let hc = "";
+        for (let i = 0; i < 40; i++) hc += '<i style="--l:' + (Math.random() * 100).toFixed(1) + "%;--w:" + (5 + Math.random() * 5).toFixed(1) + "px;--c:" + COUL[i % 4] + ";--d:" + (1.5 + Math.random() * 1.3).toFixed(2) + "s;--t:" + (Math.random() * 0.5).toFixed(2) + "s;--dx:" + (Math.random() * 80 - 40).toFixed(0) + "px;--h:" + (scene.clientHeight + 30) + "px;--r:" + (Math.random() * 900 - 450).toFixed(0) + 'deg"></i>';
+        cf.innerHTML = hc; scene.appendChild(cf); setTimeout(() => cf.remove(), 3600);
+      }
+    }
+    function arreter() { attente = false; clearTimeout(garde); const J = joue; joue = null; couper(J); repos(); if (monte) affiche(); }
     function demonter() {
       if (!monte) return;
       arreter(); monte = false;
@@ -433,7 +618,7 @@ box-shadow:0 7px 0 #5a2a11,0 8px 0 #2b1207,0 15px 9px rgba(38,7,109,.38),inset 0
     btn.addEventListener("click", () => { eveil(); jouer(); });
     viser(Math.floor(LAMES / 2));
     affiche();
-    return { jouer, arreter, demonter };
+    return { jouer, arreter, demonter, reveler };
   }
 
   /* ---------- Le tableau de fin ---------- */
@@ -492,5 +677,6 @@ box-shadow:0 7px 0 #5a2a11,0 8px 0 #2b1207,0 15px 9px rgba(38,7,109,.38),inset 0
     return { fermer };
   }
 
-  window.PharmacoXylophone = { monter, eveil, bilan, etendue: [GRAVE, AIGU], timbres: Object.keys(TIMBRES), _partition: partition, _tracer: tracer, _chaine: chaine };
+  window.PharmacoXylophone = { monter, eveil, bilan, meeple, etendue: [GRAVE, AIGU], timbres: Object.keys(TIMBRES), _partition: partition, _tracer: tracer, _chaine: chaine };
 })();
+
