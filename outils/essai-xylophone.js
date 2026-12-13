@@ -155,6 +155,45 @@ const wav = (f32, sr) => {
   ok(errs.length === 0, 'parcours prévu : aucune erreur de page' + (errs.length ? ' : ' + errs.join(' | ') : ''));
   await ctx.close();
 
+  /* ---------- Mailloche réaliste (demande du pharmacien, 13 décembre) ---------- */
+  // Tête propre à chaque instrument, contact au bon endroit, geste complet (élan, contact, rebond), manche qui plie,
+  // ombre sur la lame, lame qui vibre ; les animations ne touchent qu'aux transformations et à l'opacité (coût minime).
+  const TETES = { xylophone: 15, marimba: 21, vibraphone: 19, glockenspiel: 12, celesta: 12 };
+  for (const tb of Object.keys(TETES)) {
+    ({ ctx, page, errs } = await ouvrir(TEL, 'tempo=120&timbre=' + tb));
+    const g = await page.evaluate(() => {
+      const m = document.querySelector('.xy-m'), i = m.querySelector('i'), em = m.querySelector('em'), om = m.querySelector('b');
+      const centre = () => { const r = em.getBoundingClientRect(), o = m.getBoundingClientRect(); return [r.left + r.width / 2 - o.left, r.top + r.height / 2 - o.top]; };
+      const repos = centre();
+      i.style.transform = 'translateY(0) rotate(36deg)'; const contact = centre(); i.style.transform = '';
+      return { parts: Boolean(i && em && om && m.querySelector('s')), tete: em.offsetWidth, repos, contact };
+    });
+    const R = TETES[tb] / 2;
+    ok(g.parts && Math.abs(g.tete - TETES[tb]) < 0.6 && Math.abs(g.contact[0]) < 1.5 && Math.abs(g.contact[1] + R) < 1.5 && g.repos[1] < g.contact[1] - 10,
+      tb + ' : tête de ' + Math.round(g.tete) + ' px, posée sur le point visé au contact (' + g.contact.map(v => v.toFixed(1)).join(', ') + '), levée de ' + Math.round(g.contact[1] - g.repos[1]) + ' px en garde');
+    await page.click('.xy-btn'); await page.waitForTimeout(260);
+    const a = await page.evaluate(() => { const m = document.querySelector('.xy-m'), n = s => getComputedStyle(m.querySelector(s)).animationName, l = document.querySelector('.xy-l.on'); return { bras: n('i'), manche: n('s'), tete: n('em'), ombre: n('b'), lame: l ? getComputedStyle(l).animationName : '', duree: l ? getComputedStyle(l).animationDuration : '' }; });
+    const rigide = tb === 'glockenspiel' || tb === 'celesta';
+    ok(a.bras === 'xy-bras' && a.manche === (rigide ? 'xy-manche-r' : 'xy-manche') && a.tete === (rigide ? 'xy-tete-r' : 'xy-tete') && a.ombre === 'xy-ombre' && a.lame === 'xy-f' && errs.length === 0,
+      tb + ' : geste complet (' + [a.bras, a.manche, a.tete, a.ombre].join(', ') + '), lame qui vibre ' + a.duree);
+    if (tb === 'xylophone') {
+      // Le geste : contact à 23 % de 0,3 s (69 ms), alors que la mailloche part 70 ms avant la note ; élan avant, rebond après.
+      const k = await page.evaluate(() => {
+        const r = []; for (const sh of document.styleSheets) { let rs; try { rs = sh.cssRules; } catch (e) { continue; } for (const x of rs) if (x.type === 7 && /^xy-(bras|manche|tete|ombre|manche-r|tete-r|f)$/.test(x.name)) r.push(x); }
+        const props = new Set(); r.forEach(kf => Array.from(kf.cssRules).forEach(c => Array.from(c.style).forEach(p => props.add(p))));
+        const bras = r.find(x => x.name === 'xy-bras'), ang = Array.from(bras.cssRules).map(c => [c.keyText, +/rotate\((\d+)deg\)/.exec(c.style.transform)[1]]);
+        return { props: [...props].sort(), ang };
+      });
+      const A = Object.fromEntries(k.ang);
+      ok(A['23%'] === 36 && A['9%'] > A['0%'] && A['34%'] > A['23%'] && A['44%'] < A['34%'] && A['44%'] > A['23%'] && A['100%'] === A['0%'],
+        'geste : garde ' + A['0%'] + '°, élan ' + A['9%'] + '°, contact ' + A['23%'] + '° à 69 ms (la mailloche part 70 ms avant la note), rebond ' + A['34%'] + '°, retombée ' + A['44%'] + '° sans retoucher la lame');
+      ok(k.props.every(p => /^(transform|opacity|filter|box-shadow|animation-timing-function)$/.test(p)),
+        'animations de la mailloche et de la lame : transformations, opacité et éclat seulement (' + k.props.join(', ') + ')');
+      await page.locator('.xy').screenshot({ path: path.join(dossier, 'mailloche-xylophone.png') });
+    }
+    await ctx.close();
+  }
+
   /* ---------- Mouvement réduit ---------- */
   ({ ctx, page, errs } = await ouvrir(Object.assign({ reducedMotion: 'reduce' }, TEL)));
   await page.click('.xy-btn'); await page.waitForTimeout(450);

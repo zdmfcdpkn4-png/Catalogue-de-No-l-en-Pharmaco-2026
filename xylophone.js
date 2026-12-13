@@ -87,7 +87,9 @@
    page. L'animation suit la même horloge.
 
    DESSIN : un xylophone vu de trois quarts, en relief : huit lames de palissandre sans nom de note sur leur bâti,
-   les tubes résonateurs dessous, une mailloche à tête de feutre. Chaque note frappe la lame qui correspond à sa
+   les tubes résonateurs dessous, une mailloche dont la tête suit l'instrument (dure pour le xylophone, laine pour le
+   marimba, cordelette pour le vibraphone, laiton pour le glockenspiel et le célesta) ; le bras prend son élan, frappe
+   à l'instant du son, rebondit, le manche plie et la lame vibre. Chaque note frappe la lame qui correspond à sa
    place dans l'ambitus de l'air (grave à gauche, aigu à droite), si bien que le geste reste fidèle au contour de la
    mélodie sans donner ni la hauteur exacte ni les intervalles : avec plus de huit hauteurs, des notes voisines
    partagent une lame. Rien ne reste affiché après la frappe. Mouvement réduit : la lame s'éclaire, sans mailloche
@@ -263,7 +265,7 @@
   /* ---------- Le dessin ---------- */
   // Vue de trois quarts : un plateau de lames en palissandre incliné vers le joueur (perspective), chaque lame avec
   // son épaisseur, son veinage, ses deux trous de cordon et son ombre ; dessous, les tubes résonateurs en métal,
-  // plus longs sous les lames graves ; une mailloche à tête de feutre, dont l'ombre se resserre à la frappe.
+  // plus longs sous les lames graves ; une mailloche qui prend son élan, frappe, rebondit, et dont l'ombre se resserre à la frappe.
   const CSS = `
 .xy{container-type:inline-size;margin:10px 0 0;font-family:var(--display,"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif);color:var(--on-surface,#26076D);-webkit-user-select:none;user-select:none}
 .xy-inst{position:relative;height:128px;max-width:520px;margin:0 auto}
@@ -277,19 +279,45 @@ background:linear-gradient(90deg,rgba(255,236,205,.42),rgba(255,236,205,0) 24%,r
 box-shadow:0 7px 0 #5a2a11,0 8px 0 #2b1207,0 15px 9px rgba(38,7,109,.38),inset 0 1.5px 0 rgba(255,240,214,.75),inset 0 -2px 0 rgba(40,12,0,.35);filter:brightness(var(--b))}
 .xy-l::before,.xy-l::after{content:"";position:absolute;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:radial-gradient(circle at 50% 70%,#120703 45%,#6b3a1c 62%,rgba(255,236,205,.55) 78%,rgba(255,236,205,0) 82%)}
 .xy-l::before{top:10%}.xy-l::after{bottom:12%}
-.xy-l.on{animation:xy-f .34s cubic-bezier(.2,.7,.3,1)}
-@keyframes xy-f{0%{transform:translateY(5px);filter:brightness(1.75) saturate(1.2);box-shadow:0 2px 0 #5a2a11,0 3px 0 #2b1207,0 5px 4px rgba(38,7,109,.45),0 0 16px 5px rgba(255,214,110,.95),inset 0 1.5px 0 rgba(255,240,214,.75)}35%{transform:translateY(-1px)}100%{transform:none}}
+.xy-l.on{animation:xy-f .4s ease-in-out}
+.xy.t-marimba .xy-l.on{animation-duration:.52s}
+.xy.t-vibraphone .xy-l.on,.xy.t-glockenspiel .xy-l.on,.xy.t-celesta .xy-l.on{animation-duration:.78s}
+@keyframes xy-f{0%{transform:translateY(5px);filter:brightness(1.75) saturate(1.2);box-shadow:0 2px 0 #5a2a11,0 3px 0 #2b1207,0 5px 4px rgba(38,7,109,.45),0 0 16px 5px rgba(255,214,110,.95),inset 0 1.5px 0 rgba(255,240,214,.75)}14%{transform:translateY(-1.6px)}28%{transform:translateY(1.1px)}42%{transform:translateY(-.7px)}56%{transform:translateY(.4px)}70%{transform:translateY(-.2px)}100%{transform:none}}
 .xy-tb{position:absolute;left:12px;right:12px;top:96px;display:flex;align-items:flex-start;gap:clamp(3px,1.6cqw,8px);padding:0 6px}
 .xy-tb i{flex:1 1 0;min-width:0;display:flex;justify-content:center}
 .xy-tb i::before{content:"";width:68%;height:calc(var(--h)*.27px);border-radius:1px 1px 45% 45%/1px 1px 7px 7px;border:1px solid #3a3d52;border-top:0;background:linear-gradient(90deg,#5d6273,#c9cfdb 22%,#fff 38%,#b5bbc9 60%,#6a6f80 86%,#4d5162);box-shadow:inset 0 5px 5px -2px rgba(38,7,109,.55)}
-.xy-m{position:absolute;left:0;top:0;z-index:3;width:0;height:0;pointer-events:none;transform:translate(var(--x,40px),var(--y,40px));transition:transform .085s cubic-bezier(.3,.6,.4,1)}
-.xy-m::before{content:"";position:absolute;left:-9px;top:-3px;width:20px;height:9px;border-radius:50%;background:radial-gradient(closest-side,rgba(20,4,60,.5),rgba(20,4,60,0));transform:translate(7px,5px) scale(1.5);opacity:.45}
-.xy-m i{position:absolute;left:-9px;top:-10px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#ffc59e,#f0703a 38%,#c1431b 70%,#7e2409);box-shadow:inset -2px -3px 4px rgba(60,10,0,.45),0 1px 2px rgba(38,7,109,.4);transform:translate(5px,-17px)}
-.xy-m i::before{content:"";position:absolute;left:11px;bottom:10px;width:5px;height:46px;border-radius:3px;background:linear-gradient(90deg,#f4dcae,#d9b074 45%,#9c7440);box-shadow:1px 0 1px rgba(38,7,109,.35);transform-origin:50% 100%;transform:rotate(36deg)}
-.xy-m.on i{animation:xy-t .22s cubic-bezier(.5,0,.9,.4)}
-.xy-m.on::before{animation:xy-o .22s cubic-bezier(.5,0,.9,.4)}
-@keyframes xy-t{0%{transform:translate(5px,-17px)}32%{transform:none}100%{transform:translate(5px,-17px)}}
-@keyframes xy-o{0%{transform:translate(7px,5px) scale(1.5);opacity:.45}32%{transform:none;opacity:.9}100%{transform:translate(7px,5px) scale(1.5);opacity:.45}}
+/* La mailloche (demande du pharmacien, 13 décembre : plus réaliste). Le bras pivote au poignet, en haut à droite :
+   élan vers le haut, descente qui accélère, contact à 23 % du geste (69 ms, l'instant du son), rebond, petite retombée,
+   retour en garde. Le manche plie (il traîne à la descente, fouette au contact), la tête suit sa pointe ; l'ombre de la
+   tête se resserre et fonce sur la lame à l'approche. Transformations et opacité seulement. */
+.xy-m{position:absolute;left:0;top:0;z-index:3;width:0;height:0;pointer-events:none;transform:translate(var(--x,40px),var(--y,40px));transition:transform .085s cubic-bezier(.3,.6,.4,1);--tete:15px;--long:50px}
+.xy-m b{position:absolute;left:-11px;top:-4px;width:22px;height:8px;border-radius:50%;background:radial-gradient(closest-side,rgba(20,4,60,.62),rgba(20,4,60,0));transform:translate(-2px,2px) scale(1.7);opacity:.3}
+.xy-m i{position:absolute;left:calc(var(--long)*.588);top:calc(var(--long)*-.809 - var(--tete)/2);width:0;height:0;transform:translateY(-14px) rotate(40deg)}
+.xy-m s{position:absolute;left:-2.5px;top:0;width:5px;height:var(--long);border-radius:3px;transform-origin:50% 0;
+background:repeating-linear-gradient(180deg,rgba(90,58,20,0) 0 14px,rgba(90,58,20,.5) 14px 15.5px,rgba(90,58,20,0) 15.5px 17px),linear-gradient(90deg,#f6e2b8,#ddb87e 45%,#a07a45);box-shadow:1px 0 1px rgba(38,7,109,.35)}
+.xy-m em{position:absolute;left:calc(var(--tete)/-2);top:calc(var(--long) - var(--tete)/2);width:var(--tete);height:var(--tete);border-radius:50%;
+background:radial-gradient(circle at 33% 27%,#fff6ea 0 9%,#ffb48a 15%,#e8562a 46%,#a3300f 78%,#5e1806);box-shadow:inset -2px -3px 3px rgba(60,10,0,.5),0 1px 2px rgba(38,7,109,.45)}
+.xy-m.on i{animation:xy-bras .3s}
+.xy-m.on s{animation:xy-manche .3s}
+.xy-m.on em{animation:xy-tete .3s}
+.xy-m.on b{animation:xy-ombre .3s}
+@keyframes xy-bras{0%{transform:translateY(-14px) rotate(40deg);animation-timing-function:cubic-bezier(.3,.6,.5,1)}9%{transform:translateY(-19px) rotate(44deg);animation-timing-function:cubic-bezier(.6,0,1,.6)}23%{transform:translateY(0) rotate(36deg);animation-timing-function:cubic-bezier(.2,.7,.4,1)}34%{transform:translateY(-7px) rotate(39deg);animation-timing-function:ease-in-out}44%{transform:translateY(-2px) rotate(38deg);animation-timing-function:ease-in-out}100%{transform:translateY(-14px) rotate(40deg)}}
+@keyframes xy-manche{0%,9%{transform:none}19%{transform:skewX(-7deg)}27%{transform:skewX(6deg)}35%{transform:skewX(-2.5deg)}46%{transform:skewX(1deg)}60%,100%{transform:none}}
+@keyframes xy-tete{0%,9%{transform:none}19%{transform:translateX(-6px)}27%{transform:translateX(5px)}35%{transform:translateX(-2px)}46%{transform:translateX(1px)}60%,100%{transform:none}}
+@keyframes xy-ombre{0%{transform:translate(-2px,2px) scale(1.7);opacity:.3}9%{transform:translate(-3px,3px) scale(1.95);opacity:.22}23%{transform:none;opacity:.85}34%{transform:translate(-1px,1px) scale(1.35);opacity:.5}44%{transform:translate(0,0) scale(1.1);opacity:.68}100%{transform:translate(-2px,2px) scale(1.7);opacity:.3}}
+/* Une tête par instrument : dure et lustrée pour le xylophone, laine mate pour le marimba, cordelette pour le
+   vibraphone, petite tête de laiton pour le glockenspiel et le célesta, sur un manche plus fin et plus raide. */
+.xy.t-marimba .xy-m{--tete:21px}
+.xy.t-marimba .xy-m em{background:repeating-linear-gradient(35deg,rgba(255,255,255,.12) 0 1px,rgba(255,255,255,0) 1px 2.6px),repeating-linear-gradient(-35deg,rgba(0,0,0,.16) 0 1px,rgba(0,0,0,0) 1px 2.6px),radial-gradient(circle at 36% 32%,#a594ea,#5a44b8 45%,#33217a 80%,#1d1050);box-shadow:inset -3px -4px 5px rgba(10,0,40,.45),0 1px 2px rgba(38,7,109,.4)}
+.xy.t-vibraphone .xy-m{--tete:19px}
+.xy.t-vibraphone .xy-m em{background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 1px,rgba(0,0,0,0) 1px 2.2px),radial-gradient(circle at 36% 32%,#ffa9b9,#d23a5a 45%,#8e1b36 80%,#560a1e);box-shadow:inset -3px -4px 5px rgba(50,0,15,.45),0 1px 2px rgba(38,7,109,.4)}
+.xy.t-glockenspiel .xy-m,.xy.t-celesta .xy-m{--tete:12px;--long:46px}
+.xy.t-glockenspiel .xy-m em,.xy.t-celesta .xy-m em{background:radial-gradient(circle at 33% 27%,#fffdf0 0 10%,#f6dc7e 24%,#c79f32 62%,#7a5c12);box-shadow:inset -1.5px -2px 2px rgba(60,40,0,.5),0 1px 2px rgba(38,7,109,.45)}
+.xy.t-glockenspiel .xy-m s,.xy.t-celesta .xy-m s{left:-2px;width:4px;background:linear-gradient(90deg,#e9cfa2,#b98d55 50%,#7d5a2c)}
+.xy.t-glockenspiel .xy-m.on s,.xy.t-celesta .xy-m.on s{animation-name:xy-manche-r}
+.xy.t-glockenspiel .xy-m.on em,.xy.t-celesta .xy-m.on em{animation-name:xy-tete-r}
+@keyframes xy-manche-r{0%,9%{transform:none}19%{transform:skewX(-2.5deg)}27%{transform:skewX(2deg)}38%,100%{transform:none}}
+@keyframes xy-tete-r{0%,9%{transform:none}19%{transform:translateX(-2px)}27%{transform:translateX(1.6px)}38%,100%{transform:none}}
 .xy.t-marimba .xy-l{background:linear-gradient(90deg,rgba(255,226,200,.34),rgba(255,226,200,0) 24%,rgba(20,4,0,0) 70%,rgba(20,4,0,.34)),repeating-linear-gradient(calc(88deg + var(--g)*1deg),rgba(30,8,2,0) 0 3px,rgba(30,8,2,.24) 3px 4px,rgba(30,8,2,0) 4px 9px,rgba(30,8,2,.13) 9px 10px),linear-gradient(180deg,#9c5a35,#7b3d20 45%,#5e2a14);box-shadow:0 7px 0 #3d1a0b,0 8px 0 #1c0a04,0 15px 9px rgba(38,7,109,.38),inset 0 1.5px 0 rgba(255,226,200,.6),inset 0 -2px 0 rgba(20,4,0,.4)}
 .xy.t-vibraphone .xy-l,.xy.t-glockenspiel .xy-l,.xy.t-celesta .xy-l{border-color:#3a3d52;background:linear-gradient(90deg,rgba(255,255,255,.75),rgba(255,255,255,0) 26%,rgba(20,20,50,0) 68%,rgba(20,20,50,.3)),repeating-linear-gradient(90deg,rgba(255,255,255,0) 0 2px,rgba(255,255,255,.16) 2px 3px),linear-gradient(180deg,var(--m1),var(--m2) 50%,var(--m3));box-shadow:0 var(--ep) 0 var(--m4),0 calc(var(--ep) + 1px) 0 #2a2c3d,0 calc(var(--ep) + 8px) 9px rgba(38,7,109,.38),inset 0 1.5px 0 rgba(255,255,255,.9),inset 0 -2px 0 rgba(20,20,50,.3)}
 .xy.t-vibraphone{--m1:#eef1f6;--m2:#c3c9d6;--m3:#99a0b1;--m4:#6d7386;--ep:5px}
@@ -297,8 +325,6 @@ box-shadow:0 7px 0 #5a2a11,0 8px 0 #2b1207,0 15px 9px rgba(38,7,109,.38),inset 0
 .xy.t-celesta{--m1:#fbeebf;--m2:#e6c873;--m3:#c09a3f;--m4:#8a6a22;--ep:4px}
 .xy.t-glockenspiel .xy-tb,.xy.t-celesta .xy-tb{display:none}
 .xy.t-glockenspiel .xy-pl,.xy.t-celesta .xy-pl{top:20px}
-.xy.t-glockenspiel .xy-m i,.xy.t-celesta .xy-m i{width:14px;height:14px;left:-7px;top:-8px;background:radial-gradient(circle at 34% 30%,#fff,#d9dde6 40%,#8e94a6 75%,#5a5f72)}
-.xy.t-glockenspiel .xy-m i::before,.xy.t-celesta .xy-m i::before{left:8px;bottom:8px}
 .xy-sc{position:relative;overflow:hidden;isolation:isolate;max-width:560px;margin:0 auto;padding:30px 8px 12px;border-radius:16px;border:2.5px solid var(--line,#26076D);background:linear-gradient(180deg,#0b0222 0 7px,rgba(11,2,34,0) 7px),radial-gradient(95% 75% at 50% 100%,#4b219f 0,#26076D 46%,#10032f 100%)}
 .xy-sc::before{content:"";position:absolute;z-index:0;left:6%;right:6%;bottom:2px;height:54px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,226,150,.55),rgba(255,226,150,0));opacity:.6;transition:opacity .5s}
 .xy-sc::after{content:"";position:absolute;z-index:0;inset:0;background:radial-gradient(circle at 9% 30%,rgba(255,122,200,.7) 0 2.5px,rgba(255,122,200,0) 5px),radial-gradient(circle at 24% 16%,rgba(235,213,107,.8) 0 2px,rgba(235,213,107,0) 4.5px),radial-gradient(circle at 41% 27%,rgba(120,220,255,.65) 0 2px,rgba(120,220,255,0) 5px),radial-gradient(circle at 60% 14%,rgba(255,150,90,.75) 0 2.5px,rgba(255,150,90,0) 5px),radial-gradient(circle at 77% 29%,rgba(235,213,107,.75) 0 2px,rgba(235,213,107,0) 4.5px),radial-gradient(circle at 92% 18%,rgba(120,220,255,.7) 0 2.5px,rgba(120,220,255,0) 5px),radial-gradient(circle at 4% 72%,rgba(120,220,255,.45) 0 2px,rgba(120,220,255,0) 5px),radial-gradient(circle at 96% 66%,rgba(255,122,200,.5) 0 2px,rgba(255,122,200,0) 5px);animation:xy-sc-b 1.7s ease-in-out infinite alternate}
@@ -471,7 +497,7 @@ box-shadow:0 7px 0 #5a2a11,0 8px 0 #2b1207,0 15px 9px rgba(38,7,109,.38),inset 0
       tubes += '<i style="--h:' + haut + '"></i>';
     }
     h += '</div><div class="xy-tb">' + tubes + "</div>";
-    h += '<span class="xy-m"><i></i></span><span class="xy-fx"></span></div>' + (soiree ? "</div>" : "") + '<div class="xy-bar"><button type="button" class="xy-btn"></button><span class="xy-etat" role="status" aria-live="polite"></span></div>'
+    h += '<span class="xy-m"><b></b><i><s></s><em></em></i></span><span class="xy-fx"></span></div>' + (soiree ? "</div>" : "") + '<div class="xy-bar"><button type="button" class="xy-btn"></button><span class="xy-etat" role="status" aria-live="polite"></span></div>'
       + '<p class="xy-aide">Aucun son ? Montez le volume et désactivez le mode silencieux.</p>';
     racine.innerHTML = h;
     el.appendChild(racine);
