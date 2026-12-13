@@ -30,7 +30,7 @@ async function jouer(prenom, porte, brut) {
   await post({ code: A, participants: ['Alba', 'Bruno', 'Chloe'] });
   for (const [p, nom] of [['Albator', 'Alba'], ['Brubru', 'Bruno'], ['Clo', 'Chloe']]) await post({ code: C, prenom: p, nom, action: 'profil', avatar: [1, 2, 3] });
   le('2026-12-01T10:00:00+01:00');
-  await jouer('Albator', 1, 900); await jouer('Albator', 1, 400); await jouer('Brubru', 1, 300);
+  await jouer('Albator', 1, 90); await jouer('Albator', 1, 40); await jouer('Brubru', 1, 30);
   for (const p of ['Albator', 'Brubru']) await post({ code: C, prenom: p, action: 'sapin', jours: [1] });
   const sol = h.casse.solutionCasse('ballotin'), ids = Object.keys(sol), faux = Object.assign({}, sol, { [ids[0]]: sol[ids[1]], [ids[1]]: sol[ids[0]] });
   let d = await post({ code: C, prenom: 'Albator', action: 'casse', grille: 'ballotin', pose: sol });
@@ -51,8 +51,8 @@ async function jouer(prenom, porte, brut) {
   check('jeu du 1er : famille adresse, 20 points au plus, provisoire jusqu\'au 30', par('p1').f === 'j' && par('p1').max === 20 && par('p1').statut === 'provisoire' && par('p1').clos === '2026-12-30' && par('p1').porte === 1 && typeof par('p1').titre === 'string', par('p1'));
   check('casse-tête du 1er : 9 points au plus, provisoire ; case du 2 : close, 20 points', par('c1').f === 'c' && par('c1').max === 9 && par('c1').statut === 'provisoire' && par('p2').f === 'q' && par('p2').statut === 'close' && par('p2').max === 20, [par('c1'), par('p2')]);
   const a = de('Albator'), b = de('Brubru'), c = de('Clo');
-  check('Albator au jeu : 1er sur 2, meilleur brut 900, 20 points, 2 tentatives', a.ev.p1.r === 1 && a.ev.p1.sur === 2 && a.ev.p1.b === 900 && a.ev.p1.p === 20 && a.ev.p1.t === 2, a.ev.p1);
-  check('Brubru au jeu : 2e sur 2, brut 300, 2 points, 1 tentative', b.ev.p1.r === 2 && b.ev.p1.b === 300 && b.ev.p1.p === 2 && b.ev.p1.t === 1, b.ev.p1);
+  check('Albator au jeu : 1er sur 2, meilleur brut 90, 20 points, 2 tentatives', a.ev.p1.r === 1 && a.ev.p1.sur === 2 && a.ev.p1.b === 90 && a.ev.p1.p === 20 && a.ev.p1.t === 2, a.ev.p1);
+  check('Brubru au jeu : 2e sur 2, brut 30, 2 points, 1 tentative', b.ev.p1.r === 2 && b.ev.p1.b === 30 && b.ev.p1.p === 2 && b.ev.p1.t === 1, b.ev.p1);
   check('casse-tête : Albator 5 points (une juste, deux pas déposées), Brubru 2 points (fausse puis juste)', a.ev.c1.p === 5 && a.ev.c1.ok === 1 && a.ev.c1.sur === 3 && JSON.stringify(a.ev.c1.g) === '[1,null,null]' && b.ev.c1.p === 2 && JSON.stringify(b.ev.c1.g) === '[0,1,null]', [a.ev.c1, b.ev.c1]);
   check('sous-totaux : pq = pqq + pct + pbt, pct 5 et 2, pq + pj + pe = pts', [a, b, c].every(x => x.pq === x.pqq + x.pct + x.pbt && x.pq + x.pj + x.pe === x.pts) && a.pct === 5 && b.pct === 2 && a.pj === 20 && b.pj === 2, [a, b, c].map(x => [x.pts, x.pq, x.pqq, x.pct, x.pbt, x.pj]));
   check('Clo n\'a rien joué : relevé vide, zéro partout', Object.keys(c.ev).length === 0 && c.pts === 0 && c.pct === 0, c);

@@ -348,18 +348,35 @@ function poseCasse(id, pose) {
 // comptent au classement à la clôture (J+5, comme la porte du même jour). Champ `bt` du joueur : { t: airs tirés, o: propositions (rangs d'airs), r: [{ d: départ,
 // c: rang choisi ou -1, v: heure du scellé }] }. Points au classement individuel, avec les points de réflexion (pq).
 const blindDe = B => (B && B.blind && Array.isArray(B.blind.airs) && B.blind.airs.length >= 4 ? B.blind : null);
-const nbBlind = X => Math.min(X.nb || 10, X.airs.length);
+// Séances (demande du pharmacien, 13 décembre) : la banque peut porter `seances: [{ n, nb, noel, max }]` (le 24 : dix airs,
+// 20 points ; le 25 : vingt airs, 40 points), sinon une seule séance, celle des champs n, nb, noel. La première se range dans
+// `bt` du joueur, la suivante dans `bt2` ; elles sont indépendantes et ne partagent aucun air pour un même joueur.
+// Paliers de vitesse (même demande) : `paliers: [[5, 3], [10, 2]]` donne 3 points à une bonne réponse scellée dans les 5 s
+// après le lancement de l'air, 2 dans les 10 s, 1 ensuite ; `marge` (secondes) est retirée du temps mesuré, pour le réseau.
+// Les points de la séance sont la somme des paliers ramenée à son plafond `max` (arrondie). Sans `paliers` : `pts` par air.
+const seancesBlind = X => (Array.isArray(X.seances) && X.seances.length ? X.seances : [{ n: X.n, nb: X.nb, noel: X.noel }]).map((s, i) => ({ i, cle: i ? 'bt' + (i + 1) : 'bt', n: s.n, nb: Math.min(s.nb || 10, X.airs.length), noel: s.noel, max: s.max }));
+const paliersBlind = X => (Array.isArray(X.paliers) && X.paliers.length ? X.paliers : null);
+const hautBlind = X => (paliersBlind(X) ? Math.max(1, ...paliersBlind(X).map(p => p[1])) : X.pts || 2);
+const tempsBlind = (X, r) => Math.max(0, (r.v - r.d) / 1000 - (X.marge || 0));
+const palierBlind = (X, r) => { const P = paliersBlind(X); if (!P) return X.pts || 2; const t = tempsBlind(X, r); for (const [seuil, pts] of P) if (t <= seuil) return pts; return 1; };
+const justeBlind = (bt, i) => { const r = bt.r[i]; return Boolean(r) && r.c >= 0 && bt.o[i][r.c] === bt.t[i]; };
+const brutBlind = (X, bt) => bt.r.reduce((t, r, i) => t + (justeBlind(bt, i) ? palierBlind(X, r) : 0), 0);
+const maxBlind = (X, S) => S.max || S.nb * hautBlind(X);
+const ptsSeanceBlind = (X, S, bt) => Math.round(brutBlind(X, bt) * maxBlind(X, S) / (S.nb * hautBlind(X)));
+const compteBlind = (X, S, j, jour) => { const bt = j && j[S.cle]; return bt && (etatDe(S.n, jour) === 'close' || bt.r.filter(r => r.c !== undefined).length >= S.nb) ? ptsSeanceBlind(X, S, bt) : 0; };
 const dureeBlind = (X, a) => Math.ceil((X.duree || 30) + a.n.reduce((t, x) => t + x[1], 0) * 60 / (a.bpm || 100));
 const melange = L => { L = L.slice(); for (let i = L.length - 1; i > 0; i--) { const k = crypto.randomInt(i + 1); [L[i], L[k]] = [L[k], L[i]]; } return L; };
 // Tirage par famille (demande du pharmacien, 11 décembre) : si la banque dit `noel` (nombre d'airs de Noël par série) et marque
 // ses airs de Noël (`g: 1`), chaque joueur reçoit ce nombre d'airs de Noël et le reste hors Noël, dans un ordre mêlé ; les trois
 // autres titres proposés viennent de la même famille que l'air (sinon la famille désignerait la réponse), complétés par
 // l'autre famille si elle est trop petite. Sans `noel`, tirage parmi tous les airs, comme avant.
-const tirerBlind = X => {
-  const tous = X.airs.map((_, i) => i), nb = nbBlind(X), fam = i => (X.airs[i].g ? 1 : 0);
-  const N = tous.filter(i => fam(i)), A = tous.filter(i => !fam(i)), parFam = Number.isInteger(X.noel) && X.noel >= 0;
-  const kN = parFam ? Math.max(Math.min(X.noel, N.length, nb), nb - A.length) : 0;
-  const t = parFam ? melange(melange(N).slice(0, kN).concat(melange(A).slice(0, nb - kN))) : melange(tous).slice(0, nb);
+// `pris` : airs déjà servis au joueur dans une autre séance, écartés du tirage tant qu'il en reste assez (les titres proposés à côté peuvent en venir).
+const tirerBlind = (X, S, pris) => {
+  S = S || seancesBlind(X)[0];
+  const tous = X.airs.map((_, i) => i), nb = S.nb, fam = i => (X.airs[i].g ? 1 : 0), hors = new Set(X.airs.length - (pris || []).length >= nb ? pris || [] : []), libres = tous.filter(i => !hors.has(i));
+  const N = tous.filter(i => fam(i)), A = tous.filter(i => !fam(i)), NL = libres.filter(i => fam(i)), AL = libres.filter(i => !fam(i)), parFam = Number.isInteger(S.noel) && S.noel >= 0;
+  const kN = parFam ? Math.max(Math.min(S.noel, NL.length, nb), nb - AL.length) : 0;
+  const t = parFam ? melange(melange(NL).slice(0, kN).concat(melange(AL).slice(0, nb - kN))) : melange(libres).slice(0, nb);
   const autres = i => { if (!parFam) return melange(tous.filter(k => k !== i)).slice(0, 3); const m = melange((fam(i) ? N : A).filter(k => k !== i)).slice(0, 3); return m.length < 3 ? m.concat(melange((fam(i) ? A : N)).slice(0, 3 - m.length)) : m; };
   return { t, o: t.map(i => melange([i].concat(autres(i)))), r: [] };
 };
@@ -368,10 +385,12 @@ const echoirBlind = (X, bt, maintenant) => { const c = bt.r[bt.r.length - 1]; if
 const justesBlind = bt => bt.r.filter((r, i) => r.c >= 0 && bt.o[i][r.c] === bt.t[i]).length;
 // Points au classement (décisions du pharmacien, 9 décembre) : dès que la série du joueur est finie (ses airs tous scellés), par
 // exception à la règle des points à la clôture ; une série inachevée compte ses airs joués à la clôture.
-const pointsBlind = (B, j, jour) => { const X = blindDe(B); return X && j && j.bt && (etatDe(X.n, jour) === 'close' || j.bt.r.filter(r => r.c !== undefined).length >= nbBlind(X)) ? justesBlind(j.bt) * (X.pts || 2) : 0; };
-function vueBlind(B, j, jour, maintenant) {
-  const X = blindDe(B), e = etatDe(X.n, jour), nb = nbBlind(X), o = { etat: e, jour: X.n, ferme: dateDe(finDe(X.n)), nb, i: 0, fini: false };
-  const bt = j && j.bt ? JSON.parse(JSON.stringify(j.bt)) : null;
+const pointsBlind = (B, j, jour) => { const X = blindDe(B); return X ? seancesBlind(X).reduce((t, S) => t + compteBlind(X, S, j, jour), 0) : 0; };
+function vueBlind(B, j, jour, maintenant, S) {
+  const X = blindDe(B);
+  S = S || seancesBlind(X)[0];
+  const e = etatDe(S.n, jour), nb = S.nb, P = paliersBlind(X), o = { etat: e, jour: S.n, seance: S.i + 1, ferme: dateDe(finDe(S.n)), nb, i: 0, fini: false, max: maxBlind(X, S), paliers: P ? P.concat([[null, 1]]) : undefined };
+  const bt = j && j[S.cle] ? JSON.parse(JSON.stringify(j[S.cle])) : null;
   if (!bt) return o;
   echoirBlind(X, bt, maintenant);
   o.i = bt.r.filter(r => r.c !== undefined).length; o.fini = o.i >= nb;
@@ -379,9 +398,11 @@ function vueBlind(B, j, jour, maintenant) {
   if (e === 'ouverte' && c && c.c === undefined) { const a = X.airs[bt.t[k]], d = dureeBlind(X, a); o.q = { k: k + 1, notes: a.n, tempo: a.bpm || 100, timbre: a.timbre || undefined, options: bt.o[k].map(i => X.airs[i].t), duree: d, reste: Math.max(0, Math.round((d - (maintenant - c.d) / 1000) * 10) / 10) }; }
   // Verdict immédiat (décision du pharmacien, 9 décembre) : chaque air scellé rend aussitôt son titre et la justesse de la réponse ;
   // les points rejoignent le classement à la fin de la série (pointsBlind).
-  const P = X.pts || 2, faits = bt.r.map((r, i) => [r, i]).filter(x => x[0].c !== undefined);
-  o.max = nb * P; o.bonnes = justesBlind(bt); o.pts = o.bonnes * P;
-  o.detail = faits.map(([r, i]) => { const juste = r.c >= 0 && bt.o[i][r.c] === bt.t[i]; return { titre: X.airs[bt.t[i]].t, choix: r.c >= 0 ? X.airs[bt.o[i][r.c]].t : null, juste, pts: juste ? P : 0 }; });
+  // `pts` d'une ligne : le palier gagné (ou les points par air sans paliers) ; `t` : temps de réponse retenu, en secondes ;
+  // `brut` : somme des paliers ; `pts` de la séance : ramenés à son plafond.
+  const faits = bt.r.map((r, i) => [r, i]).filter(x => x[0].c !== undefined);
+  o.bonnes = justesBlind(bt); o.brut = brutBlind(X, bt); o.pts = ptsSeanceBlind(X, S, bt);
+  o.detail = faits.map(([r, i]) => { const juste = justeBlind(bt, i); return { titre: X.airs[bt.t[i]].t, choix: r.c >= 0 ? X.airs[bt.o[i][r.c]].t : null, juste, pts: juste ? palierBlind(X, r) : 0, t: P && r.c >= 0 ? Math.round(tempsBlind(X, r) * 10) / 10 : undefined }; });
   return o;
 }
 const justeCasse = (id, j) => Boolean(j && j.ct && j.ct[id] && casseTete().controler(grilleCasse(id), j.ct[id].p).ok);
@@ -877,7 +898,83 @@ function verrou(B, j, n, jour) {
   return m ? { verrou: 'ordre', avant: m.n } : null;
 }
 
-function etat(B, joueurs, cle, jour, maintenant) {
+// Détail par famille pour le palmarès (demande du pharmacien, 13 décembre ; contrat arrêté avec la session Palmarès), servi à
+// la seule lecture qui porte `detail: true`. Une épreuve n'y paraît que lorsque ses points comptent déjà dans `pts` :
+//   - case de questions, à la clôture de sa porte : { p, ok: questions au plein tarif, sur } ;
+//   - jeu d'adresse, à son premier classement : { r: rang, sur, b: meilleur brut, n: meilleure note, p, t: tentatives lancées },
+//     statut « provisoire » tant qu'il reste rejouable (prolongation) ;
+//   - séance de casse-tête, à sa clôture : { p, ok: grilles justes, sur, g: 1 juste, 0 fausse, null pas déposée } ;
+//   - blind test : dès que le joueur a fini sa série (exception déjà en vigueur) ou à la clôture : { p, ok, sur }.
+// `epreuves` les liste dans l'ordre des jours ; `ev` les range par joueur ; `sous` porte les sous-totaux casse-tête et blind test.
+function detailFamilles(B, joueurs, jour) {
+  const epreuves = [], ev = {}, sous = {}, cles = Object.keys(joueurs);
+  const poser = (cle, id, o) => { (ev[cle] || (ev[cle] = {}))[id] = o; };
+  const compter = (cle, k, v) => { const x = sous[cle] || (sous[cle] = { c: 0, b: 0 }); x[k] += v; };
+  const quiz = (c, id, n, de) => {
+    epreuves.push({ id, f: 'q', titre: c.titre || 'Case de questions', porte: n, jour: n, max: c.questions.length * 2 * BAREME, statut: 'close', clos: dateDe(finDe(n)) });
+    for (const cle of cles) {
+      const g = de(joueurs[cle].r[n]);
+      if (!g) continue;
+      const P = c.questions.map((x, i) => pointsQuestion(x, (g.q || [])[i]));
+      poser(cle, id, { p: P.reduce((t, v) => t + v, 0), ok: P.filter(v => v === 2 * BAREME).length, sur: P.length });
+    }
+  };
+  const jeu = (c, id, n, M, de) => {
+    const pro = tardif(n, jour);
+    epreuves.push({ id, f: 'j', titre: c.titre || c.jeu, jeu: c.jeu, porte: n, jour: n, max: 10 * BAREME, statut: pro ? 'provisoire' : 'close', clos: dateDe(pro ? FIN_JEUX : finDe(n)) });
+    for (const cle of cles) {
+      const g = de(joueurs[cle].r[n]);
+      if (!g || !g.e || !g.e.length) continue;
+      const m = M[cle];
+      poser(cle, id, m ? { r: m.rang, sur: m.sur, b: perf(g), n: meilleure(g), p: m.pts, t: g.e.length } : { b: 0, n: meilleure(g), p: 0, t: g.e.length });
+    }
+  };
+  for (const q of B.portes) {
+    if (etatDe(q.n, jour) !== 'close') continue;
+    if (q.type === 'quiz') quiz(q, 'p' + q.n, q.n, r => r);
+    else if (q.type === 'jeu') jeu(q, 'p' + q.n, q.n, rangs(q, joueurs), r => r);
+    else if (q.type === 'duo') q.jeux.forEach((c, i) => { const de = r => r && r.g && r.g[i], id = 'p' + q.n + '-' + (i + 1); if (estQuiz(c)) quiz(c, id, q.n, de); else jeu(c, id, q.n, rangs(q, joueurs, i), de); });
+  }
+  const S = {};
+  for (const id of Object.keys(CASSE)) (S[CASSE[id].n] || (S[CASSE[id].n] = [])).push(id);
+  for (const n of Object.keys(S).map(Number)) {
+    if (etatDe(n, jour) !== 'close') continue;
+    const ids = S[n], pro = tardif(n, jour);
+    epreuves.push({ id: 'c' + n, f: 'c', titre: 'Casse-tête du ' + n + (n === 1 ? 'er' : ''), porte: null, jour: n, max: ids.reduce((t, id) => t + CASSE[id].pts, 0), statut: pro ? 'provisoire' : 'close', clos: dateDe(pro ? FIN_JEUX : finDe(n)) });
+    for (const cle of cles) {
+      const j = joueurs[cle], g = ids.map(id => (j.ct && j.ct[id] ? (justeCasse(id, j) ? 1 : 0) : null));
+      if (g.every(x => x === null)) continue;
+      const pts = ids.reduce((t, id, i) => t + (g[i] === 1 ? CASSE[id].pts : 0), 0);
+      poser(cle, 'c' + n, { p: pts, ok: g.filter(x => x === 1).length, sur: ids.length, g });
+      compter(cle, 'c', pts);
+    }
+  }
+  const X = blindDe(B);
+  for (const S of X ? seancesBlind(X) : []) {
+    const clos = etatDe(S.n, jour) === 'close', P = paliersBlind(X);
+    let vu = clos;
+    for (const cle of cles) {
+      const bt = joueurs[cle][S.cle];
+      if (!bt || !(clos || bt.r.filter(r => r.c !== undefined).length >= S.nb)) continue;
+      const pts = ptsSeanceBlind(X, S, bt), pal = bt.r.map((r, i) => (justeBlind(bt, i) ? palierBlind(X, r) : 0));
+      vu = true; poser(cle, 'b' + S.n, { p: pts, ok: justesBlind(bt), sur: S.nb, v: P ? [3, 2, 1].map(k => pal.filter(x => x === k).length) : undefined }); compter(cle, 'b', pts);
+    }
+    if (vu) epreuves.push({ id: 'b' + S.n, f: 'b', titre: 'Blind test du ' + S.n, porte: null, jour: S.n, max: maxBlind(X, S), statut: clos ? 'close' : 'provisoire', clos: dateDe(finDe(S.n)) });
+  }
+  const ordre = { q: 0, j: 1, c: 2, b: 3 };
+  epreuves.sort((a, b) => a.jour - b.jour || ordre[a.f] - ordre[b.f] || (a.id < b.id ? -1 : 1));
+  return { epreuves, ev, sous };
+}
+// Pose le détail sur le classement et les brigades déjà calculés : pq = pqq + pct + pbt ; `fam` : moyenne par membre actif.
+function poserDetail(D, L, T, joueurs) {
+  const parP = {};
+  for (const cle of Object.keys(joueurs)) parP[joueurs[cle].p] = cle;
+  for (const x of L) { const cle = parP[x.p], s = D.sous[cle] || { c: 0, b: 0 }; x.pct = s.c; x.pbt = s.b; x.pqq = x.pq - s.c - s.b; x.ev = D.ev[cle] || {}; }
+  const m = (v, n) => (n ? Math.round(v / n * 10) / 10 : 0);
+  for (const t of T) { const M = L.filter(x => x.b === t.b), som = k => M.reduce((a, x) => a + (x[k] || 0), 0); t.fam = { q: m(som('pqq'), t.actifs), c: m(som('pct'), t.actifs), b: m(som('pbt'), t.actifs), j: m(som('pj'), t.actifs) }; }
+}
+
+function etat(B, joueurs, cle, jour, maintenant, detail) {
   const j = cle ? joueurs[cle] : null;
   const jp = jourPoints(jour, maintenant); // jour des points : la veille tant que la libération est retenue
   const portes = B.portes.map(q => {
@@ -891,7 +988,9 @@ function etat(B, joueurs, cle, jour, maintenant) {
     if (retenue && !pro) o.verrou = 'retenue'; // close pour de bon : plus de lancement, points à l'heure de la libération
     return o;
   });
-  const L = classementSuivi(B, joueurs, jp), E = B.enquete;
+  const L = classementSuivi(B, joueurs, jp), E = B.enquete, T = B.groupe ? [] : brigadesSuivies(B, L, joueurs, j ? j.b : undefined, jp);
+  const D = detail ? detailFamilles(B, joueurs, jp) : null;
+  if (D) poserDetail(D, L, T, joueurs);
   return {
     jour,
     bareme: BAREME, // coefficient des points des portes : la page en tire ses maxima (10 x bareme par porte)
@@ -908,7 +1007,8 @@ function etat(B, joueurs, cle, jour, maintenant) {
     total: portes.reduce((s, p) => s + (p.pts || 0), 0) + pointsCasse(j, jp) + pointsBlind(B, j, jp) + enqJoueur(B, joueurs, j, jp),
     retenue: jp !== jour ? RETENUE.heure : undefined, // heure de la libération des points, tant qu'elle est retenue
     classement: L,
-    brigades: B.groupe ? [] : brigadesSuivies(B, L, joueurs, j ? j.b : undefined, jp),
+    epreuves: D ? D.epreuves : undefined, // détail par famille, à la demande (detail: true)
+    brigades: T,
     enquete: E ? vueEnquete(E, joueurs, cle, jour, false) : undefined,
     groupe: B.groupe || undefined, // groupe restreint : classement individuel seul, sans brigade ; enquête individuelle
     lie: B.groupe && j && estAussi(B, j.l) ? true : undefined, // groupe restreint : fiche principale qui y compte aussi (interrupteur de la page)
@@ -1098,13 +1198,13 @@ async function handler(req, res) {
       const nom = dansListe(await lireListe(), b.nom);
       if (!nom) return res.status(400).json({ error: 'nom' });
       const { joueurs } = await lire(), c = Object.keys(joueurs).find(x => joueurs[x].l && norm(joueurs[x].l) === norm(nom));
-      if (c) return res.status(200).json(etat(B, joueurs, c, jour, maintenant));
+      if (c) return res.status(200).json(etat(B, joueurs, c, jour, maintenant, b.detail === true));
       if (G && estAussi(G, nom)) return res.status(403).json({ error: 'principal' }); // sa fiche se crée d'abord avec le code d'équipe
       const mot = nom.split(/[ .]/)[0], libre = mot.length >= 2 && mot.length <= 24 && PRENOM.test(mot) && !joueurs[norm(mot)];
       return res.status(200).json({ ...etat(B, joueurs, null, jour, maintenant), nouveau: true, nom, suggestion: libre ? mot : '' });
     }
     // Sans prénom : le calendrier et le classement, sans fiche personnelle.
-    if (b.prenom === undefined) return res.status(200).json(etat(B, (await lire()).joueurs, null, jour, maintenant));
+    if (b.prenom === undefined) return res.status(200).json(etat(B, (await lire()).joueurs, null, jour, maintenant, b.detail === true));
     const prenom = typeof b.prenom === 'string' ? b.prenom.trim().replace(/’/g, "'") : '';
     if (prenom.length < 2 || prenom.length > 24 || !PRENOM.test(prenom)) return res.status(400).json({ error: 'prenom' });
     const cle = norm(prenom);
@@ -1256,29 +1356,31 @@ async function handler(req, res) {
     if (b.action === 'blind') {
       const X = blindDe(B);
       if (!X) return res.status(404).json({ error: 'blind' });
-      if (!b.lancer && b.rep === undefined) return res.status(200).json({ blind: vueBlind(B, (await lire()).joueurs[cle], jour, maintenant) });
+      const SS = seancesBlind(X), S = SS[b.seance === undefined ? 0 : b.seance - 1]; // `seance` : 1 (le 24, par défaut) ou 2 (le 25)
+      if (!S) return res.status(400).json({ error: 'seance' });
+      if (!b.lancer && b.rep === undefined) return res.status(200).json({ blind: vueBlind(B, (await lire()).joueurs[cle], jour, maintenant, S) });
       if (b.rep !== undefined && !(Number.isInteger(b.rep) && b.rep >= -1 && b.rep <= 3)) return res.status(400).json({ error: 'reponse' });
-      const e = etatDe(X.n, jour);
-      if (e !== 'ouverte') return res.status(403).json({ error: e === 'avenir' ? 'avenir' : 'close', blind: vueBlind(B, (await lire()).joueurs[cle], jour, maintenant) });
+      const e = etatDe(S.n, jour);
+      if (e !== 'ouverte') return res.status(403).json({ error: e === 'avenir' ? 'avenir' : 'close', blind: vueBlind(B, (await lire()).joueurs[cle], jour, maintenant, S) });
       const s = await modifier(joueurs => {
-        const j = joueurs[cle], refus = (code, error) => ({ fin: () => ({ code, corps: { error, blind: vueBlind(B, j, jour, maintenant) } }) });
-        const rendu = (code, error) => ({ ok: J => ({ code, corps: Object.assign(error ? { error } : { ok: true }, { blind: vueBlind(B, J[cle], jour, maintenant) }) }) });
+        const j = joueurs[cle], refus = (code, error) => ({ fin: () => ({ code, corps: { error, blind: vueBlind(B, j, jour, maintenant, S) } }) });
+        const rendu = (code, error) => ({ ok: J => ({ code, corps: Object.assign(error ? { error } : { ok: true }, { blind: vueBlind(B, J[cle], jour, maintenant, S) }) }) });
         if (!j || (j.b === undefined && !G)) return refus(403, 'profil');
-        if (!handler.sansVerrou && !(j.s && j.s[X.n])) return refus(403, 'sapin');
-        const bt = j.bt || (j.bt = tirerBlind(X));
+        if (!handler.sansVerrou && !(j.s && j.s[S.n])) return refus(403, 'sapin');
+        const bt = j[S.cle] || (j[S.cle] = tirerBlind(X, S, SS.filter(x => x !== S && j[x.cle]).flatMap(x => j[x.cle].t)));
         echoirBlind(X, bt, maintenant);
         const k = bt.r.length, cours = k && bt.r[k - 1].c === undefined ? bt.r[k - 1] : null;
         if (b.rep === undefined) { // lancer : l'air en cours, sinon le suivant
-          if (!cours) { if (k >= nbBlind(X)) return rendu(409, 'fini'); bt.r.push({ d: maintenant }); }
+          if (!cours) { if (k >= S.nb) return rendu(409, 'fini'); bt.r.push({ d: maintenant }); }
           return rendu(200);
         }
-        if (!cours) return rendu(k >= nbBlind(X) ? 409 : 403, k >= nbBlind(X) ? 'fini' : 'delai');
+        if (!cours) return rendu(k >= S.nb ? 409 : 403, k >= S.nb ? 'fini' : 'delai');
         cours.c = b.rep; cours.v = maintenant;
         return rendu(200);
       });
       return res.status(s.code).json(s.corps);
     }
-    if (b.n === undefined) return res.status(200).json(etat(B, (await lire()).joueurs, cle, jour, maintenant));
+    if (b.n === undefined) return res.status(200).json(etat(B, (await lire()).joueurs, cle, jour, maintenant, b.detail === true));
 
     // Action sur une porte ouverte.
     const q = Number.isInteger(b.n) ? B.portes[b.n - 1] : null;
