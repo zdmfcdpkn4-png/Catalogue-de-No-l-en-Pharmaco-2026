@@ -132,7 +132,7 @@ const INIT = ([t, qui, jour]) => {
   r = await post({ code: C, prenom: 'Camille', n: 3, action: 'ouvrir' });
   ok(r.s === 403 && r.j.error === 'close', 'le 31 : jeux d\'adresse clos');
   r = await post({ code: C, prenom: 'Camille' });
-  ok(porte(r.j, 1).jusqu === undefined && r.j.portes.every(p => p.etat === 'close'), 'le 31 : plus de prolongation annoncée, 25 portes closes');
+  ok(porte(r.j, 1).jusqu === undefined && r.j.portes.filter(p => p.etat === 'close').length === 23 && porte(r.j, 24).etat === 'ouverte' && porte(r.j, 25).etat === 'ouverte' && porte(r.j, 25).ferme === '2027-01-04' && porte(r.j, 25).jusqu === undefined, 'le 31 : plus de prolongation annoncée, 23 portes closes, les 24 et 25 ouvertes jusqu\'au 4 janvier');
   r = await post({ code: C, prenom: 'Camille', action: 'casse', grille: 'ballotin', pose: sol });
   ok(r.s === 403 && r.j.error === 'close', 'le 31 : dépôt de casse-tête refusé');
   r = await post({ code: C, prenom: 'Sacha', action: 'casse', grille: 'ballotin' });

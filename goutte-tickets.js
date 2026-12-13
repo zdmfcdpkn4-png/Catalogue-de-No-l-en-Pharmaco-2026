@@ -108,7 +108,7 @@
   const LIB = { af: "Casse-tête à résoudre", ok: "Casse-tête fini", "": "Goutte avec casse-tête" };
   function reperer() {
     const t = document.getElementById("avTree");
-    if (!t) return;
+    if (!t || !t.offsetParent) return; // sapin masqué : rien à poser, aucune lecture du serveur
     const etats = new Set();
     CT.forEach(n => {
       const g = t.querySelector('.dp[data-d="' + n + '"]'), lift = g && g.querySelector(".lift"), r = lift && lift.querySelector("rect");
