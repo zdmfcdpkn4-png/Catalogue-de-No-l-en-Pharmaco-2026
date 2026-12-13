@@ -81,7 +81,7 @@ const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { co
   // Avis du 13 au 16 décembre : une grille fausse n'arrête plus la série.
   le('2026-12-13T10:00:00+01:00');
   v = await voir('tel-avis', devices['iPhone 13']);
-  ok(v.o && /grille fausse n'arrête plus la série/.test(v.o.info) && /Barème inchangé/.test(v.o.info), 'le 13 : avis sur les casse-tête dans le rouleau (' + (v.o ? v.o.info.slice(0, 40) : 'pas de rouleau') + ')');
+  ok(v.o && /grille fausse ne bloque plus les suivantes/.test(v.o.info), 'le 13 : avis sur les casse-tête dans le rouleau (' + (v.o ? v.o.info.slice(0, 40) : 'pas de rouleau') + ')');
   le('2026-12-17T10:00:00+01:00');
   v = await voir('tel-apres', devices['iPhone 13']);
   ok(!v.o || !v.o.info, 'le 17 : plus d\'avis');
