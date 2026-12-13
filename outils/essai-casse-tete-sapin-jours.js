@@ -111,7 +111,7 @@ const grille = id => CT.GRILLES.find(g => g.id === id);
       for (let i = 0; i < ids.length && !faux; i++) for (let j = i + 1; j < ids.length && !faux; j++) { const q = JSON.parse(JSON.stringify(s7)); [q[ids[i]][1], q[ids[j]][1]] = [q[ids[j]][1], q[ids[i]][1]]; if (P7.libre[q[ids[i]][0]][q[ids[i]][1]] && P7.libre[q[ids[j]][0]][q[ids[j]][1]]) faux = q; }
       ok(/Dossier faux : 0 point\./.test(await deposer(g7, faux)), 'série : 7 x 7 faux, 0 point, sans la solution');
       await page.click('#avPanel [role="tab"][data-g="3"]'); await page.waitForTimeout(200);
-      ok(!(await page.$('#avPanel .ct-zone')) && /Dossier fermé/.test(await page.textContent('#avPanel .ct-etat')) && !depot[g8.id], 'série : 8 x 8 fermé après un 7 x 7 faux');
+      ok(Boolean(await page.$('#avPanel .ct-zone')) && !/sous scellé/.test(await page.textContent('#avPanel .ct-etat')) && !depot[g8.id], 'série : 8 x 8 ouvert après un 7 x 7 faux (une grille fausse n\'arrête plus la série)');
     } else {
       ok(/Dossier libéré/.test(await deposer(g7, s7)), 'série : 7 x 7 juste');
       await page.click('#avPanel [role="tab"][data-g="3"]'); await page.waitForTimeout(200);

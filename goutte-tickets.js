@@ -64,7 +64,7 @@
   // Casse-tête restant à faire : champ « casse » de l'état (jours), relu au plus toutes les 20 s.
   async function lireCasse() {
     const A = window.PharmacoAcces, code = A && A.code && A.code(), id = code && A.identite && A.identite();
-    if (!id || !id.pseudo) { casse = null; reperer(); return; }
+    if (!id || !id.pseudo) { if (casse) { casse = null; reperer(); } return; }
     if (casseQui === id.pseudo && Date.now() - casseT < 20000) return;
     casseQui = id.pseudo; casseT = Date.now();
     try { const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, prenom: id.pseudo }), cache: "no-store" }); const j = r.ok ? await r.json() : null; casse = j && Array.isArray(j.casse) ? j.casse.map(Number) : null; jourS = j ? Number(j.jour) || 0 : 0; } catch (e) { casse = null; }
