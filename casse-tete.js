@@ -663,6 +663,13 @@
 .ct summary:focus-visible,.ct button:focus-visible{outline:3px solid var(--focus,#26076D);outline-offset:2px}
 .ct details ol{margin:0;padding:0 14px 12px 32px;font-weight:600;line-height:1.4}
 .ct details li{margin:5px 0}
+.ct .ct-regles{container-type:inline-size}
+.ct .ct-sch{list-style:none;margin:0;padding:0 10px 12px;display:grid;gap:8px}
+.ct .ct-sch li{margin:0;display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;border:1.5px solid var(--ct-l);border-radius:10px;background:#FFFBF2;font-size:.86rem;line-height:1.32}
+.ct .ct-sch svg{flex:0 0 auto;width:88px;height:auto}
+.ct .ct-sch b{display:block;font:800 .92rem/1.2 var(--display,inherit);margin-bottom:2px}
+@container (min-width:900px){.ct .ct-sch{grid-template-columns:repeat(5,1fr)}.ct .ct-sch li{flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;padding:8px}.ct .ct-sch svg{width:100%;max-width:110px;height:auto}}
+@container (min-width:440px) and (max-width:899.98px){.ct .ct-sch{grid-template-columns:1fr 1fr}.ct .ct-sch li:last-child{grid-column:1/-1}}
 .ct-outils{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
 .ct-perso{display:flex;align-items:center;gap:5px;min-height:44px;min-width:44px;padding:2px 10px 2px 3px;border:2.5px solid var(--ct-l);border-radius:999px;background:var(--ct-s);color:var(--ct-o);font:800 .8rem/1.05 var(--display,inherit);cursor:pointer;text-align:left}
 .ct-perso .ct-av{width:32px;height:32px;flex:none}
@@ -800,6 +807,50 @@
       const d = a1.getBoundingClientRect().top - y0;
       if (Math.abs(d) > 1) { if (plein) el.scrollTop += d; else window.scrollBy(0, d); }
     };
+    // Règles en schémas (demande du pharmacien, 13 décembre) : chaque règle a son petit plan dessiné et sa phrase ;
+    // une ligne par règle sur téléphone, des cartes côte à côte dès que le bloc a la place (requête de conteneur).
+    const REGLES = (() => {
+      const C = 12, O = 8, L2 = "#26076D";
+      const k = (r, c, f, x) => '<rect x="' + (O + c * C) + '" y="' + (O + r * C) + '" width="' + C + '" height="' + C + '" fill="' + f + '"' + (x || "") + "/>";
+      const fond = (n, f) => { let t = ""; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) t += k(r, c, f || "#FFFBF2"); return t; };
+      const grille = n => { let t = ""; for (let i = 0; i <= n; i++) t += '<path d="M' + O + " " + (O + i * C) + "h" + n * C + "M" + (O + i * C) + " " + O + "v" + n * C + '" stroke="#C9B8F0" stroke-width=".6"/>'; return t + '<rect x="' + O + '" y="' + O + '" width="' + n * C + '" height="' + n * C + '" fill="none" stroke="' + L2 + '" stroke-width="1.6"/>'; };
+      const pion = (r, c, f) => { const x = O + c * C + C / 2, y = O + r * C + C / 2; return '<circle cx="' + x + '" cy="' + (y - 2.4) + '" r="2.7" fill="' + f + '" stroke="' + L2 + '" stroke-width=".8"/><path d="M' + (x - 4.3) + " " + (y + 5) + "q4.3-8 8.6 0z" + '" fill="' + f + '" stroke="' + L2 + '" stroke-width=".8" stroke-linejoin="round"/>'; };
+      const croix = (r, c) => { const x = O + c * C + C / 2, y = O + r * C + C / 2; return '<path d="M' + (x - 3) + " " + (y - 3) + "l6 6m0-6l-6 6" + '" stroke="#AE3A2C" stroke-width="1.6" stroke-linecap="round"/>'; };
+      const ok = (r, c) => { const x = O + c * C + C / 2, y = O + r * C + C / 2; return '<path d="M' + (x - 3) + " " + y + "l2 2.2 4-4.6" + '" fill="none" stroke="#1C7454" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'; };
+      const svg = (corps, titre) => '<svg viewBox="0 0 78 76" role="img" aria-label="' + titre + '" focusable="false">' + corps + "</svg>";
+      const n = 5;
+      // 1. Une ligne, une colonne
+      let a = fond(n); for (let i = 0; i < n; i++) { a += k(2, i, "#F6DDEF") + k(i, 2, "#F6DDEF"); }
+      a += grille(n) + pion(2, 2, "#ECD567") + croix(2, 4) + croix(0, 2);
+      // 2. Une case libre
+      let b = fond(n) + k(1, 1, "#D9A57A") + k(1, 2, "#D9A57A") + k(3, 3, "#E5B4D9") + grille(n)
+        + croix(1, 1) + croix(1, 2) + croix(3, 3) + pion(2, 4, "#ECD567");
+      // 3. Repères : nord en haut, première ligne et première colonne du plan
+      let c = fond(n); for (let i = 0; i < n; i++) c += k(0, i, "#FFF1CF") + k(i, 0, "#DDEFE5");
+      c += grille(n) + '<text x="' + (O + 1.5 * C) + '" y="' + (O + C * .72) + '" font-size="7" font-weight="800" fill="' + L2 + '" font-family="sans-serif">1re ligne</text>'
+        + '<text transform="translate(' + (O + C * .7) + " " + (O + 4.6 * C) + ') rotate(-90)" font-size="7" font-weight="800" fill="' + L2 + '" font-family="sans-serif">1re col.</text>'
+        + '<text x="71.5" y="16" font-size="8" font-weight="800" fill="' + L2 + '" font-family="sans-serif" text-anchor="middle">N</text><path d="M71.5 40V20m-3 3.5l3-4 3 4" fill="none" stroke="' + L2 + '" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';
+      // 4. À côté (par un côté) ou en diagonale
+      let d = fond(n);
+      [[1, 2], [3, 2], [2, 1], [2, 3]].forEach(([r, q]) => { d += k(r, q, "#DDEFE5"); });
+      [[1, 1], [1, 3], [3, 1], [3, 3]].forEach(([r, q]) => { d += k(r, q, "#F6DDEF"); });
+      d += grille(n) + pion(2, 2, "#ECD567");
+      [[1, 2], [3, 2], [2, 1], [2, 3]].forEach(([r, q]) => { d += ok(r, q); });
+      [[1, 1], [1, 3], [3, 1], [3, 3]].forEach(([r, q]) => { const x = O + q * C + C / 2, y = O + r * C + C / 2; d += '<path d="M' + (x - 3) + " " + (y + 3) + "l6-6" + '" stroke="#AE3A2C" stroke-width="1.4" stroke-dasharray="1.6 1.4"/>'; });
+      // 5. Le coupable, seul avec la victime ; la victime compte
+      let e = fond(n); for (let r = 0; r < n; r++) for (let q = 0; q < 3; q++) e += k(r, q, "#FFF1CF");
+      e += grille(n) + '<path d="M' + (O + 3 * C) + " " + O + "v" + n * C + '" stroke="' + L2 + '" stroke-width="2.4"/>'
+        + '<path d="M' + (O + 1.5 * C) + " " + (O + 3.5 * C - 4.5) + "l4.5 4.5-4.5 4.5-4.5-4.5z" + '" fill="#E5B4D9" stroke="' + L2 + '" stroke-width=".8"/>'
+        + pion(1, 0, "#AE3A2C") + pion(0, 3, "#C9B8F0") + pion(4, 4, "#C9B8F0");
+      const regle = (sch, titre, texte) => '<li>' + svg(sch, titre) + "<span><b>" + titre + "</b>" + texte + "</span></li>";
+      return '<ol class="ct-sch">'
+        + regle(a, "Une ligne, une colonne", "Un seul personnage par ligne et par colonne.")
+        + regle(b, "Sur une case libre", "Jamais sur un meuble (brun) ni sur un objet comme une chaise ou un tapis (rose).")
+        + regle(c, "Nord en haut", "Lignes et colonnes se comptent sur tout le plan\u00a0: la première ligne au nord, la première colonne à l'ouest.")
+        + regle(d, "À côté ou en diagonale", "« À côté » : voisin par un côté (vert). La diagonale (rose) est toujours dite « en diagonale ».")
+        + regle(e, "Le coupable", "Seul avec la victime (losange) dans sa pièce. La victime compte comme un personnage\u00a0: un suspect « seul dans sa pièce » n'y est pas avec elle.")
+        + "</ol>";
+    })();
     const rendre0 = () => {
       if (arrete) return;
       const g = grilles[gi], P = NOYAU.preparer(g), E0 = etat(), D = dep(g), S = D && depots[g.id];
@@ -852,11 +903,7 @@
         + (grilles.length > 1 ? '<div class="ct-onglets" role="tablist" aria-label="Grilles">' + onglets + "</div>" : "")
         + '<div id="ct-panneau"' + (grilles.length > 1 ? ' role="tabpanel" aria-labelledby="ct-tab-' + gi + '"' : "") + ">"
         + '<p class="ct-recit">' + fr(g.recit || "") + "</p>"
-        + '<details' + (memo.regles === false || (memo.regles === undefined && opts.regles === false) ? "" : " open") + ' class="ct-regles"><summary>Règles</summary><ol>'
-        + "<li>Un seul personnage par ligne et par colonne.</li>"
-        + "<li>Un personnage se tient toujours sur une case libre : jamais sur un meuble ni un objet.</li>" + "<li>Le nord est en haut. Lignes et colonnes se comptent sur tout le plan : la première ligne est celle du nord, la première colonne celle de l'ouest.</li>"
-        + "<li>«\u00a0À côté\u00a0»\u00a0: sur une case voisine par un côté. Une case voisine en diagonale est toujours dite «\u00a0en diagonale\u00a0».</li>"
-        + "<li>Le coupable est seul avec la victime dans sa pièce. La victime compte comme un personnage : un suspect «\u00a0seul dans sa pièce\u00a0» n'y est pas avec elle.</li></ol></details>"
+        + '<details' + (memo.regles === false || (memo.regles === undefined && opts.regles === false) ? "" : " open") + ' class="ct-regles"><summary>Règles</summary>' + REGLES + "</details>"
         + '<div class="ct-corps"><div>'
         + '<div class="ct-outils" role="group" aria-label="Personnage à poser ou marque">' + persos + "</div>"
         + '<div class="ct-zone ct-z' + g.n + (E.fini ? " ct-ok" : "") + '">' + planSVG(g, P) + '<div class="ct-grille" role="grid" aria-label="Plan de ' + h(g.titre) + ", " + g.n + " lignes et " + g.n + ' colonnes">' + cases + "</div></div>"
