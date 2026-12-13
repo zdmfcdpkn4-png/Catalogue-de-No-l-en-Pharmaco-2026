@@ -77,6 +77,14 @@ const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { co
   for (const g of ['clementines', 'calendrier']) await post({ code: C, prenom: 'Camille', action: 'casse', grille: g, pose: enigme.casse.solutionCasse(g) });
   v = await ouvrir(11, TEL); o = await lire(v.page);
   ok(o.t[2] === 'c:Série finie:fait', 'trois grilles déposées : ticket « Série finie » (' + o.t[2] + ')');
+  // Repères des casse-tête sur le sapin : pastille par goutte arrivée (1er et 6 à résoudre, 11 fini), rien sur le 15 ni le 20, légende.
+  const rep = await v.page.evaluate(() => ({ e: [1, 6, 11, 15, 20].map(n => { const r = document.querySelector('#avTree .dp[data-d="' + n + '"] .gt-rep'); return r ? r.dataset.e : '-'; }).join(' '), nb: document.querySelectorAll('#avTree .gt-rep').length, leg: (document.querySelector('.gt-leg') || {}).textContent || '', aria: document.querySelector('#avTree .dp[data-d="6"]').getAttribute('aria-label') }));
+  ok(rep.e === 'af af ok - -' && rep.nb === 3, 'sapin : pastilles « à résoudre » sur le 1er et le 6, « fini » sur le 11, rien sur les gouttes à venir (' + rep.e + ')');
+  ok(/à résoudre/.test(rep.leg) && /fini/.test(rep.leg) && /casse-tête à résoudre/.test(rep.aria), 'sapin : légende sous l\'arbre et libellé de la goutte (' + rep.leg + ')');
+  await v.page.evaluate(() => { document.getElementById('avPanel').innerHTML = ''; document.getElementById('avTree').scrollIntoView({ block: 'start' }); }); await v.page.waitForTimeout(400);
+  await v.page.screenshot({ path: path.join(outDir, 'sapin-reperes.png') });
+  await v.page.evaluate(() => avRedessine()); await v.page.waitForTimeout(400);
+  ok(await v.page.evaluate(() => document.querySelectorAll('#avTree .gt-rep').length === 3 && document.querySelectorAll('.gt-leg').length === 1), 'sapin redessiné : pastilles reposées, une seule légende');
   await v.ctx.close();
   v = await ouvrir(24, TEL); o = await lire(v.page);
   ok(o.la && o.t.length === 3 && o.t[2] === 'x:', 'le 24 : surprise, booster et blind test (' + o.t.join(' ') + ')');

@@ -36,7 +36,16 @@
 .gt-t:focus-visible{outline:3px solid #EE7B3C;outline-offset:3px}
 .gt-cible{animation:gtCible 1.200s ease-out}
 @keyframes gtCible{0%{box-shadow:0 0 0 0 rgba(236,213,103,.95)}100%{box-shadow:0 0 0 18px rgba(236,213,103,0)}}
-@media(prefers-reduced-motion:reduce){.gt-t{transition:none}.gt-t:hover{transform:none}.gt-cible{animation:none}}
+.gt-rep{pointer-events:none}
+.gt-rep circle{fill:#26076D;stroke:#fff;stroke-width:2.5}
+.gt-rep path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.gt-rep.af circle{fill:#D8341C}.gt-rep.ok circle{fill:#1F8A5B}
+.gt-rep.af .h{fill:none;stroke:#D8341C;stroke-width:3;transform-box:fill-box;transform-origin:center;animation:gtRep 1.6s ease-out infinite}
+@keyframes gtRep{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+.gt-leg{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin:8px 0 0;font-weight:800;font-size:.82rem;color:#26076D}
+.gt-leg span{display:inline-flex;align-items:center;gap:6px}
+.gt-leg svg{flex:none}
+@media(prefers-reduced-motion:reduce){.gt-rep.af .h{animation:none;opacity:0}.gt-t{transition:none}.gt-t:hover{transform:none}.gt-cible{animation:none}}
 `;
   document.head.appendChild(st);
   const svg = d => '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '" fill="none" stroke="#26076D" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -48,18 +57,18 @@
   };
   const h = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const API = "/api/enigme";
-  let casse = null, casseT = 0, casseQui = "", signe = "", attente = 0;
+  let casse = null, casseT = 0, casseQui = "", signe = "", attente = 0, jourS = 0;
 
   // Jour de la goutte affichée, lu dans son titre (« Dose du 11 décembre »).
   const jourDe = p => { const t = p.querySelector(".ap-h"), m = t && t.textContent.match(/Dose du (\d+)/); return m ? Number(m[1]) : 0; };
   // Casse-tête restant à faire : champ « casse » de l'état (jours), relu au plus toutes les 20 s.
   async function lireCasse() {
     const A = window.PharmacoAcces, code = A && A.code && A.code(), id = code && A.identite && A.identite();
-    if (!id || !id.pseudo) { casse = null; return; }
+    if (!id || !id.pseudo) { casse = null; reperer(); return; }
     if (casseQui === id.pseudo && Date.now() - casseT < 20000) return;
     casseQui = id.pseudo; casseT = Date.now();
-    try { const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, prenom: id.pseudo }), cache: "no-store" }); const j = r.ok ? await r.json() : null; casse = j && Array.isArray(j.casse) ? j.casse.map(Number) : null; } catch (e) { casse = null; }
-    poser();
+    try { const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, prenom: id.pseudo }), cache: "no-store" }); const j = r.ok ? await r.json() : null; casse = j && Array.isArray(j.casse) ? j.casse.map(Number) : null; jourS = j ? Number(j.jour) || 0 : 0; } catch (e) { casse = null; }
+    poser(); reperer();
   }
   function poser() {
     const p = document.getElementById("avPanel"), tete = p && p.querySelector(":scope > .ap-h");
@@ -84,6 +93,36 @@
     else { const g = document.createElement("div"); g.className = "gt"; g.setAttribute("role", "group"); g.setAttribute("aria-label", "Contenu de la goutte"); g.innerHTML = html; tete.after(g); }
     if (ct) lireCasse();
   }
+  // Repères des casse-tête sur le sapin (demande du pharmacien, 13 décembre) : une pastille sur chaque goutte déjà arrivée qui
+  // porte un casse-tête (jours de SEANCES dans casse-tete-sapin.js, à garder accordés) : rouge battante « à résoudre » (jour
+  // dans le champ « casse » de l'état), verte cochée « fini », violette à loupe sans état (pas de joueur, serveur muet, dépôts
+  // clos après le 30). Légende sous le sapin. Les pastilles sont reposées à chaque réécriture du sapin.
+  const CT = [1, 6, 11, 15, 20], FIN_CT = 30;
+  const LOUPE = '<path d="M-1.500 -1.500m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0M1.600 1.600L5.500 5.500"/>', COCHE = '<path d="M-5 0.500L-1.500 4L5 -3.500"/>';
+  const pastille = (e, x, y) => '<g class="gt-rep ' + e + '" data-e="' + e + '" transform="translate(' + x + " " + y + ') scale(1.25)">' + (e === "af" ? '<circle class="h" r="11"/>' : "") + '<circle r="11"/>' + (e === "ok" ? COCHE : LOUPE) + "</g>";
+  const LIB = { af: "Casse-tête à résoudre", ok: "Casse-tête fini", "": "Goutte avec casse-tête" };
+  function reperer() {
+    const t = document.getElementById("avTree");
+    if (!t) return;
+    const etats = new Set();
+    CT.forEach(n => {
+      const g = t.querySelector('.dp[data-d="' + n + '"]'), lift = g && g.querySelector(".lift"), r = lift && lift.querySelector("rect");
+      if (!r || g.classList.contains("lock")) return;
+      const e = casse && jourS && jourS <= FIN_CT ? (casse.includes(n) ? "af" : "ok") : "";
+      etats.add(e);
+      const vieux = lift.querySelector(".gt-rep");
+      if (vieux && vieux.dataset.e === e) return;
+      if (vieux) vieux.remove();
+      lift.insertAdjacentHTML("beforeend", pastille(e, Number(r.getAttribute("x")) + 46, Number(r.getAttribute("y")) + 16));
+      const a = (g.getAttribute("aria-label") || "").replace(/ · casse-tête.*$/i, ""); g.setAttribute("aria-label", a + " · " + LIB[e].toLowerCase());
+    });
+    let leg = t.parentNode.querySelector(":scope > .gt-leg");
+    if (!etats.size) { if (leg) leg.remove(); return; }
+    const html = ["af", "ok", ""].filter(e => etats.has(e)).map(e => '<span><svg width="22" height="22" viewBox="-13 -13 26 26" aria-hidden="true">' + pastille(e, 0, 0).replace(' scale(1.25)', "").replace('<circle class="h" r="11"/>', "") + "</svg>" + LIB[e] + "</span>").join("");
+    if (!leg) { leg = document.createElement("p"); leg.className = "gt-leg"; t.after(leg); }
+    if (leg.innerHTML !== html) leg.innerHTML = html;
+    lireCasse();
+  }
   // Un ticket mène à son élément : défilement, puis un halo bref pour le repérer.
   document.addEventListener("click", e => {
     const b = e.target.closest(".gt-t[data-gt]"), p = b && document.getElementById("avPanel");
@@ -101,6 +140,8 @@
     if (!p) return;
     new MutationObserver(m => { if (m.some(x => !(x.target.closest && x.target.closest(".gt")))) bientot(); }).observe(p, { childList: true, subtree: true });
     poser();
+    const t = document.getElementById("avTree");
+    if (t) { new MutationObserver(reperer).observe(t, { childList: true }); reperer(); }
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", depart); else depart();
 })();
