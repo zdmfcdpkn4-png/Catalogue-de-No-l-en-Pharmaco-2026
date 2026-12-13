@@ -70,6 +70,11 @@
     try { const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, prenom: id.pseudo }), cache: "no-store" }); const j = r.ok ? await r.json() : null; casse = j && Array.isArray(j.casse) ? j.casse.map(Number) : null; jourS = j ? Number(j.jour) || 0 : 0; } catch (e) { casse = null; }
     poser(); reperer();
   }
+  // Boosters déjà ouverts : la page remet son bouton « Ouvrir le booster » à chaque réouverture de la goutte, le ticket retient
+  // donc lui-même les jours ouverts, par joueur, sur l'appareil (signalé par le pharmacien, 13 décembre).
+  const boCle = () => { const A = window.PharmacoAcces; try { return A && A.cle ? A.cle("pm-goutte-booster") : "pm-goutte-booster"; } catch (e) { return "pm-goutte-booster"; } };
+  const boVus = () => { try { const v = JSON.parse(localStorage.getItem(boCle()) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+  const boNoter = d => { const v = boVus(); if (!d || v.includes(d)) return; v.push(d); try { localStorage.setItem(boCle(), JSON.stringify(v)); } catch (e) {} };
   function poser() {
     const p = document.getElementById("avPanel"), tete = p && p.querySelector(":scope > .ap-h");
     const vieux = p && p.querySelector(":scope > .gt");
@@ -78,7 +83,7 @@
     const bo = p.querySelector(":scope > .ap-bo"), ct = p.querySelector(":scope > .ct-sapin"), bt = p.querySelector(":scope > .bt-sapin");
     const sous = tete.querySelector(".ap-m"), quoi = ((sous ? sous.textContent : "").split("·")[0] || "").trim();
     const L = [{ k: "s", t: "La surprise du jour", d: quoi || "Dose du jour", e: ["ok", "Ouverte"], fait: true }];
-    if (bo) { const ferme = Boolean(bo.querySelector("[data-bo]")); L.push({ k: "b", t: "Booster de l'enquête", d: "Les cartes du jour", e: ferme ? ["af", "À ouvrir"] : ["ok", "Ouvert"], fait: !ferme }); }
+    if (bo) { let ferme = Boolean(bo.querySelector("[data-bo]")); if (!ferme) boNoter(d); else if (boVus().includes(d)) ferme = false; L.push({ k: "b", t: "Booster de l'enquête", d: "Les cartes du jour", e: ferme ? ["af", "À ouvrir"] : ["ok", "Ouvert"], fait: !ferme }); }
     if (ct) { const reste = casse ? casse.includes(d) : null; L.push({ k: "c", t: "Meurtre sous la hotte", d: "Casse-tête, trois grilles", e: reste === null ? null : reste ? ["af", "À résoudre"] : ["ok", "Série finie"], fait: reste === false }); }
     if (bt) L.push({ k: "x", t: "Blind test au xylophone", d: "Dix airs à reconnaître", e: null, fait: false });
     if (L.length < 2) { if (vieux) vieux.remove(); signe = ""; return; }

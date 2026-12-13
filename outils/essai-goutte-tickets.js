@@ -64,6 +64,9 @@ const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { co
     await page.locator('#avPanel [data-bo]').click(); await page.waitForTimeout(3500);
     const o2 = await lire(page);
     ok(o2.t[1] === 'b:Ouvert:fait', nom + ' : booster ouvert, son ticket passe à « Ouvert » (' + o2.t[1] + ')');
+    await page.evaluate(() => { avOpen(10); }); await page.waitForTimeout(1500); await page.evaluate(() => { avOpen(11); }); await page.waitForTimeout(3000);
+    const o3 = await lire(page);
+    ok(o3.t[1] === 'b:Ouvert:fait' && await page.evaluate(() => Boolean(document.querySelector('#avPanel [data-bo]'))), nom + ' : goutte rouverte, le ticket du booster reste « Ouvert » (' + o3.t[1] + ')');
     ok(!errs.length, nom + ' : aucune erreur de page ' + errs.join(' ; '));
     await ctx.close();
   }
