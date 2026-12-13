@@ -9,8 +9,8 @@
    l'appareil (window.PharmacoAcces.joueurs, fourni par enigme.js) ; elle n'est jamais dans le dépôt. Sans joueur identifié,
    sans liste ou avec trop peu de noms, les personnages-objets du module complètent la distribution.
    Sans durée (décisions du 30 novembre) : l'essai 6 x 6 (pion6), à volonté, puis une série de tentatives uniques, sans
-   essai : ballotin (6 x 6, 5 points, obligatoire d'abord), guirlande (7 x 7, +2) si la précédente est juste, bûche (8 x 8,
-   +2) si la précédente est juste. Verdict juste ou faux dès le dépôt (sans la solution, montrée à la clôture). Action « casse » de /api/enigme :
+   essai : ballotin (6 x 6, 5 points, obligatoire d'abord), guirlande (7 x 7, +2) une fois la précédente déposée, bûche (8 x 8,
+   +2) de même (depuis le 13 décembre une grille fausse n'arrête plus la série). Verdict juste ou faux dès le dépôt (sans la solution, montrée à la clôture). Action « casse » de /api/enigme :
    { code, prenom, action: "casse", grille } rend { casse: { pose, verdict } } (pose déposée ou null ; verdict null jusqu'à
    la clôture, puis { juste, coupable, solution }) ; avec en plus { pose } elle enregistre l'unique dépôt. Tant que le
    serveur ne connaît pas cette action (pas de champ casse), la tentative reste unique mais sans point : dépôt gardé sur

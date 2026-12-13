@@ -151,7 +151,11 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
   const NEUF = 8; let neuf = false;
   // Avis des 10 et 11 décembre, jour du serveur (demande du pharmacien, 10 décembre) : trois essais libres et trois tentatives
   // par jeu d'adresse. Le rouleau sort pour tout joueur identifié ces deux jours, même sans porte en attente.
-  const INFO = [10, 11]; let info = false;
+  // Avis datés (jour du serveur) : chacun sort le rouleau pour tout joueur identifié, même sans rien d'autre à rappeler.
+  const INFO = [
+    { de: 10, a: 11, t: "Suite à des réclamations…", x: "Le service qualité a tranché : 3 tentatives par jeu d'adresse au lieu de 2.", acc: "vos réclamations ont été entendues !", b: ["Trois tentatives !", "Réclamation traitée !", "Dose augmentée !"], tp: "Réclamation<br>traitée" },
+    { de: 13, a: 16, t: "Avis aux enquêteurs du sapin", x: "Casse-tête : une grille fausse n'arrête plus la série. Dans les gouttes encore ouvertes, toutes les grilles se déposent, l'une après l'autre. Barème inchangé.", acc: "les casse-tête du sapin sont rouverts !", b: ["Série rouverte !", "Au sapin !", "Même après une erreur !"], tp: "Avis de<br>modification" }
+  ]; let info = null;
   let suite = false; // les portes suivantes sont dépliées
   let hypeMem = { qui: "", t: 0, manque: false };
   async function votesManquants(j, code, pseudo) {
@@ -178,23 +182,23 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
     if (ancre.nextElementSibling !== bloc) ancre.after(bloc);
     const oublis = L.filter(x => x.vieux), n = L.length, id = P && Array.isArray(P.a) ? { avatar: P.a, brigade: P.b } : null;
     const io = info && !seul && !n && !V && !C.length, ca = !n && !V && C.length > 0; // ca : rien d'autre à rappeler que des casse-tête // rien d'autre à rappeler que l'avis
-    const sig = pseudo + "|" + JSON.stringify(L) + "|" + (id ? id.avatar.join(",") : "") + (seul ? "|seul" : "") + "|" + JSON.stringify(V || 0) + "|" + C.join(",") + (info ? "|info" : "");
+    const sig = pseudo + "|" + JSON.stringify(L) + "|" + (id ? id.avatar.join(",") : "") + (seul ? "|seul" : "") + "|" + JSON.stringify(V || 0) + "|" + C.join(",") + (info ? "|info" + info.de : "");
     if (sig !== signe || !bloc.firstChild) {
       signe = sig;
       // Accroche tirée au sort parmi celles qui collent à la situation du joueur, la même toute la journée.
       const de = [...(pseudo + new Date().getDate())].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-      const T = io ? [pseudo + ", vos réclamations ont été entendues !"] : seul ? [pseudo + ", l'enquêteur a un aveu à vous faire…"] : ca ? [pseudo + ", un casse-tête vous attend dans le sapin !", "Meurtre sous la hotte : l'enquête piétine sans " + pseudo + ".", pseudo + ", une goutte cache encore un casse-tête."] : !n ? [pseudo + ", votre voix manque à l'appel !", "Bulletin en attente de libération : à vous, " + pseudo + ".", pseudo + ", le jury sous hotte attend votre voix."] : oublis.length
+      const T = io ? [pseudo + ", " + info.acc] : seul ? [pseudo + ", l'enquêteur a un aveu à vous faire…"] : ca ? [pseudo + ", un casse-tête vous attend dans le sapin !", "Meurtre sous la hotte : l'enquête piétine sans " + pseudo + ".", pseudo + ", une goutte cache encore un casse-tête."] : !n ? [pseudo + ", votre voix manque à l'appel !", "Bulletin en attente de libération : à vous, " + pseudo + ".", pseudo + ", le jury sous hotte attend votre voix."] : oublis.length
         ? [pseudo + ", la porte " + oublis[0].n + " prend la poussière !", "Alerte observance : " + pseudo + " a sauté " + (oublis.length > 1 ? oublis.length + " prises" : "une prise") + " !", pseudo + ", la porte " + oublis[0].n + " vous attend depuis le " + oublis[0].n + (oublis[0].n === 1 ? "er" : "") + ". Elle s'impatiente."]
         : ["Psst, " + pseudo + " ! Votre dose du jour n'est pas administrée.", pseudo + ", la porte " + L[0].n + " est libérée. Il ne manque que vous.", "Ordonnance du jour pour " + pseudo + " : à honorer avant péremption."];
-      bulles = io ? ["Trois tentatives !", "Réclamation traitée !", "Dose augmentée !", "De rien, " + pseudo + "."] : ca ? ["Au sapin !", "Psst, " + pseudo + " !", "Qui est le coupable ?", "Je repasse, hein."] : !seul && !n ? ["Aux urnes !", "Psst, " + pseudo + " !", "Votre voix compte.", "Je repasse, hein."] : seul ? ["Erratum !", "Lot rappelé !", "Hors de cause, on a dit.", "Mea culpa, " + pseudo + "."] : (L.some(x => x.goutte) ? ["La goutte d'abord !", "Puis la porte !"] : ["À vos portes !"]).concat(["Psst, " + pseudo + " !", "Observance !", n > 1 ? n + " portes, quand même…" : "Une seule porte, allez !", "Je repasse, hein.", "Ne me faites pas courir !"]);
+      bulles = io ? info.b.concat(["De rien, " + pseudo + "."]) : ca ? ["Au sapin !", "Psst, " + pseudo + " !", "Qui est le coupable ?", "Je repasse, hein."] : !seul && !n ? ["Aux urnes !", "Psst, " + pseudo + " !", "Votre voix compte.", "Je repasse, hein."] : seul ? ["Erratum !", "Lot rappelé !", "Hors de cause, on a dit.", "Mea culpa, " + pseudo + "."] : (L.some(x => x.goutte) ? ["La goutte d'abord !", "Puis la porte !"] : ["À vos portes !"]).concat(["Psst, " + pseudo + " !", "Observance !", n > 1 ? n + " portes, quand même…" : "Une seule porte, allez !", "Je repasse, hein.", "Ne me faites pas courir !"]);
       tourB = 0;
       const ligne = x => "<li><b>Le " + x.n + (x.n === 1 ? "er" : "") + "</b>"
           + (x.goutte ? '<a class="rp-c g" href="#sapin" data-rp=\'#avTree [data-d="' + x.n + '"]\'>' + GOUTTE + "Goutte " + x.n + '</a><i aria-hidden="true">puis</i>' : "")
           + '<a class="rp-c p" href="#pharmacogames" data-rp=\'#egGrid [data-n="' + x.n + '"]\'>' + PORTE + "Porte " + x.n + "</a>"
           + (x.vieux ? "<em>oubliée" + (x.ferme ? ", ferme le " + h(x.ferme) + " au soir" : "") + "</em>" : "") + "</li>";
       bloc.innerHTML = '<div class="rp-toile"><div class="rp-rod" aria-hidden="true"></div><div class="rp-pap"><div class="rp-clip"><div class="rp-in">'
-        + '<div class="rp-tete"><span class="rp-tamp" aria-hidden="true">' + (io ? "Réclamation<br>traitée" : seul ? "Erratum<br>de notice" : !n && V ? "Rappel<br>de vote" : "Rappel<br>de prise") + '</span><p class="rp-t">' + h(T[de % T.length]) + "</p></div>"
-        + (info ? '<p class="rp-info"><b>Suite à des réclamations…</b> Le service qualité a tranché : 3 tentatives par jeu d\'adresse au lieu de 2.</p>' : "")
+        + '<div class="rp-tete"><span class="rp-tamp" aria-hidden="true">' + (io ? info.tp : seul ? "Erratum<br>de notice" : !n && V ? "Rappel<br>de vote" : "Rappel<br>de prise") + '</span><p class="rp-t">' + h(T[de % T.length]) + "</p></div>"
+        + (info ? '<p class="rp-info"><b>' + h(info.t) + "</b> " + h(info.x) + "</p>" : "")
         + '<div class="rp-det"><div class="rp-dc" id="rpDet">'
         + (io ? '<p class="rp-s">Rien d\'autre à signaler : toutes vos portes sont lancées. Observance exemplaire.</p>' : "")
         + '<p class="rp-oups" hidden><b>Oups, petite précision…</b> Dans l\'enquête, quand la réponse porte le nom d\'une des 18 cartes de l\'album, c\'est que cette carte est <strong>hors de cause</strong> (sauf au dénouement du 25). On avait oublié de le dire : erreur de notice, lot rappelé.</p>'
@@ -253,7 +257,7 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
     const gouttes = new Set(Array.isArray(j.sapin) ? j.sapin.map(Number) : []), ouvertes = j.portes.filter(p => p.etat === "ouverte");
     const auj = ouvertes.reduce((m, p) => Math.max(m, p.n), 0);
     const L = ouvertes.filter(jamais).sort((a, b) => a.n - b.n).map(p => ({ n: p.n, goutte: !gouttes.has(p.n), vieux: p.n < auj, ferme: date(p.ferme) }));
-    enquete = Boolean(j.enquete); neuf = j.jour === NEUF; info = j.jour >= INFO[0] && j.jour <= INFO[1];
+    enquete = Boolean(j.enquete); neuf = j.jour === NEUF; info = INFO.find(x => j.jour >= x.de && j.jour <= x.a) || null;
     // Aucune porte en attente : le rouleau sort quand même pour la précision sur l'enquête, déroulé à la première connexion du
     // joueur sur l'appareil, replié ensuite (la tirette le rouvre), et il disparaît 24 h après cette première ouverture.
     const V = await votesManquants(j, code, id.pseudo);

@@ -67,12 +67,16 @@ const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { co
     ok(!errs.length, nom + ' : aucune erreur de page ' + errs.join(' ; '));
     await ctx.close();
   }
-  // Série arrêtée par une grille fausse : le ticket du casse-tête passe à « Série finie ».
+  // Une grille fausse n'arrête plus la série (13 décembre) : le ticket reste « À résoudre », puis « Série finie » une fois les trois grilles déposées.
   const sol = enigme.casse.solutionCasse('tampon'), ids = Object.keys(sol), faux = Object.assign({}, sol, { [ids[0]]: sol[ids[1]], [ids[1]]: sol[ids[0]] });
   le('2026-12-11T11:00:00+01:00');
   const dep = await post({ code: C, prenom: 'Camille', action: 'casse', grille: 'tampon', pose: faux });
   let v = await ouvrir(11, TEL), o = await lire(v.page);
-  ok(dep.s === 200 && o.t[2] === 'c:Série finie:fait', 'casse-tête déposé : ticket « Série finie » (' + dep.s + ' ' + o.t[2] + ')');
+  ok(dep.s === 200 && o.t[2] === 'c:À résoudre', 'première grille fausse : ticket encore « À résoudre » (' + dep.s + ' ' + o.t[2] + ')');
+  await v.ctx.close();
+  for (const g of ['clementines', 'calendrier']) await post({ code: C, prenom: 'Camille', action: 'casse', grille: g, pose: enigme.casse.solutionCasse(g) });
+  v = await ouvrir(11, TEL); o = await lire(v.page);
+  ok(o.t[2] === 'c:Série finie:fait', 'trois grilles déposées : ticket « Série finie » (' + o.t[2] + ')');
   await v.ctx.close();
   v = await ouvrir(24, TEL); o = await lire(v.page);
   ok(o.la && o.t.length === 3 && o.t[2] === 'x:', 'le 24 : surprise, booster et blind test (' + o.t.join(' ') + ')');

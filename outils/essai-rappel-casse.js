@@ -29,7 +29,7 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('Content-Type', TYPES[path.extname(f)] || 'application/octet-stream'); fs.createReadStream(f).pipe(res);
 });
 const HEURE = t => { const D = Date, d = t - D.now(); Date = class extends D { constructor(...a) { super(...(a.length ? a : [D.now() + d])); } static now() { return D.now() + d; } }; };
-const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { constructor(...a) { super(...(a.length ? a : [D.now() + d])); } static now() { return D.now() + d; } }; localStorage.setItem('pharmacotechnie-enigme-2026', JSON.stringify({ code: 'poche-1234', prenom: 'Camille', jour: '2026-12-04' })); };
+const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { constructor(...a) { super(...(a.length ? a : [D.now() + d])); } static now() { return D.now() + d; } }; localStorage.setItem('pharmacotechnie-enigme-2026', JSON.stringify({ code: 'poche-1234', prenom: 'Camille', jour: new D(t).toISOString().slice(0, 10) })); };
 // Banc du rappel des casse-tête sur la banderole (rappel.js, champ « casse » de l'état) : ADMIN_CODE=… node outils/essai-rappel-casse.js "$PWD" <dossier>.
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
@@ -50,7 +50,7 @@ const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { co
     const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(String(e)));
     await page.goto(base + '/?ouverture=non'); await page.waitForTimeout(3500);
     const o = await page.evaluate(() => { const r = document.querySelector('.rp'); if (!r || r.hidden) return null; const b = r.querySelector('.rp-plus'); if (b && b.getAttribute('aria-expanded') === 'false') b.click();
-      return { t: r.querySelector('.rp-t').textContent, tamp: r.querySelector('.rp-tamp').textContent, cl: [...r.querySelectorAll('.rp-cl li')].map(x => x.textContent), lien: [...r.querySelectorAll('.rp-cl a.rp-c.g')].map(a => a.getAttribute('href') + ' ' + a.dataset.rp), portes: r.querySelectorAll('.rp-dc > .rp-l:not(.rp-cl):not(.rp-vl) > li, .rp-suite li').length, poso: /Posologie/.test(r.textContent) }; });
+      return { t: r.querySelector('.rp-t').textContent, tamp: r.querySelector('.rp-tamp').textContent, cl: [...r.querySelectorAll('.rp-cl li')].map(x => x.textContent), lien: [...r.querySelectorAll('.rp-cl a.rp-c.g')].map(a => a.getAttribute('href') + ' ' + a.dataset.rp), portes: r.querySelectorAll('.rp-dc > .rp-l:not(.rp-cl):not(.rp-vl) > li, .rp-suite li').length, poso: /Posologie/.test(r.textContent), info: (r.querySelector('.rp-info') || {}).textContent || '' }; });
     await page.waitForTimeout(1100); await page.screenshot({ path: path.join(outDir, nom + '.png') });
     const large = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
     await ctx.close(); return { o, errs, large };
@@ -71,13 +71,20 @@ const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { co
   const d1 = await post({ code: C, prenom: 'Camille', action: 'casse', grille: 'ballotin', pose: sol });
   ok(d1.s === 200 && JSON.stringify(await etat('Camille')) === '[1]', 'première grille juste : la suivante reste à faire, la goutte est encore rappelée');
   const d2 = await post({ code: C, prenom: 'Sacha', action: 'casse', grille: 'ballotin', pose: faux });
-  ok(d2.s === 200 && JSON.stringify(await etat('Sacha')) === '[]', 'première grille fausse : série arrêtée, plus de rappel (' + d2.s + ')');
+  ok(d2.s === 200 && JSON.stringify(await etat('Sacha')) === '[1]', 'première grille fausse : la série continue, la goutte est encore rappelée (' + d2.s + ')');
   for (const g of ['guirlande', 'buche']) await post({ code: C, prenom: 'Camille', action: 'casse', grille: g, pose: enigme.casse.solutionCasse(g) });
   ok(JSON.stringify(await etat('Camille')) === '[]', 'série terminée : plus de rappel');
   v = await voir('tel-fini', devices['iPhone 13']);
   ok(!v.o || !v.o.cl.length, 'page : plus de ligne de casse-tête une fois la série terminée');
   le('2026-12-12T10:00:00+01:00');
-  ok(JSON.stringify(await etat('Sacha')) === '[6,11]', 'serveur : le 12, séances du 6 et du 11 à faire (dépôt prolongé), pas celle du 1er déjà arrêtée');
+  ok(JSON.stringify(await etat('Sacha')) === '[1,6,11]', 'serveur : le 12, séances du 1er (une grille fausse ne l\'arrête plus), du 6 et du 11 à faire (dépôt prolongé)');
+  // Avis du 13 au 16 décembre : une grille fausse n'arrête plus la série.
+  le('2026-12-13T10:00:00+01:00');
+  v = await voir('tel-avis', devices['iPhone 13']);
+  ok(v.o && /grille fausse n'arrête plus la série/.test(v.o.info) && /Barème inchangé/.test(v.o.info), 'le 13 : avis sur les casse-tête dans le rouleau (' + (v.o ? v.o.info.slice(0, 40) : 'pas de rouleau') + ')');
+  le('2026-12-17T10:00:00+01:00');
+  v = await voir('tel-apres', devices['iPhone 13']);
+  ok(!v.o || !v.o.info, 'le 17 : plus d\'avis');
   le('2026-12-31T10:00:00+01:00');
   ok(JSON.stringify(await etat('Sacha')) === '[]', 'serveur : le 31, dépôts clos, plus rien');
   console.log(res.filter(Boolean).length + ' sur ' + res.length);

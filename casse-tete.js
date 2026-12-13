@@ -13,7 +13,7 @@
      contrôle elle-même (NOYAU.controler). Pour une épreuve classée, le serveur prendra cette place : la page lui envoie la
      pose, il répond, et rien d'autre ne change ici.
    - onFin(grille, coupable) : appelé quand un dossier est clos juste ;
-   - depot.chaine (vrai) : les grilles de depot.grilles s'enchaînent, chacune ouverte si la précédente est jugée juste ;
+   - depot.chaine (vrai) : les grilles de depot.grilles s'enchaînent, chacune ouverte dès que la précédente est déposée, juste ou fausse (demande du pharmacien, 13 décembre ; d'abord : si elle est juste) ;
      depot.points peut être { id: points } ;
    - depot : épreuve à points (décision du 30 novembre : 5 points, un seul dépôt, scellé), { points, deposer(grille, pose),
      lire(grille) }, fonctions asynchrones du serveur. lire rend { pose, verdict } : pose déposée ou null ; verdict null
@@ -440,7 +440,7 @@
       ]
     }
   ];
-  // Chaîne (décision du 30 novembre) : tentative 6 x 6 obligatoire d'abord, puis 7 x 7 et 8 x 8, chacune ouverte si la précédente est juste.
+  // Chaîne (décision du 30 novembre) : tentative 6 x 6 obligatoire d'abord, puis 7 x 7 et 8 x 8, chacune ouverte dès que la précédente est déposée (depuis le 13 décembre, même fausse).
   const RESERVE = [];
   // Séances (une par goutte du sapin) : grille d'essai, jamais déposée, puis la série dans l'ordre (5 points, +2, +2).
   const SEANCES = {
@@ -641,8 +641,11 @@
 .ct-plein-b{min-height:44px;padding:6px 14px;border:2.5px solid var(--ct-l);border-radius:999px;background:#26076D;color:#ECD567;font:800 .9rem var(--display,inherit);cursor:pointer;box-shadow:3px 3px 0 #EC7739}
 .ct.ct-plein{position:fixed;inset:0;z-index:2147483000;margin:0;overflow:auto;-webkit-overflow-scrolling:touch;background:#FFFBF2;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 .ct.ct-plein .ct-carte{border:0;border-radius:0;box-shadow:none;min-height:100%;padding:10px 8px 16px}
-.ct.ct-plein .ct-recit,.ct.ct-plein .ct-regles,.ct.ct-plein .ct-leg,.ct.ct-plein .ct-cases{display:none}
-.ct.ct-plein .ct-zone{max-width:min(100%,calc(100dvh - 250px),calc(var(--n) * 96px));width:100%;margin-left:auto;margin-right:auto}
+.ct.ct-plein .ct-recit,.ct.ct-plein .ct-regles,.ct.ct-plein .ct-cases{display:none}
+.ct.ct-plein .ct-leg{margin:4px 0 2px}
+.ct.ct-plein .ct-leg-l{gap:2px 9px;margin:0 0 3px;font-size:.76rem}
+.ct.ct-plein .ct-leg-l svg{width:22px;height:22px}
+.ct.ct-plein .ct-zone{max-width:min(100%,calc(100dvh - 310px),calc(var(--n) * 96px));width:100%;margin-left:auto;margin-right:auto}
 .ct.ct-plein .ct-outils{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
 .ct.ct-plein .ct-perso{flex:none}
 .ct.ct-plein .ct-etat{margin:6px 0}
@@ -739,10 +742,10 @@
 
     const D0 = opts.depot || null, depots = {}; // id de grille -> { pose, verdict } lus au serveur
     const dep = g => (D0 && (!D0.grilles || D0.grilles.includes(g.id)) ? D0 : null);
-    // Points d'une grille (nombre, ou { id: points }) ; chaîne : chaque grille de depot.grilles s'ouvre si la précédente est juste.
+    // Points d'une grille (nombre, ou { id: points }) ; chaîne : chaque grille de depot.grilles s'ouvre dès que la précédente est déposée, juste ou fausse.
     const pts = (D, g) => { const v = D && (typeof D.points === "object" ? (D.points || {})[g.id] : D.points); return v > 0 ? v + " point" + (v > 1 ? "s" : "") : ""; };
     const precedente = g => { const l = D0 && D0.chaine ? D0.grilles || [] : [], i = l.indexOf(g.id); return i > 0 ? l[i - 1] : null; };
-    const verrou = g => { const k = precedente(g); if (!k) return null; const d = depots[k]; return d && d.verdict && d.verdict.juste ? null : d && d.verdict ? "faux" : "attente"; };
+    const verrou = g => { const k = precedente(g); if (!k) return null; return depots[k] ? null : "attente"; };
     const suivante = g => { const l = D0 && D0.chaine ? D0.grilles || [] : [], i = l.indexOf(g.id); return i >= 0 && i < l.length - 1 ? l[i + 1] : null; };
     const nomGrille = id => (grilles.find(x => x.id === id) || {}).niveauNom || id;
     let confirmer = false, vider = false, plein = false, repere = null;
@@ -842,7 +845,7 @@
         vue.innerHTML = '<div class="ct-carte"><div class="ct-tete"><h2>' + h(NOM) + "</h2></div>"
           + '<div class="ct-onglets" role="tablist" aria-label="Grilles">' + onglets + "</div>"
           + '<div id="ct-panneau" role="tabpanel" aria-labelledby="ct-tab-' + gi + '"><p class="ct-recit">' + fr(g.titre) + "</p>"
-          + '<p class="ct-etat ct-' + (ferme === "faux" ? "mal" : "bon") + '" role="status">' + fr(ferme === "faux" ? "Dossier fermé : la tentative précédente est fausse, la série s'arrête là." : "Dossier sous scellé : réussissez d'abord « " + nomGrille(precedente(g)) + " » pour l'ouvrir" + (pts(D, g) ? " (+" + pts(D, g) + ")" : "") + ".") + "</p></div></div>";
+          + '<p class="ct-etat ct-' + (ferme === "faux" ? "mal" : "bon") + '" role="status">' + fr("Dossier sous scellé : déposez d'abord « " + nomGrille(precedente(g)) + " » pour l'ouvrir" + (pts(D, g) ? " (+" + pts(D, g) + ")" : "") + ".") + "</p></div></div>";
         return;
       }
       vue.innerHTML = '<div class="ct-carte"><div class="ct-tete"><h2>' + h(NOM) + '</h2><button type="button" class="ct-plein-b" data-a="plein" aria-pressed="' + plein + '">' + (plein ? "Quitter le plein écran" : "Jouer en plein écran") + "</button></div>"
@@ -864,7 +867,7 @@
         + "</div><div><h3 class=\"ct-h3\">Témoignages (tous vrais)</h3><ul class=\"ct-indices\">" + indices + "</ul>"
         + '<p class="ct-vu">Au clavier : flèches pour se déplacer, 1 à ' + g.persos.length + " pour choisir un personnage, X pour une croix, Entrée pour poser, Suppr pour retirer, Échap pour quitter le plein écran.</p></div></div></div></div>";
       if (scelle && !S.verdict) dire("Dossier scellé : un seul dépôt, définitif. Verdict" + (pts(D, g) ? " et " + pts(D, g) : "") + " à la clôture de la porte.");
-      else if (scelle && !S.verdict.juste) { dire("Dossier faux" + (pts(D, g) ? " : 0 point." : ".") + (S.verdict.solution ? " Voici la bonne pose" + (S.verdict.coupable ? " : le coupable était " + nomDe(S.verdict.coupable) : "") + "." : " La bonne pose sera montrée à la clôture.") + (suivante(g) ? " La série s'arrête ici." : ""), "mal"); if (S.verdict.coupable) projecteur(E.pos[S.verdict.coupable], g.n); }
+      else if (scelle && !S.verdict.juste) { dire("Dossier faux" + (pts(D, g) ? " : 0 point." : ".") + (S.verdict.solution ? " Voici la bonne pose" + (S.verdict.coupable ? " : le coupable était " + nomDe(S.verdict.coupable) : "") + "." : " La bonne pose sera montrée à la clôture.") + (suivante(g) ? " Dossier suivant ouvert : « " + nomGrille(suivante(g)) + " »." : ""), "mal"); if (S.verdict.coupable) projecteur(E.pos[S.verdict.coupable], g.n); }
       else if (E.fini) { dire((scelle && pts(D, g) ? "+" + pts(D, g) + " ! " : "") + "Dossier libéré : dans " + articlePiece(g, P, E.pos[vic]) + ", il n'y avait que " + nomDe(E.fini) + " avec " + nomDe(vic).replace(/^L[ea] /, m => m.toLowerCase()) + ". Coupable !" + (scelle && suivante(g) ? " Dossier suivant ouvert : « " + nomGrille(suivante(g)) + " »." : ""), "bon"); projecteur(E.pos[E.fini], g.n); }
       else if (outil) { const p = g.persos.find(x => x.id === outil); dire(outil === "x" ? "Touchez une case libre pour la marquer impossible, ou la démarquer." : p.nom + (p.indice ? " : " + p.indice : "") + " Touchez une case."); }
       else dire("Choisissez un personnage, puis touchez une case du plan.");

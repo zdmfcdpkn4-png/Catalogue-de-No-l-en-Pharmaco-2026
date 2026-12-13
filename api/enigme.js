@@ -295,8 +295,8 @@ async function pseudosGroupe() {
 const PRINCIPAL = { lire: () => lire(), modifier: fn => modifier(fn), lireListe: () => lireListe() };
 
 // Casse-tête sur plan des gouttes du 1er, du 6, du 11 et du 20 décembre (casse-tete.js, décisions du 30 novembre et du 1er décembre) : par séance, une série de trois grilles,
-// un seul dépôt scellé par grille. La première vaut 5 points ; la suivante ne se dépose que si la précédente est juste
-// (`apres`, 403 « chaine ») et vaut 2 points, soit 9 au plus, au classement individuel. Dépôt ouvert comme la porte du même
+// un seul dépôt scellé par grille. La première vaut 5 points ; la suivante ne se dépose qu'une fois la précédente déposée, juste ou fausse
+// (`apres`, 403 « chaine » ; jusqu'au 13 décembre : seulement si elle était juste) et vaut 2 points, soit 9 au plus, au classement individuel. Dépôt ouvert comme la porte du même
 // jour (J+DELAI), goutte du jour ouverte d'abord. Par exception à la règle du concours, le verdict juste ou faux sort au
 // dépôt (il ouvre la grille suivante) ; la solution et les points ne sortent qu'à la clôture.
 // Gardé dans ct: { grille: { p: pose, t: instant } }. Rien de secret : les indices sont publics, la solution est unique.
@@ -382,8 +382,8 @@ function vueBlind(B, j, jour, maintenant) {
 }
 const justeCasse = (id, j) => Boolean(j && j.ct && j.ct[id] && casseTete().controler(grilleCasse(id), j.ct[id].p).ok);
 // Séances de casse-tête que le joueur peut encore avancer (demande du pharmacien, 12 décembre, pour la banderole de rappel) :
-// dépôt ouvert, une grille pas encore déposée dont la précédente est juste (ou la première). Rend les jours, sans rien de secret.
-const casseAFaire = (j, jour) => [...new Set(Object.keys(CASSE).filter(id => { const c = CASSE[id]; return (etatDe(c.n, jour) === 'ouverte' || tardif(c.n, jour)) && !(j && j.ct && j.ct[id]) && (!c.apres || justeCasse(c.apres, j)); }).map(id => CASSE[id].n))].sort((a, b) => a - b);
+// dépôt ouvert, une grille pas encore déposée dont la précédente est déposée (ou la première). Rend les jours, sans rien de secret.
+const casseAFaire = (j, jour) => [...new Set(Object.keys(CASSE).filter(id => { const c = CASSE[id]; return (etatDe(c.n, jour) === 'ouverte' || tardif(c.n, jour)) && !(j && j.ct && j.ct[id]) && (!c.apres || Boolean(j && j.ct && j.ct[c.apres])); }).map(id => CASSE[id].n))].sort((a, b) => a - b);
 const pointsCasse = (j, jour) => Object.keys(CASSE).reduce((t, id) => t + (etatDe(CASSE[id].n, jour) === 'close' && justeCasse(id, j) ? CASSE[id].pts : 0), 0);
 function vueCasse(id, j, jour) {
   // Dépôt ouvert jusqu'à la fin de la prolongation ; la solution ne sort qu'ensuite (un retardataire ne peut pas la recopier).
@@ -1240,7 +1240,7 @@ async function handler(req, res) {
         if (!j || (j.b === undefined && !G)) return refus(403, 'profil');
         if (!handler.sansVerrou && !(j.s && j.s[n])) return refus(403, 'sapin');
         if (j.ct && j.ct[id]) return refus(409, 'deja');
-        if (CASSE[id].apres && !justeCasse(CASSE[id].apres, j)) return refus(403, 'chaine');
+        if (CASSE[id].apres && !(j.ct && j.ct[CASSE[id].apres])) return refus(403, 'chaine'); // la précédente doit être déposée, juste ou fausse (demande du pharmacien, 13 décembre ; d'abord : juste)
         (j.ct || (j.ct = {}))[id] = { p: pose, t: maintenant };
         return { ok: J => ({ code: 200, corps: { ok: true, casse: vueCasse(id, J[cle], jour) } }) };
       });
