@@ -960,9 +960,11 @@
       const nomDe = id => g.persos.find(p => p.id === id).nom;
       if (retirer) { if (ici) { delete E.pos[ici]; garder(); rendre(); focaliser(); dire(nomDe(ici) + " quitte le plan."); } return; }
       if (!P.libre[r][c]) { secouer(r, c); dire("Gros meuble : personne ne peut se tenir sur cette case."); return; }
-      if (ici && (outil === ici || !outil || outil === "x")) {
-        if (outil === ici) { delete E.pos[ici]; garder(); rendre(); focaliser(); dire(nomDe(ici) + " retourne dans la réserve."); }
-        else { outil = ici; rendre(); focaliser(); dire(nomDe(ici) + " est en main : touchez une autre case pour le déplacer, ou la même pour le retirer."); }
+      // Toucher un personnage posé le retire du plan, sans mettre un autre à sa place (demande du pharmacien, 13 décembre) ;
+      // il reste en main pour être reposé ailleurs.
+      if (ici) {
+        delete E.pos[ici]; outil = ici; garder(); rendre(); focaliser();
+        dire(nomDe(ici) + " quitte le plan. Touchez une case pour le reposer, ou choisissez un autre personnage.");
         return;
       }
       if (!outil) { dire("Choisissez d'abord un personnage ou la croix."); return; }
@@ -972,7 +974,6 @@
       }
       const gene = Object.keys(E.pos).find(id => id !== outil && id !== ici && (E.pos[id][0] === r || E.pos[id][1] === c));
       if (gene) { secouer(r, c); dire("Règle 1 : " + nomDe(gene) + " occupe déjà cette " + (E.pos[gene][0] === r ? "ligne" : "colonne") + "."); return; }
-      if (ici) delete E.pos[ici];
       E.pos[outil] = [r, c];
       const xi = E.x.indexOf(k); if (xi >= 0) E.x.splice(xi, 1);
       const pose = outil, suivant = g.persos.find(p => !E.pos[p.id]);
@@ -985,7 +986,7 @@
         b.animate([{ transform: "translate(" + dx + "px," + dy + "px) scale(.8)" }, { transform: "translate(" + dx * .45 + "px," + (dy * .45 - 60) + "px) scale(1.15)", offset: .55 }, { transform: "translateY(-6%) scale(1.1,.9)", offset: .85 }, { transform: "none" }], { duration: 650, easing: "ease-in-out" });
       }
       focaliser();
-      dire(nomDe(pose) + " entre en scène (ligne " + (r + 1) + ", colonne " + (c + 1) + ")." + (ici ? " " + nomDe(ici) + " retourne dans la réserve." : "") + (outil ? " Suivant : " + nomDe(outil) + "." : " Tout le monde est placé : vous pouvez clore le dossier."));
+      dire(nomDe(pose) + " entre en scène (ligne " + (r + 1) + ", colonne " + (c + 1) + ")." + (outil ? " Suivant : " + nomDe(outil) + "." : " Tout le monde est placé : vous pouvez clore le dossier."));
     };
     const secouer = (r, c) => { const b = el.querySelector('.ct-c[data-r="' + r + '"][data-c="' + c + '"]'); if (!b || reduit()) return; b.classList.remove("ct-faux"); void b.offsetWidth; b.classList.add("ct-faux"); };
 
