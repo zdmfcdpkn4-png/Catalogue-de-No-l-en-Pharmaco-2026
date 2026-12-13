@@ -1,5 +1,6 @@
-/* Meurtre sous la hotte dans le sapin. Cinq séances (SEANCES) : 1er décembre sous la chanson, 6, 11, 15 et 20 décembre en fin de
-   goutte, après le ticket et le booster de l'enquête (demande du pharmacien) ; même barème, distribution et décors propres.
+/* Meurtre sous la hotte dans le sapin. Six séances (SEANCES) : 1er décembre sous la chanson, 6, 11, 15 et 20 décembre en fin de
+   goutte, après le ticket et le booster de l'enquête, 25 décembre en fin de goutte après le certificat, avec quatre grilles de série
+   et son barème (5, 2, 2, 3) (demandes du pharmacien) ; distribution et décors propres.
    Le jour se lit dans le titre de la goutte (« Dose du 11 décembre »). Historique de la séance du 1er : la goutte du 1er décembre (la chanson « Noël en Pharmaco », la moins chargée du calendrier et
    sans booster d'enquête) reçoit sous la chanson le casse-tête sur plan, grille facile seule (décision du 30 novembre).
    Propre au site Vercel, chargé après index.html ; ne touche pas au sapin : il regarde le panneau de la goutte (#avPanel)
@@ -24,9 +25,11 @@
     6: { type: "ticket", marque: ".ap-tk", essai: "liste", serie: ["bascule", "musique", "marionnette"], suffixe: "-j6" },
     11: { type: "ticket", marque: ".ap-tk", essai: "sablier", serie: ["tampon", "clementines", "calendrier"], suffixe: "-j11" },
     15: { type: "ticket", marque: ".ap-tk", essai: "grelot", serie: ["carte", "lanterne", "boussole"], suffixe: "-j15" },
-    20: { type: "ticket", marque: ".ap-tk", essai: "bonnet", serie: ["boule", "cadeau", "epices"], suffixe: "-j20" }
+    20: { type: "ticket", marque: ".ap-tk", essai: "bonnet", serie: ["boule", "cadeau", "epices"], suffixe: "-j20" },
+    // 25 décembre (demande du pharmacien, 13 décembre) : quatre grilles de série, barème 5, 2, 2, 3 (12 au plus).
+    25: { type: "voeux", marque: ".ap-vx", essai: "noel25", serie: ["lait25", "biscuits25", "carotte25", "hotte25"], suffixe: "-j25", points: [5, 2, 2, 3] }
   }, BAREME = [5, 2, 2];
-  const pointsDe = S => { const o = {}; S.serie.forEach((id, i) => (o[id] = BAREME[i])); return o; };
+  const pointsDe = S => { const o = {}; S.serie.forEach((id, i) => (o[id] = (S.points || BAREME)[i])); return o; };
   const CLE = "pharmaco-casse-tete-sapin-2026", CLE_ENIGME = "pharmacotechnie-enigme-2026";
   let module = null, arret = null, enCours = false, courant = null; // courant : la section montée (en plein écran, elle passe sous body)
   const charger = () => module || (module = new Promise((ok, ko) => {
