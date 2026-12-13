@@ -83,7 +83,7 @@ const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { co
   // Repères des casse-tête sur le sapin : pastille par goutte arrivée (1er et 6 à résoudre, 11 fini), rien sur le 15 ni le 20, légende.
   const rep = await v.page.evaluate(() => ({ e: [1, 6, 11, 15, 20].map(n => { const r = document.querySelector('#avTree .dp[data-d="' + n + '"] .gt-rep'); return r ? r.dataset.e : '-'; }).join(' '), nb: document.querySelectorAll('#avTree .gt-rep').length, leg: (document.querySelector('.gt-leg') || {}).textContent || '', aria: document.querySelector('#avTree .dp[data-d="6"]').getAttribute('aria-label') }));
   ok(rep.e === 'af af ok - -' && rep.nb === 3, 'sapin : pastilles « à résoudre » sur le 1er et le 6, « fini » sur le 11, rien sur les gouttes à venir (' + rep.e + ')');
-  ok(/à résoudre/.test(rep.leg) && /fini/.test(rep.leg) && /casse-tête à résoudre/.test(rep.aria), 'sapin : légende sous l\'arbre et libellé de la goutte (' + rep.leg + ')');
+  ok(/à résoudre/.test(rep.leg) && /fini/.test(rep.leg) && /pharmadoku à résoudre/.test(rep.aria), 'sapin : légende sous l\'arbre et libellé de la goutte (' + rep.leg + ')');
   await v.page.evaluate(() => { document.getElementById('avPanel').innerHTML = ''; document.getElementById('avTree').scrollIntoView({ block: 'start' }); }); await v.page.waitForTimeout(400);
   await v.page.screenshot({ path: path.join(outDir, 'sapin-reperes.png') });
   await v.page.evaluate(() => avRedessine()); await v.page.waitForTimeout(400);

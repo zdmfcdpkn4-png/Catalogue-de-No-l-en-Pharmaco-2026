@@ -127,7 +127,7 @@
       const [dist, depot] = await Promise.all([distribuer(serie, S), epreuve(serie[0], S)]);
       if (!panneau.isConnected || jourDe(panneau) !== jour || !panneau.querySelector(S.marque) || panneau.querySelector(".ct-sapin")) return;
       const z = document.createElement("section");
-      z.className = "ct-sapin"; z.style.marginTop = "18px"; z.dataset.jour = jour; z.setAttribute("aria-label", "Casse-tête sur plan du " + (jour === 1 ? "1er" : jour) + " décembre");
+      z.className = "ct-sapin"; z.style.marginTop = "18px"; z.dataset.jour = jour; z.setAttribute("aria-label", "Pharmadoku sur plan du " + (jour === 1 ? "1er" : jour) + " décembre");
       habit(); panneau.appendChild(z); courant = z;
       if (arret) try { arret(); } catch (e) {}
       arret = CT.monter(z, { grilles: [essai].concat(serie), distribution: dist, depot: depot || local(S), regles: jour === 1, cle: CLE + S.suffixe + "-" + ((window.PharmacoAcces && window.PharmacoAcces.identite && (window.PharmacoAcces.identite() || {}).pseudo) || "anonyme").toLowerCase() });
