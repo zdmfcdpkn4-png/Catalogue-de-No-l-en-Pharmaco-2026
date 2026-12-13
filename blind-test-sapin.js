@@ -1,17 +1,23 @@
 /* Blind test au xylophone dans le sapin (demandes du pharmacien, 8 et 9 décembre) : en fin de goutte du 24 décembre,
-   après la surprise du jour et le booster de l'enquête. Dix airs tirés par le serveur, joués au xylophone
+   après la surprise du jour et le booster de l'enquête ; seconde séance en fin de goutte du 25 (demande du pharmacien,
+   13 décembre : séances indépendantes, chacune sa goutte). Airs tirés par le serveur (dix le 24, vingt le 25), joués au xylophone
    (xylophone.js, chargé à ce moment-là seulement, ambiance de soirée), quatre titres proposés, chrono visible.
    Propre au site Vercel, chargé après index.html ; ne touche pas au sapin : il regarde le panneau de la goutte
-   (#avPanel) et, quand la goutte du jour JOUR s'y affiche, glisse le blind test dessous. Le jour se lit dans le titre
-   de la goutte (« Dose du 24 décembre »). Ce fichier ne contient ni titre ni mélodie : tout vient du serveur, à
-   l'instant où le chrono de l'air part.
+   (#avPanel) et, quand la goutte d'un jour de SEANCES s'y affiche, glisse le blind test dessous. Le jour se lit dans le titre
+   de la goutte (« Dose du 24 décembre ») ; la table SEANCES donne la séance du jour (24 : 1, 25 : 2). Ce fichier ne
+   contient ni titre ni mélodie : tout vient du serveur, à l'instant où le chrono de l'air part.
 
    Serveur : action « blind » de /api/enigme, avec le code et le pseudo gardés sur l'appareil par enigme.js.
+   Chaque appel porte « seance » (1 ou 2), lecture comprise.
      { action: "blind" }                 lecture seule ;
      { action: "blind", lancer: true }   lance le chrono de l'air courant (ou rend l'air déjà en cours) ;
      { action: "blind", rep: k }         scelle la réponse (0 à 3 : rang de la proposition ; -1 : temps écoulé).
-   Réponse : { blind: vue }, vue = { etat, jour, ferme, nb, i, fini, q?: { k, notes, tempo, options, duree, reste },
-   pts?, bonnes?, detail?: [{ titre, choix, juste }] }.
+   Réponse : { blind: vue }, vue = { etat, jour, seance, ferme, nb, max, paliers?, i, fini,
+   q?: { k, notes, tempo, timbre, options, duree, reste }, brut?, pts?, bonnes?, detail?: [{ titre, choix, juste, pts, t? }] }.
+   Paliers de vitesse (décisions du pharmacien, 13 décembre) : `paliers`, liste de couples (seuil en secondes, ou null
+   pour le dernier ; points), soit 3 points jusqu'à 5 s, 2 jusqu'à 10 s, 1 ensuite, lus dans la vue, jamais écrits ici ; `pts` d'une ligne : palier gagné ;
+   `t` : temps retenu par le serveur ; `brut` : somme des paliers ; `pts` de la vue : points de la séance, ramenés à `max`
+   (20 le 24, 40 le 25). La page affiche le palier en jeu sur le chrono pour information seulement : le serveur tranche.
    Verdict (décision du pharmacien, 9 décembre : verdict immédiat, 2 points par air, 20 au plus) : dès que la vue porte
    `detail`, la page montre après chaque air le bon titre, juste ou faux, et le score (`pts`), puis à la fin le tableau
    au logo. Tant que le serveur ne rend `detail` qu'à la clôture, la page dit seulement « Réponse scellée » et annonce
@@ -32,11 +38,14 @@
    verdict du serveur s'affiche sur le panneau lumineux de la scène (lecteur.reveler), avec le bouton de l'air suivant.
    Sans verdict du serveur, le plein écran se referme à la réponse. Les boutons de lancement se tiennent devant un
    rideau fermé. La page ne juge toujours rien : le bon titre et le score viennent du serveur.
-   Adresse d'essai : ?blind=12 monte le blind test dans la goutte du 12 ; ?blind=non coupe tout. */
+   Clés de l'appareil : la réponse en attente de la séance 1 garde sa clé (…-attente-<pseudo>), celle de la séance 2
+   est …-attente-s2-<pseudo>.
+   Adresse d'essai : ?blind=12 monte la séance 1 dans la goutte du 12, ?blind=12:2 la séance 2 ; ?blind=non coupe tout. */
 (() => {
   let essai = null; try { essai = new URLSearchParams(location.search).get("blind"); } catch (e) {}
   if (essai === "non") return;
-  const JOUR = /^\d{1,2}$/.test(essai || "") ? +essai : 24;
+  const SEANCES = (m => (m ? { [+m[1]]: +(m[2] || 1) } : { 24: 1, 25: 2 }))(/^(\d{1,2})(?::([12]))?$/.exec(essai || "")); // jour de la goutte : séance
+  let seance = 1, jour = 0;
   const API = "/api/enigme", CLE_ENIGME = "pharmacotechnie-enigme-2026", CLE = "pharmaco-blind-test-2026";
   const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
   let vue = null, zone = null, lecteur = null, tableau = null, raf = 0, echeance = 0, duree = 0, enCours = false;
@@ -47,7 +56,7 @@
   const lire = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
   const ecrire = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const memoire = () => lire(CLE_ENIGME) || {};
-  const cleAttente = () => CLE + "-attente-" + String(memoire().prenom || "").toLowerCase();
+  const cleAttente = (s = seance) => CLE + "-attente-" + (s > 1 ? "s" + s + "-" : "") + String(memoire().prenom || "").toLowerCase();
   const vibre = n => { try { if (typeof window.PharmacoVibre === "function") window.PharmacoVibre(n); } catch (e) {} };
   const mk = (t, c, txt) => { const x = document.createElement(t); if (c) x.className = c; if (txt !== undefined) x.textContent = txt; return x; };
   const charger = () => module || (module = new Promise((ok, ko) => {
@@ -59,7 +68,7 @@
   const appel = async corps => {
     const mem = memoire();
     if (!mem.code || !mem.prenom) return null;
-    const r = await fetch(API, { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ code: mem.code, prenom: mem.prenom, action: "blind" }, corps)) });
+    const r = await fetch(API, { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ code: mem.code, prenom: mem.prenom, action: "blind", seance }, corps)) });
     let j = {}; try { j = await r.json(); } catch (e) {}
     return { status: r.status, j };
   };
@@ -71,6 +80,13 @@
   };
   const jugee = () => Array.isArray(vue && vue.detail);                 // le serveur rend-il le verdict ?
   const maxi = () => (vue && Number(vue.max)) || (vue ? vue.nb * 2 : 0);
+  const paliers = () => (vue && Array.isArray(vue.paliers) && vue.paliers.length ? vue.paliers : null);
+  const haut = () => (paliers() ? Math.max(1, ...paliers().map(p => Number(p[1]) || 0)) : 2); // points du meilleur palier
+  const palierA = t => { for (const [s, p] of paliers() || []) if (s === null || t <= s) return p; return 0; }; // affichage seulement
+  const ptsAir = d => (d.juste ? Number(d.pts) || 2 : 0);
+  const enLettres = n => ({ 10: "Dix", 20: "Vingt" })[n] || String(n);
+  const points = (n, abr) => n + (abr ? " pt" : " point") + (n > 1 ? "s" : "");
+  const secondes = t => String(t).replace(".", ",") + " s";
 
   /* ---------- Le silence autour de l'air ---------- */
   const son = on => {
@@ -104,7 +120,8 @@
 .bt-sapin button:focus-visible{outline:3px solid var(--focus,#26076D);outline-offset:3px}
 .bt-chrono{position:relative;height:16px;margin:10px 0 0;border:2.5px solid var(--line,#26076D);border-radius:999px;background:#fff;overflow:hidden}
 .bt-chrono i{position:absolute;inset:0;transform-origin:0 50%;background:#ECD567}
-.bt-chrono.fin i{background:#EC7739}
+.bt-chrono.p2 i{background:#F0AC45}.bt-chrono.fin i,.bt-chrono.p1 i{background:#EC7739}
+.bt-chrono::after{content:"";position:absolute;z-index:1;inset:0;pointer-events:none;background:var(--traits,none)}
 .bt-temps{margin:4px 0 0;font:600 .72rem/1.3 var(--mono,"IBM Plex Mono",ui-monospace,monospace);color:var(--muted,#4E3D7C);font-variant-numeric:tabular-nums}
 .bt-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0 0}
 .bt-opt{display:flex;align-items:center;gap:9px;min-width:0;min-height:54px;margin:0;padding:8px 10px;text-align:left;font:700 .92rem/1.2 var(--display,"Bricolage Grotesque",system-ui,sans-serif);color:var(--on-surface,#26076D);background:#fff;border:2.5px solid var(--line,#26076D);border-radius:12px;cursor:pointer;touch-action:manipulation}
@@ -216,9 +233,11 @@ html.bt-plein-on,html.bt-plein-on body{overflow:hidden}
       troupe = D.filter(d => typeof d === "string" && /^<svg[\s>]/.test(d));
     } catch (e) {}
   };
+  // Pendant la série : la somme des paliers (sur 30 ou 60) ; à la fin, le tableau donne les points ramenés au plafond.
+  const scoreTete = () => String(paliers() && vue.brut !== undefined ? vue.brut : vue.pts || 0);
   const tete = (gauche, score) => {
     const t = mk("p", "bt-tete"); t.append(mk("span", "", gauche));
-    if (score) { const s = mk("span", "", "Score "); s.append(mk("b", "", String(vue.pts || 0))); t.append(s); }
+    if (score) { const s = mk("span", "", "Score "); s.append(mk("b", "", scoreTete())); if (paliers() && vue.brut !== undefined) s.append("/" + vue.nb * haut()); t.append(s); }
     return t;
   };
   const bouton = (cls, txt, fn) => { const b = mk("button", cls, txt); b.type = "button"; b.addEventListener("click", fn); return b; };
@@ -226,8 +245,8 @@ html.bt-plein-on,html.bt-plein-on body{overflow:hidden}
     const ul = mk("ul", "bt-detail");
     vue.detail.forEach((d, i) => {
       const li = mk("li", d.juste ? "" : "faux"), c = mk("span");
-      c.append(mk("b", "", String(d.titre)), mk("small", "", d.juste ? "Reconnu" : d.choix ? "Votre réponse : " + d.choix : "Sans réponse"));
-      li.append(mk("em", "", String(i + 1)), c, mk("em", "", d.juste ? "+" + (Number(d.pts) || 2) : "0"));
+      c.append(mk("b", "", String(d.titre)), mk("small", "", d.juste ? "Reconnu" + (d.t !== undefined ? " en " + secondes(d.t) : "") : d.choix ? "Votre réponse : " + d.choix : "Sans réponse"));
+      li.append(mk("em", "", String(i + 1)), c, mk("em", "", d.juste ? "+" + ptsAir(d) : "0"));
       ul.append(li);
     });
     return ul;
@@ -235,10 +254,14 @@ html.bt-plein-on,html.bt-plein-on body{overflow:hidden}
   const bilan = corps => {
     const X = window.PharmacoXylophone; if (!X || !X.bilan) return;
     const D = vue.detail, bonnes = vue.bonnes !== undefined ? vue.bonnes : D.filter(d => d.juste).length, vides = D.filter(d => !d.choix).length;
-    const pts = vue.pts !== undefined ? vue.pts : D.reduce((s, d) => s + (d.juste ? Number(d.pts) || 2 : 0), 0), part = maxi() ? pts / maxi() : 0;
+    const pts = vue.pts !== undefined ? vue.pts : D.reduce((s, d) => s + ptsAir(d), 0), part = maxi() ? pts / maxi() : 0;
+    const T = D.filter(d => d.juste && d.t !== undefined).map(d => Number(d.t)), H = haut();
+    const brut = vue.brut !== undefined ? vue.brut : D.reduce((s, d) => s + ptsAir(d), 0);
     tableau = X.bilan(corps, {
-      score: pts, max: maxi(), airs: D.map(d => (d.juste ? 1 : 0)),
-      chiffres: [[bonnes + "/" + vue.nb, "airs reconnus"], [vides, "sans réponse"], [vue.nb, "airs joués"]],
+      score: pts, max: maxi(), airs: paliers() ? D.map(ptsAir) : D.map(d => (d.juste ? 1 : 0)), haut: paliers() ? H : 1,
+      chiffres: paliers()
+        ? [[bonnes + "/" + vue.nb, "airs reconnus"], [D.filter(d => ptsAir(d) >= H).length, "à " + H + " points"], T.length ? [secondes((T.reduce((a, b) => a + b, 0) / T.length).toFixed(1)), "temps moyen"] : [vides, "sans réponse"], [brut + "/" + vue.nb * H, "au barème"]]
+        : [[bonnes + "/" + vue.nb, "airs reconnus"], [vides, "sans réponse"], [vue.nb, "airs joués"]],
       phrase: part >= 0.8 ? "Oreille validée : lot libéré avec les félicitations du contrôle." : part >= 0.5 ? "Dosage correct : quelques airs sont restés sous scellé." : "Lot à retravailler : un tour de chant s'impose avant le réveillon."
     });
   };
@@ -258,25 +281,28 @@ html.bt-plein-on,html.bt-plein-on body{overflow:hidden}
     entreDeux();
   }
   function accueil() {
-    zone.append(mk("p", "bt-p", "Dix airs joués au xylophone, tirés au sort. À vous de retrouver le titre de chacun."));
-    const ul = mk("ul", "bt-regles");
-    [["♪", "Chaque air est joué une fois, avec deux réécoutes au plus."], ["A B C D", "Quatre titres proposés, une seule réponse, scellée dès le toucher."], ["2 pts", "Deux points par air reconnu, vingt au plus. Le chrono court dès le lancement de l'air."]]
+    zone.append(mk("p", "bt-p", enLettres(vue.nb) + " airs joués au xylophone, tirés au sort. À vous de retrouver le titre de chacun."));
+    const ul = mk("ul", "bt-regles"), P = paliers(), par = Math.round(maxi() / vue.nb) || 2;
+    [["♪", "Chaque air est joué une fois, avec deux réécoutes au plus."], ["A B C D", "Quatre titres proposés, une seule réponse, scellée dès le toucher."]]
+      .concat(P ? P.map(([s, p]) => [points(p, true), s === null ? "Bonne réponse plus tardive, avant la fin du chrono." : "Bonne réponse dans les " + s + " premières secondes."])
+        .concat([["/ " + maxi(), "Vos points de la série ramenés sur " + maxi() + ", arrondis. Le chrono court dès le lancement de l'air."]])
+        : [[points(par, true), points(par) + " par air reconnu, " + maxi() + " au plus. Le chrono court dès le lancement de l'air."]])
       .forEach(l => { const li = mk("li"); li.append(mk("b", "", l[0]), mk("span", "", l[1])); ul.append(li); });
     zone.append(ul, mk("p", "bt-son", "Montez le son et désactivez le mode silencieux avant de lancer."));
     const acts = mk("div", "bt-acts");
     if (confirme) {
       const w = mk("p", "bt-warn"); w.setAttribute("role", "alert");
-      w.append("Vous jouez en tant que ", mk("b", "", String(memoire().prenom || "")), ". Dix airs d'affilée, une seule série : dès le lancement, le chrono de chaque air est impossible à arrêter.");
+      w.append("Vous jouez en tant que ", mk("b", "", String(memoire().prenom || "")), ". " + enLettres(vue.nb) + " airs d'affilée, une seule série : dès le lancement, le chrono de chaque air est impossible à arrêter.");
       zone.append(w);
       acts.append(bouton("bt-go", "Je confirme, je lance", lancer), bouton("bt-non", "Pas maintenant", () => { confirme = false; peindre(); }));
     } else acts.append(bouton("bt-go", "Lancer le blind test", () => { confirme = true; peindre(); const b = zone.querySelector(".bt-go"); if (b) b.focus({ preventScroll: true }); }));
-    zone.append(rideau(acts, "Dix airs, vingt points", confirme ? "" : ECOUTE + " s de musique par air, en plein écran"), mk("p", "bt-note", note));
+    zone.append(rideau(acts, enLettres(vue.nb) + " airs, " + maxi() + " points au plus", confirme ? "" : ECOUTE + " s de musique par air, en plein écran"), mk("p", "bt-note", note));
   }
   function verdict() {
     const D = jugee() ? vue.detail[vue.detail.length - 1] : null;
     if (D) {
       const v = mk("div", "bt-verdict " + (D.juste ? "bon" : "faux")); v.setAttribute("role", "status");
-      v.append(mk("b", "", D.juste ? "Bien entendu : +" + (Number(D.pts) || 2) + " points" : D.choix ? "Raté" : "Temps écoulé"), "C'était « " + D.titre + " »." + (!D.juste && D.choix ? " Vous aviez répondu « " + D.choix + " »." : ""));
+      v.append(mk("b", "", D.juste ? "Bien entendu : +" + points(ptsAir(D)) + (D.t !== undefined ? " (" + secondes(D.t) + ")" : "") : D.choix ? "Raté" : "Temps écoulé"), "C'était « " + D.titre + " »." + (!D.juste && D.choix ? " Vous aviez répondu « " + D.choix + " »." : ""));
       return v;
     }
     const v = mk("div", "bt-verdict"); v.setAttribute("role", "status");
@@ -292,7 +318,7 @@ html.bt-plein-on,html.bt-plein-on body{overflow:hidden}
     zone.append(tete(vue.nb + " airs sur " + vue.nb, false));
     if (jugee()) { const c = mk("div"); zone.append(c); bilan(c); zone.append(lignes()); return; }
     const j = lendemain(vue.ferme);
-    zone.append(mk("p", "bt-p", (vue.nb === 10 ? "Dix" : vue.nb) + " réponses scellées" + (j ? ", résultats le " + j + "." : ".")));
+    zone.append(mk("p", "bt-p", enLettres(vue.nb) + " réponses scellées" + (j ? ", résultats le " + j + "." : ".")));
   }
   function clos() {
     if (!jugee() || !vue.detail.length) { zone.append(mk("p", "bt-p", "Le blind test est clos.")); return; }
@@ -315,6 +341,8 @@ html.bt-plein-on,html.bt-plein-on body{overflow:hidden}
     });
     zone.append(barre, temps, scene, opts, msg);
     duree = Number(Q.duree) || 30;
+    const P = paliers();
+    if (P) barre.style.setProperty("--traits", P.filter(p => p[0] !== null && p[0] < duree).map(p => "linear-gradient(#26076D,#26076D) " + (100 - p[0] / duree * 100).toFixed(2) + "% 0/2.5px 100% no-repeat").join(",") || "none");
     plein(true);
     if (X) {
       lecteur = X.monter(scene, { notes: Q.notes, tempo: Q.tempo, timbre: Q.timbre, relectures: 2, decor: "meeples", duree: ECOUTE, danseurs: troupe, onDebut: grandir });
@@ -322,13 +350,14 @@ html.bt-plein-on,html.bt-plein-on body{overflow:hidden}
       grandir();
       if (geste) { geste = false; lecteur.jouer(); } // lancé dans un geste : l'air part seul ; page rechargée : bouton « Écouter »
     }
-    seconde = -1;
+    seconde = -1; let enjeu = -1;
     const pas = () => {
-      const reste = Math.max(0, (echeance - performance.now()) / 1000), s = Math.ceil(reste);
+      const reste = Math.max(0, (echeance - performance.now()) / 1000), s = Math.ceil(reste), e = P ? palierA(duree - reste) : 0;
       jauge.style.transform = "scaleX(" + Math.min(1, reste / duree).toFixed(4) + ")";
-      if (s !== seconde) {
-        seconde = s; temps.textContent = s + " s pour répondre"; barre.classList.toggle("fin", s <= 5);
-        if (s <= 5 && s > 0 && !envoi) vibre("tic");
+      if (s !== seconde || e !== enjeu) {
+        const tic = s !== seconde; seconde = s; enjeu = e; temps.textContent = s + " s pour répondre" + (e ? " · " + points(e) + " en jeu" : ""); barre.classList.toggle("fin", s <= 5);
+        barre.classList.toggle("p2", e === 2); barre.classList.toggle("p1", e === 1);
+        if (tic && s <= 5 && s > 0 && !envoi) vibre("tic");
       }
       if (reste <= 0) { if (!envoi) repondre(-1); return; }
       raf = requestAnimationFrame(pas);
@@ -338,7 +367,8 @@ html.bt-plein-on,html.bt-plein-on body{overflow:hidden}
 
   /* ---------- Les échanges ---------- */
   const recoit = v => { vue = v; if (v && v.q) echeance = performance.now() + Math.max(0, Number(v.q.reste) || 0) * 1000; };
-  const REFUS = { sapin: "Ouvrez d'abord la goutte du " + JOUR + " dans le sapin.", avenir: "Le blind test n'est pas encore ouvert.", close: "Le blind test est clos.", fini: "Les dix airs sont joués." };
+  const REFUS = { sapin: () => "Ouvrez d'abord la goutte du " + jour + " dans le sapin.", avenir: "Le blind test n'est pas encore ouvert.", close: "Le blind test est clos.", fini: "Tous les airs sont joués." };
+  const refus = e => { const m = REFUS[e]; return typeof m === "function" ? m() : m || ""; };
   async function lancer() {
     if (enCours) return;
     enCours = true; note = "";
@@ -346,25 +376,25 @@ html.bt-plein-on,html.bt-plein-on body{overflow:hidden}
     zone.querySelectorAll(".bt-go,.bt-non").forEach(b => (b.disabled = true));
     let r = null; try { r = await appel({ lancer: true }); } catch (e) { r = null; }
     enCours = false;
-    if (r && r.j && r.j.blind) { recoit(r.j.blind); confirme = false; choisi = null; dernier = null; geste = Boolean(vue.q); if (!vue.q) note = REFUS[r.j.error] || ""; }
-    else note = r && r.status === 401 ? "Code inconnu : reconnectez-vous aux Pharmacogames." : (r && REFUS[r.j && r.j.error]) || "Le serveur ne répond pas : rien n'est lancé. Réessayez dans un moment.";
+    if (r && r.j && r.j.blind) { recoit(r.j.blind); confirme = false; choisi = null; dernier = null; geste = Boolean(vue.q); if (!vue.q) note = refus(r.j.error); }
+    else note = r && r.status === 401 ? "Code inconnu : reconnectez-vous aux Pharmacogames." : (r && refus(r.j && r.j.error)) || "Le serveur ne répond pas : rien n'est lancé. Réessayez dans un moment.";
     peindre();
   }
   // Une réponse n'est jamais perdue : gardée sur l'appareil, renvoyée tant que le serveur n'a pas répondu.
   async function repondre(k) {
     if (envoi || !vue || !vue.q) return;
     envoi = true; choisi = k >= 0 ? k : null;
-    const n = vue.q.k, z = zone;
-    ecrire(cleAttente(), { k: n, rep: k });
+    const n = vue.q.k, z = zone, s = seance; // la séance du toucher, même si la goutte change pendant un renvoi
+    ecrire(cleAttente(s), { k: n, rep: k });
     if (lecteur) try { lecteur.arreter(); } catch (e) {}
     cancelAnimationFrame(raf);
     z.querySelectorAll(".bt-opt").forEach(b => { b.disabled = true; b.classList.toggle("pris", +b.dataset.k === k); });
     const msg = z.querySelector(".bt-note");
     if (k >= 0) vibre("ok");
     for (let essaiN = 0; ; essaiN++) {
-      let r = null; try { r = await appel({ rep: k }); } catch (e) { r = null; }
+      let r = null; try { r = await appel({ rep: k, seance: s }); } catch (e) { r = null; }
       if (r && r.j && r.j.blind) {
-        ecrire(cleAttente(), null); envoi = false;
+        ecrire(cleAttente(s), null); if (z !== zone) return; envoi = false;
         dernier = { vide: k < 0 || r.j.error === "delai" }; note = r.j.error === "delai" ? "Réponse arrivée après le chrono : air scellé sans réponse." : "";
         recoit(r.j.blind); choisi = null;
         if (jugee() && vue.detail.length) vibre(vue.detail[vue.detail.length - 1].juste ? "bravo" : "rate");
@@ -383,16 +413,16 @@ html.bt-plein-on,html.bt-plein-on body{overflow:hidden}
   function reveler(k) {
     const D = jugee() && vue.detail.length ? vue.detail[vue.detail.length - 1] : null, opts = zone.querySelector(".bt-opts");
     if (!D || !lecteur || !lecteur.reveler || !opts || !zone.classList.contains("bt-plein") || vue.etat === "close") return false;
-    const fini = vue.fini || vue.i >= vue.nb, pts = Number(D.pts) || 2;
+    const fini = vue.fini || vue.i >= vue.nb, pts = ptsAir(D);
     son(false);
     zone.querySelectorAll(".bt-opt").forEach(b => { const t = b.querySelector("span").textContent; b.classList.remove("pris"); if (t === String(D.titre)) b.classList.add("bon"); else if (+b.dataset.k === k) b.classList.add("faux"); });
-    const sc = zone.querySelector(".bt-tete b"); if (sc) sc.textContent = String(vue.pts || 0);
-    const tp = zone.querySelector(".bt-temps"); if (tp) tp.textContent = D.juste ? "Air reconnu" : D.choix ? "Air manqué" : "Temps écoulé";
+    const sc = zone.querySelector(".bt-tete b"); if (sc) sc.textContent = scoreTete();
+    const tp = zone.querySelector(".bt-temps"); if (tp) tp.textContent = D.juste ? "Air reconnu" + (D.t !== undefined ? " en " + secondes(D.t) : "") : D.choix ? "Air manqué" : "Temps écoulé";
     const acts = mk("div", "bt-acts"); acts.append(bouton("bt-go", fini ? "Voir mon score" : "Air suivant", fini ? peindre : lancer));
     opts.before(verdict(), acts);
     const msg = zone.querySelector(".bt-note"); if (msg) msg.textContent = note;
     zone.classList.add("bt-vu"); grandir();
-    try { lecteur.reveler(Boolean(D.juste), String(D.titre), D.juste ? "Bien entendu : +" + pts + (pts > 1 ? " points" : " point") : D.choix ? "Raté, c'était" : "Temps écoulé, c'était"); } catch (e) { return false; }
+    try { lecteur.reveler(Boolean(D.juste), String(D.titre), D.juste ? "Bien entendu : +" + points(pts) : D.choix ? "Raté, c'était" : "Temps écoulé, c'était"); } catch (e) { return false; }
     const b = acts.querySelector(".bt-go"); if (b) b.focus({ preventScroll: true });
     return true;
   }
@@ -404,19 +434,21 @@ html.bt-plein-on,html.bt-plein-on body{overflow:hidden}
     if (enCours || panneau.querySelector(".bt-sapin")) return;
     enCours = true;
     try {
-      const mem = memoire();
+      const mem = memoire(), j = jourDe(panneau);
+      if (!SEANCES[j]) return;
+      seance = SEANCES[j]; jour = j;
       styles();
       if (!mem.code || !mem.prenom) { // sans joueur identifié : une invitation, rien d'autre
         const z = mk("section", "bt-sapin"); z.setAttribute("aria-label", "Blind test au xylophone");
-        z.append(mk("h3", "bt-h", "Blind test au xylophone"), mk("p", "bt-p", "Dix airs à reconnaître au xylophone. Connectez-vous aux Pharmacogames avec votre fiche pour jouer."));
+        z.append(mk("h3", "bt-h", "Blind test au xylophone"), mk("p", "bt-p", "Des airs à reconnaître au xylophone. Connectez-vous aux Pharmacogames avec votre fiche pour jouer."));
         panneau.appendChild(z); zone = z; vue = null; return;
       }
       let r = null; try { r = await appel({}); } catch (e) { r = null; }
       if (!r || r.status !== 200 || !r.j || !r.j.blind || r.j.blind.etat === "avenir") return; // serveur muet : la goutte reste telle quelle
       try { await charger(); } catch (e) { return; }
       reunir(); // sans attendre : la troupe arrive pendant la lecture des règles
-      if (!panneau.isConnected || jourDe(panneau) !== JOUR || panneau.querySelector(".bt-sapin")) return;
-      const z = mk("section", "bt-sapin"); z.dataset.jour = JOUR; z.setAttribute("aria-label", "Blind test au xylophone du " + JOUR + " décembre");
+      if (!panneau.isConnected || jourDe(panneau) !== j || panneau.querySelector(".bt-sapin")) return;
+      const z = mk("section", "bt-sapin"); z.dataset.jour = j; z.dataset.seance = seance; z.setAttribute("aria-label", "Blind test au xylophone du " + j + " décembre");
       panneau.appendChild(z); zone = z; confirme = false; choisi = null; dernier = null; note = ""; geste = false; envoi = false;
       recoit(r.j.blind);
       peindre();
@@ -429,7 +461,7 @@ html.bt-plein-on,html.bt-plein-on body{overflow:hidden}
     const panneau = document.getElementById("avPanel"); if (!panneau) return false;
     const voir = () => {
       if (zone && !zone.isConnected) quitter();
-      if (jourDe(panneau) === JOUR && !panneau.querySelector(".bt-sapin")) poser(panneau);
+      if (SEANCES[jourDe(panneau)] && !panneau.querySelector(".bt-sapin")) poser(panneau);
     };
     new MutationObserver(voir).observe(panneau, { childList: true });
     voir();

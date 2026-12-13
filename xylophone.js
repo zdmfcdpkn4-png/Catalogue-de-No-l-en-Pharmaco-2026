@@ -14,12 +14,13 @@
                    au-dessus), confettis et arpège si ok, scène éteinte et deux notes graves sinon. Simple affichage :
                    le titre et le verdict viennent de l'appelant (du serveur), ce fichier ne connaît aucun air.
      window.PharmacoXylophone.meeple(couleur, bord, coiffe)   dessin SVG d'un meeple de bois (chaîne).
-     window.PharmacoXylophone.bilan(element, { score, max, airs, chiffres, phrase, logo, onSuite })
+     window.PharmacoXylophone.bilan(element, { score, max, airs, haut, chiffres, phrase, logo, onSuite })
                    affiche le tableau de fin, sur le modèle du tableau final des jeux d'adresse : le score au cœur
                    de la fleur du logo de l'unité, une pastille par air, des chiffres et une phrase. Rend { fermer() }.
                      score, max   points gagnés et points possibles (le score se compte de 0 à sa valeur) ;
                      airs         facultatif : points de chaque air, dans l'ordre, par exemple [2, 1, 0, 2] ; une
                                   pastille pleine, à demi ou vide par air selon sa part du meilleur palier ;
+                     haut         facultatif : points d'une pastille pleine (sinon le meilleur air de la série) ;
                      chiffres     facultatif : quatre couples [valeur, libellé] au plus, comme pour les jeux ;
                      phrase       facultatif : une ligne de commentaire ;
                      logo         adresse de l'image du logo ("img/logo-p-verre.png" par défaut) ;
@@ -684,7 +685,7 @@ background:radial-gradient(circle at 33% 27%,#fff6ea 0 9%,#ffb48a 15%,#e8562a 46
     rond.append(nb); if (max) rond.append(mk("small", "", "/" + max)); logo.append(img, rond); d.append(logo);
     const airs = Array.isArray(opt.airs) ? opt.airs.slice(0, 40).map(Number).filter(Number.isFinite) : [];
     if (airs.length) {
-      const haut = Math.max.apply(null, airs.concat(1)), ul = mk("ul", "xy-fin-airs"); ul.setAttribute("aria-hidden", "true");
+      const haut = Number(opt.haut) > 0 ? Number(opt.haut) : Math.max.apply(null, airs.concat(1)), ul = mk("ul", "xy-fin-airs"); ul.setAttribute("aria-hidden", "true");
       airs.forEach((p, i) => { const li = mk("li", p >= haut ? "plein" : p > 0 ? "demi" : ""); li.style.setProperty("--i", i); ul.append(li); });
       d.append(ul);
     }
