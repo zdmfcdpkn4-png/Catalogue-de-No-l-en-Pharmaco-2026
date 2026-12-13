@@ -105,7 +105,11 @@ const dateDe = n => new Date(JOUR1 + (n - 1) * 864e5).toISOString().slice(0, 10)
 // Dernier jour d'ouverture d'une porte : J+DELAI, et jamais avant le lundi 7 décembre (demande du pharmacien, 3 décembre :
 // portes et casse-tête ouverts jusqu'au lundi 7 au moins ; seule la porte 1 en est allongée). Les bancs écrits pour J+2 l'annulent.
 let FIN_MIN = 7;
-const finDe = n => Math.max(n + DELAI, FIN_MIN);
+// Journées du 24 et du 25 (demande du pharmacien, 13 décembre) : leurs portes, leurs blind tests et le casse-tête du 25 restent
+// ouverts jusqu'au lundi 4 janvier 2027 au soir (jour 35) ; classement final et remise des prix le 5 janvier. Les bancs réglés
+// par handler.delai l'annulent ; handler.finPorte(table) la règle.
+let FIN_PORTE = { 24: 35, 25: 35 };
+const finDe = n => FIN_PORTE[n] || Math.max(n + DELAI, FIN_MIN);
 const etatDe = (n, jour) => (jour < n ? 'avenir' : jour <= finDe(n) ? 'ouverte' : 'close');
 // Prolongation (demande du pharmacien, 6 décembre) : après son premier classement à J+DELAI, un jeu d'adresse (finale comprise)
 // reste jouable en tentatives classées jusqu'au 30 décembre au soir, comme le dépôt d'un casse-tête ; les points des jeux, donnés
@@ -519,6 +523,9 @@ function acquise(c, u) {
 // ces points en plus de `pts`.
 const etatEnq = (c, jour) => (Number.isInteger(c.fin) ? (jour < c.n ? 'avenir' : jour > c.fin ? 'close' : 'ouverte') : etatJ2(c.n, jour));
 const finEnq = c => (Number.isInteger(c.fin) ? c.fin : c.n + DELAI_ENQ);
+// Dernier jour de dépôt des énigmes du dernier jour (l'accusation) : le dénouement et le film de clôture sortent le lendemain.
+// Leur champ `fin` le repousse (demande du pharmacien, 13 décembre : accusation déposable jusqu'au 30, dénouement le 31).
+const finDenouement = E => { const d = Math.max(...E.enigmes.map(c => c.n)); return Math.max(...E.enigmes.filter(c => c.n === d).map(finEnq)); };
 // Les brigades qui touchent la prime d'une énigme close : celles qui l'ont acquise le plus tôt.
 function primees(c, S, jour) {
   if (!c.prime || etatEnq(c, jour) !== 'close') return [];
@@ -582,9 +589,8 @@ function vueEnquete(E, joueurs, cle, jour, tout) {
   }
   const P = pointsEnq(E, S, jour);
   if (s) o.points = P[eq];
-  // Le dénouement : quand toutes les énigmes du dernier jour sont closes.
-  const fin = Math.max(...E.enigmes.map(c => c.n));
-  if (E.denouement && (tout || etatJ2(fin, jour) === 'close')) o.denouement = E.denouement;
+  // Le dénouement : quand toutes les énigmes du dernier jour sont closes (finDenouement).
+  if (E.denouement && (tout || jour > finDenouement(E))) o.denouement = E.denouement;
   if (!E.solo) o.classement = P.map((points, b) => ({ b, points })); // en solo, les points des autres se lisent au classement individuel
   return o;
 }
@@ -880,7 +886,7 @@ function etat(B, joueurs, cle, jour, maintenant) {
     if (e === 'ouverte' && cle && !retenue) { const v = verrou(B, j, q.n, jour); if (v) return Object.assign(vue(q, e, j && j.r[q.n], false, maintenant, undefined, undefined, ch), v); }
     const o = vue(q, e, j && j.r[q.n], false, maintenant, j && (q.type === 'jeu' || q.type === 'duo') && e === 'close' ? rangsPorte(q, joueurs)[cle] : undefined, pro, ch);
     // `jusqu` : dernier jour des tentatives classées d'un jeu d'adresse ; une porte prolongée n'a plus de verrou (l'ordre l'ignore).
-    if (FIN_JEUX && (q.type === 'jeu' || q.type === 'duo') && e !== 'avenir' && jour <= FIN_JEUX) o.jusqu = dateDe(FIN_JEUX);
+    if (FIN_JEUX && (q.type === 'jeu' || q.type === 'duo') && e !== 'avenir' && jour <= FIN_JEUX && finDe(q.n) < FIN_JEUX) o.jusqu = dateDe(FIN_JEUX);
     if (pro && cle) Object.assign(o, verrou(B, j, q.n, jour));
     if (retenue && !pro) o.verrou = 'retenue'; // close pour de bon : plus de lancement, points à l'heure de la libération
     return o;
@@ -1206,7 +1212,7 @@ async function handler(req, res) {
     // Film de clôture : rien avant le dénouement (toutes les énigmes du dernier jour closes). `tete` : seulement s'il existe.
     if (b.action === 'film') {
       const E = B.enquete;
-      if (!E || etatJ2(Math.max(...E.enigmes.map(c => c.n)), jour) !== 'close') return res.status(403).json({ error: 'scellee' });
+      if (!E || jour <= finDenouement(E)) return res.status(403).json({ error: 'scellee' });
       const f = await lireFilm();
       if (!f) return res.status(404).json({ error: 'film' });
       return res.status(200).json(b.tete ? { film: true, octets: f.length } : { film: f.toString('base64'), type: 'video/mp4' });
@@ -1434,7 +1440,8 @@ async function handler(req, res) {
 }
 handler.maintenant = () => new Date(); // remplaçable par le banc d'essai
 handler.bareme = n => { if (Number.isInteger(n) && n >= 1) BAREME = n; return BAREME; }; // les bancs écrits pour 10 points par porte le règlent ainsi
-handler.delai = n => { if (Number.isInteger(n) && n >= 0) { DELAI = n; FIN_MIN = 0; FIN_JEUX = 0; RETENUE = null; } return DELAI; }; // les bancs écrits pour J+2 le règlent ainsi (sans prolongation)
+handler.delai = n => { if (Number.isInteger(n) && n >= 0) { DELAI = n; FIN_MIN = 0; FIN_JEUX = 0; RETENUE = null; FIN_PORTE = {}; } return DELAI; };
+handler.finPorte = t => { if (t && typeof t === 'object') FIN_PORTE = t; return FIN_PORTE; }; // clôtures propres à certaines portes ({ porte: dernier jour }) // les bancs écrits pour J+2 le règlent ainsi (sans prolongation)
 handler.tentatives = (t, l) => { if (Number.isInteger(t) && t >= 0) TENT = t; if (Number.isInteger(l) && l >= 0) NB_LIBRES = l; return [TENT, NB_LIBRES]; }; // les bancs écrits pour deux tentatives et deux essais libres le règlent ainsi
 handler.finJeux = n => { if (Number.isInteger(n) && n >= 0) FIN_JEUX = n; return FIN_JEUX; }; // dernier jour des jeux d'adresse et des casse-tête ; 0 : pas de prolongation
 handler.retenue = r => { RETENUE = r && Number.isInteger(r.jour) && Number.isInteger(r.heure) ? { jour: r.jour, heure: r.heure } : null; return RETENUE; }; // pour les bancs
