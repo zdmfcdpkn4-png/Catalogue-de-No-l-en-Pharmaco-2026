@@ -188,8 +188,9 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
         + (V ? '<p class="rp-s rp-vo"><b>Vos voix manquent à l\'appel.</b></p><ul class="rp-l rp-vl">'
           + (V.brig.length ? '<li><b>Brigade</b><a class="rp-c p" href="#pharmacogames" data-rpv="1">Ma brigade</a><em>à voter : ' + h(V.brig.join(", ")) + (V.fin ? " · jusqu'au " + h(V.fin) + " au soir" : "") + "</em></li>" : "")
           + (V.hype ? '<li><b>Hype</b><a class="rp-c p" href="#vote">Vote de la Hype</a><em>vos jeux préférés du catalogue</em></li>' : "") + "</ul>" : "")
-        // Casse-tête pas encore fait (ou série à poursuivre) : la goutte du jour est rappelée, même déjà ouverte (demande du pharmacien, 12 décembre).
-        + (C.length ? '<p class="rp-s rp-ca"><b>Casse-tête à résoudre dans le sapin.</b></p><ul class="rp-l rp-cl">' + C.map(c => "<li><b>Le " + c + (c === 1 ? "er" : "") + '</b><a class="rp-c g" href="#sapin" data-rp=\'#avTree [data-d="' + c + '"]\'>' + GOUTTE + "Goutte " + c + "</a><em>casse-tête « Meurtre sous la hotte », en fin de goutte</em></li>").join("") + "</ul>" : "")
+        // Casse-tête pas encore fait (ou série à poursuivre) : une seule ligne vers le sapin, sans détail par goutte, les pastilles
+        // du sapin (goutte-tickets.js) montrant lesquelles (demandes du pharmacien, 12 puis 13 décembre).
+        + (C.length ? '<p class="rp-s rp-ca"><b>Casse-tête à résoudre dans le sapin.</b></p><ul class="rp-l rp-cl"><li><a class="rp-c g" href="#sapin" data-rp="#avTree">' + GOUTTE + "Au sapin</a><em>suivez les loupes rouges</em></li></ul>" : "")
         + (!n ? "" : '<p class="rp-s">Posologie : <b>la goutte du sapin d\'abord</b>, <b>la porte ensuite</b>' + (oublis.length ? ", en commençant par la plus ancienne" : "") + ". " + (n > 1 ? "Il vous en reste " + n + "." : "") + "</p>"
         // La plus urgente d'abord (la plus ancienne, qui ferme la première) ; les suivantes se déplient (demande du pharmacien, 6 décembre).
         + '<ul class="rp-l">' + ligne(L[0]) + "</ul>"

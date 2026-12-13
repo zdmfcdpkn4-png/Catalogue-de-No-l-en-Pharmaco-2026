@@ -57,8 +57,8 @@ const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { co
   };
   // Portes 2 à 4 jamais lancées : la ligne du casse-tête s'ajoute aux portes.
   let v = await voir('tel-portes', devices['iPhone 13']);
-  ok(v.o && v.o.cl.length === 1 && /Le 1er/.test(v.o.cl[0]) && /Goutte 1/.test(v.o.cl[0]) && v.o.portes === 3 && v.o.poso, 'portes en attente : la goutte du casse-tête du 1er est rappelée en plus des trois portes');
-  ok(v.o && v.o.lien[0] === '#sapin #avTree [data-d="1"]', 'l\'étiquette mène à la goutte du 1er dans le sapin');
+  ok(v.o && v.o.cl.length === 1 && /Au sapin/.test(v.o.cl[0]) && /loupes rouges/.test(v.o.cl[0]) && v.o.portes === 3 && v.o.poso, 'portes en attente : la goutte du casse-tête du 1er est rappelée en plus des trois portes');
+  ok(v.o && v.o.lien[0] === '#sapin #avTree', 'l\'étiquette mène au sapin, sans détail par goutte');
   ok(!v.errs.length && v.large, 'téléphone : ni erreur ni débordement ' + v.errs.join(' ; '));
   for (const n of [2, 3, 4]) { await post({ code: C, prenom: 'Camille', action: 'sapin', jours: [n] }); await post({ code: C, prenom: 'Camille', n, action: 'ouvrir' }); }
   for (const [nom, dev] of [['tel-seul', devices['iPhone 13']], ['ordi-seul', { viewport: { width: 1280, height: 900 } }]]) {
