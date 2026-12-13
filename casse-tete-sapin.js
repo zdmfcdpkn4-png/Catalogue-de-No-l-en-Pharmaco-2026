@@ -27,7 +27,7 @@
     15: { type: "ticket", marque: ".ap-tk", essai: "grelot", serie: ["carte", "lanterne", "boussole"], suffixe: "-j15" },
     20: { type: "ticket", marque: ".ap-tk", essai: "bonnet", serie: ["boule", "cadeau", "epices"], suffixe: "-j20" },
     // 25 décembre (demande du pharmacien, 13 décembre) : quatre grilles de série, barème 5, 2, 2, 3 (12 au plus).
-    25: { type: "voeux", marque: ".ap-vx", essai: "noel25", serie: ["ruban25", "etoile25", "lutin25", "hotte25"], suffixe: "-j25", points: [5, 2, 2, 3] }
+    25: { type: "voeux", marque: ".ap-vx", essai: "noel25", serie: ["lait25", "biscuits25", "carotte25", "hotte25"], suffixe: "-j25", points: [5, 2, 2, 3] }
   }, BAREME = [5, 2, 2];
   const pointsDe = S => { const o = {}; S.serie.forEach((id, i) => (o[id] = (S.points || BAREME)[i])); return o; };
   const CLE = "pharmaco-casse-tete-sapin-2026", CLE_ENIGME = "pharmacotechnie-enigme-2026";

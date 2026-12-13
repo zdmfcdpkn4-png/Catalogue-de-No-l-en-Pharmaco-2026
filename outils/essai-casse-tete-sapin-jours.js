@@ -127,7 +127,8 @@ const grille = id => CT.GRILLES.find(g => g.id === id);
     ok(!erreurs.length, 'aucune erreur JavaScript' + (erreurs.length ? ' : ' + erreurs.join(' | ') : ''));
     await ctx.close();
   };
-  for (const jour of (process.env.JOURS || '6,11,15,20,25').split(',').map(Number)) for (const profil of ['identifie', 'groupe', 'muet']) for (const l of [390, 1280]) await essai(jour, profil, l);
+  // Le 25 s'ajoutera à la liste par défaut quand ses grilles seront livrées (JOURS=25 pour l'essayer).
+  for (const jour of (process.env.JOURS || '6,11,15,20').split(',').map(Number)) for (const profil of ['identifie', 'groupe', 'muet']) for (const l of [390, 1280]) await essai(jour, profil, l);
   await nav.close(); serveur.close();
   console.log(echecs ? echecs + ' échec(s)' : 'Tout est bon. Captures : ' + dossier);
   process.exit(echecs ? 1 : 0);
