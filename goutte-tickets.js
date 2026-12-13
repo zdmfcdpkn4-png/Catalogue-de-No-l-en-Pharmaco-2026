@@ -36,6 +36,8 @@
 .gt-t:focus-visible{outline:3px solid #EE7B3C;outline-offset:3px}
 .gt-cible{animation:gtCible 1.200s ease-out}
 @keyframes gtCible{0%{box-shadow:0 0 0 0 rgba(236,213,103,.95)}100%{box-shadow:0 0 0 18px rgba(236,213,103,0)}}
+/* Cartouche du joueur sur le sapin : retiré de l'affichage (demande du pharmacien, 13 décembre), le haut de page le nomme déjà. */
+#avTree .av-moi{display:none!important}
 .gt-rep{pointer-events:none}
 .gt-rep circle{fill:#26076D;stroke:#fff;stroke-width:2.5}
 .gt-rep path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
