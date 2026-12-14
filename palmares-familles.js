@@ -23,7 +23,7 @@
   const FAM = [
     { k: "g", n: "Général", c: "#ECD567", f: "general" },
     { k: "q", n: "Questions", c: "#E5B4D9", f: "questions", det: "cases de cinq questions et questions des portes à deux épreuves" },
-    { k: "c", n: "Casse-tête", c: "#7FC8F2", f: "casse-tete", det: "grilles justes, séance par séance" },
+    { k: "c", n: "Pharmadoku", c: "#7FC8F2", f: "casse-tete", det: "grilles justes, séance par séance" },
     { k: "b", n: "Blind test", c: "#F49AC1", f: "blind-test", det: "par air reconnu, 3, 2 ou 1 point selon la vitesse, total ramené au plafond de la séance" },
     { k: "j", n: "Jeux d'adresse", c: "#EC7739", f: "adresse", det: "rang, meilleur score brut, tentatives" },
     { k: "e", n: "Enquête", c: "#8E72E0", f: "enquete", det: "points de l'enquête de la brigade, 40 au plus" }

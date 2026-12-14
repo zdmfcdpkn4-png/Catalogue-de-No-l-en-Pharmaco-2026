@@ -89,13 +89,13 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
     const dlg = await p.evaluate(() => { const f = document.querySelector('.pf-fen'), r = f.getBoundingClientRect(); return { role: f.getAttribute('role'), modal: f.getAttribute('aria-modal'), focus: document.activeElement && document.activeElement.className, html: document.documentElement.classList.contains('pf-on'), r: [r.left, r.top, r.right, r.bottom].map(Math.round), w: innerWidth, h: innerHeight }; });
     t(dlg.role === 'dialog' && dlg.modal === 'true' && dlg.focus === 'pf-x' && dlg.html && dlg.r[0] >= 0 && dlg.r[1] >= 0 && dlg.r[2] <= dlg.w && dlg.r[3] <= dlg.h, nom + ' : fenêtre modale dans l\'écran, focus sur « Fermer » (' + JSON.stringify(dlg) + ')');
     t(!(await p.$('.pl-famb.neuf')) && !(await p.$('.pl-famb em')), nom + ' : « nouveau » retiré à la première ouverture');
-    t((await txts(p, '.pf-fams button')).join('|') === "Général|Questions|Casse-tête|Blind test|Jeux d'adresse|Enquête" && (await p.$$('.pf-fams img[src^="img/palmares/famille-"]')).length === 6, nom + ' : six familles avec leur jeton');
+    t((await txts(p, '.pf-fams button')).join('|') === "Général|Questions|Pharmadoku|Blind test|Jeux d'adresse|Enquête" && (await p.$$('.pf-fams img[src^="img/palmares/famille-"]')).length === 6, nom + ' : six familles avec leur jeton');
     // Général.
     const G = await txts(p, '.pf-ln .pf-nom b'), GV = await txts(p, '.pf-ln .pf-v');
     t(G.join() === 'Pipette,Dr Flacon,Capsule,Sirop,Gélule,Bécher' && GV.join() === '70 pts,68 pts,61 pts,16 pts,2 pts,0 pt', nom + ' : général des joueurs (' + G + ' / ' + GV + ')');
     t(/6 épreuves parues, plus l'enquête/.test(await txt(p, '.pf-tete small')) && await p.$('.pf-prov') && await p.evaluate(() => document.querySelector('.pf-ln.moi .pf-nom b').textContent === 'Pipette'), nom + ' : en-tête du général, mention provisoire, ma ligne surlignée');
     let o = await ouvrirLigne(p, 'Pipette');
-    t(o.ouvert && o.aria === 'true' && o.vu === 'visible' && /Questions\s*12 pts/.test(o.txt) && /Casse-tête\s*14 pts/.test(o.txt) && /Blind test\s*10 pts/.test(o.txt) && /Jeux d'adresse\s*31 pts/.test(o.txt) && /Enquête\s*3 pts/.test(o.txt), nom + ' : relevé général de Pipette (« ' + o.txt + ' »)');
+    t(o.ouvert && o.aria === 'true' && o.vu === 'visible' && /Questions\s*12 pts/.test(o.txt) && /Pharmadoku\s*14 pts/.test(o.txt) && /Blind test\s*10 pts/.test(o.txt) && /Jeux d'adresse\s*31 pts/.test(o.txt) && /Enquête\s*3 pts/.test(o.txt), nom + ' : relevé général de Pipette (« ' + o.txt + ' »)');
     // Jeux d'adresse.
     await famille(p, 'j');
     t(/2 épreuves parues · 40 pts au plus/.test(await txt(p, '.pf-tete small')), nom + ' : en-tête des jeux d\'adresse (' + await txt(p, '.pf-tete small') + ')');
