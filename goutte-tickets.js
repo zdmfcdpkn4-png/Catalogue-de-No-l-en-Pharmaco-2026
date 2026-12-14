@@ -104,7 +104,7 @@
   // porte un casse-tête (jours de SEANCES dans casse-tete-sapin.js, à garder accordés) : rouge battante « à résoudre » (jour
   // dans le champ « casse » de l'état), verte cochée « fini », violette à loupe sans état (pas de joueur, serveur muet, dépôts
   // clos après le 30). Légende sous le sapin. Les pastilles sont reposées à chaque réécriture du sapin.
-  const CT = [1, 6, 11, 15, 20], FIN_CT = 30;
+  const CT = [1, 6, 11, 15, 20, 25], FIN_CT = n => n === 25 ? 35 : 30; // le 25 reste ouvert jusqu'au 4 janvier (jour 35)
   const LOUPE = '<path d="M-1.500 -1.500m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0M1.600 1.600L5.500 5.500"/>', COCHE = '<path d="M-5 0.500L-1.500 4L5 -3.500"/>';
   const pastille = (e, x, y) => '<g class="gt-rep ' + e + '" data-e="' + e + '" transform="translate(' + x + " " + y + ') scale(1.25)">' + (e === "af" ? '<circle class="h" r="11"/>' : "") + '<circle r="11"/>' + (e === "ok" ? COCHE : LOUPE) + "</g>";
   const LIB = { af: "Pharmadoku à résoudre", ok: "Pharmadoku fini", "": "Goutte avec Pharmadoku" };
@@ -114,8 +114,8 @@
     const etats = new Set();
     CT.forEach(n => {
       const g = t.querySelector('.dp[data-d="' + n + '"]'), lift = g && g.querySelector(".lift"), r = lift && lift.querySelector("rect");
-      if (!r || g.classList.contains("lock")) return;
-      const e = casse && jourS && jourS <= FIN_CT ? (casse.includes(n) ? "af" : "ok") : "";
+      if (!r || g.classList.contains("lock") || (typeof avNow === "function" && avNow() < n)) return; // la goutte du 25 ne porte pas la classe « lock » : la date du sapin tranche
+      const e = casse && jourS && jourS <= FIN_CT(n) ? (casse.includes(n) ? "af" : "ok") : "";
       etats.add(e);
       const vieux = lift.querySelector(".gt-rep");
       if (vieux && vieux.dataset.e === e) return;

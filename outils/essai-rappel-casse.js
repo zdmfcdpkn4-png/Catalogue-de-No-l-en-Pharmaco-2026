@@ -86,7 +86,8 @@ const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { co
   v = await voir('tel-apres', devices['iPhone 13']);
   ok(!v.o || !v.o.info, 'le 17 : plus d\'avis');
   le('2026-12-31T10:00:00+01:00');
-  ok(JSON.stringify(await etat('Sacha')) === '[]', 'serveur : le 31, dépôts clos, plus rien');
+  const e31 = JSON.stringify(await etat('Sacha')); le('2027-01-05T10:00:00+01:00');
+  ok(e31 === '[25]' && JSON.stringify(await etat('Sacha')) === '[]', 'serveur : le 31, seule la séance du 25 reste (ouverte jusqu\'au 4 janvier) ; le 5 janvier, plus rien (' + e31 + ')');
   console.log(res.filter(Boolean).length + ' sur ' + res.length);
   await br.close(); server.close(); process.exit(res.every(Boolean) ? 0 : 1);
 })();

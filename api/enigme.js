@@ -310,6 +310,7 @@ const CASSE = {
   boule: { n: 20, pts: 5 }, cadeau: { n: 20, pts: 2, apres: 'boule' }, epices: { n: 20, pts: 2, apres: 'cadeau' }, // séance du 20 décembre
   bascule: { n: 6, pts: 5 }, musique: { n: 6, pts: 2, apres: 'bascule' }, marionnette: { n: 6, pts: 2, apres: 'musique' }, // séance du 6 décembre (demande du 1er décembre)
   carte: { n: 15, pts: 5 }, lanterne: { n: 15, pts: 2, apres: 'carte' }, boussole: { n: 15, pts: 2, apres: 'lanterne' }, // séance du 15 décembre (demande du 1er décembre)
+  lait25: { n: 25, pts: 5 }, biscuits25: { n: 25, pts: 2, apres: 'lait25' }, carotte25: { n: 25, pts: 2, apres: 'biscuits25' }, hotte25: { n: 25, pts: 3, apres: 'carotte25' }, // séance du 25 décembre, quatre grilles, 12 points (demande du 13 décembre)
 };
 let noyauCasse = null;
 const casseTete = () => noyauCasse || (noyauCasse = require('../casse-tete.js'));
