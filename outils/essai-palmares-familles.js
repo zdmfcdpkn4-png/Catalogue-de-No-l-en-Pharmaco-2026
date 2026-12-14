@@ -167,8 +167,9 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
     const ctx = await b.newContext({ viewport: vp, deviceScaleFactor: nom === 'anime-ordi' ? 1 : 2 }); await sansCer(ctx);
     const p = await ctx.newPage(); p.on('pageerror', e => err.push(nom + ' ' + e.message));
     await p.goto(base + '/?ouverture=non&rappel=non'); await p.evaluate(() => localStorage.setItem('pharmacotechnie-enigme-2026', JSON.stringify({ code: 'equipe', prenom: 'Pipette' })));
-    await p.goto(base + '/?ouverture=non&rappel=non#vote'); await entrer(p); await p.waitForSelector('.pl-famb');
+    await p.goto(base + '/?ouverture=non&rappel=non#vote'); await p.reload(); await entrer(p); await p.waitForSelector('.pl-famb'); // rechargement : le joueur mémorisé est relu
     await p.click('.pl-famb'); await p.waitForSelector('.pf.on .pf-ln'); await famille(p, 'j');
+    t(await p.evaluate(() => [...document.querySelectorAll('.pf-vous')].length) === 2, nom + ' : ma ligne sur chaque carte');
     if (nom !== 'etroit') t(await p.evaluate(() => document.getAnimations().filter(a => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('.pf')).length) > 5, nom + ' : animations de la fenêtre');
     await p.waitForTimeout(1600);
     if (nom === 'anime-ordi') {
