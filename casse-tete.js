@@ -493,6 +493,24 @@
       id: "carotte25", niveauNom: "Tentative 8 x 8", niveau: 3, n: 8,
       titre: "La carotte du renne croquée",
       recit: "La carotte laissée pour le renne a été croquée. Qui était seul avec elle ?",
+      pieces: { L: "Salon", C: "Couloir", M: "Salle à manger", K: "Cuisine", E: "Chambre des enfants", V: "Véranda", G: "Grenier" },
+      plan: ["LLLCCMMM", "LLLCCMMM", "LLLCCMMM", "LLLCCKKK", "EEECCKKK", "EEECCVVV", "GGGCCVVV", "GGGCCVVV"],
+      meubles: ["N..T..B.", ".S.....P", "......H.", "P....E..", ".Q...X..", "X......E", "...Y...T", ".R..H..Y"],
+      persos: [
+        { id: "bougie", nom: "Mlle Bougie", role: "suspect", indice: "« J'étais à côté d'une chaise. »", regles: [{ t: "voisin", p: "bougie", m: "H" }] },
+        { id: "marron", nom: "M. Marron", role: "suspect", indice: "« J'étais plus au nord que {bougie} et juste à côté de {chocolat} en diagonale. »", regles: [{ t: "nord", p: "marron", q: "bougie" }, { t: "diag", p: "marron", q: "chocolat" }] },
+        { id: "chocolat", nom: "Dr Chocolat", role: "suspect", indice: "« J'étais dans le salon. »", regles: [{ t: "piece", p: "chocolat", v: "L" }] },
+        { id: "houx", nom: "M. Houx", role: "suspect", indice: "« J'étais à côté des cartons de cadeaux. »", regles: [{ t: "voisin", p: "houx", m: "X" }] },
+        { id: "papillote", nom: "Mme Papillote", role: "suspect", indice: "« J'étais sur la première ligne. »", regles: [{ t: "ligne", p: "papillote", v: 0 }] },
+        { id: "nougat", nom: "M. Nougat", role: "suspect", indice: "« J'étais juste à côté de la carotte du renne, en diagonale. »", regles: [{ t: "diag", p: "nougat", q: "carotte25" }] },
+        { id: "couronne", nom: "Mme Couronne", role: "suspect", indice: "« J'étais plus à l'est que la carotte du renne. »", regles: [{ t: "est", p: "couronne", q: "carotte25" }] },
+        { id: "carotte25", nom: "La carotte du renne", role: "victime", indice: "Retrouvée plus au sud que {nougat} et dans la salle à manger.", regles: [{ t: "sud", p: "carotte25", q: "nougat" }, { t: "piece", p: "carotte25", v: "M" }] }
+      ]
+    },
+    {
+      id: "hotte25", niveauNom: "Tentative 8 x 8 experte", niveau: 3, n: 8,
+      titre: "La hotte vidée",
+      recit: "La hotte du père Noël a été retrouvée vide, la veille de la tournée. Qui était seul avec elle ?",
       pieces: { M: "Salle à manger", L: "Salon", C: "Couloir", K: "Cuisine", E: "Chambre des enfants", V: "Véranda", G: "Grenier" },
       plan: ["MMMMMLLL", "MMMMMLLL", "CCCCCLLL", "KKKCCCCC", "KKKCEEEE", "VVVCEEEE", "VVVCGGGG", "VVVCGGGG"],
       meubles: ["T...B..N", ".H.....S", "........", "B.......", ".....P..", "Y......R", ".......X", ".X..H..."],
@@ -501,10 +519,10 @@
         { id: "marron", nom: "M. Marron", role: "suspect", indice: "« Je n'étais pas dans la chambre des enfants, et j'étais sur la dernière ligne. »", regles: [{ t: "pasPiece", p: "marron", v: "E" }, { t: "ligne", p: "marron", v: -1 }] },
         { id: "chocolat", nom: "Dr Chocolat", role: "suspect", indice: "« J'étais dans le salon. »", regles: [{ t: "piece", p: "chocolat", v: "L" }] },
         { id: "houx", nom: "M. Houx", role: "suspect", indice: "« J'étais juste à côté de {bougie} en diagonale et dans la chambre des enfants. »", regles: [{ t: "diag", p: "houx", q: "bougie" }, { t: "piece", p: "houx", v: "E" }] },
-        { id: "papillote", nom: "Mme Papillote", role: "suspect", indice: "« J'étais à côté d'une chaise, mais pas dans la même pièce que la carotte du renne. »", regles: [{ t: "voisin", p: "papillote", m: "H" }, { t: "pasMeme", p: "papillote", q: "carotte25" }] },
+        { id: "papillote", nom: "Mme Papillote", role: "suspect", indice: "« J'étais à côté d'une chaise, mais pas dans la même pièce que la hotte du père Noël. »", regles: [{ t: "voisin", p: "papillote", m: "H" }, { t: "pasMeme", p: "papillote", q: "hotte25" }] },
         { id: "nougat", nom: "M. Nougat", role: "suspect", indice: "« J'étais plus au sud que {chocolat} et plus au nord que {papillote}. »", regles: [{ t: "sud", p: "nougat", q: "chocolat" }, { t: "nord", p: "nougat", q: "papillote" }] },
         { id: "couronne", nom: "Mme Couronne", role: "suspect", indice: "« J'étais plus à l'ouest que {marron}. »", regles: [{ t: "ouest", p: "couronne", q: "marron" }] },
-        { id: "carotte25", nom: "La carotte du renne", role: "victime", indice: "Retrouvée à côté du traîneau.", regles: [{ t: "voisin", p: "carotte25", m: "Y" }] }
+        { id: "hotte25", nom: "La hotte du père Noël", role: "victime", indice: "Retrouvée à côté du traîneau.", regles: [{ t: "voisin", p: "hotte25", m: "Y" }] }
       ]
     }
   ];

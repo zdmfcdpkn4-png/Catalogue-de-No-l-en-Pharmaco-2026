@@ -1,5 +1,5 @@
 // Banc d'essai des séances du 6, du 11, du 15, du 20 et du 25 décembre (casse-tete-sapin.js), sur la vraie page index.html.
-//   node outils/essai-casse-tete-sapin-jours.js [dossier des captures]      (JOURS=11 pour un seul jour)
+//   node outils/essai-casse-tete-sapin-jours.js [dossier des captures]      (JOURS=11 pour un seul jour ; par défaut 6, 11, 15, 20 et 25)
 // Serveur local de fichiers, API simulée (faux participants, aucun vrai nom), horloge fixée au jour de la goutte à 10 h.
 // Pour chaque jour (6, 11, 15 et 20), trois profils : joueur identifié, joueur du groupe restreint, serveur muet ;
 // à 390 et 1280 px. Contrôles : le ticket du jour reste en tête, le casse-tête se glisse après le booster sans le gêner
@@ -127,8 +127,7 @@ const grille = id => CT.GRILLES.find(g => g.id === id);
     ok(!erreurs.length, 'aucune erreur JavaScript' + (erreurs.length ? ' : ' + erreurs.join(' | ') : ''));
     await ctx.close();
   };
-  // Le 25 s'ajoutera à la liste par défaut quand ses grilles seront livrées (JOURS=25 pour l'essayer).
-  for (const jour of (process.env.JOURS || '6,11,15,20').split(',').map(Number)) for (const profil of ['identifie', 'groupe', 'muet']) for (const l of [390, 1280]) await essai(jour, profil, l);
+  for (const jour of (process.env.JOURS || '6,11,15,20,25').split(',').map(Number)) for (const profil of ['identifie', 'groupe', 'muet']) for (const l of [390, 1280]) await essai(jour, profil, l);
   await nav.close(); serveur.close();
   console.log(echecs ? echecs + ' échec(s)' : 'Tout est bon. Captures : ' + dossier);
   process.exit(echecs ? 1 : 0);
