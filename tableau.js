@@ -25,7 +25,7 @@
   const ajoute = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
   // Jours continus du premier au dernier (jours sans activité compris), pour une échelle du temps fidèle.
   const suite = (L, vide) => { if (!L.length) return []; const M = Object.fromEntries(L.map(x => [x.d, x])), out = []; for (let d = L[0].d; d <= L[L.length - 1].d; d = ajoute(d, 1)) out.push(M[d] || Object.assign({ d }, vide)); return out; };
-  const TYPES = { jeu: "Jeu", duo: "Finale", quiz: "5 questions", question: "Question" };
+  const TYPES = { jeu: "Jeu", duo: "Finale", mixte: "5 questions et un jeu", quiz: "5 questions", question: "Question" };
   // Modules : couleur attachée au module (jamais au rang), palette validée pour les daltonismes (contrôle dataviz, fond blanc).
   const MODULES = [
     ["catalogue", "Catalogue", "#5B3CC4"], ["sapin", "Sapin", "#0E9F87"], ["pharmacogames", "Pharmacogames", "#E8702A"],

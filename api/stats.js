@@ -61,12 +61,14 @@ function instants(j) {
     ajoute(r);
     (r.e || []).forEach(ajoute);
     (r.q || []).forEach(ajoute);
-    (r.g || []).forEach(g => g && (g.e || []).forEach(ajoute));
+    (r.g || []).forEach(g => g && (g.e || []).concat(g.q || []).forEach(ajoute));
   }
   for (const x of Object.values(j.x || {})) ajoute(x);
   return T;
 }
-const typeDe = r => (!r ? '' : r.e ? 'jeu' : r.g ? 'duo' : r.q ? 'quiz' : 'question');
+// Porte double : la finale du 25 (deux jeux) ou une porte mixte (cinq questions puis un jeu ; demande du 14 décembre : elle était
+// libellée « Finale » et ses questions n'étaient pas comptées). Toute porte double autre que la 25 est mixte, même jouée jeu d'abord.
+const typeDe = (r, n) => (!r ? '' : r.e ? 'jeu' : r.g ? (Number(n) === 25 && !r.g.some(g => g && g.q) ? 'duo' : 'mixte') : r.q ? 'quiz' : 'question');
 const meilleure = E => { const S = (E || []).map(a => a && a.s).filter(Number.isFinite); return S.length ? Math.max(...S) : null; };
 const duree = x => (x && Number.isFinite(x.d) && Number.isFinite(x.t) && x.t >= x.d ? Math.round((x.t - x.d) / 100) / 10 : null);
 
@@ -78,10 +80,10 @@ function fiche(cle, j, cx) {
   for (const t of instants(j)) { const k = jourDe(t) + '|' + heureDe(t); ah[k] = (ah[k] || 0) + 1; }
   for (const [n, r] of Object.entries(j.r || {})) {
     if (!r || typeof r !== 'object') continue;
-    const type = typeDe(r), D = [r.d, ...(r.e || []).map(a => a && a.d), ...(r.q || []).map(a => a && a.d), ...(r.g || []).flatMap(g => (g && g.e || []).map(a => a && a.d))].filter(Number.isFinite);
-    const notes = type === 'jeu' ? [meilleure(r.e)] : type === 'duo' ? (r.g || []).map(g => g && meilleure(g.e)) : [];
+    const type = typeDe(r, n), D = [r.d, ...(r.e || []).map(a => a && a.d), ...(r.q || []).map(a => a && a.d), ...(r.g || []).flatMap(g => (g ? (g.e || []).concat(g.q || []) : []).map(a => a && a.d))].filter(Number.isFinite);
+    const notes = type === 'jeu' ? [meilleure(r.e)] : type === 'duo' || type === 'mixte' ? (r.g || []).map(g => g && g.e && meilleure(g.e)) : [];
     const N = notes.filter(Number.isFinite);
-    const durees = type === 'question' ? [duree(r)] : type === 'quiz' ? (r.q || []).map(duree) : [];
+    const durees = type === 'question' ? [duree(r)] : type === 'quiz' ? (r.q || []).map(duree) : type === 'mixte' ? (r.g || []).flatMap(g => (g && g.q || []).map(duree)) : [];
     portes[n] = [D.length ? Math.min(...D) : null, type, N.length ? Math.round(10 * N.reduce((a, x) => a + x, 0) / N.length) / 10 : null, durees.filter(Number.isFinite)];
   }
   return {
