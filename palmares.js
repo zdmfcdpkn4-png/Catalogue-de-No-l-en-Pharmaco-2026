@@ -50,6 +50,8 @@
 @keyframes plHalo{50%{box-shadow:3px 3px 0 var(--shadow),0 0 0 6px rgba(236,213,103,.35)}}
 @media(prefers-reduced-motion:reduce){.pl-nav .pl-famb.neuf{animation:none}}
 .pl-nav .pl-revoir,.pl-nav .pl-prixb{display:flex;align-items:center;gap:8px;padding:6px 16px 6px 8px;border:2.5px solid var(--line);border-radius:999px;background:#ECD567;color:#26076D;font:800 1rem var(--display);cursor:pointer;box-shadow:3px 3px 0 var(--shadow)}
+@media(max-width:560px){.pl-nav .pl-revoir,.pl-nav .pl-famb{gap:5px;padding:5px 10px 5px 5px;font-size:clamp(.72rem,3.35vw,.95rem);white-space:nowrap}.pl-nav .pl-revoir .vt-med{width:24px}.pl-nav .pl-famb img{width:24px;height:24px}}
+@media(max-width:430px){.pl-nav{gap:8px}.pl-nav a{padding:5px 11px 5px 6px;font-size:.94rem}}
 /* Cérémonie : scène de gala (projecteurs, reflet au sol), podium en volume repris de vote.js, entrées et médailles animées. */
 .pl-cer{position:relative;isolation:isolate;overflow:hidden;margin:18px 0 0;padding:16px 10px 14px;border:3px solid #08001F;border-radius:22px;color:#FFF6DC;background:radial-gradient(55% 45% at 50% -5%,rgba(255,228,150,.42),rgba(255,228,150,0) 72%),radial-gradient(70% 34% at 50% 104%,rgba(246,200,60,.32),rgba(246,200,60,0) 72%),linear-gradient(180deg,#3B169C 0,#1B0758 58%,#0D0232 100%);box-shadow:6px 6px 0 #08001F;transition:opacity .45s}
 .pl-cer.fin{opacity:0}
