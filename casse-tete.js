@@ -438,6 +438,74 @@
         { id: "harfang", nom: "Mme Harfang", role: "suspect", indice: "« J'étais à côté de l'étagère. »", regles: [{ t: "voisin", p: "harfang", m: "E" }] },
         { id: "boussole", nom: "La boussole", role: "victime", indice: "Retrouvée à côté d'un traîneau.", regles: [{ t: "voisin", p: "boussole", m: "Y" }] }
       ]
+    },
+    // Séance du 25 décembre (demande du pharmacien, 13 décembre) : la hotte du père Noël, quatre grilles de série (barème 5, 2, 2, 3).
+    {
+      id: "noel25", niveauNom: "Essai", niveau: 2, n: 6,
+      titre: "La lettre décachetée",
+      recit: "La lettre au père Noël a été décachetée avant minuit. Qui était seul avec elle ?",
+      pieces: { L: "Salon", K: "Cuisine", C: "Couloir", M: "Salle à manger", E: "Chambre des enfants" },
+      plan: ["LLLLKK", "LLLLKK", "CCLLKK", "MMCCCC", "MMCEEE", "MMCEEE"],
+      meubles: ["N...B.", "..P...", ".....H", "T.....", "..S..R", "...H.."],
+      persos: [
+        { id: "bougie", nom: "Mlle Bougie", role: "suspect", indice: "« J'étais plus au sud que {chocolat}. »", regles: [{ t: "sud", p: "bougie", q: "chocolat" }] },
+        { id: "marron", nom: "M. Marron", role: "suspect", indice: "« J'étais plus à l'est que {bougie}. »", regles: [{ t: "est", p: "marron", q: "bougie" }] },
+        { id: "chocolat", nom: "Dr Chocolat", role: "suspect", indice: "« J'étais juste à côté de {papillote}, en diagonale. »", regles: [{ t: "diag", p: "chocolat", q: "papillote" }] },
+        { id: "houx", nom: "M. Houx", role: "suspect", indice: "« J'étais dans le couloir. »", regles: [{ t: "piece", p: "houx", v: "C" }] },
+        { id: "papillote", nom: "Mme Papillote", role: "suspect", indice: "« J'étais juste à côté de la lettre au père Noël, en diagonale. »", regles: [{ t: "diag", p: "papillote", q: "noel25" }] },
+        { id: "noel25", nom: "La lettre au père Noël", role: "victime", indice: "Retrouvée à côté du tapis.", regles: [{ t: "voisin", p: "noel25", m: "R" }] }
+      ]
+    },
+    {
+      id: "lait25", niveauNom: "Tentative 6 x 6", niveau: 2, n: 6,
+      titre: "Le verre de lait bu",
+      recit: "Le verre de lait laissé au père Noël a été bu avant son passage. Qui était seul avec lui ?",
+      pieces: { A: "Entrée", L: "Salon", C: "Couloir", M: "Salle à manger", E: "Chambre des enfants" },
+      plan: ["AALLLL", "AALLLL", "CCCCLL", "MMMCLL", "MMMCEE", "MMMCEE"],
+      meubles: [".X.S..", "....P.", "......", "T.....", "..H..R", "B...X."],
+      persos: [
+        { id: "bougie", nom: "Mlle Bougie", role: "suspect", indice: "« J'étais sur la première ligne. »", regles: [{ t: "ligne", p: "bougie", v: 0 }] },
+        { id: "marron", nom: "M. Marron", role: "suspect", indice: "« J'étais plus à l'ouest que {bougie}. »", regles: [{ t: "ouest", p: "marron", q: "bougie" }] },
+        { id: "chocolat", nom: "Dr Chocolat", role: "suspect", indice: "« J'étais juste à côté de {papillote}, en diagonale. »", regles: [{ t: "diag", p: "chocolat", q: "papillote" }] },
+        { id: "houx", nom: "M. Houx", role: "suspect", indice: "« J'étais à côté du buffet. »", regles: [{ t: "voisin", p: "houx", m: "B" }] },
+        { id: "papillote", nom: "Mme Papillote", role: "suspect", indice: "« J'étais dans la chambre des enfants. »", regles: [{ t: "piece", p: "papillote", v: "E" }] },
+        { id: "lait25", nom: "Le verre de lait", role: "victime", indice: "Retrouvé à côté de la table.", regles: [{ t: "voisin", p: "lait25", m: "T" }] }
+      ]
+    },
+    {
+      id: "biscuits25", niveauNom: "Tentative 7 x 7", niveau: 2, n: 7,
+      titre: "L'assiette de biscuits vidée",
+      recit: "L'assiette de biscuits du père Noël a été vidée. Qui était seul avec elle ?",
+      pieces: { L: "Salon", C: "Couloir", M: "Salle à manger", K: "Cuisine", E: "Chambre des enfants", V: "Véranda", G: "Grenier" },
+      plan: ["LLLLCMM", "LLLLCMM", "LLLLCMM", "CCCCCCC", "KKKCEEE", "KKKCEEE", "VVVCGGG"],
+      meubles: ["N..S..T", ".P.....", "......B", ".......", "B......", "..H..R.", "Y.....X"],
+      persos: [
+        { id: "bougie", nom: "Mlle Bougie", role: "suspect", indice: "« J'étais plus au sud que {chocolat} et à côté du traîneau. »", regles: [{ t: "sud", p: "bougie", q: "chocolat" }, { t: "voisin", p: "bougie", m: "Y" }] },
+        { id: "marron", nom: "M. Marron", role: "suspect", indice: "« J'étais à côté des cartons de cadeaux et dans le grenier. »", regles: [{ t: "voisin", p: "marron", m: "X" }, { t: "piece", p: "marron", v: "G" }] },
+        { id: "chocolat", nom: "Dr Chocolat", role: "suspect", indice: "« J'étais dans la même pièce que {bougie} et juste à côté de {bougie} en diagonale. »", regles: [{ t: "meme", p: "chocolat", q: "bougie" }, { t: "diag", p: "chocolat", q: "bougie" }] },
+        { id: "houx", nom: "M. Houx", role: "suspect", indice: "« J'étais dans le salon, sans personne d'autre. »", regles: [{ t: "seul", p: "houx" }, { t: "piece", p: "houx", v: "L" }] },
+        { id: "papillote", nom: "Mme Papillote", role: "suspect", indice: "« Je n'étais pas dans la même pièce que {nougat}, et j'étais plus à l'est que {houx}. »", regles: [{ t: "pasMeme", p: "papillote", q: "nougat" }, { t: "est", p: "papillote", q: "houx" }] },
+        { id: "nougat", nom: "M. Nougat", role: "suspect", indice: "« J'étais sur la première ligne. »", regles: [{ t: "ligne", p: "nougat", v: 0 }] },
+        { id: "biscuits25", nom: "L'assiette de biscuits", role: "victime", indice: "Retrouvée plus à l'est que {houx} et hors de la pièce de {bougie}.", regles: [{ t: "est", p: "biscuits25", q: "houx" }, { t: "pasMeme", p: "biscuits25", q: "bougie" }] }
+      ]
+    },
+    {
+      id: "carotte25", niveauNom: "Tentative 8 x 8", niveau: 3, n: 8,
+      titre: "La carotte du renne croquée",
+      recit: "La carotte laissée pour le renne a été croquée. Qui était seul avec elle ?",
+      pieces: { M: "Salle à manger", L: "Salon", C: "Couloir", K: "Cuisine", E: "Chambre des enfants", V: "Véranda", G: "Grenier" },
+      plan: ["MMMMMLLL", "MMMMMLLL", "CCCCCLLL", "KKKCCCCC", "KKKCEEEE", "VVVCEEEE", "VVVCGGGG", "VVVCGGGG"],
+      meubles: ["T...B..N", ".H.....S", "........", "B.......", ".....P..", "Y......R", ".......X", ".X..H..."],
+      persos: [
+        { id: "bougie", nom: "Mlle Bougie", role: "suspect", indice: "« J'étais dans la dernière colonne et dans la même pièce que {papillote}. »", regles: [{ t: "colonne", p: "bougie", v: -1 }, { t: "meme", p: "bougie", q: "papillote" }] },
+        { id: "marron", nom: "M. Marron", role: "suspect", indice: "« Je n'étais pas dans la chambre des enfants, et j'étais sur la dernière ligne. »", regles: [{ t: "pasPiece", p: "marron", v: "E" }, { t: "ligne", p: "marron", v: -1 }] },
+        { id: "chocolat", nom: "Dr Chocolat", role: "suspect", indice: "« J'étais dans le salon. »", regles: [{ t: "piece", p: "chocolat", v: "L" }] },
+        { id: "houx", nom: "M. Houx", role: "suspect", indice: "« J'étais juste à côté de {bougie} en diagonale et dans la chambre des enfants. »", regles: [{ t: "diag", p: "houx", q: "bougie" }, { t: "piece", p: "houx", v: "E" }] },
+        { id: "papillote", nom: "Mme Papillote", role: "suspect", indice: "« J'étais à côté d'une chaise, mais pas dans la même pièce que la carotte du renne. »", regles: [{ t: "voisin", p: "papillote", m: "H" }, { t: "pasMeme", p: "papillote", q: "carotte25" }] },
+        { id: "nougat", nom: "M. Nougat", role: "suspect", indice: "« J'étais plus au sud que {chocolat} et plus au nord que {papillote}. »", regles: [{ t: "sud", p: "nougat", q: "chocolat" }, { t: "nord", p: "nougat", q: "papillote" }] },
+        { id: "couronne", nom: "Mme Couronne", role: "suspect", indice: "« J'étais plus à l'ouest que {marron}. »", regles: [{ t: "ouest", p: "couronne", q: "marron" }] },
+        { id: "carotte25", nom: "La carotte du renne", role: "victime", indice: "Retrouvée à côté du traîneau.", regles: [{ t: "voisin", p: "carotte25", m: "Y" }] }
+      ]
     }
   ];
   // Chaîne (décision du 30 novembre) : tentative 6 x 6 obligatoire d'abord, puis 7 x 7 et 8 x 8, chacune ouverte dès que la précédente est déposée (depuis le 13 décembre, même fausse).
