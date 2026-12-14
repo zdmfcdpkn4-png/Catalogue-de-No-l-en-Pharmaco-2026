@@ -67,6 +67,8 @@
 
   const st = document.createElement("style");
   st.textContent = `
+/* Garde-fou de largeur (14 décembre) : rien de ce qui sortirait à droite de la page ne doit élargir la zone visible, sinon Safari sur iPhone dézoome toute la page. */
+html{overflow-x:hidden}body{overflow-x:clip}
 .hero .avgo{display:none!important}
 .pm{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px 10px;max-width:740px;margin:24px 0 0}
 .pm a{display:grid;justify-items:center;align-content:start;gap:7px;min-width:0;text-align:center;color:var(--on-bg);text-decoration:none;-webkit-tap-highlight-color:transparent}
