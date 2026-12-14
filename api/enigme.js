@@ -855,7 +855,7 @@ function vueDuo(o, q, etat, r, clos, rg, maintenant, pro, ch) {
   if (mixte) o.mixte = true;
   const notes = i => (!g[i] ? {} : estQuiz(q.jeux[i]) ? { scellees: (g[i].q || []).filter(a => a && a.v !== undefined).length }
     : { scores: g[i].e.map(a => (a.s === undefined ? null : a.s)), meilleur: meilleure(g[i]) });
-  const court = (c, i) => Object.assign(estQuiz(c) ? { type: 'quiz', titre: c.titre, nb: c.questions.length } : { type: 'jeu', titre: c.titre }, notes(i));
+  const court = (c, i) => Object.assign(estQuiz(c) ? { type: 'quiz', titre: c.titre, nb: c.questions.length } : { type: 'jeu', titre: c.titre, jeu: c.jeu, duree: c.duree }, notes(i)); // jeu et durée : la page relance un jeu fini hors classement (14 décembre)
   if (clos) {
     Object.assign(o, { type: 'duo', titre: q.titre, ill: q.ill, nb });
     o.jeux = q.jeux.map((c, i) => {

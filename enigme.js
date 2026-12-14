@@ -1245,7 +1245,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
         : nb ? '<span class="s ec">' + (qz ? nb + " sur " + (x.nb || 5) + " répondues" : nb + " sur " + x.essais + (nb > 1 ? " jouées" : " jouée")) + "</span>" : '<span class="s af">À faire</span>';
       return '<div class="eg-epr ' + (qz ? "q" : "j") + (i === ici ? " ici" : "") + (x.fini ? " fait" : "") + '"><span class="i" aria-hidden="true">' + (qz ? ICO_Q : ICO_J) + "</span><b>" + (qz ? "Cinq questions" : fr(x.titre)) + "</b><small>"
         + (qz ? "Au chrono, une seule tentative" : "Jeu d'adresse, " + pl(x.essais, "tentative", "tentatives")) + "</small>" + etat
-        + (i === ici ? '<span class="v">Affichée ci-dessous</span>' : x.fini ? "" : '<button type="button" data-epr="' + i + '">Choisir cette épreuve</button>') + "</div>";
+        + (i === ici ? '<span class="v">Affichée ci-dessous</span>' : x.fini ? (x.jeu && !relecture ? '<button type="button" data-try="' + i + '">Rejouer hors classement</button>' : "") : '<button type="button" data-epr="' + i + '">Choisir cette épreuve</button>') + "</div>";
     }).join("") + "</div></div>";
   };
   async function choisirEpreuve(i) {
@@ -1305,6 +1305,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
       } else if (p.type === "duo") {
         // Finale à deux jeux : tout joué (notes scellées), ou close ou en relecture (chaque jeu, sa règle et son résultat).
         if (p.fini) html += '<div class="eg-ill">' + p.ill + "</div>" + p.jeux.map(sceauEtape).join("")
+          + p.jeux.map((c, i) => (c.jeu ? '<button class="go" type="button" data-try="' + i + '" style="margin-top:8px">Rejouer hors classement : ' + fr(c.titre) + "</button> " : "")).join("")
           + '<p class="eg-d">Vos points seront libérés à la clôture de la porte : rendez-vous le ' + jour(dt(p.ferme, 1)) + "." + (p.jusqu ? " Ceux des jeux pourront encore bouger jusqu'au " + jour(dt(p.jusqu)) + " : les retardataires jouent jusqu'au bout." : "") + "</p>";
         else html += (relecture ? "" : '<p class="eg-pts' + (p.pts ? "" : " zero") + '">' + (p.pts !== undefined ? "Total de la " + (p.n === 25 ? "finale" : "porte") + " : +" + pl(p.pts, "point", "points") + " sur " + 10 * p.nb * ((E && E.bareme) || 1) + (prolo(p) ? ", provisoire" : "") : classable(p) ? "Pas encore jouée : 0 point pour l'instant" : "Porte manquée : 0 point") + "</p>")
           + p.jeux.map((c, i) => c.type === "quiz" ? sousCase(p, c, i) : sousJeu(p, c, i)).join("");
@@ -1542,15 +1543,17 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
   async function lancerJeu(reel, i) {
     const P0 = E.portes[choix - 1];
     if (P0 && P0.type === "duo" && i === undefined) i = (P0.cours || 1) - 1; // porte double prolongée : le jeu encore jouable
-    const P = P0, p = P && P.type === "duo" ? P.jeux[i] : P;
-    if (!p || (P.type !== "jeu" && P.type !== "duo") || !p.jeu || enJeu || occupe) return;
+    // Jeu fini d'une porte double encore ouverte (ticket « Rejouer hors classement », 14 décembre) : il se rejoue hors classement.
+    const ep = !reel && i !== undefined && P0 && P0.type !== "duo" && P0.epreuves && P0.epreuves[i] && P0.epreuves[i].fini ? P0.epreuves[i] : null;
+    const P = P0, p = ep || (P && P.type === "duo" ? P.jeux[i] : P);
+    if (!p || (!ep && P.type !== "jeu" && P.type !== "duo") || !p.jeu || enJeu || occupe) return;
     if (reel && !fiche()) return identifier(); // première porte : on s'identifie d'abord, aucune tentative n'est décomptée
     zikEveil();
     occupe = true;
     try { await chargerJeux(); } catch (e) { occupe = false; return dire("#egMsg", "Le jeu ne s'est pas chargé. Vérifiez la connexion et réessayez : aucune tentative n'a été décomptée.", "err"); }
     let jeton = "";
     // Essai libre (décompté par le serveur) : tentatives classées encore à lancer, porte ouverte ou prolongée ; sinon partie hors classement.
-    const libre = !reel && !relecture && (P.etat === "ouverte" || classable(P)) && tentatives(p) < p.essais && (P.type !== "duo" || P.cours === i + 1);
+    const libre = !ep && !reel && !relecture && (P.etat === "ouverte" || classable(P)) && tentatives(p) < p.essais && (P.type !== "duo" || P.cours === i + 1);
     if (reel) {
       let r;
       try { r = await call({ code: mem.code, prenom: mem.prenom, n: P.n, action: "ouvrir" }); } catch (e) { r = { status: 0, j: {} }; }
@@ -1573,7 +1576,12 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
       E = r.j;
     }
     occupe = false;
-    const zone = q(P.type === "duo" ? "#egJeu" + i : "#egJeu");
+    let zone = ep ? null : q(P.type === "duo" ? "#egJeu" + i : "#egJeu");
+    if (!zone) { // jeu sans zone affichée (ticket ou porte double finie) : une zone posée sous les tickets ou sous le bouton
+      const b = q('[data-try="' + i + '"]'), ancre = q(".eg-eprs") || b;
+      if (!ancre) { occupe = false; return; }
+      ancre.insertAdjacentHTML("afterend", '<div class="eg-ill" id="egJeuR"></div>'); zone = q("#egJeuR");
+    }
     (P.type === "duo" ? [q('[data-try="' + i + '"]'), q("#egPlay"), q("#egTry")] : [q("#egPlay"), q("#egTry")]).forEach(b => { if (b) b.hidden = true; });
     const entrainement = libre;
     zone.classList.add("jeu");
