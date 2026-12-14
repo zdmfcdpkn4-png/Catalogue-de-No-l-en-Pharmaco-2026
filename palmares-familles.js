@@ -2,7 +2,7 @@
    Chargée à la demande par palmares.js au premier toucher du bouton « Détail par famille », sans rien changer au palmarès :
    PharmacoFamilles.ouvrir({ lire, av, emb, nomB, brigade, retour }). Lecture seule : `lire()` rend l'état de /api/enigme lu
    avec `detail: true` (contrat arrêté avec l'orchestration : `epreuves`, `ev`, `pqq`, `pct`, `pbt` par joueur, `fam` par brigade).
-   Six familles : Général, Questions, Casse-tête, Blind test, Jeux d'adresse, Enquête. Par famille : les épreuves parues en
+   Six familles : Général, Questions, Pharmadoku (casse-tête du sapin), Blind test, Jeux d'adresse, Enquête. Par famille : les épreuves parues en
    carrousel, de la plus récente à la plus ancienne (podium, ligne du joueur identifié), puis le classement des joueurs ou des
    brigades ; chaque ligne s'ouvre sur son relevé (épreuve par épreuve pour un joueur, apport de chaque membre pour une brigade).
    Blind test : paliers de vitesse pour les deux séances (décision du pharmacien, 13 décembre). Une épreuve encore rejouable est

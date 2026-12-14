@@ -14,10 +14,10 @@ const TITRES = ['Les Sans Bulle', 'Flux Laminaire', 'Les Scellés'];
 const P = [['Pipette', 0], ['Dr Flacon', 1], ['Capsule', 2], ['Sirop', 0], ['Gélule', 1], ['Bécher', 2]];
 const EP = [
   { id: 'p1', f: 'j', titre: 'Bowling des flacons', jeu: 'bowling', porte: 1, jour: 1, max: 20, statut: 'provisoire', clos: '2026-12-30' },
-  { id: 'c1', f: 'c', titre: 'Casse-tête du 1er', porte: null, jour: 1, max: 9, statut: 'close', clos: '2026-12-06' },
+  { id: 'c1', f: 'c', titre: 'Pharmadoku du 1er', porte: null, jour: 1, max: 9, statut: 'close', clos: '2026-12-06' },
   { id: 'p2', f: 'q', titre: 'Case de questions', porte: 2, jour: 2, max: 20, statut: 'close', clos: '2026-12-07' },
   { id: 'p3', f: 'j', titre: 'La hotte en folie', jeu: 'tir', porte: 3, jour: 3, max: 20, statut: 'close', clos: '2026-12-08' },
-  { id: 'c6', f: 'c', titre: 'Casse-tête du 6', porte: null, jour: 6, max: 9, statut: 'provisoire', clos: '2026-12-30' },
+  { id: 'c6', f: 'c', titre: 'Pharmadoku du 6', porte: null, jour: 6, max: 9, statut: 'provisoire', clos: '2026-12-30' },
   { id: 'b24', f: 'b', titre: 'Blind test du 24', porte: null, jour: 24, max: 20, statut: 'provisoire', clos: '2026-12-29' }
 ];
 const EV = {
@@ -110,12 +110,12 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
     await famille(p, 'q');
     const Q = await p.evaluate(() => { const c = document.querySelector('.pf-ep'); return { s1: c.querySelector('.pf-m.s1 small').textContent, s2: c.querySelector('.pf-m.s2 small').textContent, s3: !!c.querySelector('.pf-m.s3'), vous: c.querySelector('.pf-vous').textContent }; });
     t(Q.s1 === 'Dr Flacon' && Q.s2 === '2 ex aequo' && !Q.s3 && Q.vous === 'Vous : 3/5 justes · 12 pts · 2e', nom + ' : questions, ex aequo sur la 2e marche, pas de 3e, ma ligne (' + JSON.stringify(Q) + ')');
-    // Casse-tête.
+    // Pharmadoku (casse-tête).
     await famille(p, 'c');
     const K = await p.evaluate(() => [...document.querySelectorAll('.pf-ep')].map(c => ({ t: c.querySelector('h4').textContent.replace(/\s+/g, ' ').trim(), m: [...c.querySelectorAll('.pf-m')].map(m => m.className.replace('pf-m ', '') + ':' + m.querySelector('small').textContent), bar: [...c.querySelectorAll('.pf-barres span')].map(s => s.textContent), vous: c.querySelector('.pf-vous').textContent })));
-    t(K.length === 2 && /Casse-tête du 6\s*provisoire/.test(K[0].t) && K[0].m.join() === 's1:3 ex aequo' && K[1].m.join() === 's2:Pipette,s1:Dr Flacon' && K[1].bar.join() === 'Grille 12/3,Grille 21/2,Grille 31/1' && /^Vous : 1 grille juste sur 3 ✓ juste✗ fausse– pas déposée · 5 pts · 2e$/.test(K[1].vous), nom + ' : casse-tête, ex aequo, grilles, ma ligne (' + JSON.stringify(K) + ')');
+    t(K.length === 2 && /Pharmadoku du 6\s*provisoire/.test(K[0].t) && K[0].m.join() === 's1:3 ex aequo' && K[1].m.join() === 's2:Pipette,s1:Dr Flacon' && K[1].bar.join() === 'Grille 12/3,Grille 21/2,Grille 31/1' && /^Vous : 1 grille juste sur 3 ✓ juste✗ fausse– pas déposée · 5 pts · 2e$/.test(K[1].vous), nom + ' : casse-tête, ex aequo, grilles, ma ligne (' + JSON.stringify(K) + ')');
     o = await ouvrirLigne(p, 'Sirop');
-    t(/Casse-tête du 1er\s*✗ fausse– pas déposée– pas déposée\s*0/.test(o.txt) && /Casse-tête du 6 \*\s*pas joué/.test(o.txt), nom + ' : relevé de casse-tête de Sirop (« ' + o.txt + ' »)');
+    t(/Pharmadoku du 1er\s*✗ fausse– pas déposée– pas déposée\s*0/.test(o.txt) && /Pharmadoku du 6 \*\s*pas joué/.test(o.txt), nom + ' : relevé de casse-tête de Sirop (« ' + o.txt + ' »)');
     // Blind test : paliers pour le 24 aussi (décision du pharmacien, 13 décembre).
     await famille(p, 'b');
     const B = await p.evaluate(() => { const c = document.querySelector('.pf-ep'); return { bar: [...c.querySelectorAll('.pf-barres span')].map(s => s.textContent), vous: c.querySelector('.pf-vous').textContent, s1: c.querySelector('.pf-m.s1 small').textContent }; });
