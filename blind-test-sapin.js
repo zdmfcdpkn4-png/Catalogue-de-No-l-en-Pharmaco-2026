@@ -163,7 +163,7 @@
 @keyframes bt-ouv-g{to{transform:translateX(-94%) skewX(-2deg)}}@keyframes bt-ouv-d{to{transform:translateX(94%) skewX(2deg)}}
 /* Plein écran, de l'ouverture du rideau au verdict : le bloc devient la salle de spectacle. */
 html.bt-plein-on,html.bt-plein-on body{overflow:hidden}
-.bt-sapin.bt-plein{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;margin:0;border:0;overflow:hidden;padding:max(12px,env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));background:radial-gradient(130% 60% at 50% 0,#3a1a8c,#16043f 55%,#07011c);color:#FFFBF2;animation:bt-plein-in .4s cubic-bezier(.2,.8,.3,1)}
+.bt-sapin.bt-plein{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;margin:0;border:0;overflow:hidden;padding:max(12px,env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));background:radial-gradient(130% 60% at 50% 0,#3a1a8c,#16043f 55%,#07011c);box-shadow:0 -50vmax 0 50vmax #3a1a8c,0 50vmax 0 50vmax #07011c;color:#FFFBF2;animation:bt-plein-in .4s cubic-bezier(.2,.8,.3,1)}
 @keyframes bt-plein-in{from{transform:scale(.88);opacity:0}}
 .bt-plein .bt-h{display:none}
 .bt-plein .bt-tete{margin:0;color:#cfc6ee;flex:none}.bt-plein .bt-tete b{color:#ECD567}
