@@ -746,7 +746,7 @@
 .ct h2{margin:0;font:800 1.5rem/1.1 var(--display,inherit);color:var(--ct-o);letter-spacing:-.01em;word-spacing:normal;text-transform:none;text-shadow:none;-webkit-text-stroke:0;background:none;paint-order:normal}
 .ct-tete{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 .ct-plein-b{min-height:44px;padding:6px 14px;border:2.5px solid var(--ct-l);border-radius:999px;background:#26076D;color:#ECD567;font:800 .9rem var(--display,inherit);cursor:pointer;box-shadow:3px 3px 0 #EC7739}
-.ct.ct-plein{position:fixed;inset:0;z-index:2147483000;margin:0;overflow:auto;-webkit-overflow-scrolling:touch;background:#FFFBF2;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.ct.ct-plein{position:fixed;inset:0;z-index:2147483000;margin:0;overflow:auto;-webkit-overflow-scrolling:touch;background:#FFFBF2;box-shadow:0 0 0 100vmax #FFFBF2;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 .ct.ct-plein .ct-carte{border:0;border-radius:0;box-shadow:none;min-height:100%;padding:10px 8px 16px}
 .ct.ct-plein .ct-recit,.ct.ct-plein .ct-regles,.ct.ct-plein .ct-cases{display:none}
 .ct.ct-plein .ct-leg{margin:4px 0 2px}
