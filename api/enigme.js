@@ -940,7 +940,7 @@ function detailFamilles(B, joueurs, jour) {
   for (const n of Object.keys(S).map(Number)) {
     if (etatDe(n, jour) !== 'close') continue;
     const ids = S[n], pro = tardif(n, jour);
-    epreuves.push({ id: 'c' + n, f: 'c', titre: 'Casse-tête du ' + n + (n === 1 ? 'er' : ''), porte: null, jour: n, max: ids.reduce((t, id) => t + CASSE[id].pts, 0), statut: pro ? 'provisoire' : 'close', clos: dateDe(pro ? FIN_JEUX : finDe(n)) });
+    epreuves.push({ id: 'c' + n, f: 'c', titre: 'Pharmadoku du ' + n + (n === 1 ? 'er' : ''), porte: null, jour: n, max: ids.reduce((t, id) => t + CASSE[id].pts, 0), statut: pro ? 'provisoire' : 'close', clos: dateDe(pro ? FIN_JEUX : finDe(n)) });
     for (const cle of cles) {
       const j = joueurs[cle], g = ids.map(id => (j.ct && j.ct[id] ? (justeCasse(id, j) ? 1 : 0) : null));
       if (g.every(x => x === null)) continue;

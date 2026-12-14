@@ -63,7 +63,7 @@ const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { co
   for (const n of [2, 3, 4]) { await post({ code: C, prenom: 'Camille', action: 'sapin', jours: [n] }); await post({ code: C, prenom: 'Camille', n, action: 'ouvrir' }); }
   for (const [nom, dev] of [['tel-seul', devices['iPhone 13']], ['ordi-seul', { viewport: { width: 1280, height: 900 } }]]) {
     v = await voir(nom, dev);
-    ok(v.o && v.o.cl.length === 1 && !v.o.portes && !v.o.poso && /casse-tête|hotte/i.test(v.o.t) && v.o.tamp === 'Rappelde prise', nom + ' : toutes les portes lancées, le rouleau sort pour le seul casse-tête (' + (v.o ? v.o.t : 'absent') + ')');
+    ok(v.o && v.o.cl.length === 1 && !v.o.portes && !v.o.poso && /pharmadoku|hotte/i.test(v.o.t) && v.o.tamp === 'Rappelde prise', nom + ' : toutes les portes lancées, le rouleau sort pour le seul casse-tête (' + (v.o ? v.o.t : 'absent') + ')');
     ok(!v.errs.length && v.large, nom + ' : ni erreur ni débordement ' + v.errs.join(' ; '));
   }
   // La série : une première grille juste ouvre la suivante (toujours à faire) ; une grille fausse arrête la série (plus rien à rappeler).

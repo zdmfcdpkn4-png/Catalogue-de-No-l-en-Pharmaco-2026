@@ -36,6 +36,8 @@
 .gt-t:focus-visible{outline:3px solid #EE7B3C;outline-offset:3px}
 .gt-cible{animation:gtCible 1.200s ease-out}
 @keyframes gtCible{0%{box-shadow:0 0 0 0 rgba(236,213,103,.95)}100%{box-shadow:0 0 0 18px rgba(236,213,103,0)}}
+/* Cartouche du joueur sur le sapin : retiré de l'affichage (demande du pharmacien, 13 décembre), le haut de page le nomme déjà. */
+#avTree .av-moi{display:none!important}
 .gt-rep{pointer-events:none}
 .gt-rep circle{fill:#26076D;stroke:#fff;stroke-width:2.5}
 .gt-rep path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
@@ -84,7 +86,7 @@
     const sous = tete.querySelector(".ap-m"), quoi = ((sous ? sous.textContent : "").split("·")[0] || "").trim();
     const L = [{ k: "s", t: "La surprise du jour", d: quoi || "Dose du jour", e: ["ok", "Ouverte"], fait: true }];
     if (bo) { let ferme = Boolean(bo.querySelector("[data-bo]")); if (!ferme) boNoter(d); else if (boVus().includes(d)) ferme = false; L.push({ k: "b", t: "Booster de l'enquête", d: "Les cartes du jour", e: ferme ? ["af", "À ouvrir"] : ["ok", "Ouvert"], fait: !ferme }); }
-    if (ct) { const reste = casse ? casse.includes(d) : null; L.push({ k: "c", t: "Meurtre sous la hotte", d: "Casse-tête, trois grilles", e: reste === null ? null : reste ? ["af", "À résoudre"] : ["ok", "Série finie"], fait: reste === false }); }
+    if (ct) { const reste = casse ? casse.includes(d) : null; L.push({ k: "c", t: "Meurtre sous la hotte", d: "Pharmadoku, trois grilles", e: reste === null ? null : reste ? ["af", "À résoudre"] : ["ok", "Série finie"], fait: reste === false }); }
     if (bt) L.push({ k: "x", t: "Blind test au xylophone", d: "Dix airs à reconnaître", e: null, fait: false });
     if (L.length < 2) { if (vieux) vieux.remove(); signe = ""; return; }
     const s = d + "|" + L.map(x => x.k + (x.e ? x.e[1] : "") + x.d).join("|");
@@ -105,7 +107,7 @@
   const CT = [1, 6, 11, 15, 20], FIN_CT = 30;
   const LOUPE = '<path d="M-1.500 -1.500m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0M1.600 1.600L5.500 5.500"/>', COCHE = '<path d="M-5 0.500L-1.500 4L5 -3.500"/>';
   const pastille = (e, x, y) => '<g class="gt-rep ' + e + '" data-e="' + e + '" transform="translate(' + x + " " + y + ') scale(1.25)">' + (e === "af" ? '<circle class="h" r="11"/>' : "") + '<circle r="11"/>' + (e === "ok" ? COCHE : LOUPE) + "</g>";
-  const LIB = { af: "Casse-tête à résoudre", ok: "Casse-tête fini", "": "Goutte avec casse-tête" };
+  const LIB = { af: "Pharmadoku à résoudre", ok: "Pharmadoku fini", "": "Goutte avec Pharmadoku" };
   function reperer() {
     const t = document.getElementById("avTree");
     if (!t || !t.offsetParent) return; // sapin masqué : rien à poser, aucune lecture du serveur
@@ -119,7 +121,7 @@
       if (vieux && vieux.dataset.e === e) return;
       if (vieux) vieux.remove();
       lift.insertAdjacentHTML("beforeend", pastille(e, Number(r.getAttribute("x")) + 46, Number(r.getAttribute("y")) + 16));
-      const a = (g.getAttribute("aria-label") || "").replace(/ · casse-tête.*$/i, ""); g.setAttribute("aria-label", a + " · " + LIB[e].toLowerCase());
+      const a = (g.getAttribute("aria-label") || "").replace(/ · (?:pharmadoku|goutte avec pharmadoku).*$/i, ""); g.setAttribute("aria-label", a + " · " + LIB[e].toLowerCase());
     });
     let leg = t.parentNode.querySelector(":scope > .gt-leg");
     if (!etats.size) { if (leg) leg.remove(); return; }

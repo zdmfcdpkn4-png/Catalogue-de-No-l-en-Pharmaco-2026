@@ -137,7 +137,7 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
   const NEUF = 8; let neuf = false;
   // Avis datés (jour du serveur) : chacun sort le rouleau pour tout joueur identifié, même sans rien d'autre à rappeler.
   const INFO = [
-    { de: 13, a: 16, t: "Casse-tête du sapin", x: "Une grille fausse ne bloque plus les suivantes.", acc: "les casse-tête du sapin sont rouverts !", b: ["Série rouverte !", "Au sapin !", "Même après une erreur !"], tp: "Avis de<br>modification" }
+    { de: 13, a: 16, t: "Pharmadoku du sapin", x: "Une grille fausse ne bloque plus les suivantes.", acc: "les Pharmadoku du sapin sont rouverts !", b: ["Série rouverte !", "Au sapin !", "Même après une erreur !"], tp: "Avis de<br>modification" }
   ]; let info = null;
   let suite = false; // les portes suivantes sont dépliées
   let hypeMem = { qui: "", t: 0, manque: false };
@@ -170,7 +170,7 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
       signe = sig;
       // Accroche tirée au sort parmi celles qui collent à la situation du joueur, la même toute la journée.
       const de = [...(pseudo + new Date().getDate())].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-      const T = io ? [pseudo + ", " + info.acc] : ca ? [pseudo + ", un casse-tête vous attend dans le sapin !", "Meurtre sous la hotte : l'enquête piétine sans " + pseudo + ".", pseudo + ", une goutte cache encore un casse-tête."] : !n ? [pseudo + ", votre voix manque à l'appel !", "Bulletin en attente de libération : à vous, " + pseudo + ".", pseudo + ", le jury sous hotte attend votre voix."] : oublis.length
+      const T = io ? [pseudo + ", " + info.acc] : ca ? [pseudo + ", un Pharmadoku vous attend dans le sapin !", "Meurtre sous la hotte : l'enquête piétine sans " + pseudo + ".", pseudo + ", une goutte cache encore un Pharmadoku."] : !n ? [pseudo + ", votre voix manque à l'appel !", "Bulletin en attente de libération : à vous, " + pseudo + ".", pseudo + ", le jury sous hotte attend votre voix."] : oublis.length
         ? [pseudo + ", la porte " + oublis[0].n + " prend la poussière !", "Alerte observance : " + pseudo + " a sauté " + (oublis.length > 1 ? oublis.length + " prises" : "une prise") + " !", pseudo + ", la porte " + oublis[0].n + " vous attend depuis le " + oublis[0].n + (oublis[0].n === 1 ? "er" : "") + ". Elle s'impatiente."]
         : ["Psst, " + pseudo + " ! Votre dose du jour n'est pas administrée.", pseudo + ", la porte " + L[0].n + " est libérée. Il ne manque que vous.", "Ordonnance du jour pour " + pseudo + " : à honorer avant péremption."];
       bulles = io ? info.b.concat(["De rien, " + pseudo + "."]) : ca ? ["Au sapin !", "Psst, " + pseudo + " !", "Qui est le coupable ?", "Je repasse, hein."] : !n ? ["Aux urnes !", "Psst, " + pseudo + " !", "Votre voix compte.", "Je repasse, hein."] : (L.some(x => x.goutte) ? ["La goutte d'abord !", "Puis la porte !"] : ["À vos portes !"]).concat(["Psst, " + pseudo + " !", "Observance !", n > 1 ? n + " portes, quand même…" : "Une seule porte, allez !", "Je repasse, hein.", "Ne me faites pas courir !"]);
@@ -190,7 +190,7 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
           + (V.hype ? '<li><b>Hype</b><a class="rp-c p" href="#vote">Vote de la Hype</a><em>vos jeux préférés du catalogue</em></li>' : "") + "</ul>" : "")
         // Casse-tête pas encore fait (ou série à poursuivre) : une seule ligne vers le sapin, sans détail par goutte, les pastilles
         // du sapin (goutte-tickets.js) montrant lesquelles (demandes du pharmacien, 12 puis 13 décembre).
-        + (C.length ? '<p class="rp-s rp-ca"><b>Casse-tête à résoudre dans le sapin.</b></p><ul class="rp-l rp-cl"><li><a class="rp-c g" href="#sapin" data-rp="#avTree">' + GOUTTE + "Au sapin</a><em>suivez les loupes rouges</em></li></ul>" : "")
+        + (C.length ? '<p class="rp-s rp-ca"><b>Pharmadoku à résoudre dans le sapin.</b></p><ul class="rp-l rp-cl"><li><a class="rp-c g" href="#sapin" data-rp="#avTree">' + GOUTTE + "Au sapin</a><em>suivez les loupes rouges</em></li></ul>" : "")
         + (!n ? "" : '<p class="rp-s">Posologie : <b>la goutte du sapin d\'abord</b>, <b>la porte ensuite</b>' + (oublis.length ? ", en commençant par la plus ancienne" : "") + ". " + (n > 1 ? "Il vous en reste " + n + "." : "") + "</p>"
         // La plus urgente d'abord (la plus ancienne, qui ferme la première) ; les suivantes se déplient (demande du pharmacien, 6 décembre).
         + '<ul class="rp-l">' + ligne(L[0]) + "</ul>"
