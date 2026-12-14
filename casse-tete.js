@@ -1004,7 +1004,7 @@
         + '<p class="ct-vu">Au clavier : flèches pour se déplacer, 1 à ' + g.persos.length + " pour choisir un personnage, X pour une croix, Entrée pour poser, Suppr pour retirer, Échap pour quitter le plein écran.</p></div></div></div></div>";
       if (scelle && !S.verdict) dire("Dossier scellé : un seul dépôt, définitif. Verdict" + (pts(D, g) ? " et " + pts(D, g) : "") + " à la clôture de la porte.");
       else if (scelle && !S.verdict.juste) { dire("Dossier faux" + (pts(D, g) ? " : 0 point." : ".") + (S.verdict.solution ? " Voici la bonne pose" + (S.verdict.coupable ? " : le coupable était " + nomDe(S.verdict.coupable) : "") + "." : " La bonne pose sera montrée à la clôture.") + (suivante(g) ? " Dossier suivant ouvert : « " + nomGrille(suivante(g)) + " »." : ""), "mal"); if (S.verdict.coupable) projecteur(E.pos[S.verdict.coupable], g.n); }
-      else if (E.fini) { dire((scelle && pts(D, g) ? "+" + pts(D, g) + " ! " : "") + "Dossier libéré : dans " + articlePiece(g, P, E.pos[vic]) + ", il n'y avait que " + nomDe(E.fini) + " avec " + nomDe(vic).replace(/^L[ea] /, m => m.toLowerCase()) + ". Coupable !" + (scelle && suivante(g) ? " Dossier suivant ouvert : « " + nomGrille(suivante(g)) + " »." : ""), "bon"); projecteur(E.pos[E.fini], g.n); }
+      else if (E.fini) { dire((scelle && pts(D, g) ? "+" + pts(D, g) + " ! " : "") + "Dossier libéré : dans " + articlePiece(g, P, E.pos[vic]) + ", il n'y avait que " + nomDe(E.fini) + " avec " + nomDe(vic).replace(/^L(?:[ea] |')/, m => m.toLowerCase()) + ". Coupable !" + (scelle && suivante(g) ? " Dossier suivant ouvert : « " + nomGrille(suivante(g)) + " »." : ""), "bon"); projecteur(E.pos[E.fini], g.n); }
       else if (outil) { const p = g.persos.find(x => x.id === outil); dire(outil === "x" ? "Touchez une case libre pour la marquer impossible, ou la démarquer." : p.nom + (p.indice ? " : " + p.indice : "") + " Touchez une case."); }
       else dire("Choisissez un personnage, puis touchez une case du plan.");
     };
@@ -1015,7 +1015,7 @@
       z.style.setProperty("--sx", x + "%"); z.style.setProperty("--sy", y + "%"); z.style.setProperty("--sr", (7 * u) + "%");
       z.classList.add("ct-fin");
     };
-    const articlePiece = (g, P, rc) => { const n = g.pieces[P.piece[rc[0]][rc[1]]], b = n.charAt(0).toLowerCase() + n.slice(1); return /^[AEIOUYÉH]/i.test(n) ? "l'" + b : /^(Stockage|Sas|Couloir|Bureau|Préparatoire|Vestiaire)/.test(n) ? "le " + b : "la " + b; };
+    const articlePiece = (g, P, rc) => { const n = g.pieces[P.piece[rc[0]][rc[1]]], b = n.charAt(0).toLowerCase() + n.slice(1); return /^[AEIOUYÉH]/i.test(n) ? "l'" + b : /^(Stockage|Sas|Couloir|Bureau|Préparatoire|Vestiaire|Coin|Bar|Salon|Dortoir|Réfectoire|Village|Sentier|Grenier)\b/.test(n) ? "le " + b : "la " + b; };
     const dire = (t, ton) => { const p = el.querySelector(".ct-etat"); if (!p) return; p.textContent = t; p.className = "ct-etat" + (ton ? " ct-" + ton : ""); };
     const focaliser = () => { const b = el.querySelector('.ct-c[data-r="' + focus[0] + '"][data-c="' + focus[1] + '"]'); if (b) b.focus({ preventScroll: false }); };
 
