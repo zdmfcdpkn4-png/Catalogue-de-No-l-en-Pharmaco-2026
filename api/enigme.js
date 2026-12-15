@@ -448,6 +448,8 @@ function classement(B, joueurs, jour) {
 // la page en tire les flèches de progression. Rien ne fuit : le classement de la veille ne compte que des portes déjà closes.
 function classementSuivi(B, joueurs, jour) {
   const L = classement(B, joueurs, jour);
+  // Avec le relevé de minuit (rangsVeille) : chaque jour, l'évolution depuis la veille au soir, recalculée à chaque lecture.
+  if (B.veille) { L.forEach(x => { if (B.veille.j[x.p] !== undefined) x.av = B.veille.j[x.p]; }); return L; }
   const n = j => B.portes.filter(q => etatDe(q.n, j) === 'close').length;
   if (n(jour - 1) && n(jour) > n(jour - 1)) {
     const hier = new Map(classement(B, joueurs, jour - 1).map(x => [x.p, x.rang]));
@@ -460,11 +462,32 @@ function classementSuivi(B, joueurs, jour) {
 // (classementSuivi : seulement le jour où une porte vient de clore, s'il y en avait déjà une la veille) ; demande du 1er décembre.
 function brigadesSuivies(B, L, joueurs, mienne, jour) {
   const E = B.enquete, T = brigades(L, joueurs, mienne, E && pointsEnq(E, voix(E, joueurs), jour));
+  if (B.veille) { T.forEach(t => { if (B.veille.b[t.b] !== undefined) t.av = B.veille.b[t.b]; }); return T; }
   if (L.some(x => x.av !== undefined)) {
     const hier = new Map(brigades(classement(B, joueurs, jour - 1), joueurs, undefined, E && pointsEnq(E, voix(E, joueurs), jour - 1)).map(t => [t.b, t.rang]));
     T.forEach(t => { t.av = hier.get(t.b); });
   }
   return T;
+}
+
+// Rangs de la veille au soir (demande du pharmacien, 15 décembre : l'évolution se mesure depuis minuit et suit le classement en
+// temps réel, chaque jour). À la première requête du jour (heure de Paris), avant toute écriture de cette requête, le serveur
+// relève le classement de la veille (règles de la veille, données de minuit) et le garde dans le magasin, un fichier par groupe ;
+// les requêtes suivantes le relisent (une fois par instance et par jour). Rien avant la première clôture.
+const FILE_VEILLE = 'classement-veille.json', FILE_VEILLE_G = 'classement-veille-restreint.json', veilles = {};
+async function rangsVeille(B, G, jour, lireJ) {
+  const fichier = G ? FILE_VEILLE_G : FILE_VEILLE, k = fichier + ':' + jour;
+  if (veilles[k] !== undefined) return veilles[k];
+  if (!B.portes.some(q => etatDe(q.n, jour - 1) === 'close')) return (veilles[k] = null);
+  const relire = async () => { try { const r = await get(fichier, LECTURE); if (r && r.statusCode === 200) { const o = JSON.parse(await new Response(r.stream).text()); return { o: o && o.jour === jour ? o : null, etag: etiquette(r.blob.etag) }; } } catch (e) { /* illisible : refait */ } return { o: null, etag: null }; };
+  const lu = await relire();
+  if (lu.o) return (veilles[k] = lu.o);
+  const { joueurs } = await lireJ(), L = classement(B, joueurs, jour - 1), E = B.enquete;
+  const v = { jour, j: Object.fromEntries(L.map(x => [x.p, x.rang])), b: B.groupe ? {} : Object.fromEntries(brigades(L, joueurs, undefined, E && pointsEnq(E, voix(E, joueurs), jour - 1)).map(t => [t.b, t.rang])) };
+  const opts = { access: 'private', contentType: 'application/json', cacheControlMaxAge: 60 };
+  try { await put(fichier, JSON.stringify(v), lu.etag ? { ...opts, ifMatch: lu.etag } : { ...opts, allowOverwrite: false }); }
+  catch (e) { const re = await relire(); if (re.o) return (veilles[k] = re.o); } // une autre instance l'a relevé : le sien fait foi
+  return (veilles[k] = v);
 }
 
 // Classement des brigades, tiré du classement individuel (donc des seules portes closes) : la moyenne par membre actif,
@@ -1052,6 +1075,8 @@ async function handler(req, res) {
       const graine = simule ? 'essai' : jour >= 1 ? await graineTirage() : null;
       B = Object.assign({}, B, { enquete: graine ? composer(reservoir, graine) : undefined });
     }
+    // Rangs de la veille au soir, relevés avant que la requête n'écrive quoi que ce soit (voir rangsVeille) ; pas en date simulée.
+    if ((equipe || G) && !(admin && typeof b.date === 'string')) B = Object.assign({}, B, { veille: await rangsVeille(B, G, jour, lire) });
     if (admin && typeof b.retirer === 'string') {
       const cle = norm(b.retirer.trim().replace(/’/g, "'"));
       return res.status(200).json(await modifier(joueurs => {

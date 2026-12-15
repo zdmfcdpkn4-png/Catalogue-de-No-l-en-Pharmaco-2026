@@ -169,6 +169,9 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
 .pl-tv .pl-t1{position:absolute;right:-9px;bottom:-2px;display:grid;place-items:center;width:19px;height:19px;margin:0;border:2px solid var(--line);border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFF6C2,#F2C232 60%,#C8900E);color:#26076D;font-size:.62rem}
 .pl-tn{max-width:100%;font-size:.66rem;line-height:1.15;color:var(--muted);text-align:center;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){.pl-tuile{transition:none}}
+/* Téléphone large (401 à 639 px ; demande du pharmacien, 15 décembre) : quatre tuiles côte à côte rognaient la quatrième ;
+   elles gardent une largeur lisible et la rangée coulisse au doigt. Jusqu'à 400 px, la grille de deux sur deux reste. */
+@media(min-width:401px) and (max-width:639px){.pl-stats{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:2px;padding:3px 2px 8px;scrollbar-width:thin}.pl-stats>.pl-tuile{flex:0 0 136px;scroll-snap-align:start}}
 .pl-leg{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0 0;font:600 .68rem var(--mono);text-transform:uppercase;color:var(--muted)}
 .pl-leg span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:50%;background:var(--c);border:1.5px solid var(--line)}
 .pl-list{display:grid;gap:8px;margin:8px 0 0;padding:0;list-style:none}
