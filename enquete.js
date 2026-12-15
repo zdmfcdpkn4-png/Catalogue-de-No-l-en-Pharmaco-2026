@@ -136,6 +136,7 @@
 .enq-rev{padding:8px 10px;border:2px dashed var(--eq-encre);border-radius:8px;background:#fff}
 .enq-rev b{display:block;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase}
 .enq-next{margin:10px 0 0;font-size:.9rem;opacity:.9}
+.enq-pur{margin:8px 0 0;color:#C2321C;font-weight:800;line-height:1.35}
 .enq-prec{margin:12px 0 0;padding:8px 11px 9px;border:2px solid #E0A21A;border-radius:10px;background:#FFF3C2;color:#3A2500;font-size:.92rem;font-weight:700;line-height:1.35;animation:enqPrec 1.8s ease-in-out infinite}
 .enq-prec b{display:inline-block;margin-right:7px;padding:1px 7px 2px;border-radius:6px;background:#C2321C;color:#fff;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;vertical-align:1px}
 @keyframes enqPrec{0%,100%{box-shadow:0 0 0 0 rgba(255,196,0,0),0 0 6px 1px rgba(255,196,0,.5)}50%{box-shadow:0 0 0 4px rgba(255,196,0,.4),0 0 16px 5px rgba(255,170,0,.85)}}
@@ -530,6 +531,7 @@ button.enq-v:hover,.enq-rv:hover,button.enq-v:focus-visible,.enq-rv:focus-visibl
       const finale = e.k > 21 && !e.quete;
       let s = '<li class="enq-e' + (e.quete ? " qt" : "") + '" data-k="' + e.k + '"><h5><small>' + (e.quete ? (e.saisie === "trio" ? "Hypothèse finale" : "Quête secondaire") + (e.etat !== "close" && dateDe(e.ferme) ? " · jusqu'au " + dateDe(e.ferme) : "") : (finale ? "Dénouement" : "Énigme " + e.k) + (dateDe(e.jour) ? " · " + dateDe(e.jour) : "")) + "</small>" + fr(e.titre || "") + "</h5>";
       if (e.enonce) s += "<p>" + nl(e.enonce) + "</p>";
+      if (e.precision) s += '<p class="enq-pur" role="note">' + fr(e.precision) + "</p>"; // précision ajoutée après parution (demande du pharmacien, 15 décembre)
       // Règle rappelée sur les énigmes dont les propositions sont des cartes de l'album, hors dénouement (demande du
       // pharmacien, 4 décembre) : la bonne réponse y désigne la carte mise hors de cause. Le 25, c'est l'inverse : on accuse.
       if (e.etat !== "close" && !e.quete && !finale && Array.isArray(e.options) && e.options.length && e.options.every(o => (Q.fiches || []).some(f => f.nom === String(o).trim())))

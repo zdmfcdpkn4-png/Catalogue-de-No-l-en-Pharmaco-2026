@@ -580,6 +580,7 @@ function vueEnquete(E, joueurs, cle, jour, tout) {
     if (c.quete) Object.assign(x, { quete: true, prime: c.prime || 0 });
     if (e === 'avenir' && !tout) return x;
     Object.assign(x, { titre: c.titre, enonce: c.enonce, saisie: c.saisie });
+    if (c.precision) x.precision = c.precision; // précision ajoutée après parution, montrée en rouge sous l'énoncé (15 décembre)
     if (c.saisie === 'choix') x.options = c.options;
     const a = j && j.x && j.x[c.k];
     if (a) Object.assign(x, { repondu: true, reponse: a.v });
