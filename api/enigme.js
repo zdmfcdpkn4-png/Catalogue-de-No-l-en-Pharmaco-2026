@@ -111,6 +111,11 @@ let FIN_MIN = 7;
 let FIN_PORTE = { 24: 35, 25: 35 };
 const finDe = n => FIN_PORTE[n] || Math.max(n + DELAI, FIN_MIN);
 const etatDe = (n, jour) => (jour < n ? 'avenir' : jour <= finDe(n) ? 'ouverte' : 'close');
+// Séances de blind test qui ferment autrement que la porte de leur jour (demande du pharmacien, 16 décembre : la séance du 21
+// reste jouable jusqu'au 4 janvier au soir, comme celles du 24 et du 25, sans toucher à la porte 21). `handler.delai` l'annule.
+let FIN_SEANCE = { 21: 35 };
+const finSeance = n => FIN_SEANCE[n] || finDe(n);
+const etatSeance = (n, jour) => (jour < n ? 'avenir' : jour <= finSeance(n) ? 'ouverte' : 'close');
 // Prolongation (demande du pharmacien, 6 décembre) : après son premier classement à J+DELAI, un jeu d'adresse (finale comprise)
 // reste jouable en tentatives classées jusqu'au 30 décembre au soir, comme le dépôt d'un casse-tête ; les points des jeux, donnés
 // au rang, sont recalculés à chaque partie tardive : le classement peut bouger jusqu'au bout. Les questions gardent J+DELAI,
@@ -364,7 +369,7 @@ const justeBlind = (bt, i) => { const r = bt.r[i]; return Boolean(r) && r.c >= 0
 const brutBlind = (X, bt) => bt.r.reduce((t, r, i) => t + (justeBlind(bt, i) ? palierBlind(X, r) : 0), 0);
 const maxBlind = (X, S) => S.max || S.nb * hautBlind(X);
 const ptsSeanceBlind = (X, S, bt) => Math.round(brutBlind(X, bt) * maxBlind(X, S) / (S.nb * hautBlind(X)));
-const compteBlind = (X, S, j, jour) => { const bt = j && j[S.cle]; return bt && (etatDe(S.n, jour) === 'close' || bt.r.filter(r => r.c !== undefined).length >= S.nb) ? ptsSeanceBlind(X, S, bt) : 0; };
+const compteBlind = (X, S, j, jour) => { const bt = j && j[S.cle]; return bt && (etatSeance(S.n, jour) === 'close' || bt.r.filter(r => r.c !== undefined).length >= S.nb) ? ptsSeanceBlind(X, S, bt) : 0; };
 const dureeBlind = (X, a) => Math.ceil((X.duree || 30) + a.n.reduce((t, x) => t + x[1], 0) * 60 / (a.bpm || 100));
 const melange = L => { L = L.slice(); for (let i = L.length - 1; i > 0; i--) { const k = crypto.randomInt(i + 1); [L[i], L[k]] = [L[k], L[i]]; } return L; };
 // Tirage par famille (demande du pharmacien, 11 décembre) : si la banque dit `noel` (nombre d'airs de Noël par série) et marque
@@ -372,13 +377,27 @@ const melange = L => { L = L.slice(); for (let i = L.length - 1; i > 0; i--) { c
 // autres titres proposés viennent de la même famille que l'air (sinon la famille désignerait la réponse), complétés par
 // l'autre famille si elle est trop petite. Sans `noel`, tirage parmi tous les airs, comme avant.
 // `pris` : airs déjà servis au joueur dans une autre séance, écartés du tirage tant qu'il en reste assez (les titres proposés à côté peuvent en venir).
-const tirerBlind = (X, S, pris) => {
+// Pas deux fois le même titre pour un même joueur (demande du pharmacien, 16 décembre). `pris` : les airs à deviner de ses autres
+// séances, jamais retirés ni proposés de nouveau ; `vus` : les titres déjà proposés à côté, tirés comme airs en dernier recours
+// seulement. Les trois autres titres d'un air sortent d'une file mêlée de sa famille, sans les airs à deviner du joueur (cette
+// séance et les autres) : un titre ne revient parmi les propositions qu'une fois la file épuisée. `reserve` : par famille, le
+// nombre d'airs que ses séances pas encore tirées demanderont ({ 1: Noël, 0: autres }) ; autant de titres neufs restent hors des files.
+const tirerBlind = (X, S, pris, vus, reserve) => {
   S = S || seancesBlind(X)[0];
   const tous = X.airs.map((_, i) => i), nb = S.nb, fam = i => (X.airs[i].g ? 1 : 0), hors = new Set(X.airs.length - (pris || []).length >= nb ? pris || [] : []), libres = tous.filter(i => !hors.has(i));
+  const V = new Set(vus || []), neufs = L => melange(L.filter(i => !V.has(i))).concat(melange(L.filter(i => V.has(i))));
   const N = tous.filter(i => fam(i)), A = tous.filter(i => !fam(i)), NL = libres.filter(i => fam(i)), AL = libres.filter(i => !fam(i)), parFam = Number.isInteger(S.noel) && S.noel >= 0;
   const kN = parFam ? Math.max(Math.min(S.noel, NL.length, nb), nb - AL.length) : 0;
-  const t = parFam ? melange(melange(NL).slice(0, kN).concat(melange(AL).slice(0, nb - kN))) : melange(libres).slice(0, nb);
-  const autres = i => { if (!parFam) return melange(tous.filter(k => k !== i)).slice(0, 3); const m = melange((fam(i) ? N : A).filter(k => k !== i)).slice(0, 3); return m.length < 3 ? m.concat(melange((fam(i) ? A : N)).slice(0, 3 - m.length)) : m; };
+  const t = parFam ? melange(neufs(NL).slice(0, kN).concat(neufs(AL).slice(0, nb - kN))) : neufs(libres).slice(0, nb);
+  const joues = new Set(t.concat(pris || [])), files = {};
+  const autres = i => {
+    const cle = parFam ? fam(i) : 2, tout = (parFam ? (fam(i) ? N : A) : tous).filter(k => !joues.has(k)), m = [];
+    // Réserve : assez de titres jamais montrés restent de côté pour les airs des séances que le joueur n'a pas encore tirées.
+    const deja = tout.filter(k => V.has(k)), frais = tout.filter(k => !V.has(k)), garde0 = Math.max(0, frais.length - ((reserve && reserve[parFam ? fam(i) : 0]) || 0));
+    const F0 = files[cle] || (files[cle] = { q: [], base: deja.concat(melange(frais).slice(0, Math.max(garde0, 3 - deja.length))) }), base = F0.base;
+    for (let garde = 0; m.length < 3 && base.length && garde < 4 * base.length + 6; garde++) { if (!F0.q.length) F0.q = melange(base); const k = F0.q.shift(); if (!m.includes(k)) m.push(k); }
+    return m.length < 3 ? m.concat(melange(tous.filter(k => k !== i && !m.includes(k) && !joues.has(k))).slice(0, 3 - m.length)) : m;
+  };
   return { t, o: t.map(i => melange([i].concat(autres(i)))), r: [] };
 };
 // Une question dont le chrono est passé sans réponse est scellée vide.
@@ -390,7 +409,7 @@ const pointsBlind = (B, j, jour) => { const X = blindDe(B); return X ? seancesBl
 function vueBlind(B, j, jour, maintenant, S) {
   const X = blindDe(B);
   S = S || seancesBlind(X)[0];
-  const e = etatDe(S.n, jour), nb = S.nb, P = paliersBlind(X), o = { etat: e, jour: S.n, seance: S.i + 1, ferme: dateDe(finDe(S.n)), nb, i: 0, fini: false, max: maxBlind(X, S), paliers: P ? P.concat([[null, 1]]) : undefined };
+  const e = etatSeance(S.n, jour), nb = S.nb, P = paliersBlind(X), o = { etat: e, jour: S.n, seance: S.i + 1, ferme: dateDe(finSeance(S.n)), nb, i: 0, fini: false, max: maxBlind(X, S), paliers: P ? P.concat([[null, 1]]) : undefined };
   const bt = j && j[S.cle] ? JSON.parse(JSON.stringify(j[S.cle])) : null;
   if (!bt) return o;
   echoirBlind(X, bt, maintenant);
@@ -985,7 +1004,7 @@ function detailFamilles(B, joueurs, jour) {
   }
   const X = blindDe(B);
   for (const S of X ? seancesBlind(X) : []) {
-    const clos = etatDe(S.n, jour) === 'close', P = paliersBlind(X);
+    const clos = etatSeance(S.n, jour) === 'close', P = paliersBlind(X);
     let vu = clos;
     for (const cle of cles) {
       const bt = joueurs[cle][S.cle];
@@ -993,7 +1012,7 @@ function detailFamilles(B, joueurs, jour) {
       const pts = ptsSeanceBlind(X, S, bt), pal = bt.r.map((r, i) => (justeBlind(bt, i) ? palierBlind(X, r) : 0));
       vu = true; poser(cle, 'b' + S.n, { p: pts, ok: justesBlind(bt), sur: S.nb, v: P ? [3, 2, 1].map(k => pal.filter(x => x === k).length) : undefined }); compter(cle, 'b', pts);
     }
-    if (vu) epreuves.push({ id: 'b' + S.n, f: 'b', titre: 'Blind test du ' + S.n, porte: null, jour: S.n, max: maxBlind(X, S), statut: clos ? 'close' : 'provisoire', clos: dateDe(finDe(S.n)) });
+    if (vu) epreuves.push({ id: 'b' + S.n, f: 'b', titre: 'Blind test du ' + S.n, porte: null, jour: S.n, max: maxBlind(X, S), statut: clos ? 'close' : 'provisoire', clos: dateDe(finSeance(S.n)) });
   }
   const ordre = { q: 0, j: 1, c: 2, b: 3 };
   epreuves.sort((a, b) => a.jour - b.jour || ordre[a.f] - ordre[b.f] || (a.id < b.id ? -1 : 1));
@@ -1392,18 +1411,18 @@ async function handler(req, res) {
     if (b.action === 'blind') {
       const X = blindDe(B);
       if (!X) return res.status(404).json({ error: 'blind' });
-      const SS = seancesBlind(X), S = SS[b.seance === undefined ? 0 : b.seance - 1]; // `seance` : 1 (le 24, par défaut) ou 2 (le 25)
+      const SS = seancesBlind(X), S = SS[b.seance === undefined ? 0 : b.seance - 1]; // `seance` : 1 (le 24, par défaut), 2 (le 25) ou 3 (le 21, ajoutée le 16 décembre)
       if (!S) return res.status(400).json({ error: 'seance' });
       if (!b.lancer && b.rep === undefined) return res.status(200).json({ blind: vueBlind(B, (await lire()).joueurs[cle], jour, maintenant, S) });
       if (b.rep !== undefined && !(Number.isInteger(b.rep) && b.rep >= -1 && b.rep <= 3)) return res.status(400).json({ error: 'reponse' });
-      const e = etatDe(S.n, jour);
+      const e = etatSeance(S.n, jour);
       if (e !== 'ouverte') return res.status(403).json({ error: e === 'avenir' ? 'avenir' : 'close', blind: vueBlind(B, (await lire()).joueurs[cle], jour, maintenant, S) });
       const s = await modifier(joueurs => {
         const j = joueurs[cle], refus = (code, error) => ({ fin: () => ({ code, corps: { error, blind: vueBlind(B, j, jour, maintenant, S) } }) });
         const rendu = (code, error) => ({ ok: J => ({ code, corps: Object.assign(error ? { error } : { ok: true }, { blind: vueBlind(B, J[cle], jour, maintenant, S) }) }) });
         if (!j || (j.b === undefined && !G)) return refus(403, 'profil');
         if (!handler.sansVerrou && !(j.s && j.s[S.n])) return refus(403, 'sapin');
-        const bt = j[S.cle] || (j[S.cle] = tirerBlind(X, S, SS.filter(x => x !== S && j[x.cle]).flatMap(x => j[x.cle].t)));
+        const bt = j[S.cle] || (j[S.cle] = tirerBlind(X, S, SS.filter(x => x !== S && j[x.cle]).flatMap(x => j[x.cle].t), SS.filter(x => x !== S && j[x.cle]).flatMap(x => j[x.cle].o.flat()), SS.filter(x => x !== S && !j[x.cle]).reduce((r, x) => { const n = Number.isInteger(x.noel) ? Math.min(x.noel, x.nb) : 0; r[1] += n; r[0] += x.nb - n; return r; }, { 0: 0, 1: 0 })));
         echoirBlind(X, bt, maintenant);
         const k = bt.r.length, cours = k && bt.r[k - 1].c === undefined ? bt.r[k - 1] : null;
         if (b.rep === undefined) { // lancer : l'air en cours, sinon le suivant
@@ -1578,12 +1597,14 @@ async function handler(req, res) {
 }
 handler.maintenant = () => new Date(); // remplaçable par le banc d'essai
 handler.bareme = n => { if (Number.isInteger(n) && n >= 1) BAREME = n; return BAREME; }; // les bancs écrits pour 10 points par porte le règlent ainsi
-handler.delai = n => { if (Number.isInteger(n) && n >= 0) { DELAI = n; FIN_MIN = 0; FIN_JEUX = 0; RETENUE = null; FIN_PORTE = {}; } return DELAI; };
+handler.delai = n => { if (Number.isInteger(n) && n >= 0) { DELAI = n; FIN_MIN = 0; FIN_JEUX = 0; RETENUE = null; FIN_PORTE = {}; FIN_SEANCE = {}; } return DELAI; };
+handler.finSeance = t => { if (t && typeof t === 'object') FIN_SEANCE = t; return FIN_SEANCE; }; // clôtures propres à certaines séances de blind test ({ jour: dernier jour })
 handler.finPorte = t => { if (t && typeof t === 'object') FIN_PORTE = t; return FIN_PORTE; }; // clôtures propres à certaines portes ({ porte: dernier jour }) // les bancs écrits pour J+2 le règlent ainsi (sans prolongation)
 handler.tentatives = (t, l) => { if (Number.isInteger(t) && t >= 0) TENT = t; if (Number.isInteger(l) && l >= 0) NB_LIBRES = l; return [TENT, NB_LIBRES]; }; // les bancs écrits pour deux tentatives et deux essais libres le règlent ainsi
 handler.finJeux = n => { if (Number.isInteger(n) && n >= 0) FIN_JEUX = n; return FIN_JEUX; }; // dernier jour des jeux d'adresse et des casse-tête ; 0 : pas de prolongation
 handler.retenue = r => { RETENUE = r && Number.isInteger(r.jour) && Number.isInteger(r.heure) ? { jour: r.jour, heure: r.heure } : null; return RETENUE; }; // pour les bancs
 handler.casse = { CASSE, solutionCasse }; // pour les bancs
+handler.tirerBlind = tirerBlind; handler.seancesBlind = seancesBlind; // pour les bancs
 handler.composer = composer; // pour le contrôle de la banque (outils/banque.js)
 module.exports = handler;
 handler.aideServie = aideServie;
