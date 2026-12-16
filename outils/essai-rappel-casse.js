@@ -84,7 +84,7 @@ const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { co
   ok(v.o && /grille fausse ne bloque plus les suivantes/.test(v.o.info), 'le 13 : avis sur les casse-tête dans le rouleau (' + (v.o ? v.o.info.slice(0, 40) : 'pas de rouleau') + ')');
   le('2026-12-17T10:00:00+01:00');
   v = await voir('tel-apres', devices['iPhone 13']);
-  ok(!v.o || !v.o.info, 'le 17 : plus d\'avis');
+  ok(!v.o || !/grille fausse/.test(v.o.info || ''), 'le 17 : plus d\'avis sur les casse-tête (l\'avis du vote de la Hype du 17 peut rester)');
   le('2026-12-31T10:00:00+01:00');
   const e31 = JSON.stringify(await etat('Sacha')); le('2027-01-05T10:00:00+01:00');
   ok(e31 === '[25]' && JSON.stringify(await etat('Sacha')) === '[]', 'serveur : le 31, seule la séance du 25 reste (ouverte jusqu\'au 4 janvier) ; le 5 janvier, plus rien (' + e31 + ')');
