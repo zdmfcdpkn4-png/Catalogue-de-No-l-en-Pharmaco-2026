@@ -420,8 +420,9 @@ function vueCasse(id, j, jour) {
 }
 
 // Points d'enquête d'un joueur (décision du 30 novembre) : ceux de sa brigade, s'il a déposé au moins une réponse à
-// l'enquête. Rien pour un membre « hors enquête » (ses réponses ne comptent pas). Groupe restreint : ses propres points.
-const aEnquete = (E, j) => Boolean(j && j.x && !j.hx && E.enigmes.some(c => j.x[c.k]));
+// l'enquête. Membre « hors enquête » : ses réponses ne comptent pas, mais il reçoit les points de sa brigade sans condition
+// (demande du pharmacien, 16 décembre ; d'abord rien). Groupe restreint : ses propres points.
+const aEnquete = (E, j) => Boolean(j && (j.hx || (j.x && E.enigmes.some(c => j.x[c.k]))));
 const enqJoueur = (B, joueurs, j, jour, P) => (!B.enquete || !aEnquete(B.enquete, j) ? 0 : (P || pointsEnq(B.enquete, voix(B.enquete, joueurs), jour))[equipes(B.enquete, joueurs).de(j)] || 0);
 
 function classement(B, joueurs, jour) {
