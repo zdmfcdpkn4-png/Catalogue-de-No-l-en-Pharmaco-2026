@@ -108,10 +108,10 @@
   const CT = [1, 6, 11, 15, 20, 25], FIN_CT = n => n === 25 ? 35 : 30; // le 25 reste ouvert jusqu'au 4 janvier (jour 35)
   const LOUPE = '<path d="M-1.500 -1.500m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0M1.600 1.600L5.500 5.500"/>', COCHE = '<path d="M-5 0.500L-1.500 4L5 -3.500"/>';
   // Blind test (demande du pharmacien, 17 décembre) : même repère sur les gouttes arrivées qui en portent un (jours de SEANCES dans
-  // blind-test-sapin.js, à garder accordés ; les trois séances restent ouvertes jusqu'au 4 janvier, jour 35), toujours à la note de
+  // blind-test-sapin.js, à garder accordés ; les quatre séances restent ouvertes jusqu'au 4 janvier, jour 35), toujours à la note de
   // musique : rouge battante « à jouer » (jour dans le champ « blind » de l'état), verte « fini », violette sans état. La pastille du
   // blind test se pose en haut à droite de la goutte, comme celle du Pharmadoku ; la goutte du 25 porte les deux : le blind test passe à gauche.
-  const BT = [21, 24, 25], FIN_BT = 35;
+  const BT = [21, 23, 24, 25], FIN_BT = 35;
   const NOTE = '<path d="M-2.500 5.200V-5.200L4.800 -6.800V3.600"/><circle class="n" cx="-4.300" cy="5.200" r="2.300"/><circle class="n" cx="3" cy="3.600" r="2.300"/>';
   const pastille = (e, x, y, bt) => '<g class="gt-rep ' + e + (bt ? " bt" : "") + '" data-e="' + e + '" transform="translate(' + x + " " + y + ') scale(1.25)">' + (e === "af" ? '<circle class="h" r="11"/>' : "") + '<circle r="11"/>' + (bt ? NOTE : e === "ok" ? COCHE : LOUPE) + "</g>";
   const LIB = { af: "Pharmadoku à résoudre", ok: "Pharmadoku fini", "": "Goutte avec Pharmadoku" }, LIB_BT = { af: "Blind test à jouer", ok: "Blind test fini", "": "Goutte avec blind test" };

@@ -113,7 +113,7 @@ const finDe = n => FIN_PORTE[n] || Math.max(n + DELAI, FIN_MIN);
 const etatDe = (n, jour) => (jour < n ? 'avenir' : jour <= finDe(n) ? 'ouverte' : 'close');
 // Séances de blind test qui ferment autrement que la porte de leur jour (demande du pharmacien, 16 décembre : la séance du 21
 // reste jouable jusqu'au 4 janvier au soir, comme celles du 24 et du 25, sans toucher à la porte 21). `handler.delai` l'annule.
-let FIN_SEANCE = { 21: 35 };
+let FIN_SEANCE = { 21: 35, 23: 35 }; // le 23 : quatrième séance (demande du pharmacien, 17 décembre), jouable elle aussi jusqu'au 4 janvier
 const finSeance = n => FIN_SEANCE[n] || finDe(n);
 const etatSeance = (n, jour) => (jour < n ? 'avenir' : jour <= finSeance(n) ? 'ouverte' : 'close');
 // Prolongation (demande du pharmacien, 6 décembre) : après son premier classement à J+DELAI, un jeu d'adresse (finale comprise)
@@ -1415,7 +1415,7 @@ async function handler(req, res) {
     if (b.action === 'blind') {
       const X = blindDe(B);
       if (!X) return res.status(404).json({ error: 'blind' });
-      const SS = seancesBlind(X), S = SS[b.seance === undefined ? 0 : b.seance - 1]; // `seance` : 1 (le 24, par défaut), 2 (le 25) ou 3 (le 21, ajoutée le 16 décembre)
+      const SS = seancesBlind(X), S = SS[b.seance === undefined ? 0 : b.seance - 1]; // `seance` : 1 (le 24, par défaut), 2 (le 25), 3 (le 21, ajoutée le 16 décembre) ou 4 (le 23, ajoutée le 17)
       if (!S) return res.status(400).json({ error: 'seance' });
       if (!b.lancer && b.rep === undefined) return res.status(200).json({ blind: vueBlind(B, (await lire()).joueurs[cle], jour, maintenant, S) });
       if (b.rep !== undefined && !(Number.isInteger(b.rep) && b.rep >= -1 && b.rep <= 3)) return res.status(400).json({ error: 'reponse' });

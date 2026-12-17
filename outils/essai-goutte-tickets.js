@@ -104,7 +104,7 @@ const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { co
   await post({ code: C, prenom: 'Camille', action: 'sapin', jours: [21] });
   for (let i = 0; i < 10; i++) { await post({ code: C, prenom: 'Camille', action: 'blind', seance: 3, lancer: true }); simule += 4000; await post({ code: C, prenom: 'Camille', action: 'blind', seance: 3, rep: 0 }); }
   const et = await post({ code: C, prenom: 'Camille' });
-  ok(JSON.stringify(et.j.blind) === '[24]', 'serveur : le champ « blind » ne garde que la séance pas finie', et.j.blind);
+  ok(JSON.stringify(et.j.blind) === '[23,24]', 'serveur : le champ « blind » ne garde que les séances pas finies (le 23, ajouté le 17 décembre, et le 24)', et.j.blind);
   v = await ouvrir(24, TEL); b = await bt(v.page);
   ok(b.e === 'ok af -' && /Blind test à jouer/.test(b.leg) && /Blind test fini/.test(b.leg) && /blind test fini/.test(b.a21), 'séance du 21 finie : note verte sur sa goutte, les deux lignes dans la légende', b);
   await v.ctx.close();
