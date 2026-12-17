@@ -253,6 +253,11 @@
     tour: '<rect x="6.5" y="15.5" width="11" height="6" rx="1" fill="#EC7739"/><rect x="8" y="9.8" width="8.5" height="5.7" rx="1" fill="#ECD567"/><rect x="10" y="4.6" width="5.5" height="5.2" rx="1" fill="#E5B4D9"/><path d="M3.5 21.500h17"/>',
     seringue: '<g transform="rotate(45 12 12)"><path d="M12 .5v4M9.3 .5h5.400M12 18.500v5"/><rect x="8.7" y="5.5" width="6.6" height="13" rx="1.2" fill="#FFFBF2"/><rect x="8.7" y="11.5" width="6.6" height="7" rx="1.2" fill="#EC7739"/><path d="M7 5.500h10"/></g>',
     minigolf: '<ellipse cx="8" cy="19.5" rx="5.5" ry="2" fill="#26076D"/><path d="M8 19V3"/><path d="M8 3.200l9 3.3-9 3.300z" fill="#EC7739"/><circle cx="18.5" cy="17.5" r="2.7" fill="#FFFBF2"/>',
+    halterophilie: '<path d="M5 12h14"/><rect x="2.4" y="6.5" width="3.6" height="11" rx="1.2" fill="#EC7739"/><rect x="18" y="6.5" width="3.6" height="11" rx="1.2" fill="#EC7739"/><rect x="6.8" y="8.6" width="2.6" height="6.8" rx=".9" fill="#ECD567"/><rect x="14.6" y="8.6" width="2.6" height="6.8" rx=".9" fill="#ECD567"/>',
+    handball: '<path d="M3 20V5.5h18V20" fill="#FFFBF2"/><path d="M3 10h18M9 5.5V10M15 5.5V10" stroke-width="1.1"/><circle cx="12" cy="16" r="3.8" fill="#EC7739"/><path d="M9.4 14.6q2.6 1.4 5.2 0" stroke-width="1.1"/>',
+    velo: '<circle cx="5.8" cy="16" r="4" fill="#FFFBF2"/><circle cx="18.2" cy="16" r="4" fill="#FFFBF2"/><path d="M5.8 16l3.6-7.5h6.2l2.6 7.5M9.4 8.5l3.4 7.5H5.8" stroke="#EC7739"/><path d="M8 8.5h3M15.6 8.5l-.8-2.6h2.6"/>',
+    biathlon: '<rect x="2.5" y="4" width="19" height="7.6" rx="2" fill="#FFFBF2"/><circle cx="6" cy="7.8" r="1.5" fill="#26076D" stroke="none"/><circle cx="9.9" cy="7.8" r="1.5" fill="#26076D" stroke="none"/><circle cx="13.8" cy="7.8" r="1.5" fill="#26076D" stroke="none"/><circle cx="17.9" cy="7.8" r="1.5" fill="#ECD567" stroke-width="1.1"/><path d="M3 21.5L21 15M3 15l18 6.5" stroke="#EC7739" stroke-width="2.2"/>',
+    natation: '<circle cx="16.5" cy="7.6" r="2.6" fill="#EC7739"/><path d="M4.5 12.5l5.5-3.4 4 3.2"/><path d="M2 16.5c2.4-2 4.6-2 7 0s4.6 2 7 0 3.6-2 6 0M2 21c2.4-2 4.6-2 7 0s4.6 2 7 0 3.6-2 6 0" stroke="#3F8FC4"/>',
     badminton: '<path d="M9.8 13.200L13.5 2.500l8 8-10.7 3.700z" fill="#FFFBF2"/><path d="M11.5 13.400l4.8-8.200M12.6 14.300l7-4.3" stroke-width="1"/><circle cx="8" cy="16" r="3.8" fill="#EC7739"/>',
     quiz: '<rect x="5.5" y="8" width="13" height="13.5" rx="2.8" fill="#FFFBF2"/><rect x="8.8" y="2.8" width="6.4" height="5.2" rx="1" fill="#26076D"/><path d="M9.7 12.600a2.4 2.4 0 1 1 3.5 2.100c-.9.5-1.2 1-1.2 1.8" stroke-width="2"/><circle cx="12" cy="19" r="1.15" fill="#26076D" stroke="none"/>',
     duo: '<path d="M12 2.200l3 6.2 6.8.800-5 4.7 1.3 6.700L12 17.300l-6.1 3.3 1.3-6.7-5-4.7 6.8-.8z" fill="#ECD567"/>',
@@ -269,7 +274,8 @@
     de: '<rect x="4" y="4" width="16" height="16" rx="3.5" fill="#ECD567"/><circle cx="8.5" cy="8.5" r="1.3" fill="#26076D" stroke="none"/><circle cx="15.5" cy="8.5" r="1.3" fill="#26076D" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="#26076D" stroke="none"/><circle cx="8.5" cy="15.5" r="1.3" fill="#26076D" stroke="none"/><circle cx="15.5" cy="15.5" r="1.3" fill="#26076D" stroke="none"/>',
   };
   const symbole = p => {
-    const k = p.duo || p.type === "duo" ? "duo" : p.type === "jeu" ? (SYMBOLES[p.jeu] ? p.jeu : "de") : (p.sym && SYMBOLES[p.sym] ? p.sym : "quiz");
+    // Porte mixte (cinq questions et un jeu) : le symbole du jeu d'adresse, quelle que soit l'étape (demande du pharmacien, 17 décembre ; champ `symj` du serveur).
+    const k = p.symj && SYMBOLES[p.symj] ? p.symj : p.duo || p.type === "duo" ? "duo" : p.type === "jeu" ? (SYMBOLES[p.jeu] ? p.jeu : "de") : (p.sym && SYMBOLES[p.sym] ? p.sym : "quiz");
     return '<span class="eg-sym"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="#26076D" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">' + SYMBOLES[k] + "</svg></span>";
   };
 
@@ -434,6 +440,26 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
    suit sa taille ; la question se lit à côté de son illustration. Téléphone et tablette : rien ne change. Sans :has, rien ne change.
    En relecture (bandeau #egBanner affiché), le calendrier reste : toucher une autre porte y arrête l'essai en cours (choisir).
    Le bouton de sortie d'un essai (#egQuit) se centre au-dessus du jeu et reste à l'écran avec lui (hauteur retirée dans monter). */
+/* Question au chrono (demande du pharmacien, 17 décembre : la question ne ressortait pas de l'écran) : illustration réduite, énoncé en
+   carte jaune à pastille « ? », chrono en bandeau collé en haut de l'écran (rouge et battant sous dix secondes), « Sceller ma réponse »
+   en pleine largeur collé en bas, pour que tout reste sous la main sans faire défiler. Sans :has, rien ne change. */
+#egPanel:has(#egTime) .eg-ill{width:min(44%,170px);margin:10px auto 0;scroll-margin-top:10px}
+#egPanel:has(#egTime) .eg-q{display:flex;align-items:center;gap:10px;margin:12px 0 0;padding:12px 14px 12px 10px;background:#FBF1BD;border:3px solid var(--line);border-radius:16px;box-shadow:4px 4px 0 var(--shadow);font-size:1.14rem;line-height:1.25;scroll-margin-top:10px}
+#egPanel:has(#egTime) .eg-q::before{content:"?";flex:0 0 auto;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--line);color:var(--mu);font:800 1.25rem/1 var(--display)}
+#egPanel:has(#egTime) .eg-time{position:sticky;top:8px;z-index:4;margin:14px 0 0;padding:8px 12px;background:var(--surface);border:2.5px solid var(--line);border-radius:14px;box-shadow:3px 3px 0 var(--shadow)}
+#egPanel:has(#egTime) .eg-time b{font-size:1.7rem}
+#egPanel:has(#egTime) .eg-time span{height:16px}
+#egPanel:has(#egTime) .eg-time.fin{background:#FDE7E1;border-color:var(--off)}
+#egPanel:has(#egTime) .eg-time.fin b{animation:egFin .5s ease-in-out infinite alternate}
+@keyframes egFin{to{transform:scale(1.12)}}
+#egPanel:has(#egTime) .eg-opt{min-height:54px;transition:transform .12s}
+#egPanel:has(#egTime) .eg-opt i{width:32px;height:32px;font-size:.95rem}
+#egPanel:has(#egTime) button.eg-opt:active{transform:scale(.98)}
+#egPanel:has(#egTime) .eg-hint{text-align:center}
+#egPanel:has(#egTime) #egSend{position:sticky;bottom:10px;z-index:4;display:block;width:100%;box-sizing:border-box;margin-top:10px;text-align:center}
+#egPanel:has(#egTime) #egSend:not([disabled]){animation:egPret 1.2s ease-in-out infinite}
+@keyframes egPret{50%{box-shadow:0 0 0 6px rgba(236,213,103,.55)}}
+@media(prefers-reduced-motion:reduce){#egPanel:has(#egTime) .eg-time.fin b,#egPanel:has(#egTime) #egSend:not([disabled]){animation:none}#egPanel:has(#egTime) .eg-opt{transition:none}}
 @media(min-width:1000px) and (hover:hover) and (pointer:fine){
 #egBanner[hidden]~.eg-body:has(.eg-ill.jeu,#egTime){grid-template-columns:minmax(0,1fr)}
 #egBanner[hidden]~.eg-body:has(.eg-ill.jeu,#egTime)>.eg-sheet{display:none}
@@ -443,6 +469,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
 #egPanel:has(#egTime) .eg-ill{float:left;width:46%;margin:12px 26px 10px 0}
 #egPanel:has(#egTime)::after{content:"";display:table;clear:both}
 #egPanel:has(#egTime) .eg-q{margin-top:14px;font-size:1.18rem}
+#egPanel:has(#egTime) #egSend{display:inline-block;width:auto}
 #egPanel:has(#egTime) .eg-opts{grid-template-columns:repeat(2,minmax(0,1fr))}
 .eg .pj-fin-logo{width:min(62cqw,52cqh,420px)}
 .eg .pj-fin-note b{font-size:clamp(1.5rem,min(15cqw,13cqh),6.4rem)}
@@ -1367,6 +1394,9 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
     clearInterval(tic);
     const p = E && E.portes[choix - 1];
     if (!p || echeance[p.n] === undefined || !q("#egTime")) return;
+    // Au lancement d'une question, elle monte en haut de l'écran : illustration, énoncé, chrono et propositions d'un seul regard (une fois par question).
+    const vue = p.n + ":" + (p.quiz ? p.quiz.i : 0), haut = q("#egPanel .eg-ill") || q("#egPanel .eg-q");
+    if (haut && battre.vue !== vue) { battre.vue = vue; try { haut.scrollIntoView({ block: "start" }); } catch (e) {} }
     const pas = () => {
       const el = q("#egTime"), reste = (echeance[p.n] - Date.now()) / 1000;
       if (!el) return clearInterval(tic);

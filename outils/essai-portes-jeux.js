@@ -57,6 +57,8 @@ const ok = (c, t, d) => { res.push(Boolean(c)); console.log((c ? 'OK    ' : 'ÉC
       dedans: [...document.querySelectorAll('#egGrid .eg-jx')].every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.width >= 14; }), deb: document.documentElement.scrollWidth <= innerWidth,
       leg: [...document.querySelectorAll('.eg-legend .lj')].map(s => s.textContent), a: n => 0 }));
     if (w === 390) {
+      const sy = await page.evaluate(() => [12, 14, 17, 2].map(n => document.querySelector('#egGrid .eg-cell[data-n="' + n + '"] .eg-sym svg').innerHTML.length)); const et = (await post(qui)).j.portes;
+      ok(et[11].symj === 'biathlon' && et[13].symj === 'halterophilie' && et[16].symj === 'handball' && et[17].symj === undefined && et[18].symj === undefined && new Set(sy).size === 4, 'portes mixtes : le symbole est celui de leur jeu d\'adresse (champ « symj »), jamais servi avant l\'ouverture', [et[11].symj, et[13].symj, et[16].symj, et[18].symj, sy]);
       ok(v.rep === '1v 3R2 5R1 6R3 8R3 10R3 11R3 12R 13v 14R 15R2 16R3 17R', 'une manette sur chaque porte parue à jeu d\'adresse, portes mixtes comprises ; aucune sur les cases de questions ni sur les portes à venir', v.rep);
       const lab = async n => await page.locator('#egGrid .eg-cell[data-n="' + n + '"]').getAttribute('aria-label');
       ok(/jeu d'adresse rejouable hors classement/.test(await lab(1)) && /jeu d'adresse rejouable hors classement/.test(await lab(13)), 'tentatives épuisées (portes 1 et 13) : manette violette, « rejouable hors classement »', await lab(1));
