@@ -953,7 +953,7 @@
       return '<ol class="ct-sch">'
         + regle(a, "Une ligne, une colonne", "Un seul personnage par ligne et par colonne.")
         + regle(b, "Sur une case libre", "Jamais sur un meuble (brun) ni sur un objet comme une chaise ou un tapis (rose).")
-        + regle(c, "Nord en haut", "Lignes et colonnes se comptent sur tout le plan\u00a0: la première ligne au nord, la première colonne à l'ouest.")
+        + regle(c, "Nord en haut", "Lignes et colonnes se comptent sur tout le plan\u00a0: la première ligne au nord, la dernière au sud\u00a0; la première colonne à l'ouest, la dernière à l'est.")
         + regle(d, "À côté ou en diagonale", "« À côté » : voisin par un côté (vert). La diagonale (rose) est toujours dite « en diagonale ».")
         + regle(e, "Le coupable", "Seul avec la victime (losange) dans sa pièce. La victime compte comme un personnage\u00a0: un suspect « seul dans sa pièce » n'y est pas avec elle.")
         + "</ol>";
