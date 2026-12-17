@@ -906,7 +906,8 @@ function vueQuiz(o, q, etat, r, clos, maintenant) {
 // Prolongation (`pro` : porte close, jeux encore jouables) : `cours` désigne le jeu dont il reste des tentatives classées.
 function vueDuo(o, q, etat, r, clos, rg, maintenant, pro, ch) {
   const nb = q.jeux.length, g = (r && r.g) || [], mixte = q.jeux.some(estQuiz);
-  if (mixte) { o.mixte = true; const jg = etat !== 'avenir' && q.jeux.find(c => !estQuiz(c)); if (jg && jg.jeu) o.symj = jg.jeu; } // symbole de la porte : celui du jeu d'adresse (enigme.js), jamais avant l'ouverture
+  if (mixte) o.mixte = true;
+  { const jg = etat !== 'avenir' && q.jeux.find(c => !estQuiz(c)); if (jg && jg.jeu) o.symj = jg.jeu; } // finale du 25, à deux jeux : le premier, la hotte (demande du pharmacien, 17 décembre) // symbole de la porte : celui du jeu d'adresse (enigme.js), jamais avant l'ouverture
   const notes = i => (!g[i] ? {} : estQuiz(q.jeux[i]) ? { scellees: (g[i].q || []).filter(a => a && a.v !== undefined).length }
     : { scores: g[i].e.map(a => (a.s === undefined ? null : a.s)), meilleur: meilleure(g[i]) });
   const court = (c, i) => Object.assign(estQuiz(c) ? { type: 'quiz', titre: c.titre, nb: c.questions.length } : { type: 'jeu', titre: c.titre, jeu: c.jeu, duree: c.duree }, notes(i)); // jeu et durée : la page relance un jeu fini hors classement (14 décembre)
