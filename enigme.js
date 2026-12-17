@@ -588,7 +588,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
 .eg-rank.eg-resume .eg-cls{display:none}
 .eg-rank.eg-resume .eg-rbody.duo{grid-template-columns:minmax(0,1fr)}
 .eg-vers{margin:14px 0 0}
-.eg-pied{margin:26px 0 0;font-size:.78rem;line-height:1.45;opacity:.72;text-align:center}
+.eg-pied{max-width:58ch;margin:24px 0 0;padding:11px 15px;background:var(--surface);color:var(--on-surface);border:3px solid var(--line);border-radius:14px;box-shadow:5px 5px 0 var(--shadow);font-size:1rem}
 .eg-cl{padding:0;background:#fff;border:2.5px solid var(--line);border-radius:14px;overflow:hidden}
 .eg-cl>summary{display:grid;grid-template-columns:34px minmax(0,1fr) auto 14px;gap:10px;align-items:center;min-height:52px;padding:6px 12px;background:var(--tI);cursor:pointer;list-style:none}
 .eg-cl>summary::-webkit-details-marker{display:none}
