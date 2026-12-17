@@ -351,6 +351,10 @@
 .eg-ill svg{display:block;width:100%;height:auto;font-family:var(--display)}
 .eg-q{margin:10px 0 0;font-size:1rem;font-weight:800;line-height:1.3}
 .eg-plus{margin:8px 0 0;font-size:.9rem;line-height:1.4}.eg-plus summary{display:inline-block;cursor:pointer;font-weight:800;text-decoration:underline;text-underline-offset:3px;list-style:none}.eg-plus summary::-webkit-details-marker{display:none}.eg-plus summary::before{content:"+ "}.eg-plus[open] summary::before{content:"\\2212  "}.eg-plus p{margin:6px 0 0}.eg-rg{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.eg-rg li{margin:0;font-size:.86rem;line-height:1.35}.eg-rg b{display:inline-block;margin-right:4px;padding:0 7px;border:2px solid var(--line);border-radius:999px;background:var(--or);font-size:.68rem;letter-spacing:.04em;text-transform:uppercase;vertical-align:1px}
+.eg-plus{container-type:inline-size}.eg-sch{gap:8px}.eg-sch li{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;border:1.5px solid var(--line);border-radius:10px;background:#FFFBF2;font-size:.86rem;line-height:1.32}
+.eg-sch svg{flex:0 0 auto;width:46px;height:46px;padding:4px;box-sizing:border-box;border-radius:9px;background:#EFE9FB}.eg-sch span{min-width:0}.eg-sch b{display:block;margin:0 0 2px;padding:0;border:0;border-radius:0;background:none;font-size:.74rem;letter-spacing:.05em;vertical-align:0}
+.eg-sch .rg-p svg{background:#FCE8DC}.eg-sch li:not([class]){padding:8px 10px}
+@container (min-width:440px){.eg-sch{grid-template-columns:1fr 1fr}.eg-sch li:last-child:nth-child(odd){grid-column:1/-1}}
 .eg-sub{margin-top:18px;padding-top:14px;border-top:2.5px dashed var(--line)}
 .eg-sub h4{margin:2px 0 0;font-weight:800;font-size:1.1rem;line-height:1.15}
 .eg-opts{display:grid;gap:9px;margin:12px 0 0}
@@ -1207,7 +1211,17 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
   // Notes des tentatives d'un jeu d'adresse.
   // Règle d'un jeu : l'essentiel en façade, le détail du score à déplier.
   // Règles d'un jeu : une ligne par rubrique (« Clavier », « Points », « Pièges », « Astuce », « Note »), l'étiquette en pastille.
-  const regles = d => { const L = String(d).split("\n"); return L.length < 2 ? "<p>" + fr(d) + "</p>" : '<ul class="eg-rg">' + L.map(l => { const m = l.match(/^(Clavier|Points|Pièges|Astuce|Note) : (.*)$/); return "<li>" + (m ? "<b>" + m[1] + "</b> " + fr(m[2].charAt(0).toUpperCase() + m[2].slice(1)) : fr(l)) + "</li>"; }).join("") + "</ul>"; };
+  // Notice en cartes (demande du pharmacien, 17 décembre, sur le modèle des règles en schémas du Pharmadoku) : un pictogramme, l'étiquette, la phrase.
+  const PICTO_RG = (() => {
+    const N = "#26076D", S = 'stroke="' + N + '" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"', sv = c => '<svg viewBox="0 0 56 56" aria-hidden="true" focusable="false">' + c + "</svg>";
+    return {
+      Clavier: sv('<rect x="5" y="30" width="46" height="16" rx="5" fill="#FFFBF2" ' + S + '/><path d="M18 38h20" ' + S + '/><rect x="20" y="8" width="16" height="16" rx="4" fill="#EBD56B" ' + S + '/><path d="M28 20v-8m-3.5 3.5l3.5-3.5 3.5 3.5" fill="none" ' + S + "/>"),
+      Points: sv('<path d="M28 6l6.2 13.6 14.8 1.7-11 10 3 14.6L28 38.6 15 45.9l3-14.6-11-10 14.8-1.7z" fill="#EBD56B" ' + S + "/>"),
+      "Pièges": sv('<path d="M28 7l22 40H6z" fill="#EC7739" ' + S + '/><path d="M28 22v12" ' + S + '/><circle cx="28" cy="40.5" r="2.2" fill="' + N + '"/>'),
+      Astuce: sv('<path d="M28 6a14 14 0 0 0-8 25.5V37h16v-5.5A14 14 0 0 0 28 6z" fill="#EBD56B" ' + S + '/><path d="M21 43h14M23 49h10" ' + S + "/>"),
+      Note: sv('<path d="M18 30l-6 20 16-8 16 8-6-20" fill="#C9B8F0" ' + S + '/><circle cx="28" cy="22" r="16" fill="#FFFBF2" ' + S + '/><text x="28" y="28" text-anchor="middle" font-size="16" font-weight="800" fill="' + N + '">10</text>') };
+  })();
+  const regles = d => { const L = String(d).split("\n"); return L.length < 2 ? "<p>" + fr(d) + "</p>" : '<ul class="eg-rg eg-sch">' + L.map(l => { const m = l.match(/^(Clavier|Points|Pièges|Astuce|Note) : (.*)$/); return m ? '<li class="rg-' + m[1].charAt(0).toLowerCase() + '">' + PICTO_RG[m[1]] + "<span><b>" + m[1] + "</b>" + fr(m[2].charAt(0).toUpperCase() + m[2].slice(1)) + "</span></li>" : "<li><span>" + fr(l) + "</span></li>"; }).join("") + "</ul>"; };
   // Notice courte (demande du pharmacien, 9 décembre) : le détail reste replié, même avant la première partie.
   const lignes = p => (p.detail ? '<details class="eg-plus"><summary>Les petites lignes de la notice</summary>' + regles(p.detail) + "</details>" : "");
   // Élément déjà joué d'une porte double : note scellée d'un jeu, ou réponses scellées d'une case de questions (porte mixte).
@@ -1457,6 +1471,8 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
   // Sur iPad, Safari quitte son plein écran dès qu'un doigt glisse vers le bas, sans que la page puisse l'empêcher (constaté par le
   // pharmacien au tir du biathlon, 12 décembre ; WebKit, bogues 206855 et 264215) : l'iPad garde donc le plein écran de la page
   // (classe eg-plein), comme l'iPhone, sans prendre celui du navigateur.
+  // Fiche de départ des jeux d'adresse (jeux.js) : coupée par ?fiche=non, et sous un navigateur piloté (les bancs d'essai cliquent dans le jeu dès le lancement), sauf ?fiche=essai.
+  const FICHE_DEPART = !/[?&]fiche=non\b/.test(location.search) && (!navigator.webdriver || /[?&]fiche=essai\b/.test(location.search));
   const IPAD = /iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   function fsTot() {
     if (IPAD || fsAvance || fsEl()) return;
@@ -1592,7 +1608,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
       finQuitter = (entrainement ? "Essai libre arrêté : il reste décompté." : relecture ? "Essai arrêté." : "Partie hors classement arrêtée.") + " Rien n'a été enregistré.";
     }
     dire("#egMsg", "");
-    enJeu = window.PharmacoJeux[p.jeu](zone, { duree: p.duree, onFin: async (note, bilan, brut) => {
+    enJeu = window.PharmacoJeux[p.jeu](zone, { duree: p.duree, fiche: FICHE_DEPART, titre: p.titre, onFin: async (note, bilan, brut) => {
       enJeu = null; plein(false); zikPartie(false);
       if (!reel) return panneau((entrainement ? "Essai libre" : relecture ? "Essai libre" : "Partie hors classement") + " : " + note + " sur 10. " + bilan + " Rien n'a été enregistré.");
       let r = { status: 0, j: {} };
