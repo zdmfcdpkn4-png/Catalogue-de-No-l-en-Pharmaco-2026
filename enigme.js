@@ -10,6 +10,7 @@
   const h = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const norm = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/’/g, "'").toLowerCase();
   const PRENOM = /^\p{L}+(?:[-']\p{L}+)*$/u;
+  const MANETTE = '<svg viewBox="0 0 24 24" focusable="false"><path d="M7 7h10a5 5 0 0 1 5 5v1.5a3.5 3.5 0 0 1-6.3 2.1L15 15H9l-.7.6A3.5 3.5 0 0 1 2 13.5V12a5 5 0 0 1 5-5z" fill="#FFFBF2" stroke="#26076D" stroke-width="2" stroke-linejoin="round"/><path d="M7.5 9.5v4M5.5 11.5h4" stroke="#26076D" stroke-width="2" stroke-linecap="round"/><circle cx="15.2" cy="12.6" r="1.3" fill="#26076D"/><circle cx="18.2" cy="10.4" r="1.3" fill="#26076D"/></svg>';
   const fr = s => h(s).replace(/ ([?!:;»])/g, "\u00A0$1").replace(/« /g, "«\u00A0");
   const pl = (n, un, des) => n + " " + (n > 1 ? des : un);
   let mem = {};
@@ -337,6 +338,11 @@
 .eg-cell.ok.max .eg-door small{background:#ECD567}
 .eg-cell.ko .eg-door{filter:grayscale(.9) opacity(.72)}
 .eg-cell.rl .eg-door small{background:var(--tF)}
+.eg-jx{position:absolute;right:-1%;top:-5%;display:grid;place-items:center;width:2.15em;height:2.15em;box-sizing:border-box;border:2px solid var(--line);border-radius:50%;background:#C9B8F0;font-style:normal;box-shadow:1px 2px 0 rgba(38,7,109,.3)}
+.eg-jx svg{width:1.55em;height:1.55em}.eg-jx.rj{background:#EC7739;animation:egJx 1.6s ease-in-out infinite}
+.eg-jx em{position:absolute;left:-38%;bottom:-34%;min-width:1.5em;height:1.5em;box-sizing:border-box;padding:0 .2em;border:2px solid var(--line);border-radius:999px;background:#ECD567;color:#26076D;font:800 .95em/1.25 var(--display);font-style:normal;text-align:center}
+@keyframes egJx{50%{box-shadow:0 0 0 5px rgba(236,119,57,.35),1px 2px 0 rgba(38,7,109,.3);transform:scale(1.08)}}
+.eg-legend .eg-jx{position:static;width:1.9em;height:1.9em;border-radius:50%;animation:none;box-shadow:none}
 .eg-cell.sel .eg-door{outline:3.5px solid #EC7739;outline-offset:2px;transform:translateY(-2px)}
 .eg-cell:focus-visible{outline:0}
 .eg-cell:focus-visible .eg-door{outline:3.5px solid var(--focus);outline-offset:2px}
@@ -655,7 +661,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
 .eg-son.on{opacity:1;pointer-events:auto}
 .eg-son:focus-visible{outline:3.5px solid var(--focus);outline-offset:3px}
 .eg-ouv:focus-visible video{outline:3.5px solid var(--focus);outline-offset:3px}
-@media(prefers-reduced-motion:reduce){.eg-neige{display:none}.eg-face{transition:none}.eg-brig summary i{transition:none}.eg-lib.neuf,.eg-lib.neuf .eg-gain>span{animation:none}.eg-cell.ou .eg-door,.eg-cell.ou .eg-door.op{animation:none}.eg-door,.eg-door.op b{transition:none}}`;
+@media(prefers-reduced-motion:reduce){.eg-jx.rj{animation:none}.eg-neige{display:none}.eg-face{transition:none}.eg-brig summary i{transition:none}.eg-lib.neuf,.eg-lib.neuf .eg-gain>span{animation:none}.eg-cell.ou .eg-door,.eg-cell.ou .eg-door.op{animation:none}.eg-door,.eg-door.op b{transition:none}}`;
 
   // Icônes des blocs de classement et bascule Joueurs / Brigades (gabarit).
   const TR = 'stroke="#26076D" stroke-width="3"';
@@ -699,7 +705,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
       + '<p class="pp-brig" id="egBrig" hidden></p>'
       + '<p class="pg-bascule" id="egGrp" hidden></p>'
       + '<div class="eg-grid" id="egGrid" role="group" aria-label="Calendrier des 25 portes"></div>'
-      + '<p class="eg-legend" aria-hidden="true"><span><i class="k0"></i>Sous scellé</span><span><i class="k1"></i>Ouverte</span><span><i class="k2"></i>Réponse scellée</span><span><i class="k3"></i>Résultat libéré</span></p>'
+      + '<p class="eg-legend" aria-hidden="true"><span><i class="k0"></i>Sous scellé</span><span><i class="k1"></i>Ouverte</span><span><i class="k2"></i>Réponse scellée</span><span><i class="k3"></i>Résultat libéré</span><span class="lj"><i class="eg-jx rj">' + MANETTE + '</i>Jeu d\'adresse : tentatives classées restantes</span><span class="lj"><i class="eg-jx">' + MANETTE + '</i>Jeu d\'adresse : à rejouer hors classement</span></p>'
       + '<p class="eg-score" id="egScore" role="status"></p>'
       + '<p class="eg-tools"><button class="go" type="button" id="egReload">Actualiser</button><button class="linkbtn" type="button" id="egBrigade" hidden>Ma brigade</button><button class="linkbtn" type="button" id="egAvatar" hidden>Retoucher ma fiche</button><button class="linkbtn" type="button" id="egChange">Déconnexion</button></p></div>'
       + '<aside class="eg-panel" id="egPanel" aria-live="polite"></aside>'
@@ -1158,8 +1164,17 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
         else { k = "ou"; lab = "Ouverte"; dit = "ouverte, à faire"; }
       } else if (classable(p) && p.pts === undefined) { k = "ou"; lab = "Jouable"; dit = (p.type === "duo" ? "jeu " + p.cours + " sur " + p.nb : "jeu d'adresse") + " encore jouable jusqu'au " + jour(dt(p.jusqu)); }
       else { const f = p.pts !== undefined; k = f ? "ok" + (p.pts === (p.type === "duo" ? 10 * p.nb : 10) * ((E && E.bareme) || 1) ? " max" : "") : "ko"; lab = f ? "+" + p.pts : "Manquée"; dit = f ? pl(p.pts, "point", "points") : "manquée"; }
+      // Repère des jeux d'adresse (demande du pharmacien, 17 décembre) : une manette sur chaque porte parue qui en porte un, pour les retrouver et y rejouer.
+      // Orange battante avec le nombre de tentatives classées restantes ; violette quand il ne reste que le hors classement.
+      let jx = "";
+      if (!relecture && k !== "av" && (p.type === "jeu" || p.type === "duo" || p.etape || p.mixte)) {
+        const nbR = p.type === "jeu" && !p.duo && p.essais ? Math.max(0, p.essais - tentatives(p)) : 0;
+        const aJouer = p.etat === "ouverte" ? (p.type === "jeu" ? (p.duo ? true : nbR > 0) : Boolean(p.etape)) : classable(p);
+        jx = '<i class="eg-jx' + (aJouer ? " rj" : "") + '" aria-hidden="true">' + MANETTE + (aJouer && nbR ? "<em>" + nbR + "</em>" : "") + "</i>";
+        dit += aJouer ? " ; jeu d'adresse" + (nbR ? ", " + pl(nbR, "tentative classée restante", "tentatives classées restantes") : " encore classé") : " ; jeu d'adresse rejouable hors classement";
+      }
       return '<button class="eg-cell ' + k + (p.n === choix ? " sel" : "") + '" type="button" data-n="' + p.n + '" aria-pressed="' + (p.n === choix) + '" aria-label="' + h("Porte " + p.n + " : " + dit) + '">'
-        + '<span class="eg-door' + (k === "av" ? "" : " op") + '">' + (k === "av" ? "" : symbole(p)) + "<b>" + p.n + "</b><small>" + lab + "</small></span></button>";
+        + '<span class="eg-door' + (k === "av" ? "" : " op") + '">' + (k === "av" ? "" : symbole(p)) + "<b>" + p.n + "</b><small>" + lab + "</small>" + jx + "</span></button>";
     }).join("");
     const clos = E.portes.filter(p => p.etat === "close").length;
     const att = E.portes.filter(p => p.etat === "ouverte" && (p.rep !== undefined || tentatives(p) > 0 || p.type === "quiz" || p.type === "duo" || (p.quiz && p.quiz.i > 1) || (p.duo && p.duo.i > 1))).length;
