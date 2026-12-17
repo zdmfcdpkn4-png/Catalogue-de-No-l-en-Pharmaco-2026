@@ -405,6 +405,8 @@ const echoirBlind = (X, bt, maintenant) => { const c = bt.r[bt.r.length - 1]; if
 const justesBlind = bt => bt.r.filter((r, i) => r.c >= 0 && bt.o[i][r.c] === bt.t[i]).length;
 // Points au classement (décisions du pharmacien, 9 décembre) : dès que la série du joueur est finie (ses airs tous scellés), par
 // exception à la règle des points à la clôture ; une série inachevée compte ses airs joués à la clôture.
+// Jours des séances de blind test encore ouvertes que le joueur n'a pas finies (jamais lancées comprises) : repères du sapin.
+const blindAFaire = (B, j, jour) => { const X = blindDe(B); return X ? seancesBlind(X).filter(S => etatSeance(S.n, jour) === 'ouverte' && !(j[S.cle] && j[S.cle].r.filter(x => x.c !== undefined).length >= S.nb)).map(S => S.n).sort((a, b) => a - b) : []; };
 const pointsBlind = (B, j, jour) => { const X = blindDe(B); return X ? seancesBlind(X).reduce((t, S) => t + compteBlind(X, S, j, jour), 0) : 0; };
 function vueBlind(B, j, jour, maintenant, S) {
   const X = blindDe(B);
@@ -1050,6 +1052,7 @@ function etat(B, joueurs, cle, jour, maintenant, detail) {
     prenom: j ? j.p : undefined,
     sapin: j && j.s ? Object.keys(j.s).map(Number) : [],
     casse: j ? casseAFaire(j, jour) : [], // jours dont le casse-tête reste à faire (rappel.js)
+    blind: j ? blindAFaire(B, j, jour) : [], // jours dont le blind test reste à jouer ou à finir (repères du sapin, goutte-tickets.js)
     libres: j && j.l2 ? j.l2 : {},
     nbLibres: NB_LIBRES,
     profil: j && (j.a || j.b !== undefined) ? (B.groupe ? { a: j.a } : { a: j.a, b: j.b, d: j.d, g: j.g, n: j.n, e: j.e }) : undefined,
