@@ -26,7 +26,7 @@
   try { const st = document.createElement("style"); st.textContent = '.pg-groupe [data-page="enquete"] small{visibility:hidden}'
     /* Classeur d'enquête en vue séparée (#enquete, classe eg-vue-enq) : hors de cette vue il ne se montre pas sous le calendrier ; dans cette vue, lui seul (et la connexion) */
     + '.eg:not(.eg-vue-enq) #egEnquete,.eg:not(.eg-vue-enq) #egEnqVide,#egEnquete:not([hidden])~#egEnqVide,#egGate:not([hidden])~#egEnqVide{display:none}'
-    + '.eg.eg-vue-enq>.adv-head:not(.eg-enq-head),.eg:not(.eg-vue-enq)>.eg-enq-head,.eg.eg-vue-enq>#egNotice,.eg.eg-vue-enq .eg-sheet,.eg.eg-vue-enq #egPanel,.eg.eg-vue-enq #egRank,.eg.eg-vue-enq #egVers{display:none}'
+    + '.eg.eg-vue-enq>.adv-head:not(.eg-enq-head),.eg:not(.eg-vue-enq)>.eg-enq-head,.eg.eg-vue-enq>#egNotice,.eg.eg-vue-enq .eg-sheet,.eg.eg-vue-enq #egPanel,.eg.eg-vue-enq #egRank,.eg.eg-vue-enq #egVers,.eg.eg-vue-enq #egPied{display:none}'
     /* en-tête de la vue : titre, phrase d'accroche et rubalise (le ruban de chantier de la pièce Enquête du menu, en bandeau) */
     + '.eg-enq-head{margin-bottom:44px}.pg-groupe .eg-enq-head h2 span{display:none}'
     + '.eg-ruba{flex:1 0 100%;display:flex;align-items:center;justify-content:center;height:36px;margin:8px -4px 0;border:2.5px solid #26076D;border-radius:3px;background:repeating-linear-gradient(-55deg,#ECD567 0 12px,#26076D 12px 22px);box-shadow:3px 4px 0 rgba(38,7,109,.35);transform:rotate(-1.2deg);overflow:hidden}'
@@ -588,6 +588,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
 .eg-rank.eg-resume .eg-cls{display:none}
 .eg-rank.eg-resume .eg-rbody.duo{grid-template-columns:minmax(0,1fr)}
 .eg-vers{margin:14px 0 0}
+.eg-pied{margin:26px 0 0;font-size:.78rem;line-height:1.45;opacity:.72;text-align:center}
 .eg-cl{padding:0;background:#fff;border:2.5px solid var(--line);border-radius:14px;overflow:hidden}
 .eg-cl>summary{display:grid;grid-template-columns:34px minmax(0,1fr) auto 14px;gap:10px;align-items:center;min-height:52px;padding:6px 12px;background:var(--tI);cursor:pointer;list-style:none}
 .eg-cl>summary::-webkit-details-marker{display:none}
@@ -712,8 +713,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
     sec.hidden = true;
     sec.setAttribute("aria-labelledby", "pharmacogames-t");
     sec.innerHTML = '<p class="adv-back"><a class="go" href="#">Retour au catalogue</a></p>'
-      + '<div class="adv-head"><h2 id="pharmacogames-t">Pharmacogames <span>de Noël</span></h2>'
-      + '<p class="adv-intro">25 portes, une par jour du 1<sup>er</sup> au 25 décembre : cinq questions au chrono ou un jeu d\'adresse.<span class="eg-pb"> Vos points comptent aussi pour votre brigade.</span></p></div>'
+      + '<div class="adv-head"><h2 id="pharmacogames-t">Pharmacogames <span>de Noël</span></h2></div>'
       + '<div class="adv-head eg-enq-head"><h2>L\'enquête <span>des brigades</span></h2>'
       + '<p class="adv-intro">Une énigme par jour jusqu\'au 25 décembre, une seule réponse par joueur, définitive.<span class="eg-pb"> La majorité de votre brigade l\'emporte.</span></p>'
       + '<div class="eg-ruba" aria-hidden="true"><b>Enquête en cours · ne pas franchir</b></div></div>'
@@ -757,7 +757,8 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
       + '<details class="eg-cl" data-k="quiz" hidden><summary>' + ICO.quiz + '<b>Questions</b><span class="eg-cl-t" id="egT-quiz"></span><i aria-hidden="true"></i></summary><div class="eg-cl-c">' + SEG("quiz", "Questions") + '<ol class="eg-lns" id="egL-quiz"></ol><p class="eg-more" hidden><button class="linkbtn" type="button" data-tout="quiz"></button></p></div></details>'
       + '<details class="eg-cl" data-k="jeu" hidden><summary>' + ICO.jeu + '<b>Jeux d\'adresse</b><span class="eg-cl-t" id="egT-jeu"></span><i aria-hidden="true"></i></summary><div class="eg-cl-c">' + SEG("jeu", "Jeux d'adresse") + '<ol class="eg-lns" id="egL-jeu"></ol><p class="eg-more" hidden><button class="linkbtn" type="button" data-tout="jeu"></button></p></div></details>'
       + '<details class="eg-cl" data-k="enq" hidden><summary>' + ICO.enq + '<b>Enquête</b><span class="eg-cl-t" id="egT-enq"></span><i aria-hidden="true"></i></summary><div class="eg-cl-c"><p class="eg-cl-n" id="egN-enq">Par brigade, 40 points au plus, ajoutés aussi au total de chaque membre qui a participé</p><ol class="eg-lns" id="egL-enq"></ol></div></details>'
-      + '</div></div><p class="eg-vers" id="egVers" hidden><a class="go" href="#vote">Voir tout le palmarès</a></p></div>';
+      + '</div></div><p class="eg-vers" id="egVers" hidden><a class="go" href="#vote">Voir tout le palmarès</a></p></div>'
+      + '<p class="eg-pied" id="egPied">25 portes, une par jour du 1<sup>er</sup> au 25 décembre : cinq questions au chrono ou un jeu d\'adresse.<span class="eg-pb"> Vos points comptent aussi pour votre brigade.</span></p>';
     (q("#vote") || q("#avent") || q("header.hero")).insertAdjacentElement("afterend", sec);
 
     const a = document.createElement("a");
