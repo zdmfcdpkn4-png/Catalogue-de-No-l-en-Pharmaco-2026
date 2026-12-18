@@ -130,13 +130,14 @@ function fauxServeur(o) {
   ok(ordre.xy, 'xylophone.js chargé à la demande, avant le premier geste');
   let touchable = false; try { await page.click('#avPanel [data-bo]', { trial: true, timeout: 3000 }); touchable = true; } catch (e) {}
   ok(touchable, 'booster de l\'enquête toujours touchable');
-  const regles = await page.$$eval('.bt-regles li', l => l.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
-  ok(/Lancer le blind test/.test(await vuePage(page)) && /Montez le son/.test(await vuePage(page)) && regles.length === 6 && F.S.appels.every(a => !a.lancer), 'accueil : six règles, rappel du son, rien de lancé');
-  ok(/^3 pts ?Bonne réponse dans les 5 premières secondes\.$/.test(regles[2]) && /^2 pts ?Bonne réponse dans les 10 premières secondes\.$/.test(regles[3]) && /^1 pt ?Bonne réponse plus tardive/.test(regles[4]) && /^\/ 20 ?Vos points de la série ramenés sur 20, arrondis/.test(regles[5]) && /Dix airs, 20 points au plus/.test(await vuePage(page)), 'règles lues dans la vue : paliers 3, 2, 1, plafond de 20 (' + regles.slice(2).join(' | ') + ')');
+  const regles = await page.$$eval('.bt-regles li', l => l.map(e => (e.querySelector('svg') ? '' : '[sans dessin] ') + e.querySelector('span').textContent.replace(/\s+/g, ' ').trim()));
+  ok(/Lancer le blind test/.test(await vuePage(page)) && /Montez le son/.test(await vuePage(page)) && regles.length === 5 && F.S.appels.every(a => !a.lancer), 'accueil : notice en cinq cartes illustrées, rappel du son, rien de lancé');
+  ok(/^Écouter ?Chaque air/.test(regles[0]) && /^Répondre ?Quatre titres/.test(regles[1]) && /^Aller vite ?Bonne réponse : 3 points dans les 5 premières secondes, 2 dans les 10, 1 ensuite\. Le chrono part au lancement de l'air\.$/.test(regles[2]) && /^Le score ?Vos points de la série ramenés sur 20, arrondis/.test(regles[3]) && /^Le son ?Montez le son/.test(regles[4]) && /Dix airs, 20 points au plus/.test(await vuePage(page)), 'règles lues dans la vue : paliers 3, 2, 1, plafond de 20 (' + regles.slice(2).join(' | ') + ')');
   ok(F.S.appels.length > 0 && F.S.appels.every(a => a.seance === 1), 'goutte du 24 : chaque appel porte « seance » 1, lecture comprise');
   await page.$eval('.bt-sapin', e => e.scrollIntoView());
   await page.screenshot({ path: path.join(dossier, 'tel-accueil.png') });
   await page.locator('.bt-rideau').screenshot({ path: path.join(dossier, 'tel-rideau.png') });
+  await page.locator('.bt-notice').screenshot({ path: path.join(dossier, 'tel-notice.png') });
   await page.click('.bt-go'); await page.waitForTimeout(150);
   ok(/Je confirme, je lance/.test(await vuePage(page)) && /en tant que Testeur/.test(await vuePage(page)) && F.S.appels.every(a => !a.lancer), 'validation avant le premier lancement : pseudo rappelé, toujours rien de lancé');
   await page.click('.bt-non'); await page.waitForTimeout(100);
@@ -247,6 +248,9 @@ function fauxServeur(o) {
   /* ---------- Mouvement réduit, 320 px, ordinateur ---------- */
   F = fauxServeur({ juge: true });
   ({ ctx, page, erreurs } = await ouvrir(F, { calme: true, largeur: 320, hauteur: 568 }));
+  const nt = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cartes: document.querySelectorAll('.bt-regles li svg').length, col: getComputedStyle(document.querySelector('.bt-regles')).gridTemplateColumns.split(' ').length }));
+  ok(nt.sw <= 320 && nt.cartes === 5 && nt.col === 1, '320 px : notice en cinq cartes illustrées, une colonne, pas de débordement');
+  await page.locator('.bt-notice').screenshot({ path: path.join(dossier, 'petit-notice.png') });
   await page.click('.bt-go'); await page.click('.bt-go'); await page.waitForTimeout(700);
   const pt = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, calme: document.querySelector('.bt-sapin .xy').classList.contains('calme'), pj: getComputedStyle(document.querySelector('.bt-sapin .xy-pj')).animationName, n: document.querySelectorAll('.bt-opt').length }));
   ok(pt.sw <= 320 && pt.n === 4, '320 px : pas de débordement, quatre propositions');
@@ -256,6 +260,8 @@ function fauxServeur(o) {
   await ctx.close();
   F = fauxServeur({ juge: true });
   ({ ctx, page, erreurs } = await ouvrir(F, { largeur: 1280, hauteur: 900 }));
+  ok(await page.evaluate(() => getComputedStyle(document.querySelector('.bt-regles')).gridTemplateColumns.split(' ').length === 2), 'ordinateur 1280 px : notice en deux colonnes');
+  await page.locator('.bt-notice').screenshot({ path: path.join(dossier, 'ordi-notice.png') });
   await page.click('.bt-go'); await page.click('.bt-go'); await page.waitForTimeout(900);
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelectorAll('.bt-opt').length === 4) && erreurs.length === 0, 'ordinateur 1280 px : air affiché, pas de débordement, aucune erreur');
   await page.$eval('.bt-sapin', e => e.scrollIntoView({ block: 'center' }));
@@ -301,11 +307,11 @@ function fauxServeur(o) {
   /* ---------- Ancien serveur (sans séance ni palier) : la page garde 2 points par air ---------- */
   F = fauxServeur({ juge: true, paliers: false });
   ({ ctx, page, erreurs } = await ouvrir(F));
-  const r0 = await page.$$eval('.bt-regles li', l => l.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
+  const r0 = await page.$$eval('.bt-regles li', l => l.map(e => (e.querySelector('svg') ? '' : '[sans dessin] ') + e.querySelector('span').textContent.replace(/\s+/g, ' ').trim()));
   await page.click('.bt-go'); await page.click('.bt-go'); await page.waitForTimeout(600);
   const t0 = await texte(page, '.bt-temps');
   await page.click('.bt-opt[data-k="' + F.bonne() + '"]'); await page.waitForTimeout(500);
-  ok(r0.length === 3 && /^2 pts ?2 points par air reconnu, 20 au plus/.test(r0[2]) && /^\d+ s pour répondre$/.test(t0) && /Bien entendu : \+2 points/.test(await vuePage(page)) && (await texte(page, '.bt-tete')).endsWith('Score 2') && erreurs.length === 0, 'ancien serveur : 2 points par air, ni palier ni trait, score 2');
+  ok(r0.length === 4 && /^Les points ?2 points par air reconnu, 20 au plus/.test(r0[2]) && /^\d+ s pour répondre$/.test(t0) && /Bien entendu : \+2 points/.test(await vuePage(page)) && (await texte(page, '.bt-tete')).endsWith('Score 2') && erreurs.length === 0, 'ancien serveur : 2 points par air, ni palier ni trait, score 2');
   await ctx.close();
 
   /* ---------- Le dépôt ne contient ni titre ni mélodie ---------- */
