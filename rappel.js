@@ -197,7 +197,7 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
         // Casse-tête pas encore fait (ou série à poursuivre) : une seule ligne vers le sapin, sans détail par goutte, les pastilles
         // du sapin (goutte-tickets.js) montrant lesquelles (demandes du pharmacien, 12 puis 13 décembre).
         + (C.length ? '<p class="rp-s rp-ca"><b>Pharmadoku à résoudre dans le sapin.</b></p><ul class="rp-l rp-cl"><li><a class="rp-c g" href="#sapin" data-rp="#avTree">' + GOUTTE + "Au sapin</a><em>suivez les loupes rouges</em></li></ul>" : "")
-        + (Bl ? '<p class="rp-s rp-bi"><b>Bilan de conformité : votre profil de joueur manque au palmarès.</b></p><ul class="rp-l rp-bl"><li><a class="rp-c g" href="#sapin" data-rp=\'#avTree [data-d="18"]\'>' + GOUTTE + "Goutte 18</a><em>passez (ou repassez) le test : il compte désormais, sans votre nom</em></li></ul>" : "")
+        + (Bl ? '<p class="rp-s rp-bi"><b>Bilan de conformité : votre profil de joueur manque au palmarès.</b></p><ul class="rp-l rp-bl"><li><a class="rp-c g" href="#sapin" data-rp=\'#avTree [data-d="18"]\'>' + GOUTTE + "Goutte 18</a><em>passez le test et scellez votre réponse : elle compte, sans votre nom</em></li></ul>" : "")
         + (!n ? "" : '<p class="rp-s">Posologie : <b>la goutte du sapin d\'abord</b>, <b>la porte ensuite</b>' + (oublis.length ? ", en commençant par la plus ancienne" : "") + ". " + (n > 1 ? "Il vous en reste " + n + "." : "") + "</p>"
         // La plus urgente d'abord (la plus ancienne, qui ferme la première) ; les suivantes se déplient (demande du pharmacien, 6 décembre).
         + '<ul class="rp-l">' + ligne(L[0]) + "</ul>"
@@ -252,7 +252,7 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
     if (moi !== tour) return;
     const C = (Array.isArray(j.casse) ? j.casse : []).map(Number).filter(c => c > 0);
     // Bilan de conformité (demande du pharmacien, 18 décembre) : du 18 au 23, jour du serveur (BILAN), le joueur qui a ouvert la
-    // goutte du 18 sans profil enregistré (champ « bilan.moi » de l'état) est invité à passer ou repasser le test, pour compter
+    // goutte du 18 sans profil enregistré (champ « bilan.moi » de l'état) est invité à passer le test et à sceller sa réponse, pour compter
     // dans la répartition du palmarès : les réponses données avant le 18 au soir n'ont été gardées nulle part.
     const Bl = j.jour >= BILAN[0] && j.jour <= BILAN[1] && gouttes.has(BILAN[0]) && !(j.bilan && j.bilan.moi !== undefined);
     if (!L.length && !V && !C.length && !info && !Bl) return cacher();

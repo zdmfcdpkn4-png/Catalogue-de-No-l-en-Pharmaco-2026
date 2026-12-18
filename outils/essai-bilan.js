@@ -47,15 +47,16 @@ const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { co
   ok(r.s === 403 && r.j.error === 'avenir', 'serveur : avant le 18, refus « avenir »', [r.s, r.j.error]);
   le('2026-12-18T10:00:00+01:00');
   r = await post({ code: C, prenom: 'Camille' });
-  ok(r.s === 200 && r.j.bilan === undefined, 'serveur : aucun profil enregistré, pas de champ « bilan »', r.j.bilan);
+  ok(r.s === 200 && JSON.stringify(r.j.bilan) === '{"n":[0,0,0],"brigades":[]}', 'serveur : dès le 18, champ « bilan » servi à zéro (l\'onglet paraît)', r.j.bilan);
+  le('2026-12-17T10:00:00+01:00'); ok((await post({ code: C, prenom: 'Camille' })).j.bilan === undefined, 'serveur : rien avant le 18'); le('2026-12-18T10:00:00+01:00');
   for (const mauvais of [[0, 1, 2], [0, 1, 2, 3], [0, 1, 2, 1.5], 'aaaa', [0, 1, 2, 0, 1]]) { r = await post({ code: C, prenom: 'Bruno', action: 'bilan', rep: mauvais }); if (!(r.s === 400 && r.j.error === 'bilan')) { ok(false, 'serveur : réponses mal formées refusées', [mauvais, r.s]); } }
   ok(true, 'serveur : réponses mal formées refusées (400 « bilan »)');
   r = await post({ code: C, prenom: 'Bruno', action: 'bilan', rep: [1, 1, 2, 2] });
-  ok(r.s === 200 && JSON.stringify(r.j.bilan.n) === '[0,1,0]' && r.j.bilan.moi === 1, 'serveur : égalité 2 contre 2 entre B et C, profil B (le premier), comme la page', r.j.bilan);
-  r = await post({ code: C, prenom: 'Bruno', action: 'bilan', rep: [0, 2, 2, 0] });
-  ok(r.j.bilan.moi === 0 && JSON.stringify(r.j.bilan.n) === '[1,0,0]', 'serveur : dernier envoi retenu, égalité A et C : profil A, un seul bilan compté', r.j.bilan);
-  r = await post({ code: C, prenom: 'Bruno', action: 'bilan', rep: [2, 2, 2, 1] });
-  ok(r.j.bilan.moi === 2, 'serveur : majorité de C, profil C', r.j.bilan);
+  ok(r.s === 200 && JSON.stringify(r.j.bilan.n) === '[0,1,0]' && r.j.bilan.moi === 1 && JSON.stringify(r.j.bilan.rep) === '[1,1,2,2]', 'serveur : égalité 2 contre 2 entre B et C, profil B (le premier), comme la page ; ses réponses lui sont rendues', r.j.bilan);
+  r = await post({ code: C, prenom: 'Bruno', action: 'bilan', rep: [0, 0, 0, 0] });
+  ok(r.s === 409 && r.j.error === 'deja' && r.j.bilan.moi === 1 && JSON.stringify(r.j.bilan.n) === '[0,1,0]', 'serveur : réponse scellée, second envoi refusé (409 « deja »), rien ne change', [r.s, r.j.error, r.j.bilan]);
+  r = await post({ code: C, prenom: 'Zoe' });
+  ok(r.j.bilan.rep === undefined && r.j.bilan.moi === undefined, 'serveur : les réponses de Bruno ne sont servies qu\'à lui');
   // Tous les autres sauf Camille : profils variés ; les brigades sont tirées par le serveur.
   const REP = [[0, 0, 0, 0], [1, 1, 1, 1], [2, 2, 2, 2]];
   for (let i = 2; i < NOMS.length; i++) await post({ code: C, prenom: NOMS[i], action: 'bilan', rep: REP[i % 3] });
@@ -86,22 +87,33 @@ const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { co
   ok(await v.page.locator('#avPanel .ap-ts fieldset').count() === 4, 'page : la goutte du 18 porte le test à quatre questions');
   for (let i = 0; i < 3; i++) await v.page.locator('#avPanel .ap-ts input[name="q' + i + '"][value="1"]').check();
   await v.page.waitForTimeout(800);
-  ok(await v.page.locator('.bs-n').count() === 0 && !JSON.parse(String(store.get('enigme.json').body)).camille.bl, 'page : trois réponses sur quatre, rien n\'est envoyé');
-  await v.page.locator('#avPanel .ap-ts input[name="q3"][value="2"]').check(); await v.page.waitForTimeout(1500);
+  ok(await v.page.locator('.bs-go').count() === 0 && !JSON.parse(String(store.get('enigme.json').body)).camille.bl, 'page : trois réponses sur quatre, pas de bouton, rien d\'envoyé');
+  await v.page.locator('#avPanel .ap-ts input[name="q3"][value="2"]').check(); await v.page.waitForTimeout(800);
   let fc = JSON.parse(String(store.get('enigme.json').body)).camille;
-  const titre = await v.page.evaluate(() => document.querySelector('#avPanel .ts-r b').textContent), note = await v.page.evaluate(() => (document.querySelector('.bs-n') || {}).textContent || '');
-  ok(JSON.stringify(fc.bl) === '[1,1,1,2]' && /Perfusion continue/.test(titre) && /Bilan transmis au palmarès/.test(note), 'page : quatre réponses, envoyées ; le sapin dit « La Perfusion continue » et annonce la transmission', { bl: fc.bl, titre, note });
+  const titre = await v.page.evaluate(() => document.querySelector('#avPanel .ts-r b').textContent);
+  ok(!fc.bl && /Perfusion continue/.test(titre) && await v.page.locator('.bs-go').count() === 1 && /Sceller ma réponse/.test(await v.page.locator('.bs-go').textContent()), 'page : quatre réponses, le profil s\'affiche et le bouton « Sceller ma réponse » paraît ; rien n\'est encore envoyé', { bl: fc.bl, titre });
+  const bo = await v.page.locator('.bs-go').boundingBox();
+  ok(bo && bo.height >= 44, 'page : bouton d\'au moins 44 px', bo);
+  await v.page.evaluate(() => document.querySelector('#avPanel .ts-r').scrollIntoView({ block: 'center' })); await v.page.waitForTimeout(300);
+  await v.page.screenshot({ path: path.join(outDir, 'bilan-sapin-avant-tel.png') });
+  await v.page.locator('#avPanel .ap-ts input[name="q0"][value="0"]').check(); await v.page.waitForTimeout(400);
+  ok(await v.page.locator('.bs-go').count() === 1 && !JSON.parse(String(store.get('enigme.json').body)).camille.bl, 'page : une réponse changée avant de sceller, toujours rien d\'envoyé');
+  await v.page.locator('.bs-go').click(); await v.page.waitForTimeout(1500);
+  fc = JSON.parse(String(store.get('enigme.json').body)).camille;
+  const apres = await v.page.evaluate(() => ({ scel: document.querySelector('#avPanel .ap-ts').classList.contains('bs-scel'), fige: [...document.querySelectorAll('#avPanel .ap-ts input')].every(x => x.disabled), note: (document.querySelector('.bs-z') || {}).textContent || '', bouton: document.querySelectorAll('.bs-go').length, titre: document.querySelector('#avPanel .ts-r b').textContent, reset: getComputedStyle(document.querySelector('#avPanel .ap-ts button[type=reset]')).display }));
+  ok(JSON.stringify(fc.bl) === '[0,1,1,2]' && apres.scel && apres.fige && !apres.bouton && /Bilan scellé/.test(apres.note) && /Perfusion continue/.test(apres.titre) && apres.reset === 'none', 'page : scellé, réponses envoyées, test figé, mention « Bilan scellé », « Recommencer » effacé', { bl: fc.bl, apres });
   r = await post({ code: C, prenom: 'Camille' });
   ok(r.j.bilan.moi === 1, 'page et serveur donnent le même profil (B)', r.j.bilan);
   await v.page.evaluate(() => document.querySelector('#avPanel .ts-r').scrollIntoView({ block: 'center' })); await v.page.waitForTimeout(300);
   await v.page.screenshot({ path: path.join(outDir, 'bilan-sapin-tel.png') });
-  await v.page.locator('#avPanel .ap-ts input[name="q0"][value="0"]').check(); await v.page.locator('#avPanel .ap-ts input[name="q1"][value="0"]').check(); await v.page.waitForTimeout(1500);
-  fc = JSON.parse(String(store.get('enigme.json').body)).camille;
-  ok(JSON.stringify(fc.bl) === '[0,0,1,2]' && /Double Contrôle/.test(await v.page.evaluate(() => document.querySelector('#avPanel .ts-r b').textContent)), 'page : une réponse changée renvoie le tout (profil A des deux côtés)', fc.bl);
-  await v.page.locator('#avPanel .ap-ts button[type="reset"]').click(); await v.page.waitForTimeout(500);
-  ok(await v.page.locator('.bs-n').count() === 0, 'page : « Recommencer » retire la mention ; le dernier bilan reste au serveur');
   const over = await v.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
   ok(!v.errs.length && over, 'page : ni erreur ni débordement', v.errs);
+  await v.ctx.close();
+  // Retour dans la goutte (ou autre appareil) : le test revient figé sur les réponses scellées.
+  v = await ouvrir(18, { viewport: { width: 1280, height: 900 } }, '/?ouverture=non&rappel=non#sapin');
+  await v.page.evaluate(() => avOpen(18)); await v.page.waitForTimeout(4500);
+  const retour = await v.page.evaluate(() => ({ scel: document.querySelector('#avPanel .ap-ts').classList.contains('bs-scel'), coche: [...document.querySelectorAll('#avPanel .ap-ts fieldset')].map(g => { const c = g.querySelector('input:checked'); return c ? +c.value : -1; }).join(''), titre: (document.querySelector('#avPanel .ts-r b') || {}).textContent || '' }));
+  ok(retour.scel && retour.coche === '0112' && /Perfusion continue/.test(retour.titre) && !v.errs.length, 'page : autre appareil, le test revient figé sur les réponses scellées, avec le profil', retour);
   await v.ctx.close();
   // ---------- Banderole de rappel ----------
   await post({ code: C, prenom: 'Lou', action: 'sapin', jours: [18] });
@@ -109,7 +121,7 @@ const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { co
   v = await ouvrir(19, TEL, '/?ouverture=non', 'Lou');
   await v.page.waitForSelector('.rp', { timeout: 15000 }).catch(() => {});
   let rp = await v.page.evaluate(() => { const l = document.querySelector('.rp .rp-bl'); return l ? l.textContent.replace(/\s+/g, ' ') : ''; });
-  ok(/Goutte 18/.test(rp) && /passez \(ou repassez\) le test/.test(rp), 'rappel : le 19, goutte 18 ouverte sans profil, la banderole invite à refaire le test', rp);
+  ok(/Goutte 18/.test(rp) && /scellez votre réponse/.test(rp), 'rappel : le 19, goutte 18 ouverte sans profil, la banderole invite à refaire le test', rp);
   await v.page.locator('.rp-plus').click().catch(() => {}); await v.page.waitForTimeout(900); await v.page.locator('.rp').scrollIntoViewIfNeeded(); await v.page.screenshot({ path: path.join(outDir, 'bilan-rappel-tel.png') });
   ok(!v.errs.length, 'rappel : aucune erreur de script', v.errs); await v.ctx.close();
   await post({ code: C, prenom: 'Lou', action: 'bilan', rep: [2, 2, 2, 2] });
