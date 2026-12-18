@@ -96,8 +96,8 @@
    place dans l'ambitus de l'air (grave à gauche, aigu à droite), si bien que le geste reste fidèle au contour de la
    mélodie sans donner ni la hauteur exacte ni les intervalles : avec plus de huit hauteurs, des notes voisines
    partagent une lame. Rien ne reste affiché après la frappe. Mouvement réduit : la lame s'éclaire, sans mailloche
-   ni déplacement. Harpe : huit cordes tendues entre la console et la table d'harmonie, la plus longue à gauche ;
-   pas de mailloche, la corde pincée s'éclaire et vibre (floue, puis de moins en moins) ; mouvement réduit : elle
+   ni déplacement. Harpe : une harpe de face au milieu de la scène (colonne, console en S, caisse en diagonale), huit
+   cordes tendues entre la console et la table d'harmonie, la plus longue à gauche ; pas de mailloche, la corde pincée s'éclaire et vibre (floue, puis de moins en moins) ; mouvement réduit : elle
    s'éclaire seulement. */
 (() => {
   if (typeof window === "undefined" || window.PharmacoXylophone) return;
@@ -457,22 +457,33 @@ background:radial-gradient(circle at 33% 27%,#fff6ea 0 9%,#ffb48a 15%,#e8562a 46
 @keyframes xy-cf{from{transform:translate(0,0) rotate(0deg) rotateX(0deg)}to{transform:translate(var(--dx),var(--h)) rotate(var(--r)) rotateX(720deg)}}
 .xy.calme .xy-mp,.xy.calme .xy-pu,.xy.calme .xy-rv>div,.xy.calme .xy-mp .hp,.xy.calme .xy-pu i{animation:none}
 @media(prefers-reduced-motion:reduce){.xy-mp,.xy-pu,.xy-rv>div,.xy.gagne .xy-mp .hp,.xy.gagne .xy-pu i{animation:none!important}}
-/* La harpe (demande du pharmacien, 17 décembre) : les huit lames deviennent huit cordes, sans tubes ni mailloche ;
-   colonne à gauche, console en pente au-dessus (elle suit le sommet des cordes), table d'harmonie en bas. Une corde
-   sur quatre est rouge, comme les cordes de do d'une vraie harpe (simple repère, sans lien avec la note jouée). */
-.xy.t-harpe .xy-pl{transform:none;align-items:flex-end;top:calc(10px*var(--u));height:calc(104px*var(--u));left:22px;right:10px;padding:0 10px 8px}
-.xy.t-harpe .xy-pl::before{top:auto;bottom:-3px;left:-14px;right:-6px;height:12px;clip-path:none;border-radius:6px 9px 9px 6px;background:linear-gradient(180deg,#f0cf8c,#c38a40 45%,#7e4c1b);filter:drop-shadow(0 4px 3px rgba(5,0,25,.5))}
-.xy.t-harpe .xy-pl::after{top:-11px;bottom:auto;left:-14px;right:-6px;height:calc(38% + 13px);clip-path:polygon(0 0,100% calc(100% - 13px),100% 100%,0 13px);background:linear-gradient(180deg,#f3d595,#c38a40 55%,#7e4c1b);filter:none}
-.xy.t-harpe .xy-l{background:none;border:0;border-radius:0;box-shadow:none;filter:none}
+/* La harpe (demande du pharmacien, 17 décembre ; dessin revu le 18) : une vraie silhouette de harpe, de face, au milieu
+   de la scène, dessinée d'un seul tenant (cadre.svg en data URI : colonne cannelée à couronne, console en S avec ses
+   chevilles, caisse de résonance en diagonale du pied à l'épaule, socle) ; les huit lames deviennent huit cordes,
+   tendues de la console à la table, de plus en plus courtes vers l'aigu. Cordes rouges et bleue comme les do et le fa
+   d'une vraie harpe (simple repère, sans lien avec la note jouée). Ni tubes ni mailloche. Les mesures sont celles du
+   dessin (136 sur 128), multipliées par --u. */
+.xy.t-harpe .xy-pl{transform:none;display:block;top:0;left:calc(50% - 68px*var(--u));right:auto;width:calc(136px*var(--u));height:calc(128px*var(--u));padding:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 136 128' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='o' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%237a4a18'/%3E%3Cstop offset='.35' stop-color='%23fbe6ad'/%3E%3Cstop offset='.6' stop-color='%23d9a24e'/%3E%3Cstop offset='1' stop-color='%236e3f12'/%3E%3C/linearGradient%3E%3ClinearGradient id='n' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fdeebe'/%3E%3Cstop offset='.45' stop-color='%23dca650'/%3E%3Cstop offset='1' stop-color='%237e4c1b'/%3E%3C/linearGradient%3E%3ClinearGradient id='c' x1='0' y1='0' x2='1' y2='.6'%3E%3Cstop offset='0' stop-color='%23d98a4c'/%3E%3Cstop offset='.5' stop-color='%23a85a26'/%3E%3Cstop offset='1' stop-color='%235e2a0e'/%3E%3C/linearGradient%3E%3CradialGradient id='b' cx='.38' cy='.32' r='.7'%3E%3Cstop offset='0' stop-color='%23fff6d6'/%3E%3Cstop offset='.5' stop-color='%23e0ad55'/%3E%3Cstop offset='1' stop-color='%237e4c1b'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M12 117L129 43Q135 41 136 47Q100 96 24 126Q13 127 12 117Z' fill='url(%23c)' stroke='%233b1f08' stroke-width='.8'/%3E%3Cpath d='M14 116L130 44' stroke='%23f6e2b4' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M14 116L130 44' stroke='%238a4b1c' stroke-width='.7'/%3E%3Cpath d='M40 112Q90 88 128 54' fill='none' stroke='%23f3c48a' stroke-opacity='.35' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M1 127.5L37 127.5L34 118.5Q18 116 4 118.5Z' fill='url(%23n)' stroke='%233b1f08' stroke-width='.8' stroke-linejoin='round'/%3E%3Cpath d='M9 12C11.17 12.5 17.5 13.83 22 15C26.5 16.17 31.33 17.67 36 19C40.67 20.33 45.33 22 50 23C54.67 24 59.33 24.58 64 25C68.67 25.42 73.33 25.17 78 25.5C82.67 25.83 87.33 26.08 92 27C96.67 27.92 101.33 29.33 106 31C110.67 32.67 115.67 34.83 120 37C124.33 39.17 130 42.83 132 44Q137 44 135 39L132 36C130 34.67 124.33 30.42 120 28C115.67 25.58 110.67 23.33 106 21.5C101.33 19.67 96.67 18 92 17C87.33 16 82.67 15.83 78 15.5C73.33 15.17 68.67 15.5 64 15C59.33 14.5 54.67 13.58 50 12.5C45.33 11.42 40.67 9.75 36 8.5C31.33 7.25 26.67 6 22 5C17.33 4 10.33 2.92 8 2.5Q3 3 6 9Z' fill='url(%23n)' stroke='%233b1f08' stroke-width='.8' stroke-linejoin='round'/%3E%3Cpath d='M22 7.6C24.33 8.18 31.33 9.85 36 11.1C40.67 12.35 45.33 14.02 50 15.1C54.67 16.18 59.33 17.1 64 17.6C68.67 18.1 73.33 17.77 78 18.1C82.67 18.43 87.33 18.6 92 19.6C96.67 20.6 101.33 22.27 106 24.1C110.67 25.93 117.67 29.52 120 30.6' fill='none' stroke='%23fff3cf' stroke-opacity='.75' stroke-width='1.1' stroke-linecap='round'/%3E%3Ccircle cx='22' cy='11.6' r='1.25' fill='%23fff4cf' stroke='%233b1f08' stroke-width='.45'/%3E%3Ccircle cx='36' cy='15.6' r='1.25' fill='%23fff4cf' stroke='%233b1f08' stroke-width='.45'/%3E%3Ccircle cx='50' cy='19.6' r='1.25' fill='%23fff4cf' stroke='%233b1f08' stroke-width='.45'/%3E%3Ccircle cx='64' cy='21.6' r='1.25' fill='%23fff4cf' stroke='%233b1f08' stroke-width='.45'/%3E%3Ccircle cx='78' cy='22.1' r='1.25' fill='%23fff4cf' stroke='%233b1f08' stroke-width='.45'/%3E%3Ccircle cx='92' cy='23.6' r='1.25' fill='%23fff4cf' stroke='%233b1f08' stroke-width='.45'/%3E%3Ccircle cx='106' cy='27.6' r='1.25' fill='%23fff4cf' stroke='%233b1f08' stroke-width='.45'/%3E%3Ccircle cx='120' cy='33.6' r='1.25' fill='%23fff4cf' stroke='%233b1f08' stroke-width='.45'/%3E%3Ccircle cx='22' cy='111.03' r='1' fill='%233b1f08'/%3E%3Ccircle cx='36' cy='102.34' r='1' fill='%233b1f08'/%3E%3Ccircle cx='50' cy='93.66' r='1' fill='%233b1f08'/%3E%3Ccircle cx='64' cy='84.97' r='1' fill='%233b1f08'/%3E%3Ccircle cx='78' cy='76.28' r='1' fill='%233b1f08'/%3E%3Ccircle cx='92' cy='67.59' r='1' fill='%233b1f08'/%3E%3Ccircle cx='106' cy='58.9' r='1' fill='%233b1f08'/%3E%3Ccircle cx='120' cy='50.21' r='1' fill='%233b1f08'/%3E%3Crect x='2.5' y='13' width='9' height='104' rx='2' fill='url(%23o)' stroke='%233b1f08' stroke-width='.8'/%3E%3Cpath d='M5.3 20V112M8.7 20V112' stroke='%237a4a18' stroke-opacity='.45' stroke-width='.6'/%3E%3Crect x='.8' y='11' width='12.4' height='5' rx='1.8' fill='url(%23o)' stroke='%233b1f08' stroke-width='.7'/%3E%3Crect x='.8' y='113' width='12.4' height='5.5' rx='1.8' fill='url(%23o)' stroke='%233b1f08' stroke-width='.7'/%3E%3Ccircle cx='7' cy='6.5' r='5.6' fill='url(%23b)' stroke='%233b1f08' stroke-width='.8'/%3E%3Cpath d='M3.6 6.5Q7 1.6 10.4 6.5Q7 10.6 3.6 6.5Z' fill='none' stroke='%237e4c1b' stroke-width='.6'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;filter:drop-shadow(2px 4px 3px rgba(5,0,25,.45))}
+.xy.t-harpe .xy-pl::before,.xy.t-harpe .xy-pl::after{display:none}
+.xy.t-harpe .xy-l{position:absolute;flex:none;width:calc(10px*var(--u));background:none;border:0;border-radius:0;box-shadow:none;filter:none}
+.xy.t-harpe .xy-l:nth-child(1){left:calc(17px*var(--u));top:calc(14.5px*var(--u));height:calc(97.03px*var(--u))}
+.xy.t-harpe .xy-l:nth-child(2){left:calc(31px*var(--u));top:calc(18.5px*var(--u));height:calc(84.34px*var(--u))}
+.xy.t-harpe .xy-l:nth-child(3){left:calc(45px*var(--u));top:calc(22.5px*var(--u));height:calc(71.66px*var(--u))}
+.xy.t-harpe .xy-l:nth-child(4){left:calc(59px*var(--u));top:calc(24.5px*var(--u));height:calc(60.97px*var(--u))}
+.xy.t-harpe .xy-l:nth-child(5){left:calc(73px*var(--u));top:calc(25px*var(--u));height:calc(51.78px*var(--u))}
+.xy.t-harpe .xy-l:nth-child(6){left:calc(87px*var(--u));top:calc(26.5px*var(--u));height:calc(41.59px*var(--u))}
+.xy.t-harpe .xy-l:nth-child(7){left:calc(101px*var(--u));top:calc(30.5px*var(--u));height:calc(28.9px*var(--u))}
+.xy.t-harpe .xy-l:nth-child(8){left:calc(115px*var(--u));top:calc(36.5px*var(--u));height:calc(14.21px*var(--u))}
 .xy.t-harpe .xy-l::before{top:0;bottom:0;left:50%;width:2px;height:auto;margin-left:-1px;border-radius:1px;background:linear-gradient(90deg,#a8926a,#fffaf0 50%,#c4ad82)}
-.xy.t-harpe .xy-l:nth-child(4n+1)::before{background:linear-gradient(90deg,#8e1b2e,#ff9aaa 50%,#a82a3e)}
+.xy.t-harpe .xy-l:nth-child(-n+2)::before{width:2.6px;margin-left:-1.3px;background:linear-gradient(90deg,#8d8f9c,#f4f5fa 50%,#a9abb8)}
+.xy.t-harpe .xy-l:nth-child(7n+1)::before{background:linear-gradient(90deg,#8e1b2e,#ff9aaa 50%,#a82a3e)}
+.xy.t-harpe .xy-l:nth-child(4)::before{background:linear-gradient(90deg,#16205a,#8ea2ff 50%,#22306e)}
 .xy.t-harpe .xy-l::after{display:none}
+.xy.t-harpe .xy-inst::after{left:calc(50% - 84px*var(--u));right:calc(50% - 84px*var(--u))}
 .xy.t-harpe .xy-l.on{animation:none}
 .xy.t-harpe .xy-l.on::before{animation:xy-corde 1s ease-out}
 @keyframes xy-corde{0%{transform:translateX(-2px) scaleX(2.2);box-shadow:0 0 10px 3px rgba(255,214,110,.95)}9%{transform:translateX(2px) scaleX(2)}18%{transform:translateX(-1.6px) scaleX(1.8)}28%{transform:translateX(1.2px) scaleX(1.5)}40%{transform:translateX(-.8px) scaleX(1.3)}55%{transform:translateX(.5px)}72%{transform:translateX(-.2px)}100%{transform:none;box-shadow:0 0 0 0 rgba(255,214,110,0)}}
-.xy.t-harpe .xy-tb{top:calc(-2px*var(--u));bottom:calc(4px*var(--u));left:8px;right:auto;width:13px;padding:0;display:block;border-radius:7px 7px 4px 4px;background:linear-gradient(90deg,#6e3f14,#f0cf8c 38%,#c38a40 64%,#5e3512);box-shadow:2px 3px 4px rgba(5,0,25,.45)}
-.xy.t-harpe .xy-tb::before{content:"";position:absolute;left:-4px;right:-4px;top:-7px;height:12px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff1c8,#d9a54f 55%,#7e4c1b)}
-.xy.t-harpe .xy-tb i{display:none}
+.xy.t-harpe .xy-tb{display:none}
 .xy.t-harpe .xy-m{display:none}
 .xy.calme.t-harpe .xy-l.on::before{animation:xy-cordec .5s steps(1,end)}
 @keyframes xy-cordec{0%{box-shadow:0 0 10px 3px rgba(255,214,110,.95)}100%{box-shadow:none}}

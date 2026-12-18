@@ -291,19 +291,20 @@ const wav = (f32, sr) => {
     ok(errs.length === 0 && await page.evaluate(t => document.querySelector('.xy').classList.contains('t-' + t) && window.__lames.length > 20, tb), tb + ' : air à effets joué dans la page, dessin du timbre, aucune erreur');
     await ctx.close();
   }
-  // Le dessin de la harpe : huit cordes fines sur leur cadre (colonne, console, table), pas de mailloche ni de tubes ;
+  // Le dessin de la harpe : huit cordes fines tendues dans leur cadre dessiné (colonne, console, caisse), pas de mailloche ni de tubes ;
   // la corde pincée vibre (transformation et éclat seulement), et s'éclaire seulement en mouvement réduit.
   for (const reduit of [false, true]) {
     ({ ctx, page, errs } = await ouvrir(Object.assign(reduit ? { reducedMotion: 'reduce' } : {}, TEL), 'tempo=120&timbre=harpe'));
     const hp = await page.evaluate(() => {
       const L = Array.from(document.querySelectorAll('.xy-l')), cs = (e, p) => getComputedStyle(e, p || null), tb = document.querySelector('.xy-tb');
-      return { n: L.length, larg: L.map(l => parseFloat(cs(l, '::before').width)), fond: cs(L[1]).backgroundImage, haut: L.map(l => l.getBoundingClientRect().height), mail: cs(document.querySelector('.xy-m')).display, tubes: Array.from(tb.querySelectorAll('i')).every(i => cs(i).display === 'none'), col: tb.getBoundingClientRect().height, perspective: cs(document.querySelector('.xy-pl')).transform };
+      return { n: L.length, larg: L.map(l => parseFloat(cs(l, '::before').width)), fond: cs(L[1]).backgroundImage, haut: L.map(l => l.getBoundingClientRect().height), mail: cs(document.querySelector('.xy-m')).display, tubes: cs(tb).display === 'none', cadre: cs(document.querySelector('.xy-pl')).backgroundImage.includes('svg'), col: document.querySelector('.xy-pl').getBoundingClientRect().height, perspective: cs(document.querySelector('.xy-pl')).transform,
+        dans: (() => { const p = document.querySelector('.xy-pl').getBoundingClientRect(); return L.every(l => { const r = l.getBoundingClientRect(); return r.left >= p.left && r.right <= p.right && r.top >= p.top && r.bottom <= p.bottom; }); })() };
     });
     await page.click('.xy-btn'); await page.waitForTimeout(reduit ? 450 : 160);
     const an = await page.evaluate(() => { const l = document.querySelector('.xy-l.on'); return l ? getComputedStyle(l, '::before').animationName + '|' + getComputedStyle(l).animationName : ''; });
     if (!reduit) {
-      ok(hp.n === 8 && hp.larg.every(w => w > 1 && w < 4) && hp.fond === 'none' && hp.haut.every((h, i) => !i || h < hp.haut[i - 1]) && hp.mail === 'none' && hp.tubes && hp.col > 80 && hp.perspective === 'none',
-        'harpe : huit cordes de ' + hp.larg[0] + ' px, de plus en plus courtes vers l\'aigu, colonne de ' + Math.round(hp.col) + ' px, ni mailloche ni tubes, cadre de face');
+      ok(hp.n === 8 && hp.larg.every(w => w > 1 && w < 4) && hp.fond === 'none' && hp.haut.every((h, i) => !i || h < hp.haut[i - 1]) && hp.mail === 'none' && hp.tubes && hp.cadre && hp.dans && hp.col > 100 && hp.perspective === 'none',
+        'harpe : huit cordes de ' + hp.larg[0] + ' px, de plus en plus courtes vers l\'aigu, tendues dans le cadre dessiné (' + Math.round(hp.col) + ' px de haut), ni mailloche ni tubes, de face');
       ok(an === 'xy-corde|none' && errs.length === 0, 'harpe : la corde pincée vibre (' + an + '), aucune erreur');
       await page.waitForTimeout(500); await page.locator('.xy').screenshot({ path: path.join(dossier, 'harpe.png') });
     } else ok(an === 'xy-cordec|none' && errs.length === 0, 'harpe en mouvement réduit : la corde s\'éclaire sans bouger (' + an + ')');

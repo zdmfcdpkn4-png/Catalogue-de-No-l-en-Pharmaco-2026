@@ -58,6 +58,21 @@
   const memoire = () => lire(CLE_ENIGME) || {};
   const cleAttente = (s = seance) => CLE + "-attente-" + (s > 1 ? "s" + s + "-" : "") + String(memoire().prenom || "").toLowerCase();
   const vibre = n => { try { if (typeof window.PharmacoVibre === "function") window.PharmacoVibre(n); } catch (e) {} };
+  // Les dessins de la notice (viewBox 64 x 64, trait de la page) ; chacun reçoit le plafond (ou les paliers) et les points par air.
+  const PICTO = (() => {
+    const N = "#26076D", S = 'stroke="' + N + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"', T = 'font-family="system-ui,sans-serif" font-weight="800" text-anchor="middle" fill="' + N + '"';
+    const sv = (c, l) => '<svg viewBox="0 0 ' + (l || 64) + ' 64" aria-hidden="true" focusable="false">' + c + "</svg>";
+    return {
+      ecoute: () => sv('<path d="M7 26h9l12-10v32L16 38H7z" fill="#EBD56B" ' + S + '/><path d="M34 25q5 7 0 14M40 20q9 12 0 24" fill="none" ' + S + '/><circle cx="50" cy="47" r="11" fill="#FFFBF2" ' + S + '/><path d="M44.5 44.5a6 6 0 1 1 .4 5.3" fill="none" ' + S + '/><path d="M42.8 40.6l1.8 4.2 4.2-1.6" fill="none" ' + S + '/><text x="50.5" y="50.6" font-size="9" ' + T + '>2</text>'),
+      reponse: () => sv([["A", 4, 6], ["B", 32, 6], ["C", 4, 29], ["D", 32, 29]].map(([l, x, y]) => '<rect x="' + x + '" y="' + y + '" width="23" height="18" rx="5" fill="' + (l === "B" ? N : "#FFFBF2") + '" ' + S + '/><text x="' + (x + 11.5) + '" y="' + (y + 13.4) + '" font-size="12" ' + T + (l === "B" ? ' style="fill:#ECD567"' : "") + ">" + l + "</text>").join("") + '<circle cx="54" cy="54" r="7.5" fill="#AE3A2C" ' + S + '/><path d="M50.6 54l2.6 2.6 4.4-5.2" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'),
+      vite: P => { const n = P.length, w = 76 / n, C = ["#ECD567", "#F0AC45", "#EC7739"];
+        return sv('<circle cx="15" cy="15" r="9" fill="#FFFBF2" ' + S + '/><path d="M15 9.5V15l3.5 2.5M12 4h6" fill="none" ' + S + '/><path d="M30 12h36m-6-4l6 4-6 4M36 19h22" fill="none" ' + S + '/>'
+          + P.map(([s, p], k) => '<rect x="' + (4 + k * w).toFixed(1) + '" y="29" width="' + w.toFixed(1) + '" height="18" fill="' + C[Math.min(k, 2)] + '"/><text x="' + (4 + (k + .5) * w).toFixed(1) + '" y="42.5" font-size="12" ' + T + ">" + p + "</text>" + (s === null ? "" : '<text x="' + (4 + (k + 1) * w).toFixed(1) + '" y="60" font-size="8.5" ' + T + ">" + s + " s</text>")).join("")
+          + '<rect x="4" y="29" width="76" height="18" rx="6" fill="none" ' + S + '/>' + P.slice(0, -1).map((x, k) => '<path d="M' + (4 + (k + 1) * w).toFixed(1) + ' 27v22" ' + S + "/>").join(""), 84); },
+      score: m => sv('<path d="M22 36l-7 22 9-4 5 8 5-14M42 36l7 22-9-4-5 8-5-14" fill="#C9B8F0" ' + S + '/><circle cx="32" cy="26" r="20" fill="#EBD56B" ' + S + '/><circle cx="32" cy="26" r="14" fill="#FFFBF2" stroke="' + N + '" stroke-width="1.4"/><text x="32" y="31" font-size="' + (String(m).length > 2 ? 10 : 13) + '" ' + T + ">/" + m + "</text>"),
+      points: (m, par) => sv('<path d="M32 5l7 15.4 16.7 1.9-12.4 11.3 3.4 16.5L32 41.8l-14.7 8.3 3.4-16.5L8.3 22.3 25 20.4z" fill="#EBD56B" ' + S + '/><text x="32" y="34" font-size="13" ' + T + ">" + par + "</text>"),
+      son: () => sv('<rect x="10" y="5" width="25" height="54" rx="6" fill="#FFFBF2" ' + S + '/><path d="M19 10h7" ' + S + '/><path d="M16 38h4l5-4v16l-5-4h-4z" fill="#EBD56B" stroke="' + N + '" stroke-width="1.6" stroke-linejoin="round"/><path d="M35 17v8M35 30v8" stroke="' + N + '" stroke-width="4" stroke-linecap="round"/><path d="M43 24q6 8 0 16M49 18q11 14 0 28" fill="none" ' + S + '/><text x="47" y="14" font-size="11" ' + T + '>+</text>') };
+  })();
   const mk = (t, c, txt) => { const x = document.createElement(t); if (c) x.className = c; if (txt !== undefined) x.textContent = txt; return x; };
   const charger = () => module || (module = new Promise((ok, ko) => {
     if (window.PharmacoXylophone) return ok(window.PharmacoXylophone);
@@ -106,10 +121,14 @@
 .bt-tete{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:8px 0 0;font:600 .72rem/1.3 var(--mono,"IBM Plex Mono",ui-monospace,monospace);text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#4E3D7C)}
 .bt-tete b{font:800 1rem/1 var(--display,"Bricolage Grotesque",system-ui,sans-serif);color:var(--on-surface,#26076D);font-variant-numeric:tabular-nums;letter-spacing:0}
 .bt-p{margin:8px 0 0;font-size:.95rem;line-height:1.4}
-.bt-regles{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:7px;font-size:.92rem;line-height:1.35}
-.bt-regles li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px;align-items:baseline}
-.bt-regles b{display:inline-block;min-width:3.4em;padding:2px 8px;text-align:center;border-radius:999px;background:var(--pressed,#26076D);color:var(--pressed-on,#ECD567);font-size:.78rem;line-height:1.5}
-.bt-son{margin:10px 0 0;font:600 .72rem/1.4 var(--mono,"IBM Plex Mono",ui-monospace,monospace);color:var(--muted,#4E3D7C)}
+.bt-notice{container-type:inline-size;margin:10px 0 0}
+.bt-regles{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.bt-regles li{display:flex;align-items:center;gap:10px;margin:0;padding:6px 10px 6px 6px;border:1.5px solid var(--line,#26076D);border-radius:10px;background:#FFFBF2;font-size:.88rem;line-height:1.32}
+.bt-regles svg{flex:0 0 auto;width:58px;height:58px;padding:4px;border-radius:9px;background:#EFE9FB}
+.bt-regles .rg-v svg{width:76px}.bt-regles .rg-v svg,.bt-regles .rg-o svg{background:#FCE8DC}
+.bt-regles span{min-width:0}
+.bt-regles b{display:block;margin:0 0 2px;font:800 .74rem/1.2 var(--display,"Bricolage Grotesque",system-ui,sans-serif);letter-spacing:.05em;text-transform:uppercase}
+@container (min-width:440px){.bt-regles{grid-template-columns:1fr 1fr}.bt-regles li:last-child:nth-child(odd){grid-column:1/-1}}
 .bt-warn{margin:12px 0 0;padding:9px 11px;border:2px solid var(--line,#26076D);border-radius:10px;background:#F7EBB8;font-size:.9rem;line-height:1.35}
 .bt-acts{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0 0}
 .bt-go,.bt-non{min-height:48px;margin:0;padding:9px 20px;font:800 1rem/1.1 var(--display,"Bricolage Grotesque",system-ui,sans-serif);border:2.5px solid var(--line,#26076D);border-radius:999px;cursor:pointer;touch-action:manipulation}
@@ -282,13 +301,18 @@ html.bt-plein-on,html.bt-plein-on body{overflow:hidden}
   }
   function accueil() {
     zone.append(mk("p", "bt-p", enLettres(vue.nb) + " airs joués au xylophone, tirés au sort. À vous de retrouver le titre de chacun."));
+    // Notice en cartes illustrées (demande du pharmacien, 18 décembre, sur le modèle des règles en schémas du Pharmadoku
+    // et des notices des jeux d'adresse) : un dessin, un titre, la phrase. Les paliers et le plafond viennent de la vue.
     const ul = mk("ul", "bt-regles"), P = paliers(), par = Math.round(maxi() / vue.nb) || 2;
-    [["♪", "Chaque air est joué une fois, avec deux réécoutes au plus."], ["A B C D", "Quatre titres proposés, une seule réponse, scellée dès le toucher."]]
-      .concat(P ? P.map(([s, p]) => [points(p, true), s === null ? "Bonne réponse plus tardive, avant la fin du chrono." : "Bonne réponse dans les " + s + " premières secondes."])
-        .concat([["/ " + maxi(), "Vos points de la série ramenés sur " + maxi() + ", arrondis. Le chrono court dès le lancement de l'air."]])
-        : [[points(par, true), points(par) + " par air reconnu, " + maxi() + " au plus. Le chrono court dès le lancement de l'air."]])
-      .forEach(l => { const li = mk("li"); li.append(mk("b", "", l[0]), mk("span", "", l[1])); ul.append(li); });
-    zone.append(ul, mk("p", "bt-son", "Montez le son et désactivez le mode silencieux avant de lancer."));
+    const carte = (cls, dessin, titre, txt) => { const li = mk("li", cls); li.innerHTML = PICTO[dessin](cls === "rg-v" ? P : maxi(), par); const s = mk("span"); s.append(mk("b", "", titre), txt); li.append(s); ul.append(li); };
+    carte("rg-e", "ecoute", "Écouter", "Chaque air est joué une fois, avec deux réécoutes au plus.");
+    carte("rg-r", "reponse", "Répondre", "Quatre titres proposés, une seule réponse, scellée dès le toucher.");
+    if (P) {
+      carte("rg-v", "vite", "Aller vite", "Bonne réponse : " + P.map(([s, p], k) => k ? p + (s === null ? " ensuite" : " dans les " + s) : points(p) + (s === null ? "" : " dans les " + s + " premières secondes")).join(", ") + ". Le chrono part au lancement de l'air.");
+      carte("rg-s", "score", "Le score", "Vos points de la série ramenés sur " + maxi() + ", arrondis.");
+    } else carte("rg-s", "points", "Les points", points(par) + " par air reconnu, " + maxi() + " au plus. Le chrono court dès le lancement de l'air.");
+    carte("rg-o", "son", "Le son", "Montez le son et désactivez le mode silencieux avant de lancer.");
+    const notice = mk("div", "bt-notice"); notice.append(ul); zone.append(notice);
     const acts = mk("div", "bt-acts");
     if (confirme) {
       const w = mk("p", "bt-warn"); w.setAttribute("role", "alert");
