@@ -670,7 +670,8 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
 
     // Détail par famille : palmares-familles.js, chargé au premier toucher du bouton ; « nouveau » jusqu'à la première ouverture
     // sur l'appareil (clé pm-familles-vu). Même identification que le classement, avec `detail: true`.
-    const famVu = () => { try { return localStorage.getItem("pm-familles-vu") === "1"; } catch (e) { return true; } };
+    // « nouveau » revient quand l'état porte les profils du test du 18 (`bilan`) tant que leur onglet n'a pas été vu (pm-profils-vu).
+    const famVu = () => { try { return localStorage.getItem("pm-familles-vu") === "1" && !(D && D.bilan && localStorage.getItem("pm-profils-vu") !== "1"); } catch (e) { return true; } };
     let famAttente = null;
     function familles() {
       try { localStorage.setItem("pm-familles-vu", "1"); } catch (e) { /* rien */ }

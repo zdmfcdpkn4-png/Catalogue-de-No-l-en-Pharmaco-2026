@@ -8,7 +8,11 @@
    Blind test : paliers de vitesse pour les deux séances (décision du pharmacien, 13 décembre). Une épreuve encore rejouable est
    marquée « provisoire ». Plein écran sur téléphone, au centre sur ordinateur ; « Fermer », Échap, un toucher à côté ou un
    changement de page la referment. Jetons des familles : img/palmares/famille-*.svg. Mouvement réduit : rien ne bouge.
-   Rien de l'enquête au-delà des points. */
+   Rien de l'enquête au-delà des points.
+   Onglet « Profils » (demande du pharmacien, 18 décembre, proposition A) : répartition anonyme des trois profils du test de la
+   goutte du 18 (« Bilan de conformité »), hors points : trois récipients qui se remplissent, composition par brigade façon notice ;
+   présent seulement si l'état porte `bilan` ({ n: [n0, n1, n2], moi?, brigades?: [{ b, n }] }, servi par l'orchestration) ;
+   ouvert d'office à la première ouverture qui le montre (clé pm-profils-vu). */
 (() => {
   const h = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const norm = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/’/g, "'").toLowerCase();
@@ -26,11 +30,44 @@
     { k: "c", n: "Pharmadoku", c: "#7FC8F2", f: "casse-tete", det: "grilles justes, séance par séance" },
     { k: "b", n: "Blind test", c: "#F49AC1", f: "blind-test", det: "par air reconnu, 3, 2 ou 1 point selon la vitesse, total ramené au plafond de la séance" },
     { k: "j", n: "Jeux d'adresse", c: "#EC7739", f: "adresse", det: "rang, meilleur score brut, tentatives" },
-    { k: "e", n: "Enquête", c: "#8E72E0", f: "enquete", det: "points de l'enquête de la brigade, 40 au plus" }
+    { k: "e", n: "Enquête", c: "#8E72E0", f: "enquete", det: "points de l'enquête de la brigade, 40 au plus" },
+    { k: "p", n: "Profils", c: "#59CF8B", f: "profils" }
   ];
   const F = Object.fromEntries(FAM.map(f => [f.k, f]));
   const COUL = ["#EC7739", "#8E72E0", "#ECD567", "#E5B4D9", "#59CF8B", "#4FB3E8", "#F27C6B", "#B9A6FF"];
   const jt = (k, cls) => '<img class="pf-jt' + (cls ? " " + cls : "") + '" src="img/palmares/famille-' + F[k].f + '.svg" alt="" width="64" height="64" decoding="async">';
+  // Profils du test de la goutte du 18 (noms repris d'index.html), récipient de chacun : flacon contrôlé, poche, erlenmeyer.
+  const PROF = [["Le Double Contrôle", "#8E72E0", "L'assurance qualité de la tablée."], ["La Perfusion continue", "#4FB3E8", "Le débit ne s'arrête jamais."], ["Le Lot expérimental", "#EC7739", "Une règle maison à chaque tour."]];
+  const EXC = ["Conservateur : rigueur.", "Excipient à effet notoire : revanche.", "Peut contenir des traces de règles maison."];
+  const profVu = () => { try { return localStorage.getItem("pm-profils-vu") === "1"; } catch (e) { return true; } };
+  function recipient(k, niveau, dl) {
+    const liq = (bas, haut, x, w, extra) => '<g class="pf-liq" style="animation-delay:' + dl + 's"><rect x="' + x + '" y="' + (bas - haut + 4) + '" width="' + w + '" height="' + (haut + 8) + '" fill="url(#pfl' + k + ')"/><path class="pf-vague" d="M' + (x - 6) + " " + (bas - haut + 4) + "q12-5 24 0t24 0 24 0 24 0 24 0v8H" + (x - 6) + 'Z" fill="#fff" opacity=".45"/>' + (extra || "") + "</g>";
+    const grad = (a, b, c) => '<linearGradient id="pfl' + k + '" x1="0" x2="1"><stop offset="0" stop-color="' + a + '"/><stop offset=".5" stop-color="' + b + '"/><stop offset="1" stop-color="' + c + '"/></linearGradient>';
+    const ombre = rx => '<ellipse cx="60" cy="152" rx="' + rx + '" ry="5" fill="#26076D" opacity=".18"/>';
+    if (k === 0) {
+      const forme = "M38 46h44c8 0 12 4 12 12v72c0 8-4 12-12 12H38c-8 0-12-4-12-12V58c0-8 4-12 12-12Z", h = 92 * niveau;
+      return '<svg viewBox="0 0 120 160" aria-hidden="true"><defs><clipPath id="pfc0"><path d="' + forme + '"/></clipPath>' + grad("#6E4BD8", "#9A80EC", "#5A3BC0") + "</defs>" + ombre(40)
+        + '<g clip-path="url(#pfc0)">' + liq(138, h, 20, 80) + '</g><path d="' + forme + '" fill="none" stroke="#26076D" stroke-width="3.5"/>'
+        + '<rect x="44" y="26" width="32" height="20" rx="3" fill="#FFFBF2" stroke="#26076D" stroke-width="3"/><rect x="40" y="14" width="40" height="14" rx="4" fill="#26076D"/><rect x="44" y="17" width="10" height="3" rx="1.5" fill="#fff" opacity=".5"/>'
+        + '<rect x="30" y="78" width="60" height="30" rx="4" fill="#FFFBF2" stroke="#26076D" stroke-width="2.5"/><text x="60" y="92" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-weight="600" font-size="9" fill="#26076D">QC</text><path d="M44 99l4 4 8-9M62 99l4 4 8-9" fill="none" stroke="#1F7A4A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
+        + '<path d="M34 62c0-6 2-9 6-10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>';
+    }
+    if (k === 1) {
+      const forme = "M32 22h56c6 0 9 3 9 9v62c0 10-8 18-18 18H41c-10 0-18-8-18-18V31c0-6 3-9 9-9Z", h = 80 * niveau;
+      return '<svg viewBox="0 0 120 160" aria-hidden="true"><defs><clipPath id="pfc1"><path d="' + forme + '"/></clipPath>' + grad("#2D8FD0", "#7FC8F2", "#2A7FB8") + "</defs>" + ombre(30)
+        + '<path d="M60 4v10" stroke="#26076D" stroke-width="3"/><circle cx="60" cy="16" r="5" fill="none" stroke="#26076D" stroke-width="3"/>'
+        + '<g clip-path="url(#pfc1)">' + liq(110, h, 20, 80) + '</g><path d="' + forme + '" fill="none" stroke="#26076D" stroke-width="3.5"/>'
+        + '<path d="M38 40h18M38 52h12M38 64h18M38 76h12" stroke="#26076D" stroke-width="2" opacity=".55"/>'
+        + '<rect x="55" y="111" width="10" height="8" rx="2" fill="#26076D"/><rect x="52" y="119" width="16" height="20" rx="5" fill="#E8F6FE" stroke="#26076D" stroke-width="2.5"/>'
+        + '<circle class="pf-goutte" cx="60" cy="123" r="2.6" fill="#2D8FD0"/><path d="M60 139v14" stroke="#26076D" stroke-width="3"/>'
+        + '<path d="M30 36c0-5 2-8 6-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>';
+    }
+    const forme = "M48 20h24v40l28 70c3 8-1 14-10 14H30c-9 0-13-6-10-14l28-70Z", h = 82 * niveau;
+    const bulles = [[44, 0], [62, .7], [76, 1.4], [54, 2]].map(([x, d]) => '<circle class="pf-bulle" cx="' + x + '" cy="138" r="3.2" fill="#FFF3E6" style="animation-delay:' + d + 's"/>').join("");
+    return '<svg viewBox="0 0 120 160" aria-hidden="true"><defs><clipPath id="pfc2"><path d="' + forme + '"/></clipPath>' + grad("#C9541A", "#FFB07A", "#B94A14") + "</defs>" + ombre(44)
+      + '<g clip-path="url(#pfc2)">' + liq(144, h, 10, 100, bulles) + '</g><path d="' + forme + '" fill="none" stroke="#26076D" stroke-width="3.5" stroke-linejoin="round"/><rect x="44" y="12" width="32" height="9" rx="3" fill="#26076D"/>'
+      + '<path d="M50 70 36 106" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6"/><path d="M82 8l4-6M90 12l6-3M86 18l7 1" stroke="#EC7739" stroke-width="2.5" stroke-linecap="round"/></svg>';
+  }
   const marque = g => (g === 1 ? '<i class="pf-g ok" title="juste">✓<span class="sr"> juste</span></i>' : g === 0 ? '<i class="pf-g ko" title="fausse">✗<span class="sr"> fausse</span></i>' : '<i class="pf-g na" title="pas déposée">–<span class="sr"> pas déposée</span></i>');
 
   const CSS = `
@@ -146,6 +183,30 @@ html.pf-on,html.pf-on body{overflow:hidden}
 .pf-pile u{display:block;height:100%;background-image:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0) 60%);transform-origin:0 50%}
 .pf-ln.ouvert .pf-pile u{animation:pfRemplit .8s cubic-bezier(.2,1,.3,1) backwards .15s}
 .pf-lg{display:flex;flex-wrap:wrap;gap:2px 10px;font:600 .74rem var(--mono,monospace)}.pf-lg i{display:inline-block;width:9px;height:9px;margin-right:4px;border-radius:3px;background:var(--c)}
+.pf-tamp{display:inline-block;margin-left:6px;padding:0 7px;border:2.5px solid #1F7A4A;border-radius:6px;color:#1F7A4A;font:800 .68rem var(--mono,monospace);text-transform:uppercase;transform:rotate(-6deg);vertical-align:4px;text-shadow:none}
+.pf-verres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0 4px}
+.pf-verre{position:relative;display:grid;justify-items:center;align-content:start;gap:4px;padding:10px 4px;border-radius:16px;text-align:center}
+.pf-verre.moi{background:linear-gradient(180deg,rgba(236,213,103,.35),rgba(236,213,103,.08));box-shadow:inset 0 0 0 2.5px #D8B83E}
+.pf-ruban{position:absolute;top:-10px;left:50%;transform:translateX(-50%);padding:1px 9px;border:2px solid #26076D;border-radius:999px;background:#ECD567;font:800 .72rem var(--display,system-ui);white-space:nowrap;box-shadow:0 2px 0 #26076D}
+.pf-verre svg{width:100%;max-width:130px;height:auto;overflow:visible}
+.pf-verre b{font:800 .95rem/1.15 var(--display,system-ui)}.pf-vn{font:600 .8rem var(--mono,monospace)}
+.pf-verre p{margin:0;font-size:.8rem;line-height:1.3;color:#4E3D7C}
+.pf-liq{transform-box:fill-box;transform-origin:50% 100%;animation:pfLiq 1.4s cubic-bezier(.2,.9,.3,1) backwards}
+.pf-vague{animation:pfVague 3.2s ease-in-out infinite}.pf-goutte{animation:pfGoutte 1.6s cubic-bezier(.5,0,.9,.5) infinite}.pf-bulle{animation:pfBulle 2.6s ease-in infinite}
+.pf-pas{margin:6px 0 0;padding:6px 10px;border:2px dashed #8E72E0;border-radius:10px;background:#F4F0FF}
+.pf-compo{margin:14px 0 0;padding:10px 12px;border:2px solid #26076D;border-radius:12px;background:#fff}
+.pf-compo h3{margin:0 0 2px;font:800 1rem var(--display,system-ui)}.pf-compo>small{display:block;margin-bottom:8px;font:600 .74rem var(--mono,monospace);color:#4E3D7C}
+.pf-cb{display:grid;grid-template-columns:30px minmax(0,1fr);gap:2px 8px;align-items:center;padding:7px 0;border-top:1px dashed #D8D3E3}
+.pf-cb .pf-emb{grid-row:1/3;width:30px;height:30px}
+.pf-cb b{display:flex;justify-content:space-between;gap:6px;font:800 .88rem var(--display,system-ui)}.pf-cb b span{font:600 .74rem var(--mono,monospace);white-space:nowrap}
+.pf-cpile{display:flex;height:14px;border:2px solid #26076D;border-radius:7px;overflow:hidden}.pf-cpile u{display:block;height:100%;transform-origin:0 50%;animation:pfRemplit .9s cubic-bezier(.2,.9,.3,1) backwards .4s}
+.pf-cb i{grid-column:2;font:600 .72rem/1.3 var(--mono,monospace);font-style:normal;color:#4E3D7C}
+.pf-cleg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font:600 .74rem var(--mono,monospace)}.pf-cleg span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:3px;background:var(--c);border:1.5px solid #26076D;vertical-align:-1px}
+@media(max-width:430px){.pf-verres{gap:4px}.pf-verre b{font-size:.84rem}.pf-verre p{display:none}}
+@keyframes pfLiq{from{transform:scaleY(0)}}
+@keyframes pfVague{0%,100%{transform:translateX(0)}50%{transform:translateX(-10px)}}
+@keyframes pfGoutte{0%{transform:translateY(0);opacity:0}15%{opacity:1}80%{opacity:1}100%{transform:translateY(22px);opacity:0}}
+@keyframes pfBulle{0%{transform:translateY(0) scale(.6);opacity:0}20%{opacity:.9}100%{transform:translateY(-46px) scale(1.1);opacity:0}}
 @keyframes pfPile{from{transform:perspective(300px) rotateY(-360deg) scale(.7)}}
 @keyframes pfBalance{0%,100%{transform:perspective(300px) rotateY(-16deg) translateY(0)}50%{transform:perspective(300px) rotateY(16deg) translateY(-3px)}}
 @keyframes pfArrive{from{opacity:0;transform:perspective(300px) translateY(-26px) rotateX(70deg) scale(.6)}}
@@ -190,7 +251,9 @@ html.pf-on,html.pf-on body{overflow:hidden}
       corps().innerHTML = '<p class="pf-msg" role="status">Le détail par famille n\'est pas disponible pour l\'instant.</p><p class="pf-msg"><button type="button" class="pf-re" data-pf="re">Réessayer</button></p>';
       return;
     }
-    D = j; rendre();
+    D = j;
+    if (D.bilan && !profVu()) fam = "p"; // première ouverture qui montre les profils
+    rendre();
   }
 
   function fermer(vite) {
@@ -248,8 +311,11 @@ html.pf-on,html.pf-on body{overflow:hidden}
     ["q", "c", "b", "j"].forEach(k => { MX[k] = EP(k).reduce((s, e) => s + (e.max || 0), 0); });
     const VJ = { g: x => x.pts || 0, q: x => (x.pqq !== undefined ? x.pqq : x.pq) || 0, c: x => x.pct || 0, b: x => x.pbt || 0, j: x => x.pj || 0, e: x => x.pe || 0 };
     const VB = { g: t => (t.tot !== undefined ? t.tot : t.moy) || 0, q: t => (t.fam ? t.fam.q : t.mq) || 0, c: t => (t.fam && t.fam.c) || 0, b: t => (t.fam && t.fam.b) || 0, j: t => (t.fam ? t.fam.j : t.mj) || 0, e: t => t.enq || 0 };
+    if (fam === "p" && !D.bilan) fam = "g";
     const f = F[fam], k = fam, brig = vue === "b";
     el.querySelector(".pf-sous").textContent = T.length ? "joueurs et brigades" : "joueurs";
+    const fams = '<div class="pf-fams" role="group" aria-label="Familles d\'épreuves">' + FAM.filter(x => x.k !== "p" || D.bilan).map(x => '<button type="button" data-fam="' + x.k + '" aria-pressed="' + (x.k === k) + '">' + jt(x.k) + x.n + "</button>").join("") + "</div>";
+    if (k === "p") { corps().innerHTML = fams + profils(effet, groupe); try { localStorage.setItem("pm-profils-vu", "1"); } catch (e) { /* rien */ } return centrer(); }
 
     // Relevés d'un joueur : famille par famille, ou toutes les familles pour le général.
     const releveG = (v, d) => '<div class="pf-rel">' + ["q", "c", "b", "j", "e"].map(x => "<span>" + jt(x) + F[x].n + '</span><span class="pf-jb"><u style="--c:' + F[x].c + ";width:" + pc(v[x], MX[x]) + '%"></u></span><span class="pf-num">' + pts(v[x], d) + "</span>").join("") + '</div><p class="pf-note">Jauge : part du maximum de la famille à ce jour (enquête : 40).</p>';
@@ -325,7 +391,6 @@ html.pf-on,html.pf-on body{overflow:hidden}
       : k === "e" ? (groupe ? "points de votre enquête, 40 au plus" : f.det)
       : (nb ? pl(nb, "épreuve parue", "épreuves parues") + " · " + fr(MX[k]) + " pts au plus · " : "Aucune épreuve parue pour l'instant · ") + f.det;
     const prov = k !== "e" && E.some(e => (k === "g" || e.f === k) && e.statut === "provisoire");
-    const fams = '<div class="pf-fams" role="group" aria-label="Familles d\'épreuves">' + FAM.map(x => '<button type="button" data-fam="' + x.k + '" aria-pressed="' + (x.k === k) + '">' + jt(x.k) + x.n + "</button>").join("") + "</div>";
     const tete = '<div class="pf-tete" style="--c:' + f.c + '">' + jt(k) + "<b>" + f.n + "</b><small>" + sous + "</small></div>"
       + (prov ? '<p class="pf-prov">Provisoire : une épreuve encore ouverte peut changer rangs et points jusqu\'à sa clôture.</p>' : "");
     const seg = T.length ? '<div class="pf-seg' + (effet === "seg" ? " glisse" : "") + '" data-on="' + (brig ? "b" : "j") + '" role="group" aria-label="Classer"><span class="pf-pouce" aria-hidden="true"></span><button type="button" data-vue="j" aria-pressed="' + !brig + '">Joueurs</button><button type="button" data-vue="b" aria-pressed="' + brig + '">Brigades</button></div>' : "";
@@ -337,9 +402,27 @@ html.pf-on,html.pf-on body{overflow:hidden}
       return '<li class="pf-ln' + (estMoi ? " moi" : "") + '" style="--i:' + Math.min(i, 14) + ";--c:" + f.c + '"><button type="button" class="pf-lb" aria-expanded="false" aria-controls="' + id + '"><span class="pf-rk' + (s.r <= 3 && s.v > 0 ? " r" + s.r : "") + '"><span class="sr">Rang </span>' + s.r + "</span>" + vis + '<span class="pf-nom"><span><b>' + h(nom) + "</b>" + (estMoi ? "<em>" + (brig ? "la vôtre" : "vous") + "</em>" : "") + '</span><span class="pf-ja" aria-hidden="true"><u style="width:' + pc(s.v, max) + '%"></u></span></span><span class="pf-v">' + pts(s.v, brig ? 1 : 0) + '</span></button><div class="pf-tir" id="' + id + '"><div><div class="pf-tir-in">' + (brig ? tirB(x) : releve(x)) + "</div></div></div></li>";
     }).join("") + "</ol>";
     corps().innerHTML = fams + '<div class="pf-pan' + (effet === "fam" ? " bascule" : "") + '">' + tete + seg + car + (S.length ? liste : '<p class="pf-p">Personne au classement pour l\'instant.</p>') + "</div>";
-    // La famille choisie reste en vue dans la barre (téléphone).
+    centrer();
+  }
+  // La famille choisie reste en vue dans la barre (téléphone).
+  function centrer() {
     const bar = el.querySelector(".pf-fams"), bt = bar && bar.querySelector('[aria-pressed="true"]');
     if (bt) bar.scrollLeft = Math.max(0, bt.offsetLeft - (bar.clientWidth - bt.offsetWidth) / 2);
+  }
+  // Onglet « Profils » : totaux anonymes, profil du joueur identifié, composition des brigades d'au moins 3 bilans (filtrées par le serveur).
+  function profils(effet, groupe) {
+    const B = D.bilan, n = [0, 1, 2].map(i => Math.max(0, Math.round(+(B.n && B.n[i]) || 0))), tot = n[0] + n[1] + n[2], mx = Math.max(1, ...n), P = n.map(v => (tot ? Math.round(v / tot * 100) : 0)); // même compte, même part (la somme peut faire 99 ou 101)
+    const moi = [0, 1, 2].includes(B.moi) ? B.moi : undefined;
+    const verres = PROF.map(([nom, , court], i) => '<div class="pf-verre' + (moi === i ? " moi" : "") + '">' + (moi === i ? '<span class="pf-ruban">Votre profil</span>' : "") + recipient(i, n[i] / mx * 0.85, i * 0.18) + "<b>" + nom + '</b><span class="pf-vn">' + pl(n[i], "joueur", "joueurs") + " · " + P[i] + " %</span><p>" + court + "</p></div>").join("");
+    const BR = groupe ? [] : (B.brigades || []).filter(t => t && Array.isArray(t.n) && o.brigade(t.b));
+    const SIG = ["DC", "PC", "LE"];
+    const compo = BR.length ? '<div class="pf-compo"><h3>Composition qualitative et quantitative</h3><small>par brigade, nombre de joueurs de chaque profil</small>' + BR.map(t => {
+      const c = [0, 1, 2].map(i => Math.max(0, +t.n[i] || 0)), s = c[0] + c[1] + c[2], dom = c.indexOf(Math.max(...c));
+      return '<div class="pf-cb">' + o.emb(t.b, "pf-emb") + "<b>" + h(o.nomB(t.b)) + "<span>" + pl(s, "bilan", "bilans") + '</span></b><span class="pf-cpile" role="img" aria-label="' + c.map((v, i) => PROF[i][0] + " : " + v).join(", ") + '">' + c.map((v, i) => (v ? '<u style="flex-grow:' + v + ";background:" + PROF[i][1] + '"></u>' : "")).join("") + "</span><i>" + c.map((v, i) => v + " " + SIG[i]).join(" · ") + " · " + EXC[dom] + "</i></div>";
+    }).join("") + '<div class="pf-cleg">' + PROF.map((p, i) => '<span style="--c:' + p[1] + '">' + SIG[i] + " : " + p[0] + "</span>").join("") + "</div></div>" : "";
+    const absent = D.prenom && moi === undefined ? '<p class="pf-p pf-pas">Vous n\'y figurez pas encore : passez (ou repassez) le test de la goutte du 18 dans le sapin.</p>' : "";
+    return '<div class="pf-pan' + (effet === "fam" ? " bascule" : "") + '"><div class="pf-tete" style="--c:' + F.p.c + '">' + jt("p") + '<b>Bilan de conformité<span class="pf-tamp">Lot libéré</span></b><small>Test de la goutte du 18 · ' + pl(tot, "bilan enregistré", "bilans enregistrés") + " · hors points</small></div>"
+      + (tot ? '<div class="pf-verres">' + verres + "</div>" + absent + compo + '<p class="pf-note">Anonyme : seuls les totaux sont publiés' + (groupe ? "." : " ; une brigade n\'apparaît qu\'à partir de 3 bilans.") + "</p>" : '<p class="pf-p">Aucun bilan enregistré pour l\'instant.</p>' + absent) + "</div>";
   }
 
   window.PharmacoFamilles = { ouvrir, fermer: () => fermer() };
