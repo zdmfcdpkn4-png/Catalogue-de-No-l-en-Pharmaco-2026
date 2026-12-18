@@ -372,6 +372,20 @@ const ptsSeanceBlind = (X, S, bt) => Math.round(brutBlind(X, bt) * maxBlind(X, S
 const compteBlind = (X, S, j, jour) => { const bt = j && j[S.cle]; return bt && (etatSeance(S.n, jour) === 'close' || bt.r.filter(r => r.c !== undefined).length >= S.nb) ? ptsSeanceBlind(X, S, bt) : 0; };
 const dureeBlind = (X, a) => Math.ceil((X.duree || 30) + a.n.reduce((t, x) => t + x[1], 0) * 60 / (a.bpm || 100));
 const melange = L => { L = L.slice(); for (let i = L.length - 1; i > 0; i--) { const k = crypto.randomInt(i + 1); [L[i], L[k]] = [L[k], L[i]]; } return L; };
+// Bilan de conformité (test de la goutte du 18) : quatre questions à trois réponses ; profil = réponse majoritaire, à égalité
+// le premier (même règle que la page, index.html, avTs). `bilanDe` : répartition du groupe lu, profil du joueur, et par
+// brigade dès trois bilans (pour qu'on ne devine personne) ; rien tant qu'aucun profil n'est enregistré.
+const BILAN_JOUR = 18, BILAN_Q = 4, BILAN_MIN = 3;
+const profilBilan = R => { if (!Array.isArray(R) || R.length !== BILAN_Q) return -1; const n = [0, 1, 2].map(k => R.filter(x => x === k).length); return n.indexOf(Math.max(...n)); };
+const bilanDe = (B, joueurs, j) => {
+  const n = [0, 0, 0], T = {};
+  for (const x of Object.values(joueurs)) { const p = profilBilan(x && x.bl); if (p < 0) continue; n[p]++; if (!B.groupe && Number.isInteger(x.b)) (T[x.b] || (T[x.b] = [0, 0, 0]))[p]++; }
+  if (!n[0] && !n[1] && !n[2]) return undefined;
+  const o = { n }, moi = j ? profilBilan(j.bl) : -1;
+  if (moi >= 0) o.moi = moi;
+  if (!B.groupe) o.brigades = Object.keys(T).map(Number).sort((a, b) => a - b).filter(b => T[b][0] + T[b][1] + T[b][2] >= BILAN_MIN).map(b => ({ b, n: T[b] }));
+  return o;
+};
 // Tirage par famille (demande du pharmacien, 11 décembre) : si la banque dit `noel` (nombre d'airs de Noël par série) et marque
 // ses airs de Noël (`g: 1`), chaque joueur reçoit ce nombre d'airs de Noël et le reste hors Noël, dans un ordre mêlé ; les trois
 // autres titres proposés viennent de la même famille que l'air (sinon la famille désignerait la réponse), complétés par
@@ -1054,6 +1068,7 @@ function etat(B, joueurs, cle, jour, maintenant, detail) {
     sapin: j && j.s ? Object.keys(j.s).map(Number) : [],
     casse: j ? casseAFaire(j, jour) : [], // jours dont le casse-tête reste à faire (rappel.js)
     blind: j ? blindAFaire(B, j, jour) : [], // jours dont le blind test reste à jouer ou à finir (repères du sapin, goutte-tickets.js)
+    bilan: bilanDe(B, joueurs, j), // répartition des profils du test du 18 (palmares-familles.js, rappel.js) ; absent sans profil enregistré
     libres: j && j.l2 ? j.l2 : {},
     nbLibres: NB_LIBRES,
     profil: j && (j.a || j.b !== undefined) ? (B.groupe ? { a: j.a } : { a: j.a, b: j.b, d: j.d, g: j.g, n: j.n, e: j.e }) : undefined,
@@ -1340,6 +1355,21 @@ async function handler(req, res) {
     }
     // Réponse d'un membre à une énigme de l'enquête : une seule, définitive. Rien ne dit si elle est juste avant la clôture.
     // Gouttes du sapin ouvertes par le joueur (le sapin les retient dans le navigateur, la page les déclare ici).
+    // Bilan de conformité de la goutte du 18 (demande du pharmacien, 18 décembre) : le sapin envoie les réponses du test « quel
+    // joueur êtes-vous ? », le serveur les garde (champ `bl` du joueur, dernier envoi retenu) et en tire le profil avec la règle
+    // de la page (réponse majoritaire, à égalité le premier profil). Hors points ; répartition servie dans l'état (`bilan`).
+    if (b.action === 'bilan') {
+      const R = b.rep;
+      if (!Array.isArray(R) || R.length !== BILAN_Q || R.some(x => !Number.isInteger(x) || x < 0 || x > 2)) return res.status(400).json({ error: 'bilan' });
+      if (jour < BILAN_JOUR) return res.status(403).json({ error: 'avenir' });
+      const s = await modifier(joueurs => {
+        const j = joueurs[cle];
+        if (!j) return { fin: J => ({ code: 200, corps: etat(B, J, cle, jour, maintenant) }) };
+        j.bl = R.slice();
+        return { ok: J => ({ code: 200, corps: etat(B, J, cle, jour, maintenant) }) };
+      });
+      return res.status(s.code).json(s.corps);
+    }
     if (b.action === 'sapin') {
       const L = Array.isArray(b.jours) ? [...new Set(b.jours)] : null;
       if (!L || !L.length || L.length > 25 || L.some(n => !Number.isInteger(n) || n < 1 || n > 25)) return res.status(400).json({ error: 'jours' });

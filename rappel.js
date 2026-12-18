@@ -132,7 +132,7 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
   // Rappel des votes (demande du pharmacien, 6 décembre) : du 7 au 10 décembre, jour du serveur, le rouleau rappelle au joueur
   // les voix qui lui manquent : les choix de sa brigade (nom, emblème, devise, jeu emblème ; clos le 10 au soir) et le vote de la
   // Hype du palmarès (lecture de /api/votes, gardée une minute). Chaque ligne disparaît une fois la voix donnée.
-  const VOTES = [7, 10], API_VOTES = "/api/votes";
+  const VOTES = [7, 10], API_VOTES = "/api/votes", BILAN = [18, 23];
   // Mise en évidence d'un jour (demande du pharmacien, 7 décembre) : le mardi 8 décembre seulement, jour du serveur, le rouleau
   // porte une pastille « Nouveau », un halo doré battant et une flèche vers la tirette, pour signaler qu'il vient d'arriver.
   const NEUF = 8; let neuf = false;
@@ -157,7 +157,7 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
     }
     return brig.length || hypeMem.manque ? { brig, hype: hypeMem.manque, fin: date(j.choix && j.choix.ferme) } : null;
   }
-  function montrer(pseudo, L, P, noms, groupe, V, C) {
+  function montrer(pseudo, L, P, noms, groupe, V, C, Bl) {
     C = C || [];
     const ancre = document.querySelector(".hero .pensee");
     if (!ancre) return;
@@ -169,16 +169,17 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
     }
     if (ancre.nextElementSibling !== bloc) ancre.after(bloc);
     const oublis = L.filter(x => x.vieux), n = L.length, id = P && Array.isArray(P.a) ? { avatar: P.a, brigade: P.b } : null;
-    const io = info && !n && !V && !C.length, ca = !n && !V && C.length > 0; // ca : rien d'autre à rappeler que des casse-tête // rien d'autre à rappeler que l'avis
-    const sig = pseudo + "|" + JSON.stringify(L) + "|" + (id ? id.avatar.join(",") : "") + "|" + JSON.stringify(V || 0) + "|" + C.join(",") + (infos.length ? "|info" + infos.map(x => x.de + "-" + x.a).join(",") : "");
+    const io = info && !n && !V && !C.length && !Bl, ca = !n && !V && C.length > 0, bl = Bl && !n && !V && !C.length; // bl : rien d'autre à rappeler que le bilan du 18
+    // ca : rien d'autre à rappeler que des casse-tête // rien d'autre à rappeler que l'avis
+    const sig = pseudo + "|" + JSON.stringify(L) + "|" + (id ? id.avatar.join(",") : "") + "|" + JSON.stringify(V || 0) + "|" + C.join(",") + (Bl ? "|bilan" : "") + (infos.length ? "|info" + infos.map(x => x.de + "-" + x.a).join(",") : "");
     if (sig !== signe || !bloc.firstChild) {
       signe = sig;
       // Accroche tirée au sort parmi celles qui collent à la situation du joueur, la même toute la journée.
       const de = [...(pseudo + new Date().getDate())].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-      const T = io ? [pseudo + ", " + info.acc] : ca ? [pseudo + ", un Pharmadoku vous attend dans le sapin !", "Meurtre sous la hotte : l'enquête piétine sans " + pseudo + ".", pseudo + ", une goutte cache encore un Pharmadoku."] : !n ? [pseudo + ", votre voix manque à l'appel !", "Bulletin en attente de libération : à vous, " + pseudo + ".", pseudo + ", le jury sous hotte attend votre voix."] : oublis.length
+      const T = io ? [pseudo + ", " + info.acc] : bl ? [pseudo + ", votre bilan de conformité manque au dossier !", "Profil de joueur non enregistré : un petit test, " + pseudo + " ?", pseudo + ", le palmarès attend votre bilan du 18."] : ca ? [pseudo + ", un Pharmadoku vous attend dans le sapin !", "Meurtre sous la hotte : l'enquête piétine sans " + pseudo + ".", pseudo + ", une goutte cache encore un Pharmadoku."] : !n ? [pseudo + ", votre voix manque à l'appel !", "Bulletin en attente de libération : à vous, " + pseudo + ".", pseudo + ", le jury sous hotte attend votre voix."] : oublis.length
         ? [pseudo + ", la porte " + oublis[0].n + " prend la poussière !", "Alerte observance : " + pseudo + " a sauté " + (oublis.length > 1 ? oublis.length + " prises" : "une prise") + " !", pseudo + ", la porte " + oublis[0].n + " vous attend depuis le " + oublis[0].n + (oublis[0].n === 1 ? "er" : "") + ". Elle s'impatiente."]
         : ["Psst, " + pseudo + " ! Votre dose du jour n'est pas administrée.", pseudo + ", la porte " + L[0].n + " est libérée. Il ne manque que vous.", "Ordonnance du jour pour " + pseudo + " : à honorer avant péremption."];
-      bulles = io ? info.b.concat(["De rien, " + pseudo + "."]) : ca ? ["Au sapin !", "Psst, " + pseudo + " !", "Qui est le coupable ?", "Je repasse, hein."] : !n ? ["Aux urnes !", "Psst, " + pseudo + " !", "Votre voix compte.", "Je repasse, hein."] : (L.some(x => x.goutte) ? ["La goutte d'abord !", "Puis la porte !"] : ["À vos portes !"]).concat(["Psst, " + pseudo + " !", "Observance !", n > 1 ? n + " portes, quand même…" : "Une seule porte, allez !", "Je repasse, hein.", "Ne me faites pas courir !"]);
+      bulles = io ? info.b.concat(["De rien, " + pseudo + "."]) : bl ? ["Au sapin !", "Psst, " + pseudo + " !", "Quel joueur êtes-vous ?", "Je repasse, hein."] : ca ? ["Au sapin !", "Psst, " + pseudo + " !", "Qui est le coupable ?", "Je repasse, hein."] : !n ? ["Aux urnes !", "Psst, " + pseudo + " !", "Votre voix compte.", "Je repasse, hein."] : (L.some(x => x.goutte) ? ["La goutte d'abord !", "Puis la porte !"] : ["À vos portes !"]).concat(["Psst, " + pseudo + " !", "Observance !", n > 1 ? n + " portes, quand même…" : "Une seule porte, allez !", "Je repasse, hein.", "Ne me faites pas courir !"]);
       tourB = 0;
       const ligne = x => "<li><b>Le " + x.n + (x.n === 1 ? "er" : "") + "</b>"
           + (x.goutte ? '<a class="rp-c g" href="#sapin" data-rp=\'#avTree [data-d="' + x.n + '"]\'>' + GOUTTE + "Goutte " + x.n + '</a><i aria-hidden="true">puis</i>' : "")
@@ -196,6 +197,7 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
         // Casse-tête pas encore fait (ou série à poursuivre) : une seule ligne vers le sapin, sans détail par goutte, les pastilles
         // du sapin (goutte-tickets.js) montrant lesquelles (demandes du pharmacien, 12 puis 13 décembre).
         + (C.length ? '<p class="rp-s rp-ca"><b>Pharmadoku à résoudre dans le sapin.</b></p><ul class="rp-l rp-cl"><li><a class="rp-c g" href="#sapin" data-rp="#avTree">' + GOUTTE + "Au sapin</a><em>suivez les loupes rouges</em></li></ul>" : "")
+        + (Bl ? '<p class="rp-s rp-bi"><b>Bilan de conformité : votre profil de joueur manque au palmarès.</b></p><ul class="rp-l rp-bl"><li><a class="rp-c g" href="#sapin" data-rp=\'#avTree [data-d="18"]\'>' + GOUTTE + "Goutte 18</a><em>passez (ou repassez) le test : il compte désormais, sans votre nom</em></li></ul>" : "")
         + (!n ? "" : '<p class="rp-s">Posologie : <b>la goutte du sapin d\'abord</b>, <b>la porte ensuite</b>' + (oublis.length ? ", en commençant par la plus ancienne" : "") + ". " + (n > 1 ? "Il vous en reste " + n + "." : "") + "</p>"
         // La plus urgente d'abord (la plus ancienne, qui ferme la première) ; les suivantes se déplient (demande du pharmacien, 6 décembre).
         + '<ul class="rp-l">' + ligne(L[0]) + "</ul>"
@@ -249,8 +251,12 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
     const V = await votesManquants(j, code, id.pseudo);
     if (moi !== tour) return;
     const C = (Array.isArray(j.casse) ? j.casse : []).map(Number).filter(c => c > 0);
-    if (!L.length && !V && !C.length && !info) return cacher();
-    montrer(id.pseudo, L, j.profil, j.brigades, Boolean(j.groupe), V, C);
+    // Bilan de conformité (demande du pharmacien, 18 décembre) : du 18 au 23, jour du serveur (BILAN), le joueur qui a ouvert la
+    // goutte du 18 sans profil enregistré (champ « bilan.moi » de l'état) est invité à passer ou repasser le test, pour compter
+    // dans la répartition du palmarès : les réponses données avant le 18 au soir n'ont été gardées nulle part.
+    const Bl = j.jour >= BILAN[0] && j.jour <= BILAN[1] && gouttes.has(BILAN[0]) && !(j.bilan && j.bilan.moi !== undefined);
+    if (!L.length && !V && !C.length && !info && !Bl) return cacher();
+    montrer(id.pseudo, L, j.profil, j.brigades, Boolean(j.groupe), V, C, Bl);
   }
   const bientot = ms => { clearTimeout(attente); attente = setTimeout(lire, ms); };
 
