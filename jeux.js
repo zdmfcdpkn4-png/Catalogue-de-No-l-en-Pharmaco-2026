@@ -450,7 +450,7 @@
       // le jeu prend toute la place sous la barre, sur tout appareil, en gardant ses proportions.
       const av = el.previousElementSibling, barre = av && (av.tagName === "BUTTON" || av.classList.contains("eg-jbar")) ? av.offsetHeight + (parseFloat(getComputedStyle(av).marginBottom) || 0) : 0;
       const plein = document.documentElement.classList.contains("eg-plein"), vv = window.visualViewport;
-      const w = plein ? Math.max(200, Math.floor(Math.min((vv ? vv.width : window.innerWidth) - 12, ((vv ? vv.height : window.innerHeight) - barre - 14) * W / hauteur)))
+      const w = plein ? Math.max(160, Math.floor(Math.min((vv ? vv.width : window.innerWidth) - 12, ((vv ? vv.height : window.innerHeight) - barre - 14) * W / hauteur)))
         : g ? Math.max(300, Math.floor(Math.min((el.clientWidth || 320) - 6, (window.innerHeight - 30 - barre) * W / hauteur))) : Math.min(el.clientWidth || 320, 430);
       const r = Math.min(window.devicePixelRatio || 1, 2.5, g || plein ? Math.sqrt(2.4e6 * W / (w * w * hauteur)) : 9);
       if (g || plein) el.style.maxWidth = (w + (plein ? 0 : 6)) + "px";
@@ -3952,8 +3952,13 @@
       const bloc = (x, y, h, dessus, face) => {                            // un pavé posé sur la case : face avant, puis dessus décalé de sa hauteur
         trait(ctx, 2);
         ctx.fillStyle = face; ctx.beginPath(); ctx.roundRect(x - 14, y - 13 - h, 28, 27 + h, 4); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = dessus; ctx.beginPath(); ctx.roundRect(x - 14, y - 13 - h, 28, 27, 4); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.roundRect(x - 11, y - 10.5 - h, 22, 3, 1.5); ctx.fill();   // le reflet de l'arête
+        const gf = ctx.createLinearGradient(0, y + 14 - h, 0, y + 14); gf.addColorStop(0, "rgba(38,7,109,.08)"); gf.addColorStop(1, "rgba(38,7,109,.34)");
+        ctx.fillStyle = gf; ctx.fillRect(x - 13, y + 14 - h, 26, h - 1);                                                   // la face avant s'assombrit vers le sol
+        ctx.fillStyle = "rgba(38,7,109,.12)"; ctx.fillRect(x + 8, y + 14 - h, 5, h - 1);                                    // et vers la droite, à l'opposé de la lumière
+        ctx.fillStyle = dessus; ctx.beginPath(); ctx.roundRect(x - 14, y - 13 - h, 28, 27, 4); ctx.fill();
+        const gd = ctx.createLinearGradient(x - 14, y - 13 - h, x + 14, y + 14 - h); gd.addColorStop(0, "rgba(255,255,255,.34)"); gd.addColorStop(0.55, "rgba(255,255,255,0)"); gd.addColorStop(1, "rgba(38,7,109,.14)");
+        ctx.fillStyle = gd; ctx.fill(); ctx.stroke();                                                                      // le dessus, éclairé depuis le fond à gauche
+        ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.beginPath(); ctx.roundRect(x - 11, y - 10.5 - h, 22, 3, 1.5); ctx.fill();   // le reflet de l'arête
       };
       const bulles = (x, y, k, t, coul) => {                               // un paquet de mousse : quelques bulles rondes, avec leur reflet
         ombre(x + 2, y + 10, 13 * t, 4 * t, 0.12);
@@ -4010,8 +4015,10 @@
         if (eclot) ctx.globalAlpha = 0.55;
         trait(ctx, 2); ctx.fillStyle = g.neuf ? P : G; ctx.beginPath();
         for (let i = 0; i <= 24; i++) { const a = i * Math.PI / 12, rr = r + Math.sin(a * 3 + (calme ? 0 : s.t * 5) + g.c) * 1.7; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.beginPath(); ctx.ellipse(-r * 0.35, -r * 0.5, r * 0.3, r * 0.17, -0.5, 0, 6.3); ctx.fill();   // le reflet : il a du volume
+        ctx.closePath(); ctx.fill();
+        const gg = ctx.createRadialGradient(-r * 0.35, -r * 0.45, 0.5, 0, 0, r * 1.25); gg.addColorStop(0, "rgba(255,255,255,.38)"); gg.addColorStop(0.5, "rgba(255,255,255,0)"); gg.addColorStop(1, "rgba(38,7,109,.3)");
+        ctx.fillStyle = gg; ctx.fill(); ctx.stroke();                                                                      // une boule : claire en haut à gauche, sombre en bas à droite
+        ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.beginPath(); ctx.ellipse(-r * 0.35, -r * 0.5, r * 0.3, r * 0.17, -0.5, 0, 6.3); ctx.fill();   // le reflet : il a du volume
         if (!eclot) { ctx.fillStyle = "#fff"; rond(-3, -1, 2.6); ctx.fill(); rond(3, -1, 2.6); ctx.fill(); ctx.fillStyle = N; rond(-3, -1, 1.2); ctx.fill(); rond(3, -1, 1.2); ctx.fill(); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(0, 2.5, 3, 0.3, 2.84); ctx.stroke(); }
         ctx.restore();
       };
@@ -4024,8 +4031,9 @@
         trait(ctx, 2);
         ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(-6, 11, 5, 5, 2); ctx.roundRect(1, 11, 5, 5, 2); ctx.fill();          // les sabots
         ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(-8, -1, 16, 15, [5, 5, 3, 3]); ctx.fill(); ctx.stroke();        // la blouse
-        ctx.fillStyle = "rgba(38,7,109,.12)"; ctx.fillRect(2, 1, 5, 12);
-        ctx.fillStyle = "#F2D3B8"; rond(0, -6, 8); ctx.fill(); ctx.stroke();                                                // la tête
+        ctx.fillStyle = "rgba(38,7,109,.12)"; ctx.fillRect(2, 1, 5, 12); ctx.fillStyle = "rgba(38,7,109,.1)"; ctx.fillRect(-7, 9, 14, 4);   // le côté et le bas de la blouse, dans l'ombre
+        const gt = ctx.createRadialGradient(-3, -9, 1, 0, -6, 9); gt.addColorStop(0, "#FBE6D2"); gt.addColorStop(1, "#E3B893");
+        ctx.fillStyle = gt; rond(0, -6, 8); ctx.fill(); ctx.stroke();                                                       // la tête, ronde
         ctx.fillStyle = B; ctx.beginPath(); ctx.arc(0, -7.5, 9, Math.PI * 0.95, Math.PI * 2.05); ctx.closePath(); ctx.fill(); ctx.stroke();   // la charlotte
         ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.beginPath(); ctx.ellipse(-3.5, -12.5, 3, 1.5, -0.4, 0, 6.3); ctx.fill();
         const ox = j.vu === 1 ? 1.8 : j.vu === 3 ? -1.8 : 0;
@@ -4055,6 +4063,10 @@
         g.fillStyle = l; g.fillRect(0, 0, NC * T, NR * T);
         const m = g.createLinearGradient(0, 0, 0, 9); m.addColorStop(0, "rgba(38,7,109,.28)"); m.addColorStop(1, "rgba(38,7,109,0)");
         g.fillStyle = m; g.fillRect(0, 0, NC * T, 9);                      // l'ombre du mur du fond
+        const mg = g.createLinearGradient(0, 0, 7, 0); mg.addColorStop(0, "rgba(38,7,109,.2)"); mg.addColorStop(1, "rgba(38,7,109,0)");
+        g.fillStyle = mg; g.fillRect(0, 0, 7, NR * T);                     // et celle du mur de gauche
+        g.save(); g.globalAlpha = 0.16; g.fillStyle = "#fff"; g.transform(1, 0, -0.55, 1, 0, 0);
+        g.fillRect(NC * T * 0.42, 0, 26, NR * T); g.fillRect(NC * T * 0.42 + 38, 0, 9, NR * T); g.fillRect(NC * T * 0.95, 0, 16, NR * T); g.restore();   // le carrelage brille : reflets du plafonnier
       })();
       const dessiner = () => {
         ctx.fillStyle = N; ctx.fillRect(0, 0, W, HP);
@@ -4063,7 +4075,7 @@
         // La zone que chaque pastille va mouiller : de plus en plus marquée à mesure que le délai s'écoule.
         for (const q of s.pastilles) { ctx.fillStyle = "rgba(143,199,232," + (0.25 + 0.4 * (1 - q.t / RE.delai)).toFixed(2) + ")"; for (const k of croix(s, q.c, q.r)) { ctx.beginPath(); ctx.roundRect(kx(k) - 14, ky(k) - 14, 28, 28, 6); ctx.fill(); } }
         const arrive = calme ? 1 : Math.min(1, (s.t - s.livreT) / 0.35);
-        for (let k = 0; k < NC * NR; k++) if (s.sol[k]) { ctx.fillStyle = "rgba(38,7,109," + (s.sol[k] === 1 ? 0.2 : 0.17 * arrive).toFixed(2) + ")"; ctx.beginPath(); ctx.roundRect(kx(k) - 11, ky(k) - 8, 31, 27, 5); ctx.fill(); }   // les ombres portées, vers la droite
+        for (let k = 0; k < NC * NR; k++) if (s.sol[k]) { ctx.fillStyle = "rgba(38,7,109," + (s.sol[k] === 1 ? 0.2 : 0.17 * arrive).toFixed(2) + ")"; ctx.beginPath(); ctx.roundRect(kx(k) - 11, ky(k) - 8, 31, 27, 5); ctx.fill(); ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.roundRect(kx(k) - 9, ky(k) - 5, 34, 28, 7); ctx.fill(); ctx.globalAlpha = 1; }   // les ombres portées, vers la droite : le cœur, puis la pénombre
         // Rangée par rangée : les pavés de la rangée, puis ce qui s'y tient debout.
         const rang = e => Math.max(0, Math.min(NR - 1, Math.round(posDe(e)[1])));
         for (let r = 0; r < NR; r++) {
@@ -4084,7 +4096,12 @@
           ctx.globalAlpha = 1 - u * u; ctx.lineWidth = 3.5; ctx.strokeStyle = "#fff"; ctx.lineJoin = "round"; ctx.font = "800 14px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.strokeText(t, x, y);
           texte(ctx, t, x, y, 14, e.pts > 0 ? N : R); ctx.globalAlpha = 1;
         }
-        ctx.strokeStyle = V; ctx.lineWidth = 3; ctx.strokeRect(X0 - 1.5, Y0 - 1.5, NC * T + 3, NR * T + 3);              // les murs du sas
+        // Les murs du sas, en relief : le mur du fond montre sa face (plus claire en haut), les côtés et l'avant leur tranche.
+        const LS = NC * T, HS = NR * T, gm = ctx.createLinearGradient(0, Y0 - 8, 0, Y0);
+        gm.addColorStop(0, "#E4DAFB"); gm.addColorStop(0.3, V); gm.addColorStop(1, "#7C68C4");
+        ctx.fillStyle = gm; ctx.fillRect(X0 - 3, Y0 - 8, LS + 6, 8);
+        ctx.fillStyle = "#8F7BD6"; ctx.fillRect(X0 - 3, Y0, 3, HS + 3); ctx.fillStyle = V; ctx.fillRect(X0 + LS, Y0, 3, HS + 3);
+        ctx.fillStyle = "#D3C6F7"; ctx.fillRect(X0 - 3, Y0 + HS, LS + 6, 3);
         // Le bas : annonces et rappel des commandes, la croix de direction, le bouton de pose avec le tube de pastilles.
         ctx.fillStyle = N; ctx.fillRect(0, Y0 + NR * T + 2, W, HP);
         const annonce = !clos && s.t - s.msgT < 1.4;
@@ -4103,7 +4120,6 @@
         for (let i = 0; i < RE.tube; i++) { ctx.fillStyle = i < dispo ? "#CFC8E6" : "rgba(255,251,242,.12)"; rond(BTN.x + 62, BTN.y - 16 + i * 18, 6); ctx.fill(); ctx.fillStyle = i < dispo ? "#fff" : "rgba(255,251,242,.2)"; rond(BTN.x + 62, BTN.y - 18 + i * 18, 6); ctx.fill(); }
         const n = notePastilles(s);
         bandeau(ctx, s.score + " points · " + n + "/10", duree - s.t, duree);
-        if (clos) { ctx.fillStyle = "rgba(38,7,109,.92)"; ctx.beginPath(); ctx.roundRect(40, 150, 280, 110, 18); ctx.fill(); texte(ctx, n + " / 10", 180, 190, 40, Y); texte(ctx, s.score + " points au compteur", 180, 232, 16, C); }
       };
       // Vibrations : l'état des compteurs avant et après le pas, un seul battement par image, le plus marquant d'abord.
       const vu = { rates: 0, livraisons: 0, prises: 0, parties: 0, poses: 0 };
@@ -4120,9 +4136,9 @@
           if (s.fini) {
             clos = true; perdu();
             const n = notePastilles(s), pl = (k, un, des) => k + " " + (k > 1 ? des : un);
-            const bilan = pl(s.dissous, "carton dissous", "cartons dissous") + ", " + pl(s.ramasses, "flacon récupéré", "flacons récupérés") + ", " + pl(s.neutralises, "germe neutralisé", "germes neutralisés") + ", " + pl(s.savons, "glissade", "glissades") + " dans la mousse, " + pl(s.prises, "contamination", "contaminations") + " : " + pl(s.score, "point", "points") + ", soit " + n + " sur 10 (1 point de note par tranche de " + RE.palier + " points).";
+            const bilan = pl(s.savons, "glissade", "glissades") + ", " + pl(s.prises, "contamination", "contaminations") + " : " + n + " sur 10.";   // court : les autres chiffres sont dans le tableau final
             const chiffres = [[s.score, s.score > 1 ? "points" : "point"], [s.dissous, s.dissous > 1 ? "cartons" : "carton"], [s.ramasses, s.ramasses > 1 ? "flacons" : "flacon"], [s.neutralises, s.neutralises > 1 ? "germes" : "germe"]];   // pour le tableau final commun
-            minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin(n, bilan, Math.max(0, Math.round(s.score)), chiffres); }, 1300);
+            minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin(n, bilan, Math.max(0, Math.round(s.score)), chiffres); }, 450);   // le tableau final commun prend la suite, sans panneau en double
           }
         }
         dessiner();
@@ -7079,6 +7095,3070 @@
   }
   /* ----- Fin [halterophilie] ----- */
 
+  /* ----- Repère [handball] : le handball ----- */
+  // Le tir en suspension. Vue de derrière et de haut, face au but : le tireur reçoit le ballon, prend ses trois appuis d'élan (pas un de
+  // plus : au quatrième, « marcher »), décolle devant le mur de défenseurs, vise en l'air et arme son bras ; le tir part quand on relâche.
+  // Trois tirs (demande du pharmacien, 9 décembre) : en force (relâché au sommet du saut, tendu), en lob (relâché à la redescente, jauge
+  // basse : une cloche lente qui passe au-dessus d'un gardien sorti de sa ligne) et à rebond (viseur posé au sol devant le but : le ballon
+  // rebondit avant d'entrer, le gardien le lit plus tard). Le mur saute, bras levés, et couvre une partie du but (son ombre se lit dans la
+  // cage et au sol) ; le gardien suit le bras du tireur, puis plonge, ou recule face au lob ; il sort parfois de sa ligne (le lob s'ouvre)
+  // ou prend une garde haute, bras levés (le bas et le rebond s'ouvrent).
+  // Trois buts d'affilée : la défense fait faute, jet de sept mètres (trois secondes pour tirer, seul face au gardien avancé).
+  // La défense monte d'un cran tous les deux buts : mur plus haut, plus mobile, à trois ; gardien plus vif, qui sort plus souvent.
+  // Tout le jeu vit dans ce bloc (cœur, dessin, inscription) : aucun nom ne déborde sur les jeux voisins.
+  {
+    /* --- Le cœur : règles et mécanique, sans navigateur --- */
+    // Réglages étalonnés par simulation (node outils/etalon-handball.js) : ils fixent la difficulté. Unités réelles (m, s, m/s).
+    // L'élan : pas : durée d'un appui ; y0, y3 : distance au but au départ et au troisième appui ; aile : décalage des postes d'arrière ;
+    //  fenE : écart (s) au troisième appui qui annule l'élan ; tolE : délai après le troisième appui avant le « marcher ».
+    // La suspension : ralenti : part du temps réel pendant le saut (on a le temps de viser) ; h0, h1 : hauteur du saut sans élan, avec un élan
+    //  parfait ; bras : hauteur de la main au-dessus des pieds ; court : vitesse vers l'avant en l'air ; armeMin : temps de saut avant lequel
+    //  le bras n'est pas armé ; fenP : écart au sommet du saut (en part de la montée) qui annule la puissance ; v0, v1 : vitesse du ballon
+    //  sans puissance, à pleine puissance ; rb : rayon du ballon ; clavier : vitesse du viseur aux flèches ;
+    //  houle0, houleN, houleE : flottement du viseur (base, par cran de défense, par manque d'élan).
+    // Les genres de tir : lobC : au-dessus de cette hauteur visée (la barre est à 2 m), le tir part en lob (demande du pharmacien, 9 décembre :
+    //  sans timing à trouver) ; lobA0, lobA1 : là où il retombe dans la cage, viseur juste au-dessus de lobC, viseur tout en haut ;
+    //  lob0 : hauteur du sommet de la cloche au-dessus du plus haut de la main ou du point d'arrivée ;
+    //  rebY : mètres devant le but par mètre de viseur sous la ligne ; rebMin, rebMax : point de rebond le plus proche, le plus loin ;
+    //  rebV : part de la vitesse gardée par un tir à rebond ; rebE, rebH : ce que le rebond rend de la vitesse verticale, horizontale ;
+    //  rebX, rebZ : sa main, écartée sur le côté et plus basse (bras bas).
+    // Le mur : demi : demi-largeur d'un défenseur bras levés, demiBas : sous les épaules (epaule : leur hauteur) ; base0, baseN : hauteur des
+    //  mains, pieds au sol (base, par cran) ; ecart : entre deux défenseurs ; decal : ce que la place du mur varie (un côté s'ouvre) ;
+    //  trois : cran à partir duquel ils sont trois ; saut0, sautN : hauteur de leur saut ; react0, reactN : leur
+    //  retard sur le tireur ; glisseN : leur pas chassé, par cran.
+    // Le gardien : gy : avancée devant sa ligne ; sortie0, sortieN, gyS0, gyS1 : il sort de sa ligne (probabilité, par cran ; avancée, et ce
+    //  qu'elle varie) ; garde0, gardeN, basH, zBasH : il prend une garde haute, bras levés (probabilité, par cran ; ce qu'un ballon
+    //  au ras du sol lui retire alors, jusqu'à quelle hauteur : il ne perd plus rien en haut) ; R0, RN : ce qu'il couvre sans bouger (base, par cran) ; suit0, suitN, gv0, gvN, gmax : il se décale vers le côté visé (part, par cran ;
+    //  vitesse, par cran ; limite) ; gacc, gk : son accélération, sa raideur (il ralentit en arrivant à sa place) ; tr0, trN : temps de réaction au tir ; vd0, vdN : vitesse du plongeon ; haut : ce que la hauteur lui
+    //  retire, bas, zBas : ce qu'un ballon au ras du sol lui retire ; hautG : le plus haut qu'il touche ; trLob, recul : face au lob, son
+    //  retard et sa vitesse de recul vers sa ligne ; trReb : son retard sur un ballon qui a rebondi devant lui.
+    // Le jet de sept mètres : y7, gy7, bras7 : places du tireur, du gardien avancé (sort7 : une fois sur combien), hauteur de la main ; per7 : période de la jauge de puissance ;
+    //  delai7 : secondes pour tirer après le coup de sifflet (siffle) ; suit7, gv7 : le gardien y suit de plus près, plus vite.
+    // Le concours : passe : durée de la passe ; bon, rate : durée du verdict ; palier : buts par cran de défense, nmax : dernier cran ;
+    //  serie7 : buts d'affilée qui valent un jet de sept mètres ; pts : barème d'un but (base, placement, puissance, élan, lucarne, feinte,
+    //  lob, rebond) ; sept : coefficient d'un but sur jet de sept mètres ; serie, seriemax : prime par but d'affilée ;
+    //  ficheMin, ficheMax : la fiche d'ouverture, chrono en pause (pas avant, d'office après) ; plafond : borne du score brut ; seuils : notes.
+    const RHB = { g: 9.81, pas: 0.42, y0: 12.3, y3: 9.6, aile: 1.9, fenE: 0.2, tolE: 0.3,
+      ralenti: 0.45, h0: 0.36, h1: 0.8, bras: 2.15, court: 2.3, armeMin: 0.07, fenP: 0.8, v0: 15, v1: 27, rb: 0.095, clavier: 2.6, houle0: 0.03, houleN: 0.018, houleE: 0.12,
+      lobC: 2.12, lobA0: 1.55, lobA1: 1.9, lob0: 1.85, rebY: 2.6, rebMin: 0.5, rebMax: 3.4, rebV: 0.85, rebE: 0.62, rebH: 0.85, rebX: 0.5, rebZ: 0.6,
+      demi: 0.28, demiBas: 0.22, epaule: 1.45, base0: 1.9, baseN: 0.05, ecart: 0.78, decal: 1.3, trois: 5, saut0: 0.06, sautN: 0.04, react0: 0.36, reactN: 0.036, glisseN: 0.07,
+      gy: 0.7, sortie0: 0.15, sortieN: 0.035, garde0: 0.18, gardeN: 0.035, basH: 0.55, zBasH: 0.8, gyS0: 1.5, gyS1: 0.8, R0: 0.28, suit0: 0.2, suitN: 0.05, gv0: 1, gvN: 0.25, gmax: 1, gacc: 22, gk: 20, RN: 0.025, tr0: 0.36, trN: 0.022, vd0: 2.2, vdN: 0.28,
+      haut: 0.35, bas: 0.15, zBas: 0.4, hautG: 2.55, trLob: 0.3, recul: 1.0, trReb: 0.18,
+      y7: 7, gy7: 2.4, sort7: 0.5, bras7: 2.1, per7: 0.9, delai7: 3, siffle: 0.7, suit7: 0.8, gv7: 1.3,
+      passe: 0.6, bon: 1.1, rate: 0.95, palier: 2, nmax: 7, serie7: 3, pts: { but: 40, coin: 60, force: 30, elan: 20, lucarne: 20, feinte: 25, lob: 40, rebond: 40 }, sept: 1.25, serie: 0.1, seriemax: 10,
+      ficheMin: 0.7, ficheMax: 12, plafond: 8000, seuils: [70, 200, 380, 600, 880, 1200, 1650, 2300, 3000, 3900] };
+    const HB_PAS = 1 / 240, HB_L = 1.5, HB_HT = 2;                                                  // demi-largeur et hauteur du but (m)
+    // La ligne de zone : à 6 m du but, droite devant la cage, en quart de cercle autour de chaque poteau.
+    const zoneHB = x => Math.abs(x) <= HB_L ? 6 : Math.sqrt(Math.max(0, 36 - Math.pow(Math.abs(x) - HB_L, 2)));
+    // Le seul hasard : le poste du tireur, la place et la détente du mur, le flottement du viseur, tirés d'une graine (reproductible dans l'étalon).
+    const creerHandball = graine => {
+      let a = graine || 20261209;
+      const h = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+      return { t: 0, acc: 0, h, phase: "fiche", tp: 0, n: 0, type: "neuf", poste: 0, niveau: 0, tireur: { x: 0, y: RHB.y0, z: 0 }, q: 0, tau: 0, vz: 0, ta: 0, p: 0, lache: false,
+        cx: 0, cz: 1, ax: 0, az: 1, kx: 0, kz: 0, ph: [0, 0], mur: [], gk: { x: 0, x0: 0, y: RHB.gy, sens: 0 }, res: null, bt: 0, gain: 0,
+        points: 0, buts: 0, tirs: 0, attaques: 0, serie: 0, serieMax: 0, lucarnes: 0, feintes: 0, lobs: 0, rebonds: 0, septs: 0, vmax: 0, septDu: false, journal: [], fini: false };
+    };
+    const niveauHB = s => Math.min(RHB.nmax, Math.floor(s.buts / RHB.palier));
+    const sommetHB = s => s.vz / RHB.g;                                                              // l'instant (temps du saut) du sommet
+    // La main qui tient le ballon : le point d'où part le tir.
+    //  Le tir à rebond part bras bas, écarté sur le côté visé (rebX plus loin, rebZ plus bas) : il passe à côté des défenseurs.
+    const mainHB = (s, genre, x) => { const z = s.type === "sept" ? RHB.bras7 : s.tireur.z + RHB.bras; return genre === "rebond" ? { x: s.tireur.x + (x >= s.tireur.x ? 1 : -1) * RHB.rebX, y: s.tireur.y, z: z - RHB.rebZ } : { x: s.tireur.x, y: s.tireur.y, z }; };
+    const vitesseHB = p => RHB.v0 + (RHB.v1 - RHB.v0) * p;
+    // Le genre du tir s'il partait maintenant, visé en (x, c) : c, hauteur dans le plan du but, ou sous zéro, point du sol devant le but.
+    //  Viseur au sol : rebond ; viseur au-dessus de la barre (plus haut que lobC) : lob ; sinon, tir en force. Le moment du relâcher n'y change rien.
+    const genreHB = (s, c) => c < 0 ? "rebond" : c > RHB.lobC ? "lob" : "force";
+    // Le point d'arrivée d'un lob dans la cage, pour un viseur à la hauteur c (au-dessus de la barre).
+    const arriveeLobHB = c => RHB.lobA0 + (RHB.lobA1 - RHB.lobA0) * borne((c - RHB.lobC) / (2.5 - RHB.lobC), 0, 1);
+    // Un segment de vol libre (pesanteur seule) : parti de o à l'instant t0, vitesses vx, vy (vers le but, donc négative), vz.
+    const segHB = (o, t0, vx, vy, vz) => ({ o, t0, vx, vy, vz });
+    const versHB = (o, x, y, z, T, t0) => segHB(o, t0 || 0, (x - o.x) / T, (y - o.y) / T, (z - o.z) / T + 0.5 * RHB.g * T);
+    // Une trajectoire : un segment, ou deux pour un tir à rebond. pos(t), vit(t) ; quand(y) : l'instant où le ballon passe à y mètres du but.
+    const trajHB = segs => {
+      const seg = t => { let k = segs.length - 1; while (k > 0 && t < segs[k].t0) k--; return segs[k]; };
+      return { segs,
+        pos: t => { const g = seg(t), d = t - g.t0; return { x: g.o.x + g.vx * d, y: g.o.y + g.vy * d, z: g.o.z + g.vz * d - 0.5 * RHB.g * d * d }; },
+        vit: t => { const g = seg(t); return { x: g.vx, y: g.vy, z: g.vz - RHB.g * (t - g.t0) }; },
+        quand: y => { for (let k = 0; k < segs.length; k++) { const g = segs[k], d = (y - g.o.y) / g.vy, fin = k + 1 < segs.length ? segs[k + 1].t0 - g.t0 : Infinity; if (d >= -1e-9 && d <= fin + 1e-9) return g.t0 + Math.max(0, d); } return null; } };
+    };
+    // Le vol d'un tir visé en (x, c), à la puissance p, selon son genre : { o (la main), v (vitesse au départ), tr (trajectoire), T (arrivée
+    //  dans le plan du but), yb (point de rebond) }.
+    //  En force : tendu, la vitesse croît avec la puissance. En lob : la cloche qui monte à lob0 au-dessus de son départ ou de son arrivée, et retombe sous la barre (arriveeLobHB).
+    //  À rebond : droit vers le sol, puis le rebond (il garde rebH de sa vitesse horizontale, rend rebE de sa vitesse verticale).
+    const tirHB = (s, x, c, p, genre) => {
+      const o = mainHB(s, genre, x), g = RHB.g;
+      if (genre === "rebond") {
+        const yb = borne(-c * RHB.rebY, RHB.rebMin, RHB.rebMax), v = vitesseHB(p) * RHB.rebV, T1 = Math.hypot(x - o.x, yb - o.y, o.z) / v, a = versHB(o, x, yb, 0, T1);
+        const b = segHB({ x, y: yb, z: 0 }, T1, a.vx * RHB.rebH, a.vy * RHB.rebH, -(a.vz - g * T1) * RHB.rebE);
+        return { o, v, yb, tr: trajHB([a, b]), T: T1 + yb / -b.vy };
+      }
+      if (genre === "lob") {
+        const ca = arriveeLobHB(c), som = Math.max(o.z, ca) + RHB.lob0, T = Math.sqrt(2 * (som - o.z) / g) + Math.sqrt(2 * (som - ca) / g), a = versHB(o, x, 0, ca, T);
+        return { o, v: Math.hypot(a.vx, a.vy, a.vz), tr: trajHB([a]), T };
+      }
+      const v = vitesseHB(p), T = Math.hypot(x - o.x, o.y, c - o.z) / v;
+      return { o, v, tr: trajHB([versHB(o, x, 0, c, T)]), T };
+    };
+    // Le mur : le premier défenseur que le ballon touche (corps sous les épaules, bras levés au-dessus), ou rien.
+    const murHB = (s, w) => {
+      for (let i = 0; i < s.mur.length; i++) {
+        const m = s.mur[i], t = w.tr.quand(m.y); if (t === null) continue;
+        const q = w.tr.pos(t), l = (q.z > RHB.epaule ? RHB.demi : RHB.demiBas) + RHB.rb;
+        if (Math.abs(q.x - m.x) < l && q.z < m.haut + RHB.rb) return { i, t };
+      }
+      return null;
+    };
+    // Le gardien : sa portée de côté croît après son temps de réaction ; il ne touche rien au-dessus de hautG, perd un peu au ras du sol, lit
+    //  plus tard un ballon qui a rebondi devant lui ; face au lob, il recule vers sa ligne : la rencontre se fait là où ils se croisent.
+    const gardienHB = (s, w, genre) => {
+      const g = s.gk, n = s.niveau, tr = RHB.tr0 - RHB.trN * n + (genre === "lob" ? RHB.trLob : 0);
+      let yk = g.y, t = w.tr.quand(yk);
+      if (genre === "lob") for (let k = 0; k < 6 && t !== null; k++) { yk = Math.max(0.05, g.y - RHB.recul * Math.max(0, t - tr)); t = w.tr.quand(yk); }
+      if (t === null) return null;
+      const k = w.tr.pos(t), reb = w.tr.segs.length > 1 && t >= w.tr.segs[1].t0;
+      const hg = g.garde === "haute", zb = hg ? RHB.zBasH : RHB.zBas;
+      const portee = RHB.R0 + RHB.RN * n + (RHB.vd0 + RHB.vdN * n) * Math.max(0, t - tr - (reb ? RHB.trReb : 0)) - (hg ? 0 : RHB.haut * Math.max(0, k.z - 1.3)) - (hg ? RHB.basH : RHB.bas) * Math.max(0, zb - k.z) / zb;
+      return { k, t, yk, portee, trk: tr + (reb ? RHB.trReb : 0), prend: Math.abs(k.x - g.x) <= portee + RHB.rb && k.z <= RHB.hautG + RHB.rb };
+    };
+    // Ce que donnerait un tir visé en (x, c) à la puissance p (genre : celui du moment, sauf s'il est donné), tout de suite : contré par le
+    //  mur, hors cadre, sur le cadre, arrêté, ou but. xa, za : là où le ballon passe le plan du but.
+    const issueHB = (s, x, c, p, genre) => {
+      genre = genre || genreHB(s, c, p);
+      const w = tirHB(s, x, c, p, genre), e = w.tr.pos(w.T), rb = RHB.rb, g = s.gk;
+      const r = { genre, ax: x, c, p, v: w.v, T: w.T, o: w.o, tr: w.tr, yb: w.yb, xa: e.x, za: Math.max(rb, e.z), type: "but", fin: w.T };
+      const mu = murHB(s, w); if (mu) { r.type = "contre"; r.qui = mu.i; r.fin = mu.t; return r; }
+      const ex = Math.abs(r.xa) - HB_L, ez = r.za - HB_HT;
+      if (ex > rb || ez > rb) { r.type = ex > rb ? "cote" : "dessus"; return r; }
+      if (ex > -rb || ez > -rb) { r.type = ex > -rb ? "poteau" : "barre"; return r; }
+      const gk = gardienHB(s, w, genre);
+      if (gk) { r.pk = gk.k; r.yk = gk.yk; r.tk = gk.t; r.portee = gk.portee; r.trk = gk.trk; if (gk.prend) { r.type = "arret"; r.fin = gk.t; return r; } }
+      // Le placement : loin du centre, haut. La lucarne : le coin haut. La feinte : le gardien parti de l'autre côté.
+      r.coin = 0.6 * borne((Math.abs(r.xa) - 0.45) / 0.9, 0, 1) + 0.4 * borne((r.za - 0.9) / 0.95, 0, 1);
+      r.lucarne = Math.abs(r.xa) > 1.1 && r.za > 1.55;
+      r.feinte = !!gk && Math.abs(g.x - g.x0) >= 0.25 && (gk.k.x - g.x) * (g.x - g.x0) < 0;
+      return r;
+    };
+    // L'ombre du mur : les points visés que le mur contrerait pour le tir qui partirait maintenant, dans la cage (genre du moment) et au sol
+    //  (tir à rebond). Une grille de cases : [x, c] de leur centre.
+    const HB_OX = Array.from({ length: 23 }, (_, i) => -1.65 + i * 0.15), HB_OC = Array.from({ length: 14 }, (_, i) => 0.075 + i * 0.15).concat(Array.from({ length: 8 }, (_, i) => -0.075 - i * 0.15));
+    const ombreHB = s => {
+      const l = [];
+      if (s.mur.length) for (const x of HB_OX) for (const c of HB_OC) if (murHB(s, tirHB(s, x, c, s.p, genreHB(s, c)))) l.push([x, c]);
+      return l;
+    };
+    const gainHB = (s, r) => {
+      const pt = RHB.pts, sept = s.type === "sept", tir = r.genre === "lob" ? pt.lob : pt.force * r.p + (r.genre === "rebond" ? pt.rebond : 0);
+      return Math.round((pt.but + pt.coin * r.coin + tir + pt.elan * (sept ? 0.5 : s.q) + (r.lucarne ? pt.lucarne : 0) + (r.feinte ? pt.feinte : 0)) * (sept ? RHB.sept : 1) * (1 + RHB.serie * Math.min(s.serie, RHB.seriemax)));
+    };
+    // Une nouvelle attaque : la passe, puis l'élan (ou le coup de sifflet du jet de sept mètres).
+    const attaqueHB = s => {
+      const sept = s.septDu, n = s.niveau = niveauHB(s);
+      s.septDu = false; s.n++; s.attaques++; s.type = sept ? "sept" : "neuf"; s.phase = "passe"; s.tp = 0; s.res = null; s.lache = false; s.q = 0; s.p = 0; s.tau = 0; s.ta = 0; s.gain = 0;
+      s.ph = [s.h() * 6.283, s.h() * 6.283];
+      if (sept) { s.septs++; s.poste = 0; s.tireur = { x: 0, y: RHB.y7, z: 0 }; s.mur = []; const av = s.h() < RHB.sort7; s.gk = { x: 0, x0: 0, y: av ? RHB.gy7 : RHB.gy, sens: 0, sorti: av, garde: "mi" }; }   // au jet de 7 m, il avance une fois sur deux
+      else {
+        s.poste = Math.floor(s.h() * 3) - 1;
+        const xs = s.poste * RHB.aile, c = xs * 0.73 + (s.h() - 0.5) * RHB.decal, nb = n < RHB.trois ? 2 : 3, base = RHB.base0 + RHB.baseN * n;
+        s.tireur = { x: xs * 1.12, y: RHB.y0, z: 0 };
+        s.mur = []; for (let i = 0; i < nb; i++) {
+          const x0 = c + (i - (nb - 1) / 2) * RHB.ecart, hj = (RHB.saut0 + RHB.sautN * n) * (0.7 + 0.6 * s.h());
+          s.mur.push({ x0, x: x0, y: zoneHB(x0) + 0.35, z: 0, haut: base, amp: RHB.glisseN * n * (0.6 + 0.8 * s.h()), w: 4 + 3 * s.h(), ph: s.h() * 6.283, react: Math.max(0.03, RHB.react0 - RHB.reactN * n + (s.h() - 0.5) * 0.12), vj: Math.sqrt(2 * RHB.g * hj) });
+        }
+        const sort = s.h() < RHB.sortie0 + RHB.sortieN * n, gy = sort ? RHB.gyS0 + RHB.gyS1 * s.h() : RHB.gy;   // il sort parfois de sa ligne : le lob s'ouvre
+        const garde = !sort && s.h() < RHB.garde0 + RHB.gardeN * n ? "haute" : "mi";                 // ou il lève les bras : le bas s'ouvre
+        s.gk = { x: xs * 0.1, x0: xs * 0.1, y: gy, sens: 0, sorti: sort, garde };
+      }
+      s.cx = s.ax = s.gk.x0; s.cz = s.az = 1;
+    };
+    const fauteHB = (s, motif) => { s.res = { type: motif }; s.serie = 0; s.phase = "verdict"; s.tp = 0; s.lache = false; s.journal.push({ n: s.n, type: s.type, res: motif }); };
+    const tirerHB = s => { s.res = issueHB(s, s.ax, s.az, s.p); s.bt = 0; s.phase = "vol"; s.tp = 0; s.tirs++; s.lache = false; };
+    const conclureHB = s => {
+      const r = s.res;
+      if (r.type === "but") {
+        s.gain = gainHB(s, r); s.points += s.gain; s.buts++; s.serie++; s.serieMax = Math.max(s.serieMax, s.serie); if (r.genre !== "lob") s.vmax = Math.max(s.vmax, Math.round(r.v * 3.6));
+        if (r.lucarne) s.lucarnes++; if (r.feinte) s.feintes++; if (r.genre === "lob") s.lobs++; if (r.genre === "rebond") s.rebonds++;
+        if (s.serie % RHB.serie7 === 0) s.septDu = true;
+      } else s.serie = 0;
+      s.phase = "verdict"; s.tp = 0;
+      s.journal.push({ n: s.n, type: s.type, genre: r.genre, res: r.type, gain: s.gain, p: +r.p.toFixed(2), q: +s.q.toFixed(2) });
+    };
+    // Le joueur appuie : il lance le chrono (fiche), décolle (élan) ou arme son bras (jet de sept mètres).
+    function appuiHB(s) {
+      if (s.fini) return false;
+      if (s.phase === "fiche") { if (s.tp < RHB.ficheMin) return false; attaqueHB(s); return true; }
+      if (s.phase === "elan" && s.tp >= 0.1) {
+        s.q = Math.max(0, 1 - Math.abs(s.tp - 3 * RHB.pas) / RHB.fenE); s.vz = Math.sqrt(2 * RHB.g * (RHB.h0 + (RHB.h1 - RHB.h0) * s.q));
+        s.phase = "air"; s.tp = 0; s.tau = 0; s.lache = false; return true;
+      }
+      if (s.phase === "sept" && s.tp >= RHB.siffle) { s.phase = "arme"; s.ta = 0; s.lache = false; return true; }
+      return false;
+    }
+    // Le joueur relâche : le tir part (dès que le bras est armé).
+    function relacheHB(s) { if (s.fini || s.phase !== "air" && s.phase !== "arme") return false; s.lache = true; return true; }
+    // La puissance du tir s'il partait maintenant : en suspension, entière au sommet du saut ; au jet de sept mètres, une jauge en va-et-vient.
+    const puissanceHB = s => { if (s.phase === "arme") { const u = s.ta / RHB.per7 % 1; return u < 0.5 ? u * 2 : 2 - u * 2; } const ts = sommetHB(s); return Math.max(0, 1 - Math.abs(s.tau - ts) / (RHB.fenP * ts)); };
+    // Le viseur (commandé en cx, cz ; il flotte un peu) et le gardien, qui se décale vers le côté visé. dg : le temps qui passe pour le gardien.
+    const viserHB = (s, dt, dg) => {
+      const n = s.niveau, g = s.gk, sept = s.type === "sept";
+      s.cx = borne(s.cx + s.kx * RHB.clavier * dt, -2.1, 2.1); s.cz = borne(s.cz + s.kz * RHB.clavier * dt, -RHB.rebMax / RHB.rebY, 2.5);
+      const A = RHB.houle0 + RHB.houleN * n + (sept ? 0 : RHB.houleE * (1 - s.q));
+      s.ax = s.cx + A * Math.sin(5.1 * s.tp + s.ph[0]); s.az = s.cz + 0.6 * A * Math.sin(6.7 * s.tp + s.ph[1]);
+      s.az = s.cz < 0 ? Math.min(-0.01, s.az) : Math.max(0, s.az);                                   // le flottement ne change pas le genre du tir
+      const o = mainHB(s), uk = (o.y - g.y) / o.y, vise = o.x + (s.ax - o.x) * uk, but = borne(g.x0 + (sept ? RHB.suit7 : RHB.suit0 + RHB.suitN * n) * (vise - g.x0), -RHB.gmax, RHB.gmax);
+      // Il se déplace en pas chassés : il accélère (gacc), ne dépasse pas sa vitesse, ralentit en approchant de sa place (gk : raideur).
+      const vm = RHB.gv0 + RHB.gvN * n, voulu = borne((but - g.x) * RHB.gk, -vm, vm); g.v = (g.v || 0) + borne(voulu - (g.v || 0), -RHB.gacc * dg, RHB.gacc * dg);
+      const dx = g.v * dg;
+      g.x += dx; if (Math.abs(dx) > 1e-6) g.sens = Math.sign(dx);
+    };
+    function unPasHB(s, duree) {
+      const dt = HB_PAS; s.tp += dt;
+      if (s.phase === "fiche") { if (s.tp >= RHB.ficheMax) attaqueHB(s); return; }                  // chrono en pause
+      s.t += dt;
+      const ph = s.phase, J = s.tireur;
+      if (ph === "passe") { if (s.tp >= RHB.passe) { s.phase = s.type === "sept" ? "sept" : "elan"; s.tp = 0; } }
+      else if (ph === "elan") {
+        const u = Math.min(1, s.tp / (3 * RHB.pas)); J.y = RHB.y0 + (RHB.y3 - RHB.y0) * u; J.x = s.poste * RHB.aile * (1.12 - 0.12 * u);
+        if (s.tp > 3 * RHB.pas + RHB.tolE) fauteHB(s, "marcher");                                    // un quatrième appui
+      } else if (ph === "air") {
+        const d = dt * RHB.ralenti, base = RHB.base0 + RHB.baseN * s.niveau; s.tau += d;
+        J.z = Math.max(0, s.vz * s.tau - 0.5 * RHB.g * s.tau * s.tau); J.y -= RHB.court * d;
+        for (const m of s.mur) { const tj = s.tau - m.react; m.z = tj > 0 ? Math.max(0, m.vj * tj - 0.5 * RHB.g * tj * tj) : 0; m.x = m.x0 + m.amp * Math.sin(m.w * s.tau + m.ph); m.haut = base + m.z; }
+        viserHB(s, dt, d); s.p = puissanceHB(s);
+        if (s.lache && s.tau >= RHB.armeMin) tirerHB(s);
+        else if (J.z <= 0 && s.tau > sommetHB(s)) fauteHB(s, "retombe");                              // retombé ballon en main
+      } else if (ph === "sept") { if (s.tp > RHB.siffle + RHB.delai7) fauteHB(s, "trois"); }
+      else if (ph === "arme") {
+        s.ta += dt; viserHB(s, dt, dt * RHB.gv7); s.p = puissanceHB(s);
+        if (s.lache && s.ta >= 0.12) tirerHB(s); else if (s.tp > RHB.siffle + RHB.delai7) fauteHB(s, "trois");
+      } else if (ph === "vol") { s.bt += dt; if (s.bt >= s.res.fin) conclureHB(s); }
+      else if (ph === "verdict") { if (s.tp >= (s.res.type === "but" ? RHB.bon : RHB.rate)) { if (s.t >= duree) s.fini = true; else attaqueHB(s); } }
+    }
+    // Pas fixe : la simulation avance par tranches de 1/240 s quel que soit le rythme d'affichage.
+    const pasHandball = (s, dt, duree) => { s.acc += dt; while (s.acc >= HB_PAS && !s.fini) { s.acc -= HB_PAS; unPasHB(s, duree); } };
+    // La note : le nombre de paliers atteints. Le score brut : les points, bornés par le plafond.
+    const noteHandball = s => RHB.seuils.filter(p => s.points >= p).length;
+    const brutHandball = s => Math.min(RHB.plafond, Math.round(s.points));
+
+    /* --- Dessin et commandes (navigateur seulement) --- */
+    const HB_H = 540;
+    const handball = (el, opt) => {
+      const duree = opt.duree || 90, { cv, ctx, liberer } = monter(el, HB_H);
+      cv.style.touchAction = "none";
+      cv.setAttribute("aria-label", "Le tir en suspension, un jeu de handball. Le tireur prend trois appuis d'élan : appuyez et tenez (doigt, clic ou Espace) au troisième appui pour sauter. En l'air, visez en glissant le doigt ou la souris, ou avec les flèches, hors de l'ombre du mur de défenseurs et loin du gardien, puis relâchez. Trois tirs : relâché au sommet du saut, tir en force ; viseur glissé au-dessus de la barre, un lob par-dessus le gardien ; viseur posé au sol devant le but, un tir à rebond. Trois buts d'affilée donnent un jet de sept mètres : appuyez, visez, relâchez en moins de trois secondes.");
+      const s = creerHandball(opt.graine || 1 + Math.floor(Math.random() * 2e9)), mm = q => typeof matchMedia === "function" && matchMedia(q).matches;
+      const tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)");
+      if (typeof opt.espion === "function") opt.espion(s);                                         // pour le banc d'essai seulement
+      let fond = null, cage = null, foule = null, ruban = null, motif = null;
+      const logo = new Image(); logo.onload = () => { fond = null; ruban = null; cage = null; }; logo.src = opt.logo || api._logo;
+      const NUIT = "#0D0228", PEAU = "#F3D2B3", GAIN = 0.027;                                        // GAIN : mètres de viseur par pixel de glissé
+      // La salle est vue de derrière le tireur et de haut : le but en haut de l'écran, le terrain qui descend vers nous.
+      // E : pixels par mètre à la distance y du but ; PY : hauteur à l'écran du sol ; KZ : part des hauteurs qu'on voit sous cet angle.
+      const KZ = 0.85, E = y => 56 + y, PY = y => 190 + 20.3 * y + 0.22 * y * y, PX = (x, y) => 180 + x * E(y), PZ = (y, z) => PY(y) - z * KZ * E(y);
+      const lerp = (a, b, u) => a + (b - a) * u, doux = u => { u = borne(u, 0, 1); return u * u * (3 - 2 * u); };
+      const YM = PY(-3), Y_TRIB = 39, H_TRIB = 53;                                                   // pied du mur du fond ; bande des tribunes
+      let clos = false, minuterie = 0, tv = 0, doigt = null, ref = null, depart = null, vuPhase = "", vuPas = -1, zVu = 0, secousse = -9, eclair = -9, premierSept = true, joie = 0, gxVu = 0, pasG = 0, vitG = 0, sortiesVues = 0, gardesVues = 0;
+      const touches = { g: false, d: false, h: false, b: false }, confs = [], pous = [], trainee = [], flashs = [];
+      const confettis = n => { if (calme) return; const T = [Y, O, P, V, B, G, C]; for (let i = 0; i < n && confs.length < 90; i++) confs.push({ x: 20 + Math.random() * 320, y: 40 - Math.random() * 50, vx: (Math.random() - 0.5) * 30, vy: 60 + Math.random() * 80, t: 0, vie: 1.6 + Math.random() * 0.8, a: Math.random() * 6.3, c: T[i % 7] }); };
+      const nuage = (x, y, n) => { if (calme) return; for (let i = 0; i < n && pous.length < 40; i++) pous.push({ x: x + (Math.random() - 0.5) * 12, y, vx: (Math.random() - 0.5) * 44, vy: -8 - Math.random() * 18, t: 0, r: 1.6 + Math.random() * 2.4 }); };
+      /* Les commandes : appuyer pour sauter, glisser (doigt posé) pour viser, relâcher pour tirer. Au clavier : Espace et les flèches. */
+      const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * HB_H]; };
+      const enVisee = () => s.phase === "air" || s.phase === "arme";
+      const presser = () => { if (clos) return; const ph = s.phase; if (appuiHB(s)) vib(ph === "fiche" ? "ok" : "tic"); };
+      const lacher = () => { if (!clos) relacheHB(s); };
+      const CZMIN = -RHB.rebMax / RHB.rebY;
+      const appui = e => { e.preventDefault(); cv.focus({ preventScroll: true }); doigt = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (x) {} presser(); ref = pos(e); depart = [s.cx, s.cz]; };
+      const glisse = e => { if (doigt !== e.pointerId || !ref || !enVisee()) return; const p = pos(e); s.cx = borne(depart[0] + (p[0] - ref[0]) * GAIN, -2.1, 2.1); s.cz = borne(depart[1] - (p[1] - ref[1]) * GAIN, CZMIN, 2.5); };
+      const leve = e => { if (doigt !== e.pointerId) return; doigt = null; ref = null; lacher(); };
+      const libre = e => !(e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(e.target && e.target.tagName || ""));
+      const TIRE = { " ": 1, Spacebar: 1, Enter: 1 }, FLECHES = { ArrowLeft: "g", ArrowRight: "d", ArrowUp: "h", ArrowDown: "b" };
+      const fleches = () => { s.kx = (touches.d ? 1 : 0) - (touches.g ? 1 : 0); s.kz = (touches.h ? 1 : 0) - (touches.b ? 1 : 0); };
+      const enfonce = e => {
+        if (!libre(e)) return;
+        if (e.key in TIRE) { e.preventDefault(); if (!e.repeat) presser(); }
+        else if (FLECHES[e.key]) { e.preventDefault(); touches[FLECHES[e.key]] = true; fleches(); }
+      };
+      const relacheT = e => { if (e.key in TIRE) lacher(); else if (FLECHES[e.key]) { touches[FLECHES[e.key]] = false; fleches(); } };
+      const perdu = () => { for (const k in touches) touches[k] = false; fleches(); lacher(); };
+      const menu = e => e.preventDefault();
+      cv.addEventListener("pointerdown", appui); cv.addEventListener("pointermove", glisse); cv.addEventListener("pointerup", leve); cv.addEventListener("pointercancel", leve);
+      cv.addEventListener("contextmenu", menu); window.addEventListener("keydown", enfonce); window.addEventListener("keyup", relacheT); window.addEventListener("blur", perdu);
+      const retirer = () => {
+        cv.removeEventListener("pointerdown", appui); cv.removeEventListener("pointermove", glisse); cv.removeEventListener("pointerup", leve); cv.removeEventListener("pointercancel", leve);
+        cv.removeEventListener("contextmenu", menu); window.removeEventListener("keydown", enfonce); window.removeEventListener("keyup", relacheT); window.removeEventListener("blur", perdu);
+      };
+      const calque = (l, h) => { const c = document.createElement("canvas"); c.width = l * 3; c.height = h * 3; const g = c.getContext("2d"); g.scale(3, 3); return [c, g]; };
+      const suite = g0 => { let a = g0; return () => { a = (a * 1103515245 + 12345) & 0x7fffffff; return a / 0x7fffffff; }; };
+      const neufM = x => Math.abs(x) <= HB_L ? 9 : Math.sqrt(Math.max(0, 81 - Math.pow(Math.abs(x) - HB_L, 2)));   // la ligne de jet franc, à 9 m
+      const TEINTES = ["#5B4A9C", "#7A63C9", "#3E9B76", "#C96A3A", "#B98FB0", "#6FA3C4", "#C9B657", "#8C8A9E", "#D8402B", "#E9E3F5"], PEAUX = ["#F3D2B3", "#E2B48F", "#C8946B", "#8E5F42", "#F6DFC8"], CHEV = ["#2A1A55", "#3B2412", "#5A3A1E", "#1A1030", "#8A6A3A", "#B9B4C9"];
+      // Le public, sur son calque, quatre rangs en gradins (du fond, petit et dans la pénombre, vers nous) : écharpes, charlottes, bonnets de Noël.
+      // Il est dessiné en tranches qui sautent quand un but est marqué.
+      function peindreFoule() {
+        const [c, g] = calque(W, H_TRIB), h = suite(77);
+        g.fillStyle = "#24106A"; g.fillRect(0, 0, W, H_TRIB);
+        for (let r = 0; r < 4; r++) {
+          const k = 0.8 + r * 0.08, y = 7 + r * 12.4;
+          g.fillStyle = r % 2 ? "#2F1A7E" : "#3A2390"; g.fillRect(0, y + 6 * k, W, 13);
+          g.fillStyle = "rgba(255,251,242,.1)"; g.fillRect(0, y + 6 * k, W, 1);
+          const pasX = 14.6 * k;
+          for (let x = -5 + (r % 2) * pasX / 2; x < W + 8; x += pasX) {
+            const xx = x + (h() - 0.5) * 3, yy = y + (h() - 0.5) * 2, t = TEINTES[Math.floor(h() * TEINTES.length)];
+            if (h() < 0.12) { g.strokeStyle = t; g.lineWidth = 2.6 * k; g.lineCap = "round"; g.beginPath(); g.moveTo(xx - 4 * k, yy + 5 * k); g.lineTo(xx - 7.5 * k, yy - 4.5 * k); g.moveTo(xx + 4 * k, yy + 5 * k); g.lineTo(xx + 7.5 * k, yy - 4.5 * k); g.stroke(); g.fillStyle = PEAUX[0]; for (const c2 of [-1, 1]) { g.beginPath(); g.arc(xx + c2 * 7.5 * k, yy - 5 * k, 1.6 * k, 0, 6.3); g.fill(); } }
+            g.fillStyle = t; g.beginPath(); g.roundRect(xx - 5.8 * k, yy + 3.2 * k, 11.6 * k, 12 * k, 3.6 * k); g.fill();
+            g.fillStyle = "rgba(255,255,255,.14)"; g.beginPath(); g.roundRect(xx - 5.8 * k, yy + 3.2 * k, 4 * k, 12 * k, [3.6 * k, 0, 0, 3.6 * k]); g.fill();
+            if (h() < 0.2) { g.fillStyle = h() < 0.5 ? Y : O; g.fillRect(xx - 5.2 * k, yy + 4.2 * k, 10.4 * k, 2.4 * k); }   // l'écharpe
+            g.fillStyle = PEAUX[Math.floor(h() * PEAUX.length)]; g.beginPath(); g.arc(xx, yy, 3.9 * k, 0, 6.3); g.fill();
+            const ch = h();
+            if (ch < 0.28) { g.fillStyle = B; g.beginPath(); g.arc(xx, yy - 0.6 * k, 4.2 * k, Math.PI, 0); g.fill(); }                                // la charlotte
+            else if (ch < 0.36) { g.fillStyle = R; g.beginPath(); g.moveTo(xx - 4.2 * k, yy - 1.4 * k); g.lineTo(xx + 4.2 * k, yy - 1.4 * k); g.lineTo(xx + 5.5 * k, yy - 8 * k); g.closePath(); g.fill(); g.fillStyle = C; g.fillRect(xx - 4.4 * k, yy - 2.4 * k, 8.8 * k, 1.8 * k); g.beginPath(); g.arc(xx + 5.5 * k, yy - 8 * k, 1.5 * k, 0, 6.3); g.fill(); }   // le bonnet de Noël
+            else if (ch < 0.8) { g.fillStyle = CHEV[Math.floor(h() * CHEV.length)]; g.beginPath(); g.arc(xx, yy - 0.8 * k, 4 * k, Math.PI * 1.05, Math.PI * 1.95); g.fill(); }
+          }
+          g.fillStyle = "rgba(13,2,40,.14)"; g.fillRect(0, 0, W, y + 18);                                 // chaque rang assombrit ceux du fond
+        }
+        return c;
+      }
+      // Les panneaux lumineux du bord de terrain : un long ruban de messages, peint une fois, qui défile ; une version dorée pour les buts.
+      const PANNEAUX = [["AGITER AVANT EMPLOI", O, C], ["LOT 2026", Y, N], ["SCELLÉ GARANTI", G, C], ["LIBÉRÉ CONFORME", P, N]], HP = YM - 92;
+      function peindreRuban() {
+        const [c, g] = calque(W * 3, HP * 2);
+        for (let j = 0; j < 2; j++) {
+          const y0 = j * HP;
+          for (let i = 0; i < 12; i++) {
+            const x = i * 90, p = j ? [i % 2 ? "BUT !" : "LOT LIBÉRÉ", i % 2 ? Y : C, NUIT] : PANNEAUX[i % 4];
+            g.fillStyle = j ? (i % 2 ? "#1C0C55" : "#2A1470") : p[1]; g.fillRect(x, y0, 90, HP);
+            const d = g.createLinearGradient(0, y0, 0, y0 + HP); d.addColorStop(0, "rgba(255,255,255,.2)"); d.addColorStop(0.5, "rgba(255,255,255,0)"); d.addColorStop(1, "rgba(13,2,40,.25)"); g.fillStyle = d; g.fillRect(x, y0, 90, HP);
+            texte(g, p[0], x + 45, y0 + HP / 2, p[0].length > 12 ? 7.6 : 10, j ? (i % 2 ? Y : C) : p[2]);
+            if (!j && i % 4 === 1 && logo.complete && logo.naturalWidth) g.drawImage(logo, x + 4, y0 + HP / 2 - 9, 18, 18);
+            g.fillStyle = "rgba(13,2,40,.55)"; g.fillRect(x + 89, y0, 1, HP);
+          }
+          g.fillStyle = "rgba(13,2,40,.22)"; for (let y = y0; y < y0 + HP; y += 1.6) g.fillRect(0, y, W * 3, 0.5);   // les lignes de diodes
+        }
+        return c;
+      }
+      // Le fond fixe, peint une fois pour toutes sur un calque : mur du fond, terrain (zone, lignes, reflets des projecteurs). La cage a le sien.
+      function peindreFond() {
+        const [c, g] = calque(W, HB_H), h = suite(2026);
+        let d = g.createLinearGradient(0, 36, 0, 92); d.addColorStop(0, NUIT); d.addColorStop(1, "#2B1470"); g.fillStyle = d; g.fillRect(0, 0, W, 92);
+        g.fillStyle = "#0E0530"; g.fillRect(0, 89, W, YM - 89);
+        // Le terrain : un sol synthétique bleu, la zone ocre, des grains, les reflets allongés des projecteurs du toit.
+        d = g.createLinearGradient(0, YM, 0, HB_H); d.addColorStop(0, "#4F8FBE"); d.addColorStop(0.3, "#79B6DE"); d.addColorStop(1, "#5E9FCF"); g.fillStyle = d; g.fillRect(0, YM, W, HB_H - YM);
+        const tracer = f => { g.beginPath(); for (let i = 0; i <= 64; i++) { const x = -8 + i * 0.25, y = f(x); i ? g.lineTo(PX(x, y), PY(y)) : g.moveTo(PX(x, y), PY(y)); } };
+        tracer(zoneHB); g.lineTo(W + 20, YM); g.lineTo(-20, YM); g.closePath(); d = g.createLinearGradient(0, PY(0), 0, PY(6)); d.addColorStop(0, "#E2C775"); d.addColorStop(1, "#F3E2A6"); g.fillStyle = d; g.fill();
+        for (let i = 0; i < 900; i++) { g.fillStyle = h() < 0.5 ? "rgba(255,255,255,.05)" : "rgba(13,2,40,.05)"; g.fillRect(h() * W, YM + h() * (HB_H - YM), 1.2, 0.8); }
+        for (const x of [62, 180, 298]) { d = g.createRadialGradient(x, 0, 0, x, 0, 1); d.addColorStop(0, "rgba(255,255,255,.26)"); d.addColorStop(1, "rgba(255,255,255,0)"); g.save(); g.translate(x, 228); g.scale(26, 92); g.translate(-x, 0); g.fillStyle = d; g.beginPath(); g.arc(x, 0, 1, 0, 6.3); g.fill(); g.restore(); }
+        d = g.createRadialGradient(180, 300, 20, 180, 300, 260); d.addColorStop(0, "rgba(255,255,255,.14)"); d.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = d; g.fillRect(0, YM, W, HB_H - YM);
+        if (logo.complete && logo.naturalWidth) { g.save(); g.globalAlpha = 0.22; g.translate(180, PY(11.2)); g.scale(1, 0.5); g.drawImage(logo, -46, -46, 92, 92); g.restore(); }
+        g.strokeStyle = C; g.lineWidth = 2.6; g.lineJoin = "round"; g.lineCap = "round";
+        g.beginPath(); g.moveTo(0, PY(0)); g.lineTo(W, PY(0)); g.stroke();
+        g.lineWidth = 4; g.beginPath(); g.moveTo(PX(-HB_L, 0), PY(0)); g.lineTo(PX(HB_L, 0), PY(0)); g.stroke(); g.lineWidth = 2.6;
+        tracer(zoneHB); g.stroke();
+        g.setLineDash([9, 7]); tracer(neufM); g.stroke(); g.setLineDash([]);
+        g.beginPath(); g.moveTo(PX(-0.5, 7), PY(7)); g.lineTo(PX(0.5, 7), PY(7)); g.moveTo(PX(-0.12, 4), PY(4)); g.lineTo(PX(0.12, 4), PY(4)); g.stroke();
+        d = g.createLinearGradient(0, 430, 0, HB_H); d.addColorStop(0, "rgba(13,2,40,0)"); d.addColorStop(1, "rgba(13,2,40,.3)"); g.fillStyle = d; g.fillRect(0, 430, W, HB_H - 430);
+        d = g.createLinearGradient(0, YM, 0, YM + 26); d.addColorStop(0, "rgba(13,2,40,.35)"); d.addColorStop(1, "rgba(13,2,40,0)"); g.fillStyle = d; g.fillRect(0, YM, W, 26);   // l'ombre du pied des panneaux
+        return c;
+      }
+      // La cage, sur son propre calque transparent : dessinée après les panneaux et le tableau de score, elle passe devant eux.
+      function peindreCage() {
+        const [c, g] = calque(W, HB_H);
+        let d;
+        // La cage : l'ombre au sol, le filet (fond, toit, côtés), puis les poteaux et la barre, ronds et rayés.
+        const q = (x, y, z) => [PX(x, y), PZ(y, z)], A = q(-HB_L, 0, 0), Bq = q(HB_L, 0, 0), Ah = q(-HB_L, 0, HB_HT), Bh = q(HB_L, 0, HB_HT), Af = q(-HB_L, -1, 0), Bf = q(HB_L, -1, 0), Afh = q(-HB_L, -0.5, HB_HT), Bfh = q(HB_L, -0.5, HB_HT);
+        g.fillStyle = "rgba(13,2,40,.22)"; g.beginPath(); for (const p of [A, Bq, q(HB_L + 0.25, 0.35, 0), q(-HB_L + 0.25, 0.35, 0)]) g.lineTo(p[0], p[1]); g.closePath(); g.fill();
+        d = g.createLinearGradient(0, Afh[1], 0, Af[1]); d.addColorStop(0, "rgba(13,2,40,.5)"); d.addColorStop(1, "rgba(13,2,40,.28)"); g.fillStyle = d; g.beginPath(); for (const p of [A, Af, Afh, Bfh, Bf, Bq]) g.lineTo(p[0], p[1]); g.closePath(); g.fill();
+        g.strokeStyle = "rgba(255,251,242,.45)"; g.lineWidth = 0.7;
+        const maille = (a, b, c2, d2, nu, nv) => { g.beginPath(); for (let i = 0; i <= nu; i++) { const u = i / nu; g.moveTo(lerp(a[0], b[0], u), lerp(a[1], b[1], u)); g.lineTo(lerp(d2[0], c2[0], u), lerp(d2[1], c2[1], u)); } for (let i = 0; i <= nv; i++) { const u = i / nv; g.moveTo(lerp(a[0], d2[0], u), lerp(a[1], d2[1], u)); g.lineTo(lerp(b[0], c2[0], u), lerp(b[1], c2[1], u)); } g.stroke(); };
+        maille(Afh, Bfh, Bf, Af, 18, 10); maille(Ah, Bh, Bfh, Afh, 18, 2); maille(Ah, Afh, Af, A, 3, 10); maille(Bh, Bfh, Bf, Bq, 3, 10);
+        g.strokeStyle = "rgba(255,251,242,.8)"; g.lineWidth = 1.3; g.beginPath(); g.moveTo(Af[0], Af[1]); g.lineTo(Afh[0], Afh[1]); g.lineTo(Bfh[0], Bfh[1]); g.lineTo(Bf[0], Bf[1]); g.stroke();   // les tubes du fond
+        const raye = (a, b, n) => {
+          g.lineCap = "butt"; g.strokeStyle = N; g.lineWidth = 7.6; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+          for (let i = 0; i < n; i++) { g.strokeStyle = i % 2 ? C : R; g.lineWidth = 4.8; g.beginPath(); g.moveTo(lerp(a[0], b[0], i / n), lerp(a[1], b[1], i / n)); g.lineTo(lerp(a[0], b[0], (i + 1) / n), lerp(a[1], b[1], (i + 1) / n)); g.stroke(); }
+          const vx = b[1] - a[1], vy = a[0] - b[0], l = Math.hypot(vx, vy) || 1;                     // le reflet du tube, côté lumière
+          g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(a[0] - vx / l * 1.2, a[1] - vy / l * 1.2); g.lineTo(b[0] - vx / l * 1.2, b[1] - vy / l * 1.2); g.stroke();
+        };
+        raye(A, Ah, 8); raye(Bq, Bh, 8); raye([Ah[0] - 3.8, Ah[1]], [Bh[0] + 3.8, Bh[1]], 13);
+        return c;
+      }
+      // Les sept segments du tableau de score : un chiffre allumé sur ses segments éteints.
+      const SEG = ["1111110", "0110000", "1101101", "1111001", "0110011", "1011011", "1011111", "1110000", "1111111", "1111011"];
+      const chiffre = (x, y, w, h, n, coul) => {
+        const e = Math.max(1.1, h * 0.13), m = h / 2, S = [[x + e, y, w - 2 * e, e], [x + w - e, y + e, e, m - e * 1.5], [x + w - e, y + m + e / 2, e, m - e * 1.5], [x + e, y + h - e, w - 2 * e, e], [x, y + m + e / 2, e, m - e * 1.5], [x, y + e, e, m - e * 1.5], [x + e, y + m - e / 2, w - 2 * e, e]], on = SEG[n] || "0000000";
+        for (let i = 0; i < 7; i++) { ctx.fillStyle = on[i] === "1" ? coul : "rgba(255,255,255,.06)"; ctx.beginPath(); ctx.roundRect(S[i][0], S[i][1], S[i][2], S[i][3], e / 2); ctx.fill(); }
+      };
+      // Le tableau de score, suspendu au-dessus des tribunes : PHARMA contre DÉFENSE (arrêts, contres et fautes), le chrono qui reste.
+      function tableauScore() {
+        const x0 = 112, y0 = 41, l = 136, h = 46, def = s.journal.length - s.buts, reste = Math.max(0, Math.ceil(duree - s.t)), fete = joie > 0 && !calme;
+        ctx.strokeStyle = "#8C8A9E"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0 + 18, 34); ctx.lineTo(x0 + 18, y0); ctx.moveTo(x0 + l - 18, 34); ctx.lineTo(x0 + l - 18, y0); ctx.stroke();
+        ctx.fillStyle = "rgba(13,2,40,.35)"; ctx.beginPath(); ctx.roundRect(x0 + 2, y0 + 3, l, h, 6); ctx.fill();
+        ctx.fillStyle = "#08031C"; ctx.strokeStyle = "#4A3A8C"; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x0, y0, l, h, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,.06)"; ctx.beginPath(); ctx.roundRect(x0 + 2, y0 + 2, l - 4, 9, [4, 4, 0, 0]); ctx.fill();
+        texte(ctx, "PHARMA", x0 + 24, y0 + 9, 6.6, C); texte(ctx, "DÉFENSE", x0 + l - 24, y0 + 9, 6.6, C);
+        const a = Math.floor(s.buts / 10) % 10, b = s.buts % 10, c2 = Math.floor(def / 10) % 10, d = def % 10, ja = fete && Math.floor(tv * 8) % 2 ? C : Y;
+        chiffre(x0 + 10, y0 + 15, 11, 21, a, ja); chiffre(x0 + 24, y0 + 15, 11, 21, b, ja);
+        chiffre(x0 + l - 37, y0 + 15, 11, 21, c2, O); chiffre(x0 + l - 23, y0 + 15, 11, 21, d, O);
+        const mn = Math.floor(reste / 60), sc = reste % 60, ch = reste <= 10 ? R : "#7FE3A8";
+        chiffre(x0 + 50, y0 + 7, 7, 13, mn, ch); ctx.fillStyle = ch; ctx.fillRect(x0 + 59.5, y0 + 10, 1.6, 1.6); ctx.fillRect(x0 + 59.5, y0 + 15, 1.6, 1.6);
+        chiffre(x0 + 63, y0 + 7, 7, 13, Math.floor(sc / 10), ch); chiffre(x0 + 72, y0 + 7, 7, 13, sc % 10, ch);
+        const msg = fete ? "BUT !" : s.type === "sept" && s.phase !== "verdict" ? "JET DE 7 M" : "DÉF. " + (s.niveau + 1) + "/" + (RHB.nmax + 1);
+        ctx.fillStyle = fete ? Y : "rgba(255,251,242,.1)"; ctx.beginPath(); ctx.roundRect(x0 + 46, y0 + 25, 44, 14, 3); ctx.fill();
+        texte(ctx, msg, x0 + 68, y0 + 32.5, msg.length > 7 ? 6.2 : 7.6, fete ? N : msg[0] === "J" && Math.floor(tv * 3) % 2 ? Y : C);
+      }
+      const membre = (pts, large, coul, reflet) => {
+        for (const [w, c] of [[large + 5, N], [large, coul]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke(); }
+        if (reflet !== false) { ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.lineWidth = large * 0.28; ctx.beginPath(); ctx.moveTo(pts[0][0] - large * 0.22, pts[0][1] - large * 0.1); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0] - large * 0.22, pts[i][1] - large * 0.1); ctx.stroke(); }
+      };
+      // Le coude ou le genou : l'articulation entre deux segments de longueur l, tournée vers le côté « cote », plutôt vers le bas si « bas » est positif.
+      const pli = (ax, ay, bx, by, l, cote, bas) => {
+        const dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy) || 0.001, a = Math.min(d, 2 * l - 0.01) / 2, hh = Math.sqrt(Math.max(0, l * l - a * a)), ux = dx / d, uy = dy / d;
+        const p = [ax + ux * a - uy * hh, ay + uy * a + ux * hh], q = [ax + ux * a + uy * hh, ay + uy * a - ux * hh];
+        return p[0] * cote + p[1] * bas >= q[0] * cote + q[1] * bas ? p : q;
+      };
+      // Le ballon : il porte le logo de l'unité (demande du pharmacien, 9 décembre) ; sans l'image, cuir clair et coutures. r : rayon, a : rotation, e : épaisseur du trait.
+      const ballon = (x, y, r, a, e) => {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+        ctx.fillStyle = "#FFF6DC"; ctx.strokeStyle = N; ctx.lineWidth = e; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.3); ctx.fill();
+        if (logo.complete && logo.naturalWidth) { ctx.save(); ctx.clip(); ctx.drawImage(logo, -r * 1.04, -r * 1.04, r * 2.08, r * 2.08); ctx.restore(); }
+        else { ctx.save(); ctx.strokeStyle = O; ctx.lineWidth = e * 0.8; ctx.beginPath(); ctx.arc(-r * 0.9, 0, r, -0.9, 0.9); ctx.stroke(); ctx.beginPath(); ctx.arc(r * 0.9, 0, r, Math.PI - 0.9, Math.PI + 0.9); ctx.stroke(); ctx.restore(); }
+        ctx.rotate(-a); const d = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r); d.addColorStop(0, "rgba(255,255,255,.45)"); d.addColorStop(0.55, "rgba(255,255,255,0)"); d.addColorStop(1, "rgba(13,2,40,.3)");
+        ctx.fillStyle = d; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.3); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.3); ctx.stroke();
+        ctx.restore();
+      };
+      // Un joueur, en centimètres, l'origine au sol sous le bassin (y négatif vers le haut), dessiné à l'échelle k.
+      //  h : hauteur du bassin ; dx : épaules décalées ; pieds, mains : [[x, y] gauche, [x, y] droite] ; dos : vu de dos ; balle : main qui tient le ballon ;
+      //  rot : corps basculé autour du bassin (plongeon) ; mine : calme, effort, joie, dépit ; maillot, short, bas (pantalon), manches (longues), coiffe, num, nom, encre.
+      function perso(X, Yp, k, o) {
+        ctx.save(); ctx.translate(X, Yp); ctx.scale(k, k);
+        const hy = -(o.h || 96), peau = o.peau || PEAU;
+        if (o.rot) { ctx.translate(0, hy); ctx.rotate(o.rot); ctx.translate(0, -hy); }
+        const sx = o.dx || 0, sy = hy - 56, lim = (ax, ay, m, l) => { const dx = m[0] - ax, dy = m[1] - ay, d = Math.hypot(dx, dy); return d > l ? [ax + dx / d * l, ay + dy / d * l] : m; };   // un membre ne s'allonge pas
+        for (const c of [-1, 1]) {
+          const ax = c * 10, f0 = lim(ax, hy, [o.pieds[c < 0 ? 0 : 1][0], o.pieds[c < 0 ? 0 : 1][1] - 6], 91.5), f = [f0[0], f0[1] + 6];
+          const gn = pli(ax, hy, f[0], f[1] - 6, 46, c, 0.3);
+          membre([[ax, hy], gn, [f[0], f[1] - 6]], 12, o.bas || peau);
+          membre([[ax, hy], [lerp(ax, gn[0], 0.6), lerp(hy, gn[1], 0.6)]], 15.5, o.bas || o.short, false);
+          if (o.bas) { ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.beginPath(); ctx.arc(gn[0], gn[1], 6.5, 0, 6.3); ctx.fill(); ctx.strokeStyle = N; ctx.lineWidth = 2.4; ctx.stroke(); }   // la genouillère du gardien
+          else { membre([[lerp(gn[0], f[0], 0.55), lerp(gn[1], f[1] - 6, 0.55)], [f[0], f[1] - 6]], 12, C, false); ctx.strokeStyle = o.maillot; ctx.lineWidth = 3; ctx.beginPath(); const u = 0.62; ctx.moveTo(lerp(gn[0], f[0], u) - 6, lerp(gn[1], f[1] - 6, u)); ctx.lineTo(lerp(gn[0], f[0], u) + 6, lerp(gn[1], f[1] - 6, u)); ctx.stroke(); }
+          ctx.fillStyle = o.chaussure || O; ctx.strokeStyle = N; ctx.lineWidth = 3.6; ctx.beginPath(); ctx.roundRect(f[0] - 9, f[1] - 10, 18, 11, 4.5); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = C; ctx.fillRect(f[0] - 8, f[1] - 2.2, 16, 1.6);                              // la semelle
+        }
+        // Le buste : maillot (ombré du côté opposé à la lumière), short à bandes.
+        const torse = () => { ctx.beginPath(); ctx.moveTo(sx - 23, sy); ctx.quadraticCurveTo(sx, sy - 7, sx + 23, sy); ctx.lineTo(16.5, hy + 7); ctx.lineTo(-16.5, hy + 7); ctx.closePath(); };
+        ctx.lineWidth = 4.4; ctx.strokeStyle = N; ctx.lineJoin = "round"; ctx.fillStyle = o.maillot; torse(); ctx.fill();
+        const d = ctx.createLinearGradient(sx - 23, 0, sx + 23, 0); d.addColorStop(0, "rgba(255,255,255,.22)"); d.addColorStop(0.45, "rgba(255,255,255,0)"); d.addColorStop(1, "rgba(13,2,40,.25)"); ctx.fillStyle = d; torse(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = o.short; ctx.beginPath(); ctx.roundRect(-17.5, hy - 6, 35, 15, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = o.encre || C; ctx.fillRect(-17.5, hy - 1, 3.5, 9); ctx.fillRect(14, hy - 1, 3.5, 9);
+        if (o.nom) texte(ctx, o.nom, sx * 0.7, sy + 10, 8, o.encre || C);
+        if (o.num) texte(ctx, o.num, sx * 0.7, sy + (o.nom ? 27 : 24), 25, o.encre || C);
+        const tx = sx, ty = sy - 20 + (o.mine === "depit" ? 3 : 0);
+        ctx.lineWidth = 4.4; ctx.strokeStyle = N; ctx.fillStyle = peau; ctx.beginPath(); ctx.roundRect(tx - 5.5, ty + 8, 11, 12, 3); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(tx, ty, 13.5, 0, 6.3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = o.coiffe || B;
+        if (o.dos) { ctx.beginPath(); ctx.arc(tx, ty - 1, 13.5, Math.PI * 0.88, Math.PI * 2.12); ctx.quadraticCurveTo(tx, ty + 10, tx - 12.6, ty + 4); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+        else {
+          ctx.beginPath(); ctx.arc(tx, ty, 13.5, Math.PI * 1.04, Math.PI * 1.96); ctx.quadraticCurveTo(tx, ty - 9, tx - 13.3, ty - 1.6); ctx.closePath(); ctx.fill(); ctx.stroke();
+          if (o.bandeau) { ctx.fillStyle = o.bandeau; ctx.beginPath(); ctx.roundRect(tx - 13.6, ty - 6.5, 27.2, 4.4, 2); ctx.fill(); }
+          ctx.fillStyle = N; ctx.lineWidth = 3.2; ctx.lineCap = "round";
+          if (o.mine === "effort") { for (const c of [-1, 1]) { ctx.beginPath(); ctx.moveTo(tx + c * 2.6, ty - 0.2); ctx.lineTo(tx + c * 7.6, ty - 2.4); ctx.stroke(); } ctx.beginPath(); ctx.roundRect(tx - 3.6, ty + 4.8, 7.2, 4.4, 1.6); ctx.fill(); }
+          else {
+            const rg = o.regard || [0, 0]; for (const c of [-1, 1]) { ctx.beginPath(); ctx.arc(tx + c * 5 + rg[0] * 1.8, ty + rg[1] * 1.4, 2, 0, 6.3); ctx.fill(); }
+            ctx.beginPath();
+            if (o.mine === "joie") ctx.arc(tx, ty + 4, 4.6, 0.15 * Math.PI, 0.85 * Math.PI); else if (o.mine === "depit") ctx.arc(tx, ty + 10, 4, 1.2 * Math.PI, 1.8 * Math.PI); else { ctx.moveTo(tx - 3, ty + 6.4); ctx.lineTo(tx + 3, ty + 6.4); }
+            ctx.stroke();
+          }
+        }
+        for (const c of [-1, 1]) {
+          const ax = sx + c * 21, m = lim(ax, sy + 4, o.mains[c < 0 ? 0 : 1], 61.5), cd = pli(ax, sy + 4, m[0], m[1], 31, c, o.coudes === undefined ? 0.7 : o.coudes);
+          membre([[ax, sy + 4], cd, m], 9.5, o.manches ? o.maillot : peau);
+          if (!o.manches) membre([[ax, sy + 4], [lerp(ax, cd[0], 0.5), lerp(sy + 4, cd[1], 0.5)]], 12.5, o.maillot, false);
+          ctx.fillStyle = peau; ctx.strokeStyle = N; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.arc(m[0], m[1], o.manches ? 7.2 : 6.4, 0, 6.3); ctx.fill(); ctx.stroke();
+        }
+        if (o.balle !== undefined) { const c = o.balle ? 1 : -1, m = lim(sx + c * 21, sy + 4, o.mains[o.balle], 61.5); ballon(m[0] + (o.deux ? -m[0] : 2), m[1] - (o.deux ? 2 : 10), 13, 0, 3.4); }
+        ctx.restore();
+      }
+      const ombreSol = (x, y, l) => { ctx.fillStyle = "rgba(13,2,40,.24)"; ctx.beginPath(); ctx.ellipse(PX(x, y), PY(y) + 1.5, l * E(y) / 100, l * E(y) / 330, 0, 0, 6.3); ctx.fill(); };
+      const echelle = y => KZ * E(y) / 100;                                                          // pixels par centimètre d'un joueur à la distance y
+      // Le reflet sur le sol brillant : la même figure, retournée sous la ligne du sol (y à l'écran) et écrasée de moitié.
+      const reflet = (yf, f) => { ctx.save(); ctx.globalAlpha = 0.13; ctx.translate(0, 1.5 * yf); ctx.scale(1, -0.5); f(); ctx.restore(); };
+      const pastille = (t, x, y, px, fondP, coul, k) => { ctx.save(); ctx.translate(x, y); ctx.scale(k || 1, k || 1); ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(t).width + 22; ctx.fillStyle = fondP; ctx.beginPath(); ctx.roundRect(-l / 2, -px * 0.85, l, px * 1.7, px * 0.85); ctx.fill(); ctx.strokeStyle = N; ctx.lineWidth = 1.6; ctx.stroke(); texte(ctx, t, 0, 1, px, coul); ctx.restore(); };
+      const GENRES = { force: "TIR EN FORCE", lob: "LOB", rebond: "REBOND" };
+      const VERDICTS = { contre: ["Contré !", "Visez hors de l'ombre du mur"], arret: ["Arrêt du gardien", "Retenu en quarantaine : visez loin de lui"], poteau: ["Poteau !", "Hors tolérance, de peu"], barre: ["Barre !", "Hors tolérance, de peu"], cote: ["À côté", "Hors spécifications"], dessus: ["Au-dessus", "Léger surdosage"],
+        marcher: ["Marcher !", "Sautez dès le troisième appui"], retombe: ["Retombé ballon en main", "Relâchez avant de toucher le sol"], trois: ["Trois secondes !", "Le jet de 7 m n'attend pas"] };
+      const conseil = r => r.type === "arret" && r.genre === "lob" ? "Il a reculé à temps : lobez un gardien sorti" : r.type === "arret" && r.genre === "rebond" ? "Rebond lu : visez plus loin de lui" : r.type === "dessus" && r.genre === "rebond" ? "Rebond trop haut : posez le viseur plus près" : r.type === "dessus" && r.genre === "lob" ? "Lob trop long : visez plus bas dans la cage" : VERDICTS[r.type][1];
+      const POSTES = ["Arrière gauche", "Demi-centre", "Arrière droit"];
+      // Le tireur, vu de dos : maillot de l'unité, charlotte (on ne se refait pas). mir : rendre la fonction qui le dessine (pour son reflet).
+      function tireur(mir) {
+        const ph = s.phase, J = s.tireur, r = s.res, sept = s.type === "sept", o = { dos: true, maillot: V, short: N, num: "7", nom: "PHARMA", encre: Y, h: 96, pieds: [[-11, 0], [11, 0]], mains: [[-25, -100], [25, -100]], coiffe: B };
+        let saut = 0;
+        if (ph === "passe") { o.h = 92; o.mains = [[-13, -124], [13, -124]]; if (sept) { o.pieds = [[-15, 0], [15, 0]]; o.balle = 1; o.deux = true; } }
+        else if (ph === "elan") {
+          const u = s.tp / RHB.pas, k = Math.floor(u), f = u - k, leve = u < 3 ? Math.sin(f * Math.PI) * 26 : 0, gauche = k % 2 === 0;
+          o.pieds = [[-11, gauche ? -leve : 0], [11, gauche ? 0 : -leve]]; o.h = u < 3 ? 93 + Math.sin(f * Math.PI) * 4 : 88; o.dx = gauche ? -2 : 2;
+          o.mains = [[-27, -112 + (gauche ? -8 : 8) * Math.sin(f * Math.PI)], [24, -158]]; o.balle = 1;
+        } else if (ph === "air") {
+          o.pieds = [[-9, -3], [15, -36]]; o.mains = [[-34, -150 - 16 * doux(s.tau / 0.15)], [24, -208]]; o.dx = 3; o.balle = 1; o.coudes = -0.2;
+          if (genreHB(s, s.az) === "rebond") { const c = s.ax >= J.x ? 1 : -1; o.mains = c > 0 ? [[-30, -176], [48, -148]] : [[-48, -148], [30, -176]]; o.balle = c > 0 ? 1 : 0; o.dx = 8 * c; o.coudes = 0.4; }   // bras bas, sur le côté
+        }
+        else if (ph === "sept") { o.pieds = [[-15, 0], [15, 0]]; o.mains = [[-10, -126], [10, -126]]; o.balle = 1; o.deux = true; }
+        else if (ph === "arme") { o.pieds = [[-16, 0], [13, 0]]; o.mains = [[-28, -134], [24, -206]]; o.dx = 3; o.balle = 1; o.coudes = -0.2; }
+        else if (ph === "vol" || ph === "verdict") {
+          const depuis = ph === "vol" ? s.tp : 9, u = doux(depuis / 0.14), faute = r && !r.tr, lob = r && r.genre === "lob";
+          if (faute) { o.mains = [[-22, -100], [22, -100]]; o.mine = "depit"; o.h = 94; o.balle = r.type === "trois" || r.type === "retombe" || r.type === "marcher" ? 1 : undefined; if (o.balle !== undefined) { o.mains = [[-10, -118], [10, -118]]; o.deux = true; } }
+          else if (ph === "verdict" && r.type === "but") { o.mains = [[-31, -203], [31, -203]]; saut = calme ? 0 : Math.abs(Math.sin(s.tp * 9)) * 0.12 * Math.max(0, 1 - s.tp); }
+          else if (ph === "verdict" && s.tp > 0.25) { o.mains = [[-21, -98], [21, -98]]; o.mine = "depit"; }
+          else { o.mains = [[-31, -122], lob ? [lerp(24, 18, u), lerp(-208, -196, u)] : [lerp(24, 3, u), lerp(-208, -132, u)]]; o.dx = lerp(3, -3, u); if (zVu > 0.02) o.pieds = [[-10, -2], [12, -14]]; }
+        }
+        if (mir) return () => perso(PX(J.x, J.y), PZ(J.y, zVu + saut), echelle(J.y), o);
+        ombreSol(J.x, J.y, 30);
+        perso(PX(J.x, J.y), PZ(J.y, zVu + saut), echelle(J.y), o);
+      }
+      const NUMS = ["3", "5", "8"];
+      function defenseur(m, i, mir) {
+        const ph = s.phase, r = s.res, haut = ph === "air" || ph === "vol" || ph === "verdict" && r && r.type === "contre", k = echelle(m.y) * (RHB.base0 + RHB.baseN * s.niveau) / 2.16;
+        const o = { maillot: O, short: "#3B2A7A", num: NUMS[i], encre: C, coiffe: CHEV[i + 1], h: 88, pieds: [[-17, 0], [17, 0]], mains: [[-33, -124], [33, -124]], mine: "calme" };
+        let x = m.x, z = m.z;
+        if (haut) { o.h = 96; o.pieds = z > 0.01 ? [[-10, -3], [10, -3]] : [[-13, 0], [13, 0]]; o.mains = [[-13, -209], [13, -209]]; o.mine = "effort"; o.coudes = 0; if (ph === "verdict") { o.mine = r.qui === i ? "joie" : "calme"; z = 0; } else if (ph === "vol") z = Math.max(0, m.z - s.tp * 1.6); }
+        else if (ph === "verdict" && r && r.type === "but") { o.mine = "depit"; o.mains = [[-22, -96], [22, -96]]; o.h = 94; }
+        else if (!calme) x += Math.sin(tv * 3 + i * 2.1) * 0.05;
+        if (mir) return () => perso(PX(x, m.y), PZ(m.y, z), k, o);
+        ombreSol(x, m.y, 30);
+        perso(PX(x, m.y), PZ(m.y, z), k, o);
+      }
+      // Le ballon est-il capté (et non repoussé) ? Un arrêt près du corps, à mi-hauteur, ou un lob cueilli : il le garde dans les mains.
+      const capte = r => !!(r && r.type === "arret" && r.pk && (r.genre === "lob" || Math.abs(r.pk.x - s.gk.x) < 0.45 && r.pk.z > 0.5 && r.pk.z < 1.75));
+      // Le gardien, de face, en tenue à manches longues et pantalon, genouillères, bandeau. Position de base : genoux fléchis, bras en W à
+      // hauteur de tête, poids vers l'avant ; il suit le bras du tireur en pas chassés (le pied d'attaque part, l'autre le rejoint), penche
+      // les épaules et lève le bras du côté menacé, suit le ballon des yeux ; au moment du tir, un sautillement d'appel (pieds décollés),
+      // puis l'appel (il fléchit) et la parade selon la hauteur du ballon : grand écart au ras du sol, plongeon en arc à mi-hauteur ou en
+      // lucarne, qui finit au sol, couché sur le côté, avant de se relever ; face au lob, il recule à petits pas puis saute bras tendus.
+      // Un ballon près du corps est capté et gardé contre la poitrine. Il va aussi loin que sa portée le permet au moment où le ballon le
+      // passe : sur un but, on le voit s'étirer sans l'atteindre.
+      function gardien(mir) {
+        const ph = s.phase, g = s.gk, r = s.res, sept = s.type === "sept", L = 100 / KZ;            // L : centimètres de figure par mètre de terrain
+        const o = { maillot: G, manches: true, short: "#1B4D3A", bas: "#1B4D3A", num: "1", encre: Y, coiffe: "#3B2412", bandeau: Y, h: 80, pieds: [[-26, 0], [26, 0]], mains: [[-44, -152], [44, -152]], coudes: 0.15, mine: "calme", chaussure: Y };
+        let x = g.x, y = g.y, z = 0;
+        // Le regard : vers le ballon (dans la main du tireur, ou en vol).
+        const bv = balle(), J = s.tireur, cible = bv ? { x: bv[0], z: bv[2] } : { x: J.x, z: J.z + RHB.bras };
+        o.regard = [borne((cible.x - x) * 1.4, -1, 1), borne((1.5 - cible.z) * 0.6, -1, 1)];
+        const enJeu = !(ph === "vol" || ph === "verdict") || !r || !r.pk;
+        if (enJeu) {
+          // Les pas chassés : la phase avance avec la distance parcourue ; le pied du côté où il va décolle le premier.
+          const mov = calme ? 0 : Math.min(1, vitG * 26), phi = pasG, dir = Math.sign(g.v || 0) || 1;
+          const tete = mov * 8 * Math.max(0, Math.sin(phi)), suit = mov * 8 * Math.max(0, -Math.sin(phi)), lg = 26 + mov * 6 * Math.cos(phi);
+          o.pieds = dir > 0 ? [[-lg, -suit], [lg, -tete]] : [[-lg, -tete], [lg, -suit]];
+          o.h = 80 - mov * 3 * Math.abs(Math.sin(phi)) + (calme ? 0 : Math.sin(tv * 6) * 1.1 * (1 - mov));
+          // Le côté menacé : les épaules penchent, le bras de ce côté monte un peu.
+          const menace = enVisee() ? borne((s.ax - x) * 0.8, -1, 1) : 0;
+          o.dx = menace * 6;
+          if (sept && ph !== "passe" || g.sorti && ph === "air") o.mains = [[-52, -176], [52, -176]];
+          else if (g.garde === "haute" && ph !== "passe") { o.mains = [[-30, -214], [30, -214]]; o.coudes = 0; o.h = 88; }
+          o.mains = o.mains.map((m, i) => [m[0], m[1] - Math.max(0, (i ? 1 : -1) * menace) * 12]);
+          // Le sautillement d'appel, juste avant le tir : au sommet du saut du tireur, ou quand la jauge du jet de 7 m approche du plein.
+          const ts = ph === "air" ? sommetHB(s) : 0, hop = ph === "air" ? borne((s.tau - 0.7 * ts) / (0.3 * ts), 0, 1) : ph === "arme" ? borne((s.p - 0.6) / 0.3, 0, 1) : 0;
+          if (hop > 0 && !calme) { const k = Math.sin(Math.PI * hop); z = 0.05 * k; o.pieds = o.pieds.map(f => [f[0] * 0.92, f[1] - 4 * k]); o.h += 2 * k; }
+          if (ph === "verdict" && r && r.type === "but") o.mine = "depit";
+        } else {
+          const k = r.pk, dx = k.x - g.x, cote = Math.sign(dx) || g.sens || 1, tn = ph === "vol" ? s.bt : r.fin + s.tp, tR = r.trk, tk = r.tk;
+          // Sur un tir rapide, le ballon le passe à peine son temps de réaction écoulé : à l'image, il part dès le tir (il anticipe, comme un
+          // vrai gardien) et arrive en extension au contact. Sur un but, il s'étire un peu au-delà de sa portée et le manque de peu.
+          const t0 = Math.min(tR, tk * 0.4), appel = doux(tn / 0.08) * (1 - doux((tn - t0) / 0.1));   // il fléchit pour prendre son appel
+          const a = doux((tn - t0) / Math.max(0.12, tk - t0)), apres = Math.max(0, tn - tk), pris = capte(r);
+          const lat = (r.type === "arret" ? Math.abs(dx) : Math.min(Math.abs(dx), Math.max(0.12, r.portee + 0.25))) * L, H = k.z * L;
+          const releve = doux((apres - 0.62) / 0.32);                                               // il se relève
+          o.h = 80 - 7 * appel;
+          if (r.genre === "lob") {
+            const u = doux((tn - t0) / Math.max(0.2, tk - t0)), pas = calme ? 0 : Math.sin(tn * 16) * 7 * (1 - u * 0.5);
+            y = g.y + (r.yk - g.y) * u;
+            const sa = doux((tn - tk + 0.32) / 0.28) * (1 - doux((apres - 0.15) / 0.3));
+            z = sa * 0.42; o.h = lerp(78, 94, sa);
+            o.pieds = [[-16, -Math.max(0, pas) - 6 * sa], [16, -Math.max(0, -pas) - 6 * sa]];
+            const hx = pris && apres > 0 ? 0 : cote * Math.min(lat, 60) * 0.5;
+            o.mains = [[hx - 14, -226], [hx + 14, -226]]; o.coudes = 0;
+            if (pris && apres > 0) { o.balle = 1; o.deux = true; o.mains = apres > 0.35 ? [[-12, -150], [12, -150]] : [[-12, -222], [12, -222]]; }
+          } else if (pris) {
+            // L'arrêt capté : il glisse vers le ballon, les mains se referment dessus, puis il le serre contre lui.
+            x = g.x + dx * 0.55 * a;
+            const vise = [(k.x - x) * L, -Math.max(70, H)], tenu = apres > 0;
+            o.mains = tenu ? (apres > 0.25 ? [[-12, -150], [12, -150]] : [[vise[0] - 11, vise[1]], [vise[0] + 11, vise[1]]]) : [[lerp(-44, vise[0] - 12, a), lerp(-152, vise[1], a)], [lerp(44, vise[0] + 12, a), lerp(-152, vise[1], a)]];
+            if (tenu) { o.balle = 1; o.deux = true; }
+            if (k.z < 0.9) { o.h = lerp(80 - 7 * appel, 62, a); o.pieds = [[-30, 0], [30, 0]]; }
+            else { z = 0.12 * a * (1 - doux(apres / 0.25)); o.h = lerp(o.h, 90, a); }
+            o.coudes = 0.5;
+          } else if (k.z < 0.6) {
+            // Le grand écart : la jambe part vers le ballon, la main du même côté descend, l'autre bras reste haut ; il se relève ensuite.
+            const e = a * (1 - releve), hanche = cote * Math.min(lat * 0.4, 36) * e, pied = Math.max(30, lat - Math.abs(hanche) + 10);
+            x = g.x + hanche / L; o.h = lerp(80 - 7 * appel, 46, e);
+            o.pieds = cote > 0 ? [[lerp(-26, -40, e), 0], [lerp(26, pied, e), 0]] : [[lerp(-26, -pied, e), 0], [lerp(26, 40, e), 0]];
+            const basse = [cote * lerp(44, Math.min(lat, 80), e), lerp(-152, -Math.max(40, H + 30), e)], libre = [-cote * 34, lerp(-152, -176, e)];
+            o.mains = cote > 0 ? [libre, basse] : [basse, libre];
+          } else {
+            // Le plongeon : une poussée de la jambe opposée, le corps part en arc vers le ballon en basculant, bras tendus ; après le contact,
+            // il retombe au sol, couché sur le côté, puis se relève.
+            const glisse = cote * Math.max(0, lat - 70) * a, haut = Math.min(0.45, Math.max(0.08, k.z - 0.9) * 0.5 + (lat > 90 ? 0.1 : 0));
+            const chute = doux(apres / 0.32) * (1 - releve), bascule = cote * a * borne((lat - 15) / 130, 0, 1) * (k.z > 1.45 ? 0.6 : 1.1);
+            x = g.x + glisse / L * (1 - 0.6 * releve);
+            z = haut * Math.sin(Math.PI * 0.5 * a) * (1 - chute) * (1 - releve);
+            o.rot = lerp(bascule, cote * 1.38, chute) * (1 - releve);
+            o.h = lerp(lerp(80 - 7 * appel, 94, a), 30, chute); o.coudes = 0;
+            const tendue = [cote * 34, -212], autre = [cote * 6, -206];
+            o.mains = cote > 0 ? [autre, tendue] : [tendue, autre];
+            const pousse = lerp(0, 34, a) * (1 - chute);
+            o.pieds = cote > 0 ? [[-18 - 10 * a, -lerp(0, 8, a)], [lerp(26, 46, a), -pousse]] : [[lerp(-26, -46, a), -pousse], [18 + 10 * a, -lerp(0, 8, a)]];
+            if (releve > 0) { o.mains = o.mains.map(m => [lerp(m[0], m[0] > 0 ? 44 : -44, releve), lerp(m[1], -152, releve)]); o.pieds = [[lerp(o.pieds[0][0], -26, releve), o.pieds[0][1] * (1 - releve)], [lerp(o.pieds[1][0], 26, releve), o.pieds[1][1] * (1 - releve)]]; o.h = lerp(o.h, 80, releve); }
+          }
+          o.mine = r.type === "arret" ? (ph === "verdict" ? "joie" : "effort") : ph === "verdict" && s.tp > 0.2 ? "depit" : "effort";
+          if (ph === "verdict" && r.type === "but") o.regard = [0, -1];                               // il regarde le ballon au fond du filet
+        }
+        if (mir) return () => perso(PX(x, y), PZ(y, z), echelle(y), o);
+        ombreSol(x, y, 36);
+        perso(PX(x, y), PZ(y, z), echelle(y), o);
+      }
+      // Les rebonds au sol d'un ballon lâché de la hauteur z0 avec la vitesse verticale vz0 (il perd près de la moitié à chaque rebond).
+      const rebondir = (z0, vz0, t) => { let z = z0, v = vz0; for (let i = 0; i < 6; i++) { const t1 = (v + Math.sqrt(v * v + 2 * RHB.g * Math.max(0, z - RHB.rb))) / RHB.g; if (t < t1) return z + v * t - 0.5 * RHB.g * t * t; t -= t1; v = -(v - RHB.g * t1) * 0.55; z = RHB.rb; } return RHB.rb; };
+      // Où est le ballon quand il n'est dans la main de personne : [x, y, z], ou rien.
+      function balle() {
+        const ph = s.phase, J = s.tireur, r = s.res;
+        if (ph === "passe" && s.type !== "sept") { const u = s.tp / RHB.passe, cote = s.poste > 0 ? 1 : -1; return [lerp(J.x - cote * 5.5, J.x, u), J.y + 0.2, 1.2 + 0.66 * Math.sin(u * Math.PI) + 0.1 * u]; }
+        if ((ph !== "vol" && ph !== "verdict") || !r || !r.tr) return null;
+        if (ph === "vol") { const q = r.tr.pos(Math.min(s.bt, r.fin)); return [q.x, q.y, Math.max(RHB.rb, q.z)]; }
+        const a = s.tp, e = r.tr.pos(r.fin), v = r.tr.vit(r.fin);
+        if (r.type === "but") return [e.x + v.x * 0.05 * Math.min(1, a * 6), -Math.min(0.85, a * 7), rebondir(e.z, 0, a)];
+        if (r.type === "contre") return [e.x + (v.x * 0.3 + (e.x - J.x) * 0.3) * a, e.y - v.y * 0.25 * a, rebondir(e.z, 1.8, a)];
+        if (r.type === "arret" && capte(r)) return null;                                          // capté : il le tient (dessiné dans ses mains)
+        if (r.type === "arret" && e.z > 1.6) return [e.x + Math.sign(e.x - s.gk.x || 1) * 0.6 * a, e.y - Math.min(1, a * 3), rebondir(e.z, 3, a)];   // claqué par-dessus la barre
+        if (r.type === "arret") { const c = Math.sign(e.x - s.gk.x) || 1; return [e.x + c * 1.6 * a, e.y + 2.2 * a, rebondir(e.z, 2.2, a)]; }
+        if (r.type === "poteau" || r.type === "barre") return [e.x + (r.type === "poteau" ? -Math.sign(e.x) * 2.2 : v.x * 0.2) * a, -v.y * 0.35 * a, rebondir(e.z, r.type === "barre" ? 2.5 : v.z * 0.3, a)];
+        if (a > 0.45) return null;
+        const q = r.tr.pos(r.fin + a); return [q.x, q.y, Math.max(RHB.rb, q.z)];
+      }
+      // Le pupitre, en bas : la série vers le jet de 7 m, la consigne et son instrument, le cran de la défense.
+      const X0 = 78, X1 = 282, YG = 523;
+      function pupitre() {
+        ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(6, 492, 348, 44, 10); ctx.fill();
+        const ph = s.phase, r = s.res, ligne = (t, coul) => { let px = 10.2; ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(t).width; if (l > 206) px = Math.max(7.4, px * 206 / l); texte(ctx, t, 180, 504, px, coul || C); };
+        const tube = () => { ctx.fillStyle = "rgba(255,251,242,.16)"; ctx.beginPath(); ctx.roundRect(X0, YG - 6, X1 - X0, 12, 6); ctx.fill(); ctx.strokeStyle = "rgba(255,251,242,.7)"; ctx.lineWidth = 1.4; ctx.stroke(); };
+        const plein = (u, coul) => { if (u <= 0.01) return; ctx.fillStyle = coul; ctx.beginPath(); ctx.roundRect(X0 + 1.5, YG - 4.5, Math.max(6, (X1 - X0 - 3) * borne(u, 0, 1)), 9, 4.5); ctx.fill(); };
+        const curseur = (u, coul) => { const x = lerp(X0, X1, borne(u, 0, 1)); ctx.fillStyle = coul || C; trait(ctx, 1.6); ctx.beginPath(); ctx.roundRect(x - 3.2, YG - 9, 6.4, 18, 2.5); ctx.fill(); ctx.stroke(); };
+        texte(ctx, "SÉRIE", 40, 503, 7.6, Y); const dans = s.septDu ? 3 : s.serie % RHB.serie7;
+        for (let i = 0; i < 3; i++) { ctx.fillStyle = i < dans ? Y : "rgba(255,251,242,.18)"; ctx.strokeStyle = Y; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(26 + i * 14, 518, 4.6, 0, 6.3); ctx.fill(); ctx.stroke(); }
+        texte(ctx, s.serie > 1 ? "×" + s.serie : "7 m", 40, 530.5, 7.4, s.serie > 1 ? C : "rgba(255,251,242,.6)");
+        texte(ctx, "DÉFENSE", 320, 503, 7.6, Y);
+        for (let i = 0; i <= RHB.nmax; i++) { ctx.fillStyle = i <= s.niveau ? (i > 4 ? R : i > 1 ? O : G) : "rgba(255,251,242,.18)"; ctx.beginPath(); ctx.roundRect(297 + i * 5.9, 524 - 2 - i * 1.3, 4.3, 6 + i * 1.3, 1.5); ctx.fill(); }
+        if (ph === "fiche") { ligne("Chrono en pause", Y); texte(ctx, tactile ? "Touchez l'écran quand vous êtes prêt" : "Espace ou clic quand vous êtes prêt", 180, YG, 9.6, C); }
+        else if (ph === "passe" || ph === "elan") {
+          if (s.type === "sept") { ligne("Jet de 7 mètres : attendez le coup de sifflet", Y); tube(); return; }
+          const tot = 3 * RHB.pas + RHB.tolE, u = ph === "elan" ? s.tp / tot : 0, k = 3 * RHB.pas / tot;
+          ligne(ph === "passe" ? POSTES[s.poste + 1] + " : la passe arrive…" : tactile ? "Touchez et tenez au 3e appui : saut" : "Espace (tenu) au 3e appui : saut", ph === "elan" && s.tp > 2 * RHB.pas ? Y : C);
+          tube(); ctx.fillStyle = "rgba(236,213,103,.9)"; ctx.beginPath(); ctx.roundRect(lerp(X0, X1, k - RHB.fenE * 0.5 / tot), YG - 4.5, (X1 - X0) * RHB.fenE / tot, 9, 3); ctx.fill();
+          for (let i = 1; i <= 3; i++) { const x = lerp(X0, X1, k * i / 3); ctx.fillStyle = i === 3 ? N : C; ctx.fillRect(x - 1, YG - 5, 2, 10); }
+          curseur(u, C);
+        } else if (ph === "air" || ph === "arme" || ph === "sept") {
+          const genre = ph === "sept" ? "force" : genreHB(s, s.az);
+          if (ph === "sept") ligne(s.tp < RHB.siffle ? "Jet de 7 mètres : attendez le coup de sifflet" : tactile ? "Sifflé ! Touchez, visez, relâchez : 3 s" : "Sifflé ! Espace, flèches, relâchez : 3 s", Y);
+          else if (genre === "rebond") ligne("Viseur au sol : tir à rebond · relâchez " + (ph === "air" ? "au sommet" : "jauge haute"), Y);
+          else if (genre === "lob") ligne("Viseur au-dessus de la barre : lob · relâchez quand vous voulez", Y);
+          else ligne(tactile ? "Glissez pour viser · relâchez " + (ph === "air" ? "au sommet" : "jauge pleine") : "Flèches pour viser · relâchez " + (ph === "air" ? "au sommet" : "jauge pleine"), s.p > 0.85 ? Y : C);
+          tube();
+          plein(ph === "sept" ? 0 : genre === "lob" ? 1 : s.p, genre === "lob" ? V : s.p > 0.85 ? Y : s.p > 0.5 ? G : B);
+          if (ph !== "sept") texte(ctx, genre === "lob" ? "LOB" : "PUISSANCE", 180, YG + 0.5, 7, genre === "lob" || s.p > 0.5 ? N : "rgba(255,251,242,.85)");
+        } else if (ph === "vol" || ph === "verdict") {
+          const tir = r && r.tr;
+          if (r && r.type === "but") ligne((r.genre === "lob" ? "Lob · " : r.genre === "rebond" ? "Rebond · " : "") + "élan " + Math.round((s.type === "sept" ? 0.5 : s.q) * 100) + " % · " + (r.genre === "lob" ? "" : "puissance " + Math.round(r.p * 100) + " % · ") + "placement " + Math.round(r.coin * 100) + " %", Y);
+          else if (ph === "verdict" && r) ligne(r.tr ? conseil(r) : VERDICTS[r.type][1]);
+          else ligne("Le tir est parti…");
+          tube(); if (tir) { plein(r.genre === "lob" ? 0.25 : r.p, r.genre === "lob" ? V : r.p > 0.85 ? Y : r.p > 0.5 ? G : B); texte(ctx, Math.round(r.v * 3.6) + " km/h", 180, YG + 0.5, 7.6, r.p > 0.5 && r.genre !== "lob" ? N : C); }
+        }
+      }
+      // La fiche d'ouverture, chrono en pause : le geste en trois vignettes (sauter, viser, tirer), puis les trois tirs. Le rond plein : le doigt appuyé ; le rond vide : relâché.
+      function fiche() {
+        const k = calme ? 1 : Math.min(1, s.tp / 0.25), LT = 92, GT = 10, X0f = 180 - (3 * LT + 2 * GT) / 2, YT = 210, HT = 74;
+        ctx.save(); ctx.globalAlpha = k;
+        ctx.fillStyle = "rgba(13,2,40,.6)"; ctx.fillRect(0, 39, W, 453);
+        trait(ctx, 3); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(16, 124, 328, 350, 16); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(16, 124, 328, 46, [16, 16, 0, 0]); ctx.fill();
+        texte(ctx, "HANDBALL · " + duree + " S DE CHRONO", 180, 137, 9, Y);
+        texte(ctx, "Le tir en suspension", 180, 155, 17, C);
+        texte(ctx, "Agiter avant emploi : trois appuis, un saut, un tir.", 180, 188, 10.6, N);
+        const doigtF = (x, y, appuye) => { trait(ctx, 2.2); ctx.fillStyle = appuye ? N : C; ctx.beginPath(); ctx.arc(x, y, 6.5, 0, 6.3); ctx.fill(); ctx.stroke(); };
+        const cage = (x, y) => { ctx.strokeStyle = R; ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x - 26, y + 14); ctx.lineTo(x - 26, y - 14); ctx.lineTo(x + 26, y - 14); ctx.lineTo(x + 26, y + 14); ctx.stroke(); ctx.fillStyle = "rgba(38,7,109,.3)"; ctx.fillRect(x - 24, y, 30, 14); };
+        const mire = (x, y, r2) => { ctx.strokeStyle = N; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 5, 0, 6.3); ctx.moveTo(x - 8, y); ctx.lineTo(x + 8, y); ctx.moveTo(x, y - 8); ctx.lineTo(x, y + 8); ctx.stroke(); if (r2) { ctx.strokeStyle = "#C9A227"; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r2, 0, 6.3); ctx.stroke(); } };
+        const TITRES = ["Sauter", "Viser", "Tirer"], SOUS = [tactile ? "touchez au 3e appui" : "Espace au 3e appui", tactile ? "glissez, doigt posé" : "flèches, Espace tenu", "relâchez"];
+        for (let i = 0; i < 3; i++) {
+          const x = X0f + i * (LT + GT), cx = x + LT / 2;
+          trait(ctx, 2); ctx.fillStyle = "#EFE9FB"; ctx.beginPath(); ctx.roundRect(x, YT, LT, HT, 10); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = N; ctx.beginPath(); ctx.arc(x + 4, YT + 4, 9, 0, 6.3); ctx.fill(); texte(ctx, String(i + 1), x + 4, YT + 4.5, 10, Y);
+          if (i === 0) { for (let j = 0; j < 3; j++) { const px = cx - 26 + j * 24, py = YT + 44 - j * 12; ctx.fillStyle = j === 2 ? Y : "rgba(38,7,109,.35)"; trait(ctx, j === 2 ? 2 : 0.01); ctx.beginPath(); ctx.ellipse(px, py, 5, 8.5, 0.5, 0, 6.3); ctx.fill(); if (j === 2) ctx.stroke(); texte(ctx, String(j + 1), px + 12, py - 8, 9, j === 2 ? O : "rgba(38,7,109,.6)"); } doigtF(cx + 30, YT + 59, true); }
+          else if (i === 1) { cage(cx, YT + 30); mire(cx + 14, YT + 23); texte(ctx, "↔", cx - 16, YT + 58, 17, O); doigtF(cx + 12, YT + 58, true); }
+          else { cage(cx, YT + 30); mire(cx + 14, YT + 23, 8.5); doigtF(cx, YT + 58, false); }
+          texte(ctx, TITRES[i], cx, YT + HT + 12, 11, N); texte(ctx, SOUS[i], cx, YT + HT + 25, 8, "rgba(38,7,109,.78)");
+          if (i < 2) texte(ctx, "›", x + LT + GT / 2, YT + HT / 2, 16, "rgba(38,7,109,.5)");
+        }
+        // Les trois tirs : un pictogramme de la trajectoire, le nom, quand relâcher.
+        const YR = 346, TIRS = [["En force", "au sommet du saut", 0], ["Lob", "viseur sur la barre", 1], ["Rebond", "viseur au sol", 2]];
+        texte(ctx, "TROIS TIRS", 180, YR - 18, 8.6, O);
+        TIRS.forEach(([t, st, j], i) => {
+          const x = X0f + i * (LT + GT), cx = x + LT / 2;
+          ctx.fillStyle = "#F6F1E2"; ctx.beginPath(); ctx.roundRect(x, YR - 6, LT, 50, 9); ctx.fill(); trait(ctx, 1.4); ctx.stroke();
+          ctx.strokeStyle = j === 1 ? V : j === 2 ? G : O; ctx.lineWidth = 2.4; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(x + 10, YR + 16);
+          if (j === 0) ctx.quadraticCurveTo(cx, YR + 2, x + LT - 14, YR + 6); else if (j === 1) ctx.quadraticCurveTo(cx - 6, YR - 22, x + LT - 14, YR + 10); else { ctx.lineTo(cx + 4, YR + 22); ctx.lineTo(x + LT - 14, YR + 8); }
+          ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = Y; trait(ctx, 1.4); ctx.beginPath(); ctx.arc(x + LT - 14, YR + (j === 0 ? 6 : j === 1 ? 10 : 8), 3.6, 0, 6.3); ctx.fill(); ctx.stroke();
+          texte(ctx, t, cx, YR + 28, 9.6, N); texte(ctx, st, cx, YR + 38, 7.4, "rgba(38,7,109,.78)");
+        });
+        texte(ctx, "Visez hors de l'ombre du mur. Gardien sorti : lobez-le.", 180, 408, 9.2, N); texte(ctx, "Bras levés : tirez bas ou à rebond.", 180, 420, 9.2, N);
+        const pret = s.tp >= RHB.ficheMin, vif = pret && (calme || Math.floor(tv * 2.4) % 2 === 0);
+        ctx.fillStyle = pret ? (vif ? Y : "#F3E7A8") : "rgba(38,7,109,.12)"; trait(ctx, 2.4); ctx.beginPath(); ctx.roundRect(64, 432, 232, 28, 14); ctx.fill(); if (pret) ctx.stroke();
+        texte(ctx, pret ? (tactile ? "Touchez pour lancer le chrono" : "Espace ou clic pour lancer le chrono") : "Chrono en pause…", 180, 446.5, 11.4, pret ? N : "rgba(38,7,109,.55)");
+        ctx.restore();
+      }
+      // Les points visés, dans le plan du but ou au sol pour le rebond, ramenés à l'écran.
+      const ecranVise = (x, c) => c < 0 ? [PX(x, borne(-c * RHB.rebY, RHB.rebMin, RHB.rebMax)), PY(borne(-c * RHB.rebY, RHB.rebMin, RHB.rebMax))] : [PX(x, 0), PZ(0, c)];
+      function dessiner(dt) {
+        tv += dt;
+        if (!fond) fond = peindreFond(); if (!cage) cage = peindreCage(); if (!foule) foule = peindreFoule(); if (!ruban) ruban = peindreRuban();
+        if (!motif) { const t = document.createElement("canvas"); t.width = t.height = 12; const g = t.getContext("2d"); g.fillStyle = "rgba(13,2,40,.6)"; g.fillRect(0, 0, 12, 12); g.strokeStyle = "rgba(236,119,57,.85)"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-3, 15); g.lineTo(15, -3); g.moveTo(-3, 3); g.lineTo(3, -3); g.moveTo(9, 15); g.lineTo(15, 9); g.stroke(); motif = ctx.createPattern(t, "repeat"); }
+        const ph = s.phase, J = s.tireur, r = s.res, sept = s.type === "sept";
+        // Ce qui vient de se passer : vibrations, poussière, confettis, public.
+        if (ph !== vuPhase) {
+          if (ph === "air") nuage(PX(J.x, J.y), PY(J.y), 6);
+          if (ph === "vol") { vib("coup"); trainee.length = 0; }
+          if (ph === "sept") vib("tic");
+          if (ph === "passe" && s.gk.sorti && !sept) sortiesVues++;
+          if (ph === "passe" && s.gk.garde === "haute") gardesVues++;
+          if (ph === "verdict" && r) {
+            if (r.type === "but") { vib(r.lucarne || s.septDu || r.genre !== "force" ? "bravo" : "ok"); eclair = tv; joie = 1.6; if (r.lucarne || s.septDu || r.genre === "lob") confettis(r.lucarne && s.septDu ? 46 : 28); }
+            else if (r.tr) { vib(r.type === "poteau" || r.type === "barre" || r.type === "contre" ? "boum" : "rate"); if (r.type === "poteau" || r.type === "barre" || r.type === "contre") secousse = tv; }
+            else vib("rate");
+          }
+          if (vuPhase === "sept" || vuPhase === "arme") premierSept = false;
+          vuPhase = ph; vuPas = -1;
+        }
+        if (ph === "elan") { const k = Math.min(3, Math.floor(s.tp / RHB.pas)); if (k !== vuPas) { if (k > 0) { vib("tic"); nuage(PX(J.x, J.y), PY(J.y), 2); } vuPas = k; } }
+        zVu = ph === "air" ? J.z : Math.max(0, zVu - 3.2 * dt);
+        joie = Math.max(0, joie - dt);
+        vitG = Math.abs(s.gk.x - gxVu) / Math.max(dt, 1e-3) * 0.05 + vitG * 0.8; gxVu = s.gk.x; pasG += Math.abs(s.gk.v || 0) * dt * 14;   // un pas chassé tous les 45 cm environ
+        const choc = !calme && tv - secousse < 0.25 ? (0.25 - (tv - secousse)) / 0.25 : 0;
+        ctx.save(); if (choc) ctx.translate(Math.sin(tv * 90) * 2 * choc, Math.cos(tv * 75) * 2 * choc);
+        ctx.drawImage(fond, 0, 0, W, HB_H);
+        // Le public, en seize tranches : il saute quand un but est marqué, ondule à peine sinon. Les flashs des téléphones.
+        ctx.fillStyle = "#24106A"; ctx.fillRect(0, Y_TRIB, W, H_TRIB);
+        const NT = 16, lt = W / NT;
+        for (let i = 0; i < NT; i++) { const dy = calme ? 0 : joie > 0 ? -5 * Math.abs(Math.sin(tv * 11 + i * 1.7)) * Math.min(1, joie) : -0.7 * Math.abs(Math.sin(tv * 1.4 + i * 0.9)); ctx.drawImage(foule, i * lt * 3, 0, lt * 3 + 1, H_TRIB * 3, i * lt, Y_TRIB + dy, lt + 0.4, H_TRIB); }
+        if (!calme && Math.random() < dt * (joie > 0 ? 14 : 0.7) && flashs.length < 12) flashs.push({ x: 6 + Math.random() * (W - 12), y: Y_TRIB + 6 + Math.random() * 40, t: 0 });
+        for (let i = flashs.length - 1; i >= 0; i--) { const f = flashs[i]; f.t += dt; if (f.t > 0.18) { flashs.splice(i, 1); continue; } const a = 1 - f.t / 0.18, d = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, 9); d.addColorStop(0, "rgba(255,255,255," + a + ")"); d.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = d; ctx.fillRect(f.x - 9, f.y - 9, 18, 18); }
+        const voile = ctx.createLinearGradient(0, Y_TRIB, 0, Y_TRIB + 26); voile.addColorStop(0, "rgba(13,2,40,.55)"); voile.addColorStop(1, "rgba(13,2,40,0)"); ctx.fillStyle = voile; ctx.fillRect(0, Y_TRIB, W, 26);
+        ctx.fillStyle = N; ctx.fillRect(0, 89, W, 3.5);
+        // Les panneaux lumineux, qui défilent ; dorés et clignotants sur un but.
+        const or = joie > 0, dec = calme ? 0 : (tv * (or ? 60 : 16)) % 360;
+        ctx.drawImage(ruban, dec * 3, or ? HP * 3 : 0, W * 3, HP * 3, 0, 92, W, HP);
+        if (or && !calme && Math.floor(tv * 6) % 2) { ctx.fillStyle = "rgba(236,213,103,.18)"; ctx.fillRect(0, 92, W, HP); }
+        ctx.fillStyle = "rgba(255,255,255,.08)"; ctx.fillRect(0, 92, W, 1.2);
+        tableauScore();
+        ctx.drawImage(cage, 0, 0, W, HB_H);                                                          // la cage, devant les panneaux et le tableau
+        if (ph !== "fiche") {
+          // Les appuis de l'élan, marqués au sol : le troisième, doré, est celui du saut.
+          if (!sept && (ph === "passe" || ph === "elan")) for (let i = 1; i <= 3; i++) {
+            const u = i / 3, y = RHB.y0 + (RHB.y3 - RHB.y0) * u, x = s.poste * RHB.aile * (1.12 - 0.12 * u) + (i % 2 ? -0.13 : 0.13), fait = ph === "elan" && s.tp >= i * RHB.pas, e = E(y) / 100;
+            if (i === 3) { const bat = calme ? 1 : 0.6 + 0.4 * Math.sin(tv * 9); ctx.strokeStyle = "rgba(236,213,103," + (0.9 * bat) + ")"; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.ellipse(PX(x, y), PY(y), 26 * e, 11 * e, 0, 0, 6.3); ctx.stroke(); }
+            ctx.fillStyle = i === 3 ? Y : fait ? "rgba(38,7,109,.6)" : "rgba(255,251,242,.75)"; ctx.strokeStyle = N; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(PX(x, y), PY(y), 9 * e, 9 * e, 0, 0, 6.3); ctx.fill(); ctx.stroke();
+            texte(ctx, String(i), PX(x, y) + (i % 2 ? -17 : 17) * e * 1.2, PY(y), 12, i === 3 ? Y : C);
+          }
+          // L'ombre du mur : les points de la cage, et du sol devant elle, que le mur contrerait pour le tir qui partirait maintenant.
+          if (ph === "air") {
+            const cases = ombreHB(s);
+            ctx.save(); ctx.fillStyle = motif;
+            ctx.beginPath(); ctx.rect(PX(-HB_L, 0) + 2, PZ(0, HB_HT) + 2, 2 * HB_L * E(0) - 4, HB_HT * KZ * E(0) - 2); ctx.rect(0, PY(0) + 2, W, PY(RHB.rebMax + 0.2) - PY(0)); ctx.clip();
+            ctx.beginPath();
+            for (const [x, c] of cases) {
+              if (c >= 0) { const xa = PX(x - 0.076, 0), ya = PZ(0, c + 0.076); ctx.rect(xa, ya, PX(x + 0.076, 0) - xa, PZ(0, c - 0.076) - ya); }
+              else { const y0 = borne(-(c + 0.076) * RHB.rebY, 0, RHB.rebMax + 0.2), y1 = borne(-(c - 0.076) * RHB.rebY, 0, RHB.rebMax + 0.2); ctx.moveTo(PX(x - 0.076, y0), PY(y0)); ctx.lineTo(PX(x + 0.076, y0), PY(y0)); ctx.lineTo(PX(x + 0.076, y1), PY(y1)); ctx.lineTo(PX(x - 0.076, y1), PY(y1)); ctx.closePath(); }
+            }
+            ctx.fill(); ctx.restore();
+          }
+          // Le filet qui se creuse sur un but.
+          if (ph === "verdict" && r && r.type === "but" && s.tp < 0.9 && !calme) {
+            const u = Math.min(1, s.tp / 0.12) * Math.max(0, 1 - (s.tp - 0.3) / 0.6), x = PX(r.xa, -0.3), y = PZ(-0.3, r.za), rr = 16 + 10 * u;
+            const d = ctx.createRadialGradient(x, y, 2, x, y, rr); d.addColorStop(0, "rgba(13,2,40," + (0.45 * u) + ")"); d.addColorStop(1, "rgba(13,2,40,0)"); ctx.fillStyle = d; ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.3); ctx.fill();
+            ctx.strokeStyle = "rgba(255,251,242," + (0.7 * u) + ")"; ctx.lineWidth = 0.9;
+            for (let k = -3; k <= 3; k++) { ctx.beginPath(); ctx.moveTo(x - rr, y + k * 4); ctx.quadraticCurveTo(x, y + k * 4 + 7 * u * (1 - Math.abs(k) / 4), x + rr, y + k * 4); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + k * 4, y - rr); ctx.quadraticCurveTo(x + k * 4 + 5 * u * (1 - Math.abs(k) / 4), y, x + k * 4, y + rr); ctx.stroke(); }
+          }
+          // Les acteurs, du plus loin au plus près, et le ballon à sa place dans la profondeur ; d'abord leurs reflets sur le sol brillant.
+          const acteurs = [[s.gk.y, m => gardien(m), s.gk.y]]; s.mur.forEach((m, i) => acteurs.push([m.y, mi => defenseur(m, i, mi), m.y])); acteurs.push([J.y, m => tireur(m), J.y]);
+          const b = balle();
+          if (b) acteurs.push([b[1] - 0.05, mi => {
+            const x = PX(b[0], b[1]), y = PZ(b[1], b[2]), rr = Math.max(6.4, 0.125 * E(b[1]));
+            if (mi) return () => ballon(x, y, rr, 0, 1.8);
+            ctx.fillStyle = "rgba(13,2,40," + Math.max(0.08, 0.26 - b[2] * 0.04) + ")"; ctx.beginPath(); ctx.ellipse(x, PY(b[1]) + 1, rr, rr * 0.35, 0, 0, 6.3); ctx.fill();
+            if (ph === "vol" && !calme) { trainee.push([x, y]); if (trainee.length > 7) trainee.shift(); trainee.forEach((p, i) => { ctx.fillStyle = "rgba(255,246,220," + (0.07 * i) + ")"; ctx.beginPath(); ctx.arc(p[0], p[1], rr * (0.5 + 0.07 * i), 0, 6.3); ctx.fill(); }); }
+            ballon(x, y, rr, calme ? 0 : tv * 9, 1.8);
+          }, Math.max(0, b[1])]);
+          acteurs.sort((a, c) => a[0] - c[0]);
+          ctx.save(); ctx.beginPath(); ctx.rect(0, YM, W, 492 - YM); ctx.clip();
+          for (const a of acteurs) { const f = a[1](true); if (f) reflet(PY(a[2]), f); }
+          ctx.restore();
+          acteurs.forEach(a => a[1](false));
+          // La poussière des appuis.
+          for (let i = pous.length - 1; i >= 0; i--) { const q = pous[i]; q.t += dt; if (q.t > 0.6) { pous.splice(i, 1); continue; } q.x += q.vx * dt; q.y += q.vy * dt; ctx.fillStyle = "rgba(255,255,255," + (0.6 * (1 - q.t / 0.6)) + ")"; ctx.beginPath(); ctx.arc(q.x, q.y, q.r + q.t * 5, 0, 6.3); ctx.fill(); }
+          // En suspension : le regard se resserre sur la cage (bords assombris).
+          if (enVisee() && !calme) { const vg = ctx.createRadialGradient(180, 170, 120, 180, 170, 400); vg.addColorStop(0, "rgba(13,2,40,0)"); vg.addColorStop(1, "rgba(13,2,40,.45)"); ctx.fillStyle = vg; ctx.fillRect(0, 39, W, 453); }
+          // Le viseur : la mire dans la cage (ou l'anneau posé au sol pour un rebond, avec le point d'arrivée), le début de la trajectoire en
+          // pointillé, le cercle de puissance qui se referme au sommet du saut, et le nom du tir qui partirait.
+          if (enVisee()) {
+            const genre = genreHB(s, s.az), w = issueHB(s, s.ax, s.az, s.p, genre), [x, y] = ecranVise(s.ax, s.az), fort = s.p > 0.85, coul = genre === "lob" ? V : genre === "rebond" ? G : fort ? Y : C;
+            ctx.strokeStyle = "rgba(255,251,242,.7)"; ctx.lineWidth = 1.6; ctx.setLineDash([2, 5]); ctx.beginPath();
+            const fin = genre === "rebond" ? w.T : w.T * 0.45;
+            for (let i = 0; i <= 18; i++) { const q = w.tr.pos(fin * i / 18), px = PX(q.x, q.y), py = PZ(q.y, Math.max(0, q.z)); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+            ctx.stroke(); ctx.setLineDash([]);
+            if (genre === "lob") { const xa = PX(w.xa, 0), ya = PZ(0, w.za); ctx.strokeStyle = "rgba(255,251,242,.9)"; ctx.lineWidth = 1.6; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(xa, ya, 7, 0, 6.3); ctx.stroke(); ctx.setLineDash([]); }   // où il retombera
+            if (genre === "rebond") {
+              const e = E(w.yb) / 100;
+              for (const [l, c] of [[4.5, N], [2.2, coul]]) { ctx.strokeStyle = c; ctx.lineWidth = l; ctx.beginPath(); ctx.ellipse(x, y, 20 * e, 8 * e, 0, 0, 6.3); ctx.stroke(); }
+              const xa = PX(w.xa, 0), ya = PZ(0, w.za); ctx.strokeStyle = "rgba(255,251,242,.9)"; ctx.lineWidth = 1.6; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(xa, ya, 7, 0, 6.3); ctx.stroke(); ctx.setLineDash([]);
+            } else for (const [l, c] of [[5, N], [2.2, coul]]) { ctx.strokeStyle = c; ctx.lineWidth = l; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(x, y, 8, 0, 6.3); ctx.moveTo(x - 13, y); ctx.lineTo(x - 5, y); ctx.moveTo(x + 5, y); ctx.lineTo(x + 13, y); ctx.moveTo(x, y - 13); ctx.lineTo(x, y - 5); ctx.moveTo(x, y + 5); ctx.lineTo(x, y + 13); ctx.stroke(); }
+            const rr = genre === "lob" ? 12 : 10 + 26 * (1 - s.p);
+            ctx.strokeStyle = N; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.3); ctx.stroke();
+            ctx.strokeStyle = genre === "lob" ? V : fort ? Y : s.p > 0.5 ? G : B; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.3); ctx.stroke();
+            if (s.type !== "sept" || s.ta > 0.2) pastille(GENRES[genre], borne(x, 44, W - 44), Math.min(480, y + rr + 13), 8.4, coul, N);
+          }
+          // Le jet de sept mètres : les trois secondes qui s'égrènent autour du tireur.
+          if ((ph === "sept" || ph === "arme") && s.tp >= RHB.siffle) {
+            const u = borne((s.tp - RHB.siffle) / RHB.delai7, 0, 1), x = PX(J.x, J.y) + 44, y = PY(J.y) - 70;
+            ctx.fillStyle = "rgba(13,2,40,.85)"; ctx.beginPath(); ctx.arc(x, y, 15, 0, 6.3); ctx.fill();
+            ctx.strokeStyle = u > 0.66 ? O : Y; ctx.lineWidth = 4; ctx.lineCap = "butt"; ctx.beginPath(); ctx.arc(x, y, 11, -Math.PI / 2, -Math.PI / 2 + 6.283 * (1 - u)); ctx.stroke();
+            texte(ctx, String(Math.max(1, Math.ceil(RHB.delai7 * (1 - u)))), x, y + 0.5, 12, C);
+          }
+          // Les annonces.
+          if (!clos) {
+            const OR = "rgba(236,213,103,.96)", BLANC = "rgba(255,251,242,.96)", YA = 68, YV = 450;   // annonces en haut (sur le public) avant le tir ; verdict en bas, sous le tireur
+            if (ph === "passe" && sept) { pastille("Faute du mur : jet de 7 mètres !", 180, YA, 13.5, OR, N, calme ? 1 : 1 + Math.max(0, 0.15 - s.tp) * 1.6); if (premierSept) pastille(tactile ? "Touchez, visez, relâchez en 3 s" : "Espace, flèches, relâchez en 3 s", 180, YA + 22, 10, BLANC, N); }
+            else if ((ph === "passe" || ph === "elan") && s.gk.sorti && sortiesVues <= 3) pastille("Gardien sorti de sa ligne : tentez le lob !", 180, YA, 11, "rgba(185,166,240,.96)", N);
+            else if ((ph === "passe" || ph === "elan") && s.gk.garde === "haute" && gardesVues <= 3) pastille("Garde haute : tirez bas ou à rebond !", 180, YA, 11, "rgba(62,155,118,.96)", C);
+            else if (ph === "sept" && s.tp >= RHB.siffle && s.tp < RHB.siffle + 0.7) pastille("Sifflé !", 180, YA, 15, OR, N);
+            else if (ph === "elan") { const k = Math.min(3, Math.floor(s.tp / RHB.pas)), f = s.tp - k * RHB.pas; if (k > 0) pastille(k === 3 ? "3 : sautez !" : String(k), PX(J.x, J.y), PZ(J.y, 2.3), k === 3 ? 14 : 13, k === 3 ? OR : BLANC, N, calme ? 1 : 1 + Math.max(0, 0.12 - f) * 2.5); }
+            else if (ph === "air" && s.tp < 0.5 && s.n <= 2) pastille(s.q > 0.75 ? "Bel élan !" : s.q > 0.3 ? "Élan correct" : "Élan trop court", PX(J.x, J.y), PY(J.y) + 14, 10, BLANC, N);
+            else if (ph === "verdict" && r) {
+              const k = calme ? 1 : 1 + Math.max(0, 0.18 - s.tp) * 1.6;
+              if (r.type === "but") {
+                pastille((r.genre === "lob" ? "Lob ! " : r.genre === "rebond" ? "Rebond ! " : r.lucarne ? "Lucarne ! " : "But ! ") + "+" + s.gain, 180, YV, 17, G, C, k);
+                const mots = []; if (r.lucarne && r.genre !== "force") mots.push("lucarne"); if (r.feinte) mots.push("feinte"); mots.push(Math.round(r.v * 3.6) + " km/h"); if (s.serie > 1) mots.push("série ×" + s.serie); if (mots.length === 1) mots.unshift("lot libéré");
+                pastille(mots.join(" · "), 180, YV + 23, 10, BLANC, N);
+              } else pastille(VERDICTS[r.type][0], 180, YV, 16, R, C, k);
+            }
+          }
+          // Les confettis d'une lucarne, d'un lob ou d'une série : une pluie de gélules.
+          for (let i = confs.length - 1; i >= 0; i--) { const q = confs[i]; q.t += dt; if (q.t > q.vie) { confs.splice(i, 1); continue; } q.vy += 60 * dt; q.x += (q.vx + Math.sin(q.t * 6 + q.a) * 22) * dt; q.y += q.vy * dt; ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.a + q.t * 7); ctx.globalAlpha = Math.min(1, (q.vie - q.t) * 3); ctx.fillStyle = q.c; ctx.beginPath(); ctx.roundRect(-4.5, -2, 9, 4, 2); ctx.fill(); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(0, -2, 4.5, 4, [0, 2, 2, 0]); ctx.fill(); ctx.restore(); }
+          if (!calme && tv - eclair < 0.25) { ctx.fillStyle = "rgba(255,251,242," + (0.25 * (1 - (tv - eclair) / 0.25)) + ")"; ctx.fillRect(0, 39, W, 453); }
+        }
+        ctx.restore();
+        if (ph === "fiche" && !clos) fiche();
+        pupitre();
+        const note = noteHandball(s);
+        bandeau(ctx, s.points + " pts · " + s.buts + (s.buts > 1 ? " buts · " : " but · ") + note + "/10", duree - s.t, duree);
+        if (clos) { ctx.fillStyle = "rgba(38,7,109,.92)"; ctx.beginPath(); ctx.roundRect(40, 200, 280, 110, 18); ctx.fill(); texte(ctx, note + " / 10", 180, 240, 40, Y); texte(ctx, s.points + (s.points > 1 ? " points" : " point") + " · " + s.buts + (s.buts > 1 ? " buts" : " but"), 180, 282, 16, C); }
+      }
+      const arret = boucle(dt => {
+        if (!clos) {
+          pasHandball(s, dt, duree);
+          if (s.fini) {
+            clos = true;
+            const n = noteHandball(s), brut = brutHandball(s), pl = (q, un, des) => q + " " + (q > 1 ? des : un);
+            const bilan = pl(s.buts, "but", "buts") + " en " + pl(s.attaques, "attaque", "attaques") + " (" + pl(s.tirs, "tir", "tirs") + "), dont " + pl(s.lobs, "lob", "lobs") + ", " + pl(s.rebonds, "tir à rebond", "tirs à rebond") + ", " + pl(s.lucarnes, "lucarne", "lucarnes") + " et " + pl(s.feintes, "feinte réussie", "feintes réussies") + (s.serieMax > 1 ? ", meilleure série de " + s.serieMax + " buts" : "") + (s.vmax ? ", tir le plus fort à " + s.vmax + " km/h" : "") + " : " + pl(brut, "point", "points") + ", soit " + n + " sur 10 (un but rapporte de 40 à 210 points selon le placement, la puissance ou le lob, le rebond, l'élan, la lucarne et la feinte, un quart de plus sur jet de 7 mètres, plus 10 % par but d'affilée ; barème progressif, 10 sur 10 à partir de " + RHB.seuils[9] + " points).";
+            // Les quatre chiffres du tableau final : points, buts sur attaques, meilleure série, tir le plus fort.
+            const chiffres = [[brut, brut > 1 ? "points" : "point"], [s.buts + "/" + s.attaques, s.buts > 1 ? "buts marqués" : "but marqué"], ["×" + s.serieMax, "meilleure série"], [s.vmax, "km/h, tir le plus fort"]];
+            minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin(n, bilan, brut, chiffres); }, 1300);
+          }
+        }
+        dessiner(dt);
+      });
+      cv.focus({ preventScroll: true });
+      return () => { clearTimeout(minuterie); arret(); liberer(); retirer(); };
+    };
+    api.handball = handball;
+    Object.assign(api._coeur, { REGL_HANDBALL: RHB, HB: { PAS: HB_PAS, L: HB_L, HT: HB_HT }, creerHandball, pasHandball, appuiHB, relacheHB, issueHB, ombreHB, tirHB, murHB, gardienHB, genreHB, arriveeLobHB, trajHB, mainHB, sommetHB, puissanceHB, vitesseHB, zoneHB, niveauHB, gainHB, noteHandball, brutHandball });
+  }
+  /* ----- Fin [handball] ----- */
+
+  /* ----- Repère [velo] : le vélo ----- */
+  // L'échappée du préparatoire. Une étape de montagne vue de profil : faux plats, côtes, cols et descentes, toujours les mêmes pour
+  // tous les joueurs (le classement compare les mêmes routes). Le joueur pédale tant qu'il appuie et change de vitesse en glissant :
+  // tout l'art est de garder la bonne cadence de pédalage quand la pente change, de relâcher dans les vraies descentes (position
+  // aérodynamique, on récupère) et de ne pas vider sa réserve avant le dernier mur. Devant lui, les collègues de l'échappée : on prend
+  // leur roue (aspiration), puis on les double.
+  // Tout le jeu vit dans ce bloc (cœur, dessin, inscription) : aucun nom ne déborde sur les jeux voisins.
+  {
+    /* --- Le cœur : règles et mécanique, sans navigateur --- */
+    // Réglages étalonnés par simulation (node outils/etalon-velo.js) : ils fixent la difficulté.
+    // Mécanique, en unités réelles (m, kg, s, W) :
+    //  masse : coureur et vélo ; g : pesanteur ; crr : résistance au roulement ; rho : masse volumique de l'air ; cda : surface de traînée
+    //  mains en haut du guidon, cdaAero : en position de recherche de vitesse (roue libre au-dessus de vAero) ;
+    //  dev : développement de chacune des huit vitesses (mètres par tour de pédalier), depart : la vitesse engagée au départ ;
+    //  copt : la bonne cadence (tr/min), où la puissance est la plus forte et vaut pic (W), coureur frais ; en dessous, le couple
+    //  décroît en ligne droite du double (à l'arrêt) au simple (loi force-vitesse du muscle) : on avance encore, mais en force ;
+    //  au-dessus, les jambes ne suivent plus : la puissance s'effondre et s'annule à cmax (on mouline dans le vide) ;
+    //  coupe : temps sans transmission à chaque changement de vitesse (la chaîne saute d'un pignon à l'autre).
+    // La réserve (modèle de la puissance critique) : cp : puissance tenable sans fin ; reserve : travail (J) disponible au-dessus ;
+    //  elle se vide de ce que l'effort dépasse cp, se refait de recup fois ce qui lui manque pour l'atteindre ; force : surcoût d'un
+    //  pédalage en force, sous la bonne cadence (part du pic, au carré de l'écart), vide : celui d'un pédalage dans le vide, au-dessus ; sous la part « seuil » de réserve, la puissance fond jusqu'à la
+    //  part « creux » du pic ; rupture, reprise : parts de réserve où la rupture de stock s'annonce puis se lève.
+    // Les pièges : calage : temps à l'arrêt, braquet trop gros pour repartir, avant le pied à terre ; pied : sa durée.
+    // L'aspiration : aspi : part de traînée effacée dans la roue d'un collègue, sur aspiD mètres ; double : distance d'avance qui vaut dépassement.
+    // Les points : un par mètre, plus prime par niveau de rythme ; vert : la bonne plage de cadence ; palier : secondes dans le vert par
+    //  niveau, jusqu'à niveaux ; grace : temps hors du vert toléré, fonte : niveaux perdus par seconde ensuite ; passe, passePlus : prime
+    //  du premier collègue doublé et supplément pour chacun des suivants ; les sommets ont leur prime dans le tracé de l'étape.
+    // Les combos (demande du pharmacien, 9 décembre) : une chaîne de beaux gestes, chacun payé de sa base plus comboPlus par geste déjà
+    //  enchaîné (jusqu'à comboMax) ; elle retombe à zéro après comboDelai secondes sans beau geste, ou sur une faute (pied à terre, rupture
+    //  de stock, vitesse passée à contretemps). Les beaux gestes : gVitesse, la vitesse au cordeau (un changement fait quand l'aiguille
+    //  touchait le bord du vert, à moins de « marge » tr/min, et qui la ramène dedans, jugé « juge » secondes après ; un aller-retour en
+    //  moins de « aller » secondes ne compte pas) ; gSommet, le sommet au train (franchi en pédalant dans le vert) ; gAspi, le coup
+    //  d'aspiration (collègue doublé après aspiMin secondes dans sa roue) ; gDescente, la descente à l'abri (une vraie descente passée
+    //  en position aérodynamique pour la part « abri » du temps au moins).
+    //  seuils : points des dix notes ; plafond : borne du score brut.
+    // La fiche du départ : chrono en pause, il part au premier appui (pas avant ficheMin, d'office après ficheMax).
+    const RVE = { masse: 75, g: 9.81, crr: 0.006, rho: 1.2, cda: 0.38, cdaAero: 0.22, vAero: 5, dev: [2, 2.5, 3.1, 3.85, 4.8, 5.95, 7.4, 9.2], depart: 0,
+      copt: 90, cmax: 135, pic: 440, coupe: 0.2, cp: 200, reserve: 5000, recup: 1.2, force: 3, vide: 0.6, seuil: 0.3, creux: 0.45, rupture: 0.02, reprise: 0.2,
+      calage: 0.5, pied: 1.2, aspi: 0.4, aspiD: 9, double: 1, vert: [78, 102], palier: 3, niveaux: 8, grace: 0.8, fonte: 1, prime: 0.2,
+      passe: 20, passePlus: 4, comboDelai: 10, comboPlus: 3, comboMax: 12, gVitesse: 4, gSommet: 10, gAspi: 8, gDescente: 6, juge: 0.5, marge: 5, aller: 3, aspiMin: 0.8, abri: 0.7, seuils: [100, 300, 550, 800, 1050, 1350, 1700, 2100, 2550, 3000], plafond: 6000, ficheMin: 0.8, ficheMax: 12 };
+    const VE_PAS = 1 / 120, VE_LISSE = 4;
+    // L'étape (tracé nerveux, demande du pharmacien, 9 décembre) : [longueur (m), pente (%), sommet à la fin du tronçon, sa prime, son genre].
+    // Genres : "site" (une ville à livrer : le coureur part de La Roche-sur-Yon, son sac de préparations sur le dos, et y revient), "service"
+    // (oncologie, hématologie), sinon un clin d'œil de pharmacotechnie. Les pentes se raccordent sur VE_LISSE mètres de part et d'autre.
+    const VE_ETAPE = [[24, 0], [20, 4], [20, 8], [25, 5, "Côte de la Pesée", 30], [30, -7], [20, 2], [16, -4], [24, 9, "Mont Aigu", 40, "site"],
+      [30, -8], [16, 3], [16, -3], [20, 10, "Col du Dosage", 40], [34, -9], [18, 7], [16, -5], [22, 10, "Mont-Luçon", 50, "site"],
+      [26, -8], [16, 4], [16, -4], [18, 9], [18, 12, "Col de l'Hématologie", 50, "service"], [38, -10], [16, 2], [16, 8], [16, -6], [20, 11, "Mont Challans", 60, "site"],
+      [24, -8], [16, 6], [16, -5], [16, 9], [18, 13, "Col de l'Oncologie", 60, "service"], [34, -10], [16, 3], [16, -6], [22, 12, "Fontenay-le-Mont", 70, "site"],
+      [30, -9], [16, 0], [24, 12, "La Roche-sur-Yon", 100, "site"], [30, -9], [16, 7], [16, -4], [20, 14, "Mur du Scellé", 80],
+      [35, -8], [16, 5], [30, 15, "Mur de la Libération", 120], [60, -8], [600, 2]];
+    const VE_TR = (() => { let x = 0; return VE_ETAPE.map(e => { const k = { x0: x, x1: x + e[0], p: e[1] / 100, nom: e[2] || "", pts: e[3] || 0, genre: e[4] || "" }; x += e[0]; return k; }); })();
+    const VE_LONG = VE_TR[VE_TR.length - 1].x1, VE_SOMMETS = VE_TR.filter(k => k.nom).map(k => ({ x: k.x1, nom: k.nom, pts: k.pts, genre: k.genre })), VE_SITES = VE_SOMMETS.filter(c => c.genre === "site").length;
+    const veDoux = u => { u = borne(u, 0, 1); return u * u * (3 - 2 * u); };
+    const tronconVelo = x => { let i = 0; while (i < VE_TR.length - 1 && x >= VE_TR[i].x1) i++; return i; };
+    // La pente (en fraction) au point x de l'étape.
+    const penteVelo = x => {
+      const i = tronconVelo(x), k = VE_TR[i];
+      if (i > 0 && x - k.x0 < VE_LISSE) { const a = VE_TR[i - 1].p; return a + (k.p - a) * veDoux(0.5 + (x - k.x0) / (2 * VE_LISSE)); }
+      if (i < VE_TR.length - 1 && k.x1 - x < VE_LISSE) { const b = VE_TR[i + 1].p; return k.p + (b - k.p) * veDoux(0.5 - (k.x1 - x) / (2 * VE_LISSE)); }
+      return k.p;
+    };
+    // L'altitude (m), par pas d'un demi-mètre, de 20 m avant le départ jusqu'au bout de l'étape.
+    const VE_ALT = (() => { const T = [0]; for (let i = 1; i <= (VE_LONG + 20) * 2; i++) T.push(T[i - 1] + penteVelo(-20 + (i - 0.5) / 2) / 2); const z = T[40]; return T.map(a => a - z); })();
+    const altVelo = x => { const u = borne((x + 20) * 2, 0, VE_ALT.length - 1.001), i = Math.floor(u); return VE_ALT[i] + (VE_ALT[i + 1] - VE_ALT[i]) * (u - i); };
+    // Les collègues de l'échappée : [avance au départ (m), puissance (W)]. Ils roulent à puissance constante, sans jamais faiblir.
+    const VE_COLLEGUES = [[8, 70], [22, 85], [40, 100], [60, 112], [82, 124], [105, 136], [130, 150], [155, 165], [180, 185], [205, 210]];
+    const resisteVelo = (x, v, cda) => RVE.masse * RVE.g * (penteVelo(x) + (v > 0.01 ? RVE.crr : 0)) + 0.5 * RVE.rho * cda * v * v;
+    const creerVelo = () => ({ t: 0, acc: 0, tp: 0, phase: "fiche", x: 0, v: 0, vit: RVE.depart, tient: false, pedale: false, coupe: 0, pied: 0, cale: 0, res: RVE.reserve, rupture: false, ruptures: 0, pieds: 0,
+      rt: 0, hors: 0, niveau: 0, niveauMax: 0, pts: 0, doubles: 0, cols: 0, livraisons: 0, primes: 0, sommet: 0, combo: 0, comboMax: 0, comboT: 0, comboPts: 0, gestes: 0, juge: null, sensT: -9, sensV: 0, aspT: 0, desc: null, cad: 0, watts: 0, forme: 1, asp: 0, pente: 0, aero: false, vmax: 0, vertT: 0, pedT: 0, changes: 0, tour: 0,
+      autres: VE_COLLEGUES.map((c, i) => ({ i, x: c[0], v: 5, w: c[1], passe: false })), journal: [], fini: false });
+    const cadenceVelo = (s, vit) => s.v / RVE.dev[vit === undefined ? s.vit : vit] * 60;
+    // La part du pic de puissance disponible à la cadence c, et la force à la roue (N) à la vitesse v sur la vitesse vit, pour une forme donnée.
+    const rendementVelo = c => { const u = c / RVE.copt; if (u <= 1) return u * (2 - u); const q = (c - RVE.copt) / (RVE.cmax - RVE.copt); return Math.max(0, 1 - q * q); };
+    const forceVelo = (v, vit, forme) => {
+      const d = RVE.dev[vit], c = v / d * 60, c90 = RVE.pic * forme / (2 * Math.PI * RVE.copt / 60);   // c90 : le couple (N·m) à la bonne cadence
+      return 2 * Math.PI / d * (c <= RVE.copt ? c90 * (2 - c / RVE.copt) : c90 * rendementVelo(c) * RVE.copt / c);
+    };
+    const formeVelo = s => RVE.creux + (1 - RVE.creux) * Math.min(1, Math.max(0, s.res) / (RVE.seuil * RVE.reserve));
+    // Un beau geste : il allonge la chaîne et rapporte d'autant plus qu'elle est longue. Une faute : la chaîne retombe.
+    const gesteVelo = (s, nom, base) => { s.combo++; s.comboT = RVE.comboDelai; s.comboMax = Math.max(s.comboMax, s.combo); s.gestes++; const g = base + RVE.comboPlus * (Math.min(s.combo, RVE.comboMax) - 1); s.pts += g; s.comboPts += g; s.journal.push({ t: s.t, type: "geste", nom, pts: g, n: s.combo }); };
+    const fauteVelo = (s, nom) => { if (s.combo > 1) s.journal.push({ t: s.t, type: "faute", nom, n: s.combo }); s.combo = 0; s.comboT = 0; };
+    const dansLeVert = c => c >= RVE.vert[0] && c <= RVE.vert[1];
+    const partir = s => { if (s.phase === "fiche") { s.phase = "course"; s.tp = 0; } };
+    // Le joueur appuie (il pédale tant qu'il tient) : rend vrai si l'appui a lancé le chrono. Il relâche : roue libre.
+    const appuiVelo = s => { if (s.fini) return false; s.tient = true; if (s.phase === "fiche" && s.tp >= RVE.ficheMin) { partir(s); return true; } return false; };
+    const relacheVelo = s => { s.tient = false; };
+    // Changer de vitesse : sens = 1 (plus dur) ou -1 (plus facile). La chaîne saute : un court instant sans transmission.
+    const vitesseVelo = (s, sens) => {
+      if (s.fini || s.phase !== "course") return false;
+      const n = borne(s.vit + (sens > 0 ? 1 : -1), 0, RVE.dev.length - 1);
+      if (n === s.vit) return false;
+      // Le changement sera jugé un instant plus tard : utile (l'aiguille touchait le bord du vert, du bon côté) ou à contretemps.
+      const c = cadenceVelo(s), d = sens > 0 ? 1 : -1, utile = s.tient && s.pied <= 0 && (d > 0 ? c >= RVE.vert[1] - RVE.marge : c <= RVE.vert[0] + RVE.marge && s.v > 1), retour = d === -s.sensV && s.t - s.sensT < RVE.aller;
+      s.juge = { t: s.t + RVE.juge, utile: utile && !retour, tort: s.tient && s.pied <= 0 && dansLeVert(c) && !retour && c > RVE.vert[0] + 2 * RVE.marge && c < RVE.vert[1] - 2 * RVE.marge };
+      s.sensV = d; s.sensT = s.t;
+      s.vit = n; s.coupe = RVE.coupe; s.changes++; return true;
+    };
+    const unPasVelo = (s, duree) => {
+      const dt = VE_PAS;
+      if (s.phase === "fiche") { s.tp += dt; if (s.tp >= RVE.ficheMax) partir(s); return; }
+      s.t += dt; s.tp += dt;
+      if (s.t >= duree) { s.fini = true; s.pedale = false; return; }
+      if (s.coupe > 0) s.coupe -= dt;
+      if (s.pied > 0) { s.pied -= dt; s.v = 0; }
+      const p = penteVelo(s.x), d = RVE.dev[s.vit];
+      s.pente = p; s.pedale = s.tient && s.pied <= 0; s.forme = formeVelo(s); s.cad = cadenceVelo(s);
+      const transmet = s.pedale && s.coupe <= 0;
+      const F = transmet ? forceVelo(s.v, s.vit, s.forme) : 0;
+      s.watts = F * s.v;
+      // L'aspiration : dans la roue d'un collègue, l'air freine moins.
+      let asp = 0;
+      for (const o of s.autres) { const e = o.x - s.x; if (e > 0.2 && e < RVE.aspiD) asp = Math.max(asp, 1 - e / RVE.aspiD); }
+      s.asp = asp; s.aero = !s.pedale && s.v > RVE.vAero;
+      const Fr = resisteVelo(s.x, s.v, (s.aero ? RVE.cdaAero : RVE.cda) * (1 - RVE.aspi * asp));
+      // Braquet trop gros pour repartir dans la pente : pied à terre, et le petit braquet est remis d'office.
+      if (transmet && s.v < 0.4 && F <= Fr) { s.cale += dt; if (s.cale >= RVE.calage) { s.cale = 0; s.pied = RVE.pied; s.pieds++; s.vit = 0; s.rt = 0; s.v = 0; s.juge = null; s.journal.push({ t: s.t, type: "pied" }); fauteVelo(s, "pied à terre"); } } else s.cale = 0;
+      if (s.pied <= 0) { s.v = Math.max(0, s.v + (F - Fr) / RVE.masse * dt); if (s.v === 0 && !transmet) s.v = 0; }
+      const dx = s.v * dt; s.x += dx; s.vmax = Math.max(s.vmax, s.v);
+      if (s.pedale) { s.tour += s.cad / 60 * dt; s.pedT += dt; }
+      // La réserve : elle se vide au-dessus de la puissance critique, se refait en dessous.
+      const u = transmet ? Math.max(0, 1 - s.cad / RVE.copt) : 0, w = transmet ? borne((s.cad - RVE.copt) / (RVE.cmax - RVE.copt), 0, 1) : 0, meta = s.watts + RVE.pic * (RVE.force * u * u + RVE.vide * w * w);
+      s.res = borne(s.res + (meta > RVE.cp ? RVE.cp - meta : RVE.recup * (RVE.cp - meta)) * dt, 0, RVE.reserve);
+      if (!s.rupture && s.res <= RVE.rupture * RVE.reserve) { s.rupture = true; s.ruptures++; s.rt = 0; s.journal.push({ t: s.t, type: "rupture" }); fauteVelo(s, "rupture de stock"); }
+      else if (s.rupture && s.res >= RVE.reprise * RVE.reserve) s.rupture = false;
+      // Le rythme : du temps dans la bonne plage de cadence fait monter le niveau ; la roue libre en position aérodynamique et le
+      // changement de vitesse le gèlent ; hors du vert, il fond après un temps de grâce.
+      const vert = transmet && s.cad >= RVE.vert[0] && s.cad <= RVE.vert[1];
+      if (vert) { s.rt = Math.min(RVE.niveaux * RVE.palier + 0.01, s.rt + dt); s.hors = 0; s.vertT += dt; }
+      else if (s.aero || s.pedale && s.coupe > 0) s.hors = 0;
+      else { s.hors += dt; if (s.hors > RVE.grace) s.rt = Math.max(0, s.rt - RVE.fonte * RVE.palier * dt); }
+      s.niveau = Math.min(RVE.niveaux, Math.floor(s.rt / RVE.palier)); s.niveauMax = Math.max(s.niveauMax, s.niveau);
+      s.pts += dx * (1 + RVE.prime * s.niveau);
+      // Les combos : le changement de vitesse jugé, la roue d'un collègue, la descente à l'abri, la chaîne qui s'éteint.
+      if (s.juge && s.t >= s.juge.t) { const q = s.juge; s.juge = null; if (s.pedale && s.pied <= 0) { if (q.utile && dansLeVert(s.cad)) gesteVelo(s, "Vitesse au cordeau", RVE.gVitesse); else if (q.tort && !dansLeVert(s.cad)) fauteVelo(s, "vitesse à contretemps"); } }
+      s.aspT = asp > 0.3 ? s.aspT + dt : Math.max(0, s.aspT - dt * 0.5);
+      if (p <= -0.05 && s.v > RVE.vAero) { if (!s.desc) s.desc = { t: 0, a: 0 }; s.desc.t += dt; if (s.aero) s.desc.a += dt; }
+      else if (s.desc && p > -0.03) { const q = s.desc; s.desc = null; if (q.t > 1 && q.a >= RVE.abri * q.t) gesteVelo(s, "Descente à l'abri", RVE.gDescente); }
+      if (s.combo > 0) { s.comboT -= dt; if (s.comboT <= 0) { s.combo = 0; s.comboT = 0; } }
+      // Les sommets : la prime de la montagne.
+      while (s.sommet < VE_SOMMETS.length && s.x >= VE_SOMMETS[s.sommet].x) { const c = VE_SOMMETS[s.sommet++]; s.cols++; if (c.genre === "site") s.livraisons++; s.primes += c.pts; s.pts += c.pts; s.journal.push({ t: s.t, type: "col", nom: c.nom, pts: c.pts, genre: c.genre, x: c.x }); if (transmet && dansLeVert(s.cad)) gesteVelo(s, "Sommet au train", RVE.gSommet); }
+      // Les collègues : ils roulent à leur train ; les doubler rapporte.
+      for (const o of s.autres) {
+        o.v = Math.max(1.5, o.v + (o.w / Math.max(o.v, 1.5) - resisteVelo(o.x, o.v, RVE.cda)) / RVE.masse * dt); o.x += o.v * dt;
+        if (!o.passe && s.x > o.x + RVE.double) { o.passe = true; const g = RVE.passe + RVE.passePlus * s.doubles; s.doubles++; s.primes += g; s.pts += g; s.journal.push({ t: s.t, type: "double", i: o.i, pts: g }); if (s.aspT >= RVE.aspiMin) gesteVelo(s, "Coup d'aspiration", RVE.gAspi); s.aspT = 0; }
+      }
+    };
+    const pasVelo = (s, dt, duree) => { s.acc += dt; while (s.acc >= VE_PAS && !s.fini) { s.acc -= VE_PAS; unPasVelo(s, duree); } };
+    // La note : le nombre de paliers atteints. Le score brut : les points, bornés par le plafond.
+    const noteVelo = s => RVE.seuils.filter(p => s.pts >= p).length;
+    const brutVelo = s => Math.min(RVE.plafond, Math.round(s.pts));
+
+    /* --- Dessin et commandes (navigateur seulement) --- */
+    const VE_H = 500;
+    const velo = (el, opt) => {
+      const duree = opt.duree || 90, { cv, ctx, liberer } = monter(el, VE_H);
+      cv.style.touchAction = "none";
+      cv.setAttribute("aria-label", "L'échappée du préparatoire. Une étape de montagne à vélo, vue de profil. Appuyez et tenez (doigt, clic ou Espace) pour pédaler ; glissez vers le haut pour passer une vitesse plus dure, vers le bas pour une vitesse plus facile (ou flèches haut et bas, ou la molette). Gardez l'aiguille du compte-tours dans le vert quand la pente change. Dans les vraies descentes, relâchez : le coureur se couche sur le vélo et refait sa réserve. Le coureur part de La Roche-sur-Yon, un sac isotherme de préparations sur le dos, et livre cinq sites : Mont Aigu, Mont-Luçon, Mont Challans, Fontenay-le-Mont, puis retour à La Roche-sur-Yon. Doublez les collègues de l'échappée, franchissez les sommets et enchaînez les beaux gestes (vitesse passée au bon moment, sommet franchi dans le vert, collègue doublé après avoir pris sa roue, descente en position aérodynamique) pour faire grimper le combo.");
+      const s = creerVelo(), mm = q => typeof matchMedia === "function" && matchMedia(q).matches;
+      const tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)");
+      if (typeof opt.espion === "function") opt.espion(s);                                         // pour le banc d'essai seulement
+      const logo = new Image(); logo.src = opt.logo || api._logo;
+      const NUIT = "#0D0228", PEAU = "#F3D2B3", NEIGE = "#F4EFFB", OMBRE = "#CFC3EE", ACIER = "#C9CCDD";
+      const S = 46, EX = 2, XR = 122, YR = 352, HAUT = 96, BAS = 404, CRAN = 24, NV = RVE.dev.length;   // S : pixels par mètre ; EX : relief accentué à l'écran ; CRAN : course du doigt par vitesse
+      const lerp = (a, b, u) => a + (b - a) * u, doux = veDoux, kmh = v => Math.round(v * 3.6);
+      let clos = false, minuterie = 0, tv = 0, vuJ = 0, vuNiv = 0, doigt = null, yRef = 0, clavier = false, geste = -9, sensVu = 0, clac = -9, joie = -9, niveauT = -9;
+      let aero = 0, danse = 0, vuX = 0, roule = 0, saut = 0, comboT = -9, gesteA = null, secousse = -9;
+      const colis = [];                                                                              // les préparations qui volent du sac vers l'équipe du site
+      const confs = [], gouttes = [], flocons = [], annonces = [], poudre = [];
+      const confettis = n => { const T = [Y, O, P, V, B, G, C]; for (let i = 0; i < n && confs.length < 90; i++) confs.push({ x: 20 + Math.random() * 320, y: HAUT + 10 - Math.random() * 40, vx: (Math.random() - 0.5) * 30, vy: 70 + Math.random() * 80, t: 0, vie: 1.6 + Math.random() * 0.8, a: Math.random() * 6.3, c: T[i % 7] }); };
+      const annoncer = (t, fond, coul) => { annonces.push({ t, fond, coul, n: tv }); if (annonces.length > 3) annonces.shift(); };
+      /* Les commandes : appuyer et tenir pour pédaler, glisser vers le haut ou le bas pour changer de vitesse. */
+      const yDe = e => { const r = cv.getBoundingClientRect(); return (e.clientY - r.top) / r.height * VE_H; };
+      const changer = sens => { if (clos) return; if (vitesseVelo(s, sens)) { vib("tic"); clac = tv; sensVu = sens; geste = tv; } };
+      const pedaler = () => { if (clos) return; if (appuiVelo(s)) vib("ok"); };
+      const appui = e => { e.preventDefault(); cv.focus({ preventScroll: true }); doigt = e.pointerId; yRef = yDe(e); try { cv.setPointerCapture(e.pointerId); } catch (x) {} clavier = false; pedaler(); };
+      const glisse = e => {
+        if (doigt !== e.pointerId) return;
+        const y = yDe(e);
+        while (yRef - y >= CRAN) { yRef -= CRAN; changer(1); }
+        while (y - yRef >= CRAN) { yRef += CRAN; changer(-1); }
+      };
+      const leve = e => { if (doigt !== e.pointerId) return; doigt = null; relacheVelo(s); };
+      const molette = e => { e.preventDefault(); if (Math.abs(e.deltaY) > 2) changer(e.deltaY < 0 ? 1 : -1); };
+      const libre = e => !(e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(e.target && e.target.tagName || ""));
+      const TIENT = { " ": 1, Spacebar: 1, Enter: 1 };
+      const enfonce = e => {
+        if (!libre(e)) return;
+        if (e.key in TIENT) { e.preventDefault(); if (!e.repeat) { clavier = true; pedaler(); } }
+        else if (e.key === "ArrowUp" || e.key === "ArrowRight") { e.preventDefault(); clavier = true; if (!e.repeat) changer(1); }
+        else if (e.key === "ArrowDown" || e.key === "ArrowLeft") { e.preventDefault(); clavier = true; if (!e.repeat) changer(-1); }
+      };
+      const relacheT = e => { if (e.key in TIENT && doigt === null) relacheVelo(s); };
+      const perdu = () => { doigt = null; relacheVelo(s); };
+      const menu = e => e.preventDefault();
+      cv.addEventListener("pointerdown", appui); cv.addEventListener("pointermove", glisse); cv.addEventListener("pointerup", leve); cv.addEventListener("pointercancel", leve);
+      cv.addEventListener("wheel", molette, { passive: false }); cv.addEventListener("contextmenu", menu); window.addEventListener("keydown", enfonce); window.addEventListener("keyup", relacheT); window.addEventListener("blur", perdu);
+      const retirer = () => {
+        cv.removeEventListener("pointerdown", appui); cv.removeEventListener("pointermove", glisse); cv.removeEventListener("pointerup", leve); cv.removeEventListener("pointercancel", leve);
+        cv.removeEventListener("wheel", molette); cv.removeEventListener("contextmenu", menu); window.removeEventListener("keydown", enfonce); window.removeEventListener("keyup", relacheT); window.removeEventListener("blur", perdu);
+      };
+      const suite = g => { let a = g; return () => { a = (a * 1103515245 + 12345) & 0x7fffffff; return a / 0x7fffffff; }; };
+      const degrade = (g, x0, y0, x1, y1, ...p) => { const d = g.createLinearGradient(x0, y0, x1, y1); for (let i = 0; i < p.length; i += 2) d.addColorStop(p[i], p[i + 1]); return d; };
+      const membre = (g, pts, large, coul, bord) => { for (const [w, c] of [[large + 3.6, bord || N], [large, coul]]) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = "round"; g.lineJoin = "round"; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.stroke(); } };
+      // L'articulation entre deux segments de longueurs l1 et l2 : des deux positions possibles, celle qui va le plus loin dans la direction (kx, ky).
+      const pli = (ax, ay, bx, by, l1, l2, kx, ky) => {
+        const dx = bx - ax, dy = by - ay, d = borne(Math.hypot(dx, dy), Math.abs(l1 - l2) + 0.01, l1 + l2 - 0.01), a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)), n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n;
+        const p = [ax + ux * a - uy * h, ay + uy * a + ux * h], q = [ax + ux * a + uy * h, ay + uy * a - ux * h];
+        return p[0] * kx + p[1] * ky >= q[0] * kx + q[1] * ky ? p : q;
+      };
+      /* Le fond, peint une fois hors écran : le ciel du soir, puis trois plans qui défilent à des allures différentes (montagnes, forêt, sapins du bord). */
+      const LF = 720, HF = BAS - HAUT;
+      const calque = (l, h) => { const c = document.createElement("canvas"); c.width = l * 2; c.height = h * 2; const g = c.getContext("2d"); g.scale(2, 2); return [c, g]; };
+      const sapin = (g, x, y, h, coul, neige) => {
+        g.fillStyle = "#3B2412"; g.fillRect(x - h * 0.04, y - h * 0.12, h * 0.08, h * 0.12);
+        for (let i = 0; i < 3; i++) { const b = y - h * (0.1 + i * 0.27), l = h * (0.3 - i * 0.07), t = b - h * 0.42; g.fillStyle = coul; g.beginPath(); g.moveTo(x - l, b); g.lineTo(x, t); g.lineTo(x + l, b); g.closePath(); g.fill();
+          if (neige) { g.fillStyle = neige; g.beginPath(); g.moveTo(x, t); g.lineTo(x - l * 0.55, t + (b - t) * 0.6); g.lineTo(x - l * 0.2, t + (b - t) * 0.48); g.lineTo(x + l * 0.1, t + (b - t) * 0.62); g.lineTo(x + l * 0.5, t + (b - t) * 0.55); g.closePath(); g.fill(); } }
+      };
+      const CIEL = (() => {
+        const [c, g] = calque(W, HF), h = suite(31);
+        g.fillStyle = degrade(g, 0, 0, 0, HF, 0, "#170845", 0.45, "#4A2C9C", 0.78, "#B67FCB", 1, "#F2C9D8"); g.fillRect(0, 0, W, HF);
+        for (let i = 0; i < 70; i++) { const y = h() * HF * 0.6; g.fillStyle = "rgba(255,251,242," + (0.25 + 0.6 * h()) * (1 - y / (HF * 0.65)) + ")"; g.beginPath(); g.arc(h() * W, y, 0.5 + h() * 0.8, 0, 6.3); g.fill(); }
+        const lune = g.createRadialGradient(64, 70, 4, 64, 70, 60); lune.addColorStop(0, "rgba(255,251,242,.35)"); lune.addColorStop(1, "rgba(255,251,242,0)"); g.fillStyle = lune; g.fillRect(0, 0, 140, 140);
+        g.fillStyle = "#FFF6D8"; g.beginPath(); g.arc(64, 70, 15, 0, 6.3); g.fill(); g.fillStyle = "rgba(201,182,87,.35)"; for (const [x, y, r] of [[59, 65, 3.4], [69, 75, 2.4], [66, 62, 1.6]]) { g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); }
+        return c;
+      })();
+      const PLANS = (() => {
+        const l = [];
+        { // Les cimes, au loin : crêtes enneigées.
+          const [c, g] = calque(LF, HF), h = suite(5), pics = []; for (let i = 0; i < 9; i++) pics.push([i * 80 + h() * 40, 70 + h() * 70, 46 + h() * 34]);
+          const crete = (x, base) => { let y = base; for (const [px, ph, pl] of pics) for (const d of [-LF, 0, LF]) { const u = Math.abs(x - px - d) / pl; if (u < 1) y = Math.min(y, base - ph * (1 - u) * (0.85 + 0.15 * Math.cos(u * 9))); } return y; };
+          for (const [base, coul, cap] of [[212, "#5A3FAE", "rgba(244,239,251,.85)"]]) {
+            g.fillStyle = degrade(g, 0, 60, 0, 230, 0, coul, 1, "#8D6CC9"); g.beginPath(); g.moveTo(0, HF); for (let x = 0; x <= LF; x += 2) g.lineTo(x, crete(x, base)); g.lineTo(LF, HF); g.closePath(); g.fill();
+            g.fillStyle = cap; for (const [px, ph, pl] of pics) for (const d of [-LF, 0, LF]) { const x = px + d, y = base - ph; g.beginPath(); g.moveTo(x, y); g.lineTo(x - pl * 0.3, y + ph * 0.34); g.lineTo(x - pl * 0.12, y + ph * 0.24); g.lineTo(x + pl * 0.04, y + ph * 0.38); g.lineTo(x + pl * 0.18, y + ph * 0.26); g.lineTo(x + pl * 0.32, y + ph * 0.36); g.closePath(); g.fill(); }
+          }
+          l.push({ c, k: 0.012, y: 0 });
+        }
+        { // La forêt : collines boisées, quelques chalets aux fenêtres allumées.
+          const [c, g] = calque(LF, HF), h = suite(11), col = x => 236 + 16 * Math.sin(x / LF * 6.283 * 2) + 9 * Math.sin(x / LF * 6.283 * 5 + 1);
+          g.fillStyle = degrade(g, 0, 200, 0, HF, 0, "#3A2488", 1, "#6C52B8"); g.beginPath(); g.moveTo(0, HF); for (let x = 0; x <= LF; x += 3) g.lineTo(x, col(x)); g.lineTo(LF, HF); g.closePath(); g.fill();
+          for (let i = 0; i < 64; i++) { const x = h() * LF, t = 18 + h() * 22, y = col(x) + 4 + h() * 26; for (const d of [-LF, 0, LF]) sapin(g, x + d, y, t, "#22145E", "rgba(244,239,251,.55)"); }
+          for (const x of [150, 420, 610]) { const y = col(x) + 12; g.fillStyle = "#2A1A55"; g.fillRect(x - 11, y - 12, 22, 12); g.fillStyle = "#EFE9FB"; g.beginPath(); g.moveTo(x - 15, y - 11); g.lineTo(x, y - 23); g.lineTo(x + 15, y - 11); g.closePath(); g.fill(); g.fillStyle = Y; g.fillRect(x - 7, y - 8, 4.5, 4.5); g.fillRect(x + 2.5, y - 8, 4.5, 4.5); }
+          l.push({ c, k: 0.05, y: 0 });
+        }
+        { // Les sapins du bord de la route, sous la neige, avec leurs guirlandes.
+          const [c, g] = calque(LF, HF), h = suite(23), T = [Y, O, P, B, C];
+          g.fillStyle = degrade(g, 0, 262, 0, HF, 0, "#D9CEF2", 1, NEIGE); g.beginPath(); g.moveTo(0, HF); for (let x = 0; x <= LF; x += 4) g.lineTo(x, 268 + 5 * Math.sin(x / LF * 6.283 * 3)); g.lineTo(LF, HF); g.closePath(); g.fill();
+          for (let i = 0; i < 11; i++) { const x = i * 65.4 + h() * 26, t = 62 + h() * 44, y = 276 + h() * 12, lum = h() < 0.6;
+            for (const d of [-LF, 0, LF]) { sapin(g, x + d, y, t, "#1F5C49", "rgba(244,239,251,.9)"); if (lum) for (let j = 0; j < 7; j++) { const u = j / 6, yy = y - t * (0.2 + 0.6 * u), ll = t * 0.24 * (1 - u * 0.7); g.fillStyle = T[(i + j) % 5]; g.beginPath(); g.arc(x + d + ll * Math.sin(j * 2.4 + i), yy, 1.7, 0, 6.3); g.fill(); } } }
+          l.push({ c, k: 0.22, y: 0 });
+        }
+        return l;
+      })();
+      // Le premier plan, devant la route : congères et touffes sous la neige, qui filent plus vite que tout le reste.
+      const DEVANT = (() => {
+        const [c, g] = calque(LF, 40), h = suite(47), dos = x => 22 + 7 * Math.sin(x / LF * 6.283 * 4) + 4 * Math.sin(x / LF * 6.283 * 9 + 2);
+        g.fillStyle = degrade(g, 0, 10, 0, 40, 0, NEIGE, 1, "#D9CEF2"); g.beginPath(); g.moveTo(0, 40); for (let x = 0; x <= LF; x += 3) g.lineTo(x, dos(x)); g.lineTo(LF, 40); g.closePath(); g.fill();
+        g.strokeStyle = "rgba(122,99,201,.45)"; g.lineWidth = 1; g.beginPath(); for (let x = 0; x <= LF; x += 3) x ? g.lineTo(x, dos(x)) : g.moveTo(x, dos(x)); g.stroke();
+        for (let i = 0; i < 14; i++) { const x = 20 + i * 50 + h() * 24, y = dos(x) + 2; g.strokeStyle = "#5B4A9C"; g.lineWidth = 1.4; g.lineCap = "round"; g.beginPath(); for (const a of [-0.7, -0.25, 0.2, 0.65]) { g.moveTo(x, y); g.lineTo(x + Math.sin(a) * (6 + h() * 5), y - Math.cos(a) * (6 + h() * 5)); } g.stroke(); }
+        return c;
+      })();
+      /* Le repère de la route : abscisse et hauteur à l'écran d'un point de l'étape, relief accentué. */
+      const ex = wx => XR + (wx - s.x) * S, ey = wx => YR - (altVelo(wx) - altVelo(s.x)) * S * EX, inclin = wx => Math.atan(penteVelo(wx) * EX);
+      // Une roue : pneu, jante, rayons (ou un voile quand elle tourne trop vite pour qu'on les compte), moyeu.
+      const roue = (x, y, rot, vite, pleine) => {
+        ctx.strokeStyle = N; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.arc(x, y, 14, 0, 6.3); ctx.stroke();
+        // La roue pleine du joueur : un disque crème au logo de l'unité, qui tourne avec elle (demande du pharmacien, 9 décembre).
+        if (pleine && logo.complete && logo.naturalWidth) {
+          ctx.fillStyle = C; ctx.beginPath(); ctx.arc(x, y, 12.4, 0, 6.3); ctx.fill();
+          ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.beginPath(); ctx.arc(0, 0, 12.2, 0, 6.3); ctx.clip(); ctx.drawImage(logo, -12.4, -12.4, 24.8, 24.8); ctx.restore();
+          ctx.strokeStyle = ACIER; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, 12.2, 0, 6.3); ctx.stroke(); ctx.fillStyle = N; ctx.beginPath(); ctx.arc(x, y, 1.8, 0, 6.3); ctx.fill();
+          return;
+        }
+        ctx.strokeStyle = ACIER; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(x, y, 11.6, 0, 6.3); ctx.stroke();
+        if (vite > 0.55 && !calme) { ctx.fillStyle = "rgba(201,204,221," + (0.16 + 0.2 * vite) + ")"; ctx.beginPath(); ctx.arc(x, y, 11, 0, 6.3); ctx.fill(); }
+        ctx.strokeStyle = "rgba(201,204,221," + (calme ? 0.9 : 1 - 0.75 * vite) + ")"; ctx.lineWidth = 0.9; ctx.beginPath();
+        for (let i = 0; i < 6; i++) { const a = rot + i * Math.PI / 6; ctx.moveTo(x + Math.cos(a) * 11.4, y + Math.sin(a) * 11.4); ctx.lineTo(x - Math.cos(a) * 11.4, y - Math.sin(a) * 11.4); } ctx.stroke();
+        ctx.fillStyle = N; ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 6.3); ctx.fill();
+      };
+      // Un coureur sur son vélo, de profil, posé sur la route au point (x, y), incliné de a. Repère local : origine au sol sous le pédalier.
+      //  q : { tour (tours de pédalier), rot (angle des roues), aero, danse (0 à 1), pied (pied à terre), joie, mine, vit (vitesse engagée), vite (0 à 1), maillot, casque, logo (le joueur : logo sur le maillot et roue arrière pleine au logo) }
+      function coureur(x, y, a, q) {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(-a);
+        ctx.fillStyle = "rgba(13,2,40,.22)"; ctx.beginPath(); ctx.ellipse(4, 1.5, 32, 3.6, 0, 0, 6.3); ctx.fill();
+        if (q.saut) ctx.translate(0, -q.saut);                                                       // sur une crête prise vite, le vélo décolle un peu (l'ombre reste au sol)
+        const th = q.tour * 6.2832, PY = -12.5, AR = [-19, -15.5], AV = [27, -15.5];
+        const ped = k => { const t = th + (k ? Math.PI : 0); return [8 * Math.cos(t), PY + 8 * Math.sin(t)]; };
+        const bob = q.danse * Math.sin(th * 2) * 1.6;
+        const hanche = [lerp(lerp(-8, -2, q.danse), -10, q.aero), lerp(lerp(-48, -52, q.danse), -47, q.aero) + bob];
+        const epaule = [hanche[0] + lerp(lerp(17, 15, q.danse), 23, q.aero), hanche[1] + lerp(lerp(-15, -16, q.danse), -5.5, q.aero) + (q.mine === "vide" ? 3 : 0)];
+        const mainB = [lerp(24, 25.5, q.aero), lerp(-48, -40, q.aero)], tete = [epaule[0] + lerp(6, 8.5, q.aero), epaule[1] + lerp(-8.5, -4, q.aero) + (q.mine === "vide" ? 2 : 0)];
+        const jambe = (k, loin) => {
+          const p = q.pied && !k ? [7, -1.2] : ped(k), ch = [p[0] - 4, p[1] - 3.6], g = pli(hanche[0], hanche[1], ch[0], ch[1], 20.5, 20.5, 1, -0.25);
+          membre(ctx, [g, ch], 5, loin ? "#D9B596" : PEAU);
+          membre(ctx, [hanche, [lerp(hanche[0], g[0], 0.78), lerp(hanche[1], g[1], 0.78)]], 7, loin ? "#1B0550" : N, loin ? "#0D0228" : N);
+          ctx.fillStyle = loin ? "#C2602D" : O; trait(ctx, 1.5); ctx.beginPath(); ctx.roundRect(p[0] - 6, p[1] - 3.4, 12.5, 5, 2.2); ctx.fill(); ctx.stroke();
+          if (!(q.pied && !k)) { ctx.fillStyle = N; ctx.fillRect(p[0] - 3.2, p[1] + 1.2, 6.4, 1.6); }
+        };
+        const bras = (loin, leve) => { const m = leve ? [epaule[0] + 5, epaule[1] - 23] : mainB, c = pli(epaule[0], epaule[1], m[0], m[1], 12.5, 12.5, leve ? 1 : -0.4, leve ? 0 : 1); membre(ctx, [epaule, c, m], 4.4, loin ? "#D9B596" : PEAU); if (leve) { ctx.fillStyle = PEAU; trait(ctx, 1.4); ctx.beginPath(); ctx.arc(m[0], m[1] - 1.5, 3, 0, 6.3); ctx.fill(); ctx.stroke(); } };
+        // Derrière le cadre : la jambe et le bras du côté caché.
+        jambe(1, true); bras(true, false);
+        roue(AR[0], AR[1], q.rot, q.vite, q.logo); roue(AV[0], AV[1], q.rot + 0.4, q.vite);
+        // Le cadre, la fourche, la tige de selle, le cintre.
+        const selle = [-9.5, -45.5], douille = [19.5, -42], bas = [21, -34];
+        for (const [w, c] of [[5.2, N], [2.6, q.cadre]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath();
+          ctx.moveTo(0, PY); ctx.lineTo(-7.5, -38.5); ctx.lineTo(douille[0], douille[1]); ctx.lineTo(bas[0], bas[1]); ctx.lineTo(0, PY); ctx.lineTo(AR[0], AR[1]); ctx.lineTo(-7.5, -38.5); ctx.moveTo(bas[0], bas[1]); ctx.quadraticCurveTo(24, -24, AV[0], AV[1]); ctx.stroke(); }
+        trait(ctx, 2.4); ctx.beginPath(); ctx.moveTo(-7.5, -38.5); ctx.lineTo(selle[0] + 1.2, selle[1] + 1); ctx.moveTo(douille[0], douille[1]); ctx.lineTo(20.5, -47); ctx.lineTo(24.5, -48.5); ctx.quadraticCurveTo(29.5, -47, 27, -41.5); ctx.lineTo(24.5, -39.5); ctx.stroke();
+        ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(selle[0] - 6.5, selle[1] - 2.4, 13, 3.6, 1.8); ctx.fill();
+        // La transmission : plateau, chaîne, pignon (plus grand quand la vitesse est plus facile), manivelles et pédales.
+        const rp = 2.6 + (NV - 1 - q.vit) * 0.55;
+        ctx.strokeStyle = "#8C8A9E"; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(0, PY - 5.6); ctx.lineTo(AR[0], AR[1] - rp); ctx.moveTo(0, PY + 5.6); ctx.lineTo(AR[0] + 1, AR[1] + rp + 1.5); ctx.stroke();
+        trait(ctx, 1.3); ctx.fillStyle = ACIER; ctx.beginPath(); ctx.arc(AR[0], AR[1], rp, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(0, PY, 5.6, 0, 6.3); ctx.fill(); ctx.stroke();
+        trait(ctx, 2.4); ctx.beginPath(); const p0 = ped(0), p1 = ped(1); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p0[0], p0[1]); ctx.stroke();
+        // Le buste : maillot au logo de l'unité, dossard.
+        membre(ctx, [hanche, epaule], 11.5, q.maillot);
+        if (q.logo && logo.complete && logo.naturalWidth) { const mx = lerp(hanche[0], epaule[0], 0.55), my = lerp(hanche[1], epaule[1], 0.55); ctx.drawImage(logo, mx - 4.6, my - 4.6, 9.2, 9.2); }
+        // Le sac isotherme du coureur (demande du pharmacien, 9 décembre) : il transporte les préparations vers les sites. Sangle, couvercle,
+        // croix verte, scellé rouge qui pend ; une pastille par préparation encore à livrer.
+        if (q.sac !== undefined) {
+          const tx = epaule[0] - hanche[0], ty = epaule[1] - hanche[1], n = Math.hypot(tx, ty) || 1, ux = tx / n, uy = ty / n;
+          trait(ctx, 2); ctx.beginPath(); ctx.moveTo(epaule[0] - ux * 2, epaule[1] - uy * 2); ctx.lineTo(hanche[0] + ux * 5 - uy * 3, hanche[1] + uy * 5 + ux * 3); ctx.stroke();
+          ctx.save(); ctx.translate(lerp(hanche[0], epaule[0], 0.52) + uy * 11.5, lerp(hanche[1], epaule[1], 0.52) - ux * 11.5); ctx.rotate(Math.atan2(uy, ux));
+          trait(ctx, 1.8); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(-10, -7, 20, 14, 3.2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = O; ctx.beginPath(); ctx.roundRect(6, -7, 4, 14, [0, 3.2, 3.2, 0]); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = G; ctx.fillRect(-7.6, -1.3, 6.4, 2.6); ctx.fillRect(-5.7, -3.2, 2.6, 6.4);
+          ctx.fillStyle = N; for (let i = 0; i < q.sac; i++) { ctx.beginPath(); ctx.arc(0.6 + (i % 3) * 2.2, i < 3 ? -3.4 : -0.6, 0.85, 0, 6.3); ctx.fill(); }
+          ctx.strokeStyle = N; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(-10, 5); ctx.lineTo(-12.5, 8.5 + (calme ? 0 : Math.sin(tv * 9) * 1.2)); ctx.stroke(); ctx.fillStyle = R; ctx.beginPath(); ctx.arc(-12.8, 9.6 + (calme ? 0 : Math.sin(tv * 9) * 1.2), 2, 0, 6.3); ctx.fill();
+          ctx.restore();
+        }
+        // La tête : casque sur la charlotte (on ne se refait pas), lunettes.
+        trait(ctx, 1.8); ctx.fillStyle = PEAU; ctx.beginPath(); ctx.arc(tete[0], tete[1], 6.6, 0, 6.3); ctx.fill(); ctx.stroke();
+        if (q.mine === "effort" || q.mine === "vide") { ctx.fillStyle = "rgba(236,119,57," + (q.mine === "vide" ? 0.7 : 0.4) + ")"; ctx.beginPath(); ctx.arc(tete[0] + 2.2, tete[1] + 2.4, 2.2, 0, 6.3); ctx.fill(); }
+        ctx.fillStyle = B; ctx.beginPath(); ctx.arc(tete[0], tete[1], 6.6, Math.PI * 0.9, Math.PI * 1.75); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = q.casque; ctx.beginPath(); ctx.moveTo(tete[0] - 8.2, tete[1] - 1.4); ctx.quadraticCurveTo(tete[0] - 6.5, tete[1] - 10.5, tete[0] + 2, tete[1] - 9.2); ctx.quadraticCurveTo(tete[0] + 8.5, tete[1] - 7.6, tete[0] + 8.6, tete[1] - 3.2); ctx.lineTo(tete[0] - 3, tete[1] - 3.6); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(tete[0] + 1.6, tete[1] - 2.6, 5.6, 2.6, 1.2); ctx.fill();
+        trait(ctx, 1.2); ctx.beginPath(); if (q.mine === "joie") ctx.arc(tete[0] + 3.2, tete[1] + 2, 2.2, 0.1 * Math.PI, 0.8 * Math.PI); else if (q.mine === "vide") ctx.arc(tete[0] + 3.6, tete[1] + 4.6, 1.8, 1.1 * Math.PI, 1.9 * Math.PI); else if (q.mine === "effort") ctx.arc(tete[0] + 3.8, tete[1] + 3, 1.3, 0, 6.3); else { ctx.moveTo(tete[0] + 2.4, tete[1] + 3); ctx.lineTo(tete[0] + 5.2, tete[1] + 3); } ctx.stroke();
+        // Devant le cadre : la jambe et le bras du côté visible.
+        jambe(0, false); bras(false, q.joie);
+        ctx.restore();
+      }
+      const COLLEGUES = [[O, Y], [G, C], [B, O], [P, V], [Y, R], [R, C], [C, G], [V, Y], [O, B], [G, P]];   // maillot, casque
+      const pastille = (t, x, y, px, fond, coul, k) => { ctx.save(); ctx.translate(x, y); ctx.scale(k || 1, k || 1); ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(t).width + 22; ctx.fillStyle = fond; ctx.beginPath(); ctx.roundRect(-l / 2, -px * 0.85, l, px * 1.7, px * 0.85); ctx.fill(); texte(ctx, t, 0, 1, px, coul); ctx.restore(); };
+      const pct = p => (p > 0 ? "+" : p < 0 ? "−" : "") + Math.abs(Math.round(p * 100)) + " %";
+      const teinte = p => p <= -0.02 ? B : p < 0.02 ? G : p < 0.065 ? Y : p < 0.1 ? O : R;
+      /* Le profil de l'étape : ce qui arrive, sur 230 m, coloré selon la pente. */
+      function profil() {
+        const Y0 = 39, Y1 = HAUT, x0 = s.x - 30, L = 260, px = wx => 10 + (wx - x0) * 340 / L;
+        ctx.fillStyle = NUIT; ctx.fillRect(0, Y0, W, Y1 - Y0);
+        let lo = 1e9, hi = -1e9; for (let i = 0; i <= 52; i++) { const a = altVelo(x0 + i * 5); lo = Math.min(lo, a); hi = Math.max(hi, a); }
+        const k = Math.min(2.4, 30 / (hi - lo + 0.5)), py = a => Y1 - 7 - (a - lo) * k;
+        for (let i = 0; i < 52; i++) { const a = x0 + i * 5, b = a + 5; ctx.fillStyle = teinte(penteVelo(a + 2.5)); ctx.beginPath(); ctx.moveTo(px(a), Y1 - 2); ctx.lineTo(px(a), py(altVelo(a))); ctx.lineTo(px(b) + 0.5, py(altVelo(b))); ctx.lineTo(px(b) + 0.5, Y1 - 2); ctx.closePath(); ctx.fill(); }
+        ctx.strokeStyle = "rgba(13,2,40,.55)"; ctx.lineWidth = 1; ctx.beginPath(); for (let i = 1; i < 52; i++) { const a = x0 + i * 5; if (Math.round(a / 5) % 10 === 0) { ctx.moveTo(px(a), Y1 - 2); ctx.lineTo(px(a), py(altVelo(a))); } } ctx.stroke();
+        for (const c of VE_SOMMETS) if (c.x > x0 + 4 && c.x < x0 + L - 4) { const X = px(c.x), Yc = py(altVelo(c.x)); ctx.strokeStyle = C; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(X, Yc); ctx.lineTo(X, Yc - 11); ctx.stroke(); ctx.fillStyle = c.x <= s.x ? "rgba(255,251,242,.45)" : c.genre === "site" ? C : c.genre === "service" ? P : Y; ctx.beginPath(); ctx.moveTo(X, Yc - 11); ctx.lineTo(X + 8, Yc - 8); ctx.lineTo(X, Yc - 5); ctx.closePath(); ctx.fill(); }
+        for (const o of s.autres) if (o.x > x0 && o.x < x0 + L) { ctx.fillStyle = COLLEGUES[o.i][0]; ctx.strokeStyle = NUIT; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(px(o.x), py(altVelo(o.x)) - 3.2, 2.6, 0, 6.3); ctx.fill(); ctx.stroke(); }
+        const X = px(s.x), Ys = py(altVelo(s.x)); ctx.fillStyle = C; trait(ctx, 1.6); ctx.beginPath(); ctx.arc(X, Ys - 4.5, 4.2, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.fillStyle = V; ctx.beginPath(); ctx.arc(X, Ys - 4.5, 2, 0, 6.3); ctx.fill();
+        // Ce qui vient : le prochain changement de pente, le prochain sommet.
+        const i = tronconVelo(s.x), k1 = VE_TR[i], nx = VE_TR[Math.min(i + 1, VE_TR.length - 1)], d = Math.max(0, Math.round(k1.x1 - s.x)), mot = p => p >= 0.02 ? "montée à " + Math.round(p * 100) + " %" : p <= -0.02 ? "descente à " + Math.round(-p * 100) + " %" : "plat";
+        texte(ctx, "Pente " + pct(s.pente), 10, Y0 + 9.5, 10.5, teinte(s.pente), "left");
+        if (s.phase === "course") texte(ctx, "Dans " + d + " m : " + mot(nx.p), W - 10, Y0 + 9.5, 10.5, C, "right");
+        const c = VE_SOMMETS[s.sommet]; if (c && s.phase === "course") texte(ctx, c.nom + " : " + Math.max(0, Math.round(c.x - s.x)) + " m", W - 10, Y0 + 21.5, 8.6, "rgba(236,213,103,.95)", "right");
+      }
+      /* Le décor : le ciel, les trois plans, la route et son talus, les piquets, les bornes, les banderoles des sommets et leur public. */
+      const PUBLIC = (() => { const h = suite(9), T = [O, G, B, P, Y, R, V, C]; return VE_SOMMETS.map(c => [0, 1, 2, 3, 4].map(j => ({ dx: -2.6 + j * 1.25 + (h() - 0.5) * 0.4, c: c.genre === "site" ? C : T[Math.floor(h() * 8)], ph: h() * 6.3, ch: c.genre === "site" || h() < 0.6 }))); })();
+      // Une banderole tendue entre deux mâts, qui ondule au vent. Trois habillages : le panneau d'entrée de ville d'un site à livrer (fond
+      // clair, liseré rouge, colis), le service (rose au ruban pour l'oncologie, rouge à la goutte pour l'hématologie), et le clin d'œil de
+      // pharmacotechnie (fond nuit, flacon ou scellé). Dessous, une guirlande de fanions.
+      function banderole(wx, nom, sous, genre) {
+        const X = ex(wx), Yp = ey(wx), L = 1.95 * S, onde = k => calme ? 0 : Math.sin(tv * 4.2 + k * 0.9 + wx) * 1.7;
+        for (const dx of [-1.95, 1.95]) { const xm = X + dx * S, ym = ey(wx + dx) - 6; ctx.strokeStyle = N; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(xm, ym); ctx.lineTo(xm, Yp - 134); ctx.stroke(); ctx.strokeStyle = genre === "site" ? C : Y; ctx.lineWidth = 2.2; ctx.stroke(); ctx.fillStyle = genre === "site" ? R : Y; trait(ctx, 1.6); ctx.beginPath(); ctx.arc(xm, Yp - 136, 3.6, 0, 6.3); ctx.fill(); ctx.stroke(); }
+        const onc = /Oncologie/.test(nom), fond = genre === "site" ? C : genre === "service" ? (onc ? P : R) : N, encre = genre === "site" ? N : genre === "service" ? (onc ? N : C) : Y, bord = genre === "site" ? R : genre === "service" ? N : Y;
+        ctx.beginPath(); for (let i = 0; i <= 12; i++) { const x = X - L + i * L / 6, y = Yp - 131 + onde(i); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } for (let i = 12; i >= 0; i--) ctx.lineTo(X - L + i * L / 6, Yp - 103 + onde(i + 0.6));
+        ctx.closePath(); ctx.fillStyle = fond; ctx.fill(); ctx.strokeStyle = bord; ctx.lineWidth = genre === "site" ? 3 : 2.2; ctx.lineJoin = "round"; ctx.stroke(); if (genre === "site") { ctx.strokeStyle = N; ctx.lineWidth = 0.9; ctx.stroke(); }
+        const ym = Yp - 117 + onde(6.3), xi = X - L + 15;
+        // Le pictogramme, à gauche du nom.
+        trait(ctx, 1.5);
+        if (genre === "site") { ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(xi - 7, ym - 5.5, 14, 11, 2.4); ctx.fill(); ctx.stroke(); ctx.fillStyle = O; ctx.fillRect(xi - 7, ym - 5.5, 14, 3.2); ctx.strokeRect(xi - 7, ym - 5.5, 14, 3.2); ctx.fillStyle = G; ctx.fillRect(xi - 3.2, ym + 0.6, 6.4, 2); ctx.fillRect(xi - 1, ym - 1.6, 2, 6.4); }
+        else if (genre === "service" && onc) { ctx.strokeStyle = N; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(xi - 4.5, ym + 7); ctx.bezierCurveTo(xi + 7, ym - 5, xi + 2, ym - 9, xi, ym - 5); ctx.bezierCurveTo(xi - 2, ym - 9, xi - 7, ym - 5, xi + 4.5, ym + 7); ctx.stroke(); ctx.strokeStyle = C; ctx.lineWidth = 1.2; ctx.stroke(); }
+        else if (genre === "service") { ctx.fillStyle = C; ctx.beginPath(); ctx.moveTo(xi, ym - 8); ctx.bezierCurveTo(xi + 8, ym + 1, xi + 5, ym + 7, xi, ym + 7); ctx.bezierCurveTo(xi - 5, ym + 7, xi - 8, ym + 1, xi, ym - 8); ctx.fill(); ctx.stroke(); }
+        else if (genre === "scelle") { ctx.fillStyle = R; ctx.beginPath(); for (let i = 0; i < 16; i++) { const a2 = i * Math.PI / 8, r2 = i % 2 ? 6 : 8; ctx.lineTo(xi + Math.cos(a2) * r2, ym + Math.sin(a2) * r2); } ctx.closePath(); ctx.fill(); ctx.strokeStyle = Y; ctx.stroke(); ctx.fillStyle = Y; ctx.beginPath(); ctx.arc(xi, ym, 2.4, 0, 6.3); ctx.fill(); }
+        else flacon(ctx, xi, ym + 1, 0, O);
+        texte(ctx, nom, X + 9, ym - 4, nom.length > 17 ? 9.4 : 10.6, encre); texte(ctx, sous, X + 9, ym + 7.5, 7.2, genre === "site" ? "rgba(38,7,109,.8)" : genre === "service" && onc ? "rgba(38,7,109,.8)" : C);
+        const T = genre === "site" ? [R, C] : genre === "service" ? [P, C, R] : [Y, O, P, B, G, C];
+        for (let k = 0; k < 12; k++) { const fx = X - L + 5 + k * (2 * L - 10) / 11, fy = Yp - 102 + onde(k + 0.6), bat = calme ? 0 : Math.sin(tv * 7 + k) * 1.6; ctx.fillStyle = T[k % T.length]; ctx.beginPath(); ctx.moveTo(fx - 4, fy); ctx.lineTo(fx + 4, fy); ctx.lineTo(fx + bat, fy + 8.5); ctx.closePath(); ctx.fill(); }
+      }
+      function decor() {
+        ctx.drawImage(CIEL, 0, HAUT, W, HF);
+        const haut = altVelo(s.x);
+        for (const p of PLANS) { const d = ((s.x * S * p.k) % LF + LF) % LF, yy = HAUT + Math.min(18, haut * p.k * 9); ctx.drawImage(p.c, -d, yy, LF, HF); if (d > LF - W) ctx.drawImage(p.c, LF - d, yy, LF, HF); }
+        // Le talus de neige, puis la chaussée.
+        const pts = []; for (let wx = s.x - 3.2; wx <= s.x + 5.8; wx += 0.2) pts.push([ex(wx), ey(wx)]);
+        ctx.fillStyle = degrade(ctx, 0, YR - 60, 0, BAS, 0, NEIGE, 1, OMBRE); ctx.beginPath(); ctx.moveTo(pts[0][0], BAS); for (const p of pts) ctx.lineTo(p[0], p[1] - 9); ctx.lineTo(pts[pts.length - 1][0], BAS); ctx.closePath(); ctx.fill();
+        // Derrière la route : les piquets à neige tous les cinq mètres, les bornes tous les cinquante, les panneaux.
+        const i0 = Math.ceil((s.x - 3.4) / 5), i1 = Math.floor((s.x + 6) / 5);
+        for (let i = i0; i <= i1; i++) {
+          const wx = i * 5, X = ex(wx), Yp = ey(wx) - 9;
+          if (i % 10 === 0 && wx > 0) { trait(ctx, 1.8); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(X - 8, Yp - 17, 16, 18, [7, 7, 1, 1]); ctx.fill(); ctx.stroke(); ctx.fillStyle = Y; ctx.beginPath(); ctx.roundRect(X - 8, Yp - 17, 16, 7, [7, 7, 0, 0]); ctx.fill(); ctx.stroke(); texte(ctx, String(wx), X, Yp - 5.5, 6.6, N); }
+          else { ctx.strokeStyle = N; ctx.lineWidth = 3.4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(X, Yp + 1); ctx.lineTo(X, Yp - 15); ctx.stroke(); ctx.strokeStyle = O; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(X, Yp); ctx.lineTo(X, Yp - 15); ctx.stroke(); ctx.strokeStyle = C; ctx.beginPath(); ctx.moveTo(X, Yp - 9); ctx.lineTo(X, Yp - 12.5); ctx.stroke(); }
+        }
+        // Les panneaux de pente, plantés dix mètres avant chaque montée ou descente franche.
+        for (const k of VE_TR) { const wx = k.x0 - 10; if (Math.abs(k.p) < 0.065 || wx < s.x - 4 || wx > s.x + 6.5) continue; const X = ex(wx), Yp = ey(wx) - 9;
+          ctx.strokeStyle = N; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(X, Yp); ctx.lineTo(X, Yp - 34); ctx.stroke();
+          trait(ctx, 2.2); ctx.fillStyle = C; ctx.beginPath(); ctx.moveTo(X, Yp - 58); ctx.lineTo(X + 17, Yp - 30); ctx.lineTo(X - 17, Yp - 30); ctx.closePath(); ctx.fill(); ctx.strokeStyle = R; ctx.stroke();
+          texte(ctx, Math.round(Math.abs(k.p) * 100) + "%", X, Yp - 38.5, 8.4, N); texte(ctx, k.p > 0 ? "▲" : "▼", X, Yp - 48, 6, N); }
+        if (s.x < 9) banderole(1.6, "La Roche-sur-Yon", "Départ · " + VE_SITES + " sites à livrer", "site");
+        // Les sommets : le public derrière la route, les deux mâts et la banderole.
+        VE_SOMMETS.forEach((c, n) => {
+          if (c.x < s.x - 5 || c.x > s.x + 7.5) return;
+          for (const q of PUBLIC[n]) { const X = ex(c.x + q.dx), Yp = ey(c.x + q.dx) - 9, saute = calme ? 0 : Math.abs(Math.sin(tv * 6 + q.ph)) * 3;
+            membre(ctx, [[X, Yp - 2], [X, Yp - 15 - saute]], 8, q.c); membre(ctx, [[X - 3, Yp - 13 - saute], [X - 8, Yp - 24 - saute]], 2.6, q.c); membre(ctx, [[X + 3, Yp - 13 - saute], [X + 8, Yp - 24 - saute]], 2.6, q.c);
+            trait(ctx, 1.5); ctx.fillStyle = PEAU; ctx.beginPath(); ctx.arc(X, Yp - 23 - saute, 5, 0, 6.3); ctx.fill(); ctx.stroke(); if (q.ch) { ctx.fillStyle = B; ctx.beginPath(); ctx.arc(X, Yp - 23 - saute, 5, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); } }
+          banderole(c.x, c.nom, (c.genre === "site" ? "Livraison" : c.genre === "service" ? "Service" : "Sommet") + " · prime +" + c.pts, c.genre || (/Scellé|Libération/.test(c.nom) ? "scelle" : "flacon"));
+        });
+        // La chaussée : un ruban sombre, un liseré clair, des joints qui défilent.
+        ctx.strokeStyle = "#2E2060"; ctx.lineWidth = 11; ctx.lineJoin = "round"; ctx.lineCap = "butt"; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1] + 4.5) : ctx.moveTo(p[0], p[1] + 4.5)); ctx.stroke();
+        ctx.strokeStyle = "rgba(255,251,242,.5)"; ctx.lineWidth = 1.4; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1] - 0.4) : ctx.moveTo(p[0], p[1] - 0.4)); ctx.stroke();
+        ctx.strokeStyle = "rgba(255,251,242,.22)"; ctx.lineWidth = 1.2; ctx.beginPath(); for (let i = Math.ceil(s.x - 3.2); i <= s.x + 5.8; i++) { const a = inclin(i), X = ex(i), Yj = ey(i); ctx.moveTo(X + Math.sin(a) * 1.5, Yj + 1.5); ctx.lineTo(X + Math.sin(a) * 8.5, Yj + 8.5); } ctx.stroke();
+        // Sous la route : le talus dans l'ombre.
+        ctx.fillStyle = degrade(ctx, 0, YR, 0, BAS, 0, "#B9A6F0", 1, "#7A63C9"); ctx.beginPath(); ctx.moveTo(pts[0][0], BAS); for (const p of pts) ctx.lineTo(p[0], p[1] + 10); ctx.lineTo(pts[pts.length - 1][0], BAS); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "rgba(255,251,242,.3)"; ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.beginPath(); for (let i = Math.ceil((s.x - 3.4) / 1.7); i * 1.7 <= s.x + 6; i++) { const X = ex(i * 1.7), Yt = ey(i * 1.7) + 17 + (i * 37 % 11); ctx.moveTo(X, Yt); ctx.lineTo(X + 7, Yt); } ctx.stroke();
+      }
+      /* Les instruments, posés dans le ciel : le flacon de réserve, la vitesse, le rythme, et le compte-tours avec la vitesse engagée. */
+      function instruments() {
+        // Le flacon de réserve.
+        const r = s.res / RVE.reserve, fx = 14, fy = 110, alerte = s.rupture || r < 0.15, vif = alerte && !calme && Math.floor(tv * 4) % 2 === 0;
+        ctx.fillStyle = "rgba(13,2,40,.55)"; ctx.beginPath(); ctx.roundRect(6, 102, 150, 70, 12); ctx.fill();
+        trait(ctx, 2); ctx.fillStyle = "rgba(255,251,242,.16)"; ctx.beginPath(); ctx.roundRect(fx, fy + 10, 24, 44, 6); ctx.fill();
+        ctx.save(); ctx.beginPath(); ctx.roundRect(fx, fy + 10, 24, 44, 6); ctx.clip(); ctx.fillStyle = s.rupture ? R : r > 0.5 ? G : r > 0.25 ? Y : O; ctx.fillRect(fx, fy + 54 - 44 * r, 24, 44 * r); ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(fx + 3, fy + 12, 4, 40); ctx.restore();
+        ctx.strokeStyle = vif ? R : C; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(fx, fy + 10, 24, 44, 6); ctx.stroke();
+        ctx.fillStyle = vif ? R : C; ctx.beginPath(); ctx.roundRect(fx + 6, fy + 2, 12, 8, 2); ctx.fill(); ctx.fillStyle = O; ctx.beginPath(); ctx.roundRect(fx + 4, fy - 2, 16, 5, 2); ctx.fill();
+        texte(ctx, "RÉSERVE", 46, 116, 7.6, "rgba(255,251,242,.75)", "left"); texte(ctx, Math.round(r * 100) + " %", 46, 129, 13, s.rupture ? "#FFB59E" : C, "left");
+        texte(ctx, kmh(s.v) + " km/h", 149, 121, 13.5, C, "right"); if (s.asp > 0.05) texte(ctx, "aspiration", 149, 134, 7.6, B, "right");
+        // Le rythme : le niveau et l'avancée vers le suivant.
+        const u = s.niveau >= RVE.niveaux ? 1 : (s.rt - s.niveau * RVE.palier) / RVE.palier, kN = calme ? 1 : 1 + Math.max(0, 0.25 - (tv - niveauT)) * 1.1;
+        ctx.save(); ctx.translate(100, 154); ctx.scale(kN, kN);
+        ctx.fillStyle = s.niveau ? "rgba(236,213,103,.96)" : "rgba(255,251,242,.14)"; ctx.beginPath(); ctx.roundRect(-46, -11, 92, 22, 11); ctx.fill();
+        texte(ctx, s.niveau ? "Rythme ×" + String(Math.round((1 + RVE.prime * s.niveau) * 10) / 10).replace(".", ",") : "Rythme", 0, -1.5, 10.4, s.niveau ? N : "rgba(255,251,242,.7)");
+        ctx.fillStyle = s.niveau ? "rgba(38,7,109,.25)" : "rgba(255,251,242,.2)"; ctx.beginPath(); ctx.roundRect(-34, 5.5, 68, 2.6, 1.3); ctx.fill(); ctx.fillStyle = s.niveau ? N : Y; ctx.beginPath(); ctx.roundRect(-34, 5.5, Math.max(1.5, 68 * borne(u, 0, 1)), 2.6, 1.3); ctx.fill();
+        ctx.restore();
+        // Le combo : la chaîne de beaux gestes, et le temps qu'il reste pour l'allonger.
+        if (s.combo > 0) { const kC = calme ? 1 : 1 + Math.max(0, 0.22 - (tv - comboT)) * 1.6;
+          ctx.save(); ctx.translate(81, 192); ctx.scale(kC, kC); ctx.fillStyle = O; trait(ctx, 2); ctx.beginPath(); ctx.roundRect(-58, -13, 116, 26, 13); ctx.fill(); ctx.strokeStyle = C; ctx.stroke();
+          texte(ctx, "COMBO ×" + s.combo, 0, -2, 12.5, C); ctx.fillStyle = "rgba(38,7,109,.35)"; ctx.beginPath(); ctx.roundRect(-44, 7, 88, 2.8, 1.4); ctx.fill(); ctx.fillStyle = s.comboT < 3 ? Y : C; ctx.beginPath(); ctx.roundRect(-44, 7, Math.max(1.5, 88 * s.comboT / RVE.comboDelai), 2.8, 1.4); ctx.fill(); ctx.restore(); }
+        if (gesteA && tv - gesteA.n < 1.4 && !clos) pastille(gesteA.t, 81, 218, 9.4, gesteA.ok ? "rgba(255,251,242,.95)" : "rgba(13,2,40,.8)", gesteA.ok ? N : "#FFB59E", calme ? 1 : 1 + Math.max(0, 0.14 - (tv - gesteA.n)) * 1.5);
+        // Le compte-tours : la cadence de pédalage, la plage verte, et la vitesse engagée au centre.
+        const cx = 276, cy = 176, R0 = 50, A0 = Math.PI * 160 / 180, AT = Math.PI * 220 / 180, CM = 150, ang = c => A0 + AT * borne(c, 0, CM) / CM;
+        ctx.fillStyle = "rgba(13,2,40,.6)"; ctx.beginPath(); ctx.arc(cx, cy, R0 + 12, 0, 6.3); ctx.fill();
+        if (!calme && gesteA && gesteA.ok && tv - gesteA.n < 0.35) { const u = (tv - gesteA.n) / 0.35; ctx.strokeStyle = "rgba(95,224,168," + (1 - u) + ")"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, R0 + 12 + u * 10, 0, 6.3); ctx.stroke(); }
+        const arc = (c0, c1, coul, w) => { ctx.strokeStyle = coul; ctx.lineWidth = w; ctx.lineCap = "butt"; ctx.beginPath(); ctx.arc(cx, cy, R0, ang(c0), ang(c1)); ctx.stroke(); };
+        const cad = s.cad, tourne = s.pedale && s.coupe <= 0, vert = cad >= RVE.vert[0] && cad <= RVE.vert[1];
+        arc(0, RVE.vert[0] - 1, "rgba(236,119,57,.6)", 8); arc(RVE.vert[0], RVE.vert[1], tourne && vert ? "#5FE0A8" : G, 11); arc(RVE.vert[1] + 1, CM, "rgba(216,64,43,.7)", 8);
+        for (let c = 0; c <= CM; c += 15) { const a = ang(c), l = c % 30 ? 4 : 7; ctx.strokeStyle = "rgba(255,251,242,.8)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (R0 - 8), cy + Math.sin(a) * (R0 - 8)); ctx.lineTo(cx + Math.cos(a) * (R0 - 8 - l), cy + Math.sin(a) * (R0 - 8 - l)); ctx.stroke(); }
+        texte(ctx, "en force", cx - 37, cy + 37, 6.6, "rgba(236,119,57,.95)"); texte(ctx, "dans le vide", cx + 34, cy + 37, 6.6, "rgba(255,160,140,.95)");
+        const an = ang(cad), tremble = !calme && cad > CM - 12 ? Math.sin(tv * 60) * 0.03 : 0;
+        ctx.strokeStyle = tourne ? (vert ? C : Y) : "rgba(255,251,242,.5)"; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(cx + Math.cos(an + tremble) * 20, cy + Math.sin(an + tremble) * 20); ctx.lineTo(cx + Math.cos(an + tremble) * (R0 - 4), cy + Math.sin(an + tremble) * (R0 - 4)); ctx.stroke();
+        // Au centre : la vitesse engagée, en grand.
+        const kV = calme ? 1 : 1 + Math.max(0, 0.18 - (tv - clac)) * 1.6;
+        ctx.save(); ctx.translate(cx, cy - 2); ctx.scale(kV, kV); ctx.fillStyle = tv - clac < 0.2 ? Y : C; ctx.beginPath(); ctx.arc(0, 0, 17, 0, 6.3); ctx.fill(); texte(ctx, String(s.vit + 1), 0, 1, 22, N); ctx.restore();
+        texte(ctx, Math.round(cad) + " tr/min", cx, cy + 25, 9, tourne ? (vert ? "#8FF0C4" : Y) : "rgba(255,251,242,.6)");
+        // La consigne de changement : une flèche qui bat, du côté où glisser.
+        const sens = !tourne && !(s.pedale && s.coupe > 0) ? 0 : cad > RVE.vert[1] && s.vit < NV - 1 ? 1 : cad < RVE.vert[0] && s.vit > 0 && s.t > 1.2 ? -1 : 0;
+        if (sens && s.phase === "course" && !clos) { const bat = calme ? 0 : Math.sin(tv * 10) * 3, yy = cy + R0 + 27 - sens * bat; ctx.fillStyle = Y; trait(ctx, 2.2); ctx.beginPath(); ctx.moveTo(cx, yy - sens * 11); ctx.lineTo(cx + 14, yy + sens * 7); ctx.lineTo(cx - 14, yy + sens * 7); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+        return sens;
+      }
+      /* Le pupitre : la consigne du moment, et les huit vitesses. */
+      function pupitre(sens) {
+        ctx.fillStyle = N; ctx.fillRect(0, BAS, W, VE_H - BAS); ctx.fillStyle = Y; ctx.fillRect(0, BAS, W, 2.5);
+        const vert = s.pedale && s.cad >= RVE.vert[0] && s.cad <= RVE.vert[1], haut = tactile ? "glissez vers le haut" : clavier ? "flèche haut" : "glissez vers le haut", bas = tactile ? "glissez vers le bas" : clavier ? "flèche bas" : "glissez vers le bas";
+        let t, coul = C;
+        if (clos) { t = "Chrono tombé : étape terminée"; coul = Y; }
+        else if (s.phase === "fiche") { t = "Le chrono partira à votre premier appui"; }
+        else if (s.pied > 0) { t = "Pied à terre : braquet trop gros, on repart sur la 1"; coul = "#FFB59E"; }
+        else if (s.rupture) { t = s.pente < -0.02 ? "Rupture de stock : relâchez, la réserve se refait" : "Rupture de stock : tenez bon jusqu'à la descente"; coul = "#FFB59E"; }
+        else if (!s.pedale) { t = s.aero ? (s.pente < -0.02 ? "Position aéro : la réserve se refait" : "Roue libre… appuyez pour relancer") : s.t < 3 ? (tactile ? "Appuyez et tenez pour pédaler" : "Tenez Espace ou le clic pour pédaler") : "Appuyez et tenez pour pédaler"; coul = s.aero && s.pente < -0.02 ? "#8FF0C4" : Y; }
+        else if (sens > 0) { t = "Ça mouline : vitesse plus dure, " + haut; coul = Y; }
+        else if (sens < 0) { t = "Ça force : vitesse plus facile, " + bas; coul = Y; }
+        else if (s.pente < -0.035 && s.v > 9) { t = "Vraie descente : relâchez pour récupérer"; coul = "#8FF0C4"; }
+        else if (vert) { t = s.asp > 0.15 ? "Dans la roue : l'aspiration vous porte" : s.niveau >= RVE.niveaux ? "Rythme au sommet : ne changez rien !" : "Dans le vert : le rythme monte"; coul = "#8FF0C4"; }
+        else t = "Gardez l'aiguille dans le vert";
+        texte(ctx, t, 180, BAS + 17, 11.4, coul);
+        // Les huit vitesses : un pignon par case, de plus en plus petit ; la case engagée est dorée.
+        const L = 33, GP = 5, x0 = 180 - (NV * L + (NV - 1) * GP) / 2, yb = BAS + 32;
+        for (let i = 0; i < NV; i++) { const x = x0 + i * (L + GP), ici = i === s.vit, k = ici && !calme ? 1 + Math.max(0, 0.18 - (tv - clac)) * 1.2 : 1;
+          ctx.save(); ctx.translate(x + L / 2, yb + 17); ctx.scale(k, k);
+          ctx.fillStyle = ici ? Y : "rgba(255,251,242,.1)"; ctx.beginPath(); ctx.roundRect(-L / 2, -17, L, 34, 8); ctx.fill(); if (ici) { trait(ctx, 2); ctx.strokeStyle = C; ctx.stroke(); }
+          const rp = 9.2 - i * 0.92; ctx.strokeStyle = ici ? N : "rgba(255,251,242,.55)"; ctx.lineWidth = 2; ctx.setLineDash([2.2, 1.6]); ctx.beginPath(); ctx.arc(-6, 0, rp, 0, 6.3); ctx.stroke(); ctx.setLineDash([]);
+          texte(ctx, String(i + 1), 9, 1, 14, ici ? N : "rgba(255,251,242,.75)"); ctx.restore(); }
+        texte(ctx, "▼ plus facile", x0 - 2, yb + 49, 8.6, sens < 0 ? Y : "rgba(255,251,242,.6)", "left"); texte(ctx, "plus dur ▲", x0 + NV * L + (NV - 1) * GP + 2, yb + 49, 8.6, sens > 0 ? Y : "rgba(255,251,242,.6)", "right");
+        texte(ctx, tactile ? "doigt posé : on pédale" : "Espace ou clic tenu : on pédale", 180, yb + 49, 8, "rgba(255,251,242,.5)");
+      }
+      /* La fiche du départ, chrono en pause : l'étape en quatre vignettes, un pictogramme et deux mots chacune. */
+      function fiche() {
+        const k = calme ? 1 : Math.min(1, s.tp / 0.25), LT = 70, GT = 8, X0f = 180 - (4 * LT + 3 * GT) / 2, YT = 222, HT = 74;
+        ctx.save(); ctx.globalAlpha = k;
+        ctx.fillStyle = "rgba(13,2,40,.6)"; ctx.fillRect(0, 39, W, VE_H - 39);
+        trait(ctx, 3); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(14, 128, 332, 282, 16); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(14, 128, 332, 48, [16, 16, 0, 0]); ctx.fill();
+        texte(ctx, "TOURNÉE DE LIVRAISON · " + Math.round(duree) + " S DE CHRONO", 180, 142, 9, Y); texte(ctx, "L'échappée du préparatoire", 180, 160, 16.5, C);
+        texte(ctx, "Livrez les " + VE_SITES + " sites, l'aiguille du compte-tours dans le vert,", 180, 192, 10.2, N); texte(ctx, "et enchaînez les beaux gestes pour faire grimper le combo.", 180, 205, 10.2, N);
+        const doigt = (x, y, appuye) => { trait(ctx, 2.2); ctx.fillStyle = appuye ? N : C; ctx.beginPath(); ctx.arc(x, y, 6.5, 0, 6.3); ctx.fill(); ctx.stroke(); };
+        const fleche = (x, y, dy, coul) => { ctx.strokeStyle = coul; ctx.lineWidth = 3.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x, y - dy); ctx.lineTo(x, y + dy); ctx.moveTo(x - 6, y + dy - Math.sign(dy) * 6); ctx.lineTo(x, y + dy); ctx.lineTo(x + 6, y + dy - Math.sign(dy) * 6); ctx.stroke(); };
+        const cadran = (x, y, c) => { ctx.lineCap = "butt"; ctx.lineWidth = 5; ctx.strokeStyle = "rgba(236,119,57,.8)"; ctx.beginPath(); ctx.arc(x, y, 15, Math.PI, Math.PI * 1.38); ctx.stroke(); ctx.strokeStyle = G; ctx.beginPath(); ctx.arc(x, y, 15, Math.PI * 1.38, Math.PI * 1.66); ctx.stroke(); ctx.strokeStyle = "rgba(216,64,43,.8)"; ctx.beginPath(); ctx.arc(x, y, 15, Math.PI * 1.66, Math.PI * 2); ctx.stroke(); const a = Math.PI * (1 + c); trait(ctx, 2.4); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * 13, y + Math.sin(a) * 13); ctx.stroke(); ctx.fillStyle = N; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 6.3); ctx.fill(); };
+        const pedalier = (x, y) => { trait(ctx, 2); ctx.fillStyle = ACIER; ctx.beginPath(); ctx.arc(x, y, 9, 0, 6.3); ctx.fill(); ctx.stroke(); const a = calme ? 0.6 : tv * 5; trait(ctx, 2.8); ctx.beginPath(); ctx.moveTo(x - Math.cos(a) * 14, y - Math.sin(a) * 14); ctx.lineTo(x + Math.cos(a) * 14, y + Math.sin(a) * 14); ctx.stroke(); ctx.fillStyle = O; for (const q of [-1, 1]) { ctx.beginPath(); ctx.roundRect(x + q * Math.cos(a) * 14 - 5, y + q * Math.sin(a) * 14 - 2, 10, 4, 2); ctx.fill(); } };
+        const TITRES = ["Appuyer", "Glisser ↑", "Glisser ↓", "Relâcher"], SOUS = ["et tenir : on pédale", "ça mouline : plus dur", "ça force : plus facile", "en descente : on récupère"];
+        for (let i = 0; i < 4; i++) {
+          const x = X0f + i * (LT + GT), cx = x + LT / 2;
+          trait(ctx, 2); ctx.fillStyle = "#EFE9FB"; ctx.beginPath(); ctx.roundRect(x, YT, LT, HT, 10); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = N; ctx.beginPath(); ctx.arc(x + 4, YT + 4, 9, 0, 6.3); ctx.fill(); texte(ctx, String(i + 1), x + 4, YT + 4.5, 10, Y);
+          if (i === 0) { pedalier(cx - 6, YT + 30); doigt(cx + 20, YT + 58, true); }
+          else if (i === 1) { cadran(cx - 12, YT + 38, 0.88); fleche(cx + 20, YT + 30, -13, O); doigt(cx + 20, YT + 58, true); }
+          else if (i === 2) { cadran(cx - 12, YT + 38, 0.16); fleche(cx + 20, YT + 30, 13, O); doigt(cx + 20, YT + 14, true); }
+          else { ctx.strokeStyle = B; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + 10, YT + 24); ctx.lineTo(x + LT - 10, YT + 48); ctx.stroke(); trait(ctx, 2); ctx.fillStyle = "rgba(255,251,242,.3)"; ctx.beginPath(); ctx.roundRect(cx - 7, YT + 8, 13, 22, 4); ctx.fill(); ctx.stroke(); ctx.fillStyle = G; ctx.beginPath(); ctx.roundRect(cx - 5.5, YT + 16, 10, 12.5, 2.5); ctx.fill(); texte(ctx, "+", cx + 15, YT + 16, 13, G); doigt(cx + 20, YT + 58, false); }
+          texte(ctx, TITRES[i], cx, YT + HT + 12, 10.6, N);
+          const mots = SOUS[i].split(" : "); texte(ctx, mots[0], cx, YT + HT + 24, 7.4, "rgba(38,7,109,.78)"); texte(ctx, mots[1], cx, YT + HT + 33.5, 7.4, "rgba(38,7,109,.78)");
+          if (i < 3) texte(ctx, "›", x + LT + GT / 2, YT + HT / 2, 16, "rgba(38,7,109,.5)");
+        }
+        texte(ctx, tactile ? "" : "Au clavier : Espace tenu pour pédaler, flèches haut et bas pour les vitesses.", 180, 346, 7.8, "rgba(38,7,109,.7)");
+        // L'invitation : le chrono part au premier appui.
+        const pret = s.tp >= RVE.ficheMin, vif = pret && (calme || Math.floor(tv * 2.4) % 2 === 0);
+        ctx.fillStyle = pret ? (vif ? Y : "#F3E7A8") : "rgba(38,7,109,.12)"; trait(ctx, 2.4); ctx.beginPath(); ctx.roundRect(64, 366, 232, 30, 15); ctx.fill(); if (pret) ctx.stroke();
+        texte(ctx, pret ? (tactile ? "Touchez pour lancer le chrono" : "Espace ou clic pour lancer le chrono") : "Chrono en pause…", 180, 381.5, 11.4, pret ? N : "rgba(38,7,109,.55)");
+        ctx.restore();
+      }
+      function dessiner(dt) {
+        tv += dt;
+        // Les évènements de l'étape : sommets, dépassements, pied à terre, rupture de stock.
+        for (; vuJ < s.journal.length; vuJ++) { const e = s.journal[vuJ];
+          if (e.type === "col") { vib("bravo"); joie = tv; annoncer((e.genre === "site" ? "Livré à " + e.nom : e.nom) + " : +" + e.pts, G, C); if (!calme) confettis(30); if (e.genre === "site") colis.push({ t: tv, wx: e.x + 1 }); }
+          else if (e.type === "geste") { vib(e.n >= 5 ? "bravo" : "coup"); comboT = tv; gesteA = { t: e.nom + " +" + e.pts, n: tv, ok: true }; }
+          else if (e.type === "faute") { gesteA = { t: "Combo perdu : " + e.nom, n: tv, ok: false }; }
+          else if (e.type === "double") { vib("ok"); annoncer("Collègue doublé : +" + e.pts, "rgba(255,251,242,.96)", N); }
+          else if (e.type === "pied") { vib("rate"); secousse = tv; annoncer("Pied à terre !", R, C); }
+          else if (e.type === "rupture") { vib("rate"); annoncer("Rupture de stock !", R, C); } }
+        if (s.niveau !== vuNiv) { if (s.niveau > vuNiv) { vib("coup"); niveauT = tv; } vuNiv = s.niveau; }
+        // La posture : couché sur le vélo en roue libre rapide, en danseuse quand ça force ou au démarrage.
+        const force = s.pedale && s.pied <= 0 && s.cad < 62 && (s.pente > 0.03 || s.v < 3);
+        aero += ((s.aero ? 1 : 0) - aero) * Math.min(1, 7 * dt); danse += ((force ? 1 : 0) - danse) * Math.min(1, 6 * dt);
+        roule += (s.x - vuX) / 0.34; vuX = s.x;
+        // Le tracé nerveux se sent : sur une crête prise vite, le vélo s'allège et décolle un peu ; un pied à terre secoue l'image.
+        const courbe = (penteVelo(s.x + 1.5) - penteVelo(s.x - 1.5)) / 3, leve = calme ? 0 : borne((s.v * s.v * -courbe - 0.5) * 7, 0, 10);
+        saut += (leve - saut) * Math.min(1, (leve > saut ? 9 : 5) * dt);
+        const choc = !calme && tv - secousse < 0.3 ? (0.3 - (tv - secousse)) / 0.3 : 0;
+        ctx.save(); if (choc) ctx.translate(Math.sin(tv * 90) * 2.4 * choc, Math.cos(tv * 75) * 2 * choc);
+        decor();
+        // La neige qui tombe, emportée par la vitesse.
+        if (!calme) { if (flocons.length < 26 && Math.random() < dt * 14) flocons.push({ x: Math.random() * (W + 120), y: HAUT - 4, vy: 26 + Math.random() * 24, r: 0.9 + Math.random() * 1.3, ph: Math.random() * 6.3 });
+          ctx.fillStyle = "rgba(255,251,242,.85)"; for (let i = flocons.length - 1; i >= 0; i--) { const f = flocons[i]; f.y += f.vy * dt; f.x += (Math.sin(tv * 1.7 + f.ph) * 8 - s.v * 9) * dt; if (f.y > BAS - 6 || f.x < -6) { flocons.splice(i, 1); continue; } ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.3); ctx.fill(); } }
+        // Les collègues de l'échappée, puis le joueur.
+        for (const o of s.autres) { const X = ex(o.x); if (X < -50 || X > W + 50) continue; coureur(X, ey(o.x), inclin(o.x), { tour: calme ? 0.1 + o.i * 0.13 : tv * 1.25 + o.i * 0.37, rot: o.x / 0.34, aero: 0, danse: penteVelo(o.x) > 0.08 ? 0.8 : 0, pied: false, joie: false, mine: o.passe ? "calme" : "effort", vit: 3, vite: borne((o.v - 6) / 8, 0, 1), maillot: COLLEGUES[o.i][0], casque: COLLEGUES[o.i][1], cadre: C, logo: false }); }
+        const fete = tv - joie < 1.1, mine = s.rupture ? "vide" : fete ? "joie" : s.pedale && (s.forme < 0.95 || danse > 0.4 || s.pente > 0.05) ? "effort" : "calme";
+        // L'aspiration : des filets d'air autour du coureur. Le rythme : une auréole dorée sous les roues, de plus en plus vive.
+        if (s.niveau >= 2) { const gl = ctx.createRadialGradient(XR + 4, YR - 14, 4, XR + 4, YR - 14, 58); gl.addColorStop(0, "rgba(236,213,103," + (0.12 + 0.05 * s.niveau) + ")"); gl.addColorStop(1, "rgba(236,213,103,0)"); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(XR + 4, YR - 14, 58, 0, 6.3); ctx.fill(); }
+        coureur(XR, YR, inclin(s.x), { tour: s.tour, rot: roule, aero, danse, pied: s.pied > 0, joie: fete && !s.aero, mine, vit: s.vit, vite: borne((s.v - 6) / 8, 0, 1), maillot: V, casque: Y, cadre: R, logo: true, saut, sac: VE_SITES - s.livraisons });
+        // Une livraison : la préparation quitte le sac et vole jusqu'à l'équipe du site.
+        for (let i = colis.length - 1; i >= 0; i--) { const q = colis[i], u = (tv - q.t) / 0.75; if (u >= 1) { colis.splice(i, 1); continue; }
+          const x1 = ex(q.wx), y1 = ey(q.wx) - 34, x = lerp(XR - 12, x1, u), y = lerp(YR - 62, y1, u) - Math.sin(u * Math.PI) * 46;
+          ctx.save(); ctx.translate(x, y); ctx.rotate(calme ? 0 : u * 7); trait(ctx, 1.6); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(-7, -5.5, 14, 11, 2.4); ctx.fill(); ctx.stroke(); ctx.fillStyle = O; ctx.fillRect(-7, -5.5, 14, 3); ctx.fillStyle = G; ctx.fillRect(-3.2, 0.4, 6.4, 2); ctx.fillRect(-1, -1.8, 2, 6.4); ctx.restore(); }
+        if (!calme) {
+          const a = inclin(s.x);
+          if (s.v > 9 || s.asp > 0.15) { const n = s.asp > 0.15 ? 6 : 4, f = Math.min(0.6, (s.v - 6) * 0.05 + s.asp * 0.4); ctx.strokeStyle = s.asp > 0.15 ? "rgba(143,199,232," + f + ")" : "rgba(255,251,242," + f + ")"; ctx.lineWidth = 1.8; ctx.lineCap = "round"; ctx.beginPath(); for (let i = 0; i < n; i++) { const yy = YR - 14 - i * 11 - ((tv * 50 + i * 17) % 9), xx = XR - 34 - ((tv * 260 + i * 53) % 60); ctx.moveTo(xx, yy + Math.tan(a) * (XR - xx)); ctx.lineTo(xx - 12 - s.v, yy + Math.tan(a) * (XR - xx + 12 + s.v)); } ctx.stroke(); }
+          // La neige soulevée par la roue arrière, la sueur quand la réserve baisse, l'étincelle du dérailleur.
+          if (s.v > 4 && poudre.length < 24 && Math.random() < dt * s.v * 2.2) poudre.push({ x: XR - 26, y: YR - 2 + Math.sin(a) * 26, vx: -20 - Math.random() * 30, vy: -14 - Math.random() * 26, t: 0, r: 1.2 + Math.random() * 1.8 });
+          for (let i = poudre.length - 1; i >= 0; i--) { const q = poudre[i]; q.t += dt; if (q.t > 0.5) { poudre.splice(i, 1); continue; } q.vy += 120 * dt; q.x += q.vx * dt; q.y += q.vy * dt; ctx.fillStyle = "rgba(255,251,242," + (0.8 * (1 - q.t / 0.5)) + ")"; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.3); ctx.fill(); }
+          if (s.pedale && s.forme < 0.9 && gouttes.length < 10 && Math.random() < dt * 9 * (1.1 - s.forme)) gouttes.push({ x: XR + 14, y: YR - 70, vx: -30 - s.v * 4, vy: -16, t: 0 });
+          for (let i = gouttes.length - 1; i >= 0; i--) { const q = gouttes[i]; q.t += dt; if (q.t > 0.6) { gouttes.splice(i, 1); continue; } q.vy += 240 * dt; q.x += q.vx * dt; q.y += q.vy * dt; ctx.fillStyle = "rgba(143,199,232," + (1 - q.t / 0.6) + ")"; ctx.beginPath(); ctx.ellipse(q.x, q.y, 1.5, 2.4, 0, 0, 6.3); ctx.fill(); }
+          if (tv - clac < 0.22) { const u = (tv - clac) / 0.22; ctx.strokeStyle = "rgba(236,213,103," + (1 - u) + ")"; ctx.lineWidth = 1.6; ctx.beginPath(); for (let i = 0; i < 6; i++) { const b = i * 1.05 + 0.3; ctx.moveTo(XR - 19 + Math.cos(b) * (4 + u * 5), YR - 15 + Math.sin(b) * (4 + u * 5)); ctx.lineTo(XR - 19 + Math.cos(b) * (8 + u * 9), YR - 15 + Math.sin(b) * (8 + u * 9)); } ctx.stroke(); }
+        }
+        // Les confettis d'un sommet : une pluie de gélules.
+        for (let i = confs.length - 1; i >= 0; i--) { const q = confs[i]; q.t += dt; if (q.t > q.vie) { confs.splice(i, 1); continue; } q.vy += 60 * dt; q.x += (q.vx + Math.sin(q.t * 6 + q.a) * 22) * dt; q.y += q.vy * dt; ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.a + q.t * 7); ctx.globalAlpha = Math.min(1, (q.vie - q.t) * 3); ctx.fillStyle = q.c; ctx.beginPath(); ctx.roundRect(-4.5, -2, 9, 4, 2); ctx.fill(); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(0, -2, 4.5, 4, [0, 2, 2, 0]); ctx.fill(); ctx.restore(); }
+        { const d = ((s.x * S * 1.35) % LF + LF) % LF; ctx.drawImage(DEVANT, -d, BAS - 34, LF, 40); if (d > LF - W) ctx.drawImage(DEVANT, LF - d, BAS - 34, LF, 40); }
+        ctx.restore();
+        const sens = instruments();
+        // Les annonces : la dernière en grand, sous le compte-tours.
+        if (!clos) { const a = annonces[annonces.length - 1]; if (a && tv - a.n < 1.7) pastille(a.t, 180, 262, 13.5, a.fond, a.coul, calme ? 1 : 1 + Math.max(0, 0.16 - (tv - a.n)) * 1.8); }
+        profil();
+        if (s.phase === "fiche" && !clos) fiche();
+        pupitre(sens);
+        const note = noteVelo(s), pts = Math.round(s.pts);
+        bandeau(ctx, pts + " pts · " + Math.round(s.x) + " m · " + note + "/10", duree - s.t, duree);
+        if (clos) { ctx.fillStyle = "rgba(38,7,109,.92)"; ctx.beginPath(); ctx.roundRect(40, 190, 280, 110, 18); ctx.fill(); texte(ctx, note + " / 10", 180, 230, 40, Y); texte(ctx, pts + (pts > 1 ? " points" : " point") + " · " + Math.round(s.x) + " m", 180, 272, 16, C); }
+      }
+      const arret = boucle(dt => {
+        if (!clos) {
+          pasVelo(s, dt, duree);
+          if (s.fini) {
+            clos = true;
+            const n = noteVelo(s), brut = brutVelo(s), pl = (q, un, des) => q + " " + (q > 1 ? des : un), fois = "×" + String(Math.round((1 + RVE.prime * s.niveauMax) * 10) / 10).replace(".", ",");
+            const bilan = Math.round(s.x) + " m d'étape en " + Math.round(duree) + " s, " + pl(s.livraisons, "site livré", "sites livrés") + " sur " + VE_SITES + ", " + pl(s.cols, "sommet franchi", "sommets franchis") + ", meilleur combo ×" + s.comboMax + " (" + pl(s.gestes, "beau geste", "beaux gestes") + "), " + pl(s.doubles, "collègue doublé", "collègues doublés") + ", " + Math.round(100 * s.vertT / Math.max(1, s.t)) + " % du temps dans le vert, meilleur rythme " + fois + ", pointe à " + kmh(s.vmax) + " km/h" + (s.ruptures ? ", " + pl(s.ruptures, "rupture de stock", "ruptures de stock") : "") + (s.pieds ? ", " + pl(s.pieds, "pied à terre", "pieds à terre") : "") + " : " + pl(brut, "point", "points") + ", soit " + n + " sur 10 (un point par mètre, multiplié par le rythme tenu dans le vert, plus les primes des sommets, des livraisons, des collègues doublés et des combos ; barème progressif, 10 sur 10 à partir de " + RVE.seuils[9] + " points).";
+            // Les quatre chiffres du tableau final : points, distance, sites livrés, meilleur combo.
+            const chiffres = [[brut, brut > 1 ? "points" : "point"], [Math.round(s.x) + " m", "d'étape"], [s.livraisons + "/" + VE_SITES, s.livraisons > 1 ? "sites livrés" : "site livré"], ["×" + s.comboMax, "meilleur combo"]];
+            minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin(n, bilan, brut, chiffres); }, 1300);
+          }
+        }
+        dessiner(dt);
+      });
+      cv.focus({ preventScroll: true });
+      return () => { clearTimeout(minuterie); arret(); liberer(); retirer(); };
+    };
+    api.velo = velo;
+    Object.assign(api._coeur, { REGL_VELO: RVE, VE: { PAS: VE_PAS, TR: VE_TR, LONG: VE_LONG, SOMMETS: VE_SOMMETS, SITES: VE_SITES, COLLEGUES: VE_COLLEGUES }, creerVelo, pasVelo, appuiVelo, relacheVelo, vitesseVelo, penteVelo, altVelo, cadenceVelo, rendementVelo, forceVelo, formeVelo, resisteVelo, noteVelo, brutVelo });
+  }
+  /* ----- Fin [velo] ----- */
+
+  /* ----- Repère [biathlon] : le biathlon ----- */
+  // Le biathlon du préparatoire. Une course vue de profil, au pas de patineur, en trois boucles : départ, tir couché, deuxième boucle,
+  // tir debout, dernière boucle jusqu'à l'arrivée (demande du pharmacien, 9 décembre). Le chrono de course tourne du premier appui à la
+  // ligne d'arrivée, tir compris, comme en vrai ; une barrière horaire (la durée annoncée) arrête la course et la classe telle quelle.
+  // Le ski : chaque toucher est une poussée (une jambe, puis l'autre, avec les deux bâtons). Une poussée donnée au bon moment, quand la
+  // glisse de la précédente s'achève, rend tout son élan ; trop tôt, elle se perd dans la neige ; trop tard, on a déjà ralenti. Le bon
+  // rythme est plus serré dans les côtes, plus ample sur le plat ; en vraie descente, on lâche tout : position de recherche de vitesse,
+  // et le pouls retombe. Chaque poussée fait monter le pouls ; au-delà du seuil, dans le rouge, les jambes ne rendent plus.
+  // Le tir : cinq bouchons noirs à sceller par séance, avec la carabine à bouchons, sous un compte à rebours. Doigt posé : on bloque sa
+  // respiration (la mire ne respire plus, mais l'apnée ne dure pas) ; glisser : on guide la mire ; relâcher : le coup part. La mire tremble
+  // à chaque battement du cœur (le pouls de la course se paie au tir, il retombe si l'on attend, mais le compte à rebours presse),
+  // le vent la pousse ; debout, le corps oscille en plus : la cible est plus grande, mais la mire danse bien davantage.
+  // Chaque bouchon manqué coûte un anneau de pénalité, à skier aussitôt (règle du sprint) : la faute se paie en temps de course.
+  // Le classement : un capital de points (la distance parcourue, le temps gagné sur la barrière, les bouchons scellés, les combos).
+  // Tout le jeu vit dans ce bloc (cœur, dessin, inscription) : aucun nom ne déborde sur les jeux voisins.
+  {
+    /* --- Le cœur : règles et mécanique, sans navigateur --- */
+    // Réglages étalonnés par simulation (node outils/etalon-biathlon.js) : ils fixent la difficulté. Unités réelles (m, s, m/s, pulsations/min).
+    // La glisse : g : pesanteur ; mu : frottement des skis sur la neige ; air, airSchuss : traînée (par kg) debout et en position de recherche
+    //  de vitesse ; schussV, schussT : vitesse et temps sans poussée à partir desquels le skieur se met en boule ; elan : gain de vitesse
+    //  d'une poussée parfaite à l'arrêt, divisé par (1 + v / v0) et annulé à vlim (au-delà, pousser ne sert plus) ;
+    //  cycle : durée du bon rythme sur le plat, raccourcie de cyclePente par unité de pente (bornée de cycleMin à cycleMax) ;
+    //  fen : fenêtre de la poussée parfaite (en part du cycle depuis la précédente) ; tot : en deçà, poussée précipitée (qTot, puis qMin) ;
+    //  lache : part du cycle au-delà de laquelle la série de poussées parfaites s'éteint.
+    // Le pouls : repos ; kPoussee : battements ajoutés par poussée, majorés de kMontee par unité de pente ; tau : temps de retour vers le
+    //  repos (tauTir : au pas de tir, immobile) ; dur : seuil au-delà duquel les jambes rendent moins (jusqu'à effMin, à max) ; rouge : entrée dans le rouge (faute), sortie
+    //  rougeSortie plus bas.
+    // Le stand : frein : décélération (chasse-neige) avant le pas de tir ; pose : temps pour se mettre en position ; releve : pour repartir ;
+    //  anneau : longueur d'un anneau de pénalité (m).
+    // Le tir (repère de la cible : unités de la plaque, cibles espacées de 20) : par séance, duree du compte à rebours, r : rayon du bouchon,
+    //  souffle : ampleur de la respiration, tremble : à-coup de chaque battement (par 100 pulsations au-dessus de 75), roulis : oscillation
+    //  du corps (roulisT : sa période propre), vent : poussée du vent ; fb : fréquence de la respiration ; apnee : part du souffle qui reste en apnée, apneeT : temps pour
+    //  la bloquer ; hypoxie : durée d'apnée sans peine, hypoxieK : tremblement ajouté par seconde au-delà ; rearme : temps entre deux coups ;
+    //  recul : relèvement de la mire au départ du coup ; ecart : erreur de placement sur la cible suivante.
+    // Les points : kD par mètre de piste (hors anneaux) ; kT par seconde d'avance sur la barrière, à l'arrivée ; gTouche, gCentre : bouchon
+    //  scellé, plus la précision ; les combos (demande du pharmacien, 9 décembre) : chaque beau geste rapporte sa base plus comboPlus par
+    //  geste déjà enchaîné (jusqu'à comboMax) ; la chaîne s'éteint après comboDelai secondes sans beau geste, ou sur une faute (bouchon
+    //  manqué, entrée dans le rouge). Les beaux gestes : gGlisse (glisseN poussées parfaites d'affilée), gSchuss (une vraie descente en
+    //  position de recherche de vitesse pour la part « abri » du temps), gCalme (entrée au pas de tir sous « calme » pulsations), le bouchon
+    //  scellé, gMouche (en plein centre, à moins de « mouche » du rayon), gSansFaute (cinq sur cinq) ; et, demande du pharmacien du 9 décembre
+    //  (davantage de combos) : gSommet (un sommet franchi sur sommetN poussées parfaites d'affilée au moins), gEclair (un bouchon scellé moins
+    //  de « eclair » secondes après le coup précédent), gBattement (un coup parti entre deux battements du cœur, dans la part « battement »
+    //  du cycle cardiaque : la mire y est calme), gSprint (la ligne franchie sur sprintN poussées parfaites d'affilée).
+    //  seuils : points des dix notes ; plafond : borne du score brut.
+    // La fiche du départ : chrono en pause, il part au premier appui (pas avant ficheMin, d'office après ficheMax).
+    const RBI = { g: 9.81, mu: 0.03, air: 0.004, airSchuss: 0.0022, schussV: 5, schussT: 0.6, elan: 1.8, v0: 4, vlim: 14,
+      cycle: 0.8, cyclePente: 2.4, cycleMin: 0.5, cycleMax: 1.1, fen: [0.85, 1.15], tot: 1.5, qMin: 0.1, lache: 1.7,
+      repos: 70, kPoussee: 7, kMontee: 3, tau: 10, tauTir: 18, dur: 178, max: 205, effMin: 0.7, rouge: 188, rougeSortie: 178,
+      frein: 4, pose: 1.2, releve: 0.9, anneau: 20,
+      seances: [{ nom: "couché", duree: 20, r: 4.2, souffle: 3, tremble: 5, roulis: 1, roulisT: 0.7, vent: 0.8 }, { nom: "debout", duree: 22, r: 6, souffle: 5, tremble: 9, roulis: 4.5, roulisT: 0.4, vent: 2.4 }],
+      fb: 0.28, apnee: 0.15, apneeT: 0.6, hypoxie: 3, hypoxieK: 0.8, rearme: 0.45, recul: 2.5, ecart: 2,
+      kD: 1, kT: 12, gTouche: 25, gCentre: 15, mouche: 0.3, gMouche: 10, gGlisse: 6, glisseN: 8, gSchuss: 6, abri: 0.7, gCalme: 10, calme: 150, gSansFaute: 40, gSommet: 8, sommetN: 3, gEclair: 6, eclair: 1.8, gBattement: 4, battement: [0.45, 0.95], gSprint: 12, sprintN: 4,
+      comboDelai: 10, comboPlus: 3, comboMax: 12,
+      seuils: [150, 400, 650, 900, 1150, 1400, 1700, 2000, 2300, 2600], plafond: 4500, ficheMin: 0.8, ficheMax: 12 };
+    const BI_PAS = 1 / 120, BI_LISSE = 3, BI_CIBLES = 5, BI_ESP = 20;
+    // Le parcours : trois boucles de [longueur (m), pente (%), nom du sommet]. Les deux premières finissent au pas de tir, la troisième à l'arrivée.
+    const BI_BOUCLES = [
+      [[22, 0], [16, 4], [22, 9, "Côte du Flacon"], [26, -8], [12, 0], [18, 6], [20, -6], [18, 0]],
+      [[16, 0], [16, 5], [24, 11, "Mont du Dosage"], [30, -10], [12, 2], [18, 8], [22, -8], [18, 0]],
+      [[16, 0], [18, 6], [22, 12, "Mur du Scellé"], [28, -10], [12, 4], [22, 13, "Côte de la Libération"], [30, -9], [22, 0]]];
+    const BI_TR = [], BI_FINS = [];
+    { let x = 0; BI_BOUCLES.forEach((b, i) => { for (const e of b) { BI_TR.push({ x0: x, x1: x + e[0], p: e[1] / 100, nom: e[2] || "", boucle: i }); x += e[0]; } BI_FINS.push(x); }); }
+    const BI_LONG = BI_FINS[2], BI_STANDS = [BI_FINS[0], BI_FINS[1]], BI_SOMMETS = BI_TR.filter(k => k.nom).map(k => ({ x: k.x1, nom: k.nom }));
+    const biDoux = u => { u = borne(u, 0, 1); return u * u * (3 - 2 * u); };
+    const tronconBi = x => { let i = 0; while (i < BI_TR.length - 1 && x >= BI_TR[i].x1) i++; return i; };
+    const penteBi = x => {
+      const i = tronconBi(x), k = BI_TR[i];
+      if (i > 0 && x - k.x0 < BI_LISSE) { const a = BI_TR[i - 1].p; return a + (k.p - a) * biDoux(0.5 + (x - k.x0) / (2 * BI_LISSE)); }
+      if (i < BI_TR.length - 1 && k.x1 - x < BI_LISSE) { const b = BI_TR[i + 1].p; return k.p + (b - k.p) * biDoux(0.5 - (k.x1 - x) / (2 * BI_LISSE)); }
+      return x < 0 || x > BI_LONG ? 0 : k.p;
+    };
+    // L'altitude (m), par pas d'un demi-mètre, de 20 m avant le départ jusqu'à 30 m après l'arrivée.
+    const BI_ALT = (() => { const T = [0]; for (let i = 1; i <= (BI_LONG + 50) * 2; i++) T.push(T[i - 1] + penteBi(-20 + (i - 0.5) / 2) / 2); const z = T[40]; return T.map(a => a - z); })();
+    const altBi = x => { const u = borne((x + 20) * 2, 0, BI_ALT.length - 1.001), i = Math.floor(u); return BI_ALT[i] + (BI_ALT[i + 1] - BI_ALT[i]) * (u - i); };
+    // Les cibles d'une séance : cinq bouchons sur une ligne, centrés.
+    const BI_X = [0, 1, 2, 3, 4].map(i => (i - 2) * BI_ESP);
+    // Un tirage pseudo-aléatoire propre à la partie, toujours le même départ : vent et oscillations sont les mêmes pour tous les joueurs.
+    const biAlea = s => { s.graine = (s.graine * 1103515245 + 12345) & 0x7fffffff; return s.graine / 0x7fffffff; };
+    const biGauss = s => (biAlea(s) + biAlea(s) + biAlea(s) + biAlea(s) - 2) * 1.732;
+    const creerBiathlon = () => ({ t: 0, acc: 0, tp: 0, D: 0, phase: "fiche", etape: 0, x: 0, d: 0, v: 0, pouls: RBI.repos + 30, c: 9, cote: 0, schuss: false, chasse: false, minuteur: 0,
+      poussees: 0, parfaites: 0, serie: 0, serieMax: 0, sommet: 0, cols: 0, derniere: null, desc: null, rouge: false, rouges: 0, eff: 1,
+      pen: 0, penFait: 0, anneaux: 0, anneauxFaits: 0, st: null, seancesFaites: [], touches: 0, mouches: 0, inter: [],
+      pts: 0, ptsDist: 0, ptsTemps: 0, combo: 0, comboMax: 0, comboT: 0, comboPts: 0, gestes: 0, vmax: 0, poulsMax: 0,
+      graine: 20261209, arrivee: false, tA: 0, journal: [], fini: false });
+    const cycleBi = s => borne(RBI.cycle - RBI.cyclePente * (s.pen > 0 ? 0 : penteBi(s.x)), RBI.cycleMin, RBI.cycleMax);
+    const qualiteBi = u => u >= RBI.fen[0] ? 1 : Math.max(RBI.qMin, Math.pow(Math.max(0, u) / RBI.fen[0], RBI.tot));
+    const effBi = p => p <= RBI.dur ? 1 : Math.max(RBI.effMin, 1 - (1 - RBI.effMin) * (p - RBI.dur) / (RBI.max - RBI.dur));
+    const gesteBi = (s, nom, base) => { s.combo++; s.comboT = RBI.comboDelai; s.comboMax = Math.max(s.comboMax, s.combo); s.gestes++; const g = base + RBI.comboPlus * (Math.min(s.combo, RBI.comboMax) - 1); s.pts += g; s.comboPts += g; s.journal.push({ t: s.t, type: "geste", nom, pts: g, n: s.combo }); return g; };
+    const fauteBi = (s, nom) => { if (s.combo > 1) s.journal.push({ t: s.t, type: "faute", nom, n: s.combo }); s.combo = 0; s.comboT = 0; };
+    const partirBi = s => { if (s.phase === "fiche") { s.phase = "course"; s.tp = 0; } };
+    // Une séance de tir : k = 0 couché, 1 debout. La mire part sous la première cible (la carabine se lève), un peu à côté.
+    const seanceBi = (s, k) => {
+      const q = { k, reste: RBI.seances[k].duree, tt: 0, cible: 0, res: [], A: { x: BI_X[0] + biGauss(s) * RBI.ecart, y: 6 + biAlea(s) * 3 }, apnee: false, ta: 0, damp: 0, arme: 0,
+        phb: biAlea(s) * 6.28, phh: 0, ou: { x: 0, y: 0 }, sw: { x: 0, y: 0 }, R: { x: 0, y: 0 }, vent: k ? -1 : 1, ventF: 0, tirs: 0, dernier: -9, fin: "" };
+      q.R = { x: q.A.x, y: q.A.y }; return q;
+    };
+    // Le joueur touche l'écran (ou enfonce Espace) : en course, une poussée ; au tir, il bloque sa respiration. Rend ce qui s'est passé.
+    const appuiBiathlon = s => {
+      if (s.fini) return null;
+      if (s.phase === "fiche") { if (s.tp < RBI.ficheMin) return null; partirBi(s); }
+      if (s.phase === "course") {
+        const T = cycleBi(s), u = s.c / T, q = qualiteBi(u), parfaite = u >= RBI.fen[0] && u <= RBI.fen[1];
+        const p = s.pen > 0 ? 0 : penteBi(s.x);
+        s.eff = effBi(s.pouls);
+        s.v += q * s.eff * RBI.elan / (1 + s.v / RBI.v0) * Math.max(0, 1 - s.v / RBI.vlim);
+        s.pouls = Math.min(RBI.max, s.pouls + RBI.kPoussee * (1 + RBI.kMontee * Math.max(0, p)));
+        s.c = 0; s.cote ^= 1; s.poussees++; s.schuss = false;
+        s.derniere = { t: s.t, u, q, parfaite };
+        if (parfaite) { s.parfaites++; s.serie++; s.serieMax = Math.max(s.serieMax, s.serie); if (s.serie % RBI.glisseN === 0) gesteBi(s, "Glisse parfaite", RBI.gGlisse); }
+        else s.serie = 0;
+        return { type: "poussee", q, parfaite, u };
+      }
+      if (s.phase === "tir" && !s.st.apnee) { s.st.apnee = true; s.st.ta = 0; return { type: "apnee" }; }
+      return null;
+    };
+    // Le joueur relâche : au tir, en apnée et réarmé, le coup part. Rend le coup, ou null.
+    const relacheBiathlon = s => {
+      if (s.fini || s.phase !== "tir" || !s.st.apnee) return null;
+      const q = s.st, cfg = RBI.seances[q.k]; q.apnee = false; q.ta = 0;
+      if (q.arme > 0) return { type: "arme" };
+      const i = q.cible, dx = q.R.x - BI_X[i], dy = q.R.y, d = Math.hypot(dx, dy), ok = d < cfg.r, e = d / cfg.r;
+      const coup = { i, ok, e, dx, dy, t: s.t }; q.res.push(coup); q.tirs++;
+      if (ok) {
+        s.touches++; coup.pts = gesteBi(s, "Bouchon scellé", RBI.gTouche + Math.round(RBI.gCentre * (1 - e)));
+        if (e < RBI.mouche) { s.mouches++; coup.mouche = true; gesteBi(s, "En plein centre", RBI.gMouche); }
+        const f = q.phh % 1; if (f >= RBI.battement[0] && f <= RBI.battement[1]) { coup.battement = true; gesteBi(s, "Entre deux battements", RBI.gBattement); }
+        if (q.dernier >= 0 && q.tt - q.dernier < RBI.eclair) { coup.eclair = true; gesteBi(s, "Tir éclair", RBI.gEclair); }
+      } else fauteBi(s, "bouchon manqué");
+      s.journal.push({ t: s.t, type: "tir", ok, i, e, k: q.k, mouche: !!coup.mouche });
+      q.cible++; q.dernier = q.tt;
+      if (q.cible >= BI_CIBLES) finSeanceBi(s, "");
+      else { q.arme = RBI.rearme; q.A.x += BI_ESP + biGauss(s) * RBI.ecart * 0.5; q.A.y += -RBI.recul * (0.7 + 0.6 * biAlea(s)) + biGauss(s) * RBI.ecart * 0.3; }
+      return { type: "tir", coup };
+    };
+    // Guider la mire (unités de la plaque) : le doigt qui glisse, ou les flèches.
+    const viserBiathlon = (s, dx, dy) => { if (s.phase !== "tir" || s.fini) return; const q = s.st; q.A.x = borne(q.A.x + dx, -70, 70); q.A.y = borne(q.A.y + dy, -30, 30); };
+    const finSeanceBi = (s, raison) => {
+      const q = s.st, faits = q.res.filter(c => c.ok).length;
+      while (q.res.length < BI_CIBLES) { q.res.push({ i: q.res.length, ok: false, e: 9, perdu: true }); }
+      if (raison === "temps") { fauteBi(s, "temps écoulé"); }
+      q.fin = raison || "fini"; q.apnee = false;
+      if (faits === BI_CIBLES) gesteBi(s, "Cinq sur cinq", RBI.gSansFaute);
+      const manques = BI_CIBLES - faits;
+      s.seancesFaites.push({ k: q.k, touches: faits, temps: RBI.seances[q.k].duree - q.reste, raison: q.fin });
+      s.journal.push({ t: s.t, type: "seance", k: q.k, touches: faits, manques, raison: q.fin });
+      s.anneaux += manques; s.pen = manques * RBI.anneau; s.penFait = 0;
+      s.phase = "releve"; s.minuteur = RBI.releve;
+    };
+    const majTirBi = (s, dt) => {
+      const q = s.st, cfg = RBI.seances[q.k];
+      q.reste -= dt; q.tt += dt; if (q.arme > 0) q.arme -= dt;
+      q.damp += ((q.apnee ? 1 : 0) - q.damp) * Math.min(1, dt * 3 / RBI.apneeT);
+      if (q.apnee) q.ta += dt;
+      const hyp = q.apnee ? Math.max(0, q.ta - RBI.hypoxie) * RBI.hypoxieK : 0, amp = 1 + hyp;
+      // La respiration, presque arrêtée en apnée.
+      q.phb += dt * 6.2832 * RBI.fb * (1 - 0.85 * q.damp);
+      const ab = cfg.souffle * (1 - (1 - RBI.apnee) * q.damp);
+      const rx = ab * (q.k ? 0.45 : 0.2) * Math.sin(q.phb * 0.5 + 1), ry = ab * Math.sin(q.phb);
+      // Le cœur : un à-coup à chaque battement.
+      q.phh += dt * s.pouls / 60;
+      const kick = Math.exp(-(q.phh % 1) / 0.09), T = cfg.tremble * Math.max(0, s.pouls - 75) / 100 * amp;
+      // Le corps qui oscille (marche au hasard rappelée vers zéro).
+      const k = Math.sqrt(2 * dt / cfg.roulisT);
+      q.ou.x += -q.ou.x / cfg.roulisT * dt + cfg.roulis * k * biGauss(s); q.ou.y += -q.ou.y / cfg.roulisT * dt + cfg.roulis * 0.7 * k * biGauss(s);
+      // Le vent, par rafales.
+      q.ventF = cfg.vent * q.vent * (0.65 + 0.35 * Math.sin(0.8 * q.tt + 1.7 * Math.sin(0.31 * q.tt + q.k)));
+      q.sw.x = rx + T * 0.35 * kick + q.ou.x * amp + q.ventF; q.sw.y = ry - T * kick + q.ou.y * amp;
+      q.R.x = q.A.x + q.sw.x; q.R.y = q.A.y + q.sw.y;
+      if (q.reste <= 0) { q.reste = 0; finSeanceBi(s, "temps"); }
+    };
+    const unPasBi = s => {
+      const dt = BI_PAS;
+      if (s.phase === "fiche") { s.tp += dt; if (s.tp >= RBI.ficheMax) partirBi(s); return; }
+      s.t += dt; s.tp += dt;
+      if (s.t >= s.D) { s.fini = true; s.journal.push({ t: s.t, type: "barriere" }); return; }
+      // Le pouls revient vers le repos ; dans le rouge, faute.
+      s.pouls += -(s.pouls - RBI.repos) / (s.phase === "tir" ? RBI.tauTir : RBI.tau) * dt; s.poulsMax = Math.max(s.poulsMax, s.pouls);
+      if (!s.rouge && s.pouls >= RBI.rouge) { s.rouge = true; s.rouges++; s.journal.push({ t: s.t, type: "rouge" }); fauteBi(s, "dans le rouge"); }
+      else if (s.rouge && s.pouls < RBI.rougeSortie) s.rouge = false;
+      if (s.combo > 0 && s.phase !== "tir") { s.comboT -= dt; if (s.comboT <= 0) { s.combo = 0; s.comboT = 0; } }
+      if (s.phase === "pose") { s.minuteur -= dt; if (s.minuteur <= 0) { s.st = seanceBi(s, s.etape === 1 ? 0 : 1); s.phase = "tir"; } return; }
+      if (s.phase === "tir") { majTirBi(s, dt); return; }
+      if (s.phase === "releve") { s.minuteur -= dt; if (s.minuteur <= 0) { s.phase = "course"; s.etape++; s.c = 9; s.serie = 0; } return; }
+      // La course.
+      const p = s.pen > 0 ? 0 : penteBi(s.x), T = cycleBi(s);
+      s.c += dt; if (s.serie && s.c > RBI.lache * T) s.serie = 0;
+      s.schuss = s.c > RBI.schussT && s.v > RBI.schussV;
+      s.v = Math.max(0, s.v + (-RBI.g * (p + (s.v > 0.05 ? RBI.mu : 0)) - (s.schuss ? RBI.airSchuss : RBI.air) * s.v * s.v) * dt);
+      // Le pas de tir approche : chasse-neige pour s'arrêter pile.
+      s.chasse = false;
+      if (s.etape < 4 && s.pen <= 0) { const reste = BI_STANDS[s.etape >> 1] - s.x; if (reste < 9) { const vm = Math.sqrt(2 * RBI.frein * Math.max(0, reste)) + 0.4; if (s.v > vm) { s.v = vm; s.chasse = true; } } }
+      const dx = s.v * dt; s.d += dx; s.vmax = Math.max(s.vmax, s.v);
+      if (s.pen > 0) {
+        s.pen -= dx; s.penFait += dx;
+        if (s.penFait >= RBI.anneau) { s.penFait -= RBI.anneau; s.anneauxFaits++; s.journal.push({ t: s.t, type: "anneau", n: s.anneauxFaits }); }
+        if (s.pen <= 0) { s.x += -s.pen; s.pen = 0; s.penFait = 0; }
+      } else { s.x += dx; s.ptsDist += RBI.kD * dx; s.pts += RBI.kD * dx; }
+      // La descente à l'abri, en position de recherche de vitesse.
+      if (p <= -0.05 && s.v > RBI.schussV && s.pen <= 0) { if (!s.desc) s.desc = { t: 0, a: 0 }; s.desc.t += dt; if (s.schuss) s.desc.a += dt; }
+      else if (s.desc && p > -0.03) { const d = s.desc; s.desc = null; if (d.t > 1 && d.a >= RBI.abri * d.t) gesteBi(s, "Schuss à l'abri", RBI.gSchuss); }
+      // Les sommets : franchis en rythme, un beau geste.
+      while (s.pen <= 0 && s.sommet < BI_SOMMETS.length && s.x >= BI_SOMMETS[s.sommet].x) { const c = BI_SOMMETS[s.sommet++]; s.cols++; s.journal.push({ t: s.t, type: "col", nom: c.nom, x: c.x }); if (s.serie >= RBI.sommetN) gesteBi(s, "Sommet au train", RBI.gSommet); }
+      // Le pas de tir, l'arrivée.
+      if (s.etape < 4 && s.pen <= 0 && s.x >= BI_STANDS[s.etape >> 1]) {
+        s.x = BI_STANDS[s.etape >> 1]; s.v = 0; s.desc = null; s.serie = 0;
+        s.inter.push(s.t); s.journal.push({ t: s.t, type: "stand", k: s.etape >> 1, pouls: Math.round(s.pouls) });
+        if (s.pouls < RBI.calme) gesteBi(s, "Entrée au calme", RBI.gCalme);
+        s.etape++; s.phase = "pose"; s.minuteur = RBI.pose;
+      } else if (s.etape === 4 && s.x >= BI_LONG) {
+        s.x = BI_LONG; s.arrivee = true; s.tA = s.t; s.inter.push(s.t); if (s.serie >= RBI.sprintN) gesteBi(s, "Sprint final", RBI.gSprint); s.ptsTemps = RBI.kT * Math.max(0, s.D - s.t); s.pts += s.ptsTemps;
+        s.journal.push({ t: s.t, type: "arrivee", pts: Math.round(s.ptsTemps) }); s.fini = true;
+      }
+    };
+    const pasBiathlon = (s, dt, duree) => { s.D = duree; s.acc += dt; while (s.acc >= BI_PAS && !s.fini) { s.acc -= BI_PAS; unPasBi(s); } };
+    // La note : le nombre de paliers atteints. Le score brut : les points, bornés par le plafond.
+    const noteBiathlon = s => RBI.seuils.filter(p => s.pts >= p).length;
+    const brutBiathlon = s => Math.min(RBI.plafond, Math.round(s.pts));
+
+    /* --- Dessin et commandes (navigateur seulement) --- */
+    const BI_H = 500;
+    const biathlon = (el, opt) => {
+      const duree = opt.duree || 150, { cv, ctx, liberer } = monter(el, BI_H);
+      cv.style.touchAction = "none";
+      cv.setAttribute("aria-label", "Le biathlon du préparatoire. Une course de ski de fond vue de profil, en trois boucles, avec un tir couché puis un tir debout. En course, chaque toucher (doigt, clic ou Espace) est une poussée : touchez en rythme, quand le curseur passe dans la zone verte ; dans les vraies descentes, ne touchez plus, le skieur se met en boule et son pouls retombe. Au pas de tir, cinq bouchons noirs à sceller sous un compte à rebours : posez le doigt pour bloquer la respiration, glissez pour guider la mire (ou flèches du clavier), relâchez pour tirer. La mire saute à chaque battement du cœur : un pouls calme aide à viser. Chaque bouchon manqué coûte un anneau de pénalité à skier. Le chrono de course tourne jusqu'à l'arrivée ; une barrière horaire arrête la course.");
+      const s = creerBiathlon(), mm = q => typeof matchMedia === "function" && matchMedia(q).matches;
+      const tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)");
+      if (typeof opt.espion === "function") opt.espion(s);                                         // pour le banc d'essai seulement
+      const logo = new Image(); logo.src = opt.logo || api._logo;
+      const logoPret = () => logo.complete && logo.naturalWidth > 0;
+      const NUIT = "#0D0228", PEAU = "#F3D2B3", NEIGE = "#F7F4FC", OMBRE = "#CFC3EE", BOIS = "#B5793C", SAPIN = "#1F5C49", LIEGE = "#E3B98A";
+      const S = 40, EX = 1.6, XR = 124, YR = 340, HAUT = 96, BAS = 404, GAIN = 0.16, CLAVIER = 16, Z = 3.8, LX = 180, LY = 240, LR = 100;
+      const lerp = (a, b, u) => a + (b - a) * u, kmh = v => Math.round(v * 3.6);
+      const temps = t => { const d = Math.floor(t * 10 + 1e-6), m = Math.floor(d / 600); return m + ":" + String(Math.floor(d / 10) % 60).padStart(2, "0") + "," + d % 10; };
+      let clos = false, minuterie = 0, tv = 0, vuJ = 0, doigt = null, px0 = 0, py0 = 0, clavier = false, secousse = -9, joie = -9, comboT = -9, gesteA = null, pousseT = -9, pousseQ = null, coupT = -9, coupA = null, uVu = 0, schuss = 0, poseU = 0, battT = -9, vuBeat = 0, decompte = 9, flashRouge = -9;
+      const fleches = { x: 0, y: 0 }, tenues = {};
+      const confs = [], flocons = [], annonces = [], poudre = [], buees = [], eclats = [], flottants = [];
+      const confettis = (n, x, y) => { const T = [Y, O, P, V, B, G, C]; for (let i = 0; i < n && confs.length < 110; i++) confs.push({ x: x === undefined ? 20 + Math.random() * 320 : x + (Math.random() - 0.5) * 40, y: y === undefined ? HAUT + 10 - Math.random() * 40 : y, vx: (Math.random() - 0.5) * (x === undefined ? 30 : 160), vy: x === undefined ? 70 + Math.random() * 80 : -120 - Math.random() * 120, t: 0, vie: 1.6 + Math.random() * 0.8, a: Math.random() * 6.3, c: T[i % 7] }); };
+      const annoncer = (t, fond, coul) => { annonces.push({ t, fond, coul, n: tv }); if (annonces.length > 3) annonces.shift(); };
+      /* Les commandes : un toucher par poussée ; au tir, poser (apnée), glisser (viser), relâcher (tirer). */
+      const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * BI_H]; };
+      const appuyer = () => {
+        if (clos) return; const r = appuiBiathlon(s); if (!r) return;
+        if (r.type === "poussee") { pousseT = tv; pousseQ = r; if (s.poussees === 1) vib("ok"); else if (r.parfaite) vib("tic"); if (!calme) for (let i = 0; i < (r.parfaite ? 7 : 3); i++) poudre.push({ x: XR - 16 - Math.random() * 14, y: YR - 2, vx: -30 - Math.random() * 60, vy: -20 - Math.random() * 50, t: 0, r: 1.2 + Math.random() * 2 }); }
+        else if (r.type === "apnee") vib("tic");
+      };
+      const relacher = () => {
+        if (clos) return; const r = relacheBiathlon(s); if (!r || r.type !== "tir") return;
+        const c = r.coup; coupT = tv; coupA = c; vib(c.ok ? (c.mouche ? "bravo" : "coup") : "rate");
+        if (!calme) for (let i = 0; i < (c.ok ? 12 : 6); i++) { const a = Math.random() * 6.3, v = 40 + Math.random() * (c.ok ? 120 : 60); eclats.push({ x: LX, y: LY, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, c: c.ok ? (i % 2 ? Y : C) : OMBRE }); }
+        flottants.push({ t: c.ok ? "+" + c.pts : "Manqué", x: LX, y: LY - 30, n: tv, c: c.ok ? Y : "#FFB59E" });
+      };
+      const appui = e => { e.preventDefault(); cv.focus({ preventScroll: true }); clavier = false; if (s.phase === "tir") { if (doigt !== null) return; doigt = e.pointerId; [px0, py0] = pos(e); try { cv.setPointerCapture(e.pointerId); } catch (x) {} } appuyer(); };
+      const glisse = e => { if (doigt !== e.pointerId || s.phase !== "tir") return; const [x, y] = pos(e); viserBiathlon(s, (x - px0) * GAIN, (y - py0) * GAIN); px0 = x; py0 = y; };
+      const leve = e => { if (doigt !== e.pointerId) return; doigt = null; relacher(); };
+      const libre = e => !(e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(e.target && e.target.tagName || ""));
+      const TIENT = { " ": 1, Spacebar: 1, Enter: 1 }, FL = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+      const majFleches = () => { fleches.x = fleches.y = 0; for (const k in tenues) if (tenues[k]) { fleches.x += FL[k][0]; fleches.y += FL[k][1]; } };
+      const enfonce = e => {
+        if (!libre(e)) return;
+        if (e.key in TIENT) { e.preventDefault(); if (!e.repeat) { clavier = true; appuyer(); } }
+        else if (e.key in FL) { e.preventDefault(); clavier = true; tenues[e.key] = true; majFleches(); }
+      };
+      const relacheT = e => { if (e.key in TIENT) { if (doigt === null) relacher(); } else if (e.key in FL) { tenues[e.key] = false; majFleches(); } };
+      const perdu = () => { doigt = null; for (const k in tenues) tenues[k] = false; majFleches(); };
+      const menu = e => e.preventDefault();
+      cv.addEventListener("pointerdown", appui); cv.addEventListener("pointermove", glisse); cv.addEventListener("pointerup", leve); cv.addEventListener("pointercancel", leve);
+      cv.addEventListener("contextmenu", menu); window.addEventListener("keydown", enfonce); window.addEventListener("keyup", relacheT); window.addEventListener("blur", perdu);
+      const retirer = () => {
+        cv.removeEventListener("pointerdown", appui); cv.removeEventListener("pointermove", glisse); cv.removeEventListener("pointerup", leve); cv.removeEventListener("pointercancel", leve);
+        cv.removeEventListener("contextmenu", menu); window.removeEventListener("keydown", enfonce); window.removeEventListener("keyup", relacheT); window.removeEventListener("blur", perdu);
+      };
+      const suite = g => { let a = g; return () => { a = (a * 1103515245 + 12345) & 0x7fffffff; return a / 0x7fffffff; }; };
+      const degrade = (g, x0, y0, x1, y1, ...p) => { const d = g.createLinearGradient(x0, y0, x1, y1); for (let i = 0; i < p.length; i += 2) d.addColorStop(p[i], p[i + 1]); return d; };
+      const membre = (g, pts, large, coul, bord) => {
+        g.lineCap = "round"; g.lineJoin = "round";
+        for (const [w, c, d] of [[large + 3.4, bord || N, 0], [large, coul, 0], [large * 0.3, "rgba(255,255,255,.3)", -large * 0.2]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(pts[0][0] + d, pts[0][1] + d); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0] + d, pts[i][1] + d); g.stroke(); }
+      };
+      // L'articulation entre deux segments de longueurs l1 et l2 : des deux positions possibles, celle qui va le plus loin dans la direction (kx, ky).
+      const pli = (ax, ay, bx, by, l1, l2, kx, ky) => {
+        const dx = bx - ax, dy = by - ay, d = borne(Math.hypot(dx, dy), Math.abs(l1 - l2) + 0.01, l1 + l2 - 0.01), a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)), n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n;
+        const p = [ax + ux * a - uy * h, ay + uy * a + ux * h], q = [ax + ux * a + uy * h, ay + uy * a - ux * h];
+        return p[0] * kx + p[1] * ky >= q[0] * kx + q[1] * ky ? p : q;
+      };
+      const pastille = (t, x, y, px, fond, coul, k) => { ctx.save(); ctx.translate(x, y); ctx.scale(k || 1, k || 1); ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(t).width + 22; ctx.fillStyle = fond; ctx.beginPath(); ctx.roundRect(-l / 2, -px * 0.85, l, px * 1.7, px * 0.85); ctx.fill(); texte(ctx, t, 0, 1, px, coul); ctx.restore(); };
+      // Le logo de l'unité dans un disque (repli : un disque crème au liseré doré).
+      let logoD = null;
+      const disque = () => { if (!logoD && logoPret()) { const c = document.createElement("canvas"); c.width = c.height = 192; const g = c.getContext("2d"); g.fillStyle = C; g.beginPath(); g.arc(96, 96, 96, 0, 6.3); g.fill(); g.save(); g.beginPath(); g.arc(96, 96, 96, 0, 6.3); g.clip(); g.drawImage(logo, 0, 0, 192, 192); g.restore(); logoD = c; } return logoD; };
+      const rond = (g, x, y, r, bord) => { const d = disque(); if (d) g.drawImage(d, x - r, y - r, r * 2, r * 2); else { g.fillStyle = C; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); } g.strokeStyle = bord || Y; g.lineWidth = Math.max(0.5, r * 0.12); g.beginPath(); g.arc(x, y, r, 0, 6.3); g.stroke(); };
+      /* Le fond, peint une fois hors écran : un matin d'hiver, puis trois plans qui défilent à des allures différentes. */
+      const LF = 720, HF = BAS - HAUT;
+      const calque = (l, h) => { const c = document.createElement("canvas"); c.width = l * 2; c.height = h * 2; const g = c.getContext("2d"); g.scale(2, 2); return [c, g]; };
+      const sapin = (g, x, y, h, coul, neige) => {
+        g.fillStyle = "#3B2412"; g.fillRect(x - h * 0.04, y - h * 0.12, h * 0.08, h * 0.12);
+        for (let i = 0; i < 3; i++) { const b = y - h * (0.1 + i * 0.27), l = h * (0.3 - i * 0.07), t = b - h * 0.42; g.fillStyle = coul; g.beginPath(); g.moveTo(x - l, b); g.lineTo(x, t); g.lineTo(x + l, b); g.closePath(); g.fill();
+          if (neige) { g.fillStyle = neige; g.beginPath(); g.moveTo(x, t); g.lineTo(x - l * 0.55, t + (b - t) * 0.6); g.lineTo(x - l * 0.2, t + (b - t) * 0.48); g.lineTo(x + l * 0.1, t + (b - t) * 0.62); g.lineTo(x + l * 0.5, t + (b - t) * 0.55); g.closePath(); g.fill(); } }
+      };
+      // Un grand flacon de verre (décor) : corps, épaule, col, bouchon serti, étiquette, reflet.
+      const grandFlacon = (g, x, y, h, coul, etiq) => {
+        const l = h * 0.46; g.save(); g.translate(x, y);
+        g.fillStyle = "rgba(13,2,40,.14)"; g.beginPath(); g.ellipse(0, 0, l * 0.62, h * 0.05, 0, 0, 6.3); g.fill();
+        g.lineJoin = "round"; g.strokeStyle = N; g.lineWidth = Math.max(1.2, h * 0.035);
+        g.fillStyle = "rgba(255,251,242,.78)"; g.beginPath(); g.moveTo(-l / 2, 0); g.lineTo(-l / 2, -h * 0.62); g.quadraticCurveTo(-l / 2, -h * 0.76, -l * 0.2, -h * 0.8); g.lineTo(-l * 0.2, -h * 0.9); g.lineTo(l * 0.2, -h * 0.9); g.lineTo(l * 0.2, -h * 0.8); g.quadraticCurveTo(l / 2, -h * 0.76, l / 2, -h * 0.62); g.lineTo(l / 2, 0); g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = coul; g.globalAlpha = 0.8; g.beginPath(); g.roundRect(-l / 2 + h * 0.03, -h * 0.4, l - h * 0.06, h * 0.38, h * 0.03); g.fill(); g.globalAlpha = 1;
+        g.fillStyle = C; g.fillRect(-l / 2 + h * 0.04, -h * 0.5, l - h * 0.08, h * 0.24); g.strokeStyle = N; g.lineWidth = Math.max(0.6, h * 0.015); g.strokeRect(-l / 2 + h * 0.04, -h * 0.5, l - h * 0.08, h * 0.24);
+        if (etiq) etiq(g, 0, -h * 0.38, h * 0.1);
+        g.fillStyle = "#C9CCDD"; g.strokeStyle = N; g.lineWidth = Math.max(1, h * 0.028); g.beginPath(); g.roundRect(-l * 0.27, -h, l * 0.54, h * 0.12, h * 0.02); g.fill(); g.stroke(); g.fillStyle = O; g.beginPath(); g.roundRect(-l * 0.22, -h * 1.04, l * 0.44, h * 0.05, h * 0.02); g.fill(); g.stroke();
+        g.fillStyle = "rgba(255,255,255,.6)"; g.beginPath(); g.roundRect(-l / 2 + h * 0.06, -h * 0.7, h * 0.04, h * 0.6, h * 0.02); g.fill();
+        g.restore();
+      };
+      const CIEL = (() => {
+        const [c, g] = calque(W, HF), h = suite(31);
+        g.fillStyle = degrade(g, 0, 0, 0, HF, 0, "#5FA3DC", 0.5, "#A9D6F0", 0.8, "#F3E9F6", 1, "#FFF3DE"); g.fillRect(0, 0, W, HF);
+        const sol = g.createRadialGradient(286, 64, 4, 286, 64, 90); sol.addColorStop(0, "rgba(255,246,216,.95)"); sol.addColorStop(0.16, "rgba(255,246,216,.6)"); sol.addColorStop(1, "rgba(255,246,216,0)"); g.fillStyle = sol; g.fillRect(180, 0, 180, 170);
+        g.fillStyle = "#FFF9E6"; g.beginPath(); g.arc(286, 64, 13, 0, 6.3); g.fill();
+        g.fillStyle = "rgba(255,255,255,.75)"; for (const [x, y, k] of [[60, 50, 1], [170, 86, 0.7], [230, 30, 0.55]]) for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(x + (i - 2) * 13 * k + h() * 4, y + (i % 2) * 4 * k, 17 * k, 8 * k, 0, 0, 6.3); g.fill(); }
+        return c;
+      })();
+      const PLANS = (() => {
+        const l = [];
+        { // Les cimes, au loin.
+          const [c, g] = calque(LF, HF), h = suite(5), pics = []; for (let i = 0; i < 9; i++) pics.push([i * 80 + h() * 40, 60 + h() * 70, 50 + h() * 34]);
+          const crete = (x, base) => { let y = base; for (const [px, ph, pl] of pics) for (const d of [-LF, 0, LF]) { const u = Math.abs(x - px - d) / pl; if (u < 1) y = Math.min(y, base - ph * (1 - u) * (0.85 + 0.15 * Math.cos(u * 9))); } return y; };
+          g.fillStyle = degrade(g, 0, 60, 0, 230, 0, "#8D7AD6", 1, "#D9CEF2"); g.beginPath(); g.moveTo(0, HF); for (let x = 0; x <= LF; x += 2) g.lineTo(x, crete(x, 196)); g.lineTo(LF, HF); g.closePath(); g.fill();
+          g.fillStyle = "rgba(255,255,255,.92)"; for (const [px, ph, pl] of pics) for (const d of [-LF, 0, LF]) { const x = px + d, y = 196 - ph; g.beginPath(); g.moveTo(x, y); g.lineTo(x - pl * 0.34, y + ph * 0.38); g.lineTo(x - pl * 0.12, y + ph * 0.26); g.lineTo(x + pl * 0.04, y + ph * 0.42); g.lineTo(x + pl * 0.18, y + ph * 0.28); g.lineTo(x + pl * 0.36, y + ph * 0.4); g.closePath(); g.fill(); }
+          g.fillStyle = "rgba(94,72,170,.3)"; for (const [px, ph, pl] of pics) for (const d of [-LF, 0, LF]) { const x = px + d, y = 196 - ph; g.beginPath(); g.moveTo(x, y); g.lineTo(x + pl * 0.95, 196); g.lineTo(x + pl * 0.2, 196); g.lineTo(x + pl * 0.04, y + ph * 0.42); g.closePath(); g.fill(); }
+          g.fillStyle = degrade(g, 0, 130, 0, 250, 0, "rgba(255,255,255,0)", 1, "rgba(255,255,255,.75)"); g.fillRect(0, 130, LF, HF - 130);
+          l.push({ c, k: 0.012 });
+        }
+        { // La forêt, le chalet de l'unité et sa cheminée, une tour de flacons géants.
+          const [c, g] = calque(LF, HF), h = suite(11), col = x => 214 + 14 * Math.sin(x / LF * 6.283 * 2) + 8 * Math.sin(x / LF * 6.283 * 5 + 1);
+          g.fillStyle = degrade(g, 0, 190, 0, HF, 0, "#5E86B5", 1, "#C9D9EE"); g.beginPath(); g.moveTo(0, HF); for (let x = 0; x <= LF; x += 3) g.lineTo(x, col(x)); g.lineTo(LF, HF); g.closePath(); g.fill();
+          for (let i = 0; i < 70; i++) { const x = h() * LF, t = 18 + h() * 24, y = col(x) + 4 + h() * 30; for (const d of [-LF, 0, LF]) sapin(g, x + d, y, t, "#2B5E6B", "rgba(255,255,255,.7)"); }
+          for (const x of [130, 470]) { const y = col(x) + 16; g.fillStyle = "#6B4A2E"; g.fillRect(x - 16, y - 14, 32, 14); g.fillStyle = "#FFFFFF"; g.beginPath(); g.moveTo(x - 21, y - 13); g.lineTo(x, y - 29); g.lineTo(x + 21, y - 13); g.closePath(); g.fill(); g.fillStyle = Y; g.fillRect(x - 10, y - 10, 5, 5); g.fillRect(x + 5, y - 10, 5, 5); g.fillStyle = G; g.fillRect(x - 2, y - 11, 4, 1.4); g.fillRect(x - 0.7, y - 12.3, 1.4, 4); }
+          for (const [x, hh, cc] of [[300, 34, O], [318, 26, P], [620, 30, B]]) grandFlacon(g, x, col(x) + 14, hh, cc);
+          g.fillStyle = degrade(g, 0, 226, 0, 290, 0, "rgba(255,255,255,0)", 1, "rgba(255,255,255,.7)"); g.fillRect(0, 226, LF, HF - 226);
+          l.push({ c, k: 0.05 });
+        }
+        { // Le bord de la piste : sapins sous la neige, guirlandes de gélules, bonshommes de neige en charlotte.
+          const [c, g] = calque(LF, HF), h = suite(23), T = [Y, O, P, B, C];
+          g.fillStyle = degrade(g, 0, 246, 0, HF, 0, "#E4DCF5", 1, NEIGE); g.beginPath(); g.moveTo(0, HF); for (let x = 0; x <= LF; x += 4) g.lineTo(x, 254 + 5 * Math.sin(x / LF * 6.283 * 3)); g.lineTo(LF, HF); g.closePath(); g.fill();
+          for (let i = 0; i < 9; i++) { const x = i * 80 + h() * 26, t = 62 + h() * 40, y = 266 + h() * 10, lum = h() < 0.7;
+            for (const d of [-LF, 0, LF]) { sapin(g, x + d, y, t, SAPIN, "rgba(255,255,255,.95)"); if (lum) for (let j = 0; j < 7; j++) { const u = j / 6, yy = y - t * (0.2 + 0.6 * u), ll = t * 0.24 * (1 - u * 0.7), xx = x + d + ll * Math.sin(j * 2.4 + i); g.save(); g.translate(xx, yy); g.rotate(j); g.fillStyle = T[(i + j) % 5]; g.beginPath(); g.roundRect(-3, -1.3, 6, 2.6, 1.3); g.fill(); g.fillStyle = C; g.beginPath(); g.roundRect(0, -1.3, 3, 2.6, [0, 1.3, 1.3, 0]); g.fill(); g.restore(); } } }
+          for (const x of [56, 392]) for (const d of [-LF, 0, LF]) { const X = x + d, y = 272; g.strokeStyle = N; g.lineWidth = 1.4; g.fillStyle = "#FFFFFF"; for (const [dy, r] of [[-9, 10], [-24, 7.5], [-35, 5.5]]) { g.beginPath(); g.arc(X, y + dy, r, 0, 6.3); g.fill(); g.stroke(); }
+            g.fillStyle = B; g.beginPath(); g.ellipse(X, y - 39.5, 7, 4.2, 0, Math.PI, 0); g.closePath(); g.fill(); g.stroke(); g.fillStyle = N; g.beginPath(); g.arc(X - 2, y - 35.5, 0.8, 0, 6.3); g.arc(X + 2, y - 35.5, 0.8, 0, 6.3); g.fill(); g.fillStyle = O; g.beginPath(); g.moveTo(X, y - 34); g.lineTo(X + 6, y - 33); g.lineTo(X, y - 32); g.closePath(); g.fill(); g.fillStyle = G; g.fillRect(X - 2.6, y - 25, 5.2, 1.6); g.fillRect(X - 0.8, y - 26.8, 1.6, 5.2); }
+          l.push({ c, k: 0.22 });
+        }
+        return l;
+      })();
+      const DEVANT = (() => {
+        const [c, g] = calque(LF, 44), h = suite(47), dos = x => 20 + 7 * Math.sin(x / LF * 6.283 * 4) + 4 * Math.sin(x / LF * 6.283 * 9 + 2);
+        g.fillStyle = degrade(g, 0, 8, 0, 44, 0, "#FFFFFF", 1, "#DCD2F3"); g.beginPath(); g.moveTo(0, 44); for (let x = 0; x <= LF; x += 3) g.lineTo(x, dos(x)); g.lineTo(LF, 44); g.closePath(); g.fill();
+        g.strokeStyle = "rgba(122,99,201,.35)"; g.lineWidth = 1; g.beginPath(); for (let x = 0; x <= LF; x += 3) x ? g.lineTo(x, dos(x)) : g.moveTo(x, dos(x)); g.stroke();
+        for (let i = 0; i < 12; i++) { const x = 20 + i * 58 + h() * 26, y = dos(x) + 3; g.strokeStyle = "#7A63C9"; g.lineWidth = 1.3; g.lineCap = "round"; g.beginPath(); for (const a of [-0.7, -0.25, 0.2, 0.65]) { g.moveTo(x, y); g.lineTo(x + Math.sin(a) * (6 + h() * 5), y - Math.cos(a) * (6 + h() * 5)); } g.stroke(); g.fillStyle = "#FFFFFF"; g.beginPath(); g.arc(x, y - 9, 2, 0, 6.3); g.fill(); }
+        for (let i = 0; i < 40; i++) { g.fillStyle = "rgba(143,199,232,.5)"; g.beginPath(); g.arc(h() * LF, 24 + h() * 18, 0.7, 0, 6.3); g.fill(); }
+        return c;
+      })();
+      /* La neige : des flocons sur trois profondeurs (les lointains petits et lents, les proches gros et vifs, emportés par la vitesse). */
+      const semer = () => { while (flocons.length < 64) flocons.push({ x: Math.random() * (W + 20) - 10, y: HAUT + Math.random() * (BAS - HAUT), z: 0.3 + Math.random() * 1.4, ph: Math.random() * 6.3 }); };
+      const neiger = (dt, vent) => { for (const f of flocons) { f.y += (16 + f.z * 34) * dt; f.x += (Math.sin(tv * 1.3 + f.ph) * 6 - vent * f.z * 7) * dt; if (f.y > BAS + 4) { f.y = HAUT - 4; f.x = Math.random() * (W + 20) - 10; } if (f.x < -10) f.x += W + 20; else if (f.x > W + 10) f.x -= W + 20; } };
+      const flocon = devant => { ctx.fillStyle = "#FFFFFF"; for (const f of flocons) { if ((f.z >= 1.15) !== devant) continue; ctx.globalAlpha = 0.45 + 0.3 * f.z; ctx.beginPath(); ctx.arc(f.x, f.y, 0.6 + f.z * 1.15, 0, 6.3); ctx.fill(); } ctx.globalAlpha = 1; };
+      // Un dégradé du décor n'est créé qu'une fois.
+      const teintes = {}, teinte = (cle, ...a) => teintes[cle] || (teintes[cle] = degrade(ctx, ...a));
+      let xv = 0, dv = 0;                                                                          // la position affichée, lissée entre deux pas du cœur
+      /* Le repère de la piste : abscisse et hauteur à l'écran d'un point du parcours (dans l'anneau de pénalité, la piste est plate). */
+      const anneau = () => s.pen > 0;
+      const ex = wx => XR + (wx - xv) * S, ey = wx => anneau() ? YR : YR - (altBi(wx) - altBi(xv)) * S * EX, inclin = wx => anneau() ? 0 : Math.atan(penteBi(wx) * EX);
+      /* Le skieur, de profil, posé sur la piste au point (x, y), incliné de a. Repère local : origine sous le pied de glisse.
+         q : { u (part du cycle depuis la poussée), cote (jambe qui pousse), schuss (0 à 1), chasse, joie, mine, rouge } */
+      function skieur(x, y, a, q) {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(-a);
+        ctx.fillStyle = "rgba(38,7,109,.16)"; ctx.beginPath(); ctx.ellipse(2, 2, 30, 3.4, 0, 0, 6.3); ctx.fill();
+        const u = q.u, k = q.schuss, ext = u < 0.18 ? u / 0.18 : Math.max(0, 1 - (u - 0.18) / 0.55), bras = u < 0.3 ? u / 0.3 : 1 - Math.min(1, (u - 0.3) / 0.6), pouss = Math.max(0, 1 - u / 0.35);
+        const droit = q.chasse ? 1 : 0, lean = lerp(lerp(0.44 + 0.2 * pouss, 1.2, k), 0.16, droit);
+        const H = [lerp(-3, -8, k), lerp(-37 + 2.5 * pouss, -24, k) + (q.joie ? -1 : 0)], E = [H[0] + 25 * Math.sin(lean), H[1] - 25 * Math.cos(lean)], T = [E[0] + 7.5 * Math.sin(lean) + 1.5, E[1] - 8.5 * Math.cos(lean) - 1.5];
+        const pg = [3, 0], pp = [lerp(lerp(0, -20, ext), -3, k), lerp(-5 * Math.sin(ext * Math.PI) * 0.6 - 2 * ext, 0, k)];
+        const ski = (p, angle, court, loin) => { ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(angle); const L = 24 * (1 - court); ctx.strokeStyle = N; ctx.lineWidth = 4.6; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(-L * 0.85, 1.6); ctx.lineTo(L, 1.6); ctx.quadraticCurveTo(L + 5, 1.2, L + 7, -2.6); ctx.stroke(); ctx.strokeStyle = loin ? "#C2602D" : O; ctx.lineWidth = 2.2; ctx.stroke(); ctx.fillStyle = N; ctx.fillRect(-4, -1.6, 9, 2.4); ctx.restore(); };
+        const jambe = (p, loin) => { const g = pli(H[0], H[1], p[0], p[1] - 2, 19.5, 19.5, 1, -0.2); membre(ctx, [H, g, [p[0], p[1] - 2]], 6.4, loin ? "#8E7AD0" : V); ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(p[0] - 5, p[1] - 5, 11, 5, 2); ctx.fill(); };
+        const baton = (loin) => {
+          const main = k > 0.5 ? [E[0] + 7, E[1] + 13] : q.joie && !loin ? [E[0] + 6, E[1] - 20] : [lerp(E[0] + 14, H[0] - 5, bras), lerp(E[1] + 9, H[1] + 5, bras)];
+          const th = k > 0.5 ? 1.75 : q.joie && !loin ? -0.3 : lerp(0.35, 1.2, bras), bout = [main[0] - 46 * Math.sin(th), Math.min(1, main[1] + 46 * Math.cos(th))];
+          const c = pli(E[0], E[1], main[0], main[1], 12.5, 12.5, -0.3, 1);
+          ctx.strokeStyle = N; ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(main[0], main[1]); ctx.lineTo(bout[0], bout[1]); ctx.stroke(); ctx.strokeStyle = loin ? "#9A9CB0" : "#C9CCDD"; ctx.lineWidth = 0.9; ctx.stroke();
+          ctx.strokeStyle = N; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(bout[0] + 2.2 * Math.sin(th), bout[1] - 2.2 * Math.cos(th), 2.2, 0, 6.3); ctx.stroke();
+          membre(ctx, [E, c, main], 4.6, loin ? "#8E7AD0" : V); ctx.fillStyle = N; ctx.beginPath(); ctx.arc(main[0], main[1], 2.8, 0, 6.3); ctx.fill();
+        };
+        const pousseLoin = q.cote === 0;
+        // Côté caché : le bâton, puis la jambe du fond.
+        baton(true);
+        if (q.chasse) { ski([1, 0], 0.1, 0.1, true); jambe([1, 0], true); }
+        else if (pousseLoin) { ski(pp, -0.32 * ext * (1 - k), 0.3 * ext * (1 - k), true); jambe(pp, true); } else { ski(pg, 0, 0, true); jambe(pg, true); }
+        // La carabine à bouchons, en travers du dos : crosse de bois, canon, bouchon de liège.
+        { const nx = Math.sin(lean), ny = -Math.cos(lean), bx = lerp(H[0], E[0], 0.5) - ny * -7, by = lerp(H[1], E[1], 0.5) + nx * -7;
+          ctx.save(); ctx.translate(bx - 5, by); ctx.rotate(lean - 0.5); ctx.strokeStyle = N; ctx.lineWidth = 6.2; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(0, 17); ctx.lineTo(0, -19); ctx.stroke(); ctx.strokeStyle = BOIS; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(0, 17); ctx.lineTo(0, -2); ctx.stroke(); ctx.strokeStyle = "#8C8A9E"; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(0, -19); ctx.stroke(); ctx.fillStyle = LIEGE; trait(ctx, 1.1); ctx.beginPath(); ctx.roundRect(-2.4, -24, 4.8, 5.6, 1.4); ctx.fill(); ctx.stroke(); ctx.restore(); }
+        // Le buste : combinaison, dossard au logo de l'unité.
+        membre(ctx, [H, E], 12, V);
+        { const mx = lerp(H[0], E[0], 0.55), my = lerp(H[1], E[1], 0.55); ctx.save(); ctx.translate(mx, my); ctx.rotate(lean); ctx.fillStyle = C; trait(ctx, 1.2); ctx.beginPath(); ctx.roundRect(-5.6, -8.5, 11.2, 15, 2.5); ctx.fill(); ctx.stroke(); ctx.restore(); rond(ctx, mx, my - 0.5, 4.6, N); }
+        // La tête : bonnet à pompon, lunettes, la bouche selon l'effort.
+        trait(ctx, 1.8); ctx.fillStyle = q.rouge ? "#F4B9A0" : PEAU; ctx.beginPath(); ctx.arc(T[0], T[1], 6.6, 0, 6.3); ctx.fill(); ctx.stroke();
+        if (q.mine === "effort" || q.rouge) { ctx.fillStyle = "rgba(216,64,43," + (q.rouge ? 0.6 : 0.3) + ")"; ctx.beginPath(); ctx.arc(T[0] + 2, T[1] + 2.6, 2.3, 0, 6.3); ctx.fill(); }
+        ctx.fillStyle = Y; ctx.beginPath(); ctx.arc(T[0], T[1], 6.8, Math.PI * 0.95, Math.PI * 1.95); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = O; ctx.fillRect(T[0] - 6.6, T[1] - 2.4, 12.6, 2.2); ctx.strokeRect(T[0] - 6.6, T[1] - 2.4, 12.6, 2.2);
+        ctx.fillStyle = C; ctx.beginPath(); ctx.arc(T[0] - 4.6, T[1] - 8, 3, 0, 6.3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(T[0] + 1.2, T[1] - 0.4, 5.8, 2.8, 1.2); ctx.fill(); ctx.fillStyle = B; ctx.fillRect(T[0] + 2.6, T[1] + 0.2, 3.4, 1.4);
+        trait(ctx, 1.2); ctx.beginPath(); if (q.joie) ctx.arc(T[0] + 3, T[1] + 3.6, 2, 0.1 * Math.PI, 0.8 * Math.PI); else if (q.mine === "effort" || q.rouge) ctx.arc(T[0] + 4, T[1] + 4.4, 1.3, 0, 6.3); else { ctx.moveTo(T[0] + 2.6, T[1] + 4.4); ctx.lineTo(T[0] + 5.2, T[1] + 4.4); } ctx.stroke();
+        // Côté visible : la jambe et le bâton du premier plan.
+        if (q.chasse) { ski([5, 0], -0.1, 0.1, false); jambe([5, 0], false); }
+        else if (pousseLoin) { ski(pg, 0, 0, false); jambe(pg, false); } else { ski(pp, -0.32 * ext * (1 - k), 0.3 * ext * (1 - k), false); jambe(pp, false); }
+        baton(false);
+        ctx.restore();
+        return [x + (T[0] + 8) * Math.cos(a) + T[1] * Math.sin(a), y - (T[0] + 8) * Math.sin(a) + (T[1] + 4) * Math.cos(a)];   // la bouche, pour la buée
+      }
+      /* Le tireur en position, de profil : k = 0 couché sur son tapis, 1 debout ; la carabine vers la droite. */
+      function tireur(x, y, k, recul, e) {
+        ctx.save(); ctx.translate(x, y); ctx.scale(e || 1, e || 1);
+        if (!k) {
+          trait(ctx, 1.6); ctx.fillStyle = G; ctx.beginPath(); ctx.roundRect(-44, -2, 78, 5, 2); ctx.fill(); ctx.stroke();
+          for (const dx of [-2, 4]) { ctx.strokeStyle = N; ctx.lineWidth = 4.4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-58 + dx, -1 - dx); ctx.lineTo(-22 + dx, -1 - dx); ctx.stroke(); ctx.strokeStyle = O; ctx.lineWidth = 2; ctx.stroke(); }
+          membre(ctx, [[-40, -6], [-22, -7]], 6, "#8E7AD0"); membre(ctx, [[-42, -4], [-20, -8]], 6.4, V); membre(ctx, [[-20, -8], [4, -13]], 12, V);
+          membre(ctx, [[4, -14], [10, -3], [20, -10]], 4.6, V);
+          ctx.save(); ctx.translate(-recul * 2, 0); ctx.strokeStyle = N; ctx.lineWidth = 5.6; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(2, -13); ctx.lineTo(44, -16); ctx.stroke(); ctx.strokeStyle = BOIS; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(2, -13); ctx.lineTo(22, -14.4); ctx.stroke(); ctx.strokeStyle = "#8C8A9E"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(22, -14.4); ctx.lineTo(44, -16); ctx.stroke(); ctx.restore();
+          trait(ctx, 1.6); ctx.fillStyle = PEAU; ctx.beginPath(); ctx.arc(10, -19, 6, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.fillStyle = Y; ctx.beginPath(); ctx.arc(10, -19, 6.2, Math.PI * 0.85, Math.PI * 1.85); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = C; ctx.beginPath(); ctx.arc(5, -25, 2.6, 0, 6.3); ctx.fill(); ctx.stroke();
+          rond(ctx, -8, -11, 4.4, N);
+        } else {
+          for (const dx of [-9, 7]) { ctx.strokeStyle = N; ctx.lineWidth = 4.4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(dx - 14, 1.4); ctx.lineTo(dx + 18, 1.4); ctx.stroke(); ctx.strokeStyle = O; ctx.lineWidth = 2; ctx.stroke(); }
+          membre(ctx, [[-2, -36], [-8, -18], [-8, -2]], 6.4, "#8E7AD0"); membre(ctx, [[-2, -36], [6, -18], [8, -2]], 6.4, V); membre(ctx, [[-2, -36], [-1, -60]], 12, V);
+          ctx.save(); ctx.translate(-recul * 2, 0); ctx.strokeStyle = N; ctx.lineWidth = 5.6; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-6, -57); ctx.lineTo(40, -60); ctx.stroke(); ctx.strokeStyle = BOIS; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-6, -57); ctx.lineTo(16, -58.4); ctx.stroke(); ctx.strokeStyle = "#8C8A9E"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(16, -58.4); ctx.lineTo(40, -60); ctx.stroke(); ctx.restore();
+          membre(ctx, [[-1, -58], [8, -50], [18, -57]], 4.6, V);
+          trait(ctx, 1.6); ctx.fillStyle = PEAU; ctx.beginPath(); ctx.arc(2, -68, 6, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.fillStyle = Y; ctx.beginPath(); ctx.arc(2, -68, 6.2, Math.PI * 0.95, Math.PI * 1.95); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = C; ctx.beginPath(); ctx.arc(-3, -75, 2.6, 0, 6.3); ctx.fill(); ctx.stroke();
+          rond(ctx, -2, -47, 4.4, N);
+        }
+        ctx.restore();
+      }
+      /* Le décor de la piste. */
+      const PANNEAUX = [[38, "LOT 2026", V, C], [92, "AU MG PRÈS", Y, N], [196, "BIEN DOSÉ", O, C], [262, "SCELLÉ !", R, C], [352, "LIBÉRÉ", G, C], [446, "PHARMACOGAMES", N, Y]];
+      const PUBLIC = (() => { const h = suite(9), T = [O, G, B, P, Y, R, V, C]; return [0, 1, 2, 3].map(() => [0, 1, 2, 3, 4, 5].map(j => ({ dx: -3 + j * 1.2 + (h() - 0.5) * 0.4, c: T[Math.floor(h() * 8)], ph: h() * 6.3, ch: h() < 0.6 }))); })();
+      const spectateurs = (wx, n, fete) => { for (const q of PUBLIC[n]) { const X = ex(wx + q.dx), Yp = ey(wx + q.dx) - 12, saute = calme ? 0 : Math.abs(Math.sin(tv * (fete ? 9 : 5) + q.ph)) * (fete ? 5 : 2.4);
+        membre(ctx, [[X, Yp - 2], [X, Yp - 15 - saute]], 8, q.c); membre(ctx, [[X - 3, Yp - 13 - saute], [X - 8, Yp - 24 - saute]], 2.6, q.c); membre(ctx, [[X + 3, Yp - 13 - saute], [X + 8, Yp - 24 - saute]], 2.6, q.c);
+        trait(ctx, 1.5); ctx.fillStyle = PEAU; ctx.beginPath(); ctx.arc(X, Yp - 23 - saute, 5, 0, 6.3); ctx.fill(); ctx.stroke(); if (q.ch) { ctx.fillStyle = B; ctx.beginPath(); ctx.arc(X, Yp - 23 - saute, 5, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); } } };
+      // Une arche gonflable au logo de l'unité : départ, arrivée.
+      const arche = (wx, mot, coul) => {
+        const X = ex(wx), Yp = ey(wx), l = 1.7 * S;
+        ctx.strokeStyle = N; ctx.lineWidth = 17; ctx.lineCap = "butt"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(X - l, Yp - 6); ctx.lineTo(X - l, Yp - 118); ctx.quadraticCurveTo(X - l, Yp - 146, X - l + 28, Yp - 146); ctx.lineTo(X + l - 28, Yp - 146); ctx.quadraticCurveTo(X + l, Yp - 146, X + l, Yp - 118); ctx.lineTo(X + l, Yp - 6); ctx.stroke();
+        ctx.strokeStyle = coul; ctx.lineWidth = 13; ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.3)"; ctx.lineWidth = 3; ctx.setLineDash([10, 14]); ctx.stroke(); ctx.setLineDash([]);
+        texte(ctx, mot, X, Yp - 145.5, 11, coul === Y ? N : C); rond(ctx, X - l + 0, Yp - 80, 9, N); rond(ctx, X + l, Yp - 80, 9, N);
+      };
+      const chapeau = (x, y, l) => { ctx.fillStyle = "#FFFFFF"; ctx.strokeStyle = "rgba(122,99,201,.45)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y + 1); const n = Math.max(3, Math.round(l / 16)); for (let i = 0; i < n; i++) ctx.quadraticCurveTo(x + (i + 0.5) * l / n, y - 5.5 - (i % 2) * 2, x + (i + 1) * l / n, y + 1); ctx.lineTo(x + l, y + 3.5); ctx.quadraticCurveTo(x + l * 0.5, y + 5.5, x, y + 3.5); ctx.closePath(); ctx.fill(); ctx.stroke(); };
+      // Un texte de panneau : la plus grande taille qui tient dans la largeur donnée (mesurée une fois par texte).
+      const TAILLES = new Map();
+      const ajuste = (t, px, large) => { const k = t + "|" + px + "|" + large; let v = TAILLES.get(k); if (!v) { v = px; for (; v > 7; v -= 0.5) { ctx.font = "800 " + v + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; if (ctx.measureText(t).width <= large) break; } if (document.fonts && document.fonts.status === "loaded") TAILLES.set(k, v); } return v; };
+      // Le fond d'écriture d'un panneau : un cartouche crème à texte marine sur les panneaux de couleur, le jaune sur marine sinon.
+      const cartouche = (x, y, l, h, fond) => { if (fond === N) return Y; ctx.fillStyle = C; ctx.strokeStyle = "rgba(38,7,109,.35)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(x, y, l, h, 4); ctx.fill(); ctx.stroke(); return N; };
+      const enseigne = (wx, t1, t2, fond) => {
+        const X = ex(wx), Yp = ey(wx) - 10, L = 84;
+        ctx.fillStyle = "rgba(38,7,109,.12)"; ctx.beginPath(); ctx.ellipse(X + 6, Yp + 3, L + 4, 4, 0, 0, 6.3); ctx.fill();
+        for (const dx of [-L + 8, L - 8]) { ctx.strokeStyle = N; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(X + dx, Yp + 2); ctx.lineTo(X + dx, Yp - 122); ctx.stroke(); ctx.strokeStyle = BOIS; ctx.lineWidth = 2.6; ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.4)"; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(X + dx - 0.8, Yp); ctx.lineTo(X + dx - 0.8, Yp - 120); ctx.stroke(); }
+        ctx.fillStyle = NUIT; ctx.beginPath(); ctx.roundRect(X - L + 3.5, Yp - 124.5, L * 2, 44, 6); ctx.fill();
+        trait(ctx, 2.2); ctx.fillStyle = fond; ctx.beginPath(); ctx.roundRect(X - L, Yp - 128, L * 2, 44, 6); ctx.fill(); ctx.stroke();
+        const coul = cartouche(X - L + 32, Yp - 122, L * 2 - 37, 34, fond), lt = L * 2 - 47, xt = X - L + 32 + (L * 2 - 37) / 2;
+        rond(ctx, X - L + 17, Yp - 105, 11.5, fond === N ? Y : C); texte(ctx, t1, xt, Yp - 111, ajuste(t1, 13, lt), coul); texte(ctx, t2, xt, Yp - 96, ajuste(t2, 9.5, lt), coul);
+        chapeau(X - L + 3, Yp - 130, L * 2 - 6);
+      };
+      // La montgolfière de l'unité, peinte une fois : enveloppe à fuseaux, ombre de volume, jupe, suspentes, nacelle d'osier, le logo sur le ventre.
+      let BALLON = null;
+      const ballon = () => {
+        if (BALLON || !logoPret()) return BALLON; const K = 4, c = document.createElement("canvas"); c.width = 72 * K; c.height = 108 * K; const g = c.getContext("2d"); g.scale(K, K); g.translate(36, 36);
+        const ray = y => y <= -6 ? 27 * Math.sqrt(Math.max(0, 1 - ((y + 6) / 26) * ((y + 6) / 26))) : 6.5 + 20.5 * Math.pow(Math.cos((y + 6) / 34 * Math.PI / 2), 1.2);
+        const ys = []; for (let y = -32; y <= 28.01; y += 1.5) ys.push(y);
+        const bord = k => { g.beginPath(); ys.forEach((y, n) => { const x = k * ray(y); n ? g.lineTo(x, y) : g.moveTo(x, y); }); };
+        const coupe = (a, b) => { g.beginPath(); ys.forEach((y, n) => { const x = Math.sin(a) * ray(y); n ? g.lineTo(x, y) : g.moveTo(x, y); }); for (let n = ys.length - 1; n >= 0; n--) g.lineTo(Math.sin(b) * ray(ys[n]), ys[n]); g.closePath(); };
+        const F = [V, C, O, C, V, C, O, C, V], nf = F.length;
+        for (let i = 0; i < nf; i++) { const a = -Math.PI / 2 + i * Math.PI / nf, b = a + Math.PI / nf; coupe(a, b); g.fillStyle = F[i]; g.fill(); }
+        // La ceinture, puis les coutures entre fuseaux.
+        g.save(); coupe(-Math.PI / 2, Math.PI / 2); g.clip(); g.fillStyle = N; g.beginPath(); g.ellipse(0, 12.5, 30, 3.2, 0, 0, 6.3); g.fill(); g.fillStyle = Y; g.beginPath(); g.ellipse(0, 12, 30, 1.6, 0, 0, 6.3); g.fill();
+        g.strokeStyle = "rgba(38,7,109,.5)"; g.lineWidth = 0.5; for (let i = 1; i < nf; i++) bord(Math.sin(-Math.PI / 2 + i * Math.PI / nf)), g.stroke();
+        // Le volume : la lumière vient d'en haut à gauche, le flanc droit et le dessous sont à l'ombre.
+        let d = g.createRadialGradient(-10, -18, 2, -4, -6, 36); d.addColorStop(0, "rgba(255,255,255,.5)"); d.addColorStop(0.35, "rgba(255,255,255,.08)"); d.addColorStop(0.7, "rgba(13,2,40,.1)"); d.addColorStop(1, "rgba(13,2,40,.42)"); g.fillStyle = d; g.fillRect(-30, -34, 60, 64);
+        d = g.createLinearGradient(0, 4, 0, 28); d.addColorStop(0, "rgba(13,2,40,0)"); d.addColorStop(1, "rgba(13,2,40,.3)"); g.fillStyle = d; g.fillRect(-30, 4, 60, 26); g.restore();
+        coupe(-Math.PI / 2, Math.PI / 2); g.strokeStyle = N; g.lineWidth = 1.5; g.lineJoin = "round"; g.stroke();
+        // Le logo, la jupe, les suspentes, le brûleur et la nacelle.
+        rond(g, 0, -9, 11.5, N);
+        g.fillStyle = "#3A1A8C"; g.strokeStyle = N; g.lineWidth = 1.1; g.beginPath(); g.moveTo(-6.5, 28); g.lineTo(6.5, 28); g.lineTo(5, 33); g.lineTo(-5, 33); g.closePath(); g.fill(); g.stroke();
+        g.strokeStyle = N; g.lineWidth = 0.6; for (const [a, b] of [[-5, -6], [-1.8, -2.2], [1.8, 2.2], [5, 6]]) { g.beginPath(); g.moveTo(a, 33); g.lineTo(b, 46); g.stroke(); }
+        g.fillStyle = "#8C8A9E"; g.lineWidth = 0.8; g.beginPath(); g.roundRect(-2.4, 38.5, 4.8, 3, 1); g.fill(); g.stroke();
+        d = g.createLinearGradient(-7, 0, 7, 0); d.addColorStop(0, "#C89355"); d.addColorStop(0.5, "#A8713A"); d.addColorStop(1, "#7A4E24"); g.fillStyle = d; g.lineWidth = 1.2; g.beginPath(); g.roundRect(-6.5, 46, 13, 10.5, [1, 1, 3, 3]); g.fill(); g.stroke();
+        g.strokeStyle = "rgba(38,7,109,.35)"; g.lineWidth = 0.5; for (let y = 49.5; y < 56; y += 2.2) { g.beginPath(); g.moveTo(-6, y); g.lineTo(6, y); g.stroke(); } for (let x = -4; x <= 4; x += 2.7) { g.beginPath(); g.moveTo(x, 47.5); g.lineTo(x, 56); g.stroke(); }
+        g.fillStyle = "#5E3A18"; g.strokeStyle = N; g.lineWidth = 0.9; g.beginPath(); g.roundRect(-7.3, 45, 14.6, 2.6, 1.2); g.fill(); g.stroke();
+        return BALLON = c;
+      };
+      function decor() {
+        ctx.drawImage(CIEL, 0, HAUT, W, HF);
+        // La montgolfière de l'unité, tout là-haut ; la flamme du brûleur souffle par bouffées.
+        { const bx = 250 - ((dv * 0.35) % 480) + 120, by = HAUT + 64 + (calme ? 0 : Math.sin(tv * 0.7) * 3), b = ballon();
+          if (b) { ctx.save(); ctx.translate(bx, by); if (!calme) ctx.rotate(Math.sin(tv * 0.5) * 0.03); ctx.drawImage(b, -36, -36, 72, 108);
+            const f = calme ? 0.6 : Math.max(0, Math.sin(tv * 1.3)) * (0.7 + 0.3 * Math.sin(tv * 23)); if (f > 0.05) { ctx.fillStyle = O; ctx.beginPath(); ctx.moveTo(-2.2, 38.5); ctx.quadraticCurveTo(-3, 34, 0, 38.5 - 9 * f); ctx.quadraticCurveTo(3, 34, 2.2, 38.5); ctx.closePath(); ctx.fill(); ctx.fillStyle = Y; ctx.beginPath(); ctx.moveTo(-1.1, 38.5); ctx.quadraticCurveTo(-1.4, 36, 0, 38.5 - 5 * f); ctx.quadraticCurveTo(1.4, 36, 1.1, 38.5); ctx.closePath(); ctx.fill(); }
+            ctx.restore(); } }
+        const haut = anneau() ? 0 : altBi(xv);
+        for (const p of PLANS) { const d = ((dv * S * p.k) % LF + LF) % LF, yy = HAUT + Math.min(16, Math.max(-6, haut * p.k * 10)); ctx.drawImage(p.c, -d, yy, LF, HF); if (d > LF - W) ctx.drawImage(p.c, LF - d, yy, LF, HF); }
+        // Le talus de neige derrière la piste.
+        const pts = []; for (let wx = s.x - 3.4; wx <= s.x + 6.2; wx += 0.2) pts.push([ex(wx), ey(wx)]);
+        ctx.fillStyle = teinte("talus", 0, YR - 70, 0, BAS, 0, "#FFFFFF", 1, "#E4DCF5"); ctx.beginPath(); ctx.moveTo(pts[0][0], BAS); for (const p of pts) ctx.lineTo(p[0], p[1] - 12); ctx.lineTo(pts[pts.length - 1][0], BAS); ctx.closePath(); ctx.fill();
+        if (anneau()) {
+          // L'anneau de pénalité : barrières rouges et blanches, banderole, compteur de tours.
+          const d0 = dv;
+          for (let i = Math.ceil((d0 - 3.6) / 1.5); i * 1.5 <= d0 + 6.4; i++) { const X = XR + (i * 1.5 - d0) * S, Yp = YR - 12; ctx.strokeStyle = N; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(X, Yp + 2); ctx.lineTo(X, Yp - 22); ctx.stroke(); ctx.fillStyle = i % 2 ? R : C; trait(ctx, 1.2); ctx.beginPath(); ctx.rect(X, Yp - 21, 1.5 * S, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = i % 2 ? C : R; ctx.beginPath(); ctx.rect(X, Yp - 12, 1.5 * S, 5); ctx.fill(); ctx.stroke(); }
+        } else {
+          // Les fanions de piste tous les six mètres, les panneaux des partenaires, les sommets, les stands, les arches.
+          for (let i = Math.ceil((s.x - 3.6) / 6); i * 6 <= s.x + 6.4; i++) { const wx = i * 6, X = ex(wx), Yp = ey(wx) - 12; ctx.strokeStyle = N; ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(X, Yp + 2); ctx.lineTo(X, Yp - 24); ctx.stroke(); const bat = calme ? 0 : Math.sin(tv * 6 + i) * 2; ctx.fillStyle = i % 2 ? B : R; trait(ctx, 1.1); ctx.beginPath(); ctx.moveTo(X, Yp - 24); ctx.lineTo(X + 13, Yp - 20 + bat); ctx.lineTo(X, Yp - 15); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+          for (const [wx, t, fond] of PANNEAUX) { if (wx < s.x - 6 || wx > s.x + 8) continue; const X = ex(wx), Yp = ey(wx) - 11, l = t.length > 10 ? 148 : 116;
+            // Un panneau de bord de piste : deux pieds, l'épaisseur du caisson, le cartouche d'écriture, la neige posée dessus, l'ombre au sol.
+            ctx.fillStyle = "rgba(38,7,109,.13)"; ctx.beginPath(); ctx.ellipse(X + 5, Yp + 3, l / 2 + 4, 3.6, 0, 0, 6.3); ctx.fill();
+            for (const dx of [-l / 2 + 10, l / 2 - 10]) { ctx.strokeStyle = N; ctx.lineWidth = 4.4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(X + dx, Yp + 2); ctx.lineTo(X + dx, Yp - 8); ctx.stroke(); ctx.strokeStyle = "#8C8A9E"; ctx.lineWidth = 2; ctx.stroke(); }
+            ctx.fillStyle = NUIT; ctx.beginPath(); ctx.roundRect(X - l / 2 + 3.5, Yp - 40.5, l, 34, 5); ctx.fill();
+            trait(ctx, 2); ctx.fillStyle = fond; ctx.beginPath(); ctx.roundRect(X - l / 2, Yp - 44, l, 34, 5); ctx.fill(); ctx.stroke();
+            const coul = cartouche(X - l / 2 + 30, Yp - 38.5, l - 35, 24, fond), lt = l - 45;
+            rond(ctx, X - l / 2 + 16, Yp - 26.5, 11, fond === N ? Y : C); texte(ctx, t, X - l / 2 + 30 + (l - 35) / 2, Yp - 26, ajuste(t, 14, lt), coul); chapeau(X - l / 2 + 2, Yp - 46, l - 4); }
+          BI_SOMMETS.forEach((c, n) => { if (c.x < s.x - 5 || c.x > s.x + 8) return; spectateurs(c.x - 0.5, n, tv - joie < 1.2);
+            grandFlacon(ctx, ex(c.x + 1.9), ey(c.x + 1.9) - 10, 58, [O, B, P, G][n], (g, x, y, r) => rond(g, x, y, r * 1.05, N));
+            enseigne(c.x, c.nom, "Sommet · " + (n < 1 ? "1re" : n < 2 ? "2e" : "3e") + " boucle", N, Y); });
+          BI_STANDS.forEach((wx, k) => { if (wx < s.x - 8 || wx > s.x + 9) return;
+            spectateurs(wx - 3.4, 2 + k, false);
+            enseigne(wx - 0.6, "Pas de tir · " + (k ? "debout" : "couché"), "5 bouchons à sceller", k ? O : G, C);
+            // Au fond, la rampe de cibles : cinq bouchons noirs sur leur plaque.
+            const X = ex(wx + 4.2), Yp = ey(wx + 4.2) - 12; trait(ctx, 1.8); ctx.fillStyle = "#3B2412"; ctx.fillRect(X - 30, Yp - 6, 4, 8); ctx.fillRect(X + 26, Yp - 6, 4, 8); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(X - 36, Yp - 22, 72, 17, 3); ctx.fill(); ctx.stroke();
+            const res = s.seancesFaites.find(q => q.k === k) ? s.journal.filter(e => e.type === "tir" && e.k === k) : s.st && s.st.k === k ? s.st.res : [];
+            for (let i = 0; i < 5; i++) { const r = res[i]; ctx.fillStyle = r && r.ok ? "#FFFFFF" : NUIT; ctx.strokeStyle = r && !r.ok ? R : N; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(X - 26 + i * 13, Yp - 13.5, k ? 4.6 : 3.4, 0, 6.3); ctx.fill(); ctx.stroke(); }
+            // Le tapis du tireur.
+            const Xt = ex(wx), Yt = ey(wx); ctx.fillStyle = G; trait(ctx, 1.6); ctx.beginPath(); ctx.roundRect(Xt - 40, Yt - 1, 84, 5, 2); ctx.fill(); ctx.stroke(); });
+          if (s.x < 9) arche(1.2, "DÉPART", V);
+          if (s.x > BI_LONG - 11) { spectateurs(BI_LONG - 2.6, 3, true); arche(BI_LONG, "ARRIVÉE", Y); }
+        }
+        // La piste damée : la neige, ses stries, sa lisière dans l'ombre.
+        ctx.fillStyle = teinte("piste", 0, YR - 30, 0, BAS, 0, "#FFFFFF", 0.5, "#F1ECFB", 1, "#DDD3F2"); ctx.beginPath(); ctx.moveTo(pts[0][0], BAS); for (const p of pts) ctx.lineTo(p[0], p[1] - 3); ctx.lineTo(pts[pts.length - 1][0], BAS); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "rgba(122,99,201,.5)"; ctx.lineWidth = 1.2; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1] - 3) : ctx.moveTo(p[0], p[1] - 3)); ctx.stroke();
+        ctx.strokeStyle = "rgba(122,99,201,.22)"; ctx.lineWidth = 1; ctx.beginPath(); const ref = anneau() ? dv : xv; for (let i = Math.ceil((ref - 3.4) * 2); i / 2 <= ref + 6.2; i++) { const wx = anneau() ? s.x : i / 2, X = XR + (i / 2 - ref) * S, Yj = anneau() ? YR : ey(wx); ctx.moveTo(X, Yj + 3); ctx.lineTo(X - 7, Yj + 16); } ctx.stroke();
+        if (!anneau() && s.x > BI_LONG - 11) { const X = ex(BI_LONG), Yl = ey(BI_LONG); for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? N : C; ctx.beginPath(); ctx.moveTo(X - i * 1.6, Yl - 2 + i * 4); ctx.lineTo(X + 5 - i * 1.6, Yl - 2 + i * 4); ctx.lineTo(X + 3.4 - i * 1.6, Yl + 2 + i * 4); ctx.lineTo(X - 1.6 - i * 1.6, Yl + 2 + i * 4); ctx.closePath(); ctx.fill(); } }
+      }
+      /* Le profil du parcours, en tête : les trois boucles, les deux pas de tir, l'arrivée, et où l'on en est. */
+      function profil() {
+        const Y0 = 39, Y1 = HAUT, px = wx => 12 + wx * 336 / BI_LONG;
+        ctx.fillStyle = NUIT; ctx.fillRect(0, Y0, W, Y1 - Y0);
+        let lo = 1e9, hi = -1e9; for (let x = 0; x <= BI_LONG; x += 4) { const a = altBi(x); lo = Math.min(lo, a); hi = Math.max(hi, a); }
+        const k = 24 / (hi - lo + 0.5), py = a => Y1 - 9 - (a - lo) * k;
+        for (let x = 0; x < BI_LONG; x += 4) { const p = penteBi(x + 2), fait = x + 4 <= s.x; ctx.fillStyle = fait ? "#4A3D7A" : p > 0.085 ? R : p > 0.03 ? O : p < -0.03 ? B : G; ctx.beginPath(); ctx.moveTo(px(x), Y1 - 3); ctx.lineTo(px(x), py(altBi(x))); ctx.lineTo(px(x + 4) + 0.5, py(altBi(x + 4))); ctx.lineTo(px(x + 4) + 0.5, Y1 - 3); ctx.closePath(); ctx.fill(); }
+        BI_STANDS.forEach((wx, i) => { const X = px(wx), Yc = py(altBi(wx)); ctx.strokeStyle = C; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(X, Yc); ctx.lineTo(X, Yc - 13); ctx.stroke(); ctx.fillStyle = s.etape > i * 2 + 1 ? "rgba(255,251,242,.5)" : C; ctx.beginPath(); ctx.arc(X, Yc - 16, 5, 0, 6.3); ctx.fill(); ctx.fillStyle = NUIT; ctx.beginPath(); ctx.arc(X, Yc - 16, 2.4, 0, 6.3); ctx.fill(); });
+        { const X = px(BI_LONG), Yc = py(altBi(BI_LONG)); ctx.strokeStyle = C; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(X, Yc); ctx.lineTo(X, Yc - 16); ctx.stroke(); for (let i = 0; i < 4; i++) { ctx.fillStyle = (i + (i >> 1)) % 2 ? N : Y; ctx.fillRect(X - 9 + (i % 2) * 4.5, Yc - 16 + (i >> 1) * 4, 4.5, 4); } }
+        const X = px(s.x), Ys = py(altBi(s.x)); rond(ctx, X, Ys - 5, 5, C);
+        const tete = s.phase === "fiche" ? "3 boucles · 2 tirs · " + BI_LONG + " m" : s.pen > 0 ? "Anneau de pénalité : encore " + Math.ceil(s.pen) + " m" : s.etape < 4 ? "Boucle " + ((s.etape >> 1) + 1) + "/3 · tir " + (s.etape < 2 ? "couché" : "debout") + " dans " + Math.max(0, Math.round(BI_STANDS[s.etape >> 1] - s.x)) + " m" : "Boucle 3/3 · arrivée dans " + Math.max(0, Math.round(BI_LONG - s.x)) + " m";
+        texte(ctx, s.phase === "tir" || s.phase === "pose" ? "Pas de tir · " + (s.etape === 1 ? "couché" : "debout") : tete, 10, Y0 + 9, 9.6, C, "left");
+      }
+      /* Les instruments de course : le pouls, la vitesse, le combo. */
+      function cardio(x, y, l) {
+        const p = s.pouls, zone = p >= RBI.rouge ? R : p >= RBI.dur ? O : p >= RBI.calme ? Y : "#5FE0A8", bat = calme ? 1 : 1 + 0.22 * Math.exp(-((tv * p / 60) % 1) / 0.18);
+        ctx.fillStyle = "rgba(13,2,40,.62)"; ctx.beginPath(); ctx.roundRect(x, y, l, 50, 12); ctx.fill();
+        if (s.rouge && !calme && Math.floor(tv * 5) % 2 === 0) { ctx.strokeStyle = R; ctx.lineWidth = 2; ctx.stroke(); }
+        ctx.save(); ctx.translate(x + 20, y + 19); ctx.scale(bat, bat); ctx.fillStyle = zone; ctx.beginPath(); ctx.moveTo(0, 8); ctx.bezierCurveTo(-13, -1, -8, -11, 0, -4); ctx.bezierCurveTo(8, -11, 13, -1, 0, 8); ctx.fill(); ctx.restore();
+        texte(ctx, String(Math.round(p)), x + 36, y + 17, 17, C, "left"); texte(ctx, "puls./min", x + 37, y + 30, 6.6, "rgba(255,251,242,.7)", "left");
+        const gx = x + 10, gl = l - 20, gy = y + 39, u = q => borne((q - 90) / (RBI.max - 90), 0, 1);
+        for (const [a, b, c] of [[90, RBI.calme, "#5FE0A8"], [RBI.calme, RBI.dur, Y], [RBI.dur, RBI.rouge, O], [RBI.rouge, RBI.max, R]]) { ctx.fillStyle = c; ctx.fillRect(gx + gl * u(a), gy, gl * (u(b) - u(a)) - 0.8, 4.4); }
+        ctx.fillStyle = C; trait(ctx, 1.2); ctx.beginPath(); ctx.moveTo(gx + gl * u(p), gy + 6.5); ctx.lineTo(gx + gl * u(p) - 4, gy - 3); ctx.lineTo(gx + gl * u(p) + 4, gy - 3); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      function instruments() {
+        cardio(6, 102, 132);
+        texte(ctx, kmh(s.v) + " km/h", 132, 118, 12.5, C, "right"); texte(ctx, s.rouge ? "dans le rouge" : s.schuss ? "en boule" : s.pouls >= RBI.dur ? "ça chauffe" : "", 132, 131, 7, s.rouge ? "#FFB59E" : s.schuss ? B : Y, "right");
+        if (s.combo > 0) { const kC = calme ? 1 : 1 + Math.max(0, 0.22 - (tv - comboT)) * 1.6;
+          ctx.save(); ctx.translate(72, 172); ctx.scale(kC, kC); ctx.fillStyle = O; trait(ctx, 2); ctx.beginPath(); ctx.roundRect(-58, -13, 116, 26, 13); ctx.fill(); ctx.strokeStyle = C; ctx.stroke();
+          texte(ctx, "COMBO ×" + s.combo, 0, -2, 12.5, C); ctx.fillStyle = "rgba(38,7,109,.35)"; ctx.beginPath(); ctx.roundRect(-44, 7, 88, 2.8, 1.4); ctx.fill(); ctx.fillStyle = s.comboT < 3 ? Y : C; ctx.beginPath(); ctx.roundRect(-44, 7, Math.max(1.5, 88 * s.comboT / RBI.comboDelai), 2.8, 1.4); ctx.fill(); ctx.restore(); }
+        if (gesteA && tv - gesteA.n < 1.4 && !clos) pastille(gesteA.t, s.phase === "tir" ? 180 : 86, s.phase === "tir" ? 362 : 198, 9.4, gesteA.ok ? "rgba(255,251,242,.96)" : "rgba(13,2,40,.85)", gesteA.ok ? N : "#FFB59E", calme ? 1 : 1 + Math.max(0, 0.14 - (tv - gesteA.n)) * 1.5);
+      }
+      /* Le bandeau : le chrono de course, les dix bouchons, la barrière horaire. */
+      function entete() {
+        const reste = duree - s.t;
+        ctx.fillStyle = N; ctx.fillRect(0, 0, W, 34);
+        texte(ctx, "CHRONO", 10, 9, 6.6, "rgba(255,251,242,.7)", "left"); texte(ctx, temps(s.arrivee ? s.tA : s.t), 10, 22.5, 16, Y, "left");
+        for (let k = 0; k < 2; k++) for (let i = 0; i < 5; i++) { const f = s.seancesFaites.find(q => q.k === k), L = f ? s.journal.filter(e => e.type === "tir" && e.k === k) : s.st && s.st.k === k && s.phase !== "course" ? s.st.res : [], r = L[i], x = 112 + k * 62 + i * 10.5; ctx.fillStyle = r ? (r.ok ? C : R) : f ? R : "rgba(255,251,242,.22)"; ctx.beginPath(); ctx.arc(x, 20, 3.8, 0, 6.3); ctx.fill(); if (r && r.ok) { ctx.fillStyle = Y; ctx.beginPath(); ctx.arc(x, 20, 1.6, 0, 6.3); ctx.fill(); } }
+        texte(ctx, "COUCHÉ", 133, 8, 6, "rgba(255,251,242,.6)"); texte(ctx, "DEBOUT", 195, 8, 6, "rgba(255,251,242,.6)");
+        texte(ctx, "BARRIÈRE", W - 10, 9, 6.6, "rgba(255,251,242,.7)", "right"); texte(ctx, Math.max(0, Math.ceil(reste)) + " s", W - 10, 22.5, 14, reste <= 15 ? O : C, "right");
+        ctx.fillStyle = "rgba(255,251,242,.25)"; ctx.fillRect(0, 34, W, 5); ctx.fillStyle = reste <= 15 ? O : Y; ctx.fillRect(0, 34, W * Math.max(0, reste / duree), 5);
+      }
+      /* Le pupitre de course : la consigne, et la barre du rythme (le curseur repart à chaque poussée, on pousse dans le vert). */
+      function pupitreCourse() {
+        ctx.fillStyle = N; ctx.fillRect(0, BAS, W, BI_H - BAS); ctx.fillStyle = Y; ctx.fillRect(0, BAS, W, 2.5);
+        const T = cycleBi(s), u = s.c / T, p = s.pen > 0 ? 0 : penteBi(s.x), M = 1.7, x0 = 30, L = 300, yb = BAS + 44, X = q => x0 + L * Math.min(1, q / M);
+        let t, coul = C;
+        if (clos) { t = s.arrivee ? "Ligne franchie : chrono arrêté" : "Barrière horaire : course arrêtée"; coul = Y; }
+        else if (s.phase === "fiche") t = "Le chrono partira à votre premier appui";
+        else if (s.phase === "pose") { t = "Au pas de tir : on se met en position…"; coul = Y; }
+        else if (s.phase === "releve") { const m = s.pen / RBI.anneau; t = m > 0 ? Math.round(m) + (m > 1.5 ? " anneaux" : " anneau") + " de pénalité à skier" : "Sans faute : on repart !"; coul = m > 0 ? "#FFB59E" : "#8FF0C4"; }
+        else if (s.chasse) { t = "Chasse-neige : le pas de tir est là"; coul = Y; }
+        else if (s.rouge) { t = "Dans le rouge : espacez vos poussées"; coul = "#FFB59E"; }
+        else if (s.schuss && p < -0.03) { t = "En boule : la pente travaille, le pouls retombe"; coul = "#8FF0C4"; }
+        else if (p < -0.05 && s.v > 5) { t = "Vraie descente : ne touchez plus, laissez glisser"; coul = "#8FF0C4"; }
+        else if (s.etape < 4 && s.pen <= 0 && BI_STANDS[s.etape >> 1] - s.x < 28) { t = s.pouls > RBI.calme ? "Le pas de tir approche : levez le pied, calmez le pouls" : "Pouls calme : parfait pour tirer"; coul = s.pouls > RBI.calme ? Y : "#8FF0C4"; }
+        else if (s.pen > 0) { t = "Anneau de pénalité : poussez en rythme"; coul = "#FFB59E"; }
+        else if (u >= M && s.v < 1) t = tactile ? "Touchez pour pousser sur vos skis" : "Espace ou clic pour pousser sur vos skis";
+        else if (s.poussees < 4) t = tactile ? "Touchez quand le curseur est dans le vert" : "Espace ou clic quand le curseur est dans le vert";
+        else if (p > 0.05) { t = "Ça grimpe : le bon rythme se resserre"; coul = Y; }
+        else if (s.serie >= 3) { t = "Glisse parfaite ×" + s.serie + " : gardez ce rythme"; coul = "#8FF0C4"; }
+        else t = "Poussez à chaque passage dans le vert";
+        texte(ctx, t, 180, BAS + 17, 11.2, coul);
+        // La barre : trop tôt (orangé), la fenêtre parfaite (vert), la glisse qui meurt (bleu).
+        ctx.fillStyle = "rgba(255,251,242,.1)"; ctx.beginPath(); ctx.roundRect(x0 - 4, yb - 13, L + 8, 26, 13); ctx.fill();
+        ctx.save(); ctx.beginPath(); ctx.roundRect(x0, yb - 9, L, 18, 9); ctx.clip();
+        ctx.fillStyle = degrade(ctx, x0, 0, X(RBI.fen[0]), 0, 0, "rgba(216,64,43,.75)", 1, "rgba(236,119,57,.8)"); ctx.fillRect(x0, yb - 9, X(RBI.fen[0]) - x0, 18);
+        const vert = u >= RBI.fen[0] && u <= RBI.fen[1] && s.phase === "course" && !s.schuss; ctx.fillStyle = vert ? "#5FE0A8" : G; ctx.fillRect(X(RBI.fen[0]), yb - 9, X(RBI.fen[1]) - X(RBI.fen[0]), 18);
+        ctx.fillStyle = "rgba(143,199,232,.6)"; ctx.fillRect(X(RBI.fen[1]), yb - 9, x0 + L - X(RBI.fen[1]), 18); ctx.restore();
+        texte(ctx, "trop tôt", (x0 + X(RBI.fen[0])) / 2, yb + 0.5, 8, "rgba(255,251,242,.9)"); texte(ctx, "POUSSEZ", (X(RBI.fen[0]) + X(RBI.fen[1])) / 2, yb + 0.5, 8.6, vert ? N : C); texte(ctx, "trop tard", (X(RBI.fen[1]) + x0 + L) / 2, yb + 0.5, 8, "rgba(13,2,40,.75)");
+        if (s.phase === "course" || s.phase === "fiche") { const arret = s.phase === "course" && u >= M, xc = s.phase === "fiche" || arret ? X(RBI.fen[0] + 0.15) : X(u), kP = calme ? 1 : 1 + Math.max(0, 0.16 - (tv - pousseT)) * 2;
+          ctx.fillStyle = C; trait(ctx, 2.2); ctx.beginPath(); ctx.roundRect(xc - 3.5 * kP, yb - 15, 7 * kP, 30, 3.5); ctx.fill(); ctx.stroke(); }
+        if (pousseQ && tv - pousseT < 0.7 && s.phase === "course") { const q = pousseQ, m = q.parfaite ? "Parfait !" : q.u < RBI.fen[0] ? (q.q < 0.5 ? "Précipité" : "Un peu tôt") : "Tardif"; texte(ctx, m, borne(X(Math.min(q.u, M)), 50, 310), yb + 20, 8.6, q.parfaite ? "#8FF0C4" : q.u < RBI.fen[0] ? "#FFB59E" : B); }
+        texte(ctx, tactile ? "un toucher = une poussée · descente : on lâche tout" : "Espace ou clic = une poussée · descente : on lâche tout", 180, yb + 34, 8, "rgba(255,251,242,.55)");
+      }
+      /* Le pas de tir : la lunette (la plaque défile derrière la mire fixe), le compte à rebours, le pouls, le souffle, le vent. */
+      // Le stand vu du tireur, peint une fois : la forêt, la butte, la rampe des cinq couloirs au loin, les lignes qui fuient, le tapis.
+      let STAND = null;
+      const stand = () => {
+        if (STAND) return STAND; const [c, g] = calque(W, HF), h = suite(71);
+        g.drawImage(CIEL, 0, 0, W, HF); g.drawImage(PLANS[0].c, -140, -34, LF, HF); g.drawImage(PLANS[1].c, -200, -52, LF, HF);
+        // La butte de tir, son ombre, la rampe et ses cinq plaques.
+        g.fillStyle = degrade(g, 0, 150, 0, 190, 0, "#FFFFFF", 1, "#D9CEF2"); g.beginPath(); g.moveTo(0, 190); g.lineTo(0, 168); for (let x = 0; x <= W; x += 6) g.lineTo(x, 160 + 4 * Math.sin(x / 40) + 3 * Math.sin(x / 17 + 1)); g.lineTo(W, 190); g.closePath(); g.fill();
+        for (let i = 0; i < 9; i++) sapin(g, 18 + i * 41 + h() * 10, 164, 34 + h() * 14, "#2B5E6B", "rgba(255,255,255,.85)");
+        g.fillStyle = degrade(g, 0, 176, 0, HF, 0, "#FFFFFF", 0.5, "#F1ECFB", 1, "#D9CEF2"); g.fillRect(0, 178, W, HF - 178);
+        g.fillStyle = "rgba(38,7,109,.14)"; g.beginPath(); g.ellipse(180, 184, 150, 5, 0, 0, 6.3); g.fill();
+        g.fillStyle = "#3B2412"; for (const x of [44, 316]) g.fillRect(x - 2, 162, 4, 22); g.fillStyle = "#2A1A55"; g.beginPath(); g.roundRect(38, 160, 284, 15, 3); g.fill(); g.fillStyle = "#FFFFFF"; g.beginPath(); g.ellipse(180, 160, 142, 3, 0, Math.PI, 0); g.fill();
+        for (let i = 0; i < 5; i++) { const x = 68 + i * 56; g.fillStyle = C; g.beginPath(); g.roundRect(x - 22, 162.5, 44, 10, 1.5); g.fill(); g.fillStyle = NUIT; for (let j = 0; j < 5; j++) { g.beginPath(); g.arc(x - 16 + j * 8, 167.5, 2.4, 0, 6.3); g.fill(); } }
+        // Les couloirs, en perspective : cordes, fanions, numéros.
+        for (let i = 0; i <= 5; i++) { const x0 = 40 + i * 56, x1 = 180 + (i - 2.5) * 190; g.strokeStyle = "rgba(122,99,201,.4)"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x0, 186); g.lineTo(x1, HF); g.stroke();
+          for (let j = 1; j < 6; j++) { const u = j / 6, e = u * u, x = lerp(x0, x1, e), y = lerp(186, HF, e); g.fillStyle = (i + j) % 2 ? R : B; g.beginPath(); g.moveTo(x, y - 2 - 8 * e); g.lineTo(x + 3 + 8 * e, y + 1); g.lineTo(x, y + 2); g.closePath(); g.fill(); } }
+        // Le tapis du tireur, au premier plan, et la pénombre des bords : le regard va à la lunette.
+        g.fillStyle = degrade(g, 0, 262, 0, HF, 0, "#2F8A66", 1, "#1F5C49"); g.beginPath(); g.moveTo(118, 270); g.lineTo(242, 270); g.lineTo(300, HF); g.lineTo(60, HF); g.closePath(); g.fill(); g.strokeStyle = "rgba(255,255,255,.25)"; g.lineWidth = 1; for (let i = 1; i < 5; i++) { g.beginPath(); g.moveTo(118 + i * 24.8, 270); g.lineTo(60 + i * 48, HF); g.stroke(); }
+        const v = g.createRadialGradient(180, 150, 120, 180, 150, 300); v.addColorStop(0, "rgba(13,2,40,0)"); v.addColorStop(1, "rgba(13,2,40,.5)"); g.fillStyle = v; g.fillRect(0, 0, W, HF);
+        return (STAND = c);
+      };
+      // La rampe de cibles vue dans la lunette, peinte une fois par séance (8 points par unité de plaque) : la butte, les sapins, le
+      // portique de bois, le caisson d'acier coiffé de neige et ses cinq bouchons sertis.
+      const PLAQUES = {}, PK = 8, PL = 110, PH = 46;
+      const plaque = k => {
+        if (PLAQUES[k]) return PLAQUES[k]; const r = RBI.seances[k].r, c = document.createElement("canvas"); c.width = PL * 2 * PK; c.height = PH * 2 * PK; const g = c.getContext("2d"), h = suite(13 + k); g.scale(PK, PK); g.translate(PL, PH);
+        g.fillStyle = degrade(g, 0, -PH, 0, PH, 0, "#BCD6EE", 0.35, "#E6EEF8", 0.5, "#FFFFFF", 1, "#DCD2F3"); g.fillRect(-PL, -PH, PL * 2, PH * 2);
+        for (let i = -6; i <= 6; i++) sapin(g, i * 18 + h() * 6, -17 + h() * 3, 15 + h() * 7, "#2B5E6B", "rgba(255,255,255,.85)");
+        g.fillStyle = "#FFFFFF"; g.beginPath(); g.moveTo(-PL, -15); for (let x = -PL; x <= PL; x += 4) g.lineTo(x, -17 + 1.6 * Math.sin(x / 9)); g.lineTo(PL, PH); g.lineTo(-PL, PH); g.closePath(); g.fill();
+        g.fillStyle = "rgba(38,7,109,.12)"; g.beginPath(); g.ellipse(4, 31, 64, 3.4, 0, 0, 6.3); g.fill();
+        // Le portique de bois.
+        for (const x of [-68, 64]) { g.fillStyle = degrade(g, x, 0, x + 4, 0, 0, "#6B4A2E", 0.5, "#B5793C", 1, "#4A2F1A"); g.fillRect(x, -24, 4, 55); } g.fillStyle = degrade(g, 0, -27, 0, -22, 0, "#C48A4C", 1, "#6B4A2E"); g.fillRect(-72, -27, 144, 4.5);
+        // Le caisson d'acier, son biseau, sa plaque blanche, ses boulons.
+        g.fillStyle = "#0D0228"; g.beginPath(); g.roundRect(-55, -14, 112, 30, 3); g.fill();
+        g.fillStyle = degrade(g, 0, -15.5, 0, 14.5, 0, "#5B4A9C", 0.12, "#2A1A55", 1, "#170845"); g.beginPath(); g.roundRect(-56, -15.5, 112, 30, 3); g.fill();
+        g.fillStyle = degrade(g, 0, -12, 0, 11, 0, "#FFFFFF", 1, "#E9E1F6"); g.beginPath(); g.roundRect(-53, -12, 106, 23, 1.6); g.fill(); g.strokeStyle = "rgba(13,2,40,.35)"; g.lineWidth = 0.4; g.stroke();
+        g.fillStyle = "#C9CCDD"; for (const [x, y] of [[-54.3, -13.8], [54.3, -13.8], [-54.3, 12.8], [54.3, 12.8]]) { g.beginPath(); g.arc(x, y, 0.8, 0, 6.3); g.fill(); }
+        for (let i = 0; i < BI_CIBLES; i++) { const X = BI_X[i];
+          // Le logement dans l'ombre, la bague sertie, le bouchon bombé et son reflet.
+          g.fillStyle = "rgba(13,2,40,.28)"; g.beginPath(); g.arc(X + 0.7, 0.9, r + 1.5, 0, 6.3); g.fill();
+          const ba = g.createLinearGradient(X - r, -r, X + r, r); ba.addColorStop(0, "#F4F4FA"); ba.addColorStop(0.5, "#9A9CB0"); ba.addColorStop(1, "#E3E4EE"); g.fillStyle = ba; g.beginPath(); g.arc(X, 0, r + 1.3, 0, 6.3); g.fill();
+          g.strokeStyle = "rgba(13,2,40,.45)"; g.lineWidth = 0.18; g.beginPath(); for (let j = 0; j < 28; j++) { const a = j * 6.2832 / 28; g.moveTo(X + Math.cos(a) * (r + 0.25), Math.sin(a) * (r + 0.25)); g.lineTo(X + Math.cos(a) * (r + 1.2), Math.sin(a) * (r + 1.2)); } g.stroke();
+          const bo = g.createRadialGradient(X - r * 0.35, -r * 0.4, r * 0.05, X, 0, r); bo.addColorStop(0, "#5A506E"); bo.addColorStop(0.35, "#221A30"); bo.addColorStop(1, "#08040F"); g.fillStyle = bo; g.beginPath(); g.arc(X, 0, r, 0, 6.3); g.fill();
+          g.fillStyle = "rgba(255,255,255,.22)"; g.beginPath(); g.ellipse(X - r * 0.36, -r * 0.42, r * 0.3, r * 0.17, -0.6, 0, 6.3); g.fill();
+          g.fillStyle = N; g.beginPath(); g.roundRect(X - 2.6, 17.2, 5.2, 4.4, 1); g.fill(); g.font = "800 3.2px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = Y; g.fillText(String(i + 1), X, 19.6); }
+        // La neige posée sur le caisson et sur le portique.
+        g.fillStyle = "#FFFFFF"; g.strokeStyle = "rgba(122,99,201,.4)"; g.lineWidth = 0.25; for (const [x0, l, y] of [[-55, 110, -15.6], [-71, 142, -27.2]]) { g.beginPath(); g.moveTo(x0, y + 0.4); for (let j = 0; j < 9; j++) g.quadraticCurveTo(x0 + (j + 0.5) * l / 9, y - 2.4 - (j % 3) * 0.7, x0 + (j + 1) * l / 9, y + 0.4); g.lineTo(x0 + l, y + 1.2); g.lineTo(x0, y + 1.2); g.closePath(); g.fill(); g.stroke(); }
+        return (PLAQUES[k] = c);
+      };
+      let VERRE = null;
+      function vueTir() {
+        const q = s.st, cfg = RBI.seances[q.k], r = cfg.r;
+        ctx.drawImage(stand(), 0, HAUT, W, HF);
+        if (!calme) flocon(false);
+        // Le fanion du vent, sur son mât.
+        { const fx = 322, fy = 168, f = q.ventF / 3, bat = calme ? 0 : Math.sin(tv * 9) * 2; ctx.strokeStyle = N; ctx.lineWidth = 3.4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(fx, fy + 40); ctx.lineTo(fx, fy); ctx.stroke(); ctx.strokeStyle = "#C9CCDD"; ctx.lineWidth = 1.4; ctx.stroke(); ctx.fillStyle = O; trait(ctx, 1.4); ctx.beginPath(); ctx.moveTo(fx, fy); ctx.quadraticCurveTo(fx + f * 16, fy + 2 + bat * 0.5, fx + f * 32, fy + 5 + bat + (1 - Math.abs(f)) * 12); ctx.lineTo(fx, fy + 13); ctx.closePath(); ctx.fill(); ctx.stroke(); pastille("VENT", fx - 2, fy + 50, 6.6, "rgba(13,2,40,.6)", C); }
+        // La lunette : son ombre portée, puis ce qu'elle montre.
+        const rec = calme ? 0 : Math.max(0, 0.16 - (tv - coupT)) / 0.16, cy = LY - rec * 9;
+        ctx.fillStyle = "rgba(13,2,40,.28)"; ctx.beginPath(); ctx.arc(LX + 5, cy + 8, LR + 8, 0, 6.3); ctx.fill();
+        ctx.save(); ctx.beginPath(); ctx.arc(LX, cy, LR, 0, 6.3); ctx.clip();
+        ctx.drawImage(plaque(q.k), LX - (q.R.x + PL) * Z, cy - (q.R.y + PH) * Z, PL * 2 * Z, PH * 2 * Z);
+        ctx.save(); ctx.translate(LX - q.R.x * Z, cy - q.R.y * Z); ctx.scale(Z, Z);
+        for (let i = 0; i < BI_CIBLES; i++) {
+          const X = BI_X[i], c = q.res[i];
+          if (c && c.ok) { const a = calme || !c.t ? 1 : Math.min(1, (s.t - c.t) / 0.2); ctx.fillStyle = "rgba(13,2,40,.3)"; ctx.beginPath(); ctx.arc(X + 0.8, 1, r + 0.9, 0, 6.3); ctx.fill(); ctx.save(); ctx.translate(X, -(1 - a) * r); ctx.scale(1, Math.max(0.06, a)); rond(ctx, 0, 0, r + 0.7, Y); ctx.fillStyle = "rgba(255,255,255," + 0.5 * (1 - a) + ")"; ctx.beginPath(); ctx.arc(0, 0, r + 0.7, 0, 6.3); ctx.fill(); ctx.restore(); }
+          else if (c) { ctx.strokeStyle = R; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.arc(X, 0, r + 2, 0, 6.3); ctx.stroke(); if (!c.perdu) { const ix = X + c.dx, iy = c.dy; ctx.fillStyle = "rgba(13,2,40,.6)"; ctx.beginPath(); ctx.arc(ix, iy, 0.9, 0, 6.3); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.9)"; for (let j = 0; j < 7; j++) { ctx.beginPath(); ctx.arc(ix + Math.cos(j * 0.9) * 2, iy + Math.sin(j * 0.9) * 2, 0.55, 0, 6.3); ctx.fill(); } } }
+          else if (i === q.cible) { ctx.strokeStyle = Y; ctx.lineWidth = 0.5; ctx.setLineDash([1.6, 1.2]); ctx.lineDashOffset = calme ? 0 : -tv * 6; ctx.beginPath(); ctx.arc(X, 0, r + 2.6, 0, 6.3); ctx.stroke(); ctx.setLineDash([]); }
+        }
+        ctx.restore();
+        // Le bouchon de liège qui part, la neige qui passe devant l'objectif.
+        if (coupA && tv - coupT < 0.12 && !calme) { const u = (tv - coupT) / 0.12; ctx.fillStyle = LIEGE; trait(ctx, 1.2); ctx.beginPath(); ctx.roundRect(LX - 5 * (1 - u) - 1, lerp(cy + LR, cy, u) - 4 * (1 - u), 10 * (1 - u) + 2, 12 * (1 - u) + 2, 2); ctx.fill(); ctx.stroke(); }
+        if (!calme) flocon(true);
+        // Le verre : l'ombre du bord, un reflet ; le voile rouge de l'apnée qui dure.
+        if (!VERRE) { VERRE = ctx.createRadialGradient(LX, LY, LR * 0.6, LX, LY, LR); VERRE.addColorStop(0, "rgba(13,2,40,0)"); VERRE.addColorStop(0.8, "rgba(13,2,40,.28)"); VERRE.addColorStop(1, "rgba(13,2,40,.78)"); }
+        ctx.save(); ctx.translate(0, cy - LY); ctx.fillStyle = VERRE; ctx.fillRect(LX - LR, LY - LR, LR * 2, LR * 2); ctx.restore();
+        ctx.strokeStyle = "rgba(255,255,255,.16)"; ctx.lineWidth = 13; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(LX, cy, LR - 15, 3.5, 4.5); ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.1)"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(LX, cy, LR - 28, 0.5, 1.0); ctx.stroke();
+        const hyp = q.apnee ? Math.max(0, q.ta - RBI.hypoxie) : 0; if (hyp > 0) { ctx.fillStyle = "rgba(216,64,43," + Math.min(0.35, hyp * 0.2) + ")"; ctx.fillRect(LX - LR, cy - LR, LR * 2, LR * 2); }
+        ctx.restore();
+        // Le dioptre : l'anneau de visée, ses quatre repères, le point central (vert sur le bouchon).
+        const dedans = Math.hypot(q.R.x - BI_X[Math.min(q.cible, 4)], q.R.y) < r, kb = calme ? 0 : Math.exp(-((q.phh) % 1) / 0.12), ra = (r + 2.6) * Z;
+        ctx.strokeStyle = "rgba(13,2,40,.9)"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(LX, cy, ra, 0, 6.3); ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.arc(LX, cy, ra + 1.8, 3.4, 5.2); ctx.stroke();
+        ctx.strokeStyle = "rgba(13,2,40,.9)"; ctx.lineWidth = 1.8; ctx.lineCap = "butt"; ctx.beginPath(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(LX + dx * ra, cy + dy * ra); ctx.lineTo(LX + dx * (LR - 4), cy + dy * (LR - 4)); } ctx.stroke();
+        ctx.lineWidth = 1; ctx.beginPath(); for (let i = 1; i <= 3; i++) for (const sg of [-1, 1]) { const d = ra + i * (LR - ra) / 4; ctx.moveTo(LX + sg * d, cy - 3); ctx.lineTo(LX + sg * d, cy + 3); ctx.moveTo(LX - 3, cy + sg * d); ctx.lineTo(LX + 3, cy + sg * d); } ctx.stroke();
+        ctx.fillStyle = dedans && q.cible < 5 ? "#2FBF7F" : R; trait(ctx, 1.2); ctx.beginPath(); ctx.arc(LX, cy, 3.2, 0, 6.3); ctx.fill(); ctx.stroke(); if (dedans && q.cible < 5 && !calme) { ctx.strokeStyle = "rgba(47,191,127,.6)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(LX, cy, 6 + Math.sin(tv * 12) * 1.2, 0, 6.3); ctx.stroke(); }
+        // Le corps de la lunette : un tube d'acier bleui, son filet clair, ses molettes.
+        ctx.strokeStyle = NUIT; ctx.lineWidth = 12; ctx.beginPath(); ctx.arc(LX, cy, LR + 4, 0, 6.3); ctx.stroke(); ctx.strokeStyle = teinte("tube", LX - LR, LY - LR, LX + LR, LY + LR, 0, "#8D7AD6", 0.3, "#3A2A80", 0.6, "#170845", 1, "#5B4A9C"); ctx.lineWidth = 8; ctx.stroke();
+        ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(LX, cy, LR + 7, 3.5, 4.9); ctx.stroke();
+        for (const [a, cc] of [[-Math.PI / 2, Y], [0, "#C9CCDD"]]) { ctx.save(); ctx.translate(LX + Math.cos(a) * (LR + 11), cy + Math.sin(a) * (LR + 11)); ctx.rotate(a + Math.PI / 2); trait(ctx, 1.8); ctx.fillStyle = cc; ctx.beginPath(); ctx.roundRect(-8, -5, 16, 10, 3); ctx.fill(); ctx.stroke(); ctx.strokeStyle = "rgba(13,2,40,.4)"; ctx.lineWidth = 0.8; ctx.beginPath(); for (let i = -2; i <= 2; i++) { ctx.moveTo(i * 3, -4); ctx.lineTo(i * 3, 4); } ctx.stroke(); ctx.restore(); }
+        ctx.strokeStyle = "rgba(216,64,43," + kb * Math.min(1, Math.max(0, s.pouls - 110) / 60) + ")"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(LX, cy, LR - 2, 0, 6.3); ctx.stroke();
+        if (!calme && tv - coupT < 0.3 && coupA) { const u = (tv - coupT) / 0.3; ctx.strokeStyle = (coupA.ok ? "rgba(236,213,103," : "rgba(255,251,242,") + (1 - u) + ")"; ctx.lineWidth = 5 * (1 - u) + 1; ctx.beginPath(); ctx.arc(LX, cy, 14 + u * (coupA.ok ? 70 : 34), 0, 6.3); ctx.stroke(); }
+        // La carabine à bouchons, au premier plan : le fût de bois galbé, le canon d'acier, le guidon, le bouchon réarmé.
+        { const by = cy + LR + 10, d = rec * 8; trait(ctx, 2.2);
+          ctx.fillStyle = teinte("fut", LX - 22, 0, LX + 22, 0, 0, "#5E3B1C", 0.3, "#C48A4C", 0.55, "#D9A566", 0.8, "#9A6430", 1, "#4A2F1A"); ctx.beginPath(); ctx.moveTo(LX - 24, BAS); ctx.quadraticCurveTo(LX - 15, by + 40 + d, LX - 10, by + 20 + d); ctx.lineTo(LX + 10, by + 20 + d); ctx.quadraticCurveTo(LX + 15, by + 40 + d, LX + 24, BAS); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = "rgba(74,47,26,.5)"; ctx.lineWidth = 0.8; ctx.beginPath(); for (const x of [-7, -1, 6]) { ctx.moveTo(LX + x, by + 26 + d); ctx.quadraticCurveTo(LX + x * 1.5, by + 44, LX + x * 2, BAS); } ctx.stroke();
+          trait(ctx, 2); ctx.fillStyle = teinte("canon", LX - 7, 0, LX + 7, 0, 0, "#4A4860", 0.4, "#D5D7E6", 0.6, "#C9CCDD", 1, "#3A384E"); ctx.beginPath(); ctx.roundRect(LX - 7, by + 1 + d, 14, 21, 2.5); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = N; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(LX, by - 3 + d, 5.4, Math.PI, 0); ctx.stroke(); ctx.beginPath(); ctx.moveTo(LX - 5.4, by - 3 + d); ctx.lineTo(LX - 5.4, by + 2 + d); ctx.moveTo(LX + 5.4, by - 3 + d); ctx.lineTo(LX + 5.4, by + 2 + d); ctx.stroke();
+          if (q.arme <= 0 && q.cible < 5) { trait(ctx, 1.4); ctx.fillStyle = teinte("liege", LX - 4, 0, LX + 4, 0, 0, "#B98A5A", 0.5, "#F0CFA4", 1, "#A87848"); ctx.beginPath(); ctx.roundRect(LX - 4, by - 4 + d, 8, 7, 2); ctx.fill(); ctx.stroke(); } }
+        // Le tireur, en médaillon : couché sur son tapis, ou debout.
+        ctx.fillStyle = "rgba(13,2,40,.55)"; ctx.beginPath(); ctx.roundRect(6, 346, 104, 52, 12); ctx.fill(); tireur(q.k ? 50 : 64, q.k ? 394 : 388, q.k, rec, q.k ? 0.62 : 0.8); texte(ctx, q.k ? "DEBOUT" : "COUCHÉ", 100, 356, 7, Y, "right");
+        // Le compte à rebours.
+        { const t = q.reste, press = t <= 5, k = press && !calme ? 1 + 0.08 * Math.abs(Math.sin(tv * 8)) : 1; ctx.save(); ctx.translate(300, 120); ctx.scale(k, k); ctx.fillStyle = press ? R : "rgba(13,2,40,.72)"; trait(ctx, 2); ctx.beginPath(); ctx.roundRect(-52, -18, 104, 36, 12); ctx.fill(); if (press) { ctx.strokeStyle = C; ctx.stroke(); }
+          texte(ctx, "COMPTE À REBOURS", 0, -9.5, 6.4, "rgba(255,251,242,.8)"); texte(ctx, String(Math.max(0, t).toFixed(1)).replace(".", ",") + " s", 0, 5.5, 16, press ? C : Y); ctx.restore();
+          ctx.fillStyle = "rgba(255,251,242,.3)"; ctx.beginPath(); ctx.roundRect(250, 141, 100, 3.4, 1.7); ctx.fill(); ctx.fillStyle = press ? R : Y; ctx.beginPath(); ctx.roundRect(250, 141, Math.max(2, 100 * t / cfg.duree), 3.4, 1.7); ctx.fill(); }
+        cardio(6, 102, 132);
+        // Le souffle : l'apnée qui se charge, puis l'air qui manque.
+        { const x = 256, y = 352, l = 96, u = q.apnee ? q.ta / (RBI.hypoxie + 2) : 0; ctx.fillStyle = "rgba(13,2,40,.62)"; ctx.beginPath(); ctx.roundRect(x - 6, y - 6, l + 12, 46, 12); ctx.fill();
+          texte(ctx, q.apnee ? (hyp > 0 ? "L'AIR MANQUE !" : "APNÉE") : "RESPIRATION", x + l / 2, y + 4, 7.4, hyp > 0 ? "#FFB59E" : q.apnee ? "#8FF0C4" : "rgba(255,251,242,.75)");
+          ctx.fillStyle = "rgba(255,251,242,.2)"; ctx.beginPath(); ctx.roundRect(x, y + 13, l, 7, 3.5); ctx.fill(); const lim = l * RBI.hypoxie / (RBI.hypoxie + 2); ctx.fillStyle = "rgba(216,64,43,.5)"; ctx.beginPath(); ctx.roundRect(x + lim, y + 13, l - lim, 7, [0, 3.5, 3.5, 0]); ctx.fill();
+          if (q.apnee) { ctx.fillStyle = hyp > 0 ? R : "#5FE0A8"; ctx.beginPath(); ctx.roundRect(x, y + 13, Math.max(3, l * Math.min(1, u)), 7, 3.5); ctx.fill(); }
+          else { const b = calme ? 0.5 : 0.5 + 0.5 * Math.sin(q.phb); ctx.fillStyle = B; ctx.beginPath(); ctx.arc(x + l / 2, y + 16.5, 2.5 + b * 3, 0, 6.3); ctx.fill(); }
+          texte(ctx, q.arme > 0 ? "réarmement…" : q.apnee ? "relâchez : le coup part" : tactile ? "posez le doigt" : "tenez Espace ou le clic", x + l / 2, y + 30, 7, "rgba(255,251,242,.8)"); }
+      }
+      function pupitreTir() {
+        ctx.fillStyle = N; ctx.fillRect(0, BAS, W, BI_H - BAS); ctx.fillStyle = Y; ctx.fillRect(0, BAS, W, 2.5);
+        const q = s.st, cfg = RBI.seances[q.k]; let t, coul = C;
+        if (q.arme > 0) { t = "Réarmement : la mire passe au bouchon suivant"; coul = Y; }
+        else if (!q.apnee) { t = s.pouls > RBI.calme + 10 && q.reste > 8 ? "Pouls haut : la mire saute. Attendre calme… ou tirer" : tactile ? "Posez le doigt : on bloque la respiration" : "Tenez Espace (ou le clic) : on bloque la respiration"; coul = s.pouls > RBI.calme + 10 && q.reste > 8 ? Y : C; }
+        else if (q.ta > RBI.hypoxie) { t = "L'air manque, la mire tremble : relâchez !"; coul = "#FFB59E"; }
+        else { t = tactile ? "Glissez pour centrer le bouchon, relâchez pour tirer" : "Flèches (ou souris) pour centrer, relâchez pour tirer"; coul = "#8FF0C4"; }
+        texte(ctx, t, 180, BAS + 17, 10.8, coul);
+        // Les cinq bouchons de la séance, en grand.
+        for (let i = 0; i < 5; i++) { const x = 84 + i * 48, y = BAS + 50, c = q.res[i], ici = i === q.cible, k = ici && !calme ? 1 + 0.06 * Math.sin(tv * 7) : 1;
+          ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+          if (ici) { ctx.strokeStyle = Y; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(0, 0, 19, 0, 6.3); ctx.stroke(); }
+          ctx.fillStyle = "#C9CCDD"; ctx.beginPath(); ctx.arc(0, 0, 15.5, 0, 6.3); ctx.fill(); ctx.fillStyle = "#17101F"; ctx.beginPath(); ctx.arc(0, 0, 13.5, 0, 6.3); ctx.fill();
+          if (c && c.ok) rond(ctx, 0, 0, 14.5, Y); else if (c) { ctx.strokeStyle = R; ctx.lineWidth = 3.4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-6, -6); ctx.lineTo(6, 6); ctx.moveTo(6, -6); ctx.lineTo(-6, 6); ctx.stroke(); }
+          ctx.restore(); }
+        texte(ctx, "Tir " + cfg.nom + " · bouchon manqué : un anneau de pénalité de " + RBI.anneau + " m", 180, BAS + 82, 8, "rgba(255,251,242,.6)");
+      }
+      /* La fiche du départ, chrono en pause : la course et le tir en quatre vignettes. */
+      function fiche() {
+        const k = calme ? 1 : Math.min(1, s.tp / 0.25), LT = 70, GT = 8, X0f = 180 - (4 * LT + 3 * GT) / 2, YT = 214, HT = 74;
+        ctx.save(); ctx.globalAlpha = k;
+        ctx.fillStyle = "rgba(13,2,40,.6)"; ctx.fillRect(0, 39, W, BI_H - 39);
+        trait(ctx, 3); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(14, 108, 332, 300, 16); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(14, 108, 332, 50, [16, 16, 0, 0]); ctx.fill(); rond(ctx, 40, 133, 17, Y);
+        texte(ctx, "3 BOUCLES · 2 TIRS · BARRIÈRE À " + Math.round(duree) + " S", 196, 123, 8.6, Y); texte(ctx, "Le biathlon du préparatoire", 196, 141, 15.5, C);
+        texte(ctx, "Skiez en rythme et scellez les dix bouchons. Chaque bouchon", 180, 176, 9.6, N); texte(ctx, "manqué : un anneau de pénalité à skier. Le chrono tourne !", 180, 189, 9.6, N);
+        const doigtF = (x, y, appuye) => { trait(ctx, 2.2); ctx.fillStyle = appuye ? N : C; ctx.beginPath(); ctx.arc(x, y, 6.5, 0, 6.3); ctx.fill(); ctx.stroke(); };
+        const TITRES = ["Toucher", "Lâcher", "Poser, glisser", "Relâcher"], SOUS = ["dans le vert : on pousse", "en descente : le pouls retombe", "apnée : on centre le bouchon", "le coup part : scellé !"];
+        for (let i = 0; i < 4; i++) {
+          const x = X0f + i * (LT + GT), cx = x + LT / 2;
+          trait(ctx, 2); ctx.fillStyle = "#EFE9FB"; ctx.beginPath(); ctx.roundRect(x, YT, LT, HT, 10); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = N; ctx.beginPath(); ctx.arc(x + 4, YT + 4, 9, 0, 6.3); ctx.fill(); texte(ctx, String(i + 1), x + 4, YT + 4.5, 10, Y);
+          if (i === 0) { const u = calme ? 0.62 : (tv * 0.9) % 1; ctx.fillStyle = "rgba(236,119,57,.8)"; ctx.beginPath(); ctx.roundRect(x + 9, YT + 22, 30, 10, [5, 0, 0, 5]); ctx.fill(); ctx.fillStyle = G; ctx.fillRect(x + 39, YT + 22, 13, 10); ctx.fillStyle = "rgba(143,199,232,.8)"; ctx.beginPath(); ctx.roundRect(x + 52, YT + 22, 10, 10, [0, 5, 5, 0]); ctx.fill(); ctx.fillStyle = C; trait(ctx, 1.8); ctx.beginPath(); ctx.roundRect(x + 9 + u * 50 - 2.5, YT + 18, 5, 18, 2.5); ctx.fill(); ctx.stroke(); doigtF(cx + 10, YT + 56, u > 0.56 && u < 0.86); }
+          else if (i === 1) { ctx.strokeStyle = B; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + 10, YT + 26); ctx.lineTo(x + LT - 10, YT + 50); ctx.stroke(); ctx.fillStyle = R; ctx.beginPath(); ctx.moveTo(cx - 14, YT + 20); ctx.bezierCurveTo(cx - 24, YT + 12, cx - 20, YT + 5, cx - 14, YT + 10); ctx.bezierCurveTo(cx - 8, YT + 5, cx - 4, YT + 12, cx - 14, YT + 20); ctx.fill(); texte(ctx, "↓", cx - 1, YT + 13, 12, G); doigtF(cx + 20, YT + 20, false); }
+          else if (i === 2) { ctx.fillStyle = "#17101F"; ctx.beginPath(); ctx.arc(cx - 8, YT + 34, 9, 0, 6.3); ctx.fill(); trait(ctx, 2); ctx.beginPath(); ctx.arc(cx - 2, YT + 30, 14, 0, 6.3); ctx.stroke(); ctx.fillStyle = R; ctx.beginPath(); ctx.arc(cx - 2, YT + 30, 2.4, 0, 6.3); ctx.fill(); ctx.strokeStyle = O; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(cx + 26, YT + 58); ctx.lineTo(cx + 14, YT + 62); ctx.moveTo(cx + 18, YT + 58); ctx.lineTo(cx + 14, YT + 62); ctx.lineTo(cx + 18, YT + 66); ctx.stroke(); doigtF(cx + 26, YT + 58, true); }
+          else { rond(ctx, cx - 4, YT + 32, 13, Y); ctx.strokeStyle = Y; ctx.lineWidth = 2; ctx.beginPath(); for (let j = 0; j < 8; j++) { const a = j * 0.785; ctx.moveTo(cx - 4 + Math.cos(a) * 17, YT + 32 + Math.sin(a) * 17); ctx.lineTo(cx - 4 + Math.cos(a) * 22, YT + 32 + Math.sin(a) * 22); } ctx.stroke(); doigtF(cx + 24, YT + 60, false); }
+          texte(ctx, TITRES[i], cx, YT + HT + 12, i === 2 ? 9.6 : 10.6, N);
+          const mots = SOUS[i].split(" : "); texte(ctx, mots[0], cx, YT + HT + 24, 7.2, "rgba(38,7,109,.78)"); texte(ctx, mots[1], cx, YT + HT + 33.5, 7.2, "rgba(38,7,109,.78)");
+          if (i < 3) texte(ctx, "›", x + LT + GT / 2, YT + HT / 2, 16, "rgba(38,7,109,.5)");
+        }
+        texte(ctx, "Pouls haut, mire qui saute : levez le pied avant le pas de tir.", 180, 338, 8.6, "rgba(38,7,109,.85)");
+        texte(ctx, tactile ? "" : "Au clavier : Espace pour pousser, bloquer et tirer ; flèches pour viser.", 180, 351, 7.8, "rgba(38,7,109,.7)");
+        const pret = s.tp >= RBI.ficheMin, vif = pret && (calme || Math.floor(tv * 2.4) % 2 === 0);
+        ctx.fillStyle = pret ? (vif ? Y : "#F3E7A8") : "rgba(38,7,109,.12)"; trait(ctx, 2.4); ctx.beginPath(); ctx.roundRect(64, 366, 232, 30, 15); ctx.fill(); if (pret) ctx.stroke();
+        texte(ctx, pret ? (tactile ? "Touchez pour lancer le chrono" : "Espace ou clic pour lancer le chrono") : "Chrono en pause…", 180, 381.5, 11.4, pret ? N : "rgba(38,7,109,.55)");
+        ctx.restore();
+      }
+      function dessiner(dt) {
+        tv += dt;
+        { const av = s.phase === "course" && !s.fini ? s.v * s.acc : 0; xv = s.x + (s.pen > 0 ? 0 : av); dv = s.d + av; }
+        if (!calme) { semer(); neiger(dt, s.phase === "course" ? s.v : s.phase === "tir" ? -s.st.ventF * 2 : 0); }
+        // Les évènements de la course.
+        for (; vuJ < s.journal.length; vuJ++) { const e = s.journal[vuJ];
+          if (e.type === "geste") { vib(e.n % 5 === 0 ? "bravo" : "coup"); comboT = tv; gesteA = { t: e.nom + " +" + e.pts, n: tv, ok: true }; if (e.nom === "Cinq sur cinq" && !calme) confettis(40); }
+          else if (e.type === "faute") gesteA = { t: "Combo perdu : " + e.nom, n: tv, ok: false };
+          else if (e.type === "col") { joie = tv; annoncer(e.nom + " franchi", "rgba(255,251,242,.96)", N); }
+          else if (e.type === "stand") { vib("ok"); annoncer("Pas de tir en " + temps(e.t) + " · pouls " + e.pouls, N, Y); }
+          else if (e.type === "seance") { annoncer(e.touches + "/5" + (e.raison === "temps" ? " · temps écoulé" : "") + (e.manques ? " · " + e.manques + (e.manques > 1 ? " anneaux" : " anneau") : " · sans faute !"), e.manques ? R : G, C); if (e.raison === "temps") vib("rate"); }
+          else if (e.type === "anneau") { vib("tic"); annoncer("Anneau bouclé", "rgba(255,251,242,.96)", N); }
+          else if (e.type === "rouge") { vib("rate"); secousse = tv; flashRouge = tv; annoncer("Dans le rouge !", R, C); }
+          else if (e.type === "arrivee") { vib("bravo"); joie = tv; if (!calme) confettis(70); }
+          else if (e.type === "barriere") vib("rate"); }
+        if (s.phase === "tir") { const q = s.st, n = Math.ceil(q.reste); if (n !== decompte) { if (n <= 3 && n > 0 && n < decompte) vib("tic"); decompte = n; } if (fleches.x || fleches.y) viserBiathlon(s, fleches.x * CLAVIER * dt, fleches.y * CLAVIER * dt); } else decompte = 9;
+        schuss += ((s.schuss && s.phase === "course" ? 1 : 0) - schuss) * Math.min(1, 7 * dt);
+        const T = cycleBi(s); uVu = s.phase === "course" ? Math.min(1.4, s.c / T) : 1.4;
+        entete();
+        if (s.phase === "tir") { vueTir(); instruments(); }
+        else {
+          const choc = !calme && tv - secousse < 0.3 ? (0.3 - (tv - secousse)) / 0.3 : 0;
+          ctx.save(); ctx.beginPath(); ctx.rect(0, HAUT, W, BAS - HAUT); ctx.clip(); if (choc) ctx.translate(Math.sin(tv * 90) * 2.4 * choc, Math.cos(tv * 75) * 2 * choc);
+          decor();
+          if (!calme) flocon(false);
+          // Le skieur : en course, ou en position au pas de tir.
+          const auStand = s.phase === "pose" || s.phase === "releve", k = s.etape === 1 ? 0 : 1;
+          poseU += ((s.phase === "pose" ? 1 : 0) - poseU) * Math.min(1, 6 * dt);
+          const fete = tv - joie < 1.2 || (clos && s.arrivee), a = inclin(s.x);
+          // L'onde d'une poussée parfaite sur la neige, l'auréole d'une belle série.
+          if (!calme && pousseQ && pousseQ.parfaite && tv - pousseT < 0.35 && s.phase === "course") { const u = (tv - pousseT) / 0.35; ctx.strokeStyle = "rgba(95,224,168," + (1 - u) + ")"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(XR, YR + 2, 14 + u * 34, 3 + u * 6, -a, 0, 6.3); ctx.stroke(); }
+          if (s.serie >= 4 && s.phase === "course") { const gl = ctx.createRadialGradient(XR, YR - 22, 4, XR, YR - 22, 60); gl.addColorStop(0, "rgba(236,213,103," + Math.min(0.34, 0.1 + 0.03 * s.serie) + ")"); gl.addColorStop(1, "rgba(236,213,103,0)"); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(XR, YR - 22, 60, 0, 6.3); ctx.fill(); }
+          let bouche = null;
+          if (auStand && poseU > 0.5 && s.phase === "pose") tireur(XR + (k ? 0 : 6), YR, k, 0);
+          else bouche = skieur(XR, YR, a, { u: auStand ? 1.4 : uVu, cote: s.cote, schuss, chasse: s.chasse || auStand, joie: fete, mine: s.pouls > RBI.calme + 10 ? "effort" : "calme", rouge: s.rouge });
+          if (!calme) {
+            // La buée de l'effort, au rythme du pouls ; les filets d'air en boule ; la neige soulevée.
+            const beat = Math.floor(tv * s.pouls / 120); if (bouche && beat !== vuBeat && s.pouls > 100 && buees.length < 8) { vuBeat = beat; buees.push({ x: bouche[0], y: bouche[1], t: 0, r: 2 + (s.pouls - 100) / 40 }); }
+            for (let i = buees.length - 1; i >= 0; i--) { const q = buees[i]; q.t += dt; if (q.t > 0.7) { buees.splice(i, 1); continue; } q.x += (12 - s.v * 6) * dt; q.y -= 10 * dt; ctx.fillStyle = "rgba(255,255,255," + 0.55 * (1 - q.t / 0.7) + ")"; ctx.beginPath(); ctx.arc(q.x, q.y, q.r + q.t * 9, 0, 6.3); ctx.fill(); }
+            if (schuss > 0.4 && s.v > 6) { const f = Math.min(0.6, (s.v - 5) * 0.06); ctx.strokeStyle = "rgba(255,255,255," + f + ")"; ctx.lineWidth = 1.8; ctx.lineCap = "round"; ctx.beginPath(); for (let i = 0; i < 5; i++) { const yy = YR - 10 - i * 9 - ((tv * 50 + i * 17) % 9), xx = XR - 30 - ((tv * 260 + i * 53) % 60); ctx.moveTo(xx, yy + Math.tan(a) * (XR - xx)); ctx.lineTo(xx - 12 - s.v, yy + Math.tan(a) * (XR - xx + 12 + s.v)); } ctx.stroke(); }
+            if (s.chasse && poudre.length < 30) for (let i = 0; i < 2; i++) poudre.push({ x: XR + 22, y: YR - 2, vx: 30 + Math.random() * 50, vy: -20 - Math.random() * 40, t: 0, r: 1.2 + Math.random() * 2 });
+            for (let i = poudre.length - 1; i >= 0; i--) { const q = poudre[i]; q.t += dt; if (q.t > 0.5) { poudre.splice(i, 1); continue; } q.vy += 160 * dt; q.x += q.vx * dt; q.y += q.vy * dt; ctx.fillStyle = "rgba(255,255,255," + (0.9 * (1 - q.t / 0.5)) + ")"; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.3); ctx.fill(); }
+          }
+          if (anneau()) enseigne(s.x + 0.4, "Anneau de pénalité", "encore " + Math.ceil(s.pen / RBI.anneau - 1e-6) + " tour" + (s.pen > RBI.anneau ? "s" : "") + " · " + Math.ceil(s.pen) + " m", R, C);
+          { const d = ((dv * S * 1.3) % LF + LF) % LF; ctx.drawImage(DEVANT, -d, BAS - 36, LF, 44); if (d > LF - W) ctx.drawImage(DEVANT, LF - d, BAS - 36, LF, 44); }
+          if (!calme) flocon(true);
+          if (!calme && tv - flashRouge < 0.4) { ctx.fillStyle = "rgba(216,64,43," + 0.3 * (1 - (tv - flashRouge) / 0.4) + ")"; ctx.fillRect(0, HAUT, W, BAS - HAUT); }
+          ctx.restore();
+          instruments();
+          if (s.phase === "fiche" && !clos) { profil(); fiche(); }
+        }
+        // Les éclats et les points qui s'envolent, les confettis (une pluie de gélules).
+        for (let i = eclats.length - 1; i >= 0; i--) { const q = eclats[i]; q.t += dt; if (q.t > 0.45) { eclats.splice(i, 1); continue; } q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 200 * dt; ctx.fillStyle = q.c; ctx.globalAlpha = 1 - q.t / 0.45; ctx.beginPath(); ctx.arc(q.x, q.y, 2.4, 0, 6.3); ctx.fill(); ctx.globalAlpha = 1; }
+        for (let i = flottants.length - 1; i >= 0; i--) { const q = flottants[i], u = (tv - q.n) / 0.9; if (u > 1) { flottants.splice(i, 1); continue; } ctx.globalAlpha = 1 - u * u; ctx.lineWidth = 3; ctx.strokeStyle = NUIT; ctx.font = "800 17px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.strokeText(q.t, q.x, q.y - u * 34); texte(ctx, q.t, q.x, q.y - u * 34, 17, q.c); ctx.globalAlpha = 1; }
+        for (let i = confs.length - 1; i >= 0; i--) { const q = confs[i]; q.t += dt; if (q.t > q.vie) { confs.splice(i, 1); continue; } q.vy += 60 * dt; q.x += (q.vx + Math.sin(q.t * 6 + q.a) * 22) * dt; q.y += q.vy * dt; ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.a + q.t * 7); ctx.globalAlpha = Math.min(1, (q.vie - q.t) * 3); ctx.fillStyle = q.c; ctx.beginPath(); ctx.roundRect(-4.5, -2, 9, 4, 2); ctx.fill(); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(0, -2, 4.5, 4, [0, 2, 2, 0]); ctx.fill(); ctx.restore(); }
+        if (!clos) { const a = annonces[annonces.length - 1]; if (a && tv - a.n < 1.9) pastille(a.t, s.phase === "tir" ? 180 : 248, s.phase === "tir" ? 158 : 116, 9.6, a.fond, a.coul, calme ? 1 : 1 + Math.max(0, 0.16 - (tv - a.n)) * 1.8); }
+        if (s.phase !== "fiche" || clos) profil();
+        if (s.phase === "tir") pupitreTir(); else pupitreCourse();
+        if (clos) { ctx.fillStyle = "rgba(38,7,109,.93)"; trait(ctx, 3); ctx.beginPath(); ctx.roundRect(36, 176, 288, 124, 18); ctx.fill(); ctx.strokeStyle = Y; ctx.stroke(); texte(ctx, s.arrivee ? "Arrivée !" : "Barrière horaire", 180, 200, 15, C); texte(ctx, s.arrivee ? temps(s.tA) : Math.round(s.x) + " m sur " + BI_LONG, 180, 236, 36, Y); texte(ctx, s.touches + "/10 bouchons · " + Math.round(s.pts) + " pts · " + noteBiathlon(s) + "/10", 180, 276, 13, C); }
+      }
+      const arret = boucle(dt => {
+        if (!clos) {
+          pasBiathlon(s, dt, duree);
+          if (s.fini) {
+            clos = true;
+            const n = noteBiathlon(s), brut = brutBiathlon(s), pl = (q, un, des) => q + " " + (q > 1 ? des : un), tc = s.seancesFaites.find(q => q.k === 0), td = s.seancesFaites.find(q => q.k === 1);
+            const bilan = (s.arrivee ? "Arrivée en " + temps(s.tA) + " (barrière à " + Math.round(duree) + " s)" : "Arrêté par la barrière horaire après " + Math.round(s.x) + " m sur " + BI_LONG) + ", " + (tc ? tc.touches + "/5 au tir couché" : "tir couché non atteint") + ", " + (td ? td.touches + "/5 au tir debout" : "tir debout non atteint") + ", " + pl(s.anneaux, "anneau de pénalité", "anneaux de pénalité") + ", meilleur combo ×" + s.comboMax + " (" + pl(s.gestes, "beau geste", "beaux gestes") + "), " + Math.round(100 * s.parfaites / Math.max(1, s.poussees)) + " % de poussées parfaites, pouls maximal " + Math.round(s.poulsMax) + (s.rouges ? ", " + s.rouges + " fois dans le rouge" : "") + " : " + pl(brut, "point", "points") + ", soit " + n + " sur 10 (un point par mètre de piste, " + RBI.kT + " par seconde d'avance sur la barrière à l'arrivée, les bouchons scellés et les combos ; barème progressif, 10 sur 10 à partir de " + RBI.seuils[9] + " points).";
+            // Les quatre chiffres du tableau final : temps de course, bouchons scellés, meilleur combo, anneaux de pénalité.
+            const chiffres = [[s.arrivee ? temps(s.tA) : Math.round(s.x) + " m", s.arrivee ? "temps de course" : "avant la barrière"], [s.touches + "/10", s.touches > 1 ? "bouchons scellés" : "bouchon scellé"], ["×" + s.comboMax, "meilleur combo"], [s.anneaux, s.anneaux > 1 ? "anneaux de pénalité" : "anneau de pénalité"]];
+            minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin(n, bilan, brut, chiffres); }, 1300);
+          }
+        }
+        dessiner(dt);
+      });
+      cv.focus({ preventScroll: true });
+      return () => { clearTimeout(minuterie); arret(); liberer(); retirer(); };
+    };
+
+    api.biathlon = biathlon;
+    Object.assign(api._coeur, { REGL_BIATHLON: RBI, BI: { PAS: BI_PAS, TR: BI_TR, LONG: BI_LONG, STANDS: BI_STANDS, FINS: BI_FINS, SOMMETS: BI_SOMMETS, X: BI_X, CIBLES: BI_CIBLES }, creerBiathlon, pasBiathlon, appuiBiathlon, relacheBiathlon, viserBiathlon, penteBi, altBi, cycleBi, qualiteBi, effBi, noteBiathlon, brutBiathlon });
+  }
+  /* ----- Fin [biathlon] ----- */
+
+  /* ----- Repère [natation] : la natation ----- */
+  // Le 100 mètres bain-marie. Un 100 mètres crawl vu de profil, à travers la vitre d'un bassin de 25 mètres : quatre longueurs, trois
+  // virages, trois concurrents dans les couloirs voisins (demande du pharmacien, 10 décembre). Le chrono de course part au bip et s'arrête
+  // quand la main touche le mur ; une barrière horaire (la durée annoncée) arrête la course et la classe telle quelle.
+  // Le départ : sur le plot, on attend le bip. Toucher au bip, c'est plonger : plus la réaction est vive, plus l'entrée dans l'eau est
+  // rapide. Toucher avant le bip : faux départ, deux secondes de pénalité, et l'on remonte sur le plot.
+  // La nage : un bras après l'autre, gauche, droite (moitié gauche et moitié droite de l'écran, ou les flèches). Un coup de bras donné
+  // quand la glisse du précédent s'achève rend tout son élan ; trop tôt, il brasse de la mousse ; deux fois le même bras, il ne prend rien.
+  // Le souffle : la réserve d'air baisse sans arrêt. Garder le doigt posé sur un coup de bras, c'est tourner la tête et respirer : la
+  // réserve remonte, au prix d'un peu de vitesse. Respirer tous les trois coups (un côté, puis l'autre) est le bon compromis ; réserve
+  // basse, les bras ne rendent plus ; réserve vide, on boit la tasse.
+  // Le virage : dans les deux derniers mètres, le toucher suivant lance la culbute. Lancée à bonne distance du mur, la poussée est franche ;
+  // trop loin, les pieds effleurent le mur ; sans culbute, on se cogne et on repart à l'arrêt.
+  // La coulée : après le plongeon et chaque virage, le nageur file sous l'eau, où l'eau freine moins. Reprendre la nage quand la vitesse
+  // de coulée retombe à la vitesse de nage : plus tôt, on gâche l'élan ; plus tard, on traîne (et l'air s'épuise).
+  // L'arrivée : dans les deux derniers mètres, le toucher suivant allonge le bras jusqu'à la plaque.
+  // Le classement : un capital de points (la distance nagée, le temps gagné sur le temps de référence, les beaux gestes et leurs combos,
+  // la place à l'arrivée). Tout le jeu vit dans ce bloc (cœur, dessin, inscription) : aucun nom ne déborde sur les jeux voisins.
+  {
+    /* --- Le cœur : règles et mécanique, sans navigateur --- */
+    // Réglages étalonnés par simulation (node outils/etalon-natation.js) : ils fixent la difficulté. Unités réelles (m, s, m/s).
+    // La nage : cycle : durée du bon rythme entre deux coups de bras ; fen : fenêtre du coup parfait (en part du cycle depuis le précédent) ;
+    //  tot : en deçà, coup précipité (qualité en puissance « tot », jamais sous qMin) ; lache : part du cycle au-delà de laquelle la série
+    //  de coups parfaits s'éteint ; meme : qualité d'un coup donné deux fois du même bras ; elan : gain de vitesse d'un coup parfait à
+    //  l'arrêt, annulé à vlim ; trainee, traineeSous : freinage de l'eau (par mètre) en surface et en coulée.
+    // Le souffle : o2Nage, o2Sous : part de la réserve (sur 100) perdue par seconde ; respT : durée d'appui qui fait une respiration ;
+    //  respGain : réserve rendue ; respCout : part de vitesse perdue ; teteHaute : freinage tant que la tête reste tournée ; o2Dur : réserve
+    //  sous laquelle les bras rendent moins (jusqu'à effMin, à vide) ; tasse : durée de la tasse ; o2Tasse : réserve après la tasse.
+    // Le départ : marques : attente du bip (tirée entre ces deux bornes) ; reacMax : au-delà, le nageur plonge d'office ; faux : pénalité
+    //  d'un faux départ (s) ; fauxMax : au-delà, le nageur attend le bip et plonge d'office, sans élan ; rebond : appuis ignorés à la montée
+    //  sur le plot ; vol, volDist : durée et longueur du plongeon ; vPlongeon : vitesse d'entrée pour une réaction sous reacBonne,
+    //  vPlongeonMin pour une réaction au-delà de reacLente.
+    // La coulée : couleeMin : temps sous l'eau avant de pouvoir reprendre ; vReprise : fenêtre de vitesse de la belle reprise ; vRemonte :
+    //  vitesse sous laquelle le nageur remonte tout seul ; precipite : part de vitesse gardée par une reprise au-dessus de la fenêtre.
+    // Le virage : zone : distance au mur où le toucher lance la culbute ; ideal : fenêtre de la culbute parfaite ; mur : distance du choc ;
+    //  culbute : durée de la culbute ; vPousse : vitesse de la poussée parfaite, réduite jusqu'à qLoin (lancée en bord de zone) ou qPres
+    //  (lancée contre le mur), la poussée gardant au moins la part pousseMin ; choc, qChoc : temps perdu et poussée après un choc.
+    // L'arrivée : allonge : portée du bras tendu ; touche : fenêtre de la touche parfaite ; vMin : vitesse plancher bras tendu.
+    // Les points : kD par mètre nagé ; kT par seconde d'avance sur ref, à l'arrivée ; les beaux gestes rapportent leur base plus comboPlus
+    //  par geste déjà enchaîné (jusqu'à comboMax) ; la chaîne s'éteint après comboDelai secondes sans beau geste, ou sur une faute (faux
+    //  départ, tasse, choc contre le mur). gDepart (réaction sous reacBonne), gCoulee, gSerie (serieN coups parfaits d'affilée), gTrois
+    //  (respiration au troisième coup), gCulbute, gTouche, gLongueur (une longueur sans faute dont la part « longueurPart » des coups est
+    //  parfaite), gPlace (première, deuxième, troisième place). seuils : points des dix notes ; plafond : borne du score brut.
+    // La fiche du départ : chrono en pause, on monte sur le plot au premier appui (pas avant ficheMin, d'office après ficheMax).
+    const RNA = { bassin: 25, longueurs: 4,
+      cycle: 0.6, fen: [0.85, 1.2], tot: 2.4, qMin: 0.04, lache: 1.9, meme: 0.15, elan: 0.8, vlim: 3.4, trainee: 0.26, traineeSous: 0.085,
+      o2Nage: 8, o2Sous: 7, respT: 0.24, respGain: 24, respCout: 0.07, teteHaute: 1.25, o2Dur: 35, effMin: 0.55, tasse: 1.6, o2Tasse: 45,
+      marques: [1.3, 2.9], reacMax: 1.5, faux: 2, fauxMax: 2, rebond: 0.4, vol: 0.55, volDist: 3.2, vPlongeon: 3.5, vPlongeonMin: 2.5, reacBonne: 0.4, reacLente: 1,
+      couleeMin: 0.35, vReprise: [1.85, 2.2], vRemonte: 1.25, precipite: 0.92,
+      zone: 2.2, ideal: [0.7, 1.3], mur: 0.25, culbute: 0.7, vPousse: 3.05, qLoin: 0.3, qPres: 0.6, pousseMin: 0.3, choc: 1.5, qChoc: 0.35,
+      allonge: 0.8, touche: [0.8, 1.4], vMin: 0.5,
+      kD: 2, kT: 40, ref: 85, gDepart: 15, gCoulee: 12, gSerie: 6, serieN: 6, gTrois: 4, gCulbute: 15, gTouche: 15, gLongueur: 10, longueurPart: 0.8, gPlace: [60, 30, 12],
+      comboDelai: 8, comboPlus: 1, comboMax: 10,
+      seuils: [250, 500, 700, 900, 1100, 1300, 1500, 1700, 1900, 2100], plafond: 3000, ficheMin: 0.8, ficheMax: 12 };
+    const NA_PAS = 1 / 120, NA_TOTAL = RNA.bassin * RNA.longueurs;
+    // Les trois concurrents : des métronomes, toujours les mêmes temps (ils donnent des repères, et la place à l'arrivée).
+    const NA_RIVAUX = [{ nom: "Gélule", t: 55.5 }, { nom: "Comprimé", t: 60 }, { nom: "Sirop", t: 67 }];
+    // Où en est un concurrent au temps de course tc : longueur, distance dans la longueur, arrivé ou non.
+    const rivalNa = (i, tc) => { const lap = NA_RIVAUX[i].t / RNA.longueurs, k = Math.floor(Math.max(0, tc) / lap); return k >= RNA.longueurs ? { L: RNA.longueurs - 1, d: RNA.bassin, fini: true } : { L: k, d: RNA.bassin * (Math.max(0, tc) - k * lap) / lap, fini: false }; };
+    const naAlea = s => { s.graine = (s.graine * 1103515245 + 12345) & 0x7fffffff; return s.graine / 0x7fffffff; };
+    // graine : elle ne tire que l'attente du bip (la même pour tous serait apprise par cœur).
+    const creerNatation = graine => ({ t: 0, acc: 0, tp: 0, D: 0, phase: "fiche", L: 0, d: 0, v: 0, tc: 0, penal: 0, tm: 0, signal: 0, parti: false, reac: null, faux: 0, vEntree: 0,
+      o2: 100, eff: 1, c: 9, bras: -1, tenu: null, tete: false, depuisResp: 0, nets: 0, resp: 0, trois: 0, coups: 0, parfaits: 0, serie: 0, serieMax: 0, memes: 0, tasses: 0, chocs: 0,
+      sousT: 0, minuteur: 0, cul: null, culs: [], coulees: [], lg: { coups: 0, parfaits: 0, faute: false }, longueursNettes: 0, dernier: null, touche: null,
+      pts: 0, ptsDist: 0, ptsTemps: 0, combo: 0, comboMax: 0, comboT: 0, comboPts: 0, gestes: 0, vmax: 0,
+      graine: (Math.abs(Math.floor(graine || 0)) % 0x7fffffff) || 20261210, arrivee: false, tA: 0, place: 0, journal: [], fini: false });
+    const distNa = s => s.L * RNA.bassin + Math.min(RNA.bassin, s.d);
+    const qualiteNa = u => u >= RNA.fen[0] ? 1 : Math.max(RNA.qMin, Math.pow(Math.max(0, u) / RNA.fen[0], RNA.tot));
+    const effNa = o => o >= RNA.o2Dur ? 1 : RNA.effMin + (1 - RNA.effMin) * Math.max(0, o) / RNA.o2Dur;
+    const gesteNa = (s, nom, base) => { s.combo++; s.comboT = RNA.comboDelai; s.comboMax = Math.max(s.comboMax, s.combo); s.gestes++; const g = base + RNA.comboPlus * (Math.min(s.combo, RNA.comboMax) - 1); s.comboPts += g; s.journal.push({ t: s.t, type: "geste", nom, pts: g, n: s.combo }); return g; };
+    const fauteNa = (s, nom) => { s.journal.push({ t: s.t, type: "faute", nom, n: s.combo }); s.combo = 0; s.comboT = 0; s.lg.faute = true; };
+    const plotsNa = s => { s.phase = "marques"; s.tm = 0; s.parti = false; s.signal = RNA.marques[0] + naAlea(s) * (RNA.marques[1] - RNA.marques[0]); };
+    const plongerNa = (s, r, office) => {
+      const q = 1 - borne((r - RNA.reacBonne) / (RNA.reacLente - RNA.reacBonne), 0, 1);
+      s.reac = r; s.vEntree = RNA.vPlongeonMin + (RNA.vPlongeon - RNA.vPlongeonMin) * q; s.phase = "vol"; s.minuteur = RNA.vol; s.d = 0;
+      s.journal.push({ t: s.t, type: "plongeon", r, office: !!office });
+      if (!office && r <= RNA.reacBonne) gesteNa(s, "Départ canon", RNA.gDepart);
+    };
+    const coupNa = (s, cote, premier) => {
+      const u = s.c / RNA.cycle, meme = !premier && cote === s.bras, q = premier ? 1 : meme ? RNA.meme : qualiteNa(u), parfait = premier || (!meme && u >= RNA.fen[0] && u <= RNA.fen[1]);
+      s.eff = effNa(s.o2);
+      s.v += q * s.eff * RNA.elan * Math.max(0, 1 - s.v / RNA.vlim);
+      s.c = 0; s.bras = cote; s.coups++; s.lg.coups++; s.depuisResp++; s.nets = q >= 1 ? s.nets + 1 : 0; s.tenu = { cote, t: 0, fait: false }; s.tete = false;
+      if (meme) s.memes++;
+      if (parfait) { s.parfaits++; s.lg.parfaits++; s.serie++; s.serieMax = Math.max(s.serieMax, s.serie); if (s.serie % RNA.serieN === 0) gesteNa(s, "Belle série", RNA.gSerie); } else s.serie = 0;
+      s.dernier = { t: s.t, u, q, parfait, meme, cote };
+      return { type: "coup", q, parfait, meme, u, cote };
+    };
+    // La longueur s'achève (virage ou arrivée) : une longueur d'école, si elle est nette.
+    const finLongueurNa = s => { const g = s.lg; if (!g.faute && g.coups >= 8 && g.parfaits >= RNA.longueurPart * g.coups) { s.longueursNettes++; gesteNa(s, "Longueur d'école", RNA.gLongueur); } s.lg = { coups: 0, parfaits: 0, faute: false }; };
+    // Le joueur touche l'écran : cote = 0 (bras gauche) ou 1 (bras droit). Rend ce qui s'est passé, ou null.
+    const appuiNatation = (s, cote) => {
+      if (s.fini) return null;
+      cote = cote ? 1 : 0;
+      if (s.phase === "fiche") { if (s.tp < RNA.ficheMin) return null; plotsNa(s); return { type: "plots" }; }
+      if (s.phase === "marques") {
+        if (s.tm < RNA.rebond || s.faux >= RNA.fauxMax) return null;
+        if (s.tm < s.signal) { s.faux++; s.penal += RNA.faux; fauteNa(s, "faux départ"); plotsNa(s); return { type: "faux" }; }
+        const r = s.tm - s.signal; plongerNa(s, r, false); return { type: "plongeon", r };
+      }
+      if (s.phase === "coulee") {
+        if (s.sousT < RNA.couleeMin) return null;
+        const v = s.v, belle = v >= RNA.vReprise[0] && v <= RNA.vReprise[1], tot = v > RNA.vReprise[1];
+        if (tot) s.v *= RNA.precipite;
+        s.coulees.push({ v, belle, tot, d: s.d }); s.journal.push({ t: s.t, type: "reprise", v, belle, tot, d: s.d });
+        s.phase = "nage"; const r = coupNa(s, cote, belle); if (belle) r.pts = gesteNa(s, "Belle coulée", RNA.gCoulee);
+        r.type = "reprise"; r.belle = belle; r.tot = tot; r.v = v; return r;
+      }
+      if (s.phase !== "nage") return null;
+      const dm = RNA.bassin - s.d;
+      if (dm >= RNA.zone) return coupNa(s, cote, false);
+      s.tenu = null; s.tete = false;
+      if (s.L < RNA.longueurs - 1) {
+        const parfaite = dm >= RNA.ideal[0] && dm <= RNA.ideal[1];
+        const q = parfaite ? 1 : dm > RNA.ideal[1] ? 1 - (1 - RNA.qLoin) * (dm - RNA.ideal[1]) / (RNA.zone - RNA.ideal[1]) : 1 - (1 - RNA.qPres) * (RNA.ideal[0] - dm) / (RNA.ideal[0] - RNA.mur);
+        const duree = RNA.culbute + Math.max(0, dm - RNA.ideal[1]) / Math.max(s.v, 0.8);
+        s.cul = { d0: s.d, dm, q, parfaite, duree, choc: false }; s.phase = "culbute"; s.minuteur = duree;
+        s.journal.push({ t: s.t, type: "culbute", dm, q, parfaite });
+        const r = { type: "culbute", dm, q, parfaite }; if (parfaite) r.pts = gesteNa(s, "Culbute parfaite", RNA.gCulbute); return r;
+      }
+      const parfaite = dm >= RNA.touche[0] && dm <= RNA.touche[1];
+      s.touche = { dm, parfaite }; s.phase = "allonge"; s.journal.push({ t: s.t, type: "allonge", dm, parfaite });
+      return { type: "allonge", dm, parfaite };
+    };
+    // Le joueur relâche : la tête retourne dans l'eau.
+    const relacheNatation = (s, cote) => { if (s.tenu && s.tenu.cote === (cote ? 1 : 0)) { s.tenu = null; s.tete = false; } };
+    const tasseNa = s => { s.tasses++; s.phase = "tasse"; s.minuteur = RNA.tasse; s.o2 = 0; s.tenu = null; s.tete = false; s.serie = 0; fauteNa(s, "tasse"); };
+    const arriveeNa = (s, reste) => {
+      s.arrivee = true; s.fini = true; s.d = RNA.bassin; s.phase = "fin";
+      s.tA = s.tc - Math.max(0, reste) / Math.max(s.v, 0.3) + s.penal;
+      if (s.touche && s.touche.parfaite) gesteNa(s, "Touche parfaite", RNA.gTouche);
+      finLongueurNa(s);
+      s.place = 1 + NA_RIVAUX.filter(r => r.t < s.tA).length;
+      if (s.place <= RNA.gPlace.length && s.coups) gesteNa(s, ["Première place", "Deuxième place", "Troisième place"][s.place - 1], RNA.gPlace[s.place - 1]);
+      s.ptsTemps = RNA.kT * Math.max(0, RNA.ref - s.tA);
+      s.journal.push({ t: s.t, type: "arrivee", tA: s.tA, place: s.place });
+    };
+    const unPasNa = s => {
+      const dt = NA_PAS;
+      if (s.phase === "fiche") { s.tp += dt; if (s.tp >= RNA.ficheMax) plotsNa(s); return; }
+      s.t += dt;
+      if (s.t >= s.D) { s.fini = true; s.journal.push({ t: s.t, type: "barriere", m: distNa(s) }); return; }
+      if (s.combo > 0) { s.comboT -= dt; if (s.comboT <= 0) { s.combo = 0; s.comboT = 0; } }
+      if (s.phase === "marques") {
+        s.tm += dt;
+        if (s.tm >= s.signal) { if (!s.parti) { s.parti = true; s.journal.push({ t: s.t, type: "bip" }); } s.tc += dt; if (s.faux >= RNA.fauxMax) plongerNa(s, RNA.reacLente, true); else if (s.tm - s.signal >= RNA.reacMax) plongerNa(s, RNA.reacMax, true); }
+        return;
+      }
+      s.tc += dt;
+      if (s.phase === "vol") { s.minuteur -= dt; s.d = RNA.volDist * (1 - Math.max(0, s.minuteur) / RNA.vol); if (s.minuteur <= 0) { s.phase = "coulee"; s.v = s.vEntree; s.sousT = 0; } }
+      else if (s.phase === "coulee") {
+        s.sousT += dt; s.v = Math.max(0, s.v - RNA.traineeSous * s.v * s.v * dt); s.d += s.v * dt; s.o2 -= RNA.o2Sous * dt;
+        if (s.o2 <= 0) tasseNa(s);
+        else if (s.v < RNA.vRemonte) { s.coulees.push({ v: s.v, belle: false, tot: false, tard: true, d: s.d }); s.journal.push({ t: s.t, type: "reprise", v: s.v, tard: true, d: s.d }); s.phase = "nage"; s.c = 9; s.bras = -1; s.serie = 0; }
+      } else if (s.phase === "nage") {
+        s.c += dt; if (s.serie && s.c > RNA.lache * RNA.cycle) s.serie = 0;
+        if (s.tenu && !s.tenu.fait) {
+          s.tenu.t += dt;
+          if (s.tenu.t >= RNA.respT) {
+            s.tenu.fait = true; s.tete = true; s.resp++; s.o2 = Math.min(100, s.o2 + RNA.respGain); s.v *= 1 - RNA.respCout;
+            const trois = s.depuisResp === 3 && s.nets >= 3; s.journal.push({ t: s.t, type: "souffle", n: s.depuisResp, cote: s.tenu.cote });
+            if (trois) { s.trois++; gesteNa(s, "Trois temps", RNA.gTrois); }
+            s.depuisResp = 0; s.nets = 0;
+          }
+        }
+        s.v = Math.max(0, s.v - RNA.trainee * (s.tete ? RNA.teteHaute : 1) * s.v * s.v * dt);
+        s.o2 -= RNA.o2Nage * dt;
+        const avant = s.d; s.d += s.v * dt;
+        if (s.o2 <= 0) tasseNa(s);
+        else if (s.L < RNA.longueurs - 1) {
+          if (s.d >= RNA.bassin - RNA.mur) { s.chocs++; fauteNa(s, "mur"); s.serie = 0; s.cul = { d0: s.d, dm: RNA.bassin - s.d, q: RNA.qChoc, parfaite: false, duree: RNA.choc, choc: true }; s.phase = "culbute"; s.minuteur = RNA.choc; s.tenu = null; s.tete = false; s.journal.push({ t: s.t, type: "choc" }); }
+        } else if (s.d >= RNA.bassin - 0.05) arriveeNa(s, RNA.bassin - 0.05 - avant - s.v * dt);
+        // Sans élan près du mur, le nageur y dérive quand même.
+        if (s.phase === "nage" && s.v < 0.2 && RNA.bassin - s.d < RNA.zone) s.v = 0.2;
+      } else if (s.phase === "tasse") {
+        s.minuteur -= dt; s.v = Math.max(0, s.v - 2 * RNA.trainee * s.v * s.v * dt - 0.6 * dt); s.d = Math.min(RNA.bassin - RNA.mur - 0.02, s.d + s.v * dt);
+        if (s.minuteur <= 0) { s.phase = "nage"; s.o2 = RNA.o2Tasse; s.c = 9; s.bras = -1; s.depuisResp = 0; }
+      } else if (s.phase === "culbute") {
+        s.minuteur -= dt; const k = s.cul; s.d = k.d0 + (RNA.bassin - k.d0) * biDouxNa(1 - Math.max(0, s.minuteur) / k.duree);
+        if (s.minuteur <= 0) {
+          s.culs.push(k); s.d = RNA.bassin; finLongueurNa(s); if (k.choc) s.lg.faute = false;
+          s.L++; s.d = 0; s.v = RNA.vPousse * (RNA.pousseMin + (1 - RNA.pousseMin) * k.q); s.phase = "coulee"; s.sousT = 0; s.c = 9; s.bras = -1; s.serie = 0;
+          s.journal.push({ t: s.t, type: "mur", L: s.L, tc: s.tc });
+        }
+      } else if (s.phase === "allonge") {
+        s.v = Math.max(RNA.vMin, s.v - 1.6 * RNA.traineeSous * s.v * s.v * dt); const avant = s.d; s.d += s.v * dt;
+        if (s.d >= RNA.bassin - RNA.allonge) arriveeNa(s, RNA.bassin - RNA.allonge - avant - s.v * dt);
+      }
+      s.vmax = Math.max(s.vmax, s.v);
+      s.ptsDist = RNA.kD * distNa(s); s.pts = s.coups ? s.ptsDist + s.comboPts + s.ptsTemps : 0;
+    };
+    const biDouxNa = u => { u = borne(u, 0, 1); return u * u * (3 - 2 * u); };
+    const pasNatation = (s, dt, duree) => { s.D = duree; s.acc += dt; while (s.acc >= NA_PAS && !s.fini) { s.acc -= NA_PAS; unPasNa(s); } };
+    // La note : le nombre de paliers atteints. Le score brut : les points, bornés par le plafond. Sans un seul coup de bras, rien.
+    const noteNatation = s => RNA.seuils.filter(p => s.pts >= p).length;
+    const brutNatation = s => Math.min(RNA.plafond, Math.max(0, Math.round(s.pts)));
+
+    /* --- Dessin et commandes (navigateur seulement) --- */
+    const NA_H = 500;
+    const natation = (el, opt) => {
+      const duree = opt.duree || 90, { cv, ctx, liberer } = monter(el, NA_H);
+      cv.style.touchAction = "none";
+      cv.setAttribute("aria-label", "Le 100 mètres bain-marie. Un 100 mètres crawl vu de profil dans un bassin de 25 mètres : quatre longueurs, trois virages, trois concurrents. Montez sur le plot d'un toucher, puis plongez au bip (avant le bip : faux départ, deux secondes de pénalité). Nagez un bras après l'autre : moitié gauche de l'écran ou flèche gauche pour le bras gauche, moitié droite ou flèche droite pour le bras droit (à la souris : clic gauche, clic droit), quand le curseur du rythme passe dans le vert. Gardez l'appui un instant pour respirer : la réserve d'air remonte ; vide, on boit la tasse. Dans les deux derniers mètres, le toucher suivant lance la culbute, ou la touche finale à la dernière longueur : visez la zone verte. Après le plongeon et chaque virage, reprenez la nage quand la vitesse de coulée passe dans le vert.");
+      const s = creerNatation(opt.graine || Date.now()), mm = q => typeof matchMedia === "function" && matchMedia(q).matches;
+      const tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)");
+      if (typeof opt.espion === "function") opt.espion(s);                                         // pour le banc d'essai seulement
+      const logo = new Image(); logo.src = opt.logo || api._logo;
+      const logoPret = () => logo.complete && logo.naturalWidth > 0;
+      const NUIT = "#0D0228", PEAU = "#F3D2B3", VERT = "#5FE0A8", ROSE = "#FFB59E", CARREAU = "#EFE9FB", EAU = ["#A9E0F2", "#6CC3E8", "#3F8FD0", "#2A5DB0", "#1C3A86"], BONNETS = [R, G, P];
+      const S = 36, HAUT = 96, BAS = 404, YS = 262, YL = 160, YF = 372, FL = 0.62, LB = RNA.bassin, DER = RNA.longueurs - 1;
+      const COULOIRS = [0.6675, 0.7625, 0.8575, 0.9525], CORDES = [0.715, 0.81, 0.905];             // du fond vers la vitre : Sirop, Comprimé, Gélule, le joueur
+      const temps = t => { const c = Math.floor(t * 100 + 1e-6), m = Math.floor(c / 6000); return m + ":" + String(Math.floor(c / 100) % 60).padStart(2, "0") + "," + String(c % 100).padStart(2, "0"); };
+      const virgule = (v, n) => v.toFixed(n).replace(".", ","), rang = n => n === 1 ? "1re" : n + "e";
+      let clos = false, minuterie = 0, tv = 0, vuJ = 0, comboT = -9, gesteA = null, coupT = -9, coupQ = null, bipT = -9, flashT = -9, flashC = "", joie = -9, XR = 124, xv = 0, prof = 0, ang = 0, vuBulle = 0, masque = 0;
+      const tenus = {}, sourisC = {}, cotes = new Map();
+      const confs = [], annonces = [], bulles = [], gouttes = [], flottants = [];
+      const etoiles = [], ondes = [], petales = [], debris = []; let jalon = null, foule = -9;
+      const confettis = n => { const T = [Y, O, P, V, B, G, C]; for (let i = 0; i < n && confs.length < 110; i++) confs.push({ x: 20 + Math.random() * 320, y: HAUT + 10 - Math.random() * 40, vx: (Math.random() - 0.5) * 30, vy: 70 + Math.random() * 80, t: 0, vie: 1.6 + Math.random() * 0.8, a: Math.random() * 6.3, c: T[i % 7] }); };
+      const annoncer = (t, fond, coul) => { annonces.push({ t, fond, coul, n: tv }); if (annonces.length > 3) annonces.shift(); };
+      const eclabousser = (x, y, n, force) => { if (calme) return; for (let i = 0; i < n && gouttes.length < 70; i++) gouttes.push({ x: x + (Math.random() - 0.5) * 10, y, vx: (Math.random() - 0.5) * 70 * force, vy: -(30 + Math.random() * 80) * force, t: 0, r: 1 + Math.random() * 1.8 }); };
+      const buller = (x, y, n) => { if (calme) return; for (let i = 0; i < n && bulles.length < 60; i++) bulles.push({ x: x + (Math.random() - 0.5) * 8, y: y + (Math.random() - 0.5) * 6, vy: 18 + Math.random() * 26, t: 0, r: 0.8 + Math.random() * 2, ph: Math.random() * 6.3 }); };
+      /* Le repère : le bassin est vu de profil à travers une vitre ; la surface fuit vers le fond de la halle. */
+      const sensJ = () => s.L % 2 ? -1 : 1, wxDe = (L, d) => L % 2 ? LB - d : d;
+      const ex = wx => XR + (wx - xv) * S, fx = (wx, f) => 180 + (ex(wx) - 180) * f, fy = f => YL + (YS - YL) * (f - FL) / (1 - FL);
+      const gy = f => YS + (YF - YS) * f;                                                          // le fond du bassin, sous le plan f
+      // Les paliers du combo : la pastille change de couleur, le nageur prend un halo, puis un sillage d'étincelles, puis le liseré d'or.
+      const JALONS = [5, 10, 20, 30, 40], COMBOS = [[O, C], [O, C], [R, C], [V, C], [Y, N], [Y, N]], palier = n => JALONS.filter(j => n >= j).length;
+      // Un flacon de verre serti (décor) et un meeple de la tribune, qui saute aux beaux gestes.
+      const flacon = (x, y, h, coul) => {
+        const l = h * 0.46; ctx.fillStyle = "rgba(13,2,40,.18)"; ctx.beginPath(); ctx.ellipse(x + 2, y, l * 0.62, 2.2, 0, 0, 6.3); ctx.fill();
+        trait(ctx, 1.4); ctx.fillStyle = "rgba(255,255,255,.78)"; ctx.beginPath(); ctx.roundRect(x - l / 2, y - h * 0.74, l, h * 0.74, [l * 0.28, l * 0.28, 2.5, 2.5]); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = coul; ctx.beginPath(); ctx.roundRect(x - l / 2 + 1.2, y - h * 0.46, l - 2.4, h * 0.46 - 1.2, [0, 0, 2, 2]); ctx.fill();
+        ctx.fillStyle = C; ctx.strokeStyle = "rgba(38,7,109,.5)"; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.rect(x - l / 2 + 1.6, y - h * 0.4, l - 3.2, h * 0.22); ctx.fill(); ctx.stroke(); ctx.fillStyle = N; ctx.fillRect(x - l / 2 + 3, y - h * 0.34, l - 6, 1.2); ctx.fillRect(x - l / 2 + 3, y - h * 0.28, (l - 6) * 0.6, 1.2);
+        trait(ctx, 1.4); ctx.fillStyle = "#C9CBD6"; ctx.beginPath(); ctx.roundRect(x - l * 0.3, y - h * 0.9, l * 0.6, h * 0.18, 1.5); ctx.fill(); ctx.stroke(); ctx.fillStyle = coul; ctx.beginPath(); ctx.roundRect(x - l * 0.34, y - h, l * 0.68, h * 0.11, 1.5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fillRect(x - l / 2 + 2.2, y - h * 0.7, 1.6, h * 0.6);
+      };
+      const meeple = (x, y, h, coul, k) => {
+        const saut = calme ? 0 : Math.max(0, 1 - (tv - foule) / 0.7) * Math.abs(Math.sin((tv - foule) * 10 + k)) * 5 + Math.abs(Math.sin(tv * 2 + k * 1.7)) * 0.8;
+        ctx.save(); ctx.translate(x, y - saut); ctx.scale(h, h); ctx.lineJoin = "round"; ctx.strokeStyle = N; ctx.lineWidth = 0.13; ctx.fillStyle = coul;
+        ctx.beginPath(); ctx.moveTo(-0.14, -0.62); ctx.lineTo(-0.5, -0.52); ctx.lineTo(-0.52, -0.34); ctx.lineTo(-0.22, -0.36); ctx.lineTo(-0.42, 0); ctx.lineTo(-0.12, 0); ctx.lineTo(0, -0.2); ctx.lineTo(0.12, 0); ctx.lineTo(0.42, 0); ctx.lineTo(0.22, -0.36); ctx.lineTo(0.52, -0.34); ctx.lineTo(0.5, -0.52); ctx.lineTo(0.14, -0.62); ctx.closePath(); ctx.stroke(); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, -0.78, 0.21, 0, 6.3); ctx.stroke(); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.arc(-0.07, -0.85, 0.07, 0, 6.3); ctx.fill(); ctx.restore();
+      };
+      /* Les commandes : un toucher par coup de bras, à gauche ou à droite ; garder l'appui, c'est respirer. */
+      const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * NA_H]; };
+      const appuyer = c => {
+        if (clos) return; tenus[c] = true; const r = appuiNatation(s, c); if (!r) return;
+        const X = ex(wxDe(s.L, s.d)), sj = sensJ();
+        if (r.type === "plots") vib("tic");
+        else if (r.type === "faux") { vib("rate"); flashT = tv; flashC = "216,64,43"; }
+        else if (r.type === "plongeon") vib("ok");
+        else if (r.type === "coup" || r.type === "reprise") { coupT = tv; coupQ = r; if (r.parfait) vib("tic"); eclabousser(X + sj * 8, YS, r.parfait ? 5 : r.meme ? 9 : 3, r.meme ? 1.3 : 0.8); buller(X - sj * 12, YS + 12, 3); if (r.type === "reprise") eclabousser(X, YS, 8, 1); }
+        else if (r.type === "culbute") { vib(r.parfaite ? "coup" : "tic"); buller(X, YS + 12, 8); }
+        else if (r.type === "allonge") vib("tic");
+      };
+      const relacher = c => { tenus[c] = false; if (!clos) relacheNatation(s, c); };
+      // La souris : clic gauche = bras du côté cliqué, clic droit = bras droit ; les deux boutons se suivent sur le même pointeur.
+      const souris = e => { const m = e.type === "pointerup" || e.type === "pointercancel" ? 0 : e.buttons & 3, ch = m ^ masque; masque = m; for (const bit of [1, 2]) if (ch & bit) { if (m & bit) { sourisC[bit] = bit === 2 || pos(e)[0] >= W / 2 ? 1 : 0; appuyer(sourisC[bit]); } else relacher(sourisC[bit]); } };
+      const appui = e => { e.preventDefault(); cv.focus({ preventScroll: true }); try { cv.setPointerCapture(e.pointerId); } catch (x) {} if (e.pointerType === "mouse") return souris(e); if (cotes.has(e.pointerId)) return; const c = pos(e)[0] >= W / 2 ? 1 : 0; cotes.set(e.pointerId, c); appuyer(c); };
+      const glisse = e => { if (e.pointerType === "mouse" && masque !== (e.buttons & 3)) souris(e); };
+      const leve = e => { if (e.pointerType === "mouse") return souris(e); if (!cotes.has(e.pointerId)) return; const c = cotes.get(e.pointerId); cotes.delete(e.pointerId); relacher(c); };
+      const libre = e => !(e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(e.target && e.target.tagName || ""));
+      const TOUCHES = { ArrowLeft: 0, f: 0, F: 0, ArrowRight: 1, j: 1, J: 1 }, LIBRES = { " ": 1, Spacebar: 1, Enter: 1 };
+      // Espace et Entrée ne servent que là où le côté ne compte pas (plot, bip, reprise de coulée, mur) : la nage demande les deux mains.
+      const indifferent = () => s.phase !== "nage" || LB - s.d < RNA.zone;
+      const enfonce = e => {
+        if (!libre(e)) return;
+        if (e.key in TOUCHES) { e.preventDefault(); if (!e.repeat) appuyer(TOUCHES[e.key]); }
+        else if (e.key in LIBRES) { e.preventDefault(); if (!e.repeat && indifferent()) appuyer(s.bras === 0 ? 1 : 0); }
+      };
+      const relacheT = e => { if (e.key in TOUCHES) relacher(TOUCHES[e.key]); else if (e.key in LIBRES) { relacher(0); relacher(1); } };
+      const perdu = () => { cotes.clear(); masque = 0; relacher(0); relacher(1); };
+      const menu = e => e.preventDefault();
+      cv.addEventListener("pointerdown", appui); cv.addEventListener("pointermove", glisse); cv.addEventListener("pointerup", leve); cv.addEventListener("pointercancel", leve);
+      cv.addEventListener("contextmenu", menu); window.addEventListener("keydown", enfonce); window.addEventListener("keyup", relacheT); window.addEventListener("blur", perdu);
+      const retirer = () => {
+        cv.removeEventListener("pointerdown", appui); cv.removeEventListener("pointermove", glisse); cv.removeEventListener("pointerup", leve); cv.removeEventListener("pointercancel", leve);
+        cv.removeEventListener("contextmenu", menu); window.removeEventListener("keydown", enfonce); window.removeEventListener("keyup", relacheT); window.removeEventListener("blur", perdu);
+      };
+      const suite = g => { let a = g; return () => { a = (a * 1103515245 + 12345) & 0x7fffffff; return a / 0x7fffffff; }; };
+      const degrade = (g, x0, y0, x1, y1, ...p) => { const d = g.createLinearGradient(x0, y0, x1, y1); for (let i = 0; i < p.length; i += 2) d.addColorStop(p[i], p[i + 1]); return d; };
+      const teintes = {}, teinte = (cle, ...a) => teintes[cle] || (teintes[cle] = degrade(ctx, ...a));
+      const doux = u => { u = borne(u, 0, 1); return u * u * (3 - 2 * u); };
+      // Un membre en volume : liseré marine, couleur, reflet.
+      const membre = (g, pts, large, coul, bord) => {
+        g.lineCap = "round"; g.lineJoin = "round";
+        for (const [w, c, d] of [[large + 3, bord || N, 0], [large, coul, 0], [large * 0.3, "rgba(255,255,255,.3)", -large * 0.2]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(pts[0][0], pts[0][1] + d); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1] + d); g.stroke(); }
+      };
+      // L'articulation entre deux segments de longueurs l1 et l2 : des deux positions possibles, celle qui va le plus loin dans la direction (kx, ky).
+      const pli = (ax, ay, bx, by, l1, l2, kx, ky) => {
+        const dx = bx - ax, dy = by - ay, d = borne(Math.hypot(dx, dy), Math.abs(l1 - l2) + 0.01, l1 + l2 - 0.01), a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)), n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n;
+        const p = [ax + ux * a - uy * h, ay + uy * a + ux * h], q = [ax + ux * a + uy * h, ay + uy * a - ux * h];
+        return p[0] * kx + p[1] * ky >= q[0] * kx + q[1] * ky ? p : q;
+      };
+      const pastille = (t, x, y, px, fond, coul, k) => { ctx.save(); ctx.translate(x, y); ctx.scale(k || 1, k || 1); ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(t).width + 22; ctx.fillStyle = fond; ctx.beginPath(); ctx.roundRect(-l / 2, -px * 0.85, l, px * 1.7, px * 0.85); ctx.fill(); texte(ctx, t, 0, 1, px, coul); ctx.restore(); };
+      // Le logo de l'unité dans un disque (repli : un disque crème au liseré doré).
+      let logoD = null;
+      const disque = () => { if (!logoD && logoPret()) { const c = document.createElement("canvas"); c.width = c.height = 192; const g = c.getContext("2d"); g.fillStyle = C; g.beginPath(); g.arc(96, 96, 96, 0, 6.3); g.fill(); g.save(); g.beginPath(); g.arc(96, 96, 96, 0, 6.3); g.clip(); g.drawImage(logo, 0, 0, 192, 192); g.restore(); logoD = c; } return logoD; };
+      const rond = (g, x, y, r, bord) => { const d = disque(); if (d) g.drawImage(d, x - r, y - r, r * 2, r * 2); else { g.fillStyle = C; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); } g.strokeStyle = bord || Y; g.lineWidth = Math.max(0.5, r * 0.12); g.beginPath(); g.arc(x, y, r, 0, 6.3); g.stroke(); };
+      /* La halle, peinte une fois (720 de large, elle se répète) : mur carrelé, baies sur la nuit de neige, guirlande, banderoles. */
+      const LF = 720, HH = YL - HAUT;
+      const HALLE = (() => {
+        const c = document.createElement("canvas"); c.width = LF * 2; c.height = HH * 2; const g = c.getContext("2d"); g.scale(2, 2); const h = suite(11);
+        g.fillStyle = degrade(g, 0, 0, 0, HH, 0, "#CFC3EE", 1, "#EDE7FA"); g.fillRect(0, 0, LF, HH);
+        g.strokeStyle = "rgba(122,99,201,.18)"; g.lineWidth = 0.6; g.beginPath(); for (let x = 0; x <= LF; x += 12) { g.moveTo(x, 0); g.lineTo(x, HH); } for (let y = 4; y < HH; y += 12) { g.moveTo(0, y); g.lineTo(LF, y); } g.stroke();
+        for (let i = 0; i < 4; i++) {
+          const x = 24 + i * 180, l = 112;
+          g.save(); g.beginPath(); g.roundRect(x, 8, l, 40, [18, 18, 3, 3]); g.clip();
+          g.fillStyle = degrade(g, 0, 8, 0, 48, 0, "#150A45", 1, "#3B2A8C"); g.fillRect(x, 8, l, 40);
+          g.fillStyle = "rgba(255,251,242,.9)"; for (let k = 0; k < 16; k++) { g.beginPath(); g.arc(x + h() * l, 10 + h() * 26, 0.5 + h() * 0.8, 0, 6.3); g.fill(); }
+          g.fillStyle = "#8C7AD6"; g.beginPath(); g.moveTo(x, 48); g.lineTo(x, 38); g.quadraticCurveTo(x + l * 0.3, 26 + h() * 6, x + l * 0.55, 38); g.quadraticCurveTo(x + l * 0.8, 30, x + l, 40); g.lineTo(x + l, 48); g.fill();
+          g.fillStyle = "#F7F4FC"; g.beginPath(); g.moveTo(x, 48); g.lineTo(x, 43); g.quadraticCurveTo(x + l * 0.5, 36, x + l, 44); g.lineTo(x + l, 48); g.fill();
+          for (let k = 0; k < 3; k++) { const sx = x + 14 + k * 36 + h() * 10; g.fillStyle = "#1F5C49"; g.beginPath(); g.moveTo(sx, 46); g.lineTo(sx + 6, 28); g.lineTo(sx + 12, 46); g.fill(); g.fillStyle = "#F7F4FC"; g.beginPath(); g.moveTo(sx + 3.5, 35); g.lineTo(sx + 6, 28); g.lineTo(sx + 8.5, 35); g.fill(); }
+          g.restore();
+          g.strokeStyle = N; g.lineWidth = 2.4; g.beginPath(); g.roundRect(x, 8, l, 40, [18, 18, 3, 3]); g.stroke(); g.lineWidth = 1.2; g.beginPath(); g.moveTo(x + l / 2, 8); g.lineTo(x + l / 2, 48); g.stroke();
+        }
+        // La guirlande et ses lampions.
+        g.strokeStyle = "#1F5C49"; g.lineWidth = 1.6; g.beginPath(); for (let x = 0; x <= LF; x += 60) { g.moveTo(x, 2); g.quadraticCurveTo(x + 30, 13, x + 60, 2); } g.stroke();
+        for (let x = 6, k = 0; x < LF; x += 12, k++) { const u = (x % 60) / 60, y = 2 + 22 * u * (1 - u); g.fillStyle = [Y, R, C, O, P][k % 5]; g.beginPath(); g.arc(x, y + 2, 2, 0, 6.3); g.fill(); }
+        // Les banderoles entre les baies.
+        [[148, "LOT 2026", V, C], [328, "BIEN DOSÉ", O, C], [508, "LIBÉRÉ !", G, C], [688, "AU MG PRÈS", Y, N]].forEach(([x, t, fond, coul]) => { g.fillStyle = fond; g.strokeStyle = N; g.lineWidth = 1.6; g.beginPath(); g.roundRect(x - 26, 20, 52, 16, 4); g.fill(); g.stroke(); g.font = "800 7px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; g.fillStyle = coul; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t, x, 28.5); });
+        // La plage du fond et son banc.
+        g.fillStyle = "#F7F2FF"; g.fillRect(0, HH - 12, LF, 12); g.fillStyle = "rgba(38,7,109,.16)"; g.fillRect(0, HH - 12, LF, 1.5); g.fillStyle = "rgba(38,7,109,.3)"; g.fillRect(0, HH - 2.5, LF, 2.5);
+        return c;
+      })();
+      /* Le nageur du joueur, de profil, tête à l'origine, nageant vers la droite (le dessin est retourné au retour). */
+      const BONNET = Y, MAILLOT = V, KN = 1.2;
+      const tete = (x, y, haute, joieT) => {
+        // La tête : bonnet jaune à liseré marine, lunettes, bouche qui prend l'air quand elle se tourne.
+        ctx.save(); ctx.translate(x, y); if (haute) ctx.rotate(-0.5);
+        trait(ctx, 1.6); ctx.fillStyle = PEAU; ctx.beginPath(); ctx.arc(0, 0, 6.6, 0, 6.3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = BONNET; ctx.beginPath(); ctx.arc(0, 0, 6.6, haute ? 2.2 : 1.7, haute ? 5.6 : 5.3); ctx.closePath(); ctx.fill(); ctx.stroke();
+        rond(ctx, haute ? -3.4 : -2.9, haute ? -1.2 : -2.2, 3, N);
+        ctx.fillStyle = N; ctx.beginPath(); ctx.ellipse(haute ? 3.6 : 3.2, haute ? -0.6 : 2.4, 2.4, 1.7, haute ? 0.2 : 0.7, 0, 6.3); ctx.fill(); ctx.fillStyle = B; ctx.beginPath(); ctx.arc(haute ? 4 : 3.5, haute ? -0.8 : 2.6, 0.9, 0, 6.3); ctx.fill();
+        if (haute || joieT) { ctx.fillStyle = "#7A2E3A"; ctx.beginPath(); ctx.ellipse(5, 3.2, 1.4, joieT ? 1 : 1.7, 0.3, 0, 6.3); ctx.fill(); }
+        ctx.restore();
+      };
+      // Le bras d'un coup de bras : angle 0, main loin devant ; il tire sous l'eau jusqu'à la hanche (-π), puis revient par-dessus (-2π).
+      const bras = (th, long) => {
+        const ax = -15, ay = 3, l = long || 11.6, hx = ax + (l * 1.82) * Math.cos(th), hy = ay - 15 * Math.sin(th) * (l / 11.6), sous = Math.sin(th) < 0;
+        const c = pli(ax, ay, hx, hy, l, l, sous ? -0.4 : -0.2, sous ? 1 : -1);
+        membre(ctx, [[ax, ay], c, [hx, hy]], 4.8, PEAU);
+        return [hx, hy];
+      };
+      const jambes = (hx, hy, amp, raides) => {
+        for (let i = 0; i < 2; i++) {
+          const ph = (calme ? 0.8 : tv * 15) + i * 3.14, a = raides ? amp * Math.sin((calme ? 0 : tv * 9)) : amp * Math.sin(ph), k = raides ? a * 0.5 : amp * 0.5 * Math.sin(ph - 0.7);
+          membre(ctx, [[hx, hy], [hx - 17, hy + 0.5 + k]], 6.4, MAILLOT); membre(ctx, [[hx - 17, hy + 0.5 + k], [hx - 32, hy + a], [hx - 37, hy + a + (raides ? 0 : 1)]], 4.8, PEAU);
+          if (raides) break;
+        }
+      };
+      const torse = (ax, ay, hx, hy) => { membre(ctx, [[ax, ay], [hx, hy]], 11, MAILLOT); ctx.strokeStyle = N; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo((ax + hx) / 2 - 3, (ay + hy) / 2 - 4.5); ctx.lineTo((ax + hx) / 2 + 3, (ay + hy) / 2 + 4.5); ctx.stroke(); };
+      // Les poses. Toutes rendent la position de la bouche (pour les bulles), dans le repère local.
+      const poseNage = () => {
+        const pr = doux((tv - coupT) / (0.62 * RNA.cycle)), b = s.bras, actif = b >= 0 && s.phase !== "fin";
+        const th = [actif ? (b === 0 ? -3.1416 * pr : -3.1416 - 3.1416 * pr) : 0, actif ? (b === 1 ? -3.1416 * pr : -3.1416 - 3.1416 * pr) : 0];
+        const pres = sensJ() > 0 ? 1 : 0, loin = 1 - pres, amp = calme ? 3 : 2 + 3.5 * Math.min(1, s.v / 1.6);
+        bras(th[loin]); jambes(-42, 5, amp, false); torse(-15, 3, -42, 5); tete(-6, s.tete ? -2.5 : 1.5, s.tete, false); bras(th[pres]);
+        return [-1, 4];
+      };
+      const poseCoulee = allonge => {
+        jambes(-42, 2.5, calme ? 0 : 3.5, true); torse(-15, 2.5, -42, 2.5);
+        if (allonge) { membre(ctx, [[-15, 3], [-30, 5], [-40, 4]], 4.8, PEAU); tete(-6, 1.5, false, false); membre(ctx, [[-15, 2.5], [6, 1.5], [24, 1]], 4.8, PEAU); }
+        else { membre(ctx, [[-15, 2.5], [0, 1], [13, 1.5]], 4.8, PEAU); tete(-5, 2.8, false, false); membre(ctx, [[-15, 2.5], [0, 3.2], [14, 2.4]], 4.8, PEAU); }
+        return [0, 5];
+      };
+      const poseBoule = () => { membre(ctx, [[-16, 8], [-6, 13], [-17, 15]], 5.6, PEAU); membre(ctx, [[-3, 1], [-17, 7]], 11, MAILLOT); membre(ctx, [[-17, 7], [-6, 12]], 6.4, MAILLOT); membre(ctx, [[-4, 2], [-2, 10], [-9, 13]], 4.8, PEAU); tete(3, 5, false, false); return [6, 8]; };
+      const poseTasse = fete => {
+        const a = calme ? 0.5 : Math.sin(tv * 11);
+        membre(ctx, [[-8, 22], [-12, 38], [-9 + a * 2, 52]], 6, MAILLOT); membre(ctx, [[-10, 22], [-6, 38], [-10 - a * 2, 52]], 6, MAILLOT);
+        if (fete) membre(ctx, [[-10, 4], [-20, -8], [-16, -24 + a]], 4.8, PEAU); else membre(ctx, [[-10, 4], [-22, 0 + a * 2], [-28, -6 - a * 3]], 4.8, PEAU);
+        membre(ctx, [[-9, 2], [-9, 22]], 11, MAILLOT); tete(-7, -9, true, fete);
+        if (fete) { membre(ctx, [[-8, 4], [4, 4], [fete === 2 ? 26 : 12, fete === 2 ? 1 : -4]], 4.8, PEAU); } else membre(ctx, [[-8, 4], [3, 0 - a * 2], [9, -6 + a * 3]], 4.8, PEAU);
+        return [-2, -5];
+      };
+      const posePlot = pret => {
+        // Accroupi sur le plot, les mains au bord (origine : les pieds).
+        membre(ctx, [[-2, -1], [7, -10], [-3, -17]], 6.4, MAILLOT); membre(ctx, [[7, -10], [1, -1]], 5, PEAU);
+        membre(ctx, [[-3, -17], [12, pret ? -20 : -24]], 11, MAILLOT); membre(ctx, [[11, -20], [14, -10], [13, -1]], 4.8, PEAU); tete(18, pret ? -19 : -24, false, false);
+      };
+      function nageur() {
+        const sj = sensJ(), wx = wxDe(s.L, dA), X = ex(wx);
+        ctx.save();
+        if (s.phase === "fiche" || s.phase === "marques") { ctx.translate(ex(-0.55), YS - 27); ctx.scale(KN, KN); posePlot(s.phase === "marques"); ctx.restore(); return; }
+        if (s.phase === "vol") {
+          const u = 1 - Math.max(0, s.minuteur) / RNA.vol, h = 27 * (1 - u) + 42 * u * (1 - u) - 14 * u * u, pente = -27 + 42 * (1 - 2 * u) - 28 * u;
+          ctx.translate(X, YS - h); ctx.rotate(Math.atan2(-pente, RNA.volDist * S)); ctx.scale(KN, KN); poseCoulee(false); ctx.restore(); return;
+        }
+        ctx.translate(X, YS + prof); ctx.scale(sj * KN, KN);
+        let b = [0, 4];
+        if (s.phase === "culbute") {
+          const k = s.cul, u = 1 - Math.max(0, s.minuteur) / k.duree;
+          if (k.choc) { ctx.rotate(0.25 * Math.sin(u * 9) * (1 - u)); b = poseTasse(0); }
+          else { const r = doux((u - 0.25) / 0.7); ctx.translate(-8, 8); ctx.rotate(r * 6.2832); ctx.translate(8, -8); b = r > 0.02 && r < 0.98 ? poseBoule() : poseCoulee(false); }
+        }
+        else if (s.phase === "tasse") b = poseTasse(0);
+        else if (s.phase === "coulee") { ctx.rotate(ang); b = poseCoulee(false); }
+        else if (s.phase === "allonge") b = poseCoulee(true);
+        else if (s.phase === "fin" || clos) b = poseTasse(s.arrivee ? (s.touche ? 2 : 1) : 0);
+        else { ctx.translate(0, -3.5); b = poseNage(); }
+        ctx.restore();
+        bouche = [X + sj * b[0] * KN, YS + prof + b[1] * KN];
+      }
+      let bouche = [0, 0], dA = 0;
+      /* Un concurrent, au loin : bonnet, bras qui tourne, sillage. */
+      const rival = i => {
+        const f = COULOIRS[2 - i], q = rivalNa(i, s.parti ? s.tc : -1), sj = q.L % 2 ? -1 : 1, parti = s.parti && s.tc > 0.25 + i * 0.07, wx = parti ? wxDe(q.L, Math.max(q.d, 1.2)) : -0.5, X = fx(wx, f), Yr = fy(f), k = f * 0.82;
+        ctx.save(); ctx.translate(X, Yr); ctx.scale(k * sj, k);
+        if (!parti) { ctx.translate(0, -15); membre(ctx, [[-4, 0], [2, -9], [9, -11]], 7, V); ctx.fillStyle = BONNETS[i]; trait(ctx, 1.6); ctx.beginPath(); ctx.arc(13, -11, 5.5, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.restore(); return; }
+        if (q.fini) { membre(ctx, [[-2, 2], [-8, -8], [-5, -17]], 4.4, PEAU); ctx.fillStyle = PEAU; trait(ctx, 1.6); ctx.beginPath(); ctx.arc(0, -3, 6, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.fillStyle = BONNETS[i]; ctx.beginPath(); ctx.arc(0, -3, 6, 2.6, 6); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); return; }
+        ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.beginPath(); ctx.moveTo(-8, -2.5); ctx.lineTo(-58, 0); ctx.lineTo(-8, 3); ctx.fill();
+        const a = (calme ? 1 : tv * 6.5) + i * 2;
+        membre(ctx, [[-10, 0], [-10 + 11 * Math.cos(a), -9 * Math.abs(Math.sin(a))]], 4.4, PEAU); membre(ctx, [[-24, 1], [-8, 1]], 8, V);
+        ctx.fillStyle = BONNETS[i]; trait(ctx, 1.6); ctx.beginPath(); ctx.arc(0, 0, 6, 3.3, 6.6); ctx.closePath(); ctx.fill(); ctx.stroke();
+        if (!calme) { ctx.fillStyle = "rgba(255,255,255,.85)"; for (let j = 0; j < 3; j++) { ctx.beginPath(); ctx.arc(-34 - j * 5 + 3 * Math.sin(tv * 17 + j * 2), -2 - 3 * Math.abs(Math.sin(tv * 13 + j)), 1.8, 0, 6.3); ctx.fill(); } }
+        ctx.restore();
+      };
+      /* La scène. */
+      const mur = (wx, cote) => {
+        // Un mur du bassin (cote = -1 : celui du départ, 1 : celui d'en face) : la plage en perspective, les plots, la tranche derrière la vitre.
+        const X1 = ex(wx), loin = wx + cote * 14;
+        if (cote < 0 ? X1 < -30 : X1 > W + 30) return;
+        ctx.fillStyle = "#F7F2FF"; ctx.beginPath(); ctx.moveTo(fx(wx, 1), YS - 9); ctx.lineTo(fx(wx, FL), YL - 5); ctx.lineTo(fx(loin, FL), YL - 5); ctx.lineTo(fx(loin, 1), YS - 9); ctx.fill();
+        ctx.strokeStyle = "rgba(122,99,201,.28)"; ctx.lineWidth = 0.8; ctx.beginPath(); for (let k = 1; k < 14; k++) { ctx.moveTo(fx(wx + cote * k, 1), YS - 9); ctx.lineTo(fx(wx + cote * k, FL), YL - 5); } for (const f of [0.715, 0.81, 0.905]) { ctx.moveTo(fx(wx, f), fy(f) - 4 - 5 * f); ctx.lineTo(fx(loin, f), fy(f) - 4 - 5 * f); } ctx.stroke();
+        // La face du mur côté eau, et son liseré.
+        ctx.fillStyle = "#D9CFF3"; ctx.beginPath(); ctx.moveTo(fx(wx, 1), YS - 9); ctx.lineTo(fx(wx, FL), YL - 5); ctx.lineTo(fx(wx, FL), YL); ctx.lineTo(fx(wx, 1), YS); ctx.fill();
+        trait(ctx, 2); ctx.beginPath(); ctx.moveTo(fx(wx, 1), YS - 9); ctx.lineTo(fx(wx, FL), YL - 5); ctx.stroke();
+        // Les plaques de touche et les plots numérotés.
+        COULOIRS.forEach((f, i) => {
+          const Xp = fx(wx, f), Yp = fy(f);
+          ctx.fillStyle = Y; ctx.strokeStyle = N; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(Xp - 8 * f * 0.36, Yp + 5 * f - 2); ctx.lineTo(Xp + 8 * f * 0.36, Yp - 5 * f - 2); ctx.lineTo(Xp + 8 * f * 0.36, Yp - 5 * f - 9 * f); ctx.lineTo(Xp - 8 * f * 0.36, Yp + 5 * f - 9 * f); ctx.closePath(); ctx.fill(); ctx.stroke();
+          if (cote < 0 && i < 3) { const Xb = fx(wx - 0.55, f), k = f; trait(ctx, 1.6); ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(Xb - 9 * k, Yp - 20 * k, 18 * k, 13 * k, 2.5); ctx.fill(); ctx.stroke(); ctx.fillStyle = BONNETS[2 - i]; ctx.beginPath(); ctx.roundRect(Xb - 11 * k, Yp - 23 * k, 22 * k, 5 * k, 2); ctx.fill(); ctx.stroke(); texte(ctx, String(i + 1), Xb, Yp - 13 * k, 8 * k, C); }
+        });
+      };
+      const tranche = (wx, cote) => {
+        // La tranche du mur derrière la vitre : carrelage, plaque de touche, et au départ le plot du joueur.
+        const X1 = ex(wx); if (cote < 0 ? X1 < -4 : X1 > W + 4) return;
+        const x0 = cote < 0 ? -4 : X1, l = cote < 0 ? X1 + 4 : W + 4 - X1;
+        ctx.fillStyle = CARREAU; ctx.fillRect(x0, YS - 9, l, BAS - YS + 9);
+        ctx.strokeStyle = "rgba(122,99,201,.3)"; ctx.lineWidth = 0.8; ctx.beginPath(); for (let k = 1; k < 12; k++) { const x = X1 + cote * k * 12; ctx.moveTo(x, YS - 9); ctx.lineTo(x, BAS); } for (let y = YS + 3; y < BAS; y += 12) { ctx.moveTo(x0, y); ctx.lineTo(x0 + l, y); } ctx.stroke();
+        trait(ctx, 2.4); ctx.beginPath(); ctx.moveTo(cote < 0 ? -4 : W + 4, YS - 9); ctx.lineTo(X1, YS - 9); ctx.lineTo(X1, YF); ctx.stroke();
+        ctx.fillStyle = Y; trait(ctx, 1.4); ctx.beginPath(); ctx.roundRect(X1 - (cote < 0 ? 0 : 3.5), YS - 7, 3.5, 34, 1.5); ctx.fill(); ctx.stroke();
+        if (cote < 0) { const xb = ex(-0.55); trait(ctx, 2); ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(xb - 12, YS - 24, 24, 15, 3); ctx.fill(); ctx.stroke(); ctx.fillStyle = Y; ctx.beginPath(); ctx.moveTo(xb - 15, YS - 24); ctx.lineTo(xb + 15, YS - 27); ctx.lineTo(xb + 15, YS - 23); ctx.lineTo(xb - 15, YS - 20); ctx.closePath(); ctx.fill(); ctx.stroke(); rond(ctx, xb - 5, YS - 16.5, 5.2, Y); texte(ctx, "4", xb + 6, YS - 15.5, 8, Y);
+          // Le feu du départ : rouge en attendant, vert au bip.
+          const vert = s.parti; trait(ctx, 1.6); ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(xb - 30, YS - 46, 9, 37, 3); ctx.fill(); ctx.fillStyle = vert ? "#3A2A6E" : R; ctx.beginPath(); ctx.arc(xb - 25.5, YS - 39, 3, 0, 6.3); ctx.fill(); ctx.fillStyle = vert ? VERT : "#3A2A6E"; ctx.beginPath(); ctx.arc(xb - 25.5, YS - 29, 3, 0, 6.3); ctx.fill(); }
+      };
+      const fanions = wx => {
+        // La ligne de fanions à cinq mètres du mur, tendue en travers des couloirs.
+        const x0 = fx(wx, FL), y0 = YL - 30 * FL, x1 = fx(wx, 1), y1 = YS - 46;
+        if (Math.min(x0, x1) > W + 10 || Math.max(x0, x1) < -10) return;
+        trait(ctx, 1.6); ctx.beginPath(); ctx.moveTo(x0, YL - 4); ctx.lineTo(x0, y0); ctx.stroke();
+        ctx.strokeStyle = N; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        for (let k = 0; k < 9; k++) { const u = (k + 0.5) / 9, f = FL + (1 - FL) * u, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u, bal = calme ? 0 : Math.sin(tv * 2.4 + k) * 1.2 * f; ctx.fillStyle = [R, Y, C, O, G][k % 5]; ctx.strokeStyle = N; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(x - 4 * f, y); ctx.lineTo(x + 4 * f, y); ctx.lineTo(x + bal, y + 9 * f); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      };
+      const onde = x => calme ? 0 : 1.5 * Math.sin(x * 0.07 + tv * 2.3) + 0.9 * Math.sin(x * 0.19 - tv * 3.1);
+      function scene(dt) {
+        ctx.save(); ctx.beginPath(); ctx.rect(0, HAUT, W, BAS - HAUT); ctx.clip();
+        // La halle, au loin.
+        { const d = ((xv * S * FL * 0.8) % LF + LF) % LF; ctx.drawImage(HALLE, -d, HAUT, LF, HH); if (d > LF - W) ctx.drawImage(HALLE, LF - d, HAUT, LF, HH); }
+        // Sur la plage du fond : les flacons géants de l'unité et la tribune des meeples.
+        for (let wx = -3.5; wx < LB + 5; wx += 5) { const x = fx(wx, FL - 0.02); if (x > -20 && x < W + 20) flacon(x, YL - 4, 30, [V, O, G, P, Y, B][Math.abs(Math.round(wx / 5)) % 6]); }
+        for (let k = 0; k < 30; k++) { const wx = -2 + k * 1 + (k % 5 === 0 ? 0.4 : 0), x = fx(wx, FL - 0.02); if (k % 5 === 4 || x < -10 || x > W + 10) continue; meeple(x, YL - 4 - (k % 2) * 3, 13 + (k % 3), [O, G, P, Y, R, V, C][k % 7], k); }
+        // La surface : l'eau qui fuit vers le fond, les lignes de fond devinées, les lignes d'eau.
+        ctx.fillStyle = teinte("surf", 0, YL, 0, YS, 0, EAU[0], 1, EAU[1]); ctx.fillRect(0, YL, W, YS - YL);
+        { const d = disque(), cx = fx(LB / 2, 0.81), cy = fy(0.81); if (d && cx > -110 && cx < W + 110) { ctx.save(); ctx.globalAlpha = 0.2; ctx.translate(cx, cy); ctx.scale(1, 0.4); ctx.drawImage(d, -86, -86, 172, 172); ctx.restore(); } }
+        ctx.fillStyle = "rgba(255,255,255,.1)"; { const dd = ((xv * S * FL * 0.8) % LF + LF) % LF; for (let i = 0; i < 8; i++) { const x = 80 + i * 180 - dd; if (x < -60 || x > W + 60) continue; ctx.beginPath(); ctx.moveTo(x - 30, YL); ctx.lineTo(x + 30, YL); ctx.lineTo(x + 50 + (x - 180) * 0.2, YS); ctx.lineTo(x - 50 + (x - 180) * 0.2, YS); ctx.fill(); } }
+        ctx.fillStyle = teinte("lustre", 0, YL, 0, YL + 30, 0, "rgba(255,255,255,.4)", 1, "rgba(255,255,255,0)"); ctx.fillRect(0, YL, W, 30);
+        ctx.fillStyle = teinte("bord", 0, YS - 16, 0, YS, 0, "rgba(28,58,134,0)", 1, "rgba(28,58,134,.22)"); ctx.fillRect(0, YS - 16, W, 16);
+        COULOIRS.forEach(f => { const a = fx(2, f), b = fx(LB - 2, f), y = fy(f); ctx.fillStyle = "rgba(28,58,134,.28)"; ctx.fillRect(a, y - 1.6 * f, b - a, 3.2 * f); ctx.fillRect(a - 1.5 * f, y - 7 * f, 3 * f, 14 * f); ctx.fillRect(b - 1.5 * f, y - 7 * f, 3 * f, 14 * f); });
+        if (!calme) { ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 1; ctx.beginPath(); for (let i = 0; i < 16; i++) { const f = FL + 0.02 + ((i * 0.618) % 1) * (1 - FL - 0.04), wx = ((i * 7.3 + Math.sin(tv * 0.6 + i) * 0.6) % 40) - 6, x = fx(wx, f), y = fy(f); ctx.moveTo(x - 7 * f, y); ctx.quadraticCurveTo(x, y - 2.4 * f, x + 7 * f, y); } ctx.stroke(); }
+        mur(0, -1); mur(LB, 1);
+        for (const f of CORDES) {
+          const y = fy(f), a = Math.max(0, Math.ceil((xv + (-20 - XR) / S / f) * 2) / 2), b = Math.min(LB, xv + (W + 20 - XR) / S / f + 10);
+          ctx.strokeStyle = "rgba(28,58,134,.35)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(fx(0, f), y + 2.2 * f); ctx.lineTo(fx(LB, f), y + 2.2 * f); ctx.stroke();
+          // Les flotteurs : des gélules à deux couleurs, qui dansent un peu.
+          for (let wx = a; wx <= b; wx += 0.5) { const x = fx(wx, f); if (x < -6 || x > W + 6) continue; const r = 2.3 * f, l = 4.3 * f, yy = y + (calme ? 0 : Math.sin(tv * 2 + wx * 1.7) * 0.5 * f); ctx.fillStyle = "rgba(13,2,40,.16)"; ctx.beginPath(); ctx.ellipse(x, y + r + 0.8, l, r * 0.45, 0, 0, 6.3); ctx.fill(); ctx.fillStyle = wx < 5 || wx > LB - 5 ? R : Math.abs(wx - LB / 2) < 0.3 ? Y : (wx * 2) % 2 ? O : "#3B62C9"; ctx.beginPath(); ctx.roundRect(x - l, yy - r, l, r * 2, [r, 0, 0, r]); ctx.fill(); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(x, yy - r, l, r * 2, [0, r, r, 0]); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fillRect(x - l * 0.6, yy - r * 0.6, l * 1.2, r * 0.36); }
+        }
+        for (let i = 2; i >= 0; i--) rival(i);
+        fanions(5); fanions(LB - 5);
+        // Derrière la vitre : l'eau en épaisseur, les rais de lumière, le fond carrelé et sa ligne noire.
+        ctx.fillStyle = teinte("fond", 0, YS, 0, YF, 0, EAU[2], 0.55, EAU[3], 1, EAU[4]); ctx.fillRect(0, YS, W, YF - YS);
+        { // Le volume du bassin en perspective : la paroi d'en face, les deux murs, le fond carrelé qui vient vers la vitre.
+          const xa = fx(0, FL), xb = fx(LB, FL), yb = gy(FL), x0 = ex(0), x1 = ex(LB), d = disque();
+          ctx.fillStyle = teinte("paroi", 0, YS, 0, yb, 0, "#58A6DC", 1, "#2F68B8"); ctx.fillRect(xa, YS, xb - xa, yb - YS);
+          ctx.strokeStyle = "rgba(255,255,255,.13)"; ctx.lineWidth = 0.8; ctx.beginPath(); for (let wx = 0; wx <= LB; wx++) { const x = fx(wx, FL); if (x < -2 || x > W + 2) continue; ctx.moveTo(x, YS); ctx.lineTo(x, yb); } for (let y = YS + 11; y < yb; y += 11) { ctx.moveTo(Math.max(0, xa), y); ctx.lineTo(Math.min(W, xb), y); } ctx.stroke();
+          // La frise de gélules en mosaïque et le logo de l'unité, sur la paroi d'en face.
+          for (let wx = 0.5; wx < LB; wx++) { const x = fx(wx, FL); if (x < -12 || x > W + 12 || Math.abs(wx - LB / 2) < 1) continue; const l = 5.5, k = Math.floor(wx); ctx.globalAlpha = 0.62; ctx.fillStyle = [Y, O, P, V, G][k % 5]; ctx.beginPath(); ctx.roundRect(x - l, yb - 11, l, 5, [2.5, 0, 0, 2.5]); ctx.fill(); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(x, yb - 11, l, 5, [0, 2.5, 2.5, 0]); ctx.fill(); ctx.globalAlpha = 1; }
+          if (d) { const x = fx(LB / 2, FL); if (x > -30 && x < W + 30) { ctx.globalAlpha = 0.72; ctx.drawImage(d, x - 21, YS + 9, 42, 42); ctx.globalAlpha = 1; ctx.strokeStyle = "rgba(255,251,242,.5)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, YS + 30, 22.5, 0, 6.3); ctx.stroke(); } }
+          ctx.fillStyle = "rgba(47,104,184,.3)"; ctx.fillRect(xa, YS, xb - xa, yb - YS);
+          for (const [wx, X, xf] of [[0, x0, xa], [LB, x1, xb]]) { if (Math.min(X, xf) > W || Math.max(X, xf) < 0) continue;
+            ctx.fillStyle = teinte("mur" + wx, xf, 0, X, 0, 0, "#2B5FAE", 1, "#4C93D2"); ctx.beginPath(); ctx.moveTo(xf, YS); ctx.lineTo(X, YS); ctx.lineTo(X, YF); ctx.lineTo(xf, yb); ctx.fill();
+            ctx.strokeStyle = "rgba(255,255,255,.14)"; ctx.lineWidth = 0.8; ctx.beginPath(); for (const f of [0.715, 0.81, 0.905]) { ctx.moveTo(fx(wx, f), YS); ctx.lineTo(fx(wx, f), gy(f)); } ctx.stroke();
+            ctx.strokeStyle = "#17224F"; ctx.lineCap = "butt"; for (const f of COULOIRS) { const cx = fx(wx, f), cy = YS + (gy(f) - YS) * 0.5; ctx.lineWidth = 2.2 * f; ctx.beginPath(); ctx.moveTo(cx, cy - 9 * f); ctx.lineTo(cx, cy + 9 * f); ctx.stroke(); } }
+          // Le fond : carrelage fuyant, logo géant au centre, lignes noires des quatre couloirs et leurs T.
+          ctx.save(); ctx.beginPath(); ctx.moveTo(xa, yb); ctx.lineTo(xb, yb); ctx.lineTo(x1, YF); ctx.lineTo(x0, YF); ctx.closePath(); ctx.clip();
+          ctx.fillStyle = teinte("sol", 0, yb, 0, YF, 0, "#3A7EC6", 1, "#7CC4EC"); ctx.fillRect(0, yb, W, YF - yb);
+          ctx.strokeStyle = "rgba(255,255,255,.2)"; ctx.lineWidth = 0.8; ctx.beginPath(); for (let wx = 0; wx <= LB; wx++) { ctx.moveTo(fx(wx, FL), yb); ctx.lineTo(ex(wx), YF); } for (const f of [0.715, 0.81, 0.905]) { ctx.moveTo(0, gy(f)); ctx.lineTo(W, gy(f)); } ctx.stroke();
+          if (d) { const x = fx(LB / 2, 0.81); if (x > -110 && x < W + 110) { ctx.save(); ctx.globalAlpha = 0.6; ctx.translate(x, gy(0.81)); ctx.scale(1, 0.2); ctx.drawImage(d, -92, -92, 184, 184); ctx.restore(); } }
+          ctx.fillStyle = "#17224F"; for (const f of COULOIRS) { const e = 0.011; ctx.beginPath(); ctx.moveTo(fx(2, f - e), gy(f - e)); ctx.lineTo(fx(LB - 2, f - e), gy(f - e)); ctx.lineTo(fx(LB - 2, f + e), gy(f + e)); ctx.lineTo(fx(2, f + e), gy(f + e)); ctx.fill(); for (const wx of [2, LB - 2]) { ctx.beginPath(); ctx.moveTo(fx(wx - 0.14, f - 0.034), gy(f - 0.034)); ctx.lineTo(fx(wx + 0.14, f - 0.034), gy(f - 0.034)); ctx.lineTo(fx(wx + 0.14, f + 0.034), gy(f + 0.034)); ctx.lineTo(fx(wx - 0.14, f + 0.034), gy(f + 0.034)); ctx.fill(); } }
+          // Les reflets de lumière qui dansent sur le fond, puis les ombres portées des nageurs.
+          ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = "rgba(255,255,255,.11)"; for (let i = 0; i < 18; i++) { const f = FL + 0.03 + ((i * 0.618) % 1) * (1 - FL - 0.05), wx = (i * 1.47 + (calme ? 0 : Math.sin(tv * 0.9 + i * 1.3) * 0.5)) % LB, x = fx(wx, f); if (x < -30 || x > W + 30) continue; ctx.beginPath(); ctx.ellipse(x, gy(f), (18 + (i % 4) * 6) * f * (calme ? 1 : 1 + 0.25 * Math.sin(tv * 1.7 + i)), 2.2 * f, 0, 0, 6.3); ctx.fill(); } ctx.globalCompositeOperation = "source-over";
+          ctx.fillStyle = "rgba(13,2,40,.24)"; if (s.parti) for (let i = 0; i < 3; i++) { const q = rivalNa(i, s.tc), f = COULOIRS[2 - i]; ctx.beginPath(); ctx.ellipse(fx(wxDe(q.L, Math.max(q.d, 1.2)), f) - (q.L % 2 ? -1 : 1) * 16 * f, gy(f), 24 * f, 2.6 * f, 0, 0, 6.3); ctx.fill(); }
+          if (s.phase !== "fiche" && s.phase !== "marques" && s.phase !== "vol") { ctx.beginPath(); ctx.ellipse(ex(xv) - sensJ() * 32, gy(0.9525), 36, 3.2, 0, 0, 6.3); ctx.fill(); }
+          ctx.restore();
+          ctx.strokeStyle = "rgba(13,2,40,.35)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(Math.max(0, xa), yb); ctx.lineTo(Math.min(W, xb), yb); ctx.stroke();
+        }
+        { const p = palier(s.combo); ctx.fillStyle = p >= 3 && !clos && !calme ? "rgba(255,236,150,.1)" : "rgba(255,255,255,.07)"; for (let i = 0; i < 6; i++) { const x = (((i * 83 - xv * S * 0.6 + (calme ? 0 : tv * 5)) % 480) + 480) % 480 - 60, l = 16 + (i % 3) * 9; ctx.beginPath(); ctx.moveTo(x, YS); ctx.lineTo(x + l, YS); ctx.lineTo(x + l - 46, YF); ctx.lineTo(x - 56, YF); ctx.fill(); } }
+        // Le socle de la vitre : carrelage, repères de distance, plaque du bain-marie.
+        ctx.fillStyle = teinte("socle", 0, YF, 0, BAS, 0, "#E4DCF7", 1, "#C9BEEA"); ctx.fillRect(0, YF, W, BAS - YF); ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fillRect(0, YF, W, 2);
+        ctx.strokeStyle = "rgba(122,99,201,.35)"; ctx.lineWidth = 0.8; ctx.beginPath(); for (let wx = Math.ceil((xv - XR / S) * 2) / 2; ex(wx) < W + 2; wx += 0.5) { ctx.moveTo(ex(wx), YF + 2); ctx.lineTo(ex(wx), BAS); } ctx.moveTo(0, YF + 17); ctx.lineTo(W, YF + 17); ctx.stroke();
+        { const x = ex(LB / 2); if (x > -70 && x < W + 70) { trait(ctx, 1.4); ctx.fillStyle = Y; ctx.beginPath(); ctx.roundRect(x - 58, YF + 7, 116, 20, 4); ctx.fill(); ctx.stroke(); rond(ctx, x - 46, YF + 17, 7, N); texte(ctx, "BAIN-MARIE · 37 °C", x + 8, YF + 17.5, 8, N); } }
+        for (let m = 5; m < LB; m += 5) { const x = ex(m); if (x > -30 && x < W + 30) pastille(m + " m", x, YF + 17, 8, "rgba(38,7,109,.82)", C); }
+        // La zone du mur qui vient : la bande où lancer la culbute (ou la touche), en vert, et l'entrée de la zone.
+        if (!clos && (s.phase === "nage" || s.phase === "coulee") && LB - s.d < 9) {
+          const fen = s.L < DER ? RNA.ideal : RNA.touche, wm = wxDe(s.L, LB), sj = sensJ(), a = ex(wm - sj * fen[1]), b = ex(wm - sj * fen[0]), x0 = Math.min(a, b), l = Math.abs(b - a), bat = calme ? 0.8 : 0.65 + 0.35 * Math.sin(tv * 7);
+          ctx.fillStyle = "rgba(95,224,168," + 0.16 * bat + ")"; ctx.fillRect(x0, YS, l, YF - YS); ctx.fillStyle = VERT; ctx.fillRect(x0, YF - 6, l, 6);
+          ctx.strokeStyle = "rgba(255,251,242,.6)"; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(ex(wm - sj * RNA.zone), YS + 4); ctx.lineTo(ex(wm - sj * RNA.zone), YF); ctx.stroke(); ctx.setLineDash([]);
+          pastille(s.L < DER ? "CULBUTE" : "TOUCHE", x0 + l / 2, YF - 17, 7.6, VERT, N);
+        }
+        tranche(0, -1); tranche(LB, 1);
+        // Le nageur, puis l'eau devant lui, la ligne de flottaison, les bulles et les gouttes.
+        // Le halo du nageur en combo, puis le nageur.
+        { const p = palier(s.combo); if (p > 0 && !calme && !clos && s.phase !== "fiche" && s.phase !== "marques") { const X = ex(xv) - sensJ() * 34, Yc = YS + prof + 2, b = 1 + 0.08 * Math.sin(tv * 9), g = ctx.createRadialGradient(X, Yc, 4, X, Yc, 74 * b); g.addColorStop(0, "rgba(" + (p >= 4 ? "236,119,57" : "236,213,103") + "," + (0.16 + 0.07 * p) + ")"); g.addColorStop(1, "rgba(236,213,103,0)"); ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.translate(X, Yc); ctx.scale(1, 0.4); ctx.translate(-X, -Yc); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X, Yc, 74 * b, 0, 6.3); ctx.fill(); ctx.restore();
+          if (p >= 2) { ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1.4; ctx.lineCap = "round"; ctx.beginPath(); for (let i = 0; i < 5; i++) { const yy = Yc - 8 + i * 6 + ((i * 7) % 5), xx = X - sensJ() * (50 + ((tv * 240 + i * 47) % 70)); ctx.moveTo(xx, yy); ctx.lineTo(xx - sensJ() * (10 + 4 * p), yy); } ctx.stroke(); } } }
+        nageur();
+        ctx.beginPath(); ctx.moveTo(0, YF); ctx.lineTo(0, YS); for (let x = 0; x <= W; x += 8) ctx.lineTo(x, YS + onde(x + xv * S)); ctx.lineTo(W, YF); ctx.closePath(); ctx.fillStyle = "rgba(63,143,208,.17)"; ctx.fill();
+        { const p = palier(s.combo); ctx.strokeStyle = p >= 2 && !clos ? "rgba(255,240,170,.95)" : "rgba(255,255,255,.9)"; ctx.lineWidth = p >= 2 && !clos ? 2.6 : 2; } ctx.beginPath(); for (let x = 0; x <= W; x += 8) { const y = YS + onde(x + xv * S); if (x) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.fillRect(0, YS + 2, W, 3);
+        { const xa = Math.max(0, ex(0)), xb = Math.min(W, ex(LB)); if (xa > 0) { ctx.fillStyle = CARREAU; ctx.fillRect(0, YS - 3, xa - 1, 8); } if (xb < W) { ctx.fillStyle = CARREAU; ctx.fillRect(xb + 1, YS - 3, W - xb, 8); } }
+        for (let i = bulles.length - 1; i >= 0; i--) { const q = bulles[i]; q.t += dt; q.y -= q.vy * dt; q.x += Math.sin(q.t * 9 + q.ph) * 8 * dt; if (q.y < YS + 2 || q.t > 2.5) { bulles.splice(i, 1); continue; } ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 0.9; ctx.fillStyle = "rgba(255,255,255,.22)"; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.3); ctx.fill(); ctx.stroke(); }
+        for (let i = gouttes.length - 1; i >= 0; i--) { const q = gouttes[i]; q.t += dt; q.vy += 300 * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.y > YS + 2 || q.t > 1) { gouttes.splice(i, 1); continue; } ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.3); ctx.fill(); }
+        // Le reflet de la vitre et son montant du bas.
+        ctx.globalCompositeOperation = "lighter";
+        for (let i = etoiles.length - 1; i >= 0; i--) { const q = etoiles[i]; q.t += dt; if (q.t > q.vie) { etoiles.splice(i, 1); continue; } q.x += q.vx * dt; q.y += q.vy * dt; const u = 1 - q.t / q.vie, r = q.r * (0.5 + u); ctx.globalAlpha = u; ctx.fillStyle = q.c; ctx.beginPath(); for (let k = 0; k < 8; k++) { const a = q.a + q.t * 3 + k * 0.7854, d = k % 2 ? r * 0.38 : r * 1.5; ctx.lineTo(q.x + Math.cos(a) * d, q.y + Math.sin(a) * d); } ctx.fill(); }
+        for (let i = ondes.length - 1; i >= 0; i--) { const q = ondes[i], u = (tv - q.t) / 0.6; if (u < 0) continue; if (u > 1) { ondes.splice(i, 1); continue; } ctx.globalAlpha = 1; ctx.strokeStyle = "rgba(" + q.c + "," + 0.75 * (1 - u) + ")"; ctx.lineWidth = 4 * (1 - u) + 1; ctx.beginPath(); ctx.ellipse(q.x, q.y, q.r * doux(u), q.r * doux(u) * 0.42, 0, 0, 6.3); ctx.stroke(); }
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+        for (let i = petales.length - 1; i >= 0; i--) { const q = petales[i]; q.t += dt; if (q.t > 1.2) { petales.splice(i, 1); continue; } q.vy += 260 * dt; q.x += q.vx * dt; q.y += q.vy * dt; ctx.save(); ctx.globalAlpha = Math.min(1, (1.2 - q.t) * 3); ctx.translate(q.x, q.y); ctx.rotate(q.w * q.t); rond(ctx, 0, 0, q.r, Y); ctx.restore(); }
+        // La vitre : son reflet, ses bords dans l'ombre, et le liseré d'or des grands combos.
+        if (!calme) { ctx.fillStyle = "rgba(255,255,255,.05)"; ctx.beginPath(); ctx.moveTo(40, YS + 4); ctx.lineTo(86, YS + 4); ctx.lineTo(30, YF); ctx.lineTo(-16, YF); ctx.fill(); }
+        ctx.fillStyle = teinte("ombreG", 0, 0, 22, 0, 0, "rgba(13,2,40,.3)", 1, "rgba(13,2,40,0)"); ctx.fillRect(0, YS, 22, BAS - YS); ctx.fillStyle = teinte("ombreD", W - 22, 0, W, 0, 0, "rgba(13,2,40,0)", 1, "rgba(13,2,40,.3)"); ctx.fillRect(W - 22, YS, 22, BAS - YS);
+        ctx.fillStyle = teinte("ombreH", 0, HAUT, 0, HAUT + 12, 0, "rgba(13,2,40,.35)", 1, "rgba(13,2,40,0)"); ctx.fillRect(0, HAUT, W, 12);
+        { const p = palier(s.combo); if (p >= 3 && !clos) { const b = calme ? 0.6 : 0.5 + 0.5 * Math.sin(tv * 6); ctx.strokeStyle = "rgba(" + (p >= 4 ? "236,119,57" : "236,213,103") + "," + (0.35 + 0.4 * b) + ")"; ctx.lineWidth = 5 + 2 * b; ctx.strokeRect(1.5, HAUT + 1.5, W - 3, BAS - HAUT - 3); } }
+        for (let i = debris.length - 1; i >= 0; i--) { const q = debris[i]; q.t += dt; if (q.t > 0.9) { debris.splice(i, 1); continue; } q.vy += 420 * dt; q.x += q.vx * dt; q.y += q.vy * dt; ctx.save(); ctx.globalAlpha = 1 - q.t / 0.9; ctx.translate(q.x, q.y); ctx.rotate(q.a + q.t * 8); ctx.fillStyle = q.c; ctx.fillRect(-q.l / 2, -2, q.l, 4); ctx.restore(); }
+        if (tv - flashT < 0.45) { ctx.fillStyle = "rgba(" + flashC + "," + 0.34 * (1 - (tv - flashT) / 0.45) + ")"; ctx.fillRect(0, HAUT, W, BAS - HAUT); }
+        ctx.restore();
+      }
+      /* Les instruments : la réserve d'air, la vitesse, les coups depuis le dernier souffle, le combo. */
+      function instruments() {
+        const x = 6, y = 102, l = 138, o = Math.max(0, s.o2), zone = o < 15 ? R : o < RNA.o2Dur ? O : o < 60 ? Y : VERT, bat = calme || o >= RNA.o2Dur ? 1 : 1 + 0.2 * Math.abs(Math.sin(tv * 8));
+        ctx.fillStyle = "rgba(13,2,40,.66)"; ctx.beginPath(); ctx.roundRect(x, y, l, 62, 12); ctx.fill();
+        if (o < RNA.o2Dur && (calme || Math.floor(tv * 5) % 2 === 0)) { ctx.strokeStyle = R; ctx.lineWidth = 2; ctx.stroke(); }
+        ctx.save(); ctx.translate(x + 19, y + 18); ctx.scale(bat, bat); ctx.fillStyle = zone; ctx.beginPath(); ctx.arc(0, 0, 9, 0, 6.3); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.beginPath(); ctx.arc(-3, -3.4, 2.6, 0, 6.3); ctx.fill(); ctx.restore();
+        texte(ctx, String(Math.round(o)), x + 35, y + 16, 17, C, "left"); texte(ctx, "réserve d'air", x + 36, y + 29.5, 6.6, "rgba(255,251,242,.75)", "left");
+        texte(ctx, virgule(s.v, 1) + " m/s", x + l - 8, y + 16, 11.5, C, "right"); texte(ctx, s.phase === "tasse" ? "la tasse !" : o < RNA.o2Dur ? "respirez !" : s.phase === "coulee" ? "en coulée" : s.tete ? "on respire" : "", x + l - 8, y + 29.5, 7, o < RNA.o2Dur ? ROSE : s.phase === "coulee" ? B : "#8FF0C4", "right");
+        const gx = x + 10, gl = l - 20, gy = y + 37;
+        ctx.fillStyle = "rgba(255,251,242,.18)"; ctx.beginPath(); ctx.roundRect(gx, gy, gl, 5, 2.5); ctx.fill(); ctx.fillStyle = R; ctx.fillRect(gx + gl * RNA.o2Dur / 100 - 0.6, gy - 1.5, 1.2, 8);
+        ctx.fillStyle = zone; ctx.beginPath(); ctx.roundRect(gx, gy, Math.max(2.5, gl * o / 100), 5, 2.5); ctx.fill();
+        // Trois pastilles : les coups de bras depuis le dernier souffle. À la troisième, on respire.
+        const n = s.phase === "nage" ? Math.min(3, s.depuisResp) : 0;
+        for (let i = 0; i < 3; i++) { ctx.fillStyle = i < n ? (n >= 3 ? Y : C) : "rgba(255,251,242,.22)"; ctx.beginPath(); ctx.arc(gx + 5 + i * 13, y + 52, i === 2 && n >= 3 && !calme ? 4.4 + Math.sin(tv * 10) : 4, 0, 6.3); ctx.fill(); }
+        texte(ctx, n >= 3 ? "gardez l'appui : air !" : "3e coup : on respire", gx + 44, y + 52.5, 7, n >= 3 ? Y : "rgba(255,251,242,.7)", "left");
+        if (s.combo > 0) { const p = palier(s.combo), kC = (1 + 0.05 * p) * (calme ? 1 : 1 + Math.max(0, 0.22 - (tv - comboT)) * 1.6), [fond, coul] = COMBOS[p];
+          ctx.save(); ctx.translate(300, 114); ctx.scale(kC, kC);
+          if (p >= 2 && !calme) { for (let i = 0; i < 4 + p; i++) { const a = tv * (1.4 + 0.2 * p) + i * 6.283 / (4 + p); ctx.fillStyle = i % 2 ? Y : C; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(Math.cos(a) * 56, Math.sin(a) * 17, 2 + (i % 3) * 0.6, 0, 6.3); ctx.fill(); } ctx.globalAlpha = 1; }
+          ctx.fillStyle = fond; trait(ctx, 2); ctx.beginPath(); ctx.roundRect(-50, -12, 100, 24, 12); ctx.fill(); ctx.strokeStyle = p >= 4 ? N : C; ctx.stroke();
+          ctx.fillStyle = "rgba(255,255,255,.22)"; ctx.beginPath(); ctx.roundRect(-44, -9.5, 88, 6, 3); ctx.fill();
+          texte(ctx, "COMBO ×" + s.combo, 0, -2, 11.5, coul); ctx.fillStyle = "rgba(38,7,109,.35)"; ctx.beginPath(); ctx.roundRect(-38, 6.5, 76, 2.6, 1.3); ctx.fill(); ctx.fillStyle = s.comboT < 3 ? (p >= 4 ? R : Y) : coul; ctx.beginPath(); ctx.roundRect(-38, 6.5, Math.max(1.5, 76 * s.comboT / RNA.comboDelai), 2.6, 1.3); ctx.fill(); ctx.restore(); }
+        if (gesteA && tv - gesteA.n < 1.4 && !clos) pastille(gesteA.t, 262, 137, 9, gesteA.ok ? "rgba(255,251,242,.96)" : "rgba(13,2,40,.85)", gesteA.ok ? N : ROSE, calme ? 1 : 1 + Math.max(0, 0.14 - (tv - gesteA.n)) * 1.5);
+      }
+      /* Le bandeau : le chrono de course, les quatre longueurs, la barrière horaire. */
+      function entete() {
+        const reste = duree - s.t;
+        ctx.fillStyle = N; ctx.fillRect(0, 0, W, 34);
+        texte(ctx, "CHRONO", 10, 9, 6.6, "rgba(255,251,242,.7)", "left"); texte(ctx, temps(s.arrivee ? s.tA : s.tc + s.penal), 10, 22.5, 16, s.penal ? ROSE : Y, "left");
+        texte(ctx, "LONGUEURS", 180, 8, 6, "rgba(255,251,242,.6)");
+        for (let i = 0; i <= DER; i++) { const fait = s.arrivee || i < s.L, ici = i === s.L && !s.arrivee && s.phase !== "fiche"; ctx.fillStyle = fait ? C : ici ? Y : "rgba(255,251,242,.22)"; ctx.beginPath(); ctx.roundRect(140 + i * 21, 15.5, 17, 9, 4.5); ctx.fill(); texte(ctx, String((i + 1) * LB), 148.5 + i * 21, 20.5, 6.2, fait || ici ? N : "rgba(255,251,242,.5)"); }
+        texte(ctx, "BARRIÈRE", W - 10, 9, 6.6, "rgba(255,251,242,.7)", "right"); texte(ctx, Math.max(0, Math.ceil(reste)) + " s", W - 10, 22.5, 14, reste <= 15 ? O : C, "right");
+        ctx.fillStyle = "rgba(255,251,242,.25)"; ctx.fillRect(0, 34, W, 5); ctx.fillStyle = reste <= 15 ? O : Y; ctx.fillRect(0, 34, W * Math.max(0, reste / duree), 5);
+      }
+      /* Le bassin vu de haut : les quatre couloirs, où en est chacun, la place du joueur. */
+      function bassin() {
+        const Y0 = 39, x0 = 14, L = 332, y0 = 59, hc = 8.4, px = wx => x0 + wx * L / LB;
+        ctx.fillStyle = NUIT; ctx.fillRect(0, Y0, W, HAUT - Y0);
+        const dj = distNa(s), devant = s.parti ? [0, 1, 2].filter(i => { const q = rivalNa(i, s.tc); return q.L * LB + q.d > dj + 0.01; }).length : 0, place = s.arrivee ? s.place : 1 + devant;
+        const t = s.phase === "fiche" ? "100 m crawl · 4 longueurs de 25 m" : s.phase === "marques" ? "À vos marques…" : s.arrivee ? "Arrivée en " + temps(s.tA) : "Longueur " + (s.L + 1) + "/4 · " + (s.L < DER ? "virage" : "arrivée") + " dans " + Math.max(0, Math.ceil(LB - s.d - 0.05)) + " m";
+        texte(ctx, t, 10, Y0 + 10, 9.6, C, "left"); if (s.parti) texte(ctx, rang(place) + " sur 4", W - 10, Y0 + 10, 9.6, place === 1 ? Y : C, "right");
+        ctx.fillStyle = "#16306E"; ctx.beginPath(); ctx.roundRect(x0 - 3, y0 - 2, L + 6, hc * 4 + 4, 4); ctx.fill();
+        ctx.strokeStyle = "rgba(255,251,242,.22)"; ctx.lineWidth = 0.8; ctx.beginPath(); for (let i = 1; i < 4; i++) { ctx.moveTo(x0, y0 + i * hc); ctx.lineTo(x0 + L, y0 + i * hc); } ctx.stroke();
+        ctx.fillStyle = "rgba(216,64,43,.7)"; ctx.fillRect(px(5) - 0.6, y0, 1.2, hc * 4); ctx.fillRect(px(LB - 5) - 0.6, y0, 1.2, hc * 4);
+        for (let i = 2; i >= 0; i--) { const q = rivalNa(i, s.parti ? s.tc : 0), sj = q.L % 2 ? -1 : 1, X = px(wxDe(q.L, q.d)), Yc = y0 + (2 - i + 0.5) * hc; ctx.fillStyle = "rgba(255,255,255,.3)"; ctx.fillRect(sj > 0 ? X - 10 : X, Yc - 0.8, 10, 1.6); ctx.fillStyle = BONNETS[i]; ctx.beginPath(); ctx.arc(X, Yc, 3.1, 0, 6.3); ctx.fill(); }
+        { const X = px(wxDe(s.L, s.d)), Yc = y0 + 3.5 * hc, sj = sensJ(); ctx.fillStyle = "rgba(236,213,103,.5)"; ctx.fillRect(sj > 0 ? X - 12 : X, Yc - 1, 12, 2); rond(ctx, X, Yc, 4.4, Y); }
+      }
+      /* Le pupitre : la consigne, les deux bras, et la jauge du moment (le rythme, la vitesse de coulée, la distance au mur). */
+      function jauge(x0, L, yb, segs, u, vif) {
+        ctx.fillStyle = "rgba(255,251,242,.1)"; ctx.beginPath(); ctx.roundRect(x0 - 4, yb - 13, L + 8, 26, 13); ctx.fill();
+        ctx.save(); ctx.beginPath(); ctx.roundRect(x0, yb - 9, L, 18, 9); ctx.clip();
+        for (const [a, b, coul] of segs) { ctx.fillStyle = coul; ctx.fillRect(x0 + L * a, yb - 9, L * (b - a) + 0.5, 18); }
+        ctx.restore();
+        for (const [a, b, , t, ct, px] of segs) if (t) texte(ctx, t, x0 + L * (a + b) / 2, yb + 0.5, px || 7.6, ct);
+        if (u !== null) { const xc = x0 + L * borne(u, 0, 1), kP = calme ? 1 : 1 + Math.max(0, 0.16 - (tv - coupT)) * 2; ctx.fillStyle = vif ? Y : C; trait(ctx, 2.2); ctx.beginPath(); ctx.roundRect(xc - 3.5 * kP, yb - 15, 7 * kP, 30, 3.5); ctx.fill(); ctx.stroke(); }
+      }
+      function pupitre() {
+        ctx.fillStyle = N; ctx.fillRect(0, BAS, W, NA_H - BAS); ctx.fillStyle = Y; ctx.fillRect(0, BAS, W, 2.5);
+        const u = s.c / RNA.cycle, dm = LB - s.d, x0 = 72, L = 216, yb = BAS + 47, ROUGE = "rgba(216,64,43,.78)", ORANGE = "rgba(236,119,57,.8)", BLEU = "rgba(143,199,232,.6)", GRIS = "rgba(255,251,242,.16)", clair = "rgba(255,251,242,.9)", sombre = "rgba(13,2,40,.75)";
+        const mur = s.phase === "nage" && dm < 4, zone = s.phase === "nage" && dm < RNA.zone, dansVert = s.phase === "nage" && !mur && u >= RNA.fen[0] && u <= RNA.fen[1];
+        let t, coul = C, aide = tactile ? "gauche, droite · garder l'appui = respirer" : "← → (ou F J, ou clics gauche et droit) · maintenir = respirer";
+        if (clos) { t = s.arrivee ? "Plaque touchée : chrono arrêté" : "Barrière horaire : course arrêtée"; coul = Y; }
+        else if (s.phase === "fiche") t = "Le chrono partira au bip";
+        else if (s.phase === "marques") { t = s.parti ? "BIP ! Plongez !" : s.faux >= RNA.fauxMax ? "Deux faux départs : départ d'office au bip" : s.faux ? "Faux départ : +" + RNA.faux * s.faux + " s. Attendez le bip…" : "À vos marques… attendez le bip"; coul = s.parti ? VERT : s.faux ? ROSE : Y; aide = tactile ? "au bip : touchez pour plonger · avant : faux départ" : "au bip : une touche ou un clic pour plonger · avant : faux départ"; }
+        else if (s.phase === "vol") { t = "Réaction : " + virgule(s.reac, 2) + " s"; coul = s.reac <= RNA.reacBonne ? "#8FF0C4" : C; }
+        else if (s.phase === "coulee") { t = s.v > RNA.vReprise[1] ? "En coulée : attendez le vert pour reprendre" : "Reprenez la nage : un coup de bras !"; coul = s.v > RNA.vReprise[1] ? B : "#8FF0C4"; aide = "sous l'eau, l'eau freine moins : on file tant que ça glisse"; }
+        else if (s.phase === "culbute") { t = s.cul.choc ? "Aïe, le mur ! Culbute oubliée" : s.cul.parfaite ? "Culbute parfaite : poussée franche" : s.cul.dm > RNA.ideal[1] ? "Culbute lancée trop loin : poussée molle" : "Culbute trop près : poussée à l'étroit"; coul = s.cul.choc ? ROSE : s.cul.parfaite ? "#8FF0C4" : Y; }
+        else if (s.phase === "tasse") { t = "La tasse ! Réserve d'air vide"; coul = ROSE; aide = "gardez l'appui sur un coup de bras pour respirer"; }
+        else if (s.phase === "allonge") { t = "Bras tendu vers la plaque…"; coul = Y; }
+        else if (zone) { t = s.L < DER ? "Touchez dans le vert : culbute !" : "Touchez dans le vert : la plaque !"; coul = "#8FF0C4"; }
+        else if (mur) { t = s.L < DER ? "Le mur approche : préparez la culbute" : "Dernier mur : préparez la touche"; coul = Y; }
+        else if (s.o2 < RNA.o2Dur) { t = "À bout de souffle : gardez l'appui pour respirer"; coul = ROSE; }
+        else if (s.dernier && s.dernier.meme && tv - coupT < 1) { t = "Même bras deux fois : alternez gauche et droite"; coul = ROSE; }
+        else if (s.coups < 5) t = "Gauche, droite : un coup à chaque passage au vert";
+        else if (s.serie >= 3) { t = "Nage parfaite ×" + s.serie + " : gardez ce rythme"; coul = "#8FF0C4"; }
+        else t = "Un bras après l'autre, dans le vert";
+        texte(ctx, t, 180, BAS + 16, 11, coul);
+        // La jauge.
+        if (s.phase === "coulee") { const a = 3.3, b = 1.1, U = v => (a - v) / (a - b); jauge(x0, L, yb, [[0, U(RNA.vReprise[1]), ORANGE, "trop tôt", clair], [U(RNA.vReprise[1]), U(RNA.vReprise[0]), s.v <= RNA.vReprise[1] && s.v >= RNA.vReprise[0] ? VERT : G, "NAGEZ", s.v <= RNA.vReprise[1] && s.v >= RNA.vReprise[0] ? N : C, 8.4], [U(RNA.vReprise[0]), 1, BLEU, "tard", sombre]], U(s.v), false); }
+        else if (mur || s.phase === "culbute" || s.phase === "allonge") { const fen = s.L < DER ? RNA.ideal : RNA.touche, a = 4, U = d => 1 - d / a, d = s.phase === "culbute" ? s.cul.dm : s.phase === "allonge" ? s.touche.dm : dm, v = zone && dm >= fen[0] && dm <= fen[1];
+          jauge(x0, L, yb, [[0, U(RNA.zone), GRIS, "nagez", clair], [U(RNA.zone), U(fen[1]), ORANGE, "tôt", clair], [U(fen[1]), U(fen[0]), v ? VERT : G, s.L < DER ? "HOP" : "TOUCHE", v ? N : C, 8], [U(fen[0]), 1, ROUGE, "mur", clair]], U(d), zone); }
+        else { const M = RNA.lache, U = q => Math.min(1, q / M), actif = s.phase === "nage";
+          jauge(x0, L, yb, [[0, U(RNA.fen[0]), ORANGE, "trop tôt", clair], [U(RNA.fen[0]), U(RNA.fen[1]), dansVert ? VERT : G, "NAGEZ", dansVert ? N : C, 8.4], [U(RNA.fen[1]), 1, BLEU, "tard", sombre]], actif ? U(u >= M ? RNA.fen[0] + 0.1 : u) : s.phase === "fiche" || s.phase === "marques" ? U(RNA.fen[0] + 0.1) : null, false); }
+        if (coupQ && tv - coupT < 0.7 && s.phase === "nage" && !mur) { const q = coupQ, m = q.meme ? "Même bras !" : q.type === "reprise" ? (q.belle ? "Belle coulée !" : q.tot ? "Reprise précipitée" : "Reprise tardive") : q.parfait ? "Parfait !" : q.u < RNA.fen[0] ? (q.q < 0.5 ? "Précipité" : "Un peu tôt") : "Tardif"; texte(ctx, m, 180, yb + 20, 8.6, q.parfait || q.belle ? "#8FF0C4" : q.meme || q.u < RNA.fen[0] ? ROSE : B); }
+        // Les deux bras : le prochain s'allume ; l'anneau se ferme quand vient le moment du coup.
+        const libres = s.phase !== "nage" || zone, prochain = s.bras < 0 ? -1 : 1 - s.bras;
+        for (let i = 0; i < 2; i++) {
+          const cx = i ? W - 36 : 36, cy = BAS + 47, vient = !clos && (libres ? s.phase === "fiche" || s.phase === "marques" || s.phase === "coulee" || zone : prochain < 0 || prochain === i), appuye = !!tenus[i], r = appuye ? 22 : 24, air = s.tete && s.tenu && s.tenu.cote === i;
+          ctx.fillStyle = air ? B : vient ? (dansVert || (s.phase === "marques" && s.parti) ? VERT : Y) : "rgba(255,251,242,.14)"; trait(ctx, 2.4); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.3); ctx.fill(); if (vient || air) ctx.stroke();
+          texte(ctx, i ? "D" : "G", cx, cy - 2, 17, vient || air ? N : "rgba(255,251,242,.6)"); texte(ctx, air ? "air" : i ? (tactile ? "droite" : "→ J") : (tactile ? "gauche" : "← F"), cx, cy + 12, 6.6, vient || air ? "rgba(38,7,109,.8)" : "rgba(255,251,242,.5)");
+          if (s.phase === "nage" && !zone && vient && prochain >= 0) { ctx.strokeStyle = dansVert ? C : "rgba(255,251,242,.85)"; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(cx, cy, 28.5, -1.5708, -1.5708 + 6.2832 * Math.min(1, u / RNA.fen[0])); ctx.stroke(); }
+        }
+        texte(ctx, aide, 180, yb + 35, 7.8, "rgba(255,251,242,.6)");
+      }
+      /* La fiche du départ : la règle en quatre gestes, chrono en pause. */
+      function fiche() {
+        const k = calme ? 1 : Math.min(1, s.tp / 0.25), LT = 70, GT = 8, X0f = 180 - (4 * LT + 3 * GT) / 2, YT = 214, HT = 74;
+        ctx.save(); ctx.globalAlpha = k;
+        ctx.fillStyle = "rgba(13,2,40,.6)"; ctx.fillRect(0, 39, W, NA_H - 39);
+        trait(ctx, 3); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(14, 108, 332, 300, 16); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(14, 108, 332, 50, [16, 16, 0, 0]); ctx.fill(); rond(ctx, 40, 133, 17, Y);
+        texte(ctx, "4 LONGUEURS · 3 VIRAGES · BARRIÈRE À " + Math.round(duree) + " S", 196, 123, 8.6, Y); texte(ctx, "Le 100 mètres bain-marie", 196, 141, 15.5, C);
+        texte(ctx, "Nagez en rythme, un bras après l'autre, gardez de l'air", 180, 176, 9.6, N); texte(ctx, "et soignez vos virages. Trois concurrents à battre !", 180, 189, 9.6, N);
+        const doigtF = (x, y, appuye) => { trait(ctx, 2.2); ctx.fillStyle = appuye ? N : C; ctx.beginPath(); ctx.arc(x, y, 6.5, 0, 6.3); ctx.fill(); ctx.stroke(); };
+        const TITRES = ["Au bip", "Gauche, droite", "Garder l'appui", "Dans le vert"], SOUS = ["touchez : on plonge", "en rythme : dans le vert", "on respire : au 3e coup", "culbute au mur : et reprise"];
+        for (let i = 0; i < 4; i++) {
+          const x = X0f + i * (LT + GT), cx = x + LT / 2, ph = calme ? 0.62 : (tv * 0.8) % 1;
+          trait(ctx, 2); ctx.fillStyle = CARREAU; ctx.beginPath(); ctx.roundRect(x, YT, LT, HT, 10); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = N; ctx.beginPath(); ctx.arc(x + 4, YT + 4, 9, 0, 6.3); ctx.fill(); texte(ctx, String(i + 1), x + 4, YT + 4.5, 10, Y);
+          if (i === 0) { const vert = ph > 0.55; ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(cx - 21, YT + 14, 14, 34, 5); ctx.fill(); ctx.fillStyle = vert ? "#3A2A6E" : R; ctx.beginPath(); ctx.arc(cx - 14, YT + 23, 4.4, 0, 6.3); ctx.fill(); ctx.fillStyle = vert ? VERT : "#3A2A6E"; ctx.beginPath(); ctx.arc(cx - 14, YT + 38, 4.4, 0, 6.3); ctx.fill(); texte(ctx, vert ? "BIP" : "…", cx + 12, YT + 24, 10, vert ? G : "rgba(38,7,109,.5)"); doigtF(cx + 12, YT + 54, vert && ph < 0.8); }
+          else if (i === 1) { const g = ph < 0.5; for (let j = 0; j < 2; j++) { const on = (j === 0) === g; trait(ctx, 2); ctx.fillStyle = on ? Y : "rgba(38,7,109,.1)"; ctx.beginPath(); ctx.arc(cx - 15 + j * 30, YT + 28, 11, 0, 6.3); ctx.fill(); ctx.stroke(); texte(ctx, j ? "D" : "G", cx - 15 + j * 30, YT + 28.5, 10, N); } doigtF(cx + (g ? -15 : 15), YT + 56, (ph % 0.5) < 0.2); }
+          else if (i === 2) { ctx.fillStyle = "rgba(236,119,57,.8)"; ctx.beginPath(); ctx.roundRect(x + 9, YT + 16, 52, 8, 4); ctx.fill(); ctx.fillStyle = VERT; ctx.beginPath(); ctx.roundRect(x + 9, YT + 16, 52 * (0.35 + 0.6 * ph), 8, 4); ctx.fill(); for (let j = 0; j < 3; j++) { ctx.fillStyle = B; trait(ctx, 1.4); ctx.beginPath(); ctx.arc(cx - 16 + j * 9, YT + 44 - j * 7 - ph * 4, 3 + j, 0, 6.3); ctx.fill(); ctx.stroke(); } doigtF(cx + 20, YT + 54, true); }
+          else { ctx.fillStyle = EAU[2]; ctx.beginPath(); ctx.roundRect(x + 8, YT + 14, 46, 30, 4); ctx.fill(); ctx.fillStyle = CARREAU; trait(ctx, 1.6); ctx.beginPath(); ctx.rect(x + 52, YT + 10, 10, 38); ctx.fill(); ctx.stroke(); ctx.fillStyle = VERT; ctx.fillRect(x + 34, YT + 14, 10, 30); ctx.fillStyle = Y; trait(ctx, 1.4); ctx.beginPath(); ctx.arc(x + 12 + ph * 30, YT + 24, 4, 0, 6.3); ctx.fill(); ctx.stroke(); doigtF(cx + 2, YT + 58, ph > 0.7 && ph < 0.95); }
+          texte(ctx, TITRES[i], cx, YT + HT + 12, i === 1 || i === 2 ? 8.8 : 10.4, N);
+          const mots = SOUS[i].split(" : "); texte(ctx, mots[0], cx, YT + HT + 24, 7.2, "rgba(38,7,109,.78)"); texte(ctx, mots[1], cx, YT + HT + 33.5, 7.2, "rgba(38,7,109,.78)");
+          if (i < 3) texte(ctx, "›", x + LT + GT / 2, YT + HT / 2, 16, "rgba(38,7,109,.5)");
+        }
+        texte(ctx, "Réserve d'air vide : on boit la tasse. Avant le bip : faux départ.", 180, 338, 8.6, "rgba(38,7,109,.85)");
+        texte(ctx, tactile ? "Moitié gauche de l'écran : bras gauche ; moitié droite : bras droit." : "Flèches gauche et droite (ou F et J, ou clics gauche et droit) ; maintenir pour respirer.", 180, 351, tactile ? 7.8 : 7.2, "rgba(38,7,109,.7)");
+        const pret = s.tp >= RNA.ficheMin, vif = pret && (calme || Math.floor(tv * 2.4) % 2 === 0);
+        ctx.fillStyle = pret ? (vif ? Y : "#F3E7A8") : "rgba(38,7,109,.12)"; trait(ctx, 2.4); ctx.beginPath(); ctx.roundRect(58, 366, 244, 30, 15); ctx.fill(); if (pret) ctx.stroke();
+        texte(ctx, pret ? (tactile ? "Touchez pour monter sur le plot" : "Une flèche ou un clic pour monter sur le plot") : "Chrono en pause…", 180, 381.5, tactile ? 11.4 : 10.4, pret ? N : "rgba(38,7,109,.55)");
+        ctx.restore();
+      }
+      function dessiner(dt) {
+        tv += dt;
+        // La position affichée, lissée entre deux pas du cœur ; la caméra regarde devant le nageur.
+        dA = s.d + (!s.fini && (s.phase === "nage" || s.phase === "coulee" || s.phase === "allonge" || s.phase === "tasse") ? s.v * s.acc : 0);
+        xv = wxDe(s.L, dA); { const cible = sensJ() > 0 ? 124 : 236; XR = calme ? cible : XR + (cible - XR) * Math.min(1, dt * 2.6); }
+        { const cible = s.phase === "coulee" ? (s.sousT < 0.25 ? 30 : 34 * borne((s.v - 1.35) / 1.1, 0.25, 1)) : s.phase === "culbute" && !s.cul.choc ? 20 : 0; ang = borne((cible - prof) * 0.035, -0.4, 0.4); prof += (cible - prof) * Math.min(1, dt * (s.phase === "coulee" && s.sousT < 0.25 ? 14 : 5)); if (s.phase === "vol") prof = 14; }
+        // Les évènements de la course.
+        for (; vuJ < s.journal.length; vuJ++) { const e = s.journal[vuJ];
+          if (e.type === "geste") { vib(e.n % 5 === 0 ? "bravo" : "coup"); comboT = tv; gesteA = { t: e.nom + " +" + e.pts, n: tv, ok: true }; const p = palier(e.n), Xs = ex(xv) + sensJ() * 4; flottants.push({ t: "+" + e.pts, x: Xs, y: YS - 26, n: tv, c: COMBOS[p][1] === C ? Y : COMBOS[p][1], px: 15 + 2 * p }); foule = tv;
+            if (!calme) ondes.push({ x: Xs - sensJ() * 24, y: YS + prof, t: tv, r: 24 + 6 * p, c: "255,251,242" });
+            const k = JALONS.indexOf(e.n); if (k >= 0) { jalon = { n: e.n, t: tv, txt: ["Bien dosé !", "Lot conforme !", "Scellé !", "Libéré !", "Bain-marie en ébullition !"][k] }; if (!calme) { ondes.push({ x: Xs - sensJ() * 24, y: YS + prof, t: tv, r: 120, c: "236,213,103" }, { x: Xs - sensJ() * 24, y: YS + prof, t: tv + 0.12, r: 170, c: "236,119,57" }); confettis(24 + 10 * k); for (let i = 0; i < 5 + k; i++) { const a = -0.4 - Math.random() * 2.3; petales.push({ x: Xs - sensJ() * 20, y: YS - 4, vx: Math.cos(a) * (70 + Math.random() * 90), vy: Math.sin(a) * (90 + Math.random() * 90), t: 0, r: 5 + Math.random() * 4, w: (Math.random() - 0.5) * 9 }); } } } }
+          else if (e.type === "faute") { gesteA = { t: (e.n > 1 ? "Combo perdu : " : "") + e.nom, n: tv, ok: false }; if (e.n >= 5 && !calme) { const coul = COMBOS[palier(e.n)][0]; for (let i = 0; i < 16; i++) debris.push({ x: 262 + Math.random() * 84, y: 104 + Math.random() * 20, vx: (Math.random() - 0.5) * 120, vy: -40 - Math.random() * 80, t: 0, a: Math.random() * 6.3, c: i % 3 ? coul : "#7A6E9E", l: 5 + Math.random() * 8 }); } }
+          else if (e.type === "bip") { bipT = tv; flashT = tv; flashC = "95,224,168"; vib("coup"); }
+          else if (e.type === "plongeon") annoncer(e.office ? "Départ d'office" : "Réaction " + virgule(e.r, 2) + " s", e.office ? R : N, e.office ? C : Y);
+          else if (e.type === "reprise") { if (e.tard) annoncer("Remontée tardive", "rgba(13,2,40,.85)", B); }
+          else if (e.type === "souffle") { eclabousser(ex(xv), YS, 3, 0.6); }
+          else if (e.type === "choc") { vib("rate"); flashT = tv; flashC = "216,64,43"; eclabousser(ex(xv), YS, 14, 1.4); }
+          else if (e.type === "mur") { annoncer(e.L * LB + " m en " + temps(e.tc + s.penal), "rgba(255,251,242,.96)", N); buller(ex(xv), YS + 22, 10); }
+          else if (e.type === "arrivee") { vib("bravo"); joie = tv; eclabousser(ex(xv), YS, 16, 1.4); if (!calme) confettis(e.place <= 3 ? 70 : 30); annoncer(rang(e.place) + " place !", e.place === 1 ? Y : C, N); }
+          else if (e.type === "barriere") vib("rate");
+        }
+        if (s.phase === "nage" && !calme && Math.random() < dt * 12) eclabousser(ex(xv) - sensJ() * 84, YS, 1, 0.45);
+        if (s.phase === "tasse" && !calme && Math.random() < dt * 14) eclabousser(ex(xv) - sensJ() * 6, YS, 2, 1);
+        if (s.phase === "vol" && s.minuteur < 0.12 && s.minuteur > 0.12 - dt * 1.5) eclabousser(ex(xv), YS, 16, 1.5);
+        ctx.fillStyle = NUIT; ctx.fillRect(0, 0, W, NA_H);
+        { const p = palier(s.combo), sj = sensJ(), Xs = ex(xv);
+          if (p > 0 && !calme && !clos && (s.phase === "nage" || s.phase === "coulee") && Math.random() < dt * (6 + 9 * p) && etoiles.length < 90) etoiles.push({ x: Xs - sj * (18 + Math.random() * 70), y: YS + prof + (Math.random() - 0.4) * 14, vx: -sj * (10 + Math.random() * 30), vy: -6 - Math.random() * 22, t: 0, vie: 0.5 + Math.random() * 0.5, r: 1.6 + Math.random() * (1.2 + p * 0.5), c: [Y, C, O, P, V][Math.floor(Math.random() * (2 + p))], a: Math.random() * 6.3 }); }
+        scene(dt);
+        // Les bulles de la coulée et du souffle.
+        { const n = Math.floor(tv * (s.phase === "coulee" ? 9 : 2.5)); if (n !== vuBulle) { vuBulle = n; if (s.phase === "coulee" || s.phase === "culbute" || (s.phase === "nage" && !s.tete)) buller(bouche[0], Math.max(YS + 5, bouche[1]), 1); } }
+        if (!clos && s.phase !== "fiche") instruments();
+        for (let i = flottants.length - 1; i >= 0; i--) { const q = flottants[i], u = (tv - q.n) / 0.9; if (u > 1) { flottants.splice(i, 1); continue; } ctx.globalAlpha = 1 - u * u; ctx.lineWidth = 3; ctx.strokeStyle = NUIT; ctx.font = "800 " + (q.px || 15) + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.strokeText(q.t, q.x, q.y - u * 30); texte(ctx, q.t, q.x, q.y - u * 30, q.px || 15, q.c); ctx.globalAlpha = 1; }
+        for (let i = confs.length - 1; i >= 0; i--) { const q = confs[i]; q.t += dt; if (q.t > q.vie) { confs.splice(i, 1); continue; } q.vy += 60 * dt; q.x += (q.vx + Math.sin(q.t * 6 + q.a) * 22) * dt; q.y += q.vy * dt; ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.a + q.t * 7); ctx.globalAlpha = Math.min(1, (q.vie - q.t) * 3); ctx.fillStyle = q.c; ctx.beginPath(); ctx.roundRect(-4.5, -2, 9, 4, 2); ctx.fill(); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(0, -2, 4.5, 4, [0, 2, 2, 0]); ctx.fill(); ctx.restore(); }
+        if (!clos) { const a = annonces[annonces.length - 1]; if (a && tv - a.n < 1.9) pastille(a.t, 180, 182, 9.6, a.fond, a.coul, calme ? 1 : 1 + Math.max(0, 0.16 - (tv - a.n)) * 1.8); }
+        if (jalon && !clos && tv - jalon.t < 1.5) { const u = tv - jalon.t, k = calme ? 1 : 1 + Math.max(0, 0.28 - u) * 2.6, al = u > 1.1 ? 1 - (u - 1.1) / 0.4 : 1; ctx.save(); ctx.globalAlpha = al; ctx.translate(180, 222); ctx.scale(k, k); if (!calme) ctx.rotate(-0.05 + 0.03 * Math.sin(u * 12)); ctx.lineJoin = "round"; ctx.font = "800 30px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 7; ctx.strokeStyle = NUIT; ctx.strokeText("COMBO ×" + jalon.n, 0, 0); texte(ctx, "COMBO ×" + jalon.n, 0, 0, 30, Y); ctx.restore(); ctx.globalAlpha = al; pastille(jalon.txt, 180, 248, 11, N, Y, k); ctx.globalAlpha = 1; }
+        if (s.phase === "marques" && !clos) { if (s.parti) pastille("BIP !", 240, 204, 22, VERT, N, calme ? 1 : 1 + Math.max(0, 0.2 - (tv - bipT)) * 1.5); else pastille("À vos marques…", 240, 204, 13, "rgba(13,2,40,.82)", Y); }
+        entete(); bassin(); pupitre();
+        if (s.phase === "fiche" && !clos) fiche();
+        if (clos) { ctx.fillStyle = "rgba(38,7,109,.93)"; trait(ctx, 3); ctx.beginPath(); ctx.roundRect(36, 130, 288, 110, 18); ctx.fill(); ctx.strokeStyle = Y; ctx.stroke(); texte(ctx, s.arrivee ? "Arrivée ! " + rang(s.place) + " place" : "Barrière horaire", 180, 152, 15, C); texte(ctx, s.arrivee ? temps(s.tA) : Math.floor(distNa(s)) + " m sur " + NA_TOTAL, 180, 184, 34, Y); texte(ctx, Math.round(100 * s.parfaits / Math.max(1, s.coups)) + " % de coups parfaits · " + brutNatation(s) + " pts · " + noteNatation(s) + "/10", 180, 220, 12, C); }
+      }
+      const arret = boucle(dt => {
+        if (!clos) {
+          pasNatation(s, dt, duree);
+          if (s.fini) {
+            clos = true;
+            const n = noteNatation(s), brut = brutNatation(s), pl = (q, un, des) => q + " " + (q > 1 ? des : un), parf = Math.round(100 * s.parfaits / Math.max(1, s.coups)), culP = s.culs.filter(k => k.parfaite).length, belles = s.coulees.filter(k => k.belle).length;
+            const bilan = (s.arrivee ? "100 m en " + temps(s.tA) + ", " + rang(s.place) + " place sur 4" : "Arrêté par la barrière horaire après " + Math.floor(distNa(s)) + " m sur " + NA_TOTAL) + (s.reac !== null ? ", réaction au bip " + virgule(s.reac, 2) + " s" : "") + (s.faux ? ", " + pl(s.faux, "faux départ", "faux départs") + " (+" + s.penal + " s)" : "") + ", " + parf + " % de coups de bras parfaits sur " + s.coups + ", " + pl(culP, "culbute parfaite", "culbutes parfaites") + " sur 3, " + pl(belles, "belle coulée", "belles coulées") + " sur 4, " + pl(s.resp, "respiration", "respirations") + (s.tasses ? ", " + pl(s.tasses, "tasse", "tasses") : "") + (s.chocs ? ", " + pl(s.chocs, "choc contre le mur", "chocs contre le mur") : "") + ", meilleur combo ×" + s.comboMax + " : " + pl(brut, "point", "points") + ", soit " + n + " sur 10 (" + RNA.kD + " points par mètre nagé, " + RNA.kT + " par seconde gagnée sur " + RNA.ref + " s à l'arrivée, les beaux gestes et la place ; barème progressif, 10 sur 10 à partir de " + RNA.seuils[9] + " points).";
+            // Les quatre chiffres du tableau final : temps de course, place, coups parfaits, meilleur combo.
+            const chiffres = [[s.arrivee ? temps(s.tA) : Math.floor(distNa(s)) + " m", s.arrivee ? "temps de course" : "avant la barrière"], [s.arrivee ? rang(s.place) : "-", "place sur 4"], [parf + " %", "de coups parfaits"], ["×" + s.comboMax, "meilleur combo"]];
+            minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin(n, bilan, brut, chiffres); }, 1300);
+          }
+        }
+        dessiner(dt);
+      });
+      cv.focus({ preventScroll: true });
+      return () => { clearTimeout(minuterie); arret(); liberer(); retirer(); };
+    };
+
+    api.natation = natation;
+    Object.assign(api._coeur, { REGL_NATATION: RNA, NA: { PAS: NA_PAS, TOTAL: NA_TOTAL, RIVAUX: NA_RIVAUX }, creerNatation, pasNatation, appuiNatation, relacheNatation, rivalNa, distNa, qualiteNa, effNa, noteNatation, brutNatation });
+  }
+  /* ----- Fin [natation] ----- */
+
   /* ----- Tableau final commun ----- */
   // À la fin de chaque jeu, avant de rendre la main : la note en grand au cœur du logo de l'unité, et les chiffres de la partie.
   // Le jeu appelle onFin(note, bilan, brut, chiffres) comme avant ; le tableau s'affiche par-dessus, puis onFin est transmis.
@@ -7142,22 +10222,200 @@
       const avant = STYLES_GARDE.map(k => el.style[k]), non = e => e.preventDefault();
       STYLES_GARDE.forEach(k => { el.style[k] = "none"; });
       GARDES.forEach(t => el.addEventListener(t, non, true));
+      // Sur iPhone et iPad, un doigt tenu sur le jeu (la croix des pastilles, par exemple) ouvrait la bulle « Copier » du système :
+      // le toucher posé sur le dessin du jeu est donc retenu dès son départ (demande du pharmacien, 10 décembre). Les gestes du jeu
+      // passent par les évènements de pointeur, qui continuent d'arriver ; les boutons posés ailleurs gardent leur clic.
+      const tact = e => { if (e.cancelable && e.target && e.target.classList && e.target.classList.contains("pj-cv")) e.preventDefault(); };
+      const TACT_G = ["touchstart", "touchend"], OPT_G = { capture: true, passive: false };
+      TACT_G.forEach(t => el.addEventListener(t, tact, OPT_G));
       let rendu = false;
-      return () => { if (rendu) return; rendu = true; GARDES.forEach(t => el.removeEventListener(t, non, true)); STYLES_GARDE.forEach((k, i) => { el.style[k] = avant[i]; }); };
+      return () => { if (rendu) return; rendu = true; TACT_G.forEach(t => el.removeEventListener(t, tact, OPT_G)); GARDES.forEach(t => el.removeEventListener(t, non, true)); STYLES_GARDE.forEach((k, i) => { el.style[k] = avant[i]; }); };
     };
+    /* ----- Fiche de départ commune ----- */
+    // Avant la partie, chrono en pause : le jeu en quelques vignettes dessinées, comme la fiche des jeux les plus récents
+    // (biathlon, natation, vélo, handball, haltérophilie, qui gardent la leur). Un toucher lance la partie ; sans geste, elle part seule.
+    const FICHE_MIN = 800, FICHE_MAX = 12000;
+    const fN = "#26076D", fC = "#FFFBF2", fY = "#EBD56B", fO = "#EC7739", fG = "#3FA37A", fB = "#8FC7E8", fR = "#D8402F";
+    const fS = 'stroke="' + fN + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
+    const P = {
+      doigt: (x, y, appuye) => (appuye ? '<circle cx="' + x + '" cy="' + y + '" r="12" fill="none" stroke="' + fO + '" stroke-width="2" opacity=".7"/>' : "") + '<circle cx="' + x + '" cy="' + y + '" r="7" fill="' + (appuye ? fN : fC) + '" ' + fS + "/>",
+      fleche: (x1, y1, x2, y2, c, tirets) => { const a = Math.atan2(y2 - y1, x2 - x1), q = (d, w) => (x2 - Math.cos(a + w) * d).toFixed(1) + " " + (y2 - Math.sin(a + w) * d).toFixed(1); return '<path d="M' + x1 + " " + y1 + "L" + x2 + " " + y2 + '" fill="none" stroke="' + (c || fO) + '" stroke-width="3.4" stroke-linecap="round"' + (tirets ? ' stroke-dasharray="1 7"' : "") + '/><path d="M' + q(9, 0.5) + "L" + x2 + " " + y2 + "L" + q(9, -0.5) + '" fill="none" stroke="' + (c || fO) + '" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>'; },
+      boule: (x, y, r) => '<circle cx="' + x + '" cy="' + y + '" r="' + (r || 9) + '" fill="' + fY + '" ' + fS + '/><circle cx="' + x + '" cy="' + y + '" r="' + ((r || 9) * 0.38).toFixed(1) + '" fill="' + fN + '"/>',
+      flacon: (x, y, a, c) => '<g transform="translate(' + x + " " + y + ") rotate(" + (a || 0) + ')"><rect x="-6" y="-9" width="12" height="18" rx="3" fill="' + fC + '" ' + fS + '/><rect x="-6" y="0" width="12" height="9" rx="2.5" fill="' + (c || fO) + '"/><rect x="-6" y="-9" width="12" height="18" rx="3" fill="none" ' + fS + '/><rect x="-4" y="-13" width="8" height="5" rx="1.5" fill="' + fN + '"/></g>',
+      eclat: (x, y, r, c) => { let d = ""; for (let i = 0; i < 8; i++) { const a = i * 0.785; d += "M" + (x + Math.cos(a) * r).toFixed(1) + " " + (y + Math.sin(a) * r).toFixed(1) + "L" + (x + Math.cos(a) * (r + 6)).toFixed(1) + " " + (y + Math.sin(a) * (r + 6)).toFixed(1); } return '<path d="' + d + '" stroke="' + (c || fY) + '" stroke-width="2.6" stroke-linecap="round"/>'; },
+      croix: (x, y) => '<path d="M' + (x - 7) + " " + (y - 7) + "l14 14m0-14l-14 14" + '" stroke="' + fR + '" stroke-width="4" stroke-linecap="round"/>',
+      coche: (x, y) => '<path d="M' + (x - 7) + " " + y + "l5 6 10-12" + '" fill="none" stroke="' + fG + '" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
+      texte: (x, y, t, c, k) => '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-size="' + (k || 11) + '" font-weight="800" fill="' + (c || fN) + '">' + t + "</text>",
+    };
+    const FICHES = {
+      bowling: { titre: "Le bowling des flacons", sur: "10 séries", acc: "Renversez les dix flacons, série après série : strike ou vaisselle !",
+        pas: [["Toucher", "boule arrêtée|position fixée", '<path d="M8 30h54" stroke="' + fO + '" stroke-width="3" stroke-linecap="round"/>' + P.fleche(30, 18, 12, 18, fB) + P.fleche(40, 18, 58, 18, fB) + P.boule(35, 30) + P.doigt(54, 56, 1)],
+          ["Toucher", "flèche arrêtée|angle donné", P.fleche(35, 54, 16, 16, "rgba(38,7,109,.25)", 1) + P.fleche(35, 54, 54, 16, "rgba(38,7,109,.25)", 1) + P.fleche(35, 54, 35, 10) + P.boule(35, 56, 8) + P.doigt(58, 58, 1)],
+          ["Strike", "tout tombe|bonus ensuite", P.flacon(18, 34, -38, "#B9A5EE") + P.flacon(35, 28, 12, fO) + P.flacon(52, 36, 42, fY) + P.eclat(35, 30, 22) + P.coche(35, 60)],
+          ["Piège", "dans la seringue|lancer perdu", '<rect x="12" y="24" width="40" height="13" rx="4" fill="' + fB + '" ' + fS + '/><path d="M52 30h10M8 30h4M8 24v13" ' + fS + ' fill="none"/>' + P.boule(30, 54, 8) + P.croix(52, 54)]],
+        ast: "La boule accélère à chaque série.", cla: "" },
+      basket: { titre: "Le basket du pilulier", sur: "48 comprimés", acc: "Visez le pilulier qui se balade d'étagère en étagère.",
+        pas: [["Poser", "le doigt|sur le comprimé", '<circle cx="35" cy="40" r="9" fill="' + fC + '" ' + fS + '/><path d="M29 40h12" ' + fS + "/>" + P.doigt(35, 40, 1)],
+          ["Glisser", "vers le pilulier|on vise", '<rect x="40" y="8" width="24" height="15" rx="4" fill="' + fY + '" ' + fS + "/>" + P.fleche(18, 58, 46, 28, fO, 1) + P.doigt(18, 58, 1)],
+          ["Doser", "geste long|tir plus fort", P.fleche(12, 26, 34, 26, fB) + P.texte(52, 30, "doux", fN, 9.5) + P.fleche(12, 50, 58, 50, fO) + P.texte(35, 66, "fort", fN, 9.5)],
+          ["Lâcher", "sans le bord|3 points", '<rect x="20" y="34" width="30" height="20" rx="5" fill="' + fY + '" ' + fS + '/><circle cx="35" cy="20" r="7" fill="' + fC + '" ' + fS + "/>" + P.eclat(35, 20, 9, fO) + P.doigt(58, 58, 0)]],
+        ast: "Le pilulier accélère, rétrécit et change d'étagère.", cla: "Au clavier : flèches pour l'angle et la force, Espace pour lancer." },
+      penalty: { titre: "Penalty au préparatoire", sur: "10 tirs", acc: "Dix tirs au bouchon face à l'automate : un but, un point.",
+        pas: [["Glisser", "vers la cage|on vise", '<path d="M10 28V10h50v18" fill="none" ' + fS + "/>" + P.fleche(35, 60, 48, 26, fO, 1) + P.doigt(35, 60, 1)],
+          ["Doser", "geste long|tir plus fort", P.fleche(12, 26, 34, 26, fB) + P.texte(52, 30, "doux", fN, 9.5) + P.fleche(12, 50, 58, 50, fO) + P.texte(35, 66, "fort", fN, 9.5)],
+          ["Courber", "geste arrondi|effet brossé", '<path d="M10 28V10h50v18" fill="none" ' + fS + '/><path d="M20 60Q8 34 40 22" fill="none" stroke="' + fO + '" stroke-width="3.4" stroke-linecap="round"/>' + P.fleche(34, 25, 42, 21, fO) + P.doigt(20, 60, 1)],
+          ["Lâcher", "ni trop mou|ni trop fort", '<path d="M10 40V14h50v26" fill="none" ' + fS + '/><circle cx="46" cy="24" r="6" fill="' + fC + '" ' + fS + "/>" + P.eclat(46, 24, 8, fO) + P.coche(22, 58) + P.doigt(54, 60, 0)]],
+        ast: "Trois tirs tout faits en bas : tendu, brossé, boulet.", cla: "Au clavier : flèches pour viser et doser, Majuscule + flèche pour l'effet, Espace pour tirer." },
+    };
+    // Dessins d'appoint des vignettes.
+    Object.assign(P, {
+      rect: (x, y, w, h, r, c) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (r || 0) + '" fill="' + (c || fC) + '" ' + fS + "/>",
+      rond: (x, y, r, c) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + (c || fC) + '" ' + fS + "/>",
+      trait: (d, c, w) => '<path d="' + d + '" fill="none" stroke="' + (c || fN) + '" stroke-width="' + (w || 2.4) + '" stroke-linecap="round" stroke-linejoin="round"/>',
+      // Un téléphone découpé en n zones, la zone z éclairée, le doigt dessus.
+      tel: (n, z) => { const l = 44 / n; let t = P.rect(13, 6, 44, 58, 8, fC) + '<rect x="' + (13 + z * l + 1.5) + '" y="7.5" width="' + (l - 3) + '" height="55" rx="6" fill="' + fY + '"/>'; for (let i = 1; i < n; i++) t += P.trait("M" + (13 + i * l) + " 8v54", "rgba(38,7,109,.45)", 1.6); return t + P.rect(13, 6, 44, 58, 8, "none") + P.doigt(13 + z * l + l / 2, 46, 1); },
+      perso: (x, y, c) => '<path d="M' + (x - 8) + " " + (y + 16) + "q8-19 16 0z" + '" fill="' + (c || fO) + '" ' + fS + "/>" + P.rond(x, y - 6, 5.5, c || fO),
+      pave: (x, y) => P.rond(x, y, 12, fC) + P.trait("M" + x + " " + (y - 8) + "v16M" + (x - 8) + " " + y + "h16", fN, 3.4),
+      germe: (x, y) => P.eclat(x, y, 7, fG) + P.rond(x, y, 8, fG) + '<circle cx="' + (x - 3) + '" cy="' + (y - 1) + '" r="1.5" fill="' + fN + '"/><circle cx="' + (x + 3) + '" cy="' + (y - 1) + '" r="1.5" fill="' + fN + '"/>',
+      cible: (x, y) => P.rond(x, y, 16, fC) + P.rond(x, y, 10, fB) + P.rond(x, y, 4, fR),
+      bac: (x, y) => P.rect(x - 12, y - 6, 24, 20, 3, fY) + P.rect(x - 14, y - 11, 28, 6, 2, fY),
+      anneau: (x, y, r) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="none" stroke="' + fO + '" stroke-width="2.6" stroke-dasharray="4 4"/>',
+      seringue: (x, y, a) => '<g transform="translate(' + x + " " + y + ") rotate(" + (a || 0) + ')">' + P.rect(-14, -5, 26, 10, 3, fB) + P.trait("M12 0h8M-14 0h-5M-19 -5v10") + "</g>",
+    });
+    const fDoser = P.fleche(12, 26, 34, 26, fB) + P.texte(52, 30, "doux", fN, 9.5) + P.fleche(12, 50, 58, 50, fO) + P.texte(35, 66, "fort", fN, 9.5);
+    Object.assign(FICHES, {
+      tir: { titre: "La hotte en folie", sur: "40 particules", acc: "Quarante particules dégringolent sous la hotte : neutralisez-les avant qu'elles ne passent.",
+        pas: [["Glisser", "la seringue|suit le doigt", P.fleche(30, 34, 12, 34, fB) + P.fleche(40, 34, 58, 34, fB) + P.seringue(35, 46, -90) + P.doigt(54, 60, 1)],
+          ["Tir seul", "elle tire|toute seule", P.rond(35, 14, 6, fR) + P.trait("M35 24v6M35 34v6", fO, 3.4) + P.seringue(35, 56, -90)],
+          ["Série", "touchée tôt|plus de points", P.rond(22, 20, 6, fR) + P.eclat(22, 20, 8, fO) + P.rond(46, 30, 6, fR) + P.eclat(46, 30, 8, fO) + P.coche(35, 58)],
+          ["Piège", "une qui passe|série cassée", P.rond(26, 40, 7, fR) + P.fleche(26, 10, 26, 28, fN, 1) + P.trait("M8 54h54", fN, 3) + P.croix(52, 34)]],
+        ast: "De 10 à 20 points par particule, et un bonus de série.", cla: "Au clavier : flèches gauche et droite." },
+      flipper: { titre: "Le flipper du préparatoire", sur: "5 étiquettes", acc: "Deux batteurs, une bille têtue : collez les cinq étiquettes !",
+        pas: [["Gauche", "moitié gauche|batteur gauche", P.tel(2, 0)], ["Droite", "moitié droite|batteur droit", P.tel(2, 1)],
+          ["Coller", "les cinq|150 de plus", [0, 1, 2, 3, 4].map(i => P.rect(8 + i * 11.5, 22, 9, 13, 2, i < 4 ? fY : fC)).join("") + P.rond(35, 12, 5, fB) + P.coche(35, 54)],
+          ["Piège", "bille aux DASRI|40 en moins", P.bac(26, 44) + P.rond(26, 18, 6, fB) + P.fleche(26, 24, 26, 32, fN) + P.croix(54, 46)]],
+        ast: "Bille bloquée ? Secouez : trois fois par partie.", cla: "Au clavier : flèches gauche et droite (ou S et L), Espace pour secouer." },
+      tennis: { titre: "Le tennis de paillasse", sur: "match aux points", acc: "Un match contre l'automate, un comprimé en guise de balle.",
+        pas: [["Glisser", "la spatule|suit le doigt", P.fleche(30, 40, 12, 40, fB) + P.fleche(40, 40, 58, 40, fB) + P.rect(22, 46, 26, 7, 3, fO) + P.doigt(35, 62, 1)],
+          ["Renvoyer", "le comprimé|chez l'automate", P.trait("M8 30h54", "rgba(38,7,109,.45)", 2) + P.rect(22, 54, 26, 7, 3, fO) + P.fleche(35, 48, 44, 14, fO, 1) + P.rond(35, 46, 5, fC)],
+          ["Angle", "bord de spatule|balle croisée", P.rect(22, 54, 26, 7, 3, fO) + P.rond(46, 46, 5, fC) + P.fleche(48, 40, 14, 12, fO) + P.coche(52, 22)]],
+        ast: "Faites courir l'automate d'un bord à l'autre.", cla: "Au clavier : flèches gauche et droite." },
+      labyrinthe: { titre: "Le labyrinthe de la ZAC", sur: "chasse aux étiquettes", acc: "Le logo roule dans la ZAC : raflez les étiquettes sans croiser un germe.",
+        pas: [["Glisser", "vers où|aller", P.fleche(35, 26, 35, 8, fB) + P.fleche(44, 35, 62, 35, fB) + P.fleche(26, 35, 8, 35, fB) + P.boule(35, 35, 8) + P.doigt(54, 60, 1)],
+          ["Rafler", "les étiquettes|une à une", P.boule(16, 36, 8) + [0, 1, 2].map(i => P.rect(30 + i * 12, 31, 8, 10, 2, fY)).join("") + P.fleche(26, 56, 58, 56, fO, 1)],
+          ["Figer", "désinfectant|germes figés", P.rect(12, 26, 14, 26, 4, fB) + P.rect(15, 19, 8, 7, 2, fN) + P.germe(48, 38) + P.coche(48, 60)],
+          ["Piège", "un germe|8 en moins", P.germe(26, 34) + P.boule(50, 34, 8) + P.croix(38, 58)]],
+        ast: "Germe figé : touchez-le, trois étiquettes de plus.", cla: "Au clavier : flèches ou Z Q S D." },
+      volley: { titre: "Le volley des poches", sur: "match aux points", acc: "Renvoyez la poche par-dessus le pied à perfusion, sans qu'elle tombe chez vous.",
+        pas: [["Glisser", "le doigt|déplace", P.fleche(28, 30, 10, 30, fB) + P.fleche(42, 30, 60, 30, fB) + P.perso(35, 36) + P.doigt(54, 62, 1)],
+          ["Toucher", "un toucher|il saute", P.fleche(20, 44, 20, 12, fB) + P.perso(36, 30) + P.doigt(56, 58, 1)],
+          ["Smash", "frappe en l'air|elle fuse", P.trait("M35 30v34", fN, 3) + P.rect(10, 12, 12, 16, 4, fB) + P.fleche(22, 26, 56, 54, fO) + P.eclat(16, 20, 12, fO)],
+          ["Piège", "trois touches|au plus", P.texte(26, 46, "3", fN, 34) + P.croix(52, 36)]],
+        ast: "La note : la part des points gagnés.", cla: "Au clavier : flèches gauche et droite, Espace pour sauter." },
+      haies: { titre: "Le sprint du couloir", sur: "course d'obstacles", acc: "Portez la caisse le plus loin possible : le préparateur court tout seul.",
+        pas: [["Appui bref", "petit saut|cartons", P.trait("M6 56h58", fN, 3) + P.rect(30, 44, 12, 12, 2, fY) + P.trait("M16 50Q36 22 56 50", fO, 3.2) + P.doigt(56, 16, 1)],
+          ["Appui tenu", "grand saut|chariots", P.trait("M6 56h58", fN, 3) + P.rect(24, 36, 24, 20, 3, fB) + P.trait("M10 50Q36 -4 62 50", fO, 3.2) + P.doigt(12, 14, 1) + P.anneau(12, 14, 12)],
+          ["Salto", "2e appui|en l'air", P.trait("M6 56h58", fN, 3) + P.trait("M12 44q10-34 24-22q10 10-4 16q-12 2-6-12", fO, 3.2) + P.fleche(40, 30, 58, 44, fO) + P.doigt(56, 14, 1)],
+          ["Distance", "plus loin|meilleure note", P.trait("M6 56h58", fN, 3) + P.fleche(10, 40, 44, 40, fG) + P.trait("M52 56V20l10 6-10 6", fN, 2.6) + P.coche(26, 22)]],
+        ast: "Petit ou grand saut : à chaque obstacle le sien.", cla: "Au clavier : Espace, bref ou maintenu." },
+      etageres: { titre: "Les étagères de la réserve", sur: "livraisons", acc: "Le lot urgent attend en haut du rayonnage : montez, livrez, repartez d'en bas.",
+        pas: [["Croix", "à gauche|on se déplace", P.pave(24, 38) + P.doigt(24, 38, 1) + P.fleche(44, 38, 60, 38, fB)],
+          ["Saut", "bouton à droite|vide franchi", P.trait("M6 54h22M42 54h22", fN, 3.4) + P.trait("M16 48Q35 14 54 48", fO, 3.2) + P.rond(54, 18, 9, fY) + P.doigt(54, 18, 1)],
+          ["Monter", "en élévateur|livrer en haut", P.trait("M8 20h54M8 40h54M8 60h54", fN, 3) + P.fleche(22, 58, 22, 24, fG) + P.rect(42, 8, 14, 12, 2, fY) + P.coche(50, 52)],
+          ["Piège", "une bobine|5 points perdus", P.rond(26, 36, 12, fB) + P.rond(26, 36, 4, fN) + P.fleche(40, 22, 48, 30, fN) + P.croix(52, 52)]],
+        ast: "10 points par rayon, 20 par lot livré ; un vide non sauté fait redescendre.", cla: "Au clavier : flèches ou Z Q S D, Espace pour sauter." },
+      pastilles: { titre: "Les pastilles effervescentes", sur: "sas à nettoyer", acc: "Le sas de décartonnage déborde : posez vos pastilles, puis filez !",
+        pas: [["Croix", "à gauche|on avance", P.pave(24, 38) + P.doigt(24, 38, 1) + P.fleche(44, 38, 60, 38, fB)],
+          ["Bouton", "à droite|pastille posée", P.rond(22, 26, 9, fC) + P.trait("M16 26h12", fN) + P.rond(50, 48, 10, fY) + P.doigt(50, 48, 1)],
+          ["Filer", "la mousse part|en croix", P.rect(29, 8, 12, 56, 5, fB) + P.rect(7, 30, 56, 12, 5, fB) + '<rect x="29" y="30" width="12" height="12" fill="' + fB + '"/>' + P.rond(35, 36, 5, fC)],
+          ["Piège", "mousse, germe|points perdus", P.germe(24, 32) + P.rect(40, 22, 20, 12, 5, fB) + P.croix(38, 56)]],
+        ast: "Trois pastilles à la fois : enchaînez-les, chacune rapporte plus.", cla: "Au clavier : flèches ou Z Q S D, Espace pour poser." },
+      twirling: { titre: "La parade des seringues", sur: "en rythme", acc: "La seringue tournoie comme un bâton de majorette : rattrapez-la dans le gant.",
+        pas: [["Guetter", "l'anneau|se referme", P.anneau(35, 36, 24) + P.anneau(35, 36, 15) + P.rond(35, 36, 8, fY)],
+          ["Toucher", "à gauche|ou à droite", P.tel(2, 1)],
+          ["Parfait", "dans le gant|3 points", P.rond(35, 44, 10, fY) + P.seringue(35, 22, -35) + P.eclat(35, 44, 12, fO) + P.texte(56, 20, "3", fN, 16)],
+          ["Piège", "dans le vide|série cassée", P.rond(22, 44, 10, fY) + P.seringue(48, 18, 40) + P.croix(50, 50)]],
+        ast: "Parfait 3, Bien 2, Juste 1 : bonus aux séries sans chute.", cla: "Au clavier : flèches gauche et droite, ou F et J." },
+      tour: { titre: "La tour de garde", sur: "empilage", acc: "Empilez les boîtes de la réserve, haut et droit !",
+        pas: [["Guetter", "la boîte|va et vient", P.trait("M6 10h58", fN, 3) + P.trait("M35 10v8") + P.rect(25, 18, 20, 12, 2, fY) + P.fleche(20, 24, 8, 24, fB) + P.fleche(50, 24, 62, 24, fB) + P.rect(25, 50, 20, 12, 2, fO)],
+          ["Toucher", "à l'aplomb|elle tombe", P.rect(25, 12, 20, 12, 2, fY) + P.fleche(35, 28, 35, 44, fO) + P.rect(25, 50, 20, 12, 2, fO) + P.doigt(56, 58, 1)],
+          ["Aligner", "bien droit|jusqu'à 100", P.rect(24, 16, 20, 12, 2, fY) + P.rect(25, 28, 20, 12, 2, fO) + P.rect(24, 40, 20, 12, 2, fB) + P.rect(25, 52, 20, 12, 2, fY) + P.coche(56, 36)],
+          ["Piège", "tour penchée|elle s'effondre", '<g transform="rotate(14 30 60)">' + P.rect(20, 22, 20, 12, 2, fY) + P.rect(24, 34, 20, 12, 2, fO) + P.rect(18, 46, 20, 12, 2, fB) + "</g>" + P.croix(56, 24)]],
+        ast: "Surveillez le niveau à bulle : il annonce la chute.", cla: "Au clavier : Espace, Entrée ou flèche bas." },
+      seringue: { titre: "Droit au septum", sur: "18 seringues", acc: "Dix-huit seringues, sans aiguille, à lancer sur le septum du flacon que promène l'automate.",
+        pas: [["Glisser", "on vise|le flacon", P.flacon(50, 18, 0, fB) + P.fleche(18, 58, 42, 28, fO, 1) + P.doigt(18, 58, 1)],
+          ["Lâcher", "la seringue|part", P.seringue(34, 36, -50) + P.fleche(44, 24, 56, 10, fO) + P.doigt(16, 60, 0)],
+          ["Centre", "plein centre|100 points", P.cible(35, 34) + P.eclat(35, 34, 18, fO) + P.coche(56, 60)],
+          ["Piège", "le flux d'air|fait dériver", P.trait("M8 18h30M8 30h40M8 42h30", fB, 3.2) + P.fleche(40, 30, 58, 30, fB) + P.seringue(40, 56, -20)]],
+        ast: "Visez à contre-flux : la seringue dérive avec l'air.", cla: "Au clavier : flèches pour viser, Espace pour lancer." },
+      minigolf: { titre: "Le minigolf de la paillasse", sur: "5 trous", acc: "Cinq trous, un comprimé à rentrer en le moins de coups possible.",
+        pas: [["Appuyer", "le doigt|sur l'écran", P.rond(35, 28, 8, fC) + P.trait("M29 28h12") + P.doigt(35, 50, 1)],
+          ["Tirer", "en arrière|en piston", P.rond(35, 14, 7, fC) + P.fleche(35, 26, 35, 52, fO, 1) + P.doigt(35, 58, 1)],
+          ["Lâcher", "peu de coups|bonne note", P.rond(46, 20, 8, fN) + P.trait("M46 20V6l12 5-12 5", fN, 2.6) + P.fleche(16, 56, 38, 30, fO) + P.rond(14, 60, 6, fC)],
+          ["Piège", "aux DASRI|coup en plus", P.bac(26, 42) + P.rond(26, 18, 6, fC) + P.fleche(26, 24, 26, 32, fN) + P.croix(54, 46)]],
+        ast: "Aux DASRI, comprimé perdu : contournez-les.", cla: "Au clavier : flèches pour la direction et la force, Espace pour jouer." },
+      badminton: { titre: "Le badminton des bouchons", sur: "échanges", acc: "Renvoyez le volant à l'automate : frappez quand le cercle se referme sur le tamis.",
+        pas: [["Guetter", "le cercle|se referme", P.anneau(35, 36, 24) + P.anneau(35, 36, 15) + P.rond(35, 36, 8, fY)],
+          ["À gauche", "tiers gauche|amorti", P.tel(3, 0)], ["Au milieu", "tiers du milieu|dégagé", P.tel(3, 1)], ["À droite", "tiers droit|smash", P.tel(3, 2)]],
+        ast: "Smashez quand le volant arrive haut ; un geste dans le vide prive de raquette un instant.", cla: "Au clavier : flèche gauche, haut ou droite (ou 1, 2, 3)." },
+    });
+    const STYLE_FICHE = ".pj-fiche{box-sizing:border-box;width:100%;max-width:560px;margin:0 auto;border:3px solid #26076D;border-radius:18px;overflow:hidden;background:#FFFBF2;color:#26076D;font-family:inherit;text-align:center;-webkit-user-select:none;user-select:none;cursor:pointer;animation:pj-fi-in .25s ease both}"
+      + ".pj-fi-tete{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#26076D;color:#FFFBF2;text-align:left}.pj-fi-tete img{width:44px;height:44px;flex:none;border-radius:50%;background:#FFFBF2}"
+      + ".pj-fi-tete small{display:block;color:#EBD56B;font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase}.pj-fi-tete b{display:block;font-size:1.15rem;line-height:1.15;font-weight:800}"
+      + ".pj-fi-acc{margin:12px 14px 10px;font-size:.92rem;line-height:1.3;font-weight:800;text-wrap:balance}"
+      + ".pj-fi-v{list-style:none;margin:0;padding:0 8px;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:6px;counter-reset:pas}"
+      + ".pj-fi-v li{position:relative;margin:0;padding:0;counter-increment:pas;display:flex;flex-direction:column;align-items:center}"
+      + ".pj-fi-v svg{display:block;width:100%;height:auto;border:2.5px solid #26076D;border-radius:12px;background:#EFE9FB;box-sizing:border-box}"
+      + ".pj-fi-v li::before{content:counter(pas);position:absolute;left:-3px;top:-5px;width:22px;height:22px;border-radius:50%;background:#26076D;color:#EBD56B;font-size:.78rem;font-weight:800;line-height:22px}"
+      + ".pj-fi-v li+li::after{content:'›';position:absolute;left:-7px;top:26%;font-size:1.1rem;font-weight:800;color:rgba(38,7,109,.5)}"
+      + ".pj-fi-v b{margin-top:5px;font-size:.92rem;line-height:1.15;font-weight:800}.pj-fi-v span{font-size:.64rem;line-height:1.25;font-weight:700;color:rgba(38,7,109,.78)}"
+      + ".pj-fi-ast{margin:10px 14px 0;font-size:.8rem;line-height:1.3;font-weight:700;color:rgba(38,7,109,.88)}.pj-fi-cla{display:none;margin:4px 14px 0;font-size:.72rem;line-height:1.3;color:rgba(38,7,109,.7)}"
+      + "@media (hover:hover) and (pointer:fine){.pj-fi-cla{display:block}}"
+      + ".pj-fi-go{display:block;margin:12px auto 14px;padding:9px 22px;border:3px solid #26076D;border-radius:999px;background:#F3E7A8;color:#26076D;font:inherit;font-size:.98rem;font-weight:800;cursor:pointer}"
+      + ".pj-fi-go[disabled]{border-color:transparent;background:rgba(38,7,109,.12);color:rgba(38,7,109,.55)}.pj-fi-go:not([disabled]){animation:pj-fi-bat 0.85s steps(1) infinite}"
+      + "html.eg-plein .pj-fiche{width:calc(100% - 16px);box-shadow:0 0 0 100vmax #FFFBF2}@keyframes pj-fi-in{from{opacity:0;transform:translateY(6px)}}@keyframes pj-fi-bat{50%{background:#EBD56B}}"
+      + "@media (max-height:520px){.pj-fi-acc{margin:6px 14px}.pj-fi-v{padding:0 18%}.pj-fi-go{margin:6px auto 8px}}@media (prefers-reduced-motion:reduce){.pj-fiche,.pj-fi-go:not([disabled]){animation:none}}";
+    const ficheDepart = (el, nom, opt, partir) => {
+      const doc = el.ownerDocument, F = FICHES[nom], tactile = !!(root.matchMedia && root.matchMedia("(hover:none),(pointer:coarse)").matches);
+      if (!doc.getElementById("pj-fiche-style")) { const st = doc.createElement("style"); st.id = "pj-fiche-style"; st.textContent = STYLE_FICHE; doc.head.appendChild(st); }
+      const mk = (t, c, txt) => { const x = doc.createElement(t); if (c) x.className = c; if (txt !== undefined) x.textContent = String(txt).replace(/ ([:;!?])/g, "\u00a0$1"); return x; };
+      const d = mk("div", "pj-fiche"), tete = mk("div", "pj-fi-tete"), img = doc.createElement("img"), tt = mk("div"), v = mk("ol", "pj-fi-v"), go = mk("button", "pj-fi-go", "Chrono en pause…");
+      d.setAttribute("role", "group"); d.setAttribute("aria-label", "Mode d'emploi de " + F.titre + ". " + F.acc + " " + F.pas.map((p, i) => (i + 1) + ". " + p[0] + " : " + p[1].replace("|", ", ")).join(". ") + ".");
+      img.alt = ""; img.src = api._logo; img.onerror = () => img.remove();
+      tt.append(mk("small", "", F.sur + (opt && opt.duree ? " · " + Math.round(opt.duree) + " s" : "")), mk("b", "", (opt && opt.titre) || F.titre)); tete.append(img, tt);
+      v.style.setProperty("--n", F.pas.length);
+      F.pas.forEach(p => { const li = mk("li"); li.innerHTML = '<svg viewBox="0 0 70 72" aria-hidden="true" focusable="false">' + p[2] + "</svg>"; const s = mk("span"); p[1].split("|").forEach((m, i) => { if (i) s.append(doc.createElement("br")); s.append(m); }); li.append(mk("b", "", p[0]), s); v.append(li); });
+      go.type = "button"; go.disabled = true;
+      d.append(tete, mk("p", "pj-fi-acc", F.acc), v, mk("p", "pj-fi-ast", F.ast)); if (F.cla) d.append(mk("p", "pj-fi-cla", F.cla)); d.append(go);
+      el.innerHTML = ""; el.appendChild(d);
+      // En plein écran de la page (enigme.js), la zone du jeu est fixe : la fiche se cale sous la barre, comme le jeu (voir monter), et défile si l'écran est bas.
+      const caler = () => { const av = el.previousElementSibling, barre = av && av.classList && (av.tagName === "BUTTON" || av.classList.contains("eg-jbar")) ? av.offsetHeight + (parseFloat(getComputedStyle(av).marginBottom) || 0) : 0, plein = doc.documentElement.classList.contains("eg-plein"), vv = root.visualViewport;
+        el.style.maxWidth = ""; el.style.top = plein ? barre + "px" : ""; d.style.maxHeight = plein ? Math.max(200, (vv ? vv.height : root.innerHeight) - barre - 16) + "px" : ""; d.style.overflowY = plein ? "auto" : ""; };
+      caler(); root.addEventListener("resize", caler);
+      let fait = false, pret = false;
+      const fermer = lancer => { if (fait) return; fait = true; clearTimeout(t1); clearTimeout(t2); doc.removeEventListener("keydown", touche, true); root.removeEventListener("resize", caler); d.remove(); if (lancer) partir(); };
+      const touche = e => { if (pret && (e.key === " " || e.key === "Enter")) { e.preventDefault(); fermer(true); } };
+      const t1 = setTimeout(() => { pret = true; go.disabled = false; go.textContent = tactile ? "Touchez pour lancer le chrono" : "Espace ou clic pour lancer le chrono"; }, FICHE_MIN);
+      const t2 = setTimeout(() => fermer(true), FICHE_MAX);
+      d.addEventListener("click", () => { if (pret) fermer(true); });
+      doc.addEventListener("keydown", touche, true);
+      return () => fermer(false);
+    };
+    /* ----- Fin de la fiche de départ commune ----- */
     for (const nom of Object.keys(api)) {
       const jeu = api[nom];
       if (nom[0] === "_" || typeof jeu !== "function") continue;
       api[nom] = (el, opt) => {
-        let fermerTableau = null, arrete = false;
+        let fermerTableau = null, fermerFiche = null, stop = null, arrete = false;
         const rendre = garder(el);
-        const stop = jeu(el, Object.assign({}, opt, { onFin: (note, bilan, brut, chiffres) => {
+        const partir = () => { fermerFiche = null; if (arrete) return; stop = jeu(el, Object.assign({}, opt, { onFin: (note, bilan, brut, chiffres) => {
           if (arrete || !opt || !opt.onFin) { rendre(); return; }
           if (!SANS_TABLEAU[nom]) vib("fin"); // le twirling vibre à l'affichage de son propre tableau
           if (SANS_TABLEAU[nom]) { rendre(); return opt.onFin(note, bilan, brut, chiffres); }
           fermerTableau = tableauFinal(el, nom, note, bilan, brut, chiffres, () => { fermerTableau = null; rendre(); if (!arrete) opt.onFin(note, bilan, brut); });
-        } }));
-        return () => { arrete = true; rendre(); if (fermerTableau) fermerTableau(); if (typeof stop === "function") stop(); };
+        } })); };
+        if (FICHES[nom] && opt && opt.fiche) fermerFiche = ficheDepart(el, nom, opt, partir); else partir();
+        return () => { arrete = true; rendre(); if (fermerFiche) fermerFiche(); if (fermerTableau) fermerTableau(); if (typeof stop === "function") stop(); };
       };
     }
     api._tableauFinal = tableauFinal;

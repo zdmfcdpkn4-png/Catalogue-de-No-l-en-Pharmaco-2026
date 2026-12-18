@@ -112,7 +112,7 @@
   };
   const route = () => {
     const h = location.hash;
-    return h === "#sapin" ? "sapin" : h === "#pharmacogames" || h === "#pharmacomeeple" ? "pharmacogames" : h === "#vote" ? "palmares" : h === "#tableau-de-bord" ? "" : "catalogue";
+    return h === "#sapin" ? "sapin" : h === "#pharmacogames" || h === "#pharmacomeeple" ? "pharmacogames" : h === "#vote" ? "palmares" : h === "#enquete" ? "enquete" : h === "#tableau-de-bord" ? "" : "catalogue";
   };
   connexion(true); noter(route());
   window.addEventListener("hashchange", () => { connexion(); noter(route()); });

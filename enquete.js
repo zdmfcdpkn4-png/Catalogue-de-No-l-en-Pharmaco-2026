@@ -76,7 +76,7 @@
   const CASES = [
     "Case 1, Le mystère. Trois cartes, un personnage, un lieu et un objet, sous une loupe : « Six personnages, six lieux, six objets… et un seul trio coupable. À la brigade de le démasquer ! »",
     "Case 2, L'album. Des cartes vont du sapin à l'album orange de la brigade : « Les cartes tombent du sapin et se rangent dans l'album de la brigade. Ouvrez l'œil. »",
-    "Case 3, L'énigme du jour. Le flacon glisse son bulletin dans une urne, à côté d'une carte énigme : « Du 4 au 24, une énigme par jour. Je réponds dans les Pharmacogames : une seule fois, c'est définitif. »",
+    "Case 3, L'énigme du jour. Le flacon glisse son bulletin dans une urne, à côté d'une carte énigme : « Du 4 au 24, une énigme par jour. Je réponds dans le classeur : une seule fois, c'est définitif. »",
     "Case 4, La majorité. Trois jours au calendrier, trois membres de la brigade dont deux d'accord : « Trois jours pour répondre. À la clôture, la réponse majoritaire de la brigade l'emporte. »",
     "Case 5, Révélation. Une carte tamponnée « Hors de cause » et une horloge marquée « +1 jour » : « Juste : une carte hors de cause ou un indice, dès la clôture. Faux : la révélation arrive un jour après. »",
     "Case 6, Le 25, on accuse. Le flacon désigne trois cartes face cachée : « On désigne le coupable, le lieu et l'objet. Et qui sait bien observer trouvera plus encore… »",
@@ -84,6 +84,19 @@
   const NOTICE = '<summary>Notice de l\'enquête : à lire avant d\'ouvrir l\'album</summary><p class="eg-bd-aide" id="enqBdAide">Mode d\'emploi en six cases : faites glisser.</p>'
     + '<div class="eg-bd" role="region" aria-labelledby="enqBdAide" tabindex="0">' + CASES.map((a, i) => '<img src="img/notice-enquete-' + (i + 1) + '.svg" alt="' + h(a) + '" width="400" height="300" loading="lazy">').join("") + "</div>";
 
+  // Icônes des sections (refonte du 9 décembre) : traits sombres, posés sur une pastille à la couleur de la section.
+  const ico = d => `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230A2B2E' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E${d}%3C/svg%3E")`;
+  const ICO = {
+    loupe: ico("%3Ccircle cx='10.5' cy='10.5' r='6'/%3E%3Cpath d='M15 15l5.5 5.5'/%3E"),
+    cadenas: ico("%3Crect x='5' y='10.5' width='14' height='10' rx='2'/%3E%3Cpath d='M8 10.5V8a4 4 0 0 1 8 0v2.5'/%3E"),
+    cartes: ico("%3Crect x='4' y='6' width='10' height='14' rx='2'/%3E%3Cpath d='M9 3.5h9a2 2 0 0 1 2 2V17'/%3E"),
+    ampoule: ico("%3Cpath d='M9.5 17h5M10.5 20.5h3M12 3.5a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3.5z'/%3E"),
+    archive: ico("%3Crect x='3.5' y='4.5' width='17' height='5' rx='1'/%3E%3Cpath d='M5 9.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5M10 13.5h4'/%3E"),
+    coupe: ico("%3Cpath d='M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5a3 3 0 0 0 3.5 4M16 6h3.5a3 3 0 0 1-3.5 4M12 13v4M8.5 20h7'/%3E"),
+    dossier: ico("%3Cpath d='M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z'/%3E"),
+    etoile: ico("%3Cpath d='M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8L3.5 9.7l5.9-.8z'/%3E"),
+    medaille: ico("%3Ccircle cx='12' cy='15' r='5'/%3E%3Cpath d='M7.5 3.5l4.5 6.5 4.5-6.5'/%3E"),
+  };
   const CSS = `
 .enq{--eq-fond:#0F3D40;--eq-fonce:#0A2B2E;--eq-laiton:#C9A24B;--eq-clair:#F4E9CF;--eq-encre:#16302F;--eq-ok:#2E7D5B;--eq-ko:#A8472F;
   position:relative;margin-top:58px;padding:22px 16px 16px;border:3px solid var(--eq-laiton);border-radius:4px 16px 16px 16px;color:var(--eq-clair);text-align:left;
@@ -123,6 +136,7 @@
 .enq-rev{padding:8px 10px;border:2px dashed var(--eq-encre);border-radius:8px;background:#fff}
 .enq-rev b{display:block;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase}
 .enq-next{margin:10px 0 0;font-size:.9rem;opacity:.9}
+.enq-pur{margin:8px 0 0;color:#C2321C;font-weight:800;line-height:1.35}
 .enq-prec{margin:12px 0 0;padding:8px 11px 9px;border:2px solid #E0A21A;border-radius:10px;background:#FFF3C2;color:#3A2500;font-size:.92rem;font-weight:700;line-height:1.35;animation:enqPrec 1.8s ease-in-out infinite}
 .enq-prec b{display:inline-block;margin-right:7px;padding:1px 7px 2px;border-radius:6px;background:#C2321C;color:#fff;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;vertical-align:1px}
 @keyframes enqPrec{0%,100%{box-shadow:0 0 0 0 rgba(255,196,0,0),0 0 6px 1px rgba(255,196,0,.5)}50%{box-shadow:0 0 0 4px rgba(255,196,0,.4),0 0 16px 5px rgba(255,170,0,.85)}}
@@ -236,6 +250,23 @@ button.enq-v{cursor:zoom-in}
 .enq-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .enq-zi.x::after{font-size:2rem;font-size:10.5cqw;border-width:6px;border-radius:10px;background:rgba(244,233,207,.3);text-shadow:0 0 6px #F4E9CF,0 0 2px #F4E9CF}
 .enq-zi{container-type:inline-size}
+@media (prefers-reduced-motion:no-preference){button.enq-v,.enq-rv,.enq-af{transition:transform .18s ease,box-shadow .18s ease}
+button.enq-v.lv,.enq-rv.lv{transform:translateY(-4px) scale(1.05);box-shadow:0 6px 10px rgba(0,0,0,.4);z-index:1}
+.enq-af.lv{transform:translateY(-4px) scale(1.05);box-shadow:inset 0 0 0 2px #0A2B2E,inset 0 0 0 3px rgba(201,162,75,.6),0 6px 10px rgba(0,0,0,.4);z-index:1}}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+button.enq-v:hover,.enq-rv:hover,button.enq-v:focus-visible,.enq-rv:focus-visible{transform:translateY(-6px) scale(1.05);box-shadow:0 14px 22px rgba(0,0,0,.4);z-index:1}
+.enq-af:hover,.enq-af:focus-visible{transform:translateY(-6px) scale(1.05);box-shadow:inset 0 0 0 2px #0A2B2E,inset 0 0 0 3px rgba(201,162,75,.6),0 14px 22px rgba(0,0,0,.4);z-index:1}}
+.enq-zi.tl{transform-style:preserve-3d;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--sc,1));transition:transform .55s cubic-bezier(.2,.8,.2,1);touch-action:pan-y}
+.enq-zi.tl.vif{transition:transform .09s linear}
+.enq-zi.tl img,.enq-zi.tl.af,.enq-zi.tl.sf{box-shadow:calc(var(--ox,0)*-18px) calc(14px + var(--oy,0)*16px) 34px rgba(0,0,0,.5)}
+.enq-zi.tl.af{box-shadow:inset 0 0 0 5px #0A2B2E,inset 0 0 0 7px rgba(201,162,75,.6),calc(var(--ox,0)*-18px) calc(14px + var(--oy,0)*16px) 34px rgba(0,0,0,.5)}
+.enq-zi.tl::after{translate:calc(var(--ox,0)*5px) calc(var(--oy,0)*-5px) 46px}
+.enq-zi.tl .enq-rt{translate:0 0 16px}
+.enq-zi.tl .enq-ab{translate:0 0 30px}
+.enq-gl{position:absolute;inset:0;border-radius:12px;pointer-events:none;translate:0 0 2px;opacity:var(--go,0);transition:opacity .45s;mix-blend-mode:screen;background:radial-gradient(circle at var(--gx,50%) var(--gy,30%),rgba(255,255,255,.5),rgba(255,255,255,0) 42%),linear-gradient(115deg,rgba(255,255,255,0) 32%,rgba(255,214,120,.3) 44%,rgba(150,225,255,.26) 54%,rgba(255,255,255,0) 66%) var(--gx,50%) var(--gy,50%)/240% 240% no-repeat}
+.enq-zi.rv .enq-gl{border-radius:5.5% / 3.2%}
+.enq-zi.zz .enq-gl{display:none}
+.enq-gy{display:block;min-height:44px;margin:10px auto 0;padding:8px 14px;border:2px solid #C9A24B;border-radius:8px;font:inherit;font-weight:800;background:none;color:#F4E9CF;cursor:pointer}
 .enq-gen{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:50;transform:translateX(-50%);box-sizing:border-box;display:flex;align-items:center;gap:8px;width:min(372px,calc(100vw - 20px));padding:7px;border:2px solid #C9A24B;border-radius:12px;background:linear-gradient(160deg,#1B5A5E,#0A2B2E);color:#F4E9CF;box-shadow:inset 0 0 0 2px #0A2B2E,inset 0 0 0 3px rgba(201,162,75,.6),0 6px 18px rgba(0,0,0,.45);font:600 .85rem/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left}
 .enq-gen[hidden]{display:none}
 .enq-gen button{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:2px solid #0A2B2E;border-radius:50%;background:radial-gradient(circle at 35% 30%,#EBD79B,#C9A24B 55%,#A9853A);box-shadow:0 0 0 1px #C9A24B;color:#16302F;cursor:pointer}
@@ -261,6 +292,64 @@ button.enq-v{cursor:zoom-in}
 @keyframes enqTam{from{opacity:0;transform:translate(-50%,-50%) rotate(-32deg) scale(2.6)}60%{opacity:1;transform:translate(-50%,-50%) rotate(-16deg) scale(.9)}}
 @keyframes enqTer{from{filter:none}}
 @keyframes enqMen{from{opacity:0}}
+/* Refonte de la zone (demande du pharmacien, 9 décembre) : sections individualisées (pastille à icône, liseré de couleur, bandeau de titre),
+   sommaire collant, plaque des points, cartes d'énigme en deux colonnes sur grand écran, cibles tactiles de 44 px au moins. */
+.enq{padding:24px 18px 20px}
+.enq h3{font-size:1.5rem}.enq-fic{display:table}
+.enq-ouv,.enq-mus{display:inline-block;vertical-align:top;margin:12px 8px 0 0}
+.enq-ouv:has(video){display:block;margin-right:0}
+.enq-ouv .enq-b,.enq-mus .enq-b{margin:0}
+.enq-b button.sec{color:inherit;border-color:currentColor}
+.enq-pts{display:flex;align-items:center;gap:12px;margin:18px 0 0;padding:10px 14px;border:2px solid var(--eq-laiton);border-radius:12px;background:linear-gradient(180deg,rgba(201,162,75,.24),rgba(201,162,75,.08));font-weight:800;line-height:1.35}
+.enq-pts::before{content:"";flex:none;width:34px;height:34px;border-radius:50%;background:var(--eq-laiton) ${ICO.medaille} center/20px no-repeat}
+.enq-som{position:sticky;top:0;z-index:3;display:flex;gap:8px;margin:14px -8px 0;padding:8px;overflow-x:auto;scrollbar-width:none;background:var(--eq-fond);border-bottom:2px solid rgba(201,162,75,.5);box-shadow:0 10px 10px -10px rgba(0,0,0,.7)}
+.enq-som::-webkit-scrollbar{display:none}
+.enq-som button{flex:none;min-height:44px;padding:6px 14px;border:2px solid var(--eq-laiton);border-radius:999px;background:var(--eq-fonce);color:var(--eq-clair);font:inherit;font-weight:800;font-size:.9rem;white-space:nowrap;cursor:pointer}
+.enq-som button b{display:inline-block;min-width:22px;margin-left:8px;padding:1px 6px;border-radius:999px;background:var(--eq-laiton);color:var(--eq-fonce);font-size:.8rem;text-align:center}
+@media (hover:hover){.enq-som button:hover{background:var(--eq-laiton);color:var(--eq-fonce)}.enq-som button:hover b{background:var(--eq-fonce);color:var(--eq-clair)}}
+.enq-sec{--acc:var(--eq-laiton);--ico:${ICO.dossier};margin-top:24px;padding:0 14px 14px;border:2px solid rgba(201,162,75,.38);border-top:5px solid var(--acc);border-radius:14px;box-shadow:0 6px 0 rgba(0,0,0,.28);scroll-margin-top:74px}
+.enq-sec>h4,.enq-sec>details>summary{display:flex;align-items:center;gap:11px;min-height:54px;margin:0 -14px;padding:9px 14px;font-size:1.08rem;font-weight:800;line-height:1.2;color:var(--eq-clair)}
+.enq-sec>h4{margin-bottom:12px;border-bottom:1px solid rgba(255,255,255,.13);border-radius:9px 9px 0 0;background:rgba(255,255,255,.055)}
+.enq-sec>h4::before,.enq-sec>details>summary::before{content:"";flex:none;display:block;width:34px;height:34px;border:0;border-radius:50%;background:var(--acc) var(--ico) center/20px no-repeat;box-shadow:0 0 0 2px var(--eq-fonce),0 0 0 4px var(--acc)}
+.enq-sec>details>summary{list-style:none}.enq-sec>details>summary::-webkit-details-marker{display:none}
+.enq-sec>details>summary::after{content:"+";margin-left:auto;display:grid;place-items:center;width:30px;height:30px;border:2px solid var(--acc);border-radius:50%;color:var(--acc);font-weight:800;line-height:1}
+.enq-sec>details[open]>summary::after{content:"\\2212"}
+.enq-sec>details[open]>summary{margin-bottom:4px;border-bottom:1px solid rgba(255,255,255,.13)}
+.enq-sec:has(>details){padding-bottom:0}.enq-sec>details[open]{padding-bottom:14px}
+.enq-sec.s-faire{--acc:#F2A541;--ico:${ICO.loupe}}
+.enq-sec.s-scel{--acc:#77C79A;--ico:${ICO.cadenas}}
+.enq-sec.s-alb{--acc:var(--eq-laiton);--ico:${ICO.cartes}}
+.enq-sec.s-ind{--acc:#8CBFEA;--ico:${ICO.ampoule}}
+.enq-sec.s-clos,.enq-sec.s-msg{--acc:#B4BFC0;--ico:${ICO.archive}}
+.enq-sec.s-msg{--ico:${ICO.dossier}}
+.enq-sec.s-den{--acc:#EC7F6B;--ico:${ICO.etoile}}
+.enq-sec.s-brig{--acc:#C3B2F5;--ico:${ICO.coupe}}
+.enq-sec.s-faire{background:linear-gradient(180deg,rgba(242,165,65,.16),rgba(242,165,65,0) 150px),var(--eq-fonce)}
+.enq-am p,.s-msg p,.s-den p,.enq-ind{max-width:78ch}
+.enq-e{padding:14px;border-left:6px solid var(--eq-laiton);box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.enq-e h5{font-size:1.08rem;line-height:1.25}
+.enq-e h5 small{display:table;margin-bottom:7px;padding:3px 10px;border-radius:999px;background:var(--eq-encre);color:var(--eq-clair);font-size:.75rem;font-weight:700;opacity:1}
+.enq-e.qt{border-left-color:#7C5CD6;background:#EFE7F6}.enq-e.qt h5 small{background:#4A2FA0;color:#fff}
+.enq-o{gap:8px}.enq-o legend{margin-bottom:2px;font-size:.9rem}
+.enq-o label{min-height:46px;padding:6px 12px;font-weight:700}
+.enq-o label:has(input:checked){border-color:#9A6B00;box-shadow:inset 0 0 0 2px #E0A21A}
+.enq-o input{flex:none;width:20px;height:20px;accent-color:#16302F}
+.enq-l{gap:14px}
+.enq-cols h5,.enq-rvl h5{font-size:.84rem}
+.enq-cl{gap:6px}.enq-cl li{align-items:center;min-height:44px;padding:8px 12px}.enq-cl li.me{background:rgba(201,162,75,.22)}
+.enq-ind{gap:10px}.enq-ind li{line-height:1.45}
+.enq-pg{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0 0;font-weight:800;font-size:.9rem;color:var(--on-surface,#26076D)}
+.enq-pg[hidden]{display:none}
+.enq-pg button{width:44px;height:44px;border:2.5px solid var(--line,#26076D);border-radius:50%;background:var(--mu,#ECD567);color:#26076D;font-family:inherit;font-size:1.8rem;font-weight:800;line-height:1;padding:0 0 4px;cursor:pointer}
+.enq-pg button:disabled{opacity:.35;cursor:default}
+.enq-pg span{min-width:11ch;text-align:center}
+.enq-fic{font-size:.8rem}.enq-e h5 small,.enq-prec b{font-size:.8rem}
+.enq-cols.alb li,.enq-rvl li{font-size:.85rem}
+.enq-cols li small,.enq-rvl li small,.enq-cols li small.enq-cpt,.enq-cols li small.enq-vd,.enq-de small{font-size:.8rem;letter-spacing:.02em}
+.enq-cols.alb{grid-template-columns:minmax(0,1fr)}.enq-cols.alb>div{min-width:0}
+@media (max-width:699px){.enq-cols.alb ul,.enq-rvl:not(.aff) ul{display:flex;gap:10px;margin:-8px -14px 0;padding:10px 14px 12px;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--eq-laiton) transparent}
+.enq-cols.alb li,.enq-rvl:not(.aff) li{flex:0 0 30%;min-width:96px;scroll-snap-align:start;scroll-margin-left:14px}}
+@media (min-width:900px){.enq{padding:30px 28px 26px}.enq-l{grid-template-columns:repeat(auto-fit,minmax(400px,1fr));align-items:start}.enq-l>li:only-child{max-width:720px}.enq-cl{max-width:720px}}
 `;
   const style = () => {
     if (document.getElementById("enqCss")) return;
@@ -282,7 +371,7 @@ button.enq-v{cursor:zoom-in}
     let a = null, boite = null, cale = null, guet = 0, enPartie = false;
     const mn = t => (Number.isFinite(t) && t > 0 ? Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0") : "0:00");
     const joue = () => Boolean(a && !a.paused && !a.ended);
-    const partie = () => Boolean(document.querySelector("#egTime,.eg-ill.jeu"));
+    const partie = () => Boolean(window.PharmacoBlindSon || document.querySelector("#egTime,.eg-ill.jeu")); // un air du blind test compte comme une partie
     const prevenir = () => abonnes.forEach(f => { try { f(); } catch (e) {} });
     function peindre() {
       if (!boite) return;
@@ -358,9 +447,22 @@ button.enq-v{cursor:zoom-in}
     style();
     let Q = null, occupe = false, aLance = false; // aLance : ce bloc a lancé le générique (il le ferme quand il se vide)
     // La notice et le corps du bloc sont deux nœuds durables : le corps est redessiné à chaque état reçu, la notice jamais,
-    // pour que le volet reste comme le joueur l'a laissé. Bloc caché : les deux sont retirés ; bloc rouvert : volet déplié.
+    // pour que le volet reste comme le joueur l'a laissé. Bloc caché : les deux sont retirés ; bloc rouvert : volet replié (demande du pharmacien, 9 décembre).
     const notice = document.createElement("details"), corps = document.createElement("div");
     notice.className = "eg-panel eg-notice"; notice.id = "enqNotice"; notice.innerHTML = NOTICE;
+    // Repère de la notice illustrée : « Cases 1 à 3 sur 6 » et deux flèches, quand toutes les cases ne tiennent pas à l'écran.
+    notice.insertAdjacentHTML("beforeend", '<p class="enq-pg" hidden><button type="button" data-pg="-1" aria-label="Cases précédentes">\u2039</button><span aria-live="polite"></span><button type="button" data-pg="1" aria-label="Cases suivantes">\u203A</button></p>');
+    const bd = notice.querySelector(".eg-bd"), pgEl = notice.querySelector(".enq-pg");
+    const mesurePg = () => { const c = bd.children, n = c.length, pas = n > 1 ? c[1].offsetLeft - c[0].offsetLeft : 0; if (!pas) return null; const vis = Math.max(1, Math.floor((bd.clientWidth + 12) / pas)), a = Math.min(n, Math.round(bd.scrollLeft / pas) + 1); return { n, pas, vis, a, b: Math.min(n, a + vis - 1) }; };
+    const majPg = () => {
+      const m = notice.open ? mesurePg() : null;
+      if (!m || bd.scrollWidth <= bd.clientWidth + 4) { pgEl.hidden = true; return; }
+      pgEl.hidden = false;
+      pgEl.querySelector("span").textContent = (m.a === m.b ? "Case " + m.a : "Cases " + m.a + " à " + m.b) + " sur " + m.n;
+      pgEl.querySelector('[data-pg="-1"]').disabled = m.a <= 1; pgEl.querySelector('[data-pg="1"]').disabled = m.b >= m.n;
+    };
+    bd.addEventListener("scroll", majPg, { passive: true }); notice.addEventListener("toggle", majPg); window.addEventListener("resize", majPg);
+    pgEl.addEventListener("click", ev => { const b = ev.target.closest("[data-pg]"); if (!b) return; ev.stopPropagation(); const m = mesurePg(); if (m) bd.scrollBy({ left: Number(b.dataset.pg) * m.pas * m.vis, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); });
     const cacher = () => { el.hidden = true; el.replaceChildren(); if (el._muet) el._muet(); if (aLance) { aLance = false; generique.fermer(); } };
     const saisie = {}, confirme = {}, erreur = {};
     const peut = () => (opts.peutRepondre ? Boolean(opts.peutRepondre()) : true);
@@ -427,8 +529,9 @@ button.enq-v{cursor:zoom-in}
     const cloture = e => (e.resultat !== undefined ? dateDe(e.resultat) : Number.isInteger(e.jour) && e.jour + 3 <= 31 ? dateDe(e.jour + 3) : "");
     const carte = e => {
       const finale = e.k > 21 && !e.quete;
-      let s = '<li class="enq-e" data-k="' + e.k + '"><h5><small>' + (e.quete ? (e.saisie === "trio" ? "Hypothèse finale" : "Quête secondaire") + (e.etat !== "close" && dateDe(e.ferme) ? " · jusqu'au " + dateDe(e.ferme) : "") : (finale ? "Dénouement" : "Énigme " + e.k) + (dateDe(e.jour) ? " · " + dateDe(e.jour) : "")) + "</small>" + fr(e.titre || "") + "</h5>";
+      let s = '<li class="enq-e' + (e.quete ? " qt" : "") + '" data-k="' + e.k + '"><h5><small>' + (e.quete ? (e.saisie === "trio" ? "Hypothèse finale" : "Quête secondaire") + (e.etat !== "close" && dateDe(e.ferme) ? " · jusqu'au " + dateDe(e.ferme) : "") : (finale ? "Dénouement" : "Énigme " + e.k) + (dateDe(e.jour) ? " · " + dateDe(e.jour) : "")) + "</small>" + fr(e.titre || "") + "</h5>";
       if (e.enonce) s += "<p>" + nl(e.enonce) + "</p>";
+      if (e.precision) s += '<p class="enq-pur" role="note">' + fr(e.precision) + "</p>"; // précision ajoutée après parution (demande du pharmacien, 15 décembre)
       // Règle rappelée sur les énigmes dont les propositions sont des cartes de l'album, hors dénouement (demande du
       // pharmacien, 4 décembre) : la bonne réponse y désigne la carte mise hors de cause. Le 25, c'est l'inverse : on accuse.
       if (e.etat !== "close" && !e.quete && !finale && Array.isArray(e.options) && e.options.length && e.options.every(o => (Q.fiches || []).some(f => f.nom === String(o).trim())))
@@ -520,7 +623,7 @@ button.enq-v{cursor:zoom-in}
       const R = revs();
       if (!R.length) return "";
       return '<div class="enq-rvl"><h5 id="enqT7">Cartes révélation</h5><p class="enq-alb">' + pl(R.length, "carte révélation acquise", "cartes révélation acquises") + '.</p><ul aria-labelledby="enqT7">' + R.map(e =>
-        '<li><button type="button" class="enq-rv" data-rev="' + e.k + '" aria-label="Voir en grand : révélation, ' + h(nomRev(e)) + ", " + h(genre(e)) + '"><img src="img/enquete/vignettes/carte-revelation.webp" alt="" loading="lazy"><span aria-hidden="true">' + h(nomRev(e)) + "</span></button><span>" + h(nomRev(e)) + "</span><small>" + h(genre(e)) + "</small></li>").join("") + "</ul></div>";
+        '<li><button type="button" class="enq-rv" data-rev="' + e.k + '" aria-label="Voir en grand : révélation, ' + h(nomRev(e)) + ", " + h(genre(e)) + '"><img src="img/enquete/vignettes/carte-revelation.webp" alt=""><span aria-hidden="true">' + h(nomRev(e)) + "</span></button><span>" + h(nomRev(e)) + "</span><small>" + h(genre(e)) + "</small></li>").join("") + "</ul></div>";
     };
     // La carte de l'affaire, en tête de l'album : le titre et le rappel de ce que la brigade cherche, tels que le serveur
     // les a déjà livrés au joueur (champ `affaire`, sinon la première étape d'amorce qui dévoile l'affaire).
@@ -532,7 +635,7 @@ button.enq-v{cursor:zoom-in}
     const carteAffaire = () => {
       const a = affaire();
       if (!a) return "";
-      return '<div class="enq-rvl aff"><h5 id="enqT8">L\'affaire</h5><ul aria-labelledby="enqT8"><li><button type="button" class="enq-af" data-aff="1" aria-label="Voir en grand : l\'affaire' + (a.titre ? ", " + h(a.titre) : "") + '"><span aria-hidden="true">L\'affaire</span></button><span>' + (a.titre ? fr(a.titre) : "L'affaire") + "</span><small>À relire</small></li></ul></div>";
+      return '<div class="enq-rvl aff"><h5 id="enqT8">L\'affaire</h5><ul aria-labelledby="enqT8"><li><button type="button" class="enq-af" data-aff="1" aria-label="Voir en grand : l\'affaire' + (a.titre ? ", " + h(a.titre) : "") + '"><span aria-hidden="true">L\'affaire</span></button><span>' + (a.titre ? fr(a.titre) : "L'affaire") + "</span></li></ul></div>";
     };
     // L'ordre de feuilletage des cartes en grand : l'affaire, les fiches reçues, colonne par colonne, puis les révélations.
     const ordre = () => {
@@ -551,7 +654,7 @@ button.enq-v{cursor:zoom-in}
           const cl = (x ? "x" : m === "h" ? "mh" : m === "c" ? "mc" : "");
           const etiq = x ? ", hors de cause" : (m === "h" ? ", votre tampon : hors de cause ?" : m === "c" ? ", votre tampon : coupable ?" : "") + (cpt ? ", brigade : " + cpt : "");
           return '<li data-f="' + h(f.id) + '"' + (recue(f) ? " data-recue" : "") + (cl ? ' class="' + cl + '"' : "") + ">" + (recue(f)
-            ? '<button type="button" class="enq-v" data-carte="' + h(f.id) + '" aria-label="' + (actif && !x ? "Voir en grand et tamponner : " : "Voir en grand : ") + h(f.nom) + etiq + '"><span aria-hidden="true">' + h(f.nom) + '</span><img src="img/enquete/vignettes/' + id(f) + '.webp" alt="" loading="lazy"></button>'
+            ? '<button type="button" class="enq-v" data-carte="' + h(f.id) + '" aria-label="' + (actif && !x ? "Voir en grand et tamponner : " : "Voir en grand : ") + h(f.nom) + etiq + '"><span aria-hidden="true">' + h(f.nom) + '</span><img src="img/enquete/vignettes/' + id(f) + '.webp" alt=""></button>'
             : '<div class="enq-v dos" data-id="' + h(f.id) + '"><span aria-hidden="true">?</span><img src="img/enquete/vignettes/dos.webp" alt="" loading="lazy"></div>')
             + "<span>" + h(f.nom) + "</span>" + (x ? "<small>Hors de cause</small>" : recue(f) ? "" : "<small>Carte à venir</small>")
             + (cpt ? '<small class="enq-cpt">' + h(cpt) + "</small>" : "")
@@ -658,7 +761,7 @@ button.enq-v{cursor:zoom-in}
       const b = mus.querySelector("[data-mus]"), on = musOn();
       b.setAttribute("aria-pressed", on ? "true" : "false"); b.textContent = on ? "Musique : activée" : "Musique : coupée";
       const film = [...el.querySelectorAll("video")].some(v => !v.paused && !v.ended && !v.muted);
-      if (!on || el.hidden || el.offsetParent === null || document.hidden || film || generique.joue() || window.PharmacoJeuxSon) { if (piste && !piste.paused) vers(0, 600, () => piste.pause()); return; }
+      if (!on || el.hidden || el.offsetParent === null || document.hidden || film || generique.joue() || window.PharmacoJeuxSon || window.PharmacoBlindSon) { if (piste && !piste.paused) vers(0, 600, () => piste.pause()); return; }
       if (!piste) { piste = new Audio(); piste.loop = true; }
       const n = phase();
       if (pisteN !== n) { pisteN = n; piste.src = "audio/ambiance-enquete-" + n + ".mp3"; }
@@ -675,6 +778,7 @@ button.enq-v{cursor:zoom-in}
       }
     }, true));
     generique.abonner(() => { if (Q && !el.hidden) musique(); }); // l'ambiance se tait pendant le générique et reprend après
+    window.addEventListener("pm-blind-son", () => { if (Q && !el.hidden) musique(); }); // de même pendant un air du blind test (témoin window.PharmacoBlindSon posé par blind-test-sapin.js)
     window.addEventListener("pm-jeux-son", () => { if (Q && !el.hidden) musique(); }); // l'ambiance se tait aussi pendant la musique d'un jeu d'adresse (témoin window.PharmacoJeuxSon posé par enigme.js)
     document.addEventListener("pointerdown", () => { if (musOn() && piste && piste.paused) musique(); }); // lecture refusée sans geste : on réessaie au premier toucher
     el._muet = () => { if (piste) piste.pause(); };
@@ -710,27 +814,31 @@ button.enq-v{cursor:zoom-in}
       if (A.length) {
         const une = a => "<h4>" + fr(a.titre || "") + '</h4><p style="margin:0;line-height:1.5">' + nl(a.texte || "") + "</p>";
         s += '<section class="enq-sec enq-am" aria-live="polite">' + une(A[0]) + "</section>";
-        if (A.length > 1) s += '<section class="enq-sec"><details><summary>' + pl(A.length - 1, "message précédent", "messages précédents") + "</summary>" + A.slice(1).map(a => '<div style="margin-top:10px">' + une(a) + "</div>").join("") + "</details></section>";
+        if (A.length > 1) s += '<section class="enq-sec s-msg"><details><summary>' + pl(A.length - 1, "message précédent", "messages précédents") + "</summary>" + A.slice(1).map(a => '<div style="margin-top:10px">' + une(a) + "</div>").join("") + "</details></section>";
       }
       if (commence) s += '<p class="enq-pts" role="status">' + (solo() ? "Vos points d'enquête : " : "Votre brigade : ") + pl(Q.points || 0, "point", "points") + " sur " + max + "." + (solo() ? "" : " La réponse majoritaire compte.") + "</p>";
-      if (enJeu) s += '<section class="enq-sec" aria-labelledby="enqT1"><h4 id="enqT1">' + (aFaire.length ? pl(aFaire.length, "énigme à résoudre", "énigmes à résoudre") : "Aucune énigme à résoudre pour l'instant") + "</h4>"
+      // Sommaire collant : un bouton par section présente (au moins deux), qui y fait défiler la page.
+      const avecBrig = commence && !solo() && Array.isArray(Q.classement) && Q.classement.length > 0;
+      const som = enJeu ? [["enqT1", aFaire.length ? "À résoudre" : "Énigmes", aFaire.length], scellees.length && ["enqT6", "Scellées", scellees.length], Array.isArray(Q.fiches) && Q.fiches.length && ["enqT2", "Album"], indices.length && ["enqT3", "Indices", indices.length], closes.length && ["enqT9", "Closes", closes.length], Q.denouement && ["enqT4", "Dénouement"], avecBrig && ["enqT5", "Brigades"]].filter(Boolean) : [];
+      if (som.length > 1) s += '<nav class="enq-som" aria-label="Sections du classeur">' + som.map(x => '<button type="button" data-som="' + x[0] + '">' + x[1] + (x[2] ? "<b>" + x[2] + "</b>" : "") + "</button>").join("") + "</nav>";
+      if (enJeu) s += '<section class="enq-sec s-faire" aria-labelledby="enqT1"><h4 id="enqT1">' + (aFaire.length ? pl(aFaire.length, "énigme à résoudre", "énigmes à résoudre") : "Aucune énigme à résoudre pour l'instant") + "</h4>"
         + (aFaire.length ? '<ol class="enq-l">' + aFaire.map(carte).join("") + "</ol>" : "")
         + (aVenir.length ? '<p class="enq-next">Prochaine énigme' + (dateDe(aVenir[0].jour) ? " le " + dateDe(aVenir[0].jour) : " bientôt") + ", ouverte trois jours.</p>" : "") + "</section>";
-      if (scellees.length) s += '<section class="enq-sec" aria-labelledby="enqT6"><h4 id="enqT6">' + pl(scellees.length, "réponse scellée", "réponses scellées") + '</h4><ol class="enq-l">' + scellees.map(carte).join("") + "</ol></section>";
-      if (enJeu && Array.isArray(Q.fiches) && Q.fiches.length) s += '<section class="enq-sec" aria-labelledby="enqT2"><h4 id="enqT2">' + (solo() ? (album() ? "Votre album" : "Votre fiche de suivi") : album() ? "Album de la brigade" : "Fiche de suivi de la brigade") + "</h4>" + suivi() + "</section>";
-      if (indices.length) s += '<section class="enq-sec" aria-labelledby="enqT3"><h4 id="enqT3">Carnet d\'indices</h4><ol class="enq-ind">' + indices.map(e => "<li>" + nl(e.revelation) + "</li>").join("") + "</ol></section>";
-      if (closes.length) s += '<section class="enq-sec"><details><summary>' + pl(closes.length, "énigme close", "énigmes closes") + '</summary><ol class="enq-l" style="margin-top:10px">' + closes.map(carte).join("") + "</ol></details></section>";
-      if (enJeu && Q.denouement) s += '<section class="enq-sec" aria-labelledby="enqT4"><h4 id="enqT4">Dénouement</h4><p style="margin:0;line-height:1.5">' + nl(Q.denouement) + "</p></section>";
+      if (scellees.length) s += '<section class="enq-sec s-scel" aria-labelledby="enqT6"><h4 id="enqT6">' + pl(scellees.length, "réponse scellée", "réponses scellées") + '</h4><ol class="enq-l">' + scellees.map(carte).join("") + "</ol></section>";
+      if (enJeu && Array.isArray(Q.fiches) && Q.fiches.length) s += '<section class="enq-sec s-alb" aria-labelledby="enqT2"><h4 id="enqT2">' + (solo() ? (album() ? "Votre album" : "Votre fiche de suivi") : album() ? "Album de la brigade" : "Fiche de suivi de la brigade") + "</h4>" + suivi() + "</section>";
+      if (indices.length) s += '<section class="enq-sec s-ind" aria-labelledby="enqT3"><h4 id="enqT3">Carnet d\'indices</h4><ol class="enq-ind">' + indices.map(e => "<li>" + nl(e.revelation) + "</li>").join("") + "</ol></section>";
+      if (closes.length) s += '<section class="enq-sec s-clos"><details><summary id="enqT9">' + pl(closes.length, "énigme close", "énigmes closes") + '</summary><ol class="enq-l" style="margin-top:10px">' + closes.map(carte).join("") + "</ol></details></section>";
+      if (enJeu && Q.denouement) s += '<section class="enq-sec s-den" aria-labelledby="enqT4"><h4 id="enqT4">Dénouement</h4><p style="margin:0;line-height:1.5">' + nl(Q.denouement) + "</p></section>";
       if (commence && !solo() && Array.isArray(Q.classement) && Q.classement.length) {
         const C = Q.classement.slice().sort((a, b) => b.points - a.points || a.b - b.b);
-        s += '<section class="enq-sec" aria-labelledby="enqT5"><h4 id="enqT5">Les brigades à l\'enquête</h4><ol class="enq-cl">' + C.map(x =>
+        s += '<section class="enq-sec s-brig" aria-labelledby="enqT5"><h4 id="enqT5">Les brigades à l\'enquête</h4><ol class="enq-cl">' + C.map(x =>
           "<li" + (x.b === moi ? ' class="me"' : "") + "><span>" + h(opts.brigade ? opts.brigade(x.b) : "Brigade " + (x.b + 1)) + "</span><b>" + pl(x.points, "point", "points") + "</b></li>").join("")
           + '</ol><p class="enq-next">Seules les énigmes closes comptent ici.</p></section>';
       }
       el.className = "enq"; el.hidden = false; corps.innerHTML = s;
       if (nomBloc !== null) el.setAttribute("aria-label", solo() ? "L'enquête" : nomBloc); // la section de enigme.js s'appelle « L'enquête des brigades »
       poserMusique(); poserOuverture(); poserFilm();
-      if (!corps.isConnected) { notice.open = true; el.replaceChildren(notice, corps); }
+      if (!corps.isConnected) { el.replaceChildren(notice, corps); majPg(); }
       notice.hidden = !enJeu;
       animer();
       if (repere) { const f = el.querySelector(repere); if (f) f.focus({ preventScroll: true }); }
@@ -739,6 +847,55 @@ button.enq-v{cursor:zoom-in}
     // Une carte de l'album en grand, par-dessus la page : un toucher la double, « Fermer » ou Échap la referme, les flèches
     // (boutons ou clavier) passent à la carte voisine. `cle` : identifiant de fiche, « rev:<k> » pour une révélation, ou
     // « affaire » pour la carte de tête.
+    // Carte en grand : elle s'incline sous la souris ou le doigt (et, sur téléphone, avec l'appareil), un reflet la balaie, et ce
+    // qui est posé dessus (tampons, texte, titre) flotte au-dessus de l'image : relief et parallaxe (demande du pharmacien,
+    // 11 décembre). Rien en mouvement réduit ni carte doublée. Rend la fonction qui retire les écoutes.
+    let gyroOk = false;
+    const incliner = (z, d) => {
+      if (!z || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion:reduce)").matches)) return () => {};
+      const MAX = 13, borne = v => Math.max(-1, Math.min(1, v)), gl = document.createElement("span");
+      gl.className = "enq-gl"; gl.setAttribute("aria-hidden", "true"); z.appendChild(gl); z.classList.add("tl");
+      let doigt = null, glisse = 0, base = null, recu = false, bouton = null;
+      const poser = (px, py, vif) => {
+        z.classList.toggle("vif", Boolean(vif));
+        const S = z.style; S.setProperty("--ry", (px * MAX).toFixed(2) + "deg"); S.setProperty("--rx", (-py * MAX).toFixed(2) + "deg"); S.setProperty("--ox", px.toFixed(3)); S.setProperty("--oy", py.toFixed(3));
+        S.setProperty("--gx", ((px + 1) * 50).toFixed(1) + "%"); S.setProperty("--gy", ((py + 1) * 50).toFixed(1) + "%"); S.setProperty("--go", px || py ? "1" : "0"); S.setProperty("--sc", px || py ? "1.03" : "1");
+      };
+      const repos = () => { doigt = null; poser(0, 0); };
+      const suivre = ev => {
+        if (z.classList.contains("zz")) return repos();
+        if (ev.pointerType !== "mouse" && doigt === null) return;
+        const r = z.getBoundingClientRect();
+        if (doigt && Math.hypot(ev.clientX - doigt.x, ev.clientY - doigt.y) > 10) glisse = Date.now();
+        poser(borne((ev.clientX - r.left) / r.width * 2 - 1), borne((ev.clientY - r.top) / r.height * 2 - 1), true);
+      };
+      z.addEventListener("pointerdown", ev => { if (ev.pointerType !== "mouse") { doigt = { x: ev.clientX, y: ev.clientY }; suivre(ev); } });
+      z.addEventListener("pointermove", suivre);
+      ["pointerleave", "pointerup", "pointercancel"].forEach(t => z.addEventListener(t, repos));
+      // Un doigt qui a fait pencher la carte ne la double pas en se relevant.
+      z.addEventListener("click", ev => { if (Date.now() - glisse < 400) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+      // L'appareil qu'on penche : écart avec sa position à l'ouverture de la carte.
+      const penche = ev => {
+        if (ev.beta === null || ev.gamma === null) return;
+        recu = true; if (bouton) { bouton.remove(); bouton = null; }
+        if (doigt || z.classList.contains("zz")) return;
+        if (!base) base = { b: ev.beta, g: ev.gamma };
+        poser(borne((ev.gamma - base.g) / 22), borne((ev.beta - base.b) / 22), true);
+      };
+      const DO = window.DeviceOrientationEvent, tactile = typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches;
+      let minuterie = 0;
+      if (DO && tactile) {
+        window.addEventListener("deviceorientation", penche);
+        // iPhone et iPad : rien n'arrive sans l'accord du joueur, demandé dans son geste, par un bouton sous la carte.
+        if (typeof DO.requestPermission === "function" && !gyroOk) minuterie = setTimeout(() => {
+          if (recu || !z.isConnected) return;
+          bouton = document.createElement("button"); bouton.type = "button"; bouton.className = "enq-gy"; bouton.textContent = "Incliner la carte en penchant l'appareil";
+          bouton.addEventListener("click", ev => { ev.stopPropagation(); const b = bouton; bouton = null; DO.requestPermission().then(r => { gyroOk = r === "granted"; }).catch(() => {}).then(() => b.remove()); });
+          z.insertAdjacentElement("afterend", bouton);
+        }, 700);
+      }
+      return () => { clearTimeout(minuterie); window.removeEventListener("deviceorientation", penche); };
+    };
     const grand = (cle, sens) => {
       const af = cle === "affaire" ? affaire() : null;
       const rv = !af && cle.startsWith("rev:") ? revs().find(e => "rev:" + e.k === cle) : null;
@@ -768,7 +925,8 @@ button.enq-v{cursor:zoom-in}
       if (majZoom) majZoom();
       // Le texte d'une révélation tient dans le parchemin de la carte : on réduit le corps jusqu'à ce qu'il rentre.
       const ajuster = () => { const c = d.querySelector(".enq-rt"); if (!c) return; for (let v = 5.6; v >= 2.6; v -= 0.2) { c.style.fontSize = v.toFixed(1) + "cqw"; if (c.scrollHeight <= c.clientHeight + 1) break; } };
-      const fermer = suite => { majZoom = null; d.remove(); document.removeEventListener("keydown", touche, true); if (suite) return; const v = af ? el.querySelector("[data-aff]") : rv ? el.querySelector('[data-rev="' + rv.k + '"]') : [...el.querySelectorAll("[data-carte]")].find(x => x.dataset.carte === cle); if (v) v.focus({ preventScroll: true }); };
+      let finTilt = () => {};
+      const fermer = suite => { majZoom = null; finTilt(); d.remove(); document.removeEventListener("keydown", touche, true); if (suite) return; const v = af ? el.querySelector("[data-aff]") : rv ? el.querySelector('[data-rev="' + rv.k + '"]') : [...el.querySelectorAll("[data-carte]")].find(x => x.dataset.carte === cle); if (v) v.focus({ preventScroll: true }); };
       const aller = pas => { const c = L[i + pas]; if (i < 0 || !c) return; fermer(true); grand(c, pas); };
       const touche = ev => {
         if (ev.key === "Escape") { ev.stopPropagation(); fermer(); }
@@ -791,6 +949,7 @@ button.enq-v{cursor:zoom-in}
       document.addEventListener("keydown", touche, true);
       document.body.appendChild(d);
       ajuster();
+      finTilt = incliner(d.querySelector(".enq-zi"), d);
       const va = sens && d.querySelector('[data-va="' + sens + '"]:not(:disabled)');
       (va || d.querySelector("button")).focus();
     };
@@ -804,7 +963,7 @@ button.enq-v{cursor:zoom-in}
       return t && t.value.trim() ? t.value.trim() : undefined;
     };
 
-    el.addEventListener("error", ev => { const t = ev.target; if (t && t.tagName === "IMG" && t.closest(".enq-v,.enq-rv")) t.remove(); }, true);
+    el.addEventListener("error", ev => { const t = ev.target; if (!t || t.tagName !== "IMG" || !t.closest(".enq-v,.enq-rv")) return; const n = +(t.dataset.re || 0); if (n < 3) { t.dataset.re = n + 1; setTimeout(() => { if (t.isConnected) t.src = t.src.replace(/\?.*$/, "") + "?r=" + (n + 1); }, 1500 * (n + 1)); } else t.remove(); }, true); // vignette qui ne se charge pas (réseau du téléphone) : trois nouveaux essais avant le pavé de repli
     // Les listes du trio : « change » en plus de « input », pour les navigateurs qui ne signalent que le premier.
     el.addEventListener("change", ev => { const t = ev.target; if (t.matches("[data-trio]")) { const k = Number(t.dataset.trio.split("-")[0]), L = [...el.querySelectorAll('[data-trio^="' + k + '-"]')].map(x => x.value); if (JSON.stringify(L) !== JSON.stringify(saisie[k])) { saisie[k] = L; erreur[k] = ""; rendre(); } } });
     el.addEventListener("input", ev => {
@@ -813,9 +972,15 @@ button.enq-v{cursor:zoom-in}
       else if (t.matches(".enq-t")) saisie[Number(t.id.slice(3))] = t.value;
       else if (t.matches("[data-trio]")) { const k = Number(t.dataset.trio.split("-")[0]); saisie[k] = [...el.querySelectorAll('[data-trio^="' + k + '-"]')].map(x => x.value); erreur[k] = ""; rendre(); }
     });
+    // Vignette de l'album soulevée tant que le doigt (ou le bouton de la souris) appuie dessus : classe « lv », plus sûre que
+    // :active sur téléphone.
+    const VIG = "button.enq-v,.enq-rv,.enq-af", poserLv = () => el.querySelectorAll(".lv").forEach(x => x.classList.remove("lv"));
+    el.addEventListener("pointerdown", ev => { const v = ev.target.closest(VIG); poserLv(); if (v) v.classList.add("lv"); });
+    ["pointerup", "pointercancel", "pointerout"].forEach(t => el.addEventListener(t, poserLv));
     el.addEventListener("click", async ev => {
       const b = ev.target.closest("button");
       if (!b || !Q) return;
+      if (b.dataset.som) { const c = corps.querySelector("#" + b.dataset.som), z = c && c.closest("section"); if (z) z.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); return; }
       if (b.dataset.fiche) return opts.identifier && opts.identifier();
       if (b.dataset.carte) return grand(b.dataset.carte);
       if (b.dataset.rev) return grand("rev:" + b.dataset.rev);

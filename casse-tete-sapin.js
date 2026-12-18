@@ -1,5 +1,6 @@
-/* Meurtre sous la hotte dans le sapin. Cinq séances (SEANCES) : 1er décembre sous la chanson, 6, 11, 15 et 20 décembre en fin de
-   goutte, après le ticket et le booster de l'enquête (demande du pharmacien) ; même barème, distribution et décors propres.
+/* Meurtre sous la hotte dans le sapin. Six séances (SEANCES) : 1er décembre sous la chanson, 6, 11, 15 et 20 décembre en fin de
+   goutte, après le ticket et le booster de l'enquête, 25 décembre en fin de goutte après le certificat, avec quatre grilles de série
+   et son barème (5, 2, 2, 3) (demandes du pharmacien) ; distribution et décors propres.
    Le jour se lit dans le titre de la goutte (« Dose du 11 décembre »). Historique de la séance du 1er : la goutte du 1er décembre (la chanson « Noël en Pharmaco », la moins chargée du calendrier et
    sans booster d'enquête) reçoit sous la chanson le casse-tête sur plan, grille facile seule (décision du 30 novembre).
    Propre au site Vercel, chargé après index.html ; ne touche pas au sapin : il regarde le panneau de la goutte (#avPanel)
@@ -9,8 +10,8 @@
    l'appareil (window.PharmacoAcces.joueurs, fourni par enigme.js) ; elle n'est jamais dans le dépôt. Sans joueur identifié,
    sans liste ou avec trop peu de noms, les personnages-objets du module complètent la distribution.
    Sans durée (décisions du 30 novembre) : l'essai 6 x 6 (pion6), à volonté, puis une série de tentatives uniques, sans
-   essai : ballotin (6 x 6, 5 points, obligatoire d'abord), guirlande (7 x 7, +2) si la précédente est juste, bûche (8 x 8,
-   +2) si la précédente est juste. Verdict juste ou faux dès le dépôt (sans la solution, montrée à la clôture). Action « casse » de /api/enigme :
+   essai : ballotin (6 x 6, 5 points, obligatoire d'abord), guirlande (7 x 7, +2) une fois la précédente déposée, bûche (8 x 8,
+   +2) de même (depuis le 13 décembre une grille fausse n'arrête plus la série). Verdict juste ou faux dès le dépôt (sans la solution, montrée à la clôture). Action « casse » de /api/enigme :
    { code, prenom, action: "casse", grille } rend { casse: { pose, verdict } } (pose déposée ou null ; verdict null jusqu'à
    la clôture, puis { juste, coupable, solution }) ; avec en plus { pose } elle enregistre l'unique dépôt. Tant que le
    serveur ne connaît pas cette action (pas de champ casse), la tentative reste unique mais sans point : dépôt gardé sur
@@ -24,9 +25,11 @@
     6: { type: "ticket", marque: ".ap-tk", essai: "liste", serie: ["bascule", "musique", "marionnette"], suffixe: "-j6" },
     11: { type: "ticket", marque: ".ap-tk", essai: "sablier", serie: ["tampon", "clementines", "calendrier"], suffixe: "-j11" },
     15: { type: "ticket", marque: ".ap-tk", essai: "grelot", serie: ["carte", "lanterne", "boussole"], suffixe: "-j15" },
-    20: { type: "ticket", marque: ".ap-tk", essai: "bonnet", serie: ["boule", "cadeau", "epices"], suffixe: "-j20" }
+    20: { type: "ticket", marque: ".ap-tk", essai: "bonnet", serie: ["boule", "cadeau", "epices"], suffixe: "-j20" },
+    // 25 décembre (demande du pharmacien, 13 décembre) : quatre grilles de série, barème 5, 2, 2, 3 (12 au plus).
+    25: { type: "voeux", marque: ".ap-vx", essai: "noel25", serie: ["lait25", "biscuits25", "carotte25", "hotte25"], suffixe: "-j25", points: [5, 2, 2, 3] }
   }, BAREME = [5, 2, 2];
-  const pointsDe = S => { const o = {}; S.serie.forEach((id, i) => (o[id] = BAREME[i])); return o; };
+  const pointsDe = S => { const o = {}; S.serie.forEach((id, i) => (o[id] = (S.points || BAREME)[i])); return o; };
   const CLE = "pharmaco-casse-tete-sapin-2026", CLE_ENIGME = "pharmacotechnie-enigme-2026";
   let module = null, arret = null, enCours = false, courant = null; // courant : la section montée (en plein écran, elle passe sous body)
   const charger = () => module || (module = new Promise((ok, ko) => {
@@ -124,7 +127,7 @@
       const [dist, depot] = await Promise.all([distribuer(serie, S), epreuve(serie[0], S)]);
       if (!panneau.isConnected || jourDe(panneau) !== jour || !panneau.querySelector(S.marque) || panneau.querySelector(".ct-sapin")) return;
       const z = document.createElement("section");
-      z.className = "ct-sapin"; z.style.marginTop = "18px"; z.dataset.jour = jour; z.setAttribute("aria-label", "Casse-tête sur plan du " + (jour === 1 ? "1er" : jour) + " décembre");
+      z.className = "ct-sapin"; z.style.marginTop = "18px"; z.dataset.jour = jour; z.setAttribute("aria-label", "Pharmadoku sur plan du " + (jour === 1 ? "1er" : jour) + " décembre");
       habit(); panneau.appendChild(z); courant = z;
       if (arret) try { arret(); } catch (e) {}
       arret = CT.monter(z, { grilles: [essai].concat(serie), distribution: dist, depot: depot || local(S), regles: jour === 1, cle: CLE + S.suffixe + "-" + ((window.PharmacoAcces && window.PharmacoAcces.identite && (window.PharmacoAcces.identite() || {}).pseudo) || "anonyme").toLowerCase() });

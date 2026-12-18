@@ -14,6 +14,7 @@ const fake = {
 const blobId = require.resolve('@vercel/blob', { paths: [repo] });
 require.cache[blobId] = { id: blobId, filename: blobId, loaded: true, exports: fake };
 const enigme = require(path.join(repo, 'api/enigme.js'));
+for (const k of Object.keys(enigme.casse.CASSE)) delete enigme.casse.CASSE[k]; // banc écrit avant le rappel des casse-tête (12 décembre) : voir essai-rappel-casse.js
 let simule = 0; enigme.maintenant = () => new Date(simule);
 const le = iso => { simule = new Date(iso).getTime(); };
 let bulletin = null, appelsVotes = 0;

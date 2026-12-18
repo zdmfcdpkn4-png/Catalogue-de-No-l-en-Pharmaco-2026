@@ -38,7 +38,7 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
   // Vote pendant la période : catégorie E (jeu 0 trois voix, jeu 1 deux), catégorie F (jeu 0 cinq voix) ; Hype d'or à égalité.
   le('2026-12-09T10:00:00+01:00'); const E = de('E'), F = de('F');
   for (const [p, e, g] of [['Alice', E[0], E[0]], ['Bruno', E[0], E[0]], ['Chloé', E[0], F[0]], ['David', E[1], E[1]], ['Emma', E[1], F[0]]]) await post({ code: 'equipe', prenom: p, jeu: g, cats: { E: e, F: F[0] } });
-  le('2026-12-26T10:00:00+01:00'); // le vote est clos depuis le 25 au soir (report du 6 décembre) : la remise des prix des jeux attend sa clôture
+  le('2027-01-05T10:00:00+01:00'); // le vote est clos depuis le 4 janvier au soir (report du 16 décembre) : la remise des prix des jeux attend sa clôture
   await new Promise(r => srv.listen(0, r)); const base = 'http://127.0.0.1:' + srv.address().port, b = await chromium.launch(), err = []; let n = 0;
   const t = (c, m) => { n++; if (!c) err.push(m); };
   const entrer = async p => { await p.waitForSelector('#vtGate:not([hidden]), #plJ'); if (await p.$('#vtGate:not([hidden])')) { await p.fill('#vtCode', 'equipe'); await p.click('#vtGate button'); } await p.waitForSelector('#plJ'); };
@@ -57,7 +57,7 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
   t(B25[3].includes("Hype d'or") && B25[3].includes(hy) && /2 plus grandes Hype/.test(await p.textContent('.pl-laur small')) && await p.locator('.pl-laur img.pl-cov').count() === 2, 'le 25 : Hype d\'or à égalité, deux pochettes (' + B25[3] + ')');
   t(B25[4].includes(E[0] + 'Jeune padawan') && B25[4].includes(F[0] + 'La Team') && B25[4].includes(hy + "Hype d'or 2026"), 'le 25 : tableau d\'honneur (' + B25[4] + ')');
   await (await p.$('.pl-cer')).screenshot({ path: path.join(OUT, 'prix-25-calme.png') });
-  t(await p.evaluate(() => localStorage.getItem('pm-prix:sirop')) === '25' && /^p\d+$/.test(await p.evaluate(() => localStorage.getItem('pm-ceremonie:sirop')) || ''), 'le 25 : trace par joueur, la cérémonie du jour ne s\'ajoute pas');
+  t(await p.evaluate(() => localStorage.getItem('pm-prix:sirop')) === '25' && /^p\d+j\d+$/.test(await p.evaluate(() => localStorage.getItem('pm-ceremonie:sirop')) || ''), 'le 25 : trace par joueur, la cérémonie du jour ne s\'ajoute pas');
   await p.click('[data-cer="passer"]'); await p.waitForTimeout(300);
   t(await p.locator('[data-prix="25"]').count() === 1 && !(await p.$('[data-prix="31"]')) && !(await p.$('.pl-cer')), 'le 25 : bouton « Remise des prix : les jeux », pas encore la finale');
   await p.reload(); await entrer(p); await p.waitForTimeout(600); t(!(await p.$('.pl-cer')), 'le 25 : pas de seconde lecture automatique');

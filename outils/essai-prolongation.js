@@ -14,6 +14,7 @@ const fake = {
 const blobId = require.resolve('@vercel/blob', { paths: [repo] });
 require.cache[blobId] = { id: blobId, filename: blobId, loaded: true, exports: fake };
 const enigme = require(path.join(repo, 'api/enigme.js'));
+require(path.join(repo, 'api/enigme.js')).tentatives(2, 2); // banc écrit pour deux tentatives et deux essais libres (trois depuis le 10 décembre)
 let simule = 0; enigme.maintenant = () => new Date(simule);
 const le = iso => { simule = new Date(iso).getTime(); };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.mp3': 'audio/mpeg' };
@@ -67,11 +68,10 @@ const INIT = ([t, qui, jour]) => {
   r = await post({ code: C, prenom: 'Sacha' });
   ok(porte(r.j, 1).pts === B, 'Sacha dernier sur 2 : ' + B + ' points');
   r = await post({ code: C, prenom: 'Dominique' });
-  ok(porte(r.j, 1).etat === 'close' && porte(r.j, 1).verrou === 'sapin' && porte(r.j, 1).pts === undefined, 'Dominique, jamais venu : porte 1 verrouillée par le sapin, pas par l\'ordre');
-  r = await post({ code: C, prenom: 'Dominique', n: 1, action: 'ouvrir' });
-  ok(r.s === 403 && r.j.error === 'sapin', 'tentative tardive sans la goutte : 403 « sapin »');
-  await post({ code: C, prenom: 'Dominique', action: 'sapin', jours: [1, 2] });
+  ok(porte(r.j, 1).etat === 'close' && porte(r.j, 1).verrou === undefined && porte(r.j, 1).pts === undefined, 'Dominique, jamais venu : porte 1 sans verrou (ni sapin, ni ordre)');
   r = await post({ code: C, prenom: 'Dominique', n: 1, action: 'libre' });
+  ok(r.s === 200, 'essai libre tardif sans la goutte du jour : accepté');
+  await post({ code: C, prenom: 'Dominique', action: 'sapin', jours: [1, 2] });
   ok(r.s === 200 && r.j.libres['1'] === 1, 'essai libre tardif accepté et décompté');
   r = await partie('Dominique', 1, 200, 9);
   ok(r.s === 200 && porte(r.j, 1).pts === 10 * B && porte(r.j, 1).rang === 1 && porte(r.j, 1).sur === 3, 'tentative tardive classée : Dominique premier sur 3, points aussitôt');
@@ -132,7 +132,7 @@ const INIT = ([t, qui, jour]) => {
   r = await post({ code: C, prenom: 'Camille', n: 3, action: 'ouvrir' });
   ok(r.s === 403 && r.j.error === 'close', 'le 31 : jeux d\'adresse clos');
   r = await post({ code: C, prenom: 'Camille' });
-  ok(porte(r.j, 1).jusqu === undefined && r.j.portes.every(p => p.etat === 'close'), 'le 31 : plus de prolongation annoncée, 25 portes closes');
+  ok(porte(r.j, 1).jusqu === undefined && r.j.portes.filter(p => p.etat === 'close').length === 23 && porte(r.j, 24).etat === 'ouverte' && porte(r.j, 25).etat === 'ouverte' && porte(r.j, 25).ferme === '2027-01-04' && porte(r.j, 25).jusqu === undefined, 'le 31 : plus de prolongation annoncée, 23 portes closes, les 24 et 25 ouvertes jusqu\'au 4 janvier');
   r = await post({ code: C, prenom: 'Camille', action: 'casse', grille: 'ballotin', pose: sol });
   ok(r.s === 403 && r.j.error === 'close', 'le 31 : dépôt de casse-tête refusé');
   r = await post({ code: C, prenom: 'Sacha', action: 'casse', grille: 'ballotin' });

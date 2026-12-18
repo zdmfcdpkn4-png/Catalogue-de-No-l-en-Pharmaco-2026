@@ -49,7 +49,7 @@
     { id: "pharmacogames", href: "#pharmacogames", t: "Pharmaco\u00ADgames", s: "Le concours à points", sel: "#pharmacogames", img: "menu-pharmacogames.webp", fond: "#B9A6F0", pancarte: "En attente de libération", ouvre: "2026-12-01" },
     // ruban : tant que la page n'est pas ouverte, une rubalise barre le jeton et le clic ne mène nulle part (le jeton fait son tour, c'est tout).
     // vers : zone de la page à rejoindre une fois arrivé (le bloc de l'enquête, dessiné plus tard par enquete.js) ; sans elle, on reste en haut des Pharmacogames.
-    { id: "enquete", href: "#pharmacogames", vers: "#egEnquete", t: "Enquête", s: "Par brigade", sel: "#pharmacogames", img: "menu-enquete.webp", fond: "#9CCFCB", pancarte: "Dossier sous scellé", ouvre: "2026-12-03", ruban: true },
+    { id: "enquete", href: "#enquete", vers: "#egEnquete", t: "Enquête", s: "Par brigade", sel: "#pharmacogames", img: "menu-enquete.webp", fond: "#9CCFCB", pancarte: "Dossier sous scellé", ouvre: "2026-12-03", ruban: true },
     { id: "vote", href: "#vote", t: "Palmarès", s: "Votez pour votre jeu", sel: "#vote", img: "menu-palmares.webp", fond: "#F2E39A", pancarte: "Jury sous hotte", ouvre: "2026-12-08T06:00" },
     // plein : la face est une image entière (autocollant détouré, avec son propre contour), sans logo ni accessoire.
     // haut : pastille à part, en haut à droite de l'en-tête (dans le coin libre sur ordinateur ; sous le titre quand l'écran est trop étroit pour l'aligner avec lui). Elle mène à la fiche d'identification du joueur.
@@ -67,6 +67,8 @@
 
   const st = document.createElement("style");
   st.textContent = `
+/* Garde-fou de largeur (14 décembre) : rien de ce qui sortirait à droite de la page ne doit élargir la zone visible, sinon Safari sur iPhone dézoome toute la page. */
+html{overflow-x:hidden}body{overflow-x:clip}
 .hero .avgo{display:none!important}
 .pm{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px 10px;max-width:740px;margin:24px 0 0}
 .pm a{display:grid;justify-items:center;align-content:start;gap:7px;min-width:0;text-align:center;color:var(--on-bg);text-decoration:none;-webkit-tap-highlight-color:transparent}
@@ -99,9 +101,13 @@
 .pm a:nth-child(odd) .pm-s{transform:rotate(3deg);animation-delay:-1.3s}
 .pm-s i{display:block;font-style:normal;font-weight:500;font-size:.9em;text-transform:none;letter-spacing:0}
 @keyframes pmPend{0%,100%{rotate:-2deg}50%{rotate:2deg}}
-.pm a[aria-current="page"] .pm-f{box-shadow:0 0 0 4px var(--mu),0 0 0 7px var(--line)}
+.pm a[aria-current="page"] .pm-d::before{content:"";position:absolute;inset:-8px;border-radius:50%;background:conic-gradient(#C8900E,#F6CB45 9%,#FFF8D6 17%,#FFD95A 26%,#B9820A 41%,#F2C232 54%,#FFFBE3 65%,#FFD95A 74%,#B9820A 89%,#C8900E);box-shadow:0 0 0 2.5px var(--line),inset 0 0 0 1px rgba(255,255,255,.55);animation:pmOrTour 7s linear infinite}
+.pm a[aria-current="page"] .pm-d::after{content:"";position:absolute;inset:-11px;z-index:-1;border-radius:50%;box-shadow:0 0 12px 4px rgba(255,214,90,.85),0 0 24px 9px rgba(255,190,40,.38);animation:pmOrHalo 2.8s ease-in-out infinite;pointer-events:none}
+@keyframes pmOrTour{to{transform:rotate(1turn)}}
+@keyframes pmOrHalo{0%,100%{opacity:.55}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.pm a[aria-current="page"] .pm-d::before,.pm a[aria-current="page"] .pm-d::after{animation:none}}
 .pm a[aria-current="page"] .pm-o{opacity:0}
-.pm a[aria-current="page"] b{background:var(--pressed);color:var(--pressed-on)}
+.pm a[aria-current="page"] b{position:relative;z-index:1;background:var(--pressed);color:var(--pressed-on)}
 /* Rubalise : un ruban de chantier en travers du jeton d'une page pas encore ouverte. Il reste en place quand le jeton tourne. */
 .pm-r{position:absolute;z-index:1;left:-11%;right:-11%;top:50%;height:22%;margin-top:-11%;border:2px solid #26076D;border-radius:2px;background:repeating-linear-gradient(-55deg,#ECD567 0 7px,#26076D 7px 13px);box-shadow:2px 3px 0 rgba(38,7,109,.35);transform:rotate(-17deg);pointer-events:none}
 .pm a[data-ferme]{cursor:not-allowed}
@@ -288,7 +294,7 @@ mask:conic-gradient(from 0deg,#000 20deg 76deg,rgba(0,0,0,.45) 92deg,#000 104deg
     portrait(i); outils(i);
   };
   qui.addEventListener("click", () => { try { window.PharmacoAcces.oublier(); } catch (e) {} location.reload(); });
-  window.addEventListener("pharmaco-joueur", joueur); [800, 3000].forEach(t => setTimeout(joueur, t));
+  window.addEventListener("pharmaco-joueur", () => { joueur(); repere(); }); [800, 3000].forEach(t => setTimeout(() => { joueur(); repere(); }, t));
   // Lucioles derrière le sapin : vingt points lumineux qui tombent en clignotant (douze sur téléphone, aucun en mouvement réduit).
   const arbre = q("#avent .adv-body > #avTree");
   if (arbre) {
@@ -299,9 +305,11 @@ mask:conic-gradient(from 0deg,#000 20deg 76deg,rgba(0,0,0,.45) 92deg,#000 104deg
   }
   const liens = [...nav.querySelectorAll("a"), ...haut.querySelectorAll("a")];
 
-  const page = () => (location.hash === "#sapin" ? "sapin" : location.hash === "#vote" ? "vote" : location.hash === "#pharmacomeeple" ? "pharmacomeeple" : location.hash === "#pharmacogames" || location.hash === "#enigme" ? "pharmacogames" : "catalogue");
+  const page = () => (location.hash === "#sapin" ? "sapin" : location.hash === "#vote" ? "vote" : location.hash === "#pharmacomeeple" ? "pharmacomeeple" : location.hash === "#enquete" ? "enquete" : location.hash === "#pharmacogames" || location.hash === "#enigme" ? "pharmacogames" : "catalogue");
   function repere() {
-    const ici = page();
+    let ici = page();
+    // Sans joueur connecté, à l'arrivée sur l'accueil, aucune pièce n'est entourée (demande du pharmacien, 10 décembre).
+    if (ici === "catalogue") { let i = null; try { i = window.PharmacoAcces && window.PharmacoAcces.identite(); } catch (e) {} if (!i) ici = ""; }
     liens.forEach(a => { if (a.dataset.page === ici) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   }
   // Le bouton du catalogue ramène aux fiches, pas seulement en haut de page.

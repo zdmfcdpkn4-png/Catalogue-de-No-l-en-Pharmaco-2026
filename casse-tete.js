@@ -13,7 +13,7 @@
      contrôle elle-même (NOYAU.controler). Pour une épreuve classée, le serveur prendra cette place : la page lui envoie la
      pose, il répond, et rien d'autre ne change ici.
    - onFin(grille, coupable) : appelé quand un dossier est clos juste ;
-   - depot.chaine (vrai) : les grilles de depot.grilles s'enchaînent, chacune ouverte si la précédente est jugée juste ;
+   - depot.chaine (vrai) : les grilles de depot.grilles s'enchaînent, chacune ouverte dès que la précédente est déposée, juste ou fausse (demande du pharmacien, 13 décembre ; d'abord : si elle est juste) ;
      depot.points peut être { id: points } ;
    - depot : épreuve à points (décision du 30 novembre : 5 points, un seul dépôt, scellé), { points, deposer(grille, pose),
      lire(grille) }, fonctions asynchrones du serveur. lire rend { pose, verdict } : pose déposée ou null ; verdict null
@@ -241,13 +241,13 @@
       id: "bonnet", niveauNom: "Essai", niveau: 2, n: 6,
       titre: "Le bonnet en goguette",
       recit: "Le bonnet de Noël a quitté sa patère. Qui était seul avec lui ?",
-      pieces: { V: "Vestiaire", C: "Couloir", B: "Bureau pharma", L: "Ludothèque", P: "Salle de pause" },
+      pieces: { V: "Vestiaire des joueurs", C: "Couloir", B: "Coin des enfants", L: "Salle de jeux", P: "Bar à jeux" },
       plan: ["VVCBBB", "VVCBBB", "VVCCCC", "LLLCPP", "LLLCPP", "LLLCPP"],
-      meubles: ["K....D", "K..H..", "......", "E....F", ".J..T.", "E....."],
+      meubles: ["K....L", "K..H..", "......", "E....F", ".J..T.", "E....."],
       persos: [
         { id: "clochette", nom: "Mlle Clochette", role: "suspect", indice: "« J'étais à côté d'une étagère. »", regles: [{ t: "voisin", p: "clochette", m: "E" }] },
         { id: "sucredorge", nom: "M. Sucre d'orge", role: "suspect", indice: "« J'étais juste à côté de {clochette}, en diagonale. »", regles: [{ t: "diag", p: "sucredorge", q: "clochette" }] },
-        { id: "chaussette", nom: "Mme Chaussette", role: "suspect", indice: "« J'étais dans la salle de pause. »", regles: [{ t: "piece", p: "chaussette", v: "P" }] },
+        { id: "chaussette", nom: "Mme Chaussette", role: "suspect", indice: "« J'étais dans le bar à jeux. »", regles: [{ t: "piece", p: "chaussette", v: "P" }] },
         { id: "de", nom: "M. Dé", role: "suspect", indice: "« J'étais sur la dernière ligne. »", regles: [{ t: "ligne", p: "de", v: -1 }] },
         { id: "toupie", nom: "Mme Toupie", role: "suspect", indice: "« J'étais dans la dernière colonne. »", regles: [{ t: "colonne", p: "toupie", v: -1 }] },
         { id: "bonnet", nom: "Le bonnet de Noël", role: "victime", indice: "Retrouvé juste à côté de {sucredorge}, en diagonale.", regles: [{ t: "diag", p: "bonnet", q: "sucredorge" }] }
@@ -257,7 +257,7 @@
       id: "boule", niveauNom: "Tentative 6 x 6", niveau: 2, n: 6,
       titre: "La boule à neige secouée",
       recit: "La boule à neige a été secouée puis abandonnée. Qui était seul avec elle ?",
-      pieces: { L: "Ludothèque", S: "Stockage", C: "Couloir", R: "Atelier des lutins", A: "Sas" },
+      pieces: { L: "Salle de jeux", S: "Réserve des boîtes", C: "Couloir", R: "Salle des tournois", A: "Entrée" },
       plan: ["LLLSSS", "LLLSSS", "LCCCSS", "RRCCAA", "RRRCAA", "RRRCAA"],
       meubles: ["E.S..E", "..J..A", "......", "T....G", "TH....", "......"],
       persos: [
@@ -273,34 +273,34 @@
       id: "cadeau", niveauNom: "Tentative 7 x 7", niveau: 2, n: 7,
       titre: "Le paquet déballé trop tôt",
       recit: "Le paquet du Père Noël secret a été déballé avant l'heure. Qui était seul avec lui ?",
-      pieces: { B: "Bureau", C: "Couloir", L: "Ludothèque", A: "Sas", P: "Préparatoire", S: "Salle de pause" },
+      pieces: { B: "Coin lecture", C: "Couloir", L: "Salle de jeux", A: "Entrée", P: "Salon des énigmes", S: "Bar à jeux" },
       plan: ["BBBCLLL", "BBBCLLL", "CCCCLLL", "AACCCCC", "AAPPCSS", "AAPPCSS", "AAPPCSS"],
-      meubles: ["D.D..SE", "H......", "......N", ".......", "G..O..F", "...O.T.", "G.....H"],
+      meubles: ["L.L..SE", "H......", "......N", ".......", "G..C..F", "...C.T.", "G.....H"],
       persos: [
         { id: "clochette", nom: "Mlle Clochette", role: "suspect", indice: "« J'étais dans la même pièce que {chaussette}, juste à côté du paquet en diagonale. »", regles: [{ t: "meme", p: "clochette", q: "chaussette" }, { t: "diag", p: "clochette", q: "cadeau" }] },
-        { id: "sucredorge", nom: "M. Sucre d'orge", role: "suspect", indice: "« J'étais dans le sas, plus à l'ouest que {clochette}. »", regles: [{ t: "ouest", p: "sucredorge", q: "clochette" }, { t: "piece", p: "sucredorge", v: "A" }] },
+        { id: "sucredorge", nom: "M. Sucre d'orge", role: "suspect", indice: "« J'étais dans l'entrée, plus à l'ouest que {clochette}. »", regles: [{ t: "ouest", p: "sucredorge", q: "clochette" }, { t: "piece", p: "sucredorge", v: "A" }] },
         { id: "chaussette", nom: "Mme Chaussette", role: "suspect", indice: "« J'étais à côté d'une étagère. »", regles: [{ t: "voisin", p: "chaussette", m: "E" }] },
-        { id: "de", nom: "M. Dé", role: "suspect", indice: "« J'étais sur la dernière ligne, pas dans le bureau. »", regles: [{ t: "pasPiece", p: "de", v: "B" }, { t: "ligne", p: "de", v: -1 }] },
-        { id: "toupie", nom: "Mme Toupie", role: "suspect", indice: "« J'étais dans le préparatoire, plus à l'ouest que le paquet. »", regles: [{ t: "ouest", p: "toupie", q: "cadeau" }, { t: "piece", p: "toupie", v: "P" }] },
+        { id: "de", nom: "M. Dé", role: "suspect", indice: "« J'étais sur la dernière ligne, pas dans le coin lecture. »", regles: [{ t: "pasPiece", p: "de", v: "B" }, { t: "ligne", p: "de", v: -1 }] },
+        { id: "toupie", nom: "Mme Toupie", role: "suspect", indice: "« J'étais dans le salon des énigmes, plus à l'ouest que le paquet. »", regles: [{ t: "ouest", p: "toupie", q: "cadeau" }, { t: "piece", p: "toupie", v: "P" }] },
         { id: "flocon", nom: "Dr Flocon", role: "suspect", indice: "« J'étais plus à l'est que {toupie} et plus au nord que {clochette}. »", regles: [{ t: "est", p: "flocon", q: "toupie" }, { t: "nord", p: "flocon", q: "clochette" }] },
-        { id: "cadeau", nom: "Le paquet du Père Noël secret", role: "victime", indice: "Retrouvé plus à l'ouest que {clochette}, hors du préparatoire.", regles: [{ t: "ouest", p: "cadeau", q: "clochette" }, { t: "pasPiece", p: "cadeau", v: "P" }] }
+        { id: "cadeau", nom: "Le paquet du Père Noël secret", role: "victime", indice: "Retrouvé plus à l'ouest que {clochette}, hors du salon des énigmes.", regles: [{ t: "ouest", p: "cadeau", q: "clochette" }, { t: "pasPiece", p: "cadeau", v: "P" }] }
       ]
     },
     {
       id: "epices", niveauNom: "Tentative 8 x 8", niveau: 3, n: 8,
       titre: "Le pain d'épices grignoté",
       recit: "Le bonhomme en pain d'épices a été grignoté. Qui était seul avec lui ?",
-      pieces: { P: "Salle de pause", C: "Couloir", B: "Bureau pharma", V: "Vestiaire", L: "Ludothèque", A: "Atelier des lutins", S: "Stockage" },
+      pieces: { P: "Bar à jeux", C: "Couloir", B: "Coin des enfants", V: "Vestiaire des joueurs", L: "Salle de jeux", A: "Salle des tournois", S: "Réserve des boîtes" },
       plan: ["PPPPCBBB", "PPPPCBBB", "PPPPCCCC", "VVCCCLLL", "VVCAALLL", "VVCAALLL", "SSSSSSLL", "SSSSSSLL"],
-      meubles: ["F..T...D", "...TH..V", ".......S", "K.......", "K.....E.", ".......J", "E....X..", "E..X...E"],
+      meubles: ["F..T...L", "...TH..P", ".......S", "K.......", "K.....E.", ".......J", "E....X..", "E..X...E"],
       persos: [
         { id: "clochette", nom: "Mlle Clochette", role: "suspect", indice: "« J'étais dans la même pièce que {sucredorge}. »", regles: [{ t: "meme", p: "clochette", q: "sucredorge" }] },
         { id: "sucredorge", nom: "M. Sucre d'orge", role: "suspect", indice: "« J'étais plus au sud que {clochette} et plus à l'est que {toupie}. »", regles: [{ t: "sud", p: "sucredorge", q: "clochette" }, { t: "est", p: "sucredorge", q: "toupie" }] },
         { id: "chaussette", nom: "Mme Chaussette", role: "suspect", indice: "« J'étais dans la même pièce que {flocon}, plus au sud que {toupie}. »", regles: [{ t: "meme", p: "chaussette", q: "flocon" }, { t: "sud", p: "chaussette", q: "toupie" }] },
         { id: "de", nom: "M. Dé", role: "suspect", indice: "« J'étais plus au nord que {sucredorge}. »", regles: [{ t: "nord", p: "de", q: "sucredorge" }] },
         { id: "toupie", nom: "Mme Toupie", role: "suspect", indice: "« J'étais dans la même pièce que {de}, plus à l'ouest que {cassenoisette}. »", regles: [{ t: "meme", p: "toupie", q: "de" }, { t: "ouest", p: "toupie", q: "cassenoisette" }] },
-        { id: "flocon", nom: "Dr Flocon", role: "suspect", indice: "« J'étais dans le stockage, à côté d'une étagère. »", regles: [{ t: "piece", p: "flocon", v: "S" }, { t: "voisin", p: "flocon", m: "E" }] },
-        { id: "cassenoisette", nom: "M. Casse-noisette", role: "suspect", indice: "« Je n'étais pas dans le bureau pharma. »", regles: [{ t: "pasPiece", p: "cassenoisette", v: "B" }] },
+        { id: "flocon", nom: "Dr Flocon", role: "suspect", indice: "« J'étais dans la réserve des boîtes, à côté d'une étagère. »", regles: [{ t: "piece", p: "flocon", v: "S" }, { t: "voisin", p: "flocon", m: "E" }] },
+        { id: "cassenoisette", nom: "M. Casse-noisette", role: "suspect", indice: "« Je n'étais pas dans le coin des enfants. »", regles: [{ t: "pasPiece", p: "cassenoisette", v: "B" }] },
         { id: "epices", nom: "Le pain d'épices", role: "victime", indice: "Retrouvé juste à côté de {flocon} en diagonale, plus à l'est que {toupie}.", regles: [{ t: "diag", p: "epices", q: "flocon" }, { t: "est", p: "epices", q: "toupie" }] }
       ]
     },
@@ -393,15 +393,15 @@
       titre: "La carte des étoiles égarée",
       recit: "La carte des étoiles a disparu juste avant la tournée. Qui était seul avec elle ?",
       pieces: { O: "Observatoire", B: "Bureau du Père Noël", S: "Sentier enneigé", P: "Patinoire", G: "Grotte de glace" },
-      plan: ["OOOBBB", "OOOBBB", "SSSSSS", "PPSGGG", "PPSGGG", "PPSGGG"],
-      meubles: ["E....N", ".H....", "......", "Z....Z", "......", ".Y..Z."],
+      plan: ["OOBBBB", "OOBBBB", "OOSSSS", "PPSGGG", "PPSGGG", "PPSSSS"],
+      meubles: ["E....N", "..H...", "Z.....", ".Y....", "....Z.", "...S.."],
       persos: [
-        { id: "pingouin", nom: "M. Pingouin", role: "suspect", indice: "« J'étais sur la dernière ligne. »", regles: [{ t: "ligne", p: "pingouin", v: -1 }] },
-        { id: "ourse", nom: "Mme Ourse", role: "suspect", indice: "« J'étais à côté d'un bloc de glace. »", regles: [{ t: "voisin", p: "ourse", m: "Z" }] },
-        { id: "renne", nom: "Dr Renne", role: "suspect", indice: "« J'étais à côté du traîneau. »", regles: [{ t: "voisin", p: "renne", m: "Y" }] },
-        { id: "phoque", nom: "Mlle Phoque", role: "suspect", indice: "« J'étais plus au sud que {bonhomme}. »", regles: [{ t: "sud", p: "phoque", q: "bonhomme" }] },
-        { id: "bonhomme", nom: "M. Bonhomme de neige", role: "suspect", indice: "« J'étais dans la même pièce que {phoque}. »", regles: [{ t: "meme", p: "bonhomme", q: "phoque" }] },
-        { id: "carte", nom: "La carte des étoiles", role: "victime", indice: "Retrouvée dans la première colonne.", regles: [{ t: "colonne", p: "carte", v: 0 }] }
+        { id: "pingouin", nom: "M. Pingouin", role: "suspect", indice: "« J'étais plus au nord que {bonhomme}. »", regles: [{ t: "nord", p: "pingouin", q: "bonhomme" }] },
+        { id: "ourse", nom: "Mme Ourse", role: "suspect", indice: "« J'étais sur la première ligne. »", regles: [{ t: "ligne", p: "ourse", v: 0 }] },
+        { id: "renne", nom: "Dr Renne", role: "suspect", indice: "« J'étais dans la même pièce que {bonhomme}. »", regles: [{ t: "meme", p: "renne", q: "bonhomme" }] },
+        { id: "phoque", nom: "Mlle Phoque", role: "suspect", indice: "« J'étais dans la dernière colonne. »", regles: [{ t: "colonne", p: "phoque", v: -1 }] },
+        { id: "bonhomme", nom: "M. Bonhomme de neige", role: "suspect", indice: "« J'étais juste à côté de la carte des étoiles, en diagonale. »", regles: [{ t: "diag", p: "bonhomme", q: "carte" }] },
+        { id: "carte", nom: "La carte des étoiles", role: "victime", indice: "Retrouvée juste à côté de {phoque}, en diagonale.", regles: [{ t: "diag", p: "carte", q: "phoque" }] }
       ]
     },
     {
@@ -438,9 +438,95 @@
         { id: "harfang", nom: "Mme Harfang", role: "suspect", indice: "« J'étais à côté de l'étagère. »", regles: [{ t: "voisin", p: "harfang", m: "E" }] },
         { id: "boussole", nom: "La boussole", role: "victime", indice: "Retrouvée à côté d'un traîneau.", regles: [{ t: "voisin", p: "boussole", m: "Y" }] }
       ]
+    },
+    // Séance du 25 décembre (demande du pharmacien, 13 décembre) : la hotte du père Noël, quatre grilles de série (barème 5, 2, 2, 3).
+    {
+      id: "noel25", niveauNom: "Essai", niveau: 2, n: 6,
+      titre: "La lettre décachetée",
+      recit: "La lettre au père Noël a été décachetée avant minuit. Qui était seul avec elle ?",
+      pieces: { L: "Salon", K: "Cuisine", C: "Couloir", M: "Salle à manger", E: "Chambre des enfants" },
+      plan: ["LLLLKK", "LLLLKK", "CCLLKK", "MMCCCC", "MMCEEE", "MMCEEE"],
+      meubles: ["N...B.", "..P...", ".....H", "T.....", "..S..R", "...H.."],
+      persos: [
+        { id: "bougie", nom: "Mlle Bougie", role: "suspect", indice: "« J'étais plus au sud que {chocolat}. »", regles: [{ t: "sud", p: "bougie", q: "chocolat" }] },
+        { id: "marron", nom: "M. Marron", role: "suspect", indice: "« J'étais plus à l'est que {bougie}. »", regles: [{ t: "est", p: "marron", q: "bougie" }] },
+        { id: "chocolat", nom: "Dr Chocolat", role: "suspect", indice: "« J'étais juste à côté de {papillote}, en diagonale. »", regles: [{ t: "diag", p: "chocolat", q: "papillote" }] },
+        { id: "houx", nom: "M. Houx", role: "suspect", indice: "« J'étais dans le couloir. »", regles: [{ t: "piece", p: "houx", v: "C" }] },
+        { id: "papillote", nom: "Mme Papillote", role: "suspect", indice: "« J'étais juste à côté de la lettre au père Noël, en diagonale. »", regles: [{ t: "diag", p: "papillote", q: "noel25" }] },
+        { id: "noel25", nom: "La lettre au père Noël", role: "victime", indice: "Retrouvée à côté du tapis.", regles: [{ t: "voisin", p: "noel25", m: "R" }] }
+      ]
+    },
+    {
+      id: "lait25", niveauNom: "Tentative 6 x 6", niveau: 2, n: 6,
+      titre: "Le verre de lait bu",
+      recit: "Le verre de lait laissé au père Noël a été bu avant son passage. Qui était seul avec lui ?",
+      pieces: { A: "Entrée", L: "Salon", C: "Couloir", M: "Salle à manger", E: "Chambre des enfants" },
+      plan: ["AALLLL", "AALLLL", "CCCCLL", "MMMCLL", "MMMCEE", "MMMCEE"],
+      meubles: [".X.S..", "....P.", "......", "T.....", "..H..R", "B...X."],
+      persos: [
+        { id: "bougie", nom: "Mlle Bougie", role: "suspect", indice: "« J'étais sur la première ligne. »", regles: [{ t: "ligne", p: "bougie", v: 0 }] },
+        { id: "marron", nom: "M. Marron", role: "suspect", indice: "« J'étais plus à l'ouest que {bougie}. »", regles: [{ t: "ouest", p: "marron", q: "bougie" }] },
+        { id: "chocolat", nom: "Dr Chocolat", role: "suspect", indice: "« J'étais juste à côté de {papillote}, en diagonale. »", regles: [{ t: "diag", p: "chocolat", q: "papillote" }] },
+        { id: "houx", nom: "M. Houx", role: "suspect", indice: "« J'étais à côté du buffet. »", regles: [{ t: "voisin", p: "houx", m: "B" }] },
+        { id: "papillote", nom: "Mme Papillote", role: "suspect", indice: "« J'étais dans la chambre des enfants. »", regles: [{ t: "piece", p: "papillote", v: "E" }] },
+        { id: "lait25", nom: "Le verre de lait", role: "victime", indice: "Retrouvé à côté de la table.", regles: [{ t: "voisin", p: "lait25", m: "T" }] }
+      ]
+    },
+    {
+      id: "biscuits25", niveauNom: "Tentative 7 x 7", niveau: 2, n: 7,
+      titre: "L'assiette de biscuits vidée",
+      recit: "L'assiette de biscuits du père Noël a été vidée. Qui était seul avec elle ?",
+      pieces: { L: "Salon", C: "Couloir", M: "Salle à manger", K: "Cuisine", E: "Chambre des enfants", V: "Véranda", G: "Grenier" },
+      plan: ["LLLLCMM", "LLLLCMM", "LLLLCMM", "CCCCCCC", "KKKCEEE", "KKKCEEE", "VVVCGGG"],
+      meubles: ["N..S..T", ".P.....", "......B", ".......", "B......", "..H..R.", "Y.....X"],
+      persos: [
+        { id: "bougie", nom: "Mlle Bougie", role: "suspect", indice: "« J'étais plus au sud que {chocolat} et à côté du traîneau. »", regles: [{ t: "sud", p: "bougie", q: "chocolat" }, { t: "voisin", p: "bougie", m: "Y" }] },
+        { id: "marron", nom: "M. Marron", role: "suspect", indice: "« J'étais à côté des cartons de cadeaux et dans le grenier. »", regles: [{ t: "voisin", p: "marron", m: "X" }, { t: "piece", p: "marron", v: "G" }] },
+        { id: "chocolat", nom: "Dr Chocolat", role: "suspect", indice: "« J'étais dans la même pièce que {bougie} et juste à côté de {bougie} en diagonale. »", regles: [{ t: "meme", p: "chocolat", q: "bougie" }, { t: "diag", p: "chocolat", q: "bougie" }] },
+        { id: "houx", nom: "M. Houx", role: "suspect", indice: "« J'étais dans le salon, sans personne d'autre. »", regles: [{ t: "seul", p: "houx" }, { t: "piece", p: "houx", v: "L" }] },
+        { id: "papillote", nom: "Mme Papillote", role: "suspect", indice: "« Je n'étais pas dans la même pièce que {nougat}, et j'étais plus à l'est que {houx}. »", regles: [{ t: "pasMeme", p: "papillote", q: "nougat" }, { t: "est", p: "papillote", q: "houx" }] },
+        { id: "nougat", nom: "M. Nougat", role: "suspect", indice: "« J'étais sur la première ligne. »", regles: [{ t: "ligne", p: "nougat", v: 0 }] },
+        { id: "biscuits25", nom: "L'assiette de biscuits", role: "victime", indice: "Retrouvée plus à l'est que {houx} et hors de la pièce de {bougie}.", regles: [{ t: "est", p: "biscuits25", q: "houx" }, { t: "pasMeme", p: "biscuits25", q: "bougie" }] }
+      ]
+    },
+    {
+      id: "carotte25", niveauNom: "Tentative 8 x 8", niveau: 3, n: 8,
+      titre: "La carotte du renne croquée",
+      recit: "La carotte laissée pour le renne a été croquée. Qui était seul avec elle ?",
+      pieces: { L: "Salon", C: "Couloir", M: "Salle à manger", K: "Cuisine", E: "Chambre des enfants", V: "Véranda", G: "Grenier" },
+      plan: ["LLLCCMMM", "LLLCCMMM", "LLLCCMMM", "LLLCCKKK", "EEECCKKK", "EEECCVVV", "GGGCCVVV", "GGGCCVVV"],
+      meubles: ["N..T..B.", ".S.....P", "......H.", "P....E..", ".Q...X..", "X......E", "...Y...T", ".R..H..Y"],
+      persos: [
+        { id: "bougie", nom: "Mlle Bougie", role: "suspect", indice: "« J'étais à côté d'une chaise. »", regles: [{ t: "voisin", p: "bougie", m: "H" }] },
+        { id: "marron", nom: "M. Marron", role: "suspect", indice: "« J'étais plus au nord que {bougie} et juste à côté de {chocolat} en diagonale. »", regles: [{ t: "nord", p: "marron", q: "bougie" }, { t: "diag", p: "marron", q: "chocolat" }] },
+        { id: "chocolat", nom: "Dr Chocolat", role: "suspect", indice: "« J'étais dans le salon. »", regles: [{ t: "piece", p: "chocolat", v: "L" }] },
+        { id: "houx", nom: "M. Houx", role: "suspect", indice: "« J'étais à côté des cartons de cadeaux. »", regles: [{ t: "voisin", p: "houx", m: "X" }] },
+        { id: "papillote", nom: "Mme Papillote", role: "suspect", indice: "« J'étais sur la première ligne. »", regles: [{ t: "ligne", p: "papillote", v: 0 }] },
+        { id: "nougat", nom: "M. Nougat", role: "suspect", indice: "« J'étais juste à côté de la carotte du renne, en diagonale. »", regles: [{ t: "diag", p: "nougat", q: "carotte25" }] },
+        { id: "couronne", nom: "Mme Couronne", role: "suspect", indice: "« J'étais plus à l'est que la carotte du renne. »", regles: [{ t: "est", p: "couronne", q: "carotte25" }] },
+        { id: "carotte25", nom: "La carotte du renne", role: "victime", indice: "Retrouvée plus au sud que {nougat} et dans la salle à manger.", regles: [{ t: "sud", p: "carotte25", q: "nougat" }, { t: "piece", p: "carotte25", v: "M" }] }
+      ]
+    },
+    {
+      id: "hotte25", niveauNom: "Tentative 8 x 8 experte", niveau: 3, n: 8,
+      titre: "La hotte vidée",
+      recit: "La hotte du père Noël a été retrouvée vide, la veille de la tournée. Qui était seul avec elle ?",
+      pieces: { M: "Salle à manger", L: "Salon", C: "Couloir", K: "Cuisine", E: "Chambre des enfants", V: "Véranda", G: "Grenier" },
+      plan: ["MMMMMLLL", "MMMMMLLL", "CCCCCLLL", "KKKCCCCC", "KKKCEEEE", "VVVCEEEE", "VVVCGGGG", "VVVCGGGG"],
+      meubles: ["T...B..N", ".H.....S", "........", "B.......", ".....P..", "Y......R", ".......X", ".X..H..."],
+      persos: [
+        { id: "bougie", nom: "Mlle Bougie", role: "suspect", indice: "« J'étais dans la dernière colonne et dans la même pièce que {papillote}. »", regles: [{ t: "colonne", p: "bougie", v: -1 }, { t: "meme", p: "bougie", q: "papillote" }] },
+        { id: "marron", nom: "M. Marron", role: "suspect", indice: "« Je n'étais pas dans la chambre des enfants, et j'étais sur la dernière ligne. »", regles: [{ t: "pasPiece", p: "marron", v: "E" }, { t: "ligne", p: "marron", v: -1 }] },
+        { id: "chocolat", nom: "Dr Chocolat", role: "suspect", indice: "« J'étais dans le salon. »", regles: [{ t: "piece", p: "chocolat", v: "L" }] },
+        { id: "houx", nom: "M. Houx", role: "suspect", indice: "« J'étais juste à côté de {bougie} en diagonale et dans la chambre des enfants. »", regles: [{ t: "diag", p: "houx", q: "bougie" }, { t: "piece", p: "houx", v: "E" }] },
+        { id: "papillote", nom: "Mme Papillote", role: "suspect", indice: "« J'étais à côté d'une chaise, mais pas dans la même pièce que la hotte du père Noël. »", regles: [{ t: "voisin", p: "papillote", m: "H" }, { t: "pasMeme", p: "papillote", q: "hotte25" }] },
+        { id: "nougat", nom: "M. Nougat", role: "suspect", indice: "« J'étais plus au sud que {chocolat} et plus au nord que {papillote}. »", regles: [{ t: "sud", p: "nougat", q: "chocolat" }, { t: "nord", p: "nougat", q: "papillote" }] },
+        { id: "couronne", nom: "Mme Couronne", role: "suspect", indice: "« J'étais plus à l'ouest que {marron}. »", regles: [{ t: "ouest", p: "couronne", q: "marron" }] },
+        { id: "hotte25", nom: "La hotte du père Noël", role: "victime", indice: "Retrouvée à côté du traîneau.", regles: [{ t: "voisin", p: "hotte25", m: "Y" }] }
+      ]
     }
   ];
-  // Chaîne (décision du 30 novembre) : tentative 6 x 6 obligatoire d'abord, puis 7 x 7 et 8 x 8, chacune ouverte si la précédente est juste.
+  // Chaîne (décision du 30 novembre) : tentative 6 x 6 obligatoire d'abord, puis 7 x 7 et 8 x 8, chacune ouverte dès que la précédente est déposée (depuis le 13 décembre, même fausse).
   const RESERVE = [];
   // Séances (une par goutte du sapin) : grille d'essai, jamais déposée, puis la série dans l'ordre (5 points, +2, +2).
   const SEANCES = {
@@ -448,7 +534,8 @@
     6: { essai: "liste", serie: ["bascule", "musique", "marionnette"] },
     11: { essai: "sablier", serie: ["tampon", "clementines", "calendrier"] },
     15: { essai: "grelot", serie: ["carte", "lanterne", "boussole"] },
-    20: { essai: "bonnet", serie: ["boule", "cadeau", "epices"] }
+    20: { essai: "bonnet", serie: ["boule", "cadeau", "epices"] },
+    25: { essai: "noel25", serie: ["lait25", "biscuits25", "carotte25", "hotte25"] }
   };
   const seance = j => [SEANCES[j].essai].concat(SEANCES[j].serie).map(id => GRILLES.find(g => g.id === id));
   // ==== Fin des grilles ====
@@ -521,7 +608,21 @@
     grelot: '<rect x="16.5" y="3" width="7" height="6" rx="2" fill="#AE3A2C" ' + T + '/><circle cx="20" cy="22" r="13" fill="#ECD567" ' + T + '/><path d="M7.5 19.5h25" stroke="' + L + '" stroke-width="1.6"/><circle cx="20" cy="27" r="2.5" fill="' + L + '"/><path d="M20 29v4" stroke="' + L + '" stroke-width="2" stroke-linecap="round"/>',
     carte: '<path d="M5 9l10-3 10 3 10-3v25l-10 3-10-3-10 3z" fill="#2E3E8C" ' + T + '/><path d="M15 6v25M25 9v25" stroke="#FFFBF2" stroke-width="1"/><path d="M10 14l1 2.2 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3L6.7 16.5 9 16.2z" fill="#ECD567"/><path d="M20 21l9-6M20 21l9 6" stroke="#ECD567" stroke-width=".9"/><circle cx="20" cy="21" r="1.5" fill="#ECD567"/><circle cx="29" cy="15" r="1.5" fill="#ECD567"/><circle cx="29" cy="27" r="1.2" fill="#FFFBF2"/>',
     lanterne: '<path d="M15 6.5q5-6 10 0" fill="none" stroke="' + L + '" stroke-width="2"/><rect x="13" y="6" width="14" height="4" rx="1" fill="#1C7454" ' + T + '/><rect x="12" y="10" width="16" height="20" rx="2" fill="#FFF1CF" ' + T + '/><path d="M20 26.5c-3.5-2-3.5-6.5 0-11 3.5 4.5 3.5 9 0 11z" fill="#EC7739"/><rect x="11" y="30" width="18" height="5" rx="1" fill="#1C7454" ' + T + '/>',
-    boussole: '<rect x="17.5" y="1.5" width="5" height="4" rx="1" fill="#A0673F" ' + T + '/><circle cx="20" cy="21" r="15" fill="#ECD567" ' + T + '/><circle cx="20" cy="21" r="11" fill="#FFFBF2" ' + T + '/><path d="M20 11l3.2 10h-6.4z" fill="#AE3A2C"/><path d="M20 31l3.2-10h-6.4z" fill="' + L + '"/><circle cx="20" cy="21" r="1.6" fill="#ECD567"/>'
+    boussole: '<rect x="17.5" y="1.5" width="5" height="4" rx="1" fill="#A0673F" ' + T + '/><circle cx="20" cy="21" r="15" fill="#ECD567" ' + T + '/><circle cx="20" cy="21" r="11" fill="#FFFBF2" ' + T + '/><path d="M20 11l3.2 10h-6.4z" fill="#AE3A2C"/><path d="M20 31l3.2-10h-6.4z" fill="' + L + '"/><circle cx="20" cy="21" r="1.6" fill="#ECD567"/>',
+    // Séance du 25 décembre : la hotte du père Noël
+    bougie: '<path d="M20 2c-3 4-3 7 0 9 3-2 3-5 0-9z" fill="#EC7739" ' + T + '/><path d="M20 11v3" stroke="' + L + '" stroke-width="1.6"/><rect x="12" y="14" width="16" height="21" rx="2" fill="#FFFBF2" ' + T + '/><path d="M14 14c0 4 3 4 3 7" fill="none" stroke="#E5B4D9" stroke-width="2.4" stroke-linecap="round"/><rect x="9" y="34" width="22" height="4" rx="2" fill="#ECD567" ' + T + '/>' + visage(21, 23, 2.6) + '',
+    marron: '<path d="M20 4c9 0 15 8 15 17 0 9-7 15-15 15S5 30 5 21C5 12 11 4 20 4z" fill="#C98A5A" ' + T + '/><path d="M12 9c4-3 12-3 16 0" fill="none" stroke="#FFFBF2" stroke-width="2" stroke-linecap="round"/><path d="M9 29c6 4 16 4 22 0" fill="none" stroke="#7A4A2A" stroke-width="2.4"/>' + visage(20, 19, 3.2) + '',
+    chocolat: '<rect x="7" y="7" width="26" height="28" rx="3" fill="#7A4A2A" ' + T + '/><path d="M7 16h26M7 25h26M20 7v28" stroke="#5A3420" stroke-width="1.6"/><path d="M7 7h26v6H7z" fill="#ECD567" ' + T + '/><rect x="11.5" y="15" width="17" height="13" rx="3" fill="#FFFBF2" stroke="' + L + '" stroke-width="1.2"/>' + visage(20, 20.5, 3.4) + '',
+    houx: '<path d="M5 22c4-1 5-6 3-9 4 1 7-1 8-4 2 3 5 4 8 3-2 3-1 7 2 9-3 1-4 5-2 8-4-1-7 1-8 4-2-3-5-4-8-3 2-3 1-6-3-8z" fill="#1C7454" ' + T + '/><circle cx="28" cy="29" r="4" fill="#AE3A2C" ' + T + '/><circle cx="33" cy="23" r="3.4" fill="#AE3A2C" ' + T + '/>' + visage(16, 19, 2.6) + '',
+    papillote: '<path d="M3 13l8 4v6l-8 4z" fill="#E5B4D9" ' + T + '/><path d="M37 13l-8 4v6l8 4z" fill="#E5B4D9" ' + T + '/><rect x="10" y="11" width="20" height="18" rx="7" fill="#ECD567" ' + T + '/><path d="M14 12v16M26 12v16" stroke="#EC7739" stroke-width="1.4"/>' + visage(20, 18.5, 2.8) + '',
+    nougat: '<path d="M5 15l15-8 15 8v14l-15 8-15-8z" fill="#FFFBF2" ' + T + '/><path d="M5 15l15 8 15-8M20 23v14" fill="none" stroke="' + L + '" stroke-width="1.4"/><circle cx="11" cy="24" r="1.6" fill="#1C7454"/><circle cx="14" cy="29" r="1.4" fill="#A0673F"/><circle cx="27" cy="27" r="1.6" fill="#1C7454"/>' + visage(20, 14, 3.2) + '',
+    couronne: '<circle cx="20" cy="21" r="14" fill="none" stroke="#1C7454" stroke-width="7"/><circle cx="20" cy="21" r="14" fill="none" stroke="' + L + '" stroke-width="1.4"/><circle cx="20" cy="21" r="7" fill="none" stroke="' + L + '" stroke-width="1.4"/><path d="M14 6l6 4 6-4-2 7h-8z" fill="#AE3A2C" ' + T + '/><circle cx="9" cy="28" r="2" fill="#AE3A2C"/><circle cx="31" cy="28" r="2" fill="#AE3A2C"/>' + visage(20, 21, 2.4) + '',
+    sabot: '<path d="M6 30c0-6 3-9 8-10l3-10h12l2 10c4 1 6 4 6 10v4H6z" fill="#A0673F" ' + T + '/><path d="M17 10h12" stroke="#ECD567" stroke-width="2.6"/><path d="M6 34h29" stroke="' + L + '" stroke-width="2"/>' + visage(23, 22, 3) + '',
+    noel25: '<rect x="5" y="9" width="30" height="22" rx="2" fill="#FFFBF2" ' + T + '/><path d="M5 11l15 11 15-11" fill="none" stroke="' + L + '" stroke-width="2" stroke-linejoin="round"/><rect x="26" y="12" width="6" height="7" fill="#AE3A2C" stroke="' + L + '" stroke-width="1"/><path d="M9 27h9" stroke="#C9B8F0" stroke-width="1.6" stroke-linecap="round"/>',
+    hotte25: '<path d="M8 13h24l-3 22a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3z" fill="#A0673F" ' + T + '/><path d="M9 20h22M10 27h20" stroke="#7A4A2A" stroke-width="1.6"/><path d="M8 13c2-6 6-9 12-9s10 3 12 9" fill="#AE3A2C" ' + T + '/><rect x="14" y="6" width="5" height="7" fill="#ECD567" stroke="' + L + '" stroke-width="1"/><rect x="21" y="5" width="6" height="8" fill="#E5B4D9" stroke="' + L + '" stroke-width="1"/>',
+    lait25: '<path d="M11 6h18l-2 29a3 3 0 0 1-3 3h-8a3 3 0 0 1-3-3z" fill="#E6EEF6" ' + T + '/><path d="M12.2 14h15.6l-1.5 21a2 2 0 0 1-2 2h-8.6a2 2 0 0 1-2-2z" fill="#FFFBF2"/><path d="M15 10v24" stroke="#FFFBF2" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>',
+    biscuits25: '<circle cx="16" cy="25" r="11" fill="#E0A96D" ' + T + '/><circle cx="25" cy="15" r="10" fill="#C98A5A" ' + T + '/><circle cx="22" cy="12" r="1.5" fill="#5A3420"/><circle cx="28" cy="16" r="1.5" fill="#5A3420"/><circle cx="24" cy="19" r="1.2" fill="#5A3420"/><circle cx="12" cy="23" r="1.5" fill="#7A4A2A"/><circle cx="18" cy="29" r="1.5" fill="#7A4A2A"/><circle cx="19" cy="22" r="1.2" fill="#7A4A2A"/>',
+    carotte25: '<path d="M8 33L27 10c3-2 6 1 4 4L12 35c-2 2-5 0-4-2z" fill="#EC7739" ' + T + '/><path d="M14 27l3 2M18 22l3 2M22 17l3 2" stroke="' + L + '" stroke-width="1.2" stroke-linecap="round"/><path d="M29 11c-1-5 1-8 4-8-1 3-1 5 0 7M30 12c4-3 7-2 8 1-3 0-5 0-7 1" fill="#1C7454" ' + T + '/>'
   };
   let PROPRES = {}; // dessins fournis par la distribution de la grille affichée (id -> SVG)
   const dessin = (id, cls) => PROPRES[id] ? '<span class="' + (cls || "ct-av") + ' ct-av-m" aria-hidden="true">' + PROPRES[id] + "</span>"
@@ -542,7 +643,9 @@
     O: { nom: "hotte à flux laminaire", fond: "#E6EEF6" }, G: { nom: "chariot", fond: "#DDE3EA" }, N: { nom: "cheminée", fond: "#F3C9AE" },
     J: { nom: "pile de jeux", fond: "#FFF1CF" }, X: { nom: "cartons de cadeaux", fond: "#FBE3D2" },
     W: { nom: "établi", fond: "#F3D9BF" }, Q: { nom: "coffre à jouets", fond: "#DDEFE5" }, U: { nom: "igloo", fond: "#E6EEF6" },
-    Y: { nom: "traîneau", fond: "#FBE3D2" }, Z: { nom: "bloc de glace", fond: "#DCEBF5" }
+    Y: { nom: "traîneau", fond: "#FBE3D2" }, Z: { nom: "bloc de glace", fond: "#DCEBF5" },
+    P: { nom: "fauteuil", fond: "#F6DDEF" }, B: { nom: "buffet du réveillon", fond: "#E8C9A8" },
+    C: { nom: "table de jeu", fond: "#CFE8D6" }, L: { nom: "comptoir du bar", fond: "#D9A57A" }
   };
   const TEINTES = ["#FFF1CF", "#F6DDEF", "#FBE3D2", "#E9E3FA", "#F3EEC2", "#DDEFE5", "#FFE6DA", "#EDE7DD"];
 
@@ -572,6 +675,10 @@
     if (m === "U") return '<path d="M1 8.6a4 4 0 0 1 8 0z" fill="#FFFBF2"/><path d="M3.8 8.6V7.2a1.2 1.2 0 0 1 2.4 0v1.4z" fill="#26076D"/><path d="M1.6 6.6h1.8M6.6 6.6h1.8M3 5h4"/>';
     if (m === "Y") return '<path d="M1.2 7.6h7q1.6 0 1.6-1.6" fill="none"/><path d="M2.2 3.2h5.4v2.8H2.2z" fill="#AE3A2C"/><path d="M3 6v1.6M7 6v1.6"/>';
     if (m === "Z") return '<path d="M1.6 3.4l3.4-2 3.4 2v4.4l-3.4 1.8-3.4-1.8z" fill="#CFE3F0"/><path d="M1.6 3.4L5 5.2l3.4-1.8M5 5.2v4.4"/>';
+    if (m === "P") return '<path d="M2 4.6a3 3 0 0 1 6 0V7H2z" fill="#AE3A2C"/><rect x="1.2" y="5.6" width="7.6" height="2.6" rx=".8" fill="#E5B4D9"/><path d="M2.2 8.2v1.2M7.8 8.2v1.2"/>';
+    if (m === "B") return '<rect x="1.2" y="3" width="7.6" height="5.6" rx=".4" fill="#D9A57A"/><path d="M5 3v5.6M3.6 5.8h.1M6.4 5.8h.1"/><path d="M2.8 3V1.6h1.6V3M6 3V1.2" stroke-width=".7"/><circle cx="6" cy="1.2" r=".6" fill="#EC7739" stroke="none"/>';
+    if (m === "C") return '<rect x="1" y="2" width="8" height="6" rx="1.4" fill="#2F8A5B"/><rect x="2" y="3" width="6" height="4" rx=".8" fill="none" stroke="#ECD567" stroke-width=".5"/><rect x="3.2" y="3.8" width="1.6" height="2.2" fill="#FFFBF2" stroke-width=".4"/><circle cx="6.4" cy="5" r=".8" fill="#AE3A2C" stroke-width=".4"/>';
+    if (m === "L") return '<rect x="1" y="3.6" width="8" height="5" rx=".4" fill="#A0673F"/><path d="M1 5.2h8"/><path d="M2.6 1.4h1.2v2.2H2.6zM6 1v2.6" stroke-width=".6"/><circle cx="6" cy="1" r=".6" fill="#ECD567" stroke="none"/>';
     return "";
   };
   // Teinte de la face avant d'un meuble : sa couleur assombrie vers le violet du site.
@@ -639,10 +746,13 @@
 .ct h2{margin:0;font:800 1.5rem/1.1 var(--display,inherit);color:var(--ct-o);letter-spacing:-.01em;word-spacing:normal;text-transform:none;text-shadow:none;-webkit-text-stroke:0;background:none;paint-order:normal}
 .ct-tete{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 .ct-plein-b{min-height:44px;padding:6px 14px;border:2.5px solid var(--ct-l);border-radius:999px;background:#26076D;color:#ECD567;font:800 .9rem var(--display,inherit);cursor:pointer;box-shadow:3px 3px 0 #EC7739}
-.ct.ct-plein{position:fixed;inset:0;z-index:2147483000;margin:0;overflow:auto;-webkit-overflow-scrolling:touch;background:#FFFBF2;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.ct.ct-plein{position:fixed;inset:0;z-index:2147483000;margin:0;overflow:auto;-webkit-overflow-scrolling:touch;background:#FFFBF2;box-shadow:0 0 0 100vmax #FFFBF2;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 .ct.ct-plein .ct-carte{border:0;border-radius:0;box-shadow:none;min-height:100%;padding:10px 8px 16px}
-.ct.ct-plein .ct-recit,.ct.ct-plein .ct-regles,.ct.ct-plein .ct-leg,.ct.ct-plein .ct-cases{display:none}
-.ct.ct-plein .ct-zone{max-width:min(100%,calc(100dvh - 250px),calc(var(--n) * 96px));width:100%;margin-left:auto;margin-right:auto}
+.ct.ct-plein .ct-recit,.ct.ct-plein .ct-regles,.ct.ct-plein .ct-cases{display:none}
+.ct.ct-plein .ct-leg{margin:4px 0 2px}
+.ct.ct-plein .ct-leg-l{gap:2px 9px;margin:0 0 3px;font-size:.76rem}
+.ct.ct-plein .ct-leg-l svg{width:22px;height:22px}
+.ct.ct-plein .ct-zone{max-width:min(100%,calc(100dvh - 310px),calc(var(--n) * 96px));width:100%;margin-left:auto;margin-right:auto}
 .ct.ct-plein .ct-outils{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
 .ct.ct-plein .ct-perso{flex:none}
 .ct.ct-plein .ct-etat{margin:6px 0}
@@ -660,6 +770,13 @@
 .ct summary:focus-visible,.ct button:focus-visible{outline:3px solid var(--focus,#26076D);outline-offset:2px}
 .ct details ol{margin:0;padding:0 14px 12px 32px;font-weight:600;line-height:1.4}
 .ct details li{margin:5px 0}
+.ct .ct-regles{container-type:inline-size}
+.ct .ct-sch{list-style:none;margin:0;padding:0 10px 12px;display:grid;gap:8px}
+.ct .ct-sch li{margin:0;display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;border:1.5px solid var(--ct-l);border-radius:10px;background:#FFFBF2;font-size:.86rem;line-height:1.32}
+.ct .ct-sch svg{flex:0 0 auto;width:88px;height:auto}
+.ct .ct-sch b{display:block;font:800 .92rem/1.2 var(--display,inherit);margin-bottom:2px}
+@container (min-width:900px){.ct .ct-sch{grid-template-columns:repeat(5,1fr)}.ct .ct-sch li{flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;padding:8px}.ct .ct-sch svg{width:100%;max-width:110px;height:auto}}
+@container (min-width:440px) and (max-width:899.98px){.ct .ct-sch{grid-template-columns:1fr 1fr}.ct .ct-sch li:last-child{grid-column:1/-1}}
 .ct-outils{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
 .ct-perso{display:flex;align-items:center;gap:5px;min-height:44px;min-width:44px;padding:2px 10px 2px 3px;border:2.5px solid var(--ct-l);border-radius:999px;background:var(--ct-s);color:var(--ct-o);font:800 .8rem/1.05 var(--display,inherit);cursor:pointer;text-align:left}
 .ct-perso .ct-av{width:32px;height:32px;flex:none}
@@ -739,10 +856,10 @@
 
     const D0 = opts.depot || null, depots = {}; // id de grille -> { pose, verdict } lus au serveur
     const dep = g => (D0 && (!D0.grilles || D0.grilles.includes(g.id)) ? D0 : null);
-    // Points d'une grille (nombre, ou { id: points }) ; chaîne : chaque grille de depot.grilles s'ouvre si la précédente est juste.
+    // Points d'une grille (nombre, ou { id: points }) ; chaîne : chaque grille de depot.grilles s'ouvre dès que la précédente est déposée, juste ou fausse.
     const pts = (D, g) => { const v = D && (typeof D.points === "object" ? (D.points || {})[g.id] : D.points); return v > 0 ? v + " point" + (v > 1 ? "s" : "") : ""; };
     const precedente = g => { const l = D0 && D0.chaine ? D0.grilles || [] : [], i = l.indexOf(g.id); return i > 0 ? l[i - 1] : null; };
-    const verrou = g => { const k = precedente(g); if (!k) return null; const d = depots[k]; return d && d.verdict && d.verdict.juste ? null : d && d.verdict ? "faux" : "attente"; };
+    const verrou = g => { const k = precedente(g); if (!k) return null; return depots[k] ? null : "attente"; };
     const suivante = g => { const l = D0 && D0.chaine ? D0.grilles || [] : [], i = l.indexOf(g.id); return i >= 0 && i < l.length - 1 ? l[i + 1] : null; };
     const nomGrille = id => (grilles.find(x => x.id === id) || {}).niveauNom || id;
     let confirmer = false, vider = false, plein = false, repere = null;
@@ -797,6 +914,50 @@
       const d = a1.getBoundingClientRect().top - y0;
       if (Math.abs(d) > 1) { if (plein) el.scrollTop += d; else window.scrollBy(0, d); }
     };
+    // Règles en schémas (demande du pharmacien, 13 décembre) : chaque règle a son petit plan dessiné et sa phrase ;
+    // une ligne par règle sur téléphone, des cartes côte à côte dès que le bloc a la place (requête de conteneur).
+    const REGLES = (() => {
+      const C = 12, O = 8, L2 = "#26076D";
+      const k = (r, c, f, x) => '<rect x="' + (O + c * C) + '" y="' + (O + r * C) + '" width="' + C + '" height="' + C + '" fill="' + f + '"' + (x || "") + "/>";
+      const fond = (n, f) => { let t = ""; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) t += k(r, c, f || "#FFFBF2"); return t; };
+      const grille = n => { let t = ""; for (let i = 0; i <= n; i++) t += '<path d="M' + O + " " + (O + i * C) + "h" + n * C + "M" + (O + i * C) + " " + O + "v" + n * C + '" stroke="#C9B8F0" stroke-width=".6"/>'; return t + '<rect x="' + O + '" y="' + O + '" width="' + n * C + '" height="' + n * C + '" fill="none" stroke="' + L2 + '" stroke-width="1.6"/>'; };
+      const pion = (r, c, f) => { const x = O + c * C + C / 2, y = O + r * C + C / 2; return '<circle cx="' + x + '" cy="' + (y - 2.4) + '" r="2.7" fill="' + f + '" stroke="' + L2 + '" stroke-width=".8"/><path d="M' + (x - 4.3) + " " + (y + 5) + "q4.3-8 8.6 0z" + '" fill="' + f + '" stroke="' + L2 + '" stroke-width=".8" stroke-linejoin="round"/>'; };
+      const croix = (r, c) => { const x = O + c * C + C / 2, y = O + r * C + C / 2; return '<path d="M' + (x - 3) + " " + (y - 3) + "l6 6m0-6l-6 6" + '" stroke="#AE3A2C" stroke-width="1.6" stroke-linecap="round"/>'; };
+      const ok = (r, c) => { const x = O + c * C + C / 2, y = O + r * C + C / 2; return '<path d="M' + (x - 3) + " " + y + "l2 2.2 4-4.6" + '" fill="none" stroke="#1C7454" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'; };
+      const svg = (corps, titre) => '<svg viewBox="0 0 78 76" role="img" aria-label="' + titre + '" focusable="false">' + corps + "</svg>";
+      const n = 5;
+      // 1. Une ligne, une colonne
+      let a = fond(n); for (let i = 0; i < n; i++) { a += k(2, i, "#F6DDEF") + k(i, 2, "#F6DDEF"); }
+      a += grille(n) + pion(2, 2, "#ECD567") + croix(2, 4) + croix(0, 2);
+      // 2. Une case libre
+      let b = fond(n) + k(1, 1, "#D9A57A") + k(1, 2, "#D9A57A") + k(3, 3, "#E5B4D9") + grille(n)
+        + croix(1, 1) + croix(1, 2) + croix(3, 3) + pion(2, 4, "#ECD567");
+      // 3. Repères : nord en haut, première ligne et première colonne du plan
+      let c = fond(n); for (let i = 0; i < n; i++) c += k(0, i, "#FFF1CF") + k(i, 0, "#DDEFE5");
+      c += grille(n) + '<text x="' + (O + 1.5 * C) + '" y="' + (O + C * .72) + '" font-size="7" font-weight="800" fill="' + L2 + '" font-family="sans-serif">1re ligne</text>'
+        + '<text transform="translate(' + (O + C * .7) + " " + (O + 4.6 * C) + ') rotate(-90)" font-size="7" font-weight="800" fill="' + L2 + '" font-family="sans-serif">1re col.</text>'
+        + '<text x="71.5" y="16" font-size="8" font-weight="800" fill="' + L2 + '" font-family="sans-serif" text-anchor="middle">N</text><path d="M71.5 40V20m-3 3.5l3-4 3 4" fill="none" stroke="' + L2 + '" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';
+      // 4. À côté (par un côté) ou en diagonale
+      let d = fond(n);
+      [[1, 2], [3, 2], [2, 1], [2, 3]].forEach(([r, q]) => { d += k(r, q, "#DDEFE5"); });
+      [[1, 1], [1, 3], [3, 1], [3, 3]].forEach(([r, q]) => { d += k(r, q, "#F6DDEF"); });
+      d += grille(n) + pion(2, 2, "#ECD567");
+      [[1, 2], [3, 2], [2, 1], [2, 3]].forEach(([r, q]) => { d += ok(r, q); });
+      [[1, 1], [1, 3], [3, 1], [3, 3]].forEach(([r, q]) => { const x = O + q * C + C / 2, y = O + r * C + C / 2; d += '<path d="M' + (x - 3) + " " + (y + 3) + "l6-6" + '" stroke="#AE3A2C" stroke-width="1.4" stroke-dasharray="1.6 1.4"/>'; });
+      // 5. Le coupable, seul avec la victime ; la victime compte
+      let e = fond(n); for (let r = 0; r < n; r++) for (let q = 0; q < 3; q++) e += k(r, q, "#FFF1CF");
+      e += grille(n) + '<path d="M' + (O + 3 * C) + " " + O + "v" + n * C + '" stroke="' + L2 + '" stroke-width="2.4"/>'
+        + '<path d="M' + (O + 1.5 * C) + " " + (O + 3.5 * C - 4.5) + "l4.5 4.5-4.5 4.5-4.5-4.5z" + '" fill="#E5B4D9" stroke="' + L2 + '" stroke-width=".8"/>'
+        + pion(1, 0, "#AE3A2C") + pion(0, 3, "#C9B8F0") + pion(4, 4, "#C9B8F0");
+      const regle = (sch, titre, texte) => '<li>' + svg(sch, titre) + "<span><b>" + titre + "</b>" + texte + "</span></li>";
+      return '<ol class="ct-sch">'
+        + regle(a, "Une ligne, une colonne", "Un seul personnage par ligne et par colonne.")
+        + regle(b, "Sur une case libre", "Jamais sur un meuble (brun) ni sur un objet comme une chaise ou un tapis (rose).")
+        + regle(c, "Nord en haut", "Lignes et colonnes se comptent sur tout le plan\u00a0: la première ligne au nord, la dernière au sud\u00a0; la première colonne à l'ouest, la dernière à l'est.")
+        + regle(d, "À côté ou en diagonale", "« À côté » : voisin par un côté (vert). La diagonale (rose) est toujours dite « en diagonale ».")
+        + regle(e, "Le coupable", "Seul avec la victime (losange) dans sa pièce. La victime compte comme un personnage\u00a0: un suspect « seul dans sa pièce » n'y est pas avec elle.")
+        + "</ol>";
+    })();
     const rendre0 = () => {
       if (arrete) return;
       const g = grilles[gi], P = NOYAU.preparer(g), E0 = etat(), D = dep(g), S = D && depots[g.id];
@@ -842,18 +1003,14 @@
         vue.innerHTML = '<div class="ct-carte"><div class="ct-tete"><h2>' + h(NOM) + "</h2></div>"
           + '<div class="ct-onglets" role="tablist" aria-label="Grilles">' + onglets + "</div>"
           + '<div id="ct-panneau" role="tabpanel" aria-labelledby="ct-tab-' + gi + '"><p class="ct-recit">' + fr(g.titre) + "</p>"
-          + '<p class="ct-etat ct-' + (ferme === "faux" ? "mal" : "bon") + '" role="status">' + fr(ferme === "faux" ? "Dossier fermé : la tentative précédente est fausse, la série s'arrête là." : "Dossier sous scellé : réussissez d'abord « " + nomGrille(precedente(g)) + " » pour l'ouvrir" + (pts(D, g) ? " (+" + pts(D, g) + ")" : "") + ".") + "</p></div></div>";
+          + '<p class="ct-etat ct-' + (ferme === "faux" ? "mal" : "bon") + '" role="status">' + fr("Dossier sous scellé : déposez d'abord « " + nomGrille(precedente(g)) + " » pour l'ouvrir" + (pts(D, g) ? " (+" + pts(D, g) + ")" : "") + ".") + "</p></div></div>";
         return;
       }
       vue.innerHTML = '<div class="ct-carte"><div class="ct-tete"><h2>' + h(NOM) + '</h2><button type="button" class="ct-plein-b" data-a="plein" aria-pressed="' + plein + '">' + (plein ? "Quitter le plein écran" : "Jouer en plein écran") + "</button></div>"
         + (grilles.length > 1 ? '<div class="ct-onglets" role="tablist" aria-label="Grilles">' + onglets + "</div>" : "")
         + '<div id="ct-panneau"' + (grilles.length > 1 ? ' role="tabpanel" aria-labelledby="ct-tab-' + gi + '"' : "") + ">"
         + '<p class="ct-recit">' + fr(g.recit || "") + "</p>"
-        + '<details' + (memo.regles === false || (memo.regles === undefined && opts.regles === false) ? "" : " open") + ' class="ct-regles"><summary>Règles</summary><ol>'
-        + "<li>Un seul personnage par ligne et par colonne.</li>"
-        + "<li>Un personnage se tient toujours sur une case libre : jamais sur un meuble ni un objet.</li>" + "<li>Le nord est en haut. Lignes et colonnes se comptent sur tout le plan : la première ligne est celle du nord, la première colonne celle de l'ouest.</li>"
-        + "<li>«\u00a0À côté\u00a0»\u00a0: sur une case voisine par un côté. Une case voisine en diagonale est toujours dite «\u00a0en diagonale\u00a0».</li>"
-        + "<li>Le coupable est seul avec la victime dans sa pièce. La victime compte comme un personnage : un suspect «\u00a0seul dans sa pièce\u00a0» n'y est pas avec elle.</li></ol></details>"
+        + '<details' + (memo.regles === false || (memo.regles === undefined && opts.regles === false) ? "" : " open") + ' class="ct-regles"><summary>Règles</summary>' + REGLES + "</details>"
         + '<div class="ct-corps"><div>'
         + '<div class="ct-outils" role="group" aria-label="Personnage à poser ou marque">' + persos + "</div>"
         + '<div class="ct-zone ct-z' + g.n + (E.fini ? " ct-ok" : "") + '">' + planSVG(g, P) + '<div class="ct-grille" role="grid" aria-label="Plan de ' + h(g.titre) + ", " + g.n + " lignes et " + g.n + ' colonnes">' + cases + "</div></div>"
@@ -864,8 +1021,8 @@
         + "</div><div><h3 class=\"ct-h3\">Témoignages (tous vrais)</h3><ul class=\"ct-indices\">" + indices + "</ul>"
         + '<p class="ct-vu">Au clavier : flèches pour se déplacer, 1 à ' + g.persos.length + " pour choisir un personnage, X pour une croix, Entrée pour poser, Suppr pour retirer, Échap pour quitter le plein écran.</p></div></div></div></div>";
       if (scelle && !S.verdict) dire("Dossier scellé : un seul dépôt, définitif. Verdict" + (pts(D, g) ? " et " + pts(D, g) : "") + " à la clôture de la porte.");
-      else if (scelle && !S.verdict.juste) { dire("Dossier faux" + (pts(D, g) ? " : 0 point." : ".") + (S.verdict.solution ? " Voici la bonne pose" + (S.verdict.coupable ? " : le coupable était " + nomDe(S.verdict.coupable) : "") + "." : " La bonne pose sera montrée à la clôture.") + (suivante(g) ? " La série s'arrête ici." : ""), "mal"); if (S.verdict.coupable) projecteur(E.pos[S.verdict.coupable], g.n); }
-      else if (E.fini) { dire((scelle && pts(D, g) ? "+" + pts(D, g) + " ! " : "") + "Dossier libéré : dans " + articlePiece(g, P, E.pos[vic]) + ", il n'y avait que " + nomDe(E.fini) + " avec " + nomDe(vic).replace(/^L[ea] /, m => m.toLowerCase()) + ". Coupable !" + (scelle && suivante(g) ? " Dossier suivant ouvert : « " + nomGrille(suivante(g)) + " »." : ""), "bon"); projecteur(E.pos[E.fini], g.n); }
+      else if (scelle && !S.verdict.juste) { dire("Dossier faux" + (pts(D, g) ? " : 0 point." : ".") + (S.verdict.solution ? " Voici la bonne pose" + (S.verdict.coupable ? " : le coupable était " + nomDe(S.verdict.coupable) : "") + "." : " La bonne pose sera montrée à la clôture.") + (suivante(g) ? " Dossier suivant ouvert : « " + nomGrille(suivante(g)) + " »." : ""), "mal"); if (S.verdict.coupable) projecteur(E.pos[S.verdict.coupable], g.n); }
+      else if (E.fini) { dire((scelle && pts(D, g) ? "+" + pts(D, g) + " ! " : "") + "Dossier libéré : dans " + articlePiece(g, P, E.pos[vic]) + ", il n'y avait que " + nomDe(E.fini) + " avec " + nomDe(vic).replace(/^L(?:[ea] |')/, m => m.toLowerCase()) + ". Coupable !" + (scelle && suivante(g) ? " Dossier suivant ouvert : « " + nomGrille(suivante(g)) + " »." : ""), "bon"); projecteur(E.pos[E.fini], g.n); }
       else if (outil) { const p = g.persos.find(x => x.id === outil); dire(outil === "x" ? "Touchez une case libre pour la marquer impossible, ou la démarquer." : p.nom + (p.indice ? " : " + p.indice : "") + " Touchez une case."); }
       else dire("Choisissez un personnage, puis touchez une case du plan.");
     };
@@ -876,7 +1033,7 @@
       z.style.setProperty("--sx", x + "%"); z.style.setProperty("--sy", y + "%"); z.style.setProperty("--sr", (7 * u) + "%");
       z.classList.add("ct-fin");
     };
-    const articlePiece = (g, P, rc) => { const n = g.pieces[P.piece[rc[0]][rc[1]]], b = n.charAt(0).toLowerCase() + n.slice(1); return /^[AEIOUYÉH]/i.test(n) ? "l'" + b : /^(Stockage|Sas|Couloir|Bureau|Préparatoire|Vestiaire)/.test(n) ? "le " + b : "la " + b; };
+    const articlePiece = (g, P, rc) => { const n = g.pieces[P.piece[rc[0]][rc[1]]], b = n.charAt(0).toLowerCase() + n.slice(1); return /^[AEIOUYÉH]/i.test(n) ? "l'" + b : /^(Stockage|Sas|Couloir|Bureau|Préparatoire|Vestiaire|Coin|Bar|Salon|Dortoir|Réfectoire|Village|Sentier|Grenier)\b/.test(n) ? "le " + b : "la " + b; };
     const dire = (t, ton) => { const p = el.querySelector(".ct-etat"); if (!p) return; p.textContent = t; p.className = "ct-etat" + (ton ? " ct-" + ton : ""); };
     const focaliser = () => { const b = el.querySelector('.ct-c[data-r="' + focus[0] + '"][data-c="' + focus[1] + '"]'); if (b) b.focus({ preventScroll: false }); };
 
@@ -889,9 +1046,11 @@
       const nomDe = id => g.persos.find(p => p.id === id).nom;
       if (retirer) { if (ici) { delete E.pos[ici]; garder(); rendre(); focaliser(); dire(nomDe(ici) + " quitte le plan."); } return; }
       if (!P.libre[r][c]) { secouer(r, c); dire("Gros meuble : personne ne peut se tenir sur cette case."); return; }
-      if (ici && (outil === ici || !outil || outil === "x")) {
-        if (outil === ici) { delete E.pos[ici]; garder(); rendre(); focaliser(); dire(nomDe(ici) + " retourne dans la réserve."); }
-        else { outil = ici; rendre(); focaliser(); dire(nomDe(ici) + " est en main : touchez une autre case pour le déplacer, ou la même pour le retirer."); }
+      // Toucher un personnage posé le retire du plan, sans mettre un autre à sa place (demande du pharmacien, 13 décembre) ;
+      // il reste en main pour être reposé ailleurs.
+      if (ici) {
+        delete E.pos[ici]; outil = ici; garder(); rendre(); focaliser();
+        dire(nomDe(ici) + " quitte le plan. Touchez une case pour le reposer, ou choisissez un autre personnage.");
         return;
       }
       if (!outil) { dire("Choisissez d'abord un personnage ou la croix."); return; }
@@ -901,7 +1060,6 @@
       }
       const gene = Object.keys(E.pos).find(id => id !== outil && id !== ici && (E.pos[id][0] === r || E.pos[id][1] === c));
       if (gene) { secouer(r, c); dire("Règle 1 : " + nomDe(gene) + " occupe déjà cette " + (E.pos[gene][0] === r ? "ligne" : "colonne") + "."); return; }
-      if (ici) delete E.pos[ici];
       E.pos[outil] = [r, c];
       const xi = E.x.indexOf(k); if (xi >= 0) E.x.splice(xi, 1);
       const pose = outil, suivant = g.persos.find(p => !E.pos[p.id]);
@@ -914,7 +1072,7 @@
         b.animate([{ transform: "translate(" + dx + "px," + dy + "px) scale(.8)" }, { transform: "translate(" + dx * .45 + "px," + (dy * .45 - 60) + "px) scale(1.15)", offset: .55 }, { transform: "translateY(-6%) scale(1.1,.9)", offset: .85 }, { transform: "none" }], { duration: 650, easing: "ease-in-out" });
       }
       focaliser();
-      dire(nomDe(pose) + " entre en scène (ligne " + (r + 1) + ", colonne " + (c + 1) + ")." + (ici ? " " + nomDe(ici) + " retourne dans la réserve." : "") + (outil ? " Suivant : " + nomDe(outil) + "." : " Tout le monde est placé : vous pouvez clore le dossier."));
+      dire(nomDe(pose) + " entre en scène (ligne " + (r + 1) + ", colonne " + (c + 1) + ")." + (outil ? " Suivant : " + nomDe(outil) + "." : " Tout le monde est placé : vous pouvez clore le dossier."));
     };
     const secouer = (r, c) => { const b = el.querySelector('.ct-c[data-r="' + r + '"][data-c="' + c + '"]'); if (!b || reduit()) return; b.classList.remove("ct-faux"); void b.offsetWidth; b.classList.add("ct-faux"); };
 

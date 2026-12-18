@@ -12,6 +12,7 @@ const fake = {
 const blobId = require.resolve('@vercel/blob', { paths: [repo] });
 require.cache[blobId] = { id: blobId, filename: blobId, loaded: true, exports: fake };
 const enigme = require(path.join(repo, 'api/enigme.js'));
+for (const k of Object.keys(enigme.casse.CASSE)) delete enigme.casse.CASSE[k]; // banc écrit avant le rappel des casse-tête (12 décembre) : voir essai-rappel-casse.js
 let simule = 0; enigme.maintenant = () => new Date(simule);
 const le = iso => { simule = new Date(iso).getTime(); };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.mp3': 'audio/mpeg' };
@@ -53,7 +54,7 @@ const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { co
     await page.screenshot({ path: path.join(outDir, nom + '-0-replie.png') });
     await page.evaluate(() => document.querySelector('.rp-plus').click()); await page.waitForTimeout(1100);
     ok(await page.evaluate(() => { const d = document.querySelector('.rp-dc'); return !d.inert && d.getBoundingClientRect().height > 60 && document.querySelector('.rp-plus').getAttribute('aria-expanded') === 'true'; }), nom + ' : « Voir le détail » déroule la liste');
-    ok(await page.evaluate(() => { const o = document.querySelector('.rp-oups'); return o && !o.hidden && /hors de cause/.test(o.textContent) && !/cluedo/i.test(o.textContent); }), nom + ' : première ouverture, la précision sur l\'enquête s\'affiche');
+    ok(await page.evaluate(() => !document.querySelector('.rp-oups')), nom + ' : plus de précision « Oups » dans le rouleau');
     const t = await page.locator('.rp').innerText().catch(() => '');
     console.log(nom, JSON.stringify(t));
     ok(/Camille/.test(t) && /reste 3/.test(t), nom + ' : banderole au nom du joueur, trois portes en attente');
@@ -79,21 +80,7 @@ const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { co
     const ctx = await br.newContext({ viewport: { width: 1280, height: 900 } });
     if (init) await ctx.addInitScript(INIT, simule); else await ctx.addInitScript(HEURE, simule);
     const page = await ctx.newPage(); await page.goto(base + '/?ouverture=non'); await page.waitForTimeout(3500);
-    if (init) {
-      // Aucune porte en attente : le rouleau sort une fois, déroulé sur la seule précision de l'enquête.
-      ok(await page.evaluate(() => { const o = document.querySelector('.rp-oups'), r = document.querySelector('.rp'); return r && !r.hidden && r.classList.contains('ouv') && o && !o.hidden && /hors de cause/.test(o.textContent) && !document.querySelector('.rp-l') && /Camille, l.enquêteur/.test(document.querySelector('.rp-t').textContent); }), nom + ' : rouleau déroulé sur la seule précision, sans liste de portes');
-      await page.waitForTimeout(900); await page.locator('.rp').scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(outDir, 'oups-seul.png') });
-      await page.evaluate(() => document.querySelector('.rp-plus').click()); await page.waitForTimeout(900);
-      const replie = () => page.evaluate(() => { const r = document.querySelector('.rp'), d = document.querySelector('.rp-dc'); return Boolean(r && !r.hidden && !r.classList.contains('ouv') && d && d.inert && document.querySelector('.rp-t').getBoundingClientRect().height > 10); });
-      ok(await replie(), nom + ' : la tirette replie le rouleau sans le faire disparaître');
-      await page.reload(); await page.waitForTimeout(3500);
-      ok(await replie(), nom + ' : visite suivante dans les 24 h, rouleau toujours là, replié');
-      await page.evaluate(() => document.querySelector('.rp-plus').click()); await page.waitForTimeout(900);
-      ok(await page.evaluate(() => { const o = document.querySelector('.rp-oups'); return document.querySelector('.rp').classList.contains('ouv') && o && !o.hidden; }), nom + ' : la tirette le rouvre sur la précision');
-      await page.evaluate(() => { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.includes('pm-rappel-precision')) localStorage.setItem(k, String(Date.now() - 25 * 3600e3)); } });
-      await page.reload(); await page.waitForTimeout(3500);
-    }
-    ok(await page.locator('.rp:visible').count() === 0, nom + (init ? ' : 25 h après la première ouverture, plus de rouleau' : ' : aucune banderole'));
+    ok(await page.locator('.rp:visible').count() === 0, nom + ' : aucune banderole');
     await ctx.close();
   }
   console.log(res.filter(Boolean).length + ' / ' + res.length + ' contrôles');

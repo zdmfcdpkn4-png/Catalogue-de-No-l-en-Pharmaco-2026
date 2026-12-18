@@ -16,7 +16,7 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} };
   // Interrupteur du groupe affiché (window.PharmacoGroupe, fourni par enigme.js) : pour la seule fiche qui compte dans les deux
   // groupes, le palmarès suit le groupe choisi aux Pharmacogames (un vote par groupe). Pour tous les autres, rien ne change.
-  const codeVote = () => { try { const c = window.PharmacoGroupe && window.PharmacoGroupe.code(); if (c) return c; } catch (e) {} if (mem.code) return mem.code; try { return (window.PharmacoAcces && window.PharmacoAcces.code && window.PharmacoAcces.code()) || undefined; } catch (e) {} return undefined; }; // à défaut, le code du joueur identifié aux Pharmacogames
+  const codeVote = () => { try { const c = window.PharmacoGroupe && window.PharmacoGroupe.code(); if (c) return c; } catch (e) {} try { const c = window.PharmacoAcces && window.PharmacoAcces.code && window.PharmacoAcces.code(); if (c) return c; } catch (e) {} try { const c = (JSON.parse(localStorage.getItem("pharmacotechnie-enigme-2026") || "{}") || {}).code; if (c) return c; } catch (e) {} return mem.code || undefined; }; // le code du joueur identifié aux Pharmacogames, puis le code gardé par les Pharmacogames sur l'appareil (joueur déconnecté), passent avant le code gardé par le palmarès : un joueur du groupe restreint voit son groupe, même si l'appareil a gardé un jour le code d'équipe (signalé le 11 décembre)
   let votes = [], aConfirmer = "", sec, ferme = "", clos = false;
   // Sans code d'équipe : le décompte public des jeux (ni prénom ni bulletin). La page en refait des voix anonymes, que le
   // rendu compte comme les autres ; `anonyme` retire alors tout ce qui nomme un votant, `bulletins` garde leur nombre.
@@ -332,6 +332,12 @@
 @keyframes vtDescend{0%,100%{transform:translateY(-.5px)}50%{transform:translateY(1.5px)}}
 .vt-n .vt-evo{margin:0 auto 0 6px}
 .vt-step li .vt-evo{order:-1}.vt-step li .vt-evo b{order:0;font-size:inherit;line-height:1}
+/* Ex aequo sur une marche du podium des jeux (16 décembre) : boîtes côte à côte, noms en liste serrée. */
+.vt-step.ex{flex-grow:1.35;max-width:46%}.vt-step.ex:only-child{max-width:88%}
+.vt-exq{margin:0 0 6px;padding:2px 9px;border:2px solid #26076D;border-radius:999px;background:#ECD567;color:#26076D;font-weight:800;font-size:.66rem;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;box-shadow:0 2px 0 #26076D}
+.vt-step.ex ul{gap:3px}.vt-step.ex ul li{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 5px}.vt-step.ex ul li b{order:0;font-size:.8rem}.vt-step.ex ul li .vt-evo{order:0}
+.vt-exa{position:relative;z-index:2;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;width:100%;margin-top:8px;padding:0 2px}
+.vt-step .vt-exa img{top:11px;width:58px;height:58px;margin:0 -3px}.vt-step.ex3 .vt-exa img{width:50px;height:50px}
 .vt-formes .vt-mrk b .vt-evo,.vt-formes ol li .vt-evo{margin-left:6px;vertical-align:-3px;font-family:var(--display)}
 .vt-formes .vt-evo b{display:inline;margin:0;font-size:inherit;line-height:1}
 /* Mini podium de chaque catégorie (demande du pharmacien, 1er décembre) : les trois premiers rangs, ex aequo sur la même
@@ -600,6 +606,10 @@ html.vt-on .pm a:not([aria-current="page"]) b,html.vt-on .pm small{color:#FFF6DC
     q("#vtListT").textContent = podium ? "Le détail des voix" : "Le classement et le détail des voix";
     q("#vtPod").innerHTML = !podium ? "" : [1, 2, 3].map(n => {
       const L = tete.filter(r => r.rang === n);
+      // Ex aequo (demande du pharmacien, 16 décembre) : pastille « n ex aequo », noms en liste serrée, boîtes côte à côte sur la
+      // marche au lieu d'une colonne empilée, comme les joueurs du palmarès.
+      if (L.length > 1) return '<li class="vt-step s' + n + " ex ex" + Math.min(L.length, 3) + '"><p class="vt-exq">' + L.length + ' ex aequo</p><ul>' + L.map(r => '<li data-g="' + h(r.g) + '"><b>' + h(r.g) + "</b>" + evoDe(RH, r.g, r.rang) + "</li>").join("")
+        + '</ul><div class="vt-exa">' + L.map(r => img(r.jeu)).join("") + '</div><div class="vt-socle">' + med(n) + "<span>" + voix(L[0].vs.length) + '<span class="sr"> chacun, ex aequo</span></span></div></li>';
       return !L.length ? "" : '<li class="vt-step s' + n + '"><ul>' + L.map(r => '<li data-g="' + h(r.g) + '">' + img(r.jeu) + "<b>" + h(r.g) + "</b>" + evoDe(RH, r.g, r.rang) + "</li>").join("")
         + '</ul><div class="vt-socle">' + med(n) + "<span>" + voix(L[0].vs.length) + (L.length > 1 ? '<span class="sr"> chacun, ex aequo</span>' : "") + "</span></div></li>";
     }).join("");

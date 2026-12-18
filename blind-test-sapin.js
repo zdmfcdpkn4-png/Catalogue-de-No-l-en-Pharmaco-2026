@@ -4,11 +4,11 @@
    (xylophone.js, chargé à ce moment-là seulement, ambiance de soirée), quatre titres proposés, chrono visible.
    Propre au site Vercel, chargé après index.html ; ne touche pas au sapin : il regarde le panneau de la goutte
    (#avPanel) et, quand la goutte d'un jour de SEANCES s'y affiche, glisse le blind test dessous. Le jour se lit dans le titre
-   de la goutte (« Dose du 24 décembre ») ; la table SEANCES donne la séance du jour (24 : 1, 25 : 2). Ce fichier ne
+   de la goutte (« Dose du 24 décembre ») ; la table SEANCES donne la séance du jour (24 : 1, 25 : 2, 21 : 3, 23 : 4 ; séances du 21 et du 23 ajoutées les 16 et 17 décembre, dix airs, 20 points, jouables jusqu'au 4 janvier). Ce fichier ne
    contient ni titre ni mélodie : tout vient du serveur, à l'instant où le chrono de l'air part.
 
    Serveur : action « blind » de /api/enigme, avec le code et le pseudo gardés sur l'appareil par enigme.js.
-   Chaque appel porte « seance » (1 ou 2), lecture comprise.
+   Chaque appel porte « seance » (1 à 4), lecture comprise.
      { action: "blind" }                 lecture seule ;
      { action: "blind", lancer: true }   lance le chrono de l'air courant (ou rend l'air déjà en cours) ;
      { action: "blind", rep: k }         scelle la réponse (0 à 3 : rang de la proposition ; -1 : temps écoulé).
@@ -44,7 +44,7 @@
 (() => {
   let essai = null; try { essai = new URLSearchParams(location.search).get("blind"); } catch (e) {}
   if (essai === "non") return;
-  const SEANCES = (m => (m ? { [+m[1]]: +(m[2] || 1) } : { 24: 1, 25: 2 }))(/^(\d{1,2})(?::([12]))?$/.exec(essai || "")); // jour de la goutte : séance
+  const SEANCES = (m => (m ? { [+m[1]]: +(m[2] || 1) } : { 24: 1, 25: 2, 21: 3, 23: 4 }))(/^(\d{1,2})(?::([1234]))?$/.exec(essai || "")); // jour de la goutte : séance
   let seance = 1, jour = 0;
   const API = "/api/enigme", CLE_ENIGME = "pharmacotechnie-enigme-2026", CLE = "pharmaco-blind-test-2026";
   const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];

@@ -77,6 +77,8 @@ const FAUX = ['Testeur', 'Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'
     await page.waitForTimeout(300);
     ok(await page.evaluate(() => document.querySelectorAll('.ct').length === 1 && document.querySelector('body > .ct.ct-plein') !== null), 'plein écran : le jeu passe au premier plan, un seul exemplaire');
     await page.screenshot({ path: path.join(dossier, (identifie ? 'id' : 'anon') + '-' + largeur + '-plein.png') });
+    const lg = await page.evaluate(() => { const l = document.querySelector('.ct-plein .ct-leg'), z = document.querySelector('.ct-plein .ct-zone'), r = l && l.getBoundingClientRect(), d = document.querySelector('.ct-plein'); return l ? { h: r.height, n: l.querySelectorAll('svg').length, zl: z.getBoundingClientRect().width, deb: d.scrollWidth > d.clientWidth + 1 } : null; });
+    ok(lg && lg.h > 10 && lg.n > 0 && lg.zl >= 200 && !lg.deb, 'plein écran : la légende des meubles reste visible, sans débordement (' + JSON.stringify(lg) + ')');
     await page.click('.ct-plein [data-a="plein"]');
     await page.waitForTimeout(300);
     ok(await page.evaluate(() => document.querySelectorAll('.ct').length === 1 && document.querySelector('#avPanel .ct-sapin.ct') !== null), 'sortie du plein écran : retour dans la goutte');
@@ -146,9 +148,9 @@ const FAUX = ['Testeur', 'Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'
       const P7 = CT.preparer(g7), ids = g7.persos.map(p => p.id); let faux = null;
       for (let i = 0; i < ids.length && !faux; i++) for (let j = i + 1; j < ids.length && !faux; j++) { const q = JSON.parse(JSON.stringify(s7)); [q[ids[i]][1], q[ids[j]][1]] = [q[ids[j]][1], q[ids[i]][1]]; if (P7.libre[q[ids[i]][0]][q[ids[i]][1]] && P7.libre[q[ids[j]][0]][q[ids[j]][1]]) faux = q; }
       const m = await deposer(g7, faux);
-      ok(/Dossier faux : 0 point\. La bonne pose sera montrée à la clôture\. La série s'arrête ici\./.test(m), 'série : 7 x 7 faux, verdict sans la solution, série arrêtée');
+      ok(/Dossier faux : 0 point\. La bonne pose sera montrée à la clôture\. Dossier suivant ouvert/.test(m), 'série : 7 x 7 faux, verdict sans la solution, dossier suivant ouvert');
       await page.click('#avPanel [role="tab"][data-g="3"]'); await page.waitForTimeout(200);
-      ok(!(await page.$('#avPanel .ct-zone')) && /Dossier fermé/.test(await page.textContent('#avPanel .ct-etat')) && !depot.buche, 'série : 8 x 8 fermé après un 7 x 7 faux');
+      ok(Boolean(await page.$('#avPanel .ct-zone')) && !/sous scellé/.test(await page.textContent('#avPanel .ct-etat')) && !depot.buche, 'série : 8 x 8 ouvert après un 7 x 7 faux (une grille fausse n\'arrête plus la série)');
     } else {
       ok(/Dossier libéré/.test(await deposer(g7, s7)), 'série : 7 x 7 juste');
       await page.click('#avPanel [role="tab"][data-g="3"]'); await page.waitForTimeout(200);
