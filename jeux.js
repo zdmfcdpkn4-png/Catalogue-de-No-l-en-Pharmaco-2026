@@ -10231,19 +10231,191 @@
       let rendu = false;
       return () => { if (rendu) return; rendu = true; TACT_G.forEach(t => el.removeEventListener(t, tact, OPT_G)); GARDES.forEach(t => el.removeEventListener(t, non, true)); STYLES_GARDE.forEach((k, i) => { el.style[k] = avant[i]; }); };
     };
+    /* ----- Fiche de départ commune ----- */
+    // Avant la partie, chrono en pause : le jeu en quelques vignettes dessinées, comme la fiche des jeux les plus récents
+    // (biathlon, natation, vélo, handball, haltérophilie, qui gardent la leur). Un toucher lance la partie ; sans geste, elle part seule.
+    const FICHE_MIN = 800, FICHE_MAX = 12000;
+    const fN = "#26076D", fC = "#FFFBF2", fY = "#EBD56B", fO = "#EC7739", fG = "#3FA37A", fB = "#8FC7E8", fR = "#D8402F";
+    const fS = 'stroke="' + fN + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
+    const P = {
+      doigt: (x, y, appuye) => (appuye ? '<circle cx="' + x + '" cy="' + y + '" r="12" fill="none" stroke="' + fO + '" stroke-width="2" opacity=".7"/>' : "") + '<circle cx="' + x + '" cy="' + y + '" r="7" fill="' + (appuye ? fN : fC) + '" ' + fS + "/>",
+      fleche: (x1, y1, x2, y2, c, tirets) => { const a = Math.atan2(y2 - y1, x2 - x1), q = (d, w) => (x2 - Math.cos(a + w) * d).toFixed(1) + " " + (y2 - Math.sin(a + w) * d).toFixed(1); return '<path d="M' + x1 + " " + y1 + "L" + x2 + " " + y2 + '" fill="none" stroke="' + (c || fO) + '" stroke-width="3.4" stroke-linecap="round"' + (tirets ? ' stroke-dasharray="1 7"' : "") + '/><path d="M' + q(9, 0.5) + "L" + x2 + " " + y2 + "L" + q(9, -0.5) + '" fill="none" stroke="' + (c || fO) + '" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>'; },
+      boule: (x, y, r) => '<circle cx="' + x + '" cy="' + y + '" r="' + (r || 9) + '" fill="' + fY + '" ' + fS + '/><circle cx="' + x + '" cy="' + y + '" r="' + ((r || 9) * 0.38).toFixed(1) + '" fill="' + fN + '"/>',
+      flacon: (x, y, a, c) => '<g transform="translate(' + x + " " + y + ") rotate(" + (a || 0) + ')"><rect x="-6" y="-9" width="12" height="18" rx="3" fill="' + fC + '" ' + fS + '/><rect x="-6" y="0" width="12" height="9" rx="2.5" fill="' + (c || fO) + '"/><rect x="-6" y="-9" width="12" height="18" rx="3" fill="none" ' + fS + '/><rect x="-4" y="-13" width="8" height="5" rx="1.5" fill="' + fN + '"/></g>',
+      eclat: (x, y, r, c) => { let d = ""; for (let i = 0; i < 8; i++) { const a = i * 0.785; d += "M" + (x + Math.cos(a) * r).toFixed(1) + " " + (y + Math.sin(a) * r).toFixed(1) + "L" + (x + Math.cos(a) * (r + 6)).toFixed(1) + " " + (y + Math.sin(a) * (r + 6)).toFixed(1); } return '<path d="' + d + '" stroke="' + (c || fY) + '" stroke-width="2.6" stroke-linecap="round"/>'; },
+      croix: (x, y) => '<path d="M' + (x - 7) + " " + (y - 7) + "l14 14m0-14l-14 14" + '" stroke="' + fR + '" stroke-width="4" stroke-linecap="round"/>',
+      coche: (x, y) => '<path d="M' + (x - 7) + " " + y + "l5 6 10-12" + '" fill="none" stroke="' + fG + '" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
+      texte: (x, y, t, c, k) => '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-size="' + (k || 11) + '" font-weight="800" fill="' + (c || fN) + '">' + t + "</text>",
+    };
+    const FICHES = {
+      bowling: { titre: "Le bowling des flacons", sur: "10 séries", acc: "Renversez les dix flacons, série après série : strike ou vaisselle !",
+        pas: [["Toucher", "boule arrêtée|position fixée", '<path d="M8 30h54" stroke="' + fO + '" stroke-width="3" stroke-linecap="round"/>' + P.fleche(30, 18, 12, 18, fB) + P.fleche(40, 18, 58, 18, fB) + P.boule(35, 30) + P.doigt(54, 56, 1)],
+          ["Toucher", "flèche arrêtée|angle donné", P.fleche(35, 54, 16, 16, "rgba(38,7,109,.25)", 1) + P.fleche(35, 54, 54, 16, "rgba(38,7,109,.25)", 1) + P.fleche(35, 54, 35, 10) + P.boule(35, 56, 8) + P.doigt(58, 58, 1)],
+          ["Strike", "tout tombe|bonus ensuite", P.flacon(18, 34, -38, "#B9A5EE") + P.flacon(35, 28, 12, fO) + P.flacon(52, 36, 42, fY) + P.eclat(35, 30, 22) + P.coche(35, 60)],
+          ["Piège", "dans la seringue|lancer perdu", '<rect x="12" y="24" width="40" height="13" rx="4" fill="' + fB + '" ' + fS + '/><path d="M52 30h10M8 30h4M8 24v13" ' + fS + ' fill="none"/>' + P.boule(30, 54, 8) + P.croix(52, 54)]],
+        ast: "La boule accélère à chaque série.", cla: "" },
+      basket: { titre: "Le basket du pilulier", sur: "48 comprimés", acc: "Visez le pilulier qui se balade d'étagère en étagère.",
+        pas: [["Poser", "le doigt|sur le comprimé", '<circle cx="35" cy="40" r="9" fill="' + fC + '" ' + fS + '/><path d="M29 40h12" ' + fS + "/>" + P.doigt(35, 40, 1)],
+          ["Glisser", "vers le pilulier|on vise", '<rect x="40" y="8" width="24" height="15" rx="4" fill="' + fY + '" ' + fS + "/>" + P.fleche(18, 58, 46, 28, fO, 1) + P.doigt(18, 58, 1)],
+          ["Doser", "geste long|tir plus fort", P.fleche(12, 26, 34, 26, fB) + P.texte(52, 30, "doux", fN, 9.5) + P.fleche(12, 50, 58, 50, fO) + P.texte(35, 66, "fort", fN, 9.5)],
+          ["Lâcher", "sans le bord|3 points", '<rect x="20" y="34" width="30" height="20" rx="5" fill="' + fY + '" ' + fS + '/><circle cx="35" cy="20" r="7" fill="' + fC + '" ' + fS + "/>" + P.eclat(35, 20, 9, fO) + P.doigt(58, 58, 0)]],
+        ast: "Le pilulier accélère, rétrécit et change d'étagère.", cla: "Au clavier : flèches pour l'angle et la force, Espace pour lancer." },
+      penalty: { titre: "Penalty au préparatoire", sur: "10 tirs", acc: "Dix tirs au bouchon face à l'automate : un but, un point.",
+        pas: [["Glisser", "vers la cage|on vise", '<path d="M10 28V10h50v18" fill="none" ' + fS + "/>" + P.fleche(35, 60, 48, 26, fO, 1) + P.doigt(35, 60, 1)],
+          ["Doser", "geste long|tir plus fort", P.fleche(12, 26, 34, 26, fB) + P.texte(52, 30, "doux", fN, 9.5) + P.fleche(12, 50, 58, 50, fO) + P.texte(35, 66, "fort", fN, 9.5)],
+          ["Courber", "geste arrondi|effet brossé", '<path d="M10 28V10h50v18" fill="none" ' + fS + '/><path d="M20 60Q8 34 40 22" fill="none" stroke="' + fO + '" stroke-width="3.4" stroke-linecap="round"/>' + P.fleche(34, 25, 42, 21, fO) + P.doigt(20, 60, 1)],
+          ["Lâcher", "ni trop mou|ni trop fort", '<path d="M10 40V14h50v26" fill="none" ' + fS + '/><circle cx="46" cy="24" r="6" fill="' + fC + '" ' + fS + "/>" + P.eclat(46, 24, 8, fO) + P.coche(22, 58) + P.doigt(54, 60, 0)]],
+        ast: "Trois tirs tout faits en bas : tendu, brossé, boulet.", cla: "Au clavier : flèches pour viser et doser, Majuscule + flèche pour l'effet, Espace pour tirer." },
+    };
+    // Dessins d'appoint des vignettes.
+    Object.assign(P, {
+      rect: (x, y, w, h, r, c) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (r || 0) + '" fill="' + (c || fC) + '" ' + fS + "/>",
+      rond: (x, y, r, c) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + (c || fC) + '" ' + fS + "/>",
+      trait: (d, c, w) => '<path d="' + d + '" fill="none" stroke="' + (c || fN) + '" stroke-width="' + (w || 2.4) + '" stroke-linecap="round" stroke-linejoin="round"/>',
+      // Un téléphone découpé en n zones, la zone z éclairée, le doigt dessus.
+      tel: (n, z) => { const l = 44 / n; let t = P.rect(13, 6, 44, 58, 8, fC) + '<rect x="' + (13 + z * l + 1.5) + '" y="7.5" width="' + (l - 3) + '" height="55" rx="6" fill="' + fY + '"/>'; for (let i = 1; i < n; i++) t += P.trait("M" + (13 + i * l) + " 8v54", "rgba(38,7,109,.45)", 1.6); return t + P.rect(13, 6, 44, 58, 8, "none") + P.doigt(13 + z * l + l / 2, 46, 1); },
+      perso: (x, y, c) => '<path d="M' + (x - 8) + " " + (y + 16) + "q8-19 16 0z" + '" fill="' + (c || fO) + '" ' + fS + "/>" + P.rond(x, y - 6, 5.5, c || fO),
+      pave: (x, y) => P.rond(x, y, 12, fC) + P.trait("M" + x + " " + (y - 8) + "v16M" + (x - 8) + " " + y + "h16", fN, 3.4),
+      germe: (x, y) => P.eclat(x, y, 7, fG) + P.rond(x, y, 8, fG) + '<circle cx="' + (x - 3) + '" cy="' + (y - 1) + '" r="1.5" fill="' + fN + '"/><circle cx="' + (x + 3) + '" cy="' + (y - 1) + '" r="1.5" fill="' + fN + '"/>',
+      cible: (x, y) => P.rond(x, y, 16, fC) + P.rond(x, y, 10, fB) + P.rond(x, y, 4, fR),
+      bac: (x, y) => P.rect(x - 12, y - 6, 24, 20, 3, fY) + P.rect(x - 14, y - 11, 28, 6, 2, fY),
+      anneau: (x, y, r) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="none" stroke="' + fO + '" stroke-width="2.6" stroke-dasharray="4 4"/>',
+      seringue: (x, y, a) => '<g transform="translate(' + x + " " + y + ") rotate(" + (a || 0) + ')">' + P.rect(-14, -5, 26, 10, 3, fB) + P.trait("M12 0h8M-14 0h-5M-19 -5v10") + "</g>",
+    });
+    const fDoser = P.fleche(12, 26, 34, 26, fB) + P.texte(52, 30, "doux", fN, 9.5) + P.fleche(12, 50, 58, 50, fO) + P.texte(35, 66, "fort", fN, 9.5);
+    Object.assign(FICHES, {
+      tir: { titre: "La hotte en folie", sur: "40 particules", acc: "Quarante particules dégringolent sous la hotte : neutralisez-les avant qu'elles ne passent.",
+        pas: [["Glisser", "la seringue|suit le doigt", P.fleche(30, 34, 12, 34, fB) + P.fleche(40, 34, 58, 34, fB) + P.seringue(35, 46, -90) + P.doigt(54, 60, 1)],
+          ["Tir seul", "elle tire|toute seule", P.rond(35, 14, 6, fR) + P.trait("M35 24v6M35 34v6", fO, 3.4) + P.seringue(35, 56, -90)],
+          ["Série", "touchée tôt|plus de points", P.rond(22, 20, 6, fR) + P.eclat(22, 20, 8, fO) + P.rond(46, 30, 6, fR) + P.eclat(46, 30, 8, fO) + P.coche(35, 58)],
+          ["Piège", "une qui passe|série cassée", P.rond(26, 40, 7, fR) + P.fleche(26, 10, 26, 28, fN, 1) + P.trait("M8 54h54", fN, 3) + P.croix(52, 34)]],
+        ast: "De 10 à 20 points par particule, et un bonus de série.", cla: "Au clavier : flèches gauche et droite." },
+      flipper: { titre: "Le flipper du préparatoire", sur: "5 étiquettes", acc: "Deux batteurs, une bille têtue : collez les cinq étiquettes !",
+        pas: [["Gauche", "moitié gauche|batteur gauche", P.tel(2, 0)], ["Droite", "moitié droite|batteur droit", P.tel(2, 1)],
+          ["Coller", "les cinq|150 de plus", [0, 1, 2, 3, 4].map(i => P.rect(8 + i * 11.5, 22, 9, 13, 2, i < 4 ? fY : fC)).join("") + P.rond(35, 12, 5, fB) + P.coche(35, 54)],
+          ["Piège", "bille aux DASRI|40 en moins", P.bac(26, 44) + P.rond(26, 18, 6, fB) + P.fleche(26, 24, 26, 32, fN) + P.croix(54, 46)]],
+        ast: "Bille bloquée ? Secouez : trois fois par partie.", cla: "Au clavier : flèches gauche et droite (ou S et L), Espace pour secouer." },
+      tennis: { titre: "Le tennis de paillasse", sur: "match aux points", acc: "Un match contre l'automate, un comprimé en guise de balle.",
+        pas: [["Glisser", "la spatule|suit le doigt", P.fleche(30, 40, 12, 40, fB) + P.fleche(40, 40, 58, 40, fB) + P.rect(22, 46, 26, 7, 3, fO) + P.doigt(35, 62, 1)],
+          ["Renvoyer", "le comprimé|chez l'automate", P.trait("M8 30h54", "rgba(38,7,109,.45)", 2) + P.rect(22, 54, 26, 7, 3, fO) + P.fleche(35, 48, 44, 14, fO, 1) + P.rond(35, 46, 5, fC)],
+          ["Angle", "bord de spatule|balle croisée", P.rect(22, 54, 26, 7, 3, fO) + P.rond(46, 46, 5, fC) + P.fleche(48, 40, 14, 12, fO) + P.coche(52, 22)]],
+        ast: "Faites courir l'automate d'un bord à l'autre.", cla: "Au clavier : flèches gauche et droite." },
+      labyrinthe: { titre: "Le labyrinthe de la ZAC", sur: "chasse aux étiquettes", acc: "Le logo roule dans la ZAC : raflez les étiquettes sans croiser un germe.",
+        pas: [["Glisser", "vers où|aller", P.fleche(35, 26, 35, 8, fB) + P.fleche(44, 35, 62, 35, fB) + P.fleche(26, 35, 8, 35, fB) + P.boule(35, 35, 8) + P.doigt(54, 60, 1)],
+          ["Rafler", "les étiquettes|une à une", P.boule(16, 36, 8) + [0, 1, 2].map(i => P.rect(30 + i * 12, 31, 8, 10, 2, fY)).join("") + P.fleche(26, 56, 58, 56, fO, 1)],
+          ["Figer", "désinfectant|germes figés", P.rect(12, 26, 14, 26, 4, fB) + P.rect(15, 19, 8, 7, 2, fN) + P.germe(48, 38) + P.coche(48, 60)],
+          ["Piège", "un germe|8 en moins", P.germe(26, 34) + P.boule(50, 34, 8) + P.croix(38, 58)]],
+        ast: "Germe figé : touchez-le, trois étiquettes de plus.", cla: "Au clavier : flèches ou Z Q S D." },
+      volley: { titre: "Le volley des poches", sur: "match aux points", acc: "Renvoyez la poche par-dessus le pied à perfusion, sans qu'elle tombe chez vous.",
+        pas: [["Glisser", "le doigt|déplace", P.fleche(28, 30, 10, 30, fB) + P.fleche(42, 30, 60, 30, fB) + P.perso(35, 36) + P.doigt(54, 62, 1)],
+          ["Toucher", "un toucher|il saute", P.fleche(20, 44, 20, 12, fB) + P.perso(36, 30) + P.doigt(56, 58, 1)],
+          ["Smash", "frappe en l'air|elle fuse", P.trait("M35 30v34", fN, 3) + P.rect(10, 12, 12, 16, 4, fB) + P.fleche(22, 26, 56, 54, fO) + P.eclat(16, 20, 12, fO)],
+          ["Piège", "trois touches|au plus", P.texte(26, 46, "3", fN, 34) + P.croix(52, 36)]],
+        ast: "La note : la part des points gagnés.", cla: "Au clavier : flèches gauche et droite, Espace pour sauter." },
+      haies: { titre: "Le sprint du couloir", sur: "course d'obstacles", acc: "Portez la caisse le plus loin possible : le préparateur court tout seul.",
+        pas: [["Appui bref", "petit saut|cartons", P.trait("M6 56h58", fN, 3) + P.rect(30, 44, 12, 12, 2, fY) + P.trait("M16 50Q36 22 56 50", fO, 3.2) + P.doigt(56, 16, 1)],
+          ["Appui tenu", "grand saut|chariots", P.trait("M6 56h58", fN, 3) + P.rect(24, 36, 24, 20, 3, fB) + P.trait("M10 50Q36 -4 62 50", fO, 3.2) + P.doigt(12, 14, 1) + P.anneau(12, 14, 12)],
+          ["Salto", "2e appui|en l'air", P.trait("M6 56h58", fN, 3) + P.trait("M12 44q10-34 24-22q10 10-4 16q-12 2-6-12", fO, 3.2) + P.fleche(40, 30, 58, 44, fO) + P.doigt(56, 14, 1)],
+          ["Distance", "plus loin|meilleure note", P.trait("M6 56h58", fN, 3) + P.fleche(10, 40, 44, 40, fG) + P.trait("M52 56V20l10 6-10 6", fN, 2.6) + P.coche(26, 22)]],
+        ast: "Petit ou grand saut : à chaque obstacle le sien.", cla: "Au clavier : Espace, bref ou maintenu." },
+      etageres: { titre: "Les étagères de la réserve", sur: "livraisons", acc: "Le lot urgent attend en haut du rayonnage : montez, livrez, repartez d'en bas.",
+        pas: [["Croix", "à gauche|on se déplace", P.pave(24, 38) + P.doigt(24, 38, 1) + P.fleche(44, 38, 60, 38, fB)],
+          ["Saut", "bouton à droite|vide franchi", P.trait("M6 54h22M42 54h22", fN, 3.4) + P.trait("M16 48Q35 14 54 48", fO, 3.2) + P.rond(54, 18, 9, fY) + P.doigt(54, 18, 1)],
+          ["Monter", "en élévateur|livrer en haut", P.trait("M8 20h54M8 40h54M8 60h54", fN, 3) + P.fleche(22, 58, 22, 24, fG) + P.rect(42, 8, 14, 12, 2, fY) + P.coche(50, 52)],
+          ["Piège", "une bobine|5 points perdus", P.rond(26, 36, 12, fB) + P.rond(26, 36, 4, fN) + P.fleche(40, 22, 48, 30, fN) + P.croix(52, 52)]],
+        ast: "10 points par rayon, 20 par lot livré ; un vide non sauté fait redescendre.", cla: "Au clavier : flèches ou Z Q S D, Espace pour sauter." },
+      pastilles: { titre: "Les pastilles effervescentes", sur: "sas à nettoyer", acc: "Le sas de décartonnage déborde : posez vos pastilles, puis filez !",
+        pas: [["Croix", "à gauche|on avance", P.pave(24, 38) + P.doigt(24, 38, 1) + P.fleche(44, 38, 60, 38, fB)],
+          ["Bouton", "à droite|pastille posée", P.rond(22, 26, 9, fC) + P.trait("M16 26h12", fN) + P.rond(50, 48, 10, fY) + P.doigt(50, 48, 1)],
+          ["Filer", "la mousse part|en croix", P.rect(29, 8, 12, 56, 5, fB) + P.rect(7, 30, 56, 12, 5, fB) + '<rect x="29" y="30" width="12" height="12" fill="' + fB + '"/>' + P.rond(35, 36, 5, fC)],
+          ["Piège", "mousse, germe|points perdus", P.germe(24, 32) + P.rect(40, 22, 20, 12, 5, fB) + P.croix(38, 56)]],
+        ast: "Trois pastilles à la fois : enchaînez-les, chacune rapporte plus.", cla: "Au clavier : flèches ou Z Q S D, Espace pour poser." },
+      twirling: { titre: "La parade des seringues", sur: "en rythme", acc: "La seringue tournoie comme un bâton de majorette : rattrapez-la dans le gant.",
+        pas: [["Guetter", "l'anneau|se referme", P.anneau(35, 36, 24) + P.anneau(35, 36, 15) + P.rond(35, 36, 8, fY)],
+          ["Toucher", "à gauche|ou à droite", P.tel(2, 1)],
+          ["Parfait", "dans le gant|3 points", P.rond(35, 44, 10, fY) + P.seringue(35, 22, -35) + P.eclat(35, 44, 12, fO) + P.texte(56, 20, "3", fN, 16)],
+          ["Piège", "dans le vide|série cassée", P.rond(22, 44, 10, fY) + P.seringue(48, 18, 40) + P.croix(50, 50)]],
+        ast: "Parfait 3, Bien 2, Juste 1 : bonus aux séries sans chute.", cla: "Au clavier : flèches gauche et droite, ou F et J." },
+      tour: { titre: "La tour de garde", sur: "empilage", acc: "Empilez les boîtes de la réserve, haut et droit !",
+        pas: [["Guetter", "la boîte|va et vient", P.trait("M6 10h58", fN, 3) + P.trait("M35 10v8") + P.rect(25, 18, 20, 12, 2, fY) + P.fleche(20, 24, 8, 24, fB) + P.fleche(50, 24, 62, 24, fB) + P.rect(25, 50, 20, 12, 2, fO)],
+          ["Toucher", "à l'aplomb|elle tombe", P.rect(25, 12, 20, 12, 2, fY) + P.fleche(35, 28, 35, 44, fO) + P.rect(25, 50, 20, 12, 2, fO) + P.doigt(56, 58, 1)],
+          ["Aligner", "bien droit|jusqu'à 100", P.rect(24, 16, 20, 12, 2, fY) + P.rect(25, 28, 20, 12, 2, fO) + P.rect(24, 40, 20, 12, 2, fB) + P.rect(25, 52, 20, 12, 2, fY) + P.coche(56, 36)],
+          ["Piège", "tour penchée|elle s'effondre", '<g transform="rotate(14 30 60)">' + P.rect(20, 22, 20, 12, 2, fY) + P.rect(24, 34, 20, 12, 2, fO) + P.rect(18, 46, 20, 12, 2, fB) + "</g>" + P.croix(56, 24)]],
+        ast: "Surveillez le niveau à bulle : il annonce la chute.", cla: "Au clavier : Espace, Entrée ou flèche bas." },
+      seringue: { titre: "Droit au septum", sur: "18 seringues", acc: "Dix-huit seringues, sans aiguille, à lancer sur le septum du flacon que promène l'automate.",
+        pas: [["Glisser", "on vise|le flacon", P.flacon(50, 18, 0, fB) + P.fleche(18, 58, 42, 28, fO, 1) + P.doigt(18, 58, 1)],
+          ["Lâcher", "la seringue|part", P.seringue(34, 36, -50) + P.fleche(44, 24, 56, 10, fO) + P.doigt(16, 60, 0)],
+          ["Centre", "plein centre|100 points", P.cible(35, 34) + P.eclat(35, 34, 18, fO) + P.coche(56, 60)],
+          ["Piège", "le flux d'air|fait dériver", P.trait("M8 18h30M8 30h40M8 42h30", fB, 3.2) + P.fleche(40, 30, 58, 30, fB) + P.seringue(40, 56, -20)]],
+        ast: "Visez à contre-flux : la seringue dérive avec l'air.", cla: "Au clavier : flèches pour viser, Espace pour lancer." },
+      minigolf: { titre: "Le minigolf de la paillasse", sur: "5 trous", acc: "Cinq trous, un comprimé à rentrer en le moins de coups possible.",
+        pas: [["Appuyer", "le doigt|sur l'écran", P.rond(35, 28, 8, fC) + P.trait("M29 28h12") + P.doigt(35, 50, 1)],
+          ["Tirer", "en arrière|en piston", P.rond(35, 14, 7, fC) + P.fleche(35, 26, 35, 52, fO, 1) + P.doigt(35, 58, 1)],
+          ["Lâcher", "peu de coups|bonne note", P.rond(46, 20, 8, fN) + P.trait("M46 20V6l12 5-12 5", fN, 2.6) + P.fleche(16, 56, 38, 30, fO) + P.rond(14, 60, 6, fC)],
+          ["Piège", "aux DASRI|coup en plus", P.bac(26, 42) + P.rond(26, 18, 6, fC) + P.fleche(26, 24, 26, 32, fN) + P.croix(54, 46)]],
+        ast: "Aux DASRI, comprimé perdu : contournez-les.", cla: "Au clavier : flèches pour la direction et la force, Espace pour jouer." },
+      badminton: { titre: "Le badminton des bouchons", sur: "échanges", acc: "Renvoyez le volant à l'automate : frappez quand le cercle se referme sur le tamis.",
+        pas: [["Guetter", "le cercle|se referme", P.anneau(35, 36, 24) + P.anneau(35, 36, 15) + P.rond(35, 36, 8, fY)],
+          ["À gauche", "tiers gauche|amorti", P.tel(3, 0)], ["Au milieu", "tiers du milieu|dégagé", P.tel(3, 1)], ["À droite", "tiers droit|smash", P.tel(3, 2)]],
+        ast: "Smashez quand le volant arrive haut ; un geste dans le vide prive de raquette un instant.", cla: "Au clavier : flèche gauche, haut ou droite (ou 1, 2, 3)." },
+    });
+    const STYLE_FICHE = ".pj-fiche{box-sizing:border-box;width:100%;max-width:560px;margin:0 auto;border:3px solid #26076D;border-radius:18px;overflow:hidden;background:#FFFBF2;color:#26076D;font-family:inherit;text-align:center;-webkit-user-select:none;user-select:none;cursor:pointer;animation:pj-fi-in .25s ease both}"
+      + ".pj-fi-tete{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#26076D;color:#FFFBF2;text-align:left}.pj-fi-tete img{width:44px;height:44px;flex:none;border-radius:50%;background:#FFFBF2}"
+      + ".pj-fi-tete small{display:block;color:#EBD56B;font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase}.pj-fi-tete b{display:block;font-size:1.15rem;line-height:1.15;font-weight:800}"
+      + ".pj-fi-acc{margin:12px 14px 10px;font-size:.92rem;line-height:1.3;font-weight:800;text-wrap:balance}"
+      + ".pj-fi-v{list-style:none;margin:0;padding:0 8px;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:6px;counter-reset:pas}"
+      + ".pj-fi-v li{position:relative;margin:0;padding:0;counter-increment:pas;display:flex;flex-direction:column;align-items:center}"
+      + ".pj-fi-v svg{display:block;width:100%;height:auto;border:2.5px solid #26076D;border-radius:12px;background:#EFE9FB;box-sizing:border-box}"
+      + ".pj-fi-v li::before{content:counter(pas);position:absolute;left:-3px;top:-5px;width:22px;height:22px;border-radius:50%;background:#26076D;color:#EBD56B;font-size:.78rem;font-weight:800;line-height:22px}"
+      + ".pj-fi-v li+li::after{content:'›';position:absolute;left:-7px;top:26%;font-size:1.1rem;font-weight:800;color:rgba(38,7,109,.5)}"
+      + ".pj-fi-v b{margin-top:5px;font-size:.92rem;line-height:1.15;font-weight:800}.pj-fi-v span{font-size:.64rem;line-height:1.25;font-weight:700;color:rgba(38,7,109,.78)}"
+      + ".pj-fi-ast{margin:10px 14px 0;font-size:.8rem;line-height:1.3;font-weight:700;color:rgba(38,7,109,.88)}.pj-fi-cla{display:none;margin:4px 14px 0;font-size:.72rem;line-height:1.3;color:rgba(38,7,109,.7)}"
+      + "@media (hover:hover) and (pointer:fine){.pj-fi-cla{display:block}}"
+      + ".pj-fi-go{display:block;margin:12px auto 14px;padding:9px 22px;border:3px solid #26076D;border-radius:999px;background:#F3E7A8;color:#26076D;font:inherit;font-size:.98rem;font-weight:800;cursor:pointer}"
+      + ".pj-fi-go[disabled]{border-color:transparent;background:rgba(38,7,109,.12);color:rgba(38,7,109,.55)}.pj-fi-go:not([disabled]){animation:pj-fi-bat 0.85s steps(1) infinite}"
+      + "html.eg-plein .pj-fiche{width:calc(100% - 16px);box-shadow:0 0 0 100vmax #FFFBF2}@keyframes pj-fi-in{from{opacity:0;transform:translateY(6px)}}@keyframes pj-fi-bat{50%{background:#EBD56B}}"
+      + "@media (max-height:520px){.pj-fi-acc{margin:6px 14px}.pj-fi-v{padding:0 18%}.pj-fi-go{margin:6px auto 8px}}@media (prefers-reduced-motion:reduce){.pj-fiche,.pj-fi-go:not([disabled]){animation:none}}";
+    const ficheDepart = (el, nom, opt, partir) => {
+      const doc = el.ownerDocument, F = FICHES[nom], tactile = !!(root.matchMedia && root.matchMedia("(hover:none),(pointer:coarse)").matches);
+      if (!doc.getElementById("pj-fiche-style")) { const st = doc.createElement("style"); st.id = "pj-fiche-style"; st.textContent = STYLE_FICHE; doc.head.appendChild(st); }
+      const mk = (t, c, txt) => { const x = doc.createElement(t); if (c) x.className = c; if (txt !== undefined) x.textContent = String(txt).replace(/ ([:;!?])/g, "\u00a0$1"); return x; };
+      const d = mk("div", "pj-fiche"), tete = mk("div", "pj-fi-tete"), img = doc.createElement("img"), tt = mk("div"), v = mk("ol", "pj-fi-v"), go = mk("button", "pj-fi-go", "Chrono en pause…");
+      d.setAttribute("role", "group"); d.setAttribute("aria-label", "Mode d'emploi de " + F.titre + ". " + F.acc + " " + F.pas.map((p, i) => (i + 1) + ". " + p[0] + " : " + p[1].replace("|", ", ")).join(". ") + ".");
+      img.alt = ""; img.src = api._logo; img.onerror = () => img.remove();
+      tt.append(mk("small", "", F.sur + (opt && opt.duree ? " · " + Math.round(opt.duree) + " s" : "")), mk("b", "", (opt && opt.titre) || F.titre)); tete.append(img, tt);
+      v.style.setProperty("--n", F.pas.length);
+      F.pas.forEach(p => { const li = mk("li"); li.innerHTML = '<svg viewBox="0 0 70 72" aria-hidden="true" focusable="false">' + p[2] + "</svg>"; const s = mk("span"); p[1].split("|").forEach((m, i) => { if (i) s.append(doc.createElement("br")); s.append(m); }); li.append(mk("b", "", p[0]), s); v.append(li); });
+      go.type = "button"; go.disabled = true;
+      d.append(tete, mk("p", "pj-fi-acc", F.acc), v, mk("p", "pj-fi-ast", F.ast)); if (F.cla) d.append(mk("p", "pj-fi-cla", F.cla)); d.append(go);
+      el.innerHTML = ""; el.appendChild(d);
+      // En plein écran de la page (enigme.js), la zone du jeu est fixe : la fiche se cale sous la barre, comme le jeu (voir monter), et défile si l'écran est bas.
+      const caler = () => { const av = el.previousElementSibling, barre = av && av.classList && (av.tagName === "BUTTON" || av.classList.contains("eg-jbar")) ? av.offsetHeight + (parseFloat(getComputedStyle(av).marginBottom) || 0) : 0, plein = doc.documentElement.classList.contains("eg-plein"), vv = root.visualViewport;
+        el.style.maxWidth = ""; el.style.top = plein ? barre + "px" : ""; d.style.maxHeight = plein ? Math.max(200, (vv ? vv.height : root.innerHeight) - barre - 16) + "px" : ""; d.style.overflowY = plein ? "auto" : ""; };
+      caler(); root.addEventListener("resize", caler);
+      let fait = false, pret = false;
+      const fermer = lancer => { if (fait) return; fait = true; clearTimeout(t1); clearTimeout(t2); doc.removeEventListener("keydown", touche, true); root.removeEventListener("resize", caler); d.remove(); if (lancer) partir(); };
+      const touche = e => { if (pret && (e.key === " " || e.key === "Enter")) { e.preventDefault(); fermer(true); } };
+      const t1 = setTimeout(() => { pret = true; go.disabled = false; go.textContent = tactile ? "Touchez pour lancer le chrono" : "Espace ou clic pour lancer le chrono"; }, FICHE_MIN);
+      const t2 = setTimeout(() => fermer(true), FICHE_MAX);
+      d.addEventListener("click", () => { if (pret) fermer(true); });
+      doc.addEventListener("keydown", touche, true);
+      return () => fermer(false);
+    };
+    /* ----- Fin de la fiche de départ commune ----- */
     for (const nom of Object.keys(api)) {
       const jeu = api[nom];
       if (nom[0] === "_" || typeof jeu !== "function") continue;
       api[nom] = (el, opt) => {
-        let fermerTableau = null, arrete = false;
+        let fermerTableau = null, fermerFiche = null, stop = null, arrete = false;
         const rendre = garder(el);
-        const stop = jeu(el, Object.assign({}, opt, { onFin: (note, bilan, brut, chiffres) => {
+        const partir = () => { fermerFiche = null; if (arrete) return; stop = jeu(el, Object.assign({}, opt, { onFin: (note, bilan, brut, chiffres) => {
           if (arrete || !opt || !opt.onFin) { rendre(); return; }
           if (!SANS_TABLEAU[nom]) vib("fin"); // le twirling vibre à l'affichage de son propre tableau
           if (SANS_TABLEAU[nom]) { rendre(); return opt.onFin(note, bilan, brut, chiffres); }
           fermerTableau = tableauFinal(el, nom, note, bilan, brut, chiffres, () => { fermerTableau = null; rendre(); if (!arrete) opt.onFin(note, bilan, brut); });
-        } }));
-        return () => { arrete = true; rendre(); if (fermerTableau) fermerTableau(); if (typeof stop === "function") stop(); };
+        } })); };
+        if (FICHES[nom] && opt && opt.fiche) fermerFiche = ficheDepart(el, nom, opt, partir); else partir();
+        return () => { arrete = true; rendre(); if (fermerFiche) fermerFiche(); if (fermerTableau) fermerTableau(); if (typeof stop === "function") stop(); };
       };
     }
     api._tableauFinal = tableauFinal;

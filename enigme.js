@@ -10,6 +10,7 @@
   const h = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const norm = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/’/g, "'").toLowerCase();
   const PRENOM = /^\p{L}+(?:[-']\p{L}+)*$/u;
+  const MANETTE = '<svg viewBox="0 0 24 24" focusable="false"><path d="M7 7h10a5 5 0 0 1 5 5v1.5a3.5 3.5 0 0 1-6.3 2.1L15 15H9l-.7.6A3.5 3.5 0 0 1 2 13.5V12a5 5 0 0 1 5-5z" fill="#FFFBF2" stroke="#26076D" stroke-width="2" stroke-linejoin="round"/><path d="M7.5 9.5v4M5.5 11.5h4" stroke="#26076D" stroke-width="2" stroke-linecap="round"/><circle cx="15.2" cy="12.6" r="1.3" fill="#26076D"/><circle cx="18.2" cy="10.4" r="1.3" fill="#26076D"/></svg>';
   const fr = s => h(s).replace(/ ([?!:;»])/g, "\u00A0$1").replace(/« /g, "«\u00A0");
   const pl = (n, un, des) => n + " " + (n > 1 ? des : un);
   let mem = {};
@@ -25,7 +26,7 @@
   try { const st = document.createElement("style"); st.textContent = '.pg-groupe [data-page="enquete"] small{visibility:hidden}'
     /* Classeur d'enquête en vue séparée (#enquete, classe eg-vue-enq) : hors de cette vue il ne se montre pas sous le calendrier ; dans cette vue, lui seul (et la connexion) */
     + '.eg:not(.eg-vue-enq) #egEnquete,.eg:not(.eg-vue-enq) #egEnqVide,#egEnquete:not([hidden])~#egEnqVide,#egGate:not([hidden])~#egEnqVide{display:none}'
-    + '.eg.eg-vue-enq>.adv-head:not(.eg-enq-head),.eg:not(.eg-vue-enq)>.eg-enq-head,.eg.eg-vue-enq>#egNotice,.eg.eg-vue-enq .eg-sheet,.eg.eg-vue-enq #egPanel,.eg.eg-vue-enq #egRank,.eg.eg-vue-enq #egVers{display:none}'
+    + '.eg.eg-vue-enq>.adv-head:not(.eg-enq-head),.eg:not(.eg-vue-enq)>.eg-enq-head,.eg.eg-vue-enq>#egNotice,.eg.eg-vue-enq .eg-sheet,.eg.eg-vue-enq #egPanel,.eg.eg-vue-enq #egRank,.eg.eg-vue-enq #egVers,.eg.eg-vue-enq #egPied{display:none}'
     /* en-tête de la vue : titre, phrase d'accroche et rubalise (le ruban de chantier de la pièce Enquête du menu, en bandeau) */
     + '.eg-enq-head{margin-bottom:44px}.pg-groupe .eg-enq-head h2 span{display:none}'
     + '.eg-ruba{flex:1 0 100%;display:flex;align-items:center;justify-content:center;height:36px;margin:8px -4px 0;border:2.5px solid #26076D;border-radius:3px;background:repeating-linear-gradient(-55deg,#ECD567 0 12px,#26076D 12px 22px);box-shadow:3px 4px 0 rgba(38,7,109,.35);transform:rotate(-1.2deg);overflow:hidden}'
@@ -230,7 +231,7 @@
 
   const NOTICE = `<details class="eg-panel eg-notice" id="egNotice"><summary>Notice des Pharmacogames : à lire avant la première prise</summary>
 <p class="eg-bd-aide" id="egBdAide">Mode d'emploi en sept cases : faites glisser.</p>
-<div class="eg-bd" role="region" aria-labelledby="egBdAide" tabindex="0"><img src="img/notice-pharmacogames-1.svg" alt="Case 1, Étiquetage. Le flacon montre son avatar en forme de meeple et un badge de brigade : « Nom, pseudo, avatar : flacon bien étiqueté ! Le sort me range dans l'une des cinq brigades. »" width="400" height="300" loading="lazy"><img src="img/notice-pharmacogames-2.svg" alt="Case 2, Le sapin d'abord. Une flèche va du sapin à la porte du jour : « La goutte du sapin avant la porte, et les portes dans l'ordre : on ne saute pas d'étape en ZAC. »" width="400" height="300" loading="lazy"><img src="img/notice-pharmacogames-3.svg" alt="Case 3, Au chrono. Un chronomètre tourne à côté du flacon concentré : « Cinq questions, 30 ou 40 secondes chacune, une seule prise, 4 points pièce. Dose : 4 points à 2 près, 2 points à 10 près. »" width="400" height="300" loading="lazy"><img src="img/notice-pharmacogames-4.svg" alt="Case 4, Jeux d'adresse. Une cible touchée et un podium : « Trois essais, je garde le meilleur. Au rang : 20 points au premier, 2 au dernier. Le 25, double dose : 40 points ! »" width="400" height="300" loading="lazy"><img src="img/notice-pharmacogames-5.svg" alt="Case 5, Quarantaine. Six jours au calendrier et une enveloppe scellée : « Porte ouverte six jours. Les résultats ? En quarantaine jusqu'à la clôture. Patience ! »" width="400" height="300" loading="lazy"><img src="img/notice-pharmacogames-6.svg" alt="Case 6, En brigade. Trois meeples entourent le flacon : « Enquête d'équipe : un avis chacun, la majorité tranche. 40 points pour la brigade, et pour qui a répondu. »" width="400" height="300" loading="lazy"><img src="img/notice-pharmacogames-7.svg" alt="Case 7, Meurtre sous la hotte. Un plan quadrillé avec un pion et une loupe, puis trois jetons 5, +2 et +2 : « Pharmadoku au sapin, cinq séances : trois grilles à 5 + 2 + 2 points, une seule pose : 45 points en tout ! »" width="400" height="300" loading="lazy"></div>
+<div class="eg-bd" role="region" aria-labelledby="egBdAide" tabindex="0"><img src="img/notice-pharmacogames-1.svg" alt="Case 1, Étiquetage. Le flacon montre son avatar en forme de meeple et un badge de brigade : « Nom, pseudo, avatar : flacon bien étiqueté ! Le sort me range dans l'une des cinq brigades. »" width="400" height="300" loading="lazy"><img src="img/notice-pharmacogames-2.svg" alt="Case 2, Le sapin d'abord. Une flèche va du sapin à la porte du jour : « La goutte du sapin avant la porte, et les portes dans l'ordre : on ne saute pas d'étape en ZAC. »" width="400" height="300" loading="lazy"><img src="img/notice-pharmacogames-3.svg" alt="Case 3, Au chrono. Un chronomètre tourne à côté du flacon concentré : « Cinq questions, 30 ou 40 secondes chacune, une seule prise, 4 points pièce. Dose : 4 points à 2 près, 2 points à 10 près. »" width="400" height="300" loading="lazy"><img src="img/notice-pharmacogames-4.svg" alt="Case 4, Jeux d'adresse. Une cible touchée et un podium : « Trois essais, je garde le meilleur. Au rang : 20 points au premier, 2 au dernier. Le 25, double dose : 40 points ! »" width="400" height="300" loading="lazy"><img src="img/notice-pharmacogames-5.svg" alt="Case 5, Quarantaine. Six jours au calendrier et une enveloppe scellée : « Porte ouverte six jours. Les résultats ? En quarantaine jusqu'à la clôture. Patience ! »" width="400" height="300" loading="lazy"><img src="img/notice-pharmacogames-6.svg" alt="Case 6, En brigade. Trois meeples entourent le flacon : « Enquête d'équipe : un avis chacun, la majorité tranche. 40 points pour la brigade, et pour qui a répondu. »" width="400" height="300" loading="lazy"><img src="img/notice-pharmacogames-7.svg" alt="Case 7, Meurtre sous la hotte. Un plan quadrillé avec un pion et une loupe, puis trois jetons 5, +2 et +2 : « Pharmadoku au sapin, six séances : 5 + 2 + 2 points, 12 le 25 décembre, une seule pose : 57 points en tout ! »" width="400" height="300" loading="lazy"></div>
 <p class="eg-fx">Effet indésirable très fréquent : consultation compulsive du classement.</p></details>`;
   const SCEAU = '<svg class="eg-ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5l2.2 2 3-.3.7 2.9 2.6 1.5-1.2 2.7 1.2 2.7-2.6 1.5-.7 2.9-3-.3-2.2 2-2.2-2-3 .3-.7-2.9L1.5 13l1.2-2.7L1.5 7.6l2.6-1.5.7-2.9 3 .3z" fill="currentColor"/><path d="M6.4 10.3l2.4 2.4 4.6-4.9" fill="none" stroke="#26076D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const CADENAS = '<svg class="eg-ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 9V6.5a4 4 0 0 1 8 0V9" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="3.5" y="9" width="13" height="9.5" rx="2.5" fill="currentColor"/></svg>';
@@ -252,6 +253,11 @@
     tour: '<rect x="6.5" y="15.5" width="11" height="6" rx="1" fill="#EC7739"/><rect x="8" y="9.8" width="8.5" height="5.7" rx="1" fill="#ECD567"/><rect x="10" y="4.6" width="5.5" height="5.2" rx="1" fill="#E5B4D9"/><path d="M3.5 21.500h17"/>',
     seringue: '<g transform="rotate(45 12 12)"><path d="M12 .5v4M9.3 .5h5.400M12 18.500v5"/><rect x="8.7" y="5.5" width="6.6" height="13" rx="1.2" fill="#FFFBF2"/><rect x="8.7" y="11.5" width="6.6" height="7" rx="1.2" fill="#EC7739"/><path d="M7 5.500h10"/></g>',
     minigolf: '<ellipse cx="8" cy="19.5" rx="5.5" ry="2" fill="#26076D"/><path d="M8 19V3"/><path d="M8 3.200l9 3.3-9 3.300z" fill="#EC7739"/><circle cx="18.5" cy="17.5" r="2.7" fill="#FFFBF2"/>',
+    halterophilie: '<path d="M5 12h14"/><rect x="2.4" y="6.5" width="3.6" height="11" rx="1.2" fill="#EC7739"/><rect x="18" y="6.5" width="3.6" height="11" rx="1.2" fill="#EC7739"/><rect x="6.8" y="8.6" width="2.6" height="6.8" rx=".9" fill="#ECD567"/><rect x="14.6" y="8.6" width="2.6" height="6.8" rx=".9" fill="#ECD567"/>',
+    handball: '<path d="M3 20V5.5h18V20" fill="#FFFBF2"/><path d="M3 10h18M9 5.5V10M15 5.5V10" stroke-width="1.1"/><circle cx="12" cy="16" r="3.8" fill="#EC7739"/><path d="M9.4 14.6q2.6 1.4 5.2 0" stroke-width="1.1"/>',
+    velo: '<circle cx="5.8" cy="16" r="4" fill="#FFFBF2"/><circle cx="18.2" cy="16" r="4" fill="#FFFBF2"/><path d="M5.8 16l3.6-7.5h6.2l2.6 7.5M9.4 8.5l3.4 7.5H5.8" stroke="#EC7739"/><path d="M8 8.5h3M15.6 8.5l-.8-2.6h2.6"/>',
+    biathlon: '<rect x="2.5" y="4" width="19" height="7.6" rx="2" fill="#FFFBF2"/><circle cx="6" cy="7.8" r="1.5" fill="#26076D" stroke="none"/><circle cx="9.9" cy="7.8" r="1.5" fill="#26076D" stroke="none"/><circle cx="13.8" cy="7.8" r="1.5" fill="#26076D" stroke="none"/><circle cx="17.9" cy="7.8" r="1.5" fill="#ECD567" stroke-width="1.1"/><path d="M3 21.5L21 15M3 15l18 6.5" stroke="#EC7739" stroke-width="2.2"/>',
+    natation: '<circle cx="16.5" cy="7.6" r="2.6" fill="#EC7739"/><path d="M4.5 12.5l5.5-3.4 4 3.2"/><path d="M2 16.5c2.4-2 4.6-2 7 0s4.6 2 7 0 3.6-2 6 0M2 21c2.4-2 4.6-2 7 0s4.6 2 7 0 3.6-2 6 0" stroke="#3F8FC4"/>',
     badminton: '<path d="M9.8 13.200L13.5 2.500l8 8-10.7 3.700z" fill="#FFFBF2"/><path d="M11.5 13.400l4.8-8.200M12.6 14.300l7-4.3" stroke-width="1"/><circle cx="8" cy="16" r="3.8" fill="#EC7739"/>',
     quiz: '<rect x="5.5" y="8" width="13" height="13.5" rx="2.8" fill="#FFFBF2"/><rect x="8.8" y="2.8" width="6.4" height="5.2" rx="1" fill="#26076D"/><path d="M9.7 12.600a2.4 2.4 0 1 1 3.5 2.100c-.9.5-1.2 1-1.2 1.8" stroke-width="2"/><circle cx="12" cy="19" r="1.15" fill="#26076D" stroke="none"/>',
     duo: '<path d="M12 2.200l3 6.2 6.8.800-5 4.7 1.3 6.700L12 17.300l-6.1 3.3 1.3-6.7-5-4.7 6.8-.8z" fill="#ECD567"/>',
@@ -268,7 +274,8 @@
     de: '<rect x="4" y="4" width="16" height="16" rx="3.5" fill="#ECD567"/><circle cx="8.5" cy="8.5" r="1.3" fill="#26076D" stroke="none"/><circle cx="15.5" cy="8.5" r="1.3" fill="#26076D" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="#26076D" stroke="none"/><circle cx="8.5" cy="15.5" r="1.3" fill="#26076D" stroke="none"/><circle cx="15.5" cy="15.5" r="1.3" fill="#26076D" stroke="none"/>',
   };
   const symbole = p => {
-    const k = p.duo || p.type === "duo" ? "duo" : p.type === "jeu" ? (SYMBOLES[p.jeu] ? p.jeu : "de") : (p.sym && SYMBOLES[p.sym] ? p.sym : "quiz");
+    // Porte mixte (cinq questions et un jeu) : le symbole du jeu d'adresse, quelle que soit l'étape (demande du pharmacien, 17 décembre ; champ `symj` du serveur).
+    const k = p.symj && SYMBOLES[p.symj] ? p.symj : p.duo || p.type === "duo" ? "duo" : p.type === "jeu" ? (SYMBOLES[p.jeu] ? p.jeu : "de") : (p.sym && SYMBOLES[p.sym] ? p.sym : "quiz");
     return '<span class="eg-sym"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="#26076D" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">' + SYMBOLES[k] + "</svg></span>";
   };
 
@@ -337,6 +344,11 @@
 .eg-cell.ok.max .eg-door small{background:#ECD567}
 .eg-cell.ko .eg-door{filter:grayscale(.9) opacity(.72)}
 .eg-cell.rl .eg-door small{background:var(--tF)}
+.eg-jx{position:absolute;right:-1%;top:-5%;display:grid;place-items:center;width:2.15em;height:2.15em;box-sizing:border-box;border:2px solid var(--line);border-radius:50%;background:#C9B8F0;font-style:normal;box-shadow:1px 2px 0 rgba(38,7,109,.3)}
+.eg-jx svg{width:1.55em;height:1.55em}.eg-jx.rj{background:#EC7739;animation:egJx 1.6s ease-in-out infinite}
+.eg-jx em{position:absolute;left:-38%;bottom:-34%;min-width:1.5em;height:1.5em;box-sizing:border-box;padding:0 .2em;border:2px solid var(--line);border-radius:999px;background:#ECD567;color:#26076D;font:800 .95em/1.25 var(--display);font-style:normal;text-align:center}
+@keyframes egJx{50%{box-shadow:0 0 0 5px rgba(236,119,57,.35),1px 2px 0 rgba(38,7,109,.3);transform:scale(1.08)}}
+.eg-legend .eg-jx{position:static;width:1.9em;height:1.9em;border-radius:50%;animation:none;box-shadow:none}
 .eg-cell.sel .eg-door{outline:3.5px solid #EC7739;outline-offset:2px;transform:translateY(-2px)}
 .eg-cell:focus-visible{outline:0}
 .eg-cell:focus-visible .eg-door{outline:3.5px solid var(--focus);outline-offset:2px}
@@ -351,6 +363,10 @@
 .eg-ill svg{display:block;width:100%;height:auto;font-family:var(--display)}
 .eg-q{margin:10px 0 0;font-size:1rem;font-weight:800;line-height:1.3}
 .eg-plus{margin:8px 0 0;font-size:.9rem;line-height:1.4}.eg-plus summary{display:inline-block;cursor:pointer;font-weight:800;text-decoration:underline;text-underline-offset:3px;list-style:none}.eg-plus summary::-webkit-details-marker{display:none}.eg-plus summary::before{content:"+ "}.eg-plus[open] summary::before{content:"\\2212  "}.eg-plus p{margin:6px 0 0}.eg-rg{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.eg-rg li{margin:0;font-size:.86rem;line-height:1.35}.eg-rg b{display:inline-block;margin-right:4px;padding:0 7px;border:2px solid var(--line);border-radius:999px;background:var(--or);font-size:.68rem;letter-spacing:.04em;text-transform:uppercase;vertical-align:1px}
+.eg-plus{container-type:inline-size}.eg-sch{gap:8px}.eg-sch li{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;border:1.5px solid var(--line);border-radius:10px;background:#FFFBF2;font-size:.86rem;line-height:1.32}
+.eg-sch svg{flex:0 0 auto;width:46px;height:46px;padding:4px;box-sizing:border-box;border-radius:9px;background:#EFE9FB}.eg-sch span{min-width:0}.eg-sch b{display:block;margin:0 0 2px;padding:0;border:0;border-radius:0;background:none;font-size:.74rem;letter-spacing:.05em;vertical-align:0}
+.eg-sch .rg-p svg{background:#FCE8DC}.eg-sch li:not([class]){padding:8px 10px}
+@container (min-width:440px){.eg-sch{grid-template-columns:1fr 1fr}.eg-sch li:last-child:nth-child(odd){grid-column:1/-1}}
 .eg-sub{margin-top:18px;padding-top:14px;border-top:2.5px dashed var(--line)}
 .eg-sub h4{margin:2px 0 0;font-weight:800;font-size:1.1rem;line-height:1.15}
 .eg-opts{display:grid;gap:9px;margin:12px 0 0}
@@ -424,6 +440,26 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
    suit sa taille ; la question se lit à côté de son illustration. Téléphone et tablette : rien ne change. Sans :has, rien ne change.
    En relecture (bandeau #egBanner affiché), le calendrier reste : toucher une autre porte y arrête l'essai en cours (choisir).
    Le bouton de sortie d'un essai (#egQuit) se centre au-dessus du jeu et reste à l'écran avec lui (hauteur retirée dans monter). */
+/* Question au chrono (demande du pharmacien, 17 décembre : la question ne ressortait pas de l'écran) : illustration réduite, énoncé en
+   carte jaune à pastille « ? », chrono en bandeau collé en haut de l'écran (rouge et battant sous dix secondes), « Sceller ma réponse »
+   en pleine largeur collé en bas, pour que tout reste sous la main sans faire défiler. Sans :has, rien ne change. */
+#egPanel:has(#egTime) .eg-ill{width:min(44%,170px);margin:10px auto 0;scroll-margin-top:10px}
+#egPanel:has(#egTime) .eg-q{display:flex;align-items:center;gap:10px;margin:12px 0 0;padding:12px 14px 12px 10px;background:#FBF1BD;border:3px solid var(--line);border-radius:16px;box-shadow:4px 4px 0 var(--shadow);font-size:1.14rem;line-height:1.25;scroll-margin-top:10px}
+#egPanel:has(#egTime) .eg-q::before{content:"?";flex:0 0 auto;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--line);color:var(--mu);font:800 1.25rem/1 var(--display)}
+#egPanel:has(#egTime) .eg-time{position:sticky;top:8px;z-index:4;margin:14px 0 0;padding:8px 12px;background:var(--surface);border:2.5px solid var(--line);border-radius:14px;box-shadow:3px 3px 0 var(--shadow)}
+#egPanel:has(#egTime) .eg-time b{font-size:1.7rem}
+#egPanel:has(#egTime) .eg-time span{height:16px}
+#egPanel:has(#egTime) .eg-time.fin{background:#FDE7E1;border-color:var(--off)}
+#egPanel:has(#egTime) .eg-time.fin b{animation:egFin .5s ease-in-out infinite alternate}
+@keyframes egFin{to{transform:scale(1.12)}}
+#egPanel:has(#egTime) .eg-opt{min-height:54px;transition:transform .12s}
+#egPanel:has(#egTime) .eg-opt i{width:32px;height:32px;font-size:.95rem}
+#egPanel:has(#egTime) button.eg-opt:active{transform:scale(.98)}
+#egPanel:has(#egTime) .eg-hint{text-align:center}
+#egPanel:has(#egTime) #egSend{position:sticky;bottom:10px;z-index:4;display:block;width:100%;box-sizing:border-box;margin-top:10px;text-align:center}
+#egPanel:has(#egTime) #egSend:not([disabled]){animation:egPret 1.2s ease-in-out infinite}
+@keyframes egPret{50%{box-shadow:0 0 0 6px rgba(236,213,103,.55)}}
+@media(prefers-reduced-motion:reduce){#egPanel:has(#egTime) .eg-time.fin b,#egPanel:has(#egTime) #egSend:not([disabled]){animation:none}#egPanel:has(#egTime) .eg-opt{transition:none}}
 @media(min-width:1000px) and (hover:hover) and (pointer:fine){
 #egBanner[hidden]~.eg-body:has(.eg-ill.jeu,#egTime){grid-template-columns:minmax(0,1fr)}
 #egBanner[hidden]~.eg-body:has(.eg-ill.jeu,#egTime)>.eg-sheet{display:none}
@@ -433,6 +469,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
 #egPanel:has(#egTime) .eg-ill{float:left;width:46%;margin:12px 26px 10px 0}
 #egPanel:has(#egTime)::after{content:"";display:table;clear:both}
 #egPanel:has(#egTime) .eg-q{margin-top:14px;font-size:1.18rem}
+#egPanel:has(#egTime) #egSend{display:inline-block;width:auto}
 #egPanel:has(#egTime) .eg-opts{grid-template-columns:repeat(2,minmax(0,1fr))}
 .eg .pj-fin-logo{width:min(62cqw,52cqh,420px)}
 .eg .pj-fin-note b{font-size:clamp(1.5rem,min(15cqw,13cqh),6.4rem)}
@@ -551,6 +588,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
 .eg-rank.eg-resume .eg-cls{display:none}
 .eg-rank.eg-resume .eg-rbody.duo{grid-template-columns:minmax(0,1fr)}
 .eg-vers{margin:14px 0 0}
+.eg-pied{max-width:58ch;margin:24px 0 0;padding:11px 15px;background:var(--surface);color:var(--on-surface);border:3px solid var(--line);border-radius:14px;box-shadow:5px 5px 0 var(--shadow);font-size:1rem}
 .eg-cl{padding:0;background:#fff;border:2.5px solid var(--line);border-radius:14px;overflow:hidden}
 .eg-cl>summary{display:grid;grid-template-columns:34px minmax(0,1fr) auto 14px;gap:10px;align-items:center;min-height:52px;padding:6px 12px;background:var(--tI);cursor:pointer;list-style:none}
 .eg-cl>summary::-webkit-details-marker{display:none}
@@ -651,7 +689,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
 .eg-son.on{opacity:1;pointer-events:auto}
 .eg-son:focus-visible{outline:3.5px solid var(--focus);outline-offset:3px}
 .eg-ouv:focus-visible video{outline:3.5px solid var(--focus);outline-offset:3px}
-@media(prefers-reduced-motion:reduce){.eg-neige{display:none}.eg-face{transition:none}.eg-brig summary i{transition:none}.eg-lib.neuf,.eg-lib.neuf .eg-gain>span{animation:none}.eg-cell.ou .eg-door,.eg-cell.ou .eg-door.op{animation:none}.eg-door,.eg-door.op b{transition:none}}`;
+@media(prefers-reduced-motion:reduce){.eg-jx.rj{animation:none}.eg-neige{display:none}.eg-face{transition:none}.eg-brig summary i{transition:none}.eg-lib.neuf,.eg-lib.neuf .eg-gain>span{animation:none}.eg-cell.ou .eg-door,.eg-cell.ou .eg-door.op{animation:none}.eg-door,.eg-door.op b{transition:none}}`;
 
   // Icônes des blocs de classement et bascule Joueurs / Brigades (gabarit).
   const TR = 'stroke="#26076D" stroke-width="3"';
@@ -675,8 +713,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
     sec.hidden = true;
     sec.setAttribute("aria-labelledby", "pharmacogames-t");
     sec.innerHTML = '<p class="adv-back"><a class="go" href="#">Retour au catalogue</a></p>'
-      + '<div class="adv-head"><h2 id="pharmacogames-t">Pharmacogames <span>de Noël</span></h2>'
-      + '<p class="adv-intro">25 portes, une par jour du 1<sup>er</sup> au 25 décembre : cinq questions au chrono ou un jeu d\'adresse.<span class="eg-pb"> Vos points comptent aussi pour votre brigade.</span></p></div>'
+      + '<div class="adv-head"><h2 id="pharmacogames-t">Pharmacogames <span>de Noël</span></h2></div>'
       + '<div class="adv-head eg-enq-head"><h2>L\'enquête <span>des brigades</span></h2>'
       + '<p class="adv-intro">Une énigme par jour jusqu\'au 25 décembre, une seule réponse par joueur, définitive.<span class="eg-pb"> La majorité de votre brigade l\'emporte.</span></p>'
       + '<div class="eg-ruba" aria-hidden="true"><b>Enquête en cours · ne pas franchir</b></div></div>'
@@ -695,7 +732,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
       + '<p class="pp-brig" id="egBrig" hidden></p>'
       + '<p class="pg-bascule" id="egGrp" hidden></p>'
       + '<div class="eg-grid" id="egGrid" role="group" aria-label="Calendrier des 25 portes"></div>'
-      + '<p class="eg-legend" aria-hidden="true"><span><i class="k0"></i>Sous scellé</span><span><i class="k1"></i>Ouverte</span><span><i class="k2"></i>Réponse scellée</span><span><i class="k3"></i>Résultat libéré</span></p>'
+      + '<p class="eg-legend" aria-hidden="true"><span><i class="k0"></i>Sous scellé</span><span><i class="k1"></i>Ouverte</span><span><i class="k2"></i>Réponse scellée</span><span><i class="k3"></i>Résultat libéré</span><span class="lj"><i class="eg-jx rj">' + MANETTE + '</i>Jeu d\'adresse : tentatives classées restantes</span><span class="lj"><i class="eg-jx">' + MANETTE + '</i>Jeu d\'adresse : à rejouer hors classement</span></p>'
       + '<p class="eg-score" id="egScore" role="status"></p>'
       + '<p class="eg-tools"><button class="go" type="button" id="egReload">Actualiser</button><button class="linkbtn" type="button" id="egBrigade" hidden>Ma brigade</button><button class="linkbtn" type="button" id="egAvatar" hidden>Retoucher ma fiche</button><button class="linkbtn" type="button" id="egChange">Déconnexion</button></p></div>'
       + '<aside class="eg-panel" id="egPanel" aria-live="polite"></aside>'
@@ -720,7 +757,8 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
       + '<details class="eg-cl" data-k="quiz" hidden><summary>' + ICO.quiz + '<b>Questions</b><span class="eg-cl-t" id="egT-quiz"></span><i aria-hidden="true"></i></summary><div class="eg-cl-c">' + SEG("quiz", "Questions") + '<ol class="eg-lns" id="egL-quiz"></ol><p class="eg-more" hidden><button class="linkbtn" type="button" data-tout="quiz"></button></p></div></details>'
       + '<details class="eg-cl" data-k="jeu" hidden><summary>' + ICO.jeu + '<b>Jeux d\'adresse</b><span class="eg-cl-t" id="egT-jeu"></span><i aria-hidden="true"></i></summary><div class="eg-cl-c">' + SEG("jeu", "Jeux d'adresse") + '<ol class="eg-lns" id="egL-jeu"></ol><p class="eg-more" hidden><button class="linkbtn" type="button" data-tout="jeu"></button></p></div></details>'
       + '<details class="eg-cl" data-k="enq" hidden><summary>' + ICO.enq + '<b>Enquête</b><span class="eg-cl-t" id="egT-enq"></span><i aria-hidden="true"></i></summary><div class="eg-cl-c"><p class="eg-cl-n" id="egN-enq">Par brigade, 40 points au plus, ajoutés aussi au total de chaque membre qui a participé</p><ol class="eg-lns" id="egL-enq"></ol></div></details>'
-      + '</div></div><p class="eg-vers" id="egVers" hidden><a class="go" href="#vote">Voir tout le palmarès</a></p></div>';
+      + '</div></div><p class="eg-vers" id="egVers" hidden><a class="go" href="#vote">Voir tout le palmarès</a></p></div>'
+      + '<p class="eg-pied" id="egPied">25 portes, une par jour du 1<sup>er</sup> au 25 décembre : cinq questions au chrono ou un jeu d\'adresse.<span class="eg-pb"> Vos points comptent aussi pour votre brigade.</span></p>';
     (q("#vote") || q("#avent") || q("header.hero")).insertAdjacentElement("afterend", sec);
 
     const a = document.createElement("a");
@@ -1154,8 +1192,17 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
         else { k = "ou"; lab = "Ouverte"; dit = "ouverte, à faire"; }
       } else if (classable(p) && p.pts === undefined) { k = "ou"; lab = "Jouable"; dit = (p.type === "duo" ? "jeu " + p.cours + " sur " + p.nb : "jeu d'adresse") + " encore jouable jusqu'au " + jour(dt(p.jusqu)); }
       else { const f = p.pts !== undefined; k = f ? "ok" + (p.pts === (p.type === "duo" ? 10 * p.nb : 10) * ((E && E.bareme) || 1) ? " max" : "") : "ko"; lab = f ? "+" + p.pts : "Manquée"; dit = f ? pl(p.pts, "point", "points") : "manquée"; }
+      // Repère des jeux d'adresse (demande du pharmacien, 17 décembre) : une manette sur chaque porte parue qui en porte un, pour les retrouver et y rejouer.
+      // Orange battante avec le nombre de tentatives classées restantes ; violette quand il ne reste que le hors classement.
+      let jx = "";
+      if (!relecture && k !== "av" && (p.type === "jeu" || p.type === "duo" || p.etape || p.mixte)) {
+        const nbR = p.type === "jeu" && !p.duo && p.essais ? Math.max(0, p.essais - tentatives(p)) : 0;
+        const aJouer = p.etat === "ouverte" ? (p.type === "jeu" ? (p.duo ? true : nbR > 0) : Boolean(p.etape)) : classable(p);
+        jx = '<i class="eg-jx' + (aJouer ? " rj" : "") + '" aria-hidden="true">' + MANETTE + (aJouer && nbR ? "<em>" + nbR + "</em>" : "") + "</i>";
+        dit += aJouer ? " ; jeu d'adresse" + (nbR ? ", " + pl(nbR, "tentative classée restante", "tentatives classées restantes") : " encore classé") : " ; jeu d'adresse rejouable hors classement";
+      }
       return '<button class="eg-cell ' + k + (p.n === choix ? " sel" : "") + '" type="button" data-n="' + p.n + '" aria-pressed="' + (p.n === choix) + '" aria-label="' + h("Porte " + p.n + " : " + dit) + '">'
-        + '<span class="eg-door' + (k === "av" ? "" : " op") + '">' + (k === "av" ? "" : symbole(p)) + "<b>" + p.n + "</b><small>" + lab + "</small></span></button>";
+        + '<span class="eg-door' + (k === "av" ? "" : " op") + '">' + (k === "av" ? "" : symbole(p)) + "<b>" + p.n + "</b><small>" + lab + "</small>" + jx + "</span></button>";
     }).join("");
     const clos = E.portes.filter(p => p.etat === "close").length;
     const att = E.portes.filter(p => p.etat === "ouverte" && (p.rep !== undefined || tentatives(p) > 0 || p.type === "quiz" || p.type === "duo" || (p.quiz && p.quiz.i > 1) || (p.duo && p.duo.i > 1))).length;
@@ -1207,7 +1254,17 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
   // Notes des tentatives d'un jeu d'adresse.
   // Règle d'un jeu : l'essentiel en façade, le détail du score à déplier.
   // Règles d'un jeu : une ligne par rubrique (« Clavier », « Points », « Pièges », « Astuce », « Note »), l'étiquette en pastille.
-  const regles = d => { const L = String(d).split("\n"); return L.length < 2 ? "<p>" + fr(d) + "</p>" : '<ul class="eg-rg">' + L.map(l => { const m = l.match(/^(Clavier|Points|Pièges|Astuce|Note) : (.*)$/); return "<li>" + (m ? "<b>" + m[1] + "</b> " + fr(m[2].charAt(0).toUpperCase() + m[2].slice(1)) : fr(l)) + "</li>"; }).join("") + "</ul>"; };
+  // Notice en cartes (demande du pharmacien, 17 décembre, sur le modèle des règles en schémas du Pharmadoku) : un pictogramme, l'étiquette, la phrase.
+  const PICTO_RG = (() => {
+    const N = "#26076D", S = 'stroke="' + N + '" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"', sv = c => '<svg viewBox="0 0 56 56" aria-hidden="true" focusable="false">' + c + "</svg>";
+    return {
+      Clavier: sv('<rect x="5" y="30" width="46" height="16" rx="5" fill="#FFFBF2" ' + S + '/><path d="M18 38h20" ' + S + '/><rect x="20" y="8" width="16" height="16" rx="4" fill="#EBD56B" ' + S + '/><path d="M28 20v-8m-3.5 3.5l3.5-3.5 3.5 3.5" fill="none" ' + S + "/>"),
+      Points: sv('<path d="M28 6l6.2 13.6 14.8 1.7-11 10 3 14.6L28 38.6 15 45.9l3-14.6-11-10 14.8-1.7z" fill="#EBD56B" ' + S + "/>"),
+      "Pièges": sv('<path d="M28 7l22 40H6z" fill="#EC7739" ' + S + '/><path d="M28 22v12" ' + S + '/><circle cx="28" cy="40.5" r="2.2" fill="' + N + '"/>'),
+      Astuce: sv('<path d="M28 6a14 14 0 0 0-8 25.5V37h16v-5.5A14 14 0 0 0 28 6z" fill="#EBD56B" ' + S + '/><path d="M21 43h14M23 49h10" ' + S + "/>"),
+      Note: sv('<path d="M18 30l-6 20 16-8 16 8-6-20" fill="#C9B8F0" ' + S + '/><circle cx="28" cy="22" r="16" fill="#FFFBF2" ' + S + '/><text x="28" y="28" text-anchor="middle" font-size="16" font-weight="800" fill="' + N + '">10</text>') };
+  })();
+  const regles = d => { const L = String(d).split("\n"); return L.length < 2 ? "<p>" + fr(d) + "</p>" : '<ul class="eg-rg eg-sch">' + L.map(l => { const m = l.match(/^(Clavier|Points|Pièges|Astuce|Note) : (.*)$/); return m ? '<li class="rg-' + m[1].charAt(0).toLowerCase() + '">' + PICTO_RG[m[1]] + "<span><b>" + m[1] + "</b>" + fr(m[2].charAt(0).toUpperCase() + m[2].slice(1)) + "</span></li>" : "<li><span>" + fr(l) + "</span></li>"; }).join("") + "</ul>"; };
   // Notice courte (demande du pharmacien, 9 décembre) : le détail reste replié, même avant la première partie.
   const lignes = p => (p.detail ? '<details class="eg-plus"><summary>Les petites lignes de la notice</summary>' + regles(p.detail) + "</details>" : "");
   // Élément déjà joué d'une porte double : note scellée d'un jeu, ou réponses scellées d'une case de questions (porte mixte).
@@ -1245,7 +1302,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
         : nb ? '<span class="s ec">' + (qz ? nb + " sur " + (x.nb || 5) + " répondues" : nb + " sur " + x.essais + (nb > 1 ? " jouées" : " jouée")) + "</span>" : '<span class="s af">À faire</span>';
       return '<div class="eg-epr ' + (qz ? "q" : "j") + (i === ici ? " ici" : "") + (x.fini ? " fait" : "") + '"><span class="i" aria-hidden="true">' + (qz ? ICO_Q : ICO_J) + "</span><b>" + (qz ? "Cinq questions" : fr(x.titre)) + "</b><small>"
         + (qz ? "Au chrono, une seule tentative" : "Jeu d'adresse, " + pl(x.essais, "tentative", "tentatives")) + "</small>" + etat
-        + (i === ici ? '<span class="v">Affichée ci-dessous</span>' : x.fini ? "" : '<button type="button" data-epr="' + i + '">Choisir cette épreuve</button>') + "</div>";
+        + (i === ici ? '<span class="v">Affichée ci-dessous</span>' : x.fini ? (x.jeu && !relecture ? '<button type="button" data-try="' + i + '">Rejouer hors classement</button>' : "") : '<button type="button" data-epr="' + i + '">Choisir cette épreuve</button>') + "</div>";
     }).join("") + "</div></div>";
   };
   async function choisirEpreuve(i) {
@@ -1305,6 +1362,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
       } else if (p.type === "duo") {
         // Finale à deux jeux : tout joué (notes scellées), ou close ou en relecture (chaque jeu, sa règle et son résultat).
         if (p.fini) html += '<div class="eg-ill">' + p.ill + "</div>" + p.jeux.map(sceauEtape).join("")
+          + p.jeux.map((c, i) => (c.jeu ? '<button class="go" type="button" data-try="' + i + '" style="margin-top:8px">Rejouer hors classement : ' + fr(c.titre) + "</button> " : "")).join("")
           + '<p class="eg-d">Vos points seront libérés à la clôture de la porte : rendez-vous le ' + jour(dt(p.ferme, 1)) + "." + (p.jusqu ? " Ceux des jeux pourront encore bouger jusqu'au " + jour(dt(p.jusqu)) + " : les retardataires jouent jusqu'au bout." : "") + "</p>";
         else html += (relecture ? "" : '<p class="eg-pts' + (p.pts ? "" : " zero") + '">' + (p.pts !== undefined ? "Total de la " + (p.n === 25 ? "finale" : "porte") + " : +" + pl(p.pts, "point", "points") + " sur " + 10 * p.nb * ((E && E.bareme) || 1) + (prolo(p) ? ", provisoire" : "") : classable(p) ? "Pas encore jouée : 0 point pour l'instant" : "Porte manquée : 0 point") + "</p>")
           + p.jeux.map((c, i) => c.type === "quiz" ? sousCase(p, c, i) : sousJeu(p, c, i)).join("");
@@ -1337,6 +1395,9 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
     clearInterval(tic);
     const p = E && E.portes[choix - 1];
     if (!p || echeance[p.n] === undefined || !q("#egTime")) return;
+    // Au lancement d'une question, elle monte en haut de l'écran : illustration, énoncé, chrono et propositions d'un seul regard (une fois par question).
+    const vue = p.n + ":" + (p.quiz ? p.quiz.i : 0), haut = q("#egPanel .eg-ill") || q("#egPanel .eg-q");
+    if (haut && battre.vue !== vue) { battre.vue = vue; try { haut.scrollIntoView({ block: "start" }); } catch (e) {} }
     const pas = () => {
       const el = q("#egTime"), reste = (echeance[p.n] - Date.now()) / 1000;
       if (!el) return clearInterval(tic);
@@ -1456,6 +1517,8 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
   // Sur iPad, Safari quitte son plein écran dès qu'un doigt glisse vers le bas, sans que la page puisse l'empêcher (constaté par le
   // pharmacien au tir du biathlon, 12 décembre ; WebKit, bogues 206855 et 264215) : l'iPad garde donc le plein écran de la page
   // (classe eg-plein), comme l'iPhone, sans prendre celui du navigateur.
+  // Fiche de départ des jeux d'adresse (jeux.js) : coupée par ?fiche=non, et sous un navigateur piloté (les bancs d'essai cliquent dans le jeu dès le lancement), sauf ?fiche=essai.
+  const FICHE_DEPART = !/[?&]fiche=non\b/.test(location.search) && (!navigator.webdriver || /[?&]fiche=essai\b/.test(location.search));
   const IPAD = /iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   function fsTot() {
     if (IPAD || fsAvance || fsEl()) return;
@@ -1542,15 +1605,17 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
   async function lancerJeu(reel, i) {
     const P0 = E.portes[choix - 1];
     if (P0 && P0.type === "duo" && i === undefined) i = (P0.cours || 1) - 1; // porte double prolongée : le jeu encore jouable
-    const P = P0, p = P && P.type === "duo" ? P.jeux[i] : P;
-    if (!p || (P.type !== "jeu" && P.type !== "duo") || !p.jeu || enJeu || occupe) return;
+    // Jeu fini d'une porte double encore ouverte (ticket « Rejouer hors classement », 14 décembre) : il se rejoue hors classement.
+    const ep = !reel && i !== undefined && P0 && P0.type !== "duo" && P0.epreuves && P0.epreuves[i] && P0.epreuves[i].fini ? P0.epreuves[i] : null;
+    const P = P0, p = ep || (P && P.type === "duo" ? P.jeux[i] : P);
+    if (!p || (!ep && P.type !== "jeu" && P.type !== "duo") || !p.jeu || enJeu || occupe) return;
     if (reel && !fiche()) return identifier(); // première porte : on s'identifie d'abord, aucune tentative n'est décomptée
     zikEveil();
     occupe = true;
     try { await chargerJeux(); } catch (e) { occupe = false; return dire("#egMsg", "Le jeu ne s'est pas chargé. Vérifiez la connexion et réessayez : aucune tentative n'a été décomptée.", "err"); }
     let jeton = "";
     // Essai libre (décompté par le serveur) : tentatives classées encore à lancer, porte ouverte ou prolongée ; sinon partie hors classement.
-    const libre = !reel && !relecture && (P.etat === "ouverte" || classable(P)) && tentatives(p) < p.essais && (P.type !== "duo" || P.cours === i + 1);
+    const libre = !ep && !reel && !relecture && (P.etat === "ouverte" || classable(P)) && tentatives(p) < p.essais && (P.type !== "duo" || P.cours === i + 1);
     if (reel) {
       let r;
       try { r = await call({ code: mem.code, prenom: mem.prenom, n: P.n, action: "ouvrir" }); } catch (e) { r = { status: 0, j: {} }; }
@@ -1573,7 +1638,12 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
       E = r.j;
     }
     occupe = false;
-    const zone = q(P.type === "duo" ? "#egJeu" + i : "#egJeu");
+    let zone = ep ? null : q(P.type === "duo" ? "#egJeu" + i : "#egJeu");
+    if (!zone) { // jeu sans zone affichée (ticket ou porte double finie) : une zone posée sous les tickets ou sous le bouton
+      const b = q('[data-try="' + i + '"]'), ancre = q(".eg-eprs") || b;
+      if (!ancre) { occupe = false; return; }
+      ancre.insertAdjacentHTML("afterend", '<div class="eg-ill" id="egJeuR"></div>'); zone = q("#egJeuR");
+    }
     (P.type === "duo" ? [q('[data-try="' + i + '"]'), q("#egPlay"), q("#egTry")] : [q("#egPlay"), q("#egTry")]).forEach(b => { if (b) b.hidden = true; });
     const entrainement = libre;
     zone.classList.add("jeu");
@@ -1584,7 +1654,7 @@ html.eg-plein .eg-ill.jeu{position:fixed;left:0;right:0;z-index:2147483000;width
       finQuitter = (entrainement ? "Essai libre arrêté : il reste décompté." : relecture ? "Essai arrêté." : "Partie hors classement arrêtée.") + " Rien n'a été enregistré.";
     }
     dire("#egMsg", "");
-    enJeu = window.PharmacoJeux[p.jeu](zone, { duree: p.duree, onFin: async (note, bilan, brut) => {
+    enJeu = window.PharmacoJeux[p.jeu](zone, { duree: p.duree, fiche: FICHE_DEPART, titre: p.titre, onFin: async (note, bilan, brut) => {
       enJeu = null; plein(false); zikPartie(false);
       if (!reel) return panneau((entrainement ? "Essai libre" : relecture ? "Essai libre" : "Partie hors classement") + " : " + note + " sur 10. " + bilan + " Rien n'a été enregistré.");
       let r = { status: 0, j: {} };

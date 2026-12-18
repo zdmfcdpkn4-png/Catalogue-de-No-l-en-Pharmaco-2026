@@ -50,6 +50,8 @@
 @keyframes plHalo{50%{box-shadow:3px 3px 0 var(--shadow),0 0 0 6px rgba(236,213,103,.35)}}
 @media(prefers-reduced-motion:reduce){.pl-nav .pl-famb.neuf{animation:none}}
 .pl-nav .pl-revoir,.pl-nav .pl-prixb{display:flex;align-items:center;gap:8px;padding:6px 16px 6px 8px;border:2.5px solid var(--line);border-radius:999px;background:#ECD567;color:#26076D;font:800 1rem var(--display);cursor:pointer;box-shadow:3px 3px 0 var(--shadow)}
+@media(max-width:560px){.pl-nav .pl-revoir,.pl-nav .pl-famb{gap:5px;padding:5px 10px 5px 5px;font-size:clamp(.72rem,3.35vw,.95rem);white-space:nowrap}.pl-nav .pl-revoir .vt-med{width:24px}.pl-nav .pl-famb img{width:24px;height:24px}}
+@media(max-width:430px){.pl-nav{gap:8px}.pl-nav a{padding:5px 11px 5px 6px;font-size:.94rem}}
 /* Cérémonie : scène de gala (projecteurs, reflet au sol), podium en volume repris de vote.js, entrées et médailles animées. */
 .pl-cer{position:relative;isolation:isolate;overflow:hidden;margin:18px 0 0;padding:16px 10px 14px;border:3px solid #08001F;border-radius:22px;color:#FFF6DC;background:radial-gradient(55% 45% at 50% -5%,rgba(255,228,150,.42),rgba(255,228,150,0) 72%),radial-gradient(70% 34% at 50% 104%,rgba(246,200,60,.32),rgba(246,200,60,0) 72%),linear-gradient(180deg,#3B169C 0,#1B0758 58%,#0D0232 100%);box-shadow:6px 6px 0 #08001F;transition:opacity .45s}
 .pl-cer.fin{opacity:0}
@@ -167,6 +169,9 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
 .pl-tv .pl-t1{position:absolute;right:-9px;bottom:-2px;display:grid;place-items:center;width:19px;height:19px;margin:0;border:2px solid var(--line);border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFF6C2,#F2C232 60%,#C8900E);color:#26076D;font-size:.62rem}
 .pl-tn{max-width:100%;font-size:.66rem;line-height:1.15;color:var(--muted);text-align:center;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){.pl-tuile{transition:none}}
+/* Téléphone large (401 à 639 px ; demande du pharmacien, 15 décembre) : quatre tuiles côte à côte rognaient la quatrième ;
+   elles gardent une largeur lisible et la rangée coulisse au doigt. Jusqu'à 400 px, la grille de deux sur deux reste. */
+@media(min-width:401px) and (max-width:639px){.pl-stats{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:2px;padding:3px 2px 8px;scrollbar-width:thin}.pl-stats>.pl-tuile{flex:0 0 136px;scroll-snap-align:start}}
 .pl-leg{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0 0;font:600 .68rem var(--mono);text-transform:uppercase;color:var(--muted)}
 .pl-leg span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:50%;background:var(--c);border:1.5px solid var(--line)}
 .pl-list{display:grid;gap:8px;margin:8px 0 0;padding:0;list-style:none}
@@ -531,8 +536,10 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
       const VJ = { liste: L, gen: x => x.pts || 0, q: x => x.pq || 0, j: x => x.pj || 0, e: x => x.pe || 0 };
       // Évolution depuis la veille (demande du pharmacien, 1er décembre) : le serveur rend `av`, le rang d'avant la dernière
       // clôture, le jour où une porte close. Sans `av` nulle part, pas de pastille ; sans `av` pour un seul, il est nouveau.
-      // Seulement sur le classement général (pas quand une tuile reclasse la liste par épreuve).
+      // Quand une tuile reclasse la liste par épreuve (demande du pharmacien, 16 décembre) : rang de minuit dans cette épreuve (`avs` :
+      // questions, jeux d'adresse, enquête), comparé au rang affiché.
       const suiviJ = clos > 0 && L.some(x => x.av !== undefined), suiviB = clos > 0 && T.some(t => t.av !== undefined);
+      const IDX = { q: 0, j: 1, e: 2 }, evoS = (A, x, e, r) => (!clos || !A.some(y => y.avs) ? "" : !x.avs ? evo(0, true) : evo(x.avs[IDX[e]] - r));
       const evoJ = x => (!suiviJ ? "" : x.av === undefined ? evo(0, true) : evo(x.av - x.rang));
       const evoB = t => (!suiviB ? "" : t.av === undefined ? evo(0, true) : evo(t.av - t.rang));
       // Contenu des tiroirs : tout se calcule à partir du classement déjà reçu (rangs par épreuve, écarts, assiduité, parts).
@@ -578,7 +585,7 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
           const t = tiroir ? k + ":" + cle(s.x) : "", id = "plt-" + k + "-" + i, ouv = Boolean(t) && tiroirs.has(t);
           const tg = nom => (!t ? nom : '<button type="button" class="pl-tg" aria-expanded="' + ouv + '" aria-controls="' + id + '">' + nom + "</button>");
           return (saut ? '<li class="pl-gap" aria-hidden="true">…</li>' : "") + '<li class="pl-ln' + (estMoi(s.x) ? " me" : "") + (ouv ? " ouvert" : "") + '"' + (t ? ' data-t="' + h(t) + '" style="--i:' + Math.min(i, 14) + '"' : "") + ">" + insigne(s.r, max > 0)
-            + ligne(s.x, max > 0 ? pts(s.v) : "", barre(e === "gen" ? [["q", V.q(s.x)], ["j", V.j(s.x)], ["e", V.e(s.x)]] : [[e, s.v]], max), tg)
+            + ligne(s.x, max > 0 ? pts(s.v) : "", barre(e === "gen" ? [["q", V.q(s.x)], ["j", V.j(s.x)], ["e", V.e(s.x)]] : [[e, s.v]], max), tg, s.r)
             + (t ? POI + '<div class="pl-tir" id="' + id + '"><div><div class="pl-tir-in">' + tiroir(s.x) + "</div></div></div>" : "") + "</li>";
         }).join("") + "</ol>" + (long ? '<p class="pl-more"><button class="linkbtn" type="button" data-tout aria-expanded="' + tout + '">' + (tout ? "Replier le classement" : "Afficher les " + S.length + " joueurs") + "</button></p>" : "");
       };
@@ -594,7 +601,7 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
         + (attente ? '<p class="pl-d">' + attente + "</p>" : '<p class="vt-hint">Moyenne des portes par membre actif, plus les points de l\'enquête.</p>')
         + podium(classer(T, VB.gen), t => emb(t.b, "pl-emb gd"), nomB, "Podium des brigades", evoB)
         + (clos ? tuiles("b", VB, t => emb(t.b), nomB) + LEGENDE : "")
-        + liste("b", VB, (t, v, bar, tg) => emb(t.b) + "<div><p><b>" + tg(h(nomB(t))) + "</b>" + (vue.b === "gen" ? evoB(t) : "") + (t.b === mienne ? "<em>la vôtre</em>" : "") + "<span>" + v + "</span></p>" + bar + membres(t) + "</div>", false, t => t.b === mienne, t => t.b, clos ? tirB : null)
+        + liste("b", VB, (t, v, bar, tg, r) => emb(t.b) + "<div><p><b>" + tg(h(nomB(t))) + "</b>" + (vue.b === "gen" ? evoB(t) : evoS(T, t, vue.b, r)) + (t.b === mienne ? "<em>la vôtre</em>" : "") + "<span>" + v + "</span></p>" + bar + membres(t) + "</div>", false, t => t.b === mienne, t => t.b, clos ? tirB : null)
         + "</section>";
 
       let fiche = "";
@@ -608,7 +615,7 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
         + (attente ? '<p class="pl-d">' + attente + "</p>" : "")
         + podium(classer(L, VJ.gen), x => av(x, "pl-av gd"), x => x.p, "Podium des joueurs", evoJ) + fiche
         + (clos && L.length ? tuiles("j", VJ, x => av(x), x => x.p) + LEGENDE : "")
-        + (clos ? liste("j", VJ, (x, v, bar, tg) => av(x) + '<div><p><b title="' + h(x.p) + '">' + tg(h(x.p)) + "</b>" + (vue.j === "gen" ? evoJ(x) : "") + (x === me ? "<em>vous</em>" : "") + "<span>" + v + "</span></p>" + bar + "</div>" + (T.length && x.b !== undefined ? emb(x.b, "pl-emb pt") : ""), true, x => x === me, x => norm(x.p), tirJ) : L.length ? depart() : "")
+        + (clos ? liste("j", VJ, (x, v, bar, tg, r) => av(x) + '<div><p><b title="' + h(x.p) + '">' + tg(h(x.p)) + "</b>" + (vue.j === "gen" ? evoJ(x) : evoS(L, x, vue.j, r)) + (x === me ? "<em>vous</em>" : "") + "<span>" + v + "</span></p>" + bar + "</div>" + (T.length && x.b !== undefined ? emb(x.b, "pl-emb pt") : ""), true, x => x === me, x => norm(x.p), tirJ) : L.length ? depart() : "")
         + "</section>";
 
       cont.innerHTML = '<nav class="pl-nav" aria-label="Sections du palmarès">' + (brigs ? '<a href="#plB" data-vers="plB">' + med(1) + "Brigades</a>" : "") + '<a href="#plJ" data-vers="plJ">' + med(brigs ? 2 : 1) + 'Joueurs</a><a href="#plG" data-vers="plG">' + med(brigs ? 3 : 2) + "Jeux</a>" + (clos && phases().length && !cer ? '<button type="button" class="pl-revoir" data-cer="revoir">' + med(1) + "Revoir la cérémonie</button>" : "")

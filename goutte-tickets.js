@@ -41,6 +41,7 @@
 .gt-rep{pointer-events:none}
 .gt-rep circle{fill:#26076D;stroke:#fff;stroke-width:2.5}
 .gt-rep path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.gt-rep.bt path{stroke-width:2.2}.gt-rep.bt circle.n{fill:#fff;stroke:none}
 .gt-rep.af circle{fill:#D8341C}.gt-rep.ok circle{fill:#1F8A5B}
 .gt-rep.af .h{fill:none;stroke:#D8341C;stroke-width:3;transform-box:fill-box;transform-origin:center;animation:gtRep 1.6s ease-out infinite}
 @keyframes gtRep{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.9);opacity:0}}
@@ -59,17 +60,17 @@
   };
   const h = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const API = "/api/enigme";
-  let casse = null, casseT = 0, casseQui = "", signe = "", attente = 0, jourS = 0;
+  let casse = null, blind = null, casseT = 0, casseQui = "", signe = "", attente = 0, jourS = 0;
 
   // Jour de la goutte affichée, lu dans son titre (« Dose du 11 décembre »).
   const jourDe = p => { const t = p.querySelector(".ap-h"), m = t && t.textContent.match(/Dose du (\d+)/); return m ? Number(m[1]) : 0; };
   // Casse-tête restant à faire : champ « casse » de l'état (jours), relu au plus toutes les 20 s.
   async function lireCasse() {
     const A = window.PharmacoAcces, code = A && A.code && A.code(), id = code && A.identite && A.identite();
-    if (!id || !id.pseudo) { if (casse) { casse = null; reperer(); } return; }
+    if (!id || !id.pseudo) { if (casse || blind) { casse = blind = null; reperer(); } return; }
     if (casseQui === id.pseudo && Date.now() - casseT < 20000) return;
     casseQui = id.pseudo; casseT = Date.now();
-    try { const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, prenom: id.pseudo }), cache: "no-store" }); const j = r.ok ? await r.json() : null; casse = j && Array.isArray(j.casse) ? j.casse.map(Number) : null; jourS = j ? Number(j.jour) || 0 : 0; } catch (e) { casse = null; }
+    try { const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, prenom: id.pseudo }), cache: "no-store" }); const j = r.ok ? await r.json() : null; casse = j && Array.isArray(j.casse) ? j.casse.map(Number) : null; blind = j && Array.isArray(j.blind) ? j.blind.map(Number) : null; jourS = j ? Number(j.jour) || 0 : 0; } catch (e) { casse = blind = null; }
     poser(); reperer();
   }
   // Boosters déjà ouverts : la page remet son bouton « Ouvrir le booster » à chaque réouverture de la goutte, le ticket retient
@@ -87,7 +88,7 @@
     const L = [{ k: "s", t: "La surprise du jour", d: quoi || "Dose du jour", e: ["ok", "Ouverte"], fait: true }];
     if (bo) { let ferme = Boolean(bo.querySelector("[data-bo]")); if (!ferme) boNoter(d); else if (boVus().includes(d)) ferme = false; L.push({ k: "b", t: "Booster de l'enquête", d: "Les cartes du jour", e: ferme ? ["af", "À ouvrir"] : ["ok", "Ouvert"], fait: !ferme }); }
     if (ct) { const reste = casse ? casse.includes(d) : null; L.push({ k: "c", t: "Meurtre sous la hotte", d: "Pharmadoku, trois grilles", e: reste === null ? null : reste ? ["af", "À résoudre"] : ["ok", "Série finie"], fait: reste === false }); }
-    if (bt) L.push({ k: "x", t: "Blind test au xylophone", d: "Dix airs à reconnaître", e: null, fait: false });
+    if (bt) { const reste = blind ? blind.includes(d) : null; L.push({ k: "x", t: "Blind test au xylophone", d: (d === 25 ? "Vingt" : "Dix") + " airs à reconnaître", e: reste === null ? null : reste ? ["af", "À jouer"] : ["ok", "Série finie"], fait: reste === false }); }
     if (L.length < 2) { if (vieux) vieux.remove(); signe = ""; return; }
     const s = d + "|" + L.map(x => x.k + (x.e ? x.e[1] : "") + x.d).join("|");
     if (vieux && s === signe && tete.nextElementSibling === vieux) return;
@@ -98,34 +99,46 @@
         + (x.e ? '<span class="s ' + x.e[0] + '">' + x.e[1] + "</span>" : "") + '<span class="v">Y aller</span></button>').join("") + "</div>";
     if (vieux) { vieux.innerHTML = html; if (tete.nextElementSibling !== vieux) tete.after(vieux); }
     else { const g = document.createElement("div"); g.className = "gt"; g.setAttribute("role", "group"); g.setAttribute("aria-label", "Contenu de la goutte"); g.innerHTML = html; tete.after(g); }
-    if (ct) lireCasse();
+    if (ct || bt) lireCasse();
   }
   // Repères des casse-tête sur le sapin (demande du pharmacien, 13 décembre) : une pastille sur chaque goutte déjà arrivée qui
   // porte un casse-tête (jours de SEANCES dans casse-tete-sapin.js, à garder accordés) : rouge battante « à résoudre » (jour
   // dans le champ « casse » de l'état), verte cochée « fini », violette à loupe sans état (pas de joueur, serveur muet, dépôts
   // clos après le 30). Légende sous le sapin. Les pastilles sont reposées à chaque réécriture du sapin.
-  const CT = [1, 6, 11, 15, 20], FIN_CT = 30;
+  const CT = [1, 6, 11, 15, 20, 25], FIN_CT = n => n === 25 ? 35 : 30; // le 25 reste ouvert jusqu'au 4 janvier (jour 35)
   const LOUPE = '<path d="M-1.500 -1.500m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0M1.600 1.600L5.500 5.500"/>', COCHE = '<path d="M-5 0.500L-1.500 4L5 -3.500"/>';
-  const pastille = (e, x, y) => '<g class="gt-rep ' + e + '" data-e="' + e + '" transform="translate(' + x + " " + y + ') scale(1.25)">' + (e === "af" ? '<circle class="h" r="11"/>' : "") + '<circle r="11"/>' + (e === "ok" ? COCHE : LOUPE) + "</g>";
-  const LIB = { af: "Pharmadoku à résoudre", ok: "Pharmadoku fini", "": "Goutte avec Pharmadoku" };
+  // Blind test (demande du pharmacien, 17 décembre) : même repère sur les gouttes arrivées qui en portent un (jours de SEANCES dans
+  // blind-test-sapin.js, à garder accordés ; les quatre séances restent ouvertes jusqu'au 4 janvier, jour 35), toujours à la note de
+  // musique : rouge battante « à jouer » (jour dans le champ « blind » de l'état), verte « fini », violette sans état. La pastille du
+  // blind test se pose en haut à droite de la goutte, comme celle du Pharmadoku ; la goutte du 25 porte les deux : le blind test passe à gauche.
+  const BT = [21, 23, 24, 25], FIN_BT = 35;
+  const NOTE = '<path d="M-2.500 5.200V-5.200L4.800 -6.800V3.600"/><circle class="n" cx="-4.300" cy="5.200" r="2.300"/><circle class="n" cx="3" cy="3.600" r="2.300"/>';
+  const pastille = (e, x, y, bt) => '<g class="gt-rep ' + e + (bt ? " bt" : "") + '" data-e="' + e + '" transform="translate(' + x + " " + y + ') scale(1.25)">' + (e === "af" ? '<circle class="h" r="11"/>' : "") + '<circle r="11"/>' + (bt ? NOTE : e === "ok" ? COCHE : LOUPE) + "</g>";
+  const LIB = { af: "Pharmadoku à résoudre", ok: "Pharmadoku fini", "": "Goutte avec Pharmadoku" }, LIB_BT = { af: "Blind test à jouer", ok: "Blind test fini", "": "Goutte avec blind test" };
   function reperer() {
     const t = document.getElementById("avTree");
     if (!t || !t.offsetParent) return; // sapin masqué : rien à poser, aucune lecture du serveur
-    const etats = new Set();
-    CT.forEach(n => {
+    const etats = new Set(), etatsB = new Set();
+    [...new Set(CT.concat(BT))].forEach(n => {
       const g = t.querySelector('.dp[data-d="' + n + '"]'), lift = g && g.querySelector(".lift"), r = lift && lift.querySelector("rect");
-      if (!r || g.classList.contains("lock")) return;
-      const e = casse && jourS && jourS <= FIN_CT ? (casse.includes(n) ? "af" : "ok") : "";
-      etats.add(e);
-      const vieux = lift.querySelector(".gt-rep");
-      if (vieux && vieux.dataset.e === e) return;
-      if (vieux) vieux.remove();
-      lift.insertAdjacentHTML("beforeend", pastille(e, Number(r.getAttribute("x")) + 46, Number(r.getAttribute("y")) + 16));
-      const a = (g.getAttribute("aria-label") || "").replace(/ · (?:pharmadoku|goutte avec pharmadoku).*$/i, ""); g.setAttribute("aria-label", a + " · " + LIB[e].toLowerCase());
+      if (!r || g.classList.contains("lock") || (typeof avNow === "function" && avNow() < n)) return; // la goutte du 25 ne porte pas la classe « lock » : la date du sapin tranche
+      const dits = [];
+      [[CT, casse, FIN_CT(n), etats, LIB, false, 46], [BT, blind, FIN_BT, etatsB, LIB_BT, true, CT.includes(n) ? 2 : 46]].forEach(([jours, reste, fin, vus, lib, bt, dx]) => {
+        if (!jours.includes(n)) return;
+        const e = reste && jourS && jourS <= fin ? (reste.includes(n) ? "af" : "ok") : "";
+        vus.add(e); dits.push(lib[e].toLowerCase());
+        const vieux = lift.querySelector(bt ? ".gt-rep.bt" : ".gt-rep:not(.bt)");
+        if (vieux && vieux.dataset.e === e) return;
+        if (vieux) vieux.remove();
+        lift.insertAdjacentHTML("beforeend", pastille(e, Number(r.getAttribute("x")) + dx, Number(r.getAttribute("y")) + 16, bt));
+      });
+      const a = (g.getAttribute("aria-label") || "").replace(/ · (?:pharmadoku|goutte avec pharmadoku|blind test|goutte avec blind test).*$/i, ""), neuf = a + " · " + dits.join(" · ");
+      if (g.getAttribute("aria-label") !== neuf) g.setAttribute("aria-label", neuf);
     });
     let leg = t.parentNode.querySelector(":scope > .gt-leg");
-    if (!etats.size) { if (leg) leg.remove(); return; }
-    const html = ["af", "ok", ""].filter(e => etats.has(e)).map(e => '<span><svg width="22" height="22" viewBox="-13 -13 26 26" aria-hidden="true">' + pastille(e, 0, 0).replace(' scale(1.25)', "").replace('<circle class="h" r="11"/>', "") + "</svg>" + LIB[e] + "</span>").join("");
+    if (!etats.size && !etatsB.size) { if (leg) leg.remove(); return; }
+    const ligne = (vus, lib, bt) => ["af", "ok", ""].filter(e => vus.has(e)).map(e => '<span><svg width="22" height="22" viewBox="-13 -13 26 26" aria-hidden="true">' + pastille(e, 0, 0, bt).replace(' scale(1.25)', "").replace('<circle class="h" r="11"/>', "") + "</svg>" + lib[e] + "</span>").join("");
+    const html = ligne(etats, LIB, false) + ligne(etatsB, LIB_BT, true);
     if (!leg) { leg = document.createElement("p"); leg.className = "gt-leg"; t.after(leg); }
     if (leg.innerHTML !== html) leg.innerHTML = html;
     lireCasse();

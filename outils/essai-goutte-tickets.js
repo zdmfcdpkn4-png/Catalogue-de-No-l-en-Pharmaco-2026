@@ -90,8 +90,28 @@ const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { co
   ok(await v.page.evaluate(() => document.querySelectorAll('#avTree .gt-rep').length === 3 && document.querySelectorAll('.gt-leg').length === 1), 'sapin redessiné : pastilles reposées, une seule légende');
   await v.ctx.close();
   v = await ouvrir(24, TEL); o = await lire(v.page);
-  ok(o.la && o.t.length === 3 && o.t[2] === 'x:', 'le 24 : surprise, booster et blind test (' + o.t.join(' ') + ')');
+  ok(o.la && o.t.length === 3 && o.t[2] === 'x:À jouer', 'le 24 : surprise, booster et blind test « À jouer » (' + o.t.join(' ') + ')');
   ok(!v.errs.length && o.large, 'le 24 : ni erreur ni débordement ' + v.errs.join(' ; '));
+  // Repères du blind test sur le sapin (demande du pharmacien, 17 décembre) : gouttes 21, 24 et 25, une fois arrivées.
+  const bt = page => page.evaluate(() => ({ e: [21, 24, 25].map(n => { const r = document.querySelector('#avTree .dp[data-d="' + n + '"] .gt-rep.bt'); return r ? r.dataset.e || 'v' : '-'; }).join(' '), leg: document.querySelector('.gt-leg') ? document.querySelector('.gt-leg').textContent : '',
+    a21: document.querySelector('#avTree .dp[data-d="21"]').getAttribute('aria-label'), deux: document.querySelectorAll('#avTree .dp[data-d="25"] .gt-rep').length, cote: (() => { const L = [...document.querySelectorAll('#avTree .dp[data-d="25"] .gt-rep')].map(x => [x.classList.contains('bt'), x.getBoundingClientRect().left]); const b = L.find(x => x[0]), c = L.find(x => !x[0]); return b && c ? b[1] < c[1] : null; })() }));
+  let b = await bt(v.page);
+  ok(b.e === 'af af -' && /Blind test à jouer/.test(b.leg) && !/Blind test fini/.test(b.leg), 'le 24, sapin : note rouge « à jouer » sur les gouttes 21 et 24, rien sur le 25 pas encore arrivé ; légende', b);
+  ok(/blind test à jouer/.test(b.a21), 'le 24 : le libellé de la goutte 21 annonce le blind test à jouer', b.a21);
+  await v.page.evaluate(() => document.querySelector('#avTree').parentNode.scrollIntoView()); await v.page.screenshot({ path: path.join(outDir, 'sapin-blind-24.png') });
+  await v.ctx.close();
+  // La séance du 21 jouée en entier : sa goutte passe au vert, celle du 24 reste rouge.
+  await post({ code: C, prenom: 'Camille', action: 'sapin', jours: [21] });
+  for (let i = 0; i < 10; i++) { await post({ code: C, prenom: 'Camille', action: 'blind', seance: 3, lancer: true }); simule += 4000; await post({ code: C, prenom: 'Camille', action: 'blind', seance: 3, rep: 0 }); }
+  const et = await post({ code: C, prenom: 'Camille' });
+  ok(JSON.stringify(et.j.blind) === '[23,24]', 'serveur : le champ « blind » ne garde que les séances pas finies (le 23, ajouté le 17 décembre, et le 24)', et.j.blind);
+  v = await ouvrir(24, TEL); b = await bt(v.page);
+  ok(b.e === 'ok af -' && /Blind test à jouer/.test(b.leg) && /Blind test fini/.test(b.leg) && /blind test fini/.test(b.a21), 'séance du 21 finie : note verte sur sa goutte, les deux lignes dans la légende', b);
+  await v.ctx.close();
+  v = await ouvrir(25, TEL); b = await bt(v.page); o = await lire(v.page);
+  ok(b.e === 'ok af af' && b.deux === 2 && b.cote === true, 'le 25 : la goutte porte les deux repères, blind test à gauche, Pharmadoku à droite', b);
+  ok(!v.errs.length && o.large, 'le 25 : ni erreur ni débordement ' + v.errs.join(' ; '));
+  await v.page.evaluate(() => document.querySelector('#avTree').parentNode.scrollIntoView()); await v.page.screenshot({ path: path.join(outDir, 'sapin-blind-25.png') });
   await v.ctx.close();
   v = await ouvrir(2, TEL); o = await lire(v.page);
   ok(!o.la, 'le 2 : un seul élément, pas de tickets');

@@ -88,6 +88,7 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
 .rp-plus:focus-visible{outline:3px solid #EC7739;outline-offset:3px}
 .rp-info{margin:6px 0 2px;padding:6px 10px 7px;border:1.5px dashed #26076D;border-radius:9px;background:#E9F6EC;color:#12331C;font-size:.78rem;line-height:1.35;transform:rotate(.5deg)}
 .rp-info b{display:block;font:800 .84rem/1.2 var(--display,inherit);color:#26076D}
+.rp-il{display:inline-block;margin-top:4px;padding:3px 10px;border:2px solid #26076D;border-radius:999px;background:#ECD567;color:#26076D;font-weight:800;text-decoration:none;box-shadow:0 2px 0 #26076D}
 
 @keyframes rpAuraP{0%,100%{box-shadow:0 0 5px 1px rgba(255,196,0,.5)}50%{box-shadow:0 0 0 3px rgba(255,196,0,.4),0 0 14px 4px rgba(255,170,0,.85)}}
 @keyframes rpDeroule{0%{grid-template-rows:0fr}100%{grid-template-rows:1fr}}
@@ -137,8 +138,12 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
   const NEUF = 8; let neuf = false;
   // Avis datés (jour du serveur) : chacun sort le rouleau pour tout joueur identifié, même sans rien d'autre à rappeler.
   const INFO = [
-    { de: 13, a: 16, t: "Pharmadoku du sapin", x: "Une grille fausse ne bloque plus les suivantes.", acc: "les Pharmadoku du sapin sont rouverts !", b: ["Série rouverte !", "Au sapin !", "Même après une erreur !"], tp: "Avis de<br>modification" }
-  ]; let info = null;
+    { de: 13, a: 16, t: "Pharmadoku du sapin", x: "Une grille fausse ne bloque plus les suivantes.", acc: "les Pharmadoku du sapin sont rouverts !", b: ["Série rouverte !", "Au sapin !", "Même après une erreur !"], tp: "Avis de<br>modification" },
+    // Demande du pharmacien, 15 décembre : précision sur l'énigme 11 de l'enquête, aussi en rouge sous son énoncé (champ `precision` de la banque).
+    { de: 15, a: 16, t: "Enquête, énigme 11 « De D à A »", x: "Précision pour les puristes : sans recours au système clos.", acc: "une précision sur l'énigme 11 de l'enquête !", b: ["Pour les puristes !", "Système clos ? Non !", "Relisez l'énigme 11 !"], tp: "Avis de<br>précision" },
+    // Demande du pharmacien, 16 décembre : rappel du vote de la Hype le 17, avec un lien vers le palmarès (`lien`).
+    { de: 17, a: 17, t: "Vote de la Hype : prescription du jour", x: "Une médaille par catégorie pour le jeu qui vous tente le plus. Pas d'AMM requise : nul besoin de l'avoir déjà testé, on a le droit d'avoir le coup de cœur à la boîte. Bulletin corrigeable jusqu'au 4 janvier.", lien: ["#vote", "Voter au palmarès"], acc: "votre bulletin de la Hype vous attend !", b: ["Pas d'AMM requise !", "Votez au coup de cœur !", "La boîte vous tente ?", "Aux urnes !"], tp: "Rappel<br>de vote" }
+  ]; let info = null, infos = []; // plusieurs avis le même jour : tous affichés, le plus récent mène l'accroche
   let suite = false; // les portes suivantes sont dépliées
   let hypeMem = { qui: "", t: 0, manque: false };
   async function votesManquants(j, code, pseudo) {
@@ -165,7 +170,7 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
     if (ancre.nextElementSibling !== bloc) ancre.after(bloc);
     const oublis = L.filter(x => x.vieux), n = L.length, id = P && Array.isArray(P.a) ? { avatar: P.a, brigade: P.b } : null;
     const io = info && !n && !V && !C.length, ca = !n && !V && C.length > 0; // ca : rien d'autre à rappeler que des casse-tête // rien d'autre à rappeler que l'avis
-    const sig = pseudo + "|" + JSON.stringify(L) + "|" + (id ? id.avatar.join(",") : "") + "|" + JSON.stringify(V || 0) + "|" + C.join(",") + (info ? "|info" + info.de : "");
+    const sig = pseudo + "|" + JSON.stringify(L) + "|" + (id ? id.avatar.join(",") : "") + "|" + JSON.stringify(V || 0) + "|" + C.join(",") + (infos.length ? "|info" + infos.map(x => x.de + "-" + x.a).join(",") : "");
     if (sig !== signe || !bloc.firstChild) {
       signe = sig;
       // Accroche tirée au sort parmi celles qui collent à la situation du joueur, la même toute la journée.
@@ -181,7 +186,7 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
           + (x.vieux ? "<em>oubliée" + (x.ferme ? ", ferme le " + h(x.ferme) + " au soir" : "") + "</em>" : "") + "</li>";
       bloc.innerHTML = '<div class="rp-toile"><div class="rp-rod" aria-hidden="true"></div><div class="rp-pap"><div class="rp-clip"><div class="rp-in">'
         + '<div class="rp-tete"><span class="rp-tamp" aria-hidden="true">' + (io ? info.tp : !n && V ? "Rappel<br>de vote" : "Rappel<br>de prise") + '</span><p class="rp-t">' + h(T[de % T.length]) + "</p></div>"
-        + (info ? '<p class="rp-info"><b>' + h(info.t) + "</b> " + h(info.x) + "</p>" : "")
+        + infos.map(x => '<p class="rp-info"><b>' + h(x.t) + "</b> " + h(x.x) + (x.lien ? ' <a class="rp-il" href="' + h(x.lien[0]) + '">' + h(x.lien[1]) + "</a>" : "") + "</p>").join("")
         + '<div class="rp-det"><div class="rp-dc" id="rpDet">'
         + (io ? '<p class="rp-s">Rien d\'autre à signaler : toutes vos portes sont lancées. Observance exemplaire.</p>' : "")
         + '<p class="rp-br" hidden></p>'
@@ -240,7 +245,7 @@ background:repeating-linear-gradient(0deg,rgba(120,90,30,.045) 0 1px,rgba(255,25
     const gouttes = new Set(Array.isArray(j.sapin) ? j.sapin.map(Number) : []), ouvertes = j.portes.filter(p => p.etat === "ouverte");
     const auj = ouvertes.reduce((m, p) => Math.max(m, p.n), 0);
     const L = ouvertes.filter(jamais).sort((a, b) => a.n - b.n).map(p => ({ n: p.n, goutte: !gouttes.has(p.n), vieux: p.n < auj, ferme: date(p.ferme) }));
-    neuf = j.jour === NEUF; info = INFO.find(x => j.jour >= x.de && j.jour <= x.a) || null;
+    neuf = j.jour === NEUF; infos = INFO.filter(x => j.jour >= x.de && j.jour <= x.a); info = infos[infos.length - 1] || null;
     const V = await votesManquants(j, code, id.pseudo);
     if (moi !== tour) return;
     const C = (Array.isArray(j.casse) ? j.casse : []).map(Number).filter(c => c > 0);
