@@ -29,7 +29,7 @@ const EV = {
   'Bécher': {}
 };
 const ENQ = [3, 0, 3];
-let clos = 3, ancien = false, groupe = false; const demandes = [];
+let clos = 3, ancien = false, groupe = false, bilan = null; const demandes = [];
 function enigme(b) {
   demandes.push(b);
   const detail = b.detail === true && !ancien;
@@ -51,7 +51,7 @@ function enigme(b) {
   }).sort((a, c) => c.tot - a.tot);
   T.forEach((t, i) => { t.rang = i + 1; });
   const moi = L.find(o => o.p === b.prenom);
-  return { jour: 9, portes: Array.from({ length: 25 }, (_, i) => ({ n: i + 1, etat: i < clos ? 'close' : i < 9 ? 'ouverte' : 'avenir' })), classement: L, brigades: T, epreuves: detail ? EP : undefined, groupe: groupe || undefined, prenom: moi ? moi.p : undefined, profil: moi ? (groupe ? { a: moi.a } : { a: moi.a, b: moi.b }) : undefined };
+  return { jour: 9, portes: Array.from({ length: 25 }, (_, i) => ({ n: i + 1, etat: i < clos ? 'close' : i < 9 ? 'ouverte' : 'avenir' })), classement: L, brigades: T, epreuves: detail ? EP : undefined, bilan: bilan || undefined, groupe: groupe || undefined, prenom: moi ? moi.p : undefined, profil: moi ? (groupe ? { a: moi.a } : { a: moi.a, b: moi.b }) : undefined };
 }
 const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.split('?')[0]); let d = '';
   if (u === '/api/votes' || (u === '/api/enigme' && q.method === 'POST')) { q.on('data', c => d += c); q.on('end', () => { const b = d ? JSON.parse(d) : undefined; const res = { setHeader() {}, status(c) { this.c = c; return this; }, json(j) { s.writeHead(this.c, { 'content-type': 'application/json' }); s.end(JSON.stringify(j)); } };
@@ -183,6 +183,40 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
     const lis = await p.evaluate(() => [...document.querySelectorAll('.pf-ln .pf-nom b')].every(b => b.getBoundingClientRect().width > 30));
     t(lis, nom + ' : noms lisibles');
     await ctx.close();
+  }
+  // Onglet « Profils » (test de la goutte du 18, demande du pharmacien du 18 décembre) : absent sans `bilan` (contrôlé plus haut :
+  // six familles seulement) ; pastille « nouveau » revenue ; ouvert d'office la première fois ; totaux, parts qui font 100 %,
+  // ruban du joueur, composition des brigades servies ; joueur sans profil ; groupe restreint ; aucun bilan ; mouvement réduit.
+  for (const [nom, vp, calme] of [['profils-ordi', { width: 1280, height: 900 }, true], ['profils-tel', { width: 390, height: 844 }, false], ['profils-etroit', { width: 360, height: 740 }, true]]) {
+    const ctx = await b.newContext({ viewport: vp, deviceScaleFactor: 1, reducedMotion: calme ? 'reduce' : 'no-preference' }); await sansCer(ctx);
+    const p = await ctx.newPage(); p.on('pageerror', e => err.push(nom + ' ' + e.message));
+    bilan = { n: [11, 11, 8], moi: 1, brigades: [{ b: 0, n: [2, 1, 0] }, { b: 2, n: [1, 1, 2] }] }; groupe = false; ancien = false;
+    await p.goto(base + '/?ouverture=non&rappel=non'); await p.evaluate(() => { localStorage.setItem('pharmacotechnie-enigme-2026', JSON.stringify({ code: 'equipe', prenom: 'Pipette' })); localStorage.setItem('pm-familles-vu', '1'); localStorage.removeItem('pm-profils-vu'); });
+    await p.goto(base + '/?ouverture=non&rappel=non#vote'); await p.reload(); await entrer(p); await p.waitForSelector('.pl-famb');
+    t(await p.$('.pl-famb.neuf em'), nom + ' : « nouveau » revient quand les profils paraissent');
+    await p.click('.pl-famb'); await p.waitForSelector('.pf.on .pf-verre'); await p.waitForTimeout(calme ? 50 : 1600);
+    const V = await p.evaluate(() => ({ fams: [...document.querySelectorAll('.pf-fams button')].map(b => b.textContent.trim()), actif: (document.querySelector('.pf-fams [aria-pressed="true"]') || {}).dataset, n: [...document.querySelectorAll('.pf-verre .pf-vn')].map(e => e.textContent), moi: [...document.querySelectorAll('.pf-verre')].map(v => v.classList.contains('moi')), ruban: (document.querySelector('.pf-verre.moi .pf-ruban') || {}).textContent, tete: document.querySelector('.pf-tete small').textContent, cb: [...document.querySelectorAll('.pf-cb')].map(c => c.textContent.replace(/\s+/g, ' ').trim()), note: document.querySelector('.pf-pan .pf-note').textContent, pas: !!document.querySelector('.pf-pas') }));
+    t(V.fams.length === 7 && V.fams[6] === 'Profils' && V.actif && V.actif.fam === 'p', nom + ' : septième onglet « Profils », ouvert d\'office (' + JSON.stringify(V.fams) + ')');
+    t(V.n.join('|') === '11 joueurs · 37 %|11 joueurs · 37 %|8 joueurs · 27 %' && V.moi.join() === 'false,true,false' && V.ruban === 'Votre profil' && /30 bilans enregistrés · hors points/.test(V.tete) && !V.pas, nom + ' : totaux, même part pour un même compte, ruban du joueur (' + JSON.stringify(V) + ')');
+    t(V.cb.length === 2 && /^Les Sans Bulle\s*3 bilans\s*2 DC · 1 PC · 0 LE · Conservateur : rigueur\.$/.test(V.cb[0]) && /^Les Scellés\s*4 bilans\s*1 DC · 1 PC · 2 LE · Peut contenir des traces de règles maison\.$/.test(V.cb[1]) && /une brigade n'apparaît qu'à partir de 3 bilans/.test(V.note), nom + ' : composition des brigades servies (' + JSON.stringify(V.cb) + ')');
+    t(await deborde(p) <= 0, nom + ' : pas de défilement horizontal (' + await deborde(p) + ')');
+    const anim = await p.evaluate(() => document.getAnimations().filter(a => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('.pf-verres')).length);
+    t(calme ? anim === 0 : anim > 3, nom + ' : ' + (calme ? 'rien d\'animé en mouvement réduit' : 'récipients animés') + ' (' + anim + ')');
+    if (nom === 'profils-tel') await p.screenshot({ path: path.join(OUT, 'familles-profils-tel.png') });
+    await p.keyboard.press('Escape'); await p.reload(); await p.waitForSelector('.pl-famb');
+    t(!(await p.$('.pl-famb.neuf')), nom + ' : « nouveau » retiré une fois l\'onglet vu');
+    await p.click('.pl-famb'); await p.waitForSelector('.pf.on .pf-ln');
+    t(await p.evaluate(() => document.querySelector('.pf-fams [aria-pressed="true"]').dataset.fam) === 'g', nom + ' : les fois suivantes, la fenêtre s\'ouvre sur le général');
+    await p.keyboard.press('Escape');
+    bilan = { n: [3, 0, 1] }; await p.reload(); await p.waitForSelector('.pl-famb'); await p.click('.pl-famb'); await p.waitForSelector('.pf.on .pf-ln'); await famille(p, 'p');
+    t(await p.$('.pf-pas') && !(await p.$('.pf-verre.moi')) && !(await p.$('.pf-compo')) && (await txt(p, '.pf-verre:nth-child(2) .pf-vn')) === '0 joueur · 0 %', nom + ' : joueur sans profil enregistré, invité à repasser le test ; aucune brigade servie');
+    await p.keyboard.press('Escape');
+    bilan = { n: [0, 0, 0] }; await p.reload(); await p.waitForSelector('.pl-famb'); await p.click('.pl-famb'); await p.waitForSelector('.pf.on .pf-ln'); await famille(p, 'p');
+    t(/Aucun bilan enregistré pour l'instant/.test(await txt(p, '.pf-pan')) && !(await p.$('.pf-verre')), nom + ' : aucun bilan enregistré');
+    await p.keyboard.press('Escape');
+    groupe = true; bilan = { n: [2, 1, 1], moi: 0 }; await p.reload(); await p.waitForSelector('.pl-famb'); await p.click('.pl-famb'); await p.waitForSelector('.pf.on .pf-ln'); await famille(p, 'p');
+    t(!(await p.$('.pf-compo')) && (await txt(p, '.pf-pan .pf-note')) === 'Anonyme : seuls les totaux sont publiés.' && await p.$('.pf-verre.moi:first-child'), nom + ' : groupe restreint, sans brigade');
+    groupe = false; bilan = null; await ctx.close();
   }
   await b.close(); srv.close();
   console.log(err.length ? err.map(e => 'ÉCHEC ' + e).join('\n') + '\n' + (n - err.length) + '/' + n + ' contrôles' : 'Détail par famille : ' + n + '/' + n + ' contrôles, captures dans ' + OUT);
