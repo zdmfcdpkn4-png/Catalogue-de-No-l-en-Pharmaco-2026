@@ -260,18 +260,22 @@ const wav = (f32, sr) => {
     cretes.push(k + ' ' + cr.toFixed(2)); fs.writeFileSync(path.join(dossier, 'xylophone-' + k + '.wav'), wav(x, S));
     ok(cr > 0.15 && cr < 0.9 && x.every(Number.isFinite), 'rendu « ' + k + ' » : crête à ' + cr.toFixed(2) + ' (ni muet ni saturé), extrait écrit');
   }
-  /* ---------- Les cinq timbres et les effets de jeu ---------- */
-  ok(await page.evaluate(() => PharmacoXylophone.timbres.join()) === 'xylophone,marimba,vibraphone,celesta,glockenspiel', 'cinq timbres : xylophone, marimba, vibraphone, célesta, glockenspiel');
+  /* ---------- Les six timbres et les effets de jeu ---------- */
+  ok(await page.evaluate(() => PharmacoXylophone.timbres.join()) === 'xylophone,marimba,vibraphone,celesta,glockenspiel,harpe', 'six timbres : xylophone, marimba, vibraphone, célesta, glockenspiel, harpe');
   const spectre = {};
-  for (const tb of ['xylophone', 'marimba', 'vibraphone', 'celesta', 'glockenspiel']) {
+  for (const tb of ['xylophone', 'marimba', 'vibraphone', 'celesta', 'glockenspiel', 'harpe']) {
     const x = await rendu([[69, 6]], 120, tb), cr = x.reduce((m, v) => Math.max(m, Math.abs(v)), 0), a = Math.round(0.056 * S), z = a + 4410;
-    spectre[tb] = { f: raie(x, 440, a, z), d: raie(x, 1320, a, z), q: raie(x, 1760, a, z), b: raie(x, 440 * 2.76, a, z), tenue: rms(x, a + S, a + S + 4410) / rms(x, a, a + 4410), cr };
+    spectre[tb] = { f: raie(x, 440, a, z), d: raie(x, 1320, a, z), q: raie(x, 1760, a, z), b: raie(x, 440 * 2.76, a, z), o: raie(x, 880.9, a, z), tenue: rms(x, a + S, a + S + 4410) / rms(x, a, a + 4410), cr };
     const g = await rendu(extraits.gamme, 120, tb); fs.writeFileSync(path.join(dossier, 'timbre-' + tb + '.wav'), wav(g, S));
   }
   const sp = spectre;
   ok(Object.values(sp).every(v => v.cr > 0.12 && v.cr < 0.9 && v.f > 0.08), 'chaque timbre rendu hors ligne : fondamentale à 440 Hz présente, ni muet ni saturé (crêtes ' + Object.keys(sp).map(k => k + ' ' + sp[k].cr.toFixed(2)).join(', ') + ')');
   ok(sp.xylophone.d > 3 * sp.xylophone.q && sp.marimba.q > 3 * sp.marimba.d && sp.vibraphone.q > 3 * sp.vibraphone.d && sp.glockenspiel.b > 3 * sp.glockenspiel.d && sp.celesta.b > 3 * sp.celesta.d, 'signatures : douzième pour le xylophone, double octave pour le marimba et le vibraphone, partiel à 2,76 pour le glockenspiel et le célesta');
   ok(sp.vibraphone.tenue > 5 * sp.xylophone.tenue && sp.glockenspiel.tenue > 5 * sp.xylophone.tenue && sp.marimba.tenue > sp.xylophone.tenue, 'tenue : le métal sonne plus longtemps que le bois, le marimba plus que le xylophone');
+  // La harpe (demande du pharmacien, 17 décembre) : corde pincée, partiels harmoniques ; l'octave est nette, la douzième
+  // aussi (3 fois la fondamentale), rien au partiel 2,76 des barres de métal ; elle tient plus que le bois.
+  ok(sp.harpe.o > 0.2 * sp.harpe.f && sp.harpe.d > 0.05 * sp.harpe.f && sp.harpe.b < 0.05 * sp.harpe.f && sp.harpe.tenue > 3 * sp.xylophone.tenue,
+    'harpe : octave (' + (sp.harpe.o / sp.harpe.f).toFixed(2) + ') et douzième (' + (sp.harpe.d / sp.harpe.f).toFixed(2) + ') de la corde, rien à 2,76, tenue ' + (sp.harpe.tenue / sp.xylophone.tenue).toFixed(1) + ' fois celle du xylophone');
   ok(await page.evaluate(() => { const P = (n, t) => PharmacoXylophone._partition(n, t || 120).coups; const r = P([[72, 2, { tr: true }]]), o = P([[72, 1, { oct: true }]]), g = P([[60, 1], [84, 1, { gl: 72 }]]), n = P([[72, 1, { n: 0.5 }], [72, 1, { n: 9 }]]);
     return r.length === 11 && r.every(c => c.m === 72) && Math.abs(r[1].t - 0.09) < 1e-9 && r[10].t < 1 && o.map(c => c.m).join() === '72,84' && o[0].t === o[1].t && g.length > 4 && g[g.length - 1].m === 84 && g[g.length - 1].t === 0.5 && g.slice(1, -1).every((c, i, L) => c.t < 0.5 && c.t > 0.5 - 0.6 && (!i || c.m > L[i - 1].m)) && n[0].n === 0.5 && n[1].n === 1.5; }),
   'effets : roulement en frappes serrées sur la durée, doublure à l\'octave au même instant, glissando montant qui arrive sur la note à l\'heure, nuance bornée');
@@ -280,11 +284,29 @@ const wav = (f32, sr) => {
   fs.writeFileSync(path.join(dossier, 'effets-xylophone.wav'), wav(effets, S));
   const ce = effets.reduce((m, v) => Math.max(m, Math.abs(v)), 0); ok(ce > 0.15 && ce < 0.95 && effets.every(Number.isFinite), 'rendu des effets : crête à ' + ce.toFixed(2) + ', extrait écrit');
   await ctx.close();
-  for (const tb of ['marimba', 'vibraphone', 'celesta', 'glockenspiel']) {
+  for (const tb of ['marimba', 'vibraphone', 'celesta', 'glockenspiel', 'harpe']) {
     ({ ctx, page, errs } = await ouvrir(TEL, 'tempo=200&air=Effets&timbre=' + tb));
     await page.click('.xy-btn'); await page.waitForTimeout(700); await page.locator('.carte').screenshot({ path: path.join(dossier, 'timbre-' + tb + '.png') });
     await fin(page, 1);
     ok(errs.length === 0 && await page.evaluate(t => document.querySelector('.xy').classList.contains('t-' + t) && window.__lames.length > 20, tb), tb + ' : air à effets joué dans la page, dessin du timbre, aucune erreur');
+    await ctx.close();
+  }
+  // Le dessin de la harpe : huit cordes fines sur leur cadre (colonne, console, table), pas de mailloche ni de tubes ;
+  // la corde pincée vibre (transformation et éclat seulement), et s'éclaire seulement en mouvement réduit.
+  for (const reduit of [false, true]) {
+    ({ ctx, page, errs } = await ouvrir(Object.assign(reduit ? { reducedMotion: 'reduce' } : {}, TEL), 'tempo=120&timbre=harpe'));
+    const hp = await page.evaluate(() => {
+      const L = Array.from(document.querySelectorAll('.xy-l')), cs = (e, p) => getComputedStyle(e, p || null), tb = document.querySelector('.xy-tb');
+      return { n: L.length, larg: L.map(l => parseFloat(cs(l, '::before').width)), fond: cs(L[1]).backgroundImage, haut: L.map(l => l.getBoundingClientRect().height), mail: cs(document.querySelector('.xy-m')).display, tubes: Array.from(tb.querySelectorAll('i')).every(i => cs(i).display === 'none'), col: tb.getBoundingClientRect().height, perspective: cs(document.querySelector('.xy-pl')).transform };
+    });
+    await page.click('.xy-btn'); await page.waitForTimeout(reduit ? 450 : 160);
+    const an = await page.evaluate(() => { const l = document.querySelector('.xy-l.on'); return l ? getComputedStyle(l, '::before').animationName + '|' + getComputedStyle(l).animationName : ''; });
+    if (!reduit) {
+      ok(hp.n === 8 && hp.larg.every(w => w > 1 && w < 4) && hp.fond === 'none' && hp.haut.every((h, i) => !i || h < hp.haut[i - 1]) && hp.mail === 'none' && hp.tubes && hp.col > 80 && hp.perspective === 'none',
+        'harpe : huit cordes de ' + hp.larg[0] + ' px, de plus en plus courtes vers l\'aigu, colonne de ' + Math.round(hp.col) + ' px, ni mailloche ni tubes, cadre de face');
+      ok(an === 'xy-corde|none' && errs.length === 0, 'harpe : la corde pincée vibre (' + an + '), aucune erreur');
+      await page.waitForTimeout(500); await page.locator('.xy').screenshot({ path: path.join(dossier, 'harpe.png') });
+    } else ok(an === 'xy-cordec|none' && errs.length === 0, 'harpe en mouvement réduit : la corde s\'éclaire sans bouger (' + an + ')');
     await ctx.close();
   }
   /* ---------- Le tableau de fin ---------- */

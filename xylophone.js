@@ -44,10 +44,12 @@
      ambiance    "soiree" (par défaut) : l'instrument est posé sur une scène sombre, sous trois projecteurs qui
                  balaient et des lumières de fête ; false ou "non" : l'instrument seul, sur le fond de la page.
                  Décor seul, fixe en mouvement réduit.
-     timbre      "xylophone" (par défaut), "marimba", "vibraphone", "celesta" ou "glockenspiel" ; un nom inconnu vaut
-                 "xylophone". Les notes sont jouées à la hauteur écrite, sans transposition : écrire un glockenspiel
-                 ou un célesta dans l'aigu (72 à 108), un marimba plutôt dans le grave et le médium (48 à 84).
-                 La liste est dans window.PharmacoXylophone.timbres. Le dessin suit : bois clair, bois sombre, métal.
+     timbre      "xylophone" (par défaut), "marimba", "vibraphone", "celesta", "glockenspiel" ou "harpe" ; un nom
+                 inconnu vaut "xylophone". Les notes sont jouées à la hauteur écrite, sans transposition : écrire un
+                 glockenspiel ou un célesta dans l'aigu (72 à 108), un marimba plutôt dans le grave et le médium (48 à 84),
+                 une harpe du grave au médium aigu (48 à 91). La liste est dans window.PharmacoXylophone.timbres. Le dessin
+                 suit : bois clair, bois sombre, métal ; pour la harpe, des cordes pincées sur leur cadre (demande du
+                 pharmacien, 17 décembre).
      tempo       battements par minute (un battement = un temps), de 30 à 300 ; 100 par défaut.
      relectures  nombre de réécoutes permises après la première lecture ; 2 par défaut, 0 pour aucune.
      duree       facultatif, en secondes (120 au plus) : l'air est repris en boucle, après une respiration calée sur le
@@ -94,7 +96,9 @@
    place dans l'ambitus de l'air (grave à gauche, aigu à droite), si bien que le geste reste fidèle au contour de la
    mélodie sans donner ni la hauteur exacte ni les intervalles : avec plus de huit hauteurs, des notes voisines
    partagent une lame. Rien ne reste affiché après la frappe. Mouvement réduit : la lame s'éclaire, sans mailloche
-   ni déplacement. */
+   ni déplacement. Harpe : huit cordes tendues entre la console et la table d'harmonie, la plus longue à gauche ;
+   pas de mailloche, la corde pincée s'éclaire et vibre (floue, puis de moins en moins) ; mouvement réduit : elle
+   s'éclaire seulement. */
 (() => {
   if (typeof window === "undefined" || window.PharmacoXylophone) return;
   const COUL = ["255,214,110", "110,215,255", "255,110,190", "255,150,90"], NB_EQ = 16;
@@ -161,18 +165,21 @@
     if (!b) { const n = Math.floor(c.sampleRate * 0.05), al = tirage(42); b = c.createBuffer(1, n, c.sampleRate); const x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = al(); bruits.set(c, b); }
     return b;
   };
-  // Les cinq instruments. modes : [rapport à la fondamentale, niveau, extinction relative] ; tau : extinction de la
+  // Les six instruments. modes : [rapport à la fondamentale, niveau, extinction relative] ; tau : extinction de la
   // fondamentale au do 4 (523 Hz), en secondes, et son plafond ; tube : niveau et tenue du résonateur ; clic : niveau
   // de la mailloche, hauteur du filtre (multiple de la fondamentale, plancher, plafond) ; choc : coup sourd sur le bâti ;
   // moteur : battement lent du vibraphone. Rapports des modes : lame de xylophone accordée à la douzième (3), de
   // marimba et de vibraphone à la double octave (4) ; barres d'acier libres du glockenspiel et du célesta : 2,76, 5,40
-  // et 8,93, les modes d'une barre aux bouts libres.
+  // et 8,93, les modes d'une barre aux bouts libres. Harpe : corde pincée, partiels harmoniques (2, 3, 4…) à peine
+  // étirés vers l'aigu (raideur de la corde), qui s'éteignent d'autant plus vite qu'ils sont hauts ; pas de tube ni
+  // de choc, le « clic » est le pincement du doigt, doux et sourd.
   const TIMBRES = {
     xylophone:    { modes: [[1, 1, 1], [3, 0.36, 0.3], [6.27, 0.13, 0.12], [9.9, 0.05, 0.06]], tau: 0.19, max: 0.45, tube: [0.2, 1.5], clic: [0.34, 3.5, 1500, 6500], choc: 0.16, gain: 0.4 },
     marimba:      { modes: [[1, 1, 1], [4, 0.2, 0.25], [9.2, 0.05, 0.1]], tau: 0.34, max: 0.95, tube: [0.4, 1.5], clic: [0.14, 2, 700, 2600], choc: 0.2, gain: 0.4 },
     vibraphone:   { modes: [[1, 1, 1], [4, 0.16, 0.4], [10, 0.05, 0.15]], tau: 1.1, max: 2.4, tube: [0.35, 1.1], clic: [0.1, 3, 1200, 4000], choc: 0, gain: 0.3, moteur: [5.2, 0.24] },
     celesta:      { modes: [[1, 1, 1], [2.76, 0.16, 0.45], [5.4, 0.06, 0.2]], tau: 0.5, max: 1.2, tube: [0.3, 1.2], clic: [0.07, 2.5, 1000, 3500], choc: 0.05, gain: 0.38 },
     glockenspiel: { modes: [[1, 1, 1], [2.76, 0.42, 0.6], [5.4, 0.2, 0.35], [8.93, 0.08, 0.2]], tau: 0.9, max: 2, tube: [0, 1], clic: [0.3, 5, 3000, 9000], choc: 0, gain: 0.3 },
+    harpe:        { modes: [[1, 1, 1], [2.002, 0.5, 0.6], [3.005, 0.26, 0.4], [4.01, 0.14, 0.28], [5.02, 0.07, 0.2], [6.03, 0.04, 0.14]], tau: 0.75, max: 2.4, tube: [0, 1], clic: [0.12, 3, 900, 4000], choc: 0, gain: 0.32 },
   };
   const timbreDe = nom => TIMBRES[nom] ? nom : "xylophone";
   // Une frappe à l'instant t (horloge du contexte c), vers le nœud dest ; k : rang de la note dans l'air ; T : timbre ;
@@ -450,6 +457,26 @@ background:radial-gradient(circle at 33% 27%,#fff6ea 0 9%,#ffb48a 15%,#e8562a 46
 @keyframes xy-cf{from{transform:translate(0,0) rotate(0deg) rotateX(0deg)}to{transform:translate(var(--dx),var(--h)) rotate(var(--r)) rotateX(720deg)}}
 .xy.calme .xy-mp,.xy.calme .xy-pu,.xy.calme .xy-rv>div,.xy.calme .xy-mp .hp,.xy.calme .xy-pu i{animation:none}
 @media(prefers-reduced-motion:reduce){.xy-mp,.xy-pu,.xy-rv>div,.xy.gagne .xy-mp .hp,.xy.gagne .xy-pu i{animation:none!important}}
+/* La harpe (demande du pharmacien, 17 décembre) : les huit lames deviennent huit cordes, sans tubes ni mailloche ;
+   colonne à gauche, console en pente au-dessus (elle suit le sommet des cordes), table d'harmonie en bas. Une corde
+   sur quatre est rouge, comme les cordes de do d'une vraie harpe (simple repère, sans lien avec la note jouée). */
+.xy.t-harpe .xy-pl{transform:none;align-items:flex-end;top:calc(10px*var(--u));height:calc(104px*var(--u));left:22px;right:10px;padding:0 10px 8px}
+.xy.t-harpe .xy-pl::before{top:auto;bottom:-3px;left:-14px;right:-6px;height:12px;clip-path:none;border-radius:6px 9px 9px 6px;background:linear-gradient(180deg,#f0cf8c,#c38a40 45%,#7e4c1b);filter:drop-shadow(0 4px 3px rgba(5,0,25,.5))}
+.xy.t-harpe .xy-pl::after{top:-11px;bottom:auto;left:-14px;right:-6px;height:calc(38% + 13px);clip-path:polygon(0 0,100% calc(100% - 13px),100% 100%,0 13px);background:linear-gradient(180deg,#f3d595,#c38a40 55%,#7e4c1b);filter:none}
+.xy.t-harpe .xy-l{background:none;border:0;border-radius:0;box-shadow:none;filter:none}
+.xy.t-harpe .xy-l::before{top:0;bottom:0;left:50%;width:2px;height:auto;margin-left:-1px;border-radius:1px;background:linear-gradient(90deg,#a8926a,#fffaf0 50%,#c4ad82)}
+.xy.t-harpe .xy-l:nth-child(4n+1)::before{background:linear-gradient(90deg,#8e1b2e,#ff9aaa 50%,#a82a3e)}
+.xy.t-harpe .xy-l::after{display:none}
+.xy.t-harpe .xy-l.on{animation:none}
+.xy.t-harpe .xy-l.on::before{animation:xy-corde 1s ease-out}
+@keyframes xy-corde{0%{transform:translateX(-2px) scaleX(2.2);box-shadow:0 0 10px 3px rgba(255,214,110,.95)}9%{transform:translateX(2px) scaleX(2)}18%{transform:translateX(-1.6px) scaleX(1.8)}28%{transform:translateX(1.2px) scaleX(1.5)}40%{transform:translateX(-.8px) scaleX(1.3)}55%{transform:translateX(.5px)}72%{transform:translateX(-.2px)}100%{transform:none;box-shadow:0 0 0 0 rgba(255,214,110,0)}}
+.xy.t-harpe .xy-tb{top:calc(-2px*var(--u));bottom:calc(4px*var(--u));left:8px;right:auto;width:13px;padding:0;display:block;border-radius:7px 7px 4px 4px;background:linear-gradient(90deg,#6e3f14,#f0cf8c 38%,#c38a40 64%,#5e3512);box-shadow:2px 3px 4px rgba(5,0,25,.45)}
+.xy.t-harpe .xy-tb::before{content:"";position:absolute;left:-4px;right:-4px;top:-7px;height:12px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff1c8,#d9a54f 55%,#7e4c1b)}
+.xy.t-harpe .xy-tb i{display:none}
+.xy.t-harpe .xy-m{display:none}
+.xy.calme.t-harpe .xy-l.on::before{animation:xy-cordec .5s steps(1,end)}
+@keyframes xy-cordec{0%{box-shadow:0 0 10px 3px rgba(255,214,110,.95)}100%{box-shadow:none}}
+@media(prefers-reduced-motion:reduce){.xy.t-harpe .xy-l.on::before{animation:xy-cordec .5s steps(1,end)}}
 `;
   function styles() {
     if (document.getElementById("xy-css")) return;
