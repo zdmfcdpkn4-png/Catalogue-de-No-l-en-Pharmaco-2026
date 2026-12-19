@@ -50,6 +50,9 @@
 @media(max-width:480px){#avent #avNotice{padding:6px 12px}#avent #avNotice[open]{padding-bottom:14px}}
 .gt-rep{pointer-events:none}
 /* Numéro discret sous l'icône d'une goutte ouverte (demande du pharmacien, 19 décembre) : l'icône remplace le numéro, on perdait le jour. */
+/* Gouttes en volume et dessins en couleurs (demande du pharmacien, 19 décembre) : calques posés par « relief » sur le dessin d'index.html. */
+.gt-vol{pointer-events:none}
+@media(max-width:560px){.adv-tree .avz.gt-ic{transform:scale(1.3)}}
 .gt-num{pointer-events:none;font:700 9.5px var(--mono,monospace);fill:#26076D;opacity:.62}
 .gt-rep circle{fill:#26076D;stroke:#fff;stroke-width:2.5}
 .gt-rep path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
@@ -127,9 +130,54 @@
   const NOTE = '<path d="M-2.500 5.200V-5.200L4.800 -6.800V3.600"/><circle class="n" cx="-4.300" cy="5.200" r="2.300"/><circle class="n" cx="3" cy="3.600" r="2.300"/>';
   const pastille = (e, x, y, bt) => '<g class="gt-rep ' + e + (bt ? " bt" : "") + '" data-e="' + e + '" transform="translate(' + x + " " + y + ') scale(1.25)">' + (e === "af" ? '<circle class="h" r="11"/>' : "") + '<circle r="11"/>' + (bt ? NOTE : e === "ok" ? COCHE : LOUPE) + "</g>";
   const LIB = { af: "Pharmadoku à résoudre", ok: "Pharmadoku fini", "": "Goutte avec Pharmadoku" }, LIB_BT = { af: "Blind test à jouer", ok: "Blind test fini", "": "Goutte avec blind test" };
+  // Gouttes en volume : sur chaque goutte (1 à 24), un calque d'ombrage (lumière en haut à gauche, ombre vers le bord opposé),
+  // un reflet et un liseré de lumière au bas du bulbe ; goutte ouverte : son dessin au trait est remplacé par un dessin en
+  // couleurs, au modèle des symboles des portes. Rien n'est écrit dans index.html ; reposé à chaque réécriture du sapin.
+  const DEFS = '<defs class="gt-defs"><radialGradient id="gtVol" cx=".68" cy=".45" r=".78"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset=".3" stop-color="#fff" stop-opacity=".12"/><stop offset=".58" stop-color="#26076D" stop-opacity="0"/><stop offset="1" stop-color="#26076D" stop-opacity=".38"/></radialGradient>'
+    + '<linearGradient id="gtBas" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#26076D" stop-opacity="0"/><stop offset=".7" stop-color="#26076D" stop-opacity="0"/><stop offset="1" stop-color="#26076D" stop-opacity=".22"/></linearGradient></defs>';
+  const C = { o: "#EC7739", j: "#ECD567", b: "#FFFBF2", r: "#E5B4D9", c: "#8FC7E8", n: "#26076D" };
+  const DESSINS = {
+    chanson: '<path d="M9 17.5V5.2l10.5-2v12.3" /><path d="M9 8.6l10.5-2" /><ellipse cx="6.3" cy="17.8" rx="3.2" ry="2.6" fill="' + C.j + '"/><ellipse cx="16.8" cy="15.6" rx="3.2" ry="2.6" fill="' + C.o + '"/>',
+    bd: '<path d="M3 4.5h18v11.5h-9.5L6.5 20.5V16H3z" fill="' + C.b + '"/><path d="M7 8.6h10M7 11.8h6" stroke-width="1.5"/><path d="M17.5 10.4l.7 1.5 1.6.2-1.2 1.1.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.1 1.6-.2z" fill="' + C.o + '" stroke-width="1"/>',
+    cartes: '<rect x="8.5" y="3" width="11.5" height="15.5" rx="2" fill="' + C.j + '" transform="rotate(10 14 11)"/><rect x="4" y="5.5" width="11.5" height="15.5" rx="2" fill="' + C.b + '"/><path d="M9.75 9.6l2.6 3.6-2.6 3.6-2.6-3.6z" fill="' + C.o + '" stroke-width="1.3"/>',
+    origami: '<path d="M2.5 14.5h19l-3.6 5.2H6.1z" fill="' + C.b + '"/><path d="M12 3.2v11.3H5.2z" fill="' + C.j + '"/><path d="M12 6.4l5.8 8.1H12z" fill="' + C.o + '"/>',
+    ticket: '<path d="M2.5 7.5a2.3 2.3 0 0 0 0 4.6V17h19v-4.9a2.3 2.3 0 0 0 0-4.6V5h-19z" fill="' + C.j + '"/><path d="M8.5 5v12" stroke-dasharray="1.8 1.8" stroke-width="1.4"/><path d="M14.6 7.6l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="' + C.o + '" stroke-width="1.1"/>',
+    image: '<rect x="2.5" y="4" width="19" height="16" rx="2.5" fill="' + C.b + '"/><circle cx="8.3" cy="9.3" r="2.3" fill="' + C.j + '"/><path d="M4 19l5.5-6 3.5 3.5 3-3 4.5 5.5z" fill="' + C.o + '" stroke-width="1.4"/>',
+    coloriage: '<path d="M12 2.8a9.2 9.2 0 1 0 0 18.4c1.6 0 2.1-1 1.6-2.1-.6-1.3.2-2.6 1.6-2.6H17a4.2 4.2 0 0 0 4.2-4.2c0-4.3-4.1-7.5-9.2-7.5z" fill="' + C.b + '"/><circle cx="7.6" cy="11.4" r="1.7" fill="' + C.o + '" stroke-width="1"/><circle cx="11.6" cy="7.4" r="1.7" fill="' + C.j + '" stroke-width="1"/><circle cx="16.3" cy="9.6" r="1.7" fill="' + C.c + '" stroke-width="1"/>',
+    devinette: '<circle cx="12" cy="12" r="9.5" fill="' + C.j + '"/><path d="M8.8 9.2a3.2 3.2 0 1 1 4.8 2.8c-1.1.6-1.6 1.3-1.6 2.5" stroke-width="2.2"/><circle cx="12" cy="17.6" r="1.1" fill="' + C.n + '" stroke="none"/>',
+    test: '<rect x="4.5" y="4" width="15" height="17" rx="2" fill="' + C.b + '"/><rect x="8.5" y="2" width="7" height="4" rx="1.2" fill="' + C.o + '"/><path d="M7.5 10.6l1.5 1.5 2.4-2.6M7.5 16l1.5 1.5 2.4-2.6" stroke-width="1.6"/><path d="M13.6 11.2h3M13.6 16.6h3" stroke-width="1.5"/>',
+    ordonnance: '<path d="M5.5 2.8h9.3l4.2 4.2v14.2H5.5z" fill="' + C.b + '"/><path d="M14.8 2.8V7H19" fill="' + C.j + '"/><path d="M8.5 11.5h7M8.5 14.8h4" stroke-width="1.5"/><circle cx="15.3" cy="17.2" r="2.4" fill="' + C.o + '" stroke-width="1.2"/>',
+    voeux: '<path d="M8.6 12.6L6.4 21l5.6-3.2 5.6 3.2-2.2-8.4" fill="' + C.o + '"/><circle cx="12" cy="8.8" r="6" fill="' + C.j + '"/><path d="M12 5.6l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z" fill="' + C.b + '" stroke-width="1"/>',
+  };
+  function relief(t) {
+    const svg = t.querySelector("svg"); if (!svg) return;
+    if (!svg.querySelector(".gt-defs")) svg.insertAdjacentHTML("afterbegin", DEFS);
+    t.querySelectorAll(".dp[data-d]").forEach(g => {
+      const d = Number(g.dataset.d), lift = g.querySelector(".lift"), z = lift && lift.querySelector(".avz");
+      if (!z || d === 25) return;
+      if (!lift.querySelector(".gt-vol")) {
+        const corps = [...lift.querySelectorAll(":scope > path[transform][stroke]")].find(p => p.getAttribute("fill") && p.getAttribute("fill") !== "none"), r = lift.querySelector("rect");
+        if (corps && r) {
+          const x = Number(r.getAttribute("x")) + 28, ty = Number(r.getAttribute("y")) + 6, f = v => v.toFixed(1);
+          z.parentNode.insertAdjacentHTML("beforebegin", '<g class="gt-vol" aria-hidden="true">'
+            + '<path transform="' + corps.getAttribute("transform") + '" d="' + corps.getAttribute("d") + '" fill="url(#gtVol)"/>'
+            + '<path transform="' + corps.getAttribute("transform") + '" d="' + corps.getAttribute("d") + '" fill="url(#gtBas)"/>'
+            + '<ellipse cx="' + f(x - 10.5) + '" cy="' + f(ty + 47) + '" rx="3.4" ry="6.8" transform="rotate(24 ' + f(x - 10.5) + " " + f(ty + 47) + ')" fill="#fff" opacity=".5"/>'
+            + '<circle cx="' + f(x - 6.2) + '" cy="' + f(ty + 36.5) + '" r="1.5" fill="#fff" opacity=".7"/>'
+            + '<path d="M' + f(x + 15.5) + " " + f(ty + 62) + "a17 17 0 0 1 -11 11" + '" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".42"/></g>');
+        }
+      }
+      const type = g.classList.contains("open") && typeof AVENT !== "undefined" && (AVENT[d - 1] || {}).type;
+      if (type && DESSINS[type] && !z.classList.contains("gt-ic")) {
+        z.classList.add("gt-ic");
+        z.innerHTML = '<g transform="translate(-13 -14.5) scale(1.083)" fill="none" stroke="' + C.n + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + DESSINS[type] + "</g>";
+      }
+    });
+  }
   function reperer() {
     const t = document.getElementById("avTree");
     if (!t || !t.offsetParent) return; // sapin masqué : rien à poser, aucune lecture du serveur
+    try { relief(t); } catch (e) {}
     // Gouttes ouvertes (1 à 24) : leur icône a pris la place du numéro, on le repose en petit dessous.
     t.querySelectorAll(".dp.open[data-d]").forEach(g => {
       const lift = g.querySelector(".lift"), r = lift && lift.querySelector("rect"), d = Number(g.dataset.d);
