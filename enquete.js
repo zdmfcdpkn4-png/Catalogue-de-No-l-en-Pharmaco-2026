@@ -906,7 +906,7 @@ button.enq-v:hover,.enq-rv:hover,button.enq-v:focus-visible,.enq-rv:focus-visibl
       };
       const image = t => {
         const dt = Math.min(64, t0 ? t - t0 : 16); t0 = t;
-        const k = 1 - Math.exp(-dt / (tx || ty ? 70 : 150)), ts = tx || ty ? 1 : 0; // suit vite le geste, revient plus doucement à plat
+        const k = 1 - Math.exp(-dt / (tx || ty ? 70 : 105)), ts = tx || ty ? 1 : 0; // suit vite le geste, revient plus doucement à plat
         cx += (tx - cx) * k; cy += (ty - cy) * k; cs += (ts - cs) * k;
         if (Math.abs(tx - cx) < .002 && Math.abs(ty - cy) < .002 && Math.abs(ts - cs) < .004) { cx = tx; cy = ty; cs = ts; boucle = 0; t0 = 0; ecrire(); return; }
         ecrire(); boucle = requestAnimationFrame(image);
