@@ -49,6 +49,8 @@
 #avent>.adv-intro{max-width:58ch;margin:24px 0 0;font-size:1rem}
 @media(max-width:480px){#avent #avNotice{padding:6px 12px}#avent #avNotice[open]{padding-bottom:14px}}
 .gt-rep{pointer-events:none}
+/* Numéro discret sous l'icône d'une goutte ouverte (demande du pharmacien, 19 décembre) : l'icône remplace le numéro, on perdait le jour. */
+.gt-num{pointer-events:none;font:700 9.5px var(--mono,monospace);fill:#26076D;opacity:.62}
 .gt-rep circle{fill:#26076D;stroke:#fff;stroke-width:2.5}
 .gt-rep path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .gt-rep.bt path{stroke-width:2.2}.gt-rep.bt circle.n{fill:#fff;stroke:none}
@@ -128,6 +130,12 @@
   function reperer() {
     const t = document.getElementById("avTree");
     if (!t || !t.offsetParent) return; // sapin masqué : rien à poser, aucune lecture du serveur
+    // Gouttes ouvertes (1 à 24) : leur icône a pris la place du numéro, on le repose en petit dessous.
+    t.querySelectorAll(".dp.open[data-d]").forEach(g => {
+      const lift = g.querySelector(".lift"), r = lift && lift.querySelector("rect"), d = Number(g.dataset.d);
+      if (!r || d === 25 || lift.querySelector(".gt-num") || lift.querySelector("text.n1,text.n2")) return;
+      lift.insertAdjacentHTML("beforeend", '<text class="gt-num" text-anchor="middle" x="' + (Number(r.getAttribute("x")) + 28) + '" y="' + (Number(r.getAttribute("y")) + 78) + '" aria-hidden="true">' + d + "</text>");
+    });
     const etats = new Set(), etatsB = new Set();
     [...new Set(CT.concat(BT))].forEach(n => {
       const g = t.querySelector('.dp[data-d="' + n + '"]'), lift = g && g.querySelector(".lift"), r = lift && lift.querySelector("rect");
