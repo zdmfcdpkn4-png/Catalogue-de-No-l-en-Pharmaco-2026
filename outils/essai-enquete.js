@@ -591,6 +591,33 @@ const ok = (cond, texte) => { console.log((cond ? 'OK   ' : 'ECHEC ') + texte); 
   await page.evaluate(() => window.PharmacoEnquete.monter(document.getElementById('zone')).maj(null));
   ok(await page.locator('#zone').isHidden(), 'sans champ enquete : le bloc se cache');
   ok(erreurs.length === 0, 'aucune erreur de script' + (erreurs.length ? ' : ' + erreurs.join(' | ') : ''));
+  // Zone du haut : films et chanson. Le film du 25 n'y paraît qu'à partir du 25, le film de clôture avec le dénouement,
+  // la chanson (le générique, à la demande) dès que l'album est acquis ; ordre : ouverture, 25, clôture, musique, chanson.
+  chansonAbsente = false;
+  await page.evaluate(() => {
+    document.querySelectorAll('.enq-gen,.enq-gen-cale').forEach(n => n.remove());
+    const z = document.createElement('section'); z.id = 'zF'; document.body.prepend(z);
+    const Q = { titre: 'Affaire factice', points: 0, max: 40, jour: 24, fiches: [{ id: 'h1', cat: 'Personnages', nom: 'Personnage factice', vue: 1 }],
+      amorces: [{ n: 2, titre: 'Synopsis', texte: 'Synopsis factice.' }, { n: 3, titre: 'Tableaux', texte: 'La fiche.', fiche: true }],
+      enigmes: [{ k: 1, jour: 4, etat: 'close', titre: 'Factice', enonce: 'Énoncé.', saisie: 'texte', resolue: true, revelation: 'Indice.' }] };
+    window.zf = { Q, bloc: window.PharmacoEnquete.monter(z, { envoyer: async () => ({ status: 200, j: {} }), film: async tete => ({ status: 200, j: { film: tete ? true : '' } }), peutRepondre: () => true }) };
+    window.zf.bloc.maj(Q);
+  });
+  const zoneF = () => page.evaluate(() => [...document.querySelectorAll('#zF .enq-ouv,#zF .enq-f25,#zF .enq-film,#zF .enq-mus,#zF .enq-chn')].filter(n => n.offsetParent !== null).map(n => n.className).join(' '));
+  ok((await zoneF()) === 'enq-ouv enq-mus enq-chn', 'zone du haut le 24 : film d\'ouverture, musique, chanson ; ni film du 25 ni film de clôture');
+  await page.evaluate(() => { window.zf.Q.jour = 25; window.zf.bloc.maj(window.zf.Q); });
+  ok((await zoneF()) === 'enq-ouv enq-f25 enq-mus enq-chn', 'zone du haut le 25 : le film du 25 paraît après le film d\'ouverture');
+  await page.evaluate(() => { window.zf.Q.jour = 31; window.zf.Q.denouement = 'Dénouement factice.'; window.zf.bloc.maj(window.zf.Q); });
+  await page.waitForSelector('#zF .enq-film [data-film]');
+  ok((await zoneF()) === 'enq-ouv enq-f25 enq-film enq-mus enq-chn', 'zone du haut au dénouement : le film de clôture rejoint les deux autres, avant la musique');
+  await page.locator('#zF').screenshot({ path: path.join(dossier, 'zone-films.png') }).catch(() => {});
+  await page.click('#zF [data-f25]');
+  ok(await page.locator('#zF .enq-f25 video').evaluate(v => /enquete-25-banc\.mp4$/.test(v.src)), 'film du 25 : le bouton pose le film de la goutte du 25');
+  await page.evaluate(() => { if (document.fullscreenElement) return document.exitFullscreen(); });
+  await page.click('#zF [data-chn]');
+  await page.waitForSelector('.enq-gen');
+  ok(await page.locator('.enq-gen').count() === 1, 'chanson de l\'enquête : le bouton ouvre le lecteur du générique');
+  await page.click('.enq-gen [data-gen=fin]');
 
   await nav.close();
   console.log(echecs ? echecs + ' échec(s)' : 'Tout est bon. Captures : ' + dossier);

@@ -296,9 +296,11 @@ button.enq-v:hover,.enq-rv:hover,button.enq-v:focus-visible,.enq-rv:focus-visibl
    sommaire collant, plaque des points, cartes d'énigme en deux colonnes sur grand écran, cibles tactiles de 44 px au moins. */
 .enq{padding:24px 18px 20px}
 .enq h3{font-size:1.5rem}.enq-fic{display:table}
-.enq-ouv,.enq-mus{display:inline-block;vertical-align:top;margin:12px 8px 0 0}
-.enq-ouv:has(video){display:block;margin-right:0}
-.enq-ouv .enq-b,.enq-mus .enq-b{margin:0}
+.enq-ouv,.enq-mus,.enq-f25,.enq-film,.enq-chn{display:inline-block;vertical-align:top;margin:12px 8px 0 0}
+.enq-ouv:has(video),.enq-f25:has(video),.enq-film:has(video){display:block;margin-right:0}
+.enq-f25 video{display:block;width:100%;max-width:420px;margin:0 auto;border-radius:12px;background:#000}
+.enq-ouv .enq-b,.enq-mus .enq-b,.enq-f25 .enq-b,.enq-film .enq-b,.enq-chn .enq-b{margin:0}
+.enq-film:empty{display:none}
 .enq-b button.sec{color:inherit;border-color:currentColor}
 .enq-pts{display:flex;align-items:center;gap:12px;margin:18px 0 0;padding:10px 14px;border:2px solid var(--eq-laiton);border-radius:12px;background:linear-gradient(180deg,rgba(201,162,75,.24),rgba(201,162,75,.08));font-weight:800;line-height:1.35}
 .enq-pts::before{content:"";flex:none;width:34px;height:34px;border-radius:50%;background:var(--eq-laiton) ${ICO.medaille} center/20px no-repeat}
@@ -713,9 +715,9 @@ button.enq-v:hover,.enq-rv:hover,button.enq-v:focus-visible,.enq-rv:focus-visibl
     // dénouement (option `film(tete)` : true pour savoir s'il existe, sinon le film en base64). Rien n'est dans le dépôt.
     const film = document.createElement("div"); film.className = "enq-film"; let filmEtat = "";
     function poserFilm() {
-      const t = corps.querySelector("#enqT4");
-      if (!t || !opts.film) return;
-      t.parentNode.appendChild(film);
+      const t = corps.querySelector("#enqT4"), z = corps.querySelector(".enq-fic") || corps.querySelector("h3");
+      if (!t || !z || !opts.film) return;
+      (corps.querySelector(".enq-f25") || corps.querySelector(".enq-ouv") || z).after(film); // zone du haut, après les autres films
       if (filmEtat) return;
       filmEtat = "cherche";
       Promise.resolve(opts.film(true)).then(r => {
@@ -773,7 +775,7 @@ button.enq-v:hover,.enq-rv:hover,button.enq-v:focus-visible,.enq-rv:focus-visibl
     ["play", "pause", "ended", "volumechange"].forEach(k => el.addEventListener(k, ev => {
       if (ev.target.tagName !== "VIDEO") return;
       musique();
-      if (k === "ended" && (ouv.contains(ev.target) || film.contains(ev.target))) { // dernière image d'un film de l'enquête
+      if (k === "ended" && (ouv.contains(ev.target) || f25.contains(ev.target) || film.contains(ev.target))) { // dernière image d'un film de l'enquête
         horsPlein(ev.target); aLance = true; generique.lancer();
       }
     }, true));
@@ -782,6 +784,25 @@ button.enq-v:hover,.enq-rv:hover,button.enq-v:focus-visible,.enq-rv:focus-visibl
     window.addEventListener("pm-jeux-son", () => { if (Q && !el.hidden) musique(); }); // l'ambiance se tait aussi pendant la musique d'un jeu d'adresse (témoin window.PharmacoJeuxSon posé par enigme.js)
     document.addEventListener("pointerdown", () => { if (musOn() && piste && piste.paused) musique(); }); // lecture refusée sans geste : on réessaie au premier toucher
     el._muet = () => { if (piste) piste.pause(); };
+    // Film du 25 décembre (« Le banc des accusés », fichier du dépôt, le même que dans la goutte du 25 du sapin) : proposé
+    // dans la même zone à partir du 25. Chanson de l'enquête : le générique, à la demande, dès que l'album est acquis.
+    const f25 = document.createElement("div"); f25.className = "enq-f25";
+    f25.innerHTML = '<div class="enq-b"><button type="button" data-f25="1">Voir le film du 25 décembre</button></div>';
+    f25.addEventListener("click", ev => {
+      if (!ev.target.closest("[data-f25]")) return;
+      const v = document.createElement("video"); v.src = "video/enquete-25-banc.mp4";
+      v.controls = true; v.playsInline = true; v.muted = true; v.setAttribute("playsinline", ""); v.setAttribute("aria-label", "Film du 25 décembre de l'enquête");
+      f25.replaceChildren(v); plein(v); v.play().catch(() => {});
+    });
+    const chn = document.createElement("div"); chn.className = "enq-chn";
+    chn.innerHTML = '<div class="enq-b"><button type="button" class="sec" data-chn="1">Chanson de l\'enquête</button></div>';
+    chn.addEventListener("click", ev => { if (!ev.target.closest("[data-chn]")) return; aLance = true; generique.lancer(); });
+    function poserSuite() {
+      if (!corps.contains(ouv)) return; // même condition que le film d'ouverture : album acquis
+      const v = f25.querySelector("video"), joue = v && !v.paused && !v.ended;
+      if (aujourdhui() >= 25) { ouv.after(f25); if (joue) v.play().catch(() => {}); }
+      (corps.contains(mus) ? mus : ouv).after(chn);
+    }
     function poserMusique() { const t = corps.querySelector(".enq-fic") || corps.querySelector("h3"); if (!Q) return; if (t) t.after(mus); else corps.append(mus); musique(); }
     function poserOuverture() {
       const t = corps.querySelector(".enq-fic") || corps.querySelector("h3");
@@ -837,7 +858,7 @@ button.enq-v:hover,.enq-rv:hover,button.enq-v:focus-visible,.enq-rv:focus-visibl
       }
       el.className = "enq"; el.hidden = false; corps.innerHTML = s;
       if (nomBloc !== null) el.setAttribute("aria-label", solo() ? "L'enquête" : nomBloc); // la section de enigme.js s'appelle « L'enquête des brigades »
-      poserMusique(); poserOuverture(); poserFilm();
+      poserMusique(); poserOuverture(); poserSuite(); poserFilm();
       if (!corps.isConnected) { el.replaceChildren(notice, corps); majPg(); }
       notice.hidden = !enJeu;
       animer();
