@@ -38,6 +38,16 @@
 @keyframes gtCible{0%{box-shadow:0 0 0 0 rgba(236,213,103,.95)}100%{box-shadow:0 0 0 18px rgba(236,213,103,0)}}
 /* Cartouche du joueur sur le sapin : retiré de l'affichage (demande du pharmacien, 13 décembre), le haut de page le nomme déjà. */
 #avTree .av-moi{display:none!important}
+/* Haut de page du sapin à la disposition des Pharmacogames (demande du pharmacien, 19 décembre) : le titre seul, puis la notice en
+   panneau blanc à pastille « + », la phrase de posologie descendue en pied de section (déplacée par \`tete\`). */
+#avent #avNotice{margin:18px 0 0;padding:8px 16px;background:var(--surface);color:var(--on-surface);border:3px solid var(--line);border-radius:18px;box-shadow:6px 6px 0 var(--shadow)}
+#avent #avNotice[open]{padding-bottom:16px}
+#avent #avNotice>summary{display:flex;align-items:center;gap:10px;min-height:40px;padding:0;border:0;border-radius:0;background:none;font-weight:800;font-size:1.08rem;line-height:1.15;cursor:pointer;list-style:none}
+#avent #avNotice>summary::-webkit-details-marker{display:none}
+#avent #avNotice>summary::before{content:"+";display:inline-grid;place-items:center;flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:var(--mu);color:#26076D;border:2px solid var(--line);font-weight:800;line-height:1}
+#avent #avNotice[open]>summary::before{content:"\\2212"}
+#avent>.adv-intro{max-width:58ch;margin:24px 0 0;font-size:1rem}
+@media(max-width:480px){#avent #avNotice{padding:6px 12px}#avent #avNotice[open]{padding-bottom:14px}}
 .gt-rep{pointer-events:none}
 .gt-rep circle{fill:#26076D;stroke:#fff;stroke-width:2.5}
 .gt-rep path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
@@ -163,5 +173,13 @@
     const t = document.getElementById("avTree");
     if (t) { new MutationObserver(reperer).observe(t, { childList: true }); reperer(); }
   };
+  // Haut de page du sapin : la phrase de posologie quitte l'en-tête pour le pied de la section, la notice prend le libellé
+  // des autres notices. Le balisage d'index.html n'est pas modifié dans le fichier.
+  function tete() {
+    const sec = document.getElementById("avent"); if (!sec) return;
+    const intro = sec.querySelector(".adv-head .adv-intro"); if (intro) sec.appendChild(intro);
+    const sm = sec.querySelector("#avNotice > summary"); if (sm) sm.textContent = "Notice du sapin : mode d'emploi en cinq prises";
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", tete); else tete();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", depart); else depart();
 })();
