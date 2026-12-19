@@ -256,8 +256,7 @@ button.enq-v.lv,.enq-rv.lv{transform:translateY(-4px) scale(1.05);box-shadow:0 6
 @media (hover:hover) and (prefers-reduced-motion:no-preference){
 button.enq-v:hover,.enq-rv:hover,button.enq-v:focus-visible,.enq-rv:focus-visible{transform:translateY(-6px) scale(1.05);box-shadow:0 14px 22px rgba(0,0,0,.4);z-index:1}
 .enq-af:hover,.enq-af:focus-visible{transform:translateY(-6px) scale(1.05);box-shadow:inset 0 0 0 2px #0A2B2E,inset 0 0 0 3px rgba(201,162,75,.6),0 14px 22px rgba(0,0,0,.4);z-index:1}}
-.enq-zi.tl{transform-style:preserve-3d;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--sc,1));transition:transform .55s cubic-bezier(.2,.8,.2,1);touch-action:pan-y}
-.enq-zi.tl.vif{transition:transform .09s linear}
+.enq-zi.tl{transform-style:preserve-3d;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--sc,1));will-change:transform;backface-visibility:hidden;touch-action:pan-y}
 .enq-zi.tl img,.enq-zi.tl.af,.enq-zi.tl.sf{box-shadow:calc(var(--ox,0)*-18px) calc(14px + var(--oy,0)*16px) 34px rgba(0,0,0,.5)}
 .enq-zi.tl.af{box-shadow:inset 0 0 0 5px #0A2B2E,inset 0 0 0 7px rgba(201,162,75,.6),calc(var(--ox,0)*-18px) calc(14px + var(--oy,0)*16px) 34px rgba(0,0,0,.5)}
 .enq-zi.tl::after{translate:calc(var(--ox,0)*5px) calc(var(--oy,0)*-5px) 46px}
@@ -301,6 +300,17 @@ button.enq-v:hover,.enq-rv:hover,button.enq-v:focus-visible,.enq-rv:focus-visibl
 .enq-f25 video{display:block;width:100%;max-width:420px;margin:0 auto;border-radius:12px;background:#000}
 .enq-ouv .enq-b,.enq-mus .enq-b,.enq-f25 .enq-b,.enq-film .enq-b,.enq-chn .enq-b{margin:0}
 .enq-film:empty{display:none}
+.enq-ouv,.enq-mus,.enq-f25,.enq-film,.enq-chn{margin:10px 6px 0 0}
+.enq-ouv button,.enq-f25 button,.enq-film button,.enq-mus button,.enq-chn button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:5px 13px 6px 9px;border:1.5px solid #6E5420;border-radius:999px;font-size:.86rem;line-height:1.1;letter-spacing:.01em;color:#16302F;background:linear-gradient(180deg,#F1DFA6 0%,#D9B55E 46%,#B8903C 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,0,0,.14),0 4px 0 #6E5420,0 7px 10px rgba(0,0,0,.35);text-shadow:0 1px 0 rgba(255,255,255,.35);transition:transform .08s,box-shadow .08s}
+.enq-ouv button::before,.enq-f25 button::before,.enq-film button::before,.enq-mus button::before,.enq-chn button::before{content:"";flex:none;width:24px;height:24px;border-radius:50%;background:#16302F center/11px no-repeat;box-shadow:inset 0 2px 3px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.4);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='%23F1DFA6' d='M3 1.5l7.5 4.5L3 10.5z'/%3E%3C/svg%3E")}
+.enq-mus button::before,.enq-chn button::before{background-size:13px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='%23F1DFA6' d='M4.5 1.8l6-1.3v7a1.9 1.6 0 1 1-1-1.4V3L5.5 3.8v5.4a1.9 1.6 0 1 1-1-1.4z'/%3E%3C/svg%3E")}
+.enq-mus button.sec,.enq-chn button.sec{border-color:#C9A24B;color:#F4E9CF;text-shadow:none;background:linear-gradient(180deg,#2C5A5C 0%,#1B4244 50%,#12302F 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -2px 0 rgba(0,0,0,.25),0 4px 0 #071F20,0 7px 10px rgba(0,0,0,.35)}
+.enq-mus button.sec::before,.enq-chn button.sec::before{background-color:#C9A24B;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 1px 2px rgba(0,0,0,.4);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='%2316302F' d='M4.5 1.8l6-1.3v7a1.9 1.6 0 1 1-1-1.4V3L5.5 3.8v5.4a1.9 1.6 0 1 1-1-1.4z'/%3E%3C/svg%3E")}
+.enq-mus button[aria-pressed="false"]::before{opacity:.45}
+.enq-ouv button:active,.enq-f25 button:active,.enq-film button:active,.enq-mus button:active,.enq-chn button:active{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 1px 0 #6E5420,0 2px 4px rgba(0,0,0,.35)}
+.enq-mus button.sec:active,.enq-chn button.sec:active{box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 1px 0 #071F20,0 2px 4px rgba(0,0,0,.35)}
+@media (prefers-reduced-motion:reduce){.enq-ouv button,.enq-f25 button,.enq-film button,.enq-mus button,.enq-chn button{transition:none}}
+.enq-am>details>summary{cursor:pointer}
 .enq-b button.sec{color:inherit;border-color:currentColor}
 .enq-pts{display:flex;align-items:center;gap:12px;margin:18px 0 0;padding:10px 14px;border:2px solid var(--eq-laiton);border-radius:12px;background:linear-gradient(180deg,rgba(201,162,75,.24),rgba(201,162,75,.08));font-weight:800;line-height:1.35}
 .enq-pts::before{content:"";flex:none;width:34px;height:34px;border-radius:50%;background:var(--eq-laiton) ${ICO.medaille} center/20px no-repeat}
@@ -723,7 +733,7 @@ button.enq-v:hover,.enq-rv:hover,button.enq-v:focus-visible,.enq-rv:focus-visibl
       Promise.resolve(opts.film(true)).then(r => {
         if (!r || r.status !== 200 || !r.j || !r.j.film) { filmEtat = r && r.status === 404 ? "absent" : ""; return; }
         filmEtat = "dispo";
-        film.innerHTML = '<div class="enq-b"><button type="button" data-film="1">Voir le film de clôture</button></div><p class="enq-next" role="status"></p>';
+        film.innerHTML = '<div class="enq-b"><button type="button" data-film="1" aria-label="Voir le film de clôture">Film de clôture</button></div><p class="enq-next" role="status"></p>';
       }).catch(() => { filmEtat = ""; });
     }
     film.addEventListener("click", ev => {
@@ -749,7 +759,7 @@ button.enq-v:hover,.enq-rv:hover,button.enq-v:focus-visible,.enq-rv:focus-visibl
       else if (v.webkitDisplayingFullscreen && v.webkitExitFullscreen) v.webkitExitFullscreen();
     } catch (e) {} };
     const ouv = document.createElement("div"); ouv.className = "enq-ouv";
-    ouv.innerHTML = '<div class="enq-b"><button type="button" data-ouv="1">Voir le film d\'ouverture</button></div>';
+    ouv.innerHTML = '<div class="enq-b"><button type="button" data-ouv="1" aria-label="Voir le film d\'ouverture">Film d\'ouverture</button></div>';
     // Musique de l'enquête : coupée par défaut, choix gardé sur l'appareil. Un extrait par phase (audio/ambiance-enquete-1 à 3 :
     // amorce, énigmes, dénouement), en boucle, avec fondu. Elle se tait quand le bloc n'est plus à l'écran ou qu'un film parle.
     const CLE_MUS = "pharmaco-enquete-musique";
@@ -787,7 +797,7 @@ button.enq-v:hover,.enq-rv:hover,button.enq-v:focus-visible,.enq-rv:focus-visibl
     // Film du 25 décembre (« Le banc des accusés », fichier du dépôt, le même que dans la goutte du 25 du sapin) : proposé
     // dans la même zone à partir du 25. Chanson de l'enquête : le générique, à la demande, dès que l'album est acquis.
     const f25 = document.createElement("div"); f25.className = "enq-f25";
-    f25.innerHTML = '<div class="enq-b"><button type="button" data-f25="1">Voir le film du 25 décembre</button></div>';
+    f25.innerHTML = '<div class="enq-b"><button type="button" data-f25="1" aria-label="Voir le film du 25 décembre">Film du 25</button></div>';
     f25.addEventListener("click", ev => {
       if (!ev.target.closest("[data-f25]")) return;
       const v = document.createElement("video"); v.src = "video/enquete-25-banc.mp4";
@@ -803,6 +813,11 @@ button.enq-v:hover,.enq-rv:hover,button.enq-v:focus-visible,.enq-rv:focus-visibl
       if (aujourdhui() >= 25) { ouv.after(f25); if (joue) v.play().catch(() => {}); }
       (corps.contains(mus) ? mus : ouv).after(chn);
     }
+    // Dernier message de l'amorce : repliable (demande du pharmacien, 19 décembre). Le message replié est retenu sur l'appareil
+    // par son numéro : un message plus récent arrive déplié.
+    const CLE_AM = "pharmaco-enquete-amorce";
+    const amPlie = v => { try { if (v === undefined) return Number(localStorage.getItem(CLE_AM)) || 0; localStorage.setItem(CLE_AM, String(v)); } catch (e) {} return 0; };
+    corps.addEventListener("click", ev => { const m = ev.target.closest("summary"), d = m && m.parentNode; if (d && d.dataset && d.dataset.am) amPlie(d.open ? Number(d.dataset.am) : 0); }); // au clic, `open` vaut encore l'état d'avant
     function poserMusique() { const t = corps.querySelector(".enq-fic") || corps.querySelector("h3"); if (!Q) return; if (t) t.after(mus); else corps.append(mus); musique(); }
     function poserOuverture() {
       const t = corps.querySelector(".enq-fic") || corps.querySelector("h3");
@@ -834,7 +849,7 @@ button.enq-v:hover,.enq-rv:hover,button.enq-v:focus-visible,.enq-rv:focus-visibl
       if (devoile && Q.titre) s += "<h3>" + fr(Q.titre) + "</h3>" + (Q.fiction !== false ? '<p class="enq-fic">Fiction</p>' : "");
       if (A.length) {
         const une = a => "<h4>" + fr(a.titre || "") + '</h4><p style="margin:0;line-height:1.5">' + nl(a.texte || "") + "</p>";
-        s += '<section class="enq-sec enq-am" aria-live="polite">' + une(A[0]) + "</section>";
+        s += '<section class="enq-sec enq-am" aria-live="polite"><details data-am="' + A[0].n + '"' + (amPlie() === A[0].n ? "" : " open") + "><summary>" + fr(A[0].titre || "Message") + '</summary><p style="margin:10px 0 0;line-height:1.5">' + nl(A[0].texte || "") + "</p></details></section>";
         if (A.length > 1) s += '<section class="enq-sec s-msg"><details><summary>' + pl(A.length - 1, "message précédent", "messages précédents") + "</summary>" + A.slice(1).map(a => '<div style="margin-top:10px">' + une(a) + "</div>").join("") + "</details></section>";
       }
       if (commence) s += '<p class="enq-pts" role="status">' + (solo() ? "Vos points d'enquête : " : "Votre brigade : ") + pl(Q.points || 0, "point", "points") + " sur " + max + "." + (solo() ? "" : " La réponse majoritaire compte.") + "</p>";
@@ -877,22 +892,33 @@ button.enq-v:hover,.enq-rv:hover,button.enq-v:focus-visible,.enq-rv:focus-visibl
       const MAX = 13, borne = v => Math.max(-1, Math.min(1, v)), gl = document.createElement("span");
       gl.className = "enq-gl"; gl.setAttribute("aria-hidden", "true"); z.appendChild(gl); z.classList.add("tl");
       let doigt = null, glisse = 0, base = null, recu = false, bouton = null;
-      const poser = (px, py, vif) => {
-        z.classList.toggle("vif", Boolean(vif));
-        const S = z.style; S.setProperty("--ry", (px * MAX).toFixed(2) + "deg"); S.setProperty("--rx", (-py * MAX).toFixed(2) + "deg"); S.setProperty("--ox", px.toFixed(3)); S.setProperty("--oy", py.toFixed(3));
-        S.setProperty("--gx", ((px + 1) * 50).toFixed(1) + "%"); S.setProperty("--gy", ((py + 1) * 50).toFixed(1) + "%"); S.setProperty("--go", px || py ? "1" : "0"); S.setProperty("--sc", px || py ? "1.03" : "1");
+      // Mouvement lissé (demande du pharmacien, 19 décembre : la carte saccadait) : les gestes ne donnent qu'une cible, et une
+      // boucle d'images en rapproche la carte d'une fraction à chaque image, sans transition CSS relancée à chaque évènement.
+      let cx = 0, cy = 0, cs = 0, tx = 0, ty = 0, boucle = 0, t0 = 0, cadre = null;
+      const ecrire = () => {
+        const S = z.style; S.setProperty("--ry", (cx * MAX).toFixed(2) + "deg"); S.setProperty("--rx", (-cy * MAX).toFixed(2) + "deg"); S.setProperty("--ox", cx.toFixed(3)); S.setProperty("--oy", cy.toFixed(3));
+        S.setProperty("--gx", ((cx + 1) * 50).toFixed(1) + "%"); S.setProperty("--gy", ((cy + 1) * 50).toFixed(1) + "%"); S.setProperty("--go", tx || ty ? "1" : "0"); S.setProperty("--sc", (1 + .03 * cs).toFixed(4));
       };
-      const repos = () => { doigt = null; poser(0, 0); };
+      const image = t => {
+        const dt = Math.min(64, t0 ? t - t0 : 16); t0 = t;
+        const k = 1 - Math.exp(-dt / (tx || ty ? 70 : 150)), ts = tx || ty ? 1 : 0; // suit vite le geste, revient plus doucement à plat
+        cx += (tx - cx) * k; cy += (ty - cy) * k; cs += (ts - cs) * k;
+        if (Math.abs(tx - cx) < .002 && Math.abs(ty - cy) < .002 && Math.abs(ts - cs) < .004) { cx = tx; cy = ty; cs = ts; boucle = 0; t0 = 0; ecrire(); return; }
+        ecrire(); boucle = requestAnimationFrame(image);
+      };
+      const poser = (px, py) => { tx = px; ty = py; if (!boucle) boucle = requestAnimationFrame(image); };
+      const repos = () => { doigt = null; cadre = null; poser(0, 0); };
       const suivre = ev => {
         if (z.classList.contains("zz")) return repos();
         if (ev.pointerType !== "mouse" && doigt === null) return;
-        const r = z.getBoundingClientRect();
+        const r = cadre || (cadre = z.getBoundingClientRect()); // mesuré une fois par geste, remesuré après un défilement
         if (doigt && Math.hypot(ev.clientX - doigt.x, ev.clientY - doigt.y) > 10) glisse = Date.now();
-        poser(borne((ev.clientX - r.left) / r.width * 2 - 1), borne((ev.clientY - r.top) / r.height * 2 - 1), true);
+        poser(borne((ev.clientX - r.left) / r.width * 2 - 1), borne((ev.clientY - r.top) / r.height * 2 - 1));
       };
       z.addEventListener("pointerdown", ev => { if (ev.pointerType !== "mouse") { doigt = { x: ev.clientX, y: ev.clientY }; suivre(ev); } });
       z.addEventListener("pointermove", suivre);
       ["pointerleave", "pointerup", "pointercancel"].forEach(t => z.addEventListener(t, repos));
+      if (d && d.addEventListener) d.addEventListener("scroll", () => { cadre = null; }, { passive: true });
       // Un doigt qui a fait pencher la carte ne la double pas en se relevant.
       z.addEventListener("click", ev => { if (Date.now() - glisse < 400) { ev.stopPropagation(); ev.preventDefault(); } }, true);
       // L'appareil qu'on penche : écart avec sa position à l'ouverture de la carte.
@@ -901,7 +927,7 @@ button.enq-v:hover,.enq-rv:hover,button.enq-v:focus-visible,.enq-rv:focus-visibl
         recu = true; if (bouton) { bouton.remove(); bouton = null; }
         if (doigt || z.classList.contains("zz")) return;
         if (!base) base = { b: ev.beta, g: ev.gamma };
-        poser(borne((ev.gamma - base.g) / 22), borne((ev.beta - base.b) / 22), true);
+        poser(borne((ev.gamma - base.g) / 22), borne((ev.beta - base.b) / 22));
       };
       const DO = window.DeviceOrientationEvent, tactile = typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches;
       let minuterie = 0;
@@ -915,7 +941,7 @@ button.enq-v:hover,.enq-rv:hover,button.enq-v:focus-visible,.enq-rv:focus-visibl
           z.insertAdjacentElement("afterend", bouton);
         }, 700);
       }
-      return () => { clearTimeout(minuterie); window.removeEventListener("deviceorientation", penche); };
+      return () => { clearTimeout(minuterie); cancelAnimationFrame(boucle); window.removeEventListener("deviceorientation", penche); };
     };
     const grand = (cle, sens) => {
       const af = cle === "affaire" ? affaire() : null;

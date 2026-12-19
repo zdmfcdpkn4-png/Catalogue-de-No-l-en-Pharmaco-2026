@@ -613,7 +613,33 @@ const ok = (cond, texte) => { console.log((cond ? 'OK   ' : 'ECHEC ') + texte); 
   await page.locator('#zF').screenshot({ path: path.join(dossier, 'zone-films.png') }).catch(() => {});
   await page.click('#zF [data-f25]');
   ok(await page.locator('#zF .enq-f25 video').evaluate(v => /enquete-25-banc\.mp4$/.test(v.src)), 'film du 25 : le bouton pose le film de la goutte du 25');
+  await page.waitForTimeout(400);
   await page.evaluate(() => { if (document.fullscreenElement) return document.exitFullscreen(); });
+  await page.waitForFunction(() => !document.fullscreenElement);
+  // Dernier message de l'amorce : repliable, choix gardé d'un rendu à l'autre ; un message plus récent arrive déplié.
+  ok(await page.locator('#zF .enq-am details').evaluate(d => d.open) && (await txt('#zF .enq-am summary')) === 'Tableaux', 'amorce : le dernier message arrive déplié, son titre en bouton');
+  await page.click('#zF .enq-am summary');
+  await page.evaluate(() => window.zf.bloc.maj(window.zf.Q));
+  ok(await page.locator('#zF .enq-am details').evaluate(d => !d.open), 'amorce : repliée, elle le reste au rendu suivant');
+  await page.evaluate(() => { window.zf.Q.amorces.push({ n: 4, titre: 'Suite', texte: 'Message suivant.', fiche: true }); window.zf.bloc.maj(window.zf.Q); });
+  ok(await page.locator('#zF .enq-am details').evaluate(d => d.open) && (await txt('#zF .enq-am summary')) === 'Suite', 'amorce : un message plus récent arrive déplié');
+  // Boutons de la zone : compacts (40 px au moins), en relief.
+  ok(await page.evaluate(() => [...document.querySelectorAll('#zF .enq-ouv button,#zF .enq-mus button,#zF .enq-chn button')].every(b => { const r = b.getBoundingClientRect(), c = getComputedStyle(b); return r.height >= 40 && r.height <= 46 && c.boxShadow !== 'none'; })), 'zone du haut : boutons compacts, 40 px au moins, en relief');
+  await page.locator('#zF').screenshot({ path: path.join(dossier, 'zone-boutons.png') }).catch(() => {});
+  // Carte en grand : l'inclinaison suit la souris en douceur (cible lissée image par image) et revient à plat.
+  await page.click('#zF [data-carte]');
+  await page.waitForSelector('.enq-zoom .enq-zi.tl');
+  const bz = await page.locator('.enq-zoom .enq-zi').boundingBox();
+  await page.mouse.move(bz.x + bz.width * .9, bz.y + bz.height * .5);
+  await page.waitForTimeout(60);
+  const ry1 = await page.locator('.enq-zoom .enq-zi').evaluate(e => parseFloat(e.style.getPropertyValue('--ry')) || 0);
+  await page.waitForTimeout(700);
+  const ry2 = await page.locator('.enq-zoom .enq-zi').evaluate(e => parseFloat(e.style.getPropertyValue('--ry')) || 0);
+  ok(ry2 > 8 && ry1 < ry2, 'carte en grand : elle penche vers la souris, progressivement (' + ry1 + ' puis ' + ry2 + ' degrés)');
+  await page.mouse.move(2, 2);
+  await page.waitForTimeout(1200);
+  ok(Math.abs(await page.locator('.enq-zoom .enq-zi').evaluate(e => parseFloat(e.style.getPropertyValue('--ry')) || 0)) < .01, 'carte en grand : elle revient à plat');
+  await page.click('.enq-zoom [data-fin]');
   await page.click('#zF [data-chn]');
   await page.waitForSelector('.enq-gen');
   ok(await page.locator('.enq-gen').count() === 1, 'chanson de l\'enquête : le bouton ouvre le lecteur du générique');
