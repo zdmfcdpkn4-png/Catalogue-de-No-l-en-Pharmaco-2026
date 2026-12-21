@@ -694,9 +694,11 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
 
     // Joueur identifié sur l'appareil : son rang et sa brigade sont surlignés. Sans lui, ou s'il est inconnu de ce groupe,
     // le classement se lit avec le seul code.
+    let relu = 0;
     const lire = async corps => { try { const r = await fetch(API, { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) }); return r.status === 200 ? await r.json() : null; } catch (e) { return null; } };
     async function charger() {
       const code = o.code(), n = ++tour;
+      relu = Date.now(); // une lecture complète vaut relecture
       if (!code) { D = null; return rendre(); }
       let qui = null;
       try { qui = window.PharmacoAcces && window.PharmacoAcces.identite(); } catch (e) {}
@@ -711,6 +713,28 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
       rendre();
       auto();
     }
+    // Relecture discrète (demande du pharmacien, 20 décembre : la page gardait le classement lu à son ouverture, le détail par
+    // famille montrait le plus récent) : à la fermeture du détail et au retour sur l'onglet, le classement est relu, et la page
+    // n'est réécrite que s'il a changé. Jamais pendant une cérémonie, ni page du palmarès masquée ; une lecture par 15 s au plus.
+    const HT = document.documentElement, empreinte = j => JSON.stringify([j.classement, j.brigades, j.jour]);
+    async function relire() {
+      if (!D || !HT.classList.contains("vt-on") || HT.classList.contains("pl-cer-on") || HT.classList.contains("pf-on") || document.hidden || Date.now() - relu < 15000) return;
+      relu = Date.now();
+      const code = o.code(), n = tour; if (!code) return;
+      let qui = null;
+      try { qui = window.PharmacoAcces && window.PharmacoAcces.identite(); } catch (e) { /* rien */ }
+      let j = qui && qui.pseudo ? await lire({ code, prenom: qui.pseudo }) : null;
+      if (!j) j = await lire({ code });
+      if (n !== tour || !D || !j || j.relecture || !Array.isArray(j.classement) || empreinte(j) === empreinte(D)) return;
+      if (HT.classList.contains("pl-cer-on") || HT.classList.contains("pf-on")) return;
+      const surFam = document.activeElement && document.activeElement.matches && document.activeElement.matches("[data-familles]");
+      try { W.maj(j.brigades); } catch (e) { /* rien */ }
+      D = j; rendre();
+      if (surFam) { const bt = cont.querySelector("[data-familles]"); if (bt) try { bt.focus({ preventScroll: true }); } catch (e) { /* rien */ } }
+    }
+    let pfAvant = HT.classList.contains("pf-on");
+    try { new MutationObserver(() => { const on = HT.classList.contains("pf-on"); if (pfAvant && !on) setTimeout(relire, 700); pfAvant = on; }).observe(HT, { attributes: true, attributeFilter: ["class"] }); } catch (e) { /* rien */ }
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) relire(); });
     return { charger, vider() { tour++; D = null; rendre(); } };
   }
 

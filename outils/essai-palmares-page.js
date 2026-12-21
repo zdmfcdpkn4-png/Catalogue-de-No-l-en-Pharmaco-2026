@@ -3,10 +3,11 @@ const path = require('path'), fs = require('fs'), http = require('http'), R = pr
 const { post, mag, le, h } = require('./essai-palmares-serveur.js'); const { chromium } = require('playwright');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 const pseudos = ["Pipette", "Dr Flacon", "Capsule", "Sirop", "Gélule", "Bécher", "Ampoule", "Mortier", "Pilulier", "Spatule", "Compte-gouttes", "Tamis", "Fiole", "Burette", "Cachet", "Onguent", "Élixir", "Potion"];
-let mode = 'points', demandes = [];
+let mode = 'points', demandes = [], bonus = null;
 function enigme(b) {
   let x = 5; const al = n => (x = (x * 73 + 19) % 1009) % n, zero = mode === 'avant';
   const L = pseudos.map((p, i) => ({ p, b: mode === 'groupe' ? undefined : i % 5, a: [al(30), al(18), al(30)], pq: zero ? 0 : al(9) * 4, pj: zero ? 0 : 6 + al(16) * 2, pe: zero ? 0 : i % 4 ? 3 : 0, rep: 2, cl: zero ? 0 : 1 })).map(o => ({ ...o, pts: o.pq + o.pj + o.pe })).sort((a, c) => c.pts - a.pts || a.p.localeCompare(c.p, 'fr'));
+  if (bonus) { L.find(o => o.p === bonus).pts += 500; L.sort((a, c) => c.pts - a.pts || a.p.localeCompare(c.p, 'fr')); }
   L.forEach((o, i) => { o.rang = i && L[i - 1].pts === o.pts ? L[i - 1].rang : i + 1; });
   const T = mode === 'groupe' ? [] : [0, 1, 2, 3, 4].map(k => { const M = L.filter(o => o.b === k), m = c => Math.round(M.reduce((s, o) => s + o[c], 0) / M.length * 10) / 10; const moy = Math.round((m('pq') + m('pj')) * 10) / 10, enq = zero ? 0 : [3, 2, 3, 1, 2][k]; return { b: k, n: M.length, actifs: M.length, moy, mq: m('pq'), mj: m('pj'), enq, tot: Math.round((moy + enq) * 10) / 10, titre: ['Les Sans Bulle', 'Flux Laminaire', 'Les Scellés', 'Lot Conforme', 'Hotte Couture'][k], embleme: [2, 5, 9, 14, 20][k] }; }).sort((a, c) => c.tot - a.tot);
   T.forEach((t, i) => { t.rang = i + 1; });
@@ -47,6 +48,26 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
     const ordre = await p.evaluate(() => { const y = s => document.querySelector(s).getBoundingClientRect(); return [y('#plB'), y('#plJ'), y('#plG')].map(r => [Math.round(r.top), Math.round(r.left)]); });
     t(nom === 'ordi' ? ordre[0][0] === ordre[1][0] && ordre[0][1] < ordre[1][1] && ordre[2][0] > ordre[1][0] : ordre[0][0] < ordre[1][0] && ordre[1][0] < ordre[2][0], nom + ' : ordre brigades, joueurs, jeux ' + JSON.stringify(ordre));
     await (await p.$('#vote')).screenshot({ path: path.join(OUT, 'pal-' + nom + '.png') });
+    // Relecture discrète : au retour sur l'onglet et à la fermeture du détail par famille, la page suit le classement du serveur.
+    {
+      const tete = () => p.evaluate(() => document.querySelector('#plJ .pl-list .pl-ln p b').textContent.trim()), revenir = () => p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      const plusTard = () => p.evaluate(() => { const d = Date.now; Date.now = () => d() + 20000; });
+      await p.evaluate(() => document.documentElement.classList.remove('pl-cer-on'));
+      const t0 = await tete(), n0 = demandes.length; await p.evaluate(() => { document.querySelector('#plJ').dataset.temoin = '1'; });
+      await revenir(); await p.waitForFunction(() => true, null, { timeout: 2000 }); await p.waitForTimeout(400);
+      t(demandes.length > n0 && await p.getAttribute('#plJ', 'data-temoin') === '1' && await tete() === t0, nom + ' : retour sur l\'onglet, classement inchangé : relu, page non réécrite');
+      const n1 = demandes.length; await revenir(); await p.waitForTimeout(300);
+      t(demandes.length === n1, nom + ' : pas de seconde lecture dans les 15 s');
+      bonus = 'Tamis'; await plusTard(); await revenir(); await p.waitForFunction(() => document.querySelector('#plJ .pl-list .pl-ln p b').textContent.trim() === 'Tamis', null, { timeout: 4000 }).catch(() => {});
+      t(await tete() === 'Tamis' && !(await p.getAttribute('#plJ', 'data-temoin')), nom + ' : retour sur l\'onglet, classement changé : page mise à jour (' + await tete() + ')');
+      bonus = 'Fiole'; await plusTard(); await p.evaluate(() => document.documentElement.classList.add('pf-on')); await revenir(); await p.waitForTimeout(300);
+      t(await tete() === 'Tamis', nom + ' : rien pendant que le détail par famille est ouvert');
+      await p.evaluate(() => document.documentElement.classList.remove('pf-on')); await p.waitForFunction(() => document.querySelector('#plJ .pl-list .pl-ln p b').textContent.trim() === 'Fiole', null, { timeout: 4000 }).catch(() => {});
+      t(await tete() === 'Fiole', nom + ' : fermeture du détail par famille : classement relu (' + await tete() + ')');
+      await p.evaluate(() => document.documentElement.classList.add('pl-cer-on')); bonus = 'Tamis'; await plusTard(); await revenir(); await p.waitForTimeout(300);
+      t(await tete() === 'Fiole', nom + ' : rien pendant une cérémonie');
+      await p.evaluate(() => document.documentElement.classList.remove('pl-cer-on')); bonus = null; await p.click('#vtRefresh'); await p.waitForFunction(x => document.querySelector('#plJ .pl-list .pl-ln p b').textContent.trim() === x, t0);
+    }
     if (nom === 'ordi') {
       await p.click('#plJ .pl-tuile[data-e="q"]');
       const tete = await p.textContent('#plJ .pl-list .pl-ln p b'), ref = enigme({}).classement.slice().sort((a, c) => c.pq - a.pq)[0];
