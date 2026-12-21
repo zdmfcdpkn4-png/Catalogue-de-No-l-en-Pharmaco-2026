@@ -1268,6 +1268,16 @@ async function handler(req, res) {
     if (G && b.action === 'brigade') return res.status(403).json({ error: 'groupe' }); // groupe restreint : pas de brigade
     // La liste des participants, pour le menu déroulant de l'entrée : elle ne sort qu'ici, avec le code d'équipe.
     if (b.action === 'liste') return res.status(200).json({ liste: (await lireListe()).slice().sort((x, y) => x.localeCompare(y, 'fr')) });
+    // Airs de Noël pour les grelots de l'habillage des 24 et 25 décembre (noel.js ; accord direct du pharmacien, 21 décembre,
+    // qui a retenu « tous les airs de Noël » en connaissance de la limite : un joueur qui n'a pas fini ses séances de blind
+    // test peut les entendre avant de jouer). Lecture seule, avec le code, ces deux jours seulement : les notes, le tempo et
+    // le timbre des airs marqués `g: 1`, dans l'ordre de la banque, jamais un titre.
+    if (b.action === 'noel') {
+      const X = blindDe(B);
+      if (!X) return res.status(404).json({ error: 'blind' });
+      if (jour !== 24 && jour !== 25) return res.status(403).json({ error: jour < 24 ? 'avenir' : 'close' });
+      return res.status(200).json({ noel: X.airs.filter(x => x.g).map(x => ({ notes: x.n, tempo: x.bpm || 100, timbre: x.timbre || undefined })) });
+    }
     // Entrée par un nom de la liste : la fiche déjà créée sous ce nom, ou l'invitation à la créer (`nouveau`).
     if (b.action === 'entrer') {
       const nom = dansListe(await lireListe(), b.nom);

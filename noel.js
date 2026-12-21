@@ -1,10 +1,11 @@
-/* Habillage de Noël du site, les 24 et 25 décembre (demandes du pharmacien, 21 décembre). Simple affichage, aucun appel serveur.
+/* Habillage de Noël du site, les 24 et 25 décembre (demandes du pharmacien, 21 décembre). Simple affichage ; un seul appel
+   serveur, en lecture seule : les airs de Noël de la musique des grelots, pour un joueur identifié.
    - Une guirlande d'ampoules en haut de la page d'accueil (.nl-guir) et une banderole de nuit sous le titre, avant la citation
      du jour (.nl-ban) : « Joyeux Noël » en ampoules de verre de sept couleurs, un message du jour, et un traîneau en relief
      tiré par deux rennes, qui la traverse en semant des cadeaux et une traînée de poudre d'étoiles. Le meeple assis dedans
      est celui du joueur identifié sur l'appareil (PharmacoAcces, lecture seule), sinon un meeple doré.
    - Séquences de guirlande : le programme de clignotement change toutes les sept secondes (lettres, guirlande, sapin).
-   - Tournée plein écran à la première visite du jour sur l'appareil ; grelots synthétisés, coupés par défaut.
+   - Tournée plein écran à la première visite du jour sur l'appareil ; musique des grelots synthétisée, activée par défaut.
    - Habillages posés dans les autres modules sans toucher à leurs fichiers : bonnets du menu et du podium des joueurs,
      portes 24 et 25 en paquets, étoile et ampoules du sapin.
    - Dates à l'heure de Paris, surveillées sur une page restée ouverte (arrivée le 24 à minuit, retrait le 26 à minuit).
@@ -325,41 +326,62 @@
     setTimeout(() => { clearInterval(lache); clearInterval(sillage); }, 7600);
     setTimeout(() => o.remove(), 11500);
   }
-  // Grelots : petit air de clochettes et grelots de traîneau, synthétisé dans le navigateur, sans fichier. Coupé par défaut,
-  // bouton sur la banderole, choix gardé sur l'appareil (pm-noel-son). Il se tait onglet masqué, pendant une question au
-  // chrono, un jeu d'adresse, un air du blind test ou une partie en plein écran.
+  // Grelots : musique de clochettes et de grelots de traîneau, synthétisée dans le navigateur, sans fichier. Activée par
+  // défaut (demande du pharmacien, 21 décembre) : elle part au premier geste du visiteur (règle des navigateurs), le bouton
+  // de la banderole la coupe, choix gardé sur l'appareil (pm-noel-son). Airs : pour un joueur identifié, les airs de Noël
+  // du blind test, servis sans titre par le serveur les 24 et 25 (action `noel` de /api/enigme, lecture seule, une fois par
+  // page), dans un ordre mêlé ; sinon, ou si le serveur refuse, un petit air de clochettes propre au site. Elle se tait
+  // onglet masqué, pendant une question au chrono, un jeu d'adresse, un air du blind test, une partie en plein écran ou
+  // une cérémonie.
   const CLE_SON = "pm-noel-son", PAS = 0.3;
   const AIR = { 0: 659, 2: 784, 4: 880, 6: 784, 8: 988, 10: 880, 12: 784, 13: 659, 16: 740, 18: 880, 20: 1175, 22: 988, 24: 880, 26: 784, 28: 659 };
-  let ac = null, sonOn = false, tSon = null, prochain = 0, pas = 0, bruit = null;
+  let ac = null, veut = true, tSon = null, prochain = 0, pas = 0, bruit = null, AIRS = null, airsLus = false, iAir = 0, iNote = 0, temps = 0;
   const muet = () => { const H = document.documentElement.classList; return document.hidden || H.contains("eg-plein") || H.contains("bt-plein-on") || H.contains("pl-cer-on") || Boolean(window.PharmacoJeuxSon) || Boolean(window.PharmacoBlindSon) || Boolean(document.querySelector("#egTime,.eg-ill.jeu")); };
-  function sonner(n, t) {
-    const sortie = ac.destination;
-    if (n % 2 === 0) { // grelots : deux secousses de bruit filtré
-      [0, 0.07].forEach((d, i) => { const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = bruit; f.type = "bandpass"; f.frequency.value = 7200; f.Q.value = 5; g.gain.setValueAtTime((n % 4 === 0 ? 0.07 : 0.035) * (i ? 0.6 : 1), t + d); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.09); src.connect(f); f.connect(g); g.connect(sortie); src.start(t + d); src.stop(t + d + 0.1); });
-    }
-    const f0 = AIR[n % 32];
-    if (f0) [[1, 0.06], [2.76, 0.022], [5.4, 0.01]].forEach(([h, v]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.value = f0 * h; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1 / Math.sqrt(h)); o.connect(g); g.connect(sortie); o.start(t); o.stop(t + 1.2); });
+  const grelot = (t, fort) => [0, 0.07].forEach((d, i) => { const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = bruit; f.type = "bandpass"; f.frequency.value = 7200; f.Q.value = 5; g.gain.setValueAtTime((fort ? 0.07 : 0.035) * (i ? 0.6 : 1), t + d); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.09); src.connect(f); f.connect(g); g.connect(ac.destination); src.start(t + d); src.stop(t + d + 0.1); });
+  const cloche = (f0, t, tenue) => [[1, 0.06], [2.76, 0.022], [5.4, 0.01]].forEach(([h, v]) => { const o = ac.createOscillator(), g = ac.createGain(), fin = Math.max(0.5, tenue) / Math.sqrt(h); o.type = "sine"; o.frequency.value = f0 * h; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + fin); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + fin + 0.05); });
+  function sonner(n, t) { if (n % 2 === 0) grelot(t, n % 4 === 0); const f0 = AIR[n % 32]; if (f0) cloche(f0, t, 1.1); }
+  const meler = L => { for (let i = L.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [L[i], L[k]] = [L[k], L[i]]; } return L; };
+  // Une note d'un air servi : [hauteur MIDI ou silence, durée en temps] ; un grelot à chaque temps entier.
+  function avancer() {
+    const a = AIRS[iAir], n = a.notes[iNote], d = Math.max(0.05, (Number(n && n[1]) || 1) * 60 / (a.tempo || 100)), m = Number(n && n[0]);
+    if (m > 0) cloche(440 * Math.pow(2, (m - 69) / 12), prochain, d * 1.7);
+    if (Math.floor(temps + 1e-6) !== Math.floor(temps + (Number(n && n[1]) || 1) + 1e-6) || temps === 0) grelot(prochain, Math.floor(temps) % 2 === 0);
+    temps += Number(n && n[1]) || 1; prochain += d; iNote++;
+    if (iNote >= a.notes.length) { iNote = 0; temps = 0; prochain += 1.8; iAir++; if (iAir >= AIRS.length) { iAir = 0; meler(AIRS); } }
+  }
+  function lireAirs() {
+    if (airsLus) return; airsLus = true;
+    let code = ""; try { code = window.PharmacoAcces && window.PharmacoAcces.code ? window.PharmacoAcces.code() : ""; } catch (e) { /* rien */ }
+    if (!code) return;
+    fetch("/api/enigme", { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, action: "noel" }) })
+      .then(r => (r.status === 200 ? r.json() : null)).then(j => { const L = j && Array.isArray(j.noel) ? j.noel.filter(a => a && Array.isArray(a.notes) && a.notes.length) : []; if (L.length) { AIRS = meler(L); iAir = 0; iNote = 0; temps = 0; } }).catch(() => { /* air du site */ });
   }
   function lancerSon() {
     try {
       if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return false; ac = new A(); bruit = ac.createBuffer(1, Math.round(ac.sampleRate * 0.12), ac.sampleRate); const d = bruit.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
       if (ac.state === "suspended") ac.resume();
     } catch (e) { return false; }
+    window.PharmacoNoelSon = true;
     if (tSon) return true;
     prochain = ac.currentTime + 0.1; pas = 0;
-    tSon = setInterval(() => { if (!ac) return; if (prochain < ac.currentTime) prochain = ac.currentTime + 0.05; while (prochain < ac.currentTime + 0.5) { if (!muet()) sonner(pas, prochain); pas++; prochain += PAS; } }, 160);
+    tSon = setInterval(() => {
+      if (!ac) return;
+      if (prochain < ac.currentTime) prochain = ac.currentTime + 0.05;
+      if (muet()) return;
+      while (prochain < ac.currentTime + 0.5) { if (AIRS) avancer(); else { sonner(pas, prochain); pas++; prochain += PAS; } }
+    }, 160);
     return true;
   }
   function couperSon() { if (tSon) { clearInterval(tSon); tSon = null; } if (ac) { try { ac.close(); } catch (e) { /* rien */ } ac = null; } window.PharmacoNoelSon = false; }
   function brancherSon() {
     const bt = ban.querySelector(".nl-son"); if (!bt) return;
-    const montrer = () => { bt.setAttribute("aria-pressed", String(sonOn)); bt.setAttribute("aria-label", sonOn ? "Grelots : activés. Les couper" : "Grelots : coupés. Les activer"); };
-    const regler = (on, garde) => { sonOn = on && lancerSon(); if (!sonOn) couperSon(); window.PharmacoNoelSon = sonOn; if (garde) try { localStorage.setItem(CLE_SON, sonOn ? "1" : "0"); } catch (e) { /* rien */ } montrer(); };
-    bt.addEventListener("click", () => regler(!sonOn, true));
-    montrer();
-    // Choix gardé : le son repart au premier geste du visiteur (règle des navigateurs).
-    let voulu1 = false; try { voulu1 = localStorage.getItem(CLE_SON) === "1"; } catch (e) { /* rien */ }
-    if (voulu1) addEventListener("pointerdown", e => { if (ban && !sonOn && !(e.target.closest && e.target.closest(".nl-son"))) regler(true, false); }, { once: true });
+    try { veut = localStorage.getItem(CLE_SON) !== "0"; } catch (e) { veut = true; }
+    const montrer = () => { bt.setAttribute("aria-pressed", String(veut)); bt.setAttribute("aria-label", veut ? "Musique de Noël : activée. La couper" : "Musique de Noël : coupée. L'activer"); };
+    bt.addEventListener("click", () => { veut = !veut; try { localStorage.setItem(CLE_SON, veut ? "1" : "0"); } catch (e) { /* rien */ } if (veut) lancerSon(); else couperSon(); montrer(); });
+    montrer(); lireAirs();
+    // Le son part au premier geste du visiteur ailleurs que sur le bouton (règle des navigateurs).
+    const geste = e => { if (!ban) return; if (e.target && e.target.closest && e.target.closest(".nl-son")) { if (veut && !tSon) lancerSon(); return; } if (veut && !tSon) lancerSon(); };
+    addEventListener("pointerdown", geste, true); addEventListener("keydown", geste, true);
   }
   // Séquences de la guirlande : scintillement, chenillard, un sur deux, cascade, couleur par couleur, tout ensemble.
   // Le programme change toutes les sept secondes, sur les lettres, la guirlande du haut et celle du sapin.
