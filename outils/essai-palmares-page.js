@@ -54,7 +54,9 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
       const plusTard = () => p.evaluate(() => { const d = Date.now; Date.now = () => d() + 20000; });
       await p.evaluate(() => document.documentElement.classList.remove('pl-cer-on'));
       const t0 = await tete(), n0 = demandes.length; await p.evaluate(() => { document.querySelector('#plJ').dataset.temoin = '1'; });
-      await revenir(); await p.waitForFunction(() => true, null, { timeout: 2000 }); await p.waitForTimeout(400);
+      await revenir(); await p.waitForTimeout(300);
+      t(demandes.length === n0, nom + ' : pas de relecture dans les 15 s qui suivent une lecture complète');
+      await plusTard(); await revenir(); await p.waitForTimeout(400);
       t(demandes.length > n0 && await p.getAttribute('#plJ', 'data-temoin') === '1' && await tete() === t0, nom + ' : retour sur l\'onglet, classement inchangé : relu, page non réécrite');
       const n1 = demandes.length; await revenir(); await p.waitForTimeout(300);
       t(demandes.length === n1, nom + ' : pas de seconde lecture dans les 15 s');
