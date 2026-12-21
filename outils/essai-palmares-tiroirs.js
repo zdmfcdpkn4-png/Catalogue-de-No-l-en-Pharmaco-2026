@@ -80,6 +80,19 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
     t(B0.nom === 'Les Scellés' && B0.parts.join() === 'Capsule 100 %' && /En tête/.test(B0.txt) && /5 pts d'avance sur Les Sans Bulle/.test(B0.txt) && /1 membre actif sur 2/.test(B0.txt) && /Meilleur apport : Capsule/.test(B0.txt), nom + ' : brigade en tête, part du seul membre qui marque, membres actifs (« ' + B0.txt + ' »)');
     const somme = B1.parts.reduce((s, x) => s + +x.match(/(\d+) %$/)[1], 0);
     t(B1.nom === 'Les Sans Bulle' && B1.parts.join() === 'Pipette 64 %,Sirop 36 %' && somme === 100 && /À 5 pts de Les Scellés/.test(B1.txt) && /Réflexion\s*1er sur 3/.test(B1.txt), nom + ' : parts des membres (somme ' + somme + ' %), écart, rang par épreuve (« ' + B1.parts.join(' ; ') + ' »)');
+    // Brigades (demande du pharmacien, 21 décembre) : trois tuiles par défaut, l'enquête rangée dans la réflexion, qui se déplie.
+    const tuB = () => p.evaluate(() => [...document.querySelectorAll('#plB .pl-tuile')].map(x => x.dataset.e + ':' + x.querySelector('small').textContent + ':' + (x.querySelector('b') || {}).textContent + ':' + (x.querySelector('i') || {}).textContent).join(' / '));
+    let TB = await tuB();
+    t(/^gen:[^/]* \/ q:Réflexion:Les Sans Bulle:27 pts \/ j:[^/]*$/.test(TB) && !(await p.$('#plB .pl-sous')) && /enquête/.test(await p.textContent('#plB .pl-leg')) && (await p.$$('#plB .pl-leg span')).length === 2, nom + ' : brigades, trois tuiles par défaut, la réflexion compte l\'enquête (' + TB + ')');
+    t(/Réflexion\s*1er sur 327 pts\s*Questions\s*12 ptsPharmadoku\s*8 ptsBlind test\s*4 ptsEnquête\s*3 pts\s*Jeux d'adresse/.test(B1.txt) && !/Enquête\s*\d+e? sur 3/.test(B1.txt), nom + ' : tiroir d\'une brigade, l\'enquête en sous-ligne de la réflexion (« ' + B1.txt + ' »)');
+    await p.click('#plB .pl-tuile[data-e="q"]'); await p.waitForTimeout(200); TB = await tuB();
+    t(/ \/ qq:Questions:[^/]* \/ c:Pharmadoku:[^/]* \/ e:Enquête:2 à égalité:3 pts$/.test(TB) && await p.getAttribute('#plB .pl-tuile[data-e="q"]', 'aria-expanded') === 'true' && !(await p.$('#plJ .pl-sous')), nom + ' : un toucher sur « Réflexion » des brigades déplie questions, Pharmadoku et enquête, pas celle des joueurs (' + TB + ')');
+    await p.click('#plB .pl-tuile[data-e="e"]'); await p.waitForTimeout(200);
+    const LE = await p.evaluate(() => [...document.querySelectorAll('#plB .pl-list > .pl-ln')].map(l => l.querySelector('.pl-tg').textContent + ' ' + l.querySelector('p span').textContent.trim()).join(', '));
+    t(/^(Les Sans Bulle|Les Scellés) 3 pts, (Les Sans Bulle|Les Scellés) 3 pts, Flux Laminaire/.test(LE) && await p.locator('#plB .pl-sous').count() === 1, nom + ' : la tuile « Enquête » reclasse les brigades, la rangée reste dépliée (' + LE + ')');
+    if (nom === 'tel') await (await p.$('#plB')).screenshot({ path: path.join(OUT, 'brigades-reflexion-tel.png') });
+    await p.click('#plB .pl-tuile[data-e="gen"]'); await p.waitForTimeout(200);
+    t(!(await p.$('#plB .pl-sous')), nom + ' : « Général » replie la rangée des brigades');
     // Jeux : « Toutes les voix » d'une catégorie.
     const cat = p.locator('#vtFormes > li', { has: p.locator('.vt-mrk', { hasText: E[0] }) }), tg = cat.locator('.vt-tg');
     t(/Toutes les voix \(5\)/.test(await tg.textContent()) && await tg.getAttribute('aria-expanded') === 'false' && await cat.evaluate(li => getComputedStyle(li.querySelector('.vt-tir>div')).visibility) === 'hidden', nom + ' : catégorie, total des voix, tiroir fermé');
