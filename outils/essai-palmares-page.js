@@ -44,7 +44,7 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
     t(await p.locator('#plB .pl-pod .vt-step').count() === 3 && await p.locator('#plJ .pl-pod .vt-step').count() === 3, nom + ' : deux podiums à trois marches');
     t(await p.locator('#plB .pl-list .pl-ln').count() === 5, nom + ' : cinq brigades');
     t(await p.locator('#plJ .pl-list .pl-ln').count() === 5, nom + ' : liste des joueurs repliée à cinq');
-    t(await p.locator('.pl-tuile').count() === 8, nom + ' : huit tuiles');
+    t(await p.locator('.pl-tuile').count() === 7 && await p.locator('#plB .pl-tuile').count() === 4 && !(await p.locator('#plJ .pl-tuile[data-e="e"]').count()) && !/enquête/i.test(await p.locator('#plJ .pl-leg').textContent()) && /Réflexion/.test(await p.locator('#plJ .pl-tuile[data-e="q"]').textContent()), nom + ' : sept tuiles, quatre pour les brigades, trois pour les joueurs, sans l\'enquête ; « Réflexion »');
     const ordre = await p.evaluate(() => { const y = s => document.querySelector(s).getBoundingClientRect(); return [y('#plB'), y('#plJ'), y('#plG')].map(r => [Math.round(r.top), Math.round(r.left)]); });
     t(nom === 'ordi' ? ordre[0][0] === ordre[1][0] && ordre[0][1] < ordre[1][1] && ordre[2][0] > ordre[1][0] : ordre[0][0] < ordre[1][0] && ordre[1][0] < ordre[2][0], nom + ' : ordre brigades, joueurs, jeux ' + JSON.stringify(ordre));
     await (await p.$('#vote')).screenshot({ path: path.join(OUT, 'pal-' + nom + '.png') });
@@ -95,7 +95,7 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
       await (await p.$('#vtPal')).screenshot({ path: path.join(OUT, 'pal-avant-tel.png') }); await p.setViewportSize(vp0);
       mode = 'groupe'; await p.click('#vtRefresh'); await p.waitForFunction(() => !document.querySelector('#plB') && document.querySelector('#plJ .pl-pod'));
       t(!(await p.$('.pl-nav a[data-vers="plB"]')) && !(await p.$('#plJ .pl-emb')), 'groupe restreint : ni brigade ni emblème');
-      t(demandes.every(d => Object.keys(d).every(k => k === 'code' || k === 'prenom')), 'lectures seules vers le serveur des Pharmacogames');
+      t(demandes.every(d => Object.keys(d).every(k => k === 'code' || k === 'prenom' || k === 'detail')), 'lectures seules vers le serveur des Pharmacogames');
     }
     await ctx.close();
   }

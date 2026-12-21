@@ -19,6 +19,8 @@ function enigme(b) {
   const T = [0, 1, 2].map(k => { const M = L.filter(o => o.b === k), A = M.filter(o => o.cl > 0), n = A.length || 1, mq = A.reduce((s, o) => s + o.pq, 0) / n, mj = A.reduce((s, o) => s + o.pj, 0) / n, enq = clos ? [3, 0, 3][k] : 0;
     return { b: k, n: M.length, actifs: A.length, moy: mq + mj, mq, mj, enq, tot: mq + mj + enq, titre: TITRES[k], embleme: [2, 5, 9][k], av: clos ? [1, 2, 3][k] : undefined }; }).sort((a, c) => c.tot - a.tot);
   T.forEach((t, i) => { t.rang = i + 1; if (t.av === undefined) delete t.av; });
+  // Détail de la réflexion (lecture avec `detail`) : questions, Pharmadoku, blind test ; par brigade, la moyenne par membre actif.
+  if (b.detail) { L.forEach(o => { o.pct = Math.floor(o.pq / 3); o.pbt = Math.floor(o.pq / 6); o.pqq = o.pq - o.pct - o.pbt; }); T.forEach(t => { const A = L.filter(o => o.b === t.b && o.cl > 0), n = A.length || 1, m = k => Math.round(A.reduce((x, o) => x + o[k], 0) / n * 10) / 10; t.fam = { q: m('pqq'), c: m('pct'), b: m('pbt'), j: m('pj') }; }); }
   const moi = L.find(o => o.p === b.prenom);
   return { jour: 9, portes: Array.from({ length: 25 }, (_, i) => ({ n: i + 1, etat: i < clos ? 'close' : i < 9 ? 'ouverte' : 'avenir' })), classement: L, brigades: T, prenom: moi ? moi.p : undefined, profil: moi ? { a: moi.a, b: moi.b } : undefined };
 }
@@ -55,10 +57,11 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
     await pip.locator('p > span').last().click(); await p.waitForTimeout(150); const e1 = await etat(pip);
     t(e1.ouvert && e1.aria === 'true' && e1.haut > 60 && e1.vu === 'visible', nom + ' : un toucher sur la ligne ouvre le tiroir (' + JSON.stringify(e1) + ')');
     const tp = await texte(pip);
-    t(/Questions\s*2e sur 6/.test(tp) && /Jeux d'adresse\s*1er sur 6/.test(tp) && /Enquête\s*1er sur 6/.test(tp) && /En tête/.test(tp) && /3 pts d'avance sur Dr Flacon/.test(tp) && /3 portes jouées sur 3/.test(tp) && /Monte de 1 place depuis hier/.test(tp), nom + ' : Pipette, rangs par épreuve, écart, portes, évolution (« ' + tp + ' »)');
+    t(/Réflexion\s*2e sur 6/.test(tp) && /Jeux d'adresse\s*1er sur 6/.test(tp) && !/Enquête\s*1er sur 6/.test(tp) && /Total avec 3 pts d'enquête de sa brigade/.test(tp) && /En tête/.test(tp) && /3 pts d'avance sur Dr Flacon/.test(tp) && /3 portes jouées sur 3/.test(tp) && /Monte de 1 place depuis hier/.test(tp), nom + ' : Pipette, rangs par épreuve, écart, portes, évolution (« ' + tp + ' »)');
+    t(/Questions\s*15 pts/.test(tp) && /Pharmadoku\s*10 pts/.test(tp) && /Blind test\s*5 pts/.test(tp), nom + ' : la réflexion se détaille en questions, Pharmadoku et blind test');
     await pip.locator('.pl-jg').click(); t((await etat(pip)).ouvert, nom + " : un toucher dans le tiroir ne le referme pas");
     await dr.locator('.pl-tg').focus(); await p.keyboard.press('Enter'); await p.waitForTimeout(150); const td = await texte(dr);
-    t((await etat(dr)).ouvert && /À 3 pts de Pipette/.test(td) && /7 pts d'avance sur Capsule/.test(td) && /Recule de 1 place depuis hier/.test(td) && /Questions\s*1er sur 6/.test(td), nom + ' : Entrée sur le nom ouvre ; Dr Flacon, écarts des deux côtés (« ' + td + ' »)');
+    t((await etat(dr)).ouvert && /À 3 pts de Pipette/.test(td) && /7 pts d'avance sur Capsule/.test(td) && /Recule de 1 place depuis hier/.test(td) && /Réflexion\s*1er sur 6/.test(td), nom + ' : Entrée sur le nom ouvre ; Dr Flacon, écarts des deux côtés (« ' + td + ' »)');
     await p.keyboard.press(' '); await p.waitForTimeout(150); t(!(await etat(dr)).ouvert && (await etat(dr)).aria === 'false', nom + ' : Espace referme');
     await sir.locator('.pl-tg').click(); await bec.locator('.pl-tg').click(); await p.waitForTimeout(150);
     const ts = await texte(sir), tb = await texte(bec);
@@ -76,7 +79,7 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
     const B1 = await bl.nth(1).evaluate(li => ({ nom: li.querySelector('.pl-tg').textContent, txt: li.querySelector('.pl-tir-in').textContent.replace(/\s+/g, ' '), parts: [...li.querySelectorAll('.pl-lg span')].map(s => s.textContent) }));
     t(B0.nom === 'Les Scellés' && B0.parts.join() === 'Capsule 100 %' && /En tête/.test(B0.txt) && /5 pts d'avance sur Les Sans Bulle/.test(B0.txt) && /1 membre actif sur 2/.test(B0.txt) && /Meilleur apport : Capsule/.test(B0.txt), nom + ' : brigade en tête, part du seul membre qui marque, membres actifs (« ' + B0.txt + ' »)');
     const somme = B1.parts.reduce((s, x) => s + +x.match(/(\d+) %$/)[1], 0);
-    t(B1.nom === 'Les Sans Bulle' && B1.parts.join() === 'Pipette 64 %,Sirop 36 %' && somme === 100 && /À 5 pts de Les Scellés/.test(B1.txt) && /Questions\s*1er sur 3/.test(B1.txt), nom + ' : parts des membres (somme ' + somme + ' %), écart, rang par épreuve (« ' + B1.parts.join(' ; ') + ' »)');
+    t(B1.nom === 'Les Sans Bulle' && B1.parts.join() === 'Pipette 64 %,Sirop 36 %' && somme === 100 && /À 5 pts de Les Scellés/.test(B1.txt) && /Réflexion\s*1er sur 3/.test(B1.txt), nom + ' : parts des membres (somme ' + somme + ' %), écart, rang par épreuve (« ' + B1.parts.join(' ; ') + ' »)');
     // Jeux : « Toutes les voix » d'une catégorie.
     const cat = p.locator('#vtFormes > li', { has: p.locator('.vt-mrk', { hasText: E[0] }) }), tg = cat.locator('.vt-tg');
     t(/Toutes les voix \(5\)/.test(await tg.textContent()) && await tg.getAttribute('aria-expanded') === 'false' && await cat.evaluate(li => getComputedStyle(li.querySelector('.vt-tir>div')).visibility) === 'hidden', nom + ' : catégorie, total des voix, tiroir fermé');
