@@ -31,6 +31,8 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
     t(e.large && e.dans, nom + ' : rien ne dépasse de l\'écran ni de la banderole');
     const x0 = await p.evaluate(() => document.querySelector('.nl-ban .nl-vol').getBoundingClientRect().left); await p.waitForTimeout(1500);
     t(await p.evaluate(() => document.querySelector('.nl-ban .nl-vol').getBoundingClientRect().left) !== x0 && await p.locator('.nl-ban .nl-vol .nl-av svg').count() === 1 && await p.locator('.nl-ban .nl-vol .nl-bon').count() === 1, nom + ' : le meeple en bonnet avance dans son traîneau');
+    await p.waitForFunction(() => document.querySelectorAll('.nl-ban .nl-pd').length >= 5, null, { timeout: 25000 }).catch(() => {});
+    t(await p.locator('.nl-ban .nl-vol .nl-ren').count() === 2 && await p.locator('.nl-ban .nl-vol .nl-cai').count() === 1 && await p.locator('.nl-ban .nl-pd').count() >= 5, nom + ' : deux rennes, meeple assis dans la caisse, traînée de poudre d\'étoiles');
     await p.waitForFunction(() => document.querySelectorAll('.nl-ban .nl-kdo').length >= 2, null, { timeout: 25000 }).catch(() => {});
     const k = await p.evaluate(() => { const B = document.querySelector('.nl-ban').getBoundingClientRect(); return [...document.querySelectorAll('.nl-ban .nl-kdo')].map(x => { const r = x.getBoundingClientRect(); return r.left >= B.left && r.right <= B.right; }); });
     t(k.length >= 2 && k.every(Boolean), nom + ' : le traîneau sème des cadeaux dans la banderole (' + k.length + ')');
@@ -73,7 +75,7 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
     const p = await page({ reducedMotion: 'reduce' }); await p.goto(base + '&noel=essai'); await p.waitForSelector('.nl-ban'); await p.waitForTimeout(1600);
     const e = await p.evaluate(() => ({ a: getComputedStyle(document.querySelector('.nl-mots .nl-a .l')).animationName, v: getComputedStyle(document.querySelector('.nl-ban .nl-vol')).animationName, k: document.querySelectorAll('.nl-ban .nl-kdo').length, x: document.querySelector('.nl-ban .nl-vol').getBoundingClientRect().left }));
     await p.waitForTimeout(1500);
-    t(e.a === 'none' && e.v === 'none' && e.k === 4 && await p.evaluate(() => document.querySelector('.nl-ban .nl-vol').getBoundingClientRect().left) === e.x && await p.locator('.nl-ban .nl-kdo').count() === 4 && await p.locator('.nl-plein').count() === 0, 'mouvement réduit : ampoules fixes, traîneau posé, quatre cadeaux au sol, pas de tournée');
+    t(e.a === 'none' && e.v === 'none' && e.k === 4 && await p.evaluate(() => document.querySelector('.nl-ban .nl-vol').getBoundingClientRect().left) === e.x && await p.locator('.nl-ban .nl-kdo').count() === 4 && await p.locator('.nl-plein').count() === 0 && await p.locator('.nl-pd').count() === 0, 'mouvement réduit : ampoules fixes, traîneau posé, quatre cadeaux au sol, ni tournée ni poudre');
     await p.screenshot({ path: path.join(OUT, 'noel-calme.png') }); await p.context().close();
   }
   await b.close(); srv.close();

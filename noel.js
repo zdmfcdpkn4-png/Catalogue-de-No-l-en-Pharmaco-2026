@@ -1,10 +1,14 @@
-/* Habillage de Noël du site, les 24 et 25 décembre (demande du pharmacien, 21 décembre). Simple affichage, aucun appel serveur.
-   - Une guirlande d'ampoules de toutes les couleurs en haut de la page d'accueil (.nl-guir).
-   - Une banderole de nuit sous le titre, avant la citation du jour (.nl-ban) : « Joyeux Noël » écrit en ampoules colorées qui
-     rayonnent, et un meeple en traîneau de père Noël, tiré par un renne, qui la traverse en semant des cadeaux. Le meeple est
-     celui du joueur identifié sur l'appareil (PharmacoAcces, lecture seule), sinon un meeple doré.
+/* Habillage de Noël du site, les 24 et 25 décembre (demandes du pharmacien, 21 décembre). Simple affichage, aucun appel serveur.
+   - Une guirlande d'ampoules en haut de la page d'accueil (.nl-guir) et une banderole de nuit sous le titre, avant la citation
+     du jour (.nl-ban) : « Joyeux Noël » en ampoules de verre de sept couleurs, un message du jour, et un traîneau en relief
+     tiré par deux rennes, qui la traverse en semant des cadeaux et une traînée de poudre d'étoiles. Le meeple assis dedans
+     est celui du joueur identifié sur l'appareil (PharmacoAcces, lecture seule), sinon un meeple doré.
+   - Séquences de guirlande : le programme de clignotement change toutes les sept secondes (lettres, guirlande, sapin).
+   - Tournée plein écran à la première visite du jour sur l'appareil ; grelots synthétisés, coupés par défaut.
+   - Habillages posés dans les autres modules sans toucher à leurs fichiers : bonnets du menu et du podium des joueurs,
+     portes 24 et 25 en paquets, étoile et ampoules du sapin.
    - Dates à l'heure de Paris, surveillées sur une page restée ouverte (arrivée le 24 à minuit, retrait le 26 à minuit).
-   - Mouvement réduit : ampoules allumées sans battement, traîneau posé, quelques cadeaux au sol.
+   - Mouvement réduit : ampoules allumées sans battement, traîneau posé, quelques cadeaux au sol, ni tournée ni poudre.
    - Essais : « ?noel=essai » montre le 25, « ?noel=essai-24 » le 24, quelle que soit la date ; « ?noel=non » coupe tout. */
 (() => {
   "use strict";
@@ -56,16 +60,46 @@
   const DEGRADES = '<svg class="nl-defs" width="0" height="0" aria-hidden="true"><defs>' + COUL.map((c, k) =>
     '<radialGradient id="nlG' + k + '" cx=".36" cy=".32" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".22" stop-color="' + mel(c, 255, 0.6) + '"/><stop offset=".6" stop-color="' + c + '"/><stop offset="1" stop-color="' + mel(c, 0, 0.42) + '"/></radialGradient>'
     + '<radialGradient id="nlO' + k + '" cx=".36" cy=".32" r=".8"><stop offset="0" stop-color="' + mel(c, 0, 0.35) + '"/><stop offset=".55" stop-color="' + mel(c, 0, 0.68) + '"/><stop offset="1" stop-color="' + mel(c, 0, 0.86) + '"/></radialGradient>'
-    + '<radialGradient id="nlH' + k + '"><stop offset="0" stop-color="' + c + '" stop-opacity=".75"/><stop offset=".4" stop-color="' + c + '" stop-opacity=".3"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>').join("") + "</defs></svg>";
+    + '<radialGradient id="nlH' + k + '"><stop offset="0" stop-color="' + c + '" stop-opacity=".75"/><stop offset=".4" stop-color="' + c + '" stop-opacity=".3"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>').join("")
+    + '<linearGradient id="nlTs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF7482"/><stop offset=".45" stop-color="#E5283C"/><stop offset="1" stop-color="#9A0F23"/></linearGradient>'
+    + '<linearGradient id="nlTb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF7482"/><stop offset=".55" stop-color="#E5283C"/><stop offset="1" stop-color="#A8132A"/></linearGradient>'
+    + '<linearGradient id="nlTo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6C2"/><stop offset=".5" stop-color="#F6C83C"/><stop offset="1" stop-color="#B9820A"/></linearGradient>'
+    + '<linearGradient id="nlTr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D0955A"/><stop offset=".55" stop-color="#A9682F"/><stop offset="1" stop-color="#74431A"/></linearGradient>'
+    + '<linearGradient id="nlTk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B98549"/><stop offset="1" stop-color="#6B4220"/></linearGradient>'
+    + '<radialGradient id="nlTf" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#F1EEFA"/><stop offset="1" stop-color="#CFC8E6"/></radialGradient>'
+    + "</defs></svg>";
   const MEEPLE = '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#FFF6DD" stroke="#26076D" stroke-width="2"/><path d="M20 7.5a4.6 4.6 0 0 1 4.5 5.6c4 1 7.6 2.9 7.6 5.2 0 1.9-2.6 2.3-5.2 2.1l2.7 9.6h-6.3L20 24.6 16.7 30h-6.3l2.7-9.6c-2.6.2-5.2-.2-5.2-2.1 0-2.3 3.6-4.2 7.6-5.2A4.6 4.6 0 0 1 20 7.5Z" fill="#ECD567" stroke="#26076D" stroke-width="1.6" stroke-linejoin="round"/></svg>';
-  const BONNET_IN = '<path d="M4 18C5 8 12 3 19 4c4 .6 7 3 8.500 7.500L22 12c1 2 1.500 4 1.500 6Z" fill="#E5283C" stroke="#26076D" stroke-width="1.5" stroke-linejoin="round"/><rect x="2" y="16" width="23" height="6" rx="3" fill="#fff" stroke="#26076D" stroke-width="1.5"/><circle cx="27.200" cy="11.500" r="2.600" fill="#fff" stroke="#26076D" stroke-width="1.300"/>';
+  const BONNET_IN = '<path d="M4 18C5 8 12 3 19 4c4 .6 7 3 8.500 7.500L22 12c1 2 1.500 4 1.500 6Z" fill="url(#nlTb)" stroke="#26076D" stroke-width="1.500" stroke-linejoin="round"/><path d="M8 13c2-4 6-6.500 10-6.500" fill="none" stroke="#fff" stroke-width="1.300" stroke-linecap="round" opacity=".5"/><rect x="2" y="16" width="23" height="6" rx="3" fill="url(#nlTf)" stroke="#26076D" stroke-width="1.500"/><circle cx="27.200" cy="11.500" r="2.800" fill="url(#nlTf)" stroke="#26076D" stroke-width="1.300"/>';
   const bonnet = cls => '<svg class="' + cls + '" viewBox="0 0 30 24" aria-hidden="true">' + BONNET_IN + "</svg>";
   const BONNET = bonnet("nl-bon");
-  // Le renne et le traîneau ; le meeple (.nl-av) est posé par-dessus, dans le traîneau.
-  const ATTELAGE = '<svg class="nl-att" viewBox="0 0 170 70" aria-hidden="true">'
-    + '<path d="M62 44C80 40 96 39 110 40" fill="none" stroke="#ECD567" stroke-width="1.6" stroke-dasharray="4 3"/>'
-    + '<g class="nl-ren"><path d="M118 52v12M126 52v12M140 52v12M147 52v12" stroke="#7A4A22" stroke-width="3.400" stroke-linecap="round"/><ellipse cx="132" cy="46" rx="19" ry="9.500" fill="#A9682F" stroke="#26076D" stroke-width="1.600"/><path d="M112 44l-5-4" stroke="#A9682F" stroke-width="3" stroke-linecap="round"/><path d="M146 42l6-13" stroke="#A9682F" stroke-width="7" stroke-linecap="round"/><ellipse cx="156" cy="26" rx="9" ry="6.500" fill="#A9682F" stroke="#26076D" stroke-width="1.600"/><circle cx="165" cy="26.500" r="3.200" fill="#FF3B4E" stroke="#26076D" stroke-width="1.200"/><circle cx="157" cy="24" r="1.300" fill="#26076D"/><path d="M151 20l-3-9m0 4l-4-3m7 8l3-10m0 5l4-3" fill="none" stroke="#7A4A22" stroke-width="1.800" stroke-linecap="round"/><path d="M118 43h28" stroke="#E5283C" stroke-width="2.400"/><circle cx="132" cy="50" r="2.200" fill="#FFC53D" stroke="#26076D" stroke-width=".8"/></g>'
-    + '<g class="nl-tra"><path d="M8 62c-5 0-7-5-3-8M10 62h58c6 0 9-4 9-8" fill="none" stroke="#ECD567" stroke-width="3" stroke-linecap="round"/><path d="M22 54v8M56 54v8" stroke="#ECD567" stroke-width="2.400"/><path d="M10 30c0-6 4-9 8-9 2 0 3 2 3 5v6h36c0-7 4-12 10-12 4 0 6 3 6 7 0 15-7 28-20 28H22C14 55 10 46 10 30Z" fill="#E5283C" stroke="#26076D" stroke-width="1.800" stroke-linejoin="round"/><path d="M14 44c8 5 38 5 50-2" fill="none" stroke="#FFC53D" stroke-width="2.200" stroke-linecap="round"/><path d="M12 30c-1-10 5-17 13-15 5 1 6 6 5 11l-1 6H21Z" fill="#8A5A2B" stroke="#26076D" stroke-width="1.600" stroke-linejoin="round"/><path d="M17 17l5-5 4 4" fill="none" stroke="#26076D" stroke-width="1.500" stroke-linecap="round"/><rect x="24" y="23" width="9" height="9" rx="1.500" fill="#38D67A" stroke="#26076D" stroke-width="1.200"/><path d="M28.500 23v9M24 27.500h9" stroke="#FFC53D" stroke-width="1.400"/></g></svg>';
+  // L'attelage, en deux calques : le fond (rênes, deux rennes, hotte, patins) puis la caisse du traîneau, posée par-dessus
+  // le meeple (.nl-av) pour qu'il soit assis dedans. Dégradés dans DEGRADES (nlT…).
+  const renne = (x, rouge, r) => '<g transform="translate(' + x + ' 0)"><g class="nl-ren" style="--r:' + r + 's">'
+    + '<path d="M15 49l-8 7 1 8M20 51l-4 8-4 5" fill="none" stroke="#6E3F18" stroke-width="3.600" stroke-linecap="round" stroke-linejoin="round"/><path d="M39 49l9 6 5 4M35 51l6 8 6 3" fill="none" stroke="#7E4A1E" stroke-width="3.600" stroke-linecap="round" stroke-linejoin="round"/>'
+    + '<ellipse cx="8" cy="64.500" rx="2.600" ry="1.700" fill="#2B1608"/><ellipse cx="12" cy="64.500" rx="2.600" ry="1.700" fill="#2B1608"/><ellipse cx="53.500" cy="59.500" rx="2.600" ry="1.700" fill="#2B1608"/><ellipse cx="47.500" cy="62.500" rx="2.600" ry="1.700" fill="#2B1608"/>'
+    + '<path d="M9 41q-6-1-6-6 5 0 8 3Z" fill="#FFF6DD" stroke="#26076D" stroke-width="1.100" stroke-linejoin="round"/>'
+    + '<path d="M37 41Q43 31 45 21l9 4q-3 11-8 21Z" fill="url(#nlTr)" stroke="#26076D" stroke-width="1.500" stroke-linejoin="round"/>'
+    + '<ellipse cx="27" cy="44" rx="19" ry="9.500" fill="url(#nlTr)" stroke="#26076D" stroke-width="1.500"/><ellipse cx="41" cy="46.500" rx="5" ry="5.500" fill="#EBCB9E" opacity=".85"/><ellipse cx="23" cy="39" rx="11" ry="2.600" fill="#fff" opacity=".2"/>'
+    + '<path d="M24 34.500v19" stroke="url(#nlTs)" stroke-width="2.600"/><circle cx="24" cy="54" r="2.300" fill="url(#nlTo)" stroke="#26076D" stroke-width=".800"/>'
+    + '<path d="M39 33q4 7 9 9" fill="none" stroke="url(#nlTs)" stroke-width="3.200" stroke-linecap="round"/><circle cx="41" cy="37" r="1.500" fill="url(#nlTo)"/><circle cx="44.500" cy="40" r="1.500" fill="url(#nlTo)"/>'
+    + '<path d="M49 15q-2-8-8-11M46.500 9l-4.500 1M48.500 12l3.500-6M54 15q2-7 7-9M57 9.500l4.500 1" fill="none" stroke="#8A5A2B" stroke-width="2" stroke-linecap="round"/><path d="M48 16l-6-3.500 6.500-.5Z" fill="#7A4A22" stroke="#26076D" stroke-width="1" stroke-linejoin="round"/>'
+    + '<ellipse cx="53" cy="20.500" rx="9" ry="6.500" transform="rotate(14 53 20.500)" fill="url(#nlTr)" stroke="#26076D" stroke-width="1.500"/><ellipse cx="59.500" cy="23.500" rx="4.600" ry="3.600" fill="#EBCB9E" stroke="#26076D" stroke-width="1.100"/>'
+    + '<circle cx="54" cy="18.500" r="1.500" fill="#26076D"/><circle cx="54.500" cy="18" r=".500" fill="#fff"/>'
+    + (rouge ? '<circle cx="63.500" cy="22.500" r="7" fill="url(#nlH0)"/><circle cx="63.500" cy="22.500" r="2.900" fill="url(#nlG0)" stroke="#26076D" stroke-width="1"/>' : '<circle cx="63.500" cy="22.500" r="2.400" fill="#3A2110" stroke="#26076D" stroke-width=".800"/><circle cx="62.800" cy="21.800" r=".600" fill="#fff" opacity=".7"/>')
+    + "</g></g>";
+  const ATTELAGE = '<svg class="nl-att" viewBox="0 0 240 70" aria-hidden="true">'
+    + '<path d="M64 41C90 36 130 38 152 36M64 43C92 44 150 46 216 35" fill="none" stroke="url(#nlTo)" stroke-width="1.500" stroke-dasharray="5 2.500"/>'
+    + renne(96, false, 0.25) + renne(166, true, 0)
+    + '<path d="M10 31C5 18 11 7 22 8c9 1 12 9 10 18l-2 8H12Z" fill="url(#nlTk)" stroke="#26076D" stroke-width="1.600" stroke-linejoin="round"/><path d="M12 14c2-3 5-4.500 9-4.500" fill="none" stroke="#fff" stroke-width="1.200" stroke-linecap="round" opacity=".35"/>'
+    + '<g transform="rotate(-12 26 10)"><rect x="21" y="3" width="10" height="10" rx="1.500" fill="#38D67A" stroke="#26076D" stroke-width="1.200"/><path d="M26 3v10M21 8h10" stroke="#FFD84A" stroke-width="1.500"/></g><g transform="rotate(14 14 8)"><rect x="9" y="3" width="8" height="8" rx="1.300" fill="#FF7AD9" stroke="#26076D" stroke-width="1.100"/><path d="M13 3v8" stroke="#fff" stroke-width="1.300"/></g>'
+    + '<path d="M5 63C-1 63-2 57 3 55M5 63H66C77 63 81 55 78 49 76 45 71 46 72 50" fill="none" stroke="#7A5207" stroke-width="4.200" stroke-linecap="round"/><path d="M5 63C-1 63-2 57 3 55M5 63H66C77 63 81 55 78 49 76 45 71 46 72 50" fill="none" stroke="url(#nlTo)" stroke-width="2.800" stroke-linecap="round"/><path d="M8 62H66" stroke="#fff" stroke-width=".800" opacity=".7"/>'
+    + '<path d="M20 54v9M54 54v9" stroke="url(#nlTo)" stroke-width="2.600"/></svg>';
+  const CAISSE = '<svg class="nl-att nl-cai" viewBox="0 0 240 70" aria-hidden="true">'
+    + '<path d="M8 30C8 22 12 19 17 20c2 1 3 4 3 8v4H56C57 24 61 19 67 19c5 0 8 4 8 9C75 44 67 56 54 56H22C13 56 8 46 8 30Z" fill="url(#nlTs)" stroke="#26076D" stroke-width="1.800" stroke-linejoin="round"/>'
+    + '<path d="M10 39C14 52 22 55 54 55c8 0 16-7 19-17C66 48 58 51 40 51 24 51 16 49 10 39Z" fill="#6E0A1B" opacity=".5"/>'
+    + '<path d="M11 28c1-4 3-5.500 5-5M60 26c2-3 5-4.500 8-4" fill="none" stroke="#fff" stroke-width="1.700" stroke-linecap="round" opacity=".65"/>'
+    + '<rect x="18.500" y="29.500" width="39" height="5.400" rx="2.700" fill="url(#nlTf)" stroke="#26076D" stroke-width="1.200"/>'
+    + '<path d="M13 43C24 49 50 49 69 39" fill="none" stroke="url(#nlTo)" stroke-width="2.400" stroke-linecap="round"/><path d="M40 37.500l1.300 2.700 3 .4-2.200 2.100.5 3-2.600-1.400-2.600 1.400.5-3-2.200-2.100 3-.4Z" fill="url(#nlTo)" stroke="#26076D" stroke-width=".700" stroke-linejoin="round"/></svg>';
   const cadeau = c => '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="7" width="16" height="12" rx="2" fill="' + c + '" stroke="#26076D" stroke-width="1.500"/><rect x="1" y="5" width="18" height="4.500" rx="1.500" fill="' + c + '" stroke="#26076D" stroke-width="1.500"/><path d="M10 5v14" stroke="#FFF6DD" stroke-width="2.600"/><path d="M10 5C7 1 3 2 5 4.500c1 1 3 .800 5 .500 2 .300 4 .500 5-.500 2-2.500-2-3.500-5 .500Z" fill="#FFF6DD" stroke="#26076D" stroke-width="1.200" stroke-linejoin="round"/></svg>';
 
   const CSS = `
@@ -89,13 +123,17 @@
 [data-seq="5"] .nl-a .l{animation:nlTout 1.25s ease-in-out infinite}
 .nl-txt{position:relative;z-index:2;margin:10px auto 0;max-width:34em;font:700 1rem/1.35 var(--display,system-ui);text-shadow:0 2px 0 rgba(8,0,31,.5)}
 .nl-sig{position:relative;z-index:2;margin:4px 0 12px;font:600 .8rem/1.2 var(--mono,ui-monospace,monospace);color:#ECD567;letter-spacing:.02em}
-.nl-vol{position:absolute;top:4px;left:0;z-index:3;width:150px;height:62px;pointer-events:none;transform:translateX(-170px);animation:nlVol var(--d,15s) linear infinite;will-change:transform}
+.nl-vol{position:absolute;top:4px;left:0;z-index:3;width:212px;height:62px;pointer-events:none;transform:translateX(-230px);animation:nlVol var(--d,15s) linear infinite;will-change:transform}
 .nl-vol>div{position:relative;width:100%;height:100%;animation:nlBerce 1.7s ease-in-out infinite alternate}
-.nl-att{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.nl-ren{transform-box:fill-box;transform-origin:50% 60%;animation:nlTrot .5s ease-in-out infinite alternate}
-.nl-av{position:absolute;left:30px;top:3px;width:31px;height:31px}
+.nl-att{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 2px rgba(8,0,31,.45))}
+.nl-cai{filter:none}
+.nl-ren{transform-box:fill-box;transform-origin:50% 60%;animation:nlTrot .5s ease-in-out var(--r,0s) infinite alternate}
+.nl-av{position:absolute;left:30px;top:0;width:31px;height:31px;border-radius:50%;box-shadow:0 2px 3px rgba(8,0,31,.5)}
+.nl-av::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 32% 24%,rgba(255,255,255,.6),transparent 40%),radial-gradient(circle at 72% 88%,rgba(8,0,31,.3),transparent 55%)}
 .nl-av svg{display:block;width:100%;height:100%}
-.nl-bon{position:absolute;left:29px;top:-10px;width:26px;height:21px;transform:rotate(-8deg)}
+.nl-bon{position:absolute;left:29px;top:-13px;width:26px;height:21px;transform:rotate(-8deg);filter:drop-shadow(0 1.5px 1px rgba(8,0,31,.45))}
+.nl-pd{position:absolute;z-index:1;width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle,#fff 0 28%,var(--c) 55%,transparent 72%);box-shadow:0 0 6px 1px var(--c);pointer-events:none;animation:nlPoudre var(--t) ease-in both}
+.nl-pd.e{border-radius:0;box-shadow:none;background:var(--c);clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);filter:drop-shadow(0 0 3px var(--c))}
 .nl-kdo{position:absolute;z-index:1;width:20px;height:20px;pointer-events:none;animation:nlTombe 1.15s cubic-bezier(.45,0,.9,.6) both,nlFond .6s ease-in 5.2s both}
 .nl-kdo svg{display:block;width:100%;height:100%}
 @keyframes nlScint{0%,100%{opacity:1}45%{opacity:.18}60%{opacity:.9}}
@@ -105,12 +143,13 @@
 @keyframes nlTout{0%,100%{opacity:1}50%{opacity:.08}}
 @keyframes nlEtoiles{from{opacity:.45}to{opacity:.95}}
 @keyframes nlEntre{from{opacity:0;transform:translateY(-10px) scale(.97)}to{opacity:1;transform:none}}
-@keyframes nlVol{from{transform:translateX(-170px)}to{transform:translateX(var(--w,110vw))}}
+@keyframes nlPoudre{0%{opacity:0;transform:translate(0,0) scale(.2)}7%{opacity:1;transform:translate(-2px,0) scale(1.3)}20%{opacity:.45;transform:translate(calc(var(--dx)*.3),2px) scale(.8)}32%{opacity:1;transform:translate(calc(var(--dx)*.55),6px) scale(1.15)}46%{opacity:.6;transform:translate(calc(var(--dx)*.7),calc(var(--h)*.16)) scale(.9)}100%{opacity:0;transform:translate(var(--dx),var(--h)) scale(.4)}}
+@keyframes nlVol{from{transform:translateX(-230px)}to{transform:translateX(var(--w,110vw))}}
 @keyframes nlBerce{from{transform:translateY(-3px) rotate(-2deg)}to{transform:translateY(4px) rotate(1.5deg)}}
 @keyframes nlTrot{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-2.5px) rotate(2deg)}}
 @keyframes nlTombe{0%{transform:translateY(0) rotate(0)}82%{transform:translateY(var(--h)) rotate(var(--a))}91%{transform:translateY(calc(var(--h) - 7px)) rotate(var(--a))}100%{transform:translateY(var(--h)) rotate(var(--a))}}
 @keyframes nlFond{to{opacity:0}}
-@media (max-width:560px){.nl-ban{padding:58px 10px 12px;border-radius:18px}.nl-mot{width:calc(var(--n)*8.2px)}.nl-txt{font-size:.92rem}.nl-vol{width:128px;height:53px}.nl-av{left:25.500px;top:2.500px;width:26.500px;height:26.500px}.nl-bon{left:24.500px;top:-9px;width:22px;height:18px}}
+@media (max-width:560px){.nl-ban{padding:58px 10px 12px;border-radius:18px}.nl-mot{width:calc(var(--n)*8.2px)}.nl-txt{font-size:.92rem}.nl-vol{width:181px;height:53px}.nl-av{left:25.500px;top:0;width:26.500px;height:26.500px}.nl-bon{left:24.500px;top:-11px;width:22px;height:18px}}
 @media (prefers-reduced-motion:reduce){.nl-ban,.nl-ban::before,.nl-a .l,.nl-vol>div,.nl-ren{animation:none!important}.nl-vol{animation:none;left:50%;transform:translateX(-50%)}.nl-kdo{animation:none;transform:translateY(var(--h)) rotate(var(--a))}}
 /* Bonnets du menu et du podium, portes en paquets, sapin illuminé */
 .pm .pm-d svg.nl-bm{position:absolute;inset:auto;left:-9%;top:-24%;width:56%;height:auto;z-index:4;transform:rotate(-14deg);filter:drop-shadow(0 2px 0 rgba(38,7,109,.35));pointer-events:none}
@@ -126,8 +165,8 @@
 .nl-eto .et{transform-box:fill-box;transform-origin:center;animation:nlEtoT 2.4s ease-in-out infinite}
 /* Tournée du traîneau en plein écran, une fois par jour et par appareil */
 .nl-plein{position:fixed;inset:0;z-index:1200;overflow:hidden;pointer-events:none}
-.nl-gv{position:absolute;top:15vh;left:0;width:150px;height:62px;animation:nlTraverse 7.5s cubic-bezier(.35,.05,.6,1) both}
-.nl-gv>div{position:relative;width:150px;height:62px;transform-origin:0 0;transform:scale(var(--z,1.55))}
+.nl-gv{position:absolute;top:15vh;left:0;width:212px;height:62px;animation:nlTraverse 7.5s cubic-bezier(.35,.05,.6,1) both}
+.nl-gv>div{position:relative;width:212px;height:62px;transform-origin:0 0;transform:scale(var(--z,1.55))}
 .nl-gv>div>div{position:relative;width:100%;height:100%;animation:nlBerce 1.2s ease-in-out infinite alternate}
 .nl-gk{position:absolute;width:26px;height:26px;animation:nlChute var(--t,2.4s) cubic-bezier(.4,0,.9,.7) both}
 .nl-gk svg{display:block;width:100%;height:100%}
@@ -141,15 +180,15 @@
 @keyframes nlPorte{0%,100%{filter:drop-shadow(0 0 3px rgba(255,216,74,.9)) drop-shadow(0 0 9px rgba(240,54,78,.55))}50%{filter:drop-shadow(0 0 7px rgba(255,216,74,1)) drop-shadow(0 0 16px rgba(240,54,78,.8))}}
 @keyframes nlEto{0%,100%{opacity:.85;transform:scale(1.15)}50%{opacity:.35;transform:scale(.8)}}
 @keyframes nlEtoT{0%,100%{transform:scale(1.06) rotate(-4deg)}50%{transform:scale(.94) rotate(4deg)}}
-@keyframes nlTraverse{0%{transform:translate(-270px,7vh) rotate(-7deg)}50%{transform:translate(42vw,-5vh) rotate(3deg)}100%{transform:translate(calc(100vw + 60px),4vh) rotate(-3deg)}}
+@keyframes nlTraverse{0%{transform:translate(-360px,7vh) rotate(-7deg)}50%{transform:translate(30vw,-5vh) rotate(3deg)}100%{transform:translate(calc(100vw + 60px),4vh) rotate(-3deg)}}
 @keyframes nlChute{0%{transform:translateY(0) rotate(0);opacity:1}85%{opacity:1}100%{transform:translateY(105vh) rotate(var(--a));opacity:.9}}
 @keyframes nlNeige{0%{transform:translate(0,0)}100%{transform:translate(var(--dx),108vh)}}
 @keyframes nlCloche{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
-@media (max-width:560px){.nl-gv>div{--z:1.15}}
+@media (max-width:560px){.nl-gv>div{--z:1.15}.nl-gv .nl-av{left:30px;top:0;width:31px;height:31px}.nl-gv .nl-bon{left:29px;top:-13px;width:26px;height:21px}}
 @media (prefers-reduced-motion:reduce){.nl-eto .hl,.nl-eto .et,.nl-son svg,.nl-on #egGrid .eg-cell .eg-door.op{animation:none!important}}
 @media print{.nl-ban,.nl-guir,.nl-plein,.nl-bm,.nl-rubw,.nl-noeud{display:none}}`;
 
-  let ban = null, guir = null, pose = null, style = null, defs = null, tHab = null;
+  let ban = null, guir = null, pose = null, trace = null, style = null, defs = null, tHab = null;
   function guirlande(hero) {
     const W = 1200, pas = 40, n = W / pas;
     let fil = "M0 6", amp = "";
@@ -163,9 +202,17 @@
     hero.appendChild(g);
     return g;
   }
+  // Poudre d'étoiles : des étincelles naissent derrière le traîneau, scintillent, puis descendent en pluie de lumière.
+  const POUDRE = ["#FFF3B0", "#FFD84A", "#FFFFFF", "#FFE9A8", "#FFC53D", "#BFEFFF"];
+  function poudrer(dans, x, y, chute, vie) {
+    const k = document.createElement("i"); k.className = "nl-pd" + (Math.random() < 0.34 ? " e" : ""); k.setAttribute("aria-hidden", "true");
+    const s = k.classList.contains("e") ? 7 + Math.random() * 6 : 3 + Math.random() * 4;
+    k.style.cssText = "left:" + Math.round(x + Math.random() * 14 - 7) + "px;top:" + Math.round(y + Math.random() * 16 - 8) + "px;--s:" + s.toFixed(1) + "px;--c:" + POUDRE[Math.floor(Math.random() * POUDRE.length)] + ";--dx:" + Math.round(-8 - Math.random() * 34) + "px;--h:" + Math.round(chute * (0.55 + Math.random() * 0.45)) + "px;--t:" + (vie * (0.75 + Math.random() * 0.5)).toFixed(2) + "s";
+    dans.appendChild(k); setTimeout(() => k.remove(), vie * 1300);
+  }
   function semer(vol) {
     if (!ban || !ban.isConnected || document.hidden) return;
-    const B = ban.getBoundingClientRect(), V = vol.getBoundingClientRect(), x = V.left - B.left + V.width * 0.2;
+    const B = ban.getBoundingClientRect(), V = vol.getBoundingClientRect(), x = V.left - B.left + V.width * 0.14;
     if (x < 8 || x > B.width - 30 || B.bottom < 0 || B.top > innerHeight) return;
     deposer(x, V.bottom - B.top - 16, B.height);
   }
@@ -188,17 +235,17 @@
     rang = 0; colonne = 0;
     const T = TEXTES[j] || TEXTES[25];
     ban = document.createElement("div"); ban.className = "nl-ban"; ban.setAttribute("role", "group"); ban.setAttribute("aria-label", "Joyeux Noël ! " + T[0]);
-    ban.innerHTML = '<div class="nl-vol" aria-hidden="true"><div>' + ATTELAGE + '<span class="nl-av">' + MEEPLE + "</span>" + BONNET + '</div></div><div class="nl-mots">' + mot("JOYEUX") + mot("NOËL") + '</div><p class="nl-txt" aria-hidden="true">' + T[0] + '</p><p class="nl-sig" aria-hidden="true">' + T[1] + '</p><button type="button" class="nl-son" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500c-4 0-6.500 3-6.500 7v3.500L3.500 17.500h17L18.500 14v-3.500c0-4-2.500-7-6.500-7Z" fill="currentColor"/><circle cx="12" cy="19.500" r="2.200" fill="currentColor"/><circle cx="12" cy="3" r="1.500" fill="currentColor"/></svg>Grelots</button>';
+    ban.innerHTML = '<div class="nl-vol" aria-hidden="true"><div>' + ATTELAGE + '<span class="nl-av">' + MEEPLE + "</span>" + CAISSE + BONNET + '</div></div><div class="nl-mots">' + mot("JOYEUX") + mot("NOËL") + '</div><p class="nl-txt" aria-hidden="true">' + T[0] + '</p><p class="nl-sig" aria-hidden="true">' + T[1] + '</p><button type="button" class="nl-son" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500c-4 0-6.500 3-6.500 7v3.500L3.500 17.500h17L18.500 14v-3.500c0-4-2.500-7-6.500-7Z" fill="currentColor"/><circle cx="12" cy="19.500" r="2.200" fill="currentColor"/><circle cx="12" cy="3" r="1.500" fill="currentColor"/></svg>Grelots</button>';
     if (!defs) { document.body.insertAdjacentHTML("beforeend", DEGRADES); defs = document.body.lastElementChild; }
     ancre.parentNode.insertBefore(ban, ancre);
     guir = guirlande(hero);
     sequence();
     habiller();
-    if (!tHab) { let d = 0; tHab = new MutationObserver(() => { if (!d) d = setTimeout(() => { d = 0; habiller(); }, 120); }); tHab.observe(document.body, { childList: true, subtree: true }); }
+    if (!tHab) { let d = 0; tHab = new MutationObserver(M => { if (!M.some(m => !(m.target.closest && m.target.closest(".nl-ban,.nl-plein")))) return; if (!d) d = setTimeout(() => { d = 0; habiller(); }, 120); }); tHab.observe(document.body, { childList: true, subtree: true }); }
     brancherSon();
     tournee();
     const vol = ban.querySelector(".nl-vol");
-    const regler = () => { const w = ban.clientWidth; ban.style.setProperty("--w", w + 20 + "px"); ban.style.setProperty("--d", Math.max(9, Math.min(22, (w + 190) / 62)).toFixed(1) + "s"); };
+    const regler = () => { const w = ban.clientWidth; ban.style.setProperty("--w", w + 20 + "px"); ban.style.setProperty("--d", Math.max(9, Math.min(22, (w + 250) / 62)).toFixed(1) + "s"); };
     regler(); addEventListener("resize", regler);
     // Le meeple du joueur identifié, s'il a sa fiche (dessin de participants.js, lecture seule).
     try {
@@ -206,7 +253,7 @@
       if (qui && qui.avatar && A.dessin) A.dessin(qui.avatar, qui.brigade).then(svg => { const av = ban && ban.querySelector(".nl-av"); if (av && typeof svg === "string" && svg.indexOf("<svg") >= 0) av.innerHTML = svg; }).catch(() => { /* meeple doré */ });
     } catch (e) { /* meeple doré */ }
     if (calme) { const w = ban.clientWidth, h = ban.clientHeight; [0.14, 0.3, 0.68, 0.86].forEach(p => deposer(w * p, 40, h, true)); }
-    else pose = setInterval(() => semer(vol), 1250);
+    else { pose = setInterval(() => semer(vol), 1250); trace = setInterval(() => { if (!ban || document.hidden) return; const B = ban.getBoundingClientRect(), V = vol.getBoundingClientRect(), x = V.left - B.left + 4; if (x > -4 && x < B.width - 4 && B.bottom > 0 && B.top < innerHeight) poudrer(ban, x, V.top - B.top + V.height * 0.62, B.height - (V.top - B.top) - V.height * 0.62 - 12, 2.6); }, 75); }
   }
   // Habillages posés dans les autres modules, sans toucher à leurs fichiers ; ces modules réécrivent leur contenu, d'où la
   // repose à chaque changement de la page (observateur, regroupé sur 120 ms). Sélecteurs à garder accordés avec menu.js, palmares.js, enigme.js et index.html.
@@ -259,17 +306,18 @@
     const o = document.createElement("div"); o.className = "nl-plein"; o.setAttribute("aria-hidden", "true");
     let fl = "";
     for (let i = 0; i < 26; i++) fl += '<i class="nl-fl" style="left:' + Math.round(Math.random() * 100) + "%;--s:" + (4 + Math.round(Math.random() * 5)) + "px;--t:" + (4 + Math.random() * 3.5).toFixed(1) + "s;--r:" + (Math.random() * 4).toFixed(1) + "s;--dx:" + Math.round(Math.random() * 80 - 40) + 'px"></i>';
-    o.innerHTML = fl + '<div class="nl-gv"><div><div>' + ATTELAGE + '<span class="nl-av">' + ((ban && ban.querySelector(".nl-av") || {}).innerHTML || MEEPLE) + "</span>" + BONNET + "</div></div></div>";
+    o.innerHTML = fl + '<div class="nl-gv"><div><div>' + ATTELAGE + '<span class="nl-av">' + ((ban && ban.querySelector(".nl-av") || {}).innerHTML || MEEPLE) + "</span>" + CAISSE + BONNET + "</div></div></div>";
     document.body.appendChild(o);
     const gv = o.querySelector(".nl-gv");
     const lache = setInterval(() => {
-      const r = gv.getBoundingClientRect(), x = r.left + 30;
+      const r = gv.firstElementChild.getBoundingClientRect(), x = r.left + r.width * 0.14;
       if (x < 0 || x > innerWidth - 26) return;
       const k = document.createElement("span"); k.className = "nl-gk";
-      k.style.cssText = "left:" + Math.round(x) + "px;top:" + Math.round(r.top + 60) + "px;--a:" + Math.round(Math.random() * 240 - 120) + "deg;--t:" + (2 + Math.random()).toFixed(1) + "s";
+      k.style.cssText = "left:" + Math.round(x) + "px;top:" + Math.round(r.top + r.height * 0.8) + "px;--a:" + Math.round(Math.random() * 240 - 120) + "deg;--t:" + (2 + Math.random()).toFixed(1) + "s";
       k.innerHTML = cadeau(COUL[Math.floor(Math.random() * COUL.length)]); o.appendChild(k);
     }, 330);
-    setTimeout(() => clearInterval(lache), 7500);
+    const sillage = setInterval(() => { const r = gv.firstElementChild.getBoundingClientRect(); if (r.right < 0 || r.left > innerWidth) return; for (let n = 0; n < 2; n++) poudrer(o, r.left + 4, r.top + r.height * 0.6, innerHeight * 0.7, 3.4); }, 60);
+    setTimeout(() => { clearInterval(lache); clearInterval(sillage); }, 7600);
     setTimeout(() => o.remove(), 11500);
   }
   // Grelots : petit air de clochettes et grelots de traîneau, synthétisé dans le navigateur, sans fichier. Coupé par défaut,
@@ -320,6 +368,7 @@
   }
   function retirer() {
     if (pose) { clearInterval(pose); pose = null; }
+    if (trace) { clearInterval(trace); trace = null; }
     if (tSeq) { clearInterval(tSeq); tSeq = null; }
     if (tHab) { tHab.disconnect(); tHab = null; }
     couperSon();
