@@ -11,11 +11,11 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/
 // nom, brigade, questions, jeux, enquête, rang de la veille
 const P = [['Pipette', 0, 130, 160, 30], ['Dr Flacon', 1, 150, 136, 0], ['Capsule', 2, 120, 150, 30], ['Sirop', 0, 96, 110, 30], ['Gélule', 1, 70, 80, 0], ['Bécher', 2, 40, 30, 30]];
 const TITRES = ['Les Sans Bulle', 'Flux Laminaire', 'Les Scellés'];
-let jour = 24, groupe = false, appels = 0;
+let jour = 24, groupe = false, appels = 0, trophee = false; // trophee : le serveur détaille le Pharmadoku (pct)
 function enigme(b) {
   appels++;
   const clos = jour >= 31 ? 25 : Math.min(25, jour - 5);
-  const L = P.map(([p, br, pq, pj, pe], i) => ({ p, b: groupe ? undefined : br, a: [p.length % 30, p.length % 18, (p.length * 7) % 30], pq, pj, pe, rep: 20, cl: clos, av: [2, 1, 3, 5, 4, 6][i] })).map(o => ({ ...o, pts: o.pq + o.pj + o.pe }))
+  const L = P.map(([p, br, pq, pj, pe], i) => ({ p, b: groupe ? undefined : br, a: [p.length % 30, p.length % 18, (p.length * 7) % 30], pq, pj, pe, rep: 20, cl: clos, av: [2, 1, 3, 5, 4, 6][i], pct: trophee ? [21, 30, 21, 9, 0, 0][i] : undefined, pbt: trophee ? [40, 12, 55, 0, 20, 0][i] : undefined })).map(o => ({ ...o, pts: o.pq + o.pj + o.pe }))
     .sort((x, y) => y.pts - x.pts || x.p.localeCompare(y.p, 'fr'));
   L.forEach((o, i) => { o.rang = i && L[i - 1].pts === o.pts ? L[i - 1].rang : i + 1; });
   const T = groupe ? [] : [0, 1, 2].map(k => { const M = L.filter(o => o.b === k), mq = M.reduce((s, o) => s + o.pq, 0) / M.length, mj = M.reduce((s, o) => s + o.pj, 0) / M.length, enq = [31, 22, 27][k];
@@ -79,7 +79,24 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
   groupe = true; await p.evaluate(() => localStorage.removeItem('pm-prix:sirop')); await p.reload(); await entrer(p); await p.waitForSelector('.pl-cer.fixe', { timeout: 5000 }).catch(() => {});
   const BG = await blocs(p);
   t(!BG.some(x => /brigades/.test(x)) && BG.some(x => x.startsWith("Prix de l'enquête | Les fins limiers")) && BG.some(x => /Les joueurs du groupe/.test(x)), 'groupe restreint : enquête et joueurs, sans brigades (' + BG.map(x => x.split(' | ')[1]).join(', ') + ')');
-  groupe = false; await ctx.close();
+  // Trophée Pharmadoku (demande du pharmacien, 21 décembre) : un plan de plus après l'enquête, et sa ligne au tableau d'honneur.
+  groupe = false; trophee = true; await p.evaluate(() => localStorage.removeItem('pm-prix:sirop')); await p.reload(); await entrer(p); await p.waitForSelector('.pl-cer.fixe', { timeout: 5000 }).catch(() => {});
+  const BT = await blocs(p), it = BT.findIndex(x => x.startsWith('Trophée Pharmadoku | Les fins limiers du plan'));
+  t(BT.length === 11 && BT[4].startsWith("Trophée Blind test | Les oreilles d'or") && /Capsule/.test(BT[4]) && BT[5].startsWith('Trophée Blind test | La suite') && it === 2 && /Dr Flacon/.test(BT[2]) && /2 ex aequo|Pipette/.test(BT[2]) && BT[3].startsWith('Trophée Pharmadoku | La suite') && /Sirop/.test(BT[3]) && !/Bécher/.test(BT[3]), 'trophée Pharmadoku : podium après l\'enquête, suite sans les joueurs à zéro (' + BT.map(x => x.split(' | ')[1]).join(', ') + ' ; ' + BT[2] + ')');
+  t(/Dr FlaconTrophée Pharmadoku/.test(BT[10]) && /CapsuleTrophée Blind test/.test(BT[10]), 'trophées Pharmadoku et Blind test au tableau d\'honneur (' + BT[10] + ')');
+  await (await p.$('.pl-cer')).screenshot({ path: path.join(OUT, 'prix-trophee.png') });
+  const tu = await p.evaluate(() => { document.querySelector('[data-cer="passer"]').click(); return 1; }); await p.waitForTimeout(400);
+  const TJ = await p.evaluate(() => [...document.querySelectorAll('#plJ .pl-tuile')].map(x => x.dataset.e + ':' + x.querySelector('small').textContent + ':' + (x.querySelector('b') || {}).textContent).join(' / '));
+  t(/^gen:.* \/ q:Réflexion.* \/ j:.* \/ c:Trophée Pharmadoku:Dr Flacon \/ b:Trophée Blind test:Capsule$/.test(TJ), 'section des joueurs : tuiles des trophées Pharmadoku et Blind test, avec leur premier (' + TJ + ')');
+  await p.click('#plJ .pl-tuile[data-e="c"]'); await p.waitForTimeout(200);
+  const LC = await p.evaluate(() => [...document.querySelectorAll('#plJ .pl-list .pl-ln')].slice(0, 3).map(l => l.querySelector('b').textContent + ' ' + l.querySelector('p span').textContent.trim()).join(', '));
+  t(/^Dr Flacon 30 pts, (Capsule|Pipette) 21 pts, (Capsule|Pipette) 21 pts$/.test(LC), 'la tuile reclasse la liste par points de Pharmadoku (' + LC + ')');
+  t(await p.evaluate(() => { const u = document.querySelector('#plJ .pl-list .pl-ln .pl-bar u'); return Boolean(u) && u.getBoundingClientRect().width > 20 && getComputedStyle(u).backgroundColor !== 'rgba(0, 0, 0, 0)'; }), 'liste reclassée par le trophée : la barre de la ligne est remplie');
+  await p.locator('#plJ').screenshot({ path: path.join(OUT, 'palmares-trophee.png') });
+  // Avant le 26 décembre (J+5 de la première séance), le trophée Blind test n'est pas montré.
+  jour = 25; await p.reload(); await entrer(p); await p.waitForTimeout(500); if (await p.$('[data-cer="passer"]')) { await p.click('[data-cer="passer"]'); await p.waitForTimeout(300); }
+  t(await p.locator('#plJ .pl-tuile[data-e="c"]').count() === 1 && !(await p.locator('#plJ .pl-tuile[data-e="b"]').count()), 'le 25 : trophée Pharmadoku seul, le blind test attend le 26');
+  jour = 31; trophee = false; await ctx.close();
   // Déroulé animé du 31 : plans dans l'ordre, certificat tamponné puis lauréat, musique calée sur l'accord final.
   const c2 = await b.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference' });
   jour = 31; p = await ouvrir(c2, 'Sirop'); await p.waitForSelector('.pl-cer.anime'); const t0 = Date.now();
