@@ -5085,7 +5085,12 @@
         const combo = s.suite >= 2 && !clos, pal = palier(s.suite), TEINTE = PALIERS[pal][1], dtP = s.t - pop;
         const tl = tailleSeringue(s), seq = RSG.niv[s.serie].ser;
         const total = totalSeringue(), reste = total - s.lances, pret = !s.vol && s.attente <= 0 && s.releve <= 0 && reste > 0 && s.t < duree;
-        ctx.drawImage(decor, 0, 0, W, H);                                                            // la zone de production
+        // La zone de production. Un fond plein d'abord (correction du 21 décembre) : le décor en réserve peut revenir vide
+        // (mémoire des canevas purgée sur iPhone et iPad), et sans fond tout ce qui bouge laissait une traînée. L'image du
+        // décor est alors redessinée directement, sans passer par la réserve.
+        ctx.fillStyle = "#F6F3FB"; ctx.fillRect(0, 0, W, H);
+        ctx.drawImage(decor, 0, 0, W, H);
+        if (fondImg.complete && fondImg.naturalWidth) ctx.drawImage(fondImg, 0, 39, W, 353);
         ctx.fillStyle = "#F7E7B8"; ctx.fillRect(0, 392, W, H - 392);                                 // le plan de travail
         trait(ctx, 3); ctx.beginPath(); ctx.moveTo(0, 392); ctx.lineTo(W, 392); ctx.stroke();
         // Les filets d'air : ils filent dans le sens du flux, d'autant plus vite qu'il est fort.
