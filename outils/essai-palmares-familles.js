@@ -116,6 +116,23 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
     t(K.length === 2 && /Pharmadoku du 6\s*provisoire/.test(K[0].t) && K[0].m.join() === 's1:3 ex aequo' && K[1].m.join() === 's2:Pipette,s1:Dr Flacon' && K[1].bar.join() === 'Grille 12/3,Grille 21/2,Grille 31/1' && /^Vous : 1 grille juste sur 3 ✓ juste✗ fausse– pas déposée · 5 pts · 2e$/.test(K[1].vous), nom + ' : casse-tête, ex aequo, grilles, ma ligne (' + JSON.stringify(K) + ')');
     o = await ouvrirLigne(p, 'Sirop');
     t(/Pharmadoku du 1er\s*✗ fausse– pas déposée– pas déposée\s*0/.test(o.txt) && /Pharmadoku du 6 \*\s*pas joué/.test(o.txt), nom + ' : relevé de casse-tête de Sirop (« ' + o.txt + ' »)');
+    // Classement d'une épreuve au toucher de sa carte (demande du pharmacien, 21 décembre).
+    await p.click('.pf-epb[data-ep="c1"]'); await p.waitForTimeout(120);
+    let ce = await p.evaluate(() => ({ t: document.querySelector('.pf-ept b').textContent, s: document.querySelector('.pf-ept small').textContent, sel: [...document.querySelectorAll('.pf-ep.sel')].map(c => c.dataset.ep).join(), n: [...document.querySelectorAll('.pf-ln .pf-nom b')].map(x => x.textContent).join(), r: [...document.querySelectorAll('.pf-ln .pf-rk')].map(x => x.textContent.replace('Rang ', '')).join(), v: [...document.querySelectorAll('.pf-ln .pf-v')].map(x => x.textContent).join(), d: document.querySelectorAll('.pf-ln .pf-ed')[1].textContent, btn: document.querySelectorAll('.pf-ln button').length, note: (document.querySelector('.pf-pan > .pf-note') || {}).textContent, press: document.querySelector('.pf-epb[data-ep="c1"]').getAttribute('aria-pressed'), moi: document.querySelector('.pf-ln.moi .pf-nom b').textContent }));
+    t(ce.t === 'Classement : Pharmadoku du 1er' && /^3 joueurs · 9 pts au plus$/.test(ce.s) && ce.sel === 'c1' && ce.press === 'true', nom + ' : carte du Pharmadoku du 1er choisie, en-tête du classement de l\'épreuve (' + JSON.stringify(ce) + ')');
+    t(ce.n === 'Dr Flacon,Pipette,Sirop' && ce.r === '1,2,3' && ce.v === '9 pts,5 pts,0 pt' && /✓ juste✗ fausse– pas déposée/.test(ce.d) && ce.btn === 0 && ce.moi === 'Pipette' && /3 joueurs n'ont pas joué/.test(ce.note || ''), nom + ' : classement de l\'épreuve, relevé de chaque joueur, absents comptés');
+    t(await deborde(p) <= 1, nom + ' : classement d\'une épreuve, rien ne déborde');
+    await p.screenshot({ path: path.join(OUT, 'familles-epreuve-' + nom + '.png') });
+    await p.click('.pf-epr'); await p.waitForTimeout(120);
+    t(!(await p.$('.pf-ept')) && !(await p.$('.pf-ep.sel')) && (await p.$$('.pf-ln button.pf-lb')).length === 6, nom + ' : « Revenir » rend le classement de la famille');
+    await famille(p, 'j');
+    await p.click('.pf-ep[data-ep="p1"] h4'); await p.waitForTimeout(120);
+    ce = await p.evaluate(() => ({ t: document.querySelector('.pf-ept b').textContent, s: document.querySelector('.pf-ept small').textContent, n: [...document.querySelectorAll('.pf-ln .pf-nom b')].map(x => x.textContent).join(), r: [...document.querySelectorAll('.pf-ln .pf-rk')].map(x => x.textContent.replace('Rang ', '')).join(), d: [...document.querySelectorAll('.pf-ln .pf-ed')].map(x => x.textContent) }));
+    t(ce.t === 'Classement : Bowling des flacons' && /provisoire/.test(ce.s) && ce.n === 'Pipette,Dr Flacon,Capsule,Sirop,Gélule' && ce.r === '1,2,3,4,–' && ce.d[0] === 'brut 940 · note 10/10 · 3 tentatives' && /non classé/.test(ce.d[4]), nom + ' : toucher la carte d\'un jeu : classement au rang, brut, note, tentatives, non classé en fin (' + JSON.stringify(ce) + ')');
+    await p.click('.pf-ep[data-ep="p1"] h4'); await p.waitForTimeout(120);
+    t(!(await p.$('.pf-ept')), nom + ' : un second toucher sur la carte rend le classement de la famille');
+    await p.click('.pf-epb[data-ep="p3"]'); await p.waitForTimeout(80); await famille(p, 'c');
+    t(!(await p.$('.pf-ept')) && !(await p.$('.pf-ep.sel')), nom + ' : changer de famille quitte le classement de l\'épreuve');
     // Blind test : paliers pour le 24 aussi (décision du pharmacien, 13 décembre).
     await famille(p, 'b');
     const B = await p.evaluate(() => { const c = document.querySelector('.pf-ep'); return { bar: [...c.querySelectorAll('.pf-barres span')].map(s => s.textContent), vous: c.querySelector('.pf-vous').textContent, s1: c.querySelector('.pf-m.s1 small').textContent }; });

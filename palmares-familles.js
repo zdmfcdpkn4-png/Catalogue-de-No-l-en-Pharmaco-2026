@@ -117,6 +117,10 @@ html.pf-on,html.pf-on body{overflow:hidden}
 .pf-car{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:8px -12px 0;padding:8px 12px 30px;scroll-padding-inline:12px;perspective:900px}
 @media(min-width:760px){.pf-car{grid-auto-columns:minmax(220px,250px)}}
 .pf-ep{position:relative;scroll-snap-align:start;display:grid;gap:6px;align-content:start;padding:10px;border:2.5px solid #26076D;border-radius:16px;background:linear-gradient(180deg,#fff,#F8F4FF);box-shadow:0 5px 0 #26076D,0 12px 14px rgba(38,7,109,.18);transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transform-style:preserve-3d;transition:transform .25s ease-out,box-shadow .25s;animation:pfMonte .6s cubic-bezier(.2,1,.3,1) backwards;animation-delay:calc(var(--i,0) * 90ms)}
+.pf-ep{cursor:pointer}.pf-ep.sel{background:linear-gradient(180deg,#FFFCEB,#FFF1B8);box-shadow:0 5px 0 #26076D,0 0 0 4px #ECD567,0 14px 18px rgba(38,7,109,.28)}
+.pf-epb,.pf-epr{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;padding:6px 10px;border:2px solid #26076D;border-radius:999px;background:linear-gradient(180deg,#fff,#EDE6FB);box-shadow:0 3px 0 #26076D;font:700 .8rem/1.2 var(--display,system-ui);color:#26076D}.pf-epb:active,.pf-epr:active{transform:translateY(2px);box-shadow:0 1px 0 #26076D}.pf-epb:focus-visible,.pf-epr:focus-visible{outline:3px solid #8E72E0;outline-offset:2px}.pf-epb[aria-pressed=true]{background:linear-gradient(180deg,#3A1A8C,#26076D);color:#ECD567}
+.pf-ept{display:grid;gap:2px;margin:6px 0 0;padding:10px 12px;border:2.5px solid #26076D;border-radius:14px;background:linear-gradient(180deg,#fff,#F4EEFF);box-shadow:inset 0 6px 0 var(--c),0 4px 0 #26076D}.pf-ept b{padding-top:6px;font:800 1.02rem/1.2 var(--display,system-ui)}.pf-ept small{font:600 .74rem var(--mono,monospace);color:#4E3D7C}.pf-ept .pf-epr{justify-self:start;margin-top:6px}
+.pf-lb.pf-fixe{cursor:default}.pf-ed{font:600 .74rem/1.3 var(--mono,monospace);color:#4E3D7C}.pf-ed .pf-g{margin-right:3px}
 .pf-ep::before{content:"";position:absolute;inset:0 0 auto;height:7px;border-radius:13px 13px 0 0;background:var(--c)}
 .pf-ep:hover{box-shadow:0 7px 0 #26076D,0 16px 16px rgba(38,7,109,.26)}
 .pf-ep h4{margin:0;padding-top:4px;display:flex;justify-content:space-between;gap:6px;align-items:center;font:800 .95rem/1.2 var(--display,system-ui)}
@@ -220,7 +224,7 @@ html.pf-on,html.pf-on body{overflow:hidden}
 @keyframes pfPivote{from{opacity:.4;transform:perspective(1200px) rotateY(-7deg) translateX(-10px)}}
 @media(prefers-reduced-motion:reduce){.pf *,.pf *::before{animation:none!important}.pf-fen,.pf-voile,.pf-tir,.pf-tir>div,.pf-ln,.pf-ep,.pf-fams button{transition:none!important}.pf-ep{transform:none}}`;
 
-  let el = null, D = null, o = null, fam = "g", vue = "j", charge = 0, dernier = null, penche = null;
+  let el = null, D = null, o = null, fam = "g", vue = "j", epr = "", charge = 0, dernier = null, penche = null;
   const corps = () => el.querySelector(".pf-c");
   const ouverte = () => Boolean(el && el.classList.contains("on"));
 
@@ -278,12 +282,24 @@ html.pf-on,html.pf-on body{overflow:hidden}
   }
 
   function clic(e) {
+    // Carte d'une épreuve (demande du pharmacien, 21 décembre) : un toucher montre son classement à la place de celui de la
+    // famille, un second toucher ou « Revenir » le rend ; la rangée des cartes garde sa place.
+    const c = e.target.closest("[data-ep]");
+    if (c && D) {
+      const car = el.querySelector(".pf-car"), x = car ? car.scrollLeft : 0, y = corps().scrollTop;
+      epr = c.dataset.ep === epr ? "" : c.dataset.ep; rendre("ep");
+      const car2 = el.querySelector(".pf-car"); if (car2) car2.scrollLeft = x;
+      corps().scrollTop = y;
+      const t = el.querySelector(".pf-ept");
+      if (epr && t) { const r = t.getBoundingClientRect(), R = corps().getBoundingClientRect(); if (r.top > R.top + R.height * 0.6) corps().scrollTo({ top: corps().scrollTop + r.top - R.top - R.height * 0.45, behavior: calme() ? "auto" : "smooth" }); }
+      return reprendre(epr ? '.pf-epb[data-ep="' + epr + '"]' : ".pf-epb");
+    }
     const b = e.target.closest("[data-pf],[data-fam],[data-vue],.pf-lb");
-    if (!b) return;
+    if (!b || b.classList.contains("pf-fixe")) return;
     if (b.dataset.pf === "fermer") return fermer();
     if (b.dataset.pf === "re") return ouvrir(o);
-    if (b.dataset.fam) { if (b.dataset.fam === fam || !D) return; fam = b.dataset.fam; rendre("fam"); corps().scrollTop = 0; return reprendre('[data-fam="' + fam + '"]'); }
-    if (b.dataset.vue) { if (b.dataset.vue === vue || !D) return; vue = b.dataset.vue; rendre("seg"); return reprendre('[data-vue="' + vue + '"]'); }
+    if (b.dataset.fam) { if (b.dataset.fam === fam || !D) return; fam = b.dataset.fam; epr = ""; rendre("fam"); corps().scrollTop = 0; return reprendre('[data-fam="' + fam + '"]'); }
+    if (b.dataset.vue) { if (b.dataset.vue === vue || !D) return; vue = b.dataset.vue; epr = ""; rendre("seg"); return reprendre('[data-vue="' + vue + '"]'); }
     const li = b.closest(".pf-ln");
     if (li) { const on = !li.classList.contains("ouvert"); li.classList.toggle("ouvert", on); b.setAttribute("aria-expanded", String(on)); }
   }
@@ -383,7 +399,9 @@ html.pf-on,html.pf-on body{overflow:hidden}
         vous = '<div class="pf-vous">' + vous + "</div>";
       }
       const tags = (e.porte && (e.f === "q" || e.f === "j") ? '<span class="pf-pa">porte ' + e.porte + "</span>" : "") + (e.statut === "provisoire" ? '<span class="pf-pa prov" title="L\'épreuve reste ouverte : rang et points peuvent encore bouger.">provisoire</span>' : "");
-      return '<div class="pf-ep" style="--i:' + Math.min(i, 6) + ";--c:" + F[e.f].c + '"><h4><span>' + jt(e.f) + h(e.titre) + "</span>" + (tags ? '<span class="pf-tags">' + tags + "</span>" : "") + "</h4>" + pod + extra + vous + "</div>";
+      const sel = e.id === epr;
+      return '<div class="pf-ep' + (sel ? " sel" : "") + '" data-ep="' + h(e.id) + '" style="--i:' + Math.min(i, 6) + ";--c:" + F[e.f].c + '"><h4><span>' + jt(e.f) + h(e.titre) + "</span>" + (tags ? '<span class="pf-tags">' + tags + "</span>" : "") + "</h4>" + pod + extra + vous
+        + '<button type="button" class="pf-epb" data-ep="' + h(e.id) + '" aria-pressed="' + sel + '">' + (sel ? "Classement affiché ✓" : "Voir le classement") + "</button></div>";
     };
 
     const nb = k === "g" ? E.length : k === "e" ? 0 : EP(k).length;
@@ -396,12 +414,24 @@ html.pf-on,html.pf-on body{overflow:hidden}
     const seg = T.length ? '<div class="pf-seg' + (effet === "seg" ? " glisse" : "") + '" data-on="' + (brig ? "b" : "j") + '" role="group" aria-label="Classer"><span class="pf-pouce" aria-hidden="true"></span><button type="button" data-vue="j" aria-pressed="' + !brig + '">Joueurs</button><button type="button" data-vue="b" aria-pressed="' + brig + '">Brigades</button></div>' : "";
     const car = !brig && "qcbj".includes(k) && EP(k).length ? '<div class="pf-car" role="group" aria-label="Épreuves parues, de la plus récente à la plus ancienne">' + EP(k).slice().reverse().map(carte).join("") + "</div>" : "";
     const S = brig ? classer(T, VB[k]) : classer(L, VJ[k]), max = Math.max(0, ...S.map(s => s.v));
+    // Classement d'une épreuve choisie sur sa carte : tous ceux qui l'ont jouée, avec leur relevé ; jeu d'adresse : au rang du serveur.
+    const ep = !brig && epr ? EP(k).find(e => e.id === epr) : null;
+    if (!ep) epr = "";
+    const listeEp = () => {
+      const P = L.filter(x => x.ev && x.ev[ep.id]), val = x => x.ev[ep.id];
+      const R = ep.f === "j" ? P.map(x => ({ x, r: val(x).r || 0, v: val(x).p || 0 })).sort((a, b) => (a.r || 1e9) - (b.r || 1e9) || a.x.p.localeCompare(b.x.p, "fr")) : classer(P, x => val(x).p || 0).sort((a, b) => a.r - b.r || a.x.p.localeCompare(b.x.p, "fr"));
+      const det = v => (ep.f === "c" ? (v.g || []).map(marque).join("") : ep.f === "b" ? v.ok + "/" + v.sur + " airs" + (Array.isArray(v.v) ? " · paliers 3/2/1 : " + v.v.join("/") : "") : ep.f === "q" ? v.ok + "/" + v.sur + " justes" : "brut " + fr(v.b) + (v.n !== undefined && v.n !== null ? " · note " + v.n + "/10" : "") + " · " + pl(v.t || 0, "tentative", "tentatives"));
+      const absents = L.length - P.length;
+      return '<div class="pf-ept" style="--c:' + f.c + '"><b>Classement : ' + h(ep.titre) + "</b><small>" + pl(P.length, "joueur", "joueurs") + " · " + fr(ep.max) + " pts au plus" + (ep.statut === "provisoire" ? " · provisoire" : "") + '</small><button type="button" class="pf-epr" data-ep="' + h(ep.id) + '">Revenir au classement ' + h(f.n) + "</button></div>"
+        + (R.length ? '<ol class="pf-list" aria-label="Classement de l\'épreuve : ' + h(ep.titre) + '">' + R.map((s, i) => { const x = s.x; return '<li class="pf-ln' + (x === me ? " moi" : "") + '" style="--i:' + Math.min(i, 14) + ";--c:" + f.c + '"><div class="pf-lb pf-fixe"><span class="pf-rk' + (s.r && s.r <= 3 && s.v > 0 ? " r" + s.r : "") + '"><span class="sr">Rang </span>' + (s.r || "–") + "</span>" + o.av(x, "pf-av") + '<span class="pf-nom"><span><b>' + h(x.p) + "</b>" + (x === me ? "<em>vous</em>" : "") + '</span><span class="pf-ed">' + det(val(x)) + (s.r ? "" : " · non classé") + '</span></span><span class="pf-v">' + pts(s.v) + "</span></div></li>"; }).join("") + "</ol>" : '<p class="pf-p">Personne n\'a encore joué cette épreuve.</p>')
+        + (absents > 0 ? '<p class="pf-note">' + pl(absents, "joueur n'a pas joué", "joueurs n'ont pas joué") + " cette épreuve.</p>" : "");
+    };
     const liste = '<ol class="pf-list" aria-label="Classement ' + (brig ? "des brigades" : "des joueurs") + " : " + h(f.n) + '">' + S.map((s, i) => {
       const x = s.x, estMoi = brig ? x.b === mienne : x === me, id = "pfL" + i;
       const vis = brig ? o.emb(x.b, "pf-emb") : o.av(x, "pf-av"), nom = brig ? o.nomB(x.b) : x.p;
       return '<li class="pf-ln' + (estMoi ? " moi" : "") + '" style="--i:' + Math.min(i, 14) + ";--c:" + f.c + '"><button type="button" class="pf-lb" aria-expanded="false" aria-controls="' + id + '"><span class="pf-rk' + (s.r <= 3 && s.v > 0 ? " r" + s.r : "") + '"><span class="sr">Rang </span>' + s.r + "</span>" + vis + '<span class="pf-nom"><span><b>' + h(nom) + "</b>" + (estMoi ? "<em>" + (brig ? "la vôtre" : "vous") + "</em>" : "") + '</span><span class="pf-ja" aria-hidden="true"><u style="width:' + pc(s.v, max) + '%"></u></span></span><span class="pf-v">' + pts(s.v, brig ? 1 : 0) + '</span></button><div class="pf-tir" id="' + id + '"><div><div class="pf-tir-in">' + (brig ? tirB(x) : releve(x)) + "</div></div></div></li>";
     }).join("") + "</ol>";
-    corps().innerHTML = fams + '<div class="pf-pan' + (effet === "fam" ? " bascule" : "") + '">' + tete + seg + car + (S.length ? liste : '<p class="pf-p">Personne au classement pour l\'instant.</p>') + "</div>";
+    corps().innerHTML = fams + '<div class="pf-pan' + (effet === "fam" ? " bascule" : "") + '">' + tete + seg + car + (ep ? listeEp() : S.length ? liste : '<p class="pf-p">Personne au classement pour l\'instant.</p>') + "</div>";
     centrer();
   }
   // La famille choisie reste en vue dans la barre (téléphone).
