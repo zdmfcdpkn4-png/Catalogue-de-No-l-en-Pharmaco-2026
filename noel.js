@@ -69,8 +69,9 @@
     + '<radialGradient id="nlTf" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#F1EEFA"/><stop offset="1" stop-color="#CFC8E6"/></radialGradient>'
     + "</defs></svg>";
   const MEEPLE = '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#FFF6DD" stroke="#26076D" stroke-width="2"/><path d="M20 7.5a4.6 4.6 0 0 1 4.5 5.6c4 1 7.6 2.9 7.6 5.2 0 1.9-2.6 2.3-5.2 2.1l2.7 9.6h-6.3L20 24.6 16.7 30h-6.3l2.7-9.6c-2.6.2-5.2-.2-5.2-2.1 0-2.3 3.6-4.2 7.6-5.2A4.6 4.6 0 0 1 20 7.5Z" fill="#ECD567" stroke="#26076D" stroke-width="1.6" stroke-linejoin="round"/></svg>';
-  const BONNET_IN = '<path d="M4 18C5 8 12 3 19 4c4 .6 7 3 8.500 7.500L22 12c1 2 1.500 4 1.500 6Z" fill="url(#nlTb)" stroke="#26076D" stroke-width="1.500" stroke-linejoin="round"/><path d="M8 13c2-4 6-6.500 10-6.500" fill="none" stroke="#fff" stroke-width="1.300" stroke-linecap="round" opacity=".5"/><rect x="2" y="16" width="23" height="6" rx="3" fill="url(#nlTf)" stroke="#26076D" stroke-width="1.500"/><circle cx="27.200" cy="11.500" r="2.800" fill="url(#nlTf)" stroke="#26076D" stroke-width="1.300"/>';
-  const bonnet = cls => '<svg class="' + cls + '" viewBox="0 0 30 24" aria-hidden="true">' + BONNET_IN + "</svg>";
+  // Bonnet : corps qui retombe sur le côté, bord de fourrure en touffes, brin de houx, pompon qui se balance (.nl-pp).
+  const BONNET_IN = '<path d="M5 28C4 14 12 5 22 5c8 0 15 4 18 12 .6 2-.4 3.200-2 3.200C36 15.500 32 13 28.500 13.500 31 17.500 32.500 22 32.500 28Z" fill="url(#nlTb)" stroke="#26076D" stroke-width="1.500" stroke-linejoin="round"/><path d="M28.500 13.500C31 17.500 32.500 22 32.500 28H25c1.500-6 2.500-10.500 3.500-14.500Z" fill="#6E0A1B" opacity=".42"/><path d="M9 21C10 14 15 9.500 21 8.500" fill="none" stroke="#fff" stroke-width="1.700" stroke-linecap="round" opacity=".55"/><path d="M25 8.300c4 .5 8 2.300 10.500 5.500" fill="none" stroke="#fff" stroke-width="1.100" stroke-linecap="round" opacity=".3"/><circle cx="5.5" cy="28.6" r="4.8" fill="#26076D"/><circle cx="11.1" cy="27.2" r="5.2" fill="#26076D"/><circle cx="16.7" cy="26.3" r="5.2" fill="#26076D"/><circle cx="22.3" cy="26.3" r="5.2" fill="#26076D"/><circle cx="27.9" cy="27.2" r="5.2" fill="#26076D"/><circle cx="33.5" cy="28.6" r="4.8" fill="#26076D"/><circle cx="5.5" cy="28.6" r="3.9" fill="url(#nlTf)"/><circle cx="11.1" cy="27.2" r="4.3" fill="url(#nlTf)"/><circle cx="16.7" cy="26.3" r="4.3" fill="url(#nlTf)"/><circle cx="22.3" cy="26.3" r="4.3" fill="url(#nlTf)"/><circle cx="27.9" cy="27.2" r="4.3" fill="url(#nlTf)"/><circle cx="33.5" cy="28.6" r="3.9" fill="url(#nlTf)"/><path d="M5 31.200Q19 34.500 33 31.200" fill="none" stroke="#CFC8E6" stroke-width="1.500" stroke-linecap="round" opacity=".85"/><path d="M7 25.500q1.500-1.200 3-.6M17 23.300q1.600-.9 3.200-.2M27 24.200q1.300-.6 2.600 0" fill="none" stroke="#fff" stroke-width="1" stroke-linecap="round"/><g transform="rotate(-20 11 24)"><ellipse cx="8.300" cy="24.500" rx="3.300" ry="1.600" fill="#2FB866" stroke="#26076D" stroke-width=".800"/><ellipse cx="13.500" cy="24.300" rx="3.300" ry="1.600" fill="#38D67A" stroke="#26076D" stroke-width=".800"/></g><circle cx="10.800" cy="24.800" r="1.500" fill="#FF3B4E" stroke="#26076D" stroke-width=".700"/><circle cx="12.600" cy="26.300" r="1.300" fill="#E5283C" stroke="#26076D" stroke-width=".700"/><circle cx="10.400" cy="24.400" r=".400" fill="#fff"/><g class="nl-pp"><circle cx="39.6" cy="22.2" r="4.3" fill="#26076D"/><circle cx="42.1" cy="23" r="3.1" fill="#26076D"/><circle cx="39.5" cy="24.8" r="3.1" fill="#26076D"/><circle cx="37.1" cy="22.8" r="3.1" fill="#26076D"/><circle cx="38.3" cy="19.9" r="3.1" fill="#26076D"/><circle cx="41.3" cy="20.2" r="3.1" fill="#26076D"/><circle cx="39.6" cy="22.2" r="3.5" fill="url(#nlTf)"/><circle cx="42.1" cy="23" r="2.3" fill="url(#nlTf)"/><circle cx="39.5" cy="24.8" r="2.3" fill="url(#nlTf)"/><circle cx="37.1" cy="22.8" r="2.3" fill="url(#nlTf)"/><circle cx="38.3" cy="19.9" r="2.3" fill="url(#nlTf)"/><circle cx="41.3" cy="20.2" r="2.3" fill="url(#nlTf)"/><circle cx="38.400" cy="20.800" r=".900" fill="#fff"/></g>';
+  const bonnet = cls => '<svg class="' + cls + '" viewBox="0 0 44 36" aria-hidden="true">' + BONNET_IN + "</svg>";
   const BONNET = bonnet("nl-bon");
   // L'attelage, en deux calques : le fond (rênes, deux rennes, hotte, patins) puis la caisse du traîneau, posée par-dessus
   // le meeple (.nl-av) pour qu'il soit assis dedans. Dégradés dans DEGRADES (nlT…).
@@ -131,7 +132,9 @@
 .nl-av{position:absolute;left:30px;top:0;width:31px;height:31px;border-radius:50%;box-shadow:0 2px 3px rgba(8,0,31,.5)}
 .nl-av::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 32% 24%,rgba(255,255,255,.6),transparent 40%),radial-gradient(circle at 72% 88%,rgba(8,0,31,.3),transparent 55%)}
 .nl-av svg{display:block;width:100%;height:100%}
-.nl-bon{position:absolute;left:29px;top:-13px;width:26px;height:21px;transform:rotate(-8deg);filter:drop-shadow(0 1.5px 1px rgba(8,0,31,.45))}
+.nl-pp{transform-box:fill-box;transform-origin:15% 0;animation:nlPompon 1.3s ease-in-out infinite alternate}
+.nl-bm,.nl-bon{overflow:visible}
+.nl-bon{position:absolute;left:26.500px;top:-16px;width:31px;height:25.400px;transform:rotate(-13deg);filter:drop-shadow(0 1.5px 1px rgba(8,0,31,.45))}
 .nl-pd{position:absolute;z-index:1;width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle,#fff 0 28%,var(--c) 55%,transparent 72%);box-shadow:0 0 6px 1px var(--c);pointer-events:none;animation:nlPoudre var(--t) ease-in both}
 .nl-pd.e{border-radius:0;box-shadow:none;background:var(--c);clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);filter:drop-shadow(0 0 3px var(--c))}
 .nl-kdo{position:absolute;z-index:1;width:20px;height:20px;pointer-events:none;animation:nlTombe 1.15s cubic-bezier(.45,0,.9,.6) both,nlFond .6s ease-in 5.2s both}
@@ -149,10 +152,10 @@
 @keyframes nlTrot{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-2.5px) rotate(2deg)}}
 @keyframes nlTombe{0%{transform:translateY(0) rotate(0)}82%{transform:translateY(var(--h)) rotate(var(--a))}91%{transform:translateY(calc(var(--h) - 7px)) rotate(var(--a))}100%{transform:translateY(var(--h)) rotate(var(--a))}}
 @keyframes nlFond{to{opacity:0}}
-@media (max-width:560px){.nl-ban{padding:58px 10px 12px;border-radius:18px}.nl-mot{width:calc(var(--n)*8.2px)}.nl-txt{font-size:.92rem}.nl-vol{width:181px;height:53px}.nl-av{left:25.500px;top:0;width:26.500px;height:26.500px}.nl-bon{left:24.500px;top:-11px;width:22px;height:18px}}
+@media (max-width:560px){.nl-ban{padding:58px 10px 12px;border-radius:18px}.nl-mot{width:calc(var(--n)*8.2px)}.nl-txt{font-size:.92rem}.nl-vol{width:181px;height:53px}.nl-av{left:25.500px;top:0;width:26.500px;height:26.500px}.nl-bon{left:22.500px;top:-13.700px;width:26.500px;height:21.700px}}
 @media (prefers-reduced-motion:reduce){.nl-ban,.nl-ban::before,.nl-a .l,.nl-vol>div,.nl-ren{animation:none!important}.nl-vol{animation:none;left:50%;transform:translateX(-50%)}.nl-kdo{animation:none;transform:translateY(var(--h)) rotate(var(--a))}}
 /* Bonnets du menu et du podium, portes en paquets, sapin illuminé */
-.pm .pm-d svg.nl-bm{position:absolute;inset:auto;left:-9%;top:-24%;width:56%;height:auto;z-index:4;transform:rotate(-14deg);filter:drop-shadow(0 2px 0 rgba(38,7,109,.35));pointer-events:none}
+.pm .pm-d svg.nl-bm{position:absolute;inset:auto;left:-13%;top:-27%;width:66%;height:auto;z-index:4;transform:rotate(-19deg);filter:drop-shadow(0 2px 0 rgba(38,7,109,.35));pointer-events:none}
 .nl-on #plJ .pl-pod svg.gd{overflow:visible}
 .nl-rubw{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
 .nl-rubw::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:17%;transform:translateX(-50%);background:linear-gradient(90deg,#B3122A,#F0364E 35%,#FF7B8C 50%,#F0364E 65%,#B3122A);box-shadow:0 0 0 1px rgba(38,7,109,.55);opacity:.94}
@@ -180,13 +183,14 @@
 .nl-son[aria-pressed="true"]{background:linear-gradient(#FFE98A,#F6C83C);color:#26076D;border-color:#FFF6DD}
 .nl-son[aria-pressed="true"] .on{display:inline}.nl-son[aria-pressed="true"] .off{display:none}
 @keyframes nlPorte{0%,100%{filter:drop-shadow(0 0 3px rgba(255,216,74,.9)) drop-shadow(0 0 9px rgba(240,54,78,.55))}50%{filter:drop-shadow(0 0 7px rgba(255,216,74,1)) drop-shadow(0 0 16px rgba(240,54,78,.8))}}
+@keyframes nlPompon{from{transform:rotate(-16deg)}to{transform:rotate(20deg)}}
 @keyframes nlEto{0%,100%{opacity:.85;transform:scale(1.15)}50%{opacity:.35;transform:scale(.8)}}
 @keyframes nlEtoT{0%,100%{transform:scale(1.06) rotate(-4deg)}50%{transform:scale(.94) rotate(4deg)}}
 @keyframes nlTraverse{0%{transform:translate(-360px,7vh) rotate(-7deg)}50%{transform:translate(30vw,-5vh) rotate(3deg)}100%{transform:translate(calc(100vw + 60px),4vh) rotate(-3deg)}}
 @keyframes nlChute{0%{transform:translateY(0) rotate(0);opacity:1}85%{opacity:1}100%{transform:translateY(105vh) rotate(var(--a));opacity:.9}}
 @keyframes nlNeige{0%{transform:translate(0,0)}100%{transform:translate(var(--dx),108vh)}}
-@media (max-width:560px){.nl-gv>div{--z:1.15}.nl-gv .nl-av{left:30px;top:0;width:31px;height:31px}.nl-gv .nl-bon{left:29px;top:-13px;width:26px;height:21px}}
-@media (prefers-reduced-motion:reduce){.nl-eto .hl,.nl-eto .et,.nl-on #egGrid .eg-cell .eg-door.op{animation:none!important}}
+@media (max-width:560px){.nl-gv>div{--z:1.15}.nl-gv .nl-av{left:30px;top:0;width:31px;height:31px}.nl-gv .nl-bon{left:26.500px;top:-16px;width:31px;height:25.400px}}
+@media (prefers-reduced-motion:reduce){.nl-eto .hl,.nl-eto .et,.nl-pp,.nl-on #egGrid .eg-cell .eg-door.op{animation:none!important}}
 @media print{.nl-ban,.nl-guir,.nl-plein,.nl-bm,.nl-rubw,.nl-noeud{display:none}}`;
 
   let ban = null, guir = null, pose = null, trace = null, style = null, defs = null, tHab = null;
@@ -267,8 +271,8 @@
     // Bonnets sur les meeples du podium des joueurs (dessin posé dans le SVG de l'avatar, 120 de côté).
     document.querySelectorAll("#plJ .pl-pod svg.gd").forEach(g => {
       if (g.querySelector(".nl-bp")) return;
-      const b = document.createElementNS(SVGNS, "svg");
-      b.setAttribute("class", "nl-bp"); b.setAttribute("viewBox", "0 0 30 24"); b.setAttribute("x", "2"); b.setAttribute("y", "-22"); b.setAttribute("width", "70"); b.setAttribute("height", "56"); b.setAttribute("aria-hidden", "true");
+      const b = document.createElementNS(SVGNS, "g");
+      b.setAttribute("class", "nl-bp"); b.setAttribute("aria-hidden", "true"); b.setAttribute("transform", "translate(-10 -33) rotate(-17 40 34) scale(1.9)");
       b.innerHTML = BONNET_IN; g.appendChild(b);
     });
     // Portes 24 et 25 en paquets cadeaux : ruban en croix et nœud.
