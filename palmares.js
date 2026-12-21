@@ -36,7 +36,9 @@
   // dit. Le groupe restreint, où l'enquête se joue chacun pour soi, garde tout.
   // Trophées de la section des joueurs : [épreuve, libellé, champ du joueur, jour du serveur à partir duquel il paraît]. Le blind test
   // attend le 26 décembre, J+5 de sa première séance (demande du pharmacien, 21 décembre).
-  const TROPHEES = [["c", "Trophée Pharmadoku", "pct", 0], ["b", "Trophée Blind test", "pbt", 26]];
+  // Rangée repliée par défaut (demande du pharmacien, 21 décembre : l'apparence de base ne change pas) : un toucher sur la tuile
+  // « Réflexion » des joueurs la déplie dessous, une tuile par sous-épreuve, qui nomme son premier et reclasse la liste.
+  const TROPHEES = [["qq", "Questions", "pqq", 0], ["c", "Pharmadoku", "pct", 0], ["b", "Blind test", "pbt", 26]];
   const trophees = (L, jour) => TROPHEES.filter(t => (jour || 0) >= t[3] && L.some(x => x[t[2]] !== undefined));
   const legende = enq => '<p class="pl-leg" aria-hidden="true"><span style="--c:var(--li)">réflexion : questions, Pharmadoku, blind test</span><span style="--c:var(--or)">jeux d\'adresse</span>' + (enq ? '<span style="--c:var(--pressed)">enquête</span>' : "") + "</p>";
 
@@ -164,7 +166,7 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
 .pl-pod li:last-child .gd{top:11px}
 .pl-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:6px}
 .pl-tuile{--ep:#ECD567;--ept:#26076D;display:grid;grid-template-rows:auto auto 1fr auto;justify-items:center;align-content:start;gap:4px;min-width:0;padding:0 4px 9px;overflow:hidden;border:2.5px solid var(--line);border-radius:14px;background:linear-gradient(#fff,#FBF6FF);color:var(--on-surface);font:inherit;cursor:pointer;box-shadow:0 6px 10px -6px rgba(38,7,109,.35);transition:transform .12s}
-.pl-tuile.t-q{--ep:#E5B4D9}.pl-tuile.t-j{--ep:#EC7739}.pl-tuile.t-e{--ep:#26076D;--ept:#fff}.pl-tuile.t-c{--ep:#8FCDF2}.pl-tuile.t-b{--ep:#9EDDB5}
+.pl-tuile.t-q{--ep:#E5B4D9}.pl-tuile.t-j{--ep:#EC7739}.pl-tuile.t-e{--ep:#26076D;--ept:#fff}.pl-tuile.t-qq{--ep:#F0CBE6}.pl-tuile.t-c{--ep:#8FCDF2}.pl-tuile.t-b{--ep:#9EDDB5}
 @media(hover:hover){.pl-tuile:hover{transform:translateY(-2px)}}
 .pl-tuile[aria-pressed="true"]{background:linear-gradient(#FFF6C9,var(--mu));box-shadow:3px 3px 0 var(--shadow)}
 .pl-tuile small{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:calc(100% + 8px);min-height:30px;margin:0 -4px 3px;padding:4px 4px;border-bottom:2.5px solid var(--line);background:var(--ep);color:var(--ept);font:700 .64rem/1.15 var(--mono);letter-spacing:.04em;text-transform:uppercase;text-align:center}
@@ -181,6 +183,7 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
 /* Téléphone large (401 à 639 px ; demande du pharmacien, 15 décembre) : quatre tuiles côte à côte rognaient la quatrième ;
    elles gardent une largeur lisible et la rangée coulisse au doigt. Jusqu'à 400 px, la grille de deux sur deux reste. */
 @media(min-width:401px) and (max-width:639px){.pl-stats{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:2px;padding:3px 2px 8px;scrollbar-width:thin}.pl-stats>.pl-tuile{flex:0 0 136px;scroll-snap-align:start}}
+.pl-soust{margin:10px 0 0;font:600 .68rem var(--mono);text-transform:uppercase;color:var(--muted)}.pl-stats.pl-sous{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:4px;padding-left:10px;border-left:4px solid var(--li)}@media(min-width:401px) and (max-width:639px){.pl-stats.pl-sous>.pl-tuile{flex:1 1 0;min-width:0}}@media(max-width:400px){.pl-stats.pl-sous{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .pl-stats.n3{grid-template-columns:repeat(3,minmax(0,1fr))}.pl-stats.n5{grid-template-columns:repeat(5,minmax(0,1fr))}.pl-stats.n6{grid-template-columns:repeat(6,minmax(0,1fr))}@media(max-width:400px){.pl-stats.n6{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:400px){.pl-stats.n5{grid-template-columns:repeat(2,minmax(0,1fr))}.pl-stats.n5>.pl-tuile:first-child{grid-column:1/-1}}@media(min-width:401px) and (max-width:639px){.pl-stats.n3>.pl-tuile{flex:1 1 0;min-width:0}}@media(max-width:400px){.pl-stats.n3{grid-template-columns:repeat(2,minmax(0,1fr))}.pl-stats.n3>.pl-tuile:first-child{grid-column:1/-1}}
 .pl-leg{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0 0;font:600 .68rem var(--mono);text-transform:uppercase;color:var(--muted)}
 .pl-leg span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:50%;background:var(--c);border:1.5px solid var(--line)}
@@ -192,7 +195,7 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
 .pl-ln small{font:600 .68rem var(--mono);color:var(--muted)}.pl .pl-emb.pt{width:28px;height:28px}
 .pl-rk{display:grid;place-items:center;flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:2.5px solid var(--line);background:var(--foil-a);font:800 .95rem/1 var(--display);font-variant-numeric:tabular-nums}
 .pl-bar{display:flex;height:9px;margin-top:5px;border-radius:999px;background:var(--foil-a);overflow:hidden;box-shadow:inset 0 2px 2px rgba(38,7,109,.25)}
-.pl-bar u{display:block;height:100%}.pl-bar .q{background:var(--li)}.pl-bar .j{background:var(--or)}.pl-bar .e{background:var(--pressed)}.pl-bar .c{background:#8FCDF2}.pl-bar .b{background:#9EDDB5}
+.pl-bar u{display:block;height:100%}.pl-bar .q{background:var(--li)}.pl-bar .j{background:var(--or)}.pl-bar .e{background:var(--pressed)}.pl-bar .qq{background:#F0CBE6}.pl-bar .c{background:#8FCDF2}.pl-bar .b{background:#9EDDB5}
 .pl-gap{text-align:center;font-weight:800;color:var(--muted)}
 .pl-moi{display:flex;align-items:center;gap:12px;margin:12px 0;padding:10px 12px;border:2.5px solid var(--line);border-radius:14px;background:var(--mu);box-shadow:3px 3px 0 var(--shadow)}
 .pl-moi b{display:block;font-weight:800}.pl-moi small{font-size:.84rem}
@@ -537,11 +540,12 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
 
     // Tuiles d'une section : `E`, ses épreuves. Joueurs : sans l'enquête hors du groupe restreint, et avec le trophée Pharmadoku
     // (demande du pharmacien, 21 décembre : premiers aux grilles du sapin, champ `pct` lu avec `detail`) dès que le serveur le détaille.
-    const tuiles = (k, V, sujet, nom, E) => '<div class="pl-stats n' + (E || EPREUVES).length + '" role="group" aria-label="Statistiques par épreuve">' + (E || EPREUVES).map(([e, t]) => {
+    const SOUS = TROPHEES.map(t => t[0]);
+    const tuiles = (k, V, sujet, nom, E, sous) => '<div class="pl-stats' + (sous ? " pl-sous" : " n" + (E || EPREUVES).length) + '" role="group" aria-label="' + (sous ? "Trophées de la réflexion" : "Statistiques par épreuve") + '">' + (E || EPREUVES).map(([e, t]) => {
       const S = classer(V.liste, V[e]), p = S.length && S[0].v > 0 ? S[0] : null, pairs = p ? S.filter(s => s.r === 1).length : 0;
       // À égalité, les visuels de tous les premiers sont montrés côte à côte (quatre au plus, « +n » au-delà), leurs noms dessous.
       const T = pairs > 1 ? S.filter(s => s.r === 1) : [];
-      return '<button type="button" class="pl-tuile t-' + e + (p ? "" : " vide") + '" data-sec="' + k + '" data-e="' + e + '" aria-pressed="' + (vue[k] === e) + '"><small>' + t + "</small>"
+      return '<button type="button" class="pl-tuile t-' + e + (p ? "" : " vide") + '" data-sec="' + k + '" data-e="' + e + '" aria-pressed="' + (vue[k] === e || (k === "j" && e === "q" && SOUS.includes(vue[k]))) + '"' + (k === "j" && e === "q" ? ' aria-expanded="' + (vue[k] === "q" || SOUS.includes(vue[k])) + '"' : "") + "><small>" + t + "</small>"
         + (p ? (pairs > 1
           ? '<span class="pl-tv ex">' + T.slice(0, pairs > 4 ? 3 : 4).map(s => sujet(s.x)).join("") + (pairs > 4 ? '<em>+' + (pairs - 3) + "</em>" : "") + "</span><b>" + pairs + ' à égalité</b><span class="pl-tn">' + T.slice(0, 4).map(s => h(nom(s.x))).join(" · ") + (pairs > 4 ? " …" : "") + "</span>"
           : '<span class="pl-tv">' + sujet(p.x) + '<em class="pl-t1" aria-hidden="true">1</em></span><b>' + h(nom(p.x)) + "</b>") + "<i>" + pts(p.v) + "</i>" : '<span class="pl-tv"></span><b>·</b><i>à venir</i>') + "</button>";
@@ -562,8 +566,9 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
       const actifs = b => L.filter(x => x.b === b && x.cl > 0).length;
       const moy = (t, k, cle) => (t[cle] !== undefined ? t[cle] : actifs(t.b) ? un(L.filter(x => x.b === t.b).reduce((s, x) => s + (x[k] || 0), 0) / actifs(t.b)) : 0);
       const VB = { liste: T, gen: t => (t.tot !== undefined ? t.tot : t.moy) || 0, q: t => moy(t, "pq", "mq"), j: t => moy(t, "pj", "mj"), e: t => t.enq || 0 };
-      const VJ = { liste: L, gen: x => x.pts || 0, q: x => x.pq || 0, j: x => x.pj || 0, e: x => x.pe || 0, c: x => x.pct || 0, b: x => x.pbt || 0 };
-      if ((vue.j === "c" || vue.j === "b") && !trophees(L, D.jour).some(t => t[0] === vue.j)) vue.j = "gen";
+      const VJ = { liste: L, gen: x => x.pts || 0, q: x => x.pq || 0, j: x => x.pj || 0, e: x => x.pe || 0, qq: x => x.pqq || 0, c: x => x.pct || 0, b: x => x.pbt || 0 };
+      const TR = trophees(L, D.jour);
+      if (SOUS.includes(vue.j) && !TR.some(t => t[0] === vue.j)) vue.j = "gen";
       if (vue.j === "e" && !D.groupe) vue.j = "gen";
       // Évolution depuis la veille (demande du pharmacien, 1er décembre) : le serveur rend `av`, le rang d'avant la dernière
       // clôture, le jour où une porte close. Sans `av` nulle part, pas de pastille ; sans `av` pour un seul, il est nouveau.
@@ -646,7 +651,8 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
       const joueurs = '<section class="vt-panel pl-sec" id="plJ" aria-labelledby="plJT"><div class="pl-h">' + med(1) + '<div><h3 id="plJT">Les joueurs</h3><p class="vt-sum">' + pl(L.length, "joueur", "joueurs") + " · " + comptees + "</p></div></div>"
         + (attente ? '<p class="pl-d">' + attente + "</p>" : "")
         + podium(classer(L, VJ.gen), x => av(x, "pl-av gd"), x => x.p, "Podium des joueurs", evoJ) + fiche
-        + (clos && L.length ? tuiles("j", VJ, x => av(x), x => x.p, EPREUVES.slice(0, 3).concat(trophees(L, D.jour), D.groupe ? [EPREUVES[3]] : [])) + legende(Boolean(D.groupe)) : "")
+        + (clos && L.length ? tuiles("j", VJ, x => av(x), x => x.p, EPREUVES.slice(0, 3).concat(D.groupe ? [EPREUVES[3]] : []))
+          + (TR.length && (vue.j === "q" || SOUS.includes(vue.j)) ? '<p class="pl-soust">Trophées de la réflexion</p>' + tuiles("j", VJ, x => av(x), x => x.p, TR, true) : "") + legende(Boolean(D.groupe)) : "")
         + (clos ? liste("j", VJ, (x, v, bar, tg, r) => av(x) + '<div><p><b title="' + h(x.p) + '">' + tg(h(x.p)) + "</b>" + (vue.j === "gen" ? evoJ(x) : evoS(L, x, vue.j, r)) + (x === me ? "<em>vous</em>" : "") + "<span>" + v + "</span></p>" + bar + "</div>" + (T.length && x.b !== undefined ? emb(x.b, "pl-emb pt") : ""), true, x => x === me, x => norm(x.p), tirJ) : L.length ? depart() : "")
         + "</section>";
 
