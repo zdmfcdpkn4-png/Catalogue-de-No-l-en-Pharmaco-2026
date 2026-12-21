@@ -120,6 +120,9 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden) connexion(); else if (envoi) { clearTimeout(envoi); envoyer(); } });
   // Podcast : un appui sur son bouton de lecture. Enquête : son bloc vu à l'écran.
   document.addEventListener("click", e => { if (e.target && e.target.closest && e.target.closest(".pc-go")) noter("podcast"); }, true);
+  // Pharmadoku et blind test (demande du pharmacien, 21 décembre) : un toucher dans leur bloc de la goutte du sapin
+  // (.ct-sapin de casse-tete-sapin.js, .bt-sapin de blind-test-sapin.js, lus sans y toucher).
+  document.addEventListener("click", e => { const t = e.target && e.target.closest ? e.target : null; if (!t) return; if (t.closest(".ct-sapin")) noter("pharmadoku"); else if (t.closest(".bt-sapin")) noter("blind"); }, true);
   // Banderole de rappel (rappel.js, .rp sous la citation du jour) : vue à l'écran, déroulée (« Tirer pour dérouler »),
   // étiquette suivie. Joueur identifié seulement ; une fois par jour et par geste.
   const noterRp = geste => {

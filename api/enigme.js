@@ -1650,6 +1650,29 @@ handler.tentatives = (t, l) => { if (Number.isInteger(t) && t >= 0) TENT = t; if
 handler.finJeux = n => { if (Number.isInteger(n) && n >= 0) FIN_JEUX = n; return FIN_JEUX; }; // dernier jour des jeux d'adresse et des casse-tête ; 0 : pas de prolongation
 handler.retenue = r => { RETENUE = r && Number.isInteger(r.jour) && Number.isInteger(r.heure) ? { jour: r.jour, heure: r.heure } : null; return RETENUE; }; // pour les bancs
 handler.casse = { CASSE, solutionCasse }; // pour les bancs
+// Tableau de bord (api/stats.js, demande du pharmacien, 21 décembre) : relevé du Pharmadoku et du blind test d'une fiche,
+// sans titre, sans note de musique et sans pose. `ct` : par grille, [heure du dépôt, 1 juste ou 0] ; `bt` : par jour de séance,
+// [premier lancement, airs scellés, airs de la séance, reconnus, [paliers 3, 2, 1], points, plafond, temps des réponses (s), sans réponse].
+// `statsEpreuves` : les grilles par séance (jour, points) et les séances de blind test (jour, airs, plafond).
+handler.statsReleve = j => {
+  const ct = {}, bt = {};
+  if (!j || typeof j !== 'object') return { ct, bt };
+  for (const id of Object.keys(CASSE)) if (j.ct && j.ct[id]) { let ok = 0; try { ok = justeCasse(id, j) ? 1 : 0; } catch (e) { /* pose illisible */ } ct[id] = [Number.isFinite(j.ct[id].t) ? j.ct[id].t : null, ok]; }
+  const X = blindDe(banque());
+  for (const S of X ? seancesBlind(X) : []) {
+    const b = j[S.cle];
+    if (!b || !Array.isArray(b.r) || !b.r.length || !Array.isArray(b.t) || !Array.isArray(b.o)) continue;
+    const faits = b.r.map((r, i) => [r, i]).filter(x => x[0] && x[0].c !== undefined);
+    const pal = faits.map(([r, i]) => (justeBlind(b, i) ? palierBlind(X, r) : 0));
+    bt[S.n] = [Number.isFinite(b.r[0].d) ? b.r[0].d : null, faits.length, S.nb, pal.filter(x => x > 0).length, [3, 2, 1].map(k => pal.filter(x => x === k).length), ptsSeanceBlind(X, S, b), maxBlind(X, S),
+      faits.filter(([r]) => r.c >= 0 && Number.isFinite(r.v) && Number.isFinite(r.d)).map(([r]) => Math.round(tempsBlind(X, r) * 10) / 10), faits.filter(([r]) => !(r.c >= 0)).length];
+  }
+  return { ct, bt };
+};
+handler.statsEpreuves = () => {
+  const X = blindDe(banque());
+  return { casse: Object.keys(CASSE).map(id => [id, CASSE[id].n, CASSE[id].pts]), blind: (X ? seancesBlind(X) : []).map(S => [S.n, S.nb, maxBlind(X, S)]).sort((a, b) => a[0] - b[0]) };
+};
 handler.tirerBlind = tirerBlind; handler.seancesBlind = seancesBlind; // pour les bancs
 handler.composer = composer; // pour le contrôle de la banque (outils/banque.js)
 module.exports = handler;

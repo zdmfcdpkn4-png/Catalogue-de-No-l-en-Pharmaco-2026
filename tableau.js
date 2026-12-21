@@ -30,6 +30,7 @@
   const MODULES = [
     ["catalogue", "Catalogue", "#5B3CC4"], ["sapin", "Sapin", "#0E9F87"], ["pharmacogames", "Pharmacogames", "#E8702A"],
     ["enquete", "Enquête", "#2F7FD0"], ["palmares", "Palmarès", "#B8860B"], ["podcast", "Podcast", "#C0398A"],
+    ["pharmadoku", "Pharmadoku", "#6B8E23"], ["blind", "Blind test", "#C8402F"], // demande du pharmacien, 21 décembre : comptés à partir de ce jour-là
   ];
   // Couleurs des cinq brigades (celles de participants.js).
   const BRIG = ["#4FB286", "#5AA9E6", "#F2A0C4", "#ECD567", "#EC7739"];
@@ -539,6 +540,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     portes: ["Portes lancées", f => f.m.portes], note: ["Note moyenne aux jeux (/10)", f => (f.m.notes.length ? moyenne(f.m.notes) : null)],
     reponse: ["Temps de réponse médian (s)", f => (f.m.durees.length ? mediane(f.m.durees) : null)],
     gouttes: ["Gouttes du sapin (non datées)", f => (f.gouttes || []).length], libres: ["Essais libres (non datés)", f => somme(f.libres)],
+    pharmadoku: ["Grilles de Pharmadoku justes", f => f.m.ctJ], blind: ["Airs reconnus au blind test", f => f.m.btJ],
   };
   const ISO = /^\d{4}-\d{2}-\d{2}$/, PREFS = "pm-tdb-prefs"; // filtres, tris et sections repliées : confort de l'appareil, sans aucun nom
   const garderPrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify({ groupeVu, periode, du, au, cmp, cdu, cau, tri, source, axeX, axeY, modVue, plis, avecMoi })); } catch (e) {} };
@@ -673,7 +675,9 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     for (const [d, x] of Object.entries(f.cx || {})) if (dans(d, P)) { cx += x[0]; jC.add(d); x[1].forEach(m => { M[m] = (M[m] || 0) + 1; }); app += x[2]; }
     const portes = Object.entries(f.portes || {}).filter(([, x]) => x[0] && dans(jourDe(x[0]), P));
     const presence = new Set([...jA, ...jC]);
-    return { actions, joursActifs: jA.size, cx, joursCx: jC.size, presence: presence.size, portes: portes.length, notes: portes.map(([, x]) => x[2]).filter(Number.isFinite), durees: portes.flatMap(([, x]) => x[3]), portesN: portes.map(([n]) => Number(n)), modules: M, app };
+    // Pharmadoku : grilles déposées sur la période ; blind test : séances lancées sur la période (airs scellés, reconnus).
+    const CT = Object.values(f.ct || {}).filter(x => x && x[0] && dans(jourDe(x[0]), P)), BT = Object.values(f.bt || {}).filter(x => x && x[0] && dans(jourDe(x[0]), P));
+    return { ctD: CT.length, ctJ: CT.filter(x => x[1]).length, btA: BT.reduce((t, x) => t + x[1], 0), btJ: BT.reduce((t, x) => t + x[3], 0), actions, joursActifs: jA.size, cx, joursCx: jC.size, presence: presence.size, portes: portes.length, notes: portes.map(([, x]) => x[2]).filter(Number.isFinite), durees: portes.flatMap(([, x]) => x[3]), portesN: portes.map(([n]) => Number(n)), modules: M, app };
   }
   const FJ = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }), jourDe = t => FJ.format(new Date(t));
   const derniereDe = f => [...Object.keys(f.ah || {}).map(k => k.slice(0, 10)), ...Object.keys(f.cx || {})].sort().pop() || (f.inscrit ? jourDe(f.inscrit) : "");
@@ -759,7 +763,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
 
   /* ---------- Mise en page ---------- */
   // Sections : repliables (choix gardé sur l'appareil), numérotées comme des lots, reprises dans le sommaire.
-  const COURT = { reperes: "Repères", freq: "Connexions", modules: "Modules", modapp: "Modules croisés", appareils: "Appareils", concours: "Concours", rythme: "Semaine", retour: "Retour", cohortes: "Cohortes", assiduite: "Assiduité", podium: "Podium", comparaison: "Comparaison", correlation: "Corrélations", chaleur: "Horaires", inscriptions: "Inscriptions", jeux: "Jeux", portes: "Portes", brigades: "Brigades", joueurs: "Joueurs", attente: "Non inscrits", rappel: "Banderole" };
+  const COURT = { reperes: "Repères", freq: "Connexions", modules: "Modules", modapp: "Modules croisés", appareils: "Appareils", concours: "Concours", rythme: "Semaine", retour: "Retour", cohortes: "Cohortes", assiduite: "Assiduité", podium: "Podium", comparaison: "Comparaison", correlation: "Corrélations", chaleur: "Horaires", inscriptions: "Inscriptions", jeux: "Jeux", portes: "Portes", brigades: "Brigades", joueurs: "Joueurs", attente: "Non inscrits", rappel: "Banderole", pharmadoku: "Pharmadoku", blind: "Blind test" };
   let SOMM = [], vue = null;
   // Icônes en relief (img/tdb/<identifiant>.svg, dessinées par la session Design) : décoratives, chargées à l'ouverture
   // du tableau seulement ; ICONES ne liste que les fichiers livrés. Sans fichier, ou s'il ne se charge pas, l'emoji reste.
@@ -981,22 +985,25 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
       + (S.brigades ? brigades(F, i++) : "")
       + "</div>";
 
+    // Pharmadoku et blind test (demande du pharmacien, 21 décembre).
+    s += pharmadoku(F, P, inscritsFin, i++) + blind(F, P, inscritsFin, i++);
+
     // Joueurs (nominatif) : recherche, brigade, actifs seulement, tri ; une ligne ouvre la fiche du joueur.
-    const cles = { presence: "jours de présence", connexions: "connexions", actions: "actions", portes: "portes", note: "note moyenne", derniere: "dernière activité", nom: "nom" };
+    const cles = { presence: "jours de présence", connexions: "connexions", actions: "actions", portes: "portes", note: "note moyenne", pharmadoku: "grilles de Pharmadoku justes", blind: "airs reconnus au blind test", derniere: "dernière activité", nom: "nom" };
     if (!journal && tri === "connexions") tri = "presence";
     if (!cles[tri]) tri = "presence";
-    const val = (f, k) => (k === "connexions" ? f.m.cx : k === "actions" ? f.m.actions : k === "portes" ? f.m.portes : k === "note" ? (moyenne(f.m.notes) || 0) : k === "presence" ? f.m.presence : k === "derniere" ? f.derniere : f.nom);
+    const val = (f, k) => (k === "connexions" ? f.m.cx : k === "actions" ? f.m.actions : k === "portes" ? f.m.portes : k === "pharmadoku" ? f.m.ctJ : k === "blind" ? f.m.btJ : k === "note" ? (moyenne(f.m.notes) || 0) : k === "presence" ? f.m.presence : k === "derniere" ? f.derniere : f.nom);
     const L = F.slice().sort((a, b) => (tri === "nom" ? a.nom.localeCompare(b.nom, "fr") : tri === "derniere" ? String(b.derniere).localeCompare(String(a.derniere)) : val(b, tri) - val(a, tri)) || a.nom.localeCompare(b.nom, "fr"));
-    lignesCsv = new Map(L.map(f => [f.k, [f.nom, f.pseudo, f.gr, f.b === null || f.b === undefined ? "" : "Brigade " + (f.b + 1), f.inscrit ? jourDe(f.inscrit) : "", f.m.cx, f.m.joursCx, f.m.presence, f.m.actions, f.m.portes, dec(moyenne(f.m.notes), 1), dec(mediane(f.m.durees), 1), (f.gouttes || []).length, somme(f.libres), f.derniere]]));
+    lignesCsv = new Map(L.map(f => [f.k, [f.nom, f.pseudo, f.gr, f.b === null || f.b === undefined ? "" : "Brigade " + (f.b + 1), f.inscrit ? jourDe(f.inscrit) : "", f.m.cx, f.m.joursCx, f.m.presence, f.m.actions, f.m.portes, dec(moyenne(f.m.notes), 1), dec(mediane(f.m.durees), 1), (f.gouttes || []).length, somme(f.libres), f.m.ctD, f.m.ctJ, f.m.btA, f.m.btJ, f.derniere]]));
     s += sec("👥", "Joueurs", "Sur la période (" + plage(P) + "), classés par " + cles[tri] + ". Un clic sur une ligne ouvre la fiche du joueur. Gouttes et essais libres : totaux non datés. Données nominatives : à ne pas diffuser.",
       '<div class="tdb-outils"><input type="search" id="tdbCherche" class="tdb-cherche" placeholder="Nom ou pseudo" value="' + h(cherche) + '" aria-label="Chercher un joueur par nom ou pseudo">'
       + (S.brigades ? '<select id="tdbBrig" aria-label="Brigade"><option value="">Toutes les brigades</option>' + [0, 1, 2, 3, 4].map(b => '<option value="' + b + '"' + (String(b) === brigF ? " selected" : "") + ">Brigade " + (b + 1) + "</option>").join("") + "</select>" : "")
       + '<label class="tdb-case"><input type="checkbox" id="tdbActifs"' + (actifsSeul ? " checked" : "") + "> actifs seulement</label>"
       + '<label for="tdbTri">Trier par</label><select id="tdbTri">' + Object.keys(cles).filter(k => journal || k !== "connexions").map(k => '<option value="' + k + '"' + (k === tri ? " selected" : "") + ">" + cles[k] + "</option>").join("") + "</select>"
       + '<span class="tdb-compte" aria-live="polite"></span><button class="tdb-btn disc petit" type="button" data-a="csv" title="Fichier nominatif des lignes affichées : à garder pour vous">Exporter (CSV)</button></div>'
-      + '<div class="tdb-table"><table class="tdb-joueurs"><thead><tr><th>#</th><th>Joueur</th>' + (S.tous ? "<th>Groupe</th>" : "") + (S.brigades ? "<th>Brigade</th>" : "") + "<th>Inscrit le</th>" + (journal ? '<th class="n">Connexions</th>' : "") + '<th class="n">Jours de présence</th><th class="n">Actions</th><th class="n">Portes</th><th class="n">Note moy.</th><th class="n">Réponse méd.</th><th class="n">Gouttes</th><th class="n">Essais libres</th><th>Dernière activité</th></tr></thead><tbody>'
+      + '<div class="tdb-table"><table class="tdb-joueurs"><thead><tr><th>#</th><th>Joueur</th>' + (S.tous ? "<th>Groupe</th>" : "") + (S.brigades ? "<th>Brigade</th>" : "") + "<th>Inscrit le</th>" + (journal ? '<th class="n">Connexions</th>' : "") + '<th class="n">Jours de présence</th><th class="n">Actions</th><th class="n">Portes</th><th class="n">Note moy.</th><th class="n">Réponse méd.</th><th class="n">Gouttes</th><th class="n">Essais libres</th><th class="n" title="Grilles justes sur déposées">Pharmadoku</th><th class="n" title="Airs reconnus sur joués">Blind test</th><th>Dernière activité</th></tr></thead><tbody>'
       + L.map((f, k) => '<tr class="lien' + (f.m.presence ? "" : " inactif") + '" data-k="' + h(f.k) + '" data-q="' + h(simple(f.nom + " " + f.pseudo)) + '" data-b="' + (Number.isInteger(f.b) ? f.b : "") + '" data-act="' + (f.m.presence ? 1 : 0) + '"><td>' + (k + 1) + '</td><td><span class="mini">' + meeple(f) + '</span><span class="qui"><button type="button" class="tdb-nom" data-fiche="' + h(f.k) + '">' + h(f.nom) + "</button>" + (f.liste ? "" : ' <small title="Fiche hors liste">(hors liste)</small>') + (f.pseudo && f.pseudo !== f.nom ? "<small>" + h(f.pseudo) + "</small>" : "") + "</span></td>" + (S.tous ? "<td>" + h(f.gr) + "</td>" : "") + (S.brigades ? "<td>" + (Number.isInteger(f.b) ? '<span class="tdb-bp" style="background:' + BRIG[f.b] + '"></span>Brigade ' + (f.b + 1) : "–") + "</td>" : "") + "<td>" + (f.inscrit ? date(jourDe(f.inscrit)) : "") + "</td>"
-        + (journal ? '<td class="n">' + f.m.cx + "</td>" : "") + '<td class="n">' + f.m.presence + '</td><td class="n">' + f.m.actions + '</td><td class="n">' + f.m.portes + '</td><td class="n">' + dec(moyenne(f.m.notes), 1) + '</td><td class="n">' + (f.m.durees.length ? dec(mediane(f.m.durees), 1) + " s" : "–") + '</td><td class="n">' + (f.gouttes || []).length + '</td><td class="n">' + somme(f.libres) + "</td><td>" + (f.derniere ? date(f.derniere) : "jamais") + "</td></tr>").join("")
+        + (journal ? '<td class="n">' + f.m.cx + "</td>" : "") + '<td class="n">' + f.m.presence + '</td><td class="n">' + f.m.actions + '</td><td class="n">' + f.m.portes + '</td><td class="n">' + dec(moyenne(f.m.notes), 1) + '</td><td class="n">' + (f.m.durees.length ? dec(mediane(f.m.durees), 1) + " s" : "–") + '</td><td class="n">' + (f.gouttes || []).length + '</td><td class="n">' + somme(f.libres) + '</td><td class="n">' + (f.m.ctD ? f.m.ctJ + "/" + f.m.ctD : "–") + '</td><td class="n">' + (f.m.btA ? f.m.btJ + "/" + f.m.btA : "–") + "</td><td>" + (f.derniere ? date(f.derniere) : "jamais") + "</td></tr>").join("")
       + "</tbody></table></div>", i++, "joueurs");
 
     if (S.nonInscrits.length) s += sec("📋", "Pas encore inscrits", pl(S.nonInscrits.length, "nom de la liste", "noms de la liste") + " sans fiche (" + nom(groupeVu) + ").", '<ul class="tdb-puces">' + S.nonInscrits.map(n => "<li>" + h(n) + "</li>").join("") + "</ul>", i++, "attente");
@@ -1046,7 +1053,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
   // Export des lignes affichées du tableau des joueurs (fichier nominatif, enregistré sur l'appareil seulement).
   let lignesCsv = new Map(), csvNom = "tableau-de-bord.csv";
   function exporter() {
-    const tete = ["Joueur", "Pseudo", "Groupe", "Brigade", "Inscrit le", "Connexions", "Jours connectés", "Jours de présence", "Actions", "Portes", "Note moyenne", "Réponse médiane (s)", "Gouttes", "Essais libres", "Dernière activité"];
+    const tete = ["Joueur", "Pseudo", "Groupe", "Brigade", "Inscrit le", "Connexions", "Jours connectés", "Jours de présence", "Actions", "Portes", "Note moyenne", "Réponse médiane (s)", "Gouttes", "Essais libres", "Pharmadoku : grilles déposées", "Pharmadoku : grilles justes", "Blind test : airs joués", "Blind test : airs reconnus", "Dernière activité"];
     const L = [...racine.querySelectorAll(".tdb-joueurs tbody tr")].filter(tr => !tr.hidden).map(tr => lignesCsv.get(tr.dataset.k)).filter(Boolean);
     const cel = v => { const t = String(v == null ? "" : v); return /[";\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
     const txt = "﻿" + [tete].concat(L).map(R => R.map(cel).join(";")).join("\r\n");
@@ -1054,6 +1061,42 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     a.href = URL.createObjectURL(new Blob([txt], { type: "text/csv;charset=utf-8" }));
     a.download = csvNom; document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  // Pharmadoku : par séance, les joueurs qui ont déposé au moins une grille sur la période, et par grille les justes sur les déposées.
+  const seance = n => n + (n === 1 ? "er" : "") + " déc.";
+  const enP = (x, P) => Boolean(x && x[0] && dans(jourDe(x[0]), P));
+  function pharmadoku(F, P, ins, i) {
+    const E = (donnees.epreuves || {}).casse || [], J = [...new Set(E.map(x => x[1]))].sort((a, b) => a - b);
+    if (!J.length) return "";
+    const L = J.map(n => {
+      const ids = E.filter(x => x[1] === n).map(x => x[0]), Q = F.filter(f => ids.some(id => enP((f.ct || {})[id], P)));
+      return { n, nj: Q.length, finies: Q.filter(f => ids.every(id => (f.ct || {})[id])).length, sans: Q.filter(f => ids.every(id => (f.ct || {})[id] && f.ct[id][1])).length,
+        G: ids.map(id => { const D = F.map(f => (f.ct || {})[id]).filter(x => enP(x, P)); return [D.filter(x => x[1]).length, D.length]; }) };
+    });
+    const tot = L.reduce((t, x) => t + x.G.reduce((a, g) => a + g[1], 0), 0), justes = L.reduce((t, x) => t + x.G.reduce((a, g) => a + g[0], 0), 0), nG = Math.max(...L.map(x => x.G.length));
+    if (!tot) return sec("🔍", "Pharmadoku", "", '<p class="tdb-vide">Aucune grille déposée sur la période.</p>', i, "pharmadoku");
+    return sec("🔍", "Pharmadoku", pl(tot, "grille déposée", "grilles déposées") + " sur la période, dont " + justes + " justes (" + pc(justes, tot) + " %). Joueurs : au moins une grille déposée sur la période, part des " + pl(ins, "inscrit", "inscrits") + ". Séries finies et sans faute : parmi ces joueurs, toutes dates. Par grille : justes sur déposées.",
+      barresH(L.map(x => ({ l: "Séance du " + seance(x.n), v: pc(x.nj, ins), txt: x.nj + " j. · " + pc(x.nj, ins) + " %", c: "#6B8E23" })), 100)
+      + '<div class="tdb-table"><table><thead><tr><th>Séance</th><th class="n">Joueurs</th><th class="n">Séries finies</th><th class="n">Sans faute</th>' + Array.from({ length: nG }, (_, k) => '<th class="n">Grille ' + (k + 1) + "</th>").join("") + "</tr></thead><tbody>"
+      + L.map(x => "<tr" + (x.nj ? "" : ' class="inactif"') + "><td>" + seance(x.n) + '</td><td class="n">' + x.nj + '</td><td class="n">' + x.finies + '</td><td class="n">' + x.sans + "</td>" + Array.from({ length: nG }, (_, k) => '<td class="n">' + (x.G[k] ? (x.G[k][1] ? x.G[k][0] + "/" + x.G[k][1] + " · " + pc(x.G[k][0], x.G[k][1]) + " %" : "–") : "") + "</td>").join("") + "</tr>").join("")
+      + "</tbody></table></div>", i, "pharmadoku");
+  }
+  // Blind test : par séance, les joueurs qui l'ont lancée sur la période ; airs scellés, reconnus, paliers de vitesse, temps de réponse.
+  function blind(F, P, ins, i) {
+    const E = (donnees.epreuves || {}).blind || [];
+    if (!E.length) return "";
+    const L = E.map(([n, nb, max]) => {
+      const Q = F.map(f => (f.bt || {})[n]).filter(x => enP(x, P)), fin = Q.filter(x => x[1] >= x[2]), som = k => Q.reduce((t, x) => t + k(x), 0);
+      return { n, nb, max, nj: Q.length, fin: fin.length, airs: som(x => x[1]), ok: som(x => x[3]), pal: [0, 1, 2].map(k => som(x => x[4][k])), vide: som(x => x[8]), T: Q.flatMap(x => x[7]), moy: fin.length ? moyenne(fin.map(x => x[3])) : null, pts: fin.length ? moyenne(fin.map(x => x[5])) : null };
+    });
+    const airs = L.reduce((t, x) => t + x.airs, 0), ok = L.reduce((t, x) => t + x.ok, 0);
+    if (!L.some(x => x.nj)) return sec("🎵", "Blind test", "", '<p class="tdb-vide">Aucune séance lancée sur la période.</p>', i, "blind");
+    return sec("🎵", "Blind test", pl(airs, "air joué", "airs joués") + " dans les séances lancées sur la période, dont " + ok + " reconnus (" + pc(ok, airs) + " %). Joueurs : séance lancée sur la période, part des " + pl(ins, "inscrit", "inscrits") + ". Paliers : bonnes réponses à 3, 2 et 1 point selon la vitesse. Moyennes : séries finies seulement.",
+      barresH(L.map(x => ({ l: "Séance du " + seance(x.n), v: pc(x.nj, ins), txt: x.nj + " j. · " + pc(x.nj, ins) + " %", c: "#C8402F" })), 100)
+      + '<div class="tdb-table"><table><thead><tr><th>Séance</th><th class="n">Joueurs</th><th class="n">Séries finies</th><th class="n">Airs reconnus</th><th class="n">Moyenne par série</th><th class="n">3 pts</th><th class="n">2 pts</th><th class="n">1 pt</th><th class="n">Faux</th><th class="n">Sans réponse</th><th class="n">Réponse méd.</th><th class="n">Points moyens</th></tr></thead><tbody>'
+      + L.map(x => "<tr" + (x.nj ? "" : ' class="inactif"') + "><td>" + seance(x.n) + '</td><td class="n">' + x.nj + '</td><td class="n">' + x.fin + '</td><td class="n">' + (x.airs ? x.ok + "/" + x.airs + " · " + pc(x.ok, x.airs) + " %" : "–") + '</td><td class="n">' + (x.moy === null ? "–" : dec(x.moy, 1) + "/" + x.nb) + '</td><td class="n">' + x.pal[0] + '</td><td class="n">' + x.pal[1] + '</td><td class="n">' + x.pal[2] + '</td><td class="n">' + (x.airs - x.ok - x.vide) + '</td><td class="n">' + x.vide + '</td><td class="n">' + (x.T.length ? dec(mediane(x.T), 1) + " s" : "–") + '</td><td class="n">' + (x.pts === null ? "–" : dec(x.pts, 1) + "/" + x.max) + "</td></tr>").join("")
+      + "</tbody></table></div>", i, "blind");
   }
 
   // Brigades (groupe principal) : membres, actifs et portes de la période ; un clic filtre le tableau des joueurs.
@@ -1125,6 +1168,9 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     const MO = MODULES.map(c => [c, Object.entries(f.cx || {}).filter(([d, x]) => dans(d, P) && x[1].includes(c[0])).length]);
     const jT = Object.entries(f.cx || {}).filter(([d, x]) => dans(d, P) && x[2].includes("t")).length, jO = Object.entries(f.cx || {}).filter(([d, x]) => dans(d, P) && x[2].includes("o")).length;
     const PO = Object.entries(f.portes || {}).sort((a, b) => Number(a[0]) - Number(b[0]));
+    const ECT = (D.epreuves || {}).casse || [];
+    const CTF = ECT.filter(e => (f.ct || {})[e[0]]).map(e => [e[1], ECT.filter(z => z[1] === e[1]).findIndex(z => z[0] === e[0]) + 1, f.ct[e[0]]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const BTF = Object.entries(f.bt || {}).sort((a, b) => Number(a[0]) - Number(b[0]));
     const html = '<header class="tdb-pan-t" style="--bc:' + (Number.isInteger(f.b) ? BRIG[f.b] : "#B6A2E8") + '"><span class="mp-g">' + meeple(f) + '</span><div class="id"><p class="tdb-lot">Fiche joueur · ' + h(f.gr) + (Number.isInteger(f.b) ? " · Brigade " + (f.b + 1) : "") + "</p><h2>" + h(f.nom) + "</h2><p>" + (f.pseudo && f.pseudo !== f.nom ? "Pseudo « " + h(f.pseudo) + " » · " : "") + (f.inscrit ? "inscrit le " + date(jourDe(f.inscrit)) : "pas de date d'inscription") + " · dernière activité " + (f.derniere ? date(f.derniere) : "jamais") + '</p></div><button type="button" class="tdb-pan-x" aria-label="Fermer la fiche">×</button></header>'
       + '<div class="tdb-pan-c"><p class="tdb-note">Sur la période : ' + plage(P) + " · " + rang + "<sup>" + (rang === 1 ? "er" : "e") + "</sup> sur " + pl(ins.length, "inscrit", "inscrits") + " en jours de présence. Données nominatives : à ne pas diffuser.</p>"
       + '<div class="tdb-reps r4">' + repere("Jours de présence", m.presence, pl(m.joursActifs, "jour", "jours") + " avec une action")
@@ -1134,12 +1180,18 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
       + repere("Temps de réponse", m.durees.length ? dec(mediane(m.durees), 1) + " s" : "–", m.durees.length ? "médiane sur " + pl(m.durees.length, "réponse", "réponses") : "aucune réponse")
       + repere("Gouttes du sapin", (f.gouttes || []).length, "déclarées (non datées)")
       + repere("Essais libres", somme(f.libres), "joués (non datés)")
+      + repere("Pharmadoku", m.ctD ? m.ctJ + "<small>/" + m.ctD + "</small>" : "–", m.ctD ? "grilles justes sur déposées" : "aucune grille déposée")
+      + repere("Blind test", m.btA ? m.btJ + "<small>/" + m.btA + "</small>" : "–", m.btA ? "airs reconnus sur joués" : "aucune séance lancée")
       + (journal ? repere("Appareils", jT && jO ? "les deux" : jT ? "téléphone" : jO ? "ordinateur" : "–", jT + jO ? pl(jT, "jour", "jours") + " téléphone · " + pl(jO, "jour", "jours") + " ordinateur" : "aucune connexion") : "") + "</div>"
       + '<h4 class="tdb-h4">Calendrier de présence</h4><p class="tdb-note">Couleur : actions et connexions du jour ; cadre orange : jours de la période choisie.</p>' + cal
       + '<div class="tdb-grille g2b"><div><h4 class="tdb-h4">Heures d\'activité</h4>' + (H.some(Boolean) ? colonnes(H.map((v, k) => ({ l: k % 3 === 0 ? String(k) : "", v, txt: "", tip: "<b>" + k + " h</b><br>" + pl(v, "action", "actions") })), "h24") : '<p class="tdb-vide">Aucune action sur la période.</p>') + "</div>"
       + '<div><h4 class="tdb-h4">Modules ouverts</h4>' + (journal ? barresH(MO.map(([c, n]) => ({ l: c[1], v: n, txt: pl(n, "jour", "jours"), c: c[2] }))) : '<p class="tdb-vide">Journal des connexions éteint.</p>') + "</div></div>"
       + '<h4 class="tdb-h4">Portes</h4>' + (PO.length ? '<div class="tdb-table"><table><thead><tr><th>Porte</th><th>Type</th><th>Lancée le</th><th class="n">Note</th><th class="n">Réponses</th><th class="n">Essais libres</th><th>Goutte</th></tr></thead><tbody>'
         + PO.map(([n, x]) => "<tr" + (x[0] && dans(jourDe(x[0]), P) ? "" : ' class="inactif" title="Hors de la période"') + '><td><button type="button" class="tdb-lien" data-porte="' + n + '">Porte ' + n + "</button></td><td>" + (TYPES[x[1]] || "") + "</td><td>" + (x[0] ? quand(x[0]) : "–") + '</td><td class="n">' + (Number.isFinite(x[2]) ? dec(x[2], 1) + "/10" : "–") + '</td><td class="n">' + (x[3].length ? x[3].map(v => dec(v, 1) + " s").join(" · ") : "–") + '</td><td class="n">' + ((f.libres || {})[n] || 0) + "</td><td>" + ((f.gouttes || []).includes(Number(n)) ? "oui" : "–") + "</td></tr>").join("") + "</tbody></table></div>" : '<p class="tdb-vide">Aucune porte lancée.</p>')
+      + '<h4 class="tdb-h4">Pharmadoku</h4>' + (CTF.length ? '<div class="tdb-table"><table><thead><tr><th>Séance</th><th>Grille</th><th>Déposée le</th><th>Verdict</th></tr></thead><tbody>'
+        + CTF.map(([n, k, x]) => "<tr" + (enP(x, P) ? "" : ' class="inactif" title="Hors de la période"') + "><td>" + seance(n) + "</td><td>Grille " + k + "</td><td>" + (x[0] ? quand(x[0]) : "–") + "</td><td>" + (x[1] ? "juste" : "fausse") + "</td></tr>").join("") + "</tbody></table></div>" : '<p class="tdb-vide">Aucune grille déposée.</p>')
+      + '<h4 class="tdb-h4">Blind test</h4>' + (BTF.length ? '<div class="tdb-table"><table><thead><tr><th>Séance</th><th>Lancée le</th><th class="n">Airs joués</th><th class="n">Reconnus</th><th class="n">3 / 2 / 1 pts</th><th class="n">Sans réponse</th><th class="n">Réponse méd.</th><th class="n">Points</th></tr></thead><tbody>'
+        + BTF.map(([n, x]) => "<tr" + (enP(x, P) ? "" : ' class="inactif" title="Hors de la période"') + "><td>" + seance(Number(n)) + "</td><td>" + (x[0] ? quand(x[0]) : "–") + '</td><td class="n">' + x[1] + "/" + x[2] + '</td><td class="n">' + x[3] + '</td><td class="n">' + x[4].join(" / ") + '</td><td class="n">' + x[8] + '</td><td class="n">' + (x[7].length ? dec(mediane(x[7]), 1) + " s" : "–") + '</td><td class="n">' + (x[1] >= x[2] ? x[5] + "/" + x[6] : "en cours") + "</td></tr>").join("") + "</tbody></table></div>" : '<p class="tdb-vide">Aucune séance lancée.</p>')
       + "</div>"
       + '<footer class="tdb-pan-p"><button type="button" class="tdb-btn disc petit" ' + (prec ? 'data-fiche="' + h(prec) + '"' : "disabled") + '>← Précédent</button><span>' + (idx >= 0 ? idx + 1 + " / " + ordre.length : "") + '</span><button type="button" class="tdb-btn disc petit" ' + (suiv ? 'data-fiche="' + h(suiv) + '"' : "disabled") + ">Suivant →</button></footer>";
     panneau(html, "Fiche de " + f.nom);

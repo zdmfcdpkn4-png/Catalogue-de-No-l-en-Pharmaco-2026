@@ -22,7 +22,9 @@ const { get, put } = require('@vercel/blob');
 const Restreint = require('./_restreint.js');
 
 const FILE_JOUEURS = 'enigme.json', FILE_LISTE = 'participants.json', FILE_VOTES = 'votes.json', FILE_JOURNAL = 'frequentation.json';
-const MODULES = ['catalogue', 'sapin', 'pharmacogames', 'enquete', 'palmares', 'podcast'];
+// Pharmadoku et blind test (demande du pharmacien, 21 décembre) : ajoutés en fin de liste, les compteurs anonymes déjà gardés
+// étant rangés par rang de module.
+const MODULES = ['catalogue', 'sapin', 'pharmacogames', 'enquete', 'palmares', 'podcast', 'pharmadoku', 'blind'];
 // Banderole de rappel (rappel.js), joueur identifié seulement : vue à l'écran, déroulée, étiquette suivie (goutte, porte,
 // carnet de brigade, vote de la Hype). Oui ou non par jour, comme les modules.
 const RAPPEL = ['vu', 'ouvert', 'goutte', 'porte', 'brigade', 'hype'];
@@ -64,6 +66,9 @@ function instants(j) {
     (r.g || []).forEach(g => g && (g.e || []).concat(g.q || []).forEach(ajoute));
   }
   for (const x of Object.values(j.x || {})) ajoute(x);
+  // Pharmadoku (heure de chaque dépôt) et blind test (lancement et scellé de chaque air) : demande du 21 décembre.
+  for (const x of Object.values(j.ct || {})) if (x && Number.isFinite(x.t)) T.push(x.t);
+  for (const k of Object.keys(j)) if (/^bt\d*$/.test(k) && j[k] && Array.isArray(j[k].r)) j[k].r.forEach(r => { if (r && Number.isFinite(r.d)) T.push(r.d); if (r && Number.isFinite(r.v)) T.push(r.v); });
   return T;
 }
 // Porte double : la finale du 25 (deux jeux) ou une porte mixte (cinq questions puis un jeu ; demande du 14 décembre : elle était
@@ -75,8 +80,12 @@ const duree = x => (x && Number.isFinite(x.d) && Number.isFinite(x.t) && x.t >= 
 // Une fiche, détaillée pour que la page filtre elle-même par période : actions par jour et par heure (ah, « jour|heure »),
 // portes lancées (premier départ, type, meilleure note de jeu, durées de réponse aux questions), gouttes (sans date),
 // essais libres (sans date), connexions du journal par jour (cx). Tout est calculé sur les fichiers déjà lus.
+// Relevé du Pharmadoku et du blind test (api/enigme.js, qui seul sait juger une grille et lire les paliers) : sans lui, rien.
+let releve = null;
+const releveDe = j => { try { releve = releve || require('./enigme.js'); return releve.statsReleve(j); } catch (e) { return { ct: {}, bt: {} }; } };
+const epreuves = () => { try { releve = releve || require('./enigme.js'); return releve.statsEpreuves(); } catch (e) { return { casse: [], blind: [] }; } };
 function fiche(cle, j, cx) {
-  const ah = {}, portes = {};
+  const ah = {}, portes = {}, R = releveDe(j);
   for (const t of instants(j)) { const k = jourDe(t) + '|' + heureDe(t); ah[k] = (ah[k] || 0) + 1; }
   for (const [n, r] of Object.entries(j.r || {})) {
     if (!r || typeof r !== 'object') continue;
@@ -92,7 +101,7 @@ function fiche(cle, j, cx) {
     inscrit: Number.isFinite(j.t) ? j.t : null, ah, portes,
     gouttes: Object.keys(j.s || {}).map(Number).filter(n => n >= 1 && n <= 25),
     libres: Object.fromEntries(Object.entries(j.l2 || {}).filter(([, v]) => Number.isInteger(v))),
-    cx: cx || {},
+    cx: cx || {}, ct: R.ct, bt: R.bt,
   };
 }
 // Connexions du journal par joueur et par jour, pour une des cartes du journal (j : groupe principal, r : groupe restreint).
@@ -126,7 +135,7 @@ function groupe(joueurs, noms, votes, cx, an) {
 function calculer({ joueurs, liste, votes, journal, restreint, joueursR, votesR, admin }, auj) {
   const an = admin ? norm(String(admin).trim()) : '';
   const J = connexions(journal, 'j'), Jr = connexions(journal, 'r');
-  const sortie = { auj, journal: { allume: journalAllume() }, groupes: { principal: groupe(joueurs, liste, votes, cle => J[cle], an) } };
+  const sortie = { auj, epreuves: epreuves(), journal: { allume: journalAllume() }, groupes: { principal: groupe(joueurs, liste, votes, cle => J[cle], an) } };
   // Groupe restreint : ses fiches, plus celles de la liste principale qui y comptent aussi (même fiche, comme api/enigme.js).
   if (restreint) {
     const aussi = c => Boolean(joueurs[c].l) && restreint.aussi.some(x => norm(x) === norm(joueurs[c].l));
@@ -165,7 +174,7 @@ function fusionner(journal, cle, R, carte) {
     } else {
       const an = e.an || (e.an = { c: 0, m: MODULES.map(() => 0), a: [0, 0] });
       an.c += r.dc;
-      MODULES.forEach((m, i) => { if (r.dm.includes(m)) an.m[i]++; });
+      MODULES.forEach((m, i) => { if (r.dm.includes(m)) an.m[i] = (an.m[i] || 0) + 1; });
       if (r.n) an.a[r.a === 't' ? 0 : 1]++;
     }
     if (r.dh.length) {
