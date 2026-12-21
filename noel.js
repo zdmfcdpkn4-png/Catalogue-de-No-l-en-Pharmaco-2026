@@ -172,20 +172,21 @@
 .nl-gk svg{display:block;width:100%;height:100%}
 .nl-fl{position:absolute;top:-12px;width:var(--s);height:var(--s);border-radius:50%;background:#fff;opacity:.9;box-shadow:0 0 6px rgba(255,255,255,.8);animation:nlNeige var(--t) linear var(--r) both}
 /* Grelots */
-.nl-son{position:relative;z-index:3;display:inline-flex;align-items:center;gap:6px;min-height:36px;margin:0 0 6px;padding:5px 13px 5px 9px;border:2px solid #ECD567;border-radius:999px;background:linear-gradient(#34187E,#1B0B4B);color:#FFF6DD;font:700 .82rem/1 var(--display,system-ui);cursor:pointer;box-shadow:0 3px 0 #0E0530,inset 0 1px 0 rgba(255,255,255,.25)}
+.nl-son{position:absolute;right:10px;bottom:22px;z-index:4;display:grid;place-items:center;width:36px;height:36px;padding:0;border:2px solid rgba(236,213,103,.8);border-radius:50%;background:linear-gradient(#34187E,#1B0B4B);color:#FFF6DD;cursor:pointer;box-shadow:0 3px 0 #0E0530,inset 0 1px 0 rgba(255,255,255,.25)}
+.nl-son::after{content:"";position:absolute;inset:-6px}
 .nl-son:active{transform:translateY(2px);box-shadow:0 1px 0 #0E0530}
-.nl-son svg{width:18px;height:18px}
+.nl-son svg{width:20px;height:20px}
+.nl-son .on{display:none}
 .nl-son[aria-pressed="true"]{background:linear-gradient(#FFE98A,#F6C83C);color:#26076D;border-color:#FFF6DD}
-.nl-son[aria-pressed="true"] svg{animation:nlCloche .5s ease-in-out infinite alternate;transform-origin:50% 10%}
+.nl-son[aria-pressed="true"] .on{display:inline}.nl-son[aria-pressed="true"] .off{display:none}
 @keyframes nlPorte{0%,100%{filter:drop-shadow(0 0 3px rgba(255,216,74,.9)) drop-shadow(0 0 9px rgba(240,54,78,.55))}50%{filter:drop-shadow(0 0 7px rgba(255,216,74,1)) drop-shadow(0 0 16px rgba(240,54,78,.8))}}
 @keyframes nlEto{0%,100%{opacity:.85;transform:scale(1.15)}50%{opacity:.35;transform:scale(.8)}}
 @keyframes nlEtoT{0%,100%{transform:scale(1.06) rotate(-4deg)}50%{transform:scale(.94) rotate(4deg)}}
 @keyframes nlTraverse{0%{transform:translate(-360px,7vh) rotate(-7deg)}50%{transform:translate(30vw,-5vh) rotate(3deg)}100%{transform:translate(calc(100vw + 60px),4vh) rotate(-3deg)}}
 @keyframes nlChute{0%{transform:translateY(0) rotate(0);opacity:1}85%{opacity:1}100%{transform:translateY(105vh) rotate(var(--a));opacity:.9}}
 @keyframes nlNeige{0%{transform:translate(0,0)}100%{transform:translate(var(--dx),108vh)}}
-@keyframes nlCloche{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
 @media (max-width:560px){.nl-gv>div{--z:1.15}.nl-gv .nl-av{left:30px;top:0;width:31px;height:31px}.nl-gv .nl-bon{left:29px;top:-13px;width:26px;height:21px}}
-@media (prefers-reduced-motion:reduce){.nl-eto .hl,.nl-eto .et,.nl-son svg,.nl-on #egGrid .eg-cell .eg-door.op{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.nl-eto .hl,.nl-eto .et,.nl-on #egGrid .eg-cell .eg-door.op{animation:none!important}}
 @media print{.nl-ban,.nl-guir,.nl-plein,.nl-bm,.nl-rubw,.nl-noeud{display:none}}`;
 
   let ban = null, guir = null, pose = null, trace = null, style = null, defs = null, tHab = null;
@@ -235,7 +236,7 @@
     rang = 0; colonne = 0;
     const T = TEXTES[j] || TEXTES[25];
     ban = document.createElement("div"); ban.className = "nl-ban"; ban.setAttribute("role", "group"); ban.setAttribute("aria-label", "Joyeux Noël ! " + T[0]);
-    ban.innerHTML = '<div class="nl-vol" aria-hidden="true"><div>' + ATTELAGE + '<span class="nl-av">' + MEEPLE + "</span>" + CAISSE + BONNET + '</div></div><div class="nl-mots">' + mot("JOYEUX") + mot("NOËL") + '</div><p class="nl-txt" aria-hidden="true">' + T[0] + '</p><p class="nl-sig" aria-hidden="true">' + T[1] + '</p><button type="button" class="nl-son" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500c-4 0-6.500 3-6.500 7v3.500L3.500 17.500h17L18.500 14v-3.500c0-4-2.500-7-6.500-7Z" fill="currentColor"/><circle cx="12" cy="19.500" r="2.200" fill="currentColor"/><circle cx="12" cy="3" r="1.500" fill="currentColor"/></svg>Grelots</button>';
+    ban.innerHTML = '<div class="nl-vol" aria-hidden="true"><div>' + ATTELAGE + '<span class="nl-av">' + MEEPLE + "</span>" + CAISSE + BONNET + '</div></div><div class="nl-mots">' + mot("JOYEUX") + mot("NOËL") + '</div><p class="nl-txt" aria-hidden="true">' + T[0] + '</p><p class="nl-sig" aria-hidden="true">' + T[1] + '</p><button type="button" class="nl-son" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 9.500h3.800L12.500 5v14l-5.200-4.500H3.500Z" fill="currentColor" stroke="currentColor" stroke-width="1.200" stroke-linejoin="round"/><g class="on" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15.500 9.200a4 4 0 0 1 0 5.600"/><path d="M18 6.500a8 8 0 0 1 0 11"/></g><path class="off" d="M15.500 9.500l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>';
     if (!defs) { document.body.insertAdjacentHTML("beforeend", DEGRADES); defs = document.body.lastElementChild; }
     ancre.parentNode.insertBefore(ban, ancre);
     guir = guirlande(hero);
