@@ -54,7 +54,7 @@
     const LET = [[E, 7], [[[[0, 12], [0, 0], [8, 12], [8, 0]]], 8], [[[[0, 0], [4.4, 12], [8.8, 0]]], 8.8], [[[[0, 0], [0, 12]]], 0], [E, 7], [Q, 7]], esp = [4.6, 4.2, 4.6, 4.8, 6.4, 0], large = LET.reduce((t, l, i) => t + l[1] + esp[i], 0);
     let x0 = (LB - large) / 2, boitiers = "", eteintes = ""; const y0 = 16, calq = [];
     const amp = (X, Y, z, on) => (on ? '<circle cx="' + X.toFixed(2) + '" cy="' + Y.toFixed(2) + '" r="' + z * 2.5 + '" fill="url(#vkHa)"/><circle cx="' + X.toFixed(2) + '" cy="' + Y.toFixed(2) + '" r="' + z + '" fill="url(#vkAm)"/>' : '<circle cx="' + X.toFixed(2) + '" cy="' + Y.toFixed(2) + '" r="' + z + '" fill="#8A4A10" stroke="#3B1206" stroke-width=".22"/><circle cx="' + (X - z * .3).toFixed(2) + '" cy="' + (Y - z * .35).toFixed(2) + '" r="' + z * .28 + '" fill="#FFD9A0" fill-opacity=".6"/>');
-    const calque = (cl, i, P, z) => { calq.push('<svg class="vk-cq ' + cl + '" style="--i:' + i + '" viewBox="0 0 ' + LB + " " + HB + '">' + P.map(a => amp(a[0], a[1], z, true)).join("") + "</svg>"); eteintes += P.map(a => amp(a[0], a[1], z)).join(""); };
+    const calque = (cl, i, P, z) => { const lt = cl !== "cad", X = P.map(a => a[0]), Y = P.map(a => a[1]), g = lt ? [Math.min(...X) - 2, Math.min(...Y) - 2, Math.max(...X) + 2, Math.max(...Y) + 2] : [0, 0, LB, HB], cd = [g[0] / LB, g[1] / HB, (g[2] - g[0]) / LB, (g[3] - g[1]) / HB].map(z => (z * 100).toFixed(2) + "%"); calq.push('<svg class="vk-cq ' + cl + '" style="--i:' + i + ";left:" + cd[0] + ";top:" + cd[1] + ";width:" + cd[2] + ";height:" + cd[3] + '" viewBox="' + [g[0], g[1], g[2] - g[0], g[3] - g[1]].map(z => z.toFixed(2)).join(" ") + '">' + P.map(a => amp(a[0], a[1], z, true)).join("") + "</svg>"); eteintes += P.map(a => amp(a[0], a[1], z)).join(""); };
     for (let k = 0; k < 4; k++) calque("cad", k, pts.filter((_, i) => i % 4 === k), .95);
     LET.forEach(([tr, w], n) => {
       const d = tr.map(T => "M" + T.map(a => (x0 + a[0]).toFixed(2) + " " + (y0 + a[1]).toFixed(2)).join("L")).join(""), P = [];
@@ -76,7 +76,7 @@
 .vk button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .vk :focus-visible{outline:3px solid var(--or);outline-offset:3px}
 .vk-h{position:relative;z-index:3;margin:0;padding:14px 10px 0;pointer-events:none}
-.vk-en{position:relative;display:block;max-width:600px;margin:0 auto;aspect-ratio:100/35;filter:drop-shadow(0 8px 10px rgba(10,0,40,.55))}
+.vk-en{position:relative;display:block;max-width:600px;margin:0 auto;aspect-ratio:100/35;border-radius:7%/20%;box-shadow:0 8px 14px rgba(10,0,40,.55)}
 .vk-en svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 /* Séquences de l'enseigne, relayées toutes les six secondes (data-seq) ; sans mouvement, tout reste allumé */
 .vk-cq{will-change:opacity}
@@ -97,24 +97,32 @@
 .vk-loin .vk-cq{animation-play-state:paused!important}
 .vk-scene{position:relative;z-index:1;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .vk-scene.prise{cursor:grabbing}
-.vk-m{position:absolute;left:50%;width:0;height:0;transform-style:preserve-3d}
+.vk-m,.vk-ax{position:absolute;left:50%;width:0;height:0;transform-style:preserve-3d;will-change:transform}.vk-ax{left:0;top:0}
+/* Vortex d'ouverture : bras de spirale au sol, vus d'en haut */
+.vk-tb{position:absolute;pointer-events:none;opacity:0;will-change:transform,opacity}.vk-tb svg{display:block;width:100%;height:100%}
+.vk-file .vk-liq,.vk-file .vk-gl{will-change:auto!important;transform:none!important}.vk-file .vk-gl{display:none}
+.vk-creux .vk-d,.vk-creux .vk-lu{visibility:hidden!important}
+.vk-nom.att>*{opacity:0}.vk-nom>*{transition:opacity .3s}
 .vk-vide{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:20px;text-align:center}
 /* Halo d'ambiance, à la couleur dominante du jeu de face */
-.vk-halo{position:absolute;left:50%;pointer-events:none;border-radius:50%;opacity:.85;transition:background-color .7s;-webkit-mask-image:radial-gradient(closest-side,#000 12%,rgba(0,0,0,.35) 48%,transparent);mask-image:radial-gradient(closest-side,#000 12%,rgba(0,0,0,.35) 48%,transparent)}
+.vk-halo{position:absolute;left:50%;pointer-events:none;border-radius:50%;opacity:.85;transition:color .7s;background:radial-gradient(closest-side,currentColor 12%,color-mix(in srgb,currentColor 35%,transparent) 48%,transparent)}
 /* Rotor : plateau, rayons, anneau de lumière et comète de vitesse */
 .vk-ro,.vk-co{position:absolute;border-radius:50%;pointer-events:none}
 .vk-ro{border:4px solid #FFE79A;background:radial-gradient(circle,#ECD567 0 5%,#6A4BC4 5.4% 9%,#B9A6F0 9.3% 10%,rgba(20,3,70,.75) 10.4% 34%,transparent 60%),repeating-conic-gradient(rgba(255,251,242,.3) 0 1.6deg,rgba(255,251,242,.05) 1.6deg calc(360deg/var(--nb)));box-shadow:0 0 0 7px rgba(90,53,196,.55),0 0 0 9px rgba(255,251,242,.28),0 0 40px 6px rgba(164,136,255,.5)}
-.vk-co{opacity:0;background:conic-gradient(transparent 0 38%,rgba(255,226,122,.95) 49.6%,transparent 50% 88%,rgba(242,169,223,.95) 99.6%,transparent);-webkit-mask-image:radial-gradient(closest-side,transparent 84%,#000 86% 97%,transparent 99%);mask-image:radial-gradient(closest-side,transparent 84%,#000 86% 97%,transparent 99%)}
+.vk-co{opacity:0;will-change:transform,opacity}.vk-co svg{display:block;width:100%;height:100%}
 .vk-g{position:absolute;width:var(--s);height:var(--s);margin:calc(var(--s)/-2);border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 12%,var(--k) 45%,rgba(255,255,255,.1));pointer-events:none}
 /* Un flacon : fond de verre teinté, coque de verre avec son liquide, boîte de jeu en avant, sceau devant tout */
 .vk-c{position:absolute;left:calc(var(--w)/-2);top:calc(var(--w)*-.68);width:var(--w);height:calc(var(--w)*1.36);transform-style:preserve-3d;transform-origin:50% 0;will-change:transform}
 .vk-n{position:absolute;inset:0;transform-style:preserve-3d;transform-origin:50% 45%}
+/* will-change sur chaque plan : dessiné une fois, puis seulement déplacé ; sans lui, il est redessiné à chaque changement d'échelle */
+.vk-n,.vk-d,.vk-b,.vk-v,.vk-s,.vk-lu{will-change:transform}
 .vk-d,.vk-b,.vk-v,.vk-s{position:absolute}
 .vk-d{left:0;right:0;top:13.5%;bottom:0;transform:translateZ(calc(var(--w)*-.13));border-radius:17% 17% 14% 14%/15% 15% 12% 12%;background:linear-gradient(transparent 76%,color-mix(in srgb,var(--k) 85%,#fff) 76.5% 78.5%,color-mix(in srgb,var(--k) 78%,transparent) 79%),linear-gradient(160deg,color-mix(in srgb,var(--k) 34%,rgba(255,255,255,.2)),rgba(38,7,109,.55) 60%,rgba(38,7,109,.3));box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.42)}
 .vk-v{inset:0;display:block}
 .vk-cap{position:absolute;left:27%;right:27%;top:0;height:10.5%;border-radius:16% 16% 9% 9%/42% 42% 22% 22%;background:linear-gradient(90deg,rgba(18,2,58,.5),rgba(255,255,255,.75) 24%,rgba(255,255,255,.05) 52%,rgba(18,2,58,.45)),linear-gradient(var(--k) 0 52%,#D9DCE8 52% 58%,#9EA4BA 58%);box-shadow:0 2px 3px rgba(10,0,40,.4)}
 .vk-col{position:absolute;left:33%;right:33%;top:9%;height:7%;background:linear-gradient(90deg,rgba(255,255,255,.55),rgba(255,255,255,.12) 40%,rgba(255,255,255,.4))}
 .vk-corps{position:absolute;left:0;right:0;top:13.5%;bottom:0;overflow:hidden;border-radius:17% 17% 14% 14%/15% 15% 12% 12%;background:linear-gradient(115deg,rgba(255,255,255,.42),rgba(255,255,255,.07) 34%,rgba(255,255,255,.03) 62%,rgba(255,255,255,.26));box-shadow:inset 0 2px 1px rgba(255,255,255,.95),inset 0 0 0 1.6px rgba(255,255,255,.6),inset 5px 0 9px -3px rgba(255,255,255,.65),inset -5px 0 9px -3px rgba(255,255,255,.4),inset 0 -10px 18px -6px rgba(10,0,40,.35)}
+.vk-liq,.vk-gl{will-change:auto}.ctr .vk-liq,.ctr .vk-gl,.f1 .vk-liq{will-change:transform}
 .vk-liq{position:absolute;left:-25%;right:-25%;bottom:-14%;height:calc(14% + var(--niv,24%));background:linear-gradient(color-mix(in srgb,var(--k) 80%,#fff),var(--k) 45%,color-mix(in srgb,var(--k) 72%,#26076D));opacity:.88;transition:height .9s cubic-bezier(.3,1.3,.5,1)}
 .vk-liq::before{content:"";position:absolute;left:0;right:0;top:-9px;height:18px;border-radius:50%;background:color-mix(in srgb,var(--k) 45%,#fff);box-shadow:inset 0 -3px 4px rgba(255,255,255,.6)}
 .vk-gl{position:absolute;top:-20%;bottom:-20%;left:10%;width:46%;background:linear-gradient(102deg,transparent,rgba(255,255,255,.5) 44%,rgba(255,255,255,.14) 62%,transparent);transform:translateX(-300%)}
@@ -129,10 +137,8 @@
 .vk-c.med:not(.mien) .vk-s{width:40%}
 .vk-c.mien .vk-corps{box-shadow:inset 0 2px 1px #fff,inset 0 0 0 calc(var(--w)*.022) #FFD95A,inset 0 0 22px rgba(255,217,90,.75)}
 .vk-c.mien .vk-cap{background:linear-gradient(90deg,rgba(90,50,0,.5),rgba(255,255,255,.85) 24%,rgba(255,255,255,.05) 52%,rgba(90,50,0,.45)),linear-gradient(#F2C230 0 52%,#FFE79A 52% 58%,#C2902A 58%)}
-/* Mise au point : à l'arrêt seulement, pour ne rien coûter pendant la rotation */
-.vk-c .vk-b,.vk-c .vk-v,.vk-c .vk-d{transition:filter .4s}
-.vk-net .vk-c.f1 .vk-b{filter:blur(.7px) brightness(.8)}
-.vk-net .vk-c.f2 .vk-b,.vk-net .vk-c.f2 .vk-v{filter:blur(2px) brightness(.68)}
+/* Mise au point : à l'arrêt seulement et sur les seules boîtes visibles au loin ; les voisines s'assombrissent par l'opacité */
+.vk-net .vk-c.f2 .vk-b{filter:blur(1.8px)}
 @media(hover:none){.vk-net .vk-c.ctr .vk-n{animation:vk-pr 7s ease-in-out infinite}}
 @keyframes vk-pr{0%,100%{transform:none}25%{transform:rotateY(-9deg) rotateX(2deg)}70%{transform:rotateY(9deg) rotateX(-2deg)}}
 .vk-pose .vk-s{animation:vk-fr .62s cubic-bezier(.3,0,.3,1) both}
@@ -144,7 +150,7 @@
 @keyframes vk-ge{from{opacity:0;transform:rotate(var(--a)) translateY(-30px) scale(.3)}15%{opacity:1}to{opacity:0;transform:rotate(var(--a)) translateY(var(--r)) scale(1)}}
 .vk-vol{position:fixed;z-index:60;pointer-events:none}.vk-vol img{position:absolute;max-width:none}
 /* Panneau de verre sous l'anneau */
-.vk-i{position:relative;z-index:3;display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:4px 8px;align-items:center;max-width:620px;margin:0 auto;padding:12px 12px 16px;width:calc(100% - 24px);border-radius:26px;background:linear-gradient(140deg,rgba(255,255,255,.26),rgba(255,255,255,.09) 45%,rgba(185,166,240,.2));-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.75),inset 0 0 0 1.2px rgba(255,255,255,.3),0 14px 26px -10px rgba(10,0,40,.6)}
+.vk-i{position:relative;z-index:3;display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:4px 8px;align-items:center;max-width:620px;margin:0 auto;padding:12px 12px 16px;width:calc(100% - 24px);border-radius:26px;background:linear-gradient(140deg,rgba(255,255,255,.3),rgba(255,255,255,.08) 45%,rgba(185,166,240,.24)),rgba(92,42,214,.62);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.75),inset 0 0 0 1.2px rgba(255,255,255,.3),0 14px 26px -10px rgba(10,0,40,.6)}
 .vk-f{width:48px;height:48px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:linear-gradient(rgba(255,255,255,.4),rgba(255,255,255,.1));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.8),inset 0 0 0 1.2px rgba(255,255,255,.35),0 4px 0 rgba(20,3,70,.55)}
 .vk-f svg{width:21px;height:21px}.vk-f:active{transform:translateY(3px)}
 .vk-nom{display:grid;align-content:center;justify-items:center;gap:5px;min-height:92px;text-align:center}
@@ -187,10 +193,21 @@
 .vk-seul{grid-template-columns:minmax(0,1fr)!important}.vk-seul>div:first-child:not(.vt-panel){display:none}
 .vk-ap{display:flex;align-items:center;gap:12px;width:100%;margin:16px 0 0;padding:10px 14px 10px 10px;border:3px solid var(--line);border-radius:18px;color:#3B1D00;background:linear-gradient(#FFF1A8,#F4CB45 60%,#E3A92B);box-shadow:5px 5px 0 var(--shadow),inset 0 2px 0 #fff;text-align:left;cursor:pointer;font:600 .95rem/1.25 var(--display)}
 .vk-ap b{display:block;font:400 1.3rem/1.05 "Lilita One",var(--display)}.vk-ap .vk-sc{flex:none;width:52px}
+/* Proposition « fenêtre depuis l'accueil » : affiche sous la citation du jour, puis le bloc en grand par-dessus la page */
+.vk-une{--pw:46px;position:relative;display:flex;align-items:center;gap:12px;width:100%;max-width:58ch;margin:18px 0 0;padding:12px 14px;border:4px solid #E3A92B;border-radius:18px;color:#FFFBF2;background:radial-gradient(80% 120% at 20% 50%,#6A3BD6,transparent 70%),#26076D;box-shadow:inset 0 0 0 2px #7A4306,0 0 0 2px #7A4306,6px 6px 0 2px var(--shadow);text-align:left;cursor:pointer;font:600 .92rem/1.25 var(--display)}
+.vk-une b{display:block;font:400 1.36rem/1 "Lilita One",var(--display);color:#FFE27A;text-wrap:balance}.vk-une>span:nth-child(2){flex:1;min-width:0}
+.vk-une em{flex:none;padding:10px 15px 11px;border-radius:13px;font:400 1.12rem/1 "Lilita One",var(--display);color:#3B1D00;background:linear-gradient(#FFF1A8,#F4CB45 55%,#E3A92B);box-shadow:inset 0 2px 0 #fff,0 4px 0 #93600F}
+.vk-une .vk-ev{position:relative;flex:none;width:92px;height:66px}.vk-une .vk-pf{position:absolute;left:23px;top:1px}.vk-une .vk-pf:first-child{transform:translateX(-24px) rotate(-14deg) scale(.86)}.vk-une .vk-pf:nth-child(2){transform:translateX(24px) rotate(14deg) scale(.86)}
+.vk-une .vk-sc{flex:none;width:54px}
+.vk-fen{position:fixed;inset:0;z-index:1090;overflow-y:auto;overscroll-behavior:contain;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:rgba(18,2,58,.88);animation:vk-fo .25s both}@keyframes vk-fo{from{opacity:0}}
+.vk-fen .vk{max-width:860px;margin:0 auto;box-shadow:0 0 0 2px #B9A6F0,0 24px 60px rgba(0,0,0,.5)}.vk-fen .vk-pl{display:none}.vk-fen .vk-ou{padding-bottom:18px}
+.vk-x{position:sticky;top:0;z-index:5;display:block;width:48px;height:48px;margin:0 0 -48px auto;padding:0;border:2px solid #26076D;border-radius:50%;background:#FFFBF2;color:#26076D;cursor:pointer;box-shadow:0 3px 0 #26076D}.vk-x svg{width:20px;height:20px;margin:auto;display:block}
+.vk-fen .vk-h{padding-top:52px}
+html.vk-bloque{overflow:hidden}
 /* Mouvement réduit : trois flacons de face, aucun mouvement */
 .vk-calme *,.vk-calme *::before{animation:none!important;transition:none!important}
-.vk-calme .vk-ro,.vk-calme .vk-co,.vk-calme .vk-g,.vk-calme .vk-lu{display:none}
-@media(prefers-reduced-motion:reduce){.vk-go.bat,.vk-p.po .vk-sc{animation:none}}`;
+.vk-calme .vk-ro,.vk-calme .vk-co,.vk-calme .vk-tb,.vk-calme .vk-g,.vk-calme .vk-lu{display:none}
+@media(prefers-reduced-motion:reduce){.vk-fen,.vk-go.bat,.vk-p.po .vk-sc{animation:none}}`;
 
   /* ---------- Greffe : attend la section de vote.js, se monte quand la page Palmarès s'ouvre ---------- */
   let sec = null, el = null, D = { mode: "attente", votes: [], bul: { c: {} } }, nom = "", occupe = false, tour = 0;
@@ -243,27 +260,34 @@
       + '<div class="vk-pt"><h5></h5><div class="vk-pr"></div></div>'
       + '<div class="vk-ou"><label class="sr" for="vkQ">Chercher un jeu</label><input id="vkQ" type="search" placeholder="Chercher un jeu" autocomplete="off"><button class="vk-se" type="button" data-a="hasard">Au hasard</button></div>'
       + '<button class="vk-pl" type="button" aria-controls="vtForm"></button>';
-    corps.insertAdjacentElement("beforebegin", el);
+    if (fen) fen.appendChild(el); else corps.insertAdjacentElement("beforebegin", el);
     const ap = document.createElement("button"); ap.type = "button"; ap.className = "vk-ap"; ap.hidden = true; ap.innerHTML = sceau(true) + "<span><b>Il manque ton vote !</b>Quel jeu te fait le plus envie ? Un geste suffit.</span>";
-    ap.addEventListener("click", () => montrer()); (q("#vtPal", sec) || el).insertAdjacentElement("beforebegin", ap); el.ap = ap;
+    ap.addEventListener("click", () => montrer()); (q("#vtPal", sec) || corps).insertAdjacentElement("beforebegin", ap); el.ap = ap;
     const pal = q("#vtPal", sec); if (pal && "ResizeObserver" in window) { let hp = pal.offsetHeight; el.or = new ResizeObserver(() => { const n = pal.offsetHeight, d = n - hp, t = el.getBoundingClientRect().top; hp = n; if (d && el.vu && Math.abs(t - el.vu.t - d) < 3 && t - d < innerHeight * .7) scrollBy({ top: d, behavior: "instant" }); }); el.or.observe(pal); }
-    brancher(); mesurer(); filtrer(true); rendre(); plier(true);
+    aOuvrir = !calme(); brancher(); mesurer(); filtrer(); rendre(); plier(true);
     // vote.js affiche ou masque son bulletin selon le code et la clôture : le repli suit. Un vote déposé par le bulletin relit l'anneau.
     el.ob = new MutationObserver(() => plier(el.classList.contains("plie"))); ["#vtForm", "#vtGate"].forEach(s => { const e = q(s); if (e) el.ob.observe(e, { attributes: true, attributeFilter: ["hidden"] }); });
     const m = q("#vtMsg"); if (m) { el.om = new MutationObserver(() => { if (m.classList.contains("ok")) relire(); }); el.om.observe(m, { childList: true, attributes: true, attributeFilter: ["class"] }); }
   }
   function demonter() {
-    if (!el) return; cancelAnimationFrame(img); img = 0; clearInterval(el.seq); clearTimeout(suite); [el.ob, el.om, el.oi, el.or].forEach(o => o && o.disconnect()); el.ap.remove(); el.remove(); el = null;
+    if (!el) return; cancelAnimationFrame(img); img = 0; clearInterval(el.seq); clearTimeout(suite); [el.ob, el.om, el.oi, el.od, el.or].forEach(o => o && o.disconnect()); el.ap.remove(); el.remove(); el = null;
     sec.classList.remove("vk-plie"); const b = q(".vt-body", sec); if (b) b.classList.remove("vk-seul");
   }
   // Ce qui change au-dessus du bloc (rappel retiré, palmarès relu) ne doit pas le faire bouger sous les yeux du votant.
-  function stable(f) { const t = el.getBoundingClientRect().top; f(); if (!el || t > innerHeight) return; const d = el.getBoundingClientRect().top - t; if (Math.abs(d) > 1 && scrollY > 0) scrollBy({ top: d, behavior: "instant" }); }
+  function stable(f) { if (fen) return f(); const t = el.getBoundingClientRect().top; f(); if (!el || t > innerHeight) return; const d = el.getBoundingClientRect().top - t; if (Math.abs(d) > 1 && scrollY > 0) scrollBy({ top: d, behavior: "instant" }); }
   const montrer = () => el.scrollIntoView({ behavior: calme() ? "auto" : "smooth", block: "start" });
-  function ouvrir() { if (!sec || sec.hidden) return; monter(); if (el) { mesurer(); relire(); } }
+  let fen = null, une = null; const absent = () => !fen && sec.hidden; // le bloc vit dans la page Palmarès, ou dans la fenêtre
+  function ouvrir() { if (!sec || absent()) return; monter(); if (el) { mesurer(); preparer(); relire(); } }
 
-  /* ---------- Moteur : x, position en jeux ; but, jeu visé (aimant) ; ressorts pour l'arrivée de face et le liquide ---------- */
+  /* ---------- Moteur : x, position en jeux ; but, jeu visé (aimant) ; ressorts pour l'arrivée de face et le liquide ----------
+     Fluidité (demande du pharmacien, 22 décembre) : les flacons sont posés une fois à leur angle sur un axe, et seul l'axe tourne ;
+     un flacon n'est retouché que s'il change vraiment (celui qui arrive de face, celui qu'on recycle au dos). Les longs trajets
+     passent par le vortex, contenus changés une fois au départ. */
+  const SPIRALE = '<svg viewBox="-100 -100 200 200" aria-hidden="true">' + Array.from({ length: 6 }, (_, b) => { const pt = (t, k) => { const r = 9 + 88 * t, a = b * Math.PI / 3 + 3.5 * Math.pow(t, .7) + k * (1 - t * .5); return (r * Math.cos(a)).toFixed(1) + " " + (r * Math.sin(a)).toFixed(1); }, T = Array.from({ length: 17 }, (_, i) => i / 16); return '<path d="M' + T.map(t => pt(t, 0)).join("L") + "L" + T.reverse().map(t => pt(t, .3 * Math.sin(Math.PI * t) + .03)).join("L") + 'Z" fill="' + ["#FFE27A", "#A488FF", "#F2A9DF"][b % 3] + '" fill-opacity=".9"/>'; }).join("") + "</svg>";
+  // Traînées de vitesse : arcs qui s'effilent (dessin fixe qu'on fait tourner ; un masque serait recalculé à chaque image)
+  const COMETE = '<svg viewBox="-100 -100 200 200" aria-hidden="true" fill="none">' + [["#FFE27A", 0], ["#F2A9DF", Math.PI]].map(([k, a0]) => Array.from({ length: 12 }, (_, i) => { const a = a0 + i * .19, b = a + .192, pt = z => (92 * Math.cos(z)).toFixed(1) + " " + (92 * Math.sin(z)).toFixed(1); return '<path d="M' + pt(a) + "A92 92 0 0 1 " + pt(b) + '" stroke="' + k + '" stroke-width="' + (8 - i * .55).toFixed(1) + '" stroke-opacity="' + (.95 * Math.pow(1 - i / 12, 1.3)).toFixed(2) + '"/>'; }).join("")).join("") + "</svg>";
   const PETIT = .76, PENTE = 13, NB = 14, sin = d => Math.sin(d * Math.PI / 180);
-  let L = ORDRE, cat = "", rech = "", W = 150, R = 0, A = 0, H = 0, cartes = [], x = 0, v = 0, but = 0, dock = 1, vd = 0, liq = 0, vl = 0, elan = 0, hx = 0, hy = 0, px = 0, py = 0, img = 0, avant = 0, courant = null, ecrit = 0, prise = null, arret = 0, cran = 0, visible = true, suite = 0;
+  let L = ORDRE, cat = "", rech = "", W = 150, R = 0, A = 0, H = 0, cartes = [], x = 0, v = 0, but = 0, dock = 1, vd = 0, liq = 0, vl = 0, elan = 0, hx = 0, hy = 0, px = 0, py = 0, img = 0, avant = 0, courant = null, ecrit = 0, prise = null, arret = 0, cran = 0, visible = true, suite = 0, tb = null, aOuvrir = false;
   const boucle = () => L.length >= NB, jeuA = i => (boucle() ? L[mod(i, L.length)] : L[i]);
   const limite = n => (boucle() ? n : borne(n, 0, Math.max(0, L.length - 1)));
   function mesurer() {
@@ -272,13 +296,14 @@
     W = Math.round(borne(l * .43, 138, 226)); H = W * 1.36; R = W * PETIT * 1.12 / 2 / Math.tan(Math.PI / NB); A = W * .4;
     const P = 1100, haut = c ? H / 2 + 14 : (H / 2 + (2 * R + A) * sin(PENTE) - W * .06) * P / (P + 2 * R + A) + (l > 640 ? 26 : 20);
     el.my = haut; s.style.height = Math.round(haut + H / 2 + W * (c ? .1 : l > 640 ? .2 : .17)) + "px"; s.style.perspective = P + "px"; s.style.perspectiveOrigin = "50% " + Math.round(haut) + "px"; m.style.top = haut + "px"; m.style.setProperty("--w", W + "px"); m.style.setProperty("--nb", NB);
-    const ha = q(".vk-halo", el), t = W * 2.9; ha.style.cssText = "width:" + t + "px;height:" + t + "px;margin-left:" + -t / 2 + "px;top:" + (haut - t / 2) + "px;background-color:" + (ha.style.backgroundColor || "#8E6BFF");
+    const ha = q(".vk-halo", el), t = W * 2.9; ha.style.cssText = "width:" + t + "px;height:" + t + "px;margin-left:" + -t / 2 + "px;top:" + (haut - t / 2) + "px;color:" + (ha.style.color || "#8E6BFF");
     const D2 = 2 * R + W * .1, D3 = 2 * R + W * .5, rond = (cl, d) => '<i class="' + cl + '" style="width:' + d + "px;height:" + d + "px;left:" + -d / 2 + "px;top:" + -d / 2 + 'px"></i>';
-    m.innerHTML = rond("vk-ro", D2) + rond("vk-co", D3)
+    m.innerHTML = rond("vk-co", 240).replace("></i>", ">" + COMETE + "</i>") + '<i class="vk-tb" style="width:200px;height:200px;left:-100px;top:-100px">' + SPIRALE + "</i>" + '<div class="vk-ax">' + rond("vk-ro", D2)
       + Array.from({ length: 12 }, (_, i) => '<i class="vk-g" style="--s:' + (5 + (i * 7) % 9) + "px;--k:" + TEINTE[KS[i % 4]] + ";transform:rotateY(" + i * 137 + "deg) translateZ(" + (R * (.35 + (i * 5 % 7) / 9)).toFixed(0) + "px) translateY(" + ((i * 11 % 13) / 13 * H - H * .62).toFixed(0) + 'px)"></i>').join("")
-      + ('<div class="vk-c" aria-hidden="true"><i class="vk-lu"></i><div class="vk-n"><i class="vk-d"></i><span class="vk-v">' + fiole + '</span><div class="vk-b"></div><div class="vk-s"></div></div></div>').repeat(NB);
-    cartes = [...m.querySelectorAll(".vk-c")].map(e => ({ e, n: q(".vk-n", e), b: q(".vk-b", e), v: q(".vk-v", e), s: q(".vk-s", e), l: q(".vk-liq", e), r: q(".vk-gl", e), i: null, g: null, o: -1, et: "" }));
-    el.ro = q(".vk-ro", m); el.co = q(".vk-co", m); courant = undefined; dessiner(); poser();
+      + ('<div class="vk-c" aria-hidden="true"><i class="vk-lu"></i><div class="vk-n"><i class="vk-d"></i><span class="vk-v">' + fiole + '</span><div class="vk-b"></div><div class="vk-s"></div></div></div>').repeat(NB) + "</div>";
+    cartes = [...m.querySelectorAll(".vk-c")].map(e => ({ e, n: q(".vk-n", e), b: q(".vk-b", e), v: q(".vk-v", e), s: q(".vk-s", e), l: q(".vk-liq", e), r: q(".vk-gl", e), u: q(".vk-lu", e), i: null, g: null, o: -1, et: "", tr: "", vi: "", rg: "" }));
+    el.m = m; el.kc = D3 / 240; el.kt = D3 * 1.15 / 200; // calques dessinés petits puis agrandis : peu de mémoire sur un écran à triple densité
+     el.ax = q(".vk-ax", m); el.co = q(".vk-co", m); el.tb = q(".vk-tb", m); q(".vk-ro", m).style.transform = "translateY(" + (H * .37).toFixed(1) + "px) rotateX(90deg)"; courant = undefined; dessiner(); if (!tb) poser();
   }
   const part = g => { const T = D.votes.filter(b => b.c[g.c]), n = T.filter(b => b.c[g.c] === g.n).length; return { n, t: T.length, p: T.length ? n / T.length : 0 }; };
   const montre = () => D.mode === "ok" && Boolean(D.bul.g); // les scores ne se lisent sur les flacons qu'une fois le choix fait, pour ne pas l'influencer
@@ -289,39 +314,73 @@
     c.e.classList.toggle("mien", or); c.e.classList.toggle("med", med); c.s.innerHTML = or || med ? sceau(or, g.c) : "";
     c.e.style.setProperty("--niv", s ? (12 + s.p * 76).toFixed(0) + "%" : "24%"); q(".vk-et", c.b).textContent = s && s.n ? Math.round(s.p * 100) + " %" : CATS[g.c].n;
   }
+  const noeuds = new Map(); // boîte détourée de chaque jeu, construite une fois et réutilisée
+  const poseBoite = (c, g) => { let n = noeuds.get(g.n); if (!n || n.w !== W) { const e = document.createElement("div"); e.innerHTML = boite(g, W * .94, H * .67) + '<b class="vk-et"></b>'; n = { w: W, f: [...e.childNodes] }; noeuds.set(g.n, n); } c.b.replaceChildren(...n.f); };
   function dessiner() {
-    const c0 = Math.round(x), fixe = el.calme, pas = 360 / NB, R2 = R * (1 + .12 * elan), penche = elan * 24, pente = PENTE + elan * 7;
+    const c0 = Math.round(x), fixe = el.calme, pas = 360 / NB, e = tb ? tb.e : 0, R2 = R * (1 + .12 * elan), penche = elan * 24, pente = PENTE + elan * 7 + e * 44;
     for (let k = 0; k < NB; k++) {
       const i = c0 - NB / 2 + k, c = cartes[mod(i, NB)], g = jeuA(i), st = c.e.style;
-      if (!g) { if (c.i !== null) { st.visibility = "hidden"; c.i = null; } continue; }
-      if (c.i !== i) { c.i = i; if (c.g !== g) { c.g = g; c.et = ""; st.setProperty("--k", TEINTE[g.c]); c.b.innerHTML = boite(g, W * .94, H * .67) + '<b class="vk-et"></b>'; habiller(c); } }
+      if (!g) { if (c.i !== null || c.vi !== "hidden") { st.visibility = c.vi = "hidden"; c.i = null; } continue; }
+      if (c.i !== i) { c.i = i; if (c.g !== g) { c.g = g; c.et = ""; st.setProperty("--k", TEINTE[g.c]); poseBoite(c, g); habiller(c); } }
       const d = i - x, a = Math.abs(d), p = Math.max(0, 1 - a), f = p * dock;
-      if (fixe) { st.visibility = a < 1.5 ? "visible" : "hidden"; st.transform = "translate3d(" + d * W * .84 + "px,0,0) scale(" + (a < .5 ? 1 : .74) + ")"; c.v.style.opacity = c.b.style.opacity = a < .5 ? 1 : .55; st.zIndex = a < .5 ? 2 : 1; continue; }
-      st.visibility = "visible";
-      st.transform = "rotateY(" + (d * pas).toFixed(2) + "deg) translateZ(" + (R2 + f * A).toFixed(1) + "px) scale(" + mel(PETIT, 1, f).toFixed(3) + ") rotateX(" + (pente * f + penche * (1 - f)).toFixed(2) + "deg)";
-      const o = Math.round(borne(1.06 - a * .1, .42, 1) * 25) / 25; if (o !== c.o) { c.o = o; c.v.style.opacity = c.b.style.opacity = o; }
-      if (a < 4) { c.l.style.transform = "rotate(" + liq.toFixed(2) + "deg)"; c.r.style.transform = "translateX(" + borne((-d * 1.5 + hx * 1.1) * 100, -320, 320).toFixed(0) + "%)"; }
+      if (fixe) { st.visibility = c.vi = a < 1.5 ? "visible" : "hidden"; st.transform = "translate3d(" + d * W * .84 + "px,0,0) scale(" + (a < .5 ? 1 : .74) + ")"; c.v.style.opacity = c.b.style.opacity = a < .5 ? 1 : .55; st.zIndex = a < .5 ? 2 : 1; continue; }
+      if (c.vi !== "visible") st.visibility = c.vi = "visible";
+      // Vortex : les flacons montent en spirale depuis le fond de l'entonnoir, puis rejoignent l'anneau.
+      const q1 = k / NB, rv = e ? mel(1, .14 + .7 * q1, e) : 1, hv = e ? e * (.62 - q1) * H * 1.7 : 0;
+      const tr = "rotateY(" + (mod(i, NB) * pas).toFixed(2) + "deg) translateZ(" + (R2 * rv + f * A).toFixed(1) + "px)" + (hv ? " translateY(" + hv.toFixed(1) + "px)" : "") + " scale(" + (mel(PETIT, 1, f) * (e ? mel(1, .34 + .5 * q1, e) : 1)).toFixed(3) + ") rotateX(" + (pente * f + penche * (1 - f)).toFixed(1) + "deg)";
+      if (tr !== c.tr) { c.tr = tr; st.transform = tr; }
+      const o = tb ? 1 : a < .5 ? 1 : a < 1.5 ? .86 : a < 2.5 ? .7 : a < 4 ? .56 : .42; if (o !== c.o) { c.o = o; c.v.style.opacity = c.b.style.opacity = o; }
+      const loin = !tb && a > 4.6 ? "hidden" : ""; if (loin !== c.lo) { c.lo = loin; c.b.style.visibility = c.u.style.visibility = loin; } // au dos : boîte masquée, rien à composer
+      // Liquide et reflet : le flacon de face et ses voisines, et seulement à vitesse lisible.
+      if (a < 1.6 && !tb && Math.abs(v) < 9) { c.l.style.transform = "rotate(" + liq.toFixed(1) + "deg)"; if (a < 1.1) c.r.style.transform = "translateX(" + borne((-d * 1.5 + hx * 1.1) * 100, -320, 320).toFixed(0) + "%)"; c.bg = true; }
+      else if (c.bg) { c.bg = false; c.l.style.transform = ""; c.r.style.transform = "translateX(-300%)"; }
       if (a < .5 && (hx || hy || c.h)) { c.h = Boolean(hx || hy); c.n.style.transform = c.h ? "rotateY(" + (hx * 17).toFixed(2) + "deg) rotateX(" + (-hy * 12).toFixed(2) + "deg)" : ""; } else if (c.h) { c.h = false; c.n.style.transform = ""; }
     }
     if (!fixe) {
-      q(".vk-m", el).style.transform = "translateY(" + (-(R + A) * sin(PENTE) + W * .06).toFixed(1) + "px) translateZ(" + (-(R + A) * Math.cos(PENTE * Math.PI / 180) - elan * 70).toFixed(1) + "px) rotateX(" + -pente.toFixed(2) + "deg) rotateY(" + (px * 3).toFixed(2) + "deg)";
-      el.ro.style.transform = "translateY(" + (H * .37).toFixed(1) + "px) rotateX(90deg) rotateZ(" + (x * pas).toFixed(1) + "deg)";
-      el.co.style.opacity = Math.min(1, elan * 1.3).toFixed(2); el.co.style.transform = "translateY(" + (H * .3).toFixed(1) + "px) rotateX(90deg)" + (v > 0 ? " scaleX(-1)" : "") + " rotateZ(" + (Math.abs(x) * pas * 1.7).toFixed(1) + "deg)";
-    } else q(".vk-m", el).style.transform = "";
+      const ang = tb ? tb.a : 0, vif = tb ? Math.min(1, e * 1.6) : Math.min(1, elan * 1.3);
+      el.ax.style.transform = "rotateY(" + (ang - x * pas).toFixed(3) + "deg)";
+      el.m.style.transform = "translateY(" + (-(R + A) * sin(PENTE) * (1 - e * .75) + W * .06).toFixed(1) + "px) translateZ(" + (-(R + A) * Math.cos(PENTE * Math.PI / 180) - elan * 70).toFixed(1) + "px) rotateX(" + -pente.toFixed(2) + "deg) rotateY(" + (px * 3).toFixed(2) + "deg)";
+      if (el.cr !== e > .12) { el.cr = e > .12; el.m.classList.toggle("vk-creux", el.cr); }
+      if (vif || el.vif) { el.vif = vif; el.co.style.opacity = vif.toFixed(2); el.co.style.transform = "translateY(" + (H * .3).toFixed(1) + "px) rotateX(90deg) rotateZ(" + ((ang - x * pas) * -1.35).toFixed(1) + "deg)" + " scale(" + (v > 0 && !tb ? -el.kc : el.kc).toFixed(3) + "," + el.kc.toFixed(3) + ")"; }
+      if (tb || el.tbv) { if (el.tbv !== Boolean(tb)) el.m.classList.toggle("vk-file", Boolean(tb)); el.tbv = Boolean(tb); el.tb.style.opacity = Math.min(1, e * 1.9).toFixed(2); el.tb.style.transform = "translateY(" + (H * (.36 + e * .5)).toFixed(1) + "px) rotateX(90deg) rotateZ(" + (-ang * .8).toFixed(1) + "deg) scale(" + (el.kt * (.6 + .5 * (1 - e))).toFixed(3) + ")"; }
+    } else { el.m.style.transform = el.ax.style.transform = ""; }
+    // Fiche et halo : à vitesse lisible seulement ; pendant un tirage au hasard, le nom reste caché jusqu'à la fin du vortex.
     const g = L.length ? jeuA(borne(c0, boucle() ? c0 : 0, boucle() ? c0 : L.length - 1)) : null, t = performance.now();
-    if (g !== courant && (Math.abs(v) < 9 || t - ecrit > 110)) { ecrit = t; courant = g; if (g) q(".vk-halo", el).style.backgroundColor = lueur(g); fiche(); }
+    if (g !== courant && !(tb && tb.secret) && (Math.abs(v) < 5 || t - ecrit > 220)) { ecrit = t; courant = g; if (g && Math.abs(v) < 5) q(".vk-halo", el).style.color = lueur(g); fiche(); }
   }
   // À l'arrêt : mise au point sur le flacon de face, flou et ombre sur les autres.
   function poser() {
-    q(".vk-m", el).classList.add("vk-net");
-    cartes.forEach(c => { const a = c.i === null ? 9 : Math.abs(c.i - Math.round(x)); c.e.classList.toggle("ctr", a === 0); c.e.classList.toggle("f1", a === 1); c.e.classList.toggle("f2", a > 1); });
+    el.m.classList.add("vk-net"); const g0 = courant; if (g0) q(".vk-halo", el).style.color = lueur(g0);
+    cartes.forEach(c => { const a = c.i === null ? 9 : Math.abs(c.i - Math.round(x)); const rg = a === 0 ? "ctr" : a === 1 ? "f1" : a < 5 ? "f2" : ""; if (rg !== c.rg) { if (c.rg) c.e.classList.remove(c.rg); if (rg) c.e.classList.add(rg); c.rg = rg; } });
+    clearTimeout(el.dec); el.dec = setTimeout(prevoir, 250);
     arret = performance.now();
+  }
+  // Images des prochains jeux décodées pendant le repos, pour qu'aucune ne le soit en pleine rotation.
+  const vues = new Set();
+  function prevoir() { if (!el || !L.length) return; for (let k = 5; k < 16; k++) [k, -k].forEach(z => { const g = jeuA(Math.round(x) + z); if (g && !vues.has(g.img)) { vues.add(g.img); const i = new Image(); i.src = "img/" + g.img; if (i.decode) i.decode().catch(() => {}); } }); }
+  // Vortex : l'anneau tourne d'un bloc à toute vitesse, vu d'en haut, monte en spirale, puis ralentit et s'aimante sur le jeu visé.
+  // Tout se calcule sur l'horloge : une image perdue ne ralentit rien.
+  function vortex(tours, duree, creux, secret) {
+    if (el.calme) { tb = null; dessiner(); poser(); return; }
+    x = but; v = elan = liq = vl = vd = 0; dock = 0; tb = { t: 0, d: duree, a0: -360 * tours, e0: creux, a: -360 * tours, e: creux, secret: Boolean(secret), pret: true };
+    q(".vk-nom", el).classList.toggle("att", Boolean(secret)); dessiner(); if (visible) lancer(true);
+  }
+  // Un geste pendant le vortex l'écourte sans à-coup : il repart de l'angle et du creux où il est.
+  function hater() { if (!tb || tb.attend || tb.court) return; Object.assign(tb, { t: performance.now(), d: 600, a0: tb.a % 360, e0: tb.e, l0: elan, court: true }); }
+  function tourner(t) {
+    if (tb.pret) { tb.pret = false; tb.t = t; }
+    const p = borne((t - tb.t) / tb.d, 0, 1); tb.a = tb.a0 * Math.pow(1 - p, 2.35); tb.e = tb.e0 * Math.pow(1 - borne(p / .8, 0, 1), 1.35); elan = (tb.l0 || 1) * Math.pow(1 - p, 1.4);
+    if (p > .8 && tb.secret) { tb.secret = false; q(".vk-nom", el).classList.remove("att"); }
+    const c = Math.floor(tb.a / 360 * NB); if (c !== cran) { cran = c; if (p > .55) vib("tic"); }
+    if (p === 1) { tb = null; elan = 0; vd = 3; vl = -150; vib("coup"); }
+    dessiner(); lancer();
   }
   function image(t) {
     img = 0; if (!el || !visible) return;
+    if (tb) { avant = t; return tourner(t); }
     let dt = borne((t - avant) / 1000, .001, .05); avant = t; const n = Math.ceil(dt / .008); dt /= n;
     for (let i = 0; i < n; i++) {
-      const v0 = v; if (!prise || !prise.tire) { v += ((but - x) * 62 - v * 12.2) * dt; v = borne(v, -21, 21); x += v * dt; }
+      const v0 = v; if (!prise || !prise.tire) { v += ((but - x) * 46 - v * 12.6) * dt; v = borne(v, -21, 21); x += v * dt; }
       const libre = Math.abs(v) < 2.4 && !(prise && prise.tire); vd += (((libre ? 1 : .12) - dock) * 95 - vd * 11.5) * dt; dock += vd * dt; dock = borne(dock, 0, 1.14);
       vl += (-liq * 85 - vl * 4.6 + borne((v - v0) / dt, -90, 90) * 9) * dt; liq = borne(liq + vl * dt, -26, 26);
       elan += (borne(Math.abs(v) / 13, 0, 1) - elan) * Math.min(1, dt * 7);
@@ -333,22 +392,33 @@
     dessiner(); lancer();
   }
   let survol = 0;
-  const lancer = bouge => { if (bouge) q(".vk-m", el).classList.remove("vk-net"); if (!img) { if (performance.now() - avant > 100) avant = performance.now() - 16; img = requestAnimationFrame(image); } };
-  function aller(n) { but = limite(n); if (el.calme) { x = but; v = 0; dessiner(); poser(); return; } lancer(true); }
+  const lancer = bouge => {
+    if (bouge && el.m.classList.contains("vk-net")) { // le flacon de face, qui se balançait, repart de l'angle où il est
+      const c = cartes.find(k => k.rg === "ctr"); if (c && !survol) { try { const M = new DOMMatrix(getComputedStyle(c.n).transform); hx = borne(Math.atan2(-M.m13, M.m11) * 180 / Math.PI / 17, -1, 1); } catch (e) {} }
+      el.m.classList.remove("vk-net"); clearTimeout(el.dec);
+    }
+    if (tb && tb.attend) return;
+    if (!img) { if (performance.now() - avant > 100) avant = performance.now() - 16; img = requestAnimationFrame(image); } };
+  function aller(n) { if (tb) return hater(); but = limite(n); if (el.calme) { x = but; v = 0; dessiner(); poser(); return; } lancer(true); }
   function viser(g, tours) {
     const j = L.indexOf(g); if (j < 0) return; const N = L.length, c0 = Math.round(x); let d = j - (boucle() ? mod(c0, N) : c0);
-    if (boucle()) { if (d > N / 2) d -= N; if (d < -N / 2) d += N; while (tours && d < tours) d += N; if (Math.abs(d) > 26) { const s = Math.sign(d) * (Math.abs(d) - 20); x += s; } }
+    if (boucle()) { if (d > N / 2) d -= N; if (d < -N / 2) d += N; }
+    if ((tours || Math.abs(d) > 9) && !el.calme) { but = j; return vortex(tours || 2, tours ? 2300 : 1500, tours ? .8 : .35, tours); }
     aller(c0 + d);
   }
-  function filtrer(entree) {
-    const m = courant; L = ORDRE.filter(g => (!cat || g.c === cat) && (!rech || norm(g.n).includes(norm(rech))));
-    cartes.forEach(c => { c.i = null; c.e.style.visibility = "hidden"; }); q(".vk-vide", el).hidden = L.length > 0;
-    const j = Math.max(0, L.indexOf(m)); but = j; courant = undefined; x = el.calme || !boucle() ? j : j - (entree ? 15 : 9); v = 0;
-    dessiner(); portoir(); if (x === but) poser(); else lancer(true);
+  function filtrer(cible) {
+    const m = cible || courant; L = ORDRE.filter(g => (!cat || g.c === cat) && (!rech || norm(g.n).includes(norm(rech))));
+    q(".vk-vide", el).hidden = L.length > 0; const j = Math.max(0, L.indexOf(m)); x = but = j; v = 0; courant = undefined; cartes.forEach(c => { c.i = null; });
+    portoir(); if (!L.length) { tb = null; dessiner(); return; }
+    if (aOuvrir || el.calme || rech) { if (!aOuvrir) tb = null; dessiner(); if (!tb) poser(); return; }
+    vortex(1.6, 1300, .3);
   }
+  // À chaque ouverture de la page ou de la fenêtre, l'entonnoir attend que l'anneau soit à l'écran pour se lancer.
+  function preparer() { if (el.calme) return; aOuvrir = true; vortex(5, 2900, 1); tb.attend = true; if (!("IntersectionObserver" in window)) partir(); }
+  function partir() { if (!aOuvrir) return; aOuvrir = false; if (tb) { tb.attend = false; tb.pret = true; } visible = true; lancer(true); }
   function brancher() {
     const s = q(".vk-scene", el), pasPx = () => W * .8;
-    s.addEventListener("pointerdown", e => { if (e.button || !L.length) return; clearTimeout(suite); prise = { id: e.pointerId, x0: e.clientX, x: e.clientX, t: e.timeStamp, de: x, v: 0, tire: false, bouge: Math.abs(v) > .4 }; });
+    s.addEventListener("pointerdown", e => { if (e.button || !L.length || tb) { hater(); return; } clearTimeout(suite); prise = { id: e.pointerId, x0: e.clientX, x: e.clientX, t: e.timeStamp, de: x, v: 0, tire: false, bouge: Math.abs(v) > .4 }; });
     s.addEventListener("pointermove", e => {
       if (e.pointerType === "mouse" && !el.calme) { const r = s.getBoundingClientRect(), ax = (e.clientX - r.left - r.width / 2) / (W / 2), ay = (e.clientY - r.top - el.my) / (H / 2); survol = Math.abs(ax) < 1.1 && Math.abs(ay) < 1.1 ? 1 : 0; px = borne(ax, -1, 1); py = borne(ay, -1, 1); s.style.cursor = survol ? "pointer" : ""; lancer(); }
       if (!prise || e.pointerId !== prise.id) return;
@@ -381,17 +451,17 @@
     });
     q("#vkQ", el).addEventListener("input", e => { rech = e.target.value.trim(); filtrer(); });
     q(".vk-a", el).addEventListener("change", e => { if (e.target.id === "vkNom") { nom = e.target.value; relire(); } });
-    let nq = 0; el.seq = setInterval(() => { if (!visible || !el || sec.hidden) return; nq = (nq + 1) % SEQ.length; q(".vk-en", el).dataset.seq = SEQ[nq]; }, 6000);
-    if ("IntersectionObserver" in window) { el.oi = new IntersectionObserver(E => { visible = E[E.length - 1].isIntersecting; if (el) el.classList.toggle("vk-loin", !visible); if (visible) lancer(); }, { rootMargin: "160px" }); el.oi.observe(s); }
+    let nq = 0; el.seq = setInterval(() => { if (!visible || !el || absent()) return; nq = (nq + 1) % SEQ.length; q(".vk-en", el).dataset.seq = SEQ[nq]; }, 6000);
+    if ("IntersectionObserver" in window) { el.oi = new IntersectionObserver(E => { visible = E[E.length - 1].isIntersecting; if (el) el.classList.toggle("vk-loin", !visible); if (visible) lancer(); }, { rootMargin: "160px" }); el.oi.observe(s); el.od = new IntersectionObserver(E => { if (E[E.length - 1].isIntersecting) partir(); }, { threshold: .4 }); el.od.observe(s); }
   }
   // Famille choisie dans le portoir : l'anneau ne tourne plus que sur elle, et s'arrête sur son médaillé s'il y en a un.
-  function famille(k, main) { cat = k; if (rech) { rech = q("#vkQ", el).value = ""; } filtrer(); const g = k && BY.get(D.bul.c[k]); if (g && main) viser(g); }
+  function famille(k, main) { cat = k; if (rech) { rech = q("#vkQ", el).value = ""; } filtrer(main && k && BY.get(D.bul.c[k])); }
 
   /* ---------- Fiche, actions, portoir ---------- */
   function fiche() {
     const n = q(".vk-nom", el), a = q(".vk-a", el), g = courant; if (!g) { n.innerHTML = a.innerHTML = ""; return; }
     const j = g.j[0] === g.j[1] ? g.j[0] : g.j[0] + " à " + g.j[1], s = montre() ? part(g) : null, fam = CATS[g.c].n, hy = s ? D.votes.filter(b => b.g === g.n).length : 0;
-    n.innerHTML = "<h4" + (g.n.length > 30 ? ' class="lg"' : "") + ">" + h(g.n) + "</h4>" + (s ? '<span class="vk-ja" style="--k:' + TEINTE[g.c] + '"><i style="width:' + (s.p * 100).toFixed(0) + '%"></i></span><p>' + (s.n ? s.n + " médaille" + (s.n > 1 ? "s" : "") + " sur " + s.t + " en " + h(fam) : "Première médaille " + h(fam) + " à décerner") + (hy ? ", " + hy + (hy > 1 ? " plus grandes Hype" : " plus grande Hype") : "") + "</p>" : "<p>" + j + " joueur" + (g.j[1] > 1 ? "s" : "") + ", " + h(g.d) + ", dès " + h(g.a.replace("+", " ans")) + "</p>");
+    n.innerHTML = "<h4" + (g.n.length > 30 ? ' class="lg"' : "") + ">" + h(g.n).replace(/ ([:!?])/g, "\u00a0$1") + "</h4>" + (s ? '<span class="vk-ja" style="--k:' + TEINTE[g.c] + '"><i style="width:' + (s.p * 100).toFixed(0) + '%"></i></span><p>' + (s.n ? s.n + " médaille" + (s.n > 1 ? "s" : "") + " sur " + s.t + " en " + h(fam) : "Première médaille " + h(fam) + " à décerner") + (hy ? ", " + hy + (hy > 1 ? " plus grandes Hype" : " plus grande Hype") : "") + "</p>" : "<p>" + j + " joueur" + (g.j[1] > 1 ? "s" : "") + (/\d/.test(g.d) ? ", " + h(g.d.replace(/ *\(.*?\)/, "")) : "") + ", dès " + h(g.a.replace("+", " ans")) + "</p>");
     const B = D.bul, or = B.g === g.n, med = B.c[g.c], bouton = (k, t) => '<button class="vk-go" type="button" data-a="' + k + '"' + (occupe ? " disabled" : "") + ">" + (occupe ? "Scellage en cours…" : t) + "</button>", sec2 = (k, t) => '<button class="vk-se" type="button" data-a="' + k + '"' + (occupe ? " disabled" : "") + ">" + h(t) + "</button>";
     let m, e;
     if (D.mode === "attente" || D.mode === "muet") { m = ""; e = D.mode === "muet" ? "Le vote ne répond pas pour l'instant." : "Lecture de ton bulletin…"; }
@@ -417,8 +487,8 @@
   function rendre(pose) { if (!el) return; cartes.forEach(c => habiller(c)); fiche(); portoir(pose); stable(() => { el.ap.hidden = !(D.mode === "ok" && !D.bul.g) && D.mode !== "nom"; }); }
 
   async function agir(a) {
-    if (a === "hasard") { if (L.length < 2) return; let g; do g = L[Math.floor(Math.random() * L.length)]; while (g === courant); return viser(g, 20); }
-    if (a === "code") { const i = q("#vtCode"); q("#vtGate").scrollIntoView({ behavior: calme() ? "auto" : "smooth", block: "center" }); if (i) i.focus({ preventScroll: true }); return; }
+    if (a === "hasard") { if (L.length < 2) return; let g; do g = L[Math.floor(Math.random() * L.length)]; while (g === courant); return viser(g, 4); }
+    if (a === "code") { if (fen) { fermer(); location.hash = "#vote"; return; } const i = q("#vtCode"); q("#vtGate").scrollIntoView({ behavior: calme() ? "auto" : "smooth", block: "center" }); if (i) i.focus({ preventScroll: true }); return; }
     const g = courant; if (occupe || !g || D.mode !== "ok") return;
     occupe = true; D.msg = ""; fiche();
     // Relecture juste avant d'écrire : un bulletin envoyé remplace le précédent en entier, les médailles données ailleurs entre-temps sont gardées.
@@ -438,7 +508,7 @@
     if (a === "retirer") { rendre(); return actualiser(200); }
     sceller(g);
   }
-  const actualiser = ms => setTimeout(() => { const b = q("#vtRefresh"); if (b && el && !sec.hidden) { el.vu = { t: el.getBoundingClientRect().top }; b.click(); setTimeout(() => { if (el) el.vu = null; }, 2500); } }, ms); // le hall of fame de vote.js se remet à jour
+  const actualiser = ms => setTimeout(() => { const b = q("#vtRefresh"); if (une) affiche(); if (b && el && !sec.hidden && !fen) { el.vu = { t: el.getBoundingClientRect().top }; b.click(); setTimeout(() => { if (el) el.vu = null; }, 2500); } }, ms); // le hall of fame de vote.js se remet à jour
   // Le sceau tombe, le flacon encaisse, la boîte s'envole vers sa place du portoir ; puis l'anneau passe à la famille qui reste à médailler.
   function sceller(g) {
     const c = cartes.find(k => k.g === g && k.i === Math.round(x)), k = g.c;
@@ -459,15 +529,37 @@
     if (y && D.bul.g) suite = setTimeout(() => { if (!el || prise || occupe) return; D.msg = "Scellé ! Et ta médaille " + CATS[y].n + " ? C'est facultatif."; famille(y); setTimeout(() => { D.msg = ""; }, 3500); }, 3300);
   }
 
+  /* ---------- Fenêtre depuis l'accueil : proposition d'intégration en attente de la décision du pharmacien, éteinte sauf ?accueil=vote ---------- */
+  const ACCUEIL = /[?&]accueil=vote/.test(location.search);
+  function fenetre() {
+    if (fen) return; const de = document.activeElement; fen = document.createElement("div"); fen.className = "vk-fen"; fen.setAttribute("role", "dialog"); fen.setAttribute("aria-modal", "true"); fen.setAttribute("aria-label", "Vote : quel jeu te fait le plus envie ?");
+    fen.innerHTML = '<button class="vk-x" type="button" aria-label="Fermer">' + fl("M5 5l14 14M19 5L5 19") + "</button>"; fen.de = de; document.body.appendChild(fen); document.documentElement.classList.add("vk-bloque");
+    monter(); if (el.parentElement !== fen) { fen.appendChild(el); el.larg = 0; } q(".vk-x", fen).addEventListener("click", fermer); fen.addEventListener("click", e => { if (e.target === fen) fermer(); }); document.addEventListener("keydown", touche); ouvrir(); q(".vk-x", fen).focus({ preventScroll: true });
+  }
+  const touche = e => { if (e.key === "Escape") fermer(); };
+  function fermer() {
+    if (!fen) return; const f = fen; clearTimeout(suite); fen = null; if (el) { q(".vt-body", sec).insertAdjacentElement("beforebegin", el); el.larg = 0; }
+    f.remove(); document.documentElement.classList.remove("vk-bloque"); document.removeEventListener("keydown", touche); if (f.de && f.de.focus) f.de.focus({ preventScroll: true }); affiche();
+  }
+  // Affiche de l'accueil : invite tant que la plus grande Hype manque, puis rappelle le choix scellé.
+  async function affiche(lire) {
+    if (!ACCUEIL) return; if (!q("#vkCss")) { const s = document.createElement("style"); s.id = "vkCss"; s.textContent = CSS; document.head.appendChild(s); }
+    if (lire && joueur()) D = Object.assign({ votes: [], bul: { c: {} }, noms: [] }, await chercher());
+    if (D.mode === "clos") { if (une) une.remove(); une = null; return; }
+    if (!une) { une = document.createElement("button"); une.type = "button"; une.className = "vk-une"; une.addEventListener("click", fenetre); const p = q(".hero .pensee"); if (!p) return; p.insertAdjacentElement("afterend", une); if (!q("#vkArc")) document.body.insertAdjacentHTML("beforeend", DEFS); }
+    const g = BY.get(D.bul.g), n = KS.filter(k => D.bul.c[k]).length, mini = k => '<span class="vk-pf" style="--k:' + TEINTE[k.c] + ';--niv:30%"><span class="vk-v">' + fiole + '</span><span class="vk-pb">' + boite(k, 46, 39) + "</span></span>";
+    une.innerHTML = g ? sceau(true) + "<span><b>" + h(g.n) + "</b>Ton vote est scellé, portoir à " + n + " sur 4.</span><em>Revoir</em>" : '<span class="vk-ev" aria-hidden="true">' + [0, 1, 2].map(i => mini(ORDRE[i])).join("") + "</span><span><b>Quel jeu te fait le plus envie ?</b></span><em>Voter</em>";
+  }
+
   /* ---------- Départ ---------- */
   function trouver() {
     sec = document.getElementById("vote"); if (!sec) return false;
     new MutationObserver(() => { if (sec.hidden) { clearTimeout(suite); tour++; } else ouvrir(); }).observe(sec, { attributes: true, attributeFilter: ["hidden"] });
-    ["pharmaco-groupe", "pharmaco-joueur"].forEach(e => window.addEventListener(e, () => { nom = ""; D = { mode: "attente", votes: [], bul: { c: {} } }; if (el && !sec.hidden) relire(); else ouvrir(); }));
+    ["pharmaco-groupe", "pharmaco-joueur"].forEach(e => window.addEventListener(e, () => { nom = ""; D = { mode: "attente", votes: [], bul: { c: {} } }; if (el && !absent()) relire(); else ouvrir(); if (une) affiche(true); }));
     // Entrée du code d'équipe dans la page : vote.js masque alors sa porte.
     const g = q("#vtGate"); if (g) new MutationObserver(() => { if (el && !sec.hidden && D.mode === "code" && g.hidden) relire(); }).observe(g, { attributes: true, attributeFilter: ["hidden"] });
-    let larg = innerWidth; window.addEventListener("resize", () => { if (innerWidth === larg) return; larg = innerWidth; if (el && !sec.hidden) { mesurer(); portoir(); } }); // la barre de Safari qui se replie ne change que la hauteur
-    ouvrir(); return true;
+    let larg = innerWidth; window.addEventListener("resize", () => { if (innerWidth === larg) return; larg = innerWidth; if (el && !absent()) { mesurer(); portoir(); } }); // la barre de Safari qui se replie ne change que la hauteur
+    affiche(true); ouvrir(); return true;
   }
   if (!trouver()) { const o = new MutationObserver(() => { if (trouver()) o.disconnect(); }); o.observe(document.body, { childList: true, subtree: true }); }
 })();
