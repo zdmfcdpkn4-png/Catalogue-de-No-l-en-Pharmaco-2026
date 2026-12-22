@@ -486,7 +486,17 @@ function classement(B, joueurs, jour) {
 function classementSuivi(B, joueurs, jour) {
   const L = classement(B, joueurs, jour);
   // Avec le relevé de minuit (rangsVeille) : chaque jour, l'évolution depuis la veille au soir, recalculée à chaque lecture.
-  if (B.veille) { L.forEach(x => { if (B.veille.j[x.p] !== undefined) x.av = B.veille.j[x.p]; if (B.veille.js && B.veille.js[x.p]) x.avs = B.veille.js[x.p]; }); return L; }
+  // Le rang de minuit suit la fiche du joueur, pas son pseudo (demande du pharmacien, 22 décembre : un joueur renommé dans la
+  // journée paraissait « nouveau ») : relevé par fiche (ji, jsi), et à défaut par pseudo (relevé d'avant le 22 décembre).
+  if (B.veille) {
+    const V = B.veille, I = idsFiches(joueurs);
+    L.forEach(x => {
+      const i = I[x.p], av = V.ji && V.ji[i] !== undefined ? V.ji[i] : V.j[x.p], avs = (V.jsi && V.jsi[i]) || (V.js && V.js[x.p]);
+      if (av !== undefined) x.av = av;
+      if (avs) x.avs = avs;
+    });
+    return L;
+  }
   const n = j => B.portes.filter(q => etatDe(q.n, j) === 'close').length;
   if (n(jour - 1) && n(jour) > n(jour - 1)) {
     const hier = new Map(classement(B, joueurs, jour - 1).map(x => [x.p, x.rang]));
@@ -516,9 +526,26 @@ const FILE_VEILLE = 'classement-veille.json', FILE_VEILLE_G = 'classement-veille
 // (valeur décroissante, ex aequo au même rang), sur pq, pj, pe des joueurs et mq, mj, enq des brigades.
 const rangsDe = (A, val) => { const S = A.map((x, i) => [i, val(x) || 0]).sort((u, w) => w[1] - u[1]), R = []; let r = 0; S.forEach(([i, v], k) => { if (!k || v !== S[k - 1][1]) r = k + 1; R[i] = r; }); return R; };
 const rangsSections = (A, cles, id) => { const R = cles.map(c => rangsDe(A, x => x[c])); return Object.fromEntries(A.map((x, i) => [id(x), R.map(r => r[i])])); };
+// Identifiant stable d'une fiche pour le relevé : son nom de liste (il ne change pas quand le joueur change de pseudo), à
+// défaut son pseudo (joueur d'essai hors liste). Rangé par pseudo du moment, comme le classement. Jamais envoyé à la page.
+const idFiche = j => (j && j.l ? "l:" + norm(j.l) : "p:" + norm((j && j.p) || ""));
+const idsFiches = joueurs => Object.fromEntries(Object.values(joueurs || {}).filter(j => j && j.p).map(j => [j.p, idFiche(j)]));
 function releve(B, joueurs, jour) {
   const L = classement(B, joueurs, jour), E = B.enquete, T = B.groupe ? [] : brigades(L, joueurs, undefined, E && pointsEnq(E, voix(E, joueurs), jour));
-  return { j: Object.fromEntries(L.map(x => [x.p, x.rang])), b: Object.fromEntries(T.map(t => [t.b, t.rang])), js: rangsSections(L, ["pq", "pj", "pe"], x => x.p), bs: rangsSections(T, ["mq", "mj", "enq"], t => t.b) };
+  const I = idsFiches(joueurs), js = rangsSections(L, ["pq", "pj", "pe"], x => x.p);
+  return { j: Object.fromEntries(L.map(x => [x.p, x.rang])), b: Object.fromEntries(T.map(t => [t.b, t.rang])), js, bs: rangsSections(T, ["mq", "mj", "enq"], t => t.b),
+    ji: Object.fromEntries(L.map(x => [I[x.p], x.rang])), jsi: Object.fromEntries(L.map(x => [I[x.p], js[x.p]])) };
+}
+// Relevé du jour gardé sans les rangs par fiche (format d'avant le 22 décembre) : ils sont repris des rangs par pseudo de
+// minuit pour chaque fiche qui porte encore ce pseudo ; une fiche renommée depuis minuit (son ancien pseudo reste alors sans
+// fiche dans le relevé) reçoit le rang recalculé sur les données du moment, aux règles de la veille.
+function completerFiches(o, R, joueurs) {
+  const I = idsFiches(joueurs), connus = new Set(Object.keys(I)), orphelin = Object.keys(o.j || {}).some(p => !connus.has(p)), ji = {}, jsi = {};
+  for (const [p, i] of Object.entries(I)) {
+    if (o.j && o.j[p] !== undefined) { ji[i] = o.j[p]; if (o.js && o.js[p]) jsi[i] = o.js[p]; }
+    else if (orphelin && R.ji[i] !== undefined) { ji[i] = R.ji[i]; if (R.jsi[i]) jsi[i] = R.jsi[i]; }
+  }
+  return { ji, jsi };
 }
 async function rangsVeille(B, G, jour, lireJ) {
   const fichier = G ? FILE_VEILLE_G : FILE_VEILLE, k = fichier + ":" + jour;
@@ -526,12 +553,14 @@ async function rangsVeille(B, G, jour, lireJ) {
   if (!B.portes.some(q => etatDe(q.n, jour - 1) === "close")) return (veilles[k] = null);
   const relire = async () => { try { const r = await get(fichier, LECTURE); if (r && r.statusCode === 200) { const o = JSON.parse(await new Response(r.stream).text()); return { o: o && o.jour === jour ? o : null, etag: etiquette(r.blob.etag) }; } } catch (e) { /* illisible : refait */ } return { o: null, etag: null }; };
   const lu = await relire();
-  if (lu.o && lu.o.js) return (veilles[k] = lu.o);
-  // Relevé du jour sans les rangs par épreuve (format du 15 décembre) : ils sont ajoutés d'après les données du moment.
-  const { joueurs } = await lireJ(), R = releve(B, joueurs, jour - 1), v = lu.o ? { ...lu.o, js: R.js, bs: R.bs } : { jour, ...R };
+  if (lu.o && lu.o.js && lu.o.ji) return (veilles[k] = lu.o);
+  // Relevé du jour sans les rangs par épreuve (format du 15 décembre) : ils sont ajoutés d'après les données du moment ;
+  // sans les rangs par fiche (format d'avant le 22 décembre) : voir completerFiches.
+  const { joueurs } = await lireJ(), R = releve(B, joueurs, jour - 1), o = lu.o && (lu.o.js ? lu.o : { ...lu.o, js: R.js, bs: R.bs });
+  const v = o ? { ...o, ...completerFiches(o, R, joueurs) } : { jour, ...R };
   const opts = { access: "private", contentType: "application/json", cacheControlMaxAge: 60 };
   try { await put(fichier, JSON.stringify(v), lu.etag ? { ...opts, ifMatch: lu.etag } : { ...opts, allowOverwrite: false }); }
-  catch (e) { const re = await relire(); if (re.o && re.o.js) return (veilles[k] = re.o); } // une autre instance l'a relevé : le sien fait foi
+  catch (e) { const re = await relire(); if (re.o && re.o.js && re.o.ji) return (veilles[k] = re.o); } // une autre instance l'a relevé : le sien fait foi
   return (veilles[k] = v);
 }
 
