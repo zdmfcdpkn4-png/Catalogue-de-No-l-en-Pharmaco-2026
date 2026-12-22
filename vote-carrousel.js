@@ -193,8 +193,9 @@
 .vk-seul{grid-template-columns:minmax(0,1fr)!important}.vk-seul>div:first-child:not(.vt-panel){display:none}
 .vk-ap{display:flex;align-items:center;gap:12px;width:100%;margin:16px 0 0;padding:10px 14px 10px 10px;border:3px solid var(--line);border-radius:18px;color:#3B1D00;background:linear-gradient(#FFF1A8,#F4CB45 60%,#E3A92B);box-shadow:5px 5px 0 var(--shadow),inset 0 2px 0 #fff;text-align:left;cursor:pointer;font:600 .95rem/1.25 var(--display)}
 .vk-ap b{display:block;font:400 1.3rem/1.05 "Lilita One",var(--display)}.vk-ap .vk-sc{flex:none;width:52px}
-/* Proposition « fenêtre depuis l'accueil » : affiche sous la citation du jour, puis le bloc en grand par-dessus la page */
+/* Fenêtre depuis l'accueil : affiche sous la citation du jour, puis le bloc en grand par-dessus la page */
 .vk-une{--pw:46px;position:relative;display:flex;align-items:center;gap:12px;width:100%;max-width:58ch;margin:18px 0 0;padding:12px 14px;border:4px solid #E3A92B;border-radius:18px;color:#FFFBF2;background:radial-gradient(80% 120% at 20% 50%,#6A3BD6,transparent 70%),#26076D;box-shadow:inset 0 0 0 2px #7A4306,0 0 0 2px #7A4306,6px 6px 0 2px var(--shadow);text-align:left;cursor:pointer;font:600 .92rem/1.25 var(--display)}
+.vk-une[hidden]{display:none}.rp+.vk-une{margin-top:34px}
 .vk-une b{display:block;font:400 1.36rem/1 "Lilita One",var(--display);color:#FFE27A;text-wrap:balance}.vk-une>span:nth-child(2){flex:1;min-width:0}
 .vk-une em{flex:none;padding:10px 15px 11px;border-radius:13px;font:400 1.12rem/1 "Lilita One",var(--display);color:#3B1D00;background:linear-gradient(#FFF1A8,#F4CB45 55%,#E3A92B);box-shadow:inset 0 2px 0 #fff,0 4px 0 #93600F}
 .vk-une .vk-ev{position:relative;flex:none;width:92px;height:66px}.vk-une .vk-pf{position:absolute;left:23px;top:1px}.vk-une .vk-pf:first-child{transform:translateX(-24px) rotate(-14deg) scale(.86)}.vk-une .vk-pf:nth-child(2){transform:translateX(24px) rotate(14deg) scale(.86)}
@@ -312,10 +313,10 @@ html.vk-bloque{overflow:hidden}
     const or = D.bul.g === g.n, med = D.bul.c[g.c] === g.n, s = montre() ? part(g) : null, et = [g.n, or, med, s && s.n + "/" + s.t].join("|");
     if (et === c.et && !force) return; c.et = et;
     c.e.classList.toggle("mien", or); c.e.classList.toggle("med", med); c.s.innerHTML = or || med ? sceau(or, g.c) : "";
-    c.e.style.setProperty("--niv", s ? (12 + s.p * 76).toFixed(0) + "%" : "24%"); q(".vk-et", c.b).textContent = s && s.n ? Math.round(s.p * 100) + " %" : CATS[g.c].n;
+    c.e.style.setProperty("--niv", s ? (12 + s.p * 76).toFixed(0) + "%" : "24%"); const lib = q(".vk-et", c.b); if (lib) lib.textContent = s && s.n ? Math.round(s.p * 100) + " %" : CATS[g.c].n;
   }
   const noeuds = new Map(); // boîte détourée de chaque jeu, construite une fois et réutilisée
-  const poseBoite = (c, g) => { let n = noeuds.get(g.n); if (!n || n.w !== W) { const e = document.createElement("div"); e.innerHTML = boite(g, W * .94, H * .67) + '<b class="vk-et"></b>'; n = { w: W, f: [...e.childNodes] }; noeuds.set(g.n, n); } c.b.replaceChildren(...n.f); };
+  const poseBoite = (c, g) => { let n = noeuds.get(g.n); if (!n || n.w !== W) { const e = document.createElement("div"); e.innerHTML = boite(g, W * .94, H * .67) + '<b class="vk-et"></b>'; n = { w: W, f: [...e.childNodes] }; noeuds.set(g.n, n); } if (n.c && n.c !== c && n.c.g === g) n.c.g = null; n.c = c; c.b.replaceChildren(...n.f); }; // une boîte n'est que dans un flacon : l'ancien se recharge s'il ressert
   function dessiner() {
     const c0 = Math.round(x), fixe = el.calme, pas = 360 / NB, e = tb ? tb.e : 0, R2 = R * (1 + .12 * elan), penche = elan * 24, pente = PENTE + elan * 7 + e * 44;
     for (let k = 0; k < NB; k++) {
@@ -529,8 +530,8 @@ html.vk-bloque{overflow:hidden}
     if (y && D.bul.g) suite = setTimeout(() => { if (!el || prise || occupe) return; D.msg = "Scellé ! Et ta médaille " + CATS[y].n + " ? C'est facultatif."; famille(y); setTimeout(() => { D.msg = ""; }, 3500); }, 3300);
   }
 
-  /* ---------- Fenêtre depuis l'accueil : proposition d'intégration en attente de la décision du pharmacien, éteinte sauf ?accueil=vote ---------- */
-  const ACCUEIL = /[?&]accueil=vote/.test(location.search);
+  /* ---------- Fenêtre depuis l'accueil (décision du pharmacien, 22 décembre : la fenêtre et le palmarès) ---------- */
+  const accueil = () => !location.hash || location.hash === "#"; // l'en-tête est commun à toutes les pages : l'affiche ne se montre qu'à l'accueil
   function fenetre() {
     if (fen) return; const de = document.activeElement; fen = document.createElement("div"); fen.className = "vk-fen"; fen.setAttribute("role", "dialog"); fen.setAttribute("aria-modal", "true"); fen.setAttribute("aria-label", "Vote : quel jeu te fait le plus envie ?");
     fen.innerHTML = '<button class="vk-x" type="button" aria-label="Fermer">' + fl("M5 5l14 14M19 5L5 19") + "</button>"; fen.de = de; document.body.appendChild(fen); document.documentElement.classList.add("vk-bloque");
@@ -542,11 +543,17 @@ html.vk-bloque{overflow:hidden}
     f.remove(); document.documentElement.classList.remove("vk-bloque"); document.removeEventListener("keydown", touche); if (f.de && f.de.focus) f.de.focus({ preventScroll: true }); affiche();
   }
   // Affiche de l'accueil : invite tant que la plus grande Hype manque, puis rappelle le choix scellé.
+  // Sous la citation du jour (et le rappel s'il est sorti) ; les jours de banderole de Noël, sous le menu, pour ne pas le pousser hors du premier écran.
+  function placer() {
+    if (!une) return; const p = q(".hero .pensee"), pm = q(".hero .pm:not(.pm-haut)"), rp = q(".hero .rp"), a = q(".hero .nl-ban") && pm ? pm : rp && p.compareDocumentPosition(rp) & 4 ? rp : p;
+    if (une.previousElementSibling !== a) a.insertAdjacentElement("afterend", une);
+  }
   async function affiche(lire) {
-    if (!ACCUEIL) return; if (!q("#vkCss")) { const s = document.createElement("style"); s.id = "vkCss"; s.textContent = CSS; document.head.appendChild(s); }
-    if (lire && joueur()) D = Object.assign({ votes: [], bul: { c: {} }, noms: [] }, await chercher());
+    if (!q("#vkCss")) { const s = document.createElement("style"); s.id = "vkCss"; s.textContent = CSS; document.head.appendChild(s); }
+    if (lire) D = Object.assign({ votes: [], bul: { c: {} }, noms: [] }, await chercher());
     if (D.mode === "clos") { if (une) une.remove(); une = null; return; }
-    if (!une) { une = document.createElement("button"); une.type = "button"; une.className = "vk-une"; une.addEventListener("click", fenetre); const p = q(".hero .pensee"); if (!p) return; p.insertAdjacentElement("afterend", une); if (!q("#vkArc")) document.body.insertAdjacentHTML("beforeend", DEFS); }
+    if (!une) { une = document.createElement("button"); une.type = "button"; une.className = "vk-une"; une.addEventListener("click", fenetre); const p = q(".hero .pensee"); if (!p) return; placer(); new MutationObserver(placer).observe(p.parentElement, { childList: true }); if (!q("#vkArc")) document.body.insertAdjacentHTML("beforeend", DEFS); }
+    une.hidden = !accueil();
     const g = BY.get(D.bul.g), n = KS.filter(k => D.bul.c[k]).length, mini = k => '<span class="vk-pf" style="--k:' + TEINTE[k.c] + ';--niv:30%"><span class="vk-v">' + fiole + '</span><span class="vk-pb">' + boite(k, 46, 39) + "</span></span>";
     une.innerHTML = g ? sceau(true) + "<span><b>" + h(g.n) + "</b>Ton vote est scellé, portoir à " + n + " sur 4.</span><em>Revoir</em>" : '<span class="vk-ev" aria-hidden="true">' + [0, 1, 2].map(i => mini(ORDRE[i])).join("") + "</span><span><b>Quel jeu te fait le plus envie ?</b></span><em>Voter</em>";
   }
@@ -559,6 +566,7 @@ html.vk-bloque{overflow:hidden}
     // Entrée du code d'équipe dans la page : vote.js masque alors sa porte.
     const g = q("#vtGate"); if (g) new MutationObserver(() => { if (el && !sec.hidden && D.mode === "code" && g.hidden) relire(); }).observe(g, { attributes: true, attributeFilter: ["hidden"] });
     let larg = innerWidth; window.addEventListener("resize", () => { if (innerWidth === larg) return; larg = innerWidth; if (el && !absent()) { mesurer(); portoir(); } }); // la barre de Safari qui se replie ne change que la hauteur
+    window.addEventListener("hashchange", () => { if (!accueil()) fermer(); if (une) une.hidden = !accueil(); });
     affiche(true); ouvrir(); return true;
   }
   if (!trouver()) { const o = new MutationObserver(() => { if (trouver()) o.disconnect(); }); o.observe(document.body, { childList: true, subtree: true }); }
