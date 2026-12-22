@@ -342,8 +342,8 @@ html.vk-bloque{overflow:hidden}
       el.ax.style.transform = "rotateY(" + (ang - x * pas).toFixed(3) + "deg)";
       el.m.style.transform = "translateY(" + (-(R + A) * sin(PENTE) * (1 - e * .75) + W * .06).toFixed(1) + "px) translateZ(" + (-(R + A) * Math.cos(PENTE * Math.PI / 180) - elan * 70).toFixed(1) + "px) rotateX(" + -pente.toFixed(2) + "deg) rotateY(" + (px * 3).toFixed(2) + "deg)";
       if (el.cr !== e > .12) { el.cr = e > .12; el.m.classList.toggle("vk-creux", el.cr); }
-      if (vif || el.vif) { el.vif = vif; el.co.style.opacity = vif.toFixed(2); el.co.style.transform = "translateY(" + (H * .3).toFixed(1) + "px) rotateX(90deg) rotateZ(" + ((ang - x * pas) * -1.35).toFixed(1) + "deg)" + " scale(" + (v > 0 && !tb ? -el.kc : el.kc).toFixed(3) + "," + el.kc.toFixed(3) + ")"; }
-      if (tb || el.tbv) { if (el.tbv !== Boolean(tb)) el.m.classList.toggle("vk-file", Boolean(tb)); el.tbv = Boolean(tb); el.tb.style.opacity = Math.min(1, e * 1.9).toFixed(2); el.tb.style.transform = "translateY(" + (H * (.36 + e * .5)).toFixed(1) + "px) rotateX(90deg) rotateZ(" + (-ang * .8).toFixed(1) + "deg) scale(" + (el.kt * (.6 + .5 * (1 - e))).toFixed(3) + ")"; }
+      if (vif || el.vif) { el.vif = vif; el.co.style.opacity = vif.toFixed(2); el.co.style.transform = "translateY(" + (H * .3).toFixed(1) + "px) rotateX(90deg) rotateZ(" + ((ang - x * pas) * -1.35).toFixed(1) + "deg)" + " scale(" + ((tb ? tb.a0 > 0 : v > 0) ? -el.kc : el.kc).toFixed(3) + "," + el.kc.toFixed(3) + ")"; }
+      if (tb || el.tbv) { if (el.tbv !== Boolean(tb)) el.m.classList.toggle("vk-file", Boolean(tb)); el.tbv = Boolean(tb); el.tb.style.opacity = Math.min(1, e * 1.9).toFixed(2); el.tb.style.transform = "translateY(" + (H * (.36 + e * .5)).toFixed(1) + "px) rotateX(90deg) rotateZ(" + (-ang * .8).toFixed(1) + "deg) scale(" + (tb && tb.a0 > 0 ? -1 : 1) * (el.kt * (.6 + .5 * (1 - e))).toFixed(3) + "," + (el.kt * (.6 + .5 * (1 - e))).toFixed(3) + ")"; }
     } else { el.m.style.transform = el.ax.style.transform = ""; }
     // Fiche et halo : à vitesse lisible seulement ; pendant un tirage au hasard, le nom reste caché jusqu'à la fin du vortex.
     const g = L.length ? jeuA(borne(c0, boucle() ? c0 : 0, boucle() ? c0 : L.length - 1)) : null, t = performance.now();
@@ -366,11 +366,18 @@ html.vk-bloque{overflow:hidden}
     x = but; v = elan = liq = vl = vd = 0; dock = 0; tb = { t: 0, d: duree, a0: -360 * tours, e0: creux, a: -360 * tours, e: creux, secret: Boolean(secret), pret: true };
     q(".vk-nom", el).classList.toggle("att", Boolean(secret)); dessiner(); if (visible) lancer(true);
   }
+  // Lancer très fort (demande du pharmacien, 22 décembre) : au-delà de FORT jeux par seconde, l'anneau s'emballe dans le sens du geste,
+  // sans à-coup (il part de l'angle où il est, l'entonnoir se creuse en route), et s'arrête trois à quatre tours plus loin.
+  const FORT = 11;
+  function emballer(s) {
+    const de = x, c = Math.round(x); but = c + s * (NB * 3 + 1 + Math.floor(Math.random() * NB)); if (mod(but - c, L.length) === 0) but += s;
+    vortex(4, 2700, .8, true); if (!tb) return; tb.a0 = tb.a = (but - de) * 360 / NB; tb.e = 0; tb.m = true; dessiner();
+  }
   // Un geste pendant le vortex l'écourte sans à-coup : il repart de l'angle et du creux où il est.
-  function hater() { if (!tb || tb.attend || tb.court) return; Object.assign(tb, { t: performance.now(), d: 600, a0: tb.a % 360, e0: tb.e, l0: elan, court: true }); }
+  function hater() { if (!tb || tb.attend || tb.court) return; Object.assign(tb, { t: performance.now(), d: 600, a0: tb.a % 360, e0: tb.e, l0: elan, m: false, court: true }); }
   function tourner(t) {
     if (tb.pret) { tb.pret = false; tb.t = t; }
-    const p = borne((t - tb.t) / tb.d, 0, 1); tb.a = tb.a0 * Math.pow(1 - p, 2.35); tb.e = tb.e0 * Math.pow(1 - borne(p / .8, 0, 1), 1.35); elan = (tb.l0 || 1) * Math.pow(1 - p, 1.4);
+    const p = borne((t - tb.t) / tb.d, 0, 1); tb.a = tb.a0 * Math.pow(1 - p, 2.35); tb.e = tb.e0 * Math.pow(1 - borne(p / .8, 0, 1), 1.35) * (tb.m ? Math.sin(Math.PI / 2 * borne(p / .14, 0, 1)) : 1); elan = (tb.l0 || 1) * Math.pow(1 - p, 1.4);
     if (p > .8 && tb.secret) { tb.secret = false; q(".vk-nom", el).classList.remove("att"); }
     const c = Math.floor(tb.a / 360 * NB); if (c !== cran) { cran = c; if (p > .55) vib("tic"); }
     if (p === 1) { tb = null; elan = 0; vd = 3; vl = -150; vib("coup"); }
@@ -433,17 +440,19 @@ html.vk-bloque{overflow:hidden}
   function partir() { if (!aOuvrir) return; aOuvrir = false; if (tb) { tb.attend = false; tb.pret = true; } visible = true; lancer(true); }
   function brancher() {
     const s = q(".vk-scene", el), pasPx = () => W * .8;
-    s.addEventListener("pointerdown", e => { if (e.button || !L.length || tb) { hater(); return; } clearTimeout(suite); prise = { id: e.pointerId, x0: e.clientX, x: e.clientX, t: e.timeStamp, de: x, v: 0, tire: false, bouge: Math.abs(v) > .4 }; });
+    s.addEventListener("pointerdown", e => { if (e.button || !L.length || tb) { hater(); return; } clearTimeout(suite); prise = { id: e.pointerId, x0: e.clientX, x: e.clientX, t: e.timeStamp, de: x, v: 0, h: [[e.timeStamp, e.clientX]], tire: false, bouge: Math.abs(v) > .4 }; });
     s.addEventListener("pointermove", e => {
       if (e.pointerType === "mouse" && !el.calme) { const r = s.getBoundingClientRect(), ax = (e.clientX - r.left - r.width / 2) / (W / 2), ay = (e.clientY - r.top - el.my) / (H / 2); survol = Math.abs(ax) < 1.1 && Math.abs(ay) < 1.1 ? 1 : 0; px = borne(ax, -1, 1); py = borne(ay, -1, 1); s.style.cursor = survol ? "pointer" : ""; lancer(); }
-      if (!prise || e.pointerId !== prise.id) return;
+      if (!prise || e.pointerId !== prise.id) return; noter(e);
       if (!prise.tire) { if (Math.abs(e.clientX - prise.x0) < 7) return; Object.assign(prise, { tire: true, x0: e.clientX, x: e.clientX, t: e.timeStamp, de: x }); s.classList.add("prise"); try { s.setPointerCapture(e.pointerId); } catch (_) {} return lancer(true); }
       const dt = Math.max(1, e.timeStamp - prise.t), n = prise.de - (e.clientX - prise.x0) / pasPx(), nx = boucle() ? n : limite(n) + (n - limite(n)) * .3;
       if (el.calme) { prise.x = e.clientX; return; }
       prise.v = mel(prise.v, (nx - x) / dt * 1000, .45); v = borne(prise.v, -21, 21); x = nx; prise.t = e.timeStamp; prise.x = e.clientX; lancer(true);
     });
+    const noter = e => { const h = prise.h; h.push([e.timeStamp, e.clientX]); while (h.length > 2 && e.timeStamp - h[1][0] > 120) h.shift(); }; // trace du geste sur ses 120 dernières millisecondes, pour sa vitesse au lâcher
     const lacher = e => {
-      if (!prise || e.pointerId !== prise.id) return; const p = prise; prise = null; s.classList.remove("prise");
+      if (!prise || e.pointerId !== prise.id) return; noter(e); const p = prise; prise = null; s.classList.remove("prise");
+      if (p.tire && !el.calme && boucle() && e.type === "pointerup") { const [a, z] = [p.h[0], p.h[p.h.length - 1]], f = (a[1] - z[1]) / pasPx() / Math.max(40, z[0] - a[0]) * 1000; if (Math.abs(f) > FORT) return emballer(Math.sign(f)); }
       if (p.tire) { v = el.calme || e.timeStamp - p.t > 90 ? 0 : borne(p.v, -21, 21); let b = Math.round(x + borne(v * .34, -9, 9)); const dx = e.clientX - p.x0; if (b === Math.round(p.de) && Math.abs(dx) > 24) b -= Math.sign(dx); return aller(b); }
       if (e.type !== "pointerup") return aller(Math.round(but));
       const t = document.elementFromPoint(e.clientX, e.clientY), c = t && cartes.find(k => k.e.contains(t));
@@ -504,6 +513,7 @@ html.vk-bloque{overflow:hidden}
   async function agir(a) {
     if (a === "hasard") { if (L.length < 2) return; let g; do g = L[Math.floor(Math.random() * L.length)]; while (g === courant); return viser(g, 4); }
     if (a === "code") { if (fen) { fermer(); location.hash = "#vote"; return; } const i = q("#vtCode"); q("#vtGate").scrollIntoView({ behavior: calme() ? "auto" : "smooth", block: "center" }); if (i) i.focus({ preventScroll: true }); return; }
+    if (tb && tb.secret) return hater(); // nom encore caché : pas de vote à l'aveugle, l'appui écourte le tour
     const g = courant; if (occupe || !g || D.mode !== "ok") return;
     occupe = true; D.msg = ""; fiche();
     // Relecture juste avant d'écrire : un bulletin envoyé remplace le précédent en entier, les médailles données ailleurs entre-temps sont gardées.
