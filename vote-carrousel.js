@@ -271,7 +271,7 @@ html.vk-bloque{overflow:hidden}
     const m = q("#vtMsg"); if (m) { el.om = new MutationObserver(() => { if (m.classList.contains("ok")) relire(); }); el.om.observe(m, { childList: true, attributes: true, attributeFilter: ["class"] }); }
   }
   function demonter() {
-    if (!el) return; cancelAnimationFrame(img); img = 0; clearInterval(el.seq); clearTimeout(suite); [el.ob, el.om, el.oi, el.od, el.or].forEach(o => o && o.disconnect()); el.ap.remove(); el.remove(); el = null;
+    if (!el) return; cancelAnimationFrame(img); img = 0; clearInterval(el.seq); clearTimeout(suite); clearTimeout(guet); [el.ob, el.om, el.oi, el.or].forEach(o => o && o.disconnect()); el.ap.remove(); el.remove(); el = null;
     sec.classList.remove("vk-plie"); const b = q(".vt-body", sec); if (b) b.classList.remove("vk-seul");
   }
   // Ce qui change au-dessus du bloc (rappel retiré, palmarès relu) ne doit pas le faire bouger sous les yeux du votant.
@@ -400,7 +400,7 @@ html.vk-bloque{overflow:hidden}
     }
     if (tb && tb.attend) return;
     if (!img) { if (performance.now() - avant > 100) avant = performance.now() - 16; img = requestAnimationFrame(image); } };
-  function aller(n) { if (tb) return hater(); but = limite(n); if (el.calme) { x = but; v = 0; dessiner(); poser(); return; } lancer(true); }
+  function aller(n) { if (tb) { if (tb.attend) partir(); return hater(); } but = limite(n); if (el.calme) { x = but; v = 0; dessiner(); poser(); return; } lancer(true); }
   function viser(g, tours) {
     const j = L.indexOf(g); if (j < 0) return; const N = L.length, c0 = Math.round(x); let d = j - (boucle() ? mod(c0, N) : c0);
     if (boucle()) { if (d > N / 2) d -= N; if (d < -N / 2) d += N; }
@@ -414,8 +414,22 @@ html.vk-bloque{overflow:hidden}
     if (aOuvrir || el.calme || rech) { if (!aOuvrir) tb = null; dessiner(); if (!tb) poser(); return; }
     vortex(1.6, 1300, .3);
   }
-  // À chaque ouverture de la page ou de la fenêtre, l'entonnoir attend que l'anneau soit à l'écran pour se lancer.
-  function preparer() { if (el.calme) return; aOuvrir = true; vortex(5, 2900, 1); tb.attend = true; if (!("IntersectionObserver" in window)) partir(); }
+  // À chaque ouverture de la page ou de la fenêtre, l'entonnoir attend que le joueur ait l'anneau sous les yeux pour se lancer
+  // (demande du pharmacien, 22 décembre) : dans le palmarès, le bloc est d'abord en haut de l'écran, puis repoussé par les classements.
+  function preparer() { if (el.calme) return; aOuvrir = true; depuis = performance.now(); vortex(5, 2900, 1); tb.attend = true; clearTimeout(guet); haut0 = NaN; guetter(); }
+  let guet = 0, depuis = 0, haut0 = NaN;
+  function devant() {
+    if (document.hidden || absent()) return false;
+    const pal = q("#vtPal", sec); if (!fen && D.mode !== "code" && pal && pal.offsetHeight < 40 && performance.now() - depuis < 8000) return false; // classements attendus, huit secondes au plus
+    const r = q(".vk-scene", el).getBoundingClientRect(), ih = innerHeight; if (Math.min(r.bottom, ih) - Math.max(r.top, 0) < .8 * Math.min(r.height, ih)) return false;
+    const t = document.elementFromPoint(r.left + r.width / 2, (Math.max(r.top, 0) + Math.min(r.bottom, ih)) / 2); return Boolean(t && el.contains(t)); // rien par-dessus : cérémonie, détail par famille
+  }
+  function guetter() {
+    guet = 0; if (!el || !aOuvrir || absent()) return;
+    const h = q(".vk-scene", el).getBoundingClientRect().top, pose = Math.abs(h - haut0) < 24; haut0 = h; // défilement posé, ou presque
+    if (pose && devant()) return partir();
+    guet = setTimeout(guetter, 140);
+  }
   function partir() { if (!aOuvrir) return; aOuvrir = false; if (tb) { tb.attend = false; tb.pret = true; } visible = true; lancer(true); }
   function brancher() {
     const s = q(".vk-scene", el), pasPx = () => W * .8;
@@ -453,7 +467,7 @@ html.vk-bloque{overflow:hidden}
     q("#vkQ", el).addEventListener("input", e => { rech = e.target.value.trim(); filtrer(); });
     q(".vk-a", el).addEventListener("change", e => { if (e.target.id === "vkNom") { nom = e.target.value; relire(); } });
     let nq = 0; el.seq = setInterval(() => { if (!visible || !el || absent()) return; nq = (nq + 1) % SEQ.length; q(".vk-en", el).dataset.seq = SEQ[nq]; }, 6000);
-    if ("IntersectionObserver" in window) { el.oi = new IntersectionObserver(E => { visible = E[E.length - 1].isIntersecting; if (el) el.classList.toggle("vk-loin", !visible); if (visible) lancer(); }, { rootMargin: "160px" }); el.oi.observe(s); el.od = new IntersectionObserver(E => { if (E[E.length - 1].isIntersecting) partir(); }, { threshold: .4 }); el.od.observe(s); }
+    if ("IntersectionObserver" in window) { el.oi = new IntersectionObserver(E => { visible = E[E.length - 1].isIntersecting; if (el) el.classList.toggle("vk-loin", !visible); if (visible) lancer(); }, { rootMargin: "160px" }); el.oi.observe(s); }
   }
   // Famille choisie dans le portoir : l'anneau ne tourne plus que sur elle, et s'arrête sur son médaillé s'il y en a un.
   function famille(k, main) { cat = k; if (rech) { rech = q("#vkQ", el).value = ""; } filtrer(main && k && BY.get(D.bul.c[k])); }

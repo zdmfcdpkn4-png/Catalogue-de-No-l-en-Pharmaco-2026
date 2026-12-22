@@ -6,10 +6,10 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/
 const G = JSON.parse(fs.readFileSync(path.join(R, 'index.html'), 'utf8').match(/^const G=(\[.*\]);?\s*$/m)[1]), de = c => G.filter(g => g.c === c).map(g => g.n);
 const noms = ['Alice', 'Bruno', 'Chloé', 'David', 'Emma', 'Farid'], envois = [];
 const SRC = fs.readFileSync(path.join(__dirname, 'essai-palmares-page.js'), 'utf8'), enigme = new Function('let mode = "points", demandes = [], bonus = null;' + SRC.slice(SRC.indexOf('const pseudos'), SRC.indexOf('let mode =')) + SRC.slice(SRC.indexOf('function enigme(b)'), SRC.indexOf('const srv =')) + 'return enigme;')();
-let lent = 0;
+let lent = 0, lentE = 0;
 const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.split('?')[0]); let d = '';
   if (u === '/api/votes') { q.on('data', c => d += c); q.on('end', () => { const b = d ? JSON.parse(d) : undefined; if (b && (b.cats || b.retirer)) envois.push(b); const res = { setHeader() {}, status(c) { this.c = c; return this; }, json(j) { setTimeout(() => { s.writeHead(this.c || 200, { 'content-type': 'application/json' }); s.end(JSON.stringify(j)); }, lent); } }; h({ method: q.method, body: b }, res); }); return; }
-  if (u === '/api/enigme' && q.method === 'POST') { q.on('data', c => d += c); q.on('end', () => { const b = JSON.parse(d || '{}'); s.writeHead(b.code === 'equipe' ? 200 : 401, { 'content-type': 'application/json' }); s.end(JSON.stringify(b.code === 'equipe' ? enigme(b) : { error: 'code' })); }); return; }
+  if (u === '/api/enigme' && q.method === 'POST') { q.on('data', c => d += c); q.on('end', () => { const b = JSON.parse(d || '{}'); setTimeout(() => { s.writeHead(b.code === 'equipe' ? 200 : 401, { 'content-type': 'application/json' }); s.end(JSON.stringify(b.code === 'equipe' ? enigme(b) : { error: 'code' })); }, lentE); }); return; }
   if (u.startsWith('/api/')) { s.writeHead(404); return s.end('{}'); }
   const f = path.join(R, u === '/' ? 'index.html' : u); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); }
   s.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s); });
@@ -60,6 +60,16 @@ const semer = () => { const V = {}; [['Alice', 'F', 0, { E: 0 }], ['Bruno', 'X',
     await w.waitForSelector('.vk-fen [data-a=voter]'); a = await nom(w); await w.click('.vk-fen [data-a=voter]'); await w.waitForSelector('.vk-fen .vk-c.mien', { state: 'attached' }); ok(votes().chloe.g === a, m + ' : vote dans la fenêtre'); await w.waitForTimeout(calme ? 200 : 2300);
     await w.keyboard.press('Escape'); await w.waitForTimeout(200); ok(!(await w.$('.vk-fen')) && (await w.textContent('.vk-une b')) === a && await w.evaluate(() => !document.documentElement.classList.contains('vk-bloque')), m + ' : fenêtre fermée, choix rappelé sur l\'accueil');
     await w.evaluate(() => { location.hash = '#vote'; }); await w.waitForSelector('#vote:not([hidden]) #vkBloc .vk-nom h4'); ok(await w.evaluate(() => document.querySelector('#vkBloc').nextElementSibling.classList.contains('vt-body')), m + ' : bloc de retour dans le palmarès'); ok(await w.isHidden('.vk-une'), m + ' : affiche à l\'accueil seulement'); await w.close(); await p.bringToFront();
+    // Vortex à l'arrivée du joueur seulement : classements lents, bloc repoussé plus bas, puis voile par-dessus (cérémonie)
+    if (!calme) {
+      lentE = 1200; const v = await ctx.newPage(); v.on('pageerror', e => err.push(m + ' arrivée ' + e.message)); await v.goto(base + '/?ouverture=non&noel=non&rappel=non'); await v.waitForSelector('.vk-une');
+      await v.evaluate(() => { window.tours = 0; new MutationObserver(E => E.forEach(e => { if (e.target.classList.contains('vk-ax')) window.tours++; })).observe(document.getElementById('vote'), { subtree: true, attributes: true, attributeFilter: ['style'] }); location.hash = '#vote'; });
+      await v.waitForFunction(() => document.querySelector('#vkBloc') && document.querySelector('#vtPal').offsetHeight > 40); await v.waitForTimeout(500); lentE = 0; const tours = () => v.evaluate(() => window.tours);
+      ok(await tours() < 8 && await v.evaluate(() => document.querySelector('.vk-scene').getBoundingClientRect().top > innerHeight), m + ' : pas de vortex tant que le bloc est plus bas (' + await tours() + ' images)');
+      await v.evaluate(() => { const d = document.createElement('div'); d.id = 'voile'; d.style.cssText = 'position:fixed;inset:0;z-index:1100;background:#26076D'; document.body.appendChild(d); document.querySelector('.vk-scene').scrollIntoView({ block: 'center', behavior: 'instant' }); }); await v.waitForTimeout(300); const t0 = await tours(); await v.waitForTimeout(600);
+      ok(await tours() - t0 < 3, m + ' : pas de vortex sous une cérémonie'); await v.evaluate(() => { document.querySelector('#voile').remove(); });
+      ok(await v.waitForFunction(z => window.tours - z > 12, t0, { timeout: 2500 }).then(() => true, () => false), m + ' : vortex à l\'arrivée du joueur'); await photo(v, 'arrivee'); await v.close(); await p.bringToFront();
+    }
     // Clôture : le bloc s'efface
     le('2027-01-05T00:00:30+01:00'); await p.waitForSelector('.vk-go:not([disabled])'); await p.click('.vk-go'); await p.waitForSelector('#vkBloc', { state: 'detached' }); ok(await p.waitForSelector('#vtClos:not([hidden])').then(() => true, () => false), m + ' : clôture, bloc retiré'); const z = await ctx.newPage(); await z.goto(base + '/?ouverture=non&noel=non&rappel=non'); await z.waitForSelector('#vote', { state: 'attached' }); await z.waitForTimeout(700); ok(!(await z.$('.vk-une')), m + ' : clôture, plus d\'affiche'); await z.close(); le('2026-12-22T10:00:00+01:00'); await ctx.close();
   }
