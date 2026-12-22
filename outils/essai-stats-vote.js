@@ -47,7 +47,7 @@ const res = [], ok = (c, t) => { res.push(Boolean(c)); console.log((c ? 'OK   ' 
   // 2. Palmarès : médaille par la centrifugeuse, bulletin détaillé déplié puis déposé, retrait.
   p = await ctx.newPage(); p.on('pageerror', e => err.push(e.message));
   await p.goto(base + '/?ouverture=non&noel=non&rappel=non#vote'); await p.waitForSelector('#vkBloc .vk-nom h4'); await p.waitForSelector('.vk-go:not([disabled])'); await p.locator('#vkBloc').scrollIntoViewIfNeeded(); await p.waitForTimeout(2500);
-  await p.click('#vkBloc .vk-p[data-k=I]'); await p.waitForTimeout(1500); if (!(await p.$('#vkBloc .vk-go:not([disabled])'))) { await p.click('#vkBloc .vk-f[data-p="1"]'); await p.waitForTimeout(1500); } /* le jeu de face peut être celui déjà choisi dans la fenêtre : pas de bouton de vote */ await p.waitForSelector('#vkBloc .vk-go:not([disabled])'); await p.click('#vkBloc .vk-go'); await jusqua(2); await p.waitForTimeout(700);
+  await p.click('#vkBloc .vk-p[data-k=I]'); await p.waitForTimeout(1500); if (!(await p.$('#vkBloc .vk-go:not([disabled])'))) { await p.click('#vkBloc .vk-f[data-p="1"]'); await p.waitForTimeout(1500); } /* le jeu de face peut être celui déjà choisi dans la fenêtre : pas de bouton de vote */ await p.waitForSelector('#vkBloc .vk-go:not([disabled])'); await p.click('#vkBloc .vk-go'); await p.click('#vkBloc .vk-op:last-child'); /* le bouton ouvre le choix : meilleur de sa catégorie en dernier */ await jusqua(2); await p.waitForTimeout(700);
   ok(await attendre(p, 'v-cen') && votesVus.length === 2, 'vote dans la page Palmarès : voie « centrifugeuse du palmarès »');
   await p.click('.vk-pl'); await p.waitForSelector('#vtForm:not([hidden])');
   ok(await attendre(p, 'detail'), 'bulletin détaillé déplié');
@@ -55,6 +55,7 @@ const res = [], ok = (c, t) => { res.push(Boolean(c)); console.log((c ? 'OK   ' 
   await p.waitForTimeout(600); await p.click('#vtBtn'); await jusqua(3);
   ok(await attendre(p, 'v-bul') && votesVus.length === 3, 'bulletin déposé : voie « bulletin détaillé » (' + await vc(p) + ')');
   await p.click('.vk-pl'); await p.waitForTimeout(300);
+  if (!(await p.$('[data-a=retirer]'))) await p.click('#vkBloc .vk-a [data-a=choisir]'); /* sur le meilleur d'une catégorie, « Retirer » est dans le choix */
   await p.locator('[data-a=retirer]').first().click(); await jusqua(4);
   ok(await attendre(p, 'retrait'), 'retrait relevé');
   await p.close();

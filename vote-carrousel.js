@@ -102,7 +102,7 @@
 .vk-tb{position:absolute;pointer-events:none;opacity:0;will-change:transform,opacity}.vk-tb svg{display:block;width:100%;height:100%}
 .vk-file .vk-liq,.vk-file .vk-gl{will-change:auto!important;transform:none!important}.vk-file .vk-gl{display:none}
 .vk-creux .vk-d,.vk-creux .vk-lu{visibility:hidden!important}
-.vk-nom.att>*{opacity:0}.vk-nom>*{transition:opacity .3s}
+.vk-nom.att>*{opacity:0}.vk-nom>*{transition:opacity .3s}.vk-nom.att::before{content:"Ça centrifuge…";position:absolute;inset:0;display:grid;place-items:center;font:400 1.2rem/1 var(--ti);opacity:.85}.vk-nom.att~.vk-a{opacity:.4;transition:opacity .2s}
 .vk-vide{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:20px;text-align:center}
 /* Halo d'ambiance, à la couleur dominante du jeu de face */
 .vk-halo{position:absolute;left:50%;pointer-events:none;border-radius:50%;opacity:.85;transition:color .7s;background:radial-gradient(closest-side,currentColor 12%,color-mix(in srgb,currentColor 35%,transparent) 48%,transparent)}
@@ -150,23 +150,36 @@
 @keyframes vk-ge{from{opacity:0;transform:rotate(var(--a)) translateY(-30px) scale(.3)}15%{opacity:1}to{opacity:0;transform:rotate(var(--a)) translateY(var(--r)) scale(1)}}
 .vk-vol{position:fixed;z-index:60;pointer-events:none}.vk-vol img{position:absolute;max-width:none}
 /* Panneau de verre sous l'anneau */
-.vk-i{position:relative;z-index:3;display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:4px 8px;align-items:center;max-width:620px;margin:0 auto;padding:12px 12px 16px;width:calc(100% - 24px);border-radius:26px;background:linear-gradient(140deg,rgba(255,255,255,.3),rgba(255,255,255,.08) 45%,rgba(185,166,240,.24)),rgba(92,42,214,.62);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.75),inset 0 0 0 1.2px rgba(255,255,255,.3),0 14px 26px -10px rgba(10,0,40,.6)}
-.vk-f{width:48px;height:48px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:linear-gradient(rgba(255,255,255,.4),rgba(255,255,255,.1));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.8),inset 0 0 0 1.2px rgba(255,255,255,.35),0 4px 0 rgba(20,3,70,.55)}
+.vk-i{position:relative;z-index:3;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:9px 8px;align-items:center;max-width:520px;margin:0 auto;padding:9px 10px 13px;width:calc(100% - 24px);border-radius:22px;background:linear-gradient(140deg,rgba(255,255,255,.3),rgba(255,255,255,.08) 45%,rgba(185,166,240,.24)),rgba(92,42,214,.62);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.75),inset 0 0 0 1.2px rgba(255,255,255,.3),0 14px 26px -10px rgba(10,0,40,.6)}
+.vk-f{width:44px;height:44px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:linear-gradient(rgba(255,255,255,.4),rgba(255,255,255,.1));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.8),inset 0 0 0 1.2px rgba(255,255,255,.35),0 4px 0 rgba(20,3,70,.55)}
 .vk-f svg{width:21px;height:21px}.vk-f:active{transform:translateY(3px)}
-.vk-nom{display:grid;align-content:center;justify-items:center;gap:5px;min-height:92px;text-align:center}
-.vk-nom h4{margin:0;font:400 1.62rem/1 var(--ti);letter-spacing:.01em;text-wrap:balance;text-shadow:0 2px 0 rgba(20,3,70,.75)}.vk-nom h4.lg{font-size:1.2rem}
-.vk-nom p{margin:0;font-size:.86rem;line-height:1.25;text-wrap:balance}
-.vk-ja{display:block;width:min(230px,100%);height:9px;border-radius:9px;background:rgba(20,3,70,.55);overflow:hidden}.vk-ja i{display:block;height:100%;border-radius:9px;background:linear-gradient(rgba(255,255,255,.65),rgba(255,255,255,0) 60%),var(--k)}
-.vk-a{grid-column:1/-1;display:grid;gap:9px;justify-items:center}
-.vk-go{width:100%;max-width:430px;min-height:58px;padding:8px 18px 10px;border:0;border-radius:18px;font:400 1.36rem/1.05 var(--ti)!important;letter-spacing:.01em;color:#3B1D00!important;background:linear-gradient(#FFF1A8,#F4CB45 55%,#E3A92B);box-shadow:inset 0 2px 0 #fff,inset 0 -3px 6px rgba(140,80,0,.35),0 6px 0 #93600F,0 12px 18px rgba(10,0,40,.45)}
-.vk-go:active{transform:translateY(5px);box-shadow:inset 0 2px 0 #fff,0 1px 0 #93600F}
+.vk-nom{position:relative;display:grid;grid-template-rows:36px auto;align-content:center;justify-items:center;gap:4px;text-align:center}
+.vk-nom h4{align-self:center;margin:0;font:400 1.42rem/1 var(--ti);letter-spacing:.01em;text-wrap:balance;text-shadow:0 2px 0 rgba(20,3,70,.75)}.vk-nom h4.lg{font-size:1.06rem}
+.vk-nom p{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px 8px;margin:0;font-size:.84rem;line-height:1.2}
+/* Catégorie du jeu : étiquette de flacon, à sa couleur et à sa forme galénique */
+.vk-fa{display:inline-flex;align-items:center;gap:4px;padding:3px 10px 4px 4px;border-radius:14px;color:#26076D;font:400 .95rem/1 var(--ti);background:linear-gradient(rgba(255,255,255,.72),rgba(255,255,255,.1) 70%),var(--k);box-shadow:inset 0 0 0 1.2px rgba(255,255,255,.6),0 2px 0 rgba(20,3,70,.5)}.vk-fa svg{flex:none;width:22px;height:22px;border-radius:50%;background:#FFFBF2}
+
+.vk-a{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:stretch;justify-content:center;gap:8px}
+.vk-go{flex:1 1 150px;min-height:46px;padding:6px 14px 8px;border:0;border-radius:15px;font:400 1.2rem/1.05 var(--ti)!important;letter-spacing:.01em;color:#3B1D00!important;background:linear-gradient(#FFF1A8,#F4CB45 55%,#E3A92B);box-shadow:inset 0 2px 0 #fff,inset 0 -3px 6px rgba(140,80,0,.35),0 4px 0 #93600F,0 9px 14px rgba(10,0,40,.4)}
+.vk-go:active{transform:translateY(3px);box-shadow:inset 0 2px 0 #fff,0 1px 0 #93600F}
+.vk-go[aria-expanded]{color:var(--pap)!important;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
 .vk-go[disabled]{opacity:.75;cursor:wait}
-.vk-go.bat{animation:vk-ba .5s 2}@keyframes vk-ba{50%{transform:scale(1.05)}}
-.vk-fait{display:flex;align-items:center;gap:10px;margin:0;font:400 1.3rem/1.05 var(--ti)}.vk-fait .vk-sc{width:46px}
+.vk-go.bat,.vk-qui.bat,.vk-fait.bat{animation:vk-ba .5s 2}@keyframes vk-ba{50%{transform:scale(1.05)}}
+.vk-fait{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8px;margin:0;font:400 1.12rem/1.02 var(--ti);text-align:left}.vk-fait .vk-sc{flex:none;width:36px}
 .vk-se{min-height:44px;padding:6px 16px;border:0;border-radius:14px;font-weight:800!important;font-size:.95rem!important;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
-.vk-ra{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-.vk-ef{margin:0;min-height:1.3em;text-align:center;font-size:.88rem;line-height:1.35;text-wrap:balance}
-.vk-qui{display:grid;gap:5px;width:100%;max-width:430px;font-size:.9rem;text-align:left}.vk-qui select,.vk-ou input{width:100%;min-height:48px;padding:6px 12px;border:0;border-radius:14px;color:var(--nuit)!important;background:var(--pap);font-size:1rem!important}
+.vk-a .vk-se{padding:4px 13px}.vk-li{display:inline-flex;align-items:center;gap:5px}.vk-li svg{width:13px;height:13px}
+.vk-ef{flex-basis:100%;margin:0;text-align:center;font-size:.86rem;line-height:1.3;text-wrap:balance}.vk-ef:empty{display:none}
+@media(max-width:639px){.vk-de{display:none}.vk-fait{font-size:1rem}.vk-fait .vk-sc{width:32px}.vk-a .vk-se{padding:4px 10px;font-size:.88rem!important}}
+/* Choix ouvert en touchant la pochette : deux étiquettes posées devant le flacon */
+.vk-ch{position:absolute;z-index:4;left:0;right:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 12px 2px;background:linear-gradient(rgba(27,5,80,0) 30%,rgba(27,5,80,.66) 78%,rgba(27,5,80,0));animation:vk-fo .18s both}
+.vk-ch>div{display:flex;justify-content:center;gap:10px;width:100%;max-width:440px}
+.vk-op{position:relative;flex:1 1 0;max-width:210px;min-width:0;display:grid;justify-items:center;align-content:start;gap:3px;padding:30px 8px 11px;border:0;border-radius:18px;color:#26076D!important;background:linear-gradient(rgba(255,255,255,.8),rgba(255,255,255,.12) 60%),var(--k);box-shadow:inset 0 2px 0 #fff,inset 0 0 0 1.5px rgba(255,255,255,.55),0 5px 0 rgba(20,3,70,.7),0 14px 22px rgba(10,0,40,.5);animation:vk-op .34s cubic-bezier(.3,1.5,.5,1) both}.vk-op+.vk-op{animation-delay:.06s}
+.vk-op:active{transform:translateY(4px)}.vk-op .vk-sc{position:absolute;top:-28px;width:50px}.vk-op b{font:400 1.2rem/1 var(--ti);text-wrap:balance}.vk-op small{font-size:.8rem;line-height:1.18;font-weight:700;text-wrap:balance}
+.vk-op.ca{background:linear-gradient(#FFFBF2 46%,color-mix(in srgb,var(--k) 45%,#FFFBF2) 46.5%,var(--k))}
+.vk-op.re{flex:0 1 110px;align-content:center;padding:12px 8px;color:var(--pap)!important;background:rgba(58,21,150,.92)}
+@keyframes vk-op{from{opacity:0;transform:translateY(34px) scale(.7)}}
+.vk-zi{position:absolute;z-index:3;left:10px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:linear-gradient(rgba(255,255,255,.34),rgba(255,255,255,.08)),rgba(58,21,150,.75);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.7),inset 0 0 0 1.2px rgba(255,255,255,.35),0 3px 0 rgba(20,3,70,.6)}.vk-zi svg{width:22px;height:22px}
+.vk-qui{display:grid;gap:4px;flex:1 1 100%;max-width:430px;font-size:.9rem;text-align:left}.vk-qui select,.vk-ou input{width:100%;min-height:48px;padding:6px 12px;border:0;border-radius:14px;color:var(--nuit)!important;background:var(--pap);font-size:1rem!important}
 /* Portoir : un flacon par famille, à la fois filtre de l'anneau et bulletin */
 .vk-pt{position:relative;z-index:2;max-width:760px;margin:20px auto 0;padding:0 8px}
 .vk-pt h5{margin:0 0 8px;text-align:center;font:400 1.2rem/1.1 var(--ti)}
@@ -257,28 +270,28 @@ html.vk-bloque{overflow:hidden}
     el = document.createElement("section"); el.className = "vk plie"; el.id = "vkBloc"; el.setAttribute("aria-labelledby", "vkT");
     el.innerHTML = DEFS + enseigne()
       + '<div class="vk-scene" role="group" aria-roledescription="carrousel" aria-label="Jeux du catalogue : flèches gauche et droite pour tourner" tabindex="0"><i class="vk-halo"></i><div class="vk-m"></div><p class="vk-vide" hidden>Aucun jeu de ce nom ici.</p></div>'
-      + '<div class="vk-i"><button class="vk-f" type="button" data-p="-1" aria-label="Jeu précédent">' + fl("M15 5l-7 7 7 7") + '</button><div class="vk-nom" aria-live="polite"></div><button class="vk-f" type="button" data-p="1" aria-label="Jeu suivant">' + fl("M9 5l7 7-7 7") + '</button><div class="vk-a"></div></div>'
-      + '<div class="vk-pt"><h5></h5><div class="vk-pr"></div></div>'
+       + (MUSIQUE ? '<button class="vk-zi" type="button" data-a="musique"></button>' : "") + '<div class="vk-i"><button class="vk-f" type="button" data-p="-1" aria-label="Jeu précédent">' + fl("M15 5l-7 7 7 7") + '</button><div class="vk-nom" aria-live="polite"></div><button class="vk-f" type="button" data-p="1" aria-label="Jeu suivant">' + fl("M9 5l7 7-7 7") + '</button><div class="vk-a"></div></div>'
+      + '<div class="vk-pt"><h5 aria-live="polite"></h5><div class="vk-pr"></div></div>'
       + '<div class="vk-ou"><label class="sr" for="vkQ">Chercher un jeu</label><input id="vkQ" type="search" placeholder="Chercher un jeu" autocomplete="off"><button class="vk-se" type="button" data-a="hasard">Au hasard</button></div>'
       + '<button class="vk-pl" type="button" aria-controls="vtForm"></button>';
     if (fen) fen.appendChild(el); else corps.insertAdjacentElement("beforebegin", el);
     const ap = document.createElement("button"); ap.type = "button"; ap.className = "vk-ap"; ap.hidden = true; ap.innerHTML = sceau(true) + "<span><b>Il manque ton vote !</b>Quel jeu te fait le plus envie ? Un geste suffit.</span>";
     ap.addEventListener("click", () => montrer()); (q("#vtPal", sec) || corps).insertAdjacentElement("beforebegin", ap); el.ap = ap;
     const pal = q("#vtPal", sec); if (pal && "ResizeObserver" in window) { let hp = pal.offsetHeight; el.or = new ResizeObserver(() => { const n = pal.offsetHeight, d = n - hp, t = el.getBoundingClientRect().top; hp = n; if (d && el.vu && Math.abs(t - el.vu.t - d) < 3 && t - d < innerHeight * .7) scrollBy({ top: d, behavior: "instant" }); }); el.or.observe(pal); }
-    aOuvrir = !calme(); brancher(); mesurer(); filtrer(); rendre(); plier(true);
+    aOuvrir = !calme(); brancher(); haut(); mesurer(); filtrer(); rendre(); plier(true);
     // vote.js affiche ou masque son bulletin selon le code et la clôture : le repli suit. Un vote déposé par le bulletin relit l'anneau.
     el.ob = new MutationObserver(() => plier(el.classList.contains("plie"))); ["#vtForm", "#vtGate"].forEach(s => { const e = q(s); if (e) el.ob.observe(e, { attributes: true, attributeFilter: ["hidden"] }); });
     const m = q("#vtMsg"); if (m) { el.om = new MutationObserver(() => { if (m.classList.contains("ok")) relire(); }); el.om.observe(m, { childList: true, attributes: true, attributeFilter: ["class"] }); }
   }
   function demonter() {
     if (!el) return; cancelAnimationFrame(img); img = 0; clearInterval(el.seq); clearTimeout(suite); clearTimeout(guet); [el.ob, el.om, el.oi, el.or].forEach(o => o && o.disconnect()); el.ap.remove(); el.remove(); el = null;
-    sec.classList.remove("vk-plie"); const b = q(".vt-body", sec); if (b) b.classList.remove("vk-seul");
+    sec.classList.remove("vk-plie"); const b = q(".vt-body", sec); if (b) b.classList.remove("vk-seul"); jouer();
   }
   // Ce qui change au-dessus du bloc (rappel retiré, palmarès relu) ne doit pas le faire bouger sous les yeux du votant.
   function stable(f) { if (fen) return f(); const t = el.getBoundingClientRect().top; f(); if (!el || t > innerHeight) return; const d = el.getBoundingClientRect().top - t; if (Math.abs(d) > 1 && scrollY > 0) scrollBy({ top: d, behavior: "instant" }); }
   const montrer = () => el.scrollIntoView({ behavior: calme() ? "auto" : "smooth", block: "start" });
   let fen = null, une = null; const absent = () => !fen && sec.hidden; // le bloc vit dans la page Palmarès, ou dans la fenêtre
-  function ouvrir() { if (!sec || absent()) return; monter(); if (el) { mesurer(); preparer(); relire(); } }
+  function ouvrir() { if (!sec || absent()) return; monter(); if (el) { mesurer(); preparer(); relire(); jouer(); } }
 
   /* ---------- Moteur : x, position en jeux ; but, jeu visé (aimant) ; ressorts pour l'arrivée de face et le liquide ----------
      Fluidité (demande du pharmacien, 22 décembre) : les flacons sont posés une fois à leur angle sur un axe, et seul l'axe tourne ;
@@ -296,7 +309,7 @@ html.vk-bloque{overflow:hidden}
     const c = calme(); if (Math.abs(l - (el.larg || 0)) < 2 && el.calme === c) return; el.larg = l; el.calme = c; el.classList.toggle("vk-calme", c);
     W = Math.round(borne(l * .43, 138, 226)); H = W * 1.36; R = W * PETIT * 1.12 / 2 / Math.tan(Math.PI / NB); A = W * .4;
     const P = 1100, haut = c ? H / 2 + 14 : (H / 2 + (2 * R + A) * sin(PENTE) - W * .06) * P / (P + 2 * R + A) + (l > 640 ? 26 : 20);
-    el.my = haut; s.style.height = Math.round(haut + H / 2 + W * (c ? .1 : l > 640 ? .2 : .17)) + "px"; s.style.perspective = P + "px"; s.style.perspectiveOrigin = "50% " + Math.round(haut) + "px"; m.style.top = haut + "px"; m.style.setProperty("--w", W + "px"); m.style.setProperty("--nb", NB);
+    el.my = haut; s.style.height = Math.round(haut + H / 2 + W * (c ? .1 : l > 640 ? .2 : .17)) + "px"; s.style.perspective = P + "px"; { const z = q(".vk-zi", el); if (z) z.style.top = s.offsetTop + 2 + "px"; } s.style.perspectiveOrigin = "50% " + Math.round(haut) + "px"; m.style.top = haut + "px"; m.style.setProperty("--w", W + "px"); m.style.setProperty("--nb", NB);
     const ha = q(".vk-halo", el), t = W * 2.9; ha.style.cssText = "width:" + t + "px;height:" + t + "px;margin-left:" + -t / 2 + "px;top:" + (haut - t / 2) + "px;color:" + (ha.style.color || "#8E6BFF");
     const D2 = 2 * R + W * .1, D3 = 2 * R + W * .5, rond = (cl, d) => '<i class="' + cl + '" style="width:' + d + "px;height:" + d + "px;left:" + -d / 2 + "px;top:" + -d / 2 + 'px"></i>';
     m.innerHTML = rond("vk-co", 240).replace("></i>", ">" + COMETE + "</i>") + '<i class="vk-tb" style="width:200px;height:200px;left:-100px;top:-100px">' + SPIRALE + "</i>" + '<div class="vk-ax">' + rond("vk-ro", D2)
@@ -362,6 +375,7 @@ html.vk-bloque{overflow:hidden}
   // Vortex : l'anneau tourne d'un bloc à toute vitesse, vu d'en haut, monte en spirale, puis ralentit et s'aimante sur le jeu visé.
   // Tout se calcule sur l'horloge : une image perdue ne ralentit rien.
   function vortex(tours, duree, creux, secret) {
+    fermerChoix();
     if (el.calme) { tb = null; dessiner(); poser(); return; }
     x = but; v = elan = liq = vl = vd = 0; dock = 0; tb = { t: 0, d: duree, a0: -360 * tours, e0: creux, a: -360 * tours, e: creux, secret: Boolean(secret), pret: true };
     q(".vk-nom", el).classList.toggle("att", Boolean(secret)); dessiner(); if (visible) lancer(true);
@@ -407,7 +421,7 @@ html.vk-bloque{overflow:hidden}
     }
     if (tb && tb.attend) return;
     if (!img) { if (performance.now() - avant > 100) avant = performance.now() - 16; img = requestAnimationFrame(image); } };
-  function aller(n) { if (tb) { if (tb.attend) partir(); return hater(); } but = limite(n); if (el.calme) { x = but; v = 0; dessiner(); poser(); return; } lancer(true); }
+  function aller(n) { fermerChoix(); if (tb) { if (tb.attend) partir(); return hater(); } but = limite(n); if (el.calme) { x = but; v = 0; dessiner(); poser(); return; } lancer(true); }
   function viser(g, tours) {
     const j = L.indexOf(g); if (j < 0) return; const N = L.length, c0 = Math.round(x); let d = j - (boucle() ? mod(c0, N) : c0);
     if (boucle()) { if (d > N / 2) d -= N; if (d < -N / 2) d += N; }
@@ -415,6 +429,7 @@ html.vk-bloque{overflow:hidden}
     aller(c0 + d);
   }
   function filtrer(cible) {
+    fermerChoix();
     const m = cible || courant; L = ORDRE.filter(g => (!cat || g.c === cat) && (!rech || norm(g.n).includes(norm(rech))));
     q(".vk-vide", el).hidden = L.length > 0; const j = Math.max(0, L.indexOf(m)); x = but = j; v = 0; courant = undefined; cartes.forEach(c => { c.i = null; });
     portoir(); if (!L.length) { tb = null; dessiner(); return; }
@@ -458,15 +473,16 @@ html.vk-bloque{overflow:hidden}
       const t = document.elementFromPoint(e.clientX, e.clientY), c = t && cartes.find(k => k.e.contains(t));
       if (!c || c.i === null || p.bouge) return aller(Math.round(x));
       if (c.i !== Math.round(x)) return aller(c.i);
-      // Toucher le flacon de face, à l'arrêt : premier vote direct ; s'il fallait remplacer un choix, c'est le bouton qui le demande.
-      const b = q(".vk-go", el); if (!b || b.disabled || performance.now() - arret < 200 && !el.calme) return;
-      if (D.mode === "ok" && !D.bul.g && b.dataset.a) b.click(); else { b.classList.remove("bat"); void b.offsetWidth; b.classList.add("bat"); }
+      // Toucher la pochette de face, à l'arrêt : le choix s'ouvre ; sans code ou sans nom, l'encadré montre ce qui manque.
+      if (performance.now() - arret < 200 && !el.calme) return; if (D.mode === "ok") return choisir(true);
+      const b = q(".vk-go,.vk-qui", el); if (b) { b.classList.remove("bat"); void b.offsetWidth; b.classList.add("bat"); }
     };
     s.addEventListener("pointerup", lacher); s.addEventListener("pointercancel", lacher);
     s.addEventListener("pointerleave", () => { if (survol) { survol = 0; px = py = 0; lancer(); } });
     let roue = 0, repos = 0; s.addEventListener("wheel", e => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); clearTimeout(repos); repos = setTimeout(() => { roue = 0; }, 160); roue += e.deltaX; if (Math.abs(roue) > 40) { aller(Math.round(but) + Math.sign(roue)); roue = 0; } }, { passive: false });
     s.addEventListener("keydown", e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); aller(Math.round(but) + d); } });
     el.addEventListener("click", e => {
+      if (veut && !e.target.closest(".vk-zi")) jouer();
       const f = e.target.closest(".vk-f"), p = e.target.closest(".vk-p"), a = e.target.closest("[data-a]"); clearTimeout(suite);
       if (f) aller(Math.round(but) + Number(f.dataset.p));
       else if (p) famille(p.dataset.k === cat ? "" : p.dataset.k, true);
@@ -482,26 +498,50 @@ html.vk-bloque{overflow:hidden}
   function famille(k, main) { cat = k; if (rech) { rech = q("#vkQ", el).value = ""; } filtrer(main && k && BY.get(D.bul.c[k])); }
 
   /* ---------- Fiche, actions, portoir ---------- */
+  const gui = n => "«\u00a0" + n + "\u00a0»";
+  const vierge = () => !Object.keys(D.bul.c).length;
+  // Toucher la pochette de face, ou « Choisir ce jeu » (demande du pharmacien, 22 décembre) : bulletin vierge, le jeu devient aussitôt
+  // le meilleur jeu ; sinon, deux étiquettes au choix, meilleur jeu ou meilleur de sa catégorie, avec ce que chacune remplace.
+  // Le meilleur jeu est toujours aussi le meilleur de sa catégorie : dans la sienne, seule la première étiquette est proposée.
+  function choisir(pochette) {
+    if (tb && tb.secret) return hater(); const g = courant, B = D.bul; if (!g || occupe || D.mode !== "ok") return;
+    if (vierge()) return agir("voter");
+    if (q(".vk-ch", el)) return fermerChoix(true); if (B.g === g.n) { const f = q(".vk-fait", el); if (f) { f.classList.remove("bat"); void f.offsetWidth; f.classList.add("bat"); } return; }
+    const fam = CATS[g.c].n, med = B.c[g.c], ici = B.g && BY.get(B.g).c === g.c, c = document.createElement("div"), s = q(".vk-scene", el);
+    const op = (a, or, t, d) => '<button type="button" class="vk-op' + (or ? "" : " ca") + '" data-a="' + a + '" style="--k:' + (or ? "#F4CB45" : TEINTE[g.c]) + '">' + sceau(or, g.c) + "<b>" + h(t) + "</b><small>" + h(d) + "</small></button>";
+    const ote = [B.g && B.g !== g.n ? B.g : "", med && med !== g.n && med !== B.g ? med : ""].filter(Boolean).map(gui);
+    c.className = "vk-ch"; c.setAttribute("role", "group"); c.setAttribute("aria-label", "Ton choix pour " + g.n); c.style.top = s.offsetTop + "px"; c.style.height = s.offsetHeight + "px";
+    c.innerHTML = "<div>" + op("voter", true, "Meilleur jeu", ote.length ? "Remplace " + ote.join(" et ") : "Toutes catégories")
+      + (med !== g.n && !ici ? op("medaille", false, "Meilleur " + fam, med ? "Remplace " + gui(med) : "Place encore libre") : "")
+      + (med === g.n ? '<button type="button" class="vk-op re" data-a="retirer"><b>Retirer</b></button>' : "") + "</div>";
+    const ne = pochette ? performance.now() : -1e4; c.addEventListener("click", e => { if (performance.now() - ne < 350) { e.stopPropagation(); e.preventDefault(); } }, true); // le clic qui suit le toucher d'ouverture tombe sur le voile : il ne doit ni fermer ni voter
+    c.addEventListener("click", e => { if (e.target === c || e.target === c.firstChild) fermerChoix(); });
+    c.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); fermerChoix(true); } });
+    const b = q('.vk-a [data-a="choisir"]', el); if (b) { b.dataset.t = b.textContent; b.textContent = b.classList.contains("vk-go") ? "Pas maintenant" : "Fermer"; b.setAttribute("aria-expanded", "true"); }
+    q(".vk-i", el).insertAdjacentElement("beforebegin", c); q(".vk-op", c).focus({ preventScroll: true }); vib("tic");
+  }
+  function fermerChoix(rendre) { const c = el && q(".vk-ch", el); if (!c) return; c.remove(); const b = q('.vk-a [data-a="choisir"]', el); if (b && b.dataset.t) { b.textContent = b.dataset.t; b.removeAttribute("aria-expanded"); } if (rendre) (b || q(".vk-scene", el)).focus({ preventScroll: true }); }
   function fiche() {
     const n = q(".vk-nom", el), a = q(".vk-a", el), g = courant; if (!g) { n.innerHTML = a.innerHTML = ""; return; }
-    const j = g.j[0] === g.j[1] ? g.j[0] : g.j[0] + " à " + g.j[1], s = montre() ? part(g) : null, fam = CATS[g.c].n, hy = s ? D.votes.filter(b => b.g === g.n).length : 0;
-    n.innerHTML = "<h4" + (g.n.length > 30 ? ' class="lg"' : "") + ">" + h(g.n).replace(/ ([:!?])/g, "\u00a0$1") + "</h4>" + (s ? '<span class="vk-ja" style="--k:' + TEINTE[g.c] + '"><i style="width:' + (s.p * 100).toFixed(0) + '%"></i></span><p>' + (s.n ? s.n + " médaille" + (s.n > 1 ? "s" : "") + " sur " + s.t + " en " + h(fam) : "Première médaille " + h(fam) + " à décerner") + (hy ? ", " + hy + (hy > 1 ? " plus grandes Hype" : " plus grande Hype") : "") + "</p>" : "<p>" + j + " joueur" + (g.j[1] > 1 ? "s" : "") + (/\d/.test(g.d) ? ", " + h(g.d.replace(/ *\(.*?\)/, "")) : "") + ", dès " + h(g.a.replace("+", " ans")) + "</p>");
-    const B = D.bul, or = B.g === g.n, med = B.c[g.c], bouton = (k, t) => '<button class="vk-go" type="button" data-a="' + k + '"' + (occupe ? " disabled" : "") + ">" + (occupe ? "Scellage en cours…" : t) + "</button>", sec2 = (k, t) => '<button class="vk-se" type="button" data-a="' + k + '"' + (occupe ? " disabled" : "") + ">" + h(t) + "</button>";
-    let m, e;
-    if (D.mode === "attente" || D.mode === "muet") { m = ""; e = D.mode === "muet" ? "Le vote ne répond pas pour l'instant." : "Lecture de ton bulletin…"; }
-    else if (D.mode === "code") { m = bouton("code", "Entrer le code pour voter"); e = "Le vote est réservé à l'équipe."; }
-    else if (D.mode === "nom") { m = '<label class="vk-qui">Qui vote ?<select id="vkNom"><option value="">Choisir dans la liste</option>' + D.noms.map(x => "<option>" + h(x) + "</option>").join("") + "</select></label>"; e = D.noms.length ? "" : "Passe par le bulletin détaillé, juste en dessous."; if (!D.noms.length) m = ""; }
-    else if (or) { m = '<p class="vk-fait">' + sceau(true) + 'Voilà mon choix</p><div class="vk-ra">' + sec2("retirer", "Retirer") + "</div>"; e = "Médaille " + fam + " et plus grande Hype."; }
-    else if (med === g.n) { m = B.g ? '<p class="vk-fait">' + sceau(false, g.c) + "Ma médaille " + h(fam) + '</p><div class="vk-ra">' + sec2("voter", "En faire mon préféré") + sec2("retirer", "Retirer") + "</div>" : bouton("voter", "En faire mon préféré") + sec2("retirer", "Retirer"); e = B.g ? "Ton préféré reste « " + B.g + " »." : "Il ne manque que ta plus grande Hype."; }
-    else if (!B.g) { m = bouton("voter", "Je vote pour ce jeu"); e = "Compte pour " + fam + " et pour le meilleur jeu." + (med ? " Remplace « " + med + " »." : ""); }
-    else if (BY.get(B.g).c === g.c) { m = bouton("voter", "Je préfère celui-ci"); e = "Remplace « " + B.g + " », ton choix actuel."; }
-    else { m = bouton("medaille", "Ma médaille " + h(fam)) + sec2("voter", "En fait, c'est mon préféré"); e = med ? "Remplace « " + med + " » en " + fam + "." : "Ton préféré reste « " + B.g + " »."; }
+    const j = g.j[0] === g.j[1] ? g.j[0] : g.j[0] + " à " + g.j[1], s = montre() ? part(g) : null, fam = CATS[g.c].n;
+    n.innerHTML = "<h4" + (g.n.length > 20 ? ' class="lg"' : "") + ">" + h(g.n).replace(/ ([:!?])/g, "\u00a0$1") + '</h4><p><span class="vk-fa" style="--k:' + TEINTE[g.c] + '"><svg viewBox="0 0 32 32" fill="none" stroke="#26076D" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">' + forme(g.c) + "</svg>" + h(fam) + '</span><span class="vk-de">' + (s ? (s.n ? s.n + " médaille" + (s.n > 1 ? "s" : "") + " sur " + s.t : "Aucune médaille") : j + " joueur" + (g.j[1] > 1 ? "s" : "") + (/\d/.test(g.d) ? ", " + h(g.d.replace(/ *\(.*?\)/, "")) : "")) + "</span></p>";
+    const B = D.bul, off = occupe ? " disabled" : "", bouton = (k, t) => '<button class="vk-go" type="button" data-a="' + k + '"' + off + ">" + (occupe ? "Scellage en cours…" : t) + "</button>", sec2 = (k, t) => '<button class="vk-se" type="button" data-a="' + k + '"' + off + ">" + h(t) + "</button>";
+    let m = "", e = "";
+    if (D.mode === "attente" || D.mode === "muet") e = D.mode === "muet" ? "Le vote ne répond pas pour l'instant." : "Lecture de ton bulletin…";
+    else if (D.mode === "code") m = bouton("code", "Entrer le code pour voter");
+    else if (D.mode === "nom") { if (D.noms.length) m = '<label class="vk-qui">Qui vote ?<select id="vkNom"><option value="">Choisir dans la liste</option>' + D.noms.map(x => "<option>" + h(x) + "</option>").join("") + "</select></label>"; else e = "Passe par le bulletin détaillé, juste en dessous."; }
+    else if (B.g === g.n) m = '<p class="vk-fait">' + sceau(true) + "Mon meilleur jeu</p>" + sec2("retirer", "Retirer");
+    else if (B.c[g.c] === g.n) m = '<p class="vk-fait">' + sceau(false, g.c) + "<span>Meilleur<br>" + h(fam) + "</span></p>" + sec2("choisir", "Changer");
+    else if (vierge()) m = bouton("voter", "Mon meilleur jeu !");
+    else m = bouton("choisir", "Choisir ce jeu");
+    if (typeof goTo === "function") m += '<button class="vk-se vk-li" type="button" data-a="fiche" aria-label="Voir la fiche de ' + h(g.n) + ' dans le catalogue">Fiche' + fl("M9 5l7 7-7 7") + "</button>";
     a.innerHTML = m + '<p class="vk-ef" role="status">' + h(D.msg || e) + "</p>";
     const sn = q("#vkNom", a); if (sn) sn.value = nom;
   }
+  function titre() { const n = KS.filter(k => D.bul.c[k]).length; q(".vk-pt h5", el).textContent = D.suite || (n === 4 ? "Portoir complet, lot libéré !" : n ? "Ton portoir : " + n + " famille" + (n > 1 ? "s" : "") + " sur 4" : "Quatre familles, un portoir"); }
   function portoir(pose) {
-    const w = matchMedia("(min-width:640px)").matches ? 92 : 62, n = KS.filter(k => D.bul.c[k]).length;
-    q(".vk-pt h5", el).textContent = n === 4 ? "Portoir complet, lot libéré !" : n ? "Ton portoir : " + n + " famille" + (n > 1 ? "s" : "") + " sur 4" : "Quatre familles, un portoir";
+    const w = matchMedia("(min-width:640px)").matches ? 92 : 62;
+    titre();
     q(".vk-pr", el).innerHTML = KS.map(k => {
       const g = BY.get(D.bul.c[k]), or = g && D.bul.g === g.n;
       return '<button type="button" class="vk-p' + (g ? " a" : "") + (or ? " hy" : "") + (pose === k ? " po" : "") + '" data-k="' + k + '" aria-pressed="' + (cat === k) + '" style="--k:' + TEINTE[k] + ";--niv:" + (g ? 46 : 18) + '%"><span class="vk-pf"><span class="vk-v">' + fiole + "</span>" + (g ? '<span class="vk-pb">' + boite(g, w, w * 1.36 * .62) + "</span>" + sceau(or, k) : '<svg class="vk-pi" viewBox="0 0 32 32" fill="none" stroke="#26076D" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">' + forme(k) + "</svg>")
@@ -511,6 +551,10 @@ html.vk-bloque{overflow:hidden}
   function rendre(pose) { if (!el) return; cartes.forEach(c => habiller(c)); fiche(); portoir(pose); stable(() => { el.ap.hidden = !(D.mode === "ok" && !D.bul.g) && D.mode !== "nom"; }); }
 
   async function agir(a) {
+    if (a === "choisir") return choisir();
+    if (a === "musique") return basculer();
+    if (a === "fiche") { if (tb && tb.secret) return hater(); const g = courant; if (!g) return; if (fen) fermer(); return goTo(g.id); }
+    fermerChoix();
     if (a === "hasard") { if (L.length < 2) return; let g; do g = L[Math.floor(Math.random() * L.length)]; while (g === courant); return viser(g, 4); }
     if (a === "code") { if (fen) { fermer(); location.hash = "#vote"; return; } const i = q("#vtCode"); q("#vtGate").scrollIntoView({ behavior: calme() ? "auto" : "smooth", block: "center" }); if (i) i.focus({ preventScroll: true }); return; }
     if (tb && tb.secret) return hater(); // nom encore caché : pas de vote à l'aveugle, l'appui écourte le tour
@@ -551,8 +595,29 @@ html.vk-bloque{overflow:hidden}
     }, 950);
     actualiser(2300);
     const reste = KS.filter(y => !D.bul.c[y]), y = reste.find(z => KS.indexOf(z) > KS.indexOf(k)) || reste[0]; clearTimeout(suite);
-    if (y && D.bul.g) suite = setTimeout(() => { if (!el || prise || occupe) return; D.msg = "Scellé ! Et ta médaille " + CATS[y].n + " ? C'est facultatif."; famille(y); setTimeout(() => { D.msg = ""; }, 3500); }, 3300);
+    if (y && D.bul.g) suite = setTimeout(() => { if (!el || prise || occupe) return; D.suite = "Scellé ! Et ton meilleur " + CATS[y].n + " ?"; famille(y); setTimeout(() => { D.suite = ""; if (el) titre(); }, 4500); }, 3300);
   }
+
+  /* ---------- Musique de la centrifugeuse (demande du pharmacien, 22 décembre) ----------
+     MUSIQUE vide : ni bouton, ni lecture. Fichier chargé au premier besoin ; choix gardé sur l'appareil ; elle ne joue que le bloc à
+     l'écran et se tait onglet masqué, pendant un chrono, un jeu d'adresse, un air du blind test, une cérémonie ou la musique de Noël. */
+  const MUSIQUE = "", D_OFFICE = false, CLE_SON = "pm-vote-son", VOLUME = .45;
+  let piste = null, veut = D_OFFICE, garde = 0; try { const s = localStorage.getItem(CLE_SON); if (s) veut = s === "1"; } catch (e) {}
+  const HP = on => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/>' + (on ? '<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.3a8 8 0 0 1 0 11.4"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5"/>') + "</svg>";
+  function taire() {
+    const H = document.documentElement.classList; if (!el || !el.isConnected || absent() || document.hidden || ["eg-plein", "bt-plein-on", "pl-cer-on", "pf-on"].some(c => H.contains(c)) || window.PharmacoJeuxSon || window.PharmacoBlindSon || window.PharmacoNoelSon || document.querySelector("#egTime,.eg-ill.jeu")) return true;
+    const b = el.getBoundingClientRect(); return b.bottom < 40 || b.top > innerHeight - 40;
+  }
+  function jouer() {
+    if (!MUSIQUE) return; const oui = veut && !taire();
+    if (oui && !piste) { piste = new Audio(MUSIQUE); piste.loop = true; piste.volume = VOLUME; }
+    if (piste && oui && piste.paused) { const p = piste.play(); if (p && p.catch) p.catch(() => {}); } // refusée avant tout geste : le toucher suivant la relance
+    if (piste && !oui && !piste.paused) piste.pause();
+    const on = Boolean(piste && !piste.paused); if (on !== Boolean(window.PharmacoVoteSon)) { window.PharmacoVoteSon = on; window.dispatchEvent(new Event("pm-vote-son")); }
+    if (veut && el && !garde) garde = setInterval(jouer, 500); if (!veut || !el) { clearInterval(garde); garde = 0; }
+  }
+  function basculer() { veut = !veut; try { localStorage.setItem(CLE_SON, veut ? "1" : "0"); } catch (e) {} haut(); jouer(); }
+  function haut() { const b = q(".vk-zi", el); if (!b) return; b.innerHTML = HP(veut); b.setAttribute("aria-pressed", String(veut)); b.setAttribute("aria-label", veut ? "Couper la musique" : "Jouer la musique"); }
 
   /* ---------- Fenêtre depuis l'accueil (décision du pharmacien, 22 décembre : la fenêtre et le palmarès) ---------- */
   const accueil = () => !location.hash || location.hash === "#"; // l'en-tête est commun à toutes les pages : l'affiche ne se montre qu'à l'accueil
@@ -563,7 +628,7 @@ html.vk-bloque{overflow:hidden}
   }
   const touche = e => { if (e.key === "Escape") fermer(); };
   function fermer() {
-    if (!fen) return; const f = fen; clearTimeout(suite); fen = null; if (el) { q(".vt-body", sec).insertAdjacentElement("beforebegin", el); el.larg = 0; }
+    if (!fen) return; const f = fen; clearTimeout(suite); fermerChoix(); fen = null; if (el) { q(".vt-body", sec).insertAdjacentElement("beforebegin", el); el.larg = 0; }
     f.remove(); document.documentElement.classList.remove("vk-bloque"); document.removeEventListener("keydown", touche); if (f.de && f.de.focus) f.de.focus({ preventScroll: true }); affiche();
   }
   // Affiche de l'accueil : invite tant que la plus grande Hype manque, puis rappelle le choix scellé.
