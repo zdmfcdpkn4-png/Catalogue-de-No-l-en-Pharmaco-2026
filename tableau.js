@@ -494,6 +494,44 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     });
   }
 
+  /* ---------- Vote de la Hype : usage de la centrifugeuse et voie des votes (demande du pharmacien, 22 décembre) ---------- */
+  // Par joueur et par jour (cinquième case du journal), relevé par stats.js : affiche de l'accueil vue, fenêtre ouverte,
+  // flacons manipulés, bulletin détaillé déplié ; et la voie de chaque vote enregistré.
+  const VC_USAGE = [["affiche", "Affiche de l'accueil vue", "#C9A24B"], ["fenetre", "Fenêtre ouverte depuis l'accueil", "#5B3CC4"], ["tourne", "Centrifugeuse manipulée", "#0E9F87"], ["detail", "Bulletin détaillé déplié", "#2F7FD0"]];
+  const VC_VOIES = [["v-fen", "Centrifugeuse, fenêtre de l'accueil", "#5B3CC4"], ["v-cen", "Centrifugeuse, page Palmarès", "#0E9F87"], ["v-bul", "Bulletin détaillé", "#2F7FD0"], ["v-fic", "Fiche du catalogue", "#E8702A"]];
+  function centrifugeuse(F, P, PJ, i) {
+    const J = Object.fromEntries(PJ.map(x => [x.d, { d: x.d, usage: 0, votes: 0 }])), G = {};
+    let jj = 0, jv = 0;
+    const usagers = new Set(), votants = new Set(), parC = new Set();
+    F.forEach(f => {
+      for (const [d, x] of Object.entries(f.cx || {})) {
+        const vc = (x && x[4]) || [];
+        if (!dans(d, P) || !vc.length) continue;
+        jj++;
+        vc.forEach(g => { G[g] = (G[g] || 0) + 1; });
+        const us = vc.includes("fenetre") || vc.includes("tourne"), vo = VC_VOIES.some(v => vc.includes(v[0]));
+        if (us) usagers.add(f.k);
+        if (vo) { jv++; votants.add(f.k); }
+        if (vc.includes("v-fen") || vc.includes("v-cen")) parC.add(f.k);
+        if (J[d]) { if (us) J[d].usage++; if (vo) J[d].votes++; }
+      }
+    });
+    const g = k => G[k] || 0, tv = VC_VOIES.reduce((t, v) => t + g(v[0]), 0), vcen = g("v-fen") + g("v-cen");
+    const note = "Joueurs identifiés du groupe, sur la période, une fois par jour et par geste, relevé à partir du 22 décembre au soir (journal allumé) : les votes antérieurs et ceux d'un appareil sans joueur identifié n'y sont pas. Un vote compte quand le serveur l'a enregistré.";
+    if (!jj) return sec("🧪", "Vote : centrifugeuse", note, '<p class="tdb-vide">Aucun geste de vote relevé sur la période.</p>', i, "centrifugeuse");
+    const SER = [{ l: "Centrifugeuse utilisée", c: "#0E9F87", val: x => x.usage, aire: true }, { l: "Votes enregistrés", c: "#E8702A", val: x => x.votes, fin: true }];
+    const L = Object.values(J);
+    return sec("🧪", "Vote : centrifugeuse", note,
+      '<div class="tdb-reps">' + repere("Utilisateurs", usagers.size, pl(usagers.size, "joueur a ouvert ou manipulé", "joueurs ont ouvert ou manipulé") + " la centrifugeuse")
+      + repere("Votants relevés", votants.size, pl(jv, "joueur-jour avec un vote", "joueurs-jours avec un vote"))
+      + repere("Votes par la centrifugeuse", pc(vcen, tv) + " %", vcen + " sur " + pl(tv, "vote relevé", "votes relevés") + " (" + pl(parC.size, "joueur", "joueurs") + ")")
+      + repere("Affiche suivie", pc(g("fenetre"), g("affiche")) + " %", g("fenetre") + " " + (g("fenetre") > 1 ? "fenêtres ouvertes" : "fenêtre ouverte") + " pour " + pl(g("affiche"), "affiche vue", "affiches vues"))
+      + repere("Retraits", g("retrait"), "bulletin ou choix retiré, joueurs-jours") + "</div>"
+      + "<h4>Type de vote réalisé</h4>" + barresH(VC_VOIES.map(v => ({ l: v[1], v: g(v[0]), c: v[2], txt: g(v[0]) + " (" + pc(g(v[0]), tv) + " %)" })), Math.max(1, tv))
+      + "<h4>Utilisation</h4>" + barresH(VC_USAGE.map(v => ({ l: v[1], v: g(v[0]), c: v[2], txt: String(g(v[0])) })))
+      + (L.length > 1 ? legende(SER) + courbe(L, SER, x => court(x.d), x => "<b>" + jourSem(x.d) + " " + date(x.d) + "</b><br>" + pl(x.usage, "joueur sur la centrifugeuse", "joueurs sur la centrifugeuse") + "<br>" + pl(x.votes, "votant", "votants"), { clic: true }) : ""), i, "centrifugeuse");
+  }
+
   /* ---------- Banderole de rappel (rappel.js), relevée par stats.js dans le journal (demande du pharmacien, 7 décembre) ---------- */
   // Par joueur et par jour (quatrième case du journal) : vue à l'écran, déroulée, étiquette suivie. Joueurs-jours du groupe et
   // de la période ; une journée compte comme « banderole vue » dès qu'un de ces gestes y est relevé.
@@ -763,7 +801,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
 
   /* ---------- Mise en page ---------- */
   // Sections : repliables (choix gardé sur l'appareil), numérotées comme des lots, reprises dans le sommaire.
-  const COURT = { reperes: "Repères", freq: "Connexions", modules: "Modules", modapp: "Modules croisés", appareils: "Appareils", concours: "Concours", rythme: "Semaine", retour: "Retour", cohortes: "Cohortes", assiduite: "Assiduité", podium: "Podium", comparaison: "Comparaison", correlation: "Corrélations", chaleur: "Horaires", inscriptions: "Inscriptions", jeux: "Jeux", portes: "Portes", brigades: "Brigades", joueurs: "Joueurs", attente: "Non inscrits", rappel: "Banderole", pharmadoku: "Pharmadoku", blind: "Blind test" };
+  const COURT = { reperes: "Repères", freq: "Connexions", modules: "Modules", modapp: "Modules croisés", appareils: "Appareils", concours: "Concours", rythme: "Semaine", retour: "Retour", cohortes: "Cohortes", assiduite: "Assiduité", podium: "Podium", comparaison: "Comparaison", correlation: "Corrélations", chaleur: "Horaires", inscriptions: "Inscriptions", jeux: "Jeux", portes: "Portes", brigades: "Brigades", joueurs: "Joueurs", attente: "Non inscrits", rappel: "Banderole", centrifugeuse: "Vote", pharmadoku: "Pharmadoku", blind: "Blind test" };
   let SOMM = [], vue = null;
   // Icônes en relief (img/tdb/<identifiant>.svg, dessinées par la session Design) : décoratives, chargées à l'ouverture
   // du tableau seulement ; ICONES ne liste que les fichiers livrés. Sans fichier, ou s'il ne se charge pas, l'emoji reste.
@@ -890,6 +928,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
         + sec("📱", "Téléphone ou ordinateur", "Joueurs-jours par type d'appareil.", anneau([{ l: "Téléphone", v: app.t, c: "#5B3CC4" }, { l: "Ordinateur", v: app.o, c: "#E8702A" }], app.t + app.o, "joueurs-jours"), i++, "appareils")
         + "</div>";
       s += rappel(F, P, PJ, i++);
+      s += centrifugeuse(F, P, PJ, i++);
     } else s += sec("📈", "Connexions et modules", "", '<p class="tdb-off">Journal des connexions éteint. Pour l\'allumer, ajouter la variable STATS_JOURNAL=1 au projet Vercel, puis redéployer.</p>', i++, "freq");
 
     // Activité du concours et rythme de la semaine.
