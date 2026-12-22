@@ -143,14 +143,61 @@
     if (!a) return;
     noterRp(a.hasAttribute("data-rpv") ? "brigade" : a.getAttribute("href") === "#vote" ? "hype" : a.classList.contains("g") ? "goutte" : a.hasAttribute("data-rp") ? "porte" : "");
   }, true);
+  // Vote de la Hype (demande du pharmacien, 22 décembre) : usage de la centrifugeuse (vote-carrousel.js, lue dans la page
+  // sans y toucher : affiche de l'accueil .vk-une, fenêtre .vk-fen, bloc #vkBloc, « bulletin détaillé » .vk-pl) et voie
+  // de chaque vote enregistré : fenêtre de l'accueil, centrifugeuse du palmarès, bulletin détaillé (#vtForm), fiche du
+  // catalogue (.vt-fb, .vt-fp), retrait. Joueur identifié seulement ; une fois par jour et par geste. Retrait : bulletin retiré, ou un choix retiré à la centrifugeuse. Le vote est relevé
+  // à la réponse du serveur : la demande à /api/votes est observée au passage, jamais modifiée ni retenue.
+  const noterVc = geste => {
+    if (!geste || !moi().prenom) return;
+    const f = fiche();
+    if (!f.vc) f.vc = [];
+    if (!f.vc.includes(geste)) { f.vc.push(geste); plusTard(); }
+    garder();
+  };
+  let zone = "", zoneT = 0;
+  const viser = e => {
+    const t = e.target && e.target.closest ? e.target : null;
+    if (!t) return;
+    const z = t.closest(".vk-fen") ? "fen" : t.closest("#vkBloc") ? "cen" : t.closest(".vt-fb,.vt-fp") ? "fic" : t.closest("#vtForm") ? "bul" : "";
+    if (z) { zone = (z === "fen" || z === "cen") && t.closest('[data-a="retirer"]') ? "ret" : z; zoneT = Date.now(); } // « ret » : un choix retiré à la centrifugeuse (le bulletin repart sans lui)
+    if (t.closest(".vk-une")) noterVc("fenetre");
+    else if (z === "fen" || z === "cen") {
+      const b = t.closest(".vk-pl");
+      if (b) setTimeout(() => { if (b.getAttribute("aria-expanded") === "true") noterVc("detail"); }, 0);
+      else noterVc("tourne");
+    }
+  };
+  document.addEventListener("pointerdown", viser, true);
+  document.addEventListener("click", viser, true);
+  const regarderVc = () => { if (aLEcran(document.querySelector(".vk-une"))) noterVc("affiche"); };
+  try {
+    const natif = window.fetch;
+    if (typeof natif === "function") window.fetch = function (u, o) {
+      const p = natif.apply(this, arguments);
+      try {
+        if (typeof u === "string" && u.split("?")[0] === "/api/votes" && o && o.method === "POST" && typeof o.body === "string") {
+          const b = JSON.parse(o.body);
+          if (b && (b.retirer || b.jeu || b.cats)) {
+            const z = Date.now() - zoneT < 15000 ? zone : "";
+            const voie = b.retirer || z === "ret" ? "retrait" : "v-" + (document.querySelector(".vk-fen") ? "fen" : z || "bul");
+            p.then(r => { if (r && r.ok) noterVc(voie); }, () => {});
+          }
+        }
+      } catch (e) {}
+      return p;
+    };
+  } catch (e) {}
   [2500, 6000].forEach(t => setTimeout(regarderRp, t)); // le rouleau se pose après la lecture de /api/enigme
+  [3000, 7000].forEach(t => setTimeout(regarderVc, t));
+  window.addEventListener("hashchange", () => setTimeout(regarderVc, 1500));
   window.addEventListener("hashchange", () => setTimeout(regarderRp, 1500));
   let regard = 0;
   window.addEventListener("scroll", () => {
     if (regard) return;
     regard = setTimeout(() => {
       regard = 0;
-      regarderRp();
+      regarderRp(); regarderVc();
       const el = document.getElementById("egEnquete");
       if (!el || el.hidden) return;
       const r = el.getBoundingClientRect();
@@ -171,10 +218,10 @@
     for (const [k, f] of Object.entries(S.d)) {
       const [j, p] = k.split("|"), e = f.e || (f.e = { c: 0, m: [], hs: [], a: false });
       if (p !== prenom) continue; // les journées d'un autre joueur du poste partiront avec lui
-      const rp = f.rp || [], drp = rp.filter(x => !(e.rp || []).includes(x));
+      const rp = f.rp || [], drp = rp.filter(x => !(e.rp || []).includes(x)), vc = f.vc || [], dvc = vc.filter(x => !(e.vc || []).includes(x));
       const dm = f.m.filter(x => !e.m.includes(x)), dh = f.hs.filter(x => !e.hs.includes(x)), dc = Math.max(0, f.c - e.c);
-      if (!dc && !dm.length && !dh.length && !drp.length && e.a) continue;
-      L.push({ k, r: Object.assign({ j, c: f.c, m: f.m.slice(), a: f.a || "o", h: f.h, dc, dm, dh, n: !e.a }, rp.length ? { rp: rp.slice() } : {}), avant: e, snap: { c: f.c, m: f.m.slice(), hs: f.hs.slice(), a: true, rp: rp.slice() } });
+      if (!dc && !dm.length && !dh.length && !drp.length && !dvc.length && e.a) continue;
+      L.push({ k, r: Object.assign({ j, c: f.c, m: f.m.slice(), a: f.a || "o", h: f.h, dc, dm, dh, n: !e.a }, rp.length ? { rp: rp.slice() } : {}, vc.length ? { vc: vc.slice() } : {}), avant: e, snap: { c: f.c, m: f.m.slice(), hs: f.hs.slice(), a: true, rp: rp.slice(), vc: vc.slice() } });
     }
     if (!L.length) return;
     const lot = L.slice(-8);

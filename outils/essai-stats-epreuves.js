@@ -64,6 +64,11 @@ const server = http.createServer(async (req, res) => {
   ok(r.s === 200 && r.j.ok, 'journal : un joueur identifié déclare Pharmadoku et blind test');
   r = await post('/api/stats', { code: C, journal: [{ j: '2026-12-21', c: 1, m: ['pharmadoku'], a: 'o', h: simule, dc: 1, dm: ['pharmadoku'], dh: [12], n: true }] });
   ok(r.s === 200 && r.j.ok, 'journal : un appareil sans joueur identifié déclare le Pharmadoku');
+  // Vote de la Hype (22 décembre) : gestes de la centrifugeuse et voies de vote, champ vc ; un geste inconnu est écarté, un second envoi s'ajoute.
+  r = await post('/api/stats', { code: C, prenom: 'Elodie', journal: [{ j: '2026-12-21', c: 1, m: ['sapin'], a: 't', h: simule, dc: 0, dm: [], dh: [], n: false, vc: ['affiche', 'fenetre', 'v-fen', 'pirate'] }] });
+  const r2 = await post('/api/stats', { code: C, prenom: 'Elodie', journal: [{ j: '2026-12-21', c: 1, m: ['sapin'], a: 't', h: simule, dc: 0, dm: [], dh: [], n: false, vc: ['tourne'] }] });
+  const r3 = await post('/api/stats', { code: C, prenom: 'Bruno', journal: [{ j: '2026-12-21', c: 1, m: ['palmares'], a: 'o', h: simule, dc: 1, dm: ['palmares'], dh: [12], n: true, vc: ['detail', 'v-bul', 'retrait'] }] });
+  ok(r.s === 200 && r2.s === 200 && r3.s === 200, 'journal : gestes du vote de la Hype déclarés');
   r = await post('/api/stats', { admin: A, action: 'stats', profil: { code: C, prenom: 'Camille' } });
   const G = r.j.groupes && r.j.groupes.principal, F = k => G.joueurs.find(f => f.cle === k), E = r.j.epreuves || {};
   ok(r.s === 200 && G && G.joueurs.length === 3, 'lecture des statistiques : trois fiches');
@@ -79,6 +84,7 @@ const server = http.createServer(async (req, res) => {
   ok(c.ah['2026-12-01|12'] >= 3 && c.ah['2026-12-21|9'] >= 20, 'dépôts et airs comptés dans les actions du concours');
   ok(!/"t"\s*:\s*"|titre|notes/.test(JSON.stringify(r.j.epreuves) + JSON.stringify(c.bt) + JSON.stringify(c.ct)), 'ni titre, ni notes, ni pose dans le relevé');
   ok(e.cx['2026-12-21'][1].join() === 'sapin,pharmadoku,blind', 'journal relu : modules de la joueuse');
+  ok(e.cx['2026-12-21'][4].join() === 'affiche,fenetre,tourne,v-fen' && b.cx['2026-12-21'][4].join() === 'detail,v-bul,retrait' && e.cx['2026-12-21'][1].join() === 'sapin,pharmadoku,blind', 'journal relu : gestes de vote par joueuse, geste inconnu écarté, modules intacts (' + e.cx['2026-12-21'][4].join() + ')');
   const an = r.j.journal.jours.find(z => z.d === '2026-12-21').an;
   ok(an.m.length === 8 && an.m[6] === 1 && an.m[7] === 0 && an.m[0] === 1 && an.m.every(Number.isFinite), 'compteurs anonymes : huit rangs, Pharmadoku à 1, sans valeur perdue (' + an.m.join() + ')');
 
@@ -100,6 +106,9 @@ const server = http.createServer(async (req, res) => {
     ok(/12 airs joués/.test(bl) && /dont 7 reconnus \(58 %\)/.test(bl), nom + ' : section Blind test, 12 airs joués dont 7 reconnus');
     const l2 = (await p.locator('#tdb-s-blind tbody tr').first().innerText()).replace(/\s+/g, ' ');
     ok(/^21 déc\. 2 1 7\/12 · 58 % 6\/10 3 2 2 4 1 4 s 8\/20/.test(l2), nom + ' : séance du 21 : joueurs, séries finies, paliers, faux, sans réponse, médiane, points (' + l2 + ')');
+    const vo = (await txt('#tdb-s-centrifugeuse')).replace(/\s+/g, ' ');
+    ok(/Utilisateurs 1 /i.test(vo) && /Votants relevés 2 /i.test(vo) && /Votes par la centrifugeuse 50 %/i.test(vo) && /1 sur 2 votes relevés/.test(vo) && /Affiche suivie 100 %/i.test(vo) && /Retraits 1 /i.test(vo), nom + ' : section du vote : repères (' + vo.slice(0, 330) + ')');
+    ok(/Type de vote réalisé/i.test(vo) && /fenêtre de l'accueil 1 \(50 %\)/i.test(vo) && /Bulletin détaillé 1 \(50 %\)/i.test(vo) && /page Palmarès 0 \(0 %\)/i.test(vo) && /Fiche du catalogue 0 \(0 %\)/i.test(vo), nom + ' : section du vote : type de vote réalisé');
     const mo = await txt('#tdb-s-modules');
     ok(/Pharmadoku/.test(mo) && /Blind test/.test(mo), nom + ' : « Modules ouverts » porte Pharmadoku et Blind test');
     const lg = (await p.locator('.tdb-joueurs tbody tr[data-k="p:camille"]').innerText()).replace(/\s+/g, ' ');
@@ -109,7 +118,7 @@ const server = http.createServer(async (req, res) => {
     ok(/Pharmadoku 3 ?\/4/i.test(fi) && /Blind test 6 ?\/10/i.test(fi) && /Grille 3/.test(fi) && /fausse/.test(fi) && /2 \/ 2 \/ 2/.test(fi) && /8\/20/.test(fi), nom + ' : fiche de la joueuse : repères, grilles et séance de blind test');
     await p.locator('.tdb-pan-c').screenshot({ path: path.join(outDir, 'stats-fiche-' + nom + '.png') }).catch(() => {});
     await p.locator('.tdb-pan-x').click();
-    for (const k of ['pharmadoku', 'blind', 'modules']) { await p.locator('#tdb-s-' + k).scrollIntoViewIfNeeded(); await p.locator('#tdb-s-' + k).screenshot({ path: path.join(outDir, 'stats-' + k + '-' + nom + '.png') }); }
+    for (const k of ['pharmadoku', 'blind', 'modules', 'centrifugeuse']) { await p.locator('#tdb-s-' + k).scrollIntoViewIfNeeded(); await p.locator('#tdb-s-' + k).screenshot({ path: path.join(outDir, 'stats-' + k + '-' + nom + '.png') }); }
     const large = await p.evaluate(() => { const b = document.querySelector('.tdb-boite'); return b.scrollWidth - b.clientWidth; });
     ok(large <= 1 && !err.length, nom + ' : rien ne déborde, aucune erreur ' + err.join(' | '));
     // Un toucher dans le bloc du Pharmadoku ou du blind test est noté par stats.js (blocs factices).
