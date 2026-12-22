@@ -481,8 +481,9 @@ html.vk-bloque{overflow:hidden}
     s.addEventListener("pointerleave", () => { if (survol) { survol = 0; px = py = 0; lancer(); } });
     let roue = 0, repos = 0; s.addEventListener("wheel", e => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); clearTimeout(repos); repos = setTimeout(() => { roue = 0; }, 160); roue += e.deltaX; if (Math.abs(roue) > 40) { aller(Math.round(but) + Math.sign(roue)); roue = 0; } }, { passive: false });
     s.addEventListener("keydown", e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); aller(Math.round(but) + d); } });
+    el.addEventListener("pointerup", remuer, true);
     el.addEventListener("click", e => {
-      if (veut && !e.target.closest(".vk-zi")) jouer();
+      remuer(e);
       const f = e.target.closest(".vk-f"), p = e.target.closest(".vk-p"), a = e.target.closest("[data-a]"); clearTimeout(suite);
       if (f) aller(Math.round(but) + Number(f.dataset.p));
       else if (p) famille(p.dataset.k === cat ? "" : p.dataset.k, true);
@@ -599,25 +600,27 @@ html.vk-bloque{overflow:hidden}
   }
 
   /* ---------- Musique de la centrifugeuse (demande du pharmacien, 22 décembre) ----------
-     MUSIQUE vide : ni bouton, ni lecture. Fichier chargé au premier besoin ; choix gardé sur l'appareil ; elle ne joue que le bloc à
-     l'écran et se tait onglet masqué, pendant un chrono, un jeu d'adresse, un air du blind test, une cérémonie ou la musique de Noël. */
-  const MUSIQUE = "", D_OFFICE = false, CLE_SON = "pm-vote-son", VOLUME = .45;
-  let piste = null, veut = D_OFFICE, garde = 0; try { const s = localStorage.getItem(CLE_SON); if (s) veut = s === "1"; } catch (e) {}
+     Extrait fourni par lui, activé d'office : il part au premier geste dans le bloc, jamais à l'ouverture. MUSIQUE vide : ni bouton, ni
+     lecture. Fichier chargé au premier besoin ; choix gardé sur l'appareil ; elle ne joue que le bloc à l'écran et se tait onglet masqué, pendant un chrono, un jeu d'adresse, un air du blind test, une cérémonie ou la musique de Noël. */
+  const MUSIQUE = "audio/vote-centrifugeuse.mp3", D_OFFICE = true, CLE_SON = "pm-vote-son", VOLUME = .3;
+  let piste = null, son = null, veut = D_OFFICE, geste = false, garde = 0; try { const s = localStorage.getItem(CLE_SON); if (s) veut = s === "1"; } catch (e) {}
   const HP = on => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/>' + (on ? '<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.3a8 8 0 0 1 0 11.4"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5"/>') + "</svg>";
   function taire() {
     const H = document.documentElement.classList; if (!el || !el.isConnected || absent() || document.hidden || ["eg-plein", "bt-plein-on", "pl-cer-on", "pf-on"].some(c => H.contains(c)) || window.PharmacoJeuxSon || window.PharmacoBlindSon || window.PharmacoNoelSon || document.querySelector("#egTime,.eg-ill.jeu")) return true;
     const b = el.getBoundingClientRect(); return b.bottom < 40 || b.top > innerHeight - 40;
   }
   function jouer() {
-    if (!MUSIQUE) return; const oui = veut && !taire();
-    if (oui && !piste) { piste = new Audio(MUSIQUE); piste.loop = true; piste.volume = VOLUME; }
+    if (!MUSIQUE) return; const oui = veut && geste && !taire();
+    if (oui && !piste) { piste = new Audio(MUSIQUE); piste.loop = true; try { son = new (window.AudioContext || window.webkitAudioContext)(); const g = son.createGain(); g.gain.value = VOLUME; son.createMediaElementSource(piste).connect(g); g.connect(son.destination); } catch (e) { son = null; piste.volume = VOLUME; } } // volume par Web Audio : l'iPhone ignore celui du lecteur
+    if (oui && son && son.state !== "running") son.resume().catch(() => {});
     if (piste && oui && piste.paused) { const p = piste.play(); if (p && p.catch) p.catch(() => {}); } // refusée avant tout geste : le toucher suivant la relance
     if (piste && !oui && !piste.paused) piste.pause();
     const on = Boolean(piste && !piste.paused); if (on !== Boolean(window.PharmacoVoteSon)) { window.PharmacoVoteSon = on; window.dispatchEvent(new Event("pm-vote-son")); }
     if (veut && el && !garde) garde = setInterval(jouer, 500); if (!veut || !el) { clearInterval(garde); garde = 0; }
   }
-  function basculer() { veut = !veut; try { localStorage.setItem(CLE_SON, veut ? "1" : "0"); } catch (e) {} haut(); jouer(); }
-  function haut() { const b = q(".vk-zi", el); if (!b) return; b.innerHTML = HP(veut); b.setAttribute("aria-pressed", String(veut)); b.setAttribute("aria-label", veut ? "Couper la musique" : "Jouer la musique"); }
+  function basculer() { if (veut && !geste) geste = true; else { veut = !veut; geste = true; } try { localStorage.setItem(CLE_SON, veut ? "1" : "0"); } catch (e) {} haut(); jouer(); }
+  function remuer(e) { if (!MUSIQUE || !veut || e.target.closest(".vk-zi")) return; if (!geste) { geste = true; haut(); } jouer(); } // premier geste dans le bloc : la musique part
+  function haut() { const b = q(".vk-zi", el); if (!b) return; const on = veut && geste; b.innerHTML = HP(on); b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", on ? "Couper la musique" : "Jouer la musique"); }
 
   /* ---------- Fenêtre depuis l'accueil (décision du pharmacien, 22 décembre : la fenêtre et le palmarès) ---------- */
   const accueil = () => !location.hash || location.hash === "#"; // l'en-tête est commun à toutes les pages : l'affiche ne se montre qu'à l'accueil
