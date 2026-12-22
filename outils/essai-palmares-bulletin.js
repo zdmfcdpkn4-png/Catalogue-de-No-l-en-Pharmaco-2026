@@ -23,7 +23,7 @@ const srv = http.createServer((q, s) => {
   for (const [nom, vp, dsf] of [['ordi', { width: 1280, height: 900 }, 2], ['tel', { width: 390, height: 844 }, 2]]) {
     const ctx = await b.newContext({ viewport: vp, deviceScaleFactor: dsf, reducedMotion: 'reduce' }); const p = await ctx.newPage();
     p.on('pageerror', e => err.push(nom + ' ' + e.message));
-    await p.goto(base + '/?ouverture=non#vote'); await p.waitForSelector('#vtGate:not([hidden])');
+    await p.goto(base + '/?ouverture=non&centrifugeuse=non#vote'); await p.waitForSelector('#vtGate:not([hidden])');
     await p.fill('#vtCode', 'equipe'); await p.click('#vtGate button'); await p.waitForSelector('#vtForm:not([hidden])');
     if (nom === 'ordi') {
       // Parcours : bulletin de Karim, quatre médailles et la plus grande Hype, puis corrections.
