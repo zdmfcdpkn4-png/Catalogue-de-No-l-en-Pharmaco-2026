@@ -9,7 +9,7 @@ let n = 0, ko = 0; const ok = (c, m) => { n++; if (!c) { ko++; console.log('KO',
 const piloter = ([niveau, type, fiche]) => {
   const z = document.querySelector('#ja-zone'), J = PharmacoArcadeNiveaux.tennis, C = J._coeur; window.fin = null; window.fois = 0; window.directs = [];
   let s; window.arr = J.jouer(z, { niveau, fiche, memoire: {}, espion: e => { s = e; }, onScore: v => { window.directs.push(v); }, onFin: r => { window.fois++; window.fin = r; } });
-  const cv = z.querySelector('canvas'), ev = (t, x, y) => { const q = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent(t, { pointerId: 5, pointerType: type, buttons: 1, pressure: 0.5, clientX: q.left + x / 360 * q.width, clientY: q.top + (y + 26 + (type === 'touch' ? 34 : 0)) / 586 * q.height, bubbles: true, cancelable: true })); };
+  const cv = z.querySelector('canvas'), ev = (t, x, y) => { const q = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent(t, { pointerId: 5, pointerType: type, buttons: 1, pressure: 0.5, clientX: q.left + (180 + (x - 180) * (0.8 + 0.2 * (y - 14) / 484)) / 360 * q.width, clientY: q.top + (y + 26 + (type === 'touch' ? 34 : 0)) / 586 * q.height, bubbles: true, cancelable: true })); };
   window.etat = () => s; let vue = null, pose = false; const depart = performance.now() + (fiche ? 1200 : 0);   // la fiche des règles reste le temps d'une capture
   clearInterval(window.pilote); window.pilote = setInterval(() => {
     if (!s || s.fini || performance.now() < depart) return;
