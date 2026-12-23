@@ -38,7 +38,7 @@ let n = 0, ko = 0; const ok = (c, m) => { n++; if (!c) { ko++; console.log('KO',
   ok(e.fins === 1, 'onFin appelé une fois'); const R1 = e.R || {};
   ok(R1.reussi === true && R1.score >= 1000 && R1.score <= 3000 && R1.score % 10 === 0, 'salle 1 réussie, score entre 1 000 et 3 000, multiple de 10 : ' + JSON.stringify(R1));
   ok(typeof R1.detail === 'string' && R1.detail.length > 10 && !/\u2014|\/ ?10/.test(R1.detail), 'détail sans tiret cadratin ni note sur 10');
-  ok(R1.stats && ['etiquettes', 'germes', 'prises', 'serie', 'propres'].every(k => Number.isInteger(R1.stats[k]) && R1.stats[k] >= 0) && R1.stats.etiquettes === 40, 'statistiques entières, 40 étiquettes');
+  ok(R1.stats && ['etiquettes', 'germes', 'prises', 'serie', 'propres'].every(k => Number.isInteger(R1.stats[k]) && R1.stats[k] >= 0) && R1.stats.etiquettes === 23, 'statistiques entières, 23 étiquettes');
   ok(e.sc.length > 20 && e.sc.every((v, i) => v % 10 === 0 && (!i || v > e.sc[i - 1])) && e.sc[e.sc.length - 1] === R1.score, 'onScore : points croissants, multiples de 10, le dernier égal au score rendu (' + e.sc.length + ' annonces)');
   ok(e.memoire.vies >= 5, 'la mémoire garde les tenues : ' + JSON.stringify(e.memoire));
   await p.waitForTimeout(400); ok((await etat()).fins === 1, 'onFin pas rappelé');

@@ -15,17 +15,15 @@
   // M monte-charge (change d'étage, le jeton seul) ; > < ^ v flux d'air (porte dans son sens, freine à contresens), avec étiquette.
   const PLANS = {
     vestiaire: { sol: [["#F4EEE2", "#EBE3D3"]], e: [[
-      "###########",
-      "#x        #",
-      "#.##.#.##.#",
-      "#.........#",
-      "#.#.###.#.#",
-      "#o#.....#.#",
-      "#.#.###.#.#",
-      "#.........#",
-      "#.##.#.##.#",
-      "#    D    #",
-      "###########"]] },
+      "#########",
+      "#x      #",
+      "#.##.##.#",
+      "#.......#",
+      "#.#.#.#.#",
+      "#o......#",
+      "#.##.##.#",
+      "#   D   #",
+      "#########"]] },
     sas: { sol: [["#E6EEF2", "#DCE6EC"]], e: [[
       "#############",
       "#.....#.....#",
@@ -165,7 +163,7 @@
   };
   const TOUT = "Ramasser toutes les étiquettes avant la fin du chrono";
   const NIVEAUX = [
-    { plan: "vestiaire", titre: "Le vestiaire", court: "le vestiaire", objectif: TOUT, duree: 90, vg: 1.8, nez: 0.3, germes: [[2]] },
+    { plan: "vestiaire", titre: "Le vestiaire", court: "le vestiaire", objectif: TOUT, duree: 75, vg: 1.6, nez: 0.3, germes: [[2]] },
     { plan: "sas", titre: "Le sas à badge", court: "le sas à badge", objectif: "Prendre le badge, ouvrir le sas, tout ramasser", nouveau: "Un sas à badge : trouvez le badge pour l'ouvrir", duree: 90, vg: 2.6, nez: 0.6, germes: [[2, 0]] },
     { plan: "preparation", titre: "La salle de préparation", court: "la salle de préparation", objectif: TOUT, nouveau: "L'embusqué vous coupe la route. Lampe UV en renfort", duree: 90, vg: 2.8, nez: 0.8, germes: [[0, 1]] },
     { plan: "flux", titre: "Le couloir à flux d'air", court: "le couloir à flux", objectif: TOUT, nouveau: "Des flux d'air : ils portent ou freinent, germes compris", duree: 85, vg: 3, nez: 0.9, germes: [[0, 1, 2]] },
@@ -380,7 +378,7 @@
     const memoire = opt.memoire || {}, s = creer(opt.niveau, memoire.vies), D = s.D, { NC, NR, NK, NE } = s;
     root.PharmacoArcadeNiveaux.labyrinthe._etat = s;                       // pour les bancs d'essai seulement
     const tactile = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches, reduit = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const T = Math.floor(Math.min(W / NC, (H - HB - 4) / NR)), X0 = Math.round((W - NC * T) / 2), Y0 = HB + Math.round((H - HB - NR * T) / 2), K = T / 24;
+    const T = Math.min(34, Math.floor(Math.min(W / NC, (H - HB - 4) / NR))), X0 = Math.round((W - NC * T) / 2), Y0 = HB + Math.round((H - HB - NR * T) / 2), K = T / 24;
     const X = c => X0 + c * T, YH = r => Y0 + r * T, cx = c => X0 + c * T + T / 2, cy = r => Y0 + r * T + T / 2;
     let clos = false, rendu = false, minuterie = 0, ancre = null, fiche = !!opt.fiche;
     const TOUCHES = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, z: 0, w: 0, d: 1, s: 2, q: 3, a: 3 };
@@ -436,10 +434,12 @@
         if (complet) {
           g.fillStyle = N; g.fillRect(0, 0, W, H);
           for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) { g.fillStyle = sol[(c + r) % 2]; g.fillRect(X(c), YH(r), T, T); }                // le sol, en dalles
+          g.save(); g.beginPath(); g.rect(X0, Y0, NC * T, NR * T); g.clip();                                                           // la lumière reste dans la salle
           for (const [fx, fy] of [[0.27, 0.3], [0.73, 0.3], [0.27, 0.74], [0.73, 0.74]]) {                                                      // les plafonniers
             const lx = X0 + NC * T * fx, ly = Y0 + NR * T * fy, gr = g.createRadialGradient(lx, ly, 4, lx, ly, 96); gr.addColorStop(0, "rgba(255,255,255,.6)"); gr.addColorStop(1, "rgba(255,255,255,0)");
             g.fillStyle = gr; g.fillRect(lx - 96, ly - 96, 192, 192);
           }
+          g.restore();
           for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) {
             const i = e * NK + c + r * NC, k = s.grille[i], x = cx(c), y = cy(r), f = s.flux[i];
             if (f >= 0) { g.fillStyle = "rgba(143,199,232,.5)"; g.fillRect(X(c), YH(r), T, T); }                                                // le flux d'air : une bande bleutée
