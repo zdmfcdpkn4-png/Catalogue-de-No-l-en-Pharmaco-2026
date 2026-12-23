@@ -5,7 +5,7 @@
 globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
 require(require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'natation.js'));
 const J = PharmacoArcadeNiveaux.natation._coeur;
-let g = 11; const alea = () => { g = (g * 1103515245 + 12345) & 0x7fffffff; return g / 0x7fffffff; }, gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.7;
+let g = 11; const alea = () => { g = (Math.imul(g, 1103515245) + 12345) & 0x7fffffff; return g / 0x7fffffff; }, gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.7;
 // Un nageur : reac (s) au bip ; sig (s) : erreur sur chaque anneau ; cote : part de bras confondus ; souffle : réserve à laquelle il pense à respirer ;
 // oubli : part des fois où il oublie ; retard (s) et tremble : suivi de la bulle au dos ; cap : erreur de cap en eau libre (m) ; allure : son allure, et s'il sait la gérer.
 const PROFILS = {
