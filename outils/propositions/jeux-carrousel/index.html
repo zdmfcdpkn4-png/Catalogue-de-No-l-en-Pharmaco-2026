@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Carrousel des Pharmacogames</title>
-<meta name="claude:search" content="Page d'essai de trois carrousels en 3D pour rejouer aux mini-jeux de Noël après les fêtes : bornes d'arcade, manège de foire, armoire rotative. On tourne, on choisit un jeu, on y joue, puis on répond à six questions et on copie ses réponses. Décor violet, orange et jaune.">
+<meta name="claude:search" content="Page d'essai d'une salle d'arcade en 3D : un anneau de bornes que l'on fait tourner, un vortex, de la musique, dix-neuf mini-jeux jouables et un tableau des meilleurs scores à trois initiales. Cinq questions en bas de page. Décor violet, orange et jaune, dans l'esprit d'un sélecteur de jeux rétro.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:"Bricolage Grotesque";font-weight:600;src:url(fonts/bricolage-grotesque-latin-600-normal.woff2)}
@@ -20,9 +20,6 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 :focus-visible{outline:3px solid var(--n);outline-offset:3px}
 .b{padding:22px max(16px,calc((100vw - 1120px)/2))}
 .haut{padding-bottom:12px}
-.ong{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
-.ong button{min-height:52px;padding:6px 8px;border:3px solid var(--n);border-radius:14px;background:var(--c);font:400 1.05rem/1.1 var(--ti)}
-.ong [aria-pressed=true]{background:var(--n);color:var(--j)}
 
 /* Scène commune */
 .salle{position:relative;overflow:hidden;background:#1A0550;border-block:4px solid var(--n);color:var(--c)}
@@ -58,31 +55,12 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .bo .ba{left:0;top:11.3em;width:10em;height:7.7em;transform:translateZ(1.8em);background:linear-gradient(#3A1590,#1F0761);border:.14em solid var(--n);border-top-color:var(--k)}
 .bo .ba .mo{position:absolute;left:50%;top:1.2em;width:4em;height:4em;margin-left:-2em;border-radius:50%;background:var(--k);border:.14em solid var(--c)}.bo .ba .mo svg{width:2.9em;margin:.41em}
 .bo .ba .fe{position:absolute;left:50%;bottom:.6em;width:2.6em;height:1.2em;margin-left:-1.3em;border-radius:.2em;background:#0E0229;border:.1em solid var(--l)}.bo .ba .fe::after{content:"";position:absolute;left:50%;top:20%;width:.16em;height:60%;background:var(--j)}
+.bo .do{left:0;top:0;width:10em;height:19em;transform:translateZ(-5.6em) rotateY(180deg);background:linear-gradient(90deg,#1F0761,#3A1590 50%,#1F0761);border:.14em solid var(--k)}.bo .do::after{content:"";position:absolute;inset:3em 2.4em auto;height:3em;background:repeating-linear-gradient(#12032F 0 .3em,transparent .3em .7em)}
+.bo .to{left:0;top:0;width:10em;height:6.8em;transform-origin:50% 0;transform:translateZ(1.2em) rotateX(-90deg);background:linear-gradient(var(--k),#5B36B8)}
+.bo .cotes{transform-style:preserve-3d}
+.sp,.cm{position:absolute;left:-100px;top:-100px;width:200px;height:200px;opacity:0;pointer-events:none}.sp svg,.cm svg{display:block;width:100%;height:100%}
+.hs{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:.12em;padding:.3em .6em;background:#12032F;color:#FFF3B8;font:400 .82em/1.12 var(--ti);opacity:0;transition:opacity .35s}.ec>div{position:relative}.hs.vu{opacity:1}.hs b{color:#FF9BD8;font-weight:400;text-align:center;margin-bottom:.15em}.hs span{display:grid;grid-template-columns:1em 1fr auto;gap:.5em}.hs span:first-of-type{color:var(--j)}
 .bo .om{inset:0;transform:translateZ(1.9em);background:#12032F;opacity:0;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
-
-/* B. Manège */
-.sB{--h:clamp(400px,62vh,500px);background:linear-gradient(#2A0B80 0,#7A3FC0 46%,#F09A6A 74%,#7E3A2C 74.2%,#4E1D3A 100%)}
-.sB .et{position:absolute;inset:0 0 40%;background-image:radial-gradient(#FFF3B8 1.3px,transparent 1.6px),radial-gradient(#fff 1px,transparent 1.3px);background-size:83px 71px,57px 97px;background-position:10px 14px,31px 40px;opacity:.7}
-.sB svg.tt,.sB svg.pl{position:absolute;left:50%;transform:translateX(-50%);overflow:visible}
-.sB .tt{z-index:200}.sB .fut{position:absolute;left:50%;z-index:100;transform:translateX(-50%);background:repeating-linear-gradient(90deg,#8D5A12 0,#F7E08B 10px,#C9952B 20px,#8D5A12 24px);border-inline:3px solid var(--n)}
-.na{width:10em;margin-left:-5em}
-.na .ba{position:absolute;left:50%;top:var(--pb);width:.44em;height:24em;margin-left:-.22em;background:linear-gradient(90deg,#8D5A12,#FFF0AE 45%,#B27C1D);border-radius:.2em}
-.na .ro{position:relative;width:10em;height:10em;border-radius:50%;padding:.55em;background:conic-gradient(var(--k) 0 12.5%,var(--c) 0 25%,var(--k) 0 37.5%,var(--c) 0 50%,var(--k) 0 62.5%,var(--c) 0 75%,var(--k) 0 87.5%,var(--c) 0);box-shadow:0 0 0 .2em var(--n)}
-.na .ro>div{position:relative;height:100%;border-radius:50%;overflow:hidden;border:.2em solid var(--n);background:#2C0D78}
-.na .no{position:relative;margin:-1.5em -.4em 0;min-height:2.9em;display:grid;place-items:center;padding:.3em .5em;background:var(--j);border:.2em solid var(--n);border-radius:.6em 1.6em;text-align:center;font:400 1em/1.02 var(--ti);color:var(--n)}
-.na .om{position:absolute;inset:-.3em -.5em -.3em;border-radius:5em 5em 1.4em 1.4em;background:#2A0B5C;opacity:0}
-
-/* C. Armoire rotative */
-.sC{--h:clamp(400px,62vh,500px);background:linear-gradient(#EFE7FB,#CFC1EC);color:var(--n)}
-.arm{position:absolute;inset:12px 50% 12px;width:min(500px,calc(100% - 24px));transform:translateX(-50%);left:50%;right:auto;border:4px solid var(--n);border-radius:18px;background:linear-gradient(90deg,#B9B4CC,#F5F3FA 12%,#DEDAEA 88%,#A5A0BB)}
-.arm header{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font:400 1.1rem/1 var(--ti)}
-.arm header i{display:inline-block;width:12px;height:12px;margin-left:7px;border-radius:50%;border:2px solid var(--n);background:#5FBF8F}.arm header i+i{background:var(--j)}.arm header i+i+i{background:var(--o)}
-.baie{position:absolute;inset:44px 12px 12px;overflow:hidden;background:#12032F;border:4px solid var(--n);border-radius:10px;touch-action:none}
-.baie::after{content:"";position:absolute;inset:0;background:linear-gradient(#12032F,transparent 22%,transparent 78%,#12032F);z-index:9}
-.pt{width:32em;height:11em;margin:-5.5em 0 0 -16em;display:grid;grid-template-columns:9.6em minmax(0,1fr) 4.2em;gap:1.1em;align-items:center;padding:.8em 1.2em 1.5em .9em;background:linear-gradient(#5B36B8,#3A1590 82%,var(--k) 82%);border:.2em solid var(--n);border-radius:.8em;backface-visibility:hidden;-webkit-backface-visibility:hidden;color:var(--c)}
-.pt .im{height:8.4em;border-radius:.6em;overflow:hidden;border:.2em solid var(--c)}
-.pt b{font:400 2em/1.05 var(--ti)}.pt .jt{width:4.2em;height:4.2em;border-radius:50%;background:var(--k);border:.2em solid var(--c)}.pt .jt svg{width:3em;margin:.4em}
-.pt .om{position:absolute;inset:-.2em;border-radius:.8em;background:#12032F;opacity:0}
 
 /* Encadré */
 .enc{position:relative;display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:10px;align-items:center;max-width:640px;margin:0 auto;padding:12px 14px 18px;text-align:center}
@@ -93,6 +71,20 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .go button,.act{min-height:50px;padding:8px 24px;border:3px solid var(--n);border-radius:99px;background:var(--j);color:var(--n);font:400 1.25rem/1 var(--ti);box-shadow:0 5px 0 #A98F22}
 .go button:active{transform:translateY(4px);box-shadow:0 1px 0 #A98F22}.go .ha{background:var(--c);box-shadow:0 5px 0 #9C8CC8}.go button:disabled{background:#8D7FBA;box-shadow:none;cursor:default}
 .salle .enc :focus-visible{outline-color:var(--c)}
+
+.hx{display:flex;gap:10px;justify-content:center;align-items:center;margin:4px 0 10px;color:var(--j);min-height:44px}.hx .sco{margin:0}
+#son{flex:none;width:44px;height:44px;padding:0;border:2px solid var(--l);border-radius:50%;background:#3A1590;color:var(--c)}#son svg{width:22px;height:22px;display:block;margin:auto}
+.nom.att{color:transparent;position:relative}.nom.att::after{content:"? ? ?";position:absolute;inset:0;display:grid;place-items:center;color:var(--j)}
+/* Écran des scores */
+#hs{position:fixed;inset:0;z-index:9500;display:none;overflow:auto;background:radial-gradient(90% 60% at 50% 20%,#4A22B0,#14033F 80%);color:var(--c);text-align:center;font-family:var(--ti)}
+#hs.vu{display:grid;place-items:center}#hs>div{width:min(430px,100%);padding:20px 16px}
+#hs h2{color:#FFF3B8;text-shadow:0 0 14px #EC7739}#hs .gr{font-size:clamp(3.2rem,18vw,5rem);line-height:1;color:var(--j);margin:.15em 0;font-variant-numeric:tabular-nums}#hs .rg{font-size:1.25rem;margin:0 0 14px;color:#FF9BD8}
+.ini{display:flex;justify-content:center;gap:12px}.ini>div{display:grid;justify-items:center}.ini button{width:64px;height:48px;border:0;background:none;color:var(--l);font-size:1.5rem}.ini output{width:64px;height:76px;display:grid;place-items:center;font-size:3.2rem;line-height:1;background:#12032F;border:3px solid var(--l);border-radius:12px;color:var(--j)}.ini .ac output{border-color:var(--j);box-shadow:0 0 16px #EC7739}
+#hs ol{list-style:none;margin:14px 0;padding:0;font-size:1.45rem}#hs li{display:grid;grid-template-columns:1.6em 1fr auto;gap:10px;margin:0;padding:7px 14px;text-align:left;font-variant-numeric:tabular-nums}#hs li:nth-child(odd){background:rgba(255,255,255,.07)}#hs li.moi{background:var(--j);color:var(--n);animation:cl .5s steps(1) 6}@keyframes cl{50%{background:var(--o)}}
+#hs .go{margin-top:14px}#hs :focus-visible{outline-color:var(--c)}
+/* La note sur 10 du tableau final commun est masquée : ici, seul le score compte */
+#zone .pj-fin-note,#zone .pj-fin-bilan{display:none}
+@media(prefers-reduced-motion:reduce){#hs li.moi{animation:none}.hs{transition:none}}
 
 /* Projet */
 .avis{background:var(--c)}
@@ -124,42 +116,38 @@ html.eg-plein #jeu{display:block}
 </head>
 <body>
 <header class="b haut">
-<h1>Le carrousel de l'après-fêtes</h1>
-<p>Trois maquettes à essayer : faites tourner, puis touchez le jeu de face pour y jouer pour de vrai. Rien n'est envoyé au site, aucun classement ne bouge.</p>
-<div class="ong" role="group" aria-label="Choisir la maquette"><button type="button" data-f="A">A. Bornes d'arcade</button><button type="button" data-f="B">B. Manège</button><button type="button" data-f="C">C. Armoire rotative</button></div>
+<h1>La salle d'arcade de l'après-fêtes</h1>
+<p>Lancez l'anneau très fort pour relancer le vortex. Touchez la borne de face pour jouer pour de vrai, et entrez vos initiales au tableau.</p>
 </header>
 <main>
 <section class="salle" aria-label="Maquette">
 <div id="scene"></div>
 <div class="enc"><button class="fl" type="button" id="prec" aria-label="Jeu précédent">‹</button>
-<div aria-live="polite"><p class="nom" id="nom"></p><p class="ph" id="ph"></p><p class="sco" id="sco"></p></div>
+<div aria-live="polite"><p class="nom" id="nom"></p><p class="ph" id="ph"></p><div class="hx"><p class="sco" id="sco"></p><button type="button" id="son"></button></div></div>
 <button class="fl" type="button" id="suiv" aria-label="Jeu suivant">›</button>
 <div class="go"><button type="button" id="jouer">Jouer</button><button type="button" class="ha" id="hasard">Au hasard</button></div></div>
 </section>
 
-<section class="b avis"><h2>Je recommande les bornes d'arcade</h2>
-<p>Un même moteur fait tourner les trois : le choix porte sur l'allure et le confort, pas sur le coût.</p>
+<section class="b avis"><h2>Ce qui a changé</h2>
 <div class="tr">
-<div><h3>A. Bornes d'arcade</h3><p>L'écran de chaque borne montre une vraie image du jeu : on comprend sans lire. Elle prolonge l'esprit arcade des Pharmacogames et reste bien distincte de la centrifugeuse.</p><p>Limite : c'est la plus lourde à dessiner pour le téléphone. Seules les bornes visibles seront affichées.</p><p><span class="rec">Recommandée</span></p></div>
-<div><h3>B. Manège</h3><p>Le carrousel au sens propre : chapiteau, barres dorées, nacelles qui montent et descendent. La plus gaie, et la plus fête foraine.</p><p>Limite : les images sont plus petites, et l'ambiance prolonge la fête plus qu'elle n'ouvre la suite.</p></div>
-<div><h3>C. Armoire rotative</h3><p>Le clin d'œil au métier : les plateaux du stockage rotatif défilent derrière la vitre. Les noms se lisent le mieux.</p><p>Limite : on la tourne de haut en bas. Au téléphone, un doigt posé dessus ne fait plus défiler la page.</p></div>
+<div><h3>Le vortex</h3><p>Celui de la centrifugeuse : vue plongeante, spirale, cinq tours à l'ouverture. Il revient avec « Au hasard », nom caché jusqu'au bout, et sur un lancer très fort. Un toucher l'écourte.</p></div>
+<div><h3>La musique</h3><p>Le même extrait, en boucle, au même volume. Elle part à votre premier geste, se tait pendant une partie et reprend ensuite. Le haut-parleur la coupe.</p></div>
+<div><h3>Le scoring</h3><p>Chaque borne a son tableau de cinq scores, avec trois initiales. Seul le score du jeu compte : la note sur 10 n'y entre pas. L'écran de la borne alterne entre le jeu et son tableau.</p></div>
 </div></section>
-
-<section class="b qs"><h2>Six questions pour décider</h2>
+<section class="b qs"><h2>Cinq questions restantes</h2>
 <p>Ma recommandation est déjà cochée. Changez ce qui ne vous va pas, puis copiez vos réponses dans la conversation.</p>
 <form id="f"></form>
 <label for="rem"><h3>Une remarque ?</h3></label><textarea id="rem"></textarea>
 <button class="act" type="button" id="copier">Copier mes réponses</button><p id="dit" role="status"></p><div id="txt" hidden></div>
 </section>
-
-<section class="b avis"><h2>Ce qui ne changera pas</h2>
-<ul><li>Aucun jeu d'une porte pas encore parue n'est accessible. Ici, les deux jeux de la finale restent sous scellé, sans leur nom.</li>
-<li>Le carrousel n'envoie rien au concours : ni note, ni tentative, ni point.</li>
-<li>Il s'arrête en mouvement réduit, se coupe par un paramètre d'adresse, et tient dans un fichier à part.</li></ul>
-<h2>Ce qui reste à vérifier</h2>
-<ul><li>Fluidité et gestes : essayés dans un navigateur d'ordinateur réglé aux tailles d'un téléphone et d'une tablette, jamais sur un vrai iPhone ni un vrai iPad. Votre essai ici est donc le premier.</li>
-<li>Dans cette page, les durées des parties sont celles par défaut des jeux et peuvent différer du concours. La musique et les vibrations n'y sont pas.</li></ul></section>
+<section class="b avis"><h2>À savoir</h2>
+<ul><li>Les scores déjà au tableau (ZAC, PUI, BPP, DCI, LOT) sont fictifs. Les vôtres restent sur cet appareil.</li>
+<li>Pendant la partie, certains jeux affichent encore une note sur 10 dans leur bandeau. L'enlever demande de modifier les jeux eux-mêmes.</li>
+<li>Au tennis et au volley, le score vient surtout du pourcentage d'échanges gagnés : 6 407 veut dire 64 %, soit 7 points gagnés sur 11.</li>
+<li>Les deux jeux de la finale du 25 restent sous scellé, sans leur nom.</li>
+<li>Rien n'a été essayé sur un vrai iPhone ni un vrai iPad, ni la fluidité du vortex ni le son. En mode silencieux, la musique peut être muette.</li></ul></section>
 </main>
+<div id="hs" role="dialog" aria-modal="true" aria-label="Meilleurs scores"></div>
 <div id="jeu"><div class="eg-jbar"><button type="button" id="quit">Quitter la partie</button></div><div class="eg-ill jeu" id="zone"></div></div>
 <script src="donnees.js"></script>
 <script src="jeux.js"></script>
