@@ -132,6 +132,8 @@ function groupe(joueurs, noms, votes, cx, an) {
     liste: N.length, joueurs: F,
     nonInscrits: N.filter(x => !pris.has(norm(x))).sort((a, b) => a.localeCompare(b, 'fr')),
     votes: Object.values(votes || {}).map(v => v && v.t).filter(Number.isFinite),
+    // Bulletins sans nom : heure du dernier dépôt, nombre de médailles, plus grande Hype désignée, origine du dernier dépôt.
+    bul: Object.values(votes || {}).filter(v => v && Number.isFinite(v.t)).map(v => [v.t, Object.keys(v.c || {}).length || (v.g ? 1 : 0), v.g ? 1 : 0, typeof v.o === 'string' ? v.o : '']),
     va, la: Boolean(an) && N.some(x => norm(x.trim()) === an),
   };
 }

@@ -29,6 +29,7 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
     t(e.guir === 30, nom + ' : guirlande de trente ampoules en haut de page');
     t(q === 'essai-24' ? /Réveillon/.test(e.txt) : /Posologie du jour/.test(e.txt), nom + ' : message du jour (' + e.txt + ')');
     t(e.large && e.dans, nom + ' : rien ne dépasse de l\'écran ni de la banderole');
+    t(await p.evaluate(() => { const y = s => document.querySelector(s).getBoundingClientRect(), m = y('.hero .pm:not(.pm-haut)'); return m.top >= y('.nl-ban').bottom && m.bottom <= innerHeight && y('.hero .pensee').top >= m.bottom; }), nom + ' : menu entier au premier écran, sous la banderole et avant la citation');
     const x0 = await p.evaluate(() => document.querySelector('.nl-ban .nl-vol').getBoundingClientRect().left); await p.waitForTimeout(1500);
     t(await p.evaluate(() => document.querySelector('.nl-ban .nl-vol').getBoundingClientRect().left) !== x0 && await p.locator('.nl-ban .nl-vol .nl-av svg').count() === 1 && await p.locator('.nl-ban .nl-vol .nl-bon').count() === 1, nom + ' : le meeple en bonnet avance dans son traîneau');
     await p.waitForFunction(() => document.querySelectorAll('.nl-ban .nl-pd').length >= 5, null, { timeout: 25000 }).catch(() => {});

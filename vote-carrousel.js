@@ -688,7 +688,7 @@ html.vk-bloque{overflow:hidden}
       const B = f.bul;
       if (a === "retirer") { if (B.c[g.c] === g.n) delete B.c[g.c]; if (B.g === g.n) B.g = ""; }
       else { if (B.g && B.g === B.c[g.c] && a === "medaille" && B.g !== g.n) B.g = ""; B.c[g.c] = g.n; if (a === "voter") B.g = g.n; if (B.g && B.c[BY.get(B.g).c] !== B.g) B.g = ""; }
-      const base = Object.assign({ code: f.c }, f.qui);
+      const base = Object.assign({ code: f.c, via: fen ? "fen" : "cen" }, f.qui); // origine du vote, notée par le serveur pour le tableau de bord
       r = await appel(!Object.keys(B.c).length ? Object.assign(base, { retirer: true }) : Object.assign(base, { jeu: B.g, cats: B.c }, f.deja || f.qui.joueur ? { remplacer: true } : {}));
       if (r.s === 200) { if (r.j.moi) nom = r.j.moi; D = Object.assign(f, { bul: B, deja: Boolean(Object.keys(B.c).length), votes: (r.j.votes || []).map(normer) }); }
     }

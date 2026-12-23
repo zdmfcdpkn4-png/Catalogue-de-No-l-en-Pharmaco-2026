@@ -27,7 +27,7 @@
 .gt-t b{font-size:1rem;line-height:1.2}
 .gt-t small{color:#6B6485;font-size:.82rem}
 .gt-t .s{font-weight:800;font-size:.7rem;letter-spacing:.05em;text-transform:uppercase;border-radius:999px;padding:2px 8px;border:2px solid currentColor;box-shadow:inset 0 2px 2px rgba(255,255,255,.7),0 2px 0 rgba(38,7,109,.12)}
-.gt-t .s.af{color:#C8452C;background:#FDEDE7}.gt-t .s.ec{color:#8a5a00;background:#FFF3C9}.gt-t .s.ok{color:#1F8A5B;background:#DDF3E6}
+.gt-t .s.af{color:#B83A22;background:#FDEDE7}.gt-t .s.ec{color:#8a5a00;background:#FFF3C9}.gt-t .s.ok{color:#14633F;background:#DDF3E6}
 .gt-t .v{font-weight:800;font-size:.82rem;text-decoration:underline;text-underline-offset:3px}
 .gt-t:hover{transform:translateY(-2px)}
 .gt-t:active{transform:translateY(4px);box-shadow:inset 0 2px 0 #fff,0 2px 0 #4A2EA0,0 2px 0 2px #26076D}
@@ -63,6 +63,7 @@
 .gt-leg{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin:8px 0 0;font-weight:800;font-size:.82rem;color:#26076D}
 .gt-leg span{display:inline-flex;align-items:center;gap:6px}
 .gt-leg svg{flex:none}
+@media(min-width:861px){.adv-body>.gt-leg{grid-column:1}.adv-body>.adv-panel{grid-column:2;grid-row:1/span 2}}
 @media(prefers-reduced-motion:reduce){.gt-rep.af .h{animation:none;opacity:0}.gt-t{transition:none}.gt-t:hover{transform:none}.gt-cible{animation:none}}
 `;
   document.head.appendChild(st);
