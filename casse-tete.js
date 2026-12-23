@@ -1045,7 +1045,7 @@
       z.style.setProperty("--sx", x + "%"); z.style.setProperty("--sy", y + "%"); z.style.setProperty("--sr", (7 * u) + "%");
       z.classList.add("ct-fin");
     };
-    const articlePiece = (g, P, rc) => { const n = g.pieces[P.piece[rc[0]][rc[1]]], b = n.charAt(0).toLowerCase() + n.slice(1); return /^[AEIOUYÉH]/i.test(n) ? "l'" + b : /^(Stockage|Sas|Couloir|Bureau|Préparatoire|Vestiaire|Coin|Bar|Salon|Dortoir|Réfectoire|Village|Sentier|Grenier)\b/.test(n) ? "le " + b : "la " + b; };
+    const articlePiece = (g, P, rc) => { const n = g.pieces[P.piece[rc[0]][rc[1]]], b = n.charAt(0).toLowerCase() + n.slice(1); return /^[AEIOUYÉH]/i.test(n) ? "l'" + b : /^(Stockage|Sas|Couloir|Bureau|Préparatoire|Vestiaire|Coin|Bar|Salon|Dortoir|Réfectoire|Village|Sentier|Grenier|Pied)\b/.test(n) ? "le " + b : "la " + b; };
     const dire = (t, ton) => { const p = el.querySelector(".ct-etat"); if (!p) return; p.textContent = t; p.className = "ct-etat" + (ton ? " ct-" + ton : ""); };
     const focaliser = () => { const b = el.querySelector('.ct-c[data-r="' + focus[0] + '"][data-c="' + focus[1] + '"]'); if (b) b.focus({ preventScroll: false }); };
 
