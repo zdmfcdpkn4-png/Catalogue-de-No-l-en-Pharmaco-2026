@@ -369,6 +369,7 @@
   if (typeof module !== "undefined" && module.exports) { module.exports = coeur; return; }
   /* ================= Le dessin ================= */
   const ICI = (document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, "");
+  const LOGO = new Image(); LOGO.src = ICI + "../../img/menu-pharmacogames.webp";   // chargé une fois pour toutes les tables ; sans l'image, un P
   const { W, N, C: CR, Y, O, P, V, G, R, monter, boucle, texte, trait, vib } = PharmacoSocle, H = 620, HAUT = 52;
   // Plateau en légère perspective : le haut est plus loin. k : échelle à cette profondeur ; z : hauteur au-dessus du plateau.
   const KT = 0.86, Y0 = 60, Y1 = 598;
@@ -432,19 +433,21 @@
     q = g.createLinearGradient(0, 0, W, 0); q.addColorStop(0, "#1B0A42"); q.addColorStop(0.5, "#0E0428"); q.addColorStop(1, "#1B0A42"); g.fillStyle = q; g.fillRect(0, 0, W, H);
     // La caisse : flancs de bois verni, tablier du bas.
     for (const c of [-1, 1]) { const x = v => 180 + c * v; q = g.createLinearGradient(x(180), 0, x(150), 0); q.addColorStop(0, "#2A0F18"); q.addColorStop(0.6, "#7A3B24"); q.addColorStop(1, "#3A1610"); g.fillStyle = q; g.beginPath(); g.moveTo(x(180), HAUT); g.lineTo(x(180), H); g.lineTo(x(172), H); g.lineTo(x(172 * KT), HAUT); g.fill(); }
+    // Flou sans filtre (lent, et absent des Safari anciens) : le dessin est fait en petit, puis agrandi.
+    const flou = (e, mode, f) => { const c = toile(W * e, H * e), h = c.getContext("2d"); h.scale(e, e); f(h); g.save(); g.globalCompositeOperation = mode; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(c, 0, 0, W, H); g.restore(); };
     // Deux projecteurs dans les coins du fronton, d'où vient la lumière du plateau.
     for (const c of [-1, 1]) { const x = 180 + c * 152, y = HAUT + 15; q = g.createRadialGradient(x, y, 1, x, y, 26); q.addColorStop(0, "rgba(255,246,214,.95)"); q.addColorStop(0.25, th.clair); q.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = q; g.fillRect(x - 26, y - 15, 52, 42); g.fillStyle = "#3A3358"; g.beginPath(); g.ellipse(x + c * 3, y - 4, 11, 7, c * 0.6, 0, 6.3); g.fill(); g.fillStyle = "#FFF9E2"; g.beginPath(); g.ellipse(x - c * 1, y, 8, 5, c * 0.6, 0, 6.3); g.fill(); }
     // Le plateau, déformé ligne à ligne : la perspective vaut pour tout ce qui y est peint.
     g.save(); g.beginPath(); COMMUNS[0].forEach(([x, y], i) => i ? g.lineTo(px(x, y), py(y)) : g.moveTo(px(x, y), py(y))); g.lineTo(px(10, 470), py(470)); g.lineTo(px(10, 580), py(580)); g.lineTo(px(350, 580), py(580)); g.closePath(); g.clip();
-    const pasY = 1 / r; let a = 12; for (let sy = py(12); sy < Y1 + 16; sy += pasY) { const kk = KT + (sy + pasY - Y0) / (Y1 - Y0) * (1 - KT), b = 14 + 552 * (1 - (1 / kk - 1) / (1 / KT - 1)), k = ech((a + b) / 2); g.drawImage(plat, 0, a * r, W * r, Math.max(0.5, (b - a) * r), 180 - 180 * k, sy, W * k, pasY + 0.4); a = b; }
+    const pasY = 1; let a = 12; for (let sy = py(12); sy < Y1 + 16; sy += pasY) { const kk = KT + (sy + pasY - Y0) / (Y1 - Y0) * (1 - KT), b = 14 + 552 * (1 - (1 / kk - 1) / (1 / KT - 1)), k = ech((a + b) / 2); g.drawImage(plat, 0, a * r, W * r, Math.max(0.5, (b - a) * r), 180 - 180 * k, sy, W * k, pasY + 0.4); a = b; }
     g.restore();
     // Leurs faisceaux, posés sur le plateau.
-    g.save(); g.filter = "blur(" + 9 * r + "px)"; g.globalCompositeOperation = "lighter"; if (T.theme !== 7) for (const c of [-1, 1]) { const x = 180 + c * 152; q = g.createRadialGradient(x, HAUT + 15, 10, x - c * 60, 300, 330); q.addColorStop(0, "rgba(255,240,200,.24)"); q.addColorStop(1, "rgba(255,240,200,0)"); g.fillStyle = q; g.beginPath(); g.moveTo(x, HAUT + 12); g.lineTo(180 - c * 30, 470); g.lineTo(180 - c * 150, 380); g.fill(); } g.restore();
+    flou(0.07, "lighter", g => { if (T.theme !== 7) for (const c of [-1, 1]) { const x = 180 + c * 152; q = g.createRadialGradient(x, HAUT + 15, 10, x - c * 60, 300, 330); q.addColorStop(0, "rgba(255,240,200,.24)"); q.addColorStop(1, "rgba(255,240,200,0)"); g.fillStyle = q; g.beginPath(); g.moveTo(x, HAUT + 12); g.lineTo(180 - c * 30, 470); g.lineTo(180 - c * 150, 380); g.fill(); } });
     // Ombres portées des parois, puis les parois en volume.
     const lignes = COMMUNS.concat(p.gout ? [] : BOUCHE, T.murs);
-    g.save(); g.filter = "blur(" + 2 * r + "px)"; g.strokeStyle = "rgba(4,0,20,.5)"; g.lineWidth = 7; g.lineJoin = g.lineCap = "round"; for (const L of lignes) { g.beginPath(); L.forEach(([x, y], i) => i ? g.lineTo(px(x, y) + 4, py(y) + 5) : g.moveTo(px(x, y) + 4, py(y) + 5)); g.stroke(); }
+    flou(0.3, "source-over", g => { g.strokeStyle = "rgba(4,0,20,.5)"; g.lineWidth = 7; g.lineJoin = g.lineCap = "round"; for (const L of lignes) { g.beginPath(); L.forEach(([x, y], i) => i ? g.lineTo(px(x, y) + 4, py(y) + 5) : g.moveTo(px(x, y) + 4, py(y) + 5)); g.stroke(); }
     for (const R0 of M.rampes) { g.lineWidth = 24; g.strokeStyle = "rgba(4,0,20,.36)"; g.beginPath(); R0.pts.forEach(([x, y], i) => i ? g.lineTo(px(x, y) + 9, py(y) + 12) : g.moveTo(px(x, y), py(y))); g.stroke(); }
-    g.restore();
+    });
     const trie = lignes.map((L, i) => [Math.max(...L.map(v => v[1])), L, i]).sort((u, v) => u[0] - v[0]);
     for (const [, L, i] of trie) volume(g, L, 0, i >= COMMUNS.length ? 15 : 13, i === 0 ? 6 : 4.4, teinte(i >= COMMUNS.length || i > 4 ? th.mur : "#8A83A6", -0.55), i >= COMMUNS.length || i > 4 ? th.mur : "#CFCAE0");
     q = g.createLinearGradient(0, Y1, 0, H); q.addColorStop(0, "#4A2016"); q.addColorStop(0.2, "#8C4A2C"); q.addColorStop(1, "#2A0F18"); g.fillStyle = q; g.fillRect(0, Y1 + 6, W, H); g.fillStyle = "rgba(255,255,255,.25)"; g.fillRect(0, Y1 + 6, W, 1.2);
@@ -476,7 +479,7 @@
     cv.setAttribute("aria-label", "Le flipper du préparatoire. Batteur gauche : flèche gauche, touche S ou moitié gauche de l'écran. Batteur droit : flèche droite, touche L ou moitié droite. Lancer la bille : tenir puis relâcher un batteur. Secouer la table, trois fois par niveau : barre d'espace, ou toucher l'afficheur en haut.");
     let clos = false, minuterie = 0, fiche = !!opt.fiche, ficheT = 0, decor = null, rDecor = 0, affiche = 0, dit = -1, secousse = 0, msg = "", msgT = -9, msgC = Y, tic = 0, tFin = 0, ventil = 0, horl = 0;
     const etincelles = [], bulles = [], lueurs = new Map(), trainee = new Map(), sprites = {}, hautR = M.rangs.map(Q => Q.map(() => 1));
-    const logo = new Image(); let logoOk = false; logo.onload = () => { logoOk = true; rDecor = 0; for (const k in sprites) delete sprites[k]; }; logo.src = ICI + "../../img/menu-pharmacogames.webp";   // sans l'image, un P
+    const logoOk = () => LOGO.complete && LOGO.naturalWidth > 0; let logoVu = false;
     const annoncer = (m, c) => { msg = m.toUpperCase(); msgT = horl; msgC = c || Y; };
     const allumer = (cle, d) => { const v = lueurs.get(cle); if (!v || horl - v.t > 0.34) lueurs.set(cle, { t: horl, d: d || 0.3 }); };            // jamais plus de trois allumages par seconde
     const lueur = cle => { const v = lueurs.get(cle); return v && !calme ? Math.max(0, 1 - (horl - v.t) / v.d) : 0; };
@@ -518,7 +521,7 @@
       e(-8, r, "#ECEAF4"); g.lineWidth = 0.8; g.strokeStyle = "rgba(40,30,80,.35)"; for (let i = 0; i < 28; i++) { const a = i * 6.283 / 28; g.beginPath(); g.moveTo(Math.cos(a) * r, -8 + Math.sin(a) * r * 0.9); g.lineTo(Math.cos(a) * r * 0.86, -8 + Math.sin(a) * r * 0.78); g.stroke(); }
 e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
     // Le disque au logo, posé à part : il tourne quand le bouchon est touché.
-    const disqueImg = r => sprite("dq" + r, 2 * r + 4, 2 * r + 4, g => { const a = r * 0.74; g.fillStyle = "#FFFBF2"; g.beginPath(); g.arc(0, 0, a, 0, 6.3); g.fill(); if (logoOk) g.drawImage(logo, -a + 0.6, -a + 0.6, 2 * a - 1.2, 2 * a - 1.2); else texte(g, "P", 0, 1, r, N); });
+    const disqueImg = r => sprite("dq" + r, 2 * r + 4, 2 * r + 4, g => { const a = r * 0.74; g.fillStyle = "#FFFBF2"; g.beginPath(); g.arc(0, 0, a, 0, 6.3); g.fill(); if (logoVu) g.drawImage(LOGO, -a + 0.6, -a + 0.6, 2 * a - 1.2, 2 * a - 1.2); else texte(g, "P", 0, 1, r, N); });
     const glaceImg = (r, etat) => sprite("gl" + r + etat, 56, 60, g => {
       let q = g.createRadialGradient(3, 9, r * 0.5, 3, 9, r * 1.5); q.addColorStop(0, "rgba(4,10,50,.5)"); q.addColorStop(1, "rgba(4,10,50,0)"); g.fillStyle = q; g.fillRect(-28, -28, 56, 56);
       for (let y = 6; y > -9; y -= 1.5) { g.fillStyle = "rgba(150,205,240,.42)"; g.beginPath(); for (let i = 0; i < 7; i++) g.lineTo(Math.cos(i * 0.898 + 0.3) * r, y + Math.sin(i * 0.898 + 0.3) * r * 0.9); g.fill(); }
@@ -688,7 +691,10 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
 
     const nuit = T.theme === 7 ? toile(90, 155) : null;
     function dessiner(dt) {
-      const r = cv.width / W; if (r !== rDecor) { decor = peindre(p, s, r, logoOk ? logo : null); rDecor = r; }
+      const r = cv.width / W;
+      if (!LOGO.complete && horl < 0.8 && !decor) { ctx.fillStyle = th.sol[0]; ctx.fillRect(0, 0, W, H); return; }        // le logo arrive : le décor, long à peindre, ne l'est qu'une fois
+      if (logoOk() !== logoVu) { logoVu = logoOk(); rDecor = 0; for (const k in sprites) delete sprites[k]; }
+      if (r !== rDecor) { decor = peindre(p, s, r, logoVu ? LOGO : null); rDecor = r; }
       ctx.fillStyle = th.sol[0]; ctx.fillRect(0, 0, W, H);                      // fond plein à chaque image : un décor purgé par le navigateur ne laisse pas de traînées
       ctx.save(); if (secousse > 0 && !calme) ctx.translate(Math.sin(horl * 70) * secousse * 12, Math.cos(horl * 61) * secousse * 8);
       ctx.drawImage(decor.fond, 0, 0, W, H);
@@ -728,7 +734,7 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
     }
     const arret = boucle(dt => {
       horl += dt; secousse -= dt;
-      if (fiche) ficheT += dt; else if (!clos) {
+      if (fiche) ficheT += dt; else if (!clos && decor) {
         pas(s, dt);
         s.tapeT.forEach((v, i) => { if (s.t - v < 0.05) allumer("b" + i, 0.28); }); s.frondeT.forEach((v, i) => { if (s.t - v < 0.05) allumer("fr" + i, 0.22); }); s.etiqT.forEach((v, i) => { if (s.t - v < 0.05) allumer("e" + i, 0.25); });
         for (const e of s.evts) if (JOUE[e.k]) JOUE[e.k](e); s.evts.length = 0;
