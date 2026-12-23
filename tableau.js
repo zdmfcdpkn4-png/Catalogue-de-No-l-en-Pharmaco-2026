@@ -519,11 +519,22 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     });
     const g = k => G[k] || 0, tv = VC_VOIES.reduce((t, v) => t + g(v[0]), 0), vcen = g("v-fen") + g("v-cen");
     const note = "Joueurs identifiés du groupe, sur la période, une fois par jour et par geste, relevé à partir du 22 décembre au soir (journal allumé) : les votes antérieurs et ceux d'un appareil sans joueur identifié n'y sont pas. Un vote compte quand le serveur l'a enregistré.";
-    if (!jj) return sec("🧪", "Vote : centrifugeuse", note, '<p class="tdb-vide">Aucun geste de vote relevé sur la période.</p>', i, "centrifugeuse");
+    // Bulletins du serveur (demande du pharmacien, 23 décembre : une mesure plus fiable que le journal des appareils) : tous les
+    // votants, sans période. Un bulletin ne garde que l'heure de son dernier dépôt ; l'origine n'est notée que depuis le 23 au soir.
+    const BU = selectionBrute().bul || [], LANCE = "2026-12-22", dep = BU.filter(x => jourDe(x[0]) >= LANCE), anc = BU.filter(x => jourDe(x[0]) < LANCE);
+    const comp = T => T.filter(x => x[1] >= 4).length, ori = BU.filter(x => x[3]), oc = ori.filter(x => x[3] === "fen" || x[3] === "cen");
+    const serveur = "<h4>Bulletins enregistrés par le serveur</h4>" + (BU.length ? '<div class="tdb-reps">'
+      + repere("Bulletins", BU.length, "tous votants, identifiés ou non")
+      + repere("Déposés ou modifiés depuis le 22", dep.length, pc(dep.length, BU.length) + " % des bulletins (dernier dépôt)")
+      + repere("Complets, 4 médailles", pc(comp(dep), dep.length) + " %", comp(dep) + " sur " + dep.length + " depuis le 22 ; avant : " + comp(anc) + " sur " + anc.length + " (" + pc(comp(anc), anc.length) + " %)")
+      + repere("Avec plus grande Hype", pc(BU.filter(x => x[2]).length, BU.length) + " %", BU.filter(x => x[2]).length + " sur " + BU.length)
+      + repere("Par la centrifugeuse", ori.length ? pc(oc.length, ori.length) + " %" : "à venir", ori.length ? oc.length + " sur " + pl(ori.length, "bulletin à origine connue", "bulletins à origine connue") + " (fenêtre " + ori.filter(x => x[3] === "fen").length + ", palmarès " + ori.filter(x => x[3] === "cen").length + ")" : "origine notée par le serveur depuis le 23 décembre au soir")
+      + '</div><p class="tdb-note">Compté sur les bulletins eux-mêmes, hors période et hors filtre de joueurs. Un bulletin ne garde que son dernier dépôt : un vote ancien retouché depuis le 22 compte « depuis le 22 ».</p>' : '<p class="tdb-vide">Aucun bulletin.</p>');
+    if (!jj) return sec("🧪", "Vote : centrifugeuse", note, serveur + '<h4>Journal des appareils</h4><p class="tdb-vide">Aucun geste de vote relevé sur la période.</p>', i, "centrifugeuse");
     const SER = [{ l: "Centrifugeuse utilisée", c: "#0E9F87", val: x => x.usage, aire: true }, { l: "Votes enregistrés", c: "#E8702A", val: x => x.votes, fin: true }];
     const L = Object.values(J);
     return sec("🧪", "Vote : centrifugeuse", note,
-      '<div class="tdb-reps">' + repere("Ont vu", vus.size, pl(vus.size, "joueur a eu", "joueurs ont eu") + " la centrifugeuse à l'écran")
+      serveur + "<h4>Journal des appareils</h4>" + '<div class="tdb-reps">' + repere("Ont vu", vus.size, pl(vus.size, "joueur a eu", "joueurs ont eu") + " la centrifugeuse à l'écran")
       + repere("Ont cliqué", usagers.size, pl(usagers.size, "joueur a ouvert ou manipulé", "joueurs ont ouvert ou manipulé") + " la centrifugeuse")
       + repere("Votants relevés", votants.size, pl(jv, "joueur-jour avec un vote", "joueurs-jours avec un vote"))
       + repere("Votes par la centrifugeuse", pc(vcen, tv) + " %", vcen + " sur " + pl(tv, "vote relevé", "votes relevés") + " (" + pl(parC.size, "joueur", "joueurs") + ")")
@@ -682,13 +693,13 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
   }
   function selectionBrute() {
     const G = donnees.groupes, P = G.principal, R = G.restreint;
-    if (groupeVu === "restreint" && R) return { joueurs: R.joueurs.map(f => Object.assign({ k: "r:" + f.cle, gr: "Restreint" }, f)), liste: R.liste, nonInscrits: R.nonInscrits, votes: R.votes, anonymes: false, brigades: false };
+    if (groupeVu === "restreint" && R) return { joueurs: R.joueurs.map(f => Object.assign({ k: "r:" + f.cle, gr: "Restreint" }, f)), liste: R.liste, nonInscrits: R.nonInscrits, votes: R.votes, bul: R.bul || [], anonymes: false, brigades: false };
     if (groupeVu === "tous" && R) {
       const L = P.joueurs.map(f => Object.assign({ k: "p:" + f.cle, gr: R.joueurs.some(x => x.aussi && x.cle === f.cle) ? "Les deux" : "Principal" }, f))
         .concat(R.joueurs.filter(f => !f.aussi).map(f => Object.assign({ k: "r:" + f.cle, gr: "Restreint" }, f)));
-      return { joueurs: L, liste: P.liste + R.liste - (R.aussi || 0), nonInscrits: [...new Set(P.nonInscrits.concat(R.nonInscrits))].sort((a, b) => a.localeCompare(b, "fr")), votes: P.votes.concat(R.votes), anonymes: true, brigades: true, tous: true };
+      return { joueurs: L, liste: P.liste + R.liste - (R.aussi || 0), nonInscrits: [...new Set(P.nonInscrits.concat(R.nonInscrits))].sort((a, b) => a.localeCompare(b, "fr")), votes: P.votes.concat(R.votes), bul: (P.bul || []).concat(R.bul || []), anonymes: true, brigades: true, tous: true };
     }
-    return { joueurs: P.joueurs.map(f => Object.assign({ k: "p:" + f.cle, gr: "Principal" }, f)), liste: P.liste, nonInscrits: P.nonInscrits, votes: P.votes, anonymes: true, brigades: true };
+    return { joueurs: P.joueurs.map(f => Object.assign({ k: "p:" + f.cle, gr: "Principal" }, f)), liste: P.liste, nonInscrits: P.nonInscrits, votes: P.votes, bul: P.bul || [], anonymes: true, brigades: true };
   }
   // Période choisie et période de comparaison (précédente de même durée, même période 7 jours plus tôt, ou choisie).
   function bornes(debut) {

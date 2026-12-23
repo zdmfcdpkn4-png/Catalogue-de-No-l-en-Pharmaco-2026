@@ -78,7 +78,7 @@ async function nomDuJoueur(pseudo, G) {
   return j && typeof j.l === 'string' ? j.l.trim() : '';
 }
 
-const liste = votes => Object.values(votes).map(({ av, ...v }) => v).sort((a, b) => a.t - b.t);
+const liste = votes => Object.values(votes).map(({ av, o, ...v }) => v).sort((a, b) => a.t - b.t);
 const jourDe = t => PARIS.format(new Date(t));
 const jeux = v => JSON.stringify({ g: v.g || undefined, c: v.c || undefined });
 const anonymes = L => L.map(jeux).sort().map(x => JSON.parse(x)); // sans prénom ni heure, rangés par contenu
@@ -174,6 +174,9 @@ const handler = async (req, res) => {
       // État de la veille : le bulletin tel qu'il était à minuit, gardé à sa première modification du jour.
       const auj = PARIS.format(handler.maintenant()), av = !ancien ? undefined : jourDe(ancien.t) < auj ? { g: ancien.g, c: ancien.c } : ancien.av;
       votes[cle] = { p: prenom, g: jeu, t: handler.maintenant().getTime() };
+      // Origine du dernier dépôt, pour le tableau de bord seulement (jamais rendue à la page) : fenêtre de l'accueil, centrifugeuse
+      // du palmarès, ou autre (bulletin détaillé, fiche du catalogue).
+      votes[cle].o = b.via === 'fen' || b.via === 'cen' ? b.via : 'aut';
       if (!jeu) delete votes[cle].g;
       if (c) votes[cle].c = c;
       if (av && (av.g || av.c)) votes[cle].av = JSON.parse(jeux(av));
