@@ -89,7 +89,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 #hs .suite{font:600 1.05rem/1.5 "Bricolage Grotesque",sans-serif;margin:0 auto 6px}#hs li small{font-size:.62em;opacity:.75}
 #pd{position:fixed;inset:0;z-index:9200;display:none;overflow:auto;background:#FFFBF2;-webkit-overflow-scrolling:touch}#pd.vu{display:block}
 .pdb{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;background:var(--n);color:var(--c)}.pdb button{min-height:44px;padding:4px 18px;border:0;border-radius:99px;background:var(--j);color:var(--n);font-weight:800}.pdb time{font:400 1.7rem/1 var(--ti);color:var(--j);min-width:3.6em;text-align:right;font-variant-numeric:tabular-nums}.pdb .presse{color:#FF9A8A}.pdb .perdu{animation:pe .5s 2}@keyframes pe{50%{color:#fff;transform:scale(1.25)}}
-#pdr{max-width:1000px;margin:0 auto;padding:10px 14px 0;font-size:.95rem;line-height:1.35}#pdr p{margin:0 0 6px}#pdr ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}#pdr li{display:flex;gap:8px;align-items:center;margin:0;padding:6px 10px;border-radius:10px;background:#F3E7A8}#pdr svg{flex:none;width:26px;height:26px}
+#pdr{max-width:1000px;margin:0 auto;padding:10px 14px 0;font-size:.95rem;line-height:1.35}#pdr p{margin:0 0 6px}.lieu{display:inline-block;margin-right:6px;padding:2px 10px;border-radius:99px;background:var(--n);color:var(--j)}@media(max-width:520px){#pdz .ct-zone.ct-z9{width:calc(100vw - 8px);max-width:none;margin-left:calc(50% - 50vw + 4px)}}#pdr ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}#pdr li{display:flex;gap:8px;align-items:center;margin:0;padding:6px 10px;border-radius:10px;background:#F3E7A8}#pdr svg{flex:none;width:26px;height:26px}
 #pdz{max-width:1000px;margin:0 auto;padding:0 6px 30px}#pdz .ct-outils{flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:thin}#pdz .ct-perso{flex:none}#pdz .ct-onglets small{display:none}@media(min-width:760px){#pdz .ct-outils{flex-wrap:wrap}}summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
 #pdz .ct-tete,#pdz .ct-recit,#pdz .ct-vu{display:none}#pdz .ct-carte{border:0;box-shadow:none;padding:8px}
 .de{margin-top:20px}select{min-height:44px;padding:4px 12px;border:3px solid var(--n);border-radius:12px;background:var(--c);color:var(--n);font:inherit}
@@ -143,9 +143,9 @@ html.eg-plein #jeu{display:block}
 <div class="tr">
 <div><h3>Des niveaux courts</h3><p>Chaque niveau a un objectif. Atteint, on passe au suivant, plus dur. Manqué, la partie s'arrête. Un débutant joue une à deux minutes, un bon joueur plutôt trois à sept, et jusqu'à douze au biathlon.</p></div>
 <div><h3>Un score qui grimpe</h3><p>Objectif tout juste atteint : 1 000 points. Faire mieux rapporte jusqu'à 3 000. Le tout est multiplié par le niveau : x 1, x 1,5, x 2… La même échelle pour les vingt-deux bornes.</p></div>
-<div><h3>Un Pharmadoku sans fin</h3><p>Chaque affaire est tirée au sort, avec une seule solution. La taille va de 6 à 9, et de nouvelles règles arrivent niveau après niveau. Un dossier faux coûte 30 secondes.</p></div>
+<div><h3>Un Pharmadoku sans fin</h3><p>Chaque affaire est tirée au sort, avec une seule solution. La taille va de 6 à 9, les plans prennent des contours irréguliers ou s'allongent, et de nouvelles règles arrivent niveau après niveau. Sept décors : la pharmacie, station spatiale, Far West, cité du futur, fonds marins, manoir hanté, fête foraine. Un dossier faux coûte 30 secondes.</p></div>
 </div>
-<p class="de"><label for="dep">Pour essayer la suite sans tout rejouer, commencer au niveau</label> <select id="dep"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></p>
+<p class="de"><label for="dep">Pour essayer la suite sans tout rejouer, commencer au niveau</label> <select id="dep"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select> <label for="dec">décor du Pharmadoku</label> <select id="dec"><option value="">au hasard</option></select></p>
 </section>
 <section class="b avis"><h2>Durée et difficulté, jeu par jeu</h2>
 <details id="dj" open><summary>Les 19 jeux déjà parus</summary>
@@ -171,6 +171,7 @@ html.eg-plein #jeu{display:block}
 <script src="donnees.js"></script>
 <script src="jeux.js"></script>
 <script src="casse-tete.js"></script>
+<script src="themes.js"></script>
 <script src="generateur.js"></script>
 <script src="niveaux.js"></script>
 <script src="simule.js"></script>
