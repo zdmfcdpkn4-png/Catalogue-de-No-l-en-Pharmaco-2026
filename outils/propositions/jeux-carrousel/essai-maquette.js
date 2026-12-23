@@ -1,0 +1,23 @@
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), M = __dirname + '/maquette', PORT = { tel: 8131, ipad: 8132, ordi: 8133 }[process.argv[2]] || 8123, T = { html: 'text/html', js: 'text/javascript', webp: 'image/webp', png: 'image/png', woff2: 'font/woff2' };
+const srv = http.createServer((q, r) => { const f = M + (q.url === '/' ? '/index.html' : q.url.split('?')[0]); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': T[f.split('.').pop()] }); r.end(fs.readFileSync(f)); }).listen(PORT);
+(async () => { const b = await chromium.launch(), err = [], ok = (n, v) => console.log(v ? 'ok ' : 'KO ', n, v === true ? '' : v);
+  for (const [nom, w, h] of [['tel', 390, 844], ['ipad', 820, 1180], ['ordi', 1280, 800]].filter(x => !process.argv[2] || x[0] === process.argv[2])) {
+    const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: nom !== 'ordi' }); p.on('pageerror', e => err.push(nom + e)); p.on('response', r => r.status() > 399 && !/favicon/.test(r.url()) && err.push(r.url()));
+    await p.goto('http://localhost:'+PORT+'/'); await p.evaluate(() => document.fonts.ready);
+    for (const f of 'ABC') { await p.click(`[data-f=${f}]`); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(400); await p.screenshot({ path: `${__dirname}/v-${nom}-${f}.png` }); }
+    ok(nom + ' largeur', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await p.click('[data-f=A]'); const n0 = await p.textContent('#nom'); const s = await p.locator('.sc').boundingBox();
+    await p.mouse.move(s.x + s.width * .6, s.y + 250); await p.mouse.down(); for (let i = 1; i < 8; i++) await p.mouse.move(s.x + s.width * .6 - i * 18, s.y + 250); await p.mouse.up(); await p.waitForTimeout(1500);
+    ok(nom + ' glisser', (await p.textContent('#nom')) !== n0);
+    const av = await p.textContent('#nom'); for (const f of 'AB') for (const cote of [1, -1]) { await p.click(`[data-f=${f}]`); await p.waitForTimeout(200); const k = await p.locator('.sc').boundingBox(); const a = await p.textContent('#nom'); await p.mouse.click(k.x + k.width / 2 + cote * Math.min(k.width * .36, 215), k.y + k.height * .5); await p.waitForTimeout(1500); ok(nom + ' voisine ' + f, a + ' > ' + await p.textContent('#nom')); }
+    let sc = 0; for (let i = 0; i < 21; i++) { await p.click('#suiv'); await p.waitForTimeout(60); if (await p.isDisabled('#jouer')) sc++; } ok(nom + ' scelles = 2', sc === 2); await p.waitForTimeout(1500);
+    for (let i = 0; i < 3; i++) { await p.click('#hasard'); await p.waitForTimeout(2200); ok(nom + ' hasard', !(await p.isDisabled('#jouer'))); }
+    await p.click('[data-f=A]'); await p.waitForTimeout(200); const c = await p.locator('.sc').boundingBox(); await p.mouse.click(c.x + c.width / 2, c.y + c.height * .5); await p.waitForTimeout(1200); await p.screenshot({ path: `${__dirname}/v-${nom}-fiche.png` });
+    ok(nom + ' fiche ou jeu', await p.locator('#zone > *').count() > 0); await p.click('#quit'); ok(nom + ' quitter', await p.evaluate(() => !document.documentElement.className && !document.querySelector('#zone').children.length));
+    if (nom === 'tel') { // une partie entière, jusqu'au score
+      await p.evaluate(() => { const o = PharmacoJeux.haies; PharmacoJeux.haies = (e, x) => o(e, { ...x, duree: 8 }); }); while (!/sprint/.test(await p.textContent('#nom'))) { await p.click('#suiv'); await p.waitForTimeout(50); } await p.waitForTimeout(1500);
+      await p.click('#jouer'); await p.waitForTimeout(1200); await p.click('.pj-fi-go'); await p.waitForTimeout(2500); await p.screenshot({ path: __dirname + '/v-tel-jeu.png' }); await p.waitForFunction(() => /meilleur score/.test(document.querySelector('#sco').textContent), null, { timeout: 40000 }).catch(() => {}); ok('fin de partie', await p.textContent('#sco'));
+      await p.click('#date1'); await p.click('#copier'); ok('réponses', /31 décembre/.test(await p.textContent('#txt'))); }
+    await p.screenshot({ path: `${__dirname}/v-${nom}-page.png`, fullPage: true }); await p.close(); }
+  if (!process.argv[2] || process.argv[2] === 'tel') { const c = await b.newContext({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } }), p = await c.newPage(), lit = () => p.evaluate(() => document.querySelectorAll('.it')[5].style.transform); await p.goto('http://localhost:'+PORT+'/'); const a = await lit(); await p.click('#suiv'); const d = await lit(); await p.waitForTimeout(400); const e = await lit(); ok('mouvement réduit : saut immédiat', a !== d && d === e); }
+  console.log('erreurs', err); await b.close(); srv.close(); })();
