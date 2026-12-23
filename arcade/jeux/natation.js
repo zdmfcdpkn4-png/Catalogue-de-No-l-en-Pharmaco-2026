@@ -12,12 +12,14 @@
 
   /* ================= Le cœur ================= */
   // Les nages. k : freinage de l'eau (par mètre) ; e : élan d'un geste parfait à l'arrêt, annulé à la vitesse vl ; air : souffle perdu par seconde.
-  // T : temps entre deux gestes ; brasse : tenue T, glisse G ; papillon : court Ts, long T ; dos : T, un aller et retour de la bulle ; a : poussée.
+  // T : temps entre deux gestes ; brasse : tenue T, glisse G ; papillon : court Ts, long T ; dos : T, un aller et retour de la bulle ; a : poussée ;
+  // rythme : part de l'élan due au rythme, plus faible au papillon, bon, presque : fenêtre et valeur du geste approché,
+  // plus indulgentes au papillon, pour qu'un nageur irrégulier y garde ses chances.
   const NAGES = {
     crawl: { nom: "crawl", T: 0.74, k: 0.26, e: 0.8, vl: 3.4, air: 7.5, lent: 1 },
     brasse: { nom: "brasse", T: 0.6, G: 0.8, k: 0.2, e: 1.18, vl: 2.9, air: 9, lent: 1.18 },
     dos: { nom: "dos", T: 1.8, k: 0.26, a: 0.5, air: -9, lent: 1.1 },
-    papillon: { nom: "papillon", T: 0.86, Ts: 0.38, k: 0.26, e: 0.92, vl: 3.3, air: 11, lent: 1.04 },
+    papillon: { nom: "papillon", T: 0.86, Ts: 0.38, rythme: 0.16, bon: 0.31, presque: 0.95, k: 0.26, e: 1.04, vl: 3.3, air: 11, lent: 1.04 },
     libre: { nom: "eau libre", air: 0, lent: 1 },
   };
   // Réglages communs. fen : demi-fenêtre du geste parfait (s) ; bon : demi-fenêtre du geste correct ; respT, respGain : souffle du crawl.
@@ -39,25 +41,27 @@
   const COURSES = [
     { titre: "Séries : 50 m crawl", court: "50 m crawl", lieu: "ecole", lb: 25, nages: ["crawl", "crawl"], tq: 33.5, tx: 25.8 },
     { titre: "Séries : 50 m brasse", court: "50 m brasse", lieu: "bain", lb: 25, nages: ["brasse", "brasse"], tq: 31, tx: 25.8, nouveau: "La brasse : tenez, relâchez, laissez glisser" },
-    { titre: "Demi-finale : 50 m dos", court: "50 m dos", lieu: "terrasse", lb: 25, nages: ["dos", "dos"], tq: 32.2, tx: 26.8, k: 3, nouveau: "Le dos : gardez le doigt sur la bulle qui se balance" },
-    { titre: "Finale : 50 m papillon", court: "50 m papillon", lieu: "olympique", lb: 25, nages: ["papillon", "papillon"], tq: 28.1, tx: 26.1, k: 3, nouveau: "Le papillon : deux temps rapprochés, une pause" },
-    { titre: "Séries : 100 m quatre nages", court: "100 m 4 nages", lieu: "froid", lb: 25, nages: ["papillon", "dos", "brasse", "crawl"], tq: 57, tx: 54, air: 1.15, nouveau: "Une nage par longueur, dans une eau à 4 °C" },
-    { titre: "Le relais de brigade, 4 x 25 m", court: "le relais", lieu: "olympique", lb: 25, relais: 1, nages: ["dos", "brasse", "papillon", "crawl"], tq: 53.8, tx: 50.6, k: 3, nouveau: "Le relais : partez quand la main touche, jamais avant" },
-    { titre: "Eau libre : la traversée du lac", court: "le lac", lieu: "lac", libre: { L: 125, bouees: 6, meduses: 0, courants: 0 }, tq: 63.5, tx: 61, k: 4, nouveau: "Le doigt donne le cap ; plus haut, plus vite" },
+    { titre: "Demi-finale : 50 m dos", court: "50 m dos", lieu: "terrasse", lb: 25, nages: ["dos", "dos"], tq: 31.6, tx: 26.8, k: 3, nouveau: "Le dos : gardez le doigt sur la bulle qui se balance" },
+    { titre: "Finale : 50 m papillon", court: "50 m papillon", lieu: "olympique", lb: 25, nages: ["papillon", "papillon"], tq: 28.04, tx: 26.1, k: 3, nouveau: "Le papillon : deux temps rapprochés, une pause" },
+    { titre: "Séries : 100 m quatre nages", court: "100 m 4 nages", lieu: "froid", lb: 25, nages: ["papillon", "dos", "brasse", "crawl"], tq: 56.9, tx: 54, air: 1.15, nouveau: "Une nage par longueur, dans une eau à 4 °C" },
+    { titre: "Le relais de brigade, 4 x 25 m", court: "le relais", lieu: "olympique", lb: 25, relais: 1, nages: ["dos", "brasse", "papillon", "crawl"], tq: 53.4, tx: 50.6, k: 3, nouveau: "Le relais : partez quand la main touche, jamais avant" },
+    { titre: "Eau libre : la traversée du lac", court: "le lac", lieu: "lac", libre: { L: 125, bouees: 6, meduses: 0, courants: 0 }, tq: 63.2, tx: 61, k: 4, nouveau: "Le doigt donne le cap ; plus haut, plus vite" },
     { titre: "Finale de nuit : 100 m crawl", court: "100 m crawl", lieu: "nuit", lb: 50, nages: ["crawl", "crawl"], tq: 56.8, tx: 53, k: 2, sprint: 15, nouveau: "Grand bassin, et la cadence monte sur 15 m" },
-    { titre: "Le bain de glace : 100 m brasse", court: "le bain de glace", lieu: "froid", lb: 50, nages: ["brasse", "brasse"], tq: 58.7, tx: 55, k: 2, air: 1.4, nouveau: "Eau glacée : le souffle file bien plus vite" },
-    { titre: "Eau libre : la baie au couchant", court: "la baie", lieu: "baie", libre: { L: 150, bouees: 8, meduses: 9, courants: 3 }, tq: 84.5, tx: 77, k: 3, nouveau: "Des courants de travers et des méduses" },
-    { titre: "Finale du relais, 4 x 25 m", court: "le relais de nuit", lieu: "nuit", lb: 25, relais: 1, nages: ["papillon", "dos", "brasse", "crawl"], tq: 53.5, tx: 50, k: 1, sprint: 10, nouveau: "Une seule brigade sur la première marche" },
-    { titre: "Grande finale : l'ordre au hasard", court: "l'ordre au hasard", lieu: "nuit", lb: 25, hasard: 6, tq: 86.5, tx: 81.5, k: 1, nouveau: "Six longueurs, la nage tirée au sort à chaque mur" },
+    { titre: "Le bain de glace : 100 m brasse", court: "le bain de glace", lieu: "froid", lb: 50, nages: ["brasse", "brasse"], tq: 58.4, tx: 55, k: 2, air: 1.4, nouveau: "Eau glacée : le souffle file bien plus vite" },
+    { titre: "Eau libre : la baie au couchant", court: "la baie", lieu: "baie", libre: { L: 150, bouees: 8, meduses: 9, courants: 3 }, tq: 85, tx: 77, k: 3, nouveau: "Des courants de travers et des méduses" },
+    { titre: "Finale du relais, 4 x 25 m", court: "le relais de nuit", lieu: "nuit", lb: 25, relais: 1, nages: ["papillon", "dos", "brasse", "crawl"], tq: 52.9, tx: 50, k: 1, sprint: 10, nouveau: "Une seule brigade sur la première marche" },
+    { titre: "Grande finale : l'ordre au hasard", court: "l'ordre au hasard", lieu: "nuit", lb: 25, hasard: 6, tq: 85.3, tx: 81.5, k: 1, nouveau: "Six longueurs, la nage tirée au sort à chaque mur" },
   ];
   const SUITE = [3, 4, 6, 5, 8, 7, 9, 10, 11];   // au-delà des courses dessinées, le circuit reprend, plus relevé à chaque fois
+  // Leurs temps à battre, étalonnés un par un pour que la dureté monte sans marche ; chaque tour complet du circuit les resserre encore.
+  const CIRCUIT = [27.4, 56.3, 64, 52.4, 56.4, 54.5, 83.2, 51.1, 83.6];
   const DUR = { apres: 0.985, fenetre: 0.985 };
   // Le niveau n : la course, son objectif et sa dureté (fenêtres un peu plus étroites, cadence un peu plus vive).
   function tour(n) {
     n = Math.max(0, Math.floor(n) || 0);
     const M = COURSES.length, i = n < M ? n : SUITE[(n - M) % SUITE.length], c = COURSES[i], sup = Math.max(0, n - M + 1), t = Object.assign({}, c);
     t.n = n; t.i = i; t.dur = Math.max(0.72, Math.pow(DUR.fenetre, n));
-    if (n >= M) { t.titre = "Circuit " + (n - M + 1) + " : " + c.court; const vif = Math.pow(DUR.apres, sup * (c.libre ? 0.15 : 0.6)); t.tq = mel(c.tq, c.tx, c.libre ? 0.05 : 0.12) * vif; t.tx = c.tx * vif; t.k = Math.min(c.k || 2, 2); delete t.nouveau; if (sup % 3 === 1) t.nouveau = "Le circuit reprend, plus relevé : " + (c.libre ? "eau libre" : c.relais ? "relais" : "bassin") + ", place visée " + rang(t.k); }
+    if (n >= M) { t.titre = "Circuit " + (n - M + 1) + " : " + c.court; const tour2 = Math.floor((n - M) / SUITE.length); t.tq = CIRCUIT[(n - M) % SUITE.length] * Math.pow(DUR.apres, tour2); t.tx = Math.min(c.tx, t.tq * 0.965); t.k = Math.min(c.k || 2, 2); delete t.nouveau; if (sup % 3 === 1) t.nouveau = "Le circuit reprend, plus relevé : " + (c.libre ? "eau libre" : c.relais ? "relais" : "bassin") + ", place visée " + rang(t.k); }
     const temps = Math.floor(t.tq) + (t.tq % 1 ? "," + Math.round(t.tq % 1 * 10) : "") + " s";
     t.objectif = !t.k ? "Finir en moins de " + temps + ", devant la ligne verte" : t.k === 1 ? "Gagner la course" : "Finir dans les " + t.k + " premiers" + (t.relais ? ", à quatre nageurs" : "");
     return t;
@@ -112,7 +116,7 @@
   const nage = s => s.nages[s.L], fait = s => s.L * s.LB + Math.min(s.LB, s.d), moment = s => s.tc + s.penal;
   const place = s => 1 + s.riv.filter(r => s.arrivee ? r.T < s.tA : rival(s, r, moment(s)).D > fait(s)).length;
   const cadence = s => { const der = s.T.sprint && s.L === s.nages.length - 1 && s.LB - s.d < s.T.sprint + 0.01; return (der ? 0.86 : 1) * (1 - 0.004 * Math.min(20, s.n)); };
-  const eff = s => (s.o2 >= REG.o2Dur ? 1 : REG.effMin + (1 - REG.effMin) * Math.max(0, s.o2) / REG.o2Dur) * (1 + REG.rythme * s.rythme);
+  const eff = s => (s.o2 >= REG.o2Dur ? 1 : REG.effMin + (1 - REG.effMin) * Math.max(0, s.o2) / REG.o2Dur) * (1 + (NAGES[nage(s)].rythme || REG.rythme) * s.rythme);
   const dire = (s, m, c) => { s.msg = m; s.msgT = s.t; s.msgC = c; };   // c : 1 bien, 0 neutre, -1 faute
   // Un geste jugé : parfait, correct ou manqué. La série de gestes parfaits installe le rythme, qui donne de l'élan.
   function juger(s, q, pts, mot) {
@@ -120,7 +124,7 @@
     else if (q >= 0.7) s.rythme = Math.max(0, s.rythme - 0.05), s.serie = 0; else { s.serie = 0; s.rythme = Math.max(0, s.rythme - 0.22); }
     s.q = q;
   }
-  const qualite = (s, ec) => { const f = REG.fen * s.D, b = REG.bon * s.D; return Math.abs(ec) <= f ? 1 : Math.abs(ec) <= b ? 0.75 : ec < 0 ? Math.max(0.1, 0.7 - 2 * (-ec - b)) : 0.65; };
+  const qualite = (s, ec) => { const f = REG.fen * s.D, g = NAGES[nage(s)], b = (g.bon || REG.bon) * s.D; return Math.abs(ec) <= f ? 1 : Math.abs(ec) <= b ? g.presque || 0.75 : ec < 0 ? Math.max(0.1, 0.7 - 2 * (-ec - b)) : 0.65; };
   const pousser = (s, q, part) => { const g = NAGES[nage(s)]; s.v += q * part * eff(s) * g.e * Math.max(0, 1 - s.v / g.vl); };
   const zoneMur = s => !s.lib && s.phase === "nage" && s.LB - s.d <= REG.zone;
   const passage = s => s.T.relais && s.L < s.nages.length - 1;
