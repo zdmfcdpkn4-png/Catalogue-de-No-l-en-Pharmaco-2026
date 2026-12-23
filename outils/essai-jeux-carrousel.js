@@ -19,7 +19,8 @@ let n = 0; const err = [], ok = (c, m) => { n++; if (!c) { err.push(m); console.
   // appareil : heure de l'appareil, indépendante de celle du serveur
   const page = async (adresse, appareil, joueur) => { const p = await ctx.newPage(); p.on('pageerror', e => ok(false, 'erreur de page : ' + e.message)); await p.addInitScript(([dec, j]) => { const D = Date, f = D.now.bind(D); window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(f() + dec); } static now() { return f() + dec; } }; if (j) localStorage.setItem('pharmacotechnie-enigme-2026', JSON.stringify({ code: 'equipe', prenom: 'Capsule', jour: new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date()) })); else localStorage.removeItem('pharmacotechnie-enigme-2026'); }, [appareil - Date.now(), Boolean(joueur)]); appels = []; await p.goto(base + adresse); await p.waitForTimeout(900); return p; };
   const photo = (p, f) => p.screenshot({ path: path.join(OUT, QUI + '-' + f + '.png') }), txt = (p, s) => p.textContent(s).then(x => x.replace(/[\u00a0\u202f]/g, ' ')), W = (p, ms) => p.waitForTimeout(ms);
-  const aller = async (p, re) => { for (let i = 0; i < 40 && !re.test(await txt(p, '#ja-nom')); i++) { await p.click('#ja-suiv'); await W(p, 40); } await W(p, 1300); }, prete = p => p.waitForSelector('#ja-salle', { timeout: 8000 }).then(() => W(p, calme ? 300 : 3500));
+  const aller = async (p, re) => { for (let i = 0; i < 40 && !re.test(await txt(p, '#ja-nom')); i++) { await p.click('#ja-suiv'); await W(p, 40); } await W(p, 1300); }, prete = p => p.waitForSelector('#ja-salle', { timeout: 8000 }).then(() => W(p, calme ? 300 : 3500)).then(() => QUOI === 'refaits' || p.evaluate(() => PharmacoArcadeJeux.forEach(g => { if (g.n === 'haies' || g.n === 'penalty') g.a = 0; }))); // ces deux-là servent aussi de témoins de l'ancien mode (jeux.js)
+
   const arcade = () => appels.filter(x => /arcade/.test(x)).length;
 
   if (!QUOI || QUOI === 'porte') {
