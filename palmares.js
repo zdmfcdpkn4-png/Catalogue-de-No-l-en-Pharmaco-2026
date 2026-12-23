@@ -293,6 +293,7 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
     const scene = (ph, i) => '<div class="pl-cer-sc" data-i="' + i + '"><p class="pl-cer-t"><span>Remise des médailles</span><b>' + h(ph.titre) + "</b></p>"
       + '<ol class="vt-pod pl-pod" aria-hidden="true">' + [1, 2, 3].map(n => {
         const M = ph.marches[n - 1], vus = M.slice(0, 3);
+        if (!M.length) return ""; // marche sans personne (ex aequo au-dessus) : retirée, comme sur le podium de la page
         // Ex aequo : même rendu que le podium de la page (pastille, noms serrés, jetons côte à côte), six au plus.
         if (M.length > 1) { const V = M.slice(0, 6); return '<li class="vt-step s' + n + " ex ex" + Math.min(V.length, 3) + '"><p class="pl-exq">' + M.length + ' ex aequo</p><ul>' + V.map(s => "<li><b>" + h(ph.nom(s.x)) + "</b>" + ph.evo(s.x) + "</li>").join("") + (M.length > 6 ? "<li><em>+" + (M.length - 6) + "</em></li>" : "")
           + '</ul><div class="pl-exa">' + V.map(s => ph.vis(s.x)).join("") + '</div><div class="vt-socle">' + med(n) + "<span>" + pts(M[0].v) + "</span></div></li>"; }
@@ -415,6 +416,7 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
     const podPrix = (sur, titre, M, vis, nom, val) => {
       const html = '<div class="pl-cer-sc"><p class="pl-cer-t"><span>' + sur + "</span><b>" + titre + '</b></p><ol class="vt-pod pl-pod" aria-hidden="true">' + [1, 2, 3].map(n => {
         const S = M[n - 1], q = S.length && S[0].q;
+        if (!S.length) return "";
         return '<li class="vt-step s' + n + '"><ul>' + S.slice(0, 2).map(s => "<li><b>" + h(nom(s)) + "</b>" + vis(s) + "</li>").join("") + (S.length > 2 ? "<li><em>+" + (S.length - 2) + "</em></li>" : "")
           + '</ul><div class="vt-socle">' + (S.length && !q ? med(n) + "<span>" + val(S[0]) + "</span>" : "") + "</div></li>";
       }).join("") + '</ol><p class="sr">' + M.map((S, k) => (S.length && !S[0].q ? ord(k + 1) + ", " + S.map(s => nom(s)).join(" et ") + ", " + val(S[0]) : "")).filter(Boolean).join(" ; ") + ".</p></div>";
