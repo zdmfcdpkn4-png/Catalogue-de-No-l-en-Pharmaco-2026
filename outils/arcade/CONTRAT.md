@@ -19,7 +19,8 @@ Demande du pharmacien, 23 décembre : plus de diversité dans chaque jeu, des va
     stats: [{ cle: "strikes", nom: "Strikes" }, { cle: "serie", nom: "Plus longue série", max: 1 }],
     // n part de 0 et n'a pas de fin : au-delà de vos niveaux dessinés, la difficulté continue de monter doucement
     niveau: n => ({ titre: "La réserve", objectif: "Renverser 40 flacons", nouveau: "Des flacons lestés" }),
-    jouer(el, { niveau, fiche, memoire, onFin }) {
+    jouer(el, { niveau, fiche, memoire, onScore, onFin }) {
+      // onScore(points du niveau en cours), à chaque changement : la barre dit en direct combien il manque pour dépasser le rival du tableau
       // fiche : true au premier niveau d'une partie seulement (montrez alors vos règles, chrono en pause)
       // memoire : objet vide au départ, gardé d'un niveau à l'autre (vies, bonus, équipement)
       // à la fin, une seule fois :
@@ -37,6 +38,7 @@ La salle affiche le titre et l'objectif au-dessus du jeu, puis entre deux niveau
 - `reussi` : à vous d'en juger (score, tableau nettoyé, course gagnée, qualification). Niveau manqué : le score partiel compte, la partie s'arrête. Vous pouvez aussi gérer des vies dans `memoire`.
 - Le temps peut s'allonger dans un niveau (bonus de temps mérités), avec un plafond. Visez 40 à 90 s par niveau, une première manche réussie par presque tout le monde, une partie de 2 à 4 min pour un joueur moyen, 8 à 10 min pour un très bon.
 - Au moins huit niveaux dessinés, et du **nouveau** tous les deux ou trois niveaux : autre lieu, autre règle, autre adversaire, autre épreuve. Pas seulement plus vite.
+- Repères communs à toutes les bornes : brevet de bronze au niveau 3, d'argent au 5, d'or au 8 (un très bon joueur, pas tout le monde) ; le grand chelem additionne le meilleur niveau de chaque borne, dix au plus. Vos niveaux doivent donc avoir la même dureté que ceux des autres jeux.
 - Étalonnez avec des joueurs simulés (maladroit, moyen, adroit), et dites que ce sont des simulations.
 
 ## Vérifier et livrer

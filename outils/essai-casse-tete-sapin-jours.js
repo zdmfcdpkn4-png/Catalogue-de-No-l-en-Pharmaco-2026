@@ -117,7 +117,18 @@ const grille = id => CT.GRILLES.find(g => g.id === id);
       ok(/Dossier libéré/.test(await deposer(g7, s7)), 'série : 7 x 7 juste');
       await page.click('#avPanel [role="tab"][data-g="3"]'); await page.waitForTimeout(200);
       ok(/Dossier libéré/.test(await deposer(g8, enumerer(g8, 1)[0])), 'série : 8 x 8 ouvert puis juste');
-      if (g9) { await page.click('#avPanel [role="tab"][data-g="4"]'); await page.waitForTimeout(200); ok(/Dossier libéré/.test(await deposer(g9, enumerer(g9, 1)[0])), 'série : quatrième niveau (' + g9.n + ' x ' + g9.n + ') ouvert puis juste'); }
+      if (g9) { await page.click('#avPanel [role="tab"][data-g="4"]'); await page.waitForTimeout(200);
+        // Plan au contour irrégulier (grille experte du 25, 23 décembre) : cases hors plan marquées, refusées au toucher, contour seul dessiné.
+        const nh = g9.plan.join('').split('').filter(x => x === '-').length;
+        if (nh) {
+          ok(await page.$$eval('#avPanel .ct-c.ct-hors', l => l.length) === nh, 'contour irrégulier : ' + nh + ' cases hors du plan marquées');
+          await page.click('#avPanel .ct-c.ct-hors'); await page.waitForTimeout(150);
+          ok(/Hors du plan/.test(await page.textContent('#avPanel .ct-etat')), 'contour irrégulier : case hors du plan refusée au toucher');
+          ok(/hors du plan/.test(await page.textContent('#avPanel .ct-leg')), 'contour irrégulier : légende « hors du plan »');
+          await page.$eval('#avPanel .ct-zone', e => e.scrollIntoView());
+          await page.screenshot({ path: path.join(dossier, jour + '-' + profil + '-' + largeur + '-forme.png') });
+        }
+        ok(/Dossier libéré/.test(await deposer(g9, enumerer(g9, 1)[0])), 'série : quatrième niveau (' + g9.n + ' x ' + g9.n + ') ouvert puis juste'); }
     }
     // Les autres gouttes : le 1er garde sa séance, le 12 n'a rien.
     await page.evaluate(() => avOpen(1));

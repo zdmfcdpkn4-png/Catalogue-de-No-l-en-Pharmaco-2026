@@ -5,7 +5,7 @@
    ouvrier.js) et un tableau de cinq scores par borne. Rien ici n'écrit dans le concours. */
 window.PharmacoSalle = function (hote, scores) {
 const racine = document.createElement("section"), ecrans = document.createElement("div"); racine.className = "ja ja-salle"; racine.id = "ja-salle"; racine.setAttribute("aria-label", "Salle d'arcade des Pharmacogames"); ecrans.className = "ja";
-racine.innerHTML = '<div class="salle"><div id="ja-scene"></div><div class="enc"><button class="fl" type="button" id="ja-prec" aria-label="Jeu précédent">‹</button><div aria-live="polite"><p class="nom" id="ja-nom"></p><p class="ph" id="ja-ph"></p><div class="hx"><p class="sco" id="ja-sco"></p><button type="button" id="ja-son"></button></div></div><button class="fl" type="button" id="ja-suiv" aria-label="Jeu suivant">›</button><div class="jgo"><button type="button" id="ja-jouer">Jouer</button><button type="button" class="ha" id="ja-hasard">Au hasard</button></div></div><p class="regle" id="ja-regle"></p></div>';
+racine.innerHTML = '<div class="salle"><div id="ja-scene"></div><div class="enc"><button class="fl" type="button" id="ja-prec" aria-label="Jeu précédent">‹</button><div aria-live="polite"><p class="nom" id="ja-nom"></p><p class="ph" id="ja-ph"></p><div class="hx"><p class="sco" id="ja-sco"></p><button type="button" id="ja-son"></button></div></div><button class="fl" type="button" id="ja-suiv" aria-label="Jeu suivant">›</button><div class="jgo"><button type="button" id="ja-jouer">Jouer</button><button type="button" class="ha" id="ja-hasard">Au hasard</button></div></div><button type="button" class="gc" id="ja-gc"></button><p class="regle" id="ja-regle"></p></div>';
 ecrans.innerHTML = '<div id="ja-hs" role="dialog" aria-modal="true" aria-label="Score et tableau"></div><div id="ja-pd" role="dialog" aria-modal="true" aria-label="Pharmadoku d\'arcade"></div><div id="ja-jeu"><div class="eg-jbar"><button type="button" id="ja-quit">Quitter</button><span id="ja-info"></span></div><div class="eg-ill" id="ja-zone"></div></div>';
 hote.insertAdjacentElement("afterend", racine); document.body.append(ecrans);
 // La zone de jeu ne porte la classe « jeu » que pendant une partie : le générique de l'enquête et d'autres fichiers la guettent.
@@ -26,8 +26,12 @@ const NB = 5, ARC = PharmacoArcade, table = n => (scores.table(n) || []).slice(0
 
 const sym = g => '<svg class="sy" viewBox="0 0 24 24" aria-hidden="true">' + (g.d || '<path d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="4.500" y="11" width="15" height="10" rx="2.500" fill="#FFFBF2"/>') + "</svg>";
 const lignes = g => "<b>Meilleurs scores</b>" + Array.from({ length: NB }, (_, k) => { const x = table(g.n)[k]; return "<span><i>" + (k + 1) + "</i><i>" + (x ? h(x[0]) : "···") + "</i><i>" + (x ? fr(x[1]) : "") + "</i></span>"; }).join("");
+// Brevets d'une borne et grand chelem (idées retenues par le pharmacien, 23 décembre) : d'après le meilleur niveau atteint par le joueur.
+const BREVETS = [[8, "d'or", "or"], [5, "d'argent", "ar"], [3, "de bronze", "br"]], brevet = n => BREVETS.find(b => n >= b[0]) || null, SUR = 10;
+const atteint = n => { const x = scores.stats()[n]; return x ? x.n : 0; }, chelem = () => L.reduce((t, g) => t + Math.min(SUR, atteint(g.n)), 0), nbBrevets = () => L.filter(g => brevet(atteint(g.n))).length;
+const medaille = b => '<svg class="md ' + (b ? b[2] : "sans") + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 1h4l1 7H9zM17 1h-4l-1 7h3z" fill="#EC7739"/><circle cx="12" cy="15" r="7.500"/><path d="M12 10.700l1.300 2.700 3 .4-2.200 2 .6 2.900-2.700-1.500-2.700 1.500.6-2.900-2.200-2 3-.4z" fill="#FFFBF2" stroke="none"/></svg>';
 const ecran = g => '<img alt="" draggable="false" loading="lazy" src="arcade/ecrans/' + g.n + '.webp"><div class="hs">' + lignes(g) + "</div>";
-const piece = g => '<div class="co cg"><i>' + sym(g) + '</i></div><div class="co cd"><i>' + sym(g) + '</i></div><div class="do"></div><div class="to"></div><div class="ec"><div>' + ecran(g) + '</div></div><div class="fr"><b>' + g.t + '</b></div><div class="pu"><i class="ma"></i><i class="p1"></i><i class="p2"></i><i class="p3"></i></div><div class="ba"><div class="mo">' + sym(g) + '</div><div class="fe"></div></div><div class="om"></div>';
+const piece = g => '<div class="co cg"><i>' + sym(g) + '</i></div><div class="co cd"><i>' + sym(g) + '</i></div><div class="do"></div><div class="to"></div><div class="ec"><div>' + ecran(g) + '</div></div><div class="fr"><b>' + g.t + '</b></div><div class="pu"><i class="ma"></i><i class="p1"></i><i class="p2"></i><i class="p3"></i></div><div class="ba"><div class="mo">' + sym(g) + '</div><div class="fe"></div><i class="bv"></i></div><div class="om"></div>';
 
 $("#ja-scene").innerHTML = '<div class="sc sA" tabindex="0" role="group" aria-roledescription="carrousel" aria-label="Jeux : flèches pour tourner, Entrée pour jouer"><div class="fd"><i class="mu"></i><i class="pf"></i><i class="cl"></i></div><div class="sol"><i class="re"></i></div><div class="neon">La salle d\'arcade</div><div class="m"><i class="sp">' + SPIRALE + '</i><i class="cm">' + COMETE + '</i></div><div class="lu"><i></i></div></div>';
 const s = $(".sc"), m = $(".m"), sp = $(".sp"), cm = $(".cm");
@@ -122,7 +126,7 @@ const plein = () => /eg-plein/.test(document.documentElement.className);
 const ro = new ResizeObserver(() => { if (!plein() && s.clientWidth) { taille(); dessiner(); } }); ro.observe(s);
 // Vortex d'ouverture : à chaque arrivée sur la page, quand la salle est vraiment devant le joueur.
 const io = new IntersectionObserver(x => { if (x.some(y => y.isIntersecting) && !absent()) { io.disconnect(); if (!prise && !partie && pos === but) vortex(5, 2900, 1, false); } }, { threshold: .6 });
-const relire = () => scores.lire().then(rafraichir, () => {}), rafraichir = () => { pieces.forEach((e, i) => { e._.hs.innerHTML = lignes(L[i]); }); vu = -1; encadre(); regle(); };
+const relire = () => scores.lire().then(rafraichir, () => {}), rafraichir = () => { pieces.forEach((e, i) => { e._.hs.innerHTML = lignes(L[i]); const b = brevet(atteint(L[i].n)); e.querySelector(".bv").innerHTML = b ? medaille(b) : ""; }); $("#ja-gc").innerHTML = medaille(BREVETS[0]) + "<span><b>Grand chelem</b> " + chelem() + " sur " + SUR * N + ", " + nbBrevets() + (nbBrevets() > 1 ? " brevets" : " brevet") + "</span>"; vu = -1; encadre(); regle(); };
 const regle = () => { $("#ja-regle").textContent = "Le concours est clos, les bornes restent allumées. Les niveaux durcissent tant que vous tenez. " + (!scores.commun() ? "Le tableau commun n'est pas joignable : scores gardés sur cet appareil." : scores.joueur() ? "Un bon score, trois initiales, et vous entrez au tableau de toute l'équipe." : "Tout le monde peut jouer ; connectez-vous avec votre fiche pour entrer au tableau de l'équipe."); };
 let etait = true; new MutationObserver(() => { const a = absent(); if (a === etait) return; etait = a; if (a) { quitter(); musique(); } else { relire(); io.disconnect(); io.observe(s); musique(); } }).observe(page, { attributes: true, attributeFilter: ["hidden", "class"] });
 // Mode démonstration : l'écran de la borne de face alterne entre le jeu et son tableau.
@@ -154,7 +158,7 @@ document.addEventListener("visibilitychange", musique); setInterval(() => { if (
 let stop = null, partie = null, rendreReglages = null, attente = 0;
 const UNITE = { tennis: " points gagnés", volley: " points gagnés", labyrinthe: " au compteur" }, viser = (n, v) => (n === "haies" ? fr(v / 10) + " m d'avance" : fr(v) + (UNITE[n] || (v > 1 ? " points" : " point")).replace(v > 1 ? "" : "s gagnés", v > 1 ? "" : " gagné"));
 const nettoyer = () => { if (rendreReglages) rendreReglages(); rendreReglages = null; document.documentElement.classList.remove("eg-plein"); $("#ja-zone").innerHTML = ""; $("#ja-zone").removeAttribute("style"); $("#ja-zone").classList.remove("jeu"); $("#ja-pd").classList.remove("vu"); stop = null; };
-const fermer = () => { nettoyer(); clearTimeout(attente); partie = null; $("#ja-hs").classList.remove("vu"); $("#ja-hs").innerHTML = ""; document.documentElement.style.overflow = ""; dispatchEvent(new Event("resize")); taille(); dessiner(); vu = -1; encadre(); musique(); if (!absent()) s.focus({ preventScroll: true }); };
+const fermer = () => { nettoyer(); clearTimeout(attente); partie = null; $("#ja-hs").classList.remove("vu"); $("#ja-hs").innerHTML = ""; document.documentElement.style.overflow = ""; dispatchEvent(new Event("resize")); taille(); dessiner(); rafraichir(); musique(); if (!absent()) s.focus({ preventScroll: true }); };
 const script = (nom, src) => (window[nom] ? Promise.resolve() : new Promise((ok, ko) => { const e = document.createElement("script"); e.src = src; e.onload = () => (window[nom] ? ok() : ko()); e.onerror = ko; document.head.append(e); }));
 const charger = g => (g.n === "pharmadoku" ? script("PharmacoCasseTete", "casse-tete.js").then(() => script("PharmadokuThemes", "arcade/themes.js")).then(() => script("PharmadokuGenerateur", "arcade/generateur.js")) : script("PharmacoJeux", "jeux.js").then(() => g.a && script("PharmacoSocle", "arcade/socle.js").then(() => PharmacoArcadeNiveaux[g.n] || new Promise((ok, ko) => { const e = document.createElement("script"); e.src = "arcade/jeux/" + g.n + ".js"; e.onload = () => (PharmacoArcadeNiveaux[g.n] ? ok() : ko()); e.onerror = ko; document.head.append(e); }))));
 let vient = false;
@@ -167,13 +171,17 @@ async function jouer() {
 }
 const quitter = () => { if (!partie && !$("#ja-hs").innerHTML) return; if (stop) stop(); if (finPd) finPd(); fermer(); };
 let finPd = null; // arrêt propre d'un Pharmadoku en cours
+// Rival du moment : le score du tableau juste au-dessus du total du joueur.
+const rival = v => table(partie.g.n).filter(x => x[1] > v).pop() || null;
+const direRival = v => { const x = rival(v), T = table(partie.g.n).length; return x ? "Encore " + fr(x[1] - v + 10) + " pour dépasser " + h(x[0]) : T && v > 0 ? "En tête du tableau" : ""; };
+const barre = (l1, l2, v) => { $("#ja-info").innerHTML = "<b>" + l1 + "</b> " + l2 + '<small id="ja-rival">' + direRival(v) + "</small>"; };
 // Jeu refait pour la salle (champ « a » de donnees.js, arcade/jeux/<nom>.js, contrat outils/arcade/CONTRAT.md) : il décide lui-même de ses
 // niveaux et de la réussite ; la salle borne le score et tient l'enchaînement.
 function niveauPropre(A) {
   const { g, n } = partie, moi = partie, V = A.niveau(n), t0 = performance.now(), rendre = PharmacoSocle.garder($("#ja-zone")); let fini = false;
   document.documentElement.classList.add("eg-plein"); $("#ja-zone").classList.add("jeu"); musique();
-  $("#ja-info").innerHTML = "<b>Niveau " + (n + 1) + " : " + h(V.titre) + "</b> " + h(V.objectif);
-  const arret = A.jouer($("#ja-zone"), { niveau: n, fiche: !partie.suite, memoire: partie.memoire, onFin: R => {
+  barre("Niveau " + (n + 1) + " : " + h(V.titre), h(V.objectif), partie.total);
+  const arret = A.jouer($("#ja-zone"), { niveau: n, fiche: !partie.suite, memoire: partie.memoire, onScore: v => { const e = $("#ja-rival"); if (!fini && partie === moi && e) { const t = direRival(moi.total + borne(Math.round(Number(v) || 0), 0, 3000 * ARC.coef(n))); if (e.innerHTML !== t) e.innerHTML = t; } }, onFin: R => {
     if (fini || partie !== moi) return; fini = true; rendre(); const max = 3000 * ARC.coef(n), pts = Math.round(borne(Number(R.score) || 0, 0, max) / 10) * 10, S = moi.stats; moi.t += (performance.now() - t0) / 1000;
     (A.stats || []).forEach(d => { const v = Math.max(0, Math.round(Number(R.stats && R.stats[d.cle]) || 0)); S[d.cle] = d.max ? Math.max(S[d.cle] || 0, v) : (S[d.cle] || 0) + v; });
     const s = A.niveau(n + 1); nettoyer(); bilanNiveau(Boolean(R.reussi), pts, h(R.detail || ""), h(s.titre + ". " + (s.nouveau || s.objectif)).replace(/\.$/, ""));
@@ -186,7 +194,7 @@ function niveau() {
   if (partie.suite) if ("ficheMax" in C) Object.assign(neuf, { ficheMin: 0, ficheMax: .5 }); // la fiche du jeu ne revient pas à chaque niveau
   Object.keys(neuf).forEach(k => (avant[k] = C[k])); Object.assign(C, neuf); rendreReglages = () => Object.assign(C, avant);
   document.documentElement.classList.add("eg-plein"); $("#ja-zone").classList.add("jeu"); musique();
-  $("#ja-info").innerHTML = "<b>Niveau " + (n + 1) + "</b> Objectif : " + viser(g.n, ARC.cible(g.n, n));
+  barre("Niveau " + (n + 1), "Objectif : " + viser(g.n, ARC.cible(g.n, n)), partie.total);
   const moi = partie, t0 = performance.now(); stop = PharmacoJeux[g.n]($("#ja-zone"), { duree: A.d(n), fiche: !partie.suite, titre: g.t, onFin: (note, bilan, brut) => { if (partie !== moi || !stop) return; moi.t += (performance.now() - t0) / 1000;
     const b = Math.max(0, ARC.brutDe(g.n, Math.round(brut) || 0)), ok = b >= ARC.cible(g.n, n), pts = ARC.points(g.n, n, b); nettoyer(); bilanNiveau(ok, pts, "Vous : " + viser(g.n, b) + ". Objectif : " + viser(g.n, ARC.cible(g.n, n)) + ".", A.dur);
   } });
@@ -195,7 +203,7 @@ function niveau() {
 const obs = new MutationObserver(() => { const f = $("#ja-zone .pj-fin"); if (f && !f._vu) { f._vu = 1; setTimeout(() => f.click(), 560); } }); obs.observe($("#ja-zone"), { childList: true });
 function bilanNiveau(ok, pts, detail, dur) {
   partie.total += pts; const z = $("#ja-hs"), n = partie.n; z.classList.add("vu"); document.documentElement.style.overflow = "hidden"; musique();
-  z.innerHTML = "<div><h2>" + (ok ? "Niveau " + (n + 1) + " réussi !" : "Partie terminée") + '</h2><p class="gr">' + (ok ? "+" : "") + fr(pts) + '</p><p class="rg">' + detail + "</p>" + (ok ? '<p class="suite">Total : ' + fr(partie.total) + "<br>Niveau " + (n + 2) + " : " + dur + '.<br>Points x ' + fr(ARC.coef(n + 1)) + "</p>" : '<p class="suite">Niveau atteint : ' + (n + 1) + ". Total : " + fr(partie.total) + "</p>") + '<div class="jgo"><button type="button" id="ja-cont">' + (ok ? "Niveau " + (n + 2) : "Voir le tableau") + "</button>" + (ok ? '<button type="button" class="ha" id="ja-arret">M\'arrêter là</button>' : "") + "</div></div>";
+  z.innerHTML = "<div><h2>" + (ok ? "Niveau " + (n + 1) + " réussi !" : "Partie terminée") + '</h2><p class="gr">' + (ok ? "+" : "") + fr(pts) + '</p><p class="rg">' + detail + "</p>" + (ok ? '<p class="suite">Total : ' + fr(partie.total) + (direRival(partie.total) ? "<br>" + direRival(partie.total) : "") + "<br>Niveau " + (n + 2) + " : " + dur + '.<br>Points x ' + fr(ARC.coef(n + 1)) + "</p>" : '<p class="suite">Niveau atteint : ' + (n + 1) + ". Total : " + fr(partie.total) + "</p>") + '<div class="jgo"><button type="button" id="ja-cont">' + (ok ? "Niveau " + (n + 2) : "Voir le tableau") + "</button>" + (ok ? '<button type="button" class="ha" id="ja-arret">M\'arrêter là</button>' : "") + "</div></div>";
   const finir = () => { const p = partie; clavier = null; clearTimeout(attente); resultat(p.g, p.total, n + 1); }, suivre = () => { clavier = null; clearTimeout(attente); z.classList.remove("vu"); z.innerHTML = ""; document.documentElement.style.overflow = ""; partie.n++; partie.suite = true; partie.g.n === "pharmadoku" ? enquete() : niveau(); };
   $("#ja-cont").onclick = ok ? suivre : finir; if (ok) $("#ja-arret").onclick = finir; $("#ja-cont").focus({ preventScroll: true });
 }
@@ -257,8 +265,8 @@ const nouveau = o => "plan " + (o.double ? "double, matin et soir" : (o.h || o.n
 const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"; let clavier = null;
 let retenu = null; // score d'un visiteur parti se connecter : ses initiales lui sont demandées à son retour
 async function resultat(g, score, niv) {
-  if (partie && partie.stats && !partie.note) { partie.note = true; scores.partie(g.n, { score, niveau: niv, duree: Math.round(partie.t), stats: partie.stats }); }
-  const z = $("#ja-hs"), tete = "<h2>" + g.t + ", niveau " + niv + '</h2><p class="gr">' + fr(score) + "</p>"; z.classList.add("vu"); document.documentElement.style.overflow = "hidden"; z.innerHTML = "<div>" + tete + '<p class="rg">Lecture du tableau…</p></div>'; const moi = partie = partie || { g };
+  if (partie && partie.stats && !partie.note) { partie.note = true; const avant = brevet(atteint(g.n)); scores.partie(g.n, { score, niveau: niv, duree: Math.round(partie.t), stats: partie.stats }); const b = brevet(atteint(g.n)); if (b && b !== avant) partie.brevet = b; }
+  const z = $("#ja-hs"), tete = "<h2>" + g.t + ", niveau " + niv + '</h2><p class="gr">' + fr(score) + "</p>" + (partie && partie.brevet ? '<p class="bvn">' + medaille(partie.brevet) + "Brevet " + partie.brevet[1] + " obtenu !</p>" : ""); z.classList.add("vu"); document.documentElement.style.overflow = "hidden"; z.innerHTML = "<div>" + tete + '<p class="rg">Lecture du tableau…</p></div>'; const moi = partie = partie || { g };
   await Promise.race([scores.lire().catch(() => {}), new Promise(r => setTimeout(r, 2500))]); if (partie !== moi) return; rafraichir();
   const T = table(g.n), rang = T.filter(x => x[1] >= score).length + 1, entre = score > 0 && rang <= NB, place = rang === 1 ? "Nouveau record !" : rang + "e au tableau !";
   if (!entre) return tableau(g, tete + '<p class="rg">' + (score ? "Il fallait dépasser " + fr(T[NB - 1][1]) + " pour entrer au tableau" : "Aucun point cette fois") + "</p>", null);
@@ -281,9 +289,16 @@ function tableau(g, tete, moi) {
   z.innerHTML = "<div>" + tete + (T.length ? "<ol>" + T.map((x, k) => '<li class="' + (moi === k ? "moi" : "") + '"><span>' + (k + 1) + "</span><span>" + h(x[0]) + " <small>niv. " + Number(x[2]) + "</small></span><span>" + fr(x[1]) + "</span></li>").join("") + "</ol>" : "") + '<div class="jgo"><button type="button" id="ja-re">Rejouer</button><button type="button" class="ha" id="ja-sortir">Retour à la salle</button></div></div>';
   $("#ja-re").onclick = () => { sortir(); if (!absent()) jouer(); }; $("#ja-sortir").onclick = sortir; clavier = e => { if (e.key === "Escape") sortir(); }; $("#ja-re").focus({ preventScroll: true });
 }
-addEventListener("pharmaco-joueur", () => { regle(); if (retenu && scores.joueur() && !partie) { const r = retenu; retenu = null; resultat(r.g, r.score, r.niv); } });
+// Grand chelem : le meilleur niveau de chaque borne, dix au plus, additionné.
+function grandChelem() {
+  if (partie) return; partie = { gc: 1 }; const z = $("#ja-hs"), G = scores.grand().slice(0, 10), fin = () => { clavier = null; fermer(); }; z.classList.add("vu"); document.documentElement.style.overflow = "hidden";
+  z.innerHTML = '<div class="large"><h2>Grand chelem</h2><p class="gr">' + chelem() + '</p><p class="rg">points sur ' + SUR * N + '</p><p class="suite">Un point par niveau atteint, dix au plus par borne. Brevet de bronze au niveau 3, d\'argent au 5, d\'or au 8.</p>' + (G.length ? "<ol>" + G.map((x, k) => "<li><span>" + (k + 1) + "</span><span>" + h(x[0]) + " <small>" + Number(x[2]) + (x[2] > 1 ? " bornes" : " borne") + "</small></span><span>" + fr(x[1]) + "</span></li>").join("") + "</ol>" : '<p class="suite">' + (scores.commun() ? "Personne au classement pour l'instant." : "Classement commun pas encore disponible.") + "</p>") + '<ul class="bvs">' + L.map((g, i) => i).sort((x, y) => atteint(L[y].n) - atteint(L[x].n)).map(i => { const g = L[i]; const n = atteint(g.n), b = brevet(n); return '<li><button type="button" data-i="' + i + '">' + medaille(b) + "<span>" + g.t + "<small>" + (n ? "Niveau " + n + (b ? ", brevet " + b[1] : "") : "À découvrir") + "</small></span></button></li>"; }).join("") + '</ul><div class="jgo"><button type="button" id="ja-gcf">Retour à la salle</button></div></div>';
+  $("#ja-gcf").onclick = fin; z.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { fin(); aller(+b.dataset.i); }); clavier = e => { if (e.key === "Escape") fin(); }; z.scrollTop = 0; $("#ja-gcf").focus({ preventScroll: true });
+}
+$("#ja-gc").onclick = grandChelem;
+addEventListener("pharmaco-joueur", () => { regle(); if (!partie) rafraichir(); if (retenu && scores.joueur() && !partie) { const r = retenu; retenu = null; resultat(r.g, r.score, r.niv); } });
 document.addEventListener("keydown", e => { if (clavier && !e.ctrlKey && !e.metaKey && !e.altKey) clavier(e); });
 
-taille(); dessiner(); encadre(); regle(); etait = absent(); if (!etait) io.observe(s);
+taille(); dessiner(); rafraichir(); etait = absent(); if (!etait) io.observe(s);
 return { aller: n => { const i = L.findIndex(g => g.n === n); if (i >= 0) aller(i); } };
 };
