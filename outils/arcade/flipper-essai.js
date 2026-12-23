@@ -4,22 +4,26 @@ const path = require('path'), http = require('http'), fs = require('fs'), R = pa
 const J = require(path.join(R, 'arcade', 'jeux', 'flipper.js'));
 let n = 0, ko = 0; const ok = (c, m) => { n++; if (!c) ko++; console.log(c ? 'ok' : 'KO', m); };
 /* ----- le cœur, sans navigateur : chaque table, batteurs battus au hasard ----- */
-for (let k = 0; k < 10; k++) {
-  let sorties = 0, figees = 0, traverse = 0, pousses = 0, t = 0, immobile = 0, decroit = 0;
-  for (let i = 1; i <= 14; i++) {
+// Cinq façons de jouer : au hasard, en tapotant sans cesse, sans rien toucher, un ou deux batteurs tenus levés. Sans progrès : la bille reste
+// dans un disque de 30 px. Dix tables, puis les neuf tournées.
+const FACONS = { hasard: s => { if (Math.floor(s.t * 240) % 24 === 0) { s.g = s.h() < 0.45; s.d = s.h() < 0.45; } }, tapote: s => { s.g = s.d = Math.floor(s.t * 5) % 2 === 0; }, rien: s => { s.g = s.d = false; }, gauche: s => { s.g = true; s.d = false; }, leves: s => { s.g = s.d = true; } };
+for (let k = 0; k < 19; k++) {
+  let sorties = 0, figees = 0, traverse = 0, pousses = 0, t = 0, decroit = 0; const pire = {};
+  for (const f in FACONS) { pire[f] = 0; for (let i = 1; i <= (k < 10 ? 9 : 4); i++) {
     const s = J.creer(J.plan(k), i * 131 + k), der = new Map(); let av = 0;
     while (!s.fini && s.t < 260) {
-      const l = s.billes.length === 1 && s.billes[0].pret; if (Math.floor(s.t * 240) % 24 === 0) { s.g = l ? s.arme && s.charge < 0.5 : s.h() < 0.45; s.d = !l && s.h() < 0.45; }
+      if (s.billes.length === 1 && s.billes[0].pret && f !== 'rien') { s.g = s.arme && s.charge < i / 10; s.d = false; } else FACONS[f](s);
       J.unPas(s); s.evts.length = 0;
       for (const b of s.billes) {
         if (!isFinite(b.x + b.y)) sorties++; if (!b.lane && !b.rampe && b.y < 470 && b.y > 115 && (b.x < 10 || b.x > 328)) sorties++; if (!b.lane && b.y > 115 && b.x > 330) traverse++;
-        const d = der.get(b); if (b.lane || b.bloquee || !d || Math.hypot(b.x - d[0], b.y - d[1]) > 12 || (b.y > 430 && (b.x < 169 ? s.g : s.d))) der.set(b, [b.x, b.y, s.t]); else if (s.t - d[2] > 7) { immobile++; der.set(b, [b.x, b.y, s.t]); }
+        const d = der.get(b); if (b.pret || b.bloquee || b.puits || !d || Math.hypot(b.x - d[0], b.y - d[1]) > 30) der.set(b, [b.x, b.y, s.t]); else pire[f] = Math.max(pire[f], s.t - d[2]);
       }
       const v = J.score(s); if (v < av || v % 10) decroit++; av = v;
     }
     figees += !s.fini; sorties += s.echappees; pousses += s.debloques; t += s.joue;
-  }
-  ok(!sorties && !traverse && !figees && !immobile && !decroit, `table ${k + 1} : ${(t / 60).toFixed(0)} min simulées, sorties ${sorties}, parois traversées ${traverse}, parties sans fin ${figees}, billes immobiles plus de 7 s ${immobile}, score en baisse ou hors dizaine ${decroit}, coups de pouce ${(60 * pousses / t).toFixed(2)} par minute`);
+  } }
+  const max = Math.max(...Object.values(pire));
+  ok(!sorties && !traverse && !figees && !decroit && max <= 2.05, `${k < 10 ? 'table' : 'tournée, niveau'} ${k + 1} : ${(t / 60).toFixed(0)} min, plus long arrêt ${max.toFixed(1)} s (${Object.entries(pire).map(x => x[0] + ' ' + x[1].toFixed(1)).join(', ')}), sorties ${sorties}, parois traversées ${traverse}, parties sans fin ${figees}, déblocages ${(60 * pousses / t).toFixed(2)} par minute`);
 }
 const srv = http.createServer((q, s) => { const f = path.join(R, decodeURIComponent(q.url.split('?')[0])); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2' }[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s); });
 (async () => {
@@ -31,6 +35,11 @@ const srv = http.createServer((q, s) => { const f = path.join(R, decodeURICompon
   const prendre = async (ks, calme) => { const p = await ouvrir(calme); for (const k of ks) { await monter(p, k, false); await pilote(p); await p.waitForTimeout(5200); await p.screenshot({ path: path.join(OUT, `flipper-jeu-${QUI}-${calme ? 'calme-' : ''}${k + 1}.png`) }); await p.evaluate(() => { clearInterval(pil); arr(); }); } await p.close(); };
   await Promise.all([prendre([0, 3, 6]), prendre([1, 4, 7]), prendre([2, 5]), prendre([8, 9])]);
   await prendre([5], true);
+  /* lumières : bouchon touché, multibille, mission remplie ; le logo est chargé ; en mouvement réduit, la table ne tremble ni ne bat */
+  const lum = async (k, f, nom) => { const p = await ouvrir(); await monter(p, k, false); await p.waitForTimeout(900); await p.evaluate(f); await p.waitForTimeout(260); await p.screenshot({ path: path.join(OUT, `flipper-lumiere-${QUI}-${nom}.png`) }); const logo = await p.evaluate(() => performance.getEntriesByType('resource').some(e => /menu-pharmacogames\.webp/.test(e.name) && e.decodedBodySize > 0)); await p.close(); return logo; };
+  const pose = "S.billes=[{x:169,y:190,vx:20,vy:300,z:0,immunT:0}];S.servir=0;";
+  const L3 = await Promise.all([lum(0, pose, 'bouchon'), lum(3, "S.multi=true;S.billes=[{x:120,y:330,vx:200,vy:-500,z:0,immunT:0},{x:230,y:300,vx:-300,vy:-300,z:0,immunT:0}];S.servir=0;S.evts.push({k:'multi',x:169,y:146})", 'multibille'), lum(1, "S.reussi=true;S.faits=[2];S.billes=[{x:100,y:330,vx:200,vy:-500,z:0,immunT:0}];S.servir=0;S.evts.push({k:'reussi',x:169,y:300})", 'mission')]);
+  ok(L3.every(Boolean), 'le logo de la pharmacotechnie est chargé');
   /* règles, commandes, fin, arrêt */
   const p = await ouvrir(); await monter(p, 0, true); await p.waitForTimeout(900); await p.screenshot({ path: path.join(OUT, `flipper-fiche-${QUI}.png`) });
   ok(await p.evaluate(() => S.t === 0), 'règles affichées : la partie attend'); const q = await p.evaluate(() => { const r = document.querySelector('.pj-cv').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }), X = u => q[0] + q[2] * u, YY = u => q[1] + q[3] * u;

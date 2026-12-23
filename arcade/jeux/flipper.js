@@ -6,7 +6,7 @@
   // Plateau à plat : x de 10 à 328 (axe 169), couloir du lanceur de 332 à 350, y de 18 (haut du dôme) à 560 (sortie).
   const PAS = 1 / 240, RB = 8, AXE = 169, BAS = 572, VMAX = 960;
   const RF = { monte: 20, descend: 14, repos: 0.5, leve: -0.5, long: 60, kick: 400, fronde: 360, serie: 1.2, tilts: 3, tiltPause: 2, filet: 9, attente: 0.9, billes: 3, reserveMax: 2, prime: 10 };
-  const PTS = { bouchon: 10, fronde: 5, etiquette: 50, deja: 10, cible: 40, rang: 200, tour: 10, rampe: 200, puits: 100, jackpot: 350, patron: 100, abattu: 600, glace: 60, voie: 30, voies: 150, adresse: 150 };
+  const PTS = { bouchon: 10, fronde: 5, etiquette: 50, deja: 10, cible: 40, rang: 200, tour: 10, rampe: 200, puits: 100, jackpot: 350, patron: 100, abattu: 600, glace: 60, voie: 30, voies: 150, adresse: 150, serie: 80 };
   const miroir = x => 2 * AXE - x;
 
   /* ----- Les tables ----- */
@@ -29,12 +29,12 @@
     sterilisateur: { theme: 3, murs: [[[134, 198], [140, 145], [152, 124], [AXE, 117], [186, 124], [198, 145], [204, 198]]], bouchons: [[80, 172, 17], [258, 172, 17], [96, 246, 15], [242, 246, 15]], plots: [],
       puits: [{ x: AXE, y: 146, vx: 60, vy: 240, charge: 1 }], etiq: [[14, 214, 14, 244], [324, 214, 324, 244]] },
     automate: { theme: 4, murs: [], bouchons: [[58, 246, 16], [280, 246, 16]], plots: [[110, 262, 5], [228, 262, 5]], rangs: [rangee(196, [138, AXE, 200])],
-      patrons: [{ nom: "automate", x: AXE, y: 138, w: 66, h: 30, amp: 82, per: 6.5, pv: 10 }] },
+      patrons: [{ nom: "automate", x: AXE, y: 138, w: 66, h: 30, amp: 82, per: 6.5, pv: 11 }] },
     froid: { theme: 5, rebond: 0.62, murs: [], bouchons: [[AXE, 262, 16]], plots: [[92, 280, 5], [246, 280, 5]], glace: [[78, 150, 15], [260, 150, 15], [122, 210, 15], [216, 210, 15], [AXE, 142, 15]],
       zones: [{ x: 10, y: 112, w: 318, h: 170, ax: 300, ay: 0, per: 7, vent: 1 }] },
     quai: { theme: 6, murs: chute(97), bouchons: [[180, 210, 16], [246, 226, 16]], plots: [[150, 296, 5]], rampes: [RAMPE_G], rangs: [cote(318, 150, 24, 30, 3)],
       zones: [{ x: 128, y: 246, w: 170, h: 30, ax: -330, ay: 0 }], patrons: [{ nom: "chariot", x: 176, y: 140, w: 48, h: 22, amp: 88, per: 5.2, pv: 4 }] },
-    nuit: { theme: 7, murs: [AUVENT_P], bouchons: [[AXE, 205, 17]], plots: [[100, 270, 5]], ronde: 1, haut: [{ x: 320, y: 262, sens: -1, long: 46, repos: 0.62, leve: -0.42, d: 1 }],
+    nuit: { theme: 7, murs: [AUVENT_P], bouchons: [[AXE, 205, 17]], plots: [[100, 270, 5]], ronde: 1, haut: [{ x: 324, y: 262, sens: -1, long: 50, repos: 0.62, leve: -0.42, d: 1 }],
       etiq: [...cote(14, 130, 28, 50, 3), [155, 130, 183, 130], ...cote(324, 130, 28, 50, 2)], puits: [{ x: 92, y: 150, vx: 130, vy: 190, cafe: 1 }] },
     colis: { theme: 8, murs: [], bouchons: [[52, 256, 15], [286, 256, 15]], plots: [[116, 276, 5], [222, 276, 5]], depart: 2,
       patrons: [{ nom: "colis", x: AXE, y: 158, w: 92, h: 38, amp: 58, per: 7, pv: 10, puis: [{ nom: "colis", x: AXE, y: 132, w: 46, h: 26, amp: 88, per: 5.4, pv: 6 }, { nom: "colis", x: AXE, y: 196, w: 46, h: 26, amp: -88, per: 5.4, pv: 6 }] }] },
@@ -51,10 +51,10 @@
   const DESSINES = [
     { titre: "Le préparatoire", table: "preparatoire", missions: [["etiq", 4]], temps: 80, g: 780, gout: 0, filet: 14 },
     { titre: "La réserve", nouveau: "Des cartons à renverser : la rangée vide se relève", table: "reserve", missions: [["rang", 2]], temps: 65, g: 800, gout: 0, filet: 12 },
-    { titre: "Le sas en hauteur", nouveau: "Une rampe : frappez fort pour passer par-dessus", table: "sas", missions: [["rampe", 1], ["etiq", 3]], temps: 70, g: 810, gout: 0, filet: 11 },
-    { titre: "Le stérilisateur", nouveau: "Deux billes dans l'autoclave : multibille !", table: "sterilisateur", missions: [["charge", 2], ["jackpot", 1]], temps: 75, g: 820, gout: 1, filet: 10 },
+    { titre: "Le sas en hauteur", nouveau: "Une rampe : frappez fort pour passer par-dessus", table: "sas", missions: [["rampe", 1], ["etiq", 3]], temps: 66, g: 810, gout: 0, filet: 11 },
+    { titre: "Le stérilisateur", nouveau: "Deux billes dans l'autoclave : multibille !", table: "sterilisateur", missions: [["charge", 2], ["jackpot", 1]], temps: 70, g: 820, gout: 1, filet: 10 },
     { titre: "L'automate grippé", nouveau: "Premier patron de table, à l'abri de ses cartons", table: "automate", missions: [["patron", 1]], temps: 65, g: 830, gout: 1, filet: 9 },
-    { titre: "La chambre froide", nouveau: "Flacons givrés à briser, et le ventilateur s'en mêle", table: "froid", missions: [["glace", 8]], temps: 65, g: 840, gout: 1, filet: 9 },
+    { titre: "La chambre froide", nouveau: "Flacons givrés à briser, et le ventilateur s'en mêle", table: "froid", missions: [["glace", 9]], temps: 65, g: 840, gout: 1, filet: 9 },
     { titre: "Le quai de livraison", nouveau: "Un tapis roulant et un chariot qui ne tient pas en place", table: "quai", missions: [["patron", 1], ["rampe", 1]], temps: 75, g: 850, gout: 1, filet: 8 },
     { titre: "La garde de nuit", nouveau: "Lumière coupée, un batteur de plus, une lampe à suivre", table: "nuit", missions: [["ronde", 4]], temps: 80, g: 850, gout: 1, filet: 10 },
     { titre: "Le colis monstre", nouveau: "Deux billes d'entrée, et un colis qui se dédouble", table: "colis", missions: [["patron", 1]], temps: 70, g: 870, gout: 2, filet: 8 },
@@ -84,7 +84,8 @@
   const BATTEURS = [{ x: 98, y: 484, sens: 1 }, { x: miroir(98), y: 484, sens: -1, d: 1 }];
   const FRONDES = [{ a: [56, 337], b: [56, 404], c: [91, 436] }, { a: [282, 337], b: [282, 404], c: [247, 436] }];
   FRONDES.forEach((f, i) => { const dx = f.c[0] - f.a[0], dy = f.c[1] - f.a[1], d = Math.hypot(dx, dy), q = i ? 1 : -1; f.n = [-dy / d * q, dx / d * q]; });
-  const COMMUNS = [arc, [[10, 110], [10, 470], [72, 566]], [[328, 112], [328, 470], [266, 566]], [[328, 112], [332, 112], [332, 566]], [[350, 110], [350, 566]], [[33, 354], [33, 430], [92, 479]], [[305, 354], [305, 430], [246, 479]], ...SEPAR.map(x => [[x, 60], [x, 86]])];
+  const COMMUNS = [arc, [[10, 110], [10, 470], [72, 566]], [[328, 112], [328, 470], [266, 566]], [[328, 112], [332, 112], [332, 566]], [[350, 110], [350, 566]], [[33, 354], [33, 430], [100, 475.7]], [[305, 354], [305, 430], [238, 475.7]], ...SEPAR.map(x => [[x, 60], [x, 86]])];
+  // Le bas des guides est tangent au dessus des pivots des batteurs : le moindre ressaut y arrêtait une bille lente.
   const BOUCHE = [[[10, 336], [33, 354]], [[328, 336], [305, 354]]];         // gouttières fermées : la bille glisse vers le batteur
   const PORTE = { a: [330, 112], b: [339, 77] };                             // porte à sens unique du lanceur
   const seg = (a, b, r, e) => ({ x1: a[0], y1: a[1], x2: b[0], y2: b[1], r: r || 0, e: e || 0, gx: Math.min(a[0], b[0]) - RB - (r || 0), dx: Math.max(a[0], b[0]) + RB + (r || 0), hy: Math.min(a[1], b[1]) - RB - (r || 0), by: Math.max(a[1], b[1]) + RB + (r || 0) });
@@ -133,7 +134,7 @@
   // Points : ils font monter le score du niveau, un peu avant la mission, franchement après (les heures supplémentaires).
   function gagner(s, pts) { s.pts += pts; if (s.reussi) s.surplus += pts; }
   const avance = s => s.faits.reduce((a, v, i) => a + Math.min(1, v / s.p.missions[i][1]), 0) / s.faits.length;
-  const PLEIN = 2600;                                                          // points d'heures supplémentaires d'une performance exceptionnelle
+  const PLEIN = 1700;                                                          // points d'heures supplémentaires d'une performance exceptionnelle
   const score = s => arr10(s.p.coef * (s.reussi ? 1000 + 2000 * Math.min(1, s.surplus / PLEIN) : Math.min(950, 750 * avance(s) + Math.min(200, s.pts * 0.12))));
   const enJeu = s => s.billes.filter(b => !b.bloquee).length;
   function mission(s, genre, q, x, y) {
@@ -148,7 +149,7 @@
   }
   // Les rayons vidés, plus la part de la rangée la plus entamée.
   function rayons(s, x, y) { const i = s.p.missions.findIndex(m => m[0] === "rang"); if (i < 0) return; const v = s.vides + s.rangs.reduce((a, R) => { const k = R.filter(q => !q).length / R.length; return k < 1 ? Math.max(a, k * 0.9) : a; }, 0); if (v > s.faits[i]) mission(s, "rang", v - s.faits[i], x, y); }
-  function toucher(s, x, y) { s.serie = s.t - s.serieT < RF.serie ? s.serie + 1 : 1; s.serieT = s.t; if (s.serie > s.st.serie) s.st.serie = s.serie; evt(s, "choc", x, y, s.serie); }
+  function toucher(s, x, y) { s.serie = s.t - s.serieT < RF.serie ? s.serie + 1 : 1; s.serieT = s.t; if (s.serie > s.st.serie) s.st.serie = s.serie; evt(s, "choc", x, y, s.serie); if (s.serie % 8 === 0) { gagner(s, PTS.serie); evt(s, "serie", x, y, s.serie); } }
 
   // Contact d'une bille avec une capsule ; C garde la normale et le point touché. Rend true si la bille touchait.
   const C = { nx: 0, ny: 0, cx: 0, cy: 0 };
@@ -167,7 +168,7 @@
   function rond(b, x, y, r) { const nx = b.x - x, ny = b.y - y, R = r + RB, d2 = nx * nx + ny * ny; if (d2 >= R * R || !d2) return false; const d = Math.sqrt(d2); C.nx = nx / d; C.ny = ny / d; C.cx = x + C.nx * r; C.cy = y + C.ny * r; b.x = x + C.nx * R; b.y = y + C.ny * R; return true; }
   const bondir = (b, min) => { const vn = b.vx * C.nx + b.vy * C.ny, so = Math.max(-vn, min); b.vx += (so - vn) * C.nx; b.vy += (so - vn) * C.ny; };
 
-  function servir(s, auto) { s.billes.push({ x: 341, y: 545, vx: 0, vy: 0, lane: true, auto, pret: false, calme: 0, immunT: 0, z: 0 }); s.neuve = true; s.attenteL = 0; s.charge = 0; evt(s, "servie", 341, 540); }
+  function servir(s, auto) { s.billes.push({ x: 341, y: 545, vx: 0, vy: 0, lane: true, auto, pret: false, immunT: 0, z: 0 }); s.neuve = true; s.attenteL = 0; s.charge = 0; evt(s, "servie", 341, 540); }
   function lancer(s, b, force) { b.vy = -(915 + 235 * force) * Math.sqrt(s.p.g / 820); b.vx = -2 - 4 * s.h(); b.pret = false; evt(s, "lance", 341, 540, force); }
 
   function perdre(s, b) {
@@ -187,7 +188,7 @@
     const dt = PAS, p = s.p, T = s.T, M = s.M;
     s.t += dt;
     for (const b of s.bat) {
-      const vise = (b.d ? s.d : s.g) ? b.leve : b.repos, av = b.ang, w = vise < av ? -RF.monte : vise > av ? RF.descend : 0;
+      if (b.lacheT > 0) b.lacheT -= dt; const vise = (b.d ? s.d : s.g) && !(b.lacheT > 0) ? b.leve : b.repos, av = b.ang, w = vise < av ? -RF.monte : vise > av ? RF.descend : 0;
       let n = av + w * dt; if ((w < 0 && n < vise) || (w > 0 && n > vise)) n = vise;
       b.vit = (n - av) / dt; b.ang = n;
     }
@@ -199,7 +200,7 @@
       if (b.auto) { if (s.attenteL > 0.5) lancer(s, b, 0.2 + 0.6 * s.h()); }
       else if (presse && s.arme) s.charge = Math.min(1, s.charge + dt / 0.8);
       else if (s.charge > 0) { lancer(s, b, s.charge); s.charge = 0; }
-      else if (s.attenteL > 8) lancer(s, b, 0.5);
+      else if (s.attenteL > 6) lancer(s, b, 0.5);
       if (!presse) s.arme = true;
     } else if (b.lane) s.arme = !presse;
     // Le chrono ne court que si une bille est en jeu.
@@ -212,9 +213,9 @@
     if (s.glaceT > 0 && s.t > s.glaceT && !s.billes.some(b => T.glace.some(o => Math.hypot(b.x - o[0], b.y - o[1]) < o[2] + 20))) { s.glace.fill(2); s.glaceT = -1; }
     for (const q of s.patrons) if (!q.mort) { q.t += dt; const x = q.x0 + q.amp * Math.sin(q.t * 6.2832 / q.per * (q.pv <= q.max / 2 ? 1.3 : 1)); q.vx = Math.max(-300, Math.min(300, (x - q.x) / dt)); q.x += q.vx * dt; }
     // Libération des billes chargées : l'une après l'autre.
-    if (s.lib > 0 && (s.libT -= dt) <= 0) { const b = s.billes.find(b => b.bloquee); s.lib--; s.libT = 0.55; if (b) { b.bloquee = false; b.puits = null; b.vx = (s.h() - 0.5) * 160; b.vy = 230 + 40 * s.h(); b.immunT = 0.7; b.calme = 0; b.ax = undefined; evt(s, "sort", b.x, b.y); } }
+    if (s.lib > 0 && (s.libT -= dt) <= 0) { const b = s.billes.find(b => b.bloquee); s.lib--; s.libT = 0.55; if (b) { b.bloquee = false; b.puits = null; b.vx = (s.h() - 0.5) * 160; b.vy = 230 + 40 * s.h(); b.immunT = 0.7; evt(s, "sort", b.x, b.y); } }
 
-    for (let k = s.billes.length - 1; k >= 0; k--) { const b = s.billes[k]; if (!b) continue; if (b.immunT > 0) b.immunT -= dt; if (b.bloquee) continue; if (b.puits) dansPuits(s, b, dt); else if (b.rampe) surRampe(s, b, dt); else libre(s, b, dt); if (s.fini) return; }
+    for (let k = s.billes.length - 1; k >= 0; k--) { const b = s.billes[k]; if (!b) continue; if (b.immunT > 0) b.immunT -= dt; if (b.bloquee) continue; if (b.puits) dansPuits(s, b, dt); else if (b.rampe) surRampe(s, b, dt); else libre(s, b, dt); if (s.fini) return; if (s.billes[k] === b) debloquer(s, b); }
     for (let i = 0; i < s.billes.length; i++) for (let j = i + 1; j < s.billes.length; j++) {        // deux billes se choquent
       const a = s.billes[i], b = s.billes[j]; if (a.bloquee || b.bloquee || a.rampe || b.rampe || a.puits || b.puits || a.lane !== b.lane) continue;
       const nx = b.x - a.x, ny = b.y - a.y, d = Math.hypot(nx, ny); if (d >= 2 * RB || !d) continue;
@@ -223,10 +224,28 @@
       if (vn < 0) { const q = -0.96 * vn; a.vx -= q * ux; a.vy -= q * uy; b.vx += q * ux; b.vy += q * uy; }
     }
   }
+  // Déblocage, deux secondes au plus. Le geste du joueur ne remet jamais ce compte à zéro : tapoter le batteur prolongeait le blocage.
+  // Petit cadre : la bille ne bouge presque plus. Grand cadre : elle tourne en rond, sans marquer (ou en marquant depuis longtemps).
+  // Bille gardée sur un batteur tenu levé : c'est le batteur qui se relâche un instant. Ailleurs, une petite secousse.
+  const cadre = (b, k, t, x, y, cote, neuf) => { const c = b[k]; if (!c || neuf || Math.max(c[1], x) - Math.min(c[0], x) > cote || Math.max(c[3], y) - Math.min(c[2], y) > cote) { b[k] = [x, x, y, y, t]; return 0; } c[0] = Math.min(c[0], x); c[1] = Math.max(c[1], x); c[2] = Math.min(c[2], y); c[3] = Math.max(c[3], y); return t - c[4]; };
+  function debloquer(s, b) {
+    if (b.pret || b.puits || b.bloquee) { b.c1 = b.c2 = b.c3 = b.c4 = b.an = null; return; }
+    const pts = s.pts !== b.vuPts; b.vuPts = s.pts;
+    const q = !b.rampe && !b.lane && s.bat.find(q => (q.d ? s.d : s.g) && Math.hypot(b.x - q.x, b.y - q.y) < q.long + 24 && b.y < q.y + 12);
+    const c1 = cadre(b, "c1", s.t, b.x, b.y, 46), c2 = cadre(b, "c2", s.t, b.x, b.y, 110, pts), c3 = cadre(b, "c3", s.t, b.x, b.y, 110), c4 = cadre(b, "c4", s.t, b.x, b.y, 62);
+    if (!b.an || Math.hypot(b.x - b.an[0], b.y - b.an[1]) > 30) b.an = [b.x, b.y, s.t];
+    const ferme = s.t - b.an[2] > 1.8;                                         // dernier recours : toujours là après 1,8 s, le batteur relâché n'a pas suffi
+    if (!ferme && c1 < (q ? 1.3 : 1.5) && c2 < 1.95 && c3 < 6 && !(q && c4 > 1.55)) return;
+    b.c1 = b.c2 = b.c3 = b.c4 = null; s.debloques++;
+    if (q && !ferme) { for (const z of s.bat) if (!!z.d === !!q.d) z.lacheT = 0.24; evt(s, "lache", b.x, b.y); return; }
+    if (q) for (const z of s.bat) z.lacheT = 0.24;
+    if (b.rampe) b.v = b.passe ? 260 : -160; else { b.vx = b.lane ? 0 : (s.h() - 0.5) * 380; b.vy = -360; }
+    evt(s, "pousse", b.x, b.y);
+  }
   function dansPuits(s, b, dt) {
     const o = s.T.puits[b.puits - 1]; b.x += (o.x - b.x) * Math.min(1, dt * 14); b.y += (o.y - b.y) * Math.min(1, dt * 14);
     if ((b.puitsT -= dt) > 0) return;
-    b.puits = null; b.immunT = 0.7; b.calme = 0; b.ax = undefined; b.vx = o.vx * (o.cafe ? 0.85 + 0.3 * s.h() : (s.h() - 0.5) * 2.4); b.vy = o.vy * (0.9 + 0.2 * s.h()); evt(s, "sort", b.x, b.y);
+    b.puits = null; b.immunT = 0.7; b.vx = o.vx * (o.cafe ? 0.85 + 0.3 * s.h() : (s.h() - 0.5) * 2.4); b.vy = o.vy * (0.9 + 0.2 * s.h()); evt(s, "sort", b.x, b.y);
   }
   function entrerPuits(s, b, i) {
     const o = s.T.puits[i]; b.puits = i + 1; b.puitsT = 0.8; b.vx = b.vy = 0;
@@ -245,7 +264,7 @@
     if (b.passe && b.v < 90) b.v = 90;
     b.v = Math.min(b.v, 620); b.s += b.v * dt;
     if (b.s <= 0) { const e = r.en(0); b.x = e.x; b.y = e.y + 4; b.vx = -e.tx * 60 + (s.h() - 0.5) * 30; b.vy = Math.max(70, -b.v); b.rampe = 0; b.z = 0; b.immunT = 0.35; return; }
-    if (b.s >= r.long) { const e = r.en(r.long), v = Math.min(b.v, 240); b.x = e.x; b.y = e.y; b.vx = e.tx * v * 0.4; b.vy = e.ty * v; b.rampe = 0; b.z = 0; b.calme = 0; return; }
+    if (b.s >= r.long) { const e = r.en(r.long), v = Math.min(b.v, 240); b.x = e.x; b.y = e.y; b.vx = e.tx * v * 0.4; b.vy = e.ty * v; b.rampe = 0; b.z = 0; return; }
     const e = r.en(b.s); b.x = e.x; b.y = e.y; b.z = e.z; b.vx = e.tx * b.v; b.vy = e.ty * b.v;
   }
   function libre(s, b, dt) {
@@ -258,7 +277,6 @@
       if (b.y > 545 && b.vy >= 0) { b.y = 545; if (b.vy > 60) b.vy *= -0.25; else { b.vx = b.vy = 0; if (!b.pret) { b.pret = true; s.attenteL = 0; } } }
       if (b.x < 321) { b.lane = false; if (s.neuve) { s.neuve = false; if (!s.multi) s.filetT = Math.max(s.filetT, s.p.filet); s.voieLum = Math.floor(s.h() * 3); s.adresse = !b.auto; } }
     }
-    let tenue = false;
     for (const q of s.bat) {
       if (Math.abs(b.x - q.x) > q.long + 18 || Math.abs(b.y - q.y) > q.long + 18) continue;
       const e = bout(q);
@@ -266,7 +284,6 @@
       const dx = e[0] - q.x, dy = e[1] - q.y, u = Math.max(0, Math.min(1, ((b.x - q.x) * dx + (b.y - q.y) * dy) / (q.long * q.long)));
       if (!touche(b, q.x, q.y, e[0], e[1], 8 - 3 * u)) continue;
       const w = q.vit * q.sens; rebond(b, 0.3, -w * (C.cy - q.y), w * (C.cx - q.x));
-      if (q.d ? s.d : s.g) tenue = true;
     }
     for (const m of M.murs) if (cogne(b, m)) rebond(b, m.e, 0, 0);
     if (!b.lane && cogne(b, M.porte)) rebond(b, 0.45, 0, 0);
@@ -335,12 +352,6 @@
     if (!b.lane && b.y < 470) { const x = Math.max(10 + RB, Math.min(328 - RB, b.x)); if (Math.abs(x - b.x) > 3 && b.y > 112) s.echappees++; if (b.y > 112) b.x = x; }
     if (b.y < 110) { const ex = (b.x - DOME.x) / (DOME.a - RB), ey = (b.y - DOME.y) / (DOME.b - RB), d = Math.hypot(ex, ey); if (d > 1.02) { b.x = DOME.x + ex / d * (DOME.a - RB); b.y = DOME.y + ey / d * (DOME.b - RB); } }
     const v = Math.hypot(b.vx, b.vy), vm = b.lane ? 1300 : VMAX; if (v > vm) { b.vx *= vm / v; b.vy *= vm / v; }
-    if (b.y > 440 && (b.x < AXE ? s.g : s.d)) tenue = true;                    // bille gardée au creux d'un batteur levé : c'est un choix du joueur
-    // Déblocage : une bille immobile ailleurs que sur un batteur tenu levé reçoit un coup de pouce, de plus en plus franc.
-    b.calme = v < 30 && !tenue && !b.lane ? b.calme + dt : 0;
-    if (b.calme > 1.1) { b.calme = 0; b.vx = (s.h() - 0.5) * 340; b.vy = -340; s.debloques++; evt(s, "pousse", b.x, b.y); }
-    // Même ronde sans fin (elle roule, mais ne descend plus) : au bout de cinq secondes au même endroit, coup de pouce aussi.
-    if (b.ax === undefined || Math.abs(b.x - b.ax) > 46 || Math.abs(b.y - b.ay) > 46 || tenue) { b.ax = b.x; b.ay = b.y; b.loinT = s.t; } else if (s.t - b.loinT > 5 && !b.lane) { b.loinT = s.t; b.vx = (s.h() - 0.5) * 500; b.vy = -420; s.debloques++; evt(s, "pousse", b.x, b.y); }
     if (b.y > BAS && !b.lane) perdre(s, b);
     else if (!(b.x > -20 && b.x < 380 && b.y > -20 && b.y < 700)) { s.echappees++; s.billes.splice(s.billes.indexOf(b), 1); s.servir++; s.servirT = 0.3; s.auto = true; }
   }
@@ -348,7 +359,7 @@
   function secouer(s) {
     if (s.fini || s.tilts >= RF.tilts || s.t - s.tiltT < RF.tiltPause) return false;
     s.tilts++; s.tiltT = s.t; s.g = s.d = false;
-    for (const b of s.billes) if (!b.lane && !b.rampe && !b.puits && !b.bloquee && b.y < 490) { b.vx += (s.h() - 0.5) * 320; b.vy = Math.min(b.vy, 0) - 300; b.calme = 0; }
+    for (const b of s.billes) if (!b.lane && !b.rampe && !b.puits && !b.bloquee && b.y < 490) { b.vx += (s.h() - 0.5) * 320; b.vy = Math.min(b.vy, 0) - 300;}
     evt(s, "tilt", AXE, 300, RF.tilts - s.tilts);
     return true;
   }
@@ -357,6 +368,7 @@
   const coeur = { plan, creer, pas, unPas, secouer, score, avance, enJeu, bout, reserveApres, PAS, RB, RF, PTS, PLEIN, TABLES, DESSINES, BATTEURS };
   if (typeof module !== "undefined" && module.exports) { module.exports = coeur; return; }
   /* ================= Le dessin ================= */
+  const ICI = (document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, "");
   const { W, N, C: CR, Y, O, P, V, G, R, monter, boucle, texte, trait, vib } = PharmacoSocle, H = 620, HAUT = 52;
   // Plateau en légère perspective : le haut est plus loin. k : échelle à cette profondeur ; z : hauteur au-dessus du plateau.
   const KT = 0.86, Y0 = 60, Y1 = 598;
@@ -400,12 +412,17 @@
     g => { [O, G, Y, P].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.moveTo(AXE, 240); g.arc(AXE, 240, 118, i * Math.PI / 2 + 0.78, (i + 1) * Math.PI / 2 + 0.78); g.fill(); }); g.fillStyle = CR; g.fillRect(124, 180, 90, 120); g.fillStyle = N; for (let i = 0; i < 5; i++) { g.fillRect(150, 197 + i * 21, 52, 5); g.fillRect(134, 193 + i * 21, 10, 11); } },
   ];
 
-  function peindre(p, s, r) {                                                  // décor fixe, rampes comprises ; r : pixels par unité
+  const ROND = { x: AXE, y: 391, r: 37 };                                      // le logo de l'unité, au centre du plateau
+  function peindre(p, s, r, logo) {                                                  // décor fixe, rampes comprises ; r : pixels par unité
     const T = p.T, M = s.M, th = THEMES[T.theme], plat = toile(W * r, 600 * r), f = plat.getContext("2d"); f.scale(r, r);
     let q = f.createLinearGradient(0, 0, 0, 580); q.addColorStop(0, th.sol[0]); q.addColorStop(0.55, th.sol[1]); q.addColorStop(1, th.sol[0]); f.fillStyle = q; f.fillRect(0, 0, W, 600);
     f.globalAlpha = 0.3; MOTIFS[T.theme](f); f.globalAlpha = 1;
     f.strokeStyle = th.clair; f.globalAlpha = 0.55; f.lineWidth = 2; f.beginPath(); f.ellipse(180, 110, 150, 74, 0, Math.PI, 0); f.stroke();   // filets peints
     f.beginPath(); f.moveTo(112, 520); f.lineTo(AXE, 548); f.lineTo(226, 520); f.stroke(); f.globalAlpha = 1;
+    // Au centre, le logo de la pharmacotechnie sur son jeton, cerclé de lampes.
+    q = f.createRadialGradient(ROND.x, ROND.y, ROND.r, ROND.x, ROND.y, ROND.r + 16); q.addColorStop(0, "rgba(6,0,30,.6)"); q.addColorStop(1, "rgba(6,0,30,0)"); f.fillStyle = q; f.beginPath(); f.arc(ROND.x, ROND.y, ROND.r + 16, 0, 6.3); f.fill();
+    q = f.createLinearGradient(ROND.x - 40, ROND.y - 40, ROND.x + 40, ROND.y + 40); q.addColorStop(0, "#FFF6CF"); q.addColorStop(0.5, "#C9A53A"); q.addColorStop(1, "#7A5A12"); f.fillStyle = q; f.beginPath(); f.arc(ROND.x, ROND.y, ROND.r + 3, 0, 6.3); f.fill(); f.fillStyle = "#FFFBF2"; f.beginPath(); f.arc(ROND.x, ROND.y, ROND.r, 0, 6.3); f.fill();
+    if (logo) f.drawImage(logo, ROND.x - ROND.r + 3, ROND.y - ROND.r + 3, 2 * ROND.r - 6, 2 * ROND.r - 6); else texte(f, "P", ROND.x, ROND.y + 2, 48, N);
     f.fillStyle = "rgba(8,2,30,.34)"; f.fillRect(332, 90, 18, 490);
     if (T.zones) for (const z of T.zones) if (!z.vent) { f.fillStyle = "#23262B"; f.fillRect(z.x, z.y, z.w, z.h); f.strokeStyle = "#C9CCD1"; f.lineWidth = 2.5; f.strokeRect(z.x, z.y, z.w, z.h); }
     if (T.puits) for (const o of T.puits) { q = f.createRadialGradient(o.x, o.y, 2, o.x, o.y, 16); q.addColorStop(0, "#050010"); q.addColorStop(0.72, "#1A0A30"); q.addColorStop(0.76, "#E9E4F2"); q.addColorStop(1, "#7C7690"); f.fillStyle = q; f.beginPath(); f.arc(o.x, o.y, 15.5, 0, 6.3); f.fill(); }
@@ -415,10 +432,14 @@
     q = g.createLinearGradient(0, 0, W, 0); q.addColorStop(0, "#1B0A42"); q.addColorStop(0.5, "#0E0428"); q.addColorStop(1, "#1B0A42"); g.fillStyle = q; g.fillRect(0, 0, W, H);
     // La caisse : flancs de bois verni, tablier du bas.
     for (const c of [-1, 1]) { const x = v => 180 + c * v; q = g.createLinearGradient(x(180), 0, x(150), 0); q.addColorStop(0, "#2A0F18"); q.addColorStop(0.6, "#7A3B24"); q.addColorStop(1, "#3A1610"); g.fillStyle = q; g.beginPath(); g.moveTo(x(180), HAUT); g.lineTo(x(180), H); g.lineTo(x(172), H); g.lineTo(x(172 * KT), HAUT); g.fill(); }
+    // Deux projecteurs dans les coins du fronton, d'où vient la lumière du plateau.
+    for (const c of [-1, 1]) { const x = 180 + c * 152, y = HAUT + 15; q = g.createRadialGradient(x, y, 1, x, y, 26); q.addColorStop(0, "rgba(255,246,214,.95)"); q.addColorStop(0.25, th.clair); q.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = q; g.fillRect(x - 26, y - 15, 52, 42); g.fillStyle = "#3A3358"; g.beginPath(); g.ellipse(x + c * 3, y - 4, 11, 7, c * 0.6, 0, 6.3); g.fill(); g.fillStyle = "#FFF9E2"; g.beginPath(); g.ellipse(x - c * 1, y, 8, 5, c * 0.6, 0, 6.3); g.fill(); }
     // Le plateau, déformé ligne à ligne : la perspective vaut pour tout ce qui y est peint.
     g.save(); g.beginPath(); COMMUNS[0].forEach(([x, y], i) => i ? g.lineTo(px(x, y), py(y)) : g.moveTo(px(x, y), py(y))); g.lineTo(px(10, 470), py(470)); g.lineTo(px(10, 580), py(580)); g.lineTo(px(350, 580), py(580)); g.closePath(); g.clip();
     const pasY = 1 / r; let a = 12; for (let sy = py(12); sy < Y1 + 16; sy += pasY) { const kk = KT + (sy + pasY - Y0) / (Y1 - Y0) * (1 - KT), b = 14 + 552 * (1 - (1 / kk - 1) / (1 / KT - 1)), k = ech((a + b) / 2); g.drawImage(plat, 0, a * r, W * r, Math.max(0.5, (b - a) * r), 180 - 180 * k, sy, W * k, pasY + 0.4); a = b; }
     g.restore();
+    // Leurs faisceaux, posés sur le plateau.
+    g.save(); g.filter = "blur(" + 9 * r + "px)"; g.globalCompositeOperation = "lighter"; if (T.theme !== 7) for (const c of [-1, 1]) { const x = 180 + c * 152; q = g.createRadialGradient(x, HAUT + 15, 10, x - c * 60, 300, 330); q.addColorStop(0, "rgba(255,240,200,.24)"); q.addColorStop(1, "rgba(255,240,200,0)"); g.fillStyle = q; g.beginPath(); g.moveTo(x, HAUT + 12); g.lineTo(180 - c * 30, 470); g.lineTo(180 - c * 150, 380); g.fill(); } g.restore();
     // Ombres portées des parois, puis les parois en volume.
     const lignes = COMMUNS.concat(p.gout ? [] : BOUCHE, T.murs);
     g.save(); g.filter = "blur(" + 2 * r + "px)"; g.strokeStyle = "rgba(4,0,20,.5)"; g.lineWidth = 7; g.lineJoin = g.lineCap = "round"; for (const L of lignes) { g.beginPath(); L.forEach(([x, y], i) => i ? g.lineTo(px(x, y) + 4, py(y) + 5) : g.moveTo(px(x, y) + 4, py(y) + 5)); g.stroke(); }
@@ -455,9 +476,10 @@
     cv.setAttribute("aria-label", "Le flipper du préparatoire. Batteur gauche : flèche gauche, touche S ou moitié gauche de l'écran. Batteur droit : flèche droite, touche L ou moitié droite. Lancer la bille : tenir puis relâcher un batteur. Secouer la table, trois fois par niveau : barre d'espace, ou toucher l'afficheur en haut.");
     let clos = false, minuterie = 0, fiche = !!opt.fiche, ficheT = 0, decor = null, rDecor = 0, affiche = 0, dit = -1, secousse = 0, msg = "", msgT = -9, msgC = Y, tic = 0, tFin = 0, ventil = 0, horl = 0;
     const etincelles = [], bulles = [], lueurs = new Map(), trainee = new Map(), sprites = {}, hautR = M.rangs.map(Q => Q.map(() => 1));
+    const logo = new Image(); let logoOk = false; logo.onload = () => { logoOk = true; rDecor = 0; for (const k in sprites) delete sprites[k]; }; logo.src = ICI + "../../img/menu-pharmacogames.webp";   // sans l'image, un P
     const annoncer = (m, c) => { msg = m.toUpperCase(); msgT = horl; msgC = c || Y; };
     const allumer = (cle, d) => { const v = lueurs.get(cle); if (!v || horl - v.t > 0.34) lueurs.set(cle, { t: horl, d: d || 0.3 }); };            // jamais plus de trois allumages par seconde
-    const lueur = cle => { const v = lueurs.get(cle); return v ? Math.max(0, 1 - (horl - v.t) / v.d) : 0; };
+    const lueur = cle => { const v = lueurs.get(cle); return v && !calme ? Math.max(0, 1 - (horl - v.t) / v.d) : 0; };
 
     /* ----- commandes : au doigt, on relit à chaque évènement la liste des doigts posés, jamais un compte d'appuis ----- */
     const doigts = new Map(), touches = { g: false, d: false };
@@ -494,8 +516,9 @@
       const e = (y, a, coul) => { g.fillStyle = coul; g.beginPath(); g.ellipse(0, y, a, a * 0.9, 0, 0, 6.3); g.fill(); };
       e(6, r + 1, "#2B2440"); q = g.createLinearGradient(-r, 0, r, 0); q.addColorStop(0, "#6D6886"); q.addColorStop(0.3, "#FFFFFF"); q.addColorStop(0.55, "#B5B0C8"); q.addColorStop(1, "#514B6A"); for (let y = 5; y > -8; y--) e(y, r, q);
       e(-8, r, "#ECEAF4"); g.lineWidth = 0.8; g.strokeStyle = "rgba(40,30,80,.35)"; for (let i = 0; i < 28; i++) { const a = i * 6.283 / 28; g.beginPath(); g.moveTo(Math.cos(a) * r, -8 + Math.sin(a) * r * 0.9); g.lineTo(Math.cos(a) * r * 0.86, -8 + Math.sin(a) * r * 0.78); g.stroke(); }
-      e(-9, r * 0.78, teinte(c, -0.4)); q = g.createRadialGradient(-r * 0.3, -10 - r * 0.35, 1, 0, -10, r * 0.8); q.addColorStop(0, teinte(c, 0.65)); q.addColorStop(0.5, c); q.addColorStop(1, teinte(c, -0.25)); e(-10.5, r * 0.74, q);
-      e(-10.5, r * 0.26, teinte(c, -0.35)); g.fillStyle = "rgba(255,255,255,.6)"; g.beginPath(); g.ellipse(-r * 0.3, -10.5 - r * 0.38, r * 0.28, r * 0.12, -0.5, 0, 6.3); g.fill(); });
+e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
+    // Le disque au logo, posé à part : il tourne quand le bouchon est touché.
+    const disqueImg = r => sprite("dq" + r, 2 * r + 4, 2 * r + 4, g => { const a = r * 0.74; g.fillStyle = "#FFFBF2"; g.beginPath(); g.arc(0, 0, a, 0, 6.3); g.fill(); if (logoOk) g.drawImage(logo, -a + 0.6, -a + 0.6, 2 * a - 1.2, 2 * a - 1.2); else texte(g, "P", 0, 1, r, N); });
     const glaceImg = (r, etat) => sprite("gl" + r + etat, 56, 60, g => {
       let q = g.createRadialGradient(3, 9, r * 0.5, 3, 9, r * 1.5); q.addColorStop(0, "rgba(4,10,50,.5)"); q.addColorStop(1, "rgba(4,10,50,0)"); g.fillStyle = q; g.fillRect(-28, -28, 56, 56);
       for (let y = 6; y > -9; y -= 1.5) { g.fillStyle = "rgba(150,205,240,.42)"; g.beginPath(); for (let i = 0; i < 7; i++) g.lineTo(Math.cos(i * 0.898 + 0.3) * r, y + Math.sin(i * 0.898 + 0.3) * r * 0.9); g.fill(); }
@@ -509,9 +532,11 @@
       if (b.bloquee || b.puits) { const o = T.puits[(b.puits || 1) - 1]; ctx.globalAlpha = 0.75; poser(bille(), px(o.x, o.y), py(o.y, 1), ech(o.y) * 0.86); ctx.globalAlpha = 1; return; }
       const k = ech(b.y), z = (b.z || 0) + (b.z ? 3 : 7), x = px(b.x, b.y), y = py(b.y, z);
       if (!b.z) ombre(b.x, b.y, 8 * k, 4, 5, 0.42);
-      const q = trainee.get(b) || []; if (!calme && Math.hypot(b.vx, b.vy) > 420) q.forEach((v, i) => { ctx.globalAlpha = 0.07 + 0.05 * i; ctx.fillStyle = "#E9E7F1"; ctx.beginPath(); ctx.arc(v[0], v[1], RB * k * (0.6 + 0.1 * i), 0, 6.3); ctx.fill(); }); ctx.globalAlpha = 1;
-      q.push([x, y]); if (q.length > 4) q.shift(); trainee.set(b, q);
+      const q = trainee.get(b) || []; if (!calme && Math.hypot(b.vx, b.vy) > 260) { ctx.lineCap = "butt"; ctx.globalCompositeOperation = "lighter"; for (let i = 1; i < q.length; i++) { const u = i / q.length; ctx.globalAlpha = u * 0.42; ctx.strokeStyle = s.multi ? P : s.reussi ? Y : th.clair; ctx.lineWidth = 2 * RB * k * (0.25 + 0.6 * u); ctx.beginPath(); ctx.moveTo(q[i - 1][0], q[i - 1][1]); ctx.lineTo(q[i][0], q[i][1]); ctx.stroke(); } ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; }
+      q.push([x, y]); if (q.length > 9) q.shift(); trainee.set(b, q);
+      if (!b.z) { ctx.save(); ctx.globalAlpha = 0.2; ctx.translate(x, py(b.y) + 9 * k); ctx.scale(1, -0.75); poser(bille(), 0, 0, k * 0.95); ctx.restore(); }          // reflet dans le vernis
       poser(bille(), x, y, k);
+      T.bouchons.forEach((o, i) => { const u = lueur("b" + i), d = Math.hypot(b.x - o[0], b.y - o[1]); if (u > 0 && d < 90) eclairer(b.x + (o[0] - b.x) / d * 5, b.y + (o[1] - b.y) / d * 5, 8, [O, G, P, Y][(i + T.theme) % 4], u * 0.8, 0.22); });   // le bouchon allumé se voit dans la bille
     }
     function dBatteur(b) {
       const e = bout(b), nx = -(e[1] - b.y) / b.long, ny = (e[0] - b.x) / b.long, c = b.long < 50 ? th.vif : O;
@@ -570,7 +595,7 @@
       ctx.fillStyle = teinte(c, -0.62 + 0.62 * a + 0.35 * a); ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(255,255,255," + (0.35 + 0.5 * a) + ")"; ctx.stroke(); ctx.restore();
       if (a > 0.15) LAMPES.push(x, y, c, a * 0.6, forme === "g" ? 0.8 : 0.55);
     }
-    const douce = d => calme ? 0.85 : 0.62 + 0.38 * Math.sin(horl * 5 + (d || 0));        // moins d'un battement par seconde
+    const douce = d => calme ? 0.85 : 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(horl * 6.5 + (d || 0) * 1.3), 1.5);        // un battement par seconde, décalé d'une lampe à l'autre : la lumière court
     const reste1 = g => { const i = p.missions.findIndex(m => m[0] === g); return i >= 0 && s.faits[i] < p.missions[i][1]; };
     function lampes() {
       LAMPES.length = 0;
@@ -621,38 +646,57 @@
     }
     function dFiche() {
       ctx.fillStyle = "rgba(12,3,48,.78)"; ctx.fillRect(0, 0, W, H); trait(ctx, 3); ctx.fillStyle = CR; ctx.beginPath(); ctx.roundRect(22, 78, 316, 462, 20); ctx.fill(); ctx.stroke(); texte(ctx, "Le flipper du préparatoire", 180, 106, 19, N);
-      const L = [["Deux batteurs", tactile ? "Touchez à gauche, à droite" : "Flèches gauche et droite, ou S et L"], ["Le lanceur", "Tenez un batteur, puis relâchez"], ["La mission", "Remplissez-la avant la fin du chrono"], ["Les heures sup", "Mission faite : tout le reste rapporte"], ["Bille coincée ?", tactile ? "Touchez l'afficheur : 3 secousses" : "Barre d'espace : 3 secousses"]];
+      const L = [["Deux batteurs", tactile ? "Touchez à gauche, à droite" : "Flèches gauche et droite, ou S et L"], ["Le lanceur", "Tenez un batteur, puis relâchez"], ["La mission", "Remplissez-la avant la fin du chrono"], ["Pour scorer plus", "Finir vite, lancer d'adresse, séries de 8"], ["Bille coincée ?", tactile ? "Touchez l'afficheur : 3 secousses" : "Barre d'espace : 3 secousses"]];
       L.forEach(([a, b], i) => { const y = 154 + i * 66; ctx.fillStyle = [O, Y, G, P, V][i]; ctx.strokeStyle = N; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(58, y, 23, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.save(); ctx.translate(58, y); ctx.lineCap = "round";
         if (i === 0) { ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-14, 3); ctx.lineTo(-3, 9); ctx.moveTo(14, 3); ctx.lineTo(3, 9); ctx.stroke(); poser(bille(), 0, -6, 0.8); } else if (i === 1) { ctx.lineWidth = 2.4; ctx.beginPath(); for (let j = 0; j < 7; j++) ctx.lineTo(j % 2 ? 6 : -6, 15 - j * 2.6); ctx.stroke(); poser(bille(), 0, -9, 0.8); } else if (i === 2) { ctx.fillStyle = CR; ctx.beginPath(); ctx.roundRect(-10, -13, 20, 26, 3); ctx.fill(); ctx.stroke(); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-5, 0); ctx.lineTo(-1, 5); ctx.lineTo(6, -5); ctx.stroke(); } else if (i === 3) { ctx.fillStyle = CR; ctx.beginPath(); ctx.arc(0, 0, 13, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(0, 0); ctx.lineTo(6, 3); ctx.stroke(); } else { ctx.lineWidth = 2.6; ctx.strokeRect(-8, -11, 16, 22); for (const c of [-1, 1]) { ctx.beginPath(); ctx.arc(c * 8, 0, 6, c > 0 ? -0.8 : 2.35, c > 0 ? 0.8 : 3.95); ctx.stroke(); } }
         ctx.restore(); texte(ctx, a, 94, y - 9, 16, N, "left"); ctx.font = "800 12.5px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.fillStyle = "#4A3A86"; ctx.textAlign = "left"; ctx.fillText(b, 94, y + 11, 232); });
       ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(70, 484, 220, 40, 20); ctx.fill(); texte(ctx, ficheT < 0.6 ? "…" : tactile ? "Touchez pour jouer" : "Cliquez pour jouer", 180, 505, 16, Y);
     }
 
+    /* ----- l'éclairage : guirlande du dôme et des côtés, couronne du logo, projecteurs. Chaque lampe bat au plus une fois et demie par seconde. ----- */
+    const GUIR = []; for (let i = 1; i < 14; i++) { const a = Math.PI * i / 14; GUIR.push([DOME.x + 159 * Math.cos(a), DOME.y - 80 * Math.sin(a), i / 14]); } for (let i = 0; i < 7; i++) GUIR.push([17, 292 + i * 25 - (i > 1 ? 0 : 6), 1.1 + i / 14], [321, 292 + i * 25 - (i > 1 ? 0 : 6), -0.1 - i / 14]);
+    let or = 0, rose = 0;
+    function ambiance(dt) {
+      const va = (v, but) => v + (but - v) * Math.min(1, dt * 2.2); or = va(or, s.reussi ? 1 : 0); rose = va(rose, s.multi ? 1 : 0);
+      if (or > 0.02) { eclairer(AXE, 300, 0, "#FFC94A", or * 0.34, 6); eclairer(AXE, 120, 0, "#7BE0B0", or * 0.22, 4); }
+      if (rose > 0.02) for (const c of [-1, 1]) { const a = calme ? 0.6 : 0.6 + 0.5 * Math.sin(horl * 1.5 + c), x = 180 + c * 152, y = HAUT + 15, bx = 180 + c * 152 - c * 330 * Math.sin(a), by = y + 430 * Math.cos(a * 0.7); ctx.save(); ctx.globalCompositeOperation = "lighter"; const q = ctx.createLinearGradient(x, y, bx, by); q.addColorStop(0, c < 0 ? "rgba(236,119,57,.5)" : "rgba(229,120,217,.5)"); q.addColorStop(1, "rgba(120,60,200,0)"); ctx.globalAlpha = rose * 0.8; ctx.fillStyle = q; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(bx - 46, by); ctx.lineTo(bx + 46, by); ctx.fill(); ctx.restore(); }   // deux poursuites balaient le plateau
+      const f = lueur("tout"); if (f > 0 && !calme) { const u = 1 - f; ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = f * 0.6; ctx.strokeStyle = ondeC; ctx.lineWidth = 26 * f + 2; ctx.beginPath(); ctx.ellipse(px(onde[0], onde[1]), py(onde[1]), 20 + 300 * u, 18 + 290 * u, 0, 0, 6.3); ctx.stroke(); ctx.restore(); eclairer(onde[0], onde[1], 0, ondeC, f * 0.7, 4.5); }   // onde de lumière : mission, jackpot, multibille
+    }
+    let onde = [AXE, 250], ondeC = Y; const eclat = (x, y, c, d) => { const v = lueurs.get("tout"); if (v && horl - v.t < 0.5) return; onde = [x, y]; ondeC = c; allumer("tout", d); };
+    function guirlande() {
+      const cours = s.multi ? P : s.reussi ? "#7BE0B0" : th.vif, vit = s.multi || s.reussi ? 7.5 : 3.6, nb = Math.round(12 * avance(s));
+      const petite = (x, y, c, a) => { const X = px(x, y), Yy = py(y), k = ech(y); ctx.fillStyle = "rgba(10,3,40,.7)"; ctx.beginPath(); ctx.arc(X, Yy, 3.2 * k, 0, 6.3); ctx.fill(); ctx.fillStyle = teinte(c, -0.5 + a); ctx.beginPath(); ctx.arc(X, Yy, 2.3 * k, 0, 6.3); ctx.fill(); if (a > 0.2) eclairer(x, y, 0, c, a * 0.55, 0.3); };
+      GUIR.forEach(([x, y, u]) => petite(x, y, cours, calme ? 0.7 : 0.12 + 0.88 * Math.pow(Math.max(0, Math.sin(u * 12.6 - horl * vit)), 2)));
+      for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + i * Math.PI / 6; petite(ROND.x + Math.cos(a) * 45, ROND.y + Math.sin(a) * 45, i < nb ? "#7BE0B0" : Y, i < nb ? 1 : calme ? 0.15 : 0.1 + 0.5 * Math.pow(Math.max(0, Math.sin(i * 0.5236 - horl * 3)), 4)); }     // la couronne se remplit avec la mission
+    }
+
     /* ----- évènements du cœur : étincelles, messages, vibrations ----- */
     const gerbe = (x, y, k, v) => { if (calme) return; for (let i = 0; i < k; i++) { const a = Math.random() * 6.283, w = v * (0.4 + Math.random() * 0.8); etincelles.push({ x: px(x, y), y: py(y, 12), vx: Math.cos(a) * w, vy: Math.sin(a) * w - 40, t: 0, c: FETE[i % 5] }); } if (etincelles.length > 90) etincelles.splice(0, etincelles.length - 90); };
     const bulle = (x, y, t, c) => { bulles.push({ x: Math.max(60, Math.min(W - 60, px(x, y))), y: py(y, 20), t: 0, m: t, c: c || Y }); if (bulles.length > 6) bulles.shift(); };
     const JOUE = {
-      choc: e => { gerbe(e.x, e.y, Math.min(8, 2 + e.v), 90); if (horl - tic > 0.09) { tic = horl; vib("tic"); } if (e.v === 8 || e.v === 14) { bulle(e.x, e.y, "× " + e.v, P); vib("ok"); } },
+      choc: e => { gerbe(e.x, e.y, Math.min(8, 2 + e.v), 90); if (horl - tic > 0.09) { tic = horl; vib("tic"); } },
       servie: () => {}, lance: () => vib("coup"),
       filet: () => { annoncer("Le filet la rattrape", "#8FC7E8"); vib("ok"); }, perdue: () => { annoncer(s.reussi ? "Bille perdue" : s.stock > 0 ? "Bille perdue" : "Plus de bille", O); vib("rate"); },
-      mission: e => { bulle(e.x, e.y, "Mission remplie, +10 s", "#7BE0B0"); vib("ok"); }, reussi: () => { annoncer("Mission accomplie !", "#7BE0B0"); vib("bravo"); gerbe(AXE, 250, 40, 260); allumer("tout", 0.9); },
+      mission: e => { bulle(e.x, e.y, "Mission remplie, +10 s", "#7BE0B0"); vib("ok"); }, reussi: () => { annoncer("Mission accomplie !", "#7BE0B0"); vib("bravo"); gerbe(AXE, 250, 40, 260); eclat(AXE, 391, "#7BE0B0", 1.1); },
       etiq: e => bulle(e.x, e.y, "Étiquetée", CR), lot: e => { annoncer("Lot étiqueté : +200"); gerbe(e.x, e.y, 20, 170); }, rang: e => { annoncer("Rayon vidé : +200"); vib("ok"); gerbe(e.x, e.y, 20, 170); },
-      cible: e => gerbe(e.x, e.y, 5, 110), rampe: e => { annoncer("Rampe : +200", "#8FE0E8"); vib("ok"); }, charge: e => { annoncer("Bille chargée " + e.v + "/2", P); vib("coup"); }, multi: () => { annoncer("Multibille !", P); vib("bravo"); allumer("tout", 0.8); if (!calme) secousse = 0.25; },
-      jackpot: e => { bulle(e.x, e.y, "Jackpot +350", Y); annoncer("Jackpot !", Y); vib("bravo"); gerbe(e.x, e.y, 26, 210); allumer("tout", 0.6); }, cafe: e => { bulle(e.x, e.y, "Pause café, +6 s", CR); vib("ok"); }, puits: () => vib("tic"), sort: () => vib("tic"),
-      coup: e => { gerbe(e.x, e.y, 8, 140); vib("coup"); }, abattu: e => { bulle(e.x, e.y, "Abattu !", Y); vib("boum"); gerbe(e.x, e.y, 34, 230); if (!calme) secousse = 0.25; }, dedouble: () => annoncer("Il se dédouble !", O),
+      cible: e => gerbe(e.x, e.y, 5, 110), rampe: e => { eclat(e.x, e.y, "#8FE0E8", 0.7); annoncer("Rampe : +200", "#8FE0E8"); vib("ok"); }, charge: e => { annoncer("Bille chargée " + e.v + "/2", P); vib("coup"); }, multi: () => { annoncer("Multibille !", P); vib("bravo"); eclat(AXE, 150, P, 1); if (!calme) secousse = 0.25; },
+      jackpot: e => { bulle(e.x, e.y, "Jackpot +350", Y); annoncer("Jackpot !", Y); vib("bravo"); gerbe(e.x, e.y, 26, 210); eclat(e.x, e.y, Y, 0.8); }, cafe: e => { bulle(e.x, e.y, "Pause café, +6 s", CR); vib("ok"); }, puits: () => vib("tic"), sort: () => vib("tic"),
+      coup: e => { gerbe(e.x, e.y, 8, 140); vib("coup"); }, abattu: e => { eclat(e.x, e.y, O, 0.8); bulle(e.x, e.y, "Abattu !", Y); vib("boum"); gerbe(e.x, e.y, 34, 230); if (!calme) secousse = 0.25; }, dedouble: () => annoncer("Il se dédouble !", O),
       fele: e => gerbe(e.x, e.y, 5, 90), brise: e => { bulle(e.x, e.y, "Dégivré", "#E4F5FF"); gerbe(e.x, e.y, 14, 150); vib("ok"); }, ronde: e => { bulle(e.x, e.y, "Vu !", Y); vib("ok"); gerbe(e.x, e.y, 10, 130); },
-      voie: () => {}, adresse: e => { bulle(e.x, e.y, "Lancer d'adresse +150", O); vib("ok"); }, voies: () => annoncer("Filet retendu", "#8FC7E8"), secours: () => { annoncer("Bille de secours !", "#7BE0B0"); vib("bravo"); }, clapet: () => { annoncer("Clapet : renvoyée", "#7BE0B0"); vib("coup"); }, tilt: e => annoncer("Secousse, reste " + e.v, O), pousse: () => {}, releve: () => vib("tic"), tour: () => vib("tic"),
+      voie: () => {}, adresse: e => { bulle(e.x, e.y, "Lancer d'adresse +150", O); vib("ok"); }, voies: () => annoncer("Filet retendu", "#8FC7E8"), secours: () => { annoncer("Bille de secours !", "#7BE0B0"); vib("bravo"); }, clapet: () => { annoncer("Clapet : renvoyée", "#7BE0B0"); vib("coup"); }, tilt: e => annoncer("Secousse, reste " + e.v, O), pousse: () => { annoncer("Petite secousse", "#8FC7E8"); vib("coup"); if (!calme) secousse = Math.max(secousse, 0.16); }, lache: () => { annoncer("Le batteur se relâche", "#8FC7E8"); vib("tic"); }, serie: e => { bulle(e.x, e.y, "Série × " + e.v + " : +80", P); vib("ok"); }, releve: () => vib("tic"), tour: () => vib("tic"),
     };
 
     const nuit = T.theme === 7 ? toile(90, 155) : null;
     function dessiner(dt) {
-      const r = cv.width / W; if (r !== rDecor) { decor = peindre(p, s, r); rDecor = r; }
+      const r = cv.width / W; if (r !== rDecor) { decor = peindre(p, s, r, logoOk ? logo : null); rDecor = r; }
       ctx.fillStyle = th.sol[0]; ctx.fillRect(0, 0, W, H);                      // fond plein à chaque image : un décor purgé par le navigateur ne laisse pas de traînées
       ctx.save(); if (secousse > 0 && !calme) ctx.translate(Math.sin(horl * 70) * secousse * 12, Math.cos(horl * 61) * secousse * 8);
       ctx.drawImage(decor.fond, 0, 0, W, H);
-      zones(dt); lampes(); lanceur();
+      ambiance(dt); zones(dt); lampes(); if (!nuit) guirlande(); lanceur();
       const L = [];
-      T.bouchons.forEach((o, i) => L.push([o[1], () => { const k = ech(o[1]), u = lueur("b" + i); poser(bouchonImg(o[2], [O, G, P, Y][(i + T.theme) % 4]), px(o[0], o[1]), py(o[1], 6) + u * 2.5, k * (1 + u * 0.06)); LAMPES.push(o[0], o[1], [O, G, P, Y][(i + T.theme) % 4], u * 0.8, 1); }]));
+      T.bouchons.forEach((o, i) => { const c = [O, G, P, Y][(i + T.theme) % 4], u = lueur("b" + i), k = ech(o[1]);
+        eclairer(o[0], o[1] + 6, 0, c, u * 0.95, 2.6 * o[2] / 18); if (u > 0 && !calme) { ctx.globalAlpha = u * 0.8; ctx.strokeStyle = teinte(c, 0.4); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(px(o[0], o[1]), py(o[1]), (o[2] + 6 + 26 * (1 - u)) * k, (o[2] + 6 + 26 * (1 - u)) * k * 0.9, 0, 0, 6.3); ctx.stroke(); ctx.globalAlpha = 1; }
+        L.push([o[1], () => { const x = px(o[0], o[1]), y = py(o[1], 6) + u * 2.5, e = k * (1 + u * 0.06); poser(bouchonImg(o[2], c), x, y, e); ctx.save(); ctx.translate(x, y - 10.5 * e); ctx.scale(1, 0.9); if (!calme) ctx.rotate(u * u * (i % 2 ? -1.6 : 1.6)); poser(disqueImg(o[2]), 0, 0, e); ctx.restore(); ctx.fillStyle = "rgba(255,255,255,.4)"; ctx.beginPath(); ctx.ellipse(x - o[2] * 0.3 * e, y - (10.5 + o[2] * 0.42) * e, o[2] * 0.3 * e, o[2] * 0.11 * e, -0.5, 0, 6.3); ctx.fill(); LAMPES.push(o[0], o[1], c, u * 0.75, 1.2); }]); });
       T.plots.forEach(o => L.push([o[1], () => { ombre(o[0], o[1], 6, 3, 4, 0.4); for (let z = 0; z < 13; z += 2) ellipse(ctx, o[0], o[1], z, o[2], "#B8482A"); ellipse(ctx, o[0], o[1], 13, o[2], "#FFF3DE"); ellipse(ctx, o[0], o[1], 13.6, o[2] * 0.45, "#A9A4BD"); }]));
       if (T.glace) T.glace.forEach((o, i) => { if (s.glace[i]) L.push([o[1], () => poser(glaceImg(o[2], s.glace[i]), px(o[0], o[1]), py(o[1], 6), ech(o[1]))]); });
       M.etiq.forEach((m, i) => L.push([Math.max(m.y1, m.y2), () => barre(m, 15 - lueur("e" + i) * 4, T.ronde ? (i === s.ronde ? Y : "#5E5878") : s.etiq[i] ? G : CR)]));
@@ -665,10 +709,9 @@
       if (nuit) {                                                              // la nuit : une lumière suit chaque bille
         const g = nuit.getContext("2d"), e = 0.25; g.setTransform(e, 0, 0, e, 0, 0); g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, W, H); g.fillStyle = "rgba(3,2,22,.68)"; g.fillRect(0, 0, W, H); g.globalCompositeOperation = "destination-out";
         const trou = (x, y, R0, a) => { const q = g.createRadialGradient(x, y, R0 * 0.15, x, y, R0); q.addColorStop(0, "rgba(0,0,0," + a + ")"); q.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = q; g.fillRect(x - R0, y - R0, 2 * R0, 2 * R0); };
-        s.billes.forEach(b => trou(px(b.x, b.y), py(b.y), 105, 1)); trou(180, py(490), 120, 0.75); const m = M.etiq[s.ronde]; trou(px((m.x1 + m.x2) / 2, m.y1), py((m.y1 + m.y2) / 2), 60, 0.9); trou(px(300, 260), py(262), 50, 0.5); ctx.drawImage(nuit, 0, 0, W, H);
+        s.billes.forEach(b => trou(px(b.x, b.y), py(b.y), 105, 1)); trou(180, py(490), 120, 0.75); const m = M.etiq[s.ronde]; trou(px((m.x1 + m.x2) / 2, m.y1), py((m.y1 + m.y2) / 2), 60, 0.9); trou(px(300, 260), py(262), 50, 0.5); T.bouchons.forEach((o, i) => { const u = lueur("b" + i); if (u > 0) trou(px(o[0], o[1]), py(o[1]), 110, u); }); if (or > 0.02) trou(180, 300, 330, or * 0.5); ctx.drawImage(nuit, 0, 0, W, H); guirlande();
       }
       for (let i = 0; i < LAMPES.length; i += 5) eclairer(LAMPES[i], LAMPES[i + 1], 6, LAMPES[i + 2], LAMPES[i + 3], LAMPES[i + 4]);
-      const t = lueur("tout"); if (t > 0 && !calme) for (const [x, y, c] of [[70, 130, Y], [270, 130, O], [AXE, 260, P]]) eclairer(x, y, 0, c, t * 0.45, 3.4);
       if (!calme) { const q = ctx.createLinearGradient(40, 60, 250, 420); q.addColorStop(0.28, "rgba(255,255,255,0)"); q.addColorStop(0.36, "rgba(255,255,255,.06)"); q.addColorStop(0.47, "rgba(255,255,255,.02)"); q.addColorStop(0.5, "rgba(255,255,255,0)"); ctx.fillStyle = q; ctx.fillRect(0, HAUT, W, H - HAUT); }   // reflet de la vitre
       for (const e of etincelles) { ctx.globalAlpha = Math.max(0, 1 - e.t / 0.5); ctx.fillStyle = e.c; ctx.beginPath(); ctx.arc(e.x, e.y, 2.2, 0, 6.3); ctx.fill(); }
       ctx.lineJoin = "round"; for (const b of bulles) { const u = b.t / 1.1; ctx.globalAlpha = u > 0.7 ? (1 - u) / 0.3 : 1; ctx.font = "800 14px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const m = ctx.measureText(b.m).width / 2 + 6, x = Math.max(m, Math.min(W - m, b.x)), y = Math.max(HAUT + 12, b.y - 14 - (calme ? 0 : u * 24)); ctx.strokeStyle = "#12033A"; ctx.lineWidth = 4.5; ctx.strokeText(b.m, x, y); ctx.fillStyle = b.c; ctx.fillText(b.m, x, y); }

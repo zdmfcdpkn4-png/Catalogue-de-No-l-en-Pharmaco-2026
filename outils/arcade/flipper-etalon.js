@@ -50,16 +50,16 @@ function niveau(n, P, reserve, bilan) {
   return { reussi: s.reussi, score: J.score(s), joue: s.joue, duree: s.t, reserve: J.reserveApres(s), panne: s.panne, av: J.avance(s), sur: s.surplus };
 }
 function profil(nom) {
-  const P = PROFILS[nom], NB = 16, essais = Array(NB).fill(0), reussis = Array(NB).fill(0), arret = Array(NB).fill(0), sc = Array(NB).fill(0), joue = Array(NB).fill(0), bilan = { debloques: 0, echappees: 0, t: 0, figees: 0 }; let dur = 0, total = 0, niv = 0; const pannes = {};
+  const P = PROFILS[nom], NB = 16, essais = Array(NB).fill(0), reussis = Array(NB).fill(0), arret = Array(NB).fill(0), sc = Array(NB).fill(0), sr = Array(NB).fill(0), joue = Array(NB).fill(0), bilan = { debloques: 0, echappees: 0, t: 0, figees: 0 }; let dur = 0, total = 0, niv = 0; const pannes = {};
   for (let i = 0; i < K; i++) {
-    if (SEUL >= 0) { const r = niveau(SEUL, P, 0, bilan); essais[SEUL]++; reussis[SEUL] += r.reussi; sc[SEUL] += r.score; joue[SEUL] += r.joue; dur += r.duree; if (r.panne) pannes[r.panne] = (pannes[r.panne] || 0) + 1; continue; }
+    if (SEUL >= 0) { const r = niveau(SEUL, P, 0, bilan); essais[SEUL]++; reussis[SEUL] += r.reussi; sc[SEUL] += r.score; if (r.reussi) sr[SEUL] += r.score / (1 + SEUL / 2); joue[SEUL] += r.joue; dur += r.duree; if (r.panne) pannes[r.panne] = (pannes[r.panne] || 0) + 1; continue; }
     let n = 0, res = 0;
-    for (; n < 40; n++) { const r = niveau(n, P, res, bilan); dur += r.duree + 6; total += r.score; res = r.reserve; if (n < NB) { essais[n]++; reussis[n] += r.reussi; sc[n] += r.score / (1 + n / 2); joue[n] += r.joue; } if (!r.reussi) { pannes[r.panne] = (pannes[r.panne] || 0) + 1; break; } }
+    for (; n < 40; n++) { const r = niveau(n, P, res, bilan); dur += r.duree + 6; total += r.score; res = r.reserve; if (n < NB) { essais[n]++; reussis[n] += r.reussi; sc[n] += r.score / (1 + n / 2); if (r.reussi) sr[n] += r.score / (1 + n / 2); joue[n] += r.joue; } if (!r.reussi) { pannes[r.panne] = (pannes[r.panne] || 0) + 1; break; } }
     arret[Math.min(NB - 1, n)]++; niv += n + 1;
   }
   const att = k => Math.round(100 * arret.slice(k - 1).reduce((a, b) => a + b, 0) / K), par = (T, f) => T.map((v, i) => essais[i] ? f(v / essais[i]) : '.').join(' ');
   console.log(nom.padEnd(10), SEUL >= 0 ? '' : '| niveaux joués ' + (niv / K).toFixed(1) + ' | partie ' + (dur / K / 60).toFixed(1) + ' min | score moyen ' + Math.round(total / K) + ' | atteint le 3 : ' + att(3) + ' %, le 5 : ' + att(5) + ' %, le 8 : ' + att(8) + ' %',
-    '\n   réussite (%)      :', par(reussis, v => Math.round(100 * v)), '\n   score / échelle   :', par(sc, v => Math.round(v)), '\n   secondes de jeu   :', par(joue, v => Math.round(v)),
+    '\n   réussite (%)      :', par(reussis, v => Math.round(100 * v)), '\n   score / échelle   :', par(sc, v => Math.round(v)), '\n   score si réussi    :', sr.map((v, i) => reussis[i] ? Math.round(v / reussis[i]) : '.').join(' '), '\n   secondes de jeu   :', par(joue, v => Math.round(v)),
     '\n   échecs', JSON.stringify(pannes), '| déblocages', (60 * bilan.debloques / bilan.t).toFixed(2), 'par minute | sorties de plateau', bilan.echappees, '| parties figées', bilan.figees);
 }
 for (const nom of Object.keys(PROFILS)) if (QUI === 'tous' || QUI === nom) profil(nom);
