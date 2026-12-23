@@ -472,6 +472,9 @@
     return { fond, piste, rails };
   }
 
+  // Allègement de l'image sur un appareil lent, gardé d'un niveau à l'autre le temps de la page. 0 : tout ; 1 : ni halos, ni traînée, ni
+  // reflets, ni projecteurs, définition réduite ; 2 : définition minimale. fige : plus de changement.
+  const ALLEGE = { cran: 0, fige: false }, DEFINITION = [9, 1.5, 1];
   function jouer(el, opt) {
     const p = plan(opt.niveau), mem = opt.memoire || {}, s = creer(p, Math.floor(Math.random() * 1e9), mem.reserve || 0), T = p.T, M = s.M, th = THEMES[T.theme];
     const { cv, ctx, xDe, liberer } = monter(el, H), media = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = media("(pointer: coarse)"), calme = media("(prefers-reduced-motion: reduce)");
@@ -508,7 +511,7 @@
     const sprite = (cle, w, h, f) => { const r = cv.width / W; let v = sprites[cle]; if (!v || v.r !== r) { const c = toile(w * r, h * r), g = c.getContext("2d"); g.scale(r, r); g.translate(w / 2, h / 2); f(g); v = sprites[cle] = { c, r, w, h }; } return v; };
     const poser = (v, x, y, k) => { k = k || 1; ctx.drawImage(v.c, x - v.w / 2 * k, y - v.h / 2 * k, v.w * k, v.h * k); };
     const halo = c => sprite("halo" + c, 80, 80, g => { const q = g.createRadialGradient(0, 0, 2, 0, 0, 40); q.addColorStop(0, c); q.addColorStop(0.35, c + "77"); q.addColorStop(1, c + "00"); g.fillStyle = q; g.fillRect(-40, -40, 80, 80); });
-    const eclairer = (x, y, z, c, a, k) => { if (a <= 0.02) return; ctx.globalAlpha = Math.min(1, a); ctx.globalCompositeOperation = "lighter"; poser(halo(c), px(x, y), py(y, z), (k || 1) * ech(y)); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; };
+    const eclairer = (x, y, z, c, a, k) => { if (a <= 0.02 || ALLEGE.cran) return; ctx.globalAlpha = Math.min(1, a); ctx.globalCompositeOperation = "lighter"; poser(halo(c), px(x, y), py(y, z), (k || 1) * ech(y)); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; };
     const bille = () => sprite("bille", 22, 22, g => {
       let q = g.createRadialGradient(-2.6, -3.4, 0.5, 0, 0, RB + 0.6); q.addColorStop(0, "#FFFFFF"); q.addColorStop(0.28, "#E9E7F1"); q.addColorStop(0.62, "#A9A4BD"); q.addColorStop(0.86, "#5E5878"); q.addColorStop(1, "#2B2542"); g.fillStyle = q; g.beginPath(); g.arc(0, 0, RB + 0.4, 0, 6.3); g.fill();
       g.save(); g.clip(); q = g.createLinearGradient(0, 1, 0, 8); q.addColorStop(0, "rgba(0,0,0,0)"); q.addColorStop(1, th.clair); g.globalAlpha = 0.55; g.fillStyle = q; g.fillRect(-9, 1, 18, 9); g.restore();
@@ -535,9 +538,9 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
       if (b.bloquee || b.puits) { const o = T.puits[(b.puits || 1) - 1]; ctx.globalAlpha = 0.75; poser(bille(), px(o.x, o.y), py(o.y, 1), ech(o.y) * 0.86); ctx.globalAlpha = 1; return; }
       const k = ech(b.y), z = (b.z || 0) + (b.z ? 3 : 7), x = px(b.x, b.y), y = py(b.y, z);
       if (!b.z) ombre(b.x, b.y, 8 * k, 4, 5, 0.42);
-      const q = trainee.get(b) || []; if (!calme && Math.hypot(b.vx, b.vy) > 260) { ctx.lineCap = "butt"; ctx.globalCompositeOperation = "lighter"; for (let i = 1; i < q.length; i++) { const u = i / q.length; ctx.globalAlpha = u * 0.42; ctx.strokeStyle = s.multi ? P : s.reussi ? Y : th.clair; ctx.lineWidth = 2 * RB * k * (0.25 + 0.6 * u); ctx.beginPath(); ctx.moveTo(q[i - 1][0], q[i - 1][1]); ctx.lineTo(q[i][0], q[i][1]); ctx.stroke(); } ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; }
+      const q = trainee.get(b) || []; if (!calme && !ALLEGE.cran && Math.hypot(b.vx, b.vy) > 260) { ctx.lineCap = "butt"; ctx.globalCompositeOperation = "lighter"; for (let i = 1; i < q.length; i++) { const u = i / q.length; ctx.globalAlpha = u * 0.42; ctx.strokeStyle = s.multi ? P : s.reussi ? Y : th.clair; ctx.lineWidth = 2 * RB * k * (0.25 + 0.6 * u); ctx.beginPath(); ctx.moveTo(q[i - 1][0], q[i - 1][1]); ctx.lineTo(q[i][0], q[i][1]); ctx.stroke(); } ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; }
       q.push([x, y]); if (q.length > 9) q.shift(); trainee.set(b, q);
-      if (!b.z) { ctx.save(); ctx.globalAlpha = 0.2; ctx.translate(x, py(b.y) + 9 * k); ctx.scale(1, -0.75); poser(bille(), 0, 0, k * 0.95); ctx.restore(); }          // reflet dans le vernis
+      if (!b.z && !ALLEGE.cran) { ctx.save(); ctx.globalAlpha = 0.2; ctx.translate(x, py(b.y) + 9 * k); ctx.scale(1, -0.75); poser(bille(), 0, 0, k * 0.95); ctx.restore(); }          // reflet dans le vernis
       poser(bille(), x, y, k);
       T.bouchons.forEach((o, i) => { const u = lueur("b" + i), d = Math.hypot(b.x - o[0], b.y - o[1]); if (u > 0 && d < 90) eclairer(b.x + (o[0] - b.x) / d * 5, b.y + (o[1] - b.y) / d * 5, 8, [O, G, P, Y][(i + T.theme) % 4], u * 0.8, 0.22); });   // le bouchon allumé se voit dans la bille
     }
@@ -662,8 +665,8 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
     function ambiance(dt) {
       const va = (v, but) => v + (but - v) * Math.min(1, dt * 2.2); or = va(or, s.reussi ? 1 : 0); rose = va(rose, s.multi ? 1 : 0);
       if (or > 0.02) { eclairer(AXE, 300, 0, "#FFC94A", or * 0.34, 6); eclairer(AXE, 120, 0, "#7BE0B0", or * 0.22, 4); }
-      if (rose > 0.02) for (const c of [-1, 1]) { const a = calme ? 0.6 : 0.6 + 0.5 * Math.sin(horl * 1.5 + c), x = 180 + c * 152, y = HAUT + 15, bx = 180 + c * 152 - c * 330 * Math.sin(a), by = y + 430 * Math.cos(a * 0.7); ctx.save(); ctx.globalCompositeOperation = "lighter"; const q = ctx.createLinearGradient(x, y, bx, by); q.addColorStop(0, c < 0 ? "rgba(236,119,57,.5)" : "rgba(229,120,217,.5)"); q.addColorStop(1, "rgba(120,60,200,0)"); ctx.globalAlpha = rose * 0.8; ctx.fillStyle = q; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(bx - 46, by); ctx.lineTo(bx + 46, by); ctx.fill(); ctx.restore(); }   // deux poursuites balaient le plateau
-      const f = lueur("tout"); if (f > 0 && !calme) { const u = 1 - f; ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = f * 0.6; ctx.strokeStyle = ondeC; ctx.lineWidth = 26 * f + 2; ctx.beginPath(); ctx.ellipse(px(onde[0], onde[1]), py(onde[1]), 20 + 300 * u, 18 + 290 * u, 0, 0, 6.3); ctx.stroke(); ctx.restore(); eclairer(onde[0], onde[1], 0, ondeC, f * 0.7, 4.5); }   // onde de lumière : mission, jackpot, multibille
+      if (rose > 0.02 && !ALLEGE.cran) for (const c of [-1, 1]) { const a = calme ? 0.6 : 0.6 + 0.5 * Math.sin(horl * 1.5 + c), x = 180 + c * 152, y = HAUT + 15, bx = 180 + c * 152 - c * 330 * Math.sin(a), by = y + 430 * Math.cos(a * 0.7); ctx.save(); ctx.globalCompositeOperation = "lighter"; const q = ctx.createLinearGradient(x, y, bx, by); q.addColorStop(0, c < 0 ? "rgba(236,119,57,.5)" : "rgba(229,120,217,.5)"); q.addColorStop(1, "rgba(120,60,200,0)"); ctx.globalAlpha = rose * 0.8; ctx.fillStyle = q; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(bx - 46, by); ctx.lineTo(bx + 46, by); ctx.fill(); ctx.restore(); }   // deux poursuites balaient le plateau
+      const f = lueur("tout"); if (f > 0 && !calme && !ALLEGE.cran) { const u = 1 - f; ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = f * 0.6; ctx.strokeStyle = ondeC; ctx.lineWidth = 26 * f + 2; ctx.beginPath(); ctx.ellipse(px(onde[0], onde[1]), py(onde[1]), 20 + 300 * u, 18 + 290 * u, 0, 0, 6.3); ctx.stroke(); ctx.restore(); eclairer(onde[0], onde[1], 0, ondeC, f * 0.7, 4.5); }   // onde de lumière : mission, jackpot, multibille
     }
     let onde = [AXE, 250], ondeC = Y; const eclat = (x, y, c, d) => { const v = lueurs.get("tout"); if (v && horl - v.t < 0.5) return; onde = [x, y]; ondeC = c; allumer("tout", d); };
     function guirlande() {
@@ -689,12 +692,15 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
       voie: () => {}, adresse: e => { bulle(e.x, e.y, "Lancer d'adresse +150", O); vib("ok"); }, voies: () => annoncer("Filet retendu", "#8FC7E8"), secours: () => { annoncer("Bille de secours !", "#7BE0B0"); vib("bravo"); }, clapet: () => { annoncer("Clapet : renvoyée", "#7BE0B0"); vib("coup"); }, tilt: e => annoncer("Secousse, reste " + e.v, O), pousse: () => { annoncer("Petite secousse", "#8FC7E8"); vib("coup"); if (!calme) secousse = Math.max(secousse, 0.16); }, lache: () => { annoncer("Le batteur se relâche", "#8FC7E8"); vib("tic"); }, serie: e => { bulle(e.x, e.y, "Série × " + e.v + " : +80", P); vib("ok"); }, releve: () => vib("tic"), tour: () => vib("tic"),
     };
 
+    let pleine = 0, posee = -1;
     const nuit = T.theme === 7 ? toile(90, 155) : null;
     function dessiner(dt) {
+      const rm = DEFINITION[ALLEGE.cran]; if (cv.width !== posee) pleine = cv.width;                  // définition voulue par le socle, relue après un changement de taille
+      const vise = Math.min(pleine, Math.round(W * rm)); if (cv.width !== vise) { cv.width = vise; cv.height = Math.round(vise * H / W); ctx.setTransform(vise / W, 0, 0, vise / W, 0, 0); } posee = vise;
       const r = cv.width / W;
       if (!LOGO.complete && horl < 0.8 && !decor) { ctx.fillStyle = th.sol[0]; ctx.fillRect(0, 0, W, H); return; }        // le logo arrive : le décor, long à peindre, ne l'est qu'une fois
       if (logoOk() !== logoVu) { logoVu = logoOk(); rDecor = 0; for (const k in sprites) delete sprites[k]; }
-      if (r !== rDecor) { decor = peindre(p, s, r, logoVu ? LOGO : null); rDecor = r; }
+      if (r !== rDecor) { decor = peindre(p, s, r, logoVu ? LOGO : null); rDecor = r; imgs = cumul = 0; avant = 0; }
       ctx.fillStyle = th.sol[0]; ctx.fillRect(0, 0, W, H);                      // fond plein à chaque image : un décor purgé par le navigateur ne laisse pas de traînées
       ctx.save(); if (secousse > 0 && !calme) ctx.translate(Math.sin(horl * 70) * secousse * 12, Math.cos(horl * 61) * secousse * 8);
       ctx.drawImage(decor.fond, 0, 0, W, H);
@@ -718,7 +724,7 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
         s.billes.forEach(b => trou(px(b.x, b.y), py(b.y), 105, 1)); trou(180, py(490), 120, 0.75); const m = M.etiq[s.ronde]; trou(px((m.x1 + m.x2) / 2, m.y1), py((m.y1 + m.y2) / 2), 60, 0.9); trou(px(300, 260), py(262), 50, 0.5); T.bouchons.forEach((o, i) => { const u = lueur("b" + i); if (u > 0) trou(px(o[0], o[1]), py(o[1]), 110, u); }); if (or > 0.02) trou(180, 300, 330, or * 0.5); ctx.drawImage(nuit, 0, 0, W, H); guirlande();
       }
       for (let i = 0; i < LAMPES.length; i += 5) eclairer(LAMPES[i], LAMPES[i + 1], 6, LAMPES[i + 2], LAMPES[i + 3], LAMPES[i + 4]);
-      if (!calme) { const q = ctx.createLinearGradient(40, 60, 250, 420); q.addColorStop(0.28, "rgba(255,255,255,0)"); q.addColorStop(0.36, "rgba(255,255,255,.06)"); q.addColorStop(0.47, "rgba(255,255,255,.02)"); q.addColorStop(0.5, "rgba(255,255,255,0)"); ctx.fillStyle = q; ctx.fillRect(0, HAUT, W, H - HAUT); }   // reflet de la vitre
+      if (!calme && !ALLEGE.cran) { const q = ctx.createLinearGradient(40, 60, 250, 420); q.addColorStop(0.28, "rgba(255,255,255,0)"); q.addColorStop(0.36, "rgba(255,255,255,.06)"); q.addColorStop(0.47, "rgba(255,255,255,.02)"); q.addColorStop(0.5, "rgba(255,255,255,0)"); ctx.fillStyle = q; ctx.fillRect(0, HAUT, W, H - HAUT); }   // reflet de la vitre
       for (const e of etincelles) { ctx.globalAlpha = Math.max(0, 1 - e.t / 0.5); ctx.fillStyle = e.c; ctx.beginPath(); ctx.arc(e.x, e.y, 2.2, 0, 6.3); ctx.fill(); }
       ctx.lineJoin = "round"; for (const b of bulles) { const u = b.t / 1.1; ctx.globalAlpha = u > 0.7 ? (1 - u) / 0.3 : 1; ctx.font = "800 14px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const m = ctx.measureText(b.m).width / 2 + 6, x = Math.max(m, Math.min(W - m, b.x)), y = Math.max(HAUT + 12, b.y - 14 - (calme ? 0 : u * 24)); ctx.strokeStyle = "#12033A"; ctx.lineWidth = 4.5; ctx.strokeText(b.m, x, y); ctx.fillStyle = b.c; ctx.fillText(b.m, x, y); }
       ctx.globalAlpha = 1;
@@ -732,7 +738,20 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
       if (st.rampes) d.push(pl(st.rampes, "rampe", "rampes")); if (st.multibilles) d.push(pl(st.multibilles, "multibille", "multibilles")); if (st.patrons) d.push("patron abattu"); if (st.serie > 2) d.push("série de " + st.serie); if (mem.reserve) d.push(pl(mem.reserve, "bille de secours gardée", "billes de secours gardées"));
       const t = d.join(", "); minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin({ reussi: s.reussi, score: score(s), detail: t.charAt(0).toUpperCase() + t.slice(1), stats: Object.assign({}, st) }); }, 1500);
     }
-    const arret = boucle(dt => {
+    // Cadence : sous 40 images par seconde pendant deux secondes, un cran de moins. Si l'image n'y gagne rien (téléphone bridé à 30 images
+    // par seconde pour économiser sa batterie), le cran est rendu et l'on n'y touche plus. Le décor à peindre et l'onglet masqué ne comptent pas.
+    let avant = 0, imgs = 0, cumul = 0, avantCran = 0;
+    const cadence = d => {
+      if (ALLEGE.fige || !decor || clos || d > 0.5 || document.hidden) { imgs = cumul = 0; return; }
+      imgs++; cumul += d; if (cumul < 2) return;
+      const ips = imgs / cumul; imgs = cumul = 0;
+      if (avantCran && ips < avantCran * 1.12) { ALLEGE.cran--; ALLEGE.fige = true; avantCran = 0; return; }
+      avantCran = 0; if (ips >= 40) return;
+      if (ALLEGE.cran < 2) { ALLEGE.cran++; avantCran = ips; } else ALLEGE.fige = true;
+    };
+    const arret = boucle(borne => {
+      // Temps réel, et non le pas borné à 50 ms de la boucle commune : sous 20 images par seconde, la partie ralentirait.
+      const ici = performance.now(), d = avant ? (ici - avant) / 1000 : borne, dt = d > 0.5 ? borne : d; avant = ici; cadence(d);
       horl += dt; secousse -= dt;
       if (fiche) ficheT += dt; else if (!clos && decor) {
         pas(s, dt);
@@ -749,7 +768,7 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
     });
     try { cv.focus({ preventScroll: true }); } catch (e) {}
     const stop = () => { clos = true; clearTimeout(minuterie); arret(); liberer(); retirer(); };
-    stop.partie = s;                                                            // pour le banc d'essai seulement
+    stop.partie = s; stop.allege = ALLEGE;                                                            // pour le banc d'essai seulement
     return stop;
   }
 
