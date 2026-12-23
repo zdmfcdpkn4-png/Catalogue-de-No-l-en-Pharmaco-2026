@@ -599,8 +599,9 @@ html.vt-on .pm a:not([aria-current="page"]) b,html.vt-on .pm small{color:#FFF6DC
     const H = hier && hier.length ? hier : null, RH = H ? rangsDe(H, v => v.g) : null;
     const evoDe = (R, g, rang) => (!R ? "" : R.has(g) ? evo(R.get(g) - rang) : evo(0, true));
 
-    // Podium : les trois premiers rangs, les ex aequo partagent une marche. Au-delà de cinq jeux, la liste suffit.
-    const tete = rows.filter(r => r.rang <= 3), podium = tete.length && tete.length <= 5;
+    // Podium : les trois premiers rangs, les ex aequo partagent une marche. Toujours montré (demande du pharmacien, 23 décembre :
+    // six jeux à une voix le faisaient disparaître au profit d'une liste) ; au-delà de six ex aequo, une marche en montre six et « +n ».
+    const tete = rows.filter(r => r.rang <= 3), podium = tete.length > 0;
     q("#vtPod").hidden = !podium;
     q("#vtPodT").hidden = !rows.length;
     q("#vtListT").textContent = podium ? "Le détail des voix" : "Le classement et le détail des voix";
@@ -608,8 +609,8 @@ html.vt-on .pm a:not([aria-current="page"]) b,html.vt-on .pm small{color:#FFF6DC
       const L = tete.filter(r => r.rang === n);
       // Ex aequo (demande du pharmacien, 16 décembre) : pastille « n ex aequo », noms en liste serrée, boîtes côte à côte sur la
       // marche au lieu d'une colonne empilée, comme les joueurs du palmarès.
-      if (L.length > 1) return '<li class="vt-step s' + n + " ex ex" + Math.min(L.length, 3) + '"><p class="vt-exq">' + L.length + ' ex aequo</p><ul>' + L.map(r => '<li data-g="' + h(r.g) + '"><b>' + h(r.g) + "</b>" + evoDe(RH, r.g, r.rang) + "</li>").join("")
-        + '</ul><div class="vt-exa">' + L.map(r => img(r.jeu)).join("") + '</div><div class="vt-socle">' + med(n) + "<span>" + voix(L[0].vs.length) + '<span class="sr"> chacun, ex aequo</span></span></div></li>';
+      if (L.length > 1) return '<li class="vt-step s' + n + " ex ex" + Math.min(L.length, 3) + '"><p class="vt-exq">' + L.length + ' ex aequo</p><ul>' + L.slice(0, 6).map(r => '<li data-g="' + h(r.g) + '"><b>' + h(r.g) + "</b>" + evoDe(RH, r.g, r.rang) + "</li>").join("") + (L.length > 6 ? "<li><b>+" + (L.length - 6) + "</b></li>" : "")
+        + '</ul><div class="vt-exa">' + L.slice(0, 6).map(r => img(r.jeu)).join("") + '</div><div class="vt-socle">' + med(n) + "<span>" + voix(L[0].vs.length) + '<span class="sr"> chacun, ex aequo</span></span></div></li>';
       return !L.length ? "" : '<li class="vt-step s' + n + '"><ul>' + L.map(r => '<li data-g="' + h(r.g) + '">' + img(r.jeu) + "<b>" + h(r.g) + "</b>" + evoDe(RH, r.g, r.rang) + "</li>").join("")
         + '</ul><div class="vt-socle">' + med(n) + "<span>" + voix(L[0].vs.length) + (L.length > 1 ? '<span class="sr"> chacun, ex aequo</span>' : "") + "</span></div></li>";
     }).join("");

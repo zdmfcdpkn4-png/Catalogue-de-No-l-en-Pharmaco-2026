@@ -38,6 +38,7 @@ const srv = http.createServer((q, s) => {
       await p.click('#vtBtn'); await p.waitForFunction(() => /Bulletin remplacé : 3 médailles et votre plus grande Hype/.test(document.querySelector('#vtMsg').textContent));
       await p.selectOption('#vtCE', de('E')[1]);
       if (await p.isChecked('input[data-h="E"]')) err.push('la plus grande Hype ne tombe pas quand la médaille change');
+      await p.mouse.move(2, 2); // la souris restée au bord du bouton le fait osciller d'un pixel au survol (podium désormais toujours montré : la page a changé de hauteur)
       await p.click('#vtBtn'); await p.click('#vtBtn'); await p.waitForFunction(() => /Bulletin remplacé : 3 médailles\./.test(document.querySelector('#vtMsg').textContent));
       st = JSON.parse(mag.get('votes.json').d).karim; if (st.g || st.c.X || st.c.E !== de('E')[1]) err.push('bulletin stocké après chute ' + JSON.stringify(st));
       await p.check('input[data-h="I"]'); await p.click('#vtBtn'); await p.click('#vtBtn'); await p.waitForFunction(() => /plus grande Hype\. Merci/.test(document.querySelector('#vtMsg').textContent));
