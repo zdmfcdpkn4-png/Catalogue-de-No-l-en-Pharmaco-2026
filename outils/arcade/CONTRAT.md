@@ -38,7 +38,9 @@ La salle affiche le titre et l'objectif au-dessus du jeu, puis entre deux niveau
 - `reussi` : à vous d'en juger (score, tableau nettoyé, course gagnée, qualification). Niveau manqué : le score partiel compte, la partie s'arrête. Vous pouvez aussi gérer des vies dans `memoire`.
 - Le temps peut s'allonger dans un niveau (bonus de temps mérités), avec un plafond. Visez 40 à 90 s par niveau, une première manche réussie par presque tout le monde, une partie de 2 à 4 min pour un joueur moyen, 8 à 10 min pour un très bon.
 - Au moins huit niveaux dessinés, et du **nouveau** tous les deux ou trois niveaux : autre lieu, autre règle, autre adversaire, autre épreuve. Pas seulement plus vite.
-- Repères communs à toutes les bornes : brevet de bronze au niveau 3, d'argent au 5, d'or au 8 (un très bon joueur, pas tout le monde) ; le grand chelem additionne le meilleur niveau de chaque borne, dix au plus. Vos niveaux doivent donc avoir la même dureté que ceux des autres jeux.
+- Repères communs à toutes les bornes : brevet de bronze dès que le niveau 3 est atteint (même perdu), d'argent au 5, d'or au 8 (un très bon joueur, pas tout le monde) ; le grand chelem additionne le meilleur niveau de chaque borne, dix au plus. Vos niveaux doivent donc avoir la même dureté que ceux des autres jeux.
+- Cibles d'étalonnage (joueurs simulés) : premier niveau réussi à 85 % ou plus par le maladroit, pas de mur (aucun niveau 2 ou 3 sous 25 % pour lui, aucune chute brutale entre deux niveaux) ; le moyen atteint le niveau 3 dans 90 % des parties, le 5 dans la moitié, le 8 dans 10 à 20 %.
+- Exemples livrés et acceptés : `arcade/jeux/bowling.js`, `labyrinthe.js`, `tennis.js` (décor en profondeur, `onScore`, étalon).
 - Étalonnez avec des joueurs simulés (maladroit, moyen, adroit), et dites que ce sont des simulations.
 
 ## Vérifier et livrer
