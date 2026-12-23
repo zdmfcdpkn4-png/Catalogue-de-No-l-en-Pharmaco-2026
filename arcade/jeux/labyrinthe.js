@@ -25,19 +25,29 @@
       "#   D   #",
       "#########"]] },
     sas: { sol: [["#E6EEF2", "#DCE6EC"]], e: [[
+      "###########",
+      "#....#....#",
+      "#.##.#.##.#",
+      "#.........#",
+      "###S###S###",
+      "#x.......x#",
+      "#.##.#.##.#",
+      "#o...B...o#",
+      "#.##.#.##.#",
+      "#    D    #",
+      "###########"]] },
+    paillasses: { sol: [["#EEF2F7", "#E3EAF1"]], e: [[
       "#############",
-      "#.....#.....#",
-      "#.###.#.###.#",
-      "#...........#",
-      "#.###.#.###.#",
-      "#.....#.....#",
-      "###S#####S###",
       "#x.........x#",
       "#.##.###.##.#",
-      "#o.........o#",
-      "#.#.##.##.#.#",
-      "#.#...B...#.#",
+      "#.##.###.##.#",
+      "#o.........u#",
       "#.##.#.#.##.#",
+      "#....#.#....#",
+      "#.##.....##.#",
+      "#.##.###.##.#",
+      "#.....c.....#",
+      "#.###.#.###.#",
       "#.....D.....#",
       "#############"]] },
     preparation: { sol: [["#EEF2F7", "#E3EAF1"]], e: [[
@@ -164,21 +174,23 @@
   const TOUT = "Ramasser toutes les étiquettes avant la fin du chrono";
   const NIVEAUX = [
     { plan: "vestiaire", titre: "Le vestiaire", court: "le vestiaire", objectif: TOUT, duree: 75, vg: 1.6, nez: 0.3, germes: [[2]] },
-    { plan: "sas", titre: "Le sas à badge", court: "le sas à badge", objectif: "Prendre le badge, ouvrir le sas, tout ramasser", nouveau: "Un sas à badge : trouvez le badge pour l'ouvrir", duree: 90, vg: 2.6, nez: 0.6, germes: [[2, 0]] },
-    { plan: "preparation", titre: "La salle de préparation", court: "la salle de préparation", objectif: TOUT, nouveau: "L'embusqué vous coupe la route. Lampe UV en renfort", duree: 90, vg: 2.8, nez: 0.8, germes: [[0, 1]] },
+    { plan: "sas", titre: "Le sas à badge", court: "le sas à badge", objectif: "Prendre le badge, ouvrir le sas, tout ramasser", nouveau: "Un sas à badge : trouvez le badge pour l'ouvrir", duree: 80, vg: 2.5, nez: 0.5, germes: [[2]] },
+    { plan: "paillasses", titre: "La salle de préparation", court: "la salle de préparation", objectif: TOUT, nouveau: "L'embusqué vous coupe la route. Lampe UV en renfort", duree: 90, vg: 2, nez: 0.4, germes: [[0, 1]] },
     { plan: "flux", titre: "Le couloir à flux d'air", court: "le couloir à flux", objectif: TOUT, nouveau: "Des flux d'air : ils portent ou freinent, germes compris", duree: 85, vg: 3, nez: 0.9, germes: [[0, 1, 2]] },
     { plan: "passeplats", titre: "Les passe-plats", court: "les passe-plats", objectif: TOUT, nouveau: "Des passe-plats, et un germe sporulé qui sprinte", duree: 85, vg: 3.1, germes: [[0, 1, 3]] },
     { plan: "panne", titre: "La panne de courant", court: "la panne de courant", objectif: "Tout ramasser à la lampe, avant la fin du chrono", nouveau: "Panne de courant : seule votre lampe éclaire", duree: 90, vg: 3.1, germes: [[0, 2, 3]], noir: true },
     { plan: "etages", titre: "Les deux étages", court: "les deux étages", objectif: "Vider les deux étages avant la fin du chrono", nouveau: "Deux étages, un monte-charge, un biofilm qui colle", duree: 90, vg: 3.3, germes: [[0, 4], [1, 2]] },
     { plan: "alerte", titre: "La ZAC en alerte", court: "la ZAC en alerte", objectif: "Badge, sas, flux, passe-plats : tout ramasser", nouveau: "Alerte générale : tout à la fois, et un germe résistant", duree: 90, vg: 3.4, germes: [[0, 1, 3, 5]] },
   ];
+  // Les gardes reprennent les salles 4 à 8, et la grande salle de préparation, gardée pour elles.
+  const GRANDE = { plan: "preparation", court: "la grande préparation", objectif: TOUT, duree: 90, germes: [[0, 1, 2]] };
   const RENFORTS = [4, 5, 3, 1, 2, 0];
   // Au-delà des huit salles dessinées : les gardes. Les mêmes salles reviennent, avec un germe de plus, plus vifs,
   // un bionettoyage plus bref, et la lumière coupée une garde sur trois.
   function def(n) {
     n = Math.max(0, Math.floor(n) || 0);
     if (n < NIVEAUX.length) return Object.assign({ fige: RA.fige, nez: 1 }, NIVEAUX[n]);
-    const k = n - NIVEAUX.length, b = NIVEAUX[2 + k % 6], tour = 2 + Math.floor(k / 6), noir = !!b.noir || k % 3 === 2;
+    const k = n - NIVEAUX.length, b = k % 6 ? NIVEAUX[2 + k % 6] : GRANDE, tour = 2 + Math.floor(k / 6), noir = !!b.noir || k % 3 === 2;
     const germes = b.germes.map((l, e) => (e === k % b.germes.length && l.length < 5 ? l.concat(RENFORTS[k % 6]) : l.slice()));
     return { plan: b.plan, titre: ("Garde " + tour + " : " + b.court).slice(0, 34), court: b.court, objectif: b.objectif, duree: Math.max(60, b.duree - 2 * Math.min(6, tour)),
       nouveau: k === 0 ? "Les gardes : germes plus vifs, bionettoyage plus bref" : noir && !b.noir ? "Lumière coupée dans " + b.court : k % 6 === 0 ? "Nouvelle garde : un cran plus vite" : undefined,
