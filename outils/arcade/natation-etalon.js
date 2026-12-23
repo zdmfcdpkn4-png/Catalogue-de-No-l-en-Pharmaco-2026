@@ -1,7 +1,7 @@
 // Étalonnage du meeting du bain-marie (arcade/jeux/natation.js) par simulation, sans navigateur : des nageurs simulés enchaînent les courses
 // jusqu'à leur première élimination. Ce sont des profils inventés, pas des mesures sur de vrais joueurs.
 // Usage : node outils/arcade/natation-etalon.js [parties par profil] [adroit|moyen|maladroit]   la partie complète, niveau par niveau
-//         node outils/arcade/natation-etalon.js temps [courses par niveau]   la répartition des temps de chaque course, pour régler tq et tx
+//         node outils/arcade/natation-etalon.js temps [courses par niveau]   la répartition des temps de chaque course, pour régler tq
 globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
 require(require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'natation.js'));
 const J = PharmacoArcadeNiveaux.natation._coeur;
@@ -42,7 +42,7 @@ const forme = () => Math.max(0.6, 1 + gauss() * 0.2);
 if (process.argv[2] === 'temps') {
   const K = +(process.argv[3] || 300), q = (T, u) => T[Math.min(T.length - 1, Math.floor(u * T.length))];
   J.REG.barriere = 200;
-  for (let n = 0; n < 12; n++) { const L = []; for (const nom in PROFILS) { const T = []; let par = 0, sc = 0; for (let i = 0; i < K; i++) { const s = course(PROFILS[nom], n, 900 + i * 37, forme()); T.push(s.tA); par += s.stats.parfaits; sc += s.gestes; } T.sort((a, b) => a - b); L.push(nom + ' ' + [0.05, 0.25, 0.5, 0.65, 0.75, 0.9].map(u => q(T, u).toFixed(1)).join(' ') + ' (gestes ' + Math.round(sc / K) + ')'); } console.log(String(n + 1).padStart(2), J.tour(n).titre.padEnd(34), 'tq', J.tour(n).tq, 'tx', J.tour(n).tx, '|', L.join(' | ')); }
+  for (let n = 0; n < 12; n++) { const L = []; for (const nom in PROFILS) { const T = []; let par = 0, sc = 0; for (let i = 0; i < K; i++) { const s = course(PROFILS[nom], n, 900 + i * 37, forme()); T.push(s.tA); par += s.stats.parfaits; sc += s.gestes; } T.sort((a, b) => a - b); L.push(nom + ' ' + [0.05, 0.25, 0.5, 0.65, 0.75, 0.9].map(u => q(T, u).toFixed(1)).join(' ') + ' (gestes ' + Math.round(sc / K) + ')'); } console.log(String(n + 1).padStart(2), J.tour(n).titre.padEnd(34), 'tq', J.tour(n).tq, '|', L.join(' | ')); }
 } else {
   const K = +(process.argv[2] || 200);
   for (const nom in PROFILS) {

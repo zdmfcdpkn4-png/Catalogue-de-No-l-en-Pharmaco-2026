@@ -37,20 +37,20 @@
     { nom: "Granule", a: P, b: "#FFFFFF", tempo: -0.045 }, { nom: "Pastille", a: "#2E8FA8", b: Y, tempo: 0 },
   ];
   // Les courses. lb : longueur du bassin ; nages : une par longueur ; tq : temps de qualification (s), étalonné par simulation ;
-  // tx : temps exceptionnel ; court : son nom quand le circuit y revient ; k : place à obtenir (sans k : qualification au temps, ligne verte sur l'eau).
+  // av : avance exceptionnelle (s), gm : total exceptionnel de beaux gestes, qui servent au score seulement ; court : son nom quand le circuit y revient ; k : place à obtenir (sans k : qualification au temps, ligne verte sur l'eau).
   const COURSES = [
-    { titre: "Séries : 50 m crawl", court: "50 m crawl", lieu: "ecole", lb: 25, nages: ["crawl", "crawl"], tq: 33.5, tx: 25.8 },
-    { titre: "Séries : 50 m brasse", court: "50 m brasse", lieu: "bain", lb: 25, nages: ["brasse", "brasse"], tq: 31, tx: 25.8, nouveau: "La brasse : tenez, relâchez, laissez glisser" },
-    { titre: "Demi-finale : 50 m dos", court: "50 m dos", lieu: "terrasse", lb: 25, nages: ["dos", "dos"], tq: 31.6, tx: 26.8, k: 3, nouveau: "Le dos : gardez le doigt sur la bulle qui se balance" },
-    { titre: "Finale : 50 m papillon", court: "50 m papillon", lieu: "olympique", lb: 25, nages: ["papillon", "papillon"], tq: 28.04, tx: 26.1, k: 3, nouveau: "Le papillon : deux temps rapprochés, une pause" },
-    { titre: "Séries : 100 m quatre nages", court: "100 m 4 nages", lieu: "froid", lb: 25, nages: ["papillon", "dos", "brasse", "crawl"], tq: 56.9, tx: 54, air: 1.15, nouveau: "Une nage par longueur, dans une eau à 4 °C" },
-    { titre: "Le relais de brigade, 4 x 25 m", court: "le relais", lieu: "olympique", lb: 25, relais: 1, nages: ["dos", "brasse", "papillon", "crawl"], tq: 53.4, tx: 50.6, k: 3, nouveau: "Le relais : partez quand la main touche, jamais avant" },
-    { titre: "Eau libre : la traversée du lac", court: "le lac", lieu: "lac", libre: { L: 125, bouees: 6, meduses: 0, courants: 0 }, tq: 63.2, tx: 61, k: 4, nouveau: "Le doigt donne le cap ; plus haut, plus vite" },
-    { titre: "Finale de nuit : 100 m crawl", court: "100 m crawl", lieu: "nuit", lb: 50, nages: ["crawl", "crawl"], tq: 56.8, tx: 53, k: 2, sprint: 15, nouveau: "Grand bassin, et la cadence monte sur 15 m" },
-    { titre: "Le bain de glace : 100 m brasse", court: "le bain de glace", lieu: "froid", lb: 50, nages: ["brasse", "brasse"], tq: 58.4, tx: 55, k: 2, air: 1.4, nouveau: "Eau glacée : le souffle file bien plus vite" },
-    { titre: "Eau libre : la baie au couchant", court: "la baie", lieu: "baie", libre: { L: 150, bouees: 8, meduses: 9, courants: 3 }, tq: 85, tx: 77, k: 3, nouveau: "Des courants de travers et des méduses" },
-    { titre: "Finale du relais, 4 x 25 m", court: "le relais de nuit", lieu: "nuit", lb: 25, relais: 1, nages: ["papillon", "dos", "brasse", "crawl"], tq: 52.9, tx: 50, k: 1, sprint: 10, nouveau: "Une seule brigade sur la première marche" },
-    { titre: "Grande finale : l'ordre au hasard", court: "l'ordre au hasard", lieu: "nuit", lb: 25, hasard: 6, tq: 85.3, tx: 81.5, k: 1, nouveau: "Six longueurs, la nage tirée au sort à chaque mur" },
+    { titre: "Séries : 50 m crawl", court: "50 m crawl", lieu: "ecole", lb: 25, nages: ["crawl", "crawl"], tq: 33.5, av: 9.5, gm: 360 },
+    { titre: "Séries : 50 m brasse", court: "50 m brasse", lieu: "bain", lb: 25, nages: ["brasse", "brasse"], tq: 31, av: 5.6, gm: 365, nouveau: "La brasse : tenez, relâchez, laissez glisser" },
+    { titre: "Demi-finale : 50 m dos", court: "50 m dos", lieu: "terrasse", lb: 25, nages: ["dos", "dos"], tq: 31.6, av: 5.4, gm: 385, k: 3, nouveau: "Le dos : gardez le doigt sur la bulle qui se balance" },
+    { titre: "Finale : 50 m papillon", court: "50 m papillon", lieu: "olympique", lb: 25, nages: ["papillon", "papillon"], tq: 28.04, av: 1.2, gm: 430, k: 3, nouveau: "Le papillon : deux temps rapprochés, une pause" },
+    { titre: "Séries : 100 m quatre nages", court: "100 m 4 nages", lieu: "froid", lb: 25, nages: ["papillon", "dos", "brasse", "crawl"], tq: 56.9, av: 2.4, gm: 760, air: 1.15, nouveau: "Une nage par longueur, dans une eau à 4 °C" },
+    { titre: "Le relais de brigade, 4 x 25 m", court: "le relais", lieu: "olympique", lb: 25, relais: 1, nages: ["dos", "brasse", "papillon", "crawl"], tq: 53.4, av: 2.2, gm: 690, k: 3, nouveau: "Le relais : partez quand la main touche, jamais avant" },
+    { titre: "Eau libre : la traversée du lac", court: "le lac", lieu: "lac", libre: { L: 125, bouees: 6, meduses: 0, courants: 0 }, tq: 63.2, av: 3.2, gm: 430, k: 4, nouveau: "Le doigt donne le cap ; plus haut, plus vite" },
+    { titre: "Finale de nuit : 100 m crawl", court: "100 m crawl", lieu: "nuit", lb: 50, nages: ["crawl", "crawl"], tq: 56.8, av: 3.4, gm: 730, k: 2, sprint: 15, nouveau: "Grand bassin, et la cadence monte sur 15 m" },
+    { titre: "Le bain de glace : 100 m brasse", court: "le bain de glace", lieu: "froid", lb: 50, nages: ["brasse", "brasse"], tq: 58.4, av: 3.3, gm: 710, k: 2, air: 1.4, nouveau: "Eau glacée : le souffle file bien plus vite" },
+    { titre: "Eau libre : la baie au couchant", court: "la baie", lieu: "baie", libre: { L: 150, bouees: 8, meduses: 9, courants: 3 }, tq: 85, av: 6, gm: 560, k: 3, nouveau: "Des courants de travers et des méduses" },
+    { titre: "Finale du relais, 4 x 25 m", court: "le relais de nuit", lieu: "nuit", lb: 25, relais: 1, nages: ["papillon", "dos", "brasse", "crawl"], tq: 52.9, av: 2.9, gm: 690, k: 1, sprint: 10, nouveau: "Une seule brigade sur la première marche" },
+    { titre: "Grande finale : l'ordre au hasard", court: "l'ordre au hasard", lieu: "nuit", lb: 25, hasard: 6, tq: 85.3, av: 3.2, gm: 1210, k: 1, nouveau: "Six longueurs, la nage tirée au sort à chaque mur" },
   ];
   const SUITE = [3, 4, 6, 5, 8, 7, 9, 10, 11];   // au-delà des courses dessinées, le circuit reprend, plus relevé à chaque fois
   // Leurs temps à battre, étalonnés un par un pour que la dureté monte sans marche ; chaque tour complet du circuit les resserre encore.
@@ -61,7 +61,7 @@
     n = Math.max(0, Math.floor(n) || 0);
     const M = COURSES.length, i = n < M ? n : SUITE[(n - M) % SUITE.length], c = COURSES[i], sup = Math.max(0, n - M + 1), t = Object.assign({}, c);
     t.n = n; t.i = i; t.dur = Math.max(0.72, Math.pow(DUR.fenetre, n));
-    if (n >= M) { t.titre = "Circuit " + (n - M + 1) + " : " + c.court; const tour2 = Math.floor((n - M) / SUITE.length); t.tq = CIRCUIT[(n - M) % SUITE.length] * Math.pow(DUR.apres, tour2); t.tx = Math.min(c.tx, t.tq * 0.965); t.k = Math.min(c.k || 2, 2); delete t.nouveau; if (sup % 3 === 1) t.nouveau = "Le circuit reprend, plus relevé : " + (c.libre ? "eau libre" : c.relais ? "relais" : "bassin") + ", place visée " + rang(t.k); }
+    if (n >= M) { t.titre = "Circuit " + (n - M + 1) + " : " + c.court; const tour2 = Math.floor((n - M) / SUITE.length); t.tq = CIRCUIT[(n - M) % SUITE.length] * Math.pow(DUR.apres, tour2); t.k = Math.min(c.k || 2, 2); delete t.nouveau; if (sup % 3 === 1) t.nouveau = "Le circuit reprend, plus relevé : " + (c.libre ? "eau libre" : c.relais ? "relais" : "bassin") + ", place visée " + rang(t.k); }
     const temps = Math.floor(t.tq) + (t.tq % 1 ? "," + Math.round(t.tq % 1 * 10) : "") + " s";
     t.objectif = !t.k ? "Finir en moins de " + temps + ", devant la ligne verte" : t.k === 1 ? "Gagner la course" : "Finir dans les " + t.k + " premiers" + (t.relais ? ", à quatre nageurs" : "");
     return t;
@@ -270,10 +270,11 @@
     s.stats.pointe = Math.max(s.stats.pointe, Math.round(s.v * 100)); if (s.d > av) s.stats.metres = Math.floor(fait(s));
   }
   function pas(s, dt) { s.acc += dt; while (s.acc >= PAS && !s.fini) { s.acc -= PAS; unPas(s); } }
-  // Le score : 1 000 points (fois le coefficient du niveau) pour une qualification au plus juste ; l'avance prise et les beaux gestes font le reste.
+  // Le score : 1 000 points (fois le coefficient du niveau) pour une qualification au plus juste. Le reste se gagne de deux façons,
+  // chacune valant de plus en plus cher à mesure qu'on s'approche de la perfection : l'avance prise et les beaux gestes enchaînés.
   function score(s) {
-    const coef = 1 + s.n / 2, avance = borne((s.cible - s.tA) / Math.max(1, s.T.tq - s.T.tx), 0, 1);
-    const brut = s.reussi ? Math.min(3000, 1000 + 1400 * avance + Math.min(600, s.gestes)) : 600 * fait(s) / s.total + Math.min(300, s.gestes / 2);
+    const coef = 1 + s.n / 2, avance = borne((s.cible - s.tA) / s.T.av, 0, 1), beau = borne(s.gestes / s.T.gm, 0, 1);
+    const brut = s.reussi ? 1000 + 1000 * Math.pow(avance, 1.5) + 1000 * Math.pow(beau, 3) : 600 * fait(s) / s.total + Math.min(300, s.gestes / 2);
     return Math.round(brut * coef / 10) * 10;
   }
 
@@ -302,59 +303,18 @@
   const melC = {}, teinte = (a, b, u) => { const cle = a + b + Math.round(u * 10); if (melC[cle]) return melC[cle]; const h = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), p = h(a), q = h(b); return melC[cle] = "#" + p.map((x, i) => Math.round(mel(x, q[i], u)).toString(16).padStart(2, "0")).join(""); };
   const hasard = g => () => { g = (Math.imul(g, 1103515245) + 12345) & 0x7fffffff; return g / 0x7fffffff; };
   const toile = (l, h) => { const c = document.createElement("canvas"); c.width = Math.ceil(l); c.height = Math.ceil(h); return c; };
-  // Le réseau de lumière de l'eau : une fois pour toutes, un motif qui se répète sans couture (distance aux deux germes les plus proches).
-  let CAUST = null;
-  function caustiques() {
-    if (CAUST) return CAUST; const n = 160, c = toile(n * 2, n), g = c.getContext("2d"), im = g.createImageData(n, n), h = hasard(5), G0 = []; for (let i = 0; i < 26; i++) G0.push([h() * n, h() * n]);
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-      const px = x + 5 * Math.sin(y / n * 6.2832 * 2) + 3 * Math.sin(x / n * 6.2832 * 3), py = y + 5 * Math.cos(x / n * 6.2832 * 2); let a = 1e9, b = 1e9;
-      for (const q of G0) { let dx = Math.abs(px - q[0]) % n, dy = Math.abs(py - q[1]) % n; dx = Math.min(dx, n - dx); dy = Math.min(dy, n - dy); const d = dx * dx + dy * dy; if (d < a) { b = a; a = d; } else if (d < b) b = d; }
-      const v = Math.pow(borne(1 - (Math.sqrt(b) - Math.sqrt(a)) / 9, 0, 1), 2.4), i = (y * n + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = v * 235;
-    }
-    g.putImageData(im, 0, 0); g.drawImage(c, 0, 0, n, n, n, 0, n, n); return CAUST = c;
-  }
   // Les petites images des bords : meeples, flacons, sapins, blocs de glace. Peintes une fois, posées à leur distance.
   const SPR = {};
-  function sprite(quoi, k) {
-    const cle = quoi + k; if (SPR[cle]) return SPR[cle]; const c = toile(72, 96), g = c.getContext("2d"), T = [O, P, V, Y, G, B, C, R][k % 8]; g.scale(2, 2); g.lineJoin = "round"; g.strokeStyle = N; g.lineWidth = 1.6;
+  function sprite(quoi, k, am) {
+    const cle = quoi + k + (am ? am[0] : ""); if (SPR[cle]) return SPR[cle]; const c = toile(72, 96), g = c.getContext("2d"), T = [O, P, V, Y, G, B, C, R][k % 8]; g.scale(2, 2); g.lineJoin = "round"; g.strokeStyle = N; g.lineWidth = 1.6;
     if (quoi === "meeple") { g.fillStyle = T; g.beginPath(); g.moveTo(14, 18); g.lineTo(4, 23); g.lineTo(4, 29); g.lineTo(12, 28); g.lineTo(6, 46); g.lineTo(15, 46); g.lineTo(18, 38); g.lineTo(21, 46); g.lineTo(30, 46); g.lineTo(24, 28); g.lineTo(32, 29); g.lineTo(32, 23); g.lineTo(22, 18); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.arc(18, 12, 7.5, 0, 6.3); g.fill(); g.stroke(); g.fillStyle = "rgba(255,255,255,.4)"; g.beginPath(); g.arc(15.5, 9.5, 2.4, 0, 6.3); g.fill(); g.fillStyle = "rgba(38,7,109,.16)"; g.beginPath(); g.moveTo(22, 19); g.lineTo(30, 46); g.lineTo(22, 46); g.closePath(); g.fill(); }
     else if (quoi === "flacon") { g.fillStyle = "rgba(255,255,255,.8)"; g.beginPath(); g.roundRect(7, 14, 22, 32, [8, 8, 3, 3]); g.fill(); g.stroke(); g.fillStyle = T; g.beginPath(); g.roundRect(8.5, 26, 19, 18.5, 2); g.fill(); g.fillStyle = C; g.fillRect(10, 30, 16, 9); g.fillStyle = N; g.fillRect(12, 32, 11, 1.4); g.fillRect(12, 35, 7, 1.4); g.fillStyle = "#C9CBD6"; g.beginPath(); g.roundRect(11, 6, 14, 8, 2); g.fill(); g.stroke(); g.fillStyle = T; g.beginPath(); g.roundRect(10, 3, 16, 4.5, 2); g.fill(); g.stroke(); g.fillStyle = "rgba(255,255,255,.75)"; g.fillRect(10, 17, 2.4, 25); }
     else if (quoi === "sapin") { g.fillStyle = "#6B4326"; g.fillRect(16, 40, 5, 7); for (const [y, l] of [[43, 15], [33, 12], [22, 9]]) { g.fillStyle = "#1F5C49"; g.beginPath(); g.moveTo(18, y - 17); g.lineTo(18 + l, y); g.lineTo(18 - l, y); g.closePath(); g.fill(); g.stroke(); g.fillStyle = "#F4FAFF"; g.beginPath(); g.moveTo(18, y - 17); g.lineTo(18 + l * 0.6, y - 6); g.lineTo(18, y - 8.5); g.lineTo(18 - l * 0.6, y - 6); g.closePath(); g.fill(); } }
     else { g.fillStyle = "#D8F0FC"; g.beginPath(); g.moveTo(4, 46); g.lineTo(6, 24 - k % 3 * 5); g.lineTo(17, 12 - k % 2 * 6); g.lineTo(29, 22); g.lineTo(32, 46); g.closePath(); g.fill(); g.stroke(); g.fillStyle = "#A9D6EE"; g.beginPath(); g.moveTo(17, 12 - k % 2 * 6); g.lineTo(29, 22); g.lineTo(32, 46); g.lineTo(20, 46); g.closePath(); g.fill(); g.fillStyle = "rgba(255,255,255,.9)"; g.beginPath(); g.moveTo(8, 40); g.lineTo(10, 25); g.lineTo(14, 21); g.lineTo(12, 40); g.fill(); }
+    // Le modelé : lumière d'en haut à gauche, ombre en bas à droite, teinte du lieu.
+    g.globalCompositeOperation = "source-atop"; const mo = g.createLinearGradient(6, 2, 32, 46); mo.addColorStop(0, "rgba(255,255,255,.34)"); mo.addColorStop(0.45, "rgba(255,255,255,0)"); mo.addColorStop(1, "rgba(16,6,56,.42)"); g.fillStyle = mo; g.fillRect(0, 0, 36, 48); if (am) { g.globalAlpha = Math.min(0.5, am[1] * 1.5); g.fillStyle = am[0]; g.fillRect(0, 0, 36, 48); }
     return SPR[cle] = c;
   }
-  // Le lointain de chaque lieu : une bande de 1 000 px qui se répète, l'horizon en bas.
-  const LF = 1000, HF = 150;
-  function lointain(nom) {
-    const D = LIEUX[nom], c = toile(LF * 1.5, HF * 1.5), g = c.getContext("2d"), h = hasard(nom.length * 31 + 7); g.scale(1.5, 1.5);
-    const deg = (a, b, m) => { const d = g.createLinearGradient(0, 0, 0, HF); d.addColorStop(0, a); if (m) d.addColorStop(0.6, m); d.addColorStop(1, b); return d; };
-    if (D.ciel) {
-      g.fillStyle = D.soir ? deg("#4A2C86", "#FFD08A", "#F07F6A") : deg("#5FB0EC", "#E8F6FF"); g.fillRect(0, 0, LF, HF);
-      if (D.soir) { const s = g.createRadialGradient(250, 118, 4, 250, 118, 90); s.addColorStop(0, "rgba(255,246,200,1)"); s.addColorStop(0.22, "rgba(255,226,140,.95)"); s.addColorStop(0.26, "rgba(255,190,110,.5)"); s.addColorStop(1, "rgba(255,180,110,0)"); g.fillStyle = s; g.fillRect(150, 20, 200, 130); }
-      for (let i = 0; i < 9; i++) { const x = h() * LF, y = 20 + h() * 55, r = 9 + h() * 12; g.fillStyle = D.soir ? "rgba(255,200,170,.4)" : "rgba(255,255,255,.85)"; g.beginPath(); for (const [dx, k] of [[-r, 0.6], [0, 1], [r, 0.7], [r * 1.7, 0.45]]) g.ellipse(x + dx, y, r * k * 1.2, r * k * 0.6, 0, 0, 6.3); g.fill(); }
-      const monts = (y0, amp, col, neige) => { let x = 0; while (x < LF) { const l = 70 + h() * 90, t = y0 - amp * (0.5 + h() * 0.5), fin = Math.min(LF, x + l); g.fillStyle = col; g.beginPath(); g.moveTo(x - 24, HF); g.lineTo((x + fin) / 2, t); g.lineTo(fin + 24, HF); g.fill(); if (neige) { const m = (x + fin) / 2, u = (HF - t); g.fillStyle = "#FFFFFF"; g.beginPath(); g.moveTo(m, t); g.lineTo(m + l * 0.2, t + u * 0.3); g.lineTo(m + l * 0.05, t + u * 0.24); g.lineTo(m - l * 0.04, t + u * 0.36); g.lineTo(m - l * 0.2, t + u * 0.3); g.fill(); g.fillStyle = "rgba(38,7,109,.1)"; g.beginPath(); g.moveTo(m, t); g.lineTo(fin + 24, HF); g.lineTo(m + 6, HF); g.fill(); } x = fin; } };
-      if (nom === "baie") { monts(136, 26, "#6B3F86"); monts(146, 16, "#4F2D74"); g.fillStyle = C; g.beginPath(); g.moveTo(640, 134); g.lineTo(643, 96); g.lineTo(651, 96); g.lineTo(654, 134); g.fill(); g.fillStyle = R; g.fillRect(642, 106, 10, 7); g.fillRect(641, 120, 12, 7); g.fillStyle = Y; g.beginPath(); g.arc(647, 92, 4.5, 0, 6.3); g.fill(); g.fillStyle = "#4F2D74"; g.fillRect(610, 133, 74, 17); }
-      else { monts(120, 78, "#8FB3D9", 1); monts(136, 44, "#5F8FB8", 1); for (let x = 0; x < LF; x += 9) { const t = 10 + h() * 14; g.fillStyle = h() < 0.5 ? "#1F5C49" : "#2C7560"; g.beginPath(); g.moveTo(x - 6, HF); g.lineTo(x, HF - t - 4); g.lineTo(x + 6, HF); g.fill(); } }
-    } else if (D.nuit) {
-      g.fillStyle = deg("#0D0228", "#3A2396"); g.fillRect(0, 0, LF, HF); g.fillStyle = C; for (let i = 0; i < 110; i++) { g.globalAlpha = 0.3 + h() * 0.7; g.beginPath(); g.arc(h() * LF, h() * 90, 0.5 + h(), 0, 6.3); g.fill(); } g.globalAlpha = 1;
-      g.fillStyle = "#1C0B57"; g.fillRect(0, 112, LF, 38); for (let i = 0; i < 520; i++) { g.fillStyle = [O, P, V, Y, B][i % 5]; g.globalAlpha = 0.35 + h() * 0.5; g.beginPath(); g.arc(h() * LF, 116 + Math.floor(h() * 5) * 6, 1.7, 0, 6.3); g.fill(); } g.globalAlpha = 1;
-      for (let i = 0; i < 5; i++) { const x = 100 + i * 200; g.fillStyle = "#120540"; g.fillRect(x - 2, 40, 4, 80); g.beginPath(); g.roundRect(x - 20, 26, 40, 18, 4); g.fill(); for (let k = 0; k < 8; k++) { g.fillStyle = "#FFF6D0"; g.beginPath(); g.arc(x - 14 + (k % 4) * 9.4, 31 + Math.floor(k / 4) * 8, 3, 0, 6.3); g.fill(); } const l = g.createRadialGradient(x, 35, 4, x, 35, 62); l.addColorStop(0, "rgba(255,246,208,.55)"); l.addColorStop(1, "rgba(255,246,208,0)"); g.fillStyle = l; g.fillRect(x - 62, 0, 124, 100); }
-    } else {
-      const M = { ecole: ["#BFB0E6", "#EDE7FA"], bain: ["#B8703F", "#F2D2A4"], olympique: ["#1D2F6F", "#7E97D8"], froid: ["#A7CDE4", "#F1FAFF"] }[nom]; g.fillStyle = deg(M[0], M[1]); g.fillRect(0, 0, LF, HF);
-      g.strokeStyle = "rgba(38,7,109,.1)"; g.lineWidth = 0.8; g.beginPath(); for (let x = 0; x <= LF; x += 20) { g.moveTo(x, 0); g.lineTo(x, HF); } for (let y = 6; y < HF; y += 14) { g.moveTo(0, y); g.lineTo(LF, y); } g.stroke();
-      for (let i = 0; i < 5; i++) {
-        const x = 18 + i * 200;
-        if (nom === "olympique") { g.fillStyle = "#14204F"; g.beginPath(); g.roundRect(x + 40, 40, 90, 46, 5); g.fill(); g.fillStyle = ["#3A7BD5", R, G, O, V][i]; g.fillRect(x + 45, 45, 80, 36); texte(g, ["BIEN DOSÉ", "100 M", "LOT 2026", "À VOS LOTS", "LIBÉRÉ"][i], x + 85, 63, 11, C); g.fillStyle = "#24357F"; g.fillRect(0, 104, LF, 46); }
-        else if (nom === "bain") { g.fillStyle = "#8C4E2A"; g.beginPath(); g.roundRect(x + 20, 46, 130, 74, 10); g.fill(); g.fillStyle = "#D8874A"; g.beginPath(); g.roundRect(x + 24, 50, 122, 66, 8); g.fill(); g.strokeStyle = "#F6D9B0"; g.lineWidth = 5; g.beginPath(); for (let k = 0; k < 5; k++) { g.moveTo(x + 40 + k * 23, 58); g.lineTo(x + 40 + k * 23, 108); } g.stroke(); texte(g, "37 °C", x + 175, 84, 13, "#6B3416"); }
-        else if (nom === "froid") { g.fillStyle = "#7FA9C6"; g.beginPath(); g.roundRect(x + 10, 34, 120, 88, 4); g.fill(); g.fillStyle = "#DDF1FB"; g.fillRect(x + 14, 38, 112, 80); for (let k = 0; k < 15; k++) { g.fillStyle = [O, P, V, Y, B][Math.floor(h() * 5)]; g.beginPath(); g.roundRect(x + 19 + (k % 5) * 21, 46 + Math.floor(k / 5) * 26, 12, 16, 3); g.fill(); } g.fillStyle = "#9CC4DC"; for (let k = 1; k < 4; k++) g.fillRect(x + 14, 37 + k * 26, 112, 3); texte(g, "4 °C", x + 160, 78, 14, "#2C6C97"); }
-        else { g.save(); g.beginPath(); g.roundRect(x + 10, 26, 130, 82, [30, 30, 4, 4]); g.clip(); g.fillStyle = "#23135F"; g.fillRect(x + 10, 26, 130, 82); g.fillStyle = C; for (let k = 0; k < 26; k++) { g.beginPath(); g.arc(x + 10 + h() * 130, 26 + h() * 80, 0.8 + h(), 0, 6.3); g.fill(); } g.fillStyle = "#F0ECFB"; g.beginPath(); g.ellipse(x + 70, 116, 90, 24, 0, 0, 6.3); g.fill(); g.restore(); g.strokeStyle = N; g.lineWidth = 3; g.beginPath(); g.roundRect(x + 10, 26, 130, 82, [30, 30, 4, 4]); g.moveTo(x + 75, 26); g.lineTo(x + 75, 108); g.stroke(); }
-      }
-      if (nom === "froid") { g.fillStyle = "#F7FDFF"; for (let x = 0; x < LF; x += 13) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 6, 12 + h() * 26); g.lineTo(x + 12, 0); g.fill(); } }
-      if (nom === "ecole" || nom === "olympique") { g.strokeStyle = "#1F5C49"; g.lineWidth = 2.5; g.beginPath(); for (let x = 0; x < LF; x += 100) { g.moveTo(x, 10); g.quadraticCurveTo(x + 50, 26, x + 100, 10); } g.stroke(); for (let x = 5, k = 0; x < LF; x += 14, k++) { const u = (x % 100) / 100; g.fillStyle = [Y, R, C, O, P][k % 5]; g.beginPath(); g.arc(x, 12 + 32 * u * (1 - u), 2.8, 0, 6.3); g.fill(); } }
-    }
-    return c;
-  }
-
   /* --- L'eau libre : un ciel peint une fois, et une vraie surface calculée point par point qui le reflète --- */
   // Un bruit doux, pour les nuages, les crêtes et la neige des sommets.
   function bruit(g) {
@@ -366,11 +326,13 @@
   const SOLEIL = { x: 238, e: 8 }, CIELS = {};
   const MERS = {
     baie: { ciel: [[0, 255, 206, 128], [0.07, 255, 170, 100], [0.2, 236, 110, 104], [0.4, 158, 72, 128], [0.68, 84, 50, 120], [1, 44, 32, 88]], fond: [22, 24, 62], creux: [48, 44, 92], ecume: [255, 196, 178], eclat: [255, 198, 128], houle: 1 },
+    terrasse: { ciel: [[0, 232, 243, 250], [0.14, 176, 216, 244], [0.5, 84, 158, 224], [1, 30, 92, 180]] },
+    nuit: { ciel: [[0, 74, 62, 158], [0.2, 46, 34, 118], [0.6, 20, 12, 66], [1, 9, 4, 36]] },
     lac: { ciel: [[0, 226, 240, 247], [0.12, 190, 222, 242], [0.45, 118, 176, 226], [1, 58, 122, 196]], fond: [10, 62, 84], creux: [26, 112, 124], ecume: [240, 250, 252], eclat: [255, 252, 232], houle: 0.55 },
   };
   function ciel(nom, HZ) {
     if (CIELS[nom]) return CIELS[nom];
-    const k = 1.5, w = Math.round(W * k), h = Math.round(HZ * k), c = toile(w, h), g = c.getContext("2d"), im = g.createImageData(w, h), D = im.data, M = MERS[nom], soir = nom === "baie", b = bruit(soir ? 41 : 23);
+    const k = 1.5, w = Math.round(W * k), h = Math.round(HZ * k), c = toile(w, h), g = c.getContext("2d"), im = g.createImageData(w, h), D = im.data, M = MERS[nom], soir = nom === "baie", nuit = nom === "nuit", b = bruit(soir ? 41 : nom === "terrasse" ? 29 : 23);
     for (let j = 0; j < h; j++) {
       const E = HZ - j / k, base = rampe(M.ciel, E / HZ), pr = 1 + 16 / (E + 13), v = 30 / (E * 0.075 + 1);
       for (let i = 0; i < w; i++) {
@@ -380,13 +342,13 @@
         if (co > 0.01) {
           // La lumière vient du soleil : au couchant, d'en bas et du côté du soleil ; au lac, d'en haut.
           const m = b(u + (soir ? borne(-dx / 45, -1, 1) * 0.05 * pr : 0.03), v + (soir ? 0.42 : -0.4), 3), l = borne(0.5 + (n - m) * 4.2, 0, 1), pres = Math.exp(-ds / 95);
-          const A = soir ? [mel(74, 150, pres), mel(48, 74, pres), mel(104, 96, pres)] : [158, 182, 210], Z = soir ? [255, mel(128, 214, pres), mel(104, 140, pres)] : [255, 255, 255], op = co * (soir ? 0.92 : 0.95) * borne(E / 14, 0.15, 1);
+          const A = soir ? [mel(74, 150, pres), mel(48, 74, pres), mel(104, 96, pres)] : nuit ? [24, 16, 70] : [158, 182, 210], Z = nuit ? [92, 80, 168] : soir ? [255, mel(128, 214, pres), mel(104, 140, pres)] : [255, 255, 255], op = co * (nuit ? 0.55 : soir ? 0.92 : 0.95) * borne(E / 14, 0.15, 1);
           R0 = mel(R0, mel(A[0], Z[0], l), op); V0 = mel(V0, mel(A[1], Z[1], l), op); B0 = mel(B0, mel(A[2], Z[2], l), op);
         }
         const q = (j * w + i) * 4; D[q] = R0; D[q + 1] = V0; D[q + 2] = B0; D[q + 3] = 255;
       }
     }
-    if (!soir) {
+    if (!soir && !nuit) {
       // Les sommets : roche et neige, éclairées d'un côté, de plus en plus voilées par la distance.
       for (const [g0, haut, fr, voile, neige] of [[3, 78, 0.013, 0.5, 0.75], [57, 52, 0.021, 0.24, 0.5]]) for (let i = 0; i < w; i++) {
         const X = i / k, cr = 1 - Math.abs(2 * b(X * fr + g0, g0, 4) - 1), top = 10 + haut * Math.pow(cr, 1.5) * 0.92;
@@ -401,7 +363,7 @@
       // Le phare, sur sa pointe.
       g.fillStyle = "#3B2258"; g.beginPath(); g.moveTo(40, HZ); g.quadraticCurveTo(64, HZ - 9, 96, HZ - 6); g.quadraticCurveTo(116, HZ - 3, 128, HZ); g.fill(); g.beginPath(); g.moveTo(74, HZ - 7); g.lineTo(75.6, HZ - 31); g.lineTo(80.4, HZ - 31); g.lineTo(82, HZ - 7); g.fill(); g.fillStyle = "#FFB070"; g.fillRect(80.2, HZ - 30, 1, 22); g.fillStyle = "#3B2258"; g.fillRect(74.6, HZ - 33, 6.8, 2); g.fillRect(76, HZ - 38, 4, 2); const l = g.createRadialGradient(78, HZ - 34.5, 0.5, 78, HZ - 34.5, 13); l.addColorStop(0, "rgba(255,248,200,1)"); l.addColorStop(0.2, "rgba(255,226,140,.7)"); l.addColorStop(1, "rgba(255,210,120,0)"); g.fillStyle = l; g.fillRect(64, HZ - 48, 28, 28);
       const br = g.createLinearGradient(0, HZ - 26, 0, HZ); br.addColorStop(0, "rgba(255,176,120,0)"); br.addColorStop(1, "rgba(255,190,130,.5)"); g.fillStyle = br; g.fillRect(0, HZ - 26, W, 26);
-    } else {
+    } else if (nuit) { const al = hasard(5); for (let i = 0; i < 90; i++) { g.fillStyle = "rgba(255,250,236," + (0.25 + al() * 0.75) + ")"; g.beginPath(); g.arc(al() * W, al() * HZ * 0.6, 0.3 + al() * 0.7, 0, 6.3); g.fill(); } } else {
       crete(9, 8, 26, 0.016, "#5E8C96", "#A9C9CF", 3); crete(27, 3, 17, 0.022, "#24584F", "#5E8F8A", 6);
       const br = g.createLinearGradient(0, HZ - 16, 0, HZ); br.addColorStop(0, "rgba(226,240,246,0)"); br.addColorStop(1, "rgba(226,240,246,.6)"); g.fillStyle = br; g.fillRect(0, HZ - 16, W, 16);
     }
@@ -445,17 +407,129 @@
   }
   const plaqueMer = w => { const h = Math.round(w * 1.28), c = toile(w, h), g = c.getContext("2d"); return { w, h, c, g, im: g.createImageData(w, h) }; };
 
+  /* --- Les bassins : une halle peinte une fois, avec ses lampes, et une surface calculée qui réfléchit les unes et laisse voir le fond --- */
+  // lampe : [pas en largeur, pas en longueur, demi-largeur, demi-longueur, hauteur, décalage], en mètres : ce sont elles que l'eau et la plage réfléchissent.
+  const BASSINS = {
+    ecole: { eau: [14, 170, 200], fond: [172, 238, 242], prof: [0, 100, 142], sol: [214, 200, 236], joint: 0.16, lampe: [5, 6, 1.1, 0.35, 6.5, 0], feu: [255, 240, 206], force: 1, caust: 105, mouille: 0.5 },
+    bain: { eau: [16, 158, 134], fond: [178, 236, 200], prof: [4, 92, 88], sol: [206, 158, 112], joint: 0.2, lampe: [6, 7, 0.7, 0.7, 6, 1], feu: [255, 200, 120], force: 1.15, caust: 95, mouille: 0.7 },
+    terrasse: { eau: [6, 132, 226], fond: [158, 220, 250], prof: [0, 76, 170], sol: [244, 249, 255], joint: 0.05, lampe: [300, 300, 7, 9, 60, 132], feu: [255, 246, 214], force: 1.3, caust: 150, mouille: 0.25 },
+    olympique: { eau: [0, 126, 204], fond: [140, 212, 248], prof: [0, 62, 136], sol: [128, 146, 192], joint: 0.12, lampe: [3.4, 7, 0.42, 0.42, 9, 0], feu: [236, 246, 255], force: 1.35, caust: 90, mouille: 0.8 },
+    froid: { eau: [92, 188, 224], fond: [206, 238, 250], prof: [24, 116, 168], sol: [204, 226, 240], joint: 0.12, lampe: [4.6, 5, 0.16, 1.7, 5, 0], feu: [226, 246, 255], force: 1.3, caust: 70, mouille: 0.65 },
+    nuit: { eau: [12, 88, 176], fond: [110, 196, 236], prof: [4, 26, 84], sol: [52, 38, 112], joint: 0.12, lampe: [15, 22, 1.3, 0.8, 22, 4], feu: [255, 244, 206], force: 1.5, caust: 80, mouille: 0.9, spots: 1 },
+  };
+  // Le réseau de lumière au fond de l'eau : distance aux deux germes les plus proches, sur un motif sans couture.
+  let CAUST = null;
+  function caustiques() {
+    if (CAUST) return CAUST; const n = 128, D = new Float32Array(n * n), h = hasard(5), G0 = []; for (let i = 0; i < 24; i++) G0.push([h() * n, h() * n]);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const px = x + 4 * Math.sin(y / n * 12.566) + 2.4 * Math.sin(x / n * 18.85), py = y + 4 * Math.cos(x / n * 12.566); let a = 1e9, b = 1e9;
+      for (const q of G0) { let dx = Math.abs(px - q[0]) % n, dy = Math.abs(py - q[1]) % n; dx = Math.min(dx, n - dx); dy = Math.min(dy, n - dy); const d = dx * dx + dy * dy; if (d < a) { b = a; a = d; } else if (d < b) b = d; }
+      D[y * n + x] = Math.pow(borne(1 - (Math.sqrt(b) - Math.sqrt(a)) / 11, 0, 1), 1.7);
+    }
+    return CAUST = D;
+  }
+  const lueur = (g, x, y, r, c, a) => { const d = g.createRadialGradient(x, y, 0, x, y, r); d.addColorStop(0, "rgba(" + c + "," + a + ")"); d.addColorStop(0.35, "rgba(" + c + "," + a * 0.35 + ")"); d.addColorStop(1, "rgba(" + c + ",0)"); g.fillStyle = d; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  const HALLES = {};
+  // Le lointain d'un bassin : une bande de 720 px qui se répète (la moitié droite est le miroir de la gauche, donc sans couture).
+  function halle(nom, HZ) {
+    if (HALLES[nom]) return HALLES[nom]; const k = 1.5, L = 720, w = W * k, h = Math.round(HZ * k), c = toile(L * k, h), g = c.getContext("2d"), dehors = nom === "terrasse" || nom === "nuit", al = hasard(61);
+    if (dehors) { const f = ciel(nom, HZ).c; g.drawImage(f, 0, 0); g.save(); g.translate(L * k, 0); g.scale(-1, 1); g.drawImage(f, 0, 0); g.restore(); } else {
+      // Un mur en matière : carreaux biseautés ou panneaux, grain, et la lumière des lampes qui coule d'en haut.
+      const M = { ecole: [[226, 216, 246], [150, 134, 204], 13, 9, 60, [255, 236, 200], 0.34], bain: [[196, 132, 84], [96, 50, 36], 22, 11, 72, [255, 190, 104], 0.62], olympique: [[92, 116, 184], [18, 28, 78], 36, 30, 90, [214, 232, 255], 0.3], froid: [[226, 240, 248], [140, 180, 206], 45, 200, 45, [240, 252, 255], 0.4] }[nom], b = bruit(nom.length * 7), im = g.createImageData(w, h), D = im.data;
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+        const X = i / k, E = HZ - j / k, u = E / HZ, gr = b(X * 0.05, E * 0.06, 4) - 0.5, tx = (X % M[2]) / M[2], ty = (E % M[3]) / M[3], bi = (tx < 0.05 || ty < 0.08 ? -0.16 : tx > 0.95 || ty > 0.92 ? 0.1 : 0), xl = ((X + M[4] / 2) % M[4]) - M[4] / 2, la = Math.exp(-xl * xl / (M[4] * M[4] * 0.05) * (1.5 - u)) * Math.pow(u, 0.8) * M[6], pi = 0.72 + 0.28 * Math.min(1, E / 22);
+        let q = (j * w + i) * 4; for (let n = 0; n < 3; n++) { const v = mel(M[0][n], M[1][n], Math.pow(u, 0.7)) * (1 + bi + gr * (nom === "froid" ? 0.2 : 0.3)) * pi; D[q + n] = v + (M[5][n] - v) * la; } D[q + 3] = 255;
+        // Le givre gagne les angles des panneaux de la chambre froide.
+        if (nom === "froid") { const gi = borne((b(X * 0.16, E * 0.16, 5) - 0.46 + (tx < 0.16 || tx > 0.84 ? 0.1 : 0) + (E < 16 ? 0.14 : 0)) * 4, 0, 0.85); for (let n = 0; n < 3; n++) D[q + n] += (253 - D[q + n]) * gi; }
+      }
+      g.putImageData(im, 0, 0); g.save(); g.translate(L * k, 0); g.scale(-1, 1); g.drawImage(c, 0, 0, w, h, 0, 0, w, h); g.restore();
+    }
+    g.save(); g.scale(k, k); const Y0 = y => HZ - y;   // y : hauteur au-dessus de l'horizon
+    const cylindre = (x, l, a, b, m) => { const d = g.createLinearGradient(x, 0, x + l, 0); d.addColorStop(0, a); d.addColorStop(0.28, m); d.addColorStop(0.5, b); d.addColorStop(1, a); return d; };
+    if (nom === "ecole") for (let i = 0; i < 6; i++) {
+      // Des baies cintrées sur une nuit de neige, leur appui, et la guirlande allumée.
+      const x = 22 + i * 120, l = 78; g.save(); g.beginPath(); g.roundRect(x, Y0(74), l, 56, [26, 26, 2, 2]); g.clip(); const d = g.createLinearGradient(0, Y0(74), 0, Y0(18)); d.addColorStop(0, "#140B45"); d.addColorStop(1, "#5A4AAE"); g.fillStyle = d; g.fillRect(x, Y0(74), l, 56); lueur(g, x + 56, Y0(60), 16, "255,250,226", i % 3 === 0 ? 0.9 : 0); for (let n = 0; n < 34; n++) { g.fillStyle = "rgba(255,255,255," + (0.3 + al() * 0.7) + ")"; g.beginPath(); g.arc(x + al() * l, Y0(18 + al() * 56), 0.3 + al() * 0.8, 0, 6.3); g.fill(); } g.fillStyle = "#8F86CC"; g.beginPath(); g.ellipse(x + 20, Y0(16), 46, 13, 0, 0, 6.3); g.fill(); g.fillStyle = "#E9E6FA"; g.beginPath(); g.ellipse(x + 56, Y0(14), 52, 11, 0, 0, 6.3); g.fill(); for (let n = 0; n < 3; n++) { const X = x + 12 + n * 26 + al() * 8; g.fillStyle = "#15403A"; g.beginPath(); g.moveTo(X - 5, Y0(20)); g.lineTo(X, Y0(38 + al() * 6)); g.lineTo(X + 5, Y0(20)); g.fill(); } g.fillStyle = "rgba(255,255,255,.1)"; g.beginPath(); g.moveTo(x + 8, Y0(74)); g.lineTo(x + 28, Y0(74)); g.lineTo(x + 6, Y0(18)); g.lineTo(x - 10, Y0(18)); g.fill(); g.restore();
+      g.strokeStyle = "#F7F2FF"; g.lineWidth = 3.4; g.beginPath(); g.roundRect(x, Y0(74), l, 56, [26, 26, 2, 2]); g.moveTo(x + l / 2, Y0(74)); g.lineTo(x + l / 2, Y0(18)); g.moveTo(x, Y0(42)); g.lineTo(x + l, Y0(42)); g.stroke(); g.strokeStyle = "rgba(60,40,120,.45)"; g.lineWidth = 0.8; g.beginPath(); g.roundRect(x + 1.9, Y0(72.1), l - 3.8, 52.4, [24, 24, 1, 1]); g.stroke(); g.fillStyle = "#FFFFFF"; g.fillRect(x - 5, Y0(18), l + 10, 3); g.fillStyle = "rgba(50,30,110,.3)"; g.fillRect(x - 5, Y0(15), l + 10, 2.4);
+    }
+    if (nom === "ecole" || nom === "olympique") { g.strokeStyle = "#1F5C49"; g.lineWidth = 2; g.beginPath(); for (let x = 0; x < L; x += 60) { g.moveTo(x, Y0(83)); g.quadraticCurveTo(x + 30, Y0(74), x + 60, Y0(83)); } g.stroke(); for (let x = 4, n = 0; x < L; x += 10, n++) { const u = (x % 60) / 60, y = Y0(82 - 18 * u * (1 - u)); lueur(g, x, y, 6, ["255,214,110", "255,120,90", "190,170,255", "120,230,190"][n % 4], 0.75); g.fillStyle = "#FFF8E2"; g.beginPath(); g.arc(x, y, 1.1, 0, 6.3); g.fill(); } }
+    if (nom === "bain") for (let i = 0; i < 6; i++) {
+      // Des cuves de cuivre, leurs cerclages, leurs manomètres ; des lampes d'atelier, et la chaleur qui les nimbe.
+      const x = 2 + i * 120; g.fillStyle = "rgba(40,16,10,.4)"; g.beginPath(); g.ellipse(x + 40, Y0(3), 46, 4, 0, 0, 6.3); g.fill(); g.fillStyle = cylindre(x, 72, "#5A2A16", "#C9753C", "#FFCB92"); g.beginPath(); g.roundRect(x, Y0(66), 72, 64, [34, 34, 5, 5]); g.fill(); g.fillStyle = "rgba(60,24,10,.5)"; for (const y of [54, 34, 14]) g.fillRect(x, Y0(y), 72, 2.6); g.fillStyle = "rgba(255,226,180,.5)"; for (const y of [54, 34, 14]) g.fillRect(x, Y0(y) - 0.9, 72, 0.9); for (let n = 0; n < 8; n++) for (const y of [52.6, 32.6, 12.6]) { g.fillStyle = "#F4C690"; g.beginPath(); g.arc(x + 5 + n * 9, Y0(y), 0.8, 0, 6.3); g.fill(); }
+      g.fillStyle = "#3A1C12"; g.beginPath(); g.arc(x + 36, Y0(44), 7, 0, 6.3); g.fill(); g.fillStyle = "#FFF6E0"; g.beginPath(); g.arc(x + 36, Y0(44), 5.6, 0, 6.3); g.fill(); g.strokeStyle = R; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x + 36, Y0(44)); g.lineTo(x + 39.4, Y0(47)); g.stroke(); g.fillStyle = cylindre(x + 88, 7, "#54301E", "#B98050", "#F2CFA0"); g.fillRect(x + 88, 0, 7, HZ - 4); texte(g, "37 °C", x + 105, Y0(24), 8, "#FFE3B0"); lueur(g, x + 100, Y0(76), 34, "255,196,110", 0.75); g.fillStyle = "#FFF3D2"; g.beginPath(); g.arc(x + 100, Y0(76), 3, 0, 6.3); g.fill();
+    }
+    if (nom === "olympique") {
+      // Une arène dans la pénombre : gradins pleins, faisceaux, grands écrans allumés.
+      const d = g.createLinearGradient(0, Y0(44), 0, HZ); d.addColorStop(0, "#1A2558"); d.addColorStop(1, "#33447F"); g.fillStyle = d; g.fillRect(0, Y0(42), L, 42); for (let y = 0; y < 6; y++) { g.fillStyle = "rgba(8,14,44,.5)"; g.fillRect(0, Y0(4 + y * 6.4), L, 1.6); for (let x = al() * 4; x < L; x += 3.4 + al() * 2.4) { g.fillStyle = "rgba(" + [[236, 119, 57], [229, 180, 217], [185, 166, 240], [236, 213, 103], [143, 199, 232], [250, 246, 236]][Math.floor(al() * 6)].join() + "," + (0.5 + al() * 0.4) + ")"; g.beginPath(); g.arc(x, Y0(7.6 + y * 6.4), 1.5, 0, 6.3); g.fill(); g.fillRect(x - 1.4, Y0(6.4 + y * 6.4), 2.8, 2.6); } }
+      for (let i = 0; i < 6; i++) { const x = 30 + i * 120, cl = [[58, 123, 213], [216, 64, 43], [62, 155, 118], [236, 119, 57], [185, 166, 240], [58, 123, 213]][i]; lueur(g, x + 27, Y0(58), 52, cl.join(), 0.6); g.fillStyle = "#070C26"; g.beginPath(); g.roundRect(x, Y0(72), 54, 27, 3); g.fill(); const e = g.createLinearGradient(0, Y0(70), 0, Y0(47)); e.addColorStop(0, "rgb(" + cl.map(v => Math.min(255, v + 60)).join() + ")"); e.addColorStop(1, "rgb(" + cl.join() + ")"); g.fillStyle = e; g.fillRect(x + 2, Y0(70), 50, 23); g.fillStyle = "rgba(0,0,30,.16)"; for (let y = 0; y < 12; y++) g.fillRect(x + 2, Y0(70) + y * 2, 50, 0.7); texte(g, ["BIEN DOSÉ", "100 M", "LOT 2026", "LIBÉRÉ", "À VOS LOTS", "37 °C"][i], x + 27, Y0(58), 7.6, C); const f = g.createLinearGradient(x + 84, 0, x + 70, HZ); f.addColorStop(0, "rgba(226,240,255,.5)"); f.addColorStop(1, "rgba(226,240,255,0)"); g.fillStyle = f; g.beginPath(); g.moveTo(x + 82, Y0(82)); g.lineTo(x + 87, Y0(82)); g.lineTo(x + 104, HZ); g.lineTo(x + 52, HZ); g.fill(); lueur(g, x + 84, Y0(81), 15, "240,248,255", 1); }
+    }
+    if (nom === "froid") for (let i = 0; i < 6; i++) {
+      // Des étagères de flacons derrière une vitre givrée, des tubes froids, des stalactites.
+      const x = 2 + i * 120; g.fillStyle = "#5D8CAB"; g.beginPath(); g.roundRect(x, Y0(66), 84, 58, 3); g.fill(); const d = g.createLinearGradient(0, Y0(64), 0, Y0(10)); d.addColorStop(0, "#F4FCFF"); d.addColorStop(1, "#9CC6DE"); g.fillStyle = d; g.fillRect(x + 3, Y0(63), 78, 52); for (let n = 0; n < 24; n++) { const X = x + 7 + (n % 8) * 9.4, y = 48 - Math.floor(n / 8) * 17, cl = [O, P, V, Y, B, G][Math.floor(al() * 6)]; g.fillStyle = "rgba(255,255,255,.75)"; g.beginPath(); g.roundRect(X, Y0(y + 11), 6.4, 11, 1.6); g.fill(); g.fillStyle = cl; g.fillRect(X + 0.7, Y0(y + 6), 5, 5.4); g.fillStyle = "#7E95A8"; g.fillRect(X + 1.6, Y0(y + 13), 3.2, 2.2); } g.fillStyle = "#7FA8C2"; for (let n = 0; n < 3; n++) g.fillRect(x + 3, Y0(48 - n * 17), 78, 1.8); g.fillStyle = "rgba(255,255,255,.4)"; g.beginPath(); g.moveTo(x + 10, Y0(63)); g.lineTo(x + 30, Y0(63)); g.lineTo(x + 12, Y0(11)); g.lineTo(x + 3, Y0(11)); g.lineTo(x + 3, Y0(40)); g.fill(); for (let n = 0; n < 60; n++) { const a = al() * 6.3, b1 = al(); lueur(g, x + 42 + Math.cos(a) * (42 - b1 * 9), Y0(37) + Math.sin(a) * (28 - b1 * 7), 3 + al() * 6, "255,255,255", 0.45); }
+      texte(g, "4 °C", x + 101, Y0(42), 10, "#2C6C97"); lueur(g, x + 101, Y0(74), 26, "236,250,255", 0.9); g.fillStyle = "#FFFFFF"; g.beginPath(); g.roundRect(x + 88, Y0(76), 26, 3, 1.5); g.fill(); for (let n = 0; n < 15; n++) { const X = i * 120 + n * 8, y = 6 + al() * 15, s = g.createLinearGradient(0, Y0(80), 0, Y0(80 - y)); s.addColorStop(0, "#FFFFFF"); s.addColorStop(1, "rgba(158,208,234,.75)"); g.fillStyle = s; g.beginPath(); g.moveTo(X - 0.5, Y0(82)); g.quadraticCurveTo(X + 3, Y0(76), X + 4, Y0(80 - y)); g.quadraticCurveTo(X + 5, Y0(76), X + 8.5, Y0(82)); g.fill(); }
+    }
+    if (nom === "nuit") {
+      // Le stade : gradins pleins dans l'ombre, éclats de lumière dans la foule, quatre mâts qui percent la brume.
+      const d = g.createLinearGradient(0, Y0(34), 0, HZ); d.addColorStop(0, "#0B0530"); d.addColorStop(1, "#2B1C72"); g.fillStyle = d; g.beginPath(); g.moveTo(0, HZ); for (let x = 0; x <= L; x += 20) g.lineTo(x, Y0(31 + 3 * Math.sin(x / L * 12.566))); g.lineTo(L, HZ); g.fill(); for (let y = 0; y < 5; y++) for (let x = al() * 4; x < L; x += 3 + al() * 3) { const f = al(); g.fillStyle = f > 0.94 ? "rgba(255,246,214,.95)" : "rgba(" + [[236, 119, 57], [185, 166, 240], [229, 180, 217], [120, 170, 236]][Math.floor(al() * 4)].join() + "," + (0.16 + al() * 0.34) + ")"; g.beginPath(); g.arc(x, Y0(5 + y * 5.4), f > 0.94 ? 0.9 : 1.4, 0, 6.3); g.fill(); }
+      const br = g.createLinearGradient(0, Y0(40), 0, HZ); br.addColorStop(0, "rgba(120,130,230,0)"); br.addColorStop(1, "rgba(130,150,240,.32)"); g.fillStyle = br; g.fillRect(0, Y0(40), L, 40);
+      for (let i = 0; i < 5; i++) { const x = 72 + i * 144; g.fillStyle = "#0A0428"; g.fillRect(x - 1.4, Y0(66), 2.8, 66); g.beginPath(); g.roundRect(x - 14, Y0(74), 28, 13, 2); g.fill(); const f = g.createLinearGradient(0, Y0(66), 0, HZ); f.addColorStop(0, "rgba(255,246,214,.34)"); f.addColorStop(1, "rgba(255,246,214,0)"); g.fillStyle = f; g.beginPath(); g.moveTo(x - 12, Y0(66)); g.lineTo(x + 12, Y0(66)); g.lineTo(x + 62, HZ); g.lineTo(x - 62, HZ); g.fill(); lueur(g, x, Y0(67.5), 60, "255,244,206", 0.75); for (let n = 0; n < 8; n++) { g.fillStyle = "#FFFDF2"; g.beginPath(); g.arc(x - 9.6 + (n % 4) * 6.4, Y0(71 - Math.floor(n / 4) * 6), 2.1, 0, 6.3); g.fill(); } }
+    }
+    g.restore(); const p = toile(L, Math.ceil(HZ)), gp = p.getContext("2d", { willReadFrequently: true }); gp.drawImage(c, 0, 0, L, HZ); return HALLES[nom] = { c, L, r: gp.getImageData(0, 0, L, Math.ceil(HZ)).data, h: Math.ceil(HZ) };
+  }
+  // Une image du bassin et de ses plages. v = la caméra ; dec = le décalage du lointain ; la vue peut pivoter.
+  function bassin(nom, o, HZ, v, t, dec) {
+    const M = BASSINS[nom], A = halle(nom, HZ), { X, Z, Q } = pentes(), K = caustiques(), w = o.w, h = o.h, D = o.im.data, sx = W / w, sy = (H - HZ) / h, R0 = A.r, hm = A.h - 1, AL = A.L, ea = M.eau, fo = M.fond, pr = M.prof, so = M.sol, fe = M.feu, [px0, pz0, lw, ll, lh, ld] = M.lampe, de = v.demi, LB = v.lb, nuit = !!M.spots, dt1 = t * 11, dt2 = t * 17, iw = 1 / lw, il = 1 / ll; let q = 0;
+    const kc = t * 7, ke = t * 5;
+    for (let j = 0; j < h; j++) {
+      const dy = (j + 0.5) * sy, r = (v.CY - HZ - dy) / v.F, f = v.hc * (r * v.SP + v.CP) / (v.SP - r * v.CP), cz = f * v.CP + v.hc * v.SP, m = cz / v.F, ff = f - v.bc, se = v.hc / Math.sqrt(v.hc * v.hc + f * f), ce = Math.sqrt(1 - se * se) / 1.33, off = 1.7 * ce / Math.sqrt(1 - ce * ce) / f, F0 = 0.04 + 0.9 * Math.pow(1 - se, 3.6), a1 = 1 / (1 + m * 7), a3 = 1 / (1 + m * 34), g1 = 1 + lh / v.hc, bouge = lh * 0.1 * (1 + f / v.hc) / (1 + m * 9), ilm = il / (1 + m * 22), iwm = iw / (1 + m * 5), calm = 1 / (1 + m * 7), loin = Math.min(0.75, Math.max(0, (cz - 14) / 60)), jo = Math.max(0, 1 - m * 11), rb = 1 / (1 + m * 14), eb = dy * 0.75, calm2 = 0.35 + 0.65 / (1 + m * 12);
+      let rr = (sx * 0.5 - 180) * m, x = sx * 0.5; const pas = sx * m;
+      for (let i = 0; i < w; i++, rr += pas, x += sx, q += 4) {
+        const wx = v.tx + rr * v.cL + ff * v.sL, wz = v.tz + ff * v.cL - rr * v.sL, dans = wx > -de && wx < de && wz > 0 && wz < LB; let R1, V1, B1, nx, nz, fr, mou;
+        if (dans) {
+          const a = (((wz * 26 + dt1) & 255) << 8) | ((wx * 26 + dt2 * 0.4) & 255), b = (((wz * 71 - dt2) & 255) << 8) | ((wx * 71 + dt1) & 255); nx = X[a] * 0.6 * a1 + X[b] * 0.55 * a3; nz = Z[a] * 0.6 * a1 + Z[b] * 0.55 * a3;
+          // Le fond, vu par réfraction : carreaux, ligne noire du couloir, réseau de lumière.
+          const fx = wx + (rr * v.cL + f * v.sL) * off + nx * 0.085, fz = wz + (f * v.cL - rr * v.sL) * off + nz * 0.085; let lu = 1; const ux = fx * 2 - Math.floor(fx * 2), uz = fz * 2 - Math.floor(fz * 2); if (ux < 0.07 || uz < 0.07) lu -= 0.13 * jo;
+          const lc = fx * 0.4 + 2.5; let dl = Math.abs(lc - Math.round(lc)) * 2.5; if (fz > 1.8 && fz < LB - 1.8) { if (dl < 0.2) lu *= 0.36 + 0.64 * Math.max(0, dl - 0.14) / 0.06; } else if (dl < 0.5 && (Math.abs(fz - 1.9) < 0.13 || Math.abs(fz - LB + 1.9) < 0.13)) lu *= 0.36;
+          const c1 = K[(((fz * 21 + kc) & 127) << 7) | ((fx * 21 + ke) & 127)], c2 = K[(((fz * 17 - ke) & 127) << 7) | ((fx * 17 - kc) & 127)], ca = (c1 < c2 ? c1 : c2) * 1.7 * M.caust * rb;
+          const ab = 0.46 + 0.3 * (1 - se);
+          const pf = 0.3 + 0.6 * loin; R1 = (fo[0] * lu + ca) * (1 - ab) + (ea[0] + (pr[0] - ea[0]) * pf) * ab; V1 = (fo[1] * lu + ca) * (1 - ab) + (ea[1] + (pr[1] - ea[1]) * pf) * ab; B1 = (fo[2] * lu + ca) * (1 - ab) + (ea[2] + (pr[2] - ea[2]) * pf) * ab;
+          // La nuit, des projecteurs noyés dans les murs éclairent l'eau par le dedans.
+          if (nuit) { const bo = Math.min(wz, LB - wz), co = de - Math.abs(wx), gl = 1 / (1 + bo * bo * 0.09) + 0.7 / (1 + co * co * 0.5), g1 = (0.45 + lu * 0.55) * gl; R1 = R1 * 0.62 + 34 * g1; V1 = V1 * 0.62 + 150 * g1; B1 = B1 * 0.72 + 150 * g1; }
+          fr = F0 + nz * 0.05 * calm; mou = 1;
+        } else {
+          // La plage : grain, joints, et une pellicule d'eau qui rend la halle floue.
+          const a = (((wz * 19) & 255) << 8) | ((wx * 19) & 255), gr = Q[a]; let lu = 0.94 + gr * 0.035; if (M.joint) { const ux = wx * 1.6 - Math.floor(wx * 1.6), uz = wz * 1.6 - Math.floor(wz * 1.6); if (ux < 0.05 || uz < 0.05) lu -= M.joint * jo; else if (ux > 0.94 || uz > 0.94) lu += M.joint * 0.5 * jo; }
+          const bd = Math.max(Math.abs(wx) - de, -wz, wz - LB); lu *= 0.86 + 0.14 * Math.min(1, bd * 0.6); R1 = so[0] * lu; V1 = so[1] * lu; B1 = so[2] * lu; nx = X[a] * 0.09 * rb; nz = Z[a] * 0.09 * rb; mou = M.mouille * (0.55 + 0.45 * (gr > 0 ? 1 : gr > -1 ? 1 + gr : 0)); fr = F0 * mou; mou *= 1 - loin * 1.33;
+        }
+        // Le lointain et les lampes, réfléchis.
+        let e = eb + nz * (1.5 + dy * 0.34) * calm; if (e < 0) e = -e; if (e > hm) e = hm; let bx = (x + dec + nx * (1 + dy * 0.2) * calm) % AL; if (bx < 0) bx += AL; const k = ((hm - (e | 0)) * AL + (bx | 0)) * 4; fr = fr < 0.02 ? 0.02 : fr > 0.9 ? 0.9 : fr; R1 += (R0[k] - R1) * fr; V1 += (R0[k + 1] - V1) * fr; B1 += (R0[k + 2] - B1) * fr;
+        const R2 = rr * g1 + nx * bouge * 3, F2 = f * g1 - v.bc + nz * bouge * 3.6, lx = (v.tx + R2 * v.cL + F2 * v.sL + ld) / px0, lz = (v.tz + F2 * v.cL - R2 * v.sL + ld) / pz0, ax = Math.abs(lx - Math.round(lx)) * px0 * iwm, az = Math.abs(lz - Math.round(lz)) * pz0 * ilm;
+        if (ax < 2.2 && az < 2.2) { const gx = ax < 0.8 ? 1 : (2.2 - ax) * 0.714, gz = az < 0.8 ? 1 : (2.2 - az) * 0.714, s = gx * gx * gz * gz * M.force * mou * (0.2 + 0.8 * Math.sqrt(fr)) * calm2; R1 += fe[0] * s; V1 += fe[1] * s; B1 += fe[2] * s; }
+        D[q] = R1; D[q + 1] = V1; D[q + 2] = B1; D[q + 3] = 255;
+      }
+    }
+    o.g.putImageData(o.im, 0, 0);
+  }
+  // La lumière du lieu sur ce qui s'y trouve : [teinte, part] ; rien si le lieu est en pleine lumière.
+  const AMBIANCES = { baie: ["#3A1D58", 0.4], nuit: ["#1E2C86", 0.2], bain: ["#8A4418", 0.14], froid: ["#6FA9D2", 0.15], olympique: ["#1C3F86", 0.1] };
+  // Une bouffée de vapeur, peinte une fois ; et le givre qui prend les bords de l'image.
+  const VOILES = {};
+  function voile(quoi) {
+    if (VOILES[quoi]) return VOILES[quoi]; const giv = quoi === "givre", w = giv ? 180 : 96, h = giv ? 271 : 64, c = toile(w, h), g = c.getContext("2d"), im = g.createImageData(w, h), b = bruit(giv ? 91 : 17);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = (j * w + i) * 4; im.data[q] = giv ? 240 : 255; im.data[q + 1] = giv ? 250 : 252; im.data[q + 2] = 255; if (giv) { const d = Math.min(i, w - 1 - i, j * 1.4, (h - 1 - j) * 0.8), n = b(i * 0.09, j * 0.09, 5); im.data[q + 3] = 235 * borne((n - 0.32 - d / 46) * 4.5, 0, 0.9); } else { const x = (i / w - 0.5) * 2, y = (j / h - 0.5) * 2, d = 1 - x * x - y * y; im.data[q + 3] = d <= 0 ? 0 : 200 * d * borne((b(i * 0.05, j * 0.07, 4) - 0.3) * 2.2, 0, 1); } }
+    g.putImageData(im, 0, 0); return VOILES[quoi] = c;
+  }
+
   function jouer(el, opt) {
     const { cv, ctx, xDe, liberer } = monter(el, H), s = creer(opt.niveau, (Math.random() * 1e9) | 0), T = s.T, LI = LIEUX[T.lieu], LB = s.LB;
     const mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)");
     cv.style.touchAction = "none";
     cv.setAttribute("aria-label", "Le meeting du bain-marie. " + T.titre + ". " + s.nages.filter((x, i, L) => L.indexOf(x) === i).map(x => NAGES[x].nom + " : " + GESTES[x][1]).join(" ") + " Espace : plonger au bip, remonter de la coulée, virer au mur.");
     if (opt.espion) opt.espion(s);   // pour le banc d'essai : l'état de la course, en lecture
-    let clos = false, arrete = false, minuterie = 0, tv = 0, lacet = 0, camV = 0, direct = -1, lent = 0, bipT = -9, vueK = 0;
-    const gouttes = [], flocons = [], h = hasard(9), PEAU0 = "#F3CDA8", FOND = s.lib ? null : lointain(T.lieu), CA = s.lib ? null : caustiques(), SOIR = !!LI.soir;
+    let clos = false, arrete = false, minuterie = 0, tv = 0, lacet = 0, camV = 0, direct = -1, lent = 0, te = 0, serieV = 0, onde = -9, gloire = -9, bipT = -9, vueK = 0;
+    const gouttes = [], flocons = [], h = hasard(9), PEAU0 = "#F3CDA8", SOIR = !!LI.soir;
     const logo = new Image(); logo.src = ICI + "../../img/menu-pharmacogames.webp";
     // La lumière du lieu : au couchant, tout ce qui est face à nous est à contre-jour, bordé de lumière chaude.
-    const amb = SOIR ? c => teinte(c, "#3A1D58", 0.4) : c => c, REFLET = SOIR ? "255,190,112" : "255,255,255", MOUSSE = SOIR ? "255,206,190" : "255,255,255", cote = SOIR ? 0.32 : -0.2;
+    const AM = AMBIANCES[T.lieu], amb = AM ? c => teinte(c, AM[0], AM[1]) : c => c, REFLET = SOIR ? "255,190,112" : "255,255,255", MOUSSE = SOIR ? "255,206,190" : "255,255,255", cote = SOIR ? 0.32 : -0.2;
     for (let i = 0; i < 36; i++) flocons.push([h() * W, h() * H, 0.6 + h() * 1.6, h() * 6.3]);
     // La brigade du relais : quatre coéquipiers, quatre bonnets.
     const BONNETS = [[Y, O], [P, V], ["#8FE0B8", G], [O, Y]], bonnet = () => T.relais ? BONNETS[s.L % 4] : BONNETS[0];
@@ -477,75 +551,53 @@
     }
     const segment = (a, b) => { let p = cam3(a[0], a[1], a[2]), q = cam3(b[0], b[1], b[2]); if (p[2] < 0.3 && q[2] < 0.3) return; if (p[2] < 0.3 || q[2] < 0.3) { const u = (0.3 - p[2]) / (q[2] - p[2]), m = [mel(p[0], q[0], u), mel(p[1], q[1], u), 0.3]; if (p[2] < 0.3) p = m; else q = m; } ctx.moveTo(180 + p[0] * F / p[2], CY - p[1] * F / p[2]); ctx.lineTo(180 + q[0] * F / q[2], CY - q[1] * F / q[2]); };
     const boite = (x0, x1, y0, y1, z0, z1, dessus, face, cote) => { const cx = tx - Math.sin(lacet) * bc, cz = tz - Math.cos(lacet) * bc; if (cx < x0) poly([[x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1]], cote); if (cx > x1) poly([[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], cote); if (cz < z0) poly([[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], face); if (cz > z1) poly([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], face); poly([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], dessus); };
-    const houle = (x, z) => LI.large ? 0.16 * Math.sin(z * 0.55 - tv * 1.5) + 0.07 * Math.sin(x * 0.8 + z * 0.3 + tv * 1.1) : 0.025 * Math.sin(z * 1.3 + tv * 2 + x);
+    const houle = (x, z) => LI.large ? 0.16 * Math.sin(z * 0.55 - te * 1.5) + 0.07 * Math.sin(x * 0.8 + z * 0.3 + te * 1.1) : 0.025 * Math.sin(z * 1.3 + te * 2 + x);
 
     /* --- Le décor --- */
+    const decor = () => ((lacet * F - 90) % 720 + 720) % 720;
     function loin() {
       if (s.lib) { ctx.drawImage(ciel(T.lieu, HORIZON).c, 0, 0, W, HORIZON + 0.5); if (SOIR) { const l = 0.5 + 0.5 * Math.sin(tv * 1.6); ctx.fillStyle = "rgba(255,240,190," + 0.55 * l + ")"; ctx.beginPath(); ctx.arc(78, HORIZON - 34.5, 1.5 + 2 * l, 0, 6.3); ctx.fill(); } return; }
-      const k = 0.62, L = LF * k, dec = ((lacet * F - 90) % L + L) % L, y = HORIZON - HF * k; ctx.fillStyle = LI.nuit ? "#0D0228" : "#5FB0EC"; ctx.fillRect(0, 0, W, HORIZON + 2);
-      for (let x = -dec; x < W; x += L) ctx.drawImage(FOND, x, y, L + 0.5, HF * k);
-      if (!s.lib) { ctx.fillStyle = LI.plage[1]; ctx.fillRect(0, HORIZON - 1, W, H - HORIZON + 1); }
+      const f = halle(T.lieu, HORIZON); for (let x = -decor(); x < W; x += f.L) ctx.drawImage(f.c, x, 0, f.L, HORIZON + 0.5);
     }
-    const tr = {}; // dégradés gardés
+    // Le bassin et ses plages : une seule surface calculée, qui suit la caméra quand elle pivote.
+    let plaque = null;
+    const finesse = () => lent > 60 ? 100 : lent > 25 ? 128 : 156;   // points calculés en largeur : moins si l'appareil peine, sans retour en arrière
     function eau() {
-      if (!tr.e) { const g = ctx.createLinearGradient(0, HORIZON, 0, H); g.addColorStop(0, LI.eau[0]); g.addColorStop(0.22, teinte(LI.eau[0], LI.eau[1], 0.55)); g.addColorStop(0.62, LI.eau[1]); g.addColorStop(1, LI.creux); tr.e = g; }
       if (s.lib) return large();
-      ctx.save();
-      if (!poly([[-DEMI, 0, 0], [DEMI, 0, 0], [DEMI, 0, LB], [-DEMI, 0, LB]], tr.e)) { ctx.restore(); return; }
-      ctx.clip();
-      const sz = Math.cos(lacet) > 0 ? 1 : -1, droit = Math.abs(sL) < 0.03;
-      {
-        // Le fond : carreaux et ligne noire de chaque couloir, vus à travers deux mètres d'eau qui bouge.
-        ctx.strokeStyle = "rgba(255,255,255,.2)"; ctx.lineWidth = 1; ctx.beginPath(); const z0 = Math.max(0, Math.floor(tz - 6)), z1 = Math.min(LB, tz + 16), za = sz > 0 ? z0 : Math.max(0, Math.floor(tz - 16)), zb = sz > 0 ? z1 : Math.min(LB, tz + 6);
-        for (let z = za; z <= zb; z += 1) segment([-DEMI, -1.7, z + 0.08 * Math.sin(tv * 1.7 + z)], [DEMI, -1.7, z + 0.08 * Math.sin(tv * 1.7 + z + 2)]);
-        for (let x = -DEMI; x <= DEMI; x += 1.25) segment([x, -1.7, za], [x, -1.7, zb]); ctx.stroke();
-        for (let i = 0; i < 6; i++) { const x = xCouloir(i), o = 0.05 * Math.sin(tv * 1.4 + i); poly([[x - 0.16 + o, -1.7, 1.8], [x + 0.16 + o, -1.7, 1.8], [x + 0.16 - o, -1.7, LB - 1.8], [x - 0.16 - o, -1.7, LB - 1.8]], "rgba(20,10,80,.42)"); for (const z of [1.8, LB - 1.8]) poly([[x - 0.5, -1.7, z - 0.12], [x + 0.5, -1.7, z - 0.12], [x + 0.5, -1.7, z + 0.12], [x - 0.5, -1.7, z + 0.12]], "rgba(20,10,80,.42)"); }
-      }
-      // Le réseau de lumière, posé bande par bande dans la perspective : il glisse et ondule.  Appareil lent : bandes deux fois plus larges.
-      if (droit) {
-        const n = 160, M = n / 7; ctx.globalCompositeOperation = "lighter";
-        for (let y = Math.max(HORIZON + 14, 70), e; y < H; y += e) {
-          e = (y < 260 ? 4 : 6) * (lent > 40 ? 2 : 1); const r = (CY - y - e / 2) / F, f = hc * (r * SP + CP) / (SP - r * CP), cz = f * CP + hc * SP, k = F / cz, wz = tz * sz + f - bc, prof = borne(1 - (cz - 5) / 24, 0, 1); if (prof <= 0) continue;
-          ctx.globalAlpha = LI.lum * prof * (0.75 + 0.25 * Math.sin(y * 0.05 + tv)); const l = 7 * k, sy = ((wz * M + tv * 5) % n + n) % n, sh = Math.min(n - sy, Math.max(1, e / k / SP * M)), on = 0.12 * Math.sin(wz * 1.6 + tv * 2.1) + tv * 0.12; let x = 180 - ((((tx * sz + on) % 7) + 7) % 7) * k; while (x > 0) x -= l;
-          for (; x < W; x += l * 2) ctx.drawImage(CA, 0, sy, n * 2, sh, x, y, l * 2, e + 0.6);
-        }
-        ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
-      }
-      // Les reflets des lampes ou du ciel, au loin.
-      for (let i = 0; i < 7; i++) { const x = 30 + i * 52 + 8 * Math.sin(tv * 0.9 + i), y = HORIZON + 26 + (i * 37 % 50); ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.beginPath(); ctx.ellipse(x, y, 15 + 5 * Math.sin(tv * 2 + i * 2), 1.7, 0, 0, 6.3); ctx.fill(); ctx.beginPath(); ctx.ellipse(x + 5, y + 6, 9 + 4 * Math.cos(tv * 2.3 + i), 1.3, 0, 0, 6.3); ctx.fill(); }
-      ctx.restore();
+      const w = finesse(); if (!plaque || plaque.w > w) plaque = plaqueMer(w);
+      bassin(T.lieu, plaque, HORIZON, { hc, bc, tx, tz, SP, CP, F, CY, cL, sL, demi: DEMI, lb: LB }, te, decor()); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.drawImage(plaque.c, 0, HORIZON, W, H - HORIZON);
     }
     // L'eau libre : la surface calculée, puis les filets d'écume des courants de travers. Appareil lent : surface plus grossière.
-    let plaque = null;
     function large() {
-      const w = lent > 40 ? 104 : 176; if (!plaque || plaque.w > w) plaque = plaqueMer(w);
-      mer(T.lieu, plaque, HORIZON, { hc, bc, tx, tz, SP, CP, F, CY }, tv); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.drawImage(plaque.c, 0, HORIZON, W, H - HORIZON);
+      const w = finesse(); if (!plaque || plaque.w > w) plaque = plaqueMer(w);
+      mer(T.lieu, plaque, HORIZON, { hc, bc, tx, tz, SP, CP, F, CY }, te); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.drawImage(plaque.c, 0, HORIZON, W, H - HORIZON);
       // Quelques étincelles nettes dans le chemin de lumière : elles naissent et s'éteignent en douceur.
-      for (let i = 0; i < (SOIR ? 46 : 16); i++) { const u = (i * 0.618) % 1, y = HORIZON + 5 + u * u * 330, ph = tv * (0.7 + (i % 5) * 0.13) + i * 2.4, a = Math.sin(ph); if (a < 0.2) continue; const k = Math.floor((ph - Math.PI / 2) / 6.2832), dx = Math.sin((i + 1) * 12.99 + k * 78.2), l = (1.6 + u * 7) * a; ctx.fillStyle = SOIR ? "rgba(255,236,178," + 0.8 * (a - 0.2) + ")" : "rgba(255,255,255," + 0.55 * (a - 0.2) + ")"; ctx.beginPath(); ctx.ellipse(SOLEIL.x + dx * (SOIR ? 9 + (y - HORIZON) * 0.2 : 100), y, l, 0.5 + u * 0.9, 0, 0, 6.3); ctx.fill(); }
-      for (const c of s.courants) { const g = c.p > 0 ? 1 : -1; if (c.z1 < tz - 4 || c.z0 > tz + 45) continue; ctx.lineCap = "round"; for (let k = 0; k < 7; k++) { const z = c.z0 + 1 + k * 2, q = P3(0, 0, z); if (!q) continue; ctx.strokeStyle = "rgba(" + MOUSSE + "," + borne(0.75 - q[3] / 60, 0.12, 0.6) + ")"; ctx.lineWidth = Math.max(1, q[2] * 0.045); ctx.beginPath(); for (let i = -4; i < 5; i++) { const x = i * 2.9 + (k * 1.7 + tv * 1.5) % 2.9 * g, lo = 0.5 + 0.35 * Math.sin(i * 5 + k * 3), zz = z + 0.25 * Math.sin(i * 3 + k); if (!(k % 2)) { segment([x - lo, 0, zz], [x + lo, 0, zz + 0.04]); continue; } segment([x - 0.75, 0, z], [x + 0.75, 0, z]); segment([x + 0.75 * g, 0, z], [x + 0.42 * g, 0, z + 0.22]); segment([x + 0.75 * g, 0, z], [x + 0.42 * g, 0, z - 0.22]); } ctx.stroke(); } }
+      for (let i = 0; i < (SOIR ? 46 : 16); i++) { const u = (i * 0.618) % 1, y = HORIZON + 5 + u * u * 330, ph = te * (0.7 + (i % 5) * 0.13) + i * 2.4, a = Math.sin(ph); if (a < 0.2) continue; const k = Math.floor((ph - Math.PI / 2) / 6.2832), dx = Math.sin((i + 1) * 12.99 + k * 78.2), l = (1.6 + u * 7) * a; ctx.fillStyle = SOIR ? "rgba(255,236,178," + 0.8 * (a - 0.2) + ")" : "rgba(255,255,255," + 0.55 * (a - 0.2) + ")"; ctx.beginPath(); ctx.ellipse(SOLEIL.x + dx * (SOIR ? 9 + (y - HORIZON) * 0.2 : 100), y, l, 0.5 + u * 0.9, 0, 0, 6.3); ctx.fill(); }
+      for (const c of s.courants) { const g = c.p > 0 ? 1 : -1; if (c.z1 < tz - 4 || c.z0 > tz + 45) continue; ctx.lineCap = "round"; for (let k = 0; k < 7; k++) { const z = c.z0 + 1 + k * 2, q = P3(0, 0, z); if (!q) continue; ctx.strokeStyle = "rgba(" + MOUSSE + "," + borne(0.75 - q[3] / 60, 0.12, 0.6) + ")"; ctx.lineWidth = Math.max(1, q[2] * 0.045); ctx.beginPath(); for (let i = -4; i < 5; i++) { const x = i * 2.9 + (k * 1.7 + te * 1.5) % 2.9 * g, lo = 0.5 + 0.35 * Math.sin(i * 5 + k * 3), zz = z + 0.25 * Math.sin(i * 3 + k); if (!(k % 2)) { segment([x - lo, 0, zz], [x + lo, 0, zz + 0.04]); continue; } segment([x - 0.75, 0, z], [x + 0.75, 0, z]); segment([x + 0.75 * g, 0, z], [x + 0.42 * g, 0, z + 0.22]); segment([x + 0.75 * g, 0, z], [x + 0.42 * g, 0, z - 0.22]); } ctx.stroke(); } }
     }
     // Ce qui flotte se mire dans l'eau : des barres sombres et brisées, qui viennent vers nous.
-    const mirer = (x, y, l, h, coul, n) => { ctx.fillStyle = coul; ctx.beginPath(); for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, X = x + Math.sin(tv * 2.6 + i * 1.9) * l * 0.16 * (0.4 + u), L = l * (1 - u * 0.55) * (0.8 + 0.2 * Math.sin(tv * 3.1 + i * 2.7)); ctx.moveTo(X + L, y + u * h); ctx.ellipse(X, y + u * h, L, h / n * 0.42, 0, 0, 6.3); } ctx.fill(); };
+    const mirer = (x, y, l, h, coul, n) => { ctx.fillStyle = coul; ctx.beginPath(); for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, X = x + Math.sin(te * 2.6 + i * 1.9) * l * 0.16 * (0.4 + u), L = l * (1 - u * 0.55) * (0.8 + 0.2 * Math.sin(te * 3.1 + i * 2.7)); ctx.moveTo(X + L, y + u * h); ctx.ellipse(X, y + u * h, L, h / n * 0.42, 0, 0, 6.3); } ctx.fill(); };
     function bords() {
       const [a, b] = LI.plage, z0 = -9, z1 = LB + 9;
-      // La plage tout autour, puis les margelles.
-      if (Math.cos(lacet) >= -0.2) poly([[-60, 0.02, LB], [60, 0.02, LB], [60, 0.02, z1 + 60], [-60, 0.02, z1 + 60]], b); if (Math.cos(lacet) <= 0.2) poly([[-60, 0.02, 0], [60, 0.02, 0], [60, 0.02, z0 - 60], [-60, 0.02, z0 - 60]], b);
-      for (const c of [-1, 1]) { poly([[c * DEMI, 0.02, z0], [c * 60, 0.02, z0], [c * 60, 0.02, z1], [c * DEMI, 0.02, z1]], b); poly([[c * DEMI, 0.12, 0], [c * (DEMI + 0.7), 0.12, 0], [c * (DEMI + 0.7), 0.12, LB], [c * DEMI, 0.12, LB]], a); }
-      for (const c of [-1, 1]) for (let r = 0; r < 2; r++) poly([[c * (DEMI + 2 + r), 0.1 + r * 0.5, z0], [c * (DEMI + 2 + r), 0.6 + r * 0.5, z0], [c * (DEMI + 2 + r), 0.6 + r * 0.5, z1], [c * (DEMI + 2 + r), 0.1 + r * 0.5, z1]], teinte(LI.nuit ? "#2C1A73" : "#8C7AD6", LI.nuit ? "#000000" : "#26076D", 0.1 + r * 0.2));
-      // La palissade du bout de la halle, avec ses panneaux, et les joints du carrelage de la plage.
-      const av = Math.cos(lacet) > 0, zf = av ? LB + 8 : -8; ctx.strokeStyle = LI.nuit ? "rgba(255,255,255,.12)" : "rgba(38,7,109,.1)"; ctx.lineWidth = 1; ctx.beginPath(); for (let i = 0; i < 8; i++) segment([-DEMI - 2, 0.03, (av ? LB : 0) + (av ? 1 : -1) * (1.4 + i)], [DEMI + 2, 0.03, (av ? LB : 0) + (av ? 1 : -1) * (1.4 + i)]); for (let x = -9; x <= 9; x++) { segment([x, 0.03, av ? LB : 0], [x, 0.03, zf]); segment([x, 0.03, av ? 0 : LB], [x, 0.03, av ? -8 : LB + 8]); } ctx.stroke();
-      for (let i = -5; i < 5; i++) { const g = P3(i * 4 + 2, 0.75, zf), t = ["BIEN DOSÉ", "LOT 2026", "LIBÉRÉ", "37 °C", "AU MG PRÈS"][(i + 5) % 5], c = [O, V, G, R, Y][(i + 5) % 5]; poly([[i * 4, 0, zf], [i * 4 + 3.94, 0, zf], [i * 4 + 3.94, 1.5, zf], [i * 4, 1.5, zf]], c, N); if (g && g[2] > 7) texte(ctx, t, g[0], g[1], g[2] * 0.52, c === Y ? N : C); }
+      // Les margelles, puis les gradins : contremarche dans l'ombre, nez de marche éclairé.
+      for (const c of [-1, 1]) { poly([[c * DEMI, 0.12, 0], [c * (DEMI + 0.5), 0.12, 0], [c * (DEMI + 0.5), 0.12, LB], [c * DEMI, 0.12, LB]], amb(a)); poly([[c * DEMI, 0.12, 0], [c * DEMI, -0.02, 0], [c * DEMI, -0.02, LB], [c * DEMI, 0.12, LB]], teinte(amb(a), N, 0.35)); poly([[c * (DEMI + 1.3), 0.02, z0], [c * (DEMI + 2), 0.02, z0], [c * (DEMI + 2), 0.02, z1], [c * (DEMI + 1.3), 0.02, z1]], "rgba(20,8,60,.18)"); }
+      const gc = LI.nuit ? "#3A2888" : T.lieu === "bain" ? "#A8683E" : T.lieu === "olympique" ? "#3C4E93" : T.lieu === "froid" ? "#86AFCB" : "#8C7AD6";
+      for (const c of [-1, 1]) for (let r = 0; r < 2; r++) { const x = c * (DEMI + 2 + r), y = 0.02 + r * 0.56; poly([[x, y, z0], [x, y + 0.56, z0], [x, y + 0.56, z1], [x, y, z1]], teinte(gc, "#120736", 0.35)); poly([[x, y + 0.56, z0], [x + c, y + 0.56, z0], [x + c, y + 0.56, z1], [x, y + 0.56, z1]], gc); poly([[x, y + 0.56, z0], [x + c * 0.1, y + 0.56, z0], [x + c * 0.1, y + 0.56, z1], [x, y + 0.56, z1]], "rgba(255,255,255,.5)"); }
+      // La palissade du bout de la halle, avec ses panneaux, leur ombre au sol et la lumière sur leur tranche.
+      const av = Math.cos(lacet) > 0, zf = av ? LB + 8 : -8; 
+      const de = av ? -1 : 1; poly([[-20, 0.03, zf], [20, 0.03, zf], [20, 0.03, zf + de * 1.1], [-20, 0.03, zf + de * 1.1]], "rgba(16,8,50,.28)");
+      for (let i = -5; i < 5; i++) { const g = P3(i * 4 + 2, 0.75, zf), t = ["BIEN DOSÉ", "LOT 2026", "LIBÉRÉ", "37 °C", "AU MG PRÈS"][(i + 5) % 5], c = [O, V, G, R, Y][(i + 5) % 5]; poly([[i * 4, 0, zf], [i * 4 + 3.94, 0, zf], [i * 4 + 3.94, 1.5, zf], [i * 4, 1.5, zf]], amb(c), N); poly([[i * 4, 1.36, zf], [i * 4 + 3.94, 1.36, zf], [i * 4 + 3.94, 1.5, zf], [i * 4, 1.5, zf]], "rgba(255,255,255,.35)"); poly([[i * 4, 0, zf], [i * 4 + 3.94, 0, zf], [i * 4 + 3.94, 0.34, zf], [i * 4, 0.34, zf]], "rgba(16,8,50,.22)"); if (g && g[2] > 7) texte(ctx, t, g[0], g[1], g[2] * 0.52, c === Y ? N : C); }
       // Les tribunes et ce qui les garnit, du fond vers la caméra.
       const L = [], sz = Math.cos(lacet) > 0 ? 1 : -1; for (let i = 18; i >= -1; i--) for (const c of [-1, 1]) for (let r = 0; r < 2; r++) { const k = (Math.round(tz / 1.5) * sz + i) * 7 + r * 3 + (c + 1) * 5, z = (Math.round(tz / 1.5) + i * sz) * 1.5 + r * 0.6; if (z < z0 || z > z1 || (Math.abs(k * 7919) % 100) / 100 > LI.dense) continue; L.push([c * (DEMI + 2.4 + r), 0.55 + r * 0.5, z, Math.abs(k)]); }
       const joie = calme ? 0 : s.fini || s.L === s.nages.length - 1 && LB - s.d < 9 ? 1 : 0.25;
-      for (const m of L) { const q = P3(m[0], m[1] + Math.abs(Math.sin(tv * 5 + m[3])) * 0.16 * joie, m[2]); if (!q || q[2] < 7 || q[0] < -60 || q[0] > W + 60) continue; const t = q[2] * (LI.cote === "sapin" ? 2.1 : 1.35); ctx.drawImage(sprite(LI.cote, m[3] % 8), q[0] - t * 0.375, q[1] - t, t * 0.75, t); }
+      for (const m of L) { const q = P3(m[0], m[1] + Math.abs(Math.sin(tv * 5 + m[3])) * 0.16 * joie, m[2]); if (!q || q[2] < 7 || q[0] < -60 || q[0] > W + 60) continue; const t = q[2] * (LI.cote === "sapin" ? 2.1 : 1.35); ctx.fillStyle = "rgba(16,8,50,.28)"; ctx.beginPath(); ctx.ellipse(q[0] + t * 0.08, q[1] - t * 0.02, t * 0.3, t * 0.07, 0, 0, 6.3); ctx.fill(); ctx.drawImage(sprite(LI.cote, m[3] % 8, AM), q[0] - t * 0.375, q[1] - t, t * 0.75, t); }
     }
     function mur(z, vers) {
       // Un mur du bassin : margelle, plaques de touche jaunes, six plots numérotés.
       const [a, b] = LI.plage; poly([[-DEMI, 0.3, z], [DEMI, 0.3, z], [DEMI, -0.5, z], [-DEMI, -0.5, z]], b);
       for (let i = 0; i < 6; i++) { const x = xCouloir(i); poly([[x - 1.05, 0.26, z - vers * 0.02], [x + 1.05, 0.26, z - vers * 0.02], [x + 1.05, -0.6, z - vers * 0.02], [x - 1.05, -0.6, z - vers * 0.02]], i === s.couloir ? Y : "#D9C66A", "rgba(38,7,109,.55)"); poly([[x - 0.08, 0.26, z - vers * 0.03], [x + 0.08, 0.26, z - vers * 0.03], [x + 0.08, -0.6, z - vers * 0.03], [x - 0.08, -0.6, z - vers * 0.03]], N); }
       poly([[-DEMI, 0.3, z], [DEMI, 0.3, z], [DEMI, 0.3, z + vers * 1.4], [-DEMI, 0.3, z + vers * 1.4]], a, "rgba(38,7,109,.2)");
-      for (let i = 0; i < 6; i++) { const x = xCouloir(i), za = z + vers * 0.12, zb = z + vers * 0.95; boite(x - 0.36, x + 0.36, 0.3, 0.75, Math.min(za, zb), Math.max(za, zb), i === s.couloir ? C : "#E9E4F5", i === s.couloir ? O : V, "#7D69B8"); const q = P3(x, 0.52, vers > 0 === Math.cos(lacet) > 0 ? za : zb); if (q && q[2] > 9) texte(ctx, String(i + 1), q[0], q[1], q[2] * 0.36, N); }
+      for (let i = 0; i < 6; i++) { const x = xCouloir(i), za = z + vers * 0.12, zb = z + vers * 0.95; boite(x - 0.36, x + 0.36, 0.3, 0.75, Math.min(za, zb), Math.max(za, zb), amb(i === s.couloir ? C : "#E9E4F5"), amb(i === s.couloir ? O : V), amb("#6A559F")); const q = P3(x, 0.52, vers > 0 === Math.cos(lacet) > 0 ? za : zb); if (q && q[2] > 9) texte(ctx, String(i + 1), q[0], q[1], q[2] * 0.36, N); }
     }
     function cordes() {
       // Les lignes d'eau : de vrais flotteurs près du nageur, un trait de couleurs alternées plus loin.
@@ -704,9 +756,9 @@
     function fiche() {
       // Avant chaque course : une phrase par nage, avec son geste montré en petit. Au tout premier niveau, le déroulé de la course en plus.
       const U = s.nages.filter((x, i, L) => L.indexOf(x) === i), G1 = tactile ? 0 : 1, un = U.length === 1, premiere = !!opt.fiche, y0 = 74, L = un ? plier(GESTES[U[0]][G1], 38) : [];
-      const haut = un ? 144 + L.length * 18 + plier(GESTES[U[0]][G1 + 2] || GESTES[U[0]][2], 48).length * 16 + (premiere ? 66 : 0) : 78 + U.length * 52 + (T.relais ? 20 : T.hasard ? 14 : 0); ctx.fillStyle = "rgba(38,7,109,.93)"; ctx.beginPath(); ctx.roundRect(16, y0, 328, haut, 18); ctx.fill(); ctx.strokeStyle = Y; ctx.lineWidth = 2; ctx.stroke(); let y = y0 + 24;
+      const haut = un ? 144 + L.length * 18 + plier(GESTES[U[0]][G1 + 2] || GESTES[U[0]][2], 48).length * 16 + (premiere ? 84 : 0) : 78 + U.length * 52 + (T.relais ? 20 : T.hasard ? 14 : 0); ctx.fillStyle = "rgba(38,7,109,.93)"; ctx.beginPath(); ctx.roundRect(16, y0, 328, haut, 18); ctx.fill(); ctx.strokeStyle = Y; ctx.lineWidth = 2; ctx.stroke(); let y = y0 + 24;
       texte(ctx, un ? "Le geste : " + NAGES[U[0]].nom : T.relais ? "Quatre nageurs, quatre gestes" : T.hasard ? "L'ordre du jour" : "Quatre nages, quatre gestes", 180, y, 18, Y); y += 24;
-      if (un) { for (const t of L) { texte(ctx, t, 180, y, 14, C); y += 18; } demo(U[0], 180, y + 26, 1); y += 64; plier(GESTES[U[0]][G1 + 2] || GESTES[U[0]][2], 48).forEach(t => { texte(ctx, t, 180, y, 12, P); y += 16; }); if (premiere) { y += 6; ["Au bip : touchez pour plonger.", "Sous l'eau : touchez quand l'anneau se referme.", "Au mur : pareil, pour virer puis pour toucher."].forEach(t => { texte(ctx, t, 180, y, 12.5, C); y += 18; }); } }
+      if (un) { for (const t of L) { texte(ctx, t, 180, y, 14, C); y += 18; } demo(U[0], 180, y + 26, 1); y += 64; plier(GESTES[U[0]][G1 + 2] || GESTES[U[0]][2], 48).forEach(t => { texte(ctx, t, 180, y, 12, P); y += 16; }); if (premiere) { y += 6; ["Au bip : touchez pour plonger.", "Sous l'eau : touchez quand l'anneau se referme.", "Au mur : pareil, pour virer puis pour toucher.", "Score : secondes d'avance et gestes parfaits."].forEach(t => { texte(ctx, t, 180, y, 12.5, C); y += 18; }); } }
       else {
         if (T.hasard) { texte(ctx, "Six longueurs tirées au sort : ouvrez l'œil à chaque mur.", 180, y - 2, 11, P); y += 14; }
         for (const n of T.hasard ? U : s.nages) { ctx.fillStyle = "rgba(255,251,242,.09)"; ctx.beginPath(); ctx.roundRect(26, y - 12, 308, 47, 10); ctx.fill(); demo(n, 66, y + 12, 0.62); texte(ctx, NAGES[n].nom, 110, y, 13, Y, "left"); plier(GESTES[n][G1], 38).slice(0, 2).forEach((t, i) => texte(ctx, t, 110, y + 14 + i * 12, 10.5, C, "left")); y += 52; }
@@ -750,13 +802,23 @@
       if (g || d) s.doigt = borne(s.doigt + ((d ? 1 : 0) - (g ? 1 : 0)) * (s.lib ? 4 : 3.6) * dt, -1, 1); else if (s.lib && s.auClavier) s.doigt *= Math.max(0, 1 - 6 * dt); if (g || d || touches.ArrowUp || touches.ArrowDown) s.auClavier = 1; if (s.lib && (touches.ArrowUp || touches.ArrowDown)) s.allure = borne(s.allure + (touches.ArrowUp ? 1 : -1) * 1.2 * dt, 0, 1);
     }
 
+    // Les effets de lumière : une onde dorée quand la série s'allonge, une gerbe de rayons à la qualification. Un seul éclat à la fois, rien en mouvement réduit.
+    const tr = {};
+    function eclats(x, z) {
+      if (calme) return; if (s.serie !== serieV) { if (s.serie >= 8 && s.serie % 8 === 0) onde = tv; serieV = s.serie; }
+      const u = (tv - onde) / 0.9, g = (tv - gloire) / 1.9, q = P3(x, 0.05, z); if (!q || u >= 1 && g >= 1) return; ctx.save(); ctx.globalCompositeOperation = "lighter";
+      if (u < 1) { const r = q[2] * (0.5 + 3.4 * doux(u)), a = 1 - u; for (const [w, k] of [[16, 0.16], [6, 0.4], [2, 0.8]]) { ctx.strokeStyle = "rgba(255,214,120," + k * a + ")"; ctx.lineWidth = w; ctx.beginPath(); ctx.ellipse(q[0], q[1], r, r * 0.5, 0, 0, 6.3); ctx.stroke(); } }
+      if (g < 1) { const k = LI.nuit || SOIR ? 1.3 : 0.85, a = Math.sin(Math.PI * Math.min(1, g * 1.15)) , d = ctx.createRadialGradient(q[0], q[1], 8, q[0], q[1], 330); d.addColorStop(0, "rgba(255,232,160," + k * 0.3 * a + ")"); d.addColorStop(0.3, "rgba(255,196,110," + k * 0.2 * a + ")"); d.addColorStop(1, "rgba(255,180,90,0)"); ctx.fillStyle = d; ctx.fillRect(0, 58, W, H - 58); ctx.beginPath(); for (let i = 0; i < 9; i++) { const t = i * 0.698 + tv * 0.22, l = 420; ctx.moveTo(q[0], q[1]); ctx.lineTo(q[0] + Math.cos(t - 0.09) * l, q[1] + Math.sin(t - 0.09) * l); ctx.lineTo(q[0] + Math.cos(t + 0.09) * l, q[1] + Math.sin(t + 0.09) * l); } ctx.fill(); }
+      ctx.restore();
+    }
+
     /* --- Une image --- */
     function dessiner(dt) {
-      tv += dt; lent = borne(lent + (dt > 0.026 ? 1 : -0.25), 0, 90); const sz = sens(s.L), a = attendu(s), z = s.phase === "fiche" || s.phase === "marques" ? 0 : zDe(s.L, s.d), x = s.lib ? s.x : XJ;
+      tv += dt; te += dt * (calme ? 0.06 : 1); lent = borne(lent + (dt > 0.026 ? 1 : -0.25), 0, 90); const sz = sens(s.L), a = attendu(s), z = s.phase === "fiche" || s.phase === "marques" ? 0 : zDe(s.L, s.d), x = s.lib ? s.x : XJ;
       // Le pivot de la caméra au virage : il suit la culbute (coupe franche en mouvement réduit).
       const but = s.phase === "virage" && !s.cul.choc && s.minuteur < s.cul.duree * 0.65 ? (sz > 0 ? Math.PI : 0) : sz > 0 ? 0 : Math.PI; lacet = calme ? but : Math.abs(but - lacet) < 0.01 ? but : lacet + (but - lacet) * Math.min(1, 6.5 * dt);
       const sousV = s.phase === "coulee" ? 1 : 0, dep = s.phase === "fiche" || s.phase === "marques" ? 1 : 0; vueK += ((sousV ? 1 : dep ? -0.6 : 0) - vueK) * Math.min(1, 3 * dt); camV += (s.v - camV) * Math.min(1, 2 * dt); hc = 4.6 - 0.75 * Math.max(0, vueK) + 0.5 * Math.max(0, -vueK); bc = 4.4 + 0.25 * borne(camV - 1.5, 0, 1.5) - 0.3 * Math.max(0, vueK) + 1.2 * Math.max(0, -vueK); tx = s.lib ? mel(tx, x, Math.min(1, 7 * dt)) : x * 0.88; tz = z; ty = 0; camera();
-      loin(); if (s.lib) eau(); else { bords(); eau(); if (Math.cos(lacet) > 0) { mur(LB, 1); } else mur(0, -1); }
+      loin(); eau(); if (!s.lib) { bords(); if (Math.cos(lacet) > 0) { mur(LB, 1); } else mur(0, -1); }
       ligneVerte(); if (!s.lib) { const av = Math.cos(lacet) > 0; cordes(); for (const f of av ? [LB - 5, 5] : [5, LB - 5]) if ((f - tz) * (av ? 1 : -1) > 0.5) fanions(f); if (av) { if (tz < 9) mur(0, -1); } else if (tz > LB - 9) mur(LB, 1); }
       else { arche(); if (tz < 12) { boite(-9, 9, 0, 0.3, -6, -0.1, amb("#B98B5C"), amb("#8C5E36"), amb("#8C5E36")); for (let i = -12; i < 13; i++) { const x = i * 0.7; if (i % 3 === 0) poly([[x, 0.31, -6], [x + 0.7, 0.31, -6], [x + 0.7, 0.31, -0.1], [x, 0.31, -0.1]], "rgba(255,220,170,.12)"); poly([[x - 0.025, 0.31, -6], [x + 0.025, 0.31, -6], [x + 0.025, 0.31, -0.1], [x - 0.025, 0.31, -0.1]], "rgba(50,25,20,.5)"); } if (SOIR) poly([[-9, 0.32, -0.22], [9, 0.32, -0.22], [9, 0.32, -0.1], [-9, 0.32, -0.1]], "rgba(255,196,120,.8)"); } }
       // Tout ce qui flotte, du plus loin au plus près.
@@ -766,7 +828,11 @@
       // Sous l'eau : un voile bleu, des rais de lumière et des bulles ; à l'air : neige ou vapeur.
       if (vueK > 0.03) { ctx.fillStyle = "rgba(10,70,150," + 0.26 * vueK + ")"; ctx.fillRect(0, 58, W, H - 58); ctx.fillStyle = "rgba(255,255,255," + 0.07 * vueK + ")"; for (let i = 0; i < 4; i++) { const X = 30 + i * 100 + 12 * Math.sin(tv * 0.8 + i); ctx.beginPath(); ctx.moveTo(X, 58); ctx.lineTo(X + 34, 58); ctx.lineTo(X - 30, H); ctx.lineTo(X - 100, H); ctx.fill(); } if (!calme) for (const f of flocons) { const Y1 = H - ((tv * (60 + f[2] * 40) + f[1]) % (H - 60)); ctx.strokeStyle = "rgba(255,255,255," + 0.6 * vueK + ")"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(f[0] + 4 * Math.sin(tv * 3 + f[3]), Y1, f[2] * 1.7, 0, 6.3); ctx.stroke(); } }
       else if (LI.neige && !calme) { ctx.fillStyle = "rgba(255,255,255,.85)"; for (const f of flocons) { ctx.beginPath(); ctx.arc((f[0] + 12 * Math.sin(tv + f[3]) + W) % W, 58 + (f[1] + tv * 26 * f[2]) % (H - 58), f[2], 0, 6.3); ctx.fill(); } }
-      else if (LI.vapeur) for (let i = 0; i < 6; i++) { const u = ((calme ? 0.4 : tv * 0.12) + i / 6) % 1, X = 30 + i * 61, Y1 = 330 - u * 190; ctx.fillStyle = "rgba(255,255,255," + 0.13 * Math.sin(Math.PI * u) + ")"; ctx.beginPath(); ctx.ellipse(X + 14 * Math.sin(u * 5 + i), Y1, 34 + u * 26, 18 + u * 12, 0, 0, 6.3); ctx.fill(); }
+      // Le bain-marie fume au ras de l'eau ; la chambre froide givre les bords de l'image ; la nuit assombrit les coins.
+      if (LI.vapeur && vueK < 0.5) { const b = voile("vapeur"); for (let i = 0; i < 9; i++) { const u = ((calme ? 0.45 : tv * 0.085) + i * 0.111) % 1, l = 90 + u * 120, X = (i * 97 + 30 * Math.sin(u * 4 + i * 2)) % 400 - 20; ctx.globalAlpha = 0.5 * Math.sin(Math.PI * u); ctx.drawImage(b, X - l / 2, 400 - (i % 3) * 90 - u * 170, l, l * 0.62); } ctx.globalAlpha = 1; }
+      if (LI.neige) { ctx.globalAlpha = 0.72; ctx.drawImage(voile("givre"), 0, 58, W, H - 58); ctx.globalAlpha = 1; }
+      if (LI.nuit) { if (!tr.v) { tr.v = ctx.createRadialGradient(180, 340, 150, 180, 340, 400); tr.v.addColorStop(0, "rgba(6,2,30,0)"); tr.v.addColorStop(1, "rgba(6,2,30,.62)"); } ctx.fillStyle = tr.v; ctx.fillRect(0, 58, W, H - 58); }
+      eclats(x, z);
       tableau();
       // Le bip : trois feux, puis le vert.
       if (s.phase === "marques" || tv - bipT < 0.7) { const v = s.parti || tv - bipT < 0.7; ctx.fillStyle = "rgba(38,7,109,.85)"; ctx.beginPath(); ctx.roundRect(126, 74, 108, 40, 20); ctx.fill(); for (let i = 0; i < 3; i++) { ctx.fillStyle = v ? "#5CF0A0" : s.tm > 0.35 * (i + 1) ? R : "rgba(255,251,242,.25)"; ctx.beginPath(); ctx.arc(150 + i * 30, 94, 10, 0, 6.3); ctx.fill(); } if (v && s.phase === "marques") texte(ctx, "BIP !", 180, 140, 30, C); }
@@ -787,7 +853,7 @@
         }
         if (s.phase !== "fiche" && opt.onScore) { const v = score(s); if (v !== direct) { direct = v; opt.onScore(v); } }
         if (s.fini) {
-          clos = true; const st = s.stats, e = s.tA - s.cible;
+          clos = true; if (s.reussi) gloire = tv; const st = s.stats, e = s.tA - s.cible;
           const detail = !s.arrivee ? "Hors délai après " + Math.round(fait(s)) + " m sur " + s.total : (T.k ? rang(s.place) + " en " : "") + duree(s.tA) + ", " + (s.reussi ? virgule(-e, 1) + " s d'avance" : "à " + virgule(e, 1) + " s de la qualification") + ", " + pl(st.parfaits, "geste parfait", "gestes parfaits") + (s.penal ? ", " + virgule(s.penal, 1) + " s de pénalité" : "");
           minuterie = setTimeout(() => { arret(); liberer(); retirer(); if (!arrete) opt.onFin({ reussi: s.reussi, score: score(s), detail, stats: Object.assign({}, st) }); }, 1900);
         }
