@@ -54,6 +54,7 @@ const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { co
     const { ctx, page, errs } = await ouvrir(11, dev);
     const o = await lire(page);
     ok(o.la && o.place && o.t.join(' ') === 's:Ouverte:fait b:À ouvrir c:À résoudre', nom + ' : le 11, trois tickets sous le titre (surprise ouverte, booster à ouvrir, casse-tête à résoudre) : ' + o.t.join(' '));
+    ok(await page.evaluate(() => { const y = s => document.querySelector(s).getBoundingClientRect(), a = y('#avTree'), l = y('.gt-leg'), c = y('#avPanel'); return l.top >= a.bottom && (innerWidth > 860 ? c.left >= a.right && Math.abs(c.top - a.top) < 40 : c.top >= l.bottom); }), nom + ' : légende sous l\'arbre, carte de la goutte ' + (nom === 'ordi' ? 'à côté de l\'arbre' : 'dessous'));
     ok(o.sous[0] === 'Ticket à gratter', nom + ' : le ticket de la surprise dit ce qu\'elle est (' + o.sous[0] + ')');
     ok(o.large && o.hauts.every((a, i) => o.hauts.every((b, k) => k <= i || b[1] >= a[3] - 1 || b[0] >= a[2] - 1)) && o.hauts.every(a => a[2] - a[0] > 150 && a[3] - a[1] >= 44), nom + ' : ni débordement ni chevauchement, tickets d\'au moins 44 px');
     await page.evaluate(() => document.querySelector('#avPanel > .gt').scrollIntoView({ block: 'start' })); await page.waitForTimeout(300);

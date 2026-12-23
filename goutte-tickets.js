@@ -63,6 +63,7 @@
 .gt-leg{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin:8px 0 0;font-weight:800;font-size:.82rem;color:#26076D}
 .gt-leg span{display:inline-flex;align-items:center;gap:6px}
 .gt-leg svg{flex:none}
+@media(min-width:861px){.adv-body>.gt-leg{grid-column:1}.adv-body>.adv-panel{grid-column:2;grid-row:1/span 2}}
 @media(prefers-reduced-motion:reduce){.gt-rep.af .h{animation:none;opacity:0}.gt-t{transition:none}.gt-t:hover{transform:none}.gt-cible{animation:none}}
 `;
   document.head.appendChild(st);

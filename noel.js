@@ -153,6 +153,7 @@
 @keyframes nlTrot{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-2.5px) rotate(2deg)}}
 @keyframes nlTombe{0%{transform:translateY(0) rotate(0)}82%{transform:translateY(var(--h)) rotate(var(--a))}91%{transform:translateY(calc(var(--h) - 7px)) rotate(var(--a))}100%{transform:translateY(var(--h)) rotate(var(--a))}}
 @keyframes nlFond{to{opacity:0}}
+.hero-in>div:has(>.nl-ban){display:flex;flex-direction:column}.hero-in>div:has(>.nl-ban)>:is(.pensee,.rp){order:1}
 @media (max-width:560px){.nl-ban{padding:58px 10px 12px;border-radius:18px}.nl-mot{width:calc(var(--n)*8.2px)}.nl-txt{font-size:.92rem}.nl-vol{width:181px;height:53px}.nl-av{left:25.500px;top:0;width:26.500px;height:26.500px}.nl-bon{left:22.500px;top:-13.700px;width:26.500px;height:21.700px}}
 @media (prefers-reduced-motion:reduce){.nl-ban,.nl-ban::before,.nl-a .l,.nl-vol>div,.nl-ren{animation:none!important}.nl-vol{animation:none;left:50%;transform:translateX(-50%)}.nl-kdo{animation:none;transform:translateY(var(--h)) rotate(var(--a))}}
 /* Bonnets du menu et du podium, portes en paquets, sapin illuminé */
