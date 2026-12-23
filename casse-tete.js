@@ -511,19 +511,19 @@
     {
       id: "hotte25", niveauNom: "Tentative 8 x 8 experte", niveau: 3, n: 8,
       titre: "La hotte vidée",
-      recit: "Dans cette maison biscornue, la hotte du père Noël a été retrouvée vide, la veille de la tournée. Qui était seul avec elle ?",
-      pieces: { G: "Grenier", K: "Cuisine", S: "Salon", C: "Couloir", E: "Chambre des enfants", M: "Salle à manger", V: "Véranda" },
-      plan: ["--GGG---", "--GGGKK-", "SSSCCKKK", "SSSCCKKK", "-EECCMMM", "-EECCMMM", "-EEVVVM-", "---VVV--"],
-      meubles: ["....E...", "..Q...H.", ".N......", ".P....T.", "....S..B", "...H..T.", "..R.....", ".....Y.."],
+      recit: "La hotte du père Noël a été retrouvée vide, perchée dans le grand sapin, la veille de la tournée. Qui était seul avec elle ?",
+      pieces: { C: "Cime", B: "Branche des boules", G: "Branche des guirlandes", R: "Branche des rubans", L: "Branche des lumières", P: "Pied du sapin" },
+      plan: ["---CCC--", "--CCCC--", "--BBBGG-", "-BBBGGG-", "-RRRLLLL", "RRRRLLL-", "RRRPPLLL", "-PPPPPP-"],
+      meubles: ["........", "........", "........", "........", "........", "........", "........", "..X..Q.."],
       persos: [
-        { id: "bougie", nom: "Mlle Bougie", role: "suspect", indice: "« J'étais dans la chambre des enfants et juste à côté de {chocolat} en diagonale. »", regles: [{ t: "piece", p: "bougie", v: "E" }, { t: "diag", p: "bougie", q: "chocolat" }] },
-        { id: "marron", nom: "M. Marron", role: "suspect", indice: "« J'étais sur la dernière ligne. »", regles: [{ t: "ligne", p: "marron", v: -1 }] },
-        { id: "chocolat", nom: "Dr Chocolat", role: "suspect", indice: "« J'étais à côté du fauteuil et juste à côté de {bougie} en diagonale. »", regles: [{ t: "voisin", p: "chocolat", m: "P" }, { t: "diag", p: "chocolat", q: "bougie" }] },
-        { id: "houx", nom: "M. Houx", role: "suspect", indice: "« J'étais plus au sud que {chocolat}. »", regles: [{ t: "sud", p: "houx", q: "chocolat" }] },
-        { id: "papillote", nom: "Mme Papillote", role: "suspect", indice: "« J'étais dans la dernière colonne. »", regles: [{ t: "colonne", p: "papillote", v: -1 }] },
-        { id: "nougat", nom: "M. Nougat", role: "suspect", indice: "« J'étais à côté de l'étagère. »", regles: [{ t: "voisin", p: "nougat", m: "E" }] },
-        { id: "couronne", nom: "Mme Couronne", role: "suspect", indice: "« J'étais dans le grenier. »", regles: [{ t: "piece", p: "couronne", v: "G" }] },
-        { id: "hotte25", nom: "La hotte du père Noël", role: "victime", indice: "Retrouvée juste à côté de {houx} en diagonale et plus au nord que {houx}.", regles: [{ t: "diag", p: "hotte25", q: "houx" }, { t: "nord", p: "hotte25", q: "houx" }] }
+        { id: "bougie", nom: "Mlle Bougie", role: "suspect", indice: "« J'étais plus à l'est que {papillote}. »", regles: [{ t: "est", p: "bougie", q: "papillote" }] },
+        { id: "marron", nom: "M. Marron", role: "suspect", indice: "« J'étais à côté des cartons de cadeaux. »", regles: [{ t: "voisin", p: "marron", m: "X" }] },
+        { id: "chocolat", nom: "Dr Chocolat", role: "suspect", indice: "« Personne d'autre n'était dans ma pièce. »", regles: [{ t: "seul", p: "chocolat" }] },
+        { id: "houx", nom: "M. Houx", role: "suspect", indice: "« J'étais plus à l'est que {bougie} et plus au sud que {marron}. »", regles: [{ t: "est", p: "houx", q: "bougie" }, { t: "sud", p: "houx", q: "marron" }] },
+        { id: "papillote", nom: "Mme Papillote", role: "suspect", indice: "« J'étais plus au nord que la hotte du père Noël. »", regles: [{ t: "nord", p: "papillote", q: "hotte25" }] },
+        { id: "nougat", nom: "M. Nougat", role: "suspect", indice: "« J'étais plus au nord que {bougie}. »", regles: [{ t: "nord", p: "nougat", q: "bougie" }] },
+        { id: "couronne", nom: "Mme Couronne", role: "suspect", indice: "« J'étais plus à l'est que {houx} et dans la branche des guirlandes. »", regles: [{ t: "est", p: "couronne", q: "houx" }, { t: "piece", p: "couronne", v: "G" }] },
+        { id: "hotte25", nom: "La hotte du père Noël", role: "victime", indice: "Retrouvée plus à l'ouest que {nougat}.", regles: [{ t: "ouest", p: "hotte25", q: "nougat" }] }
       ]
     }
   ];
