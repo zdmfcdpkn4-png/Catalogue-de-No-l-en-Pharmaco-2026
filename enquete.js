@@ -98,7 +98,7 @@
     medaille: ico("%3Ccircle cx='12' cy='15' r='5'/%3E%3Cpath d='M7.5 3.5l4.5 6.5 4.5-6.5'/%3E"),
   };
   const CSS = `
-.enq{--eq-fond:#0F3D40;--eq-fonce:#0A2B2E;--eq-laiton:#C9A24B;--eq-clair:#F4E9CF;--eq-encre:#16302F;--eq-ok:#2E7D5B;--eq-ko:#A8472F;
+.enq{--eq-fond:#0F3D40;--eq-fonce:#0A2B2E;--eq-laiton:#C9A24B;--eq-clair:#F4E9CF;--eq-encre:#16302F;--eq-ok:#27724F;--eq-ko:#A8472F;
   position:relative;margin-top:58px;padding:22px 16px 16px;border:3px solid var(--eq-laiton);border-radius:4px 16px 16px 16px;color:var(--eq-clair);text-align:left;
   background:linear-gradient(180deg,rgba(0,0,0,.26) 0,rgba(0,0,0,.1) 22px,rgba(0,0,0,0) 46px),radial-gradient(120% 60% at 50% 0,rgba(255,255,255,.09),rgba(255,255,255,0) 60%),linear-gradient(100deg,rgba(255,255,255,.05),rgba(255,255,255,0) 30%,rgba(0,0,0,.12)),var(--eq-fond);box-shadow:inset 0 0 0 5px var(--eq-fond),inset 0 0 0 6.5px rgba(201,162,75,.5),inset 0 2px 0 5px rgba(255,255,255,.05),2px 2px 0 #E9DCB8,3px 3px 0 #B9A77C,5px 5px 0 #F1E6C8,6px 6px 0 #B9A77C,10px 10px 0 #082022,14px 20px 24px rgba(0,0,0,.42)}
 /* Le classeur de l'enquête (demande du pharmacien, 9 décembre) : onglet d'intercalaire au-dessus du bord, anneaux en haut à droite. */

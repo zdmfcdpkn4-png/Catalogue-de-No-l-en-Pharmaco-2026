@@ -136,7 +136,7 @@ html{overflow-x:hidden}body{overflow-x:clip}
 .pm-qui:hover .pm-qd{background:#ECD567}.pm-qui:active .pm-qd{transform:rotate(-3deg) translate(1px,1px);box-shadow:1px 1px 0 var(--shadow)}
 .pm-qui:focus-visible{outline:0}.pm-qui:focus-visible .pm-qd{outline:3px solid var(--focus);outline-offset:3px}
 /* « Ma brigade » et « Ma fiche » : deux étiquettes sous le pseudo, qui ouvrent le carnet de brigade et la fiche des Pharmacogames.
-   Quand elles sont montrées, les deux liens du même nom sous le calendrier s'effacent (classes pm-o-b et pm-o-f sur la page). */
+   Quand elles sont montrées, les deux liens du même nom sous le calendrier s'effacent (classes pm-o-b et pm-o-f sur la page), comme leur « Déconnexion », en double avec celle d'ici. */
 .pm-out{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px 8px;margin-top:8px}
 .pm-out[hidden]{display:none}
 .pm-out button{display:inline-flex;align-items:center;gap:5px;padding:3px 8px 4px;color:#26076D;border:2px solid var(--line);border-radius:8px;box-shadow:2px 2px 0 var(--shadow);font:600 .64rem/1.2 var(--mono,monospace);letter-spacing:.03em;text-transform:uppercase;cursor:pointer}
@@ -145,7 +145,7 @@ html{overflow-x:hidden}body{overflow-x:clip}
 .pm-out .pm-ob{background:#BFE0EE;transform:rotate(-1.5deg)}.pm-out .pm-of{background:#C9E3B5;transform:rotate(1.5deg)}
 .pm-out button:hover{background:#ECD567}.pm-out button:active{translate:1px 1px;box-shadow:1px 1px 0 var(--shadow)}
 .pm-out button:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
-.pm-o-b #egBrigade,.pm-o-f #egAvatar{display:none}
+.pm-o-b #egBrigade,.pm-o-f #egAvatar,.pm-o-f #egChange{display:none}
 @keyframes pmFleches{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.pm-qd svg{animation:none}}
 @media(min-width:861px){.pm.pm-haut{position:absolute;z-index:2;top:30px;right:22px;margin:0}}

@@ -56,7 +56,7 @@
 .pl-nav .vt-med{width:30px;height:auto}
 .pl-nav .pl-famb{position:relative;display:flex;align-items:center;gap:8px;padding:6px 16px 6px 6px;border:2.5px solid var(--line);border-radius:999px;background:#ECD567;color:#26076D;font:800 1rem var(--display);cursor:pointer;box-shadow:3px 3px 0 var(--shadow)}
 .pl-nav .pl-famb img{width:32px;height:32px;filter:drop-shadow(0 2px 0 rgba(8,0,31,.3))}
-.pl-nav .pl-famb em{position:absolute;top:-9px;right:-6px;padding:0 6px;border-radius:6px;background:#EC7739;color:#fff;font:700 .68rem var(--mono);font-style:normal}
+.pl-nav .pl-famb em{position:absolute;top:-9px;right:-6px;padding:0 6px;border-radius:6px;background:#EC7739;color:#26076D;font:700 .68rem var(--mono);font-style:normal}
 .pl-nav .pl-famb.neuf{animation:plHalo 2.4s ease-in-out infinite}
 @keyframes plHalo{50%{box-shadow:3px 3px 0 var(--shadow),0 0 0 6px rgba(236,213,103,.35)}}
 @media(prefers-reduced-motion:reduce){.pl-nav .pl-famb.neuf{animation:none}}

@@ -338,7 +338,7 @@
 .pp-vote>summary small{font:600 .68rem var(--mono,monospace);letter-spacing:.04em;text-transform:uppercase;color:var(--muted,#4E3D7C);text-align:right}
 .pp-vote[open]>summary{border-bottom:2.5px solid var(--line,#26076D)}
 .pp-vote>div{padding:10px}
-.pp-pli .pp-set{margin-top:0}.pp-pli .pp-set legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.pp-pli>summary>span{margin-right:auto}.pp-pli>summary small{white-space:nowrap}.pp-pli .pp-set{margin-top:0}.pp-pli .pp-set legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .pp-vote .pp-opt span svg{color:var(--pp-c,#26076D)}
 .pp-vote .pp-opts{grid-template-columns:repeat(auto-fill,minmax(74px,1fr))}
 .pp-vote .pp-opt span img,.pp-vote .pp-opt span svg{display:block;width:58px;height:58px}
