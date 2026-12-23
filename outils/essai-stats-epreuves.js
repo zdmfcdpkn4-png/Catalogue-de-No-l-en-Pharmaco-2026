@@ -107,7 +107,7 @@ const server = http.createServer(async (req, res) => {
     const l2 = (await p.locator('#tdb-s-blind tbody tr').first().innerText()).replace(/\s+/g, ' ');
     ok(/^21 déc\. 2 1 7\/12 · 58 % 6\/10 3 2 2 4 1 4 s 8\/20/.test(l2), nom + ' : séance du 21 : joueurs, séries finies, paliers, faux, sans réponse, médiane, points (' + l2 + ')');
     const vo = (await txt('#tdb-s-centrifugeuse')).replace(/\s+/g, ' ');
-    ok(/Utilisateurs 1 /i.test(vo) && /Votants relevés 2 /i.test(vo) && /Votes par la centrifugeuse 50 %/i.test(vo) && /1 sur 2 votes relevés/.test(vo) && /Affiche suivie 100 %/i.test(vo) && /Retraits 1 /i.test(vo), nom + ' : section du vote : repères (' + vo.slice(0, 330) + ')');
+    ok(/Ont cliqué 1 /i.test(vo) && /Votants relevés 2 /i.test(vo) && /Votes par la centrifugeuse 50 %/i.test(vo) && /1 sur 2 votes relevés/.test(vo) && /Affiche suivie 100 %/i.test(vo) && /Retraits 1 /i.test(vo), nom + ' : section du vote : repères (' + vo.slice(0, 330) + ')');
     ok(/Type de vote réalisé/i.test(vo) && /fenêtre de l'accueil 1 \(50 %\)/i.test(vo) && /Bulletin détaillé 1 \(50 %\)/i.test(vo) && /page Palmarès 0 \(0 %\)/i.test(vo) && /Fiche du catalogue 0 \(0 %\)/i.test(vo), nom + ' : section du vote : type de vote réalisé');
     const mo = await txt('#tdb-s-modules');
     ok(/Pharmadoku/.test(mo) && /Blind test/.test(mo), nom + ' : « Modules ouverts » porte Pharmadoku et Blind test');

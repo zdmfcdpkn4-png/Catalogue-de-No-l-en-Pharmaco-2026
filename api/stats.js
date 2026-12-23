@@ -31,7 +31,7 @@ const RAPPEL = ['vu', 'ouvert', 'goutte', 'porte', 'brigade', 'hype'];
 // Vote de la Hype (stats.js, demande du pharmacien du 22 décembre), joueur identifié seulement : usage de la centrifugeuse
 // (affiche de l'accueil vue, fenêtre ouverte, flacons manipulés, bulletin détaillé déplié) et voie de chaque vote
 // enregistré (fenêtre de l'accueil, centrifugeuse du palmarès, bulletin détaillé, fiche du catalogue, retrait).
-const VOTE = ['affiche', 'fenetre', 'tourne', 'detail', 'v-fen', 'v-cen', 'v-bul', 'v-fic', 'retrait'];
+const VOTE = ['affiche', 'fenetre', 'tourne', 'detail', 'v-fen', 'v-cen', 'v-bul', 'v-fic', 'retrait', 'vu'];
 const PRENOM = /^\p{L}+(?:[-']\p{L}+)*$/u;
 const JOUR = /^\d{4}-\d{2}-\d{2}$/;
 

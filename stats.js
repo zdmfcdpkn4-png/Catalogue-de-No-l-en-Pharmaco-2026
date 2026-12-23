@@ -170,7 +170,7 @@
   };
   document.addEventListener("pointerdown", viser, true);
   document.addEventListener("click", viser, true);
-  const regarderVc = () => { if (aLEcran(document.querySelector(".vk-une"))) noterVc("affiche"); };
+  const regarderVc = () => { if (aLEcran(document.querySelector(".vk-une"))) noterVc("affiche"); if (aLEcran(document.querySelector("#vkBloc"))) noterVc("vu"); };
   try {
     const natif = window.fetch;
     if (typeof natif === "function") window.fetch = function (u, o) {
