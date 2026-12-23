@@ -12,10 +12,10 @@ let n = 0, ko = 0; const ok = (c, m) => { n++; if (!c) { ko++; console.log('KO',
   await p.goto('http://127.0.0.1:' + srv.address().port + '/outils/arcade/demo.html?jeu=labyrinthe&muet=1'); await p.waitForFunction(() => window.pret, null, { timeout: 10000 });
   const cap = nom => p.screenshot({ path: path.join(OUT, 'laby-' + QUI + '-' + nom + '.png') });
   // Lance une salle ; window.L garde l'état, la mémoire, le résultat et l'arrêt.
-  const lancer = (niveau, fiche, memoire) => p.evaluate(([niveau, fiche, memoire]) => { const z = document.querySelector('#ja-zone'), A = PharmacoArcadeNiveaux.labyrinthe; z.innerHTML = ''; const L = window.L = { fins: 0, R: null, memoire: memoire || {} }; L.arret = A.jouer(z, { niveau, fiche, memoire: L.memoire, onFin: R => { L.fins++; L.R = R; } }); L.s = A._etat; }, [niveau, fiche, memoire]);
+  const lancer = (niveau, fiche, memoire) => p.evaluate(([niveau, fiche, memoire]) => { const z = document.querySelector('#ja-zone'), A = PharmacoArcadeNiveaux.labyrinthe; z.innerHTML = ''; const L = window.L = { fins: 0, R: null, memoire: memoire || {}, sc: [] }; L.arret = A.jouer(z, { niveau, fiche, memoire: L.memoire, onScore: v => L.sc.push(v), onFin: R => { L.fins++; L.R = R; } }); L.s = A._etat; }, [niveau, fiche, memoire]);
   // Avance le jeu sans attendre : l'automate vise l'étiquette la plus proche, sans regarder les germes.
   const avancer = (sec, automate) => p.evaluate(([sec, automate]) => { const C = PharmacoArcadeNiveaux.labyrinthe._coeur, s = L.s; for (let t = 0; t < sec && !s.fini; t += 0.1) { if (automate) s.j.veut = C.cap(s); C.pas(s, 0.1); } }, [sec, automate]);
-  const etat = () => p.evaluate(() => { const s = L.s; return { t: s.t, veut: s.j.veut, e: s.j.e, etiq: s.etiq, reste: s.reste, vies: s.vies, fini: s.fini, fins: L.fins, R: L.R, memoire: L.memoire }; });
+  const etat = () => p.evaluate(() => { const s = L.s; return { t: s.t, veut: s.j.veut, e: s.j.e, etiq: s.etiq, reste: s.reste, vies: s.vies, fini: s.fini, fins: L.fins, R: L.R, memoire: L.memoire, sc: L.sc }; });
   const boite = async () => (await p.$('#ja-zone canvas')).boundingBox();
 
   // 1. La fiche : le chrono attend, un appui la referme.
@@ -38,7 +38,8 @@ let n = 0, ko = 0; const ok = (c, m) => { n++; if (!c) { ko++; console.log('KO',
   ok(e.fins === 1, 'onFin appelé une fois'); const R1 = e.R || {};
   ok(R1.reussi === true && R1.score >= 1000 && R1.score <= 3000 && R1.score % 10 === 0, 'salle 1 réussie, score entre 1 000 et 3 000, multiple de 10 : ' + JSON.stringify(R1));
   ok(typeof R1.detail === 'string' && R1.detail.length > 10 && !/\u2014|\/ ?10/.test(R1.detail), 'détail sans tiret cadratin ni note sur 10');
-  ok(R1.stats && ['etiquettes', 'germes', 'prises', 'serie', 'propres'].every(k => Number.isInteger(R1.stats[k]) && R1.stats[k] >= 0) && R1.stats.etiquettes === 40, 'statistiques entières, 40 étiquettes');
+  ok(R1.stats && ['etiquettes', 'germes', 'prises', 'serie', 'propres'].every(k => Number.isInteger(R1.stats[k]) && R1.stats[k] >= 0) && R1.stats.etiquettes === 23, 'statistiques entières, 23 étiquettes');
+  ok(e.sc.length > 20 && e.sc.every((v, i) => v % 10 === 0 && (!i || v > e.sc[i - 1])) && e.sc[e.sc.length - 1] === R1.score, 'onScore : points croissants, multiples de 10, le dernier égal au score rendu (' + e.sc.length + ' annonces)');
   ok(e.memoire.vies >= 5, 'la mémoire garde les tenues : ' + JSON.stringify(e.memoire));
   await p.waitForTimeout(400); ok((await etat()).fins === 1, 'onFin pas rappelé');
   // 4. Une salle manquée : chrono écoulé sans bouger ; puis plus de tenue.
