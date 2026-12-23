@@ -1,20 +1,23 @@
-/* Salle d'arcade des Pharmacogames (demandes du pharmacien, 23 décembre) : pour continuer à jouer après le concours. Ligne « propre
+/* Salle d'arcade des Pharmacogames (demandes du pharmacien, 23 décembre) : pour continuer à jouer après les fêtes. Ligne « propre
    au site » en fin d'index.html ; rien d'autre du site n'est modifié. Ce fichier ne fait que quatre choses : attendre l'ouverture,
-   le 5 janvier 2027 à minuit, heure de Paris, lue sur le serveur et jamais sur l'appareil ; poser la salle (arcade/salle.js) en haut
+   le 1er janvier 2027 à minuit (demande du pharmacien, 23 décembre au soir ; d'abord le 5), heure de Paris, lue sur le serveur et jamais
+   sur l'appareil, les deux bornes de la finale restant sous scellé jusqu'au 5, leur porte étant classée jusqu'au 4 au soir (FIN_PORTE) ; poser la salle (arcade/salle.js) en haut
    de la page Pharmacogames ; poser une affiche à l'accueil ; lire et déposer les scores du tableau commun. ?arcade=non coupe tout.
 
    Contrat du serveur (/api/arcade, à part du concours, tenu par l'orchestration ; tant qu'il manque, les scores restent sur l'appareil) :
    GET  -> 200 { t: { bowling: [["ABC", 12000, 5], …], … } } : cinq lignes par jeu au plus, triées ; initiales, score, niveau ; ni nom ni pseudo.
-   POST { code, prenom, jeu, score, niveau, initiales } -> 200 { t }, 401 code, 403 avenir (avant le 5 janvier) ou joueur (sans fiche),
+   POST { code, prenom, jeu, score, niveau, initiales } -> 200 { t }, 401 code, 403 avenir (avant le 1er janvier, avant le 5 pour tir et
+   badminton) ou joueur (sans fiche),
    400 jeu, score ou initiales. Score : multiple de 10, 3 000 x (1 + n/2) au plus par niveau joué (n = 0 au premier). */
 (() => {
   if (/[?&]arcade=non\b/.test(location.search)) return;
-  const OUVRE = Date.UTC(2027, 0, 4, 23), API = "/api/arcade", CLE = "pm-arcade-scores", NB = 5;
+  const OUVRE = Date.UTC(2026, 11, 31, 23), CLOTURE = Date.UTC(2027, 0, 4, 23), FINALE = ["tir", "badminton"], API = "/api/arcade", CLE = "pm-arcade-scores", NB = 5;
   let T = {}, commun = false, ecart = null, demande = 0, une = null, ouvert = false, pose = false;
   const q = s => document.querySelector(s), acces = () => window.PharmacoAcces, joueur = () => (acces() && acces().identite && acces().identite()) || null;
   const siens = () => { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) { return {}; } };
 
   /* ---------- Heure et scores ---------- */
+  const fini = () => ecart !== null && Date.now() + ecart >= CLOTURE; // le concours est clos, à l'heure du serveur
   const noter = r => { const d = Date.parse(r.headers.get("date") || ""); if (d) ecart = d - Date.now(); };
   async function lire() {
     let r = await fetch(API, { cache: "no-store" }); const j = r.ok ? await r.json().catch(() => null) : null;
@@ -22,7 +25,7 @@
     if (r.ok) noter(r); else { r = await fetch("/api/enigme", { cache: "no-store" }); if (r.ok) noter(r); } // une page 404 gardée en cache donnerait une vieille heure
   }
   const scores = {
-    lire, commun: () => commun, joueur, table: n => (Array.isArray(T[n]) ? T[n] : []),
+    lire, commun: () => commun, fini, clos: n => FINALE.includes(n) && !fini(), joueur, table: n => (Array.isArray(T[n]) ? T[n] : []),
     // Rend true, ou le motif du refus.
     async deposer(jeu, score, niveau, initiales) {
       if (!commun) { const L = siens(); L[jeu] = (L[jeu] || []).concat([[initiales, score, niveau]]).sort((a, b) => b[1] - a[1]).slice(0, NB); try { localStorage.setItem(CLE, JSON.stringify(L)); } catch (e) {} T = L; return true; }
@@ -34,7 +37,7 @@
   };
 
   /* ---------- Ouverture ---------- */
-  // Rien n'est demandé tant que l'appareil se croit loin du 5 janvier ; ensuite l'heure du serveur décide seule.
+  // Rien n'est demandé tant que l'appareil se croit loin du 1er janvier ; ensuite l'heure du serveur décide seule.
   async function guetter() {
     if (ouvert || document.hidden) return; const ici = Date.now();
     if (ecart === null ? ici < OUVRE - 864e5 : ici + ecart < OUVRE) return;
@@ -67,7 +70,7 @@
     const p = q(".hero .pensee"); if (une || !p || !q("#pharmacogames")) return;
     const s = document.createElement("style"); s.textContent = CSS; document.head.append(s);
     une = document.createElement("a"); une.className = "jc-une"; une.href = "#pharmacogames"; une.hidden = !accueil();
-    une.innerHTML = "<i>" + ["#EC7739", "#ECD567", "#E5B4D9"].map(BORNE).join("") + "</i><span><b>La salle d'arcade est ouverte</b>Le concours est fini, pas la partie : vingt-deux bornes à faire chauffer.</span><em>Jouer</em>";
+    une.innerHTML = "<i>" + ["#EC7739", "#ECD567", "#E5B4D9"].map(BORNE).join("") + "</i><span><b>La salle d'arcade est ouverte</b>" + (fini() ? "Le concours est fini, pas la partie : vingt-deux bornes à faire chauffer." : "Hors concours et à volonté : vingt bornes à faire chauffer, deux de plus le 5 janvier.") + "</span><em>Jouer</em>";
     p.insertAdjacentElement("afterend", une);
   }
   guetter();

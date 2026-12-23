@@ -153,3 +153,4 @@
 .ja .sol::after{top:8%;width:min(620px,120%);height:70%;background:radial-gradient(closest-side,rgba(236,213,103,.6),rgba(236,119,57,.24) 60%,transparent)}
 .ja .lu{opacity:.5}.ja .neon{z-index:2}.ja .lu i{background-image:url(decor/lueurs.webp)}
 .ja #ja-hs{background:radial-gradient(90% 60% at 50% 24%,rgba(74,34,176,.72),rgba(20,3,63,.93) 78%),#14033F url(decor/mur.webp) 50% 0/auto 100% fixed}
+.ja .hs.sce{opacity:1;padding:0}.ja .hs.sce .scel{font-size:1.25em}
