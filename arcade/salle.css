@@ -153,3 +153,12 @@
 .ja .sol::after{top:8%;width:min(620px,120%);height:70%;background:radial-gradient(closest-side,rgba(236,213,103,.6),rgba(236,119,57,.24) 60%,transparent)}
 .ja .lu{opacity:.5}.ja .neon{z-index:2}.ja .lu i{background-image:url(decor/lueurs.webp)}
 .ja #ja-hs{background:radial-gradient(90% 60% at 50% 24%,rgba(74,34,176,.72),rgba(20,3,63,.93) 78%),#14033F url(decor/mur.webp) 50% 0/auto 100% fixed}
+/* Brevets, grand chelem, rival */
+.ja .md{width:1.5em;height:1.5em;flex:none;stroke:var(--n);stroke-width:1.4}.ja .md circle{fill:#C98B52}.ja .md.ar circle{fill:#C9CFE0}.ja .md.or circle{fill:#ECD567}.ja .md.sans{opacity:.32}.ja .md.sans circle{fill:#8D7FBA}
+.ja .bo .bv{position:absolute;right:.5em;top:.7em}.ja .bo .bv .md{width:2.2em;height:2.2em}
+.ja .gc{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;margin:0 auto 12px;padding:6px 18px;border:2px solid var(--l);border-radius:99px;background:#3A1590;color:var(--c);font-size:1rem}.ja .gc b{color:var(--j);font-weight:800}
+#ja-jeu .eg-jbar small:empty{display:none}#ja-jeu .eg-jbar small{display:block;font-size:.82rem;color:#E5B4D9}
+.ja #ja-hs .bvn{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 10px;color:var(--j);font-size:1.35rem}.ja #ja-hs .bvn .md{width:1.8em;height:1.8em}
+.ja #ja-hs>.large{width:min(720px,100%)}.ja #ja-hs .large ol{max-width:430px;margin-inline:auto}
+.ja #ja-hs .bvs{list-style:none;margin:16px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:8px;font:600 1rem/1.2 "Bricolage Grotesque",sans-serif}.ja #ja-hs .bvs li{display:block;padding:0;background:none}
+.ja .bvs button{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 12px;border:2px solid #7E55E0;border-radius:14px;background:rgba(18,3,47,.6);color:var(--c);text-align:left}.ja #ja-hs .bvs small{display:block;font-size:.88rem;opacity:.85}.ja .bvs .md{width:2em;height:2em}
