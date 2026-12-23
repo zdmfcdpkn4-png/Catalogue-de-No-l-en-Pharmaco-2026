@@ -40,7 +40,7 @@ const ok = (c, t) => { console.log((c ? 'OK   ' : 'ECHEC ') + t); if (!c) echecs
     let mur = null; for (let r = 0; r < g.n && !mur; r++) for (let c = 0; c < g.n && !mur; c++) if (!P.libre[r][c]) mur = [r, c];
     await tel.tap('.ct-perso[data-o="' + g.persos[0].id + '"]');
     await tel.tap(cell(...mur));
-    ok(/Gros meuble/.test(await tel.textContent('.ct-etat')), g.id + ' : case de gros meuble refusée');
+    ok(/Gros meuble|Hors du plan/.test(await tel.textContent('.ct-etat')), g.id + ' : case interdite refusée (gros meuble ou hors du plan)');
     // Croix posée puis retirée.
     let libre = null; for (let r = 0; r < g.n && !libre; r++) for (let c = 0; c < g.n && !libre; c++) if (P.libre[r][c]) libre = [r, c];
     await tel.tap('.ct-perso[data-o="x"]'); await tel.tap(cell(...libre));

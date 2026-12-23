@@ -19,7 +19,7 @@ const BLOQ = new Set(def.meubles.join('').split('').filter(m => m !== '.' && m =
 const SOL = new Set(def.meubles.join('').split('').filter(m => m !== '.' && m !== m.toUpperCase()));
 
 function poseAuHasard() {
-  for (let k = 0; k < 10000; k++) {
+  for (let k = 0; k < (def.tirages || 10000); k++) {
     const lignes = [...Array(n).keys()].sort(() => alea() - .5), cols = [...Array(n).keys()].sort(() => alea() - .5);
     const pos = {}; let bon = true;
     ids.forEach((id, i) => { const r = lignes[i], c = cols[i]; if (!P.libre[r][c]) bon = false; pos[id] = [r, c]; });

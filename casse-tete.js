@@ -37,7 +37,8 @@
       const n = g.n, piece = [], meuble = [], libre = [];
       for (let r = 0; r < n; r++) {
         piece.push([...g.plan[r]]); meuble.push([...g.meubles[r]]);
-        libre.push(meuble[r].map(m => m === "." || m === m.toLowerCase()));
+        // Case hors plan (code de pièce "-", plan au contour irrégulier, 23 décembre) : interdite comme un gros meuble.
+        libre.push(meuble[r].map((m, c) => piece[r][c] !== "-" && (m === "." || m === m.toLowerCase())));
       }
       const ids = g.persos.map(p => p.id);
       const victime = g.persos.find(p => p.role === "victime").id;
@@ -510,19 +511,19 @@
     {
       id: "hotte25", niveauNom: "Tentative 8 x 8 experte", niveau: 3, n: 8,
       titre: "La hotte vidée",
-      recit: "La hotte du père Noël a été retrouvée vide, la veille de la tournée. Qui était seul avec elle ?",
-      pieces: { M: "Salle à manger", L: "Salon", C: "Couloir", K: "Cuisine", E: "Chambre des enfants", V: "Véranda", G: "Grenier" },
-      plan: ["MMMMMLLL", "MMMMMLLL", "CCCCCLLL", "KKKCCCCC", "KKKCEEEE", "VVVCEEEE", "VVVCGGGG", "VVVCGGGG"],
-      meubles: ["T...B..N", ".H.....S", "........", "B.......", ".....P..", "Y......R", ".......X", ".X..H..."],
+      recit: "La hotte du père Noël a été retrouvée vide, perchée dans le grand sapin, la veille de la tournée. Qui était seul avec elle ?",
+      pieces: { C: "Cime", B: "Branche des boules", G: "Branche des guirlandes", R: "Branche des rubans", L: "Branche des lumières", P: "Pied du sapin" },
+      plan: ["---CCC--", "--CCCC--", "--BBBGG-", "-BBBGGG-", "-RRRLLLL", "RRRRLLL-", "RRRPPLLL", "-PPPPPP-"],
+      meubles: ["........", "........", "........", "........", "........", "........", "........", "..X..Q.."],
       persos: [
-        { id: "bougie", nom: "Mlle Bougie", role: "suspect", indice: "« J'étais dans la dernière colonne et dans la même pièce que {papillote}. »", regles: [{ t: "colonne", p: "bougie", v: -1 }, { t: "meme", p: "bougie", q: "papillote" }] },
-        { id: "marron", nom: "M. Marron", role: "suspect", indice: "« Je n'étais pas dans la chambre des enfants, et j'étais sur la dernière ligne. »", regles: [{ t: "pasPiece", p: "marron", v: "E" }, { t: "ligne", p: "marron", v: -1 }] },
-        { id: "chocolat", nom: "Dr Chocolat", role: "suspect", indice: "« J'étais dans le salon. »", regles: [{ t: "piece", p: "chocolat", v: "L" }] },
-        { id: "houx", nom: "M. Houx", role: "suspect", indice: "« J'étais juste à côté de {bougie} en diagonale et dans la chambre des enfants. »", regles: [{ t: "diag", p: "houx", q: "bougie" }, { t: "piece", p: "houx", v: "E" }] },
-        { id: "papillote", nom: "Mme Papillote", role: "suspect", indice: "« J'étais à côté d'une chaise, mais pas dans la même pièce que la hotte du père Noël. »", regles: [{ t: "voisin", p: "papillote", m: "H" }, { t: "pasMeme", p: "papillote", q: "hotte25" }] },
-        { id: "nougat", nom: "M. Nougat", role: "suspect", indice: "« J'étais plus au sud que {chocolat} et plus au nord que {papillote}. »", regles: [{ t: "sud", p: "nougat", q: "chocolat" }, { t: "nord", p: "nougat", q: "papillote" }] },
-        { id: "couronne", nom: "Mme Couronne", role: "suspect", indice: "« J'étais plus à l'ouest que {marron}. »", regles: [{ t: "ouest", p: "couronne", q: "marron" }] },
-        { id: "hotte25", nom: "La hotte du père Noël", role: "victime", indice: "Retrouvée à côté du traîneau.", regles: [{ t: "voisin", p: "hotte25", m: "Y" }] }
+        { id: "bougie", nom: "Mlle Bougie", role: "suspect", indice: "« J'étais plus à l'est que {papillote}. »", regles: [{ t: "est", p: "bougie", q: "papillote" }] },
+        { id: "marron", nom: "M. Marron", role: "suspect", indice: "« J'étais à côté des cartons de cadeaux. »", regles: [{ t: "voisin", p: "marron", m: "X" }] },
+        { id: "chocolat", nom: "Dr Chocolat", role: "suspect", indice: "« Personne d'autre n'était dans ma pièce. »", regles: [{ t: "seul", p: "chocolat" }] },
+        { id: "houx", nom: "M. Houx", role: "suspect", indice: "« J'étais plus à l'est que {bougie} et plus au sud que {marron}. »", regles: [{ t: "est", p: "houx", q: "bougie" }, { t: "sud", p: "houx", q: "marron" }] },
+        { id: "papillote", nom: "Mme Papillote", role: "suspect", indice: "« J'étais plus au nord que la hotte du père Noël. »", regles: [{ t: "nord", p: "papillote", q: "hotte25" }] },
+        { id: "nougat", nom: "M. Nougat", role: "suspect", indice: "« J'étais plus au nord que {bougie}. »", regles: [{ t: "nord", p: "nougat", q: "bougie" }] },
+        { id: "couronne", nom: "Mme Couronne", role: "suspect", indice: "« J'étais plus à l'est que {houx} et dans la branche des guirlandes. »", regles: [{ t: "est", p: "couronne", q: "houx" }, { t: "piece", p: "couronne", v: "G" }] },
+        { id: "hotte25", nom: "La hotte du père Noël", role: "victime", indice: "Retrouvée plus à l'ouest que {nougat}.", regles: [{ t: "ouest", p: "hotte25", q: "nougat" }] }
       ]
     }
   ];
@@ -687,7 +688,7 @@
     const n = g.n, codes = Object.keys(g.pieces), teinte = {};
     codes.forEach((k, i) => (teinte[k] = TEINTES[i % TEINTES.length]));
     let s = '<svg class="ct-plan" viewBox="-.8 -.8 ' + (n * 10 + 1.6) + " " + (n * 10 + 1.6) + '" aria-hidden="true" focusable="false">';
-    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) s += '<rect x="' + c * 10 + '" y="' + r * 10 + '" width="10" height="10" fill="' + teinte[P.piece[r][c]] + '"/>';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (P.piece[r][c] !== "-") s += '<rect x="' + c * 10 + '" y="' + r * 10 + '" width="10" height="10" fill="' + teinte[P.piece[r][c]] + '"/>';
     // Rendu en relief (décision du 30 novembre) : carrelage, lumière du nord-ouest, meubles en volume, murs et objets ombrés.
     s += '<rect width="' + n * 10 + '" height="' + n * 10 + '" fill="url(#ct-carreau)"/><rect width="' + n * 10 + '" height="' + n * 10 + '" fill="url(#ct-lum)"/>';
     for (let i = 1; i < n; i++) s += '<path d="M' + i * 10 + " 0V" + n * 10 + "M0 " + i * 10 + "H" + n * 10 + '" stroke="' + L + '" stroke-opacity=".2" stroke-width=".3"/>';
@@ -715,13 +716,23 @@
       s += '<rect x="' + (x + g1) + '" y="' + (y + h1 - (h1 ? .6 : 0)) + '" width="' + lg + '" height="' + (10 - h1 - b1 + (h1 ? .6 : 0)) + '" fill="url(#ct-hach)"/>';
     }
     s += "</g>";
+    // Plan au contour irrégulier (23 décembre) : les cases hors plan (code "-") sont effacées, et le pourtour suit le contour.
+    let hors = "";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (P.piece[r][c] === "-") hors += "M" + (c * 10 - .1) + " " + (r * 10 - .1) + "h10.2v10.2h-10.2z";
+    if (hors) s += '<path d="' + hors + '" fill="#FFFBF2"/>';
     // Murs : trait épais là où deux cases voisines sont de pièces différentes, et tout autour.
     let murs = "";
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
       if (c < n - 1 && P.piece[r][c] !== P.piece[r][c + 1]) murs += "M" + (c + 1) * 10 + " " + r * 10 + "v10";
       if (r < n - 1 && P.piece[r][c] !== P.piece[r + 1][c]) murs += "M" + c * 10 + " " + (r + 1) * 10 + "h10";
     }
-    s += '<g filter="url(#ct-om2)"><path d="' + murs + '" stroke="' + L + '" stroke-width="1.5" stroke-linecap="square"/><rect x="0" y="0" width="' + n * 10 + '" height="' + n * 10 + '" fill="none" stroke="' + L + '" stroke-width="1.6"/></g>'
+    let tour = "";
+    if (hors) for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      if (P.piece[r][c] === "-") continue;
+      if (r === 0) tour += "M" + c * 10 + " 0h10"; if (r === n - 1) tour += "M" + c * 10 + " " + n * 10 + "h10";
+      if (c === 0) tour += "M0 " + r * 10 + "v10"; if (c === n - 1) tour += "M" + n * 10 + " " + r * 10 + "v10";
+    }
+    s += '<g filter="url(#ct-om2)"><path d="' + murs + '" stroke="' + L + '" stroke-width="1.5" stroke-linecap="square"/>' + (hors ? '<path d="' + tour + '" fill="none" stroke="' + L + '" stroke-width="1.6" stroke-linecap="square"/>' : '<rect x="0" y="0" width="' + n * 10 + '" height="' + n * 10 + '" fill="none" stroke="' + L + '" stroke-width="1.6"/>') + "</g>"
       + '<path d="' + murs + '" stroke="#6B4FB8" stroke-width=".35" stroke-linecap="square" transform="translate(-.25 -.25)"/>';
     // Nom de chaque pièce, dans sa première case libre (en lisant ligne par ligne) pour ne pas couvrir un meuble.
     codes.forEach(k => {
@@ -793,6 +804,7 @@
 .ct-c{position:relative;display:grid;place-items:center;min-width:0;min-height:0;padding:0;margin:0;border:0;background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ct-c:focus-visible{outline:3px solid #EC7739;outline-offset:-3px;z-index:2}
 .ct-c.ct-mur{cursor:not-allowed}
+.ct-c.ct-hors{cursor:default}
 .ct-c.ct-bl::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-45deg,rgba(38,7,109,.2) 0 2px,transparent 2px 6px)}
 .ct-c.ct-croix::after{content:"";position:absolute;inset:22%;background:linear-gradient(45deg,transparent 43%,#AE3A2C 43% 57%,transparent 57%),linear-gradient(-45deg,transparent 43%,#AE3A2C 43% 57%,transparent 57%)}
 .ct-c .ct-av{position:relative;z-index:1;width:86%;height:86%;margin-top:-10%;filter:drop-shadow(1px 1.5px 0 rgba(38,7,109,.45)) drop-shadow(0 3px 3px rgba(38,7,109,.25))}
@@ -980,11 +992,11 @@
       for (let r = 0; r < g.n; r++) {
         cases += '<div role="row" style="display:contents">';
         for (let c = 0; c < g.n; c++) {
-          const k = r + "," + c, id = occupe[k], m = P.meuble[r][c], mur = !P.libre[r][c];
+          const k = r + "," + c, id = occupe[k], m = P.meuble[r][c], mur = !P.libre[r][c], dehors = P.piece[r][c] === "-";
           const bloque = !id && bl[k] && montrerBl;
-          const cls = ["ct-c", mur ? "ct-mur" : "", bloque && !mur ? "ct-bl" : "", !id && croix.has(k) ? "ct-croix" : "", id === vic ? "ct-vic" : "", coup && id === coup ? "ct-coup" : ""].filter(Boolean).join(" ");
-          let lab = "Ligne " + (r + 1) + ", colonne " + (c + 1) + ", " + piece(r, c);
-          if (m !== ".") lab += ", " + (MEUBLES[m] ? MEUBLES[m].nom : "meuble") + (mur ? ", gros meuble, case interdite" : "");
+          const cls = ["ct-c", mur ? "ct-mur" : "", dehors ? "ct-hors" : "", bloque && !mur ? "ct-bl" : "", !id && croix.has(k) ? "ct-croix" : "", id === vic ? "ct-vic" : "", coup && id === coup ? "ct-coup" : ""].filter(Boolean).join(" ");
+          let lab = "Ligne " + (r + 1) + ", colonne " + (c + 1) + ", " + (dehors ? "hors du plan, case interdite" : piece(r, c));
+          if (m !== "." && !dehors) lab += ", " + (MEUBLES[m] ? MEUBLES[m].nom : "meuble") + (mur ? ", gros meuble, case interdite" : "");
           if (id) lab += " : " + nomDe(id);
           else if (!mur && bl[k]) lab += ", bloquée par " + nomDe(bl[k]);
           if (!id && croix.has(k)) lab += ", marquée impossible";
@@ -997,7 +1009,7 @@
       const mini = m => '<svg viewBox="-.5 -.5 11 11" aria-hidden="true" focusable="false">' + (m === "c" ? '<rect width="10" height="10" rx="1.5" fill="#FFF1CF"/>' + CHAISE : m === "t" ? '<rect width="10" height="10" rx="1.5" fill="#FFF1CF"/>' + TAPIS : '<rect width="10" height="10" rx="1.5" fill="' + (MEUBLES[m] || {}).fond + '"/><g fill="none" stroke="' + L + '" stroke-width=".55" stroke-linecap="round" stroke-linejoin="round">' + iconeMeuble(m) + "</g>") + "</svg>";
       const legT = l => l.map(m => "<span>" + mini(m) + h((MEUBLES[m] || {}).nom || m) + "</span>").join("");
       const gros = [...types].filter(m => m !== m.toLowerCase()), sol = [...types].filter(m => m === m.toLowerCase());
-      const leg = '<p class="ct-leg-l"><b>Cases interdites :</b>' + legT(gros) + "</p>" + (sol.length ? '<p class="ct-leg-l"><b>On peut s\'y tenir :</b>' + legT(sol) + "</p>" : "");
+      const leg = '<p class="ct-leg-l"><b>Cases interdites :</b>' + legT(gros) + (g.plan.join("").includes("-") ? '<span><svg viewBox="-.5 -.5 11 11" aria-hidden="true" focusable="false"><rect width="10" height="10" rx="1.5" fill="#FFFBF2" stroke="' + L + '" stroke-width=".6" stroke-dasharray="1.4 1"/></svg>hors du plan (case vide)</span>' : "") + "</p>" + (sol.length ? '<p class="ct-leg-l"><b>On peut s\'y tenir :</b>' + legT(sol) + "</p>" : "");
       const ferme = verrou(g);
       if (ferme) {
         vue.innerHTML = '<div class="ct-carte"><div class="ct-tete"><h2>' + h(NOM) + "</h2></div>"
@@ -1033,7 +1045,7 @@
       z.style.setProperty("--sx", x + "%"); z.style.setProperty("--sy", y + "%"); z.style.setProperty("--sr", (7 * u) + "%");
       z.classList.add("ct-fin");
     };
-    const articlePiece = (g, P, rc) => { const n = g.pieces[P.piece[rc[0]][rc[1]]], b = n.charAt(0).toLowerCase() + n.slice(1); return /^[AEIOUYÉH]/i.test(n) ? "l'" + b : /^(Stockage|Sas|Couloir|Bureau|Préparatoire|Vestiaire|Coin|Bar|Salon|Dortoir|Réfectoire|Village|Sentier|Grenier)\b/.test(n) ? "le " + b : "la " + b; };
+    const articlePiece = (g, P, rc) => { const n = g.pieces[P.piece[rc[0]][rc[1]]], b = n.charAt(0).toLowerCase() + n.slice(1); return /^[AEIOUYÉH]/i.test(n) ? "l'" + b : /^(Stockage|Sas|Couloir|Bureau|Préparatoire|Vestiaire|Coin|Bar|Salon|Dortoir|Réfectoire|Village|Sentier|Grenier|Pied)\b/.test(n) ? "le " + b : "la " + b; };
     const dire = (t, ton) => { const p = el.querySelector(".ct-etat"); if (!p) return; p.textContent = t; p.className = "ct-etat" + (ton ? " ct-" + ton : ""); };
     const focaliser = () => { const b = el.querySelector('.ct-c[data-r="' + focus[0] + '"][data-c="' + focus[1] + '"]'); if (b) b.focus({ preventScroll: false }); };
 
@@ -1045,7 +1057,7 @@
       const ici = Object.keys(E.pos).find(id => E.pos[id][0] === r && E.pos[id][1] === c);
       const nomDe = id => g.persos.find(p => p.id === id).nom;
       if (retirer) { if (ici) { delete E.pos[ici]; garder(); rendre(); focaliser(); dire(nomDe(ici) + " quitte le plan."); } return; }
-      if (!P.libre[r][c]) { secouer(r, c); dire("Gros meuble : personne ne peut se tenir sur cette case."); return; }
+      if (!P.libre[r][c]) { secouer(r, c); dire(P.piece[r][c] === "-" ? "Hors du plan : personne ne peut se tenir sur cette case." : "Gros meuble : personne ne peut se tenir sur cette case."); return; }
       // Toucher un personnage posé le retire du plan, sans mettre un autre à sa place (demande du pharmacien, 13 décembre) ;
       // il reste en main pour être reposé ailleurs.
       if (ici) {
