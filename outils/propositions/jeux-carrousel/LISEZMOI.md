@@ -1,4 +1,6 @@
 # Salle d'arcade des Pharmacogames : maquette
+**Version du site construite le 23 décembre** (accord du pharmacien) : `jeux-carrousel.js`, `arcade/`, banc `outils/essai-jeux-carrousel.js`. Ce dossier reste l'archive de la maquette ; `etalonnage/tir.js` règle les deux jeux de la finale dans `arcade/niveaux.js`.
+
 Page d'essai privée, rien sur le site. Décisions du pharmacien (23 décembre) : bornes d'arcade, vortex et musique de `vote-carrousel.js` ; tableau de scores commun à tous les joueurs ; les 21 jeux d'adresse et le Pharmadoku avec un générateur ; ouverture le 5 janvier, tout d'un coup, en haut de la page Pharmacogames ; tout visiteur joue, seuls les joueurs connectés entrent au tableau ; score et durée revus pour une progression d'arcade ; Pharmadoku renouvelé par la taille et des variantes (règles, noms et textes propres au site).
 
 - `niveaux.js` : durée, difficulté et objectif de chaque niveau, jeu par jeu. Les réglages sont posés dans `PharmacoJeux._coeur.REGL_…` le temps du niveau, puis rendus : `jeux.js` n'est pas modifié. 1 000 points à l'objectif, 3 000 au plus, fois le niveau (x 1, x 1,5, x 2…).
