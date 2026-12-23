@@ -17,7 +17,16 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
     t(await vue(p), nom + ' : barre visible plus bas');
     t(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.pmb a:not([hidden])')].every(a => a.offsetHeight >= 44 && a.scrollWidth <= a.clientWidth + 1)), nom + ' : pièces de 44 px au moins, rien ne déborde');
     await p.focus('#q'); await p.waitForTimeout(300); t(!(await vue(p)), nom + ' : barre effacée pendant une saisie');
-    await p.evaluate(() => document.activeElement.blur()); await p.evaluate(() => document.documentElement.classList.add('eg-plein')); await p.waitForTimeout(300);
+    // Bouton de validation posé en bas d'écran, là où la barre se tient : le toucher qui retire le focus du champ doit l'atteindre, même appuyé lentement.
+    await p.evaluate(() => { const d = document.createElement('div'); d.id = 'essaiBas'; d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:5'; d.innerHTML = '<input id="essaiChamp"><button id="essaiOk" type="button" style="display:block;width:100%;height:50px" onclick="window.essaiClics=(window.essaiClics||0)+1">Valider</button>'; document.body.appendChild(d); });
+    await p.fill('#essaiChamp', 'abc'); const o = await p.locator('#essaiOk').boundingBox();
+    await p.mouse.move(o.x + o.width / 2, o.y + 25); await p.mouse.down(); await p.waitForTimeout(400); await p.mouse.up();
+    t(await p.evaluate(() => window.essaiClics === 1), nom + ' : bouton sous le champ atteint au premier toucher');
+    await p.waitForTimeout(900); await p.mouse.click(o.x + o.width / 2, o.y + 25);
+    t(await p.evaluate(() => window.essaiClics === 2) && !(await vue(p)), nom + ' : bouton encore libre après la saisie, tant que la page ne défile pas');
+    await p.evaluate(() => { document.querySelector('#essaiBas').remove(); scrollBy({ top: 120, behavior: 'instant' }); }); await p.waitForTimeout(400);
+    t(await vue(p), nom + ' : barre de retour au défilement suivant');
+    await p.evaluate(() => document.documentElement.classList.add('eg-plein')); await p.waitForTimeout(300);
     t(!(await vue(p)), nom + ' : barre effacée pendant un jeu en plein écran'); await p.evaluate(() => document.documentElement.classList.remove('eg-plein')); await p.waitForTimeout(400);
     await p.click('.pmb a[data-page="sapin"]'); await p.waitForTimeout(4500);
     const e = await p.evaluate(() => ({ h: location.hash, y: Math.abs(document.querySelector('#avent').getBoundingClientRect().top), t: document.title, m: document.querySelector('#avent').getAttribute('role') }));

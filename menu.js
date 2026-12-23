@@ -194,7 +194,7 @@ html{overflow-x:hidden}body{overflow-x:clip}
 .pmb a[aria-current="page"] .pmb-d{box-shadow:0 0 0 2px var(--line),0 0 0 5px #F2C232}
 .pmb a[aria-current="page"] span+span{padding:0 6px;border-radius:999px;background:var(--pressed);color:var(--pressed-on)}
 .pmb a:focus-visible{outline:3px solid var(--focus);outline-offset:-3px;border-radius:8px}
-html.pmb-on:not(.eg-plein):not(:has(.eg-ill.jeu,#egTime,.ct-plein,.bt-plein,input:not([type=radio],[type=checkbox],[type=range]):focus,textarea:focus)) .pmb{visibility:visible;transform:none;transition:transform .22s}
+html.pmb-on:not(.eg-plein,.pmb-saisie):not(:has(.eg-ill.jeu,#egTime,.ct-plein,.bt-plein)) .pmb{visibility:visible;transform:none;transition:transform .22s}
 body{padding-bottom:68px}body.has-rx{padding-bottom:168px}
 html.pmb-on .rx{bottom:calc(63px + env(safe-area-inset-bottom,0px))}html.pmb-on .enq-gen{bottom:calc(73px + env(safe-area-inset-bottom,0px))}}
 @media(prefers-reduced-motion:reduce){.pmb{transition:none!important}}
@@ -339,6 +339,15 @@ mask:conic-gradient(from 0deg,#000 20deg 76deg,rgba(0,0,0,.45) 92deg,#000 104deg
   const accorder = () => liensB.forEach(a => { const j = jumeau(a); a.hidden = j.hidden || j.classList.contains("att") || Boolean(j.dataset.ferme); });
   new MutationObserver(accorder).observe(nav, { subtree: true, attributes: true, attributeFilter: ["hidden", "class", "data-ferme"] });
   accorder();
+  // Pendant et après une saisie, la barre reste effacée : le champ perd le focus au toucher du bouton de validation, qu'elle couvrirait.
+  // Elle ne revient qu'au changement de page, ou quand la page défile de nouveau, 600 ms au moins après la saisie (fermeture du clavier comprise).
+  const SAISIE = "input:not([type=radio],[type=checkbox],[type=range]),textarea", doc = document.documentElement;
+  let repos = 0, y0 = null;
+  document.addEventListener("focusin", e => { if (!e.target.matches(SAISIE)) return; clearTimeout(repos); y0 = null; doc.classList.add("pmb-saisie"); });
+  document.addEventListener("focusout", e => { if (!e.target.matches(SAISIE)) return; clearTimeout(repos); repos = setTimeout(() => { y0 = scrollY; }, 600); });
+  const rendre = () => { clearTimeout(repos); y0 = null; doc.classList.remove("pmb-saisie"); };
+  window.addEventListener("scroll", () => { if (y0 !== null && Math.abs(scrollY - y0) > 40) rendre(); }, { passive: true });
+  window.addEventListener("hashchange", rendre);
   if (window.IntersectionObserver) new IntersectionObserver(L => { const x = L[L.length - 1]; document.documentElement.classList.toggle("pmb-on", !x.isIntersecting && x.boundingClientRect.bottom <= 0); }).observe(nav);
 
   const page = () => (location.hash === "#sapin" ? "sapin" : location.hash === "#vote" ? "vote" : location.hash === "#pharmacomeeple" ? "pharmacomeeple" : location.hash === "#enquete" ? "enquete" : location.hash === "#pharmacogames" || location.hash === "#enigme" ? "pharmacogames" : "catalogue");
