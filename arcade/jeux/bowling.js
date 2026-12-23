@@ -392,6 +392,7 @@
       if (!tout && tir === 1 && !horsTemps) { tir = 2; phase = "position"; t = 0; return; }
       const gain = pointsSerie(L, tir), strike = tout && tir === 1, spare = tout && tir === 2;
       pts += gain; faits[iS] = { pts: gain, strike, spare };
+      if (opt.onScore) try { opt.onScore(scoreNiveau(p, pts)); } catch (e) {}       // la barre de la salle suit le score en direct
       if (strike) { st.strikes++; filee++; st.serie = Math.max(st.serie, filee); reste = Math.min(p.temps + 12, reste + 3); } else filee = 0;
       if (spare) st.spares++;
       if (L.some(q => q.or && q.tombe)) st.or++;
