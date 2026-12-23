@@ -1,5 +1,9 @@
-# Carrousel des Pharmacogames : maquette de la salle d'arcade
-Forme retenue par le pharmacien le 23 décembre parmi trois : les bornes d'arcade, avec le vortex et la musique de `vote-carrousel.js`, et un scoring d'arcade sur le score brut, pas sur la note. Page d'essai privée, rien sur le site. Les deux autres formes (manège, armoire rotative) sont dans l'historique de ce dossier.
-Pour l'ouvrir : copier ici `jeux.js`, `fonts/`, `img/` et `audio/vote-centrifugeuse.mp3` de la racine, puis servir le dossier.
-Banc : `node essai-maquette.js tel|ipad|ordi`, cette copie étant dans un dossier `maquette/` voisin.
-Les deux jeux de la finale du 25 n'y sont ni nommés ni montrés ; les scores de départ sont fictifs.
+# Salle d'arcade des Pharmacogames : maquette
+Page d'essai privée, rien sur le site. Décisions du pharmacien (23 décembre) : bornes d'arcade, vortex et musique de `vote-carrousel.js` ; tableau de scores commun à tous les joueurs ; les 21 jeux d'adresse et le Pharmadoku avec un générateur ; ouverture le 5 janvier, tout d'un coup, en haut de la page Pharmacogames ; tout visiteur joue, seuls les joueurs connectés entrent au tableau ; score et durée revus pour une progression d'arcade ; Pharmadoku renouvelé par la taille et des variantes (règles, noms et textes propres au site).
+
+- `niveaux.js` : durée, difficulté et objectif de chaque niveau, jeu par jeu. Les réglages sont posés dans `PharmacoJeux._coeur.REGL_…` le temps du niveau, puis rendus : `jeux.js` n'est pas modifié. 1 000 points à l'objectif, 3 000 au plus, fois le niveau (x 1, x 1,5, x 2…).
+- `generateur.js`, `ouvrier.js` : Pharmadoku tirés au sort, dans un fil séparé. Une seule solution (énumération), trouvable par déduction ; variantes `assis`, `zones`, `consignes`, `anonymes`, `double` ; dix marches (`ECHELLE`), de 6 x 6 à 9 x 9.
+- `etalonnage/` : `releve.js` fait jouer les étalons du dépôt à chaque niveau, `cibles.js` en tire les objectifs, `essai-gen.js <marche>` contrôle le générateur par une énumération écrite à part. Joueurs simulés, pas de vrais joueurs ; temps du Pharmadoku estimés, non mesurés. Les chemins de ces scripts sont ceux de la session.
+- Pour l'ouvrir : copier ici `jeux.js`, `casse-tete.js` (sans les plans du 25 avant le 5 janvier), `fonts/`, `img/` et `audio/vote-centrifugeuse.mp3`, puis servir le dossier. Banc : `node essai-maquette.js tel|ipad|ordi niv|vrais|pd`.
+- Les deux jeux de la finale ne sont ni nommés ni montrés ; `niveaux.js` n'a pas encore leurs réglages. Scores de départ fictifs.
+- Manquent côté serveur (orchestration) : une action de lecture et une action de dépôt du tableau commun, joueur connecté seulement, séparées du concours.

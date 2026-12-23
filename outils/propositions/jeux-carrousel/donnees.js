@@ -132,5 +132,6 @@ const JEUX = [
   "s": "100 mètres crawl",
   "p": "Quatre longueurs, trois culbutes et trois concurrents à distancer.",
   "d": "<circle cx=\"16.5\" cy=\"7.6\" r=\"2.6\" fill=\"#EC7739\"/><path d=\"M4.5 12.5l5.5-3.4 4 3.2\"/><path d=\"M2 16.5c2.4-2 4.6-2 7 0s4.6 2 7 0 3.6-2 6 0M2 21c2.4-2 4.6-2 7 0s4.6 2 7 0 3.6-2 6 0\" stroke=\"#3F8FC4\"/>"
- }
+ },
+ {"n": "pharmadoku", "t": "Pharmadoku", "s": "enquêtes", "p": "Une affaire neuve à chaque partie : qui était seul avec la victime ?", "d": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" fill=\"#FFFBF2\"/><path d=\"M9 3v18M15 3v18M3 9h18M3 15h18\" stroke-width=\"1.2\"/><circle cx=\"6\" cy=\"12\" r=\"2\" fill=\"#EC7739\"/><circle cx=\"12\" cy=\"6\" r=\"2\" fill=\"#ECD567\"/><circle cx=\"18\" cy=\"18\" r=\"2\" fill=\"#E5B4D9\"/>"}
 ];

@@ -12,10 +12,9 @@ const COMETE = '<svg viewBox="-100 -100 200 200" aria-hidden="true" fill="none">
 const L = JEUX.concat([1, 2].map(i => ({ t: "Finale, jeu " + i, p: "Sous scellé : la porte du 25 n'est pas encore parue.", clos: true })));
 const N = L.length, PAS = 360 / N, mod = (a, n) => ((a % n) + n) % n;
 
-// Tableaux des scores : cinq lignes par jeu, sur le score brut. Départ fictif, tiré du plafond de chaque jeu (api/enigme.js).
-const PLAFOND = { bowling: 300, flipper: 20000, tennis: 10099, labyrinthe: 1000, pastilles: 3000, penalty: 1500, etageres: 900, basket: 400, volley: 10099, haies: 4400, twirling: 600, tour: 6500, seringue: 1800, minigolf: 2000, halterophilie: 4500, handball: 8000, velo: 6000, biathlon: 4500, natation: 3000 };
-const NB = 5, siens = lire("mq2-scores", {});
-const table = n => ["ZAC", "PUI", "BPP", "DCI", "LOT"].map((i, k) => ({ i, s: Math.round(PLAFOND[n] * [.3, .22, .15, .09, .04][k]) })).concat(siens[n] || []).sort((a, b) => b.s - a.s || (b.t || 0) - (a.t || 0)).slice(0, NB);
+// Tableaux des scores : cinq lignes par jeu, en points d'arcade (même échelle pour tous, niveaux.js). Départ fictif.
+const NB = 5, siens = lire("mq3-scores", {}), ARC = PharmacoArcade;
+const table = n => [["ZAC", 30000, 8], ["PUI", 18000, 6], ["BPP", 10000, 4], ["DCI", 5000, 3], ["LOT", 2000, 2]].map(([i, s, v]) => ({ i, s, v })).concat(siens[n] || []).sort((a, b) => b.s - a.s || (b.t || 0) - (a.t || 0)).slice(0, NB);
 
 const sym = g => '<svg class="sy" viewBox="0 0 24 24" aria-hidden="true">' + (g.d || '<path d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="4.500" y="11" width="15" height="10" rx="2.500" fill="#FFFBF2"/>') + "</svg>";
 const lignes = g => "<b>Meilleurs scores</b>" + table(g.n).map((x, k) => "<span><i>" + (k + 1) + "</i><i>" + x.i + "</i><i>" + fr(x.s) + "</i></span>").join("");
@@ -102,10 +101,10 @@ addEventListener("pointerup", lacher); addEventListener("pointercancel", lacher)
 $("#prec").onclick = () => aller(Math.round(but) - 1); $("#suiv").onclick = () => aller(Math.round(but) + 1);
 $("#hasard").onclick = () => { if (tb) return hater(); const i = mod(Math.round(but), N); let j; do j = Math.floor(Math.random() * JEUX.length); while (j === i); but = j; vortex(2, 2300, .8, true); };
 $("#jouer").onclick = () => jouer();
-const plein = () => document.documentElement.classList.contains("eg-plein");
+const plein = () => /eg-plein/.test(document.documentElement.className);
 const ro = new ResizeObserver(() => { if (!plein()) { taille(); dessiner(); } }); ro.observe(s);
 // Vortex d'ouverture : quand la salle est vraiment devant le joueur, une fois.
-const io = new IntersectionObserver(x => { if (x.some(y => y.isIntersecting)) { io.disconnect(); if (!prise && !stop && pos === but) vortex(5, 2900, 1, false); } }, { threshold: .6 }); 
+const io = new IntersectionObserver(x => { if (x.some(y => y.isIntersecting)) { io.disconnect(); if (!prise && !partie && pos === but) vortex(5, 2900, 1, false); } }, { threshold: .6 }); 
 // Mode démonstration : l'écran de la borne de face alterne entre le jeu et son tableau.
 let tour = 0; setInterval(() => { if (document.hidden || tb || prise || plein()) return; tour++; pieces.forEach((e, i) => e._.hs && e._.hs.classList.toggle("vu", i === mod(Math.round(pos), N) && tour % 2 === 1)); }, 3500);
 
@@ -131,55 +130,89 @@ $("#son").onclick = () => { veut = !(veut && eveille()); garder("mq-son", veut ?
 ["pointerup", "touchend", "click", "keydown"].forEach(y => document.addEventListener(y, e => { if (!veut || e.target.closest?.("#son")) return; eveiller(); musique(); }, { capture: true, passive: true }));
 document.addEventListener("visibilitychange", musique); bouton();
 
-// Partie : le vrai jeu (jeux.js), sans aucun appel au site.
-let stop = null;
-const fermer = () => { document.documentElement.classList.remove("eg-plein"); $("#zone").innerHTML = ""; $("#zone").removeAttribute("style"); stop = null; dispatchEvent(new Event("resize")); taille(); dessiner(); s.focus({ preventScroll: true }); };
+// Partie d'arcade : des niveaux de plus en plus durs tant que l'objectif est atteint. Le vrai jeu (jeux.js), sans aucun appel au site.
+let stop = null, partie = null, rendreReglages = null, attente = 0;
+const UNITE = { tennis: " points gagnés", volley: " points gagnés", labyrinthe: " au compteur" }, viser = (n, v) => (n === "haies" ? fr(v / 10) + " m d'avance" : fr(v) + (UNITE[n] || (v > 1 ? " points" : " point")).replace(v > 1 ? "" : "s gagnés", v > 1 ? "" : " gagné"));
+const depart = () => Math.max(0, (+$("#dep").value || 1) - 1);
+const nettoyer = () => { if (rendreReglages) rendreReglages(); rendreReglages = null; document.documentElement.classList.remove("eg-plein"); $("#zone").innerHTML = ""; $("#zone").removeAttribute("style"); $("#pd").classList.remove("vu"); stop = null; };
+const fermer = () => { nettoyer(); clearTimeout(attente); partie = null; $("#hs").classList.remove("vu"); $("#hs").innerHTML = ""; document.documentElement.style.overflow = ""; dispatchEvent(new Event("resize")); taille(); dessiner(); vu = -1; encadre(); musique(); s.focus({ preventScroll: true }); };
 function jouer() {
-  if (tb && tb.secret) return hater(); const g = L[mod(Math.round(but), N)]; if (g.clos || stop) return; if (tb) { tb = null; poser(); dessiner(); }
-  document.documentElement.classList.add("eg-plein"); musique();
-  stop = PharmacoJeux[g.n]($("#zone"), { fiche: true, titre: g.t, onFin: (note, bilan, brut) => { fermer(); resultat(g, Math.max(0, Math.round(brut) || 0)); } });
+  if (tb && tb.secret) return hater(); const g = L[mod(Math.round(but), N)]; if (g.clos || partie) return; if (tb) { tb = null; poser(); dessiner(); }
+  partie = { g, n: depart(), total: 0 }; g.n === "pharmadoku" ? enquete() : niveau();
 }
-$("#quit").onclick = () => { if (stop) stop(); fermer(); musique(); };
+function niveau() {
+  const { g, n } = partie, A = ARC.N[g.n], C = PharmacoJeux._coeur[A.cle], neuf = A.r(n), avant = {};
+  if (partie.n > partie.debut || partie.suite) if ("ficheMax" in C) Object.assign(neuf, { ficheMin: 0, ficheMax: .5 }); // la fiche du jeu ne revient pas à chaque niveau
+  Object.keys(neuf).forEach(k => (avant[k] = C[k])); Object.assign(C, neuf); rendreReglages = () => Object.assign(C, avant);
+  document.documentElement.classList.add("eg-plein"); musique();
+  $("#info").innerHTML = "<b>Niveau " + (n + 1) + "</b> Objectif : " + viser(g.n, ARC.cible(g.n, n));
+  stop = PharmacoJeux[g.n]($("#zone"), { duree: A.d(n), fiche: !partie.suite, titre: g.t, onFin: (note, bilan, brut) => {
+    const b = Math.max(0, ARC.brutDe(g.n, Math.round(brut) || 0)), ok = b >= ARC.cible(g.n, n), pts = ARC.points(g.n, n, b); nettoyer(); bilanNiveau(ok, pts, "Vous : " + viser(g.n, b) + ". Objectif : " + viser(g.n, ARC.cible(g.n, n)) + ".", A.dur);
+  } });
+}
+// Le tableau final commun (note sur 10) est passé d'un geste : l'écran d'arcade le remplace.
+const obs = new MutationObserver(() => { const f = $("#zone .pj-fin"); if (f && !f._vu) { f._vu = 1; setTimeout(() => f.click(), 560); } }); obs.observe($("#zone"), { childList: true });
+function bilanNiveau(ok, pts, detail, dur) {
+  partie.total += pts; const z = $("#hs"), n = partie.n; z.classList.add("vu"); document.documentElement.style.overflow = "hidden"; musique();
+  z.innerHTML = "<div><h2>" + (ok ? "Niveau " + (n + 1) + " réussi !" : "Partie terminée") + '</h2><p class="gr">' + (ok ? "+" : "") + fr(pts) + '</p><p class="rg">' + detail + "</p>" + (ok ? '<p class="suite">Total : ' + fr(partie.total) + "<br>Niveau " + (n + 2) + " : " + dur + '.<br>Points x ' + fr(ARC.coef(n + 1)) + "</p>" : '<p class="suite">Niveau atteint : ' + (n + 1) + ". Total : " + fr(partie.total) + "</p>") + '<div class="go"><button type="button" id="cont">' + (ok ? "Niveau " + (n + 2) : "Voir le tableau") + "</button>" + (ok ? '<button type="button" class="ha" id="arret">M\'arrêter là</button>' : "") + "</div></div>";
+  const finir = () => { const p = partie; clavier = null; clearTimeout(attente); resultat(p.g, p.total, n + 1); }, suivre = () => { clavier = null; clearTimeout(attente); z.classList.remove("vu"); z.innerHTML = ""; document.documentElement.style.overflow = ""; partie.n++; partie.suite = true; partie.g.n === "pharmadoku" ? enquete() : niveau(); };
+  $("#cont").onclick = ok ? suivre : finir; if (ok) $("#arret").onclick = finir; $("#cont").focus({ preventScroll: true });
+}
+$("#quit").onclick = () => { if (stop) stop(); fermer(); };
+
+// Pharmadoku d'arcade : une affaire tirée au sort par niveau (ouvrier.js), contre la montre ; un dossier faux coûte trente secondes.
+let ouvrier = null; const tires = {}, attendus = {};
+const tirer = k => { k = Math.min(k, PharmadokuGenerateur.ECHELLE.length - 1); if (tires[k]) { const v = tires[k]; delete tires[k]; return Promise.resolve(v); } if (!ouvrier) { ouvrier = new Worker("ouvrier.js"); ouvrier.onmessage = e => { const f = attendus[e.data.k]; delete attendus[e.data.k]; if (f) f(e.data); else tires[e.data.k] = e.data; }; } return new Promise(ok => { const deja = attendus[k] !== undefined; attendus[k] = ok; if (!deja) ouvrier.postMessage(k); }); };
+const prevoir = k => { k = Math.min(k, PharmadokuGenerateur.ECHELLE.length - 1); if (!tires[k] && attendus[k] === undefined) { attendus[k] = null; ouvrier.postMessage(k); } };
+const PICTO = { silence: '<circle cx="12" cy="12" r="9" fill="#C9B8F0"/><path d="M8 9l8 6M16 9l-8 6"/>', binome: '<circle cx="8" cy="12" r="5" fill="#8FC7E8"/><circle cx="16" cy="12" r="5" fill="#8FC7E8"/>', nord: '<path d="M12 21V4M5 11l7-7 7 7" fill="none" stroke-width="3.4"/>' };
+const picto = k => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#26076D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + PICTO[k] + "</svg>";
+async function enquete() {
+  const moi = partie, n = moi.n, z = $("#pd"), E = PharmadokuGenerateur; z.classList.add("vu"); document.documentElement.style.overflow = "hidden"; document.documentElement.classList.add("eg-plein-pd"); stop = () => {}; musique();
+  z.innerHTML = '<div class="pdb"><button type="button" id="pdq">Quitter</button><span><b>Niveau ' + (n + 1) + '</b></span><time id="pdt">Tirage…</time></div><div id="pdr"></div><div id="pdz"></div>';
+  let compte = 0, arreter = null; const clore = () => { clearInterval(compte); if (arreter) arreter(); document.documentElement.classList.remove("eg-plein-pd"); z.innerHTML = ""; nettoyer(); };
+  $("#pdq").onclick = () => { clore(); fermer(); };
+  const A = await tirer(n); if (partie !== moi || !$("#pdz")) return; prevoir(n + 1);
+  const cons = [...new Set(A.plans.flatMap(p => Object.values(p.grille.cons)))];
+  $("#pdr").innerHTML = "<p>Un personnage par ligne et par colonne. Le coupable est seul avec la victime dans sa pièce.</p>" + (A.regles.length ? "<ul>" + A.regles.map(x => { const k = cons.find(c => x.includes("« " + E.CONSIGNES[c].nom + " »")); return "<li>" + (k ? picto(k) : "") + "<span>" + x + "</span></li>"; }).join("") + "</ul>" : "")
+    + "<style>" + Object.entries(A.plans[0].grille.cons).map(([k, c]) => { const [a, b] = k.split(","); return '#pdz .ct-c[data-r="' + a + '"][data-c="' + b + '"]{background:url("data:image/svg+xml,' + encodeURIComponent(picto(c)).replace(/'/g, "%27") + '") 92% 92%/46% no-repeat}'; }).join("") + A.plans[0].grille.meubles.map((l, a) => [...l].map((m, b) => (m === "É" ? '#pdz .ct-c[data-r="' + a + '"][data-c="' + b + '"]{background:repeating-linear-gradient(45deg,#A9A3BD 0 4px,#C4BFD3 4px 9px)}' : "")).join("")).join("") + "</style>";
+  const total = A.opt.s; let reste = total, dernier = performance.now(); const resolus = new Set(), aff = () => { const x = Math.max(0, Math.ceil(reste)), e = $("#pdt"); e.textContent = Math.floor(x / 60) + ":" + String(x % 60).padStart(2, "0"); e.classList.toggle("presse", x < 30); }; aff();
+  try { localStorage.removeItem("mq-pharmadoku"); } catch (e) {}
+  const el = $("#pdz"), legende = () => { const w = document.createTreeWalker(el, 4); let x; while ((x = w.nextNode())) if (x.nodeValue === "É") { x.nodeValue = "zone condamnée"; const q = x.parentNode.querySelector("rect"); if (q) q.setAttribute("fill", "#C4BFD3"); } };
+  arreter = PharmacoCasseTete.monter(el, { grilles: A.plans.map(p => p.grille), cle: "mq-pharmadoku", regles: false,
+    verifier: (g, pose) => { const p = A.plans.find(x => x.grille.id === g.id), ok = Object.keys(p.pose).every(k => pose[k] && pose[k].join() === p.pose[k].join()); if (!ok) { reste -= 30; aff(); $("#pdt").classList.remove("perdu"); void $("#pdt").offsetWidth; $("#pdt").classList.add("perdu"); } return { ok, coupable: ok ? p.coupable : null, faux: [], complet: true }; },
+    onFin: g => { resolus.add(g.id); if (resolus.size < A.plans.length) { setTimeout(() => { const o = el.querySelector('[role="tab"][aria-selected="false"]'); if (o) o.click(); }, 1600); return; } clearInterval(compte); const part = Math.max(0, reste / total), pts = Math.round((1 + 2 * part) * 100 * ARC.coef(n)) * 10; setTimeout(() => { if (partie !== moi) return; clore(); const o = E.ECHELLE[Math.min(n + 1, E.ECHELLE.length - 1)]; bilanNiveau(true, pts, "Affaire résolue, " + Math.floor(Math.max(0, reste)) + " secondes d'avance.", nouveau(o)); }, 1900); } });
+  const vueL = new MutationObserver(legende); vueL.observe(el, { childList: true, subtree: true, characterData: true }); legende(); z.scrollTop = 0;
+  compte = setInterval(() => { const t = performance.now(); if (!document.hidden) reste -= (t - dernier) / 1000; dernier = t; aff(); if (reste <= 0) { clore(); bilanNiveau(false, 0, "Temps écoulé.", ""); } }, 250);
+}
+const nouveau = o => "plan " + (o.double ? "double, matin et soir" : o.n + " x " + o.n) + [o.assis && ", sièges occupables", o.zones && ", zones condamnées", o.consignes && ", cases à consigne", o.anonymes && ", témoignages non signés"].filter(Boolean).join("");
 
 // Fin de partie, comme sur une borne : le score, les initiales s'il entre au tableau, puis le tableau.
 const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"; let clavier = null;
-function resultat(g, score) {
+function resultat(g, score, niv) {
   const T = table(g.n), rang = T.filter(x => x.s > score).length + 1, entre = score > 0 && rang <= NB, z = $("#hs"); z.classList.add("vu"); document.documentElement.style.overflow = "hidden";
-  const tete = "<h2>" + g.t + '</h2><p class="gr">' + fr(score) + "</p>";
+  const tete = "<h2>" + g.t + ", niveau " + niv + '</h2><p class="gr">' + fr(score) + "</p>";
   if (!entre) return tableau(g, tete + '<p class="rg">' + (score ? "Il fallait dépasser " + fr(T[NB - 1].s) + " pour entrer au tableau" : "Aucun point cette fois") + "</p>", null);
   const I = [...lire("mq2-ini", "AAA")].map(c => Math.max(0, ABC.indexOf(c))); let ici = 0;
   z.innerHTML = "<div>" + tete + '<p class="rg">' + (rang === 1 ? "Nouveau record !" : rang + "e au tableau !") + ' Entrez vos initiales</p><div class="ini">' + I.map((_, k) => '<div data-k="' + k + '"><button type="button" data-d="1" aria-label="Lettre suivante">▲</button><output></output><button type="button" data-d="-1" aria-label="Lettre précédente">▼</button></div>').join("") + '</div><div class="go"><button type="button" id="ok">Valider</button></div></div>';
   const maj = () => z.querySelectorAll(".ini>div").forEach((e, k) => { e.classList.toggle("ac", k === ici); e.querySelector("output").textContent = ABC[I[k]]; });
   z.querySelectorAll(".ini button").forEach(b => b.onclick = () => { ici = +b.parentNode.dataset.k; I[ici] = mod(I[ici] + +b.dataset.d, ABC.length); maj(); });
-  const valider = () => { clavier = null; const i = I.map(x => ABC[x]).join(""), t = Date.now(); garder("mq2-ini", i); siens[g.n] = (siens[g.n] || []).concat({ i, s: score, t }).sort((a, b) => b.s - a.s).slice(0, NB); garder("mq2-scores", siens); const e = pieces[L.indexOf(g)]._.hs; e.innerHTML = lignes(g); tableau(g, tete, t); };
+  const valider = () => { clavier = null; const i = I.map(x => ABC[x]).join(""), t = Date.now(); garder("mq2-ini", i); siens[g.n] = (siens[g.n] || []).concat({ i, s: score, v: niv, t }).sort((a, b) => b.s - a.s).slice(0, NB); garder("mq3-scores", siens); const e = pieces[L.indexOf(g)]._.hs; e.innerHTML = lignes(g); tableau(g, tete, t); };
   $("#ok").onclick = valider;
   clavier = e => { const c = e.key.toUpperCase(), d = { ArrowUp: 1, ArrowDown: -1 }[e.key]; if (c.length === 1 && ABC.includes(c)) { I[ici] = ABC.indexOf(c); ici = Math.min(2, ici + 1); } else if (d) I[ici] = mod(I[ici] + d, ABC.length); else if (e.key === "ArrowLeft" || e.key === "Backspace") ici = Math.max(0, ici - 1); else if (e.key === "ArrowRight") ici = Math.min(2, ici + 1); else if (e.key === "Enter" && !e.target.closest(".ini button")) { e.preventDefault(); return valider(); } else return; e.preventDefault(); maj(); };
   maj(); $("#ok").focus({ preventScroll: true });
 }
 function tableau(g, tete, t) {
-  const z = $("#hs"), sortir = () => { clavier = null; z.classList.remove("vu"); z.innerHTML = ""; document.documentElement.style.overflow = ""; vu = -1; encadre(); musique(); s.focus({ preventScroll: true }); };
-  z.innerHTML = "<div>" + tete + "<ol>" + table(g.n).map((x, k) => '<li class="' + (t && x.t === t ? "moi" : "") + '"><span>' + (k + 1) + "</span><span>" + x.i + "</span><span>" + fr(x.s) + "</span></li>").join("") + '</ol><div class="go"><button type="button" id="re">Rejouer</button><button type="button" class="ha" id="sortir">Retour à la salle</button></div></div>';
+  const z = $("#hs"), sortir = () => { clavier = null; fermer(); };
+  z.innerHTML = "<div>" + tete + "<ol>" + table(g.n).map((x, k) => '<li class="' + (t && x.t === t ? "moi" : "") + '"><span>' + (k + 1) + "</span><span>" + x.i + " <small>niv. " + x.v + "</small></span><span>" + fr(x.s) + "</span></li>").join("") + '</ol><div class="go"><button type="button" id="re">Rejouer</button><button type="button" class="ha" id="sortir">Retour à la salle</button></div></div>';
   $("#re").onclick = () => { sortir(); jouer(); }; $("#sortir").onclick = sortir; clavier = e => { if (e.key === "Escape") sortir(); }; $("#re").focus({ preventScroll: true });
 }
 document.addEventListener("keydown", e => { if (clavier && !e.ctrlKey && !e.metaKey && !e.altKey) clavier(e); });
 
-// Questions
-const Q = [
-  ["score", "Qui voit les scores ?", "Une borne vit de la rivalité. Mais un tableau commun demande une nouvelle action du serveur, à faire par l'orchestration.", ["Un tableau commun à tous les joueurs", "Un tableau par appareil"], ["Séparé du concours, qui ne bouge pas.", "Prêt sans serveur, mais chacun joue contre lui-même."]],
-  ["jeux", "Quels jeux dedans ?", "", ["Les 21 jeux d'adresse seuls", "Avec le Pharmadoku"], ["Tous ont un score, donc un tableau.", "Il n'a pas de score : sa borne resterait sans tableau."]],
-  ["date", "À partir de quand ?", "Des tentatives classées restent jouables jusqu'au 30 décembre, et jusqu'au 4 janvier pour la finale. Ouvrir plus tôt donnerait un entraînement illimité.", ["Le 5 janvier, tout d'un coup", "Le 31 décembre, la finale le 5"], ["Avec la remise des prix.", "Les 19 premiers jeux n'ont alors plus rien en jeu."]],
-  ["lieu", "Où la trouver ?", "", ["En haut de la page Pharmacogames", "Une fenêtre ouverte depuis l'accueil", "Une nouvelle page, avec son bouton de menu"], ["Calendrier replié dessous, et une affiche sur l'accueil y mène.", "Plus visible, mais sans adresse à partager.", "Demande de toucher au menu : à voir avec l'orchestration."]],
-  ["acces", "Qui peut y jouer ?", "", ["Tout visiteur, mais seuls les joueurs connectés entrent au tableau", "Les joueurs connectés seulement"], ["Les familles essaient, le tableau reste entre vous.", "Comme aujourd'hui pour les portes closes."]],
-];
-const rep = lire("mq2-rep", {});
-$("#f").innerHTML = Q.map(([id, t, x, o, d]) => "<fieldset><legend>" + t + "</legend>" + (x ? "<p>" + x + "</p>" : "") + '<div class="op">' + o.map((l, i) => '<label><input type="radio" name="' + id + '" id="' + id + i + '" value="' + i + '"' + ((rep[id] || 0) == i ? " checked" : "") + "><span>" + l + (i ? "" : " (recommandé)") + "<small>" + d[i] + "</small></span></label>").join("") + "</div></fieldset>").join("");
-$("#rem").value = rep.rem || "";
-const noter = () => { Q.forEach(([id]) => { rep[id] = +document.querySelector('[name="' + id + '"]:checked').value; }); rep.rem = $("#rem").value; garder("mq2-rep", rep); };
-$("#f").onchange = noter; $("#rem").oninput = noter;
-$("#copier").onclick = async () => {
-  noter(); const t = "Salle d'arcade des Pharmacogames, mes réponses\n" + Q.map(([id, q, , o]) => "- " + q + " " + o[rep[id]]).join("\n") + (rep.rem.trim() ? "\n- Remarque : " + rep.rem.trim() : "");
-  const z = $("#txt"); z.textContent = t; z.hidden = false;
-  try { await navigator.clipboard.writeText(t); $("#dit").textContent = "Copié. Collez-le dans la conversation."; } catch (e) { $("#dit").textContent = "La copie est refusée ici : sélectionnez le texte ci-dessous."; }
-};
+// Fiche technique : durées, difficulté et objectifs, lus dans les réglages mêmes.
+const mn = x => (x < 100 ? x + " s" : fr(Math.round(x / 30) / 2) + " min");
+$("#tj").innerHTML = JEUX.filter(g => ARC.N[g.n]).map(g => { const A = ARC.N[g.n], S = SIMULE[g.n]; return '<tr><th scope="row">' + g.t + "</th><td>" + Math.round(A.d(0)) + " s</td><td>" + A.dur + "</td><td>" + [0, 3, 7].map(n => (g.n === "haies" ? fr(A.c[n] / 10) + " m" : fr(A.c[n]))).join(", puis ") + "</td><td>" + S.map(x => "niv. " + x[0] + ", " + mn(x[1])).join("<br>") + "</td></tr>"; }).join("");
+$("#tp").innerHTML = PharmadokuGenerateur.ECHELLE.map((o, n) => '<tr><th scope="row">' + (n + 1) + (n === 9 ? " et plus" : "") + "</th><td>" + mn(o.s) + "</td><td>" + nouveau(o).replace(/^p/, "P") + "</td></tr>").join("");
+if (innerWidth < 700) $("#dj").open = false;
+document.querySelectorAll(".stack").forEach(T => { const h = [...T.tHead.rows[0].cells].map(x => x.textContent); [...T.tBodies[0].rows].forEach(l => [...l.cells].forEach((c, i) => (c.dataset.l = h[i]))); });
 taille(); dessiner(); encadre(); io.observe(s);
 }

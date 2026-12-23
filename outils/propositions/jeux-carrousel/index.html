@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Carrousel des Pharmacogames</title>
-<meta name="claude:search" content="Page d'essai d'une salle d'arcade en 3D : un anneau de bornes que l'on fait tourner, un vortex, de la musique, dix-neuf mini-jeux jouables et un tableau des meilleurs scores à trois initiales. Cinq questions en bas de page. Décor violet, orange et jaune, dans l'esprit d'un sélecteur de jeux rétro.">
+<meta name="claude:search" content="Page d'essai d'une salle d'arcade en 3D : un anneau de bornes que l'on fait tourner, un vortex, de la musique, vingt mini-jeux jouables par niveaux de plus en plus durs, dont un casse-tête de logique tiré au sort, et un tableau des meilleurs scores à trois initiales. Décor violet, orange et jaune, dans l'esprit d'un sélecteur de jeux rétro.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:"Bricolage Grotesque";font-weight:600;src:url(fonts/bricolage-grotesque-latin-600-normal.woff2)}
@@ -82,9 +82,20 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .ini{display:flex;justify-content:center;gap:12px}.ini>div{display:grid;justify-items:center}.ini button{width:64px;height:48px;border:0;background:none;color:var(--l);font-size:1.5rem}.ini output{width:64px;height:76px;display:grid;place-items:center;font-size:3.2rem;line-height:1;background:#12032F;border:3px solid var(--l);border-radius:12px;color:var(--j)}.ini .ac output{border-color:var(--j);box-shadow:0 0 16px #EC7739}
 #hs ol{list-style:none;margin:14px 0;padding:0;font-size:1.45rem}#hs li{display:grid;grid-template-columns:1.6em 1fr auto;gap:10px;margin:0;padding:7px 14px;text-align:left;font-variant-numeric:tabular-nums}#hs li:nth-child(odd){background:rgba(255,255,255,.07)}#hs li.moi{background:var(--j);color:var(--n);animation:cl .5s steps(1) 6}@keyframes cl{50%{background:var(--o)}}
 #hs .go{margin-top:14px}#hs :focus-visible{outline-color:var(--c)}
-/* La note sur 10 du tableau final commun est masquée : ici, seul le score compte */
-#zone .pj-fin-note,#zone .pj-fin-bilan{display:none}
+/* Le tableau final commun (note sur 10) laisse la place à l'écran d'arcade */
+#zone .pj-fin{opacity:0!important;animation:none!important}
 @media(prefers-reduced-motion:reduce){#hs li.moi{animation:none}.hs{transition:none}}
+
+#hs .suite{font:600 1.05rem/1.5 "Bricolage Grotesque",sans-serif;margin:0 auto 6px}#hs li small{font-size:.62em;opacity:.75}
+#pd{position:fixed;inset:0;z-index:9200;display:none;overflow:auto;background:#FFFBF2;-webkit-overflow-scrolling:touch}#pd.vu{display:block}
+.pdb{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;background:var(--n);color:var(--c)}.pdb button{min-height:44px;padding:4px 18px;border:0;border-radius:99px;background:var(--j);color:var(--n);font-weight:800}.pdb time{font:400 1.7rem/1 var(--ti);color:var(--j);min-width:3.6em;text-align:right;font-variant-numeric:tabular-nums}.pdb .presse{color:#FF9A8A}.pdb .perdu{animation:pe .5s 2}@keyframes pe{50%{color:#fff;transform:scale(1.25)}}
+#pdr{max-width:1000px;margin:0 auto;padding:10px 14px 0;font-size:.95rem;line-height:1.35}#pdr p{margin:0 0 6px}#pdr ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}#pdr li{display:flex;gap:8px;align-items:center;margin:0;padding:6px 10px;border-radius:10px;background:#F3E7A8}#pdr svg{flex:none;width:26px;height:26px}
+#pdz{max-width:1000px;margin:0 auto;padding:0 6px 30px}#pdz .ct-outils{flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:thin}#pdz .ct-perso{flex:none}#pdz .ct-onglets small{display:none}@media(min-width:760px){#pdz .ct-outils{flex-wrap:wrap}}summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+#pdz .ct-tete,#pdz .ct-recit,#pdz .ct-vu{display:none}#pdz .ct-carte{border:0;box-shadow:none;padding:8px}
+.de{margin-top:20px}select{min-height:44px;padding:4px 12px;border:3px solid var(--n);border-radius:12px;background:var(--c);color:var(--n);font:inherit}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.95rem;line-height:1.35;margin:12px 0 26px}th,td{padding:9px 10px;text-align:left;vertical-align:top;border-bottom:2px solid #E5DDF5}thead th{border-color:var(--n)}tbody th{font-weight:800}
+@media(max-width:700px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:2px solid #E5DDF5}.stack th,.stack td{border:0;padding:2px 0}.stack td{display:grid;grid-template-columns:7.6em 1fr;gap:8px}.stack td::before{content:attr(data-l);opacity:.7}.stack tbody th{font:400 1.15rem/1.2 var(--ti)}}
+@media(prefers-reduced-motion:reduce){.pdb .perdu{animation:none}}
 
 /* Projet */
 .avis{background:var(--c)}
@@ -108,7 +119,7 @@ html.eg-plein,html.eg-plein body{overflow:hidden}
 html.eg-plein *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 html.eg-plein #jeu{display:block}
 .eg-jbar{position:fixed;inset:0 0 auto;z-index:9001;display:flex;justify-content:center;padding:8px;background:var(--n)}
-.eg-jbar button{min-height:44px;padding:4px 20px;border:0;border-radius:99px;background:var(--j);color:var(--n);font-weight:800}
+.eg-jbar{align-items:center;gap:14px;color:#FFFBF2;font-size:.95rem;line-height:1.2}.eg-jbar b{display:block;color:#ECD567}.eg-jbar button{min-height:44px;padding:4px 20px;border:0;border-radius:99px;background:var(--j);color:var(--n);font-weight:800}
 .eg-ill{position:fixed;left:0;right:0;z-index:9000;width:100%;margin:6px auto 0;box-shadow:0 0 0 100vmax #FFFBF2}
 .pj-cv{display:block;border-radius:12px;touch-action:none}
 @media(min-width:760px){.enc{padding-bottom:22px}.enc .nom{min-height:1.1em}.enc .ph{min-height:1.5em}}
@@ -117,7 +128,7 @@ html.eg-plein #jeu{display:block}
 <body>
 <header class="b haut">
 <h1>La salle d'arcade de l'après-fêtes</h1>
-<p>Lancez l'anneau très fort pour relancer le vortex. Touchez la borne de face pour jouer pour de vrai, et entrez vos initiales au tableau.</p>
+<p>Lancez l'anneau très fort pour relancer le vortex. Touchez la borne de face : les niveaux durcissent tant que vous tenez, et vos initiales entrent au tableau.</p>
 </header>
 <main>
 <section class="salle" aria-label="Maquette">
@@ -128,29 +139,41 @@ html.eg-plein #jeu{display:block}
 <div class="go"><button type="button" id="jouer">Jouer</button><button type="button" class="ha" id="hasard">Au hasard</button></div></div>
 </section>
 
-<section class="b avis"><h2>Ce qui a changé</h2>
+<section class="b qs"><h2>Une partie d'arcade</h2>
 <div class="tr">
-<div><h3>Le vortex</h3><p>Celui de la centrifugeuse : vue plongeante, spirale, cinq tours à l'ouverture. Il revient avec « Au hasard », nom caché jusqu'au bout, et sur un lancer très fort. Un toucher l'écourte.</p></div>
-<div><h3>La musique</h3><p>Le même extrait, en boucle, au même volume. Elle part à votre premier geste, se tait pendant une partie et reprend ensuite. Le haut-parleur la coupe.</p></div>
-<div><h3>Le scoring</h3><p>Chaque borne a son tableau de cinq scores, avec trois initiales. Seul le score du jeu compte : la note sur 10 n'y entre pas. L'écran de la borne alterne entre le jeu et son tableau.</p></div>
-</div></section>
-<section class="b qs"><h2>Cinq questions restantes</h2>
-<p>Ma recommandation est déjà cochée. Changez ce qui ne vous va pas, puis copiez vos réponses dans la conversation.</p>
-<form id="f"></form>
-<label for="rem"><h3>Une remarque ?</h3></label><textarea id="rem"></textarea>
-<button class="act" type="button" id="copier">Copier mes réponses</button><p id="dit" role="status"></p><div id="txt" hidden></div>
+<div><h3>Des niveaux courts</h3><p>Chaque niveau a un objectif. Atteint, on passe au suivant, plus dur. Manqué, la partie s'arrête. Un débutant joue une à deux minutes, un bon joueur plutôt trois à sept, et jusqu'à douze au biathlon.</p></div>
+<div><h3>Un score qui grimpe</h3><p>Objectif tout juste atteint : 1 000 points. Faire mieux rapporte jusqu'à 3 000. Le tout est multiplié par le niveau : x 1, x 1,5, x 2… La même échelle pour les vingt-deux bornes.</p></div>
+<div><h3>Un Pharmadoku sans fin</h3><p>Chaque affaire est tirée au sort, avec une seule solution. La taille va de 6 à 9, et de nouvelles règles arrivent niveau après niveau. Un dossier faux coûte 30 secondes.</p></div>
+</div>
+<p class="de"><label for="dep">Pour essayer la suite sans tout rejouer, commencer au niveau</label> <select id="dep"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></p>
 </section>
+<section class="b avis"><h2>Durée et difficulté, jeu par jeu</h2>
+<details id="dj" open><summary>Les 19 jeux déjà parus</summary>
+<p>Dernière colonne : niveau atteint et durée pour trois joueurs simulés, maladroit, moyen et adroit. Ce sont des joueurs inventés, pas des mesures sur l'équipe.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Jeu</th><th>Un niveau</th><th>Ce qui durcit</th><th>Objectif aux niveaux 1, 4 et 8</th><th>Parties simulées</th></tr></thead><tbody id="tj"></tbody></table></div></details>
+<h2>Le Pharmadoku, niveau par niveau</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Niveau</th><th>Temps</th><th>L'affaire</th></tr></thead><tbody id="tp"></tbody></table></div>
+</section>
+<section class="b qs"><h2>Ce qui est décidé</h2>
+<ul><li>Un tableau commun à tous les joueurs, par borne. Ici, il est encore propre à votre appareil : le vrai demande une action nouvelle du serveur.</li>
+<li>Les 21 jeux d'adresse, plus le Pharmadoku avec son générateur.</li>
+<li>Ouverture le 5 janvier, tout d'un coup, en haut de la page Pharmacogames.</li>
+<li>Tout visiteur peut jouer ; seuls les joueurs connectés entrent au tableau.</li></ul></section>
 <section class="b avis"><h2>À savoir</h2>
-<ul><li>Les scores déjà au tableau (ZAC, PUI, BPP, DCI, LOT) sont fictifs. Les vôtres restent sur cet appareil.</li>
-<li>Pendant la partie, certains jeux affichent encore une note sur 10 dans leur bandeau. L'enlever demande de modifier les jeux eux-mêmes.</li>
-<li>Au tennis et au volley, le score vient surtout du pourcentage d'échanges gagnés : 6 407 veut dire 64 %, soit 7 points gagnés sur 11.</li>
-<li>Les deux jeux de la finale du 25 restent sous scellé, sans leur nom.</li>
-<li>Rien n'a été essayé sur un vrai iPhone ni un vrai iPad, ni la fluidité du vortex ni le son. En mode silencieux, la musique peut être muette.</li></ul></section>
+<ul><li>Les temps du Pharmadoku sont mon estimation : aucune partie réelle ne les a encore vérifiés. Dites-moi s'ils sont trop courts ou trop longs.</li>
+<li>Pendant la partie, certains jeux affichent encore leur note sur 10. L'enlever demande de modifier les jeux eux-mêmes.</li>
+<li>Les scores ZAC, PUI, BPP, DCI et LOT sont fictifs. Les deux jeux de la finale du 25 restent sous scellé.</li>
+<li>Rien n'a été essayé sur un vrai iPhone ni un vrai iPad.</li></ul></section>
 </main>
 <div id="hs" role="dialog" aria-modal="true" aria-label="Meilleurs scores"></div>
-<div id="jeu"><div class="eg-jbar"><button type="button" id="quit">Quitter la partie</button></div><div class="eg-ill jeu" id="zone"></div></div>
+<div id="pd"></div>
+<div id="jeu"><div class="eg-jbar"><button type="button" id="quit">Quitter</button><span id="info"></span></div><div class="eg-ill jeu" id="zone"></div></div>
 <script src="donnees.js"></script>
 <script src="jeux.js"></script>
+<script src="casse-tete.js"></script>
+<script src="generateur.js"></script>
+<script src="niveaux.js"></script>
+<script src="simule.js"></script>
 <script src="maquette.js"></script>
 </body>
 </html>
