@@ -72,7 +72,7 @@ const res = [], ok = (c, t) => { res.push(Boolean(c)); console.log((c ? 'OK   ' 
   ok(refus.s >= 400 && refus.pareil, 'vote refusé par le serveur (' + refus.s + ') : rien de noté');
   await p.waitForTimeout(3200);
   const J = journaux.filter(x => x.prenom === 'Capsule').flatMap(x => x.journal), dernier = J[J.length - 1] || {};
-  ok(J.length && ['affiche', 'fenetre', 'tourne', 'detail', 'v-fen', 'v-cen', 'v-bul', 'v-fic', 'retrait'].every(g => (dernier.vc || []).includes(g)), 'journal envoyé au serveur avec les neuf gestes (' + (dernier.vc || []).join() + ')');
+  ok(J.length && ['affiche', 'fenetre', 'tourne', 'detail', 'v-fen', 'v-cen', 'v-bul', 'v-fic', 'retrait', 'vu'].every(g => (dernier.vc || []).includes(g)), 'journal envoyé au serveur avec les dix gestes (' + (dernier.vc || []).join() + ')');
   await p.close();
   const a = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await a.addInitScript(() => localStorage.setItem('pharmacotechnie-enigme-2026', JSON.stringify({ code: 'equipe' })));

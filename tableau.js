@@ -497,12 +497,12 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
   /* ---------- Vote de la Hype : usage de la centrifugeuse et voie des votes (demande du pharmacien, 22 décembre) ---------- */
   // Par joueur et par jour (cinquième case du journal), relevé par stats.js : affiche de l'accueil vue, fenêtre ouverte,
   // flacons manipulés, bulletin détaillé déplié ; et la voie de chaque vote enregistré.
-  const VC_USAGE = [["affiche", "Affiche de l'accueil vue", "#C9A24B"], ["fenetre", "Fenêtre ouverte depuis l'accueil", "#5B3CC4"], ["tourne", "Centrifugeuse manipulée", "#0E9F87"], ["detail", "Bulletin détaillé déplié", "#2F7FD0"]];
+  const VC_USAGE = [["affiche", "Affiche de l'accueil vue", "#C9A24B"], ["fenetre", "Fenêtre ouverte depuis l'accueil", "#5B3CC4"], ["vu", "Centrifugeuse vue à l'écran", "#8A6FD8"], ["tourne", "Centrifugeuse manipulée", "#0E9F87"], ["detail", "Bulletin détaillé déplié", "#2F7FD0"]];
   const VC_VOIES = [["v-fen", "Centrifugeuse, fenêtre de l'accueil", "#5B3CC4"], ["v-cen", "Centrifugeuse, page Palmarès", "#0E9F87"], ["v-bul", "Bulletin détaillé", "#2F7FD0"], ["v-fic", "Fiche du catalogue", "#E8702A"]];
   function centrifugeuse(F, P, PJ, i) {
     const J = Object.fromEntries(PJ.map(x => [x.d, { d: x.d, usage: 0, votes: 0 }])), G = {};
     let jj = 0, jv = 0;
-    const usagers = new Set(), votants = new Set(), parC = new Set();
+    const usagers = new Set(), votants = new Set(), parC = new Set(), vus = new Set();
     F.forEach(f => {
       for (const [d, x] of Object.entries(f.cx || {})) {
         const vc = (x && x[4]) || [];
@@ -511,6 +511,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
         vc.forEach(g => { G[g] = (G[g] || 0) + 1; });
         const us = vc.includes("fenetre") || vc.includes("tourne"), vo = VC_VOIES.some(v => vc.includes(v[0]));
         if (us) usagers.add(f.k);
+        if (us || vc.includes("vu") || VC_VOIES.slice(0, 2).some(v => vc.includes(v[0]))) vus.add(f.k);
         if (vo) { jv++; votants.add(f.k); }
         if (vc.includes("v-fen") || vc.includes("v-cen")) parC.add(f.k);
         if (J[d]) { if (us) J[d].usage++; if (vo) J[d].votes++; }
@@ -522,7 +523,8 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     const SER = [{ l: "Centrifugeuse utilisée", c: "#0E9F87", val: x => x.usage, aire: true }, { l: "Votes enregistrés", c: "#E8702A", val: x => x.votes, fin: true }];
     const L = Object.values(J);
     return sec("🧪", "Vote : centrifugeuse", note,
-      '<div class="tdb-reps">' + repere("Utilisateurs", usagers.size, pl(usagers.size, "joueur a ouvert ou manipulé", "joueurs ont ouvert ou manipulé") + " la centrifugeuse")
+      '<div class="tdb-reps">' + repere("Ont vu", vus.size, pl(vus.size, "joueur a eu", "joueurs ont eu") + " la centrifugeuse à l'écran")
+      + repere("Ont cliqué", usagers.size, pl(usagers.size, "joueur a ouvert ou manipulé", "joueurs ont ouvert ou manipulé") + " la centrifugeuse")
       + repere("Votants relevés", votants.size, pl(jv, "joueur-jour avec un vote", "joueurs-jours avec un vote"))
       + repere("Votes par la centrifugeuse", pc(vcen, tv) + " %", vcen + " sur " + pl(tv, "vote relevé", "votes relevés") + " (" + pl(parC.size, "joueur", "joueurs") + ")")
       + repere("Affiche suivie", pc(g("fenetre"), g("affiche")) + " %", g("fenetre") + " " + (g("fenetre") > 1 ? "fenêtres ouvertes" : "fenêtre ouverte") + " pour " + pl(g("affiche"), "affiche vue", "affiches vues"))
