@@ -29,20 +29,30 @@ const lignes = g => "<b>Meilleurs scores</b>" + Array.from({ length: NB }, (_, k
 const ecran = g => '<img alt="" draggable="false" loading="lazy" src="arcade/ecrans/' + g.n + '.webp"><div class="hs">' + lignes(g) + "</div>";
 const piece = g => '<div class="co cg"><i>' + sym(g) + '</i></div><div class="co cd"><i>' + sym(g) + '</i></div><div class="do"></div><div class="to"></div><div class="ec"><div>' + ecran(g) + '</div></div><div class="fr"><b>' + g.t + '</b></div><div class="pu"><i class="ma"></i><i class="p1"></i><i class="p2"></i><i class="p3"></i></div><div class="ba"><div class="mo">' + sym(g) + '</div><div class="fe"></div></div><div class="om"></div>';
 
-$("#ja-scene").innerHTML = '<div class="sc sA" tabindex="0" role="group" aria-roledescription="carrousel" aria-label="Jeux : flèches pour tourner, Entrée pour jouer"><div class="sol"></div><div class="neon">La salle d\'arcade</div><div class="m"><i class="sp">' + SPIRALE + '</i><i class="cm">' + COMETE + "</i></div></div>";
+$("#ja-scene").innerHTML = '<div class="sc sA" tabindex="0" role="group" aria-roledescription="carrousel" aria-label="Jeux : flèches pour tourner, Entrée pour jouer"><div class="fd"><i class="mu"></i><i class="pf"></i><i class="cl"></i></div><div class="sol"><i class="re"></i></div><div class="neon">La salle d\'arcade</div><div class="m"><i class="sp">' + SPIRALE + '</i><i class="cm">' + COMETE + '</i></div><div class="lu"><i></i></div></div>';
 const s = $(".sc"), m = $(".m"), sp = $(".sp"), cm = $(".cm");
 m.style.transformStyle = "flat";
 const pieces = L.map((g, i) => { const e = document.createElement("div"); e.className = "it bo"; e.style.setProperty("--k", TEINTES[i % 5]); e.innerHTML = piece(g); e.dataset.i = i; m.append(e); const c = e.children; e._ = { cg: c[0], cd: c[1], do: c[2], to: c[3], av: [c[4], c[5], c[6], c[7]], om: c[8], hs: e.querySelector(".hs"), vus: {} }; return e; });
 
+// Décor en profondeur (arcade/decor, dessiné par outils/propositions/jeux-carrousel/decor.js) : mur flou au loin et son reflet, colonnes à
+// mi-distance, lueurs tout près. Chaque plan défile à sa vitesse [élément, tours d'image par tour d'anneau, hauteur, largeur/hauteur de l'image].
+const FOND = [[$(".mu"), 2, .72, 1024 / 416], [$(".re"), 2, .72, 1024 / 416], [$(".cl"), 3, .8, 2.4], [$(".lu i"), 7, 1, 2.4]], fd = $(".fd"), sol = $(".sol");
+let fond = 0, vuFond = null;
+function derouler(e0, a0) {
+  const x = pos - a0 / PAS; if (vuFond !== null) fond += borne(mod(x - vuFond + N / 2, N) - N / 2, -.1, .1); vuFond = x; // plafonné : le décor ne clignote pas dans le vortex
+  FOND.forEach(f => { f[0].style.transform = "translate3d(" + (-mod(fond * f[1] / N, 1) * f[4]).toFixed(1) + "px,0,0)" + (f[0].className === "re" ? " scaleY(-1)" : ""); });
+  fd.style.transform = "translate3d(0," + (-e0 * 14).toFixed(2) + "%,0)"; sol.style.transform = "scaleY(" + (1 + e0 * .42).toFixed(3) + ")";
+}
 let w = 1, r = 1, P = 1, Y = 0, recul = 0, pos = lire("pm-arcade-pos", 4), but = pos, raf = 0, vu = -1, dernier = 0, prise = null, tb = null;
 function taille() {
   const l = s.clientWidth, h = s.clientHeight; if (!l) return; w = Math.min(l * .47, (h - 92) / 2.02, 210); r = w * (l < 600 ? 1.2 : 1.36) / 2 / Math.tan(Math.PI / N); P = w * 7;
+  FOND.forEach(f => { f[4] = Math.round(h * f[2] * f[3]); f[0].style.width = l + f[4] + "px"; f[0].style.backgroundSize = f[4] + "px 100%"; });
   m.style.fontSize = w / 10 + "px"; const o = h * .42; m.style.top = o + "px"; Y = h - w * 1.9 - 26 - o;
   recul = Math.max(w * 2, 2 * r * P / (l * 1.02) - P - r, (1.23 * r + 1.5 * w) * P / (h * .76) - P - r); // en plein vortex, on recule jusqu'à voir tout l'anneau
 }
 const montre = (e, k, el, oui) => { if (e._.vus[k] !== oui) { e._.vus[k] = oui; el.style.display = oui ? "" : "none"; } };
 function dessiner() {
-  const e0 = tb ? tb.e : 0, a0 = tb ? tb.a : 0, H = w * 1.9, incl = e0 * 38;
+  const e0 = tb ? tb.e : 0, a0 = tb ? tb.a : 0, H = w * 1.9, incl = e0 * 38; derouler(e0, a0);
   const base = "perspective(" + P.toFixed(0) + "px) translate3d(0," + (Y + H / 2 - e0 * w * .55).toFixed(1) + "px," + (-r - e0 * recul).toFixed(1) + "px) rotateX(" + (-incl).toFixed(2) + "deg)";
   pieces.forEach((e, i) => {
     let d = mod(i - pos + N / 2, N) - N / 2, a = d * PAS + a0; a = mod(a + 180, 360) - 180;
