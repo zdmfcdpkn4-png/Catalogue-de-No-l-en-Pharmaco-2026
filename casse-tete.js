@@ -783,7 +783,7 @@
 .ct-perso[aria-pressed="true"]{background:var(--ct-l);color:var(--pressed-on,#ECD567);box-shadow:0 0 0 3px #ECD567}
 .ct-perso.ct-pose{border-style:dashed;background:#F4F2F8}
 .ct-perso.ct-pose .ct-nm::after{content:" \\2713"}
-.ct-perso .ct-nm{max-width:10em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct-perso .ct-nm{max-width:10em;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ct-perso.ct-x{padding:3px 12px}
 .ct-perso.ct-x b{display:grid;place-items:center;width:26px;height:26px;font:800 1.2rem/1 var(--mono,monospace)}
 .ct-zone{position:relative;width:100%;max-width:min(100%,calc(var(--n) * 64px));margin:0 auto;aspect-ratio:1}
