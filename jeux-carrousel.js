@@ -7,7 +7,8 @@
    Contrat du serveur (/api/arcade, à part du concours, tenu par l'orchestration ; tant qu'il manque, les scores restent sur l'appareil) :
    GET  -> 200 { t: { bowling: [["ABC", 12000, 5], …], … } } : cinq lignes par jeu au plus, triées ; initiales, score, niveau ; ni nom ni pseudo.
    POST { code, prenom, jeu, score, niveau, initiales } -> 200 { t }, 401 code, 403 avenir (avant le 6 janvier) ou joueur (sans fiche),
-   400 jeu, score ou initiales. Score : multiple de 10, 3 000 x (1 + n/2) au plus par niveau joué (n = 0 au premier). */
+   400 jeu, score ou initiales. Score : multiple de 10, 3 000 x (1 + n/2) au plus par niveau joué (n = 0 au premier).
+   POST { action: "partie", code, prenom, jeu, score, niveau, duree, stats: { clé: entier } } -> 200 {} : statistiques du joueur, à chaque partie finie. */
 (() => {
   if (/[?&]arcade=non\b/.test(location.search)) return;
   const ANNONCE = Date.UTC(2026, 11, 31, 23), OUVRE = Date.UTC(2027, 0, 5, 23), API = "/api/arcade", CLE = "pm-arcade-scores", NB = 5;
@@ -32,6 +33,16 @@
       if (r.ok && j.t) { T = j.t; return true; }
       return r.status === 401 || j.error === "joueur" ? "joueur" : j.error === "initiales" ? "initiales" : "serveur";
     },
+  };
+
+  // Statistiques (demande du pharmacien, 23 décembre) : chaque partie finie est comptée sur l'appareil, et au serveur pour un joueur connecté.
+  // Par jeu : p parties, t secondes, b meilleur score, n meilleur niveau, s somme des scores, d vingt derniers scores, k { clé: [somme, meilleur] }.
+  const CLE_ST = "pm-arcade-stats", mesStats = () => { try { return JSON.parse(localStorage.getItem(CLE_ST)) || {}; } catch (e) { return {}; } };
+  scores.stats = mesStats;
+  scores.partie = (jeu, o) => {
+    const S = mesStats(), x = S[jeu] || (S[jeu] = { p: 0, t: 0, b: 0, n: 0, s: 0, d: [], k: {} }); x.p++; x.t += o.duree; x.b = Math.max(x.b, o.score); x.n = Math.max(x.n, o.niveau); x.s += o.score; x.d = x.d.concat(o.score).slice(-20);
+    for (const c in o.stats) { const v = x.k[c] || (x.k[c] = [0, 0]); v[0] += o.stats[c]; v[1] = Math.max(v[1], o.stats[c]); } try { localStorage.setItem(CLE_ST, JSON.stringify(S)); } catch (e) {}
+    const m = joueur(), code = acces() && acces().code(); if (commun && m && code) fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.assign({ action: "partie", code, prenom: m.pseudo, jeu }, o)) }).catch(() => {});
   };
 
   /* ---------- Ouverture ---------- */

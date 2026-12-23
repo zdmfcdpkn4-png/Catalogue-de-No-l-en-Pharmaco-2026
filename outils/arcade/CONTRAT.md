@@ -1,0 +1,72 @@
+# Jeux de la salle d'arcade : contrat commun
+Demande du pharmacien, 23 décembre : plus de diversité dans chaque jeu, des variantes, de vrais niveaux de difficulté croissante, des parties qui s'allongent quand on réussit, plus de profondeur et de réalisme. **C'est le score qui compte, plus la note.** Des statistiques sont gardées pour chaque joueur. La salle ouvre le 6 janvier 2027, tous les jeux du concours clos.
+
+## Règles à ne pas enfreindre
+- **Ne touchez pas à `jeux.js`** : le concours l'utilise jusqu'au 4 janvier au soir. Aucun réglage `REGL_…` modifié, même provisoirement.
+- Tout votre travail tient dans `arcade/jeux/<nom>.js` et, au besoin, `arcade/jeux/<nom>/` (images en webp, 150 Ko au plus). Recopiez-y ce que vous gardez de votre bloc de `jeux.js`, puis faites-le évoluer librement. Votre étalon et votre banc : `outils/arcade/<nom>-*.js`.
+- Partez de `claude/jeux-carrousel` (fusionnez-la dans votre branche habituelle, sans réécrire l'historique). Poussez sur votre branche seulement. Pas de pull request, pas de publication.
+- Création originale : ni nom, ni personnage, ni niveau, ni apparence d'un jeu existant. Humour de pharmacotechnie, jamais moqueur. Français, sans tiret cadratin.
+- Téléphone d'abord (390 px, au doigt), puis iPad et ordinateur (clavier et souris). Mouvement réduit respecté : ni secousse, ni éclair. Jamais plus de trois éclats par seconde.
+- Aucun appel serveur, aucun son d'office, aucun enregistrement sur l'appareil : la salle s'en charge.
+- Pas de note sur 10, nulle part, dessin compris.
+
+## Ce que le fichier doit inscrire
+```js
+(() => {
+  const { W, monter, boucle, texte, trait, vib } = PharmacoSocle;   // arcade/socle.js : canevas de 360 de large, plein écran géré
+  PharmacoArcadeNiveaux.<nom> = {
+    // deux à six statistiques du joueur ; additionnées sur la partie, ou le maximum si max: 1
+    stats: [{ cle: "strikes", nom: "Strikes" }, { cle: "serie", nom: "Plus longue série", max: 1 }],
+    // n part de 0 et n'a pas de fin : au-delà de vos niveaux dessinés, la difficulté continue de monter doucement
+    niveau: n => ({ titre: "La réserve", objectif: "Renverser 40 flacons", nouveau: "Des flacons lestés" }),
+    jouer(el, { niveau, fiche, memoire, onFin }) {
+      // fiche : true au premier niveau d'une partie seulement (montrez alors vos règles, chrono en pause)
+      // memoire : objet vide au départ, gardé d'un niveau à l'autre (vies, bonus, équipement)
+      // à la fin, une seule fois :
+      onFin({ reussi: true, score: 1840, detail: "46 flacons, 3 strikes", stats: { strikes: 3, serie: 2 } });
+      return () => { /* arrêt immédiat : boucle, minuteries, écouteurs ; onFin n'est alors pas appelé */ };
+    },
+  };
+})();
+```
+`titre` : 34 signes au plus. `objectif` : 60 au plus. `nouveau` : seulement quand le niveau apporte quelque chose, 60 signes au plus ; c'est l'annonce affichée avant le niveau.
+La salle affiche le titre et l'objectif au-dessus du jeu, puis entre deux niveaux le score, le détail et l'annonce du suivant : ne les redessinez pas.
+
+## Score et niveaux
+- Score d'un niveau : multiple de 10, **1 000 x (1 + niveau / 2) quand l'objectif est tout juste atteint**, trois fois plus pour une performance exceptionnelle. La salle coupe au-dessus de 3 000 x (1 + niveau / 2). Même échelle pour les vingt-deux bornes.
+- `reussi` : à vous d'en juger (score, tableau nettoyé, course gagnée, qualification). Niveau manqué : le score partiel compte, la partie s'arrête. Vous pouvez aussi gérer des vies dans `memoire`.
+- Le temps peut s'allonger dans un niveau (bonus de temps mérités), avec un plafond. Visez 40 à 90 s par niveau, une première manche réussie par presque tout le monde, une partie de 2 à 4 min pour un joueur moyen, 8 à 10 min pour un très bon.
+- Au moins huit niveaux dessinés, et du **nouveau** tous les deux ou trois niveaux : autre lieu, autre règle, autre adversaire, autre épreuve. Pas seulement plus vite.
+- Étalonnez avec des joueurs simulés (maladroit, moyen, adroit), et dites que ce sont des simulations.
+
+## Vérifier et livrer
+- `node outils/essai-arcade-jeu.js <nom> <dossier> tel` puis `ordi` : zéro KO. Regardez les captures.
+- Jouer à la main : servir la racine du dépôt, puis `outils/arcade/demo.html?jeu=<nom>&niveau=4`.
+- Livraison par `send_message` à la session « Pharmacogames : carrousel de l'après-fêtes » (`session_019FvqNopkZZPYAVU6yBwWwp`) : branche, commit, liste des niveaux en une ligne chacun, statistiques, résultats des bancs, ce qui n'est pas vérifié. Elle intègre dans la salle, l'orchestration publie. **Livraison souhaitée le 2 janvier au plus tard** ; une version à huit niveaux solides vaut mieux qu'une version à quinze fragiles.
+
+## Pistes par jeu (à améliorer, pas à suivre à la lettre)
+| Jeu | Pistes |
+|---|---|
+| bowling | Pistes différentes (paillasse, couloir en pente, chambre froide qui glisse) ; dispositions de flacons à renverser en un ou deux lancers ; flacons lestés ; obstacles ; bouteille d'or qui double la série. |
+| flipper | Tables successives (préparatoire, réserve, stérilisateur) ; missions à enchaîner ; multibille ; cibles qui se relèvent ; patron de table à vaincre ; bille de secours gagnée. |
+| tennis | Tournoi : adversaires au style propre (fond de court, volleyeur, lifteur), surfaces qui changent le rebond ; amorti, lob, service à placer ; jeu décisif en finale. |
+| labyrinthe | **Toutes les étiquettes ramassées : nouveau labyrinthe.** Plans de plus en plus grands ou à étages, sas à badge, tunnels, zones à pression, germes au comportement distinct, bonus de décontamination, lumière coupée. |
+| natation | **Plusieurs épreuves** : crawl, brasse, dos, papillon (rythme et souffle propres à chacune), puis quatre nages, relais, eau libre ; séries, demi-finale, finale avec qualification au temps ou à la place. |
+| basket | Lieux et angles, planche, rebond, pilulier mobile, série chaude, concours à distance, défenseur, tir au buzzer. |
+| penalty | Gardiens au caractère propre, mur, coup franc, vent, cible imposée, séance de tirs au but à élimination. |
+| volley | Adversaires, réception, passe, smash en trois temps, contre, filet plus haut, double. |
+| haies | Lieux successifs (couloir, quai, chambre froide), obstacles nouveaux, glissade, bonus, chariot poursuivant, changement de main de la caisse. |
+| etageres | Rayonnages différents, tapis roulants, monte-charge, échelles qui cassent, colis fragiles, livraison multiple, patron. |
+| pastilles | Salles différentes, murs spéciaux, bonus de portée, germes nouveaux, réaction en chaîne, gros germe final. |
+| twirling | Chorégraphies, nouvelles figures, deux seringues, changement de tempo, scène et public, finale. |
+| tour | Formes et poids différents, vent, boîtes fragiles, balance, hauteur à atteindre, étages à thème, équilibre réaliste. |
+| seringue | Flacons multiples, ordre imposé, dosages, rideaux, rebond, cibles qui s'éloignent, contre-la-montre. |
+| minigolf | Parcours nouveaux à chaque niveau : pentes, ponts, téléporteurs, aimants, eau, moulins ; par à tenir. |
+| halterophilie | Concours complet : choix de la charge, trois essais, catégories, adversaires, arraché et épaulé-jeté, dernier essai pour le titre. |
+| handball | Postes différents, défenses 6-0 et 5-1, contre-attaque, jet de sept mètres, passe au pivot, supériorité numérique. |
+| velo | Étapes : plaine, col, contre-la-montre, sprint, pavés ; aspiration, attaque, ravitaillement, classement général. |
+| biathlon | Sprint, poursuite, individuel, départ groupé, relais ; neige, brouillard, vent qui tourne ; adversaires visibles. |
+| tir | Vagues, particules nouvelles (qui se divisent, blindées, furtives), bonus d'armement, patron de fin de série. |
+| badminton | Tournoi, adversaires, effets, double, volant de rechange, point d'or. |
+
+`tir` et `badminton` sont les deux jeux de la finale : le pharmacien joue au concours, ne lui montrez rien d'eux avant le 25 décembre.

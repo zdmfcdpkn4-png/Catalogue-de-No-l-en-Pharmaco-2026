@@ -156,24 +156,38 @@ const UNITE = { tennis: " points gagnés", volley: " points gagnés", labyrinthe
 const nettoyer = () => { if (rendreReglages) rendreReglages(); rendreReglages = null; document.documentElement.classList.remove("eg-plein"); $("#ja-zone").innerHTML = ""; $("#ja-zone").removeAttribute("style"); $("#ja-zone").classList.remove("jeu"); $("#ja-pd").classList.remove("vu"); stop = null; };
 const fermer = () => { nettoyer(); clearTimeout(attente); partie = null; $("#ja-hs").classList.remove("vu"); $("#ja-hs").innerHTML = ""; document.documentElement.style.overflow = ""; dispatchEvent(new Event("resize")); taille(); dessiner(); vu = -1; encadre(); musique(); if (!absent()) s.focus({ preventScroll: true }); };
 const script = (nom, src) => (window[nom] ? Promise.resolve() : new Promise((ok, ko) => { const e = document.createElement("script"); e.src = src; e.onload = () => (window[nom] ? ok() : ko()); e.onerror = ko; document.head.append(e); }));
-const charger = g => (g.n === "pharmadoku" ? script("PharmacoCasseTete", "casse-tete.js").then(() => script("PharmadokuThemes", "arcade/themes.js")).then(() => script("PharmadokuGenerateur", "arcade/generateur.js")) : script("PharmacoJeux", "jeux.js"));
+const charger = g => (g.n === "pharmadoku" ? script("PharmacoCasseTete", "casse-tete.js").then(() => script("PharmadokuThemes", "arcade/themes.js")).then(() => script("PharmadokuGenerateur", "arcade/generateur.js")) : script("PharmacoJeux", "jeux.js").then(() => g.a && script("PharmacoSocle", "arcade/socle.js").then(() => PharmacoArcadeNiveaux[g.n] || new Promise((ok, ko) => { const e = document.createElement("script"); e.src = "arcade/jeux/" + g.n + ".js"; e.onload = () => (PharmacoArcadeNiveaux[g.n] ? ok() : ko()); e.onerror = ko; document.head.append(e); }))));
 let vient = false;
 async function jouer() {
   if (tb && tb.secret) return hater(); const g = L[mod(Math.round(but), N)]; if (partie || vient) return; if (tb) { tb = null; poser(); dessiner(); }
   const b = $("#ja-jouer"); vient = true; b.disabled = true; b.textContent = "Mise sous tension…"; let ok = true;
   try { await charger(g); } catch (e) { ok = false; }
   vient = false; b.disabled = false; b.textContent = "Jouer"; if (!ok) { $("#ja-sco").textContent = "Le jeu n'a pas pu se charger : réessayez."; return; } if (absent()) return;
-  partie = { g, n: 0, total: 0 }; g.n === "pharmadoku" ? enquete() : niveau();
+  partie = { g, n: 0, total: 0, memoire: {}, stats: {}, t: 0 }; g.n === "pharmadoku" ? enquete() : niveau();
 }
 const quitter = () => { if (!partie && !$("#ja-hs").innerHTML) return; if (stop) stop(); if (finPd) finPd(); fermer(); };
 let finPd = null; // arrêt propre d'un Pharmadoku en cours
+// Jeu refait pour la salle (champ « a » de donnees.js, arcade/jeux/<nom>.js, contrat outils/arcade/CONTRAT.md) : il décide lui-même de ses
+// niveaux et de la réussite ; la salle borne le score et tient l'enchaînement.
+function niveauPropre(A) {
+  const { g, n } = partie, moi = partie, V = A.niveau(n), t0 = performance.now(), rendre = PharmacoSocle.garder($("#ja-zone")); let fini = false;
+  document.documentElement.classList.add("eg-plein"); $("#ja-zone").classList.add("jeu"); musique();
+  $("#ja-info").innerHTML = "<b>Niveau " + (n + 1) + " : " + h(V.titre) + "</b> " + h(V.objectif);
+  const arret = A.jouer($("#ja-zone"), { niveau: n, fiche: !partie.suite, memoire: partie.memoire, onFin: R => {
+    if (fini || partie !== moi) return; fini = true; rendre(); const max = 3000 * ARC.coef(n), pts = Math.round(borne(Number(R.score) || 0, 0, max) / 10) * 10, S = moi.stats; moi.t += (performance.now() - t0) / 1000;
+    (A.stats || []).forEach(d => { const v = Math.max(0, Math.round(Number(R.stats && R.stats[d.cle]) || 0)); S[d.cle] = d.max ? Math.max(S[d.cle] || 0, v) : (S[d.cle] || 0) + v; });
+    const s = A.niveau(n + 1); nettoyer(); bilanNiveau(Boolean(R.reussi), pts, h(R.detail || ""), h(s.titre + ". " + (s.nouveau || s.objectif)).replace(/\.$/, ""));
+  } });
+  stop = () => { fini = true; rendre(); arret(); };
+}
 function niveau() {
+  const propre = partie.g.a && window.PharmacoArcadeNiveaux && PharmacoArcadeNiveaux[partie.g.n]; if (propre) return niveauPropre(propre);
   const { g, n } = partie, A = ARC.N[g.n], C = PharmacoJeux._coeur[A.cle], neuf = A.r(n), avant = {};
   if (partie.suite) if ("ficheMax" in C) Object.assign(neuf, { ficheMin: 0, ficheMax: .5 }); // la fiche du jeu ne revient pas à chaque niveau
   Object.keys(neuf).forEach(k => (avant[k] = C[k])); Object.assign(C, neuf); rendreReglages = () => Object.assign(C, avant);
   document.documentElement.classList.add("eg-plein"); $("#ja-zone").classList.add("jeu"); musique();
   $("#ja-info").innerHTML = "<b>Niveau " + (n + 1) + "</b> Objectif : " + viser(g.n, ARC.cible(g.n, n));
-  const moi = partie; stop = PharmacoJeux[g.n]($("#ja-zone"), { duree: A.d(n), fiche: !partie.suite, titre: g.t, onFin: (note, bilan, brut) => { if (partie !== moi || !stop) return;
+  const moi = partie, t0 = performance.now(); stop = PharmacoJeux[g.n]($("#ja-zone"), { duree: A.d(n), fiche: !partie.suite, titre: g.t, onFin: (note, bilan, brut) => { if (partie !== moi || !stop) return; moi.t += (performance.now() - t0) / 1000;
     const b = Math.max(0, ARC.brutDe(g.n, Math.round(brut) || 0)), ok = b >= ARC.cible(g.n, n), pts = ARC.points(g.n, n, b); nettoyer(); bilanNiveau(ok, pts, "Vous : " + viser(g.n, b) + ". Objectif : " + viser(g.n, ARC.cible(g.n, n)) + ".", A.dur);
   } });
 }
@@ -227,15 +241,15 @@ async function enquete() {
   const cons = [...new Set(A.plans.flatMap(p => Object.values(p.grille.cons)))];
   $("#ja-pdr").innerHTML = "<p><b class=\"lieu\">" + (A.opt.decor ? TH().T[A.opt.decor].nom : "La pharmacie") + "</b> Un personnage par ligne et par colonne. Le coupable est seul avec la victime dans sa pièce.</p>" + (A.regles.length ? "<ul>" + A.regles.map(x => { const k = cons.find(c => x.includes("« " + E.CONSIGNES[c].nom + " »")); return "<li>" + (k ? picto(k) : "") + "<span>" + x + "</span></li>"; }).join("") + "</ul>" : "")
     + "<style>" + styles(A.plans[0].grille) + "</style>";
-  const total = A.opt.s; let reste = total, dernier = performance.now(); const resolus = new Set(), aff = () => { const x = Math.max(0, Math.ceil(reste)), e = $("#ja-pdt"); e.textContent = Math.floor(x / 60) + ":" + String(x % 60).padStart(2, "0"); e.classList.toggle("presse", x < 30); }; aff();
+  const total = A.opt.s, tPd = performance.now(), compter = () => { moi.t += (performance.now() - tPd) / 1000; }; let reste = total, dernier = performance.now(); const resolus = new Set(), aff = () => { const x = Math.max(0, Math.ceil(reste)), e = $("#ja-pdt"); e.textContent = Math.floor(x / 60) + ":" + String(x % 60).padStart(2, "0"); e.classList.toggle("presse", x < 30); }; aff();
   try { localStorage.removeItem("pm-arcade-pharmadoku"); } catch (e) {}
   const g0 = A.plans[0].grille, el = $("#ja-pdz"), legende = () => { if (g0.decor) { const l = el.querySelector(".ct-leg"); if (l && !l.querySelector("[data-decor]")) l.innerHTML = legendeDecor(g0); el.querySelectorAll(".ct-c").forEach(b => { const m = g0.meubles[b.dataset.r][b.dataset.c], i = TH().LETTRES.indexOf(m), j = "ct".indexOf(m), nom = i >= 0 ? TH().T[g0.decor].meubles[i][0] : j >= 0 ? TH().T[g0.decor].sieges[j][0] : ""; const a = b.getAttribute("aria-label"); if (nom && !a.includes(nom)) b.setAttribute("aria-label", a.replace(/, (meuble|chaise|tapis)(?=,| :|$)/, ", " + nom)); }); return; } const w = document.createTreeWalker(el, 4); let x; while ((x = w.nextNode())) if (x.nodeValue === "É") { x.nodeValue = "zone condamnée"; const q = x.parentNode.querySelector("rect"); if (q) q.setAttribute("fill", "#C4BFD3"); } };
   const distribution = g0.decor ? Object.fromEntries(g0.persos.map(p => [p.id, { nom: p.nom, dessin: TH().T[g0.decor].dessins[p.id] }])) : undefined;
   arreter = PharmacoCasseTete.monter(el, { distribution, grilles: A.plans.map(p => Object.assign({}, p.grille, { pieces: Object.assign({ _: "hors du plan" }, p.grille.pieces) })), cle: "pm-arcade-pharmadoku", regles: false,
     verifier: (g, pose) => { const p = A.plans.find(x => x.grille.id === g.id), ok = Object.keys(p.pose).every(k => pose[k] && pose[k].join() === p.pose[k].join()); if (!ok) { reste -= 30; aff(); $("#ja-pdt").classList.remove("perdu"); void $("#ja-pdt").offsetWidth; $("#ja-pdt").classList.add("perdu"); } return { ok, coupable: ok ? p.coupable : null, faux: [], complet: true }; },
-    onFin: g => { resolus.add(g.id); if (resolus.size < A.plans.length) { setTimeout(() => { const o = el.querySelector('[role="tab"][aria-selected="false"]'); if (o) o.click(); }, 1600); return; } clearInterval(compte); const part = Math.max(0, reste / total), pts = Math.round((1 + 2 * part) * 100 * ARC.coef(n)) * 10; setTimeout(() => { if (partie !== moi) return; clore(); const o = E.ECHELLE[Math.min(n + 1, E.ECHELLE.length - 1)]; bilanNiveau(true, pts, "Affaire résolue, " + Math.floor(Math.max(0, reste)) + " secondes d'avance.", nouveau(o)); }, 1900); } });
+    onFin: g => { resolus.add(g.id); if (resolus.size < A.plans.length) { setTimeout(() => { const o = el.querySelector('[role="tab"][aria-selected="false"]'); if (o) o.click(); }, 1600); return; } clearInterval(compte); const part = Math.max(0, reste / total), pts = Math.round((1 + 2 * part) * 100 * ARC.coef(n)) * 10; setTimeout(() => { if (partie !== moi) return; clore(); compter(); moi.stats.affaires = (moi.stats.affaires || 0) + A.plans.length; const o = E.ECHELLE[Math.min(n + 1, E.ECHELLE.length - 1)]; bilanNiveau(true, pts, "Affaire résolue, " + Math.floor(Math.max(0, reste)) + " secondes d'avance.", nouveau(o)); }, 1900); } });
   const vueL = new MutationObserver(legende); vueL.observe(el, { childList: true, subtree: true, characterData: true }); legende(); z.scrollTop = 0;
-  compte = setInterval(() => { const t = performance.now(); if (!document.hidden) reste -= (t - dernier) / 1000; dernier = t; aff(); if (reste <= 0) { clore(); bilanNiveau(false, 0, "Temps écoulé.", ""); } }, 250);
+  compte = setInterval(() => { const t = performance.now(); if (!document.hidden) reste -= (t - dernier) / 1000; dernier = t; aff(); if (reste <= 0) { compter(); clore(); bilanNiveau(false, 0, "Temps écoulé.", ""); } }, 250);
 }
 const nouveau = o => "plan " + (o.double ? "double, matin et soir" : (o.h || o.n) + " x " + o.n) + (o.forme === "creux" ? ", contour irrégulier" : o.forme === "rect" ? ", en longueur" : "") + [o.assis && ", sièges occupables", o.zones && ", zones condamnées", o.consignes && ", cases à consigne", o.anonymes && ", témoignages non signés"].filter(Boolean).join("");
 
@@ -243,6 +257,7 @@ const nouveau = o => "plan " + (o.double ? "double, matin et soir" : (o.h || o.n
 const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"; let clavier = null;
 let retenu = null; // score d'un visiteur parti se connecter : ses initiales lui sont demandées à son retour
 async function resultat(g, score, niv) {
+  if (partie && partie.stats && !partie.note) { partie.note = true; scores.partie(g.n, { score, niveau: niv, duree: Math.round(partie.t), stats: partie.stats }); }
   const z = $("#ja-hs"), tete = "<h2>" + g.t + ", niveau " + niv + '</h2><p class="gr">' + fr(score) + "</p>"; z.classList.add("vu"); document.documentElement.style.overflow = "hidden"; z.innerHTML = "<div>" + tete + '<p class="rg">Lecture du tableau…</p></div>'; const moi = partie = partie || { g };
   await Promise.race([scores.lire().catch(() => {}), new Promise(r => setTimeout(r, 2500))]); if (partie !== moi) return; rafraichir();
   const T = table(g.n), rang = T.filter(x => x[1] >= score).length + 1, entre = score > 0 && rang <= NB, place = rang === 1 ? "Nouveau record !" : rang + "e au tableau !";
