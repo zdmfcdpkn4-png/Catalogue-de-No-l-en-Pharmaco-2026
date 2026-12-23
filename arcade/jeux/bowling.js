@@ -33,7 +33,7 @@
     { titre: "La chambre froide", lieu: "froid", nouveau: "Sol verglacé : les flacons glissent loin, l'effet mord moins", piste: "froid", series: ["dix", "ligne", "duo", "dix"], part: .61 },
     { titre: "Le coffre aux stupéfiants", lieu: "coffre", nouveau: "Flacon d'or : renversé, il double les points de la série", piste: "bois", seringue: 2.5, or: 1, series: ["dix", "couloir", "losange", "dix"], part: .5 },
     { titre: "Les portoirs tournants", lieu: "labo", nouveau: "Des portoirs barrent la piste : la boule y rebondit", piste: "bois", portoirs: P1, series: ["duo", "mur", "fleche", "dix"], part: .43 },
-    { titre: "La garde de nuit", lieu: "nuit", nouveau: "Rampe sous la pluie, seringue pressée, pots plombés", piste: "pente", pente: -130, seringue: 3, lest: 1, series: ["dix", "losange", "mur", "dix"], part: .38 },
+    { titre: "La garde de nuit", lieu: "nuit", nouveau: "Rampe sous la pluie, seringue pressée, pots plombés", piste: "pente", pente: -130, seringue: 3, lest: 1, series: ["dix", "losange", "mur", "dix"], part: .4 },
     { titre: "Le grand inventaire", lieu: "cryo", nouveau: "La cryobanque : tout l'atelier à la fois, sur le givre", piste: "froid", seringue: 2.6, portoirs: P2, lest: 1, or: 1, series: ["dix", "duo", "couloir", "mur", "dix"], part: .39 },
   ];
   const TOURNEES = [
@@ -50,7 +50,7 @@
     else {
       k = n - DESSINES.length + 1;                                             // tournées sans fin : même atelier, un peu plus dur à chaque tour
       const t = TOURNEES[(k - 1) % TOURNEES.length], tour = 2 + Math.floor((k - 1) / TOURNEES.length);
-      p = Object.assign({}, t, { titre: "Tournée " + tour + " : " + t.titre, part: Math.min(.7, .48 + t.dur + .014 * k) });
+      p = Object.assign({}, t, { titre: "Tournée " + tour + " : " + t.titre, part: Math.min(1.1, .5 + t.dur + .021 * k + .016 * Math.max(0, k - 5)) });
       p.seringue = Math.min(4.4, p.seringue + .1 * k); if (p.pente) p.pente *= Math.min(1.4, 1 + .03 * k);
     }
     p.n = n; p.vif = Math.min(1.45, 1 + .025 * Math.max(0, n - 4));                      // les curseurs de visée pressent le pas après le cinquième niveau
@@ -605,7 +605,7 @@
     function balai() { const u = (menage.t - .1) / .6, y = 250 - Math.max(0, Math.min(1, u)) * 200, z = menage.t < .1 ? 60 * (1 - menage.t / .1) : u > 1 ? 60 * (u - 1) * 4 : 0; if (z > 70) return; ombre(GAUCHE + 8, y, 5, .2, [252, 0]); boite(GAUCHE + 3, DROITE - 3, y - 4, y + 4, 3 + z, 24 + z, "#6E5BB5"); boite(GAUCHE + 3, DROITE - 3, y - 4, y + 5, z, 6 + z, "#2A1D5E"); for (let k = 0; k < 9; k++) face(k % 2 ? Y : N, [GAUCHE + 12 + k * 28, y + 4.5, 11 + z], [GAUCHE + 28 + k * 28, y + 4.5, 11 + z], [GAUCHE + 36 + k * 28, y + 4.5, 19 + z], [GAUCHE + 20 + k * 28, y + 4.5, 19 + z]); }
 
     function briser(q, i) {
-      vib(q.or ? "bravo" : "coup"); if (q.or) lueurs.push({ x: q.x, y: q.y, t: 0, c: "255,210,80", r: 150 });
+      vib(q.or ? "bravo" : "coup"); if (q.or) lueurs.push({ x: q.x, y: q.y, t: 0, c: "255,200,70", r: 115 });
       if (calme) return;
       secousse = q.lest ? .26 : .14;
     }
