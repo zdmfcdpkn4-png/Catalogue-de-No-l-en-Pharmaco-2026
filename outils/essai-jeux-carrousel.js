@@ -1,5 +1,5 @@
 // Banc de la salle d'arcade (jeux-carrousel.js, arcade/) : vraie page, vrais jeux, faux serveur au contrat décrit en tête de jeux-carrousel.js, joueurs factices.
-// node outils/essai-jeux-carrousel.js <dossier des captures> [tel|ipad|ordi|calme] [porte|partie|vrais|refaits|pharmadoku]
+// node outils/essai-jeux-carrousel.js <dossier des captures> [tel|ipad|ordi|calme] [porte|partie|vrais|refaits|pharmadoku] [nom d'un jeu refait]
 const path = require('path'), fs = require('fs'), http = require('http'), R = path.join(__dirname, '..'), OUT = process.argv[2] || require('os').tmpdir(), QUI = process.argv[3] || 'tel', QUOI = process.argv[4];
 const { chromium } = require('playwright'), J1 = Date.UTC(2026, 11, 31, 23), J6 = Date.UTC(2027, 0, 5, 23), JOUR = 864e5;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg' };
@@ -61,11 +61,11 @@ let n = 0; const err = [], ok = (c, m) => { n++; if (!c) { err.push(m); console.
   }
   if (!QUOI || QUOI === 'refaits') { // Jeux livrés au contrat (champ « a »), joués dans la salle jusqu'au bilan par des appuis réguliers
     const p = await page('/#pharmacogames', J6 + JOUR, 1); await prete(p);
-    for (const { n, t } of await p.evaluate(() => PharmacoArcadeJeux.filter(g => g.a).map(g => ({ n: g.n, t: g.t })))) {
+    for (const { n, t } of await p.evaluate(() => PharmacoArcadeJeux.filter(g => g.a).map(g => ({ n: g.n, t: g.t }))).then(l => l.filter(g => !process.argv[5] || g.n === process.argv[5]))) {
       for (let i = 0; i < 40 && await txt(p, '#ja-nom') !== t; i++) { await p.click('#ja-suiv'); await W(p, 40); } await W(p, 1300); await p.click('#ja-jouer'); await p.waitForSelector('#ja-zone canvas', { timeout: 8000 }); await W(p, 400);
       ok(await p.evaluate(n => JSON.stringify(PharmacoArcadeNiveaux[n].stats) === JSON.stringify(PharmacoArcadeJeux.find(g => g.n === n).st), n), n + ' : statistiques annoncées pareilles'); const fi = await p.$('.pj-fi-go'); if (fi) await fi.click(); await W(p, 700); await photo(p, 'refait-' + n);
       const c = await p.locator('#ja-zone canvas').boundingBox(), v = p.viewportSize(), k = await p.locator('#ja-info').boundingBox(); ok(c.x >= 0 && c.x + c.width <= v.width + 1 && c.y + c.height <= v.height + 1 && c.y >= k.y + k.height - 1, n + ' : tient à l\'écran sous le bandeau');
-      const d = Date.now(); while (Date.now() - d < 110000 && !(await p.isVisible('#ja-cont'))) { await p.keyboard.press('Space'); await W(p, 500 + (Date.now() * 7) % 900); } ok(await p.isVisible('#ja-cont'), n + ' : mené au bilan'); const b = await txt(p, '#ja-hs'); console.log(n, Math.round((Date.now() - d) / 1000) + ' s :', b.slice(0, 220)); await photo(p, 'refait-' + n + '-bilan');
+      const d = Date.now(); while (Date.now() - d < 110000 && !(await p.isVisible('#ja-cont'))) { await p.keyboard.press('Space'); await p.keyboard.press(['ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'][Date.now() % 4]); await W(p, 500 + (Date.now() * 7) % 900); } ok(await p.isVisible('#ja-cont'), n + ' : mené au bilan'); const b = await txt(p, '#ja-hs'); console.log(n, Math.round((Date.now() - d) / 1000) + ' s :', b.slice(0, 220)); await photo(p, 'refait-' + n + '-bilan');
       const av = parties.length; await p.click(await p.$('#ja-arret') ? '#ja-arret' : '#ja-cont'); await W(p, 900); const e = parties[parties.length - 1]; ok(parties.length === av + 1 && e.jeu === n && e.score % 10 === 0 && Object.keys(e.stats).length > 0, n + ' : partie comptée ' + JSON.stringify(e)); console.log(JSON.stringify(e && e.stats)); await p.keyboard.press('Escape'); await p.reload(); await prete(p);
     } await p.close();
   }
