@@ -481,9 +481,8 @@ html.vk-bloque{overflow:hidden}
     s.addEventListener("pointerleave", () => { if (survol) { survol = 0; px = py = 0; lancer(); } });
     let roue = 0, repos = 0; s.addEventListener("wheel", e => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); clearTimeout(repos); repos = setTimeout(() => { roue = 0; }, 160); roue += e.deltaX; if (Math.abs(roue) > 40) { aller(Math.round(but) + Math.sign(roue)); roue = 0; } }, { passive: false });
     s.addEventListener("keydown", e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); aller(Math.round(but) + d); } });
-    el.addEventListener("pointerup", remuer, true);
+    ["pointerdown", "pointercancel", "pointerup", "touchend", "click"].forEach(y => el.addEventListener(y, remuer, { capture: true, passive: true })); // Safari n'éveille le son qu'à la fin d'un toucher ou au clic
     el.addEventListener("click", e => {
-      remuer(e);
       const f = e.target.closest(".vk-f"), p = e.target.closest(".vk-p"), a = e.target.closest("[data-a]"); clearTimeout(suite);
       if (f) aller(Math.round(but) + Number(f.dataset.p));
       else if (p) famille(p.dataset.k === cat ? "" : p.dataset.k, true);
@@ -601,26 +600,40 @@ html.vk-bloque{overflow:hidden}
 
   /* ---------- Musique de la centrifugeuse (demande du pharmacien, 22 décembre) ----------
      Extrait fourni par lui, activé d'office : il part au premier geste dans le bloc, jamais à l'ouverture. MUSIQUE vide : ni bouton, ni
-     lecture. Fichier chargé au premier besoin ; choix gardé sur l'appareil ; elle ne joue que le bloc à l'écran et se tait onglet masqué, pendant un chrono, un jeu d'adresse, un air du blind test, une cérémonie ou la musique de Noël. */
+     lecture. Fichier chargé au premier besoin ; choix gardé sur l'appareil ; elle ne joue que le bloc à l'écran et se tait onglet masqué, pendant un chrono, un jeu d'adresse, un air du blind test, une cérémonie ou la musique de Noël.
+     Lecture en Web Audio seul, comme la musique des jeux d'adresse (23 décembre : musique signalée muette sur l'iPad du pharmacien) : le contexte
+     s'éveille dans le geste même, avec un tampon muet, et la boucle part dès le fichier décodé. */
   const MUSIQUE = "audio/vote-centrifugeuse.mp3", D_OFFICE = true, CLE_SON = "pm-vote-son", VOLUME = .3;
-  let piste = null, son = null, veut = D_OFFICE, geste = false, garde = 0; try { const s = localStorage.getItem(CLE_SON); if (s) veut = s === "1"; } catch (e) {}
+  const mus = { ctx: null, gain: null, buf: null, charge: null, src: null, t0: 0, pos: 0 }; let veut = D_OFFICE, garde = 0, annule = false; try { const s = localStorage.getItem(CLE_SON); if (s) veut = s === "1"; } catch (e) {}
   const HP = on => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/>' + (on ? '<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.3a8 8 0 0 1 0 11.4"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5"/>') + "</svg>";
   function taire() {
     const H = document.documentElement.classList; if (!el || !el.isConnected || absent() || document.hidden || ["eg-plein", "bt-plein-on", "pl-cer-on", "pf-on"].some(c => H.contains(c)) || window.PharmacoJeuxSon || window.PharmacoBlindSon || window.PharmacoNoelSon || document.querySelector("#egTime,.eg-ill.jeu")) return true;
     const b = el.getBoundingClientRect(); return b.bottom < 40 || b.top > innerHeight - 40;
   }
+  const eveille = () => Boolean(mus.ctx && mus.ctx.state === "running");
+  // À n'appeler que dans un geste : Safari refuse d'éveiller le son ailleurs.
+  function eveiller() {
+    const A = window.AudioContext || window.webkitAudioContext; if (!A || !MUSIQUE) return;
+    try {
+      const neuf = !mus.ctx; if (neuf) { mus.ctx = new A(); mus.gain = mus.ctx.createGain(); mus.gain.gain.value = VOLUME; mus.gain.connect(mus.ctx.destination); mus.ctx.onstatechange = () => { haut(); jouer(); }; }
+      if (neuf || !eveille()) { const x = mus.ctx.resume(); if (x && x.catch) x.catch(() => {}); const m = mus.ctx.createBufferSource(); m.buffer = mus.ctx.createBuffer(1, 1, 22050); m.connect(mus.ctx.destination); m.start(0); }
+      if (mus.charge === "echec") mus.charge = null;
+    } catch (e) { /* pas de son ici */ }
+  }
   function jouer() {
-    if (!MUSIQUE) return; const oui = veut && geste && !taire();
-    if (oui && !piste) { piste = new Audio(MUSIQUE); piste.loop = true; try { son = new (window.AudioContext || window.webkitAudioContext)(); const g = son.createGain(); g.gain.value = VOLUME; son.createMediaElementSource(piste).connect(g); g.connect(son.destination); } catch (e) { son = null; piste.volume = VOLUME; } } // volume par Web Audio : l'iPhone ignore celui du lecteur
-    if (oui && son && son.state !== "running") son.resume().catch(() => {});
-    if (piste && oui && piste.paused) { const p = piste.play(); if (p && p.catch) p.catch(() => {}); } // refusée avant tout geste : le toucher suivant la relance
-    if (piste && !oui && !piste.paused) piste.pause();
-    const on = Boolean(piste && !piste.paused); if (on !== Boolean(window.PharmacoVoteSon)) { window.PharmacoVoteSon = on; window.dispatchEvent(new Event("pm-vote-son")); }
+    if (!MUSIQUE) return; const oui = veut && Boolean(mus.ctx) && !taire();
+    if (oui && !mus.charge) mus.charge = fetch(MUSIQUE).then(r => { if (!r.ok) throw new Error("musique"); return r.arrayBuffer(); }).then(a => new Promise((ok, ko) => mus.ctx.decodeAudioData(a, ok, ko))).then(b => { mus.buf = b; jouer(); }).catch(() => { mus.charge = "echec"; }); // retentée au geste suivant
+    if (oui && !eveille()) { const x = mus.ctx.resume(); if (x && x.catch) x.catch(() => {}); }
+    if (oui && mus.buf && !mus.src && eveille()) try { const s = mus.ctx.createBufferSource(); s.buffer = mus.buf; s.loop = true; s.connect(mus.gain); s.start(0, mus.pos); mus.t0 = mus.ctx.currentTime - mus.pos; mus.src = s; } catch (e) { /* rien */ }
+    if (!oui && mus.src) { mus.pos = (mus.ctx.currentTime - mus.t0) % mus.buf.duration; try { mus.src.stop(); mus.src.disconnect(); } catch (e) { /* rien */ } mus.src = null; } // elle reprendra où elle en était
+    const on = Boolean(mus.src && eveille()); if (on !== Boolean(window.PharmacoVoteSon)) { window.PharmacoVoteSon = on; window.dispatchEvent(new Event("pm-vote-son")); }
     if (veut && el && !garde) garde = setInterval(jouer, 500); if (!veut || !el) { clearInterval(garde); garde = 0; }
   }
-  function basculer() { if (veut && !geste) geste = true; else { veut = !veut; geste = true; } try { localStorage.setItem(CLE_SON, veut ? "1" : "0"); } catch (e) {} haut(); jouer(); }
-  function remuer(e) { if (!MUSIQUE || !veut || e.target.closest(".vk-zi")) return; if (!geste) { geste = true; haut(); } jouer(); } // premier geste dans le bloc : la musique part
-  function haut() { const b = q(".vk-zi", el); if (!b) return; const on = veut && geste; b.innerHTML = HP(on); b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", on ? "Couper la musique" : "Jouer la musique"); }
+  // Le bouton dit ce qui s'entend : tant que le son n'est pas éveillé, il reste barré et un appui le lance.
+  function basculer() { veut = !(veut && eveille()); try { localStorage.setItem(CLE_SON, veut ? "1" : "0"); } catch (e) {} if (veut) eveiller(); haut(); jouer(); }
+  // Premier geste dans le bloc : la musique part. Un défilement de la page (pointercancel) n'en est pas un.
+  function remuer(e) { if (e.type === "pointerdown" || e.type === "pointercancel") { annule = e.type === "pointercancel"; return; } if (annule || !MUSIQUE || !veut || e.target.closest(".vk-zi")) return; eveiller(); jouer(); }
+  function haut() { const b = el && q(".vk-zi", el); if (!b) return; const on = veut && eveille(); b.innerHTML = HP(on); b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", on ? "Couper la musique" : "Jouer la musique"); }
 
   /* ---------- Fenêtre depuis l'accueil (décision du pharmacien, 22 décembre : la fenêtre et le palmarès) ---------- */
   const accueil = () => !location.hash || location.hash === "#"; // l'en-tête est commun à toutes les pages : l'affiche ne se montre qu'à l'accueil
