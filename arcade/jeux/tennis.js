@@ -9,6 +9,7 @@
   const XG = 50, XD = 310, XC = 180, YF = 84, YN = 262, YP = 440, SF = 162, SP = 362;
   const ZMAX = 62, REACH = 30, VJ = 400;
   const borne = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ICI = typeof document !== "undefined" ? (document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, "") : "";
   const pl = (k, un, des) => k + " " + (k > 1 ? des : un);
 
   /* ================= Le cœur ================= */
@@ -283,6 +284,8 @@
     const quad = (c, x0, x1, y0, y1) => { c.beginPath(); c.moveTo(X(x0, y0), y0); c.lineTo(X(x1, y0), y0); c.lineTo(X(x1, y1), y1); c.lineTo(X(x0, y1), y1); c.closePath(); };
     const ligne = (c, x0, y0, x1, y1) => { c.moveTo(X(x0, y0), y0); c.lineTo(X(x1, y1), y1); };
     // Le décor ne bouge pas : il est peint une fois dans une image, redessinée à chaque image du jeu (fluide sur téléphone).
+    // La balle porte le logo de la pharmacotechnie ; tant que l'image n'est pas là (ou si elle manque), c'est un comprimé sécable.
+    const logo = new Image(); logo.src = ICI + "../../img/menu-pharmacogames.webp";
     let fond = null;
     function decor() {
       if (fond && fond.width === cv.width && fond.height === cv.height) return fond;
@@ -386,13 +389,15 @@
       ctx.fillStyle = B; ctx.beginPath(); ctx.arc(0, 20, 8, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-6, 25); ctx.lineTo(6, 25); ctx.stroke();
       lame(O, vif); ctx.restore();
     }
-    // La balle : un comprimé sécable. Son ombre reste au sol, elle grossit en montant.
+    // La balle : le logo de l'unité sur un jeton clair, qui tourne avec elle. Son ombre reste au sol, elle grossit en montant.
     function comprime(b) {
-      const e = ech(b.y), r = (6.5 + Math.min(9, b.z / 16)) * e, x = X(b.x, b.y), y = b.y - b.z * 0.42;
-      ctx.fillStyle = "rgba(38,7,109,.24)"; ctx.beginPath(); ctx.ellipse(x + b.z * 0.1, b.y + b.z * 0.08, 6.5 * e, 4 * e, 0, 0, 6.3); ctx.fill();
-      trait(ctx, 2.2); ctx.fillStyle = C; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "rgba(38,7,109,.12)"; ctx.beginPath(); ctx.arc(x + r * 0.25, y + r * 0.3, r * 0.62, 0, 6.3); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(x - r + 2.5, y); ctx.lineTo(x + r - 2.5, y); ctx.stroke();
+      const e = ech(b.y), r = (9 + Math.min(8, b.z / 16)) * e, x = X(b.x, b.y), y = b.y - b.z * 0.42;
+      ctx.fillStyle = "rgba(38,7,109,.24)"; ctx.beginPath(); ctx.ellipse(x + b.z * 0.1, b.y + b.z * 0.08, 7.5 * e, 4.5 * e, 0, 0, 6.3); ctx.fill();
+      ctx.save(); ctx.translate(x, y); if (!calme) ctx.rotate((b.seg === 1 ? b.t : b.T + b.t) * (b.ux < 0 ? -4 : 4));
+      trait(ctx, 2.2); ctx.fillStyle = C; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.3); ctx.fill(); ctx.stroke();
+      if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, -r + 1.2, -r + 1.2, 2 * r - 2.4, 2 * r - 2.4);
+      else { ctx.beginPath(); ctx.moveTo(-r + 2.5, 0); ctx.lineTo(r - 2.5, 0); ctx.stroke(); }
+      ctx.restore();
     }
     function bouton(x, nom, touche, actif, dispo) {
       if (!dispo) return;
