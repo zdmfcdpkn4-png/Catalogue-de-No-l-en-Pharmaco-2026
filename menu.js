@@ -195,7 +195,7 @@ html{overflow-x:hidden}body{overflow-x:clip}
 .pmb a[aria-current="page"] span+span{padding:0 6px;border-radius:999px;background:var(--pressed);color:var(--pressed-on)}
 .pmb a:focus-visible{outline:3px solid var(--focus);outline-offset:-3px;border-radius:8px}
 html.pmb-on:not(.eg-plein):not(:has(.eg-ill.jeu,#egTime,.ct-plein,.bt-plein,input:not([type=radio],[type=checkbox],[type=range]):focus,textarea:focus)) .pmb{visibility:visible;transform:none;transition:transform .22s}
-html.pmb-on body{padding-bottom:68px}html.pmb-on body.has-rx{padding-bottom:168px}
+body{padding-bottom:68px}body.has-rx{padding-bottom:168px}
 html.pmb-on .rx{bottom:calc(63px + env(safe-area-inset-bottom,0px))}html.pmb-on .enq-gen{bottom:calc(73px + env(safe-area-inset-bottom,0px))}}
 @media(prefers-reduced-motion:reduce){.pmb{transition:none!important}}
 @media print{.pmb{display:none!important}}
