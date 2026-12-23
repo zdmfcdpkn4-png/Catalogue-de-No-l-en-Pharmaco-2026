@@ -8,6 +8,124 @@
 (() => {
   if (typeof G === "undefined" || typeof CATS === "undefined" || !Array.isArray(G) || /[?&]centrifugeuse=non/.test(location.search)) return;
   const CONTOURS = {"l-ile-des-mookies.webp":[0.677,"#42AFF0",1.1,3.0,20.7,0.9,89.3,3.7,98.9,4.5,98.6,50.3,97.9,90.6,90.3,92.0,23.0,99.0,1.7,93.9,1.1,40.4],"archeo.webp":[0.948,"#42AFF0",1.6,4.0,83.6,0.6,99.4,1.8,99.4,50.2,98.9,74.0,95.9,86.4,87.0,90.1,12.9,99.4,4.4,94.1,2.5,54.2,0.8,8.6],"la-valse-des-fantomes.webp":[0.882,"#42AFF0",1.7,2.6,12.7,0.9,97.5,5.3,97.3,31.6,94.5,82.0,93.9,83.3,22.5,97.4,13.1,99.0,4.5,90.5,4.1,85.6],"l-encyclopedie-des-monstres.webp":[1.1,"#42DAF0",1.0,9.4,36.3,0.7,98.4,9.2,99.4,52.3,99.4,93.1,49.5,98.3,35.4,99.3,0.6,93.1],"micro-macro-kids-le-parc-zinzin.webp":[0.561,"#DAF042",0.4,3.0,11.1,0.5,23.4,0.9,99.2,4.6,99.2,95.1,15.5,99.3,0.4,96.8],"paleolino.webp":[0.832,"#4283F0",0.6,5.0,11.8,1.1,25.4,1.7,91.7,8.0,94.5,19.0,98.3,65.0,97.7,89.0,92.2,89.9,12.2,96.6,1.0,93.9,0.6,92.0],"capy-cabana.webp":[1.162,"#F08342",41.3,1.6,76.8,1.6,77,45,41.3,45],"spy-guy-pyramid.webp":[0.916,"#42AFF0",0.5,3.3,12.4,0.7,99.3,6.1,99.3,93.8,63.3,96.7,10.1,99.5,0.5,96.5],"boo-party.webp":[0.679,"#42DAF0",0.5,26.3,0.8,4.2,1.8,2.6,23.4,0.5,62.4,2.6,97.8,5.1,99.3,6.4,99.3,94.4,97.5,95.6,26.5,99.3,2.3,97.9,0.5,96.5],"miroir-magique.webp":[0.909,"#42F0DA",0.7,4.0,81.0,1.0,99.5,2.6,99.5,14.3,97.3,69.1,94.8,82.2,86.1,87.1,77.5,88.9,14.8,99.5,11.9,99.5,3.0,92.8,1.2,39.3],"detective-charlie-mysteres-au-manoir.webp":[0.873,"#42DAF0",0.6,2.2,1.4,1.1,28.8,0.6,94.5,2.5,99.4,3.7,99.4,83.7,98.6,84.5,24.0,99.4,20.0,99.4,0.6,93.2],"pouss-ta-poule.webp":[0.636,"#42AFF0",1.5,7.6,1.7,6.8,82.8,1.5,90.5,1.3,98.3,4.8,98.3,94.4,91.1,98.3,47.2,96.2,2.3,93.0,1.5,83.9],"athletes-de-compete.webp":[1.067,"#F05842",0.7,8.2,1.4,2.9,17.1,1.2,95.1,10.8,98.9,11.9,99.1,79.9,98.2,80.6,21.5,97.7,13.2,99.1,1.7,95.3,1.0,92.8],"restart.webp":[0.795,"#F0AF42",0.6,0.8,99.4,0.8,99.4,94.6,85.9,99.6,81.9,99.6,2.6,81.4,0.6,80.4],"splendor-kids.webp":[0.789,"#F0DA42",0.5,3.8,8.6,0.6,14.2,0.6,99.3,9.6,99.3,20.5,96.9,72.6,96.0,81.9,84.6,84.7,15.7,99.4,12.8,99.4,4.1,93.0,0.8,21.2],"cascadia-junior.webp":[0.85,"#42AFF0",1.5,13.3,71.0,2.4,82.4,1.2,98.6,5.9,94.9,77.4,91.1,79.0,21.8,98.5,18.7,98.7,5.8,89.2],"star-realms-academy.webp":[0.695,"#42DAF0",0.5,2.7,1.3,1.3,28.5,0.6,94.7,3.9,99.1,4.5,99.3,90.0,97.3,90.6,32.3,98.3,17.8,99.4,1.0,96.0,0.5,46.6],"toy-battle.webp":[1.0,"#DAF042",0.6,4.0,14.6,0.6,98.4,9.1,99.4,12.1,99.4,91.8,92.0,92.7,13.5,99.4,0.6,96.4],"flip-7-vengeance.webp":[0.681,"#F0DA42",0.5,1.0,1.1,0.6,98.8,0.6,99.3,1.0,99.3,40.1,98.8,91.4,42.9,97.5,21.2,99.4,5.0,97.9,1.6,93.7,0.5,38.6],"take-time.webp":[0.909,"#F0AF42",1.3,5.8,7.7,1.6,31.6,2.8,98.5,7.2,98.0,65.8,97.2,89.8,8.7,98.5,2.5,91.9],"vroom.webp":[0.666,"#42DAF0",0.5,6.5,20.6,0.5,24.8,0.5,99.3,9.3,99.3,90.3,22.7,99.3,0.5,93.1],"hot-streak.webp":[2.231,"#F08342",0.6,1.4,8.0,0.6,98.9,0.6,99.4,18.0,98.4,92.0,86.0,99.1,80.4,99.1,2.0,92.0,0.6,82.1],"dnup.webp":[0.573,"#42F058",0.6,5.5,12.3,0.6,24.9,0.7,97.2,4.1,98.8,4.4,99.4,61.3,99.4,97.4,47.4,99.2,10.4,99.4,0.6,97.4],"got-five.webp":[0.909,"#F042DA",3.0,7.8,74.2,1.4,87.0,0.5,99.4,4.1,99.4,7.9,94.4,78.9,93.0,81.0,16.8,99.1,13.3,98.6,6.5,89.4,0.6,11.5],"carnuta.webp":[0.671,"#42AFF0",0.9,5.0,15.3,1.1,22.7,1.1,98.1,7.8,98.9,8.7,98.9,93.0,97.8,93.3,17.2,99.3,0.6,95.6],"babioles.webp":[0.87,"#F0AF42",1.1,9.0,65.6,2.1,80.0,1.0,98.8,4.0,99.4,6.0,94.6,67.9,93.0,77.1,31.1,96.8,21.1,99.1,6.5,87.7,1.9,25.2],"cozy-stickerville.webp":[0.711,"#42AFF0",2.0,3.0,87.9,0.9,99.1,2.5,98.6,15.4,93.4,89.8,17.7,97.8,8.0,98.5,2.5,95.6,0.5,8.7],"fragments-solara.webp":[0.854,"#F05842",0.9,3.2,3.0,1.8,16.2,1.2,98.1,0.9,98.9,2.0,98.9,79.1,96.6,80.6,21.0,98.8,2.0,92.8,0.9,91.2],"ritual.webp":[0.641,"#F0DA42",2.8,33.8,3.3,7.9,13.0,1.2,40.2,4.0,84.5,9.8,96.4,12.8,97.5,22.2,98.3,77.4,97.5,92.1,12.2,98.9,2.2,94.2],"dewan.webp":[0.868,"#F0AF42",0.5,5.8,2.9,1.3,12.1,1.4,97.5,7.8,99.3,10.3,99.3,79.8,98.9,87.9,7.6,99.4,2.7,92.3,2.1,78.0],"botswana.webp":[0.691,"#F0AF42",0.5,4.3,9.4,0.6,20.7,0.8,73.0,3.6,99.3,5.4,99.3,93.9,96.8,94.6,18.1,99.4,9.4,99.4,0.5,95.7],"la-traversee-du-desert.webp":[0.55,"#4283F0",0.5,4.3,17.5,0.6,99.3,8.5,99.3,91.6,17.8,99.4,0.5,95.9],"carcassonne-labyrinth.webp":[0.866,"#F0AF42",0.6,2.4,12.4,0.7,99.4,5.4,99.4,14.1,96.7,73.9,95.7,83.8,56.6,91.5,13.6,99.5,3.4,91.5,3.0,85.9],"zenith.webp":[0.9,"#F0AF42",2.0,7.3,27.5,4.8,71.2,1.4,84.3,0.9,97.8,4.1,94.7,79.1,78.0,83.8,33.9,94.6,17.1,97.9,7.5,88.9],"rebirth.webp":[0.866,"#42AFF0",0.6,2.2,17.3,0.6,99.4,5.2,99.4,14.4,96.8,73.3,95.5,83.7,83.7,86.4,13.4,99.4,3.5,91.5,2.2,66.8],"moon-colony-bloodbath.webp":[0.939,"#F0DA42",0.6,3.3,17.1,0.6,99.4,5.7,99.4,55.7,99.0,93.6,17.1,99.4,0.6,97.3],"red-notice-le-million-ou-la-prison.webp":[0.757,"#F0AF42",0.6,3.1,13.4,0.6,21.3,0.6,97.5,4.1,99.4,4.5,99.1,93.2,97.7,93.9,19.9,99.4,15.2,99.4,0.6,95.5],"compile.webp":[0.889,"#B9A6F0",1.3,9.5,37.6,0.5,95.6,4.9,99.3,5.8,97.4,80.1,66.4,99.3,3.5,88.6,2.5,84.8,0.5,12.5],"leda.webp":[0.9,"#F0AF42",0.5,1.0,42.8,0.7,99.3,1.2,99.3,87.8,26.6,98.8,19.1,99.5,0.5,94.9],"le-destin-de-la-communaute.webp":[1.011,"#F05842",1.7,9.4,2.4,4.9,15.4,1.7,98.2,9.4,98.5,9.7,98.5,90.1,98.0,97.6,90.4,98.2,15.6,98.3,1.7,94.6],"la-communaute-de-l-anneau-le-jeu-de-plis-cooperatif.webp":[0.436,"#F05842",0.5,5.2,18.7,0.7,24.4,0.8,99.3,8.4,99.3,91.7,98.1,92.0,22.8,99.5,18.7,99.5,0.5,94.9],"eternal-decks.webp":[0.882,"#5842F0",2.2,5.6,13.0,1.2,97.2,10.0,98.2,21.9,97.2,91.2,96.6,91.9,23.8,97.5,11.4,98.2,1.6,94.9],"foret-mixte-smoky-mountains.webp":[0.639,"#F0AF42",0.5,4.6,19.0,0.7,99.3,8.6,99.3,91.4,78.9,93.8,18.2,99.5,0.5,95.6],"origin-story.webp":[0.705,"#F04283",0.5,8.1,3.0,1.7,80.8,6.0,99.3,7.5,99.1,92.2,94.8,92.8,6.8,99.5,3.5,98.9,0.8,91.3],"wondrous-creatures.webp":[0.689,"#42DAF0",0.5,71.4,1.3,2.9,18.1,0.6,26.1,0.6,99.3,7.0,99.3,91.5,97.2,92.0,22.5,99.4,0.5,96.1],"gaudi.webp":[0.814,"#42AFF0",0.7,1.4,27.7,0.5,89.7,1.2,99.5,1.8,99.5,79.9,98.4,80.6,19.3,98.8,0.7,92.3],"kingdom-crossing.webp":[0.841,"#F0AF42",1.7,3.6,18.1,0.8,98.4,7.9,98.4,81.6,48.3,93.1,18.3,99.1,1.9,92.4,1.5,32.7],"bella-vista.webp":[0.959,"#F0AF42",2.5,6.6,15.9,1.0,97.6,9.6,97.6,91.6,15.9,98.9,2.1,92.7],"greylune.webp":[0.934,"#F0AF42",0.9,1.6,16.3,0.9,98.7,1.6,98.7,87.2,21.1,98.8,1.0,94.4],"civolution.webp":[0.836,"#42AFF0",0.9,10.5,5.8,1.4,98.0,12.1,98.0,88.0,92.1,88.9,4.1,98.6,1.1,90.6],"seti-recherche-d-intelligence-extraterrestre.webp":[1.009,"#42DAF0",1.3,3.7,2.0,2.0,27.8,1.6,97.6,4.4,98.5,5.7,98.5,73.9,97.5,75.5,59.5,86.7,16.7,98.6,1.5,92.0],"arcs.webp":[0.971,"#F05842",0.9,9.7,5.4,0.7,93.5,15.1,99.2,16.9,99.3,84.7,91.7,86.2,7.4,99.5,3.8,99.3,0.5,90.8],"fourmis.webp":[0.702,"#42DAF0",0.5,7.8,12.1,0.6,22.4,1.3,99.3,8.9,99.3,91.1,89.0,92.3,12.6,99.4,0.5,91.8],"galactic-cruise.webp":[0.7,"#F0AF42",2.3,5.0,17.5,1.1,95.8,10.4,97.4,14.3,98.4,93.9,18.7,98.6,1.8,97.1],"luthier.webp":[0.684,"#F0AF42",1.8,6.3,11.9,1.0,44.6,4.9,98.0,12.3,98.0,86.8,97.5,87.8,16.5,98.4,10.1,98.9,1.8,93.6],"sweet-lands.webp":[0.68,"#F0AF42",2.1,4.9,81.2,1.3,99.1,4.5,99.4,8.2,93.9,83.9,88.5,86.0,19.2,98.5,16.1,98.4,6.3,91.5,5.7,87.6,0.6,10.5],"recall.webp":[0.866,"#F08342",0.8,2.5,15.8,0.6,93.0,3.6,99.2,4.3,98.3,24.9,95.1,80.0,15.2,98.9,5.3,89.3,0.8,7.1],"covenant.webp":[0.789,"#F08342",2.2,3.1,21.4,1.3,97.6,6.1,98.3,6.6,98.3,80.9,82.2,85.1,24.3,97.8,18.3,98.7,2.2,93.4],"shackleton-base.webp":[0.87,"#F05842",1.6,4.4,23.7,0.9,98.5,4.6,98.3,84.2,83.3,87.5,36.3,96.5,19.8,98.8,1.8,91.2],"world-order.webp":[0.814,"#42DAF0",0.5,8.6,15.7,0.6,97.6,13.3,99.1,13.9,99.3,87.4,15.7,99.4,12.6,99.4,0.5,92.4],"near-l-echo-des-civilisations.webp":[0.921,"#4283F0",0.5,4.2,9.4,0.6,99.2,5.6,99.3,69.6,99.0,92.7,10.3,99.4,0.9,95.2],"ayar-les-enfants-du-soleil.webp":[0.852,"#F0AF42",0.9,3.9,42.2,2.0,81.9,0.6,99.3,1.8,95.8,50.0,93.3,73.8,61.6,84.6,26.2,95.9,17.9,97.8,7.6,90.6,5.7,71.5,0.5,6.8],"greenwood.webp":[0.893,"#F08342",1.1,3.3,78.8,0.9,98.9,5.1,98.9,88.9,19.5,99.0,1.7,89.4,0.9,13.2],"orloj.webp":[0.868,"#F0AF42",1.4,7.4,7.5,0.9,43.7,4.1,87.0,8.5,98.7,10.4,98.9,47.8,98.5,89.5,15.2,98.5,7.7,99.0,1.6,91.9],"queen-alice.webp":[1.143,"#F05842",2.0,8.4,9.6,2.1,91.6,12.6,97.8,14.8,98.3,86.2,97.3,87.0,48.4,94.3,22.5,97.5,8.3,97.5,1.8,89.4],"tea-rum.webp":[0.812,"#F08342",0.5,6.5,13.5,0.7,18.9,0.7,93.9,10.6,99.3,11.7,99.3,86.8,27.2,97.9,13.7,99.3,0.5,92.5],"the-old-king-s-crown.webp":[0.736,"#42AFF0",1.1,6.4,11.1,0.9,15.7,0.9,85.5,5.2,98.4,6.4,98.4,91.3,97.5,93.2,73.3,95.2,11.1,99.0,1.6,93.7],"the-anarchy.webp":[0.907,"#F08342",0.6,8.1,16.3,0.7,99.4,10.0,98.4,93.0,91.6,93.8,16.9,99.5,0.6,94.0],"keyside.webp":[1.293,"#42DAF0",0.4,10.0,8.1,1.5,17.3,1.5,99.2,11.6,99.2,88.4,19.4,98.3,9.0,98.9,0.4,90.0],"andromeda-s-edge.webp":[0.925,"#42AFF0",1.7,17.4,86.0,1.2,98.8,5.4,95.5,73.7,87.0,76.9,21.5,96.8,14.7,98.6,4.7,91.0,1.1,19.5],"the-voynich-puzzle.webp":[0.886,"#F0AF42",0.6,4.7,10.5,0.6,97.6,8.7,99.4,9.3,97.8,86.9,96.6,87.4,11.5,99.4,2.5,90.4,1.6,86.7],"dune-imperium-insurrection.webp":[0.959,"#F0AF42",0.7,1.7,86.8,0.6,99.5,1.5,94.5,79.6,94.0,83.5,11.5,99.4,6.0,88.1],"le-chateau-blanc-duel.webp":[0.839,"#F0AF42",1.3,2.5,18.3,1.1,90.8,2.1,98.4,3.0,98.6,82.2,95.2,83.8,18.3,98.8,1.3,93.5],"le-seigneur-des-anneaux-cercle-du-conflit.webp":[0.823,"#F0AF42",0.4,3.0,9.8,0.5,16.3,0.9,99.2,8.8,99.2,91.2,13.1,99.3,0.4,96.8],"terrorscape.webp":[0.891,"#F08342",0.6,3.9,26.6,0.6,32.7,0.6,95.9,5.7,99.4,6.6,99.4,81.4,98.2,82.2,42.8,96.5,28.0,99.2,0.6,88.9],"schadenfreude.webp":[0.482,"#F05842",1.7,1.9,24.1,1.0,98.0,1.9,98.7,18.5,98.0,85.7,97.6,95.1,92.9,95.6,18.2,99.3,2.5,96.7,2.1,79.7],"dj-set-monte-le-son.webp":[0.704,"#42AFF0",0.6,1.7,12.4,0.6,41.6,1.0,81.0,3.3,99.4,4.8,99.4,92.2,98.8,93.3,29.7,99.4,13.0,99.4,0.6,97.5],"orbita.webp":[0.802,"#4283F0",1.7,2.5,90.8,1.3,98.7,2.9,96.1,92.2,94.3,93.7,9.2,98.9,3.7,92.7,1.3,8.4],"rollie-derby.webp":[0.902,"#F04258",1.6,4.4,47.6,2.1,87.7,0.6,98.5,2.4,98.7,13.9,96.7,74.4,93.8,86.9,81.4,91.5,16.9,99.4,12.6,99.4,1.8,93.4,1.4,79.2],"spirits-of-the-wild-awakening.webp":[0.866,"#42AFF0",0.5,2.2,8.7,0.5,23.3,0.5,98.7,5.0,99.3,10.3,95.9,82.7,95.5,83.6,13.4,99.3,3.4,91.3,0.5,9.3],"manoir-bizarre.webp":[0.682,"#4283F0",1.1,4.2,77.9,0.6,99.4,2.7,99.4,8.6,95.0,85.0,90.1,86.4,28.0,98.0,18.7,99.4,6.8,91.0,6.3,88.5,0.6,8.9],"journey-horizon.webp":[0.611,"#F0AF42",0.5,3.2,14.0,0.6,21.0,0.6,97.2,4.5,99.3,13.1,95.2,85.3,80.8,88.4,21.5,99.4,17.8,99.4,4.8,91.8,4.2,87.9,0.5,11.9],"terrasses-de-kanoa.webp":[0.968,"#42AFF0",0.4,5.6,12.8,0.5,18.8,0.7,98.9,6.9,99.2,92.3,14.8,99.3,0.4,94.7],"kaspela-la-cite-au-temps-fige.webp":[0.584,"#F0AF42",1.2,4.5,16.0,0.9,95.5,7.6,98.8,8.9,98.8,95.1,88.2,98.8,4.5,84.6,2.4,82.4],"lamalaya.webp":[0.979,"#F08342",0.6,4.4,79.7,0.7,85.7,0.7,99.4,3.8,98.8,69.3,98.1,91.9,15.7,99.5,10.0,98.7,0.9,93.5,0.6,79.7],"operation-noisettes.webp":[0.904,"#F08342",1.4,6.9,19.8,1.2,32.6,2.5,94.9,10.6,98.4,11.8,98.2,84.5,97.1,88.7,20.3,98.6,2.0,93.7],"zombie-kidz-evolution.webp":[0.896,"#F08342",0.6,4.0,11.6,0.5,43.7,2.3,95.1,6.0,99.4,7.9,99.4,28.7,98.2,85.9,97.6,87.8,15.4,99.3,2.0,91.7,0.8,43.2],"puzzle-odyssey-lula.webp":[0.916,"#42AFF0",1.0,4.9,5.7,4.3,87.1,1.2,99.3,5.9,98.5,76.8,95.4,90.4,84.8,93.8,14.7,99.4,1.0,93.8],"la-planche-des-pirates.webp":[0.7,"#42DAF0",2.6,3.6,81.8,1.0,98.9,2.6,98.1,44.6,96.6,90.1,16.0,98.9,4.6,94.1,3.1,85.3],"wyrmspan.webp":[0.768,"#42AFF0",0.7,7.8,9.7,0.6,14.3,1.1,96.3,15.6,99.3,16.4,98.9,86.8,97.7,87.4,10.6,99.2,1.4,93.5,0.7,53.1],"7-yokai.webp":[0.689,"#F0AF42",1.3,7.9,7.1,1.2,10.5,0.9,42.5,4.1,98.5,10.4,98.0,88.7,97.2,89.1,10.2,99.1,1.8,91.4],"fromage.webp":[0.945,"#F0DA42",1.4,3.1,11.7,1.3,98.2,4.2,97.4,52.5,96.1,88.0,76.3,91.0,18.2,98.6,12.5,98.7,2.4,91.3,0.9,7.7],"endeavor-eaux-profondes.webp":[0.912,"#F0AF42",0.9,6.9,2.3,6.2,73.8,1.4,88.0,1.2,98.4,3.5,98.0,20.6,94.9,82.9,79.4,86.6,13.3,99.0,5.2,91.5,4.4,85.9,1.5,25.7],"plaidoirie-1936-la-trilogie-noire.webp":[0.691,"#F0AF42",0.6,1.8,13.9,0.6,98.1,2.9,98.7,3.4,99.4,98.0,94.1,98.3,6.0,99.4,0.6,98.0],"la-colline-aux-feux-follets.webp":[0.939,"#F0AF42",2.5,5.3,87.8,1.4,98.5,3.4,96.8,63.2,95.6,86.3,11.5,98.5,5.1,92.3,1.0,7.1],"fliptoons.webp":[0.629,"#42AFF0",3.4,42.2,6.7,13.7,8.7,7.5,39.9,1.3,87.9,4.3,94.9,20.7,97.1,46.1,97.4,86.0,65.1,92.3,34.2,97.6,27.2,98.2,3.1,90.6],"minikin-city.webp":[0.668,"#DAF042",1.2,3.8,2.3,2.8,84.2,1.0,97.4,3.7,98.7,76.4,94.5,89.9,92.6,91.7,77.8,95.6,11.2,98.6,1.2,92.6],"microlonies.webp":[0.668,"#F0DA42",0.6,0.6,99.4,0.6,99.4,99.4,0.6,99.4],"le-petit-theatre.webp":[1.376,"#F05842",0.6,1.6,33.2,0.6,89.5,0.6,99.4,2.2,99.4,22.0,97.8,79.5,97.1,84.8,15.0,99.4,10.1,99.4,6.6,94.7,2.1,79.0,0.6,25.7],"la-colere-de-la-montagne-de-feu.webp":[0.848,"#F05842",0.6,3.2,1.4,2.2,21.0,0.6,98.3,5.9,99.4,6.8,99.4,87.0,91.3,88.8,43.6,96.0,18.7,99.4,0.6,94.8],"soupcons.webp":[0.655,"#DAF042",0.6,3.0,66.0,0.6,87.1,0.6,99.4,1.8,99.4,31.7,98.1,89.5,93.9,90.4,17.1,99.4,13.0,99.4,1.5,92.8,0.6,38.3],"panorama.webp":[0.579,"#42DAF0",0.6,7.3,37.8,3.7,76.1,0.7,90.6,4.3,99.4,76.4,99.4,88.7,56.9,96.5,36.8,99.5,29.5,99.5,19.2,94.1,17.6,91.4,0.6,14.4],"wingspan-pocket.webp":[0.646,"#42AFF0",0.5,8.2,7.5,0.6,18.1,0.6,65.2,4.1,99.3,7.1,99.3,93.0,98.7,93.4,41.1,97.9,8.1,99.4,2.8,94.1,0.5,85.8],"the-gang-edition-deluxe-integrale.webp":[0.55,"#F0AF42",0.6,5.6,22.0,0.6,33.0,0.6,99.4,13.9,99.4,96.4,91.8,97.1,32.4,99.4,0.6,98.3],"cat-40.webp":[0.954,"#F0DA42",2.1,6.9,5.2,5.5,61.5,2.7,85.9,2.7,97.9,5.3,97.2,88.3,96.6,88.8,24.3,97.3,11.3,98.0,4.3,89.5],"chouineurs.webp":[0.789,"#F0AF42",0.6,4.2,9.7,3.4,67.2,1.2,86.9,1.1,99.4,3.9,96.7,87.3,96.2,90.3,14.0,99.3,3.3,90.9,2.4,68.6],"feya-s-swamp.webp":[0.857,"#AFF042",0.9,6.9,4.8,0.6,92.1,9.2,98.8,10.1,99.5,13.1,99.5,89.8,96.6,90.4,5.2,99.4,0.7,93.5],"hantise.webp":[0.702,"#8342F0",3.0,8.3,29.9,1.4,32.9,1.4,97.0,7.4,97.0,92.3,32.2,98.4,3.0,90.7],"orapa-mine.webp":[0.734,"#4258F0",0.5,19.5,0.7,4.7,20.2,0.6,99.3,6.4,99.0,92.5,63.9,95.9,20.6,99.4,0.5,95.7],"medical-mysteries-miami.webp":[0.679,"#F042DA",0.6,1.1,1.1,0.5,98.1,0.9,99.4,2.7,99.4,84.0,95.3,85.2,22.5,99.2,0.6,93.0],"behind-purple.webp":[0.586,"#F042AF",0.5,7.5,18.2,0.6,20.9,0.6,97.8,10.0,99.3,21.8,97.2,87.4,77.9,90.9,22.1,99.4,19.4,99.4,3.5,92.0,2.3,90.2,0.5,18.3],"guilty-fontainebleau-1543.webp":[0.652,"#42F0AF",0.6,4.0,19.8,0.9,96.4,8.6,98.6,9.5,98.6,94.9,97.2,95.6,19.5,99.5,1.4,98.4,0.6,97.4],"l-ombre-de-hawkins.webp":[0.637,"#F0DA42",0.6,1.3,12.8,0.6,95.5,3.9,99.4,4.6,99.4,91.3,95.0,92.3,12.8,99.2,0.6,97.4],"les-secrets-de-warden-keene.webp":[0.682,"#F0DA42",0.5,4.5,3.4,3.9,77.9,0.6,99.3,2.9,99.3,11.7,95.4,77.0,93.6,85.6,23.3,98.8,18.6,99.4,6.7,90.9,6.2,87.6,0.5,13.3]};
+  // Une phrase par jeu, montrée sous son nom (demande du pharmacien, 23 décembre) ; écrite d'après sa fiche du catalogue, rangée au nom exact
+  // du champ « n ». Un jeu ajouté ou renommé sans phrase n'affiche rien.
+  const PHRASES = {
+    "L'Île des Mookies": "Test de mémoire en dix minutes : l'enfant a déjà gagné.",
+    "Archeo": "Prélèvement à la ventouse : dinosaure confirmé.",
+    "La Valse des Fantômes": "Marche en avant respectée : aucun fantôme croisé.",
+    "L'Encyclopédie des Monstres": "Des monstres titrés pays par pays, dose après dose.",
+    "Micro Macro Kids : Le Parc Zinzin": "22 affaires à la loupe, sans une goutte de violence.",
+    "Paleolino": "Secouer la montagne avant emploi, mammouth somnolent.",
+    "Capy Cabana": "Un capybara matin et soir contre le stress de Noël.",
+    "Spy Guy Pyramid": "Contrôle visuel en équipe : le coupable est dans le lot.",
+    "Boo Party": "Monstres déguisés : le double contrôle d'identité s'impose.",
+    "Miroir Magique": "Effet indésirable attendu : les petits battent les grands.",
+    "Détective Charlie : Mystères au Manoir": "Une analyse des causes, sans fiche à remplir.",
+    "Pouss' ta Poule !": "Œufs fragiles : savoir s'arrêter avant la casse.",
+    "Athlètes de Compète": "Le seul protocole où le chaos est au mode opératoire.",
+    "Restart": "Un inventaire à vider dans l'ordre, et on en redemande.",
+    "Splendor Kids": "La molécule Splendor, enfin en sirop.",
+    "Cascadia Junior": "L'enfant bat l'adulte, et ce n'est pas un placebo.",
+    "Star Realms Academy": "Flotte spatiale à monter soi-même, notice sans texte.",
+    "Toy Battle": "Guerre des jouets : accoutumance très rapide.",
+    "Flip 7 Vengeance": "Contre-indiqué en cas de rancune entre collègues.",
+    "Take Time": "Silence autour de l'horloge, comme en salle blanche.",
+    "Vroom": "Enfin un transport pneumatique qui se pousse à la main.",
+    "Hot Streak": "Mascottes en folie : à tenir loin des postes de préparation.",
+    "dnup": "Cartes à l'envers : lire l'étiquette dans les deux sens.",
+    "Got Five !": "Tout remettre en ordre : une libération de lot à 17 h.",
+    "Carnuta": "Préparation magistrale, formule signée par un druide.",
+    "Babioles": "Ta mise finit dans le lot du voisin : traçabilité exigée.",
+    "Cozy Stickerville": "Enfin des étiquettes à coller sans double contrôle.",
+    "Fragments : Solara": "À usage unique, comme les plus beaux souvenirs.",
+    "Ritual": "Pas un mot, pas un geste : la ZAC, niveau expert.",
+    "Dewan": "Camps à poser selon protocole, cinq scénarios au livret.",
+    "Botswana": "Stock d'animaux en bois, cours très instable.",
+    "La Traversée du Désert": "Penser à hydrater le chameau avant et après usage.",
+    "Carcassonne Labyrinth": "Deux princeps en association fixe, aucune interaction connue.",
+    "Zenith": "Une carte, trois usages : un préparateur un jour de rupture.",
+    "Rebirth": "Une tuile par tour, et l'Écosse reprend des couleurs.",
+    "Moon Colony Bloodbath": "Humour noir à la dose maximale tolérée.",
+    "Red Notice : Le Million ou la Prison": "Faussaire en cavale : traçabilité à l'échelle mondiale.",
+    "Compile": "Enfin un protocole qu'on a envie de relire.",
+    "Leda": "Quatre clans, quatre notices : bien lire avant usage.",
+    "Le Destin de la Communauté": "Élimination d'un anneau à risque, filière Mordor.",
+    "La Communauté de l'Anneau : Le Jeu de Plis Coopératif": "Chacun sa mission secrète, comme un jour d'audit.",
+    "Eternal Decks": "Ton paquet, c'est ta vie : stock au seuil critique.",
+    "Forêt Mixte : Smoky Mountains": "Grand air des Appalaches, primo-prescription autorisée.",
+    "Origin Story": "Ici, l'effet secondaire est un super-pouvoir.",
+    "Wondrous Creatures": "Créatures et combos à volonté, sans dose maximale.",
+    "Gaudí": "Tes deux pires scores font foi : contrôle qualité sévère.",
+    "Kingdom Crossing": "Chaque pont se ferme derrière toi, comme un sas.",
+    "Bella Vista": "Belle vue, coups bas : doser selon la tolérance du groupe.",
+    "Greylune": "Ouvriers posés au printemps, récupérés en été.",
+    "Civolution": "Exposition prolongée : gants conseillés pour les neurones.",
+    "SETI : Recherche d'Intelligence Extraterrestre": "Recherche de vie ailleurs : résultat d'analyse attendu.",
+    "Arcs": "Classé CMR : Conquête, Manigances, Rancune.",
+    "Fourmis": "Phéromones en accès libre, port des EPI recommandé.",
+    "Galactic Cruise": "Croisière spatiale de luxe, transport non remboursé.",
+    "Luthier": "Deux heures de lutherie : prévoir la pause réglementaire.",
+    "Sweet Lands": "Enrobage sucré, principe actif impitoyable.",
+    "Recall": "Rappel de lot permanent, et c'est comme ça qu'on gagne.",
+    "Covenant": "Des nains bâtisseurs, un mode solo pour les nuits de garde.",
+    "Shackleton Base": "Au pôle Sud de la Lune, enfin une zone vraiment isolée.",
+    "World Order": "Quatre puissances en tension : double contrôle diplomatique.",
+    "Near : L'Écho des Civilisations": "Ce que tu sacrifies sert aux voisins : un achat groupé.",
+    "Ayar : Les Enfants du Soleil": "Un soleil le matin, une lune le soir, jusqu'à Cuzco.",
+    "Greenwood": "Créatures retenues par des druides : levée de quarantaine.",
+    "Orloj": "L'heure de Prague, avec une horloge à monter soi-même.",
+    "Queen Alice": "Couronne blanche ou rouge : vérifier avant délivrance.",
+    "Tea & Rum": "Le thé à volonté, le rhum avec modération.",
+    "The Old King's Crown": "Succession sous haute tension, notaire non fourni.",
+    "The Anarchy": "Des forteresses à cocher, sans passer par le logiciel.",
+    "Keyside": "Livraison par bateau, délai fixé aux dés.",
+    "Andromeda's Edge": "Ici, la classe A, c'est l'espace.",
+    "The Voynich Puzzle": "Enfin plus illisible qu'une ordonnance manuscrite.",
+    "Dune : Imperium – Insurrection": "Traitement renouvelé, même sans avoir pris le premier.",
+    "Le Château Blanc Duel": "Le Château Blanc en comprimé sécable, une moitié chacun.",
+    "Le Seigneur des Anneaux : Cercle du Conflit": "Le Bien et l'Ombre en même temps : gare aux interactions.",
+    "Terrorscape": "Déconseillé avant une nuit de garde en solitaire.",
+    "Schadenfreude": "Le malheur des autres : un plaisir à doser.",
+    "DJ Set Monte le Son !": "Traitement de groupe, jusqu'à 16 patients : monte le son !",
+    "Orbita": "Gagner de justesse : c'est la posologie recommandée.",
+    "Rollie Derby": "On y perd ses billes sans avoir besoin de consulter.",
+    "Spirits of the Wild : Awakening": "Des pierres pour les esprits, un Coyote en effet indésirable.",
+    "Manoir Bizarre": "Ici, les chambres sont prêtes avant l'admission.",
+    "Journey : Horizon": "Un quart d'heure d'évasion, sans vaccin à prévoir.",
+    "Terrasses de Kanoa": "Collines et cascades à empiler, sans lumbago.",
+    "Kaspela : La Cité au Temps Figé": "Cinq mètres de dossier à déplier, et on en redemande.",
+    "Lamalaya": "Lamas en altitude, oxygène non fourni.",
+    "Opération Noisettes": "Prélever la noisette sans réveiller la belette.",
+    "Zombie Kidz Évolution": "Épidémie de zombies à l'école : traitement collectif.",
+    "Puzzle Odyssey : Lula": "Une baleine à soigner : 144 pièces, dose adaptée au poids.",
+    "La Planche des Pirates": "Éléphants en équilibre : ne pas dépasser la charge.",
+    "Wyrmspan": "Dragons à conserver en grotte, à l'abri de la lumière.",
+    "7 Yokai": "Exorcisme en petite boîte, délivré sans ordonnance.",
+    "Fromage": "Le seul stock qui se bonifie en vieillissant.",
+    "Endeavor : Eaux Profondes": "Plongée profonde : paliers de pause-café conseillés.",
+    "Plaidoirie 1936 : La Trilogie Noire": "L'Accusation accuse, la Défense guette le vice de procédure.",
+    "La Colline aux Feux Follets": "Magicien à évacuer d'urgence, sorcière à éviter.",
+    "FlipToons": "Casting express, demande de revanche immédiate.",
+    "Minikin City": "Filière de recyclage : nos objets oubliés deviennent une ville.",
+    "Microlonies": "Seize espèces de fourmis, et la reine tient le planning.",
+    "Le Petit Théâtre": "Le dragon suit le protocole, la princesse improvise.",
+    "La Colère de la Montagne de Feu": "Le volcan gronde : prévoir l'évacuation du plateau.",
+    "Soupçons": "Se méfier des serpents et du voisin de paillasse.",
+    "Panorama": "Vue dégagée en montgolfière, vertige non remboursé.",
+    "Wingspan Pocket": "La volière en format poche, à emporter en garde.",
+    "The Gang (Édition Deluxe Intégrale)": "Un braquage sans un mot : la ZAC nous y a préparés.",
+    "Cat 40": "Viser la dose cible sans dépasser, sinon le chat file.",
+    "Chouineurs": "Ici, la réclamation rapporte des points.",
+    "Feya's Swamp": "Tout ce qu'on bannit d'une salle propre, et c'est le charme.",
+    "Hantise": "Coupure de courant volontaire, procédure dégradée assumée.",
+    "Orapa Mine": "Contrôle non destructif : le lot reste scellé.",
+    "Medical Mysteries : Miami": "Pour une fois, c'est la pharmacie qui pose le diagnostic.",
+    "Behind Purple": "Reconstituer, retourner, contrôler : on connaît le métier.",
+    "Guilty : Fontainebleau 1543": "Des indices à renifler : contrôle organoleptique à la cour.",
+    "Dossiers Criminels : L'Ombre de Hawkins": "Une non-conformité venue d'une autre dimension.",
+    "Les Secrets de Warden Keene": "Pharmacovigilance tardive : tout est gravé dans le marbre."
+  };
   const API = "/api/votes", KS = Object.keys(CATS).sort((a, b) => CATS[a].o - CATS[b].o), BY = new Map(G.map(g => [g.n, g]));
   const TEINTE = { E: "#FF8B42", F: "#F2A9DF", I: "#F3D44C", X: "#A488FF" };
   const q = (s, e = document) => e.querySelector(s), h = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
@@ -69,8 +187,9 @@
   const lueur = g => (CONTOURS[g.img] ? CONTOURS[g.img][1] : TEINTE[g.c]);
 
   const CSS = `
+@font-face{font-family:"Fredoka";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/fredoka-latin-600-normal.woff2) format("woff2")}
 @font-face{font-family:"Lilita One";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/lilita-one-latin-400-normal.woff2) format("woff2")}
-.vk{--nuit:#26076D;--or:#ECD567;--pap:#FFFBF2;--ti:"Lilita One","Bricolage Grotesque",system-ui,sans-serif;position:relative;isolation:isolate;overflow:hidden;margin:18px 0 0;border:3px solid var(--line);border-radius:26px;box-shadow:6px 6px 0 var(--shadow);color:var(--pap);background:radial-gradient(90% 46% at 50% 44%,#6A3BD6,rgba(74,34,176,0) 72%),linear-gradient(#1B0550,#3A1596 46%,#1F0660);font:600 1rem/1.4 var(--display);scroll-margin-top:10px}
+.vk{--nuit:#26076D;--or:#ECD567;--pap:#FFFBF2;--ti:"Lilita One","Bricolage Grotesque",system-ui,sans-serif;--tn:"Fredoka","Lilita One",system-ui,sans-serif;position:relative;isolation:isolate;overflow:hidden;margin:18px 0 0;border:3px solid var(--line);border-radius:26px;box-shadow:6px 6px 0 var(--shadow);color:var(--pap);background:radial-gradient(90% 46% at 50% 44%,#6A3BD6,rgba(74,34,176,0) 72%),linear-gradient(#1B0550,#3A1596 46%,#1F0660);font:600 1rem/1.4 var(--display);scroll-margin-top:10px}
 .vk [hidden]{display:none!important}
 .vk button,.vk input,.vk select{font:inherit;color:inherit}
 .vk button{cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -153,9 +272,11 @@
 .vk-i{position:relative;z-index:3;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:9px 8px;align-items:center;max-width:520px;margin:0 auto;padding:9px 10px 13px;width:calc(100% - 24px);border-radius:22px;background:linear-gradient(140deg,rgba(255,255,255,.3),rgba(255,255,255,.08) 45%,rgba(185,166,240,.24)),rgba(92,42,214,.62);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.75),inset 0 0 0 1.2px rgba(255,255,255,.3),0 14px 26px -10px rgba(10,0,40,.6)}
 .vk-f{width:44px;height:44px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:linear-gradient(rgba(255,255,255,.4),rgba(255,255,255,.1));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.8),inset 0 0 0 1.2px rgba(255,255,255,.35),0 4px 0 rgba(20,3,70,.55)}
 .vk-f svg{width:21px;height:21px}.vk-f:active{transform:translateY(3px)}
-.vk-nom{position:relative;display:grid;grid-template-rows:36px auto;align-content:center;justify-items:center;gap:4px;text-align:center}
-.vk-nom h4{align-self:center;margin:0;font:400 1.42rem/1 var(--ti);letter-spacing:.01em;text-wrap:balance;text-shadow:0 2px 0 rgba(20,3,70,.75)}.vk-nom h4.lg{font-size:1.06rem}
-.vk-nom p{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px 8px;margin:0;font-size:.84rem;line-height:1.2}
+/* Hauteurs réservées (nom sur deux lignes, phrase sur deux) : l'encadré ne bouge pas quand l'anneau tourne */
+.vk-nom{grid-column:1/-1;grid-row:1;position:relative;display:grid;grid-template-rows:46px 2.4em 36px;justify-items:center;gap:2px;font-size:.94rem;text-align:center}.vk-i>.vk-f,.vk-i>.vk-zi{grid-row:1;z-index:1}.vk-i>.vk-f{grid-column:1;align-self:start;margin-top:1px}.vk-i>.vk-nom+.vk-f{grid-column:3}@media(min-width:640px){.vk-i{max-width:600px}.vk-nom{grid-template-rows:46px 1.4em 36px}}
+.vk-nom h4{align-self:center;margin:0;padding:0 50px;font:600 min(1.8rem,7.1vw)/1 var(--tn);text-wrap:balance;text-shadow:0 1px 0 rgba(20,3,70,.6),0 3px 8px rgba(20,3,70,.45)}.vk-nom h4.lg{font-size:min(1.36rem,5.4vw)}.vk-nom h4.xl{font-size:min(1.08rem,4.5vw)}.vk-nom h4.xx{font-size:min(.94rem,4vw)}
+.vk-nom .vk-ph{align-self:center;display:block;padding:0 2px;font-size:min(.94rem,3.9vw);font-weight:600;line-height:1.2;text-wrap:balance;color:#FFEFB0}@media(min-width:640px){.vk-nom h4.lg{font-size:1.6rem}.vk-nom h4.xl,.vk-nom h4.xx{font-size:1.24rem}}
+.vk-nom p{padding:0 40px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px 8px;margin:0;font-size:.84rem;line-height:1.2}
 /* Catégorie du jeu : étiquette de flacon, à sa couleur et à sa forme galénique */
 .vk-fa{display:inline-flex;align-items:center;gap:4px;padding:3px 10px 4px 4px;border-radius:14px;color:#26076D;font:400 .95rem/1 var(--ti);background:linear-gradient(rgba(255,255,255,.72),rgba(255,255,255,.1) 70%),var(--k);box-shadow:inset 0 0 0 1.2px rgba(255,255,255,.6),0 2px 0 rgba(20,3,70,.5)}.vk-fa svg{flex:none;width:22px;height:22px;border-radius:50%;background:#FFFBF2}
 
@@ -178,7 +299,8 @@
 .vk-op.ca{background:linear-gradient(#FFFBF2 46%,color-mix(in srgb,var(--k) 45%,#FFFBF2) 46.5%,var(--k))}
 .vk-op.re{flex:0 1 110px;align-content:center;padding:12px 8px;color:var(--pap)!important;background:rgba(58,21,150,.92)}
 @keyframes vk-op{from{opacity:0;transform:translateY(34px) scale(.7)}}
-.vk-zi{position:absolute;z-index:3;left:10px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:linear-gradient(rgba(255,255,255,.34),rgba(255,255,255,.08)),rgba(58,21,150,.75);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.7),inset 0 0 0 1.2px rgba(255,255,255,.35),0 3px 0 rgba(20,3,70,.6)}.vk-zi svg{width:22px;height:22px}
+/* Bouton du son : dans l'encadré, sur la ligne de la catégorie, hors de l'anneau (demande du pharmacien, 23 décembre) */
+.vk-zi{grid-column:1;align-self:end;justify-self:center;position:relative;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:linear-gradient(rgba(255,255,255,.34),rgba(255,255,255,.08)),rgba(58,21,150,.75);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.7),inset 0 0 0 1.2px rgba(255,255,255,.35),0 3px 0 rgba(20,3,70,.6)}.vk-zi::after{content:"";position:absolute;inset:-4px}.vk-zi svg{width:19px;height:19px}
 .vk-qui{display:grid;gap:4px;flex:1 1 100%;max-width:430px;font-size:.9rem;text-align:left}.vk-qui select,.vk-ou input{width:100%;min-height:48px;padding:6px 12px;border:0;border-radius:14px;color:var(--nuit)!important;background:var(--pap);font-size:1rem!important}
 /* Portoir : un flacon par famille, à la fois filtre de l'anneau et bulletin */
 .vk-pt{position:relative;z-index:2;max-width:760px;margin:20px auto 0;padding:0 8px}
@@ -270,7 +392,7 @@ html.vk-bloque{overflow:hidden}
     el = document.createElement("section"); el.className = "vk plie"; el.id = "vkBloc"; el.setAttribute("aria-labelledby", "vkT");
     el.innerHTML = DEFS + enseigne()
       + '<div class="vk-scene" role="group" aria-roledescription="carrousel" aria-label="Jeux du catalogue : flèches gauche et droite pour tourner" tabindex="0"><i class="vk-halo"></i><div class="vk-m"></div><p class="vk-vide" hidden>Aucun jeu de ce nom ici.</p></div>'
-       + (MUSIQUE ? '<button class="vk-zi" type="button" data-a="musique"></button>' : "") + '<div class="vk-i"><button class="vk-f" type="button" data-p="-1" aria-label="Jeu précédent">' + fl("M15 5l-7 7 7 7") + '</button><div class="vk-nom" aria-live="polite"></div><button class="vk-f" type="button" data-p="1" aria-label="Jeu suivant">' + fl("M9 5l7 7-7 7") + '</button><div class="vk-a"></div></div>'
+       + '<div class="vk-i"><button class="vk-f" type="button" data-p="-1" aria-label="Jeu précédent">' + fl("M15 5l-7 7 7 7") + '</button><div class="vk-nom" aria-live="polite"></div><button class="vk-f" type="button" data-p="1" aria-label="Jeu suivant">' + fl("M9 5l7 7-7 7") + "</button>" + (MUSIQUE ? '<button class="vk-zi" type="button" data-a="musique"></button>' : "") + '<div class="vk-a"></div></div>'
       + '<div class="vk-pt"><h5 aria-live="polite"></h5><div class="vk-pr"></div></div>'
       + '<div class="vk-ou"><label class="sr" for="vkQ">Chercher un jeu</label><input id="vkQ" type="search" placeholder="Chercher un jeu" autocomplete="off"><button class="vk-se" type="button" data-a="hasard">Au hasard</button></div>'
       + '<button class="vk-pl" type="button" aria-controls="vtForm"></button>';
@@ -309,7 +431,7 @@ html.vk-bloque{overflow:hidden}
     const c = calme(); if (Math.abs(l - (el.larg || 0)) < 2 && el.calme === c) return; el.larg = l; el.calme = c; el.classList.toggle("vk-calme", c);
     W = Math.round(borne(l * .43, 138, 226)); H = W * 1.36; R = W * PETIT * 1.12 / 2 / Math.tan(Math.PI / NB); A = W * .4;
     const P = 1100, haut = c ? H / 2 + 14 : (H / 2 + (2 * R + A) * sin(PENTE) - W * .06) * P / (P + 2 * R + A) + (l > 640 ? 26 : 20);
-    el.my = haut; s.style.height = Math.round(haut + H / 2 + W * (c ? .1 : l > 640 ? .2 : .17)) + "px"; s.style.perspective = P + "px"; { const z = q(".vk-zi", el); if (z) z.style.top = s.offsetTop + 2 + "px"; } s.style.perspectiveOrigin = "50% " + Math.round(haut) + "px"; m.style.top = haut + "px"; m.style.setProperty("--w", W + "px"); m.style.setProperty("--nb", NB);
+    el.my = haut; s.style.height = Math.round(haut + H / 2 + W * (c ? .1 : l > 640 ? .2 : .17)) + "px"; s.style.perspective = P + "px"; s.style.perspectiveOrigin = "50% " + Math.round(haut) + "px"; m.style.top = haut + "px"; m.style.setProperty("--w", W + "px"); m.style.setProperty("--nb", NB);
     const ha = q(".vk-halo", el), t = W * 2.9; ha.style.cssText = "width:" + t + "px;height:" + t + "px;margin-left:" + -t / 2 + "px;top:" + (haut - t / 2) + "px;color:" + (ha.style.color || "#8E6BFF");
     const D2 = 2 * R + W * .1, D3 = 2 * R + W * .5, rond = (cl, d) => '<i class="' + cl + '" style="width:' + d + "px;height:" + d + "px;left:" + -d / 2 + "px;top:" + -d / 2 + 'px"></i>';
     m.innerHTML = rond("vk-co", 240).replace("></i>", ">" + COMETE + "</i>") + '<i class="vk-tb" style="width:200px;height:200px;left:-100px;top:-100px">' + SPIRALE + "</i>" + '<div class="vk-ax">' + rond("vk-ro", D2)
@@ -481,7 +603,6 @@ html.vk-bloque{overflow:hidden}
     s.addEventListener("pointerleave", () => { if (survol) { survol = 0; px = py = 0; lancer(); } });
     let roue = 0, repos = 0; s.addEventListener("wheel", e => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); clearTimeout(repos); repos = setTimeout(() => { roue = 0; }, 160); roue += e.deltaX; if (Math.abs(roue) > 40) { aller(Math.round(but) + Math.sign(roue)); roue = 0; } }, { passive: false });
     s.addEventListener("keydown", e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); aller(Math.round(but) + d); } });
-    ["pointerdown", "pointercancel", "pointerup", "touchend", "click"].forEach(y => el.addEventListener(y, remuer, { capture: true, passive: true })); // Safari n'éveille le son qu'à la fin d'un toucher ou au clic
     el.addEventListener("click", e => {
       const f = e.target.closest(".vk-f"), p = e.target.closest(".vk-p"), a = e.target.closest("[data-a]"); clearTimeout(suite);
       if (f) aller(Math.round(but) + Number(f.dataset.p));
@@ -521,10 +642,11 @@ html.vk-bloque{overflow:hidden}
     q(".vk-i", el).insertAdjacentElement("beforebegin", c); q(".vk-op", c).focus({ preventScroll: true }); vib("tic");
   }
   function fermerChoix(rendre) { const c = el && q(".vk-ch", el); if (!c) return; c.remove(); const b = q('.vk-a [data-a="choisir"]', el); if (b && b.dataset.t) { b.textContent = b.dataset.t; b.removeAttribute("aria-expanded"); } if (rendre) (b || q(".vk-scene", el)).focus({ preventScroll: true }); }
+  const insec = s => h(s).replace(/ ([:!?])/g, "\u00a0$1");
   function fiche() {
     const n = q(".vk-nom", el), a = q(".vk-a", el), g = courant; if (!g) { n.innerHTML = a.innerHTML = ""; return; }
     const j = g.j[0] === g.j[1] ? g.j[0] : g.j[0] + " à " + g.j[1], s = montre() ? part(g) : null, fam = CATS[g.c].n;
-    n.innerHTML = "<h4" + (g.n.length > 20 ? ' class="lg"' : "") + ">" + h(g.n).replace(/ ([:!?])/g, "\u00a0$1") + '</h4><p><span class="vk-fa" style="--k:' + TEINTE[g.c] + '"><svg viewBox="0 0 32 32" fill="none" stroke="#26076D" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">' + forme(g.c) + "</svg>" + h(fam) + '</span><span class="vk-de">' + (s ? (s.n ? s.n + " médaille" + (s.n > 1 ? "s" : "") + " sur " + s.t : "Aucune médaille") : j + " joueur" + (g.j[1] > 1 ? "s" : "") + (/\d/.test(g.d) ? ", " + h(g.d.replace(/ *\(.*?\)/, "")) : "")) + "</span></p>";
+    n.innerHTML = "<h4" + (g.n.length > 40 ? ' class="xx"' : g.n.length > 30 ? ' class="xl"' : g.n.length > 14 ? ' class="lg"' : "") + ">" + insec(g.n) + '</h4><p class="vk-ph">' + insec(PHRASES[g.n] || "") + '</p><p><span class="vk-fa" style="--k:' + TEINTE[g.c] + '"><svg viewBox="0 0 32 32" fill="none" stroke="#26076D" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">' + forme(g.c) + "</svg>" + h(fam) + '</span><span class="vk-de">' + (s ? (s.n ? s.n + " médaille" + (s.n > 1 ? "s" : "") + " sur " + s.t : "Aucune médaille") : j + " joueur" + (g.j[1] > 1 ? "s" : "") + (/\d/.test(g.d) ? ", " + h(g.d.replace(/ *\(.*?\)/, "")) : "")) + "</span></p>";
     const B = D.bul, off = occupe ? " disabled" : "", bouton = (k, t) => '<button class="vk-go" type="button" data-a="' + k + '"' + off + ">" + (occupe ? "Scellage en cours…" : t) + "</button>", sec2 = (k, t) => '<button class="vk-se" type="button" data-a="' + k + '"' + off + ">" + h(t) + "</button>";
     let m = "", e = "";
     if (D.mode === "attente" || D.mode === "muet") e = D.mode === "muet" ? "Le vote ne répond pas pour l'instant." : "Lecture de ton bulletin…";
@@ -599,16 +721,18 @@ html.vk-bloque{overflow:hidden}
   }
 
   /* ---------- Musique de la centrifugeuse (demande du pharmacien, 22 décembre) ----------
-     Extrait fourni par lui, activé d'office : il part au premier geste dans le bloc, jamais à l'ouverture. MUSIQUE vide : ni bouton, ni
-     lecture. Fichier chargé au premier besoin ; choix gardé sur l'appareil ; elle ne joue que le bloc à l'écran et se tait onglet masqué, pendant un chrono, un jeu d'adresse, un air du blind test, une cérémonie ou la musique de Noël.
+     Extrait fourni par lui, activé d'office : il part au premier geste que le navigateur accepte. MUSIQUE vide : ni bouton, ni lecture.
+     Fichier chargé au premier besoin. Depuis le 23 décembre (demandes du pharmacien) il accompagne toute la page Palmarès et la fenêtre de
+     l'accueil, et ne s'arrête qu'à leur sortie ; il se tait onglet masqué, pendant un chrono, un jeu d'adresse, un air du blind test, une
+     cérémonie ou la musique de Noël. Choix gardé sur l'appareil sous une clé neuve (« -2 ») : avec la première version, un toucher sur un
+     bouton affiché sonore mais muet enregistrait une coupure que le visiteur n'avait pas voulue.
      Lecture en Web Audio seul, comme la musique des jeux d'adresse (23 décembre : musique signalée muette sur l'iPad du pharmacien) : le contexte
      s'éveille dans le geste même, avec un tampon muet, et la boucle part dès le fichier décodé. */
-  const MUSIQUE = "audio/vote-centrifugeuse.mp3", D_OFFICE = true, CLE_SON = "pm-vote-son", VOLUME = .3;
+  const MUSIQUE = "audio/vote-centrifugeuse.mp3", D_OFFICE = true, CLE_SON = "pm-vote-son-2", VOLUME = .3;
   const mus = { ctx: null, gain: null, buf: null, charge: null, src: null, t0: 0, pos: 0 }; let veut = D_OFFICE, garde = 0, annule = false; try { const s = localStorage.getItem(CLE_SON); if (s) veut = s === "1"; } catch (e) {}
   const HP = on => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/>' + (on ? '<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.3a8 8 0 0 1 0 11.4"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5"/>') + "</svg>";
   function taire() {
-    const H = document.documentElement.classList; if (!el || !el.isConnected || absent() || document.hidden || ["eg-plein", "bt-plein-on", "pl-cer-on", "pf-on"].some(c => H.contains(c)) || window.PharmacoJeuxSon || window.PharmacoBlindSon || window.PharmacoNoelSon || document.querySelector("#egTime,.eg-ill.jeu")) return true;
-    const b = el.getBoundingClientRect(); return b.bottom < 40 || b.top > innerHeight - 40;
+    const H = document.documentElement.classList; return !el || !el.isConnected || absent() || document.hidden || ["eg-plein", "bt-plein-on", "pl-cer-on"].some(c => H.contains(c)) || window.PharmacoJeuxSon || window.PharmacoBlindSon || window.PharmacoNoelSon || Boolean(document.querySelector("#egTime,.eg-ill.jeu"));
   }
   const eveille = () => Boolean(mus.ctx && mus.ctx.state === "running");
   // À n'appeler que dans un geste : Safari refuse d'éveiller le son ailleurs.
@@ -631,8 +755,10 @@ html.vk-bloque{overflow:hidden}
   }
   // Le bouton dit ce qui s'entend : tant que le son n'est pas éveillé, il reste barré et un appui le lance.
   function basculer() { veut = !(veut && eveille()); try { localStorage.setItem(CLE_SON, veut ? "1" : "0"); } catch (e) {} if (veut) eveiller(); haut(); jouer(); }
-  // Premier geste dans le bloc : la musique part. Un défilement de la page (pointercancel) n'en est pas un.
-  function remuer(e) { if (e.type === "pointerdown" || e.type === "pointercancel") { annule = e.type === "pointercancel"; return; } if (annule || !MUSIQUE || !veut || e.target.closest(".vk-zi")) return; eveiller(); jouer(); }
+  // Premier geste dans le module : la musique part ; le toucher qui y mène (affiche de l'accueil, lien vers le palmarès) compte déjà. Un défilement de la page (pointercancel) n'en est pas un.
+  function remuer(e) { if (e.type === "pointerdown" || e.type === "pointercancel") { annule = e.type === "pointercancel"; return; } if (annule || !MUSIQUE || !veut) return; const t = e.target.closest ? e.target : document.body;
+    if (t.closest(".vk-zi") || (!t.closest('.vk-une,a[href$="#vote"]') && (!el || absent()))) return; eveiller(); jouer();
+  }
   function haut() { const b = el && q(".vk-zi", el); if (!b) return; const on = veut && eveille(); b.innerHTML = HP(on); b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", on ? "Couper la musique" : "Jouer la musique"); }
 
   /* ---------- Fenêtre depuis l'accueil (décision du pharmacien, 22 décembre : la fenêtre et le palmarès) ---------- */
@@ -645,7 +771,7 @@ html.vk-bloque{overflow:hidden}
   const touche = e => { if (e.key === "Escape") fermer(); };
   function fermer() {
     if (!fen) return; const f = fen; clearTimeout(suite); fermerChoix(); fen = null; if (el) { q(".vt-body", sec).insertAdjacentElement("beforebegin", el); el.larg = 0; }
-    f.remove(); document.documentElement.classList.remove("vk-bloque"); document.removeEventListener("keydown", touche); if (f.de && f.de.focus) f.de.focus({ preventScroll: true }); affiche();
+    f.remove(); document.documentElement.classList.remove("vk-bloque"); document.removeEventListener("keydown", touche); if (f.de && f.de.focus) f.de.focus({ preventScroll: true }); affiche(); jouer();
   }
   // Affiche de l'accueil : invite tant que la plus grande Hype manque, puis rappelle le choix scellé.
   // Sous la citation du jour (et le rappel s'il est sorti) ; les jours de banderole de Noël, sous le menu, pour ne pas le pousser hors du premier écran.
@@ -666,12 +792,13 @@ html.vk-bloque{overflow:hidden}
   /* ---------- Départ ---------- */
   function trouver() {
     sec = document.getElementById("vote"); if (!sec) return false;
-    new MutationObserver(() => { if (sec.hidden) { clearTimeout(suite); tour++; } else ouvrir(); }).observe(sec, { attributes: true, attributeFilter: ["hidden"] });
+    new MutationObserver(() => { if (sec.hidden) { clearTimeout(suite); tour++; jouer(); } else ouvrir(); }).observe(sec, { attributes: true, attributeFilter: ["hidden"] });
     ["pharmaco-groupe", "pharmaco-joueur"].forEach(e => window.addEventListener(e, () => { nom = ""; D = { mode: "attente", votes: [], bul: { c: {} } }; if (el && !absent()) relire(); else ouvrir(); if (une) affiche(true); }));
     // Entrée du code d'équipe dans la page : vote.js masque alors sa porte.
     const g = q("#vtGate"); if (g) new MutationObserver(() => { if (el && !sec.hidden && D.mode === "code" && g.hidden) relire(); }).observe(g, { attributes: true, attributeFilter: ["hidden"] });
     let larg = innerWidth; window.addEventListener("resize", () => { if (innerWidth === larg) return; larg = innerWidth; if (el && !absent()) { mesurer(); portoir(); } }); // la barre de Safari qui se replie ne change que la hauteur
     window.addEventListener("hashchange", () => { if (!accueil()) fermer(); if (une) une.hidden = !accueil(); });
+    ["pointerdown", "pointercancel", "pointerup", "touchend", "click"].forEach(y => document.addEventListener(y, remuer, { capture: true, passive: true })); // Safari n'éveille le son qu'à la fin d'un toucher ou au clic
     affiche(true); ouvrir(); return true;
   }
   if (!trouver()) { const o = new MutationObserver(() => { if (trouver()) o.disconnect(); }); o.observe(document.body, { childList: true, subtree: true }); }
