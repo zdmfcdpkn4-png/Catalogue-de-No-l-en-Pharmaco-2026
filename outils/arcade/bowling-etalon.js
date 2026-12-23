@@ -1,11 +1,15 @@
 // Étalon du bowling de la salle d'arcade : des joueurs simulés (maladroit, moyen, adroit) enchaînent les niveaux jusqu'à l'échec.
 // Ce sont des simulations, pas des mesures : erreur de timing sur les deux curseurs, distraction devant la seringue, part de préparation du tir.
-// Usage : node outils/arcade/bowling-etalon.js [parties par profil, 200 par défaut] [niveau de départ, 0 par défaut]
-const J = require(require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'bowling.js'));
-const K = +(process.argv[2] || 200), DEPART_N = +(process.argv[3] || 0);
-let g = 7; const alea = () => { g = (Math.imul(g, 1103515245) + 12345) & 0x7fffffff; return g / 0x7fffffff; };
+// Usage : node outils/arcade/bowling-etalon.js [parties par profil, 200 par défaut] [niveau de départ, 0 par défaut]   (un processus par profil)
+//         node outils/arcade/bowling-etalon.js isole [essais, 150 par défaut]   réussite de chaque niveau joué seul, sans l'effet de sélection des parties
+//         node outils/arcade/bowling-etalon.js blocage [lancers par niveau, 4000 par défaut]   la boule sort toujours, et vite
+// BOWLING=<fichier> compare une autre version du cœur.
+const J = require(process.env.BOWLING || require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'bowling.js')), { fork } = require('child_process');
+const ARG = process.argv.slice(2), MODE = ['isole', 'blocage'].includes(ARG[0]) ? ARG.shift() : 'parties', QUI = process.env.PROFIL;
+const K = +(ARG[0] || { parties: 200, isole: 150, blocage: 4000 }[MODE]), DEPART_N = +(ARG[1] || 0);
+let g = 7; const alea = () => { g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };   // mulberry32
 const gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.7;
-const rouler = (p, fl, x, a, e, t0) => { const s = J.creerLancer(p, fl, x, a, e, t0); let n = 0; while (!s.fini && n++ < 7000) J.pasLancer(s, 1 / 240); return s; };
+const rouler = (p, fl, x, a, e, t0, pas) => { const s = J.creerLancer(p, fl, x, a, e, t0), dt = 1 / (pas || 240); let n = 0; while (!s.fini && n++ < 7000) J.pasLancer(s, dt); s.duree = n * dt; return s; };
 // Le groupe de flacons le plus fourni (les lots en deux paquets se prennent un paquet à la fois).
 function cible(fl) {
   const R = fl.filter(q => !q.tombe).sort((a, b) => a.x - b.x), G = []; let c = [];
@@ -19,7 +23,7 @@ function preparer(p, fl, soin) {
   const cx = cible(fl); let best = { x: cx, e: 0, n: -1 };
   if (alea() > soin) return best;
   for (const e of [0, -1, 1]) for (const dx of [0, -14, 14, -28, 28, -42, 42]) {
-    const x = Math.max(82, Math.min(278, cx + dx)), s = rouler(Object.assign({}, p, { seringue: 0 }), fl, x, 0, e, 0), n = s.quilles.filter(q => q.la && q.tombee).reduce((a, q) => a + (q.or ? 3 : q.lest ? 2 : 1), 0);
+    const x = Math.max(82, Math.min(278, cx + dx)), s = rouler(Object.assign({}, p, { seringue: 0 }), fl, x, 0, e, 0, 120), n = s.quilles.filter(q => q.la && q.tombee).reduce((a, q) => a + (q.or ? 3 : q.lest ? 2 : 1), 0);
     if (n > best.n) best = { x, e, n };
   }
   return best;
@@ -40,7 +44,7 @@ function niveau(n, sig, ignore, reac, soin) {
       }
       ta += gauss() * sig; horloge += ta * (p.seringue || 0); passer(ta);
       if (reste <= 0) break;
-      const s = rouler(p, fl, x, Math.sin(ta * wa) * 12, v.e, horloge); passer(p.seringue ? (s.ts - horloge) / p.seringue : 2.2); horloge = s.ts; tir++;
+      const s = rouler(p, fl, x, Math.sin(ta * wa) * 12, v.e, horloge); passer(s.duree); horloge = s.ts; tir++;
       s.quilles.forEach((q, j) => { if (q.la && q.tombee) fl[j].tombe = true; });
     }
     if (tir) { pts += J.pointsSerie(fl, tir); if (tir === 1 && fl.every(q => q.tombe)) { strikes++; reste = Math.min(p.temps + 12, reste + 3); } }
@@ -58,5 +62,25 @@ function profil(nom, sig, ignore, reac, soin) {
     '\n   réussite par niveau (%) :', reussis.slice(0, 14).map((v, i) => essais[i] ? Math.round(100 * v / essais[i]) : '.').join(' '),
     '\n   partie arrêtée au niveau (%) :', atteint.map(v => Math.round(100 * v / K)).join(' '));
 }
-console.log('Bowling d\'arcade,', K, 'parties par profil (simulations). Entre deux niveaux : 6 s comptées.');
-profil('maladroit', 0.18, 0.4, 0.9, 0.1); profil('moyen', 0.09, 0.15, 0.6, 0.5); profil('adroit', 0.035, 0, 0.4, 1);
+// Chaque niveau joué seul, K fois : la vraie courbe de dureté, sans le tri des joueurs qui y arrivent.
+function isole(nom, sig, ignore, reac, soin) {
+  const T = [], E = [];
+  for (let n = 0; n < 18; n++) { let r = 0, e = 0; for (let i = 0; i < K; i++) { const x = niveau(n, sig, ignore, reac, soin); if (x.reussi) r++; e += Math.min(3, x.score / 1000 / (1 + n / 2)); } T.push(Math.round(100 * r / K)); E.push((e / K).toFixed(1)); }
+  console.log(nom.padEnd(11), '| réussite (%) :', T.join(' '), '\n            | score / (1 000 x coef) :', E.join(' '));
+}
+// La boule ne reste jamais bloquée : lancers au hasard, à toute position, angle, effet et état du lot.
+function blocage() {
+  let pire = 0, tot = 0, aides = 0, trop = 0, pireB = 0;
+  for (let n = 0; n < 26; n++) for (let k = 0; k < K; k++) {
+    const p = J.plan(n), L = p.lots[k % p.lots.length].map(q => Object.assign({}, q, { tombe: alea() < 0.3 }));
+    const s = J.creerLancer(p, L, 80 + alea() * 200, alea() * 24 - 12, [-1, 0, 1][k % 3], alea() * 50); let i = 0, tb = 0;
+    while (!s.fini && i++ < 4000) { J.pasLancer(s, 1 / 200); if (!s.boule.sortie) tb = i / 200; if (!Number.isFinite(s.boule.x + s.boule.y)) throw new Error('boule perdue au niveau ' + (n + 1)); }
+    tot++; if (s.boule.aide) aides++; if (!s.boule.sortie || s.t >= 9) trop++; pire = Math.max(pire, s.t); pireB = Math.max(pireB, tb);
+  }
+  console.log('Blocage :', tot, 'lancers au hasard sur 26 niveaux |', trop, 'boule restée sur la piste |', aides, 'reprises par le souffle de la piste | boule sortie en', pireB.toFixed(1), 's au plus | lancer fini en', pire.toFixed(1), 's au plus');
+  process.exit(trop ? 1 : 0);
+}
+const PROFILS = { maladroit: [0.18, 0.4, 0.9, 0.1], moyen: [0.09, 0.15, 0.6, 0.5], adroit: [0.035, 0, 0.4, 1] };
+if (MODE === 'blocage') blocage();
+else if (QUI) (MODE === 'isole' ? isole : profil)(QUI, ...PROFILS[QUI]);
+else { console.log('Bowling d\'arcade,', K, MODE === 'isole' ? 'essais par niveau et par profil (simulations).' : 'parties par profil (simulations). Entre deux niveaux : 6 s comptées.'); for (const q of Object.keys(PROFILS)) fork(__filename, process.argv.slice(2), { env: Object.assign({}, process.env, { PROFIL: q }) }); }
