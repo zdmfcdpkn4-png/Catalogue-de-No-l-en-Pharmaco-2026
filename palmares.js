@@ -38,9 +38,9 @@
   // attend le 26 décembre, J+5 de sa première séance (demande du pharmacien, 21 décembre).
   // Rangée repliée par défaut (demande du pharmacien, 21 décembre : l'apparence de base ne change pas) : un toucher sur la tuile
   // « Réflexion » des joueurs la déplie dessous, une tuile par sous-épreuve, qui nomme son premier et reclasse la liste.
-  const TROPHEES = [["qq", "Questions", "pqq", 0], ["c", "Pharmadoku", "pct", 0], ["b", "Blind test", "pbt", 26]];
+  const TROPHEES = [["qq", "Quiz", "pqq", 0], ["c", "Pharmadoku", "pct", 0], ["b", "Blind test", "pbt", 21]];
   const trophees = (L, jour) => TROPHEES.filter(t => (jour || 0) >= t[3] && L.some(x => x[t[2]] !== undefined));
-  const legende = (enq, brig) => '<p class="pl-leg" aria-hidden="true"><span style="--c:var(--li)">réflexion : questions, Pharmadoku, blind test' + (brig ? ", enquête" : "") + '</span><span style="--c:var(--or)">jeux d\'adresse</span>' + (enq ? '<span style="--c:var(--pressed)">enquête</span>' : "") + "</p>";
+  const legende = (enq, brig) => '<p class="pl-leg" aria-hidden="true"><span style="--c:var(--li)">réflexion : quiz, Pharmadoku, blind test' + (brig ? ", enquête" : "") + '</span><span style="--c:var(--or)">jeux d\'adresse</span>' + (enq ? '<span style="--c:var(--pressed)">enquête</span>' : "") + "</p>";
 
   const chargerW = () => new Promise((ok, ko) => {
     if (window.PharmacoParticipants) return ok();
@@ -594,7 +594,7 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
       const RJ = { q: rangsPar(L, VJ.q), j: rangsPar(L, VJ.j), e: rangsPar(L, VJ.e) }, MJ = { q: maxi(L, VJ.q), j: maxi(L, VJ.j), e: maxi(L, VJ.e) };
       const tirJ = x => {
         const v = VJ.gen(x), [dessus, dessous] = voisins(L, VJ.gen, x), egaux = L.filter(y => y !== x && VJ.gen(y) === v).length;
-        const G = [["Réflexion", VJ.q(x), MJ.q, RJ.q.get(x), "var(--li)", x.pqq === undefined ? null : [["Questions", x.pqq || 0], ["Pharmadoku", x.pct || 0], ["Blind test", x.pbt || 0]]], ["Jeux d'adresse", VJ.j(x), MJ.j, RJ.j.get(x), "var(--or)"]];
+        const G = [["Réflexion", VJ.q(x), MJ.q, RJ.q.get(x), "var(--li)", x.pqq === undefined ? null : [["Quiz", x.pqq || 0], ["Pharmadoku", x.pct || 0], ["Blind test", x.pbt || 0]]], ["Jeux d'adresse", VJ.j(x), MJ.j, RJ.j.get(x), "var(--or)"]];
         if (MJ.e > 0 && D.groupe) G.push(["Enquête", VJ.e(x), MJ.e, RJ.e.get(x), "var(--pressed)"]);
         return jauges(G, L.length) + puces([
           dessus ? "À " + pts(VJ.gen(dessus) - v) + " de " + h(dessus.p) : v > 0 ? (egaux ? "En tête, à égalité" : "En tête") : "",
@@ -608,7 +608,7 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
       const tirB = t => {
         const M = L.filter(x => x.b === t.b).map(x => [x, (x.pq || 0) + (x.pj || 0)]).filter(m => m[1] > 0).sort((a, b) => b[1] - a[1] || a[0].p.localeCompare(b[0].p, "fr")), tot = M.reduce((s, m) => s + m[1], 0);
         const v = VB.gen(t), [dessus, dessous] = voisins(T, VB.gen, t), act = t.actifs !== undefined ? t.actifs : actifs(t.b);
-        const G = [["Réflexion", VB.q(t), MB.q, RB.q.get(t), "var(--li)", (t.fam ? [["Questions", t.fam.q || 0], ["Pharmadoku", t.fam.c || 0], ["Blind test", t.fam.b || 0]] : [["Questions", VB.qq(t)]]).concat([["Enquête", VB.e(t)]])], ["Jeux d'adresse", VB.j(t), MB.j, RB.j.get(t), "var(--or)"]];
+        const G = [["Réflexion", VB.q(t), MB.q, RB.q.get(t), "var(--li)", (t.fam ? [["Quiz", t.fam.q || 0], ["Pharmadoku", t.fam.c || 0], ["Blind test", t.fam.b || 0]] : [["Questions", VB.qq(t)]]).concat([["Enquête", VB.e(t)]])], ["Jeux d'adresse", VB.j(t), MB.j, RB.j.get(t), "var(--or)"]];
         return (tot > 0 ? '<div class="pl-st">Part de chaque membre dans les points de la brigade</div><span class="pl-pile" aria-hidden="true">' + M.map((m, k) => '<u style="flex-grow:' + m[1] + ";background:" + PAL[k % PAL.length] + '"></u>').join("") + '</span><div class="pl-lg">' + M.map((m, k) => '<span><i style="--c:' + PAL[k % PAL.length] + '"></i>' + h(m[0].p) + " " + Math.round(m[1] / tot * 100) + " %</span>").join("") + "</div>" : "")
           + jauges(G, T.length) + puces([
             dessus ? "À " + pts(VB.gen(dessus) - v) + " de " + h(nomB(dessus)) : v > 0 ? "En tête" : "",
