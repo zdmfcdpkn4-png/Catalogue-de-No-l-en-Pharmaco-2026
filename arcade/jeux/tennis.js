@@ -233,6 +233,7 @@
   // Le score : 1 000 points (fois le coefficient du niveau) pour une victoire au plus juste, davantage avec de l'écart et de beaux points.
   function score(s) {
     const st = s.stats, coef = 1 + s.n / 2;
+    // Tant que le match n'est pas gagné, seuls les points marqués comptent : c'est aussi le score annoncé en direct à la salle.
     const brut = s.gagne ? Math.min(3000, 1000 + 200 * (s.pour - s.contre - 1) + 120 * (st.aces + st.amortis + st.lobs + st.volees) + 20 * Math.min(10, st.echange)) : Math.min(900, 150 * s.pour);
     return Math.round(brut * coef / 10) * 10;
   }
@@ -361,9 +362,10 @@
       if (!clos && !fiche) {
         const pj = s.pj, kx = (touches.d ? 1 : 0) - (touches.g ? 1 : 0), ky = (touches.b ? 1 : 0) - (touches.h ? 1 : 0);
         if (kx || ky) { pj.cx = borne(pj.x + kx * 70, 18, 342); pj.cy = borne(pj.y + ky * 70, YN + 22, 488); }
-        const f0 = s.frappe[0];
+        const f0 = s.frappe[0], j0 = s.joues;
         pas(s, dt);
         if (s.frappe[0] !== f0) vib(10);
+        if (s.joues !== j0 && opt.onScore) opt.onScore(score(s));   // un point vient de se jouer : la salle met sa barre à jour
         if (s.fini) {
           clos = true; lache();
           const st = s.stats, beaux = st.aces + st.amortis + st.lobs + st.volees;
