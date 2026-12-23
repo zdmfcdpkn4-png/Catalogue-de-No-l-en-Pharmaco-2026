@@ -40,8 +40,16 @@ La salle affiche le titre et l'objectif au-dessus du jeu, puis entre deux niveau
 - Au moins huit niveaux dessinés, et du **nouveau** tous les deux ou trois niveaux : autre lieu, autre règle, autre adversaire, autre épreuve. Pas seulement plus vite.
 - Repères communs à toutes les bornes : brevet de bronze dès que le niveau 3 est atteint (même perdu), d'argent au 5, d'or au 8 (un très bon joueur, pas tout le monde) ; le grand chelem additionne le meilleur niveau de chaque borne, dix au plus. Vos niveaux doivent donc avoir la même dureté que ceux des autres jeux.
 - Cibles d'étalonnage (joueurs simulés) : premier niveau réussi à 85 % ou plus par le maladroit, pas de mur (aucun niveau 2 ou 3 sous 25 % pour lui, aucune chute brutale entre deux niveaux) ; le moyen atteint le niveau 3 dans 90 % des parties, le 5 dans la moitié, le 8 dans 10 à 20 %.
-- Exemples livrés et acceptés : `arcade/jeux/bowling.js`, `labyrinthe.js`, `tennis.js` (décor en profondeur, `onScore`, étalon).
+- Exemples livrés et acceptés : `arcade/jeux/flipper.js`, `natation.js`, `bowling.js`, `labyrinthe.js`, `tennis.js` (décor en profondeur, `onScore`, étalon). Générateur aléatoire des étalons : `Math.imul` ou mulberry32, jamais `g * 1103515245` (il boucle).
 - Étalonnez avec des joueurs simulés (maladroit, moyen, adroit), et dites que ce sont des simulations.
+
+## Retours du pharmacien après essai (23 décembre), valables pour tous les jeux
+- Il aime l'esprit des cinq premiers (bowling, labyrinthe, tennis, flipper, natation) : gardez-le.
+- **Profondeur et réalisme** : perspective, volumes, matières, ombres portées, lumière propre à chaque lieu (source visible, reflets, contre-jour), arrière-plan à plusieurs plans. Un lieu nommé (coucher de soleil, nuit, chambre froide) doit se reconnaître sans lire son titre. Des **effets de lumière** quand quelque chose arrive (touche, réussite, bonus), jamais plus de trois éclats par seconde, coupés en mouvement réduit.
+- **Le logo de la pharmacotechnie** (`img/menu-pharmacogames.webp`, chargé comme dans `bowling.js`) sur l'objet principal du jeu : balle, bille, jeton, maillot, volant… Le jeu reste jouable si l'image ne se charge pas.
+- **Rien ne se bloque** : balle, bille ou personnage immobile, objet hors d'atteinte. Prouvez-le par une longue simulation et prévoyez un déblocage rapide (2 s au plus) et visible.
+- **Un niveau validé ouvre le suivant**, avec une vraie montée ; un niveau manqué arrête la partie.
+- **Marge de progression au score** : réussir de justesse donne 1 000 x coef, un joueur moyen vers 1 400 à 1 800, un adroit vers 2 000 à 2 500 ; les 3 000 restent rares. Au moins deux façons de mieux scorer qu'on découvre en rejouant (série, précision, risque, temps gagné, enchaînement), dites dans la fiche ou le détail du bilan.
 
 ## Vérifier et livrer
 - `node outils/essai-arcade-jeu.js <nom> <dossier> tel` puis `ordi` : zéro KO. Regardez les captures.
