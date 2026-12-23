@@ -326,7 +326,7 @@
    Fermée : le numéro sur le battant. Ouverte : l'illustration du contenu dans l'embrasure, le numéro en pastille, l'état en étiquette. */
 .eg-door{position:relative;display:block;width:100%;height:100%;border-radius:46% 46% 10% 10%/38% 38% 8% 8%;background:url(img/porte-fermee.webp) center/contain no-repeat;filter:drop-shadow(2px 3px 0 rgba(38,7,109,.28));transition:transform .2s cubic-bezier(.2,.8,.2,1)}
 .eg-door b{position:absolute;left:6%;right:6%;top:21%;text-align:center;font-size:2.1em;line-height:1;font-variant-numeric:tabular-nums;color:#26076D;text-shadow:0 0 2px #FFFBF2,0 0 2px #FFFBF2,0 0 5px #FFFBF2,0 0 5px #FFFBF2}
-.eg-door small{position:absolute;left:50%;bottom:-4%;transform:translateX(-50%);display:flex;align-items:center;gap:3px;padding:1px 5px 2px;font:600 .8em/1.15 var(--mono);letter-spacing:.02em;text-transform:uppercase;white-space:nowrap;color:var(--on-surface);background:var(--surface);border:2px solid var(--line);border-radius:999px}
+.eg-door small{position:absolute;left:50%;bottom:-4%;transform:translateX(-50%);display:flex;align-items:center;gap:3px;padding:1px 5px 2px;font:600 max(.8em,11px)/1.15 var(--mono);letter-spacing:.02em;text-transform:uppercase;white-space:nowrap;color:var(--on-surface);background:var(--surface);border:2px solid var(--line);border-radius:999px}
 .eg-ic{width:1.15em;height:1.15em;flex:0 0 auto}
 .eg-cell.av .eg-ic{width:1.5em;height:1.5em}
 .eg-cell.av .eg-door small{display:none}
@@ -338,7 +338,7 @@
 .eg-sym svg{display:block;width:100%;height:100%;overflow:visible}
 .eg-cell.ou .eg-door{animation:egPulse 1.9s ease-in-out infinite}
 @keyframes egPulse{0%,100%{filter:drop-shadow(2px 3px 0 rgba(38,7,109,.28)) drop-shadow(0 0 0 rgba(255,205,90,0))}50%{filter:drop-shadow(2px 3px 0 rgba(38,7,109,.28)) drop-shadow(0 0 7px rgba(255,205,90,.98))}}
-.eg-cell.ou .eg-door small{background:var(--mu)}
+.eg-cell.ou .eg-door small{font-size:max(.8em,9px);letter-spacing:0;background:var(--mu)}
 .eg-cell.sc .eg-door small{color:var(--pressed-on);background:var(--pressed)}
 .eg-cell.ok .eg-door small{font-weight:800;background:var(--tE)}
 .eg-cell.ok.max .eg-door small{background:#ECD567}

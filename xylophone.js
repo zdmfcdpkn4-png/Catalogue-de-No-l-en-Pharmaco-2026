@@ -23,7 +23,7 @@
                      haut         facultatif : points d'une pastille pleine (sinon le meilleur air de la série) ;
                      chiffres     facultatif : quatre couples [valeur, libellé] au plus, comme pour les jeux ;
                      phrase       facultatif : une ligne de commentaire ;
-                     logo         adresse de l'image du logo ("img/logo-p-verre.png" par défaut) ;
+                     logo         adresse de l'image du logo ("img/logo-p-verre.webp" par défaut) ;
                      onSuite      facultatif : affiche un bouton « Continuer » qui ferme le tableau et l'appelle.
                    Simple affichage : le score vient du serveur, ce tableau ne calcule rien.
      window.PharmacoXylophone.eveil()   ouvre la sortie son. À APPELER DANS LE GESTE DU JOUEUR (voir « iPhone »).
@@ -734,7 +734,7 @@ background:radial-gradient(circle at 33% 27%,#fff6ea 0 9%,#ffb48a 15%,#e8562a 46
     const d = mk("div", "xy-fin"); d.setAttribute("role", "status");
     d.setAttribute("aria-label", "Blind test terminé : " + score + (max ? " sur " + max : "") + " points");
     const logo = mk("div", "xy-fin-logo"), img = document.createElement("img"), rond = mk("div", "xy-fin-note"), nb = mk("b", "", "0");
-    img.alt = ""; img.src = opt.logo || "img/logo-p-verre.png"; img.onerror = () => img.remove();
+    img.alt = ""; img.src = opt.logo || "img/logo-p-verre.webp"; img.onerror = () => img.remove();
     rond.append(nb); if (max) rond.append(mk("small", "", "/" + max)); logo.append(img, rond); d.append(logo);
     const airs = Array.isArray(opt.airs) ? opt.airs.slice(0, 40).map(Number).filter(Number.isFinite) : [];
     if (airs.length) {

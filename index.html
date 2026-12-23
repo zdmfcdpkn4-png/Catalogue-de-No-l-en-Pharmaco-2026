@@ -620,7 +620,7 @@ footer{padding:26px 0 34px;font-size:.86rem}
   <div class="snow" id="snow" aria-hidden="true"></div>
   <div class="wrap hero-in">
     <div>
-      <h1 aria-label="Pharmacotechnie ludique, Noël 2026"><span class="l1" aria-hidden="true"><span class="pdisc"><img src="img/logo-p-verre.png" alt=""></span>harmacotechnie</span><span class="l2" aria-hidden="true">ludique&#8239;!<span class="stamp">Noël 2026</span></span></h1>
+      <h1 aria-label="Pharmacotechnie ludique, Noël 2026"><span class="l1" aria-hidden="true"><span class="pdisc"><img src="img/logo-p-verre.webp" alt=""></span>harmacotechnie</span><span class="l2" aria-hidden="true">ludique&#8239;!<span class="stamp">Noël 2026</span></span></h1>
       <figure class="pensee"><figcaption><svg viewBox="0 0 18 22" aria-hidden="true"><path d="M9 1C8 6 2 10 2 14.5a7 7 0 0 0 14 0C16 10 10 6 9 1Z" fill="#26076D"/></svg><span id="penseeDate">Citation du moment</span></figcaption><blockquote id="penseeTxt"></blockquote><p class="src" id="penseeSrc"></p></figure>
       <a class="go main avgo" href="#sapin"><svg viewBox="0 0 18 22" aria-hidden="true"><path d="M9 1C8 6 2 10 2 14.5a7 7 0 0 0 14 0C16 10 10 6 9 1Z" fill="#ECD567" stroke="#ECD567" stroke-width="1.5" stroke-linejoin="round"/></svg>Ouvrir le sapin de l'Avent</a>
     </div>
@@ -702,7 +702,7 @@ footer{padding:26px 0 34px;font-size:.86rem}
   <div id="list"></div>
 
   <section class="leaflet" id="notice">
-    <div class="head"><span class="glogo"><img src="img/logo-p-verre.png" alt="Logo de l'unité de pharmacotechnie"></span><h2>Notice de bon usage pour la Team</h2></div>
+    <div class="head"><span class="glogo"><img src="img/logo-p-verre.webp" alt="Logo de l'unité de pharmacotechnie"></span><h2>Notice de bon usage pour la Team</h2></div>
     <p class="warn">Lisez attentivement cette notice avant de jouer. Conservez-la : vous pourriez avoir besoin de la relire, surtout après la troisième « dernière partie ».</p>
     <div class="cols">
       <section><h3><span>1.</span>Qu'est-ce que Pharmacotechnie ludique&#8239;?</h3>
@@ -991,7 +991,7 @@ function avTree(){
   let h='<svg viewBox="0 0 640 560" role="group" aria-label="Sapin de l\'Avent : 25 gouttes, une par jour du 1er au 25 décembre">'+'<clipPath id="avdc"><path d="'+dropD(74,22)+'"/></clipPath>'+AV_TW.map((p,i)=>'<g transform="translate('+p[0]+' '+p[1]+')"><path class="tw" style="--t:'+(2.2+i%4*.5)+'s;--d:-'+(i*.37).toFixed(2)+'s" d="M0 -'+p[2]+'Q1.5 -1.5 '+p[2]+' 0Q1.5 1.5 0 '+p[2]+'Q-1.5 1.5 -'+p[2]+' 0Q-1.5 -1.5 0 -'+p[2]+'Z" fill="'+(i%3?"#ECD567":"#FFFBF2")+'" stroke="#26076D" stroke-width="1.5" stroke-linejoin="round"/></g>').join("")
     +'<path class="gs" pathLength="1" style="--d:.25s" d="M320 172V486"/>'+avTube("M320 100V150")
     +'<clipPath id="avlc"><circle cx="320" cy="142" r="26"/></clipPath><circle cx="320" cy="142" r="29" fill="#fff" stroke="#26076D" stroke-width="3"/>'
-    +'<image href="img/logo-p.png" x="294" y="116" width="52" height="52" clip-path="url(#avlc)"/>';
+    +'<image href="img/logo-p.webp" x="294" y="116" width="52" height="52" clip-path="url(#avlc)"/>';
   AV_ROWS.forEach((row,k)=>{
     const y=AV_Y[k],half=28*(row.length-1);
     h+='<path d="M'+(320-half-26)+' '+(y-22)+'Q320 '+(y-6)+' '+(320+half+26)+' '+(y-22)+'" fill="none" stroke="#26076D" stroke-width="3" stroke-dasharray="1 6" stroke-linecap="round"/>'
