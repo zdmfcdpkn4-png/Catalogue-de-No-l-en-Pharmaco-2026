@@ -511,19 +511,19 @@
     {
       id: "hotte25", niveauNom: "Tentative 8 x 8 experte", niveau: 3, n: 8,
       titre: "La hotte vidée",
-      recit: "La hotte du père Noël a été retrouvée vide, la veille de la tournée. Qui était seul avec elle ?",
-      pieces: { M: "Salle à manger", L: "Salon", C: "Couloir", K: "Cuisine", E: "Chambre des enfants", V: "Véranda", G: "Grenier" },
-      plan: ["MMMMMLLL", "MMMMMLLL", "CCCCCLLL", "KKKCCCCC", "KKKCEEEE", "VVVCEEEE", "VVVCGGGG", "VVVCGGGG"],
-      meubles: ["T...B..N", ".H.....S", "........", "B.......", ".....P..", "Y......R", ".......X", ".X..H..."],
+      recit: "Dans cette maison biscornue, la hotte du père Noël a été retrouvée vide, la veille de la tournée. Qui était seul avec elle ?",
+      pieces: { G: "Grenier", K: "Cuisine", S: "Salon", C: "Couloir", E: "Chambre des enfants", M: "Salle à manger", V: "Véranda" },
+      plan: ["--GGG---", "--GGGKK-", "SSSCCKKK", "SSSCCKKK", "-EECCMMM", "-EECCMMM", "-EEVVVM-", "---VVV--"],
+      meubles: ["....E...", "..Q...H.", ".N......", ".P....T.", "....S..B", "...H..T.", "..R.....", ".....Y.."],
       persos: [
-        { id: "bougie", nom: "Mlle Bougie", role: "suspect", indice: "« J'étais dans la dernière colonne et dans la même pièce que {papillote}. »", regles: [{ t: "colonne", p: "bougie", v: -1 }, { t: "meme", p: "bougie", q: "papillote" }] },
-        { id: "marron", nom: "M. Marron", role: "suspect", indice: "« Je n'étais pas dans la chambre des enfants, et j'étais sur la dernière ligne. »", regles: [{ t: "pasPiece", p: "marron", v: "E" }, { t: "ligne", p: "marron", v: -1 }] },
-        { id: "chocolat", nom: "Dr Chocolat", role: "suspect", indice: "« J'étais dans le salon. »", regles: [{ t: "piece", p: "chocolat", v: "L" }] },
-        { id: "houx", nom: "M. Houx", role: "suspect", indice: "« J'étais juste à côté de {bougie} en diagonale et dans la chambre des enfants. »", regles: [{ t: "diag", p: "houx", q: "bougie" }, { t: "piece", p: "houx", v: "E" }] },
-        { id: "papillote", nom: "Mme Papillote", role: "suspect", indice: "« J'étais à côté d'une chaise, mais pas dans la même pièce que la hotte du père Noël. »", regles: [{ t: "voisin", p: "papillote", m: "H" }, { t: "pasMeme", p: "papillote", q: "hotte25" }] },
-        { id: "nougat", nom: "M. Nougat", role: "suspect", indice: "« J'étais plus au sud que {chocolat} et plus au nord que {papillote}. »", regles: [{ t: "sud", p: "nougat", q: "chocolat" }, { t: "nord", p: "nougat", q: "papillote" }] },
-        { id: "couronne", nom: "Mme Couronne", role: "suspect", indice: "« J'étais plus à l'ouest que {marron}. »", regles: [{ t: "ouest", p: "couronne", q: "marron" }] },
-        { id: "hotte25", nom: "La hotte du père Noël", role: "victime", indice: "Retrouvée à côté du traîneau.", regles: [{ t: "voisin", p: "hotte25", m: "Y" }] }
+        { id: "bougie", nom: "Mlle Bougie", role: "suspect", indice: "« J'étais dans la chambre des enfants et juste à côté de {chocolat} en diagonale. »", regles: [{ t: "piece", p: "bougie", v: "E" }, { t: "diag", p: "bougie", q: "chocolat" }] },
+        { id: "marron", nom: "M. Marron", role: "suspect", indice: "« J'étais sur la dernière ligne. »", regles: [{ t: "ligne", p: "marron", v: -1 }] },
+        { id: "chocolat", nom: "Dr Chocolat", role: "suspect", indice: "« J'étais à côté du fauteuil et juste à côté de {bougie} en diagonale. »", regles: [{ t: "voisin", p: "chocolat", m: "P" }, { t: "diag", p: "chocolat", q: "bougie" }] },
+        { id: "houx", nom: "M. Houx", role: "suspect", indice: "« J'étais plus au sud que {chocolat}. »", regles: [{ t: "sud", p: "houx", q: "chocolat" }] },
+        { id: "papillote", nom: "Mme Papillote", role: "suspect", indice: "« J'étais dans la dernière colonne. »", regles: [{ t: "colonne", p: "papillote", v: -1 }] },
+        { id: "nougat", nom: "M. Nougat", role: "suspect", indice: "« J'étais à côté de l'étagère. »", regles: [{ t: "voisin", p: "nougat", m: "E" }] },
+        { id: "couronne", nom: "Mme Couronne", role: "suspect", indice: "« J'étais dans le grenier. »", regles: [{ t: "piece", p: "couronne", v: "G" }] },
+        { id: "hotte25", nom: "La hotte du père Noël", role: "victime", indice: "Retrouvée juste à côté de {houx} en diagonale et plus au nord que {houx}.", regles: [{ t: "diag", p: "hotte25", q: "houx" }, { t: "nord", p: "hotte25", q: "houx" }] }
       ]
     }
   ];
