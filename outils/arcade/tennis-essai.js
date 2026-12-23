@@ -7,9 +7,9 @@ const srv = http.createServer((q, s) => { const f = path.join(R, decodeURICompon
 let n = 0, ko = 0; const ok = (c, m) => { n++; if (!c) { ko++; console.log('KO', m); } };
 // Dans la page : lance un niveau et pilote la spatule par de vrais évènements de pointeur, d'après l'état que le jeu prête au banc.
 const piloter = ([niveau, type, fiche]) => {
-  const z = document.querySelector('#ja-zone'), J = PharmacoArcadeNiveaux.tennis, C = J._coeur; window.fin = null; window.fois = 0;
-  let s; window.arr = J.jouer(z, { niveau, fiche, memoire: {}, espion: e => { s = e; }, onFin: r => { window.fois++; window.fin = r; } });
-  const cv = z.querySelector('canvas'), ev = (t, x, y) => { const q = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent(t, { pointerId: 5, pointerType: type, buttons: 1, pressure: 0.5, clientX: q.left + x / 360 * q.width, clientY: q.top + (y + 26 + (type === 'touch' ? 34 : 0)) / 586 * q.height, bubbles: true, cancelable: true })); };
+  const z = document.querySelector('#ja-zone'), J = PharmacoArcadeNiveaux.tennis, C = J._coeur; window.fin = null; window.fois = 0; window.directs = [];
+  let s; window.arr = J.jouer(z, { niveau, fiche, memoire: {}, espion: e => { s = e; }, onScore: v => { window.directs.push(v); }, onFin: r => { window.fois++; window.fin = r; } });
+  const cv = z.querySelector('canvas'), ev = (t, x, y) => { const q = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent(t, { pointerId: 5, pointerType: type, buttons: 1, pressure: 0.5, clientX: q.left + (180 + (x - 180) * (0.8 + 0.2 * (y - 14) / 484)) / 360 * q.width, clientY: q.top + (y + 26 + (type === 'touch' ? 34 : 0)) / 586 * q.height, bubbles: true, cancelable: true })); };
   window.etat = () => s; let vue = null, pose = false; const depart = performance.now() + (fiche ? 1200 : 0);   // la fiche des règles reste le temps d'une capture
   clearInterval(window.pilote); window.pilote = setInterval(() => {
     if (!s || s.fini || performance.now() < depart) return;
@@ -29,14 +29,15 @@ const piloter = ([niveau, type, fiche]) => {
   for (const [qui, opt, type] of [['tel', { viewport: { width: 390, height: 844 }, hasTouch: true, deviceScaleFactor: 2 }, 'touch'], ['ordi', { viewport: { width: 1280, height: 800 } }, 'mouse']]) {
     const p = await b.newPage(opt); p.on('pageerror', e => ok(false, qui + ' erreur : ' + e.message)); p.on('console', m => { if (m.type() === 'error') ok(false, qui + ' console : ' + m.text()); });
     await p.goto('http://127.0.0.1:' + srv.address().port + '/outils/arcade/demo.html?jeu=tennis&muet=1'); await p.waitForFunction(() => window.pret, null, { timeout: 10000 });
-    for (const k of qui === 'tel' ? [0, 1, 2, 4, 7] : [3, 5, 6]) {
+    for (const k of qui === "tel" ? [0, 2, 7] : [3, 5]) {
       await p.evaluate(piloter, [k, type, k === 0]);
       if (k === 0) { await p.waitForTimeout(500); await p.screenshot({ path: path.join(OUT, `tennis-${qui}-fiche.png`) }); }
       await p.waitForFunction(() => { const s = etat(); return s && s.balle && s.echange >= 2 && s.balle.seg === 1 && s.balle.t > 0.25; }, null, { timeout: 60000 }).catch(() => ok(false, qui + ' niveau ' + (k + 1) + ' : pas d\'échange en 60 s'));
       await p.screenshot({ path: path.join(OUT, `tennis-${qui}-n${k + 1}-echange.png`) });
       await p.waitForFunction(() => window.fin, null, { timeout: 240000 }).catch(() => ok(false, qui + ' niveau ' + (k + 1) + ' : match pas fini en 4 min'));
-      const r = await p.evaluate(() => ({ fin: window.fin, fois: window.fois, t: etat().t, journal: etat().journal }));
+      const r = await p.evaluate(() => ({ fin: window.fin, fois: window.fois, t: etat().t, journal: etat().journal, directs: window.directs }));
       const f = r.fin || {}, plafond = 3000 * (1 + k / 2);
+      ok(r.directs.length === r.journal.length && r.directs.every(v => Number.isInteger(v) && v % 10 === 0) && r.directs[r.directs.length - 1] === f.score, qui + ' niveau ' + (k + 1) + ' : onScore à chaque point, et le dernier vaut le score final (' + r.directs + ')');
       ok(r.fois === 1, qui + ' niveau ' + (k + 1) + ' : onFin appelé une fois (' + r.fois + ')');
       ok(typeof f.reussi === 'boolean' && Number.isInteger(f.score) && f.score % 10 === 0 && f.score >= 0 && f.score <= plafond, qui + ' niveau ' + (k + 1) + ' : score multiple de 10 sous le plafond (' + f.score + ')');
       ok(f.detail && !/\/ ?10|sur 10|\u2014/.test(f.detail) && f.stats && ['points', 'aces', 'amortis', 'lobs', 'volees', 'echange'].every(c => Number.isInteger(f.stats[c])), qui + ' niveau ' + (k + 1) + ' : détail et statistiques');

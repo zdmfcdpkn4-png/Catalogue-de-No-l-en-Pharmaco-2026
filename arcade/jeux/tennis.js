@@ -233,6 +233,7 @@
   // Le score : 1 000 points (fois le coefficient du niveau) pour une victoire au plus juste, davantage avec de l'écart et de beaux points.
   function score(s) {
     const st = s.stats, coef = 1 + s.n / 2;
+    // Tant que le match n'est pas gagné, seuls les points marqués comptent : c'est aussi le score annoncé en direct à la salle.
     const brut = s.gagne ? Math.min(3000, 1000 + 200 * (s.pour - s.contre - 1) + 120 * (st.aces + st.amortis + st.lobs + st.volees) + 20 * Math.min(10, st.echange)) : Math.min(900, 150 * s.pour);
     return Math.round(brut * coef / 10) * 10;
   }
@@ -248,7 +249,8 @@
     if (opt.espion) opt.espion(s);   // pour le banc d'essai : l'état du match, en lecture
     const touches = {}, doigts = new Map();
     const armer = t => { if (t === "amorti" ? T.amorti : T.lob) { s.arme = s.arme === t ? null : t; vib(8); } };
-    const suivre = e => { s.pj.cx = xDe(e); s.pj.cy = yDe(e) - (e.pointerType === "touch" ? 34 : 0); };
+    // Le doigt vise un point de l'écran : on le ramène dans le repère à plat du jeu (inverse de la perspective).
+    const suivre = e => { const y = borne(yDe(e) - (e.pointerType === "touch" ? 34 : 0), YN + 22, 488); s.pj.cy = y; s.pj.cx = XC + (xDe(e) - XC) / (0.8 + 0.2 * (y - 14) / 484); };
     const appui = e => {
       e.preventDefault(); cv.focus({ preventScroll: true });
       const x = xDe(e), y = yDe(e), debut = fiche;
@@ -275,11 +277,122 @@
       cv.removeEventListener("pointerdown", appui); cv.removeEventListener("pointermove", glisse); cv.removeEventListener("pointerup", relache); cv.removeEventListener("pointercancel", relache);
       window.removeEventListener("keydown", enfonce); window.removeEventListener("keyup", leve); window.removeEventListener("blur", lache);
     };
-    // Une spatule vue de dessus : la lame fait raquette, le manche part vers l'arrière.
-    function spatule(x, y, sens, coul, vif) {
-      trait(ctx, 2.4);
-      ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(x - 4.5, sens > 0 ? y + 3 : y - 22, 9, 19, 4); ctx.fill();
-      ctx.fillStyle = vif ? Y : coul; ctx.beginPath(); ctx.roundRect(x - REACH, y - 5.5, REACH * 2, 11, 5.5); ctx.fill(); ctx.stroke();
+    // Perspective légère : le fond du court est dessiné plus étroit que le devant. Seul l'affichage change, le jeu calcule à plat.
+    const calme = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ech = y => 0.8 + 0.2 * borne((y - 14) / 484, 0, 1), X = (x, y) => XC + (x - XC) * ech(y);
+    const quad = (c, x0, x1, y0, y1) => { c.beginPath(); c.moveTo(X(x0, y0), y0); c.lineTo(X(x1, y0), y0); c.lineTo(X(x1, y1), y1); c.lineTo(X(x0, y1), y1); c.closePath(); };
+    const ligne = (c, x0, y0, x1, y1) => { c.moveTo(X(x0, y0), y0); c.lineTo(X(x1, y1), y1); };
+    // Le décor ne bouge pas : il est peint une fois dans une image, redessinée à chaque image du jeu (fluide sur téléphone).
+    let fond = null;
+    function decor() {
+      if (fond && fond.width === cv.width && fond.height === cv.height) return fond;
+      fond = document.createElement("canvas"); fond.width = cv.width; fond.height = cv.height;
+      const c = fond.getContext("2d"), f = su.fond, h = hasard(11), nom = T.d.surf;
+      c.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0);
+      c.fillStyle = N; c.fillRect(0, 0, W, H + DY); c.translate(0, DY);
+      // La salle autour : des gradins sobres de chaque côté, garnis de flacons spectateurs.
+      c.fillStyle = "#3A2187"; c.fillRect(0, 14, W, 484);
+      const TEINTES = [P, V, Y, B, O, C];
+      for (let r = 0; r < 3; r++) for (let y = 30; y < 430; y += 19) for (const cote of [-1, 1]) {
+        const x = XC + cote * (ech(y) * 174 + 9 + r * 12); if (x < 5 || x > W - 5) continue;
+        c.globalAlpha = 0.5 + 0.12 * r; c.fillStyle = TEINTES[Math.floor(h() * 6)]; c.beginPath(); c.roundRect(x - 3.5, y - 3 + (r % 2) * 9, 7, 9, 2); c.fill();
+        c.fillStyle = N; c.fillRect(x - 2.5, y - 6 + (r % 2) * 9, 5, 3);
+      }
+      c.globalAlpha = 1;
+      // Le sol : dégagements, court, carrés de service.
+      c.fillStyle = f[0]; quad(c, 6, 354, 14, 498); c.fill();
+      c.save(); c.clip();
+      c.fillStyle = f[1]; quad(c, XG, XD, YF, YP); c.fill(); c.fillStyle = f[2]; quad(c, XG, XD, SF, SP); c.fill();
+      // La matière de chaque surface.
+      if (nom === "kaolin") {                       // terre battue : grain et traces de balai
+        for (let i = 0; i < 420; i++) { const y = 16 + h() * 480; c.fillStyle = h() < 0.5 ? "rgba(120,50,20,.2)" : "rgba(255,240,220,.22)"; c.fillRect(X(8 + h() * 344, y), y, 1.6, 1.6); }
+        c.strokeStyle = "rgba(255,240,220,.16)"; c.lineWidth = 5; for (let i = 0; i < 7; i++) { const y = 60 + i * 62; c.beginPath(); c.moveTo(X(10, y), y); c.quadraticCurveTo(XC, y + 16, X(350, y), y - 4); c.stroke(); }
+      } else if (nom === "resine") {                // résine : reflets des plafonniers
+        c.fillStyle = "rgba(255,255,255,.1)"; for (const x of [40, 150, 260]) { c.beginPath(); c.moveTo(x, 14); c.lineTo(x + 46, 14); c.lineTo(x + 6, 498); c.lineTo(x - 60, 498); c.closePath(); c.fill(); }
+        c.fillStyle = "rgba(255,255,255,.14)"; for (const y of [120, 300, 420]) { c.beginPath(); c.ellipse(XC, y, 60 * ech(y), 7, 0, 0, 6.3); c.fill(); }
+      } else if (nom === "mouille") {               // carrelage : joints en perspective, flaques
+        c.strokeStyle = "rgba(255,251,242,.3)"; c.lineWidth = 1.5; c.beginPath(); for (let x = 4; x <= 356; x += 32) ligne(c, x, 14, x, 498); for (let y = 30; y < 498; y += 32) ligne(c, 6, y, 354, y); c.stroke();
+        for (let i = 0; i < 6; i++) { const y = 60 + h() * 400, x = X(40 + h() * 280, y), rx = 16 + h() * 22; c.fillStyle = "rgba(255,255,255,.2)"; c.beginPath(); c.ellipse(x, y, rx, rx * 0.35, 0, 0, 6.3); c.fill(); c.fillStyle = "rgba(255,255,255,.35)"; c.beginPath(); c.ellipse(x - rx * 0.3, y - 1.5, rx * 0.3, 1.6, 0, 0, 6.3); c.fill(); }
+      } else if (nom === "tapis") {                 // tapis : trame serrée et lés cousus
+        c.strokeStyle = "rgba(0,0,0,.07)"; c.lineWidth = 1; c.beginPath(); for (let y = 16; y < 498; y += 5) ligne(c, 6, y, 354, y); c.stroke();
+        c.strokeStyle = "rgba(255,251,242,.14)"; c.lineWidth = 2; c.beginPath(); for (const x of [93, 180, 267]) ligne(c, x, 14, x, 498); c.stroke();
+      } else {                                      // paillasse : bandes alternées, comme un plan de travail lustré
+        c.fillStyle = "rgba(255,255,255,.07)"; for (let y = YF; y < YP; y += 89) { quad(c, XG, XD, y, Math.min(YP, y + 44.5)); c.fill(); }
+      }
+      c.restore();
+      // La paillasse du fond, avec son matériel.
+      c.fillStyle = "#F7E7B8"; quad(c, 6, 354, 14, 27); c.fill(); c.strokeStyle = N; c.lineWidth = 2; c.beginPath(); ligne(c, 6, 27, 354, 27); c.stroke();
+      [[48, B], [74, P], [112, C], [250, Y], [286, V], [316, O]].forEach(([x, t], i) => { const sx = X(x, 20); c.fillStyle = t; c.strokeStyle = N; c.lineWidth = 1.5; c.beginPath(); if (i % 3 === 2) { c.moveTo(sx - 3, 15); c.lineTo(sx + 3, 15); c.lineTo(sx + 7, 26); c.lineTo(sx - 7, 26); c.closePath(); } else c.roundRect(sx - 5, 16 - (i % 2) * 2, 10, 10 + (i % 2) * 2, 2); c.fill(); c.stroke(); });
+      // Les lignes.
+      c.strokeStyle = C; c.lineWidth = 3; c.lineJoin = "round"; c.lineCap = "butt"; quad(c, XG, XD, YF, YP); c.stroke();
+      c.beginPath(); ligne(c, XG, SF, XD, SF); ligne(c, XG, SP, XD, SP); ligne(c, XC, SF, XC, SP); ligne(c, XC, YF, XC, YF + 8); ligne(c, XC, YP - 8, XC, YP); c.stroke();
+      c.fillStyle = "rgba(38,7,109,.16)"; quad(c, XG - 20, XD + 20, YN, YN + 8); c.fill();                    // l'ombre du filet
+      texte(c, su.nom.toUpperCase(), X(16, 488), 488, 9, "rgba(38,7,109,.5)", "left");
+      return fond;
+    }
+    // Le filet en volume : deux poteaux, des mailles, et la réglette graduée en bande supérieure.
+    function filet() {
+      const g = X(XG - 18, YN), d = X(XD + 18, YN), h = 15;
+      ctx.strokeStyle = "rgba(38,7,109,.38)"; ctx.lineWidth = 1; ctx.beginPath();
+      for (let x = g + 6; x < d; x += 7) { ctx.moveTo(x, YN - h); ctx.lineTo(x, YN); } ctx.moveTo(g, YN - 5); ctx.lineTo(d, YN - 5); ctx.moveTo(g, YN); ctx.lineTo(d, YN); ctx.stroke();
+      trait(ctx, 1.8); ctx.fillStyle = C; ctx.beginPath(); ctx.rect(g, YN - h - 4, d - g, 7); ctx.fill(); ctx.stroke();
+      ctx.lineWidth = 1; ctx.beginPath(); for (let i = 1; g + i * 7 < d; i++) { ctx.moveTo(g + i * 7, YN - h - 4); ctx.lineTo(g + i * 7, YN - h - (i % 5 ? 2 : 0)); } ctx.stroke();
+      ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(g - 4, YN - h - 7, 7, h + 10, 3); ctx.roundRect(d - 3, YN - h - 7, 7, h + 10, 3); ctx.fill();
+    }
+    const ombre = (x, y, rx) => { ctx.fillStyle = "rgba(38,7,109,.2)"; ctx.beginPath(); ctx.ellipse(X(x, y), y + 9 * ech(y), rx * ech(y), 5 * ech(y), 0, 0, 6.3); ctx.fill(); };
+    const lame = (coul, vif) => { trait(ctx, 2.4); ctx.fillStyle = vif ? Y : coul; ctx.beginPath(); ctx.roundRect(-REACH, -5.5, REACH * 2, 11, 5.5); ctx.fill(); ctx.stroke(); };
+    const yeux = (x, y, e, vif) => { ctx.fillStyle = vif ? Y : G; ctx.beginPath(); ctx.arc(x - e, y, 2.3, 0, 6.3); ctx.arc(x + e, y, 2.3, 0, 6.3); ctx.fill(); };
+    // Chaque adversaire a sa silhouette : on reconnaît le pilulier, le bras robotisé, la centrifugeuse, l'autoclave et l'isolateur.
+    function automate(m, vif) {
+      const qui = T.d.adv, coul = s.a.coul;
+      ombre(m.x, m.y, 32);
+      ctx.save(); ctx.translate(X(m.x, m.y), m.y); ctx.scale(ech(m.y), ech(m.y)); trait(ctx, 2.2);
+      ctx.fillStyle = N; ctx.fillRect(-4, -14, 8, 12);
+      if (qui === "pilulier") {                     // un semainier : quatre cases à couvercle
+        ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(-24, -36, 48, 22, 5); ctx.fill(); ctx.stroke();
+        [Y, O, P, V].forEach((t, i) => { ctx.fillStyle = t; ctx.beginPath(); ctx.roundRect(-22 + i * 11, -34, 10, 8, 2); ctx.fill(); ctx.stroke(); });
+        yeux(0, -21, 6, vif);
+      } else if (qui === "bras") {                  // un bras articulé : socle, coude, poignet
+        const c = m.vx < -5 ? -1 : 1;
+        ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(-13, -40, 26, 9, 3); ctx.fill();
+        for (const [w, t] of [[9, N], [4.5, coul]]) { ctx.strokeStyle = t; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(c * 17, -22); ctx.lineTo(0, -8); ctx.stroke(); }
+        ctx.fillStyle = Y; ctx.beginPath(); ctx.arc(0, -34, 3, 0, 6.3); ctx.arc(c * 17, -22, 3, 0, 6.3); ctx.fill(); yeux(0, -41, 5, vif);
+      } else if (qui === "centri") {                // un rotor et ses tubes, qui tournent
+        ctx.fillStyle = C; ctx.beginPath(); ctx.arc(0, -29, 17, 0, 6.3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = coul; ctx.beginPath(); ctx.arc(0, -29, 12, 0, 6.3); ctx.fill(); ctx.stroke();
+        const a = calme ? 0.4 : s.t * 5; ctx.fillStyle = N; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(Math.cos(a + i * 1.047) * 8, -29 + Math.sin(a + i * 1.047) * 8, 2.2, 0, 6.3); ctx.fill(); }
+        ctx.fillStyle = vif ? Y : G; ctx.beginPath(); ctx.arc(0, -29, 2.6, 0, 6.3); ctx.fill();
+      } else if (qui === "autoclave") {             // une cuve couchée, son volant de porte et son manomètre
+        ctx.fillStyle = "#D5D9E2"; ctx.beginPath(); ctx.roundRect(-24, -40, 48, 26, 12); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = coul; ctx.beginPath(); ctx.arc(-6, -27, 9, 0, 6.3); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-15, -27); ctx.lineTo(3, -27); ctx.moveTo(-6, -36); ctx.lineTo(-6, -18); ctx.stroke();
+        ctx.fillStyle = vif ? Y : C; ctx.beginPath(); ctx.arc(14, -30, 5, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(14, -30); ctx.lineTo(17, -33); ctx.stroke();
+        if (vif) { ctx.fillStyle = "rgba(255,251,242,.85)"; ctx.beginPath(); ctx.arc(-18, -46, 4, 0, 6.3); ctx.arc(-12, -51, 3, 0, 6.3); ctx.fill(); }
+      } else if (qui === "isolateur") {             // une enceinte vitrée et ses deux ronds de gants
+        ctx.fillStyle = "#D5D9E2"; ctx.beginPath(); ctx.roundRect(-25, -44, 50, 30, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = B; ctx.beginPath(); ctx.roundRect(-21, -41, 42, 13, 2); ctx.fill(); ctx.stroke(); yeux(0, -35, 6, vif);
+        ctx.fillStyle = V; ctx.beginPath(); ctx.arc(-10, -21, 5, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(10, -21, 5, 0, 6.3); ctx.fill(); ctx.stroke();
+      } else {                                      // l'automate en rodage : une tête, une antenne
+        ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(-14, -32, 28, 18, 5); ctx.fill(); yeux(0, -23, 5.5, vif);
+        ctx.beginPath(); ctx.moveTo(0, -32); ctx.lineTo(0, -40); ctx.stroke(); ctx.fillStyle = coul; ctx.beginPath(); ctx.arc(0, -41, 3, 0, 6.3); ctx.fill();
+      }
+      lame(coul, vif); ctx.restore();
+    }
+    // Vous : une spatule tenue par une main gantée de nitrile.
+    function joueur(m, vif) {
+      ombre(m.x, m.y, 32);
+      ctx.save(); ctx.translate(X(m.x, m.y), m.y); ctx.scale(ech(m.y), ech(m.y)); trait(ctx, 2.2);
+      ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(-4.5, 3, 9, 15, 4); ctx.fill();
+      ctx.fillStyle = B; ctx.beginPath(); ctx.arc(0, 20, 8, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-6, 25); ctx.lineTo(6, 25); ctx.stroke();
+      lame(O, vif); ctx.restore();
+    }
+    // La balle : un comprimé sécable. Son ombre reste au sol, elle grossit en montant.
+    function comprime(b) {
+      const e = ech(b.y), r = (6.5 + Math.min(9, b.z / 16)) * e, x = X(b.x, b.y), y = b.y - b.z * 0.42;
+      ctx.fillStyle = "rgba(38,7,109,.24)"; ctx.beginPath(); ctx.ellipse(x + b.z * 0.1, b.y + b.z * 0.08, 6.5 * e, 4 * e, 0, 0, 6.3); ctx.fill();
+      trait(ctx, 2.2); ctx.fillStyle = C; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "rgba(38,7,109,.12)"; ctx.beginPath(); ctx.arc(x + r * 0.25, y + r * 0.3, r * 0.62, 0, 6.3); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x - r + 2.5, y); ctx.lineTo(x + r - 2.5, y); ctx.stroke();
     }
     function bouton(x, nom, touche, actif, dispo) {
       if (!dispo) return;
@@ -289,26 +402,14 @@
       if (!tactile) texte(ctx, "touche " + touche, x + 82, 542, 10, actif ? N : "rgba(255,251,242,.7)");
     }
     function dessiner() {
-      const f = su.fond, b = s.balle, pj = s.pj, ad = s.ad;
-      ctx.fillStyle = N; ctx.fillRect(0, 0, W, H + DY);
+      const b = s.balle, pj = s.pj, ad = s.ad;
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(decor(), 0, 0); ctx.restore();
       ctx.save(); ctx.translate(0, DY);
-      ctx.fillStyle = f[0]; ctx.fillRect(6, 14, W - 12, 484);                                                // les dégagements
-      ctx.fillStyle = f[1]; ctx.fillRect(XG, YF, XD - XG, YP - YF);                                           // le court
-      ctx.fillStyle = f[2]; ctx.fillRect(XG, SF, XD - XG, SP - SF);                                           // les carrés de service
-      if (su.glisse) { ctx.strokeStyle = "rgba(255,251,242,.22)"; ctx.lineWidth = 1.5; ctx.beginPath(); for (let x = 6; x < W; x += 44) { ctx.moveTo(x, 14); ctx.lineTo(x, 498); } for (let y = 14; y < 498; y += 44) { ctx.moveTo(6, y); ctx.lineTo(W - 6, y); } ctx.stroke(); }
-      ctx.strokeStyle = C; ctx.lineWidth = 3; ctx.lineJoin = "miter"; ctx.lineCap = "butt"; ctx.beginPath();
-      ctx.rect(XG, YF, XD - XG, YP - YF); ctx.moveTo(XG, SF); ctx.lineTo(XD, SF); ctx.moveTo(XG, SP); ctx.lineTo(XD, SP); ctx.moveTo(XC, SF); ctx.lineTo(XC, SP);
-      ctx.moveTo(XC, YF); ctx.lineTo(XC, YF + 8); ctx.moveTo(XC, YP - 8); ctx.lineTo(XC, YP); ctx.stroke();
-      texte(ctx, su.nom.toUpperCase(), 14, 488, 9, "rgba(38,7,109,.5)", "left");
-      // Le filet : une réglette graduée, entre ses deux poteaux.
-      trait(ctx, 2); ctx.fillStyle = C; ctx.beginPath(); ctx.rect(XG - 18, YN - 5, XD - XG + 36, 10); ctx.fill(); ctx.stroke();
-      ctx.lineWidth = 1.2; ctx.beginPath(); for (let i = 1; i * 8 < XD - XG + 36; i++) { ctx.moveTo(XG - 18 + i * 8, YN - 5); ctx.lineTo(XG - 18 + i * 8, i % 5 ? YN - 2 : YN + 1); } ctx.stroke();
-      ctx.fillStyle = N; ctx.beginPath(); ctx.arc(XG - 18, YN, 5, 0, 6.3); ctx.arc(XD + 18, YN, 5, 0, 6.3); ctx.fill();
       // Le service à placer : un repère glisse sur le carré adverse ; au-delà des lignes, c'est faute.
       if (s.phase === "curseur" && !clos) {
-        ctx.fillStyle = "rgba(216,64,43,.35)"; ctx.fillRect(XG - 26, SF, 26, YN - 6 - SF); ctx.fillRect(XD, SF, 26, YN - 6 - SF);
-        const x = s.curseur.x, ok = x >= XG && x <= XD;
-        ctx.strokeStyle = ok ? Y : R; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(x, SF + 28, 12, 0, 6.3); ctx.moveTo(x - 18, SF + 28); ctx.lineTo(x + 18, SF + 28); ctx.moveTo(x, SF + 10); ctx.lineTo(x, SF + 46); ctx.stroke();
+        ctx.fillStyle = "rgba(216,64,43,.35)"; quad(ctx, XG - 26, XG, SF, YN - 6); ctx.fill(); quad(ctx, XD, XD + 26, SF, YN - 6); ctx.fill();
+        const y = SF + 28, x = X(s.curseur.x, y), ok = s.curseur.x >= XG && s.curseur.x <= XD;
+        ctx.strokeStyle = ok ? Y : R; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(x, y, 12, 0, 6.3); ctx.moveTo(x - 18, y); ctx.lineTo(x + 18, y); ctx.moveTo(x, y - 18); ctx.lineTo(x, y + 18); ctx.stroke();
         ctx.fillStyle = "rgba(38,7,109,.88)"; ctx.beginPath(); ctx.roundRect(50, 388, 260, 30, 15); ctx.fill();
         texte(ctx, (s.essai === 2 ? "2e balle : " : "") + (tactile ? "touchez pour servir" : "clic ou Espace pour servir"), XC, 404, 13, Y);
       }
@@ -317,22 +418,16 @@
         let p = null; for (let i = 0; i < 60 && !p; i++) { const q = futur(b, i * 0.03); if (!q) break; if (q.y >= pj.y && q.z <= ZMAX && q.y > YN) p = q; }
         if (p && Math.abs(p.x - pj.x) <= REACH) {
           const type = s.arme || (p.seg === 1 ? "volee" : "coup"), v = viseJoueur((p.x - pj.x) / REACH, type, pj.y), dehors = v[0] < XG || v[0] > XD;
-          ctx.strokeStyle = dehors ? R : "rgba(255,251,242,.9)"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(v[0], v[1], 7, 0, 6.3); ctx.stroke();
+          ctx.strokeStyle = dehors ? R : "rgba(255,251,242,.9)"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(X(v[0], v[1]), v[1], 7, 5, 0, 0, 6.3); ctx.stroke();
         }
       }
-      // L'adversaire : un automate, sa spatule devant lui.
-      const vifA = s.t - s.frappe[1] < 0.12, vifJ = s.t - s.frappe[0] < 0.12;
-      spatule(ad.x, ad.y, -1, s.a.coul, vifA);
-      trait(ctx, 2.2); ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(ad.x - 13, ad.y - 30, 26, 15, 5); ctx.fill();
-      ctx.fillStyle = vifA ? Y : G; ctx.beginPath(); ctx.arc(ad.x - 5, ad.y - 22.5, 2.4, 0, 6.3); ctx.arc(ad.x + 5, ad.y - 22.5, 2.4, 0, 6.3); ctx.fill();
-      spatule(pj.x, pj.y, 1, O, vifJ);
-      // La balle : un comprimé sécable. Son ombre reste au sol, elle grossit en montant.
-      if (b) {
-        const r = 6.5 + Math.min(9, b.z / 16);
-        ctx.fillStyle = "rgba(38,7,109,.22)"; ctx.beginPath(); ctx.ellipse(b.x + b.z * 0.12, b.y + b.z * 0.1, 6.5, 4.2, 0, 0, 6.3); ctx.fill();
-        trait(ctx, 2.2); ctx.fillStyle = C; ctx.beginPath(); ctx.arc(b.x, b.y - b.z * 0.42, r, 0, 6.3); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(b.x - r + 2.5, b.y - b.z * 0.42); ctx.lineTo(b.x + r - 2.5, b.y - b.z * 0.42); ctx.stroke();
-      }
+      // De l'arrière vers l'avant : l'adversaire, la balle tant qu'elle est basse de son côté, le filet, vous, puis la balle.
+      const loin = b && b.y < YN && b.z < 30;
+      automate(ad, s.t - s.frappe[1] < 0.12);
+      if (loin) comprime(b);
+      filet();
+      joueur(pj, s.t - s.frappe[0] < 0.12);
+      if (b && !loin) comprime(b);
       ctx.restore();
       // Le tableau d'affichage.
       ctx.fillStyle = N; ctx.fillRect(0, 0, W, 40);
@@ -361,9 +456,10 @@
       if (!clos && !fiche) {
         const pj = s.pj, kx = (touches.d ? 1 : 0) - (touches.g ? 1 : 0), ky = (touches.b ? 1 : 0) - (touches.h ? 1 : 0);
         if (kx || ky) { pj.cx = borne(pj.x + kx * 70, 18, 342); pj.cy = borne(pj.y + ky * 70, YN + 22, 488); }
-        const f0 = s.frappe[0];
+        const f0 = s.frappe[0], j0 = s.joues;
         pas(s, dt);
         if (s.frappe[0] !== f0) vib(10);
+        if (s.joues !== j0 && opt.onScore) opt.onScore(score(s));   // un point vient de se jouer : la salle met sa barre à jour
         if (s.fini) {
           clos = true; lache();
           const st = s.stats, beaux = st.aces + st.amortis + st.lobs + st.volees;
