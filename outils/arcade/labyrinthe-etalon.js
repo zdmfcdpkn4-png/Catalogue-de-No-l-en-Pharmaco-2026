@@ -66,7 +66,7 @@ function decider(s, p, alea) {
 }
 function salle(p, n, vies, graine) {
   const s = J.creer(n, vies, graine); let g = graine * 7 + 3, prochain = 0;
-  const alea = () => { g = (g * 1103515245 + 12345) & 0x7fffffff; return g / 0x7fffffff; };
+  const alea = () => { g = (Math.imul(g, 1103515245) + 12345) & 0x7fffffff; return g / 0x7fffffff; };
   while (!s.fini) {
     if (p && s.t >= prochain) { prochain = s.t + p.reaction * (0.6 + 0.8 * alea()); s.j.veut = decider(s, p, alea); }
     J.pas(s, 1 / 60); s.evts.length = 0;

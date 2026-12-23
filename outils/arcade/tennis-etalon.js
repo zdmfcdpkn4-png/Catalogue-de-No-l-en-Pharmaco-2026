@@ -5,7 +5,7 @@ globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
 require(require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'tennis.js'));
 const J = PharmacoArcadeNiveaux.tennis._coeur, K = +(process.argv[2] || 200), DEP = +(process.argv[3] || 0);
 Object.assign(J.DUR, JSON.parse(process.argv[4] || '{}'));
-let g = 7; const alea = () => { g = (g * 1103515245 + 12345) & 0x7fffffff; return g / 0x7fffffff; }, gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.7;
+let g = 7; const alea = () => { g = (Math.imul(g, 1103515245) + 12345) & 0x7fffffff; return g / 0x7fffffff; }, gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.7;
 // Un joueur : reac (s) avant de bouger, bruit (px) sur son placement, vise (0 à 1) : part de la spatule qu'il utilise pour croiser,
 // amorti et lob : chances de sortir le bon coup au bon moment, tot : il avance dans le court pour amortir et sur les balles liftées, service : écart visé à la ligne (px) et erreur de rythme (s).
 function match(p, n, graine) {

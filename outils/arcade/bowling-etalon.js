@@ -3,7 +3,7 @@
 // Usage : node outils/arcade/bowling-etalon.js [parties par profil, 200 par défaut] [niveau de départ, 0 par défaut]
 const J = require(require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'bowling.js'));
 const K = +(process.argv[2] || 200), DEPART_N = +(process.argv[3] || 0);
-let g = 7; const alea = () => { g = (g * 1103515245 + 12345) & 0x7fffffff; return g / 0x7fffffff; };
+let g = 7; const alea = () => { g = (Math.imul(g, 1103515245) + 12345) & 0x7fffffff; return g / 0x7fffffff; };
 const gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.7;
 const rouler = (p, fl, x, a, e, t0) => { const s = J.creerLancer(p, fl, x, a, e, t0); let n = 0; while (!s.fini && n++ < 7000) J.pasLancer(s, 1 / 240); return s; };
 // Le groupe de flacons le plus fourni (les lots en deux paquets se prennent un paquet à la fois).
