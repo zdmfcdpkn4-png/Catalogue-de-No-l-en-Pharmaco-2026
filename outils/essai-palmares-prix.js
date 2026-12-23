@@ -90,7 +90,7 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
   let TJ = await lire();
   t(/^gen:[^/]* \/ q:Réflexion:[^/]* \/ j:[^/]*$/.test(TJ) && !(await p.$('#plJ .pl-sous')), 'section des joueurs : par défaut trois tuiles, sans sous-rangée (' + TJ + ')');
   await p.click('#plJ .pl-tuile[data-e="q"]'); await p.waitForTimeout(200); TJ = await lire();
-  t(/ \/ qq:Questions:[^/]* \/ c:Pharmadoku:Dr Flacon \/ b:Blind test:Capsule$/.test(TJ) && await p.locator('#plJ .pl-sous .pl-tuile').count() === 3 && await p.getAttribute('#plJ .pl-tuile[data-e="q"]', 'aria-expanded') === 'true', 'un toucher sur « Réflexion » déplie ses trois trophées, avec leur premier (' + TJ + ')');
+  t(/ \/ qq:Quiz:[^/]* \/ c:Pharmadoku:Dr Flacon \/ b:Blind test:Capsule$/.test(TJ) && await p.locator('#plJ .pl-sous .pl-tuile').count() === 3 && await p.getAttribute('#plJ .pl-tuile[data-e="q"]', 'aria-expanded') === 'true', 'un toucher sur « Réflexion » déplie ses trois trophées, avec leur premier (' + TJ + ')');
   await p.click('#plJ .pl-tuile[data-e="c"]'); await p.waitForTimeout(200);
   const LC = await p.evaluate(() => [...document.querySelectorAll('#plJ .pl-list .pl-ln')].slice(0, 3).map(l => l.querySelector('b').textContent + ' ' + l.querySelector('p span').textContent.trim()).join(', '));
   t(/^Dr Flacon 30 pts, (Capsule|Pipette) 21 pts, (Capsule|Pipette) 21 pts$/.test(LC) && await p.getAttribute('#plJ .pl-tuile[data-e="q"]', 'aria-pressed') === 'true' && await p.locator('#plJ .pl-sous').count() === 1, 'le trophée Pharmadoku reclasse la liste, la rangée reste dépliée (' + LC + ')');
@@ -98,10 +98,10 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
   await p.locator('#plJ').screenshot({ path: path.join(OUT, 'palmares-trophee.png') });
   await p.click('#plJ .pl-tuile[data-e="gen"]'); await p.waitForTimeout(200);
   t(!(await p.$('#plJ .pl-sous')), '« Général » replie les trophées');
-  // Avant le 26 décembre (J+5 de la première séance), le trophée Blind test n'est pas montré.
-  jour = 25; await p.reload(); await entrer(p); await p.waitForTimeout(500); if (await p.$('[data-cer="passer"]')) { await p.click('[data-cer="passer"]'); await p.waitForTimeout(300); }
+  // Avant le 21 décembre (première séance), le trophée Blind test n'est pas montré.
+  jour = 20; await p.reload(); await entrer(p); await p.waitForTimeout(500); if (await p.$('[data-cer="passer"]')) { await p.click('[data-cer="passer"]'); await p.waitForTimeout(300); }
   await p.click('#plJ .pl-tuile[data-e="q"]'); await p.waitForTimeout(200);
-  t(await p.locator('#plJ .pl-tuile[data-e="c"]').count() === 1 && await p.locator('#plJ .pl-tuile[data-e="qq"]').count() === 1 && !(await p.locator('#plJ .pl-tuile[data-e="b"]').count()), 'le 25 : questions et Pharmadoku, le blind test attend le 26');
+  t(await p.locator('#plJ .pl-tuile[data-e="c"]').count() === 1 && await p.locator('#plJ .pl-tuile[data-e="qq"]').count() === 1 && !(await p.locator('#plJ .pl-tuile[data-e="b"]').count()), 'le 20 : quiz et Pharmadoku, le blind test attend le 21');
   jour = 31; trophee = false; await ctx.close();
   // Déroulé animé du 31 : plans dans l'ordre, certificat tamponné puis lauréat, musique calée sur l'accord final.
   const c2 = await b.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference' });

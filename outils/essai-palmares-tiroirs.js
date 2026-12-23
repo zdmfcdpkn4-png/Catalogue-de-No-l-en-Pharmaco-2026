@@ -58,7 +58,7 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
     t(e1.ouvert && e1.aria === 'true' && e1.haut > 60 && e1.vu === 'visible', nom + ' : un toucher sur la ligne ouvre le tiroir (' + JSON.stringify(e1) + ')');
     const tp = await texte(pip);
     t(/Réflexion\s*2e sur 6/.test(tp) && /Jeux d'adresse\s*1er sur 6/.test(tp) && !/Enquête\s*1er sur 6/.test(tp) && /Total avec 3 pts d'enquête de sa brigade/.test(tp) && /En tête/.test(tp) && /3 pts d'avance sur Dr Flacon/.test(tp) && /3 portes jouées sur 3/.test(tp) && /Monte de 1 place depuis hier/.test(tp), nom + ' : Pipette, rangs par épreuve, écart, portes, évolution (« ' + tp + ' »)');
-    t(/Questions\s*15 pts/.test(tp) && /Pharmadoku\s*10 pts/.test(tp) && /Blind test\s*5 pts/.test(tp), nom + ' : la réflexion se détaille en questions, Pharmadoku et blind test');
+    t(/Quiz\s*15 pts/.test(tp) && /Pharmadoku\s*10 pts/.test(tp) && /Blind test\s*5 pts/.test(tp), nom + ' : la réflexion se détaille en questions, Pharmadoku et blind test');
     await pip.locator('.pl-jg').click(); t((await etat(pip)).ouvert, nom + " : un toucher dans le tiroir ne le referme pas");
     await dr.locator('.pl-tg').focus(); await p.keyboard.press('Enter'); await p.waitForTimeout(150); const td = await texte(dr);
     t((await etat(dr)).ouvert && /À 3 pts de Pipette/.test(td) && /7 pts d'avance sur Capsule/.test(td) && /Recule de 1 place depuis hier/.test(td) && /Réflexion\s*1er sur 6/.test(td), nom + ' : Entrée sur le nom ouvre ; Dr Flacon, écarts des deux côtés (« ' + td + ' »)');
@@ -84,9 +84,9 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
     const tuB = () => p.evaluate(() => [...document.querySelectorAll('#plB .pl-tuile')].map(x => x.dataset.e + ':' + x.querySelector('small').textContent + ':' + (x.querySelector('b') || {}).textContent + ':' + (x.querySelector('i') || {}).textContent).join(' / '));
     let TB = await tuB();
     t(/^gen:[^/]* \/ q:Réflexion:Les Sans Bulle:27 pts \/ j:[^/]*$/.test(TB) && !(await p.$('#plB .pl-sous')) && /enquête/.test(await p.textContent('#plB .pl-leg')) && (await p.$$('#plB .pl-leg span')).length === 2, nom + ' : brigades, trois tuiles par défaut, la réflexion compte l\'enquête (' + TB + ')');
-    t(/Réflexion\s*1er sur 327 pts\s*Questions\s*12 ptsPharmadoku\s*8 ptsBlind test\s*4 ptsEnquête\s*3 pts\s*Jeux d'adresse/.test(B1.txt) && !/Enquête\s*\d+e? sur 3/.test(B1.txt), nom + ' : tiroir d\'une brigade, l\'enquête en sous-ligne de la réflexion (« ' + B1.txt + ' »)');
+    t(/Réflexion\s*1er sur 327 pts\s*Quiz\s*12 ptsPharmadoku\s*8 ptsBlind test\s*4 ptsEnquête\s*3 pts\s*Jeux d'adresse/.test(B1.txt) && !/Enquête\s*\d+e? sur 3/.test(B1.txt), nom + ' : tiroir d\'une brigade, l\'enquête en sous-ligne de la réflexion (« ' + B1.txt + ' »)');
     await p.click('#plB .pl-tuile[data-e="q"]'); await p.waitForTimeout(200); TB = await tuB();
-    t(/ \/ qq:Questions:[^/]* \/ c:Pharmadoku:[^/]* \/ e:Enquête:2 à égalité:3 pts$/.test(TB) && await p.getAttribute('#plB .pl-tuile[data-e="q"]', 'aria-expanded') === 'true' && !(await p.$('#plJ .pl-sous')), nom + ' : un toucher sur « Réflexion » des brigades déplie questions, Pharmadoku et enquête, pas celle des joueurs (' + TB + ')');
+    t(/ \/ qq:Quiz:[^/]* \/ c:Pharmadoku:[^/]* \/ e:Enquête:2 à égalité:3 pts$/.test(TB) && await p.getAttribute('#plB .pl-tuile[data-e="q"]', 'aria-expanded') === 'true' && !(await p.$('#plJ .pl-sous')), nom + ' : un toucher sur « Réflexion » des brigades déplie questions, Pharmadoku et enquête, pas celle des joueurs (' + TB + ')');
     await p.click('#plB .pl-tuile[data-e="e"]'); await p.waitForTimeout(200);
     const LE = await p.evaluate(() => [...document.querySelectorAll('#plB .pl-list > .pl-ln')].map(l => l.querySelector('.pl-tg').textContent + ' ' + l.querySelector('p span').textContent.trim()).join(', '));
     t(/^(Les Sans Bulle|Les Scellés) 3 pts, (Les Sans Bulle|Les Scellés) 3 pts, Flux Laminaire/.test(LE) && await p.locator('#plB .pl-sous').count() === 1, nom + ' : la tuile « Enquête » reclasse les brigades, la rangée reste dépliée (' + LE + ')');
