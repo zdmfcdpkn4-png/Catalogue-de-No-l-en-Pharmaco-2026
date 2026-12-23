@@ -1,4 +1,4 @@
-/* Salle d'arcade des Pharmacogames (demandes du pharmacien, 23 décembre) : l'après-fêtes, à partir du 1er janvier 2027. Chargé par
+/* Salle d'arcade des Pharmacogames (demandes du pharmacien, 23 décembre) : l'après-fêtes, à partir du 6 janvier 2027. Chargé par
    jeux-carrousel.js, qui décide de l'ouverture à l'heure du serveur et fournit les scores (lire, deposer). Un anneau de vingt-deux
    bornes, le vortex et la musique de la centrifugeuse (vote-carrousel.js), des parties par niveaux de plus en plus durs
    (niveaux.js, réglages posés dans jeux.js le temps d'un niveau puis rendus), un Pharmadoku tiré au sort (generateur.js, themes.js,
@@ -24,10 +24,8 @@ const N = L.length, PAS = 360 / N, mod = (a, n) => ((a % n) + n) % n;
 // Tableaux des scores : cinq lignes par borne au plus, [initiales, score, niveau], en points d'arcade (même échelle pour tous, niveaux.js).
 const NB = 5, ARC = PharmacoArcade, table = n => (scores.table(n) || []).slice(0, NB);
 
-const CADENAS = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 9V6.5a4 4 0 0 1 8 0V9" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="3.5" y="9" width="13" height="9.5" rx="2.5" fill="currentColor"/></svg>';
 const sym = g => '<svg class="sy" viewBox="0 0 24 24" aria-hidden="true">' + (g.d || '<path d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="4.500" y="11" width="15" height="10" rx="2.500" fill="#FFFBF2"/>') + "</svg>";
-// Borne sous scellé (scores.clos) : un jeu encore classé au concours ne se joue pas ici ; elle s'ouvre d'elle-même à la clôture.
-const lignes = g => scores.clos(g.n) ? '<div class="scel">' + CADENAS + "Sous scellé<br>jusqu'au 5</div>" : "<b>Meilleurs scores</b>" + Array.from({ length: NB }, (_, k) => { const x = table(g.n)[k]; return "<span><i>" + (k + 1) + "</i><i>" + (x ? h(x[0]) : "···") + "</i><i>" + (x ? fr(x[1]) : "") + "</i></span>"; }).join("");
+const lignes = g => "<b>Meilleurs scores</b>" + Array.from({ length: NB }, (_, k) => { const x = table(g.n)[k]; return "<span><i>" + (k + 1) + "</i><i>" + (x ? h(x[0]) : "···") + "</i><i>" + (x ? fr(x[1]) : "") + "</i></span>"; }).join("");
 const ecran = g => '<img alt="" draggable="false" loading="lazy" src="arcade/ecrans/' + g.n + '.webp"><div class="hs">' + lignes(g) + "</div>";
 const piece = g => '<div class="co cg"><i>' + sym(g) + '</i></div><div class="co cd"><i>' + sym(g) + '</i></div><div class="do"></div><div class="to"></div><div class="ec"><div>' + ecran(g) + '</div></div><div class="fr"><b>' + g.t + '</b></div><div class="pu"><i class="ma"></i><i class="p1"></i><i class="p2"></i><i class="p3"></i></div><div class="ba"><div class="mo">' + sym(g) + '</div><div class="fe"></div></div><div class="om"></div>';
 
@@ -45,7 +43,6 @@ function derouler(e0, a0) {
   FOND.forEach(f => { f[0].style.transform = "translate3d(" + (-mod(fond * f[1] / N, 1) * f[4]).toFixed(1) + "px,0,0)" + (f[0].className === "re" ? " scaleY(-1)" : ""); });
   fd.style.transform = "translate3d(0," + (-e0 * 14).toFixed(2) + "%,0)"; sol.style.transform = "scaleY(" + (1 + e0 * .42).toFixed(3) + ")";
 }
-let vient = false; // un jeu se charge
 let w = 1, r = 1, P = 1, Y = 0, recul = 0, pos = lire("pm-arcade-pos", 4), but = pos, raf = 0, vu = -1, dernier = 0, prise = null, tb = null;
 function taille() {
   const l = s.clientWidth, h = s.clientHeight; if (!l) return; w = Math.min(l * .47, (h - 92) / 2.02, 210); r = w * (l < 600 ? 1.2 : 1.36) / 2 / Math.tan(Math.PI / N); P = w * 7;
@@ -73,7 +70,7 @@ function dessiner() {
 function encadre() {
   const i = mod(Math.round(but), N), g = L[i], cache = Boolean(tb && tb.secret); $("#ja-nom").classList.toggle("att", cache); $("#ja-ph").style.visibility = $("#ja-sco").style.visibility = cache ? "hidden" : ""; if (cache) { vu = -1; return; }
   if (i === vu) return; vu = i;
-  $("#ja-nom").textContent = g.t; $("#ja-ph").textContent = g.p; const z = scores.clos(g.n); $("#ja-jouer").disabled = z || vient; $("#ja-jouer").textContent = z ? "Le 5 janvier" : "Jouer"; if (z) { $("#ja-sco").textContent = "Encore classé au concours"; return; } const [x] = table(g.n); $("#ja-sco").textContent = x ? "Record à battre : " + fr(x[1]) + ", par " + x[0] : "Aucun record : la place est libre";
+  $("#ja-nom").textContent = g.t; $("#ja-ph").textContent = g.p; const [x] = table(g.n); $("#ja-sco").textContent = x ? "Record à battre : " + fr(x[1]) + ", par " + x[0] : "Aucun record : la place est libre";
 }
 const poser = () => { pos = but = mod(but, N); garder("pm-arcade-pos", pos); };
 function image(t) {
@@ -98,7 +95,7 @@ function vortex(tours, duree, creux, secret) {
 }
 const FORT = 11; // jeux par seconde, même seuil que la centrifugeuse
 function emballer(sens) {
-  const de = pos; but = Math.round(pos) + sens * (N * 3 + 1 + Math.floor(Math.random() * (N - 1))); while (scores.clos(L[mod(but, N)].n)) but += sens;
+  const de = pos; but = Math.round(pos) + sens * (N * 3 + 1 + Math.floor(Math.random() * (N - 1)));
   const a = (but - de) * PAS; vortex(4, 2700, .8, true); if (tb) { tb.a0 = tb.a = a; tb.e = 0; tb.m = true; dessiner(); }
 }
 function hater() { if (!tb || tb.court) return; Object.assign(tb, { t: performance.now(), pret: false, d: 600, a0: tb.a % 360, e0: tb.e, m: false, court: true }); }
@@ -119,14 +116,14 @@ function lacher(e) {
 }
 addEventListener("pointerup", lacher); addEventListener("pointercancel", lacher);
 $("#ja-prec").onclick = () => aller(Math.round(but) - 1); $("#ja-suiv").onclick = () => aller(Math.round(but) + 1);
-$("#ja-hasard").onclick = () => { if (tb) return hater(); const i = mod(Math.round(but), N); let j; do j = Math.floor(Math.random() * N); while (j === i || scores.clos(L[j].n)); but = j; vortex(2, 2300, .8, true); };
+$("#ja-hasard").onclick = () => { if (tb) return hater(); const i = mod(Math.round(but), N); let j; do j = Math.floor(Math.random() * N); while (j === i); but = j; vortex(2, 2300, .8, true); };
 $("#ja-jouer").onclick = () => jouer();
 const plein = () => /eg-plein/.test(document.documentElement.className);
 const ro = new ResizeObserver(() => { if (!plein() && s.clientWidth) { taille(); dessiner(); } }); ro.observe(s);
 // Vortex d'ouverture : à chaque arrivée sur la page, quand la salle est vraiment devant le joueur.
 const io = new IntersectionObserver(x => { if (x.some(y => y.isIntersecting) && !absent()) { io.disconnect(); if (!prise && !partie && pos === but) vortex(5, 2900, 1, false); } }, { threshold: .6 });
-const relire = () => scores.lire().then(rafraichir, () => {}), rafraichir = () => { pieces.forEach((e, i) => { e._.hs.innerHTML = lignes(L[i]); e._.hs.classList.toggle("sce", scores.clos(L[i].n)); }); vu = -1; encadre(); regle(); };
-const regle = () => { $("#ja-regle").textContent = (scores.fini() ? "Le concours est clos, les bornes restent allumées." : "Hors concours : rien ici ne change votre classement.") + " Les niveaux durcissent tant que vous tenez. " + (!scores.commun() ? "Le tableau commun n'est pas joignable : scores gardés sur cet appareil." : scores.joueur() ? "Un bon score, trois initiales, et vous entrez au tableau de toute l'équipe." : "Tout le monde peut jouer ; connectez-vous avec votre fiche pour entrer au tableau de l'équipe."); };
+const relire = () => scores.lire().then(rafraichir, () => {}), rafraichir = () => { pieces.forEach((e, i) => { e._.hs.innerHTML = lignes(L[i]); }); vu = -1; encadre(); regle(); };
+const regle = () => { $("#ja-regle").textContent = "Le concours est clos, les bornes restent allumées. Les niveaux durcissent tant que vous tenez. " + (!scores.commun() ? "Le tableau commun n'est pas joignable : scores gardés sur cet appareil." : scores.joueur() ? "Un bon score, trois initiales, et vous entrez au tableau de toute l'équipe." : "Tout le monde peut jouer ; connectez-vous avec votre fiche pour entrer au tableau de l'équipe."); };
 let etait = true; new MutationObserver(() => { const a = absent(); if (a === etait) return; etait = a; if (a) { quitter(); musique(); } else { relire(); io.disconnect(); io.observe(s); musique(); } }).observe(page, { attributes: true, attributeFilter: ["hidden", "class"] });
 // Mode démonstration : l'écran de la borne de face alterne entre le jeu et son tableau.
 let tour = 0; setInterval(() => { if (document.hidden || absent() || tb || prise || partie) return; tour++; pieces.forEach((e, i) => e._.hs && e._.hs.classList.toggle("vu", i === mod(Math.round(pos), N) && tour % 2 === 1)); }, 3500);
@@ -160,8 +157,9 @@ const nettoyer = () => { if (rendreReglages) rendreReglages(); rendreReglages = 
 const fermer = () => { nettoyer(); clearTimeout(attente); partie = null; $("#ja-hs").classList.remove("vu"); $("#ja-hs").innerHTML = ""; document.documentElement.style.overflow = ""; dispatchEvent(new Event("resize")); taille(); dessiner(); vu = -1; encadre(); musique(); if (!absent()) s.focus({ preventScroll: true }); };
 const script = (nom, src) => (window[nom] ? Promise.resolve() : new Promise((ok, ko) => { const e = document.createElement("script"); e.src = src; e.onload = () => (window[nom] ? ok() : ko()); e.onerror = ko; document.head.append(e); }));
 const charger = g => (g.n === "pharmadoku" ? script("PharmacoCasseTete", "casse-tete.js").then(() => script("PharmadokuThemes", "arcade/themes.js")).then(() => script("PharmadokuGenerateur", "arcade/generateur.js")) : script("PharmacoJeux", "jeux.js"));
+let vient = false;
 async function jouer() {
-  if (tb && tb.secret) return hater(); const g = L[mod(Math.round(but), N)]; if (partie || vient || scores.clos(g.n)) return; if (tb) { tb = null; poser(); dessiner(); }
+  if (tb && tb.secret) return hater(); const g = L[mod(Math.round(but), N)]; if (partie || vient) return; if (tb) { tb = null; poser(); dessiner(); }
   const b = $("#ja-jouer"); vient = true; b.disabled = true; b.textContent = "Mise sous tension…"; let ok = true;
   try { await charger(g); } catch (e) { ok = false; }
   vient = false; b.disabled = false; b.textContent = "Jouer"; if (!ok) { $("#ja-sco").textContent = "Le jeu n'a pas pu se charger : réessayez."; return; } if (absent()) return;
@@ -272,6 +270,5 @@ addEventListener("pharmaco-joueur", () => { regle(); if (retenu && scores.joueur
 document.addEventListener("keydown", e => { if (clavier && !e.ctrlKey && !e.metaKey && !e.altKey) clavier(e); });
 
 taille(); dessiner(); encadre(); regle(); etait = absent(); if (!etait) io.observe(s);
-rafraichir();
 return { aller: n => { const i = L.findIndex(g => g.n === n); if (i >= 0) aller(i); } };
 };
