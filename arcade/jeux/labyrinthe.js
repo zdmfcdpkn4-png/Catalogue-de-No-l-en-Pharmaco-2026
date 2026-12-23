@@ -348,6 +348,8 @@
     else k = 0.85 * s.etiq / Math.max(1, s.total);
     return Math.round(Math.min(3, k) * 100 * (1 + s.n / 2)) * 10;
   }
+  // Les points de la salle en cours, pour la barre de la salle d'arcade : ce que vaudrait la salle si elle s'arrêtait là.
+  const enCours = s => (s.fini ? score(s) : Math.round(0.85 * s.etiq / Math.max(1, s.total) * 100 * (1 + s.n / 2)) * 10);
   // Pour les bancs : la direction du plus court chemin du jeton vers l'étiquette (ou le badge) la plus proche, passe-plats compris.
   function cap(s) {
     const j = s.j, enRoute = j.d >= 0 && j.p > 0; let i0 = ind(s, j) + (enRoute ? s.off[j.d] : 0);
@@ -361,7 +363,7 @@
   }
   // D'une salle à la suivante : on se rhabille. Le jeu de tenues est complété ; une tenue de rechange en plus se garde.
   const tenues = s => Math.max(RA.vies, Math.min(RA.viesMax, s.vies));
-  const coeur = { tenues, RA, TYPES, PLANS, NIVEAUX, DIRS, def, creer, pas, score, dist, pos, ind, pOuvert, gOuvert, cap, vent };
+  const coeur = { tenues, enCours, RA, TYPES, PLANS, NIVEAUX, DIRS, def, creer, pas, score, dist, pos, ind, pOuvert, gOuvert, cap, vent };
   if (typeof module !== "undefined" && module.exports) { module.exports = coeur; if (!root.PharmacoSocle) return; }
 
   /* ================= Dessin et commandes (navigateur seulement) ================= */
@@ -775,9 +777,10 @@
         texte(ctx, s.reussi ? "Toutes les étiquettes sont ramassées" : pl(s.etiq, "étiquette", "étiquettes") + " sur " + s.total, 180, 258, 14, C);
       }
     }
+    let annonce = -1; const annoncer = () => { const v = enCours(s); if (v !== annonce && typeof opt.onScore === "function") { annonce = v; opt.onScore(v); } };
     const arret = boucle(dt => {
       if (!clos && !fiche) {
-        pas(s, dt);
+        pas(s, dt); annoncer();
         if (s.fini) {
           clos = true; ancre = null;
           if (s.reussi) memoire.vies = tenues(s);
