@@ -162,8 +162,8 @@ html{overflow-x:hidden}body{overflow-x:clip}
 @media(max-width:360px){.pm b{font-size:.86rem;padding:2px 6px}}
 /* Téléphone : haut de page resserré, les quatre jetons sur une ligne, sans sous-titre ni motif sous « Bientôt disponible » ;
    encadrés d'introduction et de citation (index.html) en texte plus petit et marges réduites. */
-@media(max-width:560px){.hero .hero-in{padding-top:18px;padding-bottom:18px;gap:10px 34px}.hero .lead{margin-top:12px;padding:8px 11px;border-width:2.5px;box-shadow:4px 4px 0 var(--shadow);font-size:.84rem;line-height:1.4}.hero .pensee{margin-top:10px;padding:7px 11px 8px;border-width:2.5px;box-shadow:4px 4px 0 var(--shadow)}.hero .pensee figcaption{font-size:.68rem}.hero .pensee blockquote{margin-top:3px;font-size:.9rem;line-height:1.25}.hero .pensee .src{margin-top:3px;font-size:.74rem}.hero .pensee .src a{font-size:.68rem}.pm{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 3px;max-width:none;margin-top:18px}.pm a{gap:5px}.pm-d{width:56px;height:56px}.pm:not(.pm-haut) b{padding:1px 2px;font-size:.58rem;line-height:1.15;white-space:normal;hyphens:manual}.pm small{display:none}.pm-s{max-width:62px;margin-top:1px;padding:2px 3px 3px;font-size:.5rem;letter-spacing:0;border-width:1.5px;border-radius:6px}.pm-s i{display:none}.ind{padding-top:14px}.pm.pm-haut{margin:12px 0 0}.pm-haut a{column-gap:10px}.pm-haut .pm-d{width:50px;height:50px}.pm-haut b{font-size:.84rem}.pm-haut .pm-s{max-width:none}}
-@media(max-width:350px){.pm{gap:8px 2px}.pm-d{width:50px;height:50px}.pm:not(.pm-haut) b{font-size:.52rem;padding:1px}.pm-s{max-width:54px;font-size:.46rem}.pm-haut .pm-d{width:50px;height:50px}.pm-haut b{font-size:.84rem;padding:1px 0 1px 4px}}
+@media(max-width:560px){.hero .hero-in{padding-top:18px;padding-bottom:18px;gap:10px 34px}.hero .lead{margin-top:12px;padding:8px 11px;border-width:2.5px;box-shadow:4px 4px 0 var(--shadow);font-size:.84rem;line-height:1.4}.hero .pensee{margin-top:10px;padding:7px 11px 8px;border-width:2.5px;box-shadow:4px 4px 0 var(--shadow)}.hero .pensee figcaption{font-size:.68rem}.hero .pensee blockquote{margin-top:3px;font-size:.9rem;line-height:1.25}.hero .pensee .src{margin-top:3px;font-size:.74rem}.hero .pensee .src a{font-size:.68rem}.pm{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 3px;max-width:none;margin-top:18px}.pm a{gap:5px}.pm-d{width:56px;height:56px}.pm:not(.pm-haut) b{padding:1px 2px;font-size:.69rem;letter-spacing:-.01em;line-height:1.15;white-space:normal;hyphens:manual}.pm small{display:none}.pm-s{max-width:62px;margin-top:1px;padding:2px 3px 3px;font-size:.5rem;letter-spacing:0;border-width:1.5px;border-radius:6px}.pm-s i{display:none}.ind{padding-top:14px}.pm.pm-haut{margin:12px 0 0}.pm-haut a{column-gap:10px}.pm-haut .pm-d{width:50px;height:50px}.pm-haut b{font-size:.84rem}.pm-haut .pm-s{max-width:none}}
+@media(max-width:350px){.pm{gap:8px 2px}.pm-d{width:50px;height:50px}.pm:not(.pm-haut) b{font-size:.6rem;padding:1px}.pm-s{max-width:54px;font-size:.46rem}.pm-haut .pm-d{width:50px;height:50px}.pm-haut b{font-size:.84rem;padding:1px 0 1px 4px}}
 /* Téléphone et tablette : la pastille Pharmacomeeple monte sur la ligne du titre, à droite de « ludique ! » ; dessous, une seule
    rangée alignée à droite (libellé et appel pour un visiteur ; pseudo, « Déconnexion » et « Tableau de bord » pour un joueur).
    Visiteur : le lien reste dans la rangée et son jeton se cale sur le coin (rebours.js pose .pm a en relatif, d'où le « static »).
@@ -171,7 +171,8 @@ html{overflow-x:hidden}body{overflow-x:clip}
    et « Tableau de bord » restent repliés et se déplient sous le pseudo quand on le touche (.pm-ouv). */
 @media(max-width:860px){.pm.pm-haut{position:relative;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;margin:14px 0 0}.pm.pm-haut[hidden]{display:none}.pm.pm-haut a{position:static;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px 8px}.pm.pm-haut .pm-d{position:absolute;right:0;top:-48px;width:46px;height:46px}.pm.pm-haut small{display:none}.pm.pm-haut b{padding:0;font-size:.84rem}.pm.pm-haut a[aria-current="page"] b{padding:1px 8px}.pm.pm-haut .pm-go,.pm.pm-haut .pm-s{margin-top:0}.pm.pm-haut.pm-co a{position:absolute;right:0;top:-48px;display:block;width:46px;height:46px}.pm.pm-haut.pm-co .pm-d{position:relative;right:auto;top:auto}.pm.pm-haut.pm-co a b{display:none}.pm-haut .pm-qui:not([hidden]){display:flex;align-items:center;gap:6px;margin:0}.pm-haut .pm-qd{margin-top:0;padding:3px 6px 4px}.pm-haut .pm-tdb-l{margin-top:0}
 .pm.pm-haut.pm-co{display:grid;grid-template-columns:minmax(0,1fr) auto auto;justify-items:end;align-items:center;gap:6px 0}
-.pm-haut.pm-co .pm-nom:not([hidden]){grid-column:1/-1;display:inline-flex;align-items:center;gap:4px;max-width:100%;margin:0;padding:4px 0 4px 8px;border:0;border-radius:6px;background:none;color:var(--on-bg);font:inherit;font-weight:800;font-size:.86rem;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pm-haut.pm-co .pm-nom:not([hidden]){position:relative;grid-column:1/-1;display:inline-flex;align-items:center;gap:4px;max-width:100%;margin:0;padding:4px 0 4px 8px;border:0;border-radius:6px;background:none;color:var(--on-bg);font:inherit;font-weight:800;font-size:.86rem;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pm-haut:not(.pm-ouv) .pm-nom::before{content:"";position:absolute;inset:-7px -10px -12px}
 .pm-nom span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pm-nom svg{flex:none;width:12px;height:12px;transition:transform .15s}
 .pm-ouv .pm-nom svg{transform:rotate(180deg)}
@@ -182,6 +183,22 @@ html{overflow-x:hidden}body{overflow-x:clip}
 .pm-haut.pm-co.pm-ouv .pm-qui:not([hidden]){display:flex;grid-column:2;grid-row:3}
 .pm-haut.pm-co.pm-ouv .pm-tdb-l{display:flex;grid-column:3;grid-row:3;margin-left:6px}}
 @media(prefers-reduced-motion:reduce){.pm-nom svg{transition:none}}
+/* Téléphone et tablette en portrait : le menu en petit, fixé en bas de l'écran dès que celui de l'en-tête est passé au-dessus
+   (demande du pharmacien, 23 décembre, audit). Il s'efface pendant un jeu, une question au chrono, un plein écran ou une saisie au clavier ; les
+   fenêtres de la page passent par-dessus. La barre d'ordonnance et le générique de l'enquête se posent au-dessus de lui. */
+.pmb{display:none}
+@media(max-width:860px){.pmb{position:fixed;left:0;right:0;bottom:0;z-index:9;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);max-width:none;padding:5px 4px calc(5px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:3px solid var(--line);visibility:hidden;transform:translateY(100%);transition:transform .22s,visibility 0s .22s}
+.pmb a{display:grid;justify-items:center;align-content:center;gap:2px;min-width:0;min-height:50px;color:var(--on-surface);font-weight:800;font-size:.69rem;line-height:1.15;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.pmb a[hidden]{display:none}
+.pmb-d{position:relative;width:32px;height:32px;border-radius:50%}.pmb-d img,.pmb-d svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.pmb a[aria-current="page"] .pmb-d{box-shadow:0 0 0 2px var(--line),0 0 0 5px #F2C232}
+.pmb a[aria-current="page"] span+span{padding:0 6px;border-radius:999px;background:var(--pressed);color:var(--pressed-on)}
+.pmb a:focus-visible{outline:3px solid var(--focus);outline-offset:-3px;border-radius:8px}
+html.pmb-on:not(.eg-plein):not(:has(.eg-ill.jeu,#egTime,.ct-plein,.bt-plein,input:not([type=radio],[type=checkbox],[type=range]):focus,textarea:focus)) .pmb{visibility:visible;transform:none;transition:transform .22s}
+html.pmb-on body{padding-bottom:68px}html.pmb-on body.has-rx{padding-bottom:168px}
+html.pmb-on .rx{bottom:calc(63px + env(safe-area-inset-bottom,0px))}html.pmb-on .enq-gen{bottom:calc(73px + env(safe-area-inset-bottom,0px))}}
+@media(prefers-reduced-motion:reduce){.pmb{transition:none!important}}
+@media print{.pmb{display:none!important}}
 /* Lucioles derrière le sapin de l'Avent : calque posé dans .adv-body, sur la case du sapin, au-dessus de l'image de décor
    et sous le dessin du sapin. Ajout pur : rien n'est retiré, rien ne capte les clics. */
 .adv-body{position:relative}
@@ -306,13 +323,35 @@ mask:conic-gradient(from 0deg,#000 20deg 76deg,rgba(0,0,0,.45) 92deg,#000 104deg
     arbre.insertAdjacentHTML("afterend", '<div class="pm-luc" aria-hidden="true">' + h + "</div>");
   }
   const liens = [...nav.querySelectorAll("a"), ...haut.querySelectorAll("a")];
+  // Barre du bas : chaque pièce actionne celle de l'en-tête, qui garde seule les règles de navigation (recalage, enquête, catalogue).
+  const COURT = { catalogue: "Catalogue", sapin: "Sapin", pharmacogames: "Games", enquete: "Enquête", vote: "Palmarès" };
+  const bas = document.createElement("nav");
+  bas.className = "pmb";
+  bas.setAttribute("aria-label", "Les pages du site, en bas de l'écran");
+  bas.innerHTML = PAGES.filter(p => !p.haut).map(p => '<a href="' + p.href + '" data-page="' + p.id + '" aria-label="' + p.t.replace(/\u00AD/g, "") + '"><span class="pmb-d"><img src="img/' + p.img + '" alt="" width="32" height="32" decoding="async">' + PLUS[p.id] + "</span><span>" + COURT[p.id] + "</span></a>").join("");
+  document.body.appendChild(bas);
+  const liensB = [...bas.querySelectorAll("a")], jumeau = a => nav.querySelector('a[data-page="' + a.dataset.page + '"]');
+  bas.addEventListener("click", e => {
+    const a = e.target.closest("a");
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault(); jumeau(a).click();
+  });
+  const accorder = () => liensB.forEach(a => { const j = jumeau(a); a.hidden = j.hidden || j.classList.contains("att") || Boolean(j.dataset.ferme); });
+  new MutationObserver(accorder).observe(nav, { subtree: true, attributes: true, attributeFilter: ["hidden", "class", "data-ferme"] });
+  accorder();
+  if (window.IntersectionObserver) new IntersectionObserver(L => { const x = L[L.length - 1]; document.documentElement.classList.toggle("pmb-on", !x.isIntersecting && x.boundingClientRect.bottom <= 0); }).observe(nav);
 
   const page = () => (location.hash === "#sapin" ? "sapin" : location.hash === "#vote" ? "vote" : location.hash === "#pharmacomeeple" ? "pharmacomeeple" : location.hash === "#enquete" ? "enquete" : location.hash === "#pharmacogames" || location.hash === "#enigme" ? "pharmacogames" : "catalogue");
+  const TITRE = document.title;
   function repere() {
     let ici = page();
     // Sans joueur connecté, à l'arrivée sur l'accueil, aucune pièce n'est entourée (demande du pharmacien, 10 décembre).
     if (ici === "catalogue") { let i = null; try { i = window.PharmacoAcces && window.PharmacoAcces.identite(); } catch (e) {} if (!i) ici = ""; }
-    liens.forEach(a => { if (a.dataset.page === ici) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    liens.concat(liensB).forEach(a => { if (a.dataset.page === ici) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    // Lecteurs d'écran : titre d'onglet propre à la page, et zone principale posée sur la section affichée (le catalogue a son « main »).
+    const P = PAGES.find(p => p.id === page());
+    document.title = (P.id === "catalogue" ? "" : P.t.replace(/\u00AD/g, "") + " · ") + TITRE;
+    ["#avent", "#pharmacogames", "#vote"].forEach(s => { const e = q(s); if (e) { if (s === P.sel) e.setAttribute("role", "main"); else e.removeAttribute("role"); } });
   }
   // Le bouton du catalogue ramène aux fiches, pas seulement en haut de page.
   nav.addEventListener("click", e => {
@@ -361,10 +400,31 @@ mask:conic-gradient(from 0deg,#000 20deg 76deg,rgba(0,0,0,.45) 92deg,#000 104deg
   });
   // Les pages du vote et du concours arrivent après la réponse du serveur : leur bouton se montre à ce moment-là.
   const montrer = () => PAGES.forEach(p => { if (p.sel && q(p.sel)) { const a = liens.find(l => l.dataset.page === p.id); if (a) { a.classList.remove("att"); a.hidden = false; if (p.haut) haut.hidden = false; } } });
-  const obs = new MutationObserver(montrer);
+  const arrivee = () => { montrer(); repere(); };
+  const obs = new MutationObserver(arrivee);
   obs.observe(document.body, { childList: true });
   // Serveur muet : on retire les boutons restés en attente plutôt que de laisser deux places vides.
   setTimeout(() => { liens.forEach(a => { if (a.classList.contains("att")) { a.hidden = true; if (haut.contains(a)) haut.hidden = true; } }); }, 6000);
   window.addEventListener("hashchange", repere);
   repere();
+  // Arrivée au sapin : ce qui se pose ou s'en va au-dessus (rappel, bandeau de vote) décale la page. Pendant quatre secondes elle est
+  // recalée sur le haut du sapin, tant que rien d'autre ne l'a fait défiler : ni le joueur, ni un lien vers une goutte.
+  let calage = 0;
+  const lacherC = () => { clearInterval(calage); calage = 0; };
+  ["wheel", "touchstart", "keydown", "pointerdown"].forEach(t => window.addEventListener(t, e => { if (e.isTrusted) lacherC(); }, { passive: true }));
+  const caler = () => {
+    lacherC();
+    const s = q("#avent"); if (location.hash !== "#sapin" || !s) return;
+    let y = null, avant = -1, pose = 0, n = 0;
+    calage = setInterval(() => {
+      if (location.hash !== "#sapin" || ++n > 40) return lacherC();
+      if (scrollY !== avant) { avant = scrollY; pose = 0; return; } if (++pose < 2) return; // défilement en cours (il est progressif) : on attend qu'il se pose
+      const h = Math.round(s.getBoundingClientRect().top);
+      if (Math.abs(h) <= 2) { y = scrollY; return; }
+      if (y === null) { if (Math.abs(h) > 240) return; } // pas encore partie, ou menée exprès vers une goutte
+      else if (Math.abs(scrollY - y) > 2) return lacherC();
+      s.scrollIntoView({ block: "start", behavior: "instant" });
+    }, 100);
+  };
+  window.addEventListener("hashchange", caler); caler();
 })();
