@@ -59,9 +59,9 @@
   const COURT = { etiq: "ÉTIQUETTES", rang: "RAYONS", rampe: "RAMPE", charge: "AUTOCLAVE", jackpot: "JACKPOT", glace: "FLACONS GIVRÉS", ronde: "RONDE" };
   // gout : gouttières des côtés, 0 fermées, 1 à clapet (chacune renvoie la bille une fois), 2 ouvertes.
   const DESSINES = [
-    { titre: "Le préparatoire", table: "preparatoire", missions: [["etiq", 4]], temps: 80, g: 780, gout: 0, filet: 14 },
+    { titre: "Le préparatoire", table: "preparatoire", missions: [["etiq", 4]], temps: 88, g: 780, gout: 0, filet: 14, franc: 1 },
     { titre: "La réserve", nouveau: "Des cartons à renverser : la rangée vide se relève", table: "reserve", missions: [["rang", 2]], temps: 65, g: 800, gout: 0, filet: 12 },
-    { titre: "Le sas à deux étages", nouveau: "Quatre batteurs, et une rampe qui monte à l'étage", table: "sas", missions: [["rampe", 1], ["etiq", 3]], temps: 84, g: 810, gout: 0, filet: 13 },
+    { titre: "Le sas à deux étages", nouveau: "Quatre batteurs, et une rampe qui monte à l'étage", table: "sas", missions: [["rampe", 1], ["etiq", 3]], temps: 89, g: 810, gout: 0, filet: 14, franc: 1 },
     { titre: "Le stérilisateur", nouveau: "Deux billes dans l'autoclave : multibille !", table: "sterilisateur", missions: [["charge", 2], ["jackpot", 1]], temps: 70, g: 820, gout: 1, filet: 10 },
     { titre: "L'automate grippé", nouveau: "Premier patron de table, à l'étage, derrière ses cartons", table: "automate", missions: [["patron", 1]], temps: 80, g: 830, gout: 1, filet: 9 },
     { titre: "La chambre froide", nouveau: "Flacons givrés à briser, et le ventilateur s'en mêle", table: "froid", missions: [["glace", 9]], temps: 65, g: 840, gout: 1, filet: 9 },
@@ -130,7 +130,7 @@
     const T = p.T, M = monterTable(p), s = {
       p, T, M, h, t: 0, acc: 0, reste: p.temps, joue: 0, fini: false, reussi: false, g: false, d: false,
       bat: BATTEURS.map(b => Object.assign({ long: RF.long, repos: RF.repos, leve: RF.leve }, b)).concat((T.haut || []).map(b => Object.assign({}, b))).map(b => Object.assign(b, { ang: b.repos, vit: 0 })),
-      billes: [], stock: RF.billes + (reserve || 0), servir: T.depart || 1, servirT: 0.5, auto: false, charge: 0, tenu: false, attenteL: 0,
+      billes: [], stock: RF.billes + (reserve || 0), vides2: { g: [], d: [] }, avG: false, avD: false, mouT: -9, servir: T.depart || 1, servirT: 0.5, auto: false, charge: 0, tenu: false, attenteL: 0,
       filetT: 0, neuve: true, clapets: [p.gout === 1, p.gout === 1], voies: [false, false, false], voieLum: Math.floor(h() * 3), adresse: false, seriesVoies: 0, secours: false,
       etiq: M.etiq.map(() => false), etiqT: M.etiq.map(() => -9), ronde: 0, rangs: M.rangs.map(R => R.map(() => true)), rangT: M.rangs.map(() => -1), vides: 0,
       tapeT: T.bouchons.map(() => -9), frondeT: [-9, -9], tourn: (T.tourn || []).map(() => ({ v: 0, a: 0, du: 0 })), glace: (T.glace || []).map(() => 2), glaceT: -1,
@@ -225,9 +225,22 @@
     if (s.p.gout === 1) s.clapets = [true, true];
   }
 
+  // Frappe franche (niveaux marqués franc) : l'objectif ne compte que pour une bille envoyée par un batteur, et un batteur martelé dans le
+  // vide ne compte plus. Un appui est vide si aucune bille n'est à portée d'un batteur ; au troisième en VIDE secondes, il est mou.
+  const VIDE = 5, VIDES = 3;
+  function appuis(s) {
+    for (const [c, av] of [["g", "avG"], ["d", "avD"]]) {
+      if (s[c] && !s[av] && !s.billes.some(b => b.pret)) { const L = s.vides2[c]; while (L.length && s.t - L[0] > VIDE) L.shift(); if (!s.bat.some(q => s.billes.some(b => !b.lane && !b.rampe && Math.abs(b.x - q.x - q.sens * q.long / 2) < q.long / 2 + 16 && b.y > q.y - 50 && b.y < q.y + 44))) L.push(s.t); }
+      s[av] = s[c];
+    }
+  }
+  const martele = (s, c) => s.vides2[c].filter(t => s.t - t < VIDE).length >= VIDES;
+  // La bille vaut-elle pour l'objectif ? Sinon, le dire, une fois de temps en temps.
+  function vaut(s, b, x, y) { if (!s.p.franc || b.franche) return true; if (s.t - s.mouT > 2.5) { s.mouT = s.t; evt(s, "mou", x, y, martele(s, "g") || martele(s, "d")); } return false; }
+
   function unPas(s) {
     const dt = PAS, p = s.p, T = s.T, M = s.M;
-    s.t += dt;
+    s.t += dt; if (p.franc) appuis(s);
     for (const b of s.bat) {
       if (b.lacheT > 0) b.lacheT -= dt; const vise = (b.d ? s.d : s.g) && !(b.lacheT > 0) ? b.leve : b.repos, av = b.ang, w = vise < av ? -RF.monte : vise > av ? RF.descend : 0;
       let n = av + w * dt; if ((w < 0 && n < vise) || (w > 0 && n > vise)) n = vise;
@@ -303,7 +316,7 @@
   function surRampe(s, b, dt) {
     const r = s.M.rampes[b.rampe - 1], q = r.en(b.s), q2 = r.en(Math.min(r.long, b.s + 4));
     b.v += (s.p.g * r.doux * q.ty - 620 * (q2.z - q.z) / 4) * dt;
-    if (b.s > r.long * 0.42 && !b.passe) { b.passe = true; gagner(s, PTS.rampe); s.st.rampes++; toucher(s, q.x, q.y); evt(s, "rampe", q.x, q.y); mission(s, "rampe", 1, q.x, q.y); }
+    if (b.s > r.long * 0.42 && !b.passe) { b.passe = true; gagner(s, PTS.rampe); s.st.rampes++; toucher(s, q.x, q.y); evt(s, "rampe", q.x, q.y); if (vaut(s, b, q.x, q.y)) mission(s, "rampe", 1, q.x, q.y); }
     if (b.passe && b.v < r.mini) b.v = Math.min(r.mini, b.v + 900 * dt);
     b.v = Math.min(b.v, 620); b.s += b.v * dt;
     if (b.s <= 0) { const e = r.en(0); b.x = e.x; b.y = e.y + 4; b.vx = -e.tx * 60 + (s.h() - 0.5) * 30; b.vy = Math.max(70, -b.v); b.rampe = 0; b.z = 0; b.immunT = 0.35; return; }
@@ -326,7 +339,7 @@
       // batteur effilé : 8 au pivot, 5 au bout
       const dx = e[0] - q.x, dy = e[1] - q.y, u = Math.max(0, Math.min(1, ((b.x - q.x) * dx + (b.y - q.y) * dy) / (q.long * q.long)));
       if (!touche(b, q.x, q.y, e[0], e[1], 8 - 3 * u)) continue;
-      const w = q.vit * q.sens; rebond(b, 0.3, -w * (C.cy - q.y), w * (C.cx - q.x));
+      if (q.vit < 0) b.franche = !martele(s, q.d ? "d" : "g"); const w = q.vit * q.sens; rebond(b, 0.3, -w * (C.cy - q.y), w * (C.cx - q.x));
     }
     for (const m of M.murs) if (cogne(b, m)) rebond(b, m.e, 0, 0);
     if (!b.lane && cogne(b, M.porte)) rebond(b, 0.45, 0, 0);
@@ -346,6 +359,7 @@
       const x = C.cx, y = C.cy; toucher(s, x, y); s.etiqT[i] = s.t;
       if (T.ronde) { if (i !== s.ronde) { gagner(s, PTS.deja); continue; } gagner(s, PTS.etiquette * 2); s.ronde = (i + 1 + Math.floor(s.h() * (M.etiq.length - 1))) % M.etiq.length; mission(s, "ronde", 1, x, y); evt(s, "ronde", x, y); continue; }
       if (s.etiq[i]) { gagner(s, PTS.deja); continue; }
+      if (!vaut(s, b, x, y)) { gagner(s, PTS.deja); continue; }
       s.etiq[i] = true; gagner(s, PTS.etiquette); mission(s, "etiq", 1, x, y); evt(s, "etiq", x, y);
       if (s.etiq.every(Boolean)) { s.etiq.fill(false); gagner(s, PTS.rang); evt(s, "lot", x, y); }
     }
@@ -595,7 +609,7 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
       const q = trainee.get(b) || []; if (!calme && !ALLEGE.cran && Math.hypot(b.vx, b.vy) > 260) { ctx.lineCap = "butt"; ctx.globalCompositeOperation = "lighter"; for (let i = 1; i < q.length; i++) { const u = i / q.length; ctx.globalAlpha = u * 0.42; ctx.strokeStyle = s.multi ? P : s.reussi ? Y : th.clair; ctx.lineWidth = 2 * RB * k * (0.25 + 0.6 * u); ctx.beginPath(); ctx.moveTo(q[i - 1][0], q[i - 1][1]); ctx.lineTo(q[i][0], q[i][1]); ctx.stroke(); } ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; }
       q.push([x, y]); if (q.length > 9) q.shift(); trainee.set(b, q);
       if (!b.z && !ALLEGE.cran) { ctx.save(); ctx.globalAlpha = 0.2; ctx.translate(x, py(b.y) + 9 * k); ctx.scale(1, -0.75); poser(bille(), 0, 0, k * 0.95); ctx.restore(); }          // reflet dans le vernis
-      poser(bille(), x, y, k);
+      poser(bille(), x, y, k); if (p.franc && b.franche && !b.lane) { ctx.strokeStyle = "#7BE0B0"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, (RB + 2.5) * k, 0, 6.3); ctx.stroke(); }   // cerclée de vert : elle compte pour la mission
       T.bouchons.forEach((o, i) => { const u = lueur("b" + i), d = Math.hypot(b.x - o[0], b.y - o[1]); if (u > 0 && d < 90) eclairer(b.x + (o[0] - b.x) / d * 5, b.y + (o[1] - b.y) / d * 5, 8, [O, G, P, Y][(i + T.theme) % 4], u * 0.8, 0.22); });   // le bouchon allumé se voit dans la bille
     }
     function dBatteur(b) {
@@ -725,7 +739,7 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
     }
     function dFiche() {
       ctx.fillStyle = "rgba(12,3,48,.78)"; ctx.fillRect(0, 0, W, H); trait(ctx, 3); ctx.fillStyle = CR; ctx.beginPath(); ctx.roundRect(22, 78, 316, 462, 20); ctx.fill(); ctx.stroke(); texte(ctx, "Le flipper du préparatoire", 180, 106, 19, N);
-      const L = [["Deux batteurs", tactile ? "Touchez à gauche, à droite" : "Flèches gauche et droite, ou S et L"], ["Le lanceur", "Tenez un batteur, puis relâchez"], ["La mission", "Remplissez-la avant la fin du chrono"], ["Pour scorer plus", "Finir vite, lancer d'adresse, séries de 8"], ["Bille coincée ?", tactile ? "Touchez l'afficheur : 3 secousses" : "Barre d'espace : 3 secousses"]];
+      const L = [["Deux batteurs", tactile ? "Touchez à gauche, à droite" : "Flèches gauche et droite, ou S et L"], ["Le lanceur", "Tenez un batteur, puis relâchez"], ["La mission", p.franc ? "Bille frappée (cerclée de vert), sans marteler" : "Remplissez-la avant la fin du chrono"], ["Pour scorer plus", "Finir vite, lancer d'adresse, séries de 8"], ["Bille coincée ?", tactile ? "Touchez l'afficheur : 3 secousses" : "Barre d'espace : 3 secousses"]];
       L.forEach(([a, b], i) => { const y = 154 + i * 66; ctx.fillStyle = [O, Y, G, P, V][i]; ctx.strokeStyle = N; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(58, y, 23, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.save(); ctx.translate(58, y); ctx.lineCap = "round";
         if (i === 0) { ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-14, 3); ctx.lineTo(-3, 9); ctx.moveTo(14, 3); ctx.lineTo(3, 9); ctx.stroke(); poser(bille(), 0, -6, 0.8); } else if (i === 1) { ctx.lineWidth = 2.4; ctx.beginPath(); for (let j = 0; j < 7; j++) ctx.lineTo(j % 2 ? 6 : -6, 15 - j * 2.6); ctx.stroke(); poser(bille(), 0, -9, 0.8); } else if (i === 2) { ctx.fillStyle = CR; ctx.beginPath(); ctx.roundRect(-10, -13, 20, 26, 3); ctx.fill(); ctx.stroke(); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-5, 0); ctx.lineTo(-1, 5); ctx.lineTo(6, -5); ctx.stroke(); } else if (i === 3) { ctx.fillStyle = CR; ctx.beginPath(); ctx.arc(0, 0, 13, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(0, 0); ctx.lineTo(6, 3); ctx.stroke(); } else { ctx.lineWidth = 2.6; ctx.strokeRect(-8, -11, 16, 22); for (const c of [-1, 1]) { ctx.beginPath(); ctx.arc(c * 8, 0, 6, c > 0 ? -0.8 : 2.35, c > 0 ? 0.8 : 3.95); ctx.stroke(); } }
         ctx.restore(); texte(ctx, a, 94, y - 9, 16, N, "left"); ctx.font = "800 12.5px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.fillStyle = "#4A3A86"; ctx.textAlign = "left"; ctx.fillText(b, 94, y + 11, 232); });
@@ -753,6 +767,7 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
     const gerbe = (x, y, k, v) => { if (calme) return; for (let i = 0; i < k; i++) { const a = Math.random() * 6.283, w = v * (0.4 + Math.random() * 0.8); etincelles.push({ x: px(x, y), y: py(y, 12), vx: Math.cos(a) * w, vy: Math.sin(a) * w - 40, t: 0, c: FETE[i % 5] }); } if (etincelles.length > 90) etincelles.splice(0, etincelles.length - 90); };
     const bulle = (x, y, t, c) => { bulles.push({ x: Math.max(60, Math.min(W - 60, px(x, y))), y: py(y, 20), t: 0, m: t, c: c || Y }); if (bulles.length > 6) bulles.shift(); };
     const JOUE = {
+      mou: e => { annoncer(e.v ? "Batteur martelé : mou" : "Frappez la bille d'abord", O); bulle(e.x, e.y, "Ne compte pas", CR); vib("rate"); },
       choc: e => { gerbe(e.x, e.y, Math.min(8, 2 + e.v), 90); if (horl - tic > 0.09) { tic = horl; vib("tic"); } },
       servie: () => {}, lance: () => vib("coup"),
       filet: () => { annoncer("Le filet la rattrape", "#8FC7E8"); vib("ok"); }, perdue: () => { annoncer(s.reussi ? "Bille perdue" : s.stock > 0 ? "Bille perdue" : "Plus de bille", O); vib("rate"); },
