@@ -8,17 +8,17 @@ const srv = http.createServer((q, s) => { const f = path.join(R, decodeURICompon
 let n = 0, ko = 0; const ok = (c, m) => { n++; if (!c) { ko++; console.log('KO', QUI, m); } };
 // Dans la page : lance une descente et la mène par de vrais évènements, d'après le bon conseil du cœur. type : touch, mouse, clavier ou rien.
 const piloter = ([niveau, type, fiche]) => {
-  const z = document.querySelector('#ja-zone'), J = PharmacoArcadeNiveaux.ski, K = J._coeur; window.fin = null; window.fois = 0; window.directs = []; let s, bas = false; const kb = {}; J._coeur.plan(niveau); const garde = K.plan(niveau).nouveau; if (!fiche) K.plan(niveau).nouveau = undefined;
+  const z = document.querySelector('#ja-zone'), J = PharmacoArcadeNiveaux.ski, K = J._coeur; window.fin = null; window.fois = 0; window.directs = []; let s, bas = false; const kb = {}; const garde = K.plan(niveau).nouveau; if (!fiche) K.plan(niveau).nouveau = undefined;
   window.arr = J.jouer(z, { niveau, fiche, memoire: {}, espion: e => { s = e; }, onScore: v => window.directs.push(v), onFin: r => { window.fois++; window.fin = r; } }); K.plan(niveau).nouveau = garde; window.etat = () => s; const cv = z.querySelector('canvas');
   const ev = (t, x, y, id) => { const q = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent(t, { pointerId: id, pointerType: type === 'touch' ? 'touch' : 'mouse', button: 0, buttons: 1, clientX: q.left + x / 360 * q.width, clientY: q.top + y / 640 * q.height, bubbles: true, cancelable: true })); }; window.ev = ev;
   const touche = (k, on) => { if (!!kb[k] === on) return; kb[k] = on; window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k, bubbles: true, cancelable: true })); }; if (type === 'rien') return;
-  const depart = performance.now() + (fiche ? 1600 : 100); let parti = !fiche, x0 = 180, dirS = 0;
+  const depart = performance.now() + (fiche ? 1600 : 100); let parti = !fiche, x0 = 180;
   const tic = () => {
     if (!s || s.fini) { if (bas && type === 'touch') ev('pointerup', 180, 500, 1); return; } requestAnimationFrame(tic); if (performance.now() < depart) return;
     if (!parti) { parti = true; if (type === 'clavier') { touche('Enter', true); touche('Enter', false); } else { ev('pointerdown', 180, 530, 9); ev('pointerup', 180, 530, 9); } return; }
-    const c = K.conseil(s, { ras: K.plan(niveau).ras * .75 }); if (s.depart > 0) c.app = s.depart > .1; dirS = c.dir;
+    const c = K.conseil(s, { ras: K.plan(niveau).ras * .75 }); if (s.depart > 0) c.app = s.depart > .1;
     if (type === 'touch') { if (c.app !== bas) { bas = c.app; ev(bas ? 'pointerdown' : 'pointerup', x0, 500, 1); } if (bas) ev('pointermove', x0 + Math.sign(c.dir) * (Math.abs(c.dir) * .95 + .05) * 62, 500, 1); }
-    else if (type === 'mouse') { const p = s.j, X = 180; ev('pointermove', (window.skX || X) + Math.sign(c.dir) * (Math.abs(c.dir) * .94 + .06) * 120, 420, 1); if (c.app !== bas) { bas = c.app; ev(bas ? 'pointerdown' : 'pointerup', (window.skX || X) + c.dir * 120, 420, 1); } }
+else if (type === 'mouse') { const o = window.arr.ou(), l = Math.max(40, Math.min(120, c.dir < 0 ? o - 12 : 348 - o)), x = o + Math.sign(c.dir) * (Math.abs(c.dir) * .94 + .06) * l; ev('pointermove', x, 420, 1); if (c.app !== bas) { bas = c.app; ev(bas ? 'pointerdown' : 'pointerup', x, 420, 1); } }
     else { touche('ArrowLeft', c.dir < s.dir - .1); touche('ArrowRight', c.dir > s.dir + .1); touche(' ', c.app); }
   }; requestAnimationFrame(tic);
 };
