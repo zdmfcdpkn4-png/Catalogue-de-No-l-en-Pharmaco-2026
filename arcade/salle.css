@@ -187,3 +187,12 @@
 .ja #ja-hs .jr b{margin-top:6px;font:400 1.16rem/1.1 var(--ti);color:var(--n)}.ja #ja-hs .jr b i{display:inline-grid;place-items:center;width:1.45em;height:1.45em;margin-right:.35em;border-radius:50%;background:var(--n);color:var(--j);font-style:normal;font-size:.82em}
 .ja #ja-hs .jr-n{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 10px;font:600 1rem/1.2 "Bricolage Grotesque",sans-serif}.ja .jr-n span{min-width:12.5em}.ja .jr-n button{width:48px;height:48px;border:3px solid var(--j);border-radius:50%;background:none;color:var(--c);font-size:1.6rem;line-height:1}.ja .jr-n button:disabled{opacity:.3}
 @media(min-width:700px){.ja #ja-hs .jr-e{width:min(760px,100%)}.ja #ja-hs .jr-e .jr li{flex:0 1 230px}}
+
+/* ---------- Médailles des niveaux (conseils du pharmacien, 24 décembre) ---------- */
+.ja .md.pl{filter:drop-shadow(0 0 6px #8FF0E4)}.ja .md.pl circle{fill:#7FE3D8}
+.ja #ja-hs .jf-md{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 12px;color:var(--j);font-size:1.6rem;line-height:1.05;text-align:left}.ja #ja-hs .jf-md .md{width:2.4em;height:2.4em;animation:ja-ge2 .5s cubic-bezier(.2,1.6,.4,1) both}.ja #ja-hs .jf-md.pl{color:#9CF3E8}
+.ja .jf-md small{display:block;margin-top:5px;color:var(--c);font:600 .98rem/1.2 "Bricolage Grotesque",sans-serif}@keyframes ja-ge2{0%{transform:scale(0) rotate(-90deg)}}
+.ja #ja-hs .jf-mds{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin:0 0 10px;color:var(--c);font-size:1.15rem}.ja .jf-mds span{display:flex;align-items:center;gap:7px}
+.ja .jf-pal li .md{width:1.15em;height:1.15em;margin-left:.35em;vertical-align:-.22em}.ja .jf-pal li>span{position:relative}.ja .jf-pal .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ja #ja-hs .jf-pal li.jf-pl:not(.moi){background:linear-gradient(90deg,rgba(236,213,103,.36),rgba(236,213,103,.1));color:#FFE27A}
+@media(prefers-reduced-motion:reduce){.ja #ja-hs .jf-md .md{animation:none}}

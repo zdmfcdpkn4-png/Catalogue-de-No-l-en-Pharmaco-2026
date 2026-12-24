@@ -40,6 +40,15 @@ Demande du pharmacien, 23 décembre : plus de diversité dans chaque jeu, des va
 `titre` : 34 signes au plus. `objectif` : 60 au plus. `nouveau` : seulement quand le niveau apporte quelque chose, 60 signes au plus ; c'est l'annonce affichée avant le niveau.
 La salle affiche le titre et l'objectif au-dessus du jeu, puis entre deux niveaux le score, le détail et l'annonce du suivant : ne les redessinez pas.
 
+## Caméra, affichage et vitesse des sports (demande du pharmacien, 24 décembre)
+Vaut pour la natation, l'athlétisme, les haies et le ski, et, pour l'affichage et la vitesse, pour les sports en construction (saut à ski, bobsleigh, kayak, surf, escalade).
+- **Caméra.** Sprint, haies, courses d'élan et sauts : profil 2,5D légèrement incliné, pour lire la distance avant la haie ou la planche et aligner les rivaux. Natation : trois quarts plongeante, isométrique légère, pour lire les lignes d'eau, la glisse et les écarts (un tiers des niveaux reste en profil, demande antérieure). Ski et descentes : caméra arrière basse, qui laisse voir venir les portes et les virages.
+- **Jauges près du sportif.** Souffle, rythme, impulsion, endurance : un arc discret autour de lui, jamais dans un coin ni le long d'un bord.
+- **Trois couleurs, partout les mêmes** : vert, geste parfait ; orange, moyen ; rouge, perte de vitesse ou faute. Toujours doublées d'une forme ou d'une position (cran, coche, croix), pour les joueurs daltoniens.
+- **Bords propres.** En haut, seulement le chrono, le classement et la marque à battre. Pas de phrase d'aide permanente : un mot bref près du sportif, et les cartes de règles pour le reste.
+- **Chacun se repère.** Une couleur vive et un repère au sol (cercle ou sillage) pour le joueur, une couleur propre à chaque rival.
+- **Vitesse.** Lignes de couloir contrastées, traces dans la neige, traînées d'écume. Au départ canon ou au geste parfait : éclair bref, particules, micro-secousse de caméra (rien de tout cela en mouvement réduit). Ni flou de mouvement appuyé, ni secousses répétées.
+
 ## Règles illustrées, une par niveau (demande du pharmacien, 24 décembre)
 « Développer des règles de jeu simples et illustrées pour chaque jeu et niveau. » La salle les présente partout de la même façon (`arcade/regles.js`) : avant le premier niveau, dans l'écran entre deux niveaux, et par le bouton « Règles ». Chaque jeu fournit ses cartes :
 ```js
@@ -61,6 +70,16 @@ regles: n => [{ titre: "Lâchez à l'anneau", texte: "L'anneau se ferme : levez 
 - Cibles d'étalonnage (joueurs simulés) : premier niveau réussi à 85 % ou plus par le maladroit, pas de mur (aucun niveau 2 ou 3 sous 25 % pour lui, aucune chute brutale entre deux niveaux) ; le moyen atteint le niveau 3 dans 90 % des parties, le 5 dans la moitié, le 8 dans 10 à 20 %.
 - Exemples livrés et acceptés : `arcade/jeux/flipper.js`, `natation.js`, `bowling.js`, `labyrinthe.js`, `tennis.js` (décor en profondeur, `onScore`, étalon). Générateur aléatoire des étalons : `Math.imul` ou mulberry32, jamais `g * 1103515245` (il boucle).
 - Étalonnez avec des joueurs simulés (maladroit, moyen, adroit), et dites que ce sont des simulations.
+
+## Multiplicateur, bonus et médailles (conseils du pharmacien, 24 décembre)
+Trois piliers lisibles : le chrono ou la marque, un multiplicateur de précision, des bonus de risque. Vaut pour les courses et sports de vitesse ; les autres jeux gardent leur série s'ils en ont une, et peuvent adopter le multiplicateur.
+- **Score brut** = part du chrono (ou de la marque) x multiplicateur moyen + bonus - pénalités. Puis **ramené à l'échelle commune** : objectif tout juste atteint, 1 000 x coefficient du niveau ; **parcours parfait, 2 500 x** ; plafond 3 000 x. Sans cela, une natation de 60 s écraserait un sprint de 15 s au tableau.
+- **Multiplicateur affiché près du sportif, de x1 à x4**, par paliers de 0,5 à chaque geste parfait de suite. Faute franche : retour à x1. Geste moyen : il ne bouge pas. Souffle dans le rouge : divisé par deux.
+- **Bonus de risque annoncés d'un mot** au moment où ils tombent : départ canon, passage au ras, virage juste sur la ligne, parcours sans faute. Une prise de risque réussie doit toujours rapporter plus qu'un geste prudent.
+- **Départ canon** : fenêtre à régler sur un doigt et un écran, environ 0,12 à 0,35 s après le signal. Avant 0,10 s, faux départ.
+- **Pénalités** visibles et comprises : haie renversée, porte manquée (temps ajouté), et le multiplicateur retombe.
+- **Médailles, données par la salle**, rien à faire dans les jeux : bronze, niveau réussi ; argent, 75 % du parfait (1 875 x coefficient) ; or, 90 % (2 250 x) ; platine, 98 % (2 450 x). Cibles : le joueur moyen obtient surtout bronze et argent, l'adroit or une fois sur trois environ, le platine reste rare (moins de 5 % des niveaux de l'adroit).
+- **Élan** : après l'or ou le platine, la salle passe `elan: true` à `jouer` ; le niveau suivant démarre alors à x1,5 au lieu de x1.
 
 ## Retours du pharmacien après essai (23 décembre), valables pour tous les jeux
 - Il aime l'esprit des cinq premiers (bowling, labyrinthe, tennis, flipper, natation) : gardez-le.
