@@ -437,3 +437,20 @@ mask:conic-gradient(from 0deg,#000 20deg 76deg,rgba(0,0,0,.45) 92deg,#000 104deg
   };
   window.addEventListener("hashchange", caler); caler();
 })();
+
+/* Veille des animations (demande du pharmacien, 24 décembre : site qui rame). Mesuré : les animations en boucle de
+   l'en-tête, de la bannière de Noël, du sapin et du calendrier occupaient le navigateur même sorties de l'écran. Un bloc
+   de la liste qui n'est plus à l'écran reçoit la classe pm-veille, qui met ses animations en pause ; elles reprennent où
+   elles en étaient dès qu'il revient. Rien n'est arrêté à l'écran. Un bloc qui porte un jeu ou un plein écran ne va pas
+   dans cette liste. ?veille=non coupe tout. */
+(() => {
+  if (/[?&]veille=non\b/.test(location.search) || !("IntersectionObserver" in window)) return;
+  const BLOCS = ".hero,.nl-guir,#avTree,.pm-luc,.eg-neige,#egGrid,.pc,#vkBloc,.vk-une,.rp";
+  const st = document.createElement("style");
+  st.textContent = ".pm-veille,.pm-veille *,.pm-veille *::before,.pm-veille *::after{animation-play-state:paused!important}";
+  document.head.appendChild(st);
+  const vus = new WeakSet();
+  const io = new IntersectionObserver(L => L.forEach(e => e.target.classList.toggle("pm-veille", !e.isIntersecting)), { rootMargin: "120px 0px" });
+  const guetter = () => document.querySelectorAll(BLOCS).forEach(el => { if (!vus.has(el)) { vus.add(el); io.observe(el); } });
+  guetter(); setInterval(guetter, 2500);
+})();
