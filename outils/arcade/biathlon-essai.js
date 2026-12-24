@@ -18,8 +18,8 @@ const piloter = ([niveau, type, fiche, graine]) => {
     if (s.phase === 'fiche') { pose(); return; } if (s.phase === 'feux') { if (s.attend) { if (cl) touche('ArrowUp', true); else if (type === 'touch') { if (!bas) ev('pointerdown', 180, 440); bas = true; } else ev('pointermove', 180, Y > 442 ? 440 : 446); } else if (bas) leve(); return; }
     if (s.phase === 'ski') {
       const T = K.ici(s), d = K.dIci(s), pe = K.lire(T, T.p, d + 1), tir = 'cd'.includes(s.T.suite[s.L][1]) && s.pen <= 0 && T.L - d < 40; let x = K.lire(T, T.tr, d + s.v * 0.35), a = pe < -0.025 ? (s.v * s.v * Math.max(...[2, 5, 8].map(z => Math.abs(K.lire(T, T.k, d + z)))) > K.REG.adh * (s.T.glace ? 0.62 : 1) ? 0.5 : 0.12) : tir ? (s.pouls > 142 ? 0.35 : 0.6) : s.pouls > 168 ? 0.5 : 0.85; if (s.T.suite[s.L][1] === 'r' && T.L - d < 14) x = 1.2;
-      if (cl) { const e = x / K.REG.doigt - s.doigt, f = a - s.allure; touche('ArrowRight', e > 0.06); touche('ArrowLeft', e < -0.06); touche('ArrowUp', f > 0.06); touche('ArrowDown', f < -0.06); }
-      else { const px = 180 + x / K.REG.doigt * 122, py = 556 - a * 196; if (type === 'touch' && !bas) { ev('pointerdown', px, py); bas = true; } else ev('pointermove', px, py); }
+      const prof = s.vue === 'p'; if (cl) { const e = x / K.REG.doigt - s.doigt, f = a - s.allure, [D, G, M, B] = prof ? ['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'] : ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown']; touche(D, e > 0.06); touche(G, e < -0.06); touche(M, f > 0.06); touche(B, f < -0.06); }
+      else { const px = prof ? 70 + a * 220 : 180 + x / K.REG.doigt * 122, py = prof ? 500 + x / K.REG.doigt * 66 : 556 - a * 196; if (type === 'touch' && !bas) { ev('pointerdown', px, py); bas = true; } else ev('pointermove', px, py); }
     } else {
       if (cl) for (const k of ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown']) if (s.phase !== 'tir') touche(k, false);
       if (s.phase !== 'tir') { if (bas) leve(); return; }
