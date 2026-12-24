@@ -147,3 +147,9 @@ Trois piliers lisibles : le chrono ou la marque, un multiplicateur de précision
 | arc (nouveau) | Tir à l'arc : tension, souffle, vent, distance, cibles mobiles. À distinguer de seringue, du biathlon et du tir de la finale. |
 
 `tir` et `badminton` sont les deux jeux de la finale : le pharmacien joue au concours, ne lui montrez rien d'eux avant le 25 décembre.
+
+## Ce que la salle affiche pour tous les jeux (`arcade/bilan.js`, 24 décembre)
+- **Bandeau** : niveau, objectif, score du niveau en grand, trois étoiles (1 000, 1 875 et 2 250 x coefficient) et rival. Le score vient d'`onScore` : appelez-le souvent, en montant pendant la partie, et ne redessinez pas le score dans le jeu.
+- **Cadre de borne** : lueur aux couleurs de l'image, pied avec les titres des cartes de `regles(n)` (deux ou trois mots chacun), effet vieil écran au choix du joueur.
+- **Rideau** entre niveaux, moins d'une seconde : le jeu ne démarre qu'à l'ouverture.
+- **Fin de niveau** : étoiles, score, écart au record, trois premières statistiques non nulles de `stats` (mettez les plus parlantes en tête), niveau suivant et ses cartes. Un appui passe l'animation.
