@@ -21,7 +21,7 @@
   const REG = {
     parfait: 0.052, bon: 0.088, saut: 0.8, haut: 0.8, ral: 0.38, bras: 2.1, vb: [11, 17, 24], disp: [0.16, 0.07, 0.02], larg: 0.4, vp: 15,
     ap: 1.7, fixe: 0.8, feinte: 0.3, dupe: 0.8, res: 1.05, poteau: 0.1, attend: 12, spe: 2,
-    pts: { parfait: 26, coin: 24, trompe: 24, special: 30, poste: 24, course: 14, vite: 14, plus: 34, vrille: 34, zone: 16, base: 20 }, ech: 5.2,
+    pts: { parfait: 26, coin: 24, trompe: 24, special: 30, poste: 24, course: 14, vite: 14, plus: 34, vrille: 34, zone: 16, base: 20 }, ech: 4.1,
   };
   // Les postes : ailier gauche, arrière gauche, demi-centre, arrière droit, ailier droit, pivot.
   const POSTES = { ag: [-3.55, 4.4], rg: [-2.35, 9.3], dc: [0, 10], rd: [2.35, 9.3], ad: [3.55, 4.4], pv: [0.7, 6.3] };
@@ -40,7 +40,7 @@
   // Les gardiens. yc : hauteur du centre de sa garde ; av : avancée ; lit : part du viseur qu'il suit ; bal : balancement (m) ; R, tr, vg : allonge,
   // réaction et détente, relatives à la dureté du niveau ; cote : décalage (m) : il garde un côté et laisse l'autre.
   const GARDIENS = {
-    butoir: { nom: "Butoir", yc: 1, av: 0.5, lit: 0, bal: 0, cote: 0.64, R: 1.4, tr: 1.05, vg: 1.1 },
+    butoir: { nom: "Butoir", yc: 1, av: 0.5, lit: 0, bal: 0, cote: 0.64, R: 1.55, tr: 1.05, vg: 1.1 },
     paravent: { nom: "Paravent", yc: 1.55, av: 0.6, lit: 0.12, bal: 0, R: 1.05, tr: 1, vg: 1, garde: 1 },
     ventouse: { nom: "Ventouse", yc: 1, av: 2.4, lit: 0.2, bal: 0, R: 1, tr: 1, vg: 1 },
     essuie: { nom: "Essuie-glace", yc: 1.05, av: 0.6, lit: 0, bal: 0.62, R: 1, tr: 1, vg: 1 },
@@ -53,14 +53,14 @@
   const NIVEAUX = [
     { titre: "Échauffement au gymnase", lieu: "gymnase", eq: 0, but: 5, att: 9, qui: TROIS, def: "trois", gk: "butoir", d: -1, aide: 2, x: { hb: 0.93 } },
     { titre: "Le mur du Magasin", lieu: "gymnase", eq: 1, but: 5, att: 10, qui: SANSPV, def: "six", gk: "paravent", d: 0, aide: 2, appel: 1, nouveau: "Le mur monte : passez à celui dont le sol est vert" },
-    { titre: "Nuit de pluie sur le quai", lieu: "quai", eq: 2, but: 6, att: 11, qui: TOUS, def: "six", gk: "ventouse", d: 1, aide: 2, appel: 1, faute: 1, nouveau: "Le pivot dans la défense, et le jet de sept mètres" },
-    { titre: "Contre-attaque dans la neige", lieu: "neige", eq: 3, but: 7, att: 12, qui: TROIS, def: "repli", gk: "essuie", d: 2, aide: 2, contre: 1, faute: 1, nouveau: "Trois contre deux, lancés : cinq secondes par attaque" },
+    { titre: "Nuit de pluie sur le quai", lieu: "quai", eq: 2, but: 8, att: 12, qui: TOUS, def: "six", gk: "ventouse", d: 0.7, aide: 2, appel: 1, faute: 1, nouveau: "Le pivot dans la défense, et le jet de sept mètres" },
+    { titre: "Contre-attaque dans la neige", lieu: "neige", eq: 3, but: 9, att: 11, qui: TROIS, def: "repli", gk: "essuie", d: 2, aide: 2, contre: 1, faute: 1, nouveau: "Trois contre deux, lancés : cinq secondes par attaque" },
     { titre: "La 5-1 de la Stérilisation", lieu: "blanche", eq: 4, but: 7, att: 12, qui: TOUS, def: "cinqun", gk: "radar", d: 3, aide: 2, appel: 1, faute: 1, nouveau: "Un défenseur avancé coupe les passes : contournez-le" },
-    { titre: "La vrille de la plage", lieu: "plage", eq: 5, but: 10, att: 12, qui: TROIS, def: "plage", gk: "pieuvre", d: 4, aide: 1, vrille: 1, appel: 1, nouveau: "Sur le sable, un tir en vrille compte double" },
-    { titre: "Tendu ou lobé sur le toit", lieu: "toit", eq: 6, but: 8, att: 13, qui: TOUS, def: ["cinq", "six"], gk: "ventouse", d: 5, aide: 1, appel: 1, faute: 1, cloche: 1, nouveau: "Un tir tendu, puis un lob : levez alors plus tard" },
+    { titre: "La vrille de la plage", lieu: "plage", eq: 5, but: 9, att: 12, qui: TROIS, def: "plage", gk: "pieuvre", d: 4, aide: 1, vrille: 1, appel: 1, nouveau: "Sur le sable, un tir en vrille compte double" },
+    { titre: "Tendu ou lobé sur le toit", lieu: "toit", eq: 6, but: 9, att: 13, qui: TOUS, def: ["cinq", "six"], gk: "ventouse", d: 5, aide: 1, appel: 1, faute: 1, cloche: 1, nouveau: "Un tir tendu, puis un lob : levez alors plus tard" },
     { titre: "La finale des services", lieu: "arene", eq: 7, but: 8, att: 13, qui: TOUS, def: ["six", "cinqun"], gk: "coffre", d: 6, aide: 1, appel: 1, faute: 1, zones: 1, nouveau: "Des zones s'allument dans la cage : lucarne, points x 3" },
-    { titre: "Le gardien fantôme", lieu: "neon", eq: 8, but: 8, att: 13, qui: TOUS, def: "troisdeuxun", gk: "radar", d: 7, aide: 0, appel: 1, faute: 1, fantome: 1, nouveau: "Un fantôme traverse la cage : il avale le tir et du temps" },
-    { titre: "Blizzard et ballon d'or", lieu: "neige", eq: 3, but: 10, att: 13, qui: TROIS, def: "replitrois", gk: "coffre", d: 8, aide: 1, contre: 1, faute: 1, or: 1, nouveau: "Ballon d'or : cinq secondes pour un but qui compte double" },
+    { titre: "Le gardien fantôme", lieu: "neon", eq: 8, but: 6, att: 13, qui: TOUS, def: "troisdeuxun", gk: "radar", d: 7, aide: 0, appel: 1, faute: 1, fantome: 1, x: { R: 0.88, coupe: 0.8 }, nouveau: "Un fantôme traverse la cage : il avale le tir et du temps" },
+    { titre: "Blizzard et ballon d'or", lieu: "neige", eq: 3, but: 9, att: 13, qui: TROIS, def: "replitrois", gk: "coffre", d: 8, aide: 1, contre: 1, faute: 1, or: 1, nouveau: "Ballon d'or : cinq secondes pour un but qui compte double" },
     { titre: "La séquence sous l'orage", lieu: "quai", eq: 2, but: 9, att: 13, qui: TOUS, def: ["cinqun", "six"], gk: "pieuvre", d: 9, aide: 1, appel: 1, faute: 1, seq: 1, nouveau: "Visez dans l'ordre 1, 2, 3 : une attaque de plus" },
     { titre: "La grande finale", lieu: "arene", eq: 7, but: 5, att: 16, qui: TOUS, def: ["cinqun", "six", "troisdeuxun"], gk: "coffre", d: 10, aide: 0, appel: 1, faute: 1, colle: 1, corde: 1, nouveau: "Tir à la corde : un but pousse la barre, un raté la rend" },
   ];
@@ -70,11 +70,11 @@
   // tm : temps avant qu'un défenseur monte ; coupe : portée d'une interception ; R, tr, vg : gardien ; passif : durée d'une attaque ; elan : durée de l'élan ;
   // fen : largeur des fenêtres ; dup : défenseurs pris par une feinte ; aim : force de l'aimant du viseur vers les zones libres.
   const DUR = {
-    vd: [1, 0.15, 3.4], rd: [0.42, -0.022, 0.12], tire: [0.78, -0.014, 0.5], hb: [2.56, 0.012, 2.72], ferme: [0.14, 0.02, 0.45], tm: [1.2, -0.05, 0.5], coupe: [0.22, 0.007, 0.34],
+    vd: [1, 0.15, 3.4], rd: [0.42, -0.022, 0.12], tire: [0.78, -0.014, 0.5], hb: [2.56, 0.011, 2.69], ferme: [0.14, 0.02, 0.45], tm: [1.2, -0.05, 0.5], coupe: [0.22, 0.007, 0.34],
     R: [0.55, 0.013, 0.74], tr: [0.24, -0.005, 0.15], vg: [2.3, 0.05, 3.2], passif: [9, -0.3, 6], elan: [0.42, -0.005, 0.34], fen: [1.3, -0.04, 0.7], dup: [0.95, -0.03, 0.55], aim: [0.9, -0.06, 0.2],
   };
   function tour(n) {
-    n = Math.max(0, Math.floor(n) || 0); const M = NIVEAUX.length, i = n < M ? n : SUITE[(n - M) % SUITE.length], m = NIVEAUX[i], t = Object.assign({}, m), d = n < M ? m.d : Math.max(m.d, 9) + 1.5 + (n - M) * 0.5;
+    n = Math.max(0, Math.floor(n) || 0); const M = NIVEAUX.length, i = n < M ? n : SUITE[(n - M) % SUITE.length], m = NIVEAUX[i], t = Object.assign({}, m), d = n < M ? m.d : 9 + (n - M) * 0.5;
     for (const k in DUR) { const [a, p, z] = DUR[k], v = a + p * d; t[k] = (p < 0 ? Math.max(z, v) : Math.min(z, v)) * (m.x && m.x[k] || 1); }
     if (t.contre) t.passif = 5.2; t.n = n; t.i = i; t.niv = d;
     if (n >= M) { t.titre = "Tournée " + (n - M + 1) + " : " + COURTS[i]; delete t.nouveau; if ((n - M) % 3 === 0) t.nouveau = "La tournée reprend, plus relevée : " + COURTS[i]; }
@@ -102,7 +102,7 @@
     const nom = Array.isArray(T.def) ? T.def[s.att % T.def.length] : T.def, F = DEFENSES[nom]; s.defense = nom; s.F = F;
     // L'idée du niveau : lob une attaque sur deux, zone allumée, ballon d'or une attaque sur trois.
     s.cloche = !!(T.cloche && s.att % 2); if (T.zones) allumer(s); s.or = T.or && s.att % 3 === 1 ? 5 : 0; if (s.or) dire(s, "Ballon d'or !", 2, { x: 0, y: 3, z: 7 }); if (T.cloche) dire(s, s.cloche ? "Lob !" : "Tendu !", 0, { x: 0, y: 2.7, z: 0 });
-    s.A = T.qui.map(id => { const [x, z] = POSTES[id]; return { id, hx: x, hz: z, x, z: z + (T.contre ? 5 : 0), y: 0, vx: 0, vz: 0, ap: null, colle: false }; });
+    s.A = T.qui.map(id => { const [x, z] = POSTES[id]; return { id, hx: x, hz: z, x, z: z + (T.contre ? 2.5 : 0), y: 0, vx: 0, vz: 0, ap: null, colle: false }; });
     if (T.contre) for (const a of s.A) a.hz = a.id === "dc" ? 9 : 8.6;
     s.D = F.L.map((x, i) => ({ x, z: zone(x) + 0.42 + (T.contre ? 1.8 : 0), sx: x, sz: 0, av: false, fige: -9, vx: 0, vz: 0, i })).concat((F.av || []).map(([x, z], i) => ({ x, z, sx: x, sz: z, av: true, fige: -9, vx: 0, vz: 0, i: 9 + i })));
     if (T.colle) { const L = s.A.filter(a => arriere(a)), a = L[Math.floor(alea(s) * L.length)]; a.colle = true; let m = s.D[0]; for (const d of s.D) if (!d.av && Math.abs(d.x - a.x) < Math.abs(m.x - a.x)) m = d; m.colle = a; }
@@ -116,7 +116,7 @@
   const dans = (z, x, y) => x >= z[0] && x <= z[1] && y >= z[2] && y <= z[3];
   function allumer(s) { let k; do k = Math.floor(alea(s) * ZONES.length); while (k === s.zi); s.zi = k; s.zt = 0; }
   const voulue = s => s.T.zones ? ZONES[s.zi] : s.T.seq ? ZONES[ORDRE[s.si]] : null;
-  const FANTOME = 0.42, fantome = s => 1.02 * Math.sin(s.ft || 0);
+  const FANTOME = 0.36, fantome = s => 1.02 * Math.sin(s.ft || 0);
   // Où l'on en est de l'objectif : buts marqués, ou avance prise à la corde.
   const acquis = s => s.T.corde ? s.corde : s.buts;
   /* --- Lire la défense --- */
@@ -159,7 +159,7 @@
   const partirSept = s => { s.mire = { x: 0, y: 1 }; s.cible = { x: 0, y: 1 }; s.elan = { q: 1, p: { x: 0, z: 7 } }; s.ouvPress = 1; phase(s, "saut"); };
   function partir(s, premiere) {
     const a = s.A[s.por], p = depart(s, a), k = aile(a) ? 0.85 : a.id === "pv" ? 0.7 : 1; s.file = null; s.mire = { x: 0, y: 1 }; s.cible = { x: 0, y: 1 }; s.ouvPress = trous(s, a).o; s.tireur = a; for (const c of s.A) c.ap = null;
-    s.elan = { x0: a.x, z0: a.z, x1: aile(a) ? a.x * 0.93 : mel(a.x, p.x, 0.6), z1: aile(a) ? a.z - 0.35 : a.id === "pv" ? a.z - 0.3 : mel(a.z, p.z, 0.62), T: s.T.elan * k * (0.75 + 1.05 * alea(s)) * (s.course === 2 ? 0.75 : premiere ? 0.9 : 1), p }; phase(s, "elan"); ev(s, "elan", a.x, 0, a.z);
+    s.elan = { x0: a.x, z0: a.z, x1: aile(a) ? a.x * 0.93 : mel(a.x, p.x, 0.6), z1: aile(a) ? a.z - 0.35 : a.id === "pv" ? a.z - 0.3 : mel(a.z, p.z, 0.62), T: s.T.elan * k * (0.7 + 1.35 * alea(s)) * (s.course === 2 ? 0.75 : premiere ? 0.9 : 1), p }; phase(s, "elan"); ev(s, "elan", a.x, 0, a.z);
   }
   // Lever le doigt : tir pendant le saut, feinte pendant l'élan, rien sinon.
   function lacher(s) { s.tenu = false; if (s.ph === "elan") { s.elan = null; phase(s, "jeu"); return feinter(s); } if (s.ph === "saut") return tirer(s); return false; }
@@ -234,11 +234,11 @@
   // Le jet de sept mètres : seul face au gardien, sans élan. Il ne coûte pas une attaque de plus.
   function septMetres(s) {
     s.septFait = 1; s.sept = true; s.vol = s.tir = s.file = s.elan = s.feinte = null; s.course = 0; const a = s.A[s.por]; a.x = 0; a.z = 7; a.y = 0; a.vx = a.vz = 0; a.pose = "pret"; a.chute = null; s.A.forEach((c, i) => { if (i !== s.por) { c.x = (i % 2 ? 1 : -1) * (2 + i * 0.4); c.z = 9.9; c.vx = c.vz = 0; } }); s.D.forEach((d, i) => { d.x = (i % 2 ? 1 : -1) * (1.7 + i * 0.4); d.z = 9.4 + (i % 3) * 0.3; d.vx = d.vz = 0; d.fige = -9; });
-    s.G.z = Math.max(1.2, Math.min(1.35, s.G.E.av)); s.G.x = 0; s.G.dec = 0; s.G.plonge = null; phase(s, "sept"); dire(s, "Faute : sept mètres !", 2, { x: 0, y: 2.9, z: 7 }); ev(s, "siffle", 0, 1, 7);
+    s.G.z = Math.max(1.2, Math.min(1.35, s.G.E.av)); s.G.x = 0; s.G.dec = 0; s.G.plonge = null; phase(s, "sept"); dire(s, "Sept mètres !", 2, { x: 0, y: BH + 0.75, z: 0 }); ev(s, "siffle", 0, 1, 7);
   }
   // Réussir de justesse vaut 1 000 x (1 + niveau / 2) ; la qualité des buts, le multiplicateur et les buts en plus font le reste, jusqu'à 3 000. Manqué : moins de 1 000.
   function score(s) {
-    const T = s.T, k = 1 + s.n / 2, b = Math.max(0, s.bonus - REG.pts.base * Math.min(s.buts, T.but)) * REG.ech / T.att, v = s.passe || acquis(s) >= T.but ? 1000 + (b < 1300 ? b : 1300 + 700 * (1 - Math.exp((1300 - b) / 900))) : Math.min(980, 780 * (T.corde ? Math.min(1, s.buts / (T.att * 0.75)) : s.buts / T.but) + 0.12 * b); return Math.round(v * k / 10) * 10;
+    const T = s.T, k = 1 + s.n / 2, b = Math.max(0, s.bonus - REG.pts.base * Math.min(s.buts, T.but)) * REG.ech / T.att, v = s.passe || acquis(s) >= T.but ? 1000 + (b < 1200 ? b : 1200 + 800 * (1 - Math.exp((1200 - b) / 1100))) : Math.min(980, 780 * (T.corde ? Math.min(1, s.buts / (T.att * 0.75)) : s.buts / T.but) + 0.12 * b); return Math.round(v * k / 10) * 10;
   }
   /* --- Un pas de temps --- */
   const versP = (p, x, z, v, a, dt) => { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz), w = Math.min(v, d * 7), wx = d > 1e-4 ? dx / d * w : 0, wz = d > 1e-4 ? dz / d * w : 0, ex = wx - p.vx, ez = wz - p.vz, n = Math.hypot(ex, ez), k = n > a * dt ? a * dt / n : 1; p.vx += ex * k; p.vz += ez * k; p.x += p.vx * dt; p.z += p.vz * dt; };
@@ -278,7 +278,7 @@
     // Vos joueurs : ils tiennent leur poste, avancent un peu ballon en main, le pivot cherche le trou.
     s.A.forEach((a, i) => {
       if (s.t > (a.fin || 0)) a.pose = "pret"; if (a.chute) { const u = s.t - a.chute.t; a.y = Math.max(0, a.chute.y - 4.9 * u * u); if (!a.y) { a.chute = null; a.pose_ = s.tr; } } if (s.sept || (s.ph === "elan" || s.ph === "saut" || s.ph === "vol") && i === s.por) return; let x = a.hx, z = a.hz, v = 2.6;
-      if (T.contre) { z = a.hz + 5 * borne(1 - s.ta / 1.9, 0, 1); v = 5; } else if (i === s.por && !s.vol && jeu) { z -= aile(a) ? 0 : Math.min(0.5, s.garde * 0.7); if (!aile(a)) x *= 0.97; } else if (a.ap) { z -= aile(a) ? 0.1 : 0.55; v = 1.8; } else if (!s.vol || s.vol.vers !== i) { z += 0.12 * Math.sin(s.t * 1.1 + i * 2); x += 0.08 * Math.sin(s.t * 0.8 + i); }
+      if (T.contre) { z = a.hz + 2.5 * borne(1 - s.ta / 1.2, 0, 1); v = 5; } else if (i === s.por && !s.vol && jeu) { z -= aile(a) ? 0 : Math.min(0.5, s.garde * 0.7); if (!aile(a)) x *= 0.97; } else if (a.ap) { z -= aile(a) ? 0.1 : 0.55; v = 1.8; } else if (!s.vol || s.vol.vers !== i) { z += 0.12 * Math.sin(s.t * 1.1 + i * 2); x += 0.08 * Math.sin(s.t * 0.8 + i); }
       if (a.id === "pv") { if (!(a.cx !== undefined) || s.t > a.cxT) { let m = -1, bx = a.x; for (let q = -2; q <= 2; q += 0.4) { let e = 9; for (const d of s.D) if (d.z < 7.4) e = Math.min(e, Math.abs(d.x - q)); e -= 0.12 * Math.abs(q - a.x); if (e > m) { m = e; bx = q; } } a.cx = bx; a.cxT = s.t + 0.3; } x = a.cx; z = zone(x) + 0.28; v = 1.9; }
       versP(a, x, z, v, 16, dt);
     });
@@ -534,7 +534,7 @@
     const bras = (E2, C2, Q, dr) => () => { seg(E2, C2, 0.13, 0.105, o.long ? o.a : o.peau); seg(E2, [mel(E2[0], C2[0], 0.55), mel(E2[1], C2[1], 0.55)], 0.155, 0.145, o.a); seg(C2, Q, 0.105, 0.08, o.long ? o.a : o.peau); ctx.fillStyle = o.gants || o.peau; ctx.strokeStyle = N; ctx.lineWidth = bord; ctx.beginPath(); ctx.arc(Q[0], Q[1], k * (o.gants ? 0.092 : 0.062), 0, 6.3); ctx.fill(); ctx.stroke(); if (dr && mainB) { mainB(); ctx.fillStyle = o.peau; ctx.beginPath(); ctx.arc(Q[0], Q[1] + k * 0.03, k * 0.05, 0, 6.3); ctx.fill(); ctx.lineWidth = bord * 0.7; ctx.stroke(); } };
     const prof = (a, b) => (a[3] + b[3]) / 2; L.push([prof(BL2, PL), jambe(BL2, GL, PL, pL)], [prof(BR2, PR), jambe(BR2, GR, PR, pR)], [prof(EL, ML), bras(EL, CL, ML, 0)], [prof(ER, MR), bras(ER, CR, MR, 1)]);
     // Le buste : épaules, taille, maillot ombré, numéro ou logo.
-    L.push([p.z + 0.001, () => {
+    L.push([p.z + (o.logo > 1 && dos ? 0.34 : 0.001), () => {
       const eg = Math.min(EL[0], ER[0]) < EL[0] ? [ER, EL, BR2, BL2] : [EL, ER, BL2, BR2], [a, b, c, d] = eg, m = k * 0.085, larg = Math.max(k * 0.2, (b[0] - a[0]) / 2 + m * 0.6), cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2, bx = (c[0] + d[0]) / 2, by = (c[1] + d[1]) / 2, pen = (b[1] - a[1]) / 2;
       ctx.beginPath(); ctx.moveTo(cx - larg, cy - pen + m * 0.2); ctx.quadraticCurveTo(cx - larg * 0.7, cy - m * 1.2 - pen, cx, cy - m * 1.15); ctx.quadraticCurveTo(cx + larg * 0.7, cy - m * 1.2 + pen, cx + larg, cy + pen + m * 0.2); ctx.lineTo(bx + larg * 0.8, by + m * 0.7); ctx.quadraticCurveTo(bx, by + m * 1.5, bx - larg * 0.8, by + m * 0.7); ctx.closePath(); ctx.fillStyle = o.a; ctx.fill(); ctx.save(); ctx.clip(); const g = ctx.createLinearGradient(cx - larg, 0, cx + larg, 0); g.addColorStop(0, "rgba(255,255,255,.34)"); g.addColorStop(0.42, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(" + LI.teinte + ",.42)"); ctx.fillStyle = g; ctx.fillRect(cx - larg * 1.4, cy - m * 2, larg * 2.8, k); ctx.fillStyle = o.b; ctx.fillRect(cx - larg * 1.4, by - m * 0.5, larg * 2.8, m * 0.7); ctx.restore(); ctx.strokeStyle = N; ctx.lineWidth = bord; ctx.stroke();
       const mx = (cx + bx) / 2, my = (cy + by) / 2 - k * 0.02; if (o.logo && dos && logo) { const r = k * 0.15 * o.logo; ctx.fillStyle = C; ctx.beginPath(); ctx.arc(mx, my, r, 0, 6.3); ctx.fill(); ctx.drawImage(logo, mx - r * 0.95, my - r * 0.95, r * 1.9, r * 1.9); } else texte(ctx, o.num, mx, my + 0.5, k * 0.24, o.b);
@@ -721,7 +721,7 @@
     const TROISD = !T.qui.includes("ag"), LARGE = TROISD ? { si: 0.6, z1: 10, k0: 43, k1: 62, y0: 214, x: 0 } : { si: 0.6, z1: 10, k0: 37, k1: 54, y0: 208, x: 0 }, cam = Object.assign({}, LARGE), OPT = {}; let pres = 0;   // pres : de 0, vue large, à 1, derrière le tireur
     function cadrer(dt) {
       let v = LARGE, r = 5, p = 0; const a = s.A[s.por];
-      if (a && /^(elan|saut|sept)$/.test(s.ph)) { const q = s.elan ? s.elan.p : { x: a.x, z: 7 }, bord = aile(a) && !s.sept, monte = s.ph === "saut" ? Math.exp(-Math.pow((s.tp - justes(s)[0][0]) / 0.2, 2)) : 0; p = 1; r = s.ph === "elan" ? 5.5 : 7; const pv = a.id === "pv" && !s.sept; v = { si: pv ? 0.76 : bord ? 0.66 : 0.5, z1: q.z, k0: (pv ? 57 : bord ? 54 : 63 - 4 * Math.abs(q.x)) + 3 * monte, k1: (bord ? 78 : pv ? 86 : 103 - 5 * Math.abs(q.x)) + 5 * monte, y0: pv ? 200 : bord ? 226 : 224, x: q.x * (bord ? 0.57 : 0.7) }; }
+      if (a && /^(elan|saut|sept)$/.test(s.ph)) { const q = s.elan ? s.elan.p : { x: a.x, z: 7 }, bord = aile(a) && !s.sept, monte = s.ph === "saut" ? Math.exp(-Math.pow((s.tp - justes(s)[0][0]) / 0.2, 2)) : 0; p = 1; r = s.ph === "elan" ? 5.5 : 7; const pv = a.id === "pv" && !s.sept; v = { si: pv ? 0.76 : bord ? 0.66 : 0.5, z1: q.z, k0: (pv ? 57 : bord ? 50 : 63 - 4 * Math.abs(q.x)) + 3 * monte, k1: (bord ? 78 : pv ? 86 : 103 - 5 * Math.abs(q.x)) + 5 * monte, y0: pv ? 200 : bord ? 226 : 224, x: bord ? a.x * 0.6 : q.x * 0.7 }; }
       else if (s.tir && (s.ph === "vol" || s.ph === "res" && s.tp < 0.72)) { const t = s.tir, c = t.res === "contre"; p = 1; r = s.ph === "vol" ? 4.5 : 6; v = { si: 0.45, z1: t.o.z, k0: c ? 66 : 84, k1: c ? 110 : 142, y0: c ? 240 : 284, x: c ? t.bloc.x * 0.6 : t.tx * 0.45 }; }
       else if (!TROISD || s.b) v = Object.assign({}, LARGE, { x: borne(s.b.x * 0.1, -0.3, 0.3) });
       const k = 1 - Math.exp(-dt * r); for (const c in cam) cam[c] += (v[c] - cam[c]) * k; pres += (p - pres) * k; objectif(cam, OPT); if (secousse && !calme) OPT.CY += secousse * 5 * Math.sin(tv * 60);
@@ -840,7 +840,7 @@
       if (s.ph === "saut") for (let i = 3; i <= 15; i++) { const w = pos(r, i / 16), p = proj(w.x, w.y, w.z); ctx.fillStyle = pris ? "#FF5A45" : genre === "force" ? "#FFFFFF" : "#8FE3FF"; ctx.strokeStyle = "rgba(38,7,109,.7)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p[0], p[1], 2.7 - i * 0.05, 0, 6.3); ctx.stroke(); ctx.fill(); }
       const p = proj(m.x, m.y, 0); viseur(ctx, p[0], p[1], 12.5, pris ? "bloque" : vert ? "vert" : ""); if (genre !== "force" && s.spe) pastille({ lob: "lob", ras: "ras de terre", roucoulette: "roucoulette" }[genre], p[0], p[1] - 30, 12, N, "#8FE3FF");
       // La jauge, du côté opposé au ballon.
-      const c = proj(a.x, a.y + 1.25, a.z), R0 = Math.min(84, c[2] * 0.8), sens = c[0] < R0 + 24 ? 1 : -1; if (vert && !calme) { ctx.save(); ctx.globalCompositeOperation = "lighter"; halo(ctx, c[0], c[1], R0 * 1.5, "92,240,160", 0.4); ctx.restore(); } jauge(ctx, c[0] + (sens > 0 ? 30 : -4), c[1], R0, sens, zonesV(), s.ph === "saut" ? s.tp / dureeSaut(s) : 0, { x2: T.vrille });
+      const c = proj(a.x, a.y + 1.25, a.z), R0 = Math.min(84, c[2] * 0.8), sens = c[0] < R0 + 24 ? 1 : -1; if (vert && !calme) { ctx.save(); ctx.globalCompositeOperation = "lighter"; halo(ctx, c[0], c[1], R0 * 1.5, "92,240,160", 0.2); ctx.restore(); } jauge(ctx, c[0] + (sens > 0 ? 30 : -4), c[1], R0, sens, zonesV(), s.ph === "saut" ? s.tp / dureeSaut(s) : 0, { x2: T.vrille });
       if (vert) { const b = proj(o.x, o.y - 0.06, o.z + 0.4); ctx.strokeStyle = "#37E08B"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(b[0], b[1], Math.max(12, b[2] * 0.29), 0, 6.3); ctx.stroke(); } ctx.restore();
     }
     // Le multiplicateur, collé au porteur ; il saute quand il monte.
@@ -863,7 +863,7 @@
       if (T.lieu === "neige") { const L = [R, Y, "#5CF0A0", "#8FE3FF", "#FF9AD8"]; ctx.save(); ctx.globalCompositeOperation = "lighter"; for (let i = 0; i < 24; i++) { const u = i / 23 * 2 % 1, x = i / 23 * W, y = 63 + 22 * (4 * u * (1 - u)) + 2, a = 0.55 + 0.45 * Math.sin(w * 1.8 + i * 1.7), c = L[i % 5]; ctx.fillStyle = c; ctx.globalAlpha = 0.5 + 0.5 * a; ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 6.3); ctx.fill(); ctx.globalAlpha = 0.16 * a; ctx.beginPath(); ctx.arc(x, y, 8, 0, 6.3); ctx.fill(); } ctx.restore(); }
       if (T.lieu === "plage") for (let i = 0; i < 24; i++) { const u = i / 24, y = 148 + u * (YM - 154), l = 14 * (0.5 + u * 1.8), a = 0.4 + 0.4 * Math.sin(w * 2.2 + i * 2.3); ctx.fillStyle = "rgba(255,232,160," + Math.max(0, a) + ")"; ctx.beginPath(); ctx.ellipse(180 + Math.sin(i * 5.1 + w * 0.6) * l * 0.6, y, l * (0.6 + 0.4 * Math.sin(i * 1.7 + w)), 0.8 + u, 0, 0, 6.3); ctx.fill(); }
       if (T.lieu === "toit") { ctx.save(); ctx.translate(76, 151); ctx.strokeStyle = "rgba(60,64,110,.55)"; ctx.lineWidth = 2; const a = Math.cos(w * 1.4); ctx.beginPath(); ctx.moveTo(-46 * a, 0); ctx.lineTo(46 * a, 0); ctx.stroke(); ctx.restore(); ctx.fillStyle = "rgba(255,60,50," + (0.45 + 0.45 * Math.sin(w * 3)) + ")"; ctx.beginPath(); ctx.arc(248, 80, 2.6, 0, 6.3); ctx.fill(); }
-      if (T.lieu === "arene") { ctx.fillStyle = "#0A0330"; ctx.strokeStyle = "#7B5CFF"; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(116, 120, 128, 34, 6); ctx.fill(); ctx.stroke(); ctx.fillStyle = "rgba(123,92,255,.2)"; for (let y = 123; y < 152; y += 3) ctx.fillRect(119, y, 122, 1); texte(ctx, T.i > 8 ? "GRANDE FINALE" : "FINALE", 180, 137, 11, "#FFE27A"); if (logoPret) for (const x of [131, 229]) { ctx.fillStyle = C; ctx.beginPath(); ctx.arc(x, 137, 9, 0, 6.3); ctx.fill(); ctx.drawImage(logo, x - 8.4, 128.6, 16.8, 16.8); } }
+      if (T.lieu === "arene") { ctx.fillStyle = "#0A0330"; ctx.strokeStyle = "#7B5CFF"; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(116, 120, 128, 34, 6); ctx.fill(); ctx.stroke(); ctx.fillStyle = "rgba(123,92,255,.2)"; for (let y = 123; y < 152; y += 3) ctx.fillRect(119, y, 122, 1); texte(ctx, T.i > 8 ? "GRANDE FINALE" : "FINALE", 180, 137, T.i > 8 ? 9.4 : 11, "#FFE27A"); if (logoPret) for (const x of [131, 229]) { ctx.fillStyle = C; ctx.beginPath(); ctx.arc(x, 137, 9, 0, 6.3); ctx.fill(); ctx.drawImage(logo, x - 8.4, 128.6, 16.8, 16.8); } }
     }
     const cone = (x0, y0, x1, y1, l, c, a) => { const g = ctx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, "rgba(" + c + "," + a + ")"); g.addColorStop(1, "rgba(" + c + ",0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x0 - 3, y0); ctx.lineTo(x0 + 3, y0); ctx.lineTo(x1 + l, y1); ctx.lineTo(x1 - l, y1); ctx.fill(); };
     function lumiere() {
@@ -927,7 +927,7 @@
       nImage++; tv += dt; if (tv > garde) { garde = tv + 1.5; if (perdu(DEC.fond, 300, DEC.fond.height - 40) || perdu(DEC.sol, 300, 300)) { delete PEINTS[T.lieu]; DEC = peindre(T.lieu, cv.width / W); } if (perdu(BAL, 64, 64)) BAL = ballon(logoPret ? logo : null); if (LUEUR && perdu(LUEUR, 64, 5)) LUEUR = null; } eclat = Math.max(0, eclat - dt * 1.3); joie = Math.max(0, joie - dt * 0.75); secousse = Math.max(0, secousse - dt * 3); cadrer(dt); apresTir(dt); const dj = dt * (s.ph === "saut" ? Math.max(0.6, allure(s)) : 1);
       CAM = OPT; ctx.save(); ctx.fillStyle = LI.tour[1]; ctx.fillRect(0, 0, W, H); fondVivant();
       if (s.A.length) {
-        filets({ ctx, LI }, tv - filetT, filetX, filetY); dansCage(); voie(); socles(); for (const d of s.D) { reflet(d, EQ[1]); ombre(d, 1.05); } s.A.forEach((a, i) => { if (i !== s.por && pres > 0.5) return; reflet(a, O); ombre(a, 1); }); if (s.vol || s.tir || bal) ombreBalle();
+        filets({ ctx, LI }, tv - filetT, filetX, filetY); dansCage(); voie(); socles(); for (const d of s.D) { if (pres > 0.5 && (s.elan || s.tir) && d.z > (s.elan ? s.elan.p.z : s.tir.o.z) - 0.2) continue; reflet(d, EQ[1]); ombre(d, 1.05); } s.A.forEach((a, i) => { if (i !== s.por && pres > 0.5) return; reflet(a, O); ombre(a, 1); }); if (s.vol || s.tir || bal) ombreBalle();
         const Q = s.D.map((d, i) => [d.z, () => defenseur(d, i, dj)]).concat(s.A.map((a, i) => [a.z, () => attaquant(a, i, dj)])); Q.push([s.G.z, () => gardien(dj)]); if (s.vol || s.tir || bal) Q.push([(bal || s.b).z, () => balleLibre(dt)]); Q.sort((a, b) => a[0] - b[0]); for (const q of Q) q[1](); etincelles(dt); appels(); minuteOr(); viserJauger();
       }
       ctx.restore(); ctx.save(); lumiere(); const urgent = s.ph === "jeu" && !s.vol && s.limite && s.limite - s.duree < 3 && s.geste; if (urgent || pres > 0.3 && !leger) { const a = urgent ? 0.26 : Math.min(0.3, pres * 0.3), g = ctx.createRadialGradient(180, 320, 190, 180, 320, 400), c = urgent ? "216,64,43" : LI.teinte; g.addColorStop(0, "rgba(" + c + ",0)"); g.addColorStop(1, "rgba(" + c + "," + a + ")"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); } if (urgent && tv - coeurT > 1) { coeurT = tv; son("coeur"); }
