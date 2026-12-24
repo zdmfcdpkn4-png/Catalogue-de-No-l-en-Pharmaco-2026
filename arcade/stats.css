@@ -11,7 +11,7 @@
 .as .as-x{flex:none;width:46px;height:46px;padding:0;border:2px solid var(--l);border-radius:50%;background:#12032F;font-size:1.25rem;line-height:1}
 .as .as-go{min-height:48px;padding:8px 26px 10px;border:0;border-radius:14px;font:400 1.2rem/1.1 var(--ti);color:#3B1D00;background:linear-gradient(#FFF1A8,#F4CB45 55%,#E3A92B);box-shadow:inset 0 2px 0 #fff,0 4px 0 #93600F}.as .as-go:active{transform:translateY(3px);box-shadow:0 1px 0 #93600F}
 .as .sy{display:block;fill:none;stroke:var(--n);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.as .md{width:1.8em;height:1.8em;flex:none;stroke:#26076D;stroke-width:1.2}.as .md circle{fill:#ECD567}.as .md.ar circle{fill:#C9CFE0}.as .md.br circle{fill:#C98B52}
+.as .md{width:1.8em;height:1.8em;flex:none;stroke:#26076D;stroke-width:1.2}.as .md circle{fill:#ECD567}.as .md.ar circle{fill:#C9CFE0}.as .md.br circle{fill:#C98B52}.as .md.pl circle{fill:#7FE3D8}
 .as-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.as .as-n{color:var(--m)}
 .as-dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(124px,1fr));gap:14px 16px;margin:0;padding:0}.as-dl div{margin:0;padding:0}.as .as-dl dt{margin:0;font:600 .9rem/1.25 var(--co);letter-spacing:0;text-transform:none;color:var(--m)}.as .as-dl dd{margin:0;font:400 1.6rem/1.15 var(--ti);color:var(--c)}.as-dl em{font:600 .9rem var(--co);color:var(--m)}.as-dl small{display:block;font:600 .85rem/1.3 var(--co);color:var(--m)}
 /* Tableau d'affichage */
@@ -20,6 +20,9 @@
 .as-ja{height:14px;margin:10px 0;border-radius:7px;background:#3A1E86;overflow:hidden}.as-ja i{display:block;height:100%;border-radius:7px;background:repeating-linear-gradient(90deg,#0000 0 10px,#12032F 10px 12px),linear-gradient(90deg,var(--o),var(--j))}
 .as .as-br{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0}.as-br span{display:flex;align-items:center;gap:5px}
 .as-tot>.as-dl{grid-template-columns:repeat(3,minmax(0,1fr));align-self:center}
+/* Médailles : disque sans ruban, nombre et nom toujours écrits */
+.as-md{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:10px 4px;border:2px solid var(--j);border-radius:12px;background:#12032F;text-align:center}.as .as-md p{grid-column:1/-1;max-width:none;margin:0 0 4px;color:var(--m);font-size:.9rem;line-height:1.2}.as-md span{display:grid;justify-items:center;font-size:.9rem;line-height:1.2}.as-md b{font:400 1.5rem/1.15 var(--ti);color:var(--c)}
+.as .as-md .md{width:38px;height:38px;margin-bottom:2px}.as .as-md .pl b{color:#9CF3E8}.as .as-md span.pl:not(.nul) .md{filter:drop-shadow(0 0 6px #8FF0E4)}.as .as-md .nul .md{opacity:.35}.as-tot>.as-md{border-color:#7E55E0;background:#26076D}
 /* Tiroirs */
 .as .as-t{margin:0;border:2px solid #7E55E0;border-radius:14px;background:rgba(18,3,47,.62)}.as .as-t>summary{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 14px;font:800 1rem/1.2 var(--co);cursor:pointer;list-style:none;border-radius:12px}.as summary::-webkit-details-marker{display:none}.as .as-t>summary::before{content:none}
 .as .as-t>summary::after{content:"";flex:none;width:9px;height:9px;margin:-5px 4px 0 auto;border:solid var(--j);border-width:0 3px 3px 0;transform:rotate(45deg);transition:transform .2s}.as .as-t[open]>summary::after{margin-top:5px;transform:rotate(225deg)}
@@ -40,6 +43,8 @@
 .as .et{border-color:#5A3BB0;background:#1C0758;box-shadow:0 9px 10px -6px #0B0126}.et .as-f{background:#58429A;color:var(--c)}.et .as-pu{border-color:#5A3BB0;filter:grayscale(.75) brightness(.62)}.et .as-e{display:grid;place-items:center}.as .et .sy{width:52%}.as .et .sy,.as .et .sy *{fill:none!important;stroke:#9C89D6!important}.et .as-la i{background:#3D2787}
 .as .as-b[aria-expanded=true]{border-color:var(--c);box-shadow:0 0 0 3px var(--j),0 0 26px var(--k)}
 @media(hover:hover){.as .as-b:hover{transform:translateY(-4px)}}.as .as-b:active{transform:translateY(2px)}
+/* meilleure médaille : plaque nommée sous le niveau, loin du brevet à ruban posé sur l'écran */
+.as .as-q{display:flex;align-items:center;justify-content:center;gap:4px;margin:5px 3px 0;padding:2px 3px;border-radius:99px;background:#12032F;font-weight:800}.as .as-q .md{width:20px;height:20px}.as .as-q.pl{color:#9CF3E8;box-shadow:0 0 0 1.5px #7FE3D8}
 /* Relevé, déplié sous la rangée de sa borne */
 .as-r{position:relative;grid-column:1/-1}.as-r::before{content:"";position:absolute;left:var(--x);top:-10px;width:22px;height:22px;margin-left:-11px;background:var(--n);border:solid var(--j);border-width:3px 0 0 3px;transform:rotate(45deg);z-index:1}
 .as-r>div{padding:16px;border:3px solid var(--j);border-radius:18px;background:var(--n);animation:as-mo .22s ease-out}@keyframes as-mo{from{transform:translateY(-10px);opacity:0}}
@@ -51,5 +56,5 @@
 .as-pl>span{position:absolute;inset:0 0 auto;border-top:1.5px dashed var(--m);pointer-events:none}.as-pl em{position:absolute;right:0;bottom:3px;font-style:normal;font-size:.88rem;color:var(--m)}
 .as-g figcaption{margin-top:4px;font-size:.88rem;color:var(--m)}.as-g output{display:block;min-height:1.5em;margin-top:4px;font-weight:800}
 .as .as-bas{max-width:none;margin:22px 0 6px;text-align:center}
-@media(min-width:760px){.as-tot{grid-template-columns:1fr 1fr;padding:18px 24px}.as-ti{grid-template-columns:repeat(3,1fr)}.as-m{grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:26px 16px}.as-r>div{padding:20px 24px}.as-co{grid-template-columns:5fr 6fr;gap:32px}}
+@media(min-width:760px){.as-tot{grid-template-columns:1fr 1fr;padding:18px 24px}.as-tot>.as-md{grid-column:1/-1}.as-ti{grid-template-columns:repeat(3,1fr)}.as-m{grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:26px 16px}.as-r>div{padding:20px 24px}.as-co{grid-template-columns:5fr 6fr;gap:32px}}
 @media(prefers-reduced-motion:reduce){.as,.as *,.as *::after{animation:none!important;transition:none!important}.as .as-b:hover,.as .as-b:active{transform:none}}
