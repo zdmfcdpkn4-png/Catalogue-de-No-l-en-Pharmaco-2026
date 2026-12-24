@@ -13,12 +13,15 @@
    statistiques du joueur (clés du jeu, plus quatre communes à toutes les bornes : mbr, mar, mor, mpl, niveaux médaillés), et grand chelem g (dix premiers : initiales, points, bornes jouées). Points : somme sur les 39 bornes du meilleur
    niveau atteint par le joueur, dix au plus par borne, 390 au plus ; à égalité, la plus grande somme de meilleurs scores. Un joueur qui n'a
    encore jamais donné d'initiales n'y paraît pas.
+   Coupes (arcade/coupe.js) : le total d'une coupe se dépose par le même POST, jeu "coupe-<id>" (treize identifiants, champ id de COUPES), niveau = circuit
+   (1 Espoirs, 2 Pro, 3 Élite), score multiple de 10, 9 000, 18 000 et 31 500 au plus ; rendu dans t comme une borne, hors grand chelem. Le GET rend aussi
+   c, championnat de l'équipe : [["ABC", 45210, 6], …], dix premiers : initiales, somme des meilleurs totaux du joueur sur les treize coupes, coupes courues.
    POST { action: "stats", code, prenom } -> 200 { s } : les statistiques du joueur connecté, de même forme que sur l'appareil (scores.partie) ;
    lecture seule. Toute autre réponse : la page des statistiques garde celles de l'appareil et le dit. */
 (() => {
   if (/[?&]arcade=non\b/.test(location.search)) return;
   const ANNONCE = Date.UTC(2026, 11, 31, 23), OUVRE = Date.UTC(2027, 0, 5, 23), API = "/api/arcade", CLE = "pm-arcade-scores", NB = 20;
-  let T = {}, G = [], commun = false, ecart = null, demande = 0, une = null, annonce = false, ouvert = false, pose = false;
+  let T = {}, G = [], C = [], commun = false, ecart = null, demande = 0, une = null, annonce = false, ouvert = false, pose = false;
   const q = s => document.querySelector(s), acces = () => window.PharmacoAcces, joueur = () => (acces() && acces().identite && acces().identite()) || null;
   const siens = () => { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) { return {}; } };
 
@@ -26,7 +29,7 @@
   const noter = r => { const d = Date.parse(r.headers.get("date") || ""); if (d) ecart = d - Date.now(); };
   async function lire() {
     let r = await fetch(API, { cache: "no-store" }); const j = r.ok ? await r.json().catch(() => null) : null;
-    if (j && j.t) { commun = true; T = j.t; G = Array.isArray(j.g) ? j.g : []; } else if (!commun) T = siens(); // une panne passagère ne renvoie pas les scores sur l'appareil
+    if (j && j.t) { commun = true; T = j.t; G = Array.isArray(j.g) ? j.g : []; C = Array.isArray(j.c) ? j.c : []; } else if (!commun) T = siens(); // une panne passagère ne renvoie pas les scores sur l'appareil
     if (r.ok) noter(r); else { r = await fetch("/api/enigme", { cache: "no-store" }); if (r.ok) noter(r); } // une page 404 gardée en cache donnerait une vieille heure
   }
   const scores = {
@@ -46,6 +49,11 @@
   const cleSt = () => (joueur() && acces().cle ? acces().cle("pm-arcade-stats") : "pm-arcade-stats"), mesStats = () => { try { return JSON.parse(localStorage.getItem(cleSt())) || {}; } catch (e) { return {}; } };
   const INI = () => { try { return JSON.parse(localStorage.getItem("pm-arcade-ini")) || ""; } catch (e) { return ""; } }; // celles de sa dernière entrée au tableau
   scores.stats = mesStats;
+  // Coupes et championnat (arcade/coupe.js) : progression gardée sur l'appareil, par joueur ; le total d'une coupe se dépose comme un score.
+  const cleCp = () => (joueur() && acces().cle ? acces().cle("pm-arcade-coupes") : "pm-arcade-coupes");
+  scores.coupes = () => { try { return JSON.parse(localStorage.getItem(cleCp())) || {}; } catch (e) { return {}; } };
+  scores.garderCoupes = v => { try { localStorage.setItem(cleCp(), JSON.stringify(v)); } catch (e) {} };
+  scores.championnat = () => C;
   scores.partie = (jeu, o) => {
     const S = mesStats(), x = S[jeu] || (S[jeu] = { p: 0, t: 0, b: 0, n: 0, s: 0, d: [], k: {} }); x.p++; x.t += o.duree; x.b = Math.max(x.b, o.score); x.n = Math.max(x.n, o.niveau); x.s += o.score; x.d = x.d.concat(o.score).slice(-20);
     for (const c in o.stats) { const v = x.k[c] || (x.k[c] = [0, 0]); v[0] += o.stats[c]; v[1] = Math.max(v[1], o.stats[c]); } try { localStorage.setItem(cleSt(), JSON.stringify(S)); } catch (e) {}
@@ -96,7 +104,7 @@
     const p = q(".hero .pensee"), etat = ouvert ? "ouverte" : "annonce"; if (!p || !q("#pharmacogames") || (une && une.dataset.etat === etat)) return;
     if (!une) { const s = document.createElement("style"); s.textContent = CSS; document.head.append(s); }
     const e = document.createElement(ouvert ? "a" : "div"); e.className = "jc-une"; e.dataset.etat = etat; if (ouvert) e.href = "#pharmacogames"; e.hidden = !accueil();
-    e.innerHTML = "<i>" + ["#EC7739", "#ECD567", "#E5B4D9"].map(BORNE).join("") + "</i><span><b>" + (ouvert ? "La salle d'arcade est ouverte</b>Le concours est fini, pas la partie : trente-neuf bornes à faire chauffer.</span><em>Jouer</em>" : "Une salle d'arcade en préparation</b>Libération du lot le 6 janvier : vingt-sept bornes pour continuer à jouer après le concours.</span><em>6 janv.</em>");
+    e.innerHTML = "<i>" + ["#EC7739", "#ECD567", "#E5B4D9"].map(BORNE).join("") + "</i><span><b>" + (ouvert ? "La salle d'arcade est ouverte</b>Le concours est fini, pas la partie : trente-neuf bornes à faire chauffer.</span><em>Jouer</em>" : "Une salle d'arcade en préparation</b>Libération du lot le 6 janvier : trente-neuf bornes pour continuer à jouer après le concours.</span><em>6 janv.</em>");
     if (une) une.replaceWith(e); else p.insertAdjacentElement("afterend", e); une = e;
   }
   guetter();

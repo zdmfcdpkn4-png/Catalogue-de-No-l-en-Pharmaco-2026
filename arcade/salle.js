@@ -5,7 +5,7 @@
    ouvrier.js) et un palmarès de vingt scores par borne, dont cinq à l'écran. Rien ici n'écrit dans le concours. */
 window.PharmacoSalle = function (hote, scores) {
 const racine = document.createElement("section"), ecrans = document.createElement("div"); racine.className = "ja ja-salle"; racine.id = "ja-salle"; racine.setAttribute("aria-label", "Salle d'arcade des Pharmacogames"); ecrans.className = "ja";
-racine.innerHTML = '<div class="salle"><div id="ja-scene"></div><div class="enc"><button class="fl" type="button" id="ja-prec" aria-label="Jeu précédent">‹</button><div aria-live="polite"><p class="nom" id="ja-nom"></p><p class="ph" id="ja-ph"></p><div class="hx"><p class="sco" id="ja-sco"></p><button type="button" id="ja-son"></button></div></div><button class="fl" type="button" id="ja-suiv" aria-label="Jeu suivant">›</button><div class="jgo"><button type="button" id="ja-jouer">Jouer</button><button type="button" class="ha" id="ja-hasard">Au hasard</button></div></div><div class="gcs"><button type="button" class="gc" id="ja-gc"></button><button type="button" class="gc" id="ja-st">Mes statistiques</button><button type="button" class="gc" id="ja-rg">Règles</button></div><p class="regle" id="ja-regle"></p></div>';
+racine.innerHTML = '<div class="salle"><div id="ja-scene"></div><div class="enc"><button class="fl" type="button" id="ja-prec" aria-label="Jeu précédent">‹</button><div aria-live="polite"><p class="nom" id="ja-nom"></p><p class="ph" id="ja-ph"></p><div class="hx"><p class="sco" id="ja-sco"></p><button type="button" id="ja-son"></button></div></div><button class="fl" type="button" id="ja-suiv" aria-label="Jeu suivant">›</button><div class="jgo"><button type="button" id="ja-jouer">Jouer</button><button type="button" class="ha" id="ja-hasard">Au hasard</button></div></div><div class="gcs"><button type="button" class="gc" id="ja-gc"></button><button type="button" class="gc" id="ja-cp">Coupes et championnat</button><button type="button" class="gc" id="ja-st">Mes statistiques</button><button type="button" class="gc" id="ja-rg">Règles</button></div><p class="regle" id="ja-regle"></p></div>';
 ecrans.innerHTML = '<div id="ja-hs" role="dialog" aria-modal="true" aria-label="Score et tableau"></div><div id="ja-pd" role="dialog" aria-modal="true" aria-label="Pharmadoku d\'arcade"></div><div id="ja-jeu"><div class="eg-jbar"><button type="button" id="ja-quit">Quitter</button><span id="ja-info"></span></div><div class="eg-ill" id="ja-zone"></div></div>';
 hote.insertAdjacentElement("afterend", racine); document.body.append(ecrans);
 // La zone de jeu ne porte la classe « jeu » que pendant une partie : le générique de l'enquête et d'autres fichiers la guettent.
@@ -194,14 +194,14 @@ $("#ja-rg").onclick = voirRegles;
 let finPd = null; // arrêt propre d'un Pharmadoku en cours
 // Rival du moment : le score du tableau juste au-dessus du total du joueur.
 const rival = v => table(partie.g.n).filter(x => x[1] > v).pop() || null;
-const direRival = v => { const x = rival(v), T = table(partie.g.n).length; return x ? "Encore " + fr(x[1] - v + 10) + " pour dépasser " + h(x[0]) : T && v > 0 ? "En tête du tableau" : ""; };
+const direRival = v => { if (partie.coupe) return partie.dire(v); const x = rival(v), T = table(partie.g.n).length; return x ? "Encore " + fr(x[1] - v + 10) + " pour dépasser " + h(x[0]) : T && v > 0 ? "En tête du tableau" : ""; };
 const barre = (l1, l2, v) => { $("#ja-info").innerHTML = "<b>" + l1 + "</b> " + l2 + '<small id="ja-rival">' + direRival(v) + "</small>"; };
 // Jeu refait pour la salle (champ « a » de donnees.js, arcade/jeux/<nom>.js, contrat outils/arcade/CONTRAT.md) : il décide lui-même de ses
 // niveaux et de la réussite ; la salle borne le score et tient l'enchaînement.
 function niveauPropre(A) {
   const { g, n } = partie, moi = partie, V = A.niveau(n), t0 = performance.now(), rendre = PharmacoSocle.garder($("#ja-zone")); let fini = false;
   document.documentElement.classList.add("eg-plein"); $("#ja-zone").classList.add("jeu"); musique();
-  barre("Niveau " + (n + 1) + " : " + h(V.titre), h(V.objectif), partie.total);
+  barre((partie.titre ? partie.titre + " : " : "Niveau " + (n + 1) + " : ") + h(V.titre), h(V.objectif), partie.total);
   const arret = A.jouer($("#ja-zone"), { niveau: n, fiche: !partie.suite && !A.regles, memoire: partie.memoire, elan: Boolean(partie.elan), onScore: v => { const e = $("#ja-rival"); if (!fini && partie === moi && e) { const t = direRival(moi.total + borne(Math.round(Number(v) || 0), 0, 3000 * ARC.coef(n))); if (e.innerHTML !== t) e.innerHTML = t; } }, onFin: R => {
     if (fini || partie !== moi) return; fini = true; rendre(); const max = 3000 * ARC.coef(n), pts = Math.round(borne(Number(R.score) || 0, 0, max) / 10) * 10, S = moi.stats; moi.t += (performance.now() - t0) / 1000;
     (A.stats || []).forEach(d => { const v = Math.max(0, Math.round(Number(R.stats && R.stats[d.cle]) || 0)); S[d.cle] = d.max ? Math.max(S[d.cle] || 0, v) : (S[d.cle] || 0) + v; });
@@ -223,6 +223,7 @@ function niveau() {
 // Le tableau final commun (note sur 10) est passé d'un geste : l'écran d'arcade le remplace.
 const obs = new MutationObserver(() => { const f = $("#ja-zone .pj-fin"); if (f && !f._vu) { f._vu = 1; setTimeout(() => f.click(), 560); } }); obs.observe($("#ja-zone"), { childList: true });
 function bilanNiveau(ok, pts, detail, dur) {
+  if (partie.coupe) { const f = partie.coupe; partie = { cp: 1 }; musique(); return f({ reussi: ok, pts, detail }); }
   partie.total += pts; if (!ok) return finPartie(false, detail, pts); const z = $("#ja-hs"), n = partie.n, M = gagnee(pts, n), sur = MD[MD.indexOf(M) - 1]; partie.stats[M[3]] = (partie.stats[M[3]] || 0) + 1; partie.elan = M[0] >= .9; z.classList.add("vu"); document.documentElement.style.overflow = "hidden"; musique();
   const A = reglesDe(partie.g), R = A && window.PharmacoRegles ? A.regles(n + 1) : null;
   z.innerHTML = "<div><h2>Niveau " + (n + 1) + ' réussi !</h2><p class="gr">+' + fr(pts) + '</p><p class="jf-md ' + M[2] + '">' + disque(M) + "<span>" + M[1] + (sur ? "<small>" + sur[1] + " à " + fr(seuil(sur, n)) + "</small>" : "<small>Niveau parfait</small>") + '</span></p><p class="rg">' + detail + '</p><p class="suite">Total : ' + fr(partie.total) + (direRival(partie.total) ? "<br>" + direRival(partie.total) : "") + "<br>Niveau " + (n + 2) + " : " + dur + ".<br>Points x " + fr(ARC.coef(n + 1)) + "</p>" + (R ? PharmacoRegles.html(R) : "") + '<div class="jgo"><button type="button" id="ja-cont">Niveau ' + (n + 2) + '</button><button type="button" class="ha" id="ja-arret">M\'arrêter là</button></div></div>';
@@ -311,9 +312,9 @@ function releve(moi, avant, detail, pts, choisie) {
 const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"; let clavier = null;
 let retenu = null; // score d'un visiteur parti se connecter : ses initiales lui sont demandées à son retour
 async function resultat(g, score, niv, med) {
-  const z = $("#ja-hs"), tete = "<h2>" + g.t + ", niveau " + niv + '</h2><p class="gr">' + fr(score) + "</p>"; z.classList.add("vu"); document.documentElement.style.overflow = "hidden"; z.innerHTML = "<div>" + tete + '<p class="rg">Lecture du palmarès…</p></div>'; const moi = partie = partie || { g };
+  const z = $("#ja-hs"), tete = "<h2>" + g.t + (g.c ? ", " + g.c : ", niveau " + niv) + '</h2><p class="gr">' + fr(score) + "</p>"; z.classList.add("vu"); document.documentElement.style.overflow = "hidden"; z.innerHTML = "<div>" + tete + '<p class="rg">Lecture du palmarès…</p></div>'; const moi = partie = partie || { g };
   await Promise.race([scores.lire().catch(() => {}), new Promise(r => setTimeout(r, 2500))]); if (partie !== moi) return; rafraichir();
-  const T = table(g.n), rang = T.filter(x => x[1] >= score).length + 1, entre = score > 0 && rang <= PAL, place = rang === 1 ? "Nouveau record de la borne !" : rang + "e au palmarès !", hors = { score, niv, rang, med };
+  const T = table(g.n), rang = T.filter(x => x[1] >= score).length + 1, entre = score > 0 && rang <= PAL, place = rang === 1 ? "Nouveau record de la " + (g.c ? "coupe" : "borne") + " !" : rang + "e au palmarès !", hors = { score, niv, rang, med };
   if (!entre) return tableau(g, tete + '<p class="rg">' + (score ? "Il fallait dépasser " + fr(T[PAL - 1][1]) + " pour entrer au palmarès" : "Aucun point cette fois") + "</p>", null, hors);
   if (scores.commun() && !scores.joueur()) { tableau(g, tete + '<p class="rg">' + place + ' Connectez-vous avec votre fiche pour l\'inscrire.</p><div class="jgo"><button type="button" id="ja-co">Me connecter</button></div>', null, hors); $("#ja-co").onclick = () => { retenu = { g, score, niv, med }; fermer(); location.hash = "#pharmacomeeple"; }; return; }
   const I = [...lire("pm-arcade-ini", "AAA")].map(c => Math.max(0, ABC.indexOf(c))); let ici = 0, part = false;
@@ -323,7 +324,7 @@ async function resultat(g, score, niv, med) {
   const valider = async () => {
     if (part) return; part = true; const i = I.map(x => ABC[x]).join(""), b = $("#ja-ok"); garder("pm-arcade-ini", i); b.disabled = true; b.textContent = "Envoi…"; let r; try { r = await scores.deposer(g.n, score, niv, i, med || 0); } catch (e) { r = "serveur"; }
     if (partie !== moi) return; if (r !== true) { part = false; b.disabled = false; b.textContent = "Réessayer"; $("#ja-err").textContent = r === "initiales" ? "Ces initiales ne sont pas acceptées : choisissez-en d'autres." : r === "joueur" ? "Fiche non reconnue : reconnectez-vous, puis rejouez." : "Le serveur ne répond pas : votre score n'est pas encore inscrit."; return; }
-    clavier = null; rafraichir(); const T2 = table(g.n), k = T2.findIndex(x => x[0] === i && x[1] === score); tableau(g, tete + (k < 0 ? '<p class="rg">Votre meilleur score reste devant</p>' : '<p class="rg">' + (k ? k + 1 + "e au palmarès !" : "Nouveau record de la borne !") + "</p>"), k, hors);
+    clavier = null; rafraichir(); const T2 = table(g.n), k = T2.findIndex(x => x[0] === i && x[1] === score); tableau(g, tete + (k < 0 ? '<p class="rg">Votre meilleur score reste devant</p>' : '<p class="rg">' + (k ? k + 1 + "e au palmarès !" : "Nouveau record de la " + (g.c ? "coupe" : "borne") + " !") + "</p>"), k, hors);
   };
   $("#ja-ok").onclick = valider; $("#ja-non").onclick = () => { clavier = null; tableau(g, tete, null, hors); };
   clavier = e => { const c = e.key.toUpperCase(), d = { ArrowUp: 1, ArrowDown: -1 }[e.key]; if (c.length === 1 && ABC.includes(c)) { I[ici] = ABC.indexOf(c); ici = Math.min(2, ici + 1); } else if (d) I[ici] = mod(I[ici] + d, ABC.length); else if (e.key === "ArrowLeft" || e.key === "Backspace") ici = Math.max(0, ici - 1); else if (e.key === "ArrowRight") ici = Math.min(2, ici + 1); else if (e.key === "Enter" && !e.target.closest("#ja-hs button")) { e.preventDefault(); return valider(); } else return; e.preventDefault(); maj(); };
@@ -333,8 +334,8 @@ async function resultat(g, score, niv, med) {
 function tableau(g, tete, moi, hors) {
   const z = $("#ja-hs"), T = table(g.n), sortir = () => { clavier = null; fermer(); }, R = T.map((x, k) => ({ r: k + 1, i: h(x[0]), n: Number(x[2]), s: x[1], m: MD[4 - x[3]], moi: k === moi }));
   if (!(moi >= 0 && moi !== null) && hors && hors.score > 0) R.splice(Math.min(hors.rang - 1, R.length), 0, { r: "▸", i: "VOUS", n: hors.niv, s: hors.score, m: MD[4 - hors.med], moi: true });
-  z.innerHTML = '<div class="jf-pm">' + tete + (R.length ? '<div class="jf-pal" tabindex="0" role="region" aria-label="Palmarès de la borne"><ol>' + R.map(x => '<li class="' + (x.moi ? "moi" : x.r < 4 ? "jf-p" + x.r : "") + (x.m === MD[0] ? " jf-pl" : "") + '"><span>' + x.r + "</span><span>" + x.i + " <small>niv. " + x.n + "</small>" + (x.m ? disque(x.m) + '<span class="sr">' + x.m[1] + "</span>" : "") + "</span><span>" + fr(x.s) + "</span></li>").join("") + "</ol></div>" : "") + '<div class="jgo"><button type="button" id="ja-re">Rejouer</button><button type="button" class="ha" id="ja-sortir">Retour à la salle</button></div></div>';
-  prudent($("#ja-re"), () => { sortir(); if (!absent()) jouer(); }); $("#ja-sortir").onclick = sortir; clavier = e => { if (e.key === "Escape") sortir(); }; $("#ja-re").focus({ preventScroll: true }); z.scrollTop = 0;
+  z.innerHTML = '<div class="jf-pm">' + tete + (R.length ? '<div class="jf-pal" tabindex="0" role="region" aria-label="Palmarès de la borne"><ol>' + R.map(x => '<li class="' + (x.moi ? "moi" : x.r < 4 ? "jf-p" + x.r : "") + (x.m === MD[0] ? " jf-pl" : "") + '"><span>' + x.r + "</span><span>" + x.i + " <small>" + (g.c ? ["", "Espoirs", "Pro", "Élite"][x.n] || "" : "niv. " + x.n) + "</small>" + (x.m ? disque(x.m) + '<span class="sr">' + x.m[1] + "</span>" : "") + "</span><span>" + fr(x.s) + "</span></li>").join("") + "</ol></div>" : "") + '<div class="jgo"><button type="button" id="ja-re">Rejouer</button><button type="button" class="ha" id="ja-sortir">Retour à la salle</button></div></div>';
+  prudent($("#ja-re"), () => { sortir(); if (!absent()) (g.rejouer || jouer)(); }); $("#ja-sortir").onclick = sortir; clavier = e => { if (e.key === "Escape") sortir(); }; $("#ja-re").focus({ preventScroll: true }); z.scrollTop = 0;
   const p = z.querySelector(".jf-pal"); if (!p) return; const li = p.querySelector(".moi"), bas = p.scrollHeight - p.clientHeight, vise = li ? borne(li.offsetTop - (p.clientHeight - li.offsetHeight) / 2, 0, bas) : 0;
   p.classList.toggle("long", bas > 4); if (calme || bas <= 4) { p.scrollTop = vise; if (!calme) p.classList.add("monte"); return; }
   let vif = true; for (const t of ["pointerdown", "wheel", "keydown"]) p.addEventListener(t, () => { vif = false; }, { passive: true });
@@ -355,6 +356,16 @@ async function statistiques() {
   PharmacoArcadeStats.ouvrir({ scores, jeux: L, fermer: () => b.focus({ preventScroll: true }), jouer: n => { tb = null; pos = but = L.findIndex(g => g.n === n); dessiner(); encadre(); jouer(); } });
 }
 $("#ja-st").onclick = statistiques;
+// Coupes et championnat (coupe.js) : la salle prête son écran, ses jeux et son palmarès ; une épreuve ne compte ni au palmarès de la borne ni à ses brevets.
+async function coupes(circuit) {
+  const b = $("#ja-cp"); if (partie || vient || b.disabled) return; b.disabled = true; let ok = true;
+  try { await Promise.all([script("PharmacoCoupes", "arcade/coupe.js"), script("PharmacoRegles", "arcade/regles.js"), document.getElementById("cp-css") || new Promise(f => { const l = document.createElement("link"); l.id = "cp-css"; l.rel = "stylesheet"; l.href = "arcade/coupe.css"; l.onload = l.onerror = f; document.head.append(l); })]); } catch (e) { ok = false; }
+  b.disabled = false; if (partie || absent()) return; if (!ok) { b.textContent = "Indisponible : réessayez"; setTimeout(() => (b.textContent = "Coupes et championnat"), 2600); return; }
+  partie = { cp: 1 }; musique(); const moteur = g => PharmacoArcadeNiveaux[g.n];
+  PharmacoCoupes.ouvrir({ z: $("#ja-hs"), jeux: L, h, sym, calme, prudent, charger, moteur, atteint, fermer, disque: k => disque(MD[4 - k]), clavier: f => { clavier = f; }, lire: scores.coupes, garder: scores.garderCoupes, equipe: scores.commun() ? scores.championnat : null, circuit: typeof circuit === "number" ? circuit : null,
+    lancer: (g, n, o, fin) => { partie = { g, n, total: 0, memoire: {}, stats: {}, t: 0, elan: o.elan, titre: o.titre, dire: o.dire, coupe: fin, suite: true }; g.n === "pharmadoku" ? enquete() : niveau(); }, inscrire: (g, total, c, med) => { partie = null; resultat(Object.assign(g, { rejouer: () => coupes(c - 1) }), total, c, med); } });
+}
+$("#ja-cp").onclick = () => coupes();
 addEventListener("pharmaco-joueur", () => { regle(); if (!partie) rafraichir(); if (retenu && scores.joueur() && !partie) { const r = retenu; retenu = null; resultat(r.g, r.score, r.niv, r.med); } });
 document.addEventListener("keydown", e => { if (clavier && !e.ctrlKey && !e.metaKey && !e.altKey) clavier(e); });
 
