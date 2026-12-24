@@ -153,3 +153,4 @@ Trois piliers lisibles : le chrono ou la marque, un multiplicateur de précision
 - **Cadre de borne** : lueur aux couleurs de l'image, pied avec les titres des cartes de `regles(n)` (deux ou trois mots chacun), effet vieil écran au choix du joueur.
 - **Rideau** entre niveaux, moins d'une seconde : le jeu ne démarre qu'à l'ouverture.
 - **Fin de niveau** : étoiles, score, écart au record, trois premières statistiques non nulles de `stats` (mettez les plus parlantes en tête), niveau suivant et ses cartes. Un appui passe l'animation.
+- **Sons** (facultatifs, tout jeu doit marcher sans) : `window.PharmacoBilan && PharmacoBilan.serie(k)` joue la note de la k-ième réussite d'affilée, qui monte ; `PharmacoBilan.coeur()` un battement grave, une fois par seconde dans les cinq dernières ; `PharmacoBilan.note(fréquence, délai, durée, volume, type)` une note libre et courte. Coupés avec le son de la salle.

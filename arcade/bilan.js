@@ -76,5 +76,7 @@ window.PharmacoBilan = (() => {
     c.addEventListener("click", e => { if (!fini && performance.now() - t0 > 330) { finir(); if (e.target.closest(".jgo") && performance.now() - t0 < 900) { e.stopPropagation(); e.preventDefault(); } } }, true);
     const garde = f => () => { if (performance.now() - t0 > 450) f(); }; b.onclick = garde(o.onSuite); if (o.second) z.querySelector("#ja-arret").onclick = garde(o.onSecond); b.focus({ preventScroll: true });
   }
-  return { NOMS, seuil, rang, hud, cadre, rideau, couper, etoiles, allumer, montrer, son: f => { audio = f; } };
+  // Sons pour les jeux : note d'une série (0, 1, 2… monte d'une gamme et plafonne), battement des dernières secondes. Muets si le joueur a coupé le son.
+  const GAMME = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24], serie = k => note(392 * Math.pow(2, GAMME[Math.max(0, Math.min(10, k | 0))] / 12), 0, .16, .1), coeur = () => { note(62, 0, .14, .3, "sine"); note(55, .17, .16, .24, "sine"); };
+  return { NOMS, seuil, note, serie, coeur, rang, hud, cadre, rideau, couper, etoiles, allumer, montrer, son: f => { audio = f; } };
 })();
