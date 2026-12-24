@@ -438,8 +438,8 @@
 
     /* ----- la caméra ----- */
     function cadrer(dt) {
-      let x = s.x * .88, z = s.z - RECUL, h = HCAM, v = 11; if (s.ph === "melee" || s.ph === "attente" && s.mel) { x = 0; z = s.mel.av - s.mel.but - 7.2; h = 4.6; } if (s.ph === "tir" || s.ph === "vol" || s.ph === "suite" && s.tir || s.ph === "attente" && p.tirs || s.ph === "fin" && s.tir && s.sirene) { const T = s.tir; x = T.x0 * .6; z = p.L - T.D - 8.6; h = 5; v = 7; if (s.ph !== "tir") { z += 9 * lisse(s.ph === "vol" ? s.tp : 1); x *= 1 - .5 * lisse(s.ph === "vol" ? s.tp : 1); } }
-      if (s.ph === "essai") { z = Math.min(z, p.L - 8.4); x *= .8; } if (V.saut) { V.x = x; V.z = z; V.h = h; V.saut = false; } const u = 1 - Math.exp(-v * dt); V.x += (x - V.x) * (1 - Math.exp(-7 * dt)); V.z += (z - V.z) * u; V.h += (h - V.h) * u; V.dz = z - V.z;
+      let x = s.x * .88, z = s.z - RECUL, h = HCAM, v = 11; if (s.ph === "melee" || s.ph === "attente" && s.mel) { x = 0; z = s.mel.av - s.mel.but - 7.2; h = 4.6; } if (s.ph === "tir" || s.ph === "vol" || s.ph === "suite" && s.tir || s.ph === "attente" && p.tirs || s.ph === "fin" && s.tir && s.sirene) { const T = s.tir; x = borne(T.x0 * .6, T.x0 - 2.15, T.x0 + 1.3); z = p.L - T.D - 8.6; h = 5; v = 7; if (s.ph !== "tir") { z += 9 * lisse(s.ph === "vol" ? s.tp : 1); x *= 1 - .5 * lisse(s.ph === "vol" ? s.tp : 1); } }
+      if (s.ph === "essai") { z = Math.min(z, p.L - 8.4); x *= .8; } if (V.saut) { V.x = x; V.z = z; V.h = h; V.saut = false; } const u = 1 - Math.exp(-v * dt); V.x += (x - V.x) * (1 - Math.exp(-(s.ph === "tir" ? 13 : 7) * dt)); V.z += (z - V.z) * u; V.h += (h - V.h) * u; V.dz = z - V.z;
       const c = s.ph === "course" ? s.vx * -.0038 : 0; roul += (c - roul) * (1 - Math.exp(-8 * dt)); pen += ((s.ph === "course" || s.ph === "plonge" ? s.vx * .062 : 0) - pen) * (1 - Math.exp(-16 * dt)); secoue *= Math.exp(-6 * dt); eclat *= Math.exp(-4 * dt); perche *= Math.exp(-2.4 * dt); multA *= Math.exp(-4 * dt); annonce *= Math.exp(-3 * dt); bat *= Math.exp(-6 * dt); if (dVie > 0) dVie -= dt; if (finA) finA += Math.sign(finA) * dt;
     }
     V.saut = true;
