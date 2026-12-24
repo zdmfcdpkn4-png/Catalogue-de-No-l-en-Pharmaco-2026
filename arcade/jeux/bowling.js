@@ -636,40 +636,10 @@
   const NOMS = { porte: "un sas qui bat", chariot: "un engin traverse", seringue: "la seringue de garde", plot: "des plots", tapis: "un tapis roulant", givre: "du givre", pont: "une crevasse", tremplin: "un tremplin", tunnel: "un tunnel", aimant: "un aimant", etroit: "la piste se resserre", joue: "des bords relevés" };
   const ENGINS = { reserve: "transpalette", couloir: "brancard" };
   const pasDe = x => { x = pince(x, 0, 1); return x * x * (3 - 2 * x); };
-  function jouer(el, opt) {
-    const n = opt.niveau || 0, p = plan(n), mem = opt.memoire || {}, { cv, ctx, liberer } = monter(el, H);
-    cv.setAttribute("aria-label", "Bowling des flacons, niveau " + (n + 1) + ", " + p.titre + ", piste de " + p.long + " mètres. " + p.objectif + ". Comptage du bowling : un spare vaut 10 plus le lancer suivant, un strike 10 plus les deux suivants. Touchez la piste ou tapez Espace pour fixer la position, puis l'angle. Flèches gauche et droite ou boutons du bas : effet.");
-    const calme = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const logo = new Image(); logo.src = ICI + "../../img/menu-pharmacogames.webp";
-    const L = LIEUX[p.lieu], fondu = document.createElement("canvas"), pente = p.pente ? Math.sign(p.pente) * .13 : 0, LOIN = p.depart + (p.pente ? 68 : 50) - H, PRES = Math.min(0, LOIN);   // LOIN, PRES : reculs de la caméra pendant la visée, et devant le lot
-    const feuille = Array.from({ length: opt.manche || 0 }, () => [0, 0]), debout = PLACES.map(() => true);
-    let phase = opt.fiche ? "fiche" : "position", manche = opt.manche || 0, t = Math.random() * 6, reste = p.temps, horsTemps = false;
-    let posX = 180, angle = 0, effet = 0, sim = null, horloge = Math.random() * 30, clos = false, ficheT = 0, minuterie = 0, reliquat = 0, garde = 0;   // garde : temps mort après un toucher, contre les doubles appuis
-    let fx = null, fxT = 0, fxMot = "", confettis = [], annonce = "", annonceT = 0, secousse = 0, t0 = 0, zoom = 1, arrivee = 9, nTir = 0, recul = LOIN, lent = 0, leger = false;   // t0 : horloge du décor ; leger : appareil lent, caméra par plans fixes
-    const eclats = [], flaques = [], lueurs = [], poussieres = [], sillage = [], choc = {}, menage = { t: 9, debris: [] };
-    const st = { strikes: 0, spares: 0, flacons: 0, partie: 0, serie: 0 };
-    let filee = mem.filee || 0;                                               // strikes d'affilée, gardés d'un niveau à l'autre
-    const obs = () => p.manches[Math.min(manche, MANCHES - 1)], tirDe = () => (feuille[manche] || []).length + 1;
-
-    /* ----- la scène ----- */   // opt.manche : manche de départ, pour les bancs seulement
-    let fondOk = 0, camOk = null, camVu = recul; const pans = { L: [], d: 1, ciel: L.ciel };
-    // Le décor est peint dans un canevas hors page, et repeint quand la caméra bouge, quand il change de taille ou s'il revient vide (mémoire purgée).
-    // Pendant un travelling il passe par une toile plus légère : le mouvement cache la différence, et l'image reste fluide sur un téléphone.
-    const vite = document.createElement("canvas"); let toile = fondu;
-    function peindre(c, k) {
-      camOk = cam; g = c; c.setTransform(k, 0, 0, k, 0, 0); c.fillStyle = L.sol[0]; c.fillRect(0, 0, W, H); COURS.sens = pente < 0 ? -1 : 1; dev = pente; pansMur = pans; iMur = 0; L.fond(); pansMur = null; piste(L); dev = 0;
-      g.fillStyle = haut(HAUT, HAUT + 36, "rgba(12,4,40,.35)", "rgba(12,4,40,0)"); g.fillRect(0, HAUT, W, 60); const v = g.createRadialGradient(180, 360, 190, 180, 360, 400); v.addColorStop(0, "rgba(12,4,40,0)"); v.addColorStop(1, "rgba(12,4,40,.42)"); g.fillStyle = v; g.fillRect(0, 0, W, H);
-    }
-    function decor() {
-      if (fondu.width !== cv.width || fondu.height !== cv.height) { fondu.width = cv.width; fondu.height = cv.height; vite.width = Math.round(cv.width * .5); vite.height = Math.round(cv.height * .5); fondOk = 0; pans.L = []; pans.d = Math.min(1.5, cv.width / W * .62); }
-      const c = fondu.getContext("2d"), roule = !calme && !leger && Math.abs(recul - camVu) > .3; camVu = recul;
-      if (roule) { peindre(vite.getContext("2d"), vite.width / W); toile = vite; fondOk = 0; }
-      else {
-        if (fondOk && fondOk < t0 - 2) { try { fondOk = c.getImageData(2, fondu.height - 2, 1, 1).data[3] ? t0 : 0; } catch (e) { fondOk = t0; } if (!fondOk) pans.L = []; }
-        if (!fondOk || Math.abs(cam - camOk) > .3) { fondOk = t0 || .01; peindre(c, cv.width / W); } toile = fondu;
-      }
-      g = ctx; ctx.fillStyle = L.sol[1]; ctx.fillRect(0, 0, W, H); ctx.drawImage(toile, 0, 0, W, H);
-    }
+  /* ================= Les objets de la partie ================= */
+  // Fabrique des dessins, commune au jeu et aux règles illustrées. E : { p, L, calme, logo, choc, t0, phase }, les deux derniers tenus à jour par l'appelant.
+  function atelier(E) {
+    const { p, L, calme, logo, choc } = E;
     // L'ombre portée d'un objet de hauteur h, dans la direction de la lumière du lieu.
     function ombre(x, y, r, h, fx) { const o = L.omb, a = P(x, y), b = P(x + o[0] * h + (fx ? fx[0] : 0), y + o[1] * h + (fx ? fx[1] : 0)); g.strokeStyle = "rgba(12,4,40," + o[2] + ")"; g.lineCap = "round"; g.lineWidth = 2 * r * a[2] * .82; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0] + .1, b[1]); g.stroke(); }
     const fosse = f => { const a = P(-300, FOND), b = P(660, FOND); g.save(); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(b[0], 0); g.lineTo(a[0], 0); g.closePath(); g.clip(); f(); g.restore(); };
@@ -678,7 +648,7 @@
       if (q.fosse) { const h = -170 * Math.pow(q.chute || 0, 2) + 8; if (h > -60) fosse(() => flacon(q, c, h, {})); return; }
       const sh = Math.sin(q.th); if (!z) ombre(q.x, q.y, 9.5, Math.cos(q.th), [Math.cos(q.cap) * 32 * sh, Math.sin(q.cap) * 32 * sh]); else ombreSol(q.x, q.y, 11, 7, .16);
       if (L.mir && !q.tombee && !z) { g.save(); g.globalAlpha = L.mir; flacon(q, c, 0, { mir: 1 }); g.restore(); }
-      flacon(q, c, z, { vac: calme ? 0 : (q.vac || 0) * .24 * Math.sin(t0 * 21), casse: q.casse && q.th > 1.5 });
+      flacon(q, c, z, { vac: calme ? 0 : (q.vac || 0) * .24 * Math.sin(E.t0 * 21), casse: q.casse && q.th > 1.5 });
     }
 
     /* ----- les obstacles ----- */
@@ -695,7 +665,7 @@
         const h = semis(40 + i), B = [], n = 9; for (let k = 0; k <= n; k++) B.push([GAUCHE + 268 * k / n, o.y1 + (h() - .5) * 26]); for (let k = n; k >= 0; k--) B.push([GAUCHE + 268 * k / n, o.y0 + (h() - .5) * 26]);
         face("rgba(88,170,232,.5)", ...B); g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = 2.2; g.lineJoin = "round"; g.stroke();
         for (let k = 0; k < 9; k++) { const x = 60 + h() * 200, y = o.y0 + 16 + h() * (o.y1 - o.y0 - 32), l = 26 + h() * 40; filet([x, y], [x + l, y - l * .5], "rgba(255,255,255," + (.35 + h() * .4) + ")", 1 + h() * 1.6); }
-        for (let k = 0; k < 6; k++) { const x = 66 + h() * 228, y = o.y0 + h() * (o.y1 - o.y0), q = P(x, y); etoile(q[0], q[1], (calme ? 5 : 3 + 4 * Math.max(0, Math.sin(t0 * 1.6 + k * 2))) * q[2], "rgba(255,255,255,.95)"); }
+        for (let k = 0; k < 6; k++) { const x = 66 + h() * 228, y = o.y0 + h() * (o.y1 - o.y0), q = P(x, y); etoile(q[0], q[1], (calme ? 5 : 3 + 4 * Math.max(0, Math.sin(E.t0 * 1.6 + k * 2))) * q[2], "rgba(255,255,255,.95)"); }
       }
       else if (o.t === "tapis") {
         bande(GAUCHE, DROITE, o.y0, o.y1, "#1E2338"); const v = Math.sign(o.v), u = calme ? 0 : (ts * Math.abs(o.v)) % 38;
@@ -724,7 +694,7 @@
       }
       else if (o.t === "aimant") {
         const f = aimante(o, ts); g.save(); g.beginPath(); [[GAUCHE, FOND], [DROITE, FOND], [DROITE, BOUT + 40], [GAUCHE, BOUT + 40]].forEach((p, i) => { const q = P(p[0], p[1]); g[i ? "lineTo" : "moveTo"](q[0], q[1]); }); g.closePath(); g.clip();
-        const q = P(o.x, o.y), e = incl(q[2]); for (let k = 0; k < 4; k++) { const u = calme ? (k + .5) / 4 : ((k - t0 * .9) % 4 + 4) % 4 / 4, r = (24 + u * (o.R - 40)) * q[2]; g.strokeStyle = "rgba(255,90,120," + (.15 + .75 * f) * (1 - u) + ")"; g.lineWidth = 4 * q[2]; g.beginPath(); g.ellipse(q[0], q[1], r, r * e, 0, 0, 6.3); g.stroke(); } g.restore();
+        const q = P(o.x, o.y), e = incl(q[2]); for (let k = 0; k < 4; k++) { const u = calme ? (k + .5) / 4 : ((k - E.t0 * .9) % 4 + 4) % 4 / 4, r = (24 + u * (o.R - 40)) * q[2]; g.strokeStyle = "rgba(255,90,120," + (.15 + .75 * f) * (1 - u) + ")"; g.lineWidth = 4 * q[2]; g.beginPath(); g.ellipse(q[0], q[1], r, r * e, 0, 0, 6.3); g.stroke(); } g.restore();
       }
       else if (o.t === "seringue") { bande(GAUCHE - 4, DROITE + 4, o.y - 6, o.y + 6, "rgba(12,4,40,.35)"); bande(GAUCHE - 4, DROITE + 4, o.y - 5, o.y + 4, "#8E97A8"); bande(GAUCHE - 4, DROITE + 4, o.y - 3.5, o.y - 1, "#EDF1F6"); for (const x of [GAUCHE - 9, DROITE + 9]) { boite(x - 6, x + 6, o.y - 9, o.y + 9, 0, 20, "#5C6379"); boite(x - 4, x + 4, o.y - 6, o.y + 6, 20, 24, O); } }
       else if (o.t === "porte") bande(GAUCHE - 4, DROITE + 4, o.y - 3, o.y + 3, "rgba(12,4,40,.45)");
@@ -733,7 +703,7 @@
     }
     // Les portes : vantaux coulissants ou grille qui se lève. Le feu du linteau dit si une boule lancée maintenant passera ; pendant le tir, si c'est ouvert.
     function porte(o, i, ts) {
-      const u = xPorte(o, ts), f = phase === "roule" ? u : xPorte(o, ts + arrive(p, o.y)), ok = o.leve ? f > .62 : f > 62, hp = 66, c = heurt(i), y = o.y, B = [GAUCHE - 13, DROITE + 13];
+      const u = xPorte(o, ts), f = E.phase === "roule" ? u : xPorte(o, ts + arrive(p, o.y)), ok = o.leve ? f > .62 : f > 62, hp = 66, c = heurt(i), y = o.y, B = [GAUCHE - 13, DROITE + 13];
       ombre(B[0], y, 6, 1); ombre(B[1], y, 6, 1);
       if (o.leve) { const z = u * 52, V = "#D9A83A"; for (let x = GAUCHE + 6; x < DROITE; x += 18.3) { boite(x - 2, x + 2, y - 2, y + 2, z, hp, V); const q = P(x, y + 2, z); face("#FFE596", [x - 3, y + 2, z + 5], [x + 3, y + 2, z + 5], [x, y + 2, z - 3]); } for (const h of [16, 38]) if (h > z - 2) boite(GAUCHE - 2, DROITE + 2, y - 2, y + 3, h, h + 4, "#B88426"); }
       else for (const d of [-1, 1]) {
@@ -747,7 +717,7 @@
       if (c.k > .02) halo(q[0], P(180, y, 30)[1], 80 * q[2], "rgba(255,120,80,.7)", c.k);
     }
     function chariot(o, i, ts) {
-      const x = xMobile(o, ts), sens = Math.cos(ts * o.v + (o.ph || 0)) * o.amp < 0 ? -1 : 1, c = heurt(i), y = o.y, l = o.l, e = o.e, z = calme ? 0 : c.k * Math.abs(Math.sin(t0 * 40)) * 3, genre = ENGINS[p.lieu] || "robot";
+      const x = xMobile(o, ts), sens = Math.cos(ts * o.v + (o.ph || 0)) * o.amp < 0 ? -1 : 1, c = heurt(i), y = o.y, l = o.l, e = o.e, z = calme ? 0 : c.k * Math.abs(Math.sin(E.t0 * 40)) * 3, genre = ENGINS[p.lieu] || "robot";
       if (x < -150 || x > 510) return; ombre(x - l * .7, y, e * .9, .8, [l * 1.4, 0]);
       const roues = (r, dx) => { for (const X of [x - dx, x + dx]) { const w = P(X, y + e, r); disque(w[0], w[1], r * w[2], "#1B1330"); disque(w[0], w[1], r * .45 * w[2], "#C9CFDD"); } };
       if (genre === "transpalette") {
@@ -764,7 +734,7 @@
     }
     // Seringue de garde : grosse seringue de verre sur un chariot, qui court sur un rail d'inox scellé dans la piste.
     function seringue(o, i, ts) {
-      const sx = xSeringue(o, ts), l = o.l, SY = o.y, c = heurt(i).k, s = ech(SY), tr = !calme ? Math.sin(t0 * 70) * 5 * c : 0, q = P(sx, SY, 17), k = pince(Math.cos(ts * o.v + (o.ph || 0)) * 4, -1, 1) || .05;
+      const sx = xSeringue(o, ts), l = o.l, SY = o.y, c = heurt(i).k, s = ech(SY), tr = !calme ? Math.sin(E.t0 * 70) * 5 * c : 0, q = P(sx, SY, 17), k = pince(Math.cos(ts * o.v + (o.ph || 0)) * 4, -1, 1) || .05;
       ombre(sx - l * .8, SY, 6, .5, [l * 1.6, 0]); boite(sx - 15, sx + 15, SY - 7, SY + 7, 4, 10, "#4B3C86"); for (const x of [-10, 10]) { const w = P(sx + x, SY + 7, 4); disque(w[0], w[1], 4 * s, "#1B1330"); disque(w[0], w[1], 1.8 * s, "#C9CFDD"); }
       const d = P(sx, SY + 7, 7); disque(d[0], d[1], 2 * s, c > 0 ? "#FF6A4D" : "#5BE38B");
       g.save(); g.translate(q[0], q[1] + tr); g.rotate(tr * .02 + dev); g.scale(s * k, s); const r = 8.5;
@@ -775,15 +745,15 @@
     }
     // Les plots, à l'image du lieu : cartons, pots plombés, portoirs tournants, tourelles d'aération, cuves givrées.
     function plot(o, i, ts) {
-      const c = heurt(i), q = posPlot(o, ts), tr = calme ? 0 : c.k * Math.sin(t0 * 60) * 2.4, x = q.x + tr, y = q.y, r = o.r;
+      const c = heurt(i), q = posPlot(o, ts), tr = calme ? 0 : c.k * Math.sin(E.t0 * 60) * 2.4, x = q.x + tr, y = q.y, r = o.r;
       ombre(x, y, r, .9); const s = P(x, y); if (c.k > 0) halo(s[0], s[1] - 6, 60 * s[2], "rgba(" + L.feu + ",.8)", c.k, L.jour);
       if (p.lieu === "reserve") { boite(x - r, x + r, y - r, y + r, 0, 24, "#C08A4E"); face("rgba(255,240,205,.8)", [x - 3, y + r, 0], [x + 3, y + r, 0], [x + 3, y + r, 24], [x - 3, y + r, 24]); boite(x - r + 3, x + r - 5, y - r + 3, y + r - 3, 24, 43, "#D09B5E"); face("#FFFBF2", [x - 8, y + r - 3, 28], [x + 3, y + r - 3, 28], [x + 3, y + r - 3, 37], [x - 8, y + r - 3, 37]); }
-      else if (p.lieu === "radio") flacon({ x, y, th: 0, cap: 0, roule: .3 + c.a * .2, lest: 1 }, "#7D8499", 0, { vac: calme ? 0 : c.k * .12 * Math.sin(t0 * 21) });
+      else if (p.lieu === "radio") flacon({ x, y, th: 0, cap: 0, roule: .3 + c.a * .2, lest: 1 }, "#7D8499", 0, { vac: calme ? 0 : c.k * .12 * Math.sin(E.t0 * 21) });
       else if (p.lieu === "labo") {
-        cylindre(x, y, r + 1, 9, "#33265F", "#4B3C86"); cylindre(x, y, r + 1.4, 3.4, c.k > .05 ? "#FFF3B0" : "#EC7739", null, 3); cylindre(x, y, 2.4, 30, "#C9CFDD", null, 9); const A = c.a + (calme ? 0 : t0 * .5);
-        [0, 1, 2, 3, 4, 5].map(k => k * 1.0472 + A).sort((a, b) => Math.sin(a) - Math.sin(b)).forEach(a => { const j = Math.round((a - A) / 1.0472), X = x + Math.cos(a) * (r - 3.4), Z = y + Math.sin(a) * (r - 3.4), h = 11 + (calme ? 0 : c.k * 3 * Math.abs(Math.sin(t0 * 34 + j))); cylindre(X, Z, 3, 20, "#E6F0F8", null, h); cylindre(X, Z, 3, 10, COUL[j], null, h); cylindre(X, Z, 3.4, 5, COUL[j + 1], null, h + 20); });
+        cylindre(x, y, r + 1, 9, "#33265F", "#4B3C86"); cylindre(x, y, r + 1.4, 3.4, c.k > .05 ? "#FFF3B0" : "#EC7739", null, 3); cylindre(x, y, 2.4, 30, "#C9CFDD", null, 9); const A = c.a + (calme ? 0 : E.t0 * .5);
+        [0, 1, 2, 3, 4, 5].map(k => k * 1.0472 + A).sort((a, b) => Math.sin(a) - Math.sin(b)).forEach(a => { const j = Math.round((a - A) / 1.0472), X = x + Math.cos(a) * (r - 3.4), Z = y + Math.sin(a) * (r - 3.4), h = 11 + (calme ? 0 : c.k * 3 * Math.abs(Math.sin(E.t0 * 34 + j))); cylindre(X, Z, 3, 20, "#E6F0F8", null, h); cylindre(X, Z, 3, 10, COUL[j], null, h); cylindre(X, Z, 3.4, 5, COUL[j + 1], null, h + 20); });
         cylindre(x, y, 4, 4, "#EC7739", null, 37);
-      } else if (p.lieu === "toit") { cylindre(x, y, r, 20, "#C9CFDD"); cylindre(x, y, r + 2.5, 11, "#A9B4C4", "#EDF1F6", 20); for (let k = 0; k < 5; k++) { const a = (calme ? 0 : t0 * 4) + k * 1.257, u = Math.sin(a); if (u < 0) continue; const X = x + Math.cos(a) * (r + 2), w = P(X, y + u * (r + 2), 25.5); rect(w[0] - 1, w[1] - 5 * w[2], 2, 10 * w[2], "rgba(40,20,60,.6)"); } }
+      } else if (p.lieu === "toit") { cylindre(x, y, r, 20, "#C9CFDD"); cylindre(x, y, r + 2.5, 11, "#A9B4C4", "#EDF1F6", 20); for (let k = 0; k < 5; k++) { const a = (calme ? 0 : E.t0 * 4) + k * 1.257, u = Math.sin(a); if (u < 0) continue; const X = x + Math.cos(a) * (r + 2), w = P(X, y + u * (r + 2), 25.5); rect(w[0] - 1, w[1] - 5 * w[2], 2, 10 * w[2], "rgba(40,20,60,.6)"); } }
       else { cylindre(x, y, r, 34, "#A9B7D8", "#F4F8FF"); cylindre(x, y, r + .6, 4, "#EC7739", null, 22); cylindre(x, y, 5, 5, "#53618E", "#C9D6EE", 34); }
     }
     function tunnel(o, i) {
@@ -793,7 +763,7 @@
       for (const [m, n] of [[a, x0], [x1, b]]) { face(haut(P(180, o.y1, H1)[1], q[1], clair(col, .18), sombre(col, .2)), [m, o.y1, 0], [n, o.y1, 0], [n, o.y1, H1], [m, o.y1, H1]); hachures3(m, n, o.y1 + .3, 0, 8); }
       for (const s of [-1, 1]) { const X = o.x + s * o.l; face(sombre(col, .5), [X, o.y1, h], [X - s * 16, o.y1, h], [X, o.y1, h - 16]); }                        // l'arrondi de l'arche
       filet([x0, o.y1, 0], [x0, o.y1, h], "#F2C21B", 2.4); filet([x1, o.y1, 0], [x1, o.y1, h], "#F2C21B", 2.4); filet([x0, o.y1, h], [x1, o.y1, h], "#F2C21B", 2.4);
-      for (let k = 0; k < 7; k++) { const e = P(x0 + (k + .5) * 2 * o.l / 7, o.y1 + 1, 48), u = calme ? 1 : .55 + .45 * Math.sin(t0 * 2 - k * .8); disque(e[0], e[1], 2.6 * e[2], "rgba(" + (c.k > .05 ? "255,120,80" : "255,226,140") + "," + u + ")"); }
+      for (let k = 0; k < 7; k++) { const e = P(x0 + (k + .5) * 2 * o.l / 7, o.y1 + 1, 48), u = calme ? 1 : .55 + .45 * Math.sin(E.t0 * 2 - k * .8); disque(e[0], e[1], 2.6 * e[2], "rgba(" + (c.k > .05 ? "255,120,80" : "255,226,140") + "," + u + ")"); }
     }
     const hachures3 = (x0, x1, y, h0, h1) => { face("#F2C21B", [x0, y, h0], [x1, y, h0], [x1, y, h1], [x0, y, h1]); for (let x = x0 + 4; x < x1 - 8; x += 16) face("#1B1330", [x, y, h0], [x + 7, y, h0], [x + 11, y, h1], [x + 4, y, h1]); };
     function bobine(o, i, ts) {
@@ -809,6 +779,140 @@
       g.restore(); g.fillStyle = rond(-R * .38, -R * .45, R * 1.6, "rgba(255,255,255,.75)", "rgba(255,255,255,0)", "rgba(38,7,109,.22)", "rgba(24,6,70,.7)"); g.beginPath(); g.arc(0, 0, R, 0, 6.3); g.fill(); g.strokeStyle = "rgba(24,6,70,.75)"; g.lineWidth = 1.3; g.stroke();
       g.strokeStyle = "rgba(" + L.feu + ",.75)"; g.lineWidth = 1.6; g.beginPath(); g.arc(0, 0, R - 1.8, .5, 2.2); g.stroke(); disque(-R * .4, -R * .5, R * .2, "rgba(255,255,255,.9)", R * .13); g.restore();
     }
+    // La ligne de visée.
+    const viser = T => { g.lineCap = "round"; T.forEach((q, i) => { if (i % 2 || !i) return; const v = P(q[0], q[1]), w = P(T[i - 1][0], T[i - 1][1]); g.strokeStyle = "rgba(24,6,70,.45)"; g.lineWidth = 6.4 * v[2]; g.beginPath(); g.moveTo(w[0], w[1]); g.lineTo(v[0], v[1]); g.stroke(); g.strokeStyle = O; g.lineWidth = 4 * v[2]; g.stroke(); }); };
+    return { E, ombre, fosse, unFlacon, heurt, auPlat, DEBOUT, boule, viser };
+  }
+  // Un bouton d'effet, posé en (x, y) : v = -1 à gauche, 1 à droite.
+  function bouton(c, x, y, v, on) {
+    c.fillStyle = on ? Y : N; c.beginPath(); c.roundRect(x, y, 88, 34, 17); c.fill(); c.strokeStyle = Y; c.lineWidth = 1.5; c.stroke(); texte(c, "effet", x + 44 + v * 14, y + 17, 13, on ? N : Y);
+    const cx = x + 44 - v * 31, cy = y + 21, f = v < 0 ? Math.PI * 1.55 : -Math.PI * .55, ex = cx + v * 7 + Math.cos(f) * 9, ey = cy + Math.sin(-Math.PI * .55) * 9;
+    c.strokeStyle = on ? N : Y; c.lineWidth = 2.2; c.lineCap = "round"; c.beginPath(); c.arc(cx + v * 7, cy, 9, v < 0 ? Math.PI : 0, f, v > 0); c.stroke(); c.fillStyle = on ? N : Y; c.beginPath(); c.moveTo(ex + v * 5, ey); c.lineTo(ex - v * 2, ey - 4.5); c.lineTo(ex - v * 2, ey + 4.5); c.fill();
+  }
+  /* ================= Règles illustrées ================= */
+  // Chaque carte rejoue un vrai lancer, avec le cœur et les objets du jeu, sur une piste raccourcie. Le lancer est calculé une fois, puis relu.
+  // lieu ; long : longueur de la piste de la carte ; obs : ses obstacles ; bon : [x, angle, effet, horloge au départ] ; mal : même chose, le lancer à éviter ;
+  // attend : il faut choisir son moment (croix tant que la voie est prise, coche ensuite) ; part : instant du départ de la boule dans la boucle ; pas : ralenti ; geste : "position", "angle", "effet".
+  const TC = 3.4, KC = .52, VERT = "#1F9A5B", ROUGE = "#D8402B", films = {}, fonds = {}, logoR = new Image(); logoR.src = ICI + "../../img/menu-pharmacogames.webp";
+  const vueCarte = long => { cam = 0; dy = 0; DP = long * 1.6; const pres = TETE + long; cam = pres - H; YH = 210; KP = (H - YH) / S0; BOUT = pres + 4; };
+  function filmer(c, cle, tir) {
+    if (films[cle]) return films[cle];
+    const p = { depart: TETE + c.long - 16, allure: 1, pente: c.pente || 0, regl: BASE, manches: [c.obs || []], lieu: c.lieu }, s = creerLancer(p, 0, PLACES.map(() => true), tir[0], tir[1], tir[2] || 0, tir[3] || 0), F = [];
+    const garder = () => F.push({ b: Object.assign({}, s.boule), q: s.quilles.map(q => ({ x: q.x, y: q.y, th: q.th, cap: q.cap, roule: q.roule, vac: q.vac, age: q.age, tombee: q.tombee, fosse: q.fosse })) });
+    garder(); for (let i = 0; i < 150 && !s.fini; i++) { for (let k = 0; k < 4; k++) pasLancer(s, 1 / 240); s.ev.length = 0; garder(); }
+    return films[cle] = { p, F };
+  }
+  // Le sol et le lieu, peints une fois par piste.
+  function fondCarte(c) {
+    const cle = c.lieu + c.long + (c.pente || 0); if (fonds[cle]) return fonds[cle];
+    const t = document.createElement("canvas"), av = g, L = LIEUX[c.lieu]; t.width = 480; t.height = 360; g = t.getContext("2d"); g.setTransform(3 * KC, 0, 0, 3 * KC, 240 - 180 * 3 * KC, 360 - 604 * 3 * KC);
+    COURS.sens = c.pente < 0 ? -1 : 1; dev = c.pente ? Math.sign(c.pente) * .13 : 0; g.fillStyle = L.sol[1]; g.fillRect(-100, 0, 600, 700); L.fond(); piste(L); dev = 0; g = av; return fonds[cle] = t;
+  }
+  const doigt = (x, y, k) => { g.fillStyle = "rgba(38,7,109,.18)"; g.beginPath(); g.arc(x, y + 1.5, 11 - 3 * k, 0, 6.3); g.fill(); if (k > .02) { g.strokeStyle = "rgba(38,7,109," + .55 * k + ")"; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, 9 + 6 * k, 0, 6.3); g.stroke(); } g.fillStyle = "rgba(255,251,242,.96)"; g.strokeStyle = "#6A4FD0"; g.lineWidth = 2.6; g.beginPath(); g.arc(x, y, 10 - 3 * k, 0, 6.3); g.fill(); g.stroke(); };
+  const jeton = (x, y, r, oui) => { disque(x, y, r + 1.6, "#FFFBF2"); disque(x, y, r, oui ? VERT : ROUGE); g.strokeStyle = "#FFFFFF"; g.lineWidth = r * .3; g.lineCap = "round"; g.lineJoin = "round"; g.beginPath(); const e = r * .42; if (oui) { g.moveTo(x - e * 1.1, y); g.lineTo(x - e * .2, y + e * .85); g.lineTo(x + e * 1.15, y - e * .85); } else { g.moveTo(x - e, y - e); g.lineTo(x + e, y + e); g.moveTo(x + e, y - e); g.lineTo(x - e, y + e); } g.stroke(); };
+  const enCarte = (x, y, h) => { const q = P(x, y, h); return [80 + (q[0] - 180) * KC, 120 + (q[1] - 604) * KC, q[2] * KC]; };
+  const route = (F, col, tirets, fin) => { g.strokeStyle = "rgba(255,251,242,.85)"; g.lineCap = "round"; g.lineJoin = "round"; for (const w of [5, 2.6]) { g.lineWidth = w; g.setLineDash(tirets); g.beginPath(); for (let i = 0; i < fin; i += 3) { const b = F[i].b; if (b.y < TETE + 12 || b.retour || b.chute || b.rigole && i > 3 && F[i - 3].b.rigole) break; const q = enCarte(b.x, b.y, b.h); g[i ? "lineTo" : "moveTo"](q[0], q[1]); } g.stroke(); g.strokeStyle = col; } g.setLineDash([]); };
+  function scene(c, cle) {
+    return (ctx, l, h, s) => {
+      const av = [g, dev, cam, DP, YH, KP, BOUT]; g = ctx; vueCarte(c.long);
+      const u = s % TC, bon = c.bon, part = c.part || .5, pas = c.pas || .75, A = filmer(c, cle, bon), M = c.mal && filmer(c, cle + "m", c.mal), p = A.p, i = Math.max(0, Math.min(A.F.length - 1, Math.round((u - part) * 60 * pas))), roule = u >= part, f = A.F[i], ts = (bon[3] || 0) + (u - part) * pas;
+      const E = { p, L: c.L || (c.L = Object.assign({}, LIEUX[c.lieu], { mir: 0 })), calme: false, logo: logoR, choc: {}, t0: s % TC, phase: roule ? "roule" : "position" }, K = c.outils || (c.outils = atelier(E)); K.E.t0 = E.t0; K.E.phase = E.phase;
+      g.fillStyle = E.L.sol[1]; g.fillRect(0, 0, l, h); g.drawImage(fondCarte(c), 0, 0, l, h); g.save(); g.translate(80, 120); g.scale(KC, KC); g.translate(-180, -604); dev = c.pente ? Math.sign(c.pente) * .13 : 0;
+      const O1 = p.manches[0], Z = [], pose = (y, d) => Z.push([y, d]); O1.forEach((o, j) => K.auPlat(o, j, ts));
+      g.restore(); if (M) route(M.F, ROUGE, [2, 6], M.F.length); if (!c.geste || c.geste === "effet") route(A.F, VERT, [7, 5], A.F.length); g.save(); g.translate(80, 120); g.scale(KC, KC); g.translate(-180, -604);
+      let b = f.b; const x0 = bon[0];
+      if (!roule && c.geste === "position") b = Object.assign({}, b, { x: 180 + (x0 - 180) + 78 * Math.sin((u - part) * 3.4) });
+      if (!roule || c.geste) { const a = c.geste === "position" ? 0 : roule ? bon[1] : c.geste === "angle" ? bon[1] + 17 * Math.sin((u - part) * 4) : bon[1]; if (!roule || u < part + .1) K.viser(traceLancer(p, b.x, a, bon[2] || 0, c.geste === "effet" ? .36 : .3)); }
+      if (!f.q.some(q => q.tombee)) {                                          // tant que rien n'est tombé, le lot est une image toute prête
+        if (!c.lot) { const t = c.lot = document.createElement("canvas"), v = g; t.width = 480; t.height = 360; g = t.getContext("2d"); g.setTransform(3 * KC, 0, 0, 3 * KC, 240 - 180 * 3 * KC, 360 - 604 * 3 * KC); f.q.slice().reverse().forEach((q, j) => K.unFlacon(q, 9 - j, 0)); g = v; }
+        pose(TETE, () => g.drawImage(c.lot, 180 - 80 / KC, 604 - 120 / KC, 160 / KC, 120 / KC));
+      } else f.q.forEach((q, j) => pose(q.fosse ? -99 : q.y, () => { if (!q.fosse) K.unFlacon(q, j, 0); }));
+      O1.forEach((o, j) => { const d = K.DEBOUT[o.t]; if (d) pose(o.t === "tunnel" ? o.y1 : o.t === "plot" ? posPlot(o, ts).y : o.y, () => d(o, j, ts)); });
+      if (!b.sortie && b.y > FOND) pose(b.y, () => { const T = O1.find(o => o.t === "tremplin" && !b.saut && b.y < o.y + 40 && b.y > o.y - 4), z = b.h || (T ? 16 * (T.y + 40 - b.y) / 40 : 0); ombreSol(b.x, b.y + 2, 12, 7, .35); K.boule(b, b.x, b.y, z); });
+      Z.sort((a, b) => a[0] - b[0]).forEach(z => z[1]()); g.restore();
+      if (c.geste === "position" && !roule) { const y = enCarte(180, p.depart, 34); g.strokeStyle = "#FFFBF2"; g.lineCap = "round"; g.lineJoin = "round"; for (const [w, col] of [[5, "#FFFBF2"], [2.6, "#6A4FD0"]]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(30, y[1]); g.lineTo(130, y[1]); g.moveTo(37, y[1] - 5); g.lineTo(30, y[1]); g.lineTo(37, y[1] + 5); g.moveTo(123, y[1] - 5); g.lineTo(130, y[1]); g.lineTo(123, y[1] + 5); g.stroke(); } }
+      if (c.geste === "angle" && !roule) { const q = enCarte(bon[0], p.depart, 14); for (const [w, col] of [[5, "#FFFBF2"], [2.6, "#6A4FD0"]]) { g.strokeStyle = col; g.lineWidth = w; g.lineCap = "round"; g.lineJoin = "round"; g.beginPath(); g.arc(q[0], q[1], 52, -2.05, -.95); for (const [a, d] of [[-2.05, 1], [-.95, -1]]) { const x = q[0] + Math.cos(a) * 52, y = q[1] + Math.sin(a) * 52; g.moveTo(x + d * 7, y - 7); g.lineTo(x, y); g.lineTo(x + d * 8, y + 3); } g.stroke(); } }
+      if (M) { const e = M.F.findIndex(z => z.b.retour || z.b.chute || z.b.rigole), z = M.F[e < 0 ? M.F.length - 1 : e].b, q = enCarte(pince(z.x, 60, 300), Math.max(z.y, TETE - 10), 14); jeton(q[0], q[1], 7, false); }
+      if (c.bien) jeton(c.bien[0], c.bien[1], 8, true); else if (!c.geste || roule && u > part + .3) { const q = enCarte(180, TETE - 96, 60); jeton(Math.min(146, q[0] + 58), Math.max(14, q[1] + 8), 9, roule || !c.attend); }
+      const k = Math.max(0, 1 - Math.abs(u - part) / .28); if (c.geste === "effet") { g.save(); g.translate(5, 93); g.scale(.72, .72); bouton(g, 0, 0, -1, true); g.restore(); doigt(70, 108, k); } else if (u < part + .5 || !c.geste && u > TC - .5) doigt(c.mal && c.mal[0] >= bon[0] ? 24 : 136, 102, k);
+      [g, dev, cam, DP, YH, KP, BOUT] = av;
+    };
+  }
+  // Le comptage, sans piste : une case de la feuille de marque, et les lancers suivants qui viennent s'y ajouter.
+  function comptage(ctx, l, h, s) {
+    const av = g; g = ctx; g.fillStyle = N; g.fillRect(0, 0, l, h); const u = s % TC;
+    [["X", 2, 10], ["/", 1, 66]].forEach(([m, nb, y], r) => {
+      g.fillStyle = "rgba(236,213,103,.2)"; g.strokeStyle = Y; g.lineWidth = 2; g.beginPath(); g.roundRect(10, y, 46, 44, 7); g.fill(); g.stroke(); texte(g, m, 33, y + 23, 30, O); texte(g, "10", 76, y + 23, 22, C);
+      for (let k = 0; k < nb; k++) { const v = pasDe((u - .25 - k * .35) / .4), x = 112 + k * 32 + (1 - v) * 50; texte(g, "+", 95 + k * 32, y + 23, 17, "rgba(236,213,103," + (.25 + .75 * v) + ")"); g.globalAlpha = .15 + .85 * v; disque(x, y + 23, 11, "#F6EFE4"); if (logoR.complete && logoR.naturalWidth) g.drawImage(logoR, x - 9.5, y + 13.5, 19, 19); g.strokeStyle = "rgba(24,6,70,.6)"; g.lineWidth = 1; g.beginPath(); g.arc(x, y + 23, 11, 0, 6.3); g.stroke(); g.globalAlpha = 1; }
+    }); g = av;
+  }
+  const C1 = (titre, texte, c) => ({ titre, texte, c });
+  const REGLES = [
+    [C1("Fixez la position", "La boule va et vient : touchez pour l'arrêter.", { lieu: "paillasse", long: 190, geste: "position", bon: [188, 0, 0], part: 1.35 }),
+      C1("Fixez l'angle", "La ligne balance : touchez, la boule part.", { lieu: "paillasse", long: 190, geste: "angle", bon: [137, 9, 0], part: 1.5 }),
+      C1("Courbez le tir", "Bouton effet avant de lancer : la fin du tir tourne.", { lieu: "paillasse", long: 230, geste: "effet", bon: [215, 0, -1], part: .6 }),
+      { titre: "Visez strike et spare", texte: "X : 10 + les 2 lancers suivants. / : 10 + le suivant.", dessin: comptage }],
+    [C1("Passez entre les piles", "Les cartons renvoient la boule : visez le milieu.", { lieu: "reserve", long: 230, obs: plots([92, 330, 16], [268, 330, 16]), bon: [188, 0, 0], mal: [262, 0, 0] }),
+      C1("Laissez passer l'engin", "Dès la manche 5 : lancez quand il s'éloigne.", { lieu: "reserve", long: 230, obs: [{ t: "chariot", y: 325, l: 34, e: 13, amp: 160, v: 1.5 }], bon: [188, 0, 0, .55], attend: 1, part: .8, pas: .6 })],
+    [C1("Évitez la seringue", "Elle court sur son rail : lancez quand c'est libre.", { lieu: "zac", long: 230, obs: [{ t: "seringue", y: 325, l: 30, v: 1.8 }], bon: [188, 0, 0, .55], attend: 1, part: .8, pas: .6 }),
+      C1("Attendez la coche", "Coche verte sur le sas : lancez, la boule passera.", { lieu: "zac", long: 230, obs: [{ t: "porte", y: 320, per: 3.4, part: .7, g: 124 }], bon: [188, 0, 0, .2], attend: 1, part: .9, pas: .6 })],
+    [C1("Compensez la pente", "La boule glisse vers le bas : visez le côté haut.", { lieu: "couloir", long: 260, pente: 330, bon: [170, -10, 0], mal: [205, 0, 0] }),
+      C1("Doublez le brancard", "Il traverse la piste : lancez dans son dos.", { lieu: "couloir", long: 230, pente: 60, obs: [{ t: "chariot", y: 325, l: 42, e: 14, amp: 175, v: 1.5 }], bon: [165, 0, 0, .6], attend: 1, part: .8, pas: .6 })],
+    [C1("Contournez le plomb", "Trop lourds pour tomber : la boule y rebondit.", { lieu: "radio", long: 230, obs: plots([112, 345], [250, 315]), bon: [178, 0, 0], mal: [118, 0, 0] }),
+      C1("Entrez dans l'arche", "Dès la manche 7, un tunnel : évitez ses murs.", { lieu: "radio", long: 240, obs: [{ t: "tunnel", y0: 290, y1: 330, x: 180, l: 74 }], bon: [188, 0, 0], mal: [276, 0, 0] })],
+    [C1("Prenez le pont", "À côté, la boule tombe dans la crevasse.", { lieu: "froid", long: 240, obs: [{ t: "pont", y0: 290, y1: 340, l: 62 }], bon: [188, 0, 0], mal: [262, 0, 0] }),
+      C1("Filez droit sur glace", "Le givre creuse l'angle : lancez bien droit.", { lieu: "froid", long: 290, obs: [{ t: "givre", y0: 290, y1: 440 }], bon: [188, 0, 0], mal: [188, 13, 0] })],
+    [C1("Guettez la grille", "Coche verte : elle sera levée à votre passage.", { lieu: "coffre", long: 230, obs: [{ t: "porte", leve: 1, y: 320, per: 3.4, part: .7 }], bon: [188, 0, 0, .2], attend: 1, part: .9, pas: .6 }),
+      C1("Restez au centre", "La piste se resserre : gare aux rigoles.", { lieu: "coffre", long: 260, obs: [{ t: "etroit", y0: 300, y1: 350, e: 48 }], bon: [188, 0, 0], mal: [270, 0, 0] })],
+    [C1("Passez entre deux", "Les portoirs tournent : lancez dans l'intervalle.", { lieu: "labo", long: 280, obs: ronde(180, 350, 84, 1.3, 2, 12), bon: [188, 0, 0, 2.2], attend: 1, part: .9, pas: .6 }),
+      C1("Écartez-vous", "L'aimant allumé attire la boule : visez plus loin.", { lieu: "labo", long: 270, obs: [{ t: "aimant", x: 330, y: 330, R: 230, f: 1500 }], bon: [140, 0, 0], mal: [225, 0, 0] })],
+    [C1("Laissez filer le robot", "Il livre sous la pluie : lancez derrière lui.", { lieu: "nuit", long: 230, pente: -42, obs: [{ t: "chariot", y: 325, l: 26, e: 15, amp: 170, v: 1.5 }], bon: [185, 0, 0, .55], attend: 1, part: .8, pas: .6 }),
+      C1("Prenez le tremplin", "Dès la manche 4 : sans lui, la boule tombe.", { lieu: "nuit", long: 330, obs: [{ t: "tremplin", x: 180, y: 440, l: 60 }, { t: "pont", y0: 300, y1: 400, l: 0 }], bon: [188, 0, 0], mal: [268, 0, 0] })],
+    [C1("Partez à l'opposé", "Le tapis roulant pousse la boule de côté.", { lieu: "cryo", long: 290, obs: [{ t: "tapis", y0: 310, y1: 420, v: 260 }], bon: [125, 0, 0], mal: [222, 0, 0] }),
+      C1("La porte, puis le pont", "Coche verte d'abord, milieu du pont ensuite.", { lieu: "cryo", long: 330, obs: [{ t: "porte", y: 440, per: 3.4, part: .75, g: 124 }, { t: "pont", y0: 290, y1: 350, l: 62 }], bon: [188, 0, 0, .3], attend: 1, part: .8 })],
+    [C1("Sautez entre les toits", "Tremplin au centre, puis entre les tourelles.", { lieu: "toit", long: 360, obs: [{ t: "tremplin", x: 180, y: 490, l: 60 }, { t: "pont", y0: 360, y1: 450, l: 0 }, ...plots([98, 300], [262, 300])], bon: [188, 0, 0], mal: [272, 0, 0] })],
+    [C1("Le pont, puis le saut", "Deux crevasses : restez au centre de bout en bout.", { lieu: "froid", long: 420, obs: [{ t: "pont", y0: 510, y1: 565, l: 62 }, { t: "tremplin", x: 180, y: 450, l: 58 }, { t: "pont", y0: 320, y1: 410, l: 0 }], bon: [188, 0, 0], mal: [268, 0, 0], pas: 1 })],
+    [C1("Percez deux manèges", "Attendez que les deux passages s'ouvrent.", { lieu: "labo", long: 420, obs: [...ronde(180, 510, 84, 1, 2, 12), ...ronde(180, 330, 84, -1, 2, 12)], bon: [188, 0, 0, 2.9], attend: 1, part: .8, pas: .9 })],
+    [C1("Enfilez deux tunnels", "Les arches sont alignées : tirez droit.", { lieu: "nuit", long: 420, obs: [{ t: "tunnel", y0: 480, y1: 530, x: 180, l: 76 }, { t: "tunnel", y0: 300, y1: 350, x: 180, l: 76 }], bon: [188, 0, 0], mal: [274, 0, 0], pas: 1 })],
+  ];
+  REGLES.forEach((R, n) => R.forEach((c, i) => { if (c.c) { c.dessin = scene(c.c, n + "-" + i); delete c.c; } }));
+  const regles = n => REGLES[n < REGLES.length ? n : DESSINES.length + (n - DESSINES.length) % TOURNEES.length];
+
+  function jouer(el, opt) {
+    const n = opt.niveau || 0, p = plan(n), mem = opt.memoire || {}, { cv, ctx, liberer } = monter(el, H);
+    cv.setAttribute("aria-label", "Bowling des flacons, niveau " + (n + 1) + ", " + p.titre + ", piste de " + p.long + " mètres. " + p.objectif + ". Comptage du bowling : un spare vaut 10 plus le lancer suivant, un strike 10 plus les deux suivants. Touchez la piste ou tapez Espace pour fixer la position, puis l'angle. Flèches gauche et droite ou boutons du bas : effet.");
+    const calme = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const logo = new Image(); logo.src = ICI + "../../img/menu-pharmacogames.webp";
+    const L = LIEUX[p.lieu], fondu = document.createElement("canvas"), pente = p.pente ? Math.sign(p.pente) * .13 : 0, LOIN = p.depart + (p.pente ? 68 : 50) - H, PRES = Math.min(0, LOIN);   // LOIN, PRES : reculs de la caméra pendant la visée, et devant le lot
+    const feuille = Array.from({ length: opt.manche || 0 }, () => [0, 0]), debout = PLACES.map(() => true);
+    let phase = opt.fiche ? "fiche" : "position", manche = opt.manche || 0, t = Math.random() * 6, reste = p.temps, horsTemps = false;
+    let posX = 180, angle = 0, effet = 0, sim = null, horloge = Math.random() * 30, clos = false, ficheT = 0, minuterie = 0, reliquat = 0, garde = 0, geste = false;   // garde : temps mort après un toucher, contre les doubles appuis
+    let fx = null, fxT = 0, fxMot = "", confettis = [], annonce = "", annonceT = 0, secousse = 0, t0 = 0, zoom = 1, arrivee = 9, nTir = 0, recul = LOIN, lent = 0, leger = false;   // t0 : horloge du décor ; leger : appareil lent, caméra par plans fixes
+    const eclats = [], flaques = [], lueurs = [], poussieres = [], sillage = [], choc = {}, menage = { t: 9, debris: [] };
+    const st = { strikes: 0, spares: 0, flacons: 0, partie: 0, serie: 0 };
+    let filee = mem.filee || 0;                                               // strikes d'affilée, gardés d'un niveau à l'autre
+    const obs = () => p.manches[Math.min(manche, MANCHES - 1)], tirDe = () => (feuille[manche] || []).length + 1;
+
+    /* ----- la scène ----- */   // opt.manche : manche de départ, pour les bancs seulement
+    let fondOk = 0, camOk = null, camVu = recul; const pans = { L: [], d: 1, ciel: L.ciel };
+    // Le décor est peint dans un canevas hors page, et repeint quand la caméra bouge, quand il change de taille ou s'il revient vide (mémoire purgée).
+    // Pendant un travelling il passe par une toile plus légère : le mouvement cache la différence, et l'image reste fluide sur un téléphone.
+    const vite = document.createElement("canvas"); let toile = fondu;
+    function peindre(c, k) {
+      camOk = cam; g = c; c.setTransform(k, 0, 0, k, 0, 0); c.fillStyle = L.sol[0]; c.fillRect(0, 0, W, H); COURS.sens = pente < 0 ? -1 : 1; dev = pente; pansMur = pans; iMur = 0; L.fond(); pansMur = null; piste(L); dev = 0;
+      g.fillStyle = haut(HAUT, HAUT + 36, "rgba(12,4,40,.35)", "rgba(12,4,40,0)"); g.fillRect(0, HAUT, W, 60); const v = g.createRadialGradient(180, 360, 190, 180, 360, 400); v.addColorStop(0, "rgba(12,4,40,0)"); v.addColorStop(1, "rgba(12,4,40,.42)"); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    }
+    function decor() {
+      if (fondu.width !== cv.width || fondu.height !== cv.height) { fondu.width = cv.width; fondu.height = cv.height; vite.width = Math.round(cv.width * .5); vite.height = Math.round(cv.height * .5); fondOk = 0; pans.L = []; pans.d = Math.min(1.5, cv.width / W * .62); }
+      const c = fondu.getContext("2d"), roule = !calme && !leger && Math.abs(recul - camVu) > .3; camVu = recul;
+      if (roule) { peindre(vite.getContext("2d"), vite.width / W); toile = vite; fondOk = 0; }
+      else {
+        if (fondOk && fondOk < t0 - 2) { try { fondOk = c.getImageData(2, fondu.height - 2, 1, 1).data[3] ? t0 : 0; } catch (e) { fondOk = t0; } if (!fondOk) pans.L = []; }
+        if (!fondOk || Math.abs(cam - camOk) > .3) { fondOk = t0 || .01; peindre(c, cv.width / W); } toile = fondu;
+      }
+      g = ctx; ctx.fillStyle = L.sol[1]; ctx.fillRect(0, 0, W, H); ctx.drawImage(toile, 0, 0, W, H);
+    }
+    const E = { p, L, calme, logo, choc, t0: 0, phase }, { ombre, fosse, unFlacon, heurt, auPlat, DEBOUT, boule, viser } = atelier(E);
     // Entre deux lancers : une barre pousse les flacons couchés dans la fosse, puis le lot suivant descend. Le joueur vise déjà.
     function balai() { const u = (menage.t - .1) / .6, y = 250 - Math.max(0, Math.min(1, u)) * 200, z = menage.t < .1 ? 60 * (1 - menage.t / .1) : u > 1 ? 60 * (u - 1) * 4 : 0; if (z > 70) return; ombre(GAUCHE + 8, y, 5, .2, [252, 0]); boite(GAUCHE + 3, DROITE - 3, y - 4, y + 4, 3 + z, 24 + z, "#6E5BB5"); boite(GAUCHE + 3, DROITE - 3, y - 4, y + 5, z, 6 + z, "#2A1D5E"); for (let k = 0; k < 9; k++) face(k % 2 ? Y : N, [GAUCHE + 12 + k * 28, y + 4.5, 11 + z], [GAUCHE + 28 + k * 28, y + 4.5, 11 + z], [GAUCHE + 36 + k * 28, y + 4.5, 19 + z], [GAUCHE + 20 + k * 28, y + 4.5, 19 + z]); }
 
@@ -873,7 +977,7 @@
     }
     function dessiner() {
       const tremble = secousse > 0 && !calme, dt0 = calme ? 1.3 : t0, ts = sim ? sim.ts : horloge, O1 = obs();
-      BOUT = p.depart + 44; cadrer(recul); decor(); dev = pente;
+      BOUT = p.depart + 44; E.t0 = t0; E.phase = phase; cadrer(recul); decor(); dev = pente;
       ctx.save(); ctx.translate(180 * (1 - zoom), 285 * (1 - zoom)); ctx.scale(zoom, zoom);
       if (tremble) ctx.translate((Math.random() - 0.5) * 9 * secousse, (Math.random() - 0.5) * 7 * secousse);
       if (zoom > 1.001 || tremble) ctx.drawImage(toile, 0, 0, W, H);
@@ -905,8 +1009,7 @@
       if (!calme) { for (const l of lueurs) { const q = P(l.x, l.y, 18), u = Math.min(1, l.t / .1) * Math.pow(Math.max(0, 1 - l.t / .9), 1.6); halo(q[0], q[1], l.r * (.7 + .5 * l.t), "rgba(" + l.c + "," + (L.jour ? .8 : .85) + ")", u, L.jour); }
         if (fx === "strike") { g.save(); if (!L.jour) g.globalCompositeOperation = "lighter"; const a = (L.jour ? .55 : .3) * Math.min(1, fxT * 6) * Math.max(0, 1 - fxT / 1.5); for (let k = 0; k < 4; k++) { const x = 180 + Math.sin(fxT * 2.6 + k * 1.571) * 120; g.fillStyle = haut(40, 330, "rgba(" + (k % 2 ? L.feu : "255,255,255") + "," + a + ")", "rgba(" + L.feu + ",0)"); g.beginPath(); g.moveTo(60 + k * 80, 34); g.lineTo(x + 38, 330); g.lineTo(x - 38, 330); g.fill(); } g.restore(); } }
       if (phase === "position" || phase === "angle") {
-        const T = traceLancer(p, posX, phase === "angle" ? angle : 0, effet, effet && p.depart < 700 || p.pente ? .6 : .38); g.lineCap = "round";
-        T.forEach((q, i) => { if (i % 2 || !i) return; const v = P(q[0], q[1]), w = P(T[i - 1][0], T[i - 1][1]); g.strokeStyle = "rgba(24,6,70,.45)"; g.lineWidth = 6.4 * v[2]; g.beginPath(); g.moveTo(w[0], w[1]); g.lineTo(v[0], v[1]); g.stroke(); g.strokeStyle = O; g.lineWidth = 4 * v[2]; g.stroke(); });
+        const T = traceLancer(p, posX, phase === "angle" ? angle : 0, effet, effet && p.depart < 700 || p.pente ? .6 : .38); viser(T);
       }
       ctx.restore();
       if (phase === "position" || phase === "angle") {
@@ -914,12 +1017,7 @@
         texte(ctx, (phase === "position" ? "Fixez la position" : "Fixez l'angle") + " · tir " + tirDe(), 180, H - 20, 12, Y);
         for (const v of [-1, 1]) {
           const x = v < 0 ? 6 : W - 94, on = effet === v;
-          ctx.fillStyle = on ? Y : N; ctx.beginPath(); ctx.roundRect(x, H - 38, 88, 34, 17); ctx.fill(); ctx.strokeStyle = Y; ctx.lineWidth = 1.5; ctx.stroke();
-          texte(ctx, "effet", x + 44 + v * 14, H - 21, 13, on ? N : Y);
-          const cx = x + 44 - v * 31, cy = H - 17;
-          ctx.strokeStyle = on ? N : Y; ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(cx + v * 7, cy, 9, v < 0 ? Math.PI : 0, v < 0 ? Math.PI * 1.55 : -Math.PI * 0.55, v > 0); ctx.stroke();
-          const ex = cx + v * 7 + Math.cos(v < 0 ? Math.PI * 1.55 : -Math.PI * 0.55) * 9, ey = cy + Math.sin(-Math.PI * 0.55) * 9;
-          ctx.fillStyle = on ? N : Y; ctx.beginPath(); ctx.moveTo(ex + v * 5, ey); ctx.lineTo(ex - v * 2, ey - 4.5); ctx.lineTo(ex - v * 2, ey + 4.5); ctx.fill();
+          bouton(ctx, x, H - 38, v, on);
         }
       }
       bandeau();
@@ -929,7 +1027,7 @@
 
     /* ----- commandes ----- */
     function agir() {
-      if (clos || garde > 0) return;
+      if (clos || garde > 0) return; if (phase !== "fiche") geste = true;
       if (phase === "fiche") { if (ficheT > 0.8) { phase = "position"; garde = .2; } }
       else if (phase === "position") { phase = "angle"; t = Math.random() * 6; garde = .16; vib("tic"); }       // l'angle part d'un point au hasard : taper en cadence ne vise rien
       else if (phase === "angle") { sim = creerLancer(p, manche, debout, posX, angle, effet, horloge); nTir++; reliquat = 0; phase = "roule"; vib("tic"); }
@@ -994,7 +1092,7 @@
       if (fx) { fxT += dt; if (fxT > 1.5) { fx = null; confettis = []; } for (const c of confettis) { c.vy += 520 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vr * dt; } }
       if (phase === "fiche") ficheT += dt;
       if (phase === "position" || phase === "angle") {
-        horloge += dt; reste -= dt;                                            // le chrono ne court que pendant la visée
+        horloge += dt; if (geste) reste -= dt;                                 // le chrono ne court que pendant la visée, après le premier toucher
         if (reste <= 0) { reste = 0; horsTemps = true; annonce = "Temps de visée épuisé"; annonceT = 1.2; return finir(); }
         if (phase === "position") posX = 180 + Math.sin(t * 2.5 * p.vif) * p.ampX; else angle = Math.sin(t * 3.6 * p.vif) * p.ampA;
       } else if (phase === "fiche") horloge += dt;
@@ -1037,7 +1135,7 @@
   PharmacoArcadeNiveaux.bowling = {
     stats: [{ cle: "strikes", nom: "Strikes" }, { cle: "spares", nom: "Spares" }, { cle: "flacons", nom: "Flacons renversés" }, { cle: "partie", nom: "Meilleure partie sur 300", max: 1 }, { cle: "serie", nom: "Strikes d'affilée", max: 1 }],
     niveau: n => { const p = plan(n), v = { titre: p.titre, objectif: p.objectif }; if (p.nouveau) v.nouveau = p.nouveau; return v; },
-    jouer,
+    regles, jouer,
     _coeur: coeur,
   };
 })();

@@ -452,6 +452,16 @@
     g.restore(); forme(); g.strokeStyle = "rgba(24,6,58,.78)"; g.lineWidth = 1.7; g.stroke(); return { q, x: -ox, y: -oy, w, h };
   }
 
+  // Les côtés visibles d'un solide, qui fuient vers le point (fx, fy).
+  function flancsSur(ctx, L, b, coul, op, K, yE, fx, fy) {
+    ctx.lineWidth = 1.1; ctx.strokeStyle = "rgba(24,6,58,.6)"; const base = hexa(coul), LU = hexa(L.lum), OM = hexa(L.ombre[0]);
+    for (const f of b.F) for (let i = 0; i < f.n; i++) {
+      const j = (i + 1) % f.n, x0 = f.wx[i], y0 = yE(f.wy[i]), x1 = f.wx[j], y1 = yE(f.wy[j]), mx = (x0 + x1) / 2, my = (y0 + y1) / 2, nx = f.nx[i], ny = f.ny[i], v = nx * (fx - mx) - ny * (fy - my); if (v <= 0.5) continue;
+      const e = borne(0.5 * ny + 0.42 * nx * L.cote + 0.08, -0.6, 0.62), q = e > 0 ? base.map((c, z) => Math.round(c + (LU[z] - c) * e)) : base.map((c, z) => Math.round(c + (OM[z] - c) * -e * 1.25));
+      const a = x0 + (fx - x0) * K, c = y0 + (fy - y0) * K, d = x1 + (fx - x1) * K, g = y1 + (fy - y1) * K; ctx.globalAlpha = op; ctx.fillStyle = "rgb(" + q + ")"; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(d, g); ctx.lineTo(a, c); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } ctx.globalAlpha = 1;
+  }
+
   /* ================= La partie à l'écran ================= */
   const ALLEGE = { cran: 0, fige: false }, DEFINITION = [9, 1.5, 1], FETE = [O, Y, "#7BE0B0", ROSE, V, B];
   function jouer(el, opt) {
@@ -478,14 +488,7 @@
     };
 
     /* ----- les solides en volume ----- */
-    function flancs(b, coul, op, k0) {
-      const K = PROF * (k0 || 1); ctx.lineWidth = 1.1; ctx.strokeStyle = "rgba(24,6,58,.6)"; const base = hexa(coul), LU = hexa(L.lum), OM = hexa(L.ombre[0]);
-      for (const f of b.F) for (let i = 0; i < f.n; i++) {
-        const j = (i + 1) % f.n, x0 = f.wx[i], y0 = yE(f.wy[i]), x1 = f.wx[j], y1 = yE(f.wy[j]), mx = (x0 + x1) / 2, my = (y0 + y1) / 2, nx = f.nx[i], ny = f.ny[i], v = nx * (FUITE[0] - mx) - ny * (FUITE[1] - my); if (v <= 0.5) continue;
-        const e = borne(0.5 * ny + 0.42 * nx * L.cote + 0.08, -0.6, 0.62), q = e > 0 ? base.map((c, z) => Math.round(c + (LU[z] - c) * e)) : base.map((c, z) => Math.round(c + (OM[z] - c) * -e * 1.25));
-        const a = x0 + (FUITE[0] - x0) * K, c = y0 + (FUITE[1] - y0) * K, d = x1 + (FUITE[0] - x1) * K, g = y1 + (FUITE[1] - y1) * K; ctx.globalAlpha = op; ctx.fillStyle = "rgb(" + q + ")"; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(d, g); ctx.lineTo(a, c); ctx.closePath(); ctx.fill(); ctx.stroke();
-      } ctx.globalAlpha = 1;
-    }
+    const flancs = (b, coul, op, k0) => flancsSur(ctx, L, b, coul, op, PROF * (k0 || 1), yE, FUITE[0], FUITE[1]);
     const devant = (b, t, i, op) => { const q = face(b, t, i); ctx.save(); ctx.translate(b.x, yE(b.y)); ctx.rotate(-b.a); if (op !== undefined) ctx.globalAlpha = op; ctx.drawImage(q.q, q.x, q.y, q.w, q.h); if (b.fele) { ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-b.demi * 0.5, -6); ctx.lineTo(-6, 3); ctx.lineTo(2, -8); ctx.lineTo(10, 6); ctx.lineTo(b.demi * 0.6, -3); ctx.moveTo(2, -8); ctx.lineTo(7, -18); ctx.stroke(); } if (p.nb && !b.base) { ctx.fillStyle = "rgba(20,6,60,.86)"; ctx.beginPath(); ctx.roundRect(b.l * 0.2 - 16, -8, 33, 16, 8); ctx.fill(); texte(ctx, b.kg + " kg", b.l * 0.2 + 0.5, 0.8, 10.5, Y); } ctx.restore(); };
     const silhouette = (b, dx, dy) => { for (const f of b.F) { ctx.moveTo(f.wx[0] + dx, yE(f.wy[0]) + dy); for (let i = 1; i < f.n; i++) ctx.lineTo(f.wx[i] + dx, yE(f.wy[i]) + dy); ctx.closePath(); } };
 
@@ -641,9 +644,154 @@
     const stop = () => { clos = true; clearTimeout(minuterie); arret(); liberer(); retirerEcoutes(); }; stop.partie = s; stop.allege = ALLEGE; stop.vue = () => ({ cam, ral, geste }); return stop;            // pour le banc d'essai seulement
   }
 
+  /* ================= Les règles illustrées ================= */
+  // Des scènes de 160 x 120 faites avec les vrais lieux, les vrais colis et le vrai moteur : chaque chute est simulée une fois (film), puis rejouée en boucle.
+  // Repère d'une scène : x = 0 au milieu, y vers le haut depuis le sol, en unités du jeu ; E : échelle.
+  const REGLES = (() => {
+    const LR = 160, HR = 120, SOLR = 103, reserve = new Map(), garde = (cle, f) => { if (!reserve.has(cle)) reserve.set(cle, f()); return reserve.get(cle); };
+    const objet = (t, w, h, dens) => garde("o" + t + w + "/" + h + "/" + dens, () => colis({ t, w, h, dens })), socle = (t, w, h) => garde("s" + t + w + "/" + h, () => Object.assign(solide([rect(w, h)], { fixe: 1, mu: 0.8 }), { t, l: w, h }));
+    const visage = (b, i, nl) => garde("v" + b.t + b.l + "/" + b.h + "/" + i + nl + logoOk(), () => faire(b, b.t, i, LIEUX[nl], 2));
+    // Le lieu, vu en entier, peint une fois.
+    const fondDe = (nl, cam) => garde("f" + nl + cam, () => { const L = LIEUX[nl], k = 2.4, e = LR / W, q = toile(LR * k, HR * k), g = q.getContext("2d"); g.lineJoin = g.lineCap = "round"; for (const [nom, par, g0] of [["loin", LOIN, 21], ["pres", PRES, 57]]) { g.setTransform(k * e, 0, 0, k * e, 0, k * (SOLR + cam * par * e)); g.save(); L[nom](g, hasard(g0), -(SOL + CAM_MAX * par)); g.restore(); } g.setTransform(k, 0, 0, k, 0, 0); if (!cam) g.drawImage(peindreSol(L, 1.2), 0, SOLR - 14, LR, 124 * e); pave(g, "rgba(20,8,60,.26)", 0, 0, LR, HR); lueur(g, 80, 66, 90, L.lum, 0.3); return q; });
+    // Un film : corps = [t, w, h, x, y, { a, vx, ax, i, dens }] ; a : instant du lâcher. Rend, pour chaque instant, la pose de chaque colis (rien avant son lâcher).
+    const film = (cle, socles, corps, o) => garde("m" + cle, () => {
+      o = o || {}; const g0 = o.pente || 0, m = { corps: [aller(Object.assign(solide([rect(3000, 200)], { fixe: 1, mu: 0.7 }), { id: 0 }), 0, -100)], table: new Map(), contacts: [], paires: new Map(), n: 0, gx: MOT.g * Math.sin(g0), gy: -MOT.g * Math.cos(g0) }, P = [];
+      socles.forEach(([w, h, x], i) => { const b = aller(solide([rect(w, h)], { fixe: 1, mu: 0.8 }), x, h / 2); b.id = 90 + i; b.vx = o.vx || 0; m.corps.push(b); }); const B = corps.map(([t, w, h, , , q], i) => Object.assign(colis({ t, w, h, dens: q && q.dens }), { id: i + 1 }));
+      for (let k = 0; k <= (o.d || 3) * 120; k++) { corps.forEach(([, , , x, y, q], i) => { const b = B[i]; if (k === Math.round((q && q.a || 0) * 120)) { aller(b, x, y - b.bas + 0.05, 0); b.vx = q && q.vx || 0; b.ax = q && q.ax || 0; m.corps.push(b); } }); physique(m); if (k % 2 === 0) P.push(B.map(b => m.corps.includes(b) ? [b.x, b.y, b.a] : null)); }
+      return { corps, P };
+    });
+    const ici = (F, t) => F.P[Math.max(0, Math.min(F.P.length - 1, Math.round(t * 60)))];
+
+    /* ----- les acteurs ----- */
+    function boite(g, nl, b, x, y, a, i, op) { aller(b, x, y, a); if (op !== undefined) g.globalAlpha = op; flancsSur(g, LIEUX[nl], b, b.fixe || !FLANC[b.t] ? (b.t === "palette" ? "#D0A064" : LIEUX[nl].sol[1]) : FLANC[b.t], (op === undefined ? 1 : op) * (CLAIR[b.t] || 1), PROF, v => -v, 82, -250); const q = visage(b, i || 0, nl); g.save(); g.translate(b.x, -b.y); g.rotate(-b.a); g.globalAlpha = op === undefined ? 1 : op; g.drawImage(q.q, q.x, q.y, q.w, q.h); g.restore(); g.globalAlpha = 1; }
+    const pied = (g, nl, x, w, h) => { const t = nl === "reserve" || nl === "quai" ? "palette" : "base"; rond(g, "rgba(10,2,40,.4)", x, 4, w / 2 + 14, 7); boite(g, nl, socle(t, w, h), x, h / 2, 0); };
+    const jouerFilm = (g, nl, F, t, op, sauf) => { const P = ici(F, t); F.corps.map((c, i) => [P[i], c, i]).filter(q => q[0] && !(sauf && sauf(q[2]))).sort((a, b) => a[0][1] - b[0][1]).forEach(([p, c, i]) => boite(g, nl, objet(c[0], c[1], c[2], c[5] && c[5].dens), p[0], p[1], p[2], i, c[5] && c[5].a ? op : 1)); };
+    // Le palan : chariot sur son rail, câble, pince. o.b : le colis tenu, y : son dessous ; ouvert : pince vide.
+    function palanR(g, nl, haut, x, y, b, i, op, dx) {
+      op = op === undefined ? 1 : op; const X = x + (dx || 0), w = b ? (b.t === "croix" ? b.l * 0.18 : b.t === "glaciere" ? b.l / 2 - 8 : Math.min(b.l / 2, 60)) : 30, h = b ? b.h : 0, yy = y + h + 9; pave(g, "#4A3A8C", -400, -haut - 5, 800, 10); pave(g, "#B4A6F0", -400, -haut - 5, 800, 3); g.globalAlpha = op; ligne(g, "rgba(20,6,50,.9)", 4.6, x, -haut + 6, X, -yy); ligne(g, "#E4DCFA", 2, x, -haut + 6, X, -yy);
+      g.fillStyle = O; g.strokeStyle = N; g.lineWidth = 2; g.beginPath(); g.roundRect(x - 22, -haut - 9, 44, 19, 6); g.fill(); g.stroke(); macaron(g, x, -haut, 7.5); if (b) boite(g, nl, b, X, y - b.bas, 0, i, op); g.globalAlpha = op; g.fillStyle = Y; g.strokeStyle = N; g.lineWidth = 1.8; g.beginPath(); g.roundRect(X - w - 5, -yy, 2 * w + 10, 8, 3); g.fill(); g.stroke(); for (const c of [-1, 1]) { g.beginPath(); g.roundRect(X + c * (w + 2) - 3, -yy + 3, 6, b ? Math.min(24, h * 0.5 + 8) : 18, 2); g.fill(); g.stroke(); } g.globalAlpha = 1;
+    }
+    // Le doigt, en pixels de la carte : clair, cerclé de violet ; plus petit, avec une onde, quand il appuie. T : sa trace.
+    function doigt(g, x, y, appui, T, op) {
+      g.save(); g.globalAlpha = op === undefined ? 1 : op; if (T) { g.setLineDash([1, 6]); g.lineCap = "round"; ligne(g, "rgba(24,6,58,.75)", 6, ...T); ligne(g, C, 3.4, ...T); g.setLineDash([]); } if (appui) { g.strokeStyle = "#7B3FE4"; g.lineWidth = 5; g.beginPath(); g.arc(x, y, 13.5, 0, 6.3); g.stroke(); g.strokeStyle = C; g.lineWidth = 2.4; g.stroke(); } const r = appui ? 8 : 11; rond(g, "rgba(20,6,60,.35)", x + 1, y + (appui ? 1.5 : 4), r + 1.5); rond(g, C, x, y, r); g.strokeStyle = "#7B3FE4"; g.lineWidth = 3.6; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.stroke(); g.restore();
+    }
+    const LENT = 0.62;   // les chutes de la moitié droite passent au ralenti, comme dans le jeu
+    const leve = (t, a, b) => t >= a && t < b;
+    function verdict(g, x, y, bon, t) { if (t < 0) return; const e = 0.6 + 0.4 * doux(t / 0.18); g.save(); g.translate(x, y); g.scale(e, e); rond(g, C, 0, 0, 11.5); rond(g, bon ? "#1B8F58" : "#D2321E", 0, 0, 9.6); g.lineCap = g.lineJoin = "round"; if (bon) ligne(g, C, 3.2, -4.8, 0.4, -1.2, 4.2, 5, -3.8); else { ligne(g, C, 3.2, -3.8, -3.8, 3.8, 3.8); ligne(g, C, 3.2, 3.8, -3.8, -3.8, 3.8); } g.restore(); }
+    const vie = (g, x, y, on, k) => { g.save(); g.translate(x, y); g.scale(k || 1, k || 1); g.fillStyle = on ? "#E0AC68" : "#5A4C84"; g.strokeStyle = C; g.lineWidth = 1.4; g.beginPath(); g.roundRect(-7, -6, 14, 12, 2.4); g.fill(); g.stroke(); if (on) { pave(g, "#FFF4D8", -6, -1.4, 12, 2.8); rond(g, ROUGE, 0, 0, 2.4); } else { ligne(g, "#FF8A6A", 2.6, -6, -6, 6, 6); ligne(g, "#FF8A6A", 2.6, 6, -6, -6, 6); } g.restore(); };
+    const fleche = (g, c, x0, y0, x1, y1, e) => { const a = Math.atan2(y1 - y0, x1 - x0), r = e * 2.4; g.lineCap = "round"; ligne(g, "rgba(24,6,58,.8)", e + 2.6, x0, y0, x1, y1); ligne(g, c, e, x0, y0, x1, y1); poly(g, c, x1 + Math.cos(a) * r, y1 + Math.sin(a) * r, x1 + Math.cos(a + 2.2) * r, y1 + Math.sin(a + 2.2) * r, x1 + Math.cos(a - 2.2) * r, y1 + Math.sin(a - 2.2) * r); };
+    const axe = (g, x, y0, y1, c) => { g.setLineDash([6, 5]); ligne(g, "rgba(24,6,58,.6)", 5, x, -y0, x, -y1); ligne(g, c || "#8CF5C0", 2.6, x, -y0, x, -y1); g.setLineDash([]); };
+
+    /* ----- la mise en scène ----- */
+    const scene = (g, nl, E, f, o) => { o = o || {}; g.drawImage(fondDe(nl, o.cam || 0), 0, 0, LR, HR); g.save(); g.beginPath(); g.rect(0, 0, LR, HR); g.clip(); g.translate(LR / 2 + (o.x || 0), o.y || SOLR); g.scale(E, E); g.lineJoin = "round"; f(g); g.restore(); };
+    // Deux moitiés : à gauche ce qu'il faut faire, à droite ce qu'il ne faut pas faire.
+    const deux = (g, nl, E, bon, non, o) => { g.drawImage(fondDe(nl, o && o.cam || 0), 0, 0, LR, HR); for (const [x, f] of [[0, bon], [80, non]]) { g.save(); g.beginPath(); g.rect(x, 0, 80, HR); g.clip(); if (x) pave(g, "rgba(60,8,30,.3)", 80, 0, 80, HR); g.translate(x + 40, o && o.y || SOLR); g.scale(E, E); g.lineJoin = "round"; f(g); g.restore(); } pave(g, C, 78.8, 0, 2.4, HR); };
+    const fin = (t, T) => borne((T - t) / 0.25, 0, 1);
+    function manche(g, x, y, f, s) { g.save(); g.translate(x, y); pave(g, C, -1.6, -13, 3.2, 40, 1.5); rond(g, Y, 0, -14, 3.4); g.translate(0, -8); g.rotate(mel(1.35, 0.04, f)); for (let i = 0; i < 5; i++) { const o = Math.sin(s * 9 - i * 1.1) * f * i * 0.7; g.fillStyle = i % 2 ? C : O; g.beginPath(); g.moveTo(i * 7.4, -7 + i * 0.7 + o); g.lineTo(i * 7.4 + 7.8, -6.3 + i * 0.7 + o); g.lineTo(i * 7.4 + 7.8, 6.3 - i * 0.7 + o); g.lineTo(i * 7.4, 7 - i * 0.7 + o); g.fill(); } g.restore(); }
+    // La balance : fléau penché de a, colis rangés de chaque côté : [t, w, h, dens, i], du bas vers le haut.
+    function balance(g, nl, a, G, D, kg) {
+      rond(g, "rgba(0,14,20,.45)", 0, 6, 96, 11); pave(g, "#0B2C34", -66, -10, 132, 16, 5); g.fillStyle = deg(g, -30, 0, 30, 0, ["#7C5C24", "#F4DC94", "#C99A3C", "#6C4C18"]); g.beginPath(); g.moveTo(-28, -9); g.quadraticCurveTo(-8, -18, -6, -74); g.lineTo(6, -74); g.quadraticCurveTo(8, -18, 28, -9); g.fill();
+      const dg = Math.abs(a) > 0.05; rond(g, "#F4FBF6", 0, -34, 25); g.strokeStyle = "#0B2C34"; g.lineWidth = 2.4; g.beginPath(); g.arc(0, -34, 25, 0, 6.3); g.stroke(); for (const [u, v, c] of [[-1.3, -0.5, "#F08A6A"], [-0.5, 0.5, "#5CCB92"], [0.5, 1.3, "#F08A6A"]]) { g.strokeStyle = c; g.lineWidth = 6; g.beginPath(); g.arc(0, -34, 19, -1.571 + u, -1.571 + v); g.stroke(); } ligne(g, dg ? ROUGE : N, 3.6, 0, -34, Math.sin(a * 6) * 19, -34 - Math.cos(a * 6) * 19); rond(g, "#C99A3C", 0, -34, 4.5);
+      g.save(); g.translate(0, -74); g.rotate(a); g.fillStyle = deg(g, 0, -5, 0, 6, ["#FFF0B8", "#D9AC4C", "#8C6420"]); g.strokeStyle = N; g.lineWidth = 1.8; g.beginPath(); g.roundRect(-143, -5, 286, 11, 3); g.fill(); g.stroke(); for (const [X, P] of [[-88, G], [88, D]]) { let y = 5; for (const [t, w, h, dens, i, dy] of P) { const b = objet(t, w, h, dens); boite(g, nl, b, X, y - b.bas + (dy || 0), dy ? a : 0, i); if (kg) { g.fillStyle = "rgba(20,6,60,.92)"; g.beginPath(); g.roundRect(X - 17, -y - h / 2 - 12 - (dy || 0), 34, 24, 11); g.fill(); texte(g, b.kg, X, -y - h / 2 + 0.8 - (dy || 0), 20, Y); } y += h; } } g.restore(); rond(g, "#6C4C18", 0, -74, 8); rond(g, "#FFE9A8", -1, -75, 5);
+    }
+
+    /* ----- les cartes ----- */
+    const carte = (titre, texte, T, dessin, o) => { const f = (g, L, H, s) => dessin(g, ((s % T) + T) % T, s); return { titre, texte, dessin: f, o }; };
+    const lignes = (g, y, c, u) => { g.setLineDash(u >= 1 ? [] : [10, 6]); ligne(g, "rgba(24,6,58,.7)", 7, -200, -y, 200, -y); ligne(g, c, 4, -200, -y, 200, -y); g.setLineDash([]); };
+    const eclats = (g, x, y, t, n) => { if (t < 0 || t > 1.6) return; const h = hasard(n); for (let i = 0; i < 16; i++) { const a = h() * 3.14, v = 60 + h() * 170, e = 5 + h() * 8, X = x + Math.cos(a) * v * Math.min(t, 0.9), Y0 = Math.max(0, y + Math.sin(a) * v * t - 330 * t * t), r = h() * 6 + Math.min(t, 0.7) * 6; g.save(); g.translate(X, -Y0 - 3); g.rotate(r); g.globalAlpha = borne((1.6 - t) * 3, 0, 1); poly(g, ["#E8FFFA", "#8CE8DC", VERRES[i % 4]][i % 3], -e, 0, e * 0.4, -e * 0.7, e * 0.8, e * 0.5); g.restore(); } };
+    const K = {
+      lacher: () => carte("Touchez pour lâcher", "Touchez l'écran (ou Espace) : le colis tombe.", 3.2, (g, t) => {
+        const nl = "reserve", F = film("lacher", [[150, 18, 0]], [["carton", 88, 36, 0, 18], ["etui", 80, 34, 0, 118, { a: 1 }]]), x = -78 * Math.cos(Math.min(t, 2) * 1.571), op = fin(t, 3.2);
+        scene(g, nl, 0.56, g => { pied(g, nl, 0, 150, 18); jouerFilm(g, nl, F, t, op); palanR(g, nl, 174, x, t < 1 ? 118 : 152, t < 1 ? objet("etui", 80, 34) : null, 1, Math.min(op, t * 5)); if (t < 0.95) fleche(g, C, x + 52, -100, x + 74, -100, 4); });
+        doigt(g, 132, 82, leve(t, 0.95, 1.4)); verdict(g, 22, 82, true, leve(t, 1.5, 2.95) ? t - 1.5 : -1);
+      }),
+      milieu: () => carte("Visez le milieu", "Au milieu, ça tient. Au bord, ça tombe : une vie perdue.", 3, (g, t) => {
+        const nl = "reserve", A = film("mil", [[130, 18, 0]], [["carton", 88, 36, 0, 18], ["etui", 84, 34, 0, 130, { a: 0.1 }]]), B = film("bord", [[100, 18, -38]], [["carton", 84, 36, -38, 18], ["etui", 80, 34, 8, 124, { a: 0.05 }]]), op = fin(t, 3);
+        deux(g, nl, 0.43, g => { pied(g, nl, 0, 130, 18); jouerFilm(g, nl, A, t, op); axe(g, 0, 0, 190); }, g => { pied(g, nl, -38, 100, 18); jouerFilm(g, nl, B, t * LENT, op); axe(g, -38, 0, 170, "#FFB08A"); });
+        verdict(g, 14, 14, true, t - 0.7); verdict(g, 94, 14, false, t - 0.7); vie(g, 131, 13, true); vie(g, 149, 13, t < 1.1, 1.1);
+      }),
+      ligne: () => carte("Montez à la ligne", "Tenez la pile à la ligne rouge un court instant.", 3.2, (g, t) => {
+        const nl = "reserve", F = film("ligne", [[150, 18, 0]], [["carton", 88, 36, 2, 18], ["etui", 80, 34, -3, 54], ["carton", 84, 36, 1, 158, { a: 0.15 }]]), op = fin(t, 3.2), u = borne((t - 0.7) / 1.1, 0, 1), c = u >= 1 ? "#5CF0A8" : u > 0 ? "#FFE27A" : "#FF6A4A";
+        scene(g, nl, 0.58, g => { pied(g, nl, 0, 150, 18); jouerFilm(g, nl, F, t, op); lignes(g, 118, c, u); fleche(g, C, -92, -34, -92, -94, 5); });
+        g.strokeStyle = "rgba(24,6,58,.85)"; g.lineWidth = 9; g.beginPath(); g.arc(136, 58, 12, 0, 6.3); g.stroke(); g.strokeStyle = "#8CF5C0"; g.lineWidth = 6; g.beginPath(); g.arc(136, 58, 12, -1.571, -1.571 + 6.283 * u); g.stroke(); if (u >= 1) verdict(g, 136, 58, true, t - 1.8);
+      }),
+      lourds: () => carte("Centrez les lourds", "Un colis lourd posé au bord renverse toute la pile.", 3, (g, t) => {
+        const nl = "quai", P = [["glaciere", 84, 38, 0, 18], ["carton", 80, 34, 0, 56]], A = film("lo1", [[130, 18, 0]], [...P, ["caisse", 84, 42, 0, 150, { a: 0.1, i: 1 }]]), B = film("lo2", [[92, 18, -44]], [["glaciere", 80, 38, -44, 18], ["carton", 78, 34, -22, 56], ["caisse", 80, 42, 14, 138, { a: 0.05 }]]), op = fin(t, 3);
+        deux(g, nl, 0.43, g => { pied(g, nl, 0, 130, 18); jouerFilm(g, nl, A, t, op); }, g => { pied(g, nl, -44, 92, 18); jouerFilm(g, nl, B, t * LENT, op); }); verdict(g, 14, 14, true, t - 0.7); verdict(g, 94, 14, false, t - 0.7);
+      }),
+      serie: () => carte("Enchaînez les milieux", "Trois colis bien posés de suite : 3 secondes de plus.", 3.2, (g, t) => {
+        const nl = "quai", F = film("serie", [[146, 18, 0]], [["bac", 86, 30, 0, 90, { a: 0.02 }], ["carton", 82, 30, 0, 125, { a: 0.35 }], ["etui", 80, 30, 0, 160, { a: 0.68 }]]), op = fin(t, 3.2), n = [0.35, 0.68, 1.02].filter(a => t > a).length;
+        scene(g, nl, 0.62, g => { g.translate(-46, 0); pied(g, nl, 0, 146, 18); jouerFilm(g, nl, F, t, op); axe(g, 0, 0, 150); });
+        for (let i = 0; i < 3; i++) { const on = i < n; rond(g, "rgba(24,6,58,.85)", 106 + i * 19, 32, 9); rond(g, on ? "#1B8F58" : "#6A5C94", 106 + i * 19, 32, 7); if (on) ligne(g, C, 2.6, 102.6 + i * 19, 32.4, 105 + i * 19, 35, 109.6 + i * 19, 29); }
+        const v = borne((t - 1.02) / 0.15, 0, 1); g.save(); g.translate(125, 70); g.scale(0.85 + 0.15 * v, 0.85 + 0.15 * v); rond(g, N, 0, 0, 21); rond(g, v ? "#8CF5C0" : C, 0, 0, 18); if (v) texte(g, "+ 3 s", 0, 1, 14, N); else { ligne(g, N, 3, 0, -11, 0, 0, 8, 4); } g.restore();
+      }),
+      glisser: () => carte("Glissez, puis lâchez", "Glissez pour guider et descendre, relâchez pour poser.", 3.4, (g, t) => {
+        const nl = "pesee", h = doux(t / 0.7), v = doux((t - 0.7) / 0.75), pose = t > 1.55, a = pose ? -0.1 * (1 - doux((t - 1.55) / 0.5)) : -0.1, x = mel(4, 86, h), y0 = 74 + 5 + 0.1 * 88, y = mel(134, y0, v), b = objet("carton", 66, 34), op = fin(t, 3.4);
+        scene(g, nl, 0.53, g => { g.translate(-14, 0); balance(g, nl, a, [["etui", 66, 34, undefined, 0]], pose && op > 0.5 ? [["carton", 66, 34, undefined, 1]] : []); if (!pose) palanR(g, nl, 184, x, y, b, 1, Math.min(1, t * 6)); else palanR(g, nl, 184, x, mel(y0 + 40, 134, doux((t - 1.55) / 0.6)), null, 0, op); });
+        const X = mel(104, 144, h), Y1 = mel(66, 100, v); doigt(g, X, Y1, leve(t, 0.05, 1.55), [104, 66, 144, 66, 144, 100], op); verdict(g, 16, 17, true, leve(t, 1.95, 3.2) ? t - 1.95 : -1);
+      }),
+      equilibre: () => carte("Équilibrez le fléau", "Autant de kilos à gauche qu'à droite, et rien ne tombe.", 3.2, (g, t) => {
+        const nl = "pesee", dy = Math.max(0, 70 - 450 * Math.max(0, t - 0.15) ** 2), u = borne((t - 0.54) / 0.45, 0, 1), a = -0.12 * (1 - doux(u)) * (t > 3 ? 1 : 1);
+        scene(g, nl, 0.52, g => { balance(g, nl, a, [["carton", 66, 32, 1.05, 0], ["etui", 66, 32, 1.05, 1]], [["caisse", 70, 38, 1.63, 2, dy]], true); if (u >= 1) { g.setLineDash([8, 6]); ligne(g, "#5CF0A8", 4, -150, -62, 150, -62); g.setLineDash([]); } }); if (u < 0.6) fleche(g, C, 34, 92, 34, 102, 4); verdict(g, 80, 17, true, t - 1);
+      }),
+      verre: () => carte("Descendez au ras", "Lâché de haut, le verre casse. Posé au ras, il tient.", 3, (g, t) => {
+        const nl = "verre", v = doux(t / 0.85), h0 = 66, y = mel(142, h0, v), pose = t > 0.95, B = film("verre", [[130, 30, 0]], [["caisse", 80, 36, 0, 30], ["coffret", 80, 34, 0, 150, { a: 0.4 }]]), choc = 0.4 + Math.sqrt(2 * 84 / MOT.g), op = fin(t, 3);
+        deux(g, nl, 0.46, g => { pied(g, nl, 0, 130, 30); boite(g, nl, objet("caisse", 80, 36), 0, 48, 0, 0); if (pose) { boite(g, nl, objet("coffret", 80, 34), 0, h0 + 17, 0, 1); palanR(g, nl, 208, 0, mel(h0 + 34, 176, doux((t - 0.95) / 0.7)), null, 0, op); } else palanR(g, nl, 208, 0, y, objet("coffret", 80, 34), 1); },
+          g => { pied(g, nl, 0, 130, 30); jouerFilm(g, nl, B, t, 1, i => i === 1 && t > choc); palanR(g, nl, 208, 0, t < 0.4 ? 150 : 178, t < 0.4 ? objet("coffret", 80, 34) : null, 1); eclats(g, 0, 78, t - choc, 11); });
+        doigt(g, 64, mel(58, 92, v), t < 0.95, [64, 58, 64, 92], op); verdict(g, 14, 14, true, t - 1); verdict(g, 94, 14, false, t - 0.9);
+      }),
+      vent: (nl, cam) => carte("Lâchez au calme", "La manche à air se lève : attendez. Elle retombe : posez.", 3, (g, t, s) => {
+        const B = film("vent", [[96, 24, -42]], [["carton", 80, 38, -42, 24], ["glaciere", 78, 40, -34, 126, { a: 0.3, ax: 620 }]]), A = film("calme", [[120, 24, 0]], [["carton", 80, 38, 0, 24], ["glaciere", 78, 40, 0, 104, { a: 0.65 }]]), op = fin(t, 3);
+        deux(g, nl, 0.43, g => { pied(g, nl, 0, 120, 24); jouerFilm(g, nl, A, t, op); if (t < 0.65) palanR(g, nl, 208, 0, 104, objet("glaciere", 78, 40), 1); else palanR(g, nl, 208, 0, 144, null, 0, op); },
+          g => { pied(g, nl, -42, 96, 24); jouerFilm(g, nl, B, t * LENT, op); if (t * LENT < 0.3) palanR(g, nl, 208, -58, 126, objet("glaciere", 78, 40), 1, 1, 24); else palanR(g, nl, 208, -58, 166, null, 0, op, 24); for (let i = 0; i < 5; i++) { const u = (s * 0.9 + i * 0.37) % 1, X = mel(-110, 80, u), Y1 = 40 + i * 33; g.globalAlpha = Math.sin(u * 3.14); g.lineCap = "round"; ligne(g, C, 4.5, X, -Y1, X + 34, -Y1); g.globalAlpha = 1; } });
+        manche(g, 66, 40, 0, s); manche(g, 121, 33, 1, s); doigt(g, 63, 88, t < 0.65, null, op); verdict(g, 14, 14, true, t - 1); verdict(g, 94, 14, false, t - 0.7);
+      }),
+      piles: () => carte("Bâtissez deux piles", "Une boîte à gauche, une à droite, à la même hauteur.", 3.2, (g, t) => {
+        const nl = "labo", F = film("piles", [[88, 30, -74], [88, 30, 74]], [["carton", 66, 42, -74, 30], ["carton", 66, 42, 74, 30], ["etui", 62, 40, -74, 150, { a: 0.1 }], ["etui", 62, 40, 74, 150, { a: 0.55 }]]), op = fin(t, 3.2), ok = t > 1;
+        scene(g, nl, 0.5, g => { pied(g, nl, -74, 88, 30); pied(g, nl, 74, 88, 30); jouerFilm(g, nl, F, t, op); g.setLineDash([8, 7]); if (ok) { ligne(g, "rgba(24,6,58,.7)", 7, -150, -112, 150, -112); ligne(g, "#5CF0A8", 4, -150, -112, 150, -112); } g.setLineDash([]); }); for (const [x, k, a] of [[43, "1", 0.05], [117, "2", 0.5]]) { rond(g, N, x, 107, 11); rond(g, t > a ? Y : "#8C7CC8", x, 107, 9); texte(g, k, x, 107.8, 14, N); } verdict(g, 80, 30, true, t - 1);
+      }),
+      pont: () => carte("Posez le pont", "Le plateau se lâche au milieu, sur les deux piles.", 3.2, (g, t) => {
+        const nl = "labo", F = film("pont", [[88, 30, -72], [88, 30, 72]], [["carton", 66, 42, -72, 30], ["carton", 66, 42, 72, 30], ["plateau", 212, 11, 0, 128, { a: 0.85 }]]), op = fin(t, 3.2), x = -60 * Math.cos(Math.min(t, 1.7) / 0.85 * 1.571);
+        scene(g, nl, 0.5, g => { pied(g, nl, -72, 88, 30); pied(g, nl, 72, 88, 30); jouerFilm(g, nl, F, t, op); axe(g, 0, 0, t < 0.85 ? 122 : 70); palanR(g, nl, 192, x, t < 0.85 ? 128 : 139, t < 0.85 ? objet("plateau", 212, 11) : null, 0, Math.min(op, t * 5)); }); doigt(g, 80, 92, leve(t, 0.8, 1.3)); verdict(g, 80, 32, true, t - 1.02);
+      }),
+      glace: () => carte("Lâchez avant le milieu", "L'élan emporte le colis, et la glace glisse encore.", 3.2, (g, t) => {
+        const nl = "froid", vx = 100, x0 = -49, a = 0.8, F = film("glace", [[146, 26, 0]], [["glaciere", 104, 40, 0, 26], ["glace", 78, 38, x0, 106, { a, vx }]]), op = fin(t, 3.2), x = x0 + vx * (Math.min(t, 1.9) - a);
+        scene(g, nl, 0.52, g => { pied(g, nl, 0, 146, 26); jouerFilm(g, nl, F, t, op); axe(g, 0, 0, 168); palanR(g, nl, 188, x, t < a ? 106 : 144, t < a ? objet("glace", 78, 38) : null, 1, Math.min(op, t * 5)); if (t > a) { g.setLineDash([2, 8]); g.lineCap = "round"; const P = []; for (let u = 0; u <= 0.3; u += 0.05) P.push(x0 + vx * u, -(125 - 450 * u * u)); P.push(0, -84); ligne(g, "rgba(24,6,58,.8)", 7, ...P); ligne(g, Y, 4.4, ...P); g.setLineDash([]); } fleche(g, C, x0 + 6, -8, -14, -8, 4.6); });
+        doigt(g, 138, 80, leve(t, a - 0.05, 1.35)); verdict(g, 20, 84, true, t - 1.7);
+      }),
+      houle: () => carte("Posez quand c'est plat", "Le pont penche avec la houle : attendez qu'il soit droit.", 3, (g, t, s) => {
+        const nl = "navire", A = film("plat", [[128, 24, 0]], [["caisse", 84, 42, 0, 24], ["bac", 80, 36, 0, 104, { a: 0.6 }]]), pente = 0.2, B = film("penche", [[96, 24, -30]], [["caisse", 80, 42, -30, 24], ["bac", 74, 36, -2, 110, { a: 0.1 }]], { pente }), op = fin(t, 3), a = 0.1 * Math.max(0, 1 - t / 0.5);
+        const flots = k => { for (let i = 0; i < 3; i++) { g.fillStyle = ["#3C64A8", "#24427F", "#142756"][i]; g.beginPath(); g.moveTo(-10, 122); for (let x = -10; x <= 170; x += 10) g.lineTo(x, 100 + i * 7 + (2 + i) * Math.sin(x * 0.07 + s * 2.1 + i * 1.8)); g.lineTo(172, 122); g.fill(); } };
+        const ponton = (g, a, f) => { g.save(); g.rotate(a); g.fillStyle = deg(g, 0, 0, 0, 34, ["#C79A6C", "#7A4E3C", "#3A2240"]); g.strokeStyle = N; g.lineWidth = 2; g.beginPath(); g.moveTo(-82, 0); g.lineTo(82, 0); g.lineTo(62, 34); g.lineTo(-62, 34); g.closePath(); g.fill(); g.stroke(); f(g); g.restore(); };
+        deux(g, nl, 0.43, g => { ponton(g, -a, g => { pied(g, nl, 0, 128, 24); jouerFilm(g, nl, A, t, op); }); if (t < 0.6) palanR(g, nl, 200, 0, 104, objet("bac", 80, 36), 1); else palanR(g, nl, 200, 0, 140, null, 0, op); }, g => ponton(g, pente, g => { pied(g, nl, -30, 96, 24); jouerFilm(g, nl, B, t * LENT, op); }), { y: 94 });
+        flots(); pave(g, C, 78.8, 90, 2.4, 30); doigt(g, 64, 82, t < 0.6, null, op); verdict(g, 14, 16, true, t - 0.95); verdict(g, 94, 16, false, t - 0.75);
+      }),
+      chariot: () => carte("Devancez le chariot", "Il roule : lâchez un peu avant qu'il passe dessous.", 3, (g, t) => {
+        const nl = "nuit", vx = 84, X0 = -66, XL = 34, a = 0.78, F = film("chariot", [[140, 34, X0]], [["caisse", 80, 38, X0, 34, { vx }], ["pilulier", 78, 44, XL - 6, 130, { a }]], { vx, d: 2.4 }), op = Math.min(fin(t, 3), t * 5), T = Math.min(t, 1.5), x = X0 + vx * T;
+        scene(g, nl, 0.52, g => { g.save(); g.globalAlpha = 0.9; g.setLineDash([7, 6]); g.strokeStyle = "#8CF5C0"; g.lineWidth = 3; g.strokeRect(XL - 70, -72, 140, 72); g.setLineDash([]); g.restore(); g.globalAlpha = op; for (const c of [-1, 1]) { rond(g, "#0A0A1E", x + c * 50, -2, 12); rond(g, "#AEB6E4", x + c * 50, -2, 5.5); } pied(g, nl, x, 140, 34); jouerFilm(g, nl, F, T, op); palanR(g, nl, 190, XL - 6, t < a ? 130 : 168, t < a ? objet("pilulier", 78, 44) : null, 1, op); if (t < 1.45) fleche(g, Y, x + 84, -20, x + 84 + 26, -20, 5); });
+        doigt(g, 141, 36, leve(t, a - 0.05, 1.3)); verdict(g, 20, 36, true, t - 1.35);
+      }),
+      croix: () => carte("Posez la croix", "Ligne atteinte : posez la croix au sommet, en douceur.", 3.2, (g, t) => {
+        const nl = "tour", v = doux(t / 0.9), pose = t > 0.95, y = mel(124, 88, v), op = fin(t, 3.2), b = objet("croix", 62, 60);
+        scene(g, nl, 0.6, g => { boite(g, nl, objet("carton", 80, 42), 2, -4, 0, 3); boite(g, nl, objet("caisse", 84, 34), -1, 34, 0, 0); boite(g, nl, objet("glaciere", 80, 36), 1, 69 - 0.5, 0, 2); lignes(g, 80, "#5CF0A8", 1); if (pose) { g.save(); g.globalCompositeOperation = "lighter"; lueur(g, 0, -118, 60 + 60 * doux((t - 0.95) / 0.25), "#3CE49C", 0.75 * op); g.restore(); boite(g, nl, b, 0, 87 - b.bas, 0, 0, op); palanR(g, nl, 196, 0, 176, null, 0, op); } else palanR(g, nl, 196, 0, y, b, 0, Math.min(1, t * 6)); }, { cam: 620, y: 122 });
+        doigt(g, 134, mel(50, 86, v), t < 0.95, [134, 50, 134, 86], op); verdict(g, 24, 34, true, t - 1.02);
+      }),
+      serre: nl => carte("Visez plus serré", "Le circuit reprend : colis étroits, plus aucun repère.", 3, (g, t) => {
+        const F = film("serre", [[120, 24, 0]], [["carton", 58, 36, 0, 24], ["etui", 54, 34, 0, 60], ["carton", 52, 36, 0, 118, { a: 0.75 }]]), op = fin(t, 3), k = mel(98, 58, doux(t / 0.6));
+        scene(g, nl, 0.56, g => { pied(g, nl, 0, 120, 24); jouerFilm(g, nl, F, t, op); g.setLineDash([6, 5]); g.strokeStyle = C; g.lineWidth = 2.6; g.strokeRect(-49, -60, 98, 36); g.strokeRect(-47, -94, 94, 34); g.setLineDash([]); for (const c of [-1, 1]) fleche(g, Y, c * (k / 2 + 34), -60, c * (k / 2 + 16), -60, 5); palanR(g, nl, 178, 0, t < 0.75 ? 118 : 154, t < 0.75 ? objet("carton", 52, 36) : null, 2, Math.min(op, t * 5)); }); verdict(g, 134, 30, true, t - 1.02);
+      }),
+      vies: nl => carte("Gardez vos deux vies", "Une chute, une vie en moins : il n'en reste que deux.", 3, (g, t) => {
+        const B = film("vies", [[104, 24, -14]], [["carton", 80, 38, -14, 24], ["caisse", 74, 38, 32, 150, { a: 0.1 }]]), op = fin(t, 3); scene(g, nl, 0.56, g => { g.translate(-20, 0); pied(g, nl, -14, 104, 24); jouerFilm(g, nl, B, t, op); }); pave(g, "rgba(24,6,58,.8)", 88, 8, 66, 34, 10); vie(g, 106, 25, true, 1.7); vie(g, 136, 25, t < 1, 1.7); verdict(g, 24, 26, false, t - 0.8);
+      }),
+    };
+    const PAR = { reserve: ["lacher", "milieu", "ligne"], quai: ["lourds", "serie"], pesee: ["glisser", "equilibre"], verre: ["verre"], toit: ["vent"], labo: ["piles", "pont"], froid: ["glace"], navire: ["houle"], nuit: ["chariot"], tour: ["croix", "vent"] };
+    return n => { const p = plan(n), l = p.lieu; let L = PAR[l]; if (p.sup) { L = l === "pesee" ? ["equilibre"] : l === "quai" ? ["lourds"] : L; if (p.sup === 1) L = [L[0], "serre"]; if (p.sup === 4) L = [L[0], "vies"]; } return L.map(k => { const q = K[k](l); return { titre: q.titre, texte: q.texte, dessin: q.dessin }; }); };
+  })();
+
   PharmacoArcadeNiveaux.tour = {
     stats: [{ cle: "colis", nom: "Colis posés" }, { cle: "axe", nom: "Pile dans l'axe" }, { cle: "sansfaute", nom: "Niveaux sans incident" }, { cle: "serie", nom: "Plus longue série", max: 1 }, { cle: "hauteur", nom: "Plus haute tour (cm)", max: 1 }],
     niveau: n => { const p = plan(n), v = { titre: p.titre, objectif: p.objectif }; if (p.nouveau) v.nouveau = p.nouveau; return v; },
+    regles: n => REGLES(n),
     jouer,
     _coeur: coeur,
   };
