@@ -51,7 +51,7 @@
     { court: "la glace qui fond", titre: "La glace fond au soleil", objectif: "Moins de 51,5 s malgré les flaques", nouveau: "Rupture du froid : des flaques en haut ou en bas des murs", but: { t: 51.5 },
       regle: ["Le soleil tape sur les murs, l'eau s'arrête dans les creux.", "Une flaque freine fort : passez au-dessus ou au-dessous."],
       ms: [{ eng: "bob", lieu: "fonte", a: 1.8, fl: [[0, 0.5, "h"], [1, 0.55, "b"], [3, 0.4, "h"], [4, 0.5, "b"], [5, 0.35, "h"], [6, 0.5, "h"], [7, 0.3, "b"], [7, 0.75, "h"], [8, 0.5, "b"], [9, 0.5, "h"]], tr: [78, [90, 46], 46, [-100, 46], 44, [60, 42], 32, [-110, 44], 44, [95, 44], 40, [-85, 44], 40, [75, 44], 40, [-170, 46], 50, [100, 44], 40, [-80, 46], 82] }] },
-    { court: "les épingles", titre: "Les épingles du givre", objectif: "Dorer 7 épingles sur 9, en moins de 57 s", nouveau: "Des virages en épingle : le mur monte jusqu'en haut", but: { l: 7, t: 57 },
+    { court: "les épingles", titre: "Les épingles du givre", objectif: "Dorer 7 épingles sur 9, en moins de 57,5 s", nouveau: "Des virages en épingle : le mur monte jusqu'en haut", but: { l: 7, t: 57.5 },
       regle: ["Neuf demi-tours serrés, jusqu'à trois fois votre poids.", "Entrez bas, laissez monter, redescendez avant la sortie."],
       ms: [{ eng: "luge", lieu: "givre", a: 1.65, tr: [74, [165, 36], 50, [-170, 35], 46, [175, 35], 44, [-165, 34], 50, [180, 35], 44, [-175, 34], 46, [170, 34], 44, [-180, 35], 46, [165, 34], 78] }] },
     { court: "le labyrinthe", titre: "Le labyrinthe sous la neige", objectif: "Enchaîner 8 virages sans frotter, en moins de 52,5 s", nouveau: "Quinze virages collés l'un à l'autre, sous la neige", but: { c: 8, t: 52.5 },
