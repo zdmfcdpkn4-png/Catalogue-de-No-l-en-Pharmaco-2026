@@ -3,6 +3,7 @@
 // Usage : node outils/arcade/sautski-etalon.js [parties par profil] [adroit|moyen|maladroit]   la partie complète, niveau par niveau
 //         node outils/arcade/sautski-etalon.js totaux [parties] [premier niveau] [dernier]     la répartition des points, pour régler obj et max
 //         node outils/arcade/sautski-etalon.js triche [parties]     le marteleur, à cadence fixe ou au hasard, et le joueur qui ne touche à rien
+//         node outils/arcade/sautski-etalon.js bloque [parties]     des gestes au hasard sur tous les niveaux : toute partie doit finir seule, sans valeur aberrante
 globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
 require(process.env.SAUTSKI || require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'sautski.js'));
 const J = PharmacoArcadeNiveaux.sautski._coeur;
@@ -54,6 +55,13 @@ if (process.argv[2] === 'totaux') {
     R.push([r / K, 'marteleur ' + nom + ', barre ' + (carte + 1) + (gl ? ', doigt agité' : '') + ' : réussite ' + Math.round(100 * r / K) + ' %, score moyen ' + Math.round(pts / K) + ', record ' + mx, mx]);
   }
   R.sort((a, b) => b[0] - a[0] || b[2] - a[2]); console.log(R.slice(0, 8).map(x => x[1]).join('\n')); const rec = Math.max(...R.map(x => x[2])); console.log('sur', R.length, 'façons de marteler, pire réussite :', Math.round(100 * R[0][0]) + ' %', R[0][0] <= 0.2 ? '(conforme)' : '(TROP)', '; plus haut score :', rec, rec <= 1200 ? '(conforme)' : '(TROP)');
+} else if (process.argv[2] === 'bloque') {
+  const K = +(process.argv[3] || 2000); let max = 0, ko = 0, arret = 0;
+  for (let i = 0; i < K; i++) {
+    const n = i % 24, s = J.creer(n, 77 + i * 19), r = alea(); let t = 0, av = '', depuis = 0; while (!s.fini && s.t < 400) { if (s.t >= t) { const u = alea(); if (s.phase === 'choix' && u < 0.5) J.choisir(s, Math.floor(alea() * 3)); else if (u < 0.5) { if (!J.passer(s)) J.appui(s); } else J.relache(s); t = s.t + alea() * (0.1 + 4 * r); } if (s.phase === 'vol') J.glisser(s, Math.sin(s.t * (1 + 9 * r))); J.pas(s, 1 / 60); s.evt.length = 0; const c = s.i + s.phase; if (c !== av) { av = c; depuis = s.t; } arret = Math.max(arret, s.t - depuis); if (s.vol && !(isFinite(s.vol.y) && isFinite(s.vol.z))) { ko++; break; } }
+    max = Math.max(max, s.t); if (!s.fini || !isFinite(s.total) || J.score(s) % 10 || J.score(s) > 3000 * (1 + n / 2)) ko++;
+  }
+  console.log(K + ' parties au hasard sur 24 niveaux :', ko, 'bloquée ou aberrante ; la plus longue dure', Math.round(max), 's ; la plus longue phase', arret.toFixed(1), 's', ko ? '(À CORRIGER)' : '(conforme)'); process.exit(ko ? 1 : 0);
 } else {
   const K = +(process.argv[2] || 200);
   for (const nom in PROFILS) {
