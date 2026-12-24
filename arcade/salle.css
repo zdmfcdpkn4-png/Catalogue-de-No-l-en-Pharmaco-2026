@@ -160,3 +160,23 @@
 #ja-jeu .eg-jbar small:empty{display:none}#ja-jeu .eg-jbar small{display:block;font-size:.82rem;color:#E5B4D9}
 .ja #ja-hs .bvn{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 10px;color:var(--j);font-size:1.35rem}.ja #ja-hs .bvn .md{width:1.8em;height:1.8em}
 .ja #ja-hs>.large{width:min(720px,100%)}.ja #ja-hs .large ol{max-width:430px;margin-inline:auto}
+/* Fin de partie, commune à toutes les bornes : écran qui s'éteint et GAME OVER, relevé de la partie, palmarès qui défile */
+.ja #ja-hs>.jf-go{position:relative;padding:0;background:none;width:100%;min-height:100%;display:grid;place-content:center;justify-items:center;overflow:hidden;cursor:pointer}
+.ja .jf-go .jf-gs{position:absolute;left:50%;top:50%;width:max(130vw,130vh);aspect-ratio:1;margin:calc(max(130vw,130vh)/-2) 0 0 calc(max(130vw,130vh)/-2);opacity:.16;animation:ja-gs 26s linear infinite}.ja .jf-go .jf-gs svg{width:100%;height:100%}
+.ja .jf-go::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(rgba(10,1,34,.34) 0 1px,transparent 1px 4px),radial-gradient(75% 60% at 50% 48%,transparent 55%,rgba(10,1,34,.8))}
+.ja .jf-go .jf-ge{position:absolute;left:50%;top:50%;width:min(70vw,340px);aspect-ratio:300/324;transform:translate(-50%,-50%);animation:ja-ge 1s .15s cubic-bezier(.6,0,.9,.4) both}.ja .jf-go .jf-ge img{display:block;width:100%;height:100%;object-fit:cover;border-radius:18px;box-shadow:0 0 0 5px var(--k),0 0 60px var(--k)}
+.ja #ja-hs .jf-go h2{position:relative;font-size:clamp(5rem,29vw,12.5rem);line-height:.86;letter-spacing:.01em;text-shadow:none}.ja .jf-go h2 span{display:block;white-space:nowrap}
+.ja .jf-go h2 b{display:inline-block;font-weight:400;color:#FFE27A;text-shadow:0 .02em 0 #FFF6CF,0 .05em 0 #EC7739,0 .08em 0 #C9541B,0 .11em 0 #7A2A0B,0 .15em .02em #14033F,0 .1em .5em rgba(236,119,57,.75);animation:ja-gl .62s calc(.85s + var(--q)*.085s) cubic-bezier(.3,1.5,.5,1) both}
+.ja #ja-hs .jf-gt{position:relative;z-index:2;margin:.9em 0 0;font-size:1.45rem;line-height:1.3;color:var(--k);animation:ja-fd .5s 1.75s both}
+@keyframes ja-gs{to{transform:rotate(360deg)}}@keyframes ja-ge{0%{transform:translate(-50%,-50%);filter:none}55%{transform:translate(-50%,-50%) scale(1.04,.012);filter:brightness(3)}100%{transform:translate(-50%,-50%) scale(0,.006);filter:brightness(4);opacity:0}}
+@keyframes ja-gl{0%{transform:translateY(-75vh) rotate(-14deg);opacity:0}60%{opacity:1}100%{transform:none}}@keyframes ja-fd{0%{opacity:0;transform:translateY(12px)}}
+.ja #ja-hs .jf-fs dl{margin:12px 0;display:grid;gap:6px;font:600 1.08rem/1.25 "Bricolage Grotesque",sans-serif;text-align:left}
+.ja .jf-fs dl div{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.09);animation:ja-li .4s calc(.35s + var(--q)*.13s) both}
+.ja #ja-hs .jf-fs dt{margin:0;color:var(--c);font:inherit;letter-spacing:0;text-transform:none;opacity:1}.ja .jf-fs dd{margin:0;display:flex;align-items:center;gap:10px;flex:none;font:400 1.4rem/1 var(--ti);color:var(--j);font-variant-numeric:tabular-nums}
+.ja .jf-fs em{padding:4px 9px 5px;border-radius:99px;background:var(--o);color:var(--n);font:400 .86rem/1 var(--ti)}.ja #ja-hs .jf-fs .jf-rec{margin:0 0 8px;font-size:1.35rem;color:#FFB07F}
+@keyframes ja-li{0%{opacity:0;transform:translateX(-26px)}}
+.ja #ja-hs .jf-pal{position:relative;max-height:min(46vh,372px);margin:14px 0;overflow-y:auto;overscroll-behavior:contain;border:3px solid var(--l);border-radius:16px;background:rgba(14,2,41,.72);scrollbar-width:thin;scrollbar-color:var(--l) transparent}
+.ja #ja-hs .jf-pal ol{margin:0;max-width:none}.ja .jf-pal.long{box-shadow:inset 0 14px 14px -14px #000,inset 0 -14px 14px -14px #000}.ja .jf-pal.monte{overflow:hidden}.ja .jf-pal.monte ol{animation:ja-mo 1s cubic-bezier(.2,.8,.3,1) both}
+@keyframes ja-mo{0%{transform:translateY(100%)}}.ja #ja-hs .jf-pal li{grid-template-columns:2em 1fr auto}.ja .jf-pal .jf-p1{color:#FFE27A}.ja .jf-pal .jf-p2{color:#DCE1F0}.ja .jf-pal .jf-p3{color:#F0B27C}
+@media(max-height:560px){.ja #ja-hs .jf-go h2{font-size:clamp(4rem,34vh,9rem)}.ja .jf-go h2 span{display:inline-block;margin:0 .12em}}
+@media(prefers-reduced-motion:reduce){.ja .jf-go *,.ja .jf-fs *,.ja .jf-pal *{animation:none!important}.ja .jf-go .jf-ge{display:none}}

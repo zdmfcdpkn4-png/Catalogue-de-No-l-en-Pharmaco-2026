@@ -5,7 +5,7 @@
    de la page Pharmacogames ; poser une affiche à l'accueil (annonce sans lien, puis invitation à jouer) ; lire et déposer les scores du tableau commun. ?arcade=non coupe tout.
 
    Contrat du serveur (/api/arcade, à part du concours, tenu par l'orchestration ; tant qu'il manque, les scores restent sur l'appareil) :
-   GET  -> 200 { t: { bowling: [["ABC", 12000, 5], …], … }, g: [["ABC", 87, 14], …] } : cinq lignes par jeu au plus, triées ; initiales, score, niveau ; ni nom ni pseudo.
+   GET  -> 200 { t: { bowling: [["ABC", 12000, 5], …], … }, g: [["ABC", 87, 14], …] } : vingt lignes par jeu au plus, triées ; initiales, score, niveau ; ni nom ni pseudo.
    POST { code, prenom, jeu, score, niveau, initiales } -> 200 { t }, 401 code, 403 avenir (avant le 6 janvier) ou joueur (sans fiche),
    400 jeu, score ou initiales. Score : multiple de 10, 3 000 x (1 + n/2) au plus par niveau joué (n = 0 au premier).
    POST { action: "partie", code, prenom, jeu, score, niveau, duree, stats: { clé: entier }, initiales? } -> 200 { g } : à chaque partie finie ;
@@ -16,7 +16,7 @@
    lecture seule. Toute autre réponse : la page des statistiques garde celles de l'appareil et le dit. */
 (() => {
   if (/[?&]arcade=non\b/.test(location.search)) return;
-  const ANNONCE = Date.UTC(2026, 11, 31, 23), OUVRE = Date.UTC(2027, 0, 5, 23), API = "/api/arcade", CLE = "pm-arcade-scores", NB = 5;
+  const ANNONCE = Date.UTC(2026, 11, 31, 23), OUVRE = Date.UTC(2027, 0, 5, 23), API = "/api/arcade", CLE = "pm-arcade-scores", NB = 20;
   let T = {}, G = [], commun = false, ecart = null, demande = 0, une = null, annonce = false, ouvert = false, pose = false;
   const q = s => document.querySelector(s), acces = () => window.PharmacoAcces, joueur = () => (acces() && acces().identite && acces().identite()) || null;
   const siens = () => { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) { return {}; } };
