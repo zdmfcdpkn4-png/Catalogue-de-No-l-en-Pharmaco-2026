@@ -5,6 +5,9 @@
      bas dans une descente, le skieur se met en boule et récupère ; la trace polie glisse mieux ; on s'abrite derrière un adversaire ;
    - le pas de tir : poser bloque la respiration, glisser guide la mire, relâcher envoie le bouchon. La mire saute à chaque battement du cœur :
      le rythme choisi sur la piste décide de la précision. Une touche trop brève n'envoie rien : marteler ne sert à rien.
+   Chaque pas de tir a son idée (tir) : calme, le flacon se remplit et vaut plus quand le pouls descend ; ordre, cinq flacons numérotés, sans faute, donnent
+   une relance ; or, un flacon doré un court instant efface un raté ; duel, cinq flacons avant le voisin et l'on sort devant lui, relancé.
+   Le multiplicateur (x1 à x4) monte d'un demi-point à chaque beau geste ; un raté ou une chute le ramène à x1. Rien de cela ne change la règle du classement.
    Le cœur (règles, piste, adversaires) est séparé du dessin et exposé sous _coeur pour l'étalon (outils/arcade/biathlon-etalon.js).
    L'image est une vraie perspective : la piste, ses virages et ses bosses, les arbres et les skieurs sont placés en mètres, puis projetés. */
 (() => {
@@ -20,12 +23,16 @@
   //  rouge : au-delà, les jambes finissent par lâcher (coton : durée). Le tir (unités de la plaque, bouchons espacés de 20) : r : rayon ;
   //  souffle : ampleur de la respiration ; tremble : saut de la mire à chaque battement ; roulis : balancement du corps ; tenir : tenue minimale
   //  pour que le bouchon parte ; apneeMax : au-delà la mire se remet à trembler ; rearme, pioche : temps de recharge ; vol : durée de vol du bouchon.
+  //  vert, orangeT : pouls sous lesquels un flacon vaut trois, puis deux ; relance : durée (s) et force de l'élan gagné au stand ; baisseCalme : le cœur descend plus vite
+  //  là où l'attente paie, souffle libre ; or : attente, annonce,
+  //  ouverture, pause, nombre de fenêtres ; duel : temps moyen du voisin pour ses cinq flacons.
   const REG = {
     g: 9.81, mu: 0.036, trace: 0.5, base: 2.2, pui: 6.6, vmin: 2.6, air: 0.0042, airS: 0.0021, demi: 3.2, bord: 4, vlat: 3.1, derive: 0.1, adh: 3.3, desc: 2.4, redresse: 0.014, largeT: 0.68, doigt: 3.1,
     bas: 86, haut: 116, monte: 5.5, baisse: 9, baisseTir: 17, rouge: 178, coton: 3.6, calme: 145, chute: 1.25, vChute: 9.5,
     frein: 5, pose: 0.9, releve: 0.7, anneau: 42, courbeA: 0.06, duree: 30, faute: 5, barriere: 14,
     tir: { c: { nom: "couché", r: 5, souffle: 3.4, tremble: 9.5, roulis: 1, roulisT: 0.7 }, d: { nom: "debout", r: 7, souffle: 5, tremble: 13.5, roulis: 2.7, roulisT: 0.5 } },
     fb: 0.3, apnee: 0.12, apneeT: 0.5, apneeMax: 3.4, tenir: 0.32, rearme: 0.5, pioche: 1.7, vol: 0.28, mouche: 0.36, eclair: 2.3, zoneRelais: 0.95,
+    vert: 132, orangeT: 152, relance: 3, relanceK: 1.24, baisseCalme: 11, or: { avant: 1.6, annonce: 0.9, ouvert: 2.8, entre: 3, nb: 2 }, duel: { c: 12.5, d: 13.5 },
   };
   // Les adversaires : une forme galénique, ses couleurs, sa coiffe, et une façon de courir (ski : vitesse ; tir : temps passé au pas de tir ; faute : part de bouchons manqués).
   const RIVAUX = [
@@ -50,20 +57,20 @@
   };
   // vue : p, la piste vue de profil (la pente et le geste du patineur), sinon vue de dos ; une lettre par boucle quand la caméra change en route.
   // Les courses. suite : [boucle, ce qui l'attend au bout] ; c : tir couché, d : tir debout, r : relais, a : arrivée. tq : temps à battre (s), étalonné par
-  // simulation ; k : place à obtenir ; av : avance exceptionnelle (s), gm : total exceptionnel de beaux gestes, pour le score seulement.
+  // simulation ; tir : l'idée du pas de tir, ou une par tir ; k : place à obtenir ; av : avance exceptionnelle (s), gm : total exceptionnel de beaux gestes, pour le score seulement.
   const COURSES = [
-    { titre: "Sprint d'ouverture, un tir", court: "le sprint", lieu: "matin", genre: "sprint", suite: [["clairiere", "c"], ["lisiere", "a"]], tq: 59.5, av: 24, gm: 370 },
-    { titre: "Sprint sous la neige", court: "le sprint enneigé", lieu: "neige", vue: "p", genre: "sprint", suite: [["lisiere", "c"], ["flacon", "d"], ["clairiere", "a"]], tq: 88, av: 26, gm: 650, nouveau: "Course vue de profil, et un premier tir debout" },
-    { titre: "Poursuite au soleil rasant", court: "la poursuite", lieu: "soir", genre: "poursuite", suite: [["crete", "c"], ["combe", "d"], ["stade", "a"]], tq: 84, k: 3, av: 21, gm: 620, nouveau: "Ils partent devant : rattrapez-les, abritez-vous" },
-    { titre: "Individuel des crêtes", court: "l'individuel", lieu: "crete", vue: "p", genre: "individuel", vent: { f: 4 }, suite: [["bosses", "c"], ["mur", "d"], ["lisiere", "a"]], tq: 87, k: 3, av: 20, gm: 620, nouveau: "Pas d'anneau, 5 s par faute ; et du vent au tir" },
-    { titre: "Départ groupé au stade", court: "le départ groupé", lieu: "stade", vue: "p", genre: "groupe", suite: [["stade", "c"], ["flacon", "d"], ["bosses", "a"]], tq: 81, k: 3, av: 17, gm: 620, nouveau: "Huit skieurs de front, une seule ligne d'arrivée" },
-    { titre: "Relais de brigade en forêt", court: "le relais", lieu: "neige", genre: "relais", vent: { f: 5 }, suite: [["lisiere", "c"], ["combe", "r"], ["crete", "d"], ["clairiere", "a"]], tq: 93, k: 2, av: 18, gm: 690, nouveau: "Trois bouchons de pioche, puis un relais à passer" },
-    { titre: "Éliminatoire aux projecteurs", court: "l'éliminatoire", lieu: "nuit", vue: "p", genre: "elimine", suite: [["stade", "c"], ["lacets", "d"], ["bosses", "d"], ["clairiere", "a"]], tq: 113.5, k: 2, av: 20, gm: 930, nouveau: "Le dernier à quitter chaque tir est éliminé" },
-    { titre: "Individuel dans le brouillard", court: "le brouillard", lieu: "brume", genre: "individuel", brume: 1, vent: { f: 6 }, suite: [["combe", "c"], ["crete", "d"], ["lacets", "c"], ["stade", "a"]], tq: 113.5, k: 2, av: 22, gm: 840, nouveau: "Les cibles se voilent : attendez l'éclaircie" },
-    { titre: "Poursuite de la combe glacée", court: "la combe glacée", lieu: "glace", genre: "poursuite", glace: 1, vent: { f: 6 }, suite: [["toboggan", "c"], ["mur", "d"], ["toboggan", "a"]], tq: 75, k: 2, av: 10, gm: 590, nouveau: "Neige dure : ça file, et ça chasse dans les virages" },
-    { titre: "Individuel du vent qui tourne", court: "le vent qui tourne", lieu: "soir", vue: "p", genre: "individuel", vent: { f: 9, T: 8 }, suite: [["mur", "c"], ["crete", "d"], ["toboggan", "d"], ["lisiere", "a"]], tq: 102, k: 2, av: 14, gm: 870, nouveau: "Le fanion change d'avis entre deux bouchons" },
-    { titre: "Relais de nuit sous la neige", court: "le relais de nuit", lieu: "nuit", genre: "relais", neige: 1, vent: { f: 7 }, suite: [["lacets", "c"], ["flacon", "r"], ["bosses", "d"], ["stade", "a"]], tq: 87, k: 1, av: 12, gm: 690, nouveau: "Une seule brigade sur la première marche" },
-    { titre: "Grande finale, quatre tirs", court: "la grande finale", lieu: "stade", vue: "pdpdp", genre: "groupe", vent: { f: 7, T: 10 }, suite: [["stade", "c"], ["lacets", "c"], ["mur", "d"], ["toboggan", "d"], ["clairiere", "a"]], tq: 131, k: 1, av: 14, gm: 1150, nouveau: "Couché, couché, debout, debout : il faut gagner" },
+    { titre: "Sprint d'ouverture, un tir", tir: "calme", court: "le sprint", lieu: "matin", genre: "sprint", suite: [["clairiere", "c"], ["lisiere", "a"]], tq: 59.5, av: 19, gm: 1290 },
+    { titre: "Sprint sous la neige", tir: "ordre", court: "le sprint enneigé", lieu: "neige", vue: "p", genre: "sprint", suite: [["lisiere", "c"], ["flacon", "d"], ["clairiere", "a"]], tq: 88, av: 28, gm: 1950, nouveau: "Course vue de profil, et un premier tir debout" },
+    { titre: "Poursuite au soleil rasant", tir: "or", court: "la poursuite", lieu: "soir", genre: "poursuite", suite: [["crete", "c"], ["combe", "d"], ["stade", "a"]], tq: 84, k: 3, av: 21, gm: 1800, nouveau: "Ils partent devant : rattrapez-les, abritez-vous" },
+    { titre: "Individuel des crêtes", tir: "calme", court: "l'individuel", lieu: "crete", vue: "p", genre: "individuel", vent: { f: 4 }, suite: [["bosses", "c"], ["mur", "d"], ["lisiere", "a"]], tq: 87, k: 3, av: 20, gm: 2510, nouveau: "Pas d'anneau, 5 s par faute ; et du vent au tir" },
+    { titre: "Départ groupé au stade", tir: "duel", court: "le départ groupé", lieu: "stade", vue: "p", genre: "groupe", suite: [["stade", "c"], ["flacon", "d"], ["bosses", "a"]], tq: 80, k: 3, av: 20, gm: 1960, nouveau: "Huit skieurs de front, une seule ligne d'arrivée" },
+    { titre: "Relais de brigade en forêt", tir: "ordre", court: "le relais", lieu: "neige", genre: "relais", vent: { f: 5 }, suite: [["lisiere", "c"], ["combe", "r"], ["crete", "d"], ["clairiere", "a"]], tq: 92, k: 2, av: 21, gm: 2300, nouveau: "Trois bouchons de pioche, puis un relais à passer" },
+    { titre: "Éliminatoire aux projecteurs", tir: "duel", court: "l'éliminatoire", lieu: "nuit", vue: "p", genre: "elimine", suite: [["stade", "c"], ["lacets", "d"], ["bosses", "d"], ["clairiere", "a"]], tq: 112, k: 2, av: 30, gm: 3040, nouveau: "Le dernier à quitter chaque tir est éliminé" },
+    { titre: "Individuel dans le brouillard", tir: "calme", court: "le brouillard", lieu: "brume", genre: "individuel", brume: 1, vent: { f: 6 }, suite: [["combe", "c"], ["crete", "d"], ["lacets", "c"], ["stade", "a"]], tq: 113.5, k: 2, av: 18, gm: 3120, nouveau: "Les cibles se voilent : attendez l'éclaircie" },
+    { titre: "Poursuite de la combe glacée", tir: "or", court: "la combe glacée", lieu: "glace", genre: "poursuite", glace: 1, vent: { f: 6 }, suite: [["toboggan", "c"], ["mur", "d"], ["toboggan", "a"]], tq: 75, k: 2, av: 8, gm: 1630, nouveau: "Neige dure : ça file, et ça chasse dans les virages" },
+    { titre: "Individuel du vent qui tourne", tir: "ordre", court: "le vent qui tourne", lieu: "soir", vue: "p", genre: "individuel", vent: { f: 9, T: 8 }, suite: [["mur", "c"], ["crete", "d"], ["toboggan", "d"], ["lisiere", "a"]], tq: 102, k: 2, av: 18, gm: 2800, nouveau: "Le fanion change d'avis entre deux bouchons" },
+    { titre: "Relais de nuit sous la neige", tir: "duel", court: "le relais de nuit", lieu: "nuit", genre: "relais", neige: 1, vent: { f: 7 }, suite: [["lacets", "c"], ["flacon", "r"], ["bosses", "d"], ["stade", "a"]], tq: 87, k: 1, av: 12, gm: 2270, nouveau: "Une seule brigade sur la première marche" },
+    { titre: "Grande finale, quatre tirs", tir: ["calme", "ordre", "or", "duel"], court: "la grande finale", lieu: "stade", vue: "pdpdp", genre: "groupe", vent: { f: 7, T: 10 }, suite: [["stade", "c"], ["lacets", "c"], ["mur", "d"], ["toboggan", "d"], ["clairiere", "a"]], tq: 131, k: 1, av: 17, gm: 3890, nouveau: "Couché, couché, debout, debout : il faut gagner" },
   ];
   const SUITE = [4, 3, 8, 5, 7, 6, 9, 10, 11];   // au-delà des courses dessinées, le circuit reprend, plus relevé à chaque fois
   // Leurs temps à battre, étalonnés un par un ; chaque course de plus les resserre un peu.
@@ -104,10 +111,10 @@
   const lire = (T, t, d) => { const u = borne(d + AVANT, 0, T.n - 1.001), i = Math.floor(u); return t[i] + (t[i + 1] - t[i]) * (u - i); };
   const pisteDe = (s, i) => piste(s.T.suite[Math.min(i, s.T.suite.length - 1)][0]), ici = s => s.pen > 0 ? ANNEAU : pisteDe(s, s.L), dIci = s => s.pen > 0 ? s.dA % 200 : s.d;
 
-  function creer(n, graine) {
+  function creer(n, graine, elan) {
     const T = tour(n), s = {
       n, T, graine: Math.floor(graine || 1) | 0, t: 0, acc: 0, tp: 0, phase: "fiche", minuteur: 0, penal: 0, L: 0, d: 0, x: 0, v: 0, doigt: 0, allure: 0, tenu: false, pouls: 96, lact: 0, coton: 0, schuss: false, abri: null, dansTrace: false, traceM: 0,
-      pen: 0, dA: 0, anneaux: 0, choc: 0, phi: 0, st: null, equipier: 0, gestes: 0, serie: 0, desc: null, pris: {}, msg: "", msgT: -9, msgC: 0, evt: [], fini: false, reussi: false, arrivee: false, tA: 0, place: 0, elimine: false,
+      pen: 0, dA: 0, anneaux: 0, choc: 0, phi: 0, st: null, equipier: 0, gestes: 0, serie: 0, mult: elan ? 1.5 : 1, multMax: 1, relance: 0, duels: 0, desc: null, pris: {}, msg: "", msgT: -9, msgC: 0, evt: [], fini: false, reussi: false, arrivee: false, tA: 0, place: 0, elimine: false,
       stats: { bouchons: 0, sansfaute: 0, serie: 0, metres: 0, victoires: 0, pointe: 0 }, tirs: [], mouches: 0,
     };
     const F = T.suite, nT = F.filter(f => "cd".includes(f[1])).length, K = T.k || 0; s.riv = [];
@@ -163,7 +170,8 @@
   const vuRival = (s, r) => rival(s, r, s.t - r.decal);
 
   const dire = (s, m, c) => { s.msg = m; s.msgT = s.t; s.msgC = c; };   // c : 1 bien, 0 neutre, -1 faute
-  const beau = (s, pts, mot) => { s.gestes += pts; if (mot) dire(s, mot, 1); };
+  // Un beau geste : ses points passent par le multiplicateur, qui monte ensuite d'un demi-point (k = 0 : il ne monte pas) ; une faute franche le ramène à x1.
+  const beau = (s, pts, mot, k) => { s.gestes += pts * s.mult; if (k !== 0) { s.mult = Math.min(4, s.mult + 0.5); s.multMax = Math.max(s.multMax, s.mult); } if (mot) dire(s, mot, 1); }, casse = s => { if (s.mult > 1) s.evt.push("casse"); s.mult = 1; };
   const partir = s => { if (s.phase === "fiche") { s.phase = "feux"; s.minuteur = 2.1; } };
 
   /* --- Le pas de tir --- */
@@ -171,12 +179,24 @@
   function ouvrirTir(s) {
     const k = s.T.suite[s.L][1], ve = s.T.vent, q = { k, cfg: REG.tir[k], r: REG.tir[k].r * Math.max(0.8, 1.04 - 0.02 * s.n), res: [null, null, null, null, null], tirs: 0, max: 5, pioche: s.T.genre === "relais" ? 3 : 0, tt: 0, A: { x: -40 + 9 + 3 * alea(s), y: 13 + 4 * alea(s) }, R: { x: 0, y: 0 }, apnee: false, ta: 0, damp: 0, arme: 0.2, phb: alea(s) * 6.28, phh: 0, ox: 0, oy: 0, vol: null, traces: [], der: 0, poulsIn: s.pouls, serie0: 0,
       vs: alea(s) < 0.5 ? -1 : 1, vf: ve ? ve.f * (0.6 + 0.4 * alea(s)) : 0, vT: ve && ve.T || 0, vp: alea(s) * 6.28, vent: 0, brp: alea(s) * 6.28, voile: 0 };
-    s.st = q; majVent(s, q); q.R.x = q.A.x; q.R.y = q.A.y; s.phase = "tir";
+    s.st = q; majVent(s, q); q.R.x = q.A.x; q.R.y = q.A.y; s.phase = "tir"; q.rates = 0; q.avantRate = 1;
+    q.idee = Array.isArray(s.T.tir) ? s.T.tir[s.tirs.length % s.T.tir.length] : s.T.tir; dire(s, IDEES[q.idee], 0);
+    if (q.idee === "ordre") { q.ordre = [0, 1, 2, 3, 4]; for (let i = 4; i > 0; i--) { const j = Math.floor(alea(s) * (i + 1)), a = q.ordre[i]; q.ordre[i] = q.ordre[j]; q.ordre[j] = a; } q.suivi = true; }
+    if (q.idee === "or") q.or = { e: 0, t: REG.or.avant, i: -1, nb: 0 };   // e : 0 attend, 1 annoncé, 2 ouvert, 3 gagné
+    if (q.idee === "duel") { const A = avance(s), r = enCourse(s).filter(r => r.outT === undefined || r.outT > s.t).sort((a, b) => Math.abs(rival(s, a, s.t).A - A) - Math.abs(rival(s, b, s.t).A - A))[0], D = REG.duel[k] * (0.88 + 0.24 * alea(s)) * (1 - 0.006 * Math.min(12, s.n)), t = []; for (let i = 0; i < 5; i++) t.push(D * (0.24 + 0.19 * (i + (i < 4 ? (alea(s) - 0.5) * 0.5 : 0)))); q.duel = { r, t, n: 0, etat: 0 }; }
+  }
+  const IDEES = { calme: "Cœur calme !", ordre: "Dans l'ordre !", or: "Guettez l'or !", duel: "Duel !" };
+  // Ce que vaut un flacon : de 1 à 3 selon le pouls. Le prochain de la liste numérotée. La fenêtre du flacon d'or. Le voisin du duel.
+  const prix = s => s.pouls <= REG.vert ? 3 : s.pouls <= REG.orangeT ? 2 : 1, suivant = q => q.ordre ? q.ordre.find(i => !q.res[i]) : undefined;
+  function majIdee(s, q, dt) {
+    const o = q.or, D = q.duel; if (q.clos) return;
+    if (o && o.e < 3) { o.t -= dt; if (o.e && q.res[o.i]) { o.e = 0; o.t = REG.or.entre; } else if (o.t <= 0) { if (o.e === 0) { const L = [0, 1, 2, 3, 4].filter(i => !q.res[i]); if (o.nb >= REG.or.nb || !L.length) o.e = 3; else { o.nb++; o.i = L[Math.floor(alea(s) * L.length)]; o.e = 1; o.t = REG.or.annonce; } } else if (o.e === 1) { o.e = 2; o.t = REG.or.ouvert; s.evt.push("dore"); } else { o.e = 0; o.i = -1; o.t = REG.or.entre; } } }
+    if (D && !D.etat) { const n = D.t.filter(t => t <= q.tt).length; if (n > D.n) { D.n = n; s.evt.push("voisin"); if (n === 5) { D.etat = -1; dire(s, D.r.nom + " sort devant", -1); } } }
   }
   const majVent = (s, q) => { q.vent = q.vf * (q.vT ? Math.sin(q.vp + q.tt * 6.2832 / q.vT) : q.vs * (1 + 0.12 * Math.sin(q.tt * 1.3 + q.vp))); q.voile = s.T.brume ? borne(0.52 + 0.62 * Math.sin(q.brp + q.tt * 1.5), 0, 0.95) : 0; };
   // La mire : la respiration, le cœur, le balancement du corps. La poussée du vent, elle, ne se voit qu'au fanion : elle dévie le bouchon.
   function majTir(s, dt) {
-    const q = s.st, c = q.cfg; q.tt += dt; if (q.arme > 0) q.arme -= dt; majVent(s, q);
+    const q = s.st, c = q.cfg; q.tt += dt; if (q.arme > 0) q.arme -= dt; majVent(s, q); majIdee(s, q, dt);
     q.damp += ((q.apnee ? 1 : 0) - q.damp) * Math.min(1, dt * 3 / REG.apneeT); if (q.apnee) q.ta += dt;
     // Le souffle court fait trembler davantage, et l'apnée tient moins longtemps.
     const fa = Math.max(0, s.pouls - 125) / 45; q.tient = REG.apneeMax * (1 - 0.32 * Math.min(1.4, fa)); const am = (1 + 0.85 * fa) * (1 + (q.apnee ? Math.max(0, q.ta - q.tient) * 1.1 : 0)), ab = c.souffle * (1 - (1 - REG.apnee) * q.damp);
@@ -193,24 +213,27 @@
     if (s.fini || s.phase !== "tir" || !s.st.apnee) return; const q = s.st, tenu = q.ta; q.apnee = false; q.ta = 0;
     if (tenu < REG.tenir) { if (tenu > 0.05) dire(s, "Tenez un instant avant de lâcher", 0); return; }
     if (q.arme > 0 || q.vol || q.clos) return;
-    q.vol = { t: 0, x: q.R.x + q.vent, y: q.R.y, x0: q.R.x, y0: q.R.y, dans: q.phh % 1 }; q.tirs++; s.evt.push("coup");
+    q.vol = { t: 0, x: q.R.x + q.vent, y: q.R.y, x0: q.R.x, y0: q.R.y, dans: q.phh % 1, prix: prix(s), or: q.or && q.or.e === 2 ? q.or.i : -1 }; q.tirs++; s.evt.push("coup");
   }
   function impact(s, q) {
     const v = q.vol; q.vol = null; let i = -1, m = 1e9; for (let j = 0; j < 5; j++) if (!q.res[j]) { const d = Math.hypot(v.x - BX[j], v.y); if (d < m) { m = d; i = j; } }
     const r = q.r, ok = m < r;
     if (ok) {
       const e = m / r, mo = e < REG.mouche, vite = q.tt - q.der < REG.eclair; q.res[i] = { e, mouche: mo, t: s.t }; s.serie++; s.stats.serie = Math.max(s.stats.serie, s.serie); s.stats.bouchons++; if (mo) s.mouches++;
-      s.gestes += 12 + (mo ? 10 : 0) + (vite ? 7 : 0) + 2 * Math.min(8, s.serie - 1); dire(s, mo ? (vite ? "Plein centre, et vite !" : "Plein centre") : vite ? "Bouchon éclair" : "Scellé", 1); s.evt.push(mo ? "mouche" : "ok");
-    } else { s.serie = 0; q.traces.push({ x: borne(v.x, -58, 58), y: borne(v.y, -22, 22), t: s.t }); const dx = v.x - BX[i]; dire(s, i < 0 || m > 13 ? "Dans la neige" : Math.abs(dx) > Math.abs(v.y) ? (dx > 0 ? "Trop à droite" : "Trop à gauche") : v.y < 0 ? "Trop haut" : "Trop bas", -1); s.evt.push("rate"); }
+      const hors = q.ordre && q.suivi && i !== q.ordre[q.res.filter(x => x).length - 1]; if (hors) q.suivi = false;
+      beau(s, 12 + (mo ? 10 : 0) + (vite ? 7 : 0) + (q.idee === "calme" ? 9 * (v.prix - 1) : 0), hors ? "Pas dans l'ordre" : mo ? "Plein centre" : vite ? "Bouchon éclair" : "Scellé"); if (hors) s.msgC = 0; s.evt.push(mo ? "mouche" : "ok");
+      if (v.or === i) { q.or.e = 3; s.evt.push("carton"); if (q.rates) { q.max++; q.rates--; s.mult = Math.max(s.mult, q.avantRate); dire(s, "Raté effacé !", 1); } else { q.joker = 1; dire(s, "Prochain raté effacé", 1); } }
+    } else if (q.joker) { q.joker = 0; q.max++; q.traces.push({ x: borne(v.x, -58, 58), y: borne(v.y, -22, 22), t: s.t }); dire(s, "Raté effacé !", 1); s.evt.push("rate"); }
+    else { s.serie = 0; q.rates++; q.avantRate = s.mult; q.suivi = false; casse(s); q.traces.push({ x: borne(v.x, -58, 58), y: borne(v.y, -22, 22), t: s.t }); const dx = v.x - BX[i]; dire(s, i < 0 || m > 13 ? "Dans la neige" : Math.abs(dx) > Math.abs(v.y) ? (dx > 0 ? "Trop à droite" : "Trop à gauche") : v.y < 0 ? "Trop haut" : "Trop bas", -1); s.evt.push("rate"); }
     q.der = q.tt; const reste = q.res.filter(x => !x).length;
     if (!reste || q.tirs >= q.max + q.pioche) return finirTir(s);
     q.arme = q.tirs >= q.max ? REG.pioche : REG.rearme; if (q.tirs === q.max && q.pioche) dire(s, "Pioche : " + pl(q.pioche, "bouchon", "bouchons") + " en main", 0);
   }
   function finirTir(s) {
     const q = s.st, m = q.res.filter(x => !x).length; q.clos = true; q.apnee = false; s.tirs.push({ k: q.k, faits: 5 - m, temps: q.tt, pouls: q.poulsIn }); s.phase = "releve"; s.minuteur = REG.releve + 0.35; s.m = m;
-    if (!m) { s.stats.sansfaute++; beau(s, 40, "Cinq sur cinq !"); s.evt.push("carton"); }
+    if (!m) { s.stats.sansfaute++; const net = q.ordre && q.suivi, D = q.duel, gagne = D && !D.etat; if (gagne) { D.etat = 1; s.duels++; } if (net || gagne) s.relance = REG.relance; beau(s, 40 + (net || gagne ? 25 : 0), net ? "Dans l'ordre : relance !" : gagne ? "Duel gagné : devant !" : "Cinq sur cinq !", 0); s.evt.push("carton"); }
     else if (s.T.genre === "individuel") { s.penal += m * REG.faute; dire(s, pl(m, "faute", "fautes") + " : " + m * REG.faute + " s de plus", -1); }
-    else dire(s, pl(m, "anneau", "anneaux") + " de pénalité", -1);
+    else dire(s, m > 1 ? m + " ratés : " + m + " tours d'anneau" : "1 raté : un tour d'anneau", -1);
   }
   function quitterTir(s) {
     const m = s.m; if (m && s.T.genre !== "individuel") { s.pen = s.pen0 = m * REG.anneau; s.dA = 0; s.anneaux += m; s.phase = "ski"; s.v = 3; s.x = 1; return; }
@@ -219,7 +242,7 @@
   function suivante(s) {
     // L'éliminatoire : sorti après l'heure du dernier, on rend son dossard.
     const lim = s.sorties && s.sorties.find(o => o.i === s.L); if (lim && s.t > lim.t) return eliminer(s); if (lim) { dire(s, lim.r.nom + " est éliminé", 1); lim.fait = 1; s.evt.push("carton"); }
-    s.L++; s.d = 0; s.pen = 0; s.st = null; s.phase = "ski"; s.v = Math.max(s.v, 3); s.desc = null; s.traceM = 0; s.pris = {};
+    s.L++; s.d = 0; s.pen = 0; s.st = null; s.phase = "ski"; s.v = Math.max(s.v, s.relance > 0 ? 6 : 3); s.desc = null; s.traceM = 0; s.pris = {}; if (s.relance > 0) dire(s, "Relance !", 1);
   }
   const eliminer = s => { s.elimine = true; s.fini = true; s.phase = "fin"; s.tA = moment(s); s.place = place(s); dire(s, "Dernier sorti : éliminé", -1); s.evt.push("rate"); };
 
@@ -227,22 +250,22 @@
   function pasSki(s, dt) {
     const T = ici(s), d = dIci(s), p = lire(T, T.p, d), k = lire(T, T.k, d), tr = lire(T, T.tr, d), gl = s.T.glace && !T.anneau ? 1 : 0, t = s.t;
     if (s.choc > 0) { s.choc -= dt; s.v = Math.max(0, s.v - 12 * dt); if (s.choc <= 0) { s.v = 3.2; s.x = borne(s.x, -2.6, 2.6); } s.pouls += (110 - s.pouls) / 14 * dt; return; }
-    let a = s.tenu ? borne(s.allure, 0, 1) : 0.12; if (s.coton > 0) { s.coton -= dt; a = Math.min(a, 0.22); }
+    let a = s.tenu ? borne(s.allure, 0, 1) : 0.12; if (s.coton > 0) { s.coton -= dt; a = Math.min(a, 0.22); } if (s.relance > 0) s.relance -= dt; const re = s.relance > 0 ? REG.relanceK : 1;
     s.schuss = s.tenu && a < 0.32 && p < -0.02 && s.v > 5; s.a = a;
     // À l'abri : juste derrière un adversaire.
     s.abri = null; if (s.pen <= 0) for (const r of s.riv) { if (r.lievre) continue; const q = vuRival(s, r); if (q.etat !== "ski" || q.L !== s.L) continue; const dz = q.d - s.d, dx = xRival(s, r, T, q.d) - s.x; if (dz > 0.8 && dz < 6 && Math.abs(dx) < 0.85) s.abri = r; if (Math.abs(dz) < 0.9 && Math.abs(dx) < 0.55 && !(s.heurt > t) && t > 2.5) { s.heurt = t + 0.9; s.v *= 0.86; s.x += dx > 0 ? -0.35 : 0.35; dire(s, "Pardon " + r.nom + " !", -1); s.evt.push("tape"); } }
     const hors = Math.abs(s.x) > REG.demi, dt0 = Math.abs(s.x - tr) < REG.largeT; s.hors = hors; s.dansTrace = dt0 && !hors;
     const mu = (REG.mu + (s.T.lieu === "neige" || s.T.neige ? 0.004 : 0)) * (s.dansTrace ? REG.trace : 1) * (gl ? 0.7 : 1) + (hors ? 0.17 : 0), air = (s.schuss ? REG.airS : REG.air) * (s.abri ? 0.55 : 1);
-    s.v = Math.max(1.3, s.v + ((s.schuss ? 0.4 : (REG.base + REG.pui * a) * borne((15 - s.v) / 6, 0, 1)) / Math.max(s.v, REG.vmin) - REG.g * ((p < 0 ? p * REG.desc : p) + mu) - (air + (p < -0.02 && !s.schuss && s.v > 6 ? REG.redresse : 0)) * s.v * s.v) * dt);
+    s.v = Math.max(1.3, s.v + ((s.schuss ? 0.4 : (REG.base + REG.pui * a) * re * borne((15 - s.v) / 6, 0, 1)) / Math.max(s.v, REG.vmin) - REG.g * ((p < 0 ? p * REG.desc : p) + mu) - (air + (p < -0.02 && !s.schuss && s.v > 6 ? REG.redresse : 0)) * s.v * s.v) * dt);
     // Le virage pousse dehors ; trop vite, les skis chassent.
     const f = s.v * s.v * Math.abs(k), adh = REG.adh * (gl ? 0.62 : 1), chasse = f > adh; if (chasse && !s.chasse) s.evt.push("chasse"); s.chasse = chasse;
     const vl = REG.vlat * (s.schuss ? 0.72 : 1) * (chasse ? 0.5 : 1), but = s.tenu ? borne(s.doigt, -1.2, 1.2) * REG.doigt : s.x, vx = borne((but - s.x) * 4.2, -vl, vl) - Math.sign(k) * f * REG.derive * (gl ? 1.7 : 1) * (chasse ? 1.5 : 1);
     s.vx = vx; s.x += vx * dt;
-    if (Math.abs(s.x) > REG.bord) { s.x = Math.sign(s.x) * REG.bord; if (s.v > REG.vChute) { s.choc = REG.chute; s.traceM = 0; s.desc = null; dire(s, "Chute dans la poudreuse", -1); s.evt.push("chute"); return; } }
-    if (hors && !s.avHors) { dire(s, "Poudreuse : ça colle", -1); s.evt.push("tape"); } s.avHors = hors;
+    if (Math.abs(s.x) > REG.bord) { s.x = Math.sign(s.x) * REG.bord; if (s.v > REG.vChute) { s.choc = REG.chute; s.traceM = 0; s.desc = null; casse(s); dire(s, "Chute !", -1); s.evt.push("chute"); return; } }
+    if (hors && !s.avHors) { dire(s, "Poudreuse !", -1); s.evt.push("tape"); } s.avHors = hors;
     // Le pouls suit l'effort, plus haut dans les côtes ; dans le rouge, les jambes finissent par lâcher.
     const cible = REG.bas + REG.haut * Math.pow(a, 1.1) * (s.schuss ? 0 : 1 + 1.6 * Math.max(0, p)) - (s.abri ? 8 : 0); s.pouls += (cible - s.pouls) / (cible > s.pouls ? REG.monte : REG.baisse) * dt; s.pouls = borne(s.pouls, 70, 205);
-    s.lact = Math.max(0, s.lact + (s.pouls > REG.rouge ? 0.35 + (s.pouls - REG.rouge) / 9 : -0.5) * dt); if (s.lact > 1.6 && s.coton <= 0) { s.lact = 0; s.coton = REG.coton; dire(s, "Jambes en coton !", -1); s.evt.push("rate"); }
+    s.lact = Math.max(0, s.lact + (s.pouls > REG.rouge ? 0.35 + (s.pouls - REG.rouge) / 9 : -0.5) * dt); if (s.lact > 1.6 && s.coton <= 0) { s.lact = 0; s.coton = REG.coton; s.mult = Math.max(1, Math.round(s.mult) / 2); dire(s, "Jambes en coton !", -1); s.evt.push("rate"); }
     s.phi += dt * (s.schuss ? 0 : mel(3, 6.4, a) * (1 + 1.5 * Math.max(0, p)));
     const ds = s.v * dt / (1 - borne(k * s.x, -0.3, 0.3)); s.stats.metres += s.v * dt; s.stats.pointe = Math.max(s.stats.pointe, s.v * 3.6);
     // Les beaux gestes de la piste : rester dans la trace, descendre en boule, ramasser une fiole.
@@ -250,14 +273,14 @@
     if (p < -0.045 && !T.anneau) { if (!s.desc) s.desc = { t: 0, a: 0 }; s.desc.t += dt; if (s.schuss) s.desc.a += dt; } else if (s.desc && p > -0.02) { const q = s.desc; s.desc = null; if (q.t > 0.8 && q.a > 0.72 * q.t) { beau(s, 10, "Schuss !"); s.evt.push("ok"); } }
     if (s.pen > 0) { s.pen -= ds; s.dA += ds; if (s.pen <= 0) suivante(s); return; }
     s.d += ds;
-    T.fioles.forEach((o, i) => { if (!s.pris[i] && Math.abs(o.z - s.d) < 0.7 && Math.abs(o.x - s.x) < 0.75) { s.pris[i] = 1; s.pouls = Math.max(80, s.pouls - 11); s.lact = 0; beau(s, 9, "Glucose : le pouls redescend"); s.evt.push("fiole"); } });
+    T.fioles.forEach((o, i) => { if (!s.pris[i] && Math.abs(o.z - s.d) < 0.7 && Math.abs(o.x - s.x) < 0.75) { s.pris[i] = 1; s.pouls = Math.max(80, s.pouls - 11); s.lact = 0; beau(s, 9, "Glucose !", 0); s.evt.push("fiole"); } });
     const fin = s.T.suite[s.L][1], reste = T.L - s.d;
     if (fin === "c" || fin === "d") { if (reste < 12) { const vm = Math.sqrt(2 * REG.frein * Math.max(0, reste)) + 0.5; if (s.v > vm) { s.v = vm; s.freine = true; } s.x += (0 - s.x) * Math.min(1, 2 * dt); }
       if (reste <= 0.05) { s.d = T.L; s.v = 0; s.freine = false; s.phase = "pose"; s.minuteur = REG.pose; s.tenu = false; if (s.pouls <= REG.calme) { beau(s, 15, "Entrée au calme"); s.evt.push("ok"); } } }
     else if (fin === "r" && reste <= 0) {
       // Le relais : on touche l'épaule de l'équipier en passant tout près de lui.
       const e = Math.abs(s.x - 1.2), ok = e < REG.zoneRelais; s.equipier++; s.L++; s.d = 0; s.pris = {}; s.traceM = 0; s.x = 1.2; s.pouls = 98; s.lact = 0; s.coton = 0;
-      if (ok) { s.v = Math.max(5, s.v * 0.85); beau(s, 30, "Relais parfait"); s.evt.push("carton"); } else { s.v = 1.5; s.penal += 1.5; dire(s, "Relais manqué de loin : 1,5 s", -1); s.evt.push("rate"); }
+      if (ok) { s.v = Math.max(5, s.v * 0.85); beau(s, 30, "Relais parfait"); s.evt.push("carton"); } else { s.v = 1.5; s.penal += 1.5; dire(s, "Relais manqué : 1,5 s", -1); s.evt.push("rate"); }
     } else if (fin === "a" && reste <= 0) {
       s.arrivee = true; s.tA = moment(s) + reste / Math.max(1, s.v); s.fini = true; s.phase = "fin"; s.place = place(s); s.reussi = s.tA <= s.cible; if (s.T.k && s.place === 1) s.stats.victoires = 1; s.evt.push("arrivee");
     }
@@ -272,7 +295,7 @@
     const lim = s.sorties && s.sorties.find(o => o.i === s.L); if (lim && s.t > lim.t + 0.2) return eliminer(s);
     if (s.phase === "ski") pasSki(s, dt);
     else {
-      if (s.phase !== "fin") s.pouls += (74 - s.pouls) / REG.baisseTir * dt;
+      if (s.phase !== "fin") s.pouls += (74 - s.pouls) / (s.st && s.st.idee === "calme" && !s.st.apnee ? REG.baisseCalme : REG.baisseTir) * dt;
       if (s.phase === "pose") { s.minuteur -= dt; if (s.minuteur <= 0) ouvrirTir(s); }
       else if (s.phase === "tir") majTir(s, dt);
       else if (s.phase === "releve") { s.minuteur -= dt; s.st.tt += dt; if (s.minuteur <= 0) quitterTir(s); }
@@ -280,10 +303,11 @@
   }
   function pas(s, dt) { s.acc += dt; while (s.acc >= PAS && !s.fini) { s.acc -= PAS; unPas(s); } }
   // Le score : 1 000 points (fois le coefficient du niveau) pour une qualification au plus juste. Le reste se gagne de deux façons :
-  // l'avance prise à l'arrivée, et les beaux gestes (centre de la cible, tirs rapides, séries, sans-faute, trace, schuss, fioles).
+  // l'avance prise à l'arrivée, et les beaux gestes (centre de la cible, tirs rapides, flacons pleins, sans-faute, trace, schuss, fioles) multipliés de x1 à x4.
+  // Course parfaite (av et gm tenus) : 2 500 fois le coefficient, comme aux autres bornes ; au-delà, 3 000 au plus.
   function score(s) {
-    const coef = 1 + s.n / 2, av = borne((s.cible - s.tA) / s.T.av, 0, 1), be = borne(s.gestes / s.T.gm, 0, 1);
-    const brut = s.reussi ? 1000 + 1000 * Math.pow(av, 1.3) + 1000 * Math.pow(be, 2.2) : 600 * borne(avance(s) / s.T.suite.length, 0, 1) + Math.min(300, s.gestes / 2);
+    const coef = 1 + s.n / 2, av = borne((s.cible - s.tA) / s.T.av, 0, 1.3), be = borne(s.gestes / s.T.gm, 0, 1.3);
+    const brut = s.reussi ? Math.min(3000, 1000 + 750 * Math.pow(av, 1.3) + 750 * Math.pow(be, 1.7)) : 600 * borne(avance(s) / s.T.suite.length, 0, 1) + 300 * Math.min(1, be);
     return Math.round(brut * coef / 10) * 10;
   }
 
@@ -517,15 +541,18 @@
 
   const LIQ = [O, "#7A63C9", G, "#2E8FA8", R];
   // Une plaque de cinq flacons vus de face : le col sombre à boucher, le corps du flacon et son étiquette dessous.
-  function plaqueDe(ctx, L0, x, y, e, res, r, tourne) {
+  // deco(i) : ce que l'idée du jour ajoute au flacon : niv (1 à 3, le liquide monte), num et vise (son numéro, à lui le tour), or (1 annoncé, 2 ouvert), reste (du temps).
+  function plaqueDe(ctx, L0, x, y, e, res, r, tourne, deco) {
     ctx.save(); ctx.translate(x, y); ctx.scale(e, e); ctx.fillStyle = "rgba(20,14,70,.3)"; ctx.beginPath(); ctx.ellipse(6, 76, 168, 11, 0, 0, 6.3); ctx.fill(); for (const c of [-118, 118]) { ctx.fillStyle = "#4A3A5E"; ctx.fillRect(c - 6, 40, 12, 38); ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.fillRect(c - 4, 40, 3, 38); }
     let g = ctx.createLinearGradient(0, -50, 0, 62); g.addColorStop(0, fonce("#ECE8F6", L0.nuit ? -0.25 : L0.soir ? -0.08 : 0)); g.addColorStop(1, fonce("#B9B0D8", L0.nuit ? -0.35 : -0.05)); ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(-160, -54, 320, 118, 16); ctx.fill(); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-156, -50, 312, 110, 13); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.beginPath(); ctx.roundRect(-150, -47, 300, 3, 2); ctx.fill(); ctx.fillStyle = "rgba(38,7,109,.14)"; ctx.fillRect(-156, 48, 312, 12); for (const a of [-148, 148]) for (const b of [-41, 40]) { ctx.fillStyle = "#8F88B4"; ctx.beginPath(); ctx.arc(a, b, 3, 0, 6.3); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.beginPath(); ctx.arc(a - 0.8, b - 0.8, 1, 0, 6.3); ctx.fill(); }
     const rp = r * UP; for (let i = 0; i < 5; i++) {
-      const X = BX[i] * UP, o = res[i], f = tourne ? tourne(i) : 1;
+      const X = BX[i] * UP, o = res[i], f = tourne ? tourne(i) : 1, k = !o && deco && deco(i) || 0, cl = k.niv ? TROIS[3 - k.niv] : k.or === 2 ? "#FFC21A" : LIQ[i], hl = k.niv ? [13, 26, 40][k.niv - 1] : 20;
       // Le corps du flacon.
-      ctx.fillStyle = "rgba(38,7,109,.18)"; ctx.beginPath(); ctx.roundRect(X - 19, 6, 42, 45, 8); ctx.fill(); g = ctx.createLinearGradient(X - 21, 0, X + 21, 0); g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(0.3, "rgba(236,244,255,.8)"); g.addColorStop(1, "rgba(150,160,205,.85)"); ctx.fillStyle = g; ctx.strokeStyle = N; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.roundRect(X - 21, 0, 42, 48, 9); ctx.fill(); ctx.stroke(); g = ctx.createLinearGradient(X - 19, 0, X + 19, 0); g.addColorStop(0, fonce(LIQ[i], 0.25)); g.addColorStop(1, fonce(LIQ[i], -0.3)); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(X - 19, 26, 38, 20, [2, 2, 7, 7]); ctx.fill(); ctx.fillStyle = o ? "#D9FFE9" : C; ctx.fillRect(X - 14, 30, 28, 11); if (o) texte(ctx, "SCELLÉ", X, 36, 6.4, "#1E7A50"); else { ctx.fillStyle = "rgba(38,7,109,.55)"; ctx.fillRect(X - 11, 32.6, 20, 1.6); ctx.fillRect(X - 11, 36.4, 13, 1.6); } ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fillRect(X - 17, 22, 2.6, 22);
+      ctx.fillStyle = "rgba(38,7,109,.18)"; ctx.beginPath(); ctx.roundRect(X - 19, 6, 42, 45, 8); ctx.fill(); g = ctx.createLinearGradient(X - 21, 0, X + 21, 0); g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(0.3, "rgba(236,244,255,.8)"); g.addColorStop(1, "rgba(150,160,205,.85)"); ctx.fillStyle = g; ctx.strokeStyle = N; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.roundRect(X - 21, 0, 42, 48, 9); ctx.fill(); ctx.stroke(); g = ctx.createLinearGradient(X - 19, 0, X + 19, 0); g.addColorStop(0, fonce(cl, 0.25)); g.addColorStop(1, fonce(cl, -0.3)); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(X - 19, 46 - hl, 38, hl, [2, 2, 7, 7]); ctx.fill(); ctx.fillStyle = o ? "#D9FFE9" : C; ctx.fillRect(X - 14, 30, 28, 11); if (o) texte(ctx, "SCELLÉ", X, 36, 6.4, "#1E7A50"); else if (k.niv) for (let j = 0; j < k.niv; j++) rond(ctx, X + (j - (k.niv - 1) / 2) * 8.4, 35.6, 3.1, N); else if (k.num) { rond(ctx, X, 33, 13, k.vise ? Y : C, N, 2); texte(ctx, String(k.num), X, 34, 18, N); } else { ctx.fillStyle = "rgba(38,7,109,.55)"; ctx.fillRect(X - 11, 32.6, 20, 1.6); ctx.fillRect(X - 11, 36.4, 13, 1.6); } ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fillRect(X - 17, 22, 2.6, 22);
       // Le col serti : un anneau de métal autour du trou.
       g = ctx.createLinearGradient(X - rp, -rp, X + rp, rp); g.addColorStop(0, "#FFFFFF"); g.addColorStop(0.5, "#A9A4C6"); g.addColorStop(1, "#6A6494"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X, 0, rp + 5, 0, 6.3); ctx.fill(); ctx.stroke(); g = ctx.createRadialGradient(X - rp * 0.2, rp * 0.25, 1, X, 0, rp); g.addColorStop(0, "#3A2A78"); g.addColorStop(1, "#0B0324"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X, 0, rp, 0, 6.3); ctx.fill();
+      if (k.vise) { rond(ctx, X, 0, rp + 9 + (k.bat || 0), null, N, 7); rond(ctx, X, 0, rp + 9 + (k.bat || 0), null, Y, 4); }
+      if (k.or) { rond(ctx, X, 0, rp + 3, null, "#FFC21A", 7); if (k.or === 1) { ctx.setLineDash([6, 5]); rond(ctx, X, 0, rp + 9 + 20 * k.reste, null, "#FFE27A", 3); ctx.setLineDash([]); } else { ctx.lineCap = "round"; for (let j = 0; j < 8; j++) { const a = j * 0.785 + 0.39; ligne(ctx, [[X + Math.cos(a) * (rp + 11), Math.sin(a) * (rp + 11)], [X + Math.cos(a) * (rp + 19), Math.sin(a) * (rp + 19)]], "#FFC21A", 3, N); } ctx.strokeStyle = C; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(X, 0, rp + 3, -1.57, -1.57 + 6.283 * k.reste); ctx.stroke(); } }
       if (!o && tourne) { ctx.strokeStyle = "rgba(255,255,255,.22)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(X, 0, rp * REG.mouche, 0, 6.3); ctx.stroke(); }
       if (o) { ctx.save(); ctx.translate(X, 0); ctx.scale(Math.max(0.05, Math.abs(Math.cos((1 - f) * 3.14))), 1); if (e > 0.5 && tourne) disqueLogo(ctx, 0, 0, rp * 0.98, rp * 0.98, o.mouche ? "#FFC93C" : G); else { ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(0, 0, rp * 0.98, 0, 6.3); ctx.fill(); } ctx.restore(); if (o.mouche && tourne) { ctx.strokeStyle = "#FFC93C"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(X, 0, rp + 3, 0, 6.3); ctx.stroke(); } }
     }
@@ -582,7 +609,7 @@
   const scelle = (...L) => RIEN.map((_, i) => L.includes(i) ? { e: 0.2 } : null), cork = (a, b, u, dv) => [mel(a[0], b[0], u) + (dv || 0) * (u * u - u), mel(a[1], b[1], Math.pow(u, 0.7)) - 10 * Math.sin(Math.PI * u)];
   function tirC(g, lieu, o) {
     const L0 = LIEUX[lieu], v = o.vent; g.drawImage(fondC(lieu, 22, 1), 0, 0, 160, 120); 
-    plaqueDe(g, L0, 80, YT, ET, o.res || RIEN, 5, i => o.tourne && o.tourne[0] === i ? borne(o.tourne[1] / 0.2, 0, 1) : 1); if (o.manque) bouchonC(g, o.manque[0], o.manque[1], 5.4);
+    plaqueDe(g, L0, 80, YT, ET, o.res || RIEN, 5, i => o.tourne && o.tourne[0] === i ? borne(o.tourne[1] / 0.2, 0, 1) : 1, o.deco); if (o.manque) bouchonC(g, o.manque[0], o.manque[1], 5.4);
     const vol = () => { const [a, b, u, dv] = o.vol; for (let i = 0; i < 9; i++) if (i / 9 < u && (o.vol[3] || u < 1 || i < 5)) { const p = cork(a, b, i / 9, dv); rond(g, p[0], p[1], 1.9, C, N, 1); } if (u < 1) { const p = cork(a, b, u, dv); bouchonC(g, p[0], p[1], mel(9, 5.4, u)); } }; if (o.vol && !o.vol[3]) vol();
     if (o.mire) { g.save(); g.globalAlpha = o.pale ? 1 - 0.8 * o.pale : 1; const [x, y, c, so] = o.mire, re = 19; if (!o.sansCanon) { const g1 = g.createLinearGradient(x - 8, 0, x + 8, 0); g1.addColorStop(0, "#A98A2E"); g1.addColorStop(0.55, Y); g1.addColorStop(1, "#FFF3B4"); g.fillStyle = g1; g.strokeStyle = N; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 9, 122); g.lineTo(x - 5.5, y + 38); g.lineTo(x + 5.5, y + 38); g.lineTo(x + 9, 122); g.fill(); g.stroke(); g.fillStyle = O; g.fillRect(x - 6.4, y + 44, 12.8, 4); ligne(g, [[x, y + 36], [x, y + 23]], "#D9D5EA", 1.6, N); if (!o.vol) bouchonC(g, x, y + 36, 5); }
       rond(g, x, y, re, null, N, 6); rond(g, x, y, re, null, c, 3.4); for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ligne(g, [[x + a * 6, y + b * 6], [x + a * 16, y + b * 16]], c, 1.4, "rgba(38,7,109,.6)"); rond(g, x, y, 2.4, c === VERT ? VERT : R, N, 1.2); if (so > 0) { g.strokeStyle = "#8FE3FF"; g.lineWidth = 2.6; g.beginPath(); g.arc(x, y, re + 5, -1.57, -1.57 + 6.283 * so); g.stroke(); } g.restore(); }
@@ -591,7 +618,7 @@
   // Un tir complet : de part, la mire glisse jusqu'à vise ; lâcher à tl ; le bouchon arrive 0,24 s après, décalé par le vent.
   function essaiC(g, lieu, u, s, o) {
     const tl = o.tl || 0.78, k = passe(u, 0.12, tl - 0.12), vise = o.vise || [XT(o.i), YT], dep = o.part || [vise[0] + 34, vise[1] + 26], x = mel(dep[0], vise[0], k), y = mel(dep[1], vise[1], k), f = (u - tl) / 0.24, bas = u > 0.06 && u < tl, bon = o.but === undefined, but = bon ? [XT(o.i), YT] : o.but, dx = o.doigt || [44, 48], T0 = []; for (let i = 0; i < 9; i++) { const v = i / 8 * k; T0.push([mel(dep[0], vise[0], v) + dx[0], mel(dep[1], vise[1], v) + dx[1]]); }
-    tirC(g, lieu, { s, vent: o.vent, mat: o.mat, pale: bon && !o.derive ? passe(f, 1, 1.7) : 0, res: scelle(...(o.deja || []), ...(bon && f > 1 ? [o.i] : [])), tourne: [o.i, u - tl - 0.24], manque: !bon && f > 1 ? but : 0, vol: f > 0 ? [[vise[0], vise[1] + 40], but, Math.min(1, f), o.derive] : 0, mire: [x, y, k > 0.95 && bas ? VERT : C, bas ? 1 - u / (tl * 1.6) : 0] }); if (o.voile) o.voile(u);
+    tirC(g, lieu, { s, deco: o.deco, vent: o.vent, mat: o.mat, pale: bon && !o.derive ? passe(f, 1, 1.7) : 0, res: scelle(...(o.deja || []), ...(bon && f > 1 ? [o.i] : [])), tourne: [o.i, u - tl - 0.24], manque: !bon && f > 1 ? but : 0, vol: f > 0 ? [[vise[0], vise[1] + 40], but, Math.min(1, f), o.derive] : 0, mire: [x, y, k > 0.95 && bas ? VERT : C, bas ? 1 - u / (tl * 1.6) : 0] }); if (o.voile) o.voile(u);
     if (!o.muet) doigtC(g, x + dx[0], y + dx[1] - (u > tl ? 7 * passe(u, tl, tl + 0.2) : 0), bas ? 1 : 0, u > 0.15 ? T0 : 0); if (f > 1.1) jetonC(g, bon);
   }
   // Un petit skieur de profil, pour les vues de loin.
@@ -601,11 +628,16 @@
     guider(g, s) { const x = q => 42 * va(q, 2.4), X = x(Math.max(0, s - 0.12)), T0 = []; for (let i = 6; i > 0; i--) T0.push([80 + x(Math.max(0, s - i * 0.11)), 109]); pisteC(g, "matin", s * 9, { monde: [[HERO, X / 27.3, skieurC(g, Object.assign({}, MOI, { phi: s * 6, pen: 0.16 * Math.sin(6.2832 * s / 2.4) }))]] }); flecheC(g, 62, 109, 24, 109, "rgba(255,251,242,.55)", 2); flecheC(g, 98, 109, 136, 109, "rgba(255,251,242,.55)", 2); doigtC(g, 80 + x(s), 109, 1, T0); },
     effort(g, s) { const w = (1 + va(s, 2.4)) / 2, y = mel(100, 36, w), d = 7 * s + 9 * (s / 2 - Math.sin(6.2832 * s / 2.4) * 0.191); pisteC(g, "matin", d, { cam: 0.5, monde: [[HERO, -0.2, skieurC(g, Object.assign({}, MOI, { phi: 3.6 * s + d * 0.35, force: 0.25 + 0.75 * w }))]] }); if (w > 0.6) filets(g, s, 9); g.fillStyle = "rgba(38,7,109,.72)"; g.strokeStyle = C; g.lineWidth = 1.4; g.beginPath(); g.roundRect(128, 24, 20, 88, 10); g.fill(); g.stroke(); g.fillStyle = w > 0.66 ? ROUGE : w > 0.33 ? Y : VERT; g.beginPath(); g.roundRect(131, y, 14, 109 - y, 7); g.fill(); doigtC(g, 138, y, 1); coeurC(g, 22, 24, w, s); },
     viser(g, s) { const u = s % 2.8; essaiC(g, "matin", u, s, { i: 2 }); },
-    anneau(g, s) {
-      const u = s % 3.2, a = 2.6 + 6.2832 * u / 3.2; g.drawImage(fondC("matin", 14, 1), 0, 0, 160, 120); plaqueDe(g, LIEUX.matin, 80, 26, 0.36, scelle(0, 1, 3, 4), 5, () => 1); bouchonC(g, 88, 37, 3.6); rond(g, 80, 26, 9.5, null, R, 2.6); jetonC(g, false, 136, 26);
-      const el = (r, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(80, 86, 58 * r, 22 * r, 0, 0, 6.3); g.stroke(); }; el(1, "rgba(90,120,190,.55)", 19); el(1, "#FFFFFF", 15); for (let i = 0; i < 16; i++) for (const r of [0.86, 1.15]) { const t = i * 0.3927; g.fillStyle = i % 2 ? "#2B6FD0" : R; g.fillRect(80 + Math.cos(t) * 58 * r - 0.8, 86 + Math.sin(t) * 22 * r - 6, 1.6, 6); }
-      g.save(); g.setLineDash([5, 5]); g.lineDashOffset = -s * 14; g.strokeStyle = O; g.lineWidth = 2.4; g.beginPath(); g.ellipse(80, 86, 58, 22, 0, 0, 6.3); g.stroke(); g.restore(); etiquette(g, "+1 tour", 80, 86, 11, Y); profilC(g, 80 + Math.cos(a) * 58, 86 + Math.sin(a) * 22, 1.15, s * 9, MOI, Math.sin(a) > 0 ? -1 : 1); },
-    debout(g, s) { const u = s % 2.8, tl = 1.12, w = 1 - passe(u, 0.6, 0.95), bas = u > 0.08 && u < tl, k = Math.exp(-((s * 1.5) % 1) / 0.16), mx = XT(2) + w * 24 * Math.sin(u * 8.5), my = YT + w * (16 * Math.cos(u * 6.3) - 7 * k), f = (u - tl) / 0.2; tirC(g, "neige", { s, res: scelle(...(f > 1 ? [2] : [])), tourne: [2, u - tl - 0.2], vol: f > 0 ? [[80, YT + 40], [80, YT], Math.min(1, f)] : 0, pale: passe(f, 1, 1.7), mire: [mx, my, w < 0.1 ? VERT : C, bas ? 1 - u / 1.5 : 0] }); tireur(g, 22, 114, 25, MOI, false); doigtC(g, 134, 100 - (u > tl ? 7 * passe(u, tl, tl + 0.2) : 0), bas ? 1 : 0); if (u > tl) jetonC(g, true); },
+    calme(g, s) { const u = s % 3.4, p = 1 - passe(u, 0.1, 0.95), niv = p > 0.66 ? 1 : p > 0.2 ? 2 : 3; essaiC(g, "matin", u, s, { i: 2, tl: 1.5, deco: () => ({ niv }) }); coeurC(g, 24, 88, p, s); },
+    ordre(g, s) {
+      const u = s % 3.4, O1 = [2, 1, 3], num = [5, 2, 1, 3, 4], j = u < 0.55 ? 0 : u < 1.75 ? 1 : 2, a = j ? O1[j - 1] : 3, w = passe(u, [0, 0.75, 1.95][j], [0.4, 1.35, 2.5][j]), b = O1[j], x = mel(XT(a), XT(b), w), fait = O1.filter((_, i) => u > [0.5, 1.65, 2.8][i]), rg = fait.length;
+      tirC(g, "neige", { s, res: scelle(...fait), deco: i => ({ num: num[i], vise: num[i] === rg + 1 }), mire: [x, YT, w > 0.95 ? VERT : C, 0] }); if (j === 1) flecheC(g, XT(2) - 4, 98, XT(1) + 2, 98, Y, 3); if (j === 2) flecheC(g, XT(1) + 4, 98, XT(3) - 2, 98, Y, 3); if (u > 2.8) { filets(g, s, 9); jetonC(g, true); }
+    },
+    or(g, s) { const u = s % 3.2, e = u < 0.15 ? 0 : u < 0.5 ? 1 : 2, eff = passe(u, 1.7, 2.1), bx = 26, by = 92; essaiC(g, "soir", u, s, { i: 3, tl: 1.32, deja: [0], part: [XT(1), YT + 20], deco: i => i === 3 && e ? { or: e, reste: e === 1 ? 1 - (u - 0.15) / 0.35 : 1 - (u - 0.5) / 2 } : 0 }); if (eff < 1) { g.globalAlpha = 1 - eff; bouchonC(g, bx, by, 9); ligne(g, [[bx - 9, by - 9], [bx + 9, by + 9]], R, 3.4, C); ligne(g, [[bx + 9, by - 9], [bx - 9, by + 9]], R, 3.4, C); g.globalAlpha = 1; } },
+    duel(g, s) {
+      const u = s % 3.4, moi = Math.min(5, Math.floor(u / 0.27)), lui = Math.min(4, Math.floor(u / 0.55)), L = n => scelle(...[0, 1, 2, 3, 4].slice(0, n)), v = u > 1.6; g.drawImage(fondC("stade", 22, 1), 0, 0, 160, 120); plaqueDe(g, LIEUX.stade, 92, 27, 0.36, L(lui), 5); plaqueDe(g, LIEUX.stade, 92, 80, 0.42, L(moi), 5);
+      for (const [q, y, e] of [[EUX(4), 28, v ? 0 : 1], [MOI, 82, 1]]) { rond(g, 17, y, 13, "rgba(38,7,109,.85)", q === MOI ? Y : C, 2); rond(g, 17, y + 2, 7, PEAU, N, 1.2); coiffe(g, 17, y + 1, 7, q, 1); } if (v) { filets(g, s, 6); jetonC(g, true, 17, 108); jetonC(g, false, 17, 50); }
+    },
     schuss(g, s) { const u = s % 3, w = passe(u, 0.25, 0.7), y = mel(66, 106, w), d = 8 * s + 6 * Math.max(0, s - 0.5); pisteC(g, "soir", d, { pente: 13, cam: 0.45, monde: [[HERO, -0.2, skieurC(g, Object.assign({}, MOI, { phi: s * 5 * (1 - w), force: 1 - w, sch: w }))]] }); if (w > 0.5) filets(g, s, 12); flecheC(g, 138, 60, 138, 88, "rgba(255,251,242,.8)", 2.6); doigtC(g, 138, y, 1); coeurC(g, 22, 24, 0.75 * (1 - passe(u, 0.5, 1.1)), s); },
     abri(g, s) { const u = s % 3, w = passe(u, 0.15, 0.85), x = mel(2.3, 0.25, w), P1 = pisteC(g, "soir", s * 9, { monde: [[7.8, -0.75, skieurC(g, EUX(1, { phi: s * 6 }))], [HERO, x, skieurC(g, Object.assign({}, MOI, { phi: s * 6 + 1, force: mel(1, 0.6, w), pen: -0.14 * Math.sin(Math.PI * w) }))]] }), a = P1(-0.75, 7.8); for (let i = 0; i < 6; i++) { const v = (s * 1.3 + i / 6) % 1, c = i % 2 ? 1 : -1; ligne(g, [0, 0.12, 0.24].map(t => { const q = Math.min(1, v + t * 0.6); return [a[0] + c * (7 + 34 * q * q), a[1] - 24 + 40 * q - (i % 3) * 7]; }), "rgba(214,240,255," + 0.95 * (1 - v) + ")", 2.2); } doigtC(g, 80 + x * 27, 109, 1, w < 0.99 || u < 1.5 ? [[137, 109]] : 0); coeurC(g, 22, 24, 1 - passe(u, 0.7, 1.15), s); if (u > 1) jetonC(g, true); },
     profil(g, s) { const u = s % 3.4, w = passe(u, 0.1, 1), li = passe(u, 1.35, 1.9) - 2 * passe(u, 2.1, 2.7) + passe(u, 2.95, 3.35), X = mel(34, 122, w) - 88 * passe(u, 3, 3.38), Yy = 100 - 9 * li, d = 6 * s + 7 * Math.max(0, u - 0.5) + 14 * Math.floor(s / 3.4), T0 = u > 0.12 && u < 1.35 ? [[34, 100]] : 0; g.fillStyle = rgb(LIEUX.neige.clair); g.fillRect(0, 0, 160, 120); g.save(); g.translate(0, -17); pisteP(g, "neige", d, { monde: [[-1.5 * li, 0, Object.assign({}, MOI, { phi: 3 * s + d * 0.35, force: mel(0.3, 1, w) })]] }); g.restore(); if (w > 0.6) for (let i = 0; i < 4; i++) { const v = (s * 1.9 + i * 0.27) % 1; ligne(g, [[34 - 26 * v, 40 + i * 9], [22 - 34 * v, 41 + i * 9]], "rgba(255,255,255," + (1 - v) + ")", 1.8); }
@@ -631,40 +663,24 @@
   };
   // [titre, texte, dessin, texte à la souris et au clavier s'il diffère]
   const CARTES = [
-    [["Guidez le skieur", "Gardez le doigt posé : le skieur le suit de côté.", "guider", "La souris guide le skieur de côté, ou les flèches."], ["Dosez l'effort", "Doigt haut : on fonce. Doigt bas : le cœur se calme.", "effort", "Souris en haut : on fonce. En bas : le cœur se calme."], ["Bouchez le flacon", "Posez le doigt, glissez la mire, levez : ça part.", "viser", "Clic tenu, glissez la mire, relâchez : ça part."], ["Évitez les ratés", "Un bouchon à côté, c'est un tour d'anneau en plus.", "anneau"]],
-    [["Courez de profil", "Doigt à droite : on pousse. Haut, bas : on change de ligne.", "profil", "Souris à droite : on pousse. Haut, bas : on change de ligne."], ["Attendez l'anneau vert", "Debout, la mire danse. Verte : lâchez !", "debout"]],
-    [["Abritez-vous", "Juste derrière un adversaire, le cœur se repose.", "abri"], ["Mettez-vous en boule", "En descente, doigt tout en bas : vite et reposant.", "schuss", "En descente, souris tout en bas : vite et reposant."]],
+    [["Guidez le skieur", "Gardez le doigt posé : le skieur le suit de côté.", "guider", "La souris guide le skieur de côté, ou les flèches."], ["Dosez l'effort", "Doigt haut : on fonce. Doigt bas : le cœur se calme.", "effort", "Souris en haut : on fonce. En bas : le cœur se calme."], ["Bouchez le flacon", "Posez le doigt, glissez la mire, levez : ça part.", "viser", "Clic tenu, glissez la mire, relâchez : ça part."], ["Tirez le cœur calme", "Le cœur ralentit, le flacon se remplit : il vaut plus.", "calme"]],
+    [["Courez de profil", "Doigt à droite : on pousse. Haut, bas : on change de ligne.", "profil", "Souris à droite : on pousse. Haut, bas : on change de ligne."], ["Suivez les numéros", "Les cinq dans l'ordre, sans raté : vous repartez lancé.", "ordre"]],
+    [["Abritez-vous", "Juste derrière un adversaire, le cœur se repose.", "abri"], ["Prenez le flacon d'or", "Il brille un court instant. Bouché, il efface un raté.", "or"]],
     [["Visez contre le vent", "Le fanion part à droite ? Visez un peu à gauche.", "vent"], ["Comptez vos ratés", "Pas d'anneau ici : 5 s de plus par bouchon manqué.", "secondes"]],
-    [["Partez tous ensemble", "Huit au départ : les premiers à la ligne passent.", "groupe"], ["Suivez la trace bleue", "La neige y est polie : on glisse mieux.", "trace"]],
+    [["Partez tous ensemble", "Huit au départ : les premiers à la ligne passent.", "groupe"], ["Gagnez le duel", "Vos cinq flacons avant le voisin : vous sortez devant.", "duel"]],
     [["Piochez un bouchon", "Raté ? Trois bouchons bleus de secours, plus lents.", "pioche"], ["Frôlez l'équipier", "Au relais, passez tout près de lui : il repart.", "relais"]],
     [["Ne sortez pas dernier", "Le dernier à quitter chaque tir est éliminé.", "dernier"], ["Attrapez la fiole", "Le glucose calme le cœur d'un coup.", "fiole"]],
-    [["Attendez l'éclaircie", "Le brouillard cache les flacons : tirez quand il s'ouvre.", "eclaircie"]],
+    [["Attendez l'éclaircie", "Le brouillard cache les flacons : tirez quand il s'ouvre.", "eclaircie"], ["Suivez la trace bleue", "La neige y est polie : on glisse mieux.", "trace"]],
     [["Redressez-vous", "Virage glacé : doigt au milieu. En boule, on dérape.", "redresser", "Virage glacé : souris au milieu. En boule, on dérape."], ["Serrez à droite", "Dans l'anneau de pénalité, c'est plus court.", "serrer"]],
     [["Relisez le fanion", "Le vent tourne : regardez avant chaque bouchon.", "relire"], ["Guettez l'accalmie", "Le fanion retombe ? Visez tout droit, et lâchez.", "creux"]],
-    [["Visez la 1re marche", "Cette fois, seule la première brigade passe.", "podium"]],
-    [["Gardez du souffle", "Quatre tirs : deux couchés, puis deux debout.", "quatre"], ["Franchissez en tête", "La vue change à chaque boucle. Seule la 1re place compte.", "arrivee"]],
+    [["Visez la 1re marche", "Cette fois, seule la première brigade passe.", "podium"], ["Mettez-vous en boule", "En descente, doigt tout en bas : vite et reposant.", "schuss", "En descente, souris tout en bas : vite et reposant."]],
+    [["Gardez du souffle", "Quatre tirs, quatre idées : calme, ordre, or, puis duel.", "quatre"], ["Franchissez en tête", "La vue change à chaque boucle. Seule la 1re place compte.", "arrivee"]],
   ];
   // Au-delà des courses dessinées, le circuit reprend une course : sa carte la plus parlante suffit.
   const regles = n => { const t = tour(n), L = CARTES[t.i], souris = !(typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches); return (t.n < CARTES.length ? L : L.slice(0, 1)).map(([titre, texte, quoi, autre]) => ({ titre, texte: souris && autre || texte, dessin: (ctx, l, h, s) => DC[quoi](ctx, s) })); };
 
-  const CONSEILS = {
-    piste: ["Doigt posé : de côté, le cap ; plus haut, plus d'effort", "Souris ou flèches : le cap de côté, l'effort en hauteur"],
-    schuss: ["Descente : doigt tout en bas, en boule", "Descente : souris tout en bas (ou flèche bas), en boule"],
-    virage: ["Virage serré : redressez-vous, doigt au milieu", "Virage serré : redressez-vous, souris au milieu"],
-    calmer: ["Le tir approche : doigt plus bas, le pouls retombe", "Le tir approche : plus bas, le pouls retombe"],
-    tir: ["Posez, glissez la mire, relâchez entre deux battements", "Clic tenu (ou Espace) : souffle bloqué ; relâchez pour tirer"],
-    anneau: ["Anneau de pénalité : serrez à droite, c'est plus court", "Anneau de pénalité : serrez à droite, c'est plus court"],
-    relais: ["Relais : passez tout près de votre équipier", "Relais : passez tout près de votre équipier"],
-  };
-  // Les mêmes, quand la course est vue de profil : à droite l'effort, en hauteur la ligne.
-  const CONSEILS_P = {
-    piste: ["Doigt à droite : on pousse. Plus haut, plus bas : la ligne", "Souris à droite (ou flèche droite) : on pousse ; haut, bas : la ligne"],
-    schuss: ["Descente : doigt tout à gauche, en boule", "Descente : souris à gauche (ou flèche gauche), en boule"],
-    virage: ["Virage serré : redressez-vous, doigt au milieu", "Virage serré : redressez-vous, souris au milieu"],
-    calmer: ["Le tir approche : doigt vers la gauche, le pouls retombe", "Le tir approche : vers la gauche, le pouls retombe"],
-    anneau: ["Anneau de pénalité : serrez en bas, c'est plus court", "Anneau de pénalité : serrez en bas, c'est plus court"],
-    relais: CONSEILS.relais, tir: CONSEILS.tir,
-  };
+  // L'aide : un ou deux mots près du skieur, qui s'effacent pour de bon dès que le geste est fait une fois dans la partie.
+  const AIDES = { piste: "Poussez !", schuss: "En boule !", virage: "Au milieu !", calmer: "Doucement !", tenir: "Tenez !", lacher: "Vert : lâchez !", anneau: "Serrez !", relais: "Frôlez-le !" };
   const REGLES = {
     sprint: ["Le lièvre vert donne l'allure : restez devant lui.", "Chaque bouchon manqué : un anneau de pénalité à skier."],
     poursuite: ["Ils sont partis avant vous : place gagnée, place gardée.", "Derrière un dos, l'air est plus doux et le pouls aussi."],
@@ -674,16 +690,24 @@
     elimine: ["Le dernier à quitter chaque pas de tir rend son dossard.", "Le compte à rebours montre l'heure limite."],
   };
   const PLUS = ["Mieux scorer : plein centre, tirs rapides, sans-faute,", "trace polie, schuss, fioles, et l'avance à l'arrivée."];
+  // Trois couleurs, partout les mêmes, toujours doublées d'un signe : coche, tiret, croix.
+  const HB = 40, TROIS = ["#5CF0A0", "#FFB03A", "#FF5A3C"];
+  function signe(g, x, y, e, niv) { rond(g, x, y, e, TROIS[niv], N, 1.8); g.strokeStyle = N; g.lineWidth = e * 0.32; g.lineCap = g.lineJoin = "round"; g.beginPath(); const a = e * 0.45; if (niv === 0) { g.moveTo(x - a, y); g.lineTo(x - a * 0.2, y + a * 0.8); g.lineTo(x + a, y - a * 0.7); } else if (niv === 1) { g.moveTo(x - a, y); g.lineTo(x + a, y); } else { g.moveTo(x - a, y - a); g.lineTo(x + a, y + a); g.moveTo(x + a, y - a); g.lineTo(x - a, y + a); } g.stroke(); }
+  // Un arc de jauge à gauche (c = -1) ou à droite (c = 1) du sportif : u se remplit de bas en haut, crans : les seuils.
+  function arcJ(g, x, y, r, c, u, niv, crans) {
+    const A = v => c > 0 ? 0.95 - 1.9 * v : Math.PI - 0.95 + 1.9 * v, trace = (a, b, l, s) => { g.strokeStyle = s; g.lineWidth = l; g.beginPath(); g.arc(x, y, r, A(a), A(b), c > 0); g.stroke(); }; u = borne(u, 0, 1); g.lineCap = "round"; trace(0, 1, 9, "rgba(38,7,109,.5)"); trace(0, 1, 5.5, "rgba(255,251,242,.3)"); if (u > 0.01) trace(0, u, 5.5, TROIS[niv]);
+    g.lineCap = "butt"; for (const v of crans) { g.strokeStyle = C; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x + Math.cos(A(v)) * (r - 6), y + Math.sin(A(v)) * (r - 6)); g.lineTo(x + Math.cos(A(v)) * (r + 6), y + Math.sin(A(v)) * (r + 6)); g.stroke(); } signe(g, x + Math.cos(A(u)) * r, y + Math.sin(A(u)) * r, 7, niv);
+  }
   const F = 380, Z0 = 4.3, HC = 2.35, HZ0 = 214, EX = 1.45, LOIN = 96, UP = 3.1;
   function jouer(el, opt) {
     const { cv, ctx, liberer } = monter(el, H); cv.style.touchAction = "none"; cv.style.outline = "none";
-    const n = opt.niveau || 0, s = creer(n, opt.graine || 1 + Math.floor(Math.random() * 1e6)), T = s.T, L0 = LIEUX[T.lieu], mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)"), GI = tactile ? 0 : 1;
+    const n = opt.niveau || 0, s = creer(n, opt.graine || 1 + Math.floor(Math.random() * 1e6), opt.elan), T = s.T, L0 = LIEUX[T.lieu], mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)"), aides = opt.memoire ? opt.memoire.aidesBiathlon || (opt.memoire.aidesBiathlon = {}) : {}, son = (f, ...a) => { const Q = window.PharmacoBilan; if (Q && typeof Q[f] === "function") try { Q[f](...a); } catch (_) { } };
     cv.setAttribute("aria-label", "Biathlon : " + T.titre + ". " + T.objectif + ". Sur la piste, le doigt, la souris ou les flèches donnent le cap et l'effort, dans le sens où l'on voit courir le skieur ; pousser fait monter le pouls. Au pas de tir, tenez pour bloquer la respiration, guidez la mire, relâchez pour envoyer le bouchon.");
     // Sans fiche (la salle montre ses règles illustrées), les feux s'allument aussitôt ; le dernier attend le premier geste, douze secondes au plus.
     const avecFiche = opt.fiche === true; if (!avecFiche) partir(s); let geste = avecFiche, attente = 0; const enAttente = () => !geste && s.phase === "feux" && s.minuteur < 0.12;
     if (typeof opt.espion === "function") opt.espion(s);
     const lum = L0.sol && L0.sol.x < 500 ? -1 : 1, moi = { a: s.equipier ? "#7A63C9" : "#5B43B8", b: Y, coiffe: "pompon", moi: 1, lum }, neige = !!(L0.flocons || T.neige);
-    let clos = false, arrete = false, minuterie = 0, direct = -1, tv = 0, camx = 0, pv = 0, sch = 0, pen = 0, voile = 1, fondu = 0, secoue = -9, eclat = null, gloire = -9, camU = 0, ouvert = 0, retourne = [], battT = -9, lent = 0, lentT = 0, auClavier = false, quitte = -9, garni = {}, vueTir = 0, onde = -9;
+    let clos = false, arrete = false, minuterie = 0, direct = -1, tv = 0, camx = 0, pv = 0, sch = 0, pen = 0, voile = 1, fondu = 0, secoue = -9, eclat = null, gloire = -9, camU = 0, ouvert = 0, retourne = [], battT = -9, lent = 0, lentT = 0, auClavier = false, quitte = -9, garni = {}, vueTir = 0, onde = -9, ancre = { x: 180, y: 380, r: 86 }, multVu = s.mult, multT = -9, multBas = -9, cinq = -9, pousse = 0;
     const flocons = [], poudre = [], buee = [], h0 = hasard(3); for (let i = 0; i < 90; i++) flocons.push([h0() * 9 - 4.5, h0() * 4.6, 1 + h0() * 12, h0() * 6.3]);
     const FD = fond(T.lieu), TX = neiges(T.lieu), objets = P1 => garni[P1.nom] || (garni[P1.nom] = P1.anneau ? garnirAnneau() : garnir(P1, T.lieu, T.suite[s.L][1] === "c" || T.suite[s.L][1] === "d"));
     function garnirAnneau() { const Q = [], h = hasard(12); for (let z = -4; z < 330; z += 3) { Q.push([z, -4.1, "piquet", 0, 1], [z, 4.1, "piquet", 1, 1]); if (z % 9 === 2) Q.push([z, -5.4, "banderole", (z / 9 | 0) % 7, 0.75]); if (h() < 0.7) Q.push([z, -8 - h() * 9, L0.serac ? "serac" : "sapin", Math.floor(h() * 6), 0.7 + h() * 0.4]); if (h() < 0.35) Q.push([z, 7 + h() * 8, L0.serac ? "serac" : "sapin", Math.floor(h() * 6), 0.6 + h() * 0.4]); } return Q; }
@@ -704,7 +728,7 @@
     const clarte = S => { if (!L0.lampes) return 1; const u = ((S - 4) % 18 + 18) % 18, e = Math.min(u, 18 - u) / 9; return 1 - 0.62 * e * e; };
     function lointain() {
       const cap = Tv.anneau ? lire(Tv, Tv.cap, dv) : lire(Tv, Tv.cap, dv + 1), px = (cap - (vp ? 0.87 : 0)) * F * 0.92, gl = vp ? s.stats.metres * 1.1 : 0, tuile = (img, dy, h, f) => { const o = LP / 2 - 180 + px * f + (f > 1 ? gl : 0); let m = Math.floor(o / LP); pxv = px; for (; m * LP < o + W; m++) { const x = m * LP - o; if (((m % 2) + 2) % 2) { ctx.save(); ctx.translate(x + LP, 0); ctx.scale(-1, 1); ctx.drawImage(img, 0, dy, LP, h); ctx.restore(); } else ctx.drawImage(img, x, dy, LP, h); } };
-      ctx.fillStyle = rgb([L0.ciel[L0.ciel.length - 1][1], L0.ciel[L0.ciel.length - 1][2], L0.ciel[L0.ciel.length - 1][3]]); ctx.fillRect(0, 58, W, 200); tuile(FD.c, HZ - HP + 4, HP + SP, 1); tuile(FD.f, HZ - 76, 110, 1.05);
+      ctx.fillStyle = rgb([L0.ciel[L0.ciel.length - 1][1], L0.ciel[L0.ciel.length - 1][2], L0.ciel[L0.ciel.length - 1][3]]); ctx.fillRect(0, HB, W, 200); tuile(FD.c, HZ - HP + 4, HP + SP, 1); tuile(FD.f, HZ - 76, 110, 1.05);
       ctx.fillStyle = rgb(L0.brume); ctx.fillRect(0, HZ + 30, W, H - HZ - 30);
     }
     function sol() {
@@ -790,9 +814,11 @@
     }
     function heros() {
       const q = P3(dv, s.x, 0); if (!q) return; if (s.phase === "ski" && !clos) { const m = P3(dv + 4.5, borne(s.doigt, -1.1, 1.1) * REG.doigt, 0.02); if (m && s.tenu) { ctx.strokeStyle = "rgba(255,251,242,.85)"; ctx.lineWidth = 3; ctx.lineJoin = ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(m[0] - 8, m[1] + 5); ctx.lineTo(m[0], m[1] - 2); ctx.lineTo(m[0] + 8, m[1] + 5); ctx.stroke(); } }
-      moi.a = s.equipier ? "#7A63C9" : "#5B43B8"; const ch = s.choc > 0 ? Math.sin(Math.min(1, (REG.chute - s.choc) * 3) * 1.57) * 1.35 * Math.sign(s.x || 1) : 0; if (s.abri) { ctx.strokeStyle = "rgba(143,232,255,.5)"; ctx.lineWidth = 2; for (const c of [-1, 1]) { ctx.beginPath(); ctx.moveTo(q[0] + c * 46, q[1] - 20); ctx.quadraticCurveTo(q[0] + c * 40, q[1] - 90, q[0] + c * 20, q[1] - 150); ctx.stroke(); } }
-      const t = skieur(ctx, q[0], q[1], q[2], Object.assign({}, moi, { phi: s.phase === "ski" ? s.phi : 1.6 + tv, force: s.phase === "ski" ? s.choc > 0 ? 0.4 : mel(0.45, 1, borne((s.a || 0) * 1.4, 0, 1)) : 0.15, sch, pen: pen + ch, joie: clos && s.reussi })); vapeur(t);
+      moi.a = s.equipier ? "#7A63C9" : "#5B43B8"; repere(q, q[2]); const ch = s.choc > 0 ? Math.sin(Math.min(1, (REG.chute - s.choc) * 3) * 1.57) * 1.35 * Math.sign(s.x || 1) : 0; if (s.abri) { ctx.strokeStyle = "rgba(143,232,255,.5)"; ctx.lineWidth = 2; for (const c of [-1, 1]) { ctx.beginPath(); ctx.moveTo(q[0] + c * 46, q[1] - 20); ctx.quadraticCurveTo(q[0] + c * 40, q[1] - 90, q[0] + c * 20, q[1] - 150); ctx.stroke(); } }
+      const t = skieur(ctx, q[0], q[1], q[2], Object.assign({}, moi, { phi: s.phase === "ski" ? s.phi : 1.6 + tv, force: s.phase === "ski" ? s.choc > 0 ? 0.4 : mel(0.45, 1, borne((s.a || 0) * 1.4, 0, 1)) : 0.15, sch, pen: pen + ch, joie: clos && s.reussi })); vapeur(t); ancre = { x: q[0], y: q[1] - q[2] * 0.86, r: q[2] * 0.98 };
     }
+    // Le repère du joueur : un cercle jaune au sol, doublé d'or et de traits de vitesse pendant une relance.
+    function repere(q, k) { ctx.save(); ctx.translate(q[0], q[1]); ctx.scale(1, 0.3); const re = s.relance > 0 && s.phase === "ski"; rond(ctx, 0, 0, k * 0.72, null, "rgba(38,7,109,.5)", 7); rond(ctx, 0, 0, k * 0.72, null, Y, 3.6); if (re) rond(ctx, 0, 0, k * 0.95, null, "#FFC21A", 6); ctx.restore(); if (re) for (let i = 0; i < 8; i++) { const u = calme ? 0.4 : (tv * 2.6 + i * 0.37) % 1, c = i % 2 ? 1 : -1; if (vp) ligne(ctx, [[q[0] - 24 - 60 * u, q[1] - (0.2 + i * 0.21) * k], [q[0] - 60 - 84 * u, q[1] - (0.2 + i * 0.21) * k + 3]], "rgba(255,194,26," + (1 - u) + ")", 3.4); else ligne(ctx, [[q[0] + c * (0.4 + i * 0.05) * k * (1 + u * 0.5), q[1] - 10 + 60 * u], [q[0] + c * (0.5 + i * 0.06) * k * (1 + u * 0.8), q[1] + 26 + 110 * u]], "rgba(255,194,26," + (1 - u) + ")", 3.4); } }
     function vapeur(t) { for (const b of buee) { ctx.fillStyle = "rgba(255,255,255," + 0.35 * (1 - b.t) + ")"; ctx.beginPath(); ctx.arc(t[0] + b.x * 60 * b.t + b.x * 12, t[1] + 6 - b.t * 26, 4 + b.t * 13, 0, 6.3); ctx.fill(); } }
     function neiger(dt) {
       if (calme && !neige) return; if (!neige && !L0.poudre && !L0.brille) return; const v = s.phase === "ski" ? s.v : 0, ve = s.st ? s.st.vent * 0.5 : L0.poudre ? 2.4 : 0.5, nb = neige ? 90 : 30; ctx.fillStyle = L0.brille && !neige ? "rgba(220,250,255,.9)" : "#FFFFFF";
@@ -850,7 +876,7 @@
       const t = skieurP(ctx, (x, y, z) => PP(S + z, r.xv + x, y), p[2], { phi: r.phi, sch: r.sv, a: r.a, b: r.b, coiffe: r.coiffe, force: q.etat === "attend" ? 0.15 : 1, alpha: r.lievre ? 0.62 : 1, fant: r.lievre }); if (!r.nommer) return; const y = t[1] - p[2] * 0.42 - 6; ctx.font = "800 10px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(r.nom).width + 12; ctx.fillStyle = r.lievre ? "rgba(30,120,80,.85)" : "rgba(38,7,109,.78)"; ctx.beginPath(); ctx.roundRect(t[0] - l / 2, y - 7, l, 14, 7); ctx.fill(); texte(ctx, r.nom, t[0], y + 0.5, 10, C);
     }
     function herosP() {
-      const q = PP(dv, s.x, 0), k = q[2]; moi.a = s.equipier ? "#7A63C9" : "#5B43B8";
+      const q = PP(dv, s.x, 0), k = q[2]; moi.a = s.equipier ? "#7A63C9" : "#5B43B8"; repere(q, k); ancre = { x: q[0], y: q[1] - k * 0.92, r: k * 1.3 };
       // La ligne visée par le doigt : un chevron devant les skis.
       if (s.phase === "ski" && !clos && s.tenu) { const m = PP(dv + 2.6, borne(s.doigt, -1.1, 1.1) * REG.doigt, 0.02); ctx.strokeStyle = "rgba(38,7,109,.55)"; ctx.lineJoin = ctx.lineCap = "round"; for (const [w, c] of [[6, "rgba(38,7,109,.55)"], [3, "rgba(255,251,242,.95)"]]) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(m[0] - 5, m[1] - 6); ctx.lineTo(m[0] + 3, m[1]); ctx.lineTo(m[0] - 5, m[1] + 6); ctx.stroke(); } }
       if (s.abri) { ctx.strokeStyle = "rgba(143,232,255,.7)"; ctx.lineWidth = 2; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(q[0] + 74, q[1] - (1.5 + i * 0.22) * k); ctx.quadraticCurveTo(q[0] + 10, q[1] - (2.25 + i * 0.24) * k, q[0] - 60, q[1] - (1.5 + i * 0.3) * k); ctx.stroke(); } }
@@ -868,8 +894,8 @@
       return PLANS[P1.nom] = K.map(q => [(q[0] - x0) * e, (q[1] - (y0 + y1) / 2) * ey]);
     }
     function carte() {
-      const P1 = pisteDe(s, s.L), K = plan(P1), x0 = 17, y0 = 103, en = (d, b) => { const u = borne(d, 0, P1.L), i = Math.min(P1.L - 1, Math.floor(u)); return [x0 + mel(K[i][0], K[i + 1][0], u - i), y0 + mel(K[i][1], K[i + 1][1], u - i) + (b || 0)]; }, fin = T.suite[s.L][1], ax = x0 + K[P1.L][0], ay = y0 + K[P1.L][1];
-      ctx.fillStyle = "rgba(38,7,109,.8)"; ctx.strokeStyle = "rgba(255,251,242,.75)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.roundRect(6, 63, 112, 66, 11); ctx.fill(); ctx.stroke(); texte(ctx, "Boucle " + (s.L + 1) + " sur " + T.suite.length, 13, 73, 9.5, Y, "left");
+      const P1 = pisteDe(s, s.L), K = plan(P1), x0 = 15, y0 = 84, en = (d, b) => { const u = borne(d, 0, P1.L), i = Math.min(P1.L - 1, Math.floor(u)); return [x0 + mel(K[i][0], K[i + 1][0], u - i), y0 + mel(K[i][1], K[i + 1][1], u - i) + (b || 0)]; }, fin = T.suite[s.L][1], ax = x0 + K[P1.L][0], ay = y0 + K[P1.L][1];
+      ctx.fillStyle = "rgba(38,7,109,.5)"; ctx.beginPath(); ctx.roundRect(5, HB + 5, 110, 62, 11); ctx.fill(); texte(ctx, "Boucle " + (s.L + 1) + " sur " + T.suite.length, 12, HB + 14, 9.5, C, "left");
       ctx.lineCap = ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(10,2,48,.85)"; ctx.lineWidth = 7; ctx.beginPath(); K.forEach((q, i) => i ? ctx.lineTo(x0 + q[0], y0 + q[1]) : ctx.moveTo(x0 + q[0], y0 + q[1])); ctx.stroke(); for (let d = 0; d < P1.L; d += 4) { const p = lire(P1, P1.p, d + 2), a = en(d), b = en(d + 4); ctx.strokeStyle = p > 0.03 ? O : p < -0.03 ? "#6FD0FF" : "#F4F1FA"; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
       // Au bout : la cible, le relais ou le damier ; l'anneau de pénalité s'allume quand on y tourne.
       P1.fioles.forEach((o, i) => { if (!s.pris[i]) { const q = en(o.z); rond(ctx, q[0], q[1] - 5, 1.7, "#FFB52E", N, 0.8); } });
@@ -888,7 +914,7 @@
     }
     const plaque = (x, y, e, res, r, moiMeme) => plaqueDe(ctx, L0, x, y, e, res, r, moiMeme && (i => borne((tv - (retourne[i] || -9)) / 0.28, 0, 1))), fanion = (x, y, e, v) => fanionDe(ctx, x, y, e, v, calme ? 0 : tv * (3 + Math.abs(v)));
     function scene(dt) {
-      const q = s.st || { A: { x: -30, y: 10 }, R: { x: -30, y: 14 }, res: [null, null, null, null, null], r: 5, k: "c", vent: 0, traces: [], voile: 0, damp: 0, ta: 0, tirs: 0, max: 5, pioche: 0, cfg: REG.tir.c, tient: 3 }, r = q.r; camU += (q.A.x * 0.56 - camU) * Math.min(1, 7 * dt); const cx = -camU * UP, X = u => 180 + u * UP + cx, Yy = u => YB + u * UP;
+      const q = s.st || { A: { x: -30, y: 10 }, R: { x: -30, y: 14 }, res: [null, null, null, null, null], r: 5, k: "c", vent: 0, idee: "", traces: [], voile: 0, damp: 0, ta: 0, tirs: 0, max: 5, pioche: 0, cfg: REG.tir.c, tient: 3 }, r = q.r; camU += (q.A.x * 0.3 - camU) * Math.min(1, 7 * dt); const cx = -camU * UP, X = u => 180 + u * UP + cx, Yy = u => YB + u * UP;
       // Le lointain, resserré comme à la jumelle.
       ctx.save(); ctx.translate(180 + cx * 0.82, 0); ctx.scale(1.35, 1.35); const o = LP / 2 + (s.L * 90 - 90); ctx.drawImage(FD.c, -o, 218 / 1.35 - HP, LP, HP + SP); ctx.drawImage(FD.f, -o * 1.02, 218 / 1.35 - 84, LP, 110); ctx.restore();
       // Sur le chemin de crête, derrière la butte, passent ceux qui skient encore.
@@ -900,18 +926,29 @@
       // Le champ de tir : lignes de couloir, jalons, ombres.
       for (let c = -2; c < 3; c++) { const xb = 180 + cx + (c + 0.5) * 352; ctx.strokeStyle = rgb(L0.ombre, 0.8); ctx.lineWidth = 3; ctx.beginPath(); const kf = (H - yh) / (352 - yh); ctx.moveTo(xb, 352); ctx.lineTo(180 + (xb - 180) * kf, 600); ctx.stroke(); for (let i = 0; i < 5; i++) { const u = i / 5, k = 1 + (kf - 1) * u * u, x = 180 + (xb - 180) * k, y = 352 + 248 * u * u, h = 16 * k; ctx.fillStyle = i % 2 ? "#2B6FD0" : R; ctx.fillRect(x - 1.3 * k, y - h, 2.6 * k, h); ctx.fillStyle = C; ctx.fillRect(x - 1.3 * k, y - h, 2.6 * k, h * 0.3); } }
       for (const v of enCourse(s)) { const c = couloirDe(v), p = vuRival(s, v), x = 180 + cx + c * 352; if (x < -170 || x > W + 170 || Math.abs(c) > 2) continue; const e = v.etapes[Math.min(s.L, v.etapes.length - 1)], fait = p.L > s.L || p.etat === "anneau" && p.L === s.L ? 5 : p.etat === "tir" && p.L === s.L ? Math.floor(p.u * 5.6) : 0, res = [0, 1, 2, 3, 4].map(i => i < fait && e.e.res[i]); plaque(x, YB, 1, res, r); texte(ctx, v.nom, x, YB - 68, 13, N); }
-      if (L0.lampes) { ctx.fillStyle = "rgba(8,6,46,.56)"; ctx.fillRect(0, 58, W, H - 58); }
+      if (L0.lampes) { ctx.fillStyle = "rgba(8,6,46,.56)"; ctx.fillRect(0, HB, W, H - HB); }
       if (T.vent) for (const a of [-30, 30]) fanion(X(a), YB - 50, 0.86, q.vent);
-      plaque(180 + cx, YB, 1, q.res, r, 1);
+      if (q.duel) voisin(180 + cx * 0.92, q.duel, r);
+      plaqueDe(ctx, L0, 180 + cx, YB, 1, q.res, r, i => borne((tv - (retourne[i] || -9)) / 0.28, 0, 1), decoDe(q));
       for (const t of q.traces) { const x = X(t.x), y = Yy(t.y); ctx.save(); ctx.translate(x, y); ctx.rotate(t.x); ctx.fillStyle = "rgba(38,7,109,.25)"; ctx.beginPath(); ctx.ellipse(2, 3, 9, 6, 0, 0, 6.3); ctx.fill(); ctx.fillStyle = LIEGE; ctx.strokeStyle = N; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, 6.4, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.strokeStyle = "#8C5A2C"; ctx.beginPath(); ctx.arc(0, 0, 3.4, 0, 6.3); ctx.stroke(); ctx.restore(); }
-      if (L0.lampes) { ctx.save(); ctx.globalCompositeOperation = "lighter"; for (const c of [-1, 1]) { const x = 180 + cx + c * 190, g = ctx.createLinearGradient(x, 70, 180 + cx, 300); g.addColorStop(0, "rgba(255,244,206,.4)"); g.addColorStop(0.75, "rgba(255,244,206,.05)"); g.addColorStop(1, "rgba(255,244,206,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 8, 70); ctx.lineTo(x + 8, 70); ctx.lineTo(180 + cx + 170, 350); ctx.lineTo(180 + cx - 170, 350); ctx.fill(); lueur(ctx, x, 72, 60, "255,246,214", 0.8); } const g = ctx.createRadialGradient(180 + cx, YB, 30, 180 + cx, YB, 210); g.addColorStop(0, "rgba(255,240,200,.1)"); g.addColorStop(1, "rgba(255,240,200,0)"); ctx.fillStyle = g; ctx.fillRect(0, 58, W, 420); ctx.restore(); }
+      if (L0.lampes) { ctx.save(); ctx.globalCompositeOperation = "lighter"; for (const c of [-1, 1]) { const x = 180 + cx + c * 190, g = ctx.createLinearGradient(x, 70, 180 + cx, 300); g.addColorStop(0, "rgba(255,244,206,.4)"); g.addColorStop(0.75, "rgba(255,244,206,.05)"); g.addColorStop(1, "rgba(255,244,206,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 8, 70); ctx.lineTo(x + 8, 70); ctx.lineTo(180 + cx + 170, 350); ctx.lineTo(180 + cx - 170, 350); ctx.fill(); lueur(ctx, x, 72, 60, "255,246,214", 0.8); } const g = ctx.createRadialGradient(180 + cx, YB, 30, 180 + cx, YB, 210); g.addColorStop(0, "rgba(255,240,200,.1)"); g.addColorStop(1, "rgba(255,240,200,0)"); ctx.fillStyle = g; ctx.fillRect(0, HB, W, 420); ctx.restore(); }
       if (L0.contre) { ctx.save(); ctx.globalCompositeOperation = "lighter"; lueur(ctx, 292 + cx * 0.82, 178, 190, "255,170,90", 0.42); ctx.restore(); }
       // Le brouillard passe en nappes devant la plaque.
-      if (q.voile > 0.02 || T.brume) { for (let i = 0; i < 6; i++) { const x = 180 + cx * 0.6 + ((i * 97 + tv * (calme ? 3 : 16)) % 620) - 310, y = YB - 30 + (i % 3) * 34, g = ctx.createRadialGradient(x, y, 4, x, y, 140); g.addColorStop(0, rgb(L0.brume, 0.25 + 0.66 * q.voile)); g.addColorStop(1, rgb(L0.brume, 0)); ctx.fillStyle = g; ctx.fillRect(x - 140, y - 140, 280, 280); } ctx.fillStyle = rgb(L0.brume, 0.12 + 0.66 * q.voile); ctx.fillRect(0, 58, W, 360); }
+      if (q.voile > 0.02 || T.brume) { for (let i = 0; i < 6; i++) { const x = 180 + cx * 0.6 + ((i * 97 + tv * (calme ? 3 : 16)) % 620) - 310, y = YB - 30 + (i % 3) * 34, g = ctx.createRadialGradient(x, y, 4, x, y, 140); g.addColorStop(0, rgb(L0.brume, 0.25 + 0.66 * q.voile)); g.addColorStop(1, rgb(L0.brume, 0)); ctx.fillStyle = g; ctx.fillRect(x - 140, y - 140, 280, 280); } ctx.fillStyle = rgb(L0.brume, 0.12 + 0.66 * q.voile); ctx.fillRect(0, HB, W, 360); }
       neiger(dt);
       if (q.vol) { const u = q.vol.t / REG.vol, x = mel(X(q.vol.x0), X(q.vol.x), u), y = mel(Yy(q.vol.y0) + 60, Yy(q.vol.y), Math.pow(u, 0.6)) - 26 * Math.sin(Math.PI * u), e = mel(17, 6.4, Math.sqrt(u)); ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.arc(x, y + 6, e * 1.1, 0, 6.3); ctx.fill(); ctx.fillStyle = LIEGE; ctx.strokeStyle = N; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, e, 0, 6.3); ctx.fill(); ctx.stroke(); }
       if (eclat && tv - eclat.t < 0.7) { const u = (tv - eclat.t) / 0.7, x = X(eclat.x), y = Yy(eclat.y); if (!calme) { ctx.save(); ctx.globalCompositeOperation = "lighter"; lueur(ctx, x, y, 34 + 70 * u, eclat.or ? "255,206,90" : eclat.ok ? "120,255,190" : "255,150,110", (1 - u) * 0.8); ctx.restore(); if (eclat.ok) for (let i = 0; i < 10; i++) { const a = i * 0.628 + 0.3, d = 16 + 58 * doux(u); ctx.fillStyle = eclat.or ? Y : C; ctx.globalAlpha = 1 - u; ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d + 30 * u * u, 3.4 * (1 - u * 0.5), 0, 6.3); ctx.fill(); } ctx.globalAlpha = 1; } }
       if (q.k !== "d") tapis(cx); const rx = X(q.R.x), ry = Yy(q.R.y); arme(rx, ry, q); mire(rx, ry, q);
+    }
+    // L'idée du jour, dessinée sur les flacons.
+    function decoDe(q) {
+      if (q.clos) return; const bat = calme ? 0 : 2 * Math.sin(tv * 7), o = q.or; if (q.idee === "calme") { const niv = prix(s); return () => ({ niv }); }
+      if (q.ordre && q.suivi) { const v = suivant(q); return i => ({ num: q.ordre.indexOf(i) + 1, vise: i === v, bat }); }
+      if (o && (o.e === 1 || o.e === 2)) return i => i === o.i ? { or: o.e, reste: borne(o.t / (o.e === 1 ? REG.or.annonce : REG.or.ouvert), 0, 1) } : 0;
+    }
+    // Le voisin du duel : sa petite plaque posée sur la butte, sa tête et son nom ; il sort dès ses cinq flacons.
+    function voisin(x, D, r) {
+      const y = 172, a = D.etat; plaqueDe(ctx, L0, x, y, 0.36, [0, 1, 2, 3, 4].map(i => i < D.n ? { e: 0.2 } : null), r); const t = a > 0 ? "battu" : a < 0 ? "sorti !" : D.r.nom; ctx.font = "800 12px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(t).width + 34; ctx.fillStyle = a < 0 ? "rgba(190,50,30,.95)" : "rgba(38,7,109,.85)"; ctx.beginPath(); ctx.roundRect(x - l / 2, y - 45, l, 22, 11); ctx.fill(); rond(ctx, x - l / 2 + 12, y - 33, 7, PEAU, N, 1.2); coiffe(ctx, x - l / 2 + 12, y - 34, 7, D.r, 1); texte(ctx, t, x + 9, y - 33, 12, C);
     }
     // Le tapis de tir, sous les coudes du tireur couché.
     function tapis(cx) {
@@ -930,42 +967,43 @@
     function mire(rx, ry, q) {
       const cal = q.apnee && q.damp > 0.8 && q.kick < 0.25 && q.ta < (q.tient || 3), c = q.arme > 0 || q.clos ? "#B8B2D6" : cal ? "#5CF0A0" : C, bat = calme ? 0 : (q.kick || 0) * 3, re = 27 + bat; ctx.lineCap = "round"; for (const [w, cc] of [[7.5, N], [4, c]]) { ctx.strokeStyle = cc; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(rx, ry, re, 0, 6.3); ctx.stroke(); } for (const [w, cc] of [[4, "rgba(38,7,109,.75)"], [1.8, c]]) { ctx.strokeStyle = cc; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(rx - re + 3, ry); ctx.lineTo(rx - 7, ry); ctx.moveTo(rx + 7, ry); ctx.lineTo(rx + re - 3, ry); ctx.moveTo(rx, ry - re + 3); ctx.lineTo(rx, ry - 7); ctx.moveTo(rx, ry + 7); ctx.lineTo(rx, ry + re - 3); ctx.stroke(); } ctx.fillStyle = N; ctx.beginPath(); ctx.arc(rx, ry, 3.6, 0, 6.3); ctx.fill(); ctx.fillStyle = cal ? "#5CF0A0" : R; ctx.beginPath(); ctx.arc(rx, ry, 2.2, 0, 6.3); ctx.fill();
       if (T.vent) for (const d of [-8, -4, 4, 8]) { ctx.fillStyle = C; ctx.strokeStyle = N; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(rx + d * UP, ry, 2.3, 0, 6.3); ctx.fill(); ctx.stroke(); }
-      // Le souffle bloqué s'écoule autour de l'anneau.
-      if (q.apnee) { const u = borne(1 - q.ta / (q.tient || 3), 0, 1); ctx.strokeStyle = "rgba(38,7,109,.6)"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(rx, ry, re + 8, 0, 6.3); ctx.stroke(); if (u > 0) { ctx.strokeStyle = u < 0.25 ? "#FF7A5C" : "#8FE3FF"; ctx.lineWidth = 3.6; ctx.beginPath(); ctx.arc(rx, ry, re + 8, -1.57, -1.57 + 6.283 * u); ctx.stroke(); } }
-      if (q.arme > 0 && q.tirs >= q.max) { ctx.strokeStyle = Y; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(rx, ry, re + 8, -1.57, -1.57 + 6.283 * (1 - q.arme / REG.pioche)); ctx.stroke(); }
+      // Autour de la mire : à gauche le cœur, à droite le souffle retenu (ou la pioche qui se charge), dessous les bouchons, dessus le vent.
+      if (!s.st || q.clos) return; const x = rx, y = ry, R1 = 41, niv = 3 - prix(s); arcJ(ctx, x, y, R1, -1, (s.pouls - 90) / 85, niv, [(REG.vert - 90) / 85, (REG.orangeT - 90) / 85]); coeurJ(x - R1 * 0.58 - 5, y + R1 + 1, TROIS[niv]);
+      const pio = q.arme > 0 && q.tirs >= q.max; if (q.apnee || pio) { const u = pio ? 1 - q.arme / REG.pioche : 1 - q.ta / (q.tient || 3); arcJ(ctx, x, y, R1, 1, u, pio ? 1 : u > 0.5 ? 0 : u > 0.22 ? 1 : 2, pio ? [] : [0.22, 0.5]); }
+      const tot = q.max + q.pioche; for (let i = 0; i < tot; i++) { const a = 1.571 + ((tot - 1) / 2 - i) * 0.21, reste = i >= q.tirs; rond(ctx, x + Math.cos(a) * 54, y + Math.sin(a) * 54, reste ? 4.6 : 2.6, reste ? (i < q.max ? LIEGE : "#8FE3FF") : "rgba(38,7,109,.7)", reste ? N : null, 1.4); }
+      if (T.vent) { const v = q.vent, n1 = Math.abs(v) / 4, sg = Math.sign(v), c1 = TROIS[Math.abs(v) < 2 ? 0 : Math.abs(v) < 5.5 ? 1 : 2], yv = y - 55; if (n1 < 0.3) rond(ctx, x, yv, 5, c1, N, 2); else { const l = 8 + n1 * 10; for (const [w, cc] of [[9, N], [4.6, c1]]) { ctx.strokeStyle = cc; ctx.lineWidth = w; ctx.lineCap = ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x - sg * l, yv); ctx.lineTo(x + sg * l, yv); ctx.moveTo(x + sg * (l - 7), yv - 7); ctx.lineTo(x + sg * l, yv); ctx.lineTo(x + sg * (l - 7), yv + 7); ctx.stroke(); } } }
+      ancre = { x, y, r: R1 };
     }
 
     /* --- Le tableau : place, temps, parcours, pouls, effort --- */
     const chrono = t => { t = Math.max(0, t); const m = Math.floor(t / 60); return (m ? m + ":" : "") + String(Math.floor(t % 60)).padStart(m ? 2 : 1, "0") + "," + Math.floor(t * 10 % 10); }, duree = t => t < 60 ? chrono(t) + " s" : Math.floor(t / 60) + " min " + chrono(t % 60) + " s";
-    const avT = A => { const i = Math.floor(A), n1 = T.suite.length; return borne((i + (A - i < 0.8 ? (A - i) / 0.8 * 0.82 : 0.82 + (A - i - 0.8) * 0.9)) / n1, 0, 1); };
+    // En haut : la place, le chrono, la marque à battre. Rien d'autre.
     function tableau() {
-      const g = ctx.createLinearGradient(0, 0, 0, 58); g.addColorStop(0, "#1B0552"); g.addColorStop(1, N); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 58); const parti = s.phase !== "fiche" && s.phase !== "feux", pc = place(s), Li = s.riv[0].lievre ? s.riv[0] : null, dl = Li && parti ? rival(s, Li, moment(s)).A - avance(s) : 0, bon = T.k ? pc <= T.k : dl <= 0;
-      if (Li) { texte(ctx, !parti ? "Prêt" : bon ? "Devant" : "Derrière", 12, 17, 18, !parti ? Y : bon ? "#5CF0A0" : "#FF9A7A", "left"); texte(ctx, "le lièvre vert", 12, 32, 9.5, "rgba(255,251,242,.75)", "left"); } else { texte(ctx, parti ? rang(pc) : "Prêt", 12, 20, 24, parti ? (bon ? "#5CF0A0" : Y) : Y, "left"); if (parti) texte(ctx, "sur " + (1 + enCourse(s).filter(r => r.outT === undefined || s.t < r.outT).length), 50, 24, 11, "rgba(255,251,242,.75)", "left"); }
-      texte(ctx, chrono(moment(s)), W / 2, 18, 22, C); const lim = s.sorties && s.sorties.find(o => o.i === s.L); if (lim && parti && lim.t - s.t < 22) texte(ctx, "éliminé dans " + Math.max(0, Math.ceil(lim.t - s.t)) + " s", W / 2, 34, 9.5, lim.t - s.t < 7 ? "#FF9A7A" : Y); else if (s.penal) texte(ctx, "dont " + virgule(s.penal, s.penal % 1 ? 1 : 0) + " s de pénalité", W / 2, 34, 9, "#FFB59E");
-      const fin = T.suite[s.L][1], P0 = pisteDe(s, s.L), nt = T.suite.slice(0, s.L + 1).filter(f => "cd".includes(f[1])).length, tt = T.suite.filter(f => "cd".includes(f[1])).length; texte(ctx, s.pen > 0 ? "Pénalité" : s.phase === "tir" || s.phase === "releve" || s.phase === "pose" ? "Tir " + nt + " sur " + tt : GENRES[T.genre], W - 12, 15, 13, Y, "right"); texte(ctx, s.pen > 0 ? "encore " + Math.ceil(s.pen) + " m" : s.phase === "ski" ? ({ c: "tir couché", d: "tir debout", r: "relais", a: "arrivée" })[fin] + " dans " + Math.max(0, Math.ceil(P0.L - s.d)) + " m" : s.st ? s.st.cfg.nom : "", W - 12, 30, 10, "rgba(255,251,242,.85)", "right");
-      const X = u => 14 + 332 * u, y = 47; ctx.fillStyle = "rgba(255,251,242,.18)"; ctx.beginPath(); ctx.roundRect(12, y - 4, 336, 8, 4); ctx.fill(); T.suite.forEach((f, i) => { if (f[1] === "a") return; const x = X((i + 0.86) / T.suite.length), t = s.tirs[T.suite.slice(0, i).filter(z => "cd".includes(z[1])).length]; if (f[1] === "r") { ctx.fillStyle = "#B9A6F0"; ctx.fillRect(x - 1.5, y - 7, 3, 14); } else for (let j = 0; j < 5; j++) { ctx.fillStyle = t ? (j < t.faits ? "#FFFFFF" : R) : "rgba(255,251,242,.4)"; ctx.beginPath(); ctx.arc(x - 6 + j * 3, y + 7.6, 1.3, 0, 6.3); ctx.fill(); } });
-      const t = moment(s); for (const r of s.riv) { const p = rival(s, r, t); if (p.A < 0) continue; ctx.fillStyle = r.a; ctx.strokeStyle = N; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(X(avT(p.A)), y, r.lievre ? 4.4 : 3.6, 0, 6.3); ctx.fill(); ctx.stroke(); } ctx.fillStyle = Y; ctx.strokeStyle = C; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(avT(avance(s))), y, 5.6, 0, 6.3); ctx.fill(); ctx.stroke();
-      jauges(parti);
+      const g = ctx.createLinearGradient(0, 0, 0, HB); g.addColorStop(0, "#1B0552"); g.addColorStop(1, N); ctx.fillStyle = g; ctx.fillRect(0, 0, W, HB); const parti = s.phase !== "fiche" && s.phase !== "feux", pc = place(s), Li = s.riv[0].lievre ? s.riv[0] : null, dl = Li && parti ? rival(s, Li, moment(s)).A - avance(s) : 0, bon = T.k ? pc <= T.k : dl <= 0, pale = "rgba(255,251,242,.75)";
+      if (!parti) texte(ctx, "Prêt", 12, 21, 18, Y, "left"); else if (Li) { texte(ctx, bon ? "Devant" : "Derrière", 12, 15, 16, bon ? TROIS[0] : TROIS[1], "left"); texte(ctx, "le lièvre", 12, 30, 9.5, pale, "left"); } else { texte(ctx, rang(pc), 12, 21, 24, bon ? TROIS[0] : TROIS[1], "left"); texte(ctx, "sur " + (1 + enCourse(s).filter(r => r.outT === undefined || s.t < r.outT).length), 50, 25, 11, pale, "left"); }
+      const lim = s.sorties && s.sorties.find(o => o.i === s.L), la = lim && parti && lim.t - s.t < 22; texte(ctx, chrono(moment(s)), W / 2, la || s.penal ? 15 : 21, 22, C); if (la) texte(ctx, "éliminé dans " + Math.max(0, Math.ceil(lim.t - s.t)) + " s", W / 2, 32, 9.5, lim.t - s.t < 7 ? "#FF9A7A" : Y); else if (s.penal) texte(ctx, "dont " + virgule(s.penal, s.penal % 1 ? 1 : 0) + " s de ratés", W / 2, 32, 9, "#FFB59E");
+      texte(ctx, "à battre", W - 12, 10, 9.5, pale, "right"); texte(ctx, T.k ? rang(T.k) + (T.k > 1 ? " place" : "") : chrono(T.tq), W - 12, 25, 16, Y, "right");
     }
+    const coeurJ = (x, y, c) => { const e = 1.05 + (calme ? 0 : 0.3 * Math.exp(-(tv - battT) / 0.13)); ctx.save(); ctx.translate(x, y); ctx.scale(e, e); ctx.fillStyle = c; ctx.strokeStyle = N; ctx.lineWidth = 2.6; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(0, 6); ctx.bezierCurveTo(-11, -2, -6, -9, 0, -3.4); ctx.bezierCurveTo(6, -9, 11, -2, 0, 6); ctx.stroke(); ctx.fill(); ctx.restore(); };
+    // Autour du skieur : à gauche le cœur, à droite l'effort, teinté par le pouls où il mène.
     function jauges() {
-      // Le pouls, dans une éprouvette graduée : vert pour bien tirer, jaune pour pousser, rouge pour le payer.
-      const y0 = 214, h0 = 176, Yp = b => y0 + h0 * (1 - borne((b - 70) / 130, 0, 1)), x = 18, b = s.pouls, c = b > REG.rouge ? "#FF6A4A" : b > REG.calme ? Y : "#5CF0A0", tour0 = (x, al) => { ctx.fillStyle = "rgba(38,7,109,.62)"; ctx.beginPath(); ctx.roundRect(x - 10, y0 - 6, 20, h0 + 12, 10); ctx.fill(); ctx.strokeStyle = al ? "#FF6A4A" : "rgba(255,251,242,.85)"; ctx.lineWidth = al ? 3 : 1.6; ctx.stroke(); }; tour0(x, b > REG.rouge);
-      for (const [a, z, cc] of [[70, REG.calme, "rgba(92,240,160,.28)"], [REG.calme, REG.rouge, "rgba(236,213,103,.25)"], [REG.rouge, 200, "rgba(255,90,60,.5)"]]) { ctx.fillStyle = cc; ctx.fillRect(x - 6.5, Yp(z), 13, Yp(a) - Yp(z)); } ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect(x - 6.5, Yp(b), 13, y0 + h0 - Yp(b), [3, 3, 6.5, 6.5]); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.4)"; ctx.fillRect(x - 4.4, Yp(b) + 3, 2.4, Math.max(0, y0 + h0 - Yp(b) - 9));
-      const bt = calme ? 0 : Math.exp(-(tv - battT) / 0.13), e = 1 + 0.24 * bt, hy = y0 + h0 + 22; ctx.fillStyle = "rgba(38,7,109,.8)"; ctx.beginPath(); ctx.roundRect(3, hy - 12, 50, 24, 12); ctx.fill(); ctx.save(); ctx.translate(16, hy); ctx.scale(e, e); ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(0, 6); ctx.bezierCurveTo(-11, -2, -6, -9, 0, -3.4); ctx.bezierCurveTo(6, -9, 11, -2, 0, 6); ctx.fill(); ctx.restore(); texte(ctx, String(Math.round(b)), 38, hy + 1, 12.5, C);
-      if (s.phase === "tir" || s.phase === "releve") return munitions();
-      if (profil()) {
-        // De profil, l'effort se lit couché, juste là où passe le doigt : à gauche on se met en boule, à droite on pousse.
-        const a = s.tenu ? borne(s.allure, 0, 1) : 0.12, x0 = 70, l0 = 220, yb = 546, Tj = ici(s), de = lire(Tj, Tj.p, dIci(s)) < -0.02; ctx.fillStyle = "rgba(38,7,109,.7)"; ctx.beginPath(); ctx.roundRect(x0 - 8, yb - 10, l0 + 16, 20, 10); ctx.fill(); ctx.strokeStyle = s.coton > 0 ? "#FF6A4A" : "rgba(255,251,242,.85)"; ctx.lineWidth = 1.6; ctx.stroke(); ctx.fillStyle = de ? "rgba(143,227,255,.65)" : "rgba(143,227,255,.24)"; ctx.fillRect(x0 - 3, yb - 6.5, l0 * 0.32 + 3, 13); ctx.fillStyle = s.coton > 0 ? "#B8B2D6" : s.schuss ? "#8FE3FF" : a > 0.8 ? "#FF9A5A" : Y; ctx.beginPath(); ctx.roundRect(x0 - 4, yb - 6.5, 8 + l0 * a, 13, 6.5); ctx.fill(); rond(ctx, x0 + l0 * a, yb, 8, C, N, 2);
-        ctx.fillStyle = "rgba(38,7,109,.8)"; ctx.beginPath(); ctx.roundRect(W - 58, hy - 12, 55, 24, 12); ctx.fill(); texte(ctx, s.phase === "ski" ? Math.round(s.v * 3.6) + " km/h" : "effort", W - 30.5, hy + 1, 11.5, C); return;
-      }
-      // L'effort demandé par le doigt, et la zone basse où l'on se met en boule.
-      const x2 = W - 18, a = s.tenu ? borne(s.allure, 0, 1) : 0.12; tour0(x2, s.coton > 0); const de = lire(Tv || pisteDe(s, s.L), (Tv || pisteDe(s, s.L)).p, dv) < -0.02; ctx.fillStyle = de ? "rgba(143,227,255,.6)" : "rgba(143,227,255,.22)"; ctx.fillRect(x2 - 6.5, y0 + h0 * 0.68, 13, h0 * 0.32 - 2); ctx.fillStyle = s.coton > 0 ? "#B8B2D6" : s.schuss ? "#8FE3FF" : a > 0.8 ? "#FF9A5A" : Y; ctx.beginPath(); ctx.roundRect(x2 - 6.5, y0 + h0 * (1 - a), 13, h0 * a, [3, 3, 6.5, 6.5]); ctx.fill(); ctx.fillStyle = C; ctx.beginPath(); ctx.moveTo(x2 - 8, y0 + h0 * (1 - a)); ctx.lineTo(x2 - 17, y0 + h0 * (1 - a) - 6); ctx.lineTo(x2 - 17, y0 + h0 * (1 - a) + 6); ctx.fill(); ctx.fillStyle = "rgba(38,7,109,.8)"; ctx.beginPath(); ctx.roundRect(W - 58, hy - 12, 55, 24, 12); ctx.fill(); texte(ctx, s.phase === "ski" ? Math.round(s.v * 3.6) + " km/h" : "effort", W - 30.5, hy + 1, 11.5, C);
+      if (s.phase !== "ski" && s.phase !== "feux" && s.phase !== "pose") return; const { x, y, r } = ancre, b = s.pouls, niv = b > REG.rouge ? 2 : b > REG.calme ? 1 : 0, a = s.tenu ? borne(s.allure, 0, 1) : 0.12, ea = s.coton > 0 ? 2 : s.schuss || a < 0.6 ? 0 : a < 0.88 ? 1 : 2; arcJ(ctx, x, y, r, -1, (b - 70) / 130, niv, [(REG.calme - 70) / 130, (REG.rouge - 70) / 130]); coeurJ(x - r * 0.58 - 6, y + r * 0.81 + 13, TROIS[niv]); arcJ(ctx, x, y, r, 1, a, ea, [0.6, 0.88]);
+      ctx.fillStyle = TROIS[ea]; ctx.strokeStyle = N; ctx.lineWidth = 2.6; ctx.lineJoin = "round"; const xe = x + r * 0.58 + 6, ye = y + r * 0.81 + 13; ctx.beginPath(); ctx.moveTo(xe + 2, ye - 9); ctx.lineTo(xe - 6, ye + 2); ctx.lineTo(xe - 1, ye + 2); ctx.lineTo(xe - 2, ye + 9); ctx.lineTo(xe + 6, ye - 2); ctx.lineTo(xe + 1, ye - 2); ctx.closePath(); ctx.stroke(); ctx.fill();
     }
-    function munitions() {
-      const q = s.st; if (!q) return; const tot = q.max + q.pioche, x = W - 18, y0 = 236; ctx.fillStyle = "rgba(38,7,109,.7)"; ctx.beginPath(); ctx.roundRect(x - 13, y0 - 14, 26, tot * 18 + 11, 13); ctx.fill(); for (let i = 0; i < tot; i++) { const u = i >= q.tirs; ctx.globalAlpha = u ? 1 : 0.25; ctx.fillStyle = i < q.max ? LIEGE : "#8FE3FF"; ctx.strokeStyle = C; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.roundRect(x - 6, y0 - 7 + i * 18, 12, 13, 3.4); ctx.fill(); ctx.stroke(); } ctx.globalAlpha = 1;
-      if (T.vent) { const v = q.vent, n1 = Math.abs(v) / 4, t = n1 < 0.3 ? "Vent nul" : "Vent : " + virgule(Math.round(n1 * 2) / 2, n1 * 2 % 2 >= 0.5 && Math.round(n1 * 2) % 2 ? 1 : 0) + (n1 >= 1.75 ? " crans" : " cran"), c = Math.abs(v) < 2 ? "#5CF0A0" : Math.abs(v) < 5.5 ? Y : "#FF9A5A"; ctx.fillStyle = "rgba(38,7,109,.86)"; ctx.beginPath(); ctx.roundRect(112, 66, 136, 28, 14); ctx.fill(); texte(ctx, t, 180, 81, 13, c); if (n1 >= 0.3) { const sg = Math.sign(v), X1 = sg > 0 ? 258 : 102, l = 10 + n1 * 11; ctx.strokeStyle = N; ctx.lineWidth = 8; ctx.lineCap = "round"; for (const [w, cc] of [[8, N], [4, c]]) { ctx.strokeStyle = cc; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(X1, 80); ctx.lineTo(X1 + sg * l, 80); ctx.moveTo(X1 + sg * (l - 6), 74); ctx.lineTo(X1 + sg * l, 80); ctx.lineTo(X1 + sg * (l - 6), 86); ctx.stroke(); } } }
+    // Le multiplicateur, à l'épaule du skieur ou de la mire : il saute quand il monte, vire au rouge quand il casse.
+    function multiple() {
+      if (s.mult !== multVu) { if (s.mult > multVu) multT = tv; else multBas = tv; multVu = s.mult; } const bas = tv - multBas < 0.9 && multBas > multT; if (s.mult <= 1 && !bas || s.phase === "feux") return;
+      const e = calme ? 1 : 1 + 0.45 * Math.exp(-(tv - multT) / 0.12), t = "x" + virgule(s.mult, s.mult % 1 ? 1 : 0), x = Math.min(W - 26, ancre.x + ancre.r * 0.8 + 14), y = ancre.y - ancre.r * 0.8 - 8; ctx.save(); ctx.translate(x, y); ctx.scale(e, e); ctx.fillStyle = bas ? TROIS[2] : s.mult >= 4 ? "#FFC21A" : Y; ctx.strokeStyle = N; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.roundRect(-20, -12, 40, 24, 12); ctx.fill(); ctx.stroke(); texte(ctx, t, 0, 1, 15, N); ctx.restore();
     }
-    function pastille(t, y, px, fd, coul) { ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = Math.min(W - 16, ctx.measureText(t).width + 24); ctx.fillStyle = fd; ctx.beginPath(); ctx.roundRect(180 - l / 2, y - px * 0.95, l, px * 1.9, px * 0.95); ctx.fill(); texte(ctx, t, 180, y + 1, px, coul); }
+    // Quel mot d'aide, s'il en reste un à donner.
+    function aide() {
+      const T1 = ici(s), d = dIci(s), pe = lire(T1, T1.p, d + 3), fin = T.suite[s.L][1], reste = T1.L - s.d, q = s.st, fait = k => { aides[k] = 1; };
+      if (s.phase === "tir") { if (q.apnee) fait("tenir"); if (q.res.some(x => x)) fait("lacher"); return q.vol || q.arme > 0 ? "" : !q.apnee ? "tenir" : q.damp > 0.8 && q.kick < 0.3 ? "lacher" : ""; } if (s.phase !== "ski") return "";
+      if (s.pen > 0) { if (s.x > 1.4) fait("anneau"); return "anneau"; } if (s.schuss) fait("schuss"); if (s.tenu && s.allure > 0.45 && (pousse += 1) > 50) fait("piste"); if (s.equipier) fait("relais");
+      if (fin === "r" && reste < 40) return "relais"; if ("cd".includes(fin) && reste < 48 && s.pouls > REG.calme) { if (s.allure < 0.45) fait("calmer"); return "calmer"; }
+      if (s.v * s.v * Math.max(Math.abs(lire(T1, T1.k, d + 5)), Math.abs(lire(T1, T1.k, d + 9))) > REG.adh * (T.glace ? 0.62 : 1)) { if (s.allure > 0.35 && s.allure < 0.7) fait("virage"); return "virage"; } return pe < -0.045 && !s.schuss ? "schuss" : "piste";
+    }
+    function pastille(t, y, px, fd, coul, xc) { ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = Math.min(W - 16, ctx.measureText(t).width + 24), x = borne(xc || 180, l / 2 + 6, W - l / 2 - 6); ctx.fillStyle = fd; ctx.beginPath(); ctx.roundRect(x - l / 2, y - px * 0.95, l, px * 1.9, px * 0.95); ctx.fill(); texte(ctx, t, x, y + 1, px, coul); }
 
     /* --- La fiche d'avant-course --- */
     function mainD(x, y, bas) { ctx.fillStyle = "rgba(38,7,109,.4)"; ctx.beginPath(); ctx.arc(x, y, bas ? 13 : 16, 0, 6.3); ctx.fill(); ctx.fillStyle = bas ? Y : C; ctx.strokeStyle = N; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, bas ? 8.5 : 10.5, 0, 6.3); ctx.fill(); ctx.stroke(); }
@@ -1002,28 +1040,27 @@
     /* --- Une image --- */
     function dessiner(dt) {
       tv += dt; if (dt > 0.026) lent = Math.min(120, lent + 1); else lent = Math.max(0, lent - 0.25);
-      const auTir = s.phase === "tir" || s.phase === "releve" || s.phase === "fin" && s.st && s.L < T.suite.length - 1 && !s.arrivee && s.elimine; vueTir += ((auTir ? 1 : 0) - vueTir) * Math.min(1, 9 * dt); if (auTir && !ouvert) { ouvert = 1; camU = -20; retourne = []; } if (!auTir) ouvert = 0;
+      const auTir = s.phase === "tir" || s.phase === "releve" || s.phase === "fin" && s.st && s.L < T.suite.length - 1 && !s.arrivee && s.elimine; vueTir += ((auTir ? 1 : 0) - vueTir) * Math.min(1, 9 * dt); if (auTir && !ouvert) { ouvert = 1; camU = -12; retourne = []; } if (!auTir) ouvert = 0;
       // Un rideau de neige souflée passe entre la piste et le pas de tir.
       if (auTir) { vp = false; Tv = Tv || pisteDe(s, s.L); scene(dt); } else {
         camx += (s.x * 0.74 - camx) * Math.min(1, 8 * dt); sch += ((s.schuss ? 1 : 0) - sch) * Math.min(1, 7 * dt); const T1 = ici(s); pen += (borne(lire(T1, T1.k, dIci(s)) * s.v * 0.5 + (s.vx || 0) * 0.03, -0.3, 0.3) - pen) * Math.min(1, 6 * dt); s.vue = profil() ? "p" : "d"; vp = s.vue === "p"; if (vp) projeterP(dt); else projeter(); lointain();
-        if (T.brume) { const g = ctx.createLinearGradient(0, HZ - 70, 0, HZ + 110); g.addColorStop(0, rgb(L0.brume, 0)); g.addColorStop(0.5, rgb(L0.brume, 0.8)); g.addColorStop(1, rgb(L0.brume, 0)); ctx.fillStyle = g; ctx.fillRect(0, 58, W, HZ + 60); }
+        if (T.brume) { const g = ctx.createLinearGradient(0, HZ - 70, 0, HZ + 110); g.addColorStop(0, rgb(L0.brume, 0)); g.addColorStop(0.5, rgb(L0.brume, 0.8)); g.addColorStop(1, rgb(L0.brume, 0)); ctx.fillStyle = g; ctx.fillRect(0, HB, W, HZ + 78); }
         if (vp) { solP(); mondeP(); neigeSoulevee(); neigerP(); } else { sol(); neigeSoulevee(); neiger(dt); }
         if (L0.contre) { const px = pxv, x = L0.sol.x - LP / 2 + 180 - px; ctx.save(); ctx.globalCompositeOperation = "lighter"; if (x > -160 && x < W + 160) { lueur(ctx, x, HZ - L0.sol.e, 210, "255,160,84", 0.5); const g = ctx.createLinearGradient(x, HZ, x + (x - 180) * 0.4, H); g.addColorStop(0, "rgba(255,196,120,.4)"); g.addColorStop(0.7, "rgba(255,170,100,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 10, HZ - 4); ctx.lineTo(x + 10, HZ - 4); ctx.lineTo(x + (x - 180) * 0.4 + 120, H); ctx.lineTo(x + (x - 180) * 0.4 - 120, H); ctx.fill(); } ctx.restore(); }
-        if (L0.nuit) { if (!sol.v) { sol.v = ctx.createRadialGradient(180, 360, 140, 180, 360, 400); sol.v.addColorStop(0, "rgba(6,4,40,0)"); sol.v.addColorStop(1, "rgba(6,4,40,.6)"); } ctx.fillStyle = sol.v; ctx.fillRect(0, 58, W, H - 58); }
-        if (s.pouls > REG.rouge && !calme) { const g = ctx.createRadialGradient(180, 330, 170, 180, 330, 380); g.addColorStop(0, "rgba(216,40,30,0)"); g.addColorStop(1, "rgba(216,40,30," + borne((s.pouls - REG.rouge) / 40 + 0.14, 0, 0.45) + ")"); ctx.fillStyle = g; ctx.fillRect(0, 58, W, H - 58); }
+        if (L0.nuit) { if (!sol.v) { sol.v = ctx.createRadialGradient(180, 360, 140, 180, 360, 400); sol.v.addColorStop(0, "rgba(6,4,40,0)"); sol.v.addColorStop(1, "rgba(6,4,40,.6)"); } ctx.fillStyle = sol.v; ctx.fillRect(0, HB, W, H - HB); }
+        if (s.pouls > REG.rouge && !calme) { const g = ctx.createRadialGradient(180, 330, 170, 180, 330, 380); g.addColorStop(0, "rgba(216,40,30,0)"); g.addColorStop(1, "rgba(216,40,30," + borne((s.pouls - REG.rouge) / 40 + 0.14, 0, 0.45) + ")"); ctx.fillStyle = g; ctx.fillRect(0, HB, W, H - HB); }
       }
-      const fl = auTir ? 1 - vueTir : vueTir; if (fl > 0.02) { ctx.fillStyle = rgb(L0.clair, Math.min(1, fl * 1.15)); ctx.fillRect(0, 58, W, H - 58); }
+      const fl = auTir ? 1 - vueTir : vueTir; if (fl > 0.02) { ctx.fillStyle = rgb(L0.clair, Math.min(1, fl * 1.15)); ctx.fillRect(0, HB, W, H - HB); }
       // Un halo doré à chaque exploit, un seul à la fois.
       const u = (tv - onde) / 0.9, gl = (tv - gloire) / 1.9; if (!calme && (u < 1 || gl < 1)) { ctx.save(); ctx.globalCompositeOperation = "lighter"; if (u < 1) { const r = 40 + 190 * doux(u); for (const [w, k] of [[18, 0.14], [6, 0.34], [2, 0.7]]) { ctx.strokeStyle = "rgba(255,214,120," + k * (1 - u) + ")"; ctx.lineWidth = w; ctx.beginPath(); ctx.ellipse(180, 372, r, r * 0.55, 0, 0, 6.3); ctx.stroke(); } } if (gl < 1) { const a = Math.sin(Math.PI * Math.min(1, gl * 1.1)); ctx.fillStyle = "rgba(255,214,130," + 0.15 * a + ")"; ctx.beginPath(); for (let i = 0; i < 9; i++) { const t = i * 0.698 + tv * 0.22; ctx.moveTo(180, 330); ctx.lineTo(180 + Math.cos(t - 0.09) * 430, 330 + Math.sin(t - 0.09) * 430); ctx.lineTo(180 + Math.cos(t + 0.09) * 430, 330 + Math.sin(t + 0.09) * 430); } ctx.fill(); } ctx.restore(); }
-      tableau(); if (!clos && !auTir) carte();
-      if (s.phase === "feux" || tv - quitte < 0.7) { const v = s.phase !== "feux"; ctx.fillStyle = "rgba(38,7,109,.88)"; ctx.beginPath(); ctx.roundRect(122, 70, 116, 42, 21); ctx.fill(); for (let i = 0; i < 3; i++) { ctx.fillStyle = v ? "#5CF0A0" : s.minuteur < 2.1 - 0.7 * i ? R : "rgba(255,251,242,.25)"; ctx.beginPath(); ctx.arc(148 + i * 32, 91, 11, 0, 6.3); ctx.fill(); } if (v) texte(ctx, "Partez !", 180, 136, 26, C); }
+      tableau(); if (!clos && !auTir) { carte(); if (s.phase !== "fiche") jauges(); } if (!clos && s.phase !== "fiche") multiple();
+      if (s.phase === "feux" || tv - quitte < 0.7) { const v = s.phase !== "feux"; ctx.fillStyle = "rgba(38,7,109,.88)"; ctx.beginPath(); ctx.roundRect(122, 52, 116, 42, 21); ctx.fill(); for (let i = 0; i < 3; i++) { ctx.fillStyle = v ? "#5CF0A0" : s.minuteur < 2.1 - 0.7 * i ? R : "rgba(255,251,242,.25)"; ctx.beginPath(); ctx.arc(148 + i * 32, 73, 11, 0, 6.3); ctx.fill(); } if (v) texte(ctx, "Partez !", 180, 118, 26, C); }
       if (s.phase === "fiche") return fiche();
-      if (s.attend) pastille(tactile ? "Posez le doigt : au départ" : "Souris ou flèche : au départ", 470, 16, "rgba(38,7,109,.92)", Y);
+      if (s.attend) pastille(tactile ? "Posez le doigt" : "Bougez !", 520, 17, "rgba(38,7,109,.92)", Y);
       if (!clos) {
-        const T1 = ici(s), pe = lire(T1, T1.p, dIci(s) + 3), fin = T.suite[s.L][1], reste = T1.L - s.d; let c = ""; if (s.phase === "tir") c = "tir"; else if (s.pen > 0) c = "anneau"; else if (s.phase === "ski") c = fin === "r" && reste < 40 ? "relais" : "cd".includes(fin) && reste < 48 && s.pouls > REG.calme ? "calmer" : s.v * s.v * Math.max(Math.abs(lire(T1, T1.k, dIci(s) + 5)), Math.abs(lire(T1, T1.k, dIci(s) + 9))) > REG.adh * (T.glace ? 0.62 : 1) ? "virage" : pe < -0.045 && !s.schuss ? "schuss" : "piste";
-        if (c && (n < 3 || c !== "piste" || s.t < 8 || !s.tenu)) { const t = (profil() ? CONSEILS_P : CONSEILS)[c][GI]; ctx.fillStyle = c === "calmer" ? "rgba(150,40,25,.88)" : c === "schuss" || c === "virage" ? "rgba(24,90,140,.9)" : "rgba(38,7,109,.82)"; ctx.beginPath(); ctx.roundRect(8, H - 33, W - 16, 26, 13); ctx.fill(); let px = 12.5; ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(t).width; if (l > W - 32) px *= (W - 32) / l; texte(ctx, t, 180, H - 19.5, px, C); }
-        if (tv - (s.msgV || -9) < 1.15 && s.msg) pastille(s.msg, (s.phase === "tir" || s.phase === "releve" ? 122 : 176) - (calme ? 0 : 6 * (tv - s.msgV)), 15, s.msgC > 0 ? "rgba(30,120,80,.95)" : s.msgC < 0 ? "rgba(190,50,30,.95)" : "rgba(38,7,109,.88)", C);
-        if (s.serie > 2 && s.phase === "tir") { ctx.fillStyle = Y; ctx.beginPath(); ctx.roundRect(W - 38, 200, 34, 19, 9.5); ctx.fill(); texte(ctx, "x" + s.serie, W - 21, 210, 12, N); }
+        const tir = s.phase === "tir" || s.phase === "releve", dit = tv - (s.msgV || -9) < 1.15 && s.msg, a = aide();
+        if (dit) pastille(s.msg, (tir ? 104 : Math.max(150, ancre.y - ancre.r - 26)) - (calme ? 0 : 6 * (tv - s.msgV)), 16, s.msgC > 0 ? "rgba(30,120,80,.95)" : s.msgC < 0 ? "rgba(190,50,30,.95)" : "rgba(38,7,109,.88)", C);
+        if (a && !aides[a] && (tir || !dit)) pastille(AIDES[a], tir ? Math.min(H - 60, ancre.y + 78) : Math.max(150, ancre.y - ancre.r - 26), 16, "rgba(38,7,109,.88)", Y, tir ? ancre.x : ancre.x);
       } else {
         ctx.fillStyle = "rgba(38,7,109,.93)"; ctx.beginPath(); ctx.roundRect(38, 118, 284, 104, 18); ctx.fill(); ctx.strokeStyle = Y; ctx.lineWidth = 2; ctx.stroke(); texte(ctx, s.reussi ? (T.k && s.place === 1 ? "Victoire !" : "Qualifié !") : "Éliminé", 180, 149, 27, s.reussi ? "#5CF0A0" : Y); const e = s.tA - s.cible; texte(ctx, s.arrivee ? (T.k ? rang(s.place) + ", " : "") + duree(s.tA) : s.elimine ? "Dernier sorti du pas de tir" : "Hors délai", 180, 180, 16, C); texte(ctx, s.arrivee ? (e <= 0 ? virgule(-e, 1) + " s d'avance" : "à " + virgule(e, 1) + " s de la qualification") : pl(s.stats.bouchons, "bouchon scellé", "bouchons scellés"), 180, 203, 12, P);
       }
@@ -1034,11 +1071,11 @@
       // Temps réel : sur un appareil lent, la course garde son allure ; seul le décor s'allège.
       const t0 = performance.now(), dt = dernierT ? Math.min(0.25, (t0 - dernierT) / 1000) : 1 / 60; dernierT = t0;
       if (!clos) {
-        clavier(Math.min(dt, 0.1)); if (enAttente() && (attente += dt) < 12) s.attend = true; else { s.attend = false; if (s.phase === "feux" && !geste && attente < 12) pas(s, Math.min(dt, Math.max(PAS, s.minuteur - 0.1))); else pas(s, dt); } if (s.msgT !== msgTA || s.msg !== msgA) { msgTA = s.msgT; msgA = s.msg; s.msgV = tv; }
+        clavier(Math.min(dt, 0.1)); if (enAttente() && (attente += dt) < 12) s.attend = true; else { s.attend = false; if (s.phase === "feux" && !geste && attente < 12) pas(s, Math.min(dt, Math.max(PAS, s.minuteur - 0.1))); else { const q = s.phase === "tir" ? s.st : 0, ralenti = !calme && (q && q.vol && q.res.filter(x => !x).length === 1 || tv - cinq < 0.35); pas(s, ralenti ? dt * 0.4 : dt); } } if (s.msgT !== msgTA || s.msg !== msgA) { msgTA = s.msgT; msgA = s.msg; s.msgV = tv; }
         if (s.phase === "ski") { const p = Math.floor(s.phi / Math.PI); if (p !== pasP) { pasP = p; if (s.a > 0.2) poudrer(4, s.x + (p % 2 ? 0.4 : -0.4)); } if (s.chasse) poudrer(3, s.x); if (s.hors && s.v > 3) poudrer(2, s.x); battU += dt * s.pouls / 60; if (battU >= 1) { battU %= 1; battT = tv; } if (s.pouls > 140 && Math.random() < dt * 4 && buee.length < 8 && !calme) buee.push({ x: Math.random() < 0.5 ? -1 : 1, t: 0 }); }
         for (const e of s.evt.splice(0)) {
-          if (e === "bip") vib("tic"); else if (e === "go") { quitte = tv; vib("ok"); } else if (e === "battement") battT = tv; else if (e === "coup") { s.coupT = tv; vib("coup"); }
-          else if (e === "ok" || e === "mouche") { if (s.st && s.phase !== "ski" && s.phase !== "pose") { let i = -1, m = -1; s.st.res.forEach((x, j) => { if (x && x.t > m) { m = x.t; i = j; } }); if (i >= 0 && !(retourne[i] > 0)) { retourne[i] = tv; eclat = { t: tv, x: BX[i], y: 0, ok: 1, or: e === "mouche" }; } } vib(e === "mouche" ? "bravo" : "ok"); }
+          if (e === "bip") vib("tic"); else if (e === "go") { quitte = tv; vib("ok"); } else if (e === "battement") { battT = tv; son("coeur"); } else if (e === "dore") { son("note", 1319, 0, 0.18, 0.08); vib("tic"); } else if (e === "coup") { s.coupT = tv; vib("coup"); }
+          else if (e === "ok" || e === "mouche") { if (s.st && s.phase !== "ski" && s.phase !== "pose") { son("serie", s.serie - 1); if (!s.st.res.some(x => !x)) cinq = tv; let i = -1, m = -1; s.st.res.forEach((x, j) => { if (x && x.t > m) { m = x.t; i = j; } }); if (i >= 0 && !(retourne[i] > 0)) { retourne[i] = tv; eclat = { t: tv, x: BX[i], y: 0, ok: 1, or: e === "mouche" }; } } vib(e === "mouche" ? "bravo" : "ok"); }
           else if (e === "rate") { if (s.st && s.st.traces.length) { const q = s.st.traces[s.st.traces.length - 1]; if (s.t - q.t < 0.1) eclat = { t: tv, x: q.x, y: q.y }; } vib("rate"); } else if (e === "carton") { onde = tv; vib("bravo"); } else if (e === "fiole") { onde = tv; vib("ok"); } else if (e === "chute") { poudrer(30, s.x); vib("boum"); } else if (e === "tape" || e === "chasse") { poudrer(8, s.x); vib("tic"); } else if (e === "arrivee") { vib(s.reussi ? "bravo" : "fin"); poudrer(20, s.x); }
         }
         if (s.phase !== "fiche" && opt.onScore) { const v = score(s); if (v !== direct) { direct = v; opt.onScore(v); } }
@@ -1059,6 +1096,6 @@
     stats: [{ cle: "bouchons", nom: "Bouchons scellés" }, { cle: "serie", nom: "Plus longue série au tir", max: 1 }, { cle: "sansfaute", nom: "Tirs sans faute" }, { cle: "metres", nom: "Mètres skiés" }, { cle: "victoires", nom: "Courses gagnées" }, { cle: "pointe", nom: "Pointe de vitesse (km/h)", max: 1 }],
     niveau: n => { const t = tour(n), r = { titre: t.titre, objectif: t.objectif }; if (t.nouveau) r.nouveau = t.nouveau; return r; },
     regles, jouer,
-    _coeur: { creer, pas, score, tour, presser, relacher, viser, ici, dIci, lire, rival, place, REG, COURSES, BOUCLES, BX, DUR, SUITE, xRival, vuRival, piste },
+    _coeur: { creer, pas, score, tour, presser, relacher, viser, ici, dIci, lire, rival, place, REG, COURSES, BOUCLES, BX, DUR, SUITE, xRival, vuRival, piste, prix, suivant },
   };
 })();
