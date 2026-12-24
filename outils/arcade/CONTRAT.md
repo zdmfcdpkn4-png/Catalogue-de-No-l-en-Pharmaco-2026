@@ -1,6 +1,13 @@
 # Jeux de la salle d'arcade : contrat commun
 Demande du pharmacien, 23 décembre : plus de diversité dans chaque jeu, des variantes, de vrais niveaux de difficulté croissante, des parties qui s'allongent quand on réussit, plus de profondeur et de réalisme. **C'est le score qui compte, plus la note.** Des statistiques sont gardées pour chaque joueur. La salle ouvre le 6 janvier 2027, tous les jeux du concours clos.
 
+
+**Style arcade avant tout** (pharmacien, 24 décembre : « Objectif est de rester sur un style arcade »). En cas de doute entre simulation et arcade, choisissez l'arcade :
+- on comprend et on joue en cinq secondes, un ou deux gestes, l'action démarre tout de suite, aucun temps mort de plus de deux secondes ;
+- des commandes vives et généreuses, des mouvements amplifiés, chaque réussite se voit aussitôt (points qui sautent, série qui monte, mot bref, éclats, ralenti court sur les grands moments) ;
+- couleurs franches, contrastes, silhouettes lisibles au premier coup d'œil ; le réalisme sert la lumière et la profondeur, jamais la lenteur ni la complexité des règles ;
+- du risque et de la récompense à chaque instant, une montée de tension en fin de niveau, l'envie de rejouer ; les règles du vrai sport se simplifient sans regret.
+
 ## Règles à ne pas enfreindre
 - **Ne touchez pas à `jeux.js`** : le concours l'utilise jusqu'au 4 janvier au soir. Aucun réglage `REGL_…` modifié, même provisoirement.
 - Tout votre travail tient dans `arcade/jeux/<nom>.js` et, au besoin, `arcade/jeux/<nom>/` (images en webp, 150 Ko au plus). Recopiez-y ce que vous gardez de votre bloc de `jeux.js`, puis faites-le évoluer librement. Votre étalon et votre banc : `outils/arcade/<nom>-*.js`.
@@ -32,6 +39,27 @@ Demande du pharmacien, 23 décembre : plus de diversité dans chaque jeu, des va
 ```
 `titre` : 34 signes au plus. `objectif` : 60 au plus. `nouveau` : seulement quand le niveau apporte quelque chose, 60 signes au plus ; c'est l'annonce affichée avant le niveau.
 La salle affiche le titre et l'objectif au-dessus du jeu, puis entre deux niveaux le score, le détail et l'annonce du suivant : ne les redessinez pas.
+
+## Caméra, affichage et vitesse des sports (demande du pharmacien, 24 décembre)
+Vaut pour la natation, l'athlétisme, les haies et le ski, et, pour l'affichage et la vitesse, pour les sports en construction (saut à ski, bobsleigh, kayak, surf, escalade).
+- **Caméra.** Sprint, haies, courses d'élan et sauts : profil 2,5D légèrement incliné, pour lire la distance avant la haie ou la planche et aligner les rivaux. Natation : trois quarts plongeante, isométrique légère, pour lire les lignes d'eau, la glisse et les écarts (un tiers des niveaux reste en profil, demande antérieure). Ski et descentes : caméra arrière basse, qui laisse voir venir les portes et les virages.
+- **Jauges près du sportif.** Souffle, rythme, impulsion, endurance : un arc discret autour de lui, jamais dans un coin ni le long d'un bord.
+- **Trois couleurs, partout les mêmes** : vert, geste parfait ; orange, moyen ; rouge, perte de vitesse ou faute. Toujours doublées d'une forme ou d'une position (cran, coche, croix), pour les joueurs daltoniens.
+- **Bords propres.** En haut, seulement le chrono, le classement et la marque à battre. Pas de phrase d'aide permanente : un mot bref près du sportif, et les cartes de règles pour le reste.
+- **Chacun se repère.** Une couleur vive et un repère au sol (cercle ou sillage) pour le joueur, une couleur propre à chaque rival.
+- **Vitesse.** Lignes de couloir contrastées, traces dans la neige, traînées d'écume. Au départ canon ou au geste parfait : éclair bref, particules, micro-secousse de caméra (rien de tout cela en mouvement réduit). Ni flou de mouvement appuyé, ni secousses répétées.
+
+## Règles illustrées, une par niveau (demande du pharmacien, 24 décembre)
+« Développer des règles de jeu simples et illustrées pour chaque jeu et niveau. » La salle les présente partout de la même façon (`arcade/regles.js`) : avant le premier niveau, dans l'écran entre deux niveaux, et par le bouton « Règles ». Chaque jeu fournit ses cartes :
+```js
+regles: n => [{ titre: "Lâchez à l'anneau", texte: "L'anneau se ferme : levez le doigt.", dessin(ctx, L, H, s) { /* scène de 160 x 120, s secondes, en boucle */ } }],
+```
+- **Niveau 1 : deux à quatre cartes, un geste par carte.** Niveaux suivants : une ou deux cartes, ce qui change ou ce qui compte à ce niveau (obstacle, règle, but). Au-delà des niveaux dessinés, une carte suffit. Jamais la même carte partout.
+- `titre` : 22 signes au plus, un verbe d'action. `texte` : 60 au plus, une phrase, un mot simple par idée. Quelqu'un qui n'a jamais joué doit comprendre en trois secondes, même sans lire.
+- **Le dessin montre l'action** : le doigt (rond clair cerclé de violet, plus petit quand il appuie, avec sa trace), l'objet du jeu tel qu'il est à l'écran (réutilisez vos fonctions de dessin), et l'effet obtenu ; coche verte ou croix rouge pour opposer bon et mauvais geste, jamais la couleur seule. Fond peint sur toute la toile, boucle de 2 à 4 secondes, ni éclair ni secousse, lisible à 170 px de large. Aucun texte dans le dessin, sauf un chiffre ou un mot. À s = 1,2 l'image doit se comprendre seule : c'est celle du mouvement réduit.
+- `dessin` ne dépend que de ses arguments (pas de partie en cours, pas de hasard, aucune minuterie) et coûte 2 ms au plus. Il marche si le logo n'est pas chargé.
+- **Quand `regles` existe, la salle envoie toujours `fiche: false` : le jeu ne dessine alors plus aucune fiche, à aucun niveau**, et commence aussitôt, sans compter le temps avant le premier geste s'il y a un chrono. Gardez l'ancienne fiche seulement pour `fiche: true` (démo).
+- Banc : `node outils/essai-arcade-regles.js <nom> <dossier>`, zéro KO, puis regardez la planche.
 
 ## Score et niveaux
 - Score d'un niveau : multiple de 10, **1 000 x (1 + niveau / 2) quand l'objectif est tout juste atteint**, trois fois plus pour une performance exceptionnelle. La salle coupe au-dessus de 3 000 x (1 + niveau / 2). Même échelle pour les vingt-deux bornes.
@@ -93,5 +121,11 @@ La salle affiche le titre et l'objectif au-dessus du jeu, puis entre deux niveau
 | kayak (nouveau) | Eau vive vue de trois quarts : courants à lire, portes en descente et en remontée, rouleaux. |
 | surf (nouveau) | Vague de profil : départ, virages, tube, figures aériennes ; une plage et une houle par niveau. |
 | escalade (nouveau) | Choisir ses prises, gérer ses forces et son équilibre : bloc, vitesse, falaise, surplomb. |
+| curling (nouveau) | Ajoutés le 24 décembre, 38 bornes en tout. Viser, doser, donner l'effet, balayer ; manches contre un adversaire, plus tactique que rapide. À distinguer du bowling et du minigolf. |
+| gym (nouveau) | Gymnastique : sol, saut, barre fixe, anneaux, poutre, trampoline, un geste par agrès. À distinguer du plongeon (figures dans l'eau) et du twirling. |
+| boxe (nouveau) | Boxe amicale et drôle contre des mascottes gonflables ou des mannequins d'entraînement : lire, esquiver, répondre. Jamais de sang, de blessure ni de personne frappée. |
+| caisses (nouveau) | Rangement de caisses qui tombent, création du site : ni le nom, ni les pièces, ni les couleurs, ni la grille, ni la musique du jeu connu de ce genre. À distinguer de tour et d'etageres. |
+| serpent (nouveau) | Le serpent de la coupe d'Hygie : il grandit en ramassant ses flacons ; règles et lieux propres au site. À distinguer de labyrinthe. |
+| duel (nouveau) | Ajouté le 24 décembre, 39 bornes en tout. Duel de profil entre mascottes inventées de la pharmacotechnie, création du site ; ni sang ni personne frappée. À distinguer de boxe (vue des gants, lecture d'un adversaire) : ici distance, sauts, garde et coups propres à chaque mascotte. |
 
 `tir` et `badminton` sont les deux jeux de la finale : le pharmacien joue au concours, ne lui montrez rien d'eux avant le 25 décembre.
