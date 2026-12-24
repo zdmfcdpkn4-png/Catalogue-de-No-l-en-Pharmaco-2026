@@ -16,7 +16,7 @@ window.PharmacoCoupes = (() => {
     { id: "endurance", nom: "Coupe de l'endurance", e: ["velo", "escalade", "biathlon"], plus: ["natation", "athletisme"] },
     { id: "buteurs", nom: "Coupe des buteurs", e: ["basket", "handball", "penalty"], plus: ["volley", "tennis"] },
     { id: "filet", nom: "Coupe du filet", e: ["volley", "badminton", "tennis"], plus: ["handball", "basket"] },
-    { id: "duels", nom: "Coupe des duels", e: ["tir", "boxe", "duel"], plus: ["badminton", "halterophilie"] },
+    { id: "duels", nom: "Coupe des duels", e: ["tir", "boxe", "duel"], plus: ["badminton", "judo"] },
     { id: "precision", nom: "Coupe de la précision", e: ["bowling", "minigolf", "curling"], plus: ["seringue", "penalty"] },
     { id: "paillasse", nom: "Coupe de la paillasse", e: ["seringue", "pastilles", "gelule"], plus: ["blisters", "minigolf"] },
     { id: "reserve", nom: "Coupe de la réserve", e: ["etageres", "tour", "chariots"], plus: ["caisses", "labyrinthe"] },
