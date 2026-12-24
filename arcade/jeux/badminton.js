@@ -74,7 +74,7 @@
     const T = tour(n), s = {
       n, T, graine: (Math.abs(Math.floor(graine || 1)) | 0) || 7, t: 0, acc: 0, ph: "fiche", tp: 0, v: null, files: [], pr: null, pend: null, bloque: -9, doigt: null, vent: 0, ventC: 0, ventT: 0,
       pour: 0, contre: 0, serie: 0, bons: 0, elan: 0, ech: 0, bonus: 0, sert: T.mode === "match" ? 1 : -1, serveur: null, recv: null, msg: "", msgT: -9, msgC: 0, gain: "", evt: [], fini: false, reussi: false, fait: null,
-      cible: null, ordre: null, hab: {}, vides: 0, beaux: 0, suite: 0, dernier: "", servis: 0, vies: T.vies || 0, robot: null, balles: 0, limite: 0,
+      cible: null, ordre: null, hab: {}, vides: 0, beaux: 0, coups: 0, justes: 0, rates: 0, suite: 0, dernier: "", servis: 0, vies: T.vies || 0, robot: null, balles: 0, limite: 0,
       stats: { points: 0, smashs: 0, amortis: 0, parfaits: 0, feintes: 0, echange: 0 },
     };
     s.moi = joueur(0, -3.7, REG.vr); s.part = T.duo ? joueur(0.9, -1.8, 4.4) : null; if (T.duo) { s.moi.hz = s.moi.z = s.moi.cz = -4.5; }
@@ -156,11 +156,11 @@
     if (s.ph === "servN") { if (s.tp < 0.25) return false; servir(s, type, u); return true; }
     // Marteler ne sert à rien : tout geste inutile fait perdre la raquette, chaque geste de plus prolonge la peine, et les ratés s'additionnent.
     const vide = REG.vide + 0.3 * Math.min(4, s.vides); if (s.t < s.bloque) { s.bloque = Math.max(s.bloque, s.t + vide); return false; }
-    if (!enVol(s)) { if (s.ph === "jeu" && s.v && s.v.t > 0.25 && !s.v.sol) { s.bloque = s.t + vide; s.vides++; } return false; }
+    if (!enVol(s)) { if (s.ph === "jeu" && s.v && s.v.t > 0.25 && !s.v.sol) { s.bloque = s.t + vide; s.vides++; s.rates++; } return false; }
     if (s.pend) return false;
     const r = s.pr, tv = s.T.tv, age = s.v.t - (recul || 0) * tv, f = s.T.fen * (s.v.type === "smash" ? 1.25 : 1) * (feinte ? 0.85 : 1); let c = null, e = 9;
     for (const k of r.or ? ["haut", "bas"] : ["bas"]) { if (!r[k]) continue; const d = (age - r[k].t) / tv; if (Math.abs(d) < Math.abs(e)) { c = k; e = d; } if (type === "smash" && k === "haut" && Math.abs(d) <= REG.fen[2] * f) break; }
-    if (!c || Math.abs(e) > REG.fen[2] * f) { s.bloque = s.t + vide; s.vides++; s.bons = 0; s.elan = Math.max(0, s.elan - 2); s.moi.geste = { t: s.t, type, k: "vide", d: 0.4 }; dire(s, e < 0 ? "Trop tôt, dans le vide" : "Trop tard", -1); ev(s, "vide", s.moi.x, 1.6, s.moi.z); return false; }
+    if (!c || Math.abs(e) > REG.fen[2] * f) { s.bloque = s.t + vide; s.vides++; s.rates++; s.bons = 0; s.elan = Math.max(0, s.elan - 2); s.moi.geste = { t: s.t, type, k: "vide", d: 0.4 }; dire(s, e < 0 ? "Trop tôt, dans le vide" : "Trop tard", -1); ev(s, "vide", s.moi.x, 1.6, s.moi.z); return false; }
     const a = Math.abs(e); s.pend = { type, u, k: c, g: a <= REG.fen[0] * f ? 2 : a <= REG.fen[1] * f ? 1 : 0, feinte: !!feinte, t: r[c].t };
     if (s.v.t >= r[c].t) jouerCoup(s); return true;
   }
@@ -170,7 +170,7 @@
     const fente = d > REG.bras; if (fente) g = Math.min(g, 1);
     let mou = false; if (type === "smash" && a.k === "bas") { type = "tendu"; mou = true; g = 0; }   // un smash demande un volant haut
     const sup = type === "smash" && s.elan >= REG.elan && g > 0; if (sup) { s.elan = 0; g = 2; }
-    const avant = s.v; if (g) s.vides = Math.max(0, s.vides - (g === 2 ? 4 : 1)); s.suite = type === s.dernier ? s.suite + 1 : 1; s.dernier = type; m.geste = { t: s.t, type, k: a.k, d: 0.42, x: s.v.x, y: s.v.y, z: s.v.z }; if (type === "smash") m.saut = { t: s.t - 0.12, h: 0.42, d: 0.5 };
+    const avant = s.v; if (g) s.vides = Math.max(0, s.vides - (g === 2 ? 4 : 1)); s.coups++; if (g) s.justes++; s.suite = type === s.dernier ? s.suite + 1 : 1; s.dernier = type; m.geste = { t: s.t, type, k: a.k, d: 0.42, x: s.v.x, y: s.v.y, z: s.v.z }; if (type === "smash") m.saut = { t: s.t - 0.12, h: 0.42, d: 0.5 };
     if (g === 2) s.stats.parfaits++; if (g) { s.bons++; s.elan = Math.min(REG.elan, s.elan + (g === 2 ? 1.5 : 1)); if (g === 2) { s.beaux++; if (T.mode !== "match") s.bonus += REG.pts.parfait * 0.8 * 5 / T.but; } } else { s.bons = 0; }
     coup(s, 0, type, sup ? 1 : REG.q[g], a.u, Object.assign(sup ? { force: 1.3 } : mou ? { force: 0.75 } : {}, T.mode === "patron" && /smash|tendu/.test(type) ? { prof: 5.7 } : {}));
     s.v.g = g; s.v.sup = sup; s.v.feinte = a.feinte; s.v.u = a.u; s.v.k = a.k; s.ech++; ev(s, sup ? "scelle" : type, s.v.x, s.v.y, s.v.z, g); m.cx = m.hx; m.cz = m.hz;
@@ -230,7 +230,8 @@
   function dicte(s, o) {
     if (s.servis >= s.T.sur) { s.fini1 = 1; s.v = null; return clore(s); }
     const L = ["degage", "amorti", "smash", "tendu"]; let k; do k = L[Math.floor(alea(s) * 4)]; while (s.ordre && k === s.ordre.type && alea(s) < 0.7); s.servis++;
-    s.ordre = { type: k, cote: s.n < 4 && s.servis < 3 ? 0 : Math.floor(alea(s) * 3) - 1, fait: 0, t: s.t }; const smash = k === "smash";
+    s.ordre = { type: k, cote: k === "tendu" ? (alea(s) < 0.5 ? -1 : 1) : s.n < 4 && s.servis < 3 ? 0 : Math.floor(alea(s) * 3) - 1,   // un tendu part toujours d'un côté
+       fait: 0, t: s.t }; const smash = k === "smash";
     coup(s, 1, k === "tendu" && alea(s) < 0.5 ? "tendu" : "degage", 0.8, (alea(s) * 2 - 1) * s.T.coins * 0.8, { prof: smash ? 3 + alea(s) * 1.2 : 3.4 + alea(s) * 2.2 }); ev(s, "ordre", s.v.x, s.v.y, s.v.z, 0); if (o) { o.cx = o.hx; o.cz = o.hz; } phase(s, "jeu"); recevoir(s);
   }
   const bonCote = (cote, u) => cote ? u * cote > 0.2 : Math.abs(u) < 0.5;
@@ -270,7 +271,9 @@
   }
 
   /* --- Les points --- */
-  const arrondi = v => Math.round(v / 10) * 10, score = s => arrondi(Math.min(s.reussi ? 3000 : 950, 1000 * Math.min(1, s.pour / s.T.but) + 70 * Math.max(0, s.pour - s.T.but) + s.bonus) * coef(s.n));
+  // Match gagné : les primes suivent la justesse, la part des frappes au moins bonnes, gestes dans le vide déduits. Gagner en martelant rapporte le minimum.
+  const justesse = s => s.T.mode !== "match" || !s.reussi ? 1 : borne((s.justes - 1.5 * s.rates) / Math.max(1, s.coups) / 0.88, 0.05, 1);
+  const arrondi = v => Math.round(v / 10) * 10, score = s => arrondi(Math.min(s.reussi ? 3000 : 950, 1000 * Math.min(1, s.pour / s.T.but) + 70 * Math.max(0, s.pour - s.T.but) + s.bonus * justesse(s)) * coef(s.n));
   function clore(s) { if (s.ph === "fin") return; phase(s, "fin"); s.v = null; s.recv = null; const j = s.reussi ? 1 : -1; dire(s, s.reussi ? "Épreuve réussie !" : "Épreuve manquée", s.reussi ? 3 : -1); for (const p of s.nous) p.humeur = j; ev(s, j > 0 ? "pour" : "perdu", 0, 0, -3, 1); }
   // Le volant est au sol (ou dans le filet) : à qui le point ?
   function tomber(s) {
@@ -611,7 +614,7 @@
     // Ce qui vit dans le décor : manche à air, écran de l'amphi, filets d'air, poussières dans la lumière, gyrophare.
     function vivant() {
       const g = ctx, t = horloge; if (T.lieu === "toit" || T.lieu === "ville") {
-        const [x, y, k] = proj(-5.2, 0, 8.5), f = borne(s.vent / 0.8, -1.4, 1.4), h = y - 4.6 * k; g.strokeStyle = "#E8EAF4"; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x, h); g.stroke(); const S1 = f < 0 ? -1 : 1, a0 = 1.35 * (1 - Math.min(1, Math.abs(f))); let px = x, py = h + 4; for (let i = 0; i < 5; i++) { const a = a0 + (calme ? 0 : Math.sin(t * 7 - i * 0.9) * 0.13 * (0.4 + i * 0.25)), nx = px + Math.cos(a) * 11 * S1, ny = py + Math.sin(a) * 11, e0 = 6.5 - i * 0.7, e1 = 5.8 - i * 0.7; g.fillStyle = i % 2 ? "#FFFFFF" : O; g.strokeStyle = ENCRE; g.lineWidth = 1; g.beginPath(); g.moveTo(px - Math.sin(a) * e0 * S1, py + Math.cos(a) * -e0); g.lineTo(nx - Math.sin(a) * e1 * S1, ny - Math.cos(a) * e1); g.lineTo(nx + Math.sin(a) * e1 * S1, ny + Math.cos(a) * e1); g.lineTo(px + Math.sin(a) * e0 * S1, py + Math.cos(a) * e0); g.closePath(); g.fill(); g.stroke(); px = nx; py = ny; }
+        const [x, y, k] = proj(-5.2, 0, 8.5), f = borne(s.vent / 0.8, -1.4, 1.4), h = y - 4.6 * k; g.strokeStyle = "#E8EAF4"; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x, h); g.stroke(); const S1 = f < 0 ? -1 : 1, a0 = 1.35 * (1 - Math.min(1, Math.abs(f))); let px = x, py = h + 4; for (let i = 0; i < 5; i++) { const a = a0 + (calme ? 0 : Math.sin(t * 7 - i * 0.9) * 0.13 * (0.4 + i * 0.25)), nx = px + Math.cos(a) * 11 * S1, ny = py + Math.sin(a) * 11, e0 = 6.5 - i * 0.7, e1 = 5.8 - i * 0.7; g.fillStyle = i % 2 ? "#FFFFFF" : O; g.strokeStyle = ENCRE; g.lineWidth = 1; g.beginPath(); const qx = -Math.sin(a), qy = Math.cos(a) * S1; g.moveTo(px + qx * e0, py + qy * e0); g.lineTo(nx + qx * e1, ny + qy * e1); g.lineTo(nx - qx * e1, ny - qy * e1); g.lineTo(px - qx * e0, py - qy * e0); g.closePath(); g.fill(); g.stroke(); px = nx; py = ny; }
       }
       if (T.lieu === "amphi") {
         const o = s.ordre, x = 80, y = 90, l = 200, h = 106, neuf = o ? Math.min(1, (s.t - o.t) / 0.15) : 1; rect(g, x, y, l, h, 4, "#0E1F5C"); g.fillStyle = deg(g, 0, y, 0, y + h, o && o.fait > 0 ? ["#1F7A55", "#0F4A3C"] : o && o.fait < 0 ? ["#7A2436", "#3E1030"] : ["#2B4FB8", "#14266E"]); g.beginPath(); g.roundRect(x, y, l, h, 4); g.fill(); texte(g, "ORDONNANCE DU COACH", 180, y + 12, 8.5, "rgba(255,255,255,.75)");
@@ -659,7 +662,7 @@
     function dessinerFiche() {
       ctx.fillStyle = "rgba(16,4,52,.72)"; ctx.fillRect(0, 0, W, H); rect(ctx, 18, 62, 324, 506, 20, "#FFFBF2"); ctx.strokeStyle = Y; ctx.lineWidth = 3; ctx.stroke(); ecusson(ctx, logo, 180, 64, 24); texte(ctx, "Le badminton des bouchons", 180, 104, 19, N); texte(ctx, "Frappez quand l'anneau se referme", 180, 126, 13, "#8A4B10"); texte(ctx, tactile ? "d'un coup de poignet, n'importe où sur l'écran" : "d'un trait de souris, ou au clavier", 180, 143, 12, N);
       const M = [["degage", "Vers le haut : dégagé", "loin, au fond du court", "↑"], ["amorti", "Un toucher : amorti", "juste derrière le filet", "Espace"], ["tendu", "À plat : tendu", "sec, vers le côté du geste", "T"], ["smash", "Vers le bas : smash", "sur l'anneau doré seulement", "↓"]]; M.forEach(([k, a, b, c], i) => { const y = 160 + i * 62; rect(ctx, 32, y, 296, 55, 13, k === "smash" ? "#FFE9A6" : "#EFE8FF"); rect(ctx, 39, y + 6, 43, 43, 12, k === "smash" ? "#F2A91F" : N); const d = calme ? 0 : Math.max(0, Math.sin(ficheT * 3 - i * 0.8)) * 5; picto(ctx, k, 60.5 + (k === "tendu" ? d : 0), y + 27.5 + (k === "degage" ? -d : k === "smash" ? d : 0), 13, "#FFFFFF"); texte(ctx, a, 93, y + 19, 14.5, N, "left"); texte(ctx, b, 93, y + 38, 12, "#4B3A80", "left"); if (!tactile) texte(ctx, c, 318, y + 28, 12, "#8A4B10", "right"); });
-      [tactile ? "Penchez le geste : il choisit le côté du terrain." : "Penchez le trait (ou ← →) : il choisit le côté.", "Bonnes frappes d'affilée : le smash scellé se charge.", "Lignes, feintes et séries rapportent plus.", "Un coup répété finit par être deviné."].forEach((m, i) => texte(ctx, m, 180, 422 + i * 19, 11.8, i === 0 ? "#8A4B10" : N)); rect(ctx, 80, 510, 200, 40, 20, N); texte(ctx, tactile ? "Touchez pour jouer" : "Clic ou Espace pour jouer", 180, 531, 14.5, Y);
+      [tactile ? "Penchez le geste : il choisit le côté du terrain." : "Penchez le trait (ou ← →) : il choisit le côté.", "Bonnes frappes d'affilée : le smash scellé se charge.", "Lignes, séries, feintes (doigt posé tôt) : bonus.", "Un coup répété finit par être deviné."].forEach((m, i) => texte(ctx, m, 180, 422 + i * 19, 11.8, i === 0 ? "#8A4B10" : N)); rect(ctx, 80, 510, 200, 40, 20, N); texte(ctx, tactile ? "Touchez pour jouer" : "Clic ou Espace pour jouer", 180, 531, 14.5, Y);
     }
     function dessiner() {
       verifier(); preparer(); const g = ctx, se = !calme && horloge - tremble < 0.2 ? (1 - (horloge - tremble) / 0.2) * 3 : 0; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(fond, 0, 0); g.restore(); g.save(); if (se) g.translate(Math.sin(horloge * 95) * se, Math.cos(horloge * 80) * se * 0.6);
