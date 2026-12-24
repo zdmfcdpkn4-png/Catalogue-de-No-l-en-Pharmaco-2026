@@ -71,6 +71,16 @@ regles: n => [{ titre: "Lâchez à l'anneau", texte: "L'anneau se ferme : levez 
 - Exemples livrés et acceptés : `arcade/jeux/flipper.js`, `natation.js`, `bowling.js`, `labyrinthe.js`, `tennis.js` (décor en profondeur, `onScore`, étalon). Générateur aléatoire des étalons : `Math.imul` ou mulberry32, jamais `g * 1103515245` (il boucle).
 - Étalonnez avec des joueurs simulés (maladroit, moyen, adroit), et dites que ce sont des simulations.
 
+## Multiplicateur, bonus et médailles (conseils du pharmacien, 24 décembre)
+Trois piliers lisibles : le chrono ou la marque, un multiplicateur de précision, des bonus de risque. Vaut pour les courses et sports de vitesse ; les autres jeux gardent leur série s'ils en ont une, et peuvent adopter le multiplicateur.
+- **Score brut** = part du chrono (ou de la marque) x multiplicateur moyen + bonus - pénalités. Puis **ramené à l'échelle commune** : objectif tout juste atteint, 1 000 x coefficient du niveau ; **parcours parfait, 2 500 x** ; plafond 3 000 x. Sans cela, une natation de 60 s écraserait un sprint de 15 s au tableau.
+- **Multiplicateur affiché près du sportif, de x1 à x4**, par paliers de 0,5 à chaque geste parfait de suite. Faute franche : retour à x1. Geste moyen : il ne bouge pas. Souffle dans le rouge : divisé par deux.
+- **Bonus de risque annoncés d'un mot** au moment où ils tombent : départ canon, passage au ras, virage juste sur la ligne, parcours sans faute. Une prise de risque réussie doit toujours rapporter plus qu'un geste prudent.
+- **Départ canon** : fenêtre à régler sur un doigt et un écran, environ 0,12 à 0,35 s après le signal. Avant 0,10 s, faux départ.
+- **Pénalités** visibles et comprises : haie renversée, porte manquée (temps ajouté), et le multiplicateur retombe.
+- **Médailles, données par la salle**, rien à faire dans les jeux : bronze, niveau réussi ; argent, 75 % du parfait (1 875 x coefficient) ; or, 90 % (2 250 x) ; platine, 98 % (2 450 x). Cibles : le joueur moyen obtient surtout bronze et argent, l'adroit or une fois sur trois environ, le platine reste rare (moins de 5 % des niveaux de l'adroit).
+- **Élan** : après l'or ou le platine, la salle passe `elan: true` à `jouer` ; le niveau suivant démarre alors à x1,5 au lieu de x1.
+
 ## Retours du pharmacien après essai (23 décembre), valables pour tous les jeux
 - Il aime l'esprit des cinq premiers (bowling, labyrinthe, tennis, flipper, natation) : gardez-le.
 - **Profondeur et réalisme** : perspective, volumes, matières, ombres portées, lumière propre à chaque lieu (source visible, reflets, contre-jour), arrière-plan à plusieurs plans. Un lieu nommé (coucher de soleil, nuit, chambre froide) doit se reconnaître sans lire son titre. Des **effets de lumière** quand quelque chose arrive (touche, réussite, bonus), jamais plus de trois éclats par seconde, coupés en mouvement réduit.

@@ -30,6 +30,9 @@ const lignes = g => "<b>Meilleurs scores</b>" + Array.from({ length: NB }, (_, k
 const BREVETS = [[8, "d'or", "or"], [5, "d'argent", "ar"], [3, "de bronze", "br"]], brevet = n => BREVETS.find(b => n >= b[0]) || null, SUR = 10;
 const atteint = n => { const x = scores.stats()[n]; return x ? x.n : 0; }, chelem = () => L.reduce((t, g) => t + Math.min(SUR, atteint(g.n)), 0), nbBrevets = () => L.filter(g => brevet(atteint(g.n))).length;
 const medaille = b => '<svg class="md ' + (b ? b[2] : "sans") + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 1h4l1 7H9zM17 1h-4l-1 7h3z" fill="#EC7739"/><circle cx="12" cy="15" r="7.500"/><path d="M12 10.700l1.300 2.700 3 .4-2.200 2 .6 2.900-2.700-1.500-2.700 1.500.6-2.900-2.200-2 3-.4z" fill="#FFFBF2" stroke="none"/></svg>';
+// Médaille de chaque niveau réussi (conseils du pharmacien, 24 décembre) : part d'un score parfait de 2 500 points x le coefficient du niveau.
+const MD = [[.98, "Platine", "pl", "mpl"], [.9, "Or", "or", "mor"], [.75, "Argent", "ar", "mar"], [0, "Bronze", "br", "mbr"]], seuil = (m, n) => Math.ceil(m[0] * 250 * ARC.coef(n)) * 10, gagnee = (pts, n) => MD.find(m => pts >= seuil(m, n));
+const disque = m => '<svg class="md ' + m[2] + '" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.500"/><circle cx="12" cy="12" r="7.500" fill="none" stroke-width="1.200" opacity=".6"/><path d="M12 6.800l1.600 3.300 3.600.5-2.600 2.500.6 3.600-3.200-1.700-3.200 1.700.6-3.600-2.600-2.500 3.600-.5z" fill="#FFFBF2" stroke="none"/></svg>';
 const ecran = g => '<img alt="" draggable="false" loading="lazy" src="arcade/ecrans/' + g.n + '.webp"><div class="hs">' + lignes(g) + "</div>";
 const piece = g => '<div class="co cg"><i>' + sym(g) + '</i></div><div class="co cd"><i>' + sym(g) + '</i></div><div class="do"></div><div class="to"></div><div class="ec"><div>' + ecran(g) + '</div></div><div class="fr"><b>' + g.t + '</b></div><div class="pu"><i class="ma"></i><i class="p1"></i><i class="p2"></i><i class="p3"></i></div><div class="ba"><div class="mo">' + sym(g) + '</div><div class="fe"></div><i class="bv"></i></div><div class="om"></div>';
 
@@ -199,7 +202,7 @@ function niveauPropre(A) {
   const { g, n } = partie, moi = partie, V = A.niveau(n), t0 = performance.now(), rendre = PharmacoSocle.garder($("#ja-zone")); let fini = false;
   document.documentElement.classList.add("eg-plein"); $("#ja-zone").classList.add("jeu"); musique();
   barre("Niveau " + (n + 1) + " : " + h(V.titre), h(V.objectif), partie.total);
-  const arret = A.jouer($("#ja-zone"), { niveau: n, fiche: !partie.suite && !A.regles, memoire: partie.memoire, onScore: v => { const e = $("#ja-rival"); if (!fini && partie === moi && e) { const t = direRival(moi.total + borne(Math.round(Number(v) || 0), 0, 3000 * ARC.coef(n))); if (e.innerHTML !== t) e.innerHTML = t; } }, onFin: R => {
+  const arret = A.jouer($("#ja-zone"), { niveau: n, fiche: !partie.suite && !A.regles, memoire: partie.memoire, elan: Boolean(partie.elan), onScore: v => { const e = $("#ja-rival"); if (!fini && partie === moi && e) { const t = direRival(moi.total + borne(Math.round(Number(v) || 0), 0, 3000 * ARC.coef(n))); if (e.innerHTML !== t) e.innerHTML = t; } }, onFin: R => {
     if (fini || partie !== moi) return; fini = true; rendre(); const max = 3000 * ARC.coef(n), pts = Math.round(borne(Number(R.score) || 0, 0, max) / 10) * 10, S = moi.stats; moi.t += (performance.now() - t0) / 1000;
     (A.stats || []).forEach(d => { const v = Math.max(0, Math.round(Number(R.stats && R.stats[d.cle]) || 0)); S[d.cle] = d.max ? Math.max(S[d.cle] || 0, v) : (S[d.cle] || 0) + v; });
     const s = A.niveau(n + 1); nettoyer(); bilanNiveau(Boolean(R.reussi), pts, h(R.detail || ""), h(s.titre + ". " + (s.nouveau || s.objectif)).replace(/\.$/, ""));
@@ -220,9 +223,9 @@ function niveau() {
 // Le tableau final commun (note sur 10) est passé d'un geste : l'écran d'arcade le remplace.
 const obs = new MutationObserver(() => { const f = $("#ja-zone .pj-fin"); if (f && !f._vu) { f._vu = 1; setTimeout(() => f.click(), 560); } }); obs.observe($("#ja-zone"), { childList: true });
 function bilanNiveau(ok, pts, detail, dur) {
-  partie.total += pts; if (!ok) return finPartie(false, detail, pts); const z = $("#ja-hs"), n = partie.n; z.classList.add("vu"); document.documentElement.style.overflow = "hidden"; musique();
+  partie.total += pts; if (!ok) return finPartie(false, detail, pts); const z = $("#ja-hs"), n = partie.n, M = gagnee(pts, n), sur = MD[MD.indexOf(M) - 1]; partie.stats[M[3]] = (partie.stats[M[3]] || 0) + 1; partie.elan = M[0] >= .9; z.classList.add("vu"); document.documentElement.style.overflow = "hidden"; musique();
   const A = reglesDe(partie.g), R = A && window.PharmacoRegles ? A.regles(n + 1) : null;
-  z.innerHTML = "<div><h2>Niveau " + (n + 1) + ' réussi !</h2><p class="gr">+' + fr(pts) + '</p><p class="rg">' + detail + '</p><p class="suite">Total : ' + fr(partie.total) + (direRival(partie.total) ? "<br>" + direRival(partie.total) : "") + "<br>Niveau " + (n + 2) + " : " + dur + ".<br>Points x " + fr(ARC.coef(n + 1)) + "</p>" + (R ? PharmacoRegles.html(R) : "") + '<div class="jgo"><button type="button" id="ja-cont">Niveau ' + (n + 2) + '</button><button type="button" class="ha" id="ja-arret">M\'arrêter là</button></div></div>';
+  z.innerHTML = "<div><h2>Niveau " + (n + 1) + ' réussi !</h2><p class="gr">+' + fr(pts) + '</p><p class="jf-md ' + M[2] + '">' + disque(M) + "<span>" + M[1] + (sur ? "<small>" + sur[1] + " à " + fr(seuil(sur, n)) + "</small>" : "<small>Niveau parfait</small>") + '</span></p><p class="rg">' + detail + '</p><p class="suite">Total : ' + fr(partie.total) + (direRival(partie.total) ? "<br>" + direRival(partie.total) : "") + "<br>Niveau " + (n + 2) + " : " + dur + ".<br>Points x " + fr(ARC.coef(n + 1)) + "</p>" + (R ? PharmacoRegles.html(R) : "") + '<div class="jgo"><button type="button" id="ja-cont">Niveau ' + (n + 2) + '</button><button type="button" class="ha" id="ja-arret">M\'arrêter là</button></div></div>';
   $("#ja-cont").onclick = () => { z.classList.remove("vu"); z.innerHTML = ""; document.documentElement.style.overflow = ""; partie.n++; partie.suite = true; partie.g.n === "pharmadoku" ? enquete() : niveau(); };
   if (R) PharmacoRegles.animer(z, R, calme); z.scrollTop = 0; $("#ja-arret").onclick = () => finPartie(true, detail, pts); $("#ja-cont").focus({ preventScroll: true });
 }
@@ -295,27 +298,30 @@ function finPartie(choisie, detail, pts) {
   z.querySelector(".jf-go").onclick = () => { if (performance.now() - t0 > 900) suite(); }; clavier = e => { if (/^(Enter|Escape| )$/.test(e.key)) { e.preventDefault(); if (performance.now() - t0 > 900) suite(); } };
   clearTimeout(attente); attente = setTimeout(suite, calme ? 1800 : RIDEAU);
 }
+const medailles = moi => { const M = MD.filter(m => moi.stats[m[3]]); return M.length ? '<p class="jf-mds" aria-label="Médailles de la partie">' + M.map(m => "<span>" + disque(m) + m[1] + (moi.stats[m[3]] > 1 ? " x " + moi.stats[m[3]] : "") + "</span>").join("") + "</p>" : ""; };
+// Meilleure médaille de la partie, de 0 (aucune) à 4 (platine) : envoyée avec le score, elle suit la ligne au palmarès.
+const meilleure = moi => { const k = MD.findIndex(m => moi.stats[m[3]]); return k < 0 ? 0 : 4 - k; };
 function releve(moi, avant, detail, pts, choisie) {
   const { g, n, total } = moi, z = $("#ja-hs"), deja = avant.p > 0, mieux = (v, r) => (deja && v > (r || 0) ? "<em>Record !</em>" : ""), st = (g.st || []).map(d => { const v = moi.stats[d.cle] || 0; return [d.nom, fr(v), mieux(v, (avant.k[d.cle] || [])[1])]; });
-  z.innerHTML = '<div class="jf-fs"><h2>' + g.t + '</h2><p class="rg">' + (choisie ? "Partie arrêtée" : "Partie terminée") + '</p><p class="gr" id="ja-tot">' + fr(total) + "</p>" + (total && mieux(total, avant.b) ? '<p class="jf-rec">Record personnel !</p>' : "") + (moi.brevet ? '<p class="bvn">' + medaille(moi.brevet) + "Brevet " + moi.brevet[1] + " obtenu !</p>" : "") +
+  z.innerHTML = '<div class="jf-fs"><h2>' + g.t + '</h2><p class="rg">' + (choisie ? "Partie arrêtée" : "Partie terminée") + '</p><p class="gr" id="ja-tot">' + fr(total) + "</p>" + (total && mieux(total, avant.b) ? '<p class="jf-rec">Record personnel !</p>' : "") + (moi.brevet ? '<p class="bvn">' + medaille(moi.brevet) + "Brevet " + moi.brevet[1] + " obtenu !</p>" : "") + medailles(moi) +
     "<dl>" + [["Niveau atteint", n + 1, mieux(n + 1, avant.n)], ["Temps de jeu", temps(moi.t), ""]].concat(st).map((l, k) => '<div style="--q:' + k + '"><dt>' + l[0] + "</dt><dd>" + l[2] + l[1] + "</dd></div>").join("") + '</dl><p class="suite">Dernier niveau : ' + fr(pts) + " points" + (detail ? ". " + detail : "") + '</p><div class="jgo"><button type="button" id="ja-cont">Voir le palmarès</button></div></div>';
-  const voir = () => { clavier = null; resultat(g, total, n + 1); }; prudent($("#ja-cont"), voir); $("#ja-cont").focus({ preventScroll: true }); z.scrollTop = 0; clavier = e => { if (e.key === "Escape") voir(); };
+  const voir = () => { clavier = null; resultat(g, total, n + 1, meilleure(moi)); }; prudent($("#ja-cont"), voir); $("#ja-cont").focus({ preventScroll: true }); z.scrollTop = 0; clavier = e => { if (e.key === "Escape") voir(); };
   if (calme || !total) return; const e = $("#ja-tot"), t0 = performance.now(), pas = t => { if (!e.isConnected) return; const p = borne((t - t0) / 900, 0, 1); e.textContent = fr(Math.round(total * (1 - Math.pow(1 - p, 3)) / 10) * 10); if (p < 1) requestAnimationFrame(pas); }; requestAnimationFrame(pas);
 }
 const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"; let clavier = null;
 let retenu = null; // score d'un visiteur parti se connecter : ses initiales lui sont demandées à son retour
-async function resultat(g, score, niv) {
+async function resultat(g, score, niv, med) {
   const z = $("#ja-hs"), tete = "<h2>" + g.t + ", niveau " + niv + '</h2><p class="gr">' + fr(score) + "</p>"; z.classList.add("vu"); document.documentElement.style.overflow = "hidden"; z.innerHTML = "<div>" + tete + '<p class="rg">Lecture du palmarès…</p></div>'; const moi = partie = partie || { g };
   await Promise.race([scores.lire().catch(() => {}), new Promise(r => setTimeout(r, 2500))]); if (partie !== moi) return; rafraichir();
-  const T = table(g.n), rang = T.filter(x => x[1] >= score).length + 1, entre = score > 0 && rang <= PAL, place = rang === 1 ? "Nouveau record de la borne !" : rang + "e au palmarès !", hors = { score, niv, rang };
+  const T = table(g.n), rang = T.filter(x => x[1] >= score).length + 1, entre = score > 0 && rang <= PAL, place = rang === 1 ? "Nouveau record de la borne !" : rang + "e au palmarès !", hors = { score, niv, rang, med };
   if (!entre) return tableau(g, tete + '<p class="rg">' + (score ? "Il fallait dépasser " + fr(T[PAL - 1][1]) + " pour entrer au palmarès" : "Aucun point cette fois") + "</p>", null, hors);
-  if (scores.commun() && !scores.joueur()) { tableau(g, tete + '<p class="rg">' + place + ' Connectez-vous avec votre fiche pour l\'inscrire.</p><div class="jgo"><button type="button" id="ja-co">Me connecter</button></div>', null, hors); $("#ja-co").onclick = () => { retenu = { g, score, niv }; fermer(); location.hash = "#pharmacomeeple"; }; return; }
+  if (scores.commun() && !scores.joueur()) { tableau(g, tete + '<p class="rg">' + place + ' Connectez-vous avec votre fiche pour l\'inscrire.</p><div class="jgo"><button type="button" id="ja-co">Me connecter</button></div>', null, hors); $("#ja-co").onclick = () => { retenu = { g, score, niv, med }; fermer(); location.hash = "#pharmacomeeple"; }; return; }
   const I = [...lire("pm-arcade-ini", "AAA")].map(c => Math.max(0, ABC.indexOf(c))); let ici = 0, part = false;
   z.innerHTML = "<div>" + tete + '<p class="rg">' + place + ' Entrez vos initiales</p><div class="ini">' + I.map((_, k) => '<div data-k="' + k + '"><button type="button" data-d="1" aria-label="Lettre suivante">▲</button><output></output><button type="button" data-d="-1" aria-label="Lettre précédente">▼</button></div>').join("") + '</div><p class="err" id="ja-err" role="status"></p><div class="jgo"><button type="button" id="ja-ok">Valider</button><button type="button" class="ha" id="ja-non">Sans l\'inscrire</button></div></div>';
   const maj = () => z.querySelectorAll(".ini>div").forEach((e, k) => { e.classList.toggle("ac", k === ici); e.querySelector("output").textContent = ABC[I[k]]; });
   z.querySelectorAll(".ini button").forEach(b => b.onclick = () => { ici = +b.parentNode.dataset.k; I[ici] = mod(I[ici] + +b.dataset.d, ABC.length); maj(); });
   const valider = async () => {
-    if (part) return; part = true; const i = I.map(x => ABC[x]).join(""), b = $("#ja-ok"); garder("pm-arcade-ini", i); b.disabled = true; b.textContent = "Envoi…"; let r; try { r = await scores.deposer(g.n, score, niv, i); } catch (e) { r = "serveur"; }
+    if (part) return; part = true; const i = I.map(x => ABC[x]).join(""), b = $("#ja-ok"); garder("pm-arcade-ini", i); b.disabled = true; b.textContent = "Envoi…"; let r; try { r = await scores.deposer(g.n, score, niv, i, med || 0); } catch (e) { r = "serveur"; }
     if (partie !== moi) return; if (r !== true) { part = false; b.disabled = false; b.textContent = "Réessayer"; $("#ja-err").textContent = r === "initiales" ? "Ces initiales ne sont pas acceptées : choisissez-en d'autres." : r === "joueur" ? "Fiche non reconnue : reconnectez-vous, puis rejouez." : "Le serveur ne répond pas : votre score n'est pas encore inscrit."; return; }
     clavier = null; rafraichir(); const T2 = table(g.n), k = T2.findIndex(x => x[0] === i && x[1] === score); tableau(g, tete + (k < 0 ? '<p class="rg">Votre meilleur score reste devant</p>' : '<p class="rg">' + (k ? k + 1 + "e au palmarès !" : "Nouveau record de la borne !") + "</p>"), k, hors);
   };
@@ -325,9 +331,9 @@ async function resultat(g, score, niv) {
 }
 // Palmarès : part du bas et remonte jusqu'à la ligne du joueur ; non inscrit, il s'y voit à sa place, sans rang. Un geste arrête le défilement.
 function tableau(g, tete, moi, hors) {
-  const z = $("#ja-hs"), T = table(g.n), sortir = () => { clavier = null; fermer(); }, R = T.map((x, k) => ({ r: k + 1, i: h(x[0]), n: Number(x[2]), s: x[1], moi: k === moi }));
-  if (!(moi >= 0 && moi !== null) && hors && hors.score > 0) R.splice(Math.min(hors.rang - 1, R.length), 0, { r: "▸", i: "VOUS", n: hors.niv, s: hors.score, moi: true });
-  z.innerHTML = '<div class="jf-pm">' + tete + (R.length ? '<div class="jf-pal" tabindex="0" role="region" aria-label="Palmarès de la borne"><ol>' + R.map(x => '<li class="' + (x.moi ? "moi" : x.r < 4 ? "jf-p" + x.r : "") + '"><span>' + x.r + "</span><span>" + x.i + " <small>niv. " + x.n + "</small></span><span>" + fr(x.s) + "</span></li>").join("") + "</ol></div>" : "") + '<div class="jgo"><button type="button" id="ja-re">Rejouer</button><button type="button" class="ha" id="ja-sortir">Retour à la salle</button></div></div>';
+  const z = $("#ja-hs"), T = table(g.n), sortir = () => { clavier = null; fermer(); }, R = T.map((x, k) => ({ r: k + 1, i: h(x[0]), n: Number(x[2]), s: x[1], m: MD[4 - x[3]], moi: k === moi }));
+  if (!(moi >= 0 && moi !== null) && hors && hors.score > 0) R.splice(Math.min(hors.rang - 1, R.length), 0, { r: "▸", i: "VOUS", n: hors.niv, s: hors.score, m: MD[4 - hors.med], moi: true });
+  z.innerHTML = '<div class="jf-pm">' + tete + (R.length ? '<div class="jf-pal" tabindex="0" role="region" aria-label="Palmarès de la borne"><ol>' + R.map(x => '<li class="' + (x.moi ? "moi" : x.r < 4 ? "jf-p" + x.r : "") + (x.m === MD[0] ? " jf-pl" : "") + '"><span>' + x.r + "</span><span>" + x.i + " <small>niv. " + x.n + "</small>" + (x.m ? disque(x.m) + '<span class="sr">' + x.m[1] + "</span>" : "") + "</span><span>" + fr(x.s) + "</span></li>").join("") + "</ol></div>" : "") + '<div class="jgo"><button type="button" id="ja-re">Rejouer</button><button type="button" class="ha" id="ja-sortir">Retour à la salle</button></div></div>';
   prudent($("#ja-re"), () => { sortir(); if (!absent()) jouer(); }); $("#ja-sortir").onclick = sortir; clavier = e => { if (e.key === "Escape") sortir(); }; $("#ja-re").focus({ preventScroll: true }); z.scrollTop = 0;
   const p = z.querySelector(".jf-pal"); if (!p) return; const li = p.querySelector(".moi"), bas = p.scrollHeight - p.clientHeight, vise = li ? borne(li.offsetTop - (p.clientHeight - li.offsetHeight) / 2, 0, bas) : 0;
   p.classList.toggle("long", bas > 4); if (calme || bas <= 4) { p.scrollTop = vise; if (!calme) p.classList.add("monte"); return; }
@@ -349,7 +355,7 @@ async function statistiques() {
   PharmacoArcadeStats.ouvrir({ scores, jeux: L, fermer: () => b.focus({ preventScroll: true }), jouer: n => { tb = null; pos = but = L.findIndex(g => g.n === n); dessiner(); encadre(); jouer(); } });
 }
 $("#ja-st").onclick = statistiques;
-addEventListener("pharmaco-joueur", () => { regle(); if (!partie) rafraichir(); if (retenu && scores.joueur() && !partie) { const r = retenu; retenu = null; resultat(r.g, r.score, r.niv); } });
+addEventListener("pharmaco-joueur", () => { regle(); if (!partie) rafraichir(); if (retenu && scores.joueur() && !partie) { const r = retenu; retenu = null; resultat(r.g, r.score, r.niv, r.med); } });
 document.addEventListener("keydown", e => { if (clavier && !e.ctrlKey && !e.metaKey && !e.altKey) clavier(e); });
 
 taille(); dessiner(); rafraichir(); etait = absent(); if (!etait) io.observe(s);
