@@ -87,5 +87,11 @@ La salle affiche le titre et l'objectif au-dessus du jeu, puis entre deux niveau
 | gelule (nouveau) | Bornes ajoutées le 24 décembre, 27 en tout. Vol en tunnel, vu de derrière : tubulures puis vaisseaux ; éviter, franchir des portes, libérer la dose au bon endroit. |
 | blisters (nouveau) | Un comprimé rebondit et fait éclater des plaquettes d'alvéoles ; bonus, plaquettes piégées, formes et règles qui changent. Ni batteurs ni bille (déjà au flipper). |
 | chariots (nouveau) | Course de chariots dans l'hôpital, vue de derrière : dérapages, raccourcis, objets, adversaires. À distinguer du vélo et de l'échappée. |
+| ski (nouveau) | Sports d'hiver et d'été ajoutés le 24 décembre, 33 bornes en tout. Ski alpin vu de derrière : slalom, géant, descente, bosses, nuit ; carres et trajectoire. Pas de ski de fond (déjà au biathlon). |
+| sautski (nouveau) | Saut à ski : élan, impulsion, équilibre en vol dans le vent, réception ; vue de profil et de dos. À distinguer du plongeon (figures) et du tremplin de l'athlétisme. |
+| bobsleigh (nouveau) | Poussée puis pilotage dans un couloir de glace ; luge et skeleton en variantes. À distinguer des chariots (pas d'adversaires sur la piste) et de la gélule. |
+| kayak (nouveau) | Eau vive vue de trois quarts : courants à lire, portes en descente et en remontée, rouleaux. |
+| surf (nouveau) | Vague de profil : départ, virages, tube, figures aériennes ; une plage et une houle par niveau. |
+| escalade (nouveau) | Choisir ses prises, gérer ses forces et son équilibre : bloc, vitesse, falaise, surplomb. |
 
 `tir` et `badminton` sont les deux jeux de la finale : le pharmacien joue au concours, ne lui montrez rien d'eux avant le 25 décembre.
