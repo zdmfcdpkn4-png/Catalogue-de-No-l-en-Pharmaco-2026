@@ -1,6 +1,7 @@
 // Étalonnage du meeting du bain-marie (arcade/jeux/natation.js) par simulation, sans navigateur : des nageurs simulés enchaînent les courses
 // jusqu'à leur première élimination. Ce sont des profils inventés, pas des mesures sur de vrais joueurs.
 // Usage : node outils/arcade/natation-etalon.js [parties par profil] [adroit|moyen|maladroit]   la partie complète, niveau par niveau
+//         node outils/arcade/natation-etalon.js marteleur [courses]   celui qui tape sans regarder : cadence fixe ou au hasard, un côté, l'autre ou les deux
 //         node outils/arcade/natation-etalon.js temps [courses par niveau]   la répartition des temps de chaque course, pour régler tq
 globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
 require(require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'natation.js'));
@@ -38,8 +39,17 @@ function course(p, n, graine, forme) {
   }
   return s;
 }
+// Celui qui martèle : un appui toutes les `pas` secondes (au hasard autour si `flou`), sans regarder l'eau.
+function marteler(n, graine, pas, flou, cote, tenue) {
+  const s = J.creer(n, graine); let prochain = 1.5 + alea(), lever = -1, i = 0;
+  while (!s.fini && s.t < 400) { if (lever > 0 && s.t >= lever) { J.relache(s); lever = -1; } if (s.phase === 'fiche') s.tp = 20; if (s.t >= prochain) { J.appui(s, cote === 2 ? i++ % 2 : cote); lever = s.t + pas * tenue; prochain = s.t + pas * (flou ? 0.5 + alea() : 1); } s.doigt = Math.sin(s.t * 6.28 / Math.max(pas, 0.2)); J.pas(s, 1 / 120); s.evt.length = 0; }
+  return s;
+}
 const forme = () => Math.max(0.6, 1 + gauss() * 0.2);
-if (process.argv[2] === 'temps') {
+if (process.argv[2] === 'marteleur') {
+  const K = +(process.argv[3] || 60);
+  for (let n = 0; n < 4; n++) { const L = []; for (const flou of [0, 1]) for (const cote of [0, 2]) for (const pas of [0.12, 0.2, 0.3, 0.45, 0.6, 0.74, 0.9, 1.2]) for (const tenue of [0.4, 0.8]) { let g = 0, sc = 0; for (let i = 0; i < K; i++) { const s = marteler(n, 70 + i * 13, pas, flou, cote, tenue); g += s.reussi; sc = Math.max(sc, J.score(s) / (1 + n / 2)); } L.push([Math.round(100 * g / K), Math.round(sc), (flou ? 'hasard ' : 'fixe ') + pas + ' s, ' + (cote ? 'deux côtés' : 'un côté') + ', tenue ' + tenue]); } L.sort((a, b) => b[0] - a[0] || b[1] - a[1]); console.log('niveau', n + 1, L.slice(0, 5).map(x => x[0] + ' % (score au mieux ' + x[1] + ') ' + x[2]).join(' | ')); }
+} else if (process.argv[2] === 'temps') {
   const K = +(process.argv[3] || 300), q = (T, u) => T[Math.min(T.length - 1, Math.floor(u * T.length))];
   J.REG.barriere = 200;
   for (let n = 0; n < 12; n++) { const L = []; for (const nom in PROFILS) { const T = []; let par = 0, sc = 0; for (let i = 0; i < K; i++) { const s = course(PROFILS[nom], n, 900 + i * 37, forme()); T.push(s.tA); par += s.stats.parfaits; sc += s.gestes; } T.sort((a, b) => a - b); L.push(nom + ' ' + [0.05, 0.25, 0.5, 0.65, 0.75, 0.9].map(u => q(T, u).toFixed(1)).join(' ') + ' (gestes ' + Math.round(sc / K) + ')'); } console.log(String(n + 1).padStart(2), J.tour(n).titre.padEnd(34), 'tq', J.tour(n).tq, '|', L.join(' | ')); }

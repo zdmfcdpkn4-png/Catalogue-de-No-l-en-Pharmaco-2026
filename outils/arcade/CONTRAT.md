@@ -40,6 +40,15 @@ Demande du pharmacien, 23 décembre : plus de diversité dans chaque jeu, des va
 `titre` : 34 signes au plus. `objectif` : 60 au plus. `nouveau` : seulement quand le niveau apporte quelque chose, 60 signes au plus ; c'est l'annonce affichée avant le niveau.
 La salle affiche le titre et l'objectif au-dessus du jeu, puis entre deux niveaux le score, le détail et l'annonce du suivant : ne les redessinez pas.
 
+## Caméra, affichage et vitesse des sports (demande du pharmacien, 24 décembre)
+Vaut pour la natation, l'athlétisme, les haies et le ski, et, pour l'affichage et la vitesse, pour les sports en construction (saut à ski, bobsleigh, kayak, surf, escalade).
+- **Caméra.** Sprint, haies, courses d'élan et sauts : profil 2,5D légèrement incliné, pour lire la distance avant la haie ou la planche et aligner les rivaux. Natation : trois quarts plongeante, isométrique légère, pour lire les lignes d'eau, la glisse et les écarts (un tiers des niveaux reste en profil, demande antérieure). Ski et descentes : caméra arrière basse, qui laisse voir venir les portes et les virages.
+- **Jauges près du sportif.** Souffle, rythme, impulsion, endurance : un arc discret autour de lui, jamais dans un coin ni le long d'un bord.
+- **Trois couleurs, partout les mêmes** : vert, geste parfait ; orange, moyen ; rouge, perte de vitesse ou faute. Toujours doublées d'une forme ou d'une position (cran, coche, croix), pour les joueurs daltoniens.
+- **Bords propres.** En haut, seulement le chrono, le classement et la marque à battre. Pas de phrase d'aide permanente : un mot bref près du sportif, et les cartes de règles pour le reste.
+- **Chacun se repère.** Une couleur vive et un repère au sol (cercle ou sillage) pour le joueur, une couleur propre à chaque rival.
+- **Vitesse.** Lignes de couloir contrastées, traces dans la neige, traînées d'écume. Au départ canon ou au geste parfait : éclair bref, particules, micro-secousse de caméra (rien de tout cela en mouvement réduit). Ni flou de mouvement appuyé, ni secousses répétées.
+
 ## Règles illustrées, une par niveau (demande du pharmacien, 24 décembre)
 « Développer des règles de jeu simples et illustrées pour chaque jeu et niveau. » La salle les présente partout de la même façon (`arcade/regles.js`) : avant le premier niveau, dans l'écran entre deux niveaux, et par le bouton « Règles ». Chaque jeu fournit ses cartes :
 ```js
