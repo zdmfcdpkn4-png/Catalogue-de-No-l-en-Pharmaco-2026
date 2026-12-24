@@ -4,6 +4,7 @@
 //         node outils/arcade/sautski-etalon.js totaux [parties] [premier niveau] [dernier]     la répartition des points, pour régler obj et max
 //         node outils/arcade/sautski-etalon.js triche [parties]     le marteleur, à cadence fixe ou au hasard, et le joueur qui ne touche à rien
 //         node outils/arcade/sautski-etalon.js bloque [parties]     des gestes au hasard sur tous les niveaux : toute partie doit finir seule, sans valeur aberrante
+//         node outils/arcade/sautski-etalon.js medailles [parties]     part de niveaux manqués, bronze, argent, or et platine sur les douze niveaux
 globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
 require(process.env.SAUTSKI || require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'sautski.js'));
 const J = PharmacoArcadeNiveaux.sautski._coeur;
@@ -55,6 +56,8 @@ if (process.argv[2] === 'totaux') {
     R.push([r / K, 'marteleur ' + nom + ', barre ' + (carte + 1) + (gl ? ', doigt agité' : '') + ' : réussite ' + Math.round(100 * r / K) + ' %, score moyen ' + Math.round(pts / K) + ', record ' + mx, mx]);
   }
   R.sort((a, b) => b[0] - a[0] || b[2] - a[2]); console.log(R.slice(0, 8).map(x => x[1]).join('\n')); const rec = Math.max(...R.map(x => x[2])); console.log('sur', R.length, 'façons de marteler, pire réussite :', Math.round(100 * R[0][0]) + ' %', R[0][0] <= 0.2 ? '(conforme)' : '(TROP)', '; plus haut score :', rec, rec <= 1200 ? '(conforme)' : '(TROP)');
+} else if (process.argv[2] === 'medailles') {
+  const K = +(process.argv[3] || 120); for (const nom in PROFILS) { const c = [0, 0, 0, 0, 0]; for (let n = 0; n < 12; n++) for (let i = 0; i < K; i++) { const s = partie(PROFILS[nom], n, 900 + i * 37, forme()), r = J.score(s) / (1 + n / 2); c[!s.reussi ? 0 : r >= 2450 ? 4 : r >= 2250 ? 3 : r >= 1875 ? 2 : 1]++; } console.log(nom.padEnd(10), 'manqué, bronze, argent, or, platine :', c.map(x => Math.round(100 * x / K / 12) + ' %').join(', ')); }
 } else if (process.argv[2] === 'bloque') {
   const K = +(process.argv[3] || 2000); let max = 0, ko = 0, arret = 0;
   for (let i = 0; i < K; i++) {
