@@ -15,7 +15,7 @@ for (let k = 0; k < 19; k++) {
       if (s.billes.length === 1 && s.billes[0].pret && f !== 'rien') { s.g = s.arme && s.charge < i / 10; s.d = false; } else FACONS[f](s);
       J.unPas(s); s.evts.length = 0;
       for (const b of s.billes) {
-        if (!isFinite(b.x + b.y)) sorties++; if (!b.lane && !b.rampe && b.y < 470 && b.y > 115 && (b.x < 10 || b.x > 328)) sorties++; if (!b.lane && b.y > 115 && b.x > 330) traverse++;
+        if (!isFinite(b.x + b.y)) sorties++; if (!b.lane && !b.rampe && b.y < 470 && b.y > 115 - s.M.E && (b.x < 10 || b.x > 328)) sorties++; if (!b.lane && b.y > 115 - s.M.E && b.x > 330) traverse++;
         const d = der.get(b); if (b.pret || b.bloquee || b.puits || !d || Math.hypot(b.x - d[0], b.y - d[1]) > 30) der.set(b, [b.x, b.y, s.t]); else pire[f] = Math.max(pire[f], s.t - d[2]);
       }
       const v = J.score(s); if (v < av || v % 10) decroit++; av = v;
@@ -24,6 +24,18 @@ for (let k = 0; k < 19; k++) {
   } }
   const max = Math.max(...Object.values(pire));
   ok(!sorties && !traverse && !figees && !decroit && max <= 2.05, `${k < 10 ? 'table' : 'tournée, niveau'} ${k + 1} : ${(t / 60).toFixed(0)} min, plus long arrêt ${max.toFixed(1)} s (${Object.entries(pire).map(x => x[0] + ' ' + x[1].toFixed(1)).join(', ')}), sorties ${sorties}, parois traversées ${traverse}, parties sans fin ${figees}, déblocages ${(60 * pousses / t).toFixed(2)} par minute`);
+}
+/* ----- étages, rampes et portes ----- */
+{
+  const longues = [2, 4, 6, 8, 9].map(k => J.creer(J.plan(k), 5));
+  ok(longues.every(s => s.M.E === J.ETAGE && s.bat.length === 4 && s.M.rampes.length >= 2 && s.bat.filter(q => q.d).length === 2), 'cinq tables à deux étages : quatre batteurs, deux ou trois rampes (' + longues.map(s => s.M.rampes.length).join(', ') + ')');
+  const seule = (k, b, t) => { const s = J.creer(J.plan(k), 9); s.servir = 0; s.billes = [Object.assign({ z: 0, immunT: 0 }, b)]; const vus = []; while (s.t < t && s.billes[0]) { J.unPas(s); vus.push(...s.evts.map(e => e.k)); s.evts.length = 0; } return [s, vus]; };
+  // chaque rampe, prise à son entrée d'une bonne frappe, est franchie
+  let franchies = 0, nb = 0; for (const k of [2, 4, 6, 8, 9]) J.creer(J.plan(k), 5).M.rampes.forEach(r => { nb++; franchies += seule(k, { x: r.entree[0], y: r.entree[1] - 2, vx: 0, vy: -640 }, 3)[1].includes('rampe'); }); ok(franchies === nb, `rampes franchies à 640 : ${franchies}/${nb}`);
+  const [h] = seule(2, { x: 84, y: 254, vx: 0, vy: -640 }, 1.6); ok(h.billes[0].y < 30, 'la rampe du sas dépose la bille à l\'étage');
+  // un battant s'ouvre dans les deux sens et laisse passer ; une bascule change de côté après chaque bille
+  for (const [vy, y, nom] of [[-420, 300, 'montante'], [260, 225, 'descendante']]) { const [s, v] = seule(0, { x: 28, y, vx: 0, vy }, 0.3); ok(v.includes('porte') && (vy < 0 ? s.billes[0].y < 262 : s.billes[0].y > 262), 'porte battante, bille ' + nom + ' : elle s\'ouvre et laisse passer'); }
+  const cotes = [], s = J.creer(J.plan(2), 3); for (let i = 0; i < 4; i++) { s.servir = 0; s.filetT = 0; s.billes = [{ x: 169, y: 80, vx: 0, vy: 0, z: 0, immunT: 0 }]; const t = s.t; while (s.t < t + 0.8) J.unPas(s); cotes.push(Math.sign(s.billes[0].x - 169)); } ok(cotes.join() === '1,-1,1,-1', 'la bascule envoie la bille à droite, à gauche, à droite, à gauche');
 }
 const srv = http.createServer((q, s) => { const f = path.join(R, decodeURIComponent(q.url.split('?')[0])); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2' }[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s); });
 (async () => {
@@ -45,6 +57,10 @@ const srv = http.createServer((q, s) => { const f = path.join(R, decodeURICompon
   const [len, bri] = await Promise.all([rythme('w > 600 ? 70 : 16'), rythme('33')]);
   ok(len[0] > 0.93 && len[1] === 1 && len[3] <= 1.51, `appareil lent : jeu à ${Math.round(100 * len[0])} % de sa vitesse, image allégée d'un cran (définition ${len[3].toFixed(1)})`);
   ok(bri[0] > 0.93 && bri[1] === 0 && bri[2] === true && bri[3] > 1.9, `téléphone bridé à 30 images par seconde : l'allègement ne sert à rien, il est rendu (cran ${bri[1]}, définition ${bri[3].toFixed(1)})`);
+  /* table longue : la caméra monte avec la bille et redescend ; une bille hors de l'image a son repère */
+  { const p = await ouvrir(); await monter(p, 6, false); const tenir = b => p.evaluate(b => { clearInterval(window.pil); window.pil = setInterval(() => { S.servir = 0; S.billes = b.map(v => ({ x: v[0], y: v[1], vx: 0, vy: 0, z: 0, immunT: 9 })); }, 8); }, b), vue = () => p.evaluate(() => arr.vue().slice(0, 2));
+    await tenir([[150, -40]]); await p.waitForTimeout(1500); const h = await vue(); await p.screenshot({ path: path.join(OUT, `flipper-etage-${QUI}.png`) }); await tenir([[150, -40], [120, 400]]); await p.waitForTimeout(1500); const b2 = await vue(); await p.screenshot({ path: path.join(OUT, `flipper-repere-${QUI}.png`) });
+    ok(h[1] > 200 && h[0] < -0.9 * h[1] && b2[0] > -5, `caméra : ${Math.round(h[0])} à l'étage, ${Math.round(b2[0])} quand une bille est en bas`); await p.close(); }
   /* règles, commandes, fin, arrêt */
   const p = await ouvrir(); await monter(p, 0, true); await p.waitForTimeout(900); await p.screenshot({ path: path.join(OUT, `flipper-fiche-${QUI}.png`) });
   ok(await p.evaluate(() => S.t === 0), 'règles affichées : la partie attend'); const q = await p.evaluate(() => { const r = document.querySelector('.pj-cv').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }), X = u => q[0] + q[2] * u, YY = u => q[1] + q[3] * u;
