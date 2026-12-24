@@ -260,7 +260,7 @@
       if (qui && qui.avatar && A.dessin) A.dessin(qui.avatar, qui.brigade).then(svg => { const av = ban && ban.querySelector(".nl-av"); if (av && typeof svg === "string" && svg.indexOf("<svg") >= 0) av.innerHTML = svg; }).catch(() => { /* meeple doré */ });
     } catch (e) { /* meeple doré */ }
     if (calme) { const w = ban.clientWidth, h = ban.clientHeight; [0.14, 0.3, 0.68, 0.86].forEach(p => deposer(w * p, 40, h, true)); }
-    else { pose = setInterval(() => semer(vol), 1250); trace = setInterval(() => { if (!ban || document.hidden) return; const B = ban.getBoundingClientRect(), V = vol.getBoundingClientRect(), x = V.left - B.left + 4; if (x > -4 && x < B.width - 4 && B.bottom > 0 && B.top < innerHeight) poudrer(ban, x, V.top - B.top + V.height * 0.62, B.height - (V.top - B.top) - V.height * 0.62 - 12, 2.6); }, 75); }
+    else { pose = setInterval(() => { if (!document.hidden && !ban.closest(".pm-veille")) semer(vol); }, 1250); trace = setInterval(() => { if (!ban || document.hidden || ban.closest(".pm-veille")) return; const B = ban.getBoundingClientRect(), V = vol.getBoundingClientRect(), x = V.left - B.left + 4; if (x > -4 && x < B.width - 4 && B.bottom > 0 && B.top < innerHeight) poudrer(ban, x, V.top - B.top + V.height * 0.62, B.height - (V.top - B.top) - V.height * 0.62 - 12, 2.6); }, 75); }
   }
   // Habillages posés dans les autres modules, sans toucher à leurs fichiers ; ces modules réécrivent leur contenu, d'où la
   // repose à chaque changement de la page (observateur, regroupé sur 120 ms). Sélecteurs à garder accordés avec menu.js, palmares.js, enigme.js et index.html.
