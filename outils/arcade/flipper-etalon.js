@@ -1,7 +1,7 @@
 // Étalon du flipper de la salle d'arcade : des joueurs simulés (maladroit, moyen, adroit) enchaînent les tables jusqu'à l'échec.
 // Ce sont des simulations, pas des mesures : retard et imprécision du doigt, coups oubliés, part de tirs réfléchis (le joueur essaie
 // « de tête » quelques instants de frappe et garde le meilleur).
-// Usage : node outils/arcade/flipper-etalon.js [parties par profil, 60 par défaut] [profil : tous, maladroit, moyen, adroit] [table n : ce niveau seul]
+// Usage : node outils/arcade/flipper-etalon.js [parties par profil, 60 par défaut] [profil : tous, maladroit, moyen, adroit, marteleur] [table n : ce niveau seul]
 const J = require(require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'flipper.js'));
 const K = +(process.argv[2] || 60), QUI = process.argv[3] || 'tous', SEUL = process.argv[4] ? +process.argv[4] - 1 : -1;
 // Générateur mulberry32 (le générateur congruentiel d'abord employé dépassait la précision des nombres et tournait en rond).
@@ -13,7 +13,7 @@ const PROFILS = { maladroit: { sig: 0.07, oubli: 0.2, retard: 0.06, soin: 0, til
 function copie(s) {
   const c = Object.assign({}, s); c.h = hasard(Math.floor(alea() * 1e9));
   for (const k of ['bat', 'billes', 'tourn', 'patrons', 'battants', 'bascules']) c[k] = s[k].map(o => Object.assign({}, o));
-  for (const k of ['clapets', 'voies', 'etiq', 'etiqT', 'rangT', 'tapeT', 'frondeT', 'glace', 'faits', 'portes']) c[k] = s[k].slice();
+  for (const k of ['clapets', 'voies', 'etiq', 'etiqT', 'rangT', 'tapeT', 'frondeT', 'glace', 'faits', 'portes']) c[k] = s[k].slice(); c.vides2 = { g: s.vides2.g.slice(), d: s.vides2.d.slice() };
   c.rangs = s.rangs.map(R => R.slice()); c.st = Object.assign({}, s.st); c.evts = []; return c;
 }
 const dansZone = (q, b) => { const u = (b.x - q.x) * q.sens; return !b.lane && !b.rampe && !b.puits && !b.bloquee && u > 4 && u < q.long + 6 && b.y > q.y - 24 && b.y < q.y + 34 && b.vy > -60; };
@@ -62,4 +62,10 @@ function profil(nom) {
     '\n   réussite (%)      :', par(reussis, v => Math.round(100 * v)), '\n   score / échelle   :', par(sc, v => Math.round(v)), '\n   score si réussi    :', sr.map((v, i) => reussis[i] ? Math.round(v / reussis[i]) : '.').join(' '), '\n   secondes de jeu   :', par(joue, v => Math.round(v)),
     '\n   échecs', JSON.stringify(pannes), '| déblocages', (60 * bilan.debloques / bilan.t).toFixed(2), 'par minute | sorties de plateau', bilan.echappees, '| parties figées', bilan.figees);
 }
-for (const nom of Object.keys(PROFILS)) if (QUI === 'tous' || QUI === nom) profil(nom);
+// Les marteleurs : aucun regard sur la bille, les deux batteurs battus à cadence fixe, en alternance, au hasard, ou jamais touchés.
+function marteleurs() {
+  const cad = c => s => { s.g = s.d = Math.floor(s.t * 2 * c) % 2 === 0; }, M = { 'sans toucher': s => { s.g = s.d = false; }, '0,7/s': cad(0.7), '1/s': cad(1), '2/s': cad(2), '3/s': cad(3), '5/s': cad(5), '8/s': cad(8), 'alterné': s => { s.g = Math.floor(s.t * 8) % 2 === 0; s.d = !s.g; }, 'au hasard': (s, o) => { if (s.t > (o.t || 0)) { o.t = s.t + 0.05 + alea() * 0.2; o.v = !o.v; } s.g = s.d = !!o.v; } };
+  for (let n = SEUL >= 0 ? SEUL : 0; n < (SEUL >= 0 ? SEUL + 1 : 10); n++) console.log('niveau', String(n + 1).padEnd(2), Object.entries(M).map(([nom, f]) => { let ok = 0, sc = 0, max = 0; for (let i = 0; i < K; i++) { const s = J.creer(J.plan(n), Math.floor(alea() * 1e9)), o = {}; while (!s.fini && s.t < 300) { f(s, o); J.unPas(s); s.evts.length = 0; } ok += s.reussi; const v = J.score(s); sc += v; max = Math.max(max, v); } return `${nom} ${Math.round(100 * ok / K)} % (${Math.round(sc / K)}, max ${max})`; }).join(' | '));
+}
+if (QUI === 'marteleur') marteleurs();
+else for (const nom of Object.keys(PROFILS)) if (QUI === 'tous' || QUI === nom) profil(nom);
