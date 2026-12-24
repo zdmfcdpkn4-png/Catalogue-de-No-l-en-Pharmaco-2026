@@ -16,7 +16,7 @@ const piloter = ([niveau, type, fiche]) => {
   const tic = () => {
     if (!s || s.fini) { if (bas && type === 'touch') ev('pointerup', 180, 500, 1); return; } requestAnimationFrame(tic); if (performance.now() < depart) return;
     if (!parti) { parti = true; if (type === 'clavier') { touche('Enter', true); touche('Enter', false); } else { ev('pointerdown', 180, 530, 9); ev('pointerup', 180, 530, 9); } return; }
-    const c = K.conseil(s, { ras: K.plan(niveau).ras * .75 }); if (s.depart > 0) c.app = s.depart > .1;
+    const c = K.conseil(s, { ras: K.plan(niveau).ras * .75 }); if (s.depart > 0) c.app = true;
     if (type === 'touch') { if (c.app !== bas) { bas = c.app; ev(bas ? 'pointerdown' : 'pointerup', x0, 500, 1); } if (bas) ev('pointermove', x0 + Math.sign(c.dir) * (Math.abs(c.dir) * .95 + .05) * 62, 500, 1); }
 else if (type === 'mouse') { const o = window.arr.ou(), l = Math.max(40, Math.min(120, c.dir < 0 ? o - 12 : 348 - o)), x = o + Math.sign(c.dir) * (Math.abs(c.dir) * .94 + .06) * l; ev('pointermove', x, 420, 1); if (c.app !== bas) { bas = c.app; ev(bas ? 'pointerdown' : 'pointerup', x, 420, 1); } }
     else { touche('ArrowLeft', c.dir < s.dir - .1); touche('ArrowRight', c.dir > s.dir + .1); touche(' ', c.app); }
