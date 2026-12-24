@@ -630,8 +630,8 @@
     viser(g, s) { const u = s % 2.8; essaiC(g, "matin", u, s, { i: 2 }); },
     calme(g, s) { const u = s % 3.4, p = 1 - passe(u, 0.1, 0.95), niv = p > 0.66 ? 1 : p > 0.2 ? 2 : 3; essaiC(g, "matin", u, s, { i: 2, tl: 1.5, deco: () => ({ niv }) }); coeurC(g, 24, 88, p, s); },
     ordre(g, s) {
-      const u = s % 3.4, O1 = [2, 0, 4], num = [2, 4, 1, 5, 3], j = u < 0.55 ? 0 : u < 1.75 ? 1 : 2, a = j ? O1[j - 1] : 3, w = passe(u, [0, 0.75, 1.95][j], [0.4, 1.35, 2.5][j]), b = O1[j], x = mel(XT(a), XT(b), w), fait = O1.filter((_, i) => u > [0.5, 1.65, 2.8][i]), rg = fait.length;
-      tirC(g, "neige", { s, res: scelle(...fait), deco: i => ({ num: num[i], vise: num[i] === rg + 1 }), mire: [x, YT, w > 0.95 ? VERT : C, 0] }); if (j === 1) flecheC(g, XT(2) - 14, 98, XT(0) + 12, 98, Y, 3); if (j === 2) flecheC(g, XT(0) + 14, 98, XT(4) - 12, 98, Y, 3); if (u > 2.8) { filets(g, s, 9); jetonC(g, true); }
+      const u = s % 3.4, O1 = [2, 1, 3], num = [5, 2, 1, 3, 4], j = u < 0.55 ? 0 : u < 1.75 ? 1 : 2, a = j ? O1[j - 1] : 3, w = passe(u, [0, 0.75, 1.95][j], [0.4, 1.35, 2.5][j]), b = O1[j], x = mel(XT(a), XT(b), w), fait = O1.filter((_, i) => u > [0.5, 1.65, 2.8][i]), rg = fait.length;
+      tirC(g, "neige", { s, res: scelle(...fait), deco: i => ({ num: num[i], vise: num[i] === rg + 1 }), mire: [x, YT, w > 0.95 ? VERT : C, 0] }); if (j === 1) flecheC(g, XT(2) - 4, 98, XT(1) + 2, 98, Y, 3); if (j === 2) flecheC(g, XT(1) + 4, 98, XT(3) - 2, 98, Y, 3); if (u > 2.8) { filets(g, s, 9); jetonC(g, true); }
     },
     or(g, s) { const u = s % 3.2, e = u < 0.15 ? 0 : u < 0.5 ? 1 : 2, eff = passe(u, 1.7, 2.1), bx = 26, by = 92; essaiC(g, "soir", u, s, { i: 3, tl: 1.32, deja: [0], part: [XT(1), YT + 20], deco: i => i === 3 && e ? { or: e, reste: e === 1 ? 1 - (u - 0.15) / 0.35 : 1 - (u - 0.5) / 2 } : 0 }); if (eff < 1) { g.globalAlpha = 1 - eff; bouchonC(g, bx, by, 9); ligne(g, [[bx - 9, by - 9], [bx + 9, by + 9]], R, 3.4, C); ligne(g, [[bx + 9, by - 9], [bx - 9, by + 9]], R, 3.4, C); g.globalAlpha = 1; } },
     duel(g, s) {
@@ -914,7 +914,7 @@
     }
     const plaque = (x, y, e, res, r, moiMeme) => plaqueDe(ctx, L0, x, y, e, res, r, moiMeme && (i => borne((tv - (retourne[i] || -9)) / 0.28, 0, 1))), fanion = (x, y, e, v) => fanionDe(ctx, x, y, e, v, calme ? 0 : tv * (3 + Math.abs(v)));
     function scene(dt) {
-      const q = s.st || { A: { x: -30, y: 10 }, R: { x: -30, y: 14 }, res: [null, null, null, null, null], r: 5, k: "c", vent: 0, idee: "", traces: [], voile: 0, damp: 0, ta: 0, tirs: 0, max: 5, pioche: 0, cfg: REG.tir.c, tient: 3 }, r = q.r; camU += (q.A.x * 0.56 - camU) * Math.min(1, 7 * dt); const cx = -camU * UP, X = u => 180 + u * UP + cx, Yy = u => YB + u * UP;
+      const q = s.st || { A: { x: -30, y: 10 }, R: { x: -30, y: 14 }, res: [null, null, null, null, null], r: 5, k: "c", vent: 0, idee: "", traces: [], voile: 0, damp: 0, ta: 0, tirs: 0, max: 5, pioche: 0, cfg: REG.tir.c, tient: 3 }, r = q.r; camU += (q.A.x * 0.3 - camU) * Math.min(1, 7 * dt); const cx = -camU * UP, X = u => 180 + u * UP + cx, Yy = u => YB + u * UP;
       // Le lointain, resserré comme à la jumelle.
       ctx.save(); ctx.translate(180 + cx * 0.82, 0); ctx.scale(1.35, 1.35); const o = LP / 2 + (s.L * 90 - 90); ctx.drawImage(FD.c, -o, 218 / 1.35 - HP, LP, HP + SP); ctx.drawImage(FD.f, -o * 1.02, 218 / 1.35 - 84, LP, 110); ctx.restore();
       // Sur le chemin de crête, derrière la butte, passent ceux qui skient encore.
@@ -948,7 +948,7 @@
     }
     // Le voisin du duel : sa petite plaque posée sur la butte, sa tête et son nom ; il sort dès ses cinq flacons.
     function voisin(x, D, r) {
-      const y = 166, a = D.etat; plaqueDe(ctx, L0, x, y, 0.36, [0, 1, 2, 3, 4].map(i => i < D.n ? { e: 0.2 } : null), r); const t = a > 0 ? "battu" : a < 0 ? "sorti !" : D.r.nom; ctx.font = "800 12px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(t).width + 34; ctx.fillStyle = a < 0 ? "rgba(190,50,30,.95)" : "rgba(38,7,109,.85)"; ctx.beginPath(); ctx.roundRect(x - l / 2, y - 45, l, 22, 11); ctx.fill(); rond(ctx, x - l / 2 + 12, y - 33, 7, PEAU, N, 1.2); coiffe(ctx, x - l / 2 + 12, y - 34, 7, D.r, 1); texte(ctx, t, x + 9, y - 33, 12, C);
+      const y = 172, a = D.etat; plaqueDe(ctx, L0, x, y, 0.36, [0, 1, 2, 3, 4].map(i => i < D.n ? { e: 0.2 } : null), r); const t = a > 0 ? "battu" : a < 0 ? "sorti !" : D.r.nom; ctx.font = "800 12px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(t).width + 34; ctx.fillStyle = a < 0 ? "rgba(190,50,30,.95)" : "rgba(38,7,109,.85)"; ctx.beginPath(); ctx.roundRect(x - l / 2, y - 45, l, 22, 11); ctx.fill(); rond(ctx, x - l / 2 + 12, y - 33, 7, PEAU, N, 1.2); coiffe(ctx, x - l / 2 + 12, y - 34, 7, D.r, 1); texte(ctx, t, x + 9, y - 33, 12, C);
     }
     // Le tapis de tir, sous les coudes du tireur couché.
     function tapis(cx) {
@@ -988,7 +988,7 @@
     const coeurJ = (x, y, c) => { const e = 1.05 + (calme ? 0 : 0.3 * Math.exp(-(tv - battT) / 0.13)); ctx.save(); ctx.translate(x, y); ctx.scale(e, e); ctx.fillStyle = c; ctx.strokeStyle = N; ctx.lineWidth = 2.6; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(0, 6); ctx.bezierCurveTo(-11, -2, -6, -9, 0, -3.4); ctx.bezierCurveTo(6, -9, 11, -2, 0, 6); ctx.stroke(); ctx.fill(); ctx.restore(); };
     // Autour du skieur : à gauche le cœur, à droite l'effort, teinté par le pouls où il mène.
     function jauges() {
-      if (s.phase !== "ski" && s.phase !== "feux" && s.phase !== "pose") return; const { x, y, r } = ancre, b = s.pouls, niv = b > REG.rouge ? 2 : b > REG.calme ? 1 : 0, a = s.tenu ? borne(s.allure, 0, 1) : 0.12, ea = s.coton > 0 ? 2 : s.schuss || a < 0.54 ? 0 : a < 0.81 ? 1 : 2; arcJ(ctx, x, y, r, -1, (b - 70) / 130, niv, [(REG.calme - 70) / 130, (REG.rouge - 70) / 130]); coeurJ(x - r * 0.58 - 6, y + r * 0.81 + 13, TROIS[niv]); arcJ(ctx, x, y, r, 1, a, ea, [0.54, 0.81]);
+      if (s.phase !== "ski" && s.phase !== "feux" && s.phase !== "pose") return; const { x, y, r } = ancre, b = s.pouls, niv = b > REG.rouge ? 2 : b > REG.calme ? 1 : 0, a = s.tenu ? borne(s.allure, 0, 1) : 0.12, ea = s.coton > 0 ? 2 : s.schuss || a < 0.6 ? 0 : a < 0.88 ? 1 : 2; arcJ(ctx, x, y, r, -1, (b - 70) / 130, niv, [(REG.calme - 70) / 130, (REG.rouge - 70) / 130]); coeurJ(x - r * 0.58 - 6, y + r * 0.81 + 13, TROIS[niv]); arcJ(ctx, x, y, r, 1, a, ea, [0.6, 0.88]);
       ctx.fillStyle = TROIS[ea]; ctx.strokeStyle = N; ctx.lineWidth = 2.6; ctx.lineJoin = "round"; const xe = x + r * 0.58 + 6, ye = y + r * 0.81 + 13; ctx.beginPath(); ctx.moveTo(xe + 2, ye - 9); ctx.lineTo(xe - 6, ye + 2); ctx.lineTo(xe - 1, ye + 2); ctx.lineTo(xe - 2, ye + 9); ctx.lineTo(xe + 6, ye - 2); ctx.lineTo(xe + 1, ye - 2); ctx.closePath(); ctx.stroke(); ctx.fill();
     }
     // Le multiplicateur, à l'épaule du skieur ou de la mire : il saute quand il monte, vire au rouge quand il casse.
@@ -1041,7 +1041,7 @@
     /* --- Une image --- */
     function dessiner(dt) {
       tv += dt; if (dt > 0.026) lent = Math.min(120, lent + 1); else lent = Math.max(0, lent - 0.25);
-      const auTir = s.phase === "tir" || s.phase === "releve" || s.phase === "fin" && s.st && s.L < T.suite.length - 1 && !s.arrivee && s.elimine; vueTir += ((auTir ? 1 : 0) - vueTir) * Math.min(1, 9 * dt); if (auTir && !ouvert) { ouvert = 1; camU = -20; retourne = []; } if (!auTir) ouvert = 0;
+      const auTir = s.phase === "tir" || s.phase === "releve" || s.phase === "fin" && s.st && s.L < T.suite.length - 1 && !s.arrivee && s.elimine; vueTir += ((auTir ? 1 : 0) - vueTir) * Math.min(1, 9 * dt); if (auTir && !ouvert) { ouvert = 1; camU = -12; retourne = []; } if (!auTir) ouvert = 0;
       // Un rideau de neige souflée passe entre la piste et le pas de tir.
       if (auTir) { vp = false; Tv = Tv || pisteDe(s, s.L); scene(dt); } else {
         camx += (s.x * 0.74 - camx) * Math.min(1, 8 * dt); sch += ((s.schuss ? 1 : 0) - sch) * Math.min(1, 7 * dt); const T1 = ici(s); pen += (borne(lire(T1, T1.k, dIci(s)) * s.v * 0.5 + (s.vx || 0) * 0.03, -0.3, 0.3) - pen) * Math.min(1, 6 * dt); s.vue = profil() ? "p" : "d"; vp = s.vue === "p"; if (vp) projeterP(dt); else projeter(); lointain();
