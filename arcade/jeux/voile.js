@@ -48,8 +48,8 @@
   const SAISON = [
     { type: "bouees", lieu: "nuit", titre: "Les bouées de minuit", but: 8, amp: 6.2, V0: 11.2, legs: [{ l: 190, v: -2.1 }, { l: 180, v: -1.2 }], qui: "Virer {but} bouées sur {nb}, de nuit", nouveau: "Les bouées, de nuit" },
     { type: "vol", lieu: "soir", titre: "Le vol du soir", but: 38, qui: "Voler {but} secondes au-dessus de l'eau" },
-    { type: "pres", lieu: "grain", titre: "Le louvoyage sous la pluie", f: 1.09, g: 1.15, qui: "Remonter le vent en moins de {tq} s", nouveau: "Le vent de face, par gros temps" },
-    { type: "recifs", lieu: "nuit", titre: "Les récifs à la lanterne", but: 1, qui: "Sortir du chenal, {but} chocs au plus", nouveau: "Le chenal, de nuit" },
+    { type: "pres", lieu: "grain", titre: "Le louvoyage sous la pluie", f: 1.15, g: 1.15, qui: "Remonter le vent en moins de {tq} s", nouveau: "Le vent de face, par gros temps" },
+    { type: "recifs", lieu: "nuit", titre: "Les récifs à la lanterne", but: 1, qui: "Sortir du chenal, un seul choc au plus", nouveau: "Le chenal, de nuit" },
     { type: "duel", lieu: "fjord", titre: "La revanche du fjord", vf: 1.05, qui: "Passer la ligne devant La Gélule" },
     { type: "grain", lieu: "alizes", titre: "Les rafales des alizés", but: 12, qui: "Tenir {but} rafales sur {nb}, équipage au rappel" },
     { type: "spi", lieu: "soir", titre: "Le spi du couchant", vf: .855, but: 5, qui: "Doubler {but} voiliers avant la ligne" },
