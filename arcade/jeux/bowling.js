@@ -30,7 +30,7 @@
     { titre: "La seringue de garde", lieu: "zac", nouveau: "Une seringue court sur son rail : lancez quand c'est libre", piste: "bois", seringue: 2, series: ["dix", "losange", "six", "dix"], part: .47 },
     { titre: "Le couloir en pente", lieu: "couloir", nouveau: "Le sol penche : la boule et les flacons roulent vers le bas", piste: "pente", pente: 110, series: ["six", "dix", "fleche", "dix"], part: .54 },
     { titre: "La radiopharmacie", lieu: "radio", nouveau: "Pots plombés : seule la boule les renverse, 20 points", piste: "bois", seringue: 2.2, lest: 1, series: ["losange", "six", "mur", "dix"], part: .34 },
-    { titre: "La chambre froide", lieu: "froid", nouveau: "Sol verglacé : les flacons glissent loin, l'effet mord moins", piste: "froid", series: ["dix", "ligne", "duo", "dix"], part: .61 },
+    { titre: "La chambre froide négative", lieu: "froid", nouveau: "Sol verglacé : les flacons glissent loin, l'effet mord moins", piste: "froid", series: ["dix", "ligne", "duo", "dix"], part: .61 },
     { titre: "Le coffre aux stupéfiants", lieu: "coffre", nouveau: "Flacon d'or : renversé, il double les points de la série", piste: "bois", seringue: 2.5, or: 1, series: ["dix", "couloir", "losange", "dix"], part: .5 },
     { titre: "Les portoirs tournants", lieu: "labo", nouveau: "Des portoirs barrent la piste : la boule y rebondit", piste: "bois", portoirs: P1, series: ["duo", "mur", "fleche", "dix"], part: .43 },
     { titre: "La garde de nuit", lieu: "nuit", nouveau: "Rampe sous la pluie, seringue pressée, pots plombés", piste: "pente", pente: -130, seringue: 3, lest: 1, series: ["dix", "losange", "mur", "dix"], part: .4 },

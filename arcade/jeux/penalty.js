@@ -66,7 +66,7 @@
     const k = Math.max(0, n - DESSINES.length), b = n < DESSINES.length ? DESSINES[n] : TOURNEE[k % TOURNEE.length], L = Object.assign({ d: 11, mur: 0, vent: 0, lourd: 0, kv: 1, kr: 1, types: T5, fen: 0.38, rmin: 0.15 }, b);
     if (n >= DESSINES.length) { const x = 1 - Math.exp(-(k + 1) / 9); L.kv *= 1 + 0.3 * x; L.kr *= 1 - 0.3 * x; L.fen -= 0.14 * x; L.rmin += 0.07 * x; if (L.adv) L.adv = Object.assign({}, L.adv, { T: L.adv.T - 0.16 * x }); if (k >= TOURNEE.length) { delete L.nouveau; L.titre += " (" + (Math.floor(k / TOURNEE.length) + 1) + ")"; if (L.mode === "tirs") L.but = Math.min(L.tirs - 1, L.but + 1); } }
     L.coef = 1 + n / 2; L.n = n;
-    L.objectif = L.mode === "seance" ? "Gagner la séance : cinq tirs chacun, puis mort subite" : L.mode === "chrono" ? "Toucher " + L.but + " cibles en " + L.temps + " secondes" : "Marquer " + L.but + " buts en " + L.tirs + " tirs";
+    L.objectif = L.mode === "seance" ? "Gagner la séance : cinq tirs chacun, puis au premier écart" : L.mode === "chrono" ? "Toucher " + L.but + " cibles en " + L.temps + " secondes" : "Marquer " + L.but + " buts en " + L.tirs + " tirs";
     return L;
   }
   function creer(n, graine, memoire) {
