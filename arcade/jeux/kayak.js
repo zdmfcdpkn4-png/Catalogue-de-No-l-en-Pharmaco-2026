@@ -131,7 +131,7 @@
     s.R = p.type === "course" ? RIVAUX.map((c, i) => { const f = (h() - .5) * .05; return { c, nom: c.nom, z: 1.4 - 1.5 * (i % 3), x: T.c(0) + (i - 2) * 1.75 + (i >= 2 ? 1.1 : -.6), h: 0, vx: 0, vz: 0, f: c.f * p.allure * (1 + f) * (1 + .035 * (2 - i) * (h() < .5 ? 1 : .4)), ph: h() * 6, g: 0, coup: 0, cote: 1, y: 0, t: 0, bump: 0 }; }) : [];
     if (s.R.length) { s.k.x = T.c(0) + .4; s.k.z = -.6; } s.temps = p.type === "finale" ? RIVAUX.slice(0, 4).map((c, i) => ({ nom: c.nom, c, t: Math.round(p.tr / Math.pow(p.dur, .5) * ([.985, 1.05, 1.1, 1.17][i] + (h() - .5) * .03) * 10) / 10 })) : [];
     if (p.type === "surf") { const k = s.k; k.z = SURF.z + SURF.l * .5; k.x = T.c(k.z); k.h = Math.PI; s.xs = 0; s.xv = 0; s.xc = 0; s.lz = 2; s.surf = 0; s.chutes = 0; s.vag = { d: 0, c: 0, m: 0, t0: 0, coeur: 0 }; } s.k.y = lire(T.yw, s.k.z);
-    s.tmax = p.type === "surf" ? p.T : T.L / (p.v * .5) + 22; return s;
+    s.tmax = p.type === "surf" ? p.T : T.L / (p.v * .8) + 15; return s; // coupée vers deux fois le temps normal : pas trois minutes collé à la berge
   }
   // Un coup de pagaie du côté c (-1 gauche, 1 droite). av : depuis quand le doigt est posé ; donné entre 0,10 et 0,36 s après le signal, c'est le départ canon. Donné avant la fin du précédent, il brasse de l'air et coûte cher.
   function pagayer(s, c, av) {
