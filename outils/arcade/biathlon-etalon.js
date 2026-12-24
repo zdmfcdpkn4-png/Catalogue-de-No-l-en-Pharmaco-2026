@@ -11,14 +11,15 @@ const J = PharmacoArcadeNiveaux.biathlon._coeur, REG = J.REG;
 let g = 11; const alea = () => { g = (g + 0x6D2B79F5) | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.732;
 // Un joueur : cap : erreur de placement sur la piste (m) ; retard : temps de réaction (s) ; gere : sait doser l'effort (0 à 1) ; schuss : part des descentes
 // où il se met en boule ; vise : erreur de visée (unités de la plaque) ; tourne : temps pour amener la mire ; bat : part des tirs lâchés entre deux
-// battements ; vent : part du vent qu'il oublie de corriger ; attend : attend l'éclaircie ; fiole : va chercher les fioles ; calme : pouls qu'il se fixe au tir.
+// battements ; vent : part du vent qu'il oublie de corriger ; attend : attend l'éclaircie ; fiole : va chercher les fioles ; calme : pouls qu'il se fixe au tir ;
+// idee : part des pas de tir où il joue l'idée du jour (suivre les numéros, saisir le flacon d'or, laisser le cœur descendre, deux secondes et demie au plus).
 const PROFILS = {
-  adroit: { cap: 0.25, retard: 0.12, gere: 1, schuss: 0.95, vise: 1.1, tourne: 0.85, bat: 0.85, vent: 0.15, attend: 0.9, fiole: 0.8, calme: 146 },
-  moyen: { cap: 0.55, retard: 0.22, gere: 0.6, schuss: 0.65, vise: 1.9, tourne: 1.2, bat: 0.5, vent: 0.35, attend: 0.6, fiole: 0.4, calme: 158 },
-  maladroit: { cap: 1, retard: 0.38, gere: 0.2, schuss: 0.3, vise: 2.9, tourne: 1.7, bat: 0.2, vent: 0.65, attend: 0.3, fiole: 0.15, calme: 176 },
+  adroit: { cap: 0.25, retard: 0.12, gere: 1, schuss: 0.95, vise: 1.1, tourne: 0.85, bat: 0.85, vent: 0.15, attend: 0.9, fiole: 0.8, calme: 146, idee: 0.95 },
+  moyen: { cap: 0.55, retard: 0.22, gere: 0.6, schuss: 0.65, vise: 1.9, tourne: 1.2, bat: 0.5, vent: 0.35, attend: 0.6, fiole: 0.4, calme: 158, idee: 0.7 },
+  maladroit: { cap: 1, retard: 0.38, gere: 0.2, schuss: 0.3, vise: 2.9, tourne: 1.7, bat: 0.2, vent: 0.65, attend: 0.3, fiole: 0.15, calme: 176, idee: 0.35 },
 };
-function course(p, n, graine, forme) {
-  const s = J.creer(n, graine), T0 = {}; let capE = 0, tCap = 0, efE = 0, L0 = -1, boule = true, fiole = -1, but = null, prochain = 0, dh = 0; const file = [];
+function course(p, n, graine, forme, elan) {
+  const s = J.creer(n, graine, elan), T0 = {}; let joue = null; let capE = 0, tCap = 0, efE = 0, L0 = -1, boule = true, fiole = -1, but = null, prochain = 0, dh = 0; const file = [];
   while (!s.fini && s.t < 400) {
     if (s.phase === 'fiche') { s.tp = 1; J.presser(s); }
     if (s.phase === 'ski' && s.t >= prochain) {
@@ -32,11 +33,13 @@ function course(p, n, graine, forme) {
       file.push([s.t + p.retard * forme, x / REG.doigt, Math.max(0, Math.min(1, a))]); while (file.length && file[0][0] <= s.t) { const f = file.shift(); s.tenu = true; s.doigt = f[1]; s.allure = f[2]; }
       but = null;
     } else if (s.phase === 'tir') {
-      const q = s.st; file.length = 0; if (q.vol || q.arme > 0 && !q.apnee || q.clos) { but = null; } else {
-        if (!but) { let i = 0; while (i < 5 && q.res[i]) i++; if (i > 4) i = 4; but = { i, t: s.t, ex: gauss() * p.vise * forme, ey: gauss() * p.vise * forme, dur: p.tourne * (0.8 + alea() * 0.5), v: q.vent * (1 - p.vent * (0.6 + 0.8 * alea())), sx: q.A.x, sy: q.A.y, bat: alea() < p.bat, attend: alea() < p.attend, flou: 1 + 2 * q.voile }; if (s.pouls > p.calme + 22) but.dur += 0.9; }
+      const q = s.st; file.length = 0; if (joue === null || joue.q !== q) { joue = { q, oui: alea() < p.idee }; } const dore = q.or && (q.or.e === 1 || q.or.e === 2) && joue.oui ? q.or.i : -1;
+      if (q.vol || q.arme > 0 && !q.apnee || q.clos) { but = null; } else {
+        if (!q.apnee && but && dore >= 0 && but.i !== dore) but = null; if (!but) { let i = 0; while (i < 5 && q.res[i]) i++; if (i > 4) i = 4; if (joue.oui && q.ordre && q.suivi) i = J.suivant(q); if (dore >= 0) i = dore; but = { i, t: s.t, ex: gauss() * p.vise * forme, ey: gauss() * p.vise * forme, dur: p.tourne * (0.8 + alea() * 0.5), v: q.vent * (1 - p.vent * (0.6 + 0.8 * alea())), sx: q.A.x, sy: q.A.y, bat: alea() < p.bat, attend: alea() < p.attend, flou: 1 + 2 * q.voile }; if (s.pouls > p.calme + 22) but.dur += 0.9; }
+        const patiente = !q.apnee && (but.i === dore && q.or.e === 1 && q.or.t > but.dur * 0.6 || joue.oui && q.idee === 'calme' && s.pouls > REG.vert && s.pouls < REG.vert + 14 && q.tt < 2.6); if (patiente) but.t = s.t;
         if (!q.apnee && s.t - but.t > 0.12) J.presser(s);
         const u = Math.min(1, (s.t - but.t) / but.dur), e = u * u * (3 - 2 * u), v = q.vT_ ? 0 : but.v, vx = q.vT ? q.vent * (1 - p.vent) : v, fl = q.voile > 0.55 ? but.flou : 1, ax = J.BX[but.i] - vx + but.ex * fl, ay = but.ey * fl, A = q.A; J.viser(s, but.sx + (ax - but.sx) * e - A.x, but.sy + (ay - but.sy) * e - A.y);
-        const f = q.phh % 1; if (u >= 1 && q.ta > REG.tenir + 0.15 && q.damp > 0.8 && !(but.attend && q.voile > 0.6 && s.t - but.t < 4) && (!but.bat || f > 0.4 && f < 0.9 || s.t - but.t > but.dur + 1.4)) { J.relacher(s); but = null; }
+        const f = q.phh % 1; if (u >= 1 && q.ta > REG.tenir + 0.15 && q.damp > 0.8 && !(but.i === dore && q.or.e === 1) && !(but.attend && q.voile > 0.6 && s.t - but.t < 4) && (!but.bat || f > 0.4 && f < 0.9 || s.t - but.t > but.dur + 1.4)) { J.relacher(s); but = null; }
       }
     }
     J.pas(s, 1 / 60); s.evt.length = 0;
@@ -68,9 +71,10 @@ if (MODE === 'temps') {
   const K = +(MODE || 200);
   for (const nom in PROFILS) {
     if (process.argv[3] && process.argv[3] !== nom) continue;
-    const par = [], att = Array(16).fill(0); let temps = 0, pts = 0, niv = 0;
-    for (let i = 0; i < K; i++) { const f = forme(); for (let n = 0; n < 30; n++) { if (n < 16) att[n]++; const s = course(PROFILS[nom], n, 5000 + i * 131 + n * 7, f * (0.9 + alea() * 0.2)), r = par[n] = par[n] || { j: 0, g: 0, t: 0, sc: 0 }; r.j++; r.t += s.t; temps += s.t; pts += J.score(s); if (!s.reussi) break; r.g++; niv++; r.sc += J.score(s) / (1 + n / 2); } }
+    const par = [], att = Array(16).fill(0); let temps = 0, pts = 0, niv = 0; const med = [0, 0, 0, 0], idees = {};
+    for (let i = 0; i < K; i++) { const f = forme(); let elan = false; for (let n = 0; n < 30; n++) { if (n < 16) att[n]++; const s = course(PROFILS[nom], n, 5000 + i * 131 + n * 7, f * (0.9 + alea() * 0.2), elan), r = par[n] = par[n] || { j: 0, g: 0, t: 0, sc: 0 }; r.j++; r.t += s.t; temps += s.t; pts += J.score(s); idees.duels = (idees.duels || 0) + (s.duels || 0); if (!s.reussi) break; r.g++; niv++; const b = J.score(s) / (1 + n / 2); r.sc += b; med[b >= 2450 ? 3 : b >= 2250 ? 2 : b >= 1875 ? 1 : 0]++; elan = b >= 2250; } }
     console.log(nom.padEnd(10), 'courses réussies :', (niv / K).toFixed(1), '| durée de partie :', Math.round(temps / K), 's | score :', Math.round(pts / K), '| part des parties qui atteignent le niveau 1, 2, … :', att.map(x => Math.round(100 * x / K)).join(' '));
+    console.log('           médailles des niveaux réussis : bronze, argent, or, platine :', med.map(x => (100 * x / Math.max(1, niv)).toFixed(1) + ' %').join(' '), idees.duels ? '| duels gagnés par partie : ' + (idees.duels / K).toFixed(1) : '');
     console.log('           par niveau (réussite, durée, score d\'une réussite ramené au niveau 1) :', par.slice(0, 15).map((r, i) => `${i + 1}: ${Math.round(100 * r.g / r.j)}% ${Math.round(r.t / r.j)}s ${r.g ? Math.round(r.sc / r.g) : '-'}`).join(' | '));
   }
 }
