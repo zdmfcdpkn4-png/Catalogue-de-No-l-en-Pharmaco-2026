@@ -18,7 +18,7 @@
   // F0 : demi-largeur du fond plat ; RM : rayon des murs ; BAS, HAUT : longueur de glace jusqu'au bord, en ligne droite et au dehors d'un virage ; DEMI : demi-largeur de l'engin.
   const F0 = 0.7, RM = 2.6, BAS = 1.62, HAUT = 4.86, DEMI = 0.42;
   // cx : frottement de l'air ; glisse : ce qu'on y gagne sur la ligne dorée ; braque : ce que coûte un coup de volant ; givre : ce que freine la glace rugueuse, loin de la ligne ; tol : largeur de la ligne.
-  const REG = { cx: 0.002, glisse: 0.15, turbo: 1.9, braque: 0.5, givre: 0.8, tol: 0.52, choc: 0.3, frotte: 2.6, eau: 5.5, creep: 1.6, appui: 1.3, canon: 14, final: 9, justesse: 9, propre: 22, pchoc: 5, pchute: 14, fixe: 0.4, base: 50, courbe: 1.35 };
+  const REG = { cx: 0.002, glisse: 0.15, turbo: 1.9, braque: 0.5, givre: 0.8, tol: 0.52, choc: 0.3, frotte: 2.6, eau: 5.5, creep: 1.6, appui: 1.3, canon: 14, final: 9, justesse: 9, propre: 22, pchoc: 5, pchute: 14, fixe: 0.4, base: 50, courbe: 1.08 };
   // Les engins. A : force du braquage ; am : amortissement ; lag : temps de réponse ; fx : frottement de l'air ; bt : les temps de la poussée.
   //  p foulée, b balancier, r coup de main sur la glace, s embarquement. Chaque temps : [genre, délai depuis le précédent].
   const ENGINS = {
@@ -42,19 +42,19 @@
     { court: "le skeleton", titre: "Skeleton, tête la première", objectif: "Passer 4 radars sur 6 à la vitesse affichée", nouveau: "Au ras de la glace, six radars qui réclament de la vitesse", but: { r: 4 },
       regle: ["À plat ventre sur une ampoule, le menton au ras de la glace.", "Chaque radar affiche sa vitesse : sortez vite du virage."],
       ms: [{ eng: "skel", lieu: "gorge", a: 1.55, ra: [0, 2, 3, 5, 7, 8], tr: [76, [70, 42], 44, [-60, 38], 30, [110, 40], 50, [-85, 40], 46, [60, 38], 26, [-120, 40], 54, [65, 38], 28, [-75, 42], 50, [140, 42], 80] }] },
-    { court: "le bob à quatre", titre: "Le pilulier à quatre", objectif: "Embarquer 3 équipiers et finir en moins de 49,5 s", nouveau: "Quatre cases, quatre équipiers : quatre embarquements", but: { t: 49.5, e: 3 },
+    { court: "le bob à quatre", titre: "Le pilulier à quatre", objectif: "Embarquer 3 équipiers et finir en moins de 54 s", nouveau: "Quatre cases, quatre équipiers : quatre embarquements", but: { t: 54, e: 3 },
       regle: ["Lourd, lent à répondre, mais lancé, plus rien ne le freine.", "Braquez tôt : il vire une fraction de seconde plus tard."],
-      ms: [{ eng: "quatre", lieu: "stade", a: 1.6, tr: [84, [-70, 46], 44, [90, 44], 40, [-60, 42], 32, [130, 44], 52, [-110, 42], 44, [70, 44], 38, [-80, 42], 44, [150, 46], 50, [-65, 44], 80] }] },
+      ms: [{ eng: "quatre", lieu: "stade", a: 1.45, tr: [84, [-70, 48], 44, [90, 47], 42, [-60, 45], 36, [125, 47], 52, [-105, 45], 46, [70, 47], 42, [-80, 45], 46, [140, 48], 50, [-65, 46], 80] }] },
     { court: "la nuit", titre: "La piste de nuit", objectif: "Mettre 5 secteurs sur 6 au vert", nouveau: "Nuit noire : un phare, des lampadaires, six secteurs", but: { s: 5 },
       regle: ["La gélule est phosphorescente, la piste beaucoup moins.", "Chaque secteur se juge seul : un raté, et on repart à zéro."],
       ms: [{ eng: "bob", lieu: "nuit", a: 1.72, se: 6, tr: [76, [80, 44], 40, [-95, 42], 36, [60, 40], 28, [-70, 40], 44, [140, 42], 46, [-85, 40], 32, [75, 42], 40, [-150, 42], 48, [90, 42], 82] }] },
-    { court: "la glace qui fond", titre: "La glace fond au soleil", objectif: "Moins de 53,5 s malgré les flaques", nouveau: "Rupture du froid : des flaques en haut ou en bas des murs", but: { t: 53.5 },
+    { court: "la glace qui fond", titre: "La glace fond au soleil", objectif: "Moins de 51,5 s malgré les flaques", nouveau: "Rupture du froid : des flaques en haut ou en bas des murs", but: { t: 51.5 },
       regle: ["Le soleil tape sur les murs, l'eau s'arrête dans les creux.", "Une flaque freine fort : passez au-dessus ou au-dessous."],
       ms: [{ eng: "bob", lieu: "fonte", a: 1.8, fl: [[0, 0.5, "h"], [1, 0.55, "b"], [3, 0.4, "h"], [4, 0.5, "b"], [5, 0.35, "h"], [6, 0.5, "h"], [7, 0.3, "b"], [7, 0.75, "h"], [8, 0.5, "b"], [9, 0.5, "h"]], tr: [78, [90, 46], 46, [-100, 46], 44, [60, 42], 32, [-110, 44], 44, [95, 44], 40, [-85, 44], 40, [75, 44], 40, [-170, 46], 50, [100, 44], 40, [-80, 46], 82] }] },
-    { court: "les épingles", titre: "Les épingles du givre", objectif: "Dorer 7 épingles sur 9, en moins de 58 s", nouveau: "Des virages en épingle : le mur monte jusqu'en haut", but: { l: 7, t: 58 },
+    { court: "les épingles", titre: "Les épingles du givre", objectif: "Dorer 7 épingles sur 9, en moins de 57 s", nouveau: "Des virages en épingle : le mur monte jusqu'en haut", but: { l: 7, t: 57 },
       regle: ["Neuf demi-tours serrés, jusqu'à trois fois votre poids.", "Entrez bas, laissez monter, redescendez avant la sortie."],
       ms: [{ eng: "luge", lieu: "givre", a: 1.65, tr: [74, [165, 36], 50, [-170, 35], 46, [175, 35], 44, [-165, 34], 50, [180, 35], 44, [-175, 34], 46, [170, 34], 44, [-180, 35], 46, [165, 34], 78] }] },
-    { court: "le labyrinthe", titre: "Le labyrinthe sous la neige", objectif: "Enchaîner 8 virages sans frotter, en moins de 53,5 s", nouveau: "Quinze virages collés l'un à l'autre, sous la neige", but: { c: 8, t: 53.5 },
+    { court: "le labyrinthe", titre: "Le labyrinthe sous la neige", objectif: "Enchaîner 8 virages sans frotter, en moins de 52,5 s", nouveau: "Quinze virages collés l'un à l'autre, sous la neige", but: { c: 8, t: 52.5 },
       regle: ["À peine sorti d'un virage, le suivant part de l'autre côté.", "Pas besoin de tout réussir : il faut huit virages de suite."],
       ms: [{ eng: "skel", lieu: "neige", a: 1.45, tr: [76, [60, 40], 16, [-70, 38], 14, [65, 38], 14, [-85, 38], 16, [75, 38], 14, [-60, 36], 14, [90, 38], 18, [-75, 38], 14, [60, 36], 14, [-95, 38], 18, [70, 38], 14, [-65, 38], 14, [85, 38], 16, [-70, 38], 14, [60, 40], 80] }] },
     { court: "le relais", titre: "Le relais des trois engins", objectif: "Boucler les trois descentes en moins de 77 s", nouveau: "Luge, skeleton, bob : tamponnez l'ordonnance à l'arrivée", but: { t: 77 },
@@ -143,9 +143,9 @@
   const refs = (T, i) => { const P1 = piste(T.ms[i]), tot = T.ms.reduce((a, M) => a + piste(M).tn, 0), obj = T.but.t || (T.obj = T.obj || tot * mel(1.02, 1.09, T.marge)); return P1.tn / tot * obj; };
   function creer(n, graine, elan) {
     const T = tour(n), S = { n, T, h: hasard((graine || 1) * 7919 + n * 31), t: 0, tot: 0, temps: [], evt: [], msg: "", msgT: -9, msgC: 0, fini: false, reussi: false, eu: { r: 0, s: 0, l: 0, c: 0, e: 0 }, frot: 0, chutes: 0, serie: 0, qp: [], onl: 0, onT: 0, gains: 0, turbo: 0, mu: elan ? 1.5 : 1, muS: 0, bonus: 0, malus: 0, just: 0, canons: 0, stats: { virages: 0, dores: 0, serie: 0, poussees: 0, pointe: 0, retournes: 0 } };
-    S.obj = T.ms.reduce((a, M, i) => a + refs(T, i), 0); S.exc = T.ms.reduce((a, M) => a + piste(M).tn, 0) * 0.928; S.long = T.ms.reduce((a, M) => a + piste(M).L, 0);
+    S.obj = T.ms.reduce((a, M, i) => a + refs(T, i), 0); S.exc = T.ms.reduce((a, M) => a + piste(M).tn, 0) * (n === 1 ? 0.902 : 0.918); S.long = T.ms.reduce((a, M) => a + piste(M).L, 0);
     if (T.riv) S.riv = RIVAUX.map(r => ({ nom: r.nom, c: r.c, t: T.ms.map((M, i) => refs(T, i) * r.d * (1 + (S.h() - 0.5) * 0.008)) }));
-    S.aide = Math.max(0, 17 - 1.35 * n); S.gmax = 0.9 * T.ms.reduce((a, M, i) => { const v = piste(M).vir.length; for (let j = 0; j < v; j++) { a[1] = monter05(a[1]); a[0] += 3 * a[1]; } return a; }, [0, 1.5])[0]; descente(S, 0); S.phase = "fiche"; return S;
+    S.aide = n === 3 ? 17 : Math.max(0, 17 - 1.35 * n); S.gmax = 0.9 * T.ms.reduce((a, M, i) => { const v = piste(M).vir.length; for (let j = 0; j < v; j++) { a[1] = monter05(a[1]); a[0] += 3 * a[1]; } return a; }, [0, 1.5])[0]; descente(S, 0); S.phase = "fiche"; return S;
   }
   // Le multiplicateur monte d'un demi-point à chaque geste parfait de suite (virage doré, départ canon), de x1 à x4 ; un choc le ramène à x1.
   const monter05 = m => Math.min(4, m + 0.5), dernier = (T, i, j, v) => i === T.ms.length - 1 && j >= v - 2;
@@ -199,7 +199,7 @@
       if (dernier(s.T, s.i, s.iv, P1.vir.length) && !s.double) { s.double = 1; s.evt.push(["final"]); }
     }
     const r = P1.ra[s.ir]; if (r && s.d >= r.d) { s.ir++; const v = Math.floor(s.v * 3.6), ok = v >= r.v; s.flash = { t: s.t, ok, v }; if (ok) s.eu.r++; dire(s, v + " km/h" + (ok ? " : radar content !" : " : il en fallait " + r.v), ok ? 1 : -1); s.evt.push([ok ? "radar" : "rate"]); s.ok = (s.ok || []).concat(ok); }
-    const c = s.sect[s.is]; if (c && s.d >= c.d) { const P0 = P1.tn, a = lire(P1.tnd, s.is ? s.sect[s.is - 1].d : 0) + (s.is ? 0 : 0), b = lire(P1.tnd, Math.min(P1.L, c.d)), tr = s.tm0 - s.ts, kk = s.ref / P0; let ref = (b - a) * kk; if (s.M.se) ref = (b - a) * (s.is ? 1.012 : 1.035) * mel(0.985, 1, borne(s.T.marge, 0, 1)); c.e = tr - ref; c.r = c.e <= 0 ? 1 : -1; if (s.M.se) { if (c.r > 0) s.eu.s++; dire(s, "Secteur " + (s.is + 1) + " : " + (c.e <= 0 ? "" : "+") + virg(c.e), c.r); s.evt.push([c.r > 0 ? "vert" : "rate"]); } else if (s.is < s.sect.length - 1) { const e = s.tm0 - lire(P1.tnd, c.d) * kk; s.ecartT = e; dire(s, "Intermédiaire : " + (e <= 0 ? "" : "+") + virg(e), e <= 0 ? 1 : -1); s.evt.push([e <= 0 ? "vert" : "inter"]); } s.is++; s.ts = s.tm0; }
+    const c = s.sect[s.is]; if (c && s.d >= c.d) { const P0 = P1.tn, a = lire(P1.tnd, s.is ? s.sect[s.is - 1].d : 0) + (s.is ? 0 : 0), b = lire(P1.tnd, Math.min(P1.L, c.d)), tr = s.tm0 - s.ts, kk = s.ref / P0; let ref = (b - a) * kk; if (s.M.se) ref = (b - a) * (s.is ? 1.001 : 1.024) * mel(0.985, 1, borne(s.T.marge, 0, 1)); c.e = tr - ref; c.r = c.e <= 0 ? 1 : -1; if (s.M.se) { if (c.r > 0) s.eu.s++; dire(s, "Secteur " + (s.is + 1) + " : " + (c.e <= 0 ? "" : "+") + virg(c.e), c.r); s.evt.push([c.r > 0 ? "vert" : "rate"]); } else if (s.is < s.sect.length - 1) { const e = s.tm0 - lire(P1.tnd, c.d) * kk; s.ecartT = e; dire(s, "Intermédiaire : " + (e <= 0 ? "" : "+") + virg(e), e <= 0 ? 1 : -1); s.evt.push([e <= 0 ? "vert" : "inter"]); } s.is++; s.ts = s.tm0; }
   }
   function verser(s) { s.phase = "chute"; s.chute = CHUTE; s.turbo = 0; s.chutes++; s.stats.retournes++; s.vc.ch = 1; s.serie = 0; s.mu = 1; s.malus += REG.pchute; s.cote = Math.sign(s.q) || 1; dire(s, ["Lot retourné !", "Haut et bas inversés !", "À agiter avant l'emploi…"][(s.chutes - 1) % 3], -1); s.evt.push(["verse"]); }
   function fin(s) {
