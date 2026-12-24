@@ -5,7 +5,7 @@
    Le cœur (règles, nages, concurrents) est séparé du dessin et exposé sous _coeur pour l'étalon (outils/arcade/natation-etalon.js).
    L'image est une vraie perspective : le bassin, les lignes d'eau, les plots et les nageurs sont placés en mètres, puis projetés.
    Deux vues, une par niveau : trois quarts plongeante, ou de côté à travers la vitre du bassin (profil : niveaux 2, 4, 8 et 11), avec les cibles sous les pouces.
-   Huit gestes parfaits de suite soulèvent la vague, qui porte le nageur ; la cadence monte à la relance et au sprint. */
+   Une série de gestes parfaits (sept pile au centre, six au dos, cinq en brasse) soulève la vague, qui porte le nageur ; la cadence monte à la relance et au sprint. */
 (() => {
   const { W, monter, boucle, texte, vib, N, C, Y, O, P, V, G, R, B } = PharmacoSocle;
   const H = 600, PAS = 1 / 120;
@@ -19,18 +19,18 @@
   // plus indulgentes au papillon, pour qu'un nageur irrégulier y garde ses chances.
   const NAGES = {
     crawl: { nom: "crawl", T: 0.74, k: 0.26, e: 0.8, vl: 3.4, air: 7.5, lent: 1 },
-    brasse: { nom: "brasse", T: 0.6, G: 0.8, k: 0.2, e: 1.18, vl: 2.9, air: 9, lent: 1.18 },
-    dos: { nom: "dos", T: 1.8, k: 0.26, a: 0.5, air: -9, lent: 1.1 },
+    brasse: { nom: "brasse", palier: 5, T: 0.6, G: 0.8, k: 0.2, e: 1.18, vl: 2.9, air: 9, lent: 1.18 },
+    dos: { nom: "dos", palier: 6, T: 1.8, k: 0.26, a: 0.5, air: -9, lent: 1.1 },
     papillon: { nom: "papillon", T: 0.86, Ts: 0.38, rythme: 0.16, bon: 0.31, presque: 0.95, k: 0.26, e: 1.04, vl: 3.3, air: 11, lent: 1.04 },
     libre: { nom: "eau libre", air: 0, lent: 1 },
   };
   // Réglages communs. fen : demi-fenêtre du geste parfait (s) ; bon : demi-fenêtre du geste correct ; respT, respGain : souffle du crawl.
   const REG = {
     fen: 0.1, bon: 0.2, rythme: 0.38, respT: 0.2, respGain: 26, respCout: 0.05, o2Dur: 35, effMin: 0.6, tasse: 1.4,
-    marques: [1.2, 2.6], reacBonne: 0.38, reacLente: 1, reacMax: 1.4, faux: 1, vol: 0.55, volDist: 3.2, vPlonge: [2.5, 3.4],
+    marques: [1.2, 2.6], reacMin: 0.1, reacBonne: 0.35, reacLente: 1, reacMax: 1.4, faux: 1, vol: 0.55, volDist: 3.2, vPlonge: [2.5, 3.4],
     kSous: 0.085, vRep: 2.05, vRepFen: [0.2, 0.26], vRemonte: 1.35, airSous: 6, sousMin: 0.3,
     zone: 2.1, ideal: 0.9, idFen: 0.4, mur: 0.28, virage: 0.65, vPousse: 3.1, choc: 1.2, relTot: 0.3, relBon: 0.3, relMax: 1.2, relFaute: 1.5,
-    barriere: 14, vague: 2.4, kVague: 0.72,   // vague : huit gestes parfaits de suite soulèvent une vague qui porte le nageur (s, part du freinage)
+    barriere: 14, vague: 2.4, kVague: 0.72,   // vague : une série de gestes parfaits (palier) soulève une vague qui porte le nageur (s, part du freinage)
   };
   // Les concurrents : des formes galéniques, un bonnet et une façon de courir chacun (tempo : + part vite, - finit fort).
   const RIVAUX = [
@@ -39,25 +39,25 @@
     { nom: "Granule", a: P, b: "#FFFFFF", tempo: -0.045 }, { nom: "Pastille", a: "#2E8FA8", b: Y, tempo: 0 },
   ];
   // Les courses. lb : longueur du bassin ; nages : une par longueur ; tq : temps de qualification (s), étalonné par simulation ;
-  // av : avance exceptionnelle (s), gm : total exceptionnel de beaux gestes, qui servent au score seulement ; court : son nom quand le circuit y revient ; k : place à obtenir (sans k : qualification au temps, ligne verte sur l'eau).
+  // tp, mm, bn : temps, multiplicateur moyen et bonus de la course parfaite, qui servent au score seulement ; court : son nom quand le circuit y revient ; k : place à obtenir (sans k : qualification au temps, ligne verte sur l'eau).
   // profil : la course est vue de côté, à travers la vitre du bassin ; la vue ne change jamais en cours de niveau.
   const COURSES = [
-    { titre: "Séries : 80 m crawl", court: "80 m crawl", lieu: "ecole", lb: 40, nages: ["crawl", "crawl"], tq: 53.8, av: 14, gm: 580 },
-    { titre: "Séries : 80 m brasse", court: "80 m brasse", lieu: "bain", lb: 40, profil: 1, nages: ["brasse", "brasse"], tq: 52, av: 10, gm: 590, nouveau: "La brasse, vue de côté : tenez, relâchez, laissez glisser" },
-    { titre: "Demi-finale : 80 m dos", court: "80 m dos", lieu: "terrasse", lb: 40, nages: ["dos", "dos"], tq: 55.8, av: 12, gm: 650, k: 3, nouveau: "Le dos : gardez le doigt sur la bulle qui se balance" },
-    { titre: "Finale : 80 m papillon", court: "80 m papillon", lieu: "olympique", lb: 40, profil: 1, nages: ["papillon", "papillon"], tq: 45.8, av: 2.6, gm: 700, k: 3, nouveau: "Le papillon, vu de côté : deux temps rapprochés, une pause" },
-    { titre: "Séries : 140 m quatre nages", court: "140 m 4 nages", lieu: "froid", lb: 35, nages: ["papillon", "dos", "brasse", "crawl"], tq: 80.4, av: 4.4, gm: 1060, air: 1.15, nouveau: "Une nage par longueur, dans une eau à 4 °C" },
-    { titre: "Le relais de brigade, 4 x 35 m", court: "le relais", lieu: "olympique", lb: 35, relais: 1, nages: ["dos", "brasse", "papillon", "crawl"], tq: 77, av: 5, gm: 1010, k: 3, nouveau: "Le relais : partez quand la main touche, jamais avant" },
-    { titre: "Eau libre : la traversée du lac", court: "le lac", lieu: "lac", libre: { L: 150, bouees: 7, meduses: 0, courants: 0 }, tq: 76.7, av: 4.2, gm: 510, k: 4, nouveau: "Le doigt donne le cap ; plus haut, plus vite" },
-    { titre: "Finale de nuit : 130 m crawl", court: "130 m crawl", lieu: "nuit", lb: 65, profil: 1, nages: ["crawl", "crawl"], tq: 72.8, av: 4.8, gm: 905, k: 2, sprint: 20, nouveau: "Grand bassin vu de côté, et la cadence monte sur 20 m" },
-    { titre: "Le bain de glace : 120 m brasse", court: "le bain de glace", lieu: "froid", lb: 60, nages: ["brasse", "brasse"], tq: 69.8, av: 3.6, gm: 820, k: 2, air: 1.4, nouveau: "Eau glacée : le souffle file bien plus vite" },
-    { titre: "Eau libre : la baie au couchant", court: "la baie", lieu: "baie", libre: { L: 150, bouees: 8, meduses: 9, courants: 3 }, tq: 84.6, av: 5.2, gm: 530, k: 3, nouveau: "Des courants de travers et des méduses" },
-    { titre: "Finale du relais, 4 x 35 m", court: "le relais de nuit", lieu: "nuit", lb: 35, relais: 1, profil: 1, nages: ["papillon", "dos", "brasse", "crawl"], tq: 77, av: 5, gm: 1005, k: 1, sprint: 12, nouveau: "Une seule brigade sur la première marche" },
-    { titre: "Grande finale : l'ordre au hasard", court: "l'ordre au hasard", lieu: "nuit", lb: 30, hasard: 5, tq: 86, av: 5, gm: 1190, k: 1, sprint: 12, nouveau: "Cinq longueurs, la nage tirée au sort à chaque mur" },
+    { titre: "Séries : 80 m crawl", court: "80 m crawl", lieu: "ecole", lb: 40, nages: ["crawl", "crawl"], tq: 53.8, tp: 41.9, mm: 3.01, bn: 6 },
+    { titre: "Séries : 80 m brasse", court: "80 m brasse", lieu: "bain", lb: 40, profil: 1, nages: ["brasse", "brasse"], tq: 52, tp: 42.6, mm: 2.89, bn: 6, nouveau: "La brasse, vue de côté : tenez, relâchez, laissez glisser" },
+    { titre: "Demi-finale : 80 m dos", court: "80 m dos", lieu: "terrasse", lb: 40, nages: ["dos", "dos"], tq: 55.8, tp: 44.5, mm: 3.03, bn: 6, k: 3, nouveau: "Le dos : gardez le doigt sur la bulle qui se balance" },
+    { titre: "Finale : 80 m papillon", court: "80 m papillon", lieu: "olympique", lb: 40, profil: 1, nages: ["papillon", "papillon"], tq: 46.1, tp: 43, mm: 3.08, bn: 6, k: 3, nouveau: "Le papillon, vu de côté : deux temps rapprochés, une pause" },
+    { titre: "Séries : 140 m quatre nages", court: "140 m 4 nages", lieu: "froid", lb: 35, nages: ["papillon", "dos", "brasse", "crawl"], tq: 80.4, tp: 76.1, mm: 3.51, bn: 9, air: 1.15, nouveau: "Une nage par longueur, dans une eau à 4 °C" },
+    { titre: "Le relais de brigade, 4 x 35 m", court: "le relais", lieu: "olympique", lb: 35, relais: 1, nages: ["dos", "brasse", "papillon", "crawl"], tq: 77, tp: 73, mm: 3.43, bn: 9, k: 3, nouveau: "Le relais : partez quand la main touche, jamais avant" },
+    { titre: "Eau libre : la traversée du lac", court: "le lac", lieu: "lac", libre: { L: 150, bouees: 7, meduses: 0, courants: 0 }, tq: 76.7, tp: 73.1, mm: 2.71, bn: 6.5, k: 4, nouveau: "Le doigt donne le cap ; plus haut, plus vite" },
+    { titre: "Finale de nuit : 130 m crawl", court: "130 m crawl", lieu: "nuit", lb: 65, profil: 1, nages: ["crawl", "crawl"], tq: 72.8, tp: 67.8, mm: 3.31, bn: 6, k: 2, sprint: 20, nouveau: "Grand bassin vu de côté, et la cadence monte sur 20 m" },
+    { titre: "Le bain de glace : 120 m brasse", court: "le bain de glace", lieu: "froid", lb: 60, nages: ["brasse", "brasse"], tq: 69.8, tp: 65.1, mm: 3.15, bn: 6, k: 2, air: 1.4, nouveau: "Eau glacée : le souffle file bien plus vite" },
+    { titre: "Eau libre : la baie au couchant", court: "la baie", lieu: "baie", libre: { L: 150, bouees: 8, meduses: 9, courants: 3 }, tq: 84.6, tp: 78.6, mm: 2.29, bn: 6, k: 3, nouveau: "Des courants de travers et des méduses" },
+    { titre: "Finale du relais, 4 x 35 m", court: "le relais de nuit", lieu: "nuit", lb: 35, relais: 1, profil: 1, nages: ["papillon", "dos", "brasse", "crawl"], tq: 77, tp: 71.9, mm: 3.5, bn: 9, k: 1, sprint: 12, nouveau: "Une seule brigade sur la première marche" },
+    { titre: "Grande finale : l'ordre au hasard", court: "l'ordre au hasard", lieu: "nuit", lb: 30, hasard: 5, tq: 86, tp: 79.6, mm: 3.54, bn: 10.5, k: 1, sprint: 12, nouveau: "Cinq longueurs, la nage tirée au sort à chaque mur" },
   ];
   const SUITE = [3, 4, 6, 5, 8, 7, 9, 10, 11];   // au-delà des courses dessinées, le circuit reprend, plus relevé à chaque fois
   // Leurs temps à battre, étalonnés un par un pour que la dureté monte sans marche ; chaque tour complet du circuit les resserre encore.
-  const CIRCUIT = [44.6, 78, 76.4, 74.6, 66.6, 69.6, 81.6, 74.4, 82.6];
+  const CIRCUIT = [44.6, 78.7, 76.4, 74.6, 66.6, 69.6, 81.6, 74.4, 82.6];
   const DUR = { apres: 0.985, fenetre: 0.985 };
   // Le niveau n : la course, son objectif et sa dureté (fenêtres un peu plus étroites, cadence un peu plus vive).
   function tour(n) {
@@ -70,11 +70,11 @@
     return t;
   }
   const alea = s => { s.graine = (Math.imul(s.graine, 1103515245) + 12345) & 0x7fffffff; return s.graine / 0x7fffffff; };
-  function creer(n, graine) {
+  function creer(n, graine, elan) {
     const T = tour(n), s = {
       n, T, D: T.dur, graine: (Math.abs(Math.floor(graine || 1)) % 0x7fffffff) || 7, t: 0, acc: 0, tc: 0, tp: 0, phase: "fiche", tm: 0, signal: 0, parti: false, faux: 0, penal: 0,
-      L: 0, d: 0, v: 0, o2: 100, rythme: 0, premier: true, c: 9, cote: 0, tenu: null, tete: false, charge: null, temps: 0, haut: false, phi: 0, doigt: 0, allure: 0.5, q: 0, demi: { t: 0, q: 0 }, ratees: 0,
-      minuteur: 0, cul: null, sousT: 0, vEntree: 0, x: 0, vx: 0, choque: 0, abri: false, gestes: 0, serie: 0, vague: 0, msg: "", msgT: -9, msgC: 0, evt: [], fini: false, reussi: false, arrivee: false, tA: 0, place: 0,
+      L: 0, d: 0, v: 0, o2: 100, rythme: 0, premier: true, c: 9, cote: 0, tenu: null, tete: false, charge: null, temps: 0, haut: false, phi: 0, doigt: 0, allure: 0.5, q: 0, demi: { t: 0, q: 0, p: 0 }, ratees: 0,
+      minuteur: 0, cul: null, sousT: 0, vEntree: 0, x: 0, vx: 0, choque: 0, abri: false, gestes: 0, serie: 0, vague: 0, mult: elan ? 1.5 : 1, somme: 0, bonus: 0, fautes: 0, vus: 0, pile: false, frappes: [], msg: "", msgT: -9, msgC: 0, evt: [], fini: false, reussi: false, arrivee: false, tA: 0, place: 0,
       stats: { metres: 0, parfaits: 0, serie: 0, virages: 0, victoires: 0, pointe: 0 },
     };
     if (T.libre) { s.lib = 1; s.nages = ["libre"]; s.LB = T.libre.L; parcours(s); } else {
@@ -120,19 +120,28 @@
   const place = s => 1 + s.riv.filter(r => s.arrivee ? r.T < s.tA : rival(s, r, moment(s)).D > fait(s)).length;
   // La relance : sur les longues longueurs, la cadence monte pendant huit mètres, au milieu.
   const relance = s => !s.lib && s.LB >= 40 && s.d > s.LB * 0.5 && s.d < s.LB * 0.5 + 8;
-  const cadence = s => { const der = s.T.sprint && s.L === s.nages.length - 1 && s.LB - s.d < s.T.sprint + 0.01; return (der ? 0.86 : relance(s) ? 0.88 : 1) * (1 - 0.004 * Math.min(20, s.n)); };
+  const cadence = s => { const der = s.T.sprint && s.L === s.nages.length - 1 && s.LB - s.d < s.T.sprint + 0.01; return (der ? 0.86 : relance(s) ? 0.88 : 1) * (s.lib ? 1 : 1 + 0.06 * Math.sin(s.d * 0.4 + s.L)) * (1 - 0.004 * Math.min(20, s.n)); };
   const eff = s => (s.o2 >= REG.o2Dur ? 1 : REG.effMin + (1 - REG.effMin) * Math.max(0, s.o2) / REG.o2Dur) * (1 + (NAGES[nage(s)].rythme || REG.rythme) * s.rythme);
   const dire = (s, m, c) => { s.msg = m; s.msgT = s.t; s.msgC = c; };   // c : 1 bien, 0 neutre, -1 faute
+  // Le multiplicateur, de x1 à x4 : un demi-point par série de gestes parfaits (sept pile au centre, six au dos, cinq en brasse, sans geste manqué entre eux), un point au virage ou au relais pile ;
+  // il ne bouge pas sur un geste moyen, retombe à x1 sur une faute franche, et vaut moitié moins quand le souffle est au rouge.
+  const monte = (s, k) => { const m = Math.min(4, s.mult + k); if (m !== s.mult) { s.mult = m; s.evt.push("mult"); } };
+  const chute = s => { s.fautes++; if (s.mult > 1) { s.mult = 1; s.evt.push("chute"); } };
+  const effectif = s => s.o2 < REG.o2Dur ? Math.max(1, s.mult / 2) : s.mult;
+  const moyenne = s => fait(s) > 0 ? s.somme / fait(s) : 1;
+  // Suivre l'anneau, pas un métronome : six intervalles identiques à un centième près, aucun doigt ne sait le faire.
+  function mecanique(s) { const F = s.frappes; F.push(s.t); if (F.length > 7) F.shift(); if (F.length < 7) return false; let a = 9, b = 0; for (let i = 1; i < 7; i++) { const d = F[i] - F[i - 1]; a = Math.min(a, d); b = Math.max(b, d); } return b - a < 0.0085; }
   // Un geste jugé : parfait, correct ou manqué. La série de gestes parfaits installe le rythme, qui donne de l'élan.
   function juger(s, q, pts, mot) {
-    if (q >= 1) { s.stats.parfaits++; s.serie++; s.stats.serie = Math.max(s.stats.serie, s.serie); s.rythme = Math.min(1, s.rythme + 0.07); s.gestes += pts; if (s.serie % 8 === 0) { s.gestes += 20; s.vague = REG.vague; s.evt.push("vague"); } else if (mot) dire(s, mot, 1); }
-    else if (q >= 0.7) s.rythme = Math.max(0, s.rythme - 0.05), s.serie = 0; else { s.serie = 0; s.rythme = Math.max(0, s.rythme - 0.22); }
+    if (q >= 1) { s.stats.parfaits++; s.serie++; s.stats.serie = Math.max(s.stats.serie, s.serie); s.rythme = Math.min(1, s.rythme + 0.07); s.gestes += pts; if (s.serie === 1) s.vus = 0; if (s.pile) s.vus++; if (s.vus >= (NAGES[nage(s)].palier || 7)) { s.vus = 0; s.gestes += 20; s.vague = REG.vague; monte(s, 0.5); s.evt.push("vague"); } else if (mot) dire(s, mot, 1); }
+    else if (q >= 0.7) s.rythme = Math.max(0, s.rythme - 0.05), s.serie = 0; else { s.serie = 0; s.rythme = Math.max(0, s.rythme - 0.22); if (q < 0.6) chute(s); }
     s.q = q;
   }
-  const qualite = (s, ec) => { const f = REG.fen * s.D, g = NAGES[nage(s)], b = (g.bon || REG.bon) * s.D; return Math.abs(ec) <= f ? 1 : Math.abs(ec) <= b ? g.presque || 0.75 : ec < 0 ? Math.max(0.1, 0.7 - 2 * (-ec - b)) : 0.65; };
+  const qualite = (s, ec) => { const f = REG.fen * s.D; s.pile = Math.abs(ec) <= f * 0.5; const g = NAGES[nage(s)], b = (g.bon || REG.bon) * s.D; return Math.abs(ec) <= f ? 1 : Math.abs(ec) <= b ? g.presque || 0.75 : ec < 0 ? Math.max(0.1, 0.7 - 2 * (-ec - b)) : 0.65; };
   const pousser = (s, q, part) => { const g = NAGES[nage(s)]; if (q < 0.45 && s.c < 0.6) s.v *= 0.93;   // taper sans regarder brasse de l'eau et freine
     s.v += q * part * eff(s) * g.e * Math.max(0, 1 - s.v / g.vl); };
   const zoneMur = s => !s.lib && s.phase === "nage" && s.LB - s.d <= REG.zone;
+  const presMur = s => !s.lib && s.LB - s.d <= REG.zone + 1.1;
   const passage = s => s.T.relais && s.L < s.nages.length - 1;
   // Le repère à suivre : ce que le jeu attend, et dans combien de secondes. Le dessin et l'étalon s'en servent tous les deux.
   function attendu(s) {
@@ -152,20 +161,20 @@
   }
   const versPlot = s => { s.phase = "marques"; s.tm = 0; s.parti = false; s.signal = REG.marques[0] + alea(s) * (REG.marques[1] - REG.marques[0]); };
   function plonger(s, r) { const q = 1 - borne((r - REG.reacBonne) / (REG.reacLente - REG.reacBonne), 0, 1); s.vEntree = mel(REG.vPlonge[0], REG.vPlonge[1], q); s.phase = "vol"; s.minuteur = REG.vol; s.d = 0; s.evt.push("plonge"); return q; }
-  function reprendre(s) { s.phase = "nage"; s.premier = true; s.c = 0; s.temps = 0; s.charge = null; s.tenu = null; s.tete = false; s.phi = 0; s.demi = { t: 0, q: 0 }; s.ratees = 0; s.evt.push("sort"); }
+  function reprendre(s) { s.phase = "nage"; s.premier = true; s.c = 0; s.temps = 0; s.charge = null; s.tenu = null; s.tete = false; s.phi = 0; s.demi = { t: 0, q: 0, p: 0 }; s.ratees = 0; s.evt.push("sort"); }
   // Le joueur appuie. cote : 0 à gauche, 1 à droite (ne sert qu'au crawl).
   function appui(s, cote) {
     if (s.fini) return;
     if (s.phase === "fiche") { if (s.tp > 0.7) versPlot(s); return; }
     if (s.phase === "marques") {
       if (s.tm < 0.35) return;
-      if (s.tm < s.signal) { if (s.faux >= 2) return; s.faux++; s.penal += REG.faux; s.serie = 0; dire(s, "Faux départ, 1 s de pénalité", -1); s.evt.push("faux"); versPlot(s); return; }
-      const r = s.tm - s.signal, q = plonger(s, r); if (q >= 1) { s.gestes += 30; dire(s, "Départ canon", 1); } else dire(s, "Réaction : " + virgule(r, 2) + " s", 0); return;
+      if (s.tm < s.signal + REG.reacMin) { if (s.faux >= 2) return; s.faux++; s.penal += REG.faux; s.serie = 0; chute(s); dire(s, "Faux départ, 1 s de pénalité", -1); s.evt.push("faux"); versPlot(s); return; }
+      const r = s.tm - s.signal, q = plonger(s, r); if (q >= 1) { s.gestes += 30; s.bonus++; monte(s, 0.5); dire(s, "Départ canon", 1); } else dire(s, "Réaction : " + virgule(r, 2) + " s", 0); return;
     }
     if (s.phase === "coulee") {
       if (s.sousT < REG.sousMin) return;
       const ec = s.v - REG.vRep;
-      if (ec > REG.vRepFen[1]) { s.v *= 0.93; dire(s, "Remontée trop tôt", -1); } else if (ec < -REG.vRepFen[0]) dire(s, "Remontée tardive", 0); else { s.gestes += 30; s.stats.parfaits++; s.rythme = Math.min(1, s.rythme + 0.15); dire(s, "Belle coulée", 1); }
+      if (ec > REG.vRepFen[1]) { s.v *= 0.93; dire(s, "Remontée trop tôt", -1); } else if (ec < -REG.vRepFen[0]) dire(s, "Remontée tardive", 0); else { s.gestes += 30; s.bonus += 0.5; s.stats.parfaits++; s.rythme = Math.min(1, s.rythme + 0.15); dire(s, "Belle coulée", 1); }
       reprendre(s); if (nage(s) === "crawl") geste(s, cote); else if (nage(s) === "papillon") geste(s, cote); return;
     }
     if (s.phase === "attente") return elancer(s, s.tm);
@@ -176,11 +185,11 @@
   function geste(s, cote) {
     const n = nage(s), g = NAGES[n], ca = cadence(s);
     if (n === "crawl") {
-      const meme = !s.premier && cote === s.cote, ec = s.c - g.T * ca, q = s.premier ? 0.9 : meme ? 0.15 : qualite(s, ec);
-      pousser(s, q, 1); juger(s, q, 6); if (meme) dire(s, "Changez de bras", -1); else if (q < 0.7 && ec < 0) dire(s, "Trop tôt", -1);
+      const meme = !s.premier && cote === s.cote, ec = s.c - g.T * ca, fixe = mecanique(s), q = s.premier ? 0.9 : meme || fixe ? 0.15 : qualite(s, ec);
+      pousser(s, q, 1); juger(s, q, 6); if (meme) dire(s, "Changez de bras", -1); else if (fixe) dire(s, "Suivez l'anneau", -1); else if (q < 0.7 && ec < 0) dire(s, "Trop tôt", -1);
       s.c = 0; s.cote = cote; s.premier = false; s.tenu = 0; s.tete = false; s.evt.push("coup");
     } else if (n === "brasse") {
-      const ec = s.premier ? 0 : s.c - g.G * ca; s.glisseQ = ec < -REG.bon ? Math.max(0.45, 1 + ec) : 1;
+      const ec = s.premier ? 0 : s.c - g.G * ca, fixe = mecanique(s); if (fixe) dire(s, "Suivez l'anneau", -1); s.glisseQ = fixe ? 0.2 : ec < -REG.bon ? Math.max(0.45, 1 + ec) : 1;
       if (s.glisseQ < 0.8) { s.v *= 0.86; dire(s, "Laissez glisser", -1); }
       s.charge = 0; s.premier = false;
     } else if (n === "papillon") {
@@ -196,6 +205,7 @@
     if (s.fini || s.phase !== "nage") return;
     const n = nage(s);
     if (n === "crawl") { s.tenu = null; s.tete = false; }
+    else if (n === "brasse" && s.charge !== null && s.charge < 0.8 * NAGES.brasse.T && presMur(s)) { pousser(s, 0.75, 1); s.charge = null; s.c = 0; }   // le mur coupe le geste : ni faute, ni gain
     else if (n === "brasse" && s.charge !== null) {
       const g = NAGES.brasse, ec = s.charge - g.T * cadence(s), q0 = qualite(s, ec), q = q0 >= 1 && s.glisseQ < 1 ? 0.85 * s.glisseQ : q0 * s.glisseQ;
       pousser(s, q, 1); juger(s, q, 12); if (q0 < 0.7 && ec < 0) dire(s, "Relâché trop tôt", -1);
@@ -205,21 +215,21 @@
   // Le mur : virage, relais ou touche d'arrivée, selon la longueur.
   function tourner(s) {
     const dm = s.LB - s.d, v = Math.max(s.v, 0.8), ec = dm - REG.ideal;
-    if (passage(s)) { if (dm / v > REG.relTot) { s.penal += REG.relFaute; s.serie = 0; dire(s, "Relais volé, 1,5 s de pénalité", -1); s.evt.push("faux"); } return elancer(s, 0, dm / v); }
+    if (passage(s)) { if (dm / v > REG.relTot) { s.penal += REG.relFaute; s.serie = 0; chute(s); dire(s, "Relais volé, 1,5 s de pénalité", -1); s.evt.push("faux"); } return elancer(s, 0, dm / v); }
     const parfait = Math.abs(ec) <= REG.idFen * s.D, q = parfait ? 1 : ec > 0 ? 1 - 0.65 * borne((ec - REG.idFen) / (REG.zone - REG.ideal - REG.idFen), 0, 1) : 0.6;
-    if (s.L === s.nages.length - 1) { s.phase = "allonge"; s.cul = { q, parfait }; if (parfait) { s.gestes += 30; s.stats.parfaits++; dire(s, "Touche parfaite", 1); } return; }
-    if (parfait) { s.gestes += 40; s.stats.virages++; s.stats.parfaits++; s.rythme = Math.min(1, s.rythme + 0.1); dire(s, "Virage parfait", 1); } else dire(s, ec > 0 ? "Virage pris de loin" : "Virage au ras du mur", 0);
+    if (s.L === s.nages.length - 1) { s.phase = "allonge"; s.cul = { q, parfait }; if (parfait) { s.gestes += 30; s.bonus++; s.stats.parfaits++; dire(s, "Touche parfaite", 1); } return; }
+    if (parfait) { s.gestes += 40; s.stats.virages++; s.stats.parfaits++; s.rythme = Math.min(1, s.rythme + 0.1); s.bonus++; monte(s, 1); dire(s, "Virage pile !", 1); } else dire(s, ec > 0 ? "Virage pris de loin" : "Virage au ras du mur", 0);
     s.cul = { d0: s.d, q, duree: REG.virage + Math.max(0, dm - 1.3) / v }; s.phase = "virage"; s.minuteur = s.cul.duree; s.charge = null; s.tenu = null; s.tete = false; s.evt.push("virage");
   }
   // Le relais : le nageur suivant s'élance. r : temps perdu après la touche ; avance : temps qui manquait encore à l'arrivant.
   function elancer(s, r, avance) {
     if (avance !== undefined) s.tc += avance; const ok = r <= REG.relBon && (avance === undefined || avance <= REG.relTot);
     s.L++; const q = plonger(s, r < REG.relBon ? 0 : REG.reacBonne + (r - REG.relBon) * 0.9); s.o2 = 100; s.serie = ok ? s.serie : 0; s.rythme *= 0.5;
-    if (ok) { s.gestes += 40; s.stats.virages++; s.stats.parfaits++; dire(s, "Relais parfait", 1); } else if (avance === undefined && q < 1) dire(s, "Relais tardif", 0);
+    if (ok) { s.gestes += 40; s.stats.virages++; s.stats.parfaits++; s.bonus++; monte(s, 1); dire(s, "Relais pile !", 1); } else if (avance === undefined && q < 1) dire(s, "Relais tardif", 0);
   }
-  const boire = s => { s.phase = "tasse"; s.minuteur = REG.tasse; s.o2 = 0; s.charge = null; s.tenu = null; s.tete = false; s.rythme = 0; s.serie = 0; dire(s, "La tasse ! Pensez à respirer", -1); s.evt.push("tasse"); };
+  const boire = s => { s.phase = "tasse"; s.minuteur = REG.tasse; s.o2 = 0; s.charge = null; s.tenu = null; s.tete = false; s.rythme = 0; s.serie = 0; chute(s); dire(s, "La tasse ! Pensez à respirer", -1); s.evt.push("tasse"); };
   function finir(s, reste) {
-    s.arrivee = true; s.d = s.LB; s.tA = moment(s) - (reste || 0); s.place = place(s); s.reussi = s.tA <= s.cible; s.fini = true; s.phase = "fin"; s.evt.push("arrivee");
+    s.arrivee = true; s.d = s.LB; s.tA = moment(s) - (reste || 0); s.place = place(s); s.reussi = s.tA <= s.cible; if (!s.fautes) { s.bonus += 2; if (s.reussi) dire(s, "Sans faute !", 1); } s.fini = true; s.phase = "fin"; s.evt.push("arrivee");
     if (s.place === 1) s.stats.victoires = 1;
   }
   function pasLibre(s, dt) {
@@ -233,10 +243,10 @@
     s.c += dt * (0.7 + 0.6 * a); const avant = s.d; s.d += Math.sqrt(Math.max(0.2, s.v * s.v - s.vx * s.vx * 0.55)) * dt;
     for (const b of s.bouees) if (!b.etat && s.d >= b.z) {
       const e = (s.x - b.x) * b.cote;
-      if (e < 0.25) { b.etat = -1; s.penal += 3; s.serie = 0; dire(s, "Bouée manquée, 3 s de pénalité", -1); s.evt.push("faux"); }
-      else { b.etat = 1; const ras = e < 1.4; s.gestes += ras ? 60 : 20; if (ras) { s.stats.virages++; s.stats.parfaits++; s.serie++; s.stats.serie = Math.max(s.stats.serie, s.serie); } dire(s, ras ? "Au ras de la bouée" : "Bouée passée", 1); s.evt.push("ok"); }
+      if (e < 0.25) { b.etat = -1; s.penal += 3; s.serie = 0; chute(s); dire(s, "Bouée manquée, 3 s de pénalité", -1); s.evt.push("faux"); }
+      else { b.etat = 1; const ras = e < 1.15; s.gestes += ras ? 60 : 20; if (ras) { s.stats.virages++; s.stats.parfaits++; s.serie++; s.stats.serie = Math.max(s.stats.serie, s.serie); s.bonus += 0.5; monte(s, 0.5); } dire(s, ras ? "Au ras de la bouée" : "Bouée passée", 1); s.evt.push("ok"); }
     }
-    for (const m of s.meduses) if (!m.touchee && Math.hypot(m.x - s.x, m.z - s.d - 0.3) < m.r + 0.25) { m.touchee = 1; s.choque = 1.3; s.o2 = Math.max(5, s.o2 - 12); s.serie = 0; dire(s, "Aïe, une méduse", -1); s.evt.push("faux"); }
+    for (const m of s.meduses) if (!m.touchee && Math.hypot(m.x - s.x, m.z - s.d - 0.3) < m.r + 0.25) { m.touchee = 1; s.choque = 1.3; s.o2 = Math.max(5, s.o2 - 12); s.serie = 0; chute(s); dire(s, "Aïe, une méduse", -1); s.evt.push("faux"); }
     if (s.o2 <= 0) boire(s); else if (s.d >= s.LB) finir(s, (s.d - s.LB) / Math.max(0.5, (s.d - avant) / dt));
   }
   const xRival = (s, r, z) => s.lib ? ligneIdeale(s, z, 0.9 + Math.abs(r.ecart) * 0.3) + r.ecart * (z < 8 ? 1 - z / 14 : 0.43) + Math.sin(z * 0.21 + r.i * 2) * 0.35 : 0;
@@ -259,29 +269,30 @@
       if (n === "dos") {
         s.phi += dt * 6.2832 / (g.T * cadence(s));
         const e = Math.abs(borne(s.doigt, -1.3, 1.3) - Math.sin(s.phi)), tol = 0.27 * s.D, q = e <= tol ? 1 : Math.max(0.08, 1 - (e - tol) * 1.7);
-        s.v += g.a * q * eff(s) * dt * Math.max(0, 1.6 - s.v / 2.6); s.demi.t += dt; s.demi.q += q * dt; s.suivi = q;
+        s.v += g.a * q * eff(s) * dt * Math.max(0, 1.6 - s.v / 2.6); s.demi.t += dt; s.demi.q += q * dt; if (e <= tol * 0.6) s.demi.p += dt; s.suivi = q;
         // Chaque demi-balancement est un coup de bras, jugé sur le suivi moyen.
-        if (s.demi.t >= g.T * cadence(s) / 2) { const m = s.demi.q / s.demi.t; juger(s, m > 0.87 ? 1 : m > 0.62 ? 0.75 : 0.4, 8); if (m <= 0.62) { s.ratees++; if (s.ratees > 2) dire(s, "Suivez la bulle", -1); } else s.ratees = 0; s.demi = { t: 0, q: 0 }; s.cote = 1 - s.cote; s.evt.push("coup"); }
+        if (s.demi.t >= g.T * cadence(s) / 2) { const m = s.demi.q / s.demi.t; s.pile = s.demi.p / s.demi.t > 0.85; if (!presMur(s)) juger(s, m > 0.87 ? 1 : m > 0.62 ? 0.75 : 0.4, 8); if (m <= 0.62) { s.ratees++; if (s.ratees > 2) dire(s, "Suivez la bulle", -1); } else s.ratees = 0; s.demi = { t: 0, q: 0, p: 0 }; s.cote = 1 - s.cote; s.evt.push("coup"); }
       }
       s.vague = Math.max(0, s.vague - dt); s.v = Math.max(0.15, s.v - g.k * (s.vague > 0 ? REG.kVague : 1) * (n === "brasse" && s.charge !== null ? 1.25 : 1) * s.v * s.v * dt); s.d += s.v * dt; s.o2 = Math.min(100, s.o2 - g.air * (g.air > 0 ? kAir : 1 / kAir) * dt);
       if (s.o2 <= 0) boire(s);
       else if (s.L === s.nages.length - 1) { if (s.d >= s.LB) finir(s, (s.d - s.LB) / s.v); }
       else if (passage(s)) { if (s.d >= s.LB) { s.d = s.LB; s.phase = "attente"; s.tm = 0; s.charge = null; } }
-      else if (s.LB - s.d <= REG.mur) { dire(s, "Le mur !", -1); s.serie = 0; s.rythme *= 0.5; s.cul = { d0: s.d, q: 0.3, duree: REG.choc, choc: true }; s.phase = "virage"; s.minuteur = REG.choc; s.charge = null; s.tenu = null; s.tete = false; s.evt.push("faux"); }
+      else if (s.LB - s.d <= REG.mur) { dire(s, "Le mur !", -1); s.serie = 0; chute(s); s.rythme *= 0.5; s.cul = { d0: s.d, q: 0.3, duree: REG.choc, choc: true }; s.phase = "virage"; s.minuteur = REG.choc; s.charge = null; s.tenu = null; s.tete = false; s.evt.push("faux"); }
     }
     else if (s.phase === "tasse") { s.minuteur -= dt; s.v = Math.max(0.1, s.v - 1.4 * s.v * dt); s.d = Math.min(s.LB - REG.mur - 0.02, s.d + s.v * dt); if (s.minuteur <= 0) { s.o2 = 48; reprendre(s); } }
     else if (s.phase === "virage") { s.minuteur -= dt; s.d = mel(s.cul.d0, s.LB, doux(1 - s.minuteur / s.cul.duree)); if (s.minuteur <= 0) { s.L++; s.d = 0; s.v = REG.vPousse * (0.5 + 0.5 * s.cul.q); s.phase = "coulee"; s.sousT = 0; s.evt.push("pousse"); } }
     else if (s.phase === "attente") { s.tm += dt; if (s.tm > REG.relMax) elancer(s, s.tm); }
     else if (s.phase === "allonge") { s.v = Math.max(0.6, s.v - 0.14 * s.v * s.v * dt); s.d += s.v * dt; const but = s.LB - (s.cul.parfait ? 0.75 : 0.45); if (s.d >= but) finir(s, (s.d - but) / s.v); }
-    s.stats.pointe = Math.max(s.stats.pointe, Math.round(s.v * 100)); if (s.d > av) s.stats.metres = Math.floor(fait(s));
+    s.somme += Math.max(0, Math.min(s.LB, s.d) - Math.min(s.LB, av)) * effectif(s); s.stats.pointe = Math.max(s.stats.pointe, Math.round(s.v * 100)); if (s.d > av) s.stats.metres = Math.floor(fait(s));
   }
   function pas(s, dt) { s.acc += dt; while (s.acc >= PAS && !s.fini) { s.acc -= PAS; unPas(s); } }
-  // Le score : 1 000 points (fois le coefficient du niveau) pour une qualification au plus juste. Le reste se gagne de deux façons,
-  // chacune valant de plus en plus cher à mesure qu'on s'approche de la perfection : l'avance prise et les beaux gestes enchaînés.
+  // Le score : la part du chrono, multipliée par le multiplicateur moyen de la course, plus les bonus de risque ; puis tout est ramené
+  // à l'échelle commune. Qualification au plus juste et sans éclat : 1 000 points, fois le coefficient du niveau ; course parfaite : 2 500.
+  // La course parfaite de chaque niveau est mesurée par simulation : tp (temps), mm (multiplicateur moyen), bn (bonus).
   function score(s) {
-    const coef = 1 + s.n / 2, avance = borne((s.cible - s.tA) / s.T.av, 0, 1), beau = borne(s.gestes / s.T.gm, 0, 1);
-    const brut = s.reussi ? 1000 + 1000 * Math.pow(avance, 1.5) + 1000 * Math.pow(beau, 3) : 600 * fait(s) / s.total + Math.min(300, s.gestes / 2);
-    return Math.round(brut * coef / 10) * 10;
+    const coef = 1 + s.n / 2, T = s.T; if (!s.reussi) return Math.round((600 * fait(s) / s.total + Math.min(300, s.gestes / 2)) * coef / 10) * 10;
+    const chrono = borne((s.cible - s.tA) / Math.max(1, s.cible - T.tp), 0, 1), mult = borne((moyenne(s) - 1) / (T.mm - 1), 0, 1.1), bonus = borne(s.bonus / T.bn, 0, 1);
+    return Math.round(Math.min(3000, 1000 * (1 + 0.35 * Math.pow(chrono, 1.4)) * (1 + 0.6 * Math.pow(mult, 1.3)) + 340 * bonus * bonus) * coef / 10) * 10;
   }
 
   /* ================= Le dessin et les commandes (navigateur seulement) ================= */
@@ -633,7 +644,7 @@
     return { AM, amb, MOUSSE, mirer, corps, profil, pose, debout, ecume, sillage, bouee, meduse };
   }
   function jouer(el, opt) {
-    const { cv, ctx, xDe, liberer } = monter(el, H), s = creer(opt.niveau, (Math.random() * 1e9) | 0), T = s.T, LI = LIEUX[T.lieu], LB = s.LB;
+    const { cv, ctx, xDe, liberer } = monter(el, H), s = creer(opt.niveau, (Math.random() * 1e9) | 0, !!opt.elan), T = s.T, LI = LIEUX[T.lieu], LB = s.LB;
     const mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)");
     cv.style.touchAction = "none";
     if (!opt.fiche) { versPlot(s); s.tm = -0.8; }   // les règles sont déjà lues : droit aux marques, avec le temps de poser le doigt
@@ -835,7 +846,7 @@
       const U = s.nages.filter((x, i, L) => L.indexOf(x) === i), G1 = tactile ? 0 : 1, un = U.length === 1, premiere = !!opt.fiche, y0 = 74, L = un ? plier(GESTES[U[0]][G1], 38) : [];
       const haut = un ? 144 + L.length * 18 + plier(GESTES[U[0]][G1 + 2] || GESTES[U[0]][2], 48).length * 16 + (premiere ? 84 : 0) : 78 + U.length * 52 + (T.relais ? 20 : T.hasard ? 14 : 0); ctx.fillStyle = "rgba(38,7,109,.93)"; ctx.beginPath(); ctx.roundRect(16, y0, 328, haut, 18); ctx.fill(); ctx.strokeStyle = Y; ctx.lineWidth = 2; ctx.stroke(); let y = y0 + 24;
       texte(ctx, un ? "Le geste : " + NAGES[U[0]].nom : T.relais ? "Quatre nageurs, quatre gestes" : T.hasard ? "L'ordre du jour" : "Quatre nages, quatre gestes", 180, y, 18, Y); y += 24;
-      if (un) { for (const t of L) { texte(ctx, t, 180, y, 14, C); y += 18; } demo(U[0], 180, y + 26, 1); y += 64; plier(GESTES[U[0]][G1 + 2] || GESTES[U[0]][2], 48).forEach(t => { texte(ctx, t, 180, y, 12, P); y += 16; }); if (premiere) { y += 6; ["Au bip : touchez pour plonger.", "Sous l'eau : touchez quand l'anneau se referme.", "Au mur : pareil, pour virer puis pour toucher.", "Score : secondes d'avance et gestes parfaits."].forEach(t => { texte(ctx, t, 180, y, 12.5, C); y += 18; }); } }
+      if (un) { for (const t of L) { texte(ctx, t, 180, y, 14, C); y += 18; } demo(U[0], 180, y + 26, 1); y += 64; plier(GESTES[U[0]][G1 + 2] || GESTES[U[0]][2], 48).forEach(t => { texte(ctx, t, 180, y, 12, P); y += 16; }); if (premiere) { y += 6; ["Au bip : touchez pour plonger.", "Sous l'eau : touchez quand l'anneau se referme.", "Au mur : pareil, pour virer puis pour toucher.", "Score : le temps, le multiplicateur et les bonus."].forEach(t => { texte(ctx, t, 180, y, 12.5, C); y += 18; }); } }
       else {
         if (T.hasard) { texte(ctx, "Cinq longueurs tirées au sort : ouvrez l'œil à chaque mur.", 180, y - 2, 11, P); y += 14; }
         for (const n of T.hasard ? U : s.nages) { ctx.fillStyle = "rgba(255,251,242,.09)"; ctx.beginPath(); ctx.roundRect(26, y - 12, 308, 47, 10); ctx.fill(); demo(n, 66, y + 12, 0.62); texte(ctx, NAGES[n].nom, 110, y, 13, Y, "left"); plier(GESTES[n][G1], 38).slice(0, 2).forEach((t, i) => texte(ctx, t, 110, y + 14 + i * 12, 10.5, C, "left")); y += 52; }
@@ -852,6 +863,13 @@
       else if (n === "dos") { const v = Math.sin(tv * 3.2); ctx.strokeStyle = C; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(-62, -12, 124, 24, 12); ctx.stroke(); ctx.fillStyle = B; ctx.beginPath(); ctx.arc(v * 48, 0, 9, 0, 6.3); ctx.fill(); main(v * 48, 16, 1); }
       else { const a = Math.sin(tv * 1.6), b = Math.cos(tv * 1.1); ctx.strokeStyle = "rgba(255,251,242,.5)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(-50, -26, 100, 52, 10); ctx.stroke(); fl(0, 20, a * 34, b * 16); main(a * 34, b * 16, 1); }
       ctx.restore();
+    }
+
+    // Le multiplicateur, sous le nageur : il grossit et chauffe de x1 à x4, bondit quand il monte ; au souffle rouge, il est barré et vaut moitié moins.
+    let multT = -9, multS = 1; const NIVM = ["#FFFBF2", "#FFE98A", "#FFB84A", "#FF8A3C"];
+    function multiplicateur(x, z) {
+      if (!/nage|coulee|tasse|virage|attente|vol/.test(s.phase)) return; const q = P3(x, 0.05, z + elance()); if (!q) return; const v = effectif(s), rouge = v < s.mult, u = borne((tv - multT) / 0.35, 0, 1), k = (0.86 + 0.09 * (s.mult - 1)) * (calme ? 1 : 1 + 0.45 * (1 - u) * multS), cx = PR ? borne(q[0], 60, W - 60) : borne(q[0] + 100, 60, W - 30), cy = PR ? YS + 92 : q[1] + 88, t = "x" + String(v).replace(".", ",");
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k); const l = 22 + t.length * 9; ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(-l / 2 - 2, -13, l + 4, 29, 14); ctx.fill(); ctx.fillStyle = rouge ? "#FF5A3C" : s.mult >= 4 ? "#FFD65A" : NIVM[Math.min(3, Math.floor(s.mult) - 1)]; ctx.beginPath(); ctx.roundRect(-l / 2, -13, l, 24, 12); ctx.fill(); texte(ctx, t, rouge ? -4 : 0, 0, 18, rouge ? C : N); if (rouge) { ctx.fillStyle = C; ctx.beginPath(); ctx.moveTo(l / 2 - 14, -4); ctx.lineTo(l / 2 - 5, -4); ctx.lineTo(l / 2 - 9.5, 4); ctx.fill(); } ctx.restore();
     }
 
     /* --- Les commandes --- */
@@ -882,7 +900,7 @@
     // Les effets de lumière : une onde dorée quand la série s'allonge, une gerbe de rayons à la qualification. Un seul éclat à la fois, rien en mouvement réduit.
     const tr = {};
     function eclats(x, z) {
-      if (calme) return; if (s.serie !== serieV) { if (s.serie >= 8 && s.serie % 8 === 0) onde = tv; serieV = s.serie; }
+      if (calme) return; if (s.serie !== serieV) { serieV = s.serie; }
       const u = (tv - onde) / 0.9, g = (tv - gloire) / 1.9, q = P3(x, 0.05, z); if (!q || u >= 1 && g >= 1) return; ctx.save(); ctx.globalCompositeOperation = "lighter";
       if (u < 1) { const r = q[2] * (0.5 + 3.4 * doux(u)), a = 1 - u; for (const [w, k] of [[16, 0.16], [6, 0.4], [2, 0.8]]) { ctx.strokeStyle = "rgba(255,214,120," + k * a + ")"; ctx.lineWidth = w; ctx.beginPath(); ctx.ellipse(q[0], q[1], r, r * 0.5, 0, 0, 6.3); ctx.stroke(); } }
       if (g < 1) { const k = LI.nuit || SOIR ? 1.3 : 0.85, a = Math.sin(Math.PI * Math.min(1, g * 1.15)) , d = ctx.createRadialGradient(q[0], q[1], 8, q[0], q[1], 330); d.addColorStop(0, "rgba(255,232,160," + k * 0.3 * a + ")"); d.addColorStop(0.3, "rgba(255,196,110," + k * 0.2 * a + ")"); d.addColorStop(1, "rgba(255,180,90,0)"); ctx.fillStyle = d; ctx.fillRect(0, HAUT, W, H - HAUT); ctx.beginPath(); for (let i = 0; i < 9; i++) { const t = i * 0.698 + tv * 0.22, l = 420; ctx.moveTo(q[0], q[1]); ctx.lineTo(q[0] + Math.cos(t - 0.09) * l, q[1] + Math.sin(t - 0.09) * l); ctx.lineTo(q[0] + Math.cos(t + 0.09) * l, q[1] + Math.sin(t + 0.09) * l); } ctx.fill(); }
@@ -965,7 +983,7 @@
       camera(); const co = (tv - frappe) / 0.28, tape = !calme && co >= 0 && co < 1; ctx.save(); if (tape) ctx.translate(3.5 * (1 - co) * Math.sin(co * 19), 2.5 * (1 - co) * Math.cos(co * 16));
       if (PR) deCote(dt, a, z); else derriere(dt, a, z, x, sz, sousV);
       ctx.restore(); if (tape) { ctx.fillStyle = "rgba(255,250,225," + 0.34 * (1 - co) + ")"; ctx.fillRect(0, 0, W, H); }
-      if (!clos) jauges(x, z);
+      if (!clos) { jauges(x, z); multiplicateur(x, z); }
       spectacle(x, z); eclats(x, z);
       tableau();
       // Le bip : trois feux, puis le vert.
@@ -986,12 +1004,12 @@
       if (!clos) {
         clavier(dt); const rs = s.total - fait(s); for (const m of [50, 25, 10]) if (reste > m && rs <= m) sauter(m + " m", C, 22); reste = rs; photo = !calme && s.phase === "allonge" && T.k && Math.abs(s.cible - moment(s) - (LB - s.d) / Math.max(1, s.v)) < 0.7; pas(s, photo ? dt * 0.35 : dt); const x = s.lib ? s.x : XJ, z = zDe(s.L, Math.min(LB, s.d));
         for (const e of s.evt.splice(0)) {
-          if (e === "bip") { bipT = tv; vib("tic"); } else if (e === "plonge" && s.msgC > 0) { frappe = tv; vib("coup"); } else if (e === "faux" || e === "tasse") { vib("rate"); eclabousser(x, z, 10, 1); } else if (e === "coup" || e === "petit") { if (s.q >= 1) { vib("tic"); sauter(s.serie > 1 ? "x" + s.serie : "Parfait", s.serie >= 8 ? "#FFE28A" : "#5CF0A0", 17 + Math.min(12, s.serie)); } eclabousser(x + (nage(s) === "crawl" ? (s.cote ? 0.5 : -0.5) : 0), z, e === "petit" ? 3 : s.q >= 1 ? 7 : 4, 0.8); } else if (e === "entre") { eclabousser(x, z, 26, 1.5); vib("coup"); } else if (e === "virage") { if (s.cul && s.cul.parfait) frappe = tv; vib("coup"); eclabousser(x, z, 16, 1.2); } else if (e === "sort") eclabousser(x, z, 12, 1); else if (e === "vague") { vib("bravo"); sauts.length = 0; sauter("LA VAGUE", "#FFE28A", 30); eclabousser(x, z, 24, 1.6); } else if (e === "ok") { vib("ok"); sauter("Bien passé", "#5CF0A0", 20); } else if (e === "arrivee") { vib(s.reussi ? "bravo" : "fin"); eclabousser(x, z, 20, 1.3); }
+          if (e === "bip") { bipT = tv; vib("tic"); } else if (e === "plonge" && s.msgC > 0) { frappe = tv; vib("coup"); } else if (e === "faux" || e === "tasse") { vib("rate"); eclabousser(x, z, 10, 1); } else if (e === "coup" || e === "petit") { if (s.q >= 1) { vib("tic"); sauter(s.pile ? "Pile !" : "Parfait", s.pile ? "#FFE28A" : "#5CF0A0", s.pile ? 20 : 16); } eclabousser(x + (nage(s) === "crawl" ? (s.cote ? 0.5 : -0.5) : 0), z, e === "petit" ? 3 : s.q >= 1 ? 7 : 4, 0.8); } else if (e === "entre") { eclabousser(x, z, 26, 1.5); vib("coup"); } else if (e === "virage") { if (s.cul && s.cul.parfait) frappe = tv; vib("coup"); eclabousser(x, z, 16, 1.2); } else if (e === "sort") eclabousser(x, z, 12, 1); else if (e === "mult") { multT = tv; multS = 1; } else if (e === "chute") { multT = tv; multS = -0.6; sauter("x1", "#FF7A5C", 24); } else if (e === "vague") { vib("bravo"); onde = tv; sauts.length = 0; sauter("LA VAGUE", "#FFE28A", 30); eclabousser(x, z, 24, 1.6); } else if (e === "ok") { vib("ok"); sauter("Bien passé", "#5CF0A0", 20); } else if (e === "arrivee") { vib(s.reussi ? "bravo" : "fin"); eclabousser(x, z, 20, 1.3); }
         }
         if (s.phase !== "fiche" && opt.onScore) { const v = score(s); if (v !== direct) { direct = v; opt.onScore(v); } }
         if (s.fini) {
           clos = true; if (s.reussi) gloire = tv; const st = s.stats, e = s.tA - s.cible;
-          const detail = !s.arrivee ? "Hors délai après " + Math.round(fait(s)) + " m sur " + s.total : (T.k ? rang(s.place) + " en " : "") + duree(s.tA) + ", " + (s.reussi ? virgule(-e, 1) + " s d'avance" : "à " + virgule(e, 1) + " s de la qualification") + ", " + pl(st.parfaits, "geste parfait", "gestes parfaits") + (s.penal ? ", " + virgule(s.penal, 1) + " s de pénalité" : "");
+          const detail = !s.arrivee ? "Hors délai après " + Math.round(fait(s)) + " m sur " + s.total : (T.k ? rang(s.place) + " en " : "") + duree(s.tA) + ", " + (s.reussi ? virgule(-e, 1) + " s d'avance" : "à " + virgule(e, 1) + " s de la qualification") + ", " + pl(st.parfaits, "geste parfait", "gestes parfaits") + ", multiplicateur moyen x" + virgule(moyenne(s), 1) + (s.arrivee && !s.fautes ? ", sans faute" : "") + (s.penal ? ", " + virgule(s.penal, 1) + " s de pénalité" : "");
           minuterie = setTimeout(() => { arret(); liberer(); retirer(); if (!arrete) opt.onFin({ reussi: s.reussi, score: score(s), detail, stats: Object.assign({}, st) }); }, 1900);
         }
       }
@@ -1117,7 +1135,8 @@
     ],
     4: [{ titre: "Changez de geste", texte: "Une nage par longueur : chacune garde son geste.", dessin(ctx, L, H1, s) {
       const on = Math.floor(s / 1.2) % 4; ctx.drawImage(quatre(), 0, 0, 160, 120); vignette(ctx, on, s);
-      ctx.fillStyle = C; ctx.fillRect(79, 0, 2, 120); ctx.fillRect(0, 59, 160, 2); ctx.strokeStyle = Y; ctx.lineWidth = 3; ctx.strokeRect(on % 2 * 80 + 1.5, (on > 1 ? 60 : 0) + 1.5, 77, 57); for (let i = 0; i < 4; i++) { const x = i % 2 * 80 + 11, y = (i > 1 ? 60 : 0) + 11; ctx.fillStyle = on === i ? Y : C; ctx.strokeStyle = N; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(x, y, 7, 0, 6.3); ctx.fill(); ctx.stroke(); texte(ctx, String(i + 1), x, y + 0.5, 10, N); } } }],
+      ctx.fillStyle = C; ctx.fillRect(79, 0, 2, 120); ctx.fillRect(0, 59, 160, 2); ctx.strokeStyle = Y; ctx.lineWidth = 3; ctx.strokeRect(on % 2 * 80 + 1.5, (on > 1 ? 60 : 0) + 1.5, 77, 57); for (let i = 0; i < 4; i++) { const x = i % 2 * 80 + 11, y = (i > 1 ? 60 : 0) + 11; ctx.fillStyle = on === i ? Y : C; ctx.strokeStyle = N; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(x, y, 7, 0, 6.3); ctx.fill(); ctx.stroke(); texte(ctx, String(i + 1), x, y + 0.5, 10, N); } } }, { titre: "Visez le x4", texte: "Gestes au centre : il monte. Une faute : retour à x1.", dessin(ctx, L, H1, s) {
+      const t = s % 3.2, S = GESTE.crawl(ctx, "froid", s), v = t < 0.4 ? 2 : t < 0.8 ? 2.5 : t < 1.2 ? 3 : t < 2.3 ? 4 : 1, faute = t >= 2.3, u = borne((t - (t < 0.4 ? 0 : t < 0.8 ? 0.4 : t < 1.2 ? 0.8 : t < 2.3 ? 1.2 : 2.3)) / 0.3, 0, 1), k = (0.9 + 0.14 * v) * (1 + 0.3 * (1 - u)); ctx.save(); ctx.translate(80, 24); ctx.scale(k, k); ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(-24, -12, 48, 27, 13); ctx.fill(); ctx.fillStyle = faute ? C : v >= 4 ? "#FFD65A" : v >= 3 ? "#FFB84A" : "#FFE98A"; ctx.beginPath(); ctx.roundRect(-22, -12, 44, 23, 11); ctx.fill(); texte(ctx, "x" + String(v).replace(".", ","), 0, 0, 16, N); ctx.restore(); verdict(ctx, 134, 24, !faute); return S; } }],
     5: [
       { titre: "Attendez la main", texte: "Touchez quand la main touche le mur : l'équipier part.", dessin(ctx, L, H1, s) { relayer(ctx, s, 0); } },
       { titre: "Ne partez jamais avant", texte: "Relais volé : 1,5 seconde de pénalité.", dessin(ctx, L, H1, s) { relayer(ctx, s, 1); } },
