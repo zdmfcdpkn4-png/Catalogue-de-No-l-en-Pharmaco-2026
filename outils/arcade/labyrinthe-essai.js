@@ -12,7 +12,7 @@ let n = 0, ko = 0; const ok = (c, m) => { n++; if (!c) { ko++; console.log('KO',
   await p.goto('http://127.0.0.1:' + srv.address().port + '/outils/arcade/demo.html?jeu=labyrinthe&muet=1'); await p.waitForFunction(() => window.pret, null, { timeout: 10000 });
   const cap = nom => p.screenshot({ path: path.join(OUT, 'laby-' + QUI + '-' + nom + '.png') });
   // Lance une salle ; window.L garde l'état, la mémoire, le résultat et l'arrêt.
-  const lancer = (niveau, fiche, memoire) => p.evaluate(([niveau, fiche, memoire]) => { const z = document.querySelector('#ja-zone'), A = PharmacoArcadeNiveaux.labyrinthe; z.innerHTML = ''; const L = window.L = { fins: 0, R: null, memoire: memoire || {}, sc: [] }; L.arret = A.jouer(z, { niveau, fiche, memoire: L.memoire, onScore: v => L.sc.push(v), onFin: R => { L.fins++; L.R = R; } }); L.s = A._etat; }, [niveau, fiche, memoire]);
+  const lancer = (niveau, fiche, memoire) => p.evaluate(([niveau, fiche, memoire]) => { const z = document.querySelector('#ja-zone'), A = PharmacoArcadeNiveaux.labyrinthe; z.innerHTML = ''; const L = window.L = { fins: 0, R: null, memoire: memoire || {}, sc: [] }; L.arret = A.jouer(z, { niveau, fiche: fiche === 'salle' ? false : fiche || undefined, memoire: L.memoire, onScore: v => L.sc.push(v), onFin: R => { L.fins++; L.R = R; } }); L.s = A._etat; }, [niveau, fiche, memoire]);
   // Avance le jeu sans attendre : l'automate vise l'étiquette la plus proche, sans regarder les germes.
   const avancer = (sec, automate) => p.evaluate(([sec, automate]) => { const C = PharmacoArcadeNiveaux.labyrinthe._coeur, s = L.s; for (let t = 0; t < sec && !s.fini; t += 0.1) { if (automate) s.j.veut = C.cap(s); C.pas(s, 0.1); } }, [sec, automate]);
   const etat = () => p.evaluate(() => { const s = L.s; return { t: s.t, veut: s.j.veut, e: s.j.e, etiq: s.etiq, reste: s.reste, vies: s.vies, fini: s.fini, fins: L.fins, R: L.R, memoire: L.memoire, sc: L.sc }; });
@@ -23,6 +23,11 @@ let n = 0, ko = 0; const ok = (c, m) => { n++; if (!c) { ko++; console.log('KO',
   ok(e.t === 0, 'fiche affichée : le chrono reste à zéro'); await cap('fiche');
   let q = await boite(); if (tel) await p.touchscreen.tap(q.x + q.width / 2, q.y + q.height / 2); else await p.mouse.click(q.x + q.width / 2, q.y + q.height / 2);
   await p.waitForTimeout(500); e = await etat(); ok(e.t > 0.2, 'fiche refermée : le chrono tourne');
+  // 1 bis. Dans la salle (fiche: false, les règles sont montrées par la salle) : aucune fiche, le chrono attend le premier geste.
+  await lancer(0, 'salle'); await p.waitForTimeout(700); e = await etat(); ok(e.t === 0, 'salle : le chrono attend le premier geste'); await cap('attente');
+  await p.keyboard.press('ArrowRight'); await p.waitForTimeout(400); e = await etat(); ok(e.t > 0.2 && e.veut === 1, 'salle : la première flèche lance le chrono et dirige le jeton');
+  await lancer(0, 'salle'); q = await boite(); if (tel) await p.touchscreen.tap(q.x + q.width / 2, q.y + q.height / 2); else await p.mouse.click(q.x + q.width / 2, q.y + q.height / 2); await p.waitForTimeout(400); ok((await etat()).t > 0.2, 'salle : le premier appui lance le chrono');
+  await lancer(0, true); await p.waitForTimeout(100); q = await boite(); if (tel) await p.touchscreen.tap(q.x + q.width / 2, q.y + q.height / 2); else await p.mouse.click(q.x + q.width / 2, q.y + q.height / 2); await p.waitForTimeout(300);
   // 2. Les commandes.
   await p.keyboard.press('ArrowLeft'); e = await etat(); ok(e.veut === 3, 'flèche gauche'); await p.keyboard.press('z'); e = await etat(); ok(e.veut === 0, 'touche Z');
   const cx = q.x + q.width / 2, cy = q.y + q.height * 0.6;
