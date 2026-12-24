@@ -1,60 +1,66 @@
-// Étalon de la seringue de la salle d'arcade : des joueurs simulés (maladroit, moyen, adroit) enchaînent les niveaux jusqu'à l'échec, plus des marteleurs.
-// Ce sont des profils inventés, pas des mesures sur de vrais joueurs : imprécision du doigt en px, temps d'aller à un flacon, anticipation, erreur de lâcher.
-// Usage : node outils/arcade/seringue-etalon.js [parties par profil, 200 par défaut] [tous|maladroit|moyen|adroit|marteleur] [niveau n : celui-là seul]
-//         node outils/arcade/seringue-etalon.js 300 points n : la répartition des points marqués au niveau n, pour régler but et exc
-globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
-require(process.env.JEU || require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'seringue.js'));
-const J = PharmacoArcadeNiveaux.seringue._coeur, K = +(process.argv[2] || 200), QUI = process.argv[3] || 'tous', SEUL = process.argv[4] ? +process.argv[4] - 1 : -1;
-const mulberry = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const alea = mulberry(+(process.env.GRAINE || 11)), gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.732;
-// sig : écart type de la visée (px) ; va : temps pour passer d'un flacon à l'autre (s) ; ant : erreur d'anticipation (part du déplacement, du vent) ; corr : part de l'erreur de visée
-// corrigée chaque demi-seconde en voyant tomber le jet ; dos : erreur au lâcher (s) ; lit : part de la quantité en vol qu'il prend en compte ; regle : chance de suivre la règle du niveau.
+// Étalonnage de la voltige au grappin (arcade/jeux/seringue.js) par simulation, sans navigateur : des joueurs simulés enchaînent les niveaux jusqu'à leur premier échec.
+// Profils inventés, pas des mesures sur de vrais joueurs.
+// node outils/arcade/seringue-etalon.js [parties par profil] [adroit|moyen|maladroit]   parties complètes, niveau par niveau
+// node outils/arcade/seringue-etalon.js niveaux [essais] [1,2,3]     chaque niveau seul : réussite, style, score ramené au niveau 1, médailles, durée
+// node outils/arcade/seringue-etalon.js ref [essais] [1,2,3]         style de référence REF, à recopier dans le jeu
+// node outils/arcade/seringue-etalon.js marteleur [essais] [1]       ce que gagne celui qui martèle à cadence fixe ou au hasard, tient toujours ou ne touche à rien
+// node outils/arcade/seringue-etalon.js preuve [essais]              rien ne se bloque : gestes au hasard, chaque niveau finit, durée la plus longue
+const path = require('path'); globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = globalThis.PharmacoArcadeNiveaux || {};
+require(process.env.SERINGUE ? path.resolve(process.env.SERINGUE) : path.join(__dirname, '..', '..', 'arcade', 'jeux', 'seringue.js'));
+const J = PharmacoArcadeNiveaux.seringue._coeur, R = J.REGL;
+let g = 20261224; const alea = () => { g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const gauss = () => Math.sqrt(-2 * Math.log(1 - alea())) * Math.cos(6.2832 * alea());
+// tl (s) : erreur du moment du lâcher ; ta, sa (s) : retard moyen et dispersion de l'accroche après l'entrée à portée ; oubli : part des accroches franchement en retard ;
+// tour : part des vols où l'on attend la fin du salto avant de se raccrocher.
 const PROFILS = {
-  maladroit: { sig: 12, va: 1, ant: 0.45, corr: 0.45, dos: 0.17, lit: 0.62, regle: 0.88 },
-  moyen: { sig: 8, va: 0.7, ant: 0.28, corr: 0.6, dos: 0.11, lit: 0.82, regle: 0.95 },
-  adroit: { sig: 4.5, va: 0.42, ant: 0.12, corr: 0.8, dos: 0.055, lit: 0.96, regle: 0.99 },
+  adroit: { tl: .036, ta: .1, sa: .05, oubli: .006, tour: .62 },
+  moyen: { tl: .068, ta: .17, sa: .08, oubli: .03, tour: .22 },
+  maladroit: { tl: .115, ta: .25, sa: .12, oubli: .07, tour: .03 },
 };
-function partie(n, P, memoire, B) {
-  const s = J.creer(n, 1 + Math.floor(alea() * 1e9), memoire), forme = Math.max(0.7, 1 + 0.15 * gauss()), p = s.p; let f = null, quand = 0.5 + alea() * 0.6, ex = 0, ey = 0, ea = 0, revoir = 0, seuil = 0, arret = 0, bord = 0;
-  while (!s.fini && s.t < 200) {
-    if (f && (f.fin || !s.fl.includes(f))) { f = null; J.appuyer(s, false); quand = s.t + P.va * forme * (0.6 + 0.8 * alea()) * (p.nuit ? 1.15 : 1); }
-    if (!f && s.t > quand && !s.sonne) {
-      let L = J.vifs(s).filter(q => q.a > 0.7 && (!p.tapis || Math.abs(q.x) < 2.2 && q.x * p.tapis[q.l].v < 1)); const suit = alea() < P.regle; if (p.coul && suit) { const M = L.filter(q => q.prod === s.prod); if (!M.length && L.length) { J.changer(s); quand = s.t + 0.35 + P.va * 0.5; continue; } L = M; } if (p.ordre && suit) L = L.filter(q => J.permis(s, q));
-      if (L.length) { L.sort((a, b) => p.delai ? a.r - b.r : b.or - a.or || a.z - b.z); f = p.delai ? L.find(q => q.r > 3) || L[0] : L[Math.floor(alea() * alea() * L.length)]; ex = gauss() * P.sig * forme; ey = gauss() * P.sig * forme * 0.75; ea = gauss() * P.ant; revoir = s.t + 0.9; seuil = P.dos * gauss() * J.REG.q / f.F.v; bord = p.mousse && alea() < P.regle ? 0.55 : 0; arret = 0; }
-      else quand = s.t + 0.1;
+function jouer(p, n, graine, f, mem, elan) {
+  const s = J.creer(n, graine, mem || {}, elan); let vol = null, fil = null, k = 0; const noir = s.p.noir ? 1.12 : 1; f *= noir;
+  while (!s.fini && k++ < 60000) {
+    if (s.ph === 'attente') { if (s.tp > .5) J.poser(s); }
+    else if (s.ph === 'jeu') {
+      if (s.mode === 'fil') {
+        vol = null; const c = s.k; if (!fil || fil.k !== c || fil.w !== c.pris) fil = { k: c, w: c.pris, e: gauss() * p.tl * f + (alea() < .5 ? 0 : p.tl * .2), t0: s.t }; if (s.auto && s.t - fil.t0 > .25) J.poser(s);
+        // Lâche quand le corps passera l'angle parfait, à son erreur de temps près.
+        const phi = s.a * c.dir, vit = s.w * c.dir; if (vit > .3 && s.doigt) { const reste = (J.ideal(s.p) - phi) / vit; if (reste + fil.e <= 0) { J.lever(s); fil = null; } }
+      } else if (s.mode === 'vol') {
+        fil = null; if (!vol) vol = { vu: null, d: Math.max(.03, p.ta * f + gauss() * p.sa * f) + (alea() < p.oubli * f ? .45 : 0), tour: alea() < p.tour && s.q !== 'rate' };
+        const c = J.cible(s); if (c && vol.vu === null) vol.vu = s.t; if (s.doigt && !s.arme) J.lever(s);
+        if (vol.vu !== null && s.t - vol.vu >= vol.d && c && !s.doigt) { const fini = s.tv > R.debutTour + R.tour, d = Math.hypot(c.x - s.x, c.y - s.y); if (!vol.tour || fini || d > s.p.R * .9 && s.vy < 0 && s.t - vol.vu > .15) J.poser(s); }
+      } else if (s.mode === 'tapis') { if (!s.doigt) { vol = null; if (!fil || fil.tap !== s.tap) fil = { tap: s.tap, t0: s.t, e: gauss() * p.tl * f }; if (s.t - fil.t0 > p.ta * f) J.poser(s); } else if (s.g >= R.charge * .82 + (fil && fil.e || 0)) { J.lever(s); fil = null; } }
+      else if (s.doigt) J.lever(s);
     }
-    if (f) {
-      const i = J.ideal(s, f, bord), c = J.proj(f.x, f.F.h, f.z);
-      if (i) { const ax = p.plaque ? 0 : (i[0] - c[0] - bord * J.colDe(f) * c[2]) * ea, ay = p.plaque ? 0 : (i[1] - c[1]) * ea; J.viser(s, i[0] + ax + ex, i[1] + ay + ey); }
-      if (s.t > revoir) { revoir = s.t + 0.5; const k = 1 - P.corr; ex = ex * k + gauss() * P.sig * 0.25; ey = ey * k + gauss() * P.sig * 0.2; ea *= k; }
-      const prevu = f.niv + J.enVol(s, f) * P.lit + (1 - P.lit) * (s.veut ? 0.12 : 0); let coupe = false;
-      if (p.baches && i) { const u = s.A[0] * p.baches.z / Math.max(1, s.A[2]); coupe = J.bachesDe(s).some(x => { const y = x + p.baches.v * 0.22; return u > y - 0.08 && u < y + p.baches.l + 0.08; }) && alea() < 0.2 + P.regle * 0.8; }
-      if (s.t < arret || coupe) J.appuyer(s, false); else if (s.veut ? prevu >= f.c + seuil : f.niv + J.enVol(s, f) >= f.c - f.tol * 0.9) { J.appuyer(s, false); arret = s.t + 0.75; } else if (p.mousse && f.niv + f.mo > 0.9) { J.appuyer(s, false); arret = s.t + 0.5; } else J.appuyer(s, true);
-    }
-    J.unPas(s); for (const e of s.evts) { if (e.k === 'perdu') { B.perdus[e.pourquoi] = (B.perdus[e.pourquoi] || 0) + 1; } } s.evts.length = 0;
-  }
-  B.figees += !s.fini; if (memoire) memoire.serie = s.serie; return s;
+    J.unPas(s); if (s.journal) for (const e of s.evt) s.journal.push(e); s.evt.length = 0;
+  } return s;
 }
-function profil(nom) {
-  const P = PROFILS[nom], NB = 18, T = Array.from({ length: NB }, () => ({ j: 0, g: 0, sc: 0, pts: 0, fl: 0, tr: 0, t: 0, de: 0 })), arret = Array(NB).fill(0), B = { perdus: {}, figees: 0 }; let dur = 0, total = 0, niv = 0;
-  for (let i = 0; i < K; i++) {
-    const mem = {}; let n = SEUL >= 0 ? SEUL : 0;
-    for (; n < 40; n++) { const s = partie(n, P, mem, B), sc = J.score(s); dur += s.t + 6; total += sc; if (n < NB) { const r = T[n]; r.j++; r.g += s.reussi; r.sc += s.reussi ? sc / s.p.coef : 0; r.pts += s.pts; r.fl += s.st.flacons; r.tr += s.st.trait; r.t += s.t; r.de += s.sorti / Math.max(0.01, s.sorti + s.recu); } if (!s.reussi || SEUL >= 0) break; }
-    arret[Math.min(NB - 1, n)]++; niv += n + 1;
-  }
-  const att = k => Math.round(100 * arret.slice(k - 1).reduce((a, b) => a + b, 0) / K), par = f => T.map(r => r.j > 4 ? String(f(r)).padStart(5) : '    .').join('');
-  console.log(nom.padEnd(10), SEUL >= 0 ? '' : '| niveaux joués ' + (niv / K).toFixed(1) + ' | partie ' + (dur / K / 60).toFixed(1) + ' min | score moyen ' + Math.round(total / K) + ' | atteint le 3 : ' + att(3) + ' %, le 5 : ' + att(5) + ' %, le 8 : ' + att(8) + ' %');
-  console.log('   réussite (%)        ', par(r => Math.round(100 * r.g / r.j))); console.log('   score d\'une réussite', par(r => r.g ? Math.round(r.sc / r.g) : '-')); console.log('   points              ', par(r => (r.pts / r.j).toFixed(0)));
-  console.log('   flacons             ', par(r => (r.fl / r.j).toFixed(1))); console.log('   dont au trait (%)   ', par(r => Math.round(100 * r.tr / Math.max(1, r.fl)))); console.log('   produit perdu (%)   ', par(r => Math.round(100 * r.de / r.j))); console.log('   durée (s)           ', par(r => Math.round(r.t / r.j)));
-  console.log('   flacons perdus', JSON.stringify(B.perdus), '| parties figées', B.figees);
-}
-// Les marteleurs du niveau 1 : visée fixe sur un flacon, au hasard partout, d'un flacon à l'autre au rythme fixe, appui permanent, barre d'espace seule. Même exigence au doigt et au clavier : le cœur est le même.
-function marteleurs() {
-  const COL = J.NIV[0].M.map(m => J.proj(m[0], 1.05, m[1]).slice(0, 2)), NC = COL.length;
-  for (const [nom, geste] of [['visée fixe', k => COL[k.c]], ['au hasard partout', k => [alea() * 360, 200 + alea() * 230]], ['de flacon en flacon, sans regarder', k => COL[k.i++ % NC]], ['balayage continu', (k, t) => [180 + 130 * Math.sin(t * k.w), 310 + 30 * Math.sin(t * k.w * 1.7)]]]) for (const [cad, app] of [[0.12, 0.06], [0.3, 0.15], [0.7, 0.2], [1.2, 0.7], [2.2, 1.6], [1e9, 1e9]]) {
-    let g = 0, m = 0, max = 0; for (let i = 0; i < K; i++) { const s = J.creer(0, i + 1), k = { c: i % NC, i: 0, w: 0.5 + alea() * 3 }; let q = 0.3, r = 0; while (!s.fini && s.t < 200) { if (s.t >= q) { J.viser(s, ...geste(k, s.t)); J.appuyer(s, true); r = s.t + app; q = s.t + cad * (nom === 'au hasard partout' ? 0.6 + 0.8 * alea() : 1); } if (s.t >= r) J.appuyer(s, false); if (nom[0] === 'b') J.viser(s, ...geste(k, s.t)); J.unPas(s); s.evts.length = 0; } const v = J.score(s); g += s.reussi; m += v; max = Math.max(max, v); }
-    console.log(`marteleur ${nom.padEnd(36)} toutes les ${cad > 99 ? 'appui tenu' : cad + ' s'} : réussite ${Math.round(100 * g / K)} %, score moyen ${Math.round(m / K)}, au plus ${max}`);
+const appui = (s, on) => { if (on && !s.doigt) J.poser(s); if (!on && s.doigt) J.lever(s); };
+const cadence = (T, part) => (s, m) => appui(s, (s.t + m.ph) % T < T * part);
+const MARTEAUX = { 'rien': null, 'toujours tenu': s => { if (!s.doigt) J.poser(s); } };
+for (const T of [.12, .2, .33, .5, .7, .9, 1.1, 1.3, 1.45, 1.6, 1.8, 2.2]) for (const q of [.35, .5, .65]) MARTEAUX['cadence ' + T + ' s, tenu ' + q * 100 + ' %'] = cadence(T, q);
+MARTEAUX['au hasard, vif'] = (s, m) => { if (s.t >= m.t) { m.t = s.t + .06 + alea() * .3; appui(s, !s.doigt); } }; MARTEAUX['au hasard, lent'] = (s, m) => { if (s.t >= m.t) { m.t = s.t + .25 + alea() * 1.1; appui(s, !s.doigt); } };
+function marteler(n, f, graine) { const s = J.creer(n, graine, {}), m = { t: 0, ph: alea() * 3 }; let k = 0; while (!s.fini && k++ < 60000) { if (f) f(s, m); J.unPas(s); s.evt.length = 0; } return s; }
+const formeDe = () => Math.max(.6, 1 + gauss() * .16), nivs = (a, d) => a ? a.split(',').map(x => x - 1) : d, graine = () => 1 + Math.floor(alea() * 1e9), pts = s => J.score(s) / s.p.coef, med = v => v >= 2450 ? 3 : v >= 2250 ? 2 : v >= 1875 ? 1 : 0, DOUZE = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+module.exports = { jouer, marteler, PROFILS, MARTEAUX, J };
+if (require.main === module) {
+  const MODE = process.argv[2];
+  if (MODE === 'niveaux') {
+    const K = +(process.argv[3] || 150); for (const n of nivs(process.argv[4], DOUZE)) for (const nom of ['maladroit', 'moyen', 'adroit']) { let r = 0, sc = 0, t = 0; const S = [], MD = [0, 0, 0, 0], st = { parfaits: 0, saltos: 0, flacons: 0, ras: 0, sautes: 0, chutes: 0 }; for (let i = 0; i < K; i++) { const s = jouer(PROFILS[nom], n, graine(), formeDe()); t += s.t; for (const c in st) st[c] += s.st[c]; if (s.reussi) { r++; sc += pts(s); MD[med(pts(s))]++; S.push(s.style); } } S.sort((a, b) => a - b); const u = (A, x) => A.length ? Math.round(A[Math.floor(x * (A.length - 1))]) : '-';
+      console.log(String(n + 1).padStart(2), nom.padEnd(9), (Math.round(100 * r / K) + '%').padStart(4), '| style', [.1, .5, .9].map(x => u(S, x)).join(' '), '| score', r ? Math.round(sc / r) : '-', '| méd %', MD.map(x => Math.round(100 * x / (r || 1))).join(' '), '|', Math.round(t / K) + ' s |', Object.entries(st).map(([c, v]) => c.slice(0, 6) + ' ' + (v / K).toFixed(1)).join(', ')); }
+  } else if (MODE === 'ref') { // style de référence : l'or (1250 points de voltige sur 1500) à un tiers des réussites de l'adroit
+    const K = +(process.argv[3] || 300); console.log(nivs(process.argv[4], DOUZE).map(n => { const S = []; for (let i = 0; i < K; i++) { const s = jouer(PROFILS.adroit, n, graine(), formeDe(), {}, i % 3 === 0); if (s.reussi) S.push(s.style); } S.sort((a, b) => a - b); return Math.round(S[Math.floor(S.length * .67)] / .8333 / 50) * 50; }).join(', '));
+  } else if (MODE === 'marteleur') {
+    const K = +(process.argv[3] || 60); let mal = 0; for (const n of nivs(process.argv[4], [0])) for (const nom in MARTEAUX) { let r = 0, t = 0, mx = 0, du = 0; for (let i = 0; i < K; i++) { const s = marteler(n, MARTEAUX[nom], graine()), v = pts(s); r += s.reussi; t += v; du += s.t; mx = Math.max(mx, v); } const ko = n === 0 && (r / K > .2 || t / K > 1200); mal += ko; console.log(ko ? 'KO' : '  ', 'niveau', n + 1, nom.padEnd(28), Math.round(100 * r / K) + ' % réussis, points moyens', Math.round(t / K) + ', maximum', Math.round(mx) + ',', Math.round(du / K) + ' s'); } process.exit(mal ? 1 : 0);
+  } else if (MODE === 'preuve') {
+    const K = +(process.argv[3] || 40), noms = Object.keys(MARTEAUX); let nb = 0, ko = 0, long = 0, ou = 0; for (let n = 0; n < 24; n++) for (let i = 0; i < K; i++) { const s = i % 3 ? marteler(n, MARTEAUX[noms[(i * 7 + n) % noms.length]], graine()) : jouer(PROFILS[['maladroit', 'moyen', 'adroit'][i % 9 / 3 | 0]], n, graine(), 1); nb++; if (!s.fini || !Number.isFinite(s.x + s.y + s.style)) { ko++; console.log('anomalie', n + 1, s.ph, s.mode, s.x, s.y); } if (s.t > long) { long = s.t; ou = n + 1; } } console.log(nb, 'niveaux joués, plus long', long.toFixed(0), 's (niveau ' + ou + '),', ko, 'anomalie(s)'); process.exit(ko ? 1 : 0);
+  } else {
+    const K = +(MODE || 200); for (const nom of ['maladroit', 'moyen', 'adroit']) { if (process.argv[3] && process.argv[3] !== nom) continue; const par = [], att = Array(18).fill(0), MD = [0, 0, 0, 0], D = []; let tot = 0;
+      for (let i = 0; i < K; i++) { const f = formeDe(), mem = {}; let elan = false, du = 0; for (let n = 0; n < 40; n++) { if (n < 18) att[n]++; const s = jouer(PROFILS[nom], n, graine(), f * (.92 + alea() * .16), mem, elan), r = par[n] = par[n] || { j: 0, g: 0, t: 0, sc: 0 }; r.j++; r.t += s.t; du += s.t; const v = pts(s); tot += v * s.p.coef; if (!s.reussi) break; MD[med(v)]++; elan = v >= 2250; r.g++; r.sc += v; } D.push(du); }
+      D.sort((a, b) => a - b); const t = MD.reduce((a, b) => a + b, 0) || 1;
+      console.log(nom.padEnd(10), 'durée de partie, médiane', Math.round(D[K >> 1]), 's, 9 sur 10 sous', Math.round(D[Math.floor(K * .9)]), 's | score', Math.round(tot / K), '| atteignent le niveau 1, 2, … (%) :', att.map(x => Math.round(100 * x / K)).join(' '));
+      console.log('   médailles des niveaux réussis : bronze, argent, or, platine (%) :', MD.map(x => (100 * x / t).toFixed(0)).join(' '));
+      console.log('   par niveau (réussite, durée, score d\'une réussite ramené au niveau 1) :', par.slice(0, 16).map((r, i) => `${i + 1}: ${Math.round(100 * r.g / r.j)}% ${Math.round(r.t / r.j)}s ${r.g ? Math.round(r.sc / r.g) : '-'}`).join(' | ')); }
   }
 }
-if (QUI === 'points') { for (const nom in PROFILS) { const Q = Array.from({ length: K }, () => partie(SEUL, PROFILS[nom], {}, { perdus: {}, figees: 0 }).pts).sort((a, b) => a - b); console.log(SEUL + 1, nom.padEnd(10), [0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.97].map(u => String(Q[Math.floor(u * K)]).padStart(4)).join(' ')); } }
-else { for (const nom of Object.keys(PROFILS)) if (QUI === 'tous' || QUI === nom) profil(nom); if (QUI === 'tous' || QUI === 'marteleur') marteleurs(); }
