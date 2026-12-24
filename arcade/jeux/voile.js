@@ -23,13 +23,13 @@
     bouees: { legs: [{ l: 170, v: 2.25 }, { l: 190, v: 1.15 }], V0: 9.6, demi: 14, bou: 34, amp: 4.6, ecart: 68, g: .85 },
     pres: { legs: [{ l: 270, v: 0 }], V0: 10.4, demi: 17, ecart: 30, amp: 9, g: .9 },
     duel: { legs: [{ l: 120, v: 1.7 }, { l: 130, v: .1 }, { l: 110, v: 1.5 }], V0: 10.2, demi: 16, ecart: 34, amp: 7, g: .95, riv: 1 },
-    recifs: { legs: [{ l: 240, v: 1.35 }, { l: 200, v: -1.35, tourne: 1 }], V0: 9.4, demi: 14, ecart: 58, amp: 6, g: .9, rec: 1 },
-    vol: { legs: [{ l: 380, v: 1.7 }, { l: 380, v: 1.25 }], V0: 13.2, demi: 17, ecart: 47, amp: 8.6, g: .92, cata: 1 },
+    recifs: { legs: [{ l: 210, v: 1.35 }, { l: 185, v: -1.35, tourne: 1 }], V0: 9.4, demi: 14, ecart: 58, amp: 6, g: .9, rec: 1 },
+    vol: { legs: [{ l: 345, v: 1.7 }, { l: 345, v: 1.25 }], V0: 13.2, demi: 17, ecart: 47, amp: 8.6, g: .92, cata: 1 },
     tourne: { legs: [{ l: 90, v: 1.7 }, { l: 90, v: .15, tourne: 1 }, { l: 90, v: -1.6, tourne: 1 }, { l: 90, v: -.2, tourne: 1 }, { l: 80, v: 2, tourne: 1 }], V0: 10.6, demi: 16, ecart: 36, amp: 7, g: 1 },
     grain: { legs: [{ l: 520, v: 1.25 }], V0: 11.4, demi: 15, raf: 1, ecart: 37, amp: 5, g: 1.35, cai: 1, houle: 2.1 },
-    nuit: { legs: [{ l: 250, v: -1.8 }, { l: 230, v: -1.2 }], V0: 10, demi: 15, bal: 31, amp: 6.6, ecart: 62, g: 1.1, ile: 1 },
+    nuit: { legs: [{ l: 230, v: -1.8 }, { l: 215, v: -1.2 }], V0: 10, demi: 15, bal: 31, amp: 6.6, ecart: 62, g: 1.1, ile: 1 },
     spi: { legs: [{ l: 560, v: PI }], V0: 12.6, demi: 18, ecart: 38, amp: 9, g: 1, spi: 1, riv: 6, houle: 1.5 },
-    regate: { legs: [{ l: 170, v: 0 }, { l: 130, v: 1.4 }, { l: 190, v: PI }], V0: 11, demi: 18, ecart: 36, amp: 8, g: 1, riv: 5 },
+    regate: { legs: [{ l: 150, v: 0 }, { l: 120, v: 1.4 }, { l: 170, v: PI }], V0: 11, demi: 18, ecart: 36, amp: 8, g: 1, riv: 5 },
   };
   const NIVEAUX = [
     { type: "risees", lieu: "lagon", titre: "Le lagon du matin", but: 8, qui: "Prendre {but} risées, les taches sombres sur l'eau" },
@@ -37,23 +37,23 @@
     { type: "pres", lieu: "large", titre: "Le bras de mer contre le vent", f: 1.5, qui: "Remonter le vent en zigzag, en moins de {tq} s", nouveau: "Vent de face : zigzaguez, jamais dans le rouge" },
     { type: "duel", lieu: "port", titre: "Le duel du vieux port", vf: .968, qui: "Passer la ligne devant La Gélule", nouveau: "Un adversaire : ne restez pas dans son vent" },
     { type: "recifs", lieu: "recifs", titre: "Le chenal aux récifs", but: 3, qui: "Sortir du chenal, {but} chocs au plus", nouveau: "Des récifs, et un chenal étroit entre eux" },
-    { type: "vol", lieu: "fjord", titre: "Le catamaran volant", but: 38, qui: "Voler {but} secondes au-dessus de l'eau", nouveau: "Un catamaran à foils : assez vite, il décolle" },
-    { type: "tourne", lieu: "soir", titre: "La brise du soir", f: 1.18, qui: "Rentrer avant le coucher du soleil, en {tq} s", nouveau: "Le vent tourne en route : suivez le secteur rouge" },
+    { type: "vol", lieu: "fjord", titre: "Le catamaran volant", but: 36, qui: "Voler {but} secondes au-dessus de l'eau", nouveau: "Un catamaran à foils : assez vite, il décolle" },
+    { type: "tourne", lieu: "soir", titre: "La brise du soir", f: 1.165, qui: "Rentrer avant le coucher du soleil, en {tq} s", nouveau: "Le vent tourne en route : suivez le secteur rouge" },
     { type: "grain", lieu: "grain", titre: "Le grain", but: 11, qui: "Tenir {but} rafales sur {nb}, équipage au rappel", nouveau: "Rafales sur toute la largeur, caisses à la dérive" },
-    { type: "nuit", lieu: "nuit", titre: "La nuit au phare", but: 13, qui: "Allumer {but} balises sur {nb}", nouveau: "La nuit : le phare montre les balises, un instant" },
-    { type: "spi", lieu: "alizes", titre: "Le grand spi", vf: .858, but: 5, qui: "Doubler {but} voiliers avant la ligne", nouveau: "Vent arrière sous spi : zigzaguez encore" },
-    { type: "regate", lieu: "finale", titre: "La grande régate à six", vf: 1.055, but: 3, qui: "Finir dans les trois premiers sur six", nouveau: "Trois bords, deux grandes bouées, cinq rivaux" },
+    { type: "nuit", lieu: "nuit", titre: "La nuit au phare", but: 12, qui: "Allumer {but} balises sur {nb}", nouveau: "La nuit : le phare montre les balises, un instant" },
+    { type: "spi", lieu: "alizes", titre: "Le grand spi", vf: .85, but: 5, qui: "Doubler {but} voiliers avant la ligne", nouveau: "Vent arrière sous spi : zigzaguez encore" },
+    { type: "regate", lieu: "finale", titre: "La grande régate à six", vf: .99, but: 3, qui: "Finir dans les trois premiers sur six", nouveau: "Trois bords, deux grandes bouées, cinq rivaux" },
   ];
   // Après la grande régate, la saison continue : les mêmes épreuves changent de lieu, d'allure, et durcissent doucement.
   const SAISON = [
-    { type: "bouees", lieu: "nuit", titre: "Les bouées de minuit", but: 8, amp: 5.9, V0: 10.6, legs: [{ l: 190, v: -2.1 }, { l: 180, v: -1.2 }], qui: "Virer {but} bouées sur {nb}, de nuit", nouveau: "Les bouées, de nuit" },
-    { type: "vol", lieu: "soir", titre: "Le vol du soir", but: 43, qui: "Voler {but} secondes au-dessus de l'eau" },
+    { type: "bouees", lieu: "nuit", titre: "Les bouées de minuit", but: 8, amp: 6.2, V0: 11.2, legs: [{ l: 190, v: -2.1 }, { l: 180, v: -1.2 }], qui: "Virer {but} bouées sur {nb}, de nuit", nouveau: "Les bouées, de nuit" },
+    { type: "vol", lieu: "soir", titre: "Le vol du soir", but: 38, qui: "Voler {but} secondes au-dessus de l'eau" },
     { type: "pres", lieu: "grain", titre: "Le louvoyage sous la pluie", f: 1.09, g: 1.15, qui: "Remonter le vent en moins de {tq} s", nouveau: "Le vent de face, par gros temps" },
     { type: "recifs", lieu: "nuit", titre: "Les récifs à la lanterne", but: 1, qui: "Sortir du chenal, {but} chocs au plus", nouveau: "Le chenal, de nuit" },
     { type: "duel", lieu: "fjord", titre: "La revanche du fjord", vf: 1.05, qui: "Passer la ligne devant La Gélule" },
     { type: "grain", lieu: "alizes", titre: "Les rafales des alizés", but: 12, qui: "Tenir {but} rafales sur {nb}, équipage au rappel" },
     { type: "spi", lieu: "soir", titre: "Le spi du couchant", vf: .855, but: 5, qui: "Doubler {but} voiliers avant la ligne" },
-    { type: "regate", lieu: "port", titre: "La régate des champions", vf: 1.02, but: 2, qui: "Finir dans les deux premiers sur six" },
+    { type: "regate", lieu: "port", titre: "La régate des champions", vf: 1, but: 2, qui: "Finir dans les deux premiers sur six" },
   ];
   const NOMS = ["La Gélule", "Le Flacon", "L'Ampoule", "La Pipette", "Le Mortier", "La Fiole"];
   const PLANS = {};
@@ -118,18 +118,18 @@
   function geste(s, q, poids) { const av = s.mult; s.gestes++; if (q > 0) { s.mult = Math.min(REGL.multMax, av + .5); s.parf++; s.serie++; s.st.serie = Math.max(s.st.serie, s.serie); } else if (q < 0) { s.mult = 1; s.serie = 0; s.fautes++; } const d = (q > 0 ? 1 : q === 0 ? .32 : 0) * (poids || 1) * s.mult; s.pts += d; if (s.mult !== av) dit(s, "mult", s.mult - av); return d; }
   const avance = s => borne(s.j.z / s.L, 0, 1);
   // Unité de style : la somme des gestes d'une régate sans une faute (relevée sur le guide, épreuve par épreuve) vaut 1 000.
-  const SANSFAUTE = { risees: 42, bouees: 45, pres: 60, duel: 37, recifs: 29, vol: 57, tourne: 60, grain: 55, nuit: 78, spi: 85, regate: 63 }, unite = s => 1000 / SANSFAUTE[s.p.type];
+  const SANSFAUTE = { risees: 42, bouees: 45, pres: 60, duel: 37, recifs: 18, vol: 53, tourne: 60, grain: 55, nuit: 68, spi: 85, regate: 60 }, unite = s => 1000 / SANSFAUTE[s.p.type];
   function marge(s) { // la marque : de 0 (tout juste) à 1 (parfait)
     const p = s.p, gu = s.gu ? s.gu.t : 40, tps = borne((gu * 1.28 - s.tt) / (gu * .28), 0, 1), c = k => borne(k, 0, 1);
     if (p.f) return c((p.tq - s.tt) / (p.tq - gu)); if (p.type === "recifs") return .5 * (1 - s.chocs / (p.but + 1)) + .5 * tps; if (p.type === "vol") return c((s.volT - p.but) / Math.max(4, (s.gu ? s.gu.volT : 36) - p.but));
     if (p.type === "duel") return c(s.ecart / 5); if (p.type === "regate") return s.place === 1 ? .7 + .3 * c(s.ecart / 4) : s.place === 2 ? .4 : .1; if (p.type === "spi") return .6 * c((s.faits - p.but) / Math.max(1, p.riv - p.but)) + .4 * tps; return .7 * c((s.faits - p.but) / Math.max(1, p.nb - p.but)) + .3 * tps;
   }
-  function score(s) { const st = s.pts * unite(s); let v; if (s.fini && s.reussi) v = 1000 + 950 * Math.pow(Math.min(1.08, st / 1000), 1.5) + 350 * marge(s) + (s.canon ? 60 : 0) + (s.fautes ? 0 : 90); else v = Math.min(940, 480 * avance(s) + .38 * Math.min(1200, st)); return Math.round(Math.min(3000, v) * s.p.coef / 10) * 10; }
+  function score(s) { const st = s.pts * unite(s); let v; if (s.fini && s.reussi) v = 1000 + 912 * Math.pow(Math.min(1.045, st / 1000), 1.5) + 350 * marge(s) + (s.canon ? 60 : 0) + (s.fautes ? 0 : 90); else v = Math.min(940, 480 * avance(s) + .38 * Math.min(1200, st)); return Math.round(Math.min(3000, v) * s.p.coef / 10) * 10; }
 
   /* ----- un bateau, un pas de cent vingtième de seconde ----- */
   function presser(s, b, on) { if (on === b.app) return; b.app = on; if (on) { b.tp0 = b.tp; b.tp = s.t; if (b.moi) { if (s.dep > 0 && s.dep < .4) s.tropTot = true; const d = -s.dep; if (!s.canon && !s.tropTot && d >= REGL.canon[0] && d <= REGL.canon[1]) { s.canon = true; b.v = Math.max(b.v, s.p.V0 * 1.05); b.turbo = 1.3; dit(s, "canon"); } } } }
   function dessaler(s, b) { if (b.inv > 0 || b.des > 0) return; b.des = REGL.dessale; b.cote = Math.sign(b.gi) || 1; b.vol = 0; if (b.moi) { s.dess++; geste(s, -1); dit(s, "dessale"); } }
-  function toucher(s, b, d) { b.v *= .45; b.inv = .9; b.ch = .4; b.vol = 0; b.turbo = 0; b.x += d * .35; b.cap = borne(b.h + d * .5, -CAPMAX, CAPMAX); }
+  function toucher(s, b, d) { b.v = Math.max(1.2, b.v * .45); b.inv = .9; b.ch = .4; b.vol = 0; b.turbo = 0; b.x += d * .35; b.cap = borne(b.h + d * .5, -CAPMAX, CAPMAX); }
   function mener(s, b, dt) {
     const p = s.p, fz = ventDe(s, b.z), ro = rouge(s, b.z), spi = !!ro[2], cote = Math.sign(angle(b.h - fz)) || 1; b.spi = spi; b.inv = Math.max(0, b.inv - dt); b.ch = Math.max(0, b.ch - dt);
     if (b.des > 0) { b.des -= dt; b.v += (1.2 - b.v) * 3 * dt; b.gi += ((b.des > .5 ? 1.5 * b.cote : 0) - b.gi) * 7 * dt; b.r = 0; b.e = Math.min(1, b.e + .5 * dt); if (b.des <= 0) { b.des = 0; b.inv = 1.6; b.v = p.V0 * .5; b.rougeT = 0; if (b.moi) dit(s, "debout"); } b.z += b.v * Math.cos(b.h) * dt; b.x += b.v * Math.sin(b.h) * dt; b.ri = 0; return; }
@@ -150,7 +150,7 @@
     /* Le virement (ou l'empannage) : l'étrave passe par le vent. Près du bord, il rapporte. */
     const e0 = angle(h0 - ro[0]), e1 = angle(b.h - ro[0]); if (e0 * e1 < 0 && Math.abs(e0) < 1 && Math.abs(e1) < 1 && s.dep <= 0 && !b.fini) { const u = Math.abs(b.x) / p.demi, bon = u >= REGL.bande && u < 1 && b.x * b.w < 0; if (bon) { b.v *= .97; b.turbo = Math.max(b.turbo, .8); } else b.v *= spi ? .94 : .8; if (b.moi) { const t = s.tt - (b.tv === undefined ? -9 : b.tv); b.tv = s.tt; if (bon && t > 1.4) { s.st.virements++; geste(s, 1); dit(s, "vire", 1); } else if (Math.abs(b.w) > .8) { if (t > 1.4) dit(s, "vire", 0); } } }
     /* Le bord du plan d'eau : le haut-fond freine et renvoie. */
-    if (Math.abs(b.x) > p.demi) { const c = Math.sign(b.x); if (b.bord <= 0) { b.v *= .55; b.vol = 0; if (b.moi) { geste(s, -1); dit(s, "fond", c); } } b.bord = .8; if (b.cap * c > -.3) { b.cap = -c * .5; if (Math.abs(angle(b.cap - ro[0])) < ro[1]) b.cap = borne(ro[0] - c * (ro[1] + .12), -CAPMAX, CAPMAX); b.mv = .2; b.sm = -c; } b.x -= c * Math.min(Math.abs(b.x) - p.demi, 3 * dt); if (Math.abs(b.x) > p.demi + 1.4) b.x = c * (p.demi + 1.4); } else b.bord = Math.max(0, b.bord - dt);
+    if (Math.abs(b.x) > p.demi) { const c = Math.sign(b.x); if (b.bord <= 0) { b.v = Math.max(1.6, b.v * .55); b.vol = 0; if (b.moi) { geste(s, -1); dit(s, "fond", c); } } b.bord = .8; if (b.cap * c > -.3) { b.cap = -c * .5; if (Math.abs(angle(b.cap - ro[0])) < ro[1]) b.cap = borne(ro[0] - c * (ro[1] + .12), -CAPMAX, CAPMAX); b.mv = .2; b.sm = -c; } b.x -= c * Math.min(Math.abs(b.x) - p.demi, 3 * dt); if (Math.abs(b.x) > p.demi + 1.4) b.x = c * (p.demi + 1.4); } else b.bord = Math.max(0, b.bord - dt);
     if (b.inv <= 0) for (const q of s.K) { if (q.z > b.z + 4) break; if (q.z < b.z - 4) continue; const dx = b.x - q.x, dz = b.z + .7 - q.z, d = Math.hypot(dx, dz * .7); if (d < q.r + .55) { const c = Math.sign(dx) || 1; toucher(s, b, c); q.tc = 1; if (b.moi) { s.chocs++; geste(s, -1); dit(s, "choc", q); } break; } }
   }
 
@@ -166,7 +166,7 @@
       } else if (z > g.z + g.rz) { g.clos = 1; if (p.type === "risees") dit(s, "loupee", g); }
     }
     for (const q of s.B) { if (q.fait || q.z > z || q.z <= z0 - .001) continue; const d = (b.x - q.x) * q.c; q.d = d; const r = q.grande ? 1.35 : .75; if (d > -.3 && d < (q.grande ? 99 : 7.5)) { q.fait = 1; if (!q.grande && p.type === "bouees") s.faits++; if (d < r + .35) { b.v *= .86; b.ch = .25; geste(s, 0); dit(s, "frotte", q); } else if (d < r + REGL.ras) { s.st.ras++; geste(s, 1); b.turbo = Math.max(b.turbo, .7); dit(s, "ras", q); } else { geste(s, 0); dit(s, "bouee", q); } } else { q.fait = -1; geste(s, -1); if (q.grande) b.v *= .7; dit(s, "ratee", q); } }
-    for (const q of s.D) { if (q.fait || q.z > z + 1.6) continue; if (Math.hypot(q.x - b.x, q.z - z) < 2.05) { q.fait = 1; s.faits++; const net = Math.abs(q.x - b.x) < 1.15; geste(s, net ? 1 : 0); if (net) s.st.ras++; dit(s, "balise", { q, net }); } else if (q.z < z - 1.8) { q.fait = -1; geste(s, -1, 0); dit(s, "eteinte", q); } }
+    for (const q of s.D) { if (q.fait || q.z > z + 1.6) continue; if (Math.hypot(q.x - b.x, q.z - z) < 2.25) { q.fait = 1; s.faits++; const net = Math.abs(q.x - b.x) < 1.15; geste(s, net ? 1 : 0); if (net) s.st.ras++; dit(s, "balise", { q, net }); } else if (q.z < z - 1.8) { q.fait = -1; geste(s, -1, 0); dit(s, "eteinte", q); } }
     for (const q of s.K) { if (q.vu || q.z > z) continue; q.vu = 1; const d = Math.abs(b.x - q.x) - q.r; if (!q.tc && d < 1.75 && b.des <= 0) { s.st.ras++; geste(s, 1, .8); b.turbo = Math.max(b.turbo, .5); dit(s, "frole", q); } }
     for (const g of s.G) { const dv = g.z - z; if (dv < -.6 && g.devant !== false) { if (g.devant === true || p.spi) { if (p.spi) { if (!g.compte) { g.compte = 1; s.faits++; s.st.doubles++; geste(s, 1); dit(s, "double", g); } } else if (!g.compte) { g.compte = 1; s.st.doubles++; geste(s, 1); dit(s, "double", g); } } g.devant = false; } else if (dv > 1.5) { if (g.devant === false && s.tt > 3) dit(s, "passe", g); g.devant = true; } }
   }
@@ -177,7 +177,7 @@
     if (s.fini) return; const dt = PAS, p = s.p, b = s.j; s.t += dt;
     if (s.dep > -1) { const a = s.dep; s.dep -= dt; if (a > 0 && s.dep <= 0) { b.v = p.V0 * .45; for (const g of s.G) g.v = p.V0 * .5 * g.vf; dit(s, "partez"); } } if (s.dep > 0) { b.h += (b.cap * .4 - b.h) * 3 * dt; return; }
     s.tt += dt; const z0 = b.z; mener(s, b, dt);
-    for (const g of s.G) { piloter(s, g, dt); const zg = g.z, ec = g.z - b.z; if (!p.spi) g.vf = g.v0 * (1 - .19 * borne((ec - 5) / 28, 0, 1) + .05 * borne((-ec - 14) / 40, 0, 1)); mener(s, g, dt); if (!g.fini && g.z >= s.L) g.fini = s.tt - (g.z - s.L) / Math.max(1, g.v); if (g.z > s.L + 40) g.z = zg; }
+    for (const g of s.G) { piloter(s, g, dt); const zg = g.z, ec = g.z - b.z; if (!p.spi) g.vf = g.v0 * (1 - (p.riv > 1 ? .09 : .19) * borne((ec - 5) / 28, 0, 1) + .05 * borne((-ec - 14) / 40, 0, 1)); mener(s, g, dt); if (!g.fini && g.z >= s.L) g.fini = s.tt - (g.z - s.L) / Math.max(1, g.v); if (g.z > s.L + 40) g.z = zg; }
     /* Les coques qui se touchent s'écartent. */
     if (s.G.length) { const Q = [b].concat(s.G); for (let i = 0; i < Q.length; i++) for (let k = i + 1; k < Q.length; k++) { const q = Q[i], r = Q[k], dx = r.x - q.x, dz = r.z - q.z; if (Math.abs(dz) > 3.6 || Math.abs(dx) > 1.9) continue; const c = Math.sign(dx) || 1, e = (1.9 - Math.abs(dx)) * .5; q.x -= c * e * 6 * dt; r.x += c * e * 6 * dt; if (!i && !(s.frot > s.tt)) { s.frot = s.tt + 1.2; b.v *= .93; r.v *= .93; dit(s, "coque", r); } } }
     franchir(s, z0);
@@ -613,11 +613,11 @@ c=mix(c,brume,(1.-exp(-D*opt.z))*(1.-da*.5));gl_FragColor=vec4(c,1.);}`;
         case 2: g.globalAlpha = pres * (1 - brum(z - v.z) * .7); if (q.k === "roc") { dRocher(v, q, L, LU, { y: 0 }); if (L.nuit) { const e = eclaire(q.x, q.z), a = v.p(q.x, .6, q.z); if (a && e > .1) lueur(g, a[0], a[1], q.r * 1.5 * a[2], "#CFE0FF", .4 * e); } } else dCaisse(v, q, horl, H1(q.x, q.z), LU); g.globalAlpha = 1; break;
         case 3: q.pen = (q.pen || 0) * (1 - 3 * dt); g.globalAlpha = pres * (1 - brum(z - v.z) * .6); dBouee(v, q, horl, { y: H1(q.x, q.z), lu: L.nuit ? .8 : LU, calme }); if (q.fait) { const a = v.p(q.x, 2.4 * (q.grande ? 1.9 : 1), q.z); if (a) signe(a[0], a[1], q.fait, 9); } g.globalAlpha = 1; break;
         case 4: q.ec = Math.max((q.ec || .12) - dt * .55, eclaire(q.x, q.z)); if (q.fait > 0) q.ec = 1; g.globalAlpha = pres * (1 - brum(z - v.z) * .5); dBalise(v, q, horl, H1(q.x, q.z), Math.max(q.ec, .16)); g.globalAlpha = 1; break;
-        case 5: { g.globalAlpha = pres * (1 - brum(z - v.z) * .55); const e = montrer(q); g.globalAlpha = 1; if (e && e[3] < 60 && q.z > b.z + 1) noms.push([q.nom, e[0], e[1] + 1.2 * e[2] + 9, q.col, e[3]]); break; }
+        case 5: { g.globalAlpha = pres * (1 - brum(z - v.z) * .55); const e = montrer(q); g.globalAlpha = 1; if (e && e[3] < 60 && q.z > b.z + 3) noms.push([q.nom, e[0], e[1] + 1.2 * e[2] + 9, q.col, e[3]]); break; }
         case 6: arche(); break; case 7: if (L.nuit) { const a = v.p(b.x, .4, b.z - 1); if (a) { g.save(); g.scale(1, .5); lueur(g, a[0], a[1] / .5, 6.5 * a[2], "#FFC86A", .34); g.restore(); } } if (b.turbo > 0 && !calme) { const a = v.p(b.x - Math.sin(b.h) * 2, .3, b.z - Math.cos(b.h) * 2); if (a) lueur(g, a[0], a[1], 2.2 * a[2], "#9BF5C8", .5 * Math.min(1, b.turbo * 2)); } moi = montrer(b); break;
       } } return moi;
     }
-    const plaques = () => { noms.sort((a, c) => a[4] - c[4]); for (const [t, x, y, c] of noms.slice(0, 3)) { g.font = "800 10px " + POLICE; const w = g.measureText(t).width + 14, xx = borne(x, w / 2 + 4, W - w / 2 - 4); g.globalAlpha = .9; arr(g, xx - w / 2, y - 8, w, 16, 8, "rgba(38,7,109,.88)"); g.strokeStyle = ROBES[c].rep; g.lineWidth = 1.4; g.beginPath(); g.roundRect(xx - w / 2, y - 8, w, 16, 8); g.stroke(); mot(g, t, xx, y + .5, 10, C); g.globalAlpha = 1; } noms = []; };
+    const plaques = () => { noms.sort((a, c) => a[4] - c[4]); for (const [t, x, y, c] of noms.slice(0, 2)) { g.font = "800 10px " + POLICE; const w = g.measureText(t).width + 14, xx = borne(x, w / 2 + 4, W - w / 2 - 4); g.globalAlpha = .9; arr(g, xx - w / 2, y - 8, w, 16, 8, "rgba(38,7,109,.88)"); g.strokeStyle = ROBES[c].rep; g.lineWidth = 1.4; g.beginPath(); g.roundRect(xx - w / 2, y - 8, w, 16, 8); g.stroke(); mot(g, t, xx, y + .5, 10, C); g.globalAlpha = 1; } noms = []; };
     function meteo(dt) {
       if (L.pluie) { const t = calme ? horl * .2 : horl, fz = ventDe(s, b.z), pe = -Math.sin(fz) * 14; g.strokeStyle = "rgba(222,234,240,.34)"; g.lineWidth = 1.1; g.beginPath(); for (let i = 0; i < (ALLEGE.cran ? 40 : 80); i++) { const a = Math.sin(i * 127.1) * 43758.5, q = a - Math.floor(a), u = (q + t * (1.5 + q * .7)) % 1, x = ((i * 53.7) % 460) - 50 + pe * u * 3, y = HAUT + u * 590; g.moveTo(x, y); g.lineTo(x + pe * .5, y + 19); } g.stroke(); if (!calme && orage <= 0 && horl > 4 && hz() < dt * .13) orage = 1; } orage = Math.max(0, orage - dt * 1.6);
       const f = borne((b.v / p.V0 - 1.02) * 3, 0, 1) * (s.fini ? 0 : 1); if (f > .05 && !calme && ALLEGE.cran < 2) { g.strokeStyle = "rgba(255,255,255," + (.3 * f).toFixed(2) + ")"; g.lineWidth = 1.6; g.lineCap = "round"; g.beginPath(); for (let i = 0; i < 16; i++) { const a = i * 2.399 + 1, u = (horl * (1.5 + (i % 4) * .3) + i * .37) % 1, r0 = 170 + u * 190, x = 180 + Math.cos(a) * r0, y = 330 + Math.sin(a) * r0; if (y < 200) continue; g.moveTo(x, y); g.lineTo(180 + Math.cos(a) * (r0 + 34), 330 + Math.sin(a) * (r0 + 34)); } g.stroke(); }
