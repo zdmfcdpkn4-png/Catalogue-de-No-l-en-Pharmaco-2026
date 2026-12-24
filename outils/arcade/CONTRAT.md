@@ -33,6 +33,18 @@ Demande du pharmacien, 23 décembre : plus de diversité dans chaque jeu, des va
 `titre` : 34 signes au plus. `objectif` : 60 au plus. `nouveau` : seulement quand le niveau apporte quelque chose, 60 signes au plus ; c'est l'annonce affichée avant le niveau.
 La salle affiche le titre et l'objectif au-dessus du jeu, puis entre deux niveaux le score, le détail et l'annonce du suivant : ne les redessinez pas.
 
+## Règles illustrées, une par niveau (demande du pharmacien, 24 décembre)
+« Développer des règles de jeu simples et illustrées pour chaque jeu et niveau. » La salle les présente partout de la même façon (`arcade/regles.js`) : avant le premier niveau, dans l'écran entre deux niveaux, et par le bouton « Règles ». Chaque jeu fournit ses cartes :
+```js
+regles: n => [{ titre: "Lâchez à l'anneau", texte: "L'anneau se ferme : levez le doigt.", dessin(ctx, L, H, s) { /* scène de 160 x 120, s secondes, en boucle */ } }],
+```
+- **Niveau 1 : deux à quatre cartes, un geste par carte.** Niveaux suivants : une ou deux cartes, ce qui change ou ce qui compte à ce niveau (obstacle, règle, but). Au-delà des niveaux dessinés, une carte suffit. Jamais la même carte partout.
+- `titre` : 22 signes au plus, un verbe d'action. `texte` : 60 au plus, une phrase, un mot simple par idée. Quelqu'un qui n'a jamais joué doit comprendre en trois secondes, même sans lire.
+- **Le dessin montre l'action** : le doigt (rond clair cerclé de violet, plus petit quand il appuie, avec sa trace), l'objet du jeu tel qu'il est à l'écran (réutilisez vos fonctions de dessin), et l'effet obtenu ; coche verte ou croix rouge pour opposer bon et mauvais geste, jamais la couleur seule. Fond peint sur toute la toile, boucle de 2 à 4 secondes, ni éclair ni secousse, lisible à 170 px de large. Aucun texte dans le dessin, sauf un chiffre ou un mot. À s = 1,2 l'image doit se comprendre seule : c'est celle du mouvement réduit.
+- `dessin` ne dépend que de ses arguments (pas de partie en cours, pas de hasard, aucune minuterie) et coûte 2 ms au plus. Il marche si le logo n'est pas chargé.
+- **Quand `regles` existe, la salle envoie toujours `fiche: false` : le jeu ne dessine alors plus aucune fiche, à aucun niveau**, et commence aussitôt, sans compter le temps avant le premier geste s'il y a un chrono. Gardez l'ancienne fiche seulement pour `fiche: true` (démo).
+- Banc : `node outils/essai-arcade-regles.js <nom> <dossier>`, zéro KO, puis regardez la planche.
+
 ## Score et niveaux
 - Score d'un niveau : multiple de 10, **1 000 x (1 + niveau / 2) quand l'objectif est tout juste atteint**, trois fois plus pour une performance exceptionnelle. La salle coupe au-dessus de 3 000 x (1 + niveau / 2). Même échelle pour les vingt-deux bornes.
 - `reussi` : à vous d'en juger (score, tableau nettoyé, course gagnée, qualification). Niveau manqué : le score partiel compte, la partie s'arrête. Vous pouvez aussi gérer des vies dans `memoire`.
