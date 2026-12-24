@@ -23,7 +23,7 @@ const piloter = ([niveau, type, fiche, graine]) => {
     } else {
       if (cl) for (const k of ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown']) if (s.phase !== 'tir') touche(k, false);
       if (s.phase !== 'tir') { if (bas) leve(); return; }
-      const q = s.st; if (q.vol || q.clos || q.arme > 0) { if (bas && !q.apnee) leve(); if (cl) for (const k of ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown']) touche(k, false); return; } let i = 0; while (i < 4 && q.res[i]) i++; if (!q.apnee) { if (bas) leve(); pose(); return; }
+      const q = s.st; if (q.vol || q.clos || q.arme > 0) { if (bas && !q.apnee) leve(); if (cl) for (const k of ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown']) touche(k, false); return; } let i = 0; while (i < 4 && q.res[i]) i++; if (q.ordre && q.suivi) i = K.suivant(q); if (q.or && q.or.e === 2 && !q.res[q.or.i] && !q.apnee || q.pris === q.tirs) { i = q.or.e === 2 ? q.or.i : i; q.pris = q.tirs; } if (!q.apnee) { if (bas) leve(); pose(); return; }
       const ex = K.BX[i] - q.vent - q.A.x, ey = -q.A.y; if (cl) { touche('ArrowRight', ex > 0.7); touche('ArrowLeft', ex < -0.7); touche('ArrowDown', ey > 0.7); touche('ArrowUp', ey < -0.7); } else ev('pointermove', X + Math.max(-9, Math.min(9, ex / 0.31)), Y + Math.max(-9, Math.min(9, ey / 0.31)));
       const f = q.phh % 1; if (Math.hypot(ex, ey) < 1.2 && q.ta > 0.7 && f > 0.4 && f < 0.85 && q.voile < 0.6 || q.ta > 4) { if (cl) for (const k of ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown']) touche(k, false); leve(); }
     }
@@ -60,6 +60,18 @@ const piloter = ([niveau, type, fiche, graine]) => {
       const m = await q.evaluate(() => { const c = document.createElement('canvas'), g = c.getContext('2d'), long = [], lent = []; let err = '', nb = 0; c.width = 480; c.height = 360; g.scale(3, 3); for (let n = 0; n < 22; n++) for (const k of PharmacoArcadeNiveaux.biathlon.regles(n)) { nb++; if (k.titre.length > 22 || k.texte.length > 60) long.push(k.titre); try { for (let s = 0; s < 3.6; s += 0.1) k.dessin(g, 160, 120, s); const t = performance.now(); for (let i = 0; i < 90; i++) k.dessin(g, 160, 120, i * 0.04); g.getImageData(0, 0, 1, 1); lent.push([(performance.now() - t) / 90, k.titre]); } catch (e) { err = k.titre + ' ' + e.message; } } lent.sort((a, b) => b[0] - a[0]); return { long, err, nb, lent: lent.slice(0, 3), souris: PharmacoArcadeNiveaux.biathlon.regles(0)[0].texte }; });
       ok(!m.err && !m.long.length, (sans ? 'sans logo' : 'au doigt') + ', cartes justes : ' + m.err + m.long); ok(/doigt/.test(m.souris), 'textes au doigt sur téléphone'); console.log('règles', sans ? 'sans logo' : 'au doigt', m.nb + ' cartes, les plus lourdes (ms) :', m.lent.map(x => x[1] + ' ' + x[0].toFixed(1)).join(', ')); await q.close(); }
   };
-  if (QUI === 'divers') await Promise.all([depart(), passe(), appareilLent(), marteler(false), marteler(true), calme()]); else for (let i = 0; i < NIV.length; i += 3) await Promise.all(NIV.slice(i, i + 3).map(course));
+  // Les idées du pas de tir, règle par règle, sur le cœur du jeu : ce que chacune donne, ce qu'un raté coûte.
+  const idees = async () => {
+    const p = await page(), r = await p.evaluate(() => {
+      const K = PharmacoArcadeNiveaux.biathlon._coeur, ouvre = (n, elan) => { const s = K.creer(n, 7, elan); s.tp = 1; K.presser(s); while (s.phase !== 'tir') { s.tenu = true; const T = K.ici(s), d = K.dIci(s); s.doigt = K.lire(T, T.tr, d + 3) / K.REG.doigt; s.allure = 0.5; K.pas(s, 1 / 60); } return s; };
+      const tire = (s, i, rate) => { const q = s.st; for (let k = 0; k < 60 && (q.arme > 0 || q.vol); k++) K.pas(s, 1 / 60); q.apnee = true; q.ta = 1; q.R.x = K.BX[i] - q.vent; q.R.y = rate ? 24 : 0; K.relacher(s); for (let k = 0; k < 40 && q.vol; k++) K.pas(s, 1 / 60); }, R = {};
+      let s = ouvre(1); for (let i = 0; i < 5; i++) tire(s, K.suivant(s.st)); R.ordre = s.relance > 0; s = ouvre(1); for (const i of s.st.ordre.slice().reverse()) tire(s, i); R.desordre = s.relance > 0 || s.stats.sansfaute !== 1;
+      s = ouvre(2); s.st.or.t = 99; tire(s, 0); const haut = s.mult; tire(s, 1, 1); R.casse = haut > 1 && s.mult === 1; s.st.or.t = 0; while (s.st.or.e !== 2) K.pas(s, 1 / 60); tire(s, s.st.or.i); R.or = s.st.max === 6 && s.st.rates === 0 && s.mult >= haut;
+      s = ouvre(2); s.st.or.t = 0; while (s.st.or.e !== 2) K.pas(s, 1 / 60); tire(s, s.st.or.i); const m = s.mult; tire(s, 1, 1); R.joker = s.st.max === 6 && s.mult === m;
+      s = ouvre(4); for (let i = 0; i < 5; i++) tire(s, i); R.duel = s.duels === 1 && s.relance > 0; s = ouvre(4); while (s.st.tt < 17) K.pas(s, 1 / 60); for (let i = 0; i < 5; i++) tire(s, i); R.perdu = s.duels > 0 || s.relance > 0; R.prix = [120, 140, 160].map(b => { s.pouls = b; return K.prix(s); }).join(); R.elan = K.creer(0, 1, true).mult === 1.5 && K.creer(0, 1).mult === 1; return R;
+    });
+    ok(r.ordre && !r.desordre, 'ordre : la relance vient dans l\'ordre, pas dans le désordre'); ok(r.casse, 'un raté ramène le multiplicateur à x1'); ok(r.or && r.joker, 'or : un raté effacé, passé ou à venir'); ok(r.duel && !r.perdu, 'duel : gagné vite, perdu quand on traîne'); ok(r.prix === '3,2,1', 'calme : le flacon vaut plus quand le cœur descend (' + r.prix + ')'); ok(r.elan, 'élan : départ à x1,5'); await p.close();
+  };
+  if (QUI === 'divers') await Promise.all([idees(), depart(), passe(), appareilLent(), marteler(false), marteler(true), calme()]); else for (let i = 0; i < NIV.length; i += 3) await Promise.all(NIV.slice(i, i + 3).map(course));
   console.log('biathlon', QUI, n - ko + '/' + n + ' contrôles'); await b.close(); srv.close(); process.exit(ko ? 1 : 0);
 })().catch(e => { console.log('KO', String(e).slice(0, 500)); process.exit(1); });
