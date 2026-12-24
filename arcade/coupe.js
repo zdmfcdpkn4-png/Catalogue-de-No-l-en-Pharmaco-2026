@@ -9,8 +9,8 @@
    Le module ne connaît ni la salle ni le serveur : l'hôte H les lui prête (salle.js, ou la page d'essai). */
 window.PharmacoCoupes = (() => {
   const COUPES = [
-    { id: "neiges", nom: "Coupe des neiges", e: ["ski", "bobsleigh", "sautski"], plus: ["biathlon", "patinage"] },
-    { id: "eaux", nom: "Coupe des eaux", e: ["natation", "kayak", "surf"], plus: ["plongeon", "ski"] },
+    { id: "neiges", nom: "Coupe des neiges", e: ["ski", "bobsleigh", "sautski"], plus: ["hockey", "patinage"] },
+    { id: "eaux", nom: "Coupe des eaux", e: ["natation", "kayak", "surf"], plus: ["plongeon", "voile"] },
     { id: "stade", nom: "Coupe du stade", e: ["haies", "halterophilie", "athletisme"], plus: ["velo", "gym"] },
     { id: "acrobates", nom: "Coupe des acrobates", e: ["twirling", "plongeon", "gym"], plus: ["escalade", "surf"] },
     { id: "endurance", nom: "Coupe de l'endurance", e: ["velo", "escalade", "biathlon"], plus: ["natation", "athletisme"] },
