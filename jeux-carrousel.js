@@ -5,11 +5,12 @@
    de la page Pharmacogames ; poser une affiche à l'accueil (annonce sans lien, puis invitation à jouer) ; lire et déposer les scores du tableau commun. ?arcade=non coupe tout.
 
    Contrat du serveur (/api/arcade, à part du concours, tenu par l'orchestration ; tant qu'il manque, les scores restent sur l'appareil) :
-   GET  -> 200 { t: { bowling: [["ABC", 12000, 5], …], … }, g: [["ABC", 87, 14], …] } : vingt lignes par jeu au plus, triées ; initiales, score, niveau ; ni nom ni pseudo.
-   POST { code, prenom, jeu, score, niveau, initiales } -> 200 { t }, 401 code, 403 avenir (avant le 6 janvier) ou joueur (sans fiche),
+   GET  -> 200 { t: { bowling: [["ABC", 12000, 5], …], … }, g: [["ABC", 87, 14], …] } : vingt lignes par jeu au plus, triées ; initiales, score, niveau, puis meilleure médaille de
+   la partie (0 aucune, 1 bronze, 2 argent, 3 or, 4 platine ; facultative, absente = 0) ; ni nom ni pseudo.
+   POST { code, prenom, jeu, score, niveau, initiales, medaille } -> 200 { t }, 401 code, 403 avenir (avant le 6 janvier) ou joueur (sans fiche),
    400 jeu, score ou initiales. Score : multiple de 10, 3 000 x (1 + n/2) au plus par niveau joué (n = 0 au premier).
    POST { action: "partie", code, prenom, jeu, score, niveau, duree, stats: { clé: entier }, initiales? } -> 200 { g } : à chaque partie finie ;
-   statistiques du joueur, et grand chelem g (dix premiers : initiales, points, bornes jouées). Points : somme sur les 27 bornes du meilleur
+   statistiques du joueur (clés du jeu, plus quatre communes à toutes les bornes : mbr, mar, mor, mpl, niveaux médaillés), et grand chelem g (dix premiers : initiales, points, bornes jouées). Points : somme sur les 27 bornes du meilleur
    niveau atteint par le joueur, dix au plus par borne, 270 au plus ; à égalité, la plus grande somme de meilleurs scores. Un joueur qui n'a
    encore jamais donné d'initiales n'y paraît pas.
    POST { action: "stats", code, prenom } -> 200 { s } : les statistiques du joueur connecté, de même forme que sur l'appareil (scores.partie) ;
@@ -31,10 +32,10 @@
   const scores = {
     lire, commun: () => commun, grand: () => G, joueur, table: n => (Array.isArray(T[n]) ? T[n] : []),
     // Rend true, ou le motif du refus.
-    async deposer(jeu, score, niveau, initiales) {
-      if (!commun) { const L = siens(); L[jeu] = (L[jeu] || []).concat([[initiales, score, niveau]]).sort((a, b) => b[1] - a[1]).slice(0, NB); try { localStorage.setItem(CLE, JSON.stringify(L)); } catch (e) {} T = L; return true; }
+    async deposer(jeu, score, niveau, initiales, medaille) {
+      if (!commun) { const L = siens(); L[jeu] = (L[jeu] || []).concat([[initiales, score, niveau, medaille || 0]]).sort((a, b) => b[1] - a[1]).slice(0, NB); try { localStorage.setItem(CLE, JSON.stringify(L)); } catch (e) {} T = L; return true; }
       const m = joueur(), code = acces() && acces().code(); if (!m || !code) return "joueur";
-      const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, prenom: m.pseudo, jeu, score, niveau, initiales }) }), j = await r.json().catch(() => ({}));
+      const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, prenom: m.pseudo, jeu, score, niveau, initiales, medaille: medaille || 0 }) }), j = await r.json().catch(() => ({}));
       if (r.ok && j.t) { T = j.t; return true; }
       return r.status === 401 || j.error === "joueur" ? "joueur" : j.error === "initiales" ? "initiales" : "serveur";
     },
