@@ -9,7 +9,7 @@ async function page(b, niveau, o) {
   o = o || {}; const c = await b.newContext({ viewport: o.ordi ? { width: 1280, height: 800 } : { width: 390, height: 844 }, hasTouch: !o.ordi, reducedMotion: o.calme ? 'reduce' : 'no-preference' }), p = await c.newPage(); p.on('pageerror', e => ok(false, 'erreur niveau ' + niveau + ' : ' + e.message));
   if (o.vite) await p.addInitScript(k => { const v = performance.now.bind(performance); performance.now = () => v() * k; }, o.vite);
   await p.goto('http://127.0.0.1:' + srv.address().port + '/outils/arcade/demo.html?jeu=curling&muet=1'); await p.waitForFunction(() => window.pret);
-  await p.evaluate(k => { window.fins = []; window.scores = []; window.A = PharmacoArcadeNiveaux.curling; window.stop = A.jouer(document.querySelector('#ja-zone'), { niveau: k - 1, fiche: false, memoire: {}, onScore: v => scores.push(v), onFin: r => fins.push(r) }); window.S = A.jouer._s; }, niveau);
+  await p.evaluate(([k, E]) => { window.fins = []; window.scores = []; window.A = PharmacoArcadeNiveaux.curling; window.stop = A.jouer(document.querySelector('#ja-zone'), { niveau: k - 1, fiche: false, memoire: {}, elan: E, onScore: v => scores.push(v), onFin: r => fins.push(r) }); window.S = A.jouer._s; }, [niveau, !!o.elan]);
   const q = await p.evaluate(() => { const r = document.querySelector('canvas').getBoundingClientRect(); return { x: r.left, y: r.top, k: r.width / 360 }; }); p.xy = (x, y) => [q.x + x * q.k, q.y + y * q.k]; return p;
 }
 // Une pierre jouée à la souris ou au doigt simulé : glisser pour viser, choisir l'effet, tenir, lâcher, frotter.
@@ -22,7 +22,7 @@ async function pierre(p, balaie) {
 }
 const essais = {
   async 'niveau 1 entier au doigt'(b) {
-    const p = await page(b, 1); await attendre(p, () => S.phase === 'vise'); await p.waitForTimeout(400); ok(await p.evaluate(() => S.reste === 20), 'pas de compte à rebours avant le premier geste');
+    const p = await page(b, 1); await attendre(p, () => S.phase === 'vise'); await p.waitForTimeout(400); ok(await p.evaluate(() => S.reste > 18), 'vingt secondes avant le premier geste');
     await pierre(p, 7); ok(await p.evaluate(() => S.phase === 'glisse' && S.souffle < .97 && S.effort > .5), 'frotter balaie et coûte du souffle'); await p.screenshot({ path: path.join(OUT, 'curling-balai.png') });
     await attendre(p, () => S.phase === 'pose'); ok(await p.evaluate(() => S.lance === 1 && scores.length > 0), 'le score suit en direct');
     await attendre(p, () => S.phase === 'vise'); await p.mouse.click(...p.xy(180, 520)); ok(await p.evaluate(() => S.phase === 'vise' && S.lance === 1), 'un appui trop bref ne lance pas'); await p.context().close();
@@ -40,10 +40,14 @@ const essais = {
   },
   async 'mouvement réduit et appareil lent'(b) {
     const p = await page(b, 6, { calme: true }); await attendre(p, () => S.phase === 'vise'); await pierre(p, 0); await attendre(p, () => S.phase === 'pose' || S.phase === 'pense'); await p.screenshot({ path: path.join(OUT, 'curling-calme.png') });
-    await p.context().close(); const q = await page(b, 1); await attendre(q, () => S.phase === 'vise'); await q.evaluate(() => { window.gros = setInterval(() => { const f = performance.now() + 85; while (performance.now() < f); }, 95); }); await q.evaluate(() => { const C = A._coeur; C.viser(S, .5); C.effet(S, -1); C.tenir(S); S.u = .48; S.tenu = 1; window.t0 = performance.now(); C.lacher(S); }); await attendre(q, () => S.phase !== 'glisse'); const d = await q.evaluate(() => { clearInterval(gros); return (performance.now() - t0) / 1000; }); ok(d > 3.8 && d < 6.6, 'appareil lent : la pierre glisse aussi vite (' + d.toFixed(1) + ' s)'); await q.context().close();
+    await p.context().close(); const q = await page(b, 1); await attendre(q, () => S.phase === 'vise'); await q.evaluate(() => { window.gros = setInterval(() => { const f = performance.now() + 85; while (performance.now() < f); }, 95); }); await q.evaluate(() => { const C = A._coeur; C.viser(S, .5); C.effet(S, -1); C.tenir(S); S.u = .48; S.tenu = 1; window.t0 = performance.now(); C.lacher(S); }); await attendre(q, () => S.phase !== 'glisse'); const d = await q.evaluate(() => { clearInterval(gros); return (performance.now() - t0) / 1000; }); ok(d > 3 && d < 5.4, 'appareil lent : la pierre glisse aussi vite (' + d.toFixed(1) + ' s)'); await q.context().close();
+  },
+  async 'multiplicateur, élan et aides'(b) {
+    const p = await page(b, 1, { elan: true }); await attendre(p, () => S.phase === 'vise'); ok(await p.evaluate(() => S.mult === 1.5), 'élan : départ à x1,5'); await pierre(p, 0); ok(await p.evaluate(() => S.phase !== 'glisse' || S.mult === 2), 'poids juste : x2'); await attendre(p, () => S.phase === 'pose'); const m = await p.evaluate(() => S.mult); await attendre(p, () => S.phase === 'vise'); ok(await p.evaluate(m => S.mult === m && S.mem.vu.viser && S.mem.vu.tenir, m), 'multiplicateur gardé d\'une pierre à l\'autre, aides effacées après le premier geste'); await p.waitForTimeout(1500); await p.screenshot({ path: path.join(OUT, 'curling-sans-aide.png') });
+    await p.mouse.move(...p.xy(180, 520)); await p.mouse.down(); await attendre(p, () => S.u > .99); await p.mouse.up(); await attendre(p, () => S.phase === 'pose'); ok(await p.evaluate(() => S.mult === 1), 'faute : retour à x1'); await p.context().close();
   },
   async 'arrêt et temps écoulé'(b) {
-    const p = await page(b, 2, { vite: 6 }); await attendre(p, () => S.phase === 'vise'); await p.evaluate(() => A._coeur.viser(S, 0)); await attendre(p, () => S.lance >= 2); ok(true, 'joueur parti : les pierres se perdent, rien ne se bloque'); await attendre(p, () => fins.length); ok(await p.evaluate(() => fins.length === 1 && !fins[0].reussi), 'niveau manqué sans jouer');
+    const p = await page(b, 2, { vite: 6 }); await attendre(p, () => S.phase === 'vise'); const t0 = await p.evaluate(() => performance.now()); await attendre(p, () => fins.length); const d = await p.evaluate(t => (performance.now() - t) / 1000, t0); ok(d < 60 && await p.evaluate(() => fins.length === 1 && !fins[0].reussi && S.lance === 2), 'joueur absent : deux lancers d\'office, puis la partie s\'arrête (' + d.toFixed(0) + ' s)');
     await p.evaluate(() => { fins.length = 0; const m = PharmacoArcadeNiveaux.curling.jouer(document.querySelector('#ja-zone'), { niveau: 4, memoire: {}, onScore() {}, onFin: r => fins.push(r) }); m(); window.S2 = A.jouer._s; window.t2 = S2.t; }); await p.waitForTimeout(400); ok(await p.evaluate(() => fins.length === 0 && S2.t === t2), 'arrêt immédiat, sans onFin'); await p.context().close();
   },
 };
