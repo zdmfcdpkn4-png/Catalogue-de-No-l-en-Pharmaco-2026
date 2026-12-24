@@ -12,7 +12,7 @@ const gauss = () => Math.sqrt(-2 * Math.log(1 - alea())) * Math.cos(6.2832 * ale
 // rea (s) : temps entre deux décisions ; sd (rad) : erreur de cap ; ret (s) : retard du geste ; oubli : décisions manquées ; cad (s) : temps entre deux coups de pagaie ;
 // aveugle : part des moments où l'obstacle n'est pas vu ; renonce : part des portes rouges et des objets laissés ; audace : cherche les points de style.
 const PROFILS = {
-  adroit: { rea: .1, sd: .1, ret: .08, oubli: .03, cad: .6, aveugle: .03, renonce: .03, audace: 1 },
+  adroit: { rea: .1, sd: .1, ret: .08, oubli: .03, cad: .7, aveugle: .03, renonce: .03, audace: 1 },
   moyen: { rea: .17, sd: .24, ret: .16, oubli: .12, cad: .75, aveugle: .14, renonce: .14, audace: 0 },
   maladroit: { rea: .27, sd: .42, ret: .24, oubli: .25, cad: .98, aveugle: .32, renonce: .3, audace: 0 },
 };
