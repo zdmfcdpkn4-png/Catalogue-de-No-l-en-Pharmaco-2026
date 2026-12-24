@@ -14,7 +14,7 @@ const piloter = ([niveau, type, fiche, graine, lent]) => {
   const cv = z.querySelector('canvas'), cl = type === 'clavier', ev = (t, a, b) => { const q = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent(t, { pointerId: 5, pointerType: type, button: t === 'pointermove' ? -1 : 0, buttons: 1, clientX: q.left + a / 360 * q.width, clientY: q.top + b / 620 * q.height, bubbles: true, cancelable: true })); };
   const touche = (t, k) => window.dispatchEvent(new KeyboardEvent(t, { key: k, bubbles: true, cancelable: true })), fleche = (k, on) => { if (!!FL[k] !== on) { FL[k] = on; touche(on ? 'keydown' : 'keyup', k); } };
   const appuie = () => { if (bas) return; bas = true; if (cl) touche('keydown', ' '); else ev('pointerdown', x, y); }, leve = () => { if (!bas) return; bas = false; if (cl) touche('keyup', ' '); else ev('pointerup', x, y); };
-  const depart = performance.now() + (fiche || niveau === 1 ? 1600 : 500); let lance = !(fiche || niveau === 1);
+  const depart = performance.now() + (fiche ? 1600 : 500); let lance = !fiche;
   const tic = () => {
     if (!s || s.fini || window.stopPilote) return; setTimeout(tic, 8); if (performance.now() < depart) return; if (!lance) { lance = true; appuie(); leve(); return; } const l = s.l, c = s.phase + (l ? l.phase : '') + s.levees; if (c !== cle) { cle = c; t0 = performance.now(); } const dt = (performance.now() - t0) / 1000;
     if (s.phase === 'choix') { leve(); for (const k in FL) fleche(k, false); if (s.tp > 0.5) { if (cl) { appuie(); leve(); } else { x = 14 + 113 + 50; y = 480; appuie(); leve(); x = 180; y = 470; } } return; } if (s.phase !== 'leve') { leve(); return; }
