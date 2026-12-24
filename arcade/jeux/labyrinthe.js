@@ -383,6 +383,313 @@
   const DIT = { lingette: "Bionettoyage ! Foncez sur les germes", uv: "Lampe UV !", tenue: "Tenue de rechange !", sablier: "Sablier : +" + RA.sablier + " s", badge: "Badge en poche : le sas s'ouvre", prise: "Contamination ! Une tenue en moins", sprint: "Le sporulé sprinte !", passe: "Passe-plat !", etage: "Monte-charge" };
   const pl = (k, un, des) => k + " " + (k > 1 ? des : un);
 
+  // Le jeton, autour de l'origine : une rondelle épaisse au logo, tourné de rot.
+  const logo = typeof Image !== "undefined" ? new Image() : {}; logo.src = LOGO;
+  function dJeton(ctx, rot) {
+    ctx.fillStyle = N; ctx.beginPath(); ctx.arc(0, 4.5, 14, 0, 6.3); ctx.fill();          // la tranche
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(0, 0, 14, 0, 6.3); ctx.fill();
+    if (logo.complete && logo.naturalWidth) { ctx.save(); ctx.clip(); ctx.rotate(rot); ctx.drawImage(logo, -13.6, -13.6, 27.2, 27.2); ctx.restore(); }
+    else { ctx.fillStyle = N; ctx.beginPath(); ctx.arc(0, 0, 4, 0, 6.3); ctx.fill(); }
+    trait(ctx, 1.6); ctx.beginPath(); ctx.arc(0, 0, 14, 0, 6.3); ctx.stroke();
+  }
+  // Le corps d'un germe, autour de l'origine : partagé par le jeu et par les règles illustrées.
+  function dGerme(ctx, k, a) {
+    const { fige, sprint, las, vif, sens, tv, rx, ry, reduit } = a;
+    trait(ctx, 1.8); ctx.fillStyle = fige ? "#E6EAEE" : sprint ? R : COUL[k];
+    if (k === 0) {                                                        // le bacille : une gélule à flagelles
+      ctx.lineWidth = 1.5; ctx.beginPath();
+      for (let i = -1; i <= 1; i += 2) { ctx.moveTo(-8 * sens, i * 2.5); ctx.quadraticCurveTo(-12 * sens, i * 2.5 + (vif ? Math.sin(tv * 12 + i) * 3 : 0), -15.5 * sens, i * 3.5); }
+      ctx.stroke(); ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.roundRect(-10, -6.5, 20, 13, 6.5); ctx.fill(); ctx.stroke();
+    } else if (k === 1) {                                                 // le staphylocoque : une grappe
+      for (const [bx, by, br] of [[-6.5, 3, 4.5], [6.5, 3.5, 4.5], [-4.5, -5.5, 4], [4.5, -6, 4]]) { ctx.beginPath(); ctx.arc(bx, by + (vif ? Math.sin(tv * 9 + bx) * 0.8 : 0), br, 0, 6.3); ctx.fill(); ctx.stroke(); }
+      ctx.beginPath(); ctx.arc(0, 0, 6.8, 0, 6.3); ctx.fill(); ctx.stroke();
+    } else if (k === 2) {                                                 // la moisissure : une houppette
+      ctx.beginPath();
+      for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283, rr = (i % 2 ? 6.6 : 10.2) + (vif ? Math.sin(tv * 7 + i) * 0.8 : 0); if (i) ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else ctx.moveTo(rr, 0); }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (k === 3) {                                                 // la spore : une coque ovale, doublée d'un anneau
+      ctx.beginPath(); ctx.ellipse(0, 0, 9, 10.5, 0, 0, 6.3); ctx.fill(); ctx.stroke();
+      ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(38,7,109,.5)"; ctx.beginPath(); ctx.ellipse(0, 0, 6.3, 7.8, 0, 0, 6.3); ctx.stroke(); trait(ctx, 1.8);
+      if (sprint && !reduit) { ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = -1; i <= 1; i++) { ctx.moveTo(-12, i * 5); ctx.lineTo(-17, i * 5); } ctx.stroke(); }
+    } else if (k === 4) {                                                 // le biofilm : une flaque bosselée
+      ctx.beginPath();
+      for (let i = 0; i <= 12; i++) { const a = i / 12 * 6.283, rr = 9.5 + Math.sin(i * 2.1 + (vif ? tv * 4 : 0)) * 1.6, px = Math.cos(a) * rr * 1.12, py = Math.sin(a) * rr * 0.82 + 1.5; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.beginPath(); ctx.arc(-6, 5, 1.6, 0, 6.3); ctx.arc(6.5, 4, 1.2, 0, 6.3); ctx.fill();
+    } else {                                                              // le résistant : un bacille cuirassé, à rivets
+      ctx.beginPath(); ctx.roundRect(-10, -8, 20, 16, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(-8.5, -6.5, 17, 3.2);
+      ctx.fillStyle = N; for (const [bx, by] of [[-7.5, 5.5], [7.5, 5.5], [-7.5, -6], [7.5, -6]]) { ctx.beginPath(); ctx.arc(bx, by, 1, 0, 6.3); ctx.fill(); }
+    }
+    if (fige) {                                                           // figé : les yeux en croix, coiffé de mousse
+      ctx.lineWidth = 1.4; ctx.strokeStyle = N; ctx.beginPath();
+      for (const ex of [-3.2, 3.2]) { ctx.moveTo(ex - 1.6, -2.4); ctx.lineTo(ex + 1.6, 0.8); ctx.moveTo(ex + 1.6, -2.4); ctx.lineTo(ex - 1.6, 0.8); }
+      ctx.stroke(); ctx.fillStyle = "#fff"; ctx.lineWidth = 1.1;
+      for (const [bx, by, br] of [[-4.5, -7, 3], [1, -9, 3.6], [5.5, -6.5, 2.6]]) { ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.3); ctx.fill(); ctx.stroke(); }
+    } else {
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(-3.2, -1, 2.9, 0, 6.3); ctx.arc(3.2, -1, 2.9, 0, 6.3); ctx.fill();
+      ctx.fillStyle = N; ctx.beginPath(); ctx.arc(-3.2 + rx, -1 + ry, 1.45, 0, 6.3); ctx.arc(3.2 + rx, -1 + ry, 1.45, 0, 6.3); ctx.fill();
+      ctx.lineWidth = 1.4; ctx.strokeStyle = N; ctx.beginPath();
+      if (k === 0 || k === 5 || sprint) { ctx.moveTo(-6.2, -5.2); ctx.lineTo(-1.4, -3.4); ctx.moveTo(6.2, -5.2); ctx.lineTo(1.4, -3.4); }   // sourcils froncés
+      else if (k === 1) ctx.arc(0, 2.4, 2.6, 0.15 * Math.PI, 0.85 * Math.PI);                                                             // sourire en coin
+      else { ctx.moveTo(-6.2, -2.2); ctx.lineTo(-0.4, -2.2); ctx.moveTo(0.4, -2.2); ctx.lineTo(6.2, -2.2); }                              // paupières lourdes
+      ctx.stroke();
+      if (las) texte(ctx, "z", 9, -11, 9, N);
+    }
+  }
+  // Étiquette ou bonus posé sur une case ; k : son flottement, de -1 à 1.
+  function dObjet(ctx, o, c, r, x, y, k) {
+    if (o === 1) {                                                       // une étiquette, posée un peu de travers
+      ctx.save(); ctx.translate(x, y - 2.5); ctx.rotate(((c * 7 + r * 13) % 5 - 2) * 0.16);
+      ctx.fillStyle = "rgba(38,7,109,.2)"; ctx.fillRect(-3.2, -1.6, 8.6, 5.8);
+      trait(ctx, 1); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(-4, -2.8, 8, 5.6, 1.2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = [Y, O, P][(c + r * 2) % 3]; ctx.fillRect(-3.3, -2.1, 2.4, 4.2);
+      ctx.restore(); return;
+    }
+    const halo = [0, 0, "62,155,118", "185,166,240", "255,255,255", "236,213,103", "236,119,57"][o], gr = ctx.createRadialGradient(x, y, 3, x, y, 15 + k * 2);
+    gr.addColorStop(0, "rgba(" + halo + ",.6)"); gr.addColorStop(1, "rgba(" + halo + ",0)"); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, 17, 0, 6.3); ctx.fill();
+    ctx.fillStyle = "rgba(38,7,109,.25)"; ctx.beginPath(); ctx.ellipse(x + 1, y + 9, 6, 2.2, 0, 0, 6.3); ctx.fill();
+    ctx.save(); ctx.translate(x, y - 1.5 - k * 1.5); trait(ctx, 1.8);
+    if (o === 2) {                                                       // la lingette : un flacon de désinfectant
+      ctx.fillStyle = G; ctx.beginPath(); ctx.roundRect(-5.5, -2, 11, 11, 3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(-2.5, -8, 5, 6, 1); ctx.roundRect(-7.5, -8, 6, 3, 1); ctx.fill();
+      ctx.fillStyle = C; ctx.fillRect(-3, 2, 6, 3.5);
+    } else if (o === 3) {                                                // la lampe UV : un tube violet et ses rayons
+      ctx.fillStyle = V; ctx.beginPath(); ctx.roundRect(-8, -2.5, 16, 7, 3.5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = N; ctx.fillRect(-9.5, -1.5, 3, 5); ctx.fillRect(6.5, -1.5, 3, 5);
+      ctx.lineWidth = 1.4; ctx.beginPath(); for (const a of [-5, 0, 5]) { ctx.moveTo(a, -5); ctx.lineTo(a * 1.3, -9); } ctx.stroke();
+    } else if (o === 4) {                                                // la tenue de rechange : une blouse pliée
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(-4, -7); ctx.lineTo(-9, -3); ctx.lineTo(-6.5, 0); ctx.lineTo(-5, -1); ctx.lineTo(-5, 8); ctx.lineTo(5, 8); ctx.lineTo(5, -1); ctx.lineTo(6.5, 0); ctx.lineTo(9, -3); ctx.lineTo(4, -7); ctx.lineTo(0, -4); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = G; ctx.fillRect(-1, 0, 2, 6); ctx.fillRect(-3, 2, 6, 2);
+    } else if (o === 5) {                                                // le sablier
+      ctx.fillStyle = Y; ctx.beginPath(); ctx.moveTo(-6, -8); ctx.lineTo(6, -8); ctx.lineTo(1, 0); ctx.lineTo(6, 8); ctx.lineTo(-6, 8); ctx.lineTo(-1, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(-7, -8); ctx.lineTo(7, -8); ctx.moveTo(-7, 8); ctx.lineTo(7, 8); ctx.stroke();
+    } else {                                                             // le badge : une carte à pince
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(-6.5, -5, 13, 13, 2.5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = O; ctx.fillRect(-5, -3.5, 10, 4); ctx.fillStyle = N; ctx.fillRect(-4, 3, 8, 1.6); ctx.beginPath(); ctx.roundRect(-2, -9, 4, 4.5, 1); ctx.fill();
+    }
+    ctx.restore();
+  }
+  const dBlouse = (ctx, x, y, plein) => {                                      // une tenue stérile au compteur
+    ctx.save(); ctx.translate(x, y); ctx.fillStyle = plein ? "#fff" : "rgba(255,255,255,.16)"; ctx.strokeStyle = plein ? V : "rgba(185,166,240,.5)"; ctx.lineWidth = 1.2; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.moveTo(-3, -6); ctx.lineTo(-7.5, -2.5); ctx.lineTo(-5.5, 0); ctx.lineTo(-4, -1); ctx.lineTo(-4, 6.5); ctx.lineTo(4, 6.5); ctx.lineTo(4, -1); ctx.lineTo(5.5, 0); ctx.lineTo(7.5, -2.5); ctx.lineTo(3, -6); ctx.lineTo(0, -3.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  };
+  /* ================= Règles illustrées : une ou plusieurs cartes par niveau (contrat de la salle d'arcade) =================
+     Chaque carte est une petite salle de 8 x 6 cases de 20 px, dessinée avec les objets du jeu ; s en secondes, en boucle. */
+  const TT = 20, KR = TT / 24, kx = c => c * TT + TT / 2, ky = r => r * TT + TT / 2;
+  const borne = k => Math.max(0, Math.min(1, k)), mel = (a, b, k) => a + (b - a) * borne(k);
+  const SOLS = { clair: ["#F4EEE2", "#EBE3D3"], bleu: ["#E6EEF2", "#DCE6EC"], gris: ["#EEF2F7", "#E3EAF1"] };
+  function rSalle(g, plan, sol, meuble) {
+    sol = sol || SOLS.clair; meuble = meuble || ["#D9DFE7", "#9BA7B7"];
+    const mur = (c, r) => r < 0 || r > 5 || c < 0 || c > 7 || plan[r][c] === "#", cloison = (c, r) => r <= 0 || r >= 5 || c <= 0 || c >= 7;
+    g.lineJoin = g.lineCap = "round"; g.fillStyle = N; g.fillRect(0, 0, 160, 120);
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 8; c++) if (!mur(c, r)) { g.fillStyle = sol[(c + r) % 2]; g.fillRect(c * TT, r * TT, TT, TT); }
+    g.fillStyle = "rgba(38,7,109,.16)"; for (let r = 0; r < 6; r++) for (let c = 0; c < 8; c++) if (!mur(c, r) && (mur(c - 1, r) || mur(c, r - 1))) g.fillRect(c * TT, r * TT, mur(c - 1, r) ? 4 : TT, mur(c, r - 1) ? TT : 5), mur(c, r - 1) && g.fillRect(c * TT, r * TT, TT, 5);
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 8; c++) {
+      if (!mur(c, r)) continue;
+      const x = c * TT, y = r * TT, bas = !mur(c, r + 1);
+      if (cloison(c, r)) {
+        g.strokeStyle = V; g.lineWidth = 3; g.beginPath();
+        if (bas) { g.moveTo(x, y + TT - 1.5); g.lineTo(x + TT, y + TT - 1.5); } if (!mur(c, r - 1)) { g.moveTo(x, y + 1.5); g.lineTo(x + TT, y + 1.5); }
+        if (!mur(c + 1, r)) { g.moveTo(x + TT - 1.5, y); g.lineTo(x + TT - 1.5, y + TT); } if (!mur(c - 1, r)) { g.moveTo(x + 1.5, y); g.lineTo(x + 1.5, y + TT); }
+        g.stroke(); continue;
+      }
+      if (bas) { g.fillStyle = meuble[1]; g.fillRect(x, y + TT - 5, TT, 5); }
+      g.fillStyle = meuble[0]; g.fillRect(x, y - 5, TT, TT + (bas ? 0 : 0.5));
+      g.strokeStyle = N; g.lineWidth = 1.5; g.beginPath();
+      if (!mur(c - 1, r) || cloison(c - 1, r)) { g.moveTo(x, y - 5); g.lineTo(x, y + (bas ? TT : TT - 5)); } if (!mur(c + 1, r) || cloison(c + 1, r)) { g.moveTo(x + TT, y - 5); g.lineTo(x + TT, y + (bas ? TT : TT - 5)); }
+      if (!mur(c, r - 1) || cloison(c, r - 1)) { g.moveTo(x, y - 5); g.lineTo(x + TT, y - 5); } if (bas) { g.moveTo(x, y + TT); g.lineTo(x + TT, y + TT); }
+      g.stroke();
+    }
+  }
+  // Position (en cases) à la fraction u d'un trajet [c, r, c, r, …], et longueur parcourue.
+  function sur(pts, u) {
+    let tot = 0; const L = []; for (let i = 2; i < pts.length; i += 2) { const d = Math.abs(pts[i] - pts[i - 2]) + Math.abs(pts[i + 1] - pts[i - 1]); L.push(d); tot += d; }
+    let reste = borne(u) * tot; for (let i = 0; i < L.length; i++) { if (reste <= L[i] || i === L.length - 1) { const k = L[i] ? Math.min(1, reste / L[i]) : 0; return [mel(pts[2 * i], pts[2 * i + 2], k), mel(pts[2 * i + 1], pts[2 * i + 3], k), borne(u) * tot]; } reste -= L[i]; }
+    return [pts[0], pts[1], 0];
+  }
+  const passe = (pts, u) => (c, r) => { for (let i = 0; i <= 30; i++) { const p = sur(pts, u * i / 30); if (Math.abs(p[0] - c) + Math.abs(p[1] - r) < 0.4) return true; } return false; };
+  function rEtiq(g, plan, pris) { for (let r = 0; r < 6; r++) for (let c = 0; c < 8; c++) if (plan[r][c] === "." && !(pris && pris(c, r))) dObjet(g, 1, c, r, kx(c), ky(r), 0); }
+  function rJeton(g, c, r, rot, e, a) { const x = kx(c), y = ky(r); e = e === undefined ? 1 : e; g.save(); g.globalAlpha = a === undefined ? 1 : a; g.fillStyle = "rgba(38,7,109,.26)"; g.beginPath(); g.ellipse(x + 2, y + 9.5, 11 * e, 3.4 * e, 0, 0, 6.3); g.fill(); g.translate(x, y - 2); g.scale(KR * e, KR * e); dJeton(g, rot || 0); g.restore(); }
+  function rGerme(g, k, c, r, o) { o = o || {}; const x = kx(c), y = ky(r), e = o.e === undefined ? 1 : o.e, vif = !o.fige && !o.las, saut = vif ? -Math.abs(Math.sin((o.tv || 0) * (o.sprint ? 14 : 9) + k * 2)) * 2.5 : 0; if (e <= 0.02) return; g.save(); g.globalAlpha = o.a === undefined ? 1 : o.a; g.fillStyle = "rgba(38,7,109,.24)"; g.beginPath(); g.ellipse(x + 1.5, y + 7, 7.5 * e, 2.7 * e, 0, 0, 6.3); g.fill(); g.translate(x, y + saut - 1); g.scale(KR * e, KR * e); dGerme(g, k, { fige: !!o.fige, sprint: !!o.sprint, las: !!o.las, vif, sens: o.sens || 1, tv: o.tv || 0, rx: (o.vx || 0) * 1.3, ry: (o.vy || 0) * 1.1, reduit: false }); g.restore(); }
+  const rond = (g, f, x, y, r) => { g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); };
+  // Le doigt : clair, cerclé de violet ; plus petit, avec une onde, quand il appuie. T : sa trace.
+  function rDoigt(g, x, y, appui, T) {
+    g.save(); g.lineCap = "round";
+    if (T) { g.setLineDash([1, 6]); for (const [f, w] of [["rgba(24,6,58,.75)", 6], [C, 3.4]]) { g.strokeStyle = f; g.lineWidth = w; g.beginPath(); g.moveTo(T[0], T[1]); for (let i = 2; i < T.length; i += 2) g.lineTo(T[i], T[i + 1]); g.stroke(); } g.setLineDash([]); }
+    if (appui) { g.strokeStyle = "#7B3FE4"; g.lineWidth = 5; g.beginPath(); g.arc(x, y, 13.5, 0, 6.3); g.stroke(); g.strokeStyle = C; g.lineWidth = 2.4; g.stroke(); }
+    const r = appui ? 8 : 11; rond(g, "rgba(20,6,60,.35)", x + 1, y + (appui ? 1.5 : 4), r + 1.5); rond(g, C, x, y, r); g.strokeStyle = "#7B3FE4"; g.lineWidth = 3.6; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.stroke(); g.restore();
+  }
+  // Coche verte ou croix rouge, t secondes après son apparition (rien avant).
+  function rVerdict(g, x, y, bon, t) {
+    if (t < 0) return; const e = 0.6 + 0.4 * borne(t / 0.18); g.save(); g.translate(x, y); g.scale(e, e); rond(g, C, 0, 0, 11.5); rond(g, bon ? "#1B8F58" : "#D2321E", 0, 0, 9.6);
+    g.strokeStyle = C; g.lineWidth = 3.2; g.lineCap = g.lineJoin = "round"; g.beginPath(); if (bon) { g.moveTo(-4.8, 0.4); g.lineTo(-1.2, 4.2); g.lineTo(5, -3.8); } else { g.moveTo(-3.8, -3.8); g.lineTo(3.8, 3.8); g.moveTo(3.8, -3.8); g.lineTo(-3.8, 3.8); } g.stroke(); g.restore();
+  }
+  const rBrume = (g, k) => { if (k > 0) { g.fillStyle = "rgba(62,155,118," + (0.2 * borne(k)).toFixed(3) + ")"; g.fillRect(TT, TT, 6 * TT, 4 * TT); } };
+  const rAnneau = (g, x, y, coul, k) => { if (k <= 0 || k >= 1) return; g.save(); g.globalAlpha = 1 - k; g.strokeStyle = coul; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 5 + k * 16, 0, 6.3); g.stroke(); g.restore(); };
+  const rot = d => d * TT / (14 * KR);                                   // le jeton roule sans glisser
+  function rChevrons(g, r, c0, c1, s) { g.fillStyle = "rgba(143,199,232,.5)"; g.fillRect(c0 * TT, r * TT, (c1 - c0 + 1) * TT, TT); g.strokeStyle = "#3C7FA8"; g.lineWidth = 2; g.lineJoin = g.lineCap = "round"; for (let c = c0; c <= c1; c++) { const ph = (s * 1.4 + c * 0.31) % 1, px = kx(c) + (ph - 0.5) * TT * 0.7, py = ky(r); g.globalAlpha = Math.max(0.25, Math.sin(ph * Math.PI) * 0.85); g.beginPath(); g.moveTo(px - 3, py - 4); g.lineTo(px + 2, py); g.lineTo(px - 3, py + 4); g.stroke(); } g.globalAlpha = 1; }
+  function rPorte(g, c, r, ouverte) {
+    const x = c * TT, y = r * TT;
+    if (ouverte) { g.fillStyle = "#F4EEE2"; g.fillRect(x, y, TT, TT); g.fillStyle = "rgba(236,119,57,.22)"; g.fillRect(x, y, TT, TT); g.strokeStyle = O; g.lineWidth = 1.5; g.setLineDash([4, 3]); g.strokeRect(x + 2, y + 2, TT - 4, TT - 4); g.setLineDash([]); rond(g, G, x + TT - 4.5, y + 4.5, 2.2); return; }
+    g.fillStyle = O; trait(g, 1.8); g.beginPath(); g.roundRect(x + 1, y - 3, TT - 2, TT + 1, 3); g.fill(); g.stroke();
+    g.strokeStyle = "rgba(38,7,109,.55)"; g.lineWidth = 2; g.beginPath(); for (let k = -1; k <= 1; k++) { g.moveTo(x + 10 + k * 6 - 2.5, y + TT - 5); g.lineTo(x + 10 + k * 6 + 2.5, y + 1); } g.stroke(); rond(g, R, x + TT - 4.5, y + 1.5, 2.2);
+  }
+  function rTrappe(g, c, r, coul) { const x = kx(c), y = ky(r); g.fillStyle = "#2B2F45"; g.strokeStyle = coul; g.lineWidth = 2.5; g.beginPath(); g.roundRect(x - 8, y - 8, 16, 16, 4); g.fill(); g.stroke(); g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - 4.5, y); g.lineTo(x + 4.5, y); g.moveTo(x + 2, y - 2.6); g.lineTo(x + 4.5, y); g.lineTo(x + 2, y + 2.6); g.moveTo(x - 2, y - 2.6); g.lineTo(x - 4.5, y); g.lineTo(x - 2, y + 2.6); g.stroke(); }
+  function rPlaque(g, c, r) { const x = kx(c), y = ky(r); g.fillStyle = "#C9CFDA"; g.strokeStyle = N; g.lineWidth = 1.5; g.beginPath(); g.roundRect(x - 8.5, y - 8.5, 17, 17, 3.5); g.fill(); g.stroke(); g.fillStyle = Y; g.fillRect(x - 7, y - 7, 14, 2.6); g.fillRect(x - 7, y + 4.4, 14, 2.6); g.strokeStyle = N; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 3.5, y); g.lineTo(x - 3.5, y - 4); g.moveTo(x - 5.6, y - 2); g.lineTo(x - 3.5, y - 4); g.lineTo(x - 1.4, y - 2); g.moveTo(x + 3.5, y); g.lineTo(x + 3.5, y + 4); g.moveTo(x + 1.4, y + 2); g.lineTo(x + 3.5, y + 4); g.lineTo(x + 5.6, y + 2); g.stroke(); }
+  const rFleche = (g, coul, x0, y0, x1, y1) => { const a = Math.atan2(y1 - y0, x1 - x0); g.save(); g.lineCap = "round"; g.setLineDash([4, 4]); for (const [f, w] of [["rgba(24,6,58,.7)", 4.6], [coul, 2.4]]) { g.strokeStyle = f; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); } g.setLineDash([]); g.fillStyle = coul; g.strokeStyle = "rgba(24,6,58,.7)"; g.lineWidth = 1; g.beginPath(); g.moveTo(x1 + Math.cos(a) * 6, y1 + Math.sin(a) * 6); g.lineTo(x1 + Math.cos(a + 2.2) * 6, y1 + Math.sin(a + 2.2) * 6); g.lineTo(x1 + Math.cos(a - 2.2) * 6, y1 + Math.sin(a - 2.2) * 6); g.closePath(); g.fill(); g.stroke(); g.restore(); };
+  const fondu = (t, P) => borne(Math.min(t / 0.2, (P - t) / 0.25));          // la boucle se referme en douceur
+
+  const CARTES = {
+    glisser: { titre: "Glissez pour tourner", texte: "Glissez le doigt, ou les flèches : le jeton tourne.", dessin(g, L, H, s) {
+      const P = 3.2, t = s % P, plan = ["########", "####.###", "####.###", "####.###", "#  ....#", "########"], pts = [1, 4, 4, 4, 4, 1], u = t / 2.4, p = sur(pts, u);
+      rSalle(g, plan); rEtiq(g, plan, passe(pts, u));
+      const k = borne((t - 0.85) / 0.6), on = t >= 0.8 && t < 1.55;
+      rJeton(g, p[0], p[1], rot(p[2]), 1, fondu(t, P));
+      rDoigt(g, 42, mel(58, 24, k), on, t >= 0.85 && t < 1.9 ? [42, 58, 42, mel(58, 24, k)] : null);
+      if (t >= 0.9 && t < 2.2) rFleche(g, Y, 100, 76, 100, 52);
+      rVerdict(g, 124, 30, true, t - 2.45);
+    } },
+    ramasser: { titre: "Ramassez tout", texte: "Toutes les étiquettes ramassées : la salle est réussie.", dessin(g, L, H, s) {
+      const P = 4, t = s % P, plan = ["########", "#......#", "#.####.#", "#.####.#", "#......#", "########"], pts = [1, 4, 6, 4, 6, 1, 1, 1, 1, 3.7], u = t / 3.1, p = sur(pts, u), pris = passe(pts, u);
+      rSalle(g, plan, SOLS.clair, ["#8FC7E8", "#5C97BF"]); rEtiq(g, plan, pris);
+      let n = 0; for (let r = 1; r < 5; r++) for (let c = 1; c < 7; c++) if (plan[r][c] === "." && !pris(c, r)) n++;
+      rJeton(g, p[0], p[1], rot(p[2]), 1, fondu(t, P));
+      if (t < 3.15) { g.fillStyle = "rgba(38,7,109,.88)"; g.beginPath(); g.roundRect(60, 44, 40, 22, 11); g.fill(); dObjet(g, 1, 0, 0, 73, 57.5, 0); texte(g, String(n), 88, 55.5, 13, n ? Y : "#8CF5C0"); }
+      rVerdict(g, 80, 55, true, t - 3.15);
+    } },
+    fuir: { titre: "Fuyez les germes", texte: "Touché : une tenue en moins. Plus de tenue, c'est fini.", dessin(g, L, H, s) {
+      const P = 3.2, t = s % P, plan = ["########", "########", "#  ##  #", "#      #", "# ##   #", "########"], choc = 1.05, k = borne(t / choc);
+      rSalle(g, plan);
+      const jx = mel(1.6, 3.2, k), gx = mel(6.4, 4.1, k), a = fondu(t, P);
+      rJeton(g, jx, 3, rot(jx - 1.6), 1, a * (t > choc ? 0.55 : 1)); rGerme(g, 0, gx, 3, { sens: -1, tv: Math.min(t, choc + 0.1), vx: -1, a });
+      if (t > choc) { g.fillStyle = "rgba(216,64,43," + (0.3 * borne(1 - (t - choc) / 0.8)).toFixed(3) + ")"; g.fillRect(TT, 2 * TT, 6 * TT, 3 * TT); }
+      for (let i = 0; i < 3; i++) { g.save(); g.translate(56 + i * 24, 20); g.scale(1.7, 1.7); dBlouse(g, 0, 0, i < 2 || t < choc); g.restore(); }
+      if (t > choc) { g.strokeStyle = R; g.lineWidth = 3; g.lineCap = "round"; g.beginPath(); g.moveTo(96, 12); g.lineTo(112, 28); g.moveTo(112, 12); g.lineTo(96, 28); g.stroke(); }
+      rVerdict(g, kx(3.65), ky(3) - 22, false, t - choc);
+    } },
+    lingette: { titre: "Prenez la lingette", texte: "Germes figés : foncez dessus pour les éliminer.", dessin(g, L, H, s) {
+      const P = 3.4, t = s % P, plan = ["########", "#  ##  #", "#      #", "#      #", "# ##   #", "########"], pris = 0.7, tue = 1.9;
+      rSalle(g, plan);
+      const jx = mel(1.3, 5.6, t / 2.05), gx = mel(6.5, 5.6, t / pris), fige = t >= pris, a = fondu(t, P);
+      rBrume(g, fige ? Math.min(1, (P - 0.5 - t) * 2) : 0);
+      if (!fige) dObjet(g, 2, 3, 3, kx(2.7), ky(3), Math.sin(s * 5));
+      rAnneau(g, kx(2.7), ky(3), G, (t - pris) / 0.45);
+      if (t < tue) rGerme(g, 0, gx, 3, { fige, sens: -1, tv: t, vx: -1, a }); else rAnneau(g, kx(5.6), ky(3), Y, (t - tue) / 0.5);
+      rJeton(g, Math.min(jx, 5.6), 3, rot(Math.min(jx, 5.6)), 1, a);
+      if (fige && t < tue) rFleche(g, Y, kx(jx) + 12, ky(3) - 16, kx(5.6) - 6, ky(3) - 16);
+      rVerdict(g, kx(5.6), ky(3) - 22, true, t - tue);
+    } },
+    badge: { titre: "Prenez le badge", texte: "Sans badge, les portes du sas restent fermées.", dessin(g, L, H, s) {
+      const P = 3.6, t = s % P, plan = ["########", "#  ..  #", "###S####", "#      #", "########", "########"], pts = [1, 3, 5, 3, 3, 3, 3, 1, 4.4, 1], u = t / 3, p = sur(pts, u), pris = 1.0, a = fondu(t, P);
+      rSalle(g, plan, SOLS.bleu); rEtiq(g, plan, passe(pts, u)); rPorte(g, 3, 2, t >= pris);
+      if (t < pris) dObjet(g, 6, 5, 3, kx(5), ky(3), Math.sin(s * 5));
+      rAnneau(g, kx(5), ky(3), Y, (t - pris) / 0.45);
+      rJeton(g, p[0], p[1], rot(p[2]), 1, a);
+      if (t >= pris) { g.save(); g.globalAlpha = a; g.translate(kx(p[0]) + 11, ky(p[1]) - 13); g.scale(0.7, 0.7); dObjet(g, 6, 0, 0, 0, 0, 0); g.restore(); }
+      if (t < pris) rVerdict(g, kx(3) + 16, ky(2) - 4, false, t - 0.15); else rVerdict(g, kx(3) + 16, ky(2) - 4, true, t - pris - 0.1);
+    } },
+    uv: { titre: "Prenez la lampe UV", texte: "Elle élimine d'un coup tous les germes proches.", dessin(g, L, H, s) {
+      const P = 3.4, t = s % P, plan = ["########", "#      #", "# #    #", "#      #", "#    # #", "########"], pris = 1.0, a = fondu(t, P), k = borne(t / pris), q = (t - pris) / 0.6;
+      rSalle(g, plan, SOLS.gris);
+      if (t < pris) dObjet(g, 3, 3, 3, kx(3.5), ky(3), Math.sin(s * 5));
+      if (q > 0 && q < 1.6) { g.fillStyle = "rgba(185,166,240," + (0.55 * borne(1.6 - q)).toFixed(3) + ")"; g.beginPath(); g.arc(kx(3.5), ky(3), 46 * (0.4 + 0.6 * borne(q)), 0, 6.3); g.fill(); g.strokeStyle = "rgba(123,63,228," + borne(1.6 - q).toFixed(3) + ")"; g.lineWidth = 2; g.stroke(); }
+      const e = t < pris ? 1 : 1 - borne(q * 1.6);
+      rGerme(g, 0, mel(6.3, 5, k), mel(1.2, 2.2, k), { tv: t, vx: -1, vy: 1, sens: -1, e, a }); rGerme(g, 2, mel(1.3, 2.2, k), mel(4, 3.8, k), { tv: t, vx: 1, e, a });
+      rGerme(g, 1, 6.4, 4, { tv: t, vx: -1, a });
+      rJeton(g, mel(2, 3.5, k), mel(1.3, 3, k), rot(k * 2), 1, a);
+      rVerdict(g, kx(3.5), ky(3) - 24, true, t - pris - 0.5);
+    } },
+    embusque: { titre: "Gare à l'embusqué", texte: "Il ne vous suit pas : il vise la case devant vous.", dessin(g, L, H, s) {
+      const P = 3.4, t = s % P, plan = ["########", "#     ##", "# ### ##", "# ### ##", "#      #", "########"], a = fondu(t, P), k = borne(t / 2.6);
+      rSalle(g, plan, SOLS.gris, ["#FFFBF2", "#DDCFAF"]);
+      const jx = mel(1.2, 4.2, k), cible = Math.min(5, jx + 2.2), gp = sur([5, 1, 5, 4], k * 1.05), cxp = kx(cible), cyp = ky(4), b = 0.8 + 0.2 * Math.sin(s * 6);
+      g.save(); g.globalAlpha = a; g.strokeStyle = R; g.lineWidth = 2; g.setLineDash([3, 3]); g.beginPath(); g.arc(cxp, cyp, 8 * b, 0, 6.3); g.stroke(); g.setLineDash([]); g.beginPath(); g.moveTo(cxp - 11, cyp); g.lineTo(cxp - 5, cyp); g.moveTo(cxp + 5, cyp); g.lineTo(cxp + 11, cyp); g.moveTo(cxp, cyp - 11); g.lineTo(cxp, cyp - 5); g.moveTo(cxp, cyp + 5); g.lineTo(cxp, cyp + 11); g.stroke(); g.restore();
+      rFleche(g, R, kx(gp[0]) - 12, ky(gp[1]) + 2, cxp - 2, cyp - 13);
+      rGerme(g, 1, gp[0], gp[1], { tv: t, vx: -0.3, vy: 1, a }); rJeton(g, jx, 4, rot(jx), 1, a);
+      rFleche(g, Y, kx(jx) + 12, ky(4), kx(jx) + 24, ky(4));
+    } },
+    flux: { titre: "Suivez le flux d'air", texte: "Dans le sens des flèches on file, à contresens on rame.", dessin(g, L, H, s) {
+      const P = 3, t = s % P, plan = ["########", "#      #", "########", "########", "#      #", "########"], a = fondu(t, P);
+      rSalle(g, plan, SOLS.bleu); rChevrons(g, 1, 1, 6, s); rChevrons(g, 4, 1, 6, s);
+      const x1 = mel(1.2, 6, t / 1.3), x2 = mel(6, 4.7, t / 2.7);
+      rJeton(g, x1, 1, rot(x1), 1, a); rJeton(g, x2, 4, -rot(6 - x2), 1, a);
+      g.fillStyle = "rgba(255,255,255,.7)"; for (let i = 0; i < 3; i++) if (t < 1.3) g.fillRect(kx(x1) - 20 - i * 5, ky(1) - 5 + i * 5, 7, 1.6);
+      rVerdict(g, 30, 52, true, 1); rVerdict(g, 130, 68, false, 1);
+    } },
+    passeplat: { titre: "Prenez le passe-plat", texte: "Il vous envoie à l'autre passe-plat de même couleur.", dessin(g, L, H, s) {
+      const P = 3.4, t = s % P, plan = ["########", "#  ##..#", "#  ##  #", "#  ##  #", "#  ##  #", "########"], a = fondu(t, P), entre = 1.0, sort = 1.15;
+      rSalle(g, plan, SOLS.gris); rTrappe(g, 2, 4, O); rTrappe(g, 5, 4, O);
+      const p1 = sur([1, 1, 1, 4, 2, 4], t / entre), p2 = sur([5, 4, 5, 1, 6, 1], (t - sort) / 1.5), gp = sur([2, 1, 1, 1, 1, 3.4], t / 1.9);
+      rEtiq(g, plan, t > sort ? passe([5, 4, 5, 1, 6, 1], (t - sort) / 1.5) : null);
+      g.save(); g.globalAlpha = a; g.strokeStyle = O; g.lineWidth = 2.4; g.setLineDash([4, 4]); g.lineCap = "round"; g.beginPath(); g.moveTo(kx(2), ky(4) - 10); g.quadraticCurveTo(80, 30, kx(5), ky(4) - 10); g.stroke(); g.restore();
+      rGerme(g, 0, gp[0], gp[1], { tv: Math.min(t, 1.9), vy: 1, a });
+      if (t < sort) rJeton(g, p1[0], p1[1], rot(p1[2]), 1 - 0.75 * borne((t - entre + 0.15) / 0.3), a); else rJeton(g, p2[0], p2[1], rot(p2[2]), 0.25 + 0.75 * borne((t - sort) / 0.2), a);
+      rVerdict(g, 80, 26, true, t - 1.5);
+    } },
+    sporule: { titre: "Gare au sporulé", texte: "Lent, puis il sprinte d'un coup. Gardez vos distances.", dessin(g, L, H, s) {
+      const P = 3.4, t = s % P, plan = ["########", "########", "#      #", "#      #", "########", "########"], a = fondu(t, P), dep = 1.0, sprint = t >= dep && t < 2.3;
+      rSalle(g, plan, SOLS.gris);
+      const gx = t < dep ? mel(1.2, 1.7, t / dep) : mel(1.7, 5.2, (t - dep) / 1.3), jx = mel(4.6, 6.4, t / 2.6);
+      if (sprint) { g.fillStyle = "rgba(216,64,43,.5)"; for (let i = 0; i < 3; i++) g.fillRect(kx(gx) - 24 - i * 6, ky(2.5) - 7 + i * 6, 12, 2); }
+      rGerme(g, 3, gx, 2.5, { tv: t, sprint, las: t >= 2.3, vx: 1, a }); rJeton(g, jx, 2.5, rot(jx), 1, a);
+      g.save(); g.globalAlpha = a; g.translate(80, 22); for (let i = 0; i < 2; i++) { const on = i ? t >= dep : t < dep; g.fillStyle = on ? (i ? R : "#7FA83A") : "rgba(255,255,255,.18)"; g.beginPath(); g.roundRect(i ? 4 : -44, -7, 40, 14, 7); g.fill(); } g.strokeStyle = C; g.lineWidth = 2; g.lineCap = g.lineJoin = "round"; g.beginPath(); g.moveTo(-28, 0); g.lineTo(-20, 0); g.moveTo(12, -3); g.lineTo(17, 0); g.lineTo(12, 3); g.moveTo(20, -3); g.lineTo(25, 0); g.lineTo(20, 3); g.moveTo(28, -3); g.lineTo(33, 0); g.lineTo(28, 3); g.stroke(); g.restore();
+    } },
+    noir: { titre: "Avancez dans le noir", texte: "On ne voit que près du jeton. Deux yeux : un germe.", dessin(g, L, H, s) {
+      const P = 4, t = s % P, plan = ["########", "#......#", "#.##.#.#", "#.##.#.#", "#......#", "########"], pts = [1, 4, 4, 4, 4, 1, 6, 1], u = t / 3.6, p = sur(pts, u), a = fondu(t, P);
+      rSalle(g, plan, SOLS.gris, ["#8FC7E8", "#5C97BF"]); rEtiq(g, plan, passe(pts, u));
+      const G1 = [6, 3.4], G2 = [1.2, 1.4];
+      rGerme(g, 2, G1[0], G1[1], { tv: t, vx: -1, vy: -1 }); rGerme(g, 0, G2[0], G2[1], { tv: t, vx: 1, vy: 1 });
+      rJeton(g, p[0], p[1], rot(p[2]));
+      const jx = kx(p[0]), jy = ky(p[1]), ray = 46, gr = g.createRadialGradient(jx, jy, ray * 0.4, jx, jy, ray); gr.addColorStop(0, "rgba(14,4,46,0)"); gr.addColorStop(1, "rgba(14,4,46,.96)"); g.fillStyle = gr; g.fillRect(0, 0, 160, 120);
+      for (const q of [G1, G2]) if (Math.hypot(kx(q[0]) - jx, ky(q[1]) - jy) > ray * 0.7) { rond(g, "rgba(236,213,103,.95)", kx(q[0]) - 3.2, ky(q[1]) - 2, 1.9); rond(g, "rgba(236,213,103,.95)", kx(q[0]) + 3.2, ky(q[1]) - 2, 1.9); }
+    } },
+    etages: { titre: "Prenez le monte-charge", texte: "Deux étages à vider : il passe de l'un à l'autre.", dessin(g, L, H, s) {
+      const P = 3.8, t = s % P, plan = ["########", "#.... ##", "########", "########", "#.... ##", "########"], a = fondu(t, P), monte = 1.0, A = [1, 4, 5, 4], Bp = [5, 1, 1, 1];
+      rSalle(g, plan, SOLS.clair); rPlaque(g, 5, 4); rPlaque(g, 5, 1);
+      const haut = t >= monte + 0.15, ua = t / monte, ub = (t - monte - 0.15) / 1.7;
+      for (let c = 1; c <= 4; c++) { if (!passe(A, ua)(c, 4)) dObjet(g, 1, c, 4, kx(c), ky(4), 0); if (!(haut && passe(Bp, ub)(c, 1))) dObjet(g, 1, c, 1, kx(c), ky(1), 0); }
+      rFleche(g, Y, kx(5), ky(4) - 12, kx(5), ky(1) + 14);
+      for (const [r, c] of [[1, "1"], [4, "0"]]) { rond(g, N, kx(6.3), ky(r), 8.5); texte(g, c, kx(6.3), ky(r) + 0.5, 13, Y); }
+      if (!haut) { const p = sur(A, ua); rJeton(g, p[0], p[1], rot(p[2]), 1 - 0.7 * borne((t - monte) / 0.15), a); } else { const p = sur(Bp, ub); rJeton(g, p[0], p[1], -rot(p[2]), 0.3 + 0.7 * borne((t - monte - 0.15) / 0.2), a); }
+      rVerdict(g, 40, 60, true, t - monte - 1.95);
+    } },
+    biofilm: { titre: "Évitez la traînée", texte: "Le biofilm laisse une traînée gluante : elle ralentit.", dessin(g, L, H, s) {
+      const P = 3.2, t = s % P, plan = ["########", "#      #", "########", "########", "#      #", "########"], a = fondu(t, P);
+      rSalle(g, plan, SOLS.clair, ["#ECD567", "#C4AC45"]);
+      const bx = mel(2.6, 6.3, t / 2.6), x1 = mel(1.2, 6, t / 1.4), x2 = mel(1.2, 3.4, t / 2.8);
+      g.fillStyle = "#7FA83A"; for (let c = 1.4; c < bx - 0.3; c += 0.55) { g.globalAlpha = 0.7 * a; g.beginPath(); g.ellipse(kx(c), ky(4) + 1, 8, 6.4, 0, 0, 6.3); g.fill(); } g.globalAlpha = 1;
+      rGerme(g, 4, bx, 4, { tv: t, vx: -1, a }); rJeton(g, x2, 4, rot(x2), 1, a); rJeton(g, x1, 1, rot(x1), 1, a);
+      rVerdict(g, 130, 48, true, 1); rVerdict(g, 30, 68, false, 1);
+    } },
+    cuirasse: { titre: "Gare au cuirassé", texte: "Figé, il se réveille bien avant les autres.", dessin(g, L, H, s) {
+      const P = 3.6, t = s % P, plan = ["########", "#      #", "# ##   #", "#      #", "#      #", "########"], a = fondu(t, P), reveil = 1.0, tue = 2.0;
+      rSalle(g, plan, SOLS.bleu); rBrume(g, Math.min(1, (P - 0.5 - t) * 2));
+      const pj = sur([1.3, 4, 5.8, 4], t / tue), k = borne((t - reveil) / 2.2), rx = mel(5.5, 4.2, k), ry = mel(1.3, 3.2, k);
+      if (t < tue) rGerme(g, 0, 5.8, 4, { fige: true, a }); else rAnneau(g, kx(5.8), ky(4), Y, (t - tue) / 0.5);
+      rGerme(g, 5, rx, ry, { fige: t < reveil, tv: t, vx: -0.4, vy: 1, a });
+      if (t >= reveil && t < reveil + 0.9) { g.save(); g.globalAlpha = a; texte(g, "!", kx(rx) + 13, ky(ry) - 13, 17, R); g.restore(); }
+      rJeton(g, pj[0], pj[1], rot(pj[2]), 1, a);
+      rVerdict(g, kx(5.8), ky(4) - 22, true, t - tue);
+    } },
+    garde: { titre: "Tenez la garde", texte: "Un germe de plus, figé moins longtemps. Tout ramasser.", dessin(g, L, H, s) {
+      const P = 3.6, t = s % P, plan = ["########", "#......#", "#.#..#.#", "#.#..#.#", "#......#", "########"], pts = [3.5, 4, 1, 4, 1, 1, 6, 1, 6, 3.2], u = t / 3.3, p = sur(pts, u), a = fondu(t, P), k = borne(t / 3.3);
+      rSalle(g, plan, SOLS.gris, ["#E5B4D9", "#BD86B0"]); rEtiq(g, plan, passe(pts, u));
+      rGerme(g, 0, mel(6, 3, k), 4, { tv: t, vx: -1, sens: -1, a }); rGerme(g, 1, mel(3.5, 3.5, k), mel(1.2, 3.2, k), { tv: t, vy: 1, a }); rGerme(g, 5, 6, mel(4, 3.6, k), { tv: t, vy: -1, a });
+      rJeton(g, p[0], p[1], rot(p[2]), 1, a);
+    } },
+  };
+  const PAR_PLAN = { flux: "flux", passeplats: "passeplat", panne: "noir", etages: "etages", alerte: "cuirasse" };
+  function regles(n) {
+    const c = (...k) => k.map(x => CARTES[x]);
+    if (n <= 0) return c("glisser", "ramasser", "fuir", "lingette");
+    if (n < 8) return [c("badge"), c("uv", "embusque"), c("flux"), c("passeplat", "sporule"), c("noir"), c("etages", "biofilm"), c("cuirasse")][n - 1];
+    const d = def(n), cle = PAR_PLAN[d.plan];                             // les gardes : la salle du jour, et le noir s'il tombe
+    return !cle ? c("garde") : d.noir && cle !== "noir" ? c(cle, "noir") : c(cle);
+  }
+
   function jouer(el, opt) {
     const { cv, ctx, liberer } = monter(el, H);
     cv.style.touchAction = "none";
@@ -392,20 +699,21 @@
     const tactile = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches, reduit = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const T = Math.min(34, Math.floor(Math.min(W / NC, (H - HB - 4) / NR))), X0 = Math.round((W - NC * T) / 2), Y0 = HB + Math.round((H - HB - NR * T) / 2), K = T / 24;
     const X = c => X0 + c * T, YH = r => Y0 + r * T, cx = c => X0 + c * T + T / 2, cy = r => Y0 + r * T + T / 2;
-    let clos = false, rendu = false, minuterie = 0, ancre = null, fiche = !!opt.fiche;
+    let clos = false, rendu = false, minuterie = 0, ancre = null, fiche = !!opt.fiche, attente = opt.fiche === false;   // sans fiche (la salle montre les règles) : le chrono attend le premier geste
     const TOUCHES = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, z: 0, w: 0, d: 1, s: 2, q: 3, a: 3 };
     const enfonce = e => {
       if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target && e.target.tagName || "")) return;
       const d = TOUCHES[e.key && e.key.length === 1 ? e.key.toLowerCase() : e.key];
       if (fiche && (d !== undefined || e.key === " " || e.key === "Enter")) { e.preventDefault(); fiche = false; return; }
+      if (attente && (e.key === " " || e.key === "Enter")) { e.preventDefault(); attente = false; return; }
       if (d === undefined) return;
-      e.preventDefault(); s.j.veut = d;
+      e.preventDefault(); attente = false; s.j.veut = d;
     };
     // Au doigt ou à la souris : un glissement donne la direction (plusieurs virages sans lever le doigt) ;
     // un simple appui vise le point touché par rapport au jeton.
     const point = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * W, (e.clientY - b.top) / b.width * W]; };
     const vers = (dx, dy) => { s.j.veut = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0); };
-    const appui = e => { e.preventDefault(); cv.focus({ preventScroll: true }); if (fiche) { fiche = false; return; } try { cv.setPointerCapture(e.pointerId); } catch (_) { } const p = point(e); ancre = { id: e.pointerId, x: p[0], y: p[1], glisse: false }; };
+    const appui = e => { e.preventDefault(); cv.focus({ preventScroll: true }); if (fiche) { fiche = false; return; } attente = false; try { cv.setPointerCapture(e.pointerId); } catch (_) { } const p = point(e); ancre = { id: e.pointerId, x: p[0], y: p[1], glisse: false }; };
     const bouge = e => {
       if (!ancre || e.pointerId !== ancre.id) return;
       const p = point(e), dx = p[0] - ancre.x, dy = p[1] - ancre.y;
@@ -591,8 +899,7 @@
 
     // ----- Les personnages.
     // Le jeton : le logo de la pharmacotechnie sur une rondelle épaisse, qui roule en avançant.
-    const logo = new Image(); let roule = 0, vieux = null;
-    logo.src = LOGO;
+    let roule = 0, vieux = null;
     function jeton(x, y) {
       if (vieux) { const d = (x - vieux[0]) + (y - vieux[1]); if (Math.abs(d) < T) roule += d / (14 * K); }   // il roule sans glisser
       vieux = [x, y];
@@ -601,11 +908,7 @@
       if (s.serie >= 10 && tv - tSerie < RA.serie) { const gr = ctx.createRadialGradient(x, y, 8, x, y, 24 * K); gr.addColorStop(0, s.serie >= 20 ? "rgba(236,119,57,.55)" : "rgba(236,213,103,.6)"); gr.addColorStop(1, "rgba(236,213,103,0)"); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, 24 * K, 0, 6.3); ctx.fill(); }
       ctx.save(); ctx.translate(x, y - 2); ctx.scale(K, K);
       if (abri) { ctx.strokeStyle = Y; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(0, 0, 18, 0, 6.3); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 0.6; }   // à l'abri : un halo pointillé, sans clignotement
-      ctx.fillStyle = N; ctx.beginPath(); ctx.arc(0, 4.5, 14, 0, 6.3); ctx.fill();          // la tranche
-      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(0, 0, 14, 0, 6.3); ctx.fill();
-      if (logo.complete && logo.naturalWidth) { ctx.save(); ctx.clip(); ctx.rotate(roule); ctx.drawImage(logo, -13.6, -13.6, 27.2, 27.2); ctx.restore(); }
-      else { ctx.fillStyle = N; ctx.beginPath(); ctx.arc(0, 0, 4, 0, 6.3); ctx.fill(); }
-      trait(ctx, 1.6); ctx.beginPath(); ctx.arc(0, 0, 14, 0, 6.3); ctx.stroke();
+      dJeton(ctx, roule);
       ctx.restore();
     }
     // Les germes : bacille (pisteur), staphylocoque (embusqué), moisissure (vagabond), spore (sporulé), biofilm, résistant cuirassé.
@@ -616,89 +919,11 @@
       ctx.fillStyle = "rgba(38,7,109,.24)"; ctx.beginPath(); ctx.ellipse(x + 1.5, y + 8.5 * K, (9 + saut) * e * K, 3.2 * e * K, 0, 0, 6.3); ctx.fill();
       ctx.save(); ctx.translate(x, y + saut - 1); ctx.scale(e * K, e * K);
       if (dort) ctx.globalAlpha = 0.6;
-      trait(ctx, 1.8); ctx.fillStyle = fige ? "#E6EAEE" : sprint ? R : COUL[k];
-      if (k === 0) {                                                        // le bacille : une gélule à flagelles
-        const sens = g.d === 3 ? -1 : 1;
-        ctx.lineWidth = 1.5; ctx.beginPath();
-        for (let i = -1; i <= 1; i += 2) { ctx.moveTo(-8 * sens, i * 2.5); ctx.quadraticCurveTo(-12 * sens, i * 2.5 + (vif ? Math.sin(tv * 12 + i) * 3 : 0), -15.5 * sens, i * 3.5); }
-        ctx.stroke(); ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.roundRect(-10, -6.5, 20, 13, 6.5); ctx.fill(); ctx.stroke();
-      } else if (k === 1) {                                                 // le staphylocoque : une grappe
-        for (const [bx, by, br] of [[-6.5, 3, 4.5], [6.5, 3.5, 4.5], [-4.5, -5.5, 4], [4.5, -6, 4]]) { ctx.beginPath(); ctx.arc(bx, by + (vif ? Math.sin(tv * 9 + bx) * 0.8 : 0), br, 0, 6.3); ctx.fill(); ctx.stroke(); }
-        ctx.beginPath(); ctx.arc(0, 0, 6.8, 0, 6.3); ctx.fill(); ctx.stroke();
-      } else if (k === 2) {                                                 // la moisissure : une houppette
-        ctx.beginPath();
-        for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283, rr = (i % 2 ? 6.6 : 10.2) + (vif ? Math.sin(tv * 7 + i) * 0.8 : 0); if (i) ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else ctx.moveTo(rr, 0); }
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-      } else if (k === 3) {                                                 // la spore : une coque ovale, doublée d'un anneau
-        ctx.beginPath(); ctx.ellipse(0, 0, 9, 10.5, 0, 0, 6.3); ctx.fill(); ctx.stroke();
-        ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(38,7,109,.5)"; ctx.beginPath(); ctx.ellipse(0, 0, 6.3, 7.8, 0, 0, 6.3); ctx.stroke(); trait(ctx, 1.8);
-        if (sprint && !reduit) { ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = -1; i <= 1; i++) { ctx.moveTo(-12, i * 5); ctx.lineTo(-17, i * 5); } ctx.stroke(); }
-      } else if (k === 4) {                                                 // le biofilm : une flaque bosselée
-        ctx.beginPath();
-        for (let i = 0; i <= 12; i++) { const a = i / 12 * 6.283, rr = 9.5 + Math.sin(i * 2.1 + (vif ? tv * 4 : 0)) * 1.6, px = Math.cos(a) * rr * 1.12, py = Math.sin(a) * rr * 0.82 + 1.5; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.beginPath(); ctx.arc(-6, 5, 1.6, 0, 6.3); ctx.arc(6.5, 4, 1.2, 0, 6.3); ctx.fill();
-      } else {                                                              // le résistant : un bacille cuirassé, à rivets
-        ctx.beginPath(); ctx.roundRect(-10, -8, 20, 16, 5); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(-8.5, -6.5, 17, 3.2);
-        ctx.fillStyle = N; for (const [bx, by] of [[-7.5, 5.5], [7.5, 5.5], [-7.5, -6], [7.5, -6]]) { ctx.beginPath(); ctx.arc(bx, by, 1, 0, 6.3); ctx.fill(); }
-      }
-      if (fige) {                                                           // figé : les yeux en croix, coiffé de mousse
-        ctx.lineWidth = 1.4; ctx.strokeStyle = N; ctx.beginPath();
-        for (const ex of [-3.2, 3.2]) { ctx.moveTo(ex - 1.6, -2.4); ctx.lineTo(ex + 1.6, 0.8); ctx.moveTo(ex + 1.6, -2.4); ctx.lineTo(ex - 1.6, 0.8); }
-        ctx.stroke(); ctx.fillStyle = "#fff"; ctx.lineWidth = 1.1;
-        for (const [bx, by, br] of [[-4.5, -7, 3], [1, -9, 3.6], [5.5, -6.5, 2.6]]) { ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.3); ctx.fill(); ctx.stroke(); }
-      } else {
-        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(-3.2, -1, 2.9, 0, 6.3); ctx.arc(3.2, -1, 2.9, 0, 6.3); ctx.fill();
-        ctx.fillStyle = N; ctx.beginPath(); ctx.arc(-3.2 + rx, -1 + ry, 1.45, 0, 6.3); ctx.arc(3.2 + rx, -1 + ry, 1.45, 0, 6.3); ctx.fill();
-        ctx.lineWidth = 1.4; ctx.strokeStyle = N; ctx.beginPath();
-        if (k === 0 || k === 5 || sprint) { ctx.moveTo(-6.2, -5.2); ctx.lineTo(-1.4, -3.4); ctx.moveTo(6.2, -5.2); ctx.lineTo(1.4, -3.4); }   // sourcils froncés
-        else if (k === 1) ctx.arc(0, 2.4, 2.6, 0.15 * Math.PI, 0.85 * Math.PI);                                                             // sourire en coin
-        else { ctx.moveTo(-6.2, -2.2); ctx.lineTo(-0.4, -2.2); ctx.moveTo(0.4, -2.2); ctx.lineTo(6.2, -2.2); }                              // paupières lourdes
-        ctx.stroke();
-        if (las) texte(ctx, "z", 9, -11, 9, N);
-      }
+      dGerme(ctx, k, { fige, sprint, las, vif, sens: g.d === 3 ? -1 : 1, tv, rx, ry, reduit });
       ctx.restore();
     }
-    function objet(o, c, r, x, y) {
-      const k = reduit ? 0 : Math.sin(tv * 5 + c);
-      if (o === 1) {                                                       // une étiquette, posée un peu de travers
-        ctx.save(); ctx.translate(x, y - 2.5); ctx.rotate(((c * 7 + r * 13) % 5 - 2) * 0.16);
-        ctx.fillStyle = "rgba(38,7,109,.2)"; ctx.fillRect(-3.2, -1.6, 8.6, 5.8);
-        trait(ctx, 1); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(-4, -2.8, 8, 5.6, 1.2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = [Y, O, P][(c + r * 2) % 3]; ctx.fillRect(-3.3, -2.1, 2.4, 4.2);
-        ctx.restore(); return;
-      }
-      const halo = [0, 0, "62,155,118", "185,166,240", "255,255,255", "236,213,103", "236,119,57"][o], gr = ctx.createRadialGradient(x, y, 3, x, y, 15 + k * 2);
-      gr.addColorStop(0, "rgba(" + halo + ",.6)"); gr.addColorStop(1, "rgba(" + halo + ",0)"); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, 17, 0, 6.3); ctx.fill();
-      ctx.fillStyle = "rgba(38,7,109,.25)"; ctx.beginPath(); ctx.ellipse(x + 1, y + 9, 6, 2.2, 0, 0, 6.3); ctx.fill();
-      ctx.save(); ctx.translate(x, y - 1.5 - k * 1.5); trait(ctx, 1.8);
-      if (o === 2) {                                                       // la lingette : un flacon de désinfectant
-        ctx.fillStyle = G; ctx.beginPath(); ctx.roundRect(-5.5, -2, 11, 11, 3); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(-2.5, -8, 5, 6, 1); ctx.roundRect(-7.5, -8, 6, 3, 1); ctx.fill();
-        ctx.fillStyle = C; ctx.fillRect(-3, 2, 6, 3.5);
-      } else if (o === 3) {                                                // la lampe UV : un tube violet et ses rayons
-        ctx.fillStyle = V; ctx.beginPath(); ctx.roundRect(-8, -2.5, 16, 7, 3.5); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = N; ctx.fillRect(-9.5, -1.5, 3, 5); ctx.fillRect(6.5, -1.5, 3, 5);
-        ctx.lineWidth = 1.4; ctx.beginPath(); for (const a of [-5, 0, 5]) { ctx.moveTo(a, -5); ctx.lineTo(a * 1.3, -9); } ctx.stroke();
-      } else if (o === 4) {                                                // la tenue de rechange : une blouse pliée
-        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(-4, -7); ctx.lineTo(-9, -3); ctx.lineTo(-6.5, 0); ctx.lineTo(-5, -1); ctx.lineTo(-5, 8); ctx.lineTo(5, 8); ctx.lineTo(5, -1); ctx.lineTo(6.5, 0); ctx.lineTo(9, -3); ctx.lineTo(4, -7); ctx.lineTo(0, -4); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = G; ctx.fillRect(-1, 0, 2, 6); ctx.fillRect(-3, 2, 6, 2);
-      } else if (o === 5) {                                                // le sablier
-        ctx.fillStyle = Y; ctx.beginPath(); ctx.moveTo(-6, -8); ctx.lineTo(6, -8); ctx.lineTo(1, 0); ctx.lineTo(6, 8); ctx.lineTo(-6, 8); ctx.lineTo(-1, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(-7, -8); ctx.lineTo(7, -8); ctx.moveTo(-7, 8); ctx.lineTo(7, 8); ctx.stroke();
-      } else {                                                             // le badge : une carte à pince
-        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(-6.5, -5, 13, 13, 2.5); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = O; ctx.fillRect(-5, -3.5, 10, 4); ctx.fillStyle = N; ctx.fillRect(-4, 3, 8, 1.6); ctx.beginPath(); ctx.roundRect(-2, -9, 4, 4.5, 1); ctx.fill();
-      }
-      ctx.restore();
-    }
-    const blouse = (x, y, plein) => {                                      // une tenue stérile au compteur
-      ctx.save(); ctx.translate(x, y); ctx.fillStyle = plein ? "#fff" : "rgba(255,255,255,.16)"; ctx.strokeStyle = plein ? V : "rgba(185,166,240,.5)"; ctx.lineWidth = 1.2; ctx.lineJoin = "round";
-      ctx.beginPath(); ctx.moveTo(-3, -6); ctx.lineTo(-7.5, -2.5); ctx.lineTo(-5.5, 0); ctx.lineTo(-4, -1); ctx.lineTo(-4, 6.5); ctx.lineTo(4, 6.5); ctx.lineTo(4, -1); ctx.lineTo(5.5, 0); ctx.lineTo(7.5, -2.5); ctx.lineTo(3, -6); ctx.lineTo(0, -3.5); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.restore();
-    };
+    const objet = (o, c, r, x, y) => dObjet(ctx, o, c, r, x, y, reduit ? 0 : Math.sin(tv * 5 + c));
+    const blouse = (x, y, plein) => dBlouse(ctx, x, y, plein);
     function entete() {
       const reste = Math.max(0, s.duree - s.t), part = Math.min(1, reste / s.duree0), parle = !clos && tv - tDit < 1.6 ? dit : "";
       ctx.fillStyle = N; ctx.fillRect(0, 0, W, HB);
@@ -709,7 +934,7 @@
       ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.beginPath(); ctx.roundRect(8, 30, W - 16, 7, 3.5); ctx.fill();
       ctx.fillStyle = part > 0.35 ? G : part > 0.15 ? Y : O; ctx.beginPath(); ctx.roundRect(8, 30, Math.max(7, (W - 16) * part), 7, 3.5); ctx.fill();
     }
-    function regles() {
+    function ficheRegles() {
       ctx.fillStyle = "rgba(38,7,109,.94)"; ctx.beginPath(); ctx.roundRect(22, 86, 316, 316, 18); ctx.fill();
       ctx.strokeStyle = V; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(27, 91, 306, 306, 14); ctx.stroke();
       texte(ctx, "Le labyrinthe de la ZAC", 180, 118, 19, Y);
@@ -782,7 +1007,8 @@
       if (rouge) { ctx.fillStyle = "rgba(216,64,43," + rouge.toFixed(3) + ")"; ctx.fillRect(X0, Y0, NC * T, NR * T); }
       if (fondu > 0) { ctx.fillStyle = "rgba(38,7,109," + Math.min(0.85, fondu * 3).toFixed(3) + ")"; ctx.fillRect(0, HB, W, H - HB); }
       entete();
-      if (fiche) regles();
+      if (fiche) ficheRegles();
+      if (attente) { ctx.fillStyle = "rgba(38,7,109,.9)"; ctx.beginPath(); ctx.roundRect(70, H - 40, 220, 28, 14); ctx.fill(); texte(ctx, tactile ? "Glissez le doigt pour partir" : "Une flèche, ou glissez, pour partir", 180, H - 25.5, 12.5, Y); }
       if (clos && !rendu) {
         ctx.fillStyle = "rgba(38,7,109,.92)"; ctx.beginPath(); ctx.roundRect(40, 190, 280, 96, 18); ctx.fill();
         texte(ctx, s.reussi ? "Lot complet !" : s.cause === "temps" ? "Chrono écoulé" : "Plus de tenue stérile", 180, 224, 24, Y);
@@ -791,7 +1017,7 @@
     }
     let annonce = -1; const annoncer = () => { const v = enCours(s); if (v !== annonce && typeof opt.onScore === "function") { annonce = v; opt.onScore(v); } };
     const arret = boucle(dt => {
-      if (!clos && !fiche) {
+      if (!clos && !fiche && !attente) {
         pas(s, dt); annoncer();
         if (s.fini) {
           clos = true; ancre = null;
@@ -811,6 +1037,6 @@
   root.PharmacoArcadeNiveaux.labyrinthe = {
     stats: [{ cle: "etiquettes", nom: "Étiquettes ramassées" }, { cle: "germes", nom: "Germes éliminés" }, { cle: "prises", nom: "Contaminations" }, { cle: "serie", nom: "Plus longue série", max: 1 }, { cle: "propres", nom: "Salles sans contamination" }],
     niveau: n => { const d = def(n), o = { titre: d.titre, objectif: d.objectif }; if (d.nouveau) o.nouveau = d.nouveau; return o; },
-    jouer, _coeur: coeur,
+    regles, jouer, _coeur: coeur,
   };
 })(typeof window !== "undefined" ? window : globalThis);
