@@ -183,8 +183,8 @@
   // Un anneau flotte autour du chemin de la flèche qui irait au centre de sa cible.
   function anneau(s, c, a) { const z = c.z * a.q, t = c.z / REG.V, ax = (c.x0 - s.ox) / c.z, ay = (c.y0 - REG.oeil + 0.5 * REG.G * t * t) / c.z, p = vol({ ox: s.ox, vx: 0, ax, ay, w: 0 }, z); return [p[0], p[1] + a.amp * Math.sin((s.t - s.t0) / a.per * 6.2832 + a.ph)]; }
   const pas = (s, dt) => { s.acc = (s.acc || 0) + dt; let g = 0; while (s.acc >= PAS && g++ < 60) { s.acc -= PAS; if (!s.fini) pas1(s); } if (g >= 60) s.acc = 0; };
-  // Le total de chaque rival de la finale, à la flèche où l'on en est.
-  const RIVAUX = [["Dame Ampoule", 1], ["Maître Bouchon", 0.8], ["Petit Cachet", 0.55]], rang = s => 1 + RIVAUX.filter(r => s.T.obj * r[1] * (s.k + (s.phase === "impact" || s.phase === "fin" ? 1 : 0)) / s.T.nb > s.total).length;
+  // Le total de chaque rival de la finale, à la flèche où l'on en est. Il accélère avec les volées lointaines, qui valent plus.
+  const RIVAUX = [["Dame Ampoule", 1], ["Maître Bouchon", 0.8], ["Petit Cachet", 0.55]], rang = s => 1 + RIVAUX.filter(r => s.T.obj * r[1] * Math.pow(Math.min(1, (s.k + (s.phase === "impact" ? 1 : 0)) / s.T.nb), 1.5) > s.total).length;
   // Objectif atteint : 1 000 au moins ; puis le total de points fait monter vers l'argent (1 875), l'or (2 250), le parfait (2 450), et au-delà jusqu'à 3 000.
   function score(s) {
     const T = s.T, x = s.total, ech = (a, b, u, v) => u + (v - u) * Math.max(0, x - a) / (b - a), q = x < T.arg ? ech(T.obj, T.arg, 1000, 1875) : x < T.or ? ech(T.arg, T.or, 1875, 2250) : x < T.max ? ech(T.or, T.max, 2250, 2450) : 2450 + 200 * (x - T.max) / (T.or - T.obj);
