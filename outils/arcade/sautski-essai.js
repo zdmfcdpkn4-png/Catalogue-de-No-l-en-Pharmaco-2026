@@ -16,7 +16,7 @@ const piloter = ([niveau, type, fiche, muet]) => {
   const tic = () => {
     if (!s || s.fini) return; requestAnimationFrame(tic); const t = performance.now(), a = K.attendu(s); if (a.t !== 'glisse' && cl) { fleche('ArrowLeft', false); fleche('ArrowRight', false); }
     if (a.t === 'choix') { if (s.tp > 0.7 && t - der > 500 && !fiche) { der = t; if (cl) { touche('keydown', '2'); touche('keyup', '2'); } else { poser(180, 520); lever(); } } else if (fiche && s.tp > 0.7) { fiche = false; } }
-    else if (a.t === 'vent') { if (s.tp > 0.8 && !bas && (K.ventA(s, s.tp) > s.v.m + s.v.a * 0.45 || s.tp > 6)) poser(180, 400); }
+    else if (a.t === 'vent') { if (s.tp > 0.8 && !bas && (K.ventA(s, s.tp) > s.v.m + s.v.a * 0.45 || s.tp > J._coeur.REG.vent - 0.6)) poser(180, 400); }
     else if (a.t === 'leve') { if (bas && a.dans < 0.012) lever(); }
     else if (a.t === 'glisse') { let vise = s.vol.cx; if (s.cible && s.vol.prevu > s.cible + 2) vise = -Math.min(0.6, (s.vol.prevu - s.cible) / 25); const e = s.vol.a - vise, u = Math.max(-1, Math.min(1, -2.4 * e - 0.4 * s.vol.va)); if (cl) { fleche('ArrowLeft', u < -0.22); fleche('ArrowRight', u > 0.22); } else { if (!bas && type === 'touch') poser(180, 560); x += Math.max(-9, Math.min(9, 180 + u * 62 - x)); ev('pointermove', x, 560); } }
     else if (a.t === 'touche') { if (bas) lever(); else if (a.dans < 0.012) { poser(180, 400); setTimeout(lever, 120); } }

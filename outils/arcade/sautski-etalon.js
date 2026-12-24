@@ -27,7 +27,7 @@ function partie(p, n, graine, forme, espion) {
         // Une cible courte, ou une dose croissante, se jouent d'abord barre basse : les plus adroits le savent mieux.
         if (s.T.jeu === 'cible' && alea() < p.patient + 0.2) b = s.cible < s.col.K * 0.97 ? 0 : 1; if (s.T.jeu === 'monte' && alea() < p.patient + 0.2) b = Math.min(2, Math.floor(s.i / 2)); J.choisir(s, b);
       }
-    } else if (a.t === 'vent') { const w = J.ventA(s, s.tp), but = s.v.m + s.v.a * (p.patient * 1.5 - 0.55); if (s.tp > att && w >= but || s.tp > 6.8) J.appui(s); }
+    } else if (a.t === 'vent') { const w = J.ventA(s, s.tp), but = s.v.m + s.v.a * (p.patient * 1.5 - 0.55); if (s.tp > att && w >= but || s.tp > J.REG.vent - 0.5) J.appui(s); }
     else if (a.t === 'leve') { if (a.dans <= err && !oubli) J.relache(s); }
     else if (a.t === 'touche') { if (s.tenu) J.relache(s); if (a.dans <= err && !oubli) J.appui(s); }
     else if (a.t === 'glisse') {
