@@ -4,6 +4,8 @@
 //         node outils/arcade/penalty-etalon.js gardiens [tirs]   part de buts de chaque frappe contre chaque gardien, tirs parfaits au hasard des coins (ce qui le trompe)
 //         node outils/arcade/penalty-etalon.js issues [parties]  ce que deviennent les tirs, niveau par niveau, joueurs mis d'office à chaque niveau (réussite comprise)
 //         node outils/arcade/penalty-etalon.js bloque [parties]  parties au hasard ou sans rien toucher sur 30 niveaux : tout doit finir, aucune phase trop longue
+//         node outils/arcade/penalty-etalon.js ref [parties]     primes de l'adroit, niveau par niveau : la table REF du jeu (deux tiers des rencontres gagnées dessous)
+//         node outils/arcade/penalty-etalon.js marteau [parties] niveau 1 joué en martelant, sans viser : ne doit pas réussir plus d'une fois sur cinq
 globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
 require(require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'penalty.js'));
 const J = PharmacoArcadeNiveaux.penalty._coeur;
@@ -18,12 +20,14 @@ const PROFILS = {
 const pick = L => L[Math.floor(alea() * L.length)];
 function idee(p, s) {
   if (s.cible) return { x: s.cible.x, y: s.cible.y, ty: pick(s.L.types) };
+  // L'idée du niveau : la zone la mieux payée, le vert libre, le numéro suivant ; plus ou moins souvent selon l'adresse.
+  const Z = k => { const z = J.ZONES[k]; return { x: z[0], y: z[1], ty: pick(s.L.types), z: k }; }; if (alea() < p.coin * 0.85) { if (s.zones) return Z(s.zones.k[alea() < 0.5 ? 0 : 1]); if (s.fant) return Z(s.fant.vert); if (s.seq) return Z(s.seq[s.si]); }
   if (s.or && alea() < p.coin * 0.55) return { x: s.or.x, y: s.or.y, ty: pick(s.L.types) };
   const m = p.coin, marge = 0.3 + p.vise * 1.3; return { x: (alea() < 0.5 ? -1 : 1) * (alea() < 0.12 ? 0.2 : (J.LG - marge) * (0.55 + 0.45 * (m + (1 - m) * alea()))), y: alea() < 0.5 ? 0.35 + 0.3 * alea() : J.HG - marge - 0.5 * alea(), ty: pick(s.L.types) };
 }
 function choisir(p, s) {
   if (alea() > p.lit) return idee(p, s); let bon = null, note = -1;
-  for (let i = 0; i < p.idees; i++) { const c = idee(p, s), r = J.essayer(s, c.x - s.vent * 1, c.y + (c.y > .6 ? s.L.lourd : 0), c.ty), q = r === 'but' ? 1 + p.coin * (Math.abs(c.x) > 2.65 && c.y > 2.05 ? 1 : Math.abs(c.x) > 2.9 ? 0.4 : 0) + 0.3 * alea() + (s.or && c.x === s.or.x ? 0.8 * p.coin : 0) : 0; if (q > note) { note = q; bon = c; } }
+  for (let i = 0; i < p.idees; i++) { const c = idee(p, s), r = J.essayer(s, c.x - s.vent * 1, c.y + (c.y > .6 ? s.L.lourd : 0), c.ty), q = r === 'but' ? 1 + p.coin * (Math.abs(c.x) > 2.65 && c.y > 2.05 ? 1 : Math.abs(c.x) > 2.9 ? 0.4 : 0) + (c.z ? p.coin * 0.5 * J.ZONES[c.z][4] : 0) + 0.3 * alea() + (s.or && c.x === s.or.x ? 0.8 * p.coin : 0) : 0; if (q > note) { note = q; bon = c; } }
   return bon;
 }
 function partie(p, n, graine, forme, memoire) {
@@ -31,11 +35,14 @@ function partie(p, n, graine, forme, memoire) {
   while (!s.fini && s.t < 400) {
     if (s.phase === 'vise') {
       if (!tir) tir = { quand: s.tp + p.prepa * (0.6 + 0.8 * alea()) * (s.cible ? 0.6 : 1), n: 0 };
-      if (s.tenu < 0 && s.tp > tir.quand) {
+      if (s.dor && tir.or === undefined) tir.or = alea() < p.lit; if (s.tenu < 0 && s.tp > tir.quand && !(tir.or && s.tp < s.dor.debut - 0.5)) {
         J.presser(s); const c = choisir(p, s); tir.c = c; tir.ex = gauss() * p.vise * f; tir.ey = gauss() * p.vise * f * 0.7; tir.fin = J.REG.t1 + s.L.fen * 0.35 + gauss() * p.tps * f; tir.max = tir.fin + (alea() < p.patience ? 0.5 : 0); s.type = c.ty; if (s.L.glisse) { tir.ex *= 1.2; }
       } else if (s.tenu >= 0) {
         const c = tir.c, vis = s.g.q.style === 'miroir' && s.tenu < tir.fin - 0.2 && p.lit > 0.5 ? -c.x : c.x, k = Math.min(1, J.PAS_SIM * 9); s.vx += (vis + tir.ex - s.vent * p.vent - s.vx) * k; s.vy += (Math.max(0.2, c.y + tir.ey + (c.y > .6 ? s.L.lourd * p.vent : 0)) - s.vy) * k;
-        if (s.tenu >= tir.fin) { const ok = s.tenu >= tir.max || s.cible || (++tir.n % 10 === 1 && J.essayer(s, c.x - s.vent, c.y, c.ty) === 'but'); if (ok) { J.lacher(s); tir = null; } }
+        // Zone éteinte en cours de visée : on recommence sur une autre ; fantôme devant : on attend un peu ; ballon d'or annoncé : on l'attend avant d'armer.
+        if (c.z && s.zones && !s.zones.k.includes(c.z) && alea() < p.lit * 0.1) { tir.c = choisir(p, s); tir.fin = Math.max(tir.fin, s.tenu + 0.25); }
+        const gene = s.fant && Math.abs(c.x - s.fant.x) < J.FANT.l + 0.15 && c.y < J.FANT.h && s.tenu < tir.fin + 1.2 && p.lit > 0.45;
+        if (s.tenu >= tir.fin && !gene) { const ok = s.tenu >= tir.max || s.cible || (++tir.n % 10 === 1 && J.essayer(s, c.x - s.vent, c.y, c.ty) === 'but'); if (ok) { J.lacher(s); tir = null; } }
       }
     } else tir = null;
     if (s.phase === 'elan') { if (!def) def = { ex: gauss() * p.main * f, ey: gauss() * p.main * f, voit: alea() < p.regarde, r: p.reac * f * (0.85 + 0.3 * alea()) }; if (def.voit) s.gants.cx = J.regard(s) * 0.9; }
@@ -49,7 +56,11 @@ if (process.argv[2] === 'gardiens') {
   const K = +(process.argv[3] || 400), noms = Object.keys(J.GARDIENS); console.log('part de buts (%), tirs sans dispersion, moment au hasard ; bas : 0,35 m, haut : 2,5 m, coins à 3,1 m\n' + ''.padEnd(12) + Object.keys(J.TIRS).map(t => (t + ' bas/haut').padStart(17)).join('') + '  piquée au centre');
   for (const nom of noms) { const n = J.DESSINES.findIndex(d => d.g === nom); let l = ''; const taux = (ty, y, x) => { let b = 0; for (let i = 0; i < K; i++) { const s = J.creer(n < 0 ? 1 : n, 100 + i * 17); s.vent = 0; s.mur = null; for (let k = 0; k < 60 + (i * 7) % 120; k++) J.pas(s, 1 / 60); if (J.essayer(s, x === undefined ? (i % 2 ? 1 : -1) * 3.1 : x, y, ty) === 'but') b++; } return Math.round(100 * b / K); }; for (const ty in J.TIRS) l += (taux(ty, 0.35) + ' / ' + taux(ty, 2.5)).padStart(17); console.log(nom.padEnd(12) + l + '  ' + taux('piquee', 1.8, 0)); }
 } else if (process.argv[2] === 'issues') {
-  const K = +(process.argv[3] || 100), qui = process.argv[4]; for (const nom in PROFILS) { if (qui && qui !== nom) continue; for (let n = 0; n < 16; n++) { const c = {}, sc = []; let r = 0, tot = 0, arr = 0, eux = 0, t = 0; for (let i = 0; i < K; i++) { const s = partie(PROFILS[nom], n, 300 + i * 91 + n, Math.max(0.6, 1 + gauss() * 0.2), {}); r += s.reussi; t += s.t; if (s.reussi) sc.push(J.score(s) / s.L.coef); arr += s.arrets; eux += s.eux.length; for (const x of s.issues) { c[x] = (c[x] || 0) + 1; tot++; } } sc.sort((a, b) => a - b); console.log(nom.padEnd(10), String(n + 1).padStart(2), J.tour(n).titre.padEnd(34), (100 * r / K).toFixed(0).padStart(4) + '%', (t / K).toFixed(0) + ' s', 'score', sc.length ? Math.round(sc[sc.length >> 1]) : '-', eux ? 'arrêts ' + Math.round(100 * arr / eux) + '%' : '', Object.entries(c).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + Math.round(100 * v / tot)).join(' ')); } }
+  const K = +(process.argv[3] || 100), qui = process.argv[4]; for (const nom in PROFILS) { if (qui && qui !== nom) continue; for (let n = 0; n < 16; n++) { const c = {}, sc = []; let r = 0, tot = 0, arr = 0, eux = 0, t = 0; for (let i = 0; i < K; i++) { const s = partie(PROFILS[nom], n, 300 + i * 91 + n, Math.max(0.6, 1 + gauss() * 0.2), {}); r += s.reussi; t += s.t; if (s.reussi) sc.push(J.score(s) / s.L.coef); arr += s.arrets; eux += s.eux.length; for (const x of s.issues) { c[x] = (c[x] || 0) + 1; tot++; } } sc.sort((a, b) => a - b); const med = u => sc.length ? Math.round(100 * sc.filter(x => x >= u).length / sc.length) : 0; console.log(nom.padEnd(10), String(n + 1).padStart(2), J.tour(n).titre.padEnd(34), (100 * r / K).toFixed(0).padStart(4) + '%', (t / K).toFixed(0) + ' s', 'score', sc.length ? Math.round(sc[sc.length >> 1]) : '-', 'argent ' + med(1870) + ' or ' + med(2245) + ' platine ' + med(2445), eux ? 'arrêts ' + Math.round(100 * arr / eux) + '%' : '', Object.entries(c).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + Math.round(100 * v / tot)).join(' ')); } }
+} else if (process.argv[2] === 'ref') {
+  const K = +(process.argv[3] || 150), R = []; for (let n = 0; n < 16; n++) { const L = []; for (let i = 0; i < K; i++) { const s = partie(PROFILS.adroit, n, 900 + i * 91 + n, Math.max(0.6, 1 + gauss() * 0.2), {}); if (s.reussi) L.push(J.brut(s)); } L.sort((a, b) => a - b); R.push(Math.round(L[Math.floor(L.length * 0.67)] / 10) * 10); } console.log('[' + R.join(', ') + ']');
+} else if (process.argv[2] === 'marteau') {
+  const K = +(process.argv[3] || 300); for (const T of [0.15, 0.3, 0.6, 1, 0]) { let r = 0, m = 0; for (let i = 0; i < K; i++) { const s = J.creer(0, 50 + i * 37); let c = 0; while (!s.fini && s.t < 400) { c += 1 / 60; if (c > (T || 0.1 + 1.2 * alea())) { c = 0; s.tenu >= 0 ? J.lacher(s) : J.presser(s); } J.pas(s, 1 / 60); s.evt.length = 0; } r += s.reussi; m = Math.max(m, J.score(s)); } console.log('appui toutes les', T || 'au hasard', 's : réussit', Math.round(100 * r / K) + ' %, meilleur score', m); }
 } else if (process.argv[2] === 'bloque') {
   const K = +(process.argv[3] || 20); let ko = 0, max = 0, tot = 0, duree = 0;
   for (let n = 0; n < 30; n++) for (let i = 0; i < K; i++) { const s = J.creer(n, 1 + i * 71 + n), passif = i % 5 === 0; let ph = '', t0 = 0; while (!s.fini && s.t < 900) { if (!passif && alea() < 0.06) { s.vx = alea() * 9 - 4.5; s.vy = alea() * 3.8; s.type = pick(s.L.types); alea() < 0.5 ? J.presser(s) : J.lacher(s); if (s.gants) { s.gants.cx = alea() * 8 - 4; s.gants.cy = alea() * 3; } } J.pas(s, 1 / 60); s.evt.length = 0; if (![s.b.x, s.b.y, s.b.z].every(isFinite)) ko++; const c = s.phase + s.issues.length + '-' + s.eux.length; if (c !== ph) { ph = c; t0 = s.t; } else if (s.phase !== 'vise') max = Math.max(max, s.t - t0); } tot++; duree = Math.max(duree, s.t); if (!s.fini) ko++; if (J.score(s) % 10 || J.score(s) > 3000 * s.L.coef || s.reussi && J.score(s) < 1000 * s.L.coef) ko++; }
