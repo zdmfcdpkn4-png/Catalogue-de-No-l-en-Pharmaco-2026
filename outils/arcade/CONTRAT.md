@@ -84,5 +84,8 @@ La salle affiche le titre et l'objectif au-dessus du jeu, puis entre deux niveau
 | badminton | Tournoi, adversaires, effets, double, volant de rechange, point d'or. |
 | plongeon (nouveau) | Bornes ajoutées le 24 décembre pour arriver à 25. Tremplin, haut vol, synchronisé, grand saut en plein air ; figures à enchaîner, difficulté choisie, entrée sans éclaboussure, jury. |
 | athletisme (nouveau) | Un décathlon de pharmacotechnie : sauts, lancers, sprint, relais, chacun avec son geste ; pas de haies (déjà prises). |
+| gelule (nouveau) | Bornes ajoutées le 24 décembre, 27 en tout. Vol en tunnel, vu de derrière : tubulures puis vaisseaux ; éviter, franchir des portes, libérer la dose au bon endroit. |
+| blisters (nouveau) | Un comprimé rebondit et fait éclater des plaquettes d'alvéoles ; bonus, plaquettes piégées, formes et règles qui changent. Ni batteurs ni bille (déjà au flipper). |
+| chariots (nouveau) | Course de chariots dans l'hôpital, vue de derrière : dérapages, raccourcis, objets, adversaires. À distinguer du vélo et de l'échappée. |
 
 `tir` et `badminton` sont les deux jeux de la finale : le pharmacien joue au concours, ne lui montrez rien d'eux avant le 25 décembre.
