@@ -519,104 +519,23 @@
     g.putImageData(im, 0, 0); return VOILES[quoi] = c;
   }
 
-  function jouer(el, opt) {
-    const { cv, ctx, xDe, liberer } = monter(el, H), s = creer(opt.niveau, (Math.random() * 1e9) | 0), T = s.T, LI = LIEUX[T.lieu], LB = s.LB;
-    const mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)");
-    cv.style.touchAction = "none";
-    cv.setAttribute("aria-label", "Le meeting du bain-marie. " + T.titre + ". " + s.nages.filter((x, i, L) => L.indexOf(x) === i).map(x => NAGES[x].nom + " : " + GESTES[x][1]).join(" ") + " Espace : plonger au bip, remonter de la coulée, virer au mur.");
-    if (opt.espion) opt.espion(s);   // pour le banc d'essai : l'état de la course, en lecture
-    let clos = false, arrete = false, minuterie = 0, tv = 0, lacet = 0, camV = 0, direct = -1, lent = 0, te = 0, serieV = 0, onde = -9, gloire = -9, bipT = -9, vueK = 0;
-    const gouttes = [], flocons = [], h = hasard(9), PEAU0 = "#F3CDA8", SOIR = !!LI.soir;
-    const logo = new Image(); logo.src = ICI + "../../img/menu-pharmacogames.webp";
+  // Les objets de la scène (nageur articulé, écume, bouée, méduse), communs à la course et aux cartes de règles.
+  // E : { ctx, P3 (du monde vers la toile), houle, lieu, lib, tv et te (temps, temps de l'eau) }.
+  let LOGO = null;
+  const logoImg = () => { if (!LOGO) { LOGO = new Image(); LOGO.src = ICI + "../../img/menu-pharmacogames.webp"; } return LOGO; };
+  function objets(E) {
+    const { ctx, P3, houle, lieu, lib } = E, LI = LIEUX[lieu], SOIR = !!LI.soir, PEAU0 = "#F3CDA8", logo = logoImg();
     // La lumière du lieu : au couchant, tout ce qui est face à nous est à contre-jour, bordé de lumière chaude.
-    const AM = AMBIANCES[T.lieu], amb = AM ? c => teinte(c, AM[0], AM[1]) : c => c, REFLET = SOIR ? "255,190,112" : "255,255,255", MOUSSE = SOIR ? "255,206,190" : "255,255,255", cote = SOIR ? 0.32 : -0.2;
-    for (let i = 0; i < 36; i++) flocons.push([h() * W, h() * H, 0.6 + h() * 1.6, h() * 6.3]);
-    // La brigade du relais : quatre coéquipiers, quatre bonnets.
-    const BONNETS = [[Y, O], [P, V], ["#8FE0B8", G], [O, Y]], bonnet = () => T.relais ? BONNETS[s.L % 4] : BONNETS[0];
-    const LARG = 2.5, xCouloir = i => (i - 2.5) * LARG, XJ = s.lib ? 0 : xCouloir(s.couloir), DEMI = s.lib ? 60 : 3 * LARG;
-    const sens = L => s.lib || L % 2 === 0 ? 1 : -1, zDe = (L, d) => sens(L) > 0 ? d : LB - d;
-    /* --- La caméra : derrière le nageur et au-dessus de lui ; elle pivote à chaque virage. --- */
-    const F = 330, CY = s.lib ? 316 : 326, PHI = s.lib ? 0.45 : 0.52, CP = Math.cos(PHI), SP = Math.sin(PHI), HORIZON = CY - F * Math.tan(PHI);
-    let hc = 4.6, bc = 4.5, cL = 1, sL = 0, tx = 0, tz = 0, ty = 0;
-    const camera = () => { cL = Math.cos(lacet); sL = Math.sin(lacet); };
-    // Un point du monde (mètres) vers l'écran : [x, y, échelle en px par mètre, profondeur].
-    const cam3 = (x, y, z) => { const dx = x - tx, dz = z - tz, f = dz * cL + dx * sL + bc, r = dx * cL - dz * sL, v = y - ty - hc; return [r, f * SP + v * CP, f * CP - v * SP]; };
-    const P3 = (x, y, z) => { const q = cam3(x, y, z); if (q[2] < 0.25) return null; const k = F / q[2]; return [180 + q[0] * k, CY - q[1] * k, k, q[2]]; };
-    // Un polygone, coupé au plan proche.
-    function poly(pts, coul, bord) {
-      const A = pts.map(p => cam3(p[0], p[1], p[2])), S = [], z0 = 0.3;
-      for (let i = 0; i < A.length; i++) { const a = A[i], b = A[(i + 1) % A.length]; if (a[2] >= z0) S.push(a); if ((a[2] >= z0) !== (b[2] >= z0)) { const u = (z0 - a[2]) / (b[2] - a[2]); S.push([mel(a[0], b[0], u), mel(a[1], b[1], u), z0]); } }
-      if (S.length < 3) return false; ctx.beginPath(); S.forEach((p, i) => ctx[i ? "lineTo" : "moveTo"](180 + p[0] * F / p[2], CY - p[1] * F / p[2])); ctx.closePath();
-      if (coul) { ctx.fillStyle = coul; ctx.fill(); } if (bord) { ctx.strokeStyle = bord; ctx.lineWidth = 1.2; ctx.stroke(); } return true;
-    }
-    const segment = (a, b) => { let p = cam3(a[0], a[1], a[2]), q = cam3(b[0], b[1], b[2]); if (p[2] < 0.3 && q[2] < 0.3) return; if (p[2] < 0.3 || q[2] < 0.3) { const u = (0.3 - p[2]) / (q[2] - p[2]), m = [mel(p[0], q[0], u), mel(p[1], q[1], u), 0.3]; if (p[2] < 0.3) p = m; else q = m; } ctx.moveTo(180 + p[0] * F / p[2], CY - p[1] * F / p[2]); ctx.lineTo(180 + q[0] * F / q[2], CY - q[1] * F / q[2]); };
-    const boite = (x0, x1, y0, y1, z0, z1, dessus, face, cote) => { const cx = tx - Math.sin(lacet) * bc, cz = tz - Math.cos(lacet) * bc; if (cx < x0) poly([[x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1]], cote); if (cx > x1) poly([[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], cote); if (cz < z0) poly([[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], face); if (cz > z1) poly([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], face); poly([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], dessus); };
-    const houle = (x, z) => LI.large ? 0.16 * Math.sin(z * 0.55 - te * 1.5) + 0.07 * Math.sin(x * 0.8 + z * 0.3 + te * 1.1) : 0.025 * Math.sin(z * 1.3 + te * 2 + x);
-
-    /* --- Le décor --- */
-    const decor = () => ((lacet * F - 90) % 720 + 720) % 720;
-    function loin() {
-      if (s.lib) { ctx.drawImage(ciel(T.lieu, HORIZON).c, 0, 0, W, HORIZON + 0.5); if (SOIR) { const l = 0.5 + 0.5 * Math.sin(tv * 1.6); ctx.fillStyle = "rgba(255,240,190," + 0.55 * l + ")"; ctx.beginPath(); ctx.arc(78, HORIZON - 34.5, 1.5 + 2 * l, 0, 6.3); ctx.fill(); } return; }
-      const f = halle(T.lieu, HORIZON); for (let x = -decor(); x < W; x += f.L) ctx.drawImage(f.c, x, 0, f.L, HORIZON + 0.5);
-    }
-    // Le bassin et ses plages : une seule surface calculée, qui suit la caméra quand elle pivote.
-    let plaque = null;
-    const finesse = () => lent > 60 ? 100 : lent > 25 ? 128 : 156;   // points calculés en largeur : moins si l'appareil peine, sans retour en arrière
-    function eau() {
-      if (s.lib) return large();
-      const w = finesse(); if (!plaque || plaque.w > w) plaque = plaqueMer(w);
-      bassin(T.lieu, plaque, HORIZON, { hc, bc, tx, tz, SP, CP, F, CY, cL, sL, demi: DEMI, lb: LB }, te, decor()); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.drawImage(plaque.c, 0, HORIZON, W, H - HORIZON);
-    }
-    // L'eau libre : la surface calculée, puis les filets d'écume des courants de travers. Appareil lent : surface plus grossière.
-    function large() {
-      const w = finesse(); if (!plaque || plaque.w > w) plaque = plaqueMer(w);
-      mer(T.lieu, plaque, HORIZON, { hc, bc, tx, tz, SP, CP, F, CY }, te); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.drawImage(plaque.c, 0, HORIZON, W, H - HORIZON);
-      // Quelques étincelles nettes dans le chemin de lumière : elles naissent et s'éteignent en douceur.
-      for (let i = 0; i < (SOIR ? 46 : 16); i++) { const u = (i * 0.618) % 1, y = HORIZON + 5 + u * u * 330, ph = te * (0.7 + (i % 5) * 0.13) + i * 2.4, a = Math.sin(ph); if (a < 0.2) continue; const k = Math.floor((ph - Math.PI / 2) / 6.2832), dx = Math.sin((i + 1) * 12.99 + k * 78.2), l = (1.6 + u * 7) * a; ctx.fillStyle = SOIR ? "rgba(255,236,178," + 0.8 * (a - 0.2) + ")" : "rgba(255,255,255," + 0.55 * (a - 0.2) + ")"; ctx.beginPath(); ctx.ellipse(SOLEIL.x + dx * (SOIR ? 9 + (y - HORIZON) * 0.2 : 100), y, l, 0.5 + u * 0.9, 0, 0, 6.3); ctx.fill(); }
-      for (const c of s.courants) { const g = c.p > 0 ? 1 : -1; if (c.z1 < tz - 4 || c.z0 > tz + 45) continue; ctx.lineCap = "round"; for (let k = 0; k < 7; k++) { const z = c.z0 + 1 + k * 2, q = P3(0, 0, z); if (!q) continue; ctx.strokeStyle = "rgba(" + MOUSSE + "," + borne(0.75 - q[3] / 60, 0.12, 0.6) + ")"; ctx.lineWidth = Math.max(1, q[2] * 0.045); ctx.beginPath(); for (let i = -4; i < 5; i++) { const x = i * 2.9 + (k * 1.7 + te * 1.5) % 2.9 * g, lo = 0.5 + 0.35 * Math.sin(i * 5 + k * 3), zz = z + 0.25 * Math.sin(i * 3 + k); if (!(k % 2)) { segment([x - lo, 0, zz], [x + lo, 0, zz + 0.04]); continue; } segment([x - 0.75, 0, z], [x + 0.75, 0, z]); segment([x + 0.75 * g, 0, z], [x + 0.42 * g, 0, z + 0.22]); segment([x + 0.75 * g, 0, z], [x + 0.42 * g, 0, z - 0.22]); } ctx.stroke(); } }
-    }
+    const AM = AMBIANCES[lieu], amb = AM ? c => teinte(c, AM[0], AM[1]) : c => c, REFLET = SOIR ? "255,190,112" : "255,255,255", MOUSSE = SOIR ? "255,206,190" : "255,255,255", cote = SOIR ? 0.32 : -0.2;
     // Ce qui flotte se mire dans l'eau : des barres sombres et brisées, qui viennent vers nous.
-    const mirer = (x, y, l, h, coul, n) => { ctx.fillStyle = coul; ctx.beginPath(); for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, X = x + Math.sin(te * 2.6 + i * 1.9) * l * 0.16 * (0.4 + u), L = l * (1 - u * 0.55) * (0.8 + 0.2 * Math.sin(te * 3.1 + i * 2.7)); ctx.moveTo(X + L, y + u * h); ctx.ellipse(X, y + u * h, L, h / n * 0.42, 0, 0, 6.3); } ctx.fill(); };
-    function bords() {
-      const [a, b] = LI.plage, z0 = -9, z1 = LB + 9;
-      // Les margelles, puis les gradins : contremarche dans l'ombre, nez de marche éclairé.
-      for (const c of [-1, 1]) { poly([[c * DEMI, 0.12, 0], [c * (DEMI + 0.5), 0.12, 0], [c * (DEMI + 0.5), 0.12, LB], [c * DEMI, 0.12, LB]], amb(a)); poly([[c * DEMI, 0.12, 0], [c * DEMI, -0.02, 0], [c * DEMI, -0.02, LB], [c * DEMI, 0.12, LB]], teinte(amb(a), N, 0.35)); poly([[c * (DEMI + 1.3), 0.02, z0], [c * (DEMI + 2), 0.02, z0], [c * (DEMI + 2), 0.02, z1], [c * (DEMI + 1.3), 0.02, z1]], "rgba(20,8,60,.18)"); }
-      const gc = LI.nuit ? "#3A2888" : T.lieu === "bain" ? "#A8683E" : T.lieu === "olympique" ? "#3C4E93" : T.lieu === "froid" ? "#86AFCB" : "#8C7AD6";
-      for (const c of [-1, 1]) for (let r = 0; r < 2; r++) { const x = c * (DEMI + 2 + r), y = 0.02 + r * 0.56; poly([[x, y, z0], [x, y + 0.56, z0], [x, y + 0.56, z1], [x, y, z1]], teinte(gc, "#120736", 0.35)); poly([[x, y + 0.56, z0], [x + c, y + 0.56, z0], [x + c, y + 0.56, z1], [x, y + 0.56, z1]], gc); poly([[x, y + 0.56, z0], [x + c * 0.1, y + 0.56, z0], [x + c * 0.1, y + 0.56, z1], [x, y + 0.56, z1]], "rgba(255,255,255,.5)"); }
-      // La palissade du bout de la halle, avec ses panneaux, leur ombre au sol et la lumière sur leur tranche.
-      const av = Math.cos(lacet) > 0, zf = av ? LB + 8 : -8; 
-      const de = av ? -1 : 1; poly([[-20, 0.03, zf], [20, 0.03, zf], [20, 0.03, zf + de * 1.1], [-20, 0.03, zf + de * 1.1]], "rgba(16,8,50,.28)");
-      for (let i = -5; i < 5; i++) { const g = P3(i * 4 + 2, 0.75, zf), t = ["BIEN DOSÉ", "LOT 2026", "LIBÉRÉ", "37 °C", "AU MG PRÈS"][(i + 5) % 5], c = [O, V, G, R, Y][(i + 5) % 5]; poly([[i * 4, 0, zf], [i * 4 + 3.94, 0, zf], [i * 4 + 3.94, 1.5, zf], [i * 4, 1.5, zf]], amb(c), N); poly([[i * 4, 1.36, zf], [i * 4 + 3.94, 1.36, zf], [i * 4 + 3.94, 1.5, zf], [i * 4, 1.5, zf]], "rgba(255,255,255,.35)"); poly([[i * 4, 0, zf], [i * 4 + 3.94, 0, zf], [i * 4 + 3.94, 0.34, zf], [i * 4, 0.34, zf]], "rgba(16,8,50,.22)"); if (g && g[2] > 7) texte(ctx, t, g[0], g[1], g[2] * 0.52, c === Y ? N : C); }
-      // Les tribunes et ce qui les garnit, du fond vers la caméra.
-      const L = [], sz = Math.cos(lacet) > 0 ? 1 : -1; for (let i = 18; i >= -1; i--) for (const c of [-1, 1]) for (let r = 0; r < 2; r++) { const k = (Math.round(tz / 1.5) * sz + i) * 7 + r * 3 + (c + 1) * 5, z = (Math.round(tz / 1.5) + i * sz) * 1.5 + r * 0.6; if (z < z0 || z > z1 || (Math.abs(k * 7919) % 100) / 100 > LI.dense) continue; L.push([c * (DEMI + 2.4 + r), 0.55 + r * 0.5, z, Math.abs(k)]); }
-      const joie = calme ? 0 : s.fini || s.L === s.nages.length - 1 && LB - s.d < 9 ? 1 : 0.25;
-      for (const m of L) { const q = P3(m[0], m[1] + Math.abs(Math.sin(tv * 5 + m[3])) * 0.16 * joie, m[2]); if (!q || q[2] < 7 || q[0] < -60 || q[0] > W + 60) continue; const t = q[2] * (LI.cote === "sapin" ? 2.1 : 1.35); ctx.fillStyle = "rgba(16,8,50,.28)"; ctx.beginPath(); ctx.ellipse(q[0] + t * 0.08, q[1] - t * 0.02, t * 0.3, t * 0.07, 0, 0, 6.3); ctx.fill(); ctx.drawImage(sprite(LI.cote, m[3] % 8, AM), q[0] - t * 0.375, q[1] - t, t * 0.75, t); }
-    }
-    function mur(z, vers) {
-      // Un mur du bassin : margelle, plaques de touche jaunes, six plots numérotés.
-      const [a, b] = LI.plage; poly([[-DEMI, 0.3, z], [DEMI, 0.3, z], [DEMI, -0.5, z], [-DEMI, -0.5, z]], b);
-      for (let i = 0; i < 6; i++) { const x = xCouloir(i); poly([[x - 1.05, 0.26, z - vers * 0.02], [x + 1.05, 0.26, z - vers * 0.02], [x + 1.05, -0.6, z - vers * 0.02], [x - 1.05, -0.6, z - vers * 0.02]], i === s.couloir ? Y : "#D9C66A", "rgba(38,7,109,.55)"); poly([[x - 0.08, 0.26, z - vers * 0.03], [x + 0.08, 0.26, z - vers * 0.03], [x + 0.08, -0.6, z - vers * 0.03], [x - 0.08, -0.6, z - vers * 0.03]], N); }
-      poly([[-DEMI, 0.3, z], [DEMI, 0.3, z], [DEMI, 0.3, z + vers * 1.4], [-DEMI, 0.3, z + vers * 1.4]], a, "rgba(38,7,109,.2)");
-      for (let i = 0; i < 6; i++) { const x = xCouloir(i), za = z + vers * 0.12, zb = z + vers * 0.95; boite(x - 0.36, x + 0.36, 0.3, 0.75, Math.min(za, zb), Math.max(za, zb), amb(i === s.couloir ? C : "#E9E4F5"), amb(i === s.couloir ? O : V), amb("#6A559F")); const q = P3(x, 0.52, vers > 0 === Math.cos(lacet) > 0 ? za : zb); if (q && q[2] > 9) texte(ctx, String(i + 1), q[0], q[1], q[2] * 0.36, N); }
-    }
-    function cordes() {
-      // Les lignes d'eau : de vrais flotteurs près du nageur, un trait de couleurs alternées plus loin.
-      const sz = Math.cos(lacet) > 0 ? 1 : -1, lim = tz + sz * 9;
-      for (let i = 1; i < 6; i++) {
-        const x = (i - 3) * LARG; for (let k = 0; k < 2; k++) { ctx.strokeStyle = LI.corde[k]; ctx.lineWidth = 2; ctx.beginPath(); for (let z = k * 1.2; z < LB; z += 2.4) { if (sz * (z - lim) < 0 || Math.abs(z - tz) > 34) continue; segment([x, 0.05, z], [x, 0.05, Math.min(LB, z + 1.2)]); } ctx.stroke(); }
-        for (let j = 24; j >= -10; j--) { const z = (Math.round(tz / 0.38) + j * sz) * 0.38; if (z < 0.1 || z > LB - 0.1) continue; const q = P3(x, 0.04 + houle(x, z) * 1.6, z); if (!q || q[0] < -14 || q[0] > W + 14 || q[1] > H + 10) continue; const r = q[2] * 0.12, bout = z < 5 || z > LB - 5; ctx.fillStyle = "rgba(10,20,80,.2)"; ctx.beginPath(); ctx.ellipse(q[0], q[1] + r * 0.7, r * 1.2, r * 0.6, 0, 0, 6.3); ctx.fill(); ctx.fillStyle = bout ? R : LI.corde[Math.round(z / 0.38) % 6 < 3 ? 0 : 1]; ctx.beginPath(); ctx.ellipse(q[0], q[1], r * 1.15, r, 0, 0, 6.3); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.beginPath(); ctx.ellipse(q[0] - r * 0.25, q[1] - r * 0.4, r * 0.5, r * 0.25, 0, 0, 6.3); ctx.fill(); }
-      }
-    }
-    function fanions(z) { const q0 = P3(-DEMI, 1.8, z), q1 = P3(DEMI, 1.8, z); if (!q0 || !q1 || q0[2] < 6) return; ctx.globalAlpha = q0[2] > 70 ? borne(1.9 - q0[2] / 80, 0.15, 1) : 1; ctx.strokeStyle = N; ctx.lineWidth = 1.2; ctx.beginPath(); segment([-DEMI, 1.85, z], [DEMI, 1.85, z]); ctx.stroke(); for (let i = 0; i < 30; i++) { const x = -DEMI + (i + 0.5) * DEMI / 15, o = 0.07 * Math.sin(tv * 3 + i); poly([[x - 0.2, 1.85, z], [x + 0.2, 1.85, z], [x + o, 1.4, z + o]], [R, C, Y, "#3A7BD5"][i % 4]); } ctx.globalAlpha = 1; }
-
-    /* --- Les nageurs : un corps articulé en trois dimensions, vu de dos et de dessus --- */
+    const mirer = (x, y, l, h, coul, n) => { ctx.fillStyle = coul; ctx.beginPath(); for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, X = x + Math.sin(E.te * 2.6 + i * 1.9) * l * 0.16 * (0.4 + u), L = l * (1 - u * 0.55) * (0.8 + 0.2 * Math.sin(E.te * 3.1 + i * 2.7)); ctx.moveTo(X + L, y + u * h); ctx.ellipse(X, y + u * h, L, h / n * 0.42, 0, 0, 6.3); } ctx.fill(); };
     // Un nageur se décrit dans son repère : f vers l'avant, r vers la droite, u vers le haut (mètres).
     function corps(x0, y0, z0, cap, po, col, proche) {
       const sa = Math.sin(cap), ca = Math.cos(cap), K = 1.22, M = (f, r, u) => P3(x0 + (f * sa + r * ca) * K, y0 + u * K, z0 + (f * ca - r * sa) * K), q0 = M(0, 0, 0); if (!q0 || q0[2] < 5 || q0[0] < -90 || q0[0] > W + 90 || q0[1] > H + 120) return;
       col = { bonnet: amb(col.bonnet), bande: amb(col.bande), maillot: amb(col.maillot), logo: col.logo }; const PEAU = amb(PEAU0), e = q0[2] * K, mouille = u => u < -0.05 && y0 < 0.4 ? borne(-u * 2.2 + 0.12, 0, 0.62) : 0;
       const membre = (A, ep, coul) => { const p = A.map(a => M(a[0], a[1], a[2])); if (p.some(q => !q)) return; const m = mouille(A[A.length - 1][2]), c = m ? teinte(coul, LI.eau[1], m) : coul; ctx.lineCap = ctx.lineJoin = "round"; for (const [w, k, d] of proche ? [[ep * e + 2.4, m ? "rgba(38,7,109," + (0.8 - m) + ")" : N, 0], [ep * e, c, 0], [ep * e * (SOIR ? 0.2 : 0.32), "rgba(" + REFLET + "," + (m ? 0.14 : SOIR ? 0.95 : 0.4) + ")", cote * ep * e]] : [[ep * e + 1.6, N, 0], [ep * e, c, 0]]) { ctx.strokeStyle = k; ctx.lineWidth = w; ctx.beginPath(); p.forEach((q, i) => ctx[i ? "lineTo" : "moveTo"](q[0] + Math.abs(d) * (SOIR ? 1 : -0.5), q[1] - Math.abs(d))); ctx.stroke(); } };
       // L'ombre au fond, puis les membres noyés, le tronc, la tête, enfin les bras sortis de l'eau.
-      if (s.lib && y0 < 0.2) mirer(q0[0] - (q0[0] - SOLEIL.x) * -0.03, q0[1] + e * 0.25, e * 0.4, e * 1.5, SOIR ? "rgba(24,12,52,.4)" : "rgba(8,44,66,.34)", 7);
+      if (lib && y0 < 0.2) mirer(q0[0] - (q0[0] - SOLEIL.x) * -0.03, q0[1] + e * 0.25, e * 0.4, e * 1.5, SOIR ? "rgba(24,12,52,.4)" : "rgba(8,44,66,.34)", 7);
       else if (y0 < 0.2 && proche) { const o = P3(x0 + 0.5, -1.7, z0); if (o) { ctx.fillStyle = "rgba(10,10,70,.2)"; ctx.beginPath(); ctx.ellipse(o[0], o[1], o[2] * 0.38, o[2] * 0.62, 0, 0, 6.3); ctx.fill(); } }
       const membres = []; for (const c of [-1, 1]) { const b = po.bras[c < 0 ? 0 : 1], j = po.jambes[c < 0 ? 0 : 1], ep = [0.02, c * 0.23, po.ro * c * 0.1 + po.ub]; membres.push([[ep, [(ep[0] + b[0]) / 2 + (b[3] || 0), (ep[1] + b[1]) / 2 + c * (b[4] || 0.08), (ep[2] + b[2]) / 2 + (b[5] || 0)], b], 0.115, PEAU, b[2]]); const ha = [-0.62, c * 0.12, po.uh]; membres.push([[ha, j[0], j[1]], 0.15, PEAU, j[1][2] - 0.02]); }
       for (const m of membres) if (m[3] <= 0.02) membre(m[0], m[1], m[2]);
@@ -671,9 +590,105 @@
     const debout = pret => ({ ub: 0.95 - (pret ? 0.18 : 0), uh: 0.78, ro: 0, ut: 1.12 - (pret ? 0.26 : 0), bras: [-1, 1].map(c => pret ? [0.36, c * 0.16, 0.12] : [-0.1, c * 0.42, 0.55]), jambes: [-1, 1].map(c => [[-0.3, c * 0.17, 0.42], [-0.42, c * 0.15, 0.02]]), tr: 0 });
     // L'écume autour d'un nageur, et son sillage en V.
     function ecume(x, z, cap, v, k) {
-      const sa = Math.sin(cap), ca = Math.cos(cap); for (let i = 0; i < 9; i++) for (const c of [-1, 1]) { const f = -0.5 - i * 0.34, r = c * (0.22 + i * 0.12 + 0.05 * Math.sin(tv * 7 + i * 2 + c)), q = P3(x + f * sa + r * ca, 0.01, z + f * ca - r * sa); if (!q || q[2] < 7) continue; ctx.fillStyle = "rgba(" + MOUSSE + "," + (0.5 * (1 - i / 9) * borne(v / 1.6, 0, 1) * k) + ")"; const t = q[2] * (0.1 + 0.05 * Math.sin(i * 3 + tv * 9 + c)); ctx.beginPath(); ctx.ellipse(q[0], q[1], t * 1.3, t * 0.7, 0, 0, 6.3); ctx.fill(); }
-      for (let i = 0; i < 9; i++) { const q = P3(x - (1.6 + 0.09 * i) * sa + Math.sin(i * 9 + tv * 13) * 0.2 * ca, 0.05 + 0.13 * Math.abs(Math.sin(tv * 11 + i * 2)), z - (1.6 + 0.09 * i) * ca - Math.sin(i * 9 + tv * 13) * 0.2 * sa); if (!q) continue; ctx.fillStyle = "rgba(" + MOUSSE + "," + 0.75 * k * borne(v, 0, 1) + ")"; ctx.beginPath(); ctx.arc(q[0], q[1], q[2] * 0.07 * (1 + 0.4 * Math.sin(tv * 20 + i)), 0, 6.3); ctx.fill(); }
+      const sa = Math.sin(cap), ca = Math.cos(cap); for (let i = 0; i < 9; i++) for (const c of [-1, 1]) { const f = -0.5 - i * 0.34, r = c * (0.22 + i * 0.12 + 0.05 * Math.sin(E.tv * 7 + i * 2 + c)), q = P3(x + f * sa + r * ca, 0.01, z + f * ca - r * sa); if (!q || q[2] < 7) continue; ctx.fillStyle = "rgba(" + MOUSSE + "," + (0.5 * (1 - i / 9) * borne(v / 1.6, 0, 1) * k) + ")"; const t = q[2] * (0.1 + 0.05 * Math.sin(i * 3 + E.tv * 9 + c)); ctx.beginPath(); ctx.ellipse(q[0], q[1], t * 1.3, t * 0.7, 0, 0, 6.3); ctx.fill(); }
+      for (let i = 0; i < 9; i++) { const q = P3(x - (1.6 + 0.09 * i) * sa + Math.sin(i * 9 + E.tv * 13) * 0.2 * ca, 0.05 + 0.13 * Math.abs(Math.sin(E.tv * 11 + i * 2)), z - (1.6 + 0.09 * i) * ca - Math.sin(i * 9 + E.tv * 13) * 0.2 * sa); if (!q) continue; ctx.fillStyle = "rgba(" + MOUSSE + "," + 0.75 * k * borne(v, 0, 1) + ")"; ctx.beginPath(); ctx.arc(q[0], q[1], q[2] * 0.07 * (1 + 0.4 * Math.sin(E.tv * 20 + i)), 0, 6.3); ctx.fill(); }
     }
+    function bouee(b) {
+      const q = P3(b.x, houle(b.x, b.z), b.z); if (!q || q[3] > 60 || q[2] < 4) return; const e = q[2] * 0.62, [x, y] = q, fait = b.etat, c = b.cote; ctx.lineWidth = Math.max(1, e * 0.07); ctx.strokeStyle = N;
+      mirer(x, y + e * 0.12, e * 0.6, e * 1.7, SOIR ? "rgba(70,26,62,.5)" : "rgba(196,84,40,.34)", 8); const cl = fait > 0 ? G : fait < 0 ? "#8B86A8" : O, vol = ctx.createLinearGradient(x - e * 0.6, 0, x + e * 0.6, 0); if (SOIR) { vol.addColorStop(0, teinte(cl, "#2E1548", 0.7)); vol.addColorStop(0.6, teinte(cl, "#2E1548", 0.4)); vol.addColorStop(0.86, cl); vol.addColorStop(1, "#FFD08A"); } else { vol.addColorStop(0, teinte(cl, "#FFFFFF", 0.3)); vol.addColorStop(0.35, cl); vol.addColorStop(1, teinte(cl, N, 0.45)); } ctx.fillStyle = vol; ctx.beginPath(); ctx.moveTo(x - e * 0.68, y); ctx.quadraticCurveTo(x - e * 0.5, y - e * 0.8, x, y - e * 1.7); ctx.quadraticCurveTo(x + e * 0.5, y - e * 0.8, x + e * 0.68, y); ctx.quadraticCurveTo(x, y + e * 0.32, x - e * 0.68, y); ctx.fill(); ctx.stroke(); if (!SOIR) { ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.beginPath(); ctx.ellipse(x - e * 0.22, y - e * 0.62, e * 0.09, e * 0.42, 0.25, 0, 6.3); ctx.fill(); } const bl = ctx.createLinearGradient(x - e * 0.55, 0, x + e * 0.55, 0); bl.addColorStop(0, SOIR ? "#8C6A8E" : "#FFFFFF"); bl.addColorStop(1, SOIR ? "#FFE9C4" : "#C9C6DC"); ctx.fillStyle = bl; ctx.beginPath(); ctx.moveTo(x - e * 0.55, y - e * 0.38); ctx.quadraticCurveTo(x, y - e * 0.16, x + e * 0.55, y - e * 0.38); ctx.lineTo(x + e * 0.43, y - e * 0.66); ctx.quadraticCurveTo(x, y - e * 0.46, x - e * 0.43, y - e * 0.66); ctx.fill(); ctx.strokeStyle = "rgba(" + MOUSSE + ",.8)"; ctx.lineWidth = Math.max(1, e * 0.08); ctx.beginPath(); ctx.ellipse(x, y + e * 0.06, e * (0.78 + 0.05 * Math.sin(E.tv * 3)), e * 0.2, 0, 0.25, 2.9); ctx.stroke();
+      if (!fait) { const g = P3(b.x + c * 1.2, 0, b.z); if (g) { const k = Math.max(9, g[2] * 0.34), d = 3 * Math.sin(E.tv * 5) * c, xf = g[0] + d, yf = g[1] - k * 1.7; ctx.fillStyle = Y; ctx.strokeStyle = N; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(xf - c * k, yf - k * 0.35); ctx.lineTo(xf, yf - k * 0.35); ctx.lineTo(xf, yf - k * 0.8); ctx.lineTo(xf + c * k, yf); ctx.lineTo(xf, yf + k * 0.8); ctx.lineTo(xf, yf + k * 0.35); ctx.lineTo(xf - c * k, yf + k * 0.35); ctx.closePath(); ctx.fill(); ctx.stroke(); } }
+    }
+    function meduse(m) { const q = P3(m.x, -0.1, m.z); if (!q || q[3] > 40 || q[2] < 4) return; const e = q[2] * 0.42, b = 1 + 0.12 * Math.sin(E.tv * 3 + m.z), [x, y] = q; ctx.globalAlpha = m.touchee ? 0.35 : 0.9; ctx.strokeStyle = "#F7B7E3"; ctx.lineWidth = Math.max(1, e * 0.1); ctx.beginPath(); for (let i = -2; i < 3; i++) { ctx.moveTo(x + i * e * 0.32, y); ctx.quadraticCurveTo(x + i * e * 0.32 + Math.sin(E.tv * 2.4 + i) * e * 0.3, y + e * 0.5, x + i * e * 0.36, y + e * 1.05); } ctx.stroke(); const gl = ctx.createRadialGradient(x + (SOIR ? e * 0.4 : -e * 0.3), y - e * 0.35, e * 0.05, x, y - e * 0.2, e * 1.05); gl.addColorStop(0, SOIR ? "#FFE0B0" : "#FFD9F2"); gl.addColorStop(0.45, SOIR ? "#F08AB0" : "#EE8FD2"); gl.addColorStop(1, SOIR ? "rgba(122,48,130,.8)" : "rgba(190,70,160,.8)"); ctx.fillStyle = gl; ctx.strokeStyle = SOIR ? "rgba(60,20,80,.8)" : N; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.ellipse(x, y, e * b, e * 0.72 / b, 0, 3.14, 6.29); ctx.quadraticCurveTo(x, y + e * 0.3, x - e * b, y); ctx.fill(); ctx.stroke(); ctx.fillStyle = "rgba(255,255,255,.5)"; ctx.beginPath(); ctx.ellipse(x - e * 0.35, y - e * 0.35, e * 0.22, e * 0.12, -0.4, 0, 6.3); ctx.fill(); ctx.globalAlpha = 1; }
+    return { AM, amb, MOUSSE, mirer, corps, pose, debout, ecume, bouee, meduse };
+  }
+  function jouer(el, opt) {
+    const { cv, ctx, xDe, liberer } = monter(el, H), s = creer(opt.niveau, (Math.random() * 1e9) | 0), T = s.T, LI = LIEUX[T.lieu], LB = s.LB;
+    const mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)");
+    cv.style.touchAction = "none";
+    if (!opt.fiche) { versPlot(s); s.tm = -0.8; }   // les règles sont déjà lues : droit aux marques, avec le temps de poser le doigt
+    cv.setAttribute("aria-label", "Le meeting du bain-marie. " + T.titre + ". " + s.nages.filter((x, i, L) => L.indexOf(x) === i).map(x => NAGES[x].nom + " : " + GESTES[x][1]).join(" ") + " Espace : plonger au bip, remonter de la coulée, virer au mur.");
+    if (opt.espion) opt.espion(s);   // pour le banc d'essai : l'état de la course, en lecture
+    let clos = false, arrete = false, minuterie = 0, tv = 0, lacet = 0, camV = 0, direct = -1, lent = 0, te = 0, serieV = 0, onde = -9, gloire = -9, bipT = -9, vueK = 0;
+    const gouttes = [], flocons = [], h = hasard(9), SOIR = !!LI.soir;
+    for (let i = 0; i < 36; i++) flocons.push([h() * W, h() * H, 0.6 + h() * 1.6, h() * 6.3]);
+    // La brigade du relais : quatre coéquipiers, quatre bonnets.
+    const BONNETS = [[Y, O], [P, V], ["#8FE0B8", G], [O, Y]], bonnet = () => T.relais ? BONNETS[s.L % 4] : BONNETS[0];
+    const LARG = 2.5, xCouloir = i => (i - 2.5) * LARG, XJ = s.lib ? 0 : xCouloir(s.couloir), DEMI = s.lib ? 60 : 3 * LARG;
+    const sens = L => s.lib || L % 2 === 0 ? 1 : -1, zDe = (L, d) => sens(L) > 0 ? d : LB - d;
+    /* --- La caméra : derrière le nageur et au-dessus de lui ; elle pivote à chaque virage. --- */
+    const F = 330, CY = s.lib ? 316 : 326, PHI = s.lib ? 0.45 : 0.52, CP = Math.cos(PHI), SP = Math.sin(PHI), HORIZON = CY - F * Math.tan(PHI);
+    let hc = 4.6, bc = 4.5, cL = 1, sL = 0, tx = 0, tz = 0, ty = 0;
+    const camera = () => { cL = Math.cos(lacet); sL = Math.sin(lacet); };
+    // Un point du monde (mètres) vers l'écran : [x, y, échelle en px par mètre, profondeur].
+    const cam3 = (x, y, z) => { const dx = x - tx, dz = z - tz, f = dz * cL + dx * sL + bc, r = dx * cL - dz * sL, v = y - ty - hc; return [r, f * SP + v * CP, f * CP - v * SP]; };
+    const P3 = (x, y, z) => { const q = cam3(x, y, z); if (q[2] < 0.25) return null; const k = F / q[2]; return [180 + q[0] * k, CY - q[1] * k, k, q[2]]; };
+    // Un polygone, coupé au plan proche.
+    function poly(pts, coul, bord) {
+      const A = pts.map(p => cam3(p[0], p[1], p[2])), S = [], z0 = 0.3;
+      for (let i = 0; i < A.length; i++) { const a = A[i], b = A[(i + 1) % A.length]; if (a[2] >= z0) S.push(a); if ((a[2] >= z0) !== (b[2] >= z0)) { const u = (z0 - a[2]) / (b[2] - a[2]); S.push([mel(a[0], b[0], u), mel(a[1], b[1], u), z0]); } }
+      if (S.length < 3) return false; ctx.beginPath(); S.forEach((p, i) => ctx[i ? "lineTo" : "moveTo"](180 + p[0] * F / p[2], CY - p[1] * F / p[2])); ctx.closePath();
+      if (coul) { ctx.fillStyle = coul; ctx.fill(); } if (bord) { ctx.strokeStyle = bord; ctx.lineWidth = 1.2; ctx.stroke(); } return true;
+    }
+    const segment = (a, b) => { let p = cam3(a[0], a[1], a[2]), q = cam3(b[0], b[1], b[2]); if (p[2] < 0.3 && q[2] < 0.3) return; if (p[2] < 0.3 || q[2] < 0.3) { const u = (0.3 - p[2]) / (q[2] - p[2]), m = [mel(p[0], q[0], u), mel(p[1], q[1], u), 0.3]; if (p[2] < 0.3) p = m; else q = m; } ctx.moveTo(180 + p[0] * F / p[2], CY - p[1] * F / p[2]); ctx.lineTo(180 + q[0] * F / q[2], CY - q[1] * F / q[2]); };
+    const boite = (x0, x1, y0, y1, z0, z1, dessus, face, cote) => { const cx = tx - Math.sin(lacet) * bc, cz = tz - Math.cos(lacet) * bc; if (cx < x0) poly([[x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1]], cote); if (cx > x1) poly([[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], cote); if (cz < z0) poly([[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], face); if (cz > z1) poly([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], face); poly([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], dessus); };
+    const houle = (x, z) => LI.large ? 0.16 * Math.sin(z * 0.55 - te * 1.5) + 0.07 * Math.sin(x * 0.8 + z * 0.3 + te * 1.1) : 0.025 * Math.sin(z * 1.3 + te * 2 + x);
+    const { AM, amb, MOUSSE, mirer, corps, pose, debout, ecume, bouee, meduse } = objets({ ctx, P3, houle, lieu: T.lieu, lib: s.lib, get tv() { return tv; }, get te() { return te; } });
+
+    /* --- Le décor --- */
+    const decor = () => ((lacet * F - 90) % 720 + 720) % 720;
+    function loin() {
+      if (s.lib) { ctx.drawImage(ciel(T.lieu, HORIZON).c, 0, 0, W, HORIZON + 0.5); if (SOIR) { const l = 0.5 + 0.5 * Math.sin(tv * 1.6); ctx.fillStyle = "rgba(255,240,190," + 0.55 * l + ")"; ctx.beginPath(); ctx.arc(78, HORIZON - 34.5, 1.5 + 2 * l, 0, 6.3); ctx.fill(); } return; }
+      const f = halle(T.lieu, HORIZON); for (let x = -decor(); x < W; x += f.L) ctx.drawImage(f.c, x, 0, f.L, HORIZON + 0.5);
+    }
+    // Le bassin et ses plages : une seule surface calculée, qui suit la caméra quand elle pivote.
+    let plaque = null;
+    const finesse = () => lent > 60 ? 100 : lent > 25 ? 128 : 156;   // points calculés en largeur : moins si l'appareil peine, sans retour en arrière
+    function eau() {
+      if (s.lib) return large();
+      const w = finesse(); if (!plaque || plaque.w > w) plaque = plaqueMer(w);
+      bassin(T.lieu, plaque, HORIZON, { hc, bc, tx, tz, SP, CP, F, CY, cL, sL, demi: DEMI, lb: LB }, te, decor()); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.drawImage(plaque.c, 0, HORIZON, W, H - HORIZON);
+    }
+    // L'eau libre : la surface calculée, puis les filets d'écume des courants de travers. Appareil lent : surface plus grossière.
+    function large() {
+      const w = finesse(); if (!plaque || plaque.w > w) plaque = plaqueMer(w);
+      mer(T.lieu, plaque, HORIZON, { hc, bc, tx, tz, SP, CP, F, CY }, te); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.drawImage(plaque.c, 0, HORIZON, W, H - HORIZON);
+      // Quelques étincelles nettes dans le chemin de lumière : elles naissent et s'éteignent en douceur.
+      for (let i = 0; i < (SOIR ? 46 : 16); i++) { const u = (i * 0.618) % 1, y = HORIZON + 5 + u * u * 330, ph = te * (0.7 + (i % 5) * 0.13) + i * 2.4, a = Math.sin(ph); if (a < 0.2) continue; const k = Math.floor((ph - Math.PI / 2) / 6.2832), dx = Math.sin((i + 1) * 12.99 + k * 78.2), l = (1.6 + u * 7) * a; ctx.fillStyle = SOIR ? "rgba(255,236,178," + 0.8 * (a - 0.2) + ")" : "rgba(255,255,255," + 0.55 * (a - 0.2) + ")"; ctx.beginPath(); ctx.ellipse(SOLEIL.x + dx * (SOIR ? 9 + (y - HORIZON) * 0.2 : 100), y, l, 0.5 + u * 0.9, 0, 0, 6.3); ctx.fill(); }
+      for (const c of s.courants) { const g = c.p > 0 ? 1 : -1; if (c.z1 < tz - 4 || c.z0 > tz + 45) continue; ctx.lineCap = "round"; for (let k = 0; k < 7; k++) { const z = c.z0 + 1 + k * 2, q = P3(0, 0, z); if (!q) continue; ctx.strokeStyle = "rgba(" + MOUSSE + "," + borne(0.75 - q[3] / 60, 0.12, 0.6) + ")"; ctx.lineWidth = Math.max(1, q[2] * 0.045); ctx.beginPath(); for (let i = -4; i < 5; i++) { const x = i * 2.9 + (k * 1.7 + te * 1.5) % 2.9 * g, lo = 0.5 + 0.35 * Math.sin(i * 5 + k * 3), zz = z + 0.25 * Math.sin(i * 3 + k); if (!(k % 2)) { segment([x - lo, 0, zz], [x + lo, 0, zz + 0.04]); continue; } segment([x - 0.75, 0, z], [x + 0.75, 0, z]); segment([x + 0.75 * g, 0, z], [x + 0.42 * g, 0, z + 0.22]); segment([x + 0.75 * g, 0, z], [x + 0.42 * g, 0, z - 0.22]); } ctx.stroke(); } }
+    }
+    function bords() {
+      const [a, b] = LI.plage, z0 = -9, z1 = LB + 9;
+      // Les margelles, puis les gradins : contremarche dans l'ombre, nez de marche éclairé.
+      for (const c of [-1, 1]) { poly([[c * DEMI, 0.12, 0], [c * (DEMI + 0.5), 0.12, 0], [c * (DEMI + 0.5), 0.12, LB], [c * DEMI, 0.12, LB]], amb(a)); poly([[c * DEMI, 0.12, 0], [c * DEMI, -0.02, 0], [c * DEMI, -0.02, LB], [c * DEMI, 0.12, LB]], teinte(amb(a), N, 0.35)); poly([[c * (DEMI + 1.3), 0.02, z0], [c * (DEMI + 2), 0.02, z0], [c * (DEMI + 2), 0.02, z1], [c * (DEMI + 1.3), 0.02, z1]], "rgba(20,8,60,.18)"); }
+      const gc = LI.nuit ? "#3A2888" : T.lieu === "bain" ? "#A8683E" : T.lieu === "olympique" ? "#3C4E93" : T.lieu === "froid" ? "#86AFCB" : "#8C7AD6";
+      for (const c of [-1, 1]) for (let r = 0; r < 2; r++) { const x = c * (DEMI + 2 + r), y = 0.02 + r * 0.56; poly([[x, y, z0], [x, y + 0.56, z0], [x, y + 0.56, z1], [x, y, z1]], teinte(gc, "#120736", 0.35)); poly([[x, y + 0.56, z0], [x + c, y + 0.56, z0], [x + c, y + 0.56, z1], [x, y + 0.56, z1]], gc); poly([[x, y + 0.56, z0], [x + c * 0.1, y + 0.56, z0], [x + c * 0.1, y + 0.56, z1], [x, y + 0.56, z1]], "rgba(255,255,255,.5)"); }
+      // La palissade du bout de la halle, avec ses panneaux, leur ombre au sol et la lumière sur leur tranche.
+      const av = Math.cos(lacet) > 0, zf = av ? LB + 8 : -8; 
+      const de = av ? -1 : 1; poly([[-20, 0.03, zf], [20, 0.03, zf], [20, 0.03, zf + de * 1.1], [-20, 0.03, zf + de * 1.1]], "rgba(16,8,50,.28)");
+      for (let i = -5; i < 5; i++) { const g = P3(i * 4 + 2, 0.75, zf), t = ["BIEN DOSÉ", "LOT 2026", "LIBÉRÉ", "37 °C", "AU MG PRÈS"][(i + 5) % 5], c = [O, V, G, R, Y][(i + 5) % 5]; poly([[i * 4, 0, zf], [i * 4 + 3.94, 0, zf], [i * 4 + 3.94, 1.5, zf], [i * 4, 1.5, zf]], amb(c), N); poly([[i * 4, 1.36, zf], [i * 4 + 3.94, 1.36, zf], [i * 4 + 3.94, 1.5, zf], [i * 4, 1.5, zf]], "rgba(255,255,255,.35)"); poly([[i * 4, 0, zf], [i * 4 + 3.94, 0, zf], [i * 4 + 3.94, 0.34, zf], [i * 4, 0.34, zf]], "rgba(16,8,50,.22)"); if (g && g[2] > 7) texte(ctx, t, g[0], g[1], g[2] * 0.52, c === Y ? N : C); }
+      // Les tribunes et ce qui les garnit, du fond vers la caméra.
+      const L = [], sz = Math.cos(lacet) > 0 ? 1 : -1; for (let i = 18; i >= -1; i--) for (const c of [-1, 1]) for (let r = 0; r < 2; r++) { const k = (Math.round(tz / 1.5) * sz + i) * 7 + r * 3 + (c + 1) * 5, z = (Math.round(tz / 1.5) + i * sz) * 1.5 + r * 0.6; if (z < z0 || z > z1 || (Math.abs(k * 7919) % 100) / 100 > LI.dense) continue; L.push([c * (DEMI + 2.4 + r), 0.55 + r * 0.5, z, Math.abs(k)]); }
+      const joie = calme ? 0 : s.fini || s.L === s.nages.length - 1 && LB - s.d < 9 ? 1 : 0.25;
+      for (const m of L) { const q = P3(m[0], m[1] + Math.abs(Math.sin(tv * 5 + m[3])) * 0.16 * joie, m[2]); if (!q || q[2] < 7 || q[0] < -60 || q[0] > W + 60) continue; const t = q[2] * (LI.cote === "sapin" ? 2.1 : 1.35); ctx.fillStyle = "rgba(16,8,50,.28)"; ctx.beginPath(); ctx.ellipse(q[0] + t * 0.08, q[1] - t * 0.02, t * 0.3, t * 0.07, 0, 0, 6.3); ctx.fill(); ctx.drawImage(sprite(LI.cote, m[3] % 8, AM), q[0] - t * 0.375, q[1] - t, t * 0.75, t); }
+    }
+    function mur(z, vers) {
+      // Un mur du bassin : margelle, plaques de touche jaunes, six plots numérotés.
+      const [a, b] = LI.plage; poly([[-DEMI, 0.3, z], [DEMI, 0.3, z], [DEMI, -0.5, z], [-DEMI, -0.5, z]], b);
+      for (let i = 0; i < 6; i++) { const x = xCouloir(i); poly([[x - 1.05, 0.26, z - vers * 0.02], [x + 1.05, 0.26, z - vers * 0.02], [x + 1.05, -0.6, z - vers * 0.02], [x - 1.05, -0.6, z - vers * 0.02]], i === s.couloir ? Y : "#D9C66A", "rgba(38,7,109,.55)"); poly([[x - 0.08, 0.26, z - vers * 0.03], [x + 0.08, 0.26, z - vers * 0.03], [x + 0.08, -0.6, z - vers * 0.03], [x - 0.08, -0.6, z - vers * 0.03]], N); }
+      poly([[-DEMI, 0.3, z], [DEMI, 0.3, z], [DEMI, 0.3, z + vers * 1.4], [-DEMI, 0.3, z + vers * 1.4]], a, "rgba(38,7,109,.2)");
+      for (let i = 0; i < 6; i++) { const x = xCouloir(i), za = z + vers * 0.12, zb = z + vers * 0.95; boite(x - 0.36, x + 0.36, 0.3, 0.75, Math.min(za, zb), Math.max(za, zb), amb(i === s.couloir ? C : "#E9E4F5"), amb(i === s.couloir ? O : V), amb("#6A559F")); const q = P3(x, 0.52, vers > 0 === Math.cos(lacet) > 0 ? za : zb); if (q && q[2] > 9) texte(ctx, String(i + 1), q[0], q[1], q[2] * 0.36, N); }
+    }
+    function cordes() {
+      // Les lignes d'eau : de vrais flotteurs près du nageur, un trait de couleurs alternées plus loin.
+      const sz = Math.cos(lacet) > 0 ? 1 : -1, lim = tz + sz * 9;
+      for (let i = 1; i < 6; i++) {
+        const x = (i - 3) * LARG; for (let k = 0; k < 2; k++) { ctx.strokeStyle = LI.corde[k]; ctx.lineWidth = 2; ctx.beginPath(); for (let z = k * 1.2; z < LB; z += 2.4) { if (sz * (z - lim) < 0 || Math.abs(z - tz) > 34) continue; segment([x, 0.05, z], [x, 0.05, Math.min(LB, z + 1.2)]); } ctx.stroke(); }
+        for (let j = 24; j >= -10; j--) { const z = (Math.round(tz / 0.38) + j * sz) * 0.38; if (z < 0.1 || z > LB - 0.1) continue; const q = P3(x, 0.04 + houle(x, z) * 1.6, z); if (!q || q[0] < -14 || q[0] > W + 14 || q[1] > H + 10) continue; const r = q[2] * 0.12, bout = z < 5 || z > LB - 5; ctx.fillStyle = "rgba(10,20,80,.2)"; ctx.beginPath(); ctx.ellipse(q[0], q[1] + r * 0.7, r * 1.2, r * 0.6, 0, 0, 6.3); ctx.fill(); ctx.fillStyle = bout ? R : LI.corde[Math.round(z / 0.38) % 6 < 3 ? 0 : 1]; ctx.beginPath(); ctx.ellipse(q[0], q[1], r * 1.15, r, 0, 0, 6.3); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.beginPath(); ctx.ellipse(q[0] - r * 0.25, q[1] - r * 0.4, r * 0.5, r * 0.25, 0, 0, 6.3); ctx.fill(); }
+      }
+    }
+    function fanions(z) { const q0 = P3(-DEMI, 1.8, z), q1 = P3(DEMI, 1.8, z); if (!q0 || !q1 || q0[2] < 6) return; ctx.globalAlpha = q0[2] > 70 ? borne(1.9 - q0[2] / 80, 0.15, 1) : 1; ctx.strokeStyle = N; ctx.lineWidth = 1.2; ctx.beginPath(); segment([-DEMI, 1.85, z], [DEMI, 1.85, z]); ctx.stroke(); for (let i = 0; i < 30; i++) { const x = -DEMI + (i + 0.5) * DEMI / 15, o = 0.07 * Math.sin(tv * 3 + i); poly([[x - 0.2, 1.85, z], [x + 0.2, 1.85, z], [x + o, 1.4, z + o]], [R, C, Y, "#3A7BD5"][i % 4]); } ctx.globalAlpha = 1; }
+
+    /* --- Les nageurs : un corps articulé en trois dimensions, vu de dos et de dessus --- */
     function concurrent(r, tc) {
       const p = rival(s, r, tc), n = s.nages[p.L], col = { bonnet: r.a, bande: r.b, maillot: r.a === C ? "#7D69B8" : r.a }, sz = sens(p.L), cap = sz > 0 ? 0 : Math.PI, z = zDe(p.L, p.d) + (p.L && !s.lib ? sz * 1.7 * Math.max(0, 1 - p.d / 4) : 0), x = s.lib ? xRival(s, r, p.D) : xCouloir(r.couloir);
       if (p.pret) return corps(x, s.lib ? 0.3 : 0.75, s.lib ? -0.5 : -0.35, 0, debout(s.phase === "marques"), col, 1);
@@ -705,12 +720,6 @@
     const eclabousser = (x, z, n, k) => { if (calme) return; for (let i = 0; i < n && gouttes.length < 90; i++) gouttes.push({ x: x + (Math.random() - 0.5) * 0.7, y: 0.05, z: z + (Math.random() - 0.5) * 0.7, vx: (Math.random() - 0.5) * 2.6 * k, vy: (1.2 + Math.random() * 2.6) * k, vz: (Math.random() - 0.5) * 2 * k, r: 0.02 + Math.random() * 0.05 }); };
     function embruns(dt) { ctx.fillStyle = SOIR ? "rgba(255,218,176,.95)" : "rgba(255,255,255,.9)"; ctx.beginPath(); for (let i = gouttes.length - 1; i >= 0; i--) { const g = gouttes[i]; g.vy -= 9 * dt; g.x += g.vx * dt; g.y += g.vy * dt; g.z += g.vz * dt; if (g.y < 0) { gouttes.splice(i, 1); continue; } const q = P3(g.x, g.y, g.z); if (q) { const r = Math.min(5, g.r * q[2]); ctx.moveTo(q[0] + r, q[1]); ctx.arc(q[0], q[1], r, 0, 6.3); } } ctx.fill(); }
     // Eau libre : une bouée gonflée, avec la flèche du côté où passer ; une méduse ; l'arche d'arrivée.
-    function bouee(b) {
-      const q = P3(b.x, houle(b.x, b.z), b.z); if (!q || q[3] > 60 || q[2] < 4) return; const e = q[2] * 0.62, [x, y] = q, fait = b.etat, c = b.cote; ctx.lineWidth = Math.max(1, e * 0.07); ctx.strokeStyle = N;
-      mirer(x, y + e * 0.12, e * 0.6, e * 1.7, SOIR ? "rgba(70,26,62,.5)" : "rgba(196,84,40,.34)", 8); const cl = fait > 0 ? G : fait < 0 ? "#8B86A8" : O, vol = ctx.createLinearGradient(x - e * 0.6, 0, x + e * 0.6, 0); if (SOIR) { vol.addColorStop(0, teinte(cl, "#2E1548", 0.7)); vol.addColorStop(0.6, teinte(cl, "#2E1548", 0.4)); vol.addColorStop(0.86, cl); vol.addColorStop(1, "#FFD08A"); } else { vol.addColorStop(0, teinte(cl, "#FFFFFF", 0.3)); vol.addColorStop(0.35, cl); vol.addColorStop(1, teinte(cl, N, 0.45)); } ctx.fillStyle = vol; ctx.beginPath(); ctx.moveTo(x - e * 0.68, y); ctx.quadraticCurveTo(x - e * 0.5, y - e * 0.8, x, y - e * 1.7); ctx.quadraticCurveTo(x + e * 0.5, y - e * 0.8, x + e * 0.68, y); ctx.quadraticCurveTo(x, y + e * 0.32, x - e * 0.68, y); ctx.fill(); ctx.stroke(); if (!SOIR) { ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.beginPath(); ctx.ellipse(x - e * 0.22, y - e * 0.62, e * 0.09, e * 0.42, 0.25, 0, 6.3); ctx.fill(); } const bl = ctx.createLinearGradient(x - e * 0.55, 0, x + e * 0.55, 0); bl.addColorStop(0, SOIR ? "#8C6A8E" : "#FFFFFF"); bl.addColorStop(1, SOIR ? "#FFE9C4" : "#C9C6DC"); ctx.fillStyle = bl; ctx.beginPath(); ctx.moveTo(x - e * 0.55, y - e * 0.38); ctx.quadraticCurveTo(x, y - e * 0.16, x + e * 0.55, y - e * 0.38); ctx.lineTo(x + e * 0.43, y - e * 0.66); ctx.quadraticCurveTo(x, y - e * 0.46, x - e * 0.43, y - e * 0.66); ctx.fill(); ctx.strokeStyle = "rgba(" + MOUSSE + ",.8)"; ctx.lineWidth = Math.max(1, e * 0.08); ctx.beginPath(); ctx.ellipse(x, y + e * 0.06, e * (0.78 + 0.05 * Math.sin(tv * 3)), e * 0.2, 0, 0.25, 2.9); ctx.stroke();
-      if (!fait) { const g = P3(b.x + c * 1.2, 0, b.z); if (g) { const k = Math.max(9, g[2] * 0.34), d = 3 * Math.sin(tv * 5) * c, xf = g[0] + d, yf = g[1] - k * 1.7; ctx.fillStyle = Y; ctx.strokeStyle = N; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(xf - c * k, yf - k * 0.35); ctx.lineTo(xf, yf - k * 0.35); ctx.lineTo(xf, yf - k * 0.8); ctx.lineTo(xf + c * k, yf); ctx.lineTo(xf, yf + k * 0.8); ctx.lineTo(xf, yf + k * 0.35); ctx.lineTo(xf - c * k, yf + k * 0.35); ctx.closePath(); ctx.fill(); ctx.stroke(); } }
-    }
-    function meduse(m) { const q = P3(m.x, -0.1, m.z); if (!q || q[3] > 40 || q[2] < 4) return; const e = q[2] * 0.42, b = 1 + 0.12 * Math.sin(tv * 3 + m.z), [x, y] = q; ctx.globalAlpha = m.touchee ? 0.35 : 0.9; ctx.strokeStyle = "#F7B7E3"; ctx.lineWidth = Math.max(1, e * 0.1); ctx.beginPath(); for (let i = -2; i < 3; i++) { ctx.moveTo(x + i * e * 0.32, y); ctx.quadraticCurveTo(x + i * e * 0.32 + Math.sin(tv * 2.4 + i) * e * 0.3, y + e * 0.5, x + i * e * 0.36, y + e * 1.05); } ctx.stroke(); const gl = ctx.createRadialGradient(x + (SOIR ? e * 0.4 : -e * 0.3), y - e * 0.35, e * 0.05, x, y - e * 0.2, e * 1.05); gl.addColorStop(0, SOIR ? "#FFE0B0" : "#FFD9F2"); gl.addColorStop(0.45, SOIR ? "#F08AB0" : "#EE8FD2"); gl.addColorStop(1, SOIR ? "rgba(122,48,130,.8)" : "rgba(190,70,160,.8)"); ctx.fillStyle = gl; ctx.strokeStyle = SOIR ? "rgba(60,20,80,.8)" : N; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.ellipse(x, y, e * b, e * 0.72 / b, 0, 3.14, 6.29); ctx.quadraticCurveTo(x, y + e * 0.3, x - e * b, y); ctx.fill(); ctx.stroke(); ctx.fillStyle = "rgba(255,255,255,.5)"; ctx.beginPath(); ctx.ellipse(x - e * 0.35, y - e * 0.35, e * 0.22, e * 0.12, -0.4, 0, 6.3); ctx.fill(); ctx.globalAlpha = 1; }
     function arche() { const z = LB, q = P3(0, 0, z); if (!q || q[3] > 80) return; const g = P3(-4, 0, z), d = P3(4, 0, z), k = q[2]; if (!g || !d) return; ctx.lineCap = "round"; mirer(g[0], g[1] + k * 0.1, k * 0.35, k * 1.6, "rgba(40,20,60,.35)", 6); mirer(d[0], d[1] + k * 0.1, k * 0.35, k * 1.6, "rgba(40,20,60,.35)", 6); for (const [w, c] of [[k * 0.62 + 3, N], [k * 0.62, SOIR ? "#A8794F" : "#D9B93F"], [k * 0.36, SOIR ? "#E0A95C" : Y], [k * 0.1, SOIR ? "#FFE2A0" : "#FFF6C8"]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(g[0], g[1]); ctx.bezierCurveTo(g[0], g[1] - k * 5, d[0], d[1] - k * 5, d[0], d[1]); ctx.stroke(); } if (k > 9) texte(ctx, "ARRIVÉE", q[0], q[1] - k * 3.75, k * 0.5, N); }
 
     /* --- Les repères du geste : un cercle fixe, un anneau qui se referme dessus --- */
@@ -863,10 +872,161 @@
     cv.focus({ preventScroll: true });
     return () => { arrete = true; clearTimeout(minuterie); arret(); liberer(); retirer(); };
   }
+  /* ================= Les règles illustrées : regles(n), des scènes de 160 x 120 en boucle ================= */
+  // Une petite caméra fixe, derrière le nageur, et les objets de la course ; o : { CY, PHI } pour cadrer plus haut ou voir l'horizon.
+  const VERT = "#5CF0A0", MOI = { bonnet: Y, bande: O, maillot: O, logo: 1 }, frac = v => v - Math.floor(v);
+  function scene(ctx, lieu, s, o) {
+    o = Object.assign({ CY: 9, PHI: 0.52, F: 190, h: 4.6 }, o); const LI = LIEUX[lieu], lib = !!LI.large, SOIR = !!LI.soir, CP = Math.cos(o.PHI), SP = Math.sin(o.PHI), HZ = o.CY - o.F * Math.tan(o.PHI);
+    const P3 = (x, y, z) => { const f = z + 4.5, v = y - o.h, p = f * CP - v * SP; if (p < 0.6) return null; const k = o.F / p; return [80 + x * k, o.CY - (f * SP + v * CP) * k, k, p]; };
+    const houle = (x, z) => 0.03 * Math.sin(z * 1.3 + s * 2 + x), A = objets({ ctx, P3, houle, lieu, lib, tv: s, te: s }), S = Object.assign({ ctx, P3, LI, HZ }, A);
+    const poly = S.poly = (pts, coul, bord) => { const Q = pts.map(p => P3(p[0], p[1], p[2])); if (Q.some(q => !q)) return; ctx.beginPath(); Q.forEach((q, i) => ctx[i ? "lineTo" : "moveTo"](q[0], q[1])); ctx.closePath(); ctx.fillStyle = coul; ctx.fill(); if (bord) { ctx.strokeStyle = bord; ctx.lineWidth = 1; ctx.stroke(); } };
+    // L'eau : dégradé du lieu, reflets qui défilent avec la nage (d : mètres parcourus), lignes d'eau à flotteurs dans un bassin.
+    S.eau = d => {
+      const g = ctx.createLinearGradient(0, Math.max(0, HZ), 0, 120); g.addColorStop(0, LI.eau[0]); g.addColorStop(HZ > 0 ? 0.6 : 0.45, LI.eau[1]); g.addColorStop(1, teinte(LI.eau[1], LI.creux, 0.6)); ctx.fillStyle = g; ctx.fillRect(0, 0, 160, 120);
+      if (HZ > 0) { const c = ctx.createLinearGradient(0, 0, 0, HZ); c.addColorStop(0, SOIR ? "#6A4A9C" : "#7DB9E8"); c.addColorStop(1, SOIR ? "#FFB070" : "#DFF1F8"); ctx.fillStyle = c; ctx.fillRect(0, 0, 160, HZ); if (SOIR) { ctx.fillStyle = "#FFE9B0"; ctx.beginPath(); ctx.arc(112, HZ - 4, 8, 0, 6.3); ctx.fill(); } ctx.fillStyle = SOIR ? "#4A2F6E" : "#5E8F86"; ctx.beginPath(); ctx.moveTo(0, HZ); for (let x = 0; x <= 160; x += 8) ctx.lineTo(x, HZ - 3 - (SOIR ? 3 : 8) * Math.abs(Math.sin(x * 0.045 + 1)) - 1.5 * Math.sin(x * 0.21)); ctx.lineTo(160, HZ); ctx.fill(); }
+      if (!lib) poly([[-0.2, 0, -2.6], [0.2, 0, -2.6], [0.2, 0, 9], [-0.2, 0, 9]], "rgba(20,20,90,.2)");
+      ctx.lineCap = "round"; ctx.strokeStyle = SOIR ? "rgba(255,214,170,.42)" : "rgba(255,255,255,.36)"; for (let i = 0; i < 26; i++) { const z = 9 - (frac(i * 0.618 + d / 11.6) * 11.6), x = (frac(i * 0.737) - 0.5) * (6 + Math.max(0, z)), q = P3(x, 0, z); if (!q || q[1] < HZ + 1) continue; const l = q[2] * (0.22 + 0.16 * Math.sin(i * 3 + s * 2)); ctx.lineWidth = Math.max(0.6, q[2] * 0.04); ctx.beginPath(); ctx.moveTo(q[0] - l, q[1]); ctx.quadraticCurveTo(q[0], q[1] - l * 0.35, q[0] + l, q[1]); ctx.stroke(); }
+    };
+    S.cordes = (d, fin, X) => { for (const c of X || [-2.15, 2.15]) for (let i = 26; i >= 0; i--) { const z0 = i * 0.42 - 2.4 - frac(d / 2.52) * 2.52 + 2.52, z = z0 - 2.52 * (z0 > 8.5 ? 1 : 0); if (z > (fin === undefined ? 99 : fin - 0.1)) continue; const q = P3(c, 0.04, z); if (!q) continue; const r = q[2] * 0.13; ctx.fillStyle = N; ctx.beginPath(); ctx.arc(q[0], q[1], r + 0.7, 0, 6.3); ctx.fill(); ctx.fillStyle = LI.corde[i % 6 < 3 ? 0 : 1]; ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, 6.3); ctx.fill(); } };
+    // Le mur du bassin, sa plaque de touche jaune et le plot, à z mètres.
+    S.mur = z => { const [a, b] = LI.plage; poly([[-9, 0.3, z], [9, 0.3, z], [9, 0.3, z + 14], [-9, 0.3, z + 14]], a); poly([[-9, 0.3, z], [9, 0.3, z], [9, -0.1, z], [-9, -0.1, z]], b); poly([[-1.05, 0.28, z], [1.05, 0.28, z], [1.05, -0.35, z], [-1.05, -0.35, z]], Y, N); poly([[-0.08, 0.28, z], [0.08, 0.28, z], [0.08, -0.35, z], [-0.08, -0.35, z]], N); S.plot(z + 0.12, z + 0.95); };
+    S.plot = (z0, z1) => { poly([[-0.42, 0.3, z0], [0.42, 0.3, z0], [0.42, 0.75, z0], [-0.42, 0.75, z0]], O, N); poly([[-0.42, 0.75, z0], [0.42, 0.75, z0], [0.42, 0.75, z1], [-0.42, 0.75, z1]], C, N); };
+    S.fanions = z => { const a = P3(-4, 1.85, z), b = P3(4, 1.85, z); if (!a || !b) return; ctx.strokeStyle = N; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); for (let i = 0; i < 16; i++) { const x = -4 + (i + 0.5) / 2; poly([[x - 0.2, 1.85, z], [x + 0.2, 1.85, z], [x, 1.35, z]], [R, C, Y, "#3A7BD5"][i % 4], N); } };
+    // Le repère : un cercle fixe, un anneau qui se referme dessus ; u : temps restant, de 1 à 0.
+    S.anneau = (x, z, r, u) => { if (u < -0.16) return; const q = P3(x, 0.05, z); if (!q) return; const pres = Math.abs(u) < 0.14, rond = (R1, w, c) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.ellipse(q[0], q[1], R1 * q[2], R1 * q[2] * 0.62, 0, 0, 6.3); ctx.stroke(); }; if (pres) { ctx.fillStyle = "rgba(92,240,160,.4)"; ctx.beginPath(); ctx.ellipse(q[0], q[1], r * q[2], r * q[2] * 0.62, 0, 0, 6.3); ctx.fill(); } rond(r, 4.4, "rgba(38,7,109,.6)"); rond(r, 2.4, pres ? VERT : C); if (u > 0.02 && u < 9) { const R1 = r + Math.min(1, u) * 0.85; rond(R1, 4.6, "rgba(38,7,109,.5)"); rond(R1, 2.8, pres ? VERT : Y); } return q; };
+    // Le nageur du joueur, dans une nage, avec son écume.
+    S.nageur = (x, z, po, v, col, cap, y) => { if (v) A.ecume(x, z, cap || 0, v, 1); A.corps(x, (y || 0) + houle(x, z) - 0.03, z, cap || 0, po, col || MOI, 1); };
+    return S;
+  }
+  // Le doigt : rond clair cerclé de violet, plus petit et doré quand il appuie, avec son onde.
+  function doigt(ctx, x, y, bas) {
+    if (bas) { ctx.strokeStyle = "rgba(255,251,242,.85)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, 14, 0, 6.3); ctx.stroke(); } else { ctx.fillStyle = "rgba(38,7,109,.25)"; ctx.beginPath(); ctx.ellipse(x + 2, y + 5, 10, 8, 0, 0, 6.3); ctx.fill(); }
+    ctx.fillStyle = bas ? "#FFE98A" : C; ctx.strokeStyle = "#5B2BB8"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, bas ? 7.5 : 10, 0, 6.3); ctx.fill(); ctx.stroke();
+  }
+  const trace = (ctx, L) => { ctx.strokeStyle = "rgba(255,251,242,.9)"; ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.setLineDash([1, 5]); ctx.beginPath(); L.forEach((p, i) => ctx[i ? "lineTo" : "moveTo"](p[0], p[1])); ctx.stroke(); ctx.setLineDash([]); };
+  const fleche = (ctx, x, y, a, l, c) => { ctx.save(); ctx.translate(x, y); ctx.rotate(a); for (const [w, k] of [[6.5, N], [3.4, c || Y]]) { ctx.strokeStyle = k; ctx.lineWidth = w; ctx.lineCap = ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(-l / 2, 0); ctx.lineTo(l / 2, 0); ctx.moveTo(l / 2 - 5, -5); ctx.lineTo(l / 2, 0); ctx.lineTo(l / 2 - 5, 5); ctx.stroke(); } ctx.restore(); };
+  function verdict(ctx, x, y, ok) { ctx.fillStyle = ok ? "#1E7850" : "#BE321E"; ctx.strokeStyle = C; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 12, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.lineWidth = 3.4; ctx.lineCap = ctx.lineJoin = "round"; ctx.beginPath(); if (ok) { ctx.moveTo(x - 5.5, y); ctx.lineTo(x - 1.5, y + 4.5); ctx.lineTo(x + 6, y - 4.5); } else { ctx.moveTo(x - 4.5, y - 4.5); ctx.lineTo(x + 4.5, y + 4.5); ctx.moveTo(x + 4.5, y - 4.5); ctx.lineTo(x - 4.5, y + 4.5); } ctx.stroke(); }
+  // L'éprouvette de souffle, comme au bord de l'écran de jeu.
+  function souffle(ctx, u, monte) { const x = 14, y = 22, h = 78, bas = u < 0.35, l = h * borne(u, 0.03, 1); ctx.fillStyle = "rgba(38,7,109,.72)"; ctx.beginPath(); ctx.roundRect(x - 8, y - 4, 16, h + 8, 8); ctx.fill(); ctx.strokeStyle = bas ? "#FF7A5C" : C; ctx.lineWidth = bas ? 2.4 : 1.4; ctx.stroke(); ctx.fillStyle = bas ? "#FF7A5C" : "#8FE3FF"; ctx.beginPath(); ctx.roundRect(x - 5, y + h - l, 10, l, 5); ctx.fill(); if (monte) fleche(ctx, x + 18, y + 26, -Math.PI / 2, 18, VERT); }
+  const mot = (ctx, t, x, y, px, fond, coul) => { ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(t).width + 14; ctx.fillStyle = fond; ctx.strokeStyle = N; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(x - l / 2, y - px * 0.85, l, px * 1.7, px * 0.85); ctx.fill(); ctx.stroke(); texte(ctx, t, x, y + 0.5, px, coul); };
+
+  // Les gestes des quatre nages, repris seuls ou ensemble. Le moment décisif tombe à 1,2 s, l'image du mouvement réduit.
+  const GESTE = {
+    crawl(ctx, lieu, s, vite) {
+      // Une touche à chaque valeur entière de u ; vite : la cadence monte à 1,2 s.
+      const t = s % 2.8, u = !vite ? (s + 0.4) / 0.8 : t < 1.2 ? t / 0.6 : 2 + (t - 1.2) / 0.4, S = scene(ctx, lieu, s), k = Math.floor(u), f = u - k, bas = f < 0.24 || f > 0.9, g = Math.ceil(u - 0.18), cote = i => i % 2 ? -1 : 1, D = s * (vite ? 3 : 1.6);
+      S.eau(D); S.cordes(D); S.anneau(-cote(g) * 1.35, -0.1, 0.42, 9); S.nageur(0, 0, S.pose("crawl", f, cote(k) > 0 ? 1 : 0, s), 2); S.anneau(cote(g) * 1.35, -0.1, 0.42, g - u);
+      const a = S.P3(-1.35, 0, -0.1), X = 80 + (80 - a[0]) * mel(cote(k), cote(k + 1), doux((f - 0.26) / 0.56)); if (!bas) trace(ctx, [[a[0], a[1] + 22], [160 - a[0], a[1] + 22]]); doigt(ctx, X, a[1] + (bas ? 5 : 22 * Math.sin(Math.PI * borne((f - 0.22) / 0.7, 0, 1))), bas); return S;
+    },
+    brasse(ctx, lieu, s, o) {
+      // Tenir de 0,4 à 1,25 s (l'anneau plein atteint le bord), relâcher, glisser.
+      const t = s % 2.6, tenu = t > 0.4 && t < 1.26, u = borne((t - 0.4) / 0.8, 0, 1), S = scene(ctx, lieu, s), D = s * 1.3; S.eau(D); S.cordes(D); const q = S.P3(0, 0.05, -0.2), pres = t > 1.06 && t < 1.5;
+      if (t > 0.3 && t < 1.48) { const e = (R1, w, c) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.ellipse(q[0], q[1], R1 * q[2], R1 * q[2] * 0.62, 0, 0, 6.3); ctx.stroke(); }; e(1.55, 5, "rgba(38,7,109,.6)"); e(1.55, 3, pres ? VERT : C); ctx.fillStyle = pres ? "rgba(92,240,160,.42)" : "rgba(236,213,103,.36)"; ctx.beginPath(); ctx.ellipse(q[0], q[1], 1.55 * u * q[2], 0.96 * u * q[2], 0, 0, 6.3); ctx.fill(); if (u > 0.05) e(1.55 * u, 3, pres ? VERT : Y); }
+      S.nageur(0, 0, S.pose("brasse", t < 0.4 ? 1.99 : t < 1.26 ? (t - 0.4) / 0.86 : 1 + borne((t - 1.26) / 0.8, 0, 0.99), 0, s), t > 1.26 ? 2 : 0.7);
+      if (o !== 0) { doigt(ctx, 124, tenu ? 92 : 84, tenu); if (t > 1.1 && t < 1.8) fleche(ctx, 146, 84, -Math.PI / 2, 18, VERT); } return S;
+    },
+    dos(ctx, lieu, s) {
+      const b = Math.sin(6.2832 * (s - 0.75) / 1.8), S = scene(ctx, lieu, s, { CY: 4 }), u = (s - 0.75) / 0.9 + 0.5 + 8, X = 80 + b * 46; S.eau(s * 1.4); S.cordes(s * 1.4); S.nageur(0, 0.1, S.pose("dos", frac(u), Math.floor(u) % 2, s), 1.6);
+      ctx.fillStyle = "rgba(38,7,109,.72)"; ctx.beginPath(); ctx.roundRect(16, 84, 128, 20, 10); ctx.fill(); ctx.strokeStyle = C; ctx.lineWidth = 1.5; ctx.stroke(); trace(ctx, [[34, 94], [126, 94]]); ctx.fillStyle = "rgba(92,240,160,.5)"; ctx.beginPath(); ctx.arc(X, 94, 12.5, 0, 6.3); ctx.fill(); ctx.fillStyle = B; ctx.strokeStyle = N; ctx.beginPath(); ctx.arc(X, 94, 8, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(X - 2.5, 91, 2.4, 0, 6.3); ctx.fill(); doigt(ctx, X, 108, 1); return S;
+    },
+    papillon(ctx, lieu, s, haut) {
+      // Deux touches, à 0,8 et 1,2 s, puis une pause ; haut : la seconde touche glisse vers le haut, la tête sort.
+      const t = s % 2.4, S = scene(ctx, lieu, s, { CY: 4 }), n = t >= 0.72 && t < 0.92 ? 1 : t >= 1.12 && t < (haut ? 1.6 : 1.34) ? 2 : 0; S.eau(s * 1.5); S.cordes(s * 1.5);
+      const ph = t < 0.8 ? 0.97 : t < 1.12 ? 0.02 : borne(0.04 + (t - 1.12) / 0.95, 0, 0.97); S.nageur(0, 0, S.pose("papillon", ph, 0, s, { tete: haut && t > 1.12 && t < 1.9 }), 1.8);
+      if (haut) { const y = n === 2 ? mel(104, 62, doux((t - 1.12) / 0.3)) : t >= 1.6 || t < 0.4 ? 104 : 104; trace(ctx, [[128, 106], [128, 56]]); fleche(ctx, 146, 78, -Math.PI / 2, 26, Y); doigt(ctx, 128, n === 2 ? y : 104, n === 2); }
+      else { ctx.fillStyle = "rgba(38,7,109,.72)"; ctx.beginPath(); ctx.roundRect(16, 86, 128, 24, 12); ctx.fill(); for (let i = 1; i < 3; i++) { ctx.fillStyle = n === i || t > (i === 1 ? 0.8 : 1.2) && t < 2 ? Y : "rgba(255,251,242,.4)"; ctx.strokeStyle = C; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(10 + i * 26, 98, 9, 0, 6.3); ctx.fill(); ctx.stroke(); texte(ctx, String(i), 10 + i * 26, 98.5, 11, N); } const l = 56 * borne((t < 0.72 ? t + 1.06 : t - 1.34) / 1.78, 0, 1); ctx.strokeStyle = "rgba(255,251,242,.35)"; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(80, 98); ctx.lineTo(136, 98); ctx.stroke(); if (l > 1 && !n && (t > 1.34 || t < 0.72)) { ctx.strokeStyle = B; ctx.beginPath(); ctx.moveTo(80, 98); ctx.lineTo(80 + l, 98); ctx.stroke(); } const X = t < 0.92 ? 36 : t < 1.12 ? mel(36, 62, (t - 0.92) / 0.2) : t < 1.34 ? 62 : mel(62, 36, doux((t - 1.8) / 0.5)); doigt(ctx, X, n ? 98 : 74, n > 0); if (n) texte(ctx, String(n), X, 98.5, 10, N); } return S;
+    },
+  };
+  // Un mur qui arrive, une touche juste (à 1,2 s), la culbute et le retour. o.dos : le doigt se lève ; o.suite : nage de la longueur suivante.
+  function virer(ctx, lieu, s, o) {
+    o = o || {}; const t = s % 2.8, S = scene(ctx, lieu, s, { CY: 26 }), zm = 1.75, z = t < 1.2 ? -1.35 + t * 1 : -0.15, r = borne((t - 1.2) / 0.6, 0, 1), zf = t < 1.8 ? z : z - (t - 1.8) * 1.5, n = o.dos ? "dos" : o.nage || "crawl"; S.eau(0.5); S.cordes(0.5, zm); S.mur(zm); S.anneau(0, zm - 0.45, 0.62, 1.2 - t);
+    if (t < 1.2) S.nageur(0, z, S.pose(n, frac(t / 0.8 + 0.4), Math.floor(t / 0.8) % 2, s), 1.5);
+    else { const po = r < 1 ? S.pose("coulee", 0, 0, 0) : S.pose(o.suite || n, frac(t / 0.8), Math.floor(t / 0.8) % 2, s), g = Math.sin(Math.PI * r); if (r < 1) { po.sous = 0; po.jambes = [-1, 1].map(c => [[-1 + 0.38 * g, c * 0.16, -0.05], [-1.42 + 1 * g, c * 0.13, 0.05 + 0.1 * g]]); po.bras = [-1, 1].map(c => [0.78 - 0.7 * g, c * (0.06 + 0.32 * g), 0, 0, 0.1]); } S.nageur(0, r < 1 ? mel(zf, zf + 0.5, g) : zf, po, r < 1 ? 0 : 1.6, MOI, Math.PI * doux(r)); }
+    if (o.dos) S.fanions(0.2); const bas = o.dos ? t < 1.12 : t > 1.1 && t < 1.42; if (!o.muet) { doigt(ctx, 128, bas ? 98 : 88, bas); if (o.dos && t > 1.1 && t < 1.9) fleche(ctx, 148, 88, -Math.PI / 2, 20, VERT); } if (t > 1.1 && t < 1.9 && !o.muet) verdict(ctx, 24, 98, 1); return S;
+  }
+  // Le relais : l'arrivant en bas, l'équipier sur le plot, face à nous. vole : l'équipier part avant la touche.
+  function relayer(ctx, s, vole) {
+    const t = s % 2.8, S = scene(ctx, "olympique", s, { CY: 46, F: 176 }), zm = 1.5, tp = vole ? 0.75 : 1.2, z = Math.min(-1.7 + t * (vole ? 0.75 : 1.25), -0.05), EQ = { bonnet: P, bande: V, maillot: O, logo: 1 }, u = borne((t - tp) / 0.7, 0, 1); S.eau(0.5); S.cordes(0.5, zm); S.mur(zm); if (t < tp + 0.25) S.anneau(0, zm - 0.45, 0.62, tp === 1.2 ? 1.2 - t : 0.95 - t * 0.35);
+    const po = u ? Object.assign(S.pose("coulee", 0, 0, 0), { sous: 0, ut: 0.05 }) : Object.assign(S.debout(t > 0.5), { face: 1 }), eq = () => { if (u < 1) S.corps(u ? -0.9 * u : 0, u ? 0.95 * (1 - u) + 1.5 * u * (1 - u) : 0.75, zm + 0.45 - 2.2 * u, u ? Math.PI * 1.08 : Math.PI, po, EQ, 1); };
+    if (!u) eq(); const touche = z > -0.1, pn = S.pose(touche ? "coulee" : "crawl", frac(t / 0.7), Math.floor(t / 0.7) % 2, s); if (touche) { pn.sous = 0; pn.ut = 0.05; } S.nageur(0, z, pn, touche ? 0 : 1.5, { bonnet: Y, bande: O, maillot: O, logo: 1 }); if (u) eq();
+    if (u > 0.9 && t < tp + 1.3) for (let i = 0; i < 9; i++) { const q = S.P3(-0.9 + Math.cos(i * 0.7) * (t - tp) * 0.7, 0.35 * Math.abs(Math.sin(i * 1.7)), -0.4 + Math.sin(i * 0.7) * (t - tp) * 0.6); ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.beginPath(); ctx.arc(q[0], q[1], 2.4, 0, 6.3); ctx.fill(); }
+    const bas = t > tp - 0.1 && t < tp + (vole ? 0.55 : 0.3); doigt(ctx, 132, bas ? 100 : 90, bas); if (t > tp - 0.06 && t < 2.4) { verdict(ctx, 24, 100, !vole); if (vole) mot(ctx, "+1,5 s", 32, 78, 11, C, "#BE321E"); } return S;
+  }
+  // L'eau libre : le nageur tourné vers son cap.
+  const LARGE = { CY: 61, PHI: 0.34, F: 145, h: 2.3 };
+  const auLarge = (S, x, vx, s, v) => S.nageur(x, 0, S.pose("libre", frac(s / 0.62), Math.floor(s / 0.62) % 2, s), v || 1.6, MOI, 0.6 * borne(vx, -0.6, 0.6));
+  // Les quatre nages en une carte : trois vignettes au repos, peintes une fois, et celle du moment, animée.
+  const NAGES4 = ["papillon", "dos", "brasse", "crawl"], REPOS = {};
+  const vignette = (ctx, i, s) => { ctx.save(); ctx.translate(i % 2 * 80, i > 1 ? 60 : 0); ctx.beginPath(); ctx.rect(0, 0, 80, 60); ctx.clip(); ctx.scale(0.5, 0.5); GESTE[NAGES4[i]](ctx, "froid", s); ctx.restore(); };
+  function quatre() { const k = logoImg().naturalWidth ? 1 : 0; if (REPOS[k]) return REPOS[k]; const c = toile(480, 360), g = c.getContext("2d"); g.scale(3, 3); for (let i = 0; i < 4; i++) vignette(g, i, 1.2); g.fillStyle = "rgba(38,7,109,.3)"; g.fillRect(0, 0, 160, 120); return REPOS[k] = c; }
+  const CARTES = {
+    0: [
+      { titre: "Plongez au feu vert", texte: "Attendez les trois feux verts, puis touchez l'écran.", dessin(ctx, L, H1, s) {
+        const t = s % 2.8, S = scene(ctx, "ecole", s, { CY: 38, F: 170 }), u = borne((t - 1.12) / 0.75, 0, 1), vert = t > 1; S.eau(0); S.cordes(0); const a = LIEUX.ecole.plage[0]; S.poly([[-5, 0.3, -2.2], [5, 0.3, -2.2], [5, 0.3, 0], [-5, 0.3, 0]], a); S.poly([[-5, 0.3, 0], [5, 0.3, 0], [5, 0.02, 0], [-5, 0.02, 0]], N); S.poly([[-0.42, 0.75, -0.95], [0.42, 0.75, -0.95], [0.42, 0.3, -0.95], [-0.42, 0.3, -0.95]], O, N); S.poly([[-0.42, 0.75, -0.95], [0.42, 0.75, -0.95], [0.42, 0.75, -0.12], [-0.42, 0.75, -0.12]], C, N);
+        if (u < 1) { const po = u ? Object.assign(S.pose("coulee", 0, 0, 0), { sous: 0, ut: 0.05 }) : S.debout(t > 0.3); S.corps(0, u ? 0.95 * (1 - u) + 1.5 * u * (1 - u) : 0.75, -0.35 + 2.6 * u, 0, po, MOI, 1); } else for (let i = 0; i < 12; i++) { const e = t - 1.87, q = S.P3(Math.cos(i * 0.53) * (0.3 + e), 0.7 * e * (1.6 - e) * Math.abs(Math.sin(i * 1.9)) * 1.6, 2.4 + Math.sin(i * 0.53) * (0.2 + e * 0.6)); ctx.fillStyle = "rgba(255,255,255," + borne(1.4 - e, 0.1, 0.95) + ")"; ctx.beginPath(); ctx.arc(q[0], q[1], 2.8, 0, 6.3); ctx.fill(); }
+        ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(8, 7, 62, 22, 11); ctx.fill(); for (let i = 0; i < 3; i++) { ctx.fillStyle = vert ? VERT : t > 0.2 + i * 0.25 ? R : "rgba(255,251,242,.25)"; ctx.beginPath(); ctx.arc(21 + i * 18, 18, 6.5, 0, 6.3); ctx.fill(); } const bas = t > 1.08 && t < 1.45; doigt(ctx, 130, bas ? 98 : 88, bas); } },
+      { titre: "Alternez les bras", texte: "Touchez à gauche, à droite, quand l'anneau se ferme.", dessin(ctx, L, H1, s) { GESTE.crawl(ctx, "ecole", s); } },
+      { titre: "Tenez pour respirer", texte: "Gardez l'appui un instant : le souffle remonte.", dessin(ctx, L, H1, s) {
+        const t = s % 2.4, tenu = t > 0.6 && t < 1.8, S = scene(ctx, "ecole", s); S.eau(s * 1.5); S.cordes(s * 1.5); const ph = t < 0.6 ? 0.55 + t * 0.7 : borne((t - 0.6) / 1.5, 0, 0.999), q = S.P3(1.35, 0, -0.1); S.nageur(0, 0, S.pose("crawl", ph, t < 0.6 ? 0 : 1, s, { tete: tenu && t > 0.75 }), 1.8);
+        if (tenu) { ctx.lineCap = "round"; for (const [w, c] of [[6, N], [3.4, VERT]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(q[0], q[1] + 4, 17, -1.57, -1.57 + 6.28 * borne((t - 0.6) / 0.9, 0.02, 1)); ctx.stroke(); } } doigt(ctx, q[0], q[1] + (tenu ? 4 : -4), tenu); souffle(ctx, t < 0.6 ? 0.34 - t * 0.12 : t < 1.8 ? 0.27 + (t - 0.6) * 0.55 : 0.93 - (t - 1.8) * 0.98, tenu && t > 0.75); } },
+      { titre: "Virez au mur", texte: "Au mur aussi : touchez quand l'anneau se ferme.", dessin(ctx, L, H1, s) { virer(ctx, "ecole", s); } },
+    ],
+    1: [
+      { titre: "Tenez, puis relâchez", texte: "Doigt posé ; levez-le quand l'anneau devient vert.", dessin(ctx, L, H1, s) { GESTE.brasse(ctx, "bain", s); } },
+      { titre: "Laissez glisser", texte: "Doigt levé, attendez l'anneau avant de reprendre.", dessin(ctx, L, H1, s) {
+        const t = s % 2.8, S = scene(ctx, "bain", s), bas = t > 1.95 || t < 0.25; S.eau(s * 1.7); S.cordes(s * 1.7); S.nageur(0, 0, S.pose("brasse", t > 1.95 ? (t - 1.95) / 0.95 : t < 0.25 ? 0.9 : 1 + borne((t - 0.25) / 0.6, 0, 0.99), 0, s), bas ? 0.8 : 2.2); if (t > 0.25 && t < 2.2) S.anneau(0, -0.2, 1.3, (1.95 - t) / 1.4);
+        if (!bas) for (let i = 0; i < 3; i++) for (const c of [-1, 1]) { const y = 28 + (i * 30 + s * 60) % 90; ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(80 + c * 50, y); ctx.lineTo(80 + c * 53, y + 15); ctx.stroke(); } doigt(ctx, 136, bas ? 98 : 82, bas); if (t > 1.95 && t < 2.6) verdict(ctx, 24, 98, 1); } },
+    ],
+    2: [
+      { titre: "Suivez la bulle", texte: "Gardez le doigt posé sur elle, de gauche à droite.", dessin(ctx, L, H1, s) { GESTE.dos(ctx, "terrasse", s); } },
+      { titre: "Au mur, levez le doigt", texte: "Sous les fanions, levez-le quand l'anneau se ferme.", dessin(ctx, L, H1, s) { virer(ctx, "terrasse", s, { dos: 1 }); } },
+    ],
+    3: [
+      { titre: "Touchez deux fois", texte: "Deux touches rapprochées, une pause, on recommence.", dessin(ctx, L, H1, s) { GESTE.papillon(ctx, "olympique", s); } },
+      { titre: "Glissez pour respirer", texte: "Touchez en montant le doigt : la tête sort de l'eau.", dessin(ctx, L, H1, s) { GESTE.papillon(ctx, "olympique", s, 1); const t = s % 2.4, m = t > 1.12 && t < 1.9; souffle(ctx, t < 1.12 ? 0.42 - t * 0.12 : t < 1.6 ? 0.29 + (t - 1.12) * 1.1 : 0.82 - (t - 1.6) * 0.5, m); } },
+    ],
+    4: [{ titre: "Changez de geste", texte: "Une nage par longueur : chacune garde son geste.", dessin(ctx, L, H1, s) {
+      const on = Math.floor(s / 1.2) % 4; ctx.drawImage(quatre(), 0, 0, 160, 120); vignette(ctx, on, s);
+      ctx.fillStyle = C; ctx.fillRect(79, 0, 2, 120); ctx.fillRect(0, 59, 160, 2); ctx.strokeStyle = Y; ctx.lineWidth = 3; ctx.strokeRect(on % 2 * 80 + 1.5, (on > 1 ? 60 : 0) + 1.5, 77, 57); for (let i = 0; i < 4; i++) { const x = i % 2 * 80 + 11, y = (i > 1 ? 60 : 0) + 11; ctx.fillStyle = on === i ? Y : C; ctx.strokeStyle = N; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(x, y, 7, 0, 6.3); ctx.fill(); ctx.stroke(); texte(ctx, String(i + 1), x, y + 0.5, 10, N); } } }],
+    5: [
+      { titre: "Attendez la main", texte: "Touchez quand la main touche le mur : l'équipier part.", dessin(ctx, L, H1, s) { relayer(ctx, s, 0); } },
+      { titre: "Ne partez jamais avant", texte: "Relais volé : 1,5 seconde de pénalité.", dessin(ctx, L, H1, s) { relayer(ctx, s, 1); } },
+    ],
+    6: [
+      { titre: "Guidez du doigt", texte: "Il nage vers votre doigt. Plus haut : plus vite.", dessin(ctx, L, H1, s) {
+        const w = 6.2832 / 3.2, a = f => [80 + 44 * Math.sin(w * (f - 0.4)), 92 - 18 * Math.cos(w * (f - 1.6)) * 1], p = a(s), S = scene(ctx, "lac", s, LARGE), x = 1.15 * Math.sin(w * (s - 0.75)), v = 1.6 + (92 - p[1]) / 18; S.eau(s * 2.2); auLarge(S, x, Math.cos(w * (s - 0.75)) * 0.75, s, v); trace(ctx, [0.9, 0.7, 0.5, 0.3, 0.1].map(q => a(s - q))); doigt(ctx, p[0], p[1], 1); fleche(ctx, 150, 86, -Math.PI / 2, 30, Y); } },
+      { titre: "Passez côté flèche", texte: "Contournez la bouée au plus près, du bon côté.", dessin(ctx, L, H1, s) {
+        const t = s % 2.8, S = scene(ctx, "lac", s, LARGE), z = 5.6 - t * 2.6, x = 1.1 * doux((t + 0.1) / 1.1) - 0.5 * doux((t - 2.1) / 0.7), b = { x: -0.15, z, cote: 1, etat: z < 0.3 ? 1 : 0 }; S.eau(s * 2.6); if (z > 0) S.bouee(b); auLarge(S, x, t < 1 ? 0.45 : t > 2.1 ? -0.3 : 0, s, 1.9); if (z <= 0 && z > -2.2) S.bouee(b); doigt(ctx, 80 + 42 * doux(t / 0.8) - 42 * doux((t - 2) / 0.8), 104, 1); if (z < 0.3 && t < 2.7) verdict(ctx, 24, 100, 1); } },
+    ],
+    7: [
+      { titre: "Sortez à l'anneau", texte: "Sous l'eau, touchez quand il se ferme : on remonte.", dessin(ctx, L, H1, s) {
+        const t = s % 2.8, S = scene(ctx, "nuit", s), sous = 1 - doux((t - 1.2) / 0.45); S.eau(s * 2.4); S.cordes(s * 2.4); if (sous > 0) { ctx.fillStyle = "rgba(10,50,140," + 0.4 * sous + ")"; ctx.fillRect(0, 0, 160, 120); for (let i = 0; i < 9; i++) { ctx.strokeStyle = "rgba(255,255,255," + 0.75 * sous + ")"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(30 + (i * 37) % 104, 118 - (i * 23 + s * 45) % 116, 2 + i % 3, 0, 6.3); ctx.stroke(); } }
+        if (t < 1.35) S.anneau(0, -0.2, 1.35, (1.2 - t) / 1.1); S.nageur(0, 0, t < 1.55 ? S.pose("coulee", 0, 0, s) : S.pose("crawl", frac(t / 0.7), Math.floor(t / 0.7) % 2, s), t < 1.55 ? 0 : 2, MOI, 0, -0.6 * sous); const bas = t > 1.1 && t < 1.45; doigt(ctx, 134, bas ? 98 : 88, bas); if (t > 1.1 && t < 2) fleche(ctx, 24, 80, -Math.PI / 2, 32, VERT); } },
+      { titre: "Accélérez à la fin", texte: "Sur les 15 derniers mètres, touchez plus vite.", dessin(ctx, L, H1, s) { GESTE.crawl(ctx, "nuit", s, 1); const t = s % 2.8; if (t > 1.1) mot(ctx, "15 m", 80, 11, 11, Y, N); if (t > 1.2) for (let i = 0; i < 3; i++) for (const c of [-1, 1]) { const y = 18 + (i * 30 + s * 110) % 70; ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(80 + c * 60, y); ctx.lineTo(80 + c * 64, y + 14); ctx.stroke(); } } },
+    ],
+    8: [{ titre: "Surveillez le souffle", texte: "L'eau glacée le vide ; un geste juste le remplit.", dessin(ctx, L, H1, s) { GESTE.brasse(ctx, "froid", s); const t = s % 2.6, plein = 0.8 - 0.5 * borne(t / 1.15, 0, 1); ctx.fillStyle = "rgba(255,255,255,.9)"; for (let i = 0; i < 16; i++) { ctx.beginPath(); ctx.arc((i * 47 + 6 * Math.sin(s + i)) % 160, (i * 31 + s * 16) % 120, 1 + i % 3 * 0.5, 0, 6.3); ctx.fill(); } souffle(ctx, t < 1.15 ? plein : t < 1.7 ? mel(0.3, 0.8, doux((t - 1.15) / 0.5)) : 0.8, t > 1.15 && t < 1.9); } }],
+    9: [
+      { titre: "Évitez les méduses", texte: "Passez à côté : une piqûre vous ralentit.", dessin(ctx, L, H1, s) {
+        const t = s % 2.8, S = scene(ctx, "baie", s, LARGE), x = -1.25 * doux((t - 0.1) / 0.9) + 1.25 * doux((t - 1.9) / 0.8), M = [[0.15, 4.6], [1.5, 6.4], [-1.9, 8.2]].map(m => ({ x: m[0], z: m[1] - t * 2.6, r: 0.5 })); S.eau(s * 2.6); M.filter(m => m.z > 0).reverse().forEach(m => S.meduse(m)); auLarge(S, x, t < 0.9 ? -0.5 : t > 1.9 ? 0.5 : 0, s, 1.8); M.filter(m => m.z <= 0 && m.z > -2.2).forEach(m => S.meduse(m)); const X = 80 - 42 * doux(t / 0.7) + 42 * doux((t - 1.7) / 0.8); trace(ctx, [[80, 106], [X, 106]]); doigt(ctx, X, 106, 1); } },
+      { titre: "Résistez au courant", texte: "Le courant pousse : visez du côté opposé.", dessin(ctx, L, H1, s) {
+        const S = scene(ctx, "baie", s, LARGE), f = doux(borne(Math.sin(6.2832 * (s - 0.45) / 3.2) * 1.6 + 0.4, 0, 1)), x = -0.75 + 0.75 * f; S.eau(s * 2); for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { const q = S.P3(((i * 2 - (s * 1.4 + k * 0.8)) % 8 + 8) % 8 - 4, 0, 5.4 - k * 1.9); if (!q) continue; const l = q[2] * 0.55; ctx.lineCap = ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(255,226,206,.9)"; ctx.lineWidth = Math.max(1.4, q[2] * 0.08); ctx.beginPath(); ctx.moveTo(q[0] + l, q[1]); ctx.lineTo(q[0] - l, q[1]); ctx.moveTo(q[0] - l * 0.5, q[1] - l * 0.3); ctx.lineTo(q[0] - l, q[1]); ctx.lineTo(q[0] - l * 0.5, q[1] + l * 0.3); ctx.stroke(); } auLarge(S, x, 0.5 * f, s, 1.8); const X = 80 + 44 * f; fleche(ctx, 80 + 22 * f, 106, 0, 24 * f + 6, Y); doigt(ctx, X, 106, 1); if (f > 0.9) verdict(ctx, 24, 104, 1); } },
+    ],
+    10: [{ titre: "Touchez le mur en tête", texte: "Une seule place : arrivez avant les autres brigades.", dessin(ctx, L, H1, s) {
+      const t = s % 2.8, S = scene(ctx, "nuit", s, { CY: 34, F: 165 }), zm = 1.7, z = Math.min(-1.5 + t * 1.25, 0), za = Math.min(-1.75 + t * 0.95, 0), nage = (x, zz, col, d) => { const fin = zz >= 0, po = fin ? S.pose("coulee", 0, 0, 0) : S.pose("crawl", frac(t / 0.7 + d), Math.floor(t / 0.7 + d) % 2, s); if (fin) { po.sous = 0; po.ut = 0.05; } S.nageur(x, zz, po, fin ? 0 : 1.5, col); }; S.eau(0.5); S.cordes(0.5, zm, [-1.25, 1.15]); S.mur(zm); S.poly([[1.2, 0.28, zm], [3.3, 0.28, zm], [3.3, -0.35, zm], [1.2, -0.35, zm]], "#D9C66A", N); S.anneau(0, zm - 0.45, 0.62, 1.2 - t); nage(2.2, za, { bonnet: "#C4622A", bande: Y, maillot: "#7D69B8" }, 0.4); nage(0, z, MOI, 0);
+      const bas = t > 1.1 && t < 1.45; doigt(ctx, 26, bas ? 96 : 86, bas); if (t > 1.12) { ctx.fillStyle = Y; ctx.strokeStyle = N; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(80, 17, 13, 0, 6.3); ctx.fill(); ctx.stroke(); texte(ctx, "1", 80, 18, 18, N); } } }],
+    11: [{ titre: "Lisez l'annonce", texte: "À chaque mur, la nage est tirée au sort.", dessin(ctx, L, H1, s) {
+      const t = s % 3.6, i = Math.floor(s / 3.6) % 4, L1 = ["dos", "brasse", "papillon", "crawl"], n = L1[i]; virer(ctx, "nuit", Math.min(t, 2.75), { muet: 1, nage: L1[(i + 3) % 4], suite: n }); const tir = t < 1; mot(ctx, (tir ? L1[(i + 1 + Math.floor(t / 0.34)) % 4] : n).toUpperCase(), 80, 20, tir ? 13 : 16, tir ? C : Y, N); if (!tir) { ctx.save(); ctx.translate(108, 84); if (n === "dos") { ctx.fillStyle = B; ctx.strokeStyle = N; ctx.lineWidth = 1.5; const x = 22 + 14 * Math.sin((t - 0.75) * 3.49); ctx.beginPath(); ctx.arc(x, 0, 7, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.restore(); doigt(ctx, 108 + x, 98, 1); } else { ctx.restore(); const bas = n === "brasse" ? t % 1.2 < 0.7 : n === "crawl" ? t % 0.6 < 0.3 : t % 1.4 < 0.15 || t % 1.4 > 0.35 && t % 1.4 < 0.5; doigt(ctx, n === "crawl" ? (Math.floor(t / 0.6) % 2 ? 24 : 136) : 134, bas ? 98 : 90, bas); } } } }],
+    abri: [{ titre: "Abritez-vous derrière", texte: "Dans le sillage d'un rival, le souffle dure plus.", dessin(ctx, L, H1, s) {
+      const S = scene(ctx, "lac", s, LARGE), f = doux(borne(Math.sin(6.2832 * (s - 0.45) / 3.2) * 1.6 + 0.5, 0, 1)), x = -1.5 + 1.5 * f; S.eau(s * 2.2); const po = S.pose("crawl", frac(s / 0.7), Math.floor(s / 0.7) % 2, s); S.ecume(0, 3.5, 0, 2, 1); S.corps(0, 0, 3.5, 0, po, { bonnet: G, bande: "#BFE8D3", maillot: G }, 1); auLarge(S, x, f > 0.02 && f < 0.98 ? 0.4 * Math.sign(Math.cos(6.2832 * (s - 0.45) / 3.2)) : 0, s, 1.6); doigt(ctx, 80 + 20 * f, 108, 1); souffle(ctx, 0.35 + 0.45 * f, f > 0.8); } }],
+  };
+  // Au-delà des courses dessinées, le circuit rappelle le geste de sa course ; au lac, l'art de s'abriter.
+  function regles(n) { const t = tour(n); logoImg(); return t.n < COURSES.length ? CARTES[t.i] : t.i === 6 ? CARTES.abri : CARTES[t.i].slice(0, 1); }
+
   PharmacoArcadeNiveaux.natation = {
     // « virages » compte aussi les relais et les bouées bien passés ; « pointe » est en centimètres par seconde.
     stats: [{ cle: "metres", nom: "Mètres nagés" }, { cle: "parfaits", nom: "Gestes parfaits" }, { cle: "serie", nom: "Plus longue série", max: 1 }, { cle: "virages", nom: "Virages, relais et bouées réussis" }, { cle: "victoires", nom: "Courses gagnées" }, { cle: "pointe", nom: "Pointe de vitesse (cm/s)", max: 1 }],
     niveau: n => { const t = tour(n), r = { titre: t.titre, objectif: t.objectif }; if (t.nouveau) r.nouveau = t.nouveau; return r; },
+    regles,
     jouer,
     _coeur: { creer, pas, score, tour, attendu, appui, relache, monter: monter1, ligneIdeale, rival, REG, NAGES, COURSES, DUR },
   };

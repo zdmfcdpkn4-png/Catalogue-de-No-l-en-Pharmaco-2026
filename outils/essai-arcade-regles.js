@@ -1,0 +1,25 @@
+// Banc des règles illustrées d'un jeu d'arcade : cartes de chaque niveau dans la présentation de la salle, contrôles et planche à regarder.
+// node outils/essai-arcade-regles.js <nom> <dossier> [niveaux, 12 par défaut]   -> <dossier>/regles-<nom>.png (trois instants par carte)
+const path = require('path'), http = require('http'), fs = require('fs'), R = path.join(__dirname, '..'), [, , nom, OUT = '.', NB = '12'] = process.argv, { chromium } = require('playwright');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+const srv = http.createServer((q, s) => { const f = path.join(R, decodeURIComponent(q.url.split('?')[0])); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s); });
+let n = 0, ko = 0; const ok = (c, m) => { n++; if (!c) { ko++; console.log('KO', nom, m); } };
+(async () => {
+  await new Promise(r => srv.listen(0, r)); const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1180, height: 900 }, deviceScaleFactor: 2 }); p.on('pageerror', e => ok(false, 'erreur : ' + e.message));
+  await p.goto('http://127.0.0.1:' + srv.address().port + '/outils/arcade/demo.html?jeu=' + nom + '&muet=1'); await p.waitForFunction(() => window.pret, null, { timeout: 10000 }); await p.addScriptTag({ url: '../../arcade/regles.js' });
+  if (!(await p.evaluate(nom => !!PharmacoArcadeNiveaux[nom].regles, nom))) { console.log('KO', nom, 'pas de regles(n)'); process.exit(1); }
+  await p.waitForTimeout(600); // le logo se charge
+  const D = await p.evaluate(async ([nom, NB]) => {
+    const A = PharmacoArcadeNiveaux[nom], P = PharmacoRegles, r = [], page = document.createElement('div'); document.body.innerHTML = ''; document.body.style.cssText = 'overflow:auto;padding:14px;background:#2A0E6E;color:#fff'; document.body.append(page);
+    for (let k = 0; k < NB; k++) {
+      const C = A.regles(k), V = A.niveau(k), d = document.createElement('div'); d.style.cssText = 'margin:0 0 16px'; d.innerHTML = '<p style="margin:0 0 6px">' + (k + 1) + '. ' + V.titre + ' : ' + V.objectif + '</p>'; page.append(d); const l = document.createElement('div'); l.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px'; d.append(l); const e = { k, nb: Array.isArray(C) ? C.length : -1, c: [] }; r.push(e);
+      for (const c of C || []) { const o = { t: c.titre, x: c.texte, err: '', vus: 0, vide: 0 }; e.c.push(o); const f = document.createElement('div'); f.style.cssText = 'width:372px;padding:6px;border-radius:12px;background:#FFFBF2;color:#26076D;font-size:15px;line-height:1.25'; const S = new Set(); const im = [];
+        for (const s of [0, .3, .6, .9, P.POSE, 1.5, 1.8, 2.1, 2.4, 3, 7.7, 61.3]) { const cv = document.createElement('canvas'); cv.width = 320; cv.height = 240; const g = cv.getContext('2d'); g.setTransform(2, 0, 0, 2, 0, 0); try { c.dessin(g, P.L, P.H, s); } catch (x) { o.err = String(x); } const q = g.getImageData(0, 0, 320, 240).data, K = new Set(); let u = ''; for (let i = 0; i < q.length; i += 1236) { const v = q[i] + ',' + q[i + 1] + ',' + q[i + 2] + ',' + q[i + 3]; K.add(v); u += v + ';'; } if (K.size < 5) o.vide++; S.add(u); if ([.3, P.POSE, 2.4].includes(s)) im.push(cv); }
+        o.vus = S.size; im.forEach(cv => { cv.style.cssText = 'width:118px;margin-right:2px;border-radius:6px;background:#E9E1FB'; f.append(cv); }); const t = document.createElement('div'); t.innerHTML = '<b style="display:block"></b><span></span>'; t.firstChild.textContent = c.titre; t.lastChild.textContent = c.texte; f.append(t); l.append(f); } }
+    return r; }, [nom, +NB]);
+  ok(D[0].nb >= 2 && D[0].nb <= 4, 'niveau 1 : deux à quatre cartes (les gestes), ' + D[0].nb); ok(D.slice(1).every(e => e.nb >= 1 && e.nb <= 2), 'niveaux suivants : une ou deux cartes (ce qui compte à ce niveau) ' + D.slice(1).filter(e => e.nb < 1 || e.nb > 2).map(e => e.k + 1));
+  const T = D.flatMap(e => e.c.map(c => ({ ...c, k: e.k + 1 }))), dit = (f, m) => ok(!T.some(f), m + ' ' + T.filter(f).map(c => c.k + ' ' + (c.err || c.t)).slice(0, 6).join(' | '));
+  dit(c => !c.t || c.t.length > 22, 'titre de 22 signes au plus :'); dit(c => !c.x || c.x.length > 60, 'texte de 60 signes au plus :'); dit(c => /\u2014/.test(c.t + c.x), 'pas de tiret cadratin :'); dit(c => c.err, 'dessin sans erreur :'); dit(c => c.vide, 'dessin jamais vide :'); dit(c => c.vus < 2, 'dessin animé :');
+  ok(new Set(D.slice(0, 8).map(e => e.c.map(c => c.t + c.x).join())).size >= 7, 'les huit premiers niveaux ont leurs propres cartes'); fs.mkdirSync(OUT, { recursive: true }); await p.screenshot({ path: path.join(OUT, 'regles-' + nom + '.png'), fullPage: true });
+  console.log(nom, 'règles', n - ko + '/' + n + ' contrôles'); await b.close(); srv.close(); process.exit(ko ? 1 : 0);
+})().catch(e => { console.log('KO', nom, String(e).slice(0, 400)); process.exit(1); });
