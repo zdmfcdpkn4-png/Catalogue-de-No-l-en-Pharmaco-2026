@@ -154,7 +154,9 @@
     else if (a.ph === "pret") { if (a.tp > a.feu) { a.t0 = s.t; ph(s, a, "tir"); s.evt.push("feu"); } }
     else if (a.ph === "tir" && a.tp > 0.75) partir(s, a); }
   function partir(s, a) { const r = s.t - a.t0; a.react = r; const q = r <= 0.24 ? 1 : borne(1 - (r - 0.24) / 0.4, 0, 1); a.qs.push(q); if (q === 1) { s.parfaits++; s.evt.push("parfait"); } dire(s, "Réaction " + virg(r, 2) + " s", q); elancer(s, a, 2.4 + 1.8 * q); ph(s, a, "course"); }
-  function departLache(s, a) { if (a.ph === "pret") { a.faux++; dire(s, "Faux départ !", 0); s.evt.push("faux"); if (a.faux > 1) conclure(s, null, "faux"); else ph(s, a, "place"); } else if (a.ph === "tir") partir(s, a); }
+  function departLache(s, a) { if (a.ph === "pret") {
+    if (a.tp < 0.4 && (a.brefs = (a.brefs || 0) + 1) < 5) { dire(s, "Gardez le doigt posé", 0); ph(s, a, "place"); return; } // un toucher bref n'est pas un faux départ : le geste s'apprend, quatre fois au plus
+    a.faux++; dire(s, "Faux départ !", 0); s.evt.push("faux"); if (a.faux > 1) conclure(s, null, "faux"); else ph(s, a, "place"); } else if (a.ph === "tir") partir(s, a); }
   // Où en est un adversaire à l'instant t d'une course de L mètres courue en T secondes.
   const courir = (t, T, L) => { if (t <= 0) return 0; const f = u => u - 0.9 * (1 - Math.exp(-u / 0.9)); return L * f(t) / f(T); };
   const volParabole = (v, th, h0, h1) => { const vy = v * Math.sin(th * RAD); return (vy + Math.sqrt(Math.max(0, vy * vy + 2 * GR * (h0 - h1)))) / GR; };
