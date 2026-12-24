@@ -17,8 +17,8 @@ const PROFILS = {
   maladroit: { temps: 0.11, ecart: 0.46, retard: 0.21, vue: 0.27, force: 0.5, main: 5, oubli: 0.1 },
   parfait: { temps: 0, ecart: 0, retard: 0, vue: 0.24, force: 1, main: 60, oubli: 0 },
 };
-function partie(p, n, graine, forme, suivi) {
-  const s = J.creer(n, graine), file = []; let prochain = 0, e1 = 0, e2 = 0, ib = -1, visee = 0, i = -1, k = 0; J.partir(s);
+function partie(p, n, graine, forme, suivi, elan) {
+  const s = J.creer(n, graine, elan), file = []; let prochain = 0, e1 = 0, e2 = 0, ib = -1, visee = 0, i = -1, k = 0; J.partir(s);
   while (!s.fini && s.t < 400) {
     if (s.i !== i) { i = s.i; ib = -1; file.length = 0; }
     if (s.phase === 'pousse' && s.bt[s.ib]) { if (ib !== s.ib) { ib = s.ib; visee = alea() < p.oubli * forme ? 1e9 : s.bt[ib].t + gauss() * p.temps * forme; } if (s.tp >= visee) { visee = 1e9; J.appuyer(s, 0); } }
@@ -56,9 +56,10 @@ if (MODE === 'niveaux') {
 } else {
   const K = +(MODE || 200);
   for (const nom of ['maladroit', 'moyen', 'adroit']) {
-    if (process.argv[3] && process.argv[3] !== nom) continue; const par = [], att = Array(16).fill(0); let temps = 0, pts = 0, niv = 0;
-    for (let i = 0; i < K; i++) { const f = forme(); for (let n = 0; n < 40; n++) { if (n < 16) att[n]++; const s = partie(PROFILS[nom], n, 5000 + i * 131 + n * 7, f * (0.9 + alea() * 0.2)), r = par[n] = par[n] || { j: 0, g: 0, t: 0, sc: 0 }; r.j++; r.t += s.t; temps += s.t; pts += J.score(s); if (!s.reussi) break; r.g++; niv++; r.sc += J.score(s) / (1 + n / 2); } }
+    if (process.argv[3] && process.argv[3] !== nom) continue; const par = [], att = Array(16).fill(0); let temps = 0, pts = 0, niv = 0; const med = [0, 0, 0, 0]; let elan = false;
+    for (let i = 0; i < K; i++) { const f = forme(); elan = false; for (let n = 0; n < 40; n++) { if (n < 16) att[n]++; const s = partie(PROFILS[nom], n, 5000 + i * 131 + n * 7, f * (0.9 + alea() * 0.2), null, elan), r = par[n] = par[n] || { j: 0, g: 0, t: 0, sc: 0 }; r.j++; r.t += s.t; temps += s.t; pts += J.score(s); if (!s.reussi) break; r.g++; niv++; { const q = J.score(s) / (1 + n / 2), k = q >= 2450 ? 3 : q >= 2250 ? 2 : q >= 1875 ? 1 : 0; med[k]++; elan = k > 1; } r.sc += J.score(s) / (1 + n / 2); } }
     console.log(nom.padEnd(10), 'niveaux réussis :', (niv / K).toFixed(1), '| durée de partie :', Math.round(temps / K), 's | score :', Math.round(pts / K), '| part des parties qui atteignent le niveau 1, 2, … :', att.map(x => Math.round(100 * x / K)).join(' '));
+    console.log('           médailles (bronze, argent, or, platine) :', med.map(x => pc(x, niv || 1)).join(' '));
     console.log('           par niveau (réussite, durée, score d\'une réussite ramené au niveau 1) :', par.slice(0, 15).map((r, i) => `${i + 1}: ${pc(r.g, r.j)} ${Math.round(r.t / r.j)}s ${r.g ? Math.round(r.sc / r.g) : '-'}`).join(' | '));
   }
 }
