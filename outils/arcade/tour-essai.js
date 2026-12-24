@@ -25,6 +25,8 @@ function coeur() {
     figees += !s.fini; balais += s.balais; tt += s.t;
   }
   ok(!figees && !nan && !dehors && attente < 4.1, `vingt niveaux, ${(tt / 60).toFixed(0)} min de jeu : parties sans fin ${figees}, valeurs folles ${nan}, colis passés sous le sol ${dehors}, plus longue attente d'un colis ${attente.toFixed(1)} s, colis de guingois retirés ${balais}`); ok(!recul, 'le score ne recule jamais, par dizaines, sous le plafond');
+  /* incidents : chaque colis jeté à côté en compte un, un effondrement entier n'en compte qu'un */
+  { const s = J.creer(0, 3); let t = 0; while (!s.fini && s.t < 90) { if (s.t >= t) { t += 0.26; J.lacher(s); } J.unPas(s); } const r = J.creer(0, 8); while (r.st.colis < 6 && r.t < 60) { if (J.pretALacher(r) && Math.abs(J.arrivee(r) - 180) < 4) J.lacher(r); J.unPas(r); } const av = r.incidents; J.tour(r).filter(b => b.y > 60).forEach((b, i) => { b.vx = 160 + 40 * i; }); r.dort = 0; for (let i = 0; i < 480; i++) J.unPas(r); ok(!s.reussi && s.incidents === s.p.vies && s.mort > 0 && !s.epuise && s.reste > 0, `marteler toutes les 260 ms : ${s.incidents} incidents sur ${s.p.vies} permis, fin par trop de chutes, ${s.servis} colis servis`); ok(r.incidents === av + 1, `un effondrement de plusieurs colis : ${r.incidents - av} incident`); }
   const P = Array.from({ length: 40 }, (_, k) => J.plan(k)); ok(P.every(p => p.titre.length <= 34 && p.objectif.length <= 60 && (!p.nouveau || p.nouveau.length <= 60)), 'quarante niveaux : titres, objectifs et annonces à la bonne longueur');
 }
 if (QUI === 'coeur') { coeur(); console.log('tour coeur', n - ko + '/' + n, 'contrôles'); process.exit(ko ? 1 : 0); }
