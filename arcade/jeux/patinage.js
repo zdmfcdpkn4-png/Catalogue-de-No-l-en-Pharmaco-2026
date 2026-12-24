@@ -30,7 +30,7 @@
     lac: { nom: "Élimination sur le lac", larg: 9, adh: .98, libre: 1, riv: 5, but: 2, fissures: 6, vent: 1.16, elim: 1 },
   };
   const NIVEAUX = [
-    { type: "chrono", lieu: "matin", titre: "L'anneau du matin", adh: 1.3, f: 1.2, g: .1 },
+    { type: "chrono", lieu: "matin", titre: "L'anneau du matin", adh: 1.3, f: 1.195, g: .1 },
     { type: "duel", lieu: "alpage", titre: "Le duel en couloirs", f: 1.12, g: .095, nouveau: "Un rival à côté, et les couloirs se croisent" },
     { type: "courte", lieu: "halle", titre: "La piste courte à quatre", f: 1.085, g: .09, nouveau: "Aspiration, puis glissez vers le haut : attaque !" },
     { type: "canal", lieu: "canal", titre: "Le canal entre les saules", f: 1.07, g: .086, nouveau: "Des fissures : ne poussez pas dessus" },
