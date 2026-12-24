@@ -67,8 +67,8 @@
     { titre: "Tournée : gadoue et mur", nouveau: "Le mur saute à la frappe : un tir rasant passe dessous", lieu: "pluie", mode: "tirs", tirs: 8, but: 5, g: "pendule", kv: 0.58, d: 16.5, pos: [-4, 4, 0, -2, 2, -4.5, 4.5, 0], mur: 4, saute: 1 },
     { titre: "Tournée : la patinoire", lieu: "neige", mode: "seance", g: "filtre", glisse: 1, adv: { T: 0.82, feinte: 0.5, nom: "Chambre froide" } },
   ];
-  // REF : total de primes qu'un joueur simulé adroit dépasse une fois sur trois ; il vaut l'or (2 250 x coefficient). Mesuré par : penalty-etalon.js ref.
-  const REF = [2340, 3180, 3020, 1680, 1140, 4030, 4000, 1450, 2530, 1430, 2370, 3230, 2360, 1310, 1720, 1420];
+  // REF : total de primes qu'un joueur simulé adroit dépasse une fois sur trois ; il vaut l'or (2 250 x coefficient). Mesuré par : penalty-etalon.js ref ; niveaux 4, 5 et 15 relevés à la main (platine sous 5 %, or rare pour le moyen au 5).
+  const REF = [2340, 3180, 3020, 1900, 1800, 4030, 4000, 1450, 2530, 1430, 2370, 3230, 2360, 1310, 1900, 1420];
   function tour(n) {
     const k = Math.max(0, n - DESSINES.length), b = n < DESSINES.length ? DESSINES[n] : TOURNEE[k % TOURNEE.length], L = Object.assign({ d: 11, mur: 0, vent: 0, lourd: 0, kv: 1, kr: 1, types: T5, fen: 0.38, rmin: 0.15 }, b);
     if (n >= DESSINES.length) { const x = 1 - Math.exp(-(k + 1) / 9); L.kv *= 1 + 0.3 * x; L.kr *= 1 - 0.3 * x; L.fen -= 0.14 * x; L.rmin += 0.07 * x; if (L.adv) L.adv = Object.assign({}, L.adv, { T: L.adv.T - 0.16 * x }); if (k >= TOURNEE.length) { delete L.nouveau; L.titre += " (" + (Math.floor(k / TOURNEE.length) + 1) + ")"; if (L.mode === "tirs") L.but = L.idee ? L.but + 1 : Math.min(L.tirs - 1, L.but + 1); } }
