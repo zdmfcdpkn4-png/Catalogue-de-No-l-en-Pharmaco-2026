@@ -27,12 +27,12 @@ function partie(p, n, graine, forme) {
       lache -= DT; if (!s.tenu && lache <= 0 && (!D.fig || D.fig.t > D.fig.d - 0.32 + e() * 0.12)) { J.appui(s); mode = D.fig ? 'descend' : mode; }
       if (s.tenu && !D.fig) {
         const av = D.ferme.find(f => f.avis && !f.vu), clap = D.objets.filter(x => !x.pris && x.t > D.t && x.t < D.t + 0.95);
-        if (D.tube) { const u = D.tube, sort = u.avis && u.t > 0 || o.q < -0.95 || D.t > D.duree - 0.4; but = sort ? 0.14 : 0.42 + biais - (o.q + 0.55) * 0.12; mode = 'tube'; }
+        if (D.tube) { const u = D.tube, sort = u.avis && u.t > 0 || o.q < -0.95 || D.t > D.duree - 0.4; but = sort ? 0.14 : 0.42 + biais + (o.q + 0.55) * 0.12; mode = 'tube'; }
         else if (D.nez) { const f = -(o.bal * 1.5 + o.w * 0.9) + cote; if (tb > 0.45) cote = e() * p.nez; J.bouger(s, 0, borne(f - D.dx, -4 * DT, 4 * DT)); but = null; }
         else {
           if (mode === 'tube') mode = 'descend';
           if (tm > 0.12 && mode !== 'monte') { const lit = alea() < p.lit; tm = 0; seuil = alea() < p.ose ? 1.2 : 1.0;
-            if (s.T.jeu === 'nez' && o.q > 0.25 && o.q < 1.1 && s.t - (D.tNez || -9) > 0.6) mode = 'nez'; else if (o.q < 0.12 && !(o.cr > 0.6)) mode = 'descend'; else if (tubeurOk(s, o, lit)) mode = 'attend'; else if (o.q > 1.25) mode = 'monte'; else if (o.v < 0.36 && (o.S > seuil || D.t - (D.tm || 0) > 1.2) && (o.q > 0.12 && o.q + (o.S - D.vp) * 1.3 > p.marge) && !(s.regle === 'clapot' && alea() < p.lit && D.objets.some(x => !x.pris && x.t > D.t && x.t < D.t + 0.8 && x.v > 0.3))) mode = 'monte'; else if (mode !== 'monte') mode = 'descend'; if (mode === 'monte') { lev = 0.93 + e() * p.levre; D.tm = D.t; } }
+            if (s.T.jeu === 'nez' && o.q > 0.25 && o.q < 1.1 && s.t - (D.tNez || -9) > 0.6) mode = 'nez'; else if (o.q < 0.12 && !(o.cr > 0.6)) mode = 'descend'; else if (tubeurOk(s, o, p.lit)) mode = 'attend'; else if (o.q > 1.25) mode = 'monte'; else if (o.v < 0.36 && (o.S > seuil || D.t - (D.tm || 0) > 1.2) && (o.q > 0.12 && o.q + (o.S - D.vp) * 1.3 > p.marge) && !(s.regle === 'clapot' && alea() < p.lit && D.objets.some(x => !x.pris && x.t > D.t && x.t < D.t + 0.8 && x.v > 0.3))) mode = 'monte'; else if (mode !== 'monte') mode = 'descend'; if (mode === 'monte') { lev = 0.93 + e() * p.levre; D.tm = D.t; } }
           if (av && alea() < p.lit) { const d = av.t - D.t; if (d < 0.75 && o.S > 0.9 && p.ose > 0.3) { if (mode !== 'monte') { mode = 'monte'; lev = 0.92 + e() * p.levre; } } else if (d < 1.2) mode = 'descend'; }
           but = mode === 'descend' ? 0.2 : mode === 'monte' ? 1.12 : mode === 'nez' ? 0.5 : 0.55 + biais * 0.5;
           if (clap.length && mode !== 'monte' && s.regle === 'clapot') { const c = clap[0]; if (Math.abs(c.v - but) < 0.2 || Math.abs(c.v - o.v) < 0.17) but = c.v > 0.5 ? c.v - 0.24 : c.v + 0.24; }
@@ -47,7 +47,8 @@ function partie(p, n, graine, forme) {
   }
   return s;
 }
-function tubeurOk(s, o, lit) { const D = s.ride; return lit && D.cr > 0.45 && J.section(D, D.t + 1.6).cr > 0.6 && o.q < 1.1; }
+// Une section creuse est vue, ou manquée, une fois pour toutes.
+function tubeurOk(s, o, lit) { const D = s.ride, x = J.section(D, D.t); if (x.lu === undefined) x.lu = alea() < lit; return x.lu && D.cr > 0.45 && J.section(D, D.t + 1.6).cr > 0.6 && o.q < 1.1; }
 const forme = () => Math.max(0.6, 1 + gauss() * 0.2), pc = (T, u) => T[Math.min(T.length - 1, Math.floor(u * T.length))];
 if (process.argv[2] === 'totaux') {
   const K = +(process.argv[3] || 300), seul = process.argv[4] ? process.argv[4] - 1 : -1;
