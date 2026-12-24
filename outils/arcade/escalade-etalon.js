@@ -29,7 +29,7 @@ function partie(p, n, graine) {
         if (q.elan) lache = Math.max(0.13, q.c * J.REG.elan + e); else if (q.h.rot) { const v = Math.abs(q.h.rot.v), th = q.h.rot.p + q.h.rot.v * (s.tout + q.arr + 0.12 - q.t), r = ((Math.PI - ((th * Math.sign(q.h.rot.v)) % Math.PI)) % Math.PI + Math.PI) % Math.PI; lache = q.arr + 0.12 + r / v + e; } else lache = q.arr + q.quart + e;
         if (s.T.vent && s.rafale && s.rafale.t > 0 && alea() < p.attend) lache += 0; }
       if (q.t >= lache) { J.lacher(s); lache = null; att = p.pense * (0.6 + 0.8 * alea()) * (s.T.vite ? 0.45 : s.T.noir ? 1.3 : 1); }
-    } else if (s.ph === 'grimpe' || s.ph === 'lecture' && s.tp > 0.8) {
+    } else if (s.ph === 'grimpe' || s.ph === 'lecture' && s.tp > 0.6) {
       lache = null; att -= DT; const surVire = ['mg', 'md'].some(k => s.m[k].h && s.m[k].h.t === 'repos') || s.T.libre && ['mg', 'md'].every(k => s.m[k].h && s.m[k].h.g > 0.7); if (surVire && s.force < p.repos[0] && !s.T.vite) s.vise = p.repos[1]; if (s.vise) { if (s.force < s.vise && surVire) att = Math.max(att, 0.05); else s.vise = 0; }
       if (s.rafale && alea() < 0.3 + p.attend) att = Math.max(att, DT); if (s.T.bouffees && s.force < 30 && s.bouffee > 0) att = Math.min(att, 0.1);
       if (att <= 0) {
