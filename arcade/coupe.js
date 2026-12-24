@@ -1,6 +1,6 @@
 /* Coupes et championnat de la salle d'arcade (demande du pharmacien, 24 décembre) : des épreuves reliées, un classement qui se tient.
    - Une coupe : des bornes d'une même famille, au même niveau, d'affilée. Champ e : ses trois bornes propres, chacune dans une seule coupe (treize coupes,
-     trente-neuf bornes). Champ plus : les invitées d'une famille voisine, une de plus en Pro, deux en Élite (demande du pharmacien, 24 décembre).
+     trente-neuf bornes). Champ plus : les invitées, bornes d'une famille voisine ou sports réservés aux circuits supérieurs, une de plus en Pro, deux en Élite (demande du pharmacien, 24 décembre).
    - Trois circuits : Espoirs (niveau 1, 3 épreuves), Pro (niveau 3, 4 épreuves), Élite (niveau 6, 5 épreuves). Le podium d'une coupe ouvre son circuit suivant.
    - Toutes les épreuves sont notées sur la même échelle (score du niveau, 0 à 3 000 x le coefficient, contrat outils/arcade/CONTRAT.md), face aux
      sept mêmes rivaux d'un bout à l'autre. Leurs scores sont tirés une fois pour toutes : rejouer, c'est affronter les mêmes marques.
@@ -10,7 +10,7 @@
 window.PharmacoCoupes = (() => {
   const COUPES = [
     { id: "neiges", nom: "Coupe des neiges", e: ["ski", "bobsleigh", "sautski"], plus: ["hockey", "patinage"] },
-    { id: "eaux", nom: "Coupe des eaux", e: ["natation", "kayak", "surf"], plus: ["plongeon", "voile"] },
+    { id: "eaux", nom: "Coupe des eaux", e: ["natation", "kayak", "surf"], plus: ["aviron", "voile"] },
     { id: "stade", nom: "Coupe du stade", e: ["haies", "halterophilie", "athletisme"], plus: ["velo", "gym"] },
     { id: "acrobates", nom: "Coupe des acrobates", e: ["twirling", "plongeon", "gym"], plus: ["escalade", "surf"] },
     { id: "endurance", nom: "Coupe de l'endurance", e: ["velo", "escalade", "biathlon"], plus: ["natation", "athletisme"] },

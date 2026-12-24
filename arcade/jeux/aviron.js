@@ -1,4 +1,4 @@
-/* La régate des spatules : l'aviron de la salle d'arcade. Contrat : outils/arcade/CONTRAT.md.
+/* Le huit des spatules : l'aviron de la salle d'arcade. Contrat : outils/arcade/CONTRAT.md.
    Un seul geste : tenir pour tirer, lâcher dans le vert pour dégager, laisser glisser, reprendre dans le vert avec l'équipage.
    Pendant qu'on tire, le doigt glissé de côté donne le cap (le barreur), glissé vers le haut ou le bas la cadence (longue, course, vive).
    Le cœur (règles, bateaux, parcours, adversaires) est séparé du dessin et exposé sous _coeur pour l'étalon (outils/arcade/aviron-etalon.js).
