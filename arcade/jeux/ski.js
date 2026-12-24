@@ -21,7 +21,7 @@
     bosses: { nom: "Bosses", pente: .3, nb: 7, ecart: 58, amp: 1.6, larg: 6.5, aM: .7, adh: 11, mu: .06, frein: .021, demi: 8, sinu: 0, pm: 3, ski: 1.7, bosse: 9 },
     superg: { nom: "Super-géant", kd: .74, pente: .34, nb: 18, ecart: 50, amp: 4.2, larg: 8.5, aM: .42, adh: 16, mu: .026, demi: 13, sinu: .7, pm: 3, ski: 2, fanion: 1, sauts: 3, ras: 1.6, fourche: .12 },
     parallele: { nom: "Parallèle", pente: .22, nb: 15, ecart: 19.5, amp: 1.2, larg: 4.4, aM: .56, adh: 13, mu: .032, demi: 10, sinu: 0, pm: 1.5, ski: 1.7, fanion: 1, manches: 2, voie: 4, sauts: 1 },
-    poudre: { nom: "Hors-piste", pente: .27, nb: 0, L: 560, aM: .66, adh: 9.5, mu: .07, demi: 13, sinu: .45, ski: 1.85, doses: 26, arbres: 1 },
+    poudre: { nom: "Hors-piste", pente: .27, nb: 0, L: 560, aM: .66, adh: 9.5, mu: .07, demi: 13, sinu: .45, ski: 1.85, doses: 26, arbres: 1, frein: .0025 },
     descente: { nom: "Descente", kd: .66, pente: .43, nb: 17, ecart: 76, amp: 5.4, larg: 10.5, aM: .34, adh: 15, mu: .02, demi: 14, sinu: 1, pm: 3, ski: 2.15, fanion: 1, sauts: 3, verglas: 5, ras: 1.9, fourche: .12 },
     combine: { nom: "Combiné", kd: .76, pente: .33, nb: 9, ecart: 56, amp: 4.4, larg: 9, aM: .5, adh: 15, mu: .025, demi: 13, sinu: .7, pm: 3, ski: 1.85, fanion: 1, sauts: 2, ras: 1.4, fourche: .14, bas: { nb: 15, ecart: 15.5, amp: 1.5, larg: 4.8, pente: .19 } },
   };
@@ -29,10 +29,10 @@
     { type: "slalom", lieu: "matin", titre: "La piste verte du préparatoire", f: 1.83, ras: 1.4, fourche: .1, ecart: 23, amp: 1.05, larg: 7.6, nb: 17, pente: .18, sinu: .15, pm: 2, aM: .5, adh: 14 },
     { type: "geant", lieu: "foret", titre: "Le géant des sapins", f: 1.6, ecart: 30, amp: 2.3, larg: 8, pm: 2, nb: 19, aM: .5, nouveau: "Portes larges, plus de vitesse, piste en dévers" },
     { type: "bosses", lieu: "midi", titre: "Le champ de bosses", f: 1.34, nouveau: "Des bosses : levez le doigt sur la crête" },
-    { type: "slalom", lieu: "nuit", titre: "Le slalom de nuit", f: 1.355, vert: 2, nb: 26, pm: 1.5, nouveau: "Verticales serrées, sous les projecteurs" },
-    { type: "superg", lieu: "glacier", titre: "Le super-géant du glacier", f: 1.345, nouveau: "Des sauts : levez le doigt juste avant la cassure" },
-    { type: "parallele", lieu: "stade", titre: "Le parallèle du chalet de garde", f: 1.25, nouveau: "Un adversaire à côté de vous, deux manches" },
-    { type: "poudre", lieu: "aube", titre: "La poudreuse balisée", f: 1.2, qd: .72, nouveau: "Hors-piste : ampoules à prélever, sapins à éviter" },
+    { type: "slalom", lieu: "nuit", titre: "Le slalom de nuit", f: 1.425, vert: 2, nb: 24, pm: 1, ecart: 16.5, larg: 5.8, amp: 1.4, aM: .6, nouveau: "Verticales serrées, sous les projecteurs" },
+    { type: "superg", lieu: "glacier", titre: "Le super-géant du glacier", f: 1.31, nouveau: "Des sauts : levez le doigt juste avant la cassure" },
+    { type: "parallele", lieu: "stade", titre: "Le parallèle du chalet de garde", f: 1.18, nouveau: "Un adversaire à côté de vous, deux manches" },
+    { type: "poudre", lieu: "aube", titre: "La poudreuse balisée", f: 1.2, qd: .8, nouveau: "Hors-piste : ampoules à prélever, sapins à éviter" },
     { type: "descente", lieu: "verglas", titre: "La descente verglacée", f: 1.245, nouveau: "Plus de 100 km/h, sauts et plaques de verglas" },
     { type: "geant", lieu: "brouillard", titre: "Le géant du brouillard", f: 1.24, nb: 22, amp: 3.1, nouveau: "On n'y voit goutte : suivez la trace de l'ouvreur" },
     { type: "combine", lieu: "couchant", titre: "Le combiné final", f: 1.25, nouveau: "Descente puis slalom d'une traite : visez le podium" },
@@ -111,7 +111,7 @@
       if (j.h <= 0) { const im = -j.vy; j.h = 0; s.airT = j.air; j.air = 0; j.vy = 0; j.attente = { k: "sol", t: REGL.tard, im }; if (Math.abs(j.a) > .52 && im > 1.6) tomber(s, "travers"); }
     } else {
       const wl = adh / Math.max(j.v, 4.5), wd = (j.d * aM * (1 - .2 * j.acc) - j.a) * REGL.k, sat = Math.abs(wd) / wl; j.w += (borne(wd, -wl, wl) - j.w) * (1 - Math.exp(-16 * dt)); j.a = borne(j.a + (j.w - ku * j.v * .8) * dt, -1.2, 1.2); j.lat = j.v * j.w; j.der += (borne((sat - 1) / 1.6, 0, 1) - j.der) * 10 * dt;
-      const al = Math.abs(j.lat), ex = Math.max(0, al - .58 * adh), mu = poudre ? p.mu + .16 * Math.exp(-j.v / 3.5) : p.mu; let dv = G0 * pe * Math.cos(j.a) / Math.sqrt(1 + pe * pe) - mu * G0 - (mel(REGL.kDebout, REGL.kBas, j.acc) * (j.z < s.zBas ? p.kd || 1 : 1.5) * (s.turbo > 0 ? .62 : 1) + (p.frein || 0)) * j.v * j.v - .032 * al - .15 * ex - 1.6 * j.der;
+      const al = Math.abs(j.lat), ex = Math.max(0, al - .58 * adh), mu = poudre ? p.mu + .16 * Math.exp(-j.v / 3.5) : p.mu; let dv = G0 * pe * Math.cos(j.a) / Math.sqrt(1 + pe * pe) - mu * G0 - (mel(REGL.kDebout, REGL.kBas, j.acc) * (j.z < s.zBas ? p.kd || 1 : 1.5) * (s.turbo > 0 ? p.doses ? .9 : .62 : 1) + (p.frein || 0)) * j.v * j.v - .032 * al - .15 * ex - 1.6 * j.der;
       if (Math.abs(j.x) > p.demi) dv -= 1.2 + .22 * j.v; if (s.fin) { if (!s.vFin) s.vFin = j.v; dv = -(s.fin > .35 ? Math.max(6, s.vFin * s.vFin / 38) : 2); j.frein = Math.min(1, j.frein + 1.6 * dt); } j.pousse = j.v < 4 && !s.fin && dv < 1.6 ? 1 : 0; if (j.pousse) dv = 1.6; j.v = Math.max(s.fin ? 0 : 1.2, j.v + dv * dt);
       j.h = Math.max(0, j.h + j.vy * dt); if (j.h > 0) j.vy -= 12 * dt; else j.vy = 0;
     }
@@ -124,7 +124,7 @@
     passer(s, z0, false);
   }
   // Chaque porte au ras, chaque ampoule relance le skieur ; à partir de cinq de suite, le turbo.
-  function elan(s) { s.j.v = Math.min(s.j.v + .3, 34); if (s.serie >= 5) { if (s.turbo <= 0) dit(s, "turbo"); s.turbo = REGL.turbo; } }
+  function elan(s) { s.j.v = Math.min(s.j.v + (s.p.doses ? .1 : .3), 34); if (s.serie >= 5) { if (s.turbo <= 0) dit(s, "turbo"); s.turbo = REGL.turbo; } }
   function canon(s) { s.canon = true; s.j.v = 6.6; s.style += .7; dit(s, "canon"); }
   // Ce que le skieur vient de franchir : portes, sauts, bosses, ampoules, arbres, arrivée.
   function passer(s, z0, sol) {
@@ -188,7 +188,7 @@
   function score(s) {
     const p = s.p, m = p.manches || 1, st = borne(s.style / s.styleMax, 0, 1), av = p.doses ? borne((s.pris || 0) / s.but, 0, 1) : (borne(s.st.portes / (s.G.length * m), 0, 1)); const vif = Math.min(940, 560 * av + 380 * st);
     if (!s.fin && !s.fini || !s.reussi) return Math.round(vif * p.coef / 10) * 10;
-    let g; if (m > 1) g = borne(s.avance / (s.trace.t * m) / .3, 0, 1.15); else if (p.doses) g = borne(((s.pris - s.but) / Math.max(1, p.doses - s.but)) * .75 + (s.trace.t * 1.12 - s.total) / s.trace.t * 1.4, 0, 1.15); else g = borne((1 - s.total / s.obj) / (.09 + (p.f - 1) * .85), 0, 1.15);
+    let g; if (m > 1) g = borne(s.avance / (s.trace.t * m) / .3, 0, 1.15); else if (p.doses) g = borne(((s.pris - s.but) / Math.max(1, p.doses - s.but)) * .45 + (s.trace.t * 1.12 - s.total) / s.trace.t * 1.4, 0, 1.15); else g = borne((1 - s.total / s.obj) / (.09 + (p.f - 1) * .85), 0, 1.15);
     return Math.max(Math.round(Math.min(3000, REGL.base + 1080 * g + 1160 * Math.pow(st, 1.15)) * p.coef / 10) * 10, Math.round(vif * p.coef / 10) * 10);
   }
 
@@ -500,7 +500,7 @@ function solPorte(q, vis) { const c = q.c, fa = 1 - brume(q.z - cam.z), bat = vi
     cv.addEventListener("pointerdown", poserD); cv.addEventListener("pointermove", bouger); for (const t of ["pointerup", "pointercancel"]) { cv.addEventListener(t, lever); } window.addEventListener("keydown", bas); window.addEventListener("keyup", haut); window.addEventListener("blur", quitte); document.addEventListener("visibilitychange", cache); cv.style.touchAction = "none";
     function lireGestes(dt) {
       const cl = (clav.d ? 1 : 0) - (clav.g ? 1 : 0); axe += (cl - axe) * (1 - Math.exp(-(cl ? 5.5 : 10) * dt)); if (Math.abs(axe) < .01) axe = 0; let dir = axe, app = clav.b;
-      if (doigt.id !== null) { doigt.t += dt; const e = (doigt.x - doigt.x0) / 62, m = Math.max(0, Math.abs(e) - .05) / .95; dir = Math.sign(e) * m; app = true; } else if (souris.vu && !cl && Math.abs(axe) < .05) { const q = sc.proj(s.j.z, s.j.x, 0), e = (souris.x - (q ? q[0] : 180)) / 120, m = Math.max(0, Math.abs(e) - .06) / .94; dir = borne(Math.sign(e) * m, -1, 1); app = souris.bas || clav.b; } else if (souris.bas) app = true;
+      if (doigt.id !== null) { doigt.t += dt; const e = (doigt.x - doigt.x0) / 62, m = Math.max(0, Math.abs(e) - .05) / .95; dir = Math.sign(e) * m; app = true; } else if (souris.vu && !cl && Math.abs(axe) < .05) { const q = sc.proj(s.j.z, s.j.x, 0), sx = q ? q[0] : 180, dx = souris.x - sx, e = dx / Math.max(40, Math.min(120, dx < 0 ? sx - 12 : W - 12 - sx)), m = Math.max(0, Math.abs(e) - .06) / .94; dir = borne(Math.sign(e) * m, -1, 1); app = souris.bas || clav.b; } else if (souris.bas) app = true;
       s.dir = dir; s.app = app;
     }
 
@@ -586,7 +586,7 @@ function solPorte(q, vis) { const c = q.c, fa = 1 - brume(q.z - cam.z), bat = vi
       bandeau(); if (regle) regles(dt); else { if (!s.fin) messages(dt); else bilan(); } if (s.fini) rendre();
     });
     function nettoyer() { arret(); liberer(); cv.removeEventListener("pointerdown", poserD); cv.removeEventListener("pointermove", bouger); for (const t of ["pointerup", "pointercancel"]) cv.removeEventListener(t, lever); window.removeEventListener("keydown", bas); window.removeEventListener("keyup", haut); window.removeEventListener("blur", quitte); document.removeEventListener("visibilitychange", cache); }
-    const fin = () => { if (mort) return; mort = true; if (!rendu) nettoyer(); }; fin.allege = ALLEGE; return fin;
+    const fin = () => { if (mort) return; mort = true; if (!rendu) nettoyer(); }; fin.allege = ALLEGE; fin.ou = () => { const q = sc.proj(s.j.z, s.j.x, 0); return q ? q[0] : 180; }; return fin;
   }
 
   /* ===== LES RÈGLES ILLUSTRÉES : une petite piste de 160 x 120, avec le vrai skieur et les vraies seringues ===== */
