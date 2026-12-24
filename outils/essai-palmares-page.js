@@ -95,6 +95,18 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
       await (await p.$('#vtPal')).screenshot({ path: path.join(OUT, 'pal-avant-tel.png') }); await p.setViewportSize(vp0);
       mode = 'groupe'; await p.click('#vtRefresh'); await p.waitForFunction(() => !document.querySelector('#plB') && document.querySelector('#plJ .pl-pod'));
       t(!(await p.$('.pl-nav a[data-vers="plB"]')) && !(await p.$('#plJ .pl-emb')), 'groupe restreint : ni brigade ni emblème');
+      // Groupe restreint (24 décembre) : l'enquête rangée dans la réflexion, comme pour les brigades.
+      await p.waitForSelector('#plJ .pl-stats .pl-tuile');
+      t(await p.$$eval('#plJ .pl-stats:not(.pl-sous) .pl-tuile', B => B.map(b => b.dataset.e).join()) === 'gen,q,j', 'groupe restreint : trois tuiles, sans tuile « Enquête »');
+      await p.click('#plJ .pl-tuile[data-e="q"]'); await p.waitForSelector('#plJ .pl-sous .pl-tuile[data-e="e"]');
+      t(/Enquête/.test(await p.textContent('#plJ .pl-sous')), 'groupe restreint : « Réflexion » se déplie jusqu\'à « Enquête »');
+      t(await p.evaluate(() => { const l = document.querySelector('#plJ .pl-ln span'); return /\d/.test(l ? l.textContent : ''); }), 'groupe restreint : liste reclassée par la réflexion');
+      await p.click('#plJ .pl-sous .pl-tuile[data-e="e"]'); await p.waitForSelector('#plJ .pl-sous .pl-tuile[data-e="e"][aria-pressed="true"]');
+      t(Boolean(await p.$('#plJ .pl-sous')), 'groupe restreint : la rangée reste dépliée sur « Enquête »');
+      await p.click('#plJ .pl-tuile[data-e="gen"]'); await p.waitForFunction(() => !document.querySelector('#plJ .pl-sous'));
+      await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(200); await p.click('#plJ .pl-tuile[data-e="q"]'); await p.waitForSelector('#plJ .pl-sous');
+      t(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'groupe restreint : pas de défilement horizontal sur téléphone');
+      await (await p.$('#plJ')).screenshot({ path: path.join(OUT, 'pal-groupe-tel.png') }); await p.setViewportSize(vp0);
       t(demandes.every(d => Object.keys(d).every(k => k === 'code' || k === 'prenom' || k === 'detail')), 'lectures seules vers le serveur des Pharmacogames');
     }
     await ctx.close();
