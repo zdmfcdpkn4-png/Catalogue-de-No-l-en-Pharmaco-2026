@@ -3,6 +3,7 @@
 // node outils/arcade/ski-etalon.js [parties par profil] [adroit|moyen|maladroit]   parties complètes, niveau par niveau
 // node outils/arcade/ski-etalon.js niveaux [descentes] [1,2,3]     chaque niveau seul : réussite, temps rapporté à l'objectif, portes, chutes, points
 // node outils/arcade/ski-etalon.js marteleur [descentes] [1,2]     ce que gagne celui qui martèle, tient ou ne touche à rien
+// node outils/arcade/ski-etalon.js zigzags [1,2,3]               1 088 zigzags réguliers par niveau (amplitude, période, départ, forme) : y en a-t-il un qui passe ?
 // node outils/arcade/ski-etalon.js preuve [descentes] [niveaux]    rien ne se bloque : gestes au hasard, vitesse la plus basse, descente toujours finie
 // node outils/arcade/ski-etalon.js strategies [descentes]          ce que rapportent le ras, l'amorti et la recherche de vitesse
 const path = require('path'); globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
@@ -13,12 +14,12 @@ const gauss = () => Math.sqrt(-2 * Math.log(1 - alea())) * Math.cos(6.2832 * ale
 // rea (s) : temps entre deux décisions ; sd : erreur de direction, qui traîne ; ret (s) : retard du geste ; oubli : décisions manquées ;
 // ras : marge visée au piquet, en part de la bande dorée, et son écart ; leve : part des bosses et des sauts amortis ; tl (s) : écart du lever de doigt ; droit : part du temps passé debout sans raison.
 const PROFILS = {
-  adroit: { rea: .06, sd: .1, ret: .05, oubli: .02, ras: .62, dras: .17, leve: .93, tl: .05, droit: .02 },
+  adroit: { rea: .06, sd: .1, ret: .05, oubli: .02, ras: .68, dras: .17, leve: .93, tl: .05, droit: .02 },
   moyen: { rea: .11, sd: .24, ret: .1, oubli: .08, ras: 1.1, dras: .34, leve: .68, tl: .1, droit: .14 },
   maladroit: { rea: .17, sd: .36, ret: .15, oubli: .15, ras: 1.6, dras: .5, leve: .36, tl: .16, droit: .3 },
 };
 function descendre(p, n, graine, f, mem, o) {
-  const s = J.creer(n, graine, mem || {}); o = o || {}; let td = 0, file = [], b = 0, porte = -1, m = p.ras, debout = false, tdb = 0, k = 0, leve = {}, prochain = null, tk = 0; s.vmin = 99;
+  o = o || {}; const s = J.creer(n, graine, mem || {}, false, o.elan); let td = 0, file = [], b = 0, porte = -1, m = p.ras, debout = false, tdb = 0, k = 0, leve = {}, prochain = null, tk = 0; s.vmin = 99;
   while (!s.fini && k++ < 40000) {
     if (s.inter) { J.suivante(s); td = 0; file = []; porte = -1; continue; }
     const cle = s.p.doses ? Math.floor(s.j.z / 25) : s.gv; if (cle !== porte) { porte = cle; m = Math.max(.1, p.ras + (f - 1) * .6 + gauss() * p.dras * f) * s.p.ras; }
@@ -30,6 +31,7 @@ function descendre(p, n, graine, f, mem, o) {
     if (e) { const te = (e.z - s.j.z) / v; if (te < .5 && !leve[e.z + '/' + s.manche]) leve[e.z + '/' + s.manche] = { bon: alea() < (o.leve !== undefined ? o.leve : p.leve), d: .12 + gauss() * p.tl * f }; const l = leve[e.z + '/' + s.manche]; if (l && l.bon && te < l.d) app = false; if (l && l.bon && te < l.d + .3 && te >= l.d) app = true; }
     for (const a of s.B) if (a.fait && s.j.z - a.z < v * .06 && leve[a.z + '/' + s.manche] && leve[a.z + '/' + s.manche].bon) app = false;
     if (s.j.air > 0) { const tf = (s.j.vy + Math.sqrt(s.j.vy * s.j.vy + 11.2 * Math.max(0, s.j.h))) / 5.6; if (!s.sol || s.sol.z !== s.gv) s.sol = { z: s.gv, bon: alea() < p.leve, d: .13 + gauss() * p.tl * f }; app = !(s.sol.bon && tf < s.sol.d) && !debout; if (s.j.air < .06) app = s.app; }
+    if (s.depart > 0) { s.levD = s.levD || { m: -1 }; if (s.levD.m !== s.manche) s.levD = { m: s.manche, bon: alea() < p.leve, d: .21 + gauss() * p.tl * .8 * f }; app = s.levD.bon; } else if (s.attDep > 0 && s.levD.bon) app = J.REGL.canon[1] - s.attDep < s.levD.d;
     s.app = app; J.unPas(s); if (s.depart <= 0 && !s.fin && s.j.ch <= 0) s.vmin = Math.min(s.vmin, s.j.v); s.evt.length = 0;
   } return s;
 }
@@ -45,18 +47,21 @@ module.exports = { descendre, marteler, PROFILS, MARTEAUX, J };
 if (require.main === module) {
   const MODE = process.argv[2];
   if (MODE === 'niveaux') {
-    const K = +(process.argv[3] || 80); for (const n of nivs(process.argv[4], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9])) { const L = []; for (const nom of ['maladroit', 'moyen', 'adroit']) { let r = 0, sc = 0, mx = 0, ch = 0, mq = 0, ra = 0, am = 0; const Q = []; for (let i = 0; i < K; i++) { const s = descendre(PROFILS[nom], n, graine(), formeDe()); r += s.reussi; Q.push(s.p.doses ? s.pris || 0 : s.p.manches ? s.avance : s.total / s.obj); ch += s.st.chutes; mq += s.manq; ra += s.st.ras; am += s.st.amortis; if (s.reussi) { const v = pts(s); sc += v; mx = Math.max(mx, v); } } Q.sort((a, b) => a - b); L.push(`${nom} ${Math.round(100 * r / K)}% [${[.1, .25, .5, .75, .9].map(u => Q[Math.floor(u * (K - 1))].toFixed(2)).join(' ')}] mq${(mq / K).toFixed(1)} ch${(ch / K).toFixed(1)} ras${(ra / K).toFixed(0)} am${(am / K).toFixed(0)} ${r ? Math.round(sc / r) + ' (' + Math.round(mx) + ')' : '-'}`); } console.log(String(n + 1).padStart(2), J.plan(n).type.padEnd(9), '|', L.join(' | ')); }
+    const K = +(process.argv[3] || 80); for (const n of nivs(process.argv[4], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9])) { const L = []; for (const nom of ['maladroit', 'moyen', 'adroit']) { let r = 0, sc = 0, mx = 0, or = 0, pl = 0, ar = 0, gg = 0, mm = 0, bb = 0, ch = 0, mq = 0, ra = 0, am = 0; const Q = []; for (let i = 0; i < K; i++) { const s = descendre(PROFILS[nom], n, graine(), formeDe()); r += s.reussi; Q.push(s.p.doses ? s.pris || 0 : s.p.manches ? s.avance : s.total / s.obj); ch += s.st.chutes; mq += s.manq; ra += s.st.ras; am += s.st.amortis; if (s.reussi) { const v = pts(s); sc += v; mx = Math.max(mx, v); ar += v >= 1875; or += v >= 2250; pl += v >= 2450; const q = J.bilanPoints(s); gg += q.g; mm += q.mult; bb += q.b; } } Q.sort((a, b) => a - b); L.push(`${nom} ${Math.round(100 * r / K)}% [${[.1, .25, .5, .75, .9].map(u => Q[Math.floor(u * (K - 1))].toFixed(2)).join(' ')}] mq${(mq / K).toFixed(1)} ch${(ch / K).toFixed(1)} ras${(ra / K).toFixed(0)} am${(am / K).toFixed(0)} ${r ? Math.round(sc / r) + ' (' + Math.round(mx) + `) a${Math.round(100 * ar / r)} o${Math.round(100 * or / r)} p${Math.round(100 * pl / r)} [g${(gg / r).toFixed(2)} m${(mm / r).toFixed(2)} b${(bb / r).toFixed(2)}]` : '-'}`); } console.log(String(n + 1).padStart(2), J.plan(n).type.padEnd(9), '|', L.join(' | ')); }
   } else if (MODE === 'marteleur') {
     const K = +(process.argv[3] || 60); let mal = 0; for (const n of nivs(process.argv[4], [0, 1, 2])) for (const nom in MARTEAUX) { let r = 0, t = 0, mx = 0; for (let i = 0; i < K; i++) { const s = marteler(n, MARTEAUX[nom], graine()), v = pts(s); r += s.reussi; t += v; mx = Math.max(mx, v); } if (n === 0 && (r / K > .2 || t / K > 1200)) mal++; console.log('niveau', n + 1, nom.padEnd(30), Math.round(100 * r / K) + ' % réussis, points moyens', Math.round(t / K) + ', maximum', Math.round(mx)); } process.exit(mal ? 1 : 0);
+  } else if (MODE === 'zigzags') {
+    let mal = 0; for (const n of nivs(process.argv[3], [0])) { let t = 0, ok = 0, mx = 0, pire = 0; for (const a of [.3, .5, .7, 1]) for (let q = 2; q < 5.3; q += .2) for (const c of [0, 1]) { let r = 0; for (let g = 0; g < 8; g++) { const s = marteler(n, s => { const x = Math.sin(6.2832 * s.t / q + g * .785); s.dir = a * (c ? Math.sign(x) : x); s.app = true; }, g + 1); r += s.reussi; mx = Math.max(mx, pts(s)); } t += 8; ok += r; pire = Math.max(pire, r / 8); } if (ok / t > .05) mal++; console.log('niveau', n + 1, ':', ok, 'réussites sur', t + ', le meilleur réglage passe', Math.round(100 * pire) + ' %, maximum', Math.round(mx), 'points'); } process.exit(mal ? 1 : 0);
   } else if (MODE === 'preuve') {
     const K = +(process.argv[3] || 33); let vmin = 99, nb = 0, ko = 0, long = 0; for (const n of nivs(process.argv[4], Array.from({ length: 20 }, (_, i) => i))) { const noms = Object.keys(MARTEAUX); for (let i = 0; i < K; i++) { const s = marteler(n, MARTEAUX[noms[i % noms.length]], 7 + i * 131 + n); nb++; vmin = Math.min(vmin, s.vmin); long = Math.max(long, s.t); if (!s.fini || !Number.isFinite(J.score(s)) || !Number.isFinite(s.j.x)) ko++; } } console.log(nb, 'descentes au hasard, vitesse la plus basse hors chute', vmin.toFixed(1), 'm/s, plus longue', long.toFixed(0), 's,', ko, 'anomalie(s)'); process.exit(ko || vmin < 1 ? 1 : 0);
   } else if (MODE === 'strategies') {
     const K = +(process.argv[3] || 60), A = PROFILS.adroit, essai = (nom, n, p, o) => { let sc = 0, r = 0, t = 0; for (let i = 0; i < K; i++) { const s = descendre(Object.assign({}, A, p), n, graine(), 1, {}, o); sc += pts(s); r += s.reussi; t += s.total; } console.log('niveau', n + 1, nom.padEnd(38), Math.round(sc / K), 'points,', Math.round(100 * r / K) + ' %,', (t / K).toFixed(1), 's'); };
     for (const n of [0, 1, 4]) { essai('au ras des piquets', n, {}); essai('large, sans risque', n, { ras: 2, dras: .2 }); essai('trop près', n, { ras: .2, dras: .2 }); essai('toujours debout', n, {}, { debout: 1 }); } for (const n of [2, 4]) { essai('tout amorti', n, {}, { leve: 1 }); essai('jamais amorti', n, {}, { leve: 0 }); }
   } else {
-    const K = +(MODE || 150); for (const nom of ['maladroit', 'moyen', 'adroit']) { if (process.argv[3] && process.argv[3] !== nom) continue; const par = [], att = Array(16).fill(0); let temps = 0, tot = 0;
-      for (let i = 0; i < K; i++) { const f = formeDe(), mem = {}; for (let n = 0; n < 30; n++) { if (n < 16) att[n]++; const s = descendre(PROFILS[nom], n, graine(), f * (.92 + alea() * .16), mem), r = par[n] = par[n] || { j: 0, g: 0, t: 0, sc: 0, x: 0 }; r.j++; r.t += s.t; temps += s.t; const v = pts(s); tot += v * s.p.coef; if (!s.reussi) break; r.g++; r.sc += v; r.x = Math.max(r.x, v); } }
+    const K = +(MODE || 150); for (const nom of ['maladroit', 'moyen', 'adroit']) { if (process.argv[3] && process.argv[3] !== nom) continue; const par = [], att = Array(16).fill(0), MD = [0, 0, 0, 0]; let temps = 0, tot = 0;
+      for (let i = 0; i < K; i++) { const f = formeDe(), mem = {}; let elan = false; for (let n = 0; n < 30; n++) { if (n < 16) att[n]++; const s = descendre(PROFILS[nom], n, graine(), f * (.92 + alea() * .16), mem, { elan }), r = par[n] = par[n] || { j: 0, g: 0, t: 0, sc: 0, x: 0 }; r.j++; r.t += s.t; temps += s.t; const v = pts(s); tot += v * s.p.coef; if (!s.reussi) break; MD[v >= 2450 ? 3 : v >= 2250 ? 2 : v >= 1875 ? 1 : 0]++; elan = v >= 2250; r.g++; r.sc += v; r.x = Math.max(r.x, v); } }
       console.log(nom.padEnd(10), 'durée de partie', Math.round(temps / K), 's | score', Math.round(tot / K), '| atteignent le niveau 1, 2, … (%) :', att.map(x => Math.round(100 * x / K)).join(' '));
+      { const t = MD.reduce((a, b) => a + b, 0) || 1; console.log('   médailles des niveaux réussis : bronze, argent, or, platine (%) :', MD.map(x => (100 * x / t).toFixed(0)).join(' ')); }
       console.log('   par niveau (réussite, durée, score d\'une réussite ramené au niveau 1, maximum) :', par.slice(0, 14).map((r, i) => `${i + 1}: ${Math.round(100 * r.g / r.j)}% ${Math.round(r.t / r.j)}s ${r.g ? Math.round(r.sc / r.g) + ' (' + Math.round(r.x) + ')' : '-'}`).join(' | ')); }
   }
 }
