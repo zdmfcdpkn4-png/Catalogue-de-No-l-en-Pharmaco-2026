@@ -33,7 +33,7 @@
   // ses points (pq) et se détaille dans les tiroirs en questions, Pharmadoku, blind test (pqq, pct, pbt du serveur, lus avec `detail`).
   // Enquête hors du classement individuel à l'affichage (demande du pharmacien, 21 décembre : elle est collective) : ni tuile, ni
   // légende, ni jauge dans la section des joueurs ; ses points restent dans leur total (règle inchangée) et une ligne du tiroir le
-  // dit. Le groupe restreint, où l'enquête se joue chacun pour soi, garde tout.
+  // dit. Le groupe restreint, où l'enquête se joue chacun pour soi, la range dans la réflexion comme les brigades (24 décembre).
   // Trophées de la section des joueurs : [épreuve, libellé, champ du joueur, jour du serveur à partir duquel il paraît]. Le blind test
   // attend le 26 décembre, J+5 de sa première séance (demande du pharmacien, 21 décembre).
   // Rangée repliée par défaut (demande du pharmacien, 21 décembre : l'apparence de base ne change pas) : un toucher sur la tuile
@@ -543,7 +543,7 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
     // Tuiles d'une section : `E`, ses épreuves. Joueurs : sans l'enquête hors du groupe restreint, et avec le trophée Pharmadoku
     // (demande du pharmacien, 21 décembre : premiers aux grilles du sapin, champ `pct` lu avec `detail`) dès que le serveur le détaille.
     // Rangée dépliée sous « Réflexion » : la tuile elle-même ou une de ses sous-épreuves est choisie (brigades : l'enquête en fait partie).
-    const SOUS = TROPHEES.map(t => t[0]), deplie = k => vue[k] === "q" || SOUS.includes(vue[k]) || (k === "b" && vue[k] === "e");
+    const SOUS = TROPHEES.map(t => t[0]), deplie = k => vue[k] === "q" || SOUS.includes(vue[k]) || (vue[k] === "e" && (k === "b" || Boolean(D && D.groupe)));
     const tuiles = (k, V, sujet, nom, E, sous) => '<div class="pl-stats' + (sous ? " pl-sous" : " n" + (E || EPREUVES).length) + '" role="group" aria-label="' + (sous ? "Trophées de la réflexion" : "Statistiques par épreuve") + '">' + (E || EPREUVES).map(([e, t]) => {
       const S = classer(V.liste, V[e]), p = S.length && S[0].v > 0 ? S[0] : null, pairs = p ? S.filter(s => s.r === 1).length : 0;
       // À égalité, les visuels de tous les premiers sont montrés côte à côte (quatre au plus, « +n » au-delà), leurs noms dessous.
@@ -575,9 +575,13 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
       // blind test (à sa date) et enquête. Sans détail du serveur : questions et enquête seulement.
       const TRB = (T.some(t => t.fam) ? TROPHEES.filter(t => (D.jour || 0) >= t[3]) : [TROPHEES[0]]).concat([EPREUVES[3]]);
       if ((SOUS.includes(vue.b) || vue.b === "e") && !TRB.some(t => t[0] === vue.b)) vue.b = "gen";
-      const VJ = { liste: L, gen: x => x.pts || 0, q: x => x.pq || 0, j: x => x.pj || 0, e: x => x.pe || 0, qq: x => x.pqq || 0, c: x => x.pct || 0, b: x => x.pbt || 0 };
-      const TR = trophees(L, D.jour);
-      if (SOUS.includes(vue.j) && !TR.some(t => t[0] === vue.j)) vue.j = "gen";
+      // Groupe restreint (demande du pharmacien, 24 décembre) : comme pour les brigades du groupe principal, l'enquête, que chacun
+      // y joue pour soi, est rangée dans la réflexion : la tuile « Réflexion » compte aussi ses points et se déplie jusqu'à « Enquête ».
+      const grp = Boolean(D.groupe);
+      const VJ = { liste: L, gen: x => x.pts || 0, q: x => (x.pq || 0) + (grp ? x.pe || 0 : 0), j: x => x.pj || 0, e: x => x.pe || 0, qq: x => (x.pqq !== undefined ? x.pqq || 0 : x.pq || 0), c: x => x.pct || 0, b: x => x.pbt || 0 };
+      if (grp) VJ.bar = x => [["q", VJ.q(x)], ["j", VJ.j(x)]];
+      const TR = grp ? (L.some(x => x.pqq !== undefined) ? trophees(L, D.jour) : [TROPHEES[0]]).concat([EPREUVES[3]]) : trophees(L, D.jour);
+      if ((SOUS.includes(vue.j) || vue.j === "e") && !TR.some(t => t[0] === vue.j)) vue.j = "gen";
       if (vue.j === "e" && !D.groupe) vue.j = "gen";
       // Évolution depuis la veille (demande du pharmacien, 1er décembre) : le serveur rend `av`, le rang d'avant la dernière
       // clôture, le jour où une porte close. Sans `av` nulle part, pas de pastille ; sans `av` pour un seul, il est nouveau.
@@ -596,8 +600,7 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
       const RJ = { q: rangsPar(L, VJ.q), j: rangsPar(L, VJ.j), e: rangsPar(L, VJ.e) }, MJ = { q: maxi(L, VJ.q), j: maxi(L, VJ.j), e: maxi(L, VJ.e) };
       const tirJ = x => {
         const v = VJ.gen(x), [dessus, dessous] = voisins(L, VJ.gen, x), egaux = L.filter(y => y !== x && VJ.gen(y) === v).length;
-        const G = [["Réflexion", VJ.q(x), MJ.q, RJ.q.get(x), "var(--li)", x.pqq === undefined ? null : [["Quiz", x.pqq || 0], ["Pharmadoku", x.pct || 0], ["Blind test", x.pbt || 0]]], ["Jeux d'adresse", VJ.j(x), MJ.j, RJ.j.get(x), "var(--or)"]];
-        if (MJ.e > 0 && D.groupe) G.push(["Enquête", VJ.e(x), MJ.e, RJ.e.get(x), "var(--pressed)"]);
+        const G = [["Réflexion", VJ.q(x), MJ.q, RJ.q.get(x), "var(--li)", x.pqq === undefined ? (grp ? [["Questions", x.pq || 0], ["Enquête", VJ.e(x)]] : null) : [["Quiz", x.pqq || 0], ["Pharmadoku", x.pct || 0], ["Blind test", x.pbt || 0]].concat(grp ? [["Enquête", VJ.e(x)]] : [])], ["Jeux d'adresse", VJ.j(x), MJ.j, RJ.j.get(x), "var(--or)"]];
         return jauges(G, L.length) + puces([
           dessus ? "À " + pts(VJ.gen(dessus) - v) + " de " + h(dessus.p) : v > 0 ? (egaux ? "En tête, à égalité" : "En tête") : "",
           dessus && egaux ? "À égalité avec " + pl(egaux, "joueur", "joueurs") : "",
@@ -659,9 +662,9 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
       const joueurs = '<section class="vt-panel pl-sec" id="plJ" aria-labelledby="plJT"><div class="pl-h">' + med(1) + '<div><h3 id="plJT">Les joueurs</h3><p class="vt-sum">' + pl(L.length, "joueur", "joueurs") + " · " + comptees + "</p></div></div>"
         + (attente ? '<p class="pl-d">' + attente + "</p>" : "")
         + podium(classer(L, VJ.gen), x => av(x, "pl-av gd"), x => x.p, "Podium des joueurs", evoJ) + fiche
-        + (clos && L.length ? tuiles("j", VJ, x => av(x), x => x.p, EPREUVES.slice(0, 3).concat(D.groupe ? [EPREUVES[3]] : []))
-          + (TR.length && deplie("j") ? '<p class="pl-soust">Trophées de la réflexion</p>' + tuiles("j", VJ, x => av(x), x => x.p, TR, true) : "") + legende(Boolean(D.groupe)) : "")
-        + (clos ? liste("j", VJ, (x, v, bar, tg, r) => av(x) + '<div><p><b title="' + h(x.p) + '">' + tg(h(x.p)) + "</b>" + (vue.j === "gen" ? evoJ(x) : evoS(L, x, vue.j, r)) + (x === me ? "<em>vous</em>" : "") + "<span>" + v + "</span></p>" + bar + "</div>" + (T.length && x.b !== undefined ? emb(x.b, "pl-emb pt") : ""), true, x => x === me, x => norm(x.p), tirJ) : L.length ? depart() : "")
+        + (clos && L.length ? tuiles("j", VJ, x => av(x), x => x.p, EPREUVES.slice(0, 3))
+          + (TR.length && deplie("j") ? '<p class="pl-soust">Trophées de la réflexion</p>' + tuiles("j", VJ, x => av(x), x => x.p, TR, true) : "") + legende(false, grp) : "")
+        + (clos ? liste("j", VJ, (x, v, bar, tg, r) => av(x) + '<div><p><b title="' + h(x.p) + '">' + tg(h(x.p)) + "</b>" + (vue.j === "gen" ? evoJ(x) : grp && vue.j === "q" ? "" : evoS(L, x, vue.j, r)) + (x === me ? "<em>vous</em>" : "") + "<span>" + v + "</span></p>" + bar + "</div>" + (T.length && x.b !== undefined ? emb(x.b, "pl-emb pt") : ""), true, x => x === me, x => norm(x.p), tirJ) : L.length ? depart() : "")
         + "</section>";
 
       cont.innerHTML = '<nav class="pl-nav" aria-label="Sections du palmarès">' + (brigs ? '<a href="#plB" data-vers="plB">' + med(1) + "Brigades</a>" : "") + '<a href="#plJ" data-vers="plJ">' + med(brigs ? 2 : 1) + 'Joueurs</a><a href="#plG" data-vers="plG">' + med(brigs ? 3 : 2) + "Jeux</a>" + (clos && phases().length && !cer ? '<button type="button" class="pl-revoir" data-cer="revoir">' + med(1) + "Revoir la cérémonie</button>" : "")
