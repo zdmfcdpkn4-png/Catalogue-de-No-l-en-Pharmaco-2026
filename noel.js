@@ -159,6 +159,7 @@
 /* Bonnets du menu et du podium, portes en paquets, sapin illuminé */
 .pm .pm-d svg.nl-bm{position:absolute;inset:auto;left:-13%;top:-27%;width:66%;height:auto;z-index:4;transform:rotate(-19deg);filter:drop-shadow(0 2px 0 rgba(38,7,109,.35));pointer-events:none}
 .nl-on #plJ .pl-pod svg.gd{overflow:visible}
+.nl-on #plJ .pl-pod svg.gd.nl-gb{transform:scale(1.6);filter:drop-shadow(0 5.6px 3.1px rgba(38,7,109,.5))}
 .nl-rubw{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
 .nl-rubw::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:17%;transform:translateX(-50%);background:linear-gradient(90deg,#B3122A,#F0364E 35%,#FF7B8C 50%,#F0364E 65%,#B3122A);box-shadow:0 0 0 1px rgba(38,7,109,.55);opacity:.94}
 .nl-rubw::after{content:"";position:absolute;left:0;right:0;top:56%;height:13%;background:linear-gradient(#B3122A,#F0364E 35%,#FF7B8C 50%,#F0364E 65%,#B3122A);box-shadow:0 0 0 1px rgba(38,7,109,.55);opacity:.94}
@@ -276,6 +277,13 @@
       const b = document.createElementNS(SVGNS, "g");
       b.setAttribute("class", "nl-bp"); b.setAttribute("aria-hidden", "true"); b.setAttribute("transform", "translate(-10 -33) rotate(-17 40 34) scale(1.9)");
       b.innerHTML = BONNET_IN; g.appendChild(b);
+      // Safari rogne ce qui dépasse d'un SVG filtré (ombre portée du jeton) : le bonnet y était coupé en haut et à gauche (signalé
+      // par le pharmacien le 24 décembre sur iPhone). Le cadre du dessin est donc agrandi de 30 % de chaque côté pour contenir le
+      // bonnet, et la feuille de styles le regrossit d'autant (transform, ombre réduite en proportion) : le jeton garde sa taille et sa place.
+      const v = (g.getAttribute("viewBox") || "").trim().split(/[ ,]+/).map(Number);
+      if (v.length === 4 && v.every(Number.isFinite) && !g.dataset.nlVb) {
+        g.dataset.nlVb = v.join(" "); g.setAttribute("viewBox", [v[0] - v[2] * 0.3, v[1] - v[3] * 0.3, v[2] * 1.6, v[3] * 1.6].join(" ")); g.classList.add("nl-gb");
+      }
     });
     // Portes 24 et 25 en paquets cadeaux : ruban en croix et nœud.
     document.querySelectorAll('#egGrid .eg-cell[data-n="24"] .eg-door,#egGrid .eg-cell[data-n="25"] .eg-door').forEach(d => { if (!d.querySelector(".nl-rubw")) d.insertAdjacentHTML("afterbegin", '<span class="nl-rubw" aria-hidden="true"></span>' + NOEUD); });
@@ -407,6 +415,7 @@
     if (tSeq) { clearInterval(tSeq); tSeq = null; }
     if (tHab) { tHab.disconnect(); tHab = null; }
     couperSon();
+    document.querySelectorAll("svg.nl-gb").forEach(g => { if (g.dataset.nlVb) g.setAttribute("viewBox", g.dataset.nlVb); delete g.dataset.nlVb; g.classList.remove("nl-gb"); });
     document.querySelectorAll(".nl-bm,.nl-bp,.nl-rubw,.nl-noeud,.nl-sap,.nl-eto,.nl-plein").forEach(e => e.remove());
     document.querySelectorAll("#avTree svg[data-nl]").forEach(e => e.removeAttribute("data-nl"));
     if (defs) { defs.remove(); defs = null; }
