@@ -43,6 +43,7 @@ const srv = http.createServer((q, s) => { const f = path.join(R, decodeURICompon
     await p.context().close();
   };
   const regles = async () => {
+    for (const k of [1, 4, 6]) { const z = await ouvrir(); await monter(z, k, false); await z.waitForTimeout(900); ok(await z.evaluate(() => S.t > 0), 'niveau ' + (k + 1) + ' sans fiche (la salle montre les règles) : le numéro commence aussitôt'); await z.context().close(); }
     const p = await ouvrir(); await monter(p, 0, true); await p.waitForTimeout(700); await photo(p, 'fiche'); ok(await p.evaluate(() => S.t === 0), 'règles affichées : le numéro attend'); const q = await zone(p); if (TEL) await p.touchscreen.tap(q[0] + 150, q[1] + 300); else await p.mouse.click(q[0] + 150, q[1] + 300); await p.waitForTimeout(500); ok(await p.evaluate(() => S.t > 0 && S.vides === 0), 'un toucher ferme les règles et lance le décompte, sans compter comme un geste');
     await p.waitForFunction(() => fins.length, null, { timeout: 45000 }); const f = await p.evaluate(() => fins); ok(f.length === 1 && !f[0].reussi && f[0].score === 0 && await p.evaluate(() => S.rideau && S.t < 30), 'sans rien toucher : le rideau tombe avant la fin, onFin une fois (' + JSON.stringify(f[0]) + ')'); await p.context().close();
   };
