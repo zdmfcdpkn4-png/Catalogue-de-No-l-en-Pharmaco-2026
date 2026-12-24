@@ -137,5 +137,13 @@ Trois piliers lisibles : le chrono ou la marque, un multiplicateur de précision
 | caisses (nouveau) | Rangement de caisses qui tombent, création du site : ni le nom, ni les pièces, ni les couleurs, ni la grille, ni la musique du jeu connu de ce genre. À distinguer de tour et d'etageres. |
 | serpent (nouveau) | Le serpent de la coupe d'Hygie : il grandit en ramassant ses flacons ; règles et lieux propres au site. À distinguer de labyrinthe. |
 | duel (nouveau) | Ajouté le 24 décembre, 39 bornes en tout. Duel de profil entre mascottes inventées de la pharmacotechnie, création du site ; ni sang ni personne frappée. À distinguer de boxe (vue des gants, lecture d'un adversaire) : ici distance, sauts, garde et coups propres à chaque mascotte. |
+| escrime (nouveau) | Sports ajoutés le 24 décembre pour les circuits Pro et Élite des coupes, 47 bornes en tout. Escrime de profil : distance, feinte, parade, riposte ; fleurets mouchetés, masques. À distinguer de duel (mascottes, coups variés). |
+| judo (nouveau) | Saisir, déséquilibrer, projeter au bon moment ; mannequins ou mascottes rembourrées, jamais de blessure. À distinguer de boxe et de duel. |
+| hockey (nouveau) | Hockey sur glace vu de derrière et de haut : conduire le palet, passer, feinter, tirer ; la bande sert. À distinguer du handball et du penalty. |
+| patinage (nouveau) | Patinage de vitesse : poussées en rythme, aspiration, trajectoire à la corde, peloton. À distinguer du vélo et du sprint. |
+| aviron (nouveau) | Cadence de l'équipage, cap, lignes d'eau, remontée finale. À distinguer de la natation et du kayak. |
+| voile (nouveau) | Régate : lire le vent et les risées, régler la voile, virer de bord, passer les bouées. Aucun autre jeu ne se joue au vent. |
+| rugby (nouveau) | Course ballon en main : crochets, passes en arrière, plaquages rembourrés, essai puis transformation. À distinguer du penalty et du handball. |
+| arc (nouveau) | Tir à l'arc : tension, souffle, vent, distance, cibles mobiles. À distinguer de seringue, du biathlon et du tir de la finale. |
 
 `tir` et `badminton` sont les deux jeux de la finale : le pharmacien joue au concours, ne lui montrez rien d'eux avant le 25 décembre.
