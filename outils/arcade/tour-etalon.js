@@ -1,10 +1,10 @@
 // Étalon de la tour de la salle d'arcade : des joueurs simulés (maladroit, moyen, adroit) enchaînent les niveaux jusqu'à l'échec, et des marteleurs essaient de tricher.
 // Ce sont des profils inventés, pas des mesures sur de vrais joueurs : erreur de moment (s), erreur de placement (unités du jeu), patience, lecture des poids et du vent.
-// Usage : node outils/arcade/tour-etalon.js [parties par profil, 150 par défaut] [tous|maladroit|moyen|adroit|marteleur] [niveau n : celui-là seul]
+// Usage : node outils/arcade/tour-etalon.js [parties par profil, 40 par défaut : compter une à trois minutes] [tous|maladroit|moyen|adroit|marteleur] [niveau n : celui-là seul]
 //         node outils/arcade/tour-etalon.js 200 points n : la répartition des points au niveau n, pour régler bas et exc
 globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
 require(process.env.JEU || require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'tour.js'));
-const J = PharmacoArcadeNiveaux.tour._coeur, K = +(process.argv[2] || 150), QUI = process.argv[3] || 'tous', SEUL = process.argv[4] ? +process.argv[4] - 1 : -1;
+const J = PharmacoArcadeNiveaux.tour._coeur, K = +(process.argv[2] || 40), QUI = process.argv[3] || 'tous', SEUL = process.argv[4] ? +process.argv[4] - 1 : -1;
 const mulberry = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const alea = mulberry(+(process.env.GRAINE || 11)), gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.732;
 // st : erreur sur le moment du lâcher (s) ; reac : temps avant de viser ; sx : erreur de placement au palan piloté ; ras : jour laissé au lâcher ; doigt : vitesse du doigt ;
@@ -38,7 +38,8 @@ function joueur(s, P, f) {
   };
 }
 // Les marteleurs : à cadence fixe ou au hasard ; aux niveaux pilotés, ils glissent et lâchent n'importe où.
-const MARTEAUX = { 'toutes les 0,1 s': 0.1, 'toutes les 0,33 s': 0.33, 'toutes les 0,7 s': 0.7, 'toutes les 1,1 s': 1.1, 'toutes les 1,7 s': 1.7, 'au hasard': 0 };
+// Les cadences proches du rythme du palan (1,5 à 2,2 s, et son aller-retour) sont les plus dangereuses : elles sont toutes passées en revue.
+const MARTEAUX = Object.fromEntries([0.1, 0.33, 0.7, 1.1, 1.5, 1.6, 1.7, 1.75, 1.8, 1.85, 1.9, 1.95, 2, 2.1, 2.2, 2.6, 3.3, 3.4, 3.6].map(v => ['toutes les ' + String(v).replace('.', ',') + ' s', v]).concat([['au hasard', 0]]));
 function marteau(s, d) { let q = 0.1 + alea() * 0.3; return () => { if (s.t < q) return; q = s.t + (d || 0.15 + 1.2 * alea()); if (s.p.pilote) J.guider(s, (alea() - 0.5) * 220, alea() * 90); J.lacher(s); }; }
 function partie(n, fait, B) {
   const s = J.creer(n, 1 + Math.floor(alea() * 1e9)), a = fait(s); while (!s.fini && s.t < 220) { a(); J.unPas(s); for (const e of s.evts) if (e.k === 'incident') B[e.quoi] = (B[e.quoi] || 0) + 1; s.evts.length = 0; }
