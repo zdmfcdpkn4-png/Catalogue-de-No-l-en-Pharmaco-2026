@@ -3,7 +3,7 @@
    en boucle. La salle les affiche avant le premier niveau, dans l'écran entre deux niveaux et par le bouton « Règles ». Contrat : outils/arcade/CONTRAT.md. */
 window.PharmacoRegles = (() => {
   const L = 160, H = 120, POSE = 1.2; // toile de 160 x 120 ; POSE : instant montré en mouvement réduit
-  const h = x => String(x).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";");
+  const h = x => String(x).replace(/ ([?!:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";");
   const html = (C, num) => '<ul class="jr" data-nb="' + C.length + '">' + C.map((c, i) => '<li><canvas aria-hidden="true"></canvas><b>' + (num && C.length > 1 ? "<i>" + (i + 1) + "</i>" : "") + h(c.titre) + "</b><span>" + h(c.texte) + "</span></li>").join("") + "</ul>";
   // Anime les cartes posées par html() ; s'arrête seul quand elles quittent la page. Un dessin en erreur s'efface, la carte garde son texte.
   function animer(el, C, calme) {

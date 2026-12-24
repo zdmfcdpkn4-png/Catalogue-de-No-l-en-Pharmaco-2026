@@ -14,7 +14,7 @@
   // cy, hc, rec, F : la caméra (horizon, hauteur, recul derrière la buse, focale) ; elle est ici parce que le doigt vise ce que l'œil voit.
   // y0 : hauteur de la buse ; g : pesanteur ; ta + tb x distance : durée du vol ; q : débit (un flacon moyen contient 1) ; cap : contenu d'une seringue ;
   // pose : temps sans rien recevoir avant que le flacon soit scellé ; chaud, cinq, bonusT, ajoutMax : la série et ses secondes.
-  const REG = { cy: 105, hc: 5, rec: 4.4, F: 420, y0: 1.7, g: 14, ta: 0.4, tb: 0.07, q: 0.44, cap: 4.2, pose: 0.42, arrive: 0.45, renouvelle: 0.3, attente: 2.6, chaud: 3, cinq: 5, bonusT: 3, ajoutMax: 12, change: 0.5, recharge: 0.95, faux: 0.05, arrose: 0.5, rebond: 0.55 };
+  const REG = { cy: 105, hc: 5, rec: 4.4, F: 420, y0: 1.7, g: 14, ta: 0.4, tb: 0.07, q: 0.44, cap: 4.2, pose: 0.42, arrive: 0.45, renouvelle: 0.3, chaud: 3, cinq: 5, bonusT: 3, ajoutMax: 12, change: 0.5, recharge: 0.95, faux: 0.05, arrose: 0.5, rebond: 0.55 };
   // Les formats de flacon : h hauteur, R rayon du corps, r rayon du col, v contenance, m valeur.
   const FORMATS = [{ h: 0.86, R: 0.35, r: 0.27, v: 0.62, m: 1 }, { h: 1.05, R: 0.44, r: 0.31, v: 1, m: 1 }, { h: 1.28, R: 0.55, r: 0.34, v: 1.6, m: 1.4 }];
   // Les niveaux. T : secondes ; but : points à marquer ; exc : points d'une partie exceptionnelle (score triple) ; dur : points à marquer quand le lieu revient dans le circuit ; nb : flacons présents ; tol : demi-largeur de la zone verte ;
@@ -132,7 +132,7 @@
   // Les bâches : panneaux qui passent devant, à intervalles réguliers. Leur place : le bord gauche de chacune.
   function bachesDe(s) { const b = s.p.baches; if (!b) return []; const L = [], n = 5, t = n * b.pas; for (let i = 0; i < n; i++) L.push((((s.bx + i * b.pas) % t) + t) % t - t / 2); return L; }
   function unPas(s) {
-    const dt = PAS, p = s.p, g = gDe(p); s.t += dt; if (!s.parti && s.t > REG.attente) s.parti = true;
+    const dt = PAS, p = s.p, g = gDe(p); s.t += dt;
     if (p.vent) { s.ventT -= dt; if (s.ventT <= 0) { s.ventT = 6 + 3 * s.h(); s.ventB = (s.h() < 0.6 ? -Math.sign(s.ventB) : Math.sign(s.ventB)) * p.vent * (0.4 + 0.6 * s.h()); s.evts.push({ k: "vent" }); } s.vent += (s.ventB - s.vent) * Math.min(1, 1.3 * dt); }
     if (p.baches) s.bx += p.baches.v * dt;
     if (s.parti && !s.sonne) { s.reste -= dt; if (s.reste <= 0) { s.reste = 0; s.sonne = true; s.veut = false; s.evts.push({ k: "fin" }); } }
@@ -317,20 +317,12 @@
   };
   const PRODUITS = ["#FF6A2E", "#3E8CFF"], FETE = [O, Y, "#8FC7E8", "#E5B4D9", "#7BE0B0", C];
 
-  function jouer(el, opt) {
-    const n = Math.max(0, Math.floor(opt.niveau) || 0), mem = opt.memoire || {}, s = creer(n, 1 + Math.floor(Math.random() * 1e9), mem), p = s.p, LI = LIEUX[p.lieu], { cv, ctx, liberer } = monter(el, H), E = espace(ctx);
-    const mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)");
-    cv.style.touchAction = "none"; cv.setAttribute("aria-label", "Une seringue sans aiguille remplit des flacons d'un jet. Au doigt : posez-le sous un flacon, le jet part vers la mire, au-dessus du doigt ; relâchez quand le niveau entre dans la zone verte. Au clavier : les flèches visent, Espace tenu fait couler" + (p.coul ? ", X change de seringue" : "") + ". " + p.objectif + ".");
-    const liq = q => p.coul ? PRODUITS[q || 0] : LI.liq, logo = new Image(); let logoOk = false; logo.onload = () => { logoOk = true; }; logo.src = ICI + "../../img/menu-pharmacogames.webp";
-    let fiche = !!opt.fiche, ficheT = 0, conseilT = 0, horl = 0, clos = false, tFin = 0, minuterie = 0, direct = -1, eclat = 0, eclatC = Y, dernierEclat = -9, leger = false, lentT = 0, reel = performance.now(), verif = 0, balance = 0, roul = 0, tic = 0;
-    const gerbes = [], bulles = [], flaques = [], tc = {}; let tenu = null, clavier = false, souris = false; const kb = [180, 320];
+  // Les pinceaux d'une partie : tout ce qui se dessine d'après l'état s. Le jeu et les cartes de règles s'en servent tous les deux.
+  const BT = [44, 556, 32];                                                    // le bouton de l'autre seringue
+  let logo = null; const logoOk = () => { if (!logo && typeof Image !== "undefined") { logo = new Image(); logo.src = ICI + "../../img/menu-pharmacogames.webp"; } return !!logo && logo.complete && logo.naturalWidth > 0; };
+  function pinceaux(E, s, calme) {
+    const ctx = E.g, p = s.p, n = s.n, LI = LIEUX[p.lieu], liq = q => p.coul ? PRODUITS[q || 0] : LI.liq; let horl = 0, leger = false;
 
-    /* ----- le décor, mis en réserve : deux plans qui glissent un peu l'un sur l'autre ----- */
-    let D1 = null, D2 = null, Dw = 0;
-    function reserve() {
-      const k = Math.min(3, cv.width / W), faire = f => { const c = document.createElement("canvas"); c.width = Math.round((W + 24) * k); c.height = Math.round(H * k); const g = c.getContext("2d"); g.setTransform(k, 0, 0, k, 12 * k, 0); E.g = g; f(g); E.g = ctx; return c; };
-      D1 = faire(g => { g.fillStyle = "#26076D"; g.fillRect(-12, 0, W + 24, H); LI.fond(E); }); D2 = faire(() => { LI.table(E); meubles(); }); Dw = cv.width;
-    }
     // Ce qui est posé pour de bon : rails, tapis, plaque.
     function meubles() {
       const g = E.g;
@@ -338,8 +330,6 @@
       if (p.tapis) for (const l of p.tapis) { const b = bordEcran(l.z) + 1; E.sol(-b, b, l.z - 0.95, l.z - 0.6, E.lin([0, 0, l.z - 0.95], [0, 0, l.z - 0.6], 0, "rgba(10,2,40,0)", 1, "rgba(10,2,40,.5)")); E.boite(-b, b, 0, 0.12, l.z - 0.62, l.z + 0.62, "#8D97B4", "#2A2740"); E.sol(-b, b, l.z + 0.5, l.z + 0.62, "#C8D0E2", 0.125); E.sol(-b, b, l.z - 0.62, l.z - 0.5, "#E4EAF6", 0.125); }
       if (p.plaque) { const q = p.plaque, L = q.L; E.sol(-L, L, q.z - 0.8, q.z, E.lin([0, 0, q.z - 0.8], [0, 0, q.z], 0, "rgba(10,2,40,0)", 1, "rgba(10,2,40,.45)")); E.mur(-L - 0.1, L + 0.1, 0, q.y1 + 0.1, q.z + 0.06, "#6E6A80"); E.mur(-L, L, 0.05, q.y1, q.z, E.lin([-L, q.y1, q.z], [L, 0, q.z], 0, "#F6F2FA", 0.22, "#BDB6CC", 0.4, "#FFFDFC", 0.52, "#CFC8DC", 0.7, "#F2EAF2", 1, "#A59DB8")); for (let i = 0; i < 60; i++) { const y = 0.1 + i * 0.07; E.trait([-L + 0.1, y, q.z], [L - 0.1, y, q.z], i % 2 ? "rgba(255,255,255,.22)" : "rgba(60,40,90,.07)", 0.02); } for (const x of [-L + 0.2, L - 0.2]) for (const y of [0.3, q.y1 - 0.2]) E.rond(x, y, q.z - 0.01, 0.08, "#8D86A2", "#FFFFFF", 0.02); g.save(); g.globalCompositeOperation = "lighter"; E.mur(-L, L, 2.8, q.y1, q.z - 0.01, E.lin([0, q.y1, q.z], [0, 2.8, q.z], 0, "rgba(255,190,120,.3)", 1, "rgba(255,190,120,0)")); g.restore(); }
     }
-    // Un navigateur peut vider un canevas hors page : on regarde un point de temps en temps, et on repeint s'il a disparu.
-    const perdu = c => { try { return c.getContext("2d").getImageData(c.width >> 1, c.height - 4, 1, 1).data[3] === 0; } catch (e) { return false; } };
 
     /* ----- le manège et les tapis en mouvement ----- */
     function mobiles() {
@@ -380,7 +370,7 @@
       // Le capot de la laverie : ouvert du seul côté de la plaque.
       if (p.plaque) { const hh = (F.h + 0.3) * k, w = R * 1.12; g.fillStyle = "rgba(120,190,255,.34)"; g.beginPath(); g.moveTo(-w, Y1(F.h * 0.78)); g.lineTo(-w, -hh + 5); g.quadraticCurveTo(0, -hh - 9, w, -hh + 5); g.lineTo(w, Y1(F.h * 0.78)); g.quadraticCurveTo(0, Y1(F.h * 0.78) + 9, -w, Y1(F.h * 0.78)); g.fill(); g.strokeStyle = "#2B62B8"; g.lineWidth = 1.6; g.stroke(); g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 2.2; g.beginPath(); g.moveTo(-w * 0.7, -hh + 9); g.lineTo(-w * 0.7, Y1(F.h * 0.86)); g.stroke(); }
       // La capsule : elle tombe sur le col, le logo dessus.
-      if (f.fin === 1) { const u = calme ? 1 : doux(f.tf / 0.2), yy = F.h + 0.05 + (1 - u) * 0.8, a = rl * 1.24; g.fillStyle = f.trait ? "#E0A81E" : "#4A2DA0"; g.beginPath(); g.moveTo(-a, Y1(yy)); g.lineTo(-a, Y1(yy - 0.17)); g.ellipse(0, Y1(yy - 0.17), a, a * e(yy) / k, 0, 3.1416, 0, true); g.lineTo(a, Y1(yy)); g.fill(); el(yy, a, f.trait ? "#FFDF7A" : "#9C86EA"); if (logoOk) { g.save(); g.translate(0, Y1(yy)); g.scale(1, e(yy) / k); g.drawImage(logo, -a * 0.82, -a * 0.82, a * 1.64, a * 1.64); g.restore(); } }
+      if (f.fin === 1) { const u = calme ? 1 : doux(f.tf / 0.2), yy = F.h + 0.05 + (1 - u) * 0.8, a = rl * 1.24; g.fillStyle = f.trait ? "#E0A81E" : "#4A2DA0"; g.beginPath(); g.moveTo(-a, Y1(yy)); g.lineTo(-a, Y1(yy - 0.17)); g.ellipse(0, Y1(yy - 0.17), a, a * e(yy) / k, 0, 3.1416, 0, true); g.lineTo(a, Y1(yy)); g.fill(); el(yy, a, f.trait ? "#FFDF7A" : "#9C86EA"); if (logoOk()) { g.save(); g.translate(0, Y1(yy)); g.scale(1, e(yy) / k); g.drawImage(logo, -a * 0.82, -a * 0.82, a * 1.64, a * 1.64); g.restore(); } }
       g.restore();
       // Numéro d'ordre, compte à rebours.
       if (!f.fin && f.a >= 1) { const q = proj(f.x + F.R * 0.95, F.h + 0.12 + y0, f.z), c = proj(f.x, F.h + y0, f.z);
@@ -421,7 +411,7 @@
       tube(U0, U1, R0, R0, cyl(wm, "#EAF2FF", 0.13), N, 2); tube(0.2, U0, 0.075, R0, cyl(wm * 0.8, "#EAF2FF", 0.75), N, 1.8); if (part > 0.004) tube(0.03, 0.24, 0.03, 0.03, c1); tube(-0.01, 0.22, 0.058, 0.072, cyl(w(0.1, 0.07), "#F4F8FF", 0.62), N, 1.6);
       g.strokeStyle = "rgba(38,7,109,.75)"; g.fillStyle = N; for (let i = 0; i <= 10; i++) { const u = mel(U0 + 0.05, U1 - 0.08, i / 10), y = Y1(u), ww = w(u, R0); g.lineWidth = i % 5 ? 1 : 1.8; g.beginPath(); g.ellipse(0, y, ww * 0.97, ww * 0.33, 0, i % 5 ? 0.35 : 0.65, 0.05, true); g.stroke(); }
       g.strokeStyle = "rgba(255,255,255,.9)"; g.lineCap = "round"; g.lineWidth = wm * 0.13; g.beginPath(); g.moveTo(-w(U0 + 0.08, R0) * 0.66, Y1(U0 + 0.08)); g.lineTo(-w(1.2, R0) * 0.66, Y1(1.2)); g.stroke();
-      { const u = 0.86, y = Y1(u), r = w(u, R0) * 0.72; g.save(); g.translate(0, y); g.scale(0.94, 1); g.fillStyle = "#FFFFFF"; g.beginPath(); g.arc(0, 0, r, 0, 6.3); g.fill(); if (logoOk) g.drawImage(logo, -r, -r, 2 * r, 2 * r); else texte(g, "P", 0, 0, r * 1.3, "#4A2DA0"); g.strokeStyle = N; g.lineWidth = 1.4; g.beginPath(); g.arc(0, 0, r, 0, 6.3); g.stroke(); g.restore(); }
+      { const u = 0.86, y = Y1(u), r = w(u, R0) * 0.72; g.save(); g.translate(0, y); g.scale(0.94, 1); g.fillStyle = "#FFFFFF"; g.beginPath(); g.arc(0, 0, r, 0, 6.3); g.fill(); if (logoOk()) g.drawImage(logo, -r, -r, 2 * r, 2 * r); else texte(g, "P", 0, 0, r * 1.3, "#4A2DA0"); g.strokeStyle = N; g.lineWidth = 1.4; g.beginPath(); g.arc(0, 0, r, 0, 6.3); g.stroke(); g.restore(); }
       if (p.coul) { const y = Y1(0.52), r = w(0.52, R0) * 0.42; g.fillStyle = C; g.strokeStyle = N; g.lineWidth = 1.4; g.beginPath(); g.arc(0, y, r, 0, 6.3); g.fill(); g.stroke(); texte(g, "AB"[s.prod], 0, y + 0.5, r * 1.5, N); }
       // Collerette et gants : deux doigts de part et d'autre, la manche blanche derrière.
       tube(U1, U1 + 0.08, 0.33, 0.33, cyl(w(1.45, 0.33), "#E4DCF8", 1), N, 1.8);
@@ -433,11 +423,35 @@
     }
 
     /* ----- la mire, les croix de la plaque ----- */
-    function dMire() {
+    function dMire(voir, doigt) {
       const g = ctx; if (p.plaque) for (const f of vifs(s)) if (f.pp && f.a >= 1) { const q = proj(...f.pp), r = colDe(f) * q[2] * 0.62, b = 0.6 + (calme ? 0.4 : 0.4 * Math.sin(horl * 3 + f.id)); g.strokeStyle = f.or ? "rgba(224,150,0," + b + ")" : "rgba(30,90,230," + b + ")"; g.lineWidth = 2.4; g.beginPath(); g.arc(q[0], q[1], r, 0, 6.3); g.moveTo(q[0] - 5, q[1]); g.lineTo(q[0] + 5, q[1]); g.moveTo(q[0], q[1] - 5); g.lineTo(q[0], q[1] + 5); g.stroke(); }
-      if (clos || !(tenu || souris || clavier)) return; const [x, y] = s.mire, c = s.veut ? "#7BFFC0" : "#FFFFFF", e = p.plaque ? 1 : 0.55, R1 = 15 - 3 * s.jet; for (const [col, l] of [["rgba(20,4,60,.75)", 5], [c, 2.2]]) { g.strokeStyle = col; g.lineWidth = l; g.lineCap = "round"; g.beginPath(); g.ellipse(x, y, R1, R1 * e, 0, 0, 6.3); for (const [u, w] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(x + u * (R1 + 1), y + w * (R1 * e + 1)); g.lineTo(x + u * (R1 + 6), y + w * (R1 * e + 5)); } g.stroke(); } g.fillStyle = c; g.beginPath(); g.arc(x, y, 1.8, 0, 6.3); g.fill();
-      if (tenu && tenu.t && y < 420) { g.strokeStyle = "rgba(255,255,255,.3)"; g.lineWidth = 1.5; g.setLineDash([2, 5]); g.beginPath(); g.moveTo(x, y + R1 * e + 8); g.lineTo(x, y + 48); g.stroke(); g.setLineDash([]); }
+      if (!voir) return; const [x, y] = s.mire, c = s.veut ? "#7BFFC0" : "#FFFFFF", e = p.plaque ? 1 : 0.55, R1 = 15 - 3 * s.jet; for (const [col, l] of [["rgba(20,4,60,.75)", 5], [c, 2.2]]) { g.strokeStyle = col; g.lineWidth = l; g.lineCap = "round"; g.beginPath(); g.ellipse(x, y, R1, R1 * e, 0, 0, 6.3); for (const [u, w] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(x + u * (R1 + 1), y + w * (R1 * e + 1)); g.lineTo(x + u * (R1 + 6), y + w * (R1 * e + 5)); } g.stroke(); } g.fillStyle = c; g.beginPath(); g.arc(x, y, 1.8, 0, 6.3); g.fill();
+      if (doigt && y < 420) { g.strokeStyle = "rgba(255,255,255,.3)"; g.lineWidth = 1.5; g.setLineDash([2, 5]); g.beginPath(); g.moveTo(x, y + R1 * e + 8); g.lineTo(x, y + 48); g.stroke(); g.setLineDash([]); }
     }
+
+    function dBouton() { if (!p.coul) return; const g = ctx, [x, y, r] = BT, c = PRODUITS[1 - s.prod], q = g.createRadialGradient(x - 9, y - 11, 3, x, y, r); q.addColorStop(0, teinte(c, 0.55)); q.addColorStop(0.5, c); q.addColorStop(1, teinte(c, -0.4)); g.fillStyle = "rgba(12,2,40,.5)"; g.beginPath(); g.arc(x, y + 4, r + 2, 0, 6.3); g.fill(); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); g.strokeStyle = C; g.lineWidth = 3; g.stroke(); g.strokeStyle = C; g.lineWidth = 3; g.lineCap = "round"; for (const k of [0, 3.1416]) { g.beginPath(); g.arc(x, y - 4, 13, k + 0.4, k + 2.7); g.stroke(); const a = k + 2.7, u = x + 13 * Math.cos(a), v = y - 4 + 13 * Math.sin(a); g.fillStyle = C; g.beginPath(); g.arc(u, v, 3.6, 0, 6.3); g.fill(); } texte(g, "AB"[1 - s.prod], x, y - 3, 15, C); texte(g, "changer", x, y + 21, 10, C); }
+
+    // La nuit : tout s'éteint, sauf le rond de la lampe et le produit qui luit.
+    function dNuit(L) { const g = ctx; if (p.nuit) { const [x, y] = s.mire, r = 118, q = g.createRadialGradient(x, y + 24, 20, x, y + 24, r); q.addColorStop(0, "rgba(4,5,30,0)"); q.addColorStop(0.55, "rgba(4,5,30,.18)"); q.addColorStop(1, "rgba(4,5,30,.64)"); g.fillStyle = q; g.fillRect(-10, 50, W + 20, H); E.halo(x, y + 20, 86, "#FFF1C8", 0.26); for (const f of L) if (f.niv > 0.02 && f.fin !== 2) { const c = proj(f.x, f.niv * f.F.h * 0.4, f.z); E.halo(c[0], c[1], c[2] * (0.7 + 0.5 * f.niv), LI.liq, 0.6); } } }
+    return { regler: (h, l) => { horl = h; leger = l; }, meubles, mobiles, dFlacon, dBaches, dJet, dSeringue, dMire, dBouton, dNuit, liq };
+  }
+
+  function jouer(el, opt) {
+    const n = Math.max(0, Math.floor(opt.niveau) || 0), mem = opt.memoire || {}, s = creer(n, 1 + Math.floor(Math.random() * 1e9), mem), p = s.p, LI = LIEUX[p.lieu], { cv, ctx, liberer } = monter(el, H), E = espace(ctx);
+    const mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)");
+    cv.style.touchAction = "none"; cv.setAttribute("aria-label", "Une seringue sans aiguille remplit des flacons d'un jet. Au doigt : posez-le sous un flacon, le jet part vers la mire, au-dessus du doigt ; relâchez quand le niveau entre dans la zone verte. Au clavier : les flèches visent, Espace tenu fait couler" + (p.coul ? ", X change de seringue" : "") + ". " + p.objectif + ".");
+    const { regler, meubles, mobiles, dFlacon, dBaches, dJet, dSeringue, dMire, dBouton, dNuit, liq } = pinceaux(E, s, calme); logoOk();
+    let fiche = !!opt.fiche, ficheT = 0, conseilT = 0, horl = 0, clos = false, tFin = 0, minuterie = 0, direct = -1, eclat = 0, eclatC = Y, dernierEclat = -9, leger = false, lentT = 0, reel = performance.now(), verif = 0, balance = 0, roul = 0, tic = 0;
+    const gerbes = [], bulles = [], flaques = [], tc = {}; let tenu = null, clavier = false, souris = false; const kb = [180, 320];
+
+    /* ----- le décor, mis en réserve : deux plans qui glissent un peu l'un sur l'autre ----- */
+    let D1 = null, D2 = null, Dw = 0;
+    function reserve() {
+      const k = Math.min(3, cv.width / W), faire = f => { const c = document.createElement("canvas"); c.width = Math.round((W + 24) * k); c.height = Math.round(H * k); const g = c.getContext("2d"); g.setTransform(k, 0, 0, k, 12 * k, 0); E.g = g; f(g); E.g = ctx; return c; };
+      D1 = faire(g => { g.fillStyle = "#26076D"; g.fillRect(-12, 0, W + 24, H); LI.fond(E); }); D2 = faire(() => { LI.table(E); meubles(); }); Dw = cv.width;
+    }
+    // Un navigateur peut vider un canevas hors page : on regarde un point de temps en temps, et on repeint s'il a disparu.
+    const perdu = c => { try { return c.getContext("2d").getImageData(c.width >> 1, c.height - 4, 1, 1).data[3] === 0; } catch (e) { return false; } };
 
     /* ----- la jauge de dose, à droite : le flacon en cours, vu de près ----- */
     let suivi = null;
@@ -448,8 +462,6 @@
       g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(x - 7, y0 + 6, 3.4, h - 14); g.restore(); g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 1.6; g.beginPath(); g.roundRect(x - 11, y0, 28, h, 9); g.stroke(); for (let i = 1; i < 10; i++) { g.fillStyle = "rgba(255,255,255,.55)"; g.fillRect(x + 18, Y1(i / 10), i % 5 ? 4 : 7, 1); }
       if (f) texte(g, f.niv > f.c - f.tol ? "lâchez" : Math.round(100 * f.niv / f.c) + " %", x + 3, y0 + h + 15, 11, f.niv > f.c - f.tol ? "#7BFFC0" : "rgba(255,251,242,.8)");
     }
-    const BT = [44, 556, 32];                                                    // le bouton de l'autre seringue
-    function dBouton() { if (!p.coul) return; const g = ctx, [x, y, r] = BT, c = PRODUITS[1 - s.prod], q = g.createRadialGradient(x - 9, y - 11, 3, x, y, r); q.addColorStop(0, teinte(c, 0.55)); q.addColorStop(0.5, c); q.addColorStop(1, teinte(c, -0.4)); g.fillStyle = "rgba(12,2,40,.5)"; g.beginPath(); g.arc(x, y + 4, r + 2, 0, 6.3); g.fill(); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); g.strokeStyle = C; g.lineWidth = 3; g.stroke(); g.strokeStyle = C; g.lineWidth = 3; g.lineCap = "round"; for (const k of [0, 3.1416]) { g.beginPath(); g.arc(x, y - 4, 13, k + 0.4, k + 2.7); g.stroke(); const a = k + 2.7, u = x + 13 * Math.cos(a), v = y - 4 + 13 * Math.sin(a); g.fillStyle = C; g.beginPath(); g.arc(u, v, 3.6, 0, 6.3); g.fill(); } texte(g, "AB"[1 - s.prod], x, y - 3, 15, C); texte(g, "changer", x, y + 21, 10, C); }
 
     /* ----- le tableau du haut ----- */
     function tableau() {
@@ -504,14 +516,13 @@
     /* ----- une image ----- */
     let vignette = null, vR = 0;
     function dessiner() {
-      const g = ctx; if (Dw !== cv.width) reserve(); if (horl - verif > 3) { verif = horl; if (perdu(D1) || perdu(D2)) reserve(); }
+      const g = ctx; regler(horl, leger); if (Dw !== cv.width) reserve(); if (horl - verif > 3) { verif = horl; if (perdu(D1) || perdu(D2)) reserve(); }
       const px = calme ? 0 : borne(-s.A[0] * 1.6, -6, 6); balance += (px - balance) * 0.06; g.fillStyle = "#26076D"; g.fillRect(-10, -10, W + 20, H + 20); g.drawImage(D1, -12 + balance, 0, W + 24, H); if (LI.anime) { g.save(); g.translate(balance, 0); LI.anime(E, horl, g, s, calme); g.restore(); } g.drawImage(D2, -12, 0, W + 24, H);
       for (const f of flaques) { const a = borne((9 - f.t) / 2, 0, 1); g.globalAlpha = a; E.disque(f.x, f.z, f.r + 0.02, teinte(f.c, -0.35)); E.disque(f.x, f.z, f.r, f.c); E.disque(f.x - f.r * 0.3, f.z + f.r * 0.25, f.r * 0.28, "rgba(255,255,255,.7)"); } g.globalAlpha = 1; mobiles();
       if (eclat > 0.02) E.halo(eclatP[0], eclatP[1], eclatP[2], eclatC, 0.75 * eclat);
       const L = s.fl.slice().sort((a, b) => b.z - a.z); for (const f of L) dFlacon(f, !f.fin && permis(s, f)); dJet(false); if (!p.nuit) { dBaches(); }
-      // La nuit : tout s'éteint, sauf le rond de la lampe et le produit qui luit.
-      if (p.nuit) { const [x, y] = s.mire, r = 118, q = g.createRadialGradient(x, y + 24, 20, x, y + 24, r); q.addColorStop(0, "rgba(4,5,30,0)"); q.addColorStop(0.55, "rgba(4,5,30,.18)"); q.addColorStop(1, "rgba(4,5,30,.64)"); g.fillStyle = q; g.fillRect(-10, 50, W + 20, H); E.halo(x, y + 20, 86, "#FFF1C8", 0.26); for (const f of L) if (f.niv > 0.02 && f.fin !== 2) { const c = proj(f.x, f.niv * f.F.h * 0.4, f.z); E.halo(c[0], c[1], c[2] * (0.7 + 0.5 * f.niv), LI.liq, 0.6); } }
-      dJet(true); if (LI.devant && !leger) LI.devant(E, horl, g, s, calme); dMire();
+      dNuit(L);
+      dJet(true); if (LI.devant && !leger) LI.devant(E, horl, g, s, calme); dMire(!clos && !!(tenu || souris || clavier), !!tenu && tenu.t);
       for (const q of gerbes) { g.save(); g.globalAlpha = borne((q.d - q.t) * 4, 0, 1); g.translate(q.x, q.y); g.rotate(q.r + q.w * q.t); g.fillStyle = q.c; g.beginPath(); if (q.f === 3) g.arc(0, 0, 1.7, 0, 6.3); else if (q.f === 0) g.arc(0, 0, 3, 0, 6.3); else if (q.f === 1) g.roundRect(-5, -2, 10, 4, 2); else { g.moveTo(-5, 0); g.quadraticCurveTo(0, -5, 5, 0); g.quadraticCurveTo(0, 4, -5, 0); } g.fill(); g.restore(); }
       if (vR !== cv.width) { vR = cv.width; vignette = g.createRadialGradient(180, 300, 200, 180, 310, 420); vignette.addColorStop(0, "rgba(" + LI.vig + ",0)"); vignette.addColorStop(1, "rgba(" + LI.vig + ",.6)"); } g.fillStyle = vignette; g.fillRect(0, 0, W, H); dSeringue(); dJauge(); dBouton(); tableau();
       g.lineJoin = "round"; for (const b of bulles) { const v = b.t / 1.25, e = calme ? 1 : 1 + 0.35 * Math.max(0, 1 - b.t * 7); g.globalAlpha = v > 0.7 ? (1 - v) / 0.3 : Math.min(1, b.t * 12); g.save(); g.translate(b.x, Math.max(70, b.y - (calme ? 0 : 26 * v))); g.scale(e, e); g.font = "800 " + b.px + "px " + POL; g.textAlign = "center"; g.textBaseline = "middle"; const l = g.measureText(b.m).width / 2, k = Math.min(1, Math.min(b.x - 6, W - 6 - b.x) / l); g.scale(k, k); g.strokeStyle = "rgba(27,5,80,.95)"; g.lineWidth = b.px * (b.px < 16 ? 0.26 : 0.32); g.strokeText(b.m, 0, 0); g.fillStyle = b.c; g.fillText(b.m, 0, 0); g.restore(); } g.globalAlpha = 1;
@@ -537,9 +548,80 @@
     return stop;
   }
 
+  /* ================= Les règles illustrées : des scènes de 160 x 120, avec les vrais flacons et le vrai jet ================= */
+  // Tout se calcule d'après l'instant u : ni partie, ni hasard, ni minuterie. Un jet est [début, fin, visée(instant de départ), produit, hauteur d'arrivée].
+  const DEBIT = REG.q, flc = (x, z, o) => Object.assign({ F: FORMATS[1], ex: 1, x, z, col: 1.15, c: 0.6, tol: 0.11, niv: 0, mo: 0, a: 1, fin: 0, tf: 0, depuis: 9, prod: 0, i: 0, l: 0, r: 0, num: 0, id: 1 }, o);
+  // Où viser pour tomber dans un flacon qui bouge (ou : sa place à l'instant t), vent compris.
+  const vers = (p, ou, h, vent) => t => { let T = 0.7, A; for (let i = 0; i < 4; i++) { const q = ou(t + T); A = [q[0] - (vent || 0) * T * T / 2, h, q[1]]; T = tir(p, A).T; } return A; };
+  const vol = (p, A, h) => { const t = tir(p, A), r = chute(p, 0, { x: 0, y: REG.y0, z: 0, vx: t.v[0], vy: t.v[1], vz: t.v[2], b: 0 }, h); return r ? r[0] : 9; };
+  // Le temps pendant lequel un jet est tombé dans un flacon, à l'instant u ; puis le niveau qu'il a donné.
+  const tombe = (u, J, T) => Math.max(0, Math.min(u - T, J[1]) - J[0]), monte = (f, n0, u, J, T) => { f.niv = n0 + tombe(u, J, T) * DEBIT / f.F.v; if (u > J[0] + T) f.depuis = Math.max(0, u - T - J[1]); return f; };
+  const bouche = (f, u, t) => { if (u > t) { f.fin = 1; f.tf = Math.min(0.36, u - t); f.trait = 1; } return f; };        // scellé, et qui reste là
+  function gouttes(p, u, jets, vent, bx) {
+    const L = [], g = gDe(p); jets.forEach(([t0, t1, A, prod, h], j) => { for (let i = Math.max(Math.ceil(t0 * 30), Math.ceil((u - 2) * 30)); i <= Math.min(t1, u) * 30; i++) {
+      const te = i / 30, a = u - te, v = tir(p, A(te)).v, q = { x: 0, y: REG.y0, z: 0, vx: v[0], vy: v[1], vz: v[2], b: 0 }, r = chute(p, vent, q, h || 0); if (!r || a > r[0]) continue;
+      let x = v[0] * a + vent * a * a / 2, y = REG.y0 + v[1] * a - g * a * a / 2, z = v[2] * a, b = 0; if (p.plaque && z > p.plaque.z) { const t = p.plaque.z / v[2], d = a - t; x = v[0] * t + v[0] * 0.8 * d; y = REG.y0 + v[1] * t - g * t * t / 2 + (v[1] - g * t) * 0.6 * d - g * d * d / 2; z = p.plaque.z - v[2] * REG.rebond * d; b = 1; }
+      if (p.baches && z > p.baches.z) { const t = p.baches.z / v[2], X = v[0] * t; if (bachesDe({ p, bx: bx + p.baches.v * (te + t) }).some(k => X > k && X < k + p.baches.l)) continue; } L.push({ x, y, z, v: REG.q / 60, n: j * 1000 + i, t: a, b, prod: prod || 0 });
+    } }); return L;
+  }
+  // Une scène. cad : [x, y, k], le point de la table mis au centre et l'échelle ; q : flacons, jets, vent, bx, mire, prod, sans (pas de seringue), apres (dessin par-dessus, dans le repère de la table).
+  function scene(g, n, u, cad, q) {
+    const p = Object.assign(plan(n), q.p), E = espace(g), jets = q.jets || [], on = jets.find(j => u >= j[0] && u <= j[1]), A = q.A ? q.A(u) : [0, 1, 3], LI = LIEUX[p.lieu], s = { n, p, t: q.t === undefined ? u : q.t, fl: q.fl || [], q: gouttes(p, u, jets, q.vent || 0, q.bx || 0), A, mire: [0, 0], jet: on ? 1 : 0, veut: !!on, vol: [REG.cap * 0.8, REG.cap * 0.7], prod: q.prod || 0, change: q.change || 0, vide: 0, vent: q.vent || 0, bx: (q.bx || 0) + (p.baches ? p.baches.v * u : 0), st: { flacons: 1 } };
+    const D = pinceaux(E, s, false); D.regler(u, false); s.mire = proj(...A); g.save(); g.beginPath(); g.rect(0, 0, 160, 120); g.clip(); g.translate(80, 60); g.scale(cad[2], cad[2]); g.translate(-cad[0], -cad[1]);
+    const f0 = g.createLinearGradient(0, 100, 0, 310), t0 = teinte(LI.vig ? "rgb(" + LI.vig + ")" : N, 0.3); f0.addColorStop(0, t0); f0.addColorStop(1, teinte(LI.lum, -0.25)); g.fillStyle = f0; g.fillRect(-400, -200, 1200, 1200); LI.table(E); D.meubles(); D.mobiles();
+    s.fl.slice().sort((a, b) => b.z - a.z).forEach(f => D.dFlacon(f, !f.dort)); D.dJet(false); if (!p.nuit) D.dBaches(); if (p.nuit) D.dNuit(s.fl); D.dJet(true); if (q.souffle) LI.devant(E, u, g, s, false); if (q.mire !== 0) D.dMire(true, false); if (!q.sans) D.dSeringue(); if (q.apres) q.apres(g, D, s); g.restore();
+    return (x, y, z) => { const c = proj(x, y, z); return [80 + (c[0] - cad[0]) * cad[2], 60 + (c[1] - cad[1]) * cad[2]]; };
+  }
+  // Le doigt : un rond clair cerclé de violet, plus petit et plein quand il appuie. Coche et croix : une forme et une couleur.
+  const doigt = (g, x, y, appui) => { const r = appui ? 9 : 12.5; g.save(); if (appui) { g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, 14, 0, 6.3); g.stroke(); } else { g.fillStyle = "rgba(12,2,40,.3)"; g.beginPath(); g.ellipse(x + 3, y + 7, r, r * 0.8, 0, 0, 6.3); g.fill(); } g.fillStyle = appui ? "#FFFFFF" : "rgba(255,255,255,.72)"; g.strokeStyle = "#5B34C8"; g.lineWidth = appui ? 4 : 3; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); g.stroke(); g.restore(); };
+  const fleche = (g, x0, y0, x1, y1, c) => { const a = Math.atan2(y1 - y0, x1 - x0); for (const [k, l] of [["rgba(38,7,109,.9)", 6.5], [c || "#FFFFFF", 3]]) { g.strokeStyle = k; g.lineWidth = l; g.lineCap = g.lineJoin = "round"; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.moveTo(x1 - 8 * Math.cos(a - 0.65), y1 - 8 * Math.sin(a - 0.65)); g.lineTo(x1, y1); g.lineTo(x1 - 8 * Math.cos(a + 0.65), y1 - 8 * Math.sin(a + 0.65)); g.stroke(); } };
+  const juge = (g, x, y, ok) => { g.fillStyle = ok ? "#13905A" : "#D2331F"; g.strokeStyle = "#FFFFFF"; g.lineWidth = 2.4; g.beginPath(); g.arc(x, y, 11, 0, 6.3); g.fill(); g.stroke(); g.lineWidth = 3.4; g.lineCap = g.lineJoin = "round"; g.beginPath(); if (ok) { g.moveTo(x - 5, y + 0.5); g.lineTo(x - 1.5, y + 4.5); g.lineTo(x + 5.5, y - 4); } else { g.moveTo(x - 4.2, y - 4.2); g.lineTo(x + 4.2, y + 4.2); g.moveTo(x + 4.2, y - 4.2); g.lineTo(x - 4.2, y + 4.2); } g.stroke(); };
+  const mot = (g, t, x, y, px, c) => { g.font = "800 " + px + "px " + POL; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.strokeStyle = N; g.lineWidth = px * 0.3; g.strokeText(t, x, y); g.fillStyle = c || Y; g.fillText(t, x, y); };
+  const tour = (s, d) => s % d, fixe = (x, z) => () => [x, z], SOUS = 26;                 // SOUS : l'écart entre la mire et le doigt, sur la carte
+  // Une carte ordinaire : le doigt se tient sous la mire, appuyé tant qu'un jet est ouvert.
+  const auDoigt = (g, V, A, u, jets) => { const m = V(...A(u)); doigt(g, m[0], m[1] + SOUS + 6, jets.some(j => u >= j[0] - 0.05 && u <= j[1])); };
+  const K = {
+    appuyer: () => ["Appuyez : ça coule", "Le jet part vers la mire, juste au-dessus du doigt.", (g, n, s) => { const u = tour(s, 3), f = flc(-1.1, 2.9), A = vers(plan(n), fixe(f.x, f.z), f.F.h), J = [[0.25, 1.75, A, 0, f.F.h]]; monte(f, 0.02, u, J[0], vol(plan(n), A(0), f.F.h)); const V = scene(g, n, u, [150, 372, 0.72], { fl: [f], jets: J, A }); auDoigt(g, V, A, u, J); }],
+    glisser: () => ["Glissez pour viser", "Sans lever le doigt, amenez la mire sur le goulot.", (g, n, s) => { const u = tour(s, 3), p = plan(n), f = flc(-1.25, 3), X = t => mel(1.15, -1.25, doux((t - 0.05) / 0.4)), A = t => [X(t), f.F.h, 3], J = [[-1, 2.4, A, 0, 0], [0.46, 2.4, A, 0, f.F.h]]; J[0][1] = 0.45; monte(f, 0.02, u, J[1], vol(p, A(1), f.F.h));
+      const V = scene(g, n, u, [172, 370, 0.7], { fl: [f], jets: J, A }), a = V(1.15, f.F.h, 3), b = V(...A(u)); if (a[0] - b[0] > 26) fleche(g, a[0], a[1] + SOUS + 6, b[0] + 21, b[1] + SOUS + 6); auDoigt(g, V, A, u, [[-1, 2.4]]); if (u > 1.15) juge(g, 140, 22, 1); }],
+    lacher: () => ["Lâchez dans le vert", "Le jet déjà parti tombe encore : il finit le remplissage.", (g, n, s) => { const u = tour(s, 3), p = plan(n), f = flc(-0.9, 2.7, { c: 0.62, tol: 0.12 }), A = vers(p, fixe(f.x, f.z), f.F.h), J = [[-1, 0.8, A, 0, f.F.h]], T = vol(p, A(0), f.F.h); monte(f, 0.62 - (1.8) * DEBIT, u, J[0], T); bouche(f, u, 2);
+      const V = scene(g, n, u, [140, 360, 0.98], { fl: [f], jets: J, A, mire: 0 }), l = doux((u - 0.8) / 0.3); doigt(g, 124, 88 - 16 * l, u < 0.8); if (l > 0) fleche(g, 146, 92, 146, 92 - 26 * l, "#7BFFC0"); if (u > 1.15) juge(g, 22, 20, 1); }],
+    trait: () => ["Visez le trait blanc", "Pile dessus : 20 points. Trop rempli : flacon perdu.", (g, n, s) => { const u = tour(s, 3), v = doux(u / 1.1), a = flc(-0.62, 2.7, { niv: 0.6 * v, depuis: u < 1.1 ? 0 : 9 }), b = flc(0.62, 2.7, { niv: 0.93 * v, depuis: u < 1.1 ? 0 : 9 }); scene(g, n, u, [180, 372, 1.05], { fl: [a, b], sans: 1, mire: 0 }); if (u > 0.95) { juge(g, 20, 20, 1); mot(g, "+ 20", 45, 104, 17); juge(g, 140, 20, 0); } }],
+    ordre: () => ["Suivez les numéros", "Le numéro doré d'abord, les autres attendent.", (g, n, s) => { const u = tour(s, 3.6), p = plan(n), P = [[-1.25, 2.9], [0, 2.9], [1.25, 2.9]], F = P.map(([x, z], i) => flc(x, z, { num: i + 1, c: 0.55 })), ou = t => { const a = doux((t - 0.35) / 0.3), b = doux((t - 1.75) / 0.3); return [-1.25 + 1.25 * a + 1.25 * b, 2.9]; }, A = t => [ou(t)[0], 1.05, 2.9], T = vol(p, A(0), 1.05), J = [[-1, 0.25, A, 0, 1.05], [0.65, 1.65, A, 0, 1.05], [2.05, 3, A, 0, 1.05]];
+      F.forEach((f, i) => { monte(f, i ? 0.1 : 0, u, J[i], T); }); bouche(F[0], u, 0.25 + T); bouche(F[1], u, 1.65 + T); const d = F.findIndex(f => !f.fin); F.forEach((f, i) => { f.dort = i !== d; }); const V = scene(g, n, u, [180, 366, 0.72], { fl: F, jets: J, A }); auDoigt(g, V, A, u, J); F.forEach((f, i) => { if (f.fin) { const c = V(f.x, f.F.h, f.z); juge(g, c[0], c[1] - 14, 1); } }); }],
+    serie: () => ["Enchaînez sans rater", "Dès 3 flacons : bonus. Tous les 5 : 3 secondes de plus.", (g, n, s) => { const u = tour(s, 3.2), k = Math.min(5, 1 + Math.floor(u / 0.4)), F = []; for (let i = 0; i < 5; i++) F.push(flc(-1.8 + i * 0.9, 3.4, { niv: 0.6, F: FORMATS[0], fin: i < k ? 1 : 0, tf: Math.min(0.36, u - i * 0.4 + 0.1), trait: i > 1, dort: 1 })); const V = scene(g, 0, u, [180, 342, 0.6], { fl: F, sans: 1, mire: 0 });
+      for (let i = 0; i < k; i++) { const c = V(F[i].x, F[i].F.h, 3.4), y = c[1] - 14; g.fillStyle = i > 1 ? "#FF8A2A" : Y; g.strokeStyle = N; g.lineWidth = 1.6; g.beginPath(); g.moveTo(c[0], y - 11); g.quadraticCurveTo(c[0] + 11, y + 2, c[0], y + 8); g.quadraticCurveTo(c[0] - 11, y + 2, c[0], y - 11); g.fill(); g.stroke(); } if (k >= 5) mot(g, "+ 3 s", 80, 20, 20, "#8FE0FF"); else if (k >= 3) mot(g, "bonus", 80, 20, 18, "#FFB347"); }],
+    devant: () => ["Visez devant", "Le flacon avance pendant que le jet vole.", (g, n, s) => { const u = tour(s, 3), p = Object.assign(plan(n), { tapis: [plan(n).tapis[0]] }), l = p.tapis[0], ou = t => [-1.75 + l.v * 1.5 * t, l.z], A = vers(p, ou, 1.17), J = [[0.2, 1.6, A, 0, 1.17]], q = ou(u), f = flc(q[0], q[1]); monte(f, 0.05, u, J[0], vol(p, A(0), 1.17));
+      const V = scene(g, n, u, [172, 362, 0.7], { fl: [f], jets: J, A, p: { tapis: p.tapis }, t: u * 1.5 }), a = V(f.x, 1.3, f.z), b = V(...A(u)); if (u < 2.3) { fleche(g, a[0], a[1] - 15, Math.max(a[0] + 20, b[0]), a[1] - 15, Y); auDoigt(g, V, A, u, J); } }],
+    or: () => ["Repérez l'or", "Le flacon d'or compte double.", (g, n, s) => { const u = tour(s, 3), l = plan(n).tapis[0], x = -0.15 + 0.12 * u, a = flc(x - 0.6, l.z, { niv: 0.6, tol: 0.1 }), b = flc(x + 0.75, l.z, { niv: 0.6, F: FORMATS[0], or: 1 }); scene(g, n, u, [180, 352, 0.85], { fl: [a, b], sans: 1, mire: 0, p: { tapis: [l] }, t: u * 0.2 }); const e = 1 + 0.06 * Math.sin(u * 4.2); mot(g, "x 1", 48, 16, 17, C); mot(g, "x 2", 118, 16, 25 * e, "#FFD860"); }],
+    lampe: () => ["Éclairez en visant", "Votre lampe suit la mire, le produit versé luit.", (g, n, s) => { const u = tour(s, 3.2), p = plan(n), a = flc(-1.35, 3, { niv: 0.62 }), b = flc(1.2, 3), X = t => mel(-1.35, 1.2, doux((t - 0.1) / 0.8)), A = t => [X(t), 1.05, 3], J = [[0.9, 2.2, A, 0, 1.05]]; monte(b, 0.05, u, J[0], vol(p, A(2), 1.05)); const V = scene(g, n, u, [180, 366, 0.7], { fl: [a, b], jets: J, A }), m = V(...A(u)), d = V(...A(0)); if (m[0] - d[0] > 30 && u < 1.6) fleche(g, d[0] + 6, d[1] + SOUS + 6, m[0] - 21, m[1] + SOUS + 6); auDoigt(g, V, A, u, J); }],
+    gros: () => ["Préférez les gros", "Plus longs à remplir, ils rapportent plus.", (g, n, s) => { const u = tour(s, 3), v = doux(u / 1.1), a = flc(-0.75, 2.8, { niv: 0.6 * v }), b = flc(0.62, 2.8, { niv: 0.6 * v, F: FORMATS[2], tol: 0.09 }); scene(g, 0, u, [180, 350, 0.86], { fl: [a, b], sans: 1, mire: 0 }); if (u > 0.9) { mot(g, "+ 20", 36, 22, 16, C); mot(g, "+ 28", 119, 18, 23); } }],
+    bache: () => ["Coupez à la bâche", "Elle arrive : lâchez. Elle est passée : reprenez.", (g, n, s) => { const u = tour(s, 3.4), p = plan(n), f = flc(0, 3.1), A = vers(p, fixe(0, 3.1), 1.05), J = [[-1, 0.2, A, 0, 1.05], [1.78, 3.4, A, 0, 1.05]], T = vol(p, A(0), 1.05); f.niv = 0.2 + (Math.min(u, 0.2 + T) + Math.max(0, u - 1.78 - T)) * 0.13; f.depuis = u < 0.2 + T || u > 1.78 + T ? 0 : 9;
+      const V = scene(g, n, u, [180, 340, 0.62], { fl: [f], jets: J, A, bx: 1.9, mire: 0 }), on = J.some(j => u >= j[0] && u <= j[1]); doigt(g, 132, on ? 92 : 78, on); if (!on) fleche(g, 152, 98, 152, 72, "#7BFFC0"); }],
+    plaque: () => ["Visez la croix bleue", "Le jet rebondit sur la plaque et entre par derrière.", (g, n, s) => { const u = tour(s, 3), p = plan(n), f = flc(-0.75, 3.4, { col: 1.3 }), P = pointPlaque(p, f.x, f.z, f.F.h), A = () => P, J = [[0.05, 1.8, A, 0, f.F.h]]; f.pp = P; monte(f, 0.05, u, J[0], vol(p, P, f.F.h)); const V = scene(g, n, u, [165, 262, 0.5], { fl: [f], jets: J, A }); auDoigt(g, V, A, u, J); if (u > 2) juge(g, 140, 22, 1); }],
+    capot: () => ["Jamais tout droit", "Le capot bloque un jet direct : tout tombe à côté.", (g, n, s) => { const u = tour(s, 3), p = plan(n), f = flc(-0.75, 3.35, { col: 1.3 }), A = () => [-0.75, 1.4, 3.35], J = [[-0.4, 2, A, 0, 1.36]]; scene(g, n, u, [140, 352, 0.85], { fl: [f], jets: J, A, mire: 0, apres: G => { const c = proj(-0.75, 1.36, 3.35); for (let i = 0; i < 12; i++) { const t = (u * 1.7 + i * 0.29) % 1, d = i % 2 ? 1 : -1; if (u > 2.6) break; G.fillStyle = teinte(LIEUX.laverie.liq, 0.1); G.beginPath(); G.arc(c[0] + d * (8 + (14 + i * 2) * t), c[1] - 22 * t + 88 * t * t, 2.6, 0, 6.3); G.fill(); } } }); juge(g, 134, 24, 0); }],
+    epais: () => ["Lâchez plus tôt", "Produit épais, jet lent : il en reste beaucoup en l'air.", (g, n, s) => { const u = tour(s, 3.2), p = plan(n), f = flc(-1.2, 3.6, { c: 0.66 }), A = vers(p, fixe(f.x, f.z), 1.05), J = [[-1.4, 0.75, A, 0, 1.05]], T = vol(p, A(0), 1.05); f.niv = 0.66 - Math.max(0, 0.75 + T - u) * 0.3; f.depuis = u < 0.75 + T ? 0 : 9; bouche(f, u, 0.75 + T + 0.5); const V = scene(g, n, u, [142, 360, 0.72], { fl: [f], jets: J, A, mire: 0 }), l = doux((u - 0.75) / 0.3); doigt(g, 132, 90 - 14 * l, u < 0.75); if (l > 0) fleche(g, 152, 98, 152, 98 - 26 * l, "#7BFFC0"); if (u > 2.3) juge(g, 22, 20, 1); }],
+    rails: () => ["Suivez le va-et-vient", "Le flacon s'éloigne et revient : gardez la mire dessus.", (g, n, s) => { const u = tour(s, 3.6), p = plan(n), ou = t => [-1.9, 3.7 - 1.05 * Math.cos(6.2832 * t / 3.6)], A = vers(p, ou, 1.05), J = [[-1, 3.7, A, 0, 1.05]], q = ou(u), f = flc(q[0], q[1], { niv: 0.2 + 0.1 * u, depuis: 0 }); const V = scene(g, n, u, [120, 345, 0.66], { fl: [f], jets: J, A }), av = u < 1.8, a = V(-1.15, 0, 2.7), b = V(-1.15, 0, 4.9); auDoigt(g, V, A, u, J); av ? fleche(g, a[0], a[1], b[0], b[1], Y) : fleche(g, b[0], b[1], a[0], a[1], Y); }],
+    vent: () => ["Visez contre le vent", "Le vent pousse le jet : visez du côté d'où il vient.", (g, n, s) => { const u = tour(s, 3), p = plan(n), W1 = 3.4, f = flc(0.35, 3.3), A = vers(p, fixe(f.x, f.z), 1.05, W1), J = [[-0.5, 2.1, A, 0, 1.05]]; f.niv = 0.15 + 0.17 * Math.min(u, 2.7); f.depuis = u < 2.7 ? 0 : 9; const V = scene(g, n, u, [170, 344, 0.72], { fl: [f], jets: J, A, vent: W1, souffle: 1 }); auDoigt(g, V, A, u, J); const d = 5 * Math.sin(u * 2.1); fleche(g, 18 + d, 18, 62 + d, 18, "#BFE6FF"); fleche(g, 72 + d, 18, 116 + d, 18, "#BFE6FF"); }],
+    mousse: () => ["Visez le bord", "Au bord du goulot, ça glisse. Au centre, ça mousse.", (g, n, s) => { const u = tour(s, 3), v = doux(u / 1.2), a = flc(-0.66, 2.7, { niv: 0.6 * v, col: 1.25 }), b = flc(0.66, 2.7, { niv: 0.45 * v, mo: 0.62 * v, col: 1.25 }); scene(g, n, u, [180, 366, 0.95], { fl: [a, b], sans: 1, mire: 0, apres: G => { if (u > 2.4) return; for (const [f, d] of [[a, -0.3], [b, 0]]) { const c = proj(f.x + d, f.F.h, f.z); for (const [w, k] of [[8, -0.35], [5.5, 0], [2, 0.6]]) { G.strokeStyle = teinte(LIEUX.mousses.liq, k); G.lineWidth = w; G.lineCap = "round"; G.beginPath(); G.moveTo(c[0], c[1] - 60); G.lineTo(c[0], c[1]); G.stroke(); } } } }); if (u > 0.8) { juge(g, 14, 62, 1); juge(g, 146, 62, 0); } }],
+    delai: () => ["Le plus pressé d'abord", "Chaque flacon a son compte à rebours. Vite servi : bonus.", (g, n, s) => { const u = tour(s, 3.2), p = plan(n), a = flc(-1.2, 2.9, { r: 7.8 - u }), b = flc(1.05, 2.9, { r: 3.4 - u * 0.8, c: 0.55 }), A = vers(p, fixe(b.x, b.z), 1.05), J = [[0.1, 1.25, A, 0, 1.05]], T = vol(p, A(0), 1.05); monte(b, 0.05, u, J[0], T); bouche(b, u, 1.25 + T + 0.1); const V = scene(g, n, u, [186, 362, 0.78], { fl: [a, b], jets: J, A }); auDoigt(g, V, A, u, J); if (b.fin) { const c = V(b.x, 1.05, b.z); juge(g, c[0], c[1] - 16, 1); } }],
+    changer: () => ["Changez de seringue", "Touchez le bouton : orange pour A, bleu pour B.", (g, n, s) => { const u = tour(s, 3.2), p = plan(n), pr = u < 0.85 ? 0 : 1, a = flc(-0.15, 2.9, { prod: 1 }), A = vers(p, fixe(a.x, a.z), 1.05), J = [[1.5, 2.6, A, 1, 1.05]]; monte(a, 0.05, u, J[0], vol(p, A(0), 1.05));
+      scene(g, n, u, [168, 405, 0.62], { fl: [a], jets: J, A, mire: 0, prod: pr, change: borne(1.1 - u, 0, 0.5) * (u > 0.6 ? 1 : 0), p: { manege: null } }); g.save(); g.translate(28, 90); g.scale(0.72, 0.72); g.translate(-BT[0], -BT[1]); pinceaux(espace(g), { n, p, prod: pr }, false).dBouton(); g.restore(); const ap = u > 0.7 && u < 1; if (u < 1.35) doigt(g, 38, ap ? 98 : 104 - 4 * Math.min(1, u), ap); if (u > 2.3) juge(g, 140, 22, 1); }],
+    lettre: () => ["Vérifiez la couleur", "Un mauvais produit, et le flacon est perdu.", (g, n, s) => { const u = tour(s, 3), v = doux(u / 1.1), a = flc(-0.66, 2.75, { prod: 0, niv: 0.6 * v }), b = flc(0.66, 2.75, { prod: 0, niv: 0.12 }); scene(g, n, u, [180, 366, 0.95], { fl: [a, b], sans: 1, mire: 0, p: { manege: null, tapis: null, baches: null }, apres: G => { if (u > 2.4) return; for (const [f, k0] of [[a, 0], [b, 1]]) { const c = proj(f.x, f.F.h, f.z); for (const [w, k] of [[8, -0.35], [5.5, 0], [2, 0.6]]) { G.strokeStyle = teinte(PRODUITS[k0], k); G.lineWidth = w; G.lineCap = "round"; G.beginPath(); G.moveTo(c[0], c[1] - 60); G.lineTo(c[0], c[1]); G.stroke(); } } } }); juge(g, 14, 62, 1); juge(g, 146, 62, 0); }],
+    rideau: () => ["Guettez l'ouverture", "Le rideau s'écarte : visez devant le flacon et tirez.", (g, n, s) => { const u = tour(s, 3.2), P0 = plan(n), p = Object.assign(P0, { tapis: [P0.tapis[0]] }), l = p.tapis[0], ou = t => [-1.5 + l.v * t, l.z], A = vers(p, ou, 1.17), J = [[0.55, 2.3, A, 0, 1.17]], q = ou(u), f = flc(q[0], q[1]); monte(f, 0.1, u, J[0], vol(p, A(0), 1.17)); const V = scene(g, n, u, [172, 340, 0.6], { fl: [f], jets: J, A, bx: 6.75, p: { tapis: p.tapis } }); auDoigt(g, V, A, u, J); }],
+    fin: () => ["Plus fin, plus vite", "Goulots serrés, zone verte plus mince.", (g, n, s) => { const u = tour(s, 3), v = doux(u / 1.1), k = Math.min(1, (n - 11) / 8), a = flc(-0.66, 2.7, { niv: 0.6 * v, col: 1.3, tol: 0.14 }), b = flc(0.66, 2.7, { niv: 0.6 * v, col: 0.95 - 0.12 * k, tol: 0.075 - 0.02 * k }); scene(g, n, u, [180, 366, 1], { fl: [a, b], sans: 1, mire: 0, p: { manege: null, tapis: null, baches: null, plaque: null, rails: null, coul: 0, mousse: 0, nuit: 0 } }); fleche(g, 70, 62, 90, 62, Y); }],
+  };
+  // Les cartes de chaque niveau ; au-delà, celle du poste qui revient, et ce qui s'est resserré.
+  const CARTES = [["appuyer", "glisser", "lacher", "trait"], ["ordre", "serie"], ["devant", "or"], ["lampe", "gros"], ["bache"], ["plaque", "capot"], ["epais", "rails"], ["vent"], ["mousse"], ["delai"], ["changer", "lettre"], ["rideau", "lettre"]];
+  function regles(n) {
+    n = Math.max(0, Math.floor(n) || 0); logoOk(); const m = NIV.length, k = n < m ? n : SUITE[(n - m) % SUITE.length];
+    return (n < m ? CARTES[n] : [CARTES[k][0], "fin"]).map(c => { const [titre, texte, f] = K[c](); return { titre, texte, dessin: (g, L, H, s) => { g.save(); g.scale(L / 160, H / 120); try { f(g, c === "fin" ? n : k, s); } finally { g.restore(); } } }; });
+  }
+
   PharmacoArcadeNiveaux.seringue = {
     stats: [{ cle: "flacons", nom: "Flacons scellés" }, { cle: "trait", nom: "Doses pile au trait" }, { cle: "traites", nom: "Remplis d'une traite" }, { cle: "propres", nom: "Sans une goutte à côté" }, { cle: "dores", nom: "Flacons d'or" }, { cle: "serie", nom: "Plus longue série", max: 1 }],
     niveau: n => { const p = plan(n), v = { titre: p.titre, objectif: p.objectif }; if (p.nouveau) v.nouveau = p.nouveau; return v; },
+    regles,
     jouer,
     _coeur: coeur,
   };

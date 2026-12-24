@@ -1,6 +1,13 @@
 # Jeux de la salle d'arcade : contrat commun
 Demande du pharmacien, 23 décembre : plus de diversité dans chaque jeu, des variantes, de vrais niveaux de difficulté croissante, des parties qui s'allongent quand on réussit, plus de profondeur et de réalisme. **C'est le score qui compte, plus la note.** Des statistiques sont gardées pour chaque joueur. La salle ouvre le 6 janvier 2027, tous les jeux du concours clos.
 
+
+**Style arcade avant tout** (pharmacien, 24 décembre : « Objectif est de rester sur un style arcade »). En cas de doute entre simulation et arcade, choisissez l'arcade :
+- on comprend et on joue en cinq secondes, un ou deux gestes, l'action démarre tout de suite, aucun temps mort de plus de deux secondes ;
+- des commandes vives et généreuses, des mouvements amplifiés, chaque réussite se voit aussitôt (points qui sautent, série qui monte, mot bref, éclats, ralenti court sur les grands moments) ;
+- couleurs franches, contrastes, silhouettes lisibles au premier coup d'œil ; le réalisme sert la lumière et la profondeur, jamais la lenteur ni la complexité des règles ;
+- du risque et de la récompense à chaque instant, une montée de tension en fin de niveau, l'envie de rejouer ; les règles du vrai sport se simplifient sans regret.
+
 ## Règles à ne pas enfreindre
 - **Ne touchez pas à `jeux.js`** : le concours l'utilise jusqu'au 4 janvier au soir. Aucun réglage `REGL_…` modifié, même provisoirement.
 - Tout votre travail tient dans `arcade/jeux/<nom>.js` et, au besoin, `arcade/jeux/<nom>/` (images en webp, 150 Ko au plus). Recopiez-y ce que vous gardez de votre bloc de `jeux.js`, puis faites-le évoluer librement. Votre étalon et votre banc : `outils/arcade/<nom>-*.js`.
@@ -105,5 +112,11 @@ regles: n => [{ titre: "Lâchez à l'anneau", texte: "L'anneau se ferme : levez 
 | kayak (nouveau) | Eau vive vue de trois quarts : courants à lire, portes en descente et en remontée, rouleaux. |
 | surf (nouveau) | Vague de profil : départ, virages, tube, figures aériennes ; une plage et une houle par niveau. |
 | escalade (nouveau) | Choisir ses prises, gérer ses forces et son équilibre : bloc, vitesse, falaise, surplomb. |
+| curling (nouveau) | Ajoutés le 24 décembre, 38 bornes en tout. Viser, doser, donner l'effet, balayer ; manches contre un adversaire, plus tactique que rapide. À distinguer du bowling et du minigolf. |
+| gym (nouveau) | Gymnastique : sol, saut, barre fixe, anneaux, poutre, trampoline, un geste par agrès. À distinguer du plongeon (figures dans l'eau) et du twirling. |
+| boxe (nouveau) | Boxe amicale et drôle contre des mascottes gonflables ou des mannequins d'entraînement : lire, esquiver, répondre. Jamais de sang, de blessure ni de personne frappée. |
+| caisses (nouveau) | Rangement de caisses qui tombent, création du site : ni le nom, ni les pièces, ni les couleurs, ni la grille, ni la musique du jeu connu de ce genre. À distinguer de tour et d'etageres. |
+| serpent (nouveau) | Le serpent de la coupe d'Hygie : il grandit en ramassant ses flacons ; règles et lieux propres au site. À distinguer de labyrinthe. |
+| duel (nouveau) | Ajouté le 24 décembre, 39 bornes en tout. Duel de profil entre mascottes inventées de la pharmacotechnie, création du site ; ni sang ni personne frappée. À distinguer de boxe (vue des gants, lecture d'un adversaire) : ici distance, sauts, garde et coups propres à chaque mascotte. |
 
 `tir` et `badminton` sont les deux jeux de la finale : le pharmacien joue au concours, ne lui montrez rien d'eux avant le 25 décembre.
