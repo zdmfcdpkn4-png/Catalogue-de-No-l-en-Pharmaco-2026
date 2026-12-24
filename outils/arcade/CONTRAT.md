@@ -110,5 +110,6 @@ regles: n => [{ titre: "Lâchez à l'anneau", texte: "L'anneau se ferme : levez 
 | boxe (nouveau) | Boxe amicale et drôle contre des mascottes gonflables ou des mannequins d'entraînement : lire, esquiver, répondre. Jamais de sang, de blessure ni de personne frappée. |
 | caisses (nouveau) | Rangement de caisses qui tombent, création du site : ni le nom, ni les pièces, ni les couleurs, ni la grille, ni la musique du jeu connu de ce genre. À distinguer de tour et d'etageres. |
 | serpent (nouveau) | Le serpent de la coupe d'Hygie : il grandit en ramassant ses flacons ; règles et lieux propres au site. À distinguer de labyrinthe. |
+| duel (nouveau) | Ajouté le 24 décembre, 39 bornes en tout. Duel de profil entre mascottes inventées de la pharmacotechnie, création du site ; ni sang ni personne frappée. À distinguer de boxe (vue des gants, lecture d'un adversaire) : ici distance, sauts, garde et coups propres à chaque mascotte. |
 
 `tir` et `badminton` sont les deux jeux de la finale : le pharmacien joue au concours, ne lui montrez rien d'eux avant le 25 décembre.
