@@ -11,7 +11,9 @@
    POST { action: "partie", code, prenom, jeu, score, niveau, duree, stats: { clé: entier }, initiales? } -> 200 { g } : à chaque partie finie ;
    statistiques du joueur, et grand chelem g (dix premiers : initiales, points, bornes jouées). Points : somme sur les 22 bornes du meilleur
    niveau atteint par le joueur, dix au plus par borne, 220 au plus ; à égalité, la plus grande somme de meilleurs scores. Un joueur qui n'a
-   encore jamais donné d'initiales n'y paraît pas. */
+   encore jamais donné d'initiales n'y paraît pas.
+   POST { action: "stats", code, prenom } -> 200 { s } : les statistiques du joueur connecté, de même forme que sur l'appareil (scores.partie) ;
+   lecture seule. Toute autre réponse : la page des statistiques garde celles de l'appareil et le dit. */
 (() => {
   if (/[?&]arcade=non\b/.test(location.search)) return;
   const ANNONCE = Date.UTC(2026, 11, 31, 23), OUVRE = Date.UTC(2027, 0, 5, 23), API = "/api/arcade", CLE = "pm-arcade-scores", NB = 5;
@@ -48,6 +50,12 @@
     for (const c in o.stats) { const v = x.k[c] || (x.k[c] = [0, 0]); v[0] += o.stats[c]; v[1] = Math.max(v[1], o.stats[c]); } try { localStorage.setItem(cleSt(), JSON.stringify(S)); } catch (e) {}
     const m = joueur(), code = acces() && acces().code(); if (commun && m && code) return fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.assign({ action: "partie", code, prenom: m.pseudo, jeu }, o, INI() ? { initiales: INI() } : {})) }).then(r => r.json()).then(j => { if (Array.isArray(j.g)) G = j.g; }).catch(() => {});
     return Promise.resolve();
+  };
+
+  scores.statsServeur = async () => {
+    const m = joueur(), code = acces() && acces().code(); if (!commun || !m || !code) return null;
+    const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "stats", code, prenom: m.pseudo }) }), j = r.ok ? await r.json().catch(() => null) : null;
+    return j && j.s && typeof j.s === "object" ? j.s : null;
   };
 
   /* ---------- Ouverture ---------- */
