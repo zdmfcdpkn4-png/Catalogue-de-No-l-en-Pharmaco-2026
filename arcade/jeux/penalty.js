@@ -366,17 +366,10 @@
       motif: (S, l) => { if (!nous) return texte(ctx, String(no % 9 + 2), 0, 0, 0.32 * S, no % 3 === 2 ? Y : C); const r = 0.17 * S; if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, -r, -r, 2 * r, 2 * r); else texte(ctx, "9", 0, 0, 0.32 * S, C); } };
   }
 
-  /* ================= La partie ================= */
-  function jouer(el, opt) {
-    const n = Math.max(0, opt.niveau | 0), mem = opt.memoire || {}, { cv, ctx, liberer } = monter(el, H); cv.style.touchAction = "none";
-    cv.setAttribute("aria-label", "Penalty. Posez le doigt et glissez pour déplacer le viseur dans la cage, attendez que le cercle devienne vert et petit, puis lâchez pour frapper. Le type de frappe se choisit en bas. En défense, glissez : vos gants suivent. Au clavier : flèches pour viser, Espace maintenu puis relâché pour frapper, 1 à 5 pour la frappe.");
-    const media = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = media("(prefers-reduced-motion: reduce)"), tactile = media("(pointer: coarse)") || "ontouchstart" in window;
-    const s = creer(n, opt.graine || Math.floor(Math.random() * 2147483646) + 1, mem), L = s.L, D = LIEUX[L.lieu], logo = new Image(); logo.src = ICI + "../../img/menu-pharmacogames.webp"; if (opt.espion) opt.espion(s);
-    let clos = false, arrete = false, minuterie = 0, direct = 0, tv = 0, depart = false, td = 0, c = camera(s.bx, L.d), fonds = new Map(), gens = null, zoom = 1, fete = 0, flash = -9, choc = null, tour0 = 0, message = null, etiquettes = [], grains = [], trace = [], prise = null, souris = null, auClavier = false, tireur = 0, vuVent = 0;
-    const HAB = habits(ctx), touches = {}, gouttes = Array.from({ length: 60 }, (_, i) => [(i * 97 + 13) % W, (i * 151) % H, 0.5 + (i * 37 % 50) / 60, i * 1.7]), P3 = (x, y, z) => projeter(c, x, y, z);
-    const fond = () => { const k = String(s.bx); if (!fonds.has(k)) { if (fonds.size > 3) fonds.delete(fonds.keys().next().value); fonds.set(k, peindre(L, c)); } return fonds.get(k); };
-    const recadrer = () => { if (c.bx !== s.bx) { c = camera(s.bx, L.d); gens = null; } if (!gens) gens = foule(L, c) || []; };
-
+  /* --- Les pinceaux : cage, corps, ballon, viseur, temps qu'il fait. Ils servent à la partie et aux cartes de règles ; regler() leur donne l'état du moment. --- */
+  const gouttes = Array.from({ length: 60 }, (_, i) => [(i * 97 + 13) % W, (i * 151) % H, 0.5 + (i * 37 % 50) / 60, i * 1.7]);
+  function pinceaux(ctx, logo, calme) {
+    let s, L, D, c, tv = 0, choc = null, trace = [], zoom = 1; const P3 = (x, y, z) => projeter(c, x, y, z), regler = o => { ({ s, L, D, c, tv, choc, trace, zoom } = o); };
     /* --- La cage --- */
     const ondule = (x, y) => { if (!choc) return 0; const d2 = (x - choc.x) ** 2 + (y - choc.y) ** 2, t = tv - choc.t; return Math.exp(-d2 / 0.9) * (calme ? 0.35 : 0.75 * Math.exp(-2.6 * t) * (0.55 + 0.45 * Math.cos(t * 13)) + 0.15 * Math.exp(-t)); };
     function filet() {
@@ -450,6 +443,122 @@
       else if (L.lieu === "pre" || L.lieu === "cour") { ctx.fillStyle = "rgba(255,246,190,.55)"; for (let i = 0; i < 12; i++) { const g = gouttes[i]; ctx.beginPath(); ctx.arc((g[0] + (calme ? 0 : tv * 6 * g[2])) % W, 190 + (g[1] + (calme ? 0 : 10 * Math.sin(tv + g[3]))) % 300, 1.2, 0, 6.3); ctx.fill(); } }
       if (D.or && !calme) for (let i = 0; i < 16; i++) { const g = gouttes[i], y = 58 + (g[1] + tv * 28 * g[2]) % 240; ctx.fillStyle = [Y, "#FFF3B8", P][i % 3]; ctx.save(); ctx.translate((g[0] + 9 * Math.sin(tv + g[3])) % W, y); ctx.rotate(tv * 2 + g[3]); ctx.fillRect(-1.6, -0.9 - 1.4 * Math.abs(Math.sin(tv * 3 + g[3])), 3.2, 2.8); ctx.restore(); }
     }
+    return { regler, filet, montants, cibles, manche, meteo, gardien, tirer, flacons, ballon, trainee, viseur };
+  }
+
+  // La touche d'une frappe : la partie et les cartes de règles montrent la même.
+  function boutonTir(ctx, t, x, y, l, h, ch, num) {
+    const dy = ch ? 2 : 0; ctx.fillStyle = "#14043F"; ctx.beginPath(); ctx.roundRect(x, y + 4, l, h - 2, 13); ctx.fill(); const q = ctx.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, ch ? "#FFF3A6" : "#5B3DB0"); q.addColorStop(1, ch ? "#DDB93F" : "#3A1D8C"); ctx.fillStyle = q; ctx.beginPath(); ctx.roundRect(x, y + dy, l, h - 4, 13); ctx.fill(); ctx.strokeStyle = ch ? C : "rgba(255,255,255,.25)"; ctx.lineWidth = 1.4; ctx.stroke();
+    const cx = x + l / 2, cy = y + 16 + dy, col = ch ? N : C, F = { tendu: [-8, 8, 0, 0, 8, -8], gauche: [2, 10, 16, -2, -8, -8], droite: [-2, 10, -16, -2, 8, -8], piquee: [-13, 9, 0, -24, 13, 7] }[t]; ctx.strokeStyle = ctx.fillStyle = col; ctx.lineWidth = 2.8; ctx.lineCap = ctx.lineJoin = "round";
+    if (F) { ctx.beginPath(); ctx.moveTo(cx + F[0], cy + F[1]); ctx.quadraticCurveTo(cx + F[2], cy + F[3], cx + F[4], cy + F[5]); ctx.stroke(); const an = Math.atan2(F[5] - F[3], F[4] - F[2]); ctx.save(); ctx.translate(cx + F[4], cy + F[5]); ctx.rotate(an); ctx.beginPath(); ctx.moveTo(5, 0); ctx.lineTo(-4, -5.5); ctx.lineTo(-4, 5.5); ctx.closePath(); ctx.fill(); ctx.restore(); } else { ctx.beginPath(); ctx.arc(cx + 7, cy, 6.5, 0, 6.3); ctx.fill(); ctx.lineWidth = 2.4; ctx.beginPath(); for (const k of [-5, 0, 5]) { ctx.moveTo(cx - 15, cy + k); ctx.lineTo(cx - 5, cy + k); } ctx.stroke(); }
+    texte(ctx, num + TIRS[t].nom, cx, y + 34 + dy, l < 70 ? 11.5 : 12.5, col);
+  }
+
+  /* ================= Les règles illustrées, une série de cartes par niveau ================= */
+  // Chaque carte rejoue un geste sur une toile de 160 x 120, avec les pinceaux de la partie : même cage, mêmes gardiens, même ballon.
+  // Repère d'une scène : celui de la partie, cadré sur la cage ; le ballon part de z0, plus près, pour tenir dans l'image.
+  let blason = null; const decors = new Map(), VERT = "#5CF0A0", DEBUT = 1, ARRIVE = 1.55, DUREE = 2.9; // lâcher du doigt, arrivée du ballon, durée d'une scène (s)
+  const cadre = L => { const l = L.d > 14 ? 250 : 272; return { x: 180 - l / 2, y: L.d > 14 ? 152 : 146, k: 160 / l }; };
+  function decor(L, c, q) {
+    const cle = L.lieu + L.d; if (decors.has(cle)) return decors.get(cle); if (decors.size > 3) decors.delete(decors.keys().next().value);
+    const cv = document.createElement("canvas"), g = cv.getContext("2d"); cv.width = 480; cv.height = 360; g.scale(3 * q.k, 3 * q.k); g.translate(-q.x, -q.y); g.drawImage(peindre(L, c), 0, 0, W, H); for (const f of foule(L, c) || []) g.drawImage(f, 0, 60, W, 140); decors.set(cle, cv); return cv;
+  }
+  // Le doigt : rond clair cerclé de violet, plus petit et plus plein quand il appuie, avec sa trace.
+  function doigt(ctx, x, y, bas, tr) {
+    if (tr) { ctx.lineCap = "round"; for (const [l, col] of [[6.5, "rgba(38,7,109,.55)"], [3.6, "rgba(255,251,242,.85)"]]) { ctx.strokeStyle = col; ctx.lineWidth = l; ctx.beginPath(); ctx.moveTo(tr[0], tr[1]); ctx.lineTo(x, y); ctx.stroke(); } }
+    const r = bas ? 7 : 9.5; if (!bas) { ctx.strokeStyle = "rgba(255,251,242,.8)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, 13.5, 0, 6.3); ctx.stroke(); } ctx.fillStyle = "rgba(20,8,70,.3)"; ctx.beginPath(); ctx.arc(x + 1, y + (bas ? 1 : 4), r + 1, 0, 6.3); ctx.fill(); ctx.fillStyle = C; ctx.strokeStyle = "#6B3FD0"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.fill(); ctx.stroke();
+  }
+  function verdict(ctx, bon, t, x) {
+    if (t < 0) return; const k = t < 0.18 ? mel(0.5, 1.12, t / 0.18) : 1; ctx.save(); ctx.translate(x, 18); ctx.scale(k, k); ctx.fillStyle = C; ctx.beginPath(); ctx.arc(0, 0, 14, 0, 6.3); ctx.fill(); ctx.fillStyle = bon ? "#1F9D63" : "#D63A3A"; ctx.beginPath(); ctx.arc(0, 0, 12, 0, 6.3); ctx.fill(); ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 4; ctx.lineCap = ctx.lineJoin = "round"; ctx.beginPath(); if (bon) { ctx.moveTo(-5.5, 0.5); ctx.lineTo(-1.5, 4.8); ctx.lineTo(6, -4.5); } else { ctx.moveTo(-4.6, -4.6); ctx.lineTo(4.6, 4.6); ctx.moveTo(4.6, -4.6); ctx.lineTo(-4.6, 4.6); } ctx.stroke(); ctx.restore();
+  }
+  // Une scène de tir. o : X, Y le but visé ; type ; g(u) la place du gardien avant le tir ; main : où vont ses mains ; issue ; touche : la frappe se choisit d'abord.
+  function scene(ctx, n, u, o) {
+    const s = creer(n, 7), L = s.L, D = LIEUX[L.lieu], c = camera(0, L.d), q = cadre(L), z0 = L.d > 14 ? 5.8 : 5.2; s.bx = 0; s.vent = o.vent || 0; s.or = o.or || null; s.cible = o.cible ? o.cible(u) : null; if (!o.mur) s.mur = null; else { const m = s.mur.x.reduce((a, b) => a + b) / s.mur.x.length; s.mur.x = s.mur.x.map(x => x - m - (o.saute ? 0.2 : 0.6)); } s.type = o.type || "tendu";
+    if (!blason) { blason = new Image(); blason.src = ICI + "../../img/menu-pharmacogames.webp"; }
+    const pin = pinceaux(ctx, blason, false), P3 = (x, y, z) => projeter(c, x, y, z), nat = (x, y, z) => { const a = P3(x, y, z); return [(a[0] - q.x) * q.k, (a[1] - q.y) * q.k]; }, ty = TIRS[s.type], vol = o.type === "boulet" ? 0.3 : ARRIVE - DEBUT, v = borne((u - DEBUT) / vol, 0, 1), fini = u - DEBUT - vol;
+    const T = { X: o.X, Y: o.Y, dev: ty.dev, c: ty.c * (L.d > 14 ? 1.25 : 1) }, bal = w => { const a = place(s, T, w); return { x: a.x, y: a.y, z: mel(z0, L.d, w) }; }, stop = o.issue === "mur" ? (s.mur.z - z0) / (L.d - z0) : 1, w = Math.min(v, stop); let b = bal(w), choc = null;
+    if (fini > 0 || v >= stop) { const t = o.issue === "mur" ? Math.max(0, u - DEBUT - vol * stop) : fini, e = b; if (!o.issue) { choc = { x: e.x, y: e.y, t: 0 }; b = { x: e.x, y: Math.max(RB, e.y - 4.5 * t * t), z: L.d + Math.min(0.7, 4 * t) }; } else if (o.issue === "mur") b = { x: e.x - 0.5 * Math.min(1, t * 2), y: Math.max(RB, e.y - 4.5 * t * t), z: e.z - Math.min(1.4, 3 * t) }; }
+    s.b = b; s.phase = "vise"; pin.regler({ s, L, D, c, tv: fini > 0 ? fini : u, choc, trace: [], zoom: 1 });
+    ctx.save(); ctx.drawImage(decor(L, c, q), 0, 0, 160, 120); ctx.scale(q.k, q.k); ctx.translate(-q.x, -q.y); pin.filet(); const dedans = b.z > L.d - 0.05, rot = u * 9; if (dedans) pin.ballon(b, rot); pin.cibles(); pin.montants(); if (o.vent) pin.manche();
+    // Le gardien : sa manie d'abord, puis son plongeon.
+    const nom = o.nom || (L.g === "chef" ? "devin" : L.g), G = GARDIENS[nom], g0 = Object.assign({ x: 0, pen: 0 }, o.g && o.g(Math.min(u, DEBUT))), h = o.main, p = h ? doux((u - DEBUT - (o.tard || 0.05)) / (vol + 0.05)) : 0, g = { x0: g0.x, hx: mel(g0.x, h ? h[0] : g0.x, p), hy: mel(1.35 * G.t, h ? h[1] : 1.35 * G.t, p) }, gz = L.d - 0.25 - (G.avance || 0) * (o.avance === undefined ? 0 : o.avance);
+    const gard = () => pin.gardien(g, habits(ctx)[nom](borne(g0.pen * 1.3, -1, 1)), G.t, gz, g0.pen), course = () => { if (u < DEBUT) return; ctx.lineCap = "round"; for (const [l, col] of [[9, "rgba(38,7,109,.5)"], [5, o.issue ? "#FF9C8A" : "#FFE27A"]]) { ctx.strokeStyle = col; ctx.lineWidth = l; ctx.beginPath(); for (let i = 0; i <= 14; i++) { const a = bal(w * i / 14), e = P3(a.x, a.y, a.z); i ? ctx.lineTo(e[0], e[1]) : ctx.moveTo(e[0], e[1]); } ctx.stroke(); } };
+    const F = [[gz, gard]]; if (s.mur) F.push([s.mur.z, () => { if (o.saute) s.mur.j = 0.8 * doux((u - DEBUT) / 0.2) * (1 - doux((u - 2.4) / 0.3)); pin.flacons(); }]); F.push([dedans ? L.d - 0.3 : b.z - 0.01, () => { if (!s.mur) course(); if (!dedans) pin.ballon(b, rot); }]); F.sort((a, e) => e[0] - a[0]); F.forEach(f => f[1]()); if (s.mur) course();
+    if (D.sombre || D.blanc || L.lieu === "brume" || o.vent) pin.meteo(); ctx.restore();
+    // Le viseur, le doigt, la touche, en taille lisible.
+    if (o.vent) { ctx.lineCap = ctx.lineJoin = "round"; const x = 80 + 3 * Math.sin(u * 5); for (const [l, col] of [[10, N], [5.5, Y]]) { ctx.strokeStyle = col; ctx.lineWidth = l; ctx.beginPath(); ctx.moveTo(x - 24, 15); ctx.lineTo(x + 22, 15); ctx.moveTo(x + 13, 7); ctx.lineTo(x + 22, 15); ctx.lineTo(x + 13, 23); ctx.stroke(); } }
+    const de = o.de || [0, 1.4], av = doux(u / 0.7), V = o.vis ? o.vis(u) : [mel(de[0], o.X, av), mel(de[1], o.Y, av)], r0 = 18, rf = o.type === "boulet" ? 11 : 7.5, vert = u > 0.72 && u < DEBUT + 0.12, r = u < 0.72 ? mel(r0, rf, doux(u / 0.72)) : rf, a = nat(V[0], V[1], L.d);
+    if (o.rond !== 0) { ctx.globalAlpha = u > DEBUT + 0.12 ? 0.75 : 1; ctx.fillStyle = u > 0.72 ? "rgba(92,240,160,.35)" : "rgba(255,251,242,.18)"; ctx.beginPath(); ctx.arc(a[0], a[1], r, 0, 6.3); ctx.fill(); ctx.strokeStyle = N; ctx.lineWidth = 4.4; ctx.stroke(); ctx.strokeStyle = u > 0.72 ? VERT : C; ctx.lineWidth = 2.6; ctx.stroke(); ctx.globalAlpha = 1; if (o.eclat && vert) { ctx.strokeStyle = VERT; ctx.lineWidth = 2; for (let i = 0; i < 8; i++) { const e = i * 0.785; ctx.beginPath(); ctx.moveTo(a[0] + Math.cos(e) * (r + 4), a[1] + Math.sin(e) * (r + 4)); ctx.lineTo(a[0] + Math.cos(e) * (r + 9), a[1] + Math.sin(e) * (r + 9)); ctx.stroke(); } } }
+    if (o.mur && o.issue === "mur" && u > 0.35 && u < DEBUT + 0.2) { const m = bal(stop), e = nat(m.x, m.y, m.z); for (const [l, col] of [[6, C], [3.4, "#E0332F"]]) { ctx.strokeStyle = col; ctx.lineWidth = l; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(e[0] - 6, e[1] - 6); ctx.lineTo(e[0] + 6, e[1] + 6); ctx.moveTo(e[0] + 6, e[1] - 6); ctx.lineTo(e[0] - 6, e[1] + 6); ctx.stroke(); } }
+    if (o.touche) { ctx.save(); ctx.translate(4, 85); ctx.scale(0.66, 0.66); boutonTir(ctx, s.type, 0, 0, 62, 48, true, ""); ctx.restore(); }
+    const A0 = nat(de[0], de[1], L.d), A1 = nat(o.X, o.Y, L.d), cote = Math.sign(A1[0] - A0[0]) || 1, fx = o.touche ? 104 : 80 - cote * 50, f0 = [fx, 103], M = o.dgt ? o.dgt(u) : [fx + (a[0] - A0[0]) / 1.35, 103 + (a[1] - A0[1]) / 1.35]; M[1] = Math.min(107, M[1]);
+    if (o.touche && u < 0.12) doigt(ctx, 38, 98, 1); else if (o.touche && u > 2.55) doigt(ctx, mel(104, 38, doux((u - 2.55) / 0.3)), 98, 0); else if (o.doigt !== 0) { if (u < DEBUT) doigt(ctx, M[0], M[1], 1, f0); else if (u < 2.55) { ctx.globalAlpha = u > 2.2 ? (2.55 - u) / 0.35 : 1; doigt(ctx, M[0], M[1] - 3, 0); ctx.globalAlpha = 1; } }
+    verdict(ctx, !o.issue, o.issue === "mur" ? u - DEBUT - vol * stop - 0.05 : fini - 0.05, o.X > 0 ? 18 : 142); // à l'opposé du ballon
+  }
+  // Une scène de défense : le tireur d'en face, son regard, et nos gants qui suivent le doigt. o : ment (il regarde à l'opposé), Y, cote.
+  function defense(ctx, n, u, o) {
+    const s = creer(n, 7), L = s.L, D = LIEUX[L.lieu], c = camera(0, L.d), q = cadre(L), z0 = 5.2, k = o.cote || 1; s.bx = 0; s.mur = s.or = s.cible = null; s.phase = "vol"; s.adv = {}; if (!blason) { blason = new Image(); blason.src = ICI + "../../img/menu-pharmacogames.webp"; }
+    const pin = pinceaux(ctx, blason, false), P3 = (x, y, z) => projeter(c, x, y, z), nat = (x, y, z) => { const a = P3(x, y, z); return [(a[0] - q.x) * q.k, (a[1] - q.y) * q.k]; }, X = 2.5 * k, Y1 = o.Y || 1.5, v = borne((u - DEBUT) / 0.6, 0, 1), but = doux((u - (o.ment ? DEBUT + 0.02 : 0.55)) / (o.ment ? 0.45 : 0.8)), b = { x: X * v, y: RB + (Y1 - RB) * v + 2 * v * (1 - v), z: mel(z0, L.d - 0.3, v) };
+    s.b = b; pin.regler({ s, L, D, c, tv: u, choc: null, trace: [], zoom: 1 }); ctx.save(); ctx.drawImage(decor(L, c, q), 0, 0, 160, 120); ctx.scale(q.k, q.k); ctx.translate(-q.x, -q.y); pin.filet(); pin.montants();
+    const nous = tenueTireur(ctx, blason, 1, 0), g = { x0: X * 0.35 * but, hx: X * but, hy: mel(1.35, Y1, but) }; pin.gardien(g, Object.assign({}, habits(ctx).rodage(0), { maillot: O, manche: O, bas: C, short: N, gant: Y, gros: 1.05, tete: nous.tete, motif: nous.motif }), 1, L.d - 0.25, 0);
+    const regard = (o.ment && u < DEBUT + 0.05 ? -k : k) * doux((u - 0.1) / 0.25), pied = P3(0, 0, 0), sol = P3(0, 0, z0), kk = 0.5, bal = () => { if (v > 0) { ctx.lineCap = "round"; for (const [l, col] of [[8, "rgba(38,7,109,.5)"], [4.5, "#FFE27A"]]) { ctx.strokeStyle = col; ctx.lineWidth = l; ctx.beginPath(); for (let i = 0; i <= 10; i++) { const w = v * i / 10, e = P3(X * w, RB + (Y1 - RB) * w + 2 * w * (1 - w), mel(z0, L.d - 0.3, w)); i ? ctx.lineTo(e[0], e[1]) : ctx.moveTo(e[0], e[1]); } ctx.stroke(); } } pin.ballon(b, u * 9); };
+    if (v > 0) bal(); ctx.save(); ctx.translate(sol[0] - 30, sol[1] + 4); ctx.scale(kk, kk); ctx.translate(-pied[0], -pied[1]); pin.tirer(false, borne(u / 0.92, 0, 1), u < 0.9 ? 0 : u < 1 ? (u - 0.9) * 10 : 1 + Math.min(1, (u - 1) / 0.25), 0, regard, n); ctx.restore(); if (!v) bal(); if (D.blanc) pin.meteo(); ctx.restore();
+    // Les gants visés, le doigt, les yeux du tireur.
+    const a = nat(X * but, mel(1.35, Y1, but), L.d); ctx.strokeStyle = N; ctx.lineWidth = 3.6; ctx.setLineDash([5, 3.5]); ctx.beginPath(); ctx.arc(a[0], a[1], 12, 0, 6.3); ctx.stroke(); ctx.strokeStyle = C; ctx.lineWidth = 1.8; ctx.stroke(); ctx.setLineDash([]);
+    if (o.yeux) { const e = [30, 47]; ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(e[0] - 25, e[1] - 15, 50, 30, 15); ctx.fill(); ctx.beginPath(); ctx.moveTo(e[0] + 8, e[1] + 12); ctx.lineTo(e[0] + 24, e[1] + 25); ctx.lineTo(e[0] + 20, e[1] + 8); ctx.fill(); ctx.fillStyle = C; for (const j of [-10, 10]) { ctx.beginPath(); ctx.ellipse(e[0] + j, e[1], 8.4, 9.6, 0, 0, 6.3); ctx.fill(); } ctx.fillStyle = N; for (const j of [-10, 10]) { ctx.beginPath(); ctx.arc(e[0] + j + regard * 4, e[1], 4.4, 0, 6.3); ctx.fill(); } }
+    const d0 = nat(0, 1.35, L.d), fx = 80 + 26 * (k > 0 ? 0.6 : 1.6), f0 = [fx, 102]; doigt(ctx, fx + (a[0] - d0[0]) / 1.35, 102 + (a[1] - d0[1]) / 1.35, 1, f0); verdict(ctx, true, u - DEBUT - 0.65, k > 0 ? 18 : 142);
+  }
+  // Enchaîne des scènes en boucle ; à s = 1,2 la première montre déjà le résultat (dec : instant montré).
+  const film = (n, S, dec = 1.95) => (ctx, l, h, s) => { const t = (s - 1.2 + dec + 1000 * S.length * DUREE) % (S.length * DUREE), i = Math.min(S.length - 1, Math.floor(t / DUREE)); (S[i].def ? defense : scene)(ctx, n, t - i * DUREE, S[i]); };
+  const pend = u => ({ x: 1.4 * Math.sin(3 * (u - 0.55)), pen: 0.7 * Math.cos(3 * (u - 0.55)) }), leurre = { def: 1, yeux: 1 };
+  const CARTES = [
+    n => [
+      { titre: "Glissez pour viser", texte: "Le cercle suit votre geste dans la cage.", dessin: film(n, [{ X: 2.5, Y: 2, de: [-2.3, 0.9], main: [1.2, 1.6], tard: 0.2, vis: u => { const w = doux((u - 0.1) / 0.8); return [mel(-2.3, 2.5, w), mel(0.9, 2, w)]; } }], 0.66) },
+      { titre: "Lâchez au vert", texte: "Le cercle rétrécit. Il devient vert : lâchez, ça part !", dessin: film(n, [{ X: 1.9, Y: 1.7, de: [1.3, 1.5], main: [0.4, 1.3], tard: 0.3, eclat: 1 }], 1.06) },
+      { titre: "Tirez loin du gardien", texte: "Dans un coin, il arrive trop tard.", dessin: film(n, [{ X: -2.8, Y: 2.1, main: [-1.5, 1.6], tard: 0.2 }, { X: 0.4, Y: 1.4, main: [0.4, 1.4], issue: "arret" }]) },
+      { titre: "Courbez le ballon", texte: "Touchez une flèche en bas : le tir tourne.", dessin: film(n, [{ X: 2.6, Y: 1.7, type: "droite", touche: 1, main: [0.9, 1.4], tard: 0.25 }, { X: -2.6, Y: 1.7, type: "gauche", touche: 1, main: [-0.9, 1.4], tard: 0.25 }]) }],
+    n => [
+      { titre: "Tirez à contre-pied", texte: "Pendule va d'un côté ? Tirez de l'autre.", dessin: film(n, [{ X: -2.7, Y: 1.6, g: pend, main: [2, 1.2], tard: 0 }, { X: 2.5, Y: 1.4, g: pend, main: [2.5, 1.4], tard: 0, issue: "arret" }]) },
+      { titre: "Visez l'étiquette d'or", texte: "Le ballon dedans : grosse prime de points.", dessin: film(n, [{ X: 3.05, Y: 2.4, or: { x: 3.05, y: 2.4, r: 0.55 }, main: [1.7, 1.6], tard: 0.25 }]) }],
+    (n, H1) => [
+      { titre: "Contournez le mur", texte: "Croix rouge : ça tape. Changez de flèche, ça passe.", dessin: film(n, [{ X: 2.4, Y: H1 || 1.5, mur: 1, type: "gauche", touche: 1, g: () => ({ x: -0.75 }), main: [0.6, 1.5], tard: 0.2 }, { X: -0.8, Y: 1.4, mur: 1, g: () => ({ x: -0.75 }), issue: "mur" }]) },
+      { titre: "Visez la lucarne", texte: "Tout en haut dans l'angle : bien mieux payé.", dessin: film(n, [{ X: -3.1, Y: 2.5, mur: 1, g: () => ({ x: -0.75 }), main: [-2, 1.7], tard: 0.25 }]) }],
+    n => [
+      { titre: "Rasez le sol", texte: "Il se baisse mal, et la pluie rabat les tirs hauts.", dessin: film(n, [{ X: 2.7, Y: 0.35, main: [1.5, 1.2], tard: 0.1 }, { X: 1.7, Y: 2.3, main: [1.7, 1.95], issue: "arret" }]) },
+      { titre: "Essayez le boulet", texte: "Très rapide, mais moins précis.", dessin: film(n, [{ X: -2.4, Y: 1, type: "boulet", touche: 1, main: [-0.8, 1.2], tard: 0.1 }]) }],
+    n => [
+      { titre: "Gardez la cage", texte: "À vos gants : ils suivent votre geste. Sur le ballon !", dessin: film(n, [{ def: 1 }, { def: 1, cote: -1 }], 1.75) },
+      { titre: "Lisez son regard", texte: "Ses yeux montrent le côté où il va tirer.", dessin: film(n, [leurre, { def: 1, yeux: 1, cote: -1 }], 0.86) }],
+    n => [
+      { titre: "Corrigez le vent", texte: "Il souffle à droite ? Visez plus à gauche.", dessin: film(n, [{ X: 1.2, Y: 2.2, vent: 1.5, main: [1.3, 1.1], tard: 0.1 }, { X: 2.55, Y: 2.2, vent: 1.5, issue: "cote" }]) },
+      { titre: "Tirez en hauteur", texte: "Palet est rapide au sol, trop court en haut.", dessin: film(n, [{ X: -2.2, Y: 2.5, main: [-1.9, 1.2], tard: 0 }, { X: -2.2, Y: 0.4, main: [-2.2, 0.4], tard: 0, issue: "arret" }]) }],
+    (n, H1) => [
+      { titre: "Touchez les cibles", texte: "Chaque cible touchée rend deux secondes.", dessin: film(n, [{ X: 2.35, Y: H1 || 1.9, cible: u => ({ x: u < 1.7 ? 2.35 - 0.5 * Math.sin(2.2 * (1.55 - Math.min(u, 1.55))) : 2.35, y: H1 || 1.9, r: 0.62 }), main: [0.8, 1.4], tard: 0.2 }]) },
+      { titre: "Trompez Miroir", texte: "Il suit votre cercle : changez de côté au dernier moment.", dessin: film(n, [{ X: 2.6, Y: 1.7, de: [-2.4, 1.5], vis: u => { const w = doux((u - 0.5) / 0.35); return [mel(-2.4, 2.6, w), mel(1.5, 1.7, w)]; }, g: u => ({ x: -1.5 + 0.3 * doux((u - 0.7) / 0.3), pen: -0.4 }), main: [0, 1.4], tard: 0.1 }]) }],
+    n => [
+      { titre: "Freinez à temps", texte: "Sur la neige, le cercle glisse : arrêtez-vous avant.", dessin: film(n, [{ X: 2.5, Y: 1.9, de: [-2.4, 1], vis: u => { const w = 1 - Math.pow(1 - borne(u / 0.95, 0, 1), 3); return [mel(-2.4, 2.5, w), mel(1, 1.9, w)]; }, dgt: u => [30 + 26 * doux(u / 0.32), 103 - 6 * doux(u / 0.32)], g: pend, main: [-0.6, 1.3], tard: 0 }], 0.9) },
+      { titre: "Méfiez-vous des yeux", texte: "Certains mentent : attendez la frappe pour plonger.", dessin: film(n, [{ def: 1, yeux: 1, ment: 1 }, { def: 1, yeux: 1, ment: 1, cote: -1 }], 0.86) }],
+    n => [{ titre: "Lobez le Sortant", texte: "Il avance : choisissez la piquée, elle passe dessus.", dessin: film(n, [{ X: 1.2, Y: 1.7, type: "piquee", touche: 1, avance: 0.55, main: [0.5, 1.7], tard: 0.1 }, { X: 1.2, Y: 1.3, avance: 0.55, main: [0.8, 1.2], tard: 0, issue: "arret" }]) }],
+    n => [
+      { titre: "Reconnaissez sa tenue", texte: "L'automate change de style à chaque tir : adaptez-vous.", dessin: film(n, [{ X: 2.7, Y: 0.35, nom: "filtre", main: [1.5, 1.2], tard: 0.1 }, { X: -2.2, Y: 2.5, nom: "palet", main: [-1.9, 1.2], tard: 0 }, { X: -2.7, Y: 1.6, nom: "pendule", g: pend, main: [2, 1.2], tard: 0 }]) },
+      { titre: "Captez le ballon", texte: "Gants bien en face : il reste dedans, et ça paie.", dessin: film(n, [{ def: 1, cote: -1, Y: 1.9 }, { def: 1, Y: 0.9 }], 1.9) }],
+  ];
+  function regles(n) {
+    if (n < DESSINES.length) return CARTES[n](n); const L = tour(n);
+    if (L.saute) return [{ titre: "Tirez sous le mur", texte: "Il saute quand vous frappez : rasez le sol.", dessin: film(n, [{ X: 1.7, Y: 0.25, mur: 1, saute: 1, g: pend, main: [-1.2, 1.2], tard: 0 }]) }];
+    const [k, h, texte] = L.glisse ? [7] : L.vent ? [5] : L.mode === "chrono" ? [6, 0.75, "Les basses d'abord : Grand Filtre se baisse mal."] : L.mur ? [2, 2.4, "Et visez haut : Palet est trop court."] : [9], c = CARTES[k](n, h)[0]; if (texte) c.texte = texte; return [c];
+  }
+
+  /* ================= La partie ================= */
+  function jouer(el, opt) {
+    const n = Math.max(0, opt.niveau | 0), mem = opt.memoire || {}, { cv, ctx, liberer } = monter(el, H); cv.style.touchAction = "none";
+    cv.setAttribute("aria-label", "Penalty. Posez le doigt et glissez pour déplacer le viseur dans la cage, attendez que le cercle devienne vert et petit, puis lâchez pour frapper. Le type de frappe se choisit en bas. En défense, glissez : vos gants suivent. Au clavier : flèches pour viser, Espace maintenu puis relâché pour frapper, 1 à 5 pour la frappe.");
+    const media = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = media("(prefers-reduced-motion: reduce)"), tactile = media("(pointer: coarse)") || "ontouchstart" in window;
+    const s = creer(n, opt.graine || Math.floor(Math.random() * 2147483646) + 1, mem), L = s.L, D = LIEUX[L.lieu], logo = new Image(); logo.src = ICI + "../../img/menu-pharmacogames.webp"; if (opt.espion) opt.espion(s);
+    let clos = false, arrete = false, minuterie = 0, direct = 0, tv = 0, depart = !opt.fiche, geste = false, td = 0, c = camera(s.bx, L.d), fonds = new Map(), gens = null, zoom = 1, fete = 0, flash = -9, choc = null, tour0 = 0, message = null, etiquettes = [], grains = [], trace = [], prise = null, souris = null, auClavier = false, tireur = 0, vuVent = 0;
+    const HAB = habits(ctx), touches = {}, P3 = (x, y, z) => projeter(c, x, y, z), pin = pinceaux(ctx, logo, calme), { filet, montants, cibles, manche, meteo, gardien, tirer, flacons, ballon, trainee, viseur } = pin;
+    const fond = () => { const k = String(s.bx); if (!fonds.has(k)) { if (fonds.size > 3) fonds.delete(fonds.keys().next().value); fonds.set(k, peindre(L, c)); } return fonds.get(k); };
+    const recadrer = () => { if (c.bx !== s.bx) { c = camera(s.bx, L.d); gens = null; } if (!gens) gens = foule(L, c) || []; };
 
     /* --- Le bandeau, les commandes --- */
     const pastilleTir = (x, y, r, etat, courant) => { ctx.fillStyle = etat === "but" ? "#4CC98C" : etat ? R : "rgba(255,251,242,.2)"; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.fill(); if (etat === "but") { ctx.fillStyle = "rgba(255,255,255,.5)"; ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.35, r * 0.3, 0, 6.3); ctx.fill(); } else if (etat) { ctx.strokeStyle = C; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x - r * 0.4, y - r * 0.4); ctx.lineTo(x + r * 0.4, y + r * 0.4); ctx.moveTo(x + r * 0.4, y - r * 0.4); ctx.lineTo(x - r * 0.4, y + r * 0.4); ctx.stroke(); } if (courant) { ctx.strokeStyle = Y; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r + 2.4, 0, 6.3); ctx.stroke(); } };
@@ -469,10 +578,7 @@
     function commandes() {
       if (s.adv) { bulle(s.phase === "elan" ? (tactile ? "Glissez : vos gants suivent le doigt" : "Souris ou flèches : vos gants suivent") : s.phase === "vol" ? "Sur le ballon !" : "", 570); return; }
       for (const [i, [t, x, y, l, h]] of boutons().entries()) {
-        const ch = t === s.type, dy = ch ? 2 : 0; ctx.fillStyle = "#14043F"; ctx.beginPath(); ctx.roundRect(x, y + 4, l, h - 2, 13); ctx.fill(); const q = ctx.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, ch ? "#FFF3A6" : "#5B3DB0"); q.addColorStop(1, ch ? "#DDB93F" : "#3A1D8C"); ctx.fillStyle = q; ctx.beginPath(); ctx.roundRect(x, y + dy, l, h - 4, 13); ctx.fill(); ctx.strokeStyle = ch ? C : "rgba(255,255,255,.25)"; ctx.lineWidth = 1.4; ctx.stroke();
-        const cx = x + l / 2, cy = y + 16 + dy, col = ch ? N : C, F = { tendu: [-8, 8, 0, 0, 8, -8], gauche: [2, 10, 16, -2, -8, -8], droite: [-2, 10, -16, -2, 8, -8], piquee: [-13, 9, 0, -24, 13, 7] }[t]; ctx.strokeStyle = ctx.fillStyle = col; ctx.lineWidth = 2.8; ctx.lineCap = ctx.lineJoin = "round";
-        if (F) { ctx.beginPath(); ctx.moveTo(cx + F[0], cy + F[1]); ctx.quadraticCurveTo(cx + F[2], cy + F[3], cx + F[4], cy + F[5]); ctx.stroke(); const an = Math.atan2(F[5] - F[3], F[4] - F[2]); ctx.save(); ctx.translate(cx + F[4], cy + F[5]); ctx.rotate(an); ctx.beginPath(); ctx.moveTo(5, 0); ctx.lineTo(-4, -5.5); ctx.lineTo(-4, 5.5); ctx.closePath(); ctx.fill(); ctx.restore(); } else { ctx.beginPath(); ctx.arc(cx + 7, cy, 6.5, 0, 6.3); ctx.fill(); ctx.lineWidth = 2.4; ctx.beginPath(); for (const k of [-5, 0, 5]) { ctx.moveTo(cx - 15, cy + k); ctx.lineTo(cx - 5, cy + k); } ctx.stroke(); }
-        texte(ctx, (auClavier ? i + 1 + " " : "") + TIRS[t].nom, cx, y + 34 + dy, l < 70 ? 11.5 : 12.5, col);
+        boutonTir(ctx, t, x, y, l, h, t === s.type, auClavier ? i + 1 + " " : "");
       }
       if (s.phase === "vise" && s.issues.length < 2 && s.n < 2 && s.tenu < 0) bulle(tactile ? "Posez le doigt et glissez pour viser" : auClavier ? "Flèches pour viser, Espace maintenu pour armer" : "Visez à la souris, appuyez pour armer", 522); else if (s.phase === "vise" && s.tenu >= 0 && s.issues.length < 2 && s.n < 2) bulle(parfait(s, s.tenu) ? "Vert : lâchez !" : s.tenu > REG.t1 ? "Le cercle s'élargit, lâchez" : "Attendez le vert…", 522);
     }
@@ -480,7 +586,7 @@
 
     /* --- La fiche d'avant-match --- */
     function fiche() {
-      const premiere = !!opt.fiche || n === 0, q = GARDIENS[L.g === "chef" ? "rodage" : L.g], y0 = 84, ht = premiere ? 470 : L.mode === "seance" ? 348 : 300; ctx.fillStyle = "rgba(20,5,60,.35)"; ctx.fillRect(0, HAUT, W, H - HAUT); ctx.fillStyle = "rgba(38,7,109,.96)"; ctx.beginPath(); ctx.roundRect(14, y0, 332, ht, 20); ctx.fill(); ctx.strokeStyle = Y; ctx.lineWidth = 2; ctx.stroke(); let y = y0 + 26;
+      const premiere = n === 0, q = GARDIENS[L.g === "chef" ? "rodage" : L.g], y0 = 84, ht = premiere ? 470 : L.mode === "seance" ? 348 : 300; ctx.fillStyle = "rgba(20,5,60,.35)"; ctx.fillRect(0, HAUT, W, H - HAUT); ctx.fillStyle = "rgba(38,7,109,.96)"; ctx.beginPath(); ctx.roundRect(14, y0, 332, ht, 20); ctx.fill(); ctx.strokeStyle = Y; ctx.lineWidth = 2; ctx.stroke(); let y = y0 + 26;
       // Le gardien en portrait, sous un projecteur.
       const px = 74, py = y0 + 132, hl = ctx.createRadialGradient(px, py - 46, 4, px, py - 46, 70); hl.addColorStop(0, "rgba(255,240,170,.5)"); hl.addColorStop(1, "rgba(255,240,170,0)"); ctx.fillStyle = hl; ctx.fillRect(16, y0 + 8, 130, 140); ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(px, py + 2, 34, 7, 0, 0, 6.3); ctx.fill(); const nom = L.g === "chef" ? CHEF[Math.floor(tv / 0.9) % CHEF.length] : L.g, t0 = GARDIENS[nom].t, S = 56 / Math.max(1, t0 * 0.94), reg = Math.sin(tv * 1.6), J = {}; for (const k in PRET) J[k] = [PRET[k][0] + reg * 0.1 * PRET[k][1], PRET[k][1] * t0]; corps(ctx, J, a => [px + a[0] * S, py - a[1] * S], S, HAB[nom](reg), D.lum, D.cote);
       texte(ctx, "Dans la cage", 142, y0 + 32, 11.5, P, "left"); texte(ctx, L.g === "chef" ? "L'automate-chef" : q.nom, 142, y0 + 54, 21, Y, "left"); (L.g === "chef" ? ["Il emprunte le style des autres.", "Sa tenue annonce lequel."] : q.mot).forEach((t, i) => plier(t, 25).forEach((u, j) => { texte(ctx, u, 142, y0 + 80 + (i ? plier(q.mot[0], 25).length : 0) * 16 + j * 16, 12.5, i ? "#7CF0B4" : C, "left"); }));
@@ -503,15 +609,15 @@
     const dezoom = (x, y) => [180 + (x - 180) / zoom, 215 + (y - 215) / zoom], ech = () => P3(0, 1.3, c.D)[2] * zoom;
     const pousser = (dx, dy) => { const k = 1.35 / ech(); if (s.gants) { s.gants.cx = borne(s.gants.cx + dx * k, -LG, LG); s.gants.cy = borne(s.gants.cy - dy * k, 0.2, 2.9); } else if (L.glisse) { s.ix += dx * k * 5; s.iy -= dy * k * 5; } else { s.vx = borne(s.vx + dx * k, -4.7, 4.7); s.vy = borne(s.vy - dy * k, 0.15, 3.7); } };
     const poserSouris = (x, y) => { const [a, b] = dezoom(x, y), q = viser(c, a, b); souris = [borne(q[0], -4.7, 4.7), borne(q[1], 0.15, 3.7)]; auClavier = false; };
-    const lancerMatch = () => { if (!depart && tv > 0.35) { depart = true; return true; } return false; };
+    const lancerMatch = () => { if (!depart && tv > 0.35) { depart = geste = true; return true; } return false; };
     const enBas = e => {
-      if (e.button > 0) return; e.preventDefault(); cv.focus({ preventScroll: true }); if (clos) return; if (!depart) { lancerMatch(); return; } const [x, y] = point(e); if (!s.adv) { const b = boutons().find(q => x >= q[1] - 2 && x <= q[1] + q[3] + 2 && y >= q[2] - 5); if (b) { if (s.tenu < 0) { s.type = b[0]; vib("tic"); } return; } }
+      if (e.button > 0) return; e.preventDefault(); cv.focus({ preventScroll: true }); if (clos) return; if (!depart) { lancerMatch(); return; } geste = true; const [x, y] = point(e); if (!s.adv) { const b = boutons().find(q => x >= q[1] - 2 && x <= q[1] + q[3] + 2 && y >= q[2] - 5); if (b) { if (s.tenu < 0) { s.type = b[0]; vib("tic"); } return; } }
       try { cv.setPointerCapture(e.pointerId); } catch (_) { } prise = { id: e.pointerId, x, y, bas: y }; auClavier = false; if (e.pointerType === "mouse") poserSouris(x, y); presser(s);
     };
     const bouge = e => { if (clos || !depart) return; const [x, y] = point(e); if (e.pointerType === "mouse") { if (y < 540 || prise) poserSouris(x, y); return; } if (!prise || e.pointerId !== prise.id) return; pousser(x - prise.x, y - prise.y); prise.x = x; prise.y = y; if (s.phase === "vise" && s.tenu < 0) presser(s); };
     const enHaut = e => { if (!prise || e.pointerId !== prise.id) return; prise = null; if (!clos) lacher(s); }, rate = e => { if (prise && e.pointerId === prise.id) { prise = null; annuler(s); } };
     const FL = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
-    const enfonce = e => { if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(e.target && e.target.tagName || "")) return; const k = e.key, tir = k === " " || k === "Enter", ch = /^(Digit|Numpad)[1-5]$/.test(e.code || "") ? +e.code.slice(-1) - 1 : -1; if (!FL[k] && !tir && ch < 0) return; e.preventDefault(); if (clos || e.repeat) return; if (!depart) { if (tir) lancerMatch(); return; } auClavier = true; souris = null; touches[k] = 1; if (ch >= 0 && L.types[ch] && s.tenu < 0) s.type = L.types[ch]; if (tir) presser(s); };
+    const enfonce = e => { if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(e.target && e.target.tagName || "")) return; const k = e.key, tir = k === " " || k === "Enter", ch = /^(Digit|Numpad)[1-5]$/.test(e.code || "") ? +e.code.slice(-1) - 1 : -1; if (!FL[k] && !tir && ch < 0) return; e.preventDefault(); if (clos || e.repeat) return; if (!depart) { if (tir) lancerMatch(); return; } geste = auClavier = true; souris = null; touches[k] = 1; if (ch >= 0 && L.types[ch] && s.tenu < 0) s.type = L.types[ch]; if (tir) presser(s); };
     const releve = e => { const k = e.key; if (!touches[k]) return; delete touches[k]; if ((k === " " || k === "Enter") && !clos) lacher(s); }, lache = () => { for (const k in touches) delete touches[k]; prise = null; annuler(s); }, non = e => e.preventDefault();
     cv.addEventListener("pointerdown", enBas); cv.addEventListener("pointermove", bouge); cv.addEventListener("pointerup", enHaut); cv.addEventListener("pointercancel", rate); cv.addEventListener("contextmenu", non); window.addEventListener("keydown", enfonce); window.addEventListener("keyup", releve); window.addEventListener("blur", lache);
     const retirer = () => { cv.removeEventListener("pointerdown", enBas); cv.removeEventListener("pointermove", bouge); cv.removeEventListener("pointerup", enHaut); cv.removeEventListener("pointercancel", rate); cv.removeEventListener("contextmenu", non); window.removeEventListener("keydown", enfonce); window.removeEventListener("keyup", releve); window.removeEventListener("blur", lache); };
@@ -536,7 +642,7 @@
 
     /* --- Une image --- */
     function dessiner(dt) {
-      recadrer(); const v = s.tir, but = s.gants ? 1.24 : s.phase === "vol" ? 1 + 0.22 * doux(v.t / v.T) : s.phase === "bilan" ? 1.22 : 1; zoom = calme ? (s.gants ? 1.24 : 1) : zoom + (but - zoom) * Math.min(1, (s.phase === "vol" ? 12 : 5) * dt);
+      recadrer(); const v = s.tir, but = s.gants ? 1.24 : s.phase === "vol" ? 1 + 0.22 * doux(v.t / v.T) : s.phase === "bilan" ? 1.22 : 1; zoom = calme ? (s.gants ? 1.24 : 1) : zoom + (but - zoom) * Math.min(1, (s.phase === "vol" ? 12 : 5) * dt); pin.regler({ s, L, D, c, tv, choc, trace, zoom });
       ctx.fillStyle = D.herbe[1]; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.translate(180, 215); ctx.scale(zoom, zoom); ctx.translate(-180, -215); ctx.drawImage(fond(), 0, 0, W, H);
       if (gens.length) gens.forEach((q, i) => { const j = calme ? 0 : fete > 0 ? -Math.abs(Math.sin(tv * 9 + i * 1.3)) * 6 : Math.sin(tv * 1.5 + i * 2.1) * 0.7; ctx.drawImage(q, 0, 60 + j, W, 140); });
       if (L.lieu === "plage" && !calme) { ctx.fillStyle = "rgba(255,242,190,.75)"; for (let i = 0; i < 12; i++) if (Math.sin(tv * 2 + i * 2.7) > 0.4) ctx.fillRect(214 + (i * 37) % 70, HOR + 1 + (i * 11) % 26, 7, 1.2); }
@@ -562,7 +668,7 @@
       // Ralenti sur la fin d'un tir qui file vers la lucarne : le temps du dessin et du jeu ralentit ensemble.
       const v = s.tir, lent = !calme && depart && s.phase === "vol" && !v.adv && L.mode !== "chrono" && v.t > v.T * 0.72 && Math.abs(v.XA) > 2.65 && Math.abs(v.XA) < LG && v.YA > 2.05 && v.YA < HG ? 0.4 : 1; tv += dt; td = dt * lent; fete = Math.max(0, fete - dt);
       if (!clos && depart) {
-        guider(dt); const av = s.phase; pas(s, td); if (s.phase === "place" && av !== "place") { trace = []; tireur = 0; choc = null; etiquettes = []; if (L.glisse) souris = null; } if (s.phase === "elan" && av !== "elan") { trace = []; choc = null; etiquettes = []; message = { t: "À vos gants !", c: "#7CF0B4", d: tv, y: 100 }; }
+        guider(dt); const av = s.phase; pas(s, td); if (!geste && s.phase === "vise") { s.tp = 0; s.restant = L.temps || 0; } if (s.phase === "place" && av !== "place") { trace = []; tireur = 0; choc = null; etiquettes = []; if (L.glisse) souris = null; } if (s.phase === "elan" && av !== "elan") { trace = []; choc = null; etiquettes = []; message = { t: "À vos gants !", c: "#7CF0B4", d: tv, y: 100 }; }
         tireur = s.tenu >= 0 ? Math.min(1, tireur + dt / 0.85) : s.phase === "vise" ? Math.max(0, tireur - dt * 2) : 1; if (s.phase === "vol") { trace.push([s.b.x, s.b.y, s.b.z]); if (trace.length > 13) trace.shift(); tour0 += td * (v.dev ? Math.sign(v.dev) * 19 : 11); } else if (s.phase === "bilan" && !(v && v.capte)) { trace.shift(); tour0 += td * 3; } else if (s.phase === "place") tour0 *= 0.9;
         for (const e of s.evt.splice(0)) reagir(e); const p = score(s); if (p > direct) { direct = p; if (opt.onScore) opt.onScore(p); }
         if (s.fini) { clos = true; prise = null; for (const k in touches) delete touches[k]; mem.secours = s.secours; mem.prime = s.prime; minuterie = setTimeout(() => { arret(); liberer(); retirer(); if (!arrete) opt.onFin({ reussi: s.reussi, score: score(s), detail: detail(s), stats: { buts: s.buts, lucarnes: s.lucarnes, parfaits: s.parfaits, serie: s.serieMax, arrets: s.arrets, seances: L.mode === "seance" && s.reussi ? 1 : 0 } }); }, 1700); }
@@ -576,6 +682,7 @@
   PharmacoArcadeNiveaux.penalty = {
     stats: [{ cle: "buts", nom: "Buts marqués" }, { cle: "lucarnes", nom: "Lucarnes" }, { cle: "parfaits", nom: "Frappes parfaites" }, { cle: "serie", nom: "Plus longue série de buts", max: 1 }, { cle: "arrets", nom: "Arrêts avec vos gants" }, { cle: "seances", nom: "Séances gagnées" }],
     niveau: n => { const t = tour(n), r = { titre: t.titre, objectif: t.objectif }; if (t.nouveau) r.nouveau = t.nouveau; return r; },
+    regles,
     jouer,
     _coeur: { creer, pas, score, tour, presser, lacher, annuler, essayer, regard, rayon, parfait, detail, REG, PTS, TIRS, GARDIENS, DESSINES, TOURNEE, LG, HG, place },
   };
