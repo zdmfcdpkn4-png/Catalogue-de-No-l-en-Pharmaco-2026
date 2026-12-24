@@ -598,7 +598,7 @@
     /* --- Les patineurs, d'une image à l'autre --- */
     function animer(a, moi, dt) {
       const px = a._x === undefined ? a.x : a._x, pz = a._z === undefined ? a.z : a._z, dvx = (a.vx - (a._vx || 0)) / Math.max(dt, 0.001), dvz = (a.vz - (a._vz || 0)) / Math.max(dt, 0.001), v = a.vit || 0, lat = v > 0.5 ? (dvx * -a.vz + dvz * a.vx) / v * (Math.cos(a.cap) >= 0 ? 1 : 1) : 0; a._pen = mel(a._pen || 0, borne(lat * 0.09, -1, 1), Math.min(1, dt * 7));
-      const S2 = DEC.sol, d = dist(a.x - px, a.z - pz); if (d > 0.02 && d < 1 && !a.y) { const g = S2.g, c = Math.cos(a.cap) * 0.16, n = Math.sin(a.cap) * 0.16; g.strokeStyle = LIEUX[T.lieu].noir ? "rgba(63,230,255,.16)" : "rgba(255,255,255," + (0.16 + Math.min(0.3, Math.abs(a._pen) * 0.4)) + ")"; g.lineWidth = 0.035 + Math.abs(a._pen) * 0.05; g.lineCap = "round"; g.beginPath(); for (const q of [-1, 1]) { g.moveTo(px + q * c, pz + q * n); g.lineTo(a.x + q * c, a.z + q * n); } g.stroke(); }
+      const S2 = DEC.sol, d = dist(a.x - px, a.z - pz); if (d > 0.02 && d < 1 && !a.y) { const g = S2.g, c = Math.cos(a.cap) * 0.16, n = Math.sin(a.cap) * 0.16; g.strokeStyle = LIEUX[T.lieu].noir ? "rgba(63,230,255,.16)" : "rgba(255,255,255," + (0.07 + Math.min(0.2, Math.abs(a._pen) * 0.3)) + ")"; g.lineWidth = 0.035 + Math.abs(a._pen) * 0.05; g.lineCap = "round"; g.beginPath(); for (const q of [-1, 1]) { g.moveTo(px + q * c, pz + q * n); g.lineTo(a.x + q * c, a.z + q * n); } g.stroke(); }
       const f = Math.abs(a._pen) * v; if (f > 1.5 && !a.y && h() < dt * 60 * Math.min(1, f / 4)) gerbe(a.x, a.z, moi ? 3 : 1, a.vx * 0.5 - a.vz * a._pen * 0.25, a.vz * 0.5 + a.vx * a._pen * 0.25, 1.5);
       a._x = a.x; a._z = a.z; a._vx = a.vx; a._vz = a.vz;
     }
