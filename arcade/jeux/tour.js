@@ -171,7 +171,8 @@
   }
   // Le pilote : le doigt déplace la cible du palan (dx) et du treuil (dy, vers le bas), en unités du jeu.
   function guider(s, dx, dy) { if (!s.p.pilote || s.fini || !s.charge) return; s.parti = true; s.g.tx = borne(s.g.tx + dx, 22, 338); s.g.td = borne(s.g.td + dy, 0, 400); }
-  const incident = (s, b, quoi) => { b.compte = true; s.serie = 0; if (s.t - s.incT < REG.incident) { s.incT = s.t; return; } s.incT = s.t; s.incidents++; s.evts.push({ k: "incident", x: b.x, y: b.y, quoi, reste: s.p.vies - s.incidents }); if (s.incidents >= s.p.vies && !s.mort) s.mort = 0.001; };
+  // Un effondrement ne compte qu'un incident, si longtemps qu'il dure ; un colis lâché après la dernière chute en compte toujours un nouveau.
+  const incident = (s, b, quoi) => { b.compte = true; s.serie = 0; if (s.t - s.incT < REG.incident && !(b.lache > s.incT)) { s.incT = s.t; return; } s.incT = s.t; s.incidents++; s.evts.push({ k: "incident", x: b.x, y: b.y, quoi, reste: s.p.vies - s.incidents }); if (s.incidents >= s.p.vies && !s.mort) s.mort = 0.001; };
   const retirer = (s, b) => { const i = s.m.corps.indexOf(b); if (i >= 0) s.m.corps.splice(i, 1); s.dort = 0; };
   function briser(s, b) { if (b.brise) return; b.brise = true; s.casses++; s.evts.push({ k: "casse", x: b.x, y: b.y, w: b.l, h: b.h, b }); incident(s, b, "casse"); }
   function jugerPose(s, b) {
@@ -239,7 +240,7 @@
     if (s.tenue >= REG.tenue && !s.reussi) { s.reussi = true; s.evts.push({ k: "but", y: h }); if (p.final) s.finT = 0.001; }
     if (s.mort) { s.mort += PAS; if (s.mort > 1.5) clore(s); return; }
     const enCours = s.vol || s.t - s.incT < 0.9 || (s.tenue > 0 && !s.reussi), vide = !s.charge && !s.vol && restants(s) <= 0 && !estCroix(s) && s.attente <= 0;
-    if (s.finT) { s.finT += PAS; if (s.finT > 1) clore(s); } else if ((s.reste <= 0 || vide) && !enCours) s.finT = 0.4;
+    if (s.finT) { s.finT += PAS; if (s.finT > 1) clore(s); } else if ((s.reste <= 0 || vide) && !enCours) { s.finT = 0.4; s.epuise = vide && s.reste > 0; }
   }
   function clore(s) { if (s.fini) return; s.fini = true; if (s.reussi && s.reste > 0 && !s.mort) { s.bonusT = Math.round(s.reste * 2); s.pts += s.bonusT; } if (s.reussi && !s.incidents) { s.st.sansfaute = 1; s.pts += 25; } }
   function pas(s, dt) { s.acc += Math.min(dt, 0.4); let k = 0; while (s.acc >= PAS && !s.fini && k++ < 60) { s.acc -= PAS; unPas(s); } }
@@ -614,13 +615,13 @@
       toise(); tableau(); ctx.lineJoin = "round"; for (const b of bulles) { const v = b.t / 1.25; ctx.save(); ctx.globalAlpha = v > 0.7 ? (1 - v) / 0.3 : Math.min(1, b.t * 12); const e = calme ? 1 : 1 + 0.35 * Math.max(0, 1 - b.t * 7); ctx.translate(b.x, b.fixe || Math.max(HAUT + 40, yE(b.y) - (calme ? 0 : 26 * v))); ctx.scale(e, e); ctx.font = "800 " + b.px + "px " + POLICE; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const l = ctx.measureText(b.m).width, k = Math.min(1, 320 / l); ctx.scale(k, k); ctx.strokeStyle = "rgba(27,5,80,.95)"; ctx.lineWidth = b.px * 0.32; ctx.strokeText(b.m, 0, 0); ctx.fillStyle = b.c; ctx.fillText(b.m, 0, 0); ctx.restore(); }
       const c = clos ? 0 : L.etages.reduce((a, q, i) => cam >= q[0] ? i : a, 0); if (c > etage) { etage = c; bulle(180, null, L.etages[c][1], "#E4DCFA", 17, H - 66); }
       dGeste(); if (!fiche && !clos && conseilT < 5 && p.conseil && s.st.colis < 1) { ctx.globalAlpha = Math.min(1, conseilT * 4, (5 - conseilT) * 3); bandeau(p.conseil, HAUT + 112); ctx.globalAlpha = 1; }
-      if (clos) { const v = calme ? 1 : doux(tFin / 0.3), t = s.reussi ? "Tour libérée !" : s.mort ? "Lot refusé" : "Temps écoulé"; ctx.globalAlpha = v; ctx.fillStyle = "rgba(18,3,58,.93)"; ctx.beginPath(); ctx.roundRect(44, 236, 272, 98, 22); ctx.fill(); ctx.strokeStyle = s.reussi ? "#7BE0B0" : O; ctx.lineWidth = 3; ctx.stroke(); texte(ctx, t, 180, 270, 26, s.reussi ? "#7BE0B0" : O); texte(ctx, p.nb ? pl(s.nb || 0, "colis", "colis") + " sur le fléau" : metres(s.reussi ? st0() : s.haut) + " m pour " + metres(p.but) + " m", 180, 304, 17, C); ctx.globalAlpha = 1; }
+      if (clos) { const v = calme ? 1 : doux(tFin / 0.3), t = s.reussi ? "Tour libérée !" : s.mort ? "Trop de chutes" : s.epuise ? "Plus de colis" : "Temps écoulé"; ctx.globalAlpha = v; ctx.fillStyle = "rgba(18,3,58,.93)"; ctx.beginPath(); ctx.roundRect(44, 236, 272, 98, 22); ctx.fill(); ctx.strokeStyle = s.reussi ? "#7BE0B0" : O; ctx.lineWidth = 3; ctx.stroke(); texte(ctx, t, 180, 270, 26, s.reussi ? "#7BE0B0" : O); texte(ctx, p.nb ? pl(s.nb || 0, "colis", "colis") + " sur le fléau" : metres(s.reussi ? st0() : s.haut) + " m pour " + metres(p.but) + " m", 180, 304, 17, C); ctx.globalAlpha = 1; }
       if (fiche) dFiche();
     }
     const st0 = () => Math.max(s.haut, s.st.hauteur + s.sol0);
     function finir() {
-      clos = true; prise = null; vib(s.reussi ? "bravo" : "fin"); const st = s.st, d = []; d.push(p.nb ? pl(st.colis, "colis posé", "colis posés") : "Tour de " + metres(st.hauteur + s.sol0) + " m"); if (!p.nb) d.push(pl(st.colis, "colis", "colis")); if (st.axe) d.push(st.axe + " dans l'axe"); if (st.serie > 2) d.push("série de " + st.serie); if (s.bonusT) d.push("temps gardé : + " + s.bonusT); if (s.incidents) d.push(pl(s.incidents, "incident", "incidents")); else if (s.reussi) d.push("aucun incident : + 25"); if (s.reussi && n < 3 && st.serie < 5) d.push("astuce : la série de belles poses rapporte le plus");
-      minuterie = setTimeout(() => { arret(); liberer(); retirerEcoutes(); opt.onFin({ reussi: s.reussi, score: score(s), detail: d.join(", "), stats: Object.assign({}, st) }); }, 1500);
+      clos = true; prise = null; vib(s.reussi ? "bravo" : "fin"); const st = s.st, d = []; if (!s.reussi) d.push(s.mort ? "trop de chutes" : s.epuise ? "plus de colis en stock" : "temps écoulé"); d.push(p.nb ? pl(st.colis, "colis posé", "colis posés") : "tour de " + metres(st.hauteur + s.sol0) + " m"); if (!p.nb) d.push(pl(st.colis, "colis", "colis")); if (st.axe) d.push(st.axe + " dans l'axe"); if (st.serie > 2) d.push("série de " + st.serie); if (s.bonusT) d.push("temps gardé : + " + s.bonusT); if (s.incidents) d.push(pl(s.incidents, "incident", "incidents")); else if (s.reussi) d.push("aucun incident : + 25"); if (s.reussi && n < 3 && st.serie < 5) d.push("astuce : la série de belles poses rapporte le plus");
+      minuterie = setTimeout(() => { arret(); liberer(); retirerEcoutes(); opt.onFin({ reussi: s.reussi, score: score(s), detail: d.join(", ").replace(/^./, c => c.toUpperCase()), stats: Object.assign({}, st) }); }, 1500);
     }
     // Cadence : sous 40 images par seconde pendant deux secondes, un cran de moins. Si l'image n'y gagne rien (téléphone bridé), le cran est rendu.
     let avant = 0, imgs = 0, cumul = 0, avantCran = 0;
