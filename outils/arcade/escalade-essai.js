@@ -1,8 +1,8 @@
 // Banc propre à l'escalade : un grimpeur automatique joue de vrais niveaux dans Chromium par de vrais évènements (doigt, souris, clavier), en temps réel,
 // avec captures, contrôle du résultat rendu à la salle, du geste tiré, de l'arrêt, de l'appareil lent et du mouvement réduit. Complète outils/essai-arcade-jeu.js.
-// Usage : node outils/arcade/escalade-essai.js <dossier des captures> [tel|ordi] [niveaux : 1,2,3 | gestes]   (quatre niveaux à la fois ; une minute environ par lot)
+// Usage : node outils/arcade/escalade-essai.js <dossier des captures> [tel|ordi] [niveaux : 1,2,3 | gestes | seuls [1-20]]   (quatre niveaux à la fois ; une minute environ par lot)
 const path = require('path'), http = require('http'), fs = require('fs'), R = path.join(__dirname, '..', '..'), OUT = path.resolve(process.argv[2] || '.'), QUI = process.argv[3] === 'ordi' ? 'ordi' : 'tel', { chromium } = require('playwright');
-const SEUL = process.argv[4] === 'gestes', NIV = SEUL ? [] : (process.argv[4] || (QUI === 'tel' ? '1,2,3,6' : '1,4,5,7')).split(',').map(x => x - 1);
+const SEULS = process.argv[4] === 'seuls', SEUL = process.argv[4] === 'gestes', NIV = SEUL || SEULS ? [] : (process.argv[4] || (QUI === 'tel' ? '1,2,3,6' : '1,4,5,7')).split(',').map(x => x - 1);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2', '.png': 'image/png' };
 const srv = http.createServer((q, s) => { const f = path.join(R, decodeURIComponent(q.url.split('?')[0])); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s); });
 let n = 0, ko = 0; const ok = (c, m) => { n++; if (!c) { ko++; console.log('KO', QUI, m); } };
@@ -41,6 +41,14 @@ const piloter = ([niveau, type, fiche, muet]) => {
     const lent = await p.evaluate(async src => { (0, eval)('window.PILOTE=' + src); PILOTE([0, 'touch', false, true]); const t0 = performance.now(), s0 = etat().tout; let occupe = true; const charge = () => { const t = performance.now(); while (performance.now() - t < 120); if (occupe) setTimeout(charge, 0); }; charge(); await new Promise(r => setTimeout(r, 4000)); occupe = false; const d = (performance.now() - t0) / 1000, j = etat().tout - s0; arr(); return j / d; }, piloter.toString()); ok(lent > 0.9 && lent < 1.1, 'à 8 images par seconde, le jeu suit le temps réel (rapport ' + lent.toFixed(2) + ')'); await p.close();
     const c = await page({ reducedMotion: 'reduce' }); await c.evaluate(piloter, [8, QUI === 'tel' ? 'touch' : 'mouse', false, false]); await c.waitForFunction(() => etat().rafale && etat().haut > 2, null, { timeout: 40000 }).then(() => ok(true, ''), () => ok(false, 'mouvement réduit : pas de rafale')); await c.screenshot({ path: path.join(OUT, `escalade-${QUI}-calme.png`) }); await c.evaluate(() => arr()); await c.close();
   };
-  if (SEUL || !process.argv[4]) await gestes(); for (let i = 0; i < NIV.length; i += 4) await Promise.all(NIV.slice(i, i + 4).map(niveau));
+  // Chaque niveau lancé seul, avec et sans l'ancienne fiche, sur quatre formats : aucune erreur de page, donc aucune couleur refusée ; puis l'élan reçu de la salle.
+  const seuls = async () => {
+    const [a, z] = (process.argv[5] || '1-20').split('-').map(Number); await Promise.all([[390, 664], [390, 844, 1], [820, 1180], [1180, 820]].map(async ([w, h, calme]) => {
+      const c = await b.newPage({ viewport: { width: w, height: h }, hasTouch: true, reducedMotion: calme ? 'reduce' : 'no-preference' }), vu = new Set(); let ou = ''; c.on('pageerror', e => { if (!vu.has(ou)) { vu.add(ou); ok(false, ou + ' : ' + e.message); } }); c.on('console', m => { if (m.type() === 'error' && !vu.has(ou)) { vu.add(ou); ok(false, ou + ' : ' + m.text()); } }); await c.goto(url); await c.waitForFunction(() => window.pret, null, { timeout: 15000 });
+      for (let k = a - 1; k < z; k++) for (const fiche of [false, true]) { ou = `niveau ${k + 1} seul, ${w} x ${h}${fiche ? ', fiche' : ''}`; await c.evaluate(piloter, [k, 'touch', fiche, false]); await c.waitForTimeout(fiche ? 1700 : 2300); const f = await c.evaluate(() => { const v = etat().tout; arr(); document.querySelector('#ja-zone').innerHTML = ''; return v; }); ok(fiche || f > 0.5, ou + ' : le jeu avance'); }
+      ou = 'élan'; const m = await c.evaluate(() => [true, false].map(elan => { let s; PharmacoArcadeNiveaux.escalade.jouer(document.querySelector('#ja-zone'), { niveau: 3, elan, memoire: {}, espion: e => { s = e; }, onScore() { }, onFin() { } })(); return s.mult; })); ok(m[0] === 1.5 && m[1] === 1, 'élan : le multiplicateur part à x1,5, sinon à x1 (' + m + ')'); await c.close();
+    }));
+  };
+  if (SEULS) await seuls(); if (SEUL || !process.argv[4]) await gestes(); for (let i = 0; i < NIV.length; i += 4) await Promise.all(NIV.slice(i, i + 4).map(niveau));
   console.log('escalade', QUI, n - ko + '/' + n + ' contrôles'); await b.close(); srv.close(); process.exit(ko ? 1 : 0);
 })().catch(e => { console.log('KO', String(e).slice(0, 500)); process.exit(1); });
