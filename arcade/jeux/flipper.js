@@ -32,7 +32,7 @@
     preparatoire: { theme: 0, murs: [AUVENT_P], bouchons: [[108, 165, 18], [230, 165, 18], [AXE, 228, 18], [AXE, 316, 12]], plots: [[84, 296, 5], [254, 296, 5], [54, 262, 3], [284, 262, 3]], battants: [[10, 262, 51, 262], [328, 262, 287, 262]],
       etiq: [...cote(14, 142, 30, 62, 2), [155, 130, 183, 130], ...cote(324, 142, 30, 62, 2)] },
     reserve: { theme: 1, murs: [AUVENT], bouchons: [[112, 208, 17], [226, 208, 17]], plots: [[144, 268, 5], [194, 268, 5]], tourn: [[149, 268, 189, 268]], bascules: [[AXE, 326, 26]],
-      rangs: [cote(20, 150, 24, 30, 3), rangee(135, [138, AXE, 200]), cote(318, 150, 24, 30, 3)] },
+      rangs: [cote(20, 150, 39, 45, 2), rangee(135, [138, AXE, 200]), cote(318, 150, 39, 45, 2)] },
     sas: etage({ theme: 2, murs: [...chute(84, 256, 19), ...chute(258, -96)], bouchons: [[112, -132, 17], [212, -166, 17], [AXE, -58, 15], [136, 182, 15], [206, 182, 15]], plots: [], rampes: [MONTEE_G, DESCENTE_D],
       battants: [[10, 240, 65, 240], [328, -106, 273, -106]], bascules: [[AXE, 112, 32]], etiq: [[14, -150, 14, -120], [14, 130, 14, 160], ...cote(324, 150, 30, 58, 2)] }),
     sterilisateur: { theme: 3, murs: [[[134, 198], [140, 145], [152, 124], [AXE, 117], [186, 124], [198, 145], [204, 198]]], bouchons: [[80, 172, 17], [258, 172, 17], [96, 246, 15], [242, 246, 15]], plots: [], battants: [[10, 176, 58, 176], [328, 176, 280, 176]],
@@ -60,7 +60,7 @@
   // gout : gouttières des côtés, 0 fermées, 1 à clapet (chacune renvoie la bille une fois), 2 ouvertes.
   const DESSINES = [
     { titre: "Le préparatoire", table: "preparatoire", missions: [["etiq", 4]], temps: 88, g: 780, gout: 0, filet: 14, franc: 1 },
-    { titre: "La réserve", nouveau: "Des cartons à renverser : la rangée vide se relève", table: "reserve", missions: [["rang", 2]], temps: 65, g: 800, gout: 0, filet: 12 },
+    { titre: "La réserve", nouveau: "Des cartons à renverser : la rangée vide se relève", table: "reserve", missions: [["rang", 2]], temps: 70, g: 800, gout: 0, filet: 12, franc: 1 },
     { titre: "Le sas à deux étages", nouveau: "Quatre batteurs, et une rampe qui monte à l'étage", table: "sas", missions: [["rampe", 1], ["etiq", 3]], temps: 89, g: 810, gout: 0, filet: 14, franc: 1 },
     { titre: "Le stérilisateur", nouveau: "Deux billes dans l'autoclave : multibille !", table: "sterilisateur", missions: [["charge", 2], ["jackpot", 1]], temps: 70, g: 820, gout: 1, filet: 10 },
     { titre: "L'automate grippé", nouveau: "Premier patron de table, à l'étage, derrière ses cartons", table: "automate", missions: [["patron", 1]], temps: 80, g: 830, gout: 1, filet: 9 },
@@ -365,7 +365,8 @@
     }
     for (let i = 0; i < M.rangs.length; i++) for (let j = 0; j < M.rangs[i].length; j++) {
       if (!s.rangs[i][j] || !cogne(b, M.rangs[i][j]) || rebond(b, 0.4, 0, 0) < 40) continue;
-      const x = C.cx, y = C.cy; s.rangs[i][j] = false; gagner(s, PTS.cible); toucher(s, x, y); evt(s, "cible", x, y);
+      const x = C.cx, y = C.cy; if (!vaut(s, b, x, y)) { gagner(s, PTS.deja); toucher(s, x, y); continue; }
+      s.rangs[i][j] = false; gagner(s, PTS.cible); toucher(s, x, y); evt(s, "cible", x, y);
       rayons(s, x, y);
       if (s.rangs[i].every(v => !v)) { s.rangT[i] = s.t + (s.patrons.some(q => q.nom === "automate" && !q.mort) ? 9 : 2.5); s.vides++; gagner(s, PTS.rang); evt(s, "rang", x, y); rayons(s, x, y); }
     }
