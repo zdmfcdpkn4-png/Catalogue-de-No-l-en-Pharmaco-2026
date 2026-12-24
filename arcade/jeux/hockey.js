@@ -119,7 +119,7 @@
   const plier = (x, h) => { let b = 0; while (Math.abs(x) > h && b < 4) { x = (x > 0 ? 2 * h : -2 * h) - x; b++; } return [x, b]; };
   function tirer(s) {
     const m = s.arme, q = qualite(s), a = s.A[s.por], v = q === 0 ? mel(11, REG.vt[0] + 3, m.p / REG.vert) : REG.vt[q], e = REG.disp[q] * (1 + Math.max(0, s.b.z - 9) * 0.06), h = s.T.hw - 0.08; s.arme = null; s.prise = 0;
-    const X = m.X + gauss(s) * e, Y2 = Math.max(0.06, m.Y + gauss(s) * e * 0.8 + (q === 2 ? 0.16 : 0)), L = dist(X - s.b.x, s.b.z), g = s.G;
+    const X = m.X + gauss(s) * e, Y2 = Math.max(0.06, m.Y + gauss(s) * e * 0.8 + (q === 2 ? 0.16 : 0) + (m.oubli || 0)), L = dist(X - s.b.x, s.b.z), g = s.G;
     s.tir = { x0: s.b.x, y0: s.b.y, z0: s.b.z, X, Y: Y2, v, u: 0, T: L / v, q, nb: 0, reprise: s.t - s.tRec < REG.reprise, air: a.y > 0.12, drib: s.t - s.tDrib < 2.2, reb: s.rebonds > 0, tardif: s.T.mode !== "match" && fil(s) <= 0.7, de: s.por, val: valeur(s) };
     if (g) { const u = 1 - g.z / s.b.z; g.vise = s.t + s.T.tr * (0.85 + alea(s) * 0.3) + (Math.abs(X) > s.T.hw ? 0.05 : 0); g.ix = plier(mel(s.b.x, X, Math.max(0, u)), h)[0]; g.iy = Y2 * Math.max(0.2, u); g.e = 0; }
     a.act = "tir"; a.tA = s.tr; if (q === 1) s.stats.parfaits++; phase(s, "tir"); ev(s, "tir", s.b.x, 0.3, s.b.z, q);
@@ -228,7 +228,7 @@
   function unPas(s) {
     const lent = s.arme && s.arme.p < 1.05 && s.ph === "jeu" ? REG.ral : 1, dt = PAS * lent, T = s.T; s.tr += PAS; s.t += dt; s.tp += PAS;
     if (!s.geste && s.tr > 6) s.geste = true; const court = s.geste && s.ph !== "res"; if (court) { s.tj += dt; s.tatt += PAS; } if (court) { const v = PAS * (s.arme && !(s.arme.t > 1.2) ? 0.7 : 1); if (T.temps) s.reste = Math.max(0, s.reste - v); if (T.corde) { s.tx += v; s.corde = Math.max(-1, s.corde - force(s) * v); } if (s.ph !== "tir") dorure(s, v); } if (T.temps && s.tr > T.max + s.bonus) s.reste = 0;
-    if (s.arme) { s.arme.p = Math.min(1.3, s.arme.p + PAS / REG.charge); s.arme.t = (s.arme.t || 0) + PAS; if (s.arme.t > 2.4) lacher(s); /* le doigt oublié : le tir part seul */ } const w = s.stick;
+    if (s.arme) { s.arme.p = Math.min(1.3, s.arme.p + PAS / REG.charge); s.arme.t = (s.arme.t || 0) + PAS; if (s.arme.t > 2.4) { s.arme.oubli = 0.22; lacher(s); } /* le doigt oublié : le tir part seul */ } const w = s.stick;
     if (s.ph === "jeu") {
       const a = s.A[s.por];
       if (s.vol) {
