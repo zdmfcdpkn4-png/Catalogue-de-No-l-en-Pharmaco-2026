@@ -1,5 +1,5 @@
 /* Salle d'arcade des Pharmacogames (demandes du pharmacien, 23 décembre) : l'après-fêtes, à partir du 6 janvier 2027. Chargé par
-   jeux-carrousel.js, qui décide de l'ouverture à l'heure du serveur et fournit les scores (lire, deposer). Un anneau de vingt-deux
+   jeux-carrousel.js, qui décide de l'ouverture à l'heure du serveur et fournit les scores (lire, deposer). Un anneau de vingt-sept
    bornes, le vortex et la musique de la centrifugeuse (vote-carrousel.js), des parties par niveaux de plus en plus durs
    (niveaux.js, réglages posés dans jeux.js le temps d'un niveau puis rendus), un Pharmadoku tiré au sort (generateur.js, themes.js,
    ouvrier.js) et un tableau de cinq scores par borne. Rien ici n'écrit dans le concours. */

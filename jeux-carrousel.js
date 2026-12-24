@@ -9,8 +9,8 @@
    POST { code, prenom, jeu, score, niveau, initiales } -> 200 { t }, 401 code, 403 avenir (avant le 6 janvier) ou joueur (sans fiche),
    400 jeu, score ou initiales. Score : multiple de 10, 3 000 x (1 + n/2) au plus par niveau joué (n = 0 au premier).
    POST { action: "partie", code, prenom, jeu, score, niveau, duree, stats: { clé: entier }, initiales? } -> 200 { g } : à chaque partie finie ;
-   statistiques du joueur, et grand chelem g (dix premiers : initiales, points, bornes jouées). Points : somme sur les 22 bornes du meilleur
-   niveau atteint par le joueur, dix au plus par borne, 220 au plus ; à égalité, la plus grande somme de meilleurs scores. Un joueur qui n'a
+   statistiques du joueur, et grand chelem g (dix premiers : initiales, points, bornes jouées). Points : somme sur les 27 bornes du meilleur
+   niveau atteint par le joueur, dix au plus par borne, 270 au plus ; à égalité, la plus grande somme de meilleurs scores. Un joueur qui n'a
    encore jamais donné d'initiales n'y paraît pas.
    POST { action: "stats", code, prenom } -> 200 { s } : les statistiques du joueur connecté, de même forme que sur l'appareil (scores.partie) ;
    lecture seule. Toute autre réponse : la page des statistiques garde celles de l'appareil et le dit. */
@@ -95,7 +95,7 @@
     const p = q(".hero .pensee"), etat = ouvert ? "ouverte" : "annonce"; if (!p || !q("#pharmacogames") || (une && une.dataset.etat === etat)) return;
     if (!une) { const s = document.createElement("style"); s.textContent = CSS; document.head.append(s); }
     const e = document.createElement(ouvert ? "a" : "div"); e.className = "jc-une"; e.dataset.etat = etat; if (ouvert) e.href = "#pharmacogames"; e.hidden = !accueil();
-    e.innerHTML = "<i>" + ["#EC7739", "#ECD567", "#E5B4D9"].map(BORNE).join("") + "</i><span><b>" + (ouvert ? "La salle d'arcade est ouverte</b>Le concours est fini, pas la partie : vingt-deux bornes à faire chauffer.</span><em>Jouer</em>" : "Une salle d'arcade en préparation</b>Libération du lot le 6 janvier : vingt-deux bornes pour continuer à jouer après le concours.</span><em>6 janv.</em>");
+    e.innerHTML = "<i>" + ["#EC7739", "#ECD567", "#E5B4D9"].map(BORNE).join("") + "</i><span><b>" + (ouvert ? "La salle d'arcade est ouverte</b>Le concours est fini, pas la partie : vingt-sept bornes à faire chauffer.</span><em>Jouer</em>" : "Une salle d'arcade en préparation</b>Libération du lot le 6 janvier : vingt-sept bornes pour continuer à jouer après le concours.</span><em>6 janv.</em>");
     if (une) une.replaceWith(e); else p.insertAdjacentElement("afterend", e); une = e;
   }
   guetter();
