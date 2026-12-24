@@ -54,10 +54,10 @@
     { titre: "Sprint d'ouverture, un tir", court: "le sprint", lieu: "matin", genre: "sprint", suite: [["clairiere", "c"], ["lisiere", "a"]], tq: 59.5, av: 24, gm: 370 },
     { titre: "Sprint sous la neige", court: "le sprint enneigé", lieu: "neige", genre: "sprint", suite: [["lisiere", "c"], ["flacon", "d"], ["clairiere", "a"]], tq: 88, av: 26, gm: 650, nouveau: "Le tir debout : cible plus large, mire qui danse" },
     { titre: "Poursuite au soleil rasant", court: "la poursuite", lieu: "soir", genre: "poursuite", suite: [["crete", "c"], ["combe", "d"], ["stade", "a"]], tq: 84, k: 3, av: 21, gm: 620, nouveau: "Ils partent devant : rattrapez-les, abritez-vous" },
-    { titre: "Individuel des crêtes", court: "l'individuel", lieu: "crete", genre: "individuel", vent: { f: 5.5 }, suite: [["bosses", "c"], ["mur", "d"], ["lisiere", "a"]], tq: 84, k: 3, av: 20, gm: 620, nouveau: "Pas d'anneau, 5 s par faute ; et du vent au tir" },
-    { titre: "Départ groupé au stade", court: "le départ groupé", lieu: "stade", genre: "groupe", suite: [["stade", "c"], ["flacon", "d"], ["bosses", "a"]], tq: 82.5, k: 3, av: 17, gm: 620, nouveau: "Huit skieurs de front, une seule ligne d'arrivée" },
+    { titre: "Individuel des crêtes", court: "l'individuel", lieu: "crete", genre: "individuel", vent: { f: 4 }, suite: [["bosses", "c"], ["mur", "d"], ["lisiere", "a"]], tq: 87, k: 3, av: 20, gm: 620, nouveau: "Pas d'anneau, 5 s par faute ; et du vent au tir" },
+    { titre: "Départ groupé au stade", court: "le départ groupé", lieu: "stade", genre: "groupe", suite: [["stade", "c"], ["flacon", "d"], ["bosses", "a"]], tq: 81, k: 3, av: 17, gm: 620, nouveau: "Huit skieurs de front, une seule ligne d'arrivée" },
     { titre: "Relais de brigade en forêt", court: "le relais", lieu: "neige", genre: "relais", vent: { f: 5 }, suite: [["lisiere", "c"], ["combe", "r"], ["crete", "d"], ["clairiere", "a"]], tq: 93, k: 2, av: 18, gm: 690, nouveau: "Trois bouchons de pioche, puis un relais à passer" },
-    { titre: "Éliminatoire aux projecteurs", court: "l'éliminatoire", lieu: "nuit", genre: "elimine", suite: [["stade", "c"], ["lacets", "d"], ["bosses", "d"], ["clairiere", "a"]], tq: 111, k: 2, av: 20, gm: 930, nouveau: "Le dernier à quitter chaque tir est éliminé" },
+    { titre: "Éliminatoire aux projecteurs", court: "l'éliminatoire", lieu: "nuit", genre: "elimine", suite: [["stade", "c"], ["lacets", "d"], ["bosses", "d"], ["clairiere", "a"]], tq: 113.5, k: 2, av: 20, gm: 930, nouveau: "Le dernier à quitter chaque tir est éliminé" },
     { titre: "Individuel dans le brouillard", court: "le brouillard", lieu: "brume", genre: "individuel", brume: 1, vent: { f: 6 }, suite: [["combe", "c"], ["crete", "d"], ["lacets", "c"], ["stade", "a"]], tq: 113.5, k: 2, av: 22, gm: 840, nouveau: "Les cibles se voilent : attendez l'éclaircie" },
     { titre: "Poursuite de la combe glacée", court: "la combe glacée", lieu: "glace", genre: "poursuite", glace: 1, vent: { f: 6 }, suite: [["toboggan", "c"], ["mur", "d"], ["toboggan", "a"]], tq: 75, k: 2, av: 10, gm: 590, nouveau: "Neige dure : ça file, et ça chasse dans les virages" },
     { titre: "Individuel du vent qui tourne", court: "le vent qui tourne", lieu: "soir", genre: "individuel", vent: { f: 9, T: 8 }, suite: [["mur", "c"], ["crete", "d"], ["toboggan", "d"], ["lisiere", "a"]], tq: 102, k: 2, av: 14, gm: 870, nouveau: "Le fanion change d'avis entre deux bouchons" },
@@ -66,7 +66,7 @@
   ];
   const SUITE = [4, 3, 8, 5, 7, 6, 9, 10, 11];   // au-delà des courses dessinées, le circuit reprend, plus relevé à chaque fois
   // Leurs temps à battre, étalonnés un par un ; chaque course de plus les resserre un peu.
-  const CIRCUIT = [70, 69.5, 73, 78.5, 107, 96, 100, 83, 130], DUR = { apres: 0.985 };
+  const CIRCUIT = [71.5, 73, 75.5, 80, 109, 99, 103, 85, 133], DUR = { apres: 0.985 };
   const GENRES = { sprint: "Sprint", poursuite: "Poursuite", individuel: "Individuel", groupe: "Départ groupé", relais: "Relais", elimine: "Éliminatoire" };
   function tour(n) {
     n = Math.max(0, Math.floor(n) || 0);
