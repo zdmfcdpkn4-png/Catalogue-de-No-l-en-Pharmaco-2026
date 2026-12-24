@@ -105,5 +105,10 @@ regles: n => [{ titre: "Lâchez à l'anneau", texte: "L'anneau se ferme : levez 
 | kayak (nouveau) | Eau vive vue de trois quarts : courants à lire, portes en descente et en remontée, rouleaux. |
 | surf (nouveau) | Vague de profil : départ, virages, tube, figures aériennes ; une plage et une houle par niveau. |
 | escalade (nouveau) | Choisir ses prises, gérer ses forces et son équilibre : bloc, vitesse, falaise, surplomb. |
+| curling (nouveau) | Ajoutés le 24 décembre, 38 bornes en tout. Viser, doser, donner l'effet, balayer ; manches contre un adversaire, plus tactique que rapide. À distinguer du bowling et du minigolf. |
+| gym (nouveau) | Gymnastique : sol, saut, barre fixe, anneaux, poutre, trampoline, un geste par agrès. À distinguer du plongeon (figures dans l'eau) et du twirling. |
+| boxe (nouveau) | Boxe amicale et drôle contre des mascottes gonflables ou des mannequins d'entraînement : lire, esquiver, répondre. Jamais de sang, de blessure ni de personne frappée. |
+| caisses (nouveau) | Rangement de caisses qui tombent, création du site : ni le nom, ni les pièces, ni les couleurs, ni la grille, ni la musique du jeu connu de ce genre. À distinguer de tour et d'etageres. |
+| serpent (nouveau) | Le serpent de la coupe d'Hygie : il grandit en ramassant ses flacons ; règles et lieux propres au site. À distinguer de labyrinthe. |
 
 `tir` et `badminton` sont les deux jeux de la finale : le pharmacien joue au concours, ne lui montrez rien d'eux avant le 25 décembre.

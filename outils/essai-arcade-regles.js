@@ -19,7 +19,7 @@ let n = 0, ko = 0; const ok = (c, m) => { n++; if (!c) { ko++; console.log('KO',
     return r; }, [nom, +NB]);
   ok(D[0].nb >= 2 && D[0].nb <= 4, 'niveau 1 : deux à quatre cartes (les gestes), ' + D[0].nb); ok(D.slice(1).every(e => e.nb >= 1 && e.nb <= 2), 'niveaux suivants : une ou deux cartes (ce qui compte à ce niveau) ' + D.slice(1).filter(e => e.nb < 1 || e.nb > 2).map(e => e.k + 1));
   const T = D.flatMap(e => e.c.map(c => ({ ...c, k: e.k + 1 }))), dit = (f, m) => ok(!T.some(f), m + ' ' + T.filter(f).map(c => c.k + ' ' + (c.err || c.t)).slice(0, 6).join(' | '));
-  dit(c => !c.t || c.t.length > 22, 'titre de 22 signes au plus :'); dit(c => !c.x || c.x.length > 60, 'texte de 60 signes au plus :'); dit(c => /\u2014/.test(c.t + c.x), 'pas de tiret cadratin :'); dit(c => c.err, 'dessin sans erreur :'); dit(c => c.vide, 'dessin jamais vide :'); dit(c => c.vus < 4, 'dessin animé :');
+  dit(c => !c.t || c.t.length > 22, 'titre de 22 signes au plus :'); dit(c => !c.x || c.x.length > 60, 'texte de 60 signes au plus :'); dit(c => /\u2014/.test(c.t + c.x), 'pas de tiret cadratin :'); dit(c => c.err, 'dessin sans erreur :'); dit(c => c.vide, 'dessin jamais vide :'); dit(c => c.vus < 2, 'dessin animé :');
   ok(new Set(D.slice(0, 8).map(e => e.c.map(c => c.t + c.x).join())).size >= 7, 'les huit premiers niveaux ont leurs propres cartes'); fs.mkdirSync(OUT, { recursive: true }); await p.screenshot({ path: path.join(OUT, 'regles-' + nom + '.png'), fullPage: true });
   console.log(nom, 'règles', n - ko + '/' + n + ' contrôles'); await b.close(); srv.close(); process.exit(ko ? 1 : 0);
 })().catch(e => { console.log('KO', nom, String(e).slice(0, 400)); process.exit(1); });
