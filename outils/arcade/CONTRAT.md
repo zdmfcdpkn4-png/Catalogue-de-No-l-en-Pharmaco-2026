@@ -82,5 +82,7 @@ La salle affiche le titre et l'objectif au-dessus du jeu, puis entre deux niveau
 | biathlon | Sprint, poursuite, individuel, départ groupé, relais ; neige, brouillard, vent qui tourne ; adversaires visibles. |
 | tir | Vagues, particules nouvelles (qui se divisent, blindées, furtives), bonus d'armement, patron de fin de série. |
 | badminton | Tournoi, adversaires, effets, double, volant de rechange, point d'or. |
+| plongeon (nouveau) | Bornes ajoutées le 24 décembre pour arriver à 25. Tremplin, haut vol, synchronisé, grand saut en plein air ; figures à enchaîner, difficulté choisie, entrée sans éclaboussure, jury. |
+| athletisme (nouveau) | Un décathlon de pharmacotechnie : sauts, lancers, sprint, relais, chacun avec son geste ; pas de haies (déjà prises). |
 
 `tir` et `badminton` sont les deux jeux de la finale : le pharmacien joue au concours, ne lui montrez rien d'eux avant le 25 décembre.
