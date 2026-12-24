@@ -196,3 +196,7 @@
 .ja .jf-pal li .md{width:1.15em;height:1.15em;margin-left:.35em;vertical-align:-.22em}.ja .jf-pal li>span{position:relative}.ja .jf-pal .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .ja #ja-hs .jf-pal li.jf-pl:not(.moi){background:linear-gradient(90deg,rgba(236,213,103,.36),rgba(236,213,103,.1));color:#FFE27A}
 @media(prefers-reduced-motion:reduce){.ja #ja-hs .jf-md .md{animation:none}}
+/* Fausse partie dans l'écran de la borne de face */
+.ja .dm{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;background:#12032F}.ja .dm .jr{flex:1;min-height:0;margin:0;padding:0}.ja .dm canvas{display:block;width:100%;height:100%;object-fit:cover;background:#E9E1FB}.ja .dm b{padding:.28em 0 .34em;background:#26076D;color:var(--j);font:400 .86em/1 var(--ti);text-align:center;animation:ja-dm 1s steps(1) infinite}@keyframes ja-dm{60%{color:transparent}}
+.ja #ja-hs .jf-lo{display:block;margin:0 auto 14px}
+@media(max-width:620px){#ja-jeu .eg-jbar:has(.bl-hud) button{flex:none;width:44px;padding:0;font-size:0}#ja-jeu .eg-jbar:has(.bl-hud) button::before{content:"✕";font-size:1.25rem}}
