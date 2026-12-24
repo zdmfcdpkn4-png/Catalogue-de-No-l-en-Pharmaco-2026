@@ -218,7 +218,7 @@
   const PI2 = 6.2832, ton = (a, b, u, k) => { const w = borne(u, 0, 1); return [(a[0] + (b[0] - a[0]) * w) * k, (a[1] + (b[1] - a[1]) * w) * k, (a[2] + (b[2] - a[2]) * w) * k]; };
   const PEAUX = {
     verre: (u, v, B1) => {
-      const q = v * 4 % 1, bague = q < 0.085 || q > 0.985, rail = Math.abs((u * 8 + 0.5) % 1 - 0.5) < 0.022; if (bague) { const e = q > 0.985 ? 0 : q / 0.085, k = 0.55 + 0.55 * Math.sin(3.14 * borne(e, 0.02, 1)), bo = Math.hypot(((u * 24) % 1 - 0.5) * 1.1, (e - 0.5) * 1.2) < 0.2; return [bo ? 1 : 0.8, 206 * k, 200 * k, 238 * k, bo ? 1 : 0.8]; }
+      const q = v * 3 % 1, bague = q < 0.07 || q > 0.988, rail = Math.abs((u * 8 + 0.5) % 1 - 0.5) < 0.022; if (bague) { const e = q > 0.988 ? 0 : q / 0.07, k = 0.55 + 0.55 * Math.sin(3.14 * borne(e, 0.02, 1)), bo = Math.hypot(((u * 24) % 1 - 0.5) * 1.1, (e - 0.5) * 1.2) < 0.2; return [bo ? 1 : 0.8, 206 * k, 200 * k, 238 * k, bo ? 1 : 0.8]; }
       if (rail) return [0.7, 236, 176, 84, 0.9]; const l = B1.f(u, v, 6, 5), m = B1.f(u + 0.3, v, 9, 7), c = B1.cel(u, v, 12, 9, 0.9), bok = doux((0.34 - c[0]) * 7) * (c[2] > 0.45 ? 1 : 0), T1 = c[2] > 0.82 ? [255, 176, 96] : c[2] > 0.66 ? [240, 160, 214] : [130, 220, 255], bande = Math.pow(Math.max(0, Math.sin(u * PI2 * 4 + 0.5)), 26) + 0.5 * Math.pow(Math.max(0, Math.sin(u * PI2 * 4 + 1)), 40);
       const x = ton([44, 46, 132], [104, 122, 214], l * 1.3 - 0.1 + m * 0.2, 1); return [0.3, x[0] + bok * T1[0] * 0.55 + bande * 110, x[1] + bok * T1[1] * 0.55 + bande * 118, x[2] + bok * T1[2] * 0.4 + bande * 90, 0.25 + bande * 0.6];
     },
@@ -240,7 +240,8 @@
     // Réductions : NIV[a][b], a en largeur (angle), b en longueur (avance) ; chaque point garde rouge, vert, bleu et brillance.
     const M = [], serre = (S, w, h, dir) => { const W1 = dir ? w : w >> 1, H1 = dir ? h >> 1 : h; return S.map(A => { const D = new Uint8Array(W1 * H1); for (let y = 0, i = 0; y < H1; y++) for (let x = 0; x < W1; x++, i++) D[i] = dir ? (A[(y * 2) * w + x] + A[(y * 2 + 1) * w + x] + 1) >> 1 : (A[y * w + x * 2] + A[y * w + x * 2 + 1] + 1) >> 1; return D; }); };
     let L = T0; for (let a = 0; a < LV - 1; a++) { M[a] = []; let D = L; for (let b = 0; b < LV + 2; b++) { const w = n >> a, h = n >> b, P0 = new Int32Array(w * h); for (let i = 0; i < P0.length; i++) P0[i] = D[0][i] | D[1][i] << 8 | D[2][i] << 16 | D[3][i] << 24; M[a][b] = P0; if (b < LV + 1) D = serre(D, w, h, 1); } L = serre(L, n >> a, n, 0); }
-    return MAT[nom] = M;
+    // Trois matières gardées au plus : une partie longue ne remplit pas la mémoire du téléphone.
+    const L1 = Object.keys(MAT); if (L1.length > 2) delete MAT[L1[0]]; return MAT[nom] = M;
   }
 
   /* --- Les petits objets, sculptés une fois : un volume, une lumière, une image par orientation --- */
@@ -310,7 +311,8 @@
         if (u > 5 && u < 13 && !cotE()) { const w = 0.5 * doux(1 - Math.abs(u - 9) / 4); lr += w; lg += w; lb += w; } for (const e of V1) { const q = (sa - loin(e, s)) / 1.1, w = Math.exp(-q * q); lr += 0.35 * w; lg += 0.35 * w; lb += 0.35 * w; }
         const fo = 1 - Math.exp(-Math.max(0, z - 5) * L0.dens * (1 + z * 0.012)), g = 1 - fo, i = j * 9; if (feuR > -5 && da > 0) { const q = (tv - feuR) * 34 - da, w = Math.exp(-q * q / 14) * borne(1.4 - (tv - feuR), 0, 1); er += 150 * w; eg += 128 * w; eb += 60 * w; }
         LU[i] = lr * g; LU[i + 1] = lg * g; LU[i + 2] = lb * g; LU[i + 3] = L0.brume[0] * fo + er * g; LU[i + 4] = L0.brume[1] * fo + eg * g; LU[i + 5] = L0.brume[2] * fo + eb * g; const k = (L0.noir ? 0.62 * g / 255 : gl * g / 255); LU[i + 6] = L0.brille[0] * k; LU[i + 7] = L0.brille[1] * k; LU[i + 8] = L0.brille[2] * k;
-        MA[j] = borne(Math.round(Math.log2(Math.max(1, z * TN / (PI2 * RR) / Fb * 0.9))), 0, LV - 2); MB[j] = borne(Math.round(Math.log2(Math.max(1, z * z / (RR * Fb) * TN / PERS * 0.75))), 0, LV + 1);
+        // Mouvement réduit : la matière est adoucie dans la longueur, la paroi défile sans zébrures.
+        MA[j] = borne(Math.round(Math.log2(Math.max(1, z * TN / (PI2 * RR) / Fb * 0.9))) + (calme ? 1 : 0), 0, LV - 2); MB[j] = borne(Math.round(Math.log2(Math.max(1, z * z / (RR * Fb) * TN / PERS * 0.75))) + (calme ? 3 : 0), 0, LV + 1);
         sa += z < 13 ? 0.5 : z < 30 ? 1 : 2; if (z >= 13) sa = Math.floor(sa + 1e-6); else sa = Math.round(sa * 2) / 2;
       }
       J1 = j;
@@ -322,7 +324,7 @@
     function paroi() {
       const b = tampon(), { w, h, p, cw, ch, gr } = b, qe = w / W; tranches(qe); const fx = 1 / (F * qe), ox = -w / 2, oy = (HY - YV) * qe, n1 = TN - 1;
       for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { const X = (x * 8 + ox) * fx, Z = (oy - y * 8) * fx, dx = X * cr + Z * sr, dy = -X * sr + Z * cr; let j = 1; while (j < J1 && !dehors(j, dx, dy)) j++; gr[y * cw + x] = j; }
-      const fond0 = 255 << 24 | L0.brume[2] << 16 | L0.brume[1] << 8 | L0.brume[0], noir = L0.noir, bx = (s.x - camX) / CAM + s.vx * 0.03, by = (s.y - camY) / CAM + s.vy * 0.03, fin = iq < 3, lt = tv, kv = TN / PERS, ku = TN / PI2;
+      const fond0 = 255 << 24 | L0.brume[2] << 16 | L0.brume[1] << 8 | L0.brume[0], noir = L0.noir, bx = (s.x - camX) / CAM + s.vx * 0.03, by = (s.y - camY) / CAM + s.vy * 0.03, fin = iq < 4, lt = tv, kv = TN / PERS, ku = TN / PI2;
       for (let cy = 0; cy < ch - 1; cy++) for (let cx = 0; cx < cw - 1; cx++) {
         const i0 = cy * cw + cx, j0 = Math.max(1, Math.min(gr[i0], gr[i0 + 1], gr[i0 + cw], gr[i0 + cw + 1]) - 1), x1 = Math.min(w, cx * 8 + 8), y1 = Math.min(h, cy * 8 + 8);
         for (let y = cy * 8; y < y1; y++) {
@@ -337,9 +339,9 @@
             if (nap) { // Le lac acide : des rides qui se croisent, un reflet qui grandit avec la distance.
               const o1 = Math.sin(S1 * 2.1 + hxx * 1.7 - lt * 2.3), o2 = Math.sin(hxx * 3.3 - S1 * 1.15 + lt * 1.7), o3 = Math.sin(S1 * 4.7 - hxx * 2.6 + lt * 3.1), o = o1 * 0.45 + o2 * 0.35 + o3 * 0.2, z1 = za + (zb - za) * q, rf = z1 / (z1 + 9), e = o > 0.62 ? (o - 0.62) * 420 : 0; r = (96 + 40 * o + 74 * rf) * l0 + m0 + e; v = (176 + 46 * o + 30 * rf) * l1 + m1 + e; bl = (26 + 16 * o + 60 * rf) * l2 + m2 + e * 0.4;
             } else {
-              const ma = MA[j], mb = MB[j], tw = TN >> ma, X1 = M[ma][mb], U = (Math.atan2(hyy, hxx) * ku + TN) * IP[ma], V1 = (S1 + PERS) * kv * IP[mb], ui = U | 0, vi = V1 | 0, th = (TN >> mb) - 1, r0 = (vi & th) * tw, u0 = ui & (tw - 1); let tx = X1[r0 + u0];
+              const ma = MA[j], mb = MB[j], tw = TN >> ma, X1 = M[ma][mb], U = (Math.atan2(hyy, hxx) * ku + TN) * IP[ma] - 0.5, V1 = (S1 + PERS) * kv * IP[mb] - 0.5, ui = U | 0, vi = V1 | 0, th = (TN >> mb) - 1, r0 = (vi & th) * tw, u0 = ui & (tw - 1); let tx = X1[r0 + u0];
               // De près, la matière est lissée entre quatre points voisins.
-              if (fin && ma < 2) { const u1 = (ui + 1) & (tw - 1), r1 = ((vi + 1) & th) * tw, tb = X1[r0 + u1], tc = X1[r1 + u0], td = X1[r1 + u1], fu = (U - ui) * 256 | 0, fv = (V1 - vi) * 256 | 0, w3 = fu * fv >> 8, w1 = fu - w3, w2 = fv - w3, w0 = 256 - fu - fv + w3, m1a = 0xFF00FF; tx = ((mul(tx & m1a, w0) + mul(tb & m1a, w1) | 0) + (mul(tc & m1a, w2) + mul(td & m1a, w3) | 0) >>> 8 & m1a) | ((mul(tx >>> 8 & m1a, w0) + mul(tb >>> 8 & m1a, w1) | 0) + (mul(tc >>> 8 & m1a, w2) + mul(td >>> 8 & m1a, w3) | 0) & -16711936); }
+              if (fin && ma < 3) { const u1 = (ui + 1) & (tw - 1), r1 = ((vi + 1) & th) * tw, tb = X1[r0 + u1], tc = X1[r1 + u0], td = X1[r1 + u1], fu = (U - ui) * 256 | 0, fv = (V1 - vi) * 256 | 0, w3 = fu * fv >> 8, w1 = fu - w3, w2 = fv - w3, w0 = 256 - fu - fv + w3, m1a = 0xFF00FF; tx = ((mul(tx & m1a, w0) + mul(tb & m1a, w1) | 0) + (mul(tc & m1a, w2) + mul(td & m1a, w3) | 0) >>> 8 & m1a) | ((mul(tx >>> 8 & m1a, w0) + mul(tb >>> 8 & m1a, w1) | 0) + (mul(tc >>> 8 & m1a, w2) + mul(td >>> 8 & m1a, w3) | 0) & -16711936); }
               const gl = tx >>> 24, ht = 0.84 + hyy * 0.12; let kk = ht;
               if (noir) { const ex = dx - bx, ey = dy - by; kk = 0.16 + 1.25 / (1 + (ex * ex + ey * ey) * 15); }
               r = (tx & 255) * l0 * kk + m0 + gl * (LU[f0 + 6] + (LU[fr + 6] - LU[f0 + 6]) * q); v = (tx >> 8 & 255) * l1 * kk + m1 + gl * (LU[f0 + 7] + (LU[fr + 7] - LU[f0 + 7]) * q); bl = (tx >> 16 & 255) * l2 * kk + m2 + gl * (LU[f0 + 8] + (LU[fr + 8] - LU[f0 + 8]) * q);
@@ -417,7 +419,7 @@
     // Au bout : la lumière de l'étape suivante ; à la cible, la grande cellule et ses récepteurs dorés.
     function sortie() { const p = P3(s.L + 9, 0, 0); if (!p || p[3] > LOIN) return; const v = visible(p, RR * 0.8 * p[2]); if (!v) return; ctx.save(); if (v === 1) decoupe(p[3]); const a = borne((LOIN - p[3]) / 18, 0, 1); ctx.globalAlpha = a; if (T.lieu === "cible") { const r = RR * 0.98 * p[2] * 1.2; ctx.globalCompositeOperation = "lighter"; halo(p[0], p[1], r * 1.7, "255,220,130", 0.7); ctx.globalCompositeOperation = "source-over"; ctx.drawImage(cellule(), p[0] - r, p[1] - r, r * 2, r * 2); } else { ctx.globalCompositeOperation = "lighter"; halo(p[0], p[1], RR * 1.7 * p[2], "255,240,205", 0.95); halo(p[0], p[1], RR * 0.8 * p[2], "255,255,255", 0.9); } ctx.restore(); }
     // Bulles et poussières en suspension : elles donnent la vitesse.
-    function poussieres() { ctx.save(); const nb = iq > 3 ? 20 : 46, tr = calme ? 0.05 : 0.05 + s.v * 0.022; ctx.lineCap = "round"; for (let i = 0; i < nb; i++) { const g = grains[i], sa = sc + 1.4 + (((g[0] - sc) % 44) + 44) % 44, x = g[2] * Math.cos(g[1]), y = g[2] * Math.sin(g[1]); if (aLac && y < lac(s, sa) + 0.1) continue; const p = P3(sa, x, y), q = P3(sa + tr, x, y); if (!p || !vu(p[0], p[1], p[3])) continue; const a = net(p[3]) * borne((p[3] - 1.4) / 2, 0, 1) * eclaire(p[0], p[1]), r = 0.035 * g[3] * p[2]; if (i % 5 === 0 && !L0.noir) { ctx.strokeStyle = rgb(L0.grain, a * 0.8); ctx.lineWidth = Math.max(0.8, r * 0.4); ctx.beginPath(); ctx.arc(p[0], p[1], r * 2.6, 0, 6.3); ctx.stroke(); ctx.fillStyle = rgb([255, 255, 255], a * 0.7); ctx.beginPath(); ctx.arc(p[0] - r, p[1] - r, r * 0.6, 0, 6.3); ctx.fill(); } else { ctx.strokeStyle = rgb(L0.grain, a * 0.75); ctx.lineWidth = Math.max(0.8, r * 1.4); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); } } ctx.restore(); }
+    function poussieres() { ctx.save(); const nb = iq > 3 || calme ? 20 : 46, tr = calme ? 0.05 : 0.05 + s.v * 0.022; ctx.lineCap = "round"; for (let i = 0; i < nb; i++) { const g = grains[i], sa = sc + 1.4 + (((g[0] - sc) % 44) + 44) % 44, x = g[2] * Math.cos(g[1]), y = g[2] * Math.sin(g[1]); if (aLac && y < lac(s, sa) + 0.1) continue; const p = P3(sa, x, y), q = P3(sa + tr, x, y); if (!p || !vu(p[0], p[1], p[3])) continue; const a = net(p[3]) * borne((p[3] - 1.4) / 2, 0, 1) * eclaire(p[0], p[1]), r = 0.035 * g[3] * p[2]; if (i % 5 === 0 && !L0.noir) { ctx.strokeStyle = rgb(L0.grain, a * 0.8); ctx.lineWidth = Math.max(0.8, r * 0.4); ctx.beginPath(); ctx.arc(p[0], p[1], r * 2.6, 0, 6.3); ctx.stroke(); ctx.fillStyle = rgb([255, 255, 255], a * 0.7); ctx.beginPath(); ctx.arc(p[0] - r, p[1] - r, r * 0.6, 0, 6.3); ctx.fill(); } else { ctx.strokeStyle = rgb(L0.grain, a * 0.75); ctx.lineWidth = Math.max(0.8, r * 1.4); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); } } ctx.restore(); }
 
     /* --- La gélule : un volume calculé point par point, bicolore, où se reflète la paroi --- */
     const GN = 184; let GU = 1.3; const gc = toile(GN, GN), gg = gc.getContext("2d"), gi = gg.createImageData(GN, GN), gd = gi.data;
