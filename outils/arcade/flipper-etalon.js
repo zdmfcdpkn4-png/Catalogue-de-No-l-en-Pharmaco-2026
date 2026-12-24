@@ -12,8 +12,8 @@ const PROFILS = { maladroit: { sig: 0.07, oubli: 0.2, retard: 0.06, soin: 0, til
 // Copie d'une partie en cours, pour essayer un coup de tête (la table montée est partagée, elle ne change pas).
 function copie(s) {
   const c = Object.assign({}, s); c.h = hasard(Math.floor(alea() * 1e9));
-  for (const k of ['bat', 'billes', 'tourn', 'patrons']) c[k] = s[k].map(o => Object.assign({}, o));
-  for (const k of ['clapets', 'voies', 'etiq', 'etiqT', 'rangT', 'tapeT', 'frondeT', 'glace', 'faits']) c[k] = s[k].slice();
+  for (const k of ['bat', 'billes', 'tourn', 'patrons', 'battants', 'bascules']) c[k] = s[k].map(o => Object.assign({}, o));
+  for (const k of ['clapets', 'voies', 'etiq', 'etiqT', 'rangT', 'tapeT', 'frondeT', 'glace', 'faits', 'portes']) c[k] = s[k].slice();
   c.rangs = s.rangs.map(R => R.slice()); c.st = Object.assign({}, s.st); c.evts = []; return c;
 }
 const dansZone = (q, b) => { const u = (b.x - q.x) * q.sens; return !b.lane && !b.rampe && !b.puits && !b.bloquee && u > 4 && u < q.long + 6 && b.y > q.y - 24 && b.y < q.y + 34 && b.vy > -60; };
@@ -28,7 +28,7 @@ function choisir(s, q) {                                                       /
   return best;
 }
 function niveau(n, P, reserve, bilan) {
-  const p = J.plan(n), s = J.creer(p, Math.floor(alea() * 1e9), reserve), plans = [null, null, null]; let attenteCafe = 0;
+  const p = J.plan(n), s = J.creer(p, Math.floor(alea() * 1e9), reserve), plans = [null, null, null, null]; let attenteCafe = 0;
   const force = 0.2 + 0.6 * alea(); let vieux = 0;
   while (!s.fini && s.t < 400) {
     const attend = s.billes.length === 1 && s.billes[0].lane && s.billes[0].pret;
