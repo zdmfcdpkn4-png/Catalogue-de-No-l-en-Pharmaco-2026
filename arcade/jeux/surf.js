@@ -204,8 +204,9 @@
   function pas(s, dt) { s.acc += Math.min(0.5, dt); while (s.acc >= PAS && !s.fini) { s.acc -= PAS; petit(s, PAS); } }
   // Le score : la base du niveau quand l'objectif est tout juste atteint, trois fois plus au total exceptionnel.
   function score(s) {
-    const c = 1 + s.n / 2, t = total(s), r = t >= s.cible ? 1 + 2 * (t - s.cible) / Math.max(1, Math.max(s.T.max, s.cible * 1.2) - s.cible) : t / s.cible * 0.99;
-    return Math.min(3000 * c, Math.floor(1000 * c * r / 10) * 10);
+    const c = 1 + s.n / 2, t = total(s); let r = t >= s.cible ? 1 + 2 * (t - s.cible) / Math.max(1, Math.max(s.T.max, s.cible * 1.2) - s.cible) : t / s.cible * 0.99;
+    // Au-delà de deux fois la base, la courbe s'aplatit : l'or se mérite, le platine reste rare.
+    if (r > 2) { const x = r - 2; r = 2 + 0.43 * (1 - Math.exp(-x / 0.38)) + 0.016 * x; } return Math.min(3000 * c, Math.floor(1000 * c * r / 10) * 10);
   }
 
   /* ================= Le dessin : outils ================= */
