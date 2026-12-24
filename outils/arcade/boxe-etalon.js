@@ -51,7 +51,7 @@ const TRICHES = {
   'esquives en boucle et directs': () => { let t = 0, m = 0; const Q = ['ed', 'g', 'd', 'eg', 'd', 'g']; return s => { if (s.t >= t) { t = s.t + 0.25; J.agir(s, Q[m++ % 6]); } }; },
   'rien': () => () => {},
 };
-function manche(n, joue, mem, graine) { const s = J.creer(n, graine, mem); let k = 0; while (!s.fini && k++ < 60000) { joue(s); J.pas(s, PAS); s.evt.length = 0; } mem.pompe = J.reste(s); return s; }
+function manche(n, joue, mem, graine) { const s = J.creer(n, graine, mem, mem.elan); let k = 0; while (!s.fini && k++ < 60000) { joue(s); J.pas(s, PAS); s.evt.length = 0; } mem.pompe = J.reste(s); mem.elan = J.score(s) >= 2250 * s.coef; return s; }
 const med = (T, u) => { T.sort((a, b) => a - b); return T.length ? Math.round(T[Math.floor(u * (T.length - 1))]) : 0; };
 const [, , a1, a2] = process.argv;
 if (a1 === 'triche') {
@@ -63,9 +63,10 @@ if (a1 === 'triche') {
   const K = +a2 || 20; let pire = 0, plus = 0, ko = 0; for (let n = 0; n < 40; n++) for (let i = 0; i < K; i++) for (const nom of ['gestes au hasard 2/s', 'rien', 'garde tenue et directs']) { const j = TRICHES[nom](), s = J.creer(n, i * 91 + n, {}); let calme = 0, k = 0; while (!s.fini && k++ < 40000) { j(s); J.pas(s, PAS); calme = !s.geste && s.t < 3 ? 0 : s.a.etat === 'garde' || s.a.etat === 'change' || s.a.etat === 'recule' ? calme + PAS : 0; pire = Math.max(pire, calme); if (!isFinite(J.score(s)) || s.evt.length > 400) ko++; s.evt.length = 0; } if (!s.fini) ko++; plus = Math.max(plus, s.t); } console.log('plus longue attente sans rien à lire :', pire.toFixed(2), 's | plus longue manche :', plus.toFixed(0), 's | anomalies :', ko);
 } else {
   const K = +a1 || 1000; for (const nom in PROFILS) {
-    if (a2 && a2 !== nom) continue; const par = [], att = Array(16).fill(0); let temps = 0, pts = 0, niv = 0;
-    for (let i = 0; i < K; i++) { const f = Math.max(0.7, 1 + gauss() * 0.1), mem = {}; for (let n = 0; n < 60; n++) { if (n < 16) att[n]++; const s = manche(n, pilote(PROFILS[nom], f), mem, 5000 + i * 131 + n * 7), r = par[n] = par[n] || { j: 0, g: 0, t: 0, sc: [], air: 0 }; r.j++; r.t += s.t; temps += s.t; pts += J.score(s); if (!s.reussi) break; r.g++; niv++; r.air += s.air; r.sc.push(J.score(s) / s.coef); } }
+    if (a2 && a2 !== nom) continue; const tout = [], par = [], att = Array(16).fill(0); let temps = 0, pts = 0, niv = 0;
+    for (let i = 0; i < K; i++) { const f = Math.max(0.7, 1 + gauss() * 0.1), mem = {}; for (let n = 0; n < 60; n++) { if (n < 16) att[n]++; const s = manche(n, pilote(PROFILS[nom], f), mem, 5000 + i * 131 + n * 7), r = par[n] = par[n] || { j: 0, g: 0, t: 0, sc: [], air: 0 }; r.j++; r.t += s.t; temps += s.t; pts += J.score(s); if (!s.reussi) break; r.g++; niv++; r.air += s.air; r.sc.push(J.score(s) / s.coef); tout.push(J.score(s) / s.coef); } }
     console.log(nom.padEnd(10), 'niveaux réussis :', (niv / K).toFixed(1), '| durée :', Math.round(temps / K), 's | score :', Math.round(pts / K), '| % qui atteint 1, 2, … :', att.map(x => Math.round(100 * x / K)).join(' '));
-    console.log('   réussite, durée, score médian et 95e centile ramenés au niveau 1 :', par.slice(0, 16).map((r, i) => `${i + 1}: ${Math.round(100 * r.g / r.j)}% ${Math.round(r.t / r.j)}s ${r.g ? med(r.sc, 0.5) + '/' + med(r.sc, 0.95) : '-'}`).join(' | '));
+    console.log('   réussite, durée, score médian et 95e centile ramenés au niveau 1 :', '', par.slice(0, 16).map((r, i) => `${i + 1}: ${Math.round(100 * r.g / r.j)}% ${Math.round(r.t / r.j)}s ${r.g ? med(r.sc, 0.5) + '/' + med(r.sc, 0.95) : '-'}`).join(' | '));
+    const pc = v => Math.round(100 * tout.filter(x => x >= v).length / tout.length) + ' %'; console.log('   niveaux réussis : argent ou mieux', pc(1875) + ', or ou mieux', pc(2250) + ', platine', pc(2450), '| médiane', med(tout, 0.5));
   }
 }
