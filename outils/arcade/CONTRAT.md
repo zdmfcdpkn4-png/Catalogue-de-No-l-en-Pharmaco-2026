@@ -1,6 +1,13 @@
 # Jeux de la salle d'arcade : contrat commun
 Demande du pharmacien, 23 décembre : plus de diversité dans chaque jeu, des variantes, de vrais niveaux de difficulté croissante, des parties qui s'allongent quand on réussit, plus de profondeur et de réalisme. **C'est le score qui compte, plus la note.** Des statistiques sont gardées pour chaque joueur. La salle ouvre le 6 janvier 2027, tous les jeux du concours clos.
 
+
+**Style arcade avant tout** (pharmacien, 24 décembre : « Objectif est de rester sur un style arcade »). En cas de doute entre simulation et arcade, choisissez l'arcade :
+- on comprend et on joue en cinq secondes, un ou deux gestes, l'action démarre tout de suite, aucun temps mort de plus de deux secondes ;
+- des commandes vives et généreuses, des mouvements amplifiés, chaque réussite se voit aussitôt (points qui sautent, série qui monte, mot bref, éclats, ralenti court sur les grands moments) ;
+- couleurs franches, contrastes, silhouettes lisibles au premier coup d'œil ; le réalisme sert la lumière et la profondeur, jamais la lenteur ni la complexité des règles ;
+- du risque et de la récompense à chaque instant, une montée de tension en fin de niveau, l'envie de rejouer ; les règles du vrai sport se simplifient sans regret.
+
 ## Règles à ne pas enfreindre
 - **Ne touchez pas à `jeux.js`** : le concours l'utilise jusqu'au 4 janvier au soir. Aucun réglage `REGL_…` modifié, même provisoirement.
 - Tout votre travail tient dans `arcade/jeux/<nom>.js` et, au besoin, `arcade/jeux/<nom>/` (images en webp, 150 Ko au plus). Recopiez-y ce que vous gardez de votre bloc de `jeux.js`, puis faites-le évoluer librement. Votre étalon et votre banc : `outils/arcade/<nom>-*.js`.
