@@ -14,7 +14,7 @@
    niveau atteint par le joueur, dix au plus par borne, 390 au plus ; à égalité, la plus grande somme de meilleurs scores. Un joueur qui n'a
    encore jamais donné d'initiales n'y paraît pas.
    Coupes (arcade/coupe.js) : le total d'une coupe se dépose par le même POST, jeu "coupe-<id>" (treize identifiants, champ id de COUPES), niveau = circuit
-   (1 Espoirs, 2 Pro, 3 Élite), score multiple de 10, 9 000, 18 000 et 31 500 au plus ; rendu dans t comme une borne, hors grand chelem. Le GET rend aussi
+   (1 Espoirs, 2 Pro, 3 Élite), score multiple de 10, 9 000, 24 000 et 52 500 au plus (3, 4 et 5 épreuves) ; rendu dans t comme une borne, hors grand chelem. Le GET rend aussi
    c, championnat de l'équipe : [["ABC", 45210, 6], …], dix premiers : initiales, somme des meilleurs totaux du joueur sur les treize coupes, coupes courues.
    POST { action: "stats", code, prenom } -> 200 { s } : les statistiques du joueur connecté, de même forme que sur l'appareil (scores.partie) ;
    lecture seule. Toute autre réponse : la page des statistiques garde celles de l'appareil et le dit. */
