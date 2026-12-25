@@ -113,7 +113,14 @@ function fauxServeur(o) {
       try { if (!anonyme[0]) localStorage.setItem('pharmacotechnie-enigme-2026', JSON.stringify({ code: 'code-essai', prenom: 'Testeur', jour: anonyme[1] })); } catch (e) {}
       // Témoin des lectures : chaque oscillateur lancé par le xylophone est compté.
       const A = window.AudioContext; if (A) { const f = A.prototype.createOscillator; window.__osc = 0; A.prototype.createOscillator = function () { window.__osc++; return f.call(this); }; }
-    }, [Boolean(o.anonyme), (o.date || '2026-12-24').slice(0, 10)]);
+      // Panne de Safari simulée (option « fige ») : l'horloge des contextes ouverts tant que __fige est posé ne tourne
+      // pas, alors que leur état reste « running ».
+      window.__fige = anonyme[2]; window.__ctxs = 0;
+      if (A && anonyme[2]) window.AudioContext = class extends A {
+        constructor(x) { super(x); window.__ctxs++; this.__f = window.__fige; }
+        get currentTime() { return this.__f ? 0 : super.currentTime; }
+      };
+    }, [Boolean(o.anonyme), (o.date || '2026-12-24').slice(0, 10), Boolean(o.fige)]);
     await page.goto(base + 'index.html' + (o.requete || '') + '#sapin');
     await page.waitForTimeout(800);
     await page.evaluate(j => avOpen(j), o.goutte || 24);
@@ -269,6 +276,26 @@ function fauxServeur(o) {
   ok(/^(29|30) s pour répondre · 2 points en jeu$/.test(hm.temps) && (hm.traits.match(/linear-gradient/g) || []).length === 1 && /66\.67% 0/.test(hm.traits), 'handicap : « 2 points en jeu » dès le départ, un seul trait au palier de 10 s (' + hm.temps + ')');
   await page.click('.bt-opt[data-k="' + F.bonne() + '"]'); await page.waitForTimeout(700);
   ok(/Bien entendu : \+2 points/.test(await vuePage(page)) && (await texte(page, '.bt-tete')).endsWith('Score 2/30') && erreurs.length === 0, 'handicap : air reconnu en moins de 5 s, « +2 points », score en cours 2/30, aucune erreur JavaScript (' + erreurs.join(' | ') + ')');
+  await ctx.close();
+  /* ---------- Son bloqué pendant un air : horloge audio figée (signalement du 25 décembre, iPad) ---------- */
+  F = fauxServeur({ juge: true });
+  ({ ctx, page, erreurs } = await ouvrir(F, { fige: true }));
+  await page.click('.bt-go'); await page.click('.bt-go'); await page.waitForTimeout(1700);
+  const sb = await page.evaluate(() => {
+    const z = document.querySelector('.bt-sapin'), x = z.querySelector('.xy'), b = z.querySelector('.xy-btn'), e = z.querySelector('.xy-etat'), r = b.getBoundingClientRect(), re = e.getBoundingClientRect();
+    return { bl: x.classList.contains('bloque'), joue: x.classList.contains('joue'), go: b.classList.contains('go') && !b.disabled, t: b.textContent, e: e.textContent, h: r.height, vu: r.top >= 0 && r.bottom <= innerHeight && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === b,
+      evu: re.height > 0 && re.bottom <= innerHeight, opts: [...z.querySelectorAll('.bt-opt')].filter(o => !o.disabled).length, temps: z.querySelector('.bt-temps').textContent, plein: z.classList.contains('bt-plein'), sw: document.documentElement.scrollWidth, n: window.__ctxs };
+  });
+  ok(sb.bl && !sb.joue && sb.go && /Écouter/.test(sb.t) && /Le son est bloqué : touchez « Écouter »/.test(sb.e), 'horloge audio figée pendant un air : lecture arrêtée, « Écouter » mis en avant, « Le son est bloqué » (' + sb.e + ')');
+  ok(sb.plein && sb.vu && sb.evu && sb.h >= 44 && sb.sw <= 390, 'son bloqué en plein écran : bouton de ' + Math.round(sb.h) + ' px à l\'écran, touchable, message visible, pas de débordement');
+  ok(sb.opts === 4 && /^(27|28|29) s pour répondre/.test(sb.temps) && F.S.r.length === 1 && F.S.r[0].c === undefined, 'son bloqué : le chrono court, les quatre propositions restent ouvertes, rien de scellé (' + sb.temps + ')');
+  await page.screenshot({ path: path.join(dossier, 'air-son-bloque.png') });
+  const oscAvant = await page.evaluate(() => { window.__fige = false; return window.__osc; });
+  await page.click('.bt-sapin .xy-btn'); await page.waitForTimeout(500);
+  const sr = await page.evaluate(() => { const x = document.querySelector('.bt-sapin .xy'); return { joue: x.classList.contains('joue'), bl: x.classList.contains('bloque'), osc: window.__osc, n: window.__ctxs, t: x.querySelector('.xy-btn').textContent }; });
+  ok(sr.joue && !sr.bl && sr.osc > oscAvant + 5 && sr.n === sb.n + 1 && /^Écoute en cours/.test(sr.t), 'toucher « Écouter » : contexte audio neuf, l\'air repart, première écoute non décomptée (' + sr.t + ')');
+  await page.click('.bt-opt[data-k="' + F.S.opts[0].indexOf(F.S.t[0]) + '"]'); await page.waitForTimeout(700);
+  ok(/Bien entendu/.test(await vuePage(page)) && F.S.r[0].c === F.S.opts[0].indexOf(F.S.t[0]) && erreurs.length === 0, 'après la reprise : réponse scellée et jugée comme d\'habitude, aucune erreur JavaScript (' + erreurs.join(' | ') + ')');
   await ctx.close();
   F = fauxServeur({ juge: true });
   ({ ctx, page, erreurs } = await ouvrir(F, { largeur: 1280, hauteur: 900 }));
