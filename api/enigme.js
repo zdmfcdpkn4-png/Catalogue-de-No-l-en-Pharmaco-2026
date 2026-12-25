@@ -1166,15 +1166,25 @@ async function handler(req, res) {
     // `reinitialiser: { joueur, n, groupe, essai }`. joueur : pseudo ou nom de liste ; groupe : true pour une fiche du groupe
     // restreint ; essai : true pour relire sans rien changer. Efface la partie de la porte (tentatives, réponses), ses essais
     // libres et le choix d'épreuve, et rend ce qui a été effacé. La porte redevient « jamais lancée ».
+    // Séance de blind test (demande du pharmacien, 25 décembre, tablette restée muette) : `seance` (1 à 4) à la place de `n`
+    // efface la partie de cette séance ; le joueur en retire une série neuve à son prochain lancement. Rendu : le nombre
+    // d'airs lancés, scellés et justes, jamais un titre.
     if (admin && b.reinitialiser && typeof b.reinitialiser === 'object') {
       const o = b.reinitialiser, nom = norm(String(o.joueur || '').trim().replace(/’/g, "'")), n = o.n;
-      if (!nom || !Number.isInteger(n) || n < 1 || n > 25) return res.status(400).json({ error: 'reinitialiser' });
+      const XB = o.seance !== undefined ? blindDe(B) : null, SB = XB && Number.isInteger(o.seance) ? seancesBlind(XB)[o.seance - 1] : null;
+      if (!nom || (o.seance !== undefined ? !SB || n !== undefined : !Number.isInteger(n) || n < 1 || n > 25)) return res.status(400).json({ error: 'reinitialiser' });
       const Gr = o.groupe ? await Restreint.lire().catch(() => null) : null;
       if (o.groupe && !Gr) return res.status(400).json({ error: 'restreint' });
       const mod = Gr ? fn => modifierGroupe(Gr, fn) : modifier;
       return res.status(200).json(await mod(joueurs => {
         const cles = Object.keys(joueurs).filter(c => c === nom || norm(joueurs[c].l || '') === nom);
         if (cles.length !== 1) return { fin: () => ({ ok: true, reinitialise: false, trouves: cles.length }) };
+        if (SB) {
+          const bt = joueurs[cles[0]][SB.cle], avant = bt ? { seance: o.seance, airs: bt.t.length, lances: bt.r.length, scelles: bt.r.filter(x => x.c !== undefined).length, sans: bt.r.filter(x => x.c === -1).length, justes: justesBlind(bt) } : null;
+          if (o.essai || !bt) return { fin: () => ({ ok: true, reinitialise: false, avant }) };
+          delete joueurs[cles[0]][SB.cle];
+          return { ok: () => ({ ok: true, reinitialise: true, avant }) };
+        }
         const j = joueurs[cles[0]], L = Object.keys(j.l2 || {}).filter(k => k === String(n) || k.startsWith(n + '-'));
         const avant = { r: j.r[n] || null, libres: Object.fromEntries(L.map(k => [k, j.l2[k]])), lancees: Object.keys(j.r) };
         if (o.essai) return { fin: () => ({ ok: true, reinitialise: false, avant }) };
