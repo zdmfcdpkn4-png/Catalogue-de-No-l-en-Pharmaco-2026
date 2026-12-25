@@ -364,9 +364,13 @@ const seancesBlind = X => (Array.isArray(X.seances) && X.seances.length ? X.sean
 const paliersBlind = X => (Array.isArray(X.paliers) && X.paliers.length ? X.paliers : null);
 const hautBlind = X => (paliersBlind(X) ? Math.max(1, ...paliersBlind(X).map(p => p[1])) : X.pts || 2);
 const tempsBlind = (X, r) => Math.max(0, (r.v - r.d) / 1000 - (X.marge || 0));
-const palierBlind = (X, r) => { const P = paliersBlind(X); if (!P) return X.pts || 2; const t = tempsBlind(X, r); for (const [seuil, pts] of P) if (t <= seuil) return pts; return 1; };
+// Handicap (demande du pharmacien, 25 décembre, pour sa propre fiche) : `cap`, le palier le plus haut qu'un joueur peut gagner
+// (2 : une bonne réponse dans les 5 s vaut 2 et non 3). Gardé sur la fiche (`hb`) et sur chacune de ses séances (`h`), posé par
+// l'administration (action `handicapBlind`) ; le plafond de la séance reste rapporté au palier le plus haut : c'est un handicap.
+const palierBlind = (X, r, cap) => { const P = paliersBlind(X); if (!P) return X.pts || 2; const t = tempsBlind(X, r), borne = p => (cap > 0 ? Math.min(p, cap) : p); for (const [seuil, pts] of P) if (t <= seuil) return borne(pts); return 1; };
+const possibleBlind = (X, S, cap) => (cap > 0 && paliersBlind(X) ? Math.round(S.nb * Math.min(cap, hautBlind(X)) * maxBlind(X, S) / (S.nb * hautBlind(X))) : maxBlind(X, S));
 const justeBlind = (bt, i) => { const r = bt.r[i]; return Boolean(r) && r.c >= 0 && bt.o[i][r.c] === bt.t[i]; };
-const brutBlind = (X, bt) => bt.r.reduce((t, r, i) => t + (justeBlind(bt, i) ? palierBlind(X, r) : 0), 0);
+const brutBlind = (X, bt) => bt.r.reduce((t, r, i) => t + (justeBlind(bt, i) ? palierBlind(X, r, bt.h) : 0), 0);
 const maxBlind = (X, S) => S.max || S.nb * hautBlind(X);
 const ptsSeanceBlind = (X, S, bt) => Math.round(brutBlind(X, bt) * maxBlind(X, S) / (S.nb * hautBlind(X)));
 const compteBlind = (X, S, j, jour) => { const bt = j && j[S.cle]; return bt && (etatSeance(S.n, jour) === 'close' || bt.r.filter(r => r.c !== undefined).length >= S.nb) ? ptsSeanceBlind(X, S, bt) : 0; };
@@ -428,7 +432,9 @@ function vueBlind(B, j, jour, maintenant, S) {
   S = S || seancesBlind(X)[0];
   const e = etatSeance(S.n, jour), nb = S.nb, P = paliersBlind(X), o = { etat: e, jour: S.n, seance: S.i + 1, ferme: dateDe(finSeance(S.n)), nb, i: 0, fini: false, max: maxBlind(X, S), paliers: P ? P.concat([[null, 1]]) : undefined };
   const bt = j && j[S.cle] ? JSON.parse(JSON.stringify(j[S.cle])) : null;
+  if (j && j.hb > 0) o.cap = j.hb;
   if (!bt) return o;
+  if (bt.h > 0) o.cap = bt.h;
   echoirBlind(X, bt, maintenant);
   o.i = bt.r.filter(r => r.c !== undefined).length; o.fini = o.i >= nb;
   const k = bt.r.length - 1, c = bt.r[k];
@@ -439,7 +445,7 @@ function vueBlind(B, j, jour, maintenant, S) {
   // `brut` : somme des paliers ; `pts` de la séance : ramenés à son plafond.
   const faits = bt.r.map((r, i) => [r, i]).filter(x => x[0].c !== undefined);
   o.bonnes = justesBlind(bt); o.brut = brutBlind(X, bt); o.pts = ptsSeanceBlind(X, S, bt);
-  o.detail = faits.map(([r, i]) => { const juste = justeBlind(bt, i); return { titre: X.airs[bt.t[i]].t, choix: r.c >= 0 ? X.airs[bt.o[i][r.c]].t : null, juste, pts: juste ? palierBlind(X, r) : 0, t: P && r.c >= 0 ? Math.round(tempsBlind(X, r) * 10) / 10 : undefined }; });
+  o.detail = faits.map(([r, i]) => { const juste = justeBlind(bt, i); return { titre: X.airs[bt.t[i]].t, choix: r.c >= 0 ? X.airs[bt.o[i][r.c]].t : null, juste, pts: juste ? palierBlind(X, r, bt.h) : 0, t: P && r.c >= 0 ? Math.round(tempsBlind(X, r) * 10) / 10 : undefined }; });
   return o;
 }
 const justeCasse = (id, j) => Boolean(j && j.ct && j.ct[id] && casseTete().controler(grilleCasse(id), j.ct[id].p).ok);
@@ -1056,8 +1062,8 @@ function detailFamilles(B, joueurs, jour) {
     for (const cle of cles) {
       const bt = joueurs[cle][S.cle];
       if (!bt || !(clos || bt.r.filter(r => r.c !== undefined).length >= S.nb)) continue;
-      const pts = ptsSeanceBlind(X, S, bt), pal = bt.r.map((r, i) => (justeBlind(bt, i) ? palierBlind(X, r) : 0));
-      vu = true; poser(cle, 'b' + S.n, { p: pts, ok: justesBlind(bt), sur: S.nb, v: P ? [3, 2, 1].map(k => pal.filter(x => x === k).length) : undefined }); compter(cle, 'b', pts);
+      const pts = ptsSeanceBlind(X, S, bt), pal = bt.r.map((r, i) => (justeBlind(bt, i) ? palierBlind(X, r, bt.h) : 0));
+      vu = true; poser(cle, 'b' + S.n, { p: pts, m: bt.h > 0 ? possibleBlind(X, S, bt.h) : undefined, ok: justesBlind(bt), sur: S.nb, v: P ? [3, 2, 1].map(k => pal.filter(x => x === k).length) : undefined }); compter(cle, 'b', pts);
     }
     if (vu) epreuves.push({ id: 'b' + S.n, f: 'b', titre: 'Blind test du ' + S.n, porte: null, jour: S.n, max: maxBlind(X, S), statut: clos ? 'close' : 'provisoire', clos: dateDe(finSeance(S.n)) });
   }
@@ -1192,6 +1198,24 @@ async function handler(req, res) {
         for (const k of L) delete j.l2[k];
         if (j.ce) delete j.ce[n];
         return { ok: () => ({ ok: true, reinitialise: true, avant }) };
+      }));
+    }
+    // Handicap au blind test (administration ; demande du pharmacien, 25 décembre) : `handicapBlind: { joueur, cap, essai }`.
+    // joueur : pseudo ou nom de liste du groupe principal (une fiche qui compte aussi dans le groupe restreint y porte le même
+    // handicap) ; cap : 1 ou 2, le palier le plus haut qu'il peut gagner, 0 pour le lever ; essai : true pour relire sans rien
+    // changer. Vaut pour ses séances jouées (points recalculés à la lecture) comme pour celles à venir. Rend ses points par séance.
+    if (admin && b.handicapBlind && typeof b.handicapBlind === 'object') {
+      const o = b.handicapBlind, nom = norm(String(o.joueur || '').trim().replace(/’/g, "'")), XB = blindDe(B);
+      if (!nom || !XB || ![0, 1, 2].includes(o.cap)) return res.status(400).json({ error: 'handicapBlind' });
+      return res.status(200).json(await modifier(joueurs => {
+        const cles = Object.keys(joueurs).filter(c => c === nom || norm(joueurs[c].l || '') === nom);
+        if (cles.length !== 1) return { fin: () => ({ ok: true, handicap: false, trouves: cles.length }) };
+        const j = joueurs[cles[0]], SS = seancesBlind(XB), pts = () => SS.map(S => (j[S.cle] ? [S.n, ptsSeanceBlind(XB, S, j[S.cle]), possibleBlind(XB, S, j[S.cle].h)] : [S.n, null, possibleBlind(XB, S, j.hb)]));
+        const avant = { cap: j.hb || 0, seances: pts() };
+        if (o.essai) return { fin: () => ({ ok: true, handicap: false, avant }) };
+        if (o.cap) j.hb = o.cap; else delete j.hb;
+        for (const S of SS) if (j[S.cle]) { if (o.cap) j[S.cle].h = o.cap; else delete j[S.cle].h; }
+        return { ok: () => ({ ok: true, handicap: true, avant, apres: { cap: j.hb || 0, seances: pts() } }) };
       }));
     }
     // Diagnostic du magasin (administration, lecture seule) : l'étiquette du fichier des joueurs vue par l'API et par la lecture.
@@ -1508,6 +1532,7 @@ async function handler(req, res) {
         if (!j || (j.b === undefined && !G)) return refus(403, 'profil');
         if (!handler.sansVerrou && !(j.s && j.s[S.n])) return refus(403, 'sapin');
         const bt = j[S.cle] || (j[S.cle] = tirerBlind(X, S, SS.filter(x => x !== S && j[x.cle]).flatMap(x => j[x.cle].t), SS.filter(x => x !== S && j[x.cle]).flatMap(x => j[x.cle].o.flat()), SS.filter(x => x !== S && !j[x.cle]).reduce((r, x) => { const n = Number.isInteger(x.noel) ? Math.min(x.noel, x.nb) : 0; r[1] += n; r[0] += x.nb - n; return r; }, { 0: 0, 1: 0 })));
+        if (j.hb > 0 && !bt.h) bt.h = j.hb;
         echoirBlind(X, bt, maintenant);
         const k = bt.r.length, cours = k && bt.r[k - 1].c === undefined ? bt.r[k - 1] : null;
         if (b.rep === undefined) { // lancer : l'air en cours, sinon le suivant
@@ -1702,7 +1727,7 @@ handler.statsReleve = j => {
     const b = j[S.cle];
     if (!b || !Array.isArray(b.r) || !b.r.length || !Array.isArray(b.t) || !Array.isArray(b.o)) continue;
     const faits = b.r.map((r, i) => [r, i]).filter(x => x[0] && x[0].c !== undefined);
-    const pal = faits.map(([r, i]) => (justeBlind(b, i) ? palierBlind(X, r) : 0));
+    const pal = faits.map(([r, i]) => (justeBlind(b, i) ? palierBlind(X, r, b.h) : 0));
     bt[S.n] = [Number.isFinite(b.r[0].d) ? b.r[0].d : null, faits.length, S.nb, pal.filter(x => x > 0).length, [3, 2, 1].map(k => pal.filter(x => x === k).length), ptsSeanceBlind(X, S, b), maxBlind(X, S),
       faits.filter(([r]) => r.c >= 0 && Number.isFinite(r.v) && Number.isFinite(r.d)).map(([r]) => Math.round(tempsBlind(X, r) * 10) / 10), faits.filter(([r]) => !(r.c >= 0)).length];
   }
