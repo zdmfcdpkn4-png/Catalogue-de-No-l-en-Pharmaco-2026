@@ -95,8 +95,17 @@
   };
   const jugee = () => Array.isArray(vue && vue.detail);                 // le serveur rend-il le verdict ?
   const maxi = () => (vue && Number(vue.max)) || (vue ? vue.nb * 2 : 0);
-  const paliers = () => (vue && Array.isArray(vue.paliers) && vue.paliers.length ? vue.paliers : null);
-  const haut = () => (paliers() ? Math.max(1, ...paliers().map(p => Number(p[1]) || 0)) : 2); // points du meilleur palier
+  const bruts = () => (vue && Array.isArray(vue.paliers) && vue.paliers.length ? vue.paliers : null);
+  // Handicap (demande du pharmacien, 25 décembre, pour sa propre fiche) : la vue porte `cap`, le palier le plus haut que ce
+  // joueur peut gagner. Les paliers affichés (bandeau du chrono, traits, notice) sont bornés à ce plafond, et deux paliers
+  // devenus égaux n'en font plus qu'un ; le barème de la série reste compté sur le meilleur palier du serveur (`haut`).
+  const cap = () => { const c = vue ? Number(vue.cap) : 0; return c > 0 ? c : 0; };
+  const paliers = () => {
+    const P = bruts(), c = cap(); if (!P || !c) return P;
+    const Q = P.map(([s, p]) => [s, Math.min(Number(p) || 0, c)]);
+    return Q.filter((q, k) => k === Q.length - 1 || q[1] !== Q[k + 1][1]);
+  };
+  const haut = () => (bruts() ? Math.max(1, ...bruts().map(p => Number(p[1]) || 0)) : 2); // points du meilleur palier
   const palierA = t => { for (const [s, p] of paliers() || []) if (s === null || t <= s) return p; return 0; }; // affichage seulement
   const ptsAir = d => (d.juste ? Number(d.pts) || 2 : 0);
   const enLettres = n => ({ 10: "Dix", 20: "Vingt" })[n] || String(n);
@@ -274,12 +283,12 @@ html.bt-plein-on,html.bt-plein-on body{overflow:hidden}
     const X = window.PharmacoXylophone; if (!X || !X.bilan) return;
     const D = vue.detail, bonnes = vue.bonnes !== undefined ? vue.bonnes : D.filter(d => d.juste).length, vides = D.filter(d => !d.choix).length;
     const pts = vue.pts !== undefined ? vue.pts : D.reduce((s, d) => s + ptsAir(d), 0), part = maxi() ? pts / maxi() : 0;
-    const T = D.filter(d => d.juste && d.t !== undefined).map(d => Number(d.t)), H = haut();
+    const T = D.filter(d => d.juste && d.t !== undefined).map(d => Number(d.t)), H = haut(), HC = cap() ? Math.min(H, cap()) : H;
     const brut = vue.brut !== undefined ? vue.brut : D.reduce((s, d) => s + ptsAir(d), 0);
     tableau = X.bilan(corps, {
       score: pts, max: maxi(), airs: paliers() ? D.map(ptsAir) : D.map(d => (d.juste ? 1 : 0)), haut: paliers() ? H : 1,
       chiffres: paliers()
-        ? [[bonnes + "/" + vue.nb, "airs reconnus"], [D.filter(d => ptsAir(d) >= H).length, "à " + H + " points"], T.length ? [secondes((T.reduce((a, b) => a + b, 0) / T.length).toFixed(1)), "temps moyen"] : [vides, "sans réponse"], [brut + "/" + vue.nb * H, "au barème"]]
+        ? [[bonnes + "/" + vue.nb, "airs reconnus"], [D.filter(d => ptsAir(d) >= HC).length, "à " + HC + " points"], T.length ? [secondes((T.reduce((a, b) => a + b, 0) / T.length).toFixed(1)), "temps moyen"] : [vides, "sans réponse"], [brut + "/" + vue.nb * H, "au barème"]]
         : [[bonnes + "/" + vue.nb, "airs reconnus"], [vides, "sans réponse"], [vue.nb, "airs joués"]],
       phrase: part >= 0.8 ? "Oreille validée : lot libéré avec les félicitations du contrôle." : part >= 0.5 ? "Dosage correct : quelques airs sont restés sous scellé." : "Lot à retravailler : un tour de chant s'impose avant le réveillon."
     });
@@ -308,7 +317,7 @@ html.bt-plein-on,html.bt-plein-on body{overflow:hidden}
     carte("rg-e", "ecoute", "Écouter", "Chaque air est joué une fois, avec deux réécoutes au plus.");
     carte("rg-r", "reponse", "Répondre", "Quatre titres proposés, une seule réponse, scellée dès le toucher.");
     if (P) {
-      carte("rg-v", "vite", "Aller vite", "Bonne réponse : " + P.map(([s, p], k) => k ? p + (s === null ? " ensuite" : " dans les " + s) : points(p) + (s === null ? "" : " dans les " + s + " premières secondes")).join(", ") + ". Le chrono part au lancement de l'air.");
+      carte("rg-v", "vite", "Aller vite", "Bonne réponse : " + P.map(([s, p], k) => k ? p + (s === null ? " ensuite" : " dans les " + s) : points(p) + (s === null ? "" : " dans les " + s + " premières secondes")).join(", ") + "." + (cap() ? " Handicap : " + points(cap()) + " au plus par air." : "") + " Le chrono part au lancement de l'air.");
       carte("rg-s", "score", "Le score", "Vos points de la série ramenés sur " + maxi() + ", arrondis.");
     } else carte("rg-s", "points", "Les points", points(par) + " par air reconnu, " + maxi() + " au plus. Le chrono court dès le lancement de l'air.");
     carte("rg-o", "son", "Le son", "Montez le son et désactivez le mode silencieux avant de lancer.");

@@ -63,6 +63,24 @@ async function jouer(code, prenom, porte, brut) {
   check('une tentative classée repart et s\'enregistre', r.s === 200 && fichier('enigme-restreint.json').tessa.r[1].e.length === 1 && fichier('enigme-restreint.json').tessa.r[1].e[0].b === 120, r);
   r = await post({ code: A, reinitialiser: { joueur: 'albator', n: 1 } });
   check('groupe principal, par le pseudo : remise à zéro', r.j.reinitialise === true && !fichier('enigme.json').albator.r[1], r);
+  // Séance de blind test (25 décembre) : la séance du 25 (seance 2) jouée en partie, puis remise à zéro.
+  le('2026-12-25T10:00:00+01:00');
+  for (let i = 0; i < 3; i++) { await post({ code: C, prenom: 'Albator', action: 'blind', seance: 2, lancer: true }); simule += 3000; await post({ code: C, prenom: 'Albator', action: 'blind', seance: 2, rep: i ? 0 : -1 }); }
+  await post({ code: C, prenom: 'Albator', action: 'blind', seance: 3, lancer: true });
+  const t0 = fichier('enigme.json').albator.bt2.t.slice(), bt3 = JSON.stringify(fichier('enigme.json').albator.bt3);
+  r = await post({ code: C, reinitialiser: { joueur: 'albator', seance: 2 } });
+  check('blind test, avec le code d\'équipe : rien', Boolean(fichier('enigme.json').albator.bt2) && !(r.j && r.j.reinitialise), r);
+  r = await post({ code: A, reinitialiser: { joueur: 'albator', seance: 9 } });
+  check('blind test, séance hors rang : 400', r.s === 400 && Boolean(fichier('enigme.json').albator.bt2), r);
+  r = await post({ code: A, reinitialiser: { joueur: 'albator', seance: 2, essai: true } });
+  check('blind test, essai : lecture seule, trois airs lancés et scellés, un sans réponse, aucun titre rendu', r.j.reinitialise === false && r.j.avant.lances === 3 && r.j.avant.scelles === 3 && r.j.avant.sans === 1 && r.j.avant.airs === 20 && Object.keys(r.j.avant).join() === 'seance,airs,lances,scelles,sans,justes' && Boolean(fichier('enigme.json').albator.bt2), r);
+  r = await post({ code: A, reinitialiser: { joueur: 'albator', seance: 2 } });
+  check('blind test : séance effacée, l\'autre séance et les portes intactes', r.j.reinitialise === true && !fichier('enigme.json').albator.bt2 && JSON.stringify(fichier('enigme.json').albator.bt3) === bt3, r);
+  r = await post({ code: A, reinitialiser: { joueur: 'albator', seance: 2 } });
+  check('blind test : rien à effacer une seconde fois', r.j.reinitialise === false && r.j.avant === null, r);
+  r = await post({ code: C, prenom: 'Albator', action: 'blind', seance: 2, lancer: true });
+  const N2 = fichier('enigme.json').albator;
+  check('blind test : une série neuve de vingt airs repart au premier, sans air commun avec l\'autre séance', r.s === 200 && N2.bt2.t.length === 20 && N2.bt2.r.length === 1 && !N2.bt2.t.some(x => N2.bt3.t.includes(x)), [r.s, N2.bt2.t.length]);
   console.log(`\n${n - ko} OK, ${ko} échec(s)`);
   process.exit(ko ? 1 : 0);
 })();

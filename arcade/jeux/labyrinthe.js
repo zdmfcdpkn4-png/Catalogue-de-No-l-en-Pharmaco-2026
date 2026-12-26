@@ -866,12 +866,12 @@
       tv += dt; if (fondu > 0) fondu -= dt;
       const q = pos(s.j), hx = cx(q[0]), hy = cy(q[1]);
       if (s.etiq > avEtiq) {
-        avEtiq = s.etiq; tSerie = tv;
+        avEtiq = s.etiq; tSerie = tv; if (root.PharmacoArcadeSon) root.PharmacoArcadeSon.evt("etiquette", { combo: s.serie, cote: hx / 180 - 1 });
         jet(hx, hy, 3, Y, 60, 0, 0.4); if (s.serie % 5 === 0) { anneau(hx, hy, s.serie >= 20 ? O : Y, 70, 0.35); vib("tic"); }
         if (SERIES_DITES[s.serie]) { dire(SERIES_DITES[s.serie] + " ×" + s.serie); jet(hx, hy, 14, O, 120, 0, 0.6); vib("bravo"); }
       }
       for (const e of s.evts.splice(0)) {
-        if (DIT[e.k]) dire(DIT[e.k]);
+        if (DIT[e.k]) dire(DIT[e.k]); if (root.PharmacoArcadeSon) root.PharmacoArcadeSon.evt(e.k, { cote: hx / 180 - 1 });
         if (e.k === "prise") { vib("rate"); choc = tv; if (e.e === s.j.e || s.fini) { jet(cx(e.x), cy(e.y), 22, R, 170, 0, 0.7); jet(cx(e.x), cy(e.y), 10, G, 110, 0, 0.7); anneau(cx(e.x), cy(e.y), R, 150, 0.45); } }
         else if (e.k === "lingette") { vib("ok"); anneau(hx, hy, G, 420, 0.7); anneau(hx, hy, "#fff", 300, 0.6); jet(hx, hy, 18, "#fff", 90, 3, 1.1); }
         else if (e.k === "uv") { vib("ok"); tUv = tv; uvX = hx; uvY = hy; anneau(hx, hy, V, RA.uv * T / 0.5, 0.5); }
@@ -1018,7 +1018,7 @@
     let annonce = -1; const annoncer = () => { const v = enCours(s); if (v !== annonce && typeof opt.onScore === "function") { annonce = v; opt.onScore(v); } };
     const arret = boucle(dt => {
       if (!clos && !fiche && !attente) {
-        pas(s, dt); annoncer();
+        pas(s, dt); annoncer(); if (root.PharmacoArcadeSon) root.PharmacoArcadeSon.etat({ chrono: s.fini ? 99 : s.duree - s.t });
         if (s.fini) {
           clos = true; ancre = null;
           if (s.reussi) memoire.vies = tenues(s);

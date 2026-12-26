@@ -13,7 +13,7 @@ const PROFILS = { maladroit: { sig: 0.07, oubli: 0.2, retard: 0.06, soin: 0, til
 function copie(s) {
   const c = Object.assign({}, s); c.h = hasard(Math.floor(alea() * 1e9));
   for (const k of ['bat', 'billes', 'tourn', 'patrons', 'battants', 'bascules']) c[k] = s[k].map(o => Object.assign({}, o));
-  for (const k of ['clapets', 'voies', 'etiq', 'etiqT', 'rangT', 'tapeT', 'frondeT', 'glace', 'faits', 'portes']) c[k] = s[k].slice(); c.vides2 = { g: s.vides2.g.slice(), d: s.vides2.d.slice() };
+  for (const k of ['clapets', 'voies', 'etiq', 'etiqT', 'rangT', 'tapeT', 'frondeT', 'glace', 'faits', 'portes']) c[k] = s[k].slice(); for (const k of ['vides2', 'coups']) c[k] = { g: s[k].g.slice(), d: s[k].d.slice() }; c.leveeT = Object.assign({}, s.leveeT); c.combo = Object.assign({}, s.combo); c.qui = null;
   c.rangs = s.rangs.map(R => R.slice()); c.st = Object.assign({}, s.st); c.evts = []; return c;
 }
 const dansZone = (q, b) => { const u = (b.x - q.x) * q.sens; return !b.lane && !b.rampe && !b.puits && !b.bloquee && u > 4 && u < q.long + 6 && b.y > q.y - 24 && b.y < q.y + 34 && b.vy > -60; };
@@ -43,20 +43,23 @@ function niveau(n, P, reserve, bilan) {
       z = plans[i]; if (z && s.t >= z.t0 && s.t < z.t1) s[q.d ? 'd' : 'g'] = true;
     });
     if (P.tilt && s.tilts < 3 && Math.floor(s.t * 20) !== vieux) { vieux = Math.floor(s.t * 20); const b = s.billes.find(b => !b.lane && !b.rampe && b.y > 440 && b.y < 480 && Math.abs(b.x - 169) < 12 && b.vy > 150); if (b && alea() < P.tilt * 0.3) J.secouer(s); }
-    J.unPas(s); s.evts.length = 0;
+    J.unPas(s); for (const e of s.evts) if (e.k === 'choc') bilan.rang[e.v] = (bilan.rang[e.v] || 0) + 1; s.evts.length = 0;
     for (const b of s.billes) if (!isFinite(b.x + b.y + b.vx + b.vy)) throw Error('bille perdue dans les calculs');
   }
-  bilan.debloques += s.debloques; bilan.echappees += s.echappees; bilan.t += s.joue; bilan.figees += s.t >= 400;
+  bilan.max.push(s.st.serie); bilan.debloques += s.debloques; bilan.echappees += s.echappees; bilan.t += s.joue; bilan.figees += s.t >= 400;
   return { reussi: s.reussi, score: J.score(s), joue: s.joue, duree: s.t, reserve: J.reserveApres(s), panne: s.panne, av: J.avance(s), sur: s.surplus };
 }
 function profil(nom) {
-  const P = PROFILS[nom], NB = 16, essais = Array(NB).fill(0), reussis = Array(NB).fill(0), arret = Array(NB).fill(0), sc = Array(NB).fill(0), sr = Array(NB).fill(0), joue = Array(NB).fill(0), bilan = { debloques: 0, echappees: 0, t: 0, figees: 0 }; let dur = 0, total = 0, niv = 0; const pannes = {};
+  const P = PROFILS[nom], NB = 26, essais = Array(NB).fill(0), reussis = Array(NB).fill(0), arret = Array(NB).fill(0), sc = Array(NB).fill(0), sr = Array(NB).fill(0), joue = Array(NB).fill(0), bilan = { debloques: 0, echappees: 0, t: 0, figees: 0, max: [], rang: [] }; let dur = 0, total = 0, niv = 0; const pannes = {}, butins = [], notes = [];
   for (let i = 0; i < K; i++) {
-    if (SEUL >= 0) { const r = niveau(SEUL, P, 0, bilan); essais[SEUL]++; reussis[SEUL] += r.reussi; sc[SEUL] += r.score; if (r.reussi) sr[SEUL] += r.score / (1 + SEUL / 2); joue[SEUL] += r.joue; dur += r.duree; if (r.panne) pannes[r.panne] = (pannes[r.panne] || 0) + 1; continue; }
+    if (SEUL >= 0) { const r = niveau(SEUL, P, 0, bilan); essais[SEUL]++; reussis[SEUL] += r.reussi; sc[SEUL] += r.score; if (r.reussi) sr[SEUL] += r.score / (1 + SEUL / 2); joue[SEUL] += r.joue; if (r.reussi) { butins.push(r.sur); notes.push(r.score / (1 + SEUL / 2)); } dur += r.duree; if (r.panne) pannes[r.panne] = (pannes[r.panne] || 0) + 1; continue; }
     let n = 0, res = 0;
     for (; n < 40; n++) { const r = niveau(n, P, res, bilan); dur += r.duree + 6; total += r.score; res = r.reserve; if (n < NB) { essais[n]++; reussis[n] += r.reussi; sc[n] += r.score / (1 + n / 2); if (r.reussi) sr[n] += r.score / (1 + n / 2); joue[n] += r.joue; } if (!r.reussi) { pannes[r.panne] = (pannes[r.panne] || 0) + 1; break; } }
     arret[Math.min(NB - 1, n)]++; niv += n + 1;
   }
+  if (SEUL >= 0 && butins.length) { butins.sort((a, b) => a - b); const part = v => Math.round(100 * notes.filter(n => n >= v).length / notes.length) + ' %', q = u => Math.round(butins[Math.min(butins.length - 1, Math.floor(u * butins.length))]); console.log('butin après réussite, quartiles :', q(0.25), q(0.5), q(0.75), '| 95 % :', q(0.95), '| unité :', J.unite(J.plan(SEUL)).join(' exposant '), '| médailles, parts des réussites : argent', part(1875), 'or', part(2250), 'platine', part(2450)); }
+  bilan.max.sort((a, b) => a - b); const qm = u => bilan.max[Math.min(bilan.max.length - 1, Math.floor(u * bilan.max.length))], pm = r => (60 * (bilan.rang[r] || 0) / bilan.t).toFixed(1);
+  console.log('plus longue série du niveau, quartiles :', qm(0.25), qm(0.5), qm(0.75), '| 95 % :', qm(0.95), '| séries par minute atteignant 3, 6, 9, 12, 20 :', [3, 6, 9, 12, 20].map(pm).join(' '));
   const att = k => Math.round(100 * arret.slice(k - 1).reduce((a, b) => a + b, 0) / K), par = (T, f) => T.map((v, i) => essais[i] ? f(v / essais[i]) : '.').join(' ');
   console.log(nom.padEnd(10), SEUL >= 0 ? '' : '| niveaux joués ' + (niv / K).toFixed(1) + ' | partie ' + (dur / K / 60).toFixed(1) + ' min | score moyen ' + Math.round(total / K) + ' | atteint le 3 : ' + att(3) + ' %, le 5 : ' + att(5) + ' %, le 8 : ' + att(8) + ' %',
     '\n   réussite (%)      :', par(reussis, v => Math.round(100 * v)), '\n   score / échelle   :', par(sc, v => Math.round(v)), '\n   score si réussi    :', sr.map((v, i) => reussis[i] ? Math.round(v / reussis[i]) : '.').join(' '), '\n   secondes de jeu   :', par(joue, v => Math.round(v)),

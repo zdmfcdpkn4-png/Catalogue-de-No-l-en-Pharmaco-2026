@@ -1,0 +1,16 @@
+// Cadence du flipper d'arcade, processeur ralenti quatre fois, trois billes en jeu, et suivi de la caméra : la plus basse bille et ses batteurs à l'image.
+// Usage : node outils/arcade/flipper-cadence.js [niveaux, 4,7,9 par défaut]
+const path = require('path'), http = require('http'), fs = require('fs'), R = path.join(__dirname, '..', '..'), { chromium } = require('playwright'), L = (process.argv[2] || '4,7,9').split(',').map(Number);
+const srv = http.createServer((q, s) => { const f = path.join(R, decodeURIComponent(q.url.split('?')[0])); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': { '.html': 'text/html', '.js': 'text/javascript' }[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s); });
+(async () => {
+  await new Promise(r => srv.listen(0, r)); const b = await chromium.launch(); let ko = 0;
+  for (const n of L) { const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 }), c = await p.context().newCDPSession(p); await c.send('Emulation.setCPUThrottlingRate', { rate: 4 }); await p.goto('http://127.0.0.1:' + srv.address().port + '/outils/arcade/demo.html?jeu=flipper&muet=1'); await p.waitForFunction(() => window.pret);
+    const r = await p.evaluate(async k => {
+      const a = PharmacoArcadeNiveaux.flipper.jouer(document.querySelector('#ja-zone'), { niveau: k, fiche: false, memoire: {}, onScore() {}, onFin() {} }), S = a.partie, KT = 0.86, py = y => { const e = 1 / (1 + (1 - (y - 14) / 552) * (1 / KT - 1)); return 60 + 538 * (e - KT) / (1 - KT); };
+      setInterval(() => { S.servir = 0; S.reste = 60; S.multi = !!S.T.multi; S.filetT = 0; S.billes = S.billes.filter(b => !b.lane); while (S.billes.length < 3) S.billes.push({ x: 80 + 60 * S.billes.length, y: 60 - S.M.E * (S.billes.length % 2), vx: 80, vy: 0, z: 0, immunT: 0, franche: true }); const z = d => S.bat.some(q => !!q.d === d && S.billes.some(b => !b.rampe && (b.x - q.x) * q.sens > 18 && (b.x - q.x) * q.sens < 60 && Math.abs(b.y - q.y) < 24)); S.g = z(false); S.d = z(true); }, 30);
+      let i = 0, n = 0, vu = 0, bat = 0, lent = 0, av = 0; const t0 = performance.now();
+      await new Promise(f => { const g = t => { const u = performance.now() - t0, e = a.vue()[2]; if (u > 5000) { i++; if (av && t - av > 100) lent++; const m = S.billes.filter(b => !b.rampe).sort((x, y) => y.y - x.y)[0]; if (m) { n++; const y = e(180, py(m.y))[1]; if (y > 50 && y < 622) vu++; const q = S.bat.filter(q => q.y + 40 > m.y).sort((x, z) => x.y - z.y)[0]; if (!q || e(180, py(q.y))[1] < 615 || m.y < q.y - 260) bat++; } } av = t; u < 13000 ? requestAnimationFrame(g) : f(); }; requestAnimationFrame(g); });
+      const v = [Math.round(i / 8), a.allege.cran, Math.round(100 * vu / n), Math.round(100 * bat / n), lent]; a(); return v; }, n - 1);
+    const bon = r[0] >= 25; ko += !bon; console.log(bon ? 'ok' : 'KO', `niveau ${n} : ${r[0]} images/s à trois billes, processeur bridé x4 (allègement ${r[1]}), bille la plus basse à l'image ${r[2]} %, ses batteurs ${r[3]} %, images de plus de 100 ms : ${r[4]}`); await p.close(); }
+  await b.close(); srv.close(); process.exit(ko ? 1 : 0);
+})();

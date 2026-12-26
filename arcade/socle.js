@@ -2,7 +2,7 @@
    Chaque jeu d'arcade vit dans arcade/jeux/<nom>.js et s'inscrit dans PharmacoArcadeNiveaux. Contrat : outils/arcade/CONTRAT.md. */
 (root => {
   const N = "#26076D", C = "#FFFBF2", Y = "#ECD567", O = "#EC7739", P = "#E5B4D9", V = "#B9A6F0", G = "#3E9B76", R = "#D8402B", B = "#8FC7E8", W = 360;
-  const vib = n => { try { if (root.PharmacoVibre) root.PharmacoVibre(n); } catch (e) {} };
+  const vib = n => { try { if (root.PharmacoVibre) root.PharmacoVibre(n); if (root.PharmacoArcadeSon) root.PharmacoArcadeSon.vib(n); } catch (e) {} };
   function monter(el, hauteur) {
     const cv = document.createElement("canvas");
     cv.className = "pj-cv";
@@ -115,7 +115,7 @@
     const cl = memoire && typeof memoire === "object" ? memoire : {}, F = FAITS.get(cl) || {}, V = {}; FAITS.set(cl, F);
     return (ctx, nom, attendu, x, y, taille, couleur) => {
       const t = performance.now(), v = V[nom] || (V[nom] = { a: 0, t, d: 0, on: false }), dt = Math.min(.1, (t - v.t) / 1000), on = !!attendu && !v.las && (v.on || (F[nom] || 0) < (niveau ? 1 : 3)); v.t = t;
-      if (on) { v.d += dt; v.x = x; v.y = y; } else if (v.on) { if (v.d > .25) F[nom] = (F[nom] || 0) + 1; v.las = !!attendu; v.d = 0; } if (!attendu) v.las = false; v.on = on; if (v.d > 6) { v.las = true; v.on = false; F[nom] = (F[nom] || 0) + 1; v.d = 0; } v.a = Math.min(1, Math.max(0, v.a + (on ? dt / .2 : -dt / .3)));
+      if (on) { v.d += dt; v.x = x; v.y = y; } else if (v.on) { if (v.d > .25) F[nom] = (F[nom] || 0) + 1; v.las = !!attendu; v.d = 0; } if (!attendu) v.las = false; v.on = on; if (v.d > 6) { v.las = true; v.on = false; F[nom] = (F[nom] || 0) + 1; v.d = 0; } v.a = Math.min(1, Math.max(0, v.a + (on ? dt / .2 : -dt / .14)));
       if (v.a > 0) { const a = ctx.globalAlpha; ctx.globalAlpha = a * v.a; picto(ctx, nom, v.x, v.y, taille || 16, couleur, { vif: true, fond: true }); ctx.globalAlpha = a; }
     };
   }

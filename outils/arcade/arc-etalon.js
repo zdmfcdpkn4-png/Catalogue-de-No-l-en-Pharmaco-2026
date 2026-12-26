@@ -4,34 +4,35 @@
 //         node outils/arcade/arc-etalon.js totaux [parties] [premier niveau] [dernier]     la répartition des points, pour régler obj et max
 //         node outils/arcade/arc-etalon.js triche [parties]     le marteleur, à cadence fixe ou au hasard, avec ou sans glissade, et celui qui ne fait rien
 //         node outils/arcade/arc-etalon.js bloque [parties]     des gestes au hasard sur tous les niveaux : toute partie doit finir seule, sans valeur aberrante
-//         node outils/arcade/arc-etalon.js medailles [parties]     part de niveaux manqués, bronze, argent, or et platine sur les douze niveaux
+//         node outils/arcade/arc-etalon.js medailles [parties]     part de niveaux manqués, bronze, argent, or et platine sur tous les niveaux dessinés
 globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
 require(process.env.ARC || require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'arc.js'));
 const J = PharmacoArcadeNiveaux.arc._coeur, F = J.REG.F;
 let g = 11; const alea = () => { g = g + 0x6D2B79F5 | 0; let x = Math.imul(g ^ g >>> 15, 1 | g); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }, gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.73;
 const borne = (v, a, b) => Math.max(a, Math.min(b, v));
-// px : erreur du doigt à l'écran (pixels d'un écran de 360) ; avance : erreur sur l'avance d'une cible mobile (part) ; cran : lecture du vent ou du cran fausse ;
-// calme : part des tirs où l'on attend le souffle calme ; loin : goût pour les cibles qui rapportent ; vif (s) : temps de réaction ; anneau : attend l'anneau ; faux : se trompe de cible (périmé, couleur, ballon) ; or : attend la fenêtre d'or.
+// px : erreur du doigt à l'écran (pixels d'un écran de 360), que l'aimantation réduit ; avance : erreur sur l'avance d'une cible mobile (part) ; vent : erreur sur la part
+// de vent que le point ne compte pas ; calme : part des tirs où l'on attend le cercle vert ; loin : goût pour les cibles qui rapportent ; vif (s) : temps de réaction ; regard (s) : temps passé à regarder l'impact ;
+// main : vitesse du geste ; anneau : attend l'anneau ; faux : se trompe de cible ; or : attend la fenêtre d'or ; demi : décoche à moitié tendu dans l'épreuve au chrono.
 const PROFILS = {
-  adroit: { px: 4.6, avance: 0.16, cran: 0.02, calme: 0.95, loin: 0.8, vif: 0.32, anneau: 0.92, faux: 0.01, or: 0.97 },
-  moyen: { px: 9, avance: 0.42, cran: 0.08, calme: 0.72, loin: 0.5, vif: 0.45, anneau: 0.7, faux: 0.05, or: 0.8 },
-  maladroit: { px: 13.5, avance: 0.75, cran: 0.18, calme: 0.4, loin: 0.35, vif: 0.6, anneau: 0.45, faux: 0.12, or: 0.5 },
+  adroit: { px: 4.6, avance: 0.16, vent: 0.22, calme: 0.96, loin: 0.8, vif: 0.32, regard: 0.3, main: 0.55, anneau: 0.92, faux: 0.01, or: 0.97, demi: 0.5 },
+  moyen: { px: 9, avance: 0.42, vent: 0.55, calme: 0.75, loin: 0.5, vif: 0.55, regard: 0.5, main: 0.4, anneau: 0.7, faux: 0.05, or: 0.8, demi: 0.3 },
+  maladroit: { px: 13.5, avance: 0.75, vent: 0.95, calme: 0.45, loin: 0.35, vif: 0.75, regard: 0.65, main: 0.3, anneau: 0.45, faux: 0.12, or: 0.5, demi: 0.2 },
 };
 function partie(p, n, graine, forme, espion) {
-  const s = J.creer(n, graine), dt = 1 / 60; let cle = -1, but = null, ex = 0, ey = 0, att = 0, av = 0, cr = 0, patient = true, vu = 0, dore = false;
-  const choisir = () => { let L = s.C.filter(c => alea() < p.faux ? !c.fait && c.e > 0.5 : J.tirable(c)); const M = L.filter(c => J.attendue(s, c)); if (M.length && alea() > p.faux) L = M; else if (s.T.jeu === 'ballons' && L.some(c => !c.or) === false) return null; if (s.T.roule) { const L2 = L.filter(c => Math.abs(J.ideal(s, c, 0, 0, 0.8)[0]) < 0.15); if (L2.length) L = L2; else return null; } if (!L.length) return null; L.sort((a, b) => alea() < p.loin ? b.val - a.val : alea() - 0.5); return L[0]; };
+  const s = J.creer(n, graine), dt = 1 / 60, T = s.T; let cle = -1, but = null, ex = 0, ey = 0, att = 0, av = 0, ve = 0, patient = true, vu = 0, dore = false, demi = false, prise = 0, h = 0; const m = 1 - 0.5 * (T.aim || 0);
+  const choisir = () => { let L = s.C.filter(c => alea() < p.faux ? !c.fait && !c.fixe && c.e > 0.5 : J.tirable(c)); const M = L.filter(c => J.attendue(s, c)); if (M.length && alea() > p.faux) L = M; else if (!M.length && T.jeu === 'trois' && alea() > p.faux * 0.3) return null; // la bonne couleur n'est pas encore levée
+    else if (T.jeu === 'ballons' && L.some(c => !c.or) === false) return null; if (T.roule) { L = L.filter(c => Math.abs(J.ideal(s, c, 0.9)[0]) < 0.17); } if (!L.length) return null; L.sort((a, b) => alea() < p.loin ? b.val - a.val : alea() - 0.5); return L[0]; };
   while (!s.fini && s.t < 600) {
-    if (s.k !== cle) { cle = s.k; but = null; att = p.vif * (0.8 + alea() * 0.9); vu = 0; dore = s.T.dore && alea() < p.or; }
-    if (s.phase === 'pret') { const D = J.dore(s); if (s.tp > att && !s.tenu && (!dore || (D.on ? D.dans > 1.8 : D.dans < 1.6) || s.reste < 1)) { but = choisir(); if (but || s.reste < 5) { ex = gauss() * p.px * forme / F; ey = gauss() * p.px * forme / F; av = 1 + gauss() * p.avance; cr = alea() < p.cran ? (alea() < 0.5 ? -1 : 1) : 0; patient = alea() < p.calme; J.appui(s); } } if (s.tenu) J.tirer(s, Math.min(1, s.ten + 0.1)); }
-    else if (s.phase === 'arme') {
-      if (!but || but.fait || !J.tirable(but) && but.g !== 'perime') { const b = choisir(); if (b !== but) { but = b; vu = s.ta; } }
+    if (s.k !== cle) { cle = s.k; but = null; h = 0; dore = T.dore && alea() < p.or; att = p.vif * (0.6 + alea() * 0.9); demi = T.chrono && alea() < p.demi; ex = gauss() * p.px * forme * m / F; ey = gauss() * p.px * forme * m / F; av = gauss() * p.avance; ve = gauss() * p.vent; patient = alea() < p.calme; if (s.sp && alea() < 0.8) J.choisir(s, s.sp.includes('vent') && J.derive(s, 30) ? 'vent' : alea() < 0.5 ? 'double' : 'large'); }
+    if (s.phase === 'pret' || s.phase === 'impact') { h += dt; if (h > att + (s.phase === 'impact' ? p.regard * (T.chrono ? 0.4 : 1) : 0) && !s.tenu) { const D = J.dore(s); if ((!dore || (D.on ? D.dans > 1.6 : D.dans < 1.1) || s.reste < 1) && (s.phase === 'impact' && !dore || (s.phase === 'pret' && ((but = choisir()) || s.reste < 2.5)))) { J.appui(s); vu = s.t; } } if (s.tenu) J.tirer(s, 1); }
+    if (s.pose && s.tenu && (s.phase === 'pret' || s.phase === 'arme')) {
+      if (!but || but.fait || but.fixe || !J.tirable(but) && but.g !== 'perime') { const b = choisir(); if (b !== but) { but = b; vu = s.t; } }
       if (but) {
-        const tf = but.z / J.REG.V, a = J.ideal(s, but), fixe = [but.x, but.y], o = J.ou(s, but, s.t + tf), mob = but.mv ? [(o[0] - fixe[0]) * (av - 1), (o[1] - fixe[1]) * (av - 1)] : [0, 0], vt = cr * (s.w ? 0.5 * J.REG.AV * tf * tf / but.z : 0) + cr * (s.T.D.length > 1 && !s.w ? 0.012 : 0), nu = s.T.nu ? 1.25 : 1;
-        const gx = a[0] + ex * nu + mob[0] / but.z + (s.T.nu ? vt * 1.6 : vt), gy = a[1] + ey + mob[1] / but.z, dx = gx - s.ax, dy = gy - s.ay, d = Math.hypot(dx, dy), v = 0.42 * dt * (p.px < 6 ? 1.2 : p.px < 10 ? 1 : 0.8); if (d > 1e-5) J.viser(s, dx / d * Math.min(d, v), dy / d * Math.min(d, v));
-        const b = J.souffle(s), pretT = d < 0.006 && s.ta - vu > p.vif * 0.8 && (!dore || J.dore(s).on || s.ta > 4); let anneauOk = true;
-        if (but.A && alea() < 2 && s.k !== vu.k) { anneauOk = but.A.some(q => { const t2 = but.z * q.q / J.REG.V, t0 = s.t; s.t += t2; const an = J.anneau(s, but, q); s.t = t0; const f = Object.assign(J.visee(s), {}), pp = J.vol(f, but.z * q.q); return Math.hypot(pp[0] - an[0], pp[1] - an[1]) < q.r * 0.8; }); if (s.ta > 3.1 || (s.k * 7 + graine) % 100 >= p.anneau * 100) anneauOk = true; }
-        if (pretT && anneauOk && (patient ? b.etat === 1 && Math.abs(b.x) < b.z * 0.8 : true) || s.ta > 4.4 + alea() * 0.5) J.relache(s);
-      } else if (s.ta > 4.6) J.relache(s);
+        const a = J.ideal(s, but), tf = J.duree(but.z), o = but.mv ? J.ou(s, but, s.t + tf) : [0, 0], q = but.mv ? [(o[0] - but.x) * av, (o[1] - but.y) * av] : [0, 0], gx = a[0] + ex + q[0] / but.z - J.derive(s, but.z) / but.z * ve, gy = a[1] + ey + q[1] / but.z, dx = gx - s.ax, dy = gy - s.ay, d = Math.hypot(dx, dy), v = p.main * dt; if (d > 1e-5) J.viser(s, dx / d * Math.min(d, v), dy / d * Math.min(d, v));
+        const b = J.souffle(s), pretT = d < 0.007 && s.t - vu > p.vif; let anneauOk = true;
+        if (but.A && (s.k * 7 + graine) % 100 < p.anneau * 100 && s.ta < 3) anneauOk = but.A.some(q => { const t2 = J.duree(but.z) * q.q, t0 = s.t; s.t += t2; const an = J.anneau(s, but, q); s.t = t0; const P = J.point(s), f = { ox: s.ox, ax: P[0], ay: P[1], w: 0, comp: 1, zc: but.z, T: J.duree(but.z), h: J.cloche(but.z) }, pp = J.vol(f, but.z * q.q); return Math.hypot(pp[0] - an[0], pp[1] - an[1]) < q.r * 0.8; });
+        if (s.phase === 'arme' ? pretT && anneauOk && (patient ? b.x <= b.z : true) && (!dore || J.dore(s).on || s.ta > 4) || s.ta > 4 + alea() * 0.5 : demi && pretT && s.ten > 0.5) J.relache(s);
+      } else if (s.ta > 4.5) J.relache(s);
     }
     J.pas(s, dt); if (espion) espion(s); s.evt.length = 0;
   }
@@ -51,19 +52,19 @@ if (process.argv[2] === 'totaux') {
   const K = +(process.argv[3] || 40), M = []; for (const bas of [0.1, 0.3, 0.6, 0.95, 1.3, 1.6, 2, 2.6, 3.4, 7]) for (const haut of [0.05, 0.3, 0.9]) M.push(['tenu ' + bas + ' s, levé ' + haut + ' s', () => bas, () => haut]); M.push(['au hasard', () => 0.05 + alea() * 1.6, () => 0.04 + alea() * 0.5], ['au hasard, lent', () => 0.4 + alea() * 3, () => 0.1 + alea()], ['rien', () => 1, () => 1e9]);
   const G = [['immobile', () => [0, 0]], ['vers le haut', t => [0, 0.09]], ['vers le haut, peu', t => [0, 0.045]], ['agité', (t, i) => [0.35 * Math.sin(t * 9 + i), 0.35 * Math.cos(t * 7 + i)]], ['au hasard', () => [gauss() * 1.2, gauss() * 1.2]]], R = [];
   for (const tire of [0, 1]) for (const [nom, bas, haut] of M) for (const [gl, dv] of nom === 'rien' ? [G[0]] : G) {
-    let r = 0, pts = 0, mx = 0; for (let i = 0; i < K; i++) { const s = J.creer(0, 300 + i * 13); let t = nom === 'rien' ? 1e9 : alea() * 0.5, d = false; while (!s.fini && s.t < 600) { if (s.t >= t) { d = !d; if (d) { J.appui(s); if (tire) J.tirer(s, 1); t = s.t + bas(); } else { J.relache(s); t = s.t + haut(); } } if (s.phase === 'arme') { const q = dv(s.t, i); J.viser(s, q[0] / 60, q[1] / 60); } J.pas(s, 1 / 60); s.evt.length = 0; } r += s.reussi; const sc = J.score(s); pts += sc; mx = Math.max(mx, sc); }
+    let r = 0, pts = 0, mx = 0; for (let i = 0; i < K; i++) { const s = J.creer(0, 300 + i * 13); let t = nom === 'rien' ? 1e9 : alea() * 0.5, d = false; while (!s.fini && s.t < 600) { if (s.t >= t) { d = !d; if (d) { J.appui(s); if (tire) J.tirer(s, 1); t = s.t + bas(); } else { J.relache(s); t = s.t + haut(); } } { const q = dv(s.t, i); J.viser(s, q[0] / 60, q[1] / 60); } J.pas(s, 1 / 60); s.evt.length = 0; } r += s.reussi; const sc = J.score(s); pts += sc; mx = Math.max(mx, sc); }
     R.push([r / K, (tire ? 'tire, ' : 'appui long, ') + nom + ', doigt ' + gl + ' : réussite ' + Math.round(100 * r / K) + ' %, score moyen ' + Math.round(pts / K) + ', record ' + mx, mx]);
   }
   R.sort((a, b) => b[0] - a[0] || b[2] - a[2]); console.log(R.slice(0, 8).map(x => x[1]).join('\n')); const rec = Math.max(...R.map(x => x[2])); console.log('sur', R.length, 'façons de marteler, pire réussite :', Math.round(100 * R[0][0]) + ' %', R[0][0] <= 0.2 ? '(conforme)' : '(TROP)', '; plus haut score :', rec, rec <= 1200 ? '(conforme)' : '(TROP)');
 } else if (process.argv[2] === 'medailles') {
-  const K = +(process.argv[3] || 120); for (const nom in PROFILS) { const c = [0, 0, 0, 0, 0], par = []; for (let n = 0; n < 12; n++) { let o = 0; for (let i = 0; i < K; i++) { const s = partie(PROFILS[nom], n, 900 + i * 37, forme()), r = J.score(s) / (1 + n / 2), m = !s.reussi ? 0 : r >= 2450 ? 4 : r >= 2250 ? 3 : r >= 1875 ? 2 : 1; c[m]++; o += m > 2; } par.push(Math.round(100 * o / K)); } console.log(nom.padEnd(10), 'manqué, bronze, argent, or, platine :', c.map(x => (100 * x / K / 12).toFixed(1) + ' %').join(', '), '| or ou mieux par niveau :', par.join(' ')); }
+  const K = +(process.argv[3] || 120); for (const nom in PROFILS) { const c = [0, 0, 0, 0, 0], par = []; for (let n = 0; n < J.NIVEAUX.length; n++) { let o = 0; for (let i = 0; i < K; i++) { const s = partie(PROFILS[nom], n, 900 + i * 37, forme()), r = J.score(s) / (1 + n / 2), m = !s.reussi ? 0 : r >= 2450 ? 4 : r >= 2250 ? 3 : r >= 1875 ? 2 : 1; c[m]++; o += m > 2; } par.push(Math.round(100 * o / K)); } console.log(nom.padEnd(10), 'manqué, bronze, argent, or, platine :', c.map(x => (100 * x / K / J.NIVEAUX.length).toFixed(1) + ' %').join(', '), '| or ou mieux par niveau :', par.join(' ')); }
 } else if (process.argv[2] === 'bloque') {
   const K = +(process.argv[3] || 2000); let max = 0, ko = 0, arret = 0;
   for (let i = 0; i < K; i++) {
-    const n = i % 28, s = J.creer(n, 77 + i * 19, i % 3 === 0), r = alea(); let t = 0, av = '', depuis = 0; while (!s.fini && s.t < 400) { if (s.t >= t) { if (alea() < 0.5) { J.appui(s, alea() < 0.3); if (alea() < 0.6) J.tirer(s, alea() * 1.4); } else J.relache(s); t = s.t + alea() * (0.1 + 5 * r); } J.viser(s, gauss() * 0.02, gauss() * 0.02); J.pas(s, 1 / 60); s.evt.length = 0; const c = s.k + s.phase; if (c !== av) { av = c; depuis = s.t; } arret = Math.max(arret, s.t - depuis); if (s.C.some(c => !isFinite(c.x) || !isFinite(c.y)) || !isFinite(s.ax)) { ko++; break; } }
+    const n = i % 32, s = J.creer(n, 77 + i * 19, i % 3 === 0), r = alea(); let t = 0, av = '', depuis = 0; while (!s.fini && s.t < 400) { if (s.t >= t) { if (alea() < 0.5) { J.appui(s, alea() < 0.3); if (alea() < 0.6) J.tirer(s, alea() * 1.4); if (alea() < 0.2) J.choisir(s, ['large', 'double', 'vent'][Math.floor(alea() * 3)]); } else J.relache(s); t = s.t + alea() * (0.1 + 5 * r); } J.viser(s, gauss() * 0.02, gauss() * 0.02); J.pas(s, 1 / 60); s.evt.length = 0; const c = s.k + s.phase; if (c !== av) { av = c; depuis = s.t; } arret = Math.max(arret, s.t - depuis); if (s.C.some(c => !isFinite(c.x) || !isFinite(c.y)) || !isFinite(s.ax)) { ko++; break; } }
     max = Math.max(max, s.t); if (!s.fini || !isFinite(s.total) || J.score(s) % 10 || J.score(s) > 3000 * (1 + n / 2) || s.reussi && J.score(s) < 1000 * (1 + n / 2)) ko++;
   }
-  console.log(K + ' parties au hasard sur 28 niveaux :', ko, 'bloquée ou aberrante ; la plus longue dure', Math.round(max), 's ; la plus longue phase', arret.toFixed(1), 's', ko ? '(À CORRIGER)' : '(conforme)'); process.exit(ko ? 1 : 0);
+  console.log(K + ' parties au hasard sur 32 niveaux :', ko, 'bloquée ou aberrante ; la plus longue dure', Math.round(max), 's ; la plus longue phase', arret.toFixed(1), 's', ko ? '(À CORRIGER)' : '(conforme)'); process.exit(ko ? 1 : 0);
 } else {
   const K = +(process.argv[2] || 200);
   for (const nom in PROFILS) {

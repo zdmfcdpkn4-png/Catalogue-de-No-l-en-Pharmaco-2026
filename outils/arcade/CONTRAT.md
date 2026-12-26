@@ -154,3 +154,11 @@ Trois piliers lisibles : le chrono ou la marque, un multiplicateur de précision
 - **Rideau** entre niveaux, moins d'une seconde : le jeu ne démarre qu'à l'ouverture.
 - **Fin de niveau** : étoiles, score, écart au record, trois premières statistiques non nulles de `stats` (mettez les plus parlantes en tête), niveau suivant et ses cartes. Un appui passe l'animation.
 - **Sons** (facultatifs, tout jeu doit marcher sans) : `window.PharmacoBilan && PharmacoBilan.serie(k)` joue la note de la k-ième réussite d'affilée, qui monte ; `PharmacoBilan.coeur()` un battement grave, une fois par seconde dans les cinq dernières ; `PharmacoBilan.note(fréquence, délai, durée, volume, type)` une note libre et courte. Coupés avec le son de la salle.
+
+## Sons d'une borne (`arcade/son.js`, `arcade/sons.js`, 26 décembre)
+- **Une seule voie** : dans la boucle d'évènements du jeu, `if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(nom, { combo, force, cote });` avec vos propres noms d'évènements ; `combo` : série en cours, `force` de 0 à 1, `cote` de -1 (gauche) à 1 (droite). Appel depuis le dessin ou les gestes, jamais depuis le cœur. Ni évènement DOM, ni option de plus dans `jouer`.
+- **Facultatif, à chaque image** : `PharmacoArcadeSon.etat({ chrono, fatigue, puissance, ecart })`, seulement ce que le jeu possède. `chrono` en secondes restantes (99 sans chrono ou partie finie : sinon le tic-tac continue), `ecart` de -1 à 1, le reste de 0 à 1.
+- **Les sons eux-mêmes sont dans la table de `sons.js`** (lieu, foule, seuils de série, recettes, évènements), pas dans le jeu. Champ `attente` : ambiance écrite mais inactive. Une borne sans ambiance garde ses sons d'avant ; `evt` n'y fait rien.
+- **Borne à ambiance** : au même instant, un `evt` connu de la table l'emporte sur `note` et `serie` ; `vib` seul n'y sonne pas.
+- **Seuils** : à fixer d'après les séries des joueurs simulés de l'étalon, pas au jugé. Faute, danger et chrono restent toujours lisibles, et tout signal sonore a son équivalent à l'écran.
+- Écouter : `outils/arcade/ecoute.html`. Mesurer : `node outils/essai-arcade-son.js` (quatre parties, une minute environ).

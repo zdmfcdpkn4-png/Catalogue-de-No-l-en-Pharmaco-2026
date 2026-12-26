@@ -504,6 +504,7 @@
     const PROPOS = { toc: ["Garde fermée", "Toc !", "Ça rebondit"], coup: ["Pof !", "Pschitt !", "Boïng !", "Paf !"] }; let nCoup = 0;
     const CONSEIL = { g: ["Glissez à droite", "Flèche droite", 1, 0], d: ["Glissez à gauche", "Flèche gauche", -1, 0], v: ["Écartez-vous, d'un côté ou de l'autre", "Flèche gauche ou droite", 1, 0], b: ["Glissez vers le bas", "Flèche bas", 0, 1], u: ["Glissez vers le haut", "Flèche haut", 0, -1], tg: ["Touchez à gauche", "Touche F", 0, 0, 90], td: ["Touchez à droite", "Touche J", 0, 0, 270] }, conseiller = (k, d) => { aide = { k, d: tv, f: d }; };
     function reagir(e, v) {
+      if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e, { combo: s.serie, force: e === "direct" ? 0.4 + 0.08 * v.combo : 0.7, cote: { g: -1, d: 1 }[v && v.q || v] || 0 });
       if (e === "mult") { multT = tv; multS = v; return; }
       if (e === "gonfle") { const A = s.a, cle = A.att.feinte ? "clin" : v, nb = vus[cle] || 0; if (nb < (n < 2 ? 3 : 2)) { vus[cle] = nb + 1; if (A.att.feinte) aide = { t: "Clin d'œil : il fait semblant, frappez !", d: tv, f: 1.6 }; else conseiller(v, A.att.tele); } return; }
       if (e === "allume") { const k = v === "u" ? "u" : "t" + v, nb = vus["s" + k] || 0; if (nb < 2) { vus["s" + k] = nb + 1; conseiller(k, s.a.att.tele); } return; }
@@ -574,6 +575,7 @@
       if (depart && !clos) {
         for (const p of P1.values()) if (!p.fait && !p.tenu && t - p.t > 1000 * REG.avant) { p.tenu = true; tenir(); }
         E.avant = s.a.etat === "change" ? E.avant : { forme: s.a.forme, style: s.a.style }; reste += dt; while (reste >= REG.pas) { reste -= REG.pas; pas(s, REG.pas); if (s.evt.length) for (const [e, v] of s.evt.splice(0)) reagir(e, v); if (s.fini) break; }
+        if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: s.fini || L.mode === "sac" ? 99 : s.reste, fatigue: 1 - s.souffle / 100 });
         const p = score(s); if (p > direct) { direct = p; if (opt.onScore) opt.onScore(p); } if (s.fini) { clos = tv; P1.clear(); mem.pompe = reste1(s); }
       }
       if (clos && !arrete && tv - clos > (s.ko ? 2.5 : 1.5)) { arrete = true; arret(); liberer(); retirer(); const p = score(s); if (opt.onScore && p > direct) opt.onScore(p); opt.onFin({ reussi: s.reussi, score: p, detail: detail(s), stats: STATS() }); return; }
