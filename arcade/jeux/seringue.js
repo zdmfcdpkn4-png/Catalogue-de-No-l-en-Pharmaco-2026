@@ -5,6 +5,7 @@
    Tout est en mètres : x le long du couloir, y en hauteur, z vers le spectateur ; l'athlète regarde vers les x croissants. */
 (() => {
   const { W, monter, boucle, texte, vib, N, C, Y, O, P: ROSE, V, G: VERT, R: ROUGE, B } = PharmacoSocle;
+  const signeS = PharmacoSocle.picto;
   const H = 640, PAS = 1 / 120;
   const borne = (v, a, b) => Math.max(a, Math.min(b, v)), mel = (a, b, u) => a + (b - a) * u, doux = u => { u = borne(u, 0, 1); return u * u * (3 - 2 * u); };
   const pl = (k, un, des) => k + " " + (k > 1 ? des : un);
@@ -792,7 +793,7 @@
   function arcSouffle(cx, cy, r, v, cap, k, w) {
     const A = u => Math.PI * (0.72 + 0.56 * u), l = 9 * k, c = v < REG.rouge ? "#FF5A45" : v < 0.5 ? "#FFB03E" : "#37E08B"; g.lineCap = "round"; arcDe(cx, cy, r, A(0), A(1), N, l + 5 * k); arcDe(cx, cy, r, A(0), A(1), "rgba(255,251,242,.26)", l); if (cap < 0.99) { arcDe(cx, cy, r, A(cap), A(1), "rgba(120,200,255,.85)", l); }
     if (v > 0.01) arcDe(cx, cy, r, A(0), A(Math.max(0.02, v)), c, l); g.lineCap = "butt"; arcDe(cx, cy, r, A(REG.rouge) - 0.012, A(REG.rouge) + 0.012, N, l + 3 * k); const a = A(0) - 0.16, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; rond(g, x, y, 9.5 * k, v < REG.rouge ? "#FF5A45" : C, N, 2 * k);
-    if (v < REG.rouge) croix(x, y, 3.6 * k, "#FFFFFF"); else { g.lineCap = "round"; g.strokeStyle = "#3F7FD0"; g.lineWidth = 1.8 * k; g.beginPath(); for (const q of [-3, 0, 3]) { g.moveTo(x - 5 * k, y + q * k); g.quadraticCurveTo(x - 1.6 * k, y + (q - 2.4) * k, x + 1 * k, y + q * k); g.quadraticCurveTo(x + 3.4 * k, y + (q + 2) * k, x + 5 * k, y + (q - 0.4) * k); } g.stroke(); } void w;
+    if (v < REG.rouge) croix(x, y, 3.6 * k, "#FFFFFF"); else signeS(g, "souffle", x, y, Math.round(13 * k), N, { vif: true }); void w;
   }
   // Z : [début, fin, début parfait, fin parfait, répétitions] ; u : l'aiguille, ou -1.
   function arcEffort(cx, cy, r, Z, u, k, pale, gauche) {

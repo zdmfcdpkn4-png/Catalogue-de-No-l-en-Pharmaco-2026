@@ -6,6 +6,7 @@
    Le dessin est une vraie perspective : athlète articulé, barre et charges sont placés en mètres, puis projetés. */
 (() => {
   const { W, monter, boucle, texte, vib, N, C, Y, O, P: ROSE, V, G, R: ROUGE, B } = PharmacoSocle;
+  const { picto } = PharmacoSocle;
   const H = 620, PAS = 1 / 240;
   const borne = (v, a, b) => Math.max(a, Math.min(b, v)), mel = (a, b, u) => a + (b - a) * u, doux = u => { u = borne(u, 0, 1); return u * u * (3 - 2 * u); };
   const pl = (k, un, des) => k + " " + (k > 1 ? des : un);
@@ -708,6 +709,7 @@
     // L'équilibre se lit autour de l'athlète, jamais sous le pouce : un niveau à bulle au-dessus, une flèche fantôme qui glisse du bon côté.
     function equilibre(l1) {
       const x = borne(l1.x, -1, 1), dg = Math.abs(x) > 0.6 || l1.agite > 0.75, ok = Math.abs(l1.x) < REG.zone, y = 82, bx = 180 + 88 * x; ctx.fillStyle = "rgba(20,5,60,.82)"; ctx.beginPath(); ctx.roundRect(78, y - 13, 204, 26, 13); ctx.fill(); ctx.strokeStyle = l1.agite > 0.5 ? O : "rgba(255,255,255,.3)"; ctx.lineWidth = l1.agite > 0.5 ? 3 : 1.4; ctx.stroke(); ctx.fillStyle = ok ? "rgba(79,227,154,.8)" : "rgba(62,155,118,.75)"; ctx.beginPath(); ctx.roundRect(180 - 97 * REG.zone, y - 9, 194 * REG.zone, 18, 9); ctx.fill();
+      picto(ctx, "equilibre", 63, y, 13, C, { fond: true, vif: dg });
       const b = ctx.createRadialGradient(bx - 3, y - 4, 1, bx, y, 11); b.addColorStop(0, "#FFFFFF"); b.addColorStop(1, dg ? O : "#CFC3F3"); ctx.fillStyle = b; ctx.strokeStyle = N; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(bx, y, 10, 0, 6.3); ctx.fill(); ctx.stroke(); if (l1.phase === "fixe") { ctx.strokeStyle = "#7CF0B4"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(bx, y, 14, -Math.PI / 2, -Math.PI / 2 + 6.283 * borne(l1.tenu / (l1.o.tenue || REG.tenue), 0, 1)); ctx.stroke(); }
       const seuil = l1.o.aide ? 0.06 : p.mod === 1 ? 0.12 : 0.18; if (Math.abs(x) < seuil) return; const k = -Math.sign(x), u = calme ? 0.45 : tv * 1.25 % 1, a = borne((Math.abs(x) - seuil) / 0.22 + 0.35, 0, 1) * (calme ? 0.8 : 0.3 + 0.7 * Math.sin(Math.PI * u)) * 0.92, X = 180 + k * (70 + 52 * doux(u)), Y1 = 300; ctx.save(); ctx.globalAlpha = a; ctx.translate(X, Y1); ctx.scale(k * 1.25, 1.25); ctx.beginPath(); ctx.moveTo(30, 0); ctx.lineTo(0, -28); ctx.lineTo(0, -12); ctx.lineTo(-30, -12); ctx.lineTo(-30, 12); ctx.lineTo(0, 12); ctx.lineTo(0, 28); ctx.closePath(); ctx.lineJoin = "round"; ctx.strokeStyle = N; ctx.lineWidth = 6; ctx.stroke(); ctx.fillStyle = dg ? O : C; ctx.fill(); ctx.restore();
     }
