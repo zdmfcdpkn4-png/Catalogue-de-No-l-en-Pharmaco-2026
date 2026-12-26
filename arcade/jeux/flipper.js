@@ -950,7 +950,7 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
     }
 
     const PATRON = T.patrons ? { automate: "AUTOMATE", colis: "COLIS", chariot: "CHARIOT", coffre: "COFFRE" }[T.patrons[0].nom] : "";
-    const VISER = { etiq: "VISEZ LES ÉTIQUETTES", rang: "VISEZ LES CARTONS", rampe: "VISEZ LA RAMPE", charge: "VISEZ L'AUTOCLAVE", jackpot: "RECHARGEZ L'AUTOCLAVE", patron: "VISEZ LE " + PATRON, glace: "BRISEZ LA GLACE", ronde: "VISEZ LA LAMPE", aimant: "VISEZ LES AIMANTS", gauche: "LIVREZ À GAUCHE", droite: "LIVREZ À DROITE", manege: "VISEZ LES PLOTS", tour: "LANCEZ LES TOURNIQUETS" };
+    const VISER = { etiq: "VISEZ LES ÉTIQUETTES", rang: "VISEZ LES CARTONS", rampe: "VISEZ LA RAMPE", charge: "VISEZ L'AUTOCLAVE", get jackpot() { return p.table === "coffre" ? "VISEZ LE TRÉSOR" : p.table !== "rush" ? "RECHARGEZ L'AUTOCLAVE" : s.multi ? "VISEZ LES RAMPES" : "RECHARGEZ LA CAGE"; }, patron: "VISEZ LE " + PATRON, glace: "BRISEZ LA GLACE", ronde: "VISEZ LA LAMPE", aimant: "VISEZ LES AIMANTS", gauche: "LIVREZ À GAUCHE", droite: "LIVREZ À DROITE", manege: "VISEZ LES PLOTS", tour: "LANCEZ LES TOURNIQUETS" };
     if (PATRON === "AUTOMATE") VISER.patron = "VISEZ L'AUTOMATE";
     /* ----- l'afficheur : score, message, chrono ; dessous, les missions et les billes ----- */
     function panneau() {
