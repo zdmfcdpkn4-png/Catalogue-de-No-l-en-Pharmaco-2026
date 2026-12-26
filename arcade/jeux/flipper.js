@@ -25,6 +25,7 @@
   const DESCENTE_D = voie([[258, -96], [259, -148], [267, -168], [285, -177], [303, -168], [311, -148], [313, -70], [296, 10], [250, 58], [196, 76]], 0.72, 160), DESCENTE_G = sym(DESCENTE_D);
   const VOIE_G = voie([[AXE, 236], [AXE, 186], [158, 138], [122, 106], [72, 108], [40, 148], [31, 230], [44.5, 354]], 0.6, 200);           // deux voies depuis la même entrée : l'aiguillage choisit
   const PONT = voie([[110, 236], [108, 185], [115, 138], [151, 106], [211, 97], [271, 108], [309, 150], [321, 220], [319, 300], [293.5, 354]], 0.6, 200);
+  const CROIX_G = voie([[112, 256], [116, 200], [142, 130], [198, 60], [256, -10], [292, -76], [290, -124], [262, -146], [234, -134], [226, -108]], 0.3, 280), CROIX_D = sym(CROIX_G);      // deux montées qui se croisent
   const BATS_HAUT = [{ x: 104, y: 30, sens: 1, long: 46, repos: 0.5, leve: -0.5 }, { x: miroir(104), y: 30, sens: -1, long: 46, repos: 0.5, leve: -0.5, d: 1 }];
   const etage = T => Object.assign({ long: ETAGE, haut: BATS_HAUT }, T, { murs: [[[10, -26], [106, 22]], [[328, -26], [232, 22]]].concat(T.murs) });
   const cote = (x, a, long, pas, nb) => Array.from({ length: nb }, (_, i) => [x, a + i * pas, x, a + i * pas + long]);
@@ -65,7 +66,7 @@
     matieres: { theme: 16, murs: [AUVENT_P], bouchons: [[64, 200, 16], [AXE, 190, 15]], plots: [[96, 150, 6], [98, 254, 6], [40, 268, 6], [244, 170, 5], [286, 214, 5], [244, 258, 5]], etiq: [...cote(14, 134, 32, 58, 2), [155, 130, 183, 130], [150, 256, 188, 256], ...cote(324, 134, 32, 58, 2)],
       matieres: [{ x: 10, w: 106, mat: "gomme" }, { x: 116, w: 106, mat: "verre" }, { x: 222, w: 106, mat: "bois" }] },
     pont: { theme: 17, murs: chute(110), bouchons: [[190, 200, 16], [250, 168, 15]], plots: [[AXE, 290, 5]], rampes: [PONT], pont: { per: 6 }, puits: [{ x: 110, y: 196, vx: 70, vy: 300, fosse: 1 }], battants: [[10, 222, 94, 222]], haut: [{ x: 324, y: 262, sens: -1, long: 50, repos: 0.62, leve: -0.42, d: 1 }], etiq: [[14, 134, 14, 166]] },
-    rush: etage({ theme: 18, murs: [...chute(84, 256, 19), ...chute(241), ...chute(258, -96)], bouchons: [[108, -118, 16], [212, -138, 14], [160, -66, 14], [AXE, 196, 17]], plots: [], rampes: [MONTEE_G, BOUCLE_D, DESCENTE_D], depart: 2, battants: [[10, 240, 65, 240], [328, 222, 256, 222]], bascules: [[AXE, 112, 32]], multi: { mode: "rampes", k: 2, plus: 1, ajout: 3, sauve: 15 }, trappe: [AXE, -228] }),
+    rush: etage({ theme: 18, murs: [...chute(112, 256, 19), ...chute(226, 256, 19)], bouchons: [[AXE, -132, 18], [66, -92, 14], [272, -92, 14], [AXE, 170, 17], [52, 160, 14], [286, 160, 14]], plots: [], rampes: [CROIX_G, CROIX_D], depart: 2, battants: [[10, 240, 93, 240], [328, 240, 245, 240]], multi: { mode: "rampes", k: 2, plus: 1, ajout: 3, sauve: 15 }, trappe: [AXE, -228] }),
     finale: etage({ theme: 19, murs: [...chute(254, 256, 19), ...chute(97), ...chute(80, -96)], bouchons: [[120, -84, 14]], plots: [], rampes: [BRETELLE_D, BOUCLE_G, DESCENTE_G], carrousel: { x: AXE, y: 196, r: 42, w: -2.8, n: 3 }, battants: [[328, 240, 273, 240], [10, -106, 65, -106]], bascules: [[AXE, 104, 32]], haut: BATS_HAUT.concat([{ x: 14, y: 296, sens: 1, long: 34, repos: 0.6, leve: -0.4 }, { x: 324, y: 296, sens: -1, long: 34, repos: 0.6, leve: -0.4, d: 1 }]),
       puits: [{ x: 290, y: -178, vx: -90, vy: 220, aimant: 42 }], patrons: [{ nom: "automate", x: 164, y: -190, w: 66, h: 30, amp: 62, per: 6, pv: 7 }], multi: { mode: "patron", ajout: 3, sauve: 12 }, trappe: [AXE, -234] }),
   };
@@ -127,7 +128,7 @@
     { titre: "Le coffre du préparatoire", nouveau: "Une porte blindée à faire céder, un trésor derrière", table: "coffre", missions: [["patron", 1], ["jackpot", 1]], temps: 88, g: 870, gout: 1, filet: 13, franc: 1 },
     { titre: "Le banc des matières", nouveau: "Caoutchouc vif, verre qui glisse, bois qui amortit", table: "matieres", missions: [["etiq", 6]], temps: 85, g: 870, gout: 1, filet: 9, franc: 1 },
     { titre: "Le monte-charge", nouveau: "La rampe se lève et se baisse : attendez le bon moment", table: "pont", missions: [["rampe", 2]], temps: 85, g: 870, gout: 1, filet: 10, franc: 1 },
-    { titre: "Le coup de feu", nouveau: "Jusqu'à cinq billes en jeu, longtemps rattrapées", table: "rush", missions: [["jackpot", 3]], temps: 88, g: 880, gout: 2, filet: 14, franc: 1 },
+    { titre: "Le coup de feu", nouveau: "Jusqu'à cinq billes en jeu, longtemps rattrapées", table: "rush", missions: [["jackpot", 5]], temps: 76, g: 880, gout: 2, filet: 14, franc: 1 },
     { titre: "La grande libération", nouveau: "Six batteurs, et tout ce qui précède", table: "finale", missions: [["rampe", 2], ["aimant", 1], ["patron", 1]], temps: 89, g: 880, gout: 2, filet: 12, franc: 1 },
   ];
   const CIBLE_PATRON = { automate: "Abattre l'automate", colis: "Ouvrir le colis monstre", chariot: "arrêter le chariot", coffre: "Ouvrir le coffre" };
@@ -200,7 +201,7 @@
       patrons: (T.patrons || []).map(q => naitre(q, p.dur)), charges: 0, lib: 0, libT: 0, multi: false, cafeT: 0,
       mult: 1, qui: null, file: 0, fileT: 0, src: [AXE, 300], besoin: T.multi ? T.multi.k || 0 : 0, rampesM: 0, jack: 0, superT: 0, retours: 0, coups: { g: [], d: [] }, leveeT: { g: -9, d: -9 },
       distV: 0, servies: Math.floor(h() * 3), aig: 0, levT: -9, manegeA: 0, manegeT: -9, pontBas: true,
-      combo: { n: 0, t: 0, vise: [] }, tirs: p.combos ? M.rampes.map((_, i) => "r" + i).concat(M.battants.map((_, i) => "b" + i), (T.tourn || []).map((_, i) => "t" + i), (T.puits || []).map((q, i) => q.fosse ? "" : "p" + i).filter(Boolean)) : [],
+      combo: { n: 0, t: 0, vise: [] }, tirs: T.pesee ? T.glace.map((_, i) => "g" + i) : T.matieres ? T.matieres.map((_, i) => "m" + i) : p.combos ? M.rampes.map((_, i) => "r" + i).concat(M.battants.map((_, i) => "b" + i), (T.tourn || []).map((_, i) => "t" + i), (T.puits || []).map((q, i) => q.fosse ? "" : "p" + i).filter(Boolean)) : [],
       faits: p.missions.map(() => 0), pts: 0, surplus: 0, serie: 0, serieT: -9, tilts: 0, tiltT: -9, evts: [], debloques: 0, echappees: 0,
       st: { missions: 0, rampes: 0, patrons: 0, multibilles: 0, serie: 0, jackpots: 0 },
     };
@@ -216,7 +217,7 @@
   // Échelle commune : 1 000 à l'objectif, argent 1 875, or 2 250, platine 2 450, 3 000 au plus. Le butin (points gagnés après la mission, combos et
   // jackpots de tout le niveau) monte vite puis de moins en moins ; ETALON : [butin d'une unité, exposant], réglé par l'étalon
   // (exposant sous 1 aux tables où la multibille se mérite : sinon elle écrase tout le reste).
-  const ETALON = [[760, 1], [680, 1], [500, 1], [17500, 1], [1150, 1], [560, 1], [6000, 0.5], [720, 1], [5000, 0.5], [1030, 1], [12000, 0.6], [24000, 0.6], [680, 1], [2100, 1], [800, 1], [13500, 0.5], [620, 1], [650, 1], [23000, 0.6], [26000, 0.5]], unite = p => ETALON[p.base];
+  const ETALON = [[760, 1], [680, 1], [500, 1], [17500, 1], [1150, 1], [560, 1], [6000, 0.5], [720, 1], [5000, 0.5], [1030, 1], [12000, 0.6], [24000, 0.6], [680, 1], [2100, 1], [4500, 1], [13500, 0.5], [2500, 1], [650, 1], [32000, 0.6], [26000, 0.5]], unite = p => ETALON[p.base];
   const palier = g => 1450 * (1 - Math.exp(-g)) + Math.min(550, 60 * g);
   const score = s => arr10(s.p.coef * (s.reussi ? 1000 + palier(Math.pow(s.surplus / unite(s.p)[0], unite(s.p)[1])) : Math.min(950, 750 * avance(s) + Math.min(200, s.pts * 0.12))));
   const enJeu = s => s.billes.filter(b => !b.bloquee).length;
@@ -303,6 +304,7 @@
   function tir(s, b, id, x, y) {
     const c = s.combo; if (!b.franche || s.tirs.length < 2) return;
     if (c.t > 0 && c.vise.includes(id)) { c.n++; evt(s, "combo", x, y, [c.n, gagner(s, Math.min(PTS.comboMax, PTS.combo * Math.pow(2, c.n - 1)), true)]); } else c.n = 1;
+    if (s.T.glace || s.T.matieres) { c.t = 3.4; c.vise = s.tirs.filter((v, i) => v !== id && !(s.T.glace && !s.glace[i])); return; }      // un autre flacon, une autre matière
     const i = s.tirs.indexOf(id), L = s.tirs.length; c.t = 3.4; c.vise = [s.tirs[(i + 1) % L]]; if (L > 2) c.vise.push(s.tirs[(i + 2) % L]);
   }
 
@@ -477,6 +479,7 @@
       if (!cogne(b, M.etiq[i]) || rebond(b, 0.5, 0, 0) < 40) continue;
       const x = C.cx, y = C.cy; toucher(s, x, y); s.etiqT[i] = s.t;
       if (T.ronde) { if (i !== s.ronde || !vaut(s, b, x, y)) { gagner(s, PTS.deja); continue; } gagner(s, PTS.etiquette * 2); s.ronde = (i + 1 + Math.floor(s.h() * (M.etiq.length - 1))) % M.etiq.length; mission(s, "ronde", 1, x, y); evt(s, "ronde", x, y); continue; }
+      if (T.matieres && s.tirs.length) tir(s, b, "m" + T.matieres.findIndex(z => x >= z.x && x <= z.x + z.w), x, y);
       if (s.etiq[i]) { gagner(s, PTS.deja); continue; }
       if (!vaut(s, b, x, y)) { gagner(s, PTS.deja); continue; }
       s.etiq[i] = true; gagner(s, PTS.etiquette); mission(s, "etiq", 1, x, y); evt(s, "etiq", x, y);
@@ -499,7 +502,7 @@
     if (T.glace) for (let i = 0; i < T.glace.length; i++) {
       const o = T.glace[i]; if (!s.glace[i] || !rond(b, o[0], o[1], o[2])) continue;
       const v = rebond(b, 0.75, 0, 0); if (v < 60 || !vaut(s, b, C.cx, C.cy)) continue;
-      s.glace[i] = b.type === "lourde" ? 0 : s.glace[i] - 1; gagner(s, PTS.glace); toucher(s, C.cx, C.cy); evt(s, s.glace[i] ? "fele" : "brise", o[0], o[1]);
+      s.glace[i] = b.type === "lourde" ? 0 : s.glace[i] - 1; gagner(s, PTS.glace); toucher(s, C.cx, C.cy); evt(s, s.glace[i] ? "fele" : "brise", o[0], o[1]); if (T.pesee) tir(s, b, "g" + i, o[0], o[1]);
       if (!s.glace[i]) { mission(s, "glace", 1, o[0], o[1]); if (s.glace.every(v => !v)) { s.glaceT = s.t + 2.5; gagner(s, PTS.rang); } }
     }
     for (const q of s.patrons) {
@@ -891,7 +894,7 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
     const reste1 = g => { const i = p.missions.findIndex(m => m[0] === g); return i >= 0 && s.faits[i] < p.missions[i][1]; };
     // Vers quoi jouer maintenant : au plus deux cibles, dans l'ordre super jackpot, combo, jackpot, mission.
     function cibles() {
-      if (s.superT > 0) return ["s"]; if (s.combo.t > 0 && s.combo.vise.length) return s.combo.vise;
+      if (s.superT > 0) return ["s"]; if (s.combo.t > 0 && s.combo.vise.length) return T.matieres ? M.etiq.map((m, i) => { const z = T.matieres[+s.combo.vise[0][1]], x = (m.x1 + m.x2) / 2; return x >= z.x && x <= z.x + z.w ? "e" + i : 0; }).filter(Boolean) : s.combo.vise;
       if (s.multi && T.multi) return T.multi.mode === "billes" ? ["p" + T.puits.findIndex(o => o.charge)] : p.table === "coffre" ? ["p0"] : ["r0", "r1"];
       const m = p.missions.find((x, i) => s.faits[i] < x[1]), g = m ? m[0] : M.rampes.length ? "rampe" : "";
       if (g === "etiq") return s.etiq.map((v, i) => v ? 0 : "e" + i).filter(Boolean).slice(0, 2); if (g === "ronde") return ["e" + s.ronde];
@@ -1208,9 +1211,9 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
       aiguillage: () => [c("Changez de voie", "Frappez une plaque verte : la rampe change de côté.", "aiguillage"), c("Franchissez 3 rampes", "La cage s'ouvre : deux billes de plus en jeu.", "rampes")],
       centrifugeuse: () => [c("Touchez les plots", "Le plateau tourne et emporte la bille : " + nb("manege") + " touches.", "manege"), c("Montez à l'étage", "La rampe y mène, et elle compte pour la mission.", "monter")],
       tourniquet: () => [c("Lancez les palettes", "Tirez fort : plus elles tournent vite, plus ça paie.", "tourner")],
-      pesee: () => [c("Pesez votre bille", "Lourde, légère ou grosse : l'afficheur l'annonce.", "peser"), c("Brisez " + nb("glace") + " flacons", "La bille lourde les casse en un seul coup.", "flacons")],
+      pesee: () => [c("Pesez votre bille", "Lourde, légère, grosse. La lourde casse du premier coup.", "peser"), c("Brisez " + nb("glace") + " flacons", "Deux flacons différents à la suite : combo !", "flacons")],
       coffre: () => [c("Forcez le coffre", pv() + " coups sur la porte : deux billes de plus sortent.", "coffre"), c("Visez le trésor", "Le trou derrière la porte donne le jackpot.", "jackpot")],
-      matieres: () => [c("Sentez le sol", "Rouge : ça rebondit. Verre : ça glisse. Bois : ça freine.", "matieres"), c("Collez " + nb("etiq") + " étiquettes", "Deux sur chaque matière, avec la bille verte.", "etiquettes")],
+      matieres: () => [c("Sentez le sol", "Rouge : ça rebondit. Verre : ça glisse. Bois : ça freine.", "matieres"), c("Collez " + nb("etiq") + " étiquettes", "Deux par matière. Changez vite de matière : combo !", "etiquettes")],
       pont: () => [c("Attendez le pont", "Feu vert, rampe baissée : tirez. Sinon, c'est le trou.", "pont")],
       rush: () => [c("Gardez 5 billes en jeu", "Deux rampes les libèrent, le filet reste longtemps.", "cinq"), c("Visez l'étoile", "Après trois jackpots, elle s'allume : super jackpot !", "etoile")],
       finale: () => [c("Libérez le lot", nb("rampe") + " rampes, l'aimant, et l'automate de l'étage.", "automate"), c("Jouez 6 batteurs", "Un doigt lève tous ceux de son côté.", "quatre")],
