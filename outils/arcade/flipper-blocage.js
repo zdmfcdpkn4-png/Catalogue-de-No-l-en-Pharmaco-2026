@@ -1,5 +1,5 @@
 // Banc du flipper d'arcade, sans navigateur : aucune bille figée, sortie du plateau ni passée à travers une paroi, multibilles comprises.
-// Usage : node outils/arcade/flipper-blocage.js [parties par table, 300 par défaut] [niveau ou premier-dernier, 1-10 par défaut]
+// Usage : node outils/arcade/flipper-blocage.js [parties par table, 300 par défaut] [niveau ou premier-dernier, 1-20 par défaut]
 const J = require(require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'flipper.js'));
 // Six façons de jouer : au hasard, en tapotant sans cesse, sans rien toucher, un ou deux batteurs tenus levés, et un vrai joueur qui frappe quand
 // la bille est sur le batteur. Sans progrès : la bille reste dans un disque de 30 px.
@@ -26,4 +26,4 @@ function eprouver(k, n) {
   return r;
 }
 module.exports = { eprouver };
-if (require.main === module) { const [a, b] = (process.argv[3] || '1-10').split('-').map(Number); let ko = 0; for (let k = a; k <= (b || a); k++) { const r = eprouver(k - 1, +(process.argv[2] || 300)); ko += !r.ok; console.log(r.ok ? 'ok' : 'KO', r.dit); } process.exit(ko ? 1 : 0); }
+if (require.main === module) { const [a, b] = (process.argv[3] || '1-20').split('-').map(Number); let ko = 0; for (let k = a; k <= (b || a); k++) { const r = eprouver(k - 1, +(process.argv[2] || 300)); ko += !r.ok; console.log(r.ok ? 'ok' : 'KO', r.dit); } process.exit(ko ? 1 : 0); }
