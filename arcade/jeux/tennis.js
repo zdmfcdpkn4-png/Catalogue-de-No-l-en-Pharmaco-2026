@@ -664,9 +664,10 @@
       if (!clos && !fiche) {
         const pj = s.pj, kx = (touches.d ? 1 : 0) - (touches.g ? 1 : 0), ky = (touches.b ? 1 : 0) - (touches.h ? 1 : 0);
         if (kx || ky) { pj.cx = borne(pj.x + kx * 70, 18, 342); pj.cy = borne(pj.y + ky * 70, YN + 22, 488); }
-        const f0 = s.frappe[0], j0 = s.joues;
+        const f0 = s.frappe[0], j0 = s.joues, p0 = s.pour;
         pas(s, dt);
-        if (s.frappe[0] !== f0) vib(10);
+        if (s.frappe[0] !== f0) { vib(10); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt("frappe", { cote: pj.x / 180 - 1 }); }
+        if (s.joues !== j0 && window.PharmacoArcadeSon) PharmacoArcadeSon.evt(s.pour > p0 ? "pour" : "perdu"), PharmacoArcadeSon.etat({ ecart: (s.pour - s.contre) / 5 });
         if (s.joues !== j0 && opt.onScore) opt.onScore(score(s));   // un point vient de se jouer : la salle met sa barre à jour
         if (s.fini) {
           clos = true; lache();

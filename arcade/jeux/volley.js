@@ -869,7 +869,7 @@
     }
     function reagir() {
       for (const e of s.evt.splice(0)) {
-        const { nom, q } = e; th.vivre(e); if (rejeu) continue; if (nom === "recu") { su.volleyRecu = 1; vib(q === 2 ? "ok" : "tic"); } else if (/^(passe|envol|choix|saut)$/.test(nom)) vib("tic"); else if (nom === "frappe") { vib(q === 3 ? "boum" : "coup"); if (q > 0) son("note", q === 3 ? 82 : q === 2 ? 110 : 98, 0, 0.16, 0.3, "triangle"); film = !calme && s.tir && !/feinte|molle/.test(s.tir.genre) && s.pour + 3 >= T.but | (T.corde && s.corde + 1 >= T.but) && typeof structuredClone === "function" ? structuredClone(s) : null; }
+        const { nom, q } = e; th.vivre(e); if (rejeu) continue; if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(nom, { combo: s.serie, force: 0.45 + (q || 0) * 0.19, cote: (e.x || 0) / 4 }); if (nom === "recu") { su.volleyRecu = 1; vib(q === 2 ? "ok" : "tic"); } else if (/^(passe|envol|choix|saut)$/.test(nom)) vib("tic"); else if (nom === "frappe") { vib(q === 3 ? "boum" : "coup"); if (q > 0) son("note", q === 3 ? 82 : q === 2 ? 110 : 98, 0, 0.16, 0.3, "triangle"); film = !calme && s.tir && !/feinte|molle/.test(s.tir.genre) && s.pour + 3 >= T.but | (T.corde && s.corde + 1 >= T.but) && typeof structuredClone === "function" ? structuredClone(s) : null; }
         else if (nom === "bloc") { vib(q ? "bravo" : "coup"); son("note", q ? 196 : 131, 0, 0.14, 0.2, "square"); } else if (nom === "pour") { if (/smash|blockout/.test(s.quoi)) su.volleyPoint = 1; if (s.quoi === "contre") su.volleyContre = (su.volleyContre || 0) + 1; son("serie", s.serie - 1); vib(q === 3 ? "boum" : q === 2 ? "bravo" : "ok"); } else if (nom === "perdu") vib("rate");
         if (nom === "attaqueA" && T.contre) su.volleyContre = (su.volleyContre || 0) + 0.34;
       }
