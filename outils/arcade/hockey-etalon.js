@@ -10,58 +10,67 @@ require(process.env.HOCKEY || require('path').join(__dirname, '..', '..', 'arcad
 const J = PharmacoArcadeNiveaux.hockey._coeur, PAS = J.PAS;
 let g = 77; const alea = () => { g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.7;
 const borne = (v, a, b) => Math.max(a, Math.min(b, v)), signe = v => v < 0 ? -1 : 1;
-// reac : délai de décision (s) ; bruit : écart du viseur (m) ; doigt : écart du lâcher (part de l'armé) ; lit : part des bonnes lectures (coin ouvert, équipier libre) ;
-// evite : adresse à contourner un défenseur ; reprise : part des tirs pris sans attendre après une passe ; loin : distance à laquelle il tire (m).
+// reac : délai de décision (s) ; angle, long : écarts du doigt à la fronde (degrés, pixels) ; doigt : écart du lâcher (s) ; lit : part des bonnes lectures (trou ouvert, équipier libre) ;
+// evite : adresse à contourner un défenseur ; reprise : part des tirs pris sans attendre après une passe ; loin : distance à laquelle il tire (m) ; courbe : part des tirs courbés à propos.
 const PROFILS = {
-  adroit: { reac: 0.16, bruit: 0.13, doigt: 0.055, lit: 0.93, evite: 0.85, reprise: 0.9, loin: 7.6 },
-  moyen: { reac: 0.3, bruit: 0.24, doigt: 0.11, lit: 0.75, evite: 0.65, reprise: 0.5, loin: 7.6 },
-  maladroit: { reac: 0.46, bruit: 0.36, doigt: 0.17, lit: 0.55, evite: 0.35, reprise: 0.2, loin: 8.8 },
+  adroit: { reac: 0.16, angle: 3, long: 7, doigt: 0.05, lit: 0.93, evite: 0.85, reprise: 0.9, loin: 8.6, courbe: 0.6 },
+  moyen: { reac: 0.3, angle: 6, long: 13, doigt: 0.11, lit: 0.72, evite: 0.65, reprise: 0.5, loin: 8.6, courbe: 0.15 },
+  maladroit: { reac: 0.46, angle: 10, long: 20, doigt: 0.2, lit: 0.5, evite: 0.35, reprise: 0.2, loin: 9.6, courbe: 0 },
 };
+// Le doigt d'un joueur : l'angle et la longueur qui visent (X déplié, hauteur h), avec l'erreur de sa main.
+const angleDe = (T, X) => { const x = Math.abs(X), w = 2 * T.hw, a = x < 0.02 ? 0 : x < 1.2 ? 5 + x / 1.2 * 31 : x < 1.9 ? 36 + (x - 1.2) / 0.7 * 14 : 60 + (x - w + 1.9) / 3.8 * 34; return X < 0 ? -a : a; };
+const doigt = (s, p, f, X, h) => { const a = (angleDe(s.T, X) + gauss() * p.angle * f) / 57.3, l = Math.max(24, [44, 81, 116][h] + gauss() * p.long * f); return [-Math.sin(a) * l, Math.cos(a) * l]; };
 // Un joueur simulé : il ne regarde l'écran que toutes les « reac » secondes.
 const voie = (s, X) => !s.D.some(q => { const u = 1 - q.z / s.b.z; return u > 0.04 && Math.abs(q.x - s.b.x - (X - s.b.x) * u) < 0.55; });
 function pilote(p, f) {
-  let prochain = 0, cible = null, but = 0, att = -1, dx = 0, dy = -1, zt = 7, tRec = -9, patient = false;
-  const reac = p.reac * f, viseur = s => {
-    const T = s.T, G = s.G, m = J.BL, bon = alea() < p.lit; let X, Y;
-    if (T.mode === 'cibles') { [X, Y] = J.CIBLES[s.cible]; }
-    else {
-      const E = G.E, mv = E.bal ? Math.sign(G.vx || 1) : 0; let c = bon ? (E.bal ? -mv : G.x > 0 ? -1 : 1) : (alea() < 0.5 ? -1 : 1); if (Math.abs(G.x) < 0.12 && !E.bal && bon) c = s.b.x > 0 ? -1 : 1; X = c * (m - 0.3); Y = E.nom === 'Culbuto' ? (bon ? 1.22 : 0.5) : E.nom === 'Auvent' ? (bon ? 0.2 : 1) : alea() < 0.5 ? 0.25 : 1.15;
-      if (alea() < p.lit) for (const e of [c, -c]) if (voie(s, e * (m - 0.3))) { X = e * (m - 0.3); break; } // le coin que la défense laisse voir
-      if (T.mur) { const d = s.b.x > 0.3 ? 1 : s.b.x < -0.3 ? -1 : alea() < 0.5 ? -1 : 1; X = d * (2 * T.hw) + (bon ? c : -c) * -0.95; Y = 0.3; }
-      // La suite des quatre coins : il tente le coin attendu, sauf quand la garde le ferme.
-      if (T.suite) { const q = J.CIBLES[s.seq[s.rg]], ferme = G.k === 'culbuto' && q[1] < 0.8 || G.k === 'auvent' && q[1] > 0.8; if (!ferme && alea() < p.lit) [X, Y] = q; }
+  let prochain = 0, cible = null, but = 0, att = -1, zt = 7, tRec = -9, patient = false, vol = null;
+  const reac = p.reac * f, choisir = s => {
+    const T = s.T, G = s.G, bon = alea() < p.lit, L = J.trous(s); let q;
+    if (T.mode === 'cibles') q = L[s.cible]; else {
+      const net = L.filter(c => T.mur || voie(s, c.x)), M = (net.length && alea() < p.lit ? net : L).map(c => ({ c, v: (bon ? c.o * 2 : 0) + alea() * 0.9 - (bon && s.mem.k && s.mem.c === Math.sign(c.x) ? 0.5 : 0) })).sort((a, b) => b.v - a.v); q = M[0].c;
+      if (T.suite) { const w = J.CIBLES[s.seq[s.rg]], c = L.find(c => Math.sign(c.x) === Math.sign(w[0]) && Math.abs(c.y - w[1]) < 0.2); if (c && c.o > 0.35 && alea() < p.lit) q = c; }
     }
-    return { X: X + gauss() * p.bruit * f * (T.mur ? 1.3 : 1), Y: borne(Y + gauss() * p.bruit * f * 0.7, 0.08, 1.7), X0: G && G.E.lit && bon ? -X * 0.9 : 0 };
+    let X = q.x; if (T.mur) { const d = s.b.x > 0.3 ? 1 : s.b.x < -0.3 ? -1 : alea() < 0.5 ? -1 : 1; X = d * 2 * T.hw - q.x; }
+    const h = J.HAUTS.reduce((m, y, i) => Math.abs(y - q.y) < Math.abs(J.HAUTS[m] - q.y) ? i : m, 0); return { d: doigt(s, p, f, X, h), feinte: G && G.E.lit && bon && !T.mur ? doigt(s, p, f, -X, h) : null };
   };
   return s => {
+    if (s.ph === 'tir') { if (s.tir !== vol) { vol = s.tir; const G = s.G; if (G && alea() < p.courbe && s.n > 2) { const X = J.plier(s.tir.X, s.T.hw - 0.08)[0], e = X - s.G.x; if (Math.abs(e) < 0.9 && Math.abs(X + Math.sign(e || 1) * J.REG.effet) < J.BL - 0.05) vol.veut = { c: Math.sign(e || 1), t: s.tr + 0.12 + reac * 0.5 }; } } if (vol.veut && s.tr > vol.veut.t) { J.courber(s, vol.veut.c); vol.veut = null; } return; }
     if (s.ph === 'res') { J.patiner(s, 0, 0); cible = null; return; } const a = s.A[s.por], T = s.T;
-    if (s.att !== att) { att = s.att; patient = alea() < p.lit; prochain = s.tr + reac * 0.6; zt = p.loin + gauss() * 1.1; if (T.mur) zt = 9 + alea() * 2; }
-    if (s.arme) { if (!cible) { cible = viseur(s); but = J.REG.vert + T.fen / 2 + gauss() * p.doigt * f; } const u = borne(s.arme.p / Math.max(0.2, but - 0.05), 0, 1); J.viser(s, cible.X0 && u < 0.62 ? cible.X0 : cible.X * Math.min(1, u * 1.6), cible.Y * Math.min(1, 0.3 + u)); if (s.arme.p >= but) { J.lacher(s); cible = null; prochain = s.tr + reac; } return; }
+    if (s.att !== att) { att = s.att; patient = alea() < p.lit; prochain = s.tr + reac * 0.6; zt = p.loin + gauss() * 0.8; if (T.mur) zt = 9.6 + alea(); }
+    if (s.arme) {
+      if (!cible) { cible = choisir(s); but = gauss() * p.doigt * f; } const u = borne(s.arme.t / 0.32, 0, 1), v = cible.feinte && u < 0.7 ? cible.feinte : cible.d; J.fronde(s, v[0] * (0.4 + 0.6 * u), v[1] * (0.4 + 0.6 * u));
+      if (J.tempo(s.arme) >= but && s.arme.t > 0.25) { J.lacher(s); cible = null; prochain = s.tr + reac; } return;
+    }
     if (s.tr < prochain) return; prochain = s.tr + reac * (0.7 + alea() * 0.6);
-    if (s.ph === 'contre') { const c = s.b, x = c.x - a.x, z = c.z + 1.4 * (0.4 + p.evite) - a.z; J.patiner(s, x, z); return; } if (s.ph !== 'jeu' || s.vol) { J.patiner(s, 0, 0); return; }
+    if (s.ph === 'contre') { if (alea() < p.evite) J.patiner(s, s.b.x - a.x, s.b.z + 1.4 * (0.4 + p.evite) - a.z); else J.patiner(s, 0, 0); return; } if (s.ph !== 'jeu') { J.patiner(s, 0, 0); return; }
+    if (s.vol) { J.patiner(s, 0, 0); if (alea() < p.reprise && s.A[s.vol.vers].z < zt + 1 && J.armer(s)) cible = null; return; }
     let d = null; for (const q of s.D) if (q.z < a.z + 0.3 && (!d || Math.hypot(q.x - a.x, q.z - a.z) < Math.hypot(d.x - a.x, d.z - a.z))) d = q; const e = d ? Math.hypot(d.x - a.x, d.z - a.z) : 9;
     if (T.mode === 'cibles') { if (J.armer(s)) cible = null; return; }
-    // La ligne de tir est-elle fermée par un défenseur ?
-    const mur = !voie(s, -1.1) && !voie(s, 1.1), presse = s.tj > T.passif * (0.35 + 0.4 * (1 - p.lit)), recu = s.t - s.tRec < 0.5 && s.t > 0.6;
-    // L'éclaircie s'annonce : celui qui lit le jeu garde le palet pour l'or ; au marché, il passe avant de tirer.
-    const attend = T.eclair && !s.or && s.nuage < 2.6 && s.tj < T.passif - 3 && patient, veutOr = T.or && !s.or && !presse && patient;
-    if (veutOr && a.z < 13) { const i = J.meilleur(s); if (J.ouvert(s, i) > (alea() < p.lit ? 0 : -1)) { J.passer(s, i); return; } }
-    if (!attend) if (a.z < zt + (presse ? 3 : 1.5) && (!mur || alea() > p.lit) && (recu && alea() < p.reprise || presse || a.z < zt) || s.tj > T.passif - 2.2) { if (J.armer(s)) { cible = null; return; } }
+    // La ligne de tir est-elle fermée par un défenseur ? L'éclaircie s'annonce : celui qui lit le jeu garde le palet pour l'or ; au marché, il passe avant de tirer.
+    const mur = !voie(s, -1.1) && !voie(s, 1.1), presse = s.tj > T.passif * (0.35 + 0.4 * (1 - p.lit)), attend = T.eclair && !s.or && s.nuage < 2.6 && s.tj < T.passif - 3 && patient;
+    if (T.or && !s.or && !presse && patient && a.z < 15) { const i = J.meilleur(s); if (J.ouvert(s, i) > (alea() < p.lit ? 0 : -1)) { J.passer(s, i); return; } }
+    if (!attend && (a.z < zt || presse) && (!mur || presse || alea() > p.lit) || s.tj > T.passif - 2.2) { if (J.armer(s)) { cible = null; return; } }
     if (s.A.length > 1 && (e < 3.1 || a.z < zt + 2 && (mur || alea() < 0.35))) { let i = J.meilleur(s); if (alea() > p.lit) { do i = Math.floor(alea() * s.A.length); while (i === s.por); } if (J.ouvert(s, i) > (alea() < p.lit ? 0 : -1)) { J.passer(s, i); return; } }
-    let x = T.mur ? 0 : -a.x * 0.12, y = a.z > zt - 1.2 ? -1 : 0; if (T.mur) { x = Math.abs(a.x) < 0.8 ? 0.4 * signe(a.x) : 0; } for (const k of s.K) if (k.z < a.z && a.z - k.z < 3 && Math.abs(k.x - a.x) < 1 && alea() < p.evite) x += signe(a.x - k.x);
-    if (d && e < 3 && alea() < p.evite) { const c = Math.abs(a.x) > T.hw - 1.8 ? -signe(a.x) : signe(a.x - d.x + 0.3 * signe(-a.x)); x = c * (e < 1.8 ? 0.95 : 0.5); y = -0.8; } if (T.zone && a.z < 8) y = 0; if (s.A.length < 2 && a.z < 10 && alea() < 0.08 * p.lit) J.passer(s);
-    J.patiner(s, x, y);
+    if ((e < 2 && alea() < p.evite * 0.5 || s.A.length < 2 && a.z < 10 && alea() < 0.08 * p.lit) && J.crochet(s)) return;
+    let x = -a.x * 0.12; for (const k of s.K) if (k.z < a.z && a.z - k.z < 3 && Math.abs(k.x - a.x) < 1 && alea() < p.evite) x += signe(a.x - k.x);
+    if (d && e < 3 && alea() < p.evite) { const c = Math.abs(a.x) > T.hw - 1.8 ? -signe(a.x) : signe(a.x - d.x + 0.3 * signe(-a.x)); x = c * (e < 1.8 ? 0.95 : 0.5); }
+    J.patiner(s, x, 0);
   };
 }
-const armeAuHasard = (min, max, vis) => () => { let t = 0, fin = 0; return s => { if (s.arme) { if (s.tr >= fin) J.lacher(s); else if (vis && !s._v) { s._v = 1; J.viser(s, (alea() - 0.5) * 2 * vis, alea() * 1.6); } } else if (s.tr >= t) { s._v = 0; J.armer(s); fin = s.tr + min + alea() * (max - min); t = s.tr + 0.1; } }; };
+// Marteleurs : la fronde tirée d'un geste toujours pareil, ou au hasard, sans regarder la cage.
+const tirAveugle = (min, max, geste) => () => { let t = 0, fin = 0, g = null; return s => { if (s.arme) { J.fronde(s, g[0], g[1]); if (s.tr >= fin) J.lacher(s); } else if (s.tr >= t && J.armer(s)) { g = geste(); fin = s.tr + min + alea() * (max - min); t = s.tr + 0.1; } }; };
+const tire = (deg, l) => [-Math.sin(deg / 57.3) * l, Math.cos(deg / 57.3) * l], fixe = (deg, l) => () => tire(deg, l);
 const TRICHES = {
   'touchers 6/s': () => { let t = 0; return s => { if (s.tr >= t) { t = s.tr + 1 / 6; J.passer(s); } }; },
-  'tenir et lâcher sans viser': armeAuHasard(0.3, 0.9, 0),
-  'tenir 0,6 s et lâcher, cadence fixe': armeAuHasard(0.6, 0.6, 0),
-  'tenir, viser au hasard, lâcher': armeAuHasard(0.3, 1, 2.4),
-  'tout droit puis lâcher au hasard': () => { const f = armeAuHasard(0.2, 1, 1.9)(); return s => { J.patiner(s, (alea() - 0.5) * 0.4, -1); if (s.A[s.por].z < 9) f(s); }; },
-  'clavier, tout au hasard': () => { let t = 0; return s => { if (s.tr < t) return; t = s.tr + 0.05 + alea() * 0.12; const k = Math.floor(alea() * 5); if (k < 2) J.patiner(s, alea() * 2 - 1, alea() * 2 - 1); else if (k === 2) J.passer(s); else if (k === 3) J.armer(s); else if (s.arme) { J.viser(s, (alea() - 0.5) * 3, alea() * 1.4); J.lacher(s); } }; },
-  'doigt tenu sans fin': () => s => { J.armer(s); },
+  'tirer droit en bas, au hasard du temps': tirAveugle(0.1, 0.9, fixe(0, 60)),
+  'même coin, cadence fixe 0,3 s': tirAveugle(0.3, 0.3, fixe(32, 115)),
+  'même coin, cadence fixe 0,5 s': tirAveugle(0.5, 0.5, fixe(32, 115)),
+  'même coin en bas, cadence 0,5 s': tirAveugle(0.5, 0.5, fixe(-33, 45)),
+  'même coin, bon tempo humain': tirAveugle(0.4, 0.6, () => tire(32 + gauss() * 4, 112 + gauss() * 8)),
+  'fronde au hasard': tirAveugle(0.1, 0.9, () => tire((alea() - 0.5) * 180, 30 + alea() * 100)),
+  'fronde au hasard, vers le bas': tirAveugle(0.2, 0.8, () => tire((alea() - 0.5) * 90, 30 + alea() * 100)),
+  'clavier, tout au hasard': () => { let t = 0; return s => { if (s.tr < t) return; t = s.tr + 0.05 + alea() * 0.12; const k = Math.floor(alea() * 5); if (k < 2) J.patiner(s, alea() * 2 - 1, 0); else if (k === 2) J.passer(s); else if (k === 3) J.armer(s); else if (s.arme) { J.viser(s, (alea() - 0.5) * 3, J.HAUTS[Math.floor(alea() * 3)]); J.lacher(s); } }; },
+  'doigt tenu sans fin': () => s => { J.armer(s); J.fronde(s, 0, 60); },
   'rien': () => () => {},
 };
 function manche(n, joue, mem, graine) { const s = J.creer(n, graine, mem.elan); let k = 0; while (!s.fini && k++ < 40000) { joue(s); J.pas(s, PAS); s.evt.length = 0; } mem.elan = s.reussi && J.score(s) >= 2250 * J.coef(s); return s; }
