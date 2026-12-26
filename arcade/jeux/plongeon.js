@@ -911,7 +911,7 @@
     }
     // Des projecteurs qui suivent lentement le plongeur, à partir de deux entrées pures de suite.
     function projecteurs(M, dt) {
-      const a = calme ? 1 : 1 - Math.exp(-2.6 * dt); projX += (borne(X3(M.x, 0), 40, 320) - projX) * a; projY += (borne(Y3(M.y, 0), 120, 560) - projY) * a; if (combo < 2 || s.phase === "jury" && !rejeu || s.phase === "choix" || s.phase === "eau" && cam.y < 0 || clos && !s.reussi) return; const c = palier(combo), jour = LI.dehors && !LI.nuit && !LI.soir || NOM === "ecole" || TUBE, f = (0.085 + 0.018 * Math.min(5, combo)) * (jour ? 1.2 : 1); ctx.save(); if (!jour) ctx.globalCompositeOperation = "lighter";   // en plein jour, un voile de couleur ; la nuit, de la lumière
+      const a = calme ? 1 : 1 - Math.exp(-2.6 * dt); projX += (borne(X3(M.x, 0), 40, 320) - projX) * a; projY += (borne(Y3(M.y, 0), 120, 560) - projY) * a; if (combo < 2 || s.phase === "jury" && !rejeu || s.phase === "choix" || s.phase === "eau" && cam.y < 0 || clos && !s.reussi) return; const c = palier(combo), jour = LI.dehors && !LI.nuit && !LI.soir || NOM === "ecole" || TUBE, f = (0.085 + 0.018 * Math.min(5, combo)) * (jour ? 1.2 : 1); if (eco && (jour || LI.mer)) return; ctx.save(); if (!jour) ctx.globalCompositeOperation = "lighter";   // en plein jour, un voile de couleur ; la nuit, de la lumière
      
       // Un faisceau est une image peinte une fois, puis étirée et tournée : bien moins coûteux qu'un dégradé refait à chaque image.
       const F0 = tex("faisceau" + c, 1, 1, 64, g => { const d = g.createLinearGradient(0, 0, 0, 1); d.addColorStop(0, voile(c, 1)); d.addColorStop(1, voile(c, 0.25)); for (const q of [1, 0.6]) { g.globalAlpha = 0.5; poly(g, [[0.46, 0], [0.54, 0], [0.5 + 0.5 * q, 1], [0.5 - 0.5 * q, 1]], d); } });
