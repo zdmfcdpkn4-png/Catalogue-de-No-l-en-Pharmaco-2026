@@ -5,6 +5,7 @@
    L'image est une vraie perspective : terrain, cage, filet, gardien, mur et tribunes sont placés en mètres, puis projetés. */
 (() => {
   const { W, monter, boucle, texte, vib, N, C, Y, O, P, V, G, R, B } = PharmacoSocle;
+  const { picto } = PharmacoSocle;
   const H = 600, PAS = 1 / 240;
   const borne = (v, a, b) => Math.max(a, Math.min(b, v)), mel = (a, b, u) => a + (b - a) * u, doux = u => { u = borne(u, 0, 1); return u * u * (3 - 2 * u); };
   const pl = (k, un, des) => k + " " + (k > 1 ? des : un);
@@ -457,6 +458,7 @@
       ctx.save(); ctx.lineCap = "round"; arc(0, fin, N, 13 * k); ctx.lineCap = "butt"; arc(0, T[1], "#E2534A", 6 * k); arc(T[1], T[2], O, 7 * k); arc(T[2], T[3], "#39D98A", 9.5 * k); arc(T[3], T[4], O, 7 * k); arc(T[4], fin, "#E2534A", 6 * k);
       ctx.strokeStyle = N; ctx.lineWidth = 1.5 * k; ctx.beginPath(); for (const [a, b] of [[T[1], T[2]], [T[3], T[4]]]) for (const u of [0.33, 0.67]) { const q = mel(a, b, u), A = pt(q, R - 3.5 * k), B = pt(q, R + 3.5 * k); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); } ctx.stroke();
       const v = pt((T[2] + T[3]) / 2, R), e = pt(fin, R); ctx.lineJoin = ctx.lineCap = "round"; ctx.strokeStyle = N; ctx.lineWidth = 2.2 * k; ctx.beginPath(); ctx.moveTo(v[0] - 4 * k, v[1]); ctx.lineTo(v[0] - 1 * k, v[1] + 3 * k); ctx.lineTo(v[0] + 4.5 * k, v[1] - 3 * k); ctx.stroke(); ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2 * k; ctx.beginPath(); for (const q of [-1, 1]) { ctx.moveTo(e[0] - 3 * k, e[1] - 3 * k * q); ctx.lineTo(e[0] + 3 * k, e[1] + 3 * k * q); } ctx.stroke();
+      { const T = Math.max(8, Math.round(13 * k)), b = an(fin) + (T * 0.85 + 8 * k + 2) / R; picto(ctx, "force", x + Math.cos(b) * R, y + Math.sin(b) * R, T, C, { fond: true, vif: true }); } // la force, au bout de l'arc : le tireur se tient à gauche
       const g = an(h); ctx.translate(x + Math.cos(g) * (R - 9 * k), y + Math.sin(g) * (R - 9 * k)); ctx.rotate(g); ctx.fillStyle = C; ctx.strokeStyle = N; ctx.lineWidth = 2 * k; ctx.beginPath(); ctx.moveTo(15 * k, 0); ctx.lineTo(-3 * k, -6 * k); ctx.lineTo(-3 * k, 6 * k); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
     }
     // Le ballon d'or : halo et cercle qui se vide pendant les cinq secondes ; annoncé juste avant par un cercle fin qui se remplit.

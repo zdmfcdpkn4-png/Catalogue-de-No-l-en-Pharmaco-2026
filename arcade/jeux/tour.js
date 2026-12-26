@@ -5,6 +5,7 @@
    Repère du cœur : x vers la droite (0 à 360), y vers le haut, le sol à 0 ; 100 unités = 1 m. */
 (() => {
   const { W, monter, boucle, texte, trait, vib, N, C, Y, O, P: ROSE, V, G, R: ROUGE, B } = PharmacoSocle;
+  const { picto } = PharmacoSocle;
   const H = 620, PAS = 1 / 120, SOUS = 4, PI2 = Math.PI * 2;
   const borne = (v, a, b) => Math.max(a, Math.min(b, v)), mel = (a, b, u) => a + (b - a) * u, doux = u => { u = borne(u, 0, 1); return u * u * (3 - 2 * u); };
   const pl = (k, un, des) => k + " " + (k > 1 ? des : un);
@@ -563,6 +564,7 @@
       if (clos) return; const reste = restants(s); if (reste > 0 && !(p.final && s.croix)) { const o = suivant(s, 0); const q = vus[s.servis] = vus[s.servis] || colis(o); g.fillStyle = "rgba(24,6,58,.74)"; g.beginPath(); g.roundRect(W - 72, HAUT + 34, 66, 52, 10); g.fill(); texte(g, "SUIVANT", W - 39, HAUT + 43, 8, gris); const e = Math.min(0.62, 54 / q.l, 24 / q.h), a = face(q, null, s.servis); g.save(); g.translate(W - 39, HAUT + 62 + (q.t === "flacon" || q.t === "croix" ? 2 : 0)); g.scale(e, e); g.drawImage(a.q, a.x, a.y, a.w, a.h); g.restore(); texte(g, p.nb ? q.kg + " kg" : "reste " + reste, W - 39, HAUT + 80, 9, p.nb ? Y : C); }
       // Le niveau à bulle : où passe le poids. Au bord, la pile va basculer.
       if (!p.nb && geste) { const v = borne(s.penche, -1, 1), dg = Math.abs(v) > 0.72, x = 118, y = H - 27, w = 124; g.fillStyle = "rgba(24,6,58,.8)"; g.beginPath(); g.roundRect(x - 8, y - 13, w + 16, 26, 13); g.fill(); g.fillStyle = deg(g, 0, y - 7, 0, y + 7, dg ? ["#FFD0B8", "#F08A5C"] : ["#D8FFE8", "#7CDCA8"]); g.beginPath(); g.roundRect(x, y - 7, w, 14, 7); g.fill(); g.strokeStyle = "rgba(24,6,58,.65)"; g.lineWidth = 1.6; for (const c of [-1, 1]) { g.beginPath(); g.moveTo(180 + c * 13, y - 7); g.lineTo(180 + c * 13, y + 7); g.stroke(); } const X = 180 + v * 52; g.fillStyle = dg ? ROUGE : "#1E8C5C"; g.beginPath(); g.ellipse(X, y, 9, 5.6, 0, 0, 6.3); g.fill(); rond(g, "rgba(255,255,255,.7)", X - 3, y - 2, 2.4, 1.4); if (dg && !s.mort) { pave(g, "rgba(24,6,58,.8)", 132, y - 34, 96, 19, 9.5); texte(g, "Ça penche !", 180, y - 24, 12.5, "#FFB08A"); } }
+      if (!p.nb && geste) picto(ctx, "equilibre", 96, H - 27, 13, C, { fond: true, vif: Math.abs(s.penche) > 0.72 });
     }
     const vus = {};
     function meteoVue() {
