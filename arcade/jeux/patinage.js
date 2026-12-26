@@ -521,7 +521,7 @@
     };
     // Le chant de la lame : plus on va vite, plus il est aigu.
     const lame = f => { const v = s.j.v; note(420 + v * 95, 0, .05 + .05 * f, .022 * f, "sawtooth"); note(900 + v * 130, .02, .05 * f, .012 * f, "triangle"); };
-    function ecouter() { while (s.evt.length) { const [k, v] = s.evt.shift(); if (EVT[k]) EVT[k](v); } }
+    function ecouter() { while (s.evt.length) { const [k, v] = s.evt.shift(); if (EVT[k]) EVT[k](v); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(k, { combo: s.serie }); } if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ serie: s.serie, vitesse: s.j.v }); }
 
     /* ----- en haut : le chrono, le classement, la marque à battre ----- */
     function ecart() { // retard (+) ou avance (-) sur le temps à battre, à la même place
