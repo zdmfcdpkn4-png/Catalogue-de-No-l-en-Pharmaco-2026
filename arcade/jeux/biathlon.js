@@ -66,20 +66,20 @@
   const COURSES = [
     { titre: "Sprint d'ouverture, un tir", tir: "calme", court: "le sprint", lieu: "matin", genre: "sprint", suite: [["clairiere", "c"], ["lisiere", "a"]], tq: 61, av: 21, gm: 1840 },
     { titre: "Sprint sous la neige", tir: "ordre", court: "le sprint enneigé", lieu: "neige", vue: "p", genre: "sprint", suite: [["lisiere", "c"], ["flacon", "d"], ["clairiere", "a"]], tq: 85, av: 25, gm: 2720, nouveau: "Course vue de profil, et un premier tir debout" },
-    { titre: "Poursuite au soleil rasant", tir: "or", court: "la poursuite", lieu: "soir", genre: "poursuite", suite: [["crete", "c"], ["combe", "d"], ["stade", "a"]], tq: 79.5, k: 3, av: 17, gm: 2710, nouveau: "Ils partent devant : rattrapez-les, abritez-vous" },
-    { titre: "Individuel des crêtes", tir: "calme", court: "l'individuel", lieu: "crete", vue: "p", genre: "individuel", vent: { f: 4 }, suite: [["bosses", "c"], ["mur", "d"], ["lisiere", "a"]], tq: 77.4, k: 3, av: 12, gm: 3580, nouveau: "Pas d'anneau, 5 s par faute ; et du vent au tir" },
-    { titre: "Départ groupé au stade", tir: "duel", court: "le départ groupé", lieu: "stade", vue: "p", genre: "groupe", suite: [["stade", "c"], ["flacon", "d"], ["bosses", "a"]], tq: 75.6, k: 3, av: 14, gm: 3150, nouveau: "Huit skieurs de front, une seule ligne d'arrivée" },
+    { titre: "Poursuite au soleil rasant", tir: "or", court: "la poursuite", lieu: "soir", genre: "poursuite", suite: [["crete", "c"], ["combe", "d"], ["stade", "a"]], tq: 80.5, k: 3, av: 18, gm: 2710, nouveau: "Ils partent devant : rattrapez-les, abritez-vous" },
+    { titre: "Individuel des crêtes", tir: "calme", court: "l'individuel", lieu: "crete", vue: "p", genre: "individuel", vent: { f: 2.6 }, suite: [["bosses", "c"], ["mur", "d"], ["lisiere", "a"]], tq: 81, k: 3, av: 16, gm: 3580, nouveau: "Pas d'anneau, 5 s par faute ; et du vent au tir" },
+    { titre: "Départ groupé au stade", tir: "duel", court: "le départ groupé", lieu: "stade", vue: "p", genre: "groupe", suite: [["stade", "c"], ["flacon", "d"], ["bosses", "a"]], tq: 74.5, k: 3, av: 13, gm: 3150, nouveau: "Huit skieurs de front, une seule ligne d'arrivée" },
     { titre: "Relais de brigade en forêt", tir: "ordre", court: "le relais", lieu: "neige", genre: "relais", vent: { f: 5 }, suite: [["lisiere", "c"], ["combe", "r"], ["crete", "d"], ["clairiere", "a"]], tq: 87.8, k: 2, av: 15, gm: 3430, nouveau: "Trois balles de secours, puis un relais à passer" },
-    { titre: "Éliminatoire aux projecteurs", tir: "duel", court: "l'éliminatoire", lieu: "nuit", vue: "p", genre: "elimine", suite: [["stade", "c"], ["lacets", "d"], ["bosses", "d"], ["clairiere", "a"]], tq: 109.6, k: 2, av: 26, gm: 4170, nouveau: "Le dernier à quitter chaque tir est éliminé" },
-    { titre: "Individuel dans le brouillard", tir: "calme", court: "le brouillard", lieu: "brume", genre: "individuel", brume: 1, vent: { f: 6 }, suite: [["combe", "c"], ["crete", "d"], ["lacets", "c"], ["stade", "a"]], tq: 110.5, k: 2, av: 13, gm: 4670, nouveau: "Les cibles se voilent : attendez l'éclaircie" },
-    { titre: "Poursuite de la combe glacée", tir: "or", court: "la combe glacée", lieu: "glace", genre: "poursuite", glace: 1, vent: { f: 6 }, suite: [["toboggan", "c"], ["mur", "d"], ["toboggan", "a"]], tq: 71, k: 2, av: 8, gm: 2630, nouveau: "Neige dure : ça file, et ça chasse dans les virages" },
+    { titre: "Éliminatoire aux projecteurs", tir: "duel", court: "l'éliminatoire", lieu: "nuit", vue: "p", genre: "elimine", suite: [["stade", "c"], ["lacets", "d"], ["bosses", "d"], ["clairiere", "a"]], tq: 107.5, k: 2, av: 22, gm: 4170, nouveau: "Le dernier à quitter chaque tir est éliminé" },
+    { titre: "Individuel dans le brouillard", tir: "calme", court: "le brouillard", lieu: "brume", genre: "individuel", brume: 1, vent: { f: 6 }, suite: [["combe", "c"], ["crete", "d"], ["stade", "a"]], tq: 82, k: 2, av: 14, gm: 3170, nouveau: "Les cibles se voilent : attendez l'éclaircie" },
+    { titre: "Poursuite de la combe glacée", tir: "or", court: "la combe glacée", lieu: "glace", genre: "poursuite", glace: 1, vent: { f: 6 }, suite: [["toboggan", "c"], ["mur", "d"], ["toboggan", "a"]], tq: 74, k: 2, av: 8, gm: 2630, nouveau: "Neige dure : ça file, et ça chasse dans les virages" },
     { titre: "Individuel du vent qui tourne", tir: "ordre", court: "le vent qui tourne", lieu: "soir", vue: "p", genre: "individuel", vent: { f: 9, T: 8 }, suite: [["mur", "c"], ["crete", "d"], ["toboggan", "d"], ["lisiere", "a"]], tq: 99, k: 2, av: 12, gm: 3910, nouveau: "Le fanion change d'avis entre deux tirs" },
     { titre: "Relais de nuit sous la neige", tir: "duel", court: "le relais de nuit", lieu: "nuit", genre: "relais", neige: 1, vent: { f: 7 }, suite: [["lacets", "c"], ["flacon", "r"], ["bosses", "d"], ["stade", "a"]], tq: 81, k: 1, av: 8, gm: 3950, nouveau: "Une seule brigade sur la première marche" },
     { titre: "Grande finale, quatre tirs", tir: ["calme", "ordre", "or", "duel"], court: "la grande finale", lieu: "stade", vue: "pdpdp", genre: "groupe", vent: { f: 7, T: 10 }, suite: [["stade", "c"], ["lacets", "c"], ["mur", "d"], ["toboggan", "d"], ["clairiere", "a"]], tq: 124, k: 1, av: 9, gm: 5790, nouveau: "Couché, couché, debout, debout : il faut gagner" },
   ];
   const SUITE = [4, 3, 8, 5, 7, 6, 9, 10, 11];   // au-delà des courses dessinées, le circuit reprend, plus relevé à chaque fois
   // Leurs temps à battre, étalonnés un par un ; chaque course de plus les resserre un peu.
-  const CIRCUIT = [69, 70, 72, 76, 108, 96, 101, 80, 126], DUR = { apres: 0.985 };
+  const CIRCUIT = [69, 70, 72, 76, 79, 96, 101, 80, 126], DUR = { apres: 0.985 };
   function tour(n) {
     n = Math.max(0, Math.floor(n) || 0);
     const M = COURSES.length, i = n < M ? n : SUITE[(n - M) % SUITE.length], c = COURSES[i], t = Object.assign({}, c); t.n = n; t.i = i;
@@ -744,6 +744,7 @@
     g.lineCap = "butt"; for (const v of crans) { g.strokeStyle = C; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x + Math.cos(A(v)) * (r - 6), y + Math.sin(A(v)) * (r - 6)); g.lineTo(x + Math.cos(A(v)) * (r + 6), y + Math.sin(A(v)) * (r + 6)); g.stroke(); } signe(g, x + Math.cos(A(u)) * r, y + Math.sin(A(u)) * r, 7, niv);
   }
   const F = 380, Z0 = 4.3, HC = 2.35, HZ0 = 214, EX = 1.45, LOIN = 96, UP = 3.1;
+  let PALIER = 0;   // gardé d'un niveau à l'autre : un appareil lent le reste
   function jouer(el, opt) {
     const { cv, ctx, liberer } = monter(el, H); cv.style.touchAction = "none"; cv.style.outline = "none";
     const n = opt.niveau || 0, s = creer(n, opt.graine || 1 + Math.floor(Math.random() * 1e6), opt.elan), T = s.T, L0 = LIEUX[T.lieu], mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)"), aides = opt.memoire ? opt.memoire.aidesBiathlon || (opt.memoire.aidesBiathlon = {}) : {}, son = (f, ...a) => { const Q = window.PharmacoBilan; if (Q && typeof Q[f] === "function") try { Q[f](...a); } catch (_) { } };
@@ -752,6 +753,8 @@
     partir(s); let geste = false, attente = 0; const enAttente = () => !geste && s.phase === "feux" && s.minuteur < 0.12;
     if (typeof opt.espion === "function") opt.espion(s);
     const lum = L0.sol && L0.sol.x < 500 ? -1 : 1, moi = { a: s.equipier ? "#7A63C9" : "#5B43B8", b: Y, coiffe: "pompon", moi: 1, lum }, neige = !!(L0.flocons || T.neige);
+    // Paliers d'allègement, sous 40 images par seconde : moins de pixels et des bandes de neige moins fines ; la taille à l'écran ne change pas.
+    let leger = PALIER; const FIN = [9, 1.6, 1.25, 1], finesse = () => { const m = Math.min(FIN[leger], cv.width / W); if (cv.width > Math.round(W * m) + 1) { cv.width = Math.round(W * m); cv.height = Math.round(H * m); ctx.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0); } };
     let clos = false, arrete = false, minuterie = 0, direct = -1, tv = 0, camx = 0, pv = 0, sch = 0, pen = 0, voile = 1, fondu = 0, eclat = null, gloire = -9, camU = 0, ouvert = 0, retourne = [], battT = -9, lent = 0, lentT = 0, auClavier = false, quitte = -9, garni = {}, vueTir = 0, onde = -9, F = 380, Z0 = 4.3, HC = 2.35, vit = 0, roulis = 0, cris = [], choqueT = -9, photoT = -9, ancre = { x: 180, y: 380, r: 86 }, multVu = s.mult, multT = -9, multBas = -9, cinq = -9;
     const flocons = [], poudre = [], buee = [], h0 = hasard(3); for (let i = 0; i < 90; i++) flocons.push([h0() * 9 - 4.5, h0() * 4.6, 1 + h0() * 12, h0() * 6.3]);
     const FD = fond(T.lieu), TX = neiges(T.lieu), objets = P1 => garni[P1.nom] || (garni[P1.nom] = P1.anneau ? garnirAnneau() : garnir(P1, T.lieu, T.suite[s.L][1] === "c" || T.suite[s.L][1] === "d"));
@@ -764,7 +767,7 @@
       Tv = ici(s); dv = dIci(s); const cap0 = lire(Tv, Tv.cap, dv + 1), alt0 = lire(Tv, Tv.alt, dv), but = lire(Tv, Tv.p, dv + 3); pv += (but - pv) * 0.06; HZ = HZ0 + F * pv * EX * 0.7;
       TR.length = 0; let X = 0, zp = 0; const deb = dv - Z0; let m = Math.ceil(deb + 1.4), prem = true; const pt = (S, z) => { const an = borne(lire(Tv, Tv.cap, S) - cap0, -1.1, 1.1); X += Math.sin(an) * (z - zp) * 1.4; zp = z; const y = (lire(Tv, Tv.alt, S) - alt0) * EX - HC - pv * EX * 0.7 * (z - Z0), k = F / z; TR.push({ S, z, k, x: X, y, sx: 180 + (X - camx) * k, sy: HZ0 - y * k }); };
       // Recalage : le skieur est au droit de la caméra.
-      X = 0; zp = 1.4; pt(deb + 1.4, 1.4); for (; m - deb < LOIN; m += m - deb < 34 ? 1 : 2) pt(m, m - deb); let i = 0; while (i < TR.length - 1 && TR[i + 1].z < Z0) i++; const a = TR[i], b = TR[i + 1], dx = mel(a.x, b.x, (Z0 - a.z) / (b.z - a.z)); for (const q of TR) { q.x -= dx; q.sx = 180 + (q.x - camx) * q.k - (q.sy - 430) * roulis; }
+      X = 0; zp = 1.4; pt(deb + 1.4, 1.4); for (; m - deb < LOIN; m += leger > 1 ? m - deb < 15 ? 1 : m - deb < 34 ? 2 : 4 : m - deb < 34 ? 1 : 2) pt(m, m - deb); let i = 0; while (i < TR.length - 1 && TR[i + 1].z < Z0) i++; const a = TR[i], b = TR[i + 1], dx = mel(a.x, b.x, (Z0 - a.z) / (b.z - a.z)); for (const q of TR) { q.x -= dx; q.sx = 180 + (q.x - camx) * q.k - (q.sy - 430) * roulis; }
     }
     // Un point de la piste : mètre S, écart x, hauteur e ; rend [x, y, échelle, profondeur] à l'écran.
     function P3(S, x, e) { if (vp) return PP(S, x, e); const z = S - dv + Z0; if (z < 1.3 || z > LOIN) return null; let i = 0; while (i < TR.length - 2 && TR[i + 1].S < S) i++; const a = TR[i], b = TR[i + 1], u = borne((S - a.S) / (b.S - a.S), -1.5, 1.5), X = mel(a.x, b.x, u), Yy = mel(a.y, b.y, u), k = F / z; const y0 = HZ0 - Yy * k; return [180 + (X + x - camx) * k - (y0 - (e || 0) * k - 430) * roulis, y0 - (e || 0) * k, k, z]; }
@@ -777,7 +780,7 @@
       ctx.fillStyle = rgb(L0.brume); ctx.fillRect(0, HZ + 30, W, H - HZ - 30);
     }
     function sol() {
-      const pasR = lent > 45 ? 3 : 1.6, glace = T.glace, b = L0.brume, Q = objets(Tv); let iq = Q.length - 1; const deb = dv - Z0;
+      const pasR = [1.6, 2, 2.2, 2.5][leger], glace = T.glace, b = L0.brume, Q = objets(Tv); let iq = Q.length - 1; const deb = dv - Z0;
       while (iq >= 0 && Q[iq][0] > deb + LOIN - 2) iq--;
       const riv = Tv.anneau ? [] : visibles(), bords = []; let ir = 0, peint = false;
       for (let i = TR.length - 2; i >= 0; i--) {
@@ -787,8 +790,8 @@
           const mi = p.z > 26 ? 2 : p.z > 9 ? 1 : 0, tb = p.z > 30 ? TX.bord.p : TX.bord.c, fb = p.z > 30 ? 4 : 1, tp = mi === 2 ? TX.piste.p2 : mi ? TX.piste.p : TX.piste.c, fp = mi === 2 ? 16 : mi ? 4 : 1, hy = Math.min(H, y2) - Math.max(56, y1), nl = Math.max(1, Math.ceil(hy / pasR)), ht = hy / nl;
           for (let j = 0; j < nl; j++) {
             const y = Math.max(56, y1) + j * ht, u = borne((y + ht / 2 - y1) / (y2 - y1), 0, 1), iz = mel(1 / q.z, 1 / p.z, u), z = 1 / iz, S = deb + z, k = F * iz, cx = 180 + (mel(q.x, p.x, borne((q.z - z) / (q.z - p.z), 0, 1)) - camx) * k, v = ((S % LT) + LT) % LT;
-            const lb = PB * k, vb = v * TX.bord.ppz / fb, hb = Math.max(1, Math.min(6, ht / k * TX.bord.ppz / fb)); if (cx - lb / 2 > 0 || cx + lb / 2 < W) { ctx.fillStyle = rgb(melR(L0.ombre, L0.clair, 0.72)); ctx.fillRect(0, y, W, ht + 0.7); }
-            ctx.drawImage(tb, 0, vb, tb.width, hb, cx - lb / 2, y, lb, ht + 0.7); const lp = PT * k; ctx.drawImage(tp, 0, v * TX.piste.ppz / fp, tp.width, Math.max(1, ht / k * TX.piste.ppz / fp), cx - lp / 2, y, lp, ht + 0.7);
+            const lb = PB * k, vb = v * TX.bord.ppz / fb, hb = Math.max(1, Math.min(6, ht / k * TX.bord.ppz / fb)); const lp = PT * k, plein = cx - lp / 2 <= 0 && cx + lp / 2 >= W; if (!plein && (cx - lb / 2 > 0 || cx + lb / 2 < W)) { ctx.fillStyle = rgb(melR(L0.ombre, L0.clair, 0.72)); ctx.fillRect(0, y, W, ht + 0.7); }
+            if (!plein) ctx.drawImage(tb, 0, vb, tb.width, hb, cx - lb / 2, y, lb, ht + 0.7); ctx.drawImage(tp, 0, v * TX.piste.ppz / fp, tp.width, Math.max(1, ht / k * TX.piste.ppz / fp), cx - lp / 2, y, lp, ht + 0.7);
           }
           // La pente prend ou perd la lumière ; la brume gagne avec la distance ; la nuit tombe entre deux projecteurs.
           const pe = lire(Tv, Tv.p, p.S), om = borne(0.02 - pe * (L0.contre ? -1.6 : 1.5), 0, 0.3), y0 = Math.max(56, y1), hh = Math.min(H, y2) - y0; if (om > 0.02 && !L0.gris) { ctx.fillStyle = rgb(L0.ombre, om); ctx.fillRect(0, y0, W, hh); }
@@ -811,7 +814,7 @@
     function trace(p, q) {
       const a = lire(Tv, Tv.tr, p.S), b = lire(Tv, Tv.tr, q.S), l = REG.largeT * 0.8; if (!Tv.anneau && (p.S > Tv.L - 5 || p.S < 1)) return; const al = (T.brume ? 0.3 : neige ? 0.4 : 0.56) * (1 - 0.6 * p.z / LOIN), dans = s.dansTrace && p.z < 14;
       const x = (r, t, e) => r.sx + (t + e) * r.k, bl = L0.nuit ? "120,190,255," : L0.soir ? "120,84,196," : "70,142,226,", ruban = (e0, e1, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x(q, b, e0), q.sy); ctx.lineTo(x(q, b, e1), q.sy); ctx.lineTo(x(p, a, e1), p.sy); ctx.lineTo(x(p, a, e0), p.sy); ctx.fill(); };
-      ruban(-l, l, "rgba(" + bl + al * 0.34 + ")"); ruban(-l * 0.72, l * 0.72, "rgba(" + bl + al * 0.24 + ")"); ruban(-l * 0.2, l * 0.42, "rgba(255,255,255," + al * (0.5 + 0.35 * Math.sin(p.S * 0.7)) + ")"); for (const c of [-1, 1]) { const e = c * l * 0.98; ruban(e - 0.028, e + 0.028, dans ? "rgba(40,200,130,.8)" : "rgba(" + bl + Math.min(0.75, al * 1.2) + ")"); } if (dans) ruban(-l, l, "rgba(92,240,160,.13)");
+      ruban(-l, l, "rgba(" + bl + al * (leger < 2 ? 0.34 : 0.5) + ")"); if (leger < 2) ruban(-l * 0.72, l * 0.72, "rgba(" + bl + al * 0.24 + ")"); ruban(-l * 0.2, l * 0.42, "rgba(255,255,255," + al * (0.5 + 0.35 * Math.sin(p.S * 0.7)) + ")"); for (const c of [-1, 1]) { const e = c * l * 0.98; ruban(e - 0.028, e + 0.028, dans ? "rgba(40,200,130,.8)" : "rgba(" + bl + Math.min(0.75, al * 1.2) + ")"); } if (dans) ruban(-l, l, "rgba(92,240,160,.13)");
     }
     // Les bourrelets de neige de chaque côté, éclairés d'un bord et ombrés de l'autre.
     function bordure(p, q, vo) {
@@ -819,7 +822,7 @@
       if (!Tv.anneau && Math.floor(p.S / 5) !== Math.floor(q.S / 5)) for (const c of [-1, 1]) { const x = p.sx + c * 4.05 * p.k, y = p.sy - 0.3 * p.k; ctx.fillStyle = c > 0 ? R : "#2B6FD0"; ctx.fillRect(x - 0.03 * p.k, y - 1 * p.k, Math.max(1, 0.06 * p.k), p.k); ctx.fillStyle = C; ctx.fillRect(x - 0.03 * p.k, y - 0.8 * p.k, Math.max(1, 0.06 * p.k), 0.16 * p.k); }
     }
     function objet([S, x, quoi, v, e]) {
-      const q = P3(S, x, -0.05); if (!q) return; const k = q[2] * e, vo = voileDe(q[3]) * 0.92; if (q[0] < -k * 7 || q[0] > W + k * 7 || vo > 0.97) return;
+      const q = P3(S, x, -0.05); if (!q) return; const k = q[2] * e, vo = voileDe(q[3]) * 0.92; const la = (quoi === "tribune" ? 6.2 : quoi === "lampe" ? 8.6 : quoi === "chalet" ? 3.7 : 2.7) * k + 4; if (q[0] < -la || q[0] > W + la || vo > 0.97) return;
       if (quoi === "piquet") { ctx.fillStyle = v ? R : "#2B6FD0"; ctx.fillRect(q[0] - 0.05 * k, q[1] - 1.3 * k, 0.1 * k, 1.3 * k); ctx.fillStyle = C; ctx.fillRect(q[0] - 0.05 * k, q[1] - 1 * k, 0.1 * k, 0.3 * k); return; }
       if (quoi === "meeple" && q[3] < 15 && q[3] > 5 && Math.floor(S * 7) % 4 === 0) cris.push([q[0], q[1] - 2.15 * k, CRIS[Math.floor(S * 3) % CRIS.length]]); const im = sprite(quoi, v, T.lieu), saute = quoi === "meeple" && !calme ? Math.abs(Math.sin(tv * 5 + S)) * 0.12 : 0, w = im.l * k, h = im.h * k; ctx.globalAlpha = Math.min(1 - vo, q[3] < 3.4 ? borne((q[3] - 1.6) / 1.8, 0, 1) : 1); ctx.drawImage(im.c, q[0] - w / 2, q[1] - h - saute * k, w, h); ctx.globalAlpha = 1;
       if (quoi === "lampe") { const y = q[1] - 6.4 * k; ctx.save(); ctx.globalCompositeOperation = "lighter"; const g = ctx.createLinearGradient(q[0], y, q[0] - Math.sign(x) * 4 * k, q[1]); g.addColorStop(0, "rgba(255,244,206," + 0.34 * (1 - vo) + ")"); g.addColorStop(1, "rgba(255,244,206,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(q[0] - 0.7 * k, y); ctx.lineTo(q[0] + 0.7 * k, y); ctx.lineTo(q[0] - Math.sign(x) * 1 * k + 1.5 * k, q[1]); ctx.lineTo(q[0] - Math.sign(x) * 8.4 * k, q[1]); ctx.fill(); lueur(ctx, q[0], y, 2.6 * k, "255,246,214", 0.5 * (1 - vo)); ctx.restore(); }
@@ -865,9 +868,15 @@
       const pl0 = []; for (const [S, r] of E.sort((a, b) => a[0] - b[0])) { const p = P3(S, r.xv, 1.9); r.nommer = !!p && p[3] > 5.6 && p[3] < 34 && pl0.length < 3 && pl0.every(o => Math.abs(o[0] - p[0]) > 62 || Math.abs(o[1] - p[1]) > 15); if (r.nommer) pl0.push(p); }
       return L.sort((a, b) => b.S - a.S);
     }
+    // Sur un appareil lent, les adversaires viennent d'images gardées : douze phases du pas, quelques tailles, redressées selon la pente ou le virage (an).
+    let nImage = 0, dtI = 1 / 60, POSES = {}, nPoses = 0; function silhouette(r, p, al, an, o, peindre) {
+      const k = p[2], e = cv.width / W; if (!leger || k * e > 190) return null; const b = Math.max(0, Math.ceil(Math.log(k / 8) / 0.36)), k0 = 8 * Math.exp(0.36 * b), ph = ((Math.round(o.phi / 0.5236) % 12) + 12) % 12, bas = o.sch > 0.5 ? 1 : 0, cle = r.i + "/" + r.nom + "/" + (vp ? 1 : 0) + b + "/" + ph + bas; let q = POSES[cle];
+      if (!q) { if (nPoses++ > 260) { POSES = {}; nPoses = 1; } const x = (vp ? 2.2 : 1.25) * k0, h = 2.4 * k0, c = toile(2 * x * e, (h + (vp ? 1 : 0.75) * k0) * e), g = c.getContext("2d"); g.setTransform(e, 0, 0, e, x * e, h * e); const u = k0 / k; q = POSES[cle] = { c, x, h, an, t: peindre(g, k0, u, Object.assign({}, o, { phi: ph * 0.5236, sch: bas })) }; }
+      const z = k / k0, d = an - q.an, l = q.c.width / e * z, ht = q.c.height / e * z; ctx.globalAlpha = al; if (Math.abs(d) > 0.02) { ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(d); ctx.drawImage(q.c, -q.x * z, -q.h * z, l, ht); ctx.restore(); } else ctx.drawImage(q.c, p[0] - q.x * z, p[1] - q.h * z, l, ht); ctx.globalAlpha = 1; return [p[0] + q.t[0] * z, p[1] + q.t[1] * z];
+    }
     function adversaire(r, S, q) {
-      const p = P3(S, r.xv, 0); if (!p) return; const pe = lire(Tv, Tv.p, S), vo = voileDe(p[3]), v = 1 / Math.max(0.05, (q.v || 0.12) * r.f); r.phi = (r.phi || r.i) + (calme ? 0.03 : 0.09) * (pe > 0.03 ? 1.2 : 1); r.sv = mel(r.sv || 0, pe < -0.04 ? 1 : 0, 0.08);
-      const t = skieur(ctx, p[0], p[1], p[2], { phi: r.phi, sch: r.sv, a: r.a, b: r.b, coiffe: r.coiffe, lum, alpha: Math.min(r.lievre ? 0.62 : 1, 1 - vo * 0.85, p[3] < 3.4 ? borne((p[3] - 1.7) / 1.7, 0.25, 1) : 1), fant: r.lievre, pen: borne(lire(Tv, Tv.k, S) * 4, -0.2, 0.2) });
+      const p = P3(S, r.xv, 0); if (!p) return; const pe = lire(Tv, Tv.p, S), vo = voileDe(p[3]), v = 1 / Math.max(0.05, (q.v || 0.12) * r.f); r.phi = (r.phi || r.i) + (calme ? 1.8 : 5.4) * dtI * (pe > 0.03 ? 1.2 : 1); r.sv = mel(r.sv || 0, pe < -0.04 ? 1 : 0, 0.08);
+      const al = Math.min(r.lievre ? 0.62 : 1, 1 - vo * 0.85, p[3] < 3.4 ? borne((p[3] - 1.7) / 1.7, 0.25, 1) : 1), o = { phi: r.phi, sch: r.sv, a: r.a, b: r.b, coiffe: r.coiffe, lum, fant: r.lievre, pen: borne(lire(Tv, Tv.k, S) * 4, -0.2, 0.2) }, t = silhouette(r, p, al, o.pen, o, (g, k0, u, o1) => skieur(g, 0, 0, k0, o1)) || skieur(ctx, p[0], p[1], p[2], Object.assign(o, { alpha: al }));
       if (r.nommer) { const c = 10, y = t[1] - p[2] * 0.42 - 6; ctx.font = "800 " + c + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(r.nom).width + 12; ctx.fillStyle = r.lievre ? "rgba(30,120,80,.85)" : "rgba(38,7,109,.78)"; ctx.beginPath(); ctx.roundRect(t[0] - l / 2, y - 7, l, 14, 7); ctx.fill(); texte(ctx, r.nom, t[0], y + 0.5, c, C); }
     }
     function heros() {
@@ -907,9 +916,10 @@
       const nb = BANDES.length, n1 = TP.length; for (let i = 0; i < n1; i++) { const L = GP[i] || (GP[i] = []); for (let j = 0; j < nb; j++) L[j] = PP(TP[i].S, BANDES[j], 0); }
       const base = ctx.createLinearGradient(0, HZ, 0, H); base.addColorStop(0, rgb(melR(L0.brume, L0.clair, 0.4))); base.addColorStop(0.35, rgb(melR(L0.ombre, L0.clair, 0.75))); base.addColorStop(1, rgb(melR(L0.ombre, L0.clair, 0.6))); ctx.fillStyle = base; ctx.fillRect(0, HZ + 26, W, H - HZ);
       // Du fond vers nous : chaque bande de neige reprend la texture de la vue de dos, posée mètre par mètre.
-      for (let j = lent > 45 ? 2 : 0; j < nb - 1; j++) { const x0 = BANDES[j], x1 = BANDES[j + 1], surP = x0 >= -3.21 && x1 <= 3.21; for (let i = n1 - 2; i >= 0; i--) {
-        const A = GP[i][j], Bb = GP[i][j + 1], C1 = GP[i + 1][j], D = GP[i + 1][j + 1]; if (Math.min(A[3], Bb[3], C1[3], D[3]) < 1.6 || Math.max(A[0], Bb[0], C1[0], D[0]) < -4 || Math.min(A[0], Bb[0], C1[0], D[0]) > W + 4 || Math.min(A[1], C1[1]) > H) continue;
-        const tx = surP ? TX.piste : TX.bord, pet = A[3] > 17, im = pet ? tx.p : tx.c, r1 = pet ? 4 : 1, large = surP ? PT : PB, ppx = im.width / large, pas = TP[i + 1].S - TP[i].S, S = TP[i].S, sv = ((S % LT) + LT) % LT * tx.ppz / r1, hv = pas * tx.ppz / r1, su = (x0 + large / 2) * ppx, lu = (x1 - x0) * ppx, ex = [(Bb[0] - A[0] + D[0] - C1[0]) / 2, (Bb[1] - A[1] + D[1] - C1[1]) / 2], es = [(C1[0] - A[0] + D[0] - Bb[0]) / 2, (C1[1] - A[1] + D[1] - Bb[1]) / 2], mx = (A[0] + Bb[0] + C1[0] + D[0]) / 4, my = (A[1] + Bb[1] + C1[1] + D[1]) / 4;
+      for (let j = leger > 1 ? 1 : 0; j < nb - 1; j++) { const x0 = BANDES[j], x1 = BANDES[j + 1], surP = x0 >= -3.21 && x1 <= 3.21; for (let i = n1 - 1; i > 0;) {
+        const saut = !leger ? 1 : i > 26 ? 4 : i > 16 && leger > 1 ? 3 : 2; i -= saut;
+        const i0 = Math.max(0, i), i1 = Math.max(0, i) + (i < 0 ? saut + i : saut), A = GP[i0][j], Bb = GP[i0][j + 1], C1 = GP[i1][j], D = GP[i1][j + 1]; if (Math.min(A[3], Bb[3], C1[3], D[3]) < 1.6 || Math.max(A[0], Bb[0], C1[0], D[0]) < -4 || Math.min(A[0], Bb[0], C1[0], D[0]) > W + 4 || Math.min(A[1], C1[1]) > H) continue;
+        const tx = surP ? TX.piste : TX.bord, pet = A[3] > 17, im = pet ? tx.p : tx.c, r1 = pet ? 4 : 1, large = surP ? PT : PB, ppx = im.width / large, pas = TP[i1].S - TP[i0].S, S = TP[i0].S, sv = ((S % LT) + LT) % LT * tx.ppz / r1, hv = pas * tx.ppz / r1, su = (x0 + large / 2) * ppx, lu = (x1 - x0) * ppx, ex = [(Bb[0] - A[0] + D[0] - C1[0]) / 2, (Bb[1] - A[1] + D[1] - C1[1]) / 2], es = [(C1[0] - A[0] + D[0] - Bb[0]) / 2, (C1[1] - A[1] + D[1] - Bb[1]) / 2], mx = (A[0] + Bb[0] + C1[0] + D[0]) / 4, my = (A[1] + Bb[1] + C1[1] + D[1]) / 4;
         ctx.save(); ctx.transform(ex[0] / lu, ex[1] / lu, es[0] / hv, es[1] / hv, mx, my); ctx.drawImage(im, su, Math.min(sv, im.height - hv), lu, hv, -lu * 0.52, -hv * 0.54, lu * 1.04, hv * 1.08); ctx.restore();
       } }
       // La pente prend ou perd la lumière, la nuit tombe entre deux projecteurs.
@@ -918,6 +928,7 @@
       const ruban = (f0, f1, e0, e1, c, S0, S1) => { ctx.fillStyle = c; ctx.beginPath(); const L = []; for (const q of TP) { if (q.S < S0 || q.S > S1) continue; const a = PP(q.S, f0(q.S), e0), b1 = PP(q.S, f1(q.S), e1); if (a[3] < 1.6 || a[0] < -90 || a[0] > W + 130) continue; L.push([a, b1]); } if (L.length < 2) return; L.forEach(([a], i) => i ? ctx.lineTo(a[0], a[1]) : ctx.moveTo(a[0], a[1])); L.reverse().forEach(([, b1]) => ctx.lineTo(b1[0], b1[1])); ctx.fill(); };
       if (!Tv.anneau) { const l = REG.largeT * 0.8, al = neige ? 0.42 : 0.56, bl = L0.nuit ? "120,190,255," : L0.soir ? "120,84,196," : "70,142,226,", tr = d => S => lire(Tv, Tv.tr, S) + d, L = Tv.L - 5; ruban(tr(-l), tr(l), 0.01, 0.01, "rgba(" + bl + al * 0.5 + ")", 1, L); ruban(tr(-l * 0.2), tr(l * 0.4), 0.01, 0.01, "rgba(255,255,255," + al * 0.6 + ")", 1, L); for (const c of [-1, 1]) ruban(tr(c * l * 0.98 - 0.035), tr(c * l * 0.98 + 0.035), 0.01, 0.01, s.dansTrace ? "rgba(40,200,130,.85)" : "rgba(" + bl + Math.min(0.8, al * 1.3) + ")", 1, L); if (s.dansTrace) ruban(tr(-l), tr(l), 0.01, 0.01, "rgba(92,240,160,.14)", 1, L); }
       const nui = L0.lampes ? 0.45 : 0, cte = v => () => v, b0 = c => rgb(melR(melR(L0.ombre, L0.clair, c), [10, 8, 52], nui)); for (const c of [-1, 1]) { ruban(cte(c * 3.4), cte(c * 3.85), 0, 0.34, b0(c < 0 ? 0.95 : 0.35), -1e9, 1e9); ruban(cte(c * 3.85), cte(c * 4.5), 0.34, 0, b0(c < 0 ? 0.5 : 1), -1e9, 1e9); }
+      ruban(cte(4.42), cte(5.06), 0, 0, b0(0.68), -1e9, 1e9);   // un bord net entre le bourrelet et la neige du premier plan
       // De notre côté : les traces de la motoneige et des mottes, qui défilent vite et donnent la vitesse.
       for (const x of [5.1, 5.24, 5.7, 5.84]) ruban(cte(x), cte(x + 0.07), 0, 0, rgb(L0.ombre, 0.55), -1e9, 1e9); for (let S = Math.ceil((dv - 7) / 1.3); S * 1.3 < dv + 12; S++) { const h = Math.abs(Math.sin(S * 12.9)) % 1, q = PP(S * 1.3, 4.7 + h * 1.9, 0); if (q[3] < 2 || q[0] < -30 || q[0] > W + 30) continue; const l = (0.1 + 0.12 * ((h * 7) % 1)) * q[2]; ctx.fillStyle = rgb(L0.ombre, 0.6); ctx.beginPath(); ctx.ellipse(q[0] + l * 0.3, q[1] + l * 0.12, l * 1.2, l * 0.42, 0, 0, 6.3); ctx.fill(); ctx.fillStyle = rgb(L0.clair); ctx.beginPath(); ctx.ellipse(q[0], q[1] - l * 0.12, l, l * 0.42, 0, 0, 6.3); ctx.fill(); }
       if (L0.brume[3] > 0.007) { const g = ctx.createLinearGradient(0, HZ + 20, 0, 350); g.addColorStop(0, rgb(L0.brume, borne(L0.brume[3] * 34, 0, 0.9))); g.addColorStop(1, rgb(L0.brume, 0)); ctx.fillStyle = g; ctx.fillRect(0, HZ + 20, W, 330 - HZ); }
@@ -942,8 +953,8 @@
       met(dv, s.x, herosP); M.sort((a, b) => b[0] - a[0]); for (const m of M) m[1]();
     }
     function adversaireP(r, S, q) {
-      const p = PP(S, r.xv, 0), pe = lire(Tv, Tv.p, S); r.phi = (r.phi || r.i) + (q.etat === "attend" ? 0.02 : (calme ? 0.03 : 0.09) * (pe > 0.03 ? 1.2 : 1)); r.sv = mel(r.sv || 0, pe < -0.04 ? 1 : 0, 0.08);
-      const t = skieurP(ctx, (x, y, z) => PP(S + z, r.xv + x, y), p[2], { phi: r.phi, sch: r.sv, a: r.a, b: r.b, coiffe: r.coiffe, force: q.etat === "attend" ? 0.15 : 1, alpha: r.lievre ? 0.62 : 1, fant: r.lievre }); if (!r.nommer) return; const y = t[1] - p[2] * 0.42 - 6; ctx.font = "800 10px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(r.nom).width + 12; ctx.fillStyle = r.lievre ? "rgba(30,120,80,.85)" : "rgba(38,7,109,.78)"; ctx.beginPath(); ctx.roundRect(t[0] - l / 2, y - 7, l, 14, 7); ctx.fill(); texte(ctx, r.nom, t[0], y + 0.5, 10, C);
+      const p = PP(S, r.xv, 0), pe = lire(Tv, Tv.p, S); r.phi = (r.phi || r.i) + (q.etat === "attend" ? 1.2 * dtI : (calme ? 1.8 : 5.4) * dtI * (pe > 0.03 ? 1.2 : 1)); r.sv = mel(r.sv || 0, pe < -0.04 ? 1 : 0, 0.08);
+      const o = { phi: r.phi, sch: r.sv, a: r.a, b: r.b, coiffe: r.coiffe, force: q.etat === "attend" ? 0.15 : 1, fant: r.lievre }, al = r.lievre ? 0.62 : 1, p1 = PP(S + 1, r.xv, 0), t = silhouette(r, p, al, Math.atan2(p1[1] - p[1], p1[0] - p[0]), o, (g, k0, u, o1) => skieurP(g, (x, y, z) => { const a = PP(S + z, r.xv + x, y); return [(a[0] - p[0]) * u, (a[1] - p[1]) * u, a[2], a[3]]; }, k0, o1)) || skieurP(ctx, (x, y, z) => PP(S + z, r.xv + x, y), p[2], Object.assign(o, { alpha: al })); if (!r.nommer) return; const y = t[1] - p[2] * 0.42 - 6; ctx.font = "800 10px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(r.nom).width + 12; ctx.fillStyle = r.lievre ? "rgba(30,120,80,.85)" : "rgba(38,7,109,.78)"; ctx.beginPath(); ctx.roundRect(t[0] - l / 2, y - 7, l, 14, 7); ctx.fill(); texte(ctx, r.nom, t[0], y + 0.5, 10, C);
     }
     function herosP() {
       const sw = balance(), q = PP(dv, s.x, 0), k = q[2]; moi.a = s.equipier ? "#7A63C9" : "#5B43B8"; repere(q, k); ancre = { x: q[0], y: q[1] - k * 0.92, r: k * 1.3 };
@@ -1112,7 +1123,7 @@
 
     /* --- Une image --- */
     function dessiner(dt) {
-      tv += dt; if (dt > 0.026) lent = Math.min(120, lent + 1); else lent = Math.max(0, lent - 0.25);
+      tv += dt; if (leger < 3 && dt < 0.25) { lent = dt > 0.025 ? lent + dt : Math.max(0, lent - 2 * dt); if (lent > (leger ? 0.9 : 1.6)) { lent = 0; PALIER = ++leger; } } finesse(); nImage++; dtI = Math.min(dt, 0.1);
       const auTir = s.phase === "tir" || s.phase === "releve" || s.phase === "fin" && s.st && s.L < T.suite.length - 1 && !s.arrivee && s.elimine; vueTir += ((auTir ? 1 : 0) - vueTir) * Math.min(1, 9 * dt); if (auTir && !ouvert) { ouvert = 1; camU = -12; retourne = []; } if (!auTir) ouvert = 0;
       // Un rideau de neige souflée passe entre la piste et le pas de tir.
       if (auTir) { vp = false; Tv = Tv || pisteDe(s, s.L); scene(dt); } else {
@@ -1123,8 +1134,8 @@
         if (vp) projeterP(dt); else projeter(); lointain();
         if (T.brume) { const g = ctx.createLinearGradient(0, HZ - 70, 0, HZ + 110); g.addColorStop(0, rgb(L0.brume, 0)); g.addColorStop(0.5, rgb(L0.brume, 0.8)); g.addColorStop(1, rgb(L0.brume, 0)); ctx.fillStyle = g; ctx.fillRect(0, HB, W, HZ + 78); }
         if (vp) { solP(); mondeP(); neigeSoulevee(); neigerP(); } else { sol(); neigeSoulevee(); neiger(dt); }
-        if (L0.contre) { const px = pxv, x = L0.sol.x - LP / 2 + 180 - px; ctx.save(); ctx.globalCompositeOperation = "lighter"; if (x > -160 && x < W + 160) { lueur(ctx, x, HZ - L0.sol.e, 210, "255,160,84", 0.5); const g = ctx.createLinearGradient(x, HZ, x + (x - 180) * 0.4, H); g.addColorStop(0, "rgba(255,196,120,.4)"); g.addColorStop(0.7, "rgba(255,170,100,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 10, HZ - 4); ctx.lineTo(x + 10, HZ - 4); ctx.lineTo(x + (x - 180) * 0.4 + 120, H); ctx.lineTo(x + (x - 180) * 0.4 - 120, H); ctx.fill(); } ctx.restore(); }
-        if (L0.nuit) { if (!sol.v) { sol.v = ctx.createRadialGradient(180, 360, 140, 180, 360, 400); sol.v.addColorStop(0, "rgba(6,4,40,0)"); sol.v.addColorStop(1, "rgba(6,4,40,.6)"); } ctx.fillStyle = sol.v; ctx.fillRect(0, HB, W, H - HB); }
+        if (L0.contre) { const px = pxv, x = L0.sol.x - LP / 2 + 180 - px; ctx.save(); ctx.globalCompositeOperation = "lighter"; if (x > -160 && x < W + 160) { lueur(ctx, x, HZ - L0.sol.e, leger > 1 ? 130 : 210, "255,160,84", 0.5); if (leger < 2) { const g = ctx.createLinearGradient(x, HZ, x + (x - 180) * 0.4, H); g.addColorStop(0, "rgba(255,196,120,.4)"); g.addColorStop(0.7, "rgba(255,170,100,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 10, HZ - 4); ctx.lineTo(x + 10, HZ - 4); ctx.lineTo(x + (x - 180) * 0.4 + 120, H); ctx.lineTo(x + (x - 180) * 0.4 - 120, H); ctx.fill(); } } ctx.restore(); }
+        if (L0.nuit && leger < 2) { if (!sol.v) { sol.v = ctx.createRadialGradient(180, 360, 140, 180, 360, 400); sol.v.addColorStop(0, "rgba(6,4,40,0)"); sol.v.addColorStop(1, "rgba(6,4,40,.6)"); } ctx.fillStyle = sol.v; ctx.fillRect(0, HB, W, H - HB); }
         for (const [x, y, m] of cris.splice(0).slice(-1)) if (x > 20 && x < W - 20 && y > HB + 80) { ctx.font = "800 11px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(m).width + 14; ctx.fillStyle = C; ctx.strokeStyle = N; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.roundRect(x - l / 2, y - 10, l, 19, 9.5); ctx.fill(); ctx.stroke(); texte(ctx, m, x, y, 11, N); }
         ctx.restore();
         if (s.pouls > REG.rouge && !calme) { const g = ctx.createRadialGradient(180, 330, 170, 180, 330, 380); g.addColorStop(0, "rgba(216,40,30,0)"); g.addColorStop(1, "rgba(216,40,30," + borne((s.pouls - REG.rouge) / 40 + 0.14, 0, 0.45) + ")"); ctx.fillStyle = g; ctx.fillRect(0, HB, W, H - HB); }
