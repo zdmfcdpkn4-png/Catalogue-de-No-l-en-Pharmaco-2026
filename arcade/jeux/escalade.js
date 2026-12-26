@@ -839,7 +839,7 @@
   const PAR_NIVEAU = [["glisse", "eclair", "pause", "or"], ["elan", "decroche"], ["feux", "serie"], ["choix", "corde"], ["cotes", "huile"], ["bleue", "blocs"], ["vis", "toit"], ["lampe", "fendue"], ["vent", "entre"], ["trois"], ["manque"], ["decroche"]], AU_DELA = ["entre", "feux", "vent", "blocs", "souffle", "fendue", "manque", "vis"];
   const cartes = n => { logo(); return (PAR_NIVEAU[n] || [AU_DELA[(n - PAR_NIVEAU.length) % AU_DELA.length]]).map(k => ({ titre: CARTES[k][0], texte: CARTES[k][1], dessin: (g, L1, H1, s) => { g.save(); CARTES[k][2](g, s); g.restore(); } })); };
   PharmacoArcadeNiveaux.escalade = {
-    stats: [{ cle: "metres", nom: "Mètres grimpés" }, { cle: "purs", nom: "Prises parfaites" }, { cle: "serie", nom: "Plus longue série parfaite", max: 1 }, { cle: "ors", nom: "Gélules d'or" }, { cle: "sauts", nom: "Élans réussis" }, { cle: "nettes", nom: "Voies sans chute" }],
+    stats: [{ cle: "metres", nom: "Mètres grimpés" }, { cle: "purs", nom: "Prises éclair" }, { cle: "serie", nom: "Plus longue série éclair", max: 1 }, { cle: "ors", nom: "Gélules d'or" }, { cle: "sauts", nom: "Sauts réussis" }, { cle: "nettes", nom: "Voies sans chute" }],
     niveau: n => { const t = plan(n), r = { titre: t.titre, objectif: t.objectif }; if (t.nouveau) r.nouveau = t.nouveau; return r; },
     regles: n => cartes(Math.max(0, Math.floor(n) || 0)),
     jouer,
