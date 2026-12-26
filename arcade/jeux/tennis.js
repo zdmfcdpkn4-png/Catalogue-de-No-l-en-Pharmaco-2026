@@ -21,7 +21,7 @@
     pile: 0.055, bon: 0.13, tampon: 0.15, arme: 0.15, vr: 5.7, retour: 3, pres: 0.62, fente: 1.5, pas: 1.25, main: [0.86, 0.6], court: 4, disp: [0.95, 0.42, 0.13], echMax: 34, res: 0.62, dessus: 2.3, dessous: 1.42, serv: 0.4, lancer: [1.15, 0.66],
     pts: { base: 20, pile: 8, varie: 5, ace: 24, volee: 14, amorti: 16, lob: 16, ligne: 0.5, contre: 18, epreuve: 16, serie: 5 }, ech: 2.1,
   };
-  const EL = [0.24, 0.9, 0.6, 1];   // l'élan du match : course, fautes, distance, coups d'éclat
+  const EL = [0.18, 0.7, 0.5, 0.9];   // l'élan du match : course, fautes, distance, coups d'éclat
   // Les surfaces. kv : vitesse gardée au rebond ; kh : hauteur du rebond ; gl : appuis (1, francs ; moins, on glisse) ; ef : ce que la surface ajoute au lifté, au coupé.
   const SURF = {
     paillasse: { nom: "paillasse", kv: 1, kh: 1, gl: 1, ef: [1, 1] }, resine: { nom: "résine de ZAC", kv: 1.14, kh: 0.84, gl: 1, ef: [1, 1.05] }, kaolin: { nom: "terre battue de kaolin", kv: 0.86, kh: 1.16, gl: 0.55, ef: [1.3, 0.95] },
@@ -51,9 +51,9 @@
     { tour: "1er tour", lieu: "officine", surf: "paillasse", adv: ["pilulier"], d: 3.9, prime: 0.93, ep: ["dessus"], nouveau: "Le lifté : levez d'un petit coup vers le haut" },
     { tour: "2e tour", lieu: "atelier", surf: "paillasse", adv: ["bras"], d: 4, x: { v: 1.06, err: 0.7 }, prime: 0.85, ep: ["dessous"], nouveau: "Le coupé : levez d'un petit coup vers le bas" },
     { tour: "3e tour", lieu: "zac", surf: "resine", adv: ["pilulier"], d: 5.4, prime: 0.9, service: 1, ep: ["cibles"], nouveau: "Vous servez : posez, visez le carré, levez au vert" },
-    { tour: "Huitième", lieu: "terre", surf: "kaolin", adv: ["centri"], d: 6.4, dm: 8.8, x: { use: 2.4 }, prime: 1.35, service: 1, ep: ["court", "coins"], nouveau: "L'amorti : visez près du filet, elle avance mal" },
-    { tour: "Quart", lieu: "laverie", surf: "mouille", adv: ["bras"], d: 4.7, service: 1, ep: ["sauver"], nouveau: "Carrelage mouillé : on glisse, partez plus tôt" },
-    { tour: "Demi", lieu: "bloc", surf: "tapis", adv: ["autoclave"], d: 12, x: { use: 3.2, ecl: 0.55, vb: 0.95 }, prime: 1.7, service: 1, ep: ["mur"], nouveau: "Le mur : tenez huit frappes face à l'autoclave" },
+    { tour: "Huitième", lieu: "terre", surf: "kaolin", adv: ["centri"], d: 7.2, dm: 8.8, x: { use: 1.5, v: 1.12, D: 1.08 }, prime: 1.35, service: 1, ep: ["court", "coins"], nouveau: "L'amorti : visez près du filet, elle avance mal" },
+    { tour: "Quart", lieu: "laverie", surf: "mouille", adv: ["bras"], d: 5.4, service: 1, ep: ["sauver"], nouveau: "Carrelage mouillé : on glisse, partez plus tôt" },
+    { tour: "Demi", lieu: "bloc", surf: "tapis", adv: ["autoclave"], d: 16, x: { use: 1.2, ecl: 0.2, vb: 0.84, D: 0.87, tv: 0.88, v: 1.2, plo: 0.88 }, prime: 1.7, service: 1, ep: ["mur"], nouveau: "Le mur : tenez huit frappes face à l'autoclave" },
     { tour: "Finale", lieu: "central", surf: "paillasse", adv: ["isolateur"], d: 8.6, prime: 0.95, service: 1, net: 0.6, ep: ["fond", "cibles"], nouveau: "Le lob : il monte au filet, visez le fond" },
     { tour: "Double", lieu: "jardin", surf: "kaolin", adv: ["pilulier", "centri"], d: 15, x: { use: 3 }, prime: 1.35, duo: 1, ep: ["mur"], nouveau: "À deux : posez le doigt du côté où la balle tombe" },
     { tour: "Remontée", lieu: "zac", surf: "resine", adv: ["bras"], d: 4.1, prime: 0.65, service: 1, jeux: 1, pts: 10, dep: [0, 2], nouveau: "Mené 2 à 0 : remontez, un point à la fois" },
@@ -226,7 +226,7 @@
     }
     if (!best) return; if (b.eff && !mur) {
       // L'effet le gêne s'il le craint, l'arrange un peu s'il sait y répondre ; répété, il est lu.
-      const k = b.eff > 0 ? 0 : 1, cr = best.o.qui.craint, lu = s.effN > 2; best.m += lu ? 0.09 : cr === b.eff && s.lu.eff !== b.eff ? -0.14 * (best.o.engin === "centri" ? 1.9 : 1) * mel(1, T.S.ef[k], 0.4) : cr ? 0.02 : -0.035 * T.S.ef[k]; best.eff = lu ? 0 : cr === b.eff && s.lu.eff !== b.eff ? 2 : cr ? 0 : 1; if (lu && !s.effDit) { s.effDit = 1; dire(s, b.eff > 0 ? "Il lit vos liftés" : "Il lit vos coupés", -1, tete(best.o)); }
+      const k = b.eff > 0 ? 0 : 1, cr = best.o.qui.craint, lu = s.effN > 2; best.m += lu ? 0.09 : cr === b.eff && s.lu.eff !== b.eff ? -0.14 * (best.o.engin === "centri" ? 1.5 : 1) * mel(1, T.S.ef[k], 0.4) : cr ? 0.02 : -0.035 * T.S.ef[k]; best.eff = lu ? 0 : cr === b.eff && s.lu.eff !== b.eff ? 2 : cr ? 0 : 1; if (lu && !s.effDit) { s.effDit = 1; dire(s, b.eff > 0 ? "Il lit vos liftés" : "Il lit vos coupés", -1, tete(best.o)); }
     }
     if (mur) best.m = Math.max(0.35, best.m); const o = best.o; o.attend = s.t + best.reac; o.but = [best.x + (best.x > o.x ? -0.8 : 0.8), best.z + 0.6]; o.v = best.v * (mur ? 1.9 : 1.08); for (const p of s.O) if (p !== o) { p.cx = p.hx; p.cz = p.hz; p.but = null; } s.plan = best;
     if (best.m < 0) { best.rate = 1; const der = balleJeu(s) > 0 || balle(s) > 0; s.cine = der ? 0.55 : 0; return; }
@@ -288,8 +288,8 @@
   function clore(s) { if (s.ph === "fin") return; phase(s, "fin"); s.v = null; for (const p of s.nous) p.humeur = s.reussi ? 1 : -1; for (const p of s.O) p.humeur = s.reussi ? -1 : 1; ev(s, "clos", 0, 1, -6, s.reussi ? 1 : 0); }
   // Le match : 1 gagné, -1 perdu ; la balle de match, la balle de jeu : pour vous (1), contre vous (-1), les deux (2, à 40 partout).
   const issue = s => s.jeux[0] >= s.T.jeux ? 1 : s.jeux[1] >= s.T.perd ? -1 : 0, cote2 = (a, b) => a && b ? 2 : a ? 1 : b ? -1 : 0, balleJeu = s => cote2(s.pour >= s.T.pts - 1, s.contre >= s.T.pts - 1), balle = s => cote2(s.pour >= s.T.pts - 1 && s.jeux[0] >= s.T.jeux - 1, s.contre >= s.T.pts - 1 && s.jeux[1] >= s.T.perd - 1);
-  // Largement mené, il s'accroche : il court mieux, il se trompe moins. Largement devant, il se relâche : de 1 (vous menez de quatre points) à -1.
-  const elan = s => s.T.mur ? borne((s.jeux[0] - s.jeux[1]) / 3, -1, 0) : borne((s.stats.points - s.perdus) / 4, -1, 1) * (s.T.D > 3.25 && s.stats.points > s.perdus ? 0.35 : 1);
+  // Largement mené, il s'accroche : il court mieux, il se trompe moins. Largement devant, il se relâche. Rien pendant une balle de match : de 1 (vous menez de quatre points) à -1.
+  const elan = s => balle(s) ? 0 : s.T.mur ? borne((s.jeux[0] - s.jeux[1]) / 3, -1, 0) : borne((s.stats.points - s.perdus) / 4, -1, 1) * (s.T.D > 3.25 && s.stats.points > s.perdus ? 0.35 : 1);
   // Le point est joué. b : la dernière balle ; pourquoi : "sol", "filet", "dehors", "double", "epreuve".
   function marquer(s, gagne, pourquoi) {
     const b = s.v || {}, T = s.T, P0 = REG.pts, p = { x: b.x || 0, y: 1.6, z: b.z || 0 }, n = b.de === 0, st = s.stats, ep = s.ep && s.ep.type, q = Math.pow(s.mult, 0.7); let mot; s.gagnant = gagne ? 1 : -1; s.gain = 0; s.tenu = false; s.vise = 0; s.lance = null; s.joues++; s.essai = 1; st.echange = Math.max(st.echange, s.ech);
@@ -885,7 +885,7 @@
     }
     function reagir() {
       for (const e of s.evt.splice(0)) {
-        const { nom, q } = e, b = s.v, f = b && b.vh ? borne(b.vh / 32, 0.15, 1) : 0.5; th.vivre(e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(nom, { combo: Math.round((s.mult - 1) * 2), force: nom === "frappe" || nom === "frappeA" || nom === "service" ? f : 0.45 + (q || 0) * 0.18, cote: borne(e.x / HWD, -1, 1) });
+        const { nom, q } = e, b = s.v, f = b && b.vh ? borne(b.vh / 32, 0.15, 1) : 0.5; th.vivre(e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(nom, { combo: Math.round((s.mult - 1) * 2), force: /^(frappeA?|service|lift|coupe)$/.test(nom) ? f : 0.45 + (q || 0) * 0.18, cote: borne(e.x / HWD, -1, 1) });
         if (nom === "frappe") { if (q) su.tenFrappe = (su.tenFrappe || 0) + 1; if (T.duo) su.tenDuo = (su.tenDuo || 0) + 1; vib(q === 2 ? "coup" : "tic"); son("note", 640 - 260 * f, 0, 0.04 + 0.05 * f, 0.12 + 0.16 * f, "square"); son("note", 150 - 50 * f, 0, 0.08 + 0.08 * f, 0.14 + 0.2 * f, "triangle"); if (q > 1) son("note", 1046, 0.03, 0.12, 0.07); }
         else if (nom === "lift") su.tenL = (su.tenL || 0) + 1; else if (nom === "coupe") su.tenC = (su.tenC || 0) + 1; else if (nom === "service") { if (!b || !b.de) { su.tenServ = (su.tenServ || 0) + (q ? 1 : 0); vib(q === 2 ? "coup" : "tic"); } son("note", 520 - 160 * f, 0, 0.07, 0.16, "square"); } else if (nom === "frappeA") son("note", q > 1 ? 380 : 560, 0, 0.06, q > 1 ? 0.2 : 0.1, "square"); else if (nom === "rebond") son("note", 240, 0, 0.05, 0.08, "triangle"); else if (nom === "filet") son("note", 190, 0, 0.1, 0.09, "sawtooth"); else if (nom === "arme" || nom === "lance") vib("tic");
         else if (nom === "pour" || nom === "bien") { son("serie", Math.max(0, s.serie - 1)); vib(q === 3 ? "boum" : q === 2 ? "bravo" : "ok"); } else if (nom === "perdu") { vib("rate"); son("note", 150, 0, 0.18, 0.12, "sawtooth"); } else if (nom === "jeu") { if (s.avis) { annonce = s.avis; annonceT = th.tv(); s.avis = null; } } else if (nom === "epreuve") { annonce = EPREUVES[s.ep.type] + (s.ep.type === "mur" ? " : " + s.ep.but : s.ep.type === "sauver" ? " !" : ""); annonceT = th.tv(); vib("ok"); }
