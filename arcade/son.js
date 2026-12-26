@@ -23,9 +23,11 @@ window.PharmacoArcadeSon = (() => {
     graine = sel + 77; const n = Math.ceil(SR * Math.max(...R.map(c => c.k === "c" ? 6 : (c.t || 0) + (c.a || 0) + c.ms)) / 1000) + 64, y = new Float32Array(n);
     for (const c of R) {
       const i0 = Math.floor(SR * (c.t || 0) / 1000); if (c.k === "c") { for (let i = 0; i < 64; i++) y[i] += c.v * h() * (1 - i / 64); continue; }
+      if (c.k === "p") { const n0 = Math.max(4, SR * c.ms / 1000); for (let i = 0; i < n0; i++) y[i0 + i] += c.v * Math.sin(6.2832 * i / n0) * (1 - .5 * i / n0); continue; } // la poussée du contact : une seule ondulation, d'autant plus claquante qu'elle est brève
+      const vol = c.j ? c.v * (1 + c.j * h()) : c.v; // j : dosage qui change d'une variante à l'autre, comme le point d'impact sur le cordage
       const N = Math.floor(SR * c.ms / 1000), A = Math.max(24, Math.floor(SR * (c.a || .8) / 1000)), M = Math.min(n - i0, N + A), r = Math.log(c.vers / c.de); let ph = 0, bas = 0, bande = 0;
       for (let i = 0; i < M; i++) {
-        const u = Math.min(1, i / N), f = c.de * Math.exp(r * (c.k === "s" && c.de > 1.9 * c.vers ? Math.pow(u, .55) : u)), e = c.v * (i < A ? i / A : Math.exp(-4.6 * (i - A) / N)) * Math.min(1, (M - i) / 96);
+        const u = Math.min(1, i / N), f = c.de * Math.exp(r * (c.k === "s" && c.de > 1.9 * c.vers ? Math.pow(u, .55) : u)), e = vol * (i < A ? i / A : Math.exp(-4.6 * (i - A) / N)) * Math.min(1, (M - i) / 96);
         if (c.k === "s") { ph += f / SR; const p = ph % 1; y[i0 + i] += e * (c.f === "t" ? 1 - 4 * Math.abs(p - .5) : c.f === "c" ? (Math.sin(6.2832 * p) + Math.sin(18.85 * p) / 3 + Math.sin(31.416 * p) / 6) * .9 : Math.sin(6.2832 * p)); }
         else { const w = 2 * Math.sin(Math.PI * Math.min(.16, f / SR)); bas += w * bande; bande += w * (h() - bas - bande / c.q); y[i0 + i] += e * bande * 1.6; }
       }
@@ -35,6 +37,8 @@ window.PharmacoArcadeSon = (() => {
   // Volume perçu, en gros : valeur efficace sur 80 ms au plus fort du son, graves sous 200 Hz comptés moitié moins (un téléphone ne les rend pas), aigus un peu plus.
   function percu(y) { let g = 0, a = 0, m = 0, s = 0; const n = Math.min(y.length, SR * .08 | 0), q = new Float32Array(y.length); for (let i = 0; i < y.length; i++) { g += .039 * (y[i] - g); a += .25 * (y[i] - a); const z = y[i] - .5 * g + .5 * (y[i] - a); q[i] = z * z; s += q[i] - (i >= n ? q[i - n] : 0); if (s > m) m = s; } return Math.sqrt(m / (SR * .08)); }
   function regler(y, cible) { let p = 0; for (let i = 0; i < y.length; i++) p = Math.max(p, Math.abs(y[i])); const k = Math.min(cible / (percu(y) || 1), .8 / (p || 1)); for (let i = 0; i < y.length; i++) y[i] *= k; return y; }
+  // Un choc très bref n'est qu'une crête : l'arrondir lui rend du corps sans l'allonger (champ e d'un son).
+  const serrer = (y, e) => { let p = 0; for (const v of y) p = Math.max(p, Math.abs(v)); for (let i = 0; i < y.length; i++) y[i] = Math.tanh(e * y[i] / p); };
   // Grain de la fièvre : un tiers du son passe en échantillons tenus et en pas grossiers, puis on arrondit. Sur les frappes seulement.
   const grain = y => { const z = new Float32Array(y.length); let t = 0, l = 0; for (let i = 0; i < y.length; i++) { if (i % 4 === 0) t = Math.round(y[i] * 14) / 14; l += .55 * (t - l); z[i] = .68 * y[i] + .42 * l; } return z; };
   function boucler(n, f, m) { m = m || SR * .5 | 0; const y = f(n + m), z = y.slice(0, n); for (let i = 0; i < m; i++) { const k = i / m; z[i] = y[i] * Math.sqrt(k) + y[n + i] * Math.sqrt(1 - k); } return z; }
@@ -93,7 +97,7 @@ window.PharmacoArcadeSon = (() => {
 
     let J = null; // la partie en cours
     const commun = k => faire("*" + k, () => tampon(regler(composer(COMMUNS[k][0], 3), .16 * dB(COMMUNS[k][1])))), note = d => { d += J.a.marches || 0; return faire("p" + J.a.timbre + d, () => tampon(regler(composer(point(d, J.a.timbre), d + 9), .12))); };
-    const son = (g, A, k, i, fievre) => faire("s:" + g + ":" + k + i + (fievre ? "f" : ""), () => { const d = A.sons[k], y = composer(d.r, i * 13 + 1); return tampon(regler(fievre ? grain(regler(y, .3)) : y, .17 * dB(d.n))); });
+    const son = (g, A, k, i, fievre) => faire("s:" + g + ":" + k + i + (fievre ? "f" : ""), () => { const d = A.sons[k], y = composer(d.r, i * 13 + 1); if (d.e) serrer(y, d.e); return tampon(regler(fievre ? grain(regler(y, .3)) : y, .17 * dB(d.n))); });
     const pince = (i, m) => faire("c" + m + i, () => tampon(regler(composer(COUCHES[m](NOTES[i]), i), .05))), decor = k => faire("l" + k, () => tampon(regler(lieu(T.LIEUX[k]), .1))), murmure = () => faire("*m", () => tampon(regler(boucler(SF * 3, n => foule(n * 1000 / SF, false, 5), SF >> 1), .1), SF)), clameur = k => faire("*o" + k, () => tampon(regler(foule(k > 2 ? 1900 : 750, true, k * 31), .1), SF));
     // Tout ce qu'une borne emploiera, par petites tâches : le calcul se fait pendant les règles, jamais en jeu.
     const taches = (g, n) => { const A = ambiance(g, n), L = []; const avec = f => () => { const v = J; J = { a: A }; try { f(); } finally { J = v; } }; for (const k in COMMUNS) L.push(avec(() => commun(k))); for (let d = 0; d <= 10; d++) L.push(avec(() => note(d))); for (const k in A.sons) for (let i = 0; i < A.sons[k].v; i++) { L.push(() => son(g, A, k, i)); if (Object.values(A.evts).some(e => e.frappe && [].concat(e.s || []).includes(k))) L.push(() => son(g, A, k, i, true)); } for (let i = 0; i < NOTES.length; i++) L.push(() => pince(i, A.couche)); L.push(() => decor(A.lieu)); if (A.foule) { L.push(murmure); for (let k = 1; k < 4; k++) L.push(() => clameur(k)); } return L; };
@@ -114,7 +118,7 @@ window.PharmacoArcadeSon = (() => {
 
     // Un évènement du jeu. Rend vrai s'il est connu : les sons d'avant se taisent alors pour cet instant.
     function evt(nom, d, t) {
-      const A = J.a; let e = A.evts[nom]; if (!e) return false; d = d || {}; const force = borne(d.force === undefined ? .6 : Number(d.force) || 0, 0, 1); if (e.fort && force > .8) e = A.evts[e.fort];
+      const A = J.a; let e = A.evts[nom]; if (!e) return false; d = d || {}; const force = borne(d.force === undefined ? .6 : Number(d.force) || 0, 0, 1); if (e.fort && force > .8) e = A.evts[e.fort]; else if (e.doux && force < .35) e = A.evts[e.doux];
       if (e.x === "faute" || e.x === "danger") J.alerte = t; if (e.x === "faute") { J.combo = 0; J.net = t + .5; monter(0, t); } else if (d.combo !== undefined) combo(Number(d.combo) || 0, t);
       if (t - (J.der[nom] || -9) < .045) return true; J.der[nom] = t; const cote = Number(d.cote) || 0; let q = t;
       if (e.x === "parade") { creuser(16, .05, t); q = t + .045; } // un blanc avant l'impact ; le jeu, lui, n'attend pas
