@@ -5,7 +5,7 @@
    Le mur porte son ombre dans la cage : ce qui reste clair se marque, et le sol s'éclaire là où la voie est libre. Deux buts de suite arment un tir spécial.
    Le geste du tireur (suspension, hanche, plongeon, pivot, reprise en vol, missile) vient de la situation, la trajectoire vient du viseur.
    Le cœur (règles, défense, gardiens) est séparé du dessin et exposé sous _coeur pour l'étalon (outils/arcade/handball-etalon.js).
-   Tout est en mètres : x en largeur, y en hauteur, z la distance à la ligne de but (0 au but, 16 au milieu), vu de trois quarts par une caméra qui suit le ballon.
+   Tout est en mètres : x en largeur, y en hauteur, z la distance à la ligne de but (0 au but, 16 au milieu), vu de l'axe, derrière et au-dessus de votre équipe, par une caméra qui ne tourne pas.
    Le terrain est resserré en largeur (10 m au lieu de 20) pour que les joueurs restent grands sur un téléphone ; le but et les sept mètres sont à l'échelle. */
 (() => {
   const { W, monter, boucle, texte, vib, N, C, Y, O, P, V, G, R, B } = PharmacoSocle;
@@ -819,7 +819,7 @@
     // sur un écran couché, il se resserre doucement à mesure que l'équipe monte.
     function ensemble() { let z1 = couche ? Math.max(10.6, s.b.z) : 15.7; for (const a of s.A) z1 = Math.max(z1, a.z); z1 += 0.75; const v = { sg: 1, th: 0, ph: PH, D: DC, tx: 0, ty: 0, tz: 7 }, w = cadrerSur(v, CAGE.concat([[-4.75, 0, z1], [4.75, 0, z1]]), [6, HAUT, 354, H - 20], 0, 99); w.cy += H - 20 - sous(camera(w), () => proj(0, 0, z1))[1]; return w; }
     function cadrer(dt) {
-      const a = s.A[s.por]; let w, r = 3, p = 0; if (rejeu) { const q = rejeu.o, e = a || q; w = cadrerSur({ sg: q.x > 0 ? -1 : 1, th: 0.92, ph: 0.15, D: 13, tx: q.x * 0.5, ty: 1, tz: 3 }, CAGE.concat([[q.x, 0, q.z], [q.x, 3, q.z], [e.x, 0, e.z], [e.x, 2, e.z]]), [40, H * 0.2, 320, H * 0.84], 4, 0.17 * H); }
+      const a = s.A[s.por]; let w, r = 3, p = 0; if (rejeu) { const q = rejeu.o, e = a || q; w = cadrerSur({ sg: q.x > 0 ? -1 : 1, th: 0.62, ph: 0.2, D: 11, tx: q.x * 0.5, ty: 1, tz: 3 }, CAGE.concat([[q.x, 0, q.z], [q.x, 3, q.z], [e.x, 0, e.z], [e.x, 2, e.z]]), [34, H * 0.24, 326, H * 0.84], 4, 0.2 * H); }
       else {
         w = ensemble(); if (a && (/^(elan|saut|sept|vol)$/.test(s.ph) && !s.vol || s.ph === "res" && s.tir && s.tp < 0.5)) {
           // Le tir : un rapprochement doux. Le tireur et sa jauge, le mur, le gardien et la cage entière restent dans l'image.
@@ -902,7 +902,7 @@
     // Sur un appareil qui peine (deuxième palier), chaque pose n'est plus peinte qu'une fois : attitude, foulée, sens et orientation arrondis.
     let POSEES = {}, nPosees = 0; function figurine(cle, p, cap, j, o, direct, pose) {
       const a = proj(p.x, p.y || 0, p.z), LX = Math.ceil(a[2] * 1.06), HT = Math.ceil(a[2] * 2.72), BS = Math.ceil(a[2] * 0.42); if (a[0] < -LX || a[0] > W + LX || a[1] < -20 || a[1] > H + HT || a[3] < 1.4) return;
-      if (!leger && !calme && /vol|res/.test(s.ph) && FILM.courant) FILM.courant.push({ p: Object.assign({}, p), cap, j: j.slice(), o, d: cle[0] === "d" }); if (direct) return void pantin(p, cap, j, o);
+      if (!leger && !calme && /vol|res/.test(s.ph) && FILM.courant) FILM.courant.push({ p: Object.assign({}, p), cap, j: j.slice(), o, d: cle[0] === "d" || cle[0] === "a" && !direct }); if (direct) return void pantin(p, cap, j, o);
       let e = Math.min(cv.width / W, 3), casier = FIGURES; if (pose) { casier = POSEES; cap = Math.round(cap * 2.5) / 2.5; cle += pose + cap + 1 + o.a + (o.gants || "") + (o.humeur || "") + logoPret + (a[2] > 78 ? "g" : "p"); } const neuve = !casier[cle]; if (neuve && pose && ++nPosees > 420) { POSEES = casier = {}; nPosees = 1; } const f = casier[cle] || (casier[cle] = { c: toile(8, 8), e: 0, rang: rang++ });
       if (!f.e || !pose && ((nImage + f.rang) % (leger ? 4 : 3) === 0 || a[2] / f.k > 1.25 || f.cote !== 1)) { const l = Math.ceil(2 * LX * e), ht = Math.ceil((HT + BS) * e), avantC = ctx; if (f.c.width < l || f.c.height < ht || f.c.width > l * 1.8) { f.c.width = Math.ceil(l * 1.15); f.c.height = Math.ceil(ht * 1.15); } ctx = f.c.getContext("2d"); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, f.c.width, f.c.height); ctx.setTransform(e, 0, 0, e, (LX - a[0]) * e, (HT - a[1]) * e); pantin(p, cap, j, o); ctx = avantC; f.e = e; f.k = a[2]; f.cote = 1; f.L = [LX, HT, 2 * LX, HT + BS]; }
       const u = a[2] / f.k, [lx, h2, l, ht] = f.L; if (LI.brille > 0.1 && !leger && (p.y || 0) < 0.05) { ctx.save(); const v0 = ctx.globalAlpha; ctx.globalAlpha = v0 * LI.brille * 0.34; ctx.translate(a[0], a[1]); ctx.scale(1, -0.6); ctx.drawImage(f.c, 0, h2 * f.e * 0.42, l * f.e, h2 * f.e * 0.58, -lx * u, -h2 * 0.58 * u, l * u, h2 * 0.58 * u); ctx.restore(); }
@@ -1004,16 +1004,17 @@
     // De quel côté du tireur : vers l'intérieur d'abord, de l'autre si le pouce y est ; s'il gêne des deux côtés, la jauge monte.
     function placerJauge(c, R0, x) {
       const p = x > 0 ? -1 : 1, L = [], tient = (sg, haut, m) => { const cx = c[0] + sg * 6, cy = c[1] - haut, bout = cx + sg * (R0 + 14); if (bout < 4 || bout > W - 4 || cy - R0 < 50) return 0; const d = Math.hypot(doigt ? doigt.x - cx : 999, doigt ? doigt.y - cy : 0) - R0; return !doigt || (doigt.x - cx) * sg < -8 && d * PT() < -m / 2 || Math.abs(d) * PT() > m ? 2 : 1; };
-      if (s.sensJ && tient(s.sensJ, s.hautJ, 27) === 2) return; for (const haut of [0, 52, 84, 116]) for (const sg of [p, -p]) { const q = tient(sg, haut, 38); if (q) L.push([sg, haut]); if (q === 2) { s.sensJ = sg; s.hautJ = haut; return; } } [s.sensJ, s.hautJ] = L[L.length - 1] || [p, 0];
+      if (s.sensJ && tient(s.sensJ, s.hautJ, 27) === 2) return; for (const haut of [0, 1.4 * R0, 2.3 * R0, 3.2 * R0]) for (const sg of [p, -p]) { const q = tient(sg, haut, 38); if (q) L.push([sg, haut]); if (q === 2) { s.sensJ = sg; s.hautJ = haut; return; } } [s.sensJ, s.hautJ] = L[L.length - 1] || [p, 0];
     }
     function viserJauger() {
       MENACE = null; if (s.ph !== "saut" && s.ph !== "elan") return; const a = s.A[s.por], m = s.cible, vert = auVert(), genre = genreDe(s), o = s.b; ctx.save(); ctx.globalAlpha = borne(pres * 1.6 - 0.3, 0, 1);
       if (!s.sept && !aile(a) && /force|rebond/.test(genre)) MENACE = coupeur(s, sommet(s), m.x, m.y); const pris = MENACE || T.fantome && !s.sept && Math.abs(m.x - fantome(s)) < FANTOME, r = { o: { x: o.x, y: o.y, z: o.z }, tx: m.x, ty: m.y, genre, zr: 2.6, cv: (m.x > s.G.x ? 1 : -1) * 0.85, L: Math.hypot(m.x - o.x, o.z) };
+      const eT = Math.min(1, 1.25 / PT());   // sur un grand écran, les repères gardent leur taille en points
       // Le trajet promis, en pointillés, puis le viseur.
-      if (s.ph === "saut") for (let i = 3; i <= 15; i++) { const w = pos(r, i / 16), p = proj(w.x, w.y, w.z); ctx.fillStyle = pris ? "#FF5A45" : genre === "force" ? "#FFFFFF" : "#8FE3FF"; ctx.strokeStyle = "rgba(38,7,109,.7)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p[0], p[1], 2.7 - i * 0.05, 0, 6.3); ctx.stroke(); ctx.fill(); }
-      const p = proj(m.x, m.y, 0); viseur(ctx, p[0], p[1], borne(p[2] * 0.2, 8.5, 13), pris ? "bloque" : vert ? "vert" : ""); if (!/force|rebond/.test(genre) && s.spe) pastille({ lob: "lob", ras: "ras de terre", roucoulette: "roucoulette" }[genre], p[0], p[1] - 30, 12, N, "#8FE3FF");
+      if (s.ph === "saut") for (let i = 3; i <= 15; i++) { const w = pos(r, i / 16), p = proj(w.x, w.y, w.z); ctx.fillStyle = pris ? "#FF5A45" : genre === "force" ? "#FFFFFF" : "#8FE3FF"; ctx.strokeStyle = "rgba(38,7,109,.7)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p[0], p[1], (2.7 - i * 0.05) * Math.max(0.6, eT), 0, 6.3); ctx.stroke(); ctx.fill(); }
+      const p = proj(m.x, m.y, 0); viseur(ctx, p[0], p[1], borne(p[2] * 0.2, Math.max(5.5, 8.5 * eT), 13), pris ? "bloque" : vert ? "vert" : ""); if (!/force|rebond/.test(genre) && s.spe) pastille({ lob: "lob", ras: "ras de terre", roucoulette: "roucoulette" }[genre], p[0], p[1] - 30, 12, N, "#8FE3FF");
       // La jauge, vers l'intérieur du terrain, et jamais du côté du pouce quand il est posé près du tireur ; elle ne change pas de côté en l'air.
-      const c = proj(a.x, a.y + (/plongeon|pivot|volee/.test(s.elan.style) ? 0.9 : 1.25), a.z), R0 = borne(c[2] * 0.72, 34, 74); if (s.ph === "elan" && s.tp < 0.05) s.sensJ = 0; placerJauge(c, R0, a.x); c[1] -= s.hautJ; const sens = s.sensJ; if (vert && !calme) { ctx.save(); ctx.globalCompositeOperation = "lighter"; halo(ctx, c[0], c[1], R0 * 1.5, "92,240,160", 0.2); ctx.restore(); } s.jauge = [c[0] + sens * 6, c[1], R0, sens]; jauge(ctx, c[0] + sens * 6, c[1], R0, sens, zonesV(), s.ph === "saut" ? s.tp / dureeSaut(s) : 0, { x2: T.vrille });
+      const c = proj(a.x, a.y + (/plongeon|pivot|volee/.test(s.elan.style) ? 0.9 : 1.25), a.z), eJ = Math.min(1, 1.25 / PT()), R0 = borne(c[2] * 0.72, 34 * eJ, 74); if (s.ph === "elan" && s.tp < 0.05) s.sensJ = 0; placerJauge(c, R0, a.x); c[1] -= s.hautJ; const sens = s.sensJ; if (vert && !calme) { ctx.save(); ctx.globalCompositeOperation = "lighter"; halo(ctx, c[0], c[1], R0 * 1.5, "92,240,160", 0.2); ctx.restore(); } s.jauge = [c[0] + sens * 6, c[1], R0, sens]; ctx.save(); ctx.translate(c[0] + sens * 6, c[1]); ctx.scale(eJ, eJ); jauge(ctx, 0, 0, R0 / eJ, sens, zonesV(), s.ph === "saut" ? s.tp / dureeSaut(s) : 0, { x2: T.vrille }); ctx.restore();
       if (vert) { const b = proj(o.x, o.y - 0.06, o.z + 0.4); ctx.strokeStyle = "#37E08B"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(b[0], b[1], Math.max(12, b[2] * 0.29), 0, 6.3); ctx.stroke(); } ctx.restore();
     }
     // Le multiplicateur, collé au porteur ; il saute quand il monte.
