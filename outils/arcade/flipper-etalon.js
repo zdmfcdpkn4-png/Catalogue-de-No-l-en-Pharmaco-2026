@@ -50,7 +50,7 @@ function niveau(n, P, reserve, bilan) {
   return { reussi: s.reussi, score: J.score(s), joue: s.joue, duree: s.t, reserve: J.reserveApres(s), panne: s.panne, av: J.avance(s), sur: s.surplus };
 }
 function profil(nom) {
-  const P = PROFILS[nom], NB = 16, essais = Array(NB).fill(0), reussis = Array(NB).fill(0), arret = Array(NB).fill(0), sc = Array(NB).fill(0), sr = Array(NB).fill(0), joue = Array(NB).fill(0), bilan = { debloques: 0, echappees: 0, t: 0, figees: 0 }; let dur = 0, total = 0, niv = 0; const pannes = {}, butins = [], notes = [];
+  const P = PROFILS[nom], NB = 26, essais = Array(NB).fill(0), reussis = Array(NB).fill(0), arret = Array(NB).fill(0), sc = Array(NB).fill(0), sr = Array(NB).fill(0), joue = Array(NB).fill(0), bilan = { debloques: 0, echappees: 0, t: 0, figees: 0 }; let dur = 0, total = 0, niv = 0; const pannes = {}, butins = [], notes = [];
   for (let i = 0; i < K; i++) {
     if (SEUL >= 0) { const r = niveau(SEUL, P, 0, bilan); essais[SEUL]++; reussis[SEUL] += r.reussi; sc[SEUL] += r.score; if (r.reussi) sr[SEUL] += r.score / (1 + SEUL / 2); joue[SEUL] += r.joue; if (r.reussi) { butins.push(r.sur); notes.push(r.score / (1 + SEUL / 2)); } dur += r.duree; if (r.panne) pannes[r.panne] = (pannes[r.panne] || 0) + 1; continue; }
     let n = 0, res = 0;
