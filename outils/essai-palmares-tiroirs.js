@@ -22,7 +22,9 @@ function enigme(b) {
   // Détail de la réflexion (lecture avec `detail`) : questions, Pharmadoku, blind test ; par brigade, la moyenne par membre actif.
   if (b.detail) { L.forEach(o => { o.pct = Math.floor(o.pq / 3); o.pbt = Math.floor(o.pq / 6); o.pqq = o.pq - o.pct - o.pbt; }); T.forEach(t => { const A = L.filter(o => o.b === t.b && o.cl > 0), n = A.length || 1, m = k => Math.round(A.reduce((x, o) => x + o[k], 0) / n * 10) / 10; t.fam = { q: m('pqq'), c: m('pct'), b: m('pbt'), j: m('pj') }; }); }
   const moi = L.find(o => o.p === b.prenom);
-  return { jour: 9, portes: Array.from({ length: 25 }, (_, i) => ({ n: i + 1, etat: i < clos ? 'close' : i < 9 ? 'ouverte' : 'avenir' })), classement: L, brigades: T, prenom: moi ? moi.p : undefined, profil: moi ? { a: moi.a, b: moi.b } : undefined };
+  const det = b.detail ? { epreuves: [{ id: 'p2', f: 'q', max: 60 }, { id: 'p4', f: 'q', max: 40 }, { id: 'c1', f: 'c', max: 50 }, { id: 'b21', f: 'b', max: 40 }, { id: 'p1', f: 'j', max: 20 }] } : {};
+  if (b.detail && L[0]) L[0].ev = { b21: { p: L[0].pbt, m: 30 } }; // le premier joueur porte un handicap au blind test : son possible à lui
+  return { ...det, jour: 9, portes: Array.from({ length: 25 }, (_, i) => ({ n: i + 1, etat: i < clos ? 'close' : i < 9 ? 'ouverte' : 'avenir' })), classement: L, brigades: T, prenom: moi ? moi.p : undefined, profil: moi ? { a: moi.a, b: moi.b } : undefined };
 }
 const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.split('?')[0]); let d = '';
   if (u === '/api/votes' || (u === '/api/enigme' && q.method === 'POST')) { q.on('data', c => d += c); q.on('end', () => { const b = d ? JSON.parse(d) : undefined; const res = { setHeader() {}, status(c) { this.c = c; return this; }, json(j) { s.writeHead(this.c, { 'content-type': 'application/json' }); s.end(JSON.stringify(j)); } };
@@ -85,6 +87,12 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
     let TB = await tuB();
     t(/^gen:[^/]* \/ q:Réflexion:Les Sans Bulle:27 pts \/ j:[^/]*$/.test(TB) && !(await p.$('#plB .pl-sous')) && /enquête/.test(await p.textContent('#plB .pl-leg')) && (await p.$$('#plB .pl-leg span')).length === 2, nom + ' : brigades, trois tuiles par défaut, la réflexion compte l\'enquête (' + TB + ')');
     t(/Réflexion\s*1er sur 327 pts\s*Quiz\s*12 ptsPharmadoku\s*8 ptsBlind test\s*4 ptsEnquête\s*3 pts\s*Jeux d'adresse/.test(B1.txt) && !/Enquête\s*\d+e? sur 3/.test(B1.txt), nom + ' : tiroir d\'une brigade, l\'enquête en sous-ligne de la réflexion (« ' + B1.txt + ' »)');
+    // Sous-jauges en part du possible (demande du pharmacien, 25 décembre) : Quiz sur 100, Pharmadoku sur 50, blind test sur 40
+    // (30 pour le premier joueur, à handicap) ; l'enquête garde l'ancienne échelle ; les points restent en bout de ligne.
+    const SJ = await p.evaluate(() => [...document.querySelectorAll('#plJ .pl-jb.pl-js, #plB .pl-jb.pl-js')].map(x => ({ z: x.closest('#plJ') ? 'J' : 'B', qui: x.closest('.pl-ln, li').querySelector('.pl-tg').textContent.trim(), lib: x.previousElementSibling.textContent, poss: x.dataset.poss ? +x.dataset.poss : null, w: parseFloat(x.querySelector('u').style.width), v: +x.nextElementSibling.dataset.n, txt: x.nextElementSibling.textContent })));
+    const attendu = { Quiz: 100, Pharmadoku: 50, 'Blind test': 40 }, prem = SJ.find(x => x.z === 'J').qui;
+    t(SJ.filter(x => x.z === 'J').length >= 6 && SJ.filter(x => x.lib !== 'Enquête').every(x => x.poss === (x.z === 'J' && x.qui === prem && x.lib === 'Blind test' ? 30 : attendu[x.lib]) && Math.abs(x.w - Math.min(100, x.v / x.poss * 100)) < 0.01 && /pts?$/.test(x.txt)) && SJ.filter(x => x.lib === 'Enquête').every(x => x.poss === null),
+      nom + ' : sous-jauges en part du possible (' + SJ.filter(x => x.qui === prem).map(x => x.lib + ' ' + x.v + '/' + x.poss + ' = ' + Math.round(x.w) + ' %').join(', ') + ')');
     await p.click('#plB .pl-tuile[data-e="q"]'); await p.waitForTimeout(200); TB = await tuB();
     t(/ \/ qq:Quiz:[^/]* \/ c:Pharmadoku:[^/]* \/ e:Enquête:2 à égalité:3 pts$/.test(TB) && await p.getAttribute('#plB .pl-tuile[data-e="q"]', 'aria-expanded') === 'true' && !(await p.$('#plJ .pl-sous')), nom + ' : un toucher sur « Réflexion » des brigades déplie questions, Pharmadoku et enquête, pas celle des joueurs (' + TB + ')');
     await p.click('#plB .pl-tuile[data-e="e"]'); await p.waitForTimeout(200);

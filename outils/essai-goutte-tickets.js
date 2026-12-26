@@ -114,6 +114,27 @@ const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { co
   ok(!v.errs.length && o.large, 'le 25 : ni erreur ni débordement ' + v.errs.join(' ; '));
   await v.page.evaluate(() => document.querySelector('#avTree').parentNode.scrollIntoView()); await v.page.screenshot({ path: path.join(outDir, 'sapin-blind-25.png') });
   await v.ctx.close();
+  // Goutte du 25 pas encore ouverte (signalé par le pharmacien, 25 décembre) : le Pharmadoku est annoncé, la surprise « à ouvrir ».
+  // Joueuse neuve, pour retrouver le panneau d'arrivée « Ouvrir la goutte du jour ».
+  le('2026-11-27T10:00:00+01:00'); await post({ code: C, prenom: 'Sacha', action: 'profil', avatar: [2, 3, 4] });
+  le('2026-12-25T10:00:00+01:00');
+  {
+    const ctx = await br.newContext({ ...TEL, reducedMotion: 'reduce' }); await ctx.addInitScript("const JOUR='2026-12-25';(" + INIT.toString().replace("prenom: 'Camille'", "prenom: 'Sacha'") + ")(" + simule + ")");
+    const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(String(e)));
+    await page.goto(base + '/?ouverture=non&rappel=non&noel=non#sapin'); await page.waitForTimeout(6000);
+    o = await lire(page);
+    const btn = await page.evaluate(() => { const b = document.querySelector('#avPanel > [data-av]'); return b ? b.textContent.trim() : ''; });
+    ok(btn === 'Ouvrir la goutte du jour' && o.t.join(' ') === 's:À ouvrir c:Sous scellé x:À jouer', 'le 25, goutte pas ouverte : surprise « À ouvrir », Pharmadoku annoncé « Sous scellé », blind test (' + btn + ' / ' + o.t.join(' ') + ')');
+    ok(o.large && o.hauts.every(a => a[3] - a[1] >= 44), 'le 25, goutte pas ouverte : ni débordement, tickets d\'au moins 44 px');
+    await page.evaluate(() => document.querySelector('#avPanel > .gt').scrollIntoView({ block: 'start' })); await page.waitForTimeout(300); await page.screenshot({ path: path.join(outDir, 'goutte-25-scellee.png') });
+    await page.locator('.gt-t[data-gt="c"]').click(); await page.waitForTimeout(700);
+    ok(await page.evaluate(() => { const r = document.querySelector('#avPanel > [data-av]').getBoundingClientRect(); return r.top > -40 && r.top < innerHeight * 0.7; }), 'le 25 : le ticket du Pharmadoku mène au bouton « Ouvrir la goutte du jour »');
+    await page.evaluate(() => avOpen(25)); await page.waitForTimeout(6000);
+    o = await lire(page);
+    ok(o.t[0] === 's:Ouverte:fait' && o.t.includes('c:À résoudre') && await page.evaluate(() => Boolean(document.querySelector('#avPanel > .ct-sapin'))), 'le 25, goutte ouverte : le Pharmadoku est monté, ticket « À résoudre » (' + o.t.join(' ') + ')');
+    ok(!errs.length, 'le 25 : aucune erreur de page ' + errs.join(' ; '));
+    await ctx.close();
+  }
   v = await ouvrir(2, TEL); o = await lire(v.page);
   ok(!o.la, 'le 2 : un seul élément, pas de tickets');
   await v.ctx.close();
