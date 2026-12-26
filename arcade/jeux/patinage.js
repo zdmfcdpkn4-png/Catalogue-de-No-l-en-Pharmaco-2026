@@ -246,10 +246,11 @@
     if (!s.rouges) s.bonus.net = 1; if (s.V.length && s.tCorde > s.tVir * .62) s.bonus.corde = 1; if (s.st.sorties >= Math.ceil(s.V.length * .6)) s.bonus.cata = 1; s.total = Math.max(.1, s.tt - Math.max(0, s.j.u + (s.lame !== undefined ? s.j.ext || 0 : 0) - s.L) / Math.max(s.j.v, 2)); dit(s, "arrivee"); j0(s);
   }
   const j0 = s => { s.j.att = 0; };
-  /* Le score, à l'échelle commune : 1 000 x coefficient à l'objectif, 2 500 x pour un parcours parfait. La précision (multiplicateur moyen) pèse le plus. */
+  /* Le score, à l'échelle commune : 1 000 x coefficient à l'objectif, 2 500 x pour un parcours parfait. La précision (multiplicateur moyen) pèse le plus ;
+     dans une course à places, la place compte, et la marge prise sur le temps visé un peu plus. */
   function bilanPoints(s) {
     const p = s.p, m = s.mulS / Math.max(s.N * (s.fin ? .9 : 1.05), s.fin ? s.mulN : 1), b = .055 * (s.bonus.canon || 0) + .055 * (s.bonus.lame || 0) + (s.fin ? .06 * (s.bonus.net || 0) + .05 * (s.bonus.corde || 0) + .07 * (s.bonus.cata || 0) + .04 * s.defis.filter(d => tenu(s, d)).length : 0) + Math.min(.04, .015 * s.st.attaques); let g = 0;
-    if (s.fin && s.reussi) { const v = s.obj / Math.max(1, s.total); g = p.riv > 1 ? p.but > 1 ? (p.but - s.place) / (p.but - 1) * .17 : .17 : borne((v - 1) / Math.max(.05, p.f - 1.0) / 1.15, 0, 1.15) * .17; }
+    if (s.fin && s.reussi) { const v = s.obj / Math.max(1, s.total); g = p.riv > 1 ? (p.but > 1 ? (p.but - s.place) / (p.but - 1) : 1) * .07 + borne((v - 1) / .15, 0, 1) * .1 : borne((v - 1) / Math.max(.05, p.f - 1.0) / 1.15, 0, 1.15) * .17; }
     return { m, b, g, perf: .6 * m * m * m + .58 * b + g };
   }
   function score(s) { const q = bilanPoints(s), c = s.p.coef, x = 1500 * q.perf; let v; if (s.fin && s.reussi) v = 1000 + x; else v = Math.min(940, 380 * borne(s.j.u / s.L, 0, 1) + .42 * x); return Math.min(3000 * c, Math.round(v * c / 10) * 10); }
