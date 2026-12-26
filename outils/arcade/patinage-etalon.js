@@ -12,11 +12,11 @@ const J = PharmacoArcadeNiveaux.patinage._coeur;
 let g = 20261224; const alea = () => { g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const gauss = () => Math.sqrt(-2 * Math.log(1 - alea())) * Math.cos(6.2832 * alea());
 // sd (s) : écart d'une poussée au bon moment ; biais (s) : retard habituel ; pied : part de mauvais pied ; rea (s) : temps entre deux décisions dans le virage ; ret (s) : retard du geste ;
-// si : erreur sur l'inclinaison visée ; vu : part des fissures, flaques et entrées de virage bien lues ; att : part des aspirations pleines employées ; tl (s) : écart des gestes uniques (lame, relais, départ).
+// gli : part des virages menés au glissé du doigt (les autres par brefs levers) ; ose : part des tremplins tentés ; si : erreur sur l'inclinaison visée ; vu : part des fissures, flaques et entrées de virage bien lues ; att : part des aspirations pleines employées ; tl (s) : écart des gestes uniques (lame, relais, départ).
 const PROFILS = {
-  adroit: { sd: .042, biais: .005, pied: .004, rea: .05, ret: .04, si: .045, vu: .96, att: .95, tl: .055 },
-  moyen: { sd: .085, biais: .025, pied: .02, rea: .1, ret: .09, si: .1, vu: .82, att: .6, tl: .12 },
-  maladroit: { sd: .135, biais: .05, pied: .05, rea: .16, ret: .14, si: .17, vu: .58, att: .3, tl: .2 },
+  adroit: { sd: .042, biais: .005, pied: .004, rea: .05, ret: .04, si: .045, vu: .96, att: .95, tl: .055, gli: 1, ose: .95 },
+  moyen: { sd: .085, biais: .025, pied: .02, rea: .1, ret: .09, si: .1, vu: .82, att: .6, tl: .12, gli: .75, ose: .6 },
+  maladroit: { sd: .135, biais: .05, pied: .05, rea: .16, ret: .14, si: .17, vu: .58, att: .3, tl: .2, gli: .35, ose: .3 },
 };
 function courir(p, n, graine, f, o) {
   o = o || {}; const s = J.creer(n, graine, false, o.elan); let k = 0, td = 0, file = [], but = null, cle = '', b = 0, attD = -1, lu = {}, depart = .22 + gauss() * p.tl * f; s.vmin = 99;
@@ -29,11 +29,12 @@ function courir(p, n, graine, f, o) {
       if (v && c.e >= but && !s.tient) { J.appuyer(s, alea() < p.pied * f ? -c.cote : c.cote); }
       else if (s.asp >= 1 && j.att <= 0) { if (attD < 0) attD = alea() < (o.att !== undefined ? o.att : p.att) ? s.t + .25 + alea() * .8 : s.t + 6; if (s.t >= attD) { J.attaquer(s); attD = -1; } }
     } else if (c.mode === 'virage') {
-      if (c.v !== but) { but = c.v; b = gauss() * p.si * f; lu.v = (alea() - .5) * 2 * p.tl * f; lu.s = gauss() * p.tl * f; } if (s.t >= td) { td = s.t + p.rea * (.6 + .8 * alea()) * f; b = b * .8 + gauss() * p.si * f * .6; const q = s.P.find(q => q.v === s.iv && j.u > q.a - j.v * 1.05 && j.u < q.b), n = J.need(s) - (q && lire('q' + s.iv) ? .24 - Math.max(0, Math.min(.24, (j.r - q.d) * .1)) : 0), dx = s.tient ? .05 : -.05;
-        let tenir = j.u < c.v.a ? (c.v.a - j.u) / Math.max(2, j.v) < .24 + lu.v : j.inc + dx < Math.min(n + (o.large ? -.06 : q ? 0 : Math.min(.1, (j.r - .55) * .12)), .9) + b; if (c.sortir < .05 + Math.max(-.05, lu.s)) tenir = false; file.push([s.t + p.ret * f, tenir]); }
+      if (c.v !== but) { but = c.v; td = 0; b = gauss() * p.si * f; lu.v = (alea() - .5) * 2 * p.tl * f; lu.s = .01 + gauss() * p.tl * .85 * f; lu.g = alea() < (o.gli !== undefined ? o.gli : p.gli); } if (s.t >= td) { td = s.t + p.rea * (.6 + .8 * alea()) * f; b = b * .8 + gauss() * p.si * f * .6; const n = J.need(s), q = s.P.find(q => q.v === s.iv && j.u > q.a - j.v * 1.05 && j.u < q.b), evite = !q || lire('q' + s.iv);
+        let tenir = true, gl = lu.g && evite ? c.gl + b / .3 + (o.large ? -.5 : 0) : 0; if (j.u < c.v.a) tenir = (c.v.a - j.u) / Math.max(2, j.v) < .24 + lu.v; else if (!lu.g) { const x = n - (q && evite ? .24 : 0) + b; tenir = s.tient ? j.inc < x + .2 : j.inc < x; } if (gl) gl = Math.max(-1, Math.min(1, gl)); file.push([s.t + p.ret * f, tenir, gl]); } if (c.sortir < lu.s && s.tient && s.tTenu > .3) { file = []; J.lacher(s); td = s.t + 9; }
+    } else if (c.mode === 'saut') { const q = 't' + Math.round(s.j.u / 40); if (lu[q] === undefined) lu[q] = alea() < (o.ose !== undefined ? o.ose : p.ose) ? gauss() * p.tl * .8 * f : 9; if (lu[q] < 9 && c.t < .01 + lu[q]) { J.lacher(s); J.appuyer(s, -j.pied || 1); } else if (s.tient && s.tTenu > .14) J.lacher(s);
     } else if (c.mode === 'lame') { if (s.lame === undefined && c.t < .18 + (lu.l === undefined ? lu.l = gauss() * p.tl * f : lu.l)) { J.lacher(s); J.appuyer(s, 1); } }
     else if (c.mode === 'relais') { const q = 'r' + s.ie; if (lu[q] === undefined) lu[q] = gauss() * p.tl * .9 * f; if (c.t < .02 + lu[q]) { J.lacher(s); J.appuyer(s, 1); } }
-    if (c.mode !== 'virage') file = []; while (file.length && file[0][0] <= s.t) { const t = file.shift()[1]; if (t && !s.tient) J.appuyer(s, 1); else if (!t && s.tient) J.lacher(s); }
+    if (c.mode !== 'virage') file = []; while (file.length && file[0][0] <= s.t) { const [, t, gl] = file.shift(); if (t && !s.tient) J.appuyer(s, 1); else if (!t && s.tient) J.lacher(s); if (gl !== undefined && s.tient) J.glisser(s, gl); }
     J.unPas(s); if (s.parti && !s.fin && s.tt > 3) s.vmin = Math.min(s.vmin, j.v); s.evt.length = 0;
   } return s;
 }
@@ -58,7 +59,7 @@ if (require.main === module) {
     const K = +(process.argv[3] || 24), noms = Object.keys(MARTEAUX); let nb = 0, ko = 0, long = 0, mx = 0; for (let n = 0; n < 24; n++) for (let i = 0; i < K; i++) { const s = marteler(n, MARTEAUX[noms[i % noms.length]], 7 + i * 131 + n), d = s.t / s.obj; nb++; long = Math.max(long, s.t); mx = Math.max(mx, d); if (!s.fini || !Number.isFinite(J.score(s)) || !Number.isFinite(s.j.d) || d > 2.05) ko++; } console.log(nb, 'courses au hasard, la plus longue', long.toFixed(0), 's, soit', mx.toFixed(2), 'fois le temps visé,', ko, 'anomalie(s)'); process.exit(ko ? 1 : 0);
   } else if (MODE === 'strategies') {
     const K = +(process.argv[3] || 60), essai = (nom, n, p, o) => { let sc = 0, r = 0, t = 0; for (let i = 0; i < K; i++) { const s = courir(Object.assign({}, PROFILS.adroit, p), n, graine(), 1, o); sc += pts(s); r += s.reussi; t += s.total; } console.log('niveau', n + 1, nom.padEnd(34), Math.round(sc / K), 'points,', Math.round(100 * r / K) + ' %,', (t / K).toFixed(1), 's'); };
-    for (const n of [0, 2, 9]) { essai('à la corde', n, {}); essai('virages larges', n, {}, { large: 1 }); if (n) { essai('toutes les attaques', n, {}, { att: 1 }); essai('jamais d\'attaque', n, {}, { att: 0 }); } essai('poussées approximatives', n, { sd: .1 }); } for (const n of [3, 8]) { essai('lit les pièges', n, {}, { vu: 1 }); essai('ne les lit pas', n, {}, { vu: 0 }); }
+    for (const n of [0, 2, 9]) { essai('à la corde', n, {}); essai('virages larges', n, {}, { large: 1 }); essai('sorties de corde au hasard', n, { tl: .3 }); essai('virages sans glisser le doigt', n, { gli: 0 }); if (n) { essai('toutes les attaques', n, {}, { att: 1 }); essai('jamais d\'attaque', n, {}, { att: 0 }); } essai('poussées approximatives', n, { sd: .1 }); } essai('ose les tremplins', 3, {}, { ose: 1 }); essai('laisse les tremplins', 3, {}, { ose: 0 }); for (const n of [3, 8]) { essai('lit les pièges', n, {}, { vu: 1 }); essai('ne les lit pas', n, {}, { vu: 0 }); }
   } else {
     const K = +(MODE || 150); for (const nom of ['maladroit', 'moyen', 'adroit']) { if (process.argv[3] && process.argv[3] !== nom) continue; const par = [], att = Array(18).fill(0), MD = [0, 0, 0, 0], D = []; let tot = 0;
       for (let i = 0; i < K; i++) { const f = formeDe(); let elan = false, temps = 0; for (let n = 0; n < 40; n++) { if (n < 18) att[n]++; const s = courir(PROFILS[nom], n, graine(), f * (.92 + alea() * .16), { elan }), r = par[n] = par[n] || { j: 0, g: 0, t: 0, sc: 0, x: 0 }; r.j++; r.t += s.t; temps += s.t; const v = pts(s); tot += v * s.p.coef; if (!s.reussi) break; MD[v >= 2450 ? 3 : v >= 2250 ? 2 : v >= 1875 ? 1 : 0]++; elan = v >= 2250; r.g++; r.sc += v; r.x = Math.max(r.x, v); } D.push(temps); }
