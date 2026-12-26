@@ -309,6 +309,8 @@
     // Au-delà : les arrières échangent leurs places deux à deux.
     if (arriere(a) && a.but) { x = a.but[0]; z = a.but[1]; v = 3.8; } return [x + 0.15 * Math.sin(s.t * 0.9 + i), z + 0.2 * Math.sin(s.t * 1.2 + i * 2), v];
   }
+  // Dès que l'élan part, un partenaire trop près du tireur, ou sur son chemin, s'écarte d'un pas de côté.
+  function ecarter(s, a) { const t = s.A[s.por], E = s.elan; if (!E || !t || !/elan|saut/.test(s.ph)) return [a.x, a.z, 1.4]; const cx = mel(t.x, E.p.x, 0.5), d = a.x - cx, z0 = Math.min(t.z, E.p.z) - 2.7, z1 = Math.max(E.z0, t.z) + 2.4; if (Math.abs(d) > 1.6 || a.z < z0 || a.z > z1) return [a.x, a.z, 1.4]; let sg = d < 0 ? -1 : 1; if (Math.abs(cx + sg * 1.2) > 4.7) sg = -sg; return [borne(cx + sg * 1.75, -4.7, 4.7), a.z, 5.5]; }
   // Le tir au buzzer : le dernier du niveau.
   const buzzer = s => s.faits.length >= s.attMax - 1;
   function unPas(s) {
@@ -324,7 +326,7 @@
         if (attend && s.ta > 2.6) return versP(a, a.x, a.z, 1, 16, dt); if (a.z - zc < 0.05 && !vite) return versP(a, a.x * 0.98 + 0.1 * Math.sin(s.t), bas, 1.4, 16, dt); return versP(a, xc, zc, v, 16, dt);
       }
       if (s.vol && s.vol.vers === i) { const c = a.vole ? [a.x + a.vx * 0.3, Math.max(4.6, a.z - 1), 4.6] : [a.x + a.vx * 0.25, Math.max(aile(a) ? 5 : 9, a.z - 0.8), 3]; return versP(a, c[0], c[1], a.id === "pv" ? 0.6 : c[2], 16, dt); }
-      const [x, z, v] = jeu ? courir(s, a, i, dt) : [a.x, a.z, 1.4]; if (attend && s.ta > 2.6) return versP(a, a.x, a.z, 1, 16, dt); versP(a, x, z, v, 13, dt);
+      const [x, z, v] = jeu ? courir(s, a, i, dt) : ecarter(s, a); if (attend && s.ta > 2.6) return versP(a, a.x, a.z, 1, 16, dt); versP(a, x, z, v, 13, dt);
     });
     // Une occasion s'ouvre chez un partenaire : le temps ralentit un instant, une fois toutes les deux secondes au plus.
     if (s.ph === "jeu" && !s.vol && (s.pasN = (s.pasN || 0) + 1) % 8 === 0) { let m = -1, e = 0; s.A.forEach((a, i) => { if (i !== s.por && libre(s, i)) { const o = trous(s, a).o + (a.vole ? 0.4 : 0) + (s.occ && s.occ.i === i ? 0.15 : 0); if (o > e) { e = o; m = i; } } }); if (m < 0) s.occ = null; else if (!s.occ || s.occ.i !== m) { s.occ = { i: m, t: s.tr }; if (!libre(s, s.por) && s.tr - s.lentT > 2 && s.geste) { s.lent = REG.occ; s.lentT = s.tr; ev(s, "occasion", s.A[m].x, 0, s.A[m].z); } } }
@@ -986,8 +988,8 @@
 
     /* --- Le ballon --- */
     const eclair = () => s.or > 0 || s.tir && s.tir.or ? "255,205,60" : s.spe || s.tir && s.tir.spe ? "143,227,255" : "";
-    function balle(x, y, z, etire) {
-      const p = proj(x, y, z), r = Math.max(6.2, p[2] * 0.2), c = eclair(); if (LI.nuit || c) { ctx.save(); ctx.globalCompositeOperation = "lighter"; halo(ctx, p[0], p[1], r * 3.4, c || "190,150,255", c ? 0.9 : 0.55); ctx.restore(); } if (c) { ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(calme ? 0 : tv * 1.6); ctx.fillStyle = "rgb(" + c + ")"; ctx.strokeStyle = N; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i < 16; i++) { const q = i % 2 ? r * 1.12 : r * 1.6, a = i * 0.3927; ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); } ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore(); }
+    let enMain = null; function balle(x, y, z, etire) {
+      const p = enMain = proj(x, y, z), r = Math.max(6.2, p[2] * 0.2), c = eclair(); if (LI.nuit || c) { ctx.save(); ctx.globalCompositeOperation = "lighter"; halo(ctx, p[0], p[1], r * 3.4, c || "190,150,255", c ? 0.9 : 0.55); ctx.restore(); } if (c) { ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(calme ? 0 : tv * 1.6); ctx.fillStyle = "rgb(" + c + ")"; ctx.strokeStyle = N; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i < 16; i++) { const q = i % 2 ? r * 1.12 : r * 1.6, a = i * 0.3927; ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); } ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore(); }
       ctx.save(); ctx.translate(p[0], p[1]); if (etire) { ctx.rotate(etire[0]); ctx.scale(etire[1], 1 / Math.sqrt(etire[1])); ctx.rotate(-etire[0]); } ctx.save(); ctx.rotate(calme ? 0 : roule); ctx.drawImage(BAL, -r, -r, 2 * r, 2 * r); ctx.restore(); ctx.drawImage(lueur(), -r, -r, 2 * r, 2 * r); ctx.restore();
     }
     // En vol, le ballon s'étire dans le sens du tir et laisse une traînée qui s'effile.
@@ -1001,10 +1003,12 @@
 
     /* --- Viser, lever --- */
     const zonesV = () => { const d = dureeSaut(s); return justes(s).map(([t, k]) => [(t - REG.parfait * T.fen * k) / d, (t + REG.parfait * T.fen * k) / d]); }, auVert = () => s.ph === "saut" && qualite(s, cherche(s)) === 2;
-    // De quel côté du tireur : vers l'intérieur d'abord, de l'autre si le pouce y est ; s'il gêne des deux côtés, la jauge monte.
+    // La jauge reste à côté du tireur, à gauche ou à droite. On lui cherche la place qui ne couvre ni la cage, ni le gardien, ni le viseur, ni le pouce ;
+    // elle ne change de place que si la nouvelle est nettement meilleure.
     function placerJauge(c, R0, x) {
-      const p = x > 0 ? -1 : 1, L = [], tient = (sg, haut, m) => { const cx = c[0] + sg * 6, cy = c[1] - haut, bout = cx + sg * (R0 + 14); if (bout < 4 || bout > W - 4 || cy - R0 < 50) return 0; const d = Math.hypot(doigt ? doigt.x - cx : 999, doigt ? doigt.y - cy : 0) - R0; return !doigt || (doigt.x - cx) * sg < -8 && d * PT() < -m / 2 || Math.abs(d) * PT() > m ? 2 : 1; };
-      if (s.sensJ && tient(s.sensJ, s.hautJ, 27) === 2) return; for (const haut of [0, 1.4 * R0, 2.3 * R0, 3.2 * R0]) for (const sg of [p, -p]) { const q = tient(sg, haut, 38); if (q) L.push([sg, haut]); if (q === 2) { s.sensJ = sg; s.hautJ = haut; return; } } [s.sensJ, s.hautJ] = L[L.length - 1] || [p, 0];
+      const g0 = proj(-BL, BH + 0.1, 0), g1 = proj(BL, 0, 0), kg = proj(s.G.x, 0, s.G.z), kh = proj(s.G.x, 2.3, s.G.z), vi = proj(s.cible.x, s.cible.y, 0), gene = (a, b, B, m) => a[0] < B[2] + m && a[1] > B[0] - m && b[0] < B[3] + m && b[1] > B[1] - m;
+      const note = (sg, dx, dy) => { const cx = c[0] + sg * dx, cy = c[1] + dy, u = cx + sg * R0 * 0.5, v = cx + sg * (R0 + 10), X = [Math.min(u, v), Math.max(u, v)], Y2 = [cy - R0 * 0.9, cy + R0 * 0.9]; if (X[0] < 4 || X[1] > W - 4 || Y2[1] > H - 4) return 1e4; let n = dx + dy * 0.8 + (sg * x > 1 ? 12 : 0); if (gene(X, Y2, [g0[0], g0[1], g1[0], g1[1]], 3)) n += 900; if (gene(X, Y2, [kg[0] - kg[2] * 0.6, kh[1], kg[0] + kg[2] * 0.6, kg[1]], 2)) n += 700; if (gene(X, Y2, [vi[0] - 12, vi[1] - 12, vi[0] + 12, vi[1] + 12], 2)) n += 700; if (doigt && (doigt.x - cx) * sg > -6 && Math.abs(Math.hypot(doigt.x - cx, doigt.y - cy) - R0) * PT() < 30) n += 400; return n; };
+      let m = s.placeJ ? note(...s.placeJ) - 60 : 1e5, b = s.placeJ; for (const sg of [-1, 1]) for (const dx of [6, 0.7 * R0, 1.3 * R0]) for (const dy of [0, 0.5 * R0, R0]) { const n = note(sg, dx, dy); if (n < m) { m = n; b = [sg, dx, dy]; } } s.placeJ = b || [x > 0 ? -1 : 1, 6, 0];
     }
     function viserJauger() {
       MENACE = null; if (s.ph !== "saut" && s.ph !== "elan") return; const a = s.A[s.por], m = s.cible, vert = auVert(), genre = genreDe(s), o = s.b; ctx.save(); ctx.globalAlpha = borne(pres * 1.6 - 0.3, 0, 1);
@@ -1014,8 +1018,8 @@
       if (s.ph === "saut") for (let i = 3; i <= 15; i++) { const w = pos(r, i / 16), p = proj(w.x, w.y, w.z); ctx.fillStyle = pris ? "#FF5A45" : genre === "force" ? "#FFFFFF" : "#8FE3FF"; ctx.strokeStyle = "rgba(38,7,109,.7)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p[0], p[1], (2.7 - i * 0.05) * Math.max(0.6, eT), 0, 6.3); ctx.stroke(); ctx.fill(); }
       const p = proj(m.x, m.y, 0); viseur(ctx, p[0], p[1], borne(p[2] * 0.2, Math.max(5.5, 8.5 * eT), 13), pris ? "bloque" : vert ? "vert" : ""); if (!/force|rebond/.test(genre) && s.spe) pastille({ lob: "lob", ras: "ras de terre", roucoulette: "roucoulette" }[genre], p[0], p[1] - 30, 12, N, "#8FE3FF");
       // La jauge, vers l'intérieur du terrain, et jamais du côté du pouce quand il est posé près du tireur ; elle ne change pas de côté en l'air.
-      const c = proj(a.x, a.y + (/plongeon|pivot|volee/.test(s.elan.style) ? 0.9 : 1.25), a.z), eJ = Math.min(1, 1.25 / PT()), R0 = borne(c[2] * 0.72, 34 * eJ, 74); if (s.ph === "elan" && s.tp < 0.05) s.sensJ = 0; placerJauge(c, R0, a.x); c[1] -= s.hautJ; const sens = s.sensJ; if (vert && !calme) { ctx.save(); ctx.globalCompositeOperation = "lighter"; halo(ctx, c[0], c[1], R0 * 1.5, "92,240,160", 0.2); ctx.restore(); } s.jauge = [c[0] + sens * 6, c[1], R0, sens]; ctx.save(); ctx.translate(c[0] + sens * 6, c[1]); ctx.scale(eJ, eJ); jauge(ctx, 0, 0, R0 / eJ, sens, zonesV(), s.ph === "saut" ? s.tp / dureeSaut(s) : 0, { x2: T.vrille }); ctx.restore();
-      if (vert) { const b = proj(o.x, o.y - 0.06, o.z + 0.4); ctx.strokeStyle = "#37E08B"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(b[0], b[1], Math.max(12, b[2] * 0.29), 0, 6.3); ctx.stroke(); } ctx.restore();
+      const c = proj(a.x, a.y + (/plongeon|pivot|volee/.test(s.elan.style) ? 0.9 : 1.25), a.z), eJ = Math.min(1, 1.25 / PT()), R0 = borne(c[2] * 0.72, 34 * eJ, 74); if (s.ph === "elan" && s.tp < 0.05) s.placeJ = null; placerJauge(c, R0, a.x); const sens = s.placeJ[0], jx = c[0] + sens * s.placeJ[1], jy = c[1] + s.placeJ[2]; if (vert && !calme) { ctx.save(); ctx.globalCompositeOperation = "lighter"; halo(ctx, c[0], c[1], R0 * 1.5, "92,240,160", 0.2); ctx.restore(); } s.jauge = [jx, jy, R0, sens]; ctx.save(); ctx.translate(jx, jy); ctx.scale(eJ, eJ); jauge(ctx, 0, 0, R0 / eJ, sens, zonesV(), s.ph === "saut" ? s.tp / dureeSaut(s) : 0, { x2: T.vrille }); ctx.restore();
+      if (vert) { const b = enMain || proj(o.x, o.y, o.z); ctx.strokeStyle = "#37E08B"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(b[0], b[1], Math.max(12, b[2] * 0.29), 0, 6.3); ctx.stroke(); } ctx.restore();
     }
     // Le multiplicateur, collé au porteur ; il saute quand il monte.
     function multiplicateur() {
