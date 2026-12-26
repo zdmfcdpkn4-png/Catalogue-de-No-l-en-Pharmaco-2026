@@ -9,28 +9,31 @@ require(process.env.KAYAK || path.join(__dirname, '..', '..', 'arcade', 'jeux', 
 const J = PharmacoArcadeNiveaux.kayak._coeur;
 let g = 20261225; const alea = () => { g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const gauss = () => Math.sqrt(-2 * Math.log(1 - alea())) * Math.cos(6.2832 * alea());
-// rea (s) : temps entre deux décisions ; sd (rad) : erreur de cap ; ret (s) : retard du geste ; oubli : décisions manquées ; cad (s) : temps entre deux coups de pagaie ;
-// aveugle : part des moments où l'obstacle n'est pas vu ; renonce : part des portes rouges et des objets laissés ; audace : cherche les points de style ; canon : part des départs canon réussis.
+// cad (s) : temps entre deux coups ; ga : irrégularité du rythme ; fran (s) : durée d'un coup tiré ; rea (s) : temps entre deux décisions ; sd (rad) : erreur de cap ; ret (s) : retard ;
+// oubli : décisions manquées ; aveugle : part des moments où l'obstacle n'est pas vu ; renonce : part des portes rouges et des objets laissés ; audace : cherche les points de style ;
+// canon : part des départs canon réussis.
 const PROFILS = {
-  adroit: { rea: .1, sd: .1, ret: .08, oubli: .03, cad: .7, aveugle: .03, renonce: .03, audace: 1, canon: .4 },
-  moyen: { rea: .17, sd: .24, ret: .16, oubli: .12, cad: .75, aveugle: .14, renonce: .14, audace: 0, canon: .12 },
-  maladroit: { rea: .27, sd: .42, ret: .24, oubli: .25, cad: .98, aveugle: .32, renonce: .3, audace: 0, canon: .03 },
-  parfait: { rea: .05, sd: 0, ret: .02, oubli: 0, cad: .7, aveugle: 0, renonce: 0, audace: 1, canon: 1 }, // sans une erreur de geste : situe le haut de l'échelle
+  adroit: { cad: .6, ga: .22, fran: .21, rea: .09, sd: .06, ret: .08, oubli: .03, aveugle: .03, renonce: .03, audace: 1, canon: .4 },
+  moyen: { cad: .7, ga: .5, fran: .25, rea: .17, sd: .17, ret: .16, oubli: .12, aveugle: .14, renonce: .14, audace: 0, canon: .12 },
+  maladroit: { cad: .86, ga: .8, fran: .3, rea: .27, sd: .3, ret: .24, oubli: .25, aveugle: .32, renonce: .3, audace: 0, canon: .03 },
+  parfait: { cad: .6, ga: 0, fran: .2, rea: .05, sd: 0, ret: .02, oubli: 0, aveugle: 0, renonce: 0, audace: 1, canon: 1 }, // sans une erreur de geste : situe le haut de l'échelle
 };
 function descente(p, n, graine, f, mem, elan) {
-  const s = J.creer(n, graine, mem, elan), canon = alea() < p.canon ? .14 + .2 * alea() : 9; let td = 0, file = [], b = 0, o = {}, bloc = -1, app = 0; const sans = {}; for (const q of s.T.portes) if (q.s < 0 && alea() < p.renonce * f) sans[q.n] = 1; for (const q of s.T.objets) if (alea() < p.renonce * f * .8) sans['o' + q.id] = 1;
-  let gard = 0; while (!s.fini && gard++ < 40000) {
-    const t = gard * J.PAS, k = Math.floor(t / 1.1); if (k !== bloc) { bloc = k; o = { sans, cad: p.cad * (.85 + .3 * alea()), aveugle: alea() < p.aveugle * f, audace: p.audace && alea() < .8 }; }
-    if (t >= td) { td = t + p.rea * f * (.6 + .8 * alea()); if (alea() >= p.oubli * f) { const c = J.conseil(s, o); b = b * .55 + gauss() * p.sd * f * .8; file.push([t + p.ret * f, c.dh + b + s.k.h, c.pag, c.app]); } }
-    if (!s.canon && s.dep <= 0 && s.t >= canon && s.t < .37) J.pagayer(s, 1); while (file.length && file[0][0] <= t) { const q = file.shift(); s.vire = J.angle(q[1] - s.k.h) - s.k.dh; if (q[2] && s.k.der > .38 && s.dep <= 0 && s.t > .38) J.pagayer(s, q[2]); app = q[3]; } s.appui = app;
+  const s = J.creer(n, graine, mem, elan), canon = alea() < p.canon ? .14 + .2 * alea() : 9, vues = {}, sans = {}; let bloc = -1, gard = 0; for (const q of s.T.portes) if (q.s < 0 && alea() < p.renonce * f) sans[q.n] = 1; for (const q of s.T.objets) if (alea() < p.renonce * f * .8) sans['o' + q.id] = 1;
+  const main = J.main({ cad: p.cad, ga: p.ga * f, fran: p.fran * f, rea: p.rea * f, sd: p.sd * f, ret: p.ret * f, oubli: p.oubli * f, vues }, alea);
+  while (!s.fini && gard++ < 40000) {
+    const t = gard * J.PAS, k = Math.floor(t / 1.1); if (k !== bloc) { bloc = k; vues.sans = sans; vues.aveugle = alea() < p.aveugle * f; vues.audace = p.audace && alea() < .8; }
+    if (!s.canon && s.dep <= 0 && s.t >= canon && s.t < .35) J.pagayer(s, 1); else if (s.t > .38) main(s);
     J.unPas(s); s.evt.length = 0;
   } return s;
 }
+// Ceux qui martèlent. tire : un coup entier ; touche : un doigt posé et levé aussitôt ; pose sans lever : le doigt reste.
+const tous = (m, t) => m.n % Math.round(60 * t) === 0, touche = (s, c) => { J.poser(s, c); J.lever(s, c); };
 const MARTEAUX = {
-  'rien': null, 'appui tenu sans cesse': s => { s.appui = 1; }, 'droite et gauche, 6 coups par seconde': (s, m) => { if (m.n % 10 === 0) J.pagayer(s, m.n % 20 ? 1 : -1); }, 'droite et gauche, 2 coups par seconde': (s, m) => { if (m.n % 30 === 0) J.pagayer(s, m.n % 60 ? 1 : -1); },
-  'toujours à gauche, 3 par seconde': (s, m) => { if (m.n % 20 === 0) J.pagayer(s, -1); }, 'toujours à droite, 1 par seconde': (s, m) => { if (m.n % 60 === 0) J.pagayer(s, 1); },
-  'touches au hasard': (s, m) => { if (m.n >= m.t) { m.t = m.n + 6 + alea() * 14; const a = alea(); s.appui = 0; if (a < .6) J.pagayer(s, alea() < .5 ? -1 : 1); else if (a < .75) s.appui = alea() < .5 ? -1 : 1; } },
-  'doigt agité partout': (s, m) => { if (m.n % 9 === 0) s.vire = (alea() - .5) * 1.6; }, 'zigzag régulier': s => { s.vire = Math.sin(s.t * 2.4) * .06; }, 'zigzag et coups': (s, m) => { s.vire = Math.sin(s.t * 1.5) * .04; if (m.n % 45 === 0) J.pagayer(s, m.n % 90 ? 1 : -1); },
+  'rien': null, 'un doigt posé sans cesse': (s, m) => { if (tous(m, 4)) J.poser(s, m.n % 480 ? 1 : -1); }, 'toucher droite et gauche, 6 fois par seconde': (s, m) => { if (tous(m, 1 / 6)) touche(s, m.n % 20 ? 1 : -1); }, 'toucher droite et gauche, 3 fois par seconde': (s, m) => { if (tous(m, 1 / 3)) touche(s, m.n % 40 ? 1 : -1); },
+  'coups entiers en métronome, 0,6 s': (s, m) => { if (tous(m, .6)) J.pagayer(s, m.n % 72 ? 1 : -1); }, 'coups entiers en métronome, 0,4 s': (s, m) => { if (tous(m, .4)) J.pagayer(s, m.n % 48 ? 1 : -1); }, 'toujours à gauche, 2 par seconde': (s, m) => { if (tous(m, .5)) J.pagayer(s, -1); }, 'toujours à droite, 1 par seconde': (s, m) => { if (tous(m, 1)) J.pagayer(s, 1); },
+  'gestes au hasard': (s, m) => { if (m.n >= m.t) { m.t = m.n + 6 + alea() * 14; const a = alea(), c = alea() < .5 ? -1 : 1; J.lever(s, 1); J.lever(s, -1); if (a < .6) J.pagayer(s, c, 0, alea()); else if (a < .75) J.poser(s, c); } },
+  'coups entiers, côté au hasard': (s, m) => { if (tous(m, .6)) J.pagayer(s, alea() < .5 ? 1 : -1); }, 'deux à gauche, deux à droite': (s, m) => { if (tous(m, .55)) J.pagayer(s, m.n % 132 < 66 ? 1 : -1); },
 };
 function marteler(n, f, graine) { const s = J.creer(n, graine, {}), m = { t: 0, n: 0 }; while (!s.fini && m.n++ < 60000) { if (f) f(s, m); J.unPas(s); s.evt.length = 0; } return s; }
 const formeDe = () => Math.max(.6, 1 + gauss() * .16), nivs = (a, d) => a ? a.split(',').map(x => x - 1) : d, graine = () => 1 + Math.floor(alea() * 1e9), med = (T, u) => T.sort((a, b) => a - b)[Math.floor((T.length - 1) * (u === undefined ? .5 : u))];
