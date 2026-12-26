@@ -666,6 +666,7 @@
     const dit = (t, c) => { msg = { t, c, d: tv }; };
     function suivre(M) {
       for (const e of s.evt) {
+        if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k, { combo: s.serie });
         if (e.k === "parti") { if (!e.tenu || !bonVent(s, e.w)) dit(e.tenu ? (e.w > -0.3 ? "Vent moyen" : "Vent de dos : saut plus court") : "Le starter vous pousse !", e.w < -0.3 || !e.tenu ? -1 : 0); vib("tic"); } else if (e.k === "casse") dit("Redressé trop tôt : élan cassé", -1); else if (e.k === "nez") { if (doigt && s.tenu) doigt.x0 = doigt.x0; }
         else if (e.k === "impulsion") { if (e.q < 0.999) dit( e.oubli ? "Pas d'impulsion : levez le doigt" : e.q > 0.55 ? "Bonne impulsion" : e.e < 0 ? "Impulsion trop tôt" : "Impulsion trop tard", e.q > 0.55 ? 1 : -1); vib(e.q > 0.55 ? "ok" : "rate"); if (e.q > 0.55) ouvrir([0, 0.1, 0.2]); if (e.q >= 0.999) { secousse = calme ? 0 : 0.14; jet([0, 0.2, 0.3], 14, 3, { or: "#FFE08A", vy: 2.4 }); ralenti = 0.3; } }
         else if (e.k === "tic") { const p = pr([cam.x, cam.y + 0.7, cam.z]); pop("+" + e.g, p[0] + 26 + 8 * (e.n % 2), p[1] - 22, 17 + 3 * e.g, TONS[Math.min(4, Math.floor((e.n + 1) / 2))]); if (e.n === 5 || e.n === 9) { pop(e.n === 5 ? "STABLE !" : "PARFAITE STABILITÉ !", 180, 190, e.n === 5 ? 26 : 23, TONS[4], 1); vib("tic"); } }
