@@ -37,14 +37,15 @@ window.PharmacoArcadeSon = (() => {
   function regler(y, cible) { let p = 0; for (let i = 0; i < y.length; i++) p = Math.max(p, Math.abs(y[i])); const k = Math.min(cible / (percu(y) || 1), .8 / (p || 1)); for (let i = 0; i < y.length; i++) y[i] *= k; return y; }
   // Grain de la fièvre : un tiers du son passe en échantillons tenus et en pas grossiers, puis on arrondit. Sur les frappes seulement.
   const grain = y => { const z = new Float32Array(y.length); let t = 0, l = 0; for (let i = 0; i < y.length; i++) { if (i % 4 === 0) t = Math.round(y[i] * 14) / 14; l += .55 * (t - l); z[i] = .68 * y[i] + .42 * l; } return z; };
-  function boucler(n, f) { const m = SR * .5 | 0, y = f(n + m), z = y.slice(0, n); for (let i = 0; i < m; i++) { const k = i / m; z[i] = y[i] * Math.sqrt(k) + y[n + i] * Math.sqrt(1 - k); } return z; }
+  function boucler(n, f, m) { m = m || SR * .5 | 0; const y = f(n + m), z = y.slice(0, n); for (let i = 0; i < m; i++) { const k = i / m; z[i] = y[i] * Math.sqrt(k) + y[n + i] * Math.sqrt(1 - k); } return z; }
   const lieu = L => boucler(SR * 4, n => { const y = new Float32Array(n); graine = 9; for (const [f, q, v, m, d, p] of L) { let bas = 0, bande = 0; const w = 2 * Math.sin(Math.PI * f / SR); for (let i = 0; i < n; i++) { bas += w * bande; bande += w * (h() - bas - bande / q); y[i] += v * bande * (1 - d * (.5 + .5 * Math.cos(6.2832 * (m * i / (SR * 4) + p)))); } } return y; });
   // La foule : une douzaine de voix inventées, chacune à sa hauteur, dans deux résonances de bouche ouverte, plus un souffle. Aucun enregistrement.
+  const SF = 16000; // rien au-dessus de 2 kHz : la foule se calcule deux fois moins fin
   function foule(ms, montee, sel) {
-    const n = SR * ms / 1000 | 0, y = new Float32Array(n), V = []; graine = sel; for (let k = 0; k < 11; k++) V.push([150 + 110 * (h() + 1), h() + 1, 4 + 1.5 * h(), .02 + .012 * h(), .08 * (h() + 1)]);
-    let b1 = 0, l1 = 0, b2 = 0, l2 = 0; const w1 = 2 * Math.sin(Math.PI * 720 / SR), w2 = 2 * Math.sin(Math.PI * 1180 / SR);
+    const n = SF * ms / 1000 | 0, y = new Float32Array(n), V = []; graine = sel; for (let k = 0; k < 11; k++) V.push([150 + 110 * (h() + 1), h() + 1, 4 + 1.5 * h(), .02 + .012 * h(), .08 * (h() + 1)]);
+    let b1 = 0, l1 = 0, b2 = 0, l2 = 0; const w1 = 2 * Math.sin(Math.PI * 720 / SF), w2 = 2 * Math.sin(Math.PI * 1180 / SF);
     for (let i = 0; i < n; i++) {
-      const t = i / SR; let x = .9 * h(); for (const v of V) { v[1] += v[0] * (1 + v[3] * Math.sin(6.2832 * v[2] * t) + (montee ? .22 * Math.min(1, t / .35) : 0)) / SR; x += .32 * (2 * (v[1] % 1) - 1) * Math.min(1, Math.max(0, t - (montee ? v[4] : 0)) / .06 + (montee ? 0 : 1)); }
+      const t = i / SF; if (i % 32 === 0) for (const v of V) v[5] = v[0] * (1 + v[3] * Math.sin(6.2832 * v[2] * t) + (montee ? .22 * Math.min(1, t / .35) : 0)) / SF; let x = .9 * h(); for (const v of V) { v[1] = (v[1] + v[5]) % 1; x += .32 * (2 * v[1] - 1) * Math.min(1, Math.max(0, t - (montee ? v[4] : 0)) / .06 + (montee ? 0 : 1)); }
       l1 += w1 * b1; b1 += w1 * (x - l1 - b1 / 2.2); l2 += w2 * b2; b2 += w2 * (x - l2 - b2 / 2.6); y[i] = (b1 + .7 * b2) * (montee ? Math.min(1, t / .09) * Math.pow(1 - i / n, 1.5) : 1);
     }
     return y;
@@ -77,7 +78,7 @@ window.PharmacoArcadeSon = (() => {
     const pool = (n, bus) => Array.from({ length: n }, () => { const g = gain(0), p = ctx.createStereoPanner ? ctx.createStereoPanner() : null; if (p) { g.connect(p); p.connect(bus); } else g.connect(bus); return { g, p, fin: 0, src: null }; });
     const VOIX = { joueur: pool(9, N.bruits), alertes: pool(4, N.alertes), couches: pool(6, N.couches), foule: pool(2, N.foule) }, vives = new Set();
     const viser = (p, v, t, tau) => { if (Math.abs((val.get(p) === undefined ? -9e9 : val.get(p)) - v) < Math.abs(v) * .01 + 1e-5) return; val.set(p, v); p.setTargetAtTime(v, t, tau); };
-    const tampon = y => { const q = ctx.createBuffer(1, y.length, SR); q.getChannelData(0).set(y); return q; };
+    const tampon = (y, sr) => { const q = ctx.createBuffer(1, y.length, sr || SR); q.getChannelData(0).set(y); return q; };
     const faire = (cle, f) => cache[cle] || (cache[cle] = f());
     const liberer = src => { vives.delete(src); try { src.disconnect(); } catch (e) {} };
     function source(buf, t, vit, boucle, sortie, pos) { const q = ctx.createBufferSource(); q.buffer = buf; q.loop = Boolean(boucle); q.playbackRate.value = vit; q.connect(sortie); q.onended = () => liberer(q); q.start(t, pos || 0); vives.add(q); return q; }
@@ -88,7 +89,7 @@ window.PharmacoArcadeSon = (() => {
     let J = null; // la partie en cours
     const commun = k => faire("*" + k, () => tampon(regler(composer(COMMUNS[k][0], 3), .16 * dB(COMMUNS[k][1])))), note = d => faire("p" + J.a.timbre + d, () => tampon(regler(composer(point(d, J.a.timbre), d), .12)));
     const son = (g, A, k, i, fievre) => faire(g + k + i + (fievre ? "f" : ""), () => { const d = A.sons[k], y = composer(d.r, i * 13 + 1); return tampon(regler(fievre ? grain(regler(y, .3)) : y, .17 * dB(d.n))); });
-    const pince = (i, m) => faire("c" + m + i, () => tampon(regler(composer(COUCHES[m](NOTES[i]), i), .05))), decor = k => faire("l" + k, () => tampon(regler(lieu(T.LIEUX[k]), .1))), murmure = () => faire("m", () => tampon(regler(boucler(SR * 4, n => foule(n * 1000 / SR, false, 5)), .1))), clameur = k => faire("o" + k, () => tampon(regler(foule(k > 2 ? 1900 : 750, true, k * 31), .1)));
+    const pince = (i, m) => faire("c" + m + i, () => tampon(regler(composer(COUCHES[m](NOTES[i]), i), .05))), decor = k => faire("l" + k, () => tampon(regler(lieu(T.LIEUX[k]), .1))), murmure = () => faire("m", () => tampon(regler(boucler(SF * 3, n => foule(n * 1000 / SF, false, 5), SF >> 1), .1), SF)), clameur = k => faire("o" + k, () => tampon(regler(foule(k > 2 ? 1900 : 750, true, k * 31), .1), SF));
     // Tout ce qu'une borne emploiera, par petites tâches : le calcul se fait pendant les règles, jamais en jeu.
     const taches = g => { const A = T.A[g], L = [], avant = J; const avec = f => () => { const v = J; J = { a: A }; try { f(); } finally { J = v || avant; } }; for (const k in COMMUNS) L.push(avec(() => commun(k))); for (let d = 0; d <= 10; d++) L.push(avec(() => note(d))); for (const k in A.sons) for (let i = 0; i < A.sons[k].v; i++) { L.push(() => son(g, A, k, i)); if (Object.values(A.evts).some(e => e.frappe && [].concat(e.s || []).includes(k))) L.push(() => son(g, A, k, i, true)); } for (let i = 0; i < NOTES.length; i++) L.push(() => pince(i, A.couche)); L.push(() => decor(A.lieu)); if (A.foule) { L.push(murmure); for (let k = 1; k < 4; k++) L.push(() => clameur(k)); } return L; };
 
@@ -158,7 +159,7 @@ window.PharmacoArcadeSon = (() => {
     const ou = () => (J && J.buf ? (((horloge() - J.ref) * J.vit + J.pos) % DUREE + DUREE) % DUREE : undefined);
     function fin(d) { if (!J) return; const t = horloge(), q = d === undefined ? .18 : d, F = J.fonds; J = null; demande.length = 0; N.maitre.gain.cancelScheduledValues(t); N.maitre.gain.setTargetAtTime(0, t, Math.max(.004, q / 4)); for (const x of vives) { try { x.stop(t + q); } catch (e) {} } const clore = () => { F.forEach(f => f.disconnect()); if (!J) try { N.toit.disconnect(); } catch (e) {} }; if (!o.horloge) setTimeout(clore, q * 1000 + 60); }
     // Montée calée sur la durée du rideau, coupée net au départ.
-    function montee(ms) { const t = horloge(); try { N.toit.connect(vers); } catch (e) {} N.maitre.gain.cancelScheduledValues(t); N.maitre.gain.setValueAtTime(1, t); const y = faire("r" + ms, () => tampon(regler(composer([b(300, 4200, 1.4, ms * 3, .7, { a: ms }), s(147, 587, ms * 3, .5, { f: "t", a: ms })], 4).slice(0, SR * ms / 1000), .13))); voix("joueur", y, t + .01, 1, 1); }
+    function montee(ms) { const t = horloge(); try { N.toit.connect(vers); } catch (e) {} N.maitre.gain.cancelScheduledValues(t); N.maitre.gain.setValueAtTime(1, t); const y = faire("r" + ms, () => { const z = composer([b(300, 4200, 1.4, ms * 3, .7, { a: ms }), s(147, 587, ms * 3, .5, { f: "t", a: ms })], 4).slice(0, SR * ms / 1000); for (let i = 1; i <= 128; i++) z[z.length - i] *= (i - 1) / 128; /* coupée net, mais sans clic : 4 ms */ return tampon(regler(z, .13)); }); voix("joueur", y, t + .01, 1, 1); }
     const reglages = (m, br) => { const t = horloge(); N.musique.gain.setTargetAtTime(m ? 1 : 0, t, .03); for (const g of [N.bruits, N.alertes, N.fond]) g.gain.setTargetAtTime(br ? 1 : 0, t, .03); };
     return { N, taches, debut, piste, fin, montee, tic, vider, ou, reglages, demande, etat: d => { if (J) for (const k in d) { const v = Number(d[k]); if (k === "combo") { if (!v && J.combo) { J.net = horloge() + .5; J.combo = 0; monter(0, horloge()); } else if (v) combo(v, horloge()); } else if (d[k] !== undefined && v === v) J.etat[k] = k === "chrono" ? v : borne(v, k === "ecart" ? -1 : 0, 1); } }, vu: () => (J ? { jeu: J.g, palier: J.palier, combo: J.combo, vitesse: J.vit, musique: Boolean(J.buf) } : null), compte: () => ({ sources: vives.size, libres, tampons: Object.keys(cache).length }) };
   }
