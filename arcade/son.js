@@ -110,7 +110,7 @@ window.PharmacoArcadeSon = (() => {
     // Un évènement du jeu. Rend vrai s'il est connu : les sons d'avant se taisent alors pour cet instant.
     function evt(nom, d, t) {
       const A = J.a; let e = A.evts[nom]; if (!e) return false; d = d || {}; const force = borne(d.force === undefined ? .6 : Number(d.force) || 0, 0, 1); if (e.fort && force > .8) e = A.evts[e.fort];
-      if (e.x === "faute") { J.combo = 0; J.net = t + .5; monter(0, t); } else if (d.combo !== undefined) combo(Number(d.combo) || 0, t);
+      if (e.x === "faute" || e.x === "danger") J.alerte = t; if (e.x === "faute") { J.combo = 0; J.net = t + .5; monter(0, t); } else if (d.combo !== undefined) combo(Number(d.combo) || 0, t);
       if (t - (J.der[nom] || -9) < .045) return true; J.der[nom] = t; const cote = Number(d.cote) || 0; let q = t;
       if (e.x === "parade") { creuser(16, .05, t); q = t + .045; } // un blanc avant l'impact ; le jeu, lui, n'attend pas
       for (const k of [].concat(e.s || [])) { const S = A.sons[k], i = Math.floor(Math.random() * S.v), fievre = e.frappe && J.palier === 3; voix("joueur", son(J.g, A, k, i, fievre), q, dB((e.n || 0) + 6 * (force - .6)), J.vit * (e.haut ? demi(GAMME[Math.min(5, degre(Math.max(1, J.combo)) >> 1)]) : 1) * (1 + S.d * (2 * Math.random() - 1)) * (1 - .05 * (force - .6)), cote); }
@@ -125,7 +125,8 @@ window.PharmacoArcadeSon = (() => {
     function vider() {
       if (!J) return void (demande.length = 0); const t = horloge(), D = demande.splice(0), A = J.a; let pris = 0; for (const x of D) if (x[0] === "evt" && evt(x[1], x[2], t)) pris = 1;
       for (const x of D) { if (x[0] === "coeur") { if (A.coeur === "danger") { voix("alertes", commun("coup"), t, .8, 1); creuser(3, .1, t); } else J.coeur = t; } else if (x[0] === "etoile") { voix("joueur", note([2, 5, 10][x[1] - 1] || 0), t + .12, .9, J.vit); } }
-      if (pris) return;
+      // Règle d'or : une faute signalée par le jeu s'entend toujours, même si un autre évènement tombe au même instant.
+      if (pris) { if (J.alerte !== t && D.some(x => x[0] === "vib" && x[1] === "rate") && (A.evts.rate || {}).x === "faute") evt("rate", null, t); return; }
       // Repli commun : la vibration la plus forte de l'instant, avec la matière de la borne (évènements tic, ok, coup, bravo, boum, rate, fin de sa table).
       let vb = ""; for (const x of D) if (x[0] === "vib" && RANG.indexOf(x[1]) > RANG.indexOf(vb)) vb = x[1]; const se = D.find(x => x[0] === "serie"), ev = vb && A.evts[vb];
       if (ev) { if (se) combo(se[1] + 1, t); else if (J.suivi === undefined && (vb === "ok" || vb === "bravo")) combo(J.combo + 1, t); evt(vb, null, t); if (se && !ev.p && ev.x !== "faute") voix("joueur", note(degre(se[1] + 1)), t + .03, .9, J.vit); return; }

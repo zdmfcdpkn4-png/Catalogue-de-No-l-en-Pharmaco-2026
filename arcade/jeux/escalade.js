@@ -745,7 +745,7 @@
     const cadence = d => { if (calme) return d; if (pose > 0) { pose -= d; return 0; } if (ralenti <= 0) return d; ralenti -= d; return d * 0.35; };
     const ecart = d => (d > 0 ? "+" : "\u2212") + temps(Math.abs(d));
     function suivre() {
-      for (const e of s.evt.splice(0)) {
+      for (const e of s.evt.splice(0)) { if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k, { combo: s.serie });
         const h = e.h, p = h ? PJ(...horsGaine(Object.assign({ t: "" }, h), 0)) : null, ici = PC(s.c.x, s.c.y, 0.1), pierre = L.style === "roche" ? L.roche[1] : L.style === "glace" ? "#DDF0FF" : "#CFC2F2";
         if (e.k === "prise") { vib("tic"); eclats(p[0], p[1], 5, L.style === "glace" ? ["#FFFFFF", "#9AD0F4"] : L.style === "roche" ? [clair(L.roche[0], 0.3), L.roche[1]] : "#FFFFFF", false, 120); if (Math.random() < (e.saut ? 1 : 0.22)) semer(e.saut ? 3 : 1, h.x, h.y - 0.1, s.c.z, pierre); ou = p; if (e.saut) { if (!T.vite) pose = 0.05; if (s.ph === "grimpe") annoncer(e.q === 2 ? "Saut parfait !" : "Quel saut !", 1); } }
         else if (e.k === "eclair") { vib("ok"); son("serie", e.n); if (h) { const q = PJ(...horsGaine(Object.assign({ t: "" }, h), 0)); eclats(q[0], q[1], e.bal ? 26 : 12, ["#FFD84A", "#FFFFFF", "#8CFFC4"], true, e.bal ? 300 : 210); } if (e.bal) { annoncer("Rattrapé !", 1); vib("bravo"); gloire = tv; ralenti = 0.22; } else if (!e.saut) annoncer(e.n > 2 ? "Éclair ! " + e.n : "Éclair !", 1); }
