@@ -67,8 +67,8 @@
   const NIVEAUX = [
     { titre: "Échauffement au gymnase", lieu: "gymnase", eq: 0, but: 5, att: 9, qui: TROIS, def: "trois", gk: "butoir", d: -1, aide: 2, x: { hb: 0.93 } },
     { titre: "Le mur du Magasin", lieu: "gymnase", eq: 1, but: 5, att: 10, qui: SANSPV, def: "six", gk: "paravent", d: 0, aide: 2, appel: 1, nouveau: "Le mur monte : passez à celui dont le sol est vert" },
-    { titre: "Nuit de pluie sur le quai", lieu: "quai", eq: 2, but: 7, att: 11, qui: TOUS, def: "six", gk: "ventouse", d: 0.7, x: { fen: 1.5, R: 1.3 }, aide: 2, appel: 1, faute: 1, nouveau: "Le pivot dans la défense, et le jet de sept mètres" },
-    { titre: "Contre-attaque dans la neige", lieu: "neige", eq: 3, but: 7, att: 10, qui: TROIS, def: "repli", gk: "essuie", d: 2, x: { fen: 1.5, R: 1.3 }, aide: 2, contre: 1, faute: 1, nouveau: "Trois contre deux, lancés : sept secondes par attaque" },
+    { titre: "Nuit de pluie sur le quai", lieu: "quai", eq: 2, but: 7, att: 11, qui: TOUS, def: "six", gk: "ventouse", d: 0.7, x: { fen: 1.5, R: 1.4 }, aide: 2, appel: 1, faute: 1, nouveau: "Le pivot dans la défense, et le jet de sept mètres" },
+    { titre: "Contre-attaque dans la neige", lieu: "neige", eq: 3, but: 8, att: 12, qui: TROIS, def: "repli", gk: "essuie", d: 2, x: { fen: 1.5, R: 1.3 }, aide: 2, contre: 1, faute: 1, nouveau: "Trois contre deux, lancés : sept secondes par attaque" },
     { titre: "La 5-1 de la Stérilisation", lieu: "blanche", eq: 4, but: 7, att: 10, qui: TOUS, def: "cinqun", gk: "radar", d: 3, x: { fen: 1.1, R: 1.08 }, aide: 2, appel: 1, faute: 1, nouveau: "Un défenseur avancé coupe les passes : contournez-le" },
     { titre: "La vrille de la plage", lieu: "plage", eq: 5, but: 8, att: 11, qui: TROIS, def: "plage", gk: "pieuvre", d: 4, aide: 1, vrille: 1, appel: 1, nouveau: "Sur le sable, un tir en vrille compte double" },
     { titre: "Tendu ou lobé sur le toit", lieu: "toit", eq: 6, but: 8, att: 11, qui: TOUS, def: ["cinq", "six"], gk: "ventouse", d: 5, x: { R: 1.08 }, aide: 1, appel: 1, faute: 1, cloche: 1, nouveau: "Un tir tendu, puis un lob : levez alors plus tard" },
@@ -84,7 +84,7 @@
   // tm : temps avant qu'un défenseur monte ; coupe : portée d'une interception ; R, tr, vg : gardien ; passif : durée d'une attaque ; elan : durée de l'élan ;
   // fen : largeur des fenêtres ; dup : défenseurs pris par une feinte ; aim : force de l'aimant du viseur vers les zones libres.
   const DUR = {
-    vd: [1, 0.15, 3.4], rd: [0.42, -0.022, 0.12], tire: [0.78, -0.014, 0.5], hb: [2.62, 0.008, 2.7], ferme: [0.14, 0.02, 0.45], tm: [1.2, -0.05, 0.5], coupe: [0.22, 0.007, 0.34], asp: [0.35, 0.03, 0.65], pas: [1.02, -0.018, 0.84],
+    vd: [1, 0.15, 3.4], rd: [0.42, -0.022, 0.12], tire: [0.78, -0.014, 0.5], hb: [2.62, 0.008, 2.7], ferme: [0.14, 0.02, 0.45], tm: [1.2, -0.05, 0.5], coupe: [0.22, 0.007, 0.34], asp: [0.35, 0.03, 0.65], pas: [1.1, -0.012, 0.98],
     R: [0.55, 0.013, 0.74], tr: [0.24, -0.005, 0.15], vg: [2.3, 0.05, 3.2], passif: [12, -0.3, 8.5], elan: [0.42, -0.005, 0.34], fen: [1.3, -0.04, 0.7], dup: [0.95, -0.03, 0.55], aim: [0.9, -0.06, 0.2],
   };
   function tour(n) {
@@ -290,7 +290,7 @@
       // À l'aile, l'extérieur vient fermer l'angle.
       if (tir && aile(a) && !d.av && Math.abs(d.x - a.x) < 1.9 && d.x * a.x > 0) versP(d, a.x * 0.9, zone(a.x * 0.9) + 0.3, T.vd, 14, dt * 0.6);
     }
-    for (let i = 0; i < s.D.length; i++) for (let j = i + 1; j < s.D.length; j++) { const u = s.D[i], w = s.D[j], dx = w.x - u.x, dz = w.z - u.z, l = Math.hypot(dx, dz) || 0.01; if (l < 0.7) { const k = (0.7 - l) / 2 / l; u.x -= dx * k; w.x += dx * k; } }
+    for (let i = 0; i < s.D.length; i++) for (let j = i + 1; j < s.D.length; j++) { const u = s.D[i], w = s.D[j], dx = w.x - u.x, dz = w.z - u.z, l = Math.hypot(dx, dz) || 0.01; if (l < 0.96) { const k = (0.96 - l) / 2 / l; u.x -= dx * k; w.x += dx * k; } }
   }
   function garder(s, dt) {
     const g = s.G, E = g.E; if (g.plonge) return; const o = s.b, vise = s.ph === "saut" ? s.cible.x : 0; g.bal += dt * 2.3; const o2 = Math.abs(o.x) > 2.4 && o.z < 5, cz = s.sept ? 1.3 : o2 && s.ph !== "jeu" ? Math.max(1.05, Math.min(1.4, E.av)) : Math.min(E.av, g.sort ? E.av : 0.7), haut = s.ph === "saut" && s.cible.y > 1.2 && E.av > 1.4 && !s.sept, vz = haut ? 0.45 + 0.12 * s.T.niv : 2.4; g.z += borne((haut ? 0.8 : cz) - g.z, -vz * dt, vz * dt);
@@ -390,7 +390,7 @@
     neon: { nuit: 1, tour: ["#05031A", "#0D0834"], sol: ["#090528", "#150D48"], zone: ["#17093F", "#2A126B"], ligne: "#4CF3E0", ombre: [0, 0.3], brille: 0.45, lum: "120,90,255", grain: "120,255,235", teinte: "0,0,14" },
   };
   // Les équipes d'en face : nom, maillot, parement, short.
-  const EQUIPES = [["les Réservistes", "#6FA9E0", "#FFFFFF", "#2D3F87"], ["le Magasin", "#3E9B76", "#D6F3E4", "#1D4F45"], ["la Logistique", "#E9C93D", "#5A3F12", "#3A2B5E"], ["la Garde de nuit", "#A92C6B", "#FFD6EC", "#3B1244"], ["la Stérilisation", "#DDF0F6", "#2C8FB0", "#2C6F92"], ["les Estivants", "#17A398", "#FFF1B8", "#0D5A66"], ["les Urgences", "#F4F4F8", "#D8402B", "#7C8199"], ["le Contrôle qualité", "#21174F", "#ECD567", "#0F0A2E"], ["l'Astreinte", "#7A5CF0", "#4CF3E0", "#24126B"]];
+  const EQUIPES = [["les Réservistes", "#6FA9E0", "#FFFFFF", "#2D3F87"], ["le Magasin", "#3E9B76", "#D6F3E4", "#1D4F45"], ["la Logistique", "#E9C93D", "#5A3F12", "#3A2B5E"], ["la Garde de nuit", "#A92C6B", "#FFD6EC", "#3B1244"], ["la Stérilisation", "#DDF0F6", "#2C8FB0", "#2C6F92"], ["les Estivants", "#17A398", "#FFF1B8", "#0D5A66"], ["les Urgences", "#F4F4F8", "#D8402B", "#7C8199"], ["le Contrôle qualité", "#E9E4FF", "#B9791A", "#3A2A86"], ["l'Astreinte", "#35C4E6", "#FFFFFF", "#3F66D8"]];
   const TENUES = [O, P, V, "#5FBF97", B, Y, "#F4EEFF", "#D8573F"], PEAUX = ["#F6D3B0", "#E5B58C", "#B97F55", "#7F5136"], CHEVEUX = ["#3A2316", "#8C5A2C", "#1E1420", "#C98B3A", "#6B3A24"];
   function badaud(g, x, y, e, h, sombre) {
     const t = TENUES[Math.floor(h() * TENUES.length)], p = PEAUX[Math.floor(h() * PEAUX.length)], coif = h();
@@ -824,7 +824,7 @@
         w = ensemble(); if (a && (/^(elan|saut|sept|vol)$/.test(s.ph) && !s.vol || s.ph === "res" && s.tir && s.tp < 0.5)) {
           // Le tir : un rapprochement doux. Le tireur et sa jauge, le mur, le gardien et la cage entière restent dans l'image.
           p = 1; r = 5; const q = s.elan ? s.elan.p : s.tir ? s.tir.o : { x: a.x, z: 7 }, zb = Math.max(q.z, s.ph === "res" ? 0 : a.z) + 0.6, xs = [q.x, a.x], L = CAGE.slice(); for (const x of xs) L.push([x - (x < -1.5 ? 0.75 : 1.2), 0, zb], [x + (x > 1.5 ? 0.75 : 1.2), 0, zb]);
-          const v0 = { sg: 1, th: 0, ph: PH, D: DC, tx: 0, ty: 0, tz: 7 }, pc = sous(camera(Object.assign({ F: 1, cx: 0, cy: 0 }, v0)), () => proj(0, 0, 0)[2]), mini = 136 / PT() / (2 * BL) / pc, v = cadrerSur(v0, L, [10, HAUT, 350, couche ? H - 14 : H * 0.84], Math.max(w.F, mini) / DC, Math.max(w.F * 1.42, mini) / DC);
+          const v0 = { sg: 1, th: 0, ph: PH, D: DC, tx: 0, ty: 0, tz: 7 }, pc = sous(camera(Object.assign({ F: 1, cx: 0, cy: 0 }, v0)), () => proj(0, 0, 0)[2]), mini = 136 / PT() / (2 * BL) / pc, v = cadrerSur(v0, L, [8, HAUT - 2, 352, couche ? H - 14 : H * 0.92], Math.max(w.F, mini) / DC, Math.max(w.F * 1.75, mini) / DC);
           w = v; }
       }
       const saut = !cam || !!rejeu !== !!cam.rj; if (saut) { cam = w; pres = p; } else { const k = 1 - Math.exp(-dt * (w.F < cam.F ? Math.max(r, 9) : r)); for (const c of ["th", "ph", "D", "tx", "ty", "tz", "F", "cx", "cy"]) cam[c] += (w[c] - cam[c]) * k; pres += (p - pres) * k; } cam.rj = !!rejeu; camera(cam, OPT); if (secousse && !calme) OPT.cy += secousse * 4 * Math.sin(tv * 58);
@@ -948,7 +948,7 @@
       // La main tient le ballon ; bras armé, elle recule avec lui ; pendant un geste couché, le ballon suit la main.
       const suit = vb && (s.ph === "saut" || s.ph === "elan") && (/plongeon|pivot|volee|hanche/.test(st) || tourne); if (vb) { if (suit) { const cs = Math.cos(a.cap), sn = Math.sin(a.cap), cb = Math.cos(q.bascule), sb = Math.sin(q.bascule); let r = j[7], u = j[8] - 0.95, f = j[9]; const u1 = u * cb - f * sb, f1 = u * sb + f * cb, cr = Math.cos(q.roule), sr = Math.sin(q.roule), r1 = r * cr + u1 * sr; u = -r * sr + u1 * cr + 0.95; r = r1; f = f1; bx = q.x + AMPLE * (r * cs + f * sn); by = q.y + AMPLE * u + 0.05; bz = q.z + AMPLE * (r * sn - f * cs); } else { if (s.ph === "saut" && !s.sept) { const u = doux(s.tp / dureeSaut(s) / 0.3); bz += (st === "missile" ? 0.5 : 0.4) * u; by -= 0.06 * u; } else if (s.ph === "elan") { const u = doux(s.tp / s.elan.T); by += 0.35 * u; bz += 0.3 * u; bx += 0.12 * u; } else if (s.ph === "jeu" && v > 0.6 && !(s.feinte && s.t < s.feinte)) { // Il dribble en montant : le ballon tape le sol et revient dans la main.
           const d = Math.abs(Math.sin(a.foul * 0.9)); by = 0.16 + 0.98 * d; bz -= 0.2; } const c = Math.cos(a.cap), sn = Math.sin(a.cap), dx = (bx - q.x) / AMPLE, dy = (Math.max(by, 0.78) - q.y) / AMPLE, dz = (bz - q.z) / AMPLE; j[7] = dx * c + dz * sn; j[8] = dy - 0.03; j[9] = dx * sn - dz * c; } }
-      const O2 = { a: O, b: "#FFF3DC", short: "#3B1C8C", peau: PEAUX[(i * 3 + 1) % 4], coif: "#A8E3F2", pied: "#FFFBF2", chaus: "#FFFFFF", bande: O, genou: "#26076D", num: NUM[a.id], logo: 1.1, humeur, tourne: tireur ? 0 : suivre(a, a.cap), masque: T.lieu === "blanche" ? "#CFEFF5" : 0 }, voile = i === s.por ? devant(a, tireur) : fondre(a, a.z > (s.elan ? s.elan.p.z : s.tir ? s.tir.o.z : 99) + 0.3 ? 1 - 0.3 * pres : 1, dt); if (voile < 0.04) return;
+      const O2 = { a: O, b: "#FFF3DC", short: "#3B1C8C", peau: PEAUX[(i * 3 + 1) % 4], coif: "#A8E3F2", pied: "#FFFBF2", chaus: "#FFFFFF", bande: O, genou: "#26076D", num: NUM[a.id], logo: 1.1, humeur, tourne: tireur ? 0 : suivre(a, a.cap), masque: T.lieu === "blanche" ? "#CFEFF5" : 0 }, voile = i === s.por ? devant(a, tireur) : fondre(a, /elan|saut|vol/.test(s.ph) && !s.vol && s.A[s.por] && (a.z > s.A[s.por].z - 0.4 || Math.hypot(a.x - s.A[s.por].x, a.z - s.A[s.por].z) < 1.5) ? 1 - 0.86 * pres : 1, dt); if (voile < 0.04) return;
       if (voile < 1) { ctx.save(); ctx.globalAlpha = voile; } if (vb) { const bond = s.ph === "jeu" && v > 0.6 && by < 0.78; if (bond) balle(bx, by, bz); pantin(q, a.cap, j, O2, bond ? null : () => balle(bx, by, bz)); } else figurine("a" + a.id, q, a.cap, j, O2, tireur, posee && a.poseC); if (voile < 1) ctx.restore();
     }
     let MENACE = null; function defenseur(d, i, dt) {
@@ -1019,7 +1019,7 @@
     }
     // Le multiplicateur, collé au porteur ; il saute quand il monte.
     function multiplicateur() {
-      const a = s.A[s.por]; if (!a || s.vol) return; if (s.mult !== multV) { if (s.mult > multV) multT = tv; multV = s.mult; } if (s.mult <= 1 || s.ph === "vol") return; const res = s.ph === "res", p = res ? proj(0, BH + 0.2, 0) : pres > 0.5 ? proj(a.x, 0, a.z) : proj(a.x + 0.8 * 1, 0.1, a.z + 0.6), e = calme ? 1 : 1 + 0.5 * Math.max(0, 1 - (tv - multT) * 3), t = "x" + String(s.mult).replace(".", ","); crier(t, p[0], res ? proj(0, 0, 0)[1] + 30 : p[1], (15 + 2.4 * (s.mult - 1)) * (pres > 0.5 ? 1.25 : 1), s.mult >= 3 ? "#FFE27A" : "#8FE3FF", e);
+      const a = s.A[s.por]; if (!a || s.vol) return; if (s.mult !== multV) { if (s.mult > multV) multT = tv; multV = s.mult; } if (s.mult <= 1 || s.ph === "vol") return; const res = s.ph === "res", p = res ? proj(0, BH + 0.2, 0) : pres > 0.5 ? proj(a.x, 0, a.z) : proj(a.x + 0.8 * 1, 0.1, a.z + 0.6), e = calme ? 1 : 1 + 0.5 * Math.max(0, 1 - (tv - multT) * 3), t = "x" + String(s.mult).replace(".", ","); crier(t, p[0], res ? proj(0, 0, 2.9)[1] + 27 : p[1], (15 + 2.4 * (s.mult - 1)) * (pres > 0.5 ? 1.25 : 1), s.mult >= 3 ? "#FFE27A" : "#8FE3FF", e);
     }
     // L'aide : un mot et un doigt, jusqu'au premier but, puis plus jamais de la partie.
     function aider() {
@@ -1052,7 +1052,7 @@
       // Une pastille par attaque : but, perdue, en cours, à venir.
       const n = s.attMax, pas0 = Math.min(18, (W - 26 - x1) / n); for (let i = 0; i < n; i++) { const x = W - 24 - (n - 1 - i) * pas0, f = s.faits[i], r = pas0 * 0.36; ctx.beginPath(); ctx.arc(x, 24, r, 0, 6.3); ctx.fillStyle = f ? f > 1 ? "#FFD23E" : "#5CF0A0" : f === 0 ? "rgba(226,84,63,.9)" : "rgba(255,251,242,.92)"; if (f === undefined && i > s.faits.length) ctx.fillStyle = "rgba(255,251,242,.34)"; ctx.fill(); if (f === undefined && i === s.faits.length) { ctx.strokeStyle = O; ctx.lineWidth = 2.6; ctx.stroke(); } ctx.strokeStyle = N; ctx.lineWidth = 1.8; ctx.lineCap = "round"; ctx.beginPath(); if (f) { ctx.moveTo(x - r * 0.45, 24); ctx.lineTo(x - r * 0.05, 24 + r * 0.42); ctx.lineTo(x + r * 0.5, 24 - r * 0.42); ctx.stroke(); } else if (f === 0) { const k = r * 0.36; ctx.moveTo(x - k, 24 - k); ctx.lineTo(x + k, 24 + k); ctx.moveTo(x + k, 24 - k); ctx.lineTo(x - k, 24 + k); ctx.stroke(); } }
     }
-    function motVif() { const m = s.mot; if (!m || clos) return; const t = s.tr - m.t0, d = m.c === 0 ? 0.7 : 1.05; if (t > d) return; const p = proj(m.x, m.y, m.z), e = calme ? 1 : t < 0.12 ? 0.6 + 4.2 * t : 1.1 - Math.min(0.1, (t - 0.12) * 0.8); ctx.save(); ctx.globalAlpha = borne((d - t) * 6, 0, 1); if (m.c < 2 && s.ph === "vol" && m.y > 2.5) p[1] = proj(m.x, 0, m.z + 1.4)[1] + 16; crier(m.t, p[0], borne(p[1] - (calme ? 0 : 10 * t), 64, H - 50), m.c === 2 ? 32 : m.c < 0 ? 26 : 22, m.c === 2 ? "#FFE27A" : m.c === 1 ? "#5CF0A0" : m.c < 0 ? "#FF9C86" : "#FFFFFF", e); ctx.restore(); }
+    function motVif() { const m = s.mot; if (!m || clos) return; const t = s.tr - m.t0, d = m.c === 0 ? 0.7 : 1.05; if (t > d) return; const p = proj(m.x, m.y, m.z), e = calme ? 1 : t < 0.12 ? 0.6 + 4.2 * t : 1.1 - Math.min(0.1, (t - 0.12) * 0.8); ctx.save(); ctx.globalAlpha = borne((d - t) * 6, 0, 1); if (s.ph === "res" && s.tir && !s.sept) { const q = proj(0, 0, 2.9); p[0] = q[0]; p[1] = q[1]; } else if (m.c < 2 && s.ph === "vol" && m.y > 2.5) p[1] = proj(m.x, 0, m.z + 1.4)[1] + 16; crier(m.t, p[0], borne(p[1] - (calme ? 0 : 10 * t), 64, H - 50), m.c === 2 ? 30 : m.c < 0 ? 26 : 22, m.c === 2 ? "#FFE27A" : m.c === 1 ? "#5CF0A0" : m.c < 0 ? "#FF9C86" : "#FFFFFF", e); ctx.restore(); }
     // Le ballon d'or : un anneau de cinq secondes autour du ballon.
     function minuteOr() { if (!(s.or > 0) || s.vol || !/entree|jeu|elan/.test(s.ph)) return; const p = proj(s.b.x, s.b.y, s.b.z), r = Math.max(17, p[2] * 0.42); for (const [l, c] of [[7, N], [4, "#FFD23E"]]) { ctx.strokeStyle = c; ctx.lineWidth = l; ctx.beginPath(); ctx.arc(p[0], p[1], r, -1.57, -1.57 + 6.283 * s.or / 5); ctx.stroke(); } }
 
