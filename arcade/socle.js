@@ -79,7 +79,7 @@
     angle: g => { li(g, 18.5, 3.5, 3.5, 19.5, 21.5, 19.5); ar(g, 3.5, 19.5, 11, -.13, 0); },
     effet: g => { ar(g, 12, 12.5, 8, -.06, .68, false); li(g, 2.6, 6.2, 7.4, 5.8, 8.2, 10.8); },
     vent: g => { g.moveTo(2.5, 9); g.lineTo(12.5, 9); g.arc(12.5, 6, 3, .25 * TR, -.42 * TR, true); g.moveTo(2.5, 13.2); g.lineTo(18, 13.2); g.arc(18, 10, 3.2, .25 * TR, -.4 * TR, true); g.moveTo(5.5, 17.4); g.lineTo(13.5, 17.4); g.arc(13.5, 19.6, 2.2, -.25 * TR, .36 * TR); },
-    aspiration: g => { pt(g, 17, 12, 3.4); pt(g, 6.4, 12, 1.6); for (const k of [-1, 1]) { g.moveTo(22, 12 + k * 5); g.quadraticCurveTo(17, 12 + k * 9.4, 10, 12 + k * 7.6); g.lineTo(2.6, 12 + k * 6); } }, // à l'abri derrière un rival
+    aspiration: g => { li(g, 12.6, 6.4, 22, 12, 12.6, 17.6, 15, 12, 12.6, 6.4); g.closePath(); li(g, 2.6, 8.8, 8.4, 12, 2.6, 15.2, 4, 12, 2.6, 8.8); g.closePath(); for (const y of [3, 21]) li(g, 3, y, 13.5, y); }, // deux flèches, la petite à l'abri dans le sillage de la grande
     energie: g => { li(g, 13.6, 2.4, 5, 13.6, 11.4, 13.6, 10.2, 21.6, 19, 10.2, 12.6, 10.2, 13.6, 2.4); g.closePath(); },
     pouls: g => { g.moveTo(12, 20.8); g.bezierCurveTo(3.8, 15, 2.4, 11.4, 2.4, 8.6); g.bezierCurveTo(2.4, 3, 9.6, 2.2, 12, 7); g.bezierCurveTo(14.4, 2.2, 21.6, 3, 21.6, 8.6); g.bezierCurveTo(21.6, 11.4, 20.2, 15, 12, 20.8); g.closePath(); li(g, 6.4, 11.2, 9.6, 11.2, 11.4, 8.4, 13, 14, 14.4, 11.2, 17.6, 11.2); },
     garde: g => { g.moveTo(12, 2.6); g.lineTo(20, 5.4); g.lineTo(20, 11.4); g.bezierCurveTo(20, 16.6, 16.4, 19.8, 12, 21.6); g.bezierCurveTo(7.6, 19.8, 4, 16.6, 4, 11.4); g.lineTo(4, 5.4); g.closePath(); },
@@ -109,13 +109,13 @@
     const a = ctx.globalAlpha; ctx.globalAlpha = a * (o && o.vif ? 1 : .74); ctx.drawImage(i, x - B / 2, y - B / 2, B, B); ctx.globalAlpha = a;
   }
   // Le signe d'un geste : const gs = gestes(memoire, niveau), puis à chaque image gs(ctx, nom, attendu, x, y, taille, couleur). Il paraît tant que le geste est attendu,
-  // six secondes au plus, trois fois au premier niveau, une seule ensuite pour un geste jamais fait dans la partie, puis s'efface. Compte rangé à part : la memoire du jeu n'est pas touchée.
+  // six secondes au plus, trois fois au premier niveau, une seule ensuite pour un geste jamais fait dans la partie (1,2 s vues au moins), puis s'efface. Compte rangé à part : la memoire du jeu n'est pas touchée.
   const FAITS = new WeakMap();
   function gestes(memoire, niveau) {
     const cl = memoire && typeof memoire === "object" ? memoire : {}, F = FAITS.get(cl) || {}, V = {}; FAITS.set(cl, F);
     return (ctx, nom, attendu, x, y, taille, couleur) => {
       const t = performance.now(), v = V[nom] || (V[nom] = { a: 0, t, d: 0, on: false }), dt = Math.min(.1, (t - v.t) / 1000), on = !!attendu && !v.las && (v.on || (F[nom] || 0) < (niveau ? 1 : 3)); v.t = t;
-      if (on) { v.d += dt; v.x = x; v.y = y; } else if (v.on) { if (v.d > .25) F[nom] = (F[nom] || 0) + 1; v.las = !!attendu; v.d = 0; } if (!attendu) v.las = false; v.on = on; if (v.d > 6) { v.las = true; v.on = false; F[nom] = (F[nom] || 0) + 1; v.d = 0; } v.a = Math.min(1, Math.max(0, v.a + (on ? dt / .2 : -dt / .14)));
+      if (on) { v.d += dt; v.x = x; v.y = y; } else if (v.on) { v.c = (v.c || 0) + v.d; if (v.c > (niveau ? 1.2 : .25)) { F[nom] = (F[nom] || 0) + 1; v.c = 0; } v.las = !!attendu; v.d = 0; } if (!attendu) v.las = false; v.on = on; if (v.d > 6) { v.las = true; v.on = false; F[nom] = (F[nom] || 0) + 1; v.d = 0; } v.a = on ? Math.min(1, v.a + dt / .2) : 0; // effacé aussitôt : jamais le signe du geste d'avant
       if (v.a > 0) { const a = ctx.globalAlpha; ctx.globalAlpha = a * v.a; picto(ctx, nom, v.x, v.y, taille || 16, couleur, { vif: true, fond: true }); ctx.globalAlpha = a; }
     };
   }

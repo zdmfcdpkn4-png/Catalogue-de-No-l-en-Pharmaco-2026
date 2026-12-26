@@ -2,7 +2,7 @@
 Demande du pharmacien, 26 décembre 2026. Dessins et aides : `arcade/socle.js` (`picto`, `gestes`, `PICTOS`). Un sens a le même signe partout, un signe n'a qu'un sens.
 
 - `picto(ctx, nom, x, y, taille, couleur, { vif, fond, miroir })` : centre en x, y ; 13 à 16 points ; `fond` (pastille violette) pour un signe posé sur le décor, sans `fond` sur un bandeau déjà violet ; `vif` quand la jauge est critique.
-- `const gs = gestes(opt.memoire, opt.niveau)`, puis à chaque image `gs(ctx, nom, attendu, x, y, taille, couleur)` : six secondes au plus, trois fois au premier niveau, une seule fois ensuite pour un geste jamais fait dans la partie.
+- `const gs = gestes(opt.memoire, opt.niveau)`, puis à chaque image `gs(ctx, nom, attendu, x, y, taille, couleur)` : six secondes au plus, trois fois au premier niveau, une seule fois ensuite (1,2 s vues au moins) pour un geste jamais fait dans la partie ; effacé aussitôt que le geste attendu change.
 - Planche : `node outils/arcade/pictos-planche.js <dossier>`. Captures : `pictos-essai.js` et `pictos-gestes.json`. Cadence : `pictos-cadence.js <copie sans les signes> <jeux>`.
 
 ## Inventaire (47 bornes)
