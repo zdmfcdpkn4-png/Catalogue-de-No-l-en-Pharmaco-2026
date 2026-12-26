@@ -378,9 +378,9 @@
     const grains = [], bulles = [], blocs = [], zoneVue = { z: null, p: 0 }, etat = { hip: 34, dos: .15, a: .3, pa: .3, b: -.3, pb: .3, tour: 0 }, pile = { a: 0, v: 0 }, logo = new Image(); logo.src = ICI + "../../img/menu-pharmacogames.webp"; (p.lieux || [p.lieu]).forEach(cuire);
 
     /* ----- finesse de l'image : un appareil lent reçoit moins de points, jamais moins de jeu ----- */
-    let palier = 0, pile33 = 0, base = [cv.width, cv.height], nbI = 0, duree = 0, avantI = 0; const FIN = [1, .8, .62, .5], fin = () => { const f = Math.min(1, Math.max(FIN[palier] * (palier > 1 ? Math.min(1, Math.sqrt(1.15e6 / (base[0] * base[1]))) : 1), 330 / base[0])); cv.width = Math.round(base[0] * f); cv.height = Math.round(base[1] * f); ctx0.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0); }, retaille = () => { base = [cv.width, cv.height]; if (palier) fin(); };
+    let palier = 0, pile33 = 0, base = [cv.width, cv.height], nbI = 0, duree = 0, avantI = 0; const FIN = [1, .8, .62, .5, .46], fin = () => { const f = Math.min(1, Math.max(FIN[palier] * (palier > 1 ? Math.min(1, Math.sqrt(1.15e6 / (base[0] * base[1]))) : 1), 330 / base[0])); cv.width = Math.round(base[0] * f); cv.height = Math.round(base[1] * f); ctx0.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0); }, retaille = () => { base = [cv.width, cv.height]; if (palier) fin(); };
     // Un appareil bridé par lui-même à 30 images/s (économie d'énergie) les donne toutes à 33 ms pile : le dessin n'y est pour rien, on ne l'allège pas.
-    const cadence = () => { const n = performance.now(), d = n - avantI; avantI = n; if (d > 250) return .1; if (horl < .6) return Math.min(d, 100) / 1000; nbI++; duree += d; if (d > 31 && d < 36) pile33++; if (nbI >= 10) { const m = duree / nbI; if (m > 27 && pile33 < 9 && palier < FIN.length - 1) { palier = Math.min(FIN.length - 1, palier + (m > 45 ? 2 : 1)); fin(); } nbI = duree = pile33 = 0; } return Math.min(d, 100) / 1000; };
+    const cadence = () => { const n = performance.now(), d = n - avantI; avantI = n; if (d > 250) return .1; if (horl < .6) return Math.min(d, 100) / 1000; nbI++; duree += d; if (d > 31 && d < 36) pile33++; if (nbI >= 10) { const m = duree / nbI; if (m > (palier > 2 ? 34 : 27) && pile33 < 9 && palier < FIN.length - 1) { palier = Math.min(palier > 2 ? 4 : 3, palier + (m > 45 ? 2 : 1)); fin(); } nbI = duree = pile33 = 0; } return Math.min(d, 100) / 1000; };
 
     /* ----- commandes : toucher n'importe où saute, le bouton de gauche ou un doigt qui file vers le bas fait glisser ----- */
     const doigts = new Map(), depart = new Map(), clefs = { saut: false, glisse: false }; let jSaut = false, jGlisse = false; const BH = H > 640 ? 58 : 46;
@@ -433,12 +433,12 @@
 
     /* ----- le fond : ciel ou plafond, murs, sol ----- */
     const lieuA = X => p.lieux ? p.lieux[borne(Math.floor(X / p.long * p.lieux.length), 0, p.lieux.length - 1)] : p.lieu;
-    const DEUX = [[TH, 175], [175, 0]];
+    const UNE = [[TH, 0]], DEUX = [[TH, 175], [175, 0]];
     function murs(l, z) {
-      const T = cuire(l), r = cv.width / W, st = Math.ceil((demo ? 18 : palier > 1 ? 10 : 7) * r) / r, n = T.pans.length, fixe = calme ? sX - 1000 : 0; bz = ctx.getTransform(); let X0 = XS(0, z); ctx.save();
+      const T = cuire(l), r = cv.width / W, st = Math.ceil((demo ? 18 : palier > 3 ? 4 : palier > 1 ? 10 : 7) * r) / r, n = T.pans.length, fixe = calme ? sX - 1000 : 0; bz = ctx.getTransform(); const plat = palier > 3; let X0 = XS(0, z); ctx.save(); if (plat) ctx.imageSmoothingEnabled = false;       // dernier recours : colonnes fines et droites, sans lissage
       for (let x = 0; x < LX; x += st) {                                            // chaque colonne est inclinée selon la fuite à mi-hauteur : pas de marches d'escalier
         const X1 = XS(x + st, z), Xm = (X0 + X1) / 2, k = K(Xm, z), i = Math.floor((Xm - fixe) / TW), j = ((i * (n === 4 ? 1 : n > 4 ? 2 : 1) % n) + n) % n, t = (k * r < 1.1 ? T.loin : T.pans)[j], e = t.width / TW, u = borne((X0 - fixe - i * TW) * e, 0, t.width - 1), w = Math.max(.5, Math.min(t.width - u, (X1 - X0) * e)), dk = (K(X1, z) - K(X0, z)) / st;
-        for (const [Ya, Yb] of DEUX) { const pente = (OEIL - (Ya + Yb) / 2) * dk; let y = HZ + (OEIL - Ya) * k, h = (Ya - Yb) * k, v = (TH - Ya) / TH * t.height, hv = (Ya - Yb) / TH * t.height; if (y + h < HAUT - 14) continue; if (y < HAUT - 14) { const c = (HAUT - 14 - y) / h; v += c * hv; hv *= 1 - c; h -= HAUT - 14 - y; y = HAUT - 14; } ctx.setTransform(bz.a, bz.b + pente * bz.d, 0, bz.d, bz.e, bz.f - pente * (x + st / 2) * bz.d); ctx.drawImage(t, u, v, w, hv, x, y, st, h); } X0 = X1;
+        for (const [Ya, Yb] of plat ? UNE : DEUX) { const pente = plat ? 0 : (OEIL - (Ya + Yb) / 2) * dk; let y = HZ + (OEIL - Ya) * k, h = (Ya - Yb) * k, v = (TH - Ya) / TH * t.height, hv = (Ya - Yb) / TH * t.height; if (y + h < HAUT - 14) continue; if (y < HAUT - 14) { const c = (HAUT - 14 - y) / h; v += c * hv; hv *= 1 - c; h -= HAUT - 14 - y; y = HAUT - 14; } ctx.setTransform(bz.a, bz.b + pente * bz.d, 0, bz.d, bz.e, bz.f - pente * (x + st / 2) * bz.d); ctx.drawImage(t, u, v, w, hv, x, y, st, h); } X0 = X1;
       } ctx.restore();
       if (!LIEUX[l].ciel) for (const [Y0, Y1, c] of [[322, TH + 3, LIEUX[l].voute], [-2, 7, teinte(LIEUX[l].voute, -.35)]]) poly([[0, yL(0, Y0, z)], [LX, yL(LX, Y0, z)], [LX, yL(LX, Y1, z)], [0, yL(0, Y1, z)]], c);
     }
@@ -598,7 +598,7 @@ function damier() {
     }
 
     /* ----- le coureur : un squelette dont les angles vont d'une pose à l'autre, dessiné à part, éclairé par le lieu, puis posé avec son ombre ----- */
-    const TX = 134, TY = 150, toile = document.createElement("canvas"), tg = toile.getContext("2d"); let rT = 0;
+    const TX = 134, TY = 150, toile = document.createElement("canvas"), tg = toile.getContext("2d"); let rT = 0, pair = true;
     function membre(g, x0, y0, a, l1, pli, l2, c, e, pied) {
       const kx = x0 + Math.sin(a) * l1, ky = y0 + Math.cos(a) * l1, fx = kx + Math.sin(a - pli) * l2, fy = ky + Math.cos(a - pli) * l2; g.lineCap = g.lineJoin = "round";
       for (const [q, w, d] of [[N, e + 3, 0], [c, e, 0], [teinte(c, .45), e * .3, -e * .22]]) { g.strokeStyle = q; g.lineWidth = w; g.beginPath(); g.moveTo(x0 + d, y0 + d); g.lineTo(kx + d, ky + d); g.lineTo(fx + d, fy + d); g.stroke(); }
@@ -638,8 +638,8 @@ function damier() {
       const main = s.pile ? membre(g, 1, -21, .5, 11, -.85, 12, "#F6F2FC", 6) : membre(g, 1, -21, bal, 11, -1.2, 11, "#F6F2FC", 6); g.fillStyle = "#6FB4E0"; tr(1.6); g.beginPath(); g.arc(main[0], main[1], 3.8, 0, 6.3); g.fill(); g.stroke(); g.restore();
     }
     function coureur() {
-      const r = cv.width / W * kGrand; if (rT !== r) { rT = r; toile.width = Math.ceil(TX * r); toile.height = Math.ceil(TY * r); } tg.setTransform(1, 0, 0, 1, 0, 0); tg.globalCompositeOperation = "source-over"; tg.clearRect(0, 0, toile.width, toile.height); tg.setTransform(r, 0, 0, r, TX / 2 * r, 124 * r); peindreCoureur(tg);
-      const L = LIEUX[ici], [c, cote, a] = L.lum; if (palier < 2) { tg.setTransform(r, 0, 0, r, 0, 0); tg.globalCompositeOperation = "source-atop"; const g = tg.createLinearGradient(TX / 2 + 40 * cote, 40, TX / 2 - 40 * cote, 114); g.addColorStop(0, rgba(c, a)); g.addColorStop(.45, rgba(c, 0)); g.addColorStop(1, "rgba(20,6,60," + (L.ombre * .75) + ")"); tg.fillStyle = g; tg.fillRect(0, 20, TX, TY); }
+      const r = cv.width / W * kGrand, neuf = rT !== r; pair = !pair; if (neuf) { rT = r; toile.width = Math.ceil(TX * r); toile.height = Math.ceil(TY * r); } const L = LIEUX[ici], [c, cote, a] = L.lum; if (palier < 4 || neuf || pair) { tg.setTransform(1, 0, 0, 1, 0, 0); tg.globalCompositeOperation = "source-over"; tg.clearRect(0, 0, toile.width, toile.height); tg.setTransform(r, 0, 0, r, TX / 2 * r, 124 * r); peindreCoureur(tg); }
+      if (palier < 2) { tg.setTransform(r, 0, 0, r, 0, 0); tg.globalCompositeOperation = "source-atop"; const g = tg.createLinearGradient(TX / 2 + 40 * cote, 40, TX / 2 - 40 * cote, 114); g.addColorStop(0, rgba(c, a)); g.addColorStop(.45, rgba(c, 0)); g.addColorStop(1, "rgba(20,6,60," + (L.ombre * .75) + ")"); tg.fillStyle = g; tg.fillRect(0, 20, TX, TY); }
       const vide = s.arret > 0 && s.der && s.der.trou, u = vide ? 1 - s.arret / RH.vide : 0, X = vide ? mel(s.xTrou + 14, s.x, borne((u - .45) / .3, 0, 1)) : sX, Yv = vide ? (u < .4 ? -260 * u * u * 6.2 : mel(-250, 0, borne((u - .4) / .5, 0, 1))) : s.y, k = k0, w = TX * k, ht = TY * k, pose = (X, Y, al) => { const q = pt(X, Y, 0); ctx.globalAlpha = al; ctx.drawImage(toile, q[0] - w / 2, q[1] - 124 * k, w, ht); ctx.globalAlpha = 1; };
       if (vide) { if (u > .4) pave(X - 26, X + 26, Yv - 8, Yv, -24, 24, Y); if (u < .4) { const a = pt(s.der.x, 0, 60); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, pt(X, 0, -40)[1]); ctx.clip(); } pose(X, Yv, 1); if (u < .4) ctx.restore(); return; }
       const surVide = !s.haut && s.L.slice(Math.max(0, s.i - 1), s.i + 2).some(o => o.trou && o.x < s.x && o.x + o.w > s.x), solY = s.H && s.x > s.H.x0 && s.x < s.H.x1 && s.y >= s.H.h - 1 ? s.H.h : 0, dy = s.y - solY;
