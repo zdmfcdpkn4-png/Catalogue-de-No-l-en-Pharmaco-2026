@@ -521,11 +521,13 @@
     const R2 = r + l * .5 + r * .19, ps = a => [x + Math.cos(a) * R2, y + Math.sin(a) * R2], k = r / 62; if (maisonOk) { const q = ps(angU(ud(T))); for (const [c, q2] of [[N, 8.5], ["#FFFBF2", 7], ["#6A45D9", 5.4], ["#FFFBF2", 3.6], [VERT, 2]]) { g.fillStyle = c; g.beginPath(); g.arc(q[0], q[1], q2 * k, 0, 6.3); g.fill(); } }
     if (sortie) { const q = ps(angU(.89)); g.fillStyle = N; g.beginPath(); g.arc(q[0], q[1], 8.5 * k, 0, 6.3); g.fill(); g.strokeStyle = C; g.fillStyle = C; g.lineWidth = 2 * k; g.beginPath(); g.moveTo(q[0] - 4.5 * k, q[1] + 4 * k); g.lineTo(q[0] + 1.5 * k, q[1] - 2 * k); g.stroke(); g.beginPath(); g.moveTo(q[0] + 5 * k, q[1] - 5 * k); g.lineTo(q[0] + 4 * k, q[1] + 2 * k); g.lineTo(q[0] - 2 * k, q[1] - 4 * k); g.fill(); }
     g.globalAlpha = 1; if (u != null) curseur(x, y, r, l, angU(u));
+    PharmacoSocle.picto(g, "force", x + Math.cos(A1) * r - (k < 1 ? 19 : 0), y + Math.sin(A1) * r + (k < 1 ? -5 : 18), k < 1 ? 13 : 14, C, { vif, fond: true });   // au pied de l'arc : la force du lancer
   }
   // Pendant la glisse : le souffle à gauche de la pierre, le rythme du balai dessous (vert de deux à cinq coups par seconde).
   function arcsGlisse(s, x, y, r) {
     const l = 9, a = Math.PI * .98, b = Math.PI * 1.46, c = s.souffle < .22 ? ROUGE : s.souffle < .5 ? ORANGE : VERT; arcG(x, y, r, l + 5, a - .06, b + .06, FOND_ARC); arcG(x, y, r, l, a, mel(a, b, Math.max(.03, s.souffle)), c); cran(x, y, r, l, mel(a, b, .22)); if (s.souffle < .22) hachures(x, y, r, l, a, mel(a, b, s.souffle));
     const d = Math.PI * .86, e = Math.PI * .14, f = v => mel(d, e, Math.min(1, v / 9)), zz = (v, w, k) => arcG(x, y, r, l, f(w), f(v), k); arcG(x, y, r, l + 5, e - .06, d + .06, FOND_ARC); zz(0, 1.8, "#7C84A8"); zz(1.8, 5, VERT); zz(5, 6.4, ORANGE); zz(6.4, 9, ROUGE); hachures(x, y, r, l, f(9), f(6.4)); cran(x, y, r, l, f(3.4)); curseur(x, y, r, l, f(s.cad));
+    PharmacoSocle.picto(g, "souffle", x + Math.cos(Math.PI * 1.22) * (r + 18), y + Math.sin(Math.PI * 1.22) * (r + 18), 14, C, { vif: s.souffle < .3, fond: true }); PharmacoSocle.picto(g, "rythme", x + Math.cos(Math.PI * .05) * (r + 2), y + Math.sin(Math.PI * .05) * (r + 2), 14, C, { vif: s.cad > 5, fond: true });
   }
   const badge = (x, y, m, u) => { const t = "x" + String(m).replace(".", ","), k = 1 + .5 * Math.max(0, u), c = m >= 3 ? Y : m > 1 ? VERT : "#FFFBF2"; g.save(); g.translate(x, y); g.scale(k, k); const l = large(t, 17) + 16; g.fillStyle = c; g.strokeStyle = N; g.lineWidth = 2.6; g.beginPath(); g.roundRect(-l / 2, -13, l, 26, 9); g.fill(); g.stroke(); texte(g, t, 0, 1, 17, N); g.restore(); };
   const fleche = (x, y, s, c, k) => { g.strokeStyle = c; g.fillStyle = c; g.lineWidth = 3.4 * k; g.lineCap = "round"; g.beginPath(); g.moveTo(x - 8 * s * k, y + 10 * k); g.quadraticCurveTo(x - 7 * s * k, y - 5 * k, x + 4 * s * k, y - 6 * k); g.stroke(); g.beginPath(); g.moveTo(x + 12 * s * k, y - 6 * k); g.lineTo(x + 3 * s * k, y - 12 * k); g.lineTo(x + 3 * s * k, y); g.closePath(); g.fill(); };
@@ -537,7 +539,7 @@
 
   function jouer(el, opt) {
     const n = Math.max(0, opt.niveau | 0), { cv, ctx, liberer } = monter(el, H), s = creer(n, 1 + Math.floor(Math.random() * 1e9), opt.memoire, opt.elan), p = s.p, L = LIEUX[p.lieu], A = p.adv ? ADV[p.adv] : null, mm = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = mm("(prefers-reduced-motion: reduce)"), tactile = mm("(pointer: coarse)");
-    cv.style.touchAction = "none"; cv.style.outline = "none"; cv.setAttribute("aria-label", "Curling : flèches pour viser, haut ou bas pour l'effet, espace tenu puis lâché pour lancer, gauche et droite en alternance pour balayer");
+    cv.style.touchAction = "none"; cv.style.outline = "none"; cv.setAttribute("aria-label", "Curling : flèches pour viser, haut ou bas pour l'effet, espace tenu puis lâché pour lancer, gauche et droite en alternance pour balayer. Jauges : la force du lancer en arc autour de la pierre ; pendant la glisse, le souffle à gauche, le rythme du balai dessous.");
     const cAdv = A ? A.c : "#D8402B", fondT = document.createElement("canvas"); let fini = false, t = 0, lent = 0, leger = false, hate = false, mot = null, doigt = null, brosse = 0, cote2 = 1, capX = 0, dernierFond = -9, cleFond = "", chocsV = [], eclats = [], traces = new Map(), ligne = null, cleL = "", ann = null, multAv = s.mult, multT = 9, vuAdv = false, juste = 9; const vu = s.mem.vu = s.mem.vu || {};   // aides déjà comprises : elles ne reviennent pas
     const cam = { x: 0, y: T - 5.4, z: 7.4, ly: T - .3 }, DEPART = { x: 0, y: -5.2, z: 4.4, ly: 10 }, MAISON = { x: 0, y: T - 5.6, z: 7.2, ly: T + .35 }, LARGE = { x: 0, y: T - 8.4, z: 7.4, ly: T - .4 };
     const vue = () => { const q = s.q; if (s.phase === "vise" || s.phase === "tient") return DEPART; if (s.phase === "intro") return s.t > .25 || calme ? DEPART : MAISON; if (s.phase === "pense") return LARGE; if (s.phase === "glisse" && q) { if (q.eq === 1) return q.y > T - 5 ? MAISON : LARGE; if (q.touche) return MAISON; const av = q.y + q.vy * .1, u = doux((q.y - (T - 6.1)) / 4.5), a = { x: q.x * .6, y: av - 4.5, z: 3.2, ly: av + 8.2 }; if (calme || leger) return q.y < 6.5 ? DEPART : MAISON;   // mouvement réduit ou appareil lent : deux plans fixes, le décor est gardé
@@ -610,9 +612,11 @@
         texte(g, "Pierre " + Math.min(p.pierres, s.lance + (/glisse|pose|fin/.test(s.phase) ? 0 : 1)) + " sur " + p.pierres, 12, 18, 14, C, "left"); reste.forEach((f, i) => pion(20 + i * 16, 40, f, i === 0 ? 6.4 : 5)); texte(g, s.pts + " / " + p.but, W - 12, 19, 20, s.pts >= p.but ? "#7BE0B0" : Y, "right"); const l = 190, x = W - 12 - l; g.fillStyle = "rgba(255,251,242,.2)"; g.beginPath(); g.roundRect(x, 36, l, 9, 4.5); g.fill(); g.fillStyle = s.pts >= p.but ? "#7BE0B0" : Y; g.beginPath(); g.roundRect(x, 36, Math.max(9, l * Math.min(1, s.pts / (p.but * 1.6))), 9, 4.5); g.fill(); g.fillStyle = C; g.fillRect(x + l / 1.6 - 1, 32, 2.4, 17);
       }
     }
+    const gs = PharmacoSocle.gestes(opt.memoire, opt.niveau); // le geste attendu, au premier niveau et au premier essai
     const mini = (m, c, x, y) => { const l = large(m, 15) + 22, X = pince(x, l / 2 + 6, W - l / 2 - 6); pilule(X - l / 2, y - 14, l, 28, BL, c); texte(g, m, X, y + 1, 15, c); };
     function commandes() {
-      const vise = s.phase === "vise", q = s.q;
+      const vise = s.phase === "vise", q = s.q, brosse0 = s.phase === "glisse" && q && q.eq === 0 && !q.touche && !q.hors && !q.office && q.y < T - 3;
+      { const a = P(0, 0), b = q && P(q.x, q.y); gs(g, "tenir", vise && vu.viser && !mot, 284, a[1] - 22, 16); gs(g, "lacher", s.phase === "tient", 284, a[1] - 22, 16); gs(g, "cotes", brosse0, b ? pince(b[0], 70, W - 70) + (b[0] < 102 ? 92 : -88) : 0, b ? Math.min(b[1] - 8, H - 72) + 2 : 0, 16); }
       if (vise || s.phase === "tient") {
         const o = P(0, 0), x = o[0], y = o[1] - 8;
         for (const v of [-1, 1]) { const x = v < 0 ? 8 : W - 82, on = s.e === v; g.globalAlpha = vise ? 1 : .4; pilule(x, H - 50, 74, 42, on ? Y : BL, on ? N : V); fleche(x + 37, H - 28, v, on ? N : V, 1); g.globalAlpha = 1; }
