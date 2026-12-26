@@ -299,7 +299,8 @@
   function score(s) {
     const coef = 1 + s.n / 2, T = s.T; if (!s.reussi) return Math.round((600 * fait(s) / s.total + Math.min(300, s.gestes / 2)) * coef / 10) * 10;
     const chrono = borne((s.cible - s.tA) / Math.max(1, s.cible - T.tp), 0, 1), mult = borne((moyenne(s) - 1) / (T.mm - 1), 0, 1.1), bonus = borne(s.bonus / T.bn, 0, 1);
-    return Math.round(Math.min(3000, 1000 * (1 + 0.35 * Math.pow(chrono, 1.7)) * (1 + 0.6 * Math.pow(mult, 0.8)) + 340 * Math.pow(bonus, 1.4)) * coef / 10) * 10;
+    // De l'or (2 250) à la course parfaite (2 500), la pente se raidit : le platine se mérite, l'argent et l'or ne bougent pas.
+    const brut = 1000 * (1 + 0.35 * Math.pow(chrono, 1.7)) * (1 + 0.6 * Math.pow(mult, 0.8)) + 340 * Math.pow(bonus, 1.4), v = brut > 2250 && brut < 2500 ? 2250 + 250 * Math.pow((brut - 2250) / 250, 2) : brut; return Math.round(Math.min(3000, v) * coef / 10) * 10;
   }
 
   /* ================= Le dessin et les commandes (navigateur seulement) ================= */
@@ -773,7 +774,7 @@
     }
     // Le bassin et ses plages : une seule surface calculée, qui suit la caméra quand elle pivote.
     let plaque = null;
-    const finesse = () => trame > 1 ? 84 : trame ? 104 : PR ? 144 : s.lib ? 124 : 122;   // points calculés en largeur : moins si l'appareil peine, sans retour en arrière
+    const finesse = () => trame > 2 ? 72 : trame > 1 ? 84 : trame ? 104 : PR ? 144 : s.lib ? 124 : 122;   // points calculés en largeur : moins si l'appareil peine, sans retour en arrière
     const alterner = () => { plaque.demi = trame > 0 && plaque.vu; plaque.tour = plaque.tour ? 0 : 1; plaque.vu = 1; };   // appareil lent : une rangée sur deux à chaque image
     function eau() {
       if (s.lib) return large();
@@ -1115,10 +1116,10 @@ for (let j = 24; j >= -16; j--) { const z = (Math.round(tz / 0.38) + j * sz) * 0
       if (LI.nuit) { if (!tr.v) { tr.v = ctx.createRadialGradient(180, 340, 150, 180, 340, 400); tr.v.addColorStop(0, "rgba(6,2,30,0)"); tr.v.addColorStop(1, "rgba(6,2,30,.62)"); } ctx.fillStyle = tr.v; ctx.fillRect(0, HAUT, W, H - HAUT); }
     }
     // Appareil lent : la toile est peinte avec moins de points, sans retour en arrière pendant la course ; l'image garde sa taille.
-    const alleger = () => { const n = lent > 60 ? 2 : lent > 25 ? 1 : 0; if (n > trame) trame = n; if (!trame) return; const w = Math.round(cv.clientWidth * (trame > 1 ? 1.15 : 1.5)); if (w < 200 || cv.width <= w + 2) return; const h1 = Math.round(w * H / W); cv.width = w; cv.height = h1; ctx.setTransform(w / W, 0, 0, w / W, 0, 0); };
+    const alleger = () => { const n = trame === 2 ? (lent > 40 ? 3 : 2) : lent > 60 ? 2 : lent > 25 ? 1 : 0; if (n > trame) { trame = n; if (n === 2) lent = 0; } if (!trame) return; const w = Math.round(cv.clientWidth * (trame > 2 ? 0.9 : trame > 1 ? 1.15 : 1.5)); if (w < 200 || cv.width <= w + 2) return; const h1 = Math.round(w * H / W); cv.width = w; cv.height = h1; ctx.setTransform(w / W, 0, 0, w / W, 0, 0); };
     function dessiner(dt) {
       alleger();
-      tv += dt; te += dt * (calme ? 0.06 : 1); lent = borne(lent + (dt > 0.045 ? 3 : dt > 0.026 ? 1 : -0.25), 0, 90); const sz = sens(s.L), a = attendu(s), z = s.phase === "fiche" || s.phase === "marques" ? 0 : zDe(s.L, s.d), x = s.lib ? s.x : XJ;
+      tv += dt; te += dt * (calme ? 0.06 : 1); lent = borne(lent + (dt > 0.045 ? 3 : dt > (trame > 1 ? 0.034 : 0.026) ? 1 : -0.25), 0, 90); const sz = sens(s.L), a = attendu(s), z = s.phase === "fiche" || s.phase === "marques" ? 0 : zDe(s.L, s.d), x = s.lib ? s.x : XJ;
       const sousV = s.phase === "coulee" ? 1 : 0, dep = s.phase === "fiche" || s.phase === "marques" ? 1 : 0; vueK += ((sousV ? 1 : dep ? -0.6 : 0) - vueK) * Math.min(1, 3 * dt); camV += (s.v - camV) * Math.min(1, 2 * dt); lacet = LACET; ty = 0; ouv += ((calme || s.phase !== "nage" ? 0.2 * (s.mult - 1) / 3 : 0.7 * (s.mult - 1) / 3 + (presse ? 0.3 : 0) + (s.vague > 0 ? 0.15 : 0)) - ouv) * Math.min(1, 1.6 * dt); avance += (sz * (PR ? -0.35 + 0.5 * ouv : s.lib ? 0.2 : 0.7 + 0.5 * ouv) - avance) * Math.min(1, (calme ? 9 : 2.6) * dt); tz = z + avance;
       if (PR) { hc = 4; bc = 4.906; tx = XJ; } else if (s.lib) { hc = 5.4; bc = 6.2 + 0.25 * borne(camV - 1.5, 0, 1.5) + 0.6 * ouv; tx = mel(tx, x, Math.min(1, 7 * dt)); } else { hc = 4.55 - 0.45 * Math.max(0, vueK) + 0.35 * ouv; bc = 5.6 + 0.25 * borne(camV - 1.5, 0, 1.5) + 0.85 * ouv; tx = XJ; }
       camera(); const co = (tv - frappe) / 0.28, tape = !calme && co >= 0 && co < 1; ctx.save(); if (tape) ctx.translate(3.5 * (1 - co) * Math.sin(co * 19), 2.5 * (1 - co) * Math.cos(co * 16));
