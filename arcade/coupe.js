@@ -11,7 +11,7 @@ window.PharmacoCoupes = (() => {
   const COUPES = [
     { id: "neiges", nom: "Coupe des neiges", e: ["ski", "bobsleigh", "sautski"], plus: ["hockey", "patinage"] },
     { id: "eaux", nom: "Coupe des eaux", e: ["natation", "kayak", "surf"], plus: ["aviron", "voile"] },
-    { id: "stade", nom: "Coupe du stade", e: ["haies", "halterophilie", "athletisme"], plus: ["velo", "seringue"] },
+    { id: "stade", nom: "Coupe du stade", e: ["haies", "halterophilie", "athletisme"], plus: ["velo", "gym"] },
     { id: "acrobates", nom: "Coupe des acrobates", e: ["twirling", "plongeon", "gym"], plus: ["escalade", "seringue"] },
     { id: "endurance", nom: "Coupe de l'endurance", e: ["velo", "escalade", "biathlon"], plus: ["natation", "athletisme"] },
     { id: "buteurs", nom: "Coupe des buteurs", e: ["basket", "handball", "penalty"], plus: ["volley", "rugby"] },
@@ -21,7 +21,7 @@ window.PharmacoCoupes = (() => {
     { id: "paillasse", nom: "Coupe de la paillasse", e: ["labyrinthe", "pastilles", "gelule"], plus: ["blisters", "minigolf"] },
     { id: "reserve", nom: "Coupe de la réserve", e: ["etageres", "tour", "chariots"], plus: ["caisses", "labyrinthe"] },
     { id: "bornes", nom: "Coupe des bornes", e: ["blisters", "bowling", "flipper"], plus: ["pastilles", "serpent"] },
-    { id: "meninges", nom: "Coupe des méninges", e: ["caisses", "serpent", "pharmadoku"], plus: ["labyrinthe", "etageres"] },
+    { id: "meninges", nom: "Coupe des méninges", e: ["caisses", "serpent", "pharmadoku"], plus: ["tour", "etageres"] },
   ];
   const CIRCUITS = [{ nom: "Espoirs", n: 0, base: 930, pas: 125 }, { nom: "Pro", n: 2, base: 1080, pas: 135 }, { nom: "Élite", n: 5, base: 1160, pas: 160 }];
   const serie = (C, c) => C.e.concat(C.plus.slice(0, c));
