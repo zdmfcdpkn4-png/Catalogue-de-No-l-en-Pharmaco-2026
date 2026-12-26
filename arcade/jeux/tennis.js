@@ -42,14 +42,14 @@
     autoclave: { nom: "l'autoclave", court: "Autoclave", a: "#C9CEDC", b: R, style: { lourd: 1.8, coup: 0.4, lob: 0.5 }, v: 0.94, avant: 0.75, arriere: 0.9, err: 1.1, net: 0.12 },
     isolateur: { nom: "l'isolateur", court: "Isolateur", a: "#DCE8F4", b: G, style: { coup: 1, lift: 0.5, lourd: 0.4, amorti: 0.3, coupe: 0.4, lob: 1 }, v: 1.08, avant: 0.95, arriere: 0.9, err: 0.8, net: 0.3 },
   };
-  // Le tableau. but : points à marquer ; eux : points qu'on peut laisser ; d : dureté ; service : vous servez un point sur deux ; ep : l'épreuve du milieu, à quel
+  // Le tableau. but : points à marquer ; eux : points qu'on peut laisser ; d : dureté ; dm : la même, pour le circuit des Masters ; service : vous servez un point sur deux ; ep : l'épreuve du milieu, à quel
   // point du match elle tombe ; dep : score de départ ; deux : deux points d'écart ; duo : à deux contre deux ; prime : poids des primes au score.
   const NIVEAUX = [
     { tour: "Qualifs", lieu: "labo", surf: "paillasse", adv: ["rodage"], but: 5, eux: 5, d: 0, x: { err: 1.5, use: 1.6 } },
     { tour: "1er tour", lieu: "officine", surf: "paillasse", adv: ["pilulier"], but: 5, eux: 5, d: 4.6, prime: 1.15, ep: [3, "court"], nouveau: "L'amorti : visez près du filet, le pilulier avance mal" },
     { tour: "2e tour", lieu: "atelier", surf: "paillasse", adv: ["bras"], but: 6, eux: 6, d: 4.6, ep: [3, "fond"], nouveau: "Le lob : il colle au filet, visez le fond" },
     { tour: "3e tour", lieu: "zac", surf: "resine", adv: ["pilulier"], but: 6, eux: 6, d: 7.3, prime: 1.2, service: 1, ep: [3, "cibles"], nouveau: "Vous servez : posez, visez le carré, levez au vert" },
-    { tour: "Huitième", lieu: "terre", surf: "kaolin", adv: ["centri"], but: 4, eux: 4, d: 8.8, prime: 1.8, service: 1, ep: [3, "coins"], nouveau: "Balles liftées : elles giclent haut, prenez-les tôt" },
+    { tour: "Huitième", lieu: "terre", surf: "kaolin", adv: ["centri"], but: 4, eux: 4, d: 6.6, dm: 8.8, prime: 1.4, service: 1, ep: [3, "coins"], nouveau: "Balles liftées : elles giclent haut, prenez-les tôt" },
     { tour: "Quart", lieu: "laverie", surf: "mouille", adv: ["bras"], but: 5, eux: 5, d: 4.7, service: 1, ep: [4, "sauver"], nouveau: "Carrelage mouillé : on glisse, partez plus tôt" },
     { tour: "Demi", lieu: "bloc", surf: "tapis", adv: ["autoclave"], but: 4, eux: 4, d: 10.2, prime: 1.6, service: 1, ep: [3, "mur"], nouveau: "Le mur : tenez huit frappes face à l'autoclave" },
     { tour: "Finale", lieu: "central", surf: "paillasse", adv: ["isolateur"], but: 5, eux: 5, d: 9.1, prime: 1.4, service: 1, deux: 1, ep: [3, "cibles"], nouveau: "Jeu décisif : deux points d'écart pour le titre" },
@@ -70,7 +70,7 @@
   const EPREUVES = { court: "Trois balles à amortir", fond: "Trois lobs à poser", coins: "Trois balles dans les coins", cibles: "Trois services sur cible", mur: "Mur d'échanges", sauver: "Balle à sauver" };
   function tour(n) {
     n = Math.max(0, Math.floor(n) || 0);
-    const M = NIVEAUX.length, i = n < M ? n : SUITE[(n - M) % SUITE.length], m = NIVEAUX[i], t = Object.assign({}, m), d = n < M ? m.d : m.d + 1 + (n - M) * 0.3, q = m.adv.map(k => ADV[k]);
+    const M = NIVEAUX.length, i = n < M ? n : SUITE[(n - M) % SUITE.length], m = NIVEAUX[i], t = Object.assign({}, m), d = n < M ? m.d : (m.dm || m.d) + 1 + (n - M) * 0.3, q = m.adv.map(k => ADV[k]);
     for (const k in DUR) { const [a, p, z] = DUR[k], v = a + p * d; t[k] = (p < 0 ? Math.max(z, v) : Math.min(z, v)) * (m.x && m.x[k] || 1); }
     t.n = n; t.i = i; t.niv = d; t.S = SURF[m.surf]; t.larg = m.duo ? HWD : HW; const nom = m.duo ? "la paire" : q[0].nom, k = n - M + 1; t.titre = (n < M ? m.tour : "Masters " + k) + " : " + nom;
     t.objectif = m.mur ? "Tenir deux murs sur quatre, sur " + SURF[m.surf].nom : m.dep ? "Mené " + m.dep[1] + " à " + m.dep[0] + " : premier à " + m.but + ", sur " + t.S.nom : m.deux ? "Premier à " + m.but + ", deux points d'écart" : "Premier à " + m.but + " points, sur " + t.S.nom; if (m.mur) { t.but = 2; t.eux = 3; }
@@ -776,7 +776,7 @@
     /* --- En haut : les points, le but, et le compte de l'épreuve en cours --- */
     function tableau() {
       ctx.fillStyle = "rgba(28,5,85,.82)"; ctx.beginPath(); ctx.roundRect(8, 8, W - 16, 32, 16); ctx.fill(); ctx.drawImage(E.vol, 13, 13, 22, 22); texte(ctx, "Vous", 40, 25, 12, C, "left"); texte(ctx, s.pour + "", 72, 25, 23, Y, "left"); texte(ctx, s.contre + "", W - 20, 25, 23, "#FF9C86", "right"); texte(ctx, T.duo ? "Pilulier et Centri" : s.O[0].qui.court, W - 42, 25, 12, C, "right");
-      const ep = s.ep; if (ep && !/res|fin/.test(s.ph) && ep.type !== "sauver") { const t = (ep.type === "mur" ? "Mur " : ep.type === "cibles" ? "Cibles " : "Zones ") + ep.faits + " / " + ep.but; texte(ctx, t, 172, 25, 16, "#FFE27A"); } else texte(ctx, T.mur ? "2 murs sur 4" : s.moiSert && s.essai === 2 ? "2e balle" : "but " + T.but + (T.deux ? ", 2 d'écart" : ""), T.duo ? 156 : 172, 25, 12, "rgba(255,251,242,.8)");
+      const ep = s.ep; if (ep && !/res|fin/.test(s.ph) && ep.type !== "sauver") { const t = (ep.type === "mur" ? "Mur " : ep.type === "cibles" ? "Cibles " : "Zones ") + ep.faits + " / " + ep.but; texte(ctx, t, 172, 25, 16, "#FFE27A"); } else texte(ctx, T.mur ? "2 murs sur 4" : s.moiSert && s.essai === 2 ? "2e balle" : "en " + T.but + (T.deux ? ", 2 d'écart" : " points"), T.duo ? 156 : 172, 25, 12, "rgba(255,251,242,.8)");
     }
     function motVif() { const m = s.mot; if (!m || clos) return; const t = s.tr - m.t0, d = m.c === 0 ? 0.6 : m.c === 2 ? 0.95 : 0.8; if (t > d || t < 0) return; const p = pt3(m.x, m.y, m.z), e = calme ? 1 : t < 0.12 ? 0.6 + 4.2 * t : 1.1 - Math.min(0.1, (t - 0.12) * 0.8); ctx.save(); ctx.globalAlpha = borne((d - t) * 6, 0, 1); crier(m.t, p[0], borne(p[1] - (calme ? 0 : 10 * t), 92, 590), m.c === 2 ? 28 : m.c < 0 ? 25 : 21, m.c === 2 ? "#FFE27A" : m.c === 1 ? "#5CF0A0" : m.c < 0 ? "#FF9C86" : "#FFFFFF", e); ctx.restore(); }
     // Le multiplicateur de rallye, aux pieds de votre joueur ; il saute quand il monte.
