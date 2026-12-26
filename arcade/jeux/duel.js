@@ -277,6 +277,7 @@
 
   // ---------- Dessin : outils ----------
   const { N, C, Y, O, P: ROSE, V: LILAS, G: VERT, R: ROUGE, B: BLEU, W, monter, texte, boucle, garder, vib } = PharmacoSocle, H = 620, TAU = PI * 2;
+  const { picto } = PharmacoSocle;
   const NAV = typeof document !== "undefined", ICI = NAV && document.currentScript ? document.currentScript.src.replace(/[^/]*$/, "") : "arcade/jeux/", LOGO = NAV ? new Image() : {};
   if (NAV) LOGO.src = ICI + "../../img/menu-pharmacogames.webp"; const logoOk = () => LOGO.complete && LOGO.naturalWidth > 0;
   const lisse = u => { u = borne(u, 0, 1); return u * u * (3 - 2 * u); }, mix = (a, b, u) => a + (b - a) * u, ressort = u => u >= 1 ? 1 : 1 - Math.pow(1 - u, 3) * Math.cos(u * 7);
@@ -697,6 +698,7 @@
       texte(g, s.P.nom, 54, 20, 14, C, "left"); texte(g, nom, 306, 20, long ? 11.4 : 14, C, "right"); for (let i = 0; i < L.gagner; i++) cachet(g, 61 + i * 18, 40, i < s.gagnees, "#7CF0B4"); for (let i = 0; i < 2; i++) cachet(g, 299 - i * 18, 40, i < s.perdues, "#FF8A6B");
       const q = Math.max(0, Math.ceil(s.chrono)), vite = q <= 6 && s.phase === "duel", k = vite && !calme ? 1 + 0.1 * Math.abs(Math.sin(t * 6)) : 1; g.save(); g.translate(180, 27); g.beginPath(); g.arc(0, 0, 21, -PI / 2, -PI / 2 + TAU * borne(s.chrono / REG.manche, 0, 1)); cerne(g, 4, vite ? "#FF7A5C" : "#ECD567"); g.scale(k, k); texte(g, String(q), 0, 1.5, 21, vite ? "#FFB4A0" : C); g.restore();
       for (const c of ["moi", "adv"]) { const v = s[c].sou; niveauxVus[c] += (v - niveauxVus[c]) * (v > niveauxVus[c] ? 1 : 0.055); } tube(g, 17, a.sou / 100, niveauxVus.moi / 100, CORPS[a.k].souffle, t, true); tube(g, 343, b.sou / 100, niveauxVus.adv / 100, CORPS[b.k].souffle, t, false);
+      for (const [x, f] of [[17, a], [343, b]]) picto(g, "souffle", x, HAUT + 205, 12, C, { fond: true, vif: f.sou < 25 });
       const pl = a.elan >= 100; if (pl) lueur(g, 180, 588, 120, "#FFD84D", calme ? 0.35 : 0.3 + 0.15 * Math.sin(t * 5)); seringue(g, 180, 590, 210, a.elan / 100, t, pl); ecrire(g, pl ? (tactile ? "Tenez puis lâchez : " : "Espace tenu : ") + s.P.spe : s.serie > 1 ? "Série de " + s.serie : "Élan", 180, 566, pl ? 13 : 12, pl ? "#FFE27A" : C);
     }
     function choisirMascotte(g, t) {

@@ -5,6 +5,7 @@
    Tout est placé en mètres d'arcade (z : avancée, x : écart à l'axe de la rivière), puis projeté par une caméra en trois quarts plongeant. */
 (() => {
   const { W, monter, boucle, texte, vib, N, C, Y, O, P, V, G, R, B } = PharmacoSocle;
+  const { picto, gestes } = PharmacoSocle;
   const H = 640, HAUT = 42, PAS = 1 / 120;
   const borne = (v, a, b) => Math.max(a, Math.min(b, v)), mel = (a, b, u) => a + (b - a) * u, doux = u => { u = borne(u, 0, 1); return u * u * (3 - 2 * u); };
   const pl = (k, un, des) => k + " " + (k > 1 ? des : un), vig = (v, n) => v.toFixed(n === undefined ? 1 : n).replace(".", ","), rang = n => n === 1 ? "1er" : n + "e";
@@ -432,7 +433,8 @@
     let p = s.pos; if (!s.tire && s.tp > s.Tr) p = -Math.min(0.2, (s.tp - s.Tr) * 0.5); if (s.passe) p = borne((s.passe.z - s.d) / Math.max(2, s.v) / 0.75, -0.2, 1); if (!s.parti) p = 0; p = borne(p, -0.22, 1.36); const a = ANG(p), bon = s.tire ? Math.abs(p - 1) < fen : Math.abs(p) < fp; g.save(); g.translate(x + Math.cos(a) * r, y + Math.sin(a) * r); g.rotate(a - Math.PI / 2); g.lineJoin = "round"; g.fillStyle = bon ? "#EFFFF7" : "#FFFFFF"; g.strokeStyle = NUIT; g.lineWidth = 2.6; g.beginPath(); g.moveTo(-2.8, -w - 12); g.lineTo(2.8, -w - 12); g.lineTo(2.8, -w * 0.6); g.quadraticCurveTo(8, -w * 0.3, 8, w * 0.4); g.quadraticCurveTo(8, w * 1.05, 0, w * 1.05); g.quadraticCurveTo(-8, w * 1.05, -8, w * 0.4); g.quadraticCurveTo(-8, -w * 0.3, -2.8, -w * 0.6); g.closePath(); g.stroke(); g.fill(); g.fillStyle = bon ? VERT : O; g.beginPath(); g.arc(0, w * 0.3, 4.4, 0, 6.3); g.fill(); g.fillStyle = N; for (let i = 0; i <= (s.cadV === undefined ? 1 : s.cadV); i++) g.fillRect(-2.8, -w - 9 + i * 4, 5.6, 2); g.restore();
   }
   // Le souffle : un second arc, plus fin, à l'intérieur, qui se vide.
-  function peindreSouffle(g, x, y, r, s, t) { const a0 = 146 * Math.PI / 180, a1 = 34 * Math.PI / 180, u = s.air / 100; g.lineCap = "round"; g.strokeStyle = "rgba(20,4,63,.72)"; g.lineWidth = 8; g.beginPath(); g.arc(x, y, r, a1, a0); g.stroke(); if (u > 0.01) { g.strokeStyle = s.air < REG.rouge ? ROUGE : s.air < 50 ? ORANGE : "#8FE8FF"; g.lineWidth = s.air < REG.rouge ? 5.4 + 0.9 * Math.sin(t * 6) : 4; g.beginPath(); g.arc(x, y, r, mel(a0, a1, u), a0); g.stroke(); } }
+  function peindreSouffle(g, x, y, r, s, t) { const a0 = 146 * Math.PI / 180, a1 = 34 * Math.PI / 180, u = s.air / 100; g.lineCap = "round"; g.strokeStyle = "rgba(20,4,63,.72)"; g.lineWidth = 8; g.beginPath(); g.arc(x, y, r, a1, a0); g.stroke(); if (u > 0.01) { g.strokeStyle = s.air < REG.rouge ? ROUGE : s.air < 50 ? ORANGE : "#8FE8FF"; g.lineWidth = s.air < REG.rouge ? 5.4 + 0.9 * Math.sin(t * 6) : 4; g.beginPath(); g.arc(x, y, r, mel(a0, a1, u), a0); g.stroke(); }
+    const T = r > 90 ? 11 : 9, b = a0 + (T + 7) / r; picto(g, "souffle", x + Math.cos(b) * r, y + Math.sin(b) * r, T, C, { fond: true, vif: s.air < 50 }); }
   // Le multiplicateur, collé au bout de l'arc : sa pastille à la couleur du palier, et l'anneau du maintien qui se vide si l'on attend trop.
   function peindreMult(g, x, y, s, gros) { const m = effectif(s), c = TEINTES[s.rg], r = 19 + 5 * gros; g.fillStyle = "rgba(20,4,63,.88)"; g.beginPath(); g.arc(x, y, r + 3, 0, 6.3); g.fill(); g.strokeStyle = "rgba(255,255,255,.22)"; g.lineWidth = 4; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.stroke(); if (s.rg) { g.strokeStyle = c; g.lineCap = "round"; g.beginPath(); g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + 6.283 * borne(s.tenue / REG.maintien, 0.01, 1)); g.stroke(); } texte(g, "x" + (m % 1 ? vig(m) : m), x, y + 1, (m % 1 ? 14 : 17) + 3 * gros, c); }
   const bulle = (g, t, x, y, px, coul, al) => { g.save(); g.globalAlpha *= al === undefined ? 1 : al; g.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.lineWidth = px * 0.32; g.strokeStyle = NUIT; g.strokeText(t, x, y); g.fillStyle = coul || "#FFFFFF"; g.fillText(t, x, y); g.restore(); };
@@ -487,6 +489,7 @@
   const MEILLEURS = {};   // les passages de la meilleure course de la séance, niveau par niveau ; rien n'est enregistré
   const son = (f, ...a) => { try { const P0 = typeof window !== "undefined" && window.PharmacoBilan; if (P0 && P0[f]) P0[f](...a); } catch (e) {} };
   function jouer(el, o) {
+    const gs = gestes(o.memoire, o.niveau);
     const s = creer(Math.max(0, Math.floor(o.niveau) || 0), Math.floor(Math.random() * 2e9), o.elan), T = s.T, L = LIEUX[T.lieu]; logo(); if (o.espion) o.espion(s);
     const { cv, ctx: g, liberer } = monter(el, H), calme = calmeOn(), F = fond(T.lieu), ALLEGE = { cran: 0 }, dl = T.dl || L.dl; let pq = plaque(RES[0]), t = 0, mort = false, rendu = false, finT = 0, dernier = 0, lent = 0, secoue = 0, eclat = 0, xVu = 0;
     // Le bateau tel qu'on le voit : sa distance s.d est celle de la pointe ; son centre est une demi-longueur en arrière.
@@ -621,10 +624,12 @@
     function pres(dt) {
       const pm = V.pm; if (pm) JX += (borne(pm[0], 160, 206) - JX) * Math.min(1, dt * 3);   // l'arc suit la poupe
       g.globalAlpha = s.fini ? Math.max(0, 1 - finT * 3) : 1; if (g.globalAlpha > 0) { peindreJauge(g, JX, JY, JR, s, { ambre: t - ambre < 0.45 }); peindreSouffle(g, JX, JY, JR - 19, s, t); peindreMult(g, JX - 133, JY + 24, s, multV); } g.globalAlpha = 1; multV = Math.max(0, multV - dt * 2.4);
+      if (!s.fini) { const a = 12.5 * Math.PI / 180; picto(g, "rythme", JX + Math.cos(a) * JR, JY + Math.sin(a) * JR, 12, C, { fond: true }); }
       // La houle : dans la descente, un liseré clair et des chevrons entourent la jauge ; c'est le moment de tirer.
       if (T.houle && !s.fini && s.pente > 0.35) { const f = borne((s.pente - 0.35) * 2.5, 0, 1); g.globalAlpha = f; g.strokeStyle = "#9BE8FF"; g.lineWidth = 4; g.lineCap = "round"; g.beginPath(); g.arc(JX, JY, JR + 13, 40 * Math.PI / 180, 140 * Math.PI / 180); g.stroke(); for (let i = 0; i < 3; i++) { const y = JY + JR + 24 + i * 7; g.beginPath(); g.moveTo(JX - 10, y + 6); g.lineTo(JX, y); g.lineTo(JX + 10, y + 6); g.stroke(); } g.globalAlpha = 1; }
       // Le barreur : sa main sur la barre, le petit curseur sous l'arc.
       if (T.cap && !s.fini && s.parti) { const y = JY + JR + 20; g.fillStyle = "rgba(20,4,63,.6)"; g.beginPath(); g.roundRect(JX - 46, y - 5, 92, 10, 5); g.fill(); g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(JX, y - 5); g.lineTo(JX, y + 5); g.stroke(); const x = JX + s.barre * 38; g.fillStyle = Y; g.strokeStyle = NUIT; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, 7, 0, 6.3); g.fill(); g.stroke(); }
+      gs(g, "cotes", T.cap && !s.fini && s.parti, JX + 64, JY + JR + 20, 15);
       motT += dt; const tete = V.pr || [180, 300], my = borne(tete[1] - 40, 112, 330), px0 = motC === 2 ? 22 : 18, lm = (g.font = "800 " + px0 + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif", g.measureText(motM).width / 2 + 10), mxx = borne(tete[0], Math.min(180, lm), Math.max(180, W - lm)); if (motT < 1.15 && !s.fini) { const u = Math.min(1, motT / 0.12); bulle(g, motM, mxx, my - 10 * (1 - Math.pow(1 - Math.min(1, motT), 3)), px0 * (0.7 + 0.3 * u), motC === 2 ? "#FFE27A" : motC === 1 ? "#7CF0B4" : motC < 0 ? "#FF9C8A" : "#FFFFFF", borne((1.15 - motT) * 4, 0, 1)); }
       for (let i = flot.length - 1; i >= 0; i--) { const q = flot[i]; q.t += dt; if (q.t > 0.9) { flot.splice(i, 1); continue; } bulle(g, q.m, q.x, q.y - Math.max(0, q.t) * 14, q.p || 13, q.c, borne((0.9 - q.t) * 3, 0, 1)); }
       // Le temps de passage, avec l'écart sur la meilleure course de la séance.

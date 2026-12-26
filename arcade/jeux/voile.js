@@ -6,6 +6,7 @@
    sans elle, une mer plus simple est peinte au pinceau (?mer=simple la force). */
 (() => {
   const { W, monter, boucle, texte, vib, N, C, Y, O, P, V } = PharmacoSocle, H = 640, PI = Math.PI;
+  const { picto } = PharmacoSocle;
   const borne = (v, a, b) => v < a ? a : v > b ? b : v, mel = (a, b, t) => a + (b - a) * t, doux = t => { t = borne(t, 0, 1); return t * t * (3 - 2 * t); };
   const hasard = g => () => { g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const angle = a => { a = (a + PI) % (2 * PI); return a < 0 ? a + PI : a - PI; }, virg = (v, d) => v.toFixed(d === undefined ? 1 : d).replace(".", ","), pl = (k, un, des) => k + " " + (k > 1 ? des : un), rangT = q => q + (q === 1 ? "er" : "e");
@@ -566,6 +567,7 @@ c=mix(c,brume,(1.-exp(-D*opt.z))*(1.-da*.5));gl_FragColor=vec4(c,1.);}`;
       if (s.fini || s.dep > 0 || b.des > 0 || !e) return; const x = borne(e[0], 88, W - 88), y = e[1] - 26, d = b.vu.sv > 0 ? -1 : 1, R = 70, an = u => d > 0 ? mel(.95, -.75, u) : PI - mel(.95, -.75, u), arc = (a, c, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.arc(x, y, R, an(a), an(c), d > 0); g.stroke(); }; let u, c, f = null, zone = null; const gi = Math.abs(b.gi), dans = b.ri > .22;
       if (!dans && cons.te < .95 && !cons.dans) { u = 1 - cons.te / .95; zone = [1 - REGL.fen[0] / .95, 1]; c = cons.te < REGL.fen[0] ? VERT : ORANGE; f = c === VERT ? 1 : 0; } else if (gi > .5) { u = borne(gi, 0, 1); c = gi > REGL.coque ? ROUGE : ORANGE; f = gi > REGL.coque ? -1 : 0; } else { u = b.e; c = b.creve ? ROUGE : b.e > .3 ? VERT : ORANGE; f = b.creve ? -1 : dans ? 1 : null; }
       arc(0, 1, 8.500, "rgba(27,6,80,.42)"); if (zone) arc(zone[0], zone[1], 6, "rgba(91,224,166,.5)"); if (u > .02) arc(0, u, 5, c); if (f !== null) signe(x + Math.cos(an(1)) * R, y + Math.sin(an(1)) * R - 12, f, 9);
+      if (!zone) { const X = x + d * (R + 16), nom = gi > .5 ? "equilibre" : "vent"; picto(g, nom, X > W - 13 || X < 13 ? x + d * (R - 18) : X, y - 6, 12, C, { fond: true, vif: c !== VERT }); } // la gîte, ou le vent dans la voile
       const mx = borne(x + d * (R + 14), 34, W - 34), t = s.mult % 1 ? virg(s.mult) : String(s.mult); mot(g, Math.round(b.v * 1.944 * .8) + " nds", mx, y + 48, 12.5, C, "center", 4); mot(g, "x" + t, mx, y + 70, 21 + (calme ? 0 : 9 * bondM), s.mult >= 3 ? "#FFC928" : s.mult > 1 ? VERT : "#D9CCF5", "center", 5);
     }
 

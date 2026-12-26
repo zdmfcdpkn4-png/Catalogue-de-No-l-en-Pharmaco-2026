@@ -7,6 +7,7 @@
    Un mur se décrit par x (mètres, droite positive) et y (mètres le long du mur) ; la pente et les marches (toit, gradin) donnent la hauteur et l'avancée. */
 (() => {
   const { W, monter, boucle, texte, vib, N, C, Y, O, P, V, G, R, B } = PharmacoSocle;
+  const { picto } = PharmacoSocle;
   const H = 640, PAS = 1 / 120, PI = Math.PI;
   const borne = (v, a, b) => Math.max(a, Math.min(b, v)), mel = (a, b, u) => a + (b - a) * u, doux = u => { u = borne(u, 0, 1); return u * u * (3 - 2 * u); };
   const pl = (k, un, des) => k + " " + (k > 1 ? des : un), virgule = (v, n) => v.toFixed(n).replace(".", ",");
@@ -696,6 +697,7 @@
     function jauges(X) {
       if (s.ph === "bravo" || s.ph === "lecture" || s.ph === "feux") return; const f = s.force / 100, compte = f < 0.52 || (s.repos || s.petit) && f < 0.98; if (compte) souD = tv; const cx = (X.b[0] + X.n[0]) / 2, cy = (X.b[1] + X.n[1]) / 2 + 4, r = Math.max(60, 0.86 * X.b[2]), al = borne(1 - (tv - souD - 0.5) / 0.4, 0, 1);
       if (al > 0) { const k = f > 0.5 ? 2 : f > 0.25 ? 1 : 0, A = 0.72, bas = PI - A, haut = PI + A, fin = mel(bas, haut, f), arc = (a, b, cl, w) => { ctx.strokeStyle = cl; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(cx, cy, r, a, b); ctx.stroke(); }; ctx.globalAlpha = al; ctx.lineCap = "round"; arc(bas, haut, "rgba(38,7,109,.6)", 10); arc(bas, fin, TROIS[k], 6); signe(cx + Math.cos(fin) * r, cy + Math.sin(fin) * r, 7 * (!k && !calme ? 1 + 0.14 * Math.sin(tv * 9) : 1), k); if (s.repos || s.petit) { const u = calme ? 0.4 : (tv * 2) % 1; for (let i = 0; i < 2; i++) { const q = (u + i / 2) % 1, a = mel(PI - 0.6, PI + 0.6, q), x = cx + Math.cos(a) * (r + 13), y = cy + Math.sin(a) * (r + 13); poly(ctx, [[x, y - 6], [x + 6, y + 3], [x - 6, y + 3]], "rgba(125,240,180," + Math.sin(PI * q) + ")"); } } ctx.globalAlpha = 1; }
+      if (al > 0) { const a = PI + 0.72 + 21 / r; ctx.globalAlpha = al; picto(ctx, "souffle", borne(cx + Math.cos(a) * r, 13, W - 13), cy + Math.sin(a) * r, 12, C, { fond: true, vif: f < 0.25 }); ctx.globalAlpha = 1; }
       if (s.mult > 1 || tv - multD < 0.6) { const u = (tv - multD) / 0.3, e = (15 + 2.6 * (s.mult - 1)) * (calme ? 1 : 1 + 0.5 * Math.max(0, 1 - u)); contour("x" + String(s.mult).replace(".", ","), borne(cx + r * 0.92, 24, W - 24), Math.max(HB + 16, cy + r * 0.42), e, s.mult === 1 ? "#FF9A7A" : s.mult >= 4 ? VERT : Y); }
     }
     function mots(X) {
