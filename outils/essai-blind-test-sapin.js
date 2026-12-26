@@ -37,11 +37,12 @@ function fauxServeur(o) {
   const echoir = S => { const c = S.r[S.r.length - 1]; if (c && c.c === undefined && (Date.now() - c.d) / 1000 > dureeDe(S, S.r.length - 1) + 1) { c.c = -1; c.v = Date.now(); } };
   const juste = (S, i) => S.r[i].c >= 0 && S.opts[i][S.r[i].c] === S.t[i];
   const temps = r => Math.max(0, (r.v - r.d) / 1000 - MARGE);
-  const palier = r => { if (ancien) return 2; const t = temps(r); for (const [seuil, p] of PALIERS) if (t <= seuil) return p; return 1; };
+  const palier = r => { if (ancien) return 2; const t = temps(r); for (const [seuil, p] of PALIERS) if (t <= seuil) return o.cap ? Math.min(p, o.cap) : p; return 1; }; // o.cap : handicap du joueur
   const brut = S => S.r.reduce((t, r, i) => t + (r.c !== undefined && juste(S, i) ? palier(r) : 0), 0);
   const vue = S => {
     const { n, nb, max, ferme } = S.conf;
     const v = ancien ? { etat: S.etat, jour: 24, ferme, nb, i: 0, fini: false } : { etat: S.etat, jour: n, seance: S.n, ferme, nb, i: 0, fini: false, max, paliers: PALIERS.concat([[null, 1]]) };
+    if (o.cap && !ancien) v.cap = o.cap;
     if (!S.t) return v;
     echoir(S);
     const faits = S.r.filter(r => r.c !== undefined);
@@ -257,6 +258,17 @@ function fauxServeur(o) {
   ok(pt.calme && pt.pj === 'none' && erreurs.length === 0, 'mouvement réduit : xylophone calme, projecteurs fixes, aucune erreur');
   await page.$eval('.bt-sapin', e => e.scrollIntoView());
   await page.screenshot({ path: path.join(dossier, 'petit-air.png') });
+  await ctx.close();
+  /* ---------- Handicap : plafond par air servi dans la vue (demande du pharmacien, 25 décembre) ---------- */
+  F = fauxServeur({ juge: true, cap: 2 });
+  ({ ctx, page, erreurs } = await ouvrir(F));
+  const hn = await page.evaluate(() => [...document.querySelectorAll('.bt-regles li span')].map(e => e.textContent));
+  ok(/^Aller vite ?Bonne réponse : 2 points dans les 10 premières secondes, 1 ensuite\. Handicap : 2 points au plus par air\. Le chrono part/.test(hn[2]) && !/3 points/.test(hn.join(' ')), 'handicap : la notice annonce 2 points dans les 10 s, le plafond par air, jamais 3 points');
+  await page.click('.bt-go'); await page.click('.bt-go'); await page.waitForTimeout(900);
+  const hm = await page.evaluate(() => ({ temps: document.querySelector('.bt-temps').textContent, traits: document.querySelector('.bt-chrono').style.getPropertyValue('--traits'), tete: document.querySelector('.bt-tete').textContent }));
+  ok(/^(29|30) s pour répondre · 2 points en jeu$/.test(hm.temps) && (hm.traits.match(/linear-gradient/g) || []).length === 1 && /66\.67% 0/.test(hm.traits), 'handicap : « 2 points en jeu » dès le départ, un seul trait au palier de 10 s (' + hm.temps + ')');
+  await page.click('.bt-opt[data-k="' + F.bonne() + '"]'); await page.waitForTimeout(700);
+  ok(/Bien entendu : \+2 points/.test(await vuePage(page)) && (await texte(page, '.bt-tete')).endsWith('Score 2/30') && erreurs.length === 0, 'handicap : air reconnu en moins de 5 s, « +2 points », score en cours 2/30, aucune erreur JavaScript (' + erreurs.join(' | ') + ')');
   await ctx.close();
   F = fauxServeur({ juge: true });
   ({ ctx, page, erreurs } = await ouvrir(F, { largeur: 1280, hauteur: 900 }));
