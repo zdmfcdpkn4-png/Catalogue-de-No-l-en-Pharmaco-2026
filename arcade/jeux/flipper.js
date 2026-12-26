@@ -950,7 +950,7 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
     }
 
     const PATRON = T.patrons ? { automate: "AUTOMATE", colis: "COLIS", chariot: "CHARIOT", coffre: "COFFRE" }[T.patrons[0].nom] : "";
-    const VISER = { etiq: "VISEZ LES ÉTIQUETTES", rang: "VISEZ LES CARTONS", rampe: "VISEZ LA RAMPE", charge: "VISEZ L'AUTOCLAVE", jackpot: "RECHARGEZ L'AUTOCLAVE", patron: "VISEZ LE " + PATRON, glace: "BRISEZ LA GLACE", ronde: "VISEZ LA LAMPE", aimant: "VISEZ LES AIMANTS", gauche: "LIVREZ À GAUCHE", droite: "LIVREZ À DROITE", manege: "VISEZ LES PLOTS", tour: "LANCEZ LES TOURNIQUETS" };
+    const VISER = { etiq: "VISEZ LES ÉTIQUETTES", rang: "VISEZ LES CARTONS", rampe: "VISEZ LA RAMPE", charge: "VISEZ L'AUTOCLAVE", get jackpot() { return p.table === "coffre" ? "VISEZ LE TRÉSOR" : p.table !== "rush" ? "RECHARGEZ L'AUTOCLAVE" : s.multi ? "VISEZ LES RAMPES" : "RECHARGEZ LA CAGE"; }, patron: "VISEZ LE " + PATRON, glace: "BRISEZ LA GLACE", ronde: "VISEZ LA LAMPE", aimant: "VISEZ LES AIMANTS", gauche: "LIVREZ À GAUCHE", droite: "LIVREZ À DROITE", manege: "VISEZ LES PLOTS", tour: "LANCEZ LES TOURNIQUETS" };
     if (PATRON === "AUTOMATE") VISER.patron = "VISEZ L'AUTOMATE";
     /* ----- l'afficheur : score, message, chrono ; dessous, les missions et les billes ----- */
     function panneau() {
@@ -1023,6 +1023,20 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
       voie: () => {}, adresse: e => { bulle(e.x, e.y, "Lancer d'adresse +150", O); vib("ok"); }, voies: () => annoncer("Filet retendu", "#8FC7E8"), secours: () => { annoncer("Bille de secours !", "#7BE0B0"); vib("bravo"); }, clapet: () => { annoncer("Clapet : renvoyée", "#7BE0B0"); vib("coup"); }, tilt: e => annoncer("Secousse, reste " + e.v, O), pousse: () => { annoncer("Petite secousse", "#8FC7E8"); vib("coup"); if (!calme) secousse = Math.max(secousse, 0.16); }, lache: () => { annoncer("Le batteur se relâche", "#8FC7E8"); vib("tic"); }, serie: e => { bulle(e.x, e.y, "Série × " + e.v + " : +80", P); vib("ok"); son(Math.floor(e.v / 8) + 2); }, releve: () => vib("tic"), tour: () => vib("tic"),
     };
 
+    // Moteur sonore commun de la salle (arcade/son.js) : facultatif, et muet tant que la borne porte « attente » dans arcade/sons.js.
+    const NOMS_S = { plot: "cible", etiq: "cible", cible: "cible", fele: "cible", brise: "cible", ronde: "cible", levier: "cible", coup: "cible", rampe: "rampe", tube: "rampe", mission: "mission", reussi: "mission", jackpot: "jackpot", tresor: "jackpot", super: "jackpot", multi: "multibille", abattu: "patron", perdue: "perdue" };
+    const FORCES = { batteur: 0.4, bande: 0.4, cible: 0.6, bumper: 0.7, jackpot: 0.9, multibille: 1, patron: 1 };
+    // Série éteinte : rien plutôt que zéro, qui ferait retomber la musique d'un coup au lieu de la laisser redescendre.
+    const sonner = (nom, x) => { if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(nom, { combo: s.serie && s.t - s.serieT < RF.serie ? s.serie : undefined, force: FORCES[nom] || 0.6, cote: Math.max(-1, Math.min(1, (x - AXE) / 159)) }); };
+    let levG = false, levD = false, alerte = false;
+    function sons() {
+      if (!window.PharmacoArcadeSon) return; const lancer = s.billes.some(b => b.pret);
+      if (s.g && !levG && !lancer) sonner("batteur", 60); if (s.d && !levD && !lancer) sonner("batteur", 278); levG = s.g; levD = s.d;
+      for (const e of s.evts) { const k = e.k !== "choc" ? NOMS_S[e.k] : s.tapeT.some(v => s.t - v < 0.05) ? "bumper" : s.frondeT.some(v => s.t - v < 0.05) ? "bande" : ""; if (k) sonner(k, e.x); }
+      if (!alerte && !s.reussi && !s.fini && s.reste < 10) { alerte = true; sonner("danger", AXE); }
+      PharmacoArcadeSon.etat({ chrono: s.fini || s.reussi ? 99 : s.reste });
+    }
+
     // Une bille hors de l'image (multibille sur deux étages) : un repère au bord, à son aplomb.
     function reperes() {
       for (const b of s.billes) if (!b.lane && !b.bloquee) { const [x, y] = ecran(px(b.x, b.y), py(b.y)), h = y < HAUT + 2; if (!h && y < H + 6) continue; const Yy = h ? HAUT + 20 : H - 20, c = h ? -1 : 1; ctx.fillStyle = Y; ctx.strokeStyle = N; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, Yy + c * 15); ctx.lineTo(x - 7, Yy + c * 6); ctx.lineTo(x + 7, Yy + c * 6); ctx.closePath(); ctx.fill(); ctx.stroke(); poser(bille(), x, Yy, 0.7); }
@@ -1079,7 +1093,7 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
       ctx.restore(); afficheur(); if (fiche) dFiche();
     }
     function finir() {
-      clos = true; lache(); mem.reserve = reserveApres(s); vib(s.reussi ? "bravo" : "fin"); const st = s.st, pl = (k, a, b) => k + " " + (k > 1 ? b : a), d = [];
+      clos = true; sonner("fin", AXE); lache(); mem.reserve = reserveApres(s); vib(s.reussi ? "bravo" : "fin"); const st = s.st, pl = (k, a, b) => k + " " + (k > 1 ? b : a), d = [];
       if (!s.reussi) d.push(s.panne === "temps écoulé" ? "temps écoulé" : "plus de bille", "mission à " + Math.round(100 * avance(s)) + " %"); else d.push("mission remplie");
       if (st.rampes) d.push(pl(st.rampes, "rampe", "rampes")); if (st.multibilles) d.push(pl(st.multibilles, "multibille", "multibilles")); if (st.jackpots) d.push(pl(st.jackpots, "jackpot", "jackpots")); if (st.patrons) d.push("patron abattu"); if (st.serie > 2) d.push("série de " + st.serie); if (mem.reserve) d.push(pl(mem.reserve, "bille de secours gardée", "billes de secours gardées"));
       const t = d.join(", "); minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin({ reussi: s.reussi, score: score(s), detail: t.charAt(0).toUpperCase() + t.slice(1), stats: Object.assign({}, st) }); }, 1500);
@@ -1104,7 +1118,7 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
         if (gel > 0) gel -= dt; else pas(s, dt);
         const sec = Math.ceil(s.reste); if (sec <= 5 && sec > 0 && sec !== dernier) { dernier = sec; try { if (window.PharmacoBilan) PharmacoBilan.coeur(); } catch (e) {} }
         s.tapeT.forEach((v, i) => { if (s.t - v < 0.05) allumer("b" + i, 0.28); }); s.frondeT.forEach((v, i) => { if (s.t - v < 0.05) allumer("fr" + i, 0.22); }); s.etiqT.forEach((v, i) => { if (s.t - v < 0.05) allumer("e" + i, 0.25); });
-        for (const e of s.evts) if (JOUE[e.k]) JOUE[e.k](e); s.evts.length = 0;
+        sons(); for (const e of s.evts) if (JOUE[e.k]) JOUE[e.k](e); s.evts.length = 0;
         const v = score(s); if (v !== dit) { dit = v; if (opt.onScore) try { opt.onScore(v); } catch (e) {} }
         if (s.fini) finir();
       } else tFin += dt;
