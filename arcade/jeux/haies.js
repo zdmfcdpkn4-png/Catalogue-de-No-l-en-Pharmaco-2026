@@ -689,7 +689,7 @@ function damier() {
       const u = calme ? 1 : 1 + .4 * Math.max(0, 1 - (horl - montee) / .3), mx = 27, my = o[1] - 62 * k0, c = s.m >= 4 ? Y : s.m >= 3 ? "#FFB040" : s.m > 1 ? P : "#8C78CC"; ctx.save(); ctx.translate(mx, my); ctx.scale(u, u); rond(0, 0, 21, "rgba(18,3,58,.92)"); ctx.strokeStyle = "rgba(255,255,255,.2)"; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.arc(0, 0, 18.4, 0, 6.3); ctx.stroke(); if (s.m > 1) { ctx.strokeStyle = c; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(0, 0, 18.4, -1.57, -1.57 + 6.28 * borne(s.jauge, .02, 1)); ctx.stroke(); } texte(ctx, "×" + String(s.m).replace(".", ","), 0, .8, s.m % 1 ? 13 : 16, s.m > 1 ? c : "#CFC2F6"); ctx.restore();
     }
 
-    /* ----- évènements : saut, tremplin, parfait, justesse, choc, boite, palier, arrivee… un nom clair chacun (les sons viendront s'y brancher) ----- */
+    /* ----- évènements : saut, tremplin, parfait, justesse, choc, boite, palier, arrivee… un nom clair chacun ----- */
     const gerbe = (X, Y0, n, v, L) => { if (calme) return; const q = pt(X, Y0, 0); for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, w = v * (.3 + Math.random() * .8); grains.push({ x: q[0], y: q[1], vx: Math.cos(a) * w, vy: Math.sin(a) * w - v * .5, t: 0, c: L[i % L.length], r: 1.8 + Math.random() * 2.4 }); } if (grains.length > 110) grains.splice(0, grains.length - 110); };
     const lancer = (X, Y0, z, vx, vy, vz, c, t) => { if (blocs.length < 14) blocs.push({ X, Y: Y0, z, vx, vy, vz, c, t: 0, a: 0, va: 4 + Math.random() * 6, r: t || 11 }); };
     const bulle = (t, c, gros) => { for (const b of bulles) if (b.t < .25 && b.m === t) return; bulles.unshift({ t: 0, m: t, c, gros }); if (bulles.length > 3) bulles.pop(); };                                     // à gauche, au-dessus du coureur : trois au plus, jamais sur la piste
@@ -707,6 +707,9 @@ function damier() {
       choc: e => { bulle(MOTS[e.o.k], "#FFB0A0", 1); vib("rate"); secouer(.2); pousse(9); gerbe(s.x + 16, 24, 16, 190, ["#F2A03C", "#8FC7E8", C, O]); if (e.o.k === "large") for (let i = 0; i < 3; i++) lancer(e.o.x + 14 + 12 * i, 40, -10 + 12 * i, s.v * (.7 + .2 * i), 190 + 40 * i, -30 + 40 * i, [SAUTE, "#F08AC8", "#2EB87E"][i], 12); if (e.o.k === "roule") for (let i = 0; i < 5; i++) lancer(e.o.x, 20, 0, s.v * (.3 + .25 * i), 120 + 40 * i, -60 + 30 * i, "#E8F2FF", 7); },
       boite: () => { const g = s.x + 22; lancer(g, 58, 0, s.v * .45, 170, -70, "#F0B45C", 13); }, arrivee: () => { if (s.net) bulle("Sans faute !", "#7BF0B8", 1); vib("bravo"); eclairer("#7BE0B0"); gerbe(s.x + 20, 80, 46, 280, FETE); }, perdu: () => vib("fin"),
     };
+    // Les sons de la salle : chaque évènement part avec son nom, la série en cours, sa force (0 à 1) et son côté (-1 à 1). Sans moteur de sons, rien ne se passe.
+    const FORCE = { saut: .4, glisse: .4, pose: .3, tremplin: .8, parfait: .7, justesse: .9, franchi: .3, choc: .8, boite: .6, salto: .8, flacon: .4, cafe: .7, enfile: .7, robe: .7, passage: 1, depart: .7, canon: 1, faux: .4, acte: .6, mi: .5, baisse: .4, tombe: .5, arrivee: 1, perdu: .8 };
+    const sonner = e => { const k = e.k === "partez" ? "depart" : e.k, f = k === "palier" ? e.m / 4 : k === "choc" && e.o.trou ? 1 : k === "flacon" && e.f.k === "or" ? .8 : FORCE[k]; if (f === undefined || !window.PharmacoArcadeSon) return; try { PharmacoArcadeSon.evt(k, { combo: s.serie, force: f, cote: e.k === "tombe" ? .6 : -.3 }); } catch (_) {} };
     function volants() { for (const b of blocs) { const q = pt(b.X, b.Y + b.r * .7, b.z), k = K(b.X, b.z) * b.r; if (q[0] < -60) continue; ctx.save(); ctx.translate(q[0], q[1]); ctx.rotate(b.a); ctx.fillStyle = b.c; ctx.strokeStyle = ENC; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.rect(-k, -k * .75, 2 * k, 1.5 * k); ctx.fill(); ctx.stroke(); ctx.fillStyle = "rgba(255,251,242,.8)"; ctx.fillRect(-k * .18, -k * .75, k * .36, 1.5 * k); ctx.restore(); } }
 
     /* ----- bandeau, boutons, fiche ----- */
@@ -768,7 +771,7 @@ function damier() {
     cadrer(1); avantI = performance.now();
     const arret = boucle(() => {
       const dt = cadence(); horl += dt; secousse -= dt; if (fiche) ficheT += dt; else if (!clos) {
-        pas(s, dt); mot(); if (!calme && s.sol && !s.arret && s.attente <= 0 && horl - zoneVue.p > .1) { zoneVue.p = horl; gerbe(s.x - 14, s.y + 2, 1 + (vite() > .5 ? 1 : 0), 60, [LIEUX[ici].clair ? "rgba(90,70,150,.45)" : "rgba(255,255,255,.5)"]); } for (const e of s.evt) if (JOUE[e.k]) JOUE[e.k](e); s.evt.length = 0; const v = score(s); if (v !== dit) { dit = v; if (opt.onScore) try { opt.onScore(v); } catch (_) {} } if (s.fini) finir();
+        pas(s, dt); mot(); if (!calme && s.sol && !s.arret && s.attente <= 0 && horl - zoneVue.p > .1) { zoneVue.p = horl; gerbe(s.x - 14, s.y + 2, 1 + (vite() > .5 ? 1 : 0), 60, [LIEUX[ici].clair ? "rgba(90,70,150,.45)" : "rgba(255,255,255,.5)"]); } for (const e of s.evt) { if (JOUE[e.k]) JOUE[e.k](e); sonner(e); } s.evt.length = 0; const v = score(s); if (v !== dit) { dit = v; if (opt.onScore) try { opt.onScore(v); } catch (_) {} } if (s.fini) finir();
       } else { tFin += dt; if (s.reussi) suite(dt); }
       const bond = s.x - sX > 60; sX += (s.x - sX) * (bond && s.arret > 0 ? Math.min(1, dt * 5) : bond ? Math.min(1, dt * 12) : 1); chaud += ((s.m >= 3 && !clos ? s.m - 2 : 0) / 2 - chaud) * Math.min(1, dt * 3);
       for (const e of grains) { e.t += dt; e.vy += 460 * dt; e.x += (e.vx - s.v * k0 * cs * .6) * dt; e.y += (e.vy + s.v * .2) * dt; } while (grains.length && grains[0].t > .7) grains.shift();
