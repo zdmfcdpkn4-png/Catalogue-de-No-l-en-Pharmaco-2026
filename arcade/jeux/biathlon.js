@@ -251,7 +251,7 @@
     else dire(s, m > 1 ? m + " ratés : " + m + " tours de pénalité" : "1 raté : un tour de pénalité", -1);
   }
   function quitterTir(s) {
-    const m = s.m; if (m && s.T.genre !== "individuel") { s.pen = s.pen0 = m * REG.anneau; s.dA = 0; s.anneaux += m; s.phase = "ski"; s.v = 3; s.x = 1; return; }
+    const m = s.m; if (m && s.T.genre !== "individuel") { s.pen = s.pen0 = m * REG.anneau; s.dA = 0; s.anneaux += m; s.phase = "ski"; s.v = 3; s.x = 1; s.evt.push("anneau"); return; }
     suivante(s);
   }
   function suivante(s) {
@@ -320,7 +320,7 @@
     // Les beaux gestes de la piste : rester dans la trace, descendre en boule, ramasser une fiole.
     if (s.dansTrace) { s.traceM += ds; if (s.traceM >= 40) { s.traceM -= 40; beau(s, 14, "Glisse parfaite"); s.evt.push("ok"); } } else s.traceM = Math.max(0, s.traceM - ds * 3);
     if (p < -0.045 && !T.anneau) { if (!s.desc) s.desc = { t: 0, a: 0 }; s.desc.t += dt; if (s.schuss) s.desc.a += dt; } else if (s.desc && p > -0.02) { const q = s.desc; s.desc = null; if (q.t > 0.8 && q.a > 0.72 * q.t) { beau(s, 10, "Schuss !"); s.evt.push("ok"); } }
-    if (s.pen > 0) { s.pen -= ds; s.dA += ds; if (s.pen <= 0) suivante(s); return; }
+    if (s.pen > 0) { s.pen -= ds; s.dA += ds; if (s.pen <= 0) { s.evt.push("sorti"); suivante(s); } return; }
     s.d += ds; rencontres(s, T, avantD, ds); if (T.L - s.d < 0 && s.T.suite[s.L][1] !== "a" && s.T.suite[s.L][1] !== "r") s.d = T.L;
     T.fioles.forEach((o, i) => { if (!s.pris[i] && Math.abs(o.z - s.d) < 0.7 && Math.abs(o.x - s.x) < 0.75) { s.pris[i] = 1; s.pouls = Math.max(80, s.pouls - 4); s.jambes = Math.min(1, s.jambes + REG.fiole); s.coton = 0; beau(s, 9, "Glucose !", 0); s.evt.push("fiole"); } });
     const fin = s.T.suite[s.L][1], reste = T.L - s.d;
