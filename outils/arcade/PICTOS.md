@@ -47,12 +47,12 @@ Versions : les cinq jeux posés sont décrits dans leur version fusionnée le 26
 | voile | J | vent apparent ; réglage de la voile ; gîte | non | vent, équilibre |
 | volley | J | anneaux ; trois temps nommés ; flèches | oui | rien |
 | natation | J | bulles (souffle) ; chevrons (élan) | en partie | souffle et élan prêts, **pose en attente** (repris ailleurs) |
-| haies | J | arc du saut (« TENIR ») ; boutons nommés | oui | hauteur, tenir prêts, **en attente** |
-| seringue | J | arc d'élan de la balançoire | non | élan, lâcher prêts, **en attente** |
+| haies | J, version d'avant la refonte | arc du saut (« TENIR ») ; signes au sol ; triangles des boutons | à revoir en jeu | **libre** (d231535) : reprendre ses signes au sol et ses triangles dans la bibliothèque, sans en ajouter |
+| seringue | J, version d'avant la refonte | jauges à petite vague et coche | à revoir en jeu | **libre** : reprendre la vague dans la bibliothèque si le sens est le même |
 | flipper | J | jauges nommées, ressort du lanceur | oui | tenir puis lâcher prêts, **en attente** |
 | blisters, caisses, serpent | J | compteurs nommés | oui | rien |
 | etageres, pastilles, labyrinthe | J | croix et boutons nommés, compteurs | oui | rien |
-| tennis | J | deux boutons nommés | oui | rien |
+| tennis | J, version d'avant la refonte | deux boutons nommés | à revoir en jeu | **en attente** (refonte complète, claude/arcade-tennis) |
 | pharmadoku | non joué | grille de logique, pas de jauge au canevas | sans objet | rien |
 
 ### À part (ne pas montrer au pharmacien)
