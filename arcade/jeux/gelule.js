@@ -8,6 +8,7 @@
    L'image est un vrai tunnel : pour chaque point de l'écran, un rayon cherche la paroi, dont la matière, la lumière et la brume sont calculées. */
 (() => {
   const { W, monter, boucle, texte, vib, N, C, Y, O, P, V, G, R, B } = PharmacoSocle;
+  const { picto } = PharmacoSocle;
   const H = 640, PAS = 1 / 120;
   const borne = (v, a, b) => Math.max(a, Math.min(b, v)), mel = (a, b, u) => a + (b - a) * u, doux = u => { u = borne(u, 0, 1); return u * u * (3 - 2 * u); };
   const pl = (k, un, des) => k + " " + (k > 1 ? des : un), hyp = Math.hypot;
@@ -729,6 +730,7 @@
       const Q = Object.keys(T.but).filter(k => k !== "e"), u = borne(s.d / s.L, 0, 1); ctx.fillStyle = "rgba(20,4,62,.6)"; ctx.fillRect(0, 0, W, 5); ctx.fillStyle = OR; ctx.fillRect(0, 0, W * u, 5); for (const m of s.M) { ctx.fillStyle = m.vu ? C : "#E5B4D9"; ctx.fillRect(W * m.a / s.L - 1.5, 0, 3, 5); } ctx.fillStyle = C; ctx.beginPath(); ctx.arc(W * u, 3, 5, 0, 6.3); ctx.fill();
       let x = 8; const l0 = Q.length * 54 + 6; ctx.fillStyle = "rgba(28,6,84,.72)"; ctx.beginPath(); ctx.roundRect(x, 13, l0, 26, 13); ctx.fill(); for (const k of Q) { const f = s.eu[k] >= T.but[k]; icone(k, x + 16, 26); texte(ctx, f ? "\u2713" : s.eu[k] + "/" + T.but[k], x + 28, 27, 14, f ? VERT : C, "left"); x += 54; }
       const l = 74, X = W - 12 - l, seuil = T.but.e, al = jauge < (seuil ? seuil + 12 : 30), c = al ? "#FF7A5C" : jauge > 60 ? VERT : OR; ctx.fillStyle = "rgba(28,6,84,.72)"; ctx.beginPath(); ctx.roundRect(X - 6, 13, l + 12, 26, 13); ctx.fill(); ctx.fillStyle = "rgba(255,251,242,.2)"; ctx.beginPath(); ctx.roundRect(X, 20, l, 12, 6); ctx.fill(); ctx.save(); ctx.beginPath(); ctx.roundRect(X, 20, l, 12, 6); ctx.clip(); ctx.fillStyle = c; ctx.fillRect(X, 20, l * jauge / 100, 12); ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.fillRect(X, 21.5, l * jauge / 100, 2.6); ctx.restore(); ctx.strokeStyle = C; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.roundRect(X, 20, l, 12, 6); ctx.moveTo(X + l / 2, 20); ctx.lineTo(X + l / 2, 32); ctx.stroke(); if (seuil) { ctx.fillStyle = "#FF7A5C"; ctx.fillRect(X + l * seuil / 100 - 1.2, 16, 2.4, 20); }
+      picto(ctx, "garde", X - 19, 26, 13, C, { fond: true, vif: al }); // l'enveloppe qui protège la dose
       // Le symbole de l'ordonnance, à la prochaine fourche ou au prochain récepteur.
       const e = s.phase === "vol" && s.E.find((e, i) => i >= s.i0 && !e.fait && (e.g === "f" && e.m + DEC - s.d < 72 || e.rec && e.c - s.d < 64)); if (e && e.m + 14 > s.d) { const q = e.g === "f" ? e.sy[0] : e.rec[e.bon].s; ctx.fillStyle = "rgba(38,7,109,.94)"; ctx.strokeStyle = TSY[q]; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(180, 66, 23, 0, 6.3); ctx.fill(); ctx.stroke(); symbole(ctx, q, 180, 66, 13, TSY[q], C); }
     }

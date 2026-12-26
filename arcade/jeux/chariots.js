@@ -5,6 +5,7 @@
    Repère : z le long du circuit, x en travers (+ à droite), h au-dessus du sol. Le circuit est une vraie courbe de l'espace, vue par une caméra qui suit. */
 (() => {
   const { W, monter, boucle, texte, vib, N, C, Y, O, P, V, G, R, B } = PharmacoSocle;
+  const { picto } = PharmacoSocle;
   const H = 600, PAS = 1 / 60, DS = 2, Z0 = -36;                                       // DS : pas du circuit ; Z0 : début du sol, derrière la grille de départ
   const borne = (v, a, b) => Math.max(a, Math.min(b, v)), mel = (a, b, u) => a + (b - a) * u, pl = (k, un, des) => k + " " + (k > 1 ? des : un);
   const alea = g => () => { g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -647,6 +648,7 @@
       const fr = s.m.frein, app = s.derape, bx = BTN.x, by = BTN.y + (app ? 2 : 0); g.globalAlpha = .96; rond(g, BTN.x, BTN.y + 5, BTN.r, "rgba(18,3,48,.55)"); rond(g, bx, by, BTN.r, "#FFFBF2"); const q = g.createRadialGradient(bx - 12, by - 16, 4, bx, by, BTN.r); for (const [a, c] of fr ? [[0, "#A8D4F2"], [.6, "#4E93C4"], [1, "#2F6FA8"]] : [[0, "#FFB98A"], [.6, "#EC7739"], [1, "#C4531A"]]) q.addColorStop(a, app ? ton(c, -.14) : c); rond(g, bx, by, BTN.r - 3, q); texte(g, fr ? "FREIN" : "DÉRAPER", bx, by - 4, fr ? 16 : 13.5, N); texte(g, app && !fr ? "lâchez au trait" : "tenez", bx, by + 12, 9, N); g.globalAlpha = 1;
       if (guide && !regle) { g.globalAlpha = .5; g.strokeStyle = C; g.lineWidth = 2; g.beginPath(); g.moveTo(guide.ax - 46, guide.y); g.lineTo(guide.ax + 46, guide.y); g.stroke(); rond(g, guide.ax, guide.y, 3, C); g.globalAlpha = .8; rond(g, guide.ax + s.dir * 46, guide.y, 13, "rgba(255,251,242,.55)"); g.globalAlpha = 1; }
       if (j.der) seringue(g, 180, 484, j.ch, 1); else if (fr) niveauBulle(g, 180, 520, s.bal); if (s.aspi > .15 && s.roue && !j.der) { g.globalAlpha = s.aspi; boite(122, 470, 116, 20, 10, "rgba(38,7,109,.8)"); texte(g, s.aspi >= 1 ? "Aspiration" : "Dans le sillage", 180, 480.5, 11, s.aspi >= 1 ? "#7BE8B0" : C); g.globalAlpha = 1; }
+      if (j.der) picto(g, "vitesse", 82, 484, 12, C, { fond: true, vif: true }); else if (fr) picto(g, "equilibre", 101, 520, 12, C, { fond: true, vif: Math.abs(s.bal) > .8 }); // la dose de dérapage donne de l'élan ; la bulle, l'équilibre
       const act = [["bulle", s.bulle, 14], ["aimant", s.aim, 4.5], ["bip", s.bip, 5]].filter(a => a[1] > 0); act.forEach(([k, v, m], i) => { const x = 32, y = 92 + i * 42; rond(g, x, y, 17, "rgba(38,7,109,.85)"); g.strokeStyle = Y; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 17, -1.57, -1.57 + 6.283 * v / m); g.stroke(); g.save(); g.translate(x, y); g.scale(38, 38); PICTO[k](g); g.restore(); });
     }
     const dit = (t, c, d) => { toast = { t, c: c || Y, d: d || 1.5, t0: d || 1.5 }; };

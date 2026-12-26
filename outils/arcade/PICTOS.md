@@ -9,7 +9,7 @@ Demande du pharmacien, 26 décembre 2026. Dessins et aides : `arcade/socle.js` (
 ## Inventaire (47 bornes)
 Vu : J, en jouant (pilote du jeu et captures) ; C, sur les cartes de règles et dans le code seulement, à regarder en jeu avant la pose. « Se devine » : avis de la session, aucun joueur novice n'a été observé.
 
-Versions : les cinq jeux posés sont décrits dans leur version fusionnée le 26 décembre. Les autres ont été regardés avant cette fusion, qui en a refondu vingt : aviron, badminton, biathlon, escalade, escrime, flipper, gelule, halterophilie, handball, hockey, judo, kayak, natation, pastilles, plongeon, rugby, seringue, surf, velo, volley. Leurs lignes sont à reprendre en jeu avant la pose.
+Versions : toutes les lignes marquées J ont été regardées sur la version de claude/jeux-carrousel du 26 décembre au soir, sauf tennis (en attente) et pharmadoku.
 
 | Borne | Vu | Jauges et commandes | Se devine ? | Signe et place |
 |---|---|---|---|---|
@@ -20,33 +20,33 @@ Versions : les cinq jeux posés sont décrits dans leur version fusionnée le 26
 | boxe | J | air des gants ; souffle (mot) ; conseils dessinés | oui | **posé** : souffle, mot et signe au niveau 1, signe seul ensuite. Gestes déjà dessinés : rien |
 | athletisme | J | rythme des pas et instants du geste ; angle ; pliage de la perche ; vent | en partie | **posé** : rythme au pied de l'arc du geste, angle au pied des arcs d'angle. Gestes écrits : rien |
 | aviron | J | cycle de rame ; souffle (arc fin) ; cadence (bagues du curseur) ; cap | non | **posé** : souffle au pied de son arc (et sur les cartes), rythme au bout du cycle ; glisser de côté à côté de la barre. « Tenez, Lâchez » en mots : rien |
-| badminton | J | smash prêt (mot) ; vent (mot, chevrons) ; quatre gestes nommés | oui | rien, ou vent à la place du mot |
+| badminton | J | arc de l'instant de frappe (coche) ; vent (manche à air) ; coups nommés | en partie | **posé** : rythme, à l'extérieur du pied de l'arc (et sur les cartes) |
 | basket | J | arc du saut (coche au sommet, mots) ; série | en partie | **posé** : hauteur, à l'extérieur du pied de l'arc (et sur les cartes) |
 | biathlon | J | cœur ; effort ; au tir, souffle et vent (fanion) | en partie | **posé** : pouls et énergie de la bibliothèque, à la même place, battement et couleurs gardés. Tir : rien |
 | bobsleigh | J | rythme de poussée ; élan ; écart à la ligne ; km/h, mots | en partie | **posé** : rythme en haut de la piste des repères, élan au bout de son arc, précision sous l'écart à la ligne |
-| bowling | J | position, direction, force ; boutons « effet » | à confirmer | force ; boutons gardés |
-| chariots | J | bulle du chargement ; dérapage ; boutons nommés | en partie | équilibre |
+| bowling | J | position puis angle, consigne écrite ; boutons « effet » | oui | rien |
+| chariots | J | dose de dérapage (seringue, consigne écrite) ; bulle du chargement ; aspiration (mot) | en partie | **posé** : élan à gauche de la dose, équilibre à gauche de la bulle. Aspiration écrite : rien |
 | duel | J | tubes de souffle ; seringue d'élan (mot) ; coups annoncés (flèches) | non pour les tubes | **posé** : souffle au pied des deux tubes. Élan écrit, flèches déjà dessinées : rien |
 | escalade | J | souffle (arc, seulement quand il compte) ; anneau de prise ; multiplicateur | non | **posé** : souffle en haut de l'arc, avec lui seulement. Prises et gestes déjà dessinés : rien |
 | escrime | J | tension (anneau du multiplicateur) ; parades (flèches) | non pour la tension | **posé** : énergie au bord de l'anneau dès qu'il se remplit. Flèches et doigt déjà là : rien |
-| gelule | J | élan (mot, chevrons) ; enveloppe (mot) | oui | rien, chevrons à accorder |
+| gelule | J | enveloppe (barre du haut) ; élan (mot, chevrons) | non pour l'enveloppe | **posé** : protection à gauche de la barre. Élan écrit : rien |
 | halterophilie | J | niveau à bulle ; JAMBES et souffle (écrits) ; anneau du geste | en partie | **posé** : équilibre au bout du niveau. Le reste est écrit : rien |
 | handball | J | arc du saut ; viseur ; aide en mots | en partie | **posé** : hauteur, à l'extérieur du pied de l'arc (et sur les cartes). Traits de passe, trou et croix au sol clairs : rien |
 | hockey | J | courbe du tir et cercle qui se resserre (coche au bon moment) | oui | rien : la puissance se lit sur la courbe |
 | judo | J | anneau de déséquilibre ; jauge au sol ; durée de la tenue | non | **posé** : équilibre au bord de l'anneau, temps au pied du liseré doré. Doigt fantôme déjà là : rien |
 | kayak | J | souffle (arc) ; multiplicateur (crans et chiffre) ; lampe (halo) | non pour le souffle | **posé** : souffle au pied de l'arc (et sur les cartes). Le reste se lit : rien |
-| minigolf | J | force (« DOSE ») ; visée | oui | glisser vers le bas au niveau 1 |
-| penalty | J | arc de frappe ; frappes nommées et dessinées | en partie | force ; viser, lâcher |
-| plongeon | J | anneau d'appel ; consigne en mots | oui | gestes au niveau 1 |
+| minigolf | J | force (« DOSE ») ; consigne écrite | oui | rien |
+| penalty | J | arc de frappe ; frappes nommées et dessinées ; vent (manche à air) | en partie | **posé** : force au bout droit de l'arc (et sur les cartes) ; à gauche, elle tomberait sur le tireur |
+| plongeon | J | anneau d'appel ; consigne en mots (« Lâchez quand l'anneau se referme ») | oui | rien |
 | rugby | J | force du coup de pied ; vent (manche à air) ; mêlée (anneau et mot) | en partie | **posé** : force au bout de l'arc. Manche à air et mêlée claires : rien |
 | sautski | J | bulle sous les skis ; vent (cadran, manche à air, mot) ; attente au départ (arc fin) | en partie | **posé** : équilibre à côté de l'éprouvette (et sur les cartes), temps sur l'arc fin quand il en reste peu. Vent clair : rien |
 | ski | J | arc : dérapage en piste, équilibre dans les bosses, instant du lâcher aux crêtes ; km/h | non | **posé** : dérapage (seulement quand on dérape) ou équilibre, à côté de l'arc. Crêtes : zone verte et coche, pas de signe « lâcher », il pousserait à lâcher trop tôt |
 | surf | J | distance à la mousse ; vitesse (arc à étoile) ; équilibre en longboard | non | **posé** : vague du côté de la mousse, élan au pied de la vitesse, équilibre au bout de l'arc du nez (et sur les cartes) |
-| tour | J | bulle d'équilibre ; vent (manche à air) ; hauteur et série (mots) | en partie | équilibre |
-| twirling | J | anneaux à toucher ; série (mot) | oui | alterner au niveau 1 |
+| tour | J | niveau à bulle du bas ; vent (manche à air) ; hauteur et série (mots) | non pour la bulle | **posé** : équilibre à gauche du niveau. Fléau et manche à air clairs : rien |
+| twirling | J | anneaux à toucher ; série et figures (mots) | oui | rien |
 | velo | J | cadran : jambes (couronne), cadence, vitesse engagée ; ATTAQUE | non pour les jambes | **posé** : énergie au pied de la couronne (et sur les cartes). Cadence : la flèche dit déjà quoi faire : rien |
 | voile | J | arc : vent dans la voile, gîte, ou instant du virement ; nœuds | non | **posé** : vent ou équilibre, à côté de l'arc. Virement : zone verte et coche : rien |
-| volley | J | anneaux ; trois temps nommés ; flèches | oui | rien |
+| volley | J | arc du saut ; arc du contre | en partie | **posé** : hauteur au saut, rythme au contre, à l'extérieur du pied de l'arc (et sur les cartes) |
 | natation | J | souffle et rythme (deux arcs) ; bulle du dos ; cibles des pouces | non | **posé** : souffle et rythme (élan en eau libre) de la bibliothèque, à la place des bulles et des chevrons ; au dos, glisser de côté au bout de la bulle |
 | haies | J | arc d'impulsion (coche) ; multiplicateur ; signes au sol et boutons | oui | rien : le sol dit déjà quoi faire (sauter, passer dessous, ça bouge) et l'arc quand |
 | seringue | J | souffle ; arc d'effort (coche) ; mots « Levez » | non pour le souffle | **posé** : souffle de la bibliothèque à la place de la petite vague (et sur les cartes) ; croix gardée dans le rouge. Effort clair : rien |
@@ -57,4 +57,4 @@ Versions : les cinq jeux posés sont décrits dans leur version fusionnée le 26
 | pharmadoku | non joué | grille de logique, pas de jauge au canevas | sans objet | rien |
 
 ### À part (ne pas montrer au pharmacien)
-| tir | J | bouton « flux » qui se remplit ; série et vagues (mots) | oui | rien, ou glisser de côté au niveau 1 |
+| tir | J | réserve (liquide visible, « Presque vide ») ; bouton « flux » nommé et dessiné ; série et vagues (mots) | oui | rien |
