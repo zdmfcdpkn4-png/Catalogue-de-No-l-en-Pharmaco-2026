@@ -1,8 +1,8 @@
 /* La flèche à ventouse : la borne de tir à l'arc de la salle d'arcade. Contrat : outils/arcade/CONTRAT.md.
-   Un seul geste : poser le doigt et tirer vers soi (l'arc se tend), glisser pour viser, lever quand le souffle est calme. La flèche est une longue
-   aiguille à bout de ventouse, que la caméra accompagne ; les cibles sont des bouchons, des étiquettes, des poches et des flacons de bois.
-   Tout se passe en mètres et en secondes, par pas fixes ; le cœur ne connaît pas le dessin. La trajectoire est une parabole exacte : le viseur en
-   sapin montre, pour chaque distance, l'endroit où la flèche se posera ; il ne ment jamais, sauf si l'on lâche en plein souffle. */
+   Un seul geste : poser le doigt et tirer vers soi (l'arc se tend), glisser pour viser, lever quand le cercle est vert. La flèche est une longue
+   aiguille à bout de ventouse, que la caméra accompagne ; les cibles sont de paille, de bois, de papier, de verre factice, des poches et des ballons.
+   Tout se passe en mètres et en secondes, par pas fixes ; le cœur ne connaît pas le dessin. Un seul point de visée : la flèche s'y pose, en cloche ;
+   le cercle autour de lui est le souffle, et hors du calme elle tombe quelque part dans ce cercle. Seul un vent annoncé peut l'en écarter. */
 (() => {
   const S0 = PharmacoSocle, { W } = S0, H = 640, ICI = typeof document !== "undefined" && document.currentScript ? document.currentScript.src.replace(/[^/]*$/, "") : "";
   const borne = (v, a, b) => v < a ? a : v > b ? b : v, mel = (a, b, t) => a + (b - a) * t, doux = t => { t = borne(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -21,7 +21,7 @@
      dore : [cycle, durée] de la fenêtre d'or ; chrono : le niveau dure ce temps, flèches à volonté. */
   const NIVEAUX = [
     { jeu: "simple", lieu: "matin", titre: "Le pas de tir du matin", but: ["zone", 8], D: [14], R: [0.66], val: [1], nb: 14, par: 2, sw: 5, aim: 1, obj: 3370, arg: 4670, or: 5160, max: 5260 },
-    { jeu: "trois", lieu: "reserve", titre: "Les trois rayonnages", but: ["seq", 4], D: [12, 20, 30], R: [0.54, 0.73, 0.95], val: [1, 1.5, 2], nb: 13, par: 999, sw: 6, aim: 0.9, obj: 6760, arg: 12390, or: 15840, max: 16680, nouveau: "Trois couleurs à toucher dans l'ordre annoncé" },
+    { jeu: "trois", lieu: "reserve", titre: "Les trois rayonnages", but: ["seq", 4], D: [12, 20, 30], R: [0.54, 0.73, 0.95], val: [1, 1.5, 2], nb: 12, par: 999, sw: 6, aim: 0.9, obj: 7010, arg: 11710, or: 13770, max: 14460, nouveau: "Trois couleurs à toucher dans l'ordre annoncé" },
     { jeu: "vent", lieu: "toit", titre: "Le toit aux fanions", but: ["rouge", 10], coeurs: 3, calme: 1, D: [18, 28], R: [0.66, 0.9], val: [1, 1.5], nb: 16, par: 3, sw: 7, vent: 2, aim: 0.6, comp: 1, obj: 2390, arg: 4890, or: 6910, max: 7650, nouveau: "Mort subite : hors du rouge, un cœur de moins" },
     { jeu: "pendule", lieu: "guirlande", titre: "La guirlande de poches", but: ["or", 6], dore: [9, 5], D: [16, 24], R: [0.6, 0.78], val: [1, 1.5], nb: 13, par: 3, sw: 7, aim: 0.5, obj: 3000, arg: 5260, or: 11950, max: 14750, nouveau: "Flèche d'or : attendez les 5 secondes qui valent triple" },
     { jeu: "volee", lieu: "kermesse", titre: "Vingt secondes chrono", but: ["cible", 7], chrono: 20, D: [9, 13], R: [0.46, 0.6], val: [1, 1.5], nb: 60, par: 999, sw: 6, aim: 0.6, obj: 1070, arg: 1840, or: 2820, max: 4530, nouveau: "Tirez vite : à moitié tendu, la flèche part aussi" },
@@ -414,7 +414,7 @@
     const P = (x, y, z) => { const d = z - cam.z; if (d < 0.14) return null; const k = cam.F / d; return [cam.hx + (x - cam.x) * k, cam.hy - (y - cam.y) * k, k]; }, brume = z => { const d = Math.max(0, z - cam.z); return LI.brume ? 1 - Math.exp(-Math.pow(d / LI.brume[1], 1.4)) : 0; };
 
     /* --- la caméra : au-dessus de l'épaule, à l'œil de l'archère quand l'arc est tendu, puis d'un trait vers la cible que la flèche rejoint --- */
-    let cam0 = null, cv0 = null, gel = 0, encT = -9, rv = 20, zv = T.D[0], SONT = 0;
+    let cam0 = null, cv0 = null, gel = 0, encT = -9, rv = 20, zv = T.D[0];
     const devant = (c, large) => { const D = 0.34 * c.z * (1 + (large || 0)), F = borne(84 * 0.34 * c.z / c.R, 420, 1000); return { x: c.x + 0.16 * D, y: c.y + 0.1 * D, z: c.z - D, F, hx: 178 + 0.16 * F, hy: 296 - 0.1 * F }; };
     function viserCam(dt) {
       const ph = s.phase, u = ph === "arme" ? 1 : ph === "pret" ? doux(s.ten) : 0, o = { x: s.ox, y: mel(1.95, REG.oeil, u), z: mel(-1.9, 0, u), F: mel(FR, FT, u), hx: 180 - (s.pose ? s.ax : 0) * FT * 0.1 * u, hy: 262 }; let v = 13;
@@ -463,7 +463,7 @@
     // Le fil tendu et ses ampoules, pour les poches suspendues.
     function cable(z, y) { const l = 0.19 * z + 1.4, a = P(-l, y + 0.5, z), b = P(l, y + 0.5, z), c = P(0, y, z), pa = P(-l, 0, z), pb = P(l, 0, z); if (!a) return; for (const [q, r] of [[a, pa], [b, pb]]) { ligne(g, q[0], q[1], r[0], r[1], Math.max(2.4, 0.16 * a[2]), N); ligne(g, q[0], q[1], r[0], r[1], Math.max(1.2, 0.1 * a[2]), "#C08A50"); } g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo(c[0], 2 * c[1] - a[1], b[0], b[1]); cerne(g, Math.max(1.2, 0.04 * a[2])); for (let i = 1; i < 12; i++) { const u = i / 12, x = mel(a[0], b[0], u), yy = a[1] + (c[1] - a[1]) * 4 * u * (1 - u), r = Math.max(1.6, 0.075 * a[2]), C = ["#FFD23F", "#FF7AB8", "#5CC8F5", "#8CFFB8"][i % 4]; rond(g, x, yy + r, r, C); if (!eco) lueur(g, x, yy + r, r * 3.4, C, LI.soir ? 0.7 : 0.25); } }
     function dessineCible(c) {
-      const e = c.e; if (e <= 0.01) return; const p = P(c.x, c.y, c.z); if (!p || p[2] > 1200) return; const r = c.R * p[2], sx = p[0], sol0 = P(c.x, 0, c.z); if (sx < -r * 3 || sx > W + r * 3) return;
+      const e = c.e; if (e <= 0.01) return; const p = P(c.x, c.y, c.z); if (!p || p[2] > 1200) return; const r = c.R * p[2], sx = p[0], sol0 = P(c.x, 0, c.z); if (sx < -r * 3 || sx > W + r * 3 || r > 130 && (s.phase === "vol" || s.phase === "impact") && c !== cv0 && !(s.res && s.res.c === c)) return; // une cible que la caméra frôle ne bouche pas la vue
       // le choc, selon la matière : le bois claque, la paille s'enfonce, l'étiquette pivote, la poche ballotte, le ballon se vide
       const a0 = c.ti === undefined ? 9 : s.t - c.ti, vif = calme || a0 > 2.5 ? 0 : 1, bois = vif * Math.sin(a0 * 60) * Math.exp(-a0 * 9) * 0.07; g.save();
       if (c.g === "poche") { const cy = P(c.x0, c.y0 + 2.3, c.z), a = Math.atan2(sx - cy[0], p[1] - cy[1]), bal = vif * Math.sin(a0 * 7) * Math.exp(-a0 * 1.8) * 0.3 * (c.tx < 0 ? 1 : -1); ombre(c.x, c.z, c.R * 1.1, 0.16); ligne(g, cy[0], cy[1], sx, p[1] - r * 1.3, Math.max(1.4, r * 0.05), N); g.translate(sx, p[1] - r * 1.3); g.rotate(-a * 0.8 + bal); g.scale(1 + vif * 0.06 * Math.sin(a0 * 16) * Math.exp(-a0 * 4), 1 - vif * 0.06 * Math.sin(a0 * 16) * Math.exp(-a0 * 4)); g.translate(0, r * 1.3); if (e < 1) { g.globalAlpha = e; } corps(g, "poche", r, 0, tv + (vif ? 5 * Math.exp(-a0 * 2) : 0), c); if (r > 12) { g.beginPath(); g.arc(0, -r * 1.42, r * 0.14, 0, TAU); cerne(g, r * 0.07); } }
@@ -511,7 +511,7 @@
       if ((ph === "pret" || ph === "retour") && s.ten < 0.3 && (T.jeu === "grand" || T.jeu === "volees")) for (const c of s.C) if (!c.fait && c.e > 0.5) { const p = P(c.x, c.y, c.z); if (p) etiq(g, p[0], Math.max(66, p[1] - c.R * p[2] * 1.45 - 13), c.z, c.d, 1.150); }
       if (T.vent && libre && !s.pose) { const x = 180, y = 60; rr(g, x - 44, y - 15, 88, 30, 15, rgba(N, 0.88)); if (s.sansVent) mot(g, "vent coupé", x, y + 0.5, 13, "#8CFFB8"); else if (s.w) chevrons(g, x, y, s.wv > 0 === s.w > 0 ? s.w : 0, 1.25, tv - ventT < 0.8 && T.tourne ? Y : CR); else mot(g, "vent nul", x, y + 0.5, 13, CR); }
       if (s.pose && (ph === "pret" || arme)) { const q = leViseur(), b = souffle(s); viseur(g, q[0], q[1], { r: rv, bon: b.bon, f: b.f, ten: s.ten, w: s.sansVent ? 0 : s.w, or: T.dore && dore(s).on }); if (b.f > 0.45) mot(g, "Lâchez !", q[0], q[1] + 10 + rv + 24, 18, "#FFB0A0", "center", N); }
-      if (ph === "pret" && !s.tenu && s.ten <= 0.02 && (s.k === 0 && oisif > 0.7 || oisif > 2.2)) { const u = calme ? 0.7 : (tv * 0.75) % 1, a = doux(u / 0.6); doigt(g, 262, 478 + 60 * a, u > 0.08 && u < 0.85, 262, 478); mot(g, "Tirez vers vous", 262, 572, 15, CR, "center", N); }
+      if (ph === "pret" && !s.tenu && s.ten <= 0.02 && (s.k === 0 && oisif > 0.7 || oisif > 2.2)) { const u = calme ? 0.7 : (tv * 0.75) % 1, a = doux(u / 0.6); doigt(g, 226, 470 + 60 * a, u > 0.08 && u < 0.85, 226, 470); mot(g, "Tirez vers vous", 226, 446, 15, CR, "center", N); }
       if (s.sp && ph !== "fin" && !arme) s.sp.forEach((k, i) => pictoSp(k, 332, 420 + i * 50, 1)); if (s.choix && ph !== "vol") pictoSp(s.choix, 250, 600, 0.8);
     }
     const leViseur = () => { const q = point(s); return P(s.ox + q[0] * zv, REG.oeil + q[1] * zv, zv) || [180, 262]; };
