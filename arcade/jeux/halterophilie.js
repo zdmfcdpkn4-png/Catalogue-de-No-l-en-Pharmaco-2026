@@ -786,9 +786,9 @@
       if (e === "choix") { message = null; etiquettes = []; }
     }
 
-    // Les moments forts, pour qui veut les sonoriser : opt.onEvenement(nom, { rang, mult, charge }). rang : le parfait dans l'essai (1 à 3).
+    // Les moments forts, pour le moteur sonore de la salle (arcade/son.js) ; force : le rang du parfait dans l'essai (1 à 3).
     const NOMS_E = { charge: "charge", prend: "tirage", parfait1: "parfait", parfait2: "parfait", parfait3: "parfait", fixe: "verrouillage", rate: "chute", bon: "validation" };
-    const annoncer = e => { if (opt.onEvenement && NOMS_E[e]) opt.onEvenement(NOMS_E[e], { rang: +(/^parfait(.)/.exec(e) || [])[1] || 0, mult: mult(s), charge: s.charge }); };
+    const annoncer = e => { if (window.PharmacoArcadeSon && NOMS_E[e]) PharmacoArcadeSon.evt(NOMS_E[e], { combo: s.serie, force: 0.4 + 0.2 * (+(/^parfait(.)/.exec(e) || [])[1] || 1) }); };
 
     /* --- Les commandes --- */
     const point = e => { const q = cv.getBoundingClientRect(); return [(e.clientX - q.left) / q.width * W, (e.clientY - q.top) / q.height * H]; };

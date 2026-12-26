@@ -682,6 +682,7 @@
     /* ----- les évènements du cœur : mots, éclats, vibrations ----- */
     const SURDOSE = "Surdosage !", NOMCHOC = { mur: "Aïe, le mur", cloison: "Aïe, la cloison", porte: "Porte fermée !", carton: "Carton plein", congere: "Congère !", robot: "Pardon, robot", chariot: "Pare-chocs !" };
     function ecouter() {
+      if (window.PharmacoArcadeSon) { for (const e of s.evt) PharmacoArcadeSon.evt(e.k, { combo: s.serie }); PharmacoArcadeSon.etat({ serie: s.serie, vitesse: s.j.v }); }
       for (const e of s.evt) switch (e.k) {
         case "style": if (e.txt) dit(e.txt, e.cle === "dose" ? "#FFD84A" : e.cle === "bon" ? "#8FD0FF" : "#7BE8B0", e.cle === "dose" ? 1.4 : 1.1); if (e.cle === "dose") { eclat = calme ? 0 : 1; vib("bravo"); } else vib("ok"); break;
         case "choc": dit(NOMCHOC[e.cause] || "Aïe", "#FF9A7A", 1.1); secoue = calme ? 0 : .4; vib("coup"); if (e.cause === "robot" || e.cause === "carton" || e.cause === "congere") for (let i = 0; i < 10; i++) jet("etin", s.j.z + .8, s.j.x, .5, s.j.v * .7 + Math.random() * 5, (Math.random() - .5) * 7, Math.random() * 4, .5, e.cause === "congere" ? "#FFFFFF" : "#D6A96E", .07); break;

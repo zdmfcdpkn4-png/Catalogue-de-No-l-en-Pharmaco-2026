@@ -636,7 +636,7 @@
     const dit = (m, x, y, px, c, d) => { for (const o of mots.slice().sort((a, b) => b.y - a.y)) { const yo = o.y - (calme ? 0 : 22 * lisse(o.t / o.d)); if (Math.abs(o.x - x) < 90 && Math.abs(yo - y) < 20) y = yo - 21; } mots.push({ m, x: borne(x, 62, 298), y: borne(y, HAUT + 26, 548), px, c, t: 0, d: d || 0.9 }); if (mots.length > 5) mots.shift(); };
     let annonce = null, eclat = -9; const clamer = (m, m2, c, d) => { annonce = { m, m2, c, t: 0, d: d || 1.1 }; };
     function effets() {
-      for (const e of s.evt) {
+      for (const e of s.evt) { if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.e === "touche" && e.b.joueur ? "encaisse" : e.e, { combo: s.serie, force: e.force ? 1 : 0.6, cote: e.a && e.a.joueur ? 0.4 : -0.4 });
         const f = e.f, fx = f ? X(f.x) : 180, fy = f ? Yv(f.y + CORPS[f.k].hc) : 200;
         if (e.e === "manche") { niveauxVus = { moi: 100, adv: 100 }; AFF.moi = AFF.adv = null; clamer(L.regle === "tournoi" ? ["Premier rival", "Deuxième rival", "Troisième rival"][Math.min(2, s.gagnees)] : "Manche " + e.n, s.P.nom + " et " + (L.regle === "miroir" ? "son reflet" : s.adv.A.nom), C, REG.garde); }
         else if (e.e === "duel") clamer(s.touche ? "En piste !" : tactile ? "Glissez, touchez !" : "Flèches et Espace", s.touche ? "" : "Le chrono vous attend", Y, s.touche ? 0.6 : 5);

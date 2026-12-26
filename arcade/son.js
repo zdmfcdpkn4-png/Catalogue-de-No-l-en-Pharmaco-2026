@@ -5,7 +5,7 @@
    Bruitages : calculés une fois, avant la partie, dans des tampons, puis rejoués par des voix en nombre fixe. Rien n'est créé d'autre pendant le jeu qu'une source
    par son, libérée à sa fin.
    Branchement : la salle appelle preparer, montee, debut, fin ; le socle passe vib, le bilan passe note, serie, coeur ; un jeu peut ajouter une ligne,
-   PharmacoArcadeSon.evt(nom, { combo, force, cote }), et une autre, PharmacoArcadeSon.etat({ chrono, fatigue, puissance, ecart }) : chrono en secondes restantes, ecart de -1 à 1, le reste de 0 à 1.
+   PharmacoArcadeSon.evt(nom, { combo, force, cote }), et une autre, PharmacoArcadeSon.etat({ serie, chrono, fatigue, puissance, ecart }) : serie, la série en cours, et vitesse, dans l'unité du jeu, à chaque image ; chrono en secondes restantes, ecart de -1 à 1, le reste de 0 à 1.
    Dans un même instant, evt l'emporte sur note et serie, qui l'emportent sur vib : aucun son en double. Un jeu sans ambiance garde ses sons d'avant. */
 window.PharmacoArcadeSon = (() => {
   const T = window.PharmacoArcadeSons, SR = 32000, SRC = new URL("../audio/musique-jeux-adresse.mp3", (document.currentScript || {}).src || location.href).href;
@@ -15,7 +15,7 @@ window.PharmacoArcadeSon = (() => {
   const battement = k => { const q = k / 8, i = Math.floor(q); return ORIGINE + k * PAS + (ECARTS[i] + (ECARTS[i + 1] - ECARTS[i]) * (q - i)) / 1000; };
   // Paliers : coupure du filtre (Hz), volume de la musique (dB), largeur stéréo ajoutée, murmure de la foule, creux sous un bruitage (dB).
   const PALIERS = [[1700, 1.5, 0, .5, 2], [3800, .5, 0, .75, 3], [8500, 0, .15, 1, 4], [15000, 0, .55, 1.35, 5]];
-  const VOL = .3, GAMME = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+  const RANG = ["tic", "ok", "coup", "bravo", "boum", "fin", "rate"], VOL = .3, GAMME = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 
   /* --- Synthèse, une fois pour toutes --- */
   let graine = 1; const h = () => { graine = Math.imul(graine ^ graine >>> 15, 1 | graine) + 0x6D2B79F5 | 0; let t = Math.imul(graine ^ graine >>> 7, 61 | graine) ^ graine; return ((t ^ t >>> 14) >>> 0) / 2147483648 - 1; };
@@ -88,11 +88,13 @@ window.PharmacoArcadeSon = (() => {
 
     let J = null; // la partie en cours
     const commun = k => faire("*" + k, () => tampon(regler(composer(COMMUNS[k][0], 3), .16 * dB(COMMUNS[k][1])))), note = d => faire("p" + J.a.timbre + d, () => tampon(regler(composer(point(d, J.a.timbre), d), .12)));
-    const son = (g, A, k, i, fievre) => faire(g + k + i + (fievre ? "f" : ""), () => { const d = A.sons[k], y = composer(d.r, i * 13 + 1); return tampon(regler(fievre ? grain(regler(y, .3)) : y, .17 * dB(d.n))); });
-    const pince = (i, m) => faire("c" + m + i, () => tampon(regler(composer(COUCHES[m](NOTES[i]), i), .05))), decor = k => faire("l" + k, () => tampon(regler(lieu(T.LIEUX[k]), .1))), murmure = () => faire("m", () => tampon(regler(boucler(SF * 3, n => foule(n * 1000 / SF, false, 5), SF >> 1), .1), SF)), clameur = k => faire("o" + k, () => tampon(regler(foule(k > 2 ? 1900 : 750, true, k * 31), .1), SF));
+    const son = (g, A, k, i, fievre) => faire("s:" + g + ":" + k + i + (fievre ? "f" : ""), () => { const d = A.sons[k], y = composer(d.r, i * 13 + 1); return tampon(regler(fievre ? grain(regler(y, .3)) : y, .17 * dB(d.n))); });
+    const pince = (i, m) => faire("c" + m + i, () => tampon(regler(composer(COUCHES[m](NOTES[i]), i), .05))), decor = k => faire("l" + k, () => tampon(regler(lieu(T.LIEUX[k]), .1))), murmure = () => faire("*m", () => tampon(regler(boucler(SF * 3, n => foule(n * 1000 / SF, false, 5), SF >> 1), .1), SF)), clameur = k => faire("*o" + k, () => tampon(regler(foule(k > 2 ? 1900 : 750, true, k * 31), .1), SF));
     // Tout ce qu'une borne emploiera, par petites tâches : le calcul se fait pendant les règles, jamais en jeu.
-    const taches = g => { const A = T.A[g], L = [], avant = J; const avec = f => () => { const v = J; J = { a: A }; try { f(); } finally { J = v || avant; } }; for (const k in COMMUNS) L.push(avec(() => commun(k))); for (let d = 0; d <= 10; d++) L.push(avec(() => note(d))); for (const k in A.sons) for (let i = 0; i < A.sons[k].v; i++) { L.push(() => son(g, A, k, i)); if (Object.values(A.evts).some(e => e.frappe && [].concat(e.s || []).includes(k))) L.push(() => son(g, A, k, i, true)); } for (let i = 0; i < NOTES.length; i++) L.push(() => pince(i, A.couche)); L.push(() => decor(A.lieu)); if (A.foule) { L.push(murmure); for (let k = 1; k < 4; k++) L.push(() => clameur(k)); } return L; };
+    const taches = g => { const A = T.A[g], L = []; const avec = f => () => { const v = J; J = { a: A }; try { f(); } finally { J = v; } }; for (const k in COMMUNS) L.push(avec(() => commun(k))); for (let d = 0; d <= 10; d++) L.push(avec(() => note(d))); for (const k in A.sons) for (let i = 0; i < A.sons[k].v; i++) { L.push(() => son(g, A, k, i)); if (Object.values(A.evts).some(e => e.frappe && [].concat(e.s || []).includes(k))) L.push(() => son(g, A, k, i, true)); } for (let i = 0; i < NOTES.length; i++) L.push(() => pince(i, A.couche)); L.push(() => decor(A.lieu)); if (A.foule) { L.push(murmure); for (let k = 1; k < 4; k++) L.push(() => clameur(k)); } return L; };
 
+    // Une borne chasse les sons des précédentes : ne restent que les sons communs, la foule et la montée.
+    const oublier = g => { const A = T.A[g], garde = new RegExp("^(\\*|s:" + g + ":|p" + A.timbre + "\\d|c" + A.couche + "\\d|l" + A.lieu + "$)"); for (const k in cache) if (!garde.test(k)) delete cache[k]; };
     // Baisse de la musique, de la foule et du lieu sous un bruitage : descente en 6 ms, tenue, remontée douce. La plus profonde l'emporte.
     function creuser(d, tenue, t) { const q = J.creux, fin = Math.max(t + tenue, q.fin > t ? q.fin : 0), v = Math.max(d, q.fin > t ? q.d : 0), p = N.creux.gain; q.fin = fin; q.d = v; p.cancelScheduledValues(t); p.setTargetAtTime(dB(-v), t, .006); p.setTargetAtTime(1, fin, .09); }
     function appliquer(t) {
@@ -108,13 +110,13 @@ window.PharmacoArcadeSon = (() => {
     // Un évènement du jeu. Rend vrai s'il est connu : les sons d'avant se taisent alors pour cet instant.
     function evt(nom, d, t) {
       const A = J.a; let e = A.evts[nom]; if (!e) return false; d = d || {}; const force = borne(d.force === undefined ? .6 : Number(d.force) || 0, 0, 1); if (e.fort && force > .8) e = A.evts[e.fort];
-      if (e.x === "faute") { J.combo = 0; J.net = t + .5; monter(0, t); } else if (d.combo !== undefined) combo(Number(d.combo) || 0, t);
+      if (e.x === "faute" || e.x === "danger") J.alerte = t; if (e.x === "faute") { J.combo = 0; J.net = t + .5; monter(0, t); } else if (d.combo !== undefined) combo(Number(d.combo) || 0, t);
       if (t - (J.der[nom] || -9) < .045) return true; J.der[nom] = t; const cote = Number(d.cote) || 0; let q = t;
       if (e.x === "parade") { creuser(16, .05, t); q = t + .045; } // un blanc avant l'impact ; le jeu, lui, n'attend pas
       for (const k of [].concat(e.s || [])) { const S = A.sons[k], i = Math.floor(Math.random() * S.v), fievre = e.frappe && J.palier === 3; voix("joueur", son(J.g, A, k, i, fievre), q, dB((e.n || 0) + 6 * (force - .6)), J.vit * (e.haut ? demi(GAMME[Math.min(5, degre(Math.max(1, J.combo)) >> 1)]) : 1) * (1 + S.d * (2 * Math.random() - 1)) * (1 - .05 * (force - .6)), cote); }
       if (e.p) voix("joueur", note(degre(Math.max(1, J.combo))), q + (e.s ? .03 : 0), dB(e.p === 1 ? 0 : e.p) * (e.n ? dB(e.n) : 1), J.vit, cote * .5);
       if (e.x) { const k = e.x === "signal" ? "signal2" : e.x; voix(e.x === "faute" || e.x === "danger" ? "alertes" : "joueur", commun(k), q, dB(e.x === "danger" ? e.n || 0 : 0), e.x === "parade" ? 1 + .06 * (Math.random() - .5) : J.vit, e.x === "danger" ? cote : 0); }
-      if (e.x === "faute") creuser(8, .25, q); else if (e.x === "danger") creuser(5, .16, q); else if ((e.s || e.p) && (e.n || 0) > -4) creuser(Math.min(5, PALIERS[J.palier][4] + (e.creux || 0)), .07, q);
+      if (e.x === "faute") creuser(8, .25, q); else if (e.x === "danger") creuser(7, .16, q); else if ((e.s || e.p) && (e.n || 0) > -4) creuser(Math.min(5, PALIERS[J.palier][4] + (e.creux || 0)), .07, q);
       if (e.foule && e.x !== "faute" && (e.foule > 1 || J.palier > 0)) clamer(e.foule === 2 ? 2 : 1, q);
       return true;
     }
@@ -123,7 +125,12 @@ window.PharmacoArcadeSon = (() => {
     function vider() {
       if (!J) return void (demande.length = 0); const t = horloge(), D = demande.splice(0), A = J.a; let pris = 0; for (const x of D) if (x[0] === "evt" && evt(x[1], x[2], t)) pris = 1;
       for (const x of D) { if (x[0] === "coeur") { if (A.coeur === "danger") { voix("alertes", commun("coup"), t, .8, 1); creuser(3, .1, t); } else J.coeur = t; } else if (x[0] === "etoile") { voix("joueur", note([2, 5, 10][x[1] - 1] || 0), t + .12, .9, J.vit); } }
-      if (pris) return; const M = D.filter(x => x[0] === "note" || x[0] === "serie"); if (M.length) { for (const x of M.slice(0, 6)) if (x[0] === "note") libre(t, ...x.slice(1)); else { combo(x[1] + 1, t); voix("joueur", note(degre(x[1] + 1)), t, 1, J.vit); creuser(PALIERS[J.palier][4], .07, t); } }
+      // Règle d'or : une faute signalée par le jeu s'entend toujours, même si un autre évènement tombe au même instant.
+      if (pris) { if (J.alerte !== t && D.some(x => x[0] === "vib" && x[1] === "rate") && (A.evts.rate || {}).x === "faute") evt("rate", null, t); return; }
+      // Repli commun : la vibration la plus forte de l'instant, avec la matière de la borne (évènements tic, ok, coup, bravo, boum, rate, fin de sa table).
+      let vb = ""; for (const x of D) if (x[0] === "vib" && RANG.indexOf(x[1]) > RANG.indexOf(vb)) vb = x[1]; const se = D.find(x => x[0] === "serie"), ev = vb && A.evts[vb];
+      if (ev) { if (se) combo(se[1] + 1, t); else if (J.suivi === undefined && (vb === "ok" || vb === "bravo")) combo(J.combo + 1, t); evt(vb, null, t); if (se && !ev.p && ev.x !== "faute") voix("joueur", note(degre(se[1] + 1)), t + .03, .9, J.vit); return; }
+      const M = D.filter(x => x[0] === "note" || x[0] === "serie"); if (M.length) { for (const x of M.slice(0, 6)) if (x[0] === "note") libre(t, ...x.slice(1)); else { combo(x[1] + 1, t); voix("joueur", note(degre(x[1] + 1)), t, 1, J.vit); creuser(PALIERS[J.palier][4], .07, t); } }
     }
     let libres = 0; // note libre demandée par un jeu (chaussure qui crisse, grondement de l'eau) : six à la fois au plus
     function libre(t, f, delai, d, v, type) { if (libres >= 6) return; libres++; const w = ctx.createOscillator(), g = ctx.createGain(), a = t + (delai || 0); w.type = type || "triangle"; w.frequency.value = f; g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime((v || .14) * .8, a + .008); g.gain.exponentialRampToValueAtTime(.0008, a + d); w.connect(g); g.connect(N.bruits); w.onended = () => { libres--; vives.delete(w); w.disconnect(); g.disconnect(); }; w.start(a); w.stop(a + d + .02); vives.add(w); }
@@ -159,9 +166,9 @@ window.PharmacoArcadeSon = (() => {
     const ou = () => (J && J.buf ? (((horloge() - J.ref) * J.vit + J.pos) % DUREE + DUREE) % DUREE : undefined);
     function fin(d) { if (!J) return; const t = horloge(), q = d === undefined ? .18 : d, F = J.fonds; J = null; demande.length = 0; N.maitre.gain.cancelScheduledValues(t); N.maitre.gain.setTargetAtTime(0, t, Math.max(.004, q / 4)); for (const x of vives) { try { x.stop(t + q); } catch (e) {} } const clore = () => { F.forEach(f => f.disconnect()); if (!J) try { N.toit.disconnect(); } catch (e) {} }; if (!o.horloge) setTimeout(clore, q * 1000 + 60); }
     // Montée calée sur la durée du rideau, coupée net au départ.
-    function montee(ms) { const t = horloge(); try { N.toit.connect(vers); } catch (e) {} N.maitre.gain.cancelScheduledValues(t); N.maitre.gain.setValueAtTime(1, t); const y = faire("r" + ms, () => { const z = composer([b(300, 4200, 1.4, ms * 3, .7, { a: ms }), s(147, 587, ms * 3, .5, { f: "t", a: ms })], 4).slice(0, SR * ms / 1000); for (let i = 1; i <= 128; i++) z[z.length - i] *= (i - 1) / 128; /* coupée net, mais sans clic : 4 ms */ return tampon(regler(z, .13)); }); voix("joueur", y, t + .01, 1, 1); }
+    function montee(ms) { const t = horloge(); try { N.toit.connect(vers); } catch (e) {} N.maitre.gain.cancelScheduledValues(t); N.maitre.gain.setValueAtTime(1, t); const y = faire("*r" + ms, () => { const z = composer([b(300, 4200, 1.4, ms * 3, .7, { a: ms }), s(147, 587, ms * 3, .5, { f: "t", a: ms })], 4).slice(0, SR * ms / 1000); for (let i = 1; i <= 128; i++) z[z.length - i] *= (i - 1) / 128; /* coupée net, mais sans clic : 4 ms */ return tampon(regler(z, .13)); }); voix("joueur", y, t + .01, 1, 1); }
     const reglages = (m, br) => { const t = horloge(); N.musique.gain.setTargetAtTime(m ? 1 : 0, t, .03); for (const g of [N.bruits, N.alertes, N.fond]) g.gain.setTargetAtTime(br ? 1 : 0, t, .03); };
-    return { N, taches, debut, piste, fin, montee, tic, vider, ou, reglages, demande, etat: d => { if (J) for (const k in d) { const v = Number(d[k]); if (k === "combo") { if (!v && J.combo) { J.net = horloge() + .5; J.combo = 0; monter(0, horloge()); } else if (v) combo(v, horloge()); } else if (d[k] !== undefined && v === v) J.etat[k] = k === "chrono" ? v : borne(v, k === "ecart" ? -1 : 0, 1); } }, vu: () => (J ? { jeu: J.g, palier: J.palier, combo: J.combo, vitesse: J.vit, musique: Boolean(J.buf) } : null), compte: () => ({ sources: vives.size, libres, tampons: Object.keys(cache).length }) };
+    return { N, taches, oublier, debut, piste, fin, montee, tic, vider, ou, reglages, demande, etat: d => { if (J) for (const k in d) { const v = Number(d[k]); if (k === "combo") { if (!v && J.combo) { J.net = horloge() + .5; J.combo = 0; monter(0, horloge()); } else if (v) combo(v, horloge()); } else if (k === "serie") { if (v !== J.suivi && v === v) { J.suivi = v; if (v) combo(v, horloge()); else if (J.combo) { J.net = horloge() + .5; J.combo = 0; monter(0, horloge()); } } } else if (k === "vitesse") { if (v > 0) { J.vmax = Math.max(v, (J.vmax || 0) * .9996); J.etat.puissance = .1 + .75 * v / J.vmax; } } else if (d[k] !== undefined && v === v) J.etat[k] = k === "chrono" ? v : borne(v, k === "ecart" ? -1 : 0, 1); } }, vu: () => (J ? { jeu: J.g, palier: J.palier, combo: J.combo, vitesse: J.vit, musique: Boolean(J.buf) } : null), compte: () => ({ sources: vives.size, libres, tampons: Object.keys(cache).length, octets: Object.values(cache).reduce((a, q) => a + q.length * 4, 0) }) };
   }
 
   /* --- La salle : un seul moteur, créé au premier besoin, jamais sans contexte éveillé par un geste --- */
@@ -169,7 +176,7 @@ window.PharmacoArcadeSon = (() => {
   const actif = g => Boolean(T && T.A[g] && !T.A[g].attente), eveil = () => { const x = contexte(); return x && x.state === "running" ? x : null; };
   function moteur() { const x = eveil(); if (!x) return null; if (de !== x) { M = creer(x); de = x; morceau = null; M.reglages(R.musique, R.bruits); } return M; }
   function charger() { if (!R.musique || morceau || !de) return; const x = de, moi = morceau = { buf: null }; fetch(SRC).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(a => new Promise((ok, ko) => x.decodeAudioData(a, ok, ko))).then(q => { moi.buf = q; }).catch(() => { if (morceau === moi) morceau = null; }); }
-  function preparer(g) { pret = actif(g) ? g : null; const m = pret && moteur(); if (!m) return; charger(); const L = m.taches(g), suite = () => { if (pret !== g) return; const t = performance.now(); while (L.length && performance.now() - t < 7) L.shift()(); if (L.length) setTimeout(suite, 9); }; suite(); }
+  function preparer(g) { pret = actif(g) ? g : null; const m = pret && moteur(); if (!m) return; charger(); m.oublier(g); const L = m.taches(g), suite = () => { if (pret !== g) return; const t = performance.now(); while (L.length && performance.now() - t < 7) L.shift()(); if (L.length) setTimeout(suite, 9); }; suite(); }
   // Un seul endroit décide si le son tourne : partie en cours, son voulu, contexte éveillé, onglet visible.
   function accorder() {
     if (!partie) return; const oui = !document.hidden && (R.musique || R.bruits), m = oui && moteur();
@@ -178,7 +185,7 @@ window.PharmacoArcadeSon = (() => {
     if (!partie.son) { partie.son = m; m.debut(partie.g, null); m.etat(dernierEtat); }
     if (R.musique) { charger(); if (morceau && morceau.buf && !partie.lance) { partie.lance = true; m.piste(morceau.buf); } else if (morceau && morceau.buf && !m.vu().musique) m.piste(morceau.buf, reprise); } m.tic();
   }
-  const api = {
+    const api = {
     creer, actif, RECETTES: COMMUNS, PALIERS, GAMME, DUREE, battement, src: SRC,
     brancher: f => { contexte = f; }, preparer,
     montee: ms => { const m = pret && R.bruits && moteur(); if (!m || document.hidden) return false; m.montee(ms); return true; },
@@ -187,7 +194,7 @@ window.PharmacoArcadeSon = (() => {
     relacher: () => { api.fin(); morceau = null; pret = null; }, // le joueur quitte la salle : la musique décodée (23 Mo) est rendue
     demander: (...x) => { if (!partie || !partie.son) return Boolean(partie); if (!eveil()) return true; partie.son.demande.push(x); if (!attend) { attend = true; const m = partie.son; Promise.resolve().then(() => { attend = false; m.vider(); }); } return true; },
     evt: (nom, d) => { try { api.demander("evt", nom, d); } catch (e) {} }, etat: d => { if (!partie) return; Object.assign(dernierEtat, d); if (partie.son) partie.son.etat(d); },
-    vib: n => { if (partie) api.demander("vib", n); }, note: (...a) => api.demander("note", ...a), serie: k => api.demander("serie", k | 0), coeur: () => api.demander("coeur"), etoile: r => api.demander("etoile", r),
+    vib: n => { if (partie) api.demander("vib", RANG.includes(n) ? n : "tic"); }, note: (...a) => api.demander("note", ...a), serie: k => api.demander("serie", k | 0), coeur: () => api.demander("coeur"), etoile: r => api.demander("etoile", r),
     reglages: d => { if (d) { Object.assign(R, d); if (M) M.reglages(R.musique, R.bruits); accorder(); } return Object.assign({}, R); },
     temoin: () => ({ partie: partie && partie.g, joue: Boolean(partie && partie.son), vu: M && M.vu(), compte: M && M.compte() }),
   };

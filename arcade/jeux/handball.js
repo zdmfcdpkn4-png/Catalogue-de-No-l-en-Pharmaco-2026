@@ -1076,7 +1076,7 @@
     }
     function reagir() {
       for (const e of s.evt.splice(0)) {
-        const { nom, x, y, z, q } = e, or = "255,224,110", bl = "255,255,255";
+        const { nom, x, y, z, q } = e, or = "255,224,110", bl = "255,255,255"; if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(nom, { combo: s.serie, force: nom === "tir" && s.tir && s.tir.style === "missile" ? 1 : 0.6, cote: (x || 0) / 8 });
         if (nom === "coup") { bal = null; MARQUES.length = 0; ARB.z = s.b.z; } else if (nom === "occasion") { ondes.push({ x, y: 0, z, t: 0, d: 0.5, r: 1.3, c: "92,240,160" }); vib("tic"); son("note", 880, 0, 0.12, 0.07); } else if (nom === "passe" || nom === "course") { ondes.push({ x, y, z, t: 0, d: 0.4, r: nom === "course" ? 0.8 : 0.5, c: nom === "course" ? "92,240,160" : bl }); vib("tic"); } else if (nom === "recu") { ondes.push({ x, y, z, t: 0, d: 0.3, r: 0.4, c: bl }); acquisGestes.handballPasse = 1; }
         else if (nom === "elan") gerbe(x, 0, z, 4, LI.grain, 1); else if (nom === "saut") { gerbe(x, 0, z, 12, LI.grain, 1.6); ondes.push({ x, y: 0, z, t: 0, d: 0.45, r: 0.8, c: bl }); vib("tic"); } else if (nom === "feinte") { gerbe(x, 0, z, 6, LI.grain, 1.4); vib("ok"); }
         else if (nom === "tir") { trace.length = 0; ondes.push({ x, y, z, t: 0, d: 0.4, r: s.tir.style === "missile" ? 1.4 : q === 2 ? 0.9 : 0.5, c: q === 2 ? "92,240,160" : bl, etoile: q === 2 && !calme }); vib("coup"); }

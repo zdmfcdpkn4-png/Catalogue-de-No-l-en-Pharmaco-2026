@@ -755,6 +755,7 @@
     let regimes = 0; const CHOC = { rocher: ["Aïe, le rocher", "Pardon, rocher", "Il était là avant"], tronc: ["Aïe, le tronc", "Bois dessus"], berge: ["La berge !"] }, BAIN = ["Rinçage complet !", "Coucou les poissons !", "Bain non prescrit !"], pale = () => { const c = k.cote, a = mel(1.2, -.5, k.u), b = c * .75, sh = Math.sin(k.h), ch = Math.cos(k.h); return [k.x + sh * a + ch * b, k.z + ch * a - sh * b]; };
     const confettis = n => { for (let i = 0; i < n * (calme ? .3 : 1); i++) part1.push({ conf: 1, x: k.x + (hz() - .5) * 7, z: k.z + 1 + hz() * 5, h: k.y + 3 + hz() * 2, vx: (hz() - .5) * 2, vz: 0, vh: hz() * 2, t: 0, d: 1.6 + hz(), r: .1, c: ROBES[i % 7] }); };
     function ecouter() {
+      if (window.PharmacoArcadeSon) for (const e of s.evt) PharmacoArcadeSon.evt(e.k, { combo: s.serie });
       for (const e of s.evt) switch (e.k) {
         case "style": if (e.cle === "regime" && ++regimes > 2) { vib("tic"); break; } if (e.txt) { const par = e.parfait; dit(e.txt, /touché|mouille|franchi/.test(e.txt) ? ORANGE : VERT, 1.1); if (par && !calme && horl - (ecouter.t || -9) > 1.2) { ecouter.t = horl; secoue = Math.max(secoue, .09); } } if (e.txt && e.cle !== "regime") sauter(40, e.pts >= 40); if (e.pts >= 24 && e.txt) { eclat = calme ? 0 : 1; vib("ok"); } else if (e.txt) vib("tic"); break;
         case "pose": { const q = pale(); jet(q[0], q[1], k.y + .08, e.vite ? 9 : 5, e.vite ? 2.4 : 1.7); ronds.push({ x: q[0], z: q[1], t: 0, d: .55, r: .5 }); if (!e.vite) son("note", 150 + 25 * hz(), 0, .1, .05, "sine"); break; }

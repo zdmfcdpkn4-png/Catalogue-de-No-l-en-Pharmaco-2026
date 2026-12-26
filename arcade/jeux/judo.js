@@ -656,6 +656,7 @@
       main: () => { note(310, 0, 0.05, 0.16, "triangle"); note(150, 0.01, 0.12, 0.2, "sine"); }, tambour: k => { note(74 + 7 * Math.min(6, k), 0, 0.17, 0.05 + 0.025 * Math.min(6, k), "sine"); }, rate: () => note(190, 0, 0.12, 0.08, "triangle"), alerte: () => { note(300, 0, 0.07, 0.09, "triangle"); note(300, 0.11, 0.07, 0.09, "triangle"); }, vert: () => note(784, 0, 0.06, 0.06, "triangle"),
     };
     function reagir(k, v) {
+      if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(k, { combo: s.serie });
       const jx = J ? surEcran(J.T) : [110, 300], ax = A ? surEcran(A.T) : [250, 290], tete = p => [borne(p[0], 70, 290), Math.max(HAUT + 90, p[1] - 44)];
       if (k === "orange") vib("tic"); if (k === "vert") { SONS.vert(); vib("ok"); }
       if (k === "attaque") { SONS.alerte(); vib("tic"); } if (k === "feinte") { const p = tete(ax); saute("feinte !", p[0], p[1], "#FFC1D9", 16); } if (k === "compense") { const p = tete(ax); saute("il compense", p[0], p[1], "#9CF7C4", 15); vib("tic"); }
