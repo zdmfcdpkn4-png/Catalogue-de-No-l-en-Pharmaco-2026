@@ -1,0 +1,65 @@
+// Étalon des pastilles de la salle d'arcade : des joueurs simulés (maladroit, moyen, adroit) enchaînent les salles jusqu'à l'échec, et des marteleurs
+// (touches au hasard ou à cadence fixe) tentent la première. Ce sont des simulations, pas des mesures : temps de réaction, fautes d'attention, choix plus ou moins bons.
+// Usage : node outils/arcade/pastilles-etalon.js [parties par profil, 60 par défaut] [tous, maladroit, moyen, adroit, marteleurs] [salle n : ce niveau seul]
+const J = require(require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'pastilles.js'));
+const K = +(process.argv[2] || 60), QUI = process.argv[3] || 'tous', SEUL = process.argv[4] ? +process.argv[4] - 1 : -1, { NC, NK, DIRS } = J;
+const hasard = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const alea = hasard(+(process.env.GRAINE || 7));
+// reac : délai entre deux décisions ; faute : part des décisions où le danger n'est pas vu ; soin : qualité du choix de la case ; chaine : envie d'enchaîner ;
+// marge : cases gardées avec les germes ; reste : secondes pendant lesquelles il continue après l'objectif (risque) au lieu de sortir.
+const PROFILS = { maladroit: { reac: 0.42, faute: 0.2, soin: 0.35, chaine: 0, marge: 1, reste: 12 }, moyen: { reac: 0.27, faute: 0.085, soin: 0.7, chaine: 0.3, marge: 2, reste: 25 }, adroit: { reac: 0.15, faute: 0.022, soin: 1, chaine: 0.8, marge: 2, reste: 60 } };
+function valeurs(s) {                                                          // ce que vaut la mousse sur chaque case
+  const V = new Float32Array(NK), q = s.p.quoi, fini = s.reussi;
+  for (let k = 0; k < NK; k++) { const o = s.sol[k]; if (o === J.CARTON) V[k] = q === 'cartons' || q === 'flacons' ? 10 : 2.5; else if (o === J.BIDON) V[k] = 14; else if (o === J.GLACE) V[k] = 13; else if (o === J.LAMPE && !s.pv[k]) V[k] = 22; else if (o === J.NID) V[k] = 20; if (s.sale[k]) V[k] += 4; if (fini) V[k] *= 0.7; }
+  for (const g of s.germes) { const k = J.kDe(g), f = q === 'germes' ? 9 : 3; V[k] += f; for (const [x, y] of DIRS) { const c = k % NC + x, r = Math.floor(k / NC) + y; if (J.libre(s, c, r)) V[c + r * NC] += f * 0.5; } }
+  if (s.lignes) for (const o of s.colis) { const L = s.lignes[o.l], k = L[Math.round(o.u + (J.RE.delai + 0.2) * 1.05 * s.p.vit)]; if (k !== undefined) V[k] += o.bon ? -14 : 14; }
+  if (s.patron && !s.patron.mort) { for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) { const c = Math.round(s.patron.x) + x, r = Math.round(s.patron.y) + y; if (c >= 0 && r >= 0 && c < NC && r < NC) V[c + r * NC] = Math.max(V[c + r * NC], 8); } }
+  return V;
+}
+// Le chemin choisi est retenu case par case : le joueur le suit sans y repenser à chaque pas.
+function decider(s, P, m) {
+  const j = s.j, k0 = J.kDe(j), v = s.allure(); m.pose = false;
+  const aveugle = alea() < P.faute, Q = aveugle ? new Float32Array(NK).fill(1e9) : J.prevoir(s);
+  const peur = new Float32Array(NK); if (!aveugle || alea() < 0.5) { for (const g of s.germes) { const q = J.posDe(g), R = P.marge; for (let k = 0; k < NK; k++) { const d = Math.abs(k % NC - q[0]) + Math.abs(Math.floor(k / NC) - q[1]); if (d < 0.9 + R * 0.6) peur[k] += d < 1.2 ? 12 : 4; } } if (s.patron && !s.patron.mort) for (let k = 0; k < NK; k++) { const d = Math.hypot(k % NC - s.patron.x, Math.floor(k / NC) - s.patron.y); if (d < 2.2) peur[k] += 20; else if (d < 3) peur[k] += 5; } for (const o of s.crachats) peur[o.k] += 15; }
+  // Chemins pondérés depuis la case courante ; une case qui mousse au moment du passage est interdite.
+  const D = new Float32Array(NK).fill(1e9), N = new Int16Array(NK).fill(-1), pas = new Int16Array(NK), av = new Int16Array(NK).fill(-1), F = [k0]; D[k0] = 0;
+  while (F.length) { let b = 0; for (let i = 1; i < F.length; i++) if (D[F[i]] < D[F[b]]) b = i; const k = F.splice(b, 1)[0], x = k % NC, y = (k - x) / NC;
+    for (let d = 0; d < 4; d++) { const c = x + DIRS[d][0], r = y + DIRS[d][1]; if (!J.libre(s, c, r)) continue; let q = c + r * NC; if (s.trappe[q] >= 0) q = s.trappe[q]; const T = (pas[k] + 1) / v; if (T + 0.3 > Q[q] && T - 0.35 < Q[q] + 0.55) continue; const w = D[k] + 1 + peur[q]; if (w < D[q] - 1e-3) { D[q] = w; pas[q] = pas[k] + 1; N[q] = N[k] < 0 ? d : N[k]; av[q] = k; F.push(q); } } }
+  const tracer = k => { m.voie = {}; let g = 0; while (k !== k0 && av[k] >= 0 && g++ < 60) { const a = av[k]; for (let d = 0; d < 4; d++) { const c = a % NC + DIRS[d][0], r = Math.floor(a / NC) + DIRS[d][1]; if (!J.libre(s, c, r)) continue; const q = c + r * NC; if (q === k || s.trappe[q] === k) { m.voie[a] = d; break; } } k = a; } m.but = but; m.dir = m.voie[k0] === undefined ? -1 : m.voie[k0]; };
+  let but = -1, bv = -1e9; const danger = Q[k0] < 1e8 || peur[k0] >= 4;
+  if (danger) { for (let k = 0; k < NK; k++) if (D[k] < 1e8 && Q[k] > 1e8 && k !== k0) { const u = -D[k] - peur[k] * 2 - alea() * (1 - P.soin) * 2; if (u > bv) { bv = u; but = k; } } if (but >= 0) tracer(but); else m.dir = -1; return; }
+  if (s.reussi && (s.t - m.fini > P.reste || s.reste < 7)) { if (k0 === s.porte) m.dir = 0; else if (D[s.porte] < 1e8) tracer(s.porte); else m.dir = -1; return; }
+  const V = valeurs(s), plein = s.pastilles.length >= s.tube, deja = new Uint8Array(NK); for (const q of s.liens) if (q.t < 1e8) for (const k of q.K) deja[k] = 1;
+  if (!s.fautif) for (let k = 0; k < NK; k++) if (deja[k]) V[k] *= 0.1;
+  let pose = false;
+  for (let k = 0; k < NK; k++) { if (D[k] > 1e8 || Q[k] < 1e8 && k !== k0) continue;
+    if (s.objets[k]) { const u = (s.objets[k] === 1 ? s.p.quoi === 'flacons' ? 16 : 6 : 11) / (D[k] + 1.5) * 1.5 * (k === m.but ? 1.6 : 1); if (u > bv && k !== k0) { bv = u; but = k; pose = false; } }
+    if (plein || s.trappe[k] >= 0 || s.t - (m.refus[k] === undefined ? -9 : m.refus[k]) < 1.2) continue; let g = 0; const K = J.croix(s, k, s.portee).K; for (const q of K) g += V[q]; if (g < 2) continue; g *= 1 + (1 - P.soin) * (alea() - 0.5) * 1.6; if (P.chaine && s.pastilles.length && K.some(q => s.pastilles.some(o => J.kDe(o) === q))) g += 10 * P.chaine;
+    const u = g / (D[k] + 3.2) * (k === m.but ? 1.6 : 1); if (u > bv) { bv = u; but = k; pose = true; } }
+  m.dir = -1; m.but = but; m.voie = null;
+  if (but === k0 && pose) { if (J.refuge(s, k0, k0, P.soin > 0.5 ? 0.25 : 0.12)) m.pose = true; else m.refus[k0] = s.t; }
+  else if (but >= 0) tracer(but);
+}
+function niveau(n, P, reserve, bilan) {
+  const s = J.creer(J.plan(n), Math.floor(alea() * 1e9), reserve), m = { dir: -1, pose: false, t: 0, fini: 1e9, refus: {} }; let kv = -1, pd = 0;
+  while (!s.fini) {
+    if (s.reussi && m.fini > 1e8) m.fini = s.t; const k = J.kDe(s.j); if (k !== kv) { kv = k; if (m.voie) m.dir = m.voie[k] === undefined ? -1 : m.voie[k]; }
+    if (s.t >= m.t || m.dir < 0 && s.t > pd + P.reac * 0.5) { decider(s, P, m); m.t = s.t + (m.refus[k] === s.t ? 0.05 : P.reac * (0.7 + 0.6 * alea())); pd = s.t; if (m.pose) s.j.pose = true; }
+    s.j.veut = m.dir; J.unPas(s); if (s.evts.length) { for (const e of s.evts) if (e.k === 'touche') bilan.causes[n < 12 ? n : 12] = Object.assign(bilan.causes[n < 12 ? n : 12] || {}, { [e.cause]: ((bilan.causes[n < 12 ? n : 12] || {})[e.cause] || 0) + 1 }); s.evts.length = 0; }
+  }
+  J.conclure(s); bilan.debloques += s.debloques; bilan.t += s.t; return { reussi: s.reussi, score: J.score(s), t: s.t, reserve: J.reserveApres(s), panne: s.panne, st: s.st, av: J.avance(s) };
+}
+function profil(nom) {
+  const P = PROFILS[nom], NB = 14, Z = () => Array(NB).fill(0), essais = Z(), reussis = Z(), arret = Z(), sc = Z(), tps = Z(), av = Z(), hauts = Z(), bilan = { debloques: 0, t: 0, causes: [] }, pannes = {}; let dur = 0, tot = 0, niv = 0;
+  for (let i = 0; i < K; i++) { let n = SEUL >= 0 ? SEUL : 0, res = 0; for (; n < 60; n++) { const r = niveau(n, P, res, bilan); dur += r.t + 6; tot += r.score; res = r.reserve; if (n < NB) { essais[n]++; reussis[n] += r.reussi; av[n] += r.av; tps[n] += r.t; if (r.reussi) { const e = r.score / (1 + n / 2); sc[n] += e; hauts[n] += e >= 2900; } } if (!r.reussi) { pannes[r.panne] = (pannes[r.panne] || 0) + 1; break; } if (SEUL >= 0) break; } arret[Math.min(NB - 1, n)]++; niv += n + 1; }
+  const att = k => Math.round(100 * arret.slice(k - 1).reduce((a, b) => a + b, 0) / K), par = (T, D, f) => T.map((v, i) => D[i] ? f(v / D[i]) : '.').join(' ');
+  console.log(nom.padEnd(10), SEUL >= 0 ? '' : `| niveaux joués ${(niv / K).toFixed(1)} | partie ${(dur / K / 60).toFixed(1)} min | score moyen ${Math.round(tot / K)} | atteint le 3 : ${att(3)} %, le 5 : ${att(5)} %, le 8 : ${att(8)} %`, '\n   réussite (%)       :', par(reussis, essais, v => Math.round(100 * v)), '\n   avancement (%)     :', par(av, essais, v => Math.round(100 * v)), '\n   score si réussi    :', par(sc, reussis, v => Math.round(v)), '\n   part à 2 900 et +  :', par(hauts, reussis, v => Math.round(100 * v)), '\n   secondes           :', par(tps, essais, v => Math.round(v)), '\n   échecs', JSON.stringify(pannes), '| déblocages', (60 * bilan.debloques / bilan.t).toFixed(3), 'par minute');
+  if (process.env.CAUSES) console.log('   touches', JSON.stringify(bilan.causes));
+}
+// Marteleurs : ils ne regardent pas l'écran. Pastille à cadence fixe ou au hasard, avec directions au hasard, tournantes, tenues ou absentes.
+function marteleurs() {
+  const F = { 'pastille seule': () => -1, 'direction au hasard': (s, i) => i % 3 ? null : Math.floor(alea() * 5) - 1, 'croix tournante': (s, i) => Math.floor(i / 2) % 4, 'va-et-vient': (s, i) => Math.floor(i / 5) % 2 ? 1 : 3, 'tenue au hasard': (s, i) => i % 12 ? null : Math.floor(alea() * 4) };
+  for (const f in F) for (const cad of [0.12, 0.35, 0.9, 2, 3.5, 0]) { let r = 0, somme = 0, max = 0; const L = Math.max(100, K); for (let i = 0; i < L; i++) { const s = J.creer(J.plan(0), Math.floor(alea() * 1e9)); let nx = 0, u = 0, np = 0; while (!s.fini) { if (s.t >= nx) { const d = F[f](s, u++); if (d !== null) s.j.veut = d; nx = s.t + 0.12; } if (s.t >= np) { s.j.pose = true; np = s.t + (cad || 0.1 + alea() * 3); } J.unPas(s); s.evts.length = 0; } J.conclure(s); r += s.reussi; const v = J.score(s); somme += v; max = Math.max(max, v); } if (r / L > 0.02 || max > 950 || cad === 0) console.log('marteleur', f.padEnd(20), cad ? 'toutes les ' + cad + ' s' : 'au hasard', '| réussite', Math.round(100 * r / L), '% | score moyen', Math.round(somme / L), '| max', max); }
+}
+if (QUI === 'marteleurs' || QUI === 'tous') marteleurs();
+for (const nom of Object.keys(PROFILS)) if (QUI === 'tous' || QUI === nom) profil(nom);

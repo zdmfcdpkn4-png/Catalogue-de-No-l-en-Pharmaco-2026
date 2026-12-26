@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Carrousel des Pharmacogames</title>
+<meta name="claude:search" content="Page d'essai d'une salle d'arcade en 3D : un anneau de bornes que l'on fait tourner, un vortex, de la musique, vingt mini-jeux jouables par niveaux de plus en plus durs, dont un casse-tête de logique tiré au sort, et un tableau des meilleurs scores à trois initiales. Décor violet, orange et jaune, dans l'esprit d'un sélecteur de jeux rétro.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:"Bricolage Grotesque";font-weight:600;src:url(fonts/bricolage-grotesque-latin-600-normal.woff2)}
+@font-face{font-family:"Bricolage Grotesque";font-weight:800;src:url(fonts/bricolage-grotesque-latin-800-normal.woff2)}
+@font-face{font-family:"Lilita One";src:url(fonts/lilita-one-latin-400-normal.woff2)}
+@font-face{font-family:Fredoka;font-weight:600;src:url(fonts/fredoka-latin-600-normal.woff2)}
+:root{color-scheme:light;--n:#26076D;--o:#EC7739;--j:#ECD567;--r:#E5B4D9;--l:#B9A6F0;--c:#FFFBF2;--ti:"Lilita One","Trebuchet MS",sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--o);color:var(--n);font:600 16px/1.45 "Bricolage Grotesque","Trebuchet MS",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--ti);font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(1.9rem,6vw,2.9rem)}h2{font-size:clamp(1.6rem,4.6vw,2.2rem)}h3{font-size:1.3rem}
+p{margin:.5em 0;max-width:68ch}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--n);outline-offset:3px}
+.b{padding:22px max(16px,calc((100vw - 1120px)/2))}
+.haut{padding-bottom:12px}
+
+/* Scène commune */
+.salle{position:relative;overflow:hidden;background:#1A0550;border-block:4px solid var(--n);color:var(--c)}
+.sc{position:relative;height:var(--h);overflow:hidden;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.sc:focus-visible{outline-color:var(--j);outline-offset:-6px}.sc.prise{cursor:grabbing}
+.sc *{pointer-events:none}.sc .it,.sc .it *{pointer-events:auto}
+.m{position:absolute;left:50%;top:0;width:0;height:0;transform-style:preserve-3d}
+.it{position:absolute;left:0;top:0}
+.it img{display:block;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none}
+.sy{display:block;fill:none;stroke:var(--n);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.scel{display:grid;place-content:center;justify-items:center;width:100%;height:100%;background:repeating-linear-gradient(135deg,#3A1590 0 12px,#2C0D78 12px 24px);color:var(--j);font:400 1.1em/1.1 var(--ti);text-align:center}
+.scel svg{width:3em;margin-bottom:.3em}
+
+/* A. Bornes d'arcade. 1em = un dixième de la largeur d'une borne */
+.sA{--h:clamp(400px,54vh,520px);background:radial-gradient(90% 60% at 50% 34%,#5A2BC0 0,#2F0F86 48%,#1A0550 100%)}
+.neon{position:absolute;left:50%;top:14px;transform:translateX(-50%);white-space:nowrap;font:400 clamp(1.25rem,5.4vw,2.1rem)/1 var(--ti);color:#FFF3B8;text-shadow:0 0 6px #ECD567,0 0 20px #EC7739;padding:.35em .8em;border:3px solid #FFC9E8;border-radius:99px;box-shadow:0 0 12px #E07BC4,inset 0 0 12px #E07BC4}
+.bo{width:10em;height:19em;left:-5em!important;transform-origin:5em 0;transform-style:preserve-3d}
+.bo>*{position:absolute}
+.bo .co{left:-1.5em;width:7.2em;height:19em;top:0;transform-origin:1.5em 50%;background:linear-gradient(90deg,var(--k) 0 18%,#2C0B7C 18%);clip-path:polygon(16% 0,100% 0,100% 100%,0 100%,0 59%,3% 56%,21% 52%,21% 14%,4% 11%)}
+.bo .co i{position:absolute;left:28%;top:20%;width:56%;aspect-ratio:1;border-radius:50%;background:var(--k)}.bo .co i svg{width:74%;margin:13%}
+.bo .cg{transform:translateX(0) rotateY(-90deg) scaleX(-1)}
+.bo .cd{transform:translateX(10em) rotateY(-90deg) scaleX(-1)}
+.bo .fr{left:0;top:0;width:10em;height:2.2em;transform:translateZ(1.2em);display:grid;place-items:center;padding:0 .4em;background:linear-gradient(#FFFDF4,var(--k));border:.14em solid var(--n);border-radius:.4em .4em 0 0;color:var(--n);text-align:center}
+.bo .fr b{font:400 .86em/1 var(--ti)}
+.bo .ec{left:0;top:2.2em;width:10em;height:8.2em;padding:.5em .55em;background:#12032F}
+.bo .ec>div{height:100%;border-radius:.5em;overflow:hidden;border:.1em solid #7E55E0}
+.bo .pu{left:0;top:9.9em;width:10em;height:2.3em;transform-origin:50% 0;transform:rotateX(52deg);background:linear-gradient(var(--n),#4A22B0);border-top:.12em solid var(--k)}
+.bo .pu i{position:absolute;border-radius:50%}
+.bo .pu .ma{left:1.9em;top:-.2em;width:1.3em;height:1.3em;background:radial-gradient(circle at 35% 30%,#FFD2B8,#EC7739 45%,#A9440F);box-shadow:0 .8em 0 -.42em #1A0550}
+.bo .pu .p1,.bo .pu .p2,.bo .pu .p3{top:.75em;width:1em;height:1em;background:var(--j);box-shadow:0 .16em 0 #8C7413}.bo .pu .p1{left:5em}.bo .pu .p2{left:6.4em;background:var(--r);box-shadow:0 .16em 0 #8D5580}.bo .pu .p3{left:7.8em;background:#7FC8E8;box-shadow:0 .16em 0 #2F6E8D}
+.bo .ba{left:0;top:11.3em;width:10em;height:7.7em;transform:translateZ(1.8em);background:linear-gradient(#3A1590,#1F0761);border:.14em solid var(--n);border-top-color:var(--k)}
+.bo .ba .mo{position:absolute;left:50%;top:1.2em;width:4em;height:4em;margin-left:-2em;border-radius:50%;background:var(--k);border:.14em solid var(--c)}.bo .ba .mo svg{width:2.9em;margin:.41em}
+.bo .ba .fe{position:absolute;left:50%;bottom:.6em;width:2.6em;height:1.2em;margin-left:-1.3em;border-radius:.2em;background:#0E0229;border:.1em solid var(--l)}.bo .ba .fe::after{content:"";position:absolute;left:50%;top:20%;width:.16em;height:60%;background:var(--j)}
+.bo .do{left:0;top:0;width:10em;height:19em;transform:translateZ(-5.6em) rotateY(180deg);background:linear-gradient(90deg,#1F0761,#3A1590 50%,#1F0761);border:.14em solid var(--k)}.bo .do::after{content:"";position:absolute;inset:3em 2.4em auto;height:3em;background:repeating-linear-gradient(#12032F 0 .3em,transparent .3em .7em)}
+.bo .to{left:0;top:0;width:10em;height:6.8em;transform-origin:50% 0;transform:translateZ(1.2em) rotateX(-90deg);background:linear-gradient(var(--k),#5B36B8)}
+.bo .cotes{transform-style:preserve-3d}
+.sp,.cm{position:absolute;left:-100px;top:-100px;width:200px;height:200px;opacity:0;pointer-events:none}.sp svg,.cm svg{display:block;width:100%;height:100%}
+.hs{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:.12em;padding:.3em .6em;background:#12032F;color:#FFF3B8;font:400 .82em/1.12 var(--ti);opacity:0;transition:opacity .35s}.ec>div{position:relative}.hs.vu{opacity:1}.hs b{color:#FF9BD8;font-weight:400;text-align:center;margin-bottom:.15em}.hs span{display:grid;grid-template-columns:1em 1fr auto;gap:.5em}.hs span:first-of-type{color:var(--j)}
+.bo .om{inset:0;transform:translateZ(1.9em);background:#12032F;opacity:0;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+
+/* Encadré */
+.enc{position:relative;display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:10px;align-items:center;max-width:640px;margin:0 auto;padding:12px 14px 18px;text-align:center}
+.fl{width:52px;height:52px;border:3px solid var(--j);border-radius:50%;background:none;color:var(--j);font:400 1.5rem/1 var(--ti)}
+.enc .nom{font:600 clamp(1.35rem,5.6vw,1.8rem)/1.08 Fredoka,sans-serif;min-height:2.16em;display:grid;place-items:center;margin:0}
+.enc .ph{min-height:2.9em;margin:4px 0 0}.enc .sco{margin:4px 0 10px;color:var(--j);min-height:1.45em}
+.go{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.go button,.act{min-height:50px;padding:8px 24px;border:3px solid var(--n);border-radius:99px;background:var(--j);color:var(--n);font:400 1.25rem/1 var(--ti);box-shadow:0 5px 0 #A98F22}
+.go button:active{transform:translateY(4px);box-shadow:0 1px 0 #A98F22}.go .ha{background:var(--c);box-shadow:0 5px 0 #9C8CC8}.go button:disabled{background:#8D7FBA;box-shadow:none;cursor:default}
+.salle .enc :focus-visible{outline-color:var(--c)}
+
+.hx{display:flex;gap:10px;justify-content:center;align-items:center;margin:4px 0 10px;color:var(--j);min-height:44px}.hx .sco{margin:0}
+#son{flex:none;width:44px;height:44px;padding:0;border:2px solid var(--l);border-radius:50%;background:#3A1590;color:var(--c)}#son svg{width:22px;height:22px;display:block;margin:auto}
+.nom.att{color:transparent;position:relative}.nom.att::after{content:"? ? ?";position:absolute;inset:0;display:grid;place-items:center;color:var(--j)}
+/* Écran des scores */
+#hs{position:fixed;inset:0;z-index:9500;display:none;overflow:auto;background:radial-gradient(90% 60% at 50% 20%,#4A22B0,#14033F 80%);color:var(--c);text-align:center;font-family:var(--ti)}
+#hs.vu{display:grid;place-items:center}#hs>div{width:min(430px,100%);padding:20px 16px}
+#hs h2{color:#FFF3B8;text-shadow:0 0 14px #EC7739}#hs .gr{font-size:clamp(3.2rem,18vw,5rem);line-height:1;color:var(--j);margin:.15em 0;font-variant-numeric:tabular-nums}#hs .rg{font-size:1.25rem;margin:0 0 14px;color:#FF9BD8}
+.ini{display:flex;justify-content:center;gap:12px}.ini>div{display:grid;justify-items:center}.ini button{width:64px;height:48px;border:0;background:none;color:var(--l);font-size:1.5rem}.ini output{width:64px;height:76px;display:grid;place-items:center;font-size:3.2rem;line-height:1;background:#12032F;border:3px solid var(--l);border-radius:12px;color:var(--j)}.ini .ac output{border-color:var(--j);box-shadow:0 0 16px #EC7739}
+#hs ol{list-style:none;margin:14px 0;padding:0;font-size:1.45rem}#hs li{display:grid;grid-template-columns:1.6em 1fr auto;gap:10px;margin:0;padding:7px 14px;text-align:left;font-variant-numeric:tabular-nums}#hs li:nth-child(odd){background:rgba(255,255,255,.07)}#hs li.moi{background:var(--j);color:var(--n);animation:cl .5s steps(1) 6}@keyframes cl{50%{background:var(--o)}}
+#hs .go{margin-top:14px}#hs :focus-visible{outline-color:var(--c)}
+/* Le tableau final commun (note sur 10) laisse la place à l'écran d'arcade */
+#zone .pj-fin{opacity:0!important;animation:none!important}
+@media(prefers-reduced-motion:reduce){#hs li.moi{animation:none}.hs{transition:none}}
+
+#hs .suite{font:600 1.05rem/1.5 "Bricolage Grotesque",sans-serif;margin:0 auto 6px}#hs li small{font-size:.62em;opacity:.75}
+#pd{position:fixed;inset:0;z-index:9200;display:none;overflow:auto;background:#FFFBF2;-webkit-overflow-scrolling:touch}#pd.vu{display:block}
+.pdb{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;background:var(--n);color:var(--c)}.pdb button{min-height:44px;padding:4px 18px;border:0;border-radius:99px;background:var(--j);color:var(--n);font-weight:800}.pdb time{font:400 1.7rem/1 var(--ti);color:var(--j);min-width:3.6em;text-align:right;font-variant-numeric:tabular-nums}.pdb .presse{color:#FF9A8A}.pdb .perdu{animation:pe .5s 2}@keyframes pe{50%{color:#fff;transform:scale(1.25)}}
+#pdr{max-width:1000px;margin:0 auto;padding:10px 14px 0;font-size:.95rem;line-height:1.35}#pdr p{margin:0 0 6px}.lieu{display:inline-block;margin-right:6px;padding:2px 10px;border-radius:99px;background:var(--n);color:var(--j)}@media(max-width:520px){#pdz .ct-zone.ct-z9{width:calc(100vw - 8px);max-width:none;margin-left:calc(50% - 50vw + 4px)}}#pdr ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}#pdr li{display:flex;gap:8px;align-items:center;margin:0;padding:6px 10px;border-radius:10px;background:#F3E7A8}#pdr svg{flex:none;width:26px;height:26px}
+#pdz{max-width:1000px;margin:0 auto;padding:0 6px 30px}#pdz .ct-outils{flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:thin}#pdz .ct-perso{flex:none}#pdz .ct-onglets small{display:none}@media(min-width:760px){#pdz .ct-outils{flex-wrap:wrap}}summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+#pdz .ct-tete,#pdz .ct-recit,#pdz .ct-vu{display:none}#pdz .ct-carte{border:0;box-shadow:none;padding:8px}
+.de{margin-top:20px}select{min-height:44px;padding:4px 12px;border:3px solid var(--n);border-radius:12px;background:var(--c);color:var(--n);font:inherit}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.95rem;line-height:1.35;margin:12px 0 26px}th,td{padding:9px 10px;text-align:left;vertical-align:top;border-bottom:2px solid #E5DDF5}thead th{border-color:var(--n)}tbody th{font-weight:800}
+@media(max-width:700px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:2px solid #E5DDF5}.stack th,.stack td{border:0;padding:2px 0}.stack td{display:grid;grid-template-columns:7.6em 1fr;gap:8px}.stack td::before{content:attr(data-l);opacity:.7}.stack tbody th{font:400 1.15rem/1.2 var(--ti)}}
+@media(prefers-reduced-motion:reduce){.pdb .perdu{animation:none}}
+
+/* Projet */
+.avis{background:var(--c)}
+.tr{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:26px;margin-top:16px}
+.tr p{margin:.35em 0}.tr .rec{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--n);color:var(--j)}
+.qs{background:var(--j)}
+fieldset{border:0;padding:18px 0;margin:0;border-top:3px solid var(--n)}
+legend{float:left;width:100%;font:400 1.3rem/1.15 var(--ti);padding:0}legend+*{clear:both}
+.op{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:8px;margin-top:10px}
+.op label{display:flex;gap:10px;align-items:flex-start;padding:12px;border:3px solid var(--n);border-radius:14px;background:var(--c);cursor:pointer;line-height:1.3}
+.op label:has(:checked){background:var(--n);color:var(--c)}.op label:has(:focus-visible){outline:3px solid var(--n);outline-offset:3px}
+.op input{flex:none;width:20px;height:20px;margin:1px 0;accent-color:var(--o)}.op small{display:block;font-size:.9rem;opacity:.85}
+textarea{width:100%;min-height:84px;padding:12px;border:3px solid var(--n);border-radius:14px;background:var(--c);color:var(--n);font:inherit}
+.act{background:var(--n);color:var(--j);box-shadow:none;margin-top:12px}
+#txt{white-space:pre-wrap;background:var(--c);border-radius:14px;padding:14px;margin-top:14px;user-select:text}
+ul{padding-left:1.2em;max-width:72ch}li{margin:.35em 0}
+
+/* Partie en cours : mêmes règles que le plein écran du site (enigme.js), dont dépend la taille du jeu (jeux.js) */
+#jeu{display:none}
+html.eg-plein,html.eg-plein body{overflow:hidden}
+html.eg-plein *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html.eg-plein #jeu{display:block}
+.eg-jbar{position:fixed;inset:0 0 auto;z-index:9001;display:flex;justify-content:center;padding:8px;background:var(--n)}
+.eg-jbar{align-items:center;gap:14px;color:#FFFBF2;font-size:.95rem;line-height:1.2}.eg-jbar b{display:block;color:#ECD567}.eg-jbar button{min-height:44px;padding:4px 20px;border:0;border-radius:99px;background:var(--j);color:var(--n);font-weight:800}
+.eg-ill{position:fixed;left:0;right:0;z-index:9000;width:100%;margin:6px auto 0;box-shadow:0 0 0 100vmax #FFFBF2}
+.pj-cv{display:block;border-radius:12px;touch-action:none}
+@media(min-width:760px){.enc{padding-bottom:22px}.enc .nom{min-height:1.1em}.enc .ph{min-height:1.5em}}
+/* Fond en profondeur : mur, plafond et colonnes (.fd), sol et reflet (.sol), lueurs de premier plan (.lu) */
+.fd,.lu{position:absolute;inset:0;overflow:hidden}.fd{bottom:-6%;transform-origin:50% 0}
+.fd i,.sol i,.lu i{position:absolute;left:0;top:0;height:100%;background:0 0/auto 100% repeat-x;will-change:transform}
+.fd .mu{height:67.9%;background-image:url(decor/mur.webp)}.fd .cl{height:75.5%;background-image:url(decor/colonnes.webp)}
+.fd .pf{width:100%;height:67.9%;will-change:auto;background:linear-gradient(rgba(20,3,63,.5),rgba(26,5,80,.16) 34%,rgba(26,5,80,.04) 62%,rgba(126,85,224,.5) 100%)}
+.fd::after{content:"";position:absolute;inset:0;background:radial-gradient(62% 58% at 50% 44%,rgba(20,3,63,.34),rgba(20,3,63,.02) 62%,rgba(20,3,63,.4))}
+.sA .sol{position:absolute;inset:auto 0 0;height:29.5%;overflow:hidden;transform-origin:50% 100%;background:linear-gradient(#5A2BC0,#2A0C7A 34%,#14033F);box-shadow:0 0 26px 4px rgba(185,166,240,.55)}
+.sol .re{top:0;height:244%;background-image:url(decor/mur.webp);opacity:.3}
+.sol::before,.sol::after{content:"";position:absolute;left:50%;transform:translateX(-50%);border-radius:50%}
+.sol::before{top:-46%;width:max(1100px,150%);height:190%;background:repeating-radial-gradient(closest-side,transparent 0 11%,rgba(185,166,240,.3) 11.6% 12%,transparent 12.8% 17%);mask-image:linear-gradient(transparent 22%,#000 60%);-webkit-mask-image:linear-gradient(transparent 22%,#000 60%)}
+.sol::after{top:8%;width:min(620px,120%);height:70%;background:radial-gradient(closest-side,rgba(236,213,103,.6),rgba(236,119,57,.24) 60%,transparent)}
+.lu{opacity:.5}.neon{z-index:2}.lu i{background-image:url(decor/lueurs.webp)}
+#hs{background:radial-gradient(90% 60% at 50% 24%,rgba(74,34,176,.72),rgba(20,3,63,.93) 78%),#14033F url(decor/mur.webp) 50% 0/auto 100% fixed}
+</style>
+</head>
+<body>
+<header class="b haut">
+<h1>La salle d'arcade de l'après-fêtes</h1>
+<p>Lancez l'anneau très fort pour relancer le vortex. Touchez la borne de face : les niveaux durcissent tant que vous tenez, et vos initiales entrent au tableau.</p>
+</header>
+<main>
+<section class="salle" aria-label="Maquette">
+<div id="scene"></div>
+<div class="enc"><button class="fl" type="button" id="prec" aria-label="Jeu précédent">‹</button>
+<div aria-live="polite"><p class="nom" id="nom"></p><p class="ph" id="ph"></p><div class="hx"><p class="sco" id="sco"></p><button type="button" id="son"></button></div></div>
+<button class="fl" type="button" id="suiv" aria-label="Jeu suivant">›</button>
+<div class="go"><button type="button" id="jouer">Jouer</button><button type="button" class="ha" id="hasard">Au hasard</button></div></div>
+</section>
+
+<section class="b qs"><h2>Une partie d'arcade</h2>
+<div class="tr">
+<div><h3>Des niveaux courts</h3><p>Chaque niveau a un objectif. Atteint, on passe au suivant, plus dur. Manqué, la partie s'arrête. Un débutant joue une à deux minutes, un bon joueur plutôt trois à sept, et jusqu'à douze au biathlon.</p></div>
+<div><h3>Un score qui grimpe</h3><p>Objectif tout juste atteint : 1 000 points. Faire mieux rapporte jusqu'à 3 000. Le tout est multiplié par le niveau : x 1, x 1,5, x 2… La même échelle pour les vingt-deux bornes.</p></div>
+<div><h3>Un Pharmadoku sans fin</h3><p>Chaque affaire est tirée au sort, avec une seule solution. La taille va de 6 à 9, les plans prennent des contours irréguliers ou s'allongent, et de nouvelles règles arrivent niveau après niveau. Sept décors : la pharmacie, station spatiale, Far West, cité du futur, fonds marins, manoir hanté, fête foraine. Un dossier faux coûte 30 secondes.</p></div>
+</div>
+<p class="de"><label for="dep">Pour essayer la suite sans tout rejouer, commencer au niveau</label> <select id="dep"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select> <label for="dec">décor du Pharmadoku</label> <select id="dec"><option value="">au hasard</option></select></p>
+</section>
+<section class="b avis"><h2>Durée et difficulté, jeu par jeu</h2>
+<details id="dj" open><summary>Les 19 jeux déjà parus</summary>
+<p>Dernière colonne : niveau atteint et durée pour trois joueurs simulés, maladroit, moyen et adroit. Ce sont des joueurs inventés, pas des mesures sur l'équipe.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Jeu</th><th>Un niveau</th><th>Ce qui durcit</th><th>Objectif aux niveaux 1, 4 et 8</th><th>Parties simulées</th></tr></thead><tbody id="tj"></tbody></table></div></details>
+<h2>Le Pharmadoku, niveau par niveau</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Niveau</th><th>Temps</th><th>L'affaire</th></tr></thead><tbody id="tp"></tbody></table></div>
+</section>
+<section class="b qs"><h2>Ce qui est décidé</h2>
+<ul><li>Un tableau commun à tous les joueurs, par borne. Ici, il est encore propre à votre appareil : le vrai demande une action nouvelle du serveur.</li>
+<li>Les 21 jeux d'adresse, plus le Pharmadoku avec son générateur.</li>
+<li>Ouverture le 5 janvier, tout d'un coup, en haut de la page Pharmacogames.</li>
+<li>Tout visiteur peut jouer ; seuls les joueurs connectés entrent au tableau.</li></ul></section>
+<section class="b avis"><h2>À savoir</h2>
+<ul><li>Les temps du Pharmadoku sont mon estimation : aucune partie réelle ne les a encore vérifiés. Dites-moi s'ils sont trop courts ou trop longs.</li>
+<li>Pendant la partie, certains jeux affichent encore leur note sur 10. L'enlever demande de modifier les jeux eux-mêmes.</li>
+<li>Les scores ZAC, PUI, BPP, DCI et LOT sont fictifs. Les deux jeux de la finale du 25 restent sous scellé.</li>
+<li>Rien n'a été essayé sur un vrai iPhone ni un vrai iPad.</li></ul></section>
+</main>
+<div id="hs" role="dialog" aria-modal="true" aria-label="Meilleurs scores"></div>
+<div id="pd"></div>
+<div id="jeu"><div class="eg-jbar"><button type="button" id="quit">Quitter</button><span id="info"></span></div><div class="eg-ill jeu" id="zone"></div></div>
+<script src="donnees.js"></script>
+<script src="jeux.js"></script>
+<script src="casse-tete.js"></script>
+<script src="themes.js"></script>
+<script src="generateur.js"></script>
+<script src="niveaux.js"></script>
+<script src="simule.js"></script>
+<script src="maquette.js"></script>
+</body>
+</html>

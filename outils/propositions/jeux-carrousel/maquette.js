@@ -1,0 +1,255 @@
+{
+const $ = s => document.querySelector(s), calme = matchMedia("(prefers-reduced-motion:reduce)").matches;
+const lire = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+const garder = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const borne = (x, a, b) => Math.max(a, Math.min(b, x)), fr = n => Number(n).toLocaleString("fr-FR");
+const TEINTES = ["#EC7739", "#ECD567", "#E5B4D9", "#7FC8E8", "#B9A6F0"];
+const CADENAS = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 9V6.5a4 4 0 0 1 8 0V9" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="3.5" y="9" width="13" height="9.5" rx="2.5" fill="currentColor"/></svg>';
+// Spirale et traînées : dessins repris tels quels de vote-carrousel.js.
+const SPIRALE = '<svg viewBox="-100 -100 200 200" aria-hidden="true">' + Array.from({ length: 6 }, (_, b) => { const pt = (t, k) => { const r = 9 + 88 * t, a = b * Math.PI / 3 + 3.5 * Math.pow(t, .7) + k * (1 - t * .5); return (r * Math.cos(a)).toFixed(1) + " " + (r * Math.sin(a)).toFixed(1); }, T = Array.from({ length: 17 }, (_, i) => i / 16); return '<path d="M' + T.map(t => pt(t, 0)).join("L") + "L" + T.reverse().map(t => pt(t, .3 * Math.sin(Math.PI * t) + .03)).join("L") + 'Z" fill="' + ["#FFE27A", "#A488FF", "#F2A9DF"][b % 3] + '" fill-opacity=".9"/>'; }).join("") + "</svg>";
+const COMETE = '<svg viewBox="-100 -100 200 200" aria-hidden="true" fill="none">' + [["#FFE27A", 0], ["#F2A9DF", Math.PI]].map(([k, a0]) => Array.from({ length: 12 }, (_, i) => { const a = a0 + i * .19, b = a + .192, pt = z => (92 * Math.cos(z)).toFixed(1) + " " + (92 * Math.sin(z)).toFixed(1); return '<path d="M' + pt(a) + "A92 92 0 0 1 " + pt(b) + '" stroke="' + k + '" stroke-width="' + (8 - i * .55).toFixed(1) + '" stroke-opacity="' + (.95 * Math.pow(1 - i / 12, 1.3)).toFixed(2) + '"/>'; }).join("")).join("") + "</svg>";
+// Les deux jeux de la finale du 25 ne sont pas parus : ni nom, ni image.
+const L = JEUX.concat([1, 2].map(i => ({ t: "Finale, jeu " + i, p: "Sous scellé : la porte du 25 n'est pas encore parue.", clos: true })));
+const N = L.length, PAS = 360 / N, mod = (a, n) => ((a % n) + n) % n;
+
+// Tableaux des scores : cinq lignes par jeu, en points d'arcade (même échelle pour tous, niveaux.js). Départ fictif.
+const NB = 5, siens = lire("mq3-scores", {}), ARC = PharmacoArcade;
+const table = n => [["ZAC", 30000, 8], ["PUI", 18000, 6], ["BPP", 10000, 4], ["DCI", 5000, 3], ["LOT", 2000, 2]].map(([i, s, v]) => ({ i, s, v })).concat(siens[n] || []).sort((a, b) => b.s - a.s || (b.t || 0) - (a.t || 0)).slice(0, NB);
+
+const sym = g => '<svg class="sy" viewBox="0 0 24 24" aria-hidden="true">' + (g.d || '<path d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="4.500" y="11" width="15" height="10" rx="2.500" fill="#FFFBF2"/>') + "</svg>";
+const lignes = g => "<b>Meilleurs scores</b>" + table(g.n).map((x, k) => "<span><i>" + (k + 1) + "</i><i>" + x.i + "</i><i>" + fr(x.s) + "</i></span>").join("");
+const ecran = g => g.clos ? '<div class="scel">' + CADENAS + "Sous scellé</div>" : '<img alt="" draggable="false" src="ecrans/' + g.n + '.webp"><div class="hs">' + lignes(g) + "</div>";
+const piece = g => '<div class="co cg"><i>' + sym(g) + '</i></div><div class="co cd"><i>' + sym(g) + '</i></div><div class="do"></div><div class="to"></div><div class="ec"><div>' + ecran(g) + '</div></div><div class="fr"><b>' + g.t + '</b></div><div class="pu"><i class="ma"></i><i class="p1"></i><i class="p2"></i><i class="p3"></i></div><div class="ba"><div class="mo">' + sym(g) + '</div><div class="fe"></div></div><div class="om"></div>';
+
+$("#scene").innerHTML = '<div class="sc sA" tabindex="0" role="group" aria-roledescription="carrousel" aria-label="Jeux : flèches pour tourner, Entrée pour jouer"><div class="fd"><i class="mu"></i><i class="pf"></i><i class="cl"></i></div><div class="sol"><i class="re"></i></div><div class="neon">Salle des Pharmacogames</div><div class="m"><i class="sp">' + SPIRALE + '</i><i class="cm">' + COMETE + '</i></div><div class="lu"><i></i></div></div>';
+const s = $(".sc"), m = $(".m"), sp = $(".sp"), cm = $(".cm");
+m.style.transformStyle = "flat";
+const pieces = L.map((g, i) => { const e = document.createElement("div"); e.className = "it bo"; e.style.setProperty("--k", TEINTES[i % 5]); e.innerHTML = piece(g); e.dataset.i = i; m.append(e); const c = e.children; e._ = { cg: c[0], cd: c[1], do: c[2], to: c[3], av: [c[4], c[5], c[6], c[7]], om: c[8], hs: e.querySelector(".hs"), vus: {} }; return e; });
+
+// Décor en profondeur (arcade/decor, dessiné par outils/propositions/jeux-carrousel/decor.js) : mur flou au loin et son reflet, colonnes à
+// mi-distance, lueurs tout près. Chaque plan défile à sa vitesse [élément, tours d'image par tour d'anneau, hauteur, largeur/hauteur de l'image].
+const FOND = [[$(".mu"), 2, .72, 1024 / 416], [$(".re"), 2, .72, 1024 / 416], [$(".cl"), 3, .8, 2.4], [$(".lu i"), 7, 1, 2.4]], fd = $(".fd"), sol = $(".sol");
+let fond = 0, vuFond = null;
+function derouler(e0, a0) {
+  const x = pos - a0 / PAS; if (vuFond !== null) fond += borne(mod(x - vuFond + N / 2, N) - N / 2, -.1, .1); vuFond = x; // plafonné : le décor ne clignote pas dans le vortex
+  FOND.forEach(f => { f[0].style.transform = "translate3d(" + (-mod(fond * f[1] / N, 1) * f[4]).toFixed(1) + "px,0,0)" + (f[0].className === "re" ? " scaleY(-1)" : ""); });
+  fd.style.transform = "translate3d(0," + (-e0 * 14).toFixed(2) + "%,0)"; sol.style.transform = "scaleY(" + (1 + e0 * .42).toFixed(3) + ")";
+}
+let w = 1, r = 1, P = 1, Y = 0, recul = 0, pos = lire("mq-pos", 4), but = pos, raf = 0, vu = -1, dernier = 0, prise = null, tb = null;
+function taille() {
+  const l = s.clientWidth, h = s.clientHeight; w = Math.min(l * .47, (h - 92) / 2.02, 210); r = w * (l < 600 ? 1.2 : 1.36) / 2 / Math.tan(Math.PI / N); P = w * 7;
+  FOND.forEach(f => { f[4] = Math.round(h * f[2] * f[3]); f[0].style.width = l + f[4] + "px"; f[0].style.backgroundSize = f[4] + "px 100%"; });
+  m.style.fontSize = w / 10 + "px"; const o = h * .42; m.style.top = o + "px"; Y = h - w * 1.9 - 26 - o;
+  recul = Math.max(w * 2, 2 * r * P / (l * 1.02) - P - r, (1.23 * r + 1.5 * w) * P / (h * .76) - P - r); // en plein vortex, on recule jusqu'à voir tout l'anneau
+}
+const montre = (e, k, el, oui) => { if (e._.vus[k] !== oui) { e._.vus[k] = oui; el.style.display = oui ? "" : "none"; } };
+function dessiner() {
+  const e0 = tb ? tb.e : 0, a0 = tb ? tb.a : 0, H = w * 1.9, incl = e0 * 38; derouler(e0, a0);
+  const base = "perspective(" + P.toFixed(0) + "px) translate3d(0," + (Y + H / 2 - e0 * w * .55).toFixed(1) + "px," + (-r - e0 * recul).toFixed(1) + "px) rotateX(" + (-incl).toFixed(2) + "deg)";
+  pieces.forEach((e, i) => {
+    let d = mod(i - pos + N / 2, N) - N / 2, a = d * PAS + a0; a = mod(a + 180, 360) - 180;
+    const q = Math.abs(a) / PAS, vis = tb ? true : q < 4.6; montre(e, "e", e, vis); if (!vis) return;
+    const z = Math.cos(a * Math.PI / 180), p = tb ? 0 : Math.max(0, 1 - q), face = z > -.05;
+    e.style.zIndex = Math.round(60 + z * 50);
+    e.style.transform = base + " rotateY(" + a.toFixed(2) + "deg) translate3d(0," + (-H / 2).toFixed(1) + "px," + (r + p * w * .22).toFixed(1) + "px)";
+    // Seuls les plans tournés vers le joueur sont dessinés : moins de calques pour le téléphone.
+    montre(e, "cg", e._.cg, a > .4 && a < 172); montre(e, "cd", e._.cd, a < -.4 && a > -172); montre(e, "do", e._.do, z < .3); montre(e, "to", e._.to, e0 > .02); e._.av.forEach((x, k) => montre(e, "a" + k, x, face));
+    const o = tb && e0 > .1 ? 0 : Math.min(.72, q * .3); montre(e, "om", e._.om, o > .01 && face); if (face) e._.om.style.opacity = o.toFixed(2);
+  });
+  const disque = (el, k, op, ang, sens) => { if (op < .01 && !el._v) return; el._v = op >= .01; el.style.opacity = op.toFixed(2); el.style.transform = base + " translateY(" + (H * k).toFixed(1) + "px) rotateX(90deg) rotateZ(" + ang.toFixed(1) + "deg) scale(" + (sens * r * 1.12 / 100).toFixed(3) + "," + (r * 1.12 / 100).toFixed(3) + ")"; };
+  const sens = tb && tb.a0 > 0 ? -1 : 1; disque(sp, .5, Math.min(1, e0 * 1.9), -a0 * .8, sens); disque(cm, .42, Math.min(1, e0 * 1.6), -a0 * 1.35, sens);
+}
+function encadre() {
+  const i = mod(Math.round(but), N), g = L[i], cache = Boolean(tb && tb.secret); $("#nom").classList.toggle("att", cache); $("#ph").style.visibility = $("#sco").style.visibility = cache ? "hidden" : ""; if (cache) { vu = -1; return; }
+  if (i === vu) return; vu = i;
+  $("#nom").textContent = g.t; $("#ph").textContent = g.p; $("#jouer").disabled = Boolean(g.clos); $("#jouer").textContent = g.clos ? "Pas encore" : "Jouer";
+  if (g.clos) $("#sco").textContent = "Nom caché dans cette maquette"; else { const [x] = table(g.n); $("#sco").textContent = "Record à battre : " + fr(x.s) + ", par " + x.i; }
+}
+const poser = () => { pos = but = mod(but, N); garder("mq-pos", pos); };
+function image(t) {
+  raf = 0;
+  if (tb) {
+    // Mêmes courbes que vote-carrousel.js, calculées sur l'horloge : une image perdue ne ralentit rien.
+    if (tb.pret) { tb.pret = false; tb.t = t; }
+    const p = borne((t - tb.t) / tb.d, 0, 1); tb.a = tb.a0 * Math.pow(1 - p, 2.35); tb.e = tb.e0 * Math.pow(1 - borne(p / .8, 0, 1), 1.35) * (tb.m ? Math.sin(Math.PI / 2 * borne(p / .14, 0, 1)) : 1);
+    if (p > .8 && tb.secret) { tb.secret = false; encadre(); }
+    if (p === 1) { tb = null; poser(); encadre(); }
+    dessiner(); if (tb) raf = requestAnimationFrame(image); return;
+  }
+  const dt = Math.min(.05, (t - dernier) / 1000 || .016); dernier = t;
+  if (!prise) { pos += (but - pos) * (1 - Math.exp(-dt * 6.5)); if (Math.abs(but - pos) < .002) pos = but; }
+  dessiner(); if (!prise) { if (pos !== but) raf = requestAnimationFrame(image); else poser(); }
+}
+const animer = () => { if (!raf) { dernier = performance.now(); raf = requestAnimationFrame(image); } };
+function aller(p) { if (tb) return hater(); but = p; if (calme) { poser(); dessiner(); } else animer(); encadre(); }
+function vortex(tours, duree, creux, secret) {
+  if (calme) { poser(); dessiner(); encadre(); return; }
+  pos = but; tb = { d: duree, a0: -360 * tours, e0: creux, a: -360 * tours, e: creux, secret, pret: true }; dessiner(); encadre(); animer();
+}
+const FORT = 11; // jeux par seconde, même seuil que la centrifugeuse
+function emballer(sens) {
+  const de = pos; but = Math.round(pos) + sens * (N * 3 + 1 + Math.floor(Math.random() * (N - 1))); while (L[mod(but, N)].clos) but += sens;
+  const a = (but - de) * PAS; vortex(4, 2700, .8, true); if (tb) { tb.a0 = tb.a = a; tb.e = 0; tb.m = true; dessiner(); }
+}
+function hater() { if (!tb || tb.court) return; Object.assign(tb, { t: performance.now(), pret: false, d: 600, a0: tb.a % 360, e0: tb.e, m: false, court: true }); }
+
+s.addEventListener("pointerdown", e => { if (e.button) return; if (tb) return hater(); prise = { id: e.pointerId, x: e.clientX, pos, h: [[e.timeStamp, e.clientX]], bouge: false, i: e.target.closest(".it")?.dataset.i }; });
+s.addEventListener("keydown", e => { const k = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (k) { e.preventDefault(); aller(Math.round(but) + k); } else if (e.key === "Enter") { e.preventDefault(); jouer(); } });
+addEventListener("pointermove", e => {
+  if (!prise || e.pointerId !== prise.id) return; const d = e.clientX - prise.x;
+  if (!prise.bouge) { if (Math.abs(d) < 7) return; prise.bouge = true; try { s.setPointerCapture(e.pointerId); } catch (x) {} s.classList.add("prise"); }
+  pos = but = prise.pos - d / (w * .85); prise.h.push([e.timeStamp, e.clientX]); while (prise.h.length > 2 && e.timeStamp - prise.h[0][0] > 120) prise.h.shift(); encadre(); animer();
+});
+function lacher(e) {
+  if (!prise || e.pointerId !== prise.id) return; const p = prise; prise = null; s.classList.remove("prise");
+  if (!p.bouge) { if (e.type === "pointerup" && p.i !== undefined) { const d = mod(+p.i - Math.round(pos) + N / 2, N) - N / 2; if (!Math.round(d)) jouer(); else aller(Math.round(pos) + Math.round(d)); } return; }
+  const a = p.h[0], z = p.h[p.h.length - 1], v = (a[1] - z[1]) / (w * .85) / Math.max(40, z[0] - a[0]) * 1000;
+  if (!calme && e.type === "pointerup" && Math.abs(v) > FORT) return emballer(Math.sign(v));
+  aller(Math.round(pos + borne(v * .32, -9, 9)));
+}
+addEventListener("pointerup", lacher); addEventListener("pointercancel", lacher);
+$("#prec").onclick = () => aller(Math.round(but) - 1); $("#suiv").onclick = () => aller(Math.round(but) + 1);
+$("#hasard").onclick = () => { if (tb) return hater(); const i = mod(Math.round(but), N); let j; do j = Math.floor(Math.random() * JEUX.length); while (j === i); but = j; vortex(2, 2300, .8, true); };
+$("#jouer").onclick = () => jouer();
+const plein = () => /eg-plein/.test(document.documentElement.className);
+const ro = new ResizeObserver(() => { if (!plein()) { taille(); dessiner(); } }); ro.observe(s);
+// Vortex d'ouverture : quand la salle est vraiment devant le joueur, une fois.
+const io = new IntersectionObserver(x => { if (x.some(y => y.isIntersecting)) { io.disconnect(); if (!prise && !partie && pos === but) vortex(5, 2900, 1, false); } }, { threshold: .6 }); 
+// Mode démonstration : l'écran de la borne de face alterne entre le jeu et son tableau.
+let tour = 0; setInterval(() => { if (document.hidden || tb || prise || plein()) return; tour++; pieces.forEach((e, i) => e._.hs && e._.hs.classList.toggle("vu", i === mod(Math.round(pos), N) && tour % 2 === 1)); }, 3500);
+
+// Musique : même fichier, même volume, même façon d'éveiller le son que la centrifugeuse. Elle se tait pendant une partie.
+const mus = { pos: 0 }; let veut = lire("mq-son", 1) === 1;
+const eveille = () => Boolean(mus.ctx && mus.ctx.state === "running");
+const HP = on => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/>' + (on ? '<path d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5"/>') + "</svg>";
+const bouton = () => { const on = veut && eveille(), b = $("#son"); b.innerHTML = HP(on); b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", on ? "Couper la musique" : "Jouer la musique"); };
+function eveiller() {
+  try {
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const neuf = !mus.ctx;
+    if (neuf) { mus.ctx = new A(); mus.gain = mus.ctx.createGain(); mus.gain.gain.value = .3; mus.gain.connect(mus.ctx.destination); mus.ctx.onstatechange = () => { bouton(); musique(); }; }
+    if (neuf || !eveille()) { mus.ctx.resume()?.catch?.(() => {}); const x = mus.ctx.createBufferSource(); x.buffer = mus.ctx.createBuffer(1, 1, 22050); x.connect(mus.ctx.destination); x.start(0); }
+  } catch (e) {}
+}
+function musique() {
+  const oui = veut && mus.ctx && !document.hidden && !plein();
+  if (oui && !mus.charge) mus.charge = fetch("audio/vote-centrifugeuse.mp3").then(x => { if (!x.ok) throw 0; return x.arrayBuffer(); }).then(a => new Promise((ok, ko) => mus.ctx.decodeAudioData(a, ok, ko))).then(b => { mus.buf = b; musique(); }).catch(() => { mus.charge = null; });
+  if (oui && mus.buf && !mus.src && eveille()) { const x = mus.ctx.createBufferSource(); x.buffer = mus.buf; x.loop = true; x.connect(mus.gain); x.start(0, mus.pos); mus.t0 = mus.ctx.currentTime - mus.pos; mus.src = x; }
+  if (!oui && mus.src) { mus.pos = (mus.ctx.currentTime - mus.t0) % mus.buf.duration; mus.src.stop(); mus.src.disconnect(); mus.src = null; }
+}
+$("#son").onclick = () => { veut = !(veut && eveille()); garder("mq-son", veut ? 1 : 2); if (veut) eveiller(); bouton(); musique(); };
+["pointerup", "touchend", "click", "keydown"].forEach(y => document.addEventListener(y, e => { if (!veut || e.target.closest?.("#son")) return; eveiller(); musique(); }, { capture: true, passive: true }));
+document.addEventListener("visibilitychange", musique); bouton();
+
+// Partie d'arcade : des niveaux de plus en plus durs tant que l'objectif est atteint. Le vrai jeu (jeux.js), sans aucun appel au site.
+let stop = null, partie = null, rendreReglages = null, attente = 0;
+const UNITE = { tennis: " points gagnés", volley: " points gagnés", labyrinthe: " au compteur" }, viser = (n, v) => (n === "haies" ? fr(v / 10) + " m d'avance" : fr(v) + (UNITE[n] || (v > 1 ? " points" : " point")).replace(v > 1 ? "" : "s gagnés", v > 1 ? "" : " gagné"));
+const depart = () => Math.max(0, (+$("#dep").value || 1) - 1);
+const nettoyer = () => { if (rendreReglages) rendreReglages(); rendreReglages = null; document.documentElement.classList.remove("eg-plein"); $("#zone").innerHTML = ""; $("#zone").removeAttribute("style"); $("#pd").classList.remove("vu"); stop = null; };
+const fermer = () => { nettoyer(); clearTimeout(attente); partie = null; $("#hs").classList.remove("vu"); $("#hs").innerHTML = ""; document.documentElement.style.overflow = ""; dispatchEvent(new Event("resize")); taille(); dessiner(); vu = -1; encadre(); musique(); s.focus({ preventScroll: true }); };
+function jouer() {
+  if (tb && tb.secret) return hater(); const g = L[mod(Math.round(but), N)]; if (g.clos || partie) return; if (tb) { tb = null; poser(); dessiner(); }
+  partie = { g, n: depart(), total: 0 }; g.n === "pharmadoku" ? enquete() : niveau();
+}
+function niveau() {
+  const { g, n } = partie, A = ARC.N[g.n], C = PharmacoJeux._coeur[A.cle], neuf = A.r(n), avant = {};
+  if (partie.n > partie.debut || partie.suite) if ("ficheMax" in C) Object.assign(neuf, { ficheMin: 0, ficheMax: .5 }); // la fiche du jeu ne revient pas à chaque niveau
+  Object.keys(neuf).forEach(k => (avant[k] = C[k])); Object.assign(C, neuf); rendreReglages = () => Object.assign(C, avant);
+  document.documentElement.classList.add("eg-plein"); musique();
+  $("#info").innerHTML = "<b>Niveau " + (n + 1) + "</b> Objectif : " + viser(g.n, ARC.cible(g.n, n));
+  stop = PharmacoJeux[g.n]($("#zone"), { duree: A.d(n), fiche: !partie.suite, titre: g.t, onFin: (note, bilan, brut) => {
+    const b = Math.max(0, ARC.brutDe(g.n, Math.round(brut) || 0)), ok = b >= ARC.cible(g.n, n), pts = ARC.points(g.n, n, b); nettoyer(); bilanNiveau(ok, pts, "Vous : " + viser(g.n, b) + ". Objectif : " + viser(g.n, ARC.cible(g.n, n)) + ".", A.dur);
+  } });
+}
+// Le tableau final commun (note sur 10) est passé d'un geste : l'écran d'arcade le remplace.
+const obs = new MutationObserver(() => { const f = $("#zone .pj-fin"); if (f && !f._vu) { f._vu = 1; setTimeout(() => f.click(), 560); } }); obs.observe($("#zone"), { childList: true });
+function bilanNiveau(ok, pts, detail, dur) {
+  partie.total += pts; const z = $("#hs"), n = partie.n; z.classList.add("vu"); document.documentElement.style.overflow = "hidden"; musique();
+  z.innerHTML = "<div><h2>" + (ok ? "Niveau " + (n + 1) + " réussi !" : "Partie terminée") + '</h2><p class="gr">' + (ok ? "+" : "") + fr(pts) + '</p><p class="rg">' + detail + "</p>" + (ok ? '<p class="suite">Total : ' + fr(partie.total) + "<br>Niveau " + (n + 2) + " : " + dur + '.<br>Points x ' + fr(ARC.coef(n + 1)) + "</p>" : '<p class="suite">Niveau atteint : ' + (n + 1) + ". Total : " + fr(partie.total) + "</p>") + '<div class="go"><button type="button" id="cont">' + (ok ? "Niveau " + (n + 2) : "Voir le tableau") + "</button>" + (ok ? '<button type="button" class="ha" id="arret">M\'arrêter là</button>' : "") + "</div></div>";
+  const finir = () => { const p = partie; clavier = null; clearTimeout(attente); resultat(p.g, p.total, n + 1); }, suivre = () => { clavier = null; clearTimeout(attente); z.classList.remove("vu"); z.innerHTML = ""; document.documentElement.style.overflow = ""; partie.n++; partie.suite = true; partie.g.n === "pharmadoku" ? enquete() : niveau(); };
+  $("#cont").onclick = ok ? suivre : finir; if (ok) $("#arret").onclick = finir; $("#cont").focus({ preventScroll: true });
+}
+$("#quit").onclick = () => { if (stop) stop(); fermer(); };
+
+// Pharmadoku d'arcade : une affaire tirée au sort par niveau (ouvrier.js), contre la montre ; un dossier faux coûte trente secondes.
+const decorVoulu = () => $("#dec").value; $("#dec").innerHTML += Object.entries(PharmadokuThemes.T).map(([k, x]) => '<option value="' + k + '">' + x.nom + "</option>").join(""); $("#dec").onchange = () => { for (const k in tires) delete tires[k]; };
+let ouvrier = null; const tires = {}, attendus = {};
+const tirer = k => { k = Math.min(k, PharmadokuGenerateur.ECHELLE.length - 1); if (tires[k]) { const v = tires[k]; delete tires[k]; return Promise.resolve(v); } if (!ouvrier) { ouvrier = new Worker("ouvrier.js"); ouvrier.onmessage = e => { const f = attendus[e.data.k]; delete attendus[e.data.k]; if (f) f(e.data); else tires[e.data.k] = e.data; }; } return new Promise(ok => { const deja = attendus[k] !== undefined; attendus[k] = ok; if (!deja) ouvrier.postMessage({ k, decor: decorVoulu() }); }); };
+const prevoir = k => { k = Math.min(k, PharmadokuGenerateur.ECHELLE.length - 1); if (!tires[k] && attendus[k] === undefined) { attendus[k] = null; ouvrier.postMessage({ k, decor: decorVoulu() }); } };
+const PICTO = { silence: '<circle cx="12" cy="12" r="9" fill="#C9B8F0"/><path d="M8 9l8 6M16 9l-8 6"/>', binome: '<circle cx="8" cy="12" r="5" fill="#8FC7E8"/><circle cx="16" cy="12" r="5" fill="#8FC7E8"/>', nord: '<path d="M12 21V4M5 11l7-7 7 7" fill="none" stroke-width="3.4"/>' };
+const picto = k => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#26076D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + PICTO[k] + "</svg>";
+const TH = () => PharmadokuThemes, img = x => 'url("data:image/svg+xml,' + encodeURIComponent(x).replace(/'/g, "%27") + '")';
+// Le plan d'un décor, dessiné en entier : sols, meubles, murs qui suivent le contour, noms des pièces. Il remplace celui de casse-tete.js.
+function dessinPlan(g) {
+  const D = TH().T[g.decor], n = g.n, h = g.h, G = g.plan, K = Object.keys(g.pieces).filter(k => k !== "_"), q = (r, c) => (r < 0 || c < 0 || r >= h || c >= n ? "_" : G[r][c]); let s = "", murs = "", noms = "", h2 = 7;
+  const alea = () => (h2 = (h2 * 16807) % 2147483647) / 2147483647, L = n * 10 + 1.6, H = h * 10 + 1.6;
+  s += '<rect x="-.8" y="-.8" width="' + L + '" height="' + H + '" fill="' + D.fond + '"/>'; if (D.etoiles) for (let i = 0; i < 90; i++) s += '<circle cx="' + (alea() * L).toFixed(1) + '" cy="' + (alea() * H).toFixed(1) + '" r="' + (.1 + alea() * .22).toFixed(2) + '" fill="#fff"/>'; else for (let i = 0; i < 40; i++) s += '<circle cx="' + (alea() * L).toFixed(1) + '" cy="' + (alea() * H).toFixed(1) + '" r="' + (.3 + alea() * .7).toFixed(2) + '" fill="#fff" fill-opacity=".09"/>';
+  for (let r = 0; r < h; r++) for (let c = 0; c < n; c++) { const k = G[r][c], x = c * 10, y = r * 10; if (k === "_") continue; s += '<rect x="' + x + '" y="' + y + '" width="10" height="10" fill="' + D.sol[K.indexOf(k) % 8] + '" stroke="#26076D" stroke-opacity=".17" stroke-width=".3"/>' + ((r + c) % 2 ? '<rect x="' + x + '" y="' + y + '" width="10" height="10" fill="#26076D" fill-opacity=".035"/>' : ""); }
+  for (let r = 0; r < h; r++) for (let c = 0; c < n; c++) { const m = g.meubles[r][c], x = c * 10, y = r * 10, i = TH().LETTRES.indexOf(m), j = "ct".indexOf(m);
+    if (i >= 0) s += '<rect x="' + (x + .7) + '" y="' + (y + 1.2) + '" width="8.900" height="8.300" rx="1.200" fill="#26076D" fill-opacity=".25"/><rect x="' + (x + .5) + '" y="' + (y + .6) + '" width="8.900" height="8.300" rx="1.200" fill="#fff" fill-opacity=".5"/><g transform="translate(' + (x + .9) + " " + (y + .7) + ') scale(.81)">' + D.meubles[i][2] + "</g>";
+    else if (j >= 0) s += '<g transform="translate(' + (x + .6) + " " + (y + .6) + ') scale(.88)">' + D.sieges[j][2] + "</g>";
+    else if (m === "É") s += '<rect x="' + x + '" y="' + y + '" width="10" height="10" fill="url(#zc)"/>'; }
+  for (let r = 0; r <= h; r++) for (let c = 0; c <= n; c++) { if (c < n && q(r, c) !== q(r - 1, c)) murs += "M" + c * 10 + " " + r * 10 + "h10"; if (r < h && q(r, c) !== q(r, c - 1)) murs += "M" + c * 10 + " " + r * 10 + "v10"; }
+  s += '<path d="' + murs + '" fill="none" stroke="#1B0550" stroke-width="1.700" stroke-linecap="square"/><path d="' + murs + '" fill="none" stroke="' + D.mur + '" stroke-width=".7" stroke-linecap="square"/>';
+  for (const k of K) { const r = G.findIndex(l => l.includes(k)), c = G[r].indexOf(k); let l = 1; while (G[r][c + l] === k) l++; const N = g.pieces[k].toUpperCase(), t = Math.min(2.05, (l * 10 - 1.6) / (N.length * .66)); if (t >= 1.25) noms += '<text x="' + (c * 10 + 1) + '" y="' + (r * 10 + 2.7) + '" font-size="' + t.toFixed(2) + '">' + N + "</text>"; else { const M = N.split(" "), a = Math.ceil(M.length / 2), P = [M.slice(0, a).join(" "), M.slice(a).join(" ")].filter(Boolean), u = Math.min(1.9, (l * 10 - 1.6) / (Math.max(...P.map(x => x.length)) * .66)); P.forEach((x, i) => (noms += '<text x="' + (c * 10 + 1) + '" y="' + (r * 10 + 2.5 + i * 1.9) + '" font-size="' + u.toFixed(2) + '">' + x + "</text>")); } }
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-.8 -.8 ' + L + " " + H + '"><defs><pattern id="zc" width="2.400" height="2.400" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.400" height="2.400" fill="#C4BFD3"/><path d="M0 0v2.400" stroke="#8F88A8" stroke-width="1.900"/></pattern></defs>' + s + '<g font-family="monospace" font-weight="700" fill="#26076D" stroke="#FFFBF2" stroke-width=".55" paint-order="stroke">' + noms + "</g></svg>";
+}
+function styles(g) {
+  const c = (k, x) => { const [a, b] = k.split(","); return '#pdz .ct-c[data-r="' + a + '"][data-c="' + b + '"]{' + x + "}"; }; let s = Object.entries(g.cons).map(([k, v]) => c(k, "background:" + img(picto(v)) + " 92% 92%/46% no-repeat")).join("");
+  if (!g.decor) return s + g.meubles.map((l, a) => [...l].map((m, b) => (m === "É" ? c(a + "," + b, "background:repeating-linear-gradient(45deg,#A9A3BD 0 4px,#C4BFD3 4px 9px)") : "")).join("")).join("");
+  const n = g.n * 10 + 1.6, h = g.h * 10 + 1.6; s += "#pdz .ct-plan{opacity:0}#pdz .ct-zone{background:" + img(dessinPlan(g)) + " 0 0/100% 100% no-repeat;border-radius:6px;overflow:hidden}#pdz .ct-c[data-r]:focus-visible{z-index:3}";
+  g.plan.forEach((l, a) => [...l].forEach((k, b) => { if (k === "_") s += c(a + "," + b, "visibility:hidden"); }));
+  if (g.h < g.n) s += "#pdz .ct-zone{aspect-ratio:" + n + "/" + h + "}#pdz .ct-grille{inset:auto;left:" + 80 / n + "%;top:" + 80 / h + "%;width:" + g.n * 1000 / n + "%;height:" + g.n * 1000 / h + "%}#pdz .ct-zone.ct-fin::after{bottom:auto;height:" + 100 * n / h + "%}";
+  return s;
+}
+const legendeDecor = g => { const D = TH().T[g.decor], M = g.meubles.join(""), v = (d, nom) => '<span><svg viewBox="-.5 -.5 11 11" aria-hidden="true"><rect width="10" height="10" rx="1.500" fill="#FFFBF2"/>' + d + "</svg>" + nom + "</span>", A = TH().LETTRES.map((l, i) => (M.includes(l) ? v(D.meubles[i][2], D.meubles[i][0]) : "")).join(""), S = ["c", "t"].map((l, i) => (M.includes(l) ? v(D.sieges[i][2], D.sieges[i][0]) : "")).join(""); return '<p class="ct-leg-l" data-decor="1"><b>Cases interdites :</b>' + A + (M.includes("É") ? v('<rect width="10" height="10" rx="1.500" fill="#A9A3BD"/>', "zone condamnée") : "") + "</p>" + (S ? '<p class="ct-leg-l"><b>On peut s\'y tenir :</b>' + S + "</p>" : ""); };
+async function enquete() {
+  const moi = partie, n = moi.n, z = $("#pd"), E = PharmadokuGenerateur; z.classList.add("vu"); document.documentElement.style.overflow = "hidden"; document.documentElement.classList.add("eg-plein-pd"); stop = () => {}; musique();
+  z.innerHTML = '<div class="pdb"><button type="button" id="pdq">Quitter</button><span><b>Niveau ' + (n + 1) + '</b></span><time id="pdt">Tirage…</time></div><div id="pdr"></div><div id="pdz"></div>';
+  let compte = 0, arreter = null; const clore = () => { clearInterval(compte); if (arreter) arreter(); document.documentElement.classList.remove("eg-plein-pd"); z.innerHTML = ""; nettoyer(); };
+  $("#pdq").onclick = () => { clore(); fermer(); };
+  const A = await tirer(n); if (partie !== moi || !$("#pdz")) return; prevoir(n + 1);
+  const cons = [...new Set(A.plans.flatMap(p => Object.values(p.grille.cons)))];
+  $("#pdr").innerHTML = "<p><b class=\"lieu\">" + (A.opt.decor ? TH().T[A.opt.decor].nom : "La pharmacie") + "</b> Un personnage par ligne et par colonne. Le coupable est seul avec la victime dans sa pièce.</p>" + (A.regles.length ? "<ul>" + A.regles.map(x => { const k = cons.find(c => x.includes("« " + E.CONSIGNES[c].nom + " »")); return "<li>" + (k ? picto(k) : "") + "<span>" + x + "</span></li>"; }).join("") + "</ul>" : "")
+    + "<style>" + styles(A.plans[0].grille) + "</style>";
+  const total = A.opt.s; let reste = total, dernier = performance.now(); const resolus = new Set(), aff = () => { const x = Math.max(0, Math.ceil(reste)), e = $("#pdt"); e.textContent = Math.floor(x / 60) + ":" + String(x % 60).padStart(2, "0"); e.classList.toggle("presse", x < 30); }; aff();
+  try { localStorage.removeItem("mq-pharmadoku"); } catch (e) {}
+  const g0 = A.plans[0].grille, el = $("#pdz"), legende = () => { if (g0.decor) { const l = el.querySelector(".ct-leg"); if (l && !l.querySelector("[data-decor]")) l.innerHTML = legendeDecor(g0); el.querySelectorAll(".ct-c").forEach(b => { const m = g0.meubles[b.dataset.r][b.dataset.c], i = TH().LETTRES.indexOf(m), j = "ct".indexOf(m), nom = i >= 0 ? TH().T[g0.decor].meubles[i][0] : j >= 0 ? TH().T[g0.decor].sieges[j][0] : ""; const a = b.getAttribute("aria-label"); if (nom && !a.includes(nom)) b.setAttribute("aria-label", a.replace(/, (meuble|chaise|tapis)(?=,| :|$)/, ", " + nom)); }); return; } const w = document.createTreeWalker(el, 4); let x; while ((x = w.nextNode())) if (x.nodeValue === "É") { x.nodeValue = "zone condamnée"; const q = x.parentNode.querySelector("rect"); if (q) q.setAttribute("fill", "#C4BFD3"); } };
+  const distribution = g0.decor ? Object.fromEntries(g0.persos.map(p => [p.id, { nom: p.nom, dessin: TH().T[g0.decor].dessins[p.id] }])) : undefined;
+  arreter = PharmacoCasseTete.monter(el, { distribution, grilles: A.plans.map(p => Object.assign({}, p.grille, { pieces: Object.assign({ _: "hors du plan" }, p.grille.pieces) })), cle: "mq-pharmadoku", regles: false,
+    verifier: (g, pose) => { const p = A.plans.find(x => x.grille.id === g.id), ok = Object.keys(p.pose).every(k => pose[k] && pose[k].join() === p.pose[k].join()); if (!ok) { reste -= 30; aff(); $("#pdt").classList.remove("perdu"); void $("#pdt").offsetWidth; $("#pdt").classList.add("perdu"); } return { ok, coupable: ok ? p.coupable : null, faux: [], complet: true }; },
+    onFin: g => { resolus.add(g.id); if (resolus.size < A.plans.length) { setTimeout(() => { const o = el.querySelector('[role="tab"][aria-selected="false"]'); if (o) o.click(); }, 1600); return; } clearInterval(compte); const part = Math.max(0, reste / total), pts = Math.round((1 + 2 * part) * 100 * ARC.coef(n)) * 10; setTimeout(() => { if (partie !== moi) return; clore(); const o = E.ECHELLE[Math.min(n + 1, E.ECHELLE.length - 1)]; bilanNiveau(true, pts, "Affaire résolue, " + Math.floor(Math.max(0, reste)) + " secondes d'avance.", nouveau(o)); }, 1900); } });
+  const vueL = new MutationObserver(legende); vueL.observe(el, { childList: true, subtree: true, characterData: true }); legende(); z.scrollTop = 0;
+  compte = setInterval(() => { const t = performance.now(); if (!document.hidden) reste -= (t - dernier) / 1000; dernier = t; aff(); if (reste <= 0) { clore(); bilanNiveau(false, 0, "Temps écoulé.", ""); } }, 250);
+}
+const nouveau = o => "plan " + (o.double ? "double, matin et soir" : (o.h || o.n) + " x " + o.n) + (o.forme === "creux" ? ", contour irrégulier" : o.forme === "rect" ? ", en longueur" : "") + [o.assis && ", sièges occupables", o.zones && ", zones condamnées", o.consignes && ", cases à consigne", o.anonymes && ", témoignages non signés"].filter(Boolean).join("");
+
+// Fin de partie, comme sur une borne : le score, les initiales s'il entre au tableau, puis le tableau.
+const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"; let clavier = null;
+function resultat(g, score, niv) {
+  const T = table(g.n), rang = T.filter(x => x.s > score).length + 1, entre = score > 0 && rang <= NB, z = $("#hs"); z.classList.add("vu"); document.documentElement.style.overflow = "hidden";
+  const tete = "<h2>" + g.t + ", niveau " + niv + '</h2><p class="gr">' + fr(score) + "</p>";
+  if (!entre) return tableau(g, tete + '<p class="rg">' + (score ? "Il fallait dépasser " + fr(T[NB - 1].s) + " pour entrer au tableau" : "Aucun point cette fois") + "</p>", null);
+  const I = [...lire("mq2-ini", "AAA")].map(c => Math.max(0, ABC.indexOf(c))); let ici = 0;
+  z.innerHTML = "<div>" + tete + '<p class="rg">' + (rang === 1 ? "Nouveau record !" : rang + "e au tableau !") + ' Entrez vos initiales</p><div class="ini">' + I.map((_, k) => '<div data-k="' + k + '"><button type="button" data-d="1" aria-label="Lettre suivante">▲</button><output></output><button type="button" data-d="-1" aria-label="Lettre précédente">▼</button></div>').join("") + '</div><div class="go"><button type="button" id="ok">Valider</button></div></div>';
+  const maj = () => z.querySelectorAll(".ini>div").forEach((e, k) => { e.classList.toggle("ac", k === ici); e.querySelector("output").textContent = ABC[I[k]]; });
+  z.querySelectorAll(".ini button").forEach(b => b.onclick = () => { ici = +b.parentNode.dataset.k; I[ici] = mod(I[ici] + +b.dataset.d, ABC.length); maj(); });
+  const valider = () => { clavier = null; const i = I.map(x => ABC[x]).join(""), t = Date.now(); garder("mq2-ini", i); siens[g.n] = (siens[g.n] || []).concat({ i, s: score, v: niv, t }).sort((a, b) => b.s - a.s).slice(0, NB); garder("mq3-scores", siens); const e = pieces[L.indexOf(g)]._.hs; e.innerHTML = lignes(g); tableau(g, tete, t); };
+  $("#ok").onclick = valider;
+  clavier = e => { const c = e.key.toUpperCase(), d = { ArrowUp: 1, ArrowDown: -1 }[e.key]; if (c.length === 1 && ABC.includes(c)) { I[ici] = ABC.indexOf(c); ici = Math.min(2, ici + 1); } else if (d) I[ici] = mod(I[ici] + d, ABC.length); else if (e.key === "ArrowLeft" || e.key === "Backspace") ici = Math.max(0, ici - 1); else if (e.key === "ArrowRight") ici = Math.min(2, ici + 1); else if (e.key === "Enter" && !e.target.closest(".ini button")) { e.preventDefault(); return valider(); } else return; e.preventDefault(); maj(); };
+  maj(); $("#ok").focus({ preventScroll: true });
+}
+function tableau(g, tete, t) {
+  const z = $("#hs"), sortir = () => { clavier = null; fermer(); };
+  z.innerHTML = "<div>" + tete + "<ol>" + table(g.n).map((x, k) => '<li class="' + (t && x.t === t ? "moi" : "") + '"><span>' + (k + 1) + "</span><span>" + x.i + " <small>niv. " + x.v + "</small></span><span>" + fr(x.s) + "</span></li>").join("") + '</ol><div class="go"><button type="button" id="re">Rejouer</button><button type="button" class="ha" id="sortir">Retour à la salle</button></div></div>';
+  $("#re").onclick = () => { sortir(); jouer(); }; $("#sortir").onclick = sortir; clavier = e => { if (e.key === "Escape") sortir(); }; $("#re").focus({ preventScroll: true });
+}
+document.addEventListener("keydown", e => { if (clavier && !e.ctrlKey && !e.metaKey && !e.altKey) clavier(e); });
+
+// Fiche technique : durées, difficulté et objectifs, lus dans les réglages mêmes.
+const mn = x => (x < 100 ? x + " s" : fr(Math.round(x / 30) / 2) + " min");
+$("#tj").innerHTML = JEUX.filter(g => ARC.N[g.n]).map(g => { const A = ARC.N[g.n], S = SIMULE[g.n]; return '<tr><th scope="row">' + g.t + "</th><td>" + Math.round(A.d(0)) + " s</td><td>" + A.dur + "</td><td>" + [0, 3, 7].map(n => (g.n === "haies" ? fr(A.c[n] / 10) + " m" : fr(A.c[n]))).join(", puis ") + "</td><td>" + S.map(x => "niv. " + x[0] + ", " + mn(x[1])).join("<br>") + "</td></tr>"; }).join("");
+$("#tp").innerHTML = PharmadokuGenerateur.ECHELLE.map((o, n) => '<tr><th scope="row">' + (n + 1) + (n === PharmadokuGenerateur.ECHELLE.length - 1 ? " et plus" : "") + "</th><td>" + mn(o.s) + "</td><td>" + nouveau(o).replace(/^p/, "P") + "</td></tr>").join("");
+if (innerWidth < 700) $("#dj").open = false;
+document.querySelectorAll(".stack").forEach(T => { const h = [...T.tHead.rows[0].cells].map(x => x.textContent); [...T.tBodies[0].rows].forEach(l => [...l.cells].forEach((c, i) => (c.dataset.l = h[i]))); });
+taille(); dessiner(); encadre(); io.observe(s);
+}
