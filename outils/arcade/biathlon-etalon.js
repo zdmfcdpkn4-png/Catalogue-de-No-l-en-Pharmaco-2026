@@ -3,7 +3,7 @@
 // Usage : node outils/arcade/biathlon-etalon.js [parties par profil] [adroit|moyen|maladroit]   la partie complète, niveau par niveau
 //         node outils/arcade/biathlon-etalon.js temps [courses par niveau]   la répartition des temps, pour régler tq, av et gm
 //         node outils/arcade/biathlon-etalon.js triche [parties]             martèlement, au hasard ou à cadence fixe, doigt tenu, rien du tout
-//         node outils/arcade/biathlon-etalon.js rythme [courses]             le même joueur, qui dose son effort ou qui fonce : le pouls doit se payer au tir
+//         node outils/arcade/biathlon-etalon.js rythme [courses]             le même joueur, qui alterne, qui fonce ou qui ne change jamais d'allure
 //         node outils/arcade/biathlon-etalon.js bloque [courses]             commandes au hasard : aucune course ne se fige
 globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
 const F = process.env.BIATHLON || require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'biathlon.js'); require(F);
@@ -18,9 +18,18 @@ const PROFILS = {
   moyen: { pas: 0.14, saute: 0.6, cap: 0.5, retard: 0.22, gere: 0.6, schuss: 0.65, vise: 1.9, tourne: 1.2, bat: 0.5, vent: 0.35, attend: 0.6, fiole: 0.4, calme: 158, idee: 0.7 },
   maladroit: { pas: 0.27, saute: 0.25, cap: 0.85, retard: 0.38, gere: 0.2, schuss: 0.3, vise: 2.9, tourne: 1.7, bat: 0.2, vent: 0.65, attend: 0.3, fiole: 0.15, calme: 176, idee: 0.35 },
 };
-const tirage = (p, forme) => ({ e: gauss() * p.pas * forme + 0.03, boule: alea() < p.schuss, dose: alea() < 0.35 + 0.65 * p.gere });
+// L'allure visée : attaquer la côte, relâcher au sommet, tenir au plat, lever le pied avant le tir, tout donner au sprint. Celui qui gère mal choisit souvent
+// au jugé, et trop fort. mode : « fond » attaque sans cesse, « rythme » ne change jamais d'allure, « seul » lève le pied avant le tir et rien d'autre.
+const PAS_DE = [38, 82, 138], LARGE = { adroit: 0.1, moyen: 0.18, maladroit: 0.3 };
+function allure(s, p, pe, reste, tir, sait) {
+  if (p.mode === 'fond') return 2; if (p.mode === 'rythme') return 1; if (p.mode === 'fonce') return tir && reste < 38 ? 0 : 2;
+  if (!sait) { const u = alea(); return u < 0.42 ? 2 : u < 0.85 ? 1 : 0; }
+  if (s.coton > 0 || s.basc > 0) return 0; if (s.sprint) return 2; if (tir && reste < 38) return s.pouls > p.calme - 14 ? 0 : 1;
+  if (pe > 0.018) return s.jambes > 0.14 ? 2 : 1; return s.jambes > 0.78 && !(tir && reste < 60) && s.pouls < 172 ? 2 : s.jambes < 0.4 ? 0 : 1;
+}
+const tirage = (p, forme) => ({ e: gauss() * p.pas * forme + 0.03, boule: alea() < p.schuss, dose: alea() < 0.35 + 0.65 * p.gere, large: 1 + gauss() * (p.large || 0.1) * forme });
 function course(p, n, graine, forme, elan) {
-  const s = J.creer(n, graine, elan), T0 = {}; let joue = null; let capE = 0, tCap = 0, ecart = null, but = null, prochain = 0; const file = [];
+  const s = J.creer(n, graine, elan), T0 = {}; let joue = null; let choix = 0, sait = true, capE = 0, tCap = 0, ecart = null, but = null, prochain = 0; const file = [];
   while (!s.fini && s.t < 400) {
     if (s.phase === 'fiche') { s.tp = 1; J.presser(s); }
     if (s.phase === 'ski') {
@@ -35,7 +44,7 @@ function course(p, n, graine, forme, elan) {
       // La bosse : lever au sommet, plus ou moins juste ; sinon ne plus bouger, s'il y pense.
       const n0 = s.pen > 0 ? -1 : T.ev.findIndex((o, i) => o.q === 'bosse' && !s.vus[i] && o.z > d && o.z - d < s.v * 0.7); let fige = false; if (n0 >= 0) { const k = 'b' + s.L + ':' + n0; if (!T0[k]) T0[k] = alea() < p.saute ? { a: 0.14 + gauss() * 0.13 * (0.4 + 2.4 * p.pas) * forme } : { f: alea() < 0.3 + 0.6 * p.gere }; if (T0[k].f || T0[k].a !== undefined) fige = true; if (T0[k].a !== undefined && !T0[k].v && (T.ev[n0].z - d) / Math.max(1, s.v) < T0[k].a) { T0[k].v = 1; J.lever(s); } }
       // Le rythme : pousser quand l'anneau se referme ; laisser glisser en descente, dans le rouge et avant le tir, selon qu'il sait doser.
-      const serre = s.v * s.v * Math.max(...[2, 5, 8].map(z => Math.abs(J.lire(T, T.k, d + z)))) > REG.adh * (s.T.glace ? 0.62 : 1) * 1.05 && alea() < p.gere, repos = pe < -0.03 && s.v > 5.5 && (serre ? false : ecart.boule) || !p.fonce && (s.pouls > (s.sprint ? 190 : 168 + 9 * (1 - p.gere)) && ecart.dose || tir && reste < 34 && s.pouls > p.calme && ecart.dose); if (!fige && !repos && s.enVol <= 0 && s.tPush >= s.per * (1 + ecart.e)) { J.pousser(s, -s.bras, 70 * (0.7 + 0.6 * alea())); ecart = tirage(p, forme); }
+      const serre = s.v * s.v * Math.max(...[2, 5, 8].map(z => Math.abs(J.lire(T, T.k, d + z)))) > REG.adh * (s.T.glace ? 0.62 : 1) * 1.05 && alea() < p.gere, repos = pe < -0.03 && s.v > 5.5 && (serre ? false : ecart.boule && p.mode !== 'fond'); if (s.t >= choix) { choix = s.t + 1.1 + 0.6 * alea(); sait = alea() < 0.12 + 0.86 * p.gere; } if (!fige && !repos && s.enVol <= 0 && s.tPush >= s.per * (1 + ecart.e)) { J.pousser(s, -s.bras, PAS_DE[allure(s, p, pe, reste, tir, sait)] * ecart.large); ecart = tirage(p, forme); }
       but = null;
     } else if (s.phase === 'tir') {
       const q = s.st; file.length = 0; if (joue === null || joue.q !== q) { joue = { q, oui: alea() < p.idee }; } const dore = q.or && (q.or.e === 1 || q.or.e === 2) && joue.oui ? q.or.i : -1;
@@ -51,6 +60,7 @@ function course(p, n, graine, forme, elan) {
   }
   return s;
 }
+for (const k in PROFILS) PROFILS[k].large = LARGE[k];
 const forme = () => Math.max(0.6, 1 + gauss() * 0.2), MODE = process.argv[2];
 // Ceux qui martèlent : mode 0 : au hasard ; 1 : cadence fixe au même endroit ; 2 : appuis d'une demi-seconde au hasard ; 3 : doigt tenu sans bouger ; 4 : rien ;
 // 5 à 8 : un balancier réglé, sans rien regarder ni viser.
@@ -68,7 +78,7 @@ if (MODE === 'temps') {
   const K = +(process.argv[3] || 150), q = (T, u) => T[Math.min(T.length - 1, Math.floor(u * T.length))]; REG.barriere = 200;
   for (let n = 0; n < 12; n++) { const L = []; if (J.COURSES[n].genre === 'elimine') J.COURSES[n].tq0 = J.COURSES[n].tq, J.COURSES[n].tq = 999; for (const nom in PROFILS) { const D = [], G = [], M = []; let f = 0, ch = 0, m = 0, t = 0; for (let i = 0; i < K; i++) { const s = course(PROFILS[nom], n, 900 + i * 37, forme()); D.push(s.tA); G.push(s.gestes); ch += s.stats.pointe / K; s.tirs.forEach(x => { f += x.faits; t++; m += x.temps; }); } D.sort((a, b) => a - b); G.sort((a, b) => a - b); L.push(nom.slice(0, 3) + ' ' + [0.1, 0.25, 0.5, 0.75, 0.9].map(u => q(D, u).toFixed(0)).join(' ') + ' tir ' + (f / t).toFixed(1) + ' en ' + (m / t).toFixed(0) + 's pointe ' + ch.toFixed(0) + ' gestes ' + q(G, 0.5) + '/' + q(G, 0.9)); } if (J.COURSES[n].tq0) J.COURSES[n].tq = J.COURSES[n].tq0; console.log(String(n + 1).padStart(2), J.COURSES[n].titre.slice(0, 26).padEnd(26), 'tq', J.COURSES[n].tq, '|', L.join(' | ')); }
 } else if (MODE === 'rythme') {
-  const K = +(process.argv[3] || 150); REG.barriere = 200; for (const nom of ['adroit', 'moyen']) for (const n of [1, 4]) for (const v of ['dose', 'fonce', 'traîne']) { let t = 0, f = 0, c = 0, q = 0, k = 0; const p = Object.assign({}, PROFILS[nom], v === 'fonce' ? { fonce: 1, gere: 1 } : v === 'traîne' ? { calme: 112 } : {}); for (let i = 0; i < K; i++) { const s = course(p, n, 900 + i * 37, 1); t += s.tA; s.tirs.forEach(x => { f += x.faits; q += x.pouls; k++; }); c += s.gestes; } console.log(nom.padEnd(8), 'niveau', n + 1, v.padEnd(7), (t / K).toFixed(1) + ' s,', (f / k).toFixed(2), 'bouchons sur 5, pouls d\'entrée', Math.round(q / k) + ', gestes', Math.round(c / K)); }
+  const K = +(process.argv[3] || 150); REG.barriere = 200; for (const nom of ['adroit', 'moyen']) for (const n of (process.argv[4] || '1,3,5,8').split(',').map(x => x - 1)) for (const [v, o] of [['bien géré', { gere: 1 }], ['tout à fond', { gere: 1, mode: 'fond' }], ['à fond, souffle avant le tir', { gere: 1, mode: 'fonce' }], ['toujours au rythme', { gere: 1, mode: 'rythme' }]]) { let t = 0, f = 0, c = 0, q = 0, k = 0, r = 0, lo = 0, ba = 0, ski = 0; const p = Object.assign({}, PROFILS[nom], o); for (let i = 0; i < K; i++) { const s = course(p, n, 900 + i * 37, 1); t += s.tA; r += s.arrivee && s.tA <= s.cible; let ti = 0; s.tirs.forEach(x => { f += x.faits; q += x.pouls; ti += x.temps; k++; }); ski += s.tA - ti; c += s.gestes; lo += s.lourdes || 0; ba += s.bascules; } console.log(nom.padEnd(7), 'niveau', n + 1, v.padEnd(29), 'réussite', String(Math.round(100 * r / K)).padStart(3) + ' %,', (t / K).toFixed(1) + ' s dont', (ski / K).toFixed(1), 'à ski,', (f / k).toFixed(2), 'cibles sur 5, pouls au tir', Math.round(q / k) + ', jambes lourdes', (lo / K).toFixed(1) + ', bascules', (ba / K).toFixed(1) + ', gestes', Math.round(c / K)); }
 } else if (MODE === 'triche') {
   const K = +(process.argv[3] || 300); ['martèle au hasard', 'cadence fixe', 'appuis d\'une demi-seconde', 'doigt tenu sans bouger', 'ne touche à rien', 'balancier aveugle, 0,25 s', 'balancier aveugle, 0,5 s', 'balancier aveugle, 0,75 s', 'balancier aveugle, 0,95 s'].forEach((nom, m) => { let r = 0, mx = 0, tot = 0, t = 0; for (let i = 0; i < K; i++) { const s = triche(m, 0, 77 + i * 13), sc = J.score(s); r += s.reussi; mx = Math.max(mx, sc); tot += sc; t += s.t; } console.log(nom.padEnd(28), 'niveau 1 réussi :', (100 * r / K).toFixed(0) + ' %', '| score moyen', Math.round(tot / K), '| maximum', mx, '| durée', Math.round(t / K) + ' s'); });
 } else if (MODE === 'bloque') {
