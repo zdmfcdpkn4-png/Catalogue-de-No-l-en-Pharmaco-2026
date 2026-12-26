@@ -5,7 +5,7 @@
    Bruitages : calculés une fois, avant la partie, dans des tampons, puis rejoués par des voix en nombre fixe. Rien n'est créé d'autre pendant le jeu qu'une source
    par son, libérée à sa fin.
    Branchement : la salle appelle preparer, montee, debut, fin ; le socle passe vib, le bilan passe note, serie, coeur ; un jeu peut ajouter une ligne,
-   PharmacoArcadeSon.evt(nom, { combo, force, cote }), et une autre, PharmacoArcadeSon.etat({ chrono, fatigue, puissance, ecart }).
+   PharmacoArcadeSon.evt(nom, { combo, force, cote }), et une autre, PharmacoArcadeSon.etat({ chrono, fatigue, puissance, ecart }) : chrono en secondes restantes, ecart de -1 à 1, le reste de 0 à 1.
    Dans un même instant, evt l'emporte sur note et serie, qui l'emportent sur vib : aucun son en double. Un jeu sans ambiance garde ses sons d'avant. */
 window.PharmacoArcadeSon = (() => {
   const T = window.PharmacoArcadeSons, SR = 32000, SRC = new URL("../audio/musique-jeux-adresse.mp3", (document.currentScript || {}).src || location.href).href;
@@ -53,7 +53,7 @@ window.PharmacoArcadeSon = (() => {
   // Un point : la note de la série, puis sa quinte ou son octave (l'octave sur si, dont la quinte jurerait), queue de 120 à 200 ms.
   const point = (d, t) => { const f = 392 * demi(GAMME[d]), g = f * (GAMME[d] % 12 === 4 ? 2 : 1.498), q = { bois: [90, 120, "", .12], verre: [130, 190, "", .3], bulle: [80, 130, "", 0], cuivre: [110, 160, "t", .1] }[t]; return [s(t === "bulle" ? f * .8 : f, f, q[0], .7, { f: "t", a: t === "bulle" ? 9 : 2 }), s(g, g, q[1], .55, { f: q[2], a: 3, t: 52 }), ...(q[3] ? [s(f * 2.76, f * 2.76, 60, q[3])] : []), c(.12)]; };
   const COMMUNS = { // [recette, volume en dB]
-    faute: [[s(587, 580, 75, .7, { f: "c", a: 3 }), s(440, 435, 75, .7, { f: "c", a: 3, t: 75 }), s(294, 270, 170, .9, { f: "c", a: 3, t: 150 })], 0], danger: [[s(880, 880, 55, .8, { f: "t", a: 3 }), s(1175, 1175, 90, .8, { f: "t", a: 3, t: 85 })], 0],
+    faute: [[s(587, 580, 75, .7, { f: "c", a: 3 }), s(440, 435, 75, .7, { f: "c", a: 3, t: 75 }), s(294, 270, 170, .9, { f: "c", a: 3, t: 150 })], 0], danger: [[s(880, 880, 55, .8, { f: "t", a: 3 }), s(1175, 1175, 90, .8, { f: "t", a: 3, t: 85 })], 2],
     tic: [[c(.6), s(1175, 1160, 45, .8, { f: "t" })], -1], tac: [[c(.5), s(880, 870, 50, .8, { f: "t" })], -1], coup: [[s(220, 110, 110, .9), s(440, 330, 60, .4)], -1],
     parade: [[c(.7), s(784, 780, 170, .6), s(1163, 1150, 230, .5), s(220, 60, 90, .8)], 2], signal2: [[s(587, 587, 90, .6, { f: "t", a: 3 }), s(880, 880, 180, .6, { f: "t", a: 3, t: 70 })], -2], signal3: [[s(587, 587, 90, .6, { f: "t", a: 3 }), s(880, 880, 90, .6, { f: "t", a: 3, t: 65 }), s(1175, 1175, 230, .6, { a: 3, t: 130 }), b(700, 3600, 1.4, 260, .3, { a: 180 })], 0],
     fin: [[s(294, 294, 420, .5, { f: "t", a: 5 }), s(440, 440, 420, .5, { f: "t", a: 5, t: 60 }), s(587, 587, 520, .5, { a: 5, t: 120 }), s(1175, 1175, 420, .25, { a: 5, t: 180 })], 0], elan: [[b(700, 2300, 1.6, 85, 1, { a: 45 })], -7], frappe: [[c(1), s(220, 48, 70, 1), b(1900, 1200, 1.2, 50, .8)], 0],
@@ -160,7 +160,7 @@ window.PharmacoArcadeSon = (() => {
     // Montée calée sur la durée du rideau, coupée net au départ.
     function montee(ms) { const t = horloge(); try { N.toit.connect(vers); } catch (e) {} N.maitre.gain.cancelScheduledValues(t); N.maitre.gain.setValueAtTime(1, t); const y = faire("r" + ms, () => tampon(regler(composer([b(300, 4200, 1.4, ms * 3, .7, { a: ms }), s(147, 587, ms * 3, .5, { f: "t", a: ms })], 4).slice(0, SR * ms / 1000), .13))); voix("joueur", y, t + .01, 1, 1); }
     const reglages = (m, br) => { const t = horloge(); N.musique.gain.setTargetAtTime(m ? 1 : 0, t, .03); for (const g of [N.bruits, N.alertes, N.fond]) g.gain.setTargetAtTime(br ? 1 : 0, t, .03); };
-    return { N, taches, debut, piste, fin, montee, tic, vider, ou, reglages, demande, etat: d => { if (J) for (const k in d) { const v = Number(d[k]); if (d[k] !== undefined && v === v) J.etat[k] = k === "chrono" ? v : borne(v, k === "ecart" ? -1 : 0, 1); } }, vu: () => (J ? { jeu: J.g, palier: J.palier, combo: J.combo, vitesse: J.vit, musique: Boolean(J.buf) } : null), compte: () => ({ sources: vives.size, libres, tampons: Object.keys(cache).length }) };
+    return { N, taches, debut, piste, fin, montee, tic, vider, ou, reglages, demande, etat: d => { if (J) for (const k in d) { const v = Number(d[k]); if (k === "combo") { if (!v && J.combo) { J.net = horloge() + .5; J.combo = 0; monter(0, horloge()); } else if (v) combo(v, horloge()); } else if (d[k] !== undefined && v === v) J.etat[k] = k === "chrono" ? v : borne(v, k === "ecart" ? -1 : 0, 1); } }, vu: () => (J ? { jeu: J.g, palier: J.palier, combo: J.combo, vitesse: J.vit, musique: Boolean(J.buf) } : null), compte: () => ({ sources: vives.size, libres, tampons: Object.keys(cache).length }) };
   }
 
   /* --- La salle : un seul moteur, créé au premier besoin, jamais sans contexte éveillé par un geste --- */

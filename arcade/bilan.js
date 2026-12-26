@@ -8,7 +8,8 @@ window.PharmacoBilan = (() => {
   const fr = n => Math.round(Number(n) || 0).toLocaleString("fr-FR"), vib = n => { try { if (window.PharmacoVibre) window.PharmacoVibre(n); } catch (e) {} };
   const ETOILE = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4.500l5.900 12.500 13.600 1.700-10 9.400 2.600 13.500L24 35l-12.100 6.600 2.600-13.500-10-9.400L18.100 17z"/></svg>';
   let audio = () => null; // la salle y branche son contexte sonore, muet si le joueur a coupé le son
-  function note(f, t, d, v, type) { const x = audio(); if (!x) return; try { const o = x.createOscillator(), g = x.createGain(), a = x.currentTime + (t || 0); o.type = type || "triangle"; o.frequency.value = f; g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(v || .14, a + .008); g.gain.exponentialRampToValueAtTime(.0008, a + d); o.connect(g); g.connect(x.destination); o.start(a); o.stop(a + d + .02); } catch (e) {} }
+  const moteur = (f, ...a) => { const M = window.PharmacoArcadeSon; try { return Boolean(M && M[f](...a)); } catch (e) { return false; } }; // pendant la partie d'une borne à ambiance, son.js prend la main
+  function note(f, t, d, v, type) { if (moteur("note", f, t, d, v, type)) return; const x = audio(); if (!x) return; try { const o = x.createOscillator(), g = x.createGain(), a = x.currentTime + (t || 0); o.type = type || "triangle"; o.frequency.value = f; g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(v || .14, a + .008); g.gain.exponentialRampToValueAtTime(.0008, a + d); o.connect(g); g.connect(x.destination); o.start(a); o.stop(a + d + .02); } catch (e) {} }
   const DO = [523.25, 659.25, 783.99, 1046.5];
 
   // Bandeau : ce que l'on joue à gauche, le score en grand à droite, trois étoiles qui s'allument et la jauge vers la suivante.
@@ -21,7 +22,7 @@ window.PharmacoBilan = (() => {
     return { dire(t) { if (D.innerHTML !== t) D.innerHTML = t; }, maj(v) {
       v = Math.max(0, Math.min(3000 * o.coef, Number(v) || 0)); if (v === but) return; const g = v - but, t = performance.now(), r = Math.min(3, rang(v, o.coef)); but = v; J.style.transform = "scaleX(" + Math.min(1, v / haut).toFixed(4) + ")";
       if (g >= 60 * o.coef && t - der > 250 && !calme) { der = t; rejoue(sc, "bl-pop"); el.querySelectorAll("em").forEach(x => x.remove()); const e = document.createElement("em"); e.textContent = "+" + fr(Math.round(g / 10) * 10); sc.parentNode.append(e); setTimeout(() => e.remove(), 800); }
-      if (r !== r0) { M.forEach((e, k) => e.classList.toggle("on", k < r)); if (r > r0) { rejoue(M[r - 1], "bl-pop"); note(DO[r - 1], 0, .22, .08); } r0 = r; el.classList.toggle("bl-ok", r > 0); }
+      if (r !== r0) { M.forEach((e, k) => e.classList.toggle("on", k < r)); if (r > r0) { rejoue(M[r - 1], "bl-pop"); if (!moteur("etoile", r)) note(DO[r - 1], 0, .22, .08); } r0 = r; el.classList.toggle("bl-ok", r > 0); }
       if (!pend) pend = requestAnimationFrame(peindre); } };
   }
 
@@ -44,7 +45,7 @@ window.PharmacoBilan = (() => {
   function rideau(o, suite) {
     if (ouvert) return; if (CALME()) return suite(); const e = document.createElement("div"); e.className = "bl-rideau"; e.setAttribute("aria-hidden", "true");
     e.innerHTML = "<i></i><i></i><i></i><i></i><div><img alt=\"\" src=\"" + LOGO + '"><span><small>' + o.sur + "</small><b>" + o.gros + "</b></span><p>" + o.mot + "</p></div>"; document.body.append(e);
-    note(196, 0, .16, .12, "sawtooth"); note(392, .12, .2, .1); let parti = false; const T = [setTimeout(() => { if (!parti) { parti = true; suite(); } e.classList.add("sort"); note(1046.5, 0, .18, .09); }, 760), setTimeout(() => { ouvert = null; e.remove(); }, 1180)];
+    const monte = moteur("montee", 760); if (!monte) { note(196, 0, .16, .12, "sawtooth"); note(392, .12, .2, .1); } let parti = false; const T = [setTimeout(() => { if (!parti) { parti = true; suite(); } e.classList.add("sort"); if (!monte) note(1046.5, 0, .18, .09); }, 760), setTimeout(() => { ouvert = null; e.remove(); }, 1180)];
     ouvert = () => { T.forEach(clearTimeout); parti = true; ouvert = null; e.remove(); };
   }
   const couper = () => { if (ouvert) ouvert(); };
@@ -77,6 +78,6 @@ window.PharmacoBilan = (() => {
     const garde = f => () => { if (performance.now() - t0 > 450) f(); }; b.onclick = garde(o.onSuite); if (o.second) z.querySelector("#ja-arret").onclick = garde(o.onSecond); b.focus({ preventScroll: true });
   }
   // Sons pour les jeux : note d'une série (0, 1, 2… monte d'une gamme et plafonne), battement des dernières secondes. Muets si le joueur a coupé le son.
-  const GAMME = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24], serie = k => note(392 * Math.pow(2, GAMME[Math.max(0, Math.min(10, k | 0))] / 12), 0, .16, .1), coeur = () => { note(62, 0, .14, .3, "sine"); note(55, .17, .16, .24, "sine"); };
+  const GAMME = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24], serie = k => moteur("serie", k) || note(392 * Math.pow(2, GAMME[Math.max(0, Math.min(10, k | 0))] / 12), 0, .16, .1), coeur = () => { if (moteur("coeur")) return; note(62, 0, .14, .3, "sine"); note(55, .17, .16, .24, "sine"); };
   return { NOMS, seuil, note, serie, coeur, rang, hud, cadre, rideau, couper, etoiles, allumer, montrer, son: f => { audio = f; } };
 })();
