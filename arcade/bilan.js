@@ -10,7 +10,10 @@ window.PharmacoBilan = (() => {
   let audio = () => null; // la salle y branche son contexte sonore, muet si le joueur a coupé le son
   const moteur = (f, ...a) => { const M = window.PharmacoArcadeSon; try { return Boolean(M && M[f](...a)); } catch (e) { return false; } }; // pendant la partie d'une borne à ambiance, son.js prend la main
   function note(f, t, d, v, type) { if (moteur("note", f, t, d, v, type)) return; const x = audio(); if (!x) return; try { const o = x.createOscillator(), g = x.createGain(), a = x.currentTime + (t || 0); o.type = type || "triangle"; o.frequency.value = f; g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(v || .14, a + .008); g.gain.exponentialRampToValueAtTime(.0008, a + d); o.connect(g); g.connect(x.destination); o.start(a); o.stop(a + d + .02); } catch (e) {} }
-  const DO = [523.25, 659.25, 783.99, 1046.5];
+  const DO = [587.33, 783.99, 880, 1174.66]; // ré, sol, la, ré : la couleur de la musique des parties et de celle de la salle
+  // Écrans de la salle et des coupes : [fréquence, départ, durée, volume], quatre notes au plus, sous la seconde ; ni air ni citation.
+  const JINGLES = { fini: [[587, 0, .2, .1], [440, .13, .22, .1], [294, .27, .55, .13]], bien: [[294, 0, .3, .09], [440, .07, .3, .09], [587, .14, .5, .1]], record: [[587, 0, .16, .1], [880, .09, .16, .1], [1175, .18, .45, .1]], brevet: [[392, 0, .4, .09], [587, .08, .4, .09], [784, .16, .4, .09], [1175, .24, .6, .08]], palmares: [[784, 0, .14, .08], [1175, .1, .35, .08]], podium: [[294, 0, .7, .1], [440, 0, .7, .08], [587, .16, .7, .1], [880, .3, .7, .08]], epreuve: [[440, 0, .16, .09], [587, .1, .3, .09]], cran: [[784, 0, .04, .05]], valide: [[587, 0, .1, .08], [880, .07, .22, .08]] };
+  const jingle = nom => { if (JINGLES[nom]) JINGLES[nom].forEach(q => note(...q)); };
 
   // Bandeau : ce que l'on joue à gauche, le score en grand à droite, trois étoiles qui s'allument et la jauge vers la suivante.
   function hud(el, o) {
@@ -47,7 +50,7 @@ window.PharmacoBilan = (() => {
   function rideau(o, suite) {
     if (ouvert) return; if (CALME()) return suite(); const e = document.createElement("div"); e.className = "bl-rideau"; e.setAttribute("aria-hidden", "true");
     e.innerHTML = "<i></i><i></i><i></i><i></i><div><img alt=\"\" src=\"" + LOGO + '"><span><small>' + o.sur + "</small><b>" + o.gros + "</b></span><p>" + o.mot + "</p></div>"; document.body.append(e);
-    const monte = moteur("montee", 760); if (!monte) { note(196, 0, .16, .12, "sawtooth"); note(392, .12, .2, .1); } let parti = false; const T = [setTimeout(() => { if (!parti) { parti = true; suite(); } e.classList.add("sort"); if (!monte) note(1046.5, 0, .18, .09); }, 760), setTimeout(() => { ouvert = null; e.remove(); }, 1180)];
+    const monte = moteur("montee", 760); if (!monte) { note(196, 0, .16, .12, "sawtooth"); note(392, .12, .2, .1); } let parti = false; const T = [setTimeout(() => { if (!parti) { parti = true; suite(); } e.classList.add("sort"); if (!monte) note(1174.66, 0, .18, .09); }, 760), setTimeout(() => { ouvert = null; e.remove(); }, 1180)];
     ouvert = () => { T.forEach(clearTimeout); parti = true; ouvert = null; e.remove(); };
   }
   const couper = () => { if (ouvert) ouvert(); };
@@ -73,7 +76,7 @@ window.PharmacoBilan = (() => {
     if (o.suite && o.suite.cartes) PharmacoRegles.animer(z, o.suite.cartes, calme); z.scrollTop = 0;
     const p = z.querySelector(".bl-pts span"), b = z.querySelector("#ja-cont"), c = z.querySelector(".bl"), t0 = performance.now(); let fini = calme, palier = 0;
     const allume = allumer(z, r, 620, presque), finir = () => { if (fini) return; fini = true; allume(); p.textContent = fr(o.pts); c.classList.add("bl-fini"); }; if (calme) c.classList.add("bl-fini");
-    const compter = t => { if (fini || !p.isConnected) return; const k = Math.max(0, Math.min(1, (t - t0 - 230) / 620)), v = o.pts * (1 - Math.pow(1 - k, 3)); p.textContent = fr(Math.round(v / 10) * 10); const q = Math.floor(k * 6); if (q > palier && o.pts) { palier = q; note(330 + q * 50, 0, .05, .05, "square"); } if (k < 1) requestAnimationFrame(compter); };
+    const compter = t => { if (fini || !p.isConnected) return; const k = Math.max(0, Math.min(1, (t - t0 - 230) / 620)), v = o.pts * (1 - Math.pow(1 - k, 3)); p.textContent = fr(Math.round(v / 10) * 10); const q = Math.floor(k * 6); if (q > palier && o.pts) { palier = q; note(293.66 * Math.pow(2, [0, 2, 5, 7, 9, 12, 14][q] / 12), 0, .05, .05, "square"); } if (k < 1) requestAnimationFrame(compter); };
     requestAnimationFrame(compter); if (!calme) { note(o.ok ? 392 : 220, 0, .14, .12, "sawtooth"); if (!o.ok) note(165, .16, .4, .12, "sawtooth"); setTimeout(() => { if (c.isConnected) finir(); }, 700 + Math.min(3, r) * 210 + 120); }
     // Un appui n'importe où finit le comptage ; le premier tiers de seconde est ignoré, un joueur qui tape encore ne doit rien sauter.
     c.addEventListener("click", e => { if (!fini && performance.now() - t0 > 330) { finir(); if (e.target.closest(".jgo") && performance.now() - t0 < 900) { e.stopPropagation(); e.preventDefault(); } } }, true);
@@ -81,5 +84,5 @@ window.PharmacoBilan = (() => {
   }
   // Sons pour les jeux : note d'une série (0, 1, 2… monte d'une gamme et plafonne), battement des dernières secondes. Muets si le joueur a coupé le son.
   const GAMME = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24], serie = k => moteur("serie", k) || note(392 * Math.pow(2, GAMME[Math.max(0, Math.min(10, k | 0))] / 12), 0, .16, .1), coeur = () => { if (moteur("coeur")) return; note(62, 0, .14, .3, "sine"); note(55, .17, .16, .24, "sine"); };
-  return { NOMS, seuil, note, serie, coeur, rang, hud, cadre, rideau, couper, etoiles, allumer, montrer, son: f => { audio = f; } };
+  return { NOMS, seuil, note, jingle, serie, coeur, rang, hud, cadre, rideau, couper, etoiles, allumer, montrer, son: f => { audio = f; } };
 })();

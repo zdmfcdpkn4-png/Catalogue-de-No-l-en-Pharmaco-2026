@@ -540,6 +540,7 @@
     /* ----- ce que le cœur raconte ----- */
     function raconter() {
       for (const e of s.evts) {
+        if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k, { combo: s.serie, force: e.k === "mort" && e.r > 30 ? 1 : 0.6, cote: e.x / 180 });
         const q = proj(e.x, HV, Math.max(0, e.z)), c = Array.isArray(TEINTES[e.e]) ? TEINTES[e.e][0] : TEINTES[e.e] || C;
         if (e.k === "tir") recul = 1;
         else if (e.k === "mort") { const gros = e.r > 30; debris(q[0], q[1], c, gros ? 60 : 10, (gros ? 260 : 120) * q[2], q[2]); anneaux.push({ x: e.x, z: e.z, t: 0, c, r: gros ? 130 : 34 }); if (e.loin && !annonces.length) { mot(q[0], q[1] - 12, "Loin !", "#CFF3FF", 0.85); } if (gros) { flash(0.5); secousse = calme ? 0 : 0.4; vib("boum"); } else vib("ok"); if (e.serie && e.serie % 10 === 0 && e.serie > combo) { combo = e.serie; vedette("Série de " + e.serie, ["Geste sûr", "Asepsie parfaite", "Lot conforme", "Zone maîtrisée"][Math.min(3, e.serie / 10 - 1)], "#8DF0C4"); vib("bravo"); } }

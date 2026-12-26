@@ -661,7 +661,7 @@
     const arret = boucle(borne => {
       const ici = performance.now(), d = avant ? (ici - avant) / 1000 : borne, dt = d > 0.5 ? borne : d; avant = ici; cadence(d); horl += dt; secousse -= dt;
       if (fiche) ficheT += dt; else if (!clos && decor) {
-        pas(s, dt); for (const e of s.evts) { if (e.k === "range" && e.v.ok) { recolte.push(e.v.coul); if (recolte.length > 14) recolte.shift(); } if (JOUE[e.k]) JOUE[e.k](e); } s.evts.length = 0;
+        pas(s, dt); for (const e of s.evts) { if (e.k === "range" && e.v.ok) { recolte.push(e.v.coul); if (recolte.length > 14) recolte.shift(); } if (JOUE[e.k]) JOUE[e.k](e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k === "range" && !e.v.ok ? "mauvaise" : e.k, { combo: s.serie, cote: (e.x || 180) / 180 - 1 }); } s.evts.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: s.fini || s.reussi || !(s.reste > 0) ? 99 : s.reste });
         const v = score(s); if (v !== dit) { dit = v; if (opt.onScore) try { opt.onScore(v); } catch (e) {} } if (s.fini) finir();
       } else if (clos) tFin += dt;
       affiche += (dit - affiche) * Math.min(1, dt * 9); if (Math.abs(dit - affiche) < 6 || dit < affiche) affiche = dit;

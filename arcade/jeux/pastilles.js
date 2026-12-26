@@ -814,7 +814,7 @@ if (g.guet > 0) { disque(ctx, "#FFE34A", X, h - 26 * k, 9.4 * k); ctx.strokeStyl
       if (man && man.bras >= 0) diriger(tenir(man, performance.now()));
       const ici = performance.now(), d = avant ? (ici - avant) / 1000 : borne, dt = d > 0.5 ? borne : d; avant = ici; cadence(d); horl += dt; secousse -= dt;
       if (fiche) ficheT += dt; else if (!parti && !(parti = s.j.veut >= 0 || s.j.coup >= 0 || s.j.pose)) ; else if (!clos && fond) {
-        if (arretT > 0) arretT -= dt; else pas(s, dt); if (s.reussi && !s.tReussi) s.tReussi = s.t; for (const e of s.evts) if (JOUE[e.k]) JOUE[e.k](e); s.evts.length = 0; dire();
+        if (arretT > 0) arretT -= dt; else pas(s, dt); if (s.reussi && !s.tReussi) s.tReussi = s.t; for (const e of s.evts) { if (JOUE[e.k]) JOUE[e.k](e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k, { combo: s.serie }); } s.evts.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: s.fini || s.reussi || !(s.reste > 0) ? 99 : s.reste }); dire();
         const k = kDe(s.j), v = k + "/" + s.modif + "/" + s.pastilles.length + "/" + Math.floor(s.t * 5); if (v !== abriK) { abriK = v; abriIci = s.abri > 0 || refuge(s, k, k); } if (s.fini) finir();
       } else tFin += dt;
       for (const q of parts) { q.t += dt; q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; } for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t > parts[i].d) parts.splice(i, 1); for (const b of bulles) b.t += dt; for (let i = bulles.length - 1; i >= 0; i--) if (bulles[i].t > 1) bulles.splice(i, 1);

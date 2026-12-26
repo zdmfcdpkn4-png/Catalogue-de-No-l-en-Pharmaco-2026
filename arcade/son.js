@@ -14,7 +14,7 @@ window.PharmacoArcadeSon = (() => {
   const DUREE = 65.6186, NB = 158, PAS = DUREE / NB, ORIGINE = .275, ECARTS = [-44, -43, -39, -33, -25, -20, -13, -10, -5, 0, 0, 5, 5, 5, 5, -3, -7, -11, -23, -38, -44];
   const battement = k => { const q = k / 8, i = Math.floor(q); return ORIGINE + k * PAS + (ECARTS[i] + (ECARTS[i + 1] - ECARTS[i]) * (q - i)) / 1000; };
   // Paliers : coupure du filtre (Hz), volume de la musique (dB), largeur stéréo ajoutée, murmure de la foule, creux sous un bruitage (dB).
-  const PALIERS = [[1700, 1.5, 0, .5, 2], [3800, .5, 0, .75, 3], [8500, 0, .15, 1, 4], [15000, 0, .55, 1.35, 5]];
+  const SAGES = [[1300, 2.3, 0, 0, 2], [1900, 2.1, 0, 0, 2], [2600, 2, 0, 0, 3], [3400, 2, .1, 0, 3]], PALIERS = [[1700, 1.5, 0, .5, 2], [3800, .5, 0, .75, 3], [8500, 0, .15, 1, 4], [15000, 0, .55, 1.35, 5]];
   const RANG = ["tic", "ok", "coup", "bravo", "boum", "fin", "rate"], VOL = .3, GAMME = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 
   /* --- Synthèse, une fois pour toutes --- */
@@ -98,11 +98,11 @@ window.PharmacoArcadeSon = (() => {
     // Baisse de la musique, de la foule et du lieu sous un bruitage : descente en 6 ms, tenue, remontée douce. La plus profonde l'emporte.
     function creuser(d, tenue, t) { const q = J.creux, fin = Math.max(t + tenue, q.fin > t ? q.fin : 0), v = Math.max(d, q.fin > t ? q.d : 0), p = N.creux.gain; q.fin = fin; q.d = v; p.cancelScheduledValues(t); p.setTargetAtTime(dB(-v), t, .006); p.setTargetAtTime(1, fin, .09); }
     function appliquer(t) {
-      const p = PALIERS[J.palier], f = J.a.foule, e = J.etat, rapide = J.net > t ? .06 : .35;
+      const p = (J.a.calme ? SAGES : PALIERS)[J.palier], f = J.a.foule, e = J.etat, rapide = J.net > t ? .06 : .35;
       viser(N.filtre.frequency, borne(p[0] * demi(12 * (e.puissance - .5)) * (1 - .5 * e.fatigue), 700, 15000), t, rapide); viser(N.piste.gain, VOL * dB(p[1]), t, rapide); viser(N.lg.gain, p[2] / 2, t, .3); viser(N.ld.gain, -p[2] / 2, t, .3);
       viser(N.foule.gain, f ? .34 * f * p[3] * (1 + .35 * e.ecart) : 0, t, rapide); viser(N.lieu.gain, .22 * (.7 + .6 * e.puissance), t, .4);
     }
-    function monter(p, t) { const avant = J.palier; if (p === avant) return; J.palier = p; if (p > avant && p > 1 && t - J.dit > 5) { J.dit = t; voix("joueur", commun("signal" + p), t, .8, J.vit); } if (p === 3 && avant < 3) clamer(3, t); appliquer(t); }
+    function monter(p, t) { const avant = J.palier; if (p === avant) return; J.palier = p; if (p > avant && p > 1 && !J.a.calme && t - J.dit > 5) { J.dit = t; voix("joueur", commun("signal" + p), t, .8, J.vit); } if (p === 3 && avant < 3) clamer(3, t); appliquer(t); }
     function clamer(k, t) { if (!J.a.foule || t < J.clame) return; J.clame = t + (k > 1 ? 2.4 : 1.2); voix("foule", clameur(k), t, .95 * (k > 1 ? 1.25 : 1), .97 + .06 * Math.random(), .5 * (Math.random() - .5)); }
     const combo = (n, t) => { const S = J.a.seuils, p = n >= S[2] ? 3 : n >= S[1] ? 2 : n >= S[0] ? 1 : 0; J.combo = n; if (p < J.palier && n > 0) return; if (p < J.palier) J.net = t + .5; J.vu = t; monter(p, t); };
     const degre = n => { const q = Math.round((n - 1) * 10 / Math.max(4, J.a.seuils[2])); return q <= 10 ? Math.max(0, q) : [7, 10, 8, 9][q % 4]; };
@@ -138,7 +138,8 @@ window.PharmacoArcadeSon = (() => {
     /* La grille : couches et tic-tac, programmés un quart de seconde d'avance. */
     function semer(k, t, dt) {
       const p = J.palier, m = J.a.couche, e = J.etat, r = J.chrono, V = (q, a, v, cote) => voix("couches", q, a, v, J.vit, cote);
-      if (J.buf || J.muet) { if (p >= 1) { V(commun("ouvert"), t + dt / 2, p === 1 ? .6 : .75, .25); if (p >= 2 && k % 2) V(commun("ferme"), t, .8, -.25); }
+      if ((J.buf || J.muet) && J.a.calme) { if (p >= 2 && k % 8 === 0) V(pince(0, m), t, .6, -.3); if (p === 3 && k % 8 === 4) V(pince(1, m), t, .5, .3); }
+      else if (J.buf || J.muet) { if (p >= 1) { V(commun("ouvert"), t + dt / 2, p === 1 ? .6 : .75, .25); if (p >= 2 && k % 2) V(commun("ferme"), t, .8, -.25); }
       if (p >= 2) { const M = k % 4; if (M === 0) V(pince(0, m), t, 1, -.4); if (M === 1) V(pince(1, m), t + dt / 2, .9, .4); if (M === 3) V(pince(2, m), t, .85, 0); }
       if (p === 3 && Math.random() < .7) V(pince(2 + Math.floor(Math.random() * 5), m), t + dt / 2, .55, Math.random() < .5 ? -.8 : .8); // tirées au sort : une couleur, jamais un air
       }

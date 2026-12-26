@@ -734,7 +734,7 @@
       if (!s.reussi) d.push(s.panne); d.push(bilan[0][0] + " sur " + p.quota); if (s.triples) d.push(pl(s.triples, "livraison triple", "livraisons triples")); if (s.or1) d.push("lot d'or"); d.push(s.chocs ? pl(s.chocs, "choc", "chocs") : "sans choc"); if (s.reussi) d.push(Math.ceil(s.reste) + " s d'avance"); if (mem.reserve) d.push("casque de réserve gagné"); const t = d.join(", ");
       minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin({ reussi: s.reussi, score: score(s), detail: t.charAt(0).toUpperCase() + t.slice(1), stats: { lots: s.patron ? 0 : s.faits, triples: s.triples, ors: s.or1, parfaits: s.reussi && !s.chocs ? 1 : 0, patrons: s.patron && s.reussi ? 1 : 0 } }); }, 2400);
     }
-    const jouerEv = () => { for (const e of s.evts) if (JOUE[e.k]) JOUE[e.k](e); s.evts.length = 0; };
+    const jouerEv = () => { for (const e of s.evts) { if (JOUE[e.k]) JOUE[e.k](e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k, { force: 0.6 }); } s.evts.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: s.fini || s.reussi || !(s.reste > 0) ? 99 : s.reste }); };
     const arret = boucle(dt => {
       horl += dt; mt += clos || fiche || attente > 0 ? 0 : dt; secousse -= dt; rouge = Math.max(0, rouge - dt * 2.2);
       // Appareil à la peine : moins de grains, puis un canevas moins fin, sans que le joueur ait rien à régler.
