@@ -27,7 +27,7 @@
   const JOUEURS = {
     recrue: { nom: "la Recrue", style: { degage: 1, amorti: 0.12, tendu: 0.12, smash: 0.1 }, a: "#F2C94C", b: "#5B4AA8", bas: "#5B4AA8", peau: "#F6D3B0", coiffe: "bandeau", coif: O },
     magasin: { nom: "la Magasinière", style: { degage: 1.1, amorti: 0.35, tendu: 0.6, smash: 0.45 }, a: "#2B6CB8", b: "#FFF3DC", bas: "#23366E", peau: "#C98F62", coiffe: "casquette", coif: "#E8743B" },
-    aseptique: { nom: "l'Aseptique", style: { degage: 0.8, amorti: 1.3, tendu: 0.6, smash: 0.5 }, a: "#F4F8FF", b: "#6FB4E4", bas: "#BFD6EA", peau: "#E0B48C", coiffe: "charlotte", coif: "#CFEFF5", masque: 1 },
+    aseptique: { nom: "l'Aseptique", style: { degage: 0.8, amorti: 0.8, tendu: 0.6, smash: 0.3 }, a: "#F4F8FF", b: "#6FB4E4", bas: "#BFD6EA", peau: "#E0B48C", coiffe: "charlotte", coif: "#CFEFF5", masque: 1 },
     coach: { nom: "le Coach", style: { degage: 1 }, a: "#7A5BD0", b: Y, bas: "#33217A", peau: "#8A5A3A", coiffe: "casquette", coif: Y },
     veilleuse: { nom: "la Veilleuse", style: { degage: 0.6, amorti: 0.25, tendu: 0.5, smash: 2.4 }, a: "#16E0C8", b: "#FF5FD0", bas: "#2A1590", peau: "#D8A77E", coiffe: "queue", coif: "#FF5FD0", neon: 1 },
     pervenche: { nom: "Pervenche", style: { degage: 1.3, amorti: 0.3, tendu: 0.7, smash: 0.8 }, a: "#D77BD0", b: "#FFFFFF", bas: "#4F8A5B", peau: "#F6D3B0", coiffe: "queue", coif: "#7A3B2A" },
@@ -38,17 +38,17 @@
     compresse: { nom: "la Compresse", style: { degage: 0, amorti: 1, tendu: 0, smash: 0.5 }, a: "#FFFFFF", b: "#E4413A", bas: "#8FA9BE", peau: "#C98F62", coiffe: "charlotte", coif: "#FFFFFF", masque: 1 },
   };
   // Les niveaux. mode : match, bacs, dictee, patron, filet, survie ; but : ce qu'il faut réussir ; eux : points qu'on peut laisser ; sur : volants servis ; d : dureté ;
-  // vent (m/s) ; flux : le vent tourne en plein échange ; feinte : l'adversaire lit votre bras armé ; or : point d'or à égalité ; x : corrections de la dureté.
+  // vent (m/s) ; flux : le vent tourne en plein échange ; feinte : l'adversaire lit votre bras armé ; or : point d'or à égalité ; x : corrections de la dureté ; prime : poids des primes au score.
   const NIVEAUX = [
     { titre: "Le gymnase, la Recrue", court: "la Recrue", lieu: "gymnase", mode: "match", adv: ["recrue"], but: 5, eux: 5, d: 0 },
     { titre: "La réserve, les bacs", court: "les bacs", lieu: "reserve", mode: "bacs", but: 9, sur: 15, d: 1.2, nouveau: "Un bac s'allume : amenez-y le viseur" },
     { titre: "Le toit, la Magasinière", court: "le toit au couchant", lieu: "toit", mode: "match", adv: ["magasin"], but: 5, eux: 5, d: 3.5, vent: 0.6, nouveau: "Le vent emporte le volant : visez à contre-courant" },
-    { titre: "Le flux laminaire, l'Aseptique", court: "le flux laminaire", lieu: "zac", mode: "match", adv: ["aseptique"], but: 5, eux: 5, d: 4.7, feinte: 1, nouveau: "La feinte : visez, il part, changez puis levez" },
+    { titre: "Le flux laminaire, l'Aseptique", court: "le flux laminaire", lieu: "zac", mode: "match", adv: ["aseptique"], but: 5, eux: 5, d: 4.5, feinte: 1, x: { err: 2.5, v: 1.22 }, nouveau: "La feinte : visez, il part, changez puis levez" },
     { titre: "L'amphi, la dictée du Coach", court: "la dictée", lieu: "amphi", mode: "dictee", adv: ["coach"], but: 12, sur: 16, d: 4.8, nouveau: "Le coup est dicté : l'instant et la visée le choisissent" },
-    { titre: "Lumière noire, la Veilleuse", court: "la lumière noire", lieu: "nuit", mode: "match", adv: ["veilleuse"], but: 5, eux: 5, d: 5.9, feinte: 1, nouveau: "Elle smashe : remontez le volant au ras du sol" },
-    { titre: "Le jardin d'hiver, en double", court: "le jardin d'hiver", lieu: "serre", mode: "match", adv: ["pervenche", "if"], but: 5, eux: 5, d: 7.9, duo: 1, feinte: 1, nouveau: "À deux : posez le doigt du côté où le volant tombe" },
+    { titre: "Lumière noire, la Veilleuse", court: "la lumière noire", lieu: "nuit", mode: "match", adv: ["veilleuse"], but: 5, eux: 5, d: 6.2, feinte: 1, prime: 0.92, nouveau: "Elle smashe : remontez le volant au ras du sol" },
+    { titre: "Le jardin d'hiver, en double", court: "le jardin d'hiver", lieu: "serre", mode: "match", adv: ["pervenche", "if"], but: 5, eux: 5, d: 7.9, duo: 1, feinte: 1, prime: 0.82, nouveau: "À deux : posez le doigt du côté où le volant tombe" },
     { titre: "La finale, la Championne", court: "la finale", lieu: "arene", mode: "match", adv: ["championne"], but: 6, eux: 6, d: 6.5, or: 1, feinte: 1, nouveau: "Six points, et un point d'or à cinq partout" },
-    { titre: "Le hangar, le lance-volants", court: "le lance-volants", lieu: "hangar", mode: "patron", but: 14, sur: 40, vies: 4, d: 7, nouveau: "Une machine folle : smashs et tendus dans son capot" },
+    { titre: "Le hangar, le lance-volants", court: "le lance-volants", lieu: "hangar", mode: "patron", but: 14, sur: 40, vies: 4, prime: 0.86, d: 7, nouveau: "Une machine folle : smashs et tendus dans son capot" },
     { titre: "Le relais au filet", court: "le relais au filet", lieu: "zac", mode: "filet", adv: ["compresse"], but: 6, eux: 5, d: 7.2, nouveau: "Tout se joue court : volant trop haut, rabattez-le" },
     { titre: "Toit de nuit, l'Inspection", court: "l'Inspection", lieu: "ville", mode: "match", adv: ["audit", "audit2"], but: 5, eux: 5, d: 7.8, vent: 0.45, seul: 1, feinte: 1, nouveau: "Seul contre deux : le trou est entre eux, ou au filet" },
     { titre: "L'échange sans fin", court: "l'échange sans fin", lieu: "arene", mode: "survie", adv: ["championne"], but: 26, vies: 3, d: 7.4, nouveau: "Elle renvoie tout, de plus en plus vite : tenez" },
@@ -257,7 +257,7 @@
   // Réussir de justesse vaut 1 000 x (1 + niveau / 2) ; la qualité des coups, le multiplicateur et l'écart font le reste, jusqu'à 3 000. Manqué : moins de 1 000.
   // Les primes suivent la justesse, la part des frappes au moins bonnes : gagner en martelant rapporte le minimum.
   const justesse = s => borne((s.justes / Math.max(1, s.coups) - 0.45) / 0.45, 0.05, 1);
-  function score(s) { const T = s.T, b = s.bonus * REG.ech * (1 + 0.075 * T.niv) * justesse(s), ec = s.reussi && T.duel ? 70 * Math.max(0, T.but - 1 - s.contre) : 0, x = b + ec, v = s.reussi ? 1000 + (x < 800 ? x : 800 + 1100 * (1 - Math.exp((800 - x) / 1500))) : Math.min(980, 760 * Math.min(1, s.pour / T.but) + 0.12 * b); return Math.round(v * coef(s.n) / 10) * 10; }
+  function score(s) { const T = s.T, b = s.bonus * REG.ech * (1 + 0.075 * T.niv) * (T.prime || 1) * justesse(s), ec = s.reussi && T.duel ? 70 * Math.max(0, T.but - 1 - s.contre) : 0, x = b + ec, v = s.reussi ? 1000 + (x < 800 ? x : 800 + 1100 * (1 - Math.exp((800 - x) / 1500))) : Math.min(980, 760 * Math.min(1, s.pour / T.but) + 0.12 * b); return Math.round(v * coef(s.n) / 10) * 10; }
   function clore(s) { if (s.ph === "fin") return; phase(s, "fin"); s.v = null; for (const p of s.nous) p.humeur = s.reussi ? 1 : -1; for (const p of s.O) p.humeur = s.reussi ? -1 : 1; ev(s, "clos", 0, 1, -3, s.reussi ? 1 : 0); }
   // Le volant est au sol (ou dans le filet) : à qui le point ?
   function tomber(s) {
