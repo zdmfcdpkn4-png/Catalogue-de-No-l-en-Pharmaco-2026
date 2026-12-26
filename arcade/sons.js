@@ -191,7 +191,7 @@ window.PharmacoArcadeSons = (() => {
       },
       evts: { etiquette: { s: "etiquette", haut: 1, n: -4 }, elim: { s: "germe", p: 1, frappe: 1 }, lingette: { s: "spray", x: "signal" }, uv: { s: "spray" }, tenue: { s: "badge" }, sablier: { s: "badge" }, badge: { s: "badge" }, passe: { s: "sas" }, etage: { s: "sas" }, prise: { s: "germe", x: "faute" }, sprint: { x: "danger" }, temps: { x: "faute" }, lot: { x: "fin" } } },
     // Prévue, pas encore branchée (« attente ») : la session du flipper retire ce champ et ajoute sa ligne evt(nom, { combo, force, cote }).
-    flipper: { attente: 1, lieu: "atelier", foule: .6, seuils: [3, 6, 12], tient: 8, depart: 16, relief: [1800, 2], timbre: "cuivre", couche: "verre",
+    flipper: { lieu: "atelier", foule: .6, seuils: [3, 6, 12], tient: 8, depart: 16, relief: [1800, 2], timbre: "cuivre", couche: "verre",
       sons: {
         batteur: x([c(.8), s(220, 80, 50, .9), b(1300, 900, 1.6, 30, .6)], -4, 4, .04), bumper: x([c(.9), s(220, 48, 70, 1), b(1900, 1100, 1.2, 40, .7), s(780, 740, 70, .4, { f: "t" })], 0, 5, .05), cible: x([c(.6), s(930, 920, 90, .5), s(1480, 1470, 60, .3)], -3, 4, .04), bande: x([c(.4), s(260, 160, 50, .8)], -8, 4, .05), rampe: x([b(500, 2400, 1.6, 90, .8, { a: 40 }), s(392, 784, 90, .4, { a: 30 })], -2, 2, .03), chute: x([s(392, 98, 420, .8, { f: "t" })], 0),
       },
