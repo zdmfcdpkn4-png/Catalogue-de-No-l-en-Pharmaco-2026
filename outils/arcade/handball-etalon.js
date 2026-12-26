@@ -19,7 +19,7 @@ function partie(p, n, graine, borneT, elan) {
     if (s.ph !== ph || s.por !== por) { if (s.ph === 'jeu') quand = s.tr + p.reac * (0.8 + 0.5 * alea()); if (s.ph === 'sept') quand = s.tr + 0.4 + p.reac; if (s.ph === 'saut') but = null; if (s.ph === 'res') { const r = s.tir ? s.tir.res : s.mot.t; s.causes[r] = (s.causes[r] || 0) + 1; } ph = s.ph; por = s.por; }
     if (ph === 'jeu' && !s.vol && s.tr >= quand && J.main(s)) {
       quand = s.tr + 0.12 + 0.12 * alea(); const a = s.A[s.por], moi = J.trous(s, a).o + gauss() * p.lit, reste = s.limite - s.duree, loin = a.z > 11.4; let m = -9, qui = -1;
-      if (alea() < p.passe) s.A.forEach((c, i) => { if (i === s.por || c.z > (loin ? 13 : 11.6)) return; let v = J.trous(s, c).o + gauss() * p.lit * 1.3 + (T.aide === 2 ? 0.05 : 0.2) * alea(); if (J.risque(s, i) + gauss() * 0.15 < p.risque) v -= 1.5; if (c.colle) v -= 0.8; if (c.vole) v += 0.25 * p.vue; if (v > m) { m = v; qui = i; } });
+      if (alea() < p.passe) s.A.forEach((c, i) => { if (i === s.por || c.z > (loin ? 13 : 11.6)) return; let v = J.trous(s, c).o + gauss() * p.lit * 1.3 + 0.05 * alea(); if (J.risque(s, i) + gauss() * 0.15 < p.risque) v -= 1.5; if (c.colle) v -= 0.8; if (c.vole) v += 0.25 * p.vue; if (v > m) { m = v; qui = i; } });
       // Bien lancé vers un trou qui se referme, le bon joueur relève le doigt et cherche une passe.
       if (s.tenu) { if (reste > 1.5 && !loin && moi < p.seuil - 0.2 && alea() < p.vue && qui >= 0) J.lacher(s); }
       else if (reste < 1.8 || !loin && moi > p.seuil && (s.passes >= p.construit || alea() < p.vite || m < 0.3 && s.garde > 0.9) || qui < 0 && s.garde > 0.6 && alea() < p.fonce) J.appuyer(s);
