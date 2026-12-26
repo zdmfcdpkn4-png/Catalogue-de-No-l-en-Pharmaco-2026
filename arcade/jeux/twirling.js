@@ -581,7 +581,7 @@
       serie: x => { or = 0.8; if (x.nb % 10 === 0) { annoncer("Série de " + x.nb + " !"); confettis(26); vib("bravo"); } else jaillir(180, 250, 12, HABITS, 190); },
       cible: () => { or = 1; vib("bravo"); annoncer("Objectif atteint : bonus versé !", VERT); confettis(50); }, rappel: () => { or = 1; annoncer("Rappel ! Le public en redemande"); confettis(60); vib("bravo"); },
     };
-    function suivre() { for (const x of s.evts) if (JOUE[x.k]) JOUE[x.k](x); s.evts.length = 0; const v = score(s); if (v !== dit) { dit = v; if (opt.onScore) try { opt.onScore(v); } catch (e) {} } }
+    function suivre() { for (const x of s.evts) { if (JOUE[x.k]) JOUE[x.k](x); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(x.k, { combo: s.serie, force: x.q === 3 ? 1 : 0.6 }); } s.evts.length = 0; const v = score(s); if (v !== dit) { dit = v; if (opt.onScore) try { opt.onScore(v); } catch (e) {} } }
 
     /* ----- peinture ----- */
     const ecrire1 = (m, x, y, px, c, a) => { ctx.globalAlpha = a; ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.strokeStyle = "#12033A"; ctx.lineWidth = 4.6; ctx.strokeText(m, x, y); ctx.fillStyle = c; ctx.fillText(m, x, y); ctx.globalAlpha = 1; };

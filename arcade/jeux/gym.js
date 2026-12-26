@@ -878,7 +878,7 @@
     // La ligne de résultat : le nom, les points, « Pile » ; en rouge avec une croix, ce qui a manqué.
     const inscrire = (L, c, e) => { if (L.length > 40 && e && e.dit) L = (c < 0 ? "✕ " : "") + e.dit + (e.pts ? " · +" + mille(e.pts) : ""); res = { L, c, d: tv }; };
     function lire() {
-      for (const e of s.evt.splice(0)) {
+      for (const e of s.evt.splice(0)) { if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k, { combo: s.serie, force: e.q === undefined ? 0.6 : Math.min(1, e.q) });
         if (e.k === "agres") { neuve(); cam = null; grains = []; traces = []; flottants = []; res = null; aide = 0; if (s.seg) annoncer(NOMS[s.a] + " !", 0); }
         else if (e.k === "juge") {
           const p = vu.S ? vu.S.tete : [0, 1.6, 0], mal = e.q < 0.55, pts = e.pts ? "+" + mille(e.pts) : ""; if (e.bref && !e.nom) { if (e.pts) flottants.push({ p: [p[0], p[1] + 0.35, p[2]], t: 0, v: e.pts, c: e.pile ? OR : e.bien ? VERT : "#FFFFFF" }); if (flottants.length > 4) flottants.shift(); }
