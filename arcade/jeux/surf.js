@@ -920,6 +920,7 @@ void main(){
         else if (k === "remonte") { annoncer("Debout !", 1); vib("ok"); gicler(R, 30, 0.8, [-0.2, 1, 0.3], 0.5); }
         else if (k === "finie" || k === "perdue") { comment = hasard(DITS[k]); vib(k === "finie" ? "ok" : "rate"); annoncer(k === "finie" ? (D.sans ? "Sans faute !" : "Au bout !") : "Trop loin", k === "finie" ? 1 : -1); }
         else if (k === "bilan") { const n = s.notes[s.notes.length - 1]; fiche = { n, pts: enPoints(s, n.pts), mot: n.fin === "finie" && D.prime ? "dont " + milliers(enPoints(s, D.prime)) + (D.sans ? " de prime, sans faute" : " de prime, menée au bout") : comment, t: tv }; } else if (k === "serie") { msg = null; trace.length = 0; } else if (k === "fin") { if (s.reussi) gloire = tv; vib(s.reussi ? "bravo" : "fin"); }
+        if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(k, { combo: chaine, force: e.h ? 0.5 + 0.4 * e.h : 0.6 }), PharmacoArcadeSon.etat({ puissance: allure });
       }
       if (s.mul !== mulAv) { if (s.mul > mulAv) tMul = tv; else if (mulAv >= 2 && scene.C) sauter("x1", 26, "#FF7A5C", -40); mulAv = s.mul; }
       const D0 = s.ride; if (D0 && s.phase === "glisse" && !D0.annonce && D0.t > D0.duree - REG.finalT) { D0.annonce = 1; sauter("BOUQUET FINAL", 24, O, -90); }

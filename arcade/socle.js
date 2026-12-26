@@ -2,7 +2,7 @@
    Chaque jeu d'arcade vit dans arcade/jeux/<nom>.js et s'inscrit dans PharmacoArcadeNiveaux. Contrat : outils/arcade/CONTRAT.md. */
 (root => {
   const N = "#26076D", C = "#FFFBF2", Y = "#ECD567", O = "#EC7739", P = "#E5B4D9", V = "#B9A6F0", G = "#3E9B76", R = "#D8402B", B = "#8FC7E8", W = 360;
-  const vib = n => { try { if (root.PharmacoVibre) root.PharmacoVibre(n); } catch (e) {} };
+  const vib = n => { try { if (root.PharmacoVibre) root.PharmacoVibre(n); if (root.PharmacoArcadeSon) root.PharmacoArcadeSon.vib(n); } catch (e) {} };
   function monter(el, hauteur) {
     const cv = document.createElement("canvas");
     cv.className = "pj-cv";
