@@ -13,6 +13,7 @@
    L'image est une vraie perspective : la piste, ses virages et ses bosses, les arbres et les skieurs sont placés en mètres, puis projetés. */
 (() => {
   const { W, monter, boucle, texte, vib, N, C, Y, O, P, V, G, R, B } = PharmacoSocle;
+  const { picto } = PharmacoSocle;
   const H = 600, PAS = 1 / 120;
   const borne = (v, a, b) => Math.max(a, Math.min(b, v)), mel = (a, b, u) => a + (b - a) * u, doux = u => { u = borne(u, 0, 1); return u * u * (3 - 2 * u); };
   const pl = (k, un, des) => k + " " + (k > 1 ? des : un), virgule = (v, n) => v.toFixed(n).replace(".", ","), rang = n => n === 1 ? "1er" : n + "e";
@@ -1082,11 +1083,11 @@
       const lim = s.sorties && s.sorties.find(o => o.i === s.L), la = lim && parti && lim.t - s.t < 22; texte(ctx, chrono(moment(s)), W / 2, la || s.penal ? 15 : 21, 22, C); if (la) texte(ctx, "éliminé dans " + Math.max(0, Math.ceil(lim.t - s.t)) + " s", W / 2, 32, 9.5, lim.t - s.t < 7 ? "#FF9A7A" : Y); else if (s.penal) texte(ctx, "dont " + virgule(s.penal, s.penal % 1 ? 1 : 0) + " s de ratés", W / 2, 32, 9, "#FFB59E");
       texte(ctx, "à battre", W - 12, 10, 9.5, pale, "right"); texte(ctx, T.k ? rang(T.k) + (T.k > 1 ? " place" : "") : chrono(T.tq), W - 12, 25, 16, Y, "right");
     }
-    const coeurJ = (x, y, c) => { const e = 1.05 + (calme ? 0 : 0.3 * Math.exp(-(tv - battT) / 0.13)); ctx.save(); ctx.translate(x, y); ctx.scale(e, e); ctx.fillStyle = c; ctx.strokeStyle = N; ctx.lineWidth = 2.6; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(0, 6); ctx.bezierCurveTo(-11, -2, -6, -9, 0, -3.4); ctx.bezierCurveTo(6, -9, 11, -2, 0, 6); ctx.stroke(); ctx.fill(); ctx.restore(); };
+    const coeurJ = (x, y, c) => { const e = 1.05 + (calme ? 0 : 0.3 * Math.exp(-(tv - battT) / 0.13)); ctx.save(); ctx.translate(x, y); ctx.scale(e, e); picto(ctx, "pouls", 0, 0, 14, c, { fond: true, vif: true }); ctx.restore(); };
     // Autour du skieur : à gauche le cœur, à droite l'effort, teinté par le pouls où il mène.
     function jauges() {
       if (s.phase !== "ski" && s.phase !== "feux" && s.phase !== "pose") return; const { x, y, r } = ancre, b = s.pouls, niv = b > REG.rouge ? 2 : b > REG.calme ? 1 : 0, a = borne(s.allure, 0, 1), ea = s.coton > 0 ? 2 : s.schuss || a < 0.6 ? 0 : a < 0.88 ? 1 : 2; arcJ(ctx, x, y, r, -1, (b - 70) / 130, niv, [(REG.calme - 70) / 130, (REG.rouge - 70) / 130]); coeurJ(x - r * 0.58 - 6, y + r * 0.81 + 13, TROIS[niv]); arcJ(ctx, x, y, r, 1, a, ea, [0.6, 0.88]);
-      ctx.fillStyle = TROIS[ea]; ctx.strokeStyle = N; ctx.lineWidth = 2.6; ctx.lineJoin = "round"; const xe = x + r * 0.58 + 6, ye = y + r * 0.81 + 13; ctx.beginPath(); ctx.moveTo(xe + 2, ye - 9); ctx.lineTo(xe - 6, ye + 2); ctx.lineTo(xe - 1, ye + 2); ctx.lineTo(xe - 2, ye + 9); ctx.lineTo(xe + 6, ye - 2); ctx.lineTo(xe + 1, ye - 2); ctx.closePath(); ctx.stroke(); ctx.fill();
+      picto(ctx, "energie", x + r * 0.58 + 6, y + r * 0.81 + 13, 14, TROIS[ea], { fond: true, vif: true });
     }
     // Le multiplicateur, à l'épaule du skieur ou de la mire : il saute quand il monte, vire au rouge quand il casse.
     function multiple() {

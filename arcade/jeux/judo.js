@@ -6,6 +6,7 @@
    Quatre parties : le cœur (sans dessin, pas fixe, éprouvé par outils/arcade/judo-etalon.js), les corps en volume, les lieux, puis les règles et la partie. */
 (() => {
   const { N, C, Y, O, P, V, G, R, B, W, monter, boucle, texte, vib } = PharmacoSocle;
+  const { picto } = PharmacoSocle;
   const H = 620, HAUT = 58, PI = Math.PI, ICI = typeof document !== "undefined" && document.currentScript ? document.currentScript.src.replace(/[^/]*$/, "") : "";
   const borne = (x, a, b) => x < a ? a : x > b ? b : x, mel = (a, b, t) => a + (b - a) * t, doux = t => (t = borne(t, 0, 1), t * t * (3 - 2 * t)), dedans = (t, a, b) => borne((t - a) / (b - a), 0, 1);
 
@@ -549,6 +550,7 @@
     el(1.03); x.lineWidth = n === 2 ? 6 : 3.4; x.strokeStyle = n === 2 ? "#FFFFFF" : att ? "#FF8A70" : "#FFFBF2"; x.stroke(); el(1.1); x.lineWidth = 2; x.strokeStyle = N; x.stroke();
     if (!att && n === 2 && v.finVert) { const r = 1 - borne(v.finVert, 0, 1); el(1.18, PI / 2 - PI * r, PI / 2 + PI * r); x.lineCap = "round"; x.lineWidth = 6.4; x.strokeStyle = N; x.stroke(); x.lineWidth = 3.4; x.strokeStyle = VERT; x.stroke(); } // ce qu'il reste avant qu'il s'accroche
     x.restore(); if (d >= 0 && vif > 0) chevrons(x, p[0], p[1] + 5, rx, ry, d, att ? "#FF6A50" : v.tenu === d ? VERT : "#FFE27A", vif, o.calme ? 0.5 : v.t * 2.2 % 1, att);
+    if (!att) picto(x, "equilibre", p[0] - rx * 0.98, p[1] + 5 + ry + 13, 12, C, { fond: true, vif: n > 0 }); // ce que l'anneau mesure : son équilibre qui part
   }
   function chevrons(x, a, b, rx, ry, d, c, vif, u, att) {
     const pos = d === GA ? [[-rx * 1.1 - 13, 0, PI]] : d === DR ? [[rx * 1.1 + 13, 0, 0]] : d === BA ? [[0, ry + 17, PI / 2]] : [[-rx * 1.1 - 12, 0, -PI / 2], [rx * 1.1 + 12, 0, -PI / 2]]; // en haut : deux flèches qui montent, de chaque côté
@@ -562,6 +564,7 @@
     arc(an(lim(e.q - REG.solOrange)), an(lim(e.q + REG.solOrange)), 23, ORANGE); arc(an(lim(e.q - REG.solVert)), an(lim(e.q + REG.solVert)), 23, VERT); for (const s of [-1, 1]) { const a = an(lim(e.q + s * REG.solVert)); ligne(x, [[cx + Math.cos(a) * (r - 11.5), cy + Math.sin(a) * (r - 11.5)], [cx + Math.cos(a) * (r + 11.5), cy + Math.sin(a) * (r + 11.5)]], 2.4, N); }
     const k = borne(e.tenu / e.dur, 0, 1), r2 = r + 19; x.lineCap = "round"; x.lineWidth = 9; x.strokeStyle = N; x.beginPath(); x.arc(cx, cy, r2, an(1.1), an(-1.1)); x.stroke(); x.lineWidth = 5; x.strokeStyle = "#5A3AA0"; x.stroke(); if (k > 0.01) { x.strokeStyle = Y; x.beginPath(); x.arc(cx, cy, r2, an(-1.1 + 2.2 * k), an(-1.1)); x.stroke(); }
     const a = an(e.p), px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r, z = e.zone; rond(x, px, py, 17, N); rond(x, px, py, 14.4, z === 0 ? "#FF9A80" : "#FFFFFF"); if (logoPret()) x.drawImage(LOGO, px - 12, py - 12, 24, 24); if (z === 0) { x.lineWidth = 3.4; x.strokeStyle = ROUGE; x.beginPath(); x.arc(px, py, 20, -PI / 2, -PI / 2 + 2 * PI * borne(e.fuite, 0, 1)); x.stroke(); }
+    { const b = an(-1.1) + 0.055; picto(x, "temps", cx + Math.cos(b) * r2, cy + Math.sin(b) * r2, 12, C, { fond: true, vif: k > 0.6 }); }
   }
   // La traînée du kimono de celui qui vole : un ruban qui s'affine, dans la couleur de sa veste.
   function trainee(x, q, L, c) { if (!L || L.length < 3) return; const P2 = L.map(p => proj(q, p)), n = P2.length, G = [], D2 = []; for (let i = 0; i < n; i++) { const a = P2[Math.max(0, i - 1)], b = P2[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = 15 * q.z * Math.pow(i / (n - 1), 1.2); G.push([P2[i][0] - (b[1] - a[1]) / l * w, P2[i][1] + (b[0] - a[0]) / l * w]); D2.unshift([P2[i][0] + (b[1] - a[1]) / l * w, P2[i][1] - (b[0] - a[0]) / l * w]); } x.globalAlpha = 0.75; poly(x, "#FFFFFF", ...G, ...D2); x.globalAlpha = 0.7; ligne(x, P2, 7 * q.z, c); x.globalAlpha = 1; }

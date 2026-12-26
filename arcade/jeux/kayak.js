@@ -6,6 +6,7 @@
    une ligne de l'image est donc une tranche de rivière, ce qui permet de calculer l'eau point par point, seuils et vagues compris. */
 (() => {
   const { W, monter, boucle, texte, vib, N, C, Y, O, P, V, G, R, B } = PharmacoSocle;
+  const { picto } = PharmacoSocle;
   const H = 600, PAS = 1 / 60;
   const borne = (v, a, b) => v < a ? a : v > b ? b : v, mel = (a, b, u) => a + (b - a) * u, doux = u => { u = borne(u, 0, 1); return u * u * (3 - 2 * u); }, pl = (k, un, des) => k + " " + (k > 1 ? des : un);
   const alea = g => () => { g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -518,6 +519,7 @@
     if (o.repere) { g.globalAlpha = .4; g.strokeStyle = "#ECD567"; g.lineWidth = 1.6; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 6.2832); g.stroke(); }
     const arc = (u0, u1, co, l, al) => { g.globalAlpha = al; g.strokeStyle = co; g.lineWidth = l; g.beginPath(); g.ellipse(x, y, rx, ry, 0, a(u0), a(u1), true); g.stroke(); }; arc(0, 1, "#1B0650", w + 2.6, .55 * fort + .1); if (o.e > .02) arc(0, o.e, c, w, fort); for (const u of [.25, .5]) { const an = a(u), X = Math.cos(an), Yy = Math.sin(an); g.globalAlpha = .85; g.strokeStyle = C; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x + X * (rx - w), y + Yy * (ry - w)); g.lineTo(x + X * (rx + w), y + Yy * (ry + w)); g.stroke(); }
     g.globalAlpha = q === "ok" ? .8 : 1; const an = a(borne(o.e, .03, 1)), pu = o.creve ? 1 + .2 * Math.sin(o.t * 9) : 1; forme(g, q, x + Math.cos(an) * rx, y + Math.sin(an) * ry, (q === "ok" ? .95 : 1.35) * w * pu);
+    { const T = borne(K * .22, 8, 13), a0 = A0 + (T + 7) / rx, e = 4 * K / 60; g.globalAlpha = 1; picto(g, "souffle", x + Math.cos(a0) * (rx + e), y + Math.sin(a0) * (ry + e), T, C, { fond: true, vif: true }); } // au pied de l'arc, net : l'eau et l'écume l'avaleraient
     // Le multiplicateur : six crans dorés devant l'étrave, un par demi-point, et son chiffre à côté, qui bondit quand il monte et rougit avec une croix quand il tombe.
     if (o.mul) {
       const n = Math.round((o.mul - 1) * 2), bas = o.chute > 0, co = bas ? "#FF6A4A" : o.mul >= 4 ? "#FFF6C2" : o.mul > 1 ? "#FFD84A" : C; for (let i = 0; i < 6; i++) { if (!n && !bas) break; const b0 = 3.96 + i * .27; g.globalAlpha = i < n ? 1 : .4; g.strokeStyle = "#1B0650"; g.lineWidth = w + 2.4; g.beginPath(); g.ellipse(x, y, rx, ry, 0, b0, b0 + .16); g.stroke(); g.strokeStyle = i < n ? o.turbo ? "#FFF6C2" : "#FFD84A" : "rgba(185,166,240,.8)"; g.lineWidth = i < n ? w : w * .5; g.stroke(); }

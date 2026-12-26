@@ -78,6 +78,11 @@
     hauteur: g => { li(g, 5, 2.8, 19, 2.8); li(g, 5, 21.2, 19, 21.2); li(g, 12, 6.5, 12, 17.5); li(g, 8.5, 9.8, 12, 6.3, 15.5, 9.8); li(g, 8.5, 14.2, 12, 17.7, 15.5, 14.2); },
     angle: g => { li(g, 18.5, 3.5, 3.5, 19.5, 21.5, 19.5); ar(g, 3.5, 19.5, 11, -.13, 0); },
     effet: g => { ar(g, 12, 12.5, 8, -.06, .68, false); li(g, 2.6, 6.2, 7.4, 5.8, 8.2, 10.8); },
+    // Lifté : la balle, la flèche passe par-dessus. Coupé : la flèche passe par-dessous. Préparés pour le tennis.
+    lifte: g => { pt(g, 11, 15.4, 3.8); ar(g, 11, 15.4, 9.6, .52, .93); li(g, 21.2, 5.9, 19.7, 11.3, 14.6, 9.1); },
+    coupe: g => { pt(g, 11, 8.6, 3.8); ar(g, 11, 8.6, 9.6, .48, .07, true); li(g, 21.2, 18.1, 19.7, 12.7, 14.6, 14.9); },
+    derapage: g => { for (const x of [0, 8.4]) { g.moveTo(7 + x, 21.6); g.bezierCurveTo(-1.6 + x, 15.4, 14.8 + x, 11, 8.6 + x, 2.4); } }, // deux traces qui chassent
+    vague: g => { g.moveTo(2, 20.4); g.bezierCurveTo(6.4, 20, 6, 4.4, 14, 4.4); g.bezierCurveTo(19.6, 4.4, 21.6, 9, 19.6, 12.6); g.bezierCurveTo(18, 9.8, 13, 9.6, 13, 14.2); g.bezierCurveTo(13, 18.6, 17, 20.4, 22, 20.4); },
     vent: g => { g.moveTo(2.5, 9); g.lineTo(12.5, 9); g.arc(12.5, 6, 3, .25 * TR, -.42 * TR, true); g.moveTo(2.5, 13.2); g.lineTo(18, 13.2); g.arc(18, 10, 3.2, .25 * TR, -.4 * TR, true); g.moveTo(5.5, 17.4); g.lineTo(13.5, 17.4); g.arc(13.5, 19.6, 2.2, -.25 * TR, .36 * TR); },
     aspiration: g => { li(g, 12.6, 6.4, 22, 12, 12.6, 17.6, 15, 12, 12.6, 6.4); g.closePath(); li(g, 2.6, 8.8, 8.4, 12, 2.6, 15.2, 4, 12, 2.6, 8.8); g.closePath(); for (const y of [3, 21]) li(g, 3, y, 13.5, y); }, // deux flèches, la petite à l'abri dans le sillage de la grande
     energie: g => { li(g, 13.6, 2.4, 5, 13.6, 11.4, 13.6, 10.2, 21.6, 19, 10.2, 12.6, 10.2, 13.6, 2.4); g.closePath(); },

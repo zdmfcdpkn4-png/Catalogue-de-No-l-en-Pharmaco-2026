@@ -8,6 +8,7 @@
    Une série de gestes parfaits (sept pile au centre, six au dos, cinq en brasse) soulève la vague, qui porte le nageur ; la cadence monte à la relance et au sprint. */
 (() => {
   const { W, monter, boucle, texte, vib, N, C, Y, O, P, V, G, R, B } = PharmacoSocle;
+  const { picto, gestes } = PharmacoSocle;
   const H = 600, PAS = 1 / 120;
   const borne = (v, a, b) => Math.max(a, Math.min(b, v)), mel = (a, b, u) => a + (b - a) * u, doux = u => { u = borne(u, 0, 1); return u * u * (3 - 2 * u); };
   const pl = (k, un, des) => k + " " + (k > 1 ? des : un), virgule = (v, n) => v.toFixed(n).replace(".", ","), rang = n => n === 1 ? "1er" : n + "e";
@@ -730,6 +731,7 @@
     return { AM, amb, MOUSSE, mirer, corps, pose, debout, fondre, ecume, sillage, bouee, meduse };
   }
   function jouer(el, opt) {
+    const gs = gestes(opt.memoire, opt.niveau);
     const { cv, ctx, xDe, liberer } = monter(el, H), s = creer(opt.niveau, (Math.random() * 1e9) | 0, !!opt.elan), T = s.T, LI = LIEUX[T.lieu], LB = s.LB;
     const mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)");
     cv.style.touchAction = "none";
@@ -897,6 +899,7 @@ for (let j = 24; j >= -16; j--) { const z = (Math.round(tz / 0.38) + j * sz) * 0
     /* --- Les repères du geste : un cercle fixe, un anneau qui se referme dessus --- */
     function reperes(a) {
       if (clos) return; if (a.t !== "dos") return cibles(a);
+      gs(ctx, "cotes", true, 334, 500, 15);
       {
         // La bulle se balance sur son niveau ; le doigt porte l'autre repère.
         const y = 500, X = v => 180 + v * 108; ctx.fillStyle = "rgba(38,7,109,.62)"; ctx.beginPath(); ctx.roundRect(48, y - 17, 264, 34, 17); ctx.fill(); ctx.strokeStyle = "rgba(255,251,242,.7)"; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = "rgba(255,251,242,.25)"; ctx.fillRect(179, y - 11, 2, 22);
@@ -964,8 +967,8 @@ for (let j = 24; j >= -16; j--) { const z = (Math.round(tz / 0.38) + j * sz) * 0
         const v = borne(u, 0, 1), niv = v < 0.35 ? 0 : v < moyen ? 1 : 2, col = ["#FF5A3C", "#FFA53C", "#5CF0A0"][niv], an = w => c > 0 ? ouv - 2 * ouv * w : Math.PI - ouv + 2 * ouv * w, arc = (a, b, l, k) => { ctx.strokeStyle = k; ctx.lineWidth = l; ctx.beginPath(); ctx.arc(cx, cy, R1, an(a), an(b), c > 0); ctx.stroke(); };
         ctx.lineCap = "round"; arc(0, 1, 9, "rgba(38,7,109,.5)"); arc(0, 1, 5, "rgba(255,251,242,.28)"); if (v > 0.02) arc(0, v, 6, col); ctx.fillStyle = N; for (const w of [0.35, moyen]) { const a = an(w); ctx.save(); ctx.translate(cx + Math.cos(a) * R1, cy + Math.sin(a) * R1); ctx.rotate(a); ctx.fillRect(-5, -1, 10, 2); ctx.restore(); }
         const a = an(Math.max(0.02, v)), X = cx + Math.cos(a) * R1, Y1 = cy + Math.sin(a) * R1, k = niv ? 6 : 8 + (calme ? 0 : 1.2 * Math.sin(tv * 9)); ctx.fillStyle = col; ctx.strokeStyle = N; ctx.lineWidth = 2; ctx.beginPath(); if (niv === 2) ctx.arc(X, Y1, k, 0, 6.3); else if (niv === 1) ctx.rect(X - k * 0.85, Y1 - k * 0.85, k * 1.7, k * 1.7); else { ctx.moveTo(X, Y1 - k); ctx.lineTo(X + k, Y1 + k * 0.8); ctx.lineTo(X - k, Y1 + k * 0.8); ctx.closePath(); } ctx.fill(); ctx.stroke();
-        // Au pied de chaque arc, son signe : des bulles pour le souffle, deux chevrons pour le rythme.
-        const b = an(-0.13), xb = cx + Math.cos(b) * R1, yb = cy + Math.sin(b) * R1; ctx.strokeStyle = N; ctx.lineWidth = 4.5; for (let t = 0; t < 2; t++) { ctx.beginPath(); if (c < 0) { ctx.moveTo(xb + 6, yb); ctx.arc(xb + 1, yb, 4.6, 0, 6.3); ctx.moveTo(xb - 4, yb - 6); ctx.arc(xb - 6, yb - 6, 2.4, 0, 6.3); } else for (const d of [-5, 1]) { ctx.moveTo(xb + d, yb - 5); ctx.lineTo(xb + d + 5, yb); ctx.lineTo(xb + d, yb + 5); } ctx.stroke(); ctx.strokeStyle = C; ctx.lineWidth = 2; }
+        // Au pied de chaque arc, son signe : le souffle à gauche, le rythme (ou l'allure en eau libre) à droite.
+        const b = an(-0.14); picto(ctx, c < 0 ? "souffle" : s.lib ? "vitesse" : "rythme", cx + Math.cos(b) * R1, cy + Math.sin(b) * R1, 12, C, { fond: true, vif: niv < 2 });
       }
     }
     function pastille(t, y, px, fond, coul) { ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = Math.min(W - 16, ctx.measureText(t).width + 24); ctx.fillStyle = fond; ctx.beginPath(); ctx.roundRect(180 - l / 2, y - px * 0.95, l, px * 1.9, px * 0.95); ctx.fill(); texte(ctx, t, 180, y + 1, px, coul); }

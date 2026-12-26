@@ -560,6 +560,7 @@
   const ICI = (document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, "");
   const LOGO = new Image(); LOGO.src = ICI + "../../img/menu-pharmacogames.webp";   // chargé une fois pour toutes les tables ; sans l'image, un P
   const { W, N, C: CR, Y, O, P, V, G, R, monter, boucle, texte, trait, vib } = PharmacoSocle, H = 620, HAUT = 52;
+  const { picto } = PharmacoSocle;
   // Plateau en légère perspective : le haut est plus loin. k : échelle à cette profondeur ; z : hauteur au-dessus du plateau.
   const KT = 0.86, Y0 = 60, Y1 = 598;
   const ech = y => 1 / (1 + (1 - (y - 14) / 552) * (1 / KT - 1));
@@ -936,6 +937,7 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
       if (p.S.haut) return distributeur();
       const y = 555 + 9 * s.charge, x = px(341, y); ctx.strokeStyle = "#D9D5E6"; ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.beginPath(); for (let i = 0; i <= 8; i++) { const yy = y + (582 - y) * i / 8; ctx.lineTo(x + (i % 2 ? 6 : -6), py(yy, 4)); } ctx.stroke(); ctx.fillStyle = O; ctx.beginPath(); ctx.roundRect(x - 7, py(y, 6) - 2, 14, 5, 2.5); ctx.fill();
       if (s.charge > 0) { const h = 150 * s.charge; ctx.fillStyle = "rgba(10,3,40,.6)"; ctx.beginPath(); ctx.roundRect(x - 3, py(360), 6, 150, 3); ctx.fill(); ctx.fillStyle = s.charge > 0.85 ? R : Y; ctx.beginPath(); ctx.roundRect(x - 3, py(360) + 150 - h, 6, h, 3); ctx.fill(); }
+      if (s.charge > 0) picto(ctx, "force", x - 16, py(360) + 144, 12, CR, { fond: true, vif: true });
       // la porte à sens unique
       const ouverte = s.billes.some(b => b.lane && b.y < 170 - E); volume(ctx, [M.porteL[0], ouverte ? [331, 80 - E] : M.porteL[1]], 2, 10, 2.6, "#5E5878", ouverte ? "#7BE0B0" : "#E4E1EE");
     }

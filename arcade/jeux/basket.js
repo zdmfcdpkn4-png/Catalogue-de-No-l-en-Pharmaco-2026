@@ -6,6 +6,7 @@
    Repère : le centre de l'arceau est à la verticale de l'origine, y monte, z va du panneau vers le terrain. */
 (() => {
   const { W, monter, boucle, texte, trait, vib, N, C, Y, O, P: ROSE, V, G, R: ROUGE, B } = PharmacoSocle;
+  const { picto } = PharmacoSocle;
   const H = 620, PAS = 1 / 240;
   const borne = (v, a, b) => Math.max(a, Math.min(b, v)), mel = (a, b, u) => a + (b - a) * u, doux = u => { u = borne(u, 0, 1); return u * u * (3 - 2 * u); };
   const pl = (k, un, des) => k + " " + (k > 1 ? des : un);
@@ -652,6 +653,7 @@
       for (const e of [d + 0.02, f - 0.01]) { const q = pt(e, r); g.strokeStyle = C; g.lineWidth = 2 * k; g.beginPath(); g.moveTo(q[0] - 2.8 * k, q[1] - 2.8 * k); g.lineTo(q[0] + 2.8 * k, q[1] + 2.8 * k); g.moveTo(q[0] + 2.8 * k, q[1] - 2.8 * k); g.lineTo(q[0] - 2.8 * k, q[1] + 2.8 * k); g.stroke(); }
       const p = o.gv * REG.pile; seg(c - p, c + p, "#E9FFF3", L * 0.55);
     }
+    { const T = borne(r * 0.25, 8, 12), q = pt(d + 0.24, r + L * 0.7 + T * 0.85 + 3); picto(g, "hauteur", q[0], q[1], T, C, { fond: true, vif: true }); } // où en est le saut, à l'extérieur du pied de l'arc
     if (o.v !== undefined && o.v !== null) { const v = borne(o.v, d, f), z = o.cache ? 1 : Math.abs(v - c) <= o.gv ? 0 : Math.abs(v - c) <= o.go ? 1 : 2, A = pt(v, r - 10 * k), B1 = pt(v, r + 10 * k); g.lineCap = "round"; for (const [w, q] of [[9 * k, "#1B0550"], [5.4 * k, o.cache ? C : z ? C : "#FFFFFF"]]) { g.strokeStyle = q; g.lineWidth = w; g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B1[0], B1[1]); g.stroke(); } if (o.fige !== undefined) { g.strokeStyle = TEINTE3[o.fige]; g.lineWidth = 3 * k; g.beginPath(); g.arc(pt(v, r)[0], pt(v, r)[1], (11 + 5 * (o.onde || 0)) * k, 0, 6.3); g.stroke(); } }
     g.restore();
   }
