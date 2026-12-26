@@ -8,12 +8,14 @@ Demande du pharmacien, 26 décembre 2026. Dessins et aides : `arcade/socle.js` (
 ## Inventaire (47 bornes)
 Vu : J, en jouant (pilote du jeu et captures) ; C, sur les cartes de règles et dans le code seulement, à regarder en jeu avant la pose. « Se devine » : avis de la session, aucun joueur novice n'a été observé.
 
+Versions : les cinq jeux posés sont décrits dans leur version fusionnée le 26 décembre. Les autres ont été regardés avant cette fusion, qui en a refondu vingt : aviron, badminton, biathlon, escalade, escrime, flipper, gelule, halterophilie, handball, hockey, judo, kayak, natation, pastilles, plongeon, rugby, seringue, surf, velo, volley. Leurs lignes sont à reprendre en jeu avant la pose.
+
 | Borne | Vu | Jauges et commandes | Se devine ? | Signe et place |
 |---|---|---|---|---|
-| gym | J | tours ; bulle de poutre ; élan (3 crans) ; portée du sol ; hauteur et force aux anneaux ; tempo aux arçons (mot) | non, sauf FORCE et TEMPO | **posé** : effet, équilibre, élan, rythme, hauteur, force (remplace le mot) ; gestes au-dessus de la consigne |
-| curling | J | force du lancer ; souffle ; rythme du balai ; boutons d'effet | non, sauf les boutons | **posé** : force au pied de l'arc, souffle et rythme au bord des leurs ; tenir, lâcher, glisser. Flèches d'effet gardées : elles montrent le côté de la courbe |
-| patinage | J | balancier ; angle en virage ; aspiration | non | **posé** : rythme sous l'arc, angle au pied, aspiration dans son anneau ; alterner, tenir, lâcher, glisser vers le haut |
-| arc | J | souffle ; tension ; vent (chevrons) | non, tension à moitié | **posé** : souffle au bout de l'arc, force dans l'anneau, vent à gauche des chevrons ; glisser vers le bas, viser, lâcher |
+| gym | J | bulle de poutre ; élan (3 crans) ; portée du sol ; hauteur et force aux anneaux ; tempo aux arçons et anneau du trampoline (mots) | non, sauf FORCE et TEMPO | **posé** : équilibre, élan, rythme, hauteur, force (remplace le mot) ; gestes au-dessus de la consigne |
+| curling | J | force du tir (fronde) ; cadence du balai ; chaleur de la glace | non | **posé** : force au pied de l'arc, température et rythme au bord des leurs ; glisser vers le bas, lâcher, glisser de côté |
+| patinage | J | balancier ; angle en virage ; réserve de poussée | non | **posé** : rythme sous l'arc, angle au pied, énergie dans l'anneau (la flèche reste quand il est plein) ; alterner, tenir, lâcher, glisser vers le haut |
+| arc | J | cercle de visée qui se referme ; vent (chevrons) | cercle oui, vent non | **posé** : vent à gauche des chevrons ; glisser vers le bas, viser, lâcher |
 | boxe | J | air des gants ; souffle (mot) ; conseils dessinés | oui | **posé** : souffle, mot et signe au niveau 1, signe seul ensuite. Gestes déjà dessinés : rien |
 | athletisme | C | rythme des pas ; angle ; force ; vent ; rotation du disque | en partie | rythme, angle, force, vent, effet au pied des arcs |
 | aviron | J | cycle de rame ; souffle (arc fin) ; cadence (chevrons) ; curseur de cap | non | rythme, souffle ; chevrons repris par élan ; curseur à éclaircir |
