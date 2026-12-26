@@ -22,7 +22,7 @@ const piloter = ([niveau, type, fiche, memoire]) => {
     if (type === 'clavier') { touche(' ', c.tient); touche('Enter', c.btn); if (dv && t > cran) { cran = t + 130; touche(dv > 0 ? 'ArrowUp' : 'ArrowDown', true); touche(dv > 0 ? 'ArrowUp' : 'ArrowDown', false); } touche('ArrowLeft', dos && c.x < s.but - .12); touche('ArrowRight', dos && c.x > s.but + .12); return; }
     if (c.tient !== bas) { bas = c.tient; if (bas) { x = 180; y = 300; } ev(bas ? 'pointerdown' : 'pointerup', x, y, 1); }
     if (bas && dos) { const d = Math.max(-14, doux(14, (c.x - s.but) / (s.p.demi * 1.25) * 125)); if (Math.abs(d) > 1.5) { if (x + d < 20 || x + d > 340) { ev('pointerup', x, y, 1); x = 180; ev('pointerdown', x, y, 1); } x += d; ev('pointermove', x, y, 1); } }
-    if (dv && t > cran) { cran = t + 150; if (type === 'mouse') cv.dispatchEvent(new WheelEvent('wheel', { deltaY: -100 * dv, bubbles: true, cancelable: true })); else if (bas) { if (y - 40 * dv < 40 || y - 40 * dv > 500) { ev('pointerup', x, y, 1); y = 300; ev('pointerdown', x, y, 1); } y -= (dos ? 33 : 28) * dv; ev('pointermove', x, y, 1); } }
+    if (dv && t > cran) { cran = t + 150; if (type === 'mouse') cv.dispatchEvent(new WheelEvent('wheel', { deltaY: -100 * dv, bubbles: true, cancelable: true })); else if (bas) { ev('pointerup', x, y, 1); y = 300; ev('pointerdown', x, y, 1); y -= (dos ? 40 : 34) * dv; ev('pointermove', x, y, 1); } }
     if (c.btn !== att) { att = c.btn; ev(att ? 'pointerdown' : 'pointerup', 314, 548, 2); }
   }; requestAnimationFrame(tic);
 };
