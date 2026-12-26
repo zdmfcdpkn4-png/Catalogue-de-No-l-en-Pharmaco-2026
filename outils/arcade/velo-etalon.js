@@ -3,7 +3,7 @@
 // node outils/arcade/velo-etalon.js [parties par profil] [adroit|moyen|maladroit]   parties complètes, étape par étape (un profil par commande : à lancer en parallèle)
 // node outils/arcade/velo-etalon.js niveaux [courses] [1,2,3] [profils]              chaque étape seule : réussite, place ou temps, durée, points de style, vitesses bien passées
 // node outils/arcade/velo-etalon.js marteleur [courses] [niveaux]                    ce que gagne celui qui martèle, change de vitesse sans arrêt, garde le même braquet ou ne touche à rien
-// node outils/arcade/velo-etalon.js preuve [courses] [niveaux]                       rien ne se bloque : gestes au hasard, arrêt le plus long, course toujours finie
+// node outils/arcade/velo-etalon.js preuve [courses] [niveaux]                       rien ne se bloque : gestes au hasard, arrêt le plus long doigt posé, course toujours finie
 // node outils/arcade/velo-etalon.js trace <niveau> [profil] [graine]                 une course racontée toutes les deux secondes
 // REGLE='{"RV":{"force":30},"3":{"D":1.05}}' devant la commande : essaie des réglages sans toucher au jeu.
 const path = require('path'); globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
@@ -46,7 +46,7 @@ const parfois = (s, m, d, f) => { if (s.t >= m.t) { m.t = s.t + d * (.6 + .8 * a
   'doigt partout': (s, m) => { parfois(s, m, .2, () => { alea() < .75 ? J.appui(s) : J.relache(s); if (alea() < .5) J.vitesse(s, alea() < .5 ? 1 : -1); s.but = (alea() - .5) * 2 * s.p.demi; s.veut = alea() < .3; }); },
 };
 for (const b of [3, 4, 5, 6]) MARTEAUX['doigt tenu, toujours la vitesse ' + (b + 1)] = s => { J.appui(s); if (s.vit !== b && !s.p.fixe) J.vitesse(s, b - s.vit); };
-function marteler(n, f, graine) { const s = J.creer(n, graine, {}), m = { t: 0, k: 0 }; s.pire = 0; while (!s.fini) { if (f) f(s, m); J.unPas(s); s.pire = Math.max(s.pire, s.immobile); s.evt.length = 0; } return s; }
+function marteler(n, f, graine) { const s = J.creer(n, graine, {}), m = { t: 0, k: 0 }; s.pire = 0; let arret = 0; while (!s.fini) { if (f) f(s, m); const z = s.j.z; J.unPas(s); arret = s.tient && s.j.z - z < 1e-6 ? arret + J.PAS : 0; s.pire = Math.max(s.pire, arret); s.evt.length = 0; } return s; }
 const formeDe = () => Math.max(.6, 1 + gauss() * .18), nivs = (a, d) => a ? a.split(',').map(x => x - 1) : d, TOUS = Array.from({ length: J.ETAPES.length }, (_, i) => i), ramene = s => Math.min(3000, J.score(s) / s.p.coef);
 module.exports = { course, PROFILS, J };
 if (require.main === module) {

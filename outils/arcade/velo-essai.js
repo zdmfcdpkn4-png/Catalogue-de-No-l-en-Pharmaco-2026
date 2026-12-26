@@ -1,6 +1,6 @@
 // Banc propre à l'échappée du préparatoire (salle d'arcade) : un coureur automatique dispute de vraies étapes dans Chromium par de vrais évènements
 // (doigt, souris, clavier), avec captures, contrôle du résultat rendu à la salle, de l'arrêt, du passage au ralenti et du mouvement réduit.
-// Complète outils/essai-arcade-jeu.js. Usage : node outils/arcade/velo-essai.js <dossier des captures> [tel|ordi] [étapes : 1,2,3]   (étapes jouées en parallèle)
+// Complète outils/essai-arcade-jeu.js. Usage : node outils/arcade/velo-essai.js <dossier des captures> [tel|ordi] [étapes : 1,2,3 ; 0 : les contrôles divers seuls ; rien : tout]   (étapes jouées en parallèle ; à découper en plusieurs commandes)
 const path = require('path'), http = require('http'), fs = require('fs'), R = path.join(__dirname, '..', '..'), OUT = path.resolve(process.argv[2] || '.'), QUI = process.argv[3] === 'ordi' ? 'ordi' : 'tel', { chromium } = require('playwright');
 const NIV = (process.argv[4] || (QUI === 'tel' ? '1,2,3,5,8' : '1,4,6,9,12')).split(',').map(x => x - 1);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2', '.png': 'image/png' };
@@ -55,6 +55,6 @@ const piloter = ([niveau, type, fiche, memoire]) => {
     // Les maillots portés : le doré sur le dos du joueur, le général repris d'une étape à l'autre.
     const m = await page(); await m.evaluate(piloter, [2, 'touch', false, { general: { moi: 0, Bicarbo: 3 }, maillots: { or: 1 } }]); await m.waitForTimeout(2600); await m.screenshot({ path: path.join(OUT, `velo-${QUI}-maillot.png`) }); ok(await m.evaluate(() => etat().bonus.or === true), 'le maillot doré est porté à l\'étape suivante'); await m.evaluate(() => arr()); await m.close();
   };
-  await divers(); for (let i = 0; i < NIV.length; i += 5) await Promise.all(NIV.slice(i, i + 5).map(etape));
+  if (!process.argv[4] || process.argv[4] === '0') await divers(); if (process.argv[4] !== '0') for (let i = 0; i < NIV.length; i += 4) await Promise.all(NIV.slice(i, i + 4).map(etape));
   console.log('velo', QUI, n - ko + '/' + n + ' contrôles'); await b.close(); srv.close(); process.exit(ko ? 1 : 0);
 })().catch(e => { console.log('KO', String(e).slice(0, 500)); process.exit(1); });
