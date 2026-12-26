@@ -408,6 +408,7 @@
     const M = MERS[nom], C0 = ciel(nom, HZ), T = pentes(), { X, Z, Q } = T, w = o.w, h = o.h, D = o.im.data, sx = W / w, sy = (H - HZ) / h, R0 = C0.r, hm = C0.h - 1, soir = nom === "baie", fo = M.fond, cr = M.creux, ec = M.ecume, el = M.eclat, hl = M.houle; let q = 0;
     const d1 = t * 13, d2 = t * 21, d3 = t * 9;
     for (let j = 0; j < h; j++) {
+      if (o.demi && j % 2 === o.tour) { q += w * 4; continue; }
       const dy = (j + 0.5) * sy, r = (v.CY - HZ - dy) / v.F, f = v.hc * (r * v.SP + v.CP) / (v.SP - r * v.CP), cz = f * v.CP + v.hc * v.SP, m = cz / v.F, ff = f - v.bc, cL = v.cL, sL = v.sL; let wz = v.tz + ff * cL - (sx * 0.5 - 180) * m * sL;
       const loin = 1 / (1 + m * 3.2), fin = 1 / (1 + m * 26), a1 = (0.35 + 0.65 * loin), a2 = 0.62 * fin, base = 0.24 + 0.72 * Math.pow(1 - Math.min(1, dy / 330), 2.6), Ax = 26 + dy * 0.33, KG = 60, a3 = 1 / (1 + m * 60), a4 = 1 / (1 + m * 9), hz = Math.min(1, m * 1.5 - 0.35), brume = hz > 0 ? hz * 0.3 : 0;
       let wx = v.tx + (sx * 0.5 - 180) * m * cL + ff * sL; const px = sx * m * cL, pz = sx * m * sL;
@@ -504,6 +505,7 @@
     const M = BASSINS[nom], A = halle(nom, HHALLE), { X, Z, Q } = pentes(), K = caustiques(), w = o.w, h = o.h, D = o.im.data, sx = W / w, sy = (o.bas || H - HZ) / h, R0 = A.r, hm = A.h - 1, AL = A.L, ea = M.eau, fo = M.fond, pr = M.prof, so = M.sol, fe = M.feu, [px0, pz0, lw, ll, lh, ld] = M.lampe, de = v.demi, LB = v.lb, nuit = !!M.spots, dt1 = t * 11, dt2 = t * 17, iw = 1 / lw, il = 1 / ll; let q = 0;
     const kc = t * 7, ke = t * 5;
     for (let j = 0; j < h; j++) {
+      if (o.demi && j % 2 === o.tour) { q += w * 4; continue; }
       const dy = (j + 0.5) * sy, r = (v.CY - HZ - dy) / v.F, f = v.hc * (r * v.SP + v.CP) / (v.SP - r * v.CP), cz = f * v.CP + v.hc * v.SP, m = cz / v.F, ff = f - v.bc, se = v.hc / Math.sqrt(v.hc * v.hc + f * f), ce = Math.sqrt(1 - se * se) / 1.33, off = 1.7 * ce / Math.sqrt(1 - ce * ce) / f, F0 = 0.04 + 0.9 * Math.pow(1 - se, 3.6), a1 = 1 / (1 + m * 7), a3 = 1 / (1 + m * 34), g1 = 1 + lh / v.hc, bouge = lh * 0.1 * (1 + f / v.hc) / (1 + m * 9), ilm = il / (1 + m * 22), iwm = iw / (1 + m * 5), calm = 1 / (1 + m * 7), loin = Math.min(0.75, Math.max(0, (cz - 14) / 60)), jo = Math.max(0, 1 - m * 11), rb = 1 / (1 + m * 14), eb = dy * 0.75, calm2 = 0.35 + 0.65 / (1 + m * 12);
       let rr = (sx * 0.5 - 180) * m, x = sx * 0.5; const pas = sx * m;
       for (let i = 0; i < w; i++, rr += pas, x += sx, q += 4) {
@@ -587,7 +589,7 @@
       const parts = membres.map(m => [m.z, m]).concat([[zt, { tronc: 1 }], [Math.min(zt - 0.01, tp[3]), { tete: 1 }]]).sort((a, b) => b[0] - a[0]);
       const pente = (() => { const a = pr([tm[0], tm[1] + 0.5, tm[2]]); return Math.sqrt(Math.max(0.02, 1 - Math.pow((tp[1] - a[1]) / (0.5 * tp[2]), 2))); })();
       // Une passe : dehors = 0, tout le corps vu à travers l'eau ; 1, ce qui émerge.
-      function passe(g, dehors) { g.save(); const fin = proche && (dehors || !!col.logo);
+      function passe(g, dehors) { g.save(); const fin = proche && (dehors || !!col.logo && !E.eco);
         const lt = LI.nuit || SOIR ? 0.5 : 1, ep = fin ? 1 : 0.7;
         const trait2 = () => { g.lineJoin = "round"; if (dehors) { if (!air && fin) { g.strokeStyle = "rgba(" + MOUSSE + ",.6)"; g.lineWidth = ep * 2 + 1.6; g.stroke(); } g.strokeStyle = N; g.lineWidth = ep * 2; g.stroke(); } else { g.strokeStyle = "rgba(16,28,104,.6)"; g.lineWidth = ep * 1.8; g.stroke(); } };
         const vitre = E.coupe && dehors && !air; for (const [, m] of parts) {
@@ -595,14 +597,14 @@
           if (m.q) {
             // Ce qui émerge d'un membre : son rayon à fleur d'eau, et le membre coupé là où il plonge.
             const L = []; for (let i = 0; i < m.q.length; i++) { const [a, r] = m.q[i], p = m.p[i], h = a[3]; L.push(dehors ? [p[0], p[1], h >= 0 ? r : h > -r ? Math.sqrt(r * r - h * h) : 0, p[2] * K, h + r] : [p[0], p[1], r, p[2] * K, 1]); }
-            const T = []; for (let i = 0; i + 1 < L.length; i++) { let a = L[i], b = L[i + 1]; if (a[4] <= 0 && b[4] <= 0) continue; if (a[4] <= 0 || b[4] <= 0) { const u = a[4] / (a[4] - b[4]), c = [mel(a[0], b[0], u), mel(a[1], b[1], u), 0.012, mel(a[3], b[3], u), 0]; if (a[4] <= 0) a = c; else b = c; } T.push([a, b, i]); } if (!T.length) continue;
+            const T = []; for (let i = 0; i + 1 < L.length; i++) { let a = L[i], b = L[i + 1]; if (a[4] <= 0 && b[4] <= 0) continue; if (a[4] <= 0 || b[4] <= 0) { const u = a[4] / (a[4] - b[4]), c = [mel(a[0], b[0], u), mel(a[1], b[1], u), 0.012, mel(a[3], b[3], u), 0]; if (a[4] <= 0) a = c; else b = c; } T.push([a, b, i]); } if (dehors && !air) for (let i = 0; i < T.length;) { let j = i, m1 = 0; for (; j < T.length && (j === i || T[j][2] === T[j - 1][2] + 1); j++) m1 = Math.max(m1, T[j][0][4], T[j][1][4]); if (m1 < 0.05) T.splice(i, j - i); else i = j; } if (!T.length) continue;
             const tr = (k, d, de, fi, m) => { m = m || 0; g.beginPath(); for (const [a, b, i] of T) { if (i < de || i >= fi) continue; const A = a[2] * a[3], B2 = b[2] * b[3]; troncon(g, a[0] - A * d, a[1] - A * d * 1.2, A * k + m, b[0] - B2 * d, b[1] - B2 * d * 1.2, B2 * k + m); } }, t = tons("peau", dehors ? 0 : 2), tm2 = tons(col.maillot, dehors ? 0 : 2);
-            if (dehors) { if (!air && fin) { tr(1, 0, 0, 9, ep + 0.9); g.fillStyle = "rgba(" + MOUSSE + ",.6)"; g.fill(); } tr(1, 0, 0, 9, ep); g.fillStyle = N; } else { tr(1, 0, 0, 9, ep * 0.8); g.fillStyle = tons("#2A3A8C", 3)[1]; } g.fill(); tr(1, 0, 0, 9); g.fillStyle = t[E.eco && !fin ? 1 : 0]; g.fill(); if (!fin) { if (!E.eco) { tr(0.72, 0.2, 0, 9); g.fillStyle = t[1]; g.fill(); } if (m.s) { tr(1, 0, 0, 1); g.fillStyle = tm2[1]; g.fill(); } continue; }
+            if (dehors) { if (!air && fin) { tr(1, 0, 0, 9, ep + 0.9); g.fillStyle = "rgba(" + MOUSSE + ",.6)"; g.fill(); } tr(1, 0, 0, 9, ep); g.fillStyle = N; } else if (!E.eco || fin || col.logo) { tr(1, 0, 0, 9, ep * 0.8); g.fillStyle = tons("#2A3A8C", 3)[1]; } if (dehors || !E.eco || fin || col.logo) g.fill(); tr(1, 0, 0, 9); g.fillStyle = t[E.eco && !fin ? 1 : 0]; g.fill(); if (!fin) { if (!E.eco) { tr(0.72, 0.2, 0, 9); g.fillStyle = t[1]; g.fill(); } if (m.s) { tr(1, 0, 0, 1); g.fillStyle = tm2[1]; g.fill(); } continue; }
             tr(0.8, 0.17, 0, 9); g.fillStyle = t[1]; g.fill(); if (dehors || col.logo) { tr(0.36, 0.42, 0, 9); g.fillStyle = t[2]; g.fill(); }
             if (m.s) { tr(1.02, 0, 0, 1); g.fillStyle = tm2[0]; g.fill(); tr(0.8, 0.17, 0, 1); g.fillStyle = tm2[1]; g.fill(); if (dehors) { tr(0.3, 0.45, 0, 1); g.fillStyle = tm2[2]; g.fill(); } }
             if (dehors) { tr(0.12, 0.56, 0, 9); g.fillStyle = "rgba(" + REFLET + "," + 0.9 * lt + ")"; g.fill(); }
           } else if (m.tronc) {
-            const Q = Sp.map((s, i) => { if (!dehors) return s; const o = [], m1 = Sm[i]; for (let j = 0; j < 12; j++) { const a = m1[j], b = m1[(j + 1) % 12]; if (a[3] >= 0) o.push(s[j]); if ((a[3] >= 0) !== (b[3] >= 0)) { const u = a[3] / (a[3] - b[3]); o.push([mel(s[j][0], s[(j + 1) % 12][0], u), mel(s[j][1], s[(j + 1) % 12][1], u)]); } } return o; });
+            const Q = Sp.map((s, i) => { if (!dehors) return s; const o = [], m1 = Sm[i]; if (Math.max(...m1.map(a => a[3])) < 0.018) return o; for (let j = 0; j < 12; j++) { const a = m1[j], b = m1[(j + 1) % 12]; if (a[3] >= 0) o.push(s[j]); if ((a[3] >= 0) !== (b[3] >= 0)) { const u = a[3] / (a[3] - b[3]); o.push([mel(s[j][0], s[(j + 1) % 12][0], u), mel(s[j][1], s[(j + 1) % 12][1], u)]); } } return o; });
             const U = []; for (let i = 0; i < 5; i++) { const o = Q[i].concat(Q[i + 1]); U.push(o.length > 2 ? enveloppe(o.slice()) : null); } if (U.every(u => !u)) continue;
             const tr = (a, b) => { g.beginPath(); for (let i = a; i < b; i++) if (U[i]) { U[i].forEach((p, j) => g[j ? "lineTo" : "moveTo"](p[0], p[1])); g.closePath(); } }, t = tons("peau", dehors ? 0 : 2), ma = tons(col.maillot, dehors ? 0 : 2);
             tr(0, 5); trait2(); g.fillStyle = t[1]; g.fill(); tr(2, 5); g.fillStyle = g.strokeStyle = ma[1]; g.fill(); if (!fin) continue;
@@ -640,7 +642,7 @@
         if (col.logo) {
           // L'ombre au fond, puis le corps noyé : peint à part, plus petit, reposé en bandes qui ondulent.
           const X0 = [], Y0 = []; for (const m of membres) for (const p of m.p) { X0.push(p[0]); Y0.push(p[1]); } X0.push(tp[0]); Y0.push(tp[1]); const mg = e * 0.2 + 6, x1 = Math.max(-20, Math.min(...X0) - mg), y1 = Math.min(...Y0) - mg, w = Math.min(W + 40, Math.max(...X0) + mg - x1), h = Math.max(...Y0) + mg - y1, kk = Math.min(1.25, 420 / Math.max(w, h));
-          if (w > 4 && h > 4) { if (!CALQUE) CALQUE = toile(430, 430); const g = CALQUE.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, Math.ceil(w * kk) + 2, Math.ceil(h * kk) + 2); g.setTransform(kk, 0, 0, kk, -x1 * kk, -y1 * kk); passe(g, 0); const pas = E.eco ? 16 : 7; ctx.save(); ctx.globalAlpha *= po.sous ? 0.96 : 0.92; for (let y = 0; y < h; y += pas) { const l = Math.min(pas, h - y); ctx.drawImage(CALQUE, 0, y * kk, w * kk, l * kk, x1 + e * 0.014 * Math.sin((y1 + y) * 0.21 + E.te * 4.4), y1 + y, w, l + 0.4); } ctx.restore(); }
+          if (w > 4 && h > 4) { if (!CALQUE) CALQUE = toile(430, 430); const g = CALQUE.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, Math.ceil(w * kk) + 2, Math.ceil(h * kk) + 2); g.setTransform(kk, 0, 0, kk, -x1 * kk, -y1 * kk); passe(g, 0); const pas = E.eco ? 40 : 7; ctx.save(); ctx.globalAlpha *= po.sous ? 0.96 : 0.92; for (let y = 0; y < h; y += pas) { const l = Math.min(pas, h - y); ctx.drawImage(CALQUE, 0, y * kk, w * kk, l * kk, x1 + e * 0.014 * Math.sin((y1 + y) * 0.21 + E.te * 4.4), y1 + y, w, l + 0.4); } ctx.restore(); }
         } else { ctx.save(); ctx.globalAlpha *= 0.62; passe(ctx, 0); ctx.restore(); }
         passe(ctx, 1);
       }
@@ -662,7 +664,7 @@
         // Un bras tire de l'avant jusqu'à la cuisse pendant que l'autre revient, coude haut ; le buste roule du côté qui tire ; six battements par cycle.
         const v = u * u * (3 - 2 * u) * 0.5 + u * 0.5, c0 = cote ? 1 : -1; p.m = [0, 1].map(k => bras(k === cote ? TIRE : RAMENE, k ? 1 : -1, v)); p.pl = [0, 1].map(k => k === cote ? [0.25, (k ? 1 : -1) * 0.9, 0.35] : [-0.1, (k ? 1 : -1) * 0.55, 1]); p.ro = c0 * 0.72 * Math.sin(Math.PI * v) * (o.rate ? 0.5 : 1) + flou; p.rh = p.ro * 0.55;
         for (const k of [0, 1]) p.m[k][2] -= (k ? 1 : -1) * 0.1 * Math.sin(p.ro);
-        poserJambes(p, c => { const f = bat + (c > 0 ? Math.PI : 0); return jambe(p.h, c, -0.07 + 0.14 * amp * Math.sin(f), 0.05 + 0.22 * Math.max(0, Math.sin(f - 0.63)), 0.01, 0.12 - 0.25 * Math.cos(f)); });
+        poserJambes(p, c => { const f = bat + (c > 0 ? Math.PI : 0); return jambe(p.h, c, -0.2 + 0.11 * amp * Math.sin(f) - 0.1 * Math.max(0, -c * p.rh), 0.05 + 0.27 * Math.max(0, Math.sin(f - 0.63)), 0.01, 0.12 - 0.25 * Math.cos(f)); });
         if (o.tete) { p.re = [0.12, -c0 * 0.98, 0.16]; p.cr = [0.97, c0 * 0.1, 0.1]; p.te = [0.29, -c0 * 0.03, -0.03]; p.bouche = 1; } else if (n === "libre" && Math.floor(tps / 3.1) % 2) { p.re = [0.95, 0, 0.1]; p.cr = [-0.1, 0, 1]; p.te[2] = 0.06; }
       } else if (n === "dos") {
         // Bras tendu au retour, entrée au-dessus de la tête ; le visage reste stable et hors de l'eau ; les pieds éclaboussent.
@@ -772,15 +774,16 @@
     // Le bassin et ses plages : une seule surface calculée, qui suit la caméra quand elle pivote.
     let plaque = null;
     const finesse = () => trame > 1 ? 84 : trame ? 104 : PR ? 144 : s.lib ? 124 : 122;   // points calculés en largeur : moins si l'appareil peine, sans retour en arrière
+    const alterner = () => { plaque.demi = trame > 0 && plaque.vu; plaque.tour = plaque.tour ? 0 : 1; plaque.vu = 1; };   // appareil lent : une rangée sur deux à chaque image
     function eau() {
       if (s.lib) return large();
-      if (PR) { const w = finesse(); if (!plaque || plaque.w > w) plaque = plaqueMer(w, YS + 6 - HORIZON); bassin(T.lieu, plaque, HORIZON, { hc, bc, tx, tz, SP, CP, F, CY, cL, sL, demi: DEMI, lb: LB }, te, decor()); ctx.imageSmoothingEnabled = true; ctx.drawImage(plaque.c, 0, HORIZON, W, YS + 6 - HORIZON); return; }
-      const w = finesse(); if (!plaque || plaque.w > w) plaque = plaqueMer(w);
+      if (PR) { const w = finesse(); if (!plaque || plaque.w > w) plaque = plaqueMer(w, YS + 6 - HORIZON); alterner(); bassin(T.lieu, plaque, HORIZON, { hc, bc, tx, tz, SP, CP, F, CY, cL, sL, demi: DEMI, lb: LB }, te, decor()); ctx.imageSmoothingEnabled = true; ctx.drawImage(plaque.c, 0, HORIZON, W, YS + 6 - HORIZON); return; }
+      const w = finesse(); if (!plaque || plaque.w > w) plaque = plaqueMer(w); alterner();
       bassin(T.lieu, plaque, HORIZON, { hc, bc, tx, tz, SP, CP, F, CY, cL, sL, demi: DEMI, lb: LB }, te, decor()); ctx.imageSmoothingEnabled = true; ctx.drawImage(plaque.c, 0, HORIZON, W, H - HORIZON);
     }
     // L'eau libre : la surface calculée, puis les filets d'écume des courants de travers. Appareil lent : surface plus grossière.
     function large() {
-      const w = finesse(); if (!plaque || plaque.w > w) plaque = plaqueMer(w);
+      const w = finesse(); if (!plaque || plaque.w > w) plaque = plaqueMer(w); alterner();
       mer(T.lieu, plaque, HORIZON, { hc, bc, tx, tz, SP, CP, F, CY, cL, sL }, te); ctx.imageSmoothingEnabled = true; ctx.drawImage(plaque.c, 0, HORIZON, W, H - HORIZON);
       // Quelques étincelles nettes dans le chemin de lumière : elles naissent et s'éteignent en douceur.
       for (let i = 0; i < (SOIR ? 46 : 16); i++) { const u = (i * 0.618) % 1, y = HORIZON + 5 + u * u * 330, ph = te * (0.7 + (i % 5) * 0.13) + i * 2.4, a = Math.sin(ph); if (a < 0.2) continue; const k = Math.floor((ph - Math.PI / 2) / 6.2832), dx = Math.sin((i + 1) * 12.99 + k * 78.2), l = (1.6 + u * 7) * a; ctx.fillStyle = SOIR ? "rgba(255,236,178," + 0.8 * (a - 0.2) + ")" : "rgba(255,255,255," + 0.55 * (a - 0.2) + ")"; ctx.beginPath(); ctx.ellipse(SOLEIL.x + dx * (SOIR ? 9 + (y - HORIZON) * 0.2 : 100), y, l, 0.5 + u * 0.9, 0, 0, 6.3); ctx.fill(); }
@@ -846,10 +849,10 @@ for (let j = 24; j >= -16; j--) { const z = (Math.round(tz / 0.38) + j * sz) * 0
       const p = rival(s, r, tc), n = s.nages[p.L], der = p.L === s.nages.length - 1, col = { bonnet: r.a, bande: r.b, maillot: r.a === C ? "#7D69B8" : r.a, v: 1.6 }, sz = sens(p.L), cap = sz > 0 ? 0 : Math.PI, x = s.lib ? xRival(s, r, p.D) : xCouloir(r.couloir), dv = s.lib ? 0 : p.L && p.d < 4 && !T.relais ? ELAN * (1 - p.d / 4) : LB - p.d < 5 ? LB - approche(LB - p.d) - p.d : 0, z = zDe(p.L, p.d + dv);
       if (p.pret) return corps(x, s.lib ? 0.3 : 0.75, s.lib ? -0.5 : -0.45, 0, debout(s.phase === "marques"), col, 1);
       if (p.fini) { if (s.lib) return; return corps(x, houle(x, z) - 0.16, zDe(p.L, LB - 0.7), cap, pose("debout0", 0, 0, tv + r.i), col, 1); }
-      const temps0 = tc + r.i * 0.37, sous = !s.lib && p.d < 6.5, y = sous ? -0.7 * Math.sin(Math.PI * borne((p.d + 1) / 7.5, 0, 1)) - 0.02 : houle(x, z), q = P3(x, 0, z); if (!q) return; const voile2 = PR ? 1 : borne((462 - q[1]) / 80, 0, 1); if (voile2 <= 0.02) return; ctx.save(); ctx.globalAlpha *= voile2;   // derrière vous, il s'efface avant d'arriver sous les commandes
+      const temps0 = tc + r.i * 0.37, sous = !s.lib && p.d < 6.5, y = sous ? -0.7 * Math.sin(Math.PI * borne((p.d + 1) / 7.5, 0, 1)) - 0.02 : houle(x, z), q = P3(x, 0, z); if (!q) return; const voile2 = PR ? 1 : borne((462 - q[1]) / 80, 0, 1); if (voile2 <= (trame ? 0.25 : 0.02)) return; ctx.save(); ctx.globalAlpha *= voile2;   // derrière vous, il s'efface avant d'arriver sous les commandes
       const T1 = n === "brasse" ? 1.35 : n === "papillon" ? 1.2 : n === "dos" ? 0.85 : 0.72, u = temps0 / T1, ph = u % 1, dm = LB - p.d; let po;
       if (sous) po = pose("coulee", 0, 0, temps0, { dos: n === "dos" }); else if (!s.lib && !der && !T.relais && dm < 0.9) po = pose(n === "crawl" || n === "dos" ? "culbute" : "mains", 0.62 * (1 - dm / 0.9), 0, temps0); else if (!s.lib && dm < 0.5) po = pose("touche", 0, 0, temps0, { deux: n === "brasse" || n === "papillon", dos: n === "dos" }); else if (n === "brasse") po = pose(n, ph < 0.43 ? ph / 0.43 : 1 + (ph - 0.43) / 0.57, 0, temps0); else if (n === "papillon") po = pose(n, ph < 0.32 ? ph / 0.32 : 1 + (ph - 0.32) / 0.68, 0, temps0, { tete: Math.floor(u) % 2 }); else po = pose(n, ph, Math.floor(u) % 2, temps0, { tete: n === "crawl" && Math.floor(u) % 3 === 0 && ph > 0.2 && ph < 0.8 });
-      const pres = q[2] > (trame ? 40 : 30) && !muet; if (!sous) { if (q[2] > 13) sillage(x, z, cap, 1.4); if (pres) ecume(x, z, cap, 1.5, 0.8); else { const a = P3(x, 0.05, z - sz * 2.4); if (a) { ctx.fillStyle = "rgba(" + MOUSSE + ",.8)"; ctx.beginPath(); for (let i = 0; i < 4; i++) { const X = a[0] + (i - 1.5) * a[2] * 0.16, r1 = a[2] * (0.07 + 0.05 * Math.abs(Math.sin(tv * 11 + i * 2 + r.i))); ctx.moveTo(X + r1, a[1]); ctx.arc(X, a[1], r1, 0, 6.3); } ctx.fill(); } } } corps(x, y, z, cap, po, col, pres); ctx.restore();
+      const pres = q[2] > (trame ? 60 : 30) && !muet; if (!sous) { if (q[2] > (trame ? 30 : 13)) sillage(x, z, cap, 1.4); if (pres) ecume(x, z, cap, 1.5, 0.8); else { const a = P3(x, 0.05, z - sz * 2.4); if (a) { ctx.fillStyle = "rgba(" + MOUSSE + ",.8)"; ctx.beginPath(); for (let i = 0; i < 4; i++) { const X = a[0] + (i - 1.5) * a[2] * 0.16, r1 = a[2] * (0.07 + 0.05 * Math.abs(Math.sin(tv * 11 + i * 2 + r.i))); ctx.moveTo(X + r1, a[1]); ctx.arc(X, a[1], r1, 0, 6.3); } ctx.fill(); } } } corps(x, y, z, cap, po, col, pres); ctx.restore();
       if (!muet && q[2] > 9 && (PR || q[1] < 395)) ETI.push([r, q[0], q[1] - q[2] * 0.85 - (r.vise ? 12 : 8), r === s.vise]);
     }
     // À la poussée, les pieds sont au mur : le corps est dessiné en avant du point de course ; à l'approche, un peu en retrait.
