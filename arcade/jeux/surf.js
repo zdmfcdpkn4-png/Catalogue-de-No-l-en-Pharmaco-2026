@@ -9,7 +9,7 @@
   const { W, monter, boucle, texte, vib, N, C, Y, O, P, V, G, R, B } = PharmacoSocle;
   const H = 640, PAS = 1 / 120, PI = Math.PI;
   const borne = (v, a, b) => Math.max(a, Math.min(b, v)), mel = (a, b, u) => a + (b - a) * u, doux = u => { u = borne(u, 0, 1); return u * u * (3 - 2 * u); }, marche = (a, b, x) => doux((x - a) / (b - a));
-  const pl = (k, un, des) => k + " " + (k > 1 ? des : un), virgule = (v, n) => v.toFixed(n).replace(".", ","), rang = n => n === 1 ? "1er" : n + "e";
+  const milliers = v => String(v).replace(/\B(?=(\d{3})+$)/g, "\u00a0"), pl = (k, un, des) => k + " " + (k > 1 ? des : un), virgule = (v, n) => v.toFixed(n).replace(".", ","), rang = n => n === 1 ? "1er" : n + "e";
 
   /* ================= Le cœur ================= */
   // q : avance du surfeur sur le point de déferlement, en hauteurs de vague (0 : sous la lèvre qui tombe) ; v : place dans la pente (0 au creux, 1 à la lèvre) ;
@@ -61,7 +61,7 @@
     n = Math.max(0, Math.floor(n) || 0);
     const M = NIVEAUX.length, i = n < M ? n : SUITE[(n - M) % SUITE.length], c = NIVEAUX[i], t = Object.assign({}, c), sup = Math.max(0, n - M + 1); t.n = n; t.i = i; t.rep = i < 3 && n < M ? 2 : 1;
     if (sup) { t.titre = "Reprise " + sup + " : " + c.court; t.vp = Math.min(1.24, Math.max(c.vp, 1.06) + DUR.vp * sup); t.tol = Math.max(0.45, Math.min(c.tol, 0.9) * Math.pow(DUR.tol, sup)); t.obj = Math.round(c.obj * Math.min(1.7, 1.2 * Math.pow(DUR.suite, sup))); t.max = Math.max(t.max, t.obj * 2.2); delete t.nouveau; if (sup % 3 === 1) t.nouveau = "La tournée reprend, houle plus rapide : " + c.court; }
-    t.objectif = t.jeu === "duel" ? "Battre Gélule sur vos deux meilleures vagues" : t.k === 1 ? "Gagner la finale, en " + t.nb + " vagues" : "Réunir " + t.obj + " points en " + t.nb + " vagues"; return t;
+    t.objectif = t.jeu === "duel" ? "Battre Gélule sur vos deux meilleures vagues" : t.k === 1 ? "Gagner la finale, en " + t.nb + " vagues" : "Réunir " + milliers(1000 * (1 + n / 2)) + " points en " + t.nb + " vagues"; return t;
   }
   const melange = g => () => { g = g + 0x6D2B79F5 | 0; let x = Math.imul(g ^ g >>> 15, 1 | g); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
   // Un défi avance (ajout) ou garde son meilleur (sommet) ; rempli, il donne sa prime.
@@ -217,13 +217,13 @@
   }
   function petit(s, dt) {
     s.t += dt; s.tp += dt;
-    if (s.phase === "serie") { if (s.tenu && s.tp > arrivee(s, s.iv) + REG.tenu) partir(s, REG.tenuQ, REG.tenu, 1); else if (s.tp > arrivee(s, s.iv) + REG.bon) { dire(s, "passee"); s.iv++; if (s.iv >= s.vagues.length && s.chance !== s.i) { s.chance = s.i; lancer(s); dire(s, "chance"); } else if (s.iv >= s.vagues.length) { s.notes.push({ pts: 0, pot: 0, fin: "manquee" }); s.phase = "bilan"; s.tp = 0; s.rame = -1; dire(s, "manquee"); } } }
+    if (s.phase === "serie") { if (s.tenu && s.tp > arrivee(s, s.iv) + REG.tenu) partir(s, REG.tenuQ, REG.tenu, 1); else if (s.tp > arrivee(s, s.iv) + REG.bon) { if (s.iv < s.vagues.length - 1) { dire(s, "passee"); s.iv++; } else if (s.vagues.length < 2 && s.chance !== s.i) { s.chance = s.i; lancer(s); dire(s, "chance"); } else partir(s, 0, REG.bon, 1); } }
     else if (s.phase === "glisse") glisser(s, dt);
     else if (s.phase === "chute" && s.ride.remonte) { if (s.tp >= REG.remonte) remonter(s); }
     else if (s.phase === "chute" || s.phase === "sortie") { if (s.tp >= REG[s.phase]) noter(s); }
     else if (s.phase === "bilan") { if (s.tp >= REG.bilan) suivant(s); } else if (s.phase === "rival") { if (s.tp >= REG.rival) avancer(s); }
   }
-  function noter(s) { const D = s.ride, pts = Math.floor(D.pts); s.notes.push({ pts, pot: D.pot, fin: D.fin, quoi: D.quoi }); D.note = 1; s.stats.meilleure = Math.max(s.stats.meilleure, pts); s.phase = "bilan"; s.tp = 0; dire(s, "bilan"); }
+  function noter(s) { const D = s.ride, pts = Math.floor(D.pts); s.notes.push({ pts, pot: D.pot, fin: D.fin, quoi: D.quoi }); D.note = 1; s.stats.meilleure = Math.max(s.stats.meilleure, enPoints(s, pts)); s.phase = "bilan"; s.tp = 0; dire(s, "bilan"); }
   function suivant(s) { if (s.riv) { s.phase = "rival"; s.tp = 0; dire(s, "rival"); } else avancer(s); }
   function avancer(s) {
     s.i++; if (s.i < s.T.nb) { lancer(s); return; }
@@ -233,11 +233,13 @@
   // Pas fixes sur le temps réel : un appareil lent ne ralentit pas le jeu.
   function pas(s, dt) { s.acc += Math.min(0.5, dt); while (s.acc >= PAS && !s.fini) { s.acc -= PAS; petit(s, PAS); } }
   // Le score : la base du niveau quand l'objectif est tout juste atteint, trois fois plus au total exceptionnel.
-  function score(s) {
-    const c = 1 + s.n / 2, t = total(s); let r = t >= s.cible ? 1 + 2 * (t - s.cible) / Math.max(1, Math.max(s.T.max, s.cible * 1.2) - s.cible) : t / s.cible * 0.99;
+  // t : le total du jeu, rendu en points de la salle, la seule unité que voit le joueur.
+  function echelle(s, t) {
+    const c = 1 + s.n / 2; let r = t >= s.cible ? 1 + 2 * (t - s.cible) / Math.max(1, Math.max(s.T.max, s.cible * 1.2) - s.cible) : t / s.cible * 0.99;
     // Au-delà de deux fois la base, la courbe s'aplatit : l'or se mérite, le platine reste rare.
-    if (r > 2) { const x = r - 2; r = 2 + 0.43 * (1 - Math.exp(-x / 0.46)) + 0.016 * x; } return Math.min(3000 * c, Math.floor(1000 * c * r / 10) * 10);
+    if (r > 2) { const x = r - 2; r = 2 + 0.43 * (1 - Math.exp(-x / 0.46)) + 0.016 * x; } return Math.min(3000 * c, 1000 * c * r);
   }
+  const score = s => Math.floor(echelle(s, total(s)) / 10 + 1e-9) * 10, enPoints = (s, p) => p > 0 ? Math.max(10, Math.round((echelle(s, total(s)) - echelle(s, Math.max(0, total(s) - p))) / 10) * 10) : 0;
 
   /* ================= Le dessin : outils ================= */
   const ICI = typeof document !== "undefined" && document.currentScript ? document.currentScript.src.replace(/[^/]*$/, "") : "";
@@ -583,12 +585,12 @@ void main(){
     ordo: ["L'ordonnance", ["Quatre figures prescrites, une fois chacune", "Pipette, capsule, retour de lot, saut", "Près de la mousse : capsule ; au large : retour de lot"], "Le saut demande de la vitesse : creusez, puis montez.", "Une figure répétée perd un tiers de ses points."],
     prog: ["La machine à vagues", ["La même vague, quatre fois : apprenez-la", "Le panneau annonce la figure attendue", "Faite à temps, elle compte double"], "Lèvre, tube, saut, tube.", "Prenez de l'avance avant le saut."],
     plancton: ["L'eau qui s'allume", ["Passez sur les grains de lumière", "Ils éclairent la vague et multiplient vos points", "L'éclat retombe : enchaînez les bancs"], "Rien à ramasser au large : restez près de la mousse.", "Pleine lumière : toutes les figures valent moitié plus."],
-    clapot: ["Neuf mètres d'eau", ["Une descente, puis une ligne à tenir", "Évitez les clapots : ils cassent la vitesse", "Passez juste à côté : la prime du culot"], "Ici, tenir jusqu'au bout suffit presque.", "Deux vagues seulement : ménagez-les."],
+    clapot: ["Neuf mètres d'eau", ["Une descente, puis une ligne à tenir", "Évitez les clapots : ils cassent la vitesse", "Passez juste à côté : la prime du culot"], "Ici, tenir jusqu'au bout suffit presque.", "Trois vagues seulement : ménagez-les."],
     duel: ["Face à Gélule", ["Chacun trois vagues, à tour de rôle", "Seules les deux meilleures comptent", "Un essai raté n'est donc pas perdu"], "Attendez la grosse vague si vous êtes mené.", "Choisissez bien, puis risquez."],
     cristal: ["Le tube de cristal", ["La vague reste creuse presque tout du long", "Rentrez profond, ressortez, recommencez", "Le plafond descend quand on s'enfonce"], "Suivez la respiration du tube, sans à-coups.", "Un long tube vaut mieux que trois petits."],
     finale: ["Quatre lieux, une place", ["Récif, orage, couchant, puis nuit", "Chaque lieu garde sa règle", "Cinq adversaires surfent en même temps"], "Tout compte : aucune vague à perdre.", "Les règles déjà vues suffisent. Respirez."],
   };
-  const DITS = { mousse: ["Rincé, essoré, libéré", "Programme coton, 60 degrés", "Lavage à grande eau : conforme"], plafond: ["Le plafond était bas", "Tête la première dans la cuvée"], debout: ["Il fallait rester baissé", "Trop grand pour le tube"], avale: ["Le tube vous a gardé", "Passé en mousse avec le lot"], ferme: ["Le tube s'est rebouché", "Bouchon serti, vous dedans"], gigote: ["Une planche n'est pas un clavier", "Trop de secousses : lot instable"], perdue: ["La vague est partie sans vous", "Vague périmée, on passe"], finie: ["Vague menée à terme", "Libérée, sans réserve", "Du creux à la plage"], manquee: ["Série manquée : l'horizon était joli", "Aucune vague prise"] };
+  const DITS = { mousse: ["Rincé, essoré, libéré", "Programme coton, 60 degrés", "Lavage à grande eau : conforme"], plafond: ["Le plafond était bas", "Tête la première dans la cuvée"], debout: ["Il fallait rester baissé", "Trop grand pour le tube"], avale: ["Le tube vous a gardé", "Passé en mousse avec le lot"], ferme: ["Le tube s'est rebouché", "Bouchon serti, vous dedans"], gigote: ["Une planche n'est pas un clavier", "Trop de secousses : lot instable"], perdue: ["La vague est partie sans vous", "Vague périmée, on passe"], finie: ["Vague menée à terme", "Libérée, sans réserve", "Du creux à la plage"] };
   const hasard = L => L[Math.floor(Math.random() * L.length)];
   const NUAGES = {};   // les paquets d'écume, teintés par lieu : une boule calculée grain à grain
   function mousses(nom) {
@@ -598,7 +600,7 @@ void main(){
   }
 
   function jouer(el, opt) {
-    const { cv, ctx, xDe, liberer } = monter(el, H), s = creer(opt.niveau, (Math.random() * 1e9) | 0, opt.elan), T = s.T, mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)");
+    const { cv, ctx, xDe, liberer } = monter(el, H), s = creer(opt.niveau, (Math.random() * 1e9) | 0, opt.elan), T = s.T, base = 1000 * (1 + s.n / 2), dix = v => Math.floor(v / 10 + 1e-9) * 10, mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)");
     if (!LOGO) { LOGO = new Image(); LOGO.src = ICI + "../../img/menu-pharmacogames.webp"; } cv.style.touchAction = "none"; if (opt.espion) opt.espion(s);
     cv.setAttribute("aria-label", "Le surf du tube à essai. " + T.titre + ". " + T.objectif + ". Tenez Espace pour prendre la vague, relâchez quand l'anneau se ferme pour un meilleur départ. Flèche bas pour accélérer, flèche haut pour remonter, relâchez à la lèvre pour une figure. Espace tenu sans bouger : se baisser dans le tube.");
     let clos = false, arrete = false, minuterie = 0, tv = 0, direct = -1, avant = performance.now(), msg = null, gloire = -9, secousse = 0, lent = 0, eco = false, ech = 1, nom = s.lieu, LI = LIEUX[nom], comment = "", gain = null, souffle = -9, eclat = -9, jour = -9, tPhase = 0, phasePrec = "", tamis = 0;
@@ -815,7 +817,7 @@ void main(){
     }
     const VERT = "#8FF0B4", pastille = (t, y, px, fond, c, x) => { ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(t).width + 26; boite(ctx, (x || 180) - l / 2, y - px * 0.95, l, px * 1.9, px * 0.95, fond || "rgba(38,7,109,.9)"); texte(ctx, t, x || 180, y + 1, px, c || C); };
     const pastille2 = (t, px) => { ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(t).width + 26; boite(ctx, -l / 2, -px * 0.95, l, px * 1.9, px * 0.95, O); ctx.strokeStyle = N; ctx.lineWidth = 2; ctx.stroke(); texte(ctx, t, 0, 1, px, N); };
-    const annoncer = (t, c, pts) => { msg = { t, c: c || 0, d: tv }; if (pts) sauter("+" + pts, pts >= 150 ? 42 : pts >= 70 ? 34 : 26, c > 0 ? Y : C); };
+    const annoncer = (t, c, pts) => { msg = { t, c: c || 0, d: tv }; if (pts) sauter("+" + milliers(enPoints(s, pts)), pts >= 150 ? 42 : pts >= 70 ? 34 : 26, c > 0 ? Y : C); };
     const etoiles = (x, y, n, r, vide) => { for (let i = 0; i < 3; i++) { ctx.fillStyle = i < n ? Y : vide || "rgba(255,251,242,.22)"; ctx.beginPath(); for (let k = 0; k < 10; k++) { const a = -PI / 2 + k * PI / 5, q = k % 2 ? r * 0.45 : r; ctx[k ? "lineTo" : "moveTo"](x + (i - 1) * r * 2.3 + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.fill(); } };
     // Deux mots et une flèche, le temps de la première figure réussie ; ensuite, plus rien.
     function aider(j, D) {
@@ -844,10 +846,10 @@ void main(){
       if (T.jeu !== "nez") { const v = borne((D.S - 0.6) / 0.9, 0, 1), a0 = PI * 0.12, a1 = -PI * 0.4, A = u => mel(a0, a1, u), c = D.S > 1.12 ? "v" : D.S > 0.88 ? "o" : "r", s0 = (1.12 - 0.6) / 0.9; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(x, y, ray + 1, a1, a0); ctx.strokeStyle = "rgba(38,7,109,.78)"; ctx.lineWidth = 10; ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, ray + 1, A(Math.max(0.03, v)), a0); ctx.strokeStyle = TON[c]; ctx.lineWidth = 6; ctx.stroke(); const ex = x + Math.cos(A(s0)) * (ray + 1), ey = y + Math.sin(A(s0)) * (ray + 1), or = D.S > 1.12; etoile5(ctx, ex, ey, or ? 8.5 : 6.5, or ? Y : "#CFC4EE"); if (or && !calme) lueur(ctx, ex, ey, 18, "#FFE08A", 0.6); }
       if (s === j && s.mul > 1) { const px = 15 + 3.4 * s.mul, z = calme ? 1 : 1 + 0.3 * Math.exp(-(tv - tMul) * 9); ctx.save(); ctx.translate(x - ray - 4 < 26 ? x + ray * 0.2 : x - ray * 0.86, x - ray - 4 < 26 ? y - ray - 14 : y - ray * 0.72); ctx.scale(z, z); gros(ctx, "x" + mult(s.mul), 0, 0, px, s.mul >= 4 ? O : s.mul >= 2.5 ? VERT : Y); { const u = borne(1 - s.tm / REG.fonte, 0, 1), l = px * 1.5; boite(ctx, -l / 2 - 1.5, px * 0.62, l + 3, 6.5, 3.2, N); if (u > 0.03) boite(ctx, -l / 2, px * 0.62 + 1.5, Math.max(3, l * u), 3.5, 1.7, u > 0.35 ? Y : "#FF7A5C"); } ctx.restore(); }
     }
-    // En haut : les vagues du niveau (la vague en cours se vide), les points réunis, la place ou l'ordonnance. Le reste est affiché par la salle.
+    // En haut : les vagues du niveau (la vague en cours se vide), ce qui manque encore, la place ou l'ordonnance. Le reste est affiché par la salle.
     function tableau() {
       const pts = total(s), D = s.ride, L = 26, x0 = 10; boite(ctx, x0 - 4, 5, T.nb * (L + 4) + 4, 14, 7, "rgba(38,7,109,.72)"); for (let i = 0; i < T.nb; i++) { const x = x0 + i * (L + 4), u = i < s.i ? 1 : i === s.i && D && !D.note ? borne(D.t / D.duree, 0, 1) : i === s.i && D && D.note ? 1 : 0, bq = i === s.i && D && s.phase === "glisse" && D.t > D.duree - REG.finalT; boite(ctx, x, 8.5, L, 7, 3.5, "rgba(255,251,242,.25)"); if (u > 0) boite(ctx, x, 8.5, Math.max(7, L * u), 7, 3.5, i < s.i || D && D.note ? VERT : bq ? O : Y); }
-      const t1 = s.riv ? pts + " points" : pts + " sur " + s.cible, u = borne(pts / Math.max(1, s.cible), 0, 1); ctx.font = "800 12px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(t1).width + 18; boite(ctx, x0 - 4, 23, l, 18, 9, "rgba(38,7,109,.72)"); texte(ctx, t1, x0 - 4 + l / 2, 32.5, 12, u >= 1 && !s.riv ? VERT : C);
+      if (!s.riv) { const u = pts >= s.cible, t1 = u ? "Objectif atteint" : "Encore " + milliers(base - score(s)); ctx.font = "800 12px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(t1).width + 18; boite(ctx, x0 - 4, 23, l, 18, 9, "rgba(38,7,109,.72)"); texte(ctx, t1, x0 - 4 + l / 2, 32.5, 12, u ? VERT : C); }
       if (s.riv) { const L1 = s.riv.map(r => cumul(s, r, Math.min(T.nb, s.i + (s.phase === "rival" || s.phase === "fin" ? 1 : 0)))), pl0 = 1 + L1.filter(x => x >= pts && x > 0).length; pastille(s.i || s.phase === "rival" ? rang(pl0) + " sur " + (s.riv.length + 1) : "Prêt", 19, 13, "rgba(38,7,109,.78)", pl0 <= T.k ? VERT : Y, W - 44); }
       else if (s.ordo) { boite(ctx, W - 84, 5, 78, 23, 8, "rgba(38,7,109,.78)"); s.ordo.forEach((o, i) => { const x = W - 72 + i * 18; boite(ctx, x - 7.5, 9, 15, 15, 4, o.fait ? "#2E8B62" : "rgba(255,251,242,.2)"); texte(ctx, { pipette: "P", capsule: "C", retour: "R", effervescent: "S" }[o.k], x, 17, 11, o.fait ? "#FFFFFF" : C); }); }
       // Les trois crans du plein pot.
@@ -859,9 +861,9 @@ void main(){
     }
     function bilan() {
       // La vague finie : une étiquette brève, pendant que la suivante arrive.
-      if (fiche && tv - fiche.t < 1.7 && s.phase !== "rival" && s.phase !== "fin" && s.phase !== "glisse") { const n = fiche.n, a = tv - fiche.t, u = calme ? 1 : Math.min(doux(a * 6), doux((1.7 - a) * 5)); ctx.save(); ctx.globalAlpha = u; ctx.translate(180, 76 - (calme ? 0 : (1 - u) * 16)); boite(ctx, -132, -27, 264, 54, 17, "rgba(38,7,109,.92)"); ctx.strokeStyle = n.fin === "finie" ? VERT : n.fin === "chute" ? "#FF9A7A" : Y; ctx.lineWidth = 2; ctx.stroke(); texte(ctx, "+ " + n.pts, 0, -8, 23, n.fin === "finie" ? VERT : Y); ajuster(fiche.mot, 0, 14, 244, 12.5, C, "center"); ctx.restore(); }
+      if (fiche && tv - fiche.t < 1.7 && s.phase !== "rival" && s.phase !== "fin" && s.phase !== "glisse") { const n = fiche.n, a = tv - fiche.t, u = calme ? 1 : Math.min(doux(a * 6), doux((1.7 - a) * 5)); ctx.save(); ctx.globalAlpha = u; ctx.translate(180, 76 - (calme ? 0 : (1 - u) * 16)); boite(ctx, -132, -27, 264, 54, 17, "rgba(38,7,109,.92)"); ctx.strokeStyle = n.fin === "finie" ? VERT : n.fin === "chute" ? "#FF9A7A" : Y; ctx.lineWidth = 2; ctx.stroke(); texte(ctx, "+ " + milliers(fiche.pts), 0, -8, 23, n.fin === "finie" ? VERT : Y); ajuster(fiche.mot, 0, 14, 244, 12.5, C, "center"); ctx.restore(); }
       const n = s.notes[s.notes.length - 1]; if (!n || s.phase !== "rival") return; const u = calme ? 1 : doux(s.tp * 4), y = 92;
-      ctx.save(); ctx.globalAlpha = u; ctx.translate(0, (1 - u) * -14); { const L = s.riv.map(r => ({ nom: r.nom, a: r.a, pts: cumul(s, r, s.i + 1), v: r.pts[s.i] })).concat([{ nom: "Vous", a: O, pts: total(s), v: n.pts, moi: 1 }]).sort((a, b) => b.pts - a.pts), h = 26 * L.length + 34; boite(ctx, 40, y - 14, 280, h, 18, "rgba(38,7,109,.93)"); ctx.strokeStyle = Y; ctx.lineWidth = 2; ctx.stroke(); texte(ctx, T.best ? "Les " + T.best + " meilleures vagues" : "Classement", 180, y + 4, 13, P); L.forEach((r, i) => { const yy = y + 30 + i * 26; if (r.moi) boite(ctx, 48, yy - 12, 264, 24, 9, "rgba(236,213,103,.2)"); texte(ctx, String(i + 1), 64, yy, 14, i < T.k ? VERT : P); rond(ctx, 86, yy, 8, r.a); texte(ctx, r.nom, 102, yy, 14.5, r.moi ? Y : C, "left"); texte(ctx, "+ " + r.v, 238, yy, 11.5, P, "right"); texte(ctx, String(r.pts), 304, yy, 15, C, "right"); }); } ctx.restore();
+      ctx.save(); ctx.globalAlpha = u; ctx.translate(0, (1 - u) * -14); { const L = s.riv.map(r => ({ nom: r.nom, a: r.a, pts: cumul(s, r, s.i + 1), v: dix(echelle(s, r.pts[s.i])) })).concat([{ nom: "Vous", a: O, pts: total(s), v: enPoints(s, n.pts), moi: 1 }]).sort((a, b) => b.pts - a.pts), h = 26 * L.length + 34; boite(ctx, 40, y - 14, 280, h, 18, "rgba(38,7,109,.93)"); ctx.strokeStyle = Y; ctx.lineWidth = 2; ctx.stroke(); texte(ctx, T.best ? "Les " + T.best + " meilleures vagues" : "Classement", 180, y + 4, 13, P); L.forEach((r, i) => { const yy = y + 30 + i * 26; if (r.moi) boite(ctx, 48, yy - 12, 264, 24, 9, "rgba(236,213,103,.2)"); texte(ctx, String(i + 1), 64, yy, 14, i < T.k ? VERT : P); rond(ctx, 86, yy, 8, r.a); texte(ctx, r.nom, 102, yy, 14.5, r.moi ? Y : C, "left"); texte(ctx, "+ " + milliers(r.v), 238, yy, 11.5, P, "right"); texte(ctx, milliers(dix(echelle(s, r.pts))), 304, yy, 15, C, "right"); }); } ctx.restore();
     }
 
     /* --- Les règles, avec leur démonstration --- */
@@ -883,11 +885,12 @@ void main(){
     const yDe = e => { const q = cv.getBoundingClientRect(); return (e.clientY - q.top) / q.height * H; }, PXV = 125; let doigt = null, py = 0, px = 0, bas = new Set();
     // L'instant du geste, entre deux images : le jeu avance jusqu'à lui avant de le juger.
     const rattraper = () => { const t = performance.now(), d = (t - avant) / 1000; avant = t; if (d > 0 && !carteOuverte() && !clos) { avancerJeu(Math.min(0.25, d)); suivre(); } };
-    const entamer = () => { if (!carteOuverte()) return false; if (carteT > 0.6) { const k = cartes.shift(); if (opt.memoire && k !== "base") opt.memoire["r" + k] = 1; carteT = 0; demo = null; vib("tic"); trace.length = gouttes.length = 0; scener.pret = 0; avant = performance.now(); scene.q = 0.62; scene.v = -0.12; } return true; };
+    const entamer = () => { if (!carteOuverte()) return false; if (carteT > 0.6) { const k = cartes.shift(); if (opt.memoire && k !== "base") opt.memoire["r" + k] = 1; carteT = 0; demo = null; vib("tic"); if (!cartes.length && (doigt !== null || bas.size)) appui(s); trace.length = gouttes.length = 0; scener.pret = 0; avant = performance.now(); scene.q = 0.62; scene.v = -0.12; } return true; };
     const presser = () => { rattraper(); if (clos || entamer()) return; passer(s); appui(s); suivre(); }, lacher = () => { rattraper(); if (!clos && !carteOuverte()) { relache(s); suivre(); } };
     const enBas = e => { e.preventDefault(); cv.focus({ preventScroll: true }); if (e.pointerType === "mouse" && e.button > 0 || doigt !== null) return; try { cv.setPointerCapture(e.pointerId); } catch (_) { } doigt = e.pointerId; py = yDe(e); px = xDe(e); presser(); };
-    const glisse = e => { if (e.pointerId !== doigt) return; const y = yDe(e), x = xDe(e); if (clos || carteOuverte()) { py = y; px = x; return; } rattraper(); bouger(s, (py - y) / PXV, (x - px) / 70); py = y; px = x; }, enHaut = e => { if (e.pointerId !== doigt) return; doigt = null; lacher(); };
-    const TOUCHES = [" ", "Enter", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"], enfonce = e => { if (!TOUCHES.includes(e.key) || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(e.target && e.target.tagName || "")) return; e.preventDefault(); if (e.repeat || clos) return; const lat = /Left|Right/.test(e.key); if (carteOuverte()) { if (!lat) entamer(); return; } const deja = [...bas].some(k => !/Left|Right/.test(k)); bas.add(e.key); if (!lat && !deja) presser(); };
+    // Un doigt déjà posé avant le niveau n'a pas été entendu : son premier mouvement le fait entendre.
+    const glisse = e => { if (doigt === null && e.buttons & 1 && !clos && !carteOuverte()) return enBas(e); if (e.pointerId !== doigt) return; const y = yDe(e), x = xDe(e); if (clos || carteOuverte()) { py = y; px = x; return; } rattraper(); bouger(s, (py - y) / PXV, (x - px) / 70); py = y; px = x; }, enHaut = e => { if (e.pointerId !== doigt) return; doigt = null; lacher(); };
+    const TOUCHES = [" ", "Enter", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"], enfonce = e => { if (!TOUCHES.includes(e.key) || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(e.target && e.target.tagName || "")) return; e.preventDefault(); if (e.repeat || clos) return; const lat = /Left|Right/.test(e.key); if (carteOuverte()) { if (!lat) { bas.add(e.key); entamer(); } return; } const deja = [...bas].some(k => !/Left|Right/.test(k)); bas.add(e.key); if (!lat && !deja) presser(); };
     const leve = e => { if (!bas.delete(e.key)) return; if (/Left|Right/.test(e.key)) return; if (![...bas].some(k => !/Left|Right/.test(k))) lacher(); }, perte = () => { bas.clear(); doigt = null; if (s.tenu) lacher(); }, non = e => e.preventDefault(), cache0 = () => { avant = performance.now(); if (document.hidden) perte(); };
     const clavier = dt => { if (!bas.size || clos || carteOuverte()) return; const v = (bas.has("ArrowUp") ? 1 : 0) - (bas.has("ArrowDown") ? 1 : 0), l = (bas.has("ArrowRight") ? 1 : 0) - (bas.has("ArrowLeft") ? 1 : 0); if (v || l) bouger(s, v * 2.3 * dt, l * 2.4 * dt); };
     const EC = [[cv, "pointerdown", enBas], [cv, "pointermove", glisse], [cv, "pointerup", enHaut], [cv, "pointercancel", enHaut], [cv, "contextmenu", non], [window, "keydown", enfonce], [window, "keyup", leve], [window, "blur", perte], [document, "visibilitychange", cache0]]; EC.forEach(q => q[0].addEventListener(q[1], q[2])); const retirer = () => EC.forEach(q => q[0].removeEventListener(q[1], q[2]));
@@ -898,10 +901,10 @@ void main(){
       for (const e of s.evt.splice(0)) {
         const D = s.ride, R = D ? lieu3(D.q, borne(D.v, 0, 1)) : [0, 0, 1], k = e.k;
         if (k === "debout") { s.appris2 = 1; vib(e.q >= 1 ? "ok" : "tic"); if (e.q >= 1) { eclater(18, Y); secousse = Math.max(secousse, 0.12); eclat = tv; monte(); } gicler(R, 24, 0.8, [-0.4, 0.8, 0.3], 0.5); annoncer(e.q >= 1 ? "Départ canon !" : e.q > 0.45 ? "Debout !" : e.e < 0 ? "Un peu tôt" : "En route", e.q >= 1 ? 1 : 0); }
-        else if (k === "sansrame") annoncer("Tenez !", -1); else if (k === "passee") { if (s.iv < s.vagues.length) annoncer("Passée", 0); } else if (k === "chance") annoncer("Encore une !", 1);
+        else if (k === "sansrame") annoncer("Tenez !", -1); else if (k === "passee") { annoncer("Passée", 0); } else if (k === "chance") annoncer("Encore une !", 1);
         else if (k === "monstre") { msg = null; trace.length = 0; sauter("VAGUE MONSTRE", 30, O, -120); vib("boum"); secousse = 0.35; son("note", 41, 0, 1.1, 0.3, "sawtooth"); son("note", 55, 0.25, 0.9, 0.22, "triangle"); }
         else if (k === "tremplin") { sauter("TREMPLIN !", 24, Y, -50); eclater(14, Y); vib("ok"); }
-        else if (k === "defi") { defiVu = { t: "Défi : " + e.t + ", +" + e.pts, d: tv }; eclater(12, "#8FF0B4"); vib("bravo"); son("note", 660, 0, 0.12, 0.1); son("note", 880, 0.1, 0.2, 0.1); }
+        else if (k === "defi") { defiVu = { t: "Défi : " + e.t + ", +" + milliers(enPoints(s, e.pts)), d: tv }; eclater(12, "#8FF0B4"); vib("bravo"); son("note", 660, 0, 0.12, 0.1); son("note", 880, 0.1, 0.2, 0.1); }
         else if (k === "fond") mulAv = s.mul;
         else if (k === "relance") { sauter("relance", 15, B, 10); eclater(4, B); }
         else if (k === "figure") { vib("tic"); gicler(R, 26 + 40 * allure, 1.1, [-0.2, 1, 0.3], 0.5); if (e.q >= 1) { sauter("Lèvre !", 19, "#8FF0B4", -6); freiner(0.06); } if (FIG[e.fig].air) eclater(10, B); }
@@ -915,8 +918,8 @@ void main(){
         else if (k === "pleinpot") { sauter("PLEIN POT !", 36, O, -84); eclater(34, O); eclat = tv; secousse = Math.max(secousse, 0.2); vib("bravo"); for (let i = 0; i < 4; i++) son("note", 262 * Math.pow(2, [0, 4, 7, 12][i] / 12), i * 0.07, 0.2, 0.14); }
         else if (k === "chute") { comment = hasard(DITS[e.quoi] || DITS.mousse); vib("boum"); secousse = 0.4; chaine = 0; gicler(R, 110, 1.6, [0.1, 1, 0.3], 1.3); souffler(R, 12, 0.25, 0.1, 0.5); mouiller(7); son("note", 98, 0, 0.35, 0.2, "triangle"); annoncer(e.quoi === "gigote" ? "Trop de gigotage" : e.quoi === "mousse" ? "Mousse !" : e.quoi === "plafond" ? "Lèvre !" : e.quoi === "ferme" || e.quoi === "avale" ? "Trop tard" : "Plouf !", -1); }
         else if (k === "remonte") { annoncer("Debout !", 1); vib("ok"); gicler(R, 30, 0.8, [-0.2, 1, 0.3], 0.5); }
-        else if (k === "finie" || k === "perdue") { comment = hasard(DITS[k]); vib(k === "finie" ? "ok" : "rate"); annoncer(k === "finie" ? (D.sans ? "Sans faute !" : "Au bout !") : "Trop loin", k === "finie" ? 1 : -1); } else if (k === "manquee") { comment = hasard(DITS.manquee); vib("rate"); fiche = { n: s.notes[s.notes.length - 1], mot: comment, t: tv }; }
-        else if (k === "bilan") { const n = s.notes[s.notes.length - 1]; fiche = { n, mot: n.fin === "finie" && D.prime ? "dont " + D.prime + (D.sans ? " de prime, sans faute" : " de prime, menée au bout") : comment, t: tv }; } else if (k === "serie") { msg = null; trace.length = 0; } else if (k === "fin") { if (s.reussi) gloire = tv; vib(s.reussi ? "bravo" : "fin"); }
+        else if (k === "finie" || k === "perdue") { comment = hasard(DITS[k]); vib(k === "finie" ? "ok" : "rate"); annoncer(k === "finie" ? (D.sans ? "Sans faute !" : "Au bout !") : "Trop loin", k === "finie" ? 1 : -1); }
+        else if (k === "bilan") { const n = s.notes[s.notes.length - 1]; fiche = { n, pts: enPoints(s, n.pts), mot: n.fin === "finie" && D.prime ? "dont " + milliers(enPoints(s, D.prime)) + (D.sans ? " de prime, sans faute" : " de prime, menée au bout") : comment, t: tv }; } else if (k === "serie") { msg = null; trace.length = 0; } else if (k === "fin") { if (s.reussi) gloire = tv; vib(s.reussi ? "bravo" : "fin"); }
       }
       if (s.mul !== mulAv) { if (s.mul > mulAv) tMul = tv; else if (mulAv >= 2 && scene.C) sauter("x1", 26, "#FF7A5C", -40); mulAv = s.mul; }
       const D0 = s.ride; if (D0 && s.phase === "glisse" && !D0.annonce && D0.t > D0.duree - REG.finalT) { D0.annonce = 1; sauter("BOUQUET FINAL", 24, O, -90); }
@@ -927,7 +930,7 @@ void main(){
       tv += dt; const j = carteOuverte() && demo ? demo.s : s; particules(Math.min(dt, 0.05)); const r = scener(j, dt); if (opt.aveugle && opt.aveugle()) { const L = points(r), a = P3(L[0]), b = P3(L[7] || L[0]); scene.X = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; scene.C = [b[0], b[1], 60]; return; } if (r.X && r.X.n0) { scene.X = r.X.n0; const h = r.X.h; scene.C = [h[0], h[1], borne(h[2] * 0.95, 50, 80)]; } if (opt.affiche) return;   // la scène seule, pour l'affiche de la borne
       ctx.save(); ctx.beginPath(); ctx.rect(0, HV, W, H - HV); ctx.clip();
       if (carteOuverte()) regles(); else { reperes(j, r); tracerSauts(Math.min(dt, 0.05)); bilan(); defis(); if (defiVu && tv - defiVu.d < 1.8) { const u = tv - defiVu.d; ctx.save(); ctx.globalAlpha = Math.min(1, u * 8, (1.8 - u) * 4); pastille(defiVu.t, H - 30, 15, "rgba(24,112,74,.95)", C, 180); ctx.restore(); } if (msg && tv - msg.d < 1.1 && s.phase !== "bilan" && s.phase !== "rival" && s.phase !== "fin") { const Q = scene.C || [180, 380, 60], px = msg.t.length > 22 ? 13.5 : 16; ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(msg.t).width / 2 + 17; pastille(msg.t, s.phase === "serie" ? 208 : borne(Q[1] + Q[2] + 34, 180, H - 22), px, msg.c > 0 ? "rgba(24,112,74,.95)" : msg.c < 0 ? "rgba(184,48,28,.95)" : "rgba(38,7,109,.9)", C, borne(Q[0], l, W - l)); } }
-      if (clos) { const t = s.reussi ? (s.riv ? "Victoire !" : "Objectif atteint !") : s.riv ? rang(s.place) + " : il fallait gagner" : "Il manquait " + pl(s.cible - total(s), "point", "points"); boite(ctx, 24, 96, 312, 74, 18, "rgba(38,7,109,.94)"); ctx.strokeStyle = Y; ctx.lineWidth = 2; ctx.stroke(); texte(ctx, t, 180, 122, t.length > 24 ? 17 : 23, s.reussi ? VERT : Y); texte(ctx, total(s) + " points, " + pl(s.stats.figures, "figure", "figures"), 180, 150, 13, C); } ctx.restore(); tableau();
+      if (clos) { const t = s.reussi ? (s.riv ? "Victoire !" : "Objectif atteint !") : s.riv ? rang(s.place) + " : il fallait gagner" : "Il manquait " + milliers(base - score(s)) + " points"; boite(ctx, 24, 96, 312, 74, 18, "rgba(38,7,109,.94)"); ctx.strokeStyle = Y; ctx.lineWidth = 2; ctx.stroke(); texte(ctx, t, 180, 122, t.length > 24 ? 17 : 23, s.reussi ? VERT : Y); texte(ctx, milliers(score(s)) + " points, " + pl(s.stats.figures, "figure", "figures"), 180, 150, 13, C); } ctx.restore(); tableau();
     }
     // La finesse de l'eau suit l'appareil par petites marches (4 % le plus souvent), invisibles à l'œil ; elle remonte seulement si l'aisance dure.
     function adapter(dt) {
@@ -943,7 +946,7 @@ void main(){
       const t = performance.now(), dt = Math.min(0.3, Math.max(0, (t - avant) / 1000)); avant = t; if (carteOuverte()) { carteT += dt; avancerDemo(Math.min(dt, 0.1)); if (carteT > 40) entamer(); } else if (!clos) { clavier(dt); avancerJeu(dt); suivre(); }
       if (document.visibilityState !== "hidden") { adapter(dt); } bruits(); dessiner(Math.min(dt, 0.1));
       if (s.fini && !clos) {
-        clos = true; const st = { vagues: s.stats.vagues, figures: s.stats.figures, sauts: s.stats.sauts, tube: Math.floor(s.stats.tube), long: Math.floor(s.stats.long), meilleure: s.stats.meilleure }, tb = s.stats.tube, faits = s.notes.filter(x => x.fin === "finie").length, detail = (s.riv ? rang(s.place) + " sur " + (s.riv.length + 1) + " avec " + total(s) + " points" : total(s) + " points pour " + s.cible) + ", " + pl(st.figures, "figure", "figures") + (tb >= 0.5 ? ", " + virgule(tb, 1) + " s de tube" : "") + ", " + pl(faits, "vague menée au bout", "vagues menées au bout") + (faits < T.nb && !s.reussi ? ". Une vague finie rapporte une prime" : "");
+        clos = true; const st = { vagues: s.stats.vagues, figures: s.stats.figures, sauts: s.stats.sauts, tube: Math.floor(s.stats.tube), long: Math.floor(s.stats.long), meilleure: s.stats.meilleure }, tb = s.stats.tube, faits = s.notes.filter(x => x.fin === "finie").length, detail = (s.riv ? rang(s.place) + " sur " + (s.riv.length + 1) + ", " : "") + pl(st.figures, "figure", "figures") + (tb >= 0.5 ? ", " + virgule(tb, 1) + " s de tube" : "") + ", " + pl(faits, "vague menée au bout", "vagues menées au bout") + (faits < T.nb && !s.reussi ? ". Une vague finie rapporte une prime" : "");
         minuterie = setTimeout(() => { arret(); liberer(); retirer(); if (!arrete) opt.onFin({ reussi: s.reussi, score: score(s), detail, stats: st }); }, 1500);
       }
     });
@@ -1017,6 +1020,6 @@ void main(){
     niveau: n => { const t = tour(n), r = { titre: t.titre, objectif: t.objectif }; if (t.nouveau) r.nouveau = t.nouveau; return r; },
     regles: cartesDe,
     jouer,
-    _coeur: { creer, pas, tour, appui, relache, bouger, passer, score, total, arrivee, section, auto, peintre, REG, FIG, NIVEAUX, DUR, CAM },
+    _coeur: { creer, pas, tour, appui, relache, bouger, passer, score, enPoints, total, arrivee, section, auto, peintre, REG, FIG, NIVEAUX, DUR, CAM },
   };
 })();
