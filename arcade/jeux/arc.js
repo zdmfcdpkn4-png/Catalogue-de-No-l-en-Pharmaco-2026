@@ -20,7 +20,7 @@
   /* but : [genre, nombre], une seule idée par niveau (voir BUTS) ; coeurs : vies de la mort subite ; paliers, rend : totaux à franchir et flèches rendues à chacun ;
      dore : [cycle, durée] de la fenêtre d'or ; chrono : le niveau dure ce temps, flèches à volonté. */
   const NIVEAUX = [
-    { jeu: "simple", lieu: "matin", titre: "Le pas de tir du matin", but: ["zone", 8], D: [14], R: [0.66], val: [1], nb: 14, par: 2, sw: 5, aim: 1, obj: 3370, arg: 4670, or: 5160, max: 5260 },
+    { jeu: "simple", lieu: "matin", titre: "Le pas de tir du matin", but: ["zone", 8], D: [14], R: [0.66], val: [1], nb: 14, par: 2, sw: 5, aim: 1, obj: 3370, arg: 4670, or: 4780, max: 5260 },
     { jeu: "trois", lieu: "reserve", titre: "Les trois rayonnages", but: ["seq", 4], D: [12, 20, 30], R: [0.54, 0.73, 0.95], val: [1, 1.5, 2], nb: 12, par: 999, sw: 6, aim: 0.9, obj: 7010, arg: 11710, or: 13770, max: 14460, nouveau: "Trois couleurs à toucher dans l'ordre annoncé" },
     { jeu: "vent", lieu: "toit", titre: "Le toit aux fanions", but: ["rouge", 10], coeurs: 3, calme: 1, D: [18, 28], R: [0.66, 0.9], val: [1, 1.5], nb: 16, par: 3, sw: 7, vent: 2, aim: 0.6, comp: 1, obj: 2390, arg: 4890, or: 6910, max: 7650, nouveau: "Mort subite : hors du rouge, un cœur de moins" },
     { jeu: "pendule", lieu: "guirlande", titre: "La guirlande de poches", but: ["or", 6], dore: [9, 5], D: [16, 24], R: [0.6, 0.78], val: [1, 1.5], nb: 13, par: 3, sw: 7, aim: 0.5, obj: 3000, arg: 5260, or: 11950, max: 14750, nouveau: "Flèche d'or : attendez les 5 secondes qui valent triple" },
