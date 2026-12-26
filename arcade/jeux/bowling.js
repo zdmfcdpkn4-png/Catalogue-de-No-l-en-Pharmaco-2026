@@ -1071,8 +1071,8 @@
       const m = marques(feuille[manche], manche === MANCHES - 1), v = m[m.length - 1];
       if (v === "X") { st.strikes++; filee++; st.serie = Math.max(st.serie, filee); } else if (v === "/") st.spares++; if (v !== "X") filee = 0;
       if (opt.onScore) try { opt.onScore(scoreNiveau(p, total(feuille))); } catch (e) {}       // la barre de la salle suit le score en direct
-      if (v === "X") { lancerFx("strike", filee > 1 ? filee + " d'affilée, les primes s'empilent" : "10 plus les deux lancers suivants"); vib("bravo"); }
-      else if (v === "/") { lancerFx("spare", "10 plus le lancer suivant"); vib("ok"); }
+      if (v === "X") { lancerFx("strike", filee > 1 ? filee + " d'affilée, les primes s'empilent" : "10 plus les deux lancers suivants"); vib("bravo"); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt("strike", { combo: filee }); }
+      else if (v === "/") { lancerFx("spare", "10 plus le lancer suivant"); vib("ok"); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt("spare"); }
       else if (!nb) { lancerFx("zero", CAUSES[b.cause] || "Aucun flacon touché"); vib("rate"); }
       else { annonce = "+" + nb + (nb > 1 ? " flacons" : " flacon"); annonceT = .9; }
       suite();
@@ -1099,7 +1099,7 @@
       else if (phase === "roule") {
         reliquat += dt; while (reliquat >= 1 / 240 && !sim.fini) { reliquat -= 1 / 240; pasLancer(sim, 1 / 240); }
         const Q = sim.quilles, b = sim.boule;
-        for (const e of sim.ev) {
+        for (const e of sim.ev) { if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.quoi, { force: Math.min(1, (e.v || 200) / 420), cote: (e.x || 180) / 180 - 1 });
           if (e.quoi === "flacon") { const q = Q[e.i]; q.casse = e.fort && e.v > 255; briser(); }
           else if (e.quoi === "sol") auSol(Q[e.i], e.i);
           else if (e.quoi === "plot") { const c = heurt(e.o); c.k = Math.min(1, .35 + (e.v || 200) / 420); c.w = (e.sens || 1) * (3 + (e.v || 200) / 60); vib("coup"); if (!calme) secousse = .12; }

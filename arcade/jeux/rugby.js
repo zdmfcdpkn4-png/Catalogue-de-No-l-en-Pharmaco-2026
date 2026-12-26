@@ -478,7 +478,7 @@
     const ouate = (x, z, k) => semer(k || 26, () => ({ x: x + R1() * .4, y: .9 + R1() * .4, z: z + R1() * .3, vx: R1() * 3, vy: 1 + Math.random() * 2.4, vz: R1() * 2, r: .07 + Math.random() * .13, c: "#FFFFFF", d: 1.1, l: 1 })), fete = (x, z, k) => semer(k, () => ({ x: x + R1() * 5, y: 2.5 + Math.random() * 4, z: z + R1() * 4, vx: R1() * 1.6, vy: Math.random() * 2, vz: R1(), r: .07 + Math.random() * .05, c: [Y, ORANGE, "#8FC7E8", CREME, "#E5B4D9", "#5BE0A6"][Math.floor(Math.random() * 6)], d: 2.6, l: 2 }));
     const figer = d => { if (!calme) gel = Math.max(gel, d); }, coup = v => { secoue = Math.max(secoue, v); }, foule = v => { liesse = Math.max(liesse, v); };
     function reagir(e) {
-      const q = e.nom; if (e.max) { dire("Surdosage !", ORANGE, 30); foule(3); [523, 659, 784].forEach((f, i) => note(f, i * .08, .2, .08)); }
+      const q = e.nom; if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(q, { combo: s.serie }); if (e.max) { dire("Surdosage !", ORANGE, 30); foule(3); [523, 659, 784].forEach((f, i) => note(f, i * .08, .2, .08)); }
       if (q === "action" || q === "reprise") { V.saut = q === "action"; ancrer(); if (q === "action") { PA = []; trace = []; } else { mottes(s.x, s.z, 8); note(330, 0, .08, .06, "square"); } }
       else if (q === "trou") { dire("Intervalle !", VERT, 27); eclat = .8; vib("ok"); mottes(s.x, s.z, 14); multA = 1; foule(.8); note(440, 0, .12, .07); note(660, .07, .14, .07); }
       else if (q === "bord") { dire("De justesse", AMBRE, 20); vib("tic"); }
@@ -639,7 +639,7 @@
     let large = 0, pleine = 0; function affiner() { if (cv.width !== large) pleine = cv.width; if (ALL.cran < 2) return; const w = Math.round(Math.min(pleine, Math.max(W * 1.15, pleine * [1, 1, .74, .58, .48][ALL.cran]))); if (w === cv.width) return; cv.width = large = w; cv.height = Math.round(w * H / W); g.setTransform(w / W, 0, 0, w / W, 0, 0); }
     const arret = boucle(() => { // Temps vrai, par petits pas fixes ; sous 40 images par seconde pendant deux secondes, le décor s'allège.
       const t = performance.now(), dt = Math.min(.25, (t - vieux) / 1000); vieux = t; if (mort || rendu) return; horl += dt; lent = dt > .026 ? lent + dt * (dt > .045 ? 2 : 1) : Math.max(0, lent - dt * .5); if (lent > 2 && ALL.cran < (dt > .036 ? 4 : 3)) { CRAN = ++ALL.cran; lent = 0; } affiner(); auClavier(dt);
-      const T = s.tir, ral = calme || s.ph !== "vol" ? 1 : T.b.tou && choc < .5 ? .4 : s.sirene && s.tp > .22 && s.tp < .85 ? .5 : 1; choc = s.ph === "vol" && T.b.tou ? choc + dt : 0; if (gel > 0) gel -= dt; else reste += dt * ral; while (reste >= PAS && !s.fini) { reste -= PAS; unPas(s); } const E = s.evt.splice(0); for (const e of E) reagir(e); const v = score(s); if (v !== dernier) { dernier = v; if (o.onScore) o.onScore(v); }
+      const T = s.tir, ral = calme || s.ph !== "vol" ? 1 : T.b.tou && choc < .5 ? .4 : s.sirene && s.tp > .22 && s.tp < .85 ? .5 : 1; choc = s.ph === "vol" && T.b.tou ? choc + dt : 0; if (gel > 0) gel -= dt; else reste += dt * ral; while (reste >= PAS && !s.fini) { reste -= PAS; unPas(s); } const E = s.evt.splice(0); for (const e of E) reagir(e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ serie: s.serie }); const v = score(s); if (v !== dernier) { dernier = v; if (o.onScore) o.onScore(v); }
       ambiancer(dt); cadrer(Math.min(dt, .05)); peindre(Math.min(dt, .05)); if (s.fini) rendre();
     });
     const fin = () => { if (mort) return; mort = true; if (!rendu) nettoyer(); }; fin.allege = ALL; fin.vue = V; fin.ou = ecranMoi; return fin;
