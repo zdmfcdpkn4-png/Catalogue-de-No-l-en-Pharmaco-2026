@@ -4,7 +4,7 @@
 const path = require('path'), http = require('http'), fs = require('fs'), [, , OUT = '.', QUI, TAILLE = '390x844', RAC, QUAND = '4,7,11'] = process.argv, R = path.resolve(RAC || path.join(__dirname, '../..')), { chromium } = require('playwright');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2' }, [jeu, N] = QUI.split(':'), src = fs.readFileSync(path.join(__dirname, jeu + '-essai.js'), 'utf8'), i = src.indexOf('const piloter = '), code = i < 0 ? '' : src.slice(i + 16, src.indexOf('\n};', i) + 2);
 const srv = http.createServer((q, s) => { const f = path.join(R, decodeURIComponent(q.url.split('?')[0])); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s); });
-const ARGS = { duel: n => [n, 'touch', 0, 5, 1], bobsleigh: n => [n, 'touch', false, 5], halterophilie: n => [n, 'touch', false, 5], athletisme: n => [n, 'touch', false, 5] };
+const ARGS = { duel: n => [n, 'touch', 0, 5, 1], bobsleigh: n => [n, 'touch', false, 5], tennis: n => [n, 'touch', false, 0, 1], halterophilie: n => [n, 'touch', false, 5], athletisme: n => [n, 'touch', false, 5] };
 (async () => {
   if (!code) { console.log('KO', jeu, 'sans pilote'); process.exit(1); } await new Promise(r => srv.listen(0, r)); fs.mkdirSync(OUT, { recursive: true }); const [w, h] = TAILLE.split('x').map(Number), b = await chromium.launch(); let ko = 0;
   await Promise.all((N || '1').split(',').map(Number).map(async n => {

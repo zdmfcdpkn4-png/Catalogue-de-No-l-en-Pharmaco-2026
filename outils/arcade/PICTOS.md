@@ -9,7 +9,7 @@ Demande du pharmacien, 26 décembre 2026. Dessins et aides : `arcade/socle.js` (
 ## Inventaire (47 bornes)
 Vu : J, en jouant (pilote du jeu et captures) ; C, sur les cartes de règles et dans le code seulement, à regarder en jeu avant la pose. « Se devine » : avis de la session, aucun joueur novice n'a été observé.
 
-Versions : toutes les lignes marquées J ont été regardées sur la version de claude/jeux-carrousel du 26 décembre au soir, sauf tennis (en attente) et pharmadoku.
+Versions : toutes les lignes marquées J ont été regardées sur la version de claude/jeux-carrousel du 26 décembre au soir, sauf pharmadoku.
 
 | Borne | Vu | Jauges et commandes | Se devine ? | Signe et place |
 |---|---|---|---|---|
@@ -53,7 +53,7 @@ Versions : toutes les lignes marquées J ont été regardées sur la version de 
 | flipper | J | réserve du lanceur ; mission et série, en mots | en partie | **posé** : force au pied de la réserve, pendant qu'on arme. Le reste est écrit : rien |
 | blisters, caisses, serpent | J | compteurs nommés | oui | rien |
 | etageres, pastilles, labyrinthe | J | croix et boutons nommés, compteurs | oui | rien |
-| tennis | J, version d'avant la refonte | deux boutons nommés | à revoir en jeu | **en attente** (refonte complète, claude/arcade-tennis) |
+| tennis | J | arc de l'instant de frappe ; geste de l'effet (mot et doigt aux niveaux 2 et 3, épreuves de la corde) ; multiplicateur | en partie | **posé** : rythme au pied de l'arc, ou en haut quand le multiplicateur est en bas ; lifté ou coupé à côté du doigt qui montre le geste, jusqu'à ce qu'il soit acquis, et sur les cartes de l'effet. L'effet que l'adversaire craint n'est dit nulle part dans le jeu : pas de signe, il donnerait une aide nouvelle |
 | pharmadoku | non joué | grille de logique, pas de jauge au canevas | sans objet | rien |
 
 ### À part (ne pas montrer au pharmacien)

@@ -78,7 +78,7 @@
     hauteur: g => { li(g, 5, 2.8, 19, 2.8); li(g, 5, 21.2, 19, 21.2); li(g, 12, 6.5, 12, 17.5); li(g, 8.5, 9.8, 12, 6.3, 15.5, 9.8); li(g, 8.5, 14.2, 12, 17.7, 15.5, 14.2); },
     angle: g => { li(g, 18.5, 3.5, 3.5, 19.5, 21.5, 19.5); ar(g, 3.5, 19.5, 11, -.13, 0); },
     effet: g => { ar(g, 12, 12.5, 8, -.06, .68, false); li(g, 2.6, 6.2, 7.4, 5.8, 8.2, 10.8); },
-    // Lifté : la balle, la flèche passe par-dessus. Coupé : la flèche passe par-dessous. Préparés pour le tennis.
+    // Lifté : la balle, la flèche passe par-dessus. Coupé : la flèche passe par-dessous.
     lifte: g => { pt(g, 11, 15.4, 3.8); ar(g, 11, 15.4, 9.6, .52, .93); li(g, 21.2, 5.9, 19.7, 11.3, 14.6, 9.1); },
     coupe: g => { pt(g, 11, 8.6, 3.8); ar(g, 11, 8.6, 9.6, .48, .07, true); li(g, 21.2, 18.1, 19.7, 12.7, 14.6, 14.9); },
     derapage: g => { for (const x of [0, 8.4]) { g.moveTo(7 + x, 21.6); g.bezierCurveTo(-1.6 + x, 15.4, 14.8 + x, 11, 8.6 + x, 2.4); } }, // deux traces qui chassent

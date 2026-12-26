@@ -7,6 +7,7 @@
    l'étalon (outils/arcade/tennis-etalon.js). Tout est en mètres : x en largeur, y en hauteur, z en profondeur (filet à z = 0, votre camp à z < 0). */
 (() => {
   const { W, monter, boucle, texte, vib, N, C, Y, O, P, V, G, R, B } = PharmacoSocle;
+  const { picto } = PharmacoSocle;
   // Le court réglementaire : demi-largeur du simple et du double, profondeur d'un camp, ligne de service, filet aux poteaux et au centre.
   const H = 640, PAS = 1 / 120, HW = 4.115, HWD = 5.485, HD = 11.885, SL = 6.4, FIL = 1.07, FIC = 0.914, G0 = 9.81;
   const borne = (v, a, b) => Math.max(a, Math.min(b, v)), mel = (a, b, u) => a + (b - a) * u, doux = u => { u = borne(u, 0, 1); return u * u * (3 - 2 * u); };
@@ -720,6 +721,7 @@
     /* --- La jauge de l'instant, contre votre joueur ; le nom du coup, au-dessus de lui --- */
     function jauger() {
       const ser = s.ph === "sert" && s.lance; if (!ser && (s.ph !== "vient" || !s.pr || !s.pr.S)) return; const e = ecartS(s), D = ser ? 1.1 : 0.62, a = s.R; if (!ser && (e < -0.4 && !s.vise || e > D / 2)) return; const kf = ser ? s.essai === 2 ? 1.5 : 1.1 : 1, fv = REG.pile * T.fen * kf, f = fv / D, u = borne(0.5 + e / D, 0, 1), c = proj(a.x, 1.6, a.z), sens = c[0] < 100 ? 1 : c[0] > 260 ? -1 : (ser ? -1 : s.pr.cote > 0 ? -1 : 1), R0 = Math.min(68, c[2] * 1.12), vert = Math.abs(e) <= fv; ctx.save(); ctx.globalAlpha = s.vise ? 1 : 0.6; if (vert && !E.calme) { ctx.save(); ctx.globalCompositeOperation = "lighter"; halo(ctx, c[0], c[1], R0 * 1.5, VERT, 0.2); ctx.restore(); } jauge(ctx, c[0] + sens * 12, c[1], R0, sens, [[0.5 - f, 0.5 + f]], u, null, Math.min(0.92, 0.5 + REG.bon * T.fen * kf / D + 0.12)); ctx.restore();
+      if (!E.carte) { const b = Math.PI * (sens > 0 ? 0.294 : 0.706) * (s.mult > 1 && sens === (a.x > 0.6 ? -1 : 1) ? -1 : 1), R1 = R0 * 1.12 + 15; picto(ctx, "rythme", c[0] + sens * 12 + Math.cos(b) * R1, c[1] + Math.sin(b) * R1, 12, C, { fond: true, vif: s.vise }); } // l'instant de la frappe : au pied de l'arc, en haut si le multiplicateur est en bas
       if (s.vise && promis && !E.carte) { const m = proj(a.x, 3.1, a.z); crier(nomme(s, promis.g), m[0], borne(m[1] - 6, 74, 560), 17, COUL[promis.g]); }
     }
     /* --- Une image du match --- */
@@ -755,6 +757,7 @@
       const t = (sec % D + D) % D, m = marque(), v = o.v || [180, 402, 0.445]; if (!st || t < st.t) { const s = creer(n, 11); s.ph = "pause"; engager(s); s.ep = null; o.prep(s); st = { s, t: 0, u: 0, f: null }; st.E = { ctx: g, leger: 0, calme: false, carte: true, bas: v[1] + 62 / v[2], vue: o.vue }; st.th = theatre(s, st.E); st.E.dec = peindre(s.T.lieu, 0, true, s.T.surf); st.E.logo = null; st.E.vol = m.vol; st.th.cadrer(0, true); jouerCarte(st, o, o.des || 0); st.th.cadrer(0, true); }
       const dt = t - st.t; st.t = t; jouerCarte(st, o, (o.des || 0) + t); const { s, th, E } = st; th.sur(g); E.logo = m.pret ? m.im : null; E.vol = m.vol; E.dec = peindre(s.T.lieu, 0, true, s.T.surf);
       g.save(); g.beginPath(); g.rect(0, 0, L, H2); g.clip(); g.translate(L / 2, H2 / 2); g.scale(v[2], v[2]); g.translate(-v[0], -v[1]); CAM = th.OPT; for (const e of s.evt.splice(0)) th.vivre(e); th.peindreTout(Math.max(0.001, Math.min(dt, 0.4))); th.jauger(); g.restore();
+      if (o.eff) picto(g, o.eff > 0 ? "lifte" : "coupe", 18, 18, 15, C, { fond: true, vif: true }); // l'effet que la carte enseigne
       const f = st.f; if (f) { const q = f.p ? th.sousCarte(f.p, v) : [f.x, f.y]; doigtR(g, q[0], q[1], f.bas, f.de && (f.p ? th.sousCarte(f.de, v) : f.de), f.vers); } if (o.sur) o.sur(g, s, st.u, st); if (/res|encore/.test(s.ph) || st.bon) verdict(g, 142, 18, st.bon || s.gagnant > 0, (s.ph === "res" ? s.tp : (st.u - (st.bon || st.u)) * 1.2 + 0.05) * 7); CAM = REF;
     } };
   }
@@ -842,7 +845,7 @@
       if (clos || !/^(sert|vient)$/.test(s.ph)) return; const tv = th.tv(), doigtAide = (t, x, y, bas) => { const u = calme ? 0 : Math.abs(Math.sin(tv * 5)), r = bas ? 11 : 13 - 3 * u; ctx.fillStyle = "rgba(255,251,242,.92)"; ctx.strokeStyle = "#6A48C9"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.fill(); ctx.stroke(); crier(t, x, y + 27, 20, "#FFFFFF"); }, x0 = s.R.x < 0 ? 280 : 80, vert = Math.abs(ecartS(s)) <= REG.pile * T.fen * 1.3, leve = tactile ? "Levez !" : "Lâchez !", pose = tactile ? "Posez" : "Appuyez";
       if (s.ph === "sert") { if (!(su.tenServ > 1)) doigtAide(!s.lance ? pose : vert ? leve : "Visez", s.moi.x < 0 ? 290 : 70, 540, !!s.lance); return; } if (s.ph !== "vient") return; if (!s.pr.S) { if (s.v.t > 0.35) crier("Laissez !", 180, 470, 22, "#FFFFFF"); return; } const d = loinS(s);
       if (T.duo && !(su.tenDuo > 1)) { if (!s.tenu && !s.choisi) doigtAide("Ici", s.pr.S.x < 0 ? 80 : 280, 575); return; }
-      const q0 = s.ep && s.ep.corde ? s.ep.type === "dessus" ? 1 : -1 : T.i === 1 ? 1 : T.i === 2 ? -1 : 0; if (q0 && su.tenFrappe > 1 && s.vise && !((q0 > 0 ? su.tenL : su.tenC) > 1)) { const u = calme ? 0.5 : tv * 1.6 % 1, y = 520 + (q0 > 0 ? 24 - 48 * u : 48 * u - 24); doigtAide("", x0, y, true); crier(q0 > 0 ? tactile ? "Levez vers le haut" : "Liftez" : tactile ? "Levez vers le bas" : "Coupez", x0, 575, 18, "#FFE27A"); if (!tactile) crier(q0 > 0 ? "touche L" : "touche C", x0, 600, 15, "#FFFFFF"); return; }
+      const q0 = s.ep && s.ep.corde ? s.ep.type === "dessus" ? 1 : -1 : T.i === 1 ? 1 : T.i === 2 ? -1 : 0; if (q0 && su.tenFrappe > 1 && s.vise && !((q0 > 0 ? su.tenL : su.tenC) > 1)) { const u = calme ? 0.5 : tv * 1.6 % 1, y = 520 + (q0 > 0 ? 24 - 48 * u : 48 * u - 24); doigtAide("", x0, y, true); picto(ctx, q0 > 0 ? "lifte" : "coupe", x0 + (x0 > 180 ? 40 : -40), 520, 16, C, { fond: true, vif: true }); crier(q0 > 0 ? tactile ? "Levez vers le haut" : "Liftez" : tactile ? "Levez vers le bas" : "Coupez", x0, 575, 18, "#FFE27A"); if (!tactile) crier(q0 > 0 ? "touche L" : "touche C", x0, 600, 15, "#FFFFFF"); return; }
       if (!(su.tenFrappe > 1)) { if (!s.vise && d > REG.pres) { const p = pt3(s.R.x, 0, s.R.z), q = pt3(s.pr.S.x, 0, s.pr.S.z), u = calme ? 1 : tv * 1.1 % 1; doigtAide(tactile ? "Glissez" : "Courez", mel(p[0], q[0], doux(u)), Math.min(H - 44, mel(p[1], q[1], doux(u)) + 14), true); } else if (!s.tenu) doigtAide(pose, x0, 540); else doigtAide(vert ? leve : "Tenez", x0, 540, true); }
     }
 
