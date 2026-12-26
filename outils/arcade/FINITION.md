@@ -31,3 +31,12 @@ Le pharmacien a jugé la natation « super » et demande sa finition ailleurs. V
 
 ## 6. Ce qui ne bouge pas
 Mouvement réduit, clavier et souris, 390 px d'abord, aucun flash ni clignotement, aucun martelage payant, multiplicateur x4 au plus, échelle des scores et difficulté du contrat, créations originales, français sans tiret cadratin.
+
+## 7. Les figures : la carte et la partition (plongeon, gymnastique, surf)
+Demande du pharmacien : « proposer une liste de figure avec des difficultés et la séquence à réaliser avec une aide visuel lors de la réalisation jauge bouton ». Même présentation partout, pour ne l'apprendre qu'une fois.
+- **La carte**, avant l'essai : quatre à six figures, de la plus sûre à la plus osée. Sur chacune : dessin, nom, coefficient, difficulté en pastilles (1 à 5) et sa séquence en signes (deux à six gestes). Le conseil du moment est marqué. On choisit d'un toucher ; à la fin du délai, la conseillée part. Une figure déjà réussie porte sa meilleure note.
+- **Une figure = une séquence à elle** : deux figures ne se font jamais avec les mêmes gestes. Plus de difficulté : plus de gestes, plus vite, fenêtres plus serrées ; jamais un geste nouveau sans carte de règles.
+- **Quatre signes seulement** : toucher (rond plein), tenir (rond avec une barre qui se remplit), glisser (flèche dans le bon sens), lâcher (rond qui s'ouvre). Utiliser `picto()` quand le signe existe.
+- **La partition**, pendant l'essai : une bande sous le pouce, dans le tiers bas. Le geste en cours est grand, avec son anneau qui se resserre ou sa jauge à zone verte et cœur doré ; les suivants attendent à droite, plus petits ; les faits gardent leur verdict (doré, vert, orange, croix). Le corps de l'athlète montre l'effet de chaque geste au même instant. Le temps ralentit à peine, et en douceur, pour les figures longues.
+- **La note** : chaque geste vaut une part visible de la note ; les juges lèvent leurs cartons ; note x coefficient = points, écrit en toutes lettres une fois. Un geste raté coûte sa part et se voit dans le corps ; la figure continue, sauf chute.
+- L'aide s'efface avec la maîtrise : aux derniers niveaux, les gestes suivants n'apparaissent qu'au moment utile. Jamais au niveau 1 ni au 2.
