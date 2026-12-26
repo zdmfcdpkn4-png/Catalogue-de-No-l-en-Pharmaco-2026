@@ -190,7 +190,7 @@ async function jouer() {
   const b = $("#ja-jouer"); vient = true; b.disabled = true; b.textContent = "Mise sous tension…"; let ok = true;
   try { await Promise.all([charger(g), script("PharmacoRegles", "arcade/regles.js"), mise()]); } catch (e) { ok = false; }
   vient = false; b.disabled = false; b.textContent = "Jouer"; if (!ok) { $("#ja-sco").textContent = "Le jeu n'a pas pu se charger : réessayez."; return; } if (absent()) return;
-  sonner("preparer", g.n); partie = { g, n: 0, total: 0, memoire: {}, stats: {}, t: 0 }; const lancer = () => (g.n === "pharmadoku" ? enquete() : niveau()); reglesDe(g) ? avantPartie(lancer) : lancer();
+  sonner("preparer", g.n, 0); partie = { g, n: 0, total: 0, memoire: {}, stats: {}, t: 0 }; const lancer = () => (g.n === "pharmadoku" ? enquete() : niveau()); reglesDe(g) ? avantPartie(lancer) : lancer();
 }
 const quitter = () => { if (!partie && !$("#ja-hs").innerHTML) return; if (stop) stop(); if (finPd) finPd(); fermer(); };
 // Règles illustrées (regles.js) : cartes du jeu pour ce niveau, avant la partie, entre deux niveaux et à la demande.
@@ -224,7 +224,7 @@ const marques = () => lire("pm-arcade-marques", {}), marquer = (g, n, pts) => { 
 // niveaux et de la réussite ; la salle borne le score et tient l'enchaînement.
 function niveauPropre(A) {
   const { g, n } = partie, moi = partie, V = A.niveau(n), t0 = performance.now(), rendre = PharmacoSocle.garder($("#ja-zone")); let fini = false;
-  document.documentElement.classList.add("eg-plein"); $("#ja-zone").classList.add("jeu"); musique(); direMix(); sonner("debut", g.n);
+  document.documentElement.classList.add("eg-plein"); $("#ja-zone").classList.add("jeu"); musique(); direMix(); sonner("debut", g.n, n);
   barre((partie.titre ? partie.titre + " : " : "Niveau " + (n + 1) + " : ") + h(V.titre), h(V.objectif), partie.total);
   const arret = A.jouer($("#ja-zone"), { niveau: n, fiche: !partie.suite && !A.regles, memoire: partie.memoire, elan: Boolean(partie.elan), onScore: v => { if (!fini && partie === moi && bandeau) { bandeau.maj(v); bandeau.dire(direRival(moi.total + borne(Math.round(Number(v) || 0), 0, 3000 * ARC.coef(n)))); } }, onFin: R => {
     if (fini || partie !== moi) return; fini = true; rendre(); const max = 3000 * ARC.coef(n), pts = Math.round(borne(Number(R.score) || 0, 0, max) / 10) * 10, S = moi.stats; moi.t += (performance.now() - t0) / 1000;
@@ -238,7 +238,7 @@ function niveau() {
   const { g, n } = partie, A = ARC.N[g.n], C = PharmacoJeux._coeur[A.cle], neuf = A.r(n), avant = {};
   if (partie.suite) if ("ficheMax" in C) Object.assign(neuf, { ficheMin: 0, ficheMax: .5 }); // la fiche du jeu ne revient pas à chaque niveau
   Object.keys(neuf).forEach(k => (avant[k] = C[k])); Object.assign(C, neuf); rendreReglages = () => Object.assign(C, avant);
-  document.documentElement.classList.add("eg-plein"); $("#ja-zone").classList.add("jeu"); musique(); direMix(); sonner("debut", g.n);
+  document.documentElement.classList.add("eg-plein"); $("#ja-zone").classList.add("jeu"); musique(); direMix(); sonner("debut", g.n, n);
   barre("Niveau " + (n + 1), "Objectif : " + viser(g.n, ARC.cible(g.n, n)), partie.total);
   const moi = partie, t0 = performance.now(); stop = PharmacoJeux[g.n]($("#ja-zone"), { duree: A.d(n), fiche: !partie.suite, titre: g.t, onFin: (note, bilan, brut) => { if (partie !== moi || !stop) return; moi.t += (performance.now() - t0) / 1000;
     const b = Math.max(0, ARC.brutDe(g.n, Math.round(brut) || 0)), ok = b >= ARC.cible(g.n, n), pts = ARC.points(g.n, n, b); nettoyer(); bilanNiveau(ok, pts, "Vous : " + viser(g.n, b) + ". Objectif : " + viser(g.n, ARC.cible(g.n, n)) + ".", A.dur);
@@ -251,7 +251,7 @@ function bilanNiveau(ok, pts, detail, dur, stats) {
   const moi = partie, n = moi.n, record = marquer(moi.g.n, n, pts); moi.total += pts; if (!ok) return finPartie(false, detail, pts); const z = $("#ja-hs"), M = gagnee(pts, n); moi.stats[M[3]] = (moi.stats[M[3]] || 0) + 1; moi.elan = M[0] >= .9; z.classList.add("vu"); document.documentElement.style.overflow = "hidden"; musique();
   const A = reglesDe(moi.g), R = A && window.PharmacoRegles ? A.regles(n + 1) : null, S = typeof dur === "string" ? { titre: "Niveau " + (n + 2), texte: dur } : dur, dit = direRival(moi.total);
   PharmacoBilan.montrer(z, { n, coef: ARC.coef(n), ok, pts, record, stats, detail, lignes: [(n ? "Total : " + fr(moi.total) + ". " : "") + (dit ? dit + "." : "")], suite: { titre: S.titre, texte: S.texte.replace(/\.$/, "") + ". Points x\u00a0" + fr(ARC.coef(n + 1)), cartes: R }, bouton: "Niveau " + (n + 2), second: "M'arrêter là",
-    onSuite: () => leverRideau(n + 1, S.titre, () => { if (partie !== moi) return; z.classList.remove("vu"); z.innerHTML = ""; document.documentElement.style.overflow = ""; moi.n++; moi.suite = true; moi.g.n === "pharmadoku" ? enquete() : niveau(); }), onSecond: () => { PharmacoBilan.couper(); finPartie(true, detail, pts); } });
+    onSuite: () => { sonner("preparer", moi.g.n, n + 1); leverRideau(n + 1, S.titre, () => { if (partie !== moi) return; z.classList.remove("vu"); z.innerHTML = ""; document.documentElement.style.overflow = ""; moi.n++; moi.suite = true; moi.g.n === "pharmadoku" ? enquete() : niveau(); }); }, onSecond: () => { PharmacoBilan.couper(); finPartie(true, detail, pts); } });
 }
 $("#ja-quit").onclick = quitter;
 
@@ -388,7 +388,7 @@ async function coupes(circuit) {
   b.disabled = false; if (partie || absent()) return; if (!ok) { b.textContent = "Indisponible : réessayez"; setTimeout(() => (b.textContent = "Coupes et championnat"), 2600); return; }
   partie = { cp: 1 }; musique(); const moteur = g => PharmacoArcadeNiveaux[g.n];
   PharmacoCoupes.ouvrir({ z: $("#ja-hs"), jeux: L, h, sym, calme, prudent, charger, moteur, atteint, fermer, disque: k => disque(MD[4 - k]), clavier: f => { clavier = f; }, lire: scores.coupes, garder: scores.garderCoupes, equipe: scores.commun() ? scores.championnat : null, circuit: typeof circuit === "number" ? circuit : null,
-    lancer: (g, n, o, fin) => { partie = { g, n, total: 0, memoire: {}, stats: {}, t: 0, elan: o.elan, titre: o.titre, dire: o.dire, coupe: fin, suite: true }; const moi = partie, x = o.titre.match(/\d+/); sonner("preparer", g.n); leverRideau(0, h(g.t), () => { if (partie !== moi) return; g.n === "pharmadoku" ? enquete() : niveau(); }, x && x[0]); }, inscrire: (g, total, c, med) => { partie = null; resultat(Object.assign(g, { rejouer: () => coupes(c - 1) }), total, c, med); } });
+    lancer: (g, n, o, fin) => { partie = { g, n, total: 0, memoire: {}, stats: {}, t: 0, elan: o.elan, titre: o.titre, dire: o.dire, coupe: fin, suite: true }; const moi = partie, x = o.titre.match(/\d+/); sonner("preparer", g.n, n); leverRideau(0, h(g.t), () => { if (partie !== moi) return; g.n === "pharmadoku" ? enquete() : niveau(); }, x && x[0]); }, inscrire: (g, total, c, med) => { partie = null; resultat(Object.assign(g, { rejouer: () => coupes(c - 1) }), total, c, med); } });
 }
 $("#ja-cp").onclick = () => coupes();
 addEventListener("pharmaco-joueur", () => { regle(); if (!partie) rafraichir(); if (retenu && scores.joueur() && !partie) { const r = retenu; retenu = null; resultat(r.g, r.score, r.niv, r.med); } });
