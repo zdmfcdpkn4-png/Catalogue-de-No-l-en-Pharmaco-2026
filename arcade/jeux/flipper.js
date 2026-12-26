@@ -61,7 +61,7 @@
   const COURT = { etiq: "ÉTIQUETTES", rang: "RAYONS", rampe: "RAMPE", charge: "AUTOCLAVE", jackpot: "JACKPOT", glace: "FLACONS GIVRÉS", ronde: "RONDE" };
   // gout : gouttières des côtés, 0 fermées, 1 à clapet (chacune renvoie la bille une fois), 2 ouvertes.
   const DESSINES = [
-    { titre: "Le préparatoire", table: "preparatoire", missions: [["etiq", 4]], temps: 97, g: 780, gout: 0, filet: 14, franc: 1 },
+    { titre: "Le préparatoire", table: "preparatoire", missions: [["etiq", 4]], temps: 92, g: 780, gout: 0, filet: 14, franc: 1 },
     { titre: "La réserve", nouveau: "Des cartons à renverser : la rangée vide se relève", table: "reserve", missions: [["rang", 2]], temps: 70, g: 800, gout: 0, filet: 12, franc: 1 },
     { titre: "Le sas à deux étages", nouveau: "Quatre batteurs, et une rampe qui monte à l'étage", table: "sas", missions: [["rampe", 1], ["etiq", 3]], temps: 89, g: 810, gout: 0, filet: 14, franc: 1 },
     { titre: "Le stérilisateur", nouveau: "Deux billes dans l'autoclave : multibille !", table: "sterilisateur", missions: [["charge", 2], ["jackpot", 1]], temps: 70, g: 820, gout: 1, filet: 10, franc: 1 },
