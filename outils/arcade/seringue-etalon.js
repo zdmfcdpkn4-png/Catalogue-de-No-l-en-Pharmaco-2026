@@ -24,12 +24,12 @@ function partie(p, n, graine, elan) {
     const m = J.MV[s.poste.mv], e = s.g.e; if (e !== prev) { if (e === 'libre' || prev === 'pompe') quand = s.tr + p.reac * (0.5 + alea()); if (e === 'acte') { s.actes++; const c = s.g.q < 0 ? (s.g.tot ? 'tôt' : 'tard') : 'q' + s.g.q; s.causes[c] = (s.causes[c] || 0) + 1; } prev = e; }
     if (s.ph === 'choix' && s.tp > 0.35 + p.reac) { const q = s.choix.map(i => J.MV[s.L[i].mv].gr !== s.groupe); J.choisir(s, alea() < p.ordre ? (q[0] ? 0 : 1) : alea() < 0.5 ? 0 : 1); }
     if ((s.ph === 'poste' || s.ph === 'cloche') && !s.doigt && e === 'libre') {
-      if (s.S < p.bas * s.cap && s.poste.n - s.fait > 1) souffle = true; if (souffle && s.S > p.haut * s.cap) { souffle = false; quand = s.tr; }
+      const susp = m.pend && s.fait > 0; if (s.S < (m.pend ? 0.45 + p.bas * 0.5 : p.bas) * s.cap && (s.poste.n - s.fait > 1)) souffle = true; if (susp) souffle = false; else if (m.pend && s.S > (0.6 + p.bas) * s.cap) souffle = false; if (souffle && s.S > p.haut * s.cap) { souffle = false; quand = s.tr; }
       if (!souffle && s.tr >= quand) { J.appuyer(s); const L = J.justes(s), k = L.length > 1 && s.S > 0.3 && s.poste.n - s.fait > 1 && alea() < p.dbl ? 1 : 0; but = L[k][0] + gauss() * p.rate + p.biais; if (alea() < p.oubli) but += (alea() < 0.5 ? -1 : 1) * 0.3; if (m.glisse) s.glisse = s.poste.mv === 'burpee'; if (m.tenu) but = 0.72 + gauss() * p.tient; H = []; }
     }
     if (s.doigt && s.g.e === 'charge') {
       if (s.poste.mv === 'traineau') { if (s.E > but || s.S < p.bas * 0.6) { J.lacher(s); s.descend = 1; if (s.S < p.bas) souffle = true; quand = s.tr + 0.3 + p.reac + p.tient; } }
-      else if (s.poste.mv === 'mains') { H.push(s.theta + s.vth * 0.12); const v = H[Math.max(0, H.length - 1 - Math.round(p.eq / d))]; s.dx = Math.max(-1, Math.min(1, -v * 1.9 + gauss() * p.eq * 0.3)); if (s.S < p.bas * 0.6) { J.lacher(s); souffle = true; } }
+      else if (s.poste.mv === 'mains' || s.poste.mv === 'rouleau') { H.push(s.theta + s.vth * 0.12); const v = H[Math.max(0, H.length - 1 - Math.round(p.eq / d))]; s.dx = Math.max(-1, Math.min(1, -v * 1.9 + gauss() * p.eq * 0.3)); if (s.S < p.bas * 0.6) { J.lacher(s); souffle = true; } }
       else if (s.g.t >= but) J.lacher(s);
     } else if (s.doigt && s.g.e !== 'charge' && !s.tampon) J.lacher(s);
     J.pas(s, d);
