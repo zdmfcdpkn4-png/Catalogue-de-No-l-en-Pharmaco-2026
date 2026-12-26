@@ -1,63 +1,76 @@
-// Étalonnage de la coupe des poches (arcade/jeux/volley.js) par simulation, sans navigateur : des joueurs simulés enchaînent les matchs
-// jusqu'à leur première défaite. Ce sont des profils inventés, pas des mesures sur de vrais joueurs.
-// Usage : node outils/arcade/volley-etalon.js [parties par profil] [niveau de départ] ['{"vd":[3.1,0.17,5.4]}'] [profil]   (réglages DUR à essayer ; un seul profil)
-//         node outils/arcade/volley-etalon.js blocage [parties]   (longue simulation : aucun point sans fin, aucune poche ni joueur coincé)
+// Étalonnage de la coupe des poches (arcade/jeux/volley.js) par simulation, sans navigateur : des joueurs simulés enchaînent les niveaux jusqu'à
+// leur premier échec. Ce sont des profils inventés, pas des mesures sur de vrais joueurs.
+// Usage : node outils/arcade/volley-etalon.js [parties par profil] [niveau de départ] ['{"vd":[2,0.16,4.4]}'] [profil]   (réglages DUR à essayer ; un seul profil)
+//         node outils/arcade/volley-etalon.js niveaux [parties] [profil]   (chaque niveau lancé seul, sans avoir joué les précédents : taux, durée, issues, coups gagnants)
+//         node outils/arcade/volley-etalon.js blocage [parties]            (longue simulation : aucun point sans fin, aucune poche ni joueur coincé, joueur absent compris)
+//         node outils/arcade/volley-etalon.js marteleur [parties]          (écran martelé : cadence fixe, au hasard, appuis tenus, doigt qui traîne)
+//         node outils/arcade/volley-etalon.js repete [parties]             (un bon joueur qui ne donne qu'un seul coup, comparé à celui qui varie)
 globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
 require(process.env.VOLLEY || require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'volley.js'));
-const J = PharmacoArcadeNiveaux.volley._coeur, BLOC = process.argv[2] === 'blocage', K = +(BLOC ? process.argv[3] : process.argv[2]) || 200, DEP = BLOC ? 0 : +(process.argv[3] || 0);
-if (!BLOC) Object.assign(J.DUR, JSON.parse(process.argv[4] || '{}'));
+const J = PharmacoArcadeNiveaux.volley._coeur, MODE = /^[a-z]/.test(process.argv[2] || '') ? process.argv[2] : '', K = +(MODE ? process.argv[3] : process.argv[2]) || 200, DEP = MODE ? 0 : +(process.argv[3] || 0);
+if (!MODE) Object.assign(J.DUR, JSON.parse(process.argv[4] || '{}'));
 let g = 7; const alea = () => { let t = g = g + 0x6D2B79F5 | 0; t = Math.imul(t ^ t >>> 15, 1 | t); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.7;
-// Un joueur : reac (s) avant de courir, bruit (m) sur le point de chute, rate (s) d'écart sur une touche, oubli : chance de ne pas toucher,
-// vue (0 à 1) : lit le contre et les trous, sinon vise au hasard ; contre : chance de tenter le contre ; or : goût pour la cible dorée ; bevue : chance de mal juger une chute.
-function match(p, n, graine, borneT) {
-  const s = J.creer(n, graine), T = s.T; J.lancer(s); let ph = '', vol = null, quand = 0, but = null, fait = true, garde = 0, tPoint = 0, max = 0, bev = 1;
-  while (!s.fini && s.t < (borneT || 600)) {
-    if (s.ph !== ph || s.vol !== vol) {
-      ph = s.ph; vol = s.vol; fait = false; but = null; bev = alea() < p.bevue ? 3 : 1;
-      if (ph === 'recoit') quand = s.t + p.reac + T.voile * vol.T * 0.35 + alea() * 0.08; else if (vol && /passe|smash|servN/.test(ph)) { quand = alea() < p.oubli ? 1e9 : s.t + vol.T + gauss() * p.rate; }
-      else if (ph === 'passA' && T.contre) { const oui = alea() < p.contre && (!s.tipA || alea() > p.vue); quand = oui ? s.t + vol.T + gauss() * p.rate * 1.1 : 1e9; } else quand = 1e9;
-      if (ph === 'servA' || ph === 'prepN') tPoint = s.t; if (ph === 'point') max = Math.max(max, s.t - tPoint);
-    }
-    if (ph === 'recoit' && s.t >= quand) { if (!but || s.t > garde) { but = [gauss() * p.bruit * bev, gauss() * p.bruit * bev]; garde = s.t + 0.35; } const c = J.chuteVue(vol), hors = Math.abs(vol.b[0]) > 4.3 || vol.b[2] < -8.3; if (!(hors && p.vue > 0.5)) J.guider(s, c.x + but[0], c.z + but[1]); }
-    else if (!fait && s.t >= quand) {
-      fait = true;
-      if (ph === 'passe') { let z = Math.floor(alea() * 3) - 1; if (alea() < p.vue && T.bloc) z = s.O[0].cx > 0 ? -1 : 1; J.toucher(s, { zone: z }); }
-      else if (ph === 'passA') J.toucher(s, { haut: true });
-      else {
-        // Il note quelques cibles : loin des défenseurs, hors de l'ombre du contre, dorée si elle le tente ; le maladroit en prend une au hasard.
-        let m = -99, x = 0, z = 6; const nb = 1 + Math.round(p.vue * 14), L = []; for (let i = 0; i < nb; i++) L.push([(alea() - 0.5) * 6.6, alea() < 0.25 ? 1.8 : 3.6 + alea() * 3.7]); if (alea() < p.or) L.push([s.or.x, s.or.z]);
-        for (const [a, b] of L) { const xn = s.b[0] + (a - s.b[0]) * 1.9 / (b + 1.9), tip = b < 2.9; let v = Math.min(...s.O.filter(o => o.z > 1.2 || ph === 'servN').map(o => Math.hypot(o.x - a, o.z - b))) - (tip ? 1.6 : 0); if (ph === 'smash' && !tip && J.couvert(s, xn)) v -= 5; if (Math.abs(a) > 3.5 || b > 7.4) v -= 0.6; if (Math.hypot(a - s.or.x, b - s.or.z) < 0.5) v += p.or; if (v > m) { m = v; x = a; z = b; } }
-        J.toucher(s, { x: x + gauss() * p.vise, z: z + gauss() * p.vise });
-      }
-    }
-    J.pas(s, 1 / 120);
-    if ([s.R.x, s.R.z, ...(s.b || [])].some(v => !Number.isFinite(v) || Math.abs(v) > 15)) throw Error('position folle, niveau ' + (n + 1) + ', phase ' + s.ph);
-  }
-  s.max = max; if (!s.fini) throw Error('match sans fin, niveau ' + (n + 1) + ', phase ' + s.ph); return s;
-}
+// Un joueur : reac (s) avant de courir ; bruit (m) sur le point de chute ; bevue : chance de mal juger une chute ; choix (s) pour désigner un attaquant ;
+// rate, tot (s réelles) : écart au lever, et tendance à lever trop tôt ; vise (m) : tremblement ; vue (0 à 1) : lit le contre, les trous et l'idée du niveau,
+// sinon vise au hasard ; oubli : chance de ne rien toucher ; contre : chance de tenter le contre.
 const PROFILS = {
-  adroit: { reac: 0.32, bruit: 0.3, rate: 0.065, oubli: 0.01, vue: 0.8, vise: 0.2, contre: 0.85, or: 0.9, bevue: 0.05 },
-  moyen: { reac: 0.4, bruit: 0.45, rate: 0.095, oubli: 0.03, vue: 0.5, vise: 0.35, contre: 0.55, or: 0.35, bevue: 0.07 },
-  maladroit: { reac: 0.46, bruit: 0.55, rate: 0.13, oubli: 0.07, vue: 0.25, vise: 0.5, contre: 0.35, or: 0.15, bevue: 0.1 },
-  immobile: { reac: 99, bruit: 0, rate: 0, oubli: 1, vue: 0, vise: 0, contre: 0, or: 0, bevue: 0 },
+  adroit: { reac: 0.32, bruit: 0.28, bevue: 0.03, choix: 0.4, rate: 0.075, tot: 0, vise: 0.13, vue: 0.88, oubli: 0.005, contre: 0.85 },
+  moyen: { reac: 0.45, bruit: 0.42, bevue: 0.06, choix: 0.55, rate: 0.13, tot: 0.02, vise: 0.24, vue: 0.55, oubli: 0.02, contre: 0.55 },
+  maladroit: { reac: 0.6, bruit: 0.6, bevue: 0.1, choix: 0.7, rate: 0.22, tot: 0.05, vise: 0.36, vue: 0.25, oubli: 0.05, contre: 0.3 },
 };
-function profil(nom, p) {
-  let niv = 0, temps = 0, pts = 0; const h = Array(13).fill(0), parNiv = [], att = Array(20).fill(0);
-  for (let i = 0; i < K; i++) {
-    let n = DEP, t = 0, sc = 0;
-    for (; n < DEP + 20; n++) {
-      const s = match(p, n, 5000 + i * 131 + n * 7), S = J.score(s); att[Math.min(19, n)]++; t += s.t; sc += S; const q = parNiv[n] = parNiv[n] || { j: 0, g: 0, t: 0, sc: [], st: {}, c: 0 }; q.j++; q.t += s.t; q.c += s.contre; q.p = (q.p || 0) + s.pour;
-      if (s.reussi) { q.g++; q.sc.push(S / (1 + n / 2)); } for (const k in s.stats) q.st[k] = (q.st[k] || 0) + s.stats[k]; if (!s.reussi) break;
+function partie(p, n, graine, o) {
+  o = o || {}; const s = J.creer(n, graine, o.elan), T = s.T; J.lancer(s); let ph = '', vol = null, quand = 0, but = null, leve = 0, garde = 0, bev = 1, max = 0, debut = 0, nb = 0, sait = false; s.causes = {}; s.R3 = [[0, 0], [0, 0], [0, 0]];
+  while (!s.fini && s.tr < 900) {
+    if (s.faits.length !== nb) { nb = s.faits.length; max = Math.max(max, s.tr - debut); debut = s.tr; const c = s.gagnant < 0 ? '-' + s.quoi : s.tir && s.quoi !== 'contre' && s.quoi !== 'faute' ? s.tir.coup + (s.tir.sup ? '*' : '') : s.quoi; s.causes[c] = (s.causes[c] || 0) + 1; }
+    if (s.ph !== ph || s.vol !== vol) {
+      if (s.ph === 'vol') { s.R3[s.tir.q][0]++; if (/point|blockout/.test(s.tir.res)) s.R3[s.tir.q][1]++; } ph = s.ph; vol = s.vol; bev = alea() < p.bevue ? 3 : 1; if (ph === 'recoit') { quand = s.tr + p.reac + T.voile * vol.T * 0.6 + alea() * 0.08; but = null; } else if (ph === 'monte') { quand = alea() < p.oubli ? 1e9 : s.tr + p.choix * (0.8 + 0.4 * alea()); sait = false; } else if (ph === 'elan') { but = null; if (quand < 1e8 && !s.tenu) quand = Math.max(quand, s.tr); }
+      else if (ph === 'passA') { const oui = T.contre && alea() < p.contre && !(s.tipA && alea() < p.vue * 0.8); quand = oui ? vol.T + gauss() * p.rate * 0.75 : 1e9; if (oui) J.appuyer(s, -1); }
     }
-    niv += n - DEP; temps += t; pts += sc; h[Math.min(12, n - DEP)]++;
+    if (ph === 'recoit' && s.tr >= quand && vol.type !== 'faute') { if (!but || s.tr > garde) { but = [gauss() * p.bruit * bev, gauss() * p.bruit * bev]; garde = s.tr + 0.35; } J.guider(s, vol.b[0] + but[0], vol.b[2] + but[1]); }
+    else if ((ph === 'monte' || ph === 'elan' || ph === 'saut') && !s.tenu && s.tr >= quand) { let i = Math.floor(alea() * s.opt.length); if (alea() < p.vue) { let m = -9; s.opt.forEach((q, k) => { const v = Math.min(3, ...s.CO.map(c => Math.abs(c.x - q.x))) + (T.double === q.id ? 1.2 : 0) + (q.id === 'ce' ? 0.4 : 0) + (T.seq && s.si < 2 && q.id === 'ag' ? 0.8 : 0) - (s.hO.slice(-2).filter(h => h === q.id).length > 1 ? 0.8 : 0) + 0.3 * alea(); if (v > m) { m = v; i = k; } }); } J.appuyer(s, i); }
+    if ((ph === 'elan' || ph === 'saut') && s.tenu) {
+      if (!but) {
+        // Il choisit une place sur le terrain d'en face, libre et hors de l'ombre s'il sait la lire, et l'instant du lever.
+        const vu = alea() < p.vue, dem = J.demande(s), sg = s.elan.B[0] < 0 ? -1 : 1; let m = -9; but = { x: 0, z: 4, dx: gauss() * p.vise, dz: gauss() * p.vise }; for (let i = 0; i < 1 + p.vue * 26; i++) {
+          let x = (alea() - 0.5) * 5.2, z = T.coups > 1 && alea() < 0.22 ? 1.3 : 2.5 + alea() * 3; if (o.seul === 'feinte') z = 1.3; else if (o.seul === 'lob') z = 5; else if (o.seul && z < 2) z = 4; const c = J.coupDe(s, x, z); let v = Math.min(3, ...s.DE.map(q => Math.hypot(q.x - x, q.z - z) - J.portee(s, q, c === 'feinte' ? 0.75 : c === 'lob' ? 0.95 : 0.42))); v = Math.min(v, 1.1) - (c === 'barre' ? (vu ? 4 : 1) : 0) + (c === 'blockout' ? 0.5 : 0);
+          if (vu) { if (T.double === c) v += 0.9; if (T.zones) for (const q of s.zone) if (x > q[0] + 0.25 && x < q[1] - 0.25 && z > q[2] + 0.2 && z < q[3] - 0.25) v += 0.35 * q[4]; if (dem && (dem === c || dem === 'ligne' && x * sg > 2 && z > 2.3 || dem === 'diagonale' && x * sg < -0.9 && z > 2.3)) v += 1; if (!o.seul && s.hC.slice(-2).filter(h => h === (c === 'smash' ? (x * sg > 1.8 ? 'ligne' : 'diagonale') : c)).length > 1) v -= 0.5; }
+          if (Math.abs(x) > 2.6 || z > 5.6) v -= 0.4 * p.vue; if (v > m) { m = v; but.x = x; but.z = z; } }
+        leve = J.REG.saut / 2 + (gauss() * p.rate - p.tot) * J.REG.ral; if (alea() < p.oubli) leve = 9;
+      }
+      const k = but.revu ? 0.2 : 0.09; J.viser(s, s.mire.x + (but.x + but.dx - s.mire.x) * k, s.mire.z + (but.z + but.dz - s.mire.z) * k); if (ph === 'saut' && !but.revu && s.tp >= leve - 0.09) { but.revu = 1; if (alea() < p.vue * 0.8 && J.coupDe(s, s.cible.x, s.cible.z) === 'barre') { let m = 9; for (let x = -2.5; x <= 2.5; x += 0.35) for (const z of [1.4, 3, 4.2, 5.2]) { const e = Math.hypot(x - but.x, z - but.z); if (e < m && !/barre/.test(J.coupDe(s, x, z)) && (z > 2 || T.coups > 1)) { m = e; but.nx = x; but.nz = z; } } if (m < 9) { but.x = but.nx; but.z = but.nz; } } }
+      if (ph === 'saut' && s.tp >= Math.max(leve, 0.21)) J.lacher(s);
+    }
+    if (ph === 'passA' && s.tenu && vol.t >= quand) J.lacher(s);
+    J.pas(s, 1 / 120); if ([...(s.b || []), ...s.nous.concat(s.O).flatMap(q => [q.x, q.z, q.y])].some(v => !Number.isFinite(v) || Math.abs(v) > 16)) throw Error('position folle, niveau ' + (n + 1) + ', phase ' + s.ph);
   }
-  console.log(nom.padEnd(10), 'matchs gagnés', (niv / K).toFixed(1), '| partie', Math.round(temps / K) + ' s', '| score', Math.round(pts / K), '| atteint le niveau 3 :', Math.round(100 * att[2] / K) + ' %, le 5 :', Math.round(100 * att[4] / K) + ' %, le 8 :', Math.round(100 * att[7] / K) + ' %, le 12 :', Math.round(100 * att[11] / K) + ' %');
-  console.log('   ' + parNiv.slice(DEP, DEP + 14).map((q, i) => { if (!q) return ''; const o = q.sc.sort((a, b) => a - b), d = u => o.length ? Math.round(o[Math.floor((o.length - 1) * u)] / 10) * 10 : '-'; return `${DEP + i + 1}: ${Math.round(100 * q.g / q.j)}% ${Math.round(q.t / q.j)}s p${Math.round(100 * q.p / (q.p + q.c))} [${d(0.1)} ${d(0.5)} ${d(0.9)}]`; }).join(' | '));
-  return parNiv;
+  s.max = Math.max(max, s.tr - debut); if (!s.fini) throw Error('match sans fin, niveau ' + (n + 1) + ', phase ' + s.ph); return s;
 }
-if (BLOC) {
-  let m = 0, tot = 0, points = 0; for (const k in PROFILS) for (let n = 0; n < 30; n++) for (let i = 0; i < K; i++) { const s = match(PROFILS[k], n, 90000 + i * 17 + n); m = Math.max(m, s.max); tot += s.t; points += s.pour + s.contre; }
-  console.log('blocage :', points, 'points joués en', Math.round(tot / 3600), 'h simulées, 30 niveaux, aucun match sans fin ; point le plus long', m.toFixed(1) + ' s'); process.exit(m > 50 ? 1 : 0);
+// Les marteleurs : ils tapent sans regarder. tenu : durée d'un appui ; pause : entre deux ; glisse : le doigt traîne ; suit : le doigt posé guide aussi la réception, au hasard.
+const MARTEAUX = {
+  rapide: { tenu: () => 0.05, pause: () => 0.09 }, lent: { tenu: () => 0.08, pause: () => 0.32 }, hasard: { tenu: () => 0.03 + alea() * 0.5, pause: () => 0.05 + alea() * 0.4, glisse: 1 }, espace: { tenu: () => 0.05, pause: () => 0.07 }, tenu: { tenu: () => 0.6 + alea() * 1.1, pause: () => 0.1 + alea() * 0.3 },
+  traine: { tenu: () => 0.5 + alea() * 1.2, pause: () => 0.1 + alea() * 0.4, glisse: 1, suit: 1 }, seconde: { tenu: () => 1, pause: () => 0.3 }, metronome: { tenu: () => 1.5, pause: () => 0.2, glisse: 1 }, colle: { tenu: () => 60, pause: () => 0.1, glisse: 1 }, absent: { tenu: () => 0, pause: () => 1e9 },
+};
+function marteler(m, n, graine) {
+  const s = J.creer(n, graine); J.lancer(s); let bas = false, t = 0.3 + (m.pause() > 1e6 ? 1e9 : 0), v = [0, 4]; while (!s.fini && s.tr < 900) {
+    if (s.tr >= t) { if (bas) { J.lacher(s); bas = false; t = s.tr + m.pause(); } else { J.appuyer(s, Math.floor(alea() * s.opt.length)); bas = true; v = [(alea() - 0.5) * 6.4, 1 + alea() * 5]; t = s.tr + m.tenu(); if (m.suit) J.guider(s, (alea() - 0.5) * 6, -1 - alea() * 5); } }
+    if (bas && m.glisse && (s.ph === 'saut' || s.ph === 'elan')) J.viser(s, s.mire.x + (v[0] - s.mire.x) * 0.05, s.mire.z + (v[1] - s.mire.z) * 0.05); J.pas(s, 1 / 120);
+  } if (!s.fini) throw Error('marteleur sans fin'); return s;
 }
-if (require.main === module) for (const k in PROFILS) if (!process.argv[5] || process.argv[5] === k) profil(k, PROFILS[k]);
-module.exports = { match, PROFILS, J };
+const MED = [[2450, 'platine'], [2250, 'or'], [1875, 'argent'], [1000, 'bronze']], medaille = v => (MED.find(m => v >= m[0]) || [0, 'rien'])[1], pc = (a, b) => Math.round(100 * a / Math.max(1, b));
+function profil(nom, p) {
+  let niv = 0, temps = 0, pts = 0, nm = 0; const parNiv = [], att = Array(24).fill(0), M = {};
+  for (let i = 0; i < K; i++) { let elan = false; for (let n = DEP; n < DEP + 20; n++) {
+    const s = partie(p, n, 5000 + i * 131 + n * 7, { elan }), S = J.score(s), v = S / (1 + n / 2); att[Math.min(23, n)]++; temps += s.tr; pts += S; const q = parNiv[n] = parNiv[n] || { j: 0, g: 0, t: 0, sc: [], e: 0 }; q.j++; q.t += s.tr; q.e += s.faits.length;
+    if (!s.reussi) break; elan = v >= 2250; M[medaille(v)] = (M[medaille(v)] || 0) + 1; nm++; q.g++; q.sc.push(v); niv++;
+  } }
+  console.log(nom.padEnd(10), 'niveaux réussis', (niv / K).toFixed(1), '| partie', Math.round(temps / K) + ' s', '| score', Math.round(pts / K), '| atteint le niveau 3 :', pc(att[2], K) + ' %, le 5 :', pc(att[4], K) + ' %, le 8 :', pc(att[7], K) + ' %, le 12 :', pc(att[11], K) + ' % | médailles :', MED.map(m => m[1] + ' ' + pc(M[m[1]] || 0, nm) + ' %').join(', '));
+  console.log('   ' + parNiv.slice(DEP, DEP + 14).map((q, i) => { if (!q) return ''; const o = q.sc.sort((a, b) => a - b), d = u => o.length ? Math.round(o[Math.floor((o.length - 1) * u)] / 10) * 10 : '-'; return `${DEP + i + 1}: ${pc(q.g, q.j)}% ${Math.round(q.t / q.j)}s ${(q.e / q.j).toFixed(1)} éch. [${d(0.1)} ${d(0.5)} ${d(0.9)}]`; }).join('\n   ')); return parNiv;
+}
+if (require.main === module) {
+  if (MODE === 'niveaux') { for (const k in PROFILS) { if (process.argv[4] && process.argv[4] !== k) continue; console.log(k); for (let n = 0; n < 14; n++) { let r = 0, t = 0; const Q = {}, S = [], F = [[0, 0], [0, 0], [0, 0]]; let gp = 0, np = 0; for (let i = 0; i < K; i++) { const s = partie(PROFILS[k], n, 777 + i * 37 + n * 11); t += s.tr; if (s.reussi) { r++; S.push(J.score(s) / (1 + n / 2)); } for (const c in s.causes) Q[c] = (Q[c] || 0) + s.causes[c]; s.R3.forEach((q, j) => { F[j][0] += q[0]; F[j][1] += q[1]; }); gp += s.stats.points; np += s.faits.length; } S.sort((a, b) => a - b); const tot = Object.values(Q).reduce((a, b) => a + b, 0); console.log('  ' + String(n + 1).padStart(2), String(pc(r, K)).padStart(3) + ' %', Math.round(t / K) + ' s, médiane', Math.round(S[S.length >> 1] || 0), '| échanges gagnés', pc(gp, np) + ' %', '| frappes molles, bonnes, pile :', F.map(q => pc(q[0], F[0][0] + F[1][0] + F[2][0]) + ' % dont ' + pc(q[1], q[0]) + ' gagnantes').join(', '), '|', Object.entries(Q).sort((a, b) => b[1] - a[1]).map(([c, v]) => c + ' ' + pc(v, tot)).join(', ')); } } process.exit(0); }
+  if (MODE === 'blocage') { let m = 0, tot = 0, na = 0, ma = 0; for (const k in PROFILS) for (let n = 0; n < 30; n++) for (let i = 0; i < K; i++) { const s = partie(PROFILS[k], n, 90000 + i * 17 + n); m = Math.max(m, s.max); tot += s.tr; na += s.faits.length; } for (let n = 0; n < 30; n++) { const s = marteler(MARTEAUX.absent, n, n + 3); ma = Math.max(ma, s.tr); if (s.reussi) throw Error('un absent réussit le niveau ' + (n + 1)); } console.log('blocage :', na, 'points joués en', (tot / 3600).toFixed(1), 'h simulées, 30 niveaux, aucun match sans fin ; point le plus long', m.toFixed(1) + ' s ; match le plus long d\'un joueur absent', ma.toFixed(0) + ' s'); process.exit(m > 45 || ma > 150 ? 1 : 0); }
+  if (MODE === 'marteleur') { let ko = 0; for (const k in MARTEAUX) { let r = 0, mx = 0, so = 0; for (let i = 0; i < K; i++) { const s = marteler(MARTEAUX[k], 0, 300 + i * 37), v = J.score(s); if (s.reussi) r++; mx = Math.max(mx, v); so += v; } console.log('marteleur', k.padEnd(10), 'réussit le niveau 1 :', (100 * r / K).toFixed(1) + ' %, score moyen', Math.round(so / K) + ', maximum', mx); if (r / K > 0.2 || so / K > 1200) ko = 1; } process.exit(ko); }
+  if (MODE === 'repete') { for (const n of [3, 7, 9]) console.log('niveau', n + 1, ':', ['', 'feinte', 'smash', 'lob'].map(seul => { let r = 0, sc = 0; for (let i = 0; i < K; i++) { const s = partie(PROFILS.adroit, n, 40 + i * 31, { seul }); if (s.reussi) r++; sc += J.score(s) / (1 + n / 2); } return (seul ? seul + ' seul' : 'varie') + ' ' + pc(r, K) + ' %, score ' + Math.round(sc / K); }).join(' | ')); process.exit(0); }
+  for (const k in PROFILS) if (!process.argv[5] || process.argv[5] === k) profil(k, PROFILS[k]);
+}
+module.exports = { partie, marteler, PROFILS, MARTEAUX, J };
