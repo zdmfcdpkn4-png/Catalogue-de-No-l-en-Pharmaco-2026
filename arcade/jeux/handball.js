@@ -24,10 +24,10 @@
   const REG = {
     parfait: 0.052, bon: 0.088, saut: 0.8, haut: 0.8, ral: 0.38, bras: 2.1, vb: [11, 17, 24], disp: [0.16, 0.07, 0.02], larg: 0.4, vp: 16,
     fixe: 0.6, feinte: 0.3, dupe: 0.8, res: 1.05, tir: 9.9, cale: 10.2, trot: 2.5, fonce: 4.4, occ: 0.42, poteau: 0.1, attend: 10, spe: 2,
-    pts: { parfait: 26, coin: 24, trompe: 24, special: 30, poste: 24, course: 12, construit: 30, volee: 26, plus: 34, vrille: 34, zone: 16, base: 20 }, ech: 4.1,
+    pts: { parfait: 26, coin: 24, trompe: 24, special: 30, poste: 24, course: 12, construit: 30, volee: 26, plus: 34, vrille: 34, zone: 16, base: 20 }, ech: 4.5,
   };
   // Les postes au coup d'envoi de l'attaque : ailier gauche, arrière gauche, demi-centre, arrière droit, ailier droit, pivot.
-  const POSTES = { ag: [-3.9, 10.5], rg: [-2.6, 14.4], dc: [0, 15.6], rd: [2.6, 14.4], ad: [3.9, 10.5], pv: [0.7, 6.4] }, BASE = { ag: [-3.85, 5.1], rg: [-2.5, 9.7], dc: [0, 10.2], rd: [2.5, 9.7], ad: [3.85, 5.1], pv: [0.7, 6.3] };
+  const POSTES = { ag: [-3.9, 11.6], rg: [-2.6, 14.4], dc: [0, 15.6], rd: [2.6, 14.4], ad: [3.9, 11.6], pv: [0.7, 6.4] }, BASE = { ag: [-3.85, 5.1], rg: [-2.5, 9.7], dc: [0, 10.2], rd: [2.5, 9.7], ad: [3.85, 5.1], pv: [0.7, 6.3] };
   // Les combinaisons : pour chaque poste, une suite de courses [instant, x, z, vitesse], à droite ou en miroir ; vole : qui part dans le dos de la défense ;
   // bloc : le pivot retient le défenseur qui sort. min : effectif qu'il faut.
   const COMBIS = {
@@ -67,16 +67,16 @@
   const NIVEAUX = [
     { titre: "Échauffement au gymnase", lieu: "gymnase", eq: 0, but: 5, att: 9, qui: TROIS, def: "trois", gk: "butoir", d: -1, aide: 2, x: { hb: 0.93 } },
     { titre: "Le mur du Magasin", lieu: "gymnase", eq: 1, but: 5, att: 10, qui: SANSPV, def: "six", gk: "paravent", d: 0, aide: 2, appel: 1, nouveau: "Le mur monte : passez à celui dont le sol est vert" },
-    { titre: "Nuit de pluie sur le quai", lieu: "quai", eq: 2, but: 8, att: 12, qui: TOUS, def: "six", gk: "ventouse", d: 0.7, aide: 2, appel: 1, faute: 1, nouveau: "Le pivot dans la défense, et le jet de sept mètres" },
-    { titre: "Contre-attaque dans la neige", lieu: "neige", eq: 3, but: 9, att: 11, qui: TROIS, def: "repli", gk: "essuie", d: 2, aide: 2, contre: 1, faute: 1, nouveau: "Trois contre deux, lancés : sept secondes par attaque" },
-    { titre: "La 5-1 de la Stérilisation", lieu: "blanche", eq: 4, but: 7, att: 12, qui: TOUS, def: "cinqun", gk: "radar", d: 3, aide: 2, appel: 1, faute: 1, nouveau: "Un défenseur avancé coupe les passes : contournez-le" },
-    { titre: "La vrille de la plage", lieu: "plage", eq: 5, but: 9, att: 12, qui: TROIS, def: "plage", gk: "pieuvre", d: 4, aide: 1, vrille: 1, appel: 1, nouveau: "Sur le sable, un tir en vrille compte double" },
-    { titre: "Tendu ou lobé sur le toit", lieu: "toit", eq: 6, but: 9, att: 13, qui: TOUS, def: ["cinq", "six"], gk: "ventouse", d: 5, aide: 1, appel: 1, faute: 1, cloche: 1, nouveau: "Un tir tendu, puis un lob : levez alors plus tard" },
-    { titre: "La finale des services", lieu: "arene", eq: 7, but: 8, att: 13, qui: TOUS, def: ["six", "cinqun"], gk: "coffre", d: 6, aide: 1, appel: 1, faute: 1, zones: 1, nouveau: "Des zones s'allument dans la cage : lucarne, points x 3" },
-    { titre: "Le gardien fantôme", lieu: "neon", eq: 8, but: 6, att: 13, qui: TOUS, def: "troisdeuxun", gk: "radar", d: 7, aide: 0, appel: 1, faute: 1, fantome: 1, x: { R: 0.88, coupe: 0.8 }, nouveau: "Un fantôme traverse la cage : il avale le tir et du temps" },
-    { titre: "Blizzard et ballon d'or", lieu: "neige", eq: 3, but: 9, att: 13, qui: TROIS, def: "replitrois", gk: "coffre", d: 8, aide: 1, contre: 1, faute: 1, or: 1, nouveau: "Ballon d'or : cinq secondes pour un but qui compte double" },
-    { titre: "La séquence sous l'orage", lieu: "quai", eq: 2, but: 9, att: 13, qui: TOUS, def: ["cinqun", "six"], gk: "pieuvre", d: 9, aide: 1, appel: 1, faute: 1, seq: 1, nouveau: "Visez dans l'ordre 1, 2, 3 : une attaque de plus" },
-    { titre: "La grande finale", lieu: "arene", eq: 7, but: 5, att: 16, qui: TOUS, def: ["cinqun", "six", "troisdeuxun"], gk: "coffre", d: 10, aide: 0, appel: 1, faute: 1, colle: 1, corde: 1, nouveau: "Tir à la corde : un but pousse la barre, un raté la rend" },
+    { titre: "Nuit de pluie sur le quai", lieu: "quai", eq: 2, but: 7, att: 11, qui: TOUS, def: "six", gk: "ventouse", d: 0.7, x: { fen: 1.5, R: 1.3 }, aide: 2, appel: 1, faute: 1, nouveau: "Le pivot dans la défense, et le jet de sept mètres" },
+    { titre: "Contre-attaque dans la neige", lieu: "neige", eq: 3, but: 7, att: 10, qui: TROIS, def: "repli", gk: "essuie", d: 2, x: { fen: 1.5, R: 1.3 }, aide: 2, contre: 1, faute: 1, nouveau: "Trois contre deux, lancés : sept secondes par attaque" },
+    { titre: "La 5-1 de la Stérilisation", lieu: "blanche", eq: 4, but: 7, att: 10, qui: TOUS, def: "cinqun", gk: "radar", d: 3, x: { fen: 1.1, R: 1.08 }, aide: 2, appel: 1, faute: 1, nouveau: "Un défenseur avancé coupe les passes : contournez-le" },
+    { titre: "La vrille de la plage", lieu: "plage", eq: 5, but: 8, att: 11, qui: TROIS, def: "plage", gk: "pieuvre", d: 4, aide: 1, vrille: 1, appel: 1, nouveau: "Sur le sable, un tir en vrille compte double" },
+    { titre: "Tendu ou lobé sur le toit", lieu: "toit", eq: 6, but: 8, att: 11, qui: TOUS, def: ["cinq", "six"], gk: "ventouse", d: 5, x: { R: 1.08 }, aide: 1, appel: 1, faute: 1, cloche: 1, nouveau: "Un tir tendu, puis un lob : levez alors plus tard" },
+    { titre: "La finale des services", lieu: "arene", eq: 7, but: 7, att: 11, qui: TOUS, def: ["six", "cinqun"], gk: "coffre", d: 6, x: { R: 1.05 }, aide: 1, appel: 1, faute: 1, zones: 1, nouveau: "Des zones s'allument dans la cage : lucarne, points x 3" },
+    { titre: "Le gardien fantôme", lieu: "neon", eq: 8, but: 7, att: 13, qui: TOUS, def: "troisdeuxun", gk: "radar", d: 7, x: { R: 0.88, coupe: 0.8 }, aide: 0, appel: 1, faute: 1, fantome: 1, nouveau: "Un fantôme traverse la cage : il avale le tir et du temps" },
+    { titre: "Blizzard et ballon d'or", lieu: "neige", eq: 3, but: 8, att: 10, qui: TROIS, def: "replitrois", gk: "coffre", d: 8, aide: 1, contre: 1, faute: 1, or: 1, nouveau: "Ballon d'or : cinq secondes pour un but qui compte double" },
+    { titre: "La séquence sous l'orage", lieu: "quai", eq: 2, but: 8, att: 11, qui: TOUS, def: ["cinqun", "six"], gk: "pieuvre", d: 9, aide: 1, appel: 1, faute: 1, seq: 1, nouveau: "Visez dans l'ordre 1, 2, 3 : une attaque de plus" },
+    { titre: "La grande finale", lieu: "arene", eq: 7, but: 5, att: 13, qui: TOUS, def: ["cinqun", "six", "troisdeuxun"], gk: "coffre", d: 10, aide: 0, appel: 1, faute: 1, colle: 1, corde: 1, nouveau: "Tir à la corde : un but pousse la barre, un raté la rend" },
   ];
   const COURTS = ["le gymnase", "le Magasin", "le quai", "la neige", "la 5-1", "la plage", "le toit", "la finale", "le fantôme", "le blizzard", "l'orage", "la grande finale"], SUITE = [5, 8, 6, 9, 10, 7, 11];
   // La dureté : valeur au degré zéro, pas par degré, butée. vd : jambes des défenseurs (m/s) ; rd : leur retard sur le ballon ; tire : ce que le
@@ -84,7 +84,7 @@
   // tm : temps avant qu'un défenseur monte ; coupe : portée d'une interception ; R, tr, vg : gardien ; passif : durée d'une attaque ; elan : durée de l'élan ;
   // fen : largeur des fenêtres ; dup : défenseurs pris par une feinte ; aim : force de l'aimant du viseur vers les zones libres.
   const DUR = {
-    vd: [1, 0.15, 3.4], rd: [0.42, -0.022, 0.12], tire: [0.78, -0.014, 0.5], hb: [2.56, 0.011, 2.69], ferme: [0.14, 0.02, 0.45], tm: [1.2, -0.05, 0.5], coupe: [0.22, 0.007, 0.34],
+    vd: [1, 0.15, 3.4], rd: [0.42, -0.022, 0.12], tire: [0.78, -0.014, 0.5], hb: [2.62, 0.008, 2.7], ferme: [0.14, 0.02, 0.45], tm: [1.2, -0.05, 0.5], coupe: [0.22, 0.007, 0.34], asp: [0.35, 0.03, 0.65], pas: [1.02, -0.018, 0.84],
     R: [0.55, 0.013, 0.74], tr: [0.24, -0.005, 0.15], vg: [2.3, 0.05, 3.2], passif: [12, -0.3, 8.5], elan: [0.42, -0.005, 0.34], fen: [1.3, -0.04, 0.7], dup: [0.95, -0.03, 0.55], aim: [0.9, -0.06, 0.2],
   };
   function tour(n) {
@@ -120,6 +120,7 @@
     s.cote = s.att ? -s.cote : alea(s) < 0.5 ? 1 : -1; const C1 = Object.keys(COMBIS).filter(k => T.contre ? k === "rapide" || k === "croise" || k === "dos" && T.niv > 5 : k !== "rapide" && (!COMBIS[k].besoin || T.qui.includes(COMBIS[k].besoin)) && (k !== "dos" || T.niv > 0) && (T.n || k === "unedeux" || k === "decalage" || k === "croise")); let cb; do cb = C1[Math.floor(alea(s) * C1.length)]; while (C1.length > 1 && cb === s.nomComb); s.nomComb = cb; s.comb = COMBIS[cb]; s.mir = alea(s) < 0.5 ? 1 : -1; s.recup = !T.contre && s.att > 0 && alea(s) < 0.25; s.occ = null; s.lent = 0; s.lentT = -9; s.visee = 0; s.arbitre = 0; s.relT = 0; const av = T.contre ? 2 : s.recup ? 3 : 0;
     s.A = T.qui.map(id => { const [x, z] = POSTES[id]; return { id, hx: BASE[id][0], hz: BASE[id][1], x, z: id === "pv" ? z : z - av * (aile({ id }) ? 0.5 : 1), y: 0, vx: 0, vz: id === "pv" ? 0 : -1.5, colle: false }; });
     s.D = F.L.map((x, i) => ({ x, z: zone(x) + 0.42 + (T.contre || s.recup ? 1.8 : 0), sx: x, sz: 0, av: false, fige: -9, vx: 0, vz: 0, i })).concat((F.av || []).map(([x, z], i) => ({ x, z, sx: x, sz: z, av: true, fige: -9, vx: 0, vz: 0, i: 9 + i })));
+    if (T.qui.includes("ad")) { const L = s.D.filter(d => !d.av); L[0].ext = -1; L[L.length - 1].ext = 1; }
     if (T.colle) { const L = s.A.filter(a => arriere(a)), a = L[Math.floor(alea(s) * L.length)]; a.colle = true; let m = s.D[0]; for (const d of s.D) if (!d.av && Math.abs(d.x - a.x) < Math.abs(m.x - a.x)) m = d; m.colle = a; }
     { const L = s.A.map((a, i) => i).filter(i => arriere(s.A[i]) && !s.A[i].colle), c = L.filter(i => s.A[i].id === "dc"); s.por = c.length ? c[0] : L[Math.floor(alea(s) * L.length)]; } s.bx = s.A[s.por].x; s.bxH = []; tenir(s);
     s.limite = T.passif * (s.inactif ? 0.5 : 1) - s.malus; s.malus = 0; const g = GARDIENS[T.gk], L2 = g.change; let k = T.gk; if (L2) { do k = L2[Math.floor(alea(s) * L2.length)]; while (k === s.G.k); } const E = GARDIENS[k]; s.G = { x: 0, z: E.av, vx: 0, k, E, sort: E.av < 1.5 || (T.cloche ? s.cloche : alea(s) < 0.5), bal: alea(s) * 6.3, dec: 0, plonge: null }; s.G.cote = (E.cote || 0) * (alea(s) < 0.5 ? -1 : 1); s.G.x = s.G.cote;
@@ -140,8 +141,8 @@
     if (s.sept) return { x: a.x, z: 7 }; if (aile(a)) { const sg = a.x < 0 ? -1 : 1, e = serre(s, a); return { x: sg * (2.6 + 0.8 * e), z: 2.8 }; }
     if (a.id === "pv" || a.z < 6.6) return { x: a.x * 0.88, z: Math.min(4.7, a.z - 0.5) }; let z = Math.max(7.6, a.z - 1.9); for (const d of s.D) if (d.z > z - 0.6 && d.z < a.z && Math.abs(d.x - a.x * 0.95) < 0.75) z = Math.min(a.z - 0.4, d.z + 0.6); return { x: a.x * 0.92, z };
   }
-  // À l'aile, le dernier défenseur ferme l'angle : 0 libre, 1 collé.
-  const serre = (s, a) => { let m = 9; for (const d of s.D) if (s.t > d.fige) m = Math.min(m, Math.hypot(d.x - a.x, d.z - a.z)); return borne((1.6 - m) / 0.95, 0, 1); };
+  // À l'aile et au pivot, le défenseur le plus proche ferme l'angle ou tient le maillot : 0 libre, 1 collé.
+  const serre = (s, a) => { let m = 9; for (const d of s.D) if (s.t > d.fige) m = Math.min(m, Math.hypot(d.x - a.x, d.z - a.z)); return a.id === "pv" ? borne((1.05 - m) / 0.45, 0, 1) : borne((1.6 - m) / 0.95, 0, 1); };
   // L'ombre que chaque défenseur porte dans la cage pour un tir au sommet du saut : [de, à, hauteur masquée].
   const HMAIN = REG.haut + REG.bras, main0 = s => s.elan && s.elan.style === "hanche" ? 1.75 : HMAIN, courbe = u => 0.35 * u * (1 - u);
   function ombres(s, p) {
@@ -149,7 +150,7 @@
   }
   // Ce que le mur laisse voir du but depuis ce joueur : parties assez dégagées (L) et part claire de la cage (o).
   const NX = 24; function trous(s, a, p) {
-    p = p || depart(s, a); if (aile(a) && !s.sept) { const o = 0.85 * (1 - serre(s, a)); return { L: o > 0.05 ? [[-BL, BL]] : [], o }; } const S = ombres(s, p), L = []; let clair = 0, de = null;
+    p = p || depart(s, a); if ((aile(a) || a.id === "pv") && !s.sept) { const o = aile(a) && a.z > 7.4 ? 0 : 0.85 * (1 - serre(s, a)); return { L: o > 0.05 ? [[-BL, BL]] : [], o }; } const S = ombres(s, p), L = []; let clair = 0, de = null;
     for (let i = 0; i < NX; i++) { const x = -BL + (i + 0.5) * 2 * BL / NX; let h = 0; for (const q of S) if (x > q[0] && x < q[1] && q[2] > h) h = q[2]; clair += 1 - h / BH; const ok = h < 0.95; if (ok && de === null) de = x - BL / NX; if (!ok && de !== null) { L.push([de, x - BL / NX]); de = null; } } if (de !== null) L.push([de, BL]);
     return { L: L.filter(q => q[1] - q[0] > 0.2), o: clair / NX };
   }
@@ -164,7 +165,7 @@
     if (s.sept || i === s.por && !s.vol || !s.A[i]) return false; if (s.ph !== "jeu" && s.ph !== "entree") return false; s.geste = s.touche = true; s.tenu = !!garde; s.tenuT = s.tr;
     if (!main(s)) { if (!(s.vol && s.vol.vers === i)) s.file = { passe: i }; return !!s.file; }
     const a = s.A[s.por], c = s.A[i], q = Math.hypot(c.vx, c.vz) > 1.8 ? 2 : 0, haut = c.id === "pv" || c.z < 6.2 && !aile(c);
-    const d = Math.hypot(c.x - a.x, c.z - a.z); s.course = q; s.passes++; s.vol = { x0: s.b.x, y0: 1.5, z0: s.b.z, de: s.por, vers: i, t: 0, T: Math.max(0.22, d / REG.vp) * (haut ? 1.3 : 1), h: haut ? 1.3 : 0.15 + Math.max(0, d - 3) * 0.16, haut }; a.appel = { t: 0, x: a.x * 0.55 + (c.x > a.x ? -0.5 : 0.5), z: Math.max(8.9, a.z - 3.4) }; s.occ = null; s.dir = 0; s.feinte = null; s.file = null; a.pose = "passe"; a.fin = s.t + 0.3; if (q) { ev(s, "course", c.x, 1.4, c.z, q); } else ev(s, "passe", a.x, 1.5, a.z); return true;
+    const d = Math.hypot(c.x - a.x, c.z - a.z), sur = risque(s, i) > s.T.coupe + 0.14; s.course = q; s.passes++; s.vol = { x0: s.b.x, y0: 1.5, z0: s.b.z, de: s.por, vers: i, t: 0, T: Math.max(0.22, d / REG.vp) * (haut ? 1.3 : 1), h: haut ? 1.3 : 0.15 + Math.max(0, d - 3) * 0.16, haut, sur }; a.appel = { t: 0, x: a.x * 0.55 + (c.x > a.x ? -0.5 : 0.5), z: Math.max(8.9, a.z - 3.4) }; s.occ = null; s.dir = 0; s.feinte = null; s.file = null; a.pose = "passe"; a.fin = s.t + 0.3; if (q) { ev(s, "course", c.x, 1.4, c.z, q); } else ev(s, "passe", a.x, 1.5, a.z); return true;
   }
   // Poser le doigt : l'élan part tout de suite, ou dès que le ballon arrive.
   function appuyer(s) {
@@ -223,7 +224,7 @@
     else if (tir.fant) { tir.res = "fantome"; tir.fin = 1; }
     else if (Math.abs(tx) > BL - REG.poteau || ty > BH - REG.poteau) { const bord = Math.max(Math.abs(tx) - BL, ty - BH); tir.res = bord < 0.13 ? "poteau" : "dehors"; tir.fin = bord < 0.13 ? 1 : 1.12; }
     else {
-      const sorti = genre === "lob" && G0.z > 1.3, retard = T.tr * E.tr + (tir.vr ? 0.05 : 0) + (spe ? 0.2 : 0) + (genre === "rebond" ? 0.05 : 0) + (/plongeon|pivot|volee/.test(tir.style) ? 0.05 : 0) - (s.passes || s.sept ? Math.min(0, 0) - 0.015 * Math.min(3, s.passes) : 0.05), Tg = genre === "lob" ? Tv * 0.7 : Tv * u, allonge = (T.R * E.R + T.vg * E.vg * Math.max(0, Tg - retard)) * (spe ? 0.62 : 1) * (s.passes || s.sept ? 1 : 1.06 + 0.02 * Math.max(0, T.niv)), dist = Math.hypot(gx - G0.x - G0.vx * 0.06, (gy - E.yc) * (E.garde ? 0.95 : 0.8));
+      const sorti = genre === "lob" && G0.z > 1.3, retard = T.tr * E.tr + (tir.vr ? 0.05 : 0) + (spe ? 0.2 : 0) + (genre === "rebond" ? 0.05 : 0) + (/plongeon|pivot|volee/.test(tir.style) ? 0.05 : 0) - (s.passes || s.sept ? Math.min(0, 0) - 0.015 * Math.min(3, s.passes) : 0.05), Tg = genre === "lob" ? Tv * 0.7 : Tv * u, allonge = (1 + (tir.serre2 = aile(a) || a.id === "pv" ? 0.3 * serre(s, a) : 0)) * (T.R * E.R + T.vg * E.vg * Math.max(0, Tg - retard)) * (spe ? 0.62 : 1) * (s.passes || s.sept ? 1 : 1.06 + 0.02 * Math.max(0, T.niv)), dist = Math.hypot(gx - G0.x - G0.vx * 0.06, (gy - E.yc) * (E.garde ? 0.95 : 0.8));
       tir.res = sorti && q ? "but" : dist < allonge ? "arret" : "but"; tir.fin = tir.res === "arret" ? u : 1; tir.marge = dist - allonge;
       // Pris à contre-pied : il partait de l'autre côté.
       tir.pied = tir.res === "but" && !sorti && (spe || G0.vx * (gx - G0.x) < -0.12 && Math.abs(G0.vx) > 0.45 || E.lit > 0.4 && G0.dec * tx < 0 && Math.abs(G0.dec) > 0.16);
@@ -262,7 +263,7 @@
   }
   // Réussir de justesse vaut 1 000 x (1 + niveau / 2) ; la qualité des buts, le multiplicateur et les buts en plus font le reste, jusqu'à 3 000. Manqué : moins de 1 000.
   function score(s) {
-    const T = s.T, k = 1 + s.n / 2, b = Math.max(0, s.bonus - REG.pts.base * Math.min(s.buts, T.but)) * REG.ech / T.att, v = s.passe || acquis(s) >= T.but ? 1000 + (b < 1200 ? b : 1200 + 800 * (1 - Math.exp((1200 - b) / 1100))) : Math.min(980, 780 * (T.corde ? Math.min(1, s.buts / (T.att * 0.75)) : s.buts / T.but) + 0.12 * b); return Math.round(v * k / 10) * 10;
+    const T = s.T, k = 1 + s.n / 2, b = Math.max(0, s.bonus - REG.pts.base * Math.min(s.buts, T.but)) * REG.ech / T.att, v = s.passe || acquis(s) >= T.but ? 1000 + (b < 1250 ? b : 1250 + 750 * (1 - Math.exp((1250 - b) / 2000))) : Math.min(980, 780 * (T.corde ? Math.min(1, s.buts / (T.att * 0.75)) : s.buts / T.but) + 0.12 * b); return Math.round(v * k / 10) * 10;
   }
   /* --- Un pas de temps --- */
   const versP = (p, x, z, v, a, dt) => { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz), w = Math.min(v, d * 7), wx = d > 1e-4 ? dx / d * w : 0, wz = d > 1e-4 ? dz / d * w : 0, ex = wx - p.vx, ez = wz - p.vz, n = Math.hypot(ex, ez), k = n > a * dt ? a * dt / n : 1; p.vx += ex * k; p.vz += ez * k; p.x += p.vx * dt; p.z += p.vz * dt; };
@@ -276,8 +277,10 @@
       if (s.t < d.fige || s.t < d.tenu2) { d.vx = d.vz = 0; continue; } let x, z, v = T.vd;
       if (d.colle) { x = d.colle.x * 0.96; z = d.colle.z - 0.9; v = T.vd * 1.4; }
       else if (d.av) { const c = s.vol ? s.A[s.vol.vers].x : s.bx; x = d.sx + (c - d.sx) * 0.5 + (d.sx ? 0 : 0.4 * Math.sin(s.t * 1.3)); z = d.sz + (Math.abs(c) > 3 ? -0.7 : 0); v = T.vd * 1.15; }
+      // Le dernier défenseur de chaque bord tient son ailier ; un arrière qui attaque l'intervalle devant lui l'aspire, et l'aile s'ouvre : c'est le décalage.
+      else if (d.ext && (d.asp = borne((d.asp || 0) + (arriere(a) && !s.vol && a.x * d.ext > 0.9 && a.z < 11.4 ? dt / T.asp : -dt / 0.8), 0, 1)) < 0.5) { const w = s.A.find(c => aile(c) && c.x * d.ext > 0); x = w.x * 0.88; z = borne(w.z - 0.35, zone(x) + 0.35, zone(x) + 1.2) + recule; v = Math.max(1.5, T.vd) * 1.15; }
       else { const g = Math.exp(-Math.pow((s.bx - d.sx) / 3.2, 2)); x = d.sx + (s.bx * 0.82 - d.sx) * T.tire * fixe * (0.35 + 0.65 * g); x = borne(x, -3.8, 3.8); z = zone(x) + 0.42 + recule; }
-      if (face && face !== d && face.z > 7.1 && !d.av && !d.colle && Math.abs(x - face.x) < 1.15) x = face.x + (d.x > face.x ? 1.15 : -1.15);
+      if (face && face !== d && face.z > 7.1 && !d.av && !d.colle && Math.abs(x - face.x) < T.pas) x = face.x + (d.x > face.x ? T.pas : -T.pas);
       // En face du ballon : il ferme la voie ; au bout d'un moment il monte sur le porteur, et laisse un vide dans son dos.
       if (d === face && !tir) { const pz = depart(s, a).z, monte = a.z < 11.6 && s.garde > T.tm * 0.4 && !T.contre && arriere(a) && !s.vol && !(d.berne2 > s.t) ? Math.min(a.z - 1.3, 8.4) : 0; if (monte > z) { z = monte; v = Math.max(v, 2.4); } x = s.bx * 0.92 * d.z / pz; if (d.z > pz) x = s.bx * 0.92; }
       // Pendant le tir, le défenseur le plus proche de la voie vient la fermer.
@@ -333,7 +336,7 @@
       case "jeu": {
         if (s.vol) {
           const v = s.vol, c = s.A[v.vers]; v.t += dt; const u = Math.min(1, v.t / v.T), yc = v.haut ? 2.2 : 1.35; s.b.x = mel(v.x0, c.x + 0.2, u); s.b.z = mel(v.z0, c.z - 0.25, u); s.b.y = mel(v.y0, yc, u) + 4 * v.h * u * (1 - u); s.garde = 0;
-          if (u > 0.1) for (const d of s.D) { if (s.t < d.fige) continue; if (s.b.y < 2.3 && Math.hypot(d.x - s.b.x, d.z - s.b.z) < T.coupe + (c.id === "pv" && u > 0.9 ? 0.08 : 0)) { d.prend = s.t; s.vol = null; perdre(s, "Passe coupée !", "coupe"); return; } }
+          if (u > 0.1) for (const d of s.D) { if (s.t < d.fige || v.sur || v.haut && u < 0.86) continue; if (s.b.y < 2.3 && Math.hypot(d.x - s.b.x, d.z - s.b.z) < T.coupe) { d.prend = s.t; s.vol = null; perdre(s, "Passe coupée !", "coupe"); return; } }
           if (u >= 1) { s.por = v.vers; s.vol = null; s.recu = s.t; c.appel = null; ev(s, "recu", s.b.x, s.b.y, s.b.z, s.course); const f = s.file; s.file = null; if (c.vole && c.z < 6.4) { s.tenuT = s.tr; if (s.tenu) partir(s, true, true); } else if (f && f.passe !== undefined && f.passe !== s.por) passer(s, f.passe, s.tenu); }
         } else { s.garde += dt; const a = s.A[s.por]; if (s.feinte && s.t >= s.feinte) { s.feinte = null; const f = s.file; s.file = null; if (f) passer(s, f.passe, s.tenu); }
           // Doigt posé et porteur dans la zone de tir : il prend son élan.
@@ -794,7 +797,7 @@
       let v, L, b, k0, k1, r = 4.5, p = 0, cle = null; const cage = [[-BL, 0, 0], [BL, 0, 0], [-BL, BH + 0.2, 0], [BL, BH + 0.2, 0]];
       if (rejeu) { const q = rejeu.o; v = { th: 1.02, ph: 0.13, D: 8, tx: q.x * 0.4, ty: 1, tz: 2.6 }; L = cage.concat([[q.x, 0, q.z * 0.62], [q.x, 2.6, q.z * 0.62]]); b = [30, H * 0.2, 336, H * 0.84]; k0 = 0.1 * H; k1 = 0.24 * H; r = 60; p = 1; }
       else if (/^(elan|saut|sept)$/.test(s.ph)) { const q = s.elan ? s.elan.p : { x: a.x, z: 7 }, st = s.elan ? s.elan.style : "sept", pr = /plongeon|pivot|volee/.test(st), m = s.ph === "saut" ? Math.exp(-Math.pow((s.tp - justes(s)[0][0]) / 0.22, 2)) : 0; p = 1; r = 5.5; v = { th: st === "plongeon" && a.x * s.cote > 0 ? 0.24 : pr ? 0.72 : 0.6, ph: (pr ? 0.5 : 0.46) - (couche ? 0.08 : 0), D: 9 - 0.7 * m, tx: q.x, ty: 1, tz: q.z }; L = cage.concat([[q.x, 0, q.z + 0.3], [q.x + 0.3, 2.95, q.z]]); b = st === "plongeon" && a.x * s.cote > 0 ? [20, H * 0.15, 330, H * 0.9] : [76, H * 0.15, 346, H * (couche ? 0.95 : 0.9)]; if (s.cote < 0) b = [360 - b[2], b[1], 360 - b[0], b[3]]; k0 = 0.1 * H; k1 = 0.2 * H; }
-      else if (s.tir && (s.ph === "vol" || s.ph === "res" && s.tp < (s.rejeu || 0.8))) { const t = s.tir, c = t.res === "contre"; p = 1; r = s.ph === "vol" ? 3.6 : 5; v = { th: t.style === "plongeon" && t.o.x * s.cote > 0 ? 0.3 : t.beau ? 0.92 : 0.68, ph: t.beau ? 0.22 : 0.3, D: 8, tx: c ? t.bloc.x : t.tx * 0.4, ty: 1, tz: c ? t.bloc.z - 1 : 1.5 }; L = c ? [[t.bloc.x, 0, t.bloc.z], [t.bloc.x, 3.1, t.bloc.z], cage[2], cage[3]] : cage.concat(t.o.z < 5.5 ? [[a.x, 0, a.z], [a.x, 1.6, a.z]] : []); if (s.ph === "vol") L.push([s.b.x, s.b.y + 0.3, s.b.z], [s.b.x, 0.6, s.b.z]); b = [36, H * 0.22, 330, H * 0.82]; k0 = 0.1 * H; k1 = 0.24 * H; }
+      else if (s.tir && (s.ph === "vol" || s.ph === "res" && s.tp < (s.rejeu || 0.8))) { const t = s.tir, c = t.res === "contre"; p = 1; r = s.ph === "vol" ? 3.6 : 5; v = { th: t.style === "plongeon" && t.o.x * s.cote > 0 ? 0.3 : t.beau ? 0.92 : 0.68, ph: t.beau ? 0.22 : 0.3, D: 8, tx: c ? t.bloc.x : t.tx * 0.4, ty: 1, tz: c ? t.bloc.z - 1 : 1.5 }; L = c ? [[t.bloc.x, 0, t.bloc.z], [t.bloc.x, 3.1, t.bloc.z], cage[2], cage[3]] : cage.concat(t.o.z < 5.5 ? [[a.x, 0, a.z], [a.x, 1.6, a.z]] : []); if (s.ph === "res" && !c && s.G.plonge) { const gx = s.G.x + (s.G.plonge.x - s.G.x) * 0.62; L.push([gx + Math.sign(s.G.plonge.x - s.G.x) * 0.9, 0, s.G.z], [gx, 1.6, s.G.z]); } if (s.ph === "vol") L.push([s.b.x, s.b.y + 0.3, s.b.z], [s.b.x, 0.6, s.b.z]); b = [36, H * 0.22, 330, H * 0.82]; k0 = 0.1 * H; k1 = 0.24 * H; }
       else {
         // L'action : le porteur, ceux qui courent vers une occasion, le défenseur qui sort, et un peu de terrain devant.
         const z = s.b.z; v = { th: borne(0.86 - (12 - z) * 0.012, 0.78, 0.86), ph: couche ? 0.32 : 0.37, D: couche ? 13 : 11, tx: s.b.x * 0.6, ty: 1, tz: z - 1.2 }; cle = [a.x, 1.1, a.z]; L = [[a.x, 0, a.z], [a.x, 2.4, a.z], [s.b.x * 0.4, 0, z - 4.4]]; const P = s.A.map((q, i) => [q, i]).filter(q => q[1] !== s.por && (q[0].z < 11.6 || Math.abs(q[0].z - z) < 4)).sort((x, y) => (s.occ && s.occ.i === y[1] ? 9 : 0) - (s.occ && s.occ.i === x[1] ? 9 : 0) + Math.hypot(x[0].x - a.x, x[0].z - a.z) - Math.hypot(y[0].x - a.x, y[0].z - a.z)).slice(0, couche ? 5 : 3); for (const [q] of P) L.push([q.x, 0, q.z], [q.x, 2.2, q.z]); if (z < 9) L.push([0, 0, 0], [0, 2, 0]); if (s.vol) L.push([s.A[s.vol.vers].x, 1, s.A[s.vol.vers].z]); b = [34, H * (couche ? 0.24 : 0.3), 326, H * (couche ? 0.94 : 0.84)]; k0 = couche ? 0.11 * H : Math.min(0.104 * H, 62); k1 = couche ? 0.19 * H : Math.min(0.155 * H, 88);
@@ -864,7 +867,11 @@
       const j = p.j = p.j || but.slice(), k = posee ? 1 : 1 - Math.exp(-dt * (vif || 15)); for (let i = 0; i < 16; i++) j[i] += (but[i] - j[i]) * k; return j;
     }
     // Ce qui passe entre l'objectif et la cage s'efface pendant le tir.
-    const devant = (q, tireur) => { if (!/elan|saut|vol|res/.test(s.ph) || !(s.elan || s.tir) || pres < 0.2) return 1; const k = proj(q.x, 1, q.z)[3], t = s.A[s.por], kt = proj(t.x, 1, t.z)[3], kg = proj(0, 1, 0)[3]; if (s.ph === "elan" || s.ph === "saut") return tireur ? 1 : borne(1 - (kt + 0.2 - k) * 1.4 * pres, 0, 1); return tireur && s.ph === "vol" ? 1 : borne((k / kg - (tireur ? 0.5 : 0.68)) * 8, 0, 1); };
+    const devant = (q, tireur) => { if (!/elan|saut|vol|res/.test(s.ph) || !(s.elan || s.tir) || pres < 0.2) return 1; const k = proj(q.x, 1, q.z)[3], t = s.A[s.por], kt = proj(t.x, 1, t.z)[3], kg = proj(0, 1, 0)[3]; if (s.ph === "elan" || s.ph === "saut") return tireur ? 1 : borne(1 - (kt + 0.2 - k) * 1.4 * pres, 0, 1); if (tireur && s.ph === "vol") return 1; if (tireur) return borne((k / kg - 0.5) * 8, 0, 1);
+      // Pendant le vol, le mur reste là : seul celui qui cacherait la cage ou le ballon devient transparent, et celui qui est contre l'objectif disparaît.
+      const m = proj(q.x, 1, q.z), w = m[2] * 0.5, g0 = proj(-BL, 1, 0)[0], g1 = proj(BL, 1, 0)[0], e = proj(s.b.x, s.b.y, s.b.z), pr = borne((k / kg - 0.3) * 8, 0, 1); if (k < kg && m[0] + w > Math.min(g0, g1) - 8 && m[0] - w < Math.max(g0, g1) + 8) return 0.16 * pr; return k < e[3] && Math.abs(m[0] - e[0]) < w + 16 ? Math.min(pr, 0.3) : pr; };
+    // Un effacement se fait en douceur, et l'ombre au sol suit son joueur.
+    const fondre = (q, v, dt) => q.vo = q.vo === undefined ? v : q.vo + (v - q.vo) * (1 - Math.exp(-dt * 16));
     // Vers où tourner la tête, par rapport au corps, pour suivre le ballon.
     const suivre = (p, cap) => { let a = Math.atan2(s.b.x - p.x, -(s.b.z - p.z)) - cap; while (a > Math.PI) a -= 6.283; while (a < -Math.PI) a += 6.283; return borne(a, -1.1, 1.1); };
     const tourner = (p, cap, dt, v) => { if (p.cap === undefined) return p.cap = cap; let d = cap - p.cap; while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; return p.cap += d * (1 - Math.exp(-dt * (v || 10))); };
@@ -891,7 +898,7 @@
       // La main tient le ballon ; bras armé, elle recule avec lui ; pendant un geste couché, le ballon suit la main.
       const suit = vb && (s.ph === "saut" || s.ph === "elan") && (/plongeon|pivot|volee|hanche/.test(st) || tourne); if (vb) { if (suit) { const cs = Math.cos(a.cap), sn = Math.sin(a.cap), cb = Math.cos(q.bascule), sb = Math.sin(q.bascule); let r = j[7], u = j[8] - 0.95, f = j[9]; const u1 = u * cb - f * sb, f1 = u * sb + f * cb, cr = Math.cos(q.roule), sr = Math.sin(q.roule), r1 = r * cr + u1 * sr; u = -r * sr + u1 * cr + 0.95; r = r1; f = f1; bx = q.x + AMPLE * (r * cs + f * sn); by = q.y + AMPLE * u + 0.05; bz = q.z + AMPLE * (r * sn - f * cs); } else { if (s.ph === "saut" && !s.sept) { const u = doux(s.tp / dureeSaut(s) / 0.3); bz += (st === "missile" ? 0.5 : 0.4) * u; by -= 0.06 * u; } else if (s.ph === "elan") { const u = doux(s.tp / s.elan.T); by += 0.35 * u; bz += 0.3 * u; bx += 0.12 * u; } else if (s.ph === "jeu" && v > 0.6 && !(s.feinte && s.t < s.feinte)) { // Il dribble en montant : le ballon tape le sol et revient dans la main.
           const d = Math.abs(Math.sin(a.foul * 0.9)); by = 0.16 + 0.98 * d; bz -= 0.2; } const c = Math.cos(a.cap), sn = Math.sin(a.cap), dx = (bx - q.x) / AMPLE, dy = (Math.max(by, 0.78) - q.y) / AMPLE, dz = (bz - q.z) / AMPLE; j[7] = dx * c + dz * sn; j[8] = dy - 0.03; j[9] = dx * sn - dz * c; } }
-      const O2 = { a: i === s.por && (por || tireur) ? O : "#F0925A", b: "#FFF3DC", short: "#3B1C8C", peau: PEAUX[(i * 3 + 1) % 4], coif: "#A8E3F2", pied: "#FFFBF2", chaus: "#FFFFFF", bande: O, genou: "#26076D", num: NUM[a.id], logo: 1.1, humeur, tourne: tireur ? 0 : suivre(a, a.cap), masque: T.lieu === "blanche" ? "#CFEFF5" : 0 }, voile = i === s.por ? devant(a, tireur) : Math.min(devant(a), a.z < 6.5 ? 1 : borne(1 - pres * 1.5, 0, 1)); if (voile < 0.04) return;
+      const O2 = { a: i === s.por && (por || tireur) ? O : "#F0925A", b: "#FFF3DC", short: "#3B1C8C", peau: PEAUX[(i * 3 + 1) % 4], coif: "#A8E3F2", pied: "#FFFBF2", chaus: "#FFFFFF", bande: O, genou: "#26076D", num: NUM[a.id], logo: 1.1, humeur, tourne: tireur ? 0 : suivre(a, a.cap), masque: T.lieu === "blanche" ? "#CFEFF5" : 0 }, voile = i === s.por ? devant(a, tireur) : fondre(a, Math.min(devant(a), a.z < 6.5 ? 1 : borne(1 - pres * 1.5, 0, 1)), dt); if (voile < 0.04) return;
       if (voile < 1) { ctx.save(); ctx.globalAlpha = voile; } if (vb) { const bond = s.ph === "jeu" && v > 0.6 && by < 0.78; if (bond) balle(bx, by, bz); pantin(q, a.cap, j, O2, bond ? null : () => balle(bx, by, bz)); } else figurine("a" + a.id, q, a.cap, j, O2, tireur, posee && a.poseC); if (voile < 1) ctx.restore();
     }
     let MENACE = null; function defenseur(d, i, dt) {
@@ -899,7 +906,7 @@
       let pose = nom; if (nom === "mur" && leger < 2) { pose = POSES.mur.slice(); pose[5] = pose[8] = Math.min(2.08, T.hb / AMPLE / GABARIT); pose[7] += 0.1 + (2.08 - pose[5]) * 0.7; pose[4] = -pose[7]; }   // les mains montent aussi haut qu'elles contrent
       tourner(d, Math.atan2(s.b.x - d.x, -(s.b.z - d.z)), dt, 8); if (s.ph === "vol" || s.ph === "res") tourner(d, Math.PI, dt, 3);
       // Derrière le tireur, ou devant la cage sans gêner le tir : il s'efface pour laisser lire l'action.
-      let voile = d.z > (p ? p.z : 99) - 0.2 ? borne(1 - pres * 1.5, 0, 1) : 1; if (p && voile > 0.9 && MENACE !== d && face > 0.85 && !s.sept) { const q = proj(d.x, 1.6, d.z), g0 = proj(-BL, 1, 0), g1 = proj(BL, 1, 0); if (q[0] > Math.min(g0[0], g1[0]) - 12 && q[0] < Math.max(g0[0], g1[0]) + 12) voile = 1 - 0.62 * pres; } if (!(s.tir && s.tir.bloc === d)) voile = Math.min(voile, devant(d)); if (voile < 0.04) return; const v0 = ctx.globalAlpha; ctx.globalAlpha = voile;
+      let voile = d.z > (p ? p.z : 99) - 0.2 ? borne(1 - pres * 1.5, 0, 1) : 1; if (p && voile > 0.9 && MENACE !== d && face > 0.85 && !s.sept) { const q = proj(d.x, 1.6, d.z), g0 = proj(-BL, 1, 0), g1 = proj(BL, 1, 0); if (q[0] > Math.min(g0[0], g1[0]) - 12 && q[0] < Math.max(g0[0], g1[0]) + 12) voile = 1 - 0.62 * pres; } if (!(s.tir && s.tir.bloc === d)) voile = Math.min(voile, devant(d)); voile = fondre(d, voile, dt); if (voile < 0.04) return; const v0 = ctx.globalAlpha; ctx.globalAlpha = voile;
       figurine("d" + d.i, d, d.cap, poser(d, pose, dt, vif, d.cap, leger > 1), { a: EQ[1], b: EQ[2], short: EQ[3], peau: PEAUX[(i * 5 + 2) % 4], coif: EQ[2], pied: EQ[3], bande: EQ[1], num: String(2 + (i * 7) % 17), tourne: suivre(d, d.cap), humeur: s.ph === "res" ? but ? 3 : 1 : 0, fache: s.ph !== "res" && (nom === "mur" || nom === "monte"), K: GABARIT, gants: MENACE === d ? "#FF5A45" : undefined, masque: T.lieu === "blanche" ? "#CFEFF5" : 0 }, false, d.poseC); ctx.globalAlpha = v0;
       if (d.colle) { const m = proj(d.x, 0, d.z), q = proj(d.colle.x, 0, d.colle.z); ctx.save(); ctx.globalAlpha = 1 - pres; ctx.strokeStyle = "rgba(255,120,90,.9)"; ctx.lineWidth = 3; ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.moveTo(m[0], m[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); ctx.restore(); }
     }
@@ -918,7 +925,13 @@
     }
     // L'arbitre suit le jeu le long de la touche ; il lève le bras avant de siffler le jeu passif.
     const ARB = { x: 0, z: 12, vx: 0, vz: 0 };
-    function arbitre(dt) { if (T.lieu === "plage" && leger) return; const v = borne((s.b.z - 0.6 - ARB.z) * 2, -3, 3); ARB.vz = v; ARB.z += v * dt; ARB.x = -s.cote * 5.5; const c = Math.atan2(s.b.x - ARB.x, -(s.b.z - ARB.z)); ARB.cap = c; const j = poser(ARB, s.arbitre ? "appel" : "pret", dt, 12, c, leger > 1), voile = borne(1 - pres * 2, 0, 1); if (voile < 0.05) return; ombre(ARB, 0.9); ctx.save(); ctx.globalAlpha = voile; figurine("arb" + (s.arbitre ? 1 : 0), ARB, c, j, { a: "#F4E04D", b: N, short: "#1B1446", peau: PEAUX[2], coif: "#FFFFFF", num: "", pied: N, K: 0.95, humeur: s.arbitre ? 2 : 0 }, false, ARB.poseC); if (s.arbitre) { const p = proj(ARB.x, 2.75, ARB.z); if (p[0] > 10 && p[0] < W - 10) crier("Passif", p[0], p[1] - 6, 15, "#FFB08A"); } ctx.restore(); }
+    function arbitre(dt) { if (T.lieu === "plage" && leger) return; const v = borne((s.b.z - 0.6 - ARB.z) * 2, -3, 3); ARB.vz = v; ARB.z += v * dt; ARB.x = -s.cote * 5.5; const c = Math.atan2(s.b.x - ARB.x, -(s.b.z - ARB.z)); ARB.cap = c; const j = poser(ARB, s.arbitre ? "appel" : "pret", dt, 12, c, leger > 1), voile = borne(1 - pres * 2, 0, 1); if (voile < 0.05) return; ombre(ARB, 0.9); ctx.save(); ctx.globalAlpha = voile; figurine("arb" + (s.arbitre ? 1 : 0), ARB, c, j, { a: "#F4E04D", b: N, short: "#1B1446", peau: PEAUX[2], coif: "#FFFFFF", num: "", pied: N, K: 0.95, humeur: s.arbitre ? 2 : 0 }, false, ARB.poseC); ctx.restore(); }
+    // Jeu passif : le bras levé de l'arbitre, en médaillon, avant la sanction.
+    let ARBU = 0; function medaillon(dt) {
+      ARBU = borne(ARBU + (s.arbitre && s.ph === "jeu" ? dt * 5 : -dt * 7), 0, 1); if (ARBU < 0.02) return; const x = s.cote > 0 ? 46 : W - 46, y = couche ? 74 : 86, r = 32 * doux(ARBU), v = borne((s.duree / s.limite - 0.62) / 0.38, 0, 1); ctx.save(); ctx.fillStyle = "#FFB08A"; ctx.strokeStyle = N; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.stroke(); ctx.fill(); ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.clip();
+      sous(camera({ sg: 1, th: 0.25, ph: 0.02, D: 9, tx: 0, ty: 1.55, tz: 0, F: 25 * 9, cx: x, cy: y }), () => { const j = POSES.appel.slice(); if (!calme) j[5] += 0.06 * Math.sin(tv * 9); pantin({ x: 0, y: 0, z: 0 }, Math.PI, j, { a: "#F4E04D", b: N, short: "#1B1446", peau: PEAUX[2], coif: "#FFFFFF", num: "", pied: N, K: 1, humeur: 2 }); }); ctx.restore();
+      ctx.lineCap = "round"; ctx.strokeStyle = "#FF5A45"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x, y, r + 1, -1.57, -1.57 + 6.28 * (1 - v)); ctx.stroke(); if (ARBU > 0.8) crier(T.contre ? "Vite !" : "Passif", x, y + r + 15, 15, "#FFB08A"); ctx.restore();
+    }
 
     /* --- Le ballon --- */
     const eclair = () => s.or > 0 || s.tir && s.tir.or ? "255,205,60" : s.spe || s.tir && s.tir.spe ? "143,227,255" : "";
@@ -1018,11 +1031,11 @@
       }
       if (s.A.length) {
         if (/vol|res/.test(s.ph) && s.tir && !leger && !calme && s.tp < 0.6 && !FILM.vu) { FILM.courant = []; FILM.courant.b = Object.assign({}, bal || s.b); FILM.courant.f = tv - filetT; FILM.push(FILM.courant); if (FILM.length > 80) FILM.shift(); } else FILM.courant = null; if (s.ph === "saut") { FILM.length = 0; FILM.vu = 0; }
-        filets({ ctx, LI }, tv - filetT, filetX, filetY, calme ? 0 : poteauV * Math.sin(tv * 90)); dansCage(); voie(); courses(); socles(); for (const d of s.D) { if (pres > 0.5 && (s.elan || s.tir) && d.z > (s.elan ? s.elan.p.z : s.tir.o.z) - 0.2) continue; ombre(d, 1.05); } s.A.forEach((a, i) => { if (i !== s.por && pres > 0.5 && a.z > 6.5) return; ombre(a, 1); }); if (s.vol || s.tir || bal) ombreBalle(); else if (s.ph === "jeu") disque(s.b.x, s.b.z - 0.2, 0.17, "rgba(" + LI.teinte + ",.4)");
+        filets({ ctx, LI }, tv - filetT, filetX, filetY, calme ? 0 : poteauV * Math.sin(tv * 90)); dansCage(); voie(); courses(); socles(); for (const d of s.D) { if (pres > 0.5 && (s.elan || s.tir) && d.z > (s.elan ? s.elan.p.z : s.tir.o.z) - 0.2) continue; if (d.vo < 0.04) continue; ctx.globalAlpha = d.vo === undefined ? 1 : d.vo; ombre(d, 1.05); ctx.globalAlpha = 1; } s.A.forEach((a, i) => { if (i !== s.por && (pres > 0.5 && a.z > 6.5 || a.vo < 0.04)) return; ctx.globalAlpha = i === s.por || a.vo === undefined ? 1 : a.vo; ombre(a, 1); ctx.globalAlpha = 1; }); if (s.vol || s.tir || bal) ombreBalle(); else if (s.ph === "jeu") disque(s.b.x, s.b.z - 0.2, 0.17, "rgba(" + LI.teinte + ",.4)");
         const pf = q => proj(q.x, 1, q.z)[3], Q = s.D.map((d, i) => [pf(d), () => defenseur(d, i, dj)]).concat(s.A.map((a, i) => [pf(a), () => attaquant(a, i, dj)])); Q.push([pf(s.G), () => gardien(dj)], [pf(ARB), () => arbitre(dj)]); if (s.vol || s.tir || bal) Q.push([pf(bal || s.b), () => balleLibre(dt)]); Q.sort((a, b) => b[0] - a[0]); for (const q of Q) q[1](); etincelles(dt); minuteOr(); viserJauger();
       }
       ctx.restore(); ctx.save(); lumiere(); const urgent = s.ph === "jeu" && !s.vol && s.limite && s.limite - s.duree < 3 && s.geste; if (s.ph === "jeu" && s.lent > 0 && !calme) { const u = s.lent / REG.occ; ctx.strokeStyle = "rgba(92,240,160," + 0.5 * u + ")"; ctx.lineWidth = 10 * u; ctx.strokeRect(0, 0, W, H); } if (urgent || pres > 0.3 && !leger) { const a = urgent ? 0.26 : Math.min(0.26, pres * 0.26), g = ctx.createRadialGradient(180, H / 2, H * 0.32, 180, H / 2, H * 0.66), c = urgent ? "216,64,43" : LI.teinte; g.addColorStop(0, "rgba(" + c + ",0)"); g.addColorStop(1, "rgba(" + c + "," + a + ")"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); } if (urgent && tv - coeurT > 1) { coeurT = tv; son("coeur"); }
-      if (s.A.length && s.ph !== "fiche") { multiplicateur(); aider(); motVif(); } for (const c of confettis) { c[1] += c[3] * dt; c[0] += Math.sin(tv * 3 + c[4]) * 26 * dt; ctx.save(); ctx.translate(c[0], c[1]); ctx.rotate(tv * 3 + c[4]); ctx.fillStyle = c[2]; ctx.fillRect(-3, -2, 6, 4 * Math.abs(Math.cos(tv * 5 + c[4])) + 0.6); ctx.restore(); } ctx.restore();
+      if (s.A.length && s.ph !== "fiche") { multiplicateur(); medaillon(dt); aider(); motVif(); } for (const c of confettis) { c[1] += c[3] * dt; c[0] += Math.sin(tv * 3 + c[4]) * 26 * dt; ctx.save(); ctx.translate(c[0], c[1]); ctx.rotate(tv * 3 + c[4]); ctx.fillStyle = c[2]; ctx.fillRect(-3, -2, 6, 4 * Math.abs(Math.cos(tv * 5 + c[4])) + 0.6); ctx.restore(); } ctx.restore();
       if (s.ph === "fiche") { fiche(); return; } tableau(); if (clos) crier(s.reussi ? "Lot libéré !" : "Lot refusé", 180, H * 0.32, 36, s.reussi ? "#5CF0A0" : "#FF9C86");
     }
     function reagir() {
