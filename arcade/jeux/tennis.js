@@ -14,11 +14,11 @@
 
   /* ================= Le cœur ================= */
   // Réglages communs. pile, bon : demi-fenêtres du lever autour de l'instant idéal (s de jeu, élargies par le ralenti) ; tampon : un lever trop tôt de si peu est
-  // gardé et part dès que la balle est à portée (s réelles) ; arme : bras armé moins longtemps, frappe molle (écran martelé) ; vr : course ; pres, fente,
-  // plonge : distance au halo d'une frappe posée, en fente, à bout de bras ; main : de la balle au joueur, de côté et en avant ; court : visée d'un amorti ;
+  // gardé et part dès que la balle est à portée (s réelles) ; arme : bras armé moins longtemps, frappe molle (écran martelé) ; vr, retour : course vers la balle, puis replacement ; pres, fente,
+  // plonge : distance au halo d'une frappe posée, en fente, à bout de bras ; pas : la même sans avoir couru ; main : de la balle au joueur, de côté et en avant ; court : visée d'un amorti ;
   // disp : dispersion (m) selon la qualité ; res, serv : temps entre deux points ; lancer : durée du lancer de balle au service, et son instant idéal.
   const REG = {
-    pile: 0.055, bon: 0.13, tampon: 0.15, arme: 0.15, vr: 6.9, pres: 0.62, fente: 1.5, plonge: 2.5, main: [0.86, 0.6], court: 4, disp: [0.95, 0.42, 0.13], echMax: 34, res: 0.62, serv: 0.4, lancer: [1.15, 0.66],
+    pile: 0.055, bon: 0.13, tampon: 0.15, arme: 0.15, vr: 5.7, retour: 3, pres: 0.62, fente: 1.5, pas: 1.25, main: [0.86, 0.6], court: 4, disp: [0.95, 0.42, 0.13], echMax: 34, res: 0.62, serv: 0.4, lancer: [1.15, 0.66],
     pts: { base: 20, pile: 8, varie: 5, ace: 24, volee: 14, amorti: 16, lob: 16, ligne: 0.5, contre: 18, epreuve: 16, serie: 5 }, ech: 2.1,
   };
   // Les surfaces. kv : vitesse gardée au rebond ; kh : hauteur du rebond ; gl : appuis (1, francs ; moins, on glisse).
@@ -29,15 +29,15 @@
   // Les coups. v : vitesse horizontale (m/s) selon la qualité ; g : pesanteur ressentie (lifté, la balle plonge ; coupé, elle flotte) ; hb : hauteur du rebond (m) ;
   // kv : vitesse gardée ; m : marge au-dessus du filet (m) ; T : durée de vol imposée (lob).
   const COUPS = {
-    coup: { v: [16.5, 20.5, 24], g: 13.5, hb: 1.12, kv: 0.46, m: 0.45 }, coupe: { v: [15, 17, 19], g: 8.2, hb: 0.72, kv: 0.52, m: 0.3 }, lift: { v: [16, 18.5, 21], g: 17, hb: 2.15, kv: 0.52, m: 0.9 }, lourd: { v: [20, 25, 28], g: 11.5, hb: 0.92, kv: 0.52, m: 0.25 },
-    amorti: { v: [10, 9.6, 9.2], g: 9.2, hb: 0.52, kv: 0.3, m: 0.3 }, volee: { v: [13, 17, 21], g: 9.8, hb: 0.72, kv: 0.5, m: 0.2 }, smash: { v: [21, 27, 33], g: 9.8, hb: 1.7, kv: 0.62, m: 0.15 },
-    lob: { T: [1.75, 1.6, 1.5], g: 12.5, hb: 1.9, kv: 0.42, m: 3 }, service: { v: [19, 30, 41], g: 11, hb: 1.16, kv: 0.5, m: 0.12 },
+    coup: { v: [16.5, 20.5, 26], g: 13.5, hb: 1.12, kv: 0.46, m: 0.45 }, coupe: { v: [15, 17, 19], g: 8.2, hb: 0.72, kv: 0.52, m: 0.3 }, lift: { v: [16, 18.5, 21], g: 17, hb: 2.15, kv: 0.52, m: 0.9 }, lourd: { v: [20, 25, 28], g: 11.5, hb: 0.92, kv: 0.52, m: 0.25 },
+    amorti: { v: [10, 9.6, 9.2], g: 9.2, hb: 0.52, kv: 0.3, m: 0.3 }, volee: { v: [14, 20, 26], g: 9.8, hb: 0.72, kv: 0.5, m: 0.2 }, smash: { v: [21, 27, 33], g: 9.8, hb: 1.7, kv: 0.62, m: 0.15 },
+    lob: { T: [1.75, 1.6, 1.5], g: 12.5, hb: 1.9, kv: 0.42, m: 3 }, service: { v: [19, 30, 39.5], g: 11, hb: 1.16, kv: 0.5, m: 0.12 },
   };
   // Les adversaires. style : goût de chaque coup ; v, avant, arriere : jambes, aisance vers le filet et en reculant ; err : fautes ; net : il suit sa balle au filet.
   const ADV = {
     rodage: { nom: "l'automate en rodage", court: "Rodage", a: B, b: "#FFF3DC", style: { coup: 1 }, v: 1, avant: 0.85, arriere: 0.9, err: 1, net: 0 },
-    pilulier: { nom: "le pilulier", court: "Pilulier", a: Y, b: "#5B4AA8", style: { coup: 1, coupe: 0.5, lob: 1 }, v: 1.08, avant: 0.5, arriere: 1, err: 0.8, net: 0 },
-    bras: { nom: "le bras robotisé", court: "Bras", a: V, b: O, style: { coup: 1, coupe: 0.3, amorti: 0.1 }, v: 1.02, avant: 1.1, arriere: 0.42, err: 1, net: 0.85 },
+    pilulier: { nom: "le pilulier", court: "Pilulier", a: Y, b: "#5B4AA8", style: { coup: 1, coupe: 0.5, lob: 1 }, v: 1.08, avant: 0.66, arriere: 1, err: 0.8, net: 0 },
+    bras: { nom: "le bras robotisé", court: "Bras", a: V, b: O, style: { coup: 1, coupe: 0.3, amorti: 0.1 }, v: 1.02, avant: 1.1, arriere: 0.6, err: 1, net: 0.85 },
     centri: { nom: "la centrifugeuse", court: "Centri", a: P, b: "#7A5BD0", style: { lift: 1.6, coup: 0.6, lob: 0.7 }, v: 1.05, avant: 0.75, arriere: 1, err: 0.9, net: 0 },
     autoclave: { nom: "l'autoclave", court: "Autoclave", a: "#C9CEDC", b: R, style: { lourd: 1.8, coup: 0.4, lob: 0.5 }, v: 0.94, avant: 0.75, arriere: 0.9, err: 1.1, net: 0.12 },
     isolateur: { nom: "l'isolateur", court: "Isolateur", a: "#DCE8F4", b: G, style: { coup: 1, lift: 0.5, lourd: 0.4, amorti: 0.3, coupe: 0.4, lob: 1 }, v: 1.08, avant: 0.95, arriere: 0.9, err: 0.8, net: 0.3 },
@@ -45,32 +45,32 @@
   // Le tableau. but : points à marquer ; eux : points qu'on peut laisser ; d : dureté ; service : vous servez un point sur deux ; ep : l'épreuve du milieu, à quel
   // point du match elle tombe ; dep : score de départ ; deux : deux points d'écart ; duo : à deux contre deux ; prime : poids des primes au score.
   const NIVEAUX = [
-    { tour: "Qualifs", lieu: "labo", surf: "paillasse", adv: ["rodage"], but: 5, eux: 5, d: 0 },
-    { tour: "1er tour", lieu: "officine", surf: "paillasse", adv: ["pilulier"], but: 5, eux: 5, d: 1.6, ep: [3, "court"], nouveau: "L'amorti : visez près du filet, le pilulier avance mal" },
-    { tour: "2e tour", lieu: "atelier", surf: "paillasse", adv: ["bras"], but: 5, eux: 5, d: 2.6, ep: [3, "fond"], nouveau: "Le lob : il colle au filet, visez le fond" },
-    { tour: "3e tour", lieu: "zac", surf: "resine", adv: ["pilulier"], but: 5, eux: 5, d: 3.6, service: 1, ep: [3, "cibles"], nouveau: "Vous servez : posez, visez le carré, levez au vert" },
-    { tour: "Huitième", lieu: "terre", surf: "kaolin", adv: ["centri"], but: 5, eux: 5, d: 4.8, service: 1, ep: [4, "coins"], nouveau: "Balles liftées : elles giclent haut, prenez-les tôt" },
-    { tour: "Quart", lieu: "laverie", surf: "mouille", adv: ["bras"], but: 5, eux: 5, d: 5.8, service: 1, ep: [4, "sauver"], nouveau: "Carrelage mouillé : on glisse, partez plus tôt" },
-    { tour: "Demi", lieu: "bloc", surf: "tapis", adv: ["autoclave"], but: 5, eux: 5, d: 6.8, service: 1, ep: [4, "mur"], nouveau: "Le mur : tenez huit frappes face à l'autoclave" },
-    { tour: "Finale", lieu: "central", surf: "paillasse", adv: ["isolateur"], but: 6, eux: 6, d: 7.6, service: 1, deux: 1, ep: [5, "cibles"], nouveau: "Jeu décisif : deux points d'écart pour le titre" },
-    { tour: "Double", lieu: "jardin", surf: "kaolin", adv: ["pilulier", "centri"], but: 5, eux: 5, d: 8.4, duo: 1, ep: [4, "mur"], nouveau: "À deux : posez le doigt du côté où la balle tombe" },
-    { tour: "Remontée", lieu: "zac", surf: "resine", adv: ["bras"], but: 5, eux: 5, d: 8.4, service: 1, dep: [2, 4], nouveau: "Balles de match contre vous : sauvez-les une à une" },
-    { tour: "Marathon", lieu: "bloc", surf: "tapis", adv: ["autoclave"], but: 3, eux: 3, d: 9.2, mur: [8, 10, 12], nouveau: "Trois murs d'affilée, de plus en plus longs" },
-    { tour: "Grand chelem", lieu: "central", surf: "mouille", adv: ["isolateur"], but: 6, eux: 6, d: 10, service: 1, deux: 1, ep: [4, "coins"], nouveau: "Il pleut sur le central : la grande finale" },
+    { tour: "Qualifs", lieu: "labo", surf: "paillasse", adv: ["rodage"], but: 5, eux: 5, d: 0, x: { err: 1.5, use: 1.6 } },
+    { tour: "1er tour", lieu: "officine", surf: "paillasse", adv: ["pilulier"], but: 4, eux: 4, d: 6, prime: 1.15, ep: [3, "court"], nouveau: "L'amorti : visez près du filet, le pilulier avance mal" },
+    { tour: "2e tour", lieu: "atelier", surf: "paillasse", adv: ["bras"], but: 5, eux: 5, d: 4.9, ep: [3, "fond"], nouveau: "Le lob : il colle au filet, visez le fond" },
+    { tour: "3e tour", lieu: "zac", surf: "resine", adv: ["pilulier"], but: 5, eux: 5, d: 7.4, prime: 1.2, service: 1, ep: [3, "cibles"], nouveau: "Vous servez : posez, visez le carré, levez au vert" },
+    { tour: "Huitième", lieu: "terre", surf: "kaolin", adv: ["centri"], but: 4, eux: 4, d: 8.8, prime: 1.8, service: 1, ep: [3, "coins"], nouveau: "Balles liftées : elles giclent haut, prenez-les tôt" },
+    { tour: "Quart", lieu: "laverie", surf: "mouille", adv: ["bras"], but: 5, eux: 5, d: 4.7, service: 1, ep: [4, "sauver"], nouveau: "Carrelage mouillé : on glisse, partez plus tôt" },
+    { tour: "Demi", lieu: "bloc", surf: "tapis", adv: ["autoclave"], but: 4, eux: 4, d: 10.2, prime: 1.6, service: 1, ep: [3, "mur"], nouveau: "Le mur : tenez huit frappes face à l'autoclave" },
+    { tour: "Finale", lieu: "central", surf: "paillasse", adv: ["isolateur"], but: 5, eux: 5, d: 9.1, prime: 1.4, service: 1, deux: 1, ep: [3, "cibles"], nouveau: "Jeu décisif : deux points d'écart pour le titre" },
+    { tour: "Double", lieu: "jardin", surf: "kaolin", adv: ["pilulier", "centri"], but: 4, eux: 4, d: 14, prime: 1.8, duo: 1, ep: [3, "mur"], nouveau: "À deux : posez le doigt du côté où la balle tombe" },
+    { tour: "Remontée", lieu: "zac", surf: "resine", adv: ["bras"], but: 8, eux: 8, d: 5, service: 1, dep: [2, 5], nouveau: "Mené 5 à 2 : remontez, un point à la fois" },
+    { tour: "Marathon", lieu: "bloc", surf: "tapis", adv: ["autoclave"], but: 3, eux: 3, d: 7.2, mur: [12, 14, 16], nouveau: "Trois murs d'affilée, de plus en plus longs" },
+    { tour: "Grand chelem", lieu: "central", surf: "mouille", adv: ["isolateur"], but: 5, eux: 5, d: 6.1, prime: 1.9, service: 1, deux: 1, ep: [3, "coins"], nouveau: "Il pleut sur le central : la grande finale" },
   ];
   const SUITE = [4, 6, 3, 8, 5, 7, 9, 2, 11];   // au-delà des niveaux dessinés, le circuit des Masters reprend dans cet ordre, plus dur à chaque étape
   // La dureté : valeur au degré zéro, pas par degré, butée. Étalonnée par simulation (outils/arcade/tennis-etalon.js).
   // tv : vitesse du temps ; v : course adverse (m/s) ; reac : son temps de lecture (s) ; err : ses fautes ; use : fautes de plus par frappe quand l'échange dure ;
-  // D : distance à laquelle il vous envoie courir (m) ; vb, vs : poids de ses balles et de son service ; fen : votre fenêtre ; ral : le temps au moment de
-  // frapper ; aim : aimant du viseur ; auto : part de la course faite sans vous.
+  // D : distance à laquelle il vous envoie courir (m), att : et de plus loin encore sur une frappe qui n'était pas pile ; ecl : ses coups d'éclat, long de ligne, une fois l'échange lancé ; vb, vs : poids de ses balles et de son service ; fen : votre fenêtre ; ral : le temps au moment de
+  // frapper ; plo : jusqu'où vous prenez une balle à bout de bras (m) ; aim : aimant du viseur ; auto : part de la course faite sans vous.
   const DUR = {
-    tv: [1.2, 0.018, 1.42], v: [5.3, 0.2, 7.8], reac: [0.36, -0.015, 0.14], err: [0.07, -0.003, 0.022], use: [0.07, -0.0035, 0.024], D: [2, 0.2, 4.4], vb: [0.8, 0.022, 1.12], vs: [0.6, 0.036, 1.02],
-    fen: [1.45, -0.07, 0.65], ral: [0.36, 0.018, 0.64], aim: [0.8, -0.05, 0.15], auto: [0.1, -0.008, 0.02],
+    tv: [1.2, 0.018, 1.5], v: [5.4, 0.12, 7.4], reac: [0.36, -0.008, 0.2], err: [0.07, -0.007, 0.018], use: [0.07, -0.006, 0.026], D: [2, 0.2, 4.6], att: [0, 0.06, 1], ecl: [0.02, 0.1, 0.8], vb: [0.8, 0.036, 1.26], vs: [0.6, 0.036, 1.02],
+    fen: [1.45, -0.07, 0.65], ral: [0.36, 0.018, 0.64], plo: [2.5, -0.13, 1.35], aim: [0.8, -0.05, 0.15], auto: [0.2, -0.012, 0.03],
   };
   const EPREUVES = { court: "Trois balles à amortir", fond: "Trois lobs à poser", coins: "Trois balles dans les coins", cibles: "Trois services sur cible", mur: "Mur d'échanges", sauver: "Balle à sauver" };
   function tour(n) {
     n = Math.max(0, Math.floor(n) || 0);
-    const M = NIVEAUX.length, i = n < M ? n : SUITE[(n - M) % SUITE.length], m = NIVEAUX[i], t = Object.assign({}, m), d = n < M ? m.d : 10.4 + (n - M) * 0.4, q = m.adv.map(k => ADV[k]);
+    const M = NIVEAUX.length, i = n < M ? n : SUITE[(n - M) % SUITE.length], m = NIVEAUX[i], t = Object.assign({}, m), d = n < M ? m.d : m.d + 1 + (n - M) * 0.3, q = m.adv.map(k => ADV[k]);
     for (const k in DUR) { const [a, p, z] = DUR[k], v = a + p * d; t[k] = (p < 0 ? Math.max(z, v) : Math.min(z, v)) * (m.x && m.x[k] || 1); }
     t.n = n; t.i = i; t.niv = d; t.S = SURF[m.surf]; t.larg = m.duo ? HWD : HW; const nom = m.duo ? "la paire" : q[0].nom, k = n - M + 1; t.titre = (n < M ? m.tour : "Masters " + k) + " : " + nom;
     t.objectif = m.mur ? "Tenir deux murs sur trois, sur " + SURF[m.surf].nom : m.dep ? "Mené " + m.dep[1] + " à " + m.dep[0] + " : premier à " + m.but + ", sur " + t.S.nom : m.deux ? "Premier à " + m.but + ", deux points d'écart" : "Premier à " + m.but + " points, sur " + t.S.nom; if (m.mur) { t.but = 2; t.eux = 2; }
@@ -83,7 +83,7 @@
   function creer(n, graine, elan) {
     const T = tour(n), s = {
       n, T, graine: (Math.abs(Math.floor(graine || 1)) | 0) || 7, t: 0, tr: 0, vif: 0, acc: 0, gel: 0, ph: "fiche", tp: 0, v: null, pr: null, plan: null, pour: T.dep ? T.dep[0] : 0, contre: T.dep ? T.dep[1] : 0, joues: 0, serie: 0,
-      mult: elan ? 1.5 : 1, ech: 0, tenus: 0, bonus: 0, rally: 0, moiSert: false, essai: 1, serveur: null, mot: null, evt: [], fini: false, reussi: false, cine: 0, tenu: false, tenuT: -9, appuis: 0, vise: 0, file: 0, org: null, gl: null, filet: false,
+      mult: elan ? 1.5 : 1, ech: 0, tenus: 0, mous: 0, bonus: 0, rally: 0, moiSert: false, essai: 1, serveur: null, mot: null, evt: [], fini: false, reussi: false, cine: 0, tenu: false, tenuT: -9, appuis: 0, vise: 0, file: 0, org: null, gl: null, filet: false,
       mire: { x: 0, z: 8 }, cible: { x: 0, z: 8 }, bougeV: 0, viseT: 0, dernier: null, lu: { amorti: 0, lob: 0 }, ep: null, epVue: 0, balles: 0, coups: 0, justes: 0, lance: null, stats: { points: 0, aces: 0, amortis: 0, lobs: 0, volees: 0, echange: 0 },
     };
     s.moi = joueur("R", T.duo ? -2.5 : 0, ZH, REG.vr); s.part = T.duo ? joueur("P", 2.5, ZH, REG.vr) : null; s.nous = s.part ? [s.moi, s.part] : [s.moi]; s.R = s.moi;
@@ -125,7 +125,8 @@
   function recevoir(s) {
     phase(s, "vient"); s.vise = 0; s.file = 0; s.appuis = s.tenu ? 1 : 0; s.choisi = 0; s.bougeV = 0; s.cine = 0; if (s.part && s.pr.S) { let m = null; for (const p of s.nous) { s.R = p; const q = prevoir(s, s.v), d = Math.hypot(p.x - q.S.x, p.z - q.S.z); if (!m || d < m[0]) m = [d, p, q]; } s.R = m[1]; s.pr = m[2]; } partir(s);
   }
-  function partir(s) { s.org = { x: s.R.x, z: s.R.z }; s.gl = { x: 0, z: 0 }; }
+  const couru = s => Math.hypot(s.gl.x, s.gl.z) > 0.4;
+  function partir(s) { s.R.v = REG.vr; s.org = { x: s.R.x, z: s.R.z }; s.gl = { x: 0, z: 0 }; }
   // Poser le doigt : prêt à courir, ou lancer la balle au service. cote : -1 ou 1 si le doigt est nettement d'un côté de l'écran ; à deux, il choisit qui y va.
   function poser(s, cote) {
     if (s.ph === "fiche") return false; if (s.tenu) return true; s.tenu = true; s.tenuT = s.tr;
@@ -160,23 +161,23 @@
   function lever(s) {
     if (!s.tenu) return false; s.tenu = false; if (s.ph === "sert") { if (s.lance) servirNous(s); return true; } if (s.ph !== "vient" || !s.pr.S) return false; const r = s.pr, v = s.v, d = loinS(s);
     if (v.t < r.tA) { if (s.vise && (r.tA - v.t) / s.T.tv <= REG.tampon * allure(s)) { s.file = 1; return true; } if (s.vise) { dire(s, "Tenez !", 0, tete(s.R)); s.vise = 0; partir(s); } return false; }
-    if (d > REG.plonge || v.t > r.tB + 0.08) return false; if (!s.vise) armer(s); frapper(s); return true;
+    if (d > (couru(s) || s.vise ? s.T.plo : REG.pas) || v.t > r.tB + 0.08) return false; if (!s.vise) armer(s); frapper(s); return true;
   }
   const qualite = (s, e) => Math.abs(e) <= REG.pile * s.T.fen ? 2 : Math.abs(e) <= REG.bon * s.T.fen ? 1 : e < 0 ? 1 : 0;
   // Le temps : ralenti autour de l'instant idéal, bras armé ; un peu de lenteur aussi sur la frappe qui gagne.
   const allure = s => { if ((s.ph === "vient" || s.ph === "sert") && s.vise && s.pr !== undefined) { const e = ecartS(s), u = e / (e < 0 ? 0.17 : 0.15); return mel(1, s.T.ral, Math.exp(-u * u)); } return s.ph === "part" && s.cine ? s.cine : 1; };
   function frapper(s, oublie) {
-    const T = s.T, m = s.R, r = s.pr, e = ecartS(s), d = loinS(s), c = { x: s.v.x, y: Math.max(0.2, s.v.y), z: s.v.z }, tenu = s.tr - s.tenuT, mou = oublie || s.appuis > 3 || tenu < REG.arme; let q = mou ? 0 : qualite(s, e); const loin = Math.max(d, s.loinA || 0), fente = d > REG.pres || loin > REG.fente, bout = loin > REG.fente * 1.35; if (fente) q = Math.min(q, 1); if (bout) q = 0; s.tenu = false; s.file = 0;
+    const T = s.T, m = s.R, r = s.pr, e = ecartS(s), d = loinS(s), c = { x: s.v.x, y: Math.max(0.2, s.v.y), z: s.v.z }, tenu = s.tr - s.tenuT, mou = oublie || s.appuis > 3 || tenu < REG.arme; let q = mou ? 0 : qualite(s, e); const loin = Math.max(d, s.loinA || 0), fente = d > REG.pres || loin > REG.fente * 0.8, bout = loin > REG.fente; if (fente) q = Math.min(q, 1); if (bout) q = 0; s.tenu = false; s.file = 0;
     let type = genre(s, c, s.cible.z), x = s.cible.x, z = s.cible.z; const vol = r.vol; if (!q) { if (type === "smash") type = "volee"; if (mou || type === "coup") { if (type !== "lob") type = vol ? "volee" : mou ? "coupe" : "coup"; x *= mou ? 0.2 : 0.55; z = 7.4 + 1.6 * alea(s); } }
     const D = REG.disp[q] * (type === "amorti" ? 0.6 : 1); if (type === "lob") z = Math.max(9.6, Math.min(z, HD - 0.5)); x += gauss(s) * D; z += gauss(s) * D; if (type === "amorti") z = Math.max(1.5, z + (q ? 0 : 1)); if (mou) z = Math.min(z, HD - 0.6);
     const o = s.O[0], plan0 = o && o.vx * (x - o.x) < -0.8, avant = { type, x, z }, p = s.dernier, varie = !p || p.type !== type || p.x * x < -0.7 || Math.abs(p.z - z) > 3.4, mi = c; s.v.x = c.x; s.v.y = c.y; s.v.z = c.z; s.coups++; if (q) s.justes++;
-    const b = coup(s, 0, type, x, z, q); Object.assign(b, { e, mou, varie, fente, bout, vol, oublie: !!oublie, pied: plan0, centre: Math.abs(x) < 1.6 && z > 5, zone: s.ep && s.ep.zone }); s.ech++; s.tenus++; s.dernier = avant; if (s.serieC === undefined) s.serieC = 0; s.serieC = varie ? 0 : s.serieC + 1;
+    const b = coup(s, 0, type, x, z, q); Object.assign(b, { e, mou, varie, fente, bout, vol, oublie: !!oublie, pied: plan0, centre: Math.abs(x) < 1.6 && z > 5, zone: s.ep && s.ep.zone }); s.ech++; s.tenus++; s.mous = mou ? s.mous + 1 : 0; s.dernier = avant; if (s.serieC === undefined) s.serieC = 0; s.serieC = varie ? 0 : s.serieC + 1;
     // Le multiplicateur de rallye : il monte sur une frappe pile et variée, tient sur une remise, tombe au point perdu. Une frappe tenue rapporte un peu, dix par
     // point au plus, et rien du tout en renvoyant toujours au centre.
     if (q === 2 && varie && s.mult < 4) s.mult = Math.min(4, s.mult + 0.5); if (!mou && s.tenus <= 10 && !(b.centre && !varie)) s.rally += (q === 2 ? 3 : q ? 1.2 : 0) * Math.sqrt(s.mult); if (q === 2) s.bonus += (varie ? REG.pts.varie : 0) * Math.sqrt(s.mult) * 0.4;
     m.geste = { t: s.tr, type, q, haut: c.y > 1.75, c: mi, d: 0.55, fente: fente || bout, cote: r.cote, vol }; s.gel = q === 2 ? 0.05 : 0; ev(s, "frappe", mi.x, mi.y, mi.z, q);
     // La place d'après : prise dans le court, la balle vous emmène au filet ; un amorti ou une remise vous laisse où vous êtes.
-    s.filet = !T.duo && (vol && type !== "lob" || c.z > -7.6 && type !== "lob" && !mou); if (!s.part) { m.hx = 0; m.hz = s.filet ? ZN : ZH; } m.cx = m.hx + (s.filet ? borne(b.x1 * 0.2, -0.8, 0.8) : 0); m.cz = m.hz; const nom = nomme(s, type) || "Remise";
+    s.filet = !T.duo && (vol && type !== "lob" || c.z > -9.8 && type !== "lob" && !mou && q); if (!s.part) { m.hx = 0; m.hz = s.filet ? ZN : ZH; } m.cx = m.hx + (s.filet ? borne(b.x1 * 0.2, -0.8, 0.8) : 0); m.cz = m.hz; m.v = REG.retour; const nom = nomme(s, type) || "Remise";
     dire(s, oublie ? "Remise" : tenu < REG.arme || s.appuis > 3 ? "Armez !" : bout ? "À bout de bras !" : q === 2 ? nom + " pile !" : !q ? "Trop tard" : nom, q === 2 ? 1 : 0, { x: m.x, y: 3.35, z: m.z }); phase(s, "part"); if (s.ep && /court|fond|coins/.test(s.ep.type)) { s.plan = null; return; } repondre(s);
   }
 
@@ -193,39 +194,40 @@
   /* --- En face --- */
   // Le rendez-vous de l'adversaire o avec la balle b : l'instant où il la prendrait le mieux, avec quelle avance (m, s).
   function rendezVous(s, o, b, reac, v) {
-    let best = null; const q = o.qui, fin = b.T + b.T2; for (let i = 1; i <= 34; i++) { const t = fin * i / 34 - 0.015, vol = t < b.T; if (vol && b.type === "service") continue; const p = ou(b, t); if (p[2] < 0.7 || p[2] > 17 || p[1] < 0.2 || p[1] > 2.6 || vol && (p[2] > 7.5 || p[1] < 0.35)) continue;
+    let best = null; const q = o.qui, fin = b.T + b.T2; for (let i = 1; i <= 34; i++) { const t = fin * i / 34 - 0.015, vol = t < b.T; if (vol && b.type === "service") continue; const p = ou(b, t); if (p[2] < 0.7 || p[2] > 15.2 || p[1] < 0.2 || p[1] > 2.6 || vol && (p[2] > 7.5 || p[1] < 0.35)) continue;
       const dx = p[0] - o.x, dz = p[2] + 0.4 - o.z, d = Math.max(0, Math.hypot(dx, dz / (dz < 0 ? q.avant : q.arriere)) - 1.05), m = t / s.T.tv - reac - d / v, note = m > 0.12 ? 5 + (p[1] > 0.7 && p[1] < 1.6 ? 0.5 : 0) - Math.abs(t - b.T - b.T2 * 0.55) * 0.6 + (vol && o.hz < 6 ? 1 : vol ? -2 : 0) : m; if (!best || note > best.note) best = { o, t, x: p[0], y: p[1], z: p[2], m, note, vol, reac }; } return best;
   }
   function repondre(s) {
     const T = s.T, b = s.v; s.plan = null; s.cine = 0; if (!s.pr.dedans) { for (const o of s.O) o.but = null; return; } let best = null; const ep = s.ep && s.ep.type, mur = ep === "mur";
     for (const o of s.O) {
       // Pris à contre-pied, il court encore de l'autre côté. Frais, il court mieux ; plus l'échange dure, plus il s'use.
-      const r0 = rendezVous(s, o, b, 0, 9), dx = r0 ? r0.x - o.x : 0, pied = o.vx * dx < -1.2 && Math.abs(dx) > 1.2; if (pied) b.contre = 1; const reac = Math.max(0.06, T.reac * (s.serieC >= 2 ? 0.5 : 1) + (b.type === "service" ? b.q === 2 ? 0.17 : 0.03 : 0) + (pied ? 0.24 : 0) + (b.q === 2 ? 0.06 : b.mou ? -0.18 : b.q ? 0 : -0.08) + gauss(s) * 0.045), v = o.vit * (s.ech <= 4 ? 1.22 : 1) * Math.max(0.7, 1 - 0.018 * Math.max(0, s.ech - 6)) * (b.mou ? 1.3 : 1), p = rendezVous(s, o, b, reac, v); if (p) { p.v = v; if (!best || p.note > best.note) best = p; }
+      const r0 = rendezVous(s, o, b, 0, 9), dx = r0 ? r0.x - o.x : 0, pied = o.vx * dx < -1.2 && Math.abs(dx) > 1.2; if (pied) b.contre = 1; const reac = Math.max(0.06, T.reac * (s.serieC >= 2 ? 0.5 : 1) + (b.type === "service" ? b.q === 2 ? 0.02 : 0 : 0) + (pied ? 0.24 : 0) + (b.q === 2 ? 0.12 : b.mou ? -0.18 : b.q ? 0 : -0.08) + gauss(s) * 0.045), v = o.vit * (s.ech <= 4 ? 1.22 : 1) * Math.max(0.7, 1 - 0.018 * Math.max(0, s.ech - 6)) * (b.mou ? 1.3 : 1), p = rendezVous(s, o, b, reac, v); if (p) { p.v = v; if (!best || p.note > best.note) best = p; }
     }
     if (!best) return; if (mur) best.m = Math.max(0.35, best.m); const o = best.o; o.attend = s.t + best.reac; o.but = [best.x + (best.x > o.x ? -0.8 : 0.8), best.z + 0.6]; o.v = best.v * (mur ? 1.9 : 1.08); for (const p of s.O) if (p !== o) { p.cx = p.hx; p.cz = p.hz; p.but = null; } s.plan = best;
     if (best.m < 0) { best.rate = 1; const der = s.pour + 1 >= T.but; s.cine = der ? 0.55 : 0; return; }
     // Son coup : selon son goût, votre place et la facilité de la balle. Une remise molle se punit.
-    const st = o.qui.style, L = {}, filet = s.filet, facile = best.m > 0.35 && best.y > 0.8; for (const k in st) L[k] = st[k]; L.lob = filet ? (st.lob || 0.15) * 0.8 : 0; if (!facile) { L.lift = (L.lift || 0) * 0.6; L.lourd = (L.lourd || 0) * 0.5; } if (L.amorti) L.amorti *= s.R.z < -13 && facile ? 1.6 : 0.4; if (best.vol) { best.type = best.y > 1.9 ? "smash" : "volee"; } else if (best.y > 1.8 && best.z < 7.5) best.type = "smash"; else { let tot = 0; for (const k in L) tot += L[k]; let x = alea(s) * tot; best.type = "coup"; for (const k in L) { x -= L[k]; if (x <= 0 && L[k]) { best.type = k; break; } } } best.facile = facile; best.puni = b.mou && s.ech > 1; if (mur && /smash|amorti|lob/.test(best.type)) best.type = "coup";
+    const st = o.qui.style, L = {}, filet = s.filet, facile = best.m > 0.35 && best.y > 0.8; for (const k in st) L[k] = st[k]; L.lob = filet ? (st.lob || 0.15) * 0.8 : 0; if (!facile) { L.lift = (L.lift || 0) * 0.6; L.lourd = (L.lourd || 0) * 0.5; } if (L.amorti) L.amorti *= s.R.z < -13 && facile ? 1.6 : 0.4; if (best.vol) { best.type = best.y > 1.9 ? "smash" : "volee"; } else if (best.y > 1.8 && best.z < 7.5) best.type = "smash"; else { let tot = 0; for (const k in L) tot += L[k]; let x = alea(s) * tot; best.type = "coup"; for (const k in L) { x -= L[k]; if (x <= 0 && L[k]) { best.type = k; break; } } } best.facile = facile; best.puni = b.mou && s.ech > 1; best.q = b.q; if (mur && /smash|amorti|lob/.test(best.type)) best.type = "coup";
   }
-  // Un point de chute dans votre camp qui vous fait courir D mètres : profondeur selon le coup.
+  // Un point de chute dans votre camp qui vous fait courir D mètres : profondeur selon le coup ; court : gêné, il raccourcit, à vous de monter au filet.
   const ZONES = { coup: [7.6, 10.4], coupe: [7, 10], lift: [6.2, 8.6], lourd: [7.4, 10], amorti: [2, 3.4], volee: [6, 10], smash: [6, 9.5], lob: [9, 11] };
-  function chezVous(s, p, type, D, q, o) {
-    const [a, b] = ZONES[type], w = s.T.larg - 0.35, m = s.part ? (alea(s) < 0.5 ? s.moi : s.part) : s.R; let k = null, e = 99; for (let i = 0; i < 14; i++) { const x = s.part ? borne(m.hx + (alea(s) * 2 - 1) * 2.6, -w, w) : (alea(s) * 2 - 1) * w, z = -mel(a, b, alea(s)), t = tirer(p, type, x, z, q, s.T.S, o); t.de = 1; const r = prevoir(s, t); if (!r.S) continue; const d = Math.abs(Math.hypot(r.S.x - m.x, (r.S.z - m.z) * 0.8) - D); if (d < e) { e = d; k = [x, z]; } } return k || [0, -9];
+  function chezVous(s, p, type, D, q, o, court) {
+    const [a, b] = court ? [3.6, 5.2] : ZONES[type], w = s.T.larg - 0.35, m = s.part ? (alea(s) < 0.5 ? s.moi : s.part) : s.R; let k = null, e = 99; for (let i = 0; i < 14; i++) { const x = s.part ? borne(m.hx + (alea(s) * 2 - 1) * 2.6, -w, w) : (alea(s) * 2 - 1) * w, z = -mel(a, b, alea(s)), t = tirer(p, type, x, z, q, s.T.S, o); t.de = 1; const r = prevoir(s, t); if (!r.S) continue; const d = Math.abs(Math.hypot(r.S.x - m.x, (r.S.z - m.z) * 0.8) - D); if (d < e) { e = d; k = [x, z]; } } return k || [0, -9];
   }
   // Il apprend : un amorti gagnant, il se replace plus près ; un lob gagnant, il monte moins, et moins haut dans le court.
   const fond = s => 12.2 - Math.min(3, 1.1 * s.lu.amorti);
   function frapperA(s) {
     const b = s.plan, o = b.o, T = s.T, ep = s.ep && s.ep.type, mur = ep === "mur", gene = borne(1 - b.m / 0.4, 0, 1), type = b.type; s.plan = null; s.v = { x: b.x, y: b.y, z: b.z }; o.cote = b.x < o.x ? 1 : -1; o.geste = { t: s.tr, type, haut: b.y > 1.75, c: { x: b.x, y: b.y, z: b.z }, d: 0.55, fente: gene > 0.6 || b.y < 0.5, cote: o.cote }; o.but = null; s.ech++;
-    const dur = Math.max(0, s.ech - 6), p = mur ? 0 : (b.puni ? 0.25 : 1) * (T.err * o.qui.err * (s.ech <= 4 ? 0.35 : 1) * (0.5 + 2.2 * gene) + T.use * dur) + (s.ech > REG.echMax ? 1 : 0), faute = alea(s) < p, q = b.puni || alea(s) < 0.25 + 0.05 * T.niv ? 2 : gene > 0.7 ? 0 : 1, f = { f: T.vb * (type === "smash" ? 0.8 : 1) * (b.puni ? 1.1 : 1) };
-    const D = Math.max(0.6, (b.puni ? T.D + 1.2 : T.D * (0.55 + 0.65 * alea(s))) * (1 - 0.4 * gene) * (s.filet ? 0.62 : 1) * (type === "volee" || type === "smash" ? 0.85 : 1) * (mur ? 0.8 + 0.05 * s.ep.faits : 1)); let [x, z] = chezVous(s, s.v, type, D, q, f);
+    const dur = Math.max(0, s.ech - 6), p = mur ? 0 : (b.puni ? 0.25 : 1) * (T.err * o.qui.err * (s.ech <= 4 ? 0.35 : 1) * (0.5 + 2.2 * gene) + T.use * dur) + (s.ech > REG.echMax ? 1 : 0), tue = b.puni && s.mous > 1 && !mur, faute = !tue && alea(s) < p, q = b.puni || alea(s) < 0.25 + 0.05 * T.niv ? 2 : gene > 0.7 ? 0 : 1, f = { f: T.vb * (type === "smash" ? 0.8 : 1) * (b.puni ? 1.1 : 1) };
+    const D = Math.max(0.6, ((b.puni ? T.D + 1.2 : T.D * (0.55 + 0.65 * alea(s))) + (b.q < 2 && s.ech > 3 ? T.att : 0)) * (1 - 0.4 * gene) * (s.filet ? 0.62 : 1) * (type === "volee" || type === "smash" ? 0.85 : 1) * (mur ? 0.8 + 0.05 * s.ep.faits : 1)); const ecl = !mur && !b.puni && s.ech > 4 && !/lob|amorti/.test(type) && alea(s) < T.ecl * (1 - 0.6 * gene) * (b.q === 2 ? 0.3 : 1.7) * (0.7 + 0.1 * Math.min(6, s.ech - 4)); if (ecl) f.f *= 1.5 + 0.02 * T.niv; if (ecl) f.m = 0.12; if (tue) { f.f = 1.7; f.m = 0.1; }
+    let [x, z] = ecl || tue ? [(s.R.x > 0 ? -1 : 1) * (T.larg - 0.3 - 0.3 * alea(s)), -mel(6, 9.4, alea(s))] : chezVous(s, s.v, type, D, q, f, !mur && !b.puni && !s.filet && !T.duo && /coup|lift|lourd/.test(type) && s.ech > 3 && alea(s) < (b.q === 2 ? 0.28 : 0.08) + 0.45 * gene);
     if (faute) { const h = alea(s); if (h < 0.35) f.bas = 1; else if (h < 0.7) x = (x < 0 ? -1 : 1) * (T.larg + 0.35 + 0.7 * alea(s)); else z = -HD - 0.4 - 0.9 * alea(s); } coup(s, 1, type, x, z, q, f); s.v.faute = faute;
     // Sa place d'après : le volleyeur suit sa balle au filet quand elle est profonde ; les autres reviennent au centre du fond.
-    const monte = !T.duo && !faute && o.qui.net && type !== "lob" && alea(s) < o.qui.net * Math.pow(0.8, s.lu.lob) && (b.z < 11.5 || o.qui.net > 0.5); for (const j of s.O) { if (j === o) { j.hz = monte ? 3.4 + 0.7 * s.lu.lob : fond(s); } j.cx = j.hx + (j === o && !T.duo ? borne(x * 0.14, -0.7, 0.7) : 0); j.cz = j.hz; j.attend = 0; j.but = null; j.v = j.vit * 0.92; } ev(s, "frappeA", b.x, b.y, b.z, /smash|lourd/.test(type) ? 2 : type === "lift" ? 1 : 0); recevoir(s);
+    const monte = !T.duo && !faute && o.qui.net && type !== "lob" && alea(s) < o.qui.net * Math.pow(0.8, s.lu.lob) && (b.z < 11.5 || o.qui.net > 0.5); for (const j of s.O) { if (j === o) { j.hz = monte ? 3.4 + 0.7 * s.lu.lob : fond(s); } j.cx = j.hx + (j === o && !T.duo ? borne(x * 0.14, -0.7, 0.7) : 0); j.cz = j.hz; j.attend = 0; j.but = null; j.v = j.vit * 0.45; } ev(s, "frappeA", b.x, b.y, b.z, /smash|lourd/.test(type) ? 2 : type === "lift" ? 1 : 0); recevoir(s);
   }
 
   /* --- Mettre en jeu, sans attendre --- */
   function engager(s) {
-    const T = s.T; s.ech = 0; s.tenus = 0; s.v = null; s.pr = null; s.plan = null; s.vise = 0; s.cine = 0; s.dernier = null; s.filet = false; s.R = s.moi; s.lance = null; s.serieC = 0;
+    const T = s.T; s.ech = 0; s.tenus = 0; s.mous = 0; s.v = null; s.pr = null; s.plan = null; s.vise = 0; s.cine = 0; s.dernier = null; s.filet = false; s.R = s.moi; s.lance = null; s.serieC = 0;
     // L'épreuve du milieu du match, une fois ; au marathon, un mur à chaque point.
     s.ep = null; if (T.mur) s.ep = { type: "mur", but: T.mur[Math.min(T.mur.length - 1, s.joues)], faits: 0 }; else if (T.ep && !s.epVue && s.joues >= T.ep[0]) { s.epVue = 1; const k = T.ep[1]; s.ep = { type: k, but: k === "mur" ? 8 : k === "sauver" ? 1 : 2, faits: 0, sur: 3, tirs: 0 }; } if (s.ep) ev(s, "epreuve", 0, 1, 0);
     const ep = s.ep && s.ep.type, serv = ep === "cibles" || !ep && (s.essai === 2 || (T.service || T.i < 3 || T.duo) && s.joues % 2 === 0); s.moiSert = serv; const c = carre(s);
@@ -235,7 +237,7 @@
     if (ep === "cibles") allumer(s); phase(s, serv && (T.service || ep) ? "sert" : "serv");
   }
   // La zone allumée d'une épreuve : elle change à chaque balle.
-  function allumer(s) { const e = s.ep, k = e.tirs++, a = k % 2 ? 1 : -1; if (e.type === "cibles") { const c = carre(s); e.zone = { x: c * [3.1, 0.95, 2.1][k % 3], z: 5.2, r: 1 }; } else e.zone = e.type === "court" ? { x: a * 2.5, z: 2.5, r: 1.35 } : e.type === "fond" ? { x: a * 1.9, z: 10.2, r: 1.55 } : { x: a * 2.8, z: k === 2 ? 5.6 : 9.6, r: 1.3 }; e.t = s.tr; }
+  function allumer(s) { const e = s.ep, k = e.tirs++, a = k % 2 ? 1 : -1; if (e.type === "cibles") { const c = carre(s); e.zone = { x: c * [3.1, 0.95, 2.1][k % 3], z: 5.2, r: 1 }; } else e.zone = e.type === "court" ? { x: a * 2.5, z: 2.4, r: 1.15 } : e.type === "fond" ? { x: a * 1.9, z: 10.1, r: 1.3 } : { x: a * 2.8, z: k === 2 ? 5.6 : 9.6, r: 1.15 }; e.t = s.tr; }
   function servir(s) {
     const o = s.serveur, T = s.T, de = o === s.moi ? 0 : 1, c = carre(s), d = de ? -1 : 1, ep = s.ep && s.ep.type, A = s.O[0]; for (const p of s.O) p.v = p.vit; for (const p of s.nous) p.v = REG.vr;
     if (ep && ep !== "mur") {
@@ -251,7 +253,7 @@
   // Réussir de justesse vaut 1 000 x (1 + niveau / 2) ; la qualité des coups, le multiplicateur et l'écart font le reste, jusqu'à 3 000. Manqué : moins de 1 000.
   const justesse = s => borne((s.justes / Math.max(1, s.coups) - 0.4) / 0.5, 0.05, 1);
   function score(s) {
-    const T = s.T, b = (s.bonus + Math.min(s.rally, 16 * T.but)) * (5 / T.but) * REG.ech * (T.prime || 1) * justesse(s), ec = s.reussi ? 55 * Math.max(0, Math.min(T.but, 5) - 1 - s.contre) : 0, x = b + ec, v = s.reussi ? 1000 + (x < 900 ? x : 900 + 1100 * (1 - Math.exp((900 - x) / 1300))) : Math.min(980, 720 * Math.min(1, s.stats.points / (T.but - (T.dep ? T.dep[0] : 0))) + 0.1 * b); return Math.round(v * coef(s.n) / 10) * 10;
+    const T = s.T, b = (s.bonus + Math.min(s.rally, 16 * T.but)) * (5 / T.but) * REG.ech * (1 + 0.05 * Math.min(T.n, 14)) * (T.prime || 1) * justesse(s), ec = s.reussi ? 220 * Math.max(0, 1 - s.contre / T.eux) : 0, x = b + ec, v = s.reussi ? 1000 + (x < 900 ? x : 900 + 1100 * (1 - Math.exp((900 - x) / 1300))) : Math.min(980, 720 * Math.min(1, s.stats.points / (T.but - (T.dep ? T.dep[0] : 0))) + 0.1 * b); return Math.round(v * coef(s.n) / 10) * 10;
   }
   function clore(s) { if (s.ph === "fin") return; phase(s, "fin"); s.v = null; for (const p of s.nous) p.humeur = s.reussi ? 1 : -1; for (const p of s.O) p.humeur = s.reussi ? -1 : 1; ev(s, "clos", 0, 1, -6, s.reussi ? 1 : 0); }
   const issue = s => { const T = s.T, a = s.pour, b = s.contre; if (T.deux && Math.max(a, b) < 9) return a >= T.but && a - b >= 2 ? 1 : b >= T.eux && b - a >= 2 ? -1 : 0; return a >= T.but && a > b ? 1 : b >= T.eux ? -1 : 0; };
@@ -286,7 +288,7 @@
   function unPas(s) {
     if (s.ph === "fiche" || s.fini) return; s.tr += PAS; if (/vient|part|sert/.test(s.ph)) s.vif += PAS; if (s.gel > 0) { s.gel -= PAS; return; } const T = s.T, dt = PAS * allure(s), tv = T.tv; s.t += dt; s.tp += /res|fin/.test(s.ph) ? PAS : dt; const m = s.R, v = s.v, r = s.pr;
     if (s.ph === "vient" && r.S) {
-      const e = ecartS(s), d = loinS(s); if (!s.tenu && !s.gl.x && !s.gl.z && s.appuis < 1) { m.cx = mel(s.org.x, r.S.x, T.auto); m.cz = mel(s.org.z, r.S.z, T.auto); } if (s.tenu && !s.vise && (d < 0.6 || e > -0.22 && d < REG.plonge)) armer(s); if (s.vise && d < REG.fente * 1.3) { m.cx = r.S.x; m.cz = r.S.z; }
+      const e = ecartS(s), d = loinS(s); if (!s.gl.x && !s.gl.z && !s.vise) { m.cx = mel(s.org.x, r.S.x, T.auto); m.cz = mel(s.org.z, r.S.z, T.auto); } if (s.tenu && !s.vise && (d < 0.6 || e > -0.22 && d < (couru(s) ? s.T.plo : REG.pas))) armer(s); if (s.vise && d < REG.fente * 1.3) { m.cx = r.S.x; m.cz = r.S.z; }
       if (s.vise && (s.pasA = (s.pasA || 0) + 1) % 4 === 0) aimanter(s, PAS * 4);
     }
     if (s.lance) { s.lance.t += dt; if ((s.pasA = (s.pasA || 0) + 1) % 4 === 0) aimanter(s, PAS * 4); } for (const p of s.nous) bouger(s, p, dt); for (const p of s.O) bouger(s, p, dt); if (s.ph === "fin") { if (s.tp > 0.8) s.fini = true; return; }
@@ -436,7 +438,7 @@
     else if (surf === "mouille") { for (let x = -XS; x < XS; x += 1) pave(x, x + 0.05, ZB, ZT, "rgba(10,40,70,.24)"); for (let z = ZB; z < ZT; z += 1) pave(-XS, XS, z, z + 0.05, "rgba(10,40,70,.24)"); for (let i = 0; i < 26; i++) { const x = X((h() - 0.5) * 17), y = Zv(ZB + h() * (ZT - ZB)), r = (0.5 + h() * 1.3) * R0; g.fillStyle = "rgba(225,244,255,.17)"; g.beginPath(); g.ellipse(x, y, r, r * 0.72, h() * 3, 0, 6.3); g.fill(); g.fillStyle = "rgba(255,255,255,.28)"; g.beginPath(); g.ellipse(x - r * 0.25, y - r * 0.25, r * 0.4, r * 0.16, -0.5, 0, 6.3); g.fill(); } }
     else { for (let z = ZB; z < ZT; z += 0.22) pave(-XS, XS, z, z + 0.07, "rgba(0,20,24,.1)"); for (let x = -XS; x < XS; x += 2.75) pave(x, x + 0.06, ZB, ZT, "rgba(235,255,248,.14)"); }
     g.lineCap = "round"; if (!L.poudre) for (let i = 0; i < 44; i++) { const x = X((h() - 0.5) * 8), y = Zv((h() < 0.5 ? -1 : 1) * (10 + h() * 3.4)), a = h() * 6.3, l = 8 + h() * 20; g.strokeStyle = "rgba(20,4,50,.12)"; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l, y + Math.sin(a) * l, x + Math.cos(a + 0.5) * l * 1.8, y + Math.sin(a + 0.5) * l * 1.8); g.stroke(); }
-    if (logo) for (const z of [-15.6, 14.4]) { g.globalAlpha = 0.3; g.drawImage(logo, X(-1.3), Zv(z + 1.3), 2.6 * R0, 2.6 * R0); g.globalAlpha = 1; }
+    if (logo) for (const z of [-15.6, 14.4]) { g.globalAlpha = 0.15; g.drawImage(logo, X(-1.3), Zv(z + 1.3), 2.6 * R0, 2.6 * R0); g.globalAlpha = 1; }
     const poly = (Q, c) => { g.beginPath(); for (const [x, z] of Q) g.lineTo(X(x), Zv(z)); g.closePath(); g.fillStyle = c; g.fill(); }, rond = (x, z, r, a) => halo(g, X(x), Zv(z), r * R0, L.lum, a); g.save(); g.globalCompositeOperation = "lighter";
     if (nom === "labo") for (let i = 0; i < 2; i++) { const x = -3.6 + i * 4.4; poly([[x, 14], [x + 3, 14], [x + 6, -8], [x + 2.6, -8]], deg(g, 0, Zv(14), 0, Zv(-8), ["rgba(255,244,190,.3)", "rgba(255,244,190,0)"])); } if (nom === "terre") poly([[XS, ZT], [XS, 0], [-6, ZB], [-1, ZT]], deg(g, wt, 0, wt * 0.3, ht * 0.8, ["rgba(255,190,100,.4)", "rgba(255,160,90,.1)", "rgba(255,140,80,0)"]));
     if (/officine|atelier|zac|laverie/.test(nom)) for (const z of [10, 0, -10]) for (const x of [-4, 4]) rond(x, z, 5.4, 0.22); if (nom === "bloc") for (const [x, z] of [[-2.6, 5], [2.6, 5], [0, -10]]) rond(x, z, 6.5, 0.26); if (nom === "central") for (const [x, z] of [[-5, 9], [5, 9], [-5, -9], [5, -9]]) rond(x, z, 7.4, 0.24); if (nom === "jardin") for (let i = 0; i < 26; i++) rond((h() - 0.5) * 20, ZB + h() * 36, 0.8 + h() * 1.6, 0.08); g.restore();
@@ -589,7 +591,7 @@
     // Le halo : blanc tant que vous courez ; doré, doublé d'un second anneau et d'une étoile quand vous êtes placé pour un coup parfait. Un anneau se referme jusqu'à l'instant de la frappe.
     function anneau() {
       if (s.ph !== "vient" || !s.pr.S || s.v.t > s.pr.tB) return; const r = s.pr, S = r.S, u = borne(-ecartS(s) / 1, 0, 1), d = loinS(s), la = d <= REG.pres, rr = REG.pres * 1.12;
-      disque(S.x, S.z, rr, la ? "rgba(255,206,60,.36)" : "rgba(255,255,255,.24)", N, 6.6); disque(S.x, S.z, rr, null, la ? "#FFD23E" : "#FFFFFF", 4); if (la) { disque(S.x, S.z, rr * 1.42, null, N, 5); const q = disque(S.x, S.z, rr * 1.42, null, "#FFD23E", 2.6); etoile(q[0], q[1] - q[3] - 3, 8.5, "#FFE27A"); } else if (u > 0.02) disque(S.x, S.z, rr + 1.5 * u, null, "#FFFFFF", 2.4);
+      disque(S.x, S.z, rr, la ? "rgba(255,206,60,.36)" : "rgba(255,255,255,.24)", N, 6.6); disque(S.x, S.z, rr, null, la ? "#FFD23E" : "#FFFFFF", 4); if (la) { disque(S.x, S.z, rr * 1.42, null, N, 5); const q = disque(S.x, S.z, rr * 1.42, null, "#FFD23E", 2.6); etoile(q[0], q[1] + q[3] + 2, 9, "#FFE27A"); } else if (u > 0.02) disque(S.x, S.z, rr + 1.5 * u, null, "#FFFFFF", 2.4);
       if (!la) { const a = proj(s.R.x, 0, s.R.z), b = proj(S.x, 0, S.z); ctx.save(); ctx.setLineDash([4, 6]); ctx.lineCap = "round"; for (const [l, k] of [[5, "rgba(38,7,109,.55)"], [2.6, "#FFFFFF"]]) { ctx.strokeStyle = k; ctx.lineWidth = l; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } ctx.restore(); }
     }
     function reperes() { const m = s.R; if (/fin|fiche/.test(s.ph)) return; disque(m.x, m.z, 0.56, "rgba(236,119,57,.26)", N, 5); disque(m.x, m.z, 0.56, null, O, 2.8); }
@@ -648,7 +650,7 @@
       const J = p.qui, pl2 = s.plan && s.plan.o === p && s.ph === "part" && !s.plan.rate ? s.plan : null, av = pl2 ? (pl2.t - s.v.t) / T.tv : null, cap0 = Math.PI + borne((s.v && s.v.T ? s.v.x - p.x : 0) * -0.07, -0.45, 0.45), g = p.geste, cote = pl2 && pl2.x > p.x ? -1 : 1, haut = pl2 && pl2.y > 1.75; let nom = "pret", vif = 15; p.marche = false;
       if (/serv/.test(s.ph) && s.serveur === p) { nom = s.tp > 0.12 ? "lance" : "sert"; vif = 14; } else { const f = frappe(p, p.capV || cap0, av !== null && av < 0.55 ? Math.max(0, av) : null, haut, cote, pl2 && pl2.vol); if (f) { [nom, vif] = f; p.marche = !g; } else if (/res|fin/.test(s.ph) && p.humeur) nom = p.humeur > 0 ? "joie" : "triste"; else p.marche = true; }
       p.hop = nom === "joie" && !E.calme ? Math.abs(Math.sin(tv * 8 + i)) * 0.24 : 0; p.capV = p.capV === undefined ? cap0 : p.capV + (cap0 - p.capV) * (1 - Math.exp(-dt * 9)); const j = poser2(p, nom, dt, vif, p.capV, deuxMains(p, av !== null && av < 0.55 ? cote : 1, haut, pl2 && pl2.vol)), q = { x: p.x, z: p.z, y: p.hop }, l = s.v ? proj(s.v.x, s.v.y, s.v.z) : [180, 300], m = proj(p.x, 2, p.z), n = Math.hypot(l[0] - m[0], l[1] - m[1]) || 1, frap = g && s.tr - g.t < 0.12 && !E.calme ? 1 - (s.tr - g.t) / 0.12 : 0;
-      const o = { engin: p.engin, temps: E.calme ? 0.4 : tv, a: J.a, b: J.b, short: J.b, peau: "#D5DAE8", coif: J.a, pied: "#FFFFFF", chaus: "#FFFFFF", bas: "#AEB6CC", genou: J.a, gants: J.a, regard: [(l[0] - m[0]) / n, (l[1] - m[1]) / n], humeur: /res|fin/.test(s.ph) ? p.humeur : 0, raq: J.b === "#FFF3DC" ? O : J.b, frap, pression: borne(s.ech / 14, 0, 1), vapeur: p.engin === "autoclave" ? vapeur : 0, K: 1.38 }, b = figurine(p.id, q, p.capV, j, o, g || av !== null && av < 0.3); souffle(p, b && g && s.tr - g.t < 0.2 ? b.rac : null, dt, "255,190,170");
+      const o = { engin: p.engin, temps: E.calme ? 0.4 : tv, a: J.a, b: J.b, short: J.b, peau: "#D5DAE8", coif: J.a, pied: "#FFFFFF", chaus: "#FFFFFF", bas: "#AEB6CC", genou: J.a, gants: J.a, regard: [(l[0] - m[0]) / n, (l[1] - m[1]) / n], humeur: /res|fin/.test(s.ph) ? p.humeur : 0, raq: J.b === "#FFF3DC" ? O : J.b, frap, pression: borne(s.ech / 14, 0, 1), vapeur: p.engin === "autoclave" ? vapeur : 0, K: 1.5 }, b = figurine(p.id, q, p.capV, j, o, g || av !== null && av < 0.3); souffle(p, b && g && s.tr - g.t < 0.2 ? b.rac : null, dt, "255,190,170");
     }
 
     /* --- La balle : elle tourne, et sa traînée dit sa vitesse (blanche, jaune, orange, rouge) ; liftée, la traînée est double ; coupée, elle est pâle --- */
@@ -752,7 +754,7 @@
       carte("Gagnez de deux", "Jeu décisif : il faut deux points d'écart.", n, echange({ des: 1, D: 2.4, de: [-0.4, -12.6], vient: ["coup", 0.8, -8.2], vise: [2.8, 8.8], def: [[-2, 12]], sur: (g, s) => { const a = s.pour ? 7 : 6; rect(g, 6, 6, 62, 26, 8, N); texte(g, a + "", 22, 20, 18, a > 6 ? "#5CF0A0" : Y); texte(g, "5", 52, 20, 18, C); } }))],
     n => [carte("Choisissez votre côté", "Posez le doigt à droite : c'est votre partenaire.", n, echange({ des: 0.2, D: 2.7, part: 1, de: [2.5, -12.4], vient: ["coup", 3.4, -8.4], vise: [0, 8.4], def: [[-3, 12], [3.2, 12]], doigt: [122, 96] }))],
     n => [carte("Jouez à contre-pied", "Il court d'un côté : visez d'où il vient.", n, echange({ des: 0.85, D: 2.3, de: [-0.4, -12.6], vient: ["coup", 0.8, -8.2], vise: [2.9, 8.6], def: [[3, 12]], ici: [-2.6], tv: 0.45 }))],
-    n => [carte("Allongez les murs", "Huit, dix, puis douze frappes : gardez le rythme.", n, echange({ des: 0.5, D: 2.6, vite: 9, mur: 5, de: [1, -12.4], vient: ["coup", -0.8, -8.2], vise: [2, 8.4], tv: 0.45, sur: (g, s) => compteur(g, s.ep ? s.ep.faits : 8, 10) }))],
+    n => [carte("Allongez les murs", "Douze, quatorze, puis seize frappes : gardez le rythme.", n, echange({ des: 0.5, D: 2.6, vite: 9, mur: 9, de: [1, -12.4], vient: ["coup", -0.8, -8.2], vise: [2, 8.4], tv: 0.45, sur: (g, s) => compteur(g, s.ep ? s.ep.faits : 12, 12) }))],
     n => [carte("Tenez sous la pluie", "Tout le tournoi en un match, sur un court trempé.", n, echange({ des: 0.2, D: 2.4, de: [-2.4, -12.4], vient: ["lourd", 2.4, -8.4], vise: [-3, 8.4], def: [[1.4, 12]], t0: 0.2, tv: 0.4 }))],
   ];
   const CARTES = {}; function regles(n) { const i = tour(n).i, k = Math.min(n, 40); return CARTES[k] || (CARTES[k] = REGLES[i](i).slice(0, n < 12 ? 4 : 1)); }
