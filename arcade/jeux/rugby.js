@@ -138,8 +138,8 @@
   // Toucher : selon le moment, passer, repousser, plonger ou pousser. c : côté touché, -1 ou 1 ; 0, sur le joueur.
   function toucher(s, c) {
     if (s.fini) return; if (s.ph === "attente") { partir(s); return; }
-    // Trois touches en rafale : la main martèle, elles ne comptent plus jusqu'à une demi-seconde de calme.
-    s.raf3 = s.t - (s.tTou === undefined ? -9 : s.tTou) < .5 ? (s.raf3 || 0) + 1 : 0; s.tTou = s.t;
+    // Plus de quatre touches en deux secondes : la main martèle, elles ne comptent plus tant qu'elle ne se calme pas.
+    s.TT = (s.TT || []).filter(t => s.t - t < 2); s.TT.push(s.t); s.raf3 = s.TT.length > 4 ? s.raf3 > 2 ? 4 : 3 : 0;
     if (s.ph === "course") { if (s.raf3 > 2 && s.p.plg) { if (s.raf3 === 3) { s.nRaf = (s.nRaf || 0) + 1; ev(s, "rafale"); } return; } const r = s.p.L - s.z; if (s.p.plg && r <= REGL.plonge[0] && r > 0 && !s.passe) return plonger(s, r); if (!jouer1(s, c)) s.tam = { t: s.t, c }; return; }
     if (s.ph === "melee") pousser(s); if (s.ph === "fin" && s.tp > .7) s.tp = 9;
   }
