@@ -254,7 +254,7 @@
   // La racine : arriver à temps en passant ses portes, même larges, mène à la troisième étoile ; le ras, l'œuf et les centièmes font le reste.
   function score(s) {
     const p = s.p, m = p.manches || 1, dix = v => Math.round(v * p.coef / 10) * 10, av = p.doses ? borne((s.pris || 0) / s.but, 0, 1) : borne(s.st.portes / (s.G.length * m), 0, 1), vif = dix(Math.min(940, 560 * av + 380 * Math.min(1, s.mulS / plein(s.gestes, 1))));
-    if (!s.fin && !s.fini || !s.reussi) return vif; let v = REGL.base + 1500 * Math.pow(note(s) / parfait(s.n), .5); if (p.haut && v > 2250 && v < 2500) { const u = (v - 2250) / 250; v = 2250 + 250 * u * (p.haut + (1 - p.haut) * u ** 4); } // haut : au-dessus de l'or, le platine se mérite davantage ; l'or et le sans-faute ne bougent pas
+    if (!s.fin && !s.fini || !s.reussi) return vif; let v = REGL.base + 1500 * Math.pow(note(s) / parfait(s.n), .42); if (p.haut && v > 2250 && v < 2500) { const u = (v - 2250) / 250; v = 2250 + 250 * u * (p.haut + (1 - p.haut) * u ** 4); } // haut : au-dessus de l'or, le platine se mérite davantage ; l'or et le sans-faute ne bougent pas
     return Math.max(vif, dix(Math.min(3000, v)));
   }
 

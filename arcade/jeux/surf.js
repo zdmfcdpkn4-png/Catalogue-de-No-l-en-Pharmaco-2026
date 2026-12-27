@@ -145,7 +145,7 @@
   // La note d'une figure : la moyenne de ses gestes, fois le prix, fois la série. Bien ou Pile : la série monte ; un geste manqué : elle perd un cran, et la mousse se rapproche.
   const note = A => A.pas.reduce((x, p) => x + (p.part || 0), 0) / A.pas.length;
   // brut : la somme de ce qui est gagné. serrer : ce qu'elle vaut au score ; un raté coûte un cran et jamais tout, et la troisième étoile s'atteint sans « Pile » ; au-delà, la montée se resserre jusqu'au sans-faute.
-  const COURBE = [[0, 0], [700, 1000], [1200, 1650], [2050, 2100], [2250, 2250], [2512, 2512], [3325, 3000]], serrer = x => { for (let i = 1; i < COURBE.length; i++) if (x <= COURBE[i][0]) { const [a, y] = COURBE[i - 1], [b, z] = COURBE[i]; return y + (z - y) * (x - a) / (b - a); } return 3000; };
+  const COURBE = [[0, 0], [700, 1000], [1150, 1720], [2050, 2110], [2250, 2250], [2512, 2512], [3325, 3000]], serrer = x => { for (let i = 1; i < COURBE.length; i++) if (x <= COURBE[i][0]) { const [a, y] = COURBE[i - 1], [b, z] = COURBE[i]; return y + (z - y) * (x - a) / (b - a); } return 3000; };
   function encaisser(s, v) { if (!v) return 0; const c = s.T.but / 1000; s.brut += v; const g = Math.max(10, Math.floor(serrer(s.brut / c) * c / 10 + 1e-6) * 10 - s.pts); s.pts += g; return g; }
   function payer(s, A, x) { const gain = x > 0 ? encaisser(s, dix(A.prix * x * s.mul)) : 0; s.gagne[A.f] = (s.gagne[A.f] || 0) + gain; if (gain && s.pts - gain < s.cible && s.pts >= s.cible) dire(s, "objectif"); return gain; }
   function reussir(s, A) {
