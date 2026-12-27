@@ -98,11 +98,15 @@
     return t;
   }
   const GRAVIR0 = 0.44, poids = e => MV[e.mv].d * e.n + 0.9;
-  const alea = s => { let t = s.graine = s.graine + 0x6D2B79F5 | 0; t = Math.imul(t ^ t >>> 15, 1 | t); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  // alea : l'épreuve (ordre des obstacles, rivaux, ateliers proposés, caisses), la même pour tous ; aleaR : l'instant juste qui respire et le premier déséquilibre,
+  // au hasard, pour qu'une cadence apprise par cœur ne serve à rien. Sans reac, une seule suite.
+  const tirage = (s, k) => { let t = s[k] = s[k] + 0x6D2B79F5 | 0; t = Math.imul(t ^ t >>> 15, 1 | t); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, alea = s => tirage(s, "graine"), aleaR = s => tirage(s, s.reac ? "reac" : "graine");
   const RIVAUX = [{ nom: "la Gélule", c: "#4C9BDC", f: "gelule" }, { nom: "la Fiole", c: "#46B38E", f: "fiole" }, { nom: "la Pastille", c: "#E5648F", f: "pastille" }];
-  function creer(n, graine, elan) {
-    const T = tour(n), s = { n, T, graine: (Math.abs(Math.floor(graine || 1)) | 0) || 7, tr: 0, acc: 0, temps: 0, ph: "course", tp: 0, i: 0, L: T.L.map(e => Object.assign({}, e)), fait: 0, x: 0, y: 0, vx: 0, px: 1.6, X: [], S: 1, cap: T.cap || 1, qui: 0, SS: [1, 1], calme: 0, mult: elan ? 1.5 : 1, serie: 0, suite: 0, cad: 0,
-      g: { e: "libre", t: 0 }, doigt: false, tampon: false, glisse: false, dx: 0, prec: 0, trait: 0, net: true, acquis: 0, plusT: 0, extra: 0, bonusT: 0, rates: 0, bloc: 0, blocT: 0, somme: 0, theta: 0, vth: 0, E: 0, ferme: 0, choix: null, groupe: "", order: 0, chutes: 0, essai: 0, sauve: T.sauve || 0, precP: 0, alt: 0,
+  // Même épreuve pour tous : numéro du tirage par niveau, médian en difficulté (outils/arcade/equite.js) ; 0 au-delà.
+  const TIRAGES = [8, 0, 9, 1, 3, 7, 4, 0, 8, 3, 2, 2];
+  function creer(n, graine, elan, reac) {
+    const T = tour(n), s = { n, T, reac: reac | 0, graine: (Math.abs(Math.floor(graine || 1)) | 0) || 7, tr: 0, acc: 0, temps: 0, ph: "course", tp: 0, i: 0, L: T.L.map(e => Object.assign({}, e)), fait: 0, x: 0, y: 0, vx: 0, px: 1.6, X: [], S: 1, cap: T.cap || 1, qui: 0, SS: [1, 1], calme: 0, mult: elan ? 1.5 : 1, serie: 0, suite: 0, cad: 0,
+      g: { e: "libre", t: 0 }, doigt: false, tampon: false, glisse: false, dx: 0, prec: 0, fin: 0, nfin: 0, trait: 0, net: true, acquis: 0, plusT: 0, extra: 0, bonusT: 0, rates: 0, bloc: 0, blocT: 0, somme: 0, theta: 0, vth: 0, E: 0, ferme: 0, choix: null, groupe: "", order: 0, chutes: 0, essai: 0, sauve: T.sauve || 0, precP: 0, alt: 0,
       R: [], out: [], geste: false, gagne: false, reussi: false, fini: false, motif: "", mot: null, evt: [], st: { obstacles: 0, parfaits: 0, boutons: 0, secs: 0, secondes: 0, serie: 0, reps: 0, traits: 0, doubles: 0, cloches: 0 } };
     if (T.fmt === "parcours") for (let a = 2; a > 0; a--) { const b = Math.floor(alea(s) * (a + 1)), e = s.L[a]; s.L[a] = s.L[b]; s.L[b] = e; } s.passages = []; s.duo = 0; s.moins = 0; s.prise = 0; s.mag = {}; s.vif = 0; s.or = {}; s.np = 0; s.ta = -9;
     let x = 1.6; s.L.forEach((e, k) => { s.X[k] = x; x += longueur(e.mv, e.n) + (T.fmt === "parcours" ? ECARTP : ECART) + (e.mv === "tope" ? -0.8 : 0) + (e.mv === "courbe" ? DESC : 0); }); s.X.push(x);
@@ -113,7 +117,7 @@
   const phase = (s, p) => { s.ph = p; s.tp = 0; }, M = s => MV[s.poste.mv];
   // Prépare la répétition suivante : la caisse change de hauteur, le rythme prend au balancier, l'instant juste respire un peu.
   function preparer(s) {
-    const m = M(s), p = s.poste, r = s.T.d; s.h = 1; if (p.mv === "caisses") { s.h = hCaisse(s.n, s.fait); s.Tj = TCAISSE[s.h]; } else if (p.mv === "caisse") { const c = r < 0.5 ? [0, 1, 2, 1, 0][s.fait % 5] : Math.floor(alea(s) * 3); s.h = c; s.Tj = TCAISSE[c]; } else s.Tj = m.T * (0.93 + 0.14 * alea(s)) * (p.mv === "kettle" ? 1.3 - 0.085 * Math.min(5, s.cad) : p.mv === "corde" ? 1.06 - 0.02 * Math.min(6, s.cad) : p.mv === "plots" ? 1.12 - 0.035 * Math.min(8, s.cad) : 1); s.prise = 0; s.ph0 = 0;
+    const m = M(s), p = s.poste, r = s.T.d; s.h = 1; if (p.mv === "caisses") { s.h = hCaisse(s.n, s.fait); s.Tj = TCAISSE[s.h]; } else if (p.mv === "caisse") { const c = r < 0.5 ? [0, 1, 2, 1, 0][s.fait % 5] : Math.floor(alea(s) * 3); s.h = c; s.Tj = TCAISSE[c]; } else s.Tj = m.T * (0.93 + 0.14 * aleaR(s)) * (p.mv === "kettle" ? 1.3 - 0.085 * Math.min(5, s.cad) : p.mv === "corde" ? 1.06 - 0.02 * Math.min(6, s.cad) : p.mv === "plots" ? 1.12 - 0.035 * Math.min(8, s.cad) : 1); s.prise = 0; s.ph0 = 0;
   }
   const rouge = s => s.S < REG.rouge * s.cap, large = s => M(s).v * s.T.xfen * (M(s).obs ? 1 + 0.16 * Math.min(4, s.ici || 0) : 1) * (rouge(s) ? REG.serre : 1) * (s.fait === 0 ? 1 + 0.22 * s.vif : 1);   // l'élan gardé ouvre le premier appel
   // Les instants justes du mouvement en cours : [instant, répétitions, facteur de largeur].
@@ -129,7 +133,7 @@
   function appuyer(s) {
     s.geste = true; s.doigt = true; s.ta = s.tr; s.glisse = false; s.dx = 0; if (s.fini) return false; if (s.ph === "poste" || s.ph === "cloche") { const g = s.g; if (g.e === "libre" || g.e === "acte" && g.q < 0 && g.t > 0.32 && !M(s).seul) charger(s); else if (g.e === "pompe" || g.q >= 0) s.tampon = true; } return true;
   }
-  function charger(s) { if (s.poste.mv === "rouleau") { s.theta = (alea(s) < 0.5 ? -1 : 1) * 0.1; s.vth = 0; s.derive = alea(s) * 6; } const lie = s.calme < 0.18 && s.g.prec; const av = s.tampon && s.T.fmt === "parcours" ? borne(s.tr - s.ta, 0, REG.avance) : 0; /* un appui un peu en avance n'est pas perdu */ s.tampon = false; s.g = { e: "charge", t: av, lie }; s.calme = 0; if (s.poste.mv === "traineau") s.E = Math.max(s.E, 0.12 + (s.fait ? 0 : 0.2 * s.vif)); if (s.poste.mv === "mains") { s.theta = (alea(s) < 0.5 ? -1 : 1) * 0.12; s.vth = 0; s.derive = alea(s) * 6; } ev(s, "charge"); }
+  function charger(s) { if (s.poste.mv === "rouleau") { s.theta = (aleaR(s) < 0.5 ? -1 : 1) * 0.1; s.vth = 0; s.derive = aleaR(s) * 6; } const lie = s.calme < 0.18 && s.g.prec; const av = s.tampon && s.T.fmt === "parcours" ? borne(s.tr - s.ta, 0, REG.avance) : 0; /* un appui un peu en avance n'est pas perdu */ s.tampon = false; s.g = { e: "charge", t: av, lie }; s.calme = 0; if (s.poste.mv === "traineau") s.E = Math.max(s.E, 0.12 + (s.fait ? 0 : 0.2 * s.vif)); if (s.poste.mv === "mains") { s.theta = (aleaR(s) < 0.5 ? -1 : 1) * 0.12; s.vth = 0; s.derive = aleaR(s) * 6; } ev(s, "charge"); }
   // Glisser vers le bas : le burpee plonge, la corde lisse se tire (le glissement vaut un lever). Glisser de côté : l'équilibre sur les mains.
   function glisser(s, dx, dy) { if (!s.doigt) return; s.dx = borne(dx / 46, -1, 1); if (dy > 22 && !s.glisse && s.g.e === "charge") { s.glisse = true; if (s.poste.mv === "grimpe") lacher(s, true); } }
   function lacher(s, garde) {
@@ -137,7 +141,7 @@
   }
   function depenser(s, c) { s.S = Math.max(0, s.S - c * s.T.xeff / (M(s).obs ? 1 + 0.2 * Math.min(4, s.ici || 0) : 1)); }
   function juger(s, t) {
-    const m = M(s), p = s.poste, j = qualite(s, t), g = s.g; let q = j.q; const bref = t < s.Tj * REG.mash && q < 0; s.g = { e: "acte", t: 0, d: m.acte2 && j.r === 2 && q >= 0 ? m.acte2 : m.acte, q, r: q >= 0 ? j.r : 0, tot: j.e < 0, t0: t, juge: false }; void g;
+    const m = M(s), p = s.poste, j = qualite(s, t), g = s.g; let q = j.q; if (q >= 0) { s.nfin++; s.fin += 1 - Math.min(1, Math.abs(j.e) / (large(s) * j.k)); } const bref = t < s.Tj * REG.mash && q < 0; s.g = { e: "acte", t: 0, d: m.acte2 && j.r === 2 && q >= 0 ? m.acte2 : m.acte, q, r: q >= 0 ? j.r : 0, tot: j.e < 0, t0: t, juge: false }; void g;
     if (q === 0 && m.obs) dire(s, j.e < 0 ? "Un peu tôt" : "Un peu tard", 0); if (m.obs && !m.tenu) s.vif = q === 2 ? Math.min(1, s.vif + 0.34) : q === 1 ? s.vif : q === 0 ? s.vif * 0.6 : 0; s.u0 = t / s.Tj; ev(s, "lever", q); depenser(s, m.cout * (q === 2 ? 0.7 : 1) * (j.r === 2 && q >= 0 ? 1.5 : 1) * (s.lourd || 1));
     if (q < 0 && m.obs && !m.ferme && !bref) return fauter(s, j.e < 0 ? "Lâché trop tôt" : "Lâché trop tard");
     if (q < 0 && !m.seul) { s.g.d = bref ? REG.stun : 0.6; s.g.bref = bref; s.suite++; s.S = Math.max(0, s.S - REG.faute[Math.min(2, s.suite - 1)] * s.cap); manquer(s, bref ? "Pas valide" : j.e < 0 ? "Trop tôt" : "Trop tard", { caisse: j.e < 0 ? "trop court" : "trop haut", caisses: j.e < 0 ? "trop court" : "trop haut", ballon: j.e < 0 ? "pas assez bas" : "", burpee: j.e < 0 ? "poitrine au sol" : "" }[p.mv] || (bref ? "trop vite" : "")); }
@@ -240,11 +244,13 @@
   function pas(s, dt) { s.acc += Math.min(dt, 0.5); while (s.acc >= PAS) { s.acc -= PAS; unPas(s); } }
   /* Le score. Objectif tout juste atteint : 1 000 x coefficient. S'y ajoutent la justesse amplifiée par le multiplicateur, les ateliers finis d'un trait,
      le temps ou l'avance gagnés, et les coups d'éclat (cloche, doubles passages, bon ordre). Parcours parfait : 2 500 environ. */
+  // La finesse : l'écart moyen à l'instant juste, au centième près ; deux séries de « Parfait » ne se valent pas tout à fait.
+  const finesse = s => s.fini && s.nfin ? borne(500 * (s.fin / s.nfin - 0.7), 0, 150) : 0;
   const REF = s => s.T.fmt === "tours" ? total(s) * Math.max(s.T.but, s.toursF || 0) / s.T.max : s.T.fmt === "rythme" ? s.T.but * 0.95 : total(s);
   function score(s) {
     const c = 1 + s.n / 2, w = REF(s), pr = borne(s.prec / w / 0.97, 0, 1.12), tr = borne(s.T.fmt === "rythme" ? s.trait / 5 : s.trait / w, 0, 1), a = s.T.fmt === "rythme" ? s.somme / s.T.but : s.T.fmt === "tours" ? s.acquis / w : s.acquis / w; let v;
     const pt = s.T.fmt === "fenetres" ? s.bonusT / 5 * 1.5 : s.T.fmt === "rythme" ? borne((s.somme / s.T.but - 1) / 0.55, 0, 1) : s.plusT;
-    if (s.reussi || s.gagne) v = 1000 + 1500 * ((estParcours(s.T) ? 0.55 : 0.62) * pr + 0.17 * tr + 0.21 * borne(pt, 0, 1) + Math.min(0.2, s.extra)); else v = Math.min(990, 700 * borne(a, 0, 1) + 290 * Math.min(1, pr)); return Math.min(3000 * c, Math.round(v * c / 10) * 10);
+    if (s.reussi || s.gagne) v = 1000 + 1380 * ((estParcours(s.T) ? 0.55 : 0.62) * pr + 0.17 * tr + 0.21 * borne(pt, 0, 1) + Math.min(0.2, s.extra)) + finesse(s); else v = Math.min(990, 700 * borne(a, 0, 1) + 290 * Math.min(1, pr)); return Math.min(3000 * c, Math.round(v * c / 10) * 10);
   }
   /* ================= Le dessin : outils ================= */
   const ICI = typeof document !== "undefined" ? (document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, "") : "";
@@ -827,7 +833,7 @@
   const vu = {};   // les mouvements déjà réussis : l'aide ne revient plus
   function jouer(el, opt) {
     const media = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = media("(prefers-reduced-motion: reduce)"), tactile = media("(pointer: coarse)"), n = Math.max(0, Math.floor(opt.niveau || 0)), M3 = monter(el, H), cv = M3.cv, ctx = M3.ctx;
-    const s = creer(n, opt.graine || 1 + Math.floor(Math.random() * 1e9), opt.elan), T = s.T, LI = LIEUX[T.lieu], son = (f, ...a) => { try { if (window.PharmacoBilan && PharmacoBilan[f]) PharmacoBilan[f](...a); } catch (e) {} }; let DEC = peindre(T.lieu), retenu = !!opt.fiche; const serieF = Math.random(); const PARC = estParcours(T);
+    const s = creer(n, opt.graine || PharmacoSocle.graineNiveau("seringue", n, TIRAGES[n]), opt.elan, opt.graine ? 0 : 1 + Math.floor(Math.random() * 1e9)), T = s.T, LI = LIEUX[T.lieu], son = (f, ...a) => { try { if (window.PharmacoBilan && PharmacoBilan[f]) PharmacoBilan[f](...a); } catch (e) {} }; let DEC = peindre(T.lieu), retenu = !!opt.fiche; const serieF = Math.random(); const PARC = estParcours(T);
     cv.setAttribute("aria-label", "Le circuit des costauds. " + T.titre + " : " + T.objectif + ". Espace maintenu pour descendre, relâché dans le vert pour exploser ; flèches pour l'équilibre et le choix.");
     const v0 = VUES.course, cam = { psi: v0.psi, e: v0.e, sol: v0.sol, ax: v0.ax, cx: s.x + v0.ax }; if (opt.espion) opt.espion(s, (x, y, z) => { CAM = CAM || camera(cam); return P(x, y, z); });
     let avant = performance.now(), tv = 0, clos = false, arrete = false, minuterie = 0, direct = 0, lent = 0, leger = 0, secousse = 0, joie = 0, saut = 9, dernierN = -1, multT = -9, multV = s.mult, bal = 0, lu = 0, coeurT = -9, battT = 0, f = 0, garde = 1, rale = 0, retour = 0, jx = 180, jy = 300, topT = -9, traitT = -9, JP = null, juT = -9, juQ = 0, plouf = 9, voile = 0, gel = 0, intro = PARC && !calme ? 1.5 : 0, moinsT = -9, tpsT = -9, tpsD = 0, file = 0, chaud = 0, vit = 0, bxA = 0, ecrT = -1, ecrF = 0, pousT = -9, pasA = 0, pasM = -1, serre = 0; const TRAINE = [];
@@ -1093,7 +1099,7 @@
   ].concat([0, 1, 2, 12, 4, 5, 6, 13, 8, 9, 10, 14].map(k => ANCIENNES[k]));
   const regles = n => { const t = tour(n), L = CARTES[t.i](n); return (n >= NIVEAUX.length ? L.slice(0, 1) : L).map(c => ({ titre: c.titre, texte: c.texte, dessin: c.dessin })); };
 
-  const COEUR = { REG, DUR, MV, NIVEAUX, TOUS, longueur, avance, tour, creer, pas, appuyer, glisser, lacher, choisir, justes, ecart, qualite, zones, aiguille, large, rouge, score, poids, avancee, PEINTS, LIEUX };
+  const COEUR = { TIRAGES, REG, DUR, MV, NIVEAUX, TOUS, longueur, avance, tour, creer, pas, appuyer, glisser, lacher, choisir, justes, ecart, qualite, zones, aiguille, large, rouge, score, poids, avancee, PEINTS, LIEUX };
   PharmacoArcadeNiveaux.seringue = {
     stats: [{ cle: "obstacles", nom: "Obstacles franchis" }, { cle: "parfaits", nom: "Gestes parfaits" }, { cle: "boutons", nom: "Boutons frappés" }, { cle: "secs", nom: "Parcours sans une chute" }, { cle: "secondes", nom: "Secondes gagnées" }, { cle: "serie", nom: "Plus longue série", max: 1 }],
     niveau: n => { const t = tour(n), r = { titre: t.titre, objectif: t.objectif }; if (t.nouveau) r.nouveau = t.nouveau; return r; },

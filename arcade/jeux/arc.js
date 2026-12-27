@@ -17,16 +17,16 @@
   const duree = (z, vite) => Math.min(0.9, 0.38 + 0.0105 * z) / (vite ? 0.74 : 1), cloche = (z, vite) => 0.0009 * z * z * (vite ? 2 : 1) + (vite ? 0.22 : 0.05);
   /* D : distances du niveau ; R : rayon de la cible à chacune ; val : ce que vaut chaque distance ; nb : flèches ; par : flèches par vague ; sw : balancement du point (px) ;
      aim : aimantation du point (1 forte, 0 aucune) ; comp : part du vent dont le point tient compte ; pas : ce que vaut une flèche qui fait avancer l'objectif ; pt : ce que vaut un point de précision
-     (100 au cœur, 75 à l'orange, puis la distance, le multiplicateur, les primes), au niveau 1 ; prime : objectif rempli (300 sinon). Réglés pour qu'un sans faute
+     (100 au bord du cœur, 160 au centre, 75 à l'orange, puis la distance, le multiplicateur, les primes), au niveau 1 ; prime : objectif rempli (300 sinon). Réglés pour qu'un sans faute
      donne 2 700 environ et qu'un objectif tout juste rempli donne 1 000 ; tout est multiplié par le coefficient du niveau. */
   /* but : [genre, nombre], une seule idée par niveau (voir BUTS) ; coeurs : vies de la mort subite ; paliers, rend : scores à franchir (au coefficient près) et flèches rendues à chacun ;
      dore : [cycle, durée] de la fenêtre d'or ; chrono : le niveau dure ce temps, flèches à volonté. */
   const NIVEAUX = [
-    { jeu: "simple", lieu: "matin", titre: "Le pas de tir du matin", but: ["zone", 8], D: [14], R: [0.66], val: [1], nb: 14, par: 2, sw: 5, aim: 1, pas: 50, pt: 0.23 },
+    { jeu: "simple", lieu: "matin", titre: "Le pas de tir du matin", but: ["zone", 8], D: [14], R: [0.66], val: [1], nb: 14, par: 2, sw: 5, aim: 1, pas: 48, pt: 0.215 },
     { jeu: "trois", lieu: "reserve", titre: "Les trois rayonnages", but: ["seq", 4], D: [12, 20, 30], R: [0.54, 0.73, 0.95], val: [1, 1.5, 2], nb: 12, par: 999, sw: 6, aim: 0.9, pas: 24, pt: 0.091, prime: 500, nouveau: "Trois couleurs à toucher dans l'ordre annoncé" },
     { jeu: "vent", lieu: "toit", titre: "Le toit aux fanions", but: ["rouge", 10], coeurs: 3, calme: 1, D: [18, 28], R: [0.66, 0.9], val: [1, 1.5], nb: 16, par: 3, sw: 7, vent: 2, aim: 0.6, comp: 1, pas: 67, pt: 0.113, nouveau: "Mort subite : hors du rouge, un cœur de moins" },
-    { jeu: "pendule", lieu: "guirlande", titre: "La guirlande de poches", but: ["or", 6], dore: [9, 5], D: [16, 24], R: [0.6, 0.78], val: [1, 1.5], nb: 13, par: 3, sw: 7, aim: 0.5, pas: 116, pt: 0.04, nouveau: "Flèche d'or : attendez les 5 secondes qui valent triple" },
-    { jeu: "volee", lieu: "kermesse", titre: "Vingt secondes chrono", but: ["cible", 7], chrono: 20, D: [9, 13], R: [0.46, 0.6], val: [1, 1.5], nb: 60, par: 999, sw: 6, aim: 0.6, pas: 96, pt: 0.215, prime: 440, nouveau: "Tirez vite : à moitié tendu, la flèche part aussi" },
+    { jeu: "pendule", lieu: "guirlande", titre: "La guirlande de poches", but: ["or", 6], dore: [9, 5], D: [16, 24], R: [0.6, 0.78], val: [1, 1.5], nb: 13, par: 3, sw: 7, aim: 0.5, pas: 126, pt: 0.044, nouveau: "Flèche d'or : attendez les 5 secondes qui valent triple" },
+    { jeu: "volee", lieu: "kermesse", titre: "Vingt secondes chrono", but: ["cible", 7], chrono: 20, D: [9, 13], R: [0.46, 0.6], val: [1, 1.5], nb: 60, par: 999, sw: 6, aim: 0.6, pas: 104, pt: 0.235, prime: 440, nouveau: "Tirez vite : à moitié tendu, la flèche part aussi" },
     { jeu: "foret", lieu: "foret", titre: "La forêt des flacons", but: ["flacon", 8], D: [14, 22, 30], R: [0.52, 0.68, 0.84], val: [1, 1.5, 2], nb: 15, par: 1, sw: 8, aim: 0.4, pas: 96, pt: 0.08, nouveau: "Des flacons surgissent ; un périmé en retire un" },
     { jeu: "duel", lieu: "stade", titre: "Le duel des ventouses", but: ["manches", 7], D: [25], R: [0.8], val: [1], nb: 13, par: 1, sw: 8, vent: 1, aim: 0.3, comp: 1, manches: 7, rival: 0.64, pas: 112, pt: 0.16, nouveau: "Flèche contre flèche : la plus près du cœur gagne" },
     { jeu: "chariot", lieu: "neige", titre: "Le chariot des neiges", but: ["palier", 3], paliers: [125, 275, 510, 1200, 1550], rend: 3, D: [15, 23], R: [0.56, 0.74], val: [1, 1.5], nb: 5, par: 3, sw: 8, aim: 0.3, roule: [4.6, 13], pas: 48, pt: 0.1, prime: 490, nouveau: "Cinq flèches seulement : chaque palier en rend trois" },
@@ -51,6 +51,8 @@
     p.n = n; p.coef = 1 + n / 2; p.prime = p.prime || REG.prime; p.objectif = BUTS[p.but[0]](p.but[1], p); return PLANS[n] = p;
   }
 
+  // Même épreuve pour tous : numéro du tirage retenu par niveau, médian en difficulté (node outils/arcade/equite.js arc choisir) ; 0 au-delà.
+  const TIRAGES = [2, 2, 6, 3, 4, 9, 7, 10, 9, 0, 5, 6, 7, 10, 6, 6, 1, 10, 2, 10, 0, 2, 4];
   function creer(n, graine, elan) {
     const T = tour(n), h = hasard((graine || 1) * 7919 + n * 104729), s = { n, T, h, t: 0, phase: "pret", tp: 0, k: 0, vague: -1, C: [], P: [], mult: elan ? 1.5 : 1, score: 0, tenu: false, ten: 0, ax: 0, ay: 0.02, pose: false, ta: 0, w: 0, wv: 0, ox: 0, vx: 0, vol: null, res: null, reste: REG.premiere, oisif: 0, serie: 0, manches: 0, perdues: 0, nf: T.nb, fait: 0, file: 0, coeurs: T.coeurs || 0, palier: 0, rang: 0, tc: 0, parti: false, sp: null, choix: "", sansVent: 0, atteint: false, or0: T.dore ? 1.5 + 2 * h() : 0, vite: false, fini: false, reussi: false, evt: [], st: { coeurs: 0, serie: 0, loin: 0, calmes: 0, sur: 0, oses: 0, mille: 0 } };
     s.ph0 = h() * 6.28; s.vent0 = h() < 0.5 ? -1 : 1; semer(s); s.wv = s.w; bouger(s); return s;
@@ -175,12 +177,12 @@
   function touche(s, c, q) {
     const f = s.vol, T = s.T; let zone = REG.zones.findIndex(r => q.r <= r), brut = 0, mots = [], x = 1, mille = 0; if (f.sp === "large" && zone < 0 && q.r <= 1.3) zone = 3;
     if (c.g === "perime") { s.res = { c, q, zone: -2, pts: 0, mots: ["Périmé !"] }; marquer(s, REG.perime, s.res); s.mult = 1; s.serie = 0; c.fait = s.t; planter(s, c, q); if (T.but[0] === "flacon" && s.fait && !gagne(s)) s.fait--; return finVol(s, "perime"); }
-    if (zone < 0) { brut = REG.corps; mots.push("Au bord"); } else { const mi = zone === 0 && q.r <= REG.mille[0] && f.sp !== "large"; if (mi) { mille = 1; s.st.mille++; } brut = (REG.pts[zone] + (mi ? REG.mille[1] : 0)) * c.val * (f.or ? REG.triple : 1) * (f.vite ? REG.vite : 1); if (f.or) mots.push("Flèche d'or"); if (c.or) mots.push("Ballon d'or"); if (!c.lum) { brut /= 2; mots.push("Éteinte"); } }
+    if (zone < 0) { brut = REG.corps; mots.push("Au bord"); } else { const mi = zone === 0 && q.r <= REG.mille[0] && f.sp !== "large"; if (mi) { mille = 1; s.st.mille++; } brut = (REG.pts[zone] + (zone === 0 ? REG.mille[1] * Math.max(0, 1 - q.r / REG.zones[0]) : 0)) * c.val * (f.or ? REG.triple : 1) * (f.vite ? REG.vite : 1); if (f.or) mots.push("Flèche d'or"); if (c.or) mots.push("Ballon d'or"); if (!c.lum) { brut /= 2; mots.push("Éteinte"); } }
     for (const a of f.an) if (a) x *= 2; if (x > 1) { mots.push(x > 2 ? "Double anneau" : "À travers"); s.st.oses++; } if (f.sp === "double") { brut *= 2; mots.push("Flèche double"); }
     const pres = s.P.find(p => p.c === c && !p.rival && Math.hypot(p.dx - q.dx, p.dy - q.dy) < 0.085); let bonus = 0; if (pres && zone >= 0) { bonus += REG.sur; mots.push("Flèche sur flèche"); s.st.sur++; }
     if (zone === 0 || zone === 1) { const sg = [c.d, c.g, f.vite ? 1 : 0].join(); if (s.sg && s.sg !== sg) { bonus += REG.varie; mots.push("Varié"); } s.sg = sg; if (f.prem && f.calme) { bonus += REG.prem; mots.push("Premier souffle"); } }
     if (zone >= 0 && c.val >= 2) s.st.oses++; const m = s.mult, val = brut * x * m + (zone >= 0 ? bonus : 0); if (zone >= 0) s.st.loin = Math.max(s.st.loin, c.z);
-    if (zone === 0) { s.serie++; s.st.coeurs++; s.st.serie = Math.max(s.st.serie, s.serie); } else s.serie = 0; monter(s, zone);
+    if (zone === 0) { s.serie++; s.st.coeurs++; s.pile = (s.pile || 0) + 1 - q.r / REG.zones[0]; s.st.serie = Math.max(s.st.serie, s.serie); } else s.serie = 0; monter(s, zone);
     s.res = { c, q, zone, mille, pts: 0, mots, x, m, or: f.or, sp: f.sp, vite: f.vite, raison: zone < 0 || zone > 1 ? pourquoi(s, f, c, q) : "" }; planter(s, c, q); if (f.sp === "double") planter(s, c, { dx: q.dx + 0.09 * c.R, dy: q.dy + 0.07 * c.R }); if (c.une && (zone === 0 || zone === 1)) c.fait = s.t; if (T.jeu === "duel") rival(s, q.r); finVol(s, "touche"); objectif(s, c, zone, x, f, val);
   }
   const pente = (f, z) => { const a = vol(f, z - 0.2), b = vol(f, z); return [(b[0] - a[0]) / 0.2, (b[1] - a[1]) / 0.2]; };
@@ -219,7 +221,8 @@
   const pas = (s, dt) => { s.acc = (s.acc || 0) + dt; let g = 0; while (s.acc >= PAS && g++ < 60) { s.acc -= PAS; if (!s.fini) pas1(s); } if (g >= 60) s.acc = 0; };
   // Le total de chaque rival de la finale, à la flèche où l'on en est. Il accélère avec les volées lointaines, qui valent plus.
   const RIVAUX = [["Dame Ampoule", 1], ["Maître Bouchon", 0.8], ["Petit Cachet", 0.55]], rang = s => 1 + RIVAUX.filter(r => (1000 - s.T.prime) * s.T.coef * r[1] * Math.pow(Math.min(1, (s.k + (s.phase === "impact" ? 1 : 0)) / s.T.nb), 1.5) > s.score).length;
-  const score = s => s.score;
+  // La distance moyenne au centre des pleins cœurs, dite au bilan ; elle est déjà payée flèche par flèche.
+  const score = s => s.score, precision = s => s.st.coeurs ? Math.max(0, s.pile) / s.st.coeurs : 0;
 
   /* ================= LE DESSIN : outils ================= */
   const N = "#26076D", CR = "#FFFBF2", Y = "#ECD567", O = "#EC7739", VI = "#B9A6F0", VERT = "#2FA86B", ORG = "#F0932B", ROUGE = "#D8402B", POL = "'Bricolage Grotesque','Trebuchet MS',sans-serif";
@@ -415,7 +418,7 @@
 
   /* ================= LA PARTIE À L'ÉCRAN ================= */
   function jouer(el, opt) {
-    const { cv, ctx: g, xDe, liberer } = S0.monter(el, H), graine = (Math.random() * 1e9) | 0, s = creer(opt.niveau, graine, opt.elan), T = s.T, nom = T.lieu, LI = LIEUX[nom], vib = S0.vib; const outils = {}; if (opt.espion) opt.espion(s, outils);
+    const { cv, ctx: g, xDe, liberer } = S0.monter(el, H), n0 = Math.max(0, opt.niveau | 0), graine = opt.graine || S0.graineNiveau("arc", n0, TIRAGES[n0]), s = creer(opt.niveau, graine, opt.elan), T = s.T, nom = T.lieu, LI = LIEUX[nom], vib = S0.vib; const outils = {}; if (opt.espion) opt.espion(s, outils);
     const calme = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches, FT = 960, FR = T.roule ? 500 : 560; logo(); cv.style.touchAction = "none";
     cv.setAttribute("aria-label", "La flèche à ventouse, tir à l'arc. " + T.titre + ". " + T.objectif + ". Posez le doigt en bas et tirez vers vous pour tendre l'arc, glissez pour viser, levez quand le cercle est vert." + (T.vent ? " Les chevrons du haut montrent le sens et la force du vent." : "") + " Au clavier : gardez Espace enfoncé, visez avec les flèches, relâchez Espace.");
     const DEC = decor(T, 4321 + opt.niveau * 17), PA = pano(nom); let arrete = false, fini = false, avant = performance.now(), tv = 0, direct = -1, eco = false, lent = 0, laT = 9, gloire = -9, secousse = 0, bonds = [], ECL = [], oisif = 0, carte = !!opt.fiche, banniere = null, ventT = -9, batt = 0; const SON = window.PharmacoBilan && PharmacoBilan.serie ? PharmacoBilan : null;
@@ -625,7 +628,7 @@
   }
   const pl = (n, m) => n + " " + m + (n > 1 ? "s" : "");
   const bilan = s => { const k = s.T.but[0], n = s.fait; return k === "zone" ? n + " dans l'orange ou le cœur" : k === "cible" ? pl(n, "cible") : k === "loin" ? n + " à plus de 50 mètres" : k === "rouge" ? n + " dans le rouge" : k === "seq" ? pl(n, "séquence") : k === "or" ? pl(n, "flèche") + " d'or" : k === "flacon" ? pl(n, "flacon") : k === "manches" ? pl(s.manches, "manche") + " sur " + s.T.nb : k === "palier" ? (s.palier > 1 ? s.palier + " paliers" : s.palier + " palier") : k === "anneau" ? n + " à travers l'anneau" : k === "lampe" ? pl(n, "lampe") : k === "suite" ? n + " de suite" : k === "ballon" ? pl(n, "ballon") + " d'or" : rang(s) + (rang(s) > 1 ? "e" : "er") + " sur 4"; };
-  const detail = s => { const c = s.st.coeurs, L = [bilan(s), c + " plein" + (c > 1 ? "s" : "") + " cœur" + (c > 1 ? "s" : "") + " en " + pl(s.k, "flèche")]; if (s.st.serie > 1) L.push("série de " + s.st.serie); return L.join(", ") + (s.st.calmes < s.k * 0.6 ? ". Lâchez dans le vert pour marquer plus" : ""); };
+  const detail = s => { const c = s.st.coeurs, L = [bilan(s), c + " plein" + (c > 1 ? "s" : "") + " cœur" + (c > 1 ? "s" : "") + " en " + pl(s.k, "flèche")]; if (s.st.serie > 1) L.push("série de " + s.st.serie); if (c > 1) L.push("précision " + Math.round(100 * precision(s)) + " %"); return L.join(", ") + (s.st.calmes < s.k * 0.6 ? ". Lâchez dans le vert pour marquer plus" : ""); };
 
   /* ================= LES RÈGLES ILLUSTRÉES : toile de 160 x 120, s en secondes ================= */
   const cyc = (s, d) => (s % d) / d, seg = (u, a, b) => doux((u - a) / (b - a));
@@ -678,6 +681,6 @@
     stats: [{ cle: "coeurs", nom: "Pleins cœurs" }, { cle: "serie", nom: "Pleins cœurs d'affilée", max: 1 }, { cle: "calmes", nom: "Lâchers au souffle calme" }, { cle: "sur", nom: "Flèches sur flèche" }, { cle: "oses", nom: "Tirs osés (loin ou dans l'anneau)" }, { cle: "loin", nom: "Plus loin touché (m)", max: 1 }],
     niveau: n => { const t = tour(n), r = { titre: t.titre, objectif: t.objectif }; if (t.nouveau) r.nouveau = t.nouveau; return r; },
     regles, jouer,
-    _coeur: { creer, pas, tour, appui, tirer, viser, relache, ideal, souffle, visee, vol, ou, levee, anneau, tirable, attendue, derniere, dore, gagne, avance, choisir, point, duree, cloche, derive, score, rang, REG, NIVEAUX, H },
+    _coeur: { TIRAGES, creer, pas, tour, appui, tirer, viser, relache, ideal, souffle, visee, vol, ou, levee, anneau, tirable, attendue, derniere, dore, gagne, avance, choisir, point, duree, cloche, derive, score, rang, REG, NIVEAUX, H },
   };
 })();

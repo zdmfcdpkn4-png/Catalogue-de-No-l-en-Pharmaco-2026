@@ -39,7 +39,9 @@ function marteler(n, f, graine) { const s = J.creer(n, graine, {}), m = { t: 0, 
 const formeDe = () => Math.max(.6, 1 + gauss() * .16), nivs = (a, d) => a ? a.split(',').map(x => x - 1) : d, graine = () => 1 + Math.floor(alea() * 1e6), med = (T, u) => T.sort((a, b) => a - b)[Math.floor((T.length - 1) * u)];
 const MED = v => v >= 2450 ? 3 : v >= 2250 ? 2 : v >= 1875 ? 1 : 0, medailles = M => { const t = M[0] + M[1] + M[2] + M[3] || 1; return M.map(x => Math.round(100 * x / t)).join('/'); }, pts = s => J.score(s) / s.p.coef;
 const marque = s => { const y = s.p.type; return s.p.f ? s.tt : y === 'recifs' ? s.chocs : y === 'vol' ? s.volT : y === 'duel' ? s.ecart || -9 : y === 'regate' ? s.place || 7 : s.faits; };
-module.exports = { regate, marteler, PROFILS, MARTEAUX, J };
+// Pour equite.js : l'expert, profil inventé, à peine au-delà de l'adroit. sel règle le joueur (et les réactions au hasard du jeu), graine l'épreuve.
+const PROFILS_E = { maladroit: PROFILS.maladroit, moyen: PROFILS.moyen, adroit: PROFILS.adroit, expert: { rea: .08, sd: .048, ret: .05, oubli: .015, aveugle: .012, app: .985, ta: 0, dta: .1, marge: 1, dm: .32, bande: .78, db: .06, canon: .65 } };
+module.exports = { regate, marteler, PROFILS, MARTEAUX, J, equite: { PROFILS: PROFILS_E, tirages: J.TIRAGES, jouer(p, n, graine, sel, f) { g = sel; const s = regate(p, n, graine, f || formeDe(), {}); return { score: J.score(s), reussi: s.reussi, t: s.tt }; } } };
 if (require.main === module) {
   const MODE = process.argv[2];
   if (MODE === 'niveaux') {

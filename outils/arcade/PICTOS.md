@@ -6,6 +6,8 @@ Demande du pharmacien, 26 décembre 2026. Dessins et aides : `arcade/socle.js` (
 - Planche : `node outils/arcade/pictos-planche.js <dossier>`. Captures : `pictos-essai.js` et `pictos-gestes.json` (gestes écrits), `pictos-partie.js` (le pilote du jeu joue).
 - `lifte` et `coupe` sont prêts pour le tennis, posés nulle part. Cadence : `pictos-cadence.js <copie sans les signes> <jeux>`.
 
+- Actions, pour les boutons du pavé (`picto: "nom"`) : `sauter` (jambes repliées au-dessus du sol), `reception` (pieds au sol), `frapper` (poing et choc), `saisir` (main refermée sur une barre), `esquiver` (le coup passe, le corps s'écarte), `garde` (le bouclier des jauges, même sens), `vriller` (corps et ruban autour), `grouper` (corps en boule), `ouvrir` (corps qui se déplie), `passer` (balle vers un autre), `tirer` (balle vers le but), `feinter` (faux départ en tirets, vrai départ fléché). Dans un jeu où l'on tire aussi une corde ou un adversaire, `tirer` ne convient pas : c'est le tir au but.
+
 ## Inventaire (47 bornes)
 Vu : J, en jouant (pilote du jeu et captures) ; C, sur les cartes de règles et dans le code seulement, à regarder en jeu avant la pose. « Se devine » : avis de la session, aucun joueur novice n'a été observé.
 

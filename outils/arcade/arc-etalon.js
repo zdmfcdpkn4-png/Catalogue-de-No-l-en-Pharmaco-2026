@@ -45,8 +45,11 @@ function partie(p, n, graine, forme, espion, erreurs) {
   return s;
 }
 const forme = () => Math.max(0.6, 1 + gauss() * 0.2), pc = (T, u) => T[Math.min(T.length - 1, Math.floor(u * T.length))];
-module.exports = { J, PROFILS, partie, forme };
+const PROFILS_E = Object.assign({ expert: { px: 3, avance: 0.07, vent: 0.1, calme: 0.99, loin: 0.92, vif: 0.25, regard: 0.22, main: 0.65, anneau: 0.98, faux: 0.003, or: 0.99, demi: 0.6 } }, PROFILS);
+module.exports = { J, PROFILS, partie, forme, equite: { PROFILS: PROFILS_E, tirages: J.TIRAGES, jouer(p, n, graine, sel, f) { g = sel; const s = partie(p, n, graine, f || forme()); return { score: J.score(s), reussi: s.reussi, t: s.t }; } } };
 if (require.main !== module) return;
+// Le tirage que tous les joueurs reçoivent à ce niveau (formule de PharmacoSocle.graineNiveau, relue dans arcade/socle.js).
+const graineNiveau = Function(require('fs').readFileSync(require('path').join(__dirname, '../../arcade/socle.js'), 'utf8').match(/function graineNiveau[^\n]*/)[0] + '\nreturn graineNiveau;')(), servi = n => graineNiveau('arc', n, J.TIRAGES[n] || 0);
 const med = (A, u) => { A = A.slice().sort((x, y) => x - y); return A.length ? A[Math.min(A.length - 1, Math.floor(u * A.length))] : 0; };
 if (process.argv[2] === 'points') {
   // Après chaque flèche : le score a gagné exactement le « + » affiché ; une flèche dans l'orange ou le cœur le fait toujours monter ; la somme des « + » est le score final.
@@ -62,13 +65,13 @@ if (process.argv[2] === 'points') {
   // Pour chaque niveau : étapes (flèches), ce qui est neuf, durée, sans faute, puis une et deux flèches qui sortent du cœur vers le rouge, et une perdue.
   const K = +(process.argv[3] || 24), de = +(process.argv[4] || 1) - 1, a = +(process.argv[5] || 14);
   for (let n = de; n < a; n++) {
-    const T = J.tour(n), F1 = [0, 1, 2, 3].map(m => { const L = []; let r = 0, t = 0, k = 0; for (let i = 0; i < K; i++) { const E = m === 0 ? {} : m === 3 ? { 5: 9 } : m === 1 ? { 5: 0.66 } : { 4: 0.66, 8: 0.66 }, s = partie(PROFILS.sansfaute, n, 900 + i * 37, 1, null, E); L.push(J.score(s) / T.coef); r += s.reussi; t += s.t; k += s.k; } return { m: Math.round(med(L, 0.5)), b: Math.round(med(L, 0.1)), r, t: t / K, k: k / K }; });
-    const D = []; for (let i = 0; i < K; i++) D.push(partie(PROFILS.moyen, n, 900 + i * 37, forme()).t);
+    const T = J.tour(n), F1 = [0, 1, 2, 3].map(m => { const L = []; let r = 0, t = 0, k = 0; for (let i = 0; i < K; i++) { const E = m === 0 ? {} : m === 3 ? { 5: 9 } : m === 1 ? { 5: 0.66 } : { 4: 0.66, 8: 0.66 }, s = partie(PROFILS.sansfaute, n, servi(n), 1, null, E); L.push(J.score(s) / T.coef); r += s.reussi; t += s.t; k += s.k; } return { m: Math.round(med(L, 0.5)), b: Math.round(med(L, 0.1)), r, t: t / K, k: k / K }; });
+    const D = []; for (let i = 0; i < K; i++) D.push(partie(PROFILS.moyen, n, servi(n), forme()).t);
     console.log(String(n + 1).padStart(2), T.titre.padEnd(30), '| flèches', String(Math.round(F1[0].k)).padStart(2), '| distances', T.D.join('/'), '| balancement', T.sw, 'aide', T.aim, '| durée (moyen)', Math.round(med(D, 0.5)) + ' s | sans faute', F1[0].m, '(un sur dix sous ' + F1[0].b + ') | une petite erreur', F1[1].m, '| deux', F1[2].m, '| une flèche perdue', F1[3].m, F1[0].m >= 2500 && F1[2].m >= 2250 ? '' : ' <- À VOIR', '| neuf :', T.nouveau || 'premier niveau');
   }
 } else if (process.argv[2] === 'totaux') {
   const K = +(process.argv[3] || 100), de = +(process.argv[4] || 1) - 1, a = +(process.argv[5] || 14);
-  for (let n = de; n < a; n++) { const T = J.tour(n), L = []; for (const nom in PROFILS) { const V = []; let r = 0, d = 0, f = 0; for (let i = 0; i < K; i++) { const s = partie(PROFILS[nom], n, 900 + i * 37, nom === 'sansfaute' ? 1 : forme()), v = J.score(s) / T.coef; d += s.t; if (s.reussi) { r++; V.push(v); } else if (v >= 1000) f++; } L.push(nom.padEnd(10) + ' réussi ' + Math.round(100 * r / K) + ' %, ' + Math.round(d / K) + ' s, score ' + [0.05, 0.25, 0.5, 0.75, 0.95].map(u => Math.round(med(V, u))).join(' ') + (f ? ', manqués au-dessus de 1 000 : ' + f : '')); } console.log(String(n + 1).padStart(2), T.titre, '| pas', T.pas, 'pt', T.pt, 'prime', T.prime, '\n   ' + L.join('\n   ')); }
+  for (let n = de; n < a; n++) { const T = J.tour(n), L = []; for (const nom in PROFILS) { const V = []; let r = 0, d = 0, f = 0, o = 0; for (let i = 0; i < K; i++) { const s = partie(PROFILS[nom], n, servi(n), nom === 'sansfaute' ? 1 : forme()), v = J.score(s) / T.coef; d += s.t; if (s.reussi) { r++; V.push(v); } else if (v >= 1000) f++; if (v >= 2250) o++; } L.push(nom.padEnd(10) + ' réussi ' + Math.round(100 * r / K) + ' %, ' + Math.round(d / K) + ' s, score ' + [0.05, 0.25, 0.5, 0.75, 0.95].map(u => Math.round(med(V, u))).join(' ') + ', or ' + Math.round(100 * o / K) + ' %' + (f ? ', manqués au-dessus de 1 000 : ' + f : '')); } console.log(String(n + 1).padStart(2), T.titre, '| pas', T.pas, 'pt', T.pt, 'prime', T.prime, '\n   ' + L.join('\n   ')); }
 } else if (process.argv[2] === 'triche') {
   // Tenir puis lâcher, à toutes les cadences, sans bouger, en tirant toujours du même côté ou en agitant le doigt.
   const K = +(process.argv[3] || 40), M = []; for (const bas of [0.1, 0.3, 0.6, 0.95, 1.3, 1.6, 2, 2.6, 3.4, 7]) for (const haut of [0.05, 0.3, 0.9]) M.push(['tenu ' + bas + ' s, levé ' + haut + ' s', () => bas, () => haut]); M.push(['au hasard', () => 0.05 + alea() * 1.6, () => 0.04 + alea() * 0.5], ['au hasard, lent', () => 0.4 + alea() * 3, () => 0.1 + alea()], ['rien', () => 1, () => 1e9]);

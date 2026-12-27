@@ -5,7 +5,7 @@
 //         node outils/arcade/blisters-etalon.js 100 table        chaque niveau joué à part, quel que soit le précédent
 const J = require(require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'blisters.js'));
 const K = +(process.argv[2] || 100), QUI = process.argv[3] || 'tous', SEUL = process.argv[4] ? +process.argv[4] - 1 : -1;
-const alea = J.mulberry(+(process.env.GRAINE || 11)), gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.73;
+let tire = J.mulberry(+(process.env.GRAINE || 11)); const alea = () => tire(), gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.73;
 // sig : erreur (px) sur le point de chute, par seconde qu'il reste avant l'arrivée ; base : erreur au contact ; lire : temps entre deux lectures ;
 // vu : temps de réaction après un rebond ; l'erreur croît aussi avec la vitesse du comprimé ; main : vitesse de la main ; ecart : part des renvois où l'attention décroche ; soin : part de renvois visés ; tri : attention portée aux pastilles.
 const PROFILS = {
@@ -23,8 +23,8 @@ function cible(s) {
   if (s.machine) { const v = s.machine.tetes.filter(t => t.pv > 0), t = v[Math.floor(alea() * v.length)]; if (t) return [s.machine.x + t.dx, s.machine.bas + 8]; }
   const L = []; for (const q of s.plaq) if (!q.piege) for (const a of q.A) if (J.ouvrable(s, q, a)) L.push(J.monde(q, a)); return L.length ? L[Math.floor(alea() * L.length)] : null;
 }
-function niveau(n, P, res, bilan, triche) {
-  const p = J.plan(n), s = J.creer(p, Math.floor(alea() * 1e9), res); let lu = 0, dec = 0, suivi = null, prevu = 160, vol = -1, dors = false, tirT = 0.4 + alea() * 1.2, phase = alea() * 6;
+function niveau(n, P, res, bilan, triche, graine) {
+  const p = J.plan(n), s = J.creer(p, graine || Math.floor(alea() * 1e9), res); let lu = 0, dec = 0, suivi = null, prevu = 160, vol = -1, dors = false, tirT = 0.4 + alea() * 1.2, phase = alea() * 6;
   while (!s.fini && s.t < 300) {
     if (triche) {
       if (triche === 'marteleur') { const c = Math.floor(s.t * 9); s.dir = c % 2 ? 1 : -1; if (c !== lu) { lu = c; J.lancer(s); } }
@@ -65,6 +65,10 @@ function table(nom, a) {                                                      //
   return L;
 }
 function triche(tr) { const b = { t: 0, souffles: 0, figees: 0 }; const L = [0, 1, 2, 3].map(n => { const R = Array.from({ length: K * 3 }, () => niveau(n, null, 0, b, tr)), T = R.map(r => r.score).sort((x, y) => x - y); return `${(100 * R.filter(r => r.reussi).length / R.length).toFixed(1)} % (max ${T[T.length - 1]}, 98e centile ${T[Math.floor(T.length * 0.98)]}, moyen ${Math.round(T.reduce((a, v) => a + v, 0) / T.length)})`; }); console.log('triche', tr.padEnd(10), '| niveaux 1 à 4 :', L.join(', ')); }
+// Pour outils/arcade/equite.js : l'expert est inventé, à peine au-delà de l'adroit ; la graine du jeu et celle du joueur (sel) restent séparées. Réserve vide, sans élan.
+const PROFILS_E = Object.assign({}, PROFILS, { expert: { sig: 10, base: 4.4, lire: 0.085, vu: 0.18, main: 840, ecart: 0.006, soin: 0.92, tri: 0.97 } });
+module.exports = { equite: { PROFILS: PROFILS_E, tirages: J.TIRAGES, jouer(P, n, graine, sel) { tire = J.mulberry(sel); return niveau(n, P, 0, { t: 0, souffles: 0, figees: 0 }, null, graine); } } };
+if (require.main !== module) return;
 const { fork } = require('child_process'), lancer = (...a) => new Promise(r => { let t = ''; const c = fork(__filename, [K, ...a], { silent: true }); c.stdout.on('data', d => t += d); c.stderr.on('data', d => t += d); c.on('close', () => r(t)); });
 (async () => {
   if (QUI === 'tous') (await Promise.all([...Object.keys(PROFILS), ...TRICHE].map(q => lancer(q)))).forEach(t => process.stdout.write(t));
