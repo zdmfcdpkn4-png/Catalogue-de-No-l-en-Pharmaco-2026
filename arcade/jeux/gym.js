@@ -201,9 +201,9 @@
     /* Trampoline. D'abord le tempo : on rebondit, chaque appui juste au creux de la toile fait monter, et rien ne peut échouer. Le joueur lance la figure quand il veut ;
        elle part au rebond suivant. Puis les gestes en l'air, étalés sur le vol ; la pose à la dernière réception. h : la hauteur, de 0 à 1. */
     tramp: {
-      TC: 0.38, MAX: 10, BESOIN: [0, 0.3, 0.42, 0.55, 0.68, 0.8],
+      TC: 0.38, max: s => s.n < 8 ? 10 : 6, BESOIN: [0, 0.3, 0.42, 0.55, 0.68, 0.8],
       besoin(X) { return X && X.a !== "*" ? this.BESOIN[X.d] : 0.3; }, metres: h => 0.5 + 1.25 * h, duree: (s, h) => (0.92 + 0.62 * h) / s.vit,
-      deb(s, M) { Object.assign(M, { ph: "attente", t: 0, y: 0, th: 0, tau: 0, sr: 1, H: 0.7, Tf: 1, f: F0(0, "g"), mode: "pieds", pris: 0, cote: 0, tL: 9, h: 0.18, vin: 1.2, dep: 0.15, sauts: 0, arme: 0, gain: null, fait: -1, tb: 0, sol: 1 }); },
+      deb(s, M) { Object.assign(M, { ph: "attente", t: 0, y: 0, th: 0, tau: 0, sr: 1, H: 0.7, Tf: 1, f: F0(0, "g"), mode: "pieds", pris: 0, cote: 0, tL: 9, h: s.n < 8 ? 0.18 : 0.5, vin: 1.2, dep: 0.15, sauts: 0, arme: 0, gain: null, fait: -1, tb: 0, sol: 1 }); },
       fig(s, M, X) {
         const R0 = M.R, T0 = this.TC; M.t = 0; M.th = M.tau = 0; M.pris = 0; M.depO = 0; if (!M.arme) { M.ph = "tempo"; M.sol = 1; M.tb = R0.t; M.gain = null; R0.D = 1e9; return; }
         M.arme = 0; M.gain = null; M.ph = "toile"; const haut = M.h - this.besoin(X), k = borne(1 + 0.55 * haut, 0.88, 1.3), L = X.sq.slice(1), p0 = s.pas, t0 = s.tol; s.pas = p0 * k; s.tol = t0 * k;
@@ -220,7 +220,7 @@
       // Un rebond de tempo : la hauteur du suivant se décide au décollage.
       tempo(s, M, dt) {
         M.tb += dt; M.t = M.tb; if (M.sol) { const g = M.gain, h = g === null ? Math.max(0.12, M.h - 0.1) : borne(M.h + 0.32 * g * (1.12 - M.h) - 0.08 * (1 - g) * M.h, 0.12, 1); M.y = this.creuser(M, M.tb / this.TC, this.metres(M.tb < 0.2 && g === null ? M.h : h), this.duree(s, M.h), dt); if (M.tb >= this.TC) { M.tb -= this.TC; M.sol = 0; M.h = h; M.gain = null; M.H = this.metres(h); M.Tf = this.duree(s, h); M.vin = 4 * M.H / M.Tf; dire(s, "rebondit", { h }); } }
-        if (!M.sol) { const u = M.tb / M.Tf; M.y = Math.max(0, 4 * M.H * u * (1 - u)); if (u >= 1) { const r = M.tb - M.Tf; M.sauts++; M.sol = 1; M.tb = r; M.y = 0; if (s.j) couler(s, -0.05); if (!M.arme && M.sauts >= this.MAX) { M.arme = 1; dire(s, "depart"); } if (M.arme) lancer(s, r); } }
+        if (!M.sol) { const u = M.tb / M.Tf; M.y = Math.max(0, 4 * M.H * u * (1 - u)); if (u >= 1) { const r = M.tb - M.Tf; M.sauts++; M.sol = 1; M.tb = r; M.y = 0; if (s.j) couler(s, -0.05); if (!M.arme && M.sauts >= this.max(s) + 2 * s.j * (s.n < 8 ? 1 : 0.5)) { M.arme = 1; dire(s, "depart"); } if (M.arme) lancer(s, r); } }
       },
       // Le temps qui reste avant le prochain creux (négatif : il vient de passer).
       creux(M) { return M.sol ? 0.19 - M.tb : M.tb < 0.24 ? -(M.tb + 0.19) : M.Tf - M.tb + 0.19; },
@@ -897,7 +897,7 @@
     const BL = () => s.m.ph === "tempo" ? [172, pad.haut - 54, 180, 48] : [226, pad.haut - 116, 128, 34], surLancer = (x, y) => { if (!peutLancer(s)) return false; const b = BL(), m = 5; return x > b[0] - m && x < b[0] + b[2] + m && y > b[1] - m && y < b[1] + b[3] + m; };
     function bouton(x, y, w, h, t, c, px, bas0) { boite(ctx, x, y + (bas0 ? 3 : 0) + 4, w, h, h / 2, teinte(c, -0.42)); boite(ctx, x, y + (bas0 ? 3 : 0), w, h, h / 2, lin(ctx, 0, y, 0, y + h, [teinte(c, 0.38), c, teinte(c, -0.08)])); ctx.strokeStyle = N; ctx.lineWidth = 2; ctx.stroke(); texte(ctx, t, x + w / 2, y + h / 2 + (bas0 ? 3 : 0) + 1, px, N); }
     function tempo(y0) {
-      const M = s.m, X = s.prog[s.j], b = BL(), bes = AGRES.tramp.besoin(X), haut = M.h >= bes - 0.02, reste = AGRES.tramp.MAX - M.sauts; texte(ctx, (s.j ? "Ensuite : " : "") + X.nom, 15, y0 + 14, X.nom.length + (s.j ? 10 : 0) > 24 ? 12.5 : 14, C, "left"); texte(ctx, reste > 5 ? "sans se presser" : pl(Math.max(0, reste), "rebond", "rebonds") + " avant le départ", 345, y0 + 14, 11.5, reste > 5 ? P : OR, "right"); suiteDe(ctx, X.sq, 26, y0 + 48, Math.min(11.5, 72 / X.sq.length + 1), Math.min(29, 142 / X.sq.length));
+      const M = s.m, X = s.prog[s.j], b = BL(), bes = AGRES.tramp.besoin(X), haut = M.h >= bes - 0.02, reste = Math.ceil(AGRES.tramp.max(s) + 2 * s.j * (s.n < 8 ? 1 : 0.5) - M.sauts); texte(ctx, (s.j ? "Ensuite : " : "") + X.nom, 15, y0 + 14, X.nom.length + (s.j ? 10 : 0) > 24 ? 12.5 : 14, C, "left"); texte(ctx, reste > 5 ? "sans se presser" : pl(Math.max(0, reste), "rebond", "rebonds") + " avant le départ", 345, y0 + 14, 11.5, reste > 5 ? P : OR, "right"); suiteDe(ctx, X.sq, 26, y0 + 48, Math.min(11.5, 72 / X.sq.length + 1), Math.min(29, 142 / X.sq.length));
       if (M.arme) bouton(b[0], b[1], b[2], b[3], "Au prochain creux !", "#FFD45C", 16, true); else bouton(b[0], b[1], b[2], b[3], haut ? "Lancer la figure" : "Lancer quand même", haut ? "#6BE3A2" : "#C9BDF0", haut ? 17 : 14.5);
       if (eclat && tv - eclat.d < 0.55) etiquette(ctx, eclat.mot, 150, y0 - 11, 13, eclat.q >= 0.93 ? OR : eclat.q >= 0.5 ? VERT : "#C9BDF0", N);
     }
