@@ -27,7 +27,10 @@ function rameur(p, s, forme) {
 function course(p, n, graine, forme) { const s = J.creer(n, graine), r = rameur(p, s, forme); while (!s.fini && s.t < 400) { r(); J.unPas(s); s.evt.length = 0; } return s; }
 function marteler(n, graine, pas, flou, tenue) { const s = J.creer(n, graine); let pro = 1.5 + alea() * 0.5, lever = -1; while (!s.fini && s.t < 400) { if (lever > 0 && s.t >= lever) { J.relache(s); lever = -1; } if (s.t >= pro) { J.appui(s); const u = flou ? 0.5 + alea() : 1; lever = s.t + pas * u * tenue; pro = s.t + pas * u; } J.unPas(s); s.evt.length = 0; } return s; }
 const mel2 = (a, b, u) => a + (b - a) * u, forme = () => Math.max(0.6, 1 + gauss() * 0.2), coef = n => 1 + n / 2, moy = L => L.reduce((a, b) => a + b, 0) / Math.max(1, L.length), rg = (L, u) => L.slice().sort((a, b) => a - b)[Math.min(L.length - 1, Math.floor(u * L.length))];
-if (require.main !== module) module.exports = { PARFAIT, PROFILS, rameur, semer: x => { gr = x; } };
+// Expert : inventé lui aussi, à peine au-delà de l'adroit, un humain très entraîné. Réservé à la mesure commune (equite.js), absent des bilans ci-dessous.
+const EXPERT = { reac: 0.24, sig: 0.036, bevue: 0.006, cap: 0.25, vif: 0.97, gere: 0.98 };
+const equite = { PROFILS: Object.assign({ expert: EXPERT }, PROFILS), tirages: J.TIRAGES, jouer(p, n, graine, sel, f) { gr = sel | 0; const s = course(p, n, graine, f || forme()); return { score: J.score(s), reussi: s.reussi, t: s.t }; } };
+if (require.main !== module) module.exports = { PARFAIT, PROFILS, rameur, semer: x => { gr = x; }, equite };
 const MODE = require.main !== module ? 'rien' : process.argv[2], K = +process.argv[3] || 0, [DE, A] = (process.argv[4] || '1-' + NB).split('-').map(Number);   // dernier argument facultatif : niveaux, 1-12 par exemple
 if (MODE === 'rien') { } else if (MODE === 'parfait') {
   const Q = []; for (let n = DE - 1; n < Math.min(12, A); n++) { const S = []; for (let i = 0; i < (K || 30); i++) S.push(course(PARFAIT, n, 300 + i * 41, 1)); Q.push([rg(S.map(s => s.tA), 0.1), 1 + rg(S.map(s => s.somme / s.L), 0.9), rg(S.map(s => s.bonus), 0.9), moy(S.map(s => J.score(s) / coef(n)))]); }

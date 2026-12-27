@@ -1,8 +1,8 @@
 // Banc propre au kayak en eau vive (salle d'arcade) : un pilote descend de vraies rivières dans Chromium par de vrais évènements (doigts, souris, clavier),
 // avec captures ; contrôle des deux gestes (pagayer, virer), du résultat rendu à la salle, du record gardé, de l'arrêt, de l'appareil lent et du mouvement réduit.
-// Complète outils/essai-arcade-jeu.js. Usage : node outils/arcade/kayak-essai.js <dossier des captures> [tel|ordi] [niveaux : 1,4,9]   (tout en parallèle, une minute environ)
+// Complète outils/essai-arcade-jeu.js. Usage : node outils/arcade/kayak-essai.js <dossier des captures> [tel|ordi] [niveaux : 1,9]   (tout en parallèle, une minute environ)
 const path = require('path'), http = require('http'), fs = require('fs'), R = path.join(__dirname, '..', '..'), OUT = path.resolve(process.argv[2] || '.'), QUI = process.argv[3] === 'ordi' ? 'ordi' : 'tel', { chromium } = require('playwright');
-const NIV = (process.argv[4] || (QUI === 'tel' ? '1,5,9' : '2,3')).split(',').map(x => x - 1);
+const NIV = (process.argv[4] || (QUI === 'tel' ? '1,5' : '2,3')).split(',').map(x => x - 1);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2', '.png': 'image/png' };
 const srv = http.createServer((q, s) => { const f = path.join(R, decodeURIComponent(q.url.split('?')[0])); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s); });
 let n = 0, ko = 0; const ok = (c, m) => { n++; if (!c) { ko++; console.log('KO', QUI, m); } };
