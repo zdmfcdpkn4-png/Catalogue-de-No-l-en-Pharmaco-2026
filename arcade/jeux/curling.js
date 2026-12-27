@@ -765,7 +765,7 @@
     const secouer = (nx, ny, f) => { if (!calme) sec = [nx * f, -ny * f, .16]; };
     function evenements() {
       for (const e of s.ev) {
-        if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt({ mot: { or: "superbe", rate: "loin", adv: "subi" }[e.k] || "place", compte: e.c && (e.c.n ? e.c.eq ? "encaisse" : "marque" : "nul"), choc: e.robot && "robot", coup: e.q <= .5 && "contretemps" }[e.t] || e.t, { combo: e.serie, rang: e.c && e.c.n, force: e.t === "choc" ? Math.min(1, 0.25 + e.v / 4) : e.t === "coup" ? 0.3 + 0.3 * e.q : 0.6, cote: e.t === "coup" ? e.c * 0.45 : (e.x || 0) / 2.2 });
+        if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt({ mot: { or: "superbe", rate: "loin", adv: "subi" }[e.k] || "place", compte: e.c && (e.c.n ? e.c.eq ? "encaisse" : "marque" : "nul"), choc: e.robot && "robot", coup: e.q <= .5 && "contretemps", porte: !e.ok && "porteRatee" }[e.t] || e.t, { combo: e.serie, rang: e.c && e.c.n, force: e.t === "choc" ? Math.min(1, 0.25 + e.v / 4) : e.t === "coup" ? 0.3 + 0.3 * e.q : 0.6, cote: e.t === "coup" ? e.c * 0.45 : (e.x || 0) / 2.2 });
         if (e.t === "choc") {
           if (e.v > .5) vib(e.v > 3 ? "boum" : "coup"); claque(e.v); chocsV.push({ x: e.x, y: e.y, t: 0, f: Math.min(1, e.v / 5) }); const adv = s.P.filter(z => z.eq !== (s.q ? s.q.eq : 0) && Math.hypot(z.vx, z.vy) > 1.3).length;
           if (!calme) { for (let i = 0; i < Math.min(16, 3 + e.v * 2.4); i++) { const a = Math.atan2(e.ny, e.nx) + (Math.random() - .5) * 2.4, v = .8 + Math.random() * e.v * .6; eclats.push({ x: e.x, y: e.y, z: .15, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 1 + Math.random() * 2.4, t: 0, r: .02 + Math.random() * .035 }); }
