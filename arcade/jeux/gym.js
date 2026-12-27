@@ -27,8 +27,8 @@
     { titre: "Les anneaux de la chambre froide", court: "les anneaux", lieu: "froid", segs: [{ a: "anneaux", nb: 3, nf: 4 }], u: 0.43, fn: "tenue", nouveau: "La tenue : gardez le bleu, lâchez dans la zone" },
     { titre: "Les arçons de la centrifugeuse", court: "les arçons", lieu: "centri", segs: [{ a: "arcons", nb: 3, nf: 4 }], u: 0.431, fn: "ronde", nouveau: "La ronde : le pouce fait le tour de la croix" },
     { titre: "La forêt de portoirs", court: "les portoirs", lieu: "foret", segs: [{ a: "portoirs", nb: 4, nf: 5 }], u: 0.276, fn: "grand élan", nouveau: "Le grand élan : gardez l'orange, sautez un portoir" },
-    { titre: "Le duo du chapiteau", court: "le duo", lieu: "chapiteau", segs: [{ a: "tramp", nb: 3, nf: 5, duo: 1, m: ["c1", "t1", "v1", "v2", "g2", "d2"] }], u: 0.27, fn: "canon", nouveau: "En canon : l'autre montre le geste, vous répondez" },
-    { titre: "Le concours général", court: "le concours général", lieu: "palais", segs: [{ a: "saut", nb: 2, nf: 1 }, { a: "poutre", nb: 1, nf: 5 }, { a: "barre", nb: 1, nf: 6 }, { a: "sol", nb: 1, nf: 6 }], k: 3, u: 0.186, fn: "demande du jury", nouveau: "Le jury demande une figure : elle paie double" },
+    { titre: "Le duo du chapiteau", court: "le duo", lieu: "chapiteau", segs: [{ a: "tramp", nb: 3, nf: 5, duo: 1, m: ["c1", "t1", "v1", "v2", "g2", "d2"] }], u: 0.276, fn: "canon", nouveau: "En canon : l'autre montre le geste, vous répondez" },
+    { titre: "Le concours général", court: "le concours général", lieu: "palais", segs: [{ a: "saut", nb: 2, nf: 1 }, { a: "poutre", nb: 1, nf: 5 }, { a: "barre", nb: 1, nf: 6 }, { a: "sol", nb: 1, nf: 6 }], k: 3, u: 0.184, fn: "demande du jury", nouveau: "Le jury demande une figure : elle paie double" },
     { titre: "Le gala sous les étoiles", court: "le gala", lieu: "etoiles", segs: [{ a: "tramp", nb: 1, nf: 5, m: ["t1", "v1", "v2", "g2", "c2", "d2"] }, { a: "anneaux", nb: 1, nf: 4 }, { a: "arcons", nb: 1, nf: 5 }, { a: "portoirs", nb: 1, nf: 5 }], k: 2, u: 0.173, fn: "final libre", nouveau: "Le final libre : à vous d'inventer, en rythme" },
   ];
   const NOMS = { tramp: "Trampoline", saut: "Saut", poutre: "Poutre", barre: "Barre fixe", sol: "Sol", anneaux: "Anneaux", arcons: "Arçons", portoirs: "Portoirs" };
@@ -41,7 +41,7 @@
   const REP = [0.223, 0.233, 0.218, 0.183, 0.344, 0.202, 0.277, 0.149, 0.232, 0.719, 0.205, 0.197, 0.219, 0.17, 0.355, 0.204, 0.283, 0.147, 0.228, 0.607];
   // Par niveau. tol : largeur des fenêtres ; perte : ce que coûte au flux une figure manquée ou une chute (0 : rien ; négatif, aux deux premiers : il monte quand même un peu) ;
   // sans : la prime « Sans accroc » ; ronde : le temps entre deux flèches de la ronde.
-  const REG = { tol: [1.6, 1.4, 1.4, 1.6, 1.45, 1.4, 1.72, 1.52, 1.04, 1.9], perte: [-0.4, -0.4, 0], sans: [20, 20, 40], ronde: [0, 0, 0, 0, 0, 0, 0.9] };
+  const REG = { tol: [1.6, 1.4, 1.4, 1.6, 1.45, 1.4, 1.72, 1.52, 1.04, 1.5], perte: [-0.4, -0.4, 0, 1, 1, 1, 1, 0, 1, 0.2], sans: [20, 20, 40], ronde: [0, 0, 0, 0, 0, 0, 0.9] };
   const DUR = { fen: 0.955, niv: 0.014 };
   // Dans un concours : ce que vaut une unité de barème à chaque agrès, pour que les quatre pèsent autant.
   const POIDS = { tramp: 1.23, saut: 2.15, poutre: 1.11, barre: 0.77, sol: 0.75, anneaux: 1.14, arcons: 0.99, portoirs: 0.77 };
@@ -957,7 +957,7 @@
       if (LI.soir) { ctx.fillStyle = lin(ctx, W, 56, 0, H, ["rgba(255,140,70,.16)", "rgba(80,20,110,.14)"]); ctx.fillRect(0, 56, W, H); }
       if (s.phase === "jeu" && !clos) V.signes(ctx, P, s, M, vu);
       // Les points s'envolent de la gymnaste vers le bandeau.
-      volees = volees.filter(q => tv - q.d < 0.9); for (const q of volees) { const u = (tv - q.d) / 0.9, k = doux((u - 0.3) / 0.7), x = borne(mel(q.x, 316, k), 34, 316), y = mel(q.y - (calme ? 0 : 16 * doux(u * 3)), 74, k), px = mel(23, 14, k); ctx.globalAlpha = 1 - doux((u - 0.85) / 0.15); ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.strokeStyle = N; ctx.lineWidth = 5.5; ctx.strokeText("+" + mille(q.v), x, y); ctx.fillStyle = q.c; ctx.fillText("+" + mille(q.v), x, y); ctx.globalAlpha = 1; }
+      volees = volees.filter(q => tv - q.d < 0.9); for (const q of volees) { const u = (tv - q.d) / 0.9, k = doux((u - 0.3) / 0.7), xm = s.a === "tramp" ? 240 : 316, x = borne(mel(q.x, xm, k), 34, xm) /* au trampoline, ils passent à gauche du panneau de vitesse */, y = mel(q.y - (calme ? 0 : 16 * doux(u * 3)), 74, k), px = mel(23, 14, k); ctx.globalAlpha = 1 - doux((u - 0.85) / 0.15); ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.strokeStyle = N; ctx.lineWidth = 5.5; ctx.strokeText("+" + mille(q.v), x, y); ctx.fillStyle = q.c; ctx.fillText("+" + mille(q.v), x, y); ctx.globalAlpha = 1; }
       if (clos && s.reussi && !calme) for (let i = 0; i < 44; i++) { const u = (tv * 0.32 + i * 0.137) % 1, x = (i * 53 + 18 * Math.sin(tv * 2 + i)) % W; ctx.save(); ctx.translate(x, 56 + u * 520); ctx.rotate(tv * 3 + i); ctx.fillStyle = PUBLIC[i % 8]; ctx.fillRect(-3.5, -2, 7, 4); ctx.restore(); }
       ctx.restore(); tableau(dt);
       if (fiche) dessinerFiche(); else if (clos) bilan(); else if (s.phase === "entracte") classement(); else if (s.phase === "carte") dessinerCarte(); else if (s.phase === "note") dessinerNote(); else { ctx.fillStyle = "#1C0A56"; ctx.fillRect(0, pad.haut, W, H - pad.haut); reglerPave(); bande(); pad.dessiner(ctx, dt); }
