@@ -227,6 +227,13 @@
     plus("Sauts : " + Math.round(100 * Math.min(1, idee)) + " % du sans-faute", BAR.sauts * (T.jeu === "cible" ? borne((idee - 0.82) / 0.17, 0, 1.15) : borne((idee - 0.7) / 0.29, 0, 1.15)));
   }
   const score = s => s.total + s.extra;
+  // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de l'arrivée si l'on continue au même rythme (le vrai bilan, sur une copie). À l'arrivée, c'est le score.
+  const auBout = (x, a, typ) => x + (1 - a) * (a > .02 ? mel(typ, x / a, a) : typ);   // x acquis au bout de la part a du parcours : le total attendu ; typ, celui d'un bon parcours ordinaire
+  function enVue(s) {
+    if (s.fini) return score(s); const T = s.T, n = s.sauts.length, v = s.vol, part = n > s.i ? 0 : s.phase === "vol" && v ? .3 + .6 * borne(v.z / s.col.K, 0, 1) : s.phase === "elan" ? .2 : s.phase === "vent" ? .1 : s.phase === "recep" ? .9 : 0, fait = n / T.nb, a = Math.min(1, (n + part) / T.nb), c = s.coef;
+    const f = Object.assign({}, s, { gains: [], reussi: true, place: Math.min(s.place || 1, T.k || 1), total: Math.min(BAR.plafond * c, Math.max(s.total, auBout(s.total, fait, BAR.style * .85 * c))), sauts: n ? s.sauts : [{ style: 52 }], verts: auBout(s.verts, fait, T.verts * .75) });
+    solder(f); return s.total + a * (score(f) - s.total);
+  }
   // Ce que le jeu attend maintenant ; dans : secondes avant le geste parfait. Sert aux repères, au banc et à l'étalon.
   function attendu(s) {
     if (s.phase === "elan") return s.el.leve === null ? { t: "leve", dans: resteElan(s) - REG.avance } : { t: "rien" };
@@ -442,7 +449,7 @@
     const mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)");
     if (!LOGO) { LOGO = new Image(); LOGO.src = ICI + "../../img/menu-pharmacogames.webp"; } cv.style.touchAction = "none";
     cv.setAttribute("aria-label", "La dose de vol, saut à ski. " + T.titre + ". Touches 1, 2, 3 ou flèches puis Espace pour choisir la barre de départ. Espace pour s'élancer, gardez la touche enfoncée, relâchez-la au nez du tremplin. En vol, flèches gauche et droite pour garder la bulle au centre, puis Espace à la réception."); if (opt.espion) opt.espion(s);
-    let clos = false, arrete = false, minuterie = 0, tv = 0, direct = -1, lent = 0, eco = false, avant = performance.now(), msg = null, fondu = 1, doigt = null, uc = 0, touches = {}, clavier = false, secousse = 0, gloire = -9, comment = "", carteT = 0, ralenti = 0, zoom = 0, faceT = -9, boost = -9;
+    let clos = false, arrete = false, minuterie = 0, tv = 0, direct = -1, vueE = -1, lent = 0, eco = false, avant = performance.now(), msg = null, fondu = 1, doigt = null, uc = 0, touches = {}, clavier = false, secousse = 0, gloire = -9, comment = "", carteT = 0, ralenti = 0, zoom = 0, faceT = -9, boost = -9;
     let carte = !!opt.fiche; const amb = LI.amb ? c => vers(c, LI.amb[0], LI.amb[1]) : c => c, TN = q => { const o = Object.assign({}, q); for (const k of ["a", "b", "bas", "manche", "ski", "peau"]) if (o[k] || k === "peau") o[k] = amb(o[k] || "#F3CDA8"); return o; };
     const tenueDe = r => TN({ a: r.a, b: r.b, bas: teinte(r.a, -0.45), ski: "#FFFBF2", casque: r.casque, lettre: r.nom.replace("La ", "")[0] }), equipier = e => TN({ a: e.a, b: Y, bas: "#4A3590", manche: teinte(e.a, 0.12), ski: "#FFFBF2", logo: 1 }), MOI1 = TN(MOI);
     const PANO = panorama(NOM, Math.min(520, Math.max(300, cv.width / W * 230))); let SC = scene(s.col, NOM); const al0 = melange(9), flocs = []; for (let i = 0; i < 90; i++) flocs.push([al0(), al0(), 0.4 + al0() * 0.9, al0() * 6.3]); const poudre = [];
@@ -703,7 +710,7 @@
           const D = e; comment = (L => L[Math.floor(Math.random() * L.length)])(DITS[D.r === "telemark" && D.d > s.col.hs ? "long" : D.r]); jet([M.p[0], M.p[1] + 0.1, M.p[2]], D.r === "chute" ? 46 : 20, D.r === "chute" ? 7 : 4); secousse = calme ? 0 : D.r === "chute" ? 0.55 : 0.22; if (D.r === "telemark") faceT = tv; vib(D.r === "chute" ? "boum" : D.r === "telemark" ? "bravo" : "coup"); if (!(D.r === "telemark" && D.q >= 0.999)) dit(D.r === "telemark" ? "Télémark !" : D.r === "chute" ? "Dans la poudreuse !" : D.r === "deuxpieds" ? "Sur deux pieds" : "Réception bancale", D.r === "telemark" ? 1 : -1); if (D.d >= s.col.K && D.r === "telemark") gloire = tv; pop(virgule(D.d) + " m", 180, 178, 50, D.r === "telemark" ? "#FFD95A" : "#FFFFFF", 1.5); if (D.pts) pop("+" + D.pts, 180, 226, 30, D.r === "telemark" ? "#7CFFC0" : "#FFFFFF", 1.5); if (D.r === "telemark") { ouvrir([M.p[0], M.p[1] + 0.1, M.p[2]]); jet([M.p[0], M.p[1] + 0.2, M.p[2]], D.q > 0.9 ? 26 : 12, 5, { or: "#FFD98A", vy: 3 }); ralenti = D.q > 0.6 ? 0.45 : 0; }
         } else if (e.k === "rivalpose") { jet([0, e.vol.y + 0.1, e.vol.z], 14, 4); faceT = tv; } else if (e.k === "tour") { fondu = 1; SC = scene(s.col, NOM); poudre.length = 0; } else if (e.k === "fin") { if (s.reussi) { gloire = tv; faceT = tv; vib("bravo"); } }
       }
-      s.evt.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ vitesse: s.vol ? s.vol.vs || Math.hypot(s.vol.vz, s.vol.vy) : s.phase === "elan" && s.el ? s.el.v : 0 }); const v = score(s); if (v !== direct) { direct = v; if (opt.onScore) opt.onScore(v); }
+      s.evt.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ vitesse: s.vol ? s.vol.vs || Math.hypot(s.vol.vz, s.vol.vy) : s.phase === "elan" && s.el ? s.el.v : 0 }); const v = score(s), en = Math.round(enVue(s) / 10) * 10; if (v !== direct || en !== vueE) { direct = v; vueE = en; if (opt.onScore) opt.onScore(v, en); }
     }
     function dessiner(dt) {
       tv += dt; const M = moi(dt); viser(M, dt); secousse = Math.max(0, secousse - dt); ctx.save(); ctx.beginPath(); ctx.rect(0, 58, W, H - 58); ctx.clip(); if (secousse > 0) ctx.translate(Math.sin(tv * 60) * secousse * 8, Math.cos(tv * 47) * secousse * 6);
@@ -774,6 +781,6 @@
     stats: [{ cle: "metres", nom: "Mètres volés" }, { cle: "record", nom: "Plus long saut (m)", max: 1 }, { cle: "telemarks", nom: "Télémarks réussis" }, { cle: "impulsions", nom: "Impulsions parfaites" }, { cle: "audela", nom: "Sauts au-delà du point K" }, { cle: "duels", nom: "Duels gagnés" }],
     niveau: n => { const t = tour(n), r = { titre: t.titre, objectif: t.objectif }; if (t.nouveau) r.nouveau = t.nouveau; return r; },
     regles, jouer,
-    _coeur: { TIRAGES, REF, BAR, regle, graine: (n, k) => PharmacoSocle.graineNiveau("sautski", n, k === undefined ? TIRAGES[n] : k), creer, pas, petit, tour, attendu, appui, relache, glisser, choisir, passer, score, ventA, colline, prevoir, lancer, panorama, REG, NIVEAUX, DUR, TREMPLINS },
+    _coeur: { TIRAGES, REF, BAR, regle, graine: (n, k) => PharmacoSocle.graineNiveau("sautski", n, k === undefined ? TIRAGES[n] : k), creer, pas, petit, tour, attendu, appui, relache, glisser, choisir, passer, score, enVue, ventA, colline, prevoir, lancer, panorama, REG, NIVEAUX, DUR, TREMPLINS },
   };
 })();
