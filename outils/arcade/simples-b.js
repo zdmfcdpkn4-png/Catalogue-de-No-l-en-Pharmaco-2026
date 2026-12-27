@@ -6,10 +6,10 @@ const publier = (jeu, J) => { const N = globalThis.PharmacoArcadeNiveaux; if (!N
 // Duel et escrime : même pilote, mêmes ratés. Défense ratée : aucune réponse au coup. Attaque ratée : l'autre bouton ; s'il n'y en a qu'un, la mauvaise croix, ou l'appui oublié.
 const NET = { bruit: 0, lit: 1, sur: 1, feinte: 1, trop: 0, tenue: 0 };
 const lame = (J, est, arme, compter, W, f) => {
-  const { croix, appui, pas } = J, cle = s => [s.manche, s.rep, s.i, s.a.suite.length, s.a.k, s.a.milieu, s.a.reprise, s.a.etat === 'ouvert'].join('/'), geste = s => J.lire[s.a.combo.g[s.a.k]];
+  const { croix, appui, pas } = J, cle = s => [s.manche, s.rep, s.i, s.a.suite.length, s.a.k, s.a.milieu, s.a.reprise, s.a.etat === 'ouvert'].join('/'), geste = s => J.lire[(s.a.combo || s.a.choix[0]).g[s.a.k]];
   return avec(J, Object.assign({
     croix(s, d) { if (d >= 0 && arme.includes(s.a.etat) && est(cle(s))) return; croix(s, d >= 0 && s.a.etat === 'ouvert' && d === geste(s).d && est(cle(s)) ? s.L.boutons > 1 ? d : 3 : d); },
-    appui(s, b) { if (s.a.etat !== 'ouvert' && !arme.includes(s.a.etat) || !est(cle(s))) return appui(s, b); if (s.a.etat === 'ouvert') { if (s.L.boutons > 1) appui(s, 1 - b); else if (geste(s).d !== undefined) appui(s, b); } },
+    appui(s, b) { if (s.a.etat !== 'ouvert' && !arme.includes(s.a.etat) || !est(cle(s))) return appui(s, b); if (s.a.etat === 'ouvert') { if (s.L.boutons > 1) appui(s, b > 1 ? 0 : 1 - b); else if (geste(s).d !== undefined) appui(s, b); } },
     pas(s, dt) { pas(s, dt); s.evt.forEach(compter); },
   }, W), f);
 };
