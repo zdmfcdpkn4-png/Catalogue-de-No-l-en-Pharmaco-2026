@@ -5,6 +5,7 @@
 // node outils/arcade/rugby-etalon.js profils [rencontres] [1,2,3]    scores médians des quatre profils au même niveau, égalités, progrès du joueur moyen
 // node outils/arcade/rugby-etalon.js montee [1,2,3]                  étapes, fonctions, vitesse, durée, score sans faute puis avec une et deux petites erreurs
 // node outils/arcade/rugby-etalon.js ref                            style de référence REF, d'après le pilote sans faute, à recopier dans le jeu
+// node outils/arcade/rugby-etalon.js plat [rencontres]              seuil de style du platine PLAT, à recopier dans le jeu
 // node outils/arcade/rugby-etalon.js marteleur [rencontres] [1]      ce que gagne celui qui martèle, se colle au bord ou ne touche à rien
 // node outils/arcade/rugby-etalon.js preuve [rencontres]             rien ne se bloque : gestes au hasard, chaque rencontre finit, durée la plus longue
 const path = require('path'); globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
@@ -51,14 +52,16 @@ const MARTEAUX = {
 };
 function marteler(n, f, graine) { const s = J.creer(n, graine, {}), m = { t: 0 }; let k = 0; while (!s.fini && k++ < 60000) { if (f) f(s, m); J.unPas(s); s.evt.length = 0; } return s; }
 const formeDe = () => Math.max(.6, 1 + gauss() * .16), nivs = (a, d) => a ? a.split(',').map(x => x - 1) : d, graine = () => 1 + Math.floor(alea() * 1e9), pts = s => J.score(s) / s.p.coef, med = v => v >= 2450 ? 3 : v >= 2250 ? 2 : v >= 1875 ? 1 : 0;
-// Le pilote sans faute : il fait ce que le jeu demande, au meilleur instant. fautes : 1, un tir passé loin du cœur ; 2, un plaquage en plus.
-function parfait(n, fautes) {
+// Le pilote sans faute : il fait ce que le jeu demande, au meilleur instant. fautes : 1, un tir manqué, à côté des perches ; 2, un plaquage en plus.
+// Il joue plusieurs fois, en agissant plus ou moins près du défenseur : son meilleur passage est retenu.
+function parfait(n, fautes) { let m = null; for (let c = 0; c < 4; c++) for (let q = 0; q < 6; q++) { const s = sansFaute(n, fautes, c, q % 3, q > 2); if (!m || J.score(s) > J.score(m) || J.score(s) === J.score(m) && s.style > m.style) m = s; } return m; }
+function sansFaute(n, fautes, c0, q0, bras) { // bras : avec ou sans raffut
   const s = J.creer(n, 0, {}), L = J.REGL; let k = 0, der = -9, rate = 0, heurt = 0; J.partir(s);
   while (!s.fini && k++ < 90000) { const c = J.conseil(s), p = s.p, r = p.L - s.z;
     if (s.ph === 'course') { const R = s.rid.find(q => !q.passe), d = R && s.D.filter(q => q.R === R && q.role !== 'soutien' && q.fige <= 0).sort((a, b) => a.z - b.z)[0], dz = d ? d.z - s.z : 9;
       if (s.tit) s.vise = s.x - s.tit.c * 2.4; else if (fautes > 1 && !heurt && s.action === 2 && R && R.i === 0) { if (s.st.plaques || s.temps) heurt = 1; else if (R.type === 'l' || R.type === 'm') { const q = s.D.filter(a => a.R === R).sort((a, b) => Math.abs(a.x - s.x) - Math.abs(b.x - s.x))[0]; s.vise = q ? q.x : s.x; } }
-      else if (p.plg && r < 2.3 && r > 0) J.toucher(s, 1); else if (R && R.type === 's') { s.vise = s.x; if (R.vu && dz < 1.35 && s.t - der > .2) { der = s.t; J.toucher(s, R.libre); } } else if (R && R.type === 'a') { if (R.vu && dz < (p.raf && s.souffle >= 1 ? 1.2 : 1.9) && s.t - der > .5) { der = s.t; if (p.raf && s.souffle >= 1) J.toucher(s, 0); else s.vise = s.x + (s.x > 0 ? -1 : 1) * 3.6; } } else if (R) s.vise = c.x; else s.vise = s.x * .5; }
-    else if (s.ph === 'tir' && s.tp > .75) { const loin = fautes && !rate && s.nTir === 1; s.tir.vise = J.visee(s, s.tir, s.tir.cx + (loin ? 2.2 : 0)); s.tir.tire = J.TIRE.coeur; if (s.tp > .8) { J.unPas(s); if (loin) rate = 1; J.frapper(s); } }
+      else if (p.plg && r < 2.3 && r > 0) J.toucher(s, 1); else if (R && R.type === 's') { s.vise = s.x; if (R.vu && dz < 1.05 + .1 * q0 && s.t - der > .2) { der = s.t; J.toucher(s, R.libre); } } else if (R && R.type === 'a') { if (R.vu && dz < (bras && p.raf && s.souffle >= 1 ? 1.05 + .06 * q0 : 1.25 / p.gen + .25 + .13 * c0) && s.t - der > .5) { der = s.t; if (bras && p.raf && s.souffle >= 1) J.toucher(s, 0); else s.vise = s.x + (s.x > 0 ? -1 : 1) * 3.6; } } else if (R) s.vise = c.x; else s.vise = s.x * .5; }
+    else if (s.ph === 'tir' && s.tp > .75) { const loin = fautes && !rate && s.nTir === 1; s.tir.vise = J.visee(s, s.tir, s.tir.cx + (loin ? 4.2 : 0)); s.tir.tire = J.TIRE.coeur; if (s.tp > .8) { J.unPas(s); if (loin) rate = 1; J.frapper(s); } }
     else if (s.ph === 'melee' && c.temps >= 1 && Math.abs(c.e) < .006 && s.mel.der < c.temps) J.toucher(s, 1);
     J.unPas(s); s.evt.length = 0; } return s; }
 module.exports = { parfait, jouer, marteler, PROFILS, MARTEAUX, J };
@@ -75,6 +78,8 @@ if (require.main === module) {
     for (const n of nivs(process.argv[3], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])) { const p = J.plan(n), et = p.tirs ? p.tirs.length : p.sr * (p.rid.length + 1 + (p.plg ? 1 : 0) + (p.melee ? 1 : 0)), L = F.filter(([c]) => c === 'aa' ? p.rid.includes('a') : p[c]).map(([c, nom]) => { const neuf = !vu[c]; vu[c] = 1; return (neuf ? '+' : '') + nom; }), D = []; for (let i = 0; i < 60; i++) D.push(jouer(PROFILS.moyen, n, 0, formeDe()).t); D.sort((a, b) => a - b); const P = [0, 1, 2].map(q => { const s = parfait(n, q); return [Math.round(J.score(s) / p.coef), s.pts, Math.round(s.t), s.style]; }); if (P[0][0] < 2500 || P[1][0] < 2250) mal++;
       console.log(String(n + 1).padStart(2), '| étapes', et, '|', p.sr ? p.sr + ' courses et tirs' : p.tirs.length + ' tirs', '| course, tir' + L.map(x => ', ' + x).join(''), '| vitesse', p.v, 'm/s, défense', p.vd || 0, '| durée du moyen', Math.round(D[30]) + ' s | sans faute', P[0][0], '(' + P[0][1] + ' à ' + p.obj + ', ' + P[0][2] + ' s), un tir manqué', P[1][0] + ', un plaquage en plus', P[2][0], process.env.STYLE ? '| style ' + Math.round(P[0][3]) : ''); } if (mal) process.exitCode = 1;
   } else if (MODE === 'ref') { console.log(nivs(process.argv[4], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]).map(n => Math.floor(parfait(n, 0).style / 1.13 / 50) * 50).join(', ')); // le style du pilote sans faute, un peu au-dessus de la référence
+  } else if (MODE === 'plat') { // style qui ouvre le platine : un expert sur huit, l'adroit sous 6 %
+    const K = +(process.argv[3] || 200); console.log(nivs(process.argv[4], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]).map(n => { const Q = ['expert', 'adroit'].map(nom => { const L = []; for (let i = 0; i < K; i++) { const s = jouer(PROFILS[nom], n, 0, formeDe()); L.push(s.reussi && s.pur ? s.style / s.p.ref : 0); } return L.sort((a, b) => b - a); }); return Math.min(1.12, Math.max(.95, Q[0][Math.floor(K * .125)], Q[1][Math.floor(K * .06)])).toFixed(3); }).join(', '));
   } else if (MODE === 'ref0') { // style de référence : l'or (0,833 du sans-faute) à un tiers des réussites de l'adroit
     const K = +(process.argv[3] || 300); console.log(nivs(process.argv[4], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]).map(n => { const S = []; for (let i = 0; i < K; i++) { const s = jouer(PROFILS.adroit, n, 0, formeDe(), {}, i % 3 === 0); if (s.reussi) S.push(s.style); } S.sort((a, b) => a - b); return Math.round(S[Math.floor(S.length * .67)] / .833 / 50) * 50; }).join(', '));
   } else if (MODE === 'marteleur') {

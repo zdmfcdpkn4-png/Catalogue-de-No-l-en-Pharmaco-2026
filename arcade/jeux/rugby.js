@@ -29,27 +29,29 @@
     { cle: "ligne", titre: "La première ligne", lieu: "stade", rival: "Bouchons", sr: 5, hw: 7, L: 34, obj: 34, rid: "ll", tr: 0, vies: 2, k: 4, vu: 10.4, vd: 3.4, va: 1, lib: 1.15, marge: .7, ecart: 4.4, v: 7, gen: 1.3, plg: 1, nouveau: "Le plongeon : touchez juste avant la ligne" },
     { cle: "deux", titre: "Le dernier rempart", lieu: "village", rival: "Compresses", sr: 5, hw: 7.5, L: 40, obj: 30, rid: "lla", tr: 0, vies: 2, k: 4, vu: 10, vd: 3.7, va: 1.1, lib: 1.1, marge: .7, ecart: 4.2, v: 7.2, gen: 1.2, plg: 1, nouveau: "Le crochet : un coup de doigt sec sur le côté" },
     { cle: "boue", titre: "Deux sous la pluie", lieu: "pluie", rival: "Pansements", sr: 6, hw: 7.5, L: 41, obj: 35, rid: "lsa", tr: 0, vies: 2, k: 4, vu: 9.6, vd: 3.9, va: 1.3, lib: 1.1, marge: .7, ecart: 4.2, v: 7.3, gen: 1.1, sou: 1, plg: 1, nouveau: "La passe : touchez du côté de l'équipier libre" },
-    { cle: "perches", titre: "Les perches au couchant", lieu: "couchant", rival: "Vents d'ouest", hw: 9, L: 44, obj: 64, rid: "", tr: 7, v: 7, tirs: [-5, 0, 5, 6, 0, -6, -7, 7, 0, 0, -7, 6, 8, -8, 0], vent: 1.9, trem: .012, nouveau: "Le vent : la mire bouge, ramenez-la" },
+    { cle: "perches", titre: "Les perches au couchant", lieu: "couchant", rival: "Vents d'ouest", hw: 9, L: 44, obj: 56, rid: "", tr: 7, v: 7, tirs: [-5, 0, 5, 6, 0, -6, -7, 7, 0, 0, -7, 6, 8, -8, 0], vent: 1.9, trem: .012, nouveau: "Le vent : la mire bouge, ramenez-la" },
     { cle: "sept", titre: "À sept, grand large", lieu: "ete", rival: "Cartons", sr: 6, hw: 10, L: 44, obj: 35, rid: "ala", tr: 1, vies: 2, k: 5, vu: 10, vd: 4.4, va: 1.5, lib: 1.1, marge: .6, ecart: 5, v: 8.1, sou: 1, vent: 1, raf: 1, trem: .008, plg: 1, or: 1, nouveau: "Le raffut : touchez le joueur juste au contact" },
-    { cle: "melee", titre: "La mêlée du lundi", lieu: "brume", rival: "Palettes", sr: 6, hw: 7.5, L: 27, obj: 45, rid: "la", gen: 0.95, tr: 0, vies: 2, k: 4, vu: 9.4, vd: 4.9, va: 1.5, lib: 0.98, marge: .55, ecart: 4.2, v: 7.6, sou: 1, vent: 1, raf: 1, melee: 1, T: 0.54, pousse: 0.32, trem: .01, plg: 1, or: 1, nouveau: "La mêlée : poussez ensemble, au bon temps" },
+    { cle: "melee", titre: "La mêlée du lundi", lieu: "brume", rival: "Palettes", sr: 6, hw: 7.5, L: 27, obj: 46, rid: "la", gen: 0.95, tr: 0, vies: 2, k: 4, vu: 9.4, vd: 5, va: 1.5, lib: 0.98, marge: .55, ecart: 4.2, v: 7.6, sou: 1, vent: 1, raf: 1, melee: 1, T: 0.53, pousse: 0.32, trem: .01, plg: 1, or: 1, nouveau: "La mêlée : poussez ensemble, au bon temps" },
     { cle: "nuit", titre: "La nocturne", lieu: "nuit", rival: "Gardes de nuit", sr: 7, hw: 7.8, L: 46, obj: 49, rid: "lsla", gen: 0.92, tr: 6, vies: 2, eq: 0.42, k: 4, vu: 9.2, vd: 4.8, va: 1.5, lib: 0.95, marge: .5, ecart: 4.3, v: 7.9, sou: 1, vent: 1.2, raf: 1, caps: 1, trem: .012, plg: 1, or: 1, nouveau: "Rester debout : glissez du côté de la flèche" },
-    { cle: "neige", titre: "Le match des flocons", lieu: "neige", rival: "Glacières", sr: 7, hw: 7.8, L: 46, obj: 50, rid: "slsa", gen: 0.88, tr: 6, vies: 2, eq: 0.38, k: 4, vu: 9.2, vd: 5, va: 1.6, lib: 0.88, marge: .5, ecart: 4.2, v: 8, sou: 1, vent: 1.2, raf: 1, glisse: .5, caps: 1, trem: .014, plg: 1, or: 1, nouveau: "Les crampons patinent : partez plus tôt" },
-    { cle: "finale", titre: "La finale", lieu: "finale", rival: "Grands Formats", sr: 7, hw: 8, L: 48, obj: 59, rid: "lsla", gen: 0.86, tr: 0, vies: 2, eq: 0.36, k: 4, vu: 9.8, vd: 5, va: 1.8, lib: 0.85, marge: .45, ecart: 4.4, v: 8.2, sou: 1, vent: 1.5, raf: 1, leurre: .4, caps: 1, mort: 1, trem: .016, plg: 1, or: 1, nouveau: "Le leurre : le passage se ferme, un autre s'ouvre" },
-    { cle: "plage", titre: "La marée montante", lieu: "plage", rival: "Bouées", sr: 8, hw: 8.4, L: 46, obj: 60, rid: "lasa", gen: 0.8, tr: 0, vies: 1, eq: 0.34, k: 4, vu: 9.4, vd: 5.2, va: 1.9, lib: 0.78, marge: .42, ecart: 4.2, v: 8.3, sou: 1, vent: 1.6, raf: 1, leurre: .4, caps: 1, maree: 3.4, drop: 1, trem: .018, plg: 1, or: 1, nouveau: "Le drop : un coup de doigt vers le haut, 3 points" },
-    { cle: "toit", titre: "Le toit de la pharmacie", lieu: "toit", rival: "Aérations", sr: 8, hw: 7, L: 48, obj: 61, rid: "slas", gen: 0.76, tr: 5, vies: 1, eq: 0.32, k: 4, vu: 9.6, vd: 5.4, va: 2.1, lib: 0.74, marge: .4, ecart: 4, v: 8.5, sou: 1, vent: 2, raf: 1, leurre: .45, caps: 1, pours: 1, tourne: 1, cible: .8, drop: 1, trem: .02, plg: 1, or: 1, nouveau: "Vent tournant, et un poursuivant dans le dos" },
+    { cle: "neige", titre: "Le match des flocons", lieu: "neige", rival: "Glacières", sr: 7, hw: 7.8, L: 46, obj: 52, rid: "slsa", gen: 0.88, tr: 6, vies: 2, eq: 0.38, k: 4, vu: 9.2, vd: 5, va: 1.6, lib: 0.88, marge: .5, ecart: 4.2, v: 8, sou: 1, vent: 1.2, raf: 1, glisse: .5, caps: 1, trem: .014, plg: 1, or: 1, nouveau: "Les crampons patinent : partez plus tôt" },
+    { cle: "finale", titre: "La finale", lieu: "finale", rival: "Grands Formats", sr: 7, hw: 8, L: 48, obj: 62, rid: "lsla", gen: 0.86, tr: 0, vies: 2, eq: 0.36, k: 4, vu: 9.8, vd: 5, va: 1.8, lib: 0.85, marge: .45, ecart: 4.4, v: 8.2, sou: 1, vent: 1.5, raf: 1, leurre: .4, caps: 1, mort: 1, trem: .016, plg: 1, or: 1, nouveau: "Le leurre : le passage se ferme, un autre s'ouvre" },
+    { cle: "plage", titre: "La marée montante", lieu: "plage", rival: "Bouées", sr: 8, hw: 8.4, L: 46, obj: 63, rid: "lasa", gen: 0.78, tr: 0, vies: 2, eq: 0.34, k: 4, vu: 9.4, vd: 5.2, va: 1.9, lib: 0.76, marge: .42, ecart: 4.2, v: 8.3, sou: 1, vent: 1.6, raf: 1, leurre: .4, caps: 1, maree: 3.4, drop: 1, trem: .018, plg: 1, or: 1, nouveau: "Le drop : un coup de doigt vers le haut, 3 points" },
+    { cle: "toit", titre: "Le toit de la pharmacie", lieu: "toit", rival: "Aérations", sr: 8, hw: 7, L: 48, obj: 62, rid: "slas", gen: 0.76, tr: 5, vies: 1, eq: 0.32, k: 4, vu: 9.6, vd: 5.4, va: 2.1, lib: 0.74, marge: .4, ecart: 4, v: 8.5, sou: 1, vent: 2, raf: 1, leurre: .45, caps: 1, pours: 1, tourne: 1, cible: .8, drop: 1, trem: .02, plg: 1, or: 1, nouveau: "Vent tournant, et un poursuivant dans le dos" },
   ];
   // Les perches : cinq séquences de trois côtés. Trois coups passés, SEQ points de plus ; le buteur recule à chaque réussite ; à 30 m et plus, ballon d'or à 5 points.
   const SEQ = 2, cote3 = x => x < -1 ? -1 : x > 1 ? 1 : 0, seqDe = (p, k) => p.tirs.slice(3 * Math.floor(k / 3), 3 * Math.floor(k / 3) + 3).map(cote3), recul = s => borne(19 + 1.6 * s.rec, 19, 37);
   // Style (points de gestes) d'un sans-faute, par rencontre : relevé sur les joueurs simulés (outils/arcade/rugby-etalon.js).
-  const REF = [9100, 10350, 12300, 15700, 16500, 15700, 17050, 20050, 19600, 22650, 21150, 22300];
+  const REF = [9100, 10350, 12350, 16450, 16500, 15750, 17050, 21750, 19850, 23350, 22250, 24100];
+  // Style, rapporté à REF, qui ouvre le platine après un sans-faute : un peu plus haut pour qui arrive avec l'élan du niveau précédent ; environ un expert simulé sur huit (même outil, commande « plat »).
+  const PLAT = [1.112, 1.094, 1.083, 1.026, 1.114, 1.064, 1.120, 1.007, 1.052, 1.067, 1.108, 1.008];
   // Au-delà des douze : une tournée qui reprend ces lieux, un peu plus dure à chaque étape.
   const SUITE = [9, 7, 5, 10, 8, 11, 6, 3];
   // Tracé et marque des huit premières étapes de la tournée, choisis à l'étalon pour que la difficulté monte sans mur.
-  const ETAPES = [[3, 66], [0, 51], [6, 46], [3, 63], [3, 55], [3, 62], [4, 40], [1, 63]];
+  const ETAPES = [[3, 71], [0, 51], [6, 46], [3, 63], [3, 55], [3, 62], [4, 40], [1, 63]];
   const plan = n => {
     n = Math.max(0, Math.floor(n) || 0); const t = n - NIVEAUX.length, i = t < 0 ? n : SUITE[t % SUITE.length], e = Math.max(0, t + 1), N0 = NIVEAUX[i], r = t < 0 ? 0 : 1 - Math.exp(-(e + 1.5) / 5);
     const p = Object.assign({ vu: 12, k: 4, marge: .9, ecart: 4, sou: 0, vent: 0, gen: 1, raf: 0, cible: 0, mort: 0, drop: 0, trem: 0, boue: 0, glisse: 0, leurre: 0, pours: 0, caps: 0, maree: 0, melee: 0, vies: 2, eq: 0, T: .74, pousse: .3, tourne: 0, C: 0, sr: 0, doux: 0, plg: 0, or: 0 }, N0, { n, i, coef: 1 + n / 2, ref: REF[i] });
-    if (t >= 0) { p.titre = "Tournée " + e + " : " + ["la finale", "la nocturne", "à sept", "la marée", "les flocons", "le toit", "la mêlée", "la gadoue"][t % SUITE.length]; p.nouveau = t ? undefined : "La tournée : chaque étape est plus dure"; p.vd = mel(p.vd, 5.8, r); p.va = mel(p.va, 2.8, r); p.lib = mel(p.lib, .58, r); p.gen = mel(p.gen, .62, r); p.vies = 1; p.marge = mel(p.marge, .3, r); p.v = mel(p.v, 9, r); p.vu = mel(p.vu, 9, r); p.trem = mel(p.trem, .026, r); p.vent = mel(p.vent, 2.4, r); p.leurre = mel(p.leurre, .6, r); p.T = mel(p.T, .6, r); if (t < ETAPES.length) [p.tr, p.obj] = ETAPES[t]; else { p.tr = 0; p.obj = Math.round(p.obj * 1.28) + e - 9; } if (p.cle === "boue") { p.boue = 5; p.sou = 1; p.eq = .4; } if (p.sr) p.sr = Math.min(10, p.sr + 1 + Math.floor(e / 4)); p.ref *= 1 + .05 * r; }
+    if (t >= 0) { p.titre = "Tournée " + e + " : " + ["la finale", "la nocturne", "à sept", "la marée", "les flocons", "le toit", "la mêlée", "la gadoue"][t % SUITE.length]; p.nouveau = t ? undefined : "La tournée : chaque étape est plus dure"; p.vd = mel(p.vd, 5.8, r); p.va = mel(p.va, 2.8, r); p.lib = mel(p.lib, .58, r); p.gen = mel(p.gen, .62, r); p.vies = 1; p.marge = mel(p.marge, .3, r); p.v = mel(p.v, 9, r); p.vu = mel(p.vu, 9, r); p.trem = mel(p.trem, .026, r); p.vent = mel(p.vent, 2.4, r); p.leurre = mel(p.leurre, .6, r); p.T = mel(p.T, .6, r); if (t < ETAPES.length) [p.tr, p.obj] = ETAPES[t]; else { p.tr = 0; p.obj = Math.round(p.obj * 1.28) + e - 9; } if (p.cle === "boue") { p.boue = 5; p.sou = 1; p.eq = .4; } if (p.sr) p.sr = Math.min(10, p.sr + 1 + Math.floor(e / 4)); p.ref *= (1 + .05 * r) * (p.sr ? Math.pow(p.sr / N0.sr, .8) : 1); }
     return p;
   };
 
@@ -211,7 +213,7 @@
     if (Math.abs(e) <= REGL.parfait) { M.av += .78; M.coup = 1; gagner(s, "pousse", true, { e }, undefined, 1 - Math.abs(e) / REGL.parfait); } else if (Math.abs(e) <= REGL.bon) { M.av += .5; M.coup = .6; gagner(s, "poussem", false, { e }); } else { M.av -= .45; casser(s); ev(s, "contretemps", { e }); }
   }
 
-  function finir(s) { s.mem.ret = s.ret; s.reussi = s.pts >= s.p.obj; phase(s, "fin"); ev(s, s.reussi ? "gagne" : "perduM"); }
+  function finir(s) { if (!s.coute.plaques && s.hist.every(Boolean) && s.st.essais === (s.p.sr || 0)) { const v0 = score(s); s.pur = true; ev(s, "pur", { pts: score(s) - v0 }); } s.mem.ret = s.ret; s.reussi = s.pts >= s.p.obj; phase(s, "fin"); ev(s, s.reussi ? "gagne" : "perduM"); }
   // Une course, un tir : le tir a lieu même si la course a échoué.
   const tirer = s => preparerTir(s, borne(s.xe || 0, -s.p.hw + 1, s.p.hw - 1) * .75, 21, 2);
   function enchainer(s) { // Après un tir : la série suivante, ou la fin.
@@ -281,9 +283,10 @@
     else if (s.ph === "fin") { if (s.tp > 3.2) s.fini = true; }
   }
 
-  /* ----- le score : la marque, puis les gestes. Marque tout juste atteinte, 1 000 ; sans-faute, vers 2 500. ----- */
-  const courbe = x => x < .9 ? x : .9 + .4 * (1 - Math.exp(-(x - .9) * 1.6)); // pas de plafond pour un bon joueur ordinaire : l'expert le dépasse encore
-  function score(s) { const p = s.p, a = Math.min(1, s.pts / p.obj), g = 1500 * courbe(s.style / p.ref), v = a >= 1 ? 1000 + g : Math.min(950, 650 * a + g * .6); return Math.round(Math.min(3000, v) * p.coef / 10) * 10; }
+  /* ----- le score : la marque, puis les gestes. Avant la marque, sous 950 et sans palier figé ; marque tout juste atteinte, 1 000 ; sans-faute, vers 2 500. ----- */
+  // Jusqu'à l'or, le score suit le style ; au-dessus il se resserre sous 2 440. Le platine demande un sans-faute (aucun plaquage, aucun tir manqué) et, ce jour-là, un style au-dessus de PLAT.
+  const courbe = (x, pur, cut) => { const h = x < .8334 ? x : Math.min(.96, .8334 + (x - .8334) * .44); if (!pur) return h; if (x < cut) return Math.min(.96, h + .006); const y = .9667 + (x - cut) * .04 / Math.max(.01, 1.131 - cut); return y < 1.0067 ? y : 1.0067 + .1 * (1 - Math.exp(-(y - 1.0067) * 5)); };
+  function score(s) { const p = s.p, a = Math.min(1, s.pts / p.obj), g = 1500 * courbe(s.style / p.ref, s.pur, Math.min(1.122, PLAT[p.i] + (s.mult0 > 1 ? .022 : 0))), v = a >= 1 ? 1000 + g : 950 * (1 - Math.exp(-(650 * a + g * .6) / 700)); return Math.round(Math.min(3000, v) * p.coef / 10) * 10; }
 
   /* ----- ce qui a rapporté, ce qui a coûté, et la seule chose à travailler : le poste où le joueur a laissé le plus de points ----- */
   function aTravailler(s) {
@@ -301,7 +304,7 @@
     const dz = R.z - s.z; if (R.type === "m") { o.x = R.cx; o.R = R; return o; } if (!R.vu) { o.x = s.x * .7; return o; }
     if (R.type === "l" && R.ouvert) { o.x = R.cx; o.R = R; return o; }
     if (R.type === "s") { const q = proche(s); if (q && q.dz < 3.4) { const e = s.E.find(a => a.c === R.libre); if (dispo(s, e)) { o.tap = R.libre; o.passe = true; o.dz = q.dz; return o; } } else { o.passe = !!q; o.dz = q ? q.dz : 9; o.x = s.x; return o; } }
-    const q = proche(s); o.croc = true; o.dz = q ? q.dz : 9; if (q && q.dz < borne(.32 * (s.v + p.va), 2.7, 3.4)) { const c = s.x > 0 ? -1 : 1; o.x = s.x + c * 3.4; o.c = c; } return o;
+    const q = proche(s); o.croc = true; o.dz = q ? q.dz : 9; if (q && q.dz < Math.min(borne(.32 * (s.v + p.va), 2.7, 3.4), REGL.croc[2] * p.gen + .1)) { const c = R.cote = R.cote || (s.x > 0 ? -1 : 1); o.x = s.x + c * 3.4; o.c = c; /* un côté, et on s'y tient */ } return o;
   }
 
   /* =====================================================================  LE DESSIN  ===================================================================== */
@@ -546,9 +549,9 @@
     const mottes = (x, z, k, c) => semer(k, () => ({ x: x + R1() * .3, y: .05, z: z + R1() * .3, vx: R1() * 2.2 + (c || 0) * -2.6, vy: 1.6 + Math.random() * 2.8, vz: s.v * .5 + R1(), r: .04 + Math.random() * .05, c: s.enBoue ? "#5A3F28" : I.flocons ? "#FFFFFF" : I.mer ? "#E2C27E" : Math.random() < .5 ? ton(I.sol[1], -.3) : I.terre, d: .7 }));
     const ouate = (x, z, k) => semer(k || 26, () => ({ x: x + R1() * .4, y: .9 + R1() * .4, z: z + R1() * .3, vx: R1() * 3, vy: 1 + Math.random() * 2.4, vz: R1() * 2, r: .035 + Math.random() * .06, c: "#FFFFFF", d: .8, l: 1 })), fete = (x, z, k) => semer(k, () => ({ x: x + R1() * 5, y: 2.5 + Math.random() * 4, z: z + R1() * 4, vx: R1() * 1.6, vy: Math.random() * 2, vz: R1(), r: .07 + Math.random() * .05, c: [Y, ORANGE, "#8FC7E8", CREME, "#E5B4D9", "#5BE0A6"][Math.floor(Math.random() * 6)], d: 2.6, l: 2 }));
     const figer = d => { if (!calme) gel = Math.max(gel, d); }, coup = v => { secoue = Math.max(secoue, v); }, foule = v => { liesse = Math.max(liesse, v); };
-    const RAISONS = { trou: "intervalle", bord: "de justesse", croc: "crochet", crocm: "crochet court", passe: "passe", ras: "au ras", redresse: "debout", raffut: "raffut", plonge: "plongeon", vite: "vitesse", net: "sans accroc", centre: "plein cœur", plein: "en plein", transfo: "coup passé", rentrant: "poteau", triple: "trois cœurs", seq: "séquence", caps: "capsule", pousse: "poussée", poussem: "poussée" }; let porte = 0;
+    const RAISONS = { trou: "intervalle", bord: "de justesse", croc: "crochet", crocm: "crochet court", passe: "passe", ras: "au ras", redresse: "debout", raffut: "raffut", plonge: "plongeon", vite: "vitesse", net: "sans accroc", centre: "plein cœur", plein: "en plein", transfo: "coup passé", rentrant: "poteau", triple: "trois cœurs", seq: "séquence", pur: "sans faute", caps: "capsule", pousse: "poussée", poussem: "poussée" }; let porte = 0;
     function reagir(e) {
-      if (e.pts > 0) { if (RAISONS[e.nom]) { envoler("+" + (e.pts + porte), RAISONS[e.nom] + (e.pile ? ", pile" : ""), e.parfait || /triple|seq/.test(e.nom) ? VERT : Y, e.d); porte = 0; } else if (e.nom === "essaiM") envoler("+" + e.pts, "essai", Y); else porte += e.pts; } if (e.passe) { dire("Marque battue !", VERT, 31); foule(3); }
+      if (e.pts > 0) { if (RAISONS[e.nom]) { envoler("+" + (e.pts + porte), RAISONS[e.nom] + (e.pile ? ", pile" : ""), e.parfait || /triple|seq|pur/.test(e.nom) ? VERT : Y, e.d); porte = 0; } else if (e.nom === "essaiM") envoler("+" + e.pts, "essai", Y); else porte += e.pts; } if (e.passe) { dire("Marque battue !", VERT, 31); foule(3); }
       const q = e.nom; if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(q, { combo: s.serie });
       if (window.PharmacoArcadeSon) { if (q === "action" && s.or || q === "place" && s.tir.val === 5) PharmacoArcadeSon.evt("or", { combo: s.serie }); if (/^(centre|plein|transfo|rentrant)$/.test(q) && !s.tir.drop) PharmacoArcadeSon.evt("drapeaux", { combo: s.serie, force: q === "centre" ? .9 : .6 }); }
       if (e.max) { dire("Surdosage !", ORANGE, 30); foule(3); [523, 659, 784].forEach((f, i) => note(f, i * .08, .2, .08)); }
@@ -585,6 +588,7 @@
       else if (q === "rate") { raison = { t: e.cause, x: borne(s.tir.lat || 0, -7, 7), y: e.cause === "Trop court" ? 1.6 : 6.2, a: 0 }; vib("rate"); note(196, 0, .16, .07, "sawtooth"); note(155, .14, .22, .06, "sawtooth"); }
       else if (q === "pousse") { dire("Ensemble !", VERT, 24); vib("coup"); bat = 1; mottes(0, s.mel.av - 5, 8); note(98, 0, .12, .2, "sine"); } else if (q === "poussem") { dire("Poussée", AMBRE, 19); vib("tic"); bat = .6; } else if (q === "contretemps") { dire("À contretemps", ALERTE, 20); vib("rate"); }
       else if (q === "sortie") { dire("Ballon sorti !", Y, 27); pack = { t: 0 }; vib("bravo"); ancrer(); }
+      else if (q === "pur") { dire("Sans faute !", VERT, 34); foule(4); vib("bravo"); }
       else if (q === "gagne") { finA = 1; vib("bravo"); fete(s.x, V.z + 14, 70); foule(4); } else if (q === "perduM") { finA = -1; vib("fin"); }
     }
     // L'ambiance monte avec le multiplicateur : grosse caisse discrète, foule debout. Jamais plus de deux coups par seconde.
@@ -847,6 +851,6 @@
     regles: n => { logo(); return regles(Math.max(0, Math.floor(n) || 0)); },
     jouer: (el, o) => jouer(el, o),
     _planche: planche,
-    _coeur: { creer, unPas, toucher, frapper, drop, partir, conseil, score, plan, croise, trajet, visee, palier, suivant, REGL, TIRE, tirer, PIED, PTS, REF, NIVEAUX, PAS, gauche, aTravailler, ETAPES },
+    _coeur: { creer, unPas, toucher, frapper, drop, partir, conseil, score, plan, croise, trajet, visee, palier, suivant, REGL, TIRE, tirer, PIED, PTS, REF, PLAT, NIVEAUX, PAS, gauche, aTravailler, ETAPES },
   };
 })();
