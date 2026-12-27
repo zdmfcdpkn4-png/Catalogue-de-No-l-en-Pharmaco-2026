@@ -9,7 +9,7 @@ let n = 0, ko = 0; const ok = (c, m) => { n++; if (!c) { ko++; console.log('KO',
 // Dans la page : lance un niveau et le court par de vrais évènements, d'après ce que le jeu montre au joueur.
 const piloter = ([niveau, type, fiche, graine]) => {
   const z = document.querySelector('#ja-zone'), J = PharmacoArcadeNiveaux.biathlon, K = J._coeur; window.fin = null; window.fois = 0; window.directs = []; let s, bas = false, x = 180, y = 470, d = 1, leve = 0, der = 0; const tenues = {};
-  window.arr = J.jouer(z, { niveau, fiche, memoire: {}, graine, espion: e => { s = e; }, onScore: v => window.directs.push(v), onFin: r => { window.fois++; window.fin = r; } }); window.etat = () => s;
+  window.arr = J.jouer(z, { niveau, fiche, memoire: {}, graine, espion: e => { s = e; }, onScore: v => window.directs.push(v), onFin: r => { window.fois++; window.fin = r; } }); window.etat = () => s; window.bord = 999;
   const cv = z.querySelector('canvas'), cl = type === 'clavier', ev = t => { const q = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent(t, { pointerId: 5, pointerType: cl ? 'mouse' : type, button: 0, buttons: 1, clientX: q.left + x / 360 * q.width, clientY: q.top + y / 600 * q.height, bubbles: true, cancelable: true })); };
   const touche = (k, on) => { if (!!tenues[k] === on) return; tenues[k] = on; window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k, bubbles: true, cancelable: true })); }, FL = ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'], toutes = () => { for (const k of FL) touche(k, false); };
   const poser = () => { if (bas) return; if (cl) touche(' ', true); else ev('pointerdown'); bas = true; }, lever = () => { if (!bas) return; if (cl) touche(' ', false); else ev('pointerup'); bas = false; leve = performance.now(); };
@@ -17,7 +17,7 @@ const piloter = ([niveau, type, fiche, graine]) => {
     if (!s || s.fini) return; requestAnimationFrame(tic);
     const go = s.geo;
     if (s.phase === 'feux') { if (s.attend) { if (cl) touche('ArrowRight', true); else { x = go.p[1]; y = go.y; poser(); lever(); } } return; }
-    if (s.phase === 'ski') {
+    if (s.phase === 'ski') { if (go.t === 'pousser') for (const S of [-1, 1]) window.bord = Math.min(window.bord, go.p[S] - 56, 360 - 56 - go.p[S]);
       // Il fait ce que le jeu montre : toucher la cible quand l'anneau se referme, tenir la bulle, toucher « SAUTE » au sommet. La souris, elle, glisse d'une cible à l'autre sans cliquer.
       const c = go.c, t = performance.now(); if (cl) { if (t - der > 90) { touche('ArrowLeft', false); touche('ArrowRight', false); touche(' ', false); } if (go.t === 'pousser' && c.dans < 0.01 && t - der > 160) { touche(c.cote > 0 ? 'ArrowRight' : 'ArrowLeft', true); der = t; } if (go.t === 'saut' && c.dans < 0.12 && t - der > 160) { touche(' ', true); der = t; } return; }
       if (go.t === 'boule') { if (type !== 'mouse' && !bas) { x = go.cx; y = go.y; poser(); d = 9; } x += (go.cx - x) * 0.4; y += (go.y - y) * 0.4; ev('pointermove'); return; } if (d === 9) { lever(); d = 1; }
@@ -39,10 +39,10 @@ const piloter = ([niveau, type, fiche, graine]) => {
     const quand = async (f, x) => { await p.waitForFunction(f, null, { timeout: 70000 }).then(() => photo(x), () => ok(false, nom + ' : moment « ' + x + ' » jamais atteint')); };
     await quand(() => etat().phase === 'ski' && etat().d > 30, 'piste'); await quand(() => etat().phase === 'tir' && etat().st.tirs >= 2, 'tir'); await quand(() => etat().L > 0 && etat().phase === 'ski' && etat().pen <= 0 && etat().d > 40, 'retour');
     await p.waitForFunction(() => etat().fini, null, { timeout: 160000 }).catch(() => ok(false, nom + ' : course pas finie')); await p.waitForTimeout(600); await photo('fin'); await p.waitForFunction(() => window.fin, null, { timeout: 8000 }).catch(() => ok(false, nom + ' : onFin jamais appelé')); await p.waitForTimeout(500);
-    const r = await p.evaluate(() => ({ f: window.fin || {}, fois, directs, t: etat().t, cles: PharmacoArcadeNiveaux.biathlon.stats.map(x => x.cle) })), f = r.f, plaf = 3000 * (1 + k / 2);
+    const r = await p.evaluate(() => ({ f: window.fin || {}, fois, directs, t: etat().t, bord: window.bord, cles: PharmacoArcadeNiveaux.biathlon.stats.map(x => x.cle) })), f = r.f, plaf = 3000 * (1 + k / 2);
     ok(r.fois === 1, nom + ' : onFin appelé une fois (' + r.fois + ')'); ok(typeof f.reussi === 'boolean' && f.score % 10 === 0 && f.score > 0 && f.score <= plaf, nom + ' : score multiple de 10 sous le plafond (' + f.score + ')'); ok(!f.reussi || f.score >= 1000 * (1 + k / 2), nom + ' : une réussite vaut au moins la base du niveau');
     ok(r.directs.length > 5 && r.directs.every((v, i) => v % 10 === 0 && (!i || v >= r.directs[i - 1])) && r.directs[r.directs.length - 1] === f.score, nom + ' : onScore monte sans redescendre et finit sur le score rendu'); ok(f.detail && !/sur 10\b(?! ?0)|\/ ?10\b|\u2014/.test(f.detail.replace(/cibles sur \d+/, '')) && r.cles.every(c => Number.isInteger(f.stats[c])), nom + ' : détail et statistiques (' + JSON.stringify(f.stats) + ')');
-    ok(f.reussi, nom + ' : un skieur régulier se qualifie (' + f.detail + ')'); console.log(QUI, nom, type, f.reussi ? 'qualifié' : 'éliminé', f.score, 'en', Math.round(r.t) + ' s :', f.detail, JSON.stringify(f.stats)); await p.close();
+    ok(r.bord >= 9.5, nom + ' : cibles et anneaux entiers, à dix unités du bord au moins (' + r.bord.toFixed(1) + ')'); ok(f.reussi, nom + ' : un skieur régulier se qualifie (' + f.detail + ')'); console.log(QUI, nom, type, f.reussi ? 'qualifié' : 'éliminé', f.score, 'en', Math.round(r.t) + ' s :', f.detail, JSON.stringify(f.stats)); await p.close();
   };
   // Vue de profil : à chaque image, le skieur tient entier dans le cadre (8 % de marge à gauche) et aucun tracé opaque ne passe devant son corps. Les tracés sont relevés
   // sur le canevas même, entre le moment où le skieur est peint (s.cadrage posé) et la fin du décor (s.cadrage vidé).
