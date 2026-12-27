@@ -259,13 +259,14 @@
   const etat = s => issue(s.T, s.pour, s.contre, s.corde, s.faits.length), balle = s => s.ph === "fiche" ? 0 : issue(s.T, s.pour + 1, s.contre, s.corde + 1, s.faits.length + 1) > 0 ? 1 : issue(s.T, s.pour, s.contre + 1, s.corde - 1, s.faits.length + 1) < 0 ? -1 : 0;
   // Le score est une seule somme : chaque point gagné y verse ce qu'il annonce sous son mot. La qualité des coups et le multiplicateur font la part libre.
   // Avant la victoire : 480 pour le chemin fait et un quart de la part libre, toujours sous 1 000. Au point de la victoire, la prime complète : 1 000, toute la part libre et l'écart. Le tout fois l'échelle.
+  const BOUT = [1, 0.88, 0.82, 0.76, 0.88, 0.86, 0.82, 0.88, 0.79, 0.77]; // passé la troisième étoile (2 000), la part des points qui compte encore, par niveau : la quatrième se mérite
   function libre(s) {
     const T = s.T, n = s.stats.points, b = Math.max(0, s.bonus - REG.pts.base * n) * REG.ech * (ECH[s.n] || 1) / (T.corde ? 5 : Math.max(4.2, (T.but - (T.depart || 0)) * (T.zones || T.double || T.seq || T.or ? 0.72 : 1)));
     return b + (s.reussi ? 45 * Math.max(0, (T.corde ? 0 : T.ecart ? s.pour - s.contre - 1 : T.eux - s.contre)) : 0);
   }
   function verser(s) {
     const T = s.T, l = libre(s), u = T.corde ? borne(s.corde / T.but, 0, 1) * 0.5 + borne(s.stats.points / 10, 0, 1) * 0.5 : (s.pour - (T.depart || 0)) / (T.but - (T.depart || 0)), av = s.sco;
-    const v = s.reussi ? 1000 + (l < 1200 ? l : 1200 + 800 * (1 - Math.exp((1200 - l) / 900))) : Math.min(990, 480 * Math.min(1, u) + 0.24 * l); s.sco = Math.min((s.reussi ? 3000 : 990) * coef(s.n), Math.max(av + (s.gagnant > 0 ? 10 : 0), Math.round(v * coef(s.n) / 10) * 10)); return s.sco - av;
+    const w = 1000 + (l < 1200 ? l : 1200 + 800 * (1 - Math.exp((1200 - l) / 900))), v = s.reussi ? Math.min(w, 2000) + (BOUT[s.n] || 1) * Math.max(0, w - 2000) : Math.min(990, 480 * Math.min(1, u) + 0.24 * l); s.sco = Math.min((s.reussi ? 3000 : 990) * coef(s.n), Math.max(av + (s.gagnant > 0 ? 10 : 0), Math.round(v * coef(s.n) / 10) * 10)); return s.sco - av;
   }
   const score = s => s.sco;
   // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de la prime de victoire si l'on continue au même rythme. À la fin, c'est le score.
