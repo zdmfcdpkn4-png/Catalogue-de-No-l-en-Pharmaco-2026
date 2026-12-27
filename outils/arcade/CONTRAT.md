@@ -91,6 +91,31 @@ Trois piliers lisibles : le chrono ou la marque, un multiplicateur de précision
 - **Un niveau validé ouvre le suivant**, avec une vraie montée ; un niveau manqué arrête la partie.
 - **Marge de progression au score** : réussir de justesse donne 1 000 x coef, un joueur moyen vers 1 400 à 1 800, un adroit vers 2 000 à 2 500 ; les 3 000 restent rares. Au moins deux façons de mieux scorer qu'on découvre en rejouant (série, précision, risque, temps gagné, enchaînement), dites dans la fiche ou le détail du bilan.
 
+## Le pavé : une croix et un à trois boutons (`PharmacoSocle.pave`, 27 décembre)
+Quand l'employer : `FINITION.md`, partie 9. Dessiné dans la toile du jeu, au style de la borne des pastilles, qui s'en sert elle-même.
+```js
+const pad = PharmacoSocle.pave({ cv, H, directions: 8, boutons: [            // H : la hauteur donnée à monter() ; directions 4 (par défaut) ou 8 ; un à trois boutons
+  { mot: "Saute", picto: "sauter", couleur: "jaune" }, { mot: "Vrille", picto: "vriller", couleur: "orange", tenue: 0.8 }],   // tenue : la jauge ronde se remplit seule en 0,8 s
+  filtre: g => clos });                                                      // facultatif : rendre vrai avale le geste (partie finie, fiche ouverte)
+const arret = boucle(dt => {
+  for (const e of pad.pas(dt)) {                                             // UNE fois par image, avant le pas du jeu
+    if (e.k === "relache" && e.b === 1 && !e.annule) vriller(e.duree);       // aussi : cran (d, x, y), appui (b, t), refus (b, bouton éteint)
+  }
+  avancer(pad.x, pad.y);                                                     // vecteur tenu, longueur 1 ou 0 ; pad.cran : 0 en haut, puis sens des aiguilles, -1 au repos
+  if (auSol && pad.prendre(0)) sauter();                                     // appui des 120 dernières ms, donné une seule fois : un appui un peu tôt compte
+  pad.regler(0, auSol ? { mot: "Saute", etat: "conseille" } : { mot: "Salto", etat: "pret" });     // etat : eteint, pret, conseille ; jauge: 0 à 1, zone: [début, fin]
+  dessiner(); pad.dessiner(ctx, dt);                                         // par-dessus le décor, sous les messages
+});
+return () => { arret(); pad.liberer(); liberer(); };                         // et pad.liberer() avant onFin
+```
+- `pad.tenu(i)` : durée de l'appui en cours, en secondes, 0 si levé. `pad.lacher()` : tout rendre. `pad.haut` : ordonnée où commence le pavé, rien d'important dessous (un tiers de la hauteur au plus). `pad.vide()` : oublier les gestes en attente, au début d'un essai.
+- Le premier bouton est le grand, au repos du pouce : l'action principale. Mots de neuf lettres au plus. `picto` : un nom de `PICTOS`, ou une fonction `(ctx, taille)` centrée en 0, 0. Un tableau `boutons` plus court aux premiers niveaux suffit : les places suivent.
+- `e.annule` : le téléphone a repris le toucher (appel, geste du système) ; ne pas compter ce relâché comme un geste du joueur. `e.t` : `performance.now()` de l'appui, pour juger un rythme.
+- `glisse: true` : un doigt glissé au-dessus du pavé dirige aussi. Sans cela, les touchers de l'aire de jeu restent au jeu, qui doit ignorer ce qui tombe sous `pad.haut`. `croix: false` : boutons seuls.
+- Clavier fourni : flèches, ZQSD ou WASD ; J, K, L ; espace et entrée pour le premier bouton. Ne pas les écouter une seconde fois dans le jeu.
+- Carte de règles, le pavé joue tout seul : `PharmacoSocle.pave.demo(ctx, s, { x: 5, y: 38, l: 150, directions: 8, boutons, T: 3, suite: [{ t: .2, d: .7, cran: 1 }, { t: 1, d: .5, b: 0 }] })` rend `{ cran, b, u }`, pour animer la scène du même geste.
+- Banc et planche des états : `node outils/arcade/pave-essai.js <dossier>`.
+
 ## Vérifier et livrer
 - `node outils/essai-arcade-jeu.js <nom> <dossier> tel` puis `ordi` : zéro KO. Regardez les captures.
 - Jouer à la main : servir la racine du dépôt, puis `outils/arcade/demo.html?jeu=<nom>&niveau=4`.
