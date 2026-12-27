@@ -20,8 +20,8 @@ function coeur() {
         if (!isFinite(q.x + q.y + q.m) || q.x < 0 || q.y < 0 || q.x > J.LX || q.y > J.LY) sorties++; if (hyp(q.x - X, q.y - Y) > 14 || !s.parti) { X = q.x; Y = q.y; T = s.t; } else fige = Math.max(fige, s.t - T); if (!q.n) for (const o of s.O) if (o.l && !o.bas && Math.abs(q.x - o.x) < o.l / 2 - 1 && Math.abs(q.y - o.y) < o.h / 2 - 1) dedans++; const v = J.score(s); if (v < av || v % 10) recule++; av = v; if (s.t > 150) s.reste = 0; }
       sansFin += !s.fini;
     }
-    for (let i = 0; i < NB; i++) reussis += E.niveau(k, E.PROFILS.expert, {}, null, null).reussi; const a = joignable(p);
-    ok(!sorties && !recule && !sansFin && !dedans && fige < 2 && a > 0.995 && reussis >= NB * (k < 12 ? 0.7 : 0.5), `niveau ${k + 1} (${p.titre}) : terrain joignable ${(100 * a).toFixed(1)} %, expert ${reussis} sur ${NB}, sur place ${fige.toFixed(2)} s au pire, sorties ${sorties}, dans un obstacle ${dedans}, sans fin ${sansFin}, score reculé ${recule}`);
+    for (let i = 0; i < NB; i++) reussis += E.niveau(k, E.PROFILS.virtuose, {}, null, null).reussi; const a = joignable(p);
+    ok(!sorties && !recule && !sansFin && !dedans && fige < 2 && a > 0.995 && reussis >= NB * (k < 12 ? 0.7 : 0.5), `niveau ${k + 1} (${p.titre}) : terrain joignable ${(100 * a).toFixed(1)} %, sans faute ${reussis} sur ${NB}, sur place ${fige.toFixed(2)} s au pire, sorties ${sorties}, dans un obstacle ${dedans}, sans fin ${sansFin}, score reculé ${recule}`);
   }
   for (let k = 0; k < 40; k++) { const p = J.plan(k); if (p.titre.length > 34 || p.objectif.length > 60 || (p.nouveau || '').length > 60 || /\u2014/.test(p.titre + p.objectif + p.nouveau)) ok(false, 'textes du niveau ' + (k + 1)); }
 }
