@@ -31,7 +31,7 @@
       { nom: "Le coude du vestiaire", par: 2, d: [-85, 30], t: [95, 290], sol: [[[-130, 0], [-40, 0], [-40, 240], [135, 240], [135, 340], [-62, 340], [-130, 272]]], h: [["bosse", 10, 340, 60, 42, 14], ["bosse", 40, 240, 46, 34, 10]], or: [[-86, 296]] },
       { nom: "Les portes automatiques", par: 3, d: [0, 30], t: [0, 505], sol: [[[-75, 0], [75, 0], [75, 190], [118, 236], [118, 520], [70, 575], [-70, 575], [-118, 520], [-118, 236], [-75, 190]]], h: [["bosse", 0, 505, 74, 66, -13], ["bosse", 0, 96, 60, 40, 9], ["bosse", -74, 372, 44, 54, 11], ["bosse", 74, 372, 44, 54, 11]], murs: [[-75, 186, -30, 186], [30, 186, 75, 186]], portes: [[-30, 186, 30, 186, 5.2, 0, 0.6]], ronds: [[0, 318, 19, "pot"]], or: [[-50, 440]] },
     ] },
-    { cle: "inox", titre: "La paillasse inox", nouveau: "L'inox roule loin ; l'entonnoir avale et recrache", m: "inox", marge: 8, trous: [
+    { cle: "inox", titre: "La paillasse inox", nouveau: "L'inox roule loin ; l'entonnoir avale et recrache", m: "inox", marge: 9, trous: [
       { nom: "Le portoir oublié", par: 2, d: [20, 32], t: [-12, 345], sol: [[[-105, 0], [105, 0], [105, 340], [66, 385], [-66, 385], [-105, 340]]], ronds: [[-45, 135, 13, "flacon"], [45, 135, 13, "flacon"], [-20, 208, 13, "flacon"], [-62, 268, 13, "flacon"], [58, 268, 13, "flacon"]], or: [[-24, 240]] },
       { nom: "Le tour de l'évier", par: 3, d: [-45, 35], t: [48, 372], sol: [[[-130, 0], [130, 0], [130, 400], [110, 420], [-110, 420], [-130, 400]]], eau: [rect(-58, 142, 62, 268)], ponts: [[[-31, 138], [5, 138], [36, 272], [0, 272]]], ronds: [[100, 210, 10, "flacon"], [-100, 235, 10, "flacon"]], or: [[4, 210]] },
       { nom: "L'entonnoir de Büchner", par: 3, d: [-78, 30], t: [-66, 566], sol: [[[-125, 0], [125, 0], [125, 580], [90, 615], [-90, 615], [-125, 580]]], h: [["bosse", 34, 208, 86, 86, -34], ["bosse", -30, 480, 62, 46, 13]], eau: [rect(-127, 330, 127, 404)], ponts: [rect(-112, 326, -80, 408)], ronds: [[-94, 262, 12, "flacon"], [-46, 306, 11, "flacon"], [92, 316, 11, "flacon"], [-10, 540, 13, "flacon"]],
@@ -299,7 +299,7 @@
   /* ----- Les niveaux ----- */
   // Points au niveau 1. trous : les trous bouclés ; la prime du parcours complète à 1 000. Le reste est en plus : coups gardés, trous en un, gélules, temps (tout à `vif` secondes par trou, rien à tempsTrou).
   const PTS = { trous: 600, uns: 180, or: 300, temps: 300, tempsTrou: 26, vif: 6, secours: 2 };
-  const COUP = [102, 82, 96, 78, 102, 104, 125, 84, 80, 104];               // valeur d'un coup gardé, réglée par minigolf-etalon.js montee et medailles
+  const COUP = [102, 78, 96, 78, 102, 104, 125, 84, 80, 104];               // valeur d'un coup gardé, réglée par minigolf-etalon.js montee et medailles
   const CACHE = new Map();
   // Les reprises : des trous déjà appris reviennent, dans la glace et sur la matière du lieu, mêlés aux nouveaux. Trois trous au départ, six au bout.
   const REPRISES = { neige: [["inox", 1]], plage: [["inox", 2]], tubes: [["plage", 1]], neon: [["hall", 2], ["tubes", 0]], atelier: [["neon", 0], ["tubes", 1]], toit: [["atelier", 1], ["neon", 1]], serre: [["toit", 1], ["atelier", 0], ["plage", 2]], gala: [["serre", 0], ["toit", 0], ["neon", 2]] };

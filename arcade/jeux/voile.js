@@ -38,7 +38,7 @@
     { type: "bouees", lieu: "baie", titre: "La première bouée", but: 6, qui: "Virer {but} bouées sur {nb}, du côté de la flèche", nouveau: "Des bouées à virer, au plus près" },
     { type: "pres", lieu: "large", titre: "Le bras de mer contre le vent", f: 1.77, qui: "Remonter le vent en zigzag, en moins de {tq} s", nouveau: "Vent de face : zigzaguez, jamais dans le rouge" },
     { type: "duel", lieu: "port", titre: "Le duel du vieux port", vf: .835, qui: "Passer la ligne devant La Gélule", nouveau: "Un adversaire : ne restez pas dans son vent" },
-    { type: "recifs", lieu: "recifs", titre: "Le chenal aux récifs", passe: 5.8, but: 7, qui: "Sortir du chenal, {but} chocs au plus", nouveau: "Des récifs, et un chenal étroit entre eux" },
+    { type: "recifs", lieu: "recifs", titre: "Le chenal aux récifs", passe: 6, but: 6, qui: "Sortir du chenal, {but} chocs au plus", nouveau: "Des récifs, et un chenal étroit entre eux" },
     { type: "vol", lieu: "fjord", titre: "Le catamaran volant", but: 31, qui: "Voler {but} secondes au-dessus de l'eau", nouveau: "Un catamaran à foils : assez vite, il décolle" },
     { type: "tourne", lieu: "soir", titre: "La brise du soir", f: 1.2, qui: "Rentrer avant le coucher du soleil, en {tq} s", nouveau: "Le vent tourne en route, et des bouées à virer" },
     { type: "grain", lieu: "grain", titre: "Le grain", but: 14, qui: "Tenir {but} rafales sur {nb}, équipage au rappel", nouveau: "Rafales sur toute la largeur, caisses à la dérive" },
