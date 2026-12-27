@@ -877,7 +877,7 @@ void main(){
     const son = (f, ...a) => { const q = window.PharmacoBilan; try { if (q && q[f]) q[f](...a); } catch (_) { } }, RATES = { tot: "Trop tôt", tard: "Trop tard", sens: "Autre touche" };
     function suivre() {
       for (const e of s.evt.splice(0)) {
-        const D = s.ride, R = D ? lieu3(D.q, borne(D.v, 0, 1)) : [0, 0, 1], k = e.k; if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(k === "reussi" ? e.v > 1 ? e.or ? "dore" : "pile" : "bien" : k, { combo: s.serie, rang: e.n, force: e.h ? 0.5 + 0.4 * e.h : 0.6 }), PharmacoArcadeSon.etat({ serie: s.serie, puissance: allure });
+        const D = s.ride, R = D ? lieu3(D.q, borne(D.v, 0, 1)) : [0, 0, 1], k = e.k; if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(k === "reussi" ? e.v > 1 ? e.or ? "dore" : "pile" : "bien" : k, { combo: s.serie, rang: k === "case" ? s.prog.filter(x => x.f).length : e.n, force: e.h ? 0.5 + 0.4 * e.h : 0.6 }), PharmacoArcadeSon.etat({ serie: s.serie, puissance: allure });
         if (k === "debout") { gicler(R, 30, 0.9, [-0.4, 0.8, 0.3], 0.5); eclat = tv; }
         else if (k === "choix") { msg = null; trace.length = 0; pad.lacher(); }
         else if (k === "pas") { vib("tic"); annoncer(e.q > 1 ? "Vert !" : e.q ? "Bien" : "Juste", e.q > 1 ? 2 : 1); gicler(R, 18 + 24 * allure, 0.9, [-0.4, 0.8, 0.3], 0.5); }
