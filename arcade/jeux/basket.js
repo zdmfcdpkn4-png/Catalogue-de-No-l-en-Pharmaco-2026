@@ -69,9 +69,13 @@
   // La place du panier à l'instant t : [x, z, vitesse x, vitesse z].
   function posP(p, t) { const q = p.rail; if (!q) return [0, 0, 0, 0]; const w = 6.2832 / q.per, a = q.ax || 0, b = q.az || 0; return b && a ? [a * Math.sin(w * t), b * Math.cos(w * t), a * w * Math.cos(w * t), -b * w * Math.sin(w * t)] : [a * Math.sin(w * t), b * Math.sin(w * t), a * w * Math.cos(w * t), b * w * Math.cos(w * t)]; }
   // t : le temps du monde, qui se retient au sommet du saut ; tr : le temps réel, celui du chrono et du doigt.
-  function creer(n, graine, memoire, elan) {
+  // Même épreuve pour tous : numéro du tirage par niveau, médian en difficulté (outils/arcade/equite.js) ; 0 au-delà.
+  const TIRAGES = [0, 0, 2, 0, 7, 0, 0, 0, 4, 5, 0, 9];
+  // h : l'épreuve (vent, zones, code, ballon d'or, paniers adverses), la même pour tous ; hr : l'instant et la visée de chaque ballon, les rebonds, les défenseurs, au hasard,
+  // pour qu'une cadence apprise par cœur ne marque rien. Sans reac, une seule suite.
+  function creer(n, graine, memoire, elan, reac) {
     const p = plan(n), h = hasard((graine || 1) * 7919 + n), s = {
-      n, p, h, t: 0, tr: 0, acc: 0, parti: false, reste: p.T, ajout: 0, mi: 0, dansRack: 0, lances: 0, pret: 0.3, dep: 0, balles: [], pts: 0, adv: 0, advT: [], poss: p.poss || 0, serie: Math.max(0, memoire && memoire.serie || 0), mult: elan ? 1.5 : 1, dunk: false,
+      n, p, h, fin: 0, nfin: 0, hr: reac ? hasard(reac) : h, t: 0, tr: 0, acc: 0, parti: false, reste: p.T, ajout: 0, mi: 0, dansRack: 0, lances: 0, pret: 0.3, dep: 0, balles: [], pts: 0, adv: 0, advT: [], poss: p.poss || 0, serie: Math.max(0, memoire && memoire.serie || 0), mult: elan ? 1.5 : 1, dunk: false,
       g: null, suite: null, veut: false, lx: 0, off: 0, tA: 1, vent: 0, ventB: 0, ventT: 0, sonne: false, dernier: 0, evts: [], fini: false, reussi: false, debloques: 0, st: { paniers: 0, directs: 0, planches: 0, claquettes: 0, buzzers: 0, serie: 0 }, dunks: 0, manques: 0, bloqueR: 0, zone: null, orT: 4, or: 0, tour: 0, cur: 0, haut: 0, vague: 0, code: null, ico: 0, codes: 0, vies: p.vies || 0, ko: 0, mieux: 0,
       def: p.def.map((d, i) => ({ d, q: 0, ph: h() * 6.28, y: 0, v: 0, tr: 0, rt: d.reac, rep: 0, feinte: 0, usure: 0, bras: 0, gele: 0, i })),
     };
@@ -85,7 +89,7 @@
   const coder = s => { let c; do c = Array.from({ length: s.p.seq }, () => s.h() < 0.5); while (c.every(Boolean) || !c.some(Boolean)); s.code = c; s.ico = 0; };
   const valeur = s => { const z = posP(s.p, s.t)[1] / s.p.rail.az; return z < -0.6 ? 5 : z < 0 ? 3 : z < 0.6 ? 2 : 1; };
   // Un nouveau ballon en main : l'instant de son sommet et sa direction de départ. Les deux premiers de la partie sont droits, pour comprendre le saut avant la visée.
-  function preparer(s) { const h = s.h, p = s.p; s.tA = s.dunk ? mel(1.05, 1.35, h()) : mel(p.tA[0], p.tA[1], h()); s.off = p.n === 0 && s.lances < 2 ? 0 : (h() < 0.5 ? -1 : 1) * mel(p.off[0], p.off[1], h()); s.lx = 0; }
+  function preparer(s) { const h = s.hr, p = s.p; s.tA = s.dunk ? mel(1.05, 1.35, h()) : mel(p.tA[0], p.tA[1], h()); s.off = p.n === 0 && s.lances < 2 ? 0 : (h() < 0.5 ? -1 : 1) * mel(p.off[0], p.off[1], h()); s.lx = 0; }
   const lieuTir = s => { const M = s.p.M[s.mi % s.p.M.length]; return marque(M[0], M[1]); };
   const gDe = p => p.g || REG.g;
   const but = s => s.p.vingt ? 21 * s.p.vingt : s.p.adv ? s.adv + 1 : s.p.but;
@@ -108,7 +112,7 @@
   function lever(s, retard) { s.veut = false; const g = s.g; if (!g || g.lache !== null) return false; const t = g.t - (retard || 0); if (t < REG.bref) { s.g = null; feinter(s); return "feinte"; } g.lache = t - s.tA; g.part = REG.part; return "tir"; }
   const abandonner = s => { s.g = s.g && s.g.lache !== null ? s.g : null; s.veut = false; };
   // La feinte : un toucher bref. Le défenseur saute presque toujours, puis se méfie si on en abuse.
-  function feinter(s) { if (s.fini) return false; s.parti = true; let oui = false; for (const d of s.def) if (d.y <= 0 && d.rep <= 0 && d.feinte <= 0) { if (s.h() < 0.96 - 0.3 * d.usure) { d.feinte = 0.08 + 0.05 * d.i; oui = true; } d.usure = Math.min(2, d.usure + 0.6); } s.evts.push({ k: "feinte", oui }); return oui; }
+  function feinter(s) { if (s.fini) return false; s.parti = true; let oui = false; for (const d of s.def) if (d.y <= 0 && d.rep <= 0 && d.feinte <= 0) { if (s.hr() < 0.96 - 0.3 * d.usure) { d.feinte = 0.08 + 0.05 * d.i; oui = true; } d.usure = Math.min(2, d.usure + 0.6); } s.evts.push({ k: "feinte", oui }); return oui; }
 
   /* ----- le tir ----- */
   // D'un point (o) à un point au niveau de l'arceau, avec la cambrure donnée : vitesse et durée, vent compris. a, f : écart de côté et en profondeur par rapport au centre du panier, là où il sera.
@@ -138,7 +142,7 @@
   // Le tir rattrapé, ou presque : on cherche, autour de l'erreur commise, un vrai rebond d'arceau qui finit dedans (ou dehors).
   function chercher(s, m, o, a, f, dedans) {
     const L = Math.max(0.16, Math.hypot(a, f)), th = Math.atan2(a, f); let r = null;
-    for (let i = 0; i < 16; i++) { const l = dedans ? L * mel(1, 0.7, i / 16) + 0.05 * (s.h() - 0.5) : L * (1 + 0.05 * i), b = th + (s.h() - 0.5) * (0.4 + i * 0.12), v = tir(s, m, o, l * Math.sin(b), l * Math.cos(b)).v, e = essai(s, m, o, v); if (dedans ? e.r === 1 || e.r === 2 : !e.r && e.touche) return v; if (!dedans && !e.r) r = v; }
+    for (let i = 0; i < 16; i++) { const l = dedans ? L * mel(1, 0.7, i / 16) + 0.05 * (s.hr() - 0.5) : L * (1 + 0.05 * i), b = th + (s.hr() - 0.5) * (0.4 + i * 0.12), v = tir(s, m, o, l * Math.sin(b), l * Math.cos(b)).v, e = essai(s, m, o, v); if (dedans ? e.r === 1 || e.r === 2 : !e.r && e.touche) return v; if (!dedans && !e.r) r = v; }
     return r || tir(s, m, o, dedans ? 0 : 2 * a, dedans ? 0 : f < 0 ? -0.5 : 0.62).v;
   }
   // Le lâcher : e, l'instant par rapport au sommet. Vert et visée juste : le ballon rentre sans toucher. Presque : il touche l'arceau et peut rentrer. Sinon il rate, du côté de l'erreur.
@@ -149,12 +153,13 @@
     let v, b;
     if (g.dunk) b = smasher(s, m, e, pire, x, chance);
     else {
-      if (K.bleu && pire < 2) { const J = K.J; v = tir(s, m, o, J.a + (pire ? 0 : 0.02 * da / p.va), J.f).v; if (!pire && essai(s, m, o, v).r !== 2) v = tir(s, m, o, J.a, J.f).v; if (pire) v = s.h() < chance ? v : chercher(s, m, o, a || 0.05, f || 0.2, false); }
+      if (K.bleu && pire < 2) { const J = K.J; v = tir(s, m, o, J.a + (pire ? 0 : 0.02 * da / p.va), J.f).v; if (!pire && essai(s, m, o, v).r !== 2) v = tir(s, m, o, J.a, J.f).v; if (pire) v = s.hr() < chance ? v : chercher(s, m, o, a || 0.05, f || 0.2, false); }
       else if (!pire) { v = tir(s, m, o, a, f).v; if (essai(s, m, o, v).r !== 3) v = tir(s, m, o, 0, 0).v; }
-      else if (pire === 1) v = chercher(s, m, o, a, f, s.h() < chance);
+      else if (pire === 1) v = chercher(s, m, o, a, f, s.hr() < chance);
       else { let k = 1; const a2 = K.bleu && ca === 2 ? K.a : a; do { v = tir(s, m, o, a2 * k, f * k).v; k *= 1.15; } while (essai(s, m, o, v).r && k < 4); }
       b = nouveau(m, o, v);
     }
+    if (!g.dunk) { s.nfin++; s.fin += 1 - 0.5 * (Math.min(1, ax / p.gv) + Math.min(1, ad / p.va)); }
     b.juste = !pire; b.pile = !pire && ax <= p.gv * REG.pile; b.pire = pire; b.mot = mot; b.or = estOr(s); if (b.or) { s.or = 0; s.orT = 3.5 + 2 * s.h(); } b.bleu = K.bleu && !g.dunk; b.val = p.vingt ? valeur(s) : 0; b.feu = s.serie >= REG.feu; b.n = ++s.lances; s.dernier = b.n; s.dansRack++; s.balles.push(b); s.parti = true; s.pret = g.dunk ? 1.75 : REG.recharge; if (p.poss) s.poss = p.poss;
     // Le défenseur en l'air devant le joueur contre le tir ; au sol, il est battu.
     if (!g.dunk) for (const d of s.def) if (d.y > 0.14 && Math.abs(d.q) < 0.45 && !b.bloc) b.bloc = d;
@@ -163,7 +168,7 @@
   const tolere = p => Math.max(0.3, 0.72 - 0.035 * p.n);
   // Le dunk : au vert, le ballon est claqué dans le cercle ; presque, il roule dessus ; sinon il échappe.
   function smasher(s, m, e, pire, x, chance) {
-    const u = posP(s.p, s.t), D = course(e, s.tA, m.D), dedans = !pire || pire === 1 && s.h() < chance; let b;
+    const u = posP(s.p, s.t), D = course(e, s.tA, m.D), dedans = !pire || pire === 1 && s.hr() < chance; let b;
     if (dedans) { b = nouveau(m, { x: u[0], y: REG.hp + 0.2, z: u[1] }, [u[2], pire ? -1.6 : -5, u[3]]); b.ar = pire ? 1 : 0; b.dunk = 1; }
     else { const o = { x: m.x + m.ux * (D + 0.3), y: REG.y0 + hauteur(e, true), z: m.z + m.uz * (D + 0.3) }; if (pire === 1) { b = nouveau(m, { x: u[0] - m.ux * 0.3, y: REG.hp + 0.24, z: u[1] - m.uz * 0.3 }, [u[2] - m.ux * 0.9, 2, u[3] - m.uz * 0.9]); b.ar = 1; } else b = nouveau(m, o, [m.ux * 0.6 + m.dx * 0.8, 1.2, m.uz * 0.6 + m.dz * 0.8]); }
     return b;
@@ -172,7 +177,7 @@
   // La claquette : on touche le ballon qui ressort de l'arceau, il repart vers le cercle. ecart : 0 (en plein centre) à 1 (au bord du ballon).
   function claquer(s, b, ecart) {
     if (!claquable(b)) return false;
-    const T = 0.62 * Math.sqrt(REG.g / gDe(s.p)), q = posP(s.p, s.t + T), a = s.h() * 6.283, e = 0.04 + 0.3 * borne(ecart, 0, 1) * Math.sqrt(s.h());
+    const T = 0.62 * Math.sqrt(REG.g / gDe(s.p)), q = posP(s.p, s.t + T), a = s.hr() * 6.283, e = 0.04 + 0.3 * borne(ecart, 0, 1) * Math.sqrt(s.hr());
     b.vx = (q[0] + e * Math.cos(a) - b.x) / T; b.vz = (q[1] + e * Math.sin(a) - b.z) / T; b.vy = (REG.hp + 0.02 - b.y) / T + 0.5 * gDe(s.p) * T; b.vx -= 0.5 * s.vent * T; b.cl = 1; b.ar = b.pl = 0; b.lent = 0; s.evts.push({ k: "claque", b }); return true;
   }
   // La claquette au clavier : juste quand le ballon plafonne ; une touche tapée dans le vide se bloque un moment.
@@ -210,12 +215,12 @@
   // Le ballon contré : arrivé à la hauteur des gants, il repart vers le bas.
   function contre(s, b) {
     const d = b.bloc, m = b.m, f = (b.x - m.x) * m.ux + (b.z - m.z) * m.uz; if (f < d.d.z - 0.45) return;
-    b.contre = 1; b.mot = "Contré"; d.gele = 0.5; d.ballon = b.y; b.vx = -m.ux * 1.6 + m.dx * (s.h() - 0.5) * 2.4; b.vz = -m.uz * 1.6 + m.dz * (s.h() - 0.5) * 2.4; b.vy = -1.2; b.bloc = null; s.evts.push({ k: "contre", b, d });
+    b.contre = 1; b.mot = "Contré"; d.gele = 0.5; d.ballon = b.y; b.vx = -m.ux * 1.6 + m.dx * (s.hr() - 0.5) * 2.4; b.vz = -m.uz * 1.6 + m.dz * (s.hr() - 0.5) * 2.4; b.vy = -1.2; b.bloc = null; s.evts.push({ k: "contre", b, d });
   }
   function unPasDef(s, d, dt) {
     const q = d.d; d.ph += 6.2832 / q.per * dt; if (d.y <= 0 && d.gele <= 0) d.q += borne(q.amp * Math.sin(d.ph) - d.q, -1.6 * dt, 1.6 * dt); d.gele -= dt; d.usure = Math.max(0, d.usure - 0.22 * dt);
     const vise = !!(s.g && s.g.t > REG.bref); d.bras += ((vise || d.y > 0 || d.feinte > 0 ? 1 : 0.25) - d.bras) * Math.min(1, 14 * dt);
-    if (d.y > 0 || d.v > 0) { d.v -= gDe(s.p) * dt; d.y += d.v * dt; if (d.y <= 0) { d.y = 0; d.v = 0; d.rep = 0.6; d.tr = 0; d.ballon = 0; d.rt = q.reac * (0.75 + 0.6 * s.h()); } return; }
+    if (d.y > 0 || d.v > 0) { d.v -= gDe(s.p) * dt; d.y += d.v * dt; if (d.y <= 0) { d.y = 0; d.v = 0; d.rep = 0.6; d.tr = 0; d.ballon = 0; d.rt = q.reac * (0.75 + 0.6 * s.hr()); } return; }
     const sauter = () => { d.v = q.saut * Math.sqrt(gDe(s.p) / REG.g); d.y = 0.001; d.feinte = 0; s.evts.push({ k: "saute", d }); };
     if (d.rep > 0) { d.rep -= dt; return; }
     if (d.feinte > 0) { d.feinte -= dt; if (d.feinte <= 0) sauter(); return; }
@@ -272,7 +277,7 @@
       if (volBalle(s, b, s.t, w)) marquer(s, b);
       if (!b.ok && !b.perdu) {
         // Coincé entre arceau et planche, ou qui n'en finit pas de tourner : un coup de pouce, visible, en moins de deux secondes.
-        const v = b.vx * b.vx + b.vy * b.vy + b.vz * b.vz; b.lent = b.y > 2.4 && (v < 0.5 || b.t > 4.5) ? b.lent + dt : Math.max(0, b.lent - dt); if (b.lent > 0.5) { b.lent = 0; b.vz += 1.5; b.vy += 1.9; b.vx += 1.2 * (s.h() - 0.5); s.debloques++; s.evts.push({ k: "pousse", b }); }
+        const v = b.vx * b.vx + b.vy * b.vy + b.vz * b.vz; b.lent = b.y > 2.4 && (v < 0.5 || b.t > 4.5) ? b.lent + dt : Math.max(0, b.lent - dt); if (b.lent > 0.5) { b.lent = 0; b.vz += 1.5; b.vy += 1.9; b.vx += 1.2 * (s.hr() - 0.5); s.debloques++; s.evts.push({ k: "pousse", b }); }
         if (b.y < (b.contre ? 1.2 : 2.15) && b.vy < 0 && b.t > 0.3 || b.t > 7) rater(s, b);
       } else { b.fin = (b.fin || 0) + dt; if (b.fin > 2.2) s.balles.splice(i, 1); }
     }
@@ -282,11 +287,13 @@
   }
   function pas(s, dt) { s.acc += dt; while (s.acc >= PAS && !s.fini) { s.acc -= PAS; unPas(s); } }
   // Le score (en match, contre le total que l'adversaire aura au buzzer) : l'échelle commune, 1 000 x coefficient quand l'objectif est tout juste atteint, 2 500 pour une partie parfaite, 3 000 au plus, par dizaines.
+  // La finesse, au bilan d'un niveau réussi : l'écart moyen au sommet et au centre du panier départage deux joueurs au même total (200 points au plus, jamais de baisse).
+  const finesse = s => s.fini && s.reussi && s.nfin ? borne(600 * (s.fin / s.nfin - 0.65), 0, 200) / 1000 : 0;
   function score(s) {
-    if (s.p.corde) { const d = (s.pts - s.adv) / s.p.corde, u = s.fini && s.reussi ? 1 + 1.5 * (s.ko ? 0.75 + 0.25 * borne(s.ko / s.p.vite, 0, 1.4) : 0.75 * borne(d, 0, 1)) : Math.min(0.99, 0.5 + 0.5 * d); s.mieux = Math.max(s.mieux, u); return Math.round(Math.min(3, s.mieux) * 100 * s.p.coef) * 10; }
-    const b = s.p.adv ? Math.max(s.p.adv, s.adv) + 1 : but(s), c = 1000 * s.p.coef, exc = Math.max(b + 20, s.p.exc), u = s.pts < b ? s.pts / b : 1 + 1.5 * Math.pow((s.pts - b) / (exc - b), REG.exp); return Math.round(Math.min(3, u) * c / 10) * 10;
+    if (s.p.corde) { const d = (s.pts - s.adv) / s.p.corde, u = s.fini && s.reussi ? 1 + 1.4 * (s.ko ? 0.75 + 0.25 * borne(s.ko / s.p.vite, 0, 1.4) : 0.75 * borne(d, 0, 1)) : Math.min(0.99, 0.5 + 0.5 * d); s.mieux = Math.max(s.mieux, u); return Math.round(Math.min(3, s.mieux + finesse(s)) * 100 * s.p.coef) * 10; }
+    const b = s.p.adv ? Math.max(s.p.adv, s.adv) + 1 : but(s), c = 1000 * s.p.coef, exc = Math.max(b + 20, s.p.exc), u = s.pts < b ? s.pts / b : 1 + 1.4 * Math.pow((s.pts - b) / (exc - b), REG.exp); return Math.round(Math.min(3, u + finesse(s)) * c / 10) * 10;
   }
-  const coeur = { REG, NIV, DUR, PAS, plan, marque, posP, creer, lieuTir, presser, viser, deviation, lever, abandonner, visee, centre, instant, hauteur, course, main, tir, essai, banque, partir, feinter, claquer, claquable, peutTirer, enJeu, estOr, unPas, pas, score, but, gDe, tolere, claquerTouche, restants, valeur };
+  const coeur = { TIRAGES, REG, NIV, DUR, PAS, plan, marque, posP, creer, lieuTir, presser, viser, deviation, lever, abandonner, visee, centre, instant, hauteur, course, main, tir, essai, banque, partir, feinter, claquer, claquable, peutTirer, enJeu, estOr, unPas, pas, score, but, gDe, tolere, claquerTouche, restants, valeur };
 
   /* ================= Le dessin et les commandes (navigateur seulement) ================= */
   const ICI = (typeof document !== "undefined" && document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, "");
@@ -662,7 +669,7 @@
 
   /* ================= La partie ================= */
   function jouer(el, opt) {
-    const n = opt.niveau || 0, mem = opt.memoire || {}, s = creer(n, Math.floor(Math.random() * 1e9), mem, !!opt.elan), p = s.p, LI = LIEUX[p.lieu], { cv, ctx, liberer } = monter(el, H);
+    const n = opt.niveau || 0, mem = opt.memoire || {}, s = creer(n, opt.graine || PharmacoSocle.graineNiveau("basket", n, TIRAGES[n]), mem, !!opt.elan, opt.graine ? 0 : 1 + Math.floor(Math.random() * 1e9)), p = s.p, LI = LIEUX[p.lieu], { cv, ctx, liberer } = monter(el, H);
     cv.style.touchAction = "none";
     cv.setAttribute("aria-label", "Le basket du pilulier, niveau " + (n + 1) + ", " + p.titre + ". " + p.objectif + ". Appuyez : le joueur saute ; glissez de côté pour viser ; levez au sommet du saut pour tirer ; un toucher très bref est une feinte. Au clavier : Espace tenu puis relâché au sommet, flèches gauche et droite pour viser, F pour feinter, R pour reprendre le ballon au rebond quand il plafonne.");
     const mm = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = mm("(prefers-reduced-motion: reduce)"), son = (k, v) => { try { if (window.PharmacoBilan && PharmacoBilan[k]) PharmacoBilan[k](v); } catch (e) {} };

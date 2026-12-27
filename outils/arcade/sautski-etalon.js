@@ -17,8 +17,8 @@ const PROFILS = {
   moyen: { sig: 0.085, noir: 1.6, oubli: 0.02, retard: 0.24, gain: 2, bruit: 0.24, barre: [0.2, 0.85], patient: 0.35 },
   maladroit: { sig: 0.13, noir: 1.5, oubli: 0.05, retard: 0.3, gain: 1.7, bruit: 0.34, barre: [0.45, 0.88], patient: 0 },
 };
-function partie(p, n, graine, forme, espion) {
-  const s = J.creer(n, graine), dt = 1 / 60; let cle = '', err = 0, oubli = false, att = 0, file = [], main = 0;
+function partie(p, n, graine, forme, espion, egal) {   // egal : un tirage par saut, comme dans la vraie partie
+  const s = J.creer(n, graine, false, egal), dt = 1 / 60; let cle = '', err = 0, oubli = false, att = 0, file = [], main = 0;
   while (!s.fini && s.t < 600) {
     const a = J.attendu(s), c = s.i + a.t;
     if (c !== cle) { cle = c; const noir = s.T.jeu === 'brume' ? p.noir : 1; err = gauss() * p.sig * forme * noir; oubli = alea() < p.oubli; att = 0.6 + alea() * 0.9; file = []; main = 0; }
@@ -40,7 +40,9 @@ function partie(p, n, graine, forme, espion) {
   return s;
 }
 const forme = () => Math.max(0.6, 1 + gauss() * 0.2), pc = (T, u) => T[Math.min(T.length - 1, Math.floor(u * T.length))];
-module.exports = { J, PROFILS, partie, forme };
+// Expert : inventé lui aussi, à peine au-delà de l'adroit, un humain très entraîné. Réservé à la mesure commune (equite.js), absent des bilans ci-dessous.
+const EXPERT = { sig: 0.032, noir: 1.5, oubli: 0.002, retard: 0.15, gain: 2.8, bruit: 0.07, barre: [0.12, 0.85], patient: 0.85 };
+module.exports = { J, PROFILS, partie, forme, equite: { PROFILS: Object.assign({ expert: EXPERT }, PROFILS), tirages: J.TIRAGES, jouer(p, n, graine, sel, f) { g = sel | 0; const s = partie(p, n, graine, f || forme(), null, true); return { score: J.score(s), reussi: s.reussi, t: s.t }; } } };
 if (require.main !== module) return;
 if (process.argv[2] === 'totaux') {
   const K = +(process.argv[3] || 200), de = +(process.argv[4] || 1) - 1, a = +(process.argv[5] || 20);
