@@ -4,7 +4,7 @@
 //         node outils/arcade/badminton-etalon.js triche [parties]      marteleur, immobile et métronome au niveau 1
 //         node outils/arcade/badminton-etalon.js blocage [parties]     gestes au hasard sur vingt niveaux : tout finit, rien ne se bloque
 const path = require('path'), R = path.join(__dirname, '..', '..'); globalThis.window = globalThis; require(path.join(R, 'arcade/socle.js')); require(path.join(R, 'arcade/jeux/badminton.js'));
-const C = PharmacoArcadeNiveaux.badminton._coeur, PAS = 1 / 120, H = Math.random, gauss = () => { let a = 0; for (let i = 0; i < 6; i++) a += H(); return (a - 3) / 0.707; };
+const C = PharmacoArcadeNiveaux.badminton._coeur, PAS = 1 / 120; let H = Math.random; const gauss = () => { let a = 0; for (let i = 0; i < 6; i++) a += H(); return (a - 3) / 0.707; };
 // rt : temps de réaction (s) ; mou : fois où il court mal ; rate : fois où il ne joue pas ; st, biais : précision et retard du lever (s réelles) ; vise : dispersion du viseur (m) ;
 // choix : part des frappes où il cherche le trou ; var : goût du coup différent ; feinte : part des feintes tentées ; ordre : erreurs de lecture de la dictée.
 const PROFILS = {
@@ -12,8 +12,8 @@ const PROFILS = {
   moyen: { rt: 0.32, mou: 0.04, rate: 0.03, st: 0.105, biais: 0.035, vise: 0.6, choix: 0.55, var: 0.4, feinte: 0.15, ordre: 0.07, dir: 0.2 },
   adroit: { rt: 0.24, mou: 0.005, rate: 0.006, st: 0.055, biais: 0.012, vise: 0.28, choix: 0.9, var: 0.8, feinte: 0.45, ordre: 0.01, dir: 0.1 },
 };
-function jouer(n, p) {
-  const s = C.creer(n, (H() * 1e9) | 0); C.lancer(s); let N = -1, q = null; while (!s.fini && s.tr < 600) {
+function jouer(n, p, graine) {
+  const s = C.creer(n, graine || (H() * 1e9) | 0); C.lancer(s); let N = -1, q = null; while (!s.fini && s.tr < 600) {
     C.unPas(s); s.evt.length = 0; if (s.ph !== 'vient' || !s.pr || !s.pr.S) continue; const T = s.T;
     if (s.v.n !== N) { N = s.v.n; q = { t: s.tr + p.rt * (0.8 + 0.5 * H()), rate: H() < p.rate, mou: H() < p.mou, lev: null, but: null, k: 0 }; if (s.tenu) C.lever(s); } if (q.rate || q.fait || s.tr < q.t) continue; if (!s.tenu) C.poser(s, s.part ? (s.pr.S.x < 0 ? -1 : 1) : 0);
     if (!s.vise) { if (!q.mou) { const S = s.pr.S, k = Math.min(1, (s.tr - q.t) / 0.24 + 0.08) - q.k; if (k > 0) { q.k += k; C.glisser(s, (S.x - s.org.x) * k * (1 + gauss() * p.dir), (S.z - s.org.z) * k * (1 + gauss() * p.dir)); } } continue; }
@@ -33,7 +33,10 @@ function tricher(n, g) {
     t += PAS; if (t > w) { t = 0; bas = !bas; w = (g === 'marteau' ? per : 0.05 + H() * 0.6) * (bas ? part : 1 - part) * (g === 'marteau' ? 1 : 1.4); if (bas) C.poser(s, H() < 0.5 ? -1 : 1); else C.lever(s); } if (bas && g !== 'marteau') C.glisser(s, gauss() * 0.05, gauss() * 0.05);
   } return s;
 }
-module.exports = { jouer, tricher, PROFILS, C };
+// Pour equite.js : le profil expert est inventé lui aussi, un cran au-delà de l'adroit. graine règle l'épreuve, sel le joueur simulé et l'adversaire. ADVERSAIRE=1 : graine règle aussi ses réactions, au hasard dans le jeu.
+const melange = g => () => { g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const PROFILS_E = Object.assign({ expert: { rt: 0.2, mou: 0.002, rate: 0.003, st: 0.04, biais: 0.006, vise: 0.2, choix: 0.95, var: 0.9, feinte: 0.55, ordre: 0.005, dir: 0.07 } }, PROFILS);
+module.exports = { jouer, tricher, PROFILS, C, equite: { PROFILS: PROFILS_E, tirages: C.TIRAGES, jouer(p, n, graine, sel) { H = melange(sel); const s = jouer(n, p, !C.commun || C.commun(n) || process.env.ADVERSAIRE ? graine : 0); return { score: C.score(s), reussi: s.reussi, t: s.tr }; } } };
 if (require.main === module) {
   const [, , quoi = 'tous', NB = 100, NV] = process.argv, nb = +NB, k = n => 1 + n / 2, med = (L, u) => { L.sort((a, b) => a - b); return L.length ? Math.round(L[Math.min(L.length - 1, Math.floor(L.length * u))]) : 0; };
   if (quoi === 'triche') for (const g of ['marteau', 'hasard', 'immobile']) { let gagne = 0; const L = []; for (let i = 0; i < nb * 4; i++) { const s = tricher(0, g); gagne += s.reussi; L.push(C.score(s)); } console.log(g.padEnd(9), 'niveau 1 réussi', (25 * gagne / nb).toFixed(1) + ' %, score médian', med(L, 0.5) + ', 99e centile', med(L, 0.99) + ', plus haut', Math.max(...L)); }

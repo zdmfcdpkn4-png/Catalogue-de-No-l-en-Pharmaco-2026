@@ -22,13 +22,13 @@ function preparer(p, m, d, soin) {
   if (!simple) { const s = v => L.filter(w => w.e === v.e && w.a === v.a && Math.abs(w.x - v.x) < 13).reduce((q, w) => q + w.n, 0); return C.sort((a, b) => s(b) - s(a))[0]; }   // le tir le plus tolérant
   return C.sort((a, b) => Math.abs(a.a) - Math.abs(b.a) || a.dx - b.dx)[Math.floor(alea() * Math.min(3, C.length))];
 }
-function niveau(n, [sig, ignore, reac, soin]) {
-  const p = J.plan(n), feuille = []; let h = alea() * 60, vise = 0, duree = 0, coupe = false, lancers = 0, perdus = 0;
+function niveau(n, [sig, ignore, reac, soin], jeu) {
+  const p = J.plan(n), feuille = [], hj = jeu || alea; let h = hj() * 60, vise = 0, duree = 0, coupe = false, lancers = 0, perdus = 0;
   for (let m = 0; m < 10 && !coupe; m++) {
     const f = feuille[m] = []; let d = PLEIN.slice();
     while (!J.mancheFinie(f, m)) {
       if (J.lotNeuf(f)) d = PLEIN.slice();
-      const v = preparer(p, m, d, soin), w = 2.5 * p.vif, wa = 3.6 * p.vif, u = Math.asin(Math.max(-1, Math.min(1, (v.x - 180) / p.ampX))); let tp = 1e9; const f0 = alea() * 6.2832, fa = alea() * 6.2832;   // les deux curseurs partent d'une phase tirée au sort
+      const v = preparer(p, m, d, soin), w = 2.5 * p.vif, wa = 3.6 * p.vif, u = Math.asin(Math.max(-1, Math.min(1, (v.x - 180) / p.ampX))); let tp = 1e9; const f0 = hj() * 6.2832, fa = hj() * 6.2832;   // les deux curseurs partent d'une phase tirée au sort
       for (let k = 0; k < 9; k++) for (const b of [u - f0, Math.PI - u - f0]) { const z = (b + k * 2 * Math.PI) / w; if (z >= reac && z < tp) tp = z; }
       tp = Math.max(.05, tp + gauss() * sig); const x = 180 + Math.sin(tp * w + f0) * p.ampX, regarde = alea() >= ignore, ua = Math.asin(v.a); let ta = 0;
       const essais = []; for (let k = 0; k < 14; k++) for (const b of [ua - fa, Math.PI - ua - fa]) { const z = (b + k * 2 * Math.PI) / wa; if (z >= reac) essais.push(z); } essais.sort((a, b) => a - b);
@@ -41,6 +41,11 @@ function niveau(n, [sig, ignore, reac, soin]) {
   const pts = J.total(feuille); return { reussi: pts >= but(p), pts, score: J.scoreNiveau(Object.assign({}, p, { but: but(p) }), pts), duree: duree + 1, coupe, lancers, perdus, strikes: feuille.reduce((s, f, i) => s + J.marques(f, i === 9).filter(v => v === 'X').length, 0) };
 }
 const PROFILS = { maladroit: [.17, .45, .9, .1], moyen: [.09, .15, .6, .5], adroit: [.035, 0, .4, 1], lent: [.17, .45, 2.7, .1] };
+// Pour equite.js : l'expert, profil inventé, à peine au-delà de l'adroit. sel règle le joueur (et les réactions au hasard du jeu), graine l'épreuve.
+// Ici la graine ne règle que ce que le jeu tire : la phase des deux curseurs et l'heure de départ des obstacles.
+const mulberry = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, PROFILS_E = { maladroit: PROFILS.maladroit, moyen: PROFILS.moyen, adroit: PROFILS.adroit, expert: [.025, 0, .35, 1] };
+module.exports = { J, niveau, PROFILS, equite: { PROFILS: PROFILS_E, tirages: J.TIRAGES, jouer(p, n, graine, sel, f) { g = sel; const k = f || Math.max(.6, 1 + gauss() * .18), r = niveau(n, [p[0] * k, p[1], p[2], p[3]], mulberry(graine)); return { score: r.score, reussi: r.reussi, t: r.duree }; } } };
+if (require.main !== module) return;
 function parties(nom) {
   const E = Array(NIV).fill(0), R = Array(NIV).fill(0); let dur = 0, score = 0, niv = 0; const at = { 3: 0, 5: 0, 8: 0 };
   for (let i = 0; i < K; i++) { let n = 0; for (; n < 30; n++) { const r = niveau(n, PROFILS[nom]); dur += r.duree + 6; score += r.score; if (n < NIV) { E[n]++; if (r.reussi) R[n]++; } if (!r.reussi) break; } niv += n + 1; for (const k in at) if (n + 1 >= k) at[k]++; }

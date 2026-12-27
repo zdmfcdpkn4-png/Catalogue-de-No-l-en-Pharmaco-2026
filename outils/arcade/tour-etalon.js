@@ -6,7 +6,7 @@ globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
 require(process.env.JEU || require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'tour.js'));
 const J = PharmacoArcadeNiveaux.tour._coeur, K = +(process.argv[2] || 40), QUI = process.argv[3] || 'tous', SEUL = process.argv[4] ? +process.argv[4] - 1 : -1;
 const mulberry = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const alea = mulberry(+(process.env.GRAINE || 11)), gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.732;
+let tire = mulberry(+(process.env.GRAINE || 11)); const alea = () => tire(), gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.732;
 // st : erreur sur le moment du lâcher (s) ; reac : temps avant de viser ; sx : erreur de placement au palan piloté ; ras : jour laissé au lâcher ; doigt : vitesse du doigt ;
 // calme : patience devant une charge qui balance ; ant : erreur sur ce qui bouge (vent, chariot, glissade) ; poids : erreurs de côté à la balance.
 const PROFILS = {
@@ -41,8 +41,8 @@ function joueur(s, P, f) {
 // Les cadences proches du rythme du palan (1,5 à 2,2 s, et son aller-retour) sont les plus dangereuses : elles sont toutes passées en revue.
 const MARTEAUX = Object.fromEntries([0.1, 0.33, 0.7, 1.1, 1.5, 1.6, 1.7, 1.75, 1.8, 1.85, 1.9, 1.95, 2, 2.1, 2.2, 2.6, 3.3, 3.4, 3.6].map(v => ['toutes les ' + String(v).replace('.', ',') + ' s', v]).concat([['au hasard', 0]]));
 function marteau(s, d) { let q = 0.1 + alea() * 0.3; return () => { if (s.t < q) return; q = s.t + (d || 0.15 + 1.2 * alea()); if (s.p.pilote) J.guider(s, (alea() - 0.5) * 220, alea() * 90); J.lacher(s); }; }
-function partie(n, fait, B) {
-  const s = J.creer(n, 1 + Math.floor(alea() * 1e9)), a = fait(s); while (!s.fini && s.t < 220) { a(); J.unPas(s); for (const e of s.evts) if (e.k === 'incident') B[e.quoi] = (B[e.quoi] || 0) + 1; s.evts.length = 0; }
+function partie(n, fait, B, graine) {
+  const s = J.creer(n, graine || 1 + Math.floor(alea() * 1e9)), a = fait(s); while (!s.fini && s.t < 220) { a(); J.unPas(s); for (const e of s.evts) if (e.k === 'incident') B[e.quoi] = (B[e.quoi] || 0) + 1; s.evts.length = 0; }
   B.figees += !s.fini; B.balais += s.balais; B.t += s.t; return s;
 }
 function profil(nom, faire) {
@@ -59,6 +59,10 @@ function profil(nom, faire) {
   console.log('   colis posés         ', par(r => (r.col / r.j).toFixed(1))); console.log('   dans l\'axe (%)      ', par(r => Math.round(100 * r.axe / Math.max(1, r.col)))); console.log('   incidents           ', par(r => (r.inc / r.j).toFixed(1))); console.log('   hauteur             ', par(r => Math.round(r.h / r.j))); console.log('   durée (s)           ', par(r => Math.round(r.t / r.j)));
   console.log('   ', JSON.stringify(B));
 }
+// Pour outils/arcade/equite.js : l'expert est inventé, à peine au-delà de l'adroit ; la graine du jeu et celle du joueur (sel) restent séparées. Réserve vide, sans élan.
+const PROFILS_E = Object.assign({}, PROFILS, { expert: { st: 0.022, reac: 0.26, sx: 2.9, ras: 3, doigt: 370, calme: 1.8, ant: 0.12, poids: 0.012, passe: 0.05 } });
+module.exports = { equite: { PROFILS: PROFILS_E, tirages: J.TIRAGES, jouer(P, n, graine, sel, forme) { tire = mulberry(sel); const f = forme || Math.max(0.65, 1 + 0.18 * gauss()), s = partie(n, s => joueur(s, P, f), { figees: 0, balais: 0, t: 0 }, graine); return { score: J.score(s), reussi: s.reussi, t: s.t, s }; } } };
+if (require.main !== module) return;
 if (QUI === 'points') { const p = J.plan(SEUL); for (const nom in PROFILS) { const B = { figees: 0, balais: 0, t: 0 }, L = [], q = (T, v) => { T = T.slice().sort((a, b) => a - b); return T.length ? T[Math.min(T.length - 1, Math.floor(v * T.length))] : '-'; }; for (let i = 0; i < K; i++) { const f = Math.max(0.65, 1 + 0.18 * gauss()), s = partie(SEUL, s => joueur(s, PROFILS[nom], f), B); L.push(s); }
   const R = L.filter(s => s.reussi), M = R.map(s => J.score(s) / p.coef), moy = f => (L.reduce((a, s) => a + f(s), 0) / K).toFixed(1); console.log(`niv ${SEUL + 1} ${nom.padEnd(9)} réussi ${String(Math.round(100 * R.length / K)).padStart(3)} % | points 5, 50, 95 % : ${[0.05, 0.5, 0.95].map(v => q(R.map(s => s.pts), v)).join(' ').padEnd(12)} | score ${[0.05, 0.5, 0.95].map(v => Math.round(q(M, v))).join(' ').padEnd(15)} | colis ${moy(s => s.st.colis)} axe ${moy(s => s.st.axe)} incidents ${moy(s => s.incidents)} hauteur ${moy(s => s.st.hauteur)} durée ${moy(s => s.t)} balais ${moy(s => s.balais)}`); } }
 else if (QUI === 'marteleur' || QUI === 'tous') { const n = SEUL < 0 ? 0 : SEUL; for (const m in MARTEAUX) { const r = profil(m, s => marteau(s, MARTEAUX[m])); console.log('marteleur ' + m.padEnd(18), '| niveau ' + (n + 1) + ' réussi ' + (100 * r.reussi).toFixed(0) + ' % | score moyen ' + Math.round(r.moyen) + ', au plus ' + r.max); } }

@@ -46,7 +46,10 @@ const MARTEAUX = {
 };
 function marteler(n, f, graine) { const s = J.creer(n, graine), m = {}; let k = 0; s.vmin = 99; while (!s.fini && k++ < 60000) { if (f) f(s, m); J.unPas(s); s.evt.length = 0; } s.pas = k; return s; }
 const formeDe = () => Math.max(.65, 1 + gauss() * .15), nivs = (a, d) => a ? a.split(',').map(x => x - 1) : d, graine = () => 1 + Math.floor(alea() * 1e9), pts = s => J.score(s) / s.p.coef;
-module.exports = { courir, marteler, PROFILS, MARTEAUX, J };
+// Expert : inventé lui aussi, à peine au-delà de l'adroit, un humain très entraîné. Réservé à la mesure commune (equite.js), absent des bilans ci-dessous.
+const EXPERT = { sd: .03, biais: .003, pied: .002, rea: .042, ret: .034, si: .033, vu: .98, att: .97, tl: .04, gli: 1, ose: .98 };
+const equite = { PROFILS: Object.assign({ expert: EXPERT }, PROFILS), tirages: J.TIRAGES, jouer(p, n, graine, sel, f) { g = sel | 0; const s = courir(p, n, graine, f || formeDe()); return { score: J.score(s), reussi: s.reussi, t: s.t }; } };
+module.exports = { courir, marteler, PROFILS, MARTEAUX, J, equite };
 if (require.main === module) {
   const MODE = process.argv[2];
   if (MODE === 'niveaux') {

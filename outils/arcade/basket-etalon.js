@@ -8,7 +8,7 @@ globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
 require(process.env.JEU || require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'basket.js'));
 const J = PharmacoArcadeNiveaux.basket._coeur, K = +(process.argv[2] || 200), QUI = process.argv[3] || 'tous', SEUL = process.argv[4] ? +process.argv[4] - 1 : -1;
 const mulberry = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const alea = mulberry(+(process.env.GRAINE || 11)), gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.732;
+let alea = mulberry(+(process.env.GRAINE || 11)); const gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.732;
 // sig : écart type de l'instant du lâcher (s) ; biais : retard moyen (s) ; px : écart type de la visée (pixels du jeu) ; entre : temps mort avant d'appuyer (s) ; oubli : part des tirs sans viser ;
 // ant : erreur en plus sur le vent et le panier mobile (part du déplacement) ; feinte : part des défenseurs trompés ou attendus ; claque : part des rebonds repris ;
 // lit : part des tirs où il suit la règle du lieu (zone allumée, code, ballon d'or attendu, compte du 21).
@@ -24,8 +24,8 @@ function patienter(s) {
   if (s.p.vingt) { const z = J.posP(s.p, s.t + 0.95)[1] / s.p.rail.az, v = z < -0.6 ? 5 : z < 0 ? 3 : z < 0.6 ? 2 : 1, r = 21 - s.cur; return v > r || r > 6 && v < 3; }
   return false;
 }
-function partie(n, P, memoire, bilan, elan) {
-  const s = J.creer(n, 1 + Math.floor(alea() * 1e9), memoire, elan), f = Math.max(0.7, 1 + 0.15 * gauss()); let etat = 'attend', quand = 0.5 + alea() * 0.5, err = 0, vues = new Set();
+function partie(n, P, memoire, bilan, elan, graine, reac, forme) {
+  const s = J.creer(n, graine || 1 + Math.floor(alea() * 1e9), memoire, elan, reac), f = forme || Math.max(0.7, 1 + 0.15 * gauss()); let etat = 'attend', quand = 0.5 + alea() * 0.5, err = 0, vues = new Set();
   while (!s.fini && s.tr < 200) {
     if (!s.g && etat === 'saute') { etat = 'attend'; quand = s.tr + P.entre * (0.6 + 0.8 * alea()); }
     if (etat === 'attend' && s.tr >= quand && J.peutTirer(s) && !s.g && !(patienter(s) && alea() < P.lit && (quand = s.tr + 0.15))) {
@@ -45,6 +45,10 @@ function partie(n, P, memoire, bilan, elan) {
   bilan.figees += !s.fini; bilan.dunks += s.dunks; bilan.t += s.tr; if (memoire) memoire.serie = s.serie; return s;
 }
 const vide = () => ({ tirs: 0, contres: 0, pousses: 0, gardes: 0, dunks: 0, t: 0, figees: 0 });
+// Pour equite.js : l'expert, profil inventé, à peine au-delà de l'adroit. sel règle le joueur (et les réactions au hasard du jeu), graine l'épreuve.
+const PROFILS_E = Object.assign({ expert: { sig: 0.033, biais: 0, px: 3.2, entre: 0.24, oubli: 0, ant: 0.06, feinte: 0.97, claque: 0.72, lit: 0.98 } }, PROFILS);
+module.exports = { J, partie, PROFILS, equite: { PROFILS: PROFILS_E, tirages: J.TIRAGES, jouer(P, n, graine, sel, forme) { alea = mulberry(sel); const s = partie(n, P, {}, vide(), false, graine, sel * 31 + 7, forme); return { score: J.score(s), reussi: s.reussi, t: s.tr }; } } };
+if (require.main !== module) return;
 const medaille = v => v >= 2450 ? 4 : v >= 2250 ? 3 : v >= 1875 ? 2 : 1;                // sur l'échelle du niveau 1 ; niveau réussi seulement
 function profil(nom) {
   const P = PROFILS[nom], NB = 18, T = Array.from({ length: NB }, () => ({ j: 0, g: 0, sc: 0, pts: 0, pan: 0, dir: 0, t: 0, tirs: 0, ctr: 0, dk: 0, med: [0, 0, 0, 0, 0] })), arret = Array(NB).fill(0), B = vide(), M = [0, 0, 0, 0, 0]; let dur = 0, total = 0, niv = 0;
