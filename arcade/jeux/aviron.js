@@ -175,16 +175,23 @@
   }
   const phaseHoule = (s, z) => z * 0.42 - s.tc * 0.35;   // la houle vient de derrière : elle berce les bateaux, sans plus
   const battement = s => { const u = s.d / s.L; return u < 0.2 ? 1 : u < 0.38 ? 0 : u < 0.55 ? 1 : u < 0.68 ? 2 : u < 0.82 ? 1 : 2; };
+  function solder(s) { const c = 1 + s.n / 2, a = marquer(s, Math.max(BAREME.place, 1000 - s.pts / c)), av = Math.max(0, s.cible - s.tA), b = av > 0 ? marquer(s, BAREME.chrono * Math.pow(av / (s.cible - s.T.tp), BAREME.pente)) : 0; s.gains = [[rang(s.place) + " sur " + (s.riv.length + 1), a], ["Avance : " + vig(av, 2) + " s", b]]; const r = s.hors, q = r < BAREME.regulier.length ? marquer(s, BAREME.regulier[r]) : 0; if (q) s.gains.push([r ? pl(r, "coup", "coups") + " hors du vert" : "Tous dans le vert", q]); const pr = s.piles / Math.max(1, s.coups - 1), z = pr > 0.55 ? marquer(s, BAREME.precision * Math.min(1, (pr - 0.55) / 0.3)) : 0; if (z) s.gains.push(["Précision " + Math.round(100 * pr) + " %", z]); }
   function finir(s, arrive) {
     s.arrive = true; s.fini = true; s.tire = false; s.tampon = 0; s.tA = arrive ? moment(s) : 999; s.place = place(s); s.reussi = arrive && s.place <= s.T.k; if (s.reussi && s.place === 1) s.st.victoires++;
     // L'arrivée : la place obtenue, puis chaque centième d'avance sur le bateau qu'il fallait battre.
-    if (s.reussi) { const c = 1 + s.n / 2, a = marquer(s, Math.max(BAREME.place, 1000 - s.pts / c)), av = Math.max(0, s.cible - s.tA), b = av > 0 ? marquer(s, BAREME.chrono * Math.pow(av / (s.cible - s.T.tp), BAREME.pente)) : 0; s.gains = [[rang(s.place) + " sur " + (s.riv.length + 1), a], ["Avance : " + vig(av, 2) + " s", b]]; const r = s.hors, q = r < BAREME.regulier.length ? marquer(s, BAREME.regulier[r]) : 0; if (q) s.gains.push([r ? pl(r, "coup", "coups") + " hors du vert" : "Tous dans le vert", q]); const pr = s.piles / Math.max(1, s.coups - 1), z = pr > 0.55 ? marquer(s, BAREME.precision * Math.min(1, (pr - 0.55) / 0.3)) : 0; if (z) s.gains.push(["Précision " + Math.round(100 * pr) + " %", z]); }
+    if (s.reussi) solder(s);
     s.evt.push({ t: s.reussi ? "gagne" : "perdu" });
   }
   // Ce qu'attend la course, et dans combien de temps : l'étalon et les encouragements s'en servent.
   function attendu(s) { return !s.parti ? { t: "depart", dans: s.signal - s.t } : s.tire ? { t: "lacher", dans: s.Td - s.tp } : { t: "reprendre", dans: s.Tr - s.tp }; }
   // Le score : ce que les gestes, la place et le chrono ont ajouté, rien d'autre. Il ne redescend jamais, ne fait aucun saut caché, et reste sous mille points (x coefficient) tant que la place n'est pas acquise.
   const score = s => s.pts;
+  // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de l'arrivée si l'on continue au même rythme (le vrai bilan, sur une copie). À l'arrivée, c'est le score.
+  const auBout = (x, a, typ) => x + (1 - a) * (a > 0.02 ? mel(typ, x / a, a) : typ);   // x acquis au bout de la part a de la partie : le total attendu ; typ, celui d'une bonne partie ordinaire
+  function enVue(s) {
+    if (s.fini) return s.pts; const a = borne(s.d / s.L, 0, 1), f = Object.assign({}, s, { evt: [], gains: [], arrive: true, reussi: true, place: Math.min(place(s), s.T.k), tA: auBout(moment(s), a, mel(s.T.tp, s.cible, 0.6)), pts: Math.min(990 * (1 + s.n / 2), auBout(s.pts, a, 600 * (1 + s.n / 2))) });
+    solder(f); return s.pts + a * (f.pts - s.pts);
+  }
   // Trois petits défis par course, pour le plaisir : ni point, ni récompense gardée. vu(s) : relevé en route ; fin(s) : à l'arrivée.
   const DEFIS = {
     canon: { nom: "Un départ canon", vu: s => s.st.canons > 0 }, six: { nom: "Six coups parfaits de suite", vu: s => s.st.serie >= 6 }, douze: { nom: "Douze coups parfaits de suite", vu: s => s.st.serie >= 12 }, quatre: { nom: "Monter à x4", vu: s => s.maxi >= 4 },
@@ -193,7 +200,7 @@
   };
   const DEFIS_DE = [["canon", "six", "pelle"], ["six", "quatre", "premier"], ["canon", "douze", "marge"], ["canon", "pelle", "premier"], ["souffle", "quatre", "vingt"], ["douze", "pelle", "premier"], ["doubler", "douze", "marge"], ["enlevage", "vingt", "premier"], ["canon", "quatre", "premier"], ["doubler", "propre", "vingt"], ["doubler", "douze", "marge"], ["enlevage", "souffle", "propre"]];
   const defis = s => DEFIS_DE[s.T.i].map(k => { const d = DEFIS[k]; return { nom: d.nom, ok: d.vu ? d.vu(s) : s.arrive && s.tA < 900 && d.fin(s) }; });
-  const COEUR = { PALIERS, defis, brutR, creer, pas, unPas, appui, relache, cadence, attendu, score, plan, place, rival, xRival, axe, force, effectif, phaseHoule, battement, REG, CAD, BATEAUX, COURSES, SUITE, RIVAUX };
+  const COEUR = { PALIERS, defis, brutR, creer, pas, unPas, appui, relache, cadence, attendu, score, enVue, plan, place, rival, xRival, axe, force, effectif, phaseHoule, battement, REG, CAD, BATEAUX, COURSES, SUITE, RIVAUX };
 
   /* ================= Le dessin ================= */
   const ICI = (typeof document !== "undefined" && document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, ""), NUIT = "#14043F", VERT = "#2FC987", ORANGE = "#FF9A3C", ROUGE = "#F0452F";
@@ -461,7 +468,7 @@
   function jouer(el, o) {
     const mem = o.memoire || {}, retards = Array.isArray(mem.retards) ? mem.retards : mem.retards = [];
     const s = creer(Math.max(0, Math.floor(o.niveau) || 0), o.elan, retards), T = s.T, L = LIEUX[T.lieu]; logo(); if (o.espion) o.espion(s);
-    const { cv, ctx: g, liberer } = monter(el, H), calme = calmeOn(), F = fond(T.lieu), ALLEGE = { cran: 0 }, demi = Math.max(s.moi, s.riv.length - s.moi) + 0.5, dl = L.dl > 100 ? L.dl : Math.max(demi * s.larg + 1.6, L.dl); let pq = plaque(RES[0]), t = 0, mort = false, rendu = false, finT = 0, dernier = 0, lent = 0, secoue = 0, eclat = 0;
+    const { cv, ctx: g, liberer } = monter(el, H), calme = calmeOn(), F = fond(T.lieu), ALLEGE = { cran: 0 }, demi = Math.max(s.moi, s.riv.length - s.moi) + 0.5, dl = L.dl > 100 ? L.dl : Math.max(demi * s.larg + 1.6, L.dl); let pq = plaque(RES[0]), t = 0, mort = false, rendu = false, finT = 0, dernier = 0, vueE = -1, lent = 0, secoue = 0, eclat = 0;
     // Le bateau tel qu'on le voit : sa distance s.d est celle de la pointe ; son centre est une demi-longueur en arrière.
     const LAC = T.sinue ? 0.13 : 0.15;
     const V = { D: 0, vD: 0, ax: 0, vax: 0, az: 0, vaz: 0, lac: LAC, x: 0, z: -s.bat.long / 2, y: 0, ta: 0, h: 0, g: 0, u: [], ecart: Array.from({ length: 8 }, (_, i) => hasard(i + s.n * 9) * 2 - 1) }, cam = { x: 0, y: 8, z: -12, lac: LAC }, VC = { D: 15, ax: 0, az: 0, t: -9 };
@@ -659,7 +666,7 @@
       const n = performance.now(), dv = (n - tV) / 1000, dt = Math.min(0.25, dv); tV = n; if (dv > 1) return; t += dt; lentT = dv > 0.026 ? lentT + dv : Math.max(0, lentT - dv * 2); if (lentT > (ALLEGE.cran ? 1 : 1.6) && ALLEGE.cran < 3) { ALLEGE.cran++; lentT = 0; pq = plaque(RES[ALLEGE.cran]); alleger(); }
       const r = dt * (lent > 0 ? 0.45 : 1); lent -= dt; if (s.fini) { finT += dt; s.v *= Math.exp(-r * 0.35); s.d += s.v * r; s.dl += (s.d - s.dl) * Math.min(1, r * 3); s.tc += r; s.pos = mel(s.pos, 0.3, Math.min(1, r * 2)); } else pas(s, r);
       secoue = Math.max(0, secoue - dt); eclat = Math.max(0, eclat - dt * 1.8); viser(Math.min(dt, 0.05)); tS += r; if (tS > 0.09 && s.v > 0.8) { tS = 0; trace("moi", V.x - Math.sin(V.h) * s.bat.long / 2, V.z - s.bat.long / 2, borne(s.v / 7, 0.25, 0.95), s.rg ? TEINTES[s.rg] : "#FFFFFF", s.serie >= REG.serie); }
-      const proj = camera(cam), sc = score(s); V.pm = proj(V.x, 0.2, V.z - s.bat.long * 0.25); V.pr = proj(V.x, 1.4, V.z + s.bat.long * 0.45); if (o.cadre) mesurer(proj); if (sc > dernier) { dernier = sc; if (o.onScore) o.onScore(sc); }
+      const proj = camera(cam), sc = score(s); V.pm = proj(V.x, 0.2, V.z - s.bat.long * 0.25); V.pr = proj(V.x, 1.4, V.z + s.bat.long * 0.45); if (o.cadre) mesurer(proj); const en = Math.round(enVue(s) / 10) * 10; if (sc > dernier || en !== vueE) { dernier = Math.max(dernier, sc); vueE = en; if (o.onScore) o.onScore(dernier, en); }
       g.clearRect(0, 0, W, H); g.save(); g.beginPath(); g.rect(0, HAUT, W, H - HAUT); g.clip(); const fx = 180 - F.w / 2 - Math.tan(cam.lac - LAC) * FOC * 0.8; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "low"; g.drawImage(F.c, fx, HAUT, F.w, F.h);
       if (!o.aveugle) peindreEau(pq, cam, { L, dl, axe: z => axe(s, z), t: calme ? t * 0.35 : t, fil: null, raf: RAF, houle: T.houle ? { k: 0.42, w: s.tc * 0.35 - Math.PI } : null, solx: L.astre ? fx + F.ax : null }); g.drawImage(pq.c, 0, YH, W, pq.h * W / pq.w);
       eaux(proj, r); scene(proj, r); particules(proj, r); meteo(r); if (eclat > 0) { const q = proj(V.x, 0.6, V.z); if (q) lueur(q[0], q[1], 150, "#FFE08A", 0.5 * eclat); } ecouter(proj); g.restore();
