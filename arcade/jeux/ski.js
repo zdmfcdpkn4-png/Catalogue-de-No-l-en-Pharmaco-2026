@@ -33,11 +33,11 @@
     { type: "bosses", lieu: "midi", titre: "Le champ de bosses", par: .94, f: 1.8, nb: 7, nouveau: "Des bosses : levez le doigt sur la crête" },
     { type: "slalom", lieu: "nuit", titre: "Le slalom de nuit", par: .89, f: 2.1, non: .4, pm: 1, vert: 2, sch: 8, ecart: 24, amp: .85, larg: 8.6, aM: .5, nb: 38, nouveau: "Verticales : glissez loin pour serrer la carre" },
     { type: "superg", lieu: "glacier", titre: "Le super-géant du glacier", haut: .3, f: 2.05, non: .36, pm: 1, larg: 12, nb: 32, sauts: 4, nouveau: "Des sauts : levez le doigt juste avant la cassure" },
-    { type: "parallele", lieu: "stade", titre: "Le parallèle du chalet de garde", f: 1.8, non: .27, pm: 1, larg: 6.2, ecart: 30, nb: 24, sch: 7, plaques: 3, nouveau: "Un adversaire, et des plaques d'élan à prendre" },
-    { type: "poudre", lieu: "aube", titre: "La poudreuse balisée", par: .93, f: 1.2, qd: .7, doses: 60, oeuf: .5, nouveau: "Hors-piste : ampoules à prélever, sapins à éviter" },
-    { type: "descente", lieu: "verglas", titre: "La descente verglacée", f: 1.24, nb: 30, sch: 7, vagues: [8, 19], pasV: 30, sauts: 4, verglas: 7, plaques: 4, nouveau: "Du verglas et des vagues, à plus de 130 km/h" },
-    { type: "geant", lieu: "brouillard", titre: "Le géant du brouillard", f: 1.39, ecart: 40, larg: 8.6, nb: 42, sch: 7, sauts: 2, plaques: 5, amp: 2.6, nouveau: "On n'y voit goutte : suivez la trace de l'ouvreur" },
-    { type: "combine", lieu: "couchant", titre: "Le combiné final", f: 1.38, nb: 20, sch: 6, vagues: [5, 12], pasV: 27, sauts: 3, plaques: 6, verglas: 3, nouveau: "Tout à la fois, puis un slalom : visez le podium" },
+    { type: "parallele", lieu: "stade", titre: "Le parallèle du chalet de garde", f: 2.13, non: .46, pm: 1, larg: 7.2, ecart: 33, nb: 24, sch: 7, plaques: 3, nouveau: "Un adversaire, et des plaques d'élan à prendre" },
+    { type: "poudre", lieu: "aube", titre: "La poudreuse balisée", par: .93, f: 1.2, qd: .28, doses: 60, oeuf: .5, nouveau: "Hors-piste : ampoules à prélever, sapins à éviter" },
+    { type: "descente", lieu: "verglas", titre: "La descente verglacée", f: 1.68, non: .5, nb: 30, sch: 7, vagues: [8, 19], pasV: 30, sauts: 4, verglas: 7, plaques: 4, nouveau: "Du verglas et des vagues, à plus de 130 km/h" },
+    { type: "geant", lieu: "brouillard", titre: "Le géant du brouillard", f: 1.95, non: .5, ecart: 46, larg: 10.5, nb: 34, sch: 7, sauts: 2, plaques: 5, amp: 2.6, nouveau: "On n'y voit goutte : suivez la trace de l'ouvreur" },
+    { type: "combine", lieu: "couchant", titre: "Le combiné final", f: 2.15, non: .7, larg: 13, amp: 3, nb: 13, sch: 6, vagues: [4, 8], pasV: 27, sauts: 3, plaques: 6, verglas: 3, nouveau: "Tout à la fois, puis un slalom : visez le podium" },
   ];
   // Après la finale, la saison continue : les mêmes épreuves changent de lieu, se resserrent, et le temps à battre baisse doucement.
   const SAISON = [
