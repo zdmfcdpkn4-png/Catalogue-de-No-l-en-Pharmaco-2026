@@ -1,9 +1,11 @@
 // Étalonnage du hockey d'arcade (arcade/jeux/hockey.js) par simulation, sans navigateur : des joueurs simulés enchaînent les niveaux jusqu'à leur
 // première défaite. Ce sont des profils inventés, pas des mesures sur de vrais joueurs.
-// Usage : node outils/arcade/hockey-etalon.js [parties] [adroit|moyen|maladroit]   la partie complète, niveau par niveau
+// Usage : node outils/arcade/hockey-etalon.js [parties] [expert|adroit|moyen|maladroit]   la partie complète, niveau par niveau
 //         node outils/arcade/hockey-etalon.js seuls [parties]     chaque niveau joué d'office par chaque profil (pas de sélection des meilleurs)
 //         node outils/arcade/hockey-etalon.js buts [parties]      buts marqués (5e, 15e, 30e, 50e et 75e centiles) : de quoi poser les objectifs
-//         node outils/arcade/hockey-etalon.js echelle [parties]   l'échelle des points par niveau (ECH) qui met le 95e centile de l'adroit au platine
+//         node outils/arcade/hockey-etalon.js echelle [parties]   l'échelle des points par niveau (ECH) qui met l'expert médian à 2 480
+//         node outils/arcade/hockey-etalon.js ecarts [parties]    scores médians des quatre profils au même niveau, égalités entre experts
+//         node outils/arcade/hockey-etalon.js progres [parties]   un joueur moyen qui gagne en précision d'essai en essai
 //         node outils/arcade/hockey-etalon.js triche [parties]    marteleurs (même coin, doigt au hasard, cadence fixe) : premier niveau et partie
 //         node outils/arcade/hockey-etalon.js bloque [parties]    30 niveaux au hasard ou sans rien toucher : tout finit
 globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
@@ -13,6 +15,7 @@ let g = 77; const alea = () => { g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g
 // reac : temps de décision (s) ; geste : durée du glissé ; doigt : écart du doigt (pixels, écart type) ; tempo : écart du lever (s) ; lit : part des bonnes lectures ; attend : part des tirs où il attend l'anneau ;
 // feinte : feintes réussies à temps ; passe : part des passes utiles.
 const PROFILS = {
+  expert: { reac: 0.14, geste: 0.14, doigt: 1.6, tempo: 0.022, lit: 0.99, attend: 0.98, feinte: 0.99, passe: 1 },
   adroit: { reac: 0.2, geste: 0.2, doigt: 3, tempo: 0.045, lit: 0.95, attend: 0.92, feinte: 0.95, passe: 0.95 },
   moyen: { reac: 0.36, geste: 0.35, doigt: 7.5, tempo: 0.1, lit: 0.72, attend: 0.6, feinte: 0.77, passe: 0.62 },
   maladroit: { reac: 0.5, geste: 0.48, doigt: 11, tempo: 0.15, lit: 0.55, attend: 0.35, feinte: 0.62, passe: 0.4 },
@@ -37,9 +40,13 @@ const TRICHES = {
   'toucher sans viser, 4/s': aveugle(0.25, () => [0, 0.72]), 'même coin haut, 0,5 s': aveugle(0.5, () => [1.3, 1.3]), 'même coin haut, 1 s': aveugle(1, () => [1.3, 1.3]), 'même coin bas, 0,8 s': aveugle(0.8, () => [-1.3, 0.12]),
   'un coin puis l\'autre, 0,8 s': () => { let k = 0; return aveugle(0.8, () => k++ % 2 ? [1.3, 1.3] : [-1.3, 1.3])(); }, 'doigt au hasard, 0,4 s': aveugle(0.4, () => [(alea() - 0.5) * 2.7, 0.12 + alea() * 1.2]), 'doigt au hasard, 1 s': aveugle(1, () => [(alea() - 0.5) * 2.7, 0.12 + alea() * 1.2]), 'rien': () => () => {},
 };
-function manche(n, jou, elan) { const s = J.creer(n, Math.floor(alea() * 1e9) + 1, elan); s.geste = true; let k = 0; while (!s.fini && k++ < 200 / PAS) { jou(s); J.pas(s, PAS); s.evt.length = 0; } return { ok: s.reussi, v: J.score(s) / J.coef(s), brut: s.pts / J.coef(s), t: s.tr, s }; }
+function manche(n, jou, elan) { const s = J.creer(n, undefined, elan); s.geste = true; let k = 0; while (!s.fini && k++ < 200 / PAS) { jou(s); J.pas(s, PAS); s.evt.length = 0; } return { ok: s.reussi, v: J.score(s) / J.coef(s), brut: s.pts / J.coef(s), t: s.tr, s }; }
 const med = L => { L = L.slice().sort((a, b) => a - b); return L.length ? L[L.length >> 1] : 0; }, pc = (a, b) => (b ? Math.round(a / b * 100) : 0) + ' %', [A = '400', B] = process.argv.slice(2);
-if (A === 'echelle') { const N = +(B || 60), M = J.NIVEAUX.length; for (let tour = 0; tour < 5; tour++) for (let n = 0; n < M; n++) { const L = []; for (let i = 0; i < N; i++) { const r = manche(n, pilote(PROFILS.adroit, 0.85 + alea() * 0.3), i % 3 > 0); if (r.ok) L.push(r.brut); } L.sort((a, b) => a - b); const p = L[Math.floor(L.length * 0.95)] || 2450; J.ECH[n] = Math.max(0.02, J.ECH[n] * (1 + ((2450 / p) - 1) * 1.05)); } console.log('[' + J.ECH.map(v => +v.toFixed(3)).join(', ') + ']'); }
+if (A === 'echelle') { const N = +(B || 60), M = J.NIVEAUX.length; for (let tour = 0; tour < 5; tour++) for (let n = 0; n < M; n++) { const L = []; for (let i = 0; i < N; i++) { const r = manche(n, pilote(PROFILS.expert, 0.85 + alea() * 0.3), i % 2 > 0); if (r.ok) L.push(r.brut); } L.sort((a, b) => a - b); const p = L[Math.floor(L.length * 0.5)] || 2480; J.ECH[n] = Math.max(0.02, J.ECH[n] * (1 + ((2480 / p) - 1) * 1.05)); } console.log('[' + J.ECH.map(v => +v.toFixed(3)).join(', ') + ']'); }
+else if (A === 'ecarts') { // le score sépare-t-il ? même niveau, même épreuve
+  const N = +(B || 60), Q = ['maladroit', 'moyen', 'adroit', 'expert']; console.log('score médian (x coefficient ôté), partiels compris : ' + Q.join(', ') + ' ; paires d\'experts à égalité'); for (let n = 0; n < 12; n++) { let ega = ''; const M = Q.map(k => { const L = []; for (let i = 0; i < N; i++) { const r = manche(n, pilote(PROFILS[k], 0.9 + alea() * 0.2)); L.push(J.score(r.s)); } if (k === 'expert') { let e = 0, c = 0; for (let i = 0; i < N; i++) for (let j = 0; j < i; j++) { c++; if (L[i] === L[j]) e++; } ega = (e / c * 100).toFixed(1) + ' %'; } return Math.round(med(L) / (1 + n / 2)); }); console.log(String(n + 1).padStart(2), M.map(v => String(v).padStart(5)).join(' '), '  ', ega); }
+} else if (A === 'progres') { // un joueur moyen dont la main se rapproche de celle de l'expert, d'essai en essai
+  const N = +(B || 60), P = PROFILS.moyen; for (const n of [0, 3, 8]) console.log('niveau ' + (n + 1), [0, 0.2, 0.4, 0.6, 0.8, 1].map(u => { const Z = Object.fromEntries(Object.keys(P).map(k => [k, P[k] + (PROFILS.expert[k] - P[k]) * u])), L = []; for (let i = 0; i < N; i++) L.push(J.score(manche(n, pilote(Z, 0.95 + alea() * 0.1)).s)); return Math.round(med(L) / (1 + n / 2)); }).join(' > ')); }
 else if (A === 'buts') { const N = +(B || 100), q = (L, p) => L[Math.floor(L.length * p)]; for (let n = 0; n < 12; n++) console.log(String(n + 1).padStart(2), 'objectif', J.tour(n).but, Object.keys(PROFILS).concat('coin', 'hasard').map(k => { const L = []; for (let i = 0; i < N; i++) L.push(manche(n, k === 'coin' ? TRICHES['un coin puis l\'autre, 0,8 s']() : k === 'hasard' ? TRICHES['doigt au hasard, 0,4 s']() : pilote(PROFILS[k], 0.85 + alea() * 0.3)).s.total); L.sort((a, b) => a - b); return k.slice(0, 5) + ' ' + [0.05, 0.15, 0.3, 0.5, 0.75].map(p => q(L, p)).join('/'); }).join('  ')); }
 else if (A === 'seuls') {
   const N = +(B || 200); for (const k in PROFILS) { console.log(k); for (let n = 0; n < 16; n++) { const R = []; for (let i = 0; i < N; i++) R.push(manche(n, pilote(PROFILS[k], 0.85 + alea() * 0.3))); const G = R.filter(r => r.ok), m = v => G.filter(r => r.v >= v).length; console.log('  ' + String(n + 1).padStart(2), pc(G.length, N).padStart(6), 'buts', med(R.map(r => r.s.total)), 'score', Math.round(med(G.map(r => r.v))), 'brut', Math.round(med(G.map(r => r.brut))), 'argent', pc(m(1875), G.length), 'or', pc(m(2250), G.length), 'platine', pc(m(2450), G.length), Math.round(med(R.map(r => r.t))) + ' s'); } }
