@@ -41,7 +41,7 @@
   // 3 lob, 4 block-out) ; double : ce qui vaut plus ; d : dureté ; duo : deux contre deux ; contre : vous pouvez contrer ; appel : un partenaire aspire le contre ;
   // vent (m/s sur le viseur) ; voile : part du vol où l'anneau de chute reste caché ; feinteA : part des attaques placées ; lect : lecture de vos habitudes ; x : corrections.
   const AILES = ["ag", "ad"], NIVEAUX = [
-    { titre: "Échauffement au gymnase", court: "le gymnase", lieu: "gymnase", eq: "comprimes", but: 6, eux: 5, d: 2, opt: ["ag"], bloc: 0, coups: 1 },
+    { titre: "Échauffement au gymnase", court: "le gymnase", lieu: "gymnase", eq: "comprimes", but: 6, eux: 6, d: 2.4, opt: ["ag"], bloc: 0, coups: 1 },
     { titre: "L'ombre des Gélules", court: "l'ombre du contre", lieu: "gymnase", eq: "gelules", but: 7, eux: 6, d: 0.6, opt: AILES, bloc: 1, coups: 1, nouveau: "Le contre porte son ombre : visez à côté" },
     { titre: "La plage à deux", court: "la plage", lieu: "plage", eq: "pommades", but: 9, eux: 8, d: 4.6, opt: AILES, duo: 1, bloc: 1, coups: 2, double: "feinte", nouveau: "Deux contre deux. La feinte, tout près du filet, vaut double" },
     { titre: "Le contre en chambre froide", court: "la chambre froide", lieu: "froid", eq: "ampoules", but: 10, eux: 9, d: 4.7, opt: AILES, bloc: 1, coups: 2, contre: 1, double: "contre", nouveau: "À vous de contrer : posez, levez quand il frappe" },
