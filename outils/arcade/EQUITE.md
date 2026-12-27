@@ -114,7 +114,7 @@ Ces six bornes ont été reprises après le tableau ci-dessus, dont les chiffres
 | minigolf | 2 530 à 2 670 | 83 ; 63 ; 37 aux niveaux 1 à 3 | 13 min | 10 % au plus, 1 120 points au plus (2 350 avant) |
 | curling | 2 470 à 2 610 | 33 atteignent le niveau 5 | 6 min | 8 % |
 | volley | 2 460 à 2 580 | 18 au niveau 6 (avant un dernier allègement) | 15 min | 1 370 points au plus |
-| tennis | 2 500 à 2 800 | 100 ; 86 ; 71 ; 43 ; 43 ; 29 | 16,4 min (24 à 31 avant) | 3 %, 1 170 points au plus |
+| tennis (après sa retouche de confort) | 2 420 à 2 660 | 100 ; 93 ; 71 ; 79 ; 86 ; 43 | 44 min pour vingt niveaux (16,4 min avant cette retouche) | 0 %, 530 points au plus |
 | badminton | 2 500 à 2 690 | 94 ; 100 ; 71 ; 63 ; 88 ; 25 | 12,6 min | 0,8 % |
 
-Limites connues : à quatorze à vingt-quatre parties par case, une réussite se lit à dix ou vingt points près. Le platine de l'expert simulé reste fréquent au badminton (33 à 100 % selon le niveau). Au minigolf, un doigt qui attend une demi-seconde avant de balayer au hasard vers le trou peut encore atteindre 1 950 points (6 % des parties au-dessus de 1 200).
+Limites connues : avec quatorze à vingt-quatre parties par case, une réussite se lit à dix ou vingt points près. Le platine de l'expert simulé reste fréquent au badminton (33 à 100 % selon le niveau). Au minigolf, un doigt qui attend une demi-seconde avant de balayer au hasard vers le trou peut encore atteindre 1 950 points (6 % des parties au-dessus de 1 200).
