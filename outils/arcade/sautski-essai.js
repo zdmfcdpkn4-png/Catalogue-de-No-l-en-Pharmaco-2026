@@ -8,7 +8,7 @@ const srv = http.createServer((q, s) => { const f = path.join(R, decodeURICompon
 let n = 0, ko = 0; const ok = (c, m) => { n++; if (!c) { ko++; console.log('KO', QUI, m); } };
 // Dans la page : lance un niveau et le joue par de vrais évènements, d'après les repères que le jeu montre au joueur.
 const piloter = ([niveau, type, fiche, muet]) => {
-  const z = document.querySelector('#ja-zone'), J = PharmacoArcadeNiveaux.sautski, K = J._coeur; window.fin = null; window.fois = 0; window.directs = []; let s, bas = false, x = 180; const cl = type === 'clavier';
+  const z = document.querySelector('#ja-zone'), J = PharmacoArcadeNiveaux.sautski, K = J._coeur; window.fin = null; window.fois = 0; window.directs = []; let s, bas = false, x = 180, y0 = 560, l0 = null, b0 = 180; const cl = type === 'clavier';
   window.arr = J.jouer(z, { niveau, fiche, memoire: {}, espion: e => { s = e; }, onScore: v => window.directs.push(v), onFin: r => { window.fois++; window.fin = r; } }); window.etat = () => s;
   const cv = z.querySelector('canvas'), ev = (t, X, y) => { const q = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent(t, { pointerId: 5, pointerType: type, button: 0, buttons: 1, clientX: q.left + X / 360 * q.width, clientY: q.top + y / 640 * q.height, bubbles: true, cancelable: true })); }, touche = (t, k) => window.dispatchEvent(new KeyboardEvent(t, { key: k, bubbles: true, cancelable: true }));
   const poser = (X, y) => { bas = true; x = X; if (cl) touche('keydown', ' '); else ev('pointerdown', X, y); }, lever = () => { if (!bas) return; bas = false; if (cl) touche('keyup', ' '); else ev('pointerup', x, 500); }, fl = {}; const fleche = (k, on) => { if (!!fl[k] === on) return; fl[k] = on; touche(on ? 'keydown' : 'keyup', k); };
@@ -16,10 +16,11 @@ const piloter = ([niveau, type, fiche, muet]) => {
   const tic = () => {
     if (!s || s.fini) return; requestAnimationFrame(tic); const t = performance.now(), a = K.attendu(s); if (a.t !== 'glisse' && cl) { fleche('ArrowLeft', false); fleche('ArrowRight', false); }
     if (a.t === 'choix') { if (s.tp > 0.7 && t - der > 500 && !fiche) { der = t; if (cl) { touche('keydown', '2'); touche('keyup', '2'); } else { poser(180, 520); lever(); } } else if (fiche && s.tp > 0.7) { fiche = false; } }
-    else if (a.t === 'vent') { if (s.tp > 0.8 && !bas && (K.ventA(s, s.tp) > s.v.m + s.v.a * 0.45 || s.tp > J._coeur.REG.vent - 0.6)) poser(180, 400); }
+    else if (a.t === 'vent') { if (s.tp > 0.8 && !bas && (K.ventA(s, s.tp) > s.v.m + s.v.a * 0.45 || s.tp > K.delai(s, 1) - 0.6)) poser(180, 400); }
     else if (a.t === 'leve') { if (bas && a.dans < 0.012) lever(); }
-    else if (a.t === 'glisse') { let vise = s.vol.cx; if (s.cible && s.vol.prevu > s.cible + 2) vise = -Math.min(0.6, (s.vol.prevu - s.cible) / 25); const e = s.vol.a - vise, u = Math.max(-1, Math.min(1, -2.4 * e - 0.4 * s.vol.va)); if (cl) { fleche('ArrowLeft', u < -0.22); fleche('ArrowRight', u > 0.22); } else { if (!bas && type === 'touch') poser(180, 560); x += Math.max(-9, Math.min(9, 180 + u * 62 - x)); ev('pointermove', x, 560); } }
-    else if (a.t === 'touche') { if (bas) lever(); else if (a.dans < 0.012) { poser(180, 400); setTimeout(lever, 120); } }
+    else if (a.t === 'glisse') { let vise = s.vol.cx; if (s.cible && s.vol.prevu > s.cible + 2) vise = -Math.min(0.6, (s.vol.prevu - s.cible) / 25); else if (s.vol.prevu > s.col.hs && !s.vol.cols.length) vise = -Math.min(0.6, (s.vol.prevu - s.col.hs) / 25); const u = Math.max(-1, Math.min(1, (vise - s.vol.b) / K.REG.bras)); if (s.vol.t > 0.8 && !s.cible && s.vol.style < s.T.styles - 1 && s.vol.t - (s.vol.essai || 0) > 0.4) { s.vol.essai = s.vol.t; if (cl) { touche('keydown', 'ArrowUp'); touche('keyup', 'ArrowUp'); } else { ev('pointermove', x, 540); ev('pointermove', x, 500); ev('pointermove', x, 460); } y0 = 460; } if (cl) { fleche('ArrowLeft', u < -0.22); fleche('ArrowRight', u > 0.22); } else { if (!bas && type === 'touch') { y0 = 560; poser(180, 560); } x += Math.max(-9, Math.min(9, 180 + u * 62 - x)); ev('pointermove', x, y0); } }
+    else if (a.t === 'tient') { const u = Math.max(-1, Math.min(1, -s.vol.lim.b / K.REG.bras)); if (cl) { fleche('ArrowLeft', u < -0.15); fleche('ArrowRight', u > 0.15); } else { if (!bas && type === 'touch') poser(180, 560); if (l0 !== s.vol.lim) { l0 = s.vol.lim; b0 = x; ev('pointermove', x, 560); } x = b0 + u * 62; ev('pointermove', x, 560); } }
+    else if (a.t === 'touche') { if (a.dans < 0.012) { if (bas) lever(); else { poser(180, 400); setTimeout(lever, 120); } } }
     else if (a.t === 'jury') { if (s.tp > 1.8 && !bas && t - der > 600) { der = t; poser(180, 300); lever(); } }
   }; requestAnimationFrame(tic);
 };

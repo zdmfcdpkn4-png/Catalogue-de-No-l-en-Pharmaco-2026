@@ -325,10 +325,17 @@
     const c = s.p.coef; v = juste ? v : dix(v * c); if (v <= 0) return 0; s.parts[quoi] += v; const av = s.score;
     if (s.objectif) s.score = Math.min(3000 * c, s.score + v); else { s.score = Math.min(1000 * c - 10, s.score + v); s.retenu += av + v - s.score; } return s.score - av;
   }
+  const primes = (s, trous, reste) => [1000 * s.p.coef - trous, reste * s.p.prix.coup * (1 - Math.min(1, s.hatifs / Math.max(1, s.coups)))];   // la prime d'objectif, puis les coups gardés (avant l'échelle)
+  // Ce que montrent les étoiles pendant la partie : le score, plus la part déjà gagnée de ce que vaudrait l'arrivée au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, le score aussi.
+  function enVue(s) {
+    if (s.fini || s.objectif) return s.score; const T = s.p.trous, c = s.p.coef, x = Math.min(0.95, (s.trous + (s.b.etat === "dans" ? 0 : 0.7 * s.approche)) / T.length); const cT = s.b.etat === "dans" ? 0 : s.coupsT; let r = s.reste + cT, P = 0; for (let i = 0; i < s.trous; i++) P += T[i].par;
+    const k = Math.min(1, (T[0].par + s.coups - cT) / (T[0].par + P)); for (let i = s.trous; i < T.length; i++) r -= Math.max(1, T[i].par * k);   // les coups que prendront les trous restants, au rythme tenu
+    const q = primes(s, dix(s.p.prix.trou * c) * T.length, Math.max(0, r)); return Math.min(3000 * c, s.score + (s.b.etat === "dans" ? 0 : s.approche * 0.7 * s.p.prix.trou * c) + x * (s.retenu + q[0] + dix(q[1] * c)));
+  }
   function payerTrou(s) {                                                      // la balle est au fond : tout ce que ce trou rapporte, et au dernier la prime et les coups gardés
     const P = s.p.prix, nb = s.p.trous.length, av = s.score, L = []; s.objectif = s.trous === nb; if (s.objectif) { s.score += s.retenu; s.retenu = 0; }
     gagner(s, "trous", P.trou); if (!s.hatifT) { if (s.coupsT <= 1) gagner(s, "uns", P.un); gagner(s, "temps", P.temps * vif(s.temps - s.tTrou)); }
-    if (s.objectif) { gagner(s, "prime", 1000 * s.p.coef - s.parts.trous, true); gagner(s, "coups", s.reste * P.coup * (1 - Math.min(1, s.hatifs / Math.max(1, s.coups)))); } return s.score - av;
+    if (s.objectif) { const q = primes(s, s.parts.trous, s.reste); gagner(s, "prime", q[0], true); gagner(s, "coups", q[1]); } return s.score - av;
   }
   function unPas(s) {
     if (s.fini) return; s.t += PAS; const b = s.b; if (pret(s)) s.tPret += PAS;
@@ -349,7 +356,7 @@
   const score = s => s.score;
   const mot = (c, par) => c <= 1 ? "Trou en un !" : c <= par - 2 ? "Deux de moins !" : c === par - 1 ? "Un de moins !" : c === par ? "Dans le par" : "+" + (c - par) + " sur le par";
   const niveau = n => { const p = plan(n), v = { titre: p.titre, objectif: p.trous.length + " trous en " + p.coups + " coups au plus (par " + p.par + ")" }; if (p.nouveau) v.nouveau = p.nouveau; return v; };
-  const coeur = { PAS, REG, MAT, LIEUX, PTS, COUP, TROUS, plan, terrain, terrainDe, creer, installer, pret, tirer, unPas, pas, physique, essayer, chemin, score, niveau, surface, mouille, lire, relief, frapper, balle, prise, mot, barreA, glisseA, radeauA, pale, moulinFerme, vent, pole, surRail, miroir, portePart, porteFermee, leve, penduleA, pilonZ, jaillit, penche };
+  const coeur = { PAS, REG, MAT, LIEUX, PTS, COUP, TROUS, plan, terrain, terrainDe, creer, installer, pret, tirer, unPas, pas, physique, essayer, chemin, score, enVue, niveau, surface, mouille, lire, relief, frapper, balle, prise, mot, barreA, glisseA, radeauA, pale, moulinFerme, vent, pole, surRail, miroir, portePart, porteFermee, leve, penduleA, pilonZ, jaillit, penche };
   if (typeof module !== "undefined" && module.exports) { module.exports = coeur; return; }
 
   /* ================= Le dessin ================= */
@@ -931,7 +938,7 @@
       const v = k => "+" + k.toLocaleString("fr-FR"); if (ok) [["Trous bouclés", s.trous, b.trous], ["Prime du parcours", "", b.prime], ["Coups gardés", s.reste, b.coups], ["Trous en un", s.uns, b.uns], ["Gélules d'or", s.or, b.or], ["Temps gagné", "", b.temps]].forEach(([t, k, q], i) => { const Yy = y + 56 + i * 21; texte(g, t + (k === "" ? "" : " x " + k), 58, Yy, 13, q ? C : "rgba(255,255,255,.5)", "left"); texte(g, q ? v(q) : "0", 302, Yy, 14, q ? "#ECD567" : "rgba(255,255,255,.5)", "right"); }); else texte(g, s.trous + " trou" + (s.trous > 1 ? "s" : "") + " sur " + p.trous.length + ", " + score(s) + " points gardés", 180, y + 62, 13, C); g.globalAlpha = 1;
     }
     const pl = (k, un, des) => k + " " + (k > 1 ? des : un);
-    function finir() { fini = true; carte = null; tFin = 0; annule(); lache(); memoire.secours = s.secours; opt.onScore && opt.onScore(score(s)); vib(s.reussi ? "bravo" : "rate"); const det = [pl(s.coups, "coup", "coups") + " pour un par de " + p.par]; if (!s.reussi) det[0] = s.trous + " trou" + (s.trous > 1 ? "s" : "") + " sur " + p.trous.length; else if (s.reste) det.push(pl(s.reste, "coup gardé", "coups gardés")); if (s.uns) det.push(pl(s.uns, "trou en un", "trous en un")); if (s.or) det.push(pl(s.or, "gélule d'or", "gélules d'or")); if (s.plouf) det.push(pl(s.plouf, "balle perdue", "balles perdues"));
+    let vue = -1; function finir() { fini = true; carte = null; tFin = 0; annule(); lache(); memoire.secours = s.secours; opt.onScore && opt.onScore(score(s), score(s)); vib(s.reussi ? "bravo" : "rate"); const det = [pl(s.coups, "coup", "coups") + " pour un par de " + p.par]; if (!s.reussi) det[0] = s.trous + " trou" + (s.trous > 1 ? "s" : "") + " sur " + p.trous.length; else if (s.reste) det.push(pl(s.reste, "coup gardé", "coups gardés")); if (s.uns) det.push(pl(s.uns, "trou en un", "trous en un")); if (s.or) det.push(pl(s.or, "gélule d'or", "gélules d'or")); if (s.plouf) det.push(pl(s.plouf, "balle perdue", "balles perdues"));
       const R9 = { reussi: s.reussi, score: score(s), detail: det.join(", "), stats: { trous: s.trous, uns: s.uns, birdies: s.bas, gelules: s.or, eau: s.plouf } }; minuterie = setTimeout(() => { if (clos) return; stop(); opt.onFin(R9); }, s.reussi ? 3000 : 2000); }
     if (reduit) return { peindre(ctx, o) {                                                     // une image d'une carte des règles : la balle et l'heure viennent de l'enregistrement
       const f = o.f, b = f.b, c = o.faits, der = k => { const L = c.filter(q => k.test(q.k)); return L[L.length - 1]; }, tr = der(/^trou$/); g = ctx; s.b = b; s.t = f.t; s.gel = f.or; horl = f.u; vise = o.vise; trace.length = 0; trace.push(...o.trace); s.pause = b.etat === "dans" && tr ? 1.5 - (f.u - tr.u) : 0; tirs.clear(); bonds.clear();
@@ -944,7 +951,7 @@
       if (fiche) ficheT += dt; else if (S.pret && !fini) {
         const b = s.b, x = b.x, y = b.y; if (clavier && pret(s)) { for (const k in tc) { tc[k] += dt; const v = tc[k] < 0.25 ? 0.25 : tc[k] < 0.8 ? 0.8 : 1.9; if (k === "ArrowLeft") angle += v * dt; else if (k === "ArrowRight") angle -= v * dt; else if (k === "ArrowUp") force = Math.min(REG.vmax, force + 210 * dt); else if (k === "ArrowDown") force = Math.max(REG.vmin + 15, force - 210 * dt); } auClavier(); } else if (clavier) vise = null; else if (depuis && pret(s)) mesurer();
         pas(s, dt); if (b === s.b) { const dx = b.x - x, dy = b.y - y, l = Math.hypot(dx, dy); if (l > 0.01 && l < 90) { const a = l / REG.R; tourne(A1, -dy / l, dx / l, a); tourne(A2, -dy / l, dx / l, a); tourne(A3, -dy / l, dx / l, a); } if (b.etat === "roule" || b.etat === "vol") { trace.push([b.x, b.y, b.z + 4]); if (trace.length > 14) trace.shift(); const M = s.T.zones.find(z => lire(z.D, b.x, b.y) < 0), m = M ? M.m : s.T.m; if (b.etat === "roule" && POUSSIERE[m] && l > 1.2 && Math.random() < 0.5) gerbe(b.x, b.y, b.z + 1, 2, 22, POUSSIERE[m], { m: 0.4 }); } else trace.shift(); }
-        const E = s.evts.splice(0); for (const e of E) { if (suites[e.k]) suites[e.k](e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k, { force: Math.min(1, 0.3 + (e.v || 90) / 300) }); } if (E.length || s.b.etat === "pose") { const v = score(s); if (v !== dernier) { dernier = v; opt.onScore && opt.onScore(v); } }
+        const E = s.evts.splice(0); for (const e of E) { if (suites[e.k]) suites[e.k](e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k, { force: Math.min(1, 0.3 + (e.v || 90) / 300) }); } if (E.length || s.b.etat === "pose") { const v = score(s), e = Math.round(enVue(s) / 10) * 10; if (v !== dernier || e !== vue) { dernier = v; vue = e; opt.onScore && opt.onScore(v, e); } }
         if (s.fini) finir();
       } else if (fini) tFin += dt;
       // Le trou suivant se prépare pendant que le joueur réfléchit : quelques millisecondes par image.

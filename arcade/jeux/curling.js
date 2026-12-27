@@ -43,10 +43,10 @@
   // ECH : échelle de la part libre par niveau, réglée par curling-etalon.js montee (sans faute vers 2 500).
   const ECH = [.714, .89, .75, .67, .8, 1.25, .75, .95, 1.2, .94, .71, .87];
   const NIVEAUX = [
-    { titre: "L'école de glisse", objectif: but => "Totaliser " + but + " marques en 5 pierres", lieu: "ecole", genre: "cible", pierres: 5, but: 10, tremble: .5, ligne: 1, special: "miroir" },
+    { titre: "L'école de glisse", objectif: but => "Totaliser " + but + " marques en 5 pierres", lieu: "ecole", genre: "cible", pierres: 5, but: 9, tremble: .5, ligne: 1, special: "miroir" },
     { titre: "La garde à contourner", objectif: but => "Totaliser " + but + " marques sans toucher la garde", nouveau: "Une garde : contournez-la au balai", lieu: "cour", genre: "garde", pierres: 6, but: 8, tremble: .6, ligne: .85, special: "miroir" },
     { titre: "Premier match au village", objectif: () => "Battre Placide Compresse en 2 bouts", nouveau: "Un adversaire : la plus proche du centre compte", lieu: "village", genre: "match", adv: "compresse", bouts: 2, pierres: 3, dx: .6, dd: 1.9, tremble: .7, ligne: .8, special: "miroir" },
-    { titre: "La double sortie", objectif: but => "Totaliser " + but + " marques en vidant la maison", nouveau: "Chaleur pleine : une pierre lestée qui pousse tout", lieu: "zac", genre: "sortie", pierres: 8, but: 15, tremble: .8, ligne: .8, special: "leste" },
+    { titre: "La double sortie", objectif: but => "Totaliser " + but + " marques en vidant la maison", nouveau: "Chaleur pleine : une pierre lestée qui pousse tout", lieu: "zac", genre: "sortie", pierres: 8, but: 12, tremble: .8, ligne: .8, special: "leste" },
     { titre: "Glace vive à moins 20", objectif: () => "Battre Pique Perforette en 2 bouts", nouveau: "La glace file : tirez moins loin", lieu: "froid", genre: "match", adv: "pique", bouts: 2, pierres: 4, mu: .8, dx: .43, dd: 1.45, tremble: .8, ligne: .7, special: "miroir" },
     { titre: "Le lac gelé au couchant", objectif: () => "Battre Sir Bouchon en 2 bouts", nouveau: "Neige, bosses, et le gel qui protège votre pierre", lieu: "lac", genre: "match", adv: "bouchon", bouts: 2, pierres: 4, neige: 3, bosses: 2, dx: .4, dd: 1.3, tremble: .9, ligne: .7, special: "gel" },
     { titre: "La patinoire de nuit", objectif: () => "Battre Nora Veilleuse en 2 bouts de 4 pierres", nouveau: "Dans le noir : ligne courte, plus de repère", lieu: "nuit", genre: "match", adv: "veilleuse", bouts: 2, pierres: 4, fant: false, dx: .4, dd: 1.3, tremble: .9, ligne: .45, special: "miroir" },
@@ -309,13 +309,20 @@
   // Score : une seule somme, celle du haut de l'écran ; chaque pierre y verse ce qu'elle annonce. La qualité d'une pierre fois le multiplicateur (x1 à x4 : un demi de plus
   // pour une force pile, un demi pour un bon placement, un demi de moins sur une faute), plus les bonus de risque (double sortie, points par bout, bout volé), fait la part libre.
   // Avant l'objectif : 440 pour le chemin fait, plus un quart de la part libre, toujours sous 1 000. À l'objectif, la prime complète : 1 000 et toute la part libre. Le tout fois l'échelle du niveau.
-  function libre(s) { const N = s.p.pierres * s.p.bouts; let m = 1, S = 0; for (let i = 0; i < N; i++) { m = Math.min(4, m + 1); S += m; } return 1560 * Math.pow(s.brut * s.p.k / S, 1.5) + s.bonus * .6; }
+  // La puissance sous un : une pierre bien placée paie presque comme une parfaite ; la force pile et la pastille font le reste.
+  function libre(s) { const N = s.p.pierres * s.p.bouts; let m = 1, S = 0; for (let i = 0; i < N; i++) { m = Math.min(4, m + 1); S += m; } return 1560 * Math.pow(s.brut * s.p.k / S, .7) + s.bonus * .6; }
+  const chemin1 = s => s.p.genre === "match" ? s.utiles / (s.p.pierres * s.p.bouts) : s.pts / s.p.but;
+  // Ce que montrent les étoiles pendant la partie : le score, plus la part déjà gagnée de ce que vaudrait l'arrivée au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, le score aussi.
+  function enVue(s) {
+    if (s.phase === "fin") return s.sco; const c = s.p.coef, m = s.p.genre === "match", N = s.p.pierres * s.p.bouts, y = Math.min(1, (m ? s.utiles : s.lance - (s.phase === "glisse" ? 1 : 0)) / N), x = s.objectif ? y : Math.min(0.95, chemin1(s)), r = Object.create(s); r.brut = s.brut / Math.max(y, 0.1); r.bonus = s.bonus / Math.max(y, 0.1);
+    return s.sco + x * Math.max(0, Math.min(3000, 1000 + libre(r)) * c - s.sco);
+  }
   function verser(s, utile) {                                                  // utile : une pierre qui sert fait toujours monter le score, d'au moins 10
-    const p = s.p, l = libre(s), chemin = p.genre === "match" ? s.utiles / (p.pierres * p.bouts) : s.pts / p.but, v = s.objectif ? 1000 + l : Math.min(990, 440 * Math.min(1, chemin) + .25 * l), av = s.sco;
+    const p = s.p, l = libre(s), chemin = chemin1(s), v = s.objectif ? 1000 + l : Math.min(990, 440 * Math.min(1, chemin) + .25 * l), av = s.sco;
     s.sco = Math.min((s.objectif ? 3000 : 1000) * p.coef - (s.objectif ? 0 : 10), Math.max(av + (utile ? 10 : 0), Math.round(borne(v, 0, 3000) * p.coef / 10) * 10)); return s.sco - av;
   }
   const plus = v => "+" + v.toLocaleString("fr-FR"), score = s => s.sco;
-  const coeur = { TIRAGES, PAS, T, R, RS, LX, HOG, FIN, UC, NIVEAUX, TOURNEE, ADV, plan, creer, avancer, tirer, crochet, lacher, annuler, armer, frotter, predire, partir, resoudre, choisir, essayer, compter, cachee, dc, dedans, anneau, vDe, uDe, uPour, vPour, distDe, allonger, force, cibleSortie, score, libre, alea, gauss, valeur, allure };
+  const coeur = { TIRAGES, PAS, T, R, RS, LX, HOG, FIN, UC, NIVEAUX, TOURNEE, ADV, plan, creer, avancer, tirer, crochet, lacher, annuler, armer, frotter, predire, partir, resoudre, choisir, essayer, compter, cachee, dc, dedans, anneau, vDe, uDe, uPour, vPour, distDe, allonger, force, cibleSortie, score, enVue, libre, alea, gauss, valeur, allure };
   if (typeof module !== "undefined" && module.exports) { module.exports = coeur; return; }
 
   /* ================= Le dessin ================= */
@@ -646,7 +653,7 @@
         else if (e.t === "pile") { pileT = 0; vib("ok"); son("note", 880, 0, .12, .1); son("note", 1320, .06, .16, .08); } else if (e.t === "crochet") { vib("tic"); son("note", e.e ? 560 : 420, 0, .07, .06); }
         else if (e.t === "casse") { vib("rate"); son("note", 150, 0, .1, .08, "sawtooth"); } else if (e.t === "gagne" || e.t === "special") { const S = SPECIAUX[e.k]; spec = 1; vib("bravo"); for (const [i, f] of [[0, 660], [1, 880], [2, 1175]]) son("note", f, i * .06, .2, .09); if (e.t === "gagne" || e.k === "miroir") dire(S[0], S[1], "givre", 1.2); }
         else if (e.t === "gel") { son("note", 1760, 0, .3, .05, "sine"); }
-        else if (e.t === "score" && opt.onScore) try { opt.onScore(score(s)); } catch (x) {}
+        else if ((e.t === "score" || e.t === "fin") && opt.onScore) try { opt.onScore(score(s), Math.round(enVue(s) / 10) * 10); } catch (x) {}
       } s.ev.length = 0;
     }
     /* ----- Dessin ----- */
