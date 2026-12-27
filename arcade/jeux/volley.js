@@ -26,7 +26,7 @@
   };
   // Les attaquants : x (à gauche du passeur, renversé un point sur deux), z de frappe, T : durée de la passe, h : sa cloche, w : poids de la frappe.
   // Échelle de la part libre par niveau, réglée par volley-etalon.js montee.
-  const ECH = [1.12, 1.1, 1.2, 1, 1.32, 0.96, 1.02, 1.06, 0.89, 0.87, 0.9, 1.09];
+  const ECH = [1.1, 1.09, 1.07, 0.92, 1.17, 0.88, 0.97, 1.03, 0.89, 0.87, 0.93, 1.13];
   const POSTES = {
     ag: { nom: "aile", x: -2.15, z: -1.1, T: 1.22, h: 1.5, w: 1.05 }, ad: { nom: "aile", x: 2.15, z: -1.1, T: 1.22, h: 1.5, w: 1.05 },
     ce: { nom: "centre", x: -0.35, z: -0.95, T: 0.78, h: 0.42, w: 0.95 }, ar: { nom: "arrière", x: 1.3, z: -2.35, T: 1.08, h: 1.05, w: 1 },
