@@ -56,6 +56,8 @@
     L[regle] = 1; if (m % 4 === 0) L.nouveau = m ? "Tour suivant : les maîtres accélèrent" : "La tournée des maîtres : sans fin, plus vive"; else delete L.nouveau; return L;
   };
 
+  // Même épreuve pour tous au plastron, sur le tapis et à la valse ; en assaut, l'adversaire reste au hasard.
+  const TIRAGES = [6, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0];
   function creer(n, graine, mem, elan) {
     const L = tour(n), h = alea(graine || 1), s = {
       L, A: L, n, coef: L.coef, h, t: 0, reste: L.temps, or: 0, phase: L.mode ? "assaut" : "garde", tp: 0, geste: false, der: 0, fini: false, reussi: false, evt: [], pts: [0, 0], rang: 0, arme: "fleuret", vent: 0, tv: 2.5, tenu: false,
@@ -606,7 +608,7 @@
     const large = typeof innerWidth === "number" && innerWidth > innerHeight * 1.1, H = large ? 250 : 620, ec = large ? 0.62 : 1, RECUL = large ? 0.82 : 1, HAUT = 58 * ec, SOL = large ? 210 : 444; // en paysage, le cadre s'élargit
     const { cv, ctx, liberer } = monter(el, H), mem = opt.memoire || {}, n = opt.niveau || 0; cv.style.touchAction = "none";
     cv.setAttribute("aria-label", "Escrime, vue de la piste. Appui bref : attaquer. Glisser vers le haut ou le bas : parer cette ligne. Glisser vers l'arrière : reculer d'un bond. Glisser vers l'avant : attaque longue, ou feinte si la garde est fermée. Doigt tenu : garde fermée. Au clavier : Espace, bref pour attaquer, tenu pour la garde ; flèches haut et bas pour parer, gauche pour reculer, droite pour l'attaque longue ou la feinte.");
-    const media = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = media("(prefers-reduced-motion: reduce)"), s = creer(n, opt.graine || Math.floor(Math.random() * 2147483646) + 1, mem, opt.elan), L = s.L, M = L.mode, metroN = M === "metro" || M === "valse", E = etatDessin(s, { calme }), vus = mem.vus = mem.vus || {}; if (opt.espion) opt.espion(s, E);
+    const media = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = media("(prefers-reduced-motion: reduce)"), s = creer(n, opt.graine || (tour(n).mode ? PharmacoSocle.graineNiveau("escrime", n, TIRAGES[n]) : Math.floor(Math.random() * 2147483646) + 1), mem, opt.elan), L = s.L, M = L.mode, metroN = M === "metro" || M === "valse", E = etatDessin(s, { calme }), vus = mem.vus = mem.vus || {}; if (opt.espion) opt.espion(s, E);
     let clos = 0, arrete = false, depart = !opt.fiche, direct = 0, tv = 0, avantT = performance.now(), reste = 0, lentT = 0, lentV = 1, gel = 0, bas = 0, basT = 0, grains = [], ondes = [], mots = [null, null], blanc = false, choc = [0, 0, 0], cadence = 60, lourdT = 0, multT = -9, multS = 1, aide = null, clavier = false, armeT = 9;
     const kCalme = (M === "tapis" ? 0.8 : metroN ? 0.9 : 0.56) * (large && M ? RECUL : 1), cxTapis = () => s.moi.x + 128, q = vue({ X: 180, Y: SOL, k: calme ? kCalme : 0.82 * RECUL, cx: calme ? 0 : (s.moi.x + s.a.x) / 2, H, haut: HAUT }), ress = { k: q.k, vk: 0, x: q.cx, vx: 0 }; if (M === "tapis") ress.x = q.cx = cxTapis(); else if (metroN && calme) ress.x = q.cx = -2;
 
@@ -683,6 +685,6 @@
     stats: [{ cle: "touches", nom: "Touches données" }, { cle: "ripostes", nom: "Ripostes" }, { cle: "parades", nom: "Parades parfaites" }, { cle: "feintes", nom: "Feintes réussies" }, { cle: "fleches", nom: "Flèches" }, { cle: "serie", nom: "Plus longue série de touches", max: 1 }],
     niveau: n => { const t = tour(n), r = { titre: t.titre, objectif: t.objectif }; if (t.nouveau) r.nouveau = t.nouveau; return r; },
     regles, jouer,
-    _coeur: { REG, NIVEAUX, tour, creer, pas, agir, tenir, ouvert, ecart, allonge, portee, allongeA, dureeParade, dureeParfaite, score, detail, stats },
+    _coeur: { TIRAGES, REG, NIVEAUX, tour, creer, pas, agir, tenir, ouvert, ecart, allonge, portee, allongeA, dureeParade, dureeParfaite, score, detail, stats },
   };
 })();

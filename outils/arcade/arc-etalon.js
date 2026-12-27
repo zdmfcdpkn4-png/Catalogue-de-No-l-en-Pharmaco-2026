@@ -39,7 +39,8 @@ function partie(p, n, graine, forme, espion) {
   return s;
 }
 const forme = () => Math.max(0.6, 1 + gauss() * 0.2), pc = (T, u) => T[Math.min(T.length - 1, Math.floor(u * T.length))];
-module.exports = { J, PROFILS, partie, forme };
+const PROFILS_E = Object.assign({ expert: { px: 3, avance: 0.07, vent: 0.1, calme: 0.99, loin: 0.92, vif: 0.25, regard: 0.22, main: 0.65, anneau: 0.98, faux: 0.003, or: 0.99, demi: 0.6 } }, PROFILS);
+module.exports = { J, PROFILS, partie, forme, equite: { PROFILS: PROFILS_E, tirages: J.TIRAGES, jouer(p, n, graine, sel, f) { g = sel; const s = partie(p, n, graine, f || forme()); return { score: J.score(s), reussi: s.reussi, t: s.t }; } } };
 if (require.main !== module) return;
 if (process.argv[2] === 'totaux') {
   const K = +(process.argv[3] || 200), de = +(process.argv[4] || 1) - 1, a = +(process.argv[5] || 20);

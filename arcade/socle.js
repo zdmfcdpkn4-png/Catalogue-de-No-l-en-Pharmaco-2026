@@ -124,6 +124,8 @@
       if (v.a > 0) { const a = ctx.globalAlpha; ctx.globalAlpha = a * v.a; picto(ctx, nom, v.x, v.y, taille || 16, couleur, { vif: true, fond: true }); ctx.globalAlpha = a; }
     };
   }
-  root.PharmacoSocle = { N, C, Y, O, P, V, G, R, B, W, vib, monter, trait, texte, boucle, garder, picto, gestes, PICTOS };
+  // Même épreuve pour tous : une graine fixe par jeu et par niveau. k : numéro du tirage, choisi pour ne pas s'écarter de la médiane (outils/arcade/equite.js).
+  function graineNiveau(cle, n, k) { let h = 2166136261; for (const c of cle + "|" + n + "|" + (k || 0)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h = Math.imul(h ^ h >>> 15, 2246822507); return 1 + ((h ^ h >>> 13) >>> 0) % 1000000000; }
+  root.PharmacoSocle = { N, C, Y, O, P, V, G, R, B, W, vib, monter, trait, texte, boucle, garder, picto, gestes, PICTOS, graineNiveau };
   root.PharmacoArcadeNiveaux = root.PharmacoArcadeNiveaux || {};
 })(typeof window !== "undefined" ? window : globalThis);

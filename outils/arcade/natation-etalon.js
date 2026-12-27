@@ -7,7 +7,7 @@
 globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
 require(require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'natation.js'));
 const J = PharmacoArcadeNiveaux.natation._coeur;
-let g = 11; const alea = () => { g = (Math.imul(g, 1103515245) + 12345) & 0x7fffffff; return g / 0x7fffffff; }, gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.7;
+let g = 11, m32 = false; const alea = () => { if (m32) { g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; } g = (Math.imul(g, 1103515245) + 12345) & 0x7fffffff; return g / 0x7fffffff; }, gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.7;
 // Un nageur : reac (s) au bip ; sig (s) : erreur sur chaque anneau ; cote : part de bras confondus ; souffle : réserve à laquelle il pense à respirer ;
 // oubli : part des fois où il oublie ; retard (s) et tremble : suivi de la bulle au dos ; cap : erreur de cap en eau libre (m) ; allure : son allure, et s'il sait la gérer.
 const PARFAIT = { reac: 0.2, sig: 0.004, cote: 0, souffle: 55, oubli: 0, retard: 0, tremble: 0.01, cap: 0, gere: 1, voit: 1 };
@@ -48,6 +48,11 @@ function marteler(n, graine, pas, flou, cote, tenue) {
   return s;
 }
 const forme = () => Math.max(0.6, 1 + gauss() * 0.2);
+// Expert : inventé lui aussi, à peine au-delà de l'adroit, un humain très entraîné. Réservé à la mesure commune (equite.js), absent des bilans ci-dessous.
+const EXPERT = { reac: 0.23, sig: 0.033, cote: 0.002, souffle: 52, oubli: 0.03, retard: 0.04, tremble: 0.07, cap: 0.1, gere: 1, voit: 1 };
+// m32 : pour la mesure commune seulement, un meilleur générateur que celui de l'étalon historique, qui se répète d'une graine voisine à l'autre.
+module.exports = { J, PROFILS, course, forme, equite: { PROFILS: Object.assign({ expert: EXPERT }, PROFILS), tirages: J.TIRAGES, jouer(p, n, graine, sel, f) { m32 = true; g = sel | 0; const s = course(p, n, graine, f || forme()); return { score: J.score(s), reussi: s.reussi, t: s.t }; } } };
+if (require.main !== module) return;
 if (process.argv[2] === 'parfait') {
   // La course parfaite de chaque niveau : elle donne tp, mm et bn, qui fixent le haut de l'échelle du score.
   const K = +(process.argv[3] || 40), rg = (L, u) => L.sort((a, b) => a - b)[Math.floor(u * (L.length - 1))], moy = L => L.reduce((a, b) => a + b, 0) / L.length, R = [];

@@ -5,7 +5,7 @@ const path = require('path'), f = process.env.JEU || path.join(__dirname, '..', 
 globalThis.PharmacoArcadeNiveaux = {}; require(f); const J = globalThis.PharmacoArcadeNiveaux.tir._coeur;
 const K = +(process.argv[2] || 60), QUI = process.argv[3] || 'tous', SEUL = process.argv[4] ? +process.argv[4] - 1 : -1;
 const hasard = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const alea = hasard(+(process.env.GRAINE || 5)), gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.7;
+let tire = hasard(+(process.env.GRAINE || 5)); const alea = () => tire(), gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.7;
 // reac : secondes entre deux décisions ; retard : retard de perception ; sig : erreur de visée ; lead : part d'anticipation ; esq : esquives réussies ;
 // tri : choix de la cible (0 : la plus proche du rail, 1 : la mieux choisie) ; flux : sens du bon moment ; vit : vitesse du doigt.
 const PROFILS = {
@@ -24,8 +24,8 @@ function choisir(s, P) {
   }
   return best;
 }
-function niveau(n, P, reserve, bilan) {
-  const s = J.creer(J.plan(n), Math.floor(alea() * 1e9), reserve); let tp = 0, vise = 0, esq = new Map(), dits = 0;
+function niveau(n, P, reserve, bilan, graine) {
+  const s = J.creer(J.plan(n), Math.floor(alea() * 1e9), reserve, graine); let tp = 0, vise = 0, esq = new Map(), dits = 0;
   while (!s.fini && s.t < 400) {
     if (P.marteau) { if (s.t >= tp) { tp = s.t + P.marteau * (0.5 + alea()); s.cible = P.balaie ? (s.cible > 0 ? -150 : 150) : (alea() * 2 - 1) * 150; J.flux(s); } }
     else {
@@ -50,5 +50,9 @@ function profil(nom, P) {
   console.log(nom.padEnd(12) + (SEUL >= 0 ? '' : '| niveaux ' + (niv / K).toFixed(1) + ' | partie ' + (dur / K / 60).toFixed(1) + ' min | score ' + Math.round(total / K) + ' | atteint le 3 : ' + att(3) + ' %, le 5 : ' + att(5) + ' %, le 8 : ' + att(8) + ' %, le 11 : ' + att(11) + ' %'),
     '\n   réussite (%)   :', par(re, v => Math.round(100 * v)), '\n   si réussi/coef :', par(sr, v => Math.round(v), re), process.env.DETAIL ? '\n   précision ' + Object.values(bilan.pr).map(L => (L.reduce((a, b) => a + b, 0) / L.length).toFixed(2)).join(' ') + '\n   série ' + Object.values(bilan.se).map(L => Math.round(L.reduce((a, b) => a + b, 0) / L.length)).join(' ') : '', '\n   secondes       :', par(jo, v => Math.round(v)), '\n   score maximal au niveau 1 :', max1, '| parties figées', bilan.figees, '| retirés par le garde-fou', bilan.secours, '| score qui redescend', bilan.baisse, process.env.CAUSES ? '\n' + JSON.stringify(bilan.c) : '');
 }
+// Pour outils/arcade/equite.js : l'expert est inventé, à peine au-delà de l'adroit ; la graine ne règle que les arrivées, le sel règle le joueur et les réactions. Réserve vide, sans élan.
+const PROFILS_E = Object.assign({}, PROFILS, { expert: { reac: 0.12, retard: 0.04, sig: 3.4, lead: 1, esq: 0.95, tri: 1, flux: 0.97, fiole: 0.97, vit: 600 } });
+module.exports = { equite: { PROFILS: PROFILS_E, tirages: J.TIRAGES, jouer(P, n, graine, sel) { tire = hasard(sel); return niveau(n, P, 0, { t: 0, figees: 0, secours: 0, fuites: 0, baisse: 0 }, graine); } } };
+if (require.main !== module) return;
 for (const nom of Object.keys(PROFILS)) if (QUI === 'tous' || QUI === nom) profil(nom, PROFILS[nom]);
 if (QUI === 'tous' || QUI === 'marteleur') { profil('hasard vif', { marteau: 0.12 }); profil('hasard lent', { marteau: 0.5 }); profil('va-et-vient', { marteau: 0.55, balaie: 1 }); profil('immobile', { marteau: 1e9 }); }
