@@ -34,7 +34,7 @@
     regate: { legs: [{ l: 170, v: 0 }, { l: 150, v: 1.4 }, { l: 200, v: PI }, { l: 170, v: .1 }, { l: 170, v: 1.8 }], V0: 11, demi: 18, ecart: 36, amp: 8, g: 1, riv: 5 },
   };
   const NIVEAUX = [
-    { type: "risees", lieu: "lagon", titre: "Le lagon du matin", but: 8, qui: "Prendre {but} risées, les taches sombres sur l'eau" },
+    { type: "risees", lieu: "lagon", titre: "Le lagon du matin", but: 5, qui: "Prendre {but} risées, les taches sombres sur l'eau" },
     { type: "bouees", lieu: "baie", titre: "La première bouée", but: 6, qui: "Virer {but} bouées sur {nb}, du côté de la flèche", nouveau: "Des bouées à virer, au plus près" },
     { type: "pres", lieu: "large", titre: "Le bras de mer contre le vent", f: 1.72, qui: "Remonter le vent en zigzag, en moins de {tq} s", nouveau: "Vent de face : zigzaguez, jamais dans le rouge" },
     { type: "duel", lieu: "port", titre: "Le duel du vieux port", vf: .87, qui: "Passer la ligne devant La Gélule", nouveau: "Un adversaire : ne restez pas dans son vent" },
@@ -121,15 +121,17 @@
 
   /* ----- points et multiplicateur ----- */
   const dit = (s, k, v) => { s.evt.push([k, v]); };
-  // q : 1 parfait, 0 moyen, -1 faute franche. Le multiplicateur monte d'un demi-point par geste parfait, une faute le divise par deux.
+  // q : 1 parfait, 0 moyen, -1 faute franche. Le multiplicateur monte d'un demi-point par geste parfait, d'un quart par geste moyen ; une faute retire un point.
   // Le score se gagne à vue : tout passe par ici, en dizaines entières, et l'évènement « points » porte exactement ce que le score du haut vient de gagner. x : en points du premier niveau.
   // Tant que l'objectif n'est pas acquis il reste sous mille : les gains s'amincissent en approchant, sans jamais s'arrêter d'un coup.
-  const encaisser = (s, x) => { const c = s.p.coef, haut = (s.acquis ? 2990 : BAR.plafond) * c, place = haut - s.caisse; s.reste = Math.max(-20 * c, s.reste + x * c * (s.acquis ? 1 : borne(place / c / 200, .12, 1))); const g = Math.min(Math.max(10, Math.round(s.reste / 10) * 10), Math.floor(place / 10) * 10); if (g <= 0) return 0; s.reste -= g; s.caisse += g; return g; };
+  // Objectif tenu, la somme passe par une échelle : des gestes simplement bons mènent à la troisième étoile, les parfaits font le reste.
+  const COURBE = [[1000, 1000], [1400, 1700], [1800, 2010], [2250, 2270], [2500, 2505], [3000, 2990]], valoir = v => { for (let i = 1; i < COURBE.length; i++) if (v <= COURBE[i][0]) { const [a, y] = COURBE[i - 1], [b, z] = COURBE[i]; return y + (z - y) * (v - a) / (b - a); } return 2990; };
+  const encaisser = (s, x) => { if (s.brut) { const a = valoir(s.brut); s.brut += x; x = valoir(s.brut) - a; } const c = s.p.coef, haut = (s.acquis ? 2990 : BAR.plafond) * c, place = haut - s.caisse; s.reste = Math.max(-20 * c, s.reste + x * c * (s.acquis ? 1 : borne(place / c / 200, .12, 1))); const g = Math.min(Math.max(10, Math.round(s.reste / 10) * 10), Math.floor(place / 10) * 10); if (g <= 0) return 0; s.reste -= g; s.caisse += g; return g; };
   const payer = (s, x, mot) => { if (!s.gu) return 0; const g = encaisser(s, x); if (g) dit(s, "points", [g, mot || ""]); return g; };
   // Un écran, un doigt ou un clavier ont un retard constant : le rappel se juge à l'écart moyen des derniers près. Un geste irrégulier n'y gagne rien.
   const caler = s => { const L = s.retards, C = BAR.cal; while (L.length > C[0]) L.shift(); s.cal = borne(L.reduce((a, b) => a + b, 0) / (L.length + C[1]), C[2], C[3]); };
   const fait = s => { s.faits++; payer(s, BAR.fait / Math.max(1, s.p.type === "spi" ? s.p.riv : s.p.nb)); };
-  function geste(s, q, poids) { const av = s.mult; s.gestes++; const w = (1 + s.mult) / 5 * (q > 0 ? 1 : q === 0 ? .35 : 0) * (poids || 1); if (q > 0) { s.mult = Math.min(REGL.multMax, av + .5); s.parf++; s.serie++; s.st.serie = Math.max(s.st.serie, s.serie); } else if (q < 0) { s.mult = Math.max(1, Math.ceil(av) / 2); s.serie = 0; s.fautes++; } s.pts += w; if (w && s.gu) payer(s, BAR.style * w / s.gu.pts); if (s.mult !== av) dit(s, "mult", s.mult - av); }
+  function geste(s, q, poids) { const av = s.mult; s.gestes++; const w = (1 + s.mult) / 5 * (q > 0 ? 1 : q === 0 ? .85 : 0) * (poids || 1); if (q > 0) { s.mult = Math.min(REGL.multMax, av + .5); s.parf++; s.serie++; s.st.serie = Math.max(s.st.serie, s.serie); } else if (q === 0) s.mult = Math.min(REGL.multMax, av + .25); else { s.mult = Math.max(1, av - 1); s.serie = 0; s.fautes++; } s.pts += w; if (w && s.gu) payer(s, BAR.style * w / s.gu.pts); if (s.mult !== av) dit(s, "mult", s.mult - av); }
   const avance = s => borne(s.j.z / s.L, 0, 1);
   function marge(s) { // la marque : de 0 (tout juste) à 1 (parfait)
     const p = s.p, gu = s.gu ? s.gu.t : 40, tps = borne((gu * 1.28 - s.tt) / (gu * .28), 0, 1), c = k => borne(k, 0, 1);
@@ -139,7 +141,7 @@
   // L'arrivée, ligne à ligne : la somme de s.gains est le bond du score du haut.
   function solder(s) {
     if (!s.reussi || !s.gu) return; const p = s.p, c = p.coef, y = p.type, G = s.gains, plus = (m, x) => { if (x > 0) { const g = encaisser(s, x); if (g) G.push([m, g]); } }; s.acquis = true; s.reste = 0;
-    G.push([p.f ? "Temps tenu" : y === "duel" ? "Duel gagné" : "Objectif atteint", encaisser(s, Math.max(BAR.prime, 1000 - s.caisse / c))]);
+    G.push([p.f ? "Temps tenu" : y === "duel" ? "Duel gagné" : "Objectif atteint", encaisser(s, Math.max(BAR.prime, 1000 - s.caisse / c))]); s.brut = Math.max(1000, s.caisse / c);
     const m = marge(s), quoi = { recifs: s.chocs ? pl(s.chocs, "choc", "chocs") : "Coque intacte", vol: virg(s.volT) + " s en vol", duel: "Avance : " + virg(s.ecart) + " s", regate: s.place + (s.place > 1 ? "e" : "re") + " place" }[y] || (p.f ? virg(p.tq - s.tt) + " s d'avance" : s.faits + " sur " + (y === "spi" ? p.riv : p.nb));
     plus(quoi, BAR.marque * m); plus("Chrono : " + virg(s.tt, 2) + " s", BAR.chrono * borne(1 - (s.tt - s.gu.t * 1.01) / (s.gu.t * .16), 0, 1));
     const u = Math.min(1, s.pts / s.gu.pts / (p.ref || 1)), e = s.ecN ? s.ecS / s.ecN : .5; plus("Beaux gestes : " + Math.round(100 * u) + " %", BAR.soin * u); plus("Rappels : à " + Math.round(1000 * e) + " ms", BAR.juste * borne((.4 - e) / .3, 0, 1)); plus(s.fautes ? pl(s.fautes, "faute", "fautes") : "Sans une faute", BAR.net[s.fautes] || 0);
