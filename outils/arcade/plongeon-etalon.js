@@ -2,6 +2,7 @@
 // jusqu'à leur premier échec. Ce sont des profils inventés, pas des mesures sur de vrais joueurs.
 // Usage : node outils/arcade/plongeon-etalon.js [parties par profil] [adroit|moyen|maladroit]   la partie complète, niveau par niveau
 //         node outils/arcade/plongeon-etalon.js totaux [parties]    la répartition des points de chaque niveau, pour régler obj et max
+//         node outils/arcade/plongeon-etalon.js profils [parties] [niveaux, dès 0]   le score de chaque profil au même niveau, égalités, progrès
 //         node outils/arcade/plongeon-etalon.js figures [parties] [niveaux, dès 0]   les points moyens de chaque figure, par profil
 //         node outils/arcade/plongeon-etalon.js triche [parties]    le marteleur, à cadence fixe ou au hasard, et le joueur qui ne touche à rien
 globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
@@ -10,18 +11,19 @@ const J = PharmacoArcadeNiveaux.plongeon._coeur;
 let g = 11; const alea = () => { g = g + 0x6D2B79F5 | 0; let x = Math.imul(g ^ g >>> 15, 1 | g); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }, gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.73;
 // sig (s) : erreur sur chaque geste ; vite : erreur en plus quand deux gestes se suivent de près ; noir : erreur en plus quand l'anneau s'éteint ; oubli : gestes oubliés ou
 // confondus, plus nombreux dans une longue suite ; cote : part de côtés confondus ; garde : garde le doigt posé après l'appel ; patient : attend l'anneau doré ;
-// ose : écart au conseil du jury (part de plus sûr, part de plus osé).
+// dur : part de figures choisies tout en bas de la liste ; ose : écart au conseil du jury (part de plus sûr, part de plus osé).
 const PROFILS = {
-  adroit: { sig: 0.043, vite: 0.35, noir: 1.35, oubli: 0.004, cote: 0.01, garde: 0.9, ose: [0, 0.75], patient: 0.98 },
+  expert: { sig: 0.024, vite: 0.2, noir: 1.25, oubli: 0.001, cote: 0.002, garde: 0.97, ose: [0, 0], patient: 1, dur: 0.9 },
+  adroit: { sig: 0.043, vite: 0.35, noir: 1.35, oubli: 0.004, cote: 0.01, garde: 0.9, ose: [0, 0.75], patient: 0.98, dur: 0.15 },
   moyen: { sig: 0.082, vite: 0.6, noir: 1.4, oubli: 0.02, cote: 0.05, garde: 0.7, ose: [0.2, 0.25], patient: 0.8 },
   maladroit: { sig: 0.135, vite: 0.9, noir: 1.45, oubli: 0.05, cote: 0.14, garde: 0.5, ose: [0.45, 0.15], patient: 0.5 },
 };
 function partie(p, n, graine, forme, carte) {
-  const s = J.creer(n, graine); let cle = '', err = 0, oubli = false, faux = false, att = 0, leve = 0;
+  const s = J.creer(n); let cle = '', err = 0, oubli = false, faux = false, att = 0, leve = 0;
   while (!s.fini && s.t < 400) {
     const a = J.attendu(s), c = s.i + a.t + (a.i === undefined ? '' : a.i);
     if (c !== cle) { cle = c; const vol = s.phase === 'vol', L = vol ? s.vol.plan : [], i = vol ? s.vol.ip : 0, ec = i && L[i] ? L[i].t - L[i - 1].t : 1, noir = vol && s.vol.coupe ? p.noir : 1; err = gauss() * p.sig * forme * noir * (1 + p.vite * Math.max(0, (0.65 - ec) / 0.25)); oubli = alea() < p.oubli * (vol ? 0.7 + 0.15 * L.length : 1); faux = alea() < p.cote; att = 0.9 + alea() * 1.6; leve = 0.16 + alea() * 0.08; }
-    if (a.t === 'choix') { if (s.tp > (s.T.duree ? att * 0.6 : att)) { const u = alea(); J.choisir(s, carte !== undefined ? carte : s.conseil + (u < p.ose[0] ? -1 : u > 1 - p.ose[1] ? 1 : 0)); } }
+    if (a.t === 'choix') { if (s.tp > (s.T.duree ? att * 0.6 : att)) { const u = alea(); J.choisir(s, carte !== undefined ? carte : alea() < (p.dur || 0) ? s.cartes.length - 1 : s.conseil + (u < p.ose[0] ? -1 : u > 1 - p.ose[1] ? 1 : 0)); } }
     else if (a.t === 'appel') { if (a.dans <= err && !oubli && !(s.or >= 0 && !a.or && a.i < s.or && (s.pat = s.pat === undefined || s.patI !== s.i ? (s.patI = s.i, alea() < p.patient) : s.pat))) { J.appui(s); if (alea() > p.garde) J.relache(s); } }
     else if (a.t === 'lache') { if (a.dans <= err && s.tenu && !oubli) J.relache(s); }
     else if (a.t === 'tenir') { if (a.k === 'r' && s.tenu && a.dans < leve) J.relache(s); if (a.dans <= err && !oubli && !s.tenu) J.appui(s); }
@@ -36,6 +38,11 @@ const forme = () => Math.max(0.6, 1 + gauss() * 0.2), pc = (T, u) => T[Math.min(
 if (process.argv[2] === 'totaux') {
   const K = +(process.argv[3] || 300);
   for (let n = 0; n < 20; n++) { const L = []; for (const nom in PROFILS) { const T = []; let r = 0, d = 0; for (let i = 0; i < K; i++) { const s = partie(PROFILS[nom], n, 900 + i * 37, forme()); T.push(s.total); r += s.reussi; d += s.t; } T.sort((a, b) => a - b); L.push(nom + ' ' + [0.05, 0.25, 0.5, 0.75, 0.95].map(u => Math.round(pc(T, u))).join(' ') + ' (' + Math.round(100 * r / K) + '%, ' + Math.round(d / K) + ' s)'); } console.log(String(n + 1).padStart(2), J.tour(n).titre.padEnd(36), 'obj', J.tour(n).obj, 'max', Math.round(J.tour(n).max), '|', L.join(' | ')); }
+} else if (process.argv[2] === 'profils') {
+  // Le score du même niveau pour les quatre profils (médiane, quartiles), la part de paires d'experts à égalité, et un joueur dont la précision progresse d'essai en essai.
+  const K = +(process.argv[3] || 200), med = (T, u) => pc(T.sort((a, b) => a - b), u);
+  for (const n of (process.argv[4] || '0,1,2,3,4,5,6,7,8,9,10,11').split(',').map(Number)) { const L = [], X = []; for (const nom of ['maladroit', 'moyen', 'adroit', 'expert']) { const T = []; for (let i = 0; i < K; i++) T.push(J.score(partie(PROFILS[nom], n, 0, forme())) / (1 + n / 2)); L.push(nom + ' ' + Math.round(med(T, 0.5)) + ' (' + Math.round(med(T, 0.25)) + ' à ' + Math.round(med(T, 0.75)) + ')'); if (nom === 'expert' || nom === 'adroit') { let e = 0, m = 0; for (let i = 0; i < K; i++) for (let j = 0; j < i; j++) { m++; if (Math.abs(T[i] - T[j]) < 1e-6) e++; } X.push(nom + ' à égalité ' + (100 * e / m).toFixed(1) + ' %, platine ' + Math.round(100 * T.filter(v => v >= 2450).length / K) + ' %, plafond ' + Math.round(100 * T.filter(v => v >= 2995).length / K) + ' %'); } } console.log(String(n + 1).padStart(2), L.join(' | '), '|', X.join(' ; ')); }
+  const M = PROFILS.moyen; for (const n of [0, 2, 5]) console.log('niveau', n + 1, ', précision en progrès :', [0.11, 0.095, 0.08, 0.065, 0.05, 0.035].map(sig => { const T = []; for (let i = 0; i < K; i++) T.push(J.score(partie(Object.assign({}, M, { sig }), n, 0, 1)) / (1 + n / 2)); return Math.round(sig * 1000) + ' ms : ' + Math.round(med(T, 0.5)); }).join(', '));
 } else if (process.argv[2] === 'figures') {
   // Ce que rapporte chaque figure de la liste, toujours choisie : oser doit payer l'adroit et punir le maladroit.
   const K = +(process.argv[3] || 200);
@@ -44,10 +51,10 @@ if (process.argv[2] === 'totaux') {
   // Propose obj et max : obj au quantile voulu du joueur moyen, max d'après l'adroit qui ose toujours la plus dure.
   const K = +(process.argv[3] || 200), Q = [0, 0.09, 0.2, 0.27, 0.3, 0.33, 0.35, 0.36, 0.38, 0.4, 0.42, 0.45], M = J.NIVEAUX; for (let tour = 0; tour < 2; tour++) for (let n = 0; n < 12; n++) { const L = [], A = []; for (let i = 0; i < K; i++) { L.push(partie(PROFILS.moyen, n, 900 + i * 37, forme()).total); A.push(partie(PROFILS.adroit, n, 900 + i * 37, forme(), J.creer(n, 1).cartes.length - 1).total); } L.sort((a, b) => a - b); A.sort((a, b) => a - b); if (n) M[n].obj = Math.round(pc(L, Q[n]) / 5) * 5; else M[0].obj = 200; M[n].max = Math.round((M[n].obj + (pc(A, 0.8) - M[n].obj) / 0.72) / 5) * 5; if (tour) console.log(n + 1, 'obj', M[n].obj, 'max', M[n].max, '| moyen', pc(L, 0.1), pc(L, 0.5), '| adroit qui ose', pc(A, 0.1), pc(A, 0.5), pc(A, 0.9)); }
 } else if (process.argv[2] === 'triche') {
-  const K = +(process.argv[3] || 200), M = [['hasard', () => 0.04 + alea() * 0.5, () => 0.04 + alea() * 0.5], ['rien', () => 1e9, () => 1]]; for (const per of [0.12, 0.2, 0.3, 0.5, 0.8, 1.15, 1.6, 2.2]) for (const part of [0.3, 0.6, 0.85]) M.push([per + ' s, posé ' + part, () => per * (1 - part), () => per * part]);
+  const K = +(process.argv[3] || 40), M = [['hasard', () => 0.04 + alea() * 0.5, () => 0.04 + alea() * 0.5], ['rien', () => 1e9, () => 1]]; for (const per of [0.12, 0.2, 0.3, 0.4, 0.5, 0.65, 0.8, 1, 1.15, 1.3, 1.45, 1.6, 1.9, 2.2]) for (const part of [0.3, 0.6, 0.85]) M.push([per + ' s, posé ' + part, () => per * (1 - part), () => per * part, per]);
   const R = [];
-  for (const [nom, haut, bas] of M) for (const carte of [0, 1, 2, 3, 4]) for (const gl of nom[0] === 'r' ? [0] : [0, 1]) { let r = 0, pts = 0, mx = 0; for (let i = 0; i < K; i++) { const s = J.creer(0, 300 + i * 13); let t = alea() * 0.5, d = false; while (!s.fini && s.t < 400) { if (s.t >= t) { d = !d; if (d) { if (s.phase === 'choix' && s.tp > 0.35) J.choisir(s, carte); else if (!J.passer(s)) { J.appui(s); if (gl) J.glisse(s, 'hbd'[Math.floor(alea() * 3)]); } t = s.t + bas(); } else { J.relache(s); t = s.t + haut(); } } J.pas(s, 1 / 60); s.evt.length = 0; } r += s.reussi; pts += J.score(s); mx = Math.max(mx, J.score(s)); } R.push([r / K, 'marteleur ' + nom + (gl ? ' en glissant' : '') + ', figure ' + (carte + 1) + ' : réussite ' + Math.round(100 * r / K) + ' %, score moyen ' + Math.round(pts / K) + ', record ' + mx]); }
-  R.sort((a, b) => b[0] - a[0]); console.log(R.slice(0, 8).map(x => x[1]).join('\n')); console.log('pire cas sur', R.length, 'façons de marteler :', Math.round(100 * R[0][0]) + ' %', R[0][0] <= 0.2 ? 'conforme' : 'TROP');
+  for (const [nom, haut, bas, per0] of M) for (const carte of [0, 1, 2, 3, 4]) for (const gl of nom[0] === 'r' ? [0] : [0, 1]) { let r = 0, pts = 0, mx = 0; for (let i = 0; i < K; i++) { const s = J.creer(0); let t = alea() * (per0 || 0.5), d = false; while (!s.fini && s.t < 400) { if (s.t >= t) { d = !d; if (d) { if (s.phase === 'choix' && s.tp > 0.35) J.choisir(s, carte); else if (!J.passer(s)) { J.appui(s); if (gl) J.glisse(s, 'hbd'[Math.floor(alea() * 3)]); } t = s.t + bas(); } else { J.relache(s); t = s.t + haut(); } } J.pas(s, 1 / 60); s.evt.length = 0; } r += s.reussi; pts += J.score(s); mx = Math.max(mx, J.score(s)); } R.push([r / K, 'marteleur ' + nom + (gl ? ' en glissant' : '') + ', figure ' + (carte + 1) + ' : réussite ' + Math.round(100 * r / K) + ' %, score moyen ' + Math.round(pts / K) + ', record ' + mx]); }
+  R.sort((a, b) => b[0] - a[0]); console.log(R.slice(0, 8).map(x => x[1]).join('\n')); console.log('pire cas sur', R.length, 'façons de marteler :', Math.round(100 * R[0][0]) + ' % ; façons qui passent plus d\'une fois sur cinq :', R.filter(r => r[0] > 0.2).length, ';', R[0][0] <= 0.2 ? 'conforme' : 'TROP');
 } else {
   const K = +(process.argv[2] || 300);
   for (const nom in PROFILS) {

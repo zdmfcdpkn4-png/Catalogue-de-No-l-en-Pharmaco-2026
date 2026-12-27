@@ -2,6 +2,7 @@
    Huit agrès, une seule façon de jouer : la carte (on choisit ses figures, de la plus sûre à la plus osée, avec leur valeur et leur suite de gestes),
    la partition (les gestes à faire, un par un, sous le pouce), la note (valeur x soin x flux, geste par geste). Chaque figure a sa suite à elle, tirée du vrai mouvement :
    toucher, tenir, glisser, lâcher ; la poutre se tient en équilibre, les anneaux se montent, les arçons se tournent.
+   S'y ajoutent la réception plantée, le centième (écart moyen des gestes, un tiers des points en plus au mieux) et le temps gagné sur la carte. Mêmes figures et même hasard pour tous à chaque essai.
    Le flux (x1 à x2) monte avec les figures propres et variées ; une figure déjà vue vaut moins. Les points affichés sont le score rendu à la salle.
    Le cœur (règles, temps, points) est séparé du dessin et exposé sous _coeur pour l'étalon (outils/arcade/gym-etalon.js).
    L'image est une vraie perspective : tout est placé en mètres (x à droite, y en haut, z au fond), puis projeté ; les verticales restent droites. */
@@ -19,17 +20,17 @@
   const RIVAUX = [{ nom: "Bécher", f: "becher", a: "#8FC7E8" }, { nom: "Pipette", f: "pipette", a: "#ECD567" }, { nom: "Erlen", f: "erlen", a: "#E5B4D9" }, { nom: "Ballon", f: "ballon", a: "#9BE0B8" }, { nom: "Éprouvette", f: "tube", a: "#EC7739" }];
   // Les niveaux. a : agrès ; nb : passages ; m : figures de la carte (toutes sinon) ; u : valeur d'une unité de barème, étalonnée par simulation ; k : place à obtenir.
   const NIVEAUX = [
-    { titre: "Le trampoline du matin", court: "le trampoline", lieu: "gymnase", segs: [{ a: "tramp", nb: 3, m: ["s0", "e0", "g1", "c1", "t1"] }], u: 1.19 },
-    { titre: "Le saut de la réserve", court: "le saut", lieu: "reserve", segs: [{ a: "saut", nb: 5, m: ["r", "g", "c", "t", "v"] }], u: 1.82, nouveau: "Course, planche, table ; glissez pour la forme" },
-    { titre: "La poutre graduée", court: "la poutre", lieu: "paillasse", segs: [{ a: "poutre", nb: 4 }], u: 0.62, nouveau: "L'équilibre au doigt, sur une règle de 10 centimètres" },
-    { titre: "La barre fixe du couchant", court: "la barre fixe", lieu: "toit", segs: [{ a: "barre", nb: 4 }], u: 0.64, nouveau: "Lâchez la barre, volez, rattrapez-la" },
-    { titre: "Le grand praticable", court: "le sol", lieu: "arene", segs: [{ a: "sol", nb: 4 }], u: 0.45, nouveau: "Des diagonales de quatre éléments, en rythme" },
-    { titre: "Les anneaux de la chambre froide", court: "les anneaux", lieu: "froid", segs: [{ a: "anneaux", nb: 3 }], u: 0.85, nouveau: "La force : monter d'un cran, tenir, redescendre" },
-    { titre: "Les arçons de la centrifugeuse", court: "les arçons", lieu: "centri", segs: [{ a: "arcons", nb: 3 }], u: 0.84, nouveau: "Tournez le doigt : les jambes suivent le rotor" },
-    { titre: "La forêt de portoirs", court: "les portoirs", lieu: "foret", segs: [{ a: "portoirs", nb: 3 }], u: 0.62, nouveau: "De barre en barre, la nuit, sans toucher le sol" },
-    { titre: "Le duo du chapiteau", court: "le duo", lieu: "chapiteau", segs: [{ a: "tramp", nb: 3, duo: 1, m: ["g1", "c1", "v1", "v2", "g2", "c2"] }], u: 0.51, nouveau: "À deux : l'accord paie, et les vrilles arrivent" },
-    { titre: "Le concours général", court: "le concours général", lieu: "palais", segs: [{ a: "saut", nb: 2 }, { a: "poutre", nb: 1 }, { a: "barre", nb: 1 }, { a: "sol", nb: 1 }], k: 3, u: 0.53, nouveau: "Quatre agrès, cinq adversaires, trois places" },
-    { titre: "Le gala sous les étoiles", court: "le gala", lieu: "etoiles", segs: [{ a: "tramp", nb: 1, m: ["c1", "e0", "v1", "v2", "c2", "d2"] }, { a: "anneaux", nb: 1 }, { a: "arcons", nb: 1 }, { a: "portoirs", nb: 1 }], k: 2, u: 0.41, nouveau: "Les quatre autres agrès, et deux places seulement" },
+    { titre: "Le trampoline du matin", court: "le trampoline", lieu: "gymnase", segs: [{ a: "tramp", nb: 3, m: ["s0", "e0", "g1", "c1", "t1"] }], u: 0.74 },
+    { titre: "Le saut de la réserve", court: "le saut", lieu: "reserve", segs: [{ a: "saut", nb: 5, m: ["r", "g", "c", "t", "v"] }], u: 1.26, nouveau: "Course, planche, table ; glissez pour la forme" },
+    { titre: "La poutre graduée", court: "la poutre", lieu: "paillasse", segs: [{ a: "poutre", nb: 4 }], u: 0.43, nouveau: "L'équilibre au doigt, sur une règle de 10 centimètres" },
+    { titre: "La barre fixe du couchant", court: "la barre fixe", lieu: "toit", segs: [{ a: "barre", nb: 4 }], u: 0.435, nouveau: "Lâchez la barre, volez, rattrapez-la" },
+    { titre: "Le grand praticable", court: "le sol", lieu: "arene", segs: [{ a: "sol", nb: 4 }], u: 0.33, nouveau: "Des diagonales de quatre éléments, en rythme" },
+    { titre: "Les anneaux de la chambre froide", court: "les anneaux", lieu: "froid", segs: [{ a: "anneaux", nb: 3 }], u: 0.62, nouveau: "La force : monter d'un cran, tenir, redescendre" },
+    { titre: "Les arçons de la centrifugeuse", court: "les arçons", lieu: "centri", segs: [{ a: "arcons", nb: 3 }], u: 0.6, nouveau: "Tournez le doigt : les jambes suivent le rotor" },
+    { titre: "La forêt de portoirs", court: "les portoirs", lieu: "foret", segs: [{ a: "portoirs", nb: 3 }], u: 0.45, nouveau: "De barre en barre, la nuit, sans toucher le sol" },
+    { titre: "Le duo du chapiteau", court: "le duo", lieu: "chapiteau", segs: [{ a: "tramp", nb: 3, duo: 1, m: ["g1", "c1", "v1", "v2", "g2", "c2"] }], u: 0.365, nouveau: "À deux : l'accord paie, et les vrilles arrivent" },
+    { titre: "Le concours général", court: "le concours général", lieu: "palais", segs: [{ a: "saut", nb: 2 }, { a: "poutre", nb: 1 }, { a: "barre", nb: 1 }, { a: "sol", nb: 1 }], k: 3, u: 0.335, nouveau: "Quatre agrès, cinq adversaires, trois places" },
+    { titre: "Le gala sous les étoiles", court: "le gala", lieu: "etoiles", segs: [{ a: "tramp", nb: 1, m: ["c1", "e0", "v1", "v2", "c2", "d2"] }, { a: "anneaux", nb: 1 }, { a: "arcons", nb: 1 }, { a: "portoirs", nb: 1 }], k: 2, u: 0.29, nouveau: "Les quatre autres agrès, et deux places seulement" },
   ];
   const NOMS = { tramp: "Trampoline", saut: "Saut", poutre: "Poutre", barre: "Barre fixe", sol: "Sol", anneaux: "Anneaux", arcons: "Arçons", portoirs: "Portoirs" };
   const SUITE = [4, 7, 3, 9, 5, 8, 6, 10, 2, 1];   // au-delà des niveaux dessinés, la tournée reprend, plus relevée à chaque fois
@@ -61,15 +62,15 @@
     portoirs: { s: ["Portoir suivant", 1, "HLT", F0(0, "t")], v: ["Demi-tour en vol", 2, "HcLT", F0(0, "t", 2)], g: ["Salto en vol", 3, "HbLT", F0(1, "g")], l: ["Portoir sauté", 4, "HhLT", F0(1, "t")], x: ["Portoir sauté, vrillé", 5, "HhcLT", F0(1, "t", 2)] },
   };
   for (const a in FIG) for (const id in FIG[a]) { const q = FIG[a][id]; FIG[a][id] = { a, id, nom: q[0], d: q[1], sq: q[2], F: q[3] }; }
-  const VAL = [0, 50, 85, 135, 200, 285], VARIE = [1.2, 1, 0.85, 0.7, 0.6], FLUX = [1, 1.2, 1.5, 2], NOMBRE = { tramp: 4, saut: 1, poutre: 3, barre: 3, sol: 4, anneaux: 3, arcons: 3, portoirs: 4 };
+  const VAL = [0, 80, 115, 150, 205, 285], VARIE = [1.2, 1, 0.85, 0.7, 0.6], FLUX = [1, 1.2, 1.5, 2], NOMBRE = { tramp: 4, saut: 1, poutre: 3, barre: 3, sol: 4, anneaux: 3, arcons: 3, portoirs: 4 };
   const POIDSQ = { H: 0.6, E: 1.4, B: 1.6, t: 1.6, i: 1.6 };   // la part de chaque geste dans la note ; les autres valent 1, la réception aussi
 
   function creer(n, graine, elan) {
     const T = tour(n), al = melange(Math.floor(graine || 1)), s = {
-      n, T, al, t: 0, acc: 0, seg: 0, a: null, m: null, phase: "carte", tp: 0, i: 0, j: 0, nb: 0, touche: false, limite: 7, prog: [], menu: [], vues: {}, mieux: {}, faites: [], total: 0,
+      n, T, al, g0: Math.floor(graine || 1), t: 0, acc: 0, seg: 0, a: null, m: null, phase: "carte", tp: 0, i: 0, j: 0, nb: 0, touche: false, limite: 7, prog: [], menu: [], vues: {}, mieux: {}, faites: [], total: 0,
       pts: 0, cible: 1000 * T.c, serie: 0, tenu: false, fx: 180, fy: 430, ax: 180, ay: 430, gl: null, cx: 0, cy: 0, clav: false, evt: [], fini: false, reussi: false, place: 0, dernier: null, parts: [],
-      flux: elan ? 1 : 0, haut: 1, derId: null, err: {}, meilleure: null, meilleur: 0, tol: n < 1 ? 1.6 : n < 3 ? 1.42 : 1, aise: n < 1 ? 1.4 : 1.8,
-      stats: { figures: 0, piles: 0, osees: 0, tours: 0, serie: 0, plantees: 0 }, chutes: 0,
+      flux: elan ? 1 : 0, haut: 1, derId: null, err: {}, meilleure: null, meilleur: 0, tol: n < 1 ? 1.6 : n < 6 ? 1.35 : n < 9 ? 0.86 : 1, aise: n < 1 ? 1.4 : 1.8,
+      biais: 0, passes: [], fig: {}, stats: { figures: 0, piles: 0, osees: 0, tours: 0, serie: 0, plantees: 0 }, chutes: 0,
     };
     if (T.k) {
       // Les adversaires : le k-ième vaut l'objectif du niveau, les autres s'étagent autour ; chacun a ses agrès forts.
@@ -82,12 +83,15 @@
 
   /* --- La carte : on compose son passage avant de partir (une seule figure au saut) --- */
   const valeur = (s, F, plus) => dix(VAL[F.d] * s.u * VARIE[Math.min(4, (s.vues[F.id] || 0) + (plus || 0))]), voulu = s => NOMBRE[s.a];
-  function carte(s) { s.phase = "carte"; s.tp = 0; s.tenu = false; s.gl = null; s.prog = []; s.faites = []; s.total = 0; s.j = 0; s.plein = 0; s.limite = (s.n < 1 && !s.i ? 15 : s.i ? 6 : 9) + (voulu(s) > 1 ? 1 : 0); s.m = {}; AGRES[s.a].deb(s, s.m); dire(s, "carte"); }
+  // À armes égales : le hasard de chaque passage (tremblement, écart des portoirs) repart du même point, pour tous et à chaque essai.
+  function carte(s) { s.al = melange(s.g0 + s.seg * 1009 + s.i * 31); s.phase = "carte"; s.tp = 0; s.tenu = false; s.gl = null; s.prog = []; s.faites = []; s.total = 0; s.j = 0; s.plein = 0; s.plante = s.cent = s.temps = 0; s.tg = 0; s.limite = (s.n < 1 && !s.i ? 15 : s.i ? 6 : 9) + (voulu(s) > 1 ? 1 : 0); s.auto = 0; s.m = {}; AGRES[s.a].deb(s, s.m); dire(s, "carte"); }
   // Le conseil du moment : la figure pas encore prise, neuve de préférence, la plus proche de ce que le joueur réussit.
   function conseil(s) { let m = null, mieux = 99; for (const F of s.menu) { const deja = s.prog.filter(x => x === F).length, e = Math.abs(F.d - s.aise) + 1.3 * deja + 0.55 * Math.min(2, s.vues[F.id] || 0) + (F.d > s.aise + 1.2 ? 0.8 : 0); if (e < mieux) { mieux = e; m = F; } } return m; }
   function choisir(s, i) { if (s.phase !== "carte" || s.plein) return; const F = typeof i === "number" ? s.menu[i] : i; if (!F) return; s.prog.push(F); dire(s, "choix", { d: F.d }); if (s.prog.length >= voulu(s)) s.plein = s.tp; }
   function oter(s, i) { if (s.phase !== "carte" || !s.prog[i]) return; s.prog.splice(i, 1); s.plein = 0; dire(s, "ote"); }
-  function partir(s) { s.phase = "jeu"; s.tp = 0; s.tenu = false; s.gl = null; s.j = 0; dire(s, "go"); lancer(s, 0); }
+  // Le temps de la carte se gagne : ce qui reste au départ (huit secondes au plus) paie, si le passage est soigné.
+  const gagne = s => borne(s.limite - (s.plein || s.tp), 0, 8), PRIX = 9, CENT = 0.35;
+  function partir(s) { s.tg = s.auto ? 0 : gagne(s); s.phase = "jeu"; s.tp = 0; s.tenu = false; s.gl = null; s.j = 0; dire(s, "go"); lancer(s, 0); }
 
   /* --- La partition : les gestes de la figure en cours, chacun avec son instant, sa fenêtre et son verdict --- */
   function lancer(s, t0) { const M = s.m, X = s.prog[s.j]; M.fg = X; M.f = Object.assign({}, X.F); M.R = { st: [], k: 0, t: t0 || 0, D: 9, faux: 0, lache: 0, chute: 0 }; AGRES[s.a].fig(s, M, X); dire(s, "figure0", { nom: X.nom }); if (M.tampon !== undefined) { const e = M.tampon; M.tampon = undefined; recevoir(s, "T", e); } }
@@ -98,10 +102,11 @@
     if (p.q < 0.5 && p.s !== "H") { const k = p.s === "L" ? (e > 0 || p.oubli ? "lâchez plus tôt" : "gardez plus longtemps") : p.s === "T" ? (p.oubli ? "touchez à chaque rond" : e > 0 ? "touchez plus tôt" : "attendez que l'anneau se ferme") : p.s === "E" ? "glissez à l'opposé de la chute" : "HB".includes(p.s) ? "restez dans la bande" : "ti".includes(p.s) ? "suivez le flacon rose" : "glissez dans le sens de la flèche"; s.err[k] = (s.err[k] || 0) + 1; }
     dire(s, "geste", { s: p.s, q: p.q, e: p.e, oubli: !!p.oubli }); if (AGRES[s.a].apres) AGRES[s.a].apres(s, M, p);
   }
+  // Le retard régulier d'un écran ou d'une main (jusqu'à 0,09 s) se mesure au fil des gestes et se déduit : la partition juge la régularité, pas l'appareil.
   // Un geste du joueur : il va au premier signe de même nature déjà ouvert ; ceux qu'il saute sont manqués.
   function recevoir(s, ty, ecart) {
-    const M = s.m, R0 = M.R; if (!R0 || s.phase !== "jeu") return; const t = R0.t + (ecart || 0), L = R0.st;
-    for (let j = R0.k; j < L.length; j++) { const p = L[j]; if (p.s !== ty || p.t === null || p.libre) { if (p.t === null && !p.libre) break; continue; } if (t < p.t - p.b - (ty === "T" ? 0.06 : 0)) break; for (let i = R0.k; i < j; i++) if (L[i].q === null) { L[i].oubli = L[i].s !== "H"; verdict(s, L[i], L[i].s === "H" ? 1 : 0, 0); } let e = t - p.t; if (ty === "T" && e < 0) e = Math.min(0, e + 0.05); R0.lache = 0; verdict(s, p, qual(e, p.f, p.b), t - p.t); return; }
+    const M = s.m, R0 = M.R; if (!R0 || s.phase !== "jeu") return; const t = R0.t + (ecart || 0) - s.biais, L = R0.st;
+    for (let j = R0.k; j < L.length; j++) { const p = L[j]; if (p.s !== ty || p.t === null || p.libre) { if (p.t === null && !p.libre) break; continue; } if (t < p.t - p.b - (ty === "T" ? 0.06 : 0)) break; for (let i = R0.k; i < j; i++) if (L[i].q === null) { L[i].oubli = L[i].s !== "H"; verdict(s, L[i], L[i].s === "H" ? 1 : 0, 0); } let e = t - p.t; if (ty === "T" && e < 0) e = Math.min(0, e + 0.05); R0.lache = 0; if (Math.abs(t - p.t) < 0.16) s.biais = borne(s.biais + 0.14 * (t - p.t), 0, 0.09); p.ec = Math.abs(e); p.pr = borne(1 - p.ec / ("hbc".includes(ty) ? 0.16 : 0.07), 0, 1); verdict(s, p, qual(e, p.f, p.b), t - p.t); return; }
     const p = L[R0.k]; if (ty === "T") { if (R0.lache) { R0.lache = 0; if (R0.pardon) R0.faux++; R0.pardon = 1; return; } if (!p) { if (R0.t > R0.D - 0.34) M.tampon = R0.t - R0.D; else if (R0.D - R0.t > 0.45) R0.faux++; } else if (p.t !== null && p.s === "T") { R0.faux++; dire(s, "tot"); } }
     else if (ty === "L") { if (p && L.slice(R0.k).some(q => q.s === "L") && !L.slice(R0.k, L.findIndex((q, i) => i >= R0.k && q.s === "L")).some(q => q.s === "T" || q.t === null)) R0.lache = R0.t || 1e-6; }
     else if (p && p.s !== ty && !"EHB".includes(p.s)) { R0.faux++; dire(s, "tot"); }
@@ -109,7 +114,7 @@
   // Le temps passe : les gestes oubliés, les tenues, la fin de la figure.
   function suivre0(s, dt) {
     const M = s.m, R0 = M.R; R0.t += dt; if (R0.lache && R0.t - R0.lache > 0.3) { const L = R0.st, j = L.findIndex((q, i) => i >= R0.k && q.s === "L"), e = R0.lache - L[j].t; R0.lache = 0; for (let i = R0.k; i < j; i++) { L[i].oubli = L[i].s !== "H"; verdict(s, L[i], 0, 0); } verdict(s, L[j], 0, e); return; }
-    const p = R0.st[R0.k]; if (!p || p.t === null) return; if (p.s === "H") { if (R0.t >= p.t) verdict(s, p, s.tenu ? 1 : 0, 0); } else if (R0.t > p.t + p.b) { p.oubli = true; verdict(s, p, 0, p.b); }
+    const p = R0.st[R0.k]; if (!p || p.t === null) return; if (p.s === "H") { if (R0.t >= p.t) verdict(s, p, s.tenu ? 1 : 0, 0); } else if (R0.t > p.t + p.b + s.biais) { p.oubli = true; verdict(s, p, 0, p.b); }
   }
 
   /* --- La note : chaque geste a sa part, la réception aussi ; valeur x soin x flux = points --- */
@@ -118,15 +123,17 @@
   const compter = (s, p) => { p = Math.max(0, dix(p)); const av = s.pts; s.pts = Math.min(3000 * s.T.c, s.pts + p); s.total += s.pts - av; if (av < s.cible && s.pts >= s.cible) dire(s, "atteint"); return p; };
   function noter(s, chute) {
     const M = s.m, R0 = M.R, X = M.fg, st = s.stats; let som = 0, w = 0; for (const p of R0.st) { const k = POIDSQ[p.s] || (s.a === "anneaux" ? 0.4 : 1); som += k * (p.q || 0); w += k; } const der = [...R0.st].reverse().find(p => "LT".includes(p.s) && p.q !== null), rec = chute ? 0 : der ? der.q : som / w; som += rec; w += 1;
-    let q = borne(som / w - 0.1 * Math.min(6, R0.faux), 0, 1); if (chute) q *= 0.4; if (q > 0.985) q = 1; const val = valeur(s, X), neuve = !s.vues[X.id], x = FLUX[palier(s) - 1], acc = s.duo && q >= 0.88 ? 1.25 : 1, pts = q < 0.12 ? 0 : compter(s, val * q * x * acc), pile = q >= 0.93, bien = q >= 0.6;
-    if (q >= 0.12) s.vues[X.id] = (s.vues[X.id] || 0) + 1; s.mieux[X.id] = Math.max(s.mieux[X.id] || 0, q); if (bien) { st.figures++; st.tours += X.F.n; if (X.d >= 4) st.osees++; } if (pts > s.meilleur) { s.meilleur = pts; s.meilleure = X.nom; }
-    const D = { X, q, val, x, pts, neuve, rec, chute: !!chute, acc: acc > 1, pile, bien, st: R0.st.map(p => ({ s: p.s, q: p.q || 0 })), t: s.t }; s.faites.push(D); s.dernier = D; s.aise = borne(s.aise + (q >= 0.88 ? 0.55 : q >= 0.7 ? 0.25 : q >= 0.5 ? -0.15 : -0.5), 1, 5); dire(s, "juge", D);
-    if (chute) { s.serie = 0; s.chutes++; couler(s, -9); } else couler(s, pile ? (X.id !== s.derId ? 0.5 : 0.3) : q >= 0.75 ? 0.22 : q >= 0.5 ? -0.05 : -0.7); s.derId = X.id; M.qR = rec;
+    let q = borne(som / w - 0.1 * Math.min(6, R0.faux), 0, 1); if (chute) q *= s.n < 6 ? 0.75 : 0.6; if (q > 0.985) q = 1; const val = valeur(s, X), neuve = !s.vues[X.id], x = FLUX[palier(s) - 1], acc = s.duo && q >= 0.88 ? 1.25 : 1, pts = q < 0.12 ? 0 : compter(s, val * q * x * acc), pile = q >= 0.93, bien = q >= 0.6;
+    if (q >= 0.12) s.vues[X.id] = (s.vues[X.id] || 0) + 1; s.mieux[X.id] = Math.max(s.mieux[X.id] || 0, q); if (bien) { st.figures++; st.tours += X.F.n; if (X.d >= 4) st.osees++; } { const k = s.a + X.id; s.fig[k] = Math.max(s.fig[k] || 0, pts); } if (pts > s.meilleur) { s.meilleur = pts; s.meilleure = X.nom; }
+    const D = { X, q, val, x, pts, neuve, rec, chute: !!chute, acc: acc > 1, pile, bien, st: R0.st.map(p => ({ s: p.s, q: p.q || 0 })), t: s.t, pr: R0.st.filter(p => p.s !== "H" && !(s.a === "anneaux" && p.s !== "B") && !(s.a === "anneaux" && p.s === "h")).map(p => p.pr || 0), ec: R0.st.filter(p => p.ec !== undefined).map(p => p.ec) }; s.faites.push(D); s.dernier = D; s.aise = borne(s.aise + (q >= 0.88 ? 0.55 : q >= 0.7 ? 0.25 : q >= 0.5 ? -0.35 : -0.9), 1, 5); dire(s, "juge", D);
+    if (chute) { s.serie = 0; s.chutes++; couler(s, s.n < 6 ? -0.6 : -1.2); } else couler(s, pile ? (X.id !== s.derId ? 0.5 : 0.3) : q >= 0.75 ? 0.22 : q >= 0.5 ? (s.n < 6 ? 0.15 : -0.05) : s.n < 6 ? -0.2 : -0.7); s.derId = X.id; M.qR = rec;
   }
   function chuter(s, dit) { const M = s.m; for (const p of M.R.st) if (p.q === null) p.q = 0; noter(s, true); M.ph = "chute"; M.t = 0; M.R.chute = 1; dire(s, "chute", { dit }); }
   // La figure est finie : la suivante s'enchaîne, ou c'est la sortie.
   function finir(s) { const M = s.m, reste = M.R.t - M.R.D; if (!M.R.chute) noter(s); if (s.j < s.prog.length - 1) { s.j++; lancer(s, Math.max(0, reste)); } else planter(s); }
-  function planter(s) { const M = s.m, q = M.R.chute ? 0 : M.qR, ok = q >= 0.93; s.phase = "plantee"; s.tp = 0; if (!M.R.chute) { M.ph = "tenue"; M.t = 0; } M.q = q; s.plante = 0; if (ok) { s.stats.plantees++; s.plante = compter(s, 0.22 * VAL[3] * s.u * FLUX[palier(s) - 1] * Math.sqrt(s.prog.length)); } dire(s, "plante", { pts: s.plante, q, ok }); }
+  function planter(s) { const M = s.m, q = M.R.chute ? 0 : M.qR, ok = q >= 0.93; s.phase = "plantee"; s.tp = 0; if (!M.R.chute) { M.ph = "tenue"; M.t = 0; } M.q = q; s.plante = 0; if (ok) { s.stats.plantees++; s.plante = compter(s, 0.22 * VAL[3] * s.u * FLUX[palier(s) - 1] * Math.sqrt(s.prog.length)); }
+    // Au centième : jusqu'à un tiers des points du passage en plus, selon l'écart moyen de tous les gestes. Puis le temps gagné sur la carte.
+    const F = s.faites, N0 = F.length || 1, L = F.flatMap(e => e.pr), E = F.flatMap(e => e.ec), soin = F.reduce((x, e) => x + e.q, 0) / N0; s.just = L.length ? L.reduce((x, y) => x + y, 0) / L.length : 0; s.ecart = E.length ? E.reduce((x, y) => x + y, 0) / E.length : null; s.cent = compter(s, CENT * F.reduce((x, e) => x + e.pts, 0) * s.just); s.temps = soin >= 0.6 ? compter(s, PRIX * s.tg * s.T.c * soin * (s.T.segs.length > 1 ? 0.8 : s.nb > 4 ? 0.7 : 1)) : 0; s.passes.push(s.pts); dire(s, "plante", { pts: s.plante, q, ok }); }
 
   /* --- Les agrès. deb : début du passage ; fig : la partition d'une figure ; pas : le mouvement ; apres : l'effet d'un geste sur le corps --- */
   const quand = sq => sq.split("");
@@ -197,7 +204,7 @@
         if (M.ph === "marche") {
           const d = Math.sqrt(s.T.vit) * (0.68 + 0.056 * s.n), cib = s.tenu || s.clav ? borne((s.fx - 180) / 110, -1, 1) : 0; M.u += borne(cib - M.u, -9 * dt, 9 * dt); M.nb += (-M.nb * 1.6) * dt + gauss(s) * Math.sqrt(dt) * (1.05 + 0.3 * M.j) * d; const a = 4.6 * M.phi + 6.4 * M.u + M.nb - 2.1 * M.om; M.om += a * dt; M.phi += M.om * dt; M.z += (Math.abs(M.phi) < 0.3 ? 0.55 : 0.1) * dt; M.pieds += Math.abs(M.phi) < 0.3 ? dt : 0;
           if (Math.abs(M.phi) > 0.66) { M.sens = Math.sign(M.phi); chuter(s, "Hors de la règle"); return; }
-          if (p && p.s === "E") { if ((s.tenu || s.clav) && Math.abs(M.phi) < 0.17) M.j = Math.min(1, M.j + dt / M.but); else if (Math.abs(M.phi) > 0.34) M.j = Math.max(0, M.j - 1.2 * dt); p.u = M.j; if (M.j >= 1 || R0.t > 5.5) { p.oubli = M.j < 1; const q = M.j < 1 ? 0 : borne(1.12 - (R0.t - M.but - 0.35) * 0.3, 0.55, 1); let t = R0.t + 0.1; for (const g of R0.st.slice(1)) { if (g.s === "T") break; t += g.s === "L" ? 0.52 : 0.42; g.t = t; } verdict(s, p, q >= 0.97 ? 1 : q, 0); } }
+          if (p && p.s === "E") { if ((s.tenu || s.clav) && Math.abs(M.phi) < 0.17) M.j = Math.min(1, M.j + dt / M.but); else if (Math.abs(M.phi) > 0.34) M.j = Math.max(0, M.j - 1.2 * dt); p.u = M.j; if (M.j >= 1 || R0.t > 5.5) { p.oubli = M.j < 1; const q = M.j < 1 ? 0 : borne(1.12 - (R0.t - M.but - 0.35) * 0.3, 0.55, 1); let t = R0.t + 0.1; for (const g of R0.st.slice(1)) { if (g.s === "T") break; t += g.s === "L" ? 0.52 : 0.42; g.t = t; } p.pr = borne(1 - (R0.t - M.but) / 2, 0, 1); verdict(s, p, q >= 0.97 ? 1 : q, 0); } }
         } else if (M.ph === "vol") { M.z += 0.75 * dt; if (M.t >= M.Tf && R0.t >= R0.D) { const e = M.R.st[M.R.st.length - 1]; M.ph = "marche"; M.t = 0; M.tPose = 0; M.phi *= 0.3; M.om = (s.al() < 0.5 ? -1 : 1) * 0.25 * (1.6 - (e.q || 0)); M.nb = 0; M.u = 0; for (const g of R0.st) if (g.q === null) g.q = 0; const x = R0.st.find(g => g.s === "L"); if (M.fg.F.n && x.q <= 0) { M.sens = Math.sign(M.phi || 1); chuter(s, "Parti de travers"); return; } finir(s); } }
       },
       // Les glissés de la poutre se lisent de haut en bas seulement : le côté, lui, tient l'équilibre.
@@ -233,15 +240,15 @@
     },
     /* Anneaux : le doigt monte, le corps suit, cran par cran ; tenir dans la bande ; redescendre d'un cran quand la figure le demande. */
     anneaux: {
-      BANDES: [0, 0.38, 0.64, 0.9], LARG: 0.058, Y0: 470, Y1: 150,
+      BANDES: [0, 0.38, 0.64, 0.9], LARG: 0.085, Y0: 470, Y1: 150, larg(s) { return this.LARG * (0.4 + 0.6 * s.T.fen) * (s.tol > 1 ? 1.3 : 0.5 + 0.5 * s.tol); },   // demi-largeur de la bande, celle qu'on voit
       deb(s, M) { Object.assign(M, { ph: "force", t: 0, h: 0.02, v: 0, F: 1, tient: 0, som: 0, sorti: 0, p1: s.al() * 6, p2: s.al() * 6, p3: s.al() * 6, tr: 0, bal: 0, cible: 0, b: 0, f: F0(0, "1") }); s.fy = 470; },
       fig(s, M, X) { const R0 = M.R; M.ph = "force"; M.b = 0; M.bas = M.h > 0.2 ? 1 : 0; M.tient = M.som = M.sorti = 0; M.but = (0.85 + 0.07 * X.d); M.tG = 0; quand(X.sq).forEach(q => geste(s, R0, q === "H" ? "B" : q, null, { libre: 1 })); R0.D = 99; },
       pas(s, M, dt) {
         const R0 = M.R, d = Math.sqrt(s.T.vit) * (0.8 + 0.03 * s.n); M.t += dt; if (M.ph !== "force") return; const act = s.tenu || s.clav, hd = act ? borne((this.Y0 - s.fy) / (this.Y0 - this.Y1), 0, 1) : 0; M.cible = hd; const am = (0.026 + 0.018 * (1 - M.F)) * d * (0.66 + 0.1 * M.h); M.tr = am * (0.7 * Math.sin(M.t * 3.1 + M.p1) + 0.3 * Math.sin(M.t * 5.3 + M.p2) + 1.4 * Math.sin(M.t * 1.7 + M.p3)); const but = hd < 0.1 ? 0 : hd + M.tr, a = 70 * (but - M.h) - 15 * M.v; M.v = borne(M.v + a * dt, -2.6, 1.9); M.h = borne(M.h + M.v * dt, 0, 1.05);
         if (M.h < 0.2) M.F = Math.min(1, M.F + 0.5 * dt); else M.F -= (0.03 + (M.h > 0.77 ? 0.068 : M.h > 0.51 ? 0.06 : 0.045)) * dt * Math.sqrt(d); if (M.F <= 0) { M.F = 0; chuter(s, "Plus de force"); M.v = 0; return; }
-        if (M.bas) { if (M.h < 0.2 || R0.t > 2.6) { M.bas = 0; R0.t = 0; } else return; } M.tG += dt; const p = R0.st[R0.k]; if (!p) return; const dans = k => Math.abs(M.h - this.BANDES[k]) < this.LARG * (0.4 + 0.6 * s.T.fen);
+        if (M.bas) { if (M.h < 0.2 || R0.t > 2.6) { M.bas = 0; R0.t = 0; } else return; } M.tG += dt; const p = R0.st[R0.k]; if (!p) return; const LG = this.larg(s), dans = k => Math.abs(M.h - this.BANDES[k]) < LG;
         if (p.s === "h" || p.s === "b") { const k = M.b + (p.s === "h" ? 1 : -1), n = R0.st[R0.k + 1], haut = n && n.s === "h", ok = dans(k) || haut && M.h > this.BANDES[k]; p.u = borne(1 - Math.abs(this.BANDES[k] - M.h) / 0.26, 0, 1); if (ok || M.tG > 4.5) { M.b = k; p.oubli = !ok; const q = ok ? borne(1.1 - (M.tG - 0.75) * 0.28, 0.5, 1) : 0; M.tG = 0; M.tient = M.som = M.sorti = 0; verdict(s, p, q >= 0.96 ? 1 : q, 0); } }
-        else { if (dans(M.b)) { M.sorti = 0; M.tient += dt; M.som += dt * (1 - Math.pow(Math.abs(M.h - this.BANDES[M.b]) / this.LARG, 2)); } else if (M.tient > 0) { M.sorti += dt; if (M.sorti > 0.3) { M.pert = (M.pert || 0) + 1; M.tient *= 0.4; M.som *= 0.4; M.sorti = 0; dire(s, "faute", { dit: "Hors de la bande" }); } } p.u = M.tient / M.but; if (M.tient >= M.but || M.tG > 6) { const q = M.tient >= M.but ? borne(1 - 2.4 * Math.max(0, 0.9 - M.som / M.tient) - 0.12 * (M.pert || 0), 0.1, 1) : 0; p.oubli = M.tient < M.but; M.pert = 0; M.tG = 0; M.tient = M.som = 0; verdict(s, p, q, 0); } }
+        else { if (dans(M.b)) { M.sorti = 0; M.tient += dt; M.som += dt * (1 - Math.pow(Math.abs(M.h - this.BANDES[M.b]) / LG, 2)); } else if (M.tient > 0) { M.sorti += dt; if (M.sorti > 0.3) { M.pert = (M.pert || 0) + 1; M.tient *= 0.4; M.som *= 0.4; M.sorti = 0; dire(s, "faute", { dit: "Hors de la bande" }); } } p.u = M.tient / M.but; if (M.tient >= M.but || M.tG > 6) { const q = M.tient >= M.but ? borne(1 - 2.4 * Math.max(0, 0.9 - M.som / M.tient) - 0.08 * (M.pert || 0), 0.25, 1) : 0.55 * M.tient / M.but; p.oubli = M.tient < 0.3 * M.but; p.pr = q > 0.1 ? borne((M.som / Math.max(0.01, M.tient) - 0.7) / 0.3, 0, 1) : 0; M.pert = 0; M.tG = 0; M.tient = M.som = 0; verdict(s, p, q, 0); } }
         if (R0.k >= R0.st.length) { R0.D = R0.t; finir(s); }
       },
       repos: 1.1,
@@ -257,7 +264,7 @@
         if (s.clav) { const k = s.cx || 0; M.va += borne((k ? k * TOUR / M.per * 1.32 : M.sens * TOUR / M.per * 0.62) - M.va, -30 * dt, 30 * dt); M.a += M.va * dt; } else if (s.tenu) M.a = Math.atan2(s.fy - this.CY, s.fx - this.CX);
         if (!M.dep) { if (s.tenu || s.cx || M.t > 2.6) M.dep = 1; else { R0.t = 0; return; } } const vis = M.sens * TOUR / M.per; M.tInv = Math.max(0, M.tInv - dt); M.vit += borne(vis - M.vit, -20 * dt, 20 * dt); M.com += M.vit * dt; M.ec = angle(M.a - M.com); M.saut = Math.max(0, M.saut - dt); if (!p) return;
         if (!"ti".includes(p.s)) return; const pris = s.tenu || s.clav, e = Math.abs(M.ec), z = !pris || e > this.VERT ? 0 : e < this.OR * s.T.fen * s.tol ? 2 : 1; M.zone = z; if (M.tInv > 0) return; const da = Math.abs(M.vit) * dt; M.arc += da; if (z === 2) M.or += da; else if (z === 1) M.vert += da; M.dehors = z ? 0 : M.dehors + dt; p.u = M.arc / TOUR; if (M.dehors > 1.1) { chuter(s, "Le rotor s'est arrêté"); return; }
-        if (M.arc >= TOUR) { const o = M.or / M.arc, v = M.vert / M.arc, q = o > 0.88 ? 1 : borne(o + 0.55 * v, 0, 0.92), n = R0.st[R0.k + 1]; if (n && n.s === "L") { n.t = R0.t + 0.5; R0.st[R0.k + 2].t = R0.t + 0.95; } verdict(s, p, q, 0); this.partir(M); if (R0.k >= R0.st.length) { R0.D = R0.t; finir(s); } }
+        if (M.arc >= TOUR) { const o = M.or / M.arc, v = M.vert / M.arc, q = o > 0.88 ? 1 : borne(o + 0.55 * v, 0, 0.92), n = R0.st[R0.k + 1]; if (n && n.s === "L") { n.t = R0.t + 0.5; R0.st[R0.k + 2].t = R0.t + 0.95; } p.pr = borne((o - 0.5) / 0.5, 0, 1); verdict(s, p, q, 0); this.partir(M); if (R0.k >= R0.st.length) { R0.D = R0.t; finir(s); } }
       },
       apres(s, M, p) { if (p.s === "L") { M.saut = 0.45; M.cote = M.cote > 0 ? -1 : 1; } else if (p.s === "T") { M.dehors = -0.3; M.tInv = 0.35; this.partir(M); } },
       repos: 0.95,
@@ -305,7 +312,7 @@
   function petit(s, dt) {
     s.t += dt; s.tp += dt; const M = s.m, A = AGRES[s.a];
     if (s.phase === "entracte") { if (s.tp > 3.2) suite(s); return; }
-    if (s.phase === "carte") { M.t = (M.t || 0) + dt; if (s.plein) { if (s.tp - s.plein > 0.4) partir(s); } else if (s.tp > s.limite) { while (s.prog.length < voulu(s)) s.prog.push(conseil(s)); s.plein = s.tp; dire(s, "choix", { auto: 1 }); } return; }
+    if (s.phase === "carte") { M.t = (M.t || 0) + dt; if (s.plein) { if (s.tp - s.plein > 0.4) partir(s); } else if (s.tp > s.limite) { while (s.prog.length < voulu(s)) s.prog.push(conseil(s)); s.plein = s.tp; s.auto = 1; dire(s, "choix", { auto: 1 }); } return; }
     if (s.phase === "plantee") { M.t += dt; if (s.tp > (M.ph === "chute" ? A.repos : 1.05)) { s.phase = "note"; s.tp = 0; dire(s, "note"); } return; }
     if (s.phase === "note") { M.t += dt; if (s.tp > 1.7 + 0.35 * s.faites.length) apresNote(s); return; }
     if (s.clav) { if (s.a === "poutre") s.fx += borne(180 + (s.cx || 0) * 105 - s.fx, -620 * dt, 620 * dt); if (s.a === "anneaux") s.fy = borne(s.fy - (s.cy || 0) * 260 * dt, A.Y1 - 10, A.Y0 + 5); }
@@ -321,7 +328,7 @@
   const attendu = s => { if (s.phase === "entracte") return { g: "T", dans: 1 - s.tp, libre: 1, id: "e" + s.seg }; if (s.phase !== "jeu" || s.fini) return null; const M = s.m, R0 = M.R, p = R0 && R0.st[R0.k]; return !p || M.ph === "chute" ? null : { g: p.s, dans: p.t === null ? null : p.t - R0.t, libre: p.libre, p, id: s.seg + "." + s.i + "." + s.j + "." + R0.k }; };
   // Le conseil de fin : l'erreur la plus fréquente, sinon ce qui manque pour mieux scorer.
   const retenir = s => { const e = Object.entries(s.err).sort((a, b) => b[1] - a[1])[0]; return e && e[1] > 1 ? e[0] : s.haut < 3 ? "variez les figures, le flux monte" : s.stats.plantees < 1 ? "plantez la dernière réception" : "tentez une figure plus difficile"; };
-  const COEUR = { creer, pas, tour, attendu, appui, relache, bouge, glisse, fleches, choisir, oter, conseil, valeur, voulu, score, palier, retenir, AGRES, NIVEAUX, POIDS, DUR, FIG, VAL, FLUX };
+  const COEUR = { creer, pas, tour, attendu, appui, relache, bouge, glisse, fleches, choisir, oter, conseil, gagne, PRIX, valeur, voulu, score, palier, retenir, AGRES, NIVEAUX, POIDS, DUR, FIG, VAL, FLUX };
 
   /* ================= Le dessin : outils ================= */
   const ICI = typeof document !== "undefined" && document.currentScript ? document.currentScript.src.replace(/[^/]*$/, "") : "";
@@ -649,7 +656,7 @@
       entre() {}, apres(g, P, s, M, vu) { const S = vu.S; if (!S) return; S.bras.forEach(b => { const a = [mel(b[2][0], b[3][0], 0.7), mel(b[2][1], b[3][1], 0.7), mel(b[2][2], b[3][2], 0.7)], p = P(a), k = p[2], h = P([a[0] * 0.92, 5.7, 0.7]); ligne(g, [[p[0], p[1] - k * 0.2], h], N, 5); ligne(g, [[p[0], p[1] - k * 0.2], h], "#F2C98B", 2.4); g.strokeStyle = N; g.lineWidth = k * 0.045 + 3; rond(g, p[0], p[1] - k * 0.1, k * 0.1); g.stroke(); g.strokeStyle = "#E39A4C"; g.lineWidth = k * 0.045; g.stroke(); }); }, sol: 0.3, ys: () => 0.31, resultat: () => [172, 575],
       signes(g, P, s, M, vu) {
         // La colonne sous le doigt : seule la bande demandée s'allume ; à gauche, la force qui se vide.
-        const A = AGRES.anneaux, X = 322, y = h => A.Y0 - h * (A.Y0 - A.Y1), F = M.F, la = A.LARG * (0.8 + 0.2 * s.T.fen), p = M.R && M.R.st[M.R.k], but = M.bas || !p ? 0 : p.s === "h" ? M.b + 1 : p.s === "b" ? M.b - 1 : M.b; boite(g, X - 25, A.Y1 - 22, 50, A.Y0 - A.Y1 + 38, 25, "rgba(38,7,109,.88)"); boite(g, X - 5, A.Y1 - 6, 10, A.Y0 - A.Y1 + 12, 5, "rgba(255,255,255,.2)");
+        const A = AGRES.anneaux, X = 322, y = h => A.Y0 - h * (A.Y0 - A.Y1), F = M.F, la = A.larg(s), p = M.R && M.R.st[M.R.k], but = M.bas || !p ? 0 : p.s === "h" ? M.b + 1 : p.s === "b" ? M.b - 1 : M.b; boite(g, X - 25, A.Y1 - 22, 50, A.Y0 - A.Y1 + 38, 25, "rgba(38,7,109,.88)"); boite(g, X - 5, A.Y1 - 6, 10, A.Y0 - A.Y1 + 12, 5, "rgba(255,255,255,.2)");
         for (let i = 0; i < 4; i++) { const yy = i ? y(A.BANDES[i]) : y(0.06), h = i ? la * 2 * (A.Y0 - A.Y1) : 34, on = but === i; boite(g, X - 20, yy - h / 2, 40, h, 9, on ? "rgba(92,240,160,.4)" : "rgba(255,255,255,.13)"); if (on && p && p.s === "B" && !M.bas) { g.save(); g.beginPath(); g.roundRect(X - 20, yy - h / 2, 40, h, 9); g.clip(); g.fillStyle = OR; g.fillRect(X - 20, yy + h / 2 - h * borne(p.u, 0, 1), 40, h); g.restore(); } g.strokeStyle = on ? VERT : "rgba(255,255,255,.25)"; g.lineWidth = on ? 3 : 1.5; boite(g, X - 20, yy - h / 2, 40, h, 9); g.stroke(); if (i) silhouette(g, X, yy, 13, ["", "equerre", "croix", "hirondelle"][i], i > 2 ? 1.35 : 0, on ? C : "rgba(255,255,255,.4)"); }
         if (s.tenu || s.clav) { g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 3; g.beginPath(); g.moveTo(X - 26, y(M.cible)); g.lineTo(X + 26, y(M.cible)); g.stroke(); } const q = y(borne(M.h, 0, 1)); poly(g, [[X - 22, q], [X - 40, q - 9], [X - 40, q + 9]], "#FFFFFF"); g.strokeStyle = N; g.lineWidth = 2; g.stroke();
         const ax = 34, a0 = 190, ah = 170; boite(g, ax - 13, a0, 26, ah, 12, "rgba(38,7,109,.88)"); const c = F > 0.45 ? "#3FD08A" : F > 0.22 ? OR : ROUGE, h = (ah - 8) * F; boite(g, ax - 9, a0 + ah - 4 - h, 18, h, Math.min(9, h / 2), c); g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = 2; boite(g, ax - 13, a0, 26, ah, 12); g.stroke(); picto(g, "force", ax, a0 - 16, 14, C, { vif: F < 0.3, fond: true }); void vu; void P;
@@ -723,13 +730,18 @@
   /* ================= La partie ================= */
   const JAUGES = { tramp: "la partition, en bas, dit chaque geste ; l'anneau se ferme à l'instant juste", saut: "la partition, en bas, dit chaque geste ; l'anneau se ferme à l'instant juste", poutre: "la bulle, en bas, montre l'équilibre", barre: "la partition, en bas, dit quand lâcher et reprendre", sol: "la partition, en bas, dit chaque appui", anneaux: "la colonne de droite montre la bande à tenir, celle de gauche la force restante", arcons: "le flacon rose montre où garder le doigt", portoirs: "la partition, en bas, dit quand lâcher et reprendre" };
   function jouer(el, opt) {
-    const { cv, ctx, xDe, liberer } = monter(el, H), s = creer(opt.niveau || 0, opt.graine || Math.floor(Math.random() * 1e9) + 1, opt.elan), T = s.T, LI = LIEUX[T.lieu], calme = !!(window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches);
-    LEGER = false; if (opt.espion) opt.espion(s); cv.setAttribute("aria-label", "Gymnastique, " + T.titre + ". " + T.objectif + ". Choisissez vos figures (chiffres, ou flèches et Espace), puis suivez la partition : " + JAUGES[s.a] + ".");
+    const { cv, ctx, xDe, liberer } = monter(el, H), s = creer(opt.niveau || 0, opt.graine || 1 + 97 * (opt.niveau || 0), opt.elan), MEM = opt.memoire || {}, T = s.T, LI = LIEUX[T.lieu], calme = !!(window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches);
+    LEGER = false; s.biais = borne(+MEM.biais || 0, 0, 0.09); if (opt.espion) opt.espion(s); cv.setAttribute("aria-label", "Gymnastique, " + T.titre + ". " + T.objectif + ". Choisissez vos figures (chiffres, ou flèches et Espace), puis suivez la partition : " + JAUGES[s.a] + ".");
     // Deux horloges : celle du jeu, que le geste rattrape à l'instant de l'appui, et celle de l'image, qui n'avance que dans la boucle.
     let avant = performance.now(), tv = 0, vu, vuD, cam = null, msg = null, flottants = [], grains = [], traces = [], direct = -1, joieT = -9, juge = null, clos = false, arrete = false, basV = 500, flou = null, flouP = null, flouN = 0, minuterie = 0, lent = 0, eco = 0, fiche = !!opt.fiche, ficheT = 0, choc = 0, onde = null, fluxA = 0, fluxT = -9, sel = -1, eclat = null, rendu = null, volee = null;
     const son = (f, ...a) => { try { if (window.PharmacoBilan && PharmacoBilan[f]) PharmacoBilan[f](...a); } catch (_) { } }, neuve = () => { vu = { c: souple(), q: {}, der: null, cle: "", off: null, calme, t: 0 }; vuD = { c: souple(), q: {}, calme, t: 0 }; }; neuve();
     const pastille = (t, y, px, f, c) => etiquette(ctx, t, 180, y, px, f, c || C), annoncer = (t, c) => { msg = { t, c, d: tv }; }, hasard = L => L[Math.floor(Math.random() * L.length)]; void hasard;
     const poudre = (p, n, v, c) => { if (calme) n = Math.min(3, n); for (let i = 0; i < n && grains.length < 90; i++) { const a = Math.random() * TOUR, r = v * (0.3 + Math.random() * 0.7); grains.push({ x: p[0], y: p[1], z: p[2] || 0, vx: r * Math.cos(a), vy: r * 0.7 * Math.sin(a) + 0.3, t: 0, d: 0.5 + Math.random() * 0.6, r: 0.03 + Math.random() * 0.07, c: c || "#FFFFFF" }); } };
+
+    // Vos meilleures marques sur cet appareil, par joueur et par niveau : le relevé des passages de la meilleure partie, et le meilleur de chaque figure.
+    const CLR = (() => { const k = "pm-gym-marques"; try { return window.PharmacoAcces && PharmacoAcces.cle ? PharmacoAcces.cle(k) : k; } catch (e) { return k; } })(), lireR = () => { try { return JSON.parse(localStorage.getItem(CLR)) || {}; } catch (e) { return {}; } }, MARQUE = (() => { const q = lireR()[s.n]; return q && Array.isArray(q.p) && q.p.every(Number.isFinite) && q.f && typeof q.f === "object" ? q : { p: [], f: {} }; })();
+    const garderR = () => { try { const M = lireR(), p = MARQUE.p, f0 = Object.assign({}, MARQUE.f); for (const k in s.fig) f0[k] = Math.max(+f0[k] || 0, s.fig[k]); M[s.n] = { p: !p.length || s.pts > p[p.length - 1] ? s.passes : p, f: f0 }; localStorage.setItem(CLR, JSON.stringify(M)); } catch (e) { } };
+    const secondes = v => v.toFixed(1).replace(".", ",") + " s", centieme = v => v.toFixed(2).replace(".", ",") + " s";
 
     /* --- La carte : des rangées à toucher ; en bas, le passage qui se compose --- */
     const YR = 98, haut0 = () => borne(400 / s.menu.length, 61, 86), rangee = (x, y) => { const i = Math.floor((y - YR + 6) / haut0()); return x > 6 && x < 354 && i >= 0 && i < s.menu.length ? i : -1; }, casier = (x, y) => { const n = voulu(s); if (y < 520 || y > 612) return -1; const l = 320 / n, i = Math.floor((x - 20) / l); return i >= 0 && i < n ? i : -1; };
@@ -753,9 +765,11 @@
 
     /* --- Ce qui arrive --- */
     const mains = () => vu.S ? vu.S.bras[0][3].map((x, i) => (x + vu.S.bras[1][3][i]) / 2) : [0, 1, 0], pieds = () => vu.S ? vu.S.jambe[0][3] : [0, 0, 0], V0 = () => VUES[s.a], agrippe = () => /barre|portoirs|anneaux|arcons/.test(s.a);
+    let rangG = 0; // rang du geste réussi dans la figure : il fait monter la note
     function lire() {
       for (const e of s.evt.splice(0)) {
-        if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k, { combo: s.serie, force: e.q === undefined ? 0.6 : Math.min(1, e.q) });
+        if (e.k === "figure0") rangG = 0; else if (e.k === "geste" && e.q >= 0.5 && e.s !== "H") rangG++;
+        if (window.PharmacoArcadeSon && !(e.k === "geste" && e.s === "H" && e.q > 0 || e.k === "palier" && !e.monte)) { const d = { combo: s.serie, rang: e.k === "choix" ? e.d || 1 : rangG, force: e.k === "geste" && e.q < 0.5 || e.k === "plante" && !e.ok ? 0 : e.q === undefined ? 0.6 : Math.min(1, e.q) }; PharmacoArcadeSon.evt(e.k, d); if (e.k === "geste" && e.q >= 0.93) PharmacoArcadeSon.evt("pile", d); }
         if (e.k === "agres") { neuve(); cam = null; grains = []; traces = []; flottants = []; if (s.seg) annoncer(NOMS[s.a] + " !", 0); }
         else if (e.k === "carte") { neuve(); traces = []; eclat = null; rendu = null; sel = -1; if (s.a === "saut" || s.a === "sol") cam = null; }
         else if (e.k === "choix" || e.k === "ote" || e.k === "go") vib("tic");
@@ -821,20 +835,20 @@
     }
     function dessinerCarte() {
       const u = calme ? 1 : doux(s.tp / 0.22), n = voulu(s), co = s.plein ? null : conseil(s), reste = borne(1 - s.tp / s.limite, 0, 1); ctx.fillStyle = "rgba(20,5,60," + 0.62 * u + ")"; ctx.fillRect(0, 57, W, H); ctx.save(); ctx.globalAlpha = u; ctx.translate(0, (1 - u) * 16);
-      texte(ctx, n > 1 ? "Composez : " + n + " figures" : "Choisissez votre saut", 14, 76, 16.5, C, "left"); boite(ctx, 252, 71, 96, 9, 4.5, "rgba(255,255,255,.2)"); if (reste > 0.02) boite(ctx, 252, 71, Math.max(6, 96 * reste), 9, 4.5, reste < 0.25 ? "#FF9A6A" : Y);
+      boite(ctx, 8, 62, 344, 27, 9, "rgba(38,7,109,.85)"); texte(ctx, n > 1 ? "Composez : " + n + " figures" : "Choisissez un saut", 16, 76, 16, C, "left"); const tg = s.auto ? 0 : gagne(s); texte(ctx, tg > 0.05 ? "temps " + secondes(tg) : "temps 0", 345, 76, 13, tg > 2 ? VERT : tg > 0.05 ? OR : "#FF9A6A", "right"); boite(ctx, 192, 71, 72, 9, 4.5, "rgba(255,255,255,.2)"); if (reste > 0.02) boite(ctx, 192, 71, Math.max(6, 72 * reste), 9, 4.5, reste < 0.25 ? "#FF9A6A" : Y);
       const HR = haut0(), z = (HR - 61) / 2; s.menu.forEach((X, i) => {
         const y0 = YR + i * HR, y = y0 + z, pris = s.prog.filter(q => q === X).length, vise = X === co, v = valeur(s, X, pris), k = (s.vues[X.id] || 0) + pris; boite(ctx, 8, y0 - 6, 344, HR - 6, 13, pris ? "#4A2CB0" : "rgba(38,7,109,.95)"); ctx.strokeStyle = i === sel ? C : vise ? OR : "rgba(255,255,255,.22)"; ctx.lineWidth = i === sel || vise ? 2.6 : 1.2; ctx.stroke(); boite(ctx, 13, y0 - 1, 46, HR - 16, 9, "rgba(255,255,255,.1)"); vignette(ctx, 36, y + 20, 17, X, C, OR);
-        texte(ctx, X.nom, 67, y + 9, X.nom.length > 24 ? 13 : 15, C, "left"); pastilles(ctx, 71, y + 34, X.d, [0, VERT, VERT, OR, "#FF9A4A", ROUGE][X.d]); suiteDe(ctx, X.sq, 130, y + 34, 8.5, 22, { B: s.a === "anneaux" }); texte(ctx, mille(v), 344, y + 10, 18, Y, "right"); const m = s.mieux[X.id]; texte(ctx, (s.vues[X.id] || 0) ? "déjà vue" : pris ? "encore" : "neuve : +20 %", 344, y + 28, 10.5, k ? "#FFB98A" : VERT, "right"); if (m !== undefined) texte(ctx, "soin " + Math.round(100 * m) + " %", 344, y + 42, 10.5, P, "right");
+        texte(ctx, X.nom, 67, y + 9, X.nom.length > 24 ? 13 : 15, C, "left"); pastilles(ctx, 71, y + 34, X.d, [0, VERT, VERT, OR, "#FF9A4A", ROUGE][X.d]); suiteDe(ctx, X.sq, 130, y + 34, 8.5, 22, { B: s.a === "anneaux" }); texte(ctx, mille(v), 344, y + 10, 18, Y, "right"); const m = s.mieux[X.id]; texte(ctx, (s.vues[X.id] || 0) ? "déjà vue" : pris ? "encore" : "neuve : +20 %", 344, y + 28, 10.5, k ? "#FFB98A" : VERT, "right"); const rc = Math.max(+MARQUE.f[s.a + X.id] || 0, s.fig[s.a + X.id] || 0); if (rc) texte(ctx, "record " + mille(rc), 344, y + 42, 10.5, P, "right"); else if (m !== undefined) texte(ctx, "soin " + Math.round(100 * m) + " %", 344, y + 42, 10.5, P, "right");
         if (vise) { boite(ctx, 262, y0 - 13, 56, 15, 7.5, OR); mots(ctx, "CONSEIL", 290, y0 - 5, 10, N); } if (pris) { rond(ctx, 16, y0 - 1, 9, OR); mots(ctx, pris > 1 ? "x" + pris : String(s.prog.indexOf(X) + 1), 16, y0, 11, N); }
       });
       const l = 320 / n; if (n > 1) for (let i = 0; i < n; i++) { const X = s.prog[i], x = 20 + i * l; boite(ctx, x + 3, 520, l - 6, 78, 13, X ? OR : "rgba(38,7,109,.9)"); ctx.strokeStyle = X ? N : "rgba(255,255,255,.4)"; ctx.setLineDash(X ? [] : [5, 5]); ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]); if (X) vignette(ctx, x + l / 2, 555, 21, X, N, "#C0461F"); else texte(ctx, String(i + 1), x + l / 2, 560, 24, "rgba(255,255,255,.5)"); } texte(ctx, s.plein ? "C'est parti !" : s.prog.length ? "Touchez une case pour la vider" : n > 1 ? "Passage " + (s.i + 1) + " sur " + s.nb + " : dans l'ordre où vous touchez" : "Saut " + (s.i + 1) + " sur " + s.nb, 180, 616, 12.5, s.plein ? Y : P); ctx.restore();
     }
     // La note : pour chaque figure, la part de chaque geste, puis valeur x soin x flux.
-    const hautNote = () => 52 + s.faites.length * 45 + (s.plante ? 20 : 0);
+    const hautNote = () => 52 + s.faites.length * 45 + 20 * ((s.plante > 0) + (s.cent > 0) + (s.temps > 0));
     function dessinerNote() {
       const L = s.faites, h = hautNote(), y0 = 632 - h, u = calme ? 1 : doux(s.tp / 0.2); ctx.save(); ctx.globalAlpha = u; ctx.translate(0, (1 - u) * 20); boite(ctx, 6, y0, 348, h, 18, "rgba(38,7,109,.95)"); ctx.strokeStyle = Y; ctx.lineWidth = 2; ctx.stroke();
       L.forEach((e, i) => { const y = y0 + 20 + i * 45, vis = calme || s.tp > 0.12 + i * 0.22; if (!vis) return; texte(ctx, e.X.nom, 18, y, e.X.nom.length > 22 ? 12 : 14, C, "left"); texte(ctx, mille(e.pts), 342, y, 17, e.pile ? OR : e.bien ? VERT : "#FF9A4A", "right"); e.st.forEach((q, j) => { const x = 27 + j * 21; rond(ctx, x, y + 20, 8.5, COULQ(q.q)); signe0(ctx, q.s, x, y + 20, 6, N); }); { const x = 27 + e.st.length * 21; rond(ctx, x, y + 20, 8.5, COULQ(e.rec)); ctx.strokeStyle = N; ctx.lineWidth = 2; ligne(ctx, [[x - 4, y + 23], [x + 4, y + 23]], N, 2.4); ligne(ctx, [[x, y + 14], [x, y + 21]], N, 2.4); } texte(ctx, (e.chute ? "chute, " : "") + "soin " + Math.round(100 * e.q) + " % x " + mille(e.val) + (e.x > 1 ? " x flux " + String(e.x).replace(".", ",") : "") + (e.acc ? " x accord" : ""), 342, y + 19, 11, P, "right"); });
-      let y = y0 + 20 + L.length * 45; if (s.plante) { texte(ctx, "Réception plantée", 18, y - 2, 13, OR, "left"); texte(ctx, "+" + mille(s.plante), 342, y - 2, 15, OR, "right"); y += 20; } texte(ctx, "Passage " + (s.i + 1) + " sur " + s.nb, 18, y + 6, 13, P, "left"); texte(ctx, mille(s.total) + " points", 342, y + 6, 19, Y, "right"); ctx.restore();
+      let y = y0 + 20 + L.length * 45; for (const [v, t, d, c] of [[s.plante, "Réception plantée", "", OR], [s.cent, s.ecart === null ? "Au plus juste" : "Au centième", s.ecart === null ? Math.round(100 * s.just) + " %" : "écart moyen " + centieme(s.ecart), VERT], [s.temps, "Temps gagné", secondes(s.tg), VERT]]) if (v) { texte(ctx, t, 18, y - 2, 13, c, "left"); if (d) texte(ctx, d, 268, y - 2, 11.5, P, "right"); texte(ctx, "+" + mille(v), 342, y - 2, 15, c, "right"); y += 20; } { const r0 = MARQUE.p[s.passes.length - 1], e = r0 ? s.pts - r0 : 0; if (r0) texte(ctx, (e < 0 ? "−" : "+") + mille(Math.abs(e)) + " sur votre record", 18, y + 6, 13, e < 0 ? "#FF9A4A" : VERT, "left"); else texte(ctx, "Passage " + (s.i + 1) + " sur " + s.nb, 18, y + 6, 13, P, "left"); } texte(ctx, mille(s.total) + " points", 342, y + 6, 19, Y, "right"); ctx.restore();
     }
     // Le bandeau : où l'on en est, le passage en cours et le flux. Le score, lui, est affiché par la salle.
     function tableau(dt) {
@@ -856,7 +870,7 @@
       if (eco < 2) { lent = di > 0.037 ? lent + di : Math.max(0, lent - di * 0.5); if (lent > 2 && document.visibilityState !== "hidden") { eco++; lent = 0; LEGER = true; const k = Math.max(W * 0.9, cv.width * (eco > 1 ? 0.8 : 0.6)) / cv.width; if (k < 1) { cv.height = Math.round(cv.height * k); cv.width = Math.round(cv.width * k); ctx.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0); } } }
       dessiner(Math.min(di, 0.1)); if (window.PharmacoArcadeSon && PharmacoArcadeSon.etat) PharmacoArcadeSon.etat({ serie: s.serie, chrono: 99 });
       if (s.fini && !clos) {
-        clos = true; const st = s.stats, detail = (s.riv ? rang(s.place) + " sur 6. " : "") + (s.meilleure ? "Meilleure figure : " + s.meilleure + " (" + mille(s.meilleur) + "). " : "") + "Plus haut flux : x" + String(FLUX[s.haut - 1]).replace(".", ",") + ". À retenir : " + retenir(s);
+        clos = true; garderR(); MEM.biais = s.biais; const st = s.stats, detail = (s.riv ? rang(s.place) + " sur 6. " : "") + (s.meilleure ? "Meilleure figure : " + s.meilleure + " (" + mille(s.meilleur) + "). " : "") + "Plus haut flux : x" + String(FLUX[s.haut - 1]).replace(".", ",") + ". À retenir : " + retenir(s);
         minuterie = setTimeout(() => { arret(); liberer(); retirer(); if (!arrete) opt.onFin({ reussi: s.reussi, score: score(s), detail, stats: Object.assign({}, st) }); }, 2100);
       }
     });

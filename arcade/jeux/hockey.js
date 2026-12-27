@@ -813,7 +813,7 @@
     return () => { arrete = true; clearTimeout(minuterie); arret(); liberer(); retirer(); };
   }
   PharmacoArcadeNiveaux.hockey = {
-    stats: [{ cle: "buts", nom: "Buts et cibles" }, { cle: "parfaits", nom: "Tirs fouettés" }, { cle: "reprises", nom: "Buts sur reprise" }, { cle: "dribbles", nom: "Dribbles réussis" }, { cle: "bandes", nom: "Buts par la bande" }, { cle: "serie", nom: "Buts d'affilée", max: 1 }],
+    stats: [{ cle: "buts", nom: "Buts et cibles" }, { cle: "parfaits", nom: "Tirs foudroyants" }, { cle: "reprises", nom: "Buts sur reprise" }, { cle: "dribbles", nom: "Feintes réussies" }, { cle: "bandes", nom: "Buts par la bande" }, { cle: "serie", nom: "Buts d'affilée", max: 1 }],
     niveau: n => { const t = tour(n), r = { titre: t.titre, objectif: t.objectif }; if (t.nouveau) r.nouveau = t.nouveau; return r; },
     regles, jouer, _coeur: Object.assign(COEUR, { proj, cam, poser, VUE, LIEUX, PEINTS }),
   };
