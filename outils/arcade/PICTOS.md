@@ -32,7 +32,7 @@ Versions : toutes les lignes marquées J ont été regardées sur la version de 
 | gelule | J | enveloppe (barre du haut) ; élan (mot, chevrons) | non pour l'enveloppe | **posé** : protection à gauche de la barre. Élan écrit : rien |
 | halterophilie | J | niveau à bulle ; JAMBES et souffle (écrits) ; anneau du geste | en partie | **posé** : équilibre au bout du niveau. Le reste est écrit : rien |
 | handball | J | arc du saut ; viseur ; aide en mots | en partie | **posé** : hauteur, à l'extérieur du pied de l'arc (et sur les cartes). Traits de passe, trou et croix au sol clairs : rien |
-| hockey | J | courbe du tir et cercle qui se resserre (coche au bon moment) | oui | rien : la puissance se lit sur la courbe |
+| hockey | J | manette sous le pouce qui prend la couleur du viseur, anneau qui se resserre, chevrons du côté libre | oui | `viser` près de la manette, `lacher` au contact de l'anneau, `toucher` sur l'équipier, `cotes` quand un défenseur arrive |
 | judo | J | anneau de déséquilibre ; jauge au sol ; durée de la tenue | non | **posé** : équilibre au bord de l'anneau, temps au pied du liseré doré. Doigt fantôme déjà là : rien |
 | kayak | J | souffle (arc) ; multiplicateur (crans et chiffre) ; lampe (halo) | non pour le souffle | **posé** : souffle au pied de l'arc (et sur les cartes). Le reste se lit : rien |
 | minigolf | J | force (« DOSE ») ; consigne écrite | oui | rien |
