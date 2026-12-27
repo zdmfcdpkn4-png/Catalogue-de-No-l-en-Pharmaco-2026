@@ -327,6 +327,11 @@
   const VOL = [330, 40, 590];
   function valeur(s) { const b = s.T.but, L = Object.keys(b).filter(k => k !== "e"); const q = s.brut / s.ref[0]; if (s.prime) return (1 + s.n / 2) * Math.min(3000, 1000 + (s.prime > 1 ? 1520 * q : 0)); let a = VOL[1] * borne(s.d / s.L, 0, 1) + VOL[2] * q; for (const k of L) a += VOL[0] / L.length * Math.min(1, s.eu[k] / b[k]); return (1 + s.n / 2) * Math.min(990, a); }
   const score = s => Math.round(Math.max(s.vu, valeur(s)) / 10) * 10;
+  // Ce que montrent les étoiles pendant la partie : le score, plus la part déjà gagnée de ce que vaudrait l'arrivée au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, le score aussi.
+  function enVue(s) {
+    if (s.fini) return score(s); const b = s.T.but, L = Object.keys(b).filter(k => k !== "e"), u = borne(s.d / s.L, 0, 1), x = 0.95 * (0.6 * u + 0.4 * (L.length ? L.reduce((a, k) => a + Math.min(1, s.eu[k] / b[k]), 0) / L.length : u)), r = Object.create(s), v = valeur(s); r.prime = 2; r.brut = s.brut / Math.max(u, 0.1);
+    return Math.max(s.vu, v) + x * Math.max(0, valeur(r) - v);
+  }
 
   /* ================= Le dessin ================= */
   const ICI = typeof document !== "undefined" && document.currentScript ? document.currentScript.src.replace(/[^/]*$/, "") : "arcade/jeux/";
@@ -893,7 +898,7 @@
     // Les sons, par la salle : la série monte note à note, l'allure souffle, le poursuivant bat.
     function sonner(e) { if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e[0], { combo: s.chaine, cote: s.x }); if (!SON) return; const k = e[0]; if (k === "serie") SON.serie(e[1] - 1); else if (k === "grain" || k === "flacon") note(k === "grain" ? 620 + 42 * Math.min(18, e[3]) : 880 + 60 * e[3], 0, 0.08, 0.05); else if (k === "annonce") { note(740, 0, 0.09, 0.08, "square"); note(990, 0.12, 0.14, 0.08, "square"); } else if (k === "plein") for (let i = 0; i < 4; i++) note([523, 659, 784, 1047][i], i * 0.07, 0.3, 0.1); else if (k === "choc" || k === "mordu") { note(110, 0, 0.22, 0.2, "sawtooth"); note(70, 0.05, 0.25, 0.2, "sine"); } else if (k === "lance" || k === "pop" || k === "secret") { note(260, 0, 0.12, 0.1); note(520, 0.06, 0.2, 0.1); } else if (k === "seme" || k === "gloire" || k === "tout") { note(784, 0, 0.14, 0.09); note(1175, 0.09, 0.26, 0.09); } else if (k === "ratee") note(196, 0, 0.12, 0.06); }
     function ambiance(dt) { if (!SON || s.phase !== "vol") return; souffle -= dt; battue -= dt; if (souffle <= 0) { const al = borne(s.v / T.v, 0.4, 2); souffle = 0.34 / al; note(60 + 78 * al, 0, 0.3, 0.018 + 0.02 * al, "triangle"); } if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ puissance: borne(s.v / T.v - 0.5, 0, 1) }); if (s.ch && battue <= 0) { SON.coeur(); battue = mel(0.45, 1.05, borne(s.ch.av, 0, 1)); } }
-    let avant = 0; const arret = boucle(() => {
+    let avant = 0, vue = -1; const arret = boucle(() => {
       // Temps réel : sur un appareil lent, la gélule garde son allure.
       const t0 = performance.now(), dt = avant ? Math.min(0.25, (t0 - avant) / 1000) : 1 / 60; avant = t0;
       if (!clos) {
@@ -902,7 +907,7 @@
           const h = HAUT[e[0]]; if (h) onde = { t: tv, x: e[1] === undefined ? s.x : e[1], y: e[2] === undefined ? s.y : e[2], c: h[0], k: h[1] };
           if (e[0] === "porte" || e[0] === "frole") vib("tic"); else if (e[0] === "centre" || e[0] === "vague" || e[0] === "valve" || e[0] === "bon" || e[0] === "porteur") vib("ok"); else if (e[0] === "dose") { memo.gTouche = 1; vib("ok"); grener(22, [OR, "#FF9A5A", C], 1.6); } else if (e[0] === "parfaite") { vib("bravo"); grener(40, [OR, "#FF9A5A", C, "#FF8CC8"], 3); if (!calme) feuR = tv; memo.gTouche = 1; } else if (e[0] === "perdu" || e[0] === "acide") { vib("rate"); grener(12, ["#A9A4C6", "#7A6C96"], 1.6); } else if (e[0] === "choc") { vib("coup"); secoue = 0.45; } else if (e[0] === "brule") vib("tic"); else if (e[0] === "ratee") vib("rate"); else if (e[0] === "fin") vib(s.reussi ? "bravo" : "fin");
         }
-        if (s.phase !== "fiche" && opt.onScore) { const v = s.fini ? score(s) : dite; if (v > direct) { direct = v; opt.onScore(v); } }
+        if (s.phase !== "fiche" && opt.onScore) { const v = Math.max(direct, s.fini ? score(s) : dite), e = Math.round(enVue(s) / 10) * 10; if (v > direct || e !== vue) { direct = v; vue = e; opt.onScore(v, e); } }
         if (s.fini) { clos = true; lache(); const st = Object.assign({}, s.stats), d = bilan() + (st.centres ? ", " + pl(st.centres, "plein centre", "pleins centres") : "") + (st.parfaites ? ", " + pl(st.parfaites, "dose parfaite", "doses parfaites") : "") + ", " + (costume ? "dose" : "enveloppe") + " à " + Math.ceil(s.env) + " %"; s.dites.push(["Arrivée", score(s) - dite]); dite = score(s); bil = s.bil = etablir(); cv.setAttribute("aria-label", "Bilan. " + bil.L.map(x => x[0] + " " + x[1]).join(", ") + ". " + bil.D.join(", ") + ". " + bil.con);
           passer = () => { if (tv - bil.t < 0.8) return; passer = null; clearTimeout(minuterie); arret(); liberer(); retirer(); if (!arrete) opt.onFin({ reussi: s.reussi, score: score(s), detail: d, stats: st }); }; minuterie = setTimeout(() => { if (passer) { bil.t = -99; passer(); } }, 4600); if (s.reussi) soin = tv; }
       } else { s.v += ((s.reussi ? T.v * 1.3 : T.v * 0.25) - s.v) * Math.min(1, 3 * dt); s.d += s.v * dt; s.t += dt; }
@@ -917,6 +922,6 @@
     stats: [{ cle: "portes", nom: "Portes passées" }, { cle: "centres", nom: "Pleins centres" }, { cle: "doses", nom: "Doses libérées" }, { cle: "parfaites", nom: "Doses parfaites" }, { cle: "froles", nom: "Obstacles frôlés" }, { cle: "serie", nom: "Plus longue série", max: 1 }],
     niveau: n => { const t = tour(n), r = { titre: t.titre, objectif: t.objectif }; if (t.nouveau) r.nouveau = t.nouveau; return r; },
     jouer, regles,
-    _coeur: { creer, pas, score, tour, ouvrir, partir, ou, loin, ouverture, creux, porteur, villus, lac, lire, zoneIci, absent, palier, mult, valeur, REG, NIV, EVT, ECART, PENTE, DEC, PARFAIT },
+    _coeur: { creer, pas, score, enVue, tour, ouvrir, partir, ou, loin, ouverture, creux, porteur, villus, lac, lire, zoneIci, absent, palier, mult, valeur, REG, NIV, EVT, ECART, PENTE, DEC, PARFAIT },
   };
 })();
