@@ -817,10 +817,9 @@ void main(){
 
     /* --- Ce qui arrive --- */
     const son = (f, ...a) => { const q = window.PharmacoBilan; try { if (q && q[f]) q[f](...a); } catch (_) { } }, RATES = { tot: "Trop tôt", tard: "Trop tard", sens: "Mauvais sens", lache: "Lâché trop tôt" };
-    const SONS = { pas: "grain", rate: "tard", mult: "relance", objectif: "suivi", serie: "rame" };
     function suivre() {
       for (const e of s.evt.splice(0)) {
-        const D = s.ride, R = D ? lieu3(D.q, borne(D.v, 0, 1)) : [0, 0, 1], k = e.k; if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(k === "reussi" ? e.pile ? "pose" : "recule" : SONS[k] || k, { combo: s.serie, force: e.h ? 0.5 + 0.4 * e.h : 0.6 }), PharmacoArcadeSon.etat({ serie: s.serie, puissance: allure });
+        const D = s.ride, R = D ? lieu3(D.q, borne(D.v, 0, 1)) : [0, 0, 1], k = e.k; if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(k === "reussi" ? e.pile ? "pile" : "bien" : k, { combo: s.serie, rang: e.n, force: e.h ? 0.5 + 0.4 * e.h : 0.6 }), PharmacoArcadeSon.etat({ serie: s.serie, puissance: allure });
         if (k === "debout") { gicler(R, 30, 0.9, [-0.4, 0.8, 0.3], 0.5); eclat = tv; }
         else if (k === "pas" || k === "reussi" || k === "rate") {
           const A = k === "pas" ? s.file[s.ix] : s.file[s.ix - 1] || s.file[0], n = A ? A.pas.length : 1, i = k === "pas" ? e.n - 1 : k === "rate" ? Math.min(n - 1, A.p) : n - 1; if (A && A.pas[i]) fantomes.push({ k: A.pas[i].g, x: 180 + (i - (n - 1) / 2) * PS, y: PY, q: k === "rate" ? 2 : A.pas[i].q, d: tv });
