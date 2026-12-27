@@ -164,7 +164,7 @@
   // La finesse, au bilan d'une rencontre gagnée : les buts au ras du poteau, ou au cœur de la cible, départagent deux rencontres identiques.
   const finesse = s => s.fini && s.nfin ? borne(400 * (s.fin / s.nfin - 0.3), 0, 160) : 0;
   function score(s) {
-    const L = s.L, r = brut(s) / L.ref, paye = r <= 1 ? 1000 + 1150 * r : 2150 + 750 * (1 - Math.exp(-0.5 * (r - 1))), attend = f => Math.min(900, 700 * f + 200 * Math.min(1, r));
+    const L = s.L, r = brut(s) / L.ref, paye = r <= 1 ? 1000 + 1250 * r : 2250 + 750 * (1 - Math.exp(-0.5 * (r - 1))), attend = f => Math.min(900, 700 * f + 200 * Math.min(1, r));
     const k = L.mode === "seance" ? s.fini && s.reussi ? paye + finesse(s) : Math.min(900, 90 * (s.buts + s.arrets)) : gagne(s) ? paye + finesse(s) : attend((L.mode === "chrono" ? s.cibles : s.haut) / L.but);
     return Math.round(Math.min(3000, k) * L.coef / 10) * 10;
   }
