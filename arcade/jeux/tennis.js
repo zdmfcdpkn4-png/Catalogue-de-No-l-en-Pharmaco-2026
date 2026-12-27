@@ -49,9 +49,9 @@
   // d'une série magistrale. Les vrais matchs, eux, se jouent en jeux (jeux ; pts : quatre, 15, 30, 40, jeu) ou au jeu décisif (pts : 7) ; pv : barres de vie du boss et la vôtre.
   // service : vous servez un jeu sur deux ; duo : à deux contre deux ; d : dureté ; dm : la même, pour le circuit des Masters ; ref : au-delà de ce temps (s), une victoire ne rapporte plus rien pour la vitesse.
   const NIVEAUX = [
-    { tour: "Qualifs", nom: "le lance-balles", lieu: "labo", surf: "paillasse", adv: ["rodage"], d: 0, but: 16, top: 77, or3: 8, eps: [["lance", 6, 0.98], ["lance", 7, 1.14]] },
-    { tour: "1er tour", nom: "les cibles", lieu: "officine", surf: "paillasse", adv: ["pilulier"], d: 1.5, but: 32, top: 168, or3: 5.2, eps: [["cibles", 9, 1], ["cibles", 10, 1.18]], nouveau: "Les cibles : au bord, elles valent trois marques" },
-    { tour: "2e tour", nom: "les flacons", lieu: "atelier", surf: "paillasse", adv: ["bras"], d: 2.2, but: 36, top: 122, or3: 4.8, mur: 2, eps: [["casse", 7, 1], ["casse", 7, 1.13], ["casse", 7, 1.27]], nouveau: "Le lifté : il casse l'étagère du haut" },
+    { tour: "Qualifs", nom: "le lance-balles", lieu: "labo", surf: "paillasse", adv: ["rodage"], d: 0, but: 14, top: 77, or3: 8, eps: [["lance", 6, 0.98], ["lance", 7, 1.14]] },
+    { tour: "1er tour", nom: "les cibles", lieu: "officine", surf: "paillasse", adv: ["pilulier"], d: 1.5, but: 17, top: 168, or3: 5.2, eps: [["cibles", 9, 1], ["cibles", 10, 1.18]], nouveau: "Les cibles : au bord, elles valent trois marques" },
+    { tour: "2e tour", nom: "les flacons", lieu: "atelier", surf: "paillasse", adv: ["bras"], d: 2.2, but: 31, top: 122, or3: 4.8, mur: 2, eps: [["casse", 7, 1], ["casse", 7, 1.13], ["casse", 7, 1.27]], nouveau: "Le lifté : il casse l'étagère du haut" },
     { tour: "3e tour", nom: "au filet", lieu: "zac", surf: "resine", adv: ["pilulier"], d: 3, but: 56, top: 182, or3: 6.2, eps: [["passe", 7, 1], ["passe", 8, 1.12], ["passe", 8, 1.24]], nouveau: "Le lob : il monte au filet, passez par-dessus" },
     { tour: "Huitième", nom: "la pluie dorée", lieu: "terre", surf: "kaolin", adv: ["centri"], d: 4.5, but: 110, top: 312, or3: 9.5, eps: [["smash", 10, 1], ["smash", 11, 1.13], ["smash", 12, 1.26]], nouveau: "Le smash : courez dessous, frappez avant le sol" },
     { tour: "Quart", nom: "service et survie", lieu: "laverie", surf: "mouille", adv: ["bras"], d: 5.5, but: 68, top: 236, or3: 4.6, eps: [["radar", 11, 1], ["survie", 26, 1]], nouveau: "Le service : posez, visez, levez au vert" },

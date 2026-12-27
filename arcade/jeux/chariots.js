@@ -33,13 +33,13 @@
   // tr : tronçons [longueur, pente %, rayon du virage (négatif à gauche, 0 : droit)]. obs : [z, sorte, place de -1 à 1]. bacs : [z, trois objets]. rc : tapis roulants [début, fin, côté].
   // portes : [z, genre, période, phase]. D : allure des adversaires. tref : temps au-dessous duquel le chrono rapporte.
   const NIVEAUX = [
-    { titre: "La galerie du matin", type: "course", but: 4, ms: [{ lieu: "galerie", demi: 3.9, D: .828, riv: ["compresse", "turbo", "vortex", "colle", "zinc"],
+    { titre: "La galerie du matin", type: "course", but: 4, ms: [{ lieu: "galerie", demi: 3.9, D: .75, riv: ["compresse", "turbo", "vortex", "colle", "zinc"],
       tr: [[80, 0, 0], [46, 0, 24], [56, 0, 0], [46, 0, -22], [48, 2, 0], [34, 0, -22], [60, -2, 0], [46, 0, 20], [44, 0, 0], [40, 0, -20], [30, 0, 24], [64, 0, 0], [46, 0, 20], [90, 0, 0]],
       obs: [[196, "cone", -.5], [204, "cone", -.3], [330, "carton", .55], [420, "cone", .4], [560, "carton", -.5]] }] },
-    { titre: "Le couloir de nuit", nouveau: "Un tapis roulant dans le mur : étroit, mais bien plus rapide", type: "course", but: 3, ms: [{ lieu: "nuit", demi: 3.6, D: .86, riv: ["compresse", "zinc", "colle", "scelle", "turbo"],
+    { titre: "Le couloir de nuit", nouveau: "Un tapis roulant dans le mur : étroit, mais bien plus rapide", type: "course", but: 3, ms: [{ lieu: "nuit", demi: 3.6, D: .74, riv: ["compresse", "zinc", "colle", "scelle", "turbo"],
       tr: [[70, 0, 0], [40, 0, -20], [40, 0, 0], [30, 0, 16], [110, 0, 0], [40, 0, 18], [36, 0, -17], [60, 3, 0], [44, 0, -18], [104, -2, 0], [36, 0, 16], [40, 0, 0], [40, 0, -18], [90, 0, 0]],
       rc: [[184, 288, 1], [482, 580, -1]], obs: [[120, "cone", .4], [236, "carton", 1.52], [340, "carton", -.4], [430, "cone", .1], [438, "cone", .3], [530, "carton", -1.5], [650, "carton", .5]] }] },
-    { titre: "Le sous-sol aux portes", nouveau: "Portes automatiques, robots de transport et bacs à objets", type: "course", but: 3, ms: [{ lieu: "soussol", demi: 3.5, D: .899, riv: ["turbo", "scelle", "vortex", "compresse", "colle"],
+    { titre: "Le sous-sol aux portes", nouveau: "Portes automatiques, robots de transport et bacs à objets", type: "course", but: 3, ms: [{ lieu: "soussol", demi: 3.5, D: .81, riv: ["turbo", "scelle", "vortex", "compresse", "colle"],
       tr: [[90, 0, 0], [34, 0, 16], [70, 0, 0], [30, 0, -14], [90, -3, 0], [40, 0, -17], [30, 0, 15], [80, 3, 0], [34, 0, 14], [80, 0, 0], [40, 0, -16], [60, 0, 0], [36, 0, 17], [90, 0, 0]],
       bacs: [[60, ["bulle", "elan", "gel"]], [262, ["elan", "bip", "bulle"]], [480, ["gel", "aimant", "elan"]], [640, ["elan", "bulle", "bip"]]],
       portes: [[150, "centre", 5, 0], [270, "gauche", 6, .3], [404, "centre", 4.6, .5], [580, "droite", 5.6, .1], [676, "centre", 4.4, .7]], rc: [[420, 498, -1]], obs: [[210, "robot", -.45], [345, "robot", .4], [505, "robot", 0], [610, "cone", -.6]] }] },

@@ -48,7 +48,7 @@
   // tp, mm, bn : temps, multiplicateur moyen et bonus de la course parfaite, qui servent au score seulement ; court : son nom quand le circuit y revient ; k : place à obtenir (sans k : qualification au temps, ligne verte sur l'eau).
   // profil : la course est vue de côté, à travers la vitre du bassin ; la vue ne change jamais en cours de niveau.
   const COURSES = [
-    { titre: "Séries : 110 m crawl", court: "110 m crawl", lieu: "ecole", lb: 55, nages: ["crawl", "crawl"], tq: 61.5, tp: 38.7, mm: 3.35, bn: 8.5, pr: 0.969 },
+    { titre: "Séries : 110 m crawl", court: "110 m crawl", lieu: "ecole", lb: 55, nages: ["crawl", "crawl"], tq: 62, tp: 38.7, mm: 3.35, bn: 8.5, pr: 0.969 },
     { titre: "Séries : 114 m brasse", court: "114 m brasse", lieu: "bain", lb: 38, profil: 1, nages: ["brasse", "brasse", "brasse"], tq: 63.5, tp: 40.5, mm: 3.39, bn: 9, pr: 0.966, nouveau: "La brasse, vue de côté : tenez, relâchez, laissez glisser" },
     { titre: "Demi-finale : 120 m dos", court: "120 m dos", lieu: "terrasse", lb: 40, nages: ["dos", "dos", "dos"], tq: 69, tp: 43.4, mm: 3.53, bn: 10, pr: 0.848, k: 3, nouveau: "Le dos : gardez le doigt sur la bulle qui se balance" },
     { titre: "Finale : 126 m papillon", court: "126 m papillon", lieu: "olympique", lb: 42, profil: 1, nages: ["papillon", "papillon", "papillon"], tq: 59.5, tp: 44.9, mm: 3.44, bn: 10.5, pr: 0.971, k: 3, nouveau: "Le papillon, vu de côté : deux temps rapprochés, une pause" },
