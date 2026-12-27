@@ -1,9 +1,9 @@
 /* Mise en scène des parties d'arcade (demandes du pharmacien, 24 décembre) : le bandeau de score vu de tous les jeux, l'habillage de borne
-   autour de l'écran, le rideau entre deux niveaux et l'écran de fin de niveau à trois étoiles. Commun à la salle, aux coupes et à la page d'essai.
-   Étoiles : bronze, argent et or valent une, deux et trois étoiles ; le platine les change toutes les trois de couleur. */
+   autour de l'écran, le rideau entre deux niveaux et l'écran de fin de niveau à quatre étoiles. Commun à la salle, aux coupes et à la page d'essai.
+   Étoiles : bronze, argent, or et platine valent une, deux, trois et quatre étoiles, à écarts réguliers (demande du pharmacien, 27 décembre) ; la quatrième change la couleur de toutes. */
 window.PharmacoBilan = (() => {
   const CALME = () => matchMedia("(prefers-reduced-motion:reduce)").matches, LOGO = "img/logo-pharmacotechnie.webp";
-  const NIV = [[1000, "bronze"], [1875, "argent"], [2250, "or"], [2450, "platine"]], NOMS = ["", "Bronze", "Argent", "Or", "Platine"]; // seuils au niveau 1, à multiplier par le coefficient
+  const NIV = [[1000, "bronze"], [1500, "argent"], [2000, "or"], [2450, "platine"]], NOMS = ["", "Bronze", "Argent", "Or", "Platine"]; // seuils au niveau 1, à multiplier par le coefficient
   const seuil = (k, coef) => Math.ceil(NIV[k][0] * coef / 10) * 10, rang = (pts, coef) => NIV.filter((_, k) => pts >= seuil(k, coef)).length;
   const fr = n => Math.round(Number(n) || 0).toLocaleString("fr-FR"), vib = n => { try { if (window.PharmacoVibre) window.PharmacoVibre(n); } catch (e) {} };
   const ETOILE = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4.500l5.900 12.500 13.600 1.700-10 9.400 2.600 13.500L24 35l-12.100 6.600 2.600-13.500-10-9.400L18.100 17z"/></svg>';
@@ -15,17 +15,17 @@ window.PharmacoBilan = (() => {
   const JINGLES = { fini: [[587, 0, .2, .1], [440, .13, .22, .1], [294, .27, .55, .13]], bien: [[294, 0, .3, .09], [440, .07, .3, .09], [587, .14, .5, .1]], record: [[587, 0, .16, .1], [880, .09, .16, .1], [1175, .18, .45, .1]], brevet: [[392, 0, .4, .09], [587, .08, .4, .09], [784, .16, .4, .09], [1175, .24, .6, .08]], palmares: [[784, 0, .14, .08], [1175, .1, .35, .08]], podium: [[294, 0, .7, .1], [440, 0, .7, .08], [587, .16, .7, .1], [880, .3, .7, .08]], epreuve: [[440, 0, .16, .09], [587, .1, .3, .09]], cran: [[784, 0, .04, .05]], valide: [[587, 0, .1, .08], [880, .07, .22, .08]] };
   const jingle = nom => { if (JINGLES[nom]) JINGLES[nom].forEach(q => note(...q)); };
 
-  // Bandeau : ce que l'on joue à gauche, le score en grand à droite, trois étoiles qui s'allument et la jauge vers la suivante.
+  // Bandeau : ce que l'on joue à gauche, le score en grand à droite, quatre étoiles qui s'allument et la jauge vers la suivante.
   function hud(el, o) {
-    const max = seuil(2, o.coef), haut = max * 1.08, pc = v => Math.min(100, v / haut * 100).toFixed(1) + "%";
-    el.classList.add("bl-hud"); el.innerHTML = '<span class="bl-qui"><b>' + o.titre + "</b><span>" + o.objectif + '</span><small id="ja-rival"></small></span><span class="bl-sc"><output aria-label="Score">0</output><i class="bl-mi">' + ETOILE.repeat(3) + '</i></span><i class="bl-ja"><i></i>' + [0, 1, 2].map(k => '<b style="left:' + pc(seuil(k, o.coef)) + '"></b>').join("") + "</i>";
+    const haut = seuil(3, o.coef) * 1.05, pc = v => Math.min(100, v / haut * 100).toFixed(1) + "%";
+    el.classList.add("bl-hud"); el.innerHTML = '<span class="bl-qui"><b>' + o.titre + "</b><span>" + o.objectif + '</span><small id="ja-rival"></small></span><span class="bl-sc"><output aria-label="Score">0</output><i class="bl-mi">' + ETOILE.repeat(4) + '</i></span><i class="bl-ja"><i></i>' + [0, 1, 2, 3].map(k => '<b style="left:' + pc(seuil(k, o.coef)) + '"></b>').join("") + "</i>";
     const sc = el.querySelector("output"), M = [...el.querySelectorAll(".bl-mi svg")], J = el.querySelector(".bl-ja>i"), D = el.querySelector("small"), calme = CALME(); let vu = 0, but = 0, r0 = 0, pend = 0, der = 0;
     // Titre trop long pour la barre (téléphone) : « Niveau 3 » devient « Nv 3 », puis les lettres rétrécissent, jamais sous 10,5 px ; au besoin, deux lignes.
     const ti = el.querySelector(".bl-qui b"), deborde = () => ti.clientWidth && ti.scrollWidth > ti.clientWidth, ajuster = () => { if (!deborde()) return; ti.title = ti.title || ti.textContent; ti.textContent = ti.textContent.replace(/^Niveau /, "Nv "); if (deborde()) ti.style.fontSize = Math.max(10.5, Math.floor(parseFloat(getComputedStyle(ti).fontSize) * ti.clientWidth / ti.scrollWidth * 10) / 10 - .1) + "px"; if (deborde()) { ti.style.whiteSpace = "normal"; ti.style.lineHeight = "1.02"; } }; ajuster(); if (document.fonts) document.fonts.ready.then(ajuster); let lon = 1; // refait quand la police arrive, et quand le score gagne un chiffre : il prend alors de la place au titre
     const rejoue = (e, c) => { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); };
     const peindre = () => { pend = 0; if (!el.contains(sc)) return; const d = but - vu; vu = calme || Math.abs(d) < 12 ? but : vu + d * .3; sc.textContent = fr(vu / 10) === "0" && vu < 5 ? "0" : fr(Math.round(vu / 10) * 10); if (sc.textContent.length > lon) { lon = sc.textContent.length; ajuster(); } if (vu !== but) pend = requestAnimationFrame(peindre); };
     return { dire(t) { if (D.innerHTML !== t) D.innerHTML = t; }, maj(v) {
-      v = Math.max(0, Math.min(3000 * o.coef, Number(v) || 0)); if (v === but) return; const g = v - but, t = performance.now(), r = Math.min(3, rang(v, o.coef)); but = v; J.style.transform = "scaleX(" + Math.min(1, v / haut).toFixed(4) + ")";
+      v = Math.max(0, Math.min(3000 * o.coef, Number(v) || 0)); if (v === but) return; const g = v - but, t = performance.now(), r = rang(v, o.coef); but = v; J.style.transform = "scaleX(" + Math.min(1, v / haut).toFixed(4) + ")";
       if (g >= 60 * o.coef && t - der > 250 && !calme) { der = t; rejoue(sc, "bl-pop"); el.querySelectorAll("em").forEach(x => x.remove()); const e = document.createElement("em"); e.textContent = "+" + fr(Math.round(g / 10) * 10); sc.parentNode.append(e); setTimeout(() => e.remove(), 800); }
       if (r !== r0) { M.forEach((e, k) => e.classList.toggle("on", k < r)); if (r > r0) { rejoue(M[r - 1], "bl-pop"); if (!moteur("etoile", r)) note(DO[r - 1], 0, .22, .08); } r0 = r; el.classList.toggle("bl-ok", r > 0); }
       if (!pend) pend = requestAnimationFrame(peindre); } };
@@ -55,12 +55,12 @@ window.PharmacoBilan = (() => {
   }
   const couper = () => { if (ouvert) ouvert(); };
 
-  const etoiles = r => '<div class="bl-et' + (r > 3 ? " bl-pla" : "") + '" role="img" aria-label="' + (r ? Math.min(3, r) + (r > 1 ? " étoiles" : " étoile") + " sur trois, " + NOMS[r].toLowerCase() : "Aucune étoile sur trois") + '">' + [0, 1, 2].map(k => '<span class="' + (k < r ? "gagne" : "") + '" style="--r:' + [-8, 0, 8][k] + 'deg"><i>' + ETOILE + "</i><i>" + ETOILE + "</i></span>").join("") + "</div>";
-  // Allume les étoiles gagnées, une à une : dépassement, onde et éclats, arpège montant, petit arrêt sur la troisième. Rend de quoi tout finir d'un coup.
+  const etoiles = r => '<div class="bl-et' + (r > 3 ? " bl-pla" : "") + '" role="img" aria-label="' + (r ? r + (r > 1 ? " étoiles" : " étoile") + " sur quatre, " + NOMS[r].toLowerCase() : "Aucune étoile sur quatre") + '">' + [0, 1, 2, 3].map(k => '<span class="' + (k < r ? "gagne" : "") + '" style="--r:' + [-9, -3, 3, 9][k] + 'deg"><i>' + ETOILE + "</i><i>" + ETOILE + "</i></span>").join("") + "</div>";
+  // Allume les étoiles gagnées, une à une : dépassement, onde et éclats, arpège montant, petit arrêt sur la dernière. Rend de quoi tout finir d'un coup.
   function allumer(z, r, des, presque) {
-    const S = [...z.querySelectorAll(".bl-et>span")], T = [], n = Math.min(3, r), fin = () => { T.forEach(clearTimeout); S.forEach((s, k) => k < n && s.classList.add("on")); if (presque && S[n]) S[n].classList.add("bl-si"); };
+    const S = [...z.querySelectorAll(".bl-et>span")], T = [], n = Math.min(4, r), fin = () => { T.forEach(clearTimeout); S.forEach((s, k) => k < n && s.classList.add("on")); if (presque && S[n]) S[n].classList.add("bl-si"); };
     if (CALME()) { fin(); return fin; }
-    for (let k = 0; k < n; k++) T.push(setTimeout(() => { S[k].classList.add("on", "vif"); S[k].insertAdjacentHTML("beforeend", '<u></u>' + Array.from({ length: 10 }, (_, i) => '<s style="--a:' + (i * 36 + k * 11) + "deg;--c:" + ["#ECD567", "#EC7739", "#E5B4D9", "#B9A6F0"][i % 4] + '"></s>').join("")); note(DO[k], 0, .35, .16); if (r > 3 && k === 2) note(DO[3], .12, .5, .14); vib(k === 2 ? "fin" : "tic"); if (k === 2) { const c = z.querySelector(".bl"); if (c) c.classList.add("bl-choc"); } }, des + k * 210));
+    for (let k = 0; k < n; k++) T.push(setTimeout(() => { S[k].classList.add("on", "vif"); S[k].insertAdjacentHTML("beforeend", '<u></u>' + Array.from({ length: 10 }, (_, i) => '<s style="--a:' + (i * 36 + k * 11) + "deg;--c:" + ["#ECD567", "#EC7739", "#E5B4D9", "#B9A6F0"][i % 4] + '"></s>').join("")); note(DO[k], 0, .35, .16); vib(k === 3 ? "fin" : "tic"); if (k === 3) { const c = z.querySelector(".bl"); if (c) c.classList.add("bl-choc"); } }, des + k * 210));
     T.push(setTimeout(fin, des + n * 210 + 60)); return fin;
   }
 
@@ -77,7 +77,7 @@ window.PharmacoBilan = (() => {
     const p = z.querySelector(".bl-pts span"), b = z.querySelector("#ja-cont"), c = z.querySelector(".bl"), t0 = performance.now(); let fini = calme, palier = 0;
     const allume = allumer(z, r, 620, presque), finir = () => { if (fini) return; fini = true; allume(); p.textContent = fr(o.pts); c.classList.add("bl-fini"); }; if (calme) c.classList.add("bl-fini");
     const compter = t => { if (fini || !p.isConnected) return; const k = Math.max(0, Math.min(1, (t - t0 - 230) / 620)), v = o.pts * (1 - Math.pow(1 - k, 3)); p.textContent = fr(Math.round(v / 10) * 10); const q = Math.floor(k * 6); if (q > palier && o.pts) { palier = q; note(293.66 * Math.pow(2, [0, 2, 5, 7, 9, 12, 14][q] / 12), 0, .05, .05, "square"); } if (k < 1) requestAnimationFrame(compter); };
-    requestAnimationFrame(compter); if (!calme) { note(o.ok ? 392 : 220, 0, .14, .12, "sawtooth"); if (!o.ok) note(165, .16, .4, .12, "sawtooth"); setTimeout(() => { if (c.isConnected) finir(); }, 700 + Math.min(3, r) * 210 + 120); }
+    requestAnimationFrame(compter); if (!calme) { note(o.ok ? 392 : 220, 0, .14, .12, "sawtooth"); if (!o.ok) note(165, .16, .4, .12, "sawtooth"); setTimeout(() => { if (c.isConnected) finir(); }, 700 + r * 210 + 120); }
     // Un appui n'importe où finit le comptage ; le premier tiers de seconde est ignoré, un joueur qui tape encore ne doit rien sauter.
     c.addEventListener("click", e => { if (!fini && performance.now() - t0 > 330) { finir(); if (e.target.closest(".jgo") && performance.now() - t0 < 900) { e.stopPropagation(); e.preventDefault(); } } }, true);
     const garde = f => () => { if (performance.now() - t0 > 450) f(); }; b.onclick = garde(o.onSuite); if (o.second) z.querySelector("#ja-arret").onclick = garde(o.onSecond); b.focus({ preventScroll: true });

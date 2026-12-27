@@ -1204,7 +1204,7 @@ for (let j = 24; j >= -16; j--) { const z = (Math.round(tz / 0.38) + j * sz) * 0
           else if (e === "arrivee") { vib(s.reussi ? "bravo" : "fin"); son("arrivee", s.reussi ? 1 : 0.4); eclabousser(x, z, 20, 1.3); }
         }
         const pr = s.phase === "nage" && (relance(s) || T.sprint && s.L === s.nages.length - 1 && LB - s.d < T.sprint); if (pr && !presse) son("relance", 1); presse = pr;
-        if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ nappe: s.fini ? 0 : s.pal });
+        if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ nappe: s.fini ? 0 : s.pal, eau: s.phase === "coulee" || s.phase === "virage" ? .8 : 0 });
         if (s.vise.turbo && !turboT && moment(s) > 1 && rival(s, s.vise, moment(s)).L === s.nages.length - 1) turboT = tv;
         if (s.phase !== "fiche" && opt.onScore) { const v = score(s); if (v !== direct) { direct = v; opt.onScore(v); } }
         if (s.fini) {

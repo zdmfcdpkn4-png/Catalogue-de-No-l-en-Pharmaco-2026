@@ -78,7 +78,7 @@ Trois piliers lisibles : le chrono ou la marque, un multiplicateur de précision
 - **Bonus de risque annoncés d'un mot** au moment où ils tombent : départ canon, passage au ras, virage juste sur la ligne, parcours sans faute. Une prise de risque réussie doit toujours rapporter plus qu'un geste prudent.
 - **Départ canon** : fenêtre à régler sur un doigt et un écran, environ 0,12 à 0,35 s après le signal. Avant 0,10 s, faux départ.
 - **Pénalités** visibles et comprises : haie renversée, porte manquée (temps ajouté), et le multiplicateur retombe.
-- **Médailles, données par la salle**, rien à faire dans les jeux : bronze, niveau réussi ; argent, 75 % du parfait (1 875 x coefficient) ; or, 90 % (2 250 x) ; platine, 98 % (2 450 x). Cibles : le joueur moyen obtient surtout bronze et argent, l'adroit or une fois sur trois environ, le platine reste rare (moins de 5 % des niveaux de l'adroit).
+- **Médailles, données par la salle**, rien à faire dans les jeux : bronze, niveau réussi ; argent, 60 % du parfait (1 500 x coefficient) ; or, 80 % (2 000 x) ; platine, 98 % (2 450 x). Cibles : le joueur moyen obtient surtout bronze et argent, l'adroit or une fois sur trois environ, le platine reste rare (moins de 5 % des niveaux de l'adroit).
 - **Élan** : après l'or ou le platine, la salle passe `elan: true` à `jouer` ; le niveau suivant démarre alors à x1,5 au lieu de x1.
 
 ## Retours du pharmacien après essai (23 décembre), valables pour tous les jeux
@@ -174,7 +174,7 @@ return () => { arret(); pad.liberer(); liberer(); };                         // 
 `tir` et `badminton` sont les deux jeux de la finale : le pharmacien joue au concours, ne lui montrez rien d'eux avant le 25 décembre.
 
 ## Ce que la salle affiche pour tous les jeux (`arcade/bilan.js`, 24 décembre)
-- **Bandeau** : niveau, objectif, score du niveau en grand, trois étoiles (1 000, 1 875 et 2 250 x coefficient) et rival. Le score vient d'`onScore` : appelez-le souvent, en montant pendant la partie, et ne redessinez pas le score dans le jeu.
+- **Bandeau** : niveau, objectif, score du niveau en grand, quatre étoiles (1 000, 1 500, 2 000 et 2 450 x coefficient ; la quatrième est le platine) et rival. Le score vient d'`onScore` : appelez-le souvent, en montant pendant la partie, et ne redessinez pas le score dans le jeu.
 - **Cadre de borne** : lueur aux couleurs de l'image, pied avec les titres des cartes de `regles(n)` (deux ou trois mots chacun), effet vieil écran au choix du joueur.
 - **Rideau** entre niveaux, moins d'une seconde : le jeu ne démarre qu'à l'ouverture.
 - **Fin de niveau** : étoiles, score, écart au record, trois premières statistiques non nulles de `stats` (mettez les plus parlantes en tête), niveau suivant et ses cartes. Un appui passe l'animation.
