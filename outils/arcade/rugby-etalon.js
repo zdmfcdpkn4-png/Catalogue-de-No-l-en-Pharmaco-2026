@@ -11,11 +11,11 @@ const J = PharmacoArcadeNiveaux.rugby._coeur;
 let g = 20261224; const alea = () => { g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const gauss = () => Math.sqrt(-2 * Math.log(1 - alea())) * Math.cos(6.2832 * alea());
 // rea (s) : temps pour voir et bouger ; sd (m) : erreur de placement ; ts (s) : erreur du moment d'un toucher ou d'un crochet ; oubli : part des rideaux mal lus ;
-// dr : part des premiers contacts redressés à temps ; vent : part du vent corrigée ; sa (m) : erreur de visée ; sf : erreur de force (de 0 à 1) ; tm (s) : erreur en mêlée.
+// dr : part des premiers contacts redressés à temps ; vent : part du vent corrigée (la mire le montre) ; sa (m) : erreur de visée ; sf : erreur de force (de 0 à 1) ; tm (s) : erreur en mêlée.
 const PROFILS = {
-  adroit: { rea: .27, sd: .3, ts: .05, oubli: .04, dr: .9, vent: .9, sa: .45, sf: .022, tm: .05 },
-  moyen: { rea: .4, sd: .55, ts: .1, oubli: .13, dr: .6, vent: .7, sa: .95, sf: .045, tm: .09 },
-  maladroit: { rea: .55, sd: .8, ts: .16, oubli: .24, dr: .3, vent: .4, sa: 1.5, sf: .08, tm: .13 },
+  adroit: { rea: .27, sd: .3, ts: .05, oubli: .04, dr: .9, vent: .97, sa: .45, sf: .022, tm: .05 },
+  moyen: { rea: .4, sd: .55, ts: .1, oubli: .13, dr: .6, vent: .9, sa: .95, sf: .045, tm: .09 },
+  maladroit: { rea: .55, sd: .8, ts: .16, oubli: .24, dr: .3, vent: .75, sa: 1.5, sf: .08, tm: .13 },
 };
 function jouer(p, n, graine, f, mem, elan) {
   const s = J.creer(n, graine, mem || {}, elan), L = J.REGL; let k = 0, R = null, q = null, T = null, tk = null, M = 0, dec = null, pl = null, ti = null, ch = 0; J.partir(s);
