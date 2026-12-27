@@ -12,19 +12,19 @@ require(process.env.DUEL || require('path').join(__dirname, '..', '..', 'arcade'
 const J = PharmacoArcadeNiveaux.duel._coeur, PAS = J.REG.pas, { lire } = J;
 let g = 77; const alea = () => { g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.7;
 // reac : du signe au geste fait (s) ; bruit : son écart ; lit : part des coups bien lus ; garde : part des réponses où il se contente de la garde ; avance : esquive visée avant l'arrivée du coup ; ouvre, main : premier appui, puis entre deux appuis ;
-// sur : part des appuis justes ; ose : part des combos les plus longs ; feinte : part des feintes contrées ; trop : part des ouvertures où il frappe avant l'heure.
+// retard : délai de l'écran (s) ; sur : part des appuis justes ; ose : part des combos les plus longs ; feinte : part des feintes contrées ; trop : part des ouvertures où il frappe avant l'heure.
 const PROFILS = {
-  maladroit: { reac: 0.62, bruit: 0.13, lit: 0.83, garde: 0.6, avance: 0.4, ouvre: 0.55, main: 0.44, sur: 0.88, ose: 0.15, feinte: 0.4, trop: 0.1, tenue: 0.16 },
-  moyen: { reac: 0.5, bruit: 0.095, lit: 0.9, garde: 0.35, avance: 0.32, ouvre: 0.44, main: 0.34, sur: 0.94, ose: 0.45, feinte: 0.65, trop: 0.05, tenue: 0.12 },
-  adroit: { reac: 0.42, bruit: 0.065, lit: 0.96, garde: 0.12, avance: 0.24, ouvre: 0.34, main: 0.26, sur: 0.97, ose: 0.8, feinte: 0.86, trop: 0.02, tenue: 0.085 },
-  expert: { reac: 0.35, bruit: 0.045, lit: 0.985, garde: 0.03, avance: 0.19, ouvre: 0.28, main: 0.21, sur: 0.988, ose: 0.96, feinte: 0.96, trop: 0.005, tenue: 0.06 },
+  maladroit: { reac: 0.62, bruit: 0.13, lit: 0.83, garde: 0.6, avance: 0.4, ouvre: 0.55, main: 0.44, sur: 0.88, ose: 0.15, feinte: 0.4, trop: 0.1, tenue: 0.16, retard: 0 },
+  moyen: { reac: 0.5, bruit: 0.095, lit: 0.9, garde: 0.35, avance: 0.32, ouvre: 0.44, main: 0.34, sur: 0.94, ose: 0.45, feinte: 0.65, trop: 0.05, tenue: 0.12, retard: 0 },
+  adroit: { reac: 0.42, bruit: 0.065, lit: 0.96, garde: 0.12, avance: 0.24, ouvre: 0.34, main: 0.26, sur: 0.97, ose: 0.8, feinte: 0.86, trop: 0.02, tenue: 0.085, retard: 0 },
+  expert: { reac: 0.35, bruit: 0.045, lit: 0.985, garde: 0.03, avance: 0.19, ouvre: 0.28, main: 0.21, sur: 0.988, ose: 0.96, feinte: 0.96, trop: 0.005, tenue: 0.06, retard: 0 },
 };
 const SANS_FAUTE = { reac: 0.4, bruit: 0, lit: 1, garde: 0, avance: 0.28, ouvre: 0.36, main: 0.26, sur: 1, ose: 1, feinte: 1, trop: 0, tenue: 0 };
 // Le sans-faute précis : gestes vifs, au bon moment, sans écart. C'est lui qui fixe le haut du barème.
 const PRECIS = { reac: 0.3, bruit: 0, lit: 1, garde: 0, avance: 0.165, ouvre: 0.28, main: 0.19, sur: 1, ose: 1, feinte: 1, trop: 0, tenue: 0 };
 // Un joueur simulé : il ne voit que ce qui est à l'écran, avec son délai. fautes : petites erreurs imposées (numéros d'assaut où un appui se trompe). Le pouce gauche ne tient qu'une direction à la fois.
 function pilote(p, f, o) {
-  o = o || {}; const file = [], ret = o.retard || 0; let vu = '', erre = {}, tenu = -1, marche = 0, cible = null; const poser = (t, q) => file.push([t + ret, q]), dir = (s, d) => { if (d !== tenu) { tenu = d; J.croix(s, d); } }, bref = (s, d, t) => { dir(s, d); poser(s.t + t - ret, s => { if (tenu === d) dir(s, -1); }); };
+  o = o || {}; const file = [], ret = o.retard || p.retard || 0; let vu = '', erre = {}, tenu = -1, marche = 0, cible = null; const poser = (t, q) => file.push([t + ret, q]), dir = (s, d) => { if (d !== tenu) { tenu = d; J.croix(s, d); } }, bref = (s, d, t) => { dir(s, d); poser(s.t + t - ret, s => { if (tenu === d) dir(s, -1); }); };
   const appuyer = (s, b, d, juste, duree) => { if (d !== undefined) bref(s, juste === 'croix' ? 3 : d, 0.12); J.appui(s, b); poser(s.t + (duree || 0.08) - ret, s => J.lacher(s, b)); };
   return s => {
     const A = s.a, cle = s.manche + '/' + s.i + '/' + A.etat + '/' + A.suite.length + '/' + A.k + '/' + A.milieu + '/' + A.erreurs;
