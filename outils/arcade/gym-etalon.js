@@ -13,6 +13,8 @@ const PROFILS = {
   adroit: { sig: 0.04, oubli: 0.004, faute: 0.008, ret: 0.17, carte: 0.8, vise: 4.4, suit: 0.15 },
   moyen: { sig: 0.072, oubli: 0.018, faute: 0.03, ret: 0.24, carte: 1.2, vise: 3, suit: 0.5 },
   maladroit: { sig: 0.11, oubli: 0.05, faute: 0.08, ret: 0.33, carte: 1.7, vise: 1.4, suit: 0.7 },
+  // Un vrai pouce sur un vrai téléphone : cent millièmes de retard, un geste sur trois raté, une flèche sur dix fausse, et il regarde avant d'agir.
+  pouce: { sig: 0.08, lag: 0.1, oubli: 0.33, faute: 0.1, ret: 0.4, carte: 1.8, vise: 1.6, suit: 0.6 },
 }, RET = +(process.env.RETARD || 0) / 1000, PARFAIT = { sig: 0.008, oubli: 0, faute: 0, ret: 0.08, carte: 0.5, vise: 5, suit: 0 };
 const choix = (s, p) => { if (alea() < p.suit) return J.conseil(s); let m = null, mieux = -1e9; const j = s.prog.length; for (const F of s.menu) { const n = s.prog.filter(x => x === F).length, v = p.vise > 4 ? J.valeur(s, F, n) * (s.demande === F && !n ? 2 : 1) / 10 + alea() * 0.5 : -Math.abs(F.d - p.vise) - 1.2 * n - 0.6 * (s.vues[F.id] || 0) + alea() * 1.2; if (v > mieux) { mieux = v; m = F; } } void j; return m; };
 function partie(p, n, f, o) {
@@ -20,10 +22,11 @@ function partie(p, n, f, o) {
   while (!s.fini && s.t < 500) {
     if (s.phase === 'carte') { if (s.tp < 0.05) { tc = 0.4 + alea() * 0.5; plan = null; } if (!s.plein && s.tp > tc) { if (p.vise > 4 && !plan) { const G = s.prog; plan = []; while (plan.length < J.voulu(s)) { s.prog = plan; plan.push(choix(s, p)); } s.prog = G; plan.sort((a, b) => J.valeur(s, a) - J.valeur(s, b)); } J.choisir(s, plan ? plan[s.prog.length] : choix(s, p)); tc = s.tp + p.carte * f * (0.6 + alea() * 0.8); } }
     else if (s.phase === 'jeu') {
+      if (s.pret) { if (s.tp > 0.6) J.decoller(s); } else if (J.peutLancer(s)) { const M = s.m, T = J.AGRES.tramp, tempo = M.ph === 'tempo', b = T.besoin(s.prog[tempo ? s.j : s.j + 1]), v = p.vise > 4 ? 0.25 : p.vise > 2 ? 0.12 : 0; if (tempo ? M.h >= b + v || M.sauts > (p.vise > 4 ? 6 : 4) + 2 * s.j : p.vise > 4 && M.h >= b + v) J.decoller(s); }
       const a = J.attendu(s); if (s.a === 'poutre') { vus.push([s.m.phi, s.m.om]); if (vus.length > 300) vus = vus.slice(-100); const v = vus[Math.max(0, vus.length - 1 - Math.round((p.ret * f + RET) * 120))], u = v[0] + 0.42 * v[1]; s.cx = a && a.p.s === 'E' ? u > 0.07 ? -1 : u < -0.07 ? 1 : 0 : 0; }
       if (a && a.dans !== null) {
         if (a.id !== id) { id = a.id; ng++; const fl = 'hdbg'.includes(a.g); err = gauss() * p.sig * f * (fl ? 1.15 : 1); oubli = !a.lacher && alea() < p.oubli; faux = !a.lacher && a.p.s !== '*' && alea() < p.faute ? 1 : 0; if (fautes.has(ng)) { if (o.vraie && !a.p.opt) oubli = true; else err = 0.13; } if (a.p.opt && p.vise < 2 && alea() < 0.5) oubli = true; }
-        if (!oubli && a.dans <= -err - RET) { if (a.lacher) J.lever(s, a.g, 0); else if (faux) { faux = 0; err += 0.12; J.recevoir(s, 'AVPhdbg'[Math.floor(alea() * 7)], 0); } else { let g = a.g; if (a.p.s === '*') g = alea() < p.faute * 3 ? s.m.derg || 'A' : 'AhVdPbg'[s.m.R.k % 7]; J.recevoir(s, g, 0); } }
+        if (!oubli && a.dans <= -err - RET - (p.lag || 0)) { if (a.lacher) J.lever(s, a.g, 0); else if (faux) { faux = 0; err += 0.12; J.recevoir(s, 'AVPhdbg'[Math.floor(alea() * 7)], 0); } else { let g = a.g; if (a.p.s === '*') g = alea() < p.faute * 3 ? s.m.derg || 'A' : 'AhVdPbg'[s.m.R.k % 7]; J.recevoir(s, g, 0); } }
       }
     }
     J.pas(s, 1 / 120 + 1e-9); if (o.voir) o.voir(s); s.evt.length = 0;
