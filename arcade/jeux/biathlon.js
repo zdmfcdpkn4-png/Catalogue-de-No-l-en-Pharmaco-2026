@@ -10,7 +10,7 @@
      battement du cœur : le rythme choisi sur la piste décide de la précision. Cibles au rapport officiel, 45 mm couché et 115 mm debout, grossies.
    Chaque pas de tir a son idée (tir) : calme, une cible vaut plus quand le pouls descend ; ordre, cinq cibles numérotées, sans faute, donnent une
    relance ; or, une cible dorée un court instant efface un raté ; duel, cinq cibles avant le voisin et l'on sort devant lui, relancé.
-   Le multiplicateur (x1 à x4) monte d'un demi-point à chaque beau geste ; un raté ou une chute le coupe en deux.
+   Le multiplicateur (x1 à x4) monte d'un demi-point à chaque beau geste ; un raté ou une chute lui prend un point.
    Le cœur (règles, piste, adversaires) est séparé du dessin et exposé sous _coeur pour l'étalon (outils/arcade/biathlon-etalon.js).
    L'image est une vraie perspective : la piste, ses virages et ses bosses, les arbres et les skieurs sont placés en mètres, puis projetés. */
 (() => {
@@ -42,7 +42,7 @@
     fMin: 0.7, fMax: 2.5, patine: 3.1, rebond: 0.15, pause: 1.45, reprise: 1.3, suivi: 0.7, tenu: 0.17, irreg: 0.86, poussee: 4.7, rendu: 0.11, palier: 2.6, doree: 2, seuil: 1.5, cout: 0.085, coutCote: 5, recup: 0.085, boule: 2, lourd: 0.5, coton: 4.2, refait: 0.3,
     bas: 88, haut: 106, monte: 5, baisse: 8, baisseTir: 17, traine: 0.3, rouge: 178, calme: 140, chute: 1.25, vChute: 9.5, bascule: { att: 1.1, delai: 2.2, elan: 1.2 }, reinT: 0.8,
     virages: 2, aspire: 4, chutes: 8,   // premier niveau (à partir de 0) où chaque chose arrive
-    frein: 5, pose: 0.9, releve: 0.7, anneau: 36, courbeA: 0.06, duree: 30, faute: 5, barriere: 14,
+    frein: 5, pose: 0.9, releve: 0.7, anneau: 30, courbeA: 0.06, duree: 30, faute: 5, barriere: 14,
     tir: { c: { nom: "couché", r: 3.4, souffle: 2.8, tremble: 6, roulis: 0.62, roulisT: 0.8, vent: 0.7, gain: 0.23 }, d: { nom: "debout", r: 8.6, souffle: 5.6, tremble: 15, roulis: 3.4, roulisT: 0.75, vent: 1, gain: 0.31 } },
     fb: 0.3, apnee: 0.12, apneeT: 0.5, apneeMax: 3.4, tenir: 0.32, rearme: 0.55, pioche: 1.7, vol: 0.16, mouche: 0.36, eclair: 2.3,
     vert: 132, orangeT: 152, relance: 3, relanceK: 1.24, baisseCalme: 11, or: { avant: 1.6, annonce: 0.9, ouvert: 2.8, entre: 3, nb: 2 }, duel: { c: 12.5, d: 13.5 },
@@ -71,18 +71,18 @@
   // Les courses. suite : [boucle, ce qui l'attend au bout] ; c : tir couché, d : tir debout, r : relais, a : arrivée. tq : temps à battre (s), étalonné par
   // simulation ; tir : l'idée du pas de tir, ou une par tir ; k : place à obtenir ; av : avance exceptionnelle (s), gm : total exceptionnel de beaux gestes, pour le score seulement (réglés sur l'expert de l'étalon) ; g : la graine, choisie quand le tirage par défaut était injuste ; grace : secondes de plus laissées par le dernier de chaque tir de l'éliminatoire.
   const COURSES = [
-    { titre: "Sprint d'ouverture, un tir", tir: "calme", court: "le sprint", lieu: "matin", genre: "sprint", suite: [["clairiere", "c"], ["lisiere", "a"]], tq: 56.5, av: 20.4, gm: 1720 },
-    { titre: "Sprint sous la neige", tir: "ordre", court: "le sprint enneigé", lieu: "neige", genre: "sprint", suite: [["lisiere", "c"], ["flacon", "d"], ["clairiere", "a"]], tq: 90, av: 34.3, gm: 2570, nouveau: "Un deuxième tir, debout : la mire balance" },
-    { titre: "Poursuite au soleil rasant", tir: "or", court: "la poursuite", lieu: "soir", genre: "poursuite", suite: [["crete", "c"], ["combe", "d"], ["stade", "a"]], k: 3, tq: 81, av: 23.9, gm: 2550, nouveau: "Virages en descente : le doigt place les skis" },
-    { titre: "Individuel des crêtes", tir: "calme", court: "l'individuel", lieu: "crete", genre: "individuel", suite: [["bosses", "c"], ["mur", "d"], ["lisiere", "a"]], k: 3, vent: { f: 2.6 }, tq: 82.5, av: 25.0, gm: 3430, nouveau: "Du vent au tir, et 5 s de plus par faute" },
-    { titre: "Départ groupé au stade", tir: "duel", court: "le départ groupé", lieu: "stade", genre: "groupe", suite: [["stade", "c"], ["flacon", "d"], ["bosses", "a"]], k: 3, tq: 78.5, av: 24.7, gm: 2730, nouveau: "L'aspiration : à l'abri d'un dos, puis on déborde" },
-    { titre: "Relais de brigade en forêt", tir: "ordre", court: "le relais", lieu: "neige", genre: "relais", suite: [["lisiere", "c"], ["combe", "r"], ["crete", "d"], ["clairiere", "a"]], k: 2, vent: { f: 5 }, tq: 93, av: 27.3, gm: 2900, nouveau: "Un relais à passer, trois balles de secours" },
-    { titre: "Éliminatoire aux projecteurs", tir: "duel", court: "l'éliminatoire", lieu: "nuit", genre: "elimine", suite: [["stade", "c"], ["lacets", "d"], ["bosses", "d"], ["clairiere", "a"]], k: 2, g: 13, grace: [9, 5, 0], tq: 97.5, av: 20.5, gm: 3760, nouveau: "Trois tirs ; le dernier sorti est éliminé" },
-    { titre: "Individuel dans le brouillard", tir: "calme", court: "le brouillard", lieu: "brume", genre: "individuel", suite: [["combe", "c"], ["crete", "d"], ["stade", "d"], ["lisiere", "a"]], k: 2, g: 3, brume: 1, vent: { f: 6 }, tq: 112, av: 23.2, gm: 4510, nouveau: "Les cibles se voilent : attendez l'éclaircie" },
-    { titre: "Poursuite de la combe glacée", tir: "or", court: "la combe glacée", lieu: "glace", genre: "poursuite", suite: [["toboggan", "c"], ["mur", "d"], ["lacets", "d"], ["toboggan", "a"]], k: 2, glace: 1, vent: { f: 6 }, tq: 97, av: 17.3, gm: 3760, nouveau: "Neige dure : ça file, et on peut tomber en virage" },
-    { titre: "Individuel du vent qui tourne", tir: "ordre", court: "le vent qui tourne", lieu: "soir", genre: "individuel", suite: [["mur", "c"], ["bosses", "c"], ["crete", "d"], ["toboggan", "d"], ["lisiere", "a"]], k: 2, g: 7, vent: { f: 9, T: 8 }, tq: 134, av: 37.0, gm: 5170, nouveau: "Quatre tirs, et un fanion qui change d'avis" },
-    { titre: "Relais de nuit sous la neige", tir: "duel", court: "le relais de nuit", lieu: "nuit", genre: "relais", suite: [["lacets", "c"], ["flacon", "r"], ["bosses", "d"], ["mur", "d"], ["stade", "a"]], k: 1, neige: 1, vent: { f: 7 }, tq: 112, av: 23.5, gm: 4050, nouveau: "Une seule brigade sur la première marche" },
-    { titre: "Grande finale, quatre tirs", tir: ["calme", "ordre", "or", "duel"], court: "la grande finale", lieu: "stade", genre: "groupe", suite: [["stade", "c"], ["lacets", "c"], ["mur", "d"], ["toboggan", "d"], ["clairiere", "a"]], k: 1, vent: { f: 7, T: 10 }, tq: 130, av: 26.7, gm: 5250, nouveau: "Couché, couché, debout, debout : il faut gagner" },
+    { titre: "Sprint d'ouverture, un tir", tir: "calme", court: "le sprint", lieu: "matin", genre: "sprint", suite: [["clairiere", "c"], ["lisiere", "a"]], tq: 56.5, av: 19.1, gm: 1580 },
+    { titre: "Sprint sous la neige", tir: "ordre", court: "le sprint enneigé", lieu: "neige", genre: "sprint", suite: [["lisiere", "c"], ["flacon", "d"], ["clairiere", "a"]], tq: 90, av: 31.7, gm: 2260, nouveau: "Un deuxième tir, debout : la mire balance" },
+    { titre: "Poursuite au soleil rasant", tir: "or", court: "la poursuite", lieu: "soir", genre: "poursuite", suite: [["crete", "c"], ["combe", "d"], ["stade", "a"]], k: 3, tq: 81, av: 22.2, gm: 2380, nouveau: "Virages en descente : le doigt place les skis" },
+    { titre: "Individuel des crêtes", tir: "calme", court: "l'individuel", lieu: "crete", genre: "individuel", suite: [["bosses", "c"], ["mur", "d"], ["lisiere", "a"]], k: 3, vent: { f: 2.6 }, tq: 82.5, av: 22.6, gm: 3190, nouveau: "Du vent au tir, et 5 s de plus par faute" },
+    { titre: "Départ groupé au stade", tir: "duel", court: "le départ groupé", lieu: "stade", genre: "groupe", suite: [["stade", "c"], ["flacon", "d"], ["bosses", "a"]], k: 3, tq: 78.5, av: 22.8, gm: 2490, nouveau: "L'aspiration : à l'abri d'un dos, puis on déborde" },
+    { titre: "Relais de brigade en forêt", tir: "ordre", court: "le relais", lieu: "neige", genre: "relais", suite: [["lisiere", "c"], ["combe", "r"], ["crete", "d"], ["clairiere", "a"]], k: 2, vent: { f: 5 }, tq: 93, av: 25.5, gm: 2630, nouveau: "Un relais à passer, trois balles de secours" },
+    { titre: "Éliminatoire aux projecteurs", tir: "duel", court: "l'éliminatoire", lieu: "nuit", genre: "elimine", suite: [["stade", "c"], ["lacets", "d"], ["bosses", "d"], ["clairiere", "a"]], k: 2, g: 13, grace: [9, 5, 0], tq: 97.5, av: 18.9, gm: 3310, nouveau: "Trois tirs ; le dernier sorti est éliminé" },
+    { titre: "Individuel dans le brouillard", tir: "calme", court: "le brouillard", lieu: "brume", genre: "individuel", suite: [["combe", "c"], ["crete", "d"], ["stade", "d"], ["lisiere", "a"]], k: 2, g: 3, brume: 1, vent: { f: 6 }, tq: 112, av: 21.5, gm: 4200, nouveau: "Les cibles se voilent : attendez l'éclaircie" },
+    { titre: "Poursuite de la combe glacée", tir: "or", court: "la combe glacée", lieu: "glace", genre: "poursuite", suite: [["toboggan", "c"], ["mur", "d"], ["lacets", "d"], ["toboggan", "a"]], k: 2, glace: 1, vent: { f: 6 }, tq: 97, av: 16.2, gm: 3450, nouveau: "Neige dure : ça file, et on peut tomber en virage" },
+    { titre: "Individuel du vent qui tourne", tir: "ordre", court: "le vent qui tourne", lieu: "soir", genre: "individuel", suite: [["mur", "c"], ["bosses", "c"], ["crete", "d"], ["toboggan", "d"], ["lisiere", "a"]], k: 2, g: 7, vent: { f: 9, T: 8 }, tq: 134, av: 35.3, gm: 4480, nouveau: "Quatre tirs, et un fanion qui change d'avis" },
+    { titre: "Relais de nuit sous la neige", tir: "duel", court: "le relais de nuit", lieu: "nuit", genre: "relais", suite: [["lacets", "c"], ["flacon", "r"], ["bosses", "d"], ["mur", "d"], ["stade", "a"]], k: 1, neige: 1, vent: { f: 7 }, tq: 112, av: 21.6, gm: 3650, nouveau: "Une seule brigade sur la première marche" },
+    { titre: "Grande finale, quatre tirs", tir: ["calme", "ordre", "or", "duel"], court: "la grande finale", lieu: "stade", genre: "groupe", suite: [["stade", "c"], ["lacets", "c"], ["mur", "d"], ["toboggan", "d"], ["clairiere", "a"]], k: 1, vent: { f: 7, T: 10 }, tq: 130, av: 25.6, gm: 4670, nouveau: "Couché, couché, debout, debout : il faut gagner" },
   ];
   const SUITE = [4, 3, 8, 5, 7, 6, 9, 10, 11];   // au-delà des courses dessinées, le circuit reprend, plus relevé à chaque fois
   const DUR = { circuit: 0.95, apres: 0.985 };
@@ -185,10 +185,13 @@
 
   const dire = (s, m, c) => { s.msg = m; s.msgT = s.t; s.msgC = c; };   // c : 1 bien, 0 neutre, -1 faute
   // Un beau geste : ses points, multipliés par la série, vont tout droit au score du haut ; ce qui s'affiche est ce qui s'ajoute, dix points au moins. Puis le
-  // multiplicateur monte d'un demi-point (k = 0 : il ne monte pas) ; une faute franche le coupe en deux. Au-delà de 900 (ramenés au niveau 1), chaque geste rapporte un peu moins.
+  // multiplicateur monte d'un demi-point (k = 0 : il ne monte pas) ; une faute franche lui prend un point. Au-delà de 900 (ramenés au niveau 1), chaque geste rapporte un peu moins.
   const coefDe = s => 1 + s.n / 2, ajouter = (s, p, mot) => { p = Math.min(p, 3000 * coefDe(s) - s.pts); if (p <= 0) return; s.pts += p; s.src[mot] = (s.src[mot] || 0) + p; s.gains.push({ p, m: mot }); };
-  const beau = (s, pts, mot, k) => { const c = coefDe(s), v = pts * s.mult, p = s.pts / c; s.gestes += v; const x = v * 900 / s.T.gm * (p > 900 ? Math.exp((900 - p) / 200) : 1) * c + s.reste, g = Math.max(10, Math.round(x / 10) * 10); s.reste = borne(x - g, -10, 10); ajouter(s, g, mot); if (k !== 0) { s.mult = Math.min(4, s.mult + 0.5); s.multMax = Math.max(s.multMax, s.mult); } dire(s, mot, 1); }, casse = s => { if (s.mult > 1) s.evt.push("casse"); s.mult = Math.max(1, Math.round(s.mult) / 2); };
-  const avanceP = s => { const u = borne((s.cible - s.tA) / s.T.av, 0, 1.15); return 500 * u + 250 * Math.pow(u, 4); };
+  const beau = (s, pts, mot, k) => { const c = coefDe(s), v = pts * s.mult, p = s.pts / c; s.gestes += v; const x = v * 900 / s.T.gm * (p > 900 ? Math.exp((900 - p) / 200) : 1) * c + s.reste, g = Math.max(10, Math.round(x / 10) * 10); s.reste = borne(x - g, -10, 10); ajouter(s, g, mot); if (k !== 0) { s.mult = Math.min(4, s.mult + 0.5); s.multMax = Math.max(s.multMax, s.mult); } dire(s, mot, 1); }, casse = s => { if (s.mult > 1) s.evt.push("casse"); s.mult = Math.max(1, s.mult - 1); };
+  // Le chrono, à l'arrivée : 650 points pour l'avance exceptionnelle (av), 150 de plus pour les tout derniers dixièmes. Au-delà de l'or (2 250), le total se resserre : une ou deux
+  // cibles ratées gardent l'or, et le haut de la tranche ne s'atteint que sans faute. Le resserrement est pris sur ce seul gain d'arrivée : la somme affichée reste exacte.
+  const OR = 2250, serrer = b => { const x = (b - OR) / 470; return b <= OR ? b : x <= 1 ? OR + 250 * (0.4 * x + 0.6 * Math.pow(x, 6)) : OR + 250 + (b - OR - 470) * 0.8; };
+  const avanceP = s => { const u = borne((s.cible - s.tA) / s.T.av, 0, 1.15), p = s.pts / coefDe(s); s.brut = p + 650 * u + 150 * Math.pow(u, 4); return Math.max(10, serrer(s.brut) - p); };
   const partir = s => { if (s.phase === "fiche") { s.phase = "feux"; s.minuteur = 2.1; } };
 
   /* --- Le pas de tir --- */
@@ -251,7 +254,7 @@
   }
   function finirTir(s) {
     const q = s.st, m = q.res.filter(x => !x).length; q.clos = true; q.apnee = false; s.tirs.push({ k: q.k, faits: 5 - m, temps: q.tt, pouls: q.poulsIn }); s.phase = "releve"; s.minuteur = REG.releve + 0.35; s.m = m;
-    if (!m) { s.stats.sansfaute++; const net = q.ordre && q.suivi, D = q.duel, gagne = D && !D.etat; if (gagne) { D.etat = 1; s.duels++; } if (net || gagne) s.relance = REG.relance; beau(s, 28 + (net || gagne ? 20 : 0), net ? "Dans l'ordre : relance !" : gagne ? "Duel gagné : devant !" : "Cinq sur cinq !", 0); s.evt.push("carton"); }
+    if (!m) { s.stats.sansfaute++; const net = q.ordre && q.suivi, D = q.duel, gagne = D && !D.etat; if (gagne) { D.etat = 1; s.duels++; } if (net || gagne) s.relance = REG.relance; beau(s, 18 + (net || gagne ? 12 : 0), net ? "Dans l'ordre : relance !" : gagne ? "Duel gagné : devant !" : "Cinq sur cinq !", 0); s.evt.push("carton"); }
     else if (s.T.genre === "individuel") { s.penal += m * REG.faute; dire(s, pl(m, "faute", "fautes") + " : " + m * REG.faute + " s de plus", -1); }
     else dire(s, m > 1 ? m + " ratés : " + m + " tours de pénalité" : "1 raté : un tour de pénalité", -1);
   }
