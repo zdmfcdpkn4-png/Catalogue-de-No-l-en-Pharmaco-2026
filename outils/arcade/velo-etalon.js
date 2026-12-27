@@ -59,7 +59,7 @@ const formeDe = () => Math.max(.6, 1 + gauss() * .18), nivs = (a, d) => a ? a.sp
 // Expert : inventé lui aussi, à peine au-delà de l'adroit, un humain très entraîné. Réservé à la mesure commune (equite.js), absent des bilans ci-dessous.
 const EXPERT = { rea: .125, sx: .115, tv: .19, ev: .22, oubli: .02, faux: 0, tard: .075, prudent: .012, panache: .6, tri: .92 };
 // La course sans faute : le bon conseil suivi sans retard ni écart. Elle ne dépend d'aucun hasard.
-const PARFAIT = { rea: .05, sx: 0, tv: .05, ev: 0, oubli: 0, faux: 0, tard: 0, prudent: 0, panache: 1, tri: 1 };
+const PARFAIT = { rea: .05, sx: 0, tv: .05, ev: 0, oubli: 0, faux: 0, tard: 0, prudent: 0, panache: 1, tri: 1.25 };   // tri au-delà de 1 : sur la piste, il part toujours sur la vitesse du milieu, la bonne
 const equite = { PROFILS: Object.assign({ expert: EXPERT }, PROFILS), tirages: J.TIRAGES, jouer(p, n, graine, sel, f) { g = sel | 0; const s = course(p, n, graine, f || formeDe(), {}); return { score: Math.min(J.score(s), Math.floor(3000 * s.p.coef / 10) * 10), reussi: s.reussi, t: s.t }; } };
 module.exports = { course, PROFILS, PARFAIT, J, equite };
 if (require.main === module) {

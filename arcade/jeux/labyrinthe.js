@@ -951,9 +951,9 @@
       }
       for (const e of s.evts.splice(0)) {
         if (e.k === "etiq") { plus += e.pts; vEtiq = e.pts; tEtiq = tv; continue; }
-        if (e.k === "serie") { flotte(hx, hy, "Série de " + e.nb, e.pts, O); continue; }
-        if (e.k === "suite") { dire(SUITES[e.quoi](e.nb) + " +" + e.plus + " s"); if (e.rendue) primes.push([hx, hy, tv, "Une tenue propre", G]); vib("bravo"); anneau(hx, hy, Y, 200, 0.6); jet(hx, hy, 16, Y, 130, 0, 0.7); if (root.PharmacoArcadeSon) root.PharmacoArcadeSon.evt("sablier", { cote: hx / 180 - 1 }); continue; }
-        if (e.k === "flacon" || e.k === "courant" || e.k === "livre") { flotte(hx, hy, e.k === "flacon" ? "Flacon " + e.nb : e.k === "courant" ? "Disjoncteur " + e.nb + " sur " + s.courant : "Colis livré", e.pts); vib("ok"); anneau(hx, hy, Y, 120, 0.4); jet(hx, hy, 12, e.k === "livre" ? B : Y, 100, 0, 0.6); if (root.PharmacoArcadeSon) root.PharmacoArcadeSon.evt("badge", { cote: hx / 180 - 1 }); continue; }
+        if (e.k === "serie") { flotte(hx, hy, "Série de " + e.nb, e.pts, O); if (root.PharmacoArcadeSon) root.PharmacoArcadeSon.evt("serie", { combo: e.nb }); continue; }
+        if (e.k === "suite") { dire(SUITES[e.quoi](e.nb) + " +" + e.plus + " s"); if (e.rendue) primes.push([hx, hy, tv, "Une tenue propre", G]); vib("bravo"); anneau(hx, hy, Y, 200, 0.6); jet(hx, hy, 16, Y, 130, 0, 0.7); if (root.PharmacoArcadeSon) root.PharmacoArcadeSon.evt("suite", { cote: hx / 180 - 1 }); continue; }
+        if (e.k === "flacon" || e.k === "courant" || e.k === "livre") { flotte(hx, hy, e.k === "flacon" ? "Flacon " + e.nb : e.k === "courant" ? "Disjoncteur " + e.nb + " sur " + s.courant : "Colis livré", e.pts); vib("ok"); anneau(hx, hy, Y, 120, 0.4); jet(hx, hy, 12, e.k === "livre" ? B : Y, 100, 0, 0.6); if (root.PharmacoArcadeSon) root.PharmacoArcadeSon.evt(e.k, { cote: hx / 180 - 1, rang: e.nb }); continue; }
         if (DIT[e.k]) dire(DIT[e.k]); if (root.PharmacoArcadeSon) root.PharmacoArcadeSon.evt(e.k, { cote: hx / 180 - 1 });
         if (e.k === "prise") { vib("rate"); choc = tv; if (e.e === s.j.e || s.fini) { jet(cx(e.x), cy(e.y), 22, R, 170, 0, 0.7); jet(cx(e.x), cy(e.y), 10, G, 110, 0, 0.7); anneau(cx(e.x), cy(e.y), R, 150, 0.45); } }
         else if (e.k === "lingette") { vib("ok"); anneau(hx, hy, G, 420, 0.7); anneau(hx, hy, "#fff", 300, 0.6); jet(hx, hy, 18, "#fff", 90, 3, 1.1); }
