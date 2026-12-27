@@ -44,8 +44,8 @@ function parfait(o) {
   o = o || {}; let k = 0, vu = -1, fr = 'poignet'; return s => {
     if (s.ph === 'course') { const d = s.D.find(d => !d.passe); if (d && d.t < 0.25 && !d.fait) { d.fait = 1; J.feinter(s, d.c ? -d.c : s.cote); } return; } if (s.ph === 'passe' && s.T.reprise) { J.choisir(s, 'poignet'); return; } if (s.ph !== 'vise') return;
     if (s.T.passe && s.mate && !s.recu) { J.passer(s); return; } const petite = o.petites && o.petites.includes(s.att), loupe = o.rates && o.rates.includes(s.att); if (vu !== s.att) { vu = s.att; const L = s.T0.fr; fr = J.conseillee(s) || (o.varie && L.length > 1 ? L[k++ % L.length] : 'poignet'); } J.choisir(s, fr);
-    if (loupe && s.G) { J.viser(s, s.G.x, 0.6); if (J.arme(s) && (J.couleur(s) === 0 || s.tv > 1.5)) J.tirer(s); return; } const L = J.trous(s), c = L.reduce((a, q) => Math.min(q.a, 0.3) + Math.min(q.b, 0.3) + (q.dev && q.a > 0 ? 1 : 0) > Math.min(a.a, 0.3) + Math.min(a.b, 0.3) + (a.dev && a.a > 0 ? 1 : 0) ? q : a); const b = s.T.mode === 'cibles' || c.pan || c.dev || Math.abs(c.x) < 1 ? 0 : 0.09; J.viser(s, c.x + Math.sign(c.x) * b, c.y + (c.y > 1 ? b * 0.8 : 0));
-    if (J.arme(s) && J.couleur(s) === 2 && (s.T.mode === 'cibles' ? s.tc > 0.35 : petite ? !J.pile(s) && s.tv > 0.25 : J.pile(s) && s.bt <= 0.02)) J.tirer(s);
+    if (loupe && s.G) { J.viser(s, s.G.x, 0.6); if (J.arme(s) && (J.couleur(s) === 0 || s.tv > 1.5)) J.tirer(s); return; } const L = J.trous(s), c = L.reduce((a, q) => Math.min(q.a, 0.3) + Math.min(q.b, 0.3) + (q.dev && q.a > 0 ? 1 : 0) > Math.min(a.a, 0.3) + Math.min(a.b, 0.3) + (a.dev && a.a > 0 ? 1 : 0) ? q : a); const b = s.T.mode === 'cibles' || c.pan || c.dev || Math.abs(c.x) < 1 ? 0 : o.bord === undefined ? 0.13 : o.bord; J.viser(s, c.x + Math.sign(c.x) * b, c.y + (c.y > 1 ? b * 0.75 : c.y < 0.4 ? -b * 0.5 : 0));
+    if (J.arme(s) && J.couleur(s) === 2 && (s.T.mode === 'cibles' ? s.tc > 0.35 : petite ? !J.pile(s) && s.tv > 0.25 : J.pile(s) && s.bt + s.cal <= (o.exact === undefined ? 0.006 : o.exact))) J.tirer(s);
   };
 }
 // Marteleurs : un geste toujours pareil, ou au hasard, sans regarder la cage.
