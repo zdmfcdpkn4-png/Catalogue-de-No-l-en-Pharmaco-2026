@@ -1,68 +1,73 @@
-// Étalonnage de l'escrime d'arcade (arcade/jeux/escrime.js) par simulation, sans navigateur. Profils inventés, pas des mesures sur de vrais joueurs.
-// Usage : node outils/arcade/escrime-etalon.js [parties] [adroit|moyen|maladroit]   la partie complète, niveau par niveau
-//         node outils/arcade/escrime-etalon.js triche [parties]    marteleurs au doigt, à la souris, au clavier, garde tenue, gestes au hasard
-//         node outils/arcade/escrime-etalon.js seuls [parties]     chaque niveau joué d'office par chaque profil, mémoire vide
-//         node outils/arcade/escrime-etalon.js bloque [parties]    40 niveaux au hasard, en fuyant ou sans rien toucher : tout finit, deux fois la durée au plus
-//         node outils/arcade/escrime-etalon.js passif              temps avant la première touche reçue par un joueur qui ne fait rien
+// Étalonnage de l'escrime d'arcade (arcade/jeux/escrime.js) par simulation, sans navigateur : des joueurs simulés jouent par la croix et les boutons.
+// Ce sont des profils inventés, pas des mesures sur de vrais joueurs.
+// Usage : node outils/arcade/escrime-etalon.js montee [essais]    niveau par niveau : étapes, appuis, fonctions, vitesse, durée, score sans faute, avec une puis deux petites erreurs, puis les quatre profils
+//         node outils/arcade/escrime-etalon.js [parties]          la partie enchaînée : part des joueurs qui atteint chaque niveau, médailles
+//         node outils/arcade/escrime-etalon.js triche [parties]   marteleurs et gestes au hasard, au premier niveau et ensuite
+//         node outils/arcade/escrime-etalon.js retard [essais]    les profils avec un écran en retard de 0, 40 et 80 ms
+//         node outils/arcade/escrime-etalon.js progres [essais]   un joueur moyen dont la précision s'améliore
+//         node outils/arcade/escrime-etalon.js bloque [essais]    40 niveaux au hasard ou sans rien toucher : tout finit, et le score ne monte que par ses « + points »
 globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
 require(process.env.ESCRIME ? require('path').resolve(process.env.ESCRIME) : require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'escrime.js'));
-const J = PharmacoArcadeNiveaux.escrime._coeur, PAS = J.REG.pas, NB = J.NIVEAUX.length;
+const J = PharmacoArcadeNiveaux.escrime._coeur, PAS = J.REG.pas, { lire } = J, NB = J.DESSINES.length;
 let g = 77; const alea = () => { g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.7;
-// reac : du signe au geste de parade fait (s) ; bruit : son écart ; lit : part des lignes bien lues ; vise : part des parades attendues pour être parfaites, justesse : leur écart (s) ;
-// temps : de l'ouverture à l'appui (s) ; rate : part des ouvertures laissées passer ; envie : appuis sur garde fermée, par seconde ; feinte : feintes par seconde ; croise : parades tentées trop tôt ; rompt : part des attaques fuies ; longue : part des ouvertures prises d'un glisser avant.
+// reac : du signe au geste fait (s) ; bruit : son écart ; lit : part des attaques bien lues ; avance : défense visée avant l'arrivée du coup ; ouvre, main : premier appui, puis entre deux appuis ;
+// sur : part des appuis justes ; feinte : part des feintes attendues ; trop : part des ouvertures où il touche avant l'heure ; tenue : écart sur le lâcher de la fente.
 const PROFILS = {
-  adroit: { reac: 0.42, bruit: 0.05, lit: 0.965, vise: 0.6, justesse: 0.05, temps: 0.29, rate: 0.03, envie: 0.03, feinte: 0.55, rompt: 0.08, longue: 0.3 },
-  moyen: { reac: 0.53, bruit: 0.08, lit: 0.9, vise: 0.3, justesse: 0.075, temps: 0.37, rate: 0.1, envie: 0.09, feinte: 0.3, rompt: 0.1, longue: 0.15 },
-  maladroit: { reac: 0.64, bruit: 0.12, lit: 0.8, vise: 0.08, justesse: 0.11, temps: 0.48, rate: 0.22, envie: 0.2, feinte: 0.16, rompt: 0.12, longue: 0.08 },
+  maladroit: { reac: 0.62, bruit: 0.13, lit: 0.85, avance: 0.4, ouvre: 0.5, main: 0.42, sur: 0.87, feinte: 0.45, trop: 0.1, tenue: 0.16 },
+  moyen: { reac: 0.5, bruit: 0.095, lit: 0.915, avance: 0.32, ouvre: 0.42, main: 0.33, sur: 0.935, feinte: 0.7, trop: 0.05, tenue: 0.12 },
+  adroit: { reac: 0.42, bruit: 0.065, lit: 0.965, avance: 0.24, ouvre: 0.34, main: 0.26, sur: 0.968, feinte: 0.88, trop: 0.02, tenue: 0.085 },
+  expert: { reac: 0.35, bruit: 0.045, lit: 0.987, avance: 0.19, ouvre: 0.28, main: 0.21, sur: 0.987, feinte: 0.97, trop: 0.005, tenue: 0.06 },
 };
-function pilote(p, f) { // ne voit que l'écran, avec son retard
-  let vu = '', q = '', but = -1, tap = -1, geste = 'toucher', fuit = -1, ouvAv = false, feint = -1, der = -1, vus = new Set();
+const SANS_FAUTE = { reac: 0.4, bruit: 0, lit: 1, avance: 0.2, ouvre: 0.36, main: 0.26, sur: 1, feinte: 1, trop: 0, tenue: 0 };
+// Un joueur simulé : il ne voit que ce qui est à l'écran, avec son délai. fautes : petites erreurs imposées (numéros d'échange où un appui se trompe).
+function pilote(p, f, o) {
+  o = o || {}; const file = [], ret = o.retard || 0; let vu = '', erre = {}; const poser = (t, q) => file.push([t + ret, q]);
+  const appuyer = (s, b, d, juste, duree) => { if (d !== undefined) J.croix(s, juste === 'croix' ? -1 : d); J.appui(s, juste === 'bouton' ? 1 - b : b); poser(s.t + (duree || 0.08) - ret, () => { J.lacher(s, b); J.croix(s, -1); }); };
+  const defendre = (s, q, quand, fin) => { // la bonne défense pour ce qu'il a cru lire
+    if (q === 'v') { poser(Math.max(s.t + 0.1, quand - 0.12), s => J.croix(s, 1)); poser(fin + 0.15, s => J.croix(s, -1)); } else if (q === 'c' || s.L.boutons < 3) { poser(quand, s => J.croix(s, 3)); poser(quand + 0.12, s => J.croix(s, -1)); } else { const d = q === 'h' ? 0 : 2; poser(quand - 0.07, s => J.croix(s, d)); poser(quand, s => { J.appui(s, 2); J.lacher(s, 2); }); poser(quand + 0.12, s => J.croix(s, -1)); } };
   return s => {
-    const a = s.a, m = s.moi, t = s.t; if (s.phase !== 'assaut') { but = tap = fuit = -1; ouvAv = false; vu = ''; return; }
-    const r = () => Math.max(0.2, p.reac * f + gauss() * p.bruit);
-    if (s.L.mode === 'tapis') { // suit la cible la plus proche ; le bruit porte sur l'instant du geste
-      for (const o of s.obj) if (!vus.has(o.n) && o.x < 300) { vus.add(o.n); if (alea() < p.rate * 0.5) continue; const fiole = o.t === 'fiole'; if (fiole && alea() < p.lit) continue; const vise = 175 + 13 * alea(), dt = (o.x - vise) / o.v - 0.1 + gauss() * p.justesse * 1.9, g0 = o.t === 'h' || o.t === 'b' ? (alea() < p.lit ? o.t : o.t === 'h' ? 'b' : 'h') : 'toucher'; s._f = (s._f || []); s._f.push([t + Math.max(r(), dt), g0]); }
-      if (s._f) for (let i = s._f.length - 1; i >= 0; i--) if (t >= s._f[i][0]) { J.agir(s, s._f[i][1]); s._f.splice(i, 1); } return;
+    const A = s.a, cle = s.rep + '/' + s.i + '/' + A.etat + '/' + A.suite.length + '/' + A.k + '/' + A.milieu + '/' + (A.reprise ? 1 : 0);
+    if (cle !== vu) {
+      vu = cle; const r = Math.max(0.18, p.reac * f + gauss() * p.bruit);
+      if (A.etat === 'arme') {
+        const T = A.att, fin = s.t + T.tele, attend = !T.feinte || alea() < p.feinte, base = T.feinte && attend ? s.t + T.change : s.t, vrai = attend ? T.vrai : T.q, autres = { h: 'b', b: 'h', c: 'hb', v: 'ch' }[vrai], q = alea() < p.lit ? vrai : autres[Math.floor(alea() * autres.length)];
+        defendre(s, q, Math.max(base + r * (A.milieu ? 0.85 : 1), fin - p.avance + gauss() * p.bruit), fin); if (alea() < p.trop && s.L.boutons) poser(fin - 0.5, s => appuyer(s, 0));
+      } else if (A.etat === 'ouvert') {
+        const c = lire[A.combo.g[A.k]], n = s.fait; let juste = alea() < p.sur || (alea() < 0.5 && c.d === undefined && s.L.boutons < 2) ? true : c.d !== undefined && alea() < 0.6 ? 'croix' : s.L.boutons > 1 ? 'bouton' : true; if (o.fautes && o.fautes.includes(n) && !erre[n]) { erre[n] = 1; juste = s.L.boutons > 1 ? 'bouton' : c.d !== undefined ? 'croix' : 'rate'; }
+        const attente = (A.k ? p.main : p.ouvre) * f * (1 + gauss() * 0.15) + (c.d !== undefined ? p.main * 0.45 * f : 0), z = J.zoneDe(s), vise = (z[0] + z[1]) / 2 * J.REG.charge / J.vitesse(s); if (juste !== 'rate') poser(s.t + attente, s => appuyer(s, c.b, c.d, juste, c.tenu ? Math.max(0.1, vise + gauss() * p.tenue) : 0));
+      }
     }
-    const ouv = J.ouvert(s), cle = a.etat === 'signe' ? 'signe' + a.att.q + a.att.T.toFixed(4) : a.etat;
-    if (a.etat === 'signe' && cle !== vu) {
-      const reste = a.att.T - a.te + J.REG.coup * (a.att.fl ? 1.6 : 1), change = vu.startsWith('signe') && a.att.feinte && !a.att.change; q = alea() < p.lit ? a.att.q : a.att.q === 'h' ? 'b' : 'h';
-      const dans = r() * (change ? 0.85 : 1), but0 = alea() < p.vise ? reste - J.dureeParfaite(s) * 0.55 + gauss() * p.justesse : reste - J.dureeParade(s) * 0.62 + gauss() * p.bruit; but = t + Math.max(dans, but0); if (a.att.change && alea() < p.vise + 0.3) but = Math.max(but, t + a.att.change + r() * 0.85); fuit = !change && !s.L.mode && !a.att.rip && alea() < p.rompt && !(s.L.bord && m.x < -110) ? t + Math.max(dans * 0.8, reste - 0.34 + gauss() * p.bruit) : -1; if (fuit > 0) but = -1; feint = -1; if (!ouv) tap = -1;
-    }
-    vu = cle; if (but > 0 && t >= but) { but = -1; if (a.etat === 'signe' || a.etat === 'coup') J.agir(s, q); } if (fuit > 0 && t >= fuit) { fuit = -1; if (a.etat === 'signe' || a.etat === 'coup') J.agir(s, 'arriere'); }
-    if (ouv && !ouvAv) { if (alea() > p.rate) { tap = t + p.temps * f * (a.etat === 'pare' || a.etat === 'mord' ? 0.85 : 1) + Math.abs(gauss()) * p.bruit * 0.6; geste = a.etat === 'retard' ? 'avant' : alea() < p.longue ? 'avant' : 'toucher'; } } ouvAv = ouv;
-    if (tap > 0 && t >= tap) { tap = -1; if (ouv || alea() < 0.3) { J.agir(s, geste); if (s.L.mode === 'metro' && ouv) ouvAv = false; } }
-    if (!s.L.mode && m.act === '' && t > der + 0.5 && (a.etat === 'haute' ? alea() < (p.feinte * 6 + 1) * PAS : a.etat === 'garde' && s.n > 2 && alea() < p.feinte * PAS)) { der = t; J.agir(s, 'avant'); }
-    if (s.ten >= 1 && a.etat === 'garde' && alea() < 1.5 * (1 - p.rate * 3) * PAS) J.agir(s, 'toucher');
-    if (!ouv && alea() < p.envie * PAS) J.agir(s, 'toucher');
+    for (let i = 0; i < file.length; i++) if (s.t >= file[i][0]) { const q = file.splice(i--, 1)[0][1]; q(s); }
   };
 }
-const cad = (k, geste, alea2) => () => { let t = 0; return s => { if (s.t >= t) { t = s.t + (alea2 ? (0.4 + 1.2 * alea()) / k : 1 / k); geste(s); } }; }, un = T => T[Math.floor(alea() * T.length)];
-const boucle = (Q, d) => () => { let i = 0, t = 0; return s => { if (s.t >= t) { t = s.t + d; J.agir(s, Q[i++ % Q.length]); } }; };
+const gestes = (s, q) => { q < 4 ? J.croix(s, q) : J.appui(s, q - 4); }, fini = s => { J.croix(s, -1); for (const b of [0, 1, 2]) J.lacher(s, b); };
+const marteau = (cad, choix) => () => { let t = 0, m = 0; return s => { if (s.t >= t) { t = s.t + cad * (0.7 + alea() * 0.6); fini(s); gestes(s, choix(m++)); } }; }, un = L => () => L[Math.floor(alea() * L.length)];
 const TRICHES = {
-  'un doigt, 5 appuis/s': cad(5, s => J.agir(s, 'toucher')), 'deux pouces, 10 appuis/s': cad(10, s => J.agir(s, 'toucher')), 'appuis au hasard, 3/s': cad(3, s => J.agir(s, 'toucher'), 1),
-  ...Object.fromEntries([2, 1.5, 1.2, 1, 0.8, 0.65, 0.5].map(k => ['appuis lents, ' + String(k).replace('.', ',') + '/s', cad(k, s => J.agir(s, 'toucher'))])), 'appuis lents au hasard, 0,8/s': cad(0.8, s => J.agir(s, 'toucher'), 1),
-  'glisser avant, 3/s': cad(3, s => J.agir(s, 'avant')), 'clavier, toutes les touches': cad(9, s => J.agir(s, un(['toucher', 'h', 'b', 'avant', 'arriere', 'toucher'])), 1),
-  'parades et fentes en boucle': boucle(['h', 'toucher', 'b', 'toucher'], 0.3), 'parades et fentes, plus lent': boucle(['h', 'toucher', 'b', 'toucher'], 0.55), 'feintes en boucle': boucle(['avant', 'toucher'], 0.4), 'recule et attaque': boucle(['arriere', 'avant'], 0.5),
-  'garde tenue, sans regarder': () => s => { if (!s.tenu) J.tenir(s, true); }, 'garde tenue et appuis': () => { let t = 0, k = 0; return s => { if (s.t >= t) { k ^= 1; t = s.t + (k ? 0.7 : 0.25); J.tenir(s, !!k); if (!k) J.agir(s, 'toucher'); } }; }, 'rien': () => () => {},
+  'jaune 8 fois/s': marteau(0.125, () => 4), 'jaune 1 fois/s': marteau(1, () => 4), 'jaune et orange 10/s': marteau(0.1, m => 4 + m % 2), 'arrière, jaune en boucle, 3/s': marteau(0.33, m => m % 2 ? 4 : 3), 'arrière, jaune en boucle, 1,2/s': marteau(0.8, m => m % 2 ? 4 : 3), 'arrière, avant, jaune en boucle': marteau(0.3, m => [3, 1, 4][m % 3]),
+  'tout au hasard 2/s': marteau(0.5, un([0, 1, 2, 3, 4, 5, 6])), 'tout au hasard 5/s': marteau(0.2, un([0, 1, 2, 3, 4, 5, 6])), 'arrière, avant et jaune au hasard 3/s': marteau(0.33, un([1, 3, 4])), 'haut, bleu, bas, bleu en boucle': marteau(0.25, m => [0, 6, 2, 6][m % 4]), 'rien': () => () => {},
 };
-function manche(n, joue, mem, graine) { const s = J.creer(n, graine, mem, mem.elan); let k = 0; while (!s.fini && k++ < 60000) { joue(s); J.pas(s, PAS); s.evt.length = 0; } mem.elan = J.score(s) >= 2250 * s.coef; return s; }
-const med = (T, u) => { T.sort((a, b) => a - b); return T.length ? Math.round(T[Math.floor(u * (T.length - 1))]) : 0; };
-const [, , a1, a2] = process.argv;
-if (a1 === 'triche') {
-  const K = +a2 || 200; for (const nom in TRICHES) { let r = 0, m = 0, tot = 0, mt = 0; for (let i = 0; i < K; i++) { const mem = {}; let p = 0; for (let n = 0; n < 40; n++) { const s = manche(n, TRICHES[nom](), mem, 900 + i * 37 + n), v = J.score(s); p += v; if (!n) { r += s.reussi; m = Math.max(m, v); } if (!s.reussi) break; } tot += p; mt = Math.max(mt, p); } const T = []; for (let n = 1; n < NB; n++) { let q = 0, k = Math.ceil(K / 4); for (let i = 0; i < k; i++) q += manche(n, TRICHES[nom](), {}, 70 + i * 13 + n).reussi; T.push((n + 1) + ':' + Math.round(100 * q / k)); } console.log(nom.padEnd(30), 'niveau 1 :', (100 * r / K).toFixed(1) + ' %, meilleur', m, '| partie moyenne', Math.round(tot / K), 'meilleure', mt, '| pris à part (%)', T.join(' ')); }
-} else if (a1 === 'seuls') {
-  const K = +a2 || 200; for (const nom in PROFILS) { const T = []; for (let n = 0; n < NB + 3; n++) { let r = 0, d = 0; const S = []; for (let i = 0; i < K; i++) { const s = manche(n, pilote(PROFILS[nom], Math.max(0.7, 1 + gauss() * 0.1)), {}, 40 + i * 17 + n * 3); r += s.reussi; d += s.t; if (s.reussi) S.push(J.score(s) / s.coef); } T.push(`${n + 1}: ${Math.round(100 * r / K)}% ${Math.round(d / K)}s ${med(S, 0.5)}`); } console.log(nom.padEnd(10), T.join(' | ')); }
-} else if (a1 === 'passif') {
-  for (let n = 0; n < NB; n++) { const T = []; for (let i = 0; i < 60; i++) { const s = J.creer(n, 3 + i * 7, {}); while (!s.pts[1] && !s.fini) J.pas(s, PAS); T.push(s.t * 10); } console.log('niveau', n + 1, ': première touche reçue au plus tôt', (med(T, 0) / 10).toFixed(1), 's, médiane', (med(T, 0.5) / 10).toFixed(1), 's'); }
+function manche(n, joue, mem) { const s = J.creer(n, 0, mem, mem.elan); let k = 0, somme = 0; while (!s.fini && k++ < 60000) { joue(s); J.pas(s, PAS); for (const [e, v] of s.evt) if (e === 'gain') somme += v.v; s.evt.length = 0; } s.somme = somme; mem.elan = s.score >= 2250 * s.coef; return s; }
+const med = (T, u) => { T = T.slice().sort((a, b) => a - b); return T.length ? Math.round(T[Math.floor((u === undefined ? 0.5 : u) * (T.length - 1))]) : 0; }, col = (v, l) => String(v).padStart(l);
+// Pour equite.js : même épreuve pour tous, seul le joueur simulé (sel) change.
+module.exports = { J, PROFILS, pilote, manche, equite: { PROFILS, tirages: Array(NB).fill(0), jouer(p, n, graine, sel, forme) { g = sel; const s = manche(n, pilote(p, forme || Math.max(0.75, 1 + gauss() * 0.08)), {}); return { score: s.score, reussi: s.reussi, t: s.t }; } } };
+if (require.main !== module) return;
+const [, , a1, a2] = process.argv, serie = (nom, n, K, o) => { const S = [], T = []; let r = 0, h = 0; for (let i = 0; i < K; i++) { const s = manche(n, pilote(PROFILS[nom], Math.max(0.75, 1 + gauss() * 0.08), o), {}); S.push(s.score / s.coef); T.push(s.t); r += s.reussi; h += s.subis; } return { S, T, r: r / K, h: h / K }; };
+if (a1 === 'montee') {
+  const K = +a2 || 150; console.log('niv  étapes appuis assauts boutons  signal   durée   sans faute  1 err.  2 err.   (scores ramenés au niveau 1 : 1 000 objectif, 1 875 argent, 2 250 or)');
+  for (let n = 0; n < NB + 3; n++) { const L = J.tour(n), T = serie('moyen', n, 40).T, e = L.etapes, v = F => med(Array.from({ length: 9 }, (_, i) => { const s = manche(n, pilote(SANS_FAUTE, 1, { fautes: F.map(x => (x + i * 3) % (e - 1)) }), {}); return s.score / s.coef; })); console.log(col(n + 1, 3), col(e, 6), col(L.appuis, 6), col(L.lignes.length, 6), col(L.boutons, 7), col(L.tele.toFixed(2) + '/' + L.tele2.toFixed(2), 13), col(med(T) + ' s', 6), col(v([]), 9), col(v([2]), 9), col(v([2, 5]), 7), '  ' + (n < NB ? (L.nouveau || 'Rompre, toucher, avancer') + ' ; « ' + J.COMBOS[L.neuf].nom + ' »' : L.titre)); }
+  console.log('\nChaque niveau joué d\'office (' + K + ' essais) : réussite, score médian (10e-90e centile), touches reçues'); const plat = {}; for (const nom in PROFILS) { const P = [], T = []; for (let n = 0; n < NB; n++) { const q = serie(nom, n, K); T.push(...q.S); P.push(`${n + 1}: ${Math.round(100 * q.r)}% ${med(q.S)} (${med(q.S, 0.1)}-${med(q.S, 0.9)}) ${q.h.toFixed(1)}`); } plat[nom] = T; console.log(nom.padEnd(10), P.join(' | ')); }
+  for (const nom in plat) { const T = plat[nom], pc = v => Math.round(100 * T.filter(x => x >= v).length / T.length) + ' %'; console.log(nom.padEnd(10), 'argent', pc(1875) + ', or', pc(2250) + ', platine', pc(2450)); }
+} else if (a1 === 'triche') {
+  const K = +a2 || 300; for (const nom in TRICHES) { let r = 0; const S = []; for (let i = 0; i < K; i++) { const s = manche(0, TRICHES[nom](), {}); r += s.reussi; S.push(s.score); } const T = []; for (let n = 1; n < 6; n++) { let q = 0; for (let i = 0; i < 40; i++) q += manche(n, TRICHES[nom](), {}).reussi; T.push((n + 1) + ':' + Math.round(100 * q / 40) + '%'); } console.log(nom.padEnd(40), 'niveau 1 réussi', (100 * r / K).toFixed(1) + ' %, médiane', med(S), 'meilleur', Math.max(...S), '| ensuite', T.join(' ')); }
+} else if (a1 === 'retard') {
+  for (const nom in PROFILS) for (const retard of [0, 0.04, 0.08]) console.log(nom.padEnd(10), (retard * 1000 + ' ms').padStart(6), [0, 2, 4, 7, 9].map(n => { const q = serie(nom, n, +a2 || 150, { retard }); return `${n + 1}: ${Math.round(100 * q.r)}% ${med(q.S)}`; }).join(' | '));
+} else if (a1 === 'progres') {
+  for (let k = 0; k <= 5; k++) { const p = {}, a = PROFILS.moyen, b = PROFILS.expert; for (const c in a) p[c] = a[c] + (b[c] - a[c]) * k / 5; PROFILS.essai = p; console.log('précision', k + '/5', [0, 3, 6, 9].map(n => { const q = serie('essai', n, +a2 || 200); return `niveau ${n + 1} : ${med(q.S)}`; }).join(' | ')); }
 } else if (a1 === 'bloque') {
-  const K = +a2 || 6; let pire = 0, ko = 0, calme = 0, attente = 0, qui = ''; const F = Object.assign({ fuite: () => s => J.agir(s, 'arriere') }, TRICHES); for (let n = 0; n < 40; n++) for (let i = 0; i < K; i++) for (const nom of ['clavier, toutes les touches', 'rien', 'fuite', 'glisser avant, 3/s', 'garde tenue, sans regarder', 'parades et fentes en boucle']) { const j = F[nom](), s = J.creer(n, i * 91 + n, {}); let k = 0; calme = 0; while (!s.fini && k++ < 40000) { j(s); J.pas(s, PAS); calme = s.phase === 'assaut' && !s.L.mode && !s.L.mur && s.a.etat === 'garde' ? calme + PAS : 0; if (calme > attente) { attente = calme; qui = (n + 1) + ' ' + nom; } if (!isFinite(J.score(s)) || !isFinite(s.moi.x + s.a.x) || J.ecart(s) < 90) ko++; s.evt.length = 0; } if (!s.fini) ko++; pire = Math.max(pire, s.t / s.L.temps); } console.log('plus longue manche :', pire.toFixed(2), 'fois le temps annoncé | plus longue attente sans action adverse :', attente.toFixed(1), 's (niveau ' + qui + ') | anomalies :', ko);
+  const K = +a2 || 6; let plus = 0, ko = 0, calme = 0; for (let n = 0; n < 40; n++) for (let i = 0; i < K; i++) for (const nom of ['tout au hasard 2/s', 'rien', 'haut, bleu, bas, bleu en boucle', 'moyen']) { const s = manche(n, nom === 'moyen' ? pilote(PROFILS.moyen, 1) : TRICHES[nom](), {}); if (!s.fini || s.somme !== s.score || s.score % 10 || s.score > 3000 * s.coef) ko++; plus = Math.max(plus, s.t); calme = Math.max(calme, s.L.pause); } console.log('plus longue manche :', plus.toFixed(0), 's | plus longue pause de garde :', calme.toFixed(2), 's | anomalies (manche sans fin, score différent de la somme des « + points ») :', ko);
 } else {
   const K = +a1 || 400; for (const nom in PROFILS) {
-    if (a2 && a2 !== nom) continue; const tout = [], par = [], att = Array(18).fill(0); let temps = 0, pts = 0, niv = 0, bo = 0; const St = {};
-    for (let i = 0; i < K; i++) { const f = Math.max(0.7, 1 + gauss() * 0.1), mem = {}; for (let n = 0; n < 60; n++) { if (n < 18) att[n]++; const s = manche(n, pilote(PROFILS[nom], f), mem, 5000 + i * 131 + n * 7), r = par[n] = par[n] || { j: 0, g: 0, t: 0, sc: [] }; r.j++; r.t += s.t; temps += s.t; pts += J.score(s); bo += s.bottes; const q = J.stats(s); for (const k in q) St[k] = (St[k] || 0) + q[k]; if (!s.reussi) break; r.g++; niv++; r.sc.push(J.score(s) / s.coef); tout.push(J.score(s) / s.coef); } }
-    console.log(nom.padEnd(10), 'niveaux réussis :', (niv / K).toFixed(1), '| durée :', Math.round(temps / K), 's | score :', Math.round(pts / K), '| % qui atteint 1, 2, … :', att.map(x => Math.round(100 * x / K)).join(' '), '|', Object.entries(St).map(([k, v]) => k + ' ' + (v / K).toFixed(1)).join(', '), ', bottes', (bo / K).toFixed(1));
-    console.log('   ', par.slice(0, 18).map((r, i) => `${i + 1}: ${Math.round(100 * r.g / r.j)}% ${Math.round(r.t / r.j)}s ${r.g ? med(r.sc, 0.5) + '/' + med(r.sc, 0.95) : '-'}`).join(' | '));
-    const pc = v => (100 * tout.filter(x => x >= v).length / tout.length).toFixed(1) + ' %'; console.log('    niveaux réussis : argent ou mieux', pc(1875) + ', or ou mieux', pc(2250) + ', platine', pc(2450), '| médiane', med(tout, 0.5));
+    const tout = [], att = Array(16).fill(0); let temps = 0, pts = 0; const St = {}; for (let i = 0; i < K; i++) { const f = Math.max(0.75, 1 + gauss() * 0.08), mem = {}; for (let n = 0; n < 25; n++) { if (n < 16) att[n]++; const s = manche(n, pilote(PROFILS[nom], f), mem); temps += s.t; pts += s.score; const q = J.stats(s); for (const k in q) St[k] = (St[k] || 0) + q[k]; if (!s.reussi) break; tout.push(s.score / s.coef); } }
+    const pc = v => Math.round(100 * tout.filter(x => x >= v).length / tout.length) + ' %'; console.log(nom.padEnd(10), 'durée', Math.round(temps / K) + ' s | score', Math.round(pts / K), '| % qui atteint 1, 2, … :', att.map(x => Math.round(100 * x / K)).join(' ')); console.log('   niveaux réussis : argent ou mieux', pc(1875) + ', or ou mieux', pc(2250) + ', platine', pc(2450), '|', Object.entries(St).map(([k, v]) => k + ' ' + (v / K).toFixed(1)).join(', '));
   }
 }

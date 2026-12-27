@@ -48,7 +48,10 @@ const parfois = (s, m, d, f) => { if (s.t >= m.t) { m.t = s.t + d * (.6 + .8 * a
 for (const b of [3, 4, 5, 6]) MARTEAUX['doigt tenu, toujours la vitesse ' + (b + 1)] = s => { J.appui(s); if (s.vit !== b && !s.p.fixe) J.vitesse(s, b - s.vit); };
 function marteler(n, f, graine) { const s = J.creer(n, graine, {}), m = { t: 0, k: 0 }; s.pire = 0; let arret = 0; while (!s.fini) { if (f) f(s, m); const z = s.j.z; J.unPas(s); arret = s.tient && s.j.z - z < 1e-6 ? arret + J.PAS : 0; s.pire = Math.max(s.pire, arret); s.evt.length = 0; } return s; }
 const formeDe = () => Math.max(.6, 1 + gauss() * .18), nivs = (a, d) => a ? a.split(',').map(x => x - 1) : d, TOUS = Array.from({ length: J.ETAPES.length }, (_, i) => i), ramene = s => Math.min(3000, J.score(s) / s.p.coef);
-module.exports = { course, PROFILS, J };
+// Expert : inventé lui aussi, à peine au-delà de l'adroit, un humain très entraîné. Réservé à la mesure commune (equite.js), absent des bilans ci-dessous.
+const EXPERT = { rea: .125, sx: .115, tv: .19, ev: .08, oubli: .02, faux: 0, tard: .075, prudent: .012, panache: .6, tri: .92 };
+const equite = { PROFILS: Object.assign({ expert: EXPERT }, PROFILS), tirages: J.TIRAGES, jouer(p, n, graine, sel, f) { g = sel | 0; const s = course(p, n, graine, f || formeDe(), {}); return { score: Math.min(J.score(s), Math.floor(3000 * s.p.coef / 10) * 10), reussi: s.reussi, t: s.t }; } };
+module.exports = { course, PROFILS, J, equite };
 if (require.main === module) {
   const MODE = process.argv[2];
   if (MODE === 'niveaux') {

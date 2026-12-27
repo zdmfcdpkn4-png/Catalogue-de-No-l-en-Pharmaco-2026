@@ -5,7 +5,7 @@
 //                                                             puis un singe tape au hasard et le pilote finit la tournée, dangers coupés
 globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
 const path = require('path'), J = require(path.join(__dirname, '..', '..', 'arcade', 'jeux', 'etageres.js')), Q = require('./etageres-pilote.js');
-const mulberry = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, alea = mulberry(+(process.env.GRAINE || 7));
+const mulberry = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; let tire = mulberry(+(process.env.GRAINE || 7)); const alea = () => tire();
 function preuve() {
   let ko = 0;
   for (let n = 0; n < 10; n++) {
@@ -24,11 +24,15 @@ function preuve() {
 }
 if (process.argv[2] === 'preuve') preuve();
 const K = +(process.argv[2] || 60), QUI = process.argv[3] || 'tous', SEUL = process.argv[4] ? +process.argv[4] - 1 : -1;
-function niveau(n, P, reserve, B) {
-  const s = J.creer(J.plan(n), Math.floor(alea() * 1e9), reserve), pil = Q.pilote(J, s, P, alea); let fixe = 0, x = 0, y = 0, tf = 0;
+function niveau(n, P, reserve, B, graine, lieu) {
+  const s = J.creer(J.plan(n), graine || Math.floor(alea() * 1e9), reserve, lieu), pil = Q.pilote(J, s, P, alea); let fixe = 0, x = 0, y = 0, tf = 0;
   while (!s.fini) { pil(); J.unPas(s); for (const e of s.evts) if (e.k === 'choc') B.causes[e.cause] = (B.causes[e.cause] || 0) + 1; s.evts.length = 0; if (s.etourdi <= 0 && Math.hypot(s.j.x - x, s.j.y - y) > 2) { x = s.j.x; y = s.j.y; tf = s.t; } fixe = Math.max(fixe, s.t - tf); if (!isFinite(s.j.x + s.j.y)) throw Error('perdu'); }
   B.fixe = Math.max(B.fixe, fixe); return s;
 }
+// Pour outils/arcade/equite.js : l'expert est inventé, à peine au-delà de l'adroit ; la graine règle le lot d'or, l'ordre des arrêts et les départs de bobines, le sel règle le joueur et les réactions (RESTE=<graine> : l'inverse, pour mesurer ce qui reste au hasard). Réserve vide, sans élan.
+const PROFILS_E = Object.assign({}, Q.PROFILS, { expert: { voit: 0.98, delai: 0.03, hesite: 0.08, porte: 3, or: 1, devant: 0.8 } });
+module.exports = { equite: { PROFILS: PROFILS_E, tirages: J.TIRAGES, jouer(P, n, graine, sel) { tire = mulberry(sel); const B = { causes: {}, fixe: 0 }, R = +process.env.RESTE, s = R ? niveau(n, P, 0, B, graine, R) : niveau(n, P, 0, B, 0, graine); return { score: J.score(s), reussi: s.reussi, t: s.t }; } } };
+if (require.main !== module) return;
 for (const nom of Object.keys(Q.PROFILS)) if (QUI === 'tous' || QUI === nom) {
   const P = Q.PROFILS[nom], NB = 16, z = () => Array(NB).fill(0), es = z(), re = z(), ar = z(), sr = z(), se = z(), du = z(), ch = z(), B = { causes: {}, fixe: 0 }, pan = {}; let tot = 0, niv = 0, tps = 0;
   const note = (n, s) => { if (n < NB) { es[n]++; re[n] += s.reussi; if (s.reussi) sr[n] += J.score(s) / J.coef(n); else se[n] += J.score(s) / J.coef(n); du[n] += s.t; ch[n] += s.chocs; } tot += J.score(s); tps += s.t + 6; if (!s.reussi) pan[s.panne] = (pan[s.panne] || 0) + 1; };

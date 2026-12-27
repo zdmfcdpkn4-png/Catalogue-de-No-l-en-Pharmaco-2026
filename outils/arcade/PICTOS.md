@@ -6,6 +6,8 @@ Demande du pharmacien, 26 décembre 2026. Dessins et aides : `arcade/socle.js` (
 - Planche : `node outils/arcade/pictos-planche.js <dossier>`. Captures : `pictos-essai.js` et `pictos-gestes.json` (gestes écrits), `pictos-partie.js` (le pilote du jeu joue).
 - `lifte` et `coupe` sont prêts pour le tennis, posés nulle part. Cadence : `pictos-cadence.js <copie sans les signes> <jeux>`.
 
+- Actions, pour les boutons du pavé (`picto: "nom"`) : `sauter` (jambes repliées au-dessus du sol), `reception` (pieds au sol), `frapper` (poing et choc), `saisir` (main refermée sur une barre), `esquiver` (le coup passe, le corps s'écarte), `garde` (le bouclier des jauges, même sens), `vriller` (corps et ruban autour), `grouper` (corps en boule), `ouvrir` (corps qui se déplie), `passer` (balle vers un autre), `tirer` (balle vers le but), `feinter` (faux départ en tirets, vrai départ fléché). Dans un jeu où l'on tire aussi une corde ou un adversaire, `tirer` ne convient pas : c'est le tir au but.
+
 ## Inventaire (47 bornes)
 Vu : J, en jouant (pilote du jeu et captures) ; C, sur les cartes de règles et dans le code seulement, à regarder en jeu avant la pose. « Se devine » : avis de la session, aucun joueur novice n'a été observé.
 
@@ -18,7 +20,7 @@ Versions : toutes les lignes marquées J ont été regardées sur la version de 
 | patinage | J | balancier ; angle en virage ; réserve de poussée | non | **posé** : rythme sous l'arc, angle au pied, énergie dans l'anneau (la flèche reste quand il est plein) ; alterner, tenir, lâcher, glisser vers le haut |
 | arc | J | cercle de visée qui se referme ; vent (chevrons) | cercle oui, vent non | **posé** : vent à gauche des chevrons ; glisser vers le bas, viser, lâcher |
 | boxe | J | air des gants ; souffle (mot) ; conseils dessinés | oui | **posé** : souffle, mot et signe au niveau 1, signe seul ensuite. Gestes déjà dessinés : rien |
-| athletisme | J | rythme des pas et instants du geste ; angle ; pliage de la perche ; vent | en partie | **posé** : tenir et lever sur la barre d'appel et le bouton des lancers, angle sur la jauge ; pieds gauche et droit dessinés dans les boutons |
+| athletisme | J | rythme des pas et instants du geste ; angle ; pliage de la perche ; vent | en partie | **posé** : tenir, lever, toucher au cœur des deux boutons ronds, avec leur mot ; angle ou force au centre pendant le cadran ; pieds gauche et droit dessinés dans les boutons |
 | aviron | J | cycle de rame ; souffle (arc fin) ; cadence (bagues du curseur) ; cap | non | **posé** : souffle au pied de son arc (et sur les cartes), rythme au bout du cycle ; glisser de côté à côté de la barre. « Tenez, Lâchez » en mots : rien |
 | badminton | J | arc de l'instant de frappe (coche) ; vent (manche à air) ; coups nommés | en partie | **posé** : rythme, à l'extérieur du pied de l'arc (et sur les cartes) |
 | basket | J | arc du saut (coche au sommet, mots) ; série | en partie | **posé** : hauteur, à l'extérieur du pied de l'arc (et sur les cartes) |
@@ -32,12 +34,12 @@ Versions : toutes les lignes marquées J ont été regardées sur la version de 
 | gelule | J | enveloppe (barre du haut) ; élan (mot, chevrons) | non pour l'enveloppe | **posé** : protection à gauche de la barre. Élan écrit : rien |
 | halterophilie | J | niveau à bulle ; JAMBES et souffle (écrits) ; anneau du geste | en partie | **posé** : équilibre au bout du niveau. Le reste est écrit : rien |
 | handball | J | arc du saut ; viseur ; aide en mots | en partie | **posé** : hauteur, à l'extérieur du pied de l'arc (et sur les cartes). Traits de passe, trou et croix au sol clairs : rien |
-| hockey | J | manette sous le pouce qui prend la couleur du viseur, anneau qui se resserre, chevrons du côté libre | oui | `viser` près de la manette, `lacher` au contact de l'anneau, `toucher` sur l'équipier, `cotes` quand un défenseur arrive |
+| hockey | J | manette sous le pouce qui prend la couleur du viseur, anneau qui se resserre, chevrons du côté libre | oui | `viser` près de la manette, `lacher` au contact de l'anneau, `toucher` sur l'équipier, `cotes` quand un défenseur arrive ; pastilles de frappe (poignet, frappé, effet, levé) au dessin de `PharmacoSocle.pave.bouton`, celle qui sert est cerclée |
 | judo | J | anneau de déséquilibre ; jauge au sol ; durée de la tenue | non | **posé** : équilibre au bord de l'anneau, temps au pied du liseré doré. Doigt fantôme déjà là : rien |
 | kayak | J | souffle (arc) ; multiplicateur (crans et chiffre) ; lampe (halo) | non pour le souffle | **posé** : souffle au pied de l'arc (et sur les cartes). Le reste se lit : rien |
 | minigolf | J | force (« DOSE ») ; consigne écrite | oui | rien |
 | penalty | J | arc de frappe ; frappes nommées et dessinées ; vent (manche à air) | en partie | **posé** : force au bout droit de l'arc (et sur les cartes) ; à gauche, elle tomberait sur le tireur |
-| plongeon | J | partition sous le pouce : anneau du geste en cours, jauge de l'ouverture ; signes toucher, tenir, glisser, lâcher | en partie | **posé** : toucher, tenir, lâcher, haut, bas, côtés, à gauche du mot du geste, aux premiers essais. Les quatre signes de la suite sont dessinés dans le jeu (`signe`) |
+| plongeon | J | partition au-dessus du pavé : anneau du geste en cours, mêmes signes que la croix et les boutons ; mot du geste aux deux premiers essais | oui | sans doigt : le pavé commun (`PharmacoSocle.pave`) montre où appuyer, bouton utile éclairé, branche utile de la croix cerclée. **posé** : `sauter`, `ouvrir`, `vriller`, au pavé comme dans la partition ; flèches et entrée tête la première dessinées dans le jeu (`glyphe`, `pion`), `reception` montrant une arrivée debout |
 | rugby | J | force du coup de pied ; vent (manche à air) ; mêlée (anneau et mot) | en partie | **posé** : force au bout de l'arc. Manche à air et mêlée claires : rien |
 | sautski | J | bulle sous les skis ; vent (cadran, manche à air, mot) ; attente au départ (arc fin) | en partie | **posé** : équilibre à côté de l'éprouvette (et sur les cartes), temps sur l'arc fin quand il en reste peu. Vent clair : rien |
 | ski | J | arc : dérapage en piste, équilibre dans les bosses, instant du lâcher aux crêtes ; km/h | non | **posé** : dérapage (seulement quand on dérape) ou équilibre, à côté de l'arc. Crêtes : zone verte et coche, pas de signe « lâcher », il pousserait à lâcher trop tôt |
