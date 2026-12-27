@@ -22,9 +22,11 @@
   const REG = {
     parfait: 0.044, bon: 0.09, saut: 0.84, haut: 1.22, ral: 0.4, tot: 0.24, yB: 3.35, vb: [7.5, 12.2, 18], disp: [0.34, 0.16, 0.05], larg: 0.43, bord: 0.15, court: 1.9, loin: 4.5,
     rp: 0.62, rb: 1.15, rs: 1.5, vr: 3.5, monte: 0.95, contre: [0.062, 0.18], echMax: 4, res: 0.95, sup: 3,
-    pts: { base: 20, pile: 22, varie: 16, rare: 18, ligne: 14, trois: 24, contre: 34, super: 34, serie: 6, valeur: 12 }, ech: 3.5,
+    pts: { base: 20, pile: 0, fin: 48, varie: 16, rare: 18, ligne: 14, trois: 24, contre: 34, super: 34, serie: 6, valeur: 12 }, ech: 3.5,
   };
   // Les attaquants : x (à gauche du passeur, renversé un point sur deux), z de frappe, T : durée de la passe, h : sa cloche, w : poids de la frappe.
+  // Échelle de la part libre par niveau, réglée par volley-etalon.js montee.
+  const ECH = [1.1, 1.09, 1.07, 0.92, 1.17, 0.88, 0.97, 1.03, 0.89, 0.87, 0.93, 1.13];
   const POSTES = {
     ag: { nom: "aile", x: -2.15, z: -1.1, T: 1.22, h: 1.5, w: 1.05 }, ad: { nom: "aile", x: 2.15, z: -1.1, T: 1.22, h: 1.5, w: 1.05 },
     ce: { nom: "centre", x: -0.35, z: -0.95, T: 0.78, h: 0.42, w: 0.95 }, ar: { nom: "arrière", x: 1.3, z: -2.35, T: 1.08, h: 1.05, w: 1 },
@@ -40,17 +42,17 @@
   // vent (m/s sur le viseur) ; voile : part du vol où l'anneau de chute reste caché ; feinteA : part des attaques placées ; lect : lecture de vos habitudes ; x : corrections.
   const AILES = ["ag", "ad"], NIVEAUX = [
     { titre: "Échauffement au gymnase", court: "le gymnase", lieu: "gymnase", eq: "comprimes", but: 6, eux: 5, d: 2.4, opt: ["ag"], bloc: 0, coups: 1 },
-    { titre: "L'ombre des Gélules", court: "l'ombre du contre", lieu: "gymnase", eq: "gelules", but: 6, eux: 4, d: 1, opt: AILES, bloc: 1, coups: 1, nouveau: "Le contre porte son ombre : visez à côté" },
-    { titre: "La plage à deux", court: "la plage", lieu: "plage", eq: "pommades", but: 8, eux: 4, d: 4.9, opt: AILES, duo: 1, bloc: 1, coups: 2, double: "feinte", nouveau: "La feinte : visez tout près du filet, elle vaut double" },
-    { titre: "Le contre en chambre froide", court: "la chambre froide", lieu: "froid", eq: "ampoules", but: 8, eux: 4, d: 5.8, opt: AILES, bloc: 1, coups: 2, contre: 1, double: "contre", nouveau: "À vous de contrer : posez, levez quand il frappe" },
-    { titre: "Zones au soleil couchant", court: "le couchant", lieu: "couchant", eq: "sirops", but: 10, eux: 4, d: 8.5, opt: AILES, duo: 1, bloc: 1, coups: 3, contre: 1, zones: 1, nouveau: "Zones allumées x2 et x3, et le lob par-dessus le contre" },
-    { titre: "Passe éclair dans le noir", court: "la salle de nuit", lieu: "nuit", eq: "collyres", but: 9, eux: 4, d: 7.5, opt: ["ag", "ce"], bloc: 1, coups: 3, contre: 1, voile: 0.25, appel: 1, double: "ce", nouveau: "La passe rapide au centre prend le contre de vitesse" },
-    { titre: "Rafales sur le toit", court: "le toit", lieu: "toit", eq: "seringues", but: 7, eux: 4, d: 8.6, opt: ["ag", "ce"], bloc: 1, coups: 3, contre: 1, vent: 0.75, appel: 1, feinteA: 0.2, nouveau: "Le vent pousse le viseur : retenez-le" },
-    { titre: "Balle de set", court: "la balle de set", lieu: "arene", eq: "flacons", but: 8, eux: 8, depart: 3, ecart: 2, d: 9.6, opt: ["ag", "ce"], bloc: 2, coups: 4, contre: 1, appel: 1, feinteA: 0.2, nouveau: "Contre à deux : visez le bord des mains, block-out" },
-    { titre: "L'attaque arrière sous la lune", court: "la plage de nuit", lieu: "lune", eq: "granules", but: 10, eux: 5, d: 10, opt: ["ag", "ce", "ar"], bloc: 2, coups: 4, contre: 1, voile: 0.2, appel: 1, feinteA: 0.25, double: "ar", nouveau: "L'attaque arrière, lancée de loin, vaut double" },
-    { titre: "La séquence des Automates", court: "la séquence", lieu: "nuit", eq: "automates", but: 8, eux: 4, d: 10.4, opt: ["ag", "ce", "ar"], bloc: 2, coups: 4, contre: 1, appel: 1, feinteA: 0.25, lect: 0.5, seq: 1, nouveau: "Ligne, diagonale, feinte : le coup demandé vaut double" },
-    { titre: "Ballon d'or à quatre degrés", court: "les quatre degrés", lieu: "froid", eq: "ampoules", but: 8, eux: 4, d: 11.2, opt: ["ag", "ce", "ar"], bloc: 2, coups: 4, contre: 1, appel: 1, feinteA: 0.3, or: 1, nouveau: "Ballon d'or : cinq secondes pour marquer trois points" },
-    { titre: "La corde des Flacons", court: "la grande finale", lieu: "arene", eq: "flacons", but: 5, eux: 4, lim: 14, d: 12.4, opt: ["ag", "ce", "ar"], bloc: 2, coups: 4, contre: 1, appel: 1, feinteA: 0.3, lect: 0.4, corde: 1, nouveau: "Tir à la corde : chaque point tire, chaque faute relâche" },
+    { titre: "L'ombre des Gélules", court: "l'ombre du contre", lieu: "gymnase", eq: "gelules", but: 7, eux: 5, d: 1, opt: AILES, bloc: 1, coups: 1, nouveau: "Le contre porte son ombre : visez à côté" },
+    { titre: "La plage à deux", court: "la plage", lieu: "plage", eq: "pommades", but: 9, eux: 5, d: 4.9, opt: AILES, duo: 1, bloc: 1, coups: 2, double: "feinte", nouveau: "La feinte : visez tout près du filet, elle vaut double" },
+    { titre: "Le contre en chambre froide", court: "la chambre froide", lieu: "froid", eq: "ampoules", but: 10, eux: 6, d: 5.8, opt: AILES, bloc: 1, coups: 2, contre: 1, double: "contre", nouveau: "À vous de contrer : posez, levez quand il frappe" },
+    { titre: "Zones au soleil couchant", court: "le couchant", lieu: "couchant", eq: "sirops", but: 13, eux: 8, d: 7.2, opt: AILES, duo: 1, bloc: 1, coups: 3, contre: 1, zones: 1, nouveau: "Zones allumées x2 et x3, et le lob par-dessus le contre" },
+    { titre: "Passe éclair dans le noir", court: "la salle de nuit", lieu: "nuit", eq: "collyres", but: 12, eux: 8, d: 6.4, opt: ["ag", "ce"], bloc: 1, coups: 3, contre: 1, voile: 0.25, appel: 1, double: "ce", nouveau: "La passe rapide au centre prend le contre de vitesse" },
+    { titre: "Rafales sur le toit", court: "le toit", lieu: "toit", eq: "seringues", but: 9, eux: 6, d: 8.6, opt: ["ag", "ce"], bloc: 1, coups: 3, contre: 1, vent: 0.75, appel: 1, feinteA: 0.2, nouveau: "Le vent pousse le viseur : retenez-le" },
+    { titre: "Balle de set", court: "la balle de set", lieu: "arene", eq: "flacons", but: 13, eux: 13, depart: 5, ecart: 2, d: 9.6, opt: ["ag", "ce"], bloc: 2, coups: 4, contre: 1, appel: 1, feinteA: 0.2, nouveau: "Contre à deux : visez le bord des mains, block-out" },
+    { titre: "L'attaque arrière sous la lune", court: "la plage de nuit", lieu: "lune", eq: "granules", but: 13, eux: 7, d: 10.4, opt: ["ag", "ce", "ar"], bloc: 2, coups: 4, contre: 1, voile: 0.2, appel: 1, feinteA: 0.25, double: "ar", nouveau: "L'attaque arrière, lancée de loin, vaut double" },
+    { titre: "La séquence des Automates", court: "la séquence", lieu: "nuit", eq: "automates", but: 12, eux: 6, d: 11.8, opt: ["ag", "ce", "ar"], bloc: 2, coups: 4, contre: 1, appel: 1, feinteA: 0.25, lect: 0.5, seq: 1, nouveau: "Ligne, diagonale, feinte : le coup demandé vaut double" },
+    { titre: "Ballon d'or à quatre degrés", court: "les quatre degrés", lieu: "froid", eq: "ampoules", but: 12, eux: 7, d: 13.5, opt: ["ag", "ce", "ar"], bloc: 2, coups: 4, contre: 1, appel: 1, feinteA: 0.3, or: 1, nouveau: "Ballon d'or : cinq secondes pour marquer trois points" },
+    { titre: "La corde des Flacons", court: "la grande finale", lieu: "arene", eq: "flacons", but: 6, eux: 5, lim: 16, d: 15.4, opt: ["ag", "ce", "ar"], bloc: 2, coups: 4, contre: 1, appel: 1, feinteA: 0.3, lect: 0.4, corde: 1, nouveau: "Tir à la corde : chaque point tire, chaque faute relâche" },
   ];
   const SUITE = [4, 6, 8, 5, 9, 7, 10];
   // La dureté : valeur au degré zéro, pas par degré, butée. Étalonnée par simulation (outils/arcade/volley-etalon.js).
@@ -61,7 +63,7 @@
     err: [0.2, -0.014, 0.02], fen: [1.2, -0.032, 0.55], aim: [0.85, -0.05, 0.2], auto: [0.12, -0.01, 0.04], rend: [0.6, -0.05, 0.15], mur: [0.45, 0.025, 0.9],
   };
   function tour(n) {
-    n = Math.max(0, Math.floor(n) || 0); const M = NIVEAUX.length, i = n < M ? n : SUITE[(n - M) % SUITE.length], t = Object.assign({ vent: 0, voile: 0, lect: 0.45, feinteA: 0 }, NIVEAUX[i]), d = n < M ? t.d : 13.8 + (n - M) * 1.3;
+    n = Math.max(0, Math.floor(n) || 0); const M = NIVEAUX.length, i = n < M ? n : SUITE[(n - M) % SUITE.length], t = Object.assign({ vent: 0, voile: 0, lect: 0.45, feinteA: 0 }, NIVEAUX[i]), d = n < M ? t.d : 17.5 + (n - M) * 2;
     for (const k in DUR) { const [a, p, z] = DUR[k], v = a + p * d; t[k] = (p < 0 ? Math.max(z, v) : Math.min(z, v)) * (t.x && t.x[k] || 1); }
     t.n = n; t.i = i; t.niv = d; t.E = EQUIPES[t.eq]; t.lect += 0.03 * d;
     if (n >= M) { t.titre = "Tournée " + (n - M + 1) + " : " + t.court; delete t.nouveau; if ((n - M) % 3 === 0) t.nouveau = "La tournée reprend, plus relevée : " + t.court; }
@@ -73,14 +75,15 @@
   // mulberry32
   const alea = s => { let t = s.graine = s.graine + 0x6D2B79F5 | 0; t = Math.imul(t ^ t >>> 15, 1 | t); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const gauss = s => (alea(s) + alea(s) + alea(s) + alea(s) - 2) * 1.7, joueur = (id, x, z, v) => ({ id, x, z, hx: x, hz: z, cx: x, cz: z, vx: 0, vz: 0, v, y: 0, pose: "pret", fin: 0, cote: 1 });
-  function creer(n, graine, elan) {
+  function creer(n, graine, elan, retards) {   // retards : les derniers écarts du joueur au lever, repris d'un niveau à l'autre
     const T = tour(n), s = {
+      retards: retards || [], cal: 0,
       n, T, graine: (Math.abs(Math.floor(graine || 1)) | 0) || 7, t: 0, tr: 0, acc: 0, ph: "fiche", tp: 0, b: null, vol: null, sg: 1, choix: -1, por: 0, opt: [], tir: null, mire: { x: 0, z: 3.6 }, cible: { x: 0, z: 3.6 }, vise: 0,
-      pour: T.depart || 0, contre: T.depart || 0, corde: 0, faits: [], serie: 0, pile: 0, arme: false, mult: elan ? 1.5 : 1, bonus: 0, ech: 0, qR: -1, tempo: 0, hC: [], hO: [], tenu: false, saute: null, ap: -1, vent: 0, or: 0, zone: null, si: 0,
+      pour: T.depart || 0, contre: T.depart || 0, corde: 0, faits: [], serie: 0, pile: 0, arme: false, mult: elan ? 1.5 : 1, bonus: 0, sco: 0, ech: 0, qR: -1, tempo: 0, hC: [], hO: [], tenu: false, saute: null, ap: -1, vent: 0, or: 0, zone: null, si: 0,
       mot: null, evt: [], fini: false, reussi: false, varies: {}, stats: { points: 0, smashs: 0, feintes: 0, contres: 0, parfaits: 0, serie: 0 },
     };
     // Votre camp : R reçoit (c'est vous), P passe, A et K attaquent ; à deux, R attaque aussi. En face : les contreurs, puis les défenseurs.
-    s.R = joueur("R", 0, -4, REG.vr); s.P = joueur("P", 0.5, -1.4, 4.2); s.A = joueur("A", -2.1, -2.7, 4.4); s.K = joueur("K", 2.1, -2.7, 4.4); s.nous = T.duo ? [s.R, s.P] : T.opt.length > 1 ? [s.R, s.P, s.A, s.K] : [s.R, s.P, s.A];
+    s.R = joueur("R", 0, -4, REG.vr); s.P = joueur("P", 0.5, -1.4, 4.2); s.A = joueur("A", -2.1, -2.7, 4.4); s.K = joueur("K", 2.1, -2.7, 4.4); if (s.retards.length) caler(s); s.nous = T.duo ? [s.R, s.P] : T.opt.length > 1 ? [s.R, s.P, s.A, s.K] : [s.R, s.P, s.A];
     const D = T.duo ? (T.bloc ? [[0, 4.1]] : [[-1.5, 3.8], [1.5, 3.8]]) : T.bloc ? [[-1.45, 3.8], [1.45, 3.8]] : [[-1.7, 3], [1.7, 3], [0, 4.6]];
     s.O = []; for (let i = 0; i < T.bloc; i++) s.O.push(Object.assign(joueur("c" + i, i ? 0.8 : 0, 0.55, T.vc), { filet: 1 })); D.forEach(([x, z], i) => s.O.push(joueur("d" + i, x, z, T.vd))); s.CO = s.O.filter(p => p.filet); s.DE = s.O.filter(p => !p.filet); return s;
   }
@@ -93,14 +96,15 @@
   // La cloche la plus basse qui passe le filet avec la marge voulue.
   const cloche = (a, b, marge, h) => { const u = a[2] / (a[2] - b[2]); return Math.max(h || 0, (2.35 + marge - mel(a[1], b[1], u)) / (4 * u * (1 - u))); };
   /* --- Un point --- */
+  // Même épreuve pour tous : le côté, le vent et les zones de chaque échange ne dépendent que du niveau et du numéro de l'échange. Le reste (adversaires, dispersion) garde son hasard.
   function engager(s) {
-    const T = s.T, sg = s.sg = alea(s) < 0.5 ? 1 : -1; s.ech = 0; s.molles = 0; s.qR = -1; s.vol = s.tir = s.saute = null; s.choix = -1; s.ap = -1; s.tempo = 0; s.elan = null;
+    const e = { graine: 7919 * (s.n + 1) + 104729 * s.faits.length }, T = s.T, sg = s.sg = s.impose || (alea(e) < 0.5 ? 1 : -1); s.ech = 0; s.molles = 0; s.qR = -1; s.vol = s.tir = s.saute = null; s.choix = -1; s.ap = -1; s.tempo = 0; s.elan = null;
     s.opt = T.opt.map(id => { const q = POSTES[id]; return Object.assign({}, q, { id, x: q.x * sg, qui: T.duo ? s.R : id === "ar" ? s.R : id === "ag" ? s.A : s.K }); });
     s.R.hx = 0; s.R.hz = -4; s.P.hx = (T.opt[1] === "ad" || !T.opt[1] ? 0.1 : 0.75) * sg; s.P.hz = -1.35; s.A.hx = -2.1 * sg; s.A.hz = -2.8; s.K.hx = (T.opt[1] === "ad" ? 2.1 : -0.4) * sg; s.K.hz = T.opt[1] === "ad" ? -2.8 : -2.5;
     for (const p of s.nous) { p.cx = p.hx; p.cz = p.hz; } for (const p of s.O) { p.cx = p.hx; p.cz = p.hz; } s.R.guide = 0;
-    s.vent = T.vent ? (alea(s) < 0.5 ? -1 : 1) * T.vent * (0.6 + 0.5 * alea(s)) : 0; s.or = T.or && s.faits.length % 2 === 1 ? 5 : 0; if (s.or) dire(s, "Ballon d'or !", 2, { x: 0, y: 3.4, z: 0 });
+    s.vent = T.vent ? (alea(e) < 0.5 ? -1 : 1) * T.vent * (0.6 + 0.5 * alea(e)) : 0; s.or = T.or && s.faits.length % 2 === 1 ? 5 : 0; if (s.or) dire(s, "Ballon d'or !", 2, { x: 0, y: 3.4, z: 0 });
     // Deux zones allumées : une grande x2, une petite x3, jamais au même endroit deux fois de suite.
-    if (T.zones) { const L = [[-3, -0.4, 3.4, 6, 2], [0.4, 3, 3.4, 6, 2], [-3, 3, 0.6, 2.3, 2]], M = [[-3, -1.3, 4.2, 6, 3], [1.3, 3, 4.2, 6, 3], [-3, -1.4, 0.6, 2.4, 3], [1.4, 3, 0.6, 2.4, 3]]; let a, b; do { a = Math.floor(alea(s) * 3); b = Math.floor(alea(s) * 4); } while (b === s.zb || a === (b < 2 ? b : 2)); s.zb = b; s.zone = [L[a], M[b]]; }
+    if (T.zones) { const L = [[-3, -0.4, 3.4, 6, 2], [0.4, 3, 3.4, 6, 2], [-3, 3, 0.6, 2.3, 2]], M = [[-3, -1.3, 4.2, 6, 3], [1.3, 3, 4.2, 6, 3], [-3, -1.4, 0.6, 2.4, 3], [1.4, 3, 0.6, 2.4, 3]]; let a, b; do { a = Math.floor(alea(e) * 3); b = Math.floor(alea(e) * 4); } while (b === s.zb || a === (b < 2 ? b : 2)); s.zb = b; s.zone = [L[a], M[b]]; }
     const p = s.DE[s.DE.length - 1]; s.serveur = p; p.cx = p.x = 1.2 * sg; p.cz = p.z = HD + 0.5; phase(s, "servA");
   }
   // Un point de chute dans votre camp, à la distance D du réceptionneur.
@@ -150,7 +154,7 @@
     s.tenu = false; if (s.ph === "saut") { if (s.tp < REG.saut * REG.tot) return false; frapper(s); return true; }
     if (s.ph === "monte" && s.choix >= 0) { const q = s.opt[s.choix].qui; dire(s, "Tenez !", 0, { x: q.x, y: 2.5, z: q.z }); return false; }
     if (s.ph === "elan") { dire(s, "Tenez !", 0, { x: s.elan.o.qui.x, y: 2.5, z: s.elan.o.qui.z }); return false; }
-    if (s.ph === "passA" && s.T.contre && !s.saute) { const e = s.vol.t - s.vol.T; if (e < -0.45) return false; s.saute = { e }; const c = s.contreur; geste(s, c, "contre", 0.6); c.saut = { t: s.t, d: 0.62, h: 0.85 }; ev(s, "saut", c.x, 0, c.z); return true; } return false;
+    if (s.ph === "passA" && s.T.contre && !s.saute) { const e = s.vol.t - s.vol.T - s.cal; if (e < -0.45) return false; s.saute = { e }; const c = s.contreur; geste(s, c, "contre", 0.6); c.saut = { t: s.t, d: 0.62, h: 0.85 }; ev(s, "saut", c.x, 0, c.z); return true; } return false;
   }
   /* --- La frappe --- */
   // Où la poche passe le filet, puis les contreurs qui la couvrent ; bords : les extrémités du mur de mains.
@@ -166,18 +170,20 @@
       const x = m.x + i * 0.2, z = m.z + j * 0.24, hors = Math.max(0, Math.abs(x) - HW + 0.22, z - HD + 0.24); if (hors > 0.001 && (i || j)) continue; const q = coupDe(s, x, z); let d = 9; for (const p of s.DE) d = Math.min(d, Math.hypot(p.x - x, p.z - z)); const c = Math.hypot(i * 0.2, j * 0.24) + (hors > 0 ? 0.6 : 0) + (q === "barre" ? 1.1 : 0) + 0.45 * Math.max(0, 1.15 - d) + (q === "feinte" !== m.z < REG.court ? 0.3 : 0); if (c < e) { e = c; bx = x; bz = z; } }
     const v = Math.min(1, dt * 16); s.cible.x += (mel(m.x, bx, k) - s.cible.x) * v; s.cible.z += (mel(m.z, bz, k) - s.cible.z) * v;
   }
+  // Un écran et un doigt ont un retard constant : le juge se recentre peu à peu sur l'écart moyen des derniers levers, dans des bornes étroites. Il n'enlève que le retard, pas l'irrégularité.
+  const caler = s => { const L = s.retards; if (L.length > 24) L.shift(); s.cal = borne(L.reduce((a, b) => a + b, 0) / (L.length + 2), -0.02, 0.06); };
   const ecartSaut = s => s.tp - REG.saut / 2, qualite = (s, e) => { e = Math.abs(e); return e <= REG.parfait * s.T.fen ? 2 : e <= REG.bon * s.T.fen ? 1 : 0; };
   // Le temps : vif à l'impulsion et à la chute, ralenti au sommet ; de même quand vous vous apprêtez à contrer.
   const allure = s => { if (s.ph === "saut") { const u = ecartSaut(s) / 0.2; return mel(0.95, REG.ral, Math.exp(-u * u)); } if (s.ph === "passA" && s.T.contre && s.tenu && !s.saute) { const u = (s.vol.t - s.vol.T) / 0.2; return mel(1, 0.5, Math.exp(-u * u)); } return s.ph === "vol" && s.final ? 0.55 : 1; };
   const NOMS = { ligne: "Ligne !", diagonale: "Diagonale !", feinte: "Feinte !", lob: "Lob !", blockout: "Block-out !", smash: "Smash !", arriere: "Arrière !" };
   function frapper(s, oublie) {
-    const T = s.T, E = s.elan, o = E.o, a = o.qui, e = ecartSaut(s), tot = e < 0; let q = oublie || s.appuis > 2 || s.tr - s.tenuT < 0.25 ? 0 : qualite(s, e), genre = coupDe(s, s.cible.x, s.cible.z); if (s.qR === 0 || !s.appuis) q = Math.min(q, 1); const de = [s.b[0], s.b[1], s.b[2]];
+    const T = s.T, E = s.elan, o = E.o, a = o.qui, e = ecartSaut(s) - s.cal, tot = e < 0; if (!oublie && Math.abs(e) < 0.16) { s.retards.push(e + s.cal); caler(s); } let q = oublie || s.appuis > 2 || s.tr - s.tenuT < 0.25 ? 0 : qualite(s, e), genre = coupDe(s, s.cible.x, s.cible.z); if (s.qR === 0 || !s.appuis) q = Math.min(q, 1); const de = [s.b[0], s.b[1], s.b[2]];
     if (q === 0) genre = !oublie && tot && T.coups > 1 ? "feinte" : genre === "feinte" ? "feinte" : "molle"; const sup = s.arme && q > 0; if (q > 0) s.arme = false; const barre = genre === "barre" || genre === "molle" && couvreMur(s, s.cible.x, s.cible.z);
     // Où elle tombe : dispersion, frappe longue quand on lève un peu tard, feinte ramenée derrière le filet.
     const D = REG.disp[q] * (genre === "feinte" ? 0.7 : 1); let tx = s.cible.x + gauss(s) * D, tz = s.cible.z + gauss(s) * D; if (genre === "feinte") tz = borne(tz, 0.8, REG.court - 0.15); else if (q === 1 && !tot) tz += 0.35; if (genre === "molle") tz = Math.max(2.2, tz); const b = [tx, 0.12, tz], L = Math.hypot(tx - de[0], tz - de[2]);
     const Tv = genre === "feinte" ? (q ? 0.82 : 1.02) : genre === "lob" ? 0.98 - 0.05 * q : genre === "molle" ? 1.02 : L / (REG.vb[q] * o.w) * (sup ? 0.86 : 1), marge = genre === "feinte" ? 0.62 : genre === "lob" ? 0.8 : genre === "molle" ? 0.5 : 0.13;
     const cote = Math.abs(de[0]) > 1.1, sg = de[0] < 0 ? -1 : 1, coup = genre === "feinte" || genre === "lob" || genre === "blockout" ? genre : cote && tx * sg > HW - 1.25 ? "ligne" : (cote ? tx * sg < -0.7 : Math.abs(tx - de[0]) > 1.7) ? "diagonale" : "smash";
-    voler(s, de, b, Tv, "frappe", cloche(de, b, marge, 0)); const r = s.tir = { q, genre, coup, sup, tot, oublie, poste: o.id, de, b, T: Tv, res: "", qui: a, fin: Tv, t0: s.t, or: s.or > 0, demande: demande(s) };
+    voler(s, de, b, Tv, "frappe", cloche(de, b, marge, 0)); const r = s.tir = { q, just: Math.max(0, 1 - Math.abs(e) / (REG.parfait * T.fen)), genre, coup, sup, tot, oublie, poste: o.id, de, b, T: Tv, res: "", qui: a, fin: Tv, t0: s.t, or: s.or > 0, demande: demande(s) };
     if (barre && !sup) { r.res = "contre"; r.fin = Tv * -de[2] / (tz - de[2]); } else if (genre === "blockout") { r.res = "blockout"; r.fin = Tv * -de[2] / (tz - de[2]); } else if (Math.abs(tx) > HW + 0.06 || tz > HD + 0.06) r.res = "dehors";
     else defendre(s, r); for (const p of s.CO) if (p.z < 1.1 && Math.abs(p.x - de[0]) < 1.9) { p.saut = { t: s.t - 0.16, d: 0.66, h: 0.8 }; geste(s, p, "contre", 0.55); }
     r.lu = !r.sup && r.res === "defendu" && s.hC.slice(-2).filter(c => c === coup).length > 1; s.hC.push(coup); if (q === 2) { s.pile++; s.mult = Math.min(4, s.mult + 0.5); if (s.pile >= REG.sup) { s.pile = 0; s.arme = true; r.armer = 1; } } else s.pile = 0;
@@ -230,20 +236,27 @@
     const T = s.T, r = s.tir, st = s.stats, P0 = REG.pts, p = { x: s.b[0], y: s.b[1], z: s.b[2] }; s.gagnant = camp; s.quoi = quoi; s.vol = null; s.gain = 0;
     if (camp > 0) {
       const v = valeur(s, quoi, r); s.serie++; st.points++; st.serie = Math.max(st.serie, s.serie); let b = P0.base + P0.valeur * (v - 1) + P0.serie * Math.min(4, s.serie - 1); const c = quoi === "contre" ? "contre" : r && quoi !== "faute" ? r.coup : ""; if (quoi === "contre") b += P0.contre; if (c === "feinte") st.feintes++; else if (r && quoi !== "faute" && quoi !== "contre") st.smashs++;
-      if (r && quoi !== "faute") { if (r.q === 2) b += P0.pile; if (r.sup) b += P0.super; if (/feinte|lob|blockout/.test(c)) b += P0.rare; if (/ligne|diagonale/.test(c)) b += P0.ligne; if (s.qR === 2 && s.tempo > 0.2 && r.q === 2) { b += P0.trois; st.parfaits++; s.trois = s.t; } if (T.seq && c === r.demande) { s.si = (s.si + 1) % 3; if (!s.si) { s.arme = true; mot = "Séquence !"; } } }
+      if (r && quoi !== "faute") { if (r.q === 2) b += P0.pile + P0.fin * r.just;   // plus le lever est exact, plus il rapporte
+        if (r.sup) b += P0.super; if (/feinte|lob|blockout/.test(c)) b += P0.rare; if (/ligne|diagonale/.test(c)) b += P0.ligne; if (s.qR === 2 && s.tempo > 0.2 && r.q === 2) { b += P0.trois; st.parfaits++; s.trois = s.t; } if (T.seq && c === r.demande) { s.si = (s.si + 1) % 3; if (!s.si) { s.arme = true; mot = "Séquence !"; } } }
       if (c && c !== s.dernierC) b += P0.varie; if (c) s.dernierC = c; b *= s.mult; s.bonus += b; s.gain = b; const avant = s.pour; if (T.corde) s.corde++; s.pour += v; s.faits.push(v); void avant; dire(s, v > 1 ? mot.replace(" !", "") + " x" + v + " !" : mot, 2, { x: p.x, y: quoi === "contre" || quoi === "blockout" ? 3.4 : 1.5, z: p.z }); ev(s, "pour", p.x, 0, p.z, r && r.sup ? 3 : r && r.q === 2 ? 2 : 1);
     } else { s.contre++; s.corde--; s.serie = 0; s.mult = 1; s.pile = 0; s.faits.push(0); dire(s, mot, -1, { x: p.x, y: 1.6, z: p.z }); ev(s, "perdu", p.x, 0, p.z); }
     for (const q of s.nous) if (s.t > q.fin) geste(s, q, camp > 0 ? "joie" : "triste", 1); for (const q of s.O) if (s.t > q.fin && !(r && r.cloue && q === r.def)) geste(s, q, camp > 0 ? "triste" : "joie", 1);
-    const E = etat(s); s.dernier = E !== 0; s.reussi = E > 0; phase(s, "res");
+    const E = etat(s); s.dernier = E !== 0; s.reussi = E > 0; s.mot.g = verser(s); phase(s, "res");
   }
   // Où en est le match : 1 gagné, -1 perdu, 0 en cours. fin(s, d) : ce que donnerait un point de plus (d = 1) ou de moins.
   function issue(T, pour, contre, corde, nb) { if (T.corde) return corde >= T.but ? 1 : corde <= -T.eux || nb >= T.lim ? -1 : 0; if (T.ecart) { const m = Math.max(pour, contre), d = pour - contre; return m >= T.but && Math.abs(d) >= T.ecart || m >= T.but + 3 ? (d > 0 ? 1 : -1) : 0; } return pour >= T.but ? 1 : contre >= T.eux ? -1 : 0; }
   const etat = s => issue(s.T, s.pour, s.contre, s.corde, s.faits.length), balle = s => s.ph === "fiche" ? 0 : issue(s.T, s.pour + 1, s.contre, s.corde + 1, s.faits.length + 1) > 0 ? 1 : issue(s.T, s.pour, s.contre + 1, s.corde - 1, s.faits.length + 1) < 0 ? -1 : 0;
-  // Réussir de justesse vaut 1 000 x (1 + niveau / 2) ; la qualité des coups, le multiplicateur et l'écart font le reste, jusqu'à 3 000. Manqué : moins de 1 000.
-  function score(s) {
-    const T = s.T, k = coef(s.n), n = s.stats.points, b = Math.max(0, s.bonus - REG.pts.base * n) * REG.ech / (T.corde ? 5 : Math.max(4.2, (T.but - (T.depart || 0)) * (T.zones || T.double || T.seq || T.or ? 0.72 : 1))), ec = s.reussi ? 45 * Math.max(0, (T.corde ? 0 : T.ecart ? s.pour - s.contre - 1 : T.eux - s.contre)) : 0, u = T.corde ? borne(s.corde / T.but, 0, 1) * 0.5 + borne(n / 10, 0, 1) * 0.5 : (s.pour - (T.depart || 0)) / (T.but - (T.depart || 0));
-    const v = s.reussi ? 1000 + (b + ec < 1200 ? b + ec : 1200 + 800 * (1 - Math.exp((1200 - b - ec) / 900))) : Math.min(980, 760 * Math.min(1, u) + 0.12 * b); return Math.round(v * k / 10) * 10;
+  // Le score est une seule somme : chaque point gagné y verse ce qu'il annonce sous son mot. La qualité des coups et le multiplicateur font la part libre.
+  // Avant la victoire : 480 pour le chemin fait et un quart de la part libre, toujours sous 1 000. Au point de la victoire, la prime complète : 1 000, toute la part libre et l'écart. Le tout fois l'échelle.
+  function libre(s) {
+    const T = s.T, n = s.stats.points, b = Math.max(0, s.bonus - REG.pts.base * n) * REG.ech * (ECH[s.n] || 1) / (T.corde ? 5 : Math.max(4.2, (T.but - (T.depart || 0)) * (T.zones || T.double || T.seq || T.or ? 0.72 : 1)));
+    return b + (s.reussi ? 45 * Math.max(0, (T.corde ? 0 : T.ecart ? s.pour - s.contre - 1 : T.eux - s.contre)) : 0);
   }
+  function verser(s) {
+    const T = s.T, l = libre(s), u = T.corde ? borne(s.corde / T.but, 0, 1) * 0.5 + borne(s.stats.points / 10, 0, 1) * 0.5 : (s.pour - (T.depart || 0)) / (T.but - (T.depart || 0)), av = s.sco;
+    const v = s.reussi ? 1000 + (l < 1200 ? l : 1200 + 800 * (1 - Math.exp((1200 - l) / 900))) : Math.min(990, 480 * Math.min(1, u) + 0.24 * l); s.sco = Math.min((s.reussi ? 3000 : 990) * coef(s.n), Math.max(av + (s.gagnant > 0 ? 10 : 0), Math.round(v * coef(s.n) / 10) * 10)); return s.sco - av;
+  }
+  const score = s => s.sco;
   /* --- Un pas de temps --- */
   function bouger(s, p, dt) {
     const dx = p.cx - p.x, dz = p.cz - p.z, d = Math.hypot(dx, dz), v = Math.min(p.v, d * 9), wx = d > 1e-4 ? dx / d * v : 0, wz = d > 1e-4 ? dz / d * v : 0, ax = wx - p.vx, az = wz - p.vz, n = Math.hypot(ax, az), k = n > 40 * dt ? 40 * dt / n : 1; p.vx += ax * k; p.vz += az * k; if (p.pose === "plonge" && s.t - p.pt > 0.25) p.vx = p.vz = 0; p.x += p.vx * dt; p.z += p.vz * dt; if (p.filet && p.z < 0.42) p.z = 0.42;
@@ -276,7 +289,7 @@
   }
   function lancer(s) { if (s.ph === "fiche") phase(s, "pause"); }
   function pas(s, dt) { s.acc += dt; while (s.acc >= PAS && !s.fini) { s.acc -= PAS; unPas(s); } }
-  const COEUR = { creer, pas, lancer, tour, score, appuyer, lacher, guider, viser, guidable, coupDe, murs, auFilet, ecartSaut, qualite, allure, portee, demande, balle, etat, ou, engager, recevoir, passer, passerA, REG, DUR, NIVEAUX, EQUIPES, POSTES };
+  const COEUR = { creer, pas, lancer, tour, score, libre, appuyer, lacher, guider, viser, guidable, coupDe, murs, auFilet, ecartSaut, qualite, allure, portee, demande, balle, etat, ou, engager, recevoir, passer, passerA, REG, DUR, NIVEAUX, EQUIPES, POSTES };
 
   /* ================= Le dessin ================= */
   const ICI = (typeof document !== "undefined" && document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, "");
@@ -745,7 +758,7 @@
   function carte(titre, texte, n, o) {
     let st = null; const D = o.D || 3; return { titre, texte, dessin: (g, L, H2, sec) => {
       if (o.A) { const t = (sec % D + D) % D, d = D / o.A.length, i = Math.min(o.A.length - 1, Math.floor(t / d)); o.A[i].dessin(g, L, H2, t - i * d); return; }
-      const t = (sec % D + D) % D, m = marque(), v = o.v || [180, 330, 0.62]; if (!st || t < st.t) { let gr = 11, s; do { s = creer(n, gr++); s.ph = "pause"; engager(s); } while (o.sg && s.sg !== o.sg); if (o.prep) o.prep(s); st = { s, t: 0, u: 0, f: null }; st.E = { ctx: g, leger: 0, calme: false, carte: true, bas: v[1] + 62 / v[2] }; st.th = theatre(s, st.E); st.E.dec = peindre(s.T.lieu, 0, true); st.E.logo = null; st.E.bal = m.bal; st.th.cadrer(0, true); jouerCarte(st, o, o.des || 0); st.th.cadrer(0, true); }
+      const t = (sec % D + D) % D, m = marque(), v = o.v || [180, 330, 0.62]; if (!st || t < st.t) { const s = creer(n, 11); s.impose = o.sg; s.ph = "pause"; engager(s); if (o.prep) o.prep(s); st = { s, t: 0, u: 0, f: null }; st.E = { ctx: g, leger: 0, calme: false, carte: true, bas: v[1] + 62 / v[2] }; st.th = theatre(s, st.E); st.E.dec = peindre(s.T.lieu, 0, true); st.E.logo = null; st.E.bal = m.bal; st.th.cadrer(0, true); jouerCarte(st, o, o.des || 0); st.th.cadrer(0, true); }
       const dt = t - st.t; st.t = t; jouerCarte(st, o, (o.des || 0) + t); const { s, th, E } = st; th.sur(g); E.logo = m.pret ? m.im : null; E.bal = m.bal; E.dec = peindre(s.T.lieu, 0, true);
       g.save(); g.beginPath(); g.rect(0, 0, L, H2); g.clip(); g.translate(L / 2, H2 / 2); g.scale(v[2], v[2]); g.translate(-v[0], -v[1]); CAM = th.OPT; for (const e of s.evt.splice(0)) th.vivre(e); th.peindreTout(Math.max(0.001, Math.min(dt, 0.4))); th.jauger(); g.restore();
       const f = st.f; if (f) { const q = f.p ? th.sousCarte(f.p, v) : [f.x, f.y]; doigtR(g, q[0], q[1], f.bas, f.de && (f.p ? th.sousCarte(f.de, v) : f.de)); } if (o.sur) o.sur(g, s, st.u, st); if (s.ph === "res" || o.juge && s.ph !== "recoit") verdict(g, 142, 18, s.gagnant !== -1, (s.ph === "res" ? s.tp : 1) * 7); CAM = REF;
@@ -799,7 +812,7 @@
   // Le palier d'allègement atteint : le niveau suivant repart un cran au-dessus, pour ne pas ramer de nouveau deux secondes.
   let PALIER = 0;
   function jouer(el, opt) {
-    const { cv, ctx, liberer } = monter(el, H), s = creer(opt.niveau, opt.graine || (Math.random() * 1e9) | 0, opt.elan), T = s.T, LI = LIEUX[T.lieu], police = "800 12px 'Bricolage Grotesque'";
+    const { cv, ctx, liberer } = monter(el, H), s = creer(opt.niveau, opt.graine || (Math.random() * 1e9) | 0, opt.elan, (opt.memoire = opt.memoire || {}).volleyRetards = opt.memoire.volleyRetards || []), T = s.T, LI = LIEUX[T.lieu], police = "800 12px 'Bricolage Grotesque'";
     const mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)"), su = opt.memoire = opt.memoire || {};
     cv.style.touchAction = "none";
     cv.setAttribute("aria-label", "La coupe des poches, volley. " + T.titre + ". " + T.objectif + ". Réception : glissez jusqu'à l'anneau. Attaque : posez le doigt sur un attaquant et gardez-le, glissez pour viser, levez quand la jauge est verte. Contre : posez, levez quand l'adversaire frappe. Au clavier : flèches pour courir, choisir et viser ; Espace tenue puis relâchée pour frapper ou contrer.");
@@ -818,7 +831,7 @@
       // Les points d'en face : autant de croix qu'on peut encore leur laisser.
       const e = 21; for (let i = 0; i < T.eux; i++) { const x = W - 26 - (T.eux - 1 - i) * e, on = i < s.contre; ctx.beginPath(); ctx.arc(x, 24, 7.6, 0, 6.3); ctx.fillStyle = on ? "#E2543F" : "rgba(255,251,242,.2)"; ctx.fill(); if (on) { ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x - 3, 21); ctx.lineTo(x + 3, 27); ctx.moveTo(x + 3, 21); ctx.lineTo(x - 3, 27); ctx.stroke(); } } texte(ctx, T.E.nom, W - 26 - (T.eux - 1) * e - 15, 25, 12, C, "right");
     }
-    function motVif() { const m = s.mot; if (!m || clos && !rejeu) return; const t = s.tr - m.t0, d = m.c === 0 ? 0.65 : m.c === 2 ? 0.95 : 0.85; if (t > d || t < 0) return; const p = pt3(m.x, m.y, m.z), e = calme ? 1 : t < 0.12 ? 0.6 + 4.2 * t : 1.1 - Math.min(0.1, (t - 0.12) * 0.8); ctx.save(); ctx.globalAlpha = borne((d - t) * 6, 0, 1); crier(m.t, p[0], borne(p[1] - (calme ? 0 : 10 * t), 66, 590), m.c === 2 ? 33 : m.c < 0 ? 26 : 23, m.c === 2 ? "#FFE27A" : m.c === 1 ? "#5CF0A0" : m.c < 0 ? "#FF9C86" : "#FFFFFF", e); ctx.restore(); }
+    function motVif() { const m = s.mot; if (!m || clos && !rejeu) return; const t = s.tr - m.t0, d = m.c === 0 ? 0.65 : m.c === 2 ? 0.95 : 0.85; if (t > d || t < 0) return; const p = pt3(m.x, m.y, m.z), e = calme ? 1 : t < 0.12 ? 0.6 + 4.2 * t : 1.1 - Math.min(0.1, (t - 0.12) * 0.8); ctx.save(); ctx.globalAlpha = borne((d - t) * 6, 0, 1); crier(m.t, p[0], borne(p[1] - (calme ? 0 : 10 * t), 66, 590), m.c === 2 ? 33 : m.c < 0 ? 26 : 23, m.c === 2 ? "#FFE27A" : m.c === 1 ? "#5CF0A0" : m.c < 0 ? "#FF9C86" : "#FFFFFF", e); if (m.g) crier("+" + m.g.toLocaleString("fr-FR") + (s.reussi ? ", prime comprise" : ""), borne(p[0], s.reussi ? 100 : 40, W - (s.reussi ? 100 : 40)), borne(p[1] - (calme ? 0 : 10 * t), 66, 590) + 30, 21, "#FFFFFF", e); ctx.restore(); }
     // Le multiplicateur, collé au joueur que vous tenez ; il saute quand il monte.
     function multiplicateur() { if (s.mult !== multV) { if (s.mult > multV) multT = th.tv(); multV = s.mult; } if (s.mult <= 1 || /monte|vol/.test(s.ph) || clos) return; const a = th.moi(); if (!a || s.ph === "res") return; const sg = a.x > 0 ? -1 : 1, saute = /elan|saut/.test(s.ph), p = pt3(a.x + sg * (saute ? -0.75 : 0.8), saute ? a.y + 0.25 : 0.35, a.z), e = calme ? 1 : 1 + 0.5 * Math.max(0, 1 - (th.tv() - multT) * 3); crier("x" + String(s.mult).replace(".", ","), borne(p[0], 24, W - 24), p[1], 15 + 3 * (s.mult - 1), s.mult >= 3 ? "#FFE27A" : "#8FE3FF", e); }
     // L'aide : un mot et un doigt, jusqu'au premier geste réussi, puis plus jamais de la partie.
