@@ -44,7 +44,7 @@
   // pen : la glace penche un peu vers le bord d'où l'on part (m/s²) ; tirer tout droit et laisser faire ne suffit plus.
   // portes : une porte sur la glace, à franchir ; bon : un bonus posé dans la maison, à recouvrir ; or : la troisième pierre du bout compte double ; double : la dernière aussi.
   // ECH : échelle de la part libre par niveau, réglée par curling-etalon.js montee (sans faute vers 2 500).
-  const ECH = [1.052, 1.073, 1.03, 1, 1.03, 1.1, .97, 1.06, 1.14, 1.035, .99, 1.06];
+  const ECH = [1.013, 1.033, .992, .948, .984, 1.059, .934, 1.035, 1.098, .982, .953, 1.021];
   const BAT = [.6, .58, .56, .55, .54, .53, .52, .51, .5, .49, .48, .47];
   const NIVEAUX = [
     { titre: "L'école de glisse", objectif: but => "Totaliser " + but + " marques en 5 pierres", lieu: "ecole", genre: "cible", pierres: 5, but: 6, tremble: .5, ligne: 1, special: "miroir" },
@@ -175,7 +175,7 @@
   /* ----- La partie ----- */
   const place = (x, y, eq) => ({ x, y, vx: 0, vy: 0, e: 0, m: 1, rot: ((x * 7 + y * 3) % 6), w: 0, eq, pose: true });
   // Même épreuve pour tous : numéro du tirage par niveau, médian en difficulté (outils/arcade/equite.js) ; 0 au-delà.
-  const TIRAGES = [5, 7, 0, 6, 0, 5, 5, 7, 6, 3, 4, 3];
+  const TIRAGES = [2, 3, 3, 11, 8, 1, 5, 6, 6, 4, 10, 5];
   // rnd : l'épreuve (glace, neige, robot, côté de départ), la même pour tous ; ra : l'adversaire, le partenaire et le bras du clavier, au hasard. Sans reac, une seule suite.
   function creer(n, graine, mem, elan, reac, lecon) {
     const p = plan(n), rnd = alea(graine), s = { n, p, rnd, ra: reac ? alea(reac) : rnd, mem: mem || {}, ev: [], P: [], neige: [], bosses: [], gel: [], robot: null, file: [], bout: 0, sc: [0, 0], marteau: p.marteau || 0, phase: "intro", t: 0, temps: 0, pts: 0, lance: 0, mult: elan ? 1.5 : 1, brut: 0, bonus: 0, utiles: 0, sco: 0, objectif: false, office: 0, suiteJ: 0,
@@ -339,7 +339,8 @@
   // La puissance sous un : une pierre bien placée paie presque comme une parfaite ; mais une seule pierre moins bonne suffit à perdre la quatrième étoile.
   // Le repère est la partie sans faute de ce niveau-ci : chaque pierre réussie, force pile, multiplicateur au plus haut dès qu'il se peut, pierres doubles comprises. Le bonus ne fait que l'appoint.
   function parfait(s) { const p = s.p; if (p.parfait) return p.parfait; let S = 0, m = 1; for (let b = 0; b < p.bouts; b++) for (let i = 0; i < p.pierres; i++) { const pil = p.mixte && i === 1; m = Math.min(4, m + (pil ? .5 : 1)); S += m * ((pil ? 1 : 1.4) + (p.portes && !pil ? .06 : 0) + (p.bon && !pil ? .03 : 0)) * (p.or && i === 2 || p.double && i === p.pierres - 1 ? 2 : 1); } return p.parfait = S; }
-  function libre(s) { return 1450 * Math.pow(Math.min(1.06, s.brut * s.p.k / parfait(s)), .8) + Math.min(80, s.bonus * .5); }
+  // Au-dessus de 90 % de cette partie, la pente double : c'est là que se joue la quatrième étoile.
+  function libre(s) { const x = s.brut * s.p.k / parfait(s); return 1450 * (x < .9 ? .919 * Math.sqrt(x / .9) : Math.min(1.05, .919 + 1.7 * (x - .9))) + Math.min(80, s.bonus * .5); }
   const chemin1 = s => s.p.genre === "match" ? s.utiles / (s.p.pierres * s.p.bouts) : s.pts / s.p.but;
   // Ce que montrent les étoiles pendant la partie : le score, plus la part déjà gagnée de ce que vaudrait l'arrivée au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, le score aussi.
   function enVue(s) {
