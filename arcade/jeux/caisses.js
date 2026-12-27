@@ -423,7 +423,7 @@
     };
     const milieu = z => { let x = 0, y = 0; for (const i of z.cel) { x += i % s.C + 0.5; y += Math.floor(i / s.C) + 0.5; } return [cx(x / z.cel.size), cy(y / z.cel.size)]; };
     // Noms que la table des sons connaît déjà, quand leur sens reste ; les nouveaux partent sous leur propre nom, sans effet tant que la table ne les connaît pas.
-    const SONS = { rayon: e => e.n > 2 || e.k ? "nette" : "livre", commande: () => "prime", objectif: () => "bonus", monte: () => "tapis", reserve: () => "echange", refus: () => "bute" }, sonner = e => { const P = window.PharmacoArcadeSon; if (!P) return; const o = { combo: s.combo, force: e.k === "rayon" ? Math.min(1, e.v.n / 4) : undefined }; P.evt(SONS[e.k] ? SONS[e.k](e.v) : e.k, o); if (e.k === "rayon") P.evt(e.v.k ? "cascade" : "rayon" + Math.min(4, e.v.n), o); else if (SONS[e.k]) P.evt("q" + e.k, o); };
+    const SONS = { rayon: e => e.n > 2 || e.k ? "nette" : "livre", commande: () => "prime", objectif: () => "bonus", monte: () => "tapis", reserve: () => "echange", refus: () => "bute" }, sonner = e => { const P = window.PharmacoArcadeSon; if (!P) return; const o = { combo: s.combo, force: e.k === "rayon" ? Math.min(1, e.v.n / 4) : undefined, rang: e.k === "rayon" ? e.v.k : undefined }; P.evt(SONS[e.k] ? SONS[e.k](e.v) : e.k, o); if (e.k === "rayon") P.evt(e.v.k ? "cascade" : "rayon" + Math.min(4, e.v.n), o); else if (SONS[e.k]) P.evt("q" + e.k, o); };
 
     /* ----- ce qui bouge ----- */
     const q0 = () => Math.min(2.6, rDecor);

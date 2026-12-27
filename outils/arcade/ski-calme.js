@@ -15,13 +15,14 @@ const ANCIEN = !!process.env.SKI, course = d => { const m = Math.abs(d), z = ANC
 // mode : descente (il skie), droit (doigt tenu droit, en tremblant), pas (un glissé net de 62 points, sans trembler)
 function jouer(n, mode, graine) {
   al = graine * 7919 + n; let s = null; horloge = 1000; file = []; ecoute = {}; const ev = (t, x) => ecoute[t] && ecoute[t]({ pointerId: 1, pointerType: 'touch', button: 0, clientX: x, clientY: 560, preventDefault: vide }), arr = J.jouer({}, { niveau: n, fiche: false, memoire: {}, espion: e => { s = s || e; }, onScore: vide, onFin: vide });
-  let bas = false, im = 0, x = 0, but = 0, td = 0, b = 0, ph = [alea() * 6, alea() * 6, alea() * 6], ap = false, tPas = 0; const R = []; const amp = mode === 'pas' ? 0 : 2 + 4 * alea();
+  let bas = false, im = 0, X0 = 180, vol = false, x = 0, but = 0, td = 0, b = 0, ph = [alea() * 6, alea() * 6, alea() * 6], ap = false, tPas = 0; const R = []; const amp = mode === 'pas' ? 0 : 2 + 4 * alea();
   for (let i = 0; i < HZ * 90 && !s.fini && !s.inter && !s.fin; i++) {
     const t0 = horloge, nb = 1 + (alea() < .5 ? 1 : 0); const depart = s.depart > 0 || s.tt < 1.3, c = K.conseil(s, { ras: s.p.ras });
     if (depart || s.t >= td) { td = s.t + .11 * (.6 + .8 * alea()); b = b * .72 + gauss() * .13; ap = c.app; but = mode === 'descente' ? course(Math.max(-1.6, Math.min(1.6, c.dir + (depart ? 0 : b)))) : 0; }
     if (mode !== 'descente' && !depart) { ap = true; if (s.tt > 3 && mode === 'pas') { if (!tPas) tPas = s.tt; but = 62; } if (s.tt > (mode === 'pas' ? 4.2 : 6.5)) break; }
+    if (vol && !s.j.nat) { X0 += x; x = but = 0; b = 0; } vol = !!s.j.nat; // après un envol, le doigt devient le nouveau centre
     const app = s.depart >= 1.499 ? im++ % 16 < 8 : ap;
-    for (let k = 0; k < nb; k++) { horloge = t0 + 1000 / HZ * (k + alea()) / nb * .98; const t = horloge / 1000; x += (but - x) * (mode === 'pas' ? 1 : 1 - Math.exp(-1 / HZ / nb / .045)); const tr = amp * (.6 * Math.sin(6.2832 * 8.3 * t + ph[0]) + .4 * Math.sin(6.2832 * 10.7 * t + ph[1]) + .25 * Math.sin(6.2832 * 3.1 * t + ph[2])); if (app !== bas) { bas = app; ev(bas ? 'pointerdown' : 'pointerup', 180); if (bas) x = mode === 'descente' ? x * .2 : 0; } if (bas) ev('pointermove', 180 + x + (depart ? 0 : tr)); }
+    for (let k = 0; k < nb; k++) { horloge = t0 + 1000 / HZ * (k + alea()) / nb * .98; const t = horloge / 1000; x += (but - x) * (mode === 'pas' ? 1 : 1 - Math.exp(-1 / HZ / nb / .045)); const tr = amp * (.6 * Math.sin(6.2832 * 8.3 * t + ph[0]) + .4 * Math.sin(6.2832 * 10.7 * t + ph[1]) + .25 * Math.sin(6.2832 * 3.1 * t + ph[2])); if (app !== bas) { bas = app; ev(bas ? 'pointerdown' : 'pointerup', X0); if (bas) x = mode === 'descente' ? x * .2 : 0; } if (bas) ev('pointermove', X0 + x + (depart ? 0 : tr)); }
     horloge = t0 + 1000 / HZ; VU = null; const f = file; file = []; f.forEach(q => q(horloge)); if (VU && !depart && s.j.ch <= 0 && s.j.inv <= 0) R.push({ t: s.tt, phi: VU.phi, acc: VU.acc, P: VU.P, a: s.j.a, w: s.j.w, d: s.j.d, gv: s.gv, v: s.j.v }); else if (R.length) R.push(null);
   } arr(); return { R, tPas };
 }
