@@ -32,21 +32,21 @@
       regle: ["Tubes de verre, air pulsé : la gélule part au remplissage.", "Dans l'anneau vert, touchez : elle s'ouvre et se remplit."] },
     { court: "l'œsophage", titre: "Le grand toboggan", objectif: "Passer 8 portes et surfer 3 vagues", nouveau: "L'œsophage pousse : visez le creux de chaque vague", lieu: "oeso", R: 2.1, v: 16.6, ec: 1.42, vir: 0.8, rp: 0.84, suite: "ppwpEqwpoEpwpuwEpqpwpF", but: { p: 8, w: 3 }, ev: [["hoquet", "chute"], ["spasme", "surf", "bulle"]], fin: "cardia",
       regle: ["Une gorgée d'eau, et ça glisse : l'œsophage se resserre par vagues.", "Passez dans le creux : la vague vous pousse."] },
-    { court: "l'estomac", titre: "L'estomac, enveloppe intacte", objectif: "Passer 10 portes, enveloppe à 50 % au moins", nouveau: "De l'acide partout : surtout, n'ouvrez rien !", lieu: "estomac", R: 3, v: 17, ec: 1.45, vir: 0.55, rp: 0.87, suite: "ppgEpglpqEpgpuqpEgpqgpF", but: { p: 10, e: 50 }, ev: [["eboulis", "tourbillon"], ["bulle", "cavite"]], fin: "maree",
+    { court: "l'estomac", titre: "L'estomac, enveloppe intacte", objectif: "Passer 9 portes, enveloppe à 50 % au moins", nouveau: "De l'acide partout : surtout, n'ouvrez rien !", lieu: "estomac", R: 3, v: 17, ec: 1.45, vir: 0.55, rp: 0.87, suite: "ppgEpglpqEpgpuqpEgpqgpF", but: { p: 9, e: 50 }, ev: [["eboulis", "tourbillon"], ["bulle", "cavite"]], fin: "maree",
       regle: ["Gélule gastrorésistante : l'enveloppe tient, mais pas sans fin.", "Restez au-dessus du lac, évitez les gouttes, n'ouvrez rien."] },
-    { court: "le duodénum", titre: "Le duodénum, au bon pH", objectif: "Ouvrir 4 fois en zone verte et passer 10 portes", nouveau: "Le pH remonte : ouvrez au vert, jamais à l'orange", lieu: "duo", R: 2.2, v: 17.6, ec: 1.4, vir: 0.95, rp: 0.785, suite: "pzpcEzplpqEpkuzplEcpzpopqF", but: { d: 4, p: 10 }, ev: [["renverse", "spasme"], ["secret", "double"]], fin: "ouverture",
+    { court: "le duodénum", titre: "Le duodénum, au bon pH", objectif: "Ouvrir 3 fois en zone verte et passer 8 portes", nouveau: "Le pH remonte : ouvrez au vert, jamais à l'orange", lieu: "duo", R: 2.2, v: 17.6, ec: 1.4, vir: 0.95, rp: 0.785, suite: "pzpcEzplpqEpkuwzplEcpzpopqF", but: { d: 3, p: 8 }, ev: [["renverse", "spasme"], ["secret", "double"]], fin: "ouverture",
       regle: ["Au-dessus de pH 5,5, l'enveloppe peut s'ouvrir : anneau vert.", "Les flèches montrent le courant : compensez, ou profitez-en."] },
-    { court: "l'intestin grêle", titre: "La libération prolongée", objectif: "Libérer 12 doses étalées sur le trajet", nouveau: "Une dose par zone courte, entre les villosités", lieu: "jeju", R: 2.3, v: 18.2, ec: 1.34, vir: 1, rp: 0.78, suite: "zizpEziuzpEiozpizEzqizpizF", but: { d: 12 }, ev: [["double", "surf"], ["noir", "renverse"]], fin: "bouquet",
+    { court: "l'intestin grêle", titre: "La libération prolongée", objectif: "Libérer 11 doses étalées sur le trajet", nouveau: "Une dose par zone courte, entre les villosités", lieu: "jeju", R: 2.3, v: 18.2, ec: 1.34, vir: 1, rp: 0.78, suite: "zizpEziuzpwEiozpizEzqizwpizF", but: { d: 11 }, ev: [["double", "surf"], ["noir", "renverse"]], fin: "bouquet",
       regle: ["Une dose à chaque anneau, régulièrement : c'est l'idée du prolongé.", "Les villosités ondulent : passez entre, sans les toucher."] },
-    { court: "la veine porte", titre: "Le sillage des globules", objectif: "Suivre 1 globule porteur et passer 9 portes", nouveau: "L'enveloppe reste là : la dose voyage en costume", lieu: "porte", R: 2.3, v: 18.8, ec: 1.32, vir: 1, rp: 0.735, suite: "popEotpqoEputoppEqotppoF", but: { t: 1, p: 9 }, ev: [["blanc"], ["tourbillon", "secret"]], fin: "confluence",
+    { court: "la veine porte", titre: "Le sillage des globules", objectif: "Suivre 1 globule porteur et passer 7 portes", nouveau: "L'enveloppe reste là : la dose voyage en costume", lieu: "porte", R: 2.3, v: 18.8, ec: 1.32, vir: 1, rp: 0.735, suite: "popqEotpqowEputoppqEqotwppouqF", but: { t: 1, p: 7 }, ev: [["blanc"], ["tourbillon", "secret"]], fin: "confluence",
       regle: ["La gélule s'est ouverte : la dose voyage, en costume de gélule.", "Collez au globule doré : son sillage vous tire en avant."] },
-    { court: "le foie", titre: "Le premier passage", objectif: "Prendre 3 bons embranchements, passer 9 portes", nouveau: "Le foie trie : suivez le symbole de l'ordonnance", lieu: "foie", R: 2.15, v: 19.2, ec: 1.28, vir: 0.8, rp: 0.735, suite: "pfepEpfoquEpfpeEpfqoppF", but: { f: 3, p: 9 }, ev: [["noir", "spasme"], ["secret", "cavite"]], fin: "geante",
+    { court: "le foie", titre: "Le premier passage", objectif: "Prendre 3 bons embranchements, passer 12 portes", nouveau: "Le foie trie : suivez le symbole de l'ordonnance", lieu: "foie", R: 2.15, v: 19.2, ec: 1.28, vir: 0.8, rp: 0.735, suite: "pfepwEpfoquqEpfpeopEpfqowpfqoppF", but: { f: 3, p: 12 }, ev: [["noir", "spasme"], ["secret", "cavite"]], fin: "geante",
       regle: ["À chaque fourche, prenez le côté du symbole demandé en haut.", "Les enzymes grignotent la dose : attirez-les, puis esquivez."] },
-    { court: "le cœur", titre: "Les valves du cœur", objectif: "Passer 7 valves et 5 portes", nouveau: "Les valves battent : visez leur ouverture", lieu: "coeur", R: 2.3, v: 19.8, ec: 1.3, vir: 0.85, rp: 0.77, suite: "vpvEqvopvEuvepvEpvqovpF", but: { v: 7, p: 5 }, ev: [["chute", "surf"], ["blanc", "double"]], fin: "ejection",
+    { court: "le cœur", titre: "Les valves du cœur", objectif: "Passer 8 valves et 7 portes", nouveau: "Les valves battent : visez leur ouverture", lieu: "coeur", R: 2.3, v: 19.8, ec: 1.3, vir: 0.85, rp: 0.77, suite: "vpvwpEqvopvozEuvepvqoEpvqowvpvoqzpF", but: { v: 8, p: 7 }, ev: [["chute", "surf"], ["blanc", "double"]], fin: "ejection",
       regle: ["La valve ne se ferme jamais tout à fait : visez son ouverture.", "Au milieu on accélère, au bord on retient : choisissez l'instant."] },
-    { court: "la nuit", titre: "Le capillaire de nuit", objectif: "Passer 14 portes à la lueur du phare", nouveau: "Plus de lumière : le phare suit votre gélule", lieu: "nuit", R: 1.95, v: 20.2, ec: 1.26, vir: 1.05, rp: 0.75, suite: "ppqoEpqpuqEpoqipEpqopqpoqF", but: { p: 14 }, ev: [["renverse", "chute"], ["blanc", "tourbillon"]], fin: "aube",
+    { court: "la nuit", titre: "Le capillaire de nuit", objectif: "Passer 18 portes à la lueur du phare", nouveau: "Plus de lumière : le phare suit votre gélule", lieu: "nuit", R: 1.95, v: 20.2, ec: 1.26, vir: 1.05, rp: 0.75, suite: "ppqowEpqpuqzoEpoqipwqEqpopvqpoqziqoppF", but: { p: 18 }, ev: [["renverse", "chute"], ["blanc", "tourbillon"]], fin: "aube",
       regle: ["Le plus fin des vaisseaux, tous feux éteints.", "Le phare éclaire où vous allez ; les portes luisent à peine."] },
-    { court: "la cible", titre: "La cible", objectif: "Poser 7 doses sur le récepteur demandé", nouveau: "Clé et serrure : ouvrez devant le bon récepteur", lieu: "cible", R: 2.4, v: 20.6, ec: 1.3, vir: 0.9, rp: 0.77, suite: "prqEorvpreEupfrpEvrqorvrpF", but: { d: 7 }, ev: [["double", "renverse"], ["blanc", "secret"]], fin: "cellule",
+    { court: "la cible", titre: "La cible", objectif: "Poser 8 doses sur le récepteur demandé", nouveau: "Clé et serrure : ouvrez devant le bon récepteur", lieu: "cible", R: 2.4, v: 20.6, ec: 1.3, vir: 0.9, rp: 0.77, suite: "prqowEorvpreqrEupfrpowqEvrqotrvqroqrpF", but: { d: 8 }, ev: [["double", "renverse"], ["blanc", "secret"]], fin: "cellule",
       regle: ["Trois récepteurs sur la paroi, un seul porte votre symbole.", "Approchez-vous de lui, puis ouvrez dans l'anneau."] },
   ];
   const DUREE = { p: 1, q: 1.05, z: 1.35, l: 1.3, o: 1, w: 1.25, g: 1.1, i: 1.1, c: 0, k: 0, t: 3.4, e: 1.3, f: 2.7, v: 1.15, r: 1.6, u: 0.75, "-": 1 };
@@ -55,13 +55,15 @@
   const tour = n => {
     n = Math.max(0, n | 0); if (n < NIV.length) return Object.assign({ n }, NIV[n]);
     const m = n - NIV.length, B0 = NIV[1 + m % 9], k = 2 + Math.floor(m / 9), h = hasard(n * 977 + 5), u = m + 2, T = Object.assign({ n }, B0); delete T.nouveau;
-    T.titre = "Prise n° " + k + " : " + B0.court; T.v = Math.min(30, B0.v * 0.35 + 20.6 * 0.65 + 0.8 * u); T.ec = Math.max(0.74, 1.27 - 0.052 * u); T.rp = Math.max(0.4, 0.77 - 0.045 * u); T.dur = Math.min(2.4, 1.15 + 0.08 * u);
-    const autres = B0.lieu === "estomac" ? "gqow" : "voqwei"; T.suite = B0.suite.split("").map(c => c === "p" && h() < 0.4 ? "q" : c === "o" && h() < 0.4 ? autres[Math.floor(h() * autres.length)] : c).join("");
+    T.titre = "Prise n° " + k + " : " + B0.court; T.v = Math.min(30, B0.v * 0.35 + 20.6 * 0.65 + 0.8 * u); T.ec = Math.max(0.74, 1.27 - 0.058 * u); T.rp = Math.max(0.4, 0.77 - 0.05 * u); T.dur = Math.min(2.4, 1.15 + 0.08 * u);
+    // Un parcours d'une quarantaine d'étapes, comme au dixième niveau : ce qui manque vient du lieu suivant, sans rien qui jure avec l'estomac.
+    { const X = NIV[1 + (m + 4) % 9].suite.replace(B0.lieu === "estomac" ? /[EFzlrtfviec-]/g : /[EFgl]/g, ""), q = Math.max(0, 36 - B0.suite.length), i = B0.suite.lastIndexOf("E"); T.suite = B0.suite.slice(0, i) + X.slice(0, q) + B0.suite.slice(i); }
+    const autres = B0.lieu === "estomac" ? "gqow" : "voqwei"; T.suite = T.suite.split("").map(c => c === "p" && h() < 0.4 ? "q" : c === "o" && h() < 0.4 ? autres[Math.floor(h() * autres.length)] : c).join("");
     // Les rebondissements se mêlent aussi : ceux du lieu, plus un venu d'ailleurs.
     T.ev = [B0.ev[0].concat(B0.ev[1]), B0.lieu === "estomac" ? ["eboulis", "tourbillon", "chute", "surf"] : TOUS];
     // L'objectif monte sans jamais demander plus de 92 % de ce que le tracé propose : il reste à portée.
     const dispo = c => (T.suite + FINS[T.fin]).split("").filter(x => ({ p: "pq", d: "zr", w: "w", t: "t", f: "f", v: "v" })[c].includes(x)).length;
-    T.but = {}; for (const c in B0.but) T.but[c] = c === "e" ? 55 : Math.min(B0.but[c] + (c === "p" ? 2 : 1) + Math.floor(m / 5), Math.floor(dispo(c) * Math.min(0.92, 0.84 + 0.01 * m)));
+    T.but = {}; for (const c in B0.but) T.but[c] = c === "e" ? 55 : Math.min(Math.max(B0.but[c] + (c === "p" ? 2 : 1) + Math.floor(m / 5), Math.floor(dispo(c) * (0.76 + 0.012 * Math.min(12, m)))), Math.floor(dispo(c) * Math.min(0.92, 0.84 + 0.01 * m)));
     T.nouveau = m % 3 === 0 ? ["Même ordonnance, posologie corsée", "Des surprises venues d'autres lieux", "Portes plus étroites, allure plus vive"][Math.floor(m / 3) % 3] : undefined; if (!T.nouveau) delete T.nouveau;
     T.objectif = phrase(T.but); return T;
   };
@@ -185,10 +187,10 @@
   const VAL = e => e.g === "p" ? REG.porte + REG.centre : e.g === "z" ? (e.ok ? REG.juste + REG.parfaite : 0) : e.g === "w" ? REG.vague + REG.creux : e.g === "v" ? REG.valve + REG.grande : e.g === "f" ? REG.bon : e.g === "t" ? REG.sillage * 3 : e.g === "b" ? REG.frole * 0.35 : e.g === "m" ? (e.or ? REG.flacon : REG.grain) : e.g === "a" ? (e.sauf ? 0 : REG.piste) : e.g === "x" ? REG.secret : e.g === "u" ? REG.objet : 0;
   const COMPTE = "pzwvftax", mult = c => Math.min(4, 1 + 0.5 * Math.floor(c / 2)), palier = s => s.plein > 0 ? 4 : Math.min(3, Math.floor(mult(s.chaine)) - 1);
 
-  // À armes égales : chaque niveau a son tracé, le même pour tous et à chaque essai. Ces tracés ont été choisis parmi seize à vingt-quatre,
+  // À armes égales : chaque niveau a son tracé, le même pour tous et à chaque essai. Ces tracés ont été choisis parmi douze à vingt-quatre,
   // au plus près de la difficulté moyenne du niveau (gelule-etalon.js graines). Une autre graine ne sert qu'aux bancs.
-  const GRAINES = [5, 4, 4, 2, 24, 21, 17, 19, 4, 4, 11, 6, 12, 6, 9, 9, 4, 6, 14, 7, 6, 7, 4, 12];
-  const PARFAIT = [[4066, 38.0], [4324, 35.9], [3492, 48.2], [4684, 40.4], [4547, 48.6], [3848, 49.6], [4008, 48.4], [3192, 41.6], [4095, 43.2], [4904, 51.0], [3978, 34.1], [3702, 40.9], [4997, 35.1], [4207, 40.9], [3376, 42.0], [3517, 41.4], [3671, 30.6], [4811, 36.5], [4525, 33.2], [3721, 27.4], [3579, 33.8], [4406, 30.3], [4639, 35.5], [3856, 37.6]];
+  const GRAINES = [5, 4, 11, 23, 8, 24, 14, 9, 24, 9, 5, 3, 2, 3, 7, 1, 7, 5, 7, 6, 3, 1, 7, 6];
+  const PARFAIT = [[4122, 38.0], [4333, 35.9], [3476, 47.6], [5011, 41.1], [5090, 48.2], [4600, 55.2], [5321, 57.7], [5005, 53.4], [6530, 57.5], [6813, 61.7], [6282, 49.1], [5997, 51.5], [6599, 41.6], [6970, 47.6], [5834, 48.9], [5790, 47.8], [5390, 38.5], [6609, 40.2], [6112, 43.1], [5734, 37.5], [5543, 42.2], [5669, 35.9], [6808, 39.2], [4468, 41.2]];
   function creer(n, graine, o) {
     const T = tour(n), h = hasard((graine || GRAINES[T.n] || 1 + T.n) * 7919 + n * 31), { E, M, FG, REL, L } = semer(T, h), F = E.filter(e => e.g === "f"), axe = tracer(T, L, h, F, FG, REL, E.filter(e => "pwva".includes(e.g)));
     // Le meilleur brut possible, série comprise.
@@ -202,13 +204,15 @@
   const compte = (s, cause) => { const f = valeur(s), g = f - s.vu; if (g <= 0) return 0; s.vu = f; s.cau[cause] = (s.cau[cause] || 0) + g; return g; };
   // Un geste réussi. L : ses parts [cause, valeur] ; la part due au multiplicateur va à la série. o : { mot, x, y, suite }. La série monte et,
   // à douze d'affilée, le plein débit s'ouvre pour quelques secondes.
+  const appoint = (s, g) => (10.001 - g) / (1 + s.n / 2) * s.ref[0] / VOL[2];         // ce qui manque au brut pour qu'un gain de g points en fasse dix
   function gagne(s, L, o) {
     const m = s.plein > 0 ? 4 : Math.min(3.5, mult(s.chaine)); let v = 0, g = 0; for (const [c, q] of L) { s.brut += q; v += q; g += compte(s, c); } s.brut += v * (m - 1); g += compte(s, "serie");
+    if (g < 10 && !s.prime) { s.brut += appoint(s, g); g += compte(s, L[0][0]); }          // une réussite nommée vaut toujours une dizaine au moins : le score du haut bouge à chaque fois
     s.evt.push(["pts", L[L.length - 1][0], g, o.x === undefined ? s.x : o.x, o.y === undefined ? s.y : o.y, o.mot || "", m, o.riche]); if (!o.suite) return; s.chaine++; s.stats.serie = Math.max(s.stats.serie, s.chaine); s.evt.push(["serie", s.chaine]);
     if (s.chaine >= 12 && s.plein <= 0 && s.chaine >= (s.rearme || 0)) { s.plein = REG.tplein; s.rearme = s.chaine + 9; s.evt.push(["plein"]); }
   }
   // Un gain sans série, au fil de l'eau (sillage, grains) : mêmes comptes, annonces regroupées à l'image.
-  const grappille = (s, c, v, x, y, mot) => { const m = s.plein > 0 && (c === "grain" || c === "flacon") ? 4 : mult(s.chaine); s.brut += v; let g = compte(s, c); s.brut += v * (m - 1); g += compte(s, "serie"); s.evt.push(["pts", c, g, x, y, mot || "", m]); };
+  const grappille = (s, c, v, x, y, mot) => { const m = s.plein > 0 && (c === "grain" || c === "flacon") ? 4 : mult(s.chaine); s.brut += v; let g = compte(s, c); s.brut += v * (m - 1); g += compte(s, "serie"); if (mot && g < 10) { s.brut += appoint(s, g); g += compte(s, c); } s.evt.push(["pts", c, g, x, y, mot || "", m]); };
   const casse = (s, tout) => { const a = s.chaine; s.chaine = tout ? 0 : Math.floor(s.chaine / 2); if (tout) s.plein = 0; s.rearme = 0; if (mult(s.chaine) < mult(a)) { s.cassees++; s.evt.push(["casse", a, s.chaine]); } };
   // Une perte d'enveloppe (ou de dose), rangée sous son motif.
   const perd = (s, q, motif, mot, x, y) => { q = Math.min(s.env, q); s.env -= q; s.per[motif] = (s.per[motif] || 0) + q; s.evt.push(["perte", motif, q, x === undefined ? s.x : x, y === undefined ? s.y : y, mot || ""]); };
@@ -301,7 +305,10 @@
       if (i === s.i0 && a < -27 && (e.fait || e.g === "c" && s.d > e.b) && s.four?.e !== e) s.i0++;
     }
     if (s.four && s.d - s.four.e.m > 58) s.four = null;
-    if (s.env <= 0) return arreter(s, "vide"); if (s.d >= s.L) { s.brut += REG.envie * s.env / 100; const g = compte(s, "enveloppe"); s.brut += REG.temps * borne((s.ref[1] * 1.22 - s.t) / (s.ref[1] * 0.27), 0, 1); const h = compte(s, "temps"); s.arrivee = true; arreter(s, "bout"); s.evt.push(["pts", "enveloppe", g, s.x, s.y, "", 1], ["pts", "temps", h, s.x, s.y, "", 1], ["pts", "arrivee", compte(s, "arrivee"), s.x, s.y, "Arrivée", 1]); }
+    if (s.env <= 0) return arreter(s, "vide"); if (s.d >= s.L) {
+      s.arrivee = true; arreter(s, "bout"); const dit = (c, m) => s.evt.push(["pts", c, compte(s, c), s.x, s.y, m, 1]); if (s.reussi) { s.prime = 1; dit("objectif", "Objectif"); s.prime = 2; dit("adresse", "Adresse"); const g = s.cau.adresse || 0, K = Object.keys(s.cau).filter(c => !["adresse", "trajet", "objectif"].includes(c)), t = K.reduce((a, c) => a + s.cau[c], 0); if (t > 0) { for (const c of K) s.cau[c] *= 1 + g / t; delete s.cau.adresse; } }   // au bilan, l'adresse se range sous les gestes qui l'ont gagnée
+      s.brut += REG.envie * s.env / 100; dit("enveloppe", ""); s.brut += REG.temps * borne((s.ref[1] * 1.22 - s.t) / (s.ref[1] * 0.27), 0, 1); dit("temps", "");
+    }
   }
   // Distance de la gélule à une villosité, tige souple partant de la paroi.
   const villus = (e, s, x, y) => { const an = e.th + 0.09 * Math.sin(s.t * 1.7 + e.f), c = Math.cos(an), n = Math.sin(an), u = borne(x * c + y * n, s.T.R - e.l, s.T.R); return hyp(x - c * u, y - n * u); };
@@ -315,9 +322,10 @@
   }
   // Le ralenti des grands moments étire le temps du jeu, pas celui de l'écran.
   function pas(s, dt) { dt = Math.min(dt, 0.25); if (s.ral > 0) { s.ral -= dt; dt *= 0.36; } s.reste = (s.reste || 0) + dt; while (s.reste >= PAS && !s.fini) { s.reste -= PAS; petit(s, PAS); } if (s.fini) s.reste = 0; }
-  // Points, tous additifs : un même geste vaut toujours la même chose. L'objectif paie 900 à mesure qu'on le remplit, le trajet 60, l'arrivée réussie 40 :
-  // tout juste atteint, 1 000. L'adresse (centres, doses, série, frôlés, temps…) fait le reste : 1 500 de plus pour un pilote parfait, 3 000 au plafond.
-  function valeur(s) { const b = s.T.but, L = Object.keys(b).filter(k => k !== "e"); let a = 60 * borne(s.d / s.L, 0, 1) + (s.arrivee && s.reussi ? 40 : 0); for (const k of L) a += 900 / L.length * Math.min(1, s.eu[k] / b[k]); return (1 + s.n / 2) * Math.min(3000, a + 1500 * s.brut / s.ref[0]); }
+  // Points. En vol, chaque réussite paie tout de suite : l'objectif (VOL[0]) à mesure qu'on le remplit, le trajet (VOL[1]), l'adresse (VOL[2] pour un pilote parfait) ; la somme reste
+  // sous 1 000, un niveau manqué n'allume donc jamais d'étoile. L'arrivée réussie complète jusqu'à 1 000 (prime d'objectif), puis paie l'adresse entière : 1 520 pour un pilote parfait, 3 000 au plafond.
+  const VOL = [330, 40, 590];
+  function valeur(s) { const b = s.T.but, L = Object.keys(b).filter(k => k !== "e"); const q = s.brut / s.ref[0]; if (s.prime) return (1 + s.n / 2) * Math.min(3000, 1000 + (s.prime > 1 ? 1520 * q : 0)); let a = VOL[1] * borne(s.d / s.L, 0, 1) + VOL[2] * q; for (const k of L) a += VOL[0] / L.length * Math.min(1, s.eu[k] / b[k]); return (1 + s.n / 2) * Math.min(990, a); }
   const score = s => Math.round(Math.max(s.vu, valeur(s)) / 10) * 10;
 
   /* ================= Le dessin ================= */
@@ -762,7 +770,7 @@
 
     /* --- D'où viennent les points : chaque gain part de l'endroit où il a lieu, dit sa raison, puis rejoint le total ; chaque perte rejoint sa jauge --- */
     // seaux : ce qui attend d'être annoncé, par cause, au point près ; on annonce des dizaines entières, le reste patiente. La somme des annonces est donc le score.
-    const NOMC = { grain: "Grains", flacon: "Flacons d'or", sillage: "Sillage", crete: "Grande vague", enveloppe: "Enveloppe gardée", arrivee: "Arrivée", temps: "Vitesse", trajet: "Trajet" }, FILE = { grain: 1, flacon: 1, sillage: 1, crete: 1 }, RICHE = { flacon: 1, tout: 1, seme: 1, secret: 1 };
+    const NOMC = { grain: "Grains", flacon: "Flacons d'or", sillage: "Sillage", crete: "Grande vague", enveloppe: "Enveloppe gardée", objectif: "Objectif", adresse: "Adresse", temps: "Vitesse", trajet: "Trajet" }, FILE = { grain: 1, flacon: 1, sillage: 1, crete: 1 }, RICHE = { flacon: 1, tout: 1, seme: 1, secret: 1 };
     const seaux = {}, vols = [], traits = [], bat = {}, pertes = {}; let etiq = null, dite = 0, posee = 0, cass = null, cote = 1, fant = 100, pastT = -9, msgVu = -9, trajetVu = 0, euVu = Object.assign({}, s.eu), petiteT = null; s.dites = [];
     const ecran = (x, y) => { const p = P3(s.d, x, y); return p ? [borne(p[0], 20, W - 20), borne(p[1], 60, H - 60)] : [G0[0], G0[1]]; };
     const lancerVol = (v, x, y, c) => { if (!v) return; const d = vols[vols.length - 1]; if (vols.length > 3 && d && tv - d.t < 0.12) { d.v += v; return; } vols.push({ v, x, y, c, t: tv }); };
@@ -796,7 +804,7 @@
       return false;
     }
     // Le bilan : d'où viennent les points, en barres dont la somme est le score ; ce qui a coûté ; un conseil.
-    const FAMC = [["Trajet", "trajet", "arrivee"], ["Portes", "porte"], ["Pleins centres", "centre"], ["Doses", "dose", "parfaite"], ["Vagues", "vague"], ["Valves", "valve", "grande"], ["Bonnes branches", "fourche"], ["Sillage", "sillage"], ["Surprises", "iris", "crete", "piste", "grain", "flacon", "tout", "secret", "rebond", "seme", "objet"], ["Frôlés", "frole"], ["Série", "serie"], [costume ? "Dose gardée" : "Enveloppe", "enveloppe"], ["Vitesse", "temps"]];
+    const FAMC = [["Prime d'objectif", "objectif"], ["Adresse", "adresse"], ["Trajet", "trajet"], ["Portes", "porte"], ["Pleins centres", "centre"], ["Doses", "dose", "parfaite"], ["Vagues", "vague"], ["Valves", "valve", "grande"], ["Bonnes branches", "fourche"], ["Sillage", "sillage"], ["Surprises", "iris", "crete", "piste", "grain", "flacon", "tout", "secret", "rebond", "seme", "objet"], ["Frôlés", "frole"], ["Série", "serie"], [costume ? "Dose gardée" : "Enveloppe", "enveloppe"], ["Vitesse", "temps"]];
     let bil = null; function etablir() {
       const tot = score(s); let L = FAMC.map(f => [f[0], f.slice(1).reduce((a, c) => a + (s.cau[c] || 0), 0)]).filter(x => x[1] > 0.5).sort((a, b) => b[1] - a[1]); if (L.length > 7) { const q = L.splice(6); L.push(["Le reste", q.reduce((a, x) => a + x[1], 0)]); }
       let reste = tot; const R0 = L.map(x => { const a = Math.floor(x[1] / 10) * 10; reste -= a; return a; }); L.map((x, i) => [x[1] - R0[i], i]).sort((a, b) => b[0] - a[0]).forEach(x => { if (reste > 0) { R0[x[1]] += 10; reste -= 10; } }); L = L.map((x, i) => [x[0], R0[i]]).filter(x => x[1]);
@@ -894,7 +902,7 @@
           const h = HAUT[e[0]]; if (h) onde = { t: tv, x: e[1] === undefined ? s.x : e[1], y: e[2] === undefined ? s.y : e[2], c: h[0], k: h[1] };
           if (e[0] === "porte" || e[0] === "frole") vib("tic"); else if (e[0] === "centre" || e[0] === "vague" || e[0] === "valve" || e[0] === "bon" || e[0] === "porteur") vib("ok"); else if (e[0] === "dose") { memo.gTouche = 1; vib("ok"); grener(22, [OR, "#FF9A5A", C], 1.6); } else if (e[0] === "parfaite") { vib("bravo"); grener(40, [OR, "#FF9A5A", C, "#FF8CC8"], 3); if (!calme) feuR = tv; memo.gTouche = 1; } else if (e[0] === "perdu" || e[0] === "acide") { vib("rate"); grener(12, ["#A9A4C6", "#7A6C96"], 1.6); } else if (e[0] === "choc") { vib("coup"); secoue = 0.45; } else if (e[0] === "brule") vib("tic"); else if (e[0] === "ratee") vib("rate"); else if (e[0] === "fin") vib(s.reussi ? "bravo" : "fin");
         }
-        if (s.phase !== "fiche" && opt.onScore) { const v = s.fini ? score(s) : posee; if (v > direct) { direct = v; opt.onScore(v); } }
+        if (s.phase !== "fiche" && opt.onScore) { const v = s.fini ? score(s) : dite; if (v > direct) { direct = v; opt.onScore(v); } }
         if (s.fini) { clos = true; lache(); const st = Object.assign({}, s.stats), d = bilan() + (st.centres ? ", " + pl(st.centres, "plein centre", "pleins centres") : "") + (st.parfaites ? ", " + pl(st.parfaites, "dose parfaite", "doses parfaites") : "") + ", " + (costume ? "dose" : "enveloppe") + " à " + Math.ceil(s.env) + " %"; s.dites.push(["Arrivée", score(s) - dite]); dite = score(s); bil = s.bil = etablir(); cv.setAttribute("aria-label", "Bilan. " + bil.L.map(x => x[0] + " " + x[1]).join(", ") + ". " + bil.D.join(", ") + ". " + bil.con);
           passer = () => { if (tv - bil.t < 0.8) return; passer = null; clearTimeout(minuterie); arret(); liberer(); retirer(); if (!arrete) opt.onFin({ reussi: s.reussi, score: score(s), detail: d, stats: st }); }; minuterie = setTimeout(() => { if (passer) { bil.t = -99; passer(); } }, 4600); if (s.reussi) soin = tv; }
       } else { s.v += ((s.reussi ? T.v * 1.3 : T.v * 0.25) - s.v) * Math.min(1, 3 * dt); s.d += s.v * dt; s.t += dt; }

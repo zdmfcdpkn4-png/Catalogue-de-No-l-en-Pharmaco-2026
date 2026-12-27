@@ -13,7 +13,7 @@
   // Coups de la mascotte : g, d (le gant de ce côté de l'écran), b (les deux gants, on se baisse), r (la rafale, on se protège), v (la charge du ventre, on s'écarte) ; en capitale, G et D : une feinte.
   const REG = {
     pas: 1 / 120, esq: 0.6, pile: 0.12, tard: 0.07, repriseEsq: 0.5, jab: 0.2, upper: 0.36, upperT: 0.1, sonne: 0.34, toc: 0.34, tampon: 0.26, memoire: 0.45, charge: 0.9, zone: [0.55, 0.9], trop: 1.25, croix: 0.13,
-    nette: 0.34, rafale: 0.24, repos: 2.3, feinte: 0.8, sansFaute: 2800, serie: 0.03, serieMax: 4,
+    nette: 0.34, rafale: 0.24, repos: 2.3, feinte: 0.8, sansFaute: 2800, serie: 0.03, serieMax: 4, melee: 0.3,
   };
   const PARADE = { g: [1], d: [3], b: [2], v: [1, 3], r: [] };
   // Un geste de la partition : direction facultative (h, d, b, g) et bouton (J jaune, O orange, O~ orange tenu puis lâché) ; « !b » : la mascotte riposte, on se baisse.
@@ -42,23 +42,31 @@
   ];
   const fr = v => String(v).replace(/\B(?=(\d{3})+$)/g, " "), gerer = L => L.lignes || (L.lignes = L.script.map(l => l.split(" ").map(m => { const [a, c] = m.split(":"); return { att: a.split(""), co: COMBOS[c] }; })));
   const suite10 = (a, b, n) => mel(a, b, Math.pow(n / 9, 0.85)); // d'un bout à l'autre des dix niveaux, d'un pas régulier
-  const TIENT = [5, 6.5, 6, 5.5, 5.2, 5.2, 4, 5, 6, 6], TOURS = {}; // coups encaissés avant que nos gants soient à plat
+  const TIENT = [5, 6.5, 6, 5.5, 5.8, 6.4, 6.5, 9.5, 11.5, 13], TOURS = {}; // coups encaissés avant que nos gants soient à plat
   function tour(n) {
     if (TOURS[n]) return TOURS[n]; let L; const m = Math.min(n, 9);
     if (n < 10) L = Object.assign({ n }, DESSINES[n]); else { // au-delà : les partitions des derniers niveaux, reprises tournées d'un cran, toujours un peu plus vives
       const k = n - 10, T = REVANCHES[k % 5], tr = Math.floor(k / 5), S = DESSINES[T.s].script, q = (k + tr) % S.length; L = Object.assign({ n, boutons: 3 }, T, { script: S.slice(q).concat(S.slice(0, q)), titre: T.titre + (tr ? " " + (tr + 1) : ""), nouveau: tr ? undefined : T.nouveau }); }
-    const v = n < 10 ? 1 : 0.72 + 0.28 * Math.pow(0.93, n - 9), coef = 1 + n / 2;
-    Object.assign(L, { coef, tele: suite10(1.25, 0.8, m) * v, tele2: suite10(0.95, 0.61, m) * v, pause: suite10(0.75, 0.36, m) * v, base: suite10(0.85, 0.5, m) * v, geste: suite10(0.72, 0.44, m) * v, force: 100 / (n < 10 ? TIENT[n] : 7), objectif: fr(1000 * coef) + " points, et de l'air jusqu'au gong" });
-    const Q = gerer(L); L.etapes = Q.reduce((a, r) => a + r.length, 0); L.k = REG.sansFaute * coef / brutParfait(L); return TOURS[n] = L;
+    const v = n < 10 ? 1 : [0.84, 0.66, 0.52, 0.42, 0.4][Math.min(4, n - 10)], coef = 1 + n / 2;
+    Object.assign(L, { coef, tele: suite10(1.25, 0.8, m) * v, tele2: suite10(0.95, 0.61, m) * v, pause: suite10(0.75, 0.36, m) * v, base: suite10(0.85, 0.5, m) * v, geste: suite10(0.72, 0.44, m) * v, force: 100 / (n < 10 ? TIENT[n] : Math.max(4, 17 - n)), objectif: fr(1000 * coef) + " points, et de l'air jusqu'au gong" });
+    const Q = gerer(L); L.etapes = Q.reduce((a, r) => a + r.length, 0); L.k = REG.sansFaute * coef / brutParfait(L); L.elan = brutParfait(L, 2) * L.k / coef - REG.sansFaute; return TOURS[n] = L;
   }
   // Ce que vaut chaque geste, avant d'être ramené à l'échelle du niveau. Deux parts : le geste juste, et sa finesse (de 0 à 1).
   const VAUT = { esquive: [24, 26], garde: [20, 0], rafale: [42, 20], lue: [50, 0], J: [30, 0], croixJ: [38, 0], O: [36, 0], charge: [40, 22], fini: [12, 14] }; // fini : par appui, une fois l'enchaînement complet
+  // Du total brut au score (tous deux ramenés au niveau 1). Par niveau : le brut de l'or, d'une première erreur, d'un sans-faute, d'un sans-faute précis, calculés par « calage » de l'étalon.
+  // Seule la tranche de l'or au sans-faute se resserre : une vraie erreur laisse sous 2 440, le platine demande en plus la précision et la vivacité. Aux niveaux 1 et 2, l'or supporte deux petites erreurs.
+  // e : ce que l'élan ajoute au brut ; il aide jusqu'à l'or, il n'achète pas le platine.
+  const PALIERS = [[2012, 2679, 2730, 2752], [2250, 2662, 2735, 2751], [2250, 2671, 2730, 2755], [2250, 2695, 2750, 2770], [2250, 2664, 2733, 2758], [2250, 2633, 2660, 2688], [2250, 2697, 2732, 2747], [2250, 2666, 2695, 2724], [2250, 2673, 2695, 2726], [2250, 2626, 2645, 2672], [2250, 2642, 2671, 2695], [2250, 2552, 2589, 2604], [2250, 2520, 2557, 2572]];
+  function valeur(v, n, e) {
+    const [o, u, k, z] = PALIERS[Math.min(n, PALIERS.length - 1)], T = [[0, 0], [o, 2250], [u + e, 2430], [k + e, 2445], [z + e, 2510], [REG.sansFaute + e, 2700], [4000, 3000]];
+    for (let i = 1; i < T.length; i++) if (v <= T[i][0]) { const [a, x] = T[i - 1], [b, y] = T[i]; return x + (y - x) * (v - a) / (b - a); } return 3000;
+  }
   const vautGeste = c => c.esq ? "esquive" : c.b ? (c.tenu ? "charge" : "O") : c.v ? "croixJ" : "J";
-  function brutParfait(L) { let t = 0, serie = 0; L.lignes.forEach((R1, i) => R1.forEach((e, j) => { const x = (1 + REG.serie * Math.min(REG.serieMax, serie)) * (i === L.lignes.length - 1 && j === R1.length - 1 ? 2 : 1), somme = q => VAUT[q][0] + VAUT[q][1]; let r = 0; for (const a of e.att) r += somme(a === "r" ? "rafale" : a < "a" ? "lue" : "esquive"); for (const g of e.co.g) r += somme(vautGeste(lire[g])); if (e.co.g.length > 1) r += e.co.appuis * somme("fini"); t += r * x; serie++; })); return t; }
+  function brutParfait(L, elan) { let t = 0, serie = elan || 0; L.lignes.forEach((R1, i) => R1.forEach((e, j) => { const x = (1 + REG.serie * Math.min(REG.serieMax, serie)) * (i === L.lignes.length - 1 && j === R1.length - 1 ? 2 : 1), somme = q => VAUT[q][0] + VAUT[q][1]; let r = 0; for (const a of e.att) r += somme(a === "r" ? "rafale" : a < "a" ? "lue" : "esquive"); for (const g of e.co.g) r += somme(vautGeste(lire[g])); if (e.co.g.length > 1) r += e.co.appuis * somme("fini"); t += r * x; serie++; })); return t; }
 
   function creer(n, _, mem, elan) { // pas de hasard : à armes égales
     const L = tour(n), s = {
-      n, L, coef: L.coef, t: 0, evt: [], air: 100, score: 0, but: 1000 * L.coef, reussi: false, fini: false, pompe: mem && mem.pompe ? 1 : 0, pompee: false, rep: 0, i: -1, fait: 0,
+      n, L, coef: L.coef, t: 0, evt: [], air: 100, score: 0, brut: 0, elan: elan ? L.elan : 0, vrac: 0, but: 1000 * L.coef, reussi: false, fini: false, pompe: mem && mem.pompe ? 1 : 0, pompee: false, rep: 0, i: -1, fait: 0,
       moi: { act: "", ta: 0, duree: 0, main: "d", vise: "", cran: -1, der: -1, tLeve: -9, esq: null, zig: 0, bloque: 0, garde: false, tg: 0, charge: 0, tampon: null, dir: null },
       a: { etat: "repos", te: 0, dur: REG.repos + 0.4, pause: 0, att: null, suite: [], combo: L.lignes[0][0].co, k: 0, vu: [], propre: true, juste: true, cible: "", milieu: 0, ouvertures: 0, forme: L.formes ? 2 : -1, style: 0, der: null, final: false },
       corps: Array.from({ length: L.m === "duo" ? 2 : 1 }, () => ({ pv: 1, max: 1 })), serie: elan ? 2 : 0, serieBest: 0, nets: 0, coups: 0, file: 0, fileMax: 0, contres: 0, enchaine: 0, demandes: 0, esquives: 0, tardives: 0, propres: 0, subis: 0, subisRep: 0, faux: 0, tocs: 0, lues: 0, trompes: 0,
@@ -66,9 +74,11 @@
     dit(s, "reprise", 0); return s;
   }
   const dit = (s, e, q) => s.evt.push([e, q]), airAdv = s => borne(1 - s.score / (2500 * s.coef), 0, 1);
+  // melee : au deuxième gant lancé dans une garde fermée, les gains baissent, jusqu'à ce que des échanges sans faute l'effacent. Marteler ne paie pas ; une erreur isolée ne coûte rien de plus.
+  const melee = s => 1 / (1 + REG.melee * Math.max(0, s.vrac - 1));
   function gagner(s, cle, u, raison, fois) { // le seul endroit où le score monte : « + points » et score du haut ne font qu'un
-    const q = VAUT[cle], v = Math.round((q[0] + q[1] * borne(u === undefined ? 1 : u, 0, 1)) * (fois || 1) * s.L.k * (1 + REG.serie * Math.min(REG.serieMax, s.serie)) * (s.a.final ? 2 : 1) / 10) * 10, avant = s.score;
-    s.score = Math.min(3000 * s.coef, s.score + v); s.corps.forEach(c => { c.pv = Math.max(0.02, airAdv(s)); }); dit(s, "gain", { v: s.score - avant, raison, fort: cle === "fini" }); if (avant < s.but && s.score >= s.but) dit(s, "objectif");
+    const q = VAUT[cle], avant = s.score; s.brut += (q[0] + q[1] * borne(u === undefined ? 1 : u, 0, 1)) * (fois || 1) * s.L.k * (1 + REG.serie * Math.min(REG.serieMax, s.serie)) * (s.a.final ? 2 : 1) * melee(s);
+    s.score = Math.min(3000 * s.coef, Math.max(avant + 10, Math.round(valeur(s.brut / s.coef, s.n, s.elan) * s.coef / 10) * 10)); s.corps.forEach(c => { c.pv = Math.max(0.02, airAdv(s)); }); dit(s, "gain", { v: s.score - avant, raison, fort: cle === "fini" }); if (avant < s.but && s.score >= s.but) dit(s, "objectif");
   }
   function preparer(s) {
     const A = s.a, L = s.L; let R1 = L.lignes[s.rep]; s.i++;
@@ -98,7 +108,7 @@
     const A = s.a, M = s.moi, q = A.att.q; s.air -= s.L.force; s.subis++; s.subisRep++; s.file = 0; A.propre = false; M.act = "sonne"; M.ta = 0; M.duree = REG.sonne; M.charge = 0; dit(s, "recu", q); if (A.milieu) { A.vu[A.k] = "non"; A.milieu = 0; A.suite = []; }
     if (s.air <= 0) { if (s.pompe) { s.pompe = 0; s.pompee = true; s.air = 50; dit(s, "pompe"); } else { s.air = 0; dit(s, "plat"); return finir(s); } } reposer(s, 0.45); if (!A.suite.length) clore(s);
   }
-  function clore(s) { const A = s.a; s.fait++; if (A.propre) { s.nets++; s.serie++; s.serieBest = Math.max(s.serieBest, s.serie); } else s.serie = 0; dit(s, "echange", A.propre); }
+  function clore(s) { const A = s.a; s.fait++; if (A.propre) { s.vrac = Math.max(0, s.vrac - 1); s.nets++; s.serie++; s.serieBest = Math.max(s.serieBest, s.serie); } else s.serie = 0; dit(s, "echange", A.propre); }
   function finir(s) { if (s.fini) return; s.fini = true; s.reussi = s.score >= s.but && s.air > 0; s.moi.garde = false; dit(s, s.reussi ? "victoire" : "defaite"); }
   /* --- L'enchaînement --- */
   function avancer(s) {
@@ -118,7 +128,7 @@
   /* --- Les gestes --- */
   function croix(s, d) {
     const M = s.moi; if (s.fini) return; if (d < 0) { if (M.cran >= 0) { M.der = M.cran; M.tLeve = s.t; } M.cran = -1; return; } M.cran = d; if (M.dir) { const c = lire[s.a.combo.g[s.a.k]]; if (s.a.etat === "ouvert" && c && c.d === d) { M.dir = null; M.vise = c.v; if (!c.b) M.act = M.main = d === 3 ? "g" : d === 1 ? "d" : M.main; return porter(s, c); } } if (!d || M.bloque > 0 || s.a.etat === "ouvert") return;
-    if (s.a.etat === "gonfle" && !s.a.att.feinte && M.esq && M.esq.d !== d && s.t - M.esq.t < 0.7 && ++M.zig > 1) { M.bloque = 0.6; M.zig = 0; M.esq = null; M.act = "sonne"; M.ta = 0; M.duree = 0.5; dit(s, "vacille"); return; } // à gigoter dans tous les sens, on perd l'équilibre
+    if (s.a.etat === "gonfle" && !s.a.att.feinte && M.esq && M.esq.d !== d && s.t - M.esq.t < 0.7 && ++M.zig > 1) { M.bloque = 0.6; M.zig = 0; M.esq = null; M.act = "sonne"; M.ta = 0; M.duree = 0.5; s.vrac++; dit(s, "vacille"); return; } // à gigoter dans tous les sens, on perd l'équilibre
     if ((s.a.etat === "gonfle" && s.a.att.feinte || s.a.etat === "feinte") && !s.a.lue && !s.a.trompe) { s.a.trompe = true; s.a.propre = false; s.trompes++; s.air = Math.max(1, s.air - s.L.force / 2); dit(s, "trompe"); }
     M.esq = { d, t: s.t }; M.act = d === 1 ? "ed" : d === 3 ? "eg" : "eb"; M.ta = 0; M.duree = REG.repriseEsq; M.tampon = null;
   }
@@ -128,7 +138,7 @@
     if (A.att && A.att.feinte && !A.lue && !A.trompe && (A.etat === "feinte" || A.etat === "gonfle" && A.te > 0.2) && b === 0) { A.lue = true; s.lues++; s.contres++; M.act = M.main = M.main === "g" ? "d" : "g"; M.ta = 0; M.duree = REG.jab; M.vise = "h"; dit(s, "lue", M.act); gagner(s, "lue", 0, "Feinte lue"); A.etat = "feinte"; A.te = 0; A.dur = 0.42; return; }
     if (A.etat === "recule" || A.etat === "change" || A.etat === "feinte" || A.etat === "garde" && A.te < 0.3) return; // un appui de trop dans l'élan ne coûte rien
     M.tampon = { b, t: s.t }; if (A.etat === "gonfle" && !A.suite.length && !A.milieu && age(s, A.att.q) < REG.esq) return; // parti un peu tôt : gardé pour l'ouverture
-    s.tocs++; s.file = 0; A.propre = false; M.bloque = REG.toc; M.act = M.main = M.main === "g" ? "d" : "g"; M.ta = 0; M.duree = REG.jab; M.vise = ""; M.tampon = null; dit(s, "toc", M.act); // garde fermée : le gant rebondit, et l'on ne peut plus rien faire un instant
+    s.tocs++; s.vrac++; s.file = 0; A.propre = false; M.bloque = REG.toc; M.act = M.main = M.main === "g" ? "d" : "g"; M.ta = 0; M.duree = REG.jab; M.vise = ""; M.tampon = null; dit(s, "toc", M.act); // garde fermée : le gant rebondit, et l'on ne peut plus rien faire un instant
   }
   function lacher(s, b) { const M = s.moi; if (b === 2) M.garde = false; else if (b === 1 && M.charge > 0) relacher(s); }
   function pas(s, dt) {
@@ -145,7 +155,7 @@
   const pl = (n, a, b) => n + " " + (n > 1 ? b || a + "s" : a);
   function detail(s) { // ce qui a rapporté, ce qui a coûté, et une seule chose à travailler
     const T = [pl(s.nets, "échange") + " sans faute sur " + s.L.etapes, pl(s.enchaine, "enchaînement complet", "enchaînements complets")]; if (s.subis) T.push(pl(s.subis, "coup reçu", "coups reçus"));
-    const D = [[s.subis * 3, "attendez que le gant soit bien gonflé, puis fuyez"], [s.faux * 1.6, "lisez toute la partition avant d'appuyer"], [s.tocs * 1.5, "ne frappez que quand la mascotte est ouverte"], [s.trompes * 1.8, "au clin d'œil, frappez au lieu d'esquiver"], [s.tardives * 0.5, "esquivez plus tard, au vert de l'anneau"]].sort((a, b) => b[0] - a[0])[0]; return T.join(", ") + (D[0] > 0 ? ". À travailler : " + D[1] : s.nets === s.L.etapes ? ". Partition parfaite" : "");
+    const D = [[s.subis * 3, "attendez que le gant soit bien gonflé, puis fuyez"], [s.faux * 1.6, "lisez toute la partition avant d'appuyer"], [s.tocs * 1.5, "ne frappez que quand la mascotte est ouverte"], [s.trompes * 1.8, "au clin d'œil, frappez au lieu d'esquiver"], [s.tardives * 0.5, "esquivez plus tard, au vert de l'anneau"]].sort((a, b) => b[0] - a[0])[0]; return T.join(", ") + (D[0] > 0 ? ". À travailler : " + D[1] : s.nets === s.L.etapes ? s.score >= 2450 * s.coef ? ". Partition parfaite" : ". Rien à redire ; pour le platine, esquivez au vert et enchaînez plus vite" : "");
   }
   const score = s => s.score, stats = s => ({ aplat: s.reussi ? 1 : 0, contres: s.contres, suites: s.enchaine, esquives: s.esquives, propres: s.propres, serie: s.fileMax });
 
@@ -452,7 +462,7 @@
     const { cv, ctx, liberer } = monter(el, H), mem = opt.memoire || {}, n = opt.niveau || 0;
     cv.setAttribute("aria-label", "Boxe contre des mascottes gonflables. La croix esquive à gauche, à droite ou en bas, et choisit la hauteur des coups ; bouton jaune : Direct ; orange : Uppercut ; bleu : Garde. Au clavier : flèches ou ZQSD, puis J, K et L. En haut : l'air de vos gants, la reprise, l'air de la mascotte.");
     const media = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = media("(prefers-reduced-motion: reduce)"), s = creer(n, 0, mem, opt.elan), L = s.L, D = LIEUX[L.lieu], duo = L.m === "duo", vus = mem.vus = mem.vus || {}; if (opt.espion) opt.espion(s);
-    let clos = 0, arrete = false, depart = !opt.fiche, direct = 0, tv = 0, avantT = performance.now(), reste = 0, lentT = 0, grains = [], ondes = [], message = null, secousse = 0, cx = 0, cy = 1.5, roulis = 0, fautes = 0, cadence = 60, lourdT = 0, leger = false, airVu = 100, versSortie = 0, voile = 0, lumT = 0, serieT = -9, appel = null, nCoup = 0, fini = null, objT = -9;
+    let clos = 0, arrete = false, depart = !opt.fiche, direct = 0, tv = 0, avantT = performance.now(), reste = 0, lentT = 0, grains = [], ondes = [], message = null, secousse = 0, cx = 0, cy = 1.5, roulis = 0, fautes = 0, cadence = 60, lourdT = 0, leger = false, airVu = 100, versSortie = 0, voile = 0, lumT = 0, serieT = -9, appel = null, nCoup = 0, fini = null, objT = -9, cran = 0, pleine = 0, posee = 0;
     const E = { lieu: L.lieu, tv: 0, k: 1, calme, lum: D.noir ? 0.9 : 1, coups: [], corde: 0, fete: 0, places: duo ? [-0.52, 0.52] : null, fin: [], anneau: 1, avant: null, nuit: D.noir ? 1 : 0, plat: 0 }, vu = s.corps.map(() => 1), q = vue({});
     const pad = PharmacoSocle.pave({ cv, H, directions: 4, boutons: BOUTONS.slice(0, L.boutons), filtre: () => { if (!depart && tv > 0.35) { depart = true; return true; } return !depart || !!clos; } });
 
@@ -463,7 +473,7 @@
     let poses = [], ou = [180, 260]; const quiEst = v => !duo ? 0 : v === "d" ? 1 : v === "g" ? 0 : s.a.cote || 0, lieuCoup = (w, i) => { const p = poses[i] || poses[0]; return p ? point3(q, p, w) : [180, 260, 1]; };
     const NEUFS = n < 3 ? 4 : 3, SONS = { faux: "manque", vacille: "manque", trompe: "manque", rafale: "garde", plat: "souffle" }, MOTS = ["Pof !", "Pschitt !", "Boïng !", "Paf !"];
     function reagir(e, v) {
-      if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(SONS[e] || (e === "gonfle" && v === "clin" ? "feinte" : e), { combo: s.serie, force: e === "direct" ? 0.4 + 0.12 * v.combo : 0.7, cote: { g: -1, d: 1 }[v && v.q || v] || 0 });
+      if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(SONS[e] || (e === "gonfle" && v === "clin" ? "feinte" : e), { combo: s.serie, force: e === "direct" ? 0.4 + 0.12 * v.combo : 0.7, rang: v ? v.combo || v.appuis : undefined, cote: { g: -1, d: 1 }[v && v.q || v] || 0 });
       if (e === "gain") { const r = v.raison, court = r === "Direct" || r === "Uppercut"; if (v.fort) dire(r + "  +" + v.v, Y, 26, 1.25); else grains.push(Object.assign({ t: 0, mot: court ? "+" + v.v : r + " +" + v.v, c: r === "Trop tôt" ? P : "#7CF0B4", r: 16 }, ou[2] ? { x: ou[0], y: ou[1], vx: 0, vy: -26, d: 0.85 } : { x: borne(ou[0] + (ou[0] < 180 ? -34 : 34), 60, 300), y: ou[1] - 16, vx: (ou[0] < 180 ? -1 : 1) * 40, vy: -100, d: 0.9 })); return; } // le gain s'envole de là où il est né, sans passer devant le visage
       if (e === "gonfle") { vus[v] = (vus[v] || 0) + 1; appel = vus[v] <= NEUFS || n < 2 ? { q: v, d: tv } : null; if (duo && (v === "g" || v === "d")) s.a.cote = v === "g" ? 0 : 1; return; } if (e === "riposte") { vus.rip = (vus.rip || 0) + 1; if (vus.rip < 4) dire("Il riposte !", O); return; }
       if (e === "ouvert") { appel = null; return; }
@@ -473,7 +483,7 @@
         const up = e === "uppercut", i = quiEst(v.v), w = v.v || (up ? "u" : v.q), c = lieuCoup(w, i), M = duo ? MASCOTTES[i ? "face" : "pile"] : MASCOTTES[L.m]; ou = [c[0], c[1]]; if (duo && !E.coups[0]) E.coups[0] = { t: -9 }; E.coups[i] = { q: up ? "u" : v.q, t: tv, f: up ? (v.tenu ? 1.8 : 1.5) : 1 }; nCoup++; eclats(c[0], c[1], up ? 16 : 7, [M.air, "#FFFFFF", M.gant[0]], up ? 230 : 150); onde(c[0], c[1], up ? 100 : 44 + 6 * v.combo, up ? "#FFB03C" : Y); if (up) E.corde = 1; vib(up ? "boum" : "coup"); lumT = tv + 0.6; void MOTS; return;
       }
       if (e === "enchaine") { const k = v.appuis; onde(180, 230, 150 + 15 * k, Y, 0.55); eclats(180, 220, 12 + 5 * k, [Y, O, "#7CF0B4", P], 170 + 20 * k, 1); E.fete = 1 + 0.25 * k; if (s.a.final) lentT = 0.5; vib("bravo"); if (window.PharmacoBilan && PharmacoBilan.serie) PharmacoBilan.serie(Math.min(8, s.serie + 1)); return; }
-      if (e === "faux") { dire(v === "croix" ? "La croix d'abord !" : "Pas ce bouton", P, 22, 0.8); vib("rate"); return; } if (e === "toc") { const c = lieuCoup(v, 0); onde(c[0], c[1], 26, "#CDB8FF", 0.22); if (++fautes % 3 === 1) dire("Garde fermée", P, 22, 0.8); vib("tic"); return; }
+      if (e === "faux") { dire(v === "croix" ? "La croix d'abord !" : "Pas ce bouton", P, 22, 0.8); vib("rate"); return; } if (e === "toc") { const c = lieuCoup(v, 0); onde(c[0], c[1], 26, "#CDB8FF", 0.22); if (++fautes % 3 === 1) dire(s.vrac > 1 ? "Garde fermée : gains réduits" : "Garde fermée", P, s.vrac > 1 ? 18 : 22, 0.8); vib("tic"); return; }
       if (e === "vacille") { dire("Perdu l'équilibre", P, 22, 0.8); vib("rate"); return; } if (e === "trompe") { dire("C'était une feinte", P, 22, 0.9); return; } if (e === "lue") { ou = [60, 180]; E.coups[0] = { q: v, t: tv, f: 1 }; dire("Bien vu !", "#7CF0B4"); vib("ok"); return; } if (e === "referme") { dire("Trop tard", P, 22, 0.8); return; }
       if (e === "echange") { if (v) serieT = tv; return; } if (e === "objectif") { objT = tv; dire("Objectif atteint, continuez !", "#7CF0B4", 23, 1.4); vib("bravo"); E.fete = 2; eclats(180, 200, 30, [Y, O, "#7CF0B4", P], 190, 1); return; }
       if (e === "final") { dire("Dernier échange : points doublés !", Y, 21, 1.7); E.fete = 1.5; return; } if (e === "propre") { grains.push({ x: 90, y: 110, vx: 0, vy: -20, t: 0, d: 1.2, mot: "Reprise propre, air +8", c: "#7CF0B4", r: 15 }); return; } if (e === "pompe") { dire("La pompe de secours !", "#7CF0B4"); eclats(180, 400, 20, ["#CFE6F4", C], 200); vib("bravo"); return; }
@@ -513,6 +523,7 @@
 
     /* --- Une image --- */
     function dessiner(dt) {
+      if (cv.width !== posee) pleine = cv.width; const large = Math.min(pleine, Math.round(W * [2.5, 1.5, 1.05][cran])); if (cv.width !== large) { cv.width = large; cv.height = Math.round(large * H / W); } posee = cv.width; ctx.setTransform(posee / W, 0, 0, posee / W, 0, 0);
       const M = s.moi, A = s.a, vise = M.act === "ed" ? 1 : M.act === "eg" ? -1 : 0, fr2 = M.act && M.act[0] === "e" && M.ta < M.duree - 0.1, am = calme ? 0.7 : 1, li = (a, b, v) => a + (b - a) * (1 - Math.exp(-v * dt)); cx = li(cx, fr2 ? vise * ESQ_X * am : 0, fr2 ? 26 : 13); cy = li(cy, fr2 && M.act === "eb" ? 1.27 : 1.5, fr2 ? 28 : 13); roulis = li(roulis, fr2 && !calme ? -vise * 0.05 : 0, 18); if (vise) versSortie = vise; E.versG = versSortie > 0;
       secousse = Math.max(0, secousse - dt * 3.2); q.cx = cx; q.cy = cy; q.X = 180 + (calme ? 0 : Math.sin(tv * 41) * 8 * secousse * secousse); q.Y = 152 + (calme ? 0 : Math.cos(tv * 33) * 7 * secousse * secousse); E.tv = tv; E.k = cv.width / W; E.corde = Math.max(0, E.corde - dt * 2.4); E.fete = Math.max(0, E.fete - dt); if (D.noir) E.lum = li(E.lum, clos || tv < lumT || A.etat === "repos" ? 1 : 0.12, clos || tv < lumT ? 9 : 2.6); /* reste allumé tant que les coups portent : jamais de clignotement */ if (clos && !s.reussi) E.plat = Math.min(1, E.plat + dt * 2.2); airVu = airVu < s.air ? s.air : li(airVu, s.air, 3.5); vu[0] = li(vu[0], airAdv(s), 3.5); E.fin.forEach(f => { f[0] += dt; });
       ctx.save(); ctx.beginPath(); ctx.rect(0, HAUT - 2, W, PAVE - HAUT + 6); ctx.clip(); ctx.translate(180, 260); ctx.rotate(roulis); ctx.scale(1.04, 1.04); ctx.translate(-180, -260); fondScene(ctx, q, E);
@@ -524,14 +535,14 @@
       corps.forEach(p => p.dessinerGants()); if (A.etat === "ouvert" && !clos) { const w = A.cible || (duo ? "" : ""), c = w && point3(q, corps[quiEst(w)], w, 1); if (c) pastille(ctx, c[0], c[1], geant ? 20 : 17, tv, calme); }
       for (const o of ondes) { const u = o.t / o.d; ctx.globalAlpha = 1 - u; halo(ctx, o.x, o.y, o.r * (0.5 + 0.5 * u), rgba(o.c, calme ? 0.2 : 0.42), rgba(o.c, 0)); ctx.strokeStyle = o.c; ctx.lineWidth = 5 * (1 - u) + 1; ctx.beginPath(); ctx.arc(o.x, o.y, o.r * (0.3 + 0.7 * Math.sqrt(u)), 0, 7); ctx.stroke(); } ctx.globalAlpha = 1;
       gants(ctx, q, s, E, vise3(s, corps)); ctx.restore();
-      if (voile > 0) { voile = Math.max(0, voile - dt * 2.4); if (!calme) { const g = ctx.createRadialGradient(180, 250, 120, 180, 250, 300); g.addColorStop(0, "rgba(124,240,180,0)"); g.addColorStop(1, "rgba(124,240,180," + 0.34 * voile + ")"); ctx.fillStyle = g; ctx.fillRect(0, HAUT, W, PAVE - HAUT); } } const ch = Math.max(secousse * 0.4, s.air < 25 && !clos ? 0.26 : 0) + (D.nuit || 0) * 0.2; if (ch > 0.02) { const g = ctx.createRadialGradient(180, 240, 150, 180, 240, 320); g.addColorStop(0, "rgba(38,7,109,0)"); g.addColorStop(1, "rgba(38,7,109," + Math.min(0.75, ch) + ")"); ctx.fillStyle = g; ctx.fillRect(0, HAUT, W, PAVE - HAUT); }
+      if (voile > 0) { voile = Math.max(0, voile - dt * 2.4); if (!calme) { const g = ctx.createRadialGradient(180, 250, 120, 180, 250, 300); g.addColorStop(0, "rgba(124,240,180,0)"); g.addColorStop(1, "rgba(124,240,180," + 0.34 * voile + ")"); ctx.fillStyle = g; ctx.fillRect(0, HAUT, W, PAVE - HAUT); } } const ch = Math.max(secousse * 0.4, s.air < 25 && !clos ? 0.26 : 0) + (cran > 1 ? 0 : (D.nuit || 0) * 0.2); if (ch > 0.02) { const g = ctx.createRadialGradient(180, 240, 150, 180, 240, 320); g.addColorStop(0, "rgba(38,7,109,0)"); g.addColorStop(1, "rgba(38,7,109," + Math.min(0.75, ch) + ")"); ctx.fillStyle = g; ctx.fillRect(0, HAUT, W, PAVE - HAUT); }
       bande(); ctx.fillStyle = fini = fini || deg(ctx, 0, PAVE, 0, H, "#1B0552", "#2C1878"); ctx.fillRect(0, PAVE + 3, W, H - PAVE); reglerPave(); pad.dessiner(ctx, dt); ficheReprise();
       for (const g of grains) { const u = g.t / g.d, a = 1 - u * u, x = g.x + g.vx * g.t, y = g.y + g.vy * g.t + (g.mot ? 0 : g.f ? 190 : 60) * g.t * g.t; if (g.mot) { mot(g.mot, borne(x, 70, 290), Math.max(HAUT + 14, y), g.r, g.c, a * 1.4, calme ? 1 : Math.min(1, 0.6 + g.t * 5)); continue; } ctx.globalAlpha = a; if (g.f) { ctx.save(); ctx.translate(x, y); ctx.rotate(g.t * 6 + g.vx); ctx.fillStyle = g.c; ctx.fillRect(-g.r, -1.6, 2 * g.r, 3.2 * Math.abs(Math.cos(g.t * 8)) + 0.6); ctx.restore(); } else rond(ctx, x, y, g.r * (1 + 1.4 * u), g.c); ctx.globalAlpha = 1; }
       if (message && tv - message.d < message.l) { const a = tv - message.d; mot(message.t, 180, HMOT, message.g, message.c, (message.l - a) / 0.25, calme ? 1 : a < 0.12 ? mel(0.6, 1.14, a / 0.12) : mel(1.14, 1, borne((a - 0.12) / 0.1, 0, 1))); }
       bandeau(); if (!depart) fiche();
     }
     const arret = boucle(dt0 => {
-      const t = performance.now(), brut = borne((t - avantT) / 1000, 0, 0.25); avantT = t; if (brut > 0) cadence += (1 / Math.max(brut, 0.004) - cadence) * 0.05; lourdT = cadence < 40 ? lourdT + brut : 0; if (lourdT > 2) leger = true;
+      const t = performance.now(), brut = borne((t - avantT) / 1000, 0, 0.25); avantT = t; if (brut > 0) cadence += (1 / Math.max(brut, 0.004) - cadence) * 0.05; lourdT = cadence < 40 ? lourdT + brut : 0; if (lourdT > 1.5 && cran < 2) { leger = true; cran++; lourdT = 0; cadence = 60; } // appareil lent : décor allégé, puis dessin moins fin, jamais un jeu au ralenti
       const gestes = pad.pas(dt0); lentT = Math.max(0, lentT - brut); tv += brut; const dt = brut * (lentT > 0 && !clos ? mel(1, 0.5, Math.min(1, lentT / 0.2)) : 1);
       if (depart && !clos) {
         for (const e of gestes) { if (e.k === "cran") { if (e.d >= 0) croix(s, e.d); else { if (e.coup >= 0) croix(s, e.coup); croix(s, -1); } } else if (e.k === "appui" || e.k === "refus") appui(s, e.b); else if (e.k === "relache") lacher(s, e.b); }
