@@ -69,7 +69,7 @@ Ce que ces mesures disent :
 - **L'expert ne dépasse pas l'adroit** : blisters (1 et 3), étagères, tour (3), labyrinthe, vélo, pastilles (5), borne mystère A. C'est le barème, ou le profil simulé : à départager par un essai réel.
 
 ## Ce qui reste
-1. Ces vingt et une bornes : poser le tirage fixe (sauf jeux à pièces et réactions des adversaires), affiner les égalités, puis rejouer les bancs. Leur étalon exporte déjà `equite`. Une ébauche des corrections de dix-neuf d'entre elles existe, non vérifiée, donc non poussée.
+1. Ces vingt et une bornes : poser le tirage fixe (sauf jeux à pièces et réactions des adversaires), affiner les égalités, puis rejouer les bancs. Leur étalon exporte déjà `equite`. Une ébauche non vérifiée des corrections de dix-neuf d'entre elles attend dans `outils/arcade/ebauches/` (`git apply` lit chaque fichier tel quel ; pas d'ébauche pour pastilles ni tour).
 2. **Revoir le haut du barème avec FINITION.md, partie 8** (écrite après ce travail : sans faute, au moins 2 500 ; or possible avec une ou deux petites erreurs). Minigolf, twirling, basket, bobsleigh et seringue resserrent ou décalent le haut pour rendre le platine rare ; penalty plafonne à 2 410. Le score d'un sans-faute n'y a pas été mesuré.
 3. Refaire `choisir` après tout changement de niveau : les refontes à venir périment les tirages ci-dessus.
 4. Plus simple, dans la salle : si `arcade/salle.js` passait `graine` à `jouer`, chaque borne n'aurait qu'à la lire ; les exceptions resteraient à déclarer borne par borne.

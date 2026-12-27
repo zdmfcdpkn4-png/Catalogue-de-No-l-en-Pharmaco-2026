@@ -1,0 +1,49 @@
+NON VÉRIFIÉ : ébauche, jeu non modifié dans le dépôt.
+Borne : voile
+Vise : Tirage fixe par niveau (TIRAGES). Le chrono, au centième, entre dans le score, base abaissée d'autant : contre les égalités.
+Bancs : non passés, ou résultat non retrouvé.
+À revoir avec FINITION.md, partie 8 : le barème change, le score d'un sans-faute n'a pas été mesuré.
+Les tirages sont à refaire si un niveau a changé : node outils/arcade/equite.js <jeu> choisir
+
+diff --git a/arcade/jeux/voile.js b/arcade/jeux/voile.js
+index 8daa069..8eba421 100644
+--- a/arcade/jeux/voile.js
++++ b/arcade/jeux/voile.js
+@@ -73,6 +73,8 @@
+   /* ----- le parcours ----- */
+   const lire = (T, z) => { const u = z / 2; if (u <= 0) return T[0]; const i = u | 0; return i >= T.length - 1 ? T[T.length - 1] : T[i] + (T[i + 1] - T[i]) * (u - i); };
+   const bateau = (x, q) => Object.assign({ x, z: 0, h: 0, cap: 0, v: 0, w: 0, gi: 0, r: 0, e: 1, app: false, tp: -9, tp0: -9, mv: 9, sm: 0, ri: 0, turbo: 0, vf: 1, des: 0, inv: 0, vol: 0, dev: 0, rougeT: 0, creve: false, fini: 0, ch: 0, bord: 0 }, q);
++  // Même épreuve pour tous : numéro du tirage par niveau, médian en difficulté (outils/arcade/equite.js) ; 0 au-delà.
++  const TIRAGES = [2, 9, 9, 7, 5, 1, 0, 8, 5, 7, 9, 5];
+   function creer(n, graine, mem, elan, brut) {
+     const p = brut || plan(n), al = hasard((graine || 1) * 31 + n * 7919 + 17), mir = al() < .5 ? -1 : 1, L = p.L;
+     const s = { n, p, L, mir, t: 0, dep: DEPART, tt: 0, mult: elan ? 1.5 : 1, elan: !!elan, pts: 0, gestes: 0, parf: 0, serie: 0, faits: 0, chocs: 0, dess: 0, volT: 0, fautes: 0, evt: [], fini: false, reussi: false, cause: "", R: [], B: [], D: [], K: [], G: [], bandes: [], place: 0, st: { risees: 0, rappels: 0, virements: 0, ras: 0, doubles: 0, serie: 0 } };
+@@ -125,7 +127,9 @@
+     if (p.f) return c((p.tq - s.tt) / (p.tq - gu)); if (p.type === "recifs") return .5 * (1 - s.chocs / (p.but + 1)) + .5 * tps; if (p.type === "vol") return c((s.volT - p.but) / Math.max(4, (s.gu ? s.gu.volT : 36) - p.but));
+     if (p.type === "duel") return c(s.ecart / 5); if (p.type === "regate") return s.place === 1 ? .7 + .3 * c(s.ecart / 4) : s.place === 2 ? .4 : .1; if (p.type === "spi") return .6 * c((s.faits - p.but) / Math.max(1, p.riv - p.but)) + .4 * tps; return .7 * c((s.faits - p.but) / Math.max(1, p.nb - p.but)) + .3 * tps;
+   }
+-  function score(s) { const st = s.pts * unite(s); let v; if (s.fini && s.reussi) v = 1000 + 912 * Math.pow(Math.min(1.045, st / 1000), 1.5) + 350 * marge(s) + (s.canon ? 60 : 0) + (s.fautes ? 0 : 90); else v = Math.min(940, 480 * avance(s) + .38 * Math.min(1200, st)); return Math.round(Math.min(3000, v) * s.p.coef / 10) * 10; }
++  // Le chrono, au centième : chaque dixième gagné sur le temps du guide compte, sans quoi deux régates sans faute finiraient à égalité.
++  const chrono = s => s.gu ? borne((s.gu.t * 1.015 - s.tt) / s.gu.t * 7000, 0, 240) : 0;
++  function score(s) { const st = s.pts * unite(s); let v; if (s.fini && s.reussi) v = 1000 + 912 * Math.pow(Math.min(1.045, st / 1000), 1.5) + 250 * marge(s) + chrono(s) + (s.canon ? 60 : 0) + (s.fautes ? 0 : 90); else v = Math.min(940, 480 * avance(s) + .38 * Math.min(1200, st)); return Math.round(Math.min(3000, v) * s.p.coef / 10) * 10; }
+ 
+   /* ----- un bateau, un pas de cent vingtième de seconde ----- */
+   function presser(s, b, on) { if (on === b.app) return; b.app = on; if (on) { b.tp0 = b.tp; b.tp = s.t; if (b.moi) { if (s.dep > 0 && s.dep < .4) s.tropTot = true; const d = -s.dep; if (!s.canon && !s.tropTot && d >= REGL.canon[0] && d <= REGL.canon[1]) { s.canon = true; b.v = Math.max(b.v, s.p.V0 * 1.05); b.turbo = 1.3; dit(s, "canon"); } } } }
+@@ -217,7 +221,7 @@
+   function partie(n, graine, mem, elan) { const s = creer(n, graine, mem, elan); s.gu = guide(n, graine); s.tmax = Math.max(s.p.tq + 5, s.gu.t * 1.9); return s; }
+   const barrer = (s, d) => { const b = s.j; if (!d) return; b.cap = borne(b.cap + d, -CAPMAX, CAPMAX); b.mv = 0; b.sm = Math.sign(d); };
+   const moyenne = s => 1 + s.pts / Math.max(1, s.gestes) * .9;
+-  const COEUR = { REGL, PAS, CAPMAX, plan, creer: partie, unPas, conseil, presser, barrer, score, marge, unite, guide, ventDe, rouge, allure, force, angle, placeDe };
++  const COEUR = { TIRAGES, REGL, PAS, CAPMAX, plan, creer: partie, unPas, conseil, presser, barrer, score, marge, unite, guide, ventDe, rouge, allure, force, angle, placeDe };
+ 
+   /* ================= LE DESSIN : OUTILS ================= */
+   const ICI = typeof document !== "undefined" && document.currentScript ? document.currentScript.src.replace(/[^/]*$/, "") : "", POLICE = "'Bricolage Grotesque','Trebuchet MS',sans-serif", HAUT = 58, VERT = "#5BE0A6", ORANGE = "#FFB23E", ROUGE = "#FF6A55";
+@@ -466,7 +470,7 @@ c=mix(c,brume,(1.-exp(-D*opt.z))*(1.-da*.5));gl_FragColor=vec4(c,1.);}`;
+   /* ================= LA PARTIE ================= */
+   const pan = (lum, x) => mix("#0A0A30", x, lum);
+   function jouer(el, o) {
+-    const media = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = media("(prefers-reduced-motion: reduce)"), tactile = media("(pointer: coarse)"), n = Math.max(0, Math.floor(o.niveau) || 0), s = partie(n, 1 + Math.floor(Math.random() * 1e6), o.memoire || {}, !!o.elan), p = s.p, b = s.j, L = Object.assign({ titreR: p.lieu }, LIEUX[p.lieu]); logo(); if (o.espion) o.espion(s);
++    const media = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = media("(prefers-reduced-motion: reduce)"), tactile = media("(pointer: coarse)"), n = Math.max(0, Math.floor(o.niveau) || 0), s = partie(n, o.graine || PharmacoSocle.graineNiveau("voile", n, TIRAGES[n]), o.memoire || {}, !!o.elan), p = s.p, b = s.j, L = Object.assign({ titreR: p.lieu }, LIEUX[p.lieu]); logo(); if (o.espion) o.espion(s);
+     const { cv, ctx: g, liberer } = monter(el, H); cv.setAttribute("aria-label", "Régate à la voile. Flèches gauche et droite pour barrer ; espace, ou le doigt posé, pour sortir l'équipage au rappel dans les risées."); cv.style.touchAction = "none";
+     const v = vue(g, { x: 0, z: -15, y: p.houle ? 11 : 10.5 }), ALLEGE = { cran: 0 }, hz = Math.random, G = peintre(), cP = toile(PROCHE.w, PROCHE.h), gP = cP.getContext("2d"), cL = toile(LARGE.w, LARGE.h), gL = cL.getContext("2d"), pano = panorama(p.lieu), pano2 = L.vers ? panorama(p.lieu, 1) : null; if (G && G.lente) ALLEGE.cran = 1;
+     let horl = 0, mort = false, rendu = false, dernier = -1, regle = o.fiche ? { t: 0 } : null, finT = 0, secoue = 0, eclat = 0, eclatC = "#FFE08A", lent = 0, toast = null, sauts = [], bondM = 0, orage = 0, touche1 = false, noms = [], gros = null, fz0 = ventDe(s, 0); const part = [], vent = Array.from({ length: 30 }, () => ({ x: hz() * 36 - 18, z: hz() * 60, t: hz() * 2, d: 1 + hz() })), doigt = { id: null, x: 0, y: 0, x0: 0 }, clav = { g: false, d: false, b: false };

@@ -1,0 +1,50 @@
+NON VÉRIFIÉ : ébauche, jeu non modifié dans le dépôt.
+Borne : judo
+Vise : Au sol, même chemin pour tous ; debout, adversaire au hasard. Au défilé, la précision du lâcher compte davantage : contre les égalités.
+Bancs (essai tel, règles, salle) : verts avant l'arrêt et avant la fusion de 004b630, peut-être sur une version antérieure. À rejouer.
+À revoir avec FINITION.md, partie 8 : le barème change, le score d'un sans-faute n'a pas été mesuré.
+Les tirages sont à refaire si un niveau a changé : node outils/arcade/equite.js <jeu> choisir
+
+diff --git a/arcade/jeux/judo.js b/arcade/jeux/judo.js
+index d694a83..cc124a2 100644
+--- a/arcade/jeux/judo.js
++++ b/arcade/jeux/judo.js
+@@ -61,6 +61,8 @@
+   }
+   const hasard = s => { s.g = s.g + 0x6D2B79F5 | 0; let t = Math.imul(s.g ^ s.g >>> 15, 1 | s.g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+   const entre = (s, a) => mel(a[0], a[1], hasard(s));
++  // Au sol, le même chemin à suivre pour tous ; debout, l'adversaire reste au hasard.
++  const TIRAGES = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1];
+   function creer(n, graine, mem, elan) {
+     const L = plan(n), s = {
+       n, L, coef: 1 + n / 2, g: graine | 0, t: 0, reste: L.temps || 0, depart: false, fini: false, reussi: false, evt: [], phi: 0, vent: 0, tv: 2 + (graine % 5) / 3, sensT: 1, tt: 3, or: false,
+@@ -184,10 +186,11 @@
+   // Peut-on agir en ce moment ? (mesure du temps mort par l'étalon) Debout, face à une attaque, au sol, en chute (amortir), et dès qu'il se relève.
+   const libre = s => s.e.etat === "debout" || s.e.etat === "attaque" || s.e.etat === "sol" || s.e.etat === "releve" || s.e.etat === "chute" && s.e.qui === "lui" && !s.e.tape;
+   // 1 000 x coef quand le but est tout juste atteint ; 2 500 x coef pour un combat parfait ; plafond 3 000 x coef.
++  // Au défilé (L.nb), la précision du lâcher compte double au-delà de 0,62 : sans cela, deux très bons joueurs finissaient à égalité.
+   const etaler = e => e < 0.42 ? 0.43 * e : e < 0.72 ? 0.181 + (e - 0.42) * 2.17 : 0.832 + (e - 0.72) * 0.84; // les beaux combats se détachent des combats gagnés de justesse
+   function score(s) {
+     const L = s.L, base = Math.min(1, s.moi / L.but); let v;
+-    if (s.fini && s.reussi) v = 1000 + 1500 * etaler(s.gain + (L.nb ? 0.1 : 0.08 * borne(1 - s.eux / L.eux, 0, 1) + 0.1 * (s.or ? 0 : s.reste / L.temps))); else v = Math.min(990, 1000 * base * 0.85 + 400 * s.gain);
++    if (s.fini && s.reussi) v = 1000 + 1500 * etaler(L.nb ? s.gain + 0.1 + Math.max(0, s.gain - 0.62) : s.gain + (0.08 * borne(1 - s.eux / L.eux, 0, 1) + 0.1 * (s.or ? 0 : s.reste / L.temps))); else v = Math.min(990, 1000 * base * 0.85 + 400 * s.gain);
+     return Math.round(Math.min(3000, v) * s.coef / 10) * 10;
+   }
+   const pl = (n, m) => n + " " + m + (n > 1 ? "s" : ""), dem = v => String(Math.floor(v)) + (v % 1 ? " et demi" : "");
+@@ -642,7 +645,7 @@
+   const regles = n => { n = Math.max(0, Math.floor(n) || 0); return n < REGLES.length ? REGLES[n] : TOURS[(n - REGLES.length) % TOURS.length]; };
+   /* ==================== 5. La partie ==================== */
+   function jouer(el, opt) {
+-    const n = opt.niveau | 0, mem = opt.memoire || {}, calme = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches, s = creer(n, opt.graine || Math.floor(Math.random() * 2147483646) + 1, mem, opt.elan), L = s.L; if (opt.espion) opt.espion(s);
++    const n = opt.niveau | 0, mem = opt.memoire || {}, calme = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches, s = creer(n, opt.graine || (plan(n).mode === "sol" ? PharmacoSocle.graineNiveau("judo", n, TIRAGES[n]) : Math.floor(Math.random() * 2147483646) + 1), mem, opt.elan), L = s.L; if (opt.espion) opt.espion(s);
+     const { cv, ctx, liberer } = monter(el, H); cv.setAttribute("aria-label", "Judo : " + L.titre + ". Tenez une flèche pour tirer l'adversaire du côté où il va, relâchez quand l'anneau sous ses pieds est vert ; espace pour amortir une chute ; au sol, flèches gauche et droite pour le suivre.");
+     let C = null, depart = !opt.fiche, tv = 0, avantT = performance.now(), reste = 0, clos = 0, arrete = false, cadence = 60, lourdT = 0, leger = false, secousse = 0, fete = 0, lum = L.lieu === "lampe" ? 1 : 0, J = null, A = null, cam = cam0(0, 0.8), direct = 0, multT = -9, multS = 1, vol = null, touche = false, ptsVu = 0;
+     const ondes = [], grains = [], P1 = new Map(), T1 = [], C2 = "#FFFBF2", appel = {}, decorer = () => { C = decor(L.lieu, Math.min(2.2, cv.width / W)); C.pour = pleine; };
+@@ -755,6 +758,6 @@
+     stats: [{ cle: "ippons", nom: "Ippons" }, { cle: "contres", nom: "Contres" }, { cle: "gardes", nom: "Chutes amorties" }, { cle: "tenues", nom: "Immobilisations" }, { cle: "suites", nom: "Enchaînements" }, { cle: "serie", nom: "Plus longue série parfaite", max: 1 }],
+     niveau: n => { const t = plan(n), r = { titre: t.titre, objectif: t.objectif }; if (t.nouveau) r.nouveau = t.nouveau; return r; },
+     regles, jouer,
+-    _coeur: { creer, pas, tirer, lacher, taper, suivre, libre, score, detail, plan, REG, DESSINES, CONTRAIRE },
++    _coeur: { TIRAGES, creer, pas, tirer, lacher, taper, suivre, libre, score, detail, plan, REG, DESSINES, CONTRAIRE },
+   };
+ })();

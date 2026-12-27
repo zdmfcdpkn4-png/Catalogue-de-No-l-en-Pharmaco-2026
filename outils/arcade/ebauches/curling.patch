@@ -1,0 +1,74 @@
+NON VÉRIFIÉ : ébauche, jeu non modifié dans le dépôt.
+Borne : curling
+Vise : Tirage fixe par niveau (TIRAGES) : glace, neige, robot, côté de départ ; adversaire, partenaire et bras du clavier au hasard. Barème inchangé.
+Bancs : non passés, ou résultat non retrouvé.
+Les tirages sont à refaire si un niveau a changé : node outils/arcade/equite.js <jeu> choisir
+
+diff --git a/arcade/jeux/curling.js b/arcade/jeux/curling.js
+index 266b867..7e4aced 100644
+--- a/arcade/jeux/curling.js
++++ b/arcade/jeux/curling.js
+@@ -151,7 +151,7 @@
+   // La vitesse w allongée (ou raccourcie) de d mètres.
+   const allonger = (s, w, d) => vPour(Math.max(9, distDe(w) / s.p.mu + d) * s.p.mu);
+   function choisir(s, eq, st, o) {
+-    o = o || {}; const L = [], reste = s.file.filter(f => f.eq !== eq).length, der = !reste, adv = s.P.filter(q => q.eq !== eq && dedans(q)), dx = o.dx || .15, dd = o.dd || .5, r = s.rnd, E = o.effets || [-1, 1];
++    o = o || {}; const L = [], reste = s.file.filter(f => f.eq !== eq).length, der = !reste, adv = s.P.filter(q => q.eq !== eq && dedans(q)), dx = o.dx || .15, dd = o.dd || .5, r = o.r || s.ra, E = o.effets || [-1, 1];
+     const pose = (x, y, b) => { for (const e of E) L.push({ ...resoudre(s, x, y, e), x, y, b: b || 0 }); };
+     pose(0, T); pose(.5, T); pose(-.5, T); if (E.length > 1) pose(0, T - .5);
+     if (!der && s.p.genre === "match") pose(0, T - 3.1, st ? st.garde * .6 : 0);
+@@ -166,8 +166,11 @@
+ 
+   /* ----- La partie ----- */
+   const place = (x, y, eq) => ({ x, y, vx: 0, vy: 0, e: 0, m: 1, rot: ((x * 7 + y * 3) % 6), w: 0, eq, pose: true });
+-  function creer(n, graine, mem, elan) {
+-    const p = plan(n), s = { n, p, rnd: alea(graine), mem: mem || {}, ev: [], P: [], neige: [], bosses: [], gel: [], robot: null, file: [], bout: 0, sc: [0, 0], marteau: p.marteau || 0, phase: "intro", t: 0, temps: 0, pts: 0, lance: 0, mult: elan ? 1.5 : 1, brut: 0, bonus: 0, office: 0, suiteJ: 0,
++  // Même épreuve pour tous : numéro du tirage par niveau, médian en difficulté (outils/arcade/equite.js) ; 0 au-delà.
++  const TIRAGES = [5, 0, 6, 5, 5, 6, 3, 5, 5, 3, 1, 7];
++  // rnd : l'épreuve (glace, neige, robot, côté de départ), la même pour tous ; ra : l'adversaire, le partenaire et le bras du clavier, au hasard. Sans reac, une seule suite.
++  function creer(n, graine, mem, elan, reac) {
++    const p = plan(n), rnd = alea(graine), s = { n, p, rnd, ra: reac ? alea(reac) : rnd, mem: mem || {}, ev: [], P: [], neige: [], bosses: [], gel: [], robot: null, file: [], bout: 0, sc: [0, 0], marteau: p.marteau || 0, phase: "intro", t: 0, temps: 0, pts: 0, lance: 0, mult: elan ? 1.5 : 1, brut: 0, bonus: 0, office: 0, suiteJ: 0,
+       cad: 0, depuis: 9, eff: 0, cote: 0, coup: 0, casse: 0, b: { f: 0, c: 0, k: 1 }, chaleur: 0, stock: null, arme: false, use: false, miroir: false, u: 0, xv: 0, e: 0, tenu: 0, reste: TEMPS1, geste: false, x0: 1, meneur: -1, st: { pastilles: 0, sorties: 0, doubles: 0, voles: 0, matchs: 0, serie: 0 } };
+     nouveauBout(s); return s;
+   }
+@@ -197,7 +200,7 @@
+     const f = s.file.shift(); if (!f) return finBout(s); s.tour = f; s.t = 0; s.cad = 0; s.eff = 0; s.cote = 0; s.casse = 0; s.miroir = false; s.b = { f: 0, c: 0, k: 1 }; s.arme = false; f.der = !s.file.length && (s.bout === s.p.bouts - 1 || s.dep > 0);
+     if (f.eq === 0 && s.p.genre !== "match") tableau(s); if (f.der && f.eq === 0) s.ev.push({ t: "derniere" });
+     s.x0 = (s.rnd() < .5 ? -1 : 1) * (1 + s.rnd() * .45); if (f.eq === 1 || f.pilon) { s.phase = "pense"; return; }
+-    s.u = s.u0 = 0; s.xv = s.xv0 = s.x0; s.alk = .8 + s.rnd() * .45; s.e = 0; s.tenu = 0; s.phase = "vise"; s.reste = s.geste || s.office ? TEMPS : TEMPS1;
++    s.u = s.u0 = 0; s.xv = s.xv0 = s.x0; s.alk = .8 + s.ra() * .45; s.e = 0; s.tenu = 0; s.phase = "vise"; s.reste = s.geste || s.office ? TEMPS : TEMPS1;
+   }
+   function lancerPierre(s, xv, e, v, eq, o) {
+     const q = { ...partir(s, xv, e, v), rot: 0, w: e ? e * 2.4 : 1.1, eq, n: s.lance, ...o }; s.P.push(q); s.q = q; s.phase = "glisse"; s.t = 0; s.perdu = false; s.examen = .3; s.avant = s.P.filter(z => z !== q && dedans(z)); s.gardes = s.P.filter(z => z !== q).map(z => [z, z.x, z.y]); s.ev.push({ t: "part", eq, v, pile: q.pile }); s.balaye = 0;
+@@ -233,11 +236,11 @@
+       if (s.phase === "tire") { s.tenu += dt; tremblement(s); } s.reste -= dt;
+       if (s.reste <= 0 && !(s.phase === "tire" && lacher(s))) {                // personne : la pierre part toute seule, sans rien rapporter ; deux de suite et la partie s'arrête
+         s.lance++; s.mult = 1; s.mem.serie = 0; if (++s.office > 1) { s.abandon = true; s.reussi = false; s.ev.push({ t: "mot", m: "Partie arrêtée", d: "Deux pierres sans joueur", k: "rate" }); return terminer(s); }
+-        lancerPierre(s, s.x0, 0, vDe(.05 + s.rnd() * .2), 0, { office: true }); s.ev.push({ t: "mot", m: "Temps écoulé", d: "Lancer d'office", k: "rate" });
++        lancerPierre(s, s.x0, 0, vDe(.05 + s.ra() * .2), 0, { office: true }); s.ev.push({ t: "mot", m: "Temps écoulé", d: "Lancer d'office", k: "rate" });
+       }
+     } else if (s.phase === "pense") {
+       if (s.t > .3) { const f = s.tour, a = f.pilon ? { frappe: 0, garde: 0 } : ADV[p.adv], dx = f.pilon ? .3 : p.dx, dd = f.pilon ? .7 : p.dd, c = choisir(s, f.eq, a, { dx, dd });
+-        lancerPierre(s, c.xv + gauss(s.rnd) * dx, c.e, c.sortie ? c.v * (1 + gauss(s.rnd) * .03) : borne(allonger(s, c.v, gauss(s.rnd) * dd - (f.pilon ? 1.3 : 0)), 5, V2), f.eq); }
++        lancerPierre(s, c.xv + gauss(s.ra) * dx, c.e, c.sortie ? c.v * (1 + gauss(s.ra) * .03) : borne(allonger(s, c.v, gauss(s.ra) * dd - (f.pilon ? 1.3 : 0)), 5, V2), f.eq); }
+     } else if (s.phase === "glisse") glisse(s, dt);
+     else if (s.phase === "pose") { if (s.t > (s.tour && s.tour.eq ? .32 : .5)) suivant(s); }
+     else if (s.phase === "compte") { if (s.t > 1.25 && s.suite) { const f = s.suite; s.suite = null; f(); } }
+@@ -305,7 +308,7 @@
+     if (p.genre !== "match") v = s.pts < p.but ? 950 * s.pts / p.but : 1000 + h; else v = s.phase === "fin" && s.reussi ? 1000 + h : Math.min(900, h * .8);
+     return Math.round(borne(v, 0, 3000) * p.coef / 10) * 10;
+   }
+-  const coeur = { PAS, T, R, RS, LX, HOG, FIN, UC, NIVEAUX, TOURNEE, ADV, plan, creer, avancer, tirer, crochet, lacher, annuler, armer, frotter, predire, partir, resoudre, choisir, essayer, compter, cachee, dc, dedans, anneau, vDe, uDe, uPour, vPour, distDe, allonger, force, cibleSortie, score, alea, gauss, valeur, allure };
++  const coeur = { TIRAGES, PAS, T, R, RS, LX, HOG, FIN, UC, NIVEAUX, TOURNEE, ADV, plan, creer, avancer, tirer, crochet, lacher, annuler, armer, frotter, predire, partir, resoudre, choisir, essayer, compter, cachee, dc, dedans, anneau, vDe, uDe, uPour, vPour, distDe, allonger, force, cibleSortie, score, alea, gauss, valeur, allure };
+   if (typeof module !== "undefined" && module.exports) { module.exports = coeur; return; }
+ 
+   /* ================= Le dessin ================= */
+@@ -605,7 +608,7 @@
+   function robot(r, t) { const x = r.x, y = r.y, d = Math.cos(r.t * r.w) > 0 ? 1 : -1; sol("rgba(255,255,255,.5)", Math.min(x, x - d * 1.3), Math.max(x, x - d * 1.3), y - .3, y + .3); sol("rgba(11,16,48,.28)", x - .62, x + .62, y - .42, y + .3); boite(x - .5, x + .5, y - .34, y + .34, .1, .52, "#8E6BE8", "#6A45D9", "#4B2FA8"); boite(x - .28, x + .28, y - .2, y + .26, .52, .82, "#FFFBF2", "#E4DAF8", "#C9BCEB"); pan("#EC7739", x - .5, x + .5, y - .35, .14, .24); const q = P(x, y - .22, .67), k = q[2]; g.fillStyle = N; g.beginPath(); g.roundRect(q[0] - .2 * k, q[1] - .09 * k, .4 * k, .18 * k, .07 * k); g.fill(); g.fillStyle = "#63F0D6"; for (const e of [-1, 1]) { g.beginPath(); g.arc(q[0] + (e * .09 + d * .04) * k, q[1], .04 * k, 0, 6.3); g.fill(); } const h = P(x, y, .92); g.fillStyle = Y; g.beginPath(); g.arc(h[0], h[1], .08 * k, 0, 6.3); g.fill(); }
+ 
+   function jouer(el, opt) {
+-    const n = Math.max(0, opt.niveau | 0), { cv, ctx, liberer } = monter(el, H), s = creer(n, opt.graine || 1 + Math.floor(Math.random() * 1e9), opt.memoire, opt.elan), p = s.p, L = LIEUX[p.lieu], A = p.adv ? ADV[p.adv] : null, mm = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = mm("(prefers-reduced-motion: reduce)");
++    const n = Math.max(0, opt.niveau | 0), { cv, ctx, liberer } = monter(el, H), s = creer(n, opt.graine || PharmacoSocle.graineNiveau("curling", n, TIRAGES[n]), opt.memoire, opt.elan, opt.graine ? 0 : 1 + Math.floor(Math.random() * 1e9)), p = s.p, L = LIEUX[p.lieu], A = p.adv ? ADV[p.adv] : null, mm = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = mm("(prefers-reduced-motion: reduce)");
+     cv.style.touchAction = "none"; cv.style.outline = "none"; cv.setAttribute("aria-label", "Curling : espace tenu pour tirer, gauche et droite pour viser, haut et bas pour le crochet, espace lâché pour lancer. Pendant la glisse, espace en cadence pour balayer devant, gauche ou droite en cadence pour diriger. Jauges : la force du lancer en arc autour de la pierre ; pendant la glisse, la cadence du balai dessous, la chaleur de la glace à gauche");
+     const cAdv = A ? A.c : "#D8402B", decT = document.createElement("canvas"), decG = decT.getContext("2d", { alpha: false }), vu = s.mem.vu = s.mem.vu || {}, B = window.PharmacoBilan, son = (k, ...a) => { try { if (B && B[k]) B[k](...a); } catch (e) {} }, claque = v => { son("note", 1250 + v * 60, 0, .05, Math.min(.16, .05 + v * .012), "square"); son("note", 520, .004, .09, Math.min(.2, .06 + v * .015), "triangle"); };
+     let fini = false, t = 0, lent = 0, leger = 0, hate = false, mot = null, doigt = null, brosse = 0, brosseA = 0, chocsV = [], eclats = [], traces = [], ligne = null, cleL = "", ann = null, multAv = s.mult, multT = 9, pileT = 9, fondu = null, geler = 0, ralenti = 0, impact = null, sec = [0, 0, 0], pierreX = 180, spec = 0, coeurT = 0, vDec = -9, cleD = "", FC = 505, dernieres = false, doubleVu = false, bord = 0;

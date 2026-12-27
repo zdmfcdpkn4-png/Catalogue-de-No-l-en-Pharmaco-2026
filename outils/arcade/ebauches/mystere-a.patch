@@ -1,0 +1,56 @@
+NON VÉRIFIÉ : ébauche, jeu non modifié dans le dépôt.
+Borne : borne mystère A
+Vise : Mêmes vagues et mêmes places pour tous ; réactions au hasard. Barème inchangé.
+Bancs (essai tel, règles, salle) : verts avant l'arrêt et avant la fusion de 004b630, peut-être sur une version antérieure. À rejouer.
+Les tirages sont à refaire si un niveau a changé : node outils/arcade/equite.js <jeu> choisir
+
+diff --git a/arcade/jeux/tir.js b/arcade/jeux/tir.js
+index 48f4ff1..e48f2d3 100644
+--- a/arcade/jeux/tir.js
++++ b/arcade/jeux/tir.js
+@@ -103,13 +103,16 @@
+     return L.sort((a, b) => a.t - b.t);
+   }
+ 
+-  function creer(p, seed, reserve) {
+-    const h = graine(seed), s = { p, h, t: 0, x: 0, cible: 0, sens: 0, recharge: 0.4, vol: REG.volume, gouttes: 0, utiles: 0, tirs: [], E: [], crachats: [], fioles: [], evts: [], ondes: [], vies: p.vies + Math.min(2, reserve || 0), viesMax: p.vies, filtre: 0, serie: 0, record: 0, jauge: 0, flux: 0, nFlux: 0,
++  // Mêmes vagues et mêmes places pour tous à chaque niveau (numéros choisis par outils/arcade/equite.js) ; les réactions restent au hasard.
++  const TIRAGES = [15, 1, 12, 7, 0, 15, 7, 3, 11, 0, 6, 8];
++  // lieu : graine des arrivées, une par vague, pour que la partie jouée avant n'y change rien ; sans lui, tout vient de seed.
++  function creer(p, seed, reserve, lieu) {
++    const h = graine(seed), pose = k => lieu ? graine(lieu + 977 * k) : h, s = { p, h, pose, t: 0, x: 0, cible: 0, sens: 0, recharge: 0.4, vol: REG.volume, gouttes: 0, utiles: 0, tirs: [], E: [], crachats: [], fioles: [], evts: [], ondes: [], vies: p.vies + Math.min(2, reserve || 0), viesMax: p.vies, filtre: 0, serie: 0, record: 0, jauge: 0, flux: 0, nFlux: 0,
+       arme: null, reste: 0, froid: 0, vague: -1, attente: 0.9, file: [], tv: 0, fuiteVague: [], soldes: [], lots: 0, tues: 0, total: 0, bonus: 0, sorties: 0, prochaineFiole: 7, iFiole: 0, vent: 0, tVent: 0, pale: 0, coulees: [], patron: null, fini: false, reussi: false, fuites: 0, secours: 0, id: 0,
+       st: { neutral: 0, fioles: 0, lots: 0, patrons: 0, chaine: 0 } };
+     s.lots0 = p.vagues ? p.vagues.length : 0;
+     if (p.vagues) for (const v of p.vagues) for (const g of v) if (g[1] !== "or") s.total += effectif(g[2], g[3] || 1, p.dens);
+-    if (p.glace) for (let i = 0; i < p.glace; i++) naitre(s, "glace", { x0: (i ? 1 : -1) * (45 + h() * 45), z: 250 + h() * 90 });
++    if (p.glace) for (let i = 0; i < p.glace; i++) { const v = pose(-1 - i); naitre(s, "glace", { x0: (i ? 1 : -1) * (45 + v() * 45), z: 250 + v() * 90 }); }
+     return s;
+   }
+   function naitre(s, e, o) {
+@@ -288,14 +291,14 @@
+     for (let w = 0; w <= s.vague; w++) if (!s.soldes[w] && (w < s.vague || !s.file.length) && !reste.some(e => e.w === w)) { s.soldes[w] = 1; if (!s.fuiteVague[w]) { s.lots++; s.st.lots++; s.bonus += BO.lot / s.lots0; evt(s, "lot", 0, 300, { n: w + 1 }); } }
+     if (!s.file.length) {
+       if (s.vague === s.lots0 - 1) { if (!reste.length) gagne(s); return; }
+-      if (reste.length <= p.suite) { if ((s.attente -= dt) <= 0) { s.attente = REG.pause; s.vague++; s.tv = 0; s.file = deplier(p.vagues[s.vague], s.h, p.dens); evt(s, "vague", 0, 300, { n: s.vague + 1 }); } }
++      if (reste.length <= p.suite) { if ((s.attente -= dt) <= 0) { s.attente = REG.pause; s.vague++; s.tv = 0; s.file = deplier(p.vagues[s.vague], s.pose(s.vague), p.dens); evt(s, "vague", 0, 300, { n: s.vague + 1 }); } }
+     }
+   }
+   function prendre(s, a) { s.st.fioles++; s.vol = REG.volume; if (a === "filtre") s.filtre = 2; else if (a === "froid") s.froid = REG.duree - 2; else { s.arme = a; s.reste = REG.duree; } evt(s, "prise", s.x, 0, { a }); }
+   const stats = s => ({ neutral: s.st.neutral, serie: s.record, lots: s.st.lots, fioles: s.st.fioles, chaine: s.st.chaine, patrons: s.st.patrons });
+   const reserveApres = s => s.reussi ? Math.min(2, s.fuites === 0 ? 2 : s.fuites <= 2 ? 1 : 0) : 0;
+   const detail = s => { const L = [pl(s.st.neutral, "neutralisée", "neutralisées"), "série de " + s.record]; if (s.p.patron) L.push(s.reussi ? "patron vaincu" : "patron entamé à " + Math.round(100 * avance(s)) + " %"); else L.push(pl(s.lots, "vague sans fuite", "vagues sans fuite") + " sur " + s.lots0); L.push(s.fuites ? pl(s.fuites, "fuite", "fuites") : "aucune fuite"); return L.join(", "); };
+-  const coeur = { Z, XM, PAS, REG, ESP, ARMES, DECOR, BO, plan, niveau, creer, pas, flux, score, avance, stats, detail, reserveApres, precision, ouverte, paleOuverte, prendre, naitre };
++  const coeur = { TIRAGES, Z, XM, PAS, REG, ESP, ARMES, DECOR, BO, plan, niveau, creer, pas, flux, score, avance, stats, detail, reserveApres, precision, ouverte, paleOuverte, prendre, naitre };
+ 
+   PharmacoArcadeNiveaux.tir = {
+     stats: [{ cle: "neutral", nom: "Particules neutralisées" }, { cle: "serie", nom: "Plus longue série", max: 1 }, { cle: "lots", nom: "Vagues sans fuite" }, { cle: "fioles", nom: "Fioles attrapées" }, { cle: "chaine", nom: "Plus grande réaction en chaîne", max: 1 }, { cle: "patrons", nom: "Patrons vaincus" }],
+@@ -503,7 +506,7 @@
+   // Allègement sur appareil lent, gardé d'un niveau à l'autre. 0 : tout ; 1 : ni halos, ni poussières de lumière, définition réduite ; 2 : définition minimale.
+   const ALLEGE = { cran: 0, fige: false }, DEFINITION = [9, 1.5, 1], VUS = {};
+   function jouer(el, opt) {
+-    const p = plan(opt.niveau), mem = opt.memoire || {}, s = creer(p, opt.graine || Math.floor(Math.random() * 1e9), mem.reserve || 0), D = DECORS[p.lieu];
++    const p = plan(opt.niveau), mem = opt.memoire || {}, s = creer(p, opt.graine || Math.floor(Math.random() * 1e9), mem.reserve || 0, opt.graine ? 0 : PharmacoSocle.graineNiveau("tir", opt.niveau || 0, TIRAGES[opt.niveau || 0])), D = DECORS[p.lieu];
+     const { cv, ctx, xDe, liberer } = monter(el, H), media = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = media("(pointer: coarse)"), calme = media("(prefers-reduced-motion: reduce)");
+     cv.style.touchAction = "none"; cv.style.webkitTapHighlightColor = "transparent";
+     cv.setAttribute("aria-label", "La hotte en folie. La seringue tire toute seule. Déplacez-la : glissez le doigt n'importe où, bougez la souris, ou flèches gauche et droite. Coup de flux, quand la jauge est pleine : bouton rond en bas à droite, clic, ou barre d'espace.");

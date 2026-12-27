@@ -1,0 +1,56 @@
+NON VÉRIFIÉ : ébauche, jeu non modifié dans le dépôt.
+Borne : patinage
+Vise : Tirage fixe par niveau (TIRAGES). Justesse moyenne des poussées au bilan, au millième : contre les 79 % d'égalités entre experts au niveau 1.
+Bancs : non passés, ou résultat non retrouvé.
+À revoir avec FINITION.md, partie 8 : le barème change, le score d'un sans-faute n'a pas été mesuré.
+Les tirages sont à refaire si un niveau a changé : node outils/arcade/equite.js <jeu> choisir
+
+diff --git a/arcade/jeux/patinage.js b/arcade/jeux/patinage.js
+index 78d3cdb..b709c13 100644
+--- a/arcade/jeux/patinage.js
++++ b/arcade/jeux/patinage.js
+@@ -95,6 +95,8 @@
+   }
+   const tenu = (s, d) => { const v = d[1](s); return d[2] ? v >= d[2] : s.fin > 0 && !s.hors && !s.elimine && v === 0; };
+   const NOMS = ["Carve Édilol", "Lame Otrigine", "Glissé Rol", "Patine Oire", "Baronne Givre", "Axel Boréal", "Frima Cétique", "Congère Vaillant"];
++  // Même épreuve pour tous : numéro du tirage retenu par niveau, médian en difficulté (node outils/arcade/equite.js patinage choisir) ; 0 au-delà.
++  const TIRAGES = [0, 0, 9, 5, 13, 0, 1, 2, 11, 2, 0, 0];
+   function creer(n, graine, seul, elan) {
+     const p = plan(n), T = piste(p), h = hasard((graine || 1) * 31 + n * 7919), s = { n, p, T, L: T.L, V: T.V, iv: 0, t: 0, tt: 0, feux: FEUX, fini: false, fin: 0, reussi: false, evt: [], mult: elan ? 1.5 : 1, mulS: 0, mulN: 0, serie: 0, tient: false, tTenu: 0, tLeve: 9, cote: 0, F: [], P: [], S: [], R: [], bonus: {}, gestes: 0, verts: 0, rouges: 0, tVir: 0, tCorde: 0, tVert: 0, st: { parfaites: 0, serie: 0, sorties: 0, corde: 0, attaques: 0, pointe: 0, decroches: 0 }, place: 1, pts: 0, asp: 0, gl: 0, chocs: 0, accrocs: 0, depasses: 0, sauts: 0, rampes: 0, seul: 0 };
+     s.j = { u: 0, d: p.couloirs ? 1.4 : p.riv ? 5.2 : p.equipe ? 2.6 : 1.4, v: 0, inc: 0, r: 1.4, pied: 0, tau: 0, age: 9, q: 1, att: 0, glisse: 0, corde: 0, sway: 0, deb: 0, ph: 0, rang: 0 };
+@@ -155,7 +157,7 @@
+     if (f) { f.fait = -1; j.v *= .9; j.pied = c; j.tau = 0; j.age = 0; j.q = -1; s.accrocs++; geste(s, -2); dit(s, f.eau ? "eau" : "accroc"); return; }
+     if (j.pied && c === j.pied) { j.v *= .975; j.tau = Math.min(j.tau, T * .7); geste(s, -2); dit(s, "pied"); return; }
+     const libre = !j.pied; if (!libre && e < -p.o && e >= -p.o - REGL.tampon) { s.garde = { c, t: -p.o - e + .02 }; return; } if (j.patience && e > 0) e = Math.max(0, e - .4); if (libre) e = borne(e, -p.g, .3);
+-    const q = Math.abs(e) <= p.g ? 1 : e < 0 ? e >= -p.o ? 0 : -1 : 0, pl = borne(1 - j.v / 13, 0, 1), av = j.patience; j.pied = j.pv = c; j.tau = 0; j.age = 0; j.q = q; j.patience = 0; j.rang = q < 0 ? Math.max(0, j.rang - 2) : j.rang + 1;
++    const q = Math.abs(e) <= p.g ? 1 : e < 0 ? e >= -p.o ? 0 : -1 : 0, pl = borne(1 - j.v / 13, 0, 1), av = j.patience; if (!libre) { s.ecN = (s.ecN || 0) + 1; s.ecS = (s.ecS || 0) + Math.min(.15, Math.abs(e)); } j.pied = j.pv = c; j.tau = 0; j.age = 0; j.q = q; j.patience = 0; j.rang = q < 0 ? Math.max(0, j.rang - 2) : j.rang + 1;
+     if (q < 0) { if (j.v > 3) j.v *= .955; geste(s, -2); dit(s, "tot"); return; }
+     j.v += REGL.F * (1 + 1.15 * pl) * (T / .85) * (q > 0 ? 1 : e > p.o ? .45 : .7); if (q > 0) s.asp = remplir(s, .05); geste(s, q); dit(s, "poussee", q); if (av && q > 0) dit(s, "patience");
+   }
+@@ -251,7 +253,8 @@
+   function bilanPoints(s) {
+     const p = s.p, m = s.mulS / Math.max(s.N * (s.fin ? .9 : 1.05), s.fin ? s.mulN : 1), b = .055 * (s.bonus.canon || 0) + .055 * (s.bonus.lame || 0) + (s.fin ? .06 * (s.bonus.net || 0) + .05 * (s.bonus.corde || 0) + .07 * (s.bonus.cata || 0) + .04 * s.defis.filter(d => tenu(s, d)).length : 0) + Math.min(.04, .015 * s.st.attaques); let g = 0;
+     if (s.fin && s.reussi) { const v = s.obj / Math.max(1, s.total); g = p.riv > 1 ? (p.but > 1 ? (p.but - s.place) / (p.but - 1) : 1) * .07 + borne((v - 1) / .15, 0, 1) * .1 : borne((v - 1) / Math.max(.05, p.f - 1.0) / 1.15, 0, 1.15) * .17; }
+-    return { m, b, g, perf: .6 * m * m * m + .58 * b + g };
++    // À l'arrivée, la justesse des poussées compte aussi, au millième : écart moyen au bon moment, 60 ms ne rapporte rien, 10 ms vaut le plein. Elle départage deux courses sans faute.
++    const fin = s.fin && s.reussi, fine = fin && s.ecN ? borne((.06 - s.ecS / s.ecN) / .05, 0, 1) : 0; return { m, b, g, fine, perf: (fin ? .4 : .6) * m * m * m + .3 * fine + .58 * b + g };
+   }
+   function score(s) { const q = bilanPoints(s), c = s.p.coef, x = 1500 * q.perf; let v; if (s.fin && s.reussi) v = 1000 + x; else v = Math.min(940, 380 * borne(s.j.u / s.L, 0, 1) + .42 * x); return Math.min(3000 * c, Math.round(v * c / 10) * 10); }
+ 
+@@ -485,7 +488,7 @@
+   /* ===== LA PARTIE ===== */
+   const FANTOMES = {};
+   function jouer(el, o) {
+-    const media = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = media("(prefers-reduced-motion: reduce)"), tactile = media("(pointer: coarse)"), n = Math.max(0, Math.floor(o.niveau) || 0), s = creer(n, Math.floor(Math.random() * 2e9), false, !!o.elan), p = s.p; logo(); if (o.espion) o.espion(s);
++    const media = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = media("(prefers-reduced-motion: reduce)"), tactile = media("(pointer: coarse)"), n = Math.max(0, Math.floor(o.niveau) || 0), s = creer(n, o.graine || PharmacoSocle.graineNiveau("patinage", n, TIRAGES[n]), false, !!o.elan), p = s.p; logo(); if (o.espion) o.espion(s);
+     const WG2 = p.larg / 2, { cv, ctx: g, liberer } = monter(el, H), sc = creerScene(s, g, calme), V = sc.V; cv.style.touchAction = "none"; cv.setAttribute("aria-label", "Patinage de vitesse : touchez à gauche puis à droite, tenez dans les virages. Jauges : le rythme des poussées sous le patineur, l'angle dans les virages, l'énergie de l'attaque à côté de lui."); try { cv.focus({ preventScroll: true }); } catch (e) {}
+     let mort = false, rendu = false, reste = 0, vieux = performance.now(), horl = 0, lent = 0, dernier = -1, attend = 3.2, regle = o.fiche ? { t: 0 } : null, toast = null, secoue = 0, ral = 0, batM = 0, feu = -1, noms = 3; const ALLEGE = { cran: 0 }, pops = [], anneaux = [], ondes = [], DOIGTS = new Map(), T = s.T;
+     const attaquable = s.poussable, SOLO = !p.riv, B = () => window.PharmacoBilan, note = (...q) => { try { if (B() && B().note) B().note(...q); } catch (e) {} }, monteS = k => { try { if (B() && B().serie) B().serie(k); } catch (e) {} };
+@@ -700,6 +703,6 @@
+     niveau: n => { const p = plan(n); return Object.assign({ titre: p.titre, objectif: objectif(p) }, p.nouveau ? { nouveau: p.nouveau } : {}); },
+     regles: n => { logo(); return regles(Math.max(0, Math.floor(n) || 0)); },
+     jouer: (el, o) => jouer(el, o),
+-    _coeur: { glisser, tenu, tremplin, creer, unPas, plan, guide, conseil, jouerJuste, appuyer, lacher, attaquer, score, bilanPoints, tempo, virage, need, eclaire, piste, pos, REGL, PAS, NIVEAUX },
++    _coeur: { TIRAGES, glisser, tenu, tremplin, creer, unPas, plan, guide, conseil, jouerJuste, appuyer, lacher, attaquer, score, bilanPoints, tempo, virage, need, eclaire, piste, pos, REGL, PAS, NIVEAUX },
+   };
+ })();

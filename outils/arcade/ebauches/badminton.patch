@@ -1,0 +1,37 @@
+NON VÉRIFIÉ : ébauche, jeu non modifié dans le dépôt.
+Borne : badminton
+Vise : Tirage fixe aux bacs, à la dictée et au lance-volants ; en match, l'adversaire reste au hasard.
+Bancs (essai tel, règles, salle) : verts avant l'arrêt et avant la fusion de 004b630, peut-être sur une version antérieure. À rejouer.
+Les tirages sont à refaire si un niveau a changé : node outils/arcade/equite.js <jeu> choisir
+
+diff --git a/arcade/jeux/badminton.js b/arcade/jeux/badminton.js
+index 1045b2c..e778285 100644
+--- a/arcade/jeux/badminton.js
++++ b/arcade/jeux/badminton.js
+@@ -77,6 +77,8 @@
+   const alea = s => { let t = s.graine = s.graine + 0x6D2B79F5 | 0; t = Math.imul(t ^ t >>> 15, 1 | t); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+   const gauss = s => (alea(s) + alea(s) + alea(s) + alea(s) - 2) * 1.7;
+   const joueur = (id, x, z, v, qui) => ({ id, x, z, hx: x, hz: z, cx: x, cz: z, vx: 0, vz: 0, v, y: 0, attend: 0, saut: null, geste: null, qui: qui || null, humeur: 0, arme: -9 });
++  // Même épreuve pour tous aux bacs, à la dictée et au lance-volants ; en match, l'adversaire reste au hasard.
++  const TIRAGES = [0, 4, 0, 0, 3, 0, 0, 0, 1, 0, 0, 0, 0, 7, 0, 4], commun = n => /^(bacs|dictee|patron)$/.test(tour(n).mode);
+   function creer(n, graine, elan) {
+     const T = tour(n), s = {
+       n, T, graine: (Math.abs(Math.floor(graine || 1)) | 0) || 7, t: 0, tr: 0, acc: 0, gel: 0, ph: "fiche", tp: 0, v: null, files: [], pr: null, plan: null, vent: 0, ventC: 0,
+@@ -301,7 +303,7 @@
+   }
+   function lancer(s) { if (s.ph === "fiche") phase(s, "pause"); }
+   function pas(s, dt) { s.acc += dt; while (s.acc >= PAS && !s.fini) { s.acc -= PAS; unPas(s); } }
+-  const COEUR = { creer, pas, unPas, lancer, tour, score, poser, glisser, lever, armer, genre, coupPret, prise, qualite, ecartS, loinS, allure, prevoir, porter, balle, bonCote, REG, DUR, NIVEAUX, JOUEURS, HW, HWD, HD };
++  const COEUR = { TIRAGES, commun, creer, pas, unPas, lancer, tour, score, poser, glisser, lever, armer, genre, coupPret, prise, qualite, ecartS, loinS, allure, prevoir, porter, balle, bonCote, REG, DUR, NIVEAUX, JOUEURS, HW, HWD, HD };
+ 
+   /* ================= Le dessin ================= */
+   const ICI = (typeof document !== "undefined" && document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, "");
+@@ -792,7 +794,7 @@
+   // Le palier d'allègement atteint : le niveau suivant repart un cran au-dessus, pour ne pas ramer de nouveau deux secondes.
+   let PALIER = 0;
+   function jouer(el, opt) {
+-    const { cv, ctx, liberer } = monter(el, H), s = creer(opt.niveau, (Math.random() * 1e9) | 0, opt.elan), T = s.T, LI = LIEUX[T.lieu], police = "800 12px 'Bricolage Grotesque'";
++    const { cv, ctx, liberer } = monter(el, H), n0 = Math.max(0, opt.niveau | 0), s = creer(opt.niveau, opt.graine || (commun(n0) ? PharmacoSocle.graineNiveau("badminton", n0, TIRAGES[n0]) : (Math.random() * 1e9) | 0), opt.elan), T = s.T, LI = LIEUX[T.lieu], police = "800 12px 'Bricolage Grotesque'";
+     const mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)"), su = opt.memoire = opt.memoire || {}, im = marque();
+     cv.style.touchAction = "none";
+     cv.setAttribute("aria-label", "Le badminton des bouchons. " + T.titre + ". " + T.objectif + ". Glissez pour courir jusqu'à l'anneau. Gardez le doigt posé : le bras s'arme, glissez à peine pour viser, levez quand la jauge est verte. Haut et loin, dégagé ; haut et à mi-terrain, smash ; près du filet, amorti. Au clavier : flèches pour courir, Espace tenue pour armer, flèches pour viser, Espace relâchée pour frapper.");

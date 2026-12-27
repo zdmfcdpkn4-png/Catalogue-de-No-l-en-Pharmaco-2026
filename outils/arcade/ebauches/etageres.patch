@@ -1,0 +1,92 @@
+NON VÉRIFIÉ : ébauche, jeu non modifié dans le dépôt.
+Borne : etageres
+Vise : Lot d'or, arrêts et départs de bobines communs ; rebonds, givre et patron au hasard. Barème raidi en haut : platine plus rare.
+Bancs : essai tel vert avant l'arrêt et avant la fusion de 004b630 ; règles et salle non passées. À rejouer.
+À revoir avec FINITION.md, partie 8 : le barème change, le score d'un sans-faute n'a pas été mesuré.
+Les tirages sont à refaire si un niveau a changé : node outils/arcade/equite.js <jeu> choisir
+
+diff --git a/arcade/jeux/etageres.js b/arcade/jeux/etageres.js
+index e8a31e7..5590fda 100644
+--- a/arcade/jeux/etageres.js
++++ b/arcade/jeux/etageres.js
+@@ -16,7 +16,7 @@
+   // lots : [x, y, couleur] ; trappes : [x, y, couleur] ; ors : places du lot d'or ; dangers : bobines (src : [x, y, sens]), chariots [x1, x2, y, v],
+   // glacons [x, y du plafond, y du sol], vapeurs [x, y, décalage], drones [x1, y1, x2, y2, durée d'un trajet].
+   const PLANS = [
+-    { lieu: "reserve", titre: "La réserve du matin", but: "lots à porter au passe-plat", H: VH, duree: 84, tb: [16, 54], depart: [180, 440],
++    { lieu: "reserve", titre: "La réserve du matin", but: "lots à porter au passe-plat", H: VH, duree: 84, tb: [12, 54, 3], depart: [180, 440],
+       sols: [[0, 360, 440], [0, 150, 364], [190, 360, 364], [60, 360, 288], [0, 206, 212], [246, 360, 212], [84, 360, 136]],
+       ech: [[112, 440, 364], [300, 440, 364], [84, 364, 288], [232, 364, 288], [150, 288, 212], [322, 288, 212], [112, 212, 136], [276, 212, 136]],
+       lots: [[28, 364], [336, 364], [30, 212], [330, 136]], trappes: [[180, 440]], ors: [[92, 136], [200, 136], [190, 212]],
+@@ -38,7 +38,7 @@
+         { l: 50, v: 84, pause: 1, dep: 0.5, arrets: [[210, 692], [210, 616], [210, 540], [210, 464]] }, { l: 50, v: 84, pause: 1, dep: 0.1, arrets: [[210, 312], [210, 236], [210, 160]] }],
+       lots: [[334, 616], [28, 388], [334, 312], [28, 160], [334, 160]], trappes: [[164, 464]], ors: [[334, 692], [28, 692], [28, 236]],
+       drones: [[30, 596, 330, 596, 7.4], [30, 444, 330, 444, 8], [330, 216, 30, 216, 7]] },
+-    { lieu: "nuit", titre: "Le sous-sol, de nuit", but: "lots à retrouver à la frontale", nouveau: "Coupure de courant, vapeur, échelles fatiguées", H: VH, duree: 50, tb: [19, 50], depart: [40, 440], nuit: true,
++    { lieu: "nuit", titre: "Le sous-sol, de nuit", but: "lots à retrouver à la frontale", nouveau: "Coupure de courant, vapeur, échelles fatiguées", H: VH, duree: 50, tb: [19, 50, 2.2], depart: [40, 440], nuit: true,
+       sols: [[0, 360, 440], [0, 232, 364], [272, 360, 364], [0, 92, 288], [130, 360, 288], [0, 240, 212], [278, 360, 212], [60, 360, 136]],
+       ech: [[130, 440, 364, 1], [316, 440, 364], [36, 364, 288], [190, 364, 288, 1], [300, 364, 288], [66, 288, 212, 1], [214, 288, 212], [330, 288, 212, 1], [100, 212, 136], [306, 212, 136, 1]],
+       lots: [[332, 440], [30, 364], [334, 364], [26, 212], [334, 136], [70, 136]], trappes: [[160, 288]], ors: [[200, 136], [230, 440], [26, 288]],
+@@ -93,13 +93,15 @@
+   const maree = (s, t) => { const m = s.p.maree; if (!m) return 1e9; const u = (t % m.T) / m.T, q = u < 0.42 ? 0 : u < 0.62 ? doux((u - 0.42) / 0.2) : u < 0.78 ? 1 : 1 - doux((u - 0.78) / 0.22); return mel(m.bas, m.haut, q); };
+   const vTapis = (s, q) => q[3] === "tapis" ? q[4] * (s.p.inverse && Math.floor(s.t / s.p.inverse) % 2 ? -1 : 1) : 0;
+ 
+-  function creer(p, graine, reserve) {
+-    const s = { p, t: 0, acc: 0, h: mulberry(graine || 1), cmd: { gx: 0, gy: 0 }, saute: 0, sursis: 0, casques: (p.n < 3 ? 4 : 3) + (reserve ? 1 : 0), casquesMax: (p.n < 3 ? 4 : 3) + (reserve ? 1 : 0), etourdi: 0, abri: 0,
++  // Même lot d'or, même ordre des arrêts et mêmes départs de bobines pour tous (numéros choisis par outils/arcade/equite.js) ; rebonds, givre et patron restent au hasard.
++  const TIRAGES = [3, 12, 3, 1, 10, 2, 4, 10, 9, 9];
++  function creer(p, graine, reserve, lieu) {
++    const s = { p, lieu: lieu ? mulberry(lieu) : null, t: 0, acc: 0, h: mulberry(graine || 1), cmd: { gx: 0, gy: 0 }, saute: 0, sursis: 0, casques: (p.n < 3 ? 4 : 3) + (reserve ? 1 : 0), casquesMax: (p.n < 3 ? 4 : 3) + (reserve ? 1 : 0), etourdi: 0, abri: 0,
+       j: { x: p.depart[0], y: p.depart[1], vx: 0, vy: 0, etat: "air", sol: null, pf: null, ech: null, vu: 1, pas: 0, haut: p.depart[1] },
+       lots: p.lots.map((l, i) => ({ i, x: l[0], y: l[1], c: l[2] || "", etat: 0, t: 0, chaud: 0, depuis: 0 })), or: null, orT: p.duree * (p.n ? 0.16 : 0.12), mains: [],
+       ech: p.ech.map(() => ({ use: 0, hs: 0 })), sols: p.sols.map(() => ({ use: 0, hs: 0 })), plates: (p.plates || []).map(q => plate(q, 0, p.k)), bobines: [], glaces: [], prochB: 2.4, prochG: 2.5, alerte: null,
+       patron: null, faits: 0, groupes: 0, triples: 0, or1: 0, chocs: 0, grpPts: 0, orPts: 0, fini: false, reussi: false, panne: "", evts: [], reste: p.duree };
+-    if (p.patron) { s.patron = { x: 180, y: 440, etat: "suit", t: 2, coups: 0 }; s.ordre = s.lots.map(l => l.i); for (let i = s.ordre.length - 1; i > 0; i--) { const k = Math.floor(s.h() * (i + 1)); [s.ordre[i], s.ordre[k]] = [s.ordre[k], s.ordre[i]]; } s.actif = s.ordre[0]; s.actifT = 0; }
++    if (p.patron) { s.patron = { x: 180, y: 440, etat: "suit", t: 2, coups: 0 }; s.ordre = s.lots.map(l => l.i); for (let i = s.ordre.length - 1; i > 0; i--) { const k = Math.floor((s.lieu || s.h)() * (i + 1)); [s.ordre[i], s.ordre[k]] = [s.ordre[k], s.ordre[i]]; } s.actif = s.ordre[0]; s.actifT = 0; }
+     return s;
+   }
+   const dit = (s, k, o) => s.evts.push(Object.assign({ k }, o));
+@@ -173,7 +175,7 @@
+       if (s.mains.length === REG.porte && !s.plein) { s.plein = 1; dit(s, "plein", {}); } if (s.mains.length < REG.porte) s.plein = 0;
+     }
+     if (p.froid) for (const l of s.mains.slice()) if (l !== s.or) { l.chaud += dt / REG.froid; if (l.chaud >= 1) { s.mains = s.mains.filter(x => x !== l); rendre(s, l, "tiede"); } }
+-    if (s.orT > 0) { s.orT -= dt; if (s.orT <= 0) { const q = p.ors[Math.floor(s.h() * p.ors.length)]; s.or = { x: q[0], y: q[1], etat: 0, t: 26, c: "or" }; dit(s, "oree", { x: q[0], y: q[1] }); } }
++    if (s.orT > 0) { s.orT -= dt; if (s.orT <= 0) { const q = p.ors[Math.floor((s.lieu || s.h)() * p.ors.length)]; s.or = { x: q[0], y: q[1], etat: 0, t: 26, c: "or" }; dit(s, "oree", { x: q[0], y: q[1] }); } }
+     if (s.or && s.or.etat === 0) { s.or.t -= dt; if (s.or.t <= 0) s.or = null; }
+     if (s.faits >= p.quota) { s.fini = s.reussi = true; return; }
+     dangers(s, dt);
+@@ -182,8 +184,8 @@
+     const p = s.p, j = s.j, k = p.k, tape = (x, y, l, h) => Math.abs(x - j.x) < l + 6 && y > j.y - 27 - h && y < j.y - 1 + h;
+     if (p.bobines) {
+       const B0 = p.bobines; s.prochB -= dt;
+-      if (s.prochB < 1.1 && !s.alerte) { const L = B0.src; s.alerte = L[Math.floor(s.h() * L.length)]; dit(s, "alerte", { x: s.alerte[0], y: s.alerte[1] }); }
+-      if (s.prochB <= 0) { const q = s.alerte; s.alerte = null; s.bobines.push({ x: q[0] ? W + 6 : -6, y: q[1] - 9, sol: q[1], d: q[2], v: B0.v * k * (0.9 + 0.25 * s.h()), vy: 0, air: false, tour: 0, film: s.h() < 0.35, t: 0 }); s.prochB = B0.cad / k * (0.8 + 0.4 * s.h()); }
++      if (s.prochB < 1.1 && !s.alerte) { const L = B0.src; s.alerte = L[Math.floor((s.lieu || s.h)() * L.length)]; dit(s, "alerte", { x: s.alerte[0], y: s.alerte[1] }); }
++      if (s.prochB <= 0) { const q = s.alerte, h = s.lieu || s.h; s.alerte = null; s.bobines.push({ x: q[0] ? W + 6 : -6, y: q[1] - 9, sol: q[1], d: q[2], v: B0.v * k * (0.9 + 0.25 * h()), vy: 0, air: false, tour: 0, film: h() < 0.35, t: 0 }); s.prochB = B0.cad / k * (0.8 + 0.4 * h()); }
+       for (const b of s.bobines) {
+         b.t += dt; let v = b.d * b.v; const i = b.air ? -1 : p.sols.findIndex((q, i) => q[2] === b.sol && tient(s, i, b.x, 4) || q[2] === b.sol && (b.x < 13 || b.x > W - 13)); if (!b.air) { if (i < 0) { b.air = true; b.vy = 0; } else v += vTapis(s, p.sols[i]) * 0.5; }
+         b.x += v * dt; b.tour += v * dt / 9;
+@@ -212,11 +214,11 @@
+   }
+   function pas(s, dt) { s.acc += dt; while (s.acc >= PAS && !s.fini) { s.acc -= PAS; unPas(s); } }
+   // Le score : 1 000 points (fois le coefficient du niveau) pour la tournée tout juste bouclée ; puis 600 de livraisons groupées (ou de réflexe face au patron),
+-  // 300 de lot d'or, 800 de temps gagné (tb : temps qui donne tout, temps qui ne donne plus rien), 300 pour une tournée sans choc (150 avec un seul).
++  // 300 de lot d'or, 800 de temps gagné (tb : temps qui donne tout, temps qui ne donne plus rien, puis raideur : plus haute, seuls les vrais records paient), 300 pour une tournée sans choc (150 avec un seul).
+   const coef = n => 1 + n / 2;
+-  function parts(s) { const p = s.p; return { base: 1000 * s.faits / p.quota, groupe: s.grpPts, or: s.orPts, temps: s.reussi ? 800 * Math.pow(borne((p.tb[1] - s.t) / (p.tb[1] - p.tb[0]), 0, 1), 1.2) : 0, propre: s.reussi ? s.chocs ? s.chocs === 1 ? 150 : 0 : 300 : 0 }; }
++  function parts(s) { const p = s.p; return { base: 1000 * s.faits / p.quota, groupe: s.grpPts, or: s.orPts, temps: s.reussi ? 800 * Math.pow(borne((p.tb[1] - s.t) / (p.tb[1] - p.tb[0]), 0, 1), p.tb[2] || 1.2) : 0, propre: s.reussi ? s.chocs ? s.chocs === 1 ? 150 : 0 : 300 : 0 }; }
+   const score = s => { const q = parts(s), v = (q.base + q.groupe + q.or + q.temps + q.propre) * coef(s.p.n); return Math.min(3000 * coef(s.p.n), (s.reussi ? Math.ceil : Math.floor)(v / 10 - 1e-6 * (s.reussi ? 1 : -1)) * 10); };
+-  const coeur = { REG, PLANS, plan, creer, unPas, pas, score, parts, plate, vapeur, drone, vent, maree, vTapis, tient, PAS, W, VH, coef };
++  const coeur = { TIRAGES, REG, PLANS, plan, creer, unPas, pas, score, parts, plate, vapeur, drone, vent, maree, vTapis, tient, PAS, W, VH, coef };
+   /* ================= Le dessin : outils ================= */
+   const LOGO = typeof Image === "undefined" ? {} : new Image(); if (typeof document !== "undefined") LOGO.src = (() => { const s = document.currentScript && document.currentScript.src; return s ? new URL("../../img/menu-pharmacogames.webp", s).href : "img/menu-pharmacogames.webp"; })();
+   const logoOk = () => !!(LOGO.complete && LOGO.naturalWidth);
+@@ -561,7 +563,7 @@
+   /* ================= La partie ================= */
+   function jouer(el, opt) {
+     const p = plan(opt.niveau), mem = opt.memoire || {}, media = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = media("(pointer: coarse)") || navigator.maxTouchPoints > 0 && !media("(hover: hover)"), calme = media("(prefers-reduced-motion: reduce)");
+-    const H = HUD + VH + (tactile ? MAIN : 0), { cv, ctx, liberer } = monter(el, H), s = creer(p, Math.floor(Math.random() * 1e9), mem.reserve), L = LIEUX[p.lieu], FH = VH + (p.H - VH) * 0.45, haute = p.H > VH + 1;
++    const H = HUD + VH + (tactile ? MAIN : 0), { cv, ctx, liberer } = monter(el, H), s = creer(p, opt.graine || Math.floor(Math.random() * 1e9), mem.reserve, opt.graine ? 0 : PharmacoSocle.graineNiveau("etageres", p.n, TIRAGES[p.n])), L = LIEUX[p.lieu], FH = VH + (p.H - VH) * 0.45, haute = p.H > VH + 1;
+     cv.style.touchAction = "none"; cv.setAttribute("aria-label", "La tournée des étagères. Flèches ou Z, Q, S, D pour marcher et prendre les échelles, Espace pour sauter. Au doigt : le pouce gauche glisse pour se déplacer, le côté droit saute. Ramassez les lots, trois au plus, et portez-les au passe-plat.");
+     let clos = false, minuterie = 0, fiche = !!opt.fiche, ficheT = 0, attente = opt.fiche ? 7 : Infinity, horl = 0, cam = borne(s.j.y - VH * 0.6, 0, p.H - VH), px = 0, couches = null, rC = 0, logoVu = false, dernier = -1, secousse = 0, rouge = 0, tFin = 0, sautT = -9, lent = 0, reduit = 1, mt = 0, eclatC = null, eclatT = -9;
+     const bulles = [], bouts = [], ondes = [], poudre = [], sprites = {}, bilan = [];

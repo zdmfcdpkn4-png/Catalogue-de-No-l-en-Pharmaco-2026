@@ -1,0 +1,46 @@
+NON VÉRIFIÉ : ébauche, jeu non modifié dans le dépôt.
+Borne : escalade
+Vise : Tirage fixe par niveau (TIRAGES) ; seul le feu vert du départ reste au hasard. Barème inchangé.
+Bancs : non passés, ou résultat non retrouvé.
+Les tirages sont à refaire si un niveau a changé : node outils/arcade/equite.js <jeu> choisir
+
+diff --git a/arcade/jeux/escalade.js b/arcade/jeux/escalade.js
+index cf91be1..abc746b 100644
+--- a/arcade/jeux/escalade.js
++++ b/arcade/jeux/escalade.js
+@@ -135,6 +135,8 @@
+   /* --- La partie --- */
+   // Le multiplicateur, de x1 à x4 : un demi-point par prise éclair, le double pour un saut ou un décroché rattrapé ; une faute le ramène à x1, le souffle dans le rouge le divise par deux.
+   const multer = (s, v) => { v = borne(Math.floor(v * 2 + 0.01) / 2, 1, 4); if (v !== s.mult) { const de = s.mult; s.mult = v; s.evt.push({ k: "mult", de, a: v }); } };
++  // Même épreuve pour tous : numéro du tirage retenu par niveau, médian en difficulté (node outils/arcade/equite.js escalade choisir) ; 0 au-delà.
++  const TIRAGES = [0, 1, 0, 3, 1, 5, 0, 0, 5, 3, 1, 0];
+   function creer(n, graine, elan) {
+     const T = plan(n), r = hasard((graine | 0) + n * 7919), va = Math.floor(r() * VARIANTES), s = { n, T, r, va, t: 0, tp: 0, ph: "lecture", force: 100, chutes: 0, haut: 0, ors: 0, nors: 0, serie: 0, evt: [], libres: [], reste: T.duree, stats: { metres: 0, purs: 0, serie: 0, ors: 0, sauts: 0, nettes: 0, rattrapes: 0 }, gestes: 0, bons: 0, purs: 0, par: 0, ib: 0, gagnes: 0, perdus: 0, fini: false, reussi: false, repos: 0, calme: 0, prox: 5, acc: 0, H0: 0, tout: 0, mult: elan ? 1.5 : 1, sm: 0, nm: 0, rouge: 0, hate: 0, adh: 100, j: null, pose: 9, bonusT: 0, temps: [] };
+     s.gr = 100 + n * 13 + va * 7; s.vies = T.vies; const g = 1000 + (n < 28 ? n : 12 + (n - 12) % 16) * 31 + va * 577; s.voies = []; s.cle = n + "-" + va;
+@@ -147,7 +149,7 @@
+     ouvrir(s, 0); return s;
+   }
+   function ouvrir(s, i) {
+-    const v = s.voies[i]; s.ib = i; s.v = v; for (const k of ["pente", "raide", "cout", "jg", "adh", "vite", "feux", "decale", "rival", "H"]) if (v[k] !== undefined) s.T[k] = v[k]; if (s.manches) { s.reste = v.duree; s.T.duree = v.duree; } s.chuteV = 0; s.tv = 0; s.hs = v.hs; s.libres = []; s.force = 100; s.ph = "lecture"; s.tp = 0; s.haut = 1.5; s.geste = null; s.bal = null; s.tampon = null; s.j = null; s.pose = 9; s.adh = 100; s.moite = 0; s.hate = 0; s.riv = s.T.rival ? { t: s.T.rival * mel(0.97, 1.04, s.r()), u: 0, fini: false, retard: 0 } : null; s.inter = 0; s.trace = s.T.vite ? [] : null; s.prox = 5; s.tomb = null; s.rafale = null; s.feu = s.T.feux ? { t: 0, vert: mel(1.7, 2.7, s.r()), faux: 0 } : null;
++    const v = s.voies[i]; s.ib = i; s.v = v; for (const k of ["pente", "raide", "cout", "jg", "adh", "vite", "feux", "decale", "rival", "H"]) if (v[k] !== undefined) s.T[k] = v[k]; if (s.manches) { s.reste = v.duree; s.T.duree = v.duree; } s.chuteV = 0; s.tv = 0; s.hs = v.hs; s.libres = []; s.force = 100; s.ph = "lecture"; s.tp = 0; s.haut = 1.5; s.geste = null; s.bal = null; s.tampon = null; s.j = null; s.pose = 9; s.adh = 100; s.moite = 0; s.hate = 0; s.riv = s.T.rival ? { t: s.T.rival * mel(0.97, 1.04, s.r()), u: 0, fini: false, retard: 0 } : null; s.inter = 0; s.trace = s.T.vite ? [] : null; s.prox = 5; s.tomb = null; s.rafale = null; s.feu = s.T.feux ? { t: 0, vert: mel(1.7, 2.7, (s.vert || s.r)()), faux: 0 } : null;
+     let g = s.hs.filter(h => h.dep); if (s.T.libre) { g = [{ x: -0.24, y: 1.55, t: "glace", r: 0.09, use: 1, g: 0.95 }, { x: 0.24, y: 1.62, t: "glace", r: 0.09, use: 1, g: 0.95 }]; s.libres = g.slice(); } else potentiels(s); g.sort((a, b) => a.x - b.x); s.m = {}; s.dep = g; accrocher(s, g); s.par += Math.max(4, Math.round((v.H - 1.5) / (s.T.vite ? 0.5 : s.T.oppose ? 0.2 : 0.42)));
+   }
+   // Pose tout le corps d'un coup : départ d'une voie, retour après une chute.
+@@ -472,7 +474,8 @@
+   let PALIER = 0; // allègement gardé d'un niveau à l'autre : un appareil lent le reste
+   const HB = 58, TROU = {}, SPR = {}, FANTOMES = {}; // FANTOMES : le meilleur passage de la séance, par voie de sprint
+   function jouer(el, opt) {
+-    const { cv, ctx: ctx0, xDe, liberer } = monter(el, H), s = creer(opt.niveau, opt.graine || (Math.random() * 1e9) | 0, opt.elan), T = s.T, L = Object.assign({ cote: 1 }, LIEUX[T.lieu]);
++    const { cv, ctx: ctx0, xDe, liberer } = monter(el, H), s = creer(opt.niveau, opt.graine || PharmacoSocle.graineNiveau("escalade", opt.niveau || 0, TIRAGES[opt.niveau || 0]), opt.elan), T = s.T, L = Object.assign({ cote: 1 }, LIEUX[T.lieu]);
++    if (!opt.graine) { s.vert = Math.random; if (s.feu) s.feu.vert = mel(1.7, 2.7, Math.random()); }   // seul le feu vert reste au hasard : un départ se regarde, il ne se récite pas
+     const mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)"), son = (f, ...a) => { try { const b = window.PharmacoBilan; if (b && b[f]) b[f](...a); } catch (_) { } };
+     let ctx = ctx0; logo(); cv.style.touchAction = "none";
+     cv.setAttribute("aria-label", "L'ascension du préparatoire. " + T.titre + ". Glissez pour viser, gardez le doigt, lâchez quand la jauge est verte. Un tap bref : la magnésie. Au clavier : flèches ou ZQSD pour viser, Espace gardé pour la jauge, relâché pour y aller, Maj tenue pour viser loin, M pour la magnésie.");
+@@ -899,6 +902,6 @@ const j = s.j; if (!j || s.ph === "vol" || s.ph === "chute" || s.ph === "bravo")
+     niveau: n => { const t = plan(n), r = { titre: t.titre, objectif: t.objectif }; if (t.nouveau) r.nouveau = t.nouveau; return r; },
+     regles: n => cartes(Math.max(0, Math.floor(n) || 0)),
+     jouer,
+-    _coeur: { creer, pas, un, choisir, armer, zone, place, juger, prix, occupe, poudrer, seuilBal, lancer, manquer, conseil, conseils, membrePour, manque, elanBal, angleBal, angle, glaceEn, score, parts, plan, REG, TYPES, NIVEAUX, CO, coef, caler, origine, avance },
++    _coeur: { TIRAGES, creer, pas, un, choisir, armer, zone, place, juger, prix, occupe, poudrer, seuilBal, lancer, manquer, conseil, conseils, membrePour, manque, elanBal, angleBal, angle, glaceEn, score, parts, plan, REG, TYPES, NIVEAUX, CO, coef, caler, origine, avance },
+   };
+ })();

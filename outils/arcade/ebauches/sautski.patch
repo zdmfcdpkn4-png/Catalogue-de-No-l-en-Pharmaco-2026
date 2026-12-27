@@ -1,0 +1,52 @@
+NON VÉRIFIÉ : ébauche, jeu non modifié dans le dépôt.
+Borne : sautski
+Vise : Tirage fixe par niveau (TIRAGES), vent propre à chaque saut. Barème inchangé.
+Bancs : non passés, ou résultat non retrouvé.
+Les tirages sont à refaire si un niveau a changé : node outils/arcade/equite.js <jeu> choisir
+
+diff --git a/arcade/jeux/sautski.js b/arcade/jeux/sautski.js
+index 811546d..f35b4b4 100644
+--- a/arcade/jeux/sautski.js
++++ b/arcade/jeux/sautski.js
+@@ -90,10 +90,13 @@
+ 
+   // Le multiplicateur : + 0,5 par geste au vert de suite (vent, impulsion, télémark), gardé d'un saut à l'autre, retour à 1 sur une faute franche.
+   const monteM = (s, k) => { s.suite++; s.mieux = Math.max(s.mieux, s.suite); if (s.m < 4) s.m += 0.5; s.evt.push({ k: "mult", m: s.m, quoi: k }); }, perdM = s => { s.suite = 0; if (s.m > 1) { s.m = 1; s.evt.push({ k: "mult", m: 1, bas: 1 }); } };
+-  function creer(n, graine, elan) {
++  // Même épreuve pour tous : numéro du tirage retenu par niveau, médian en difficulté (node outils/arcade/equite.js sautski choisir) ; 0 au-delà.
++  const TIRAGES = [9, 9, 11, 2, 3, 0, 8, 8, 5, 11, 2, 7];
++  // egal : chaque saut a son propre tirage, pour que le vent du deuxième ne dépende pas du premier.
++  function creer(n, graine, elan, egal) {
+     const T = tour(n), al = melange(Math.floor(graine || 1)), s = {
+       m: elan ? 1.5 : 1, suite: 0, mieux: 0,
+-      n, T, al, t: 0, acc: 0, tp: 0, phase: "choix", i: 0, col: null, sel: 1, barre: 1, tenu: false, u: 0, total: 0, dernier: null, sauts: [], el: null, vol: null, cible: 0, but: 0, serie: 0, gagnes: 0, perdus: 0, marge: 0, evt: [], fini: false, reussi: false, place: 0,
++      n, T, al, egal: egal ? graine : 0, t: 0, acc: 0, tp: 0, phase: "choix", i: 0, col: null, sel: 1, barre: 1, tenu: false, u: 0, total: 0, dernier: null, sauts: [], el: null, vol: null, cible: 0, but: 0, serie: 0, gagnes: 0, perdus: 0, marge: 0, evt: [], fini: false, reussi: false, place: 0,
+       stats: { metres: 0, record: 0, telemarks: 0, impulsions: 0, audela: 0, duels: 0 },
+     };
+     if (T.k) {
+@@ -108,7 +111,7 @@
+   const cumul = (r, j) => r.pts.slice(0, j).reduce((a, b) => a + b, 0), place = (s, j) => s.riv ? 1 + s.riv.filter(r => cumul(r, j) > s.total).length : 0;
+   const dire = (s, k, o) => s.evt.push(Object.assign({ k }, o));
+   function preparer(s) {
+-    const T = s.T, al = s.al; s.col = colline(T.trs ? T.trs[s.i % T.trs.length] : T.tr); s.eq = T.jeu === "equipe" ? EQUIPE[s.i % 4] : null; s.tenu = false; s.u = 0; s.el = s.vol = null; s.tp = 0; s.cible = 0;
++    if (s.egal && s.i) s.al = melange(s.egal + s.i * 7919); const T = s.T, al = s.al; s.col = colline(T.trs ? T.trs[s.i % T.trs.length] : T.tr); s.eq = T.jeu === "equipe" ? EQUIPE[s.i % 4] : null; s.tenu = false; s.u = 0; s.el = s.vol = null; s.tp = 0; s.cible = 0;
+     if (T.jeu === "cible") { const suite = [0.93, 1.03, 0.86, 1.08, 0.98]; s.cible = Math.round(s.col.K * (suite[s.i % 5] + (al() - 0.5) * 0.05)); }
+     const [m, a, p] = T.vent; s.v = { m: m + (al() - 0.5) * 0.4, a, p: p * (0.9 + al() * 0.2), f1: al() * 6.28, f2: al() * 6.28 }; s.v.p *= 0.72; s.phase = "choix";
+     if (T.jeu === "duel") {
+@@ -419,7 +422,7 @@
+     chute: ["Bonhomme de neige : lot en quarantaine", "Dissolution complète dans la poudreuse", "Conditionné sous neige, sans gravité", "Le sauteur va bien, la neige aussi"],
+   };
+   function jouer(el, opt) {
+-    const { cv, ctx, xDe, liberer } = monter(el, H), s = creer(opt.niveau, (Math.random() * 1e9) | 0, opt.elan), T = s.T, NOM = T.lieu, LI = LIEUX[NOM];
++    const { cv, ctx, xDe, liberer } = monter(el, H), s = creer(opt.niveau, opt.graine || PharmacoSocle.graineNiveau("sautski", opt.niveau || 0, TIRAGES[opt.niveau || 0]), opt.elan, true), T = s.T, NOM = T.lieu, LI = LIEUX[NOM];
+     const mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)");
+     if (!LOGO) { LOGO = new Image(); LOGO.src = ICI + "../../img/menu-pharmacogames.webp"; } cv.style.touchAction = "none";
+     cv.setAttribute("aria-label", "La dose de vol, saut à ski. " + T.titre + ". Touches 1, 2, 3 ou flèches puis Espace pour choisir la barre de départ. Espace pour s'élancer, gardez la touche enfoncée, relâchez-la au nez du tremplin. En vol, flèches gauche et droite pour garder la bulle au centre, puis Espace à la réception."); if (opt.espion) opt.espion(s);
+@@ -752,6 +755,6 @@
+     stats: [{ cle: "metres", nom: "Mètres volés" }, { cle: "record", nom: "Plus long saut (m)", max: 1 }, { cle: "telemarks", nom: "Télémarks réussis" }, { cle: "impulsions", nom: "Impulsions parfaites" }, { cle: "audela", nom: "Sauts au-delà du point K" }, { cle: "duels", nom: "Duels gagnés" }],
+     niveau: n => { const t = tour(n), r = { titre: t.titre, objectif: t.objectif }; if (t.nouveau) r.nouveau = t.nouveau; return r; },
+     regles, jouer,
+-    _coeur: { creer, pas, petit, tour, attendu, appui, relache, glisser, choisir, passer, score, ventA, colline, prevoir, lancer, panorama, REG, NIVEAUX, DUR, TREMPLINS },
++    _coeur: { TIRAGES, creer, pas, petit, tour, attendu, appui, relache, glisser, choisir, passer, score, ventA, colline, prevoir, lancer, panorama, REG, NIVEAUX, DUR, TREMPLINS },
+   };
+ })();

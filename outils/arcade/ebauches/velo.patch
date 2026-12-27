@@ -1,0 +1,60 @@
+NON VÉRIFIÉ : ébauche, jeu non modifié dans le dépôt.
+Borne : velo
+Vise : Tirage fixe par niveau (TIRAGES). L'avance à l'arrivée, cinq secondes au plus, entre dans le score, base abaissée d'autant : contre les égalités.
+Bancs : non passés, ou résultat non retrouvé.
+À revoir avec FINITION.md, partie 8 : le barème change, le score d'un sans-faute n'a pas été mesuré.
+Les tirages sont à refaire si un niveau a changé : node outils/arcade/equite.js <jeu> choisir
+
+diff --git a/arcade/jeux/velo.js b/arcade/jeux/velo.js
+index 7e1096a..60d64d0 100644
+--- a/arcade/jeux/velo.js
++++ b/arcade/jeux/velo.js
+@@ -83,9 +83,11 @@
+   }
+   const lire = (A, z) => { const q = borne((z - Z0) / DS, 0, A.length - 1.001), i = q | 0; return A[i] + (A[i + 1] - A[i]) * (q - i); };
+ 
++  // Même épreuve pour tous : numéro du tirage retenu par niveau, médian en difficulté (node outils/arcade/equite.js velo choisir) ; 0 au-delà.
++  const TIRAGES = [0, 3, 6, 2, 7, 2, 4, 5, 6, 6, 5, 1];
+   function creer(n, graine, mem) {
+     const p = plan(n), h = alea(graine || 1), mir = p.lieu === "piste" ? 1 : h() < .5 ? 1 : -1, T = route(p, mir), M = mem || {}, sh = M.maillots || {};
+-    const s = { p, h, T, mir, t: 0, acc: 0, mem: M, j: { moi: 1, z: 0, x: 0, v: 12, nom: "Vous", eq: 9 }, R: [], ord: [], res: 100, tient: false, vit: 5, coupe: 0, cad: 0, but: 0, veut: false, btn: /clm|equipe/.test(p.type) ? "" : p.type === "descente" ? "frein" : "att", vue: p.vues[0][1], mult: 1, ic: 0, jg: null, pied: 0, cale: 0, sens: 0, tSens: -9, couche: false, gestes: 0, parf: 0, choix: p.fixe ? 1 : 0, D: p.fixe || RV.dev, tCote: 0, cran0: -1, elan: 0, fougue: -1, fElan: 0, iso: 0, iti: 0, choc: (p.choc || []).slice(), att: false, tAtt: 0, rouge: false, frein: false, abri: 1, w: 0, sprinte: 0, arret: 0, secoue: 0, hors: 0, penche: 0, derape: 0, dvx: 0,
++    const s = { p, h, T, mir, marge: 0, t: 0, acc: 0, mem: M, j: { moi: 1, z: 0, x: 0, v: 12, nom: "Vous", eq: 9 }, R: [], ord: [], res: 100, tient: false, vit: 5, coupe: 0, cad: 0, but: 0, veut: false, btn: /clm|equipe/.test(p.type) ? "" : p.type === "descente" ? "frein" : "att", vue: p.vues[0][1], mult: 1, ic: 0, jg: null, pied: 0, cale: 0, sens: 0, tSens: -9, couche: false, gestes: 0, parf: 0, choix: p.fixe ? 1 : 0, D: p.fixe || RV.dev, tCote: 0, cran0: -1, elan: 0, fougue: -1, fElan: 0, iso: 0, iti: 0, choc: (p.choc || []).slice(), att: false, tAtt: 0, rouge: false, frein: false, abri: 1, w: 0, sprinte: 0, arret: 0, secoue: 0, hors: 0, penche: 0, derape: 0, dvx: 0,
+       place: p.nb + 1, serie: 0, style: 0, vent: (p.vent || [0, 0]).slice(), vlat: p.vent ? p.vent[1] : 0, obs: [], virs: T.vir.map(v => Object.assign({ e: 0, m: 0 }, v)), iv: 0, pts: 0, bras: false, pen: 0, bonus: { or: !!sh.or, gel: !!sh.gel, eff: !!sh.eff },
+       fini: false, reussi: false, cause: "", evt: [], lignes: [], st: { depasses: 0, cordes: 0, abri: 0, pointe: 0, maillots: 0, victoires: 0 }, tAbri: 0, immobile: 0, acide: 0, onde: 0, phO: h() * 6.3 };
+     s.un = UNITE[p.i]; peupler(s); objets(s); trier(s); s.place = rang(s); s.R.forEach(r => { r.dev = r.z > s.j.z; }); if (!p.fixe) s.vit = braquet(s.j.v); else s.vit = 1; s.cad = cadence(s.j.v, s.D[s.vit]); return s;
+@@ -137,7 +139,8 @@
+   // Au chrono, la part du temps visé qu'un bon coureur a déjà consommée à chaque dixième du parcours (mesurée par l'étalon).
+   const PASSAGES = { 3: [0, .173, .282, .392, .484, .57, .663, .747, .828, .915, 1], 7: [0, .118, .227, .35, .453, .541, .633, .729, .815, .907, 1] }, TEMPO = (p, z) => { const L = PASSAGES[p.i], u = borne(z / p.L, 0, 1) * 10, i = Math.min(9, u | 0); return L ? mel(L[i], L[i + 1], u - i) : u / 10; };
+   const casser = s => { s.mult = 1; };
+-  const avance = s => { const p = s.p; if (!s.reussi) return 0; return p.tq ? 750 * borne((p.tq - s.t - s.pen) / (p.tq * (p.type === "equipe" ? .032 : .042)), 0, 1) : p.type === "crit" ? 750 * borne((s.pts - p.but) / (24 - p.but), 0, 1) : 560 * borne((p.but - s.place) / Math.max(1, p.but - 1), 0, 1); };
++  // La place, puis les centièmes : l'avance (cinq secondes au plus) sur le premier coureur hors des places visées départage deux courses semblables.
++  const avance = s => { const p = s.p; if (!s.reussi) return 0; return p.tq ? 750 * borne((p.tq - s.t - s.pen) / (p.tq * (p.type === "equipe" ? .032 : .042)), 0, 1) : p.type === "crit" ? 750 * borne((s.pts - p.but) / (24 - p.but), 0, 1) : 440 * borne((p.but - s.place) / Math.max(1, p.but - 1), 0, 1) + 40 * s.marge; };
+   const score = s => Math.floor(s.p.coef * (600 * borne(s.j.z / s.p.L, 0, 1) + s.style + (s.reussi ? 400 + avance(s) : 0)) / 10 + 1e-6) * 10;
+ 
+   /* ----- les coureurs de la course ----- */
+@@ -299,6 +302,7 @@
+   // L'arrivée : la place ou le temps, puis le classement général et les maillots.
+   function conclure(s, cause) {
+     const { p, j, mem } = s; s.fini = true; s.cause = cause; const T1 = s.t + s.pen; s.reussi = !cause && (p.tq ? T1 <= p.tq : p.type === "crit" ? s.pts >= p.but : s.place <= p.but);
++    if (s.reussi && !p.tq && p.type !== "crit") { const E = s.R.map(r => (r.ta || s.t + (p.L - r.z) / Math.max(5, r.v)) - s.t).sort((a, b) => a - b); s.marge = borne(E[Math.min(E.length, p.but) - 1], 0, 5); }
+     if (s.reussi) s.st.victoires = 1; if (s.bras && s.reussi) { s.panache = marquer(s, 90, 1); }
+     const G0 = mem.general || (mem.general = { moi: 0 }); for (const q of RIVAUX) { const r = s.R.find(r => r.riv === q); let e; if (r) e = (r.ta || s.t + (p.L - r.z) / Math.max(5, r.v)) - T1; else e = (p.tq || 60) * (1.005 - .22 * (q.plat - 1) + .035 * (s.h() - .5)) - T1 + (p.tq ? 0 : 60 - (p.tq || 60)); if (p.tq && cause) e = 0; G0[q.nom] = (G0[q.nom] || 0) + borne(e, -25, 25); }
+     s.general = [["Vous", 0]].concat(RIVAUX.map(q => [q.nom, G0[q.nom]])).sort((a, b) => a[1] - b[1]); s.rangG = s.general.findIndex(q => q[0] === "Vous") + 1;
+@@ -337,7 +341,7 @@
+     if (O1.panache && rest < 24 && !p.tq && pe < .03 && s.place <= p.but - 1) { tient = false; att = false; }
+     return { x: borne(x, -p.demi + .35, p.demi - .35), tient, vit, btn: att };
+   }
+-  const COEUR = { TEMPO, RV, ETAPES, RIVAUX, PAS, H, plan, route, creer, pas, unPas, score, conseil, appui, relache, vitesse, cadence, braquet, rendement, dansLeVert, lire, rang, UNITE, secteur, traceLisse, dernierFile };
++  const COEUR = { TIRAGES, TEMPO, RV, ETAPES, RIVAUX, PAS, H, plan, route, creer, pas, unPas, score, conseil, appui, relache, vitesse, cadence, braquet, rendement, dansLeVert, lire, rang, UNITE, secteur, traceLisse, dernierFile };
+ 
+   /* ================= Le dessin : outils ================= */
+   // Un point de la route : z le long du parcours, x en travers (+ : à droite), h au-dessus du sol. Tout passe par la même projection.
+@@ -524,7 +528,7 @@
+   const ALLEGE = { cran: 0 };                                                           // appareil lent : 0 tout ; 1 moins de décor, ni particules ni reflets ; 2 image plus petite. Gardé d'une étape à l'autre.
+   const MAILLOTS = { or: ["Maillot doré", "#F2C22E", "premier du général"], gel: ["Maillot à gélules", "#EC5A4A", "meilleur en côte"], eff: ["Maillot effervescent", "#2AA8A0", "meilleur au sprint"] };
+   function jouer(el, opt) {
+-    const s = creer(opt.niveau, 1 + Math.floor(Math.random() * 1e9), opt.memoire || {}), p = s.p, T = s.T, j = s.j, D = LIEUX[p.lieu], { cv, ctx, liberer } = monter(el, H), g = ctx;
++    const s = creer(opt.niveau, opt.graine || PharmacoSocle.graineNiveau("velo", opt.niveau || 0, TIRAGES[opt.niveau || 0]), opt.memoire || {}), p = s.p, T = s.T, j = s.j, D = LIEUX[p.lieu], { cv, ctx, liberer } = monter(el, H), g = ctx;
+     const media = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = media("(prefers-reduced-motion: reduce)"), tactile = media("(pointer: coarse)");
+     cv.style.touchAction = "none"; cv.style.webkitTapHighlightColor = "transparent"; if (opt.espion) opt.espion(s);
+     cv.setAttribute("aria-label", "L'échappée du préparatoire, étape " + (p.n + 1) + ", " + p.titre + ". " + p.objectif + ". Tenez le doigt, le clic ou Espace pour pédaler. Glissez vers le haut ou flèche haut : un braquet plus dur ; vers le bas ou flèche bas : plus facile. Gardez l'aiguille dans le vert. Vu de derrière, glisser de côté ou flèches gauche et droite : votre place sur la route. Entrée ou Majuscule, tenue : le bouton.");

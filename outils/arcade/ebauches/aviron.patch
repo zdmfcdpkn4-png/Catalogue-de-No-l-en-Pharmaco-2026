@@ -1,0 +1,54 @@
+NON VÉRIFIÉ : ébauche, jeu non modifié dans le dépôt.
+Borne : aviron
+Vise : Tirage fixe par niveau (TIRAGES); haut du barème resserré : pente plus raide entre 2 250 et 2 500, pour un platine plus rare et moins d'égalités.
+Bancs : non passés, ou résultat non retrouvé.
+À revoir avec FINITION.md, partie 8 : le barème change, le score d'un sans-faute n'a pas été mesuré.
+Les tirages sont à refaire si un niveau a changé : node outils/arcade/equite.js <jeu> choisir
+
+diff --git a/arcade/jeux/aviron.js b/arcade/jeux/aviron.js
+index 53ac489..b75d7c5 100644
+--- a/arcade/jeux/aviron.js
++++ b/arcade/jeux/aviron.js
+@@ -53,6 +53,8 @@
+   }
+   const alea = s => { let a = s.gr = (s.gr + 0x6D2B79F5) | 0; a = Math.imul(a ^ (a >>> 15), a | 1); a ^= a + Math.imul(a ^ (a >>> 7), a | 61); return ((a ^ (a >>> 14)) >>> 0) / 4294967296; };   // mulberry32
+ 
++  // Même épreuve pour tous : numéro du tirage retenu par niveau, médian en difficulté (node outils/arcade/equite.js aviron choisir) ; 0 au-delà.
++  const TIRAGES = [1, 11, 12, 1, 12, 5, 10, 4, 10, 7, 2, 14];
+   function creer(n, graine, elan) {
+     const T = plan(n), s = {
+       n, T, D: T.dur, gr: Math.floor(graine || 1) | 0, t: 0, acc: 0, tc: 0, penal: 0, parti: false, faux: 0, reac: null, signal: REG.attente,
+@@ -209,11 +211,13 @@
+   }
+   // Ce qu'attend la course, et dans combien de temps : l'étalon et les encouragements s'en servent.
+   function attendu(s) { return !s.parti ? { t: "depart", dans: s.signal - s.t } : s.passe ? { t: "relais", dans: (s.passe.z - s.d) / Math.max(2, s.v) } : s.tire ? { t: "lacher", dans: s.Td - s.tp } : { t: "reprendre", dans: s.Tr - s.tp }; }
+-  // Le score : un tiers pour le chrono, le reste pour le multiplicateur moyen et les bonus ; ramené à l'échelle de la salle. Il ne redescend jamais.
++  // Le score : quatre dixièmes pour le chrono, le reste pour le multiplicateur moyen et les bonus (dont les coups au plus juste) ; ramené à l'échelle de la salle. Il ne redescend jamais.
+   function score(s) {
+     const T = s.T, c = 1 + s.n / 2, m = s.somme / s.L / Math.max(0.5, T.mm - 1), b = s.bonus / T.bn;
+     if (!s.reussi) return Math.round(Math.min(960, 520 * Math.min(1, s.d / s.L) + 440 * Math.min(1, 0.6 * m + 0.4 * b)) * c / 10) * 10;
+-    const u = 0.4 * borne((s.cible - s.tA) / Math.max(1, T.tq - T.tp), 0, 1.03) + 0.36 * Math.min(1.02, m) + 0.24 * Math.min(1.03, b); return Math.round(borne(1000 + 1500 * Math.pow(u, 1.6), 1000, 3000) * c / 10) * 10;
++    const u = 0.4 * borne((s.cible - s.tA) / Math.max(1, T.tq - T.tp), 0, 1.03) + 0.26 * Math.min(1.02, m) + 0.34 * Math.min(1.03, b), x = 1000 + 1500 * Math.pow(u, 1.6);
++    // De l'or (2 250) à la course parfaite (2 500), la pente se raidit : le platine se mérite, et deux très bons rameurs ne finissent pas à égalité.
++    return Math.round(borne(x > 2250 && x < 2500 ? 2250 + 250 * Math.pow((x - 2250) / 250, 2) : x, 1000, 3000) * c / 10) * 10;
+   }
+   // Trois petits défis par course, pour le plaisir : ni point, ni récompense gardée. vu(s) : relevé en route ; fin(s) : à l'arrivée.
+   const DEFIS = {
+@@ -224,7 +228,7 @@
+   };
+   const DEFIS_DE = [["canon", "six", "pelle"], ["six", "quatre", "premier"], ["fil", "douze", "marge"], ["bouees", "canon", "premier"], ["arches", "bouees", "quatre"], ["douze", "pelle", "premier"], ["portes", "douze", "marge"], ["relais", "canon", "premier"], ["surf", "quatre", "premier"], ["ecluses", "propre", "quatre"], ["doubler", "bouees", "premier"], ["enlevage", "souffle", "propre"]];
+   const defis = s => DEFIS_DE[s.T.i].map(k => { const d = DEFIS[k]; return { nom: d.nom, ok: d.vu ? d.vu(s) : s.arrive && s.tA < 900 && d.fin(s) }; });
+-  const COEUR = { PALIERS, defis, brutR, creer, pas, unPas, appui, relache, cadence, attendu, ideal, score, plan, place, rival, xRival, axe, fil, force, effectif, ouverture, phaseHoule, battement, REG, CAD, BATEAUX, COURSES, CIRCUIT, SUITE, DUR };
++  const COEUR = { TIRAGES, PALIERS, defis, brutR, creer, pas, unPas, appui, relache, cadence, attendu, ideal, score, plan, place, rival, xRival, axe, fil, force, effectif, ouverture, phaseHoule, battement, REG, CAD, BATEAUX, COURSES, CIRCUIT, SUITE, DUR };
+ 
+   /* ================= Le dessin ================= */
+   const ICI = (typeof document !== "undefined" && document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, ""), NUIT = "#14043F", VERT = "#2FC987", ORANGE = "#FF9A3C", ROUGE = "#F0452F";
+@@ -490,7 +494,7 @@
+   const son = (f, ...a) => { try { const P0 = typeof window !== "undefined" && window.PharmacoBilan; if (P0 && P0[f]) P0[f](...a); } catch (e) {} };
+   function jouer(el, o) {
+     const gs = gestes(o.memoire, o.niveau);
+-    const s = creer(Math.max(0, Math.floor(o.niveau) || 0), Math.floor(Math.random() * 2e9), o.elan), T = s.T, L = LIEUX[T.lieu]; logo(); if (o.espion) o.espion(s);
++    const n0 = Math.max(0, Math.floor(o.niveau) || 0), s = creer(n0, o.graine || PharmacoSocle.graineNiveau("aviron", n0, TIRAGES[n0]), o.elan), T = s.T, L = LIEUX[T.lieu]; logo(); if (o.espion) o.espion(s);
+     const { cv, ctx: g, liberer } = monter(el, H), calme = calmeOn(), F = fond(T.lieu), ALLEGE = { cran: 0 }, dl = T.dl || L.dl; let pq = plaque(RES[0]), t = 0, mort = false, rendu = false, finT = 0, dernier = 0, lent = 0, secoue = 0, eclat = 0, xVu = 0;
+     // Le bateau tel qu'on le voit : sa distance s.d est celle de la pointe ; son centre est une demi-longueur en arrière.
+     const LAC = T.cap ? (T.couloir ? 0.13 : 0.13) : 0.15;   // quand il faut barrer, la caméra regarde plus droit devant, pour voir venir le parcours

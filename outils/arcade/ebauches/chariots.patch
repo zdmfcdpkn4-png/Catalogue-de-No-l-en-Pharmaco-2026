@@ -1,0 +1,45 @@
+NON VÉRIFIÉ : ébauche, jeu non modifié dans le dépôt.
+Borne : chariots
+Vise : Tirage fixe par niveau (TIRAGES) : circuit, obstacles et rivaux. Points moins payés au-delà de 2 000 : platine plus rare.
+Bancs (essai tel, règles, salle) : verts avant l'arrêt et avant la fusion de 004b630, peut-être sur une version antérieure. À rejouer.
+À revoir avec FINITION.md, partie 8 : le barème change, le score d'un sans-faute n'a pas été mesuré.
+Les tirages sont à refaire si un niveau a changé : node outils/arcade/equite.js <jeu> choisir
+
+diff --git a/arcade/jeux/chariots.js b/arcade/jeux/chariots.js
+index 8b4a5c3..0d871f6 100644
+--- a/arcade/jeux/chariots.js
++++ b/arcade/jeux/chariots.js
+@@ -116,6 +116,7 @@
+   /* ----- la partie ----- */
+   const dire = (s, k, o) => { if (s.evt.length < 60) s.evt.push(Object.assign({ k }, o)); };
+   function marquer(s, pts, k, txt) { s.style += pts; dire(s, "style", { pts, cle: k, txt }); }
++  const TIRAGES = [9, 5, 1, 10, 6, 8, 10, 6, 3, 9, 11, 7]; // même circuit, mêmes obstacles et mêmes rivaux pour tous, à chaque essai
+   function creer(n, graine, mem) {
+     const p = plan(n), s = { n, p, h: alea(graine | 0 || 1), mem: mem || {}, t: 0, tt: 0, acc: 0, dir: 0, derape: false, style: 0, serie: 0, evt: [], fini: false, reussi: false, im: -1, champ: {}, gagne: 0, nch: 0, charge: p.charge || 6, chMax: p.charge || 6, st: { doses: 0, serie: 0, depasses: 0, tapis: 0, victoires: 0, pointe: 0 } };
+     charger(s, 0); return s;
+@@ -263,6 +264,7 @@
+       if (T === "course" || T === "elim") marge = p.but > 1 ? (p.but - s.place) / (p.but - 1) : 1; else if (T === "fantome") marge = borne((s.R[0].ta ? s.R[0].ta - s.j.ta : (s.L - s.R[0].z) / 14) / 3.2, 0, 1); else if (T === "finale") marge = borne((s.classement[0][1] - s.classement[1][1]) / 12, 0, 1); else if (T === "lift") marge = borne(s.avance / 14, 0, 1); else marge = (s.charge - p.but) / (12 - p.but);
+       if (p.tref) tps = borne((p.tref - s.tt) / (p.tref * .13), 0, 1); else if (T === "finale") tps = s.gagne / 3; else tps = borne((s.avance - 3) / 14, 0, 1);
+       v = 1000 + 520 * marge + 420 * tps + .95 * st + 300 * borne((ch - .34) / .66, 0, 1);
++      if (v > 2000) v = 2000 + .6 * (v - 2000); // au-delà, chaque point se gagne plus cher : le platine reste rare
+     }
+     return Math.round(v * p.coef / 10) * 10;
+   }
+@@ -284,7 +286,7 @@
+     if (m.frein) { let kv = 0; for (let e = 0; e < 9; e += 2) kv = Math.max(kv, Math.abs(lire(T.ku, j.z + e))); const bosse = s.obs.some(b => b.k === "dos" && !b.vu && b.z > j.z && b.z - j.z < 6 * O1.dose); der = j.v * j.v * kv > 7.4 * O1.dose || bosse && j.v > RC.v * m.vf * .84; }
+     if (j.der) dir = j.der * (Math.abs(w) * Math.sign(w * j.der) - RC.der[0]) / RC.der[1]; else dir = w / RC.tour; return { dir: borne(dir, -1, 1), der };
+   }
+-  const COEUR = { RC, DOSE, NIVEAUX, PILOTES, OBJETS, PAS, plan, circuit, creer, suivante, rouler, pas, unPas, score, conseil, lire, rang, bords, passage, ligneDe, ouverture, tapisEn, EVAS, CLO, RL };
++  const COEUR = { TIRAGES, RC, DOSE, NIVEAUX, PILOTES, OBJETS, PAS, plan, circuit, creer, suivante, rouler, pas, unPas, score, conseil, lire, rang, bords, passage, ligneDe, ouverture, tapisEn, EVAS, CLO, RL };
+ 
+   /* ================= Le dessin : outils ================= */
+   const ICI = (typeof document !== "undefined" && document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, ""), F0 = 330, HZ = 226, HAUT = 58, RECUL = 4.7, OEIL = 2.85, NEAR = .95;
+@@ -495,7 +497,7 @@
+ 
+   function jouer(el, o) {
+     const media = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = media("(prefers-reduced-motion: reduce)"), tactile = media("(pointer: coarse)");
+-    const n = Math.max(0, Math.floor(o.niveau) || 0), s = creer(n, Math.floor(Math.random() * 2e9), o.memoire || {}), p = s.p; logo(); if (o.espion) o.espion(s);
++    const n = Math.max(0, Math.floor(o.niveau) || 0), s = creer(n, o.graine || PharmacoSocle.graineNiveau("chariots", n, TIRAGES[n]), o.memoire || {}), p = s.p; logo(); if (o.espion) o.espion(s);
+     const { cv, ctx: g, liberer } = monter(el, H); let T = LIEUX[s.m.lieu], M = murs(s.m.lieu), horl = 0, mort = false, rendu = false, dernier = -1, finT = 0, trans = null, ouvre = 0;
+     let regle = o.fiche ? { t: 0 } : null, consigne = 5.2, toast = null, secoue = 0, eclat = 0, F = F0, psi = null, camX = s.j.x * .7, roul = 0, chute = [], traces = [], part = [], lum = []; const nomsT = {};
+     const cam = { X: 0, Y: 0, Z: 0, cc: 1, sc: 0, z: 0 }, anim = new Map();

@@ -1,0 +1,36 @@
+NON VÉRIFIÉ : ébauche, jeu non modifié dans le dépôt.
+Borne : haies
+Vise : Tirage fixe par niveau (TIRAGES) ; seul le signal du départ reste au hasard. Barème inchangé.
+Bancs : non passés, ou résultat non retrouvé.
+Les tirages sont à refaire si un niveau a changé : node outils/arcade/equite.js <jeu> choisir
+
+diff --git a/arcade/jeux/haies.js b/arcade/jeux/haies.js
+index 0c0dbe7..2876f3f 100644
+--- a/arcade/jeux/haies.js
++++ b/arcade/jeux/haies.js
+@@ -107,6 +107,8 @@
+     let x = 0, t = 0; const T = [0]; while (x < p.long) { const z = q.Z.find(z => x >= z.x && x < z.x + z.w); x += (p.v + Math.min(p.e, p.e / 11 * t) + (z && z.k !== "vent" ? z.dv : 0)) * (1 + (x > ACTES[2] * p.long ? RH.sprint : 0)) * .05; t += .05; while (T.length * 50 <= x) T.push(t); }
+     let m = 0; const nb = Math.max(1, q.L.filter(o => !o.haut).length); for (let i = 0; i < nb; i++) m += Math.min(4, 1 + (p.vite ? 1 : .5) * (i + 1)); return { nb, avance: Math.max(1, p.temps - t), moy: m / nb, T, t };
+   }
++  // Même épreuve pour tous : numéro du tirage retenu par niveau, médian en difficulté (node outils/arcade/equite.js haies choisir) ; 0 au-delà.
++  const TIRAGES = [2, 8, 8, 0, 9, 15, 8, 6, 1, 7, 6, 7];
+   function creer(n, graine, elan) {
+     const p = plan(n), q = parcours(p, graine || 1), ref = reference(p, q);
+     return { ref, m: elan ? 1.5 : 1, jauge: 1, suite: 0, cumul: 0, fautes: 0, pile: 3, attente: .9 + .5 * alea((graine || 1) + 77)(), canon: 0, impact: null, p, L: q.L, F: q.F, Z: q.Z, H: q.H, haut: false, t: 0, acc: 0, x: 0, y: 0, vy: 0, v: p.v, elan: 0, sol: true, tenu: false, lache: true, demande: -9, tSaut: -9, xSaut: 0, tPose: -9, salto: null, saltoFait: 0, glisse: false, tGlisse: -9, bas: false, demG: -9,
+@@ -370,7 +372,7 @@
+ 
+   function jouer(el, opt) {
+     const demo = opt.demo, haute = () => { const b = el.previousElementSibling, w = innerWidth - 12, h = innerHeight - (b && b.classList.contains("eg-jbar") ? b.offsetHeight : 56) - 14; return borne(Math.round(W * h / w), 600, 720); }, H = demo ? 600 : haute(), LX = demo ? 560 : W;   // un téléphone haut reçoit une image plus haute, sans bandes vides
+-    const s = demo ? demo.s : creer(opt.niveau, 1 + Math.floor(Math.random() * 1e9), opt.elan), p = s.p, { cv, xDe, liberer, ctx: ctx0 } = demo ? { cv: { width: 1.2 * W, style: {}, setAttribute() {} } } : monter(el, H); let ctx = ctx0;   // demo : une carte de règles emprunte la scène, sans commandes ni toile à elle
++    const s = demo ? demo.s : creer(opt.niveau, opt.graine || PharmacoSocle.graineNiveau("haies", opt.niveau || 0, TIRAGES[opt.niveau || 0]), opt.elan), p = s.p, { cv, xDe, liberer, ctx: ctx0 } = demo ? { cv: { width: 1.2 * W, style: {}, setAttribute() {} } } : monter(el, H); let ctx = ctx0; if (!demo && !opt.graine) s.attente = .9 + .5 * Math.random();   // seul le signal du départ reste au hasard ; demo : une carte de règles emprunte la scène, sans commandes ni toile à elle
+     const media = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = media("(pointer: coarse)"), calme = !demo && media("(prefers-reduced-motion: reduce)");
+     cv.style.touchAction = "none"; cv.style.webkitTapHighlightColor = "transparent";
+     cv.setAttribute("aria-label", "Le sprint du couloir. Le préparateur court tout seul. Sauter : Espace, flèche haut ou toucher l'écran, tenir pour un grand saut, second appui en l'air pour un salto." + (p.glisse ? " Glisser : flèche bas, bouton de gauche ou doigt qui file vers le bas." : ""));
+@@ -864,6 +866,6 @@ function damier() {
+     stats: [{ cle: "franchis", nom: "Obstacles franchis" }, { cle: "parfaits", nom: "Impulsions parfaites" }, { cle: "justesse", nom: "Passages de justesse" }, { cle: "saltos", nom: "Saltos réussis" }, { cle: "flacons", nom: "Flacons ramassés" }, { cle: "metres", nom: "Mètres parcourus" }],
+     niveau: n => { const p = plan(n), v = { titre: p.titre, objectif: p.objectif }; if (p.nouveau) v.nouveau = p.nouveau; return v; },
+     jouer,
+-    _coeur: { RH, TYPES, M, DEMI, plan, PTS, JUSTE, CANON, creer, pas, sauter, glisser, score, mult, conseil, geste, tremplin, rattraper, defi, ecart, fenetre, vol, arc, PAS },
++    _coeur: { TIRAGES, RH, TYPES, M, DEMI, plan, PTS, JUSTE, CANON, creer, pas, sauter, glisser, score, mult, conseil, geste, tremplin, rattraper, defi, ecart, fenetre, vol, arc, PAS },
+   };
+ })();
