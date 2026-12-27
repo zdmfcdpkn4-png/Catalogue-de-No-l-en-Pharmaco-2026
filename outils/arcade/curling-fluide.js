@@ -1,5 +1,5 @@
 // Fluidité des joueurs du curling, mesurée : à chaque image (1/60 s, horloge pilotée), la place de chaque articulation par rapport au bassin, et la longueur des os.
-// node outils/arcade/curling-fluide.js [niveau, 1]   Attendu : aucun os ne s'étire ; aucune main, aucun pied, aucune tête ne saute de plus de 13 cm d'une image à l'autre par rapport au bassin, ni le bassin de plus de 6 cm hors de la course de la pierre. L'adversaire joue deux fois plus vite : 17 cm.
+// node outils/arcade/curling-fluide.js [niveau, 1]   Attendu : aucun os ne s'étire ; aucune main, aucun pied, aucune tête ne saute de plus de 13 cm d'une image à l'autre par rapport au bassin, ni le bassin de plus de 6 cm hors de la course de la pierre. L'adversaire joue deux fois plus vite : 17 et 8 cm.
 const path = require('path'), http = require('http'), fs = require('fs'), R = path.join(__dirname, '../..'), NV = +(process.argv[2] || 1), { chromium } = require('playwright');
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const srv = http.createServer((q, s) => { const f = path.join(R, decodeURIComponent(q.url.split('?')[0])); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': TY[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s); });
@@ -19,6 +19,6 @@ const srv = http.createServer((q, s) => { const f = path.join(R, decodeURICompon
     return { M, O, vues };
   }, NV);
   let ko = 0; for (const k in D.O) { const [a, z] = D.O[k]; if (z - a > .001) { ko++; console.log('KO', k, 'de', a.toFixed(3), 'à', z.toFixed(3)); } }
-  for (const k in D.M) { const m = D.M[k], lim = /bassin/.test(k) ? .06 : /adv/.test(k) ? .17 : .13, x = m.v > lim; if (x) ko++; console.log((x ? 'KO ' : 'ok ') + k.padEnd(18), (100 * m.v).toFixed(1) + ' cm au plus par image', '(' + m.q + ')'); }
+  for (const k in D.M) { const m = D.M[k], lim = /bassin/.test(k) ? /adv/.test(k) ? .08 : .06 : /adv/.test(k) ? .17 : .13, x = m.v > lim; if (x) ko++; console.log((x ? 'KO ' : 'ok ') + k.padEnd(18), (100 * m.v).toFixed(1) + ' cm au plus par image', '(' + m.q + ')'); }
   console.log('curling fluidité : ' + D.vues + ' images, os ' + Object.entries(D.O).map(([k, v]) => k + ' ' + v[1].toFixed(2)).join(', ') + ', ' + (ko ? ko + ' écarts' : 'aucun saut')); await b.close(); srv.close(); process.exit(ko ? 1 : 0);
 })().catch(e => { console.log('KO', String(e.message).slice(0, 400)); process.exit(1); });
