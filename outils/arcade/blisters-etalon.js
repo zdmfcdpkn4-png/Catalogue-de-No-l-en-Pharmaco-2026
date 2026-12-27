@@ -1,9 +1,12 @@
 // Étalon du casse-blisters (salle d'arcade) : des joueurs simulés (maladroit, moyen, adroit) et des tricheurs enchaînent les ateliers jusqu'à l'échec.
 // Ce sont des simulations, pas des mesures : retard de lecture, erreur sur le point de chute, vitesse de main, distractions, part de renvois visés.
 // Chaque profil et chaque niveau seul tournent dans leur propre processus, en parallèle.
-// Usage : node outils/arcade/blisters-etalon.js [parties par profil, 100 par défaut] [profil, ou tous] [niveau seul]
+// Usage : node outils/arcade/blisters-etalon.js [parties par profil, 100 par défaut] [profil, ou tous, ou montee] [niveau seul]
 //         node outils/arcade/blisters-etalon.js 100 table        chaque niveau joué à part, quel que soit le précédent
+// La graine de chaque niveau vient de la formule du socle, relue dans arcade/socle.js : les joueurs simulés reçoivent le tirage du vrai jeu.
+const socle = globalThis.PharmacoSocle; delete globalThis.PharmacoSocle;       // sans socle, le jeu n'exporte que son cœur
 const J = require(require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'blisters.js'));
+globalThis.PharmacoSocle = socle || { W: 360, graineNiveau: Function(require('fs').readFileSync(require('path').join(__dirname, '../../arcade/socle.js'), 'utf8').match(/function graineNiveau[^\n]*/)[0] + '\nreturn graineNiveau;')() };
 const K = +(process.argv[2] || 100), QUI = process.argv[3] || 'tous', SEUL = process.argv[4] ? +process.argv[4] - 1 : -1;
 let tire = J.mulberry(+(process.env.GRAINE || 11)); const alea = () => tire(), gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.73;
 // sig : erreur (px) sur le point de chute, par seconde qu'il reste avant l'arrivée ; base : erreur au contact ; lire : temps entre deux lectures ;
@@ -12,6 +15,8 @@ const PROFILS = {
   maladroit: { sig: 34, base: 15, lire: 0.24, vu: 0.36, main: 330, ecart: 0.085, soin: 0.1, tri: 0.45 },
   moyen: { sig: 24, base: 10, lire: 0.17, vu: 0.28, main: 480, ecart: 0.04, soin: 0.4, tri: 0.7 },
   adroit: { sig: 13, base: 5.5, lire: 0.1, vu: 0.2, main: 760, ecart: 0.01, soin: 0.85, tri: 0.95 },
+  expert: { sig: 10, base: 4.4, lire: 0.085, vu: 0.18, main: 840, ecart: 0.006, soin: 0.92, tri: 0.97 },
+  virtuose: { sig: 3, base: 1.5, lire: 0.05, vu: 0.1, main: 1100, ecart: 0, soin: 1, tri: 1 },
 };
 const TRICHE = ['immobile', 'marteleur', 'hasard', 'navette'];
 function chute(s, b, y) {                                                      // où le comprimé coupera la ligne y : murs compris, plaquettes et vent ignorés
@@ -23,8 +28,9 @@ function cible(s) {
   if (s.machine) { const v = s.machine.tetes.filter(t => t.pv > 0), t = v[Math.floor(alea() * v.length)]; if (t) return [s.machine.x + t.dx, s.machine.bas + 8]; }
   const L = []; for (const q of s.plaq) if (!q.piege) for (const a of q.A) if (J.ouvrable(s, q, a)) L.push(J.monde(q, a)); return L.length ? L[Math.floor(alea() * L.length)] : null;
 }
-function niveau(n, P, res, bilan, triche, graine) {
-  const p = J.plan(n), s = J.creer(p, graine || Math.floor(alea() * 1e9), res); let lu = 0, dec = 0, suivi = null, prevu = 160, vol = -1, dors = false, tirT = 0.4 + alea() * 1.2, phase = alea() * 6;
+// erreurs : numéros des renvois où il laisse exprès filer le comprimé (pour « montee »).
+function niveau(n, P, res, bilan, triche, graine, erreurs) {
+  const p = J.plan(n), s = J.creer(p, graine || (process.env.HASARD ? 1 + Math.floor(alea() * 1e9) : 0), res); let lu = 0, dec = 0, suivi = null, prevu = 160, vol = -1, dors = false, tirT = 0.4 + alea() * 1.2, phase = alea() * 6;
   while (!s.fini && s.t < 300) {
     if (triche) {
       if (triche === 'marteleur') { const c = Math.floor(s.t * 9); s.dir = c % 2 ? 1 : -1; if (c !== lu) { lu = c; J.lancer(s); } }
@@ -45,14 +51,14 @@ function niveau(n, P, res, bilan, triche, graine) {
         const o = s.past.filter(o => o.y < J.YP - 5 && (o.bonus || o.rebut || p.genre === 'ranger' || P.soin > 0.3)).map(o => [o, (J.YP - 5 - o.y) / o.v]).sort((a, b) => a[1] - b[1])[0];
         if (o && o[1] < t - 0.12 && alea() < P.tri) { const k = p.cases > 1 && !o[0].bonus ? ((o[0].coul + 0.5) / p.cases - 0.5) * s.larg : 0, xx = o[0].x - k; if (!o[0].rebut && Math.abs(xx - x) / P.main < t - o[1]) vise = xx + gauss() * P.base * 0.7; else if (o[0].rebut && Math.abs(vise - o[0].x) < s.larg / 2 + 8) vise = o[0].x + (vise > o[0].x ? 1 : -1) * (s.larg / 2 + 14); }
       } else { const o = s.past.filter(o => !o.rebut && o.y < J.YP - 5).sort((a, b) => b.y - a.y)[0]; if (o && alea() < P.tri) vise = o.x - (p.cases > 1 && !o.bonus ? ((o.coul + 0.5) / p.cases - 0.5) * s.larg : 0) + gauss() * P.base * 0.7; }
-      if (vise !== null) prevu = vise;
+      if (vise !== null) prevu = vise; if (erreurs && s.perdus < erreurs.length && s.renvois >= erreurs[s.perdus]) { const b = s.billes.filter(b => !b.colle).sort((a, b) => b.y - a.y)[0]; if (b) prevu = b.x > 160 ? 0 : 320; }
     }
     const d = prevu - s.cx; s.cx += Math.abs(d) < P.main / 240 ? d : Math.sign(d) * P.main / 240;
     J.unPas(s); for (const e of s.evts) if (e.k === 'souffle') bilan.souffles++; s.evts.length = 0;
     for (const b of s.billes) if (!isFinite(b.x + b.y + b.vx + b.vy)) throw Error('comprimé perdu dans les calculs');
   }
   bilan.t += s.t; bilan.figees += s.t >= 300;
-  return { reussi: s.reussi, score: J.score(s), t: s.t, res: J.reserveApres(s), panne: s.panne, av: J.avance(s), perdus: s.perdus };
+  return { reussi: s.reussi, score: J.score(s), t: s.t, res: J.reserveApres(s), panne: s.panne, av: J.avance(s), perdus: s.perdus, s };
 }
 function profil(nom) {
   const P = PROFILS[nom], NB = 14, essais = Array(NB).fill(0), reussis = Array(NB).fill(0), sr = Array(NB).fill(0), T = Array(NB).fill(0), arret = Array(NB).fill(0), bilan = { t: 0, souffles: 0, figees: 0 }, pannes = {}; let dur = 0, total = 0;
@@ -61,18 +67,26 @@ function profil(nom) {
   console.log(nom, SEUL >= 0 ? '' : `| partie ${(dur / K / 60).toFixed(1)} min | score ${Math.round(total / K)} | atteint le 3 : ${att(3)} %, le 5 : ${att(5)} %, le 8 : ${att(8)} %, le 10 : ${att(10)} %`, '\n   réussite (%)   :', par(reussis, v => Math.round(100 * v)), '\n   score si réussi :', sr.map((v, i) => reussis[i] ? Math.round(v / reussis[i]) : '.').join(' '), '\n   secondes        :', par(T, v => Math.round(v)), '\n   bouffées d\'air', (60 * bilan.souffles / bilan.t).toFixed(2), 'par minute | parties figées', bilan.figees, process.env.DETAIL ? JSON.stringify(pannes) : '');
 }
 function table(nom, a) {                                                      // niveaux joués à part : où sont les murs
-  const L = []; for (let n = a; n < 20; n += 3) { const b = { t: 0, souffles: 0, figees: 0 }, R = Array.from({ length: K }, () => niveau(n, PROFILS[nom], 0, b)), G = R.filter(r => r.reussi), q = {}; R.forEach(r => { if (r.panne) q[r.panne.split(' ')[0]] = (q[r.panne.split(' ')[0]] || 0) + 1; }); L.push([n, `${nom.padEnd(9)} niveau ${String(n + 1).padStart(2)} : ${String(Math.round(100 * G.length / K)).padStart(3)} % réussi, score/échelle ${G.length ? Math.round(G.reduce((s, r) => s + r.score, 0) / G.length / (1 + n / 2)) : '.'}, ${Math.round(b.t / K)} s, avancée ${Math.round(100 * R.reduce((s, r) => s + r.av, 0) / K)} %, perdus ${(R.reduce((s, r) => s + r.perdus, 0) / K).toFixed(1)}, échecs ${JSON.stringify(q)}`]); }
+  const L = []; for (let n = a; n < 20; n += 3) { const b = { t: 0, souffles: 0, figees: 0 }, R = Array.from({ length: K }, () => niveau(n, PROFILS[nom], 0, b)), G = R.filter(r => r.reussi), q = {}; R.forEach(r => { if (r.panne) q[r.panne.split(' ')[0]] = (q[r.panne.split(' ')[0]] || 0) + 1; }); L.push([n, `${nom.padEnd(9)} niveau ${String(n + 1).padStart(2)} : ${String(Math.round(100 * G.length / K)).padStart(3)} % réussi, score/échelle ${G.length ? Math.round(G.reduce((s, r) => s + r.score, 0) / G.length / (1 + n / 2)) : '.'}, ${Math.round(b.t / K)} s, avancée ${Math.round(100 * R.reduce((s, r) => s + r.av, 0) / K)} %, perdus ${(R.reduce((s, r) => s + r.perdus, 0) / K).toFixed(1)}, or ${Math.round(100 * G.filter(r => r.score / (1 + n / 2) >= 2250).length / Math.max(1, G.length))} platine ${Math.round(100 * G.filter(r => r.score / (1 + n / 2) >= 2450).length / Math.max(1, G.length))} %, échecs ${JSON.stringify(q)}`]); }
   return L;
 }
 function triche(tr) { const b = { t: 0, souffles: 0, figees: 0 }; const L = [0, 1, 2, 3].map(n => { const R = Array.from({ length: K * 3 }, () => niveau(n, null, 0, b, tr)), T = R.map(r => r.score).sort((x, y) => x - y); return `${(100 * R.filter(r => r.reussi).length / R.length).toFixed(1)} % (max ${T[T.length - 1]}, 98e centile ${T[Math.floor(T.length * 0.98)]}, moyen ${Math.round(T.reduce((a, v) => a + v, 0) / T.length)})`; }); console.log('triche', tr.padEnd(10), '| niveaux 1 à 4 :', L.join(', ')); }
-// Pour outils/arcade/equite.js : l'expert est inventé, à peine au-delà de l'adroit ; la graine du jeu et celle du joueur (sel) restent séparées. Réserve vide, sans élan.
-const PROFILS_E = Object.assign({}, PROFILS, { expert: { sig: 10, base: 4.4, lire: 0.085, vu: 0.18, main: 840, ecart: 0.006, soin: 0.92, tri: 0.97 } });
-module.exports = { equite: { PROFILS: PROFILS_E, tirages: J.TIRAGES, jouer(P, n, graine, sel) { tire = J.mulberry(sel); return niveau(n, P, 0, { t: 0, souffles: 0, figees: 0 }, null, graine); } } };
+// La montée : ce que chaque niveau demande et apporte. Pilote sans faute (« virtuose »), puis le même qui perd exprès un et deux comprimés ; médianes ramenées au niveau 1.
+function montee() {
+  const med = L => L.slice().sort((a, b) => a - b)[Math.floor(L.length / 2)], pc = (L, v) => Math.round(100 * L.filter(x => x >= v).length / L.length) + ' %', b = { t: 0, souffles: 0, figees: 0 };
+  for (let n = SEUL >= 0 ? SEUL : 0; n < (SEUL >= 0 ? SEUL + 1 : J.NB); n++) {
+    const p = J.plan(n), R = [[], [], []]; for (let i = 0; i < K; i++) for (const e of [0, 1, 2]) { const x = niveau(n, PROFILS.virtuose, 0, b, null, 0, [3, 9].slice(0, e)); if (x.reussi) R[e].push(x); }
+    const S = R.map(L => L.map(x => x.score / p.coef)), A = R[0], m = f => Math.round(med(A.map(f))), dit = i => S[i].length ? Math.round(med(S[i])) + ' (or ' + pc(S[i], 2250) + ', platine ' + pc(S[i], 2450) + ')' : 'aucun';
+    console.log(`${n + 1} | ${p.titre} | ${p.objectif} | ${p.temps} s données | réussi ${A.length}/${K}` + (A.length ? `, ${m(x => x.s.tOk)} s, perdus ${(A.reduce((a, x) => a + x.perdus, 0) / A.length).toFixed(1)}, rouges ${m(x => x.s.rouges)}, beaux tirs ${m(x => x.s.style)}, parts ${m(x => x.s.parts)}, prolongation ${m(x => x.s.apres / p.coef)}` : '') + ` : ${dit(0)} | un perdu ${dit(1)} | deux ${dit(2)} | au mieux ${Math.round(Math.max(0, ...S[0]))}`);
+  }
+}
+// Pour outils/arcade/equite.js : la graine du jeu et celle du joueur (sel) restent séparées. Réserve vide, sans élan.
+module.exports = { equite: { PROFILS, tirages: J.TIRAGES, jouer(P, n, graine, sel) { tire = J.mulberry(sel); return niveau(n, P, 0, { t: 0, souffles: 0, figees: 0 }, null, graine); } } };
 if (require.main !== module) return;
 const { fork } = require('child_process'), lancer = (...a) => new Promise(r => { let t = ''; const c = fork(__filename, [K, ...a], { silent: true }); c.stdout.on('data', d => t += d); c.stderr.on('data', d => t += d); c.on('close', () => r(t)); });
 (async () => {
   if (QUI === 'tous') (await Promise.all([...Object.keys(PROFILS), ...TRICHE].map(q => lancer(q)))).forEach(t => process.stdout.write(t));
   else if (QUI === 'table') (await Promise.all(Object.keys(PROFILS).flatMap(q => [0, 1, 2].map(a => lancer('t' + a, q))))).join('').split('\n').filter(Boolean).sort((a, b) => a.slice(0, 20).localeCompare(b.slice(0, 20))).forEach(l => console.log(l));
   else if (/^t\d$/.test(QUI)) table(process.argv[4], +QUI[1]).forEach(l => console.log(l[1]));
-  else if (TRICHE.includes(QUI)) triche(QUI); else profil(QUI);
+  else if (QUI === 'montee') montee(); else if (TRICHE.includes(QUI)) triche(QUI); else profil(QUI);
 })();

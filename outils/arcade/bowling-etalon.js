@@ -63,17 +63,17 @@ function isole(nom) {
 }
 // Le marteleur : cadence fixe (dix cadences) ou hasard, sans regarder. Un toucher fixe la position, le suivant l'angle.
 function marteau() {
-  let R = 0, N = 0, pire = 0, haut = 0; const L = [];
+  let R = 0, N = 0, pire = 0, haut = 0, plus = 0; const L = [];
   for (const c of [.08, .15, .25, .4, .55, .7, .9, 1.2, 1.7, 2.3, 0, -1]) {
     let r = 0; const D = c > 0 ? Math.ceil(K / 10) : K;
     for (let i = 0; i < D; i++) {
       const p = J.plan(0), F = []; let h = alea() * 9, sc = 0; const tap = () => c > 0 ? c + (alea() - .5) * .03 : c ? .05 + alea() * 1.5 : .05 + alea() * .4;
       for (let m = 0; m < 10; m++) { const f = F[m] = []; let d = PLEIN.slice(); while (!J.mancheFinie(f, m)) { if (J.lotNeuf(f)) d = PLEIN.slice(); const a = tap() * 2.5 + alea() * 6.2832, b = tap() * 3.6 + alea() * 6.2832, s = rouler(p, m, d, 180 + Math.sin(a) * p.ampX, Math.sin(b) * p.ampA, 0, h); h = s.ts; f.push(J.tombes(s)); sc = J.scorer(p, sc, J.total(F), J.tombes(s)); s.quilles.forEach((q, j) => { if (q.la && q.tombee) d[j] = false; }); } }
-      const pts = J.total(F); if (pts >= but(p)) r++; haut = Math.max(haut, sc); L.push(pts);
+      const pts = J.total(F); if (pts >= but(p)) r++; haut = Math.max(haut, sc); if (sc > 1200) plus++; L.push(pts);
     }
     const t = r / D; pire = Math.max(pire, t); R += r; N += D; console.log('  ', c > 0 ? 'cadence ' + c + ' s' : c ? 'au hasard, lent' : 'au hasard, vite', ':', Math.round(100 * t) + ' % de premiers niveaux réussis');
   }
-  L.sort((a, b) => a - b); console.log('Marteleurs :', N, 'parties,', (100 * R / N).toFixed(1), '% réussies, pire cadence', Math.round(100 * pire), '% | points sur 300, médiane', L[N >> 1], '| neuf fois sur dix sous', L[Math.floor(N * .9)], '| meilleur score', haut);
+  L.sort((a, b) => a - b); console.log('Marteleurs :', N, 'parties,', (100 * R / N).toFixed(1), '% réussies, pire cadence', Math.round(100 * pire), '% | points sur 300, médiane', L[N >> 1], '| neuf fois sur dix sous', L[Math.floor(N * .9)], '| meilleur score', haut, '| au-dessus de 1 200 :', (100 * plus / N).toFixed(1) + ' %');
 }
 // Chaque manche de chaque piste : le strike existe, et avec quelle marge (part des lancers sensés qui le donnent, départ choisi au bon moment).
 function strike() {
