@@ -20,17 +20,17 @@
   const RIVAUX = [{ nom: "Bécher", f: "becher", a: "#8FC7E8" }, { nom: "Pipette", f: "pipette", a: "#ECD567" }, { nom: "Erlen", f: "erlen", a: "#E5B4D9" }, { nom: "Ballon", f: "ballon", a: "#9BE0B8" }, { nom: "Éprouvette", f: "tube", a: "#EC7739" }];
   // Les niveaux. a : agrès ; nb : passages ; m : figures de la carte (toutes sinon) ; u : valeur d'une unité de barème, étalonnée par simulation ; k : place à obtenir.
   const NIVEAUX = [
-    { titre: "Le trampoline du matin", court: "le trampoline", lieu: "gymnase", segs: [{ a: "tramp", nb: 3, m: ["s0", "e0", "g1", "c1", "t1"] }], u: 0.74 },
-    { titre: "Le saut de la réserve", court: "le saut", lieu: "reserve", segs: [{ a: "saut", nb: 5, m: ["r", "g", "c", "t", "v"] }], u: 1.26, nouveau: "Course, planche, table ; glissez pour la forme" },
-    { titre: "La poutre graduée", court: "la poutre", lieu: "paillasse", segs: [{ a: "poutre", nb: 4 }], u: 0.43, nouveau: "L'équilibre au doigt, sur une règle de 10 centimètres" },
-    { titre: "La barre fixe du couchant", court: "la barre fixe", lieu: "toit", segs: [{ a: "barre", nb: 4 }], u: 0.435, nouveau: "Lâchez la barre, volez, rattrapez-la" },
-    { titre: "Le grand praticable", court: "le sol", lieu: "arene", segs: [{ a: "sol", nb: 4 }], u: 0.33, nouveau: "Des diagonales de quatre éléments, en rythme" },
-    { titre: "Les anneaux de la chambre froide", court: "les anneaux", lieu: "froid", segs: [{ a: "anneaux", nb: 3 }], u: 0.62, nouveau: "La force : monter d'un cran, tenir, redescendre" },
-    { titre: "Les arçons de la centrifugeuse", court: "les arçons", lieu: "centri", segs: [{ a: "arcons", nb: 3 }], u: 0.6, nouveau: "Tournez le doigt : les jambes suivent le rotor" },
-    { titre: "La forêt de portoirs", court: "les portoirs", lieu: "foret", segs: [{ a: "portoirs", nb: 3 }], u: 0.45, nouveau: "De barre en barre, la nuit, sans toucher le sol" },
-    { titre: "Le duo du chapiteau", court: "le duo", lieu: "chapiteau", segs: [{ a: "tramp", nb: 3, duo: 1, m: ["g1", "c1", "v1", "v2", "g2", "c2"] }], u: 0.365, nouveau: "À deux : l'accord paie, et les vrilles arrivent" },
-    { titre: "Le concours général", court: "le concours général", lieu: "palais", segs: [{ a: "saut", nb: 2 }, { a: "poutre", nb: 1 }, { a: "barre", nb: 1 }, { a: "sol", nb: 1 }], k: 3, u: 0.335, nouveau: "Quatre agrès, cinq adversaires, trois places" },
-    { titre: "Le gala sous les étoiles", court: "le gala", lieu: "etoiles", segs: [{ a: "tramp", nb: 1, m: ["c1", "e0", "v1", "v2", "c2", "d2"] }, { a: "anneaux", nb: 1 }, { a: "arcons", nb: 1 }, { a: "portoirs", nb: 1 }], k: 2, u: 0.29, nouveau: "Les quatre autres agrès, et deux places seulement" },
+    { titre: "Le trampoline du matin", court: "le trampoline", lieu: "gymnase", segs: [{ a: "tramp", nb: 3, m: ["s0", "e0", "g1", "c1", "t1"] }], u: 0.722 },
+    { titre: "Le saut de la réserve", court: "le saut", lieu: "reserve", segs: [{ a: "saut", nb: 5, m: ["r", "g", "c", "t", "v"] }], u: 1.235, nouveau: "Course, planche, table ; glissez pour la forme" },
+    { titre: "La poutre graduée", court: "la poutre", lieu: "paillasse", segs: [{ a: "poutre", nb: 4 }], u: 0.422, nouveau: "L'équilibre au doigt, sur une règle de 10 centimètres" },
+    { titre: "La barre fixe du couchant", court: "la barre fixe", lieu: "toit", segs: [{ a: "barre", nb: 4 }], u: 0.426, nouveau: "Lâchez la barre, volez, rattrapez-la" },
+    { titre: "Le grand praticable", court: "le sol", lieu: "arene", segs: [{ a: "sol", nb: 4 }], u: 0.32, nouveau: "Des diagonales de quatre éléments, en rythme" },
+    { titre: "Les anneaux de la chambre froide", court: "les anneaux", lieu: "froid", segs: [{ a: "anneaux", nb: 3 }], u: 0.615, nouveau: "La force : monter d'un cran, tenir, redescendre" },
+    { titre: "Les arçons de la centrifugeuse", court: "les arçons", lieu: "centri", segs: [{ a: "arcons", nb: 3 }], u: 0.588, nouveau: "Tournez le doigt : les jambes suivent le rotor" },
+    { titre: "La forêt de portoirs", court: "les portoirs", lieu: "foret", segs: [{ a: "portoirs", nb: 3 }], u: 0.436, nouveau: "De barre en barre, la nuit, sans toucher le sol" },
+    { titre: "Le duo du chapiteau", court: "le duo", lieu: "chapiteau", segs: [{ a: "tramp", nb: 3, duo: 1, m: ["g1", "c1", "v1", "v2", "g2", "c2"] }], u: 0.342, nouveau: "À deux : l'accord paie, et les vrilles arrivent" },
+    { titre: "Le concours général", court: "le concours général", lieu: "palais", segs: [{ a: "saut", nb: 2 }, { a: "poutre", nb: 1 }, { a: "barre", nb: 1 }, { a: "sol", nb: 1 }], k: 3, u: 0.311, nouveau: "Quatre agrès, cinq adversaires, trois places" },
+    { titre: "Le gala sous les étoiles", court: "le gala", lieu: "etoiles", segs: [{ a: "tramp", nb: 1, m: ["c1", "e0", "v1", "v2", "c2", "d2"] }, { a: "anneaux", nb: 1 }, { a: "arcons", nb: 1 }, { a: "portoirs", nb: 1 }], k: 2, u: 0.252, nouveau: "Les quatre autres agrès, et deux places seulement" },
   ];
   const NOMS = { tramp: "Trampoline", saut: "Saut", poutre: "Poutre", barre: "Barre fixe", sol: "Sol", anneaux: "Anneaux", arcons: "Arçons", portoirs: "Portoirs" };
   const SUITE = [4, 7, 3, 9, 5, 8, 6, 10, 2, 1];   // au-delà des niveaux dessinés, la tournée reprend, plus relevée à chaque fois
@@ -69,7 +69,7 @@
     const T = tour(n), al = melange(Math.floor(graine || 1)), s = {
       n, T, al, g0: Math.floor(graine || 1), t: 0, acc: 0, seg: 0, a: null, m: null, phase: "carte", tp: 0, i: 0, j: 0, nb: 0, touche: false, limite: 7, prog: [], menu: [], vues: {}, mieux: {}, faites: [], total: 0,
       pts: 0, cible: 1000 * T.c, serie: 0, tenu: false, fx: 180, fy: 430, ax: 180, ay: 430, gl: null, cx: 0, cy: 0, clav: false, evt: [], fini: false, reussi: false, place: 0, dernier: null, parts: [],
-      flux: elan ? 1 : 0, haut: 1, derId: null, err: {}, meilleure: null, meilleur: 0, tol: n < 1 ? 1.6 : n < 6 ? 1.35 : n < 9 ? 0.86 : 1, aise: n < 1 ? 1.4 : 1.8,
+      flux: elan ? 1 : 0, haut: 1, derId: null, err: {}, meilleure: null, meilleur: 0, tol: [1.6, 1.35, 1.35, 1.35, 1.35, 1.35, 1.2, 1.2, 1.15, 1.1][n] || 1, aise: n < 1 ? 1.4 : 1.8,
       biais: 0, passes: [], fig: {}, stats: { figures: 0, piles: 0, osees: 0, tours: 0, serie: 0, plantees: 0 }, chutes: 0,
     };
     if (T.k) {
@@ -123,10 +123,10 @@
   const compter = (s, p) => { p = Math.max(0, dix(p)); const av = s.pts; s.pts = Math.min(3000 * s.T.c, s.pts + p); s.total += s.pts - av; if (av < s.cible && s.pts >= s.cible) dire(s, "atteint"); return p; };
   function noter(s, chute) {
     const M = s.m, R0 = M.R, X = M.fg, st = s.stats; let som = 0, w = 0; for (const p of R0.st) { const k = POIDSQ[p.s] || (s.a === "anneaux" ? 0.4 : 1); som += k * (p.q || 0); w += k; } const der = [...R0.st].reverse().find(p => "LT".includes(p.s) && p.q !== null), rec = chute ? 0 : der ? der.q : som / w; som += rec; w += 1;
-    let q = borne(som / w - 0.1 * Math.min(6, R0.faux), 0, 1); if (chute) q *= s.n < 6 ? 0.75 : 0.6; if (q > 0.985) q = 1; const val = valeur(s, X), neuve = !s.vues[X.id], x = FLUX[palier(s) - 1], acc = s.duo && q >= 0.88 ? 1.25 : 1, pts = q < 0.12 ? 0 : compter(s, val * q * x * acc), pile = q >= 0.93, bien = q >= 0.6;
+    let q = borne(som / w - 0.1 * Math.min(6, R0.faux), 0, 1); if (chute) q *= s.n < 9 ? 0.75 : 0.6; if (q > 0.985) q = 1; const val = valeur(s, X), neuve = !s.vues[X.id], x = FLUX[palier(s) - 1], acc = s.duo && q >= 0.88 ? 1.25 : 1, pts = q < 0.12 ? 0 : compter(s, val * q * x * acc), pile = q >= 0.93, bien = q >= 0.6;
     if (q >= 0.12) s.vues[X.id] = (s.vues[X.id] || 0) + 1; s.mieux[X.id] = Math.max(s.mieux[X.id] || 0, q); if (bien) { st.figures++; st.tours += X.F.n; if (X.d >= 4) st.osees++; } { const k = s.a + X.id; s.fig[k] = Math.max(s.fig[k] || 0, pts); } if (pts > s.meilleur) { s.meilleur = pts; s.meilleure = X.nom; }
     const D = { X, q, val, x, pts, neuve, rec, chute: !!chute, acc: acc > 1, pile, bien, st: R0.st.map(p => ({ s: p.s, q: p.q || 0 })), t: s.t, pr: R0.st.filter(p => p.s !== "H" && !(s.a === "anneaux" && p.s !== "B") && !(s.a === "anneaux" && p.s === "h")).map(p => p.pr || 0), ec: R0.st.filter(p => p.ec !== undefined).map(p => p.ec) }; s.faites.push(D); s.dernier = D; s.aise = borne(s.aise + (q >= 0.88 ? 0.55 : q >= 0.7 ? 0.25 : q >= 0.5 ? -0.35 : -0.9), 1, 5); dire(s, "juge", D);
-    if (chute) { s.serie = 0; s.chutes++; couler(s, s.n < 6 ? -0.6 : -1.2); } else couler(s, pile ? (X.id !== s.derId ? 0.5 : 0.3) : q >= 0.75 ? 0.22 : q >= 0.5 ? (s.n < 6 ? 0.15 : -0.05) : s.n < 6 ? -0.2 : -0.7); s.derId = X.id; M.qR = rec;
+    if (chute) { s.serie = 0; s.chutes++; couler(s, s.n < 9 ? -0.6 : -1.2); } else couler(s, pile ? (X.id !== s.derId ? 0.5 : 0.3) : q >= 0.75 ? 0.22 : q >= 0.5 ? (s.n < 9 ? 0.15 : -0.05) : s.n < 9 ? -0.2 : -0.7); s.derId = X.id; M.qR = rec;
   }
   function chuter(s, dit) { const M = s.m; for (const p of M.R.st) if (p.q === null) p.q = 0; noter(s, true); M.ph = "chute"; M.t = 0; M.R.chute = 1; dire(s, "chute", { dit }); }
   // La figure est finie : la suivante s'enchaîne, ou c'est la sortie.
@@ -240,7 +240,7 @@
     },
     /* Anneaux : le doigt monte, le corps suit, cran par cran ; tenir dans la bande ; redescendre d'un cran quand la figure le demande. */
     anneaux: {
-      BANDES: [0, 0.38, 0.64, 0.9], LARG: 0.085, Y0: 470, Y1: 150, larg(s) { return this.LARG * (0.4 + 0.6 * s.T.fen) * (s.tol > 1 ? 1.3 : 0.5 + 0.5 * s.tol); },   // demi-largeur de la bande, celle qu'on voit
+      BANDES: [0, 0.38, 0.64, 0.9], LARG: 0.085, Y0: 470, Y1: 150, larg(s) { return this.LARG * (0.4 + 0.6 * s.T.fen) * (s.n < 6 ? 1.3 : 1); },   // demi-largeur de la bande, celle qu'on voit
       deb(s, M) { Object.assign(M, { ph: "force", t: 0, h: 0.02, v: 0, F: 1, tient: 0, som: 0, sorti: 0, p1: s.al() * 6, p2: s.al() * 6, p3: s.al() * 6, tr: 0, bal: 0, cible: 0, b: 0, f: F0(0, "1") }); s.fy = 470; },
       fig(s, M, X) { const R0 = M.R; M.ph = "force"; M.b = 0; M.bas = M.h > 0.2 ? 1 : 0; M.tient = M.som = M.sorti = 0; M.but = (0.85 + 0.07 * X.d); M.tG = 0; quand(X.sq).forEach(q => geste(s, R0, q === "H" ? "B" : q, null, { libre: 1 })); R0.D = 99; },
       pas(s, M, dt) {
