@@ -129,9 +129,10 @@
   // Score du niveau sur l'échelle commune, sans palier : 0, l'objectif (1 000 x coefficient), l'or (2 250), le platine (2 450), puis 300 (3 000).
   // L'or se tient avec un bon spare à chaque manche ou presque ; le platine demande d'enchaîner les strikes. Repères par niveau, d'après l'étalon.
   const OR = [215, 172, 170, 176, 170, 188, 170, 180, 185, 190], PLATINE = [250, 200, 200, 206, 198, 218, 198, 214, 218, 224];
+  // Au premier niveau, la pente reste douce jusqu'à 130 sur 300 : taper au hasard passe parfois l'objectif, mais n'y gagne presque rien de plus.
   function courbe(p, pts) {
-    const o = Math.max(p.but + 20, OR[Math.min(p.n, OR.length - 1)]), P = [[0, 0], [p.but, 1000], [o, 2250], [Math.max(o + 12, PLATINE[Math.min(p.n, PLATINE.length - 1)]), 2450], [300, 3000]];
-    let i = 1; while (i < 4 && pts > P[i][0]) i++; const [a, u] = P[i - 1], [b, v] = P[i]; return u + (v - u) * pince((pts - a) / (b - a), 0, 1);
+    const o = Math.max(p.but + 20, OR[Math.min(p.n, OR.length - 1)]), P = [[0, 0], [p.but, 1000], ...(p.n ? [] : [[130, 1200]]), [o, 2250], [Math.max(o + 12, PLATINE[Math.min(p.n, PLATINE.length - 1)]), 2450], [300, 3000]];
+    let i = 1; while (i < P.length - 1 && pts > P[i][0]) i++; const [a, u] = P[i - 1], [b, v] = P[i]; return u + (v - u) * pince((pts - a) / (b - a), 0, 1);
   }
   // Le score après un lancer : avant, celui d'avant ; nb, les flacons tombés. Tout flacon renversé fait monter le score d'au moins 10 points, et l'écart est le « + » affiché.
   function scorer(p, avant, pts, nb) {
