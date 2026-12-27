@@ -5,7 +5,7 @@
    Bruitages : calculés une fois, avant la partie, dans des tampons, puis rejoués par des voix en nombre fixe. Rien n'est créé d'autre pendant le jeu qu'une source
    par son, libérée à sa fin.
    Branchement : la salle appelle preparer, montee, debut, fin ; le socle passe vib, le bilan passe note, serie, coeur ; un jeu peut ajouter une ligne,
-   PharmacoArcadeSon.evt(nom, { combo, force, cote }), et une autre, PharmacoArcadeSon.etat({ serie, chrono, fatigue, puissance, ecart }) : serie, la série en cours, et vitesse, dans l'unité du jeu, à chaque image ; chrono en secondes restantes, ecart de -1 à 1, le reste de 0 à 1.
+   PharmacoArcadeSon.evt(nom, { combo, force, cote }), et une autre, PharmacoArcadeSon.etat({ serie, chrono, fatigue, puissance, ecart }) : serie, la série en cours, et vitesse, dans l'unité du jeu, à chaque image ; chrono en secondes restantes, ecart de -1 à 1, le reste de 0 à 1 ; eau à 1, la tête sous l'eau : tout s'assourdit.
    Dans un même instant, evt l'emporte sur note et serie, qui l'emportent sur vib : aucun son en double. Un jeu sans ambiance garde ses sons d'avant. */
 window.PharmacoArcadeSon = (() => {
   const T = window.PharmacoArcadeSons, SR = 32000, SRC = new URL("../audio/musique-jeux-adresse.mp3", (document.currentScript || {}).src || location.href).href;
@@ -110,9 +110,9 @@ window.PharmacoArcadeSon = (() => {
     // Baisse de la musique, de la foule et du lieu sous un bruitage : descente en 6 ms, tenue, remontée douce. La plus profonde l'emporte.
     function creuser(d, tenue, t) { const q = J.creux, fin = Math.max(t + tenue, q.fin > t ? q.fin : 0), v = Math.max(d, q.fin > t ? q.d : 0), p = N.creux.gain; q.fin = fin; q.d = v; p.cancelScheduledValues(t); p.setTargetAtTime(dB(-v), t, .006); p.setTargetAtTime(1, fin, .09); }
     function appliquer(t) {
-      const p = (J.a.calme ? SAGES : PALIERS)[J.palier], f = J.a.foule, e = J.etat, rapide = J.net > t ? .06 : .35;
-      viser(N.filtre.frequency, borne(p[0] * demi(12 * (e.puissance - .5)) * (1 - .5 * e.fatigue), 700, 15000), t, rapide); viser(N.piste.gain, VOL * dB(p[1]), t, rapide); viser(N.lg.gain, p[2] / 2, t, .3); viser(N.ld.gain, -p[2] / 2, t, .3);
-      viser(N.foule.gain, f ? .34 * f * p[3] * (1 + .35 * e.ecart) : 0, t, rapide); const w = e.vent || 0, r = e.ramasse; viser(N.lieu.gain, .22 * (J.a.vent ? .3 + 2.2 * (r === undefined ? Math.pow(w, 1.4) : Math.pow(w, 1.1) * (.55 + 1.15 * r)) : .7 + .6 * e.puissance), t, r === undefined ? .4 : .22); if (J.a.vent && J.souffle) viser(J.souffle.playbackRate, .7 + (r === undefined ? .7 : .45 + .5 * r) * w, t, r === undefined ? .4 : .22); // le vent de la course : plus fort et plus aigu avec la vitesse
+      const p = (J.a.calme ? SAGES : PALIERS)[J.palier], f = J.a.foule, e = J.etat, rapide = J.net > t ? .06 : .35, eau = e.eau || 0; // eau : la tête sous l'eau, tout s'assourdit autour du joueur
+      viser(N.filtre.frequency, borne(p[0] * demi(12 * (e.puissance - .5)) * (1 - .5 * e.fatigue) * (1 - .85 * eau), eau ? 320 : 700, 15000), t, e.eau === undefined ? rapide : .1); viser(N.piste.gain, VOL * dB(p[1]), t, rapide); viser(N.lg.gain, p[2] / 2, t, .3); viser(N.ld.gain, -p[2] / 2, t, .3);
+      viser(N.foule.gain, f ? .34 * f * p[3] * (1 + .35 * e.ecart) * (1 - .75 * eau) : 0, t, rapide); const w = e.vent || 0, r = e.ramasse; viser(N.lieu.gain, .22 * (J.a.vent ? .3 + 2.2 * (r === undefined ? Math.pow(w, 1.4) : Math.pow(w, 1.1) * (.55 + 1.15 * r)) : (.7 + .6 * e.puissance) * (1 - .6 * eau)), t, r === undefined ? .4 : .22); if (J.a.vent && J.souffle) viser(J.souffle.playbackRate, .7 + (r === undefined ? .7 : .45 + .5 * r) * w, t, r === undefined ? .4 : .22); // le vent de la course : plus fort et plus aigu avec la vitesse
     }
     function monter(p, t) { const avant = J.palier; if (p === avant) return; J.palier = p; if (p > avant && p > 1 && !J.a.calme && !J.a.nappe && t - J.dit > 5) { J.dit = t; voix("joueur", commun("signal" + p), t, .8, J.vit); } if (p === 3 && avant < 3) clamer(3, t); appliquer(t); }
     function clamer(k, t) { if (!J.a.foule || t < J.clame) return; J.clame = t + (k > 1 ? 2.4 : 1.2); voix("foule", clameur(k), t, .95 * (k > 1 ? 1.25 : 1), .97 + .06 * Math.random(), .5 * (Math.random() - .5)); }
@@ -137,7 +137,7 @@ window.PharmacoArcadeSon = (() => {
     // Ce que le jeu a demandé pendant cet instant, trié une fois l'image finie : evt, sinon notes et séries, sinon vibrations.
     function vider() {
       if (!J) return void (demande.length = 0); const t = horloge(), D = demande.splice(0), A = J.a; let pris = 0, E = D.filter(x => x[0] === "evt" && A.evts[x[1]]);
-      if (E.length > 3) { const f = x => A.evts[x[1]].fond ? 0 : (/faute|danger/.test(A.evts[x[1]].x) ? 2 : A.evts[x[1]].x === "signal" ? 1.6 : ((x[2] && x[2].force) || 0) + (A.evts[x[1]].p ? .5 : 0)); E = E.sort((a, b) => f(b) - f(a)).slice(0, 3); } // trop d'évènements d'un coup : les alertes, les signaux, les points, puis les plus forts
+      if (E.length > 3) { const f = x => !Object.keys(A.evts[x[1]]).length ? -1 : A.evts[x[1]].fond ? 0 : (/faute|danger/.test(A.evts[x[1]].x) ? 2 : A.evts[x[1]].x === "signal" ? 1.6 : ((x[2] && x[2].force) || 0) + (A.evts[x[1]].p ? .5 : 0)); E = E.sort((a, b) => f(b) - f(a)).slice(0, 3); } // trop d'évènements d'un coup : les alertes, les signaux, les points, puis les plus forts
       for (const x of E) if (evt(x[1], x[2], t) && !A.evts[x[1]].fond) pris = 1;
       for (const x of D) { if (x[0] === "coeur") { if (A.coeur === "danger") { voix("alertes", commun("coup"), t, .8, 1); creuser(3, .1, t); } else J.coeur = t; } else if (x[0] === "etoile") { voix("joueur", note([2, 5, 10][x[1] - 1] || 0), t + .12, .9, J.vit); } }
       // Règle d'or : une faute signalée par le jeu s'entend toujours, même si un autre évènement tombe au même instant.
