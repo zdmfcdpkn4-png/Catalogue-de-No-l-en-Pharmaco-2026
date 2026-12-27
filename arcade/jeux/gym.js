@@ -785,7 +785,7 @@
     function lire() {
       for (const e of s.evt.splice(0)) {
         if (e.k === "figure0") rangG = 0; else if (e.k === "geste" && e.q >= 0.5) rangG++;
-        if (window.PharmacoArcadeSon && !(e.k === "geste" && e.opt && !e.q || e.k === "palier" && !e.monte)) { const d = { combo: s.serie, rang: e.k === "choix" ? e.d || 1 : e.k === "cran" ? e.n : rangG, force: e.k === "geste" && e.q < 0.5 || e.k === "plante" && !e.ok ? 0 : e.q === undefined ? 0.6 : Math.min(1, e.q) }; PharmacoArcadeSon.evt(e.k, d); if (e.k === "geste" && e.q >= 0.93) PharmacoArcadeSon.evt("pile", d); }
+        if (window.PharmacoArcadeSon && !(e.k === "geste" && e.opt && !e.q || e.k === "palier" && !e.monte)) { const d = { combo: s.serie, rang: e.k === "choix" ? e.d || 1 : e.k === "cran" ? e.n : rangG, force: e.k === "geste" && e.q < 0.5 || e.k === "plante" && !e.ok ? 0 : e.q === undefined ? 0.6 : Math.min(1, e.q) }; PharmacoArcadeSon.evt(e.k === "geste" && e.opt && e.q >= 0.5 ? "liaison" : e.k, d); if (e.k === "geste" && e.q >= 0.93) PharmacoArcadeSon.evt("pile", d); }
         if (e.k === "agres") { neuve(); cam = null; grains = []; traces = []; flottants = []; if (s.seg) annoncer(NOMS[s.a] + " !", 0); }
         else if (e.k === "carte") { neuve(); traces = []; eclat = null; rendu = null; sel = -1; if (s.a === "saut" || s.a === "sol") cam = null; }
         else if (e.k === "go") { vib("tic"); pad.vide(); if (e.pts) envoler(e.pts, 60, 110, VERT); } else if (e.k === "choix" || e.k === "ote" || e.k === "cran" || e.k === "prise") vib("tic"); else if (e.k === "sans") envoler(e.pts, 180, 250, OR); else if (e.k === "libre") annoncer("Final libre : inventez !", 2);
