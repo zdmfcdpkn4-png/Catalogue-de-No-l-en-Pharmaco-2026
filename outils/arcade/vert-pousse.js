@@ -2,13 +2,13 @@
 // Deux doigts simulés : « juste » lève quand tous les signaux sont favorables, en visant n'importe où dans la zone permise, bords compris ; « à fond » pousse la visée à sa limite et lève sur
 // le même vert de l'instant. Le retard (0, 40, 80 ms) sépare ce que le doigt voit de ce que le jeu reçoit. Les échecs dus au gardien, au contre, au mur ou au fantôme sont comptés à part.
 // « averti » : le jeu montrait que la visée ne passerait pas (à fond), ou un vent annoncé par le fanion ou les chevrons. Joueurs simulés, pas de vrais joueurs.
-// Usage : node outils/arcade/vert-pousse.js [arc|penalty|hockey|basket|bowling|biathlon|rugby] [parties : 6] [niveaux]   (sans jeu : les sept, chacun dans son processus)
+// Usage : node outils/arcade/vert-pousse.js [arc|penalty|hockey|basket|bowling|biathlon|rugby] [parties : 6] [niveaux]   (sans jeu : les sept, chacun dans son processus ; JEU=<fichier> : une autre version)
 const path = require('path'), NOMS = ['arc', 'penalty', 'hockey', 'basket', 'bowling', 'biathlon', 'rugby'], [, , jeu, NB = '6', NV] = process.argv;
 if (!jeu) { let i = 0; const T = [], suite = () => { if (i >= NOMS.length) return; const k = i++; require('child_process').execFile(process.execPath, [__filename, NOMS[k], NB], { maxBuffer: 1e7 }, (e, o, r) => { T[k] = o + (r || ''); if (T.filter(Boolean).length === NOMS.length) console.log(T.join('')); suite(); }); }; for (let k = 0; k < 3; k++) suite(); return; }
-globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {}; const M = require(path.join(__dirname, '../../arcade/jeux', jeu + '.js')), J = jeu === 'bowling' ? M : PharmacoArcadeNiveaux[jeu]._coeur;
+globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {}; const M = require(process.env.JEU ? path.resolve(process.env.JEU) : path.join(__dirname, '../../arcade/jeux', jeu + '.js')), J = jeu === 'bowling' ? M : PharmacoArcadeNiveaux[jeu]._coeur;
 let g = 5; const alea = () => { g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, entre = (a, b) => a + (b - a) * alea(), signe = () => alea() < 0.5 ? -1 : 1, N = +NB, borne = (v, a, b) => Math.max(a, Math.min(b, v));
-const L = NV ? NV.split(',').map(v => v - 1) : { rugby: [4] }[jeu] || (jeu === 'bowling' ? [...Array(10).keys()] : [0, 2, 4, 6, 8, 10]);
-let R; const neuf = () => { R = { n: 0, echec: 0, averti: 0, autres: 0, causes: {}, niv: {} }; }, noter = (n, ok, cause, averti, autre) => { R.n++; const v = R.niv[n] = R.niv[n] || [0, 0]; v[0]++; if (ok) return; if (autre) { R.autres++; return; } R.echec++; v[1]++; if (averti) R.averti++; R.causes[cause] = (R.causes[cause] || 0) + 1; };
+const L = NV ? NV.split(',').map(v => v - 1) : { rugby: [4, 5, 7, 8, 11] }[jeu] || (jeu === 'bowling' ? [...Array(10).keys()] : [0, 2, 4, 6, 8, 10]);
+let R, etalon = null; const neuf = () => { R = { n: 0, echec: 0, averti: 0, autres: 0, causes: {}, niv: {} }; }, noter = (n, ok, cause, averti, autre) => { R.n++; const v = R.niv[n] = R.niv[n] || [0, 0]; v[0]++; if (ok) return; if (autre) { R.autres++; return; } R.echec++; v[1]++; if (averti) R.averti++; R.causes[cause] = (R.causes[cause] || 0) + 1; };
 
 // Chaque pilote joue une partie du niveau n ; fond : la visée poussée à fond ; ret : le retard en secondes.
 const JEUX = {
@@ -54,10 +54,11 @@ const JEUX = {
       J.pas(s, 1 / 120); s.evts.length = 0; for (const b of s.balles) { const q = suivis.find(q => q.nb === b.n - 1); if (!q || q.fait || !(b.ok || b.perdu)) continue; q.fait = 1; if (!q.vert) continue; if (b.dunk) continue; noter(n, !!b.ok, b.mot || 'rebond', fond && q.averti, /Contré/.test(b.mot) || !!b.bloc); }
     }
   },
-  bowling(n, i, fond) {
-    const p = J.plan(n), PL = Array(10).fill(true); for (let m = 0; m < 10; m++) { const Q = p.manches[m].map((o, k) => [o, k]).filter(q => q[0].t === 'porte'); if (!Q.length) continue; for (let k = 0; k < 40; k++) {
-      const t0 = entre(0, 40), vert = Q.every(([o]) => { const u = J.xPorte(o, t0 + J.arrive(p, o.y)); return o.leve ? u > 0.62 : u > 62; }); if (!vert) continue; const x = fond ? 180 + p.ampX * signe() : 180 + entre(-40, 40), a = fond ? p.ampA * [0, 1, -1][k % 3] : entre(-0.3, 0.3) * p.ampA, s = J.creerLancer(p, m, PL, x, a, 0, t0); let h = '', av = 0; while (!s.fini && av++ < 9000) { J.pasLancer(s, 1 / 120); for (const e of s.ev.splice(0)) if (!h && /porte|chariot|seringue|tunnel|plot|pont|crevasse/.test(e.quoi)) h = e.quoi; }
-      noter(n, h !== 'porte', 'porte heurtée au vert', false, false);
+  bowling(n, i, fond, ret) {   // le second toucher : la place est fixée, l'angle balaie ; le jeu rend au doigt J.RETARD sur l'angle, pas sur l'horloge de la piste
+    const p = J.plan(n), PL = Array(10).fill(true), A = u => Math.sin(u * 3.6 * p.vif) * p.ampA; for (let m = 0; m < 10; m++) { const Q = p.manches[m].map((o, k) => [o, k]).filter(q => q[0].t === 'porte'); if (!Q.length) continue; for (let k = 0; k < 40; k++) {
+      const h0 = entre(0, 40), t = entre(0, 6), x = fond ? 180 + p.ampX * signe() : 180 + entre(-60, 60), vert = Q.every(([o, j]) => { if (J.feu) return J.feu(p, m, j, [0, 0.05, 0.1].map(d => [x, A(t + d - J.RETARD), h0 + d]), 0); const u = J.xPorte(o, h0 + J.arrive(p, o.y)); return o.leve ? u > 0.62 : u > 62; }); if (!vert) continue;
+      const s = J.creerLancer(p, m, PL, x, A(t + ret - J.RETARD), 0, h0 + ret); let c = '', av = 0; while (!s.fini && av++ < 2400) { J.pasLancer(s, 1 / 120); for (const e of s.ev.splice(0)) if (!c && /porte|chariot|seringue|tunnel|plot|chute/.test(e.quoi)) c = e.quoi; }
+      noter(n, s.boule.cause !== 'porte', 'porte heurtée au vert', false, false);
     } }
   },
   biathlon(n, i, fond, ret) {
@@ -65,16 +66,19 @@ const JEUX = {
       if (s.phase === 'fiche') { s.tp = 1; J.presser(s); } if (s.phase === 'ski') { s.tenu = true; s.doigt = 0; if (s.t >= quand) { quand = s.t + 0.62; J.pousser(s, -s.bras, 0); } }
       const q = s.st; if (s.phase === 'tir' && q && !q.clos) {
         if (cible < 0 || q.res[cible]) { const T = [0, 1, 2, 3, 4].filter(k => !q.res[k]); cible = T[0]; const a = 6.283 * alea(), r = 0.9 * Math.sqrt(alea()); off = [r * Math.cos(a), r * Math.sin(a), signe(), signe()]; vu = -1; }
-        if (!q.apnee && q.arme <= 0 && !q.vol) J.presser(s); if (q.apnee) { const X = J.BX[cible] + off[0] * q.r, Y = off[1] * q.r; if (fond) { q.A.x = 62 * off[2]; q.A.y = 26 * off[3]; } else { q.A.x += borne(X - q.R.x, -1.2, 1.2) * 0.25; q.A.y += borne(Y - q.R.y, -1.2, 1.2) * 0.25; }
-          const cal = q.damp > 0.8 && q.kick < 0.25 && q.ta < (q.tient || 3), d = () => Math.min(...J.BX.map((b, k) => q.res[k] ? 99 : Math.hypot(q.R.x - b, q.R.y))) / q.r; if (vu < 0 && cal && (fond || d() <= 0.95)) vu = s.t; if (vu >= 0 && s.t - vu >= ret) { att = { nb: q.res.filter(Boolean).length, vent: Math.abs(q.vent) > 0.3, averti: d() > 1, q }; J.relacher(s); if (!q.vol) att = null; vu = -1; } }
+        if (!q.apnee && q.arme <= 0 && !q.vol) J.presser(s); if (q.apnee) { const X = J.BX[cible] - (J.anneauVert ? q.vent : 0) + off[0] * q.r, Y = off[1] * q.r; if (fond) { q.A.x = 62 * off[2]; q.A.y = 26 * off[3]; } else { q.A.x += borne(X - q.R.x, -1.2, 1.2) * 0.25; q.A.y += borne(Y - q.R.y, -1.2, 1.2) * 0.25; }
+          const w = J.anneauVert && s.T.vent ? 1 : 0, cal = J.anneauVert ? J.anneauVert(s) : q.damp > 0.8 && q.kick < 0.25 && q.ta < (q.tient || 3), d = () => Math.min(...J.BX.map((b, k) => q.res[k] ? 99 : Math.hypot(q.R.x + w * q.vent - b, q.R.y))) / q.r; if (vu < 0 && cal && (fond || d() <= 0.95)) vu = s.t; if (vu >= 0 && s.t - vu >= ret) { att = { nb: q.res.filter(Boolean).length, vent: Math.abs(q.vent) > 0.3, averti: d() > 1, q }; J.relacher(s); if (!q.vol) att = null; vu = -1; } }
       } else cible = -1;
-      J.pas(s, 1 / 120); s.evt.length = 0; if (att && !att.q.vol) { noter(n, att.q.res.filter(Boolean).length > att.nb, att.vent ? 'vent' : att.averti ? 'anneau hors de la cible' : 'à côté', fond && att.averti || att.vent, false); att = null; }
+      J.pas(s, 1 / 120); s.evt.length = 0; if (att && !att.q.vol) { noter(n, att.q.res.filter(Boolean).length > att.nb, att.vent && !J.anneauVert ? 'vent' : att.averti ? 'anneau hors de la cible' : 'à côté', fond && att.averti || att.vent && !J.anneauVert, false); att = null; }
     }
   },
   rugby(n, i, fond, ret) {
+    if (n !== 4) {   // les transformations des autres niveaux, jouées par l'adroit simulé : il lâche quand il veut, seuls les lâchers au chemin vert sont comptés
+      if (fond) return; if (!etalon) { if (process.env.JEU) process.env.RUGBY = path.resolve(process.env.JEU); delete require.cache[require.resolve(process.env.RUGBY || '../../arcade/jeux/rugby.js')]; etalon = require('./rugby-etalon.js'); } const E = etalon, J = E.J, F = J.frapper; let vu = null, T0 = null; J.frapper = (s, x) => { const T = s.tir, r = F(s, x); if (r && T) { vu = J.nette ? J.nette(T, T.a, T.f, T.w) : (c => !!c && Math.abs(c.x) < J.PIED.m - 0.1 && c.y > J.PIED.barre + 0.1)(J.croise(T, T.a, T.f, T.w)); T0 = T; if (vu) lances.push(T0); } return r; }; const lances = []; try { E.jouer(E.PROFILS.adroit, n, 77 + i * 13, 1, {}, false); } finally { J.frapper = F; } for (const T of lances) if (T.b) noter(n, !!T.ok, T.cause || 'poteau', false, false); return;
+    }
     const s = J.creer(n, 9 + i * 41, {}); let T = null, but = null, vu = -1, tir = null, k = 0; J.partir(s); while (!s.fini && k++ < 60000) {
       if (s.ph === 'tir') {
-        if (T !== s.tir) { T = s.tir; vu = -1; but = [entre(-2.7, 2.7), entre(0, 1), signe()]; } const vert = () => { const c = J.croise(T, T.a, T.f, T.w); return !!c && Math.abs(c.x) < J.PIED.m - 0.1 && c.y > J.PIED.barre + 0.1; };
+        if (T !== s.tir) { T = s.tir; vu = -1; but = [entre(-2.7, 2.7), entre(0, 1), signe()]; } const vert = () => { if (J.nette) return J.nette(T, T.a, T.f, T.w); const c = J.croise(T, T.a, T.f, T.w); return !!c && Math.abs(c.x) < J.PIED.m - 0.1 && c.y > J.PIED.barre + 0.1; };
         T.vise = fond ? 14 * but[2] : J.visee(s, T, but[0]); T.tire = fond ? 1 : 0.32 + 0.6 * but[1]; if (vu < 0 && s.tp > 0.7 && (fond || vert())) vu = s.tp; if (vu >= 0 && s.tp - vu >= ret) { tir = { averti: !vert() }; J.frapper(s); }
       } else if (s.ph === 'melee') { const m = s.mel; if (Math.abs(m.t / m.T - Math.round(m.t / m.T)) < 0.02) J.toucher(s, 1); }
       const av = s.ph; J.unPas(s); if (s.evt) s.evt.length = 0; if (tir && av === 'vol' && s.ph !== 'vol') { const q = s.tir || T; noter(n, !!T.ok, T.cause || (T.b && T.b.tou ? 'poteau' : 'à côté'), fond && tir.averti, false); tir = null; void q; }
@@ -82,7 +86,7 @@ const JEUX = {
   },
 };
 const pc = (a, b) => (100 * a / (b || 1)).toFixed(1).replace('.', ',') + ' %';
-for (const [nom, fond] of [['juste, bords compris', false], ['à fond', true]]) for (const ret of jeu === 'bowling' ? [0] : [0, 0.04, 0.08]) {
+for (const [nom, fond] of [['juste, bords compris', false], ['à fond', true]]) for (const ret of [0, 0.04, 0.08]) {
   neuf(); for (const n of L) for (let i = 0; i < N; i++) JEUX[jeu](n, i, fond, ret);
   console.log(jeu.padEnd(9), nom.padEnd(21), String(Math.round(ret * 1000)).padStart(2) + ' ms | gestes', String(R.n).padStart(5), '| échecs sans gardien ni obstacle', pc(R.echec, R.n).padStart(7), ', dont avertis', pc(R.averti, R.n).padStart(7), '| SANS RAISON VISIBLE', pc(R.echec - R.averti, R.n).padStart(7), '| gardien, contre, mur', pc(R.autres, R.n), '|', Object.entries(R.causes).map(([k, v]) => k + ' ' + v).join(', ') || 'aucun', '| par niveau', L.filter(n => R.niv[n]).map(n => n + 1 + ':' + Math.round(100 * R.niv[n][1] / R.niv[n][0])).join(' '));
 }

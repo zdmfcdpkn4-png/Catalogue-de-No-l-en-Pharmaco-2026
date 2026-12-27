@@ -227,16 +227,20 @@
       T = c.tremble * Math.max(0, s.pouls - 78) / 100 * am * (1 + 1.5 * q.irr), k = Math.sqrt(2 * dt / c.roulisT); q.kick = kick; q.T = T;
     q.ox += -q.ox / c.roulisT * dt + c.roulis * k * gauss(s); q.oy += -q.oy / c.roulisT * dt + c.roulis * 0.7 * k * gauss(s);
     q.R.x = q.A.x + ab * (q.k === "d" ? 0.45 : 0.2) * Math.sin(q.phb * 0.5 + 1) + T * 0.35 * kick + q.ox * ro; q.R.y = q.A.y + ab * Math.sin(q.phb) - T * kick + q.oy * ro;
+    if (anneauVert(s) && touche(q, q.R.x, q.R.y, 0.95)) q.vert = { t: q.tt, x: q.R.x, y: q.R.y, v: q.vent, nb: q.tirs };   // ce que le doigt a vu juste avant de lever
     if (q.vol) { q.vol.t += dt; if (q.vol.t >= REG.vol) impact(s, q); }
     if (s.phase === "tir" && q.tt > REG.duree && !q.vol) { dire(s, "Temps de tir écoulé", -1); finirTir(s); }
   }
+  // L'anneau vert : le calme entre deux battements ; et, quand un vent est annoncé, la correction juste, sans quoi il mentirait. touche : une cible serait prise par une balle partie d'ici.
+  const touche = (q, x, y, m) => BX.some((b, i) => !q.res[i] && Math.hypot(x + q.vent - b, y) < q.r * (m || 1)), anneauVert = s => { const q = s.st; return !!q && q.apnee && q.damp > 0.8 && q.kick < 0.25 && q.ta < (q.tient || 3) && (!s.T.vent || touche(q, q.R.x, q.R.y, 0.95)); };
   const viser = (s, dx, dy) => { if (s.phase !== "tir" || s.fini) return; const A = s.st.A; A.x = borne(A.x + dx, -62, 62); A.y = borne(A.y + dy, -26, 26); };
   function presser(s) { if (s.fini) return; if (s.phase === "fiche") { if (s.tp > 0.7) partir(s); return; } if (s.phase === "tir" && !s.st.apnee && !s.st.clos) { s.st.apnee = true; s.st.ta = 0; } }
   function relacher(s) {
     if (s.fini || s.phase !== "tir" || !s.st.apnee) return; const q = s.st, tenu = q.ta; q.apnee = false; q.ta = 0;
     if (tenu < REG.tenir) { if (tenu > 0.05) dire(s, "Tenez un instant avant de lâcher", 0); return; }
     if (q.arme > 0 || q.vol || q.clos) return;
-    q.vol = { t: 0, x: q.R.x + q.vent, y: q.R.y, x0: q.R.x, y0: q.R.y, dans: q.phh % 1, prix: prix(s), or: q.or && q.or.e === 2 ? q.or.i : -1 }; q.tirs++; s.evt.push("coup");
+    const g = q.vert, R = g && g.nb === q.tirs && q.tt - g.t <= 0.1 && !touche(q, q.R.x, q.R.y) ? g : { x: q.R.x, y: q.R.y, v: q.vent };
+    q.vol = { t: 0, x: R.x + R.v, y: R.y, x0: R.x, y0: R.y, dans: q.phh % 1, prix: prix(s), or: q.or && q.or.e === 2 ? q.or.i : -1 }; q.tirs++; s.evt.push("coup");
   }
   function impact(s, q) {
     const v = q.vol; q.vol = null; let i = -1, m = 1e9; for (let j = 0; j < 5; j++) if (!q.res[j]) { const d = Math.hypot(v.x - BX[j], v.y); if (d < m) { m = d; i = j; } }
@@ -783,7 +787,7 @@
     [["Battez la mesure", "Balancez le doigt. Plus vite : plus de vitesse, d'effort.", "patin", "Balancez la souris, ou flèches gauche et droite, en rythme."], ["Placez votre effort", "Attaquez la côte, relâchez au sommet, glissez en descente.", "effort"], ["Visez, cœur calme", "Posez, glissez, levez. Un raté : un tour de pénalité.", "viser", "Clic tenu, glissez, lâchez. Un raté : un tour de pénalité."]],
     [["Tirez debout", "La mire balance : attendez qu'elle passe au centre.", "debout"], ["Suivez les numéros", "Les cinq dans l'ordre, sans raté : vous repartez lancé.", "ordre"]],
     [["Placez vos skis", "Descente en virage : le doigt suit la trace.", "virage", "Descente en virage : souris ou flèches placent les skis."], ["Prenez la cible d'or", "Elle brille un court instant. Touchée, elle efface un raté.", "or"]],
-    [["Visez contre le vent", "Le fanion part à droite ? Visez un peu à gauche.", "vent"], ["Comptez vos ratés", "Pas de tour ici : 5 s de plus par cible manquée.", "secondes"]],
+    [["Visez contre le vent", "Fanion à droite ? Visez à gauche, jusqu'au vert.", "vent"], ["Comptez vos ratés", "Pas de tour ici : 5 s de plus par cible manquée.", "secondes"]],
     [["Abritez-vous", "Derrière un dos, on se repose ; attaquez, et on déborde.", "rein"], ["Gagnez le duel", "Vos cinq cibles avant le voisin : vous sortez devant.", "duel"]],
     [["Donnez tout au relais", "L'équipier a des jambes neuves : videz les vôtres.", "relais"], ["Rechargez à la main", "Raté ? Trois balles de secours, une par une, plus lentes.", "pioche"]],
     [["Ne sortez pas dernier", "Trois tirs : le dernier à quitter chacun est éliminé.", "dernier"]],
@@ -1093,7 +1097,7 @@
     // La visée : l'œilleton arrière n'est qu'un anneau fin et clair ; au centre le guidon et son anneau. Tout autour, le décor reste net et lumineux.
     function visee(rx, ry, q, debout, dt) {
       const k = Math.min(1, 9 * dt); oeX += (rx - oeX) * k; oeY += (ry - oeY) * k; const x = rx + (rx - oeX) * 0.5, y = ry + (ry - oeY) * 0.5, R1 = (debout ? 84 : 70) * (1 + (calme ? 0 : 0.035 * Math.sin(q.phb || 0) * (1 - q.damp))); rond(ctx, x, y, R1, null, "rgba(38,7,109,.34)", 7); rond(ctx, x, y, R1, null, "rgba(255,251,242,.96)", 3.4);
-      const cal = q.apnee && q.damp > 0.8 && q.kick < 0.25 && q.ta < (q.tient || 3), tun = debout ? 47 : 30, ann = debout ? 35 : 18.5; rond(ctx, rx, ry, tun, null, N, 4.2); rond(ctx, rx, ry, tun - 1, null, "rgba(255,255,255,.5)", 1.2); for (const c of [-1, 1]) { ctx.fillStyle = N; ctx.fillRect(rx + c * (tun + ann) / 2 - (tun - ann) / 2, ry - 1.2, tun - ann, 2.4); } ctx.fillRect(rx - 1.8, ry + ann, 3.6, tun - ann); rond(ctx, rx, ry, ann, null, N, 5); rond(ctx, rx, ry, ann, null, cal ? TROIS[0] : C, 2.6);
+      const cal = q === s.st && anneauVert(s), tun = debout ? 47 : 30, ann = debout ? 35 : 18.5; rond(ctx, rx, ry, tun, null, N, 4.2); rond(ctx, rx, ry, tun - 1, null, "rgba(255,255,255,.5)", 1.2); for (const c of [-1, 1]) { ctx.fillStyle = N; ctx.fillRect(rx + c * (tun + ann) / 2 - (tun - ann) / 2, ry - 1.2, tun - ann, 2.4); } ctx.fillRect(rx - 1.8, ry + ann, 3.6, tun - ann); rond(ctx, rx, ry, ann, null, N, 5); rond(ctx, rx, ry, ann, null, cal ? TROIS[0] : C, 2.6);
       if (cal) for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.785; ligne(ctx, [[rx + Math.cos(a) * (tun + 6), ry + Math.sin(a) * (tun + 6)], [rx + Math.cos(a) * (tun + 13), ry + Math.sin(a) * (tun + 13)]], TROIS[0], 3.4, N); }
       ancre = { x, y, r: R1 }; if (!s.st || q.clos) return;
       // Le souffle retenu : un filet bleu qui fait le tour de l'anneau et se vide.
@@ -1332,6 +1336,6 @@
     stats: [{ cle: "bouchons", nom: "Cibles touchées" }, { cle: "serie", nom: "Plus longue série au tir", max: 1 }, { cle: "sansfaute", nom: "Tirs sans faute" }, { cle: "metres", nom: "Mètres skiés" }, { cle: "victoires", nom: "Courses gagnées" }, { cle: "pointe", nom: "Pointe de vitesse (km/h)", max: 1 }],
     niveau: n => { const t = tour(n), r = { titre: t.titre, objectif: t.objectif }; if (t.nouveau) r.nouveau = t.nouveau; return r; },
     regles, jouer,
-    _coeur: { creer, pas, score, tour, presser, relacher, viser, ici, dIci, lire, rival, place, REG, COURSES, BOUCLES, BX, DUR, SUITE, xRival, vuRival, piste, prix, suivant, pousser, zone, zoneIci, ideal, lecon, allureDe, cadenceDe, nivDe, ZA },
+    _coeur: { creer, pas, score, tour, presser, relacher, viser, ici, dIci, lire, rival, place, REG, COURSES, BOUCLES, BX, DUR, SUITE, xRival, vuRival, piste, prix, suivant, anneauVert, touche, pousser, zone, zoneIci, ideal, lecon, allureDe, cadenceDe, nivDe, ZA },
   };
 })();

@@ -271,8 +271,16 @@
     return pts;
   }
   // Le temps que met une boule lancée droit pour arriver à la hauteur y (feu des portes).
+  // Le feu d'une porte : la boule, lancée d'ici, avec cet angle et cet effet, la passera-t-elle ? Le vrai lancer est essayé, sans les flacons, maintenant et un dixième de seconde plus tard
+  // (le temps que le geste arrive). essais : [x, angle, horloge]. Une boule arrêtée avant la porte ne dit rien : c'est alors l'ouverture au milieu qui répond.
+  function feu(p, m, i, essais, effet) {
+    const o = p.manches[m][i], rien = PLACES.map(() => false); return essais.every(([x, angle, t0]) => {
+      const s = creerLancer(p, m, rien, x, angle, effet, t0), b = s.boule; s.obs = s.obs.map(q => q.t === "porte" && q !== o ? { t: "" } : q); let n = 0; while (!s.fini && n++ < 1500 && !b.retour && !b.chute && !b.rigole && b.y > o.y - RB - 3) pasLancer(s, 1 / 120);
+      if (b.cause === "porte") return false; if (b.y <= o.y - RB - 3) return true; const u = xPorte(o, t0 + arrive(p, o.y)); return o.leve ? u > .62 : u > 62;
+    });
+  }
   function arrive(p, y) { let z = p.depart, t = 0; while (z > y) { z -= VB * (1 + (p.allure - 1) * pince((z - 330) / 160, 0, 1)) / 100; t += .01; } return t; }
-  const coeur = { W, H, FOND, GAUCHE, DROITE, TETE, RB, RS, VB, MANCHES, PLACES, plan, cumul, total, marques, mancheFinie, lotNeuf, courbe, scorer, RETARD, ouvert, xPorte, xMobile, xSeringue, xPont, posPlot, aimante, bords, arrive, creerLancer, pasLancer, tombes, traceLancer, DESSINES, TOURNEES };
+  const coeur = { W, H, FOND, GAUCHE, DROITE, TETE, RB, RS, VB, MANCHES, PLACES, plan, cumul, total, marques, mancheFinie, lotNeuf, courbe, scorer, RETARD, ouvert, xPorte, xMobile, xSeringue, xPont, posPlot, aimante, bords, arrive, feu, creerLancer, pasLancer, tombes, traceLancer, DESSINES, TOURNEES };
   if (typeof module !== "undefined" && module.exports) module.exports = coeur;
   if (typeof PharmacoSocle === "undefined" || typeof document === "undefined") return;
 
@@ -712,7 +720,7 @@
     }
     // Les portes : vantaux coulissants ou grille qui se lève. Le feu du linteau dit si une boule lancée maintenant passera ; pendant le tir, si c'est ouvert.
     function porte(o, i, ts) {
-      const u = xPorte(o, ts), f = E.phase === "roule" ? u : xPorte(o, ts + arrive(p, o.y)), ok = o.leve ? f > .62 : f > 62, hp = 66, c = heurt(i), y = o.y, B = [GAUCHE - 13, DROITE + 13];
+      const u = xPorte(o, ts), f = E.phase === "roule" ? u : xPorte(o, ts + arrive(p, o.y)), ok = E.feu ? E.feu(i) : o.leve ? f > .62 : f > 62, hp = 66, c = heurt(i), y = o.y, B = [GAUCHE - 13, DROITE + 13];
       ombre(B[0], y, 6, 1); ombre(B[1], y, 6, 1);
       if (o.leve) { const z = u * 52, V = "#D9A83A"; for (let x = GAUCHE + 6; x < DROITE; x += 18.3) { boite(x - 2, x + 2, y - 2, y + 2, z, hp, V); const q = P(x, y + 2, z); face("#FFE596", [x - 3, y + 2, z + 5], [x + 3, y + 2, z + 5], [x, y + 2, z - 3]); } for (const h of [16, 38]) if (h > z - 2) boite(GAUCHE - 2, DROITE + 2, y - 2, y + 3, h, h + 4, "#B88426"); }
       else for (const d of [-1, 1]) {
@@ -986,7 +994,7 @@
     }
     function dessiner() {
       const tremble = secousse > 0 && !calme, dt0 = calme ? 1.3 : t0, ts = sim ? sim.ts : horloge, O1 = obs();
-      BOUT = p.depart + 44; E.t0 = t0; E.phase = phase; cadrer(recul); decor(); dev = pente;
+      BOUT = p.depart + 44; E.t0 = t0; E.phase = phase; E.feu = phase === "position" || phase === "angle" ? feuDe : null; cadrer(recul); decor(); dev = pente;
       ctx.save(); ctx.translate(180 * (1 - zoom), 285 * (1 - zoom)); ctx.scale(zoom, zoom);
       if (tremble) ctx.translate((Math.random() - 0.5) * 9 * secousse, (Math.random() - 0.5) * 7 * secousse);
       if (zoom > 1.001 || tremble) ctx.drawImage(toile, 0, 0, W, H);
@@ -1042,6 +1050,8 @@
       else if (phase === "position") { phase = "angle"; t = Math.random() * 6; garde = .16; vib("tic"); }       // l'angle part d'un point au hasard : taper en cadence ne vise rien
       else if (phase === "angle") { sim = creerLancer(p, manche, debout, posX, angle, effet, horloge); nTir++; reliquat = 0; phase = "roule"; vib("tic"); }
     }
+    // Le feu de la porte i, pour la boule telle qu'elle partirait : place et angle du moment ; recalculé une image sur deux.
+    const feux = {}, feuDe = i => { const f = feux[i] = feux[i] || { n: 0 }; if (f.n++ % 2 === 0 || f.m !== manche || f.ph !== phase) { f.m = manche; f.ph = phase; const x = phase === "angle" ? posX : enX(t), a = d => phase === "angle" ? enAngle(t + d) : 0; f.ok = feu(p, Math.min(manche, MANCHES - 1), i, phase === "angle" ? [0, .05, .1].map(d => [x, a(d - RETARD), horloge + d]) : [[x, 0, horloge]], effet); } return f.ok; };
     const choisirEffet = v => { if (!clos && (phase === "position" || phase === "angle")) { effet = effet === v ? 0 : v; vib("tic"); } };
     const surClic = e => {
       e.preventDefault(); try { cv.focus({ preventScroll: true }); } catch (x) {}

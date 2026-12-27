@@ -92,10 +92,10 @@
     return [c.x0, c.y0];
   }
   function levee(s, c, t) {
-    let e = doux((t - c.t0) / 0.25); if (c.up) { const u = (((t - s.t0 - c.up[0]) % c.up[2]) + c.up[2]) % c.up[2]; e = t < s.t0 + c.up[0] ? 0 : doux(u / 0.2) * doux((c.up[1] - u) / 0.25); if (c.fait) e = 1; }
+    let e = doux((t - c.t0) / 0.25); if (c.up) { const u = (((t - s.t0 - c.up[0]) % c.up[2]) + c.up[2]) % c.up[2]; e = t < s.t0 + c.up[0] ? 0 : doux(u / 0.2) * doux((c.up[1] - u) / 0.25); if (c.fait) e = 1; else if (c.tient) e = Math.max(e, doux((t - c.prise) / 0.12) * doux((c.tient + 0.25 - t) / 0.25)); }   // visée au vert : elle attend la flèche
     if (c.mv === "monte") e = 1; if (c.fait) e *= 1 - doux((t - c.fait - 0.75) / 0.25); return e;
   }
-  function place(s, c, t) { const p = ou(s, c, t); c.e = levee(s, c, t); if (c.mv === "monte" && c.fait) { c.y += 0.004; return; } if (!(c.fait && c.mv === "pendule")) { c.x = p[0]; c.y = p[1]; } if (c.g === "lampe") c.lum = c.fixe || s.lampe === c.i ? 1 : 0; }
+  function place(s, c, t) { const p = ou(s, c, t); c.e = levee(s, c, t); if (c.e > 0.5) c.vue = t; if (c.mv === "monte" && c.fait) { c.y += 0.004; return; } if (!(c.fait && c.mv === "pendule")) { c.x = p[0]; c.y = p[1]; } if (c.g === "lampe") c.lum = c.fixe || s.lampe === c.i ? 1 : 0; }
   // Une seule lampe s'éclaire à la fois, parmi celles qui restent à gagner ; elle cède sa place au bout de quelques secondes, ou dès qu'elle est gagnée.
   function lampes(s) { if (s.T.jeu !== "nuit") return; const a = s.C[s.lampe]; if (a && !a.fixe && s.t < s.tl) return; const L = s.ordre.filter(i => !s.C[i].fixe); if (!L.length) return; const i = L.indexOf(s.lampe); s.lampe = i < 0 ? L[0] : L[(i + 1) % L.length]; s.ordre.push(s.ordre.splice(s.ordre.indexOf(s.lampe), 1)[0]); s.tl = s.t + allume(s.T); }
   // La fenêtre d'or : ouverte ou non, et secondes avant qu'elle se ferme (ou s'ouvre).
@@ -120,7 +120,7 @@
   function ideal(s, c, dt) { const q = s.ten >= 1 || !s.T.chrono ? 0 : 1, p = ou(s, c, s.t + duree(c.z, q) + (dt || 0)), o = dt ? roule(s.T, s.t + dt)[0] : s.ox; return [(p[0] - o - derive(s, c.z, q)) / c.z, (p[1] - REG.oeil) / c.z]; }
   const tirable = c => !c.fait && !c.fixe && c.g !== "perime" && c.e > 0.5 && c.lum && c.y > 0.1;
   // La cible sous le point, ou la plus proche : c'est elle qui règle la distance.
-  function visee(s) { let m = 1e9, r = null; for (const c of s.C) { if (c.fait && c.une || c.e < 0.3) continue; const t = duree(c.z), p = ou(s, c, s.t + t), x = (p[0] - s.ox) / c.z - s.ax, y = (p[1] - REG.oeil) / c.z - s.ay, d = Math.hypot(x, y) - c.R / c.z; if (d < m) { m = d; r = c; } } return r; }
+  function visee(s) { let m = 1e9, r = null; for (const c of s.C) { if (c.fait && c.une || c.e < 0.3 && !(s.t - c.vue < 0.12)) continue; const t = duree(c.z), p = ou(s, c, s.t + t), x = (p[0] - s.ox) / c.z - s.ax, y = (p[1] - REG.oeil) / c.z - s.ay, d = Math.hypot(x, y) - c.R / c.z; if (d < m) { m = d; r = c; } } return r; }
   const fatigue = s => borne((s.ta - REG.fatigue) / (REG.rompt - REG.fatigue - 0.5), 0, 1);
   /* Le souffle : le cercle autour du point s'ouvre et se resserre. x : 1 ouvert, 0 fermé ; bon : calme (avec un dixième de seconde de tolérance de chaque côté) ;
      r : rayon du cercle en pentes, et la flèche se pose quelque part dedans ; au calme, elle va droit au point. */
@@ -150,7 +150,7 @@
   function lacher(s, casse) {
     const b = souffle(s), p = point(s), vite = s.ten < 1, c = visee(s), zc = c ? c.z : s.T.D[0], a = 6.2832 * s.h(), q = b.r * Math.sqrt(s.h()) * (casse ? 1.7 : 1), dx = q * Math.cos(a), dy = q * Math.sin(a);
     s.vol = { ox: s.ox, ax: p[0] + dx, ay: p[1] + dy, dx, dy, zc, w: vent(s), comp: compte(s.T), T: duree(zc, vite), h: cloche(zc, vite), z: 0, t: 0, vite, calme: b.bon && !casse, prem: s.ta < REG.per * 0.75, casse, rouge: b.f > 0.5, ta: s.ta, or: dore(s).on, sp: s.choix, but: c, fin: decisive(s), an: [] };
-    s.choix = ""; if (s.vol.calme) s.st.calmes++; s.phase = "vol"; s.tp = 0; s.ten = 0; s.pose = false; dit(s, "lache", s.vol);
+    s.choix = ""; if (c && c.up && s.vol.calme) { c.prise = s.t; c.tient = s.t + s.vol.T + 0.1; } if (s.vol.calme) s.st.calmes++; s.phase = "vol"; s.tp = 0; s.ten = 0; s.pose = false; dit(s, "lache", s.vol);
   }
   function impactDe(s, f, c, t) { const p = vol(f, c.z), o = ou(s, c, t), dx = p[0] - o[0], dy = p[1] - o[1]; return { dx, dy, r: Math.hypot(dx, dy) / c.R * REG.large / (f.sp === "large" ? 1.6 : 1), p }; }
   // Le raté expliqué : la première cause qui suffit à l'expliquer, en un mot ou deux.

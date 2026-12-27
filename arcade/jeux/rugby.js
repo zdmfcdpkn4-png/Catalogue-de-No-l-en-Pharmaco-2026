@@ -171,6 +171,8 @@
   const lancer = (T, a, f) => { const az = Math.atan2(a - T.x0, T.D), v = mel(PIED.v0, PIED.v1, f), h = v * Math.cos(PIED.el); return { x: T.x0, y: .25, z: -T.D, vx: h * Math.sin(az), vy: v * Math.sin(PIED.el), vz: h * Math.cos(az), t: 0, tou: 0 }; };
   const voler = (b, w, dt) => { b.vx += (w * PIED.vent - PIED.air * b.vx) * dt; b.vy -= (PIED.g + PIED.air * b.vy) * dt; b.vz -= PIED.air * b.vz * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.t += dt; };
   const croise = (T, a, f, w) => { const b = lancer(T, a, f); while (b.z < 0 && b.y > 0 && b.t < 4) voler(b, w, PAS); return b.z >= 0 ? b : null; }; // le ballon au plan des perches, ou rien
+  // Passe-t-il sans toucher ni poteau ni barre ? C'est ce que promet le chemin vert.
+  const nette = (T, a, f, w) => { const b = lancer(T, a, f), R = PIED.r + PIED.post + .05; let dedans = false; while (b.z < .6 && b.y > 0 && b.t < 4) { const z = b.z; voler(b, w, PAS); if (Math.abs(b.z) < R && (Math.hypot(Math.abs(b.x) - PIED.m, b.z) < R || Math.abs(b.x) < PIED.m && Math.hypot(b.y - PIED.barre, b.z) < R)) return false; if (z < 0 && b.z >= 0) dedans = Math.abs(b.x) < PIED.m && b.y > PIED.barre; } return dedans; };
   function trajet(T, a, f, w, part, pas) { const b = lancer(T, a, f), P = []; let k = 0; while (b.z < -T.D * (1 - part) && b.y > 0 && b.t < 4) { if (k++ % (pas || 9) === 0) P.push([b.x, b.y, b.z]); voler(b, w, PAS); } return P; }
   function preparerTir(s, x0, D, val, muet) {
     const p = s.p, h = monde(s, 3, s.nTir), T = s.tir = { x0, D, val, a: 0, vise: 0, w0: (h() < .5 ? -1 : 1) * p.vent * (.45 + .55 * h()), w: 0, f: 0, tire: 0, tenu: 0, lat: 0, ok: false, cx: 0, sc: 1, phc: h() * 6.28 }; T.w = T.w0;
@@ -687,7 +689,7 @@
     // La mire : l'endroit exact où passera le ballon, vent compris. Lâcher quand elle est où l'on veut suffit.
     // Le chemin du ballon, jusqu'aux perches : vert quand il passe, plein quand il va au cœur. Ce qui est montré est ce qui part.
     function mire() {
-      const T = s.tir; if (s.ph !== "tir" && s.ph !== "elan" || T.drop || T.tire < .04) return; const P = trajet(T, T.a, T.f, T.w, 1, 6), nb = P.length, c = croise(T, T.a, T.f, T.w), d = c ? Math.hypot(c.x - T.cx, c.y - PIED.cy) / T.sc : 99, dans = c && Math.abs(c.x) < PIED.m - .1 && c.y > PIED.barre + .1, coeur = d <= PIED.rc, C = dans ? VERT : CREME;
+      const T = s.tir; if (s.ph !== "tir" && s.ph !== "elan" || T.drop || T.tire < .04) return; const P = trajet(T, T.a, T.f, T.w, 1, 6), nb = P.length, c = croise(T, T.a, T.f, T.w), d = c ? Math.hypot(c.x - T.cx, c.y - PIED.cy) / T.sc : 99, dans = c && nette(T, T.a, T.f, T.w), coeur = d <= PIED.rc, C = dans ? VERT : CREME;
       for (let i = 1; i < nb; i++) { const q = P3(V, P[i][0], P[i][1], p.L + P[i][2]); if (!q) continue; const r = Math.max(2, Math.min(5, .075 * q[2])); rond(g, q[0], q[1], r + 1.6, rgba(N, .8)); rond(g, q[0], q[1], r, C); }
       const m = c ? P3(V, c.x, c.y, p.L) : nb && P3(V, P[nb - 1][0], .1, p.L + P[nb - 1][2]); if (!m) return; const R = coeur ? 13 : 11; if (coeur) rond(g, m[0], m[1], R, rgba(VERT, .5)); for (const [k, l] of [[N, 7], [dans ? VERT : ALERTE, 3.8]]) { g.strokeStyle = k; g.lineWidth = l; g.lineCap = "round"; g.beginPath(); g.arc(m[0], m[1], R, 0, 6.3); if (dans) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(m[0] + a * (R - 4), m[1] + b * (R - 4)); g.lineTo(m[0] + a * (R + 5), m[1] + b * (R + 5)); } else { g.moveTo(m[0] - 5, m[1] - 5); g.lineTo(m[0] + 5, m[1] + 5); g.moveTo(m[0] + 5, m[1] - 5); g.lineTo(m[0] - 5, m[1] + 5); } g.stroke(); }
       T.passe = !!dans; T.cote = c ? Math.sign(c.x) : 0; T.bonne = coeur;
@@ -856,6 +858,6 @@
     regles: n => { logo(); return regles(Math.max(0, Math.floor(n) || 0)); },
     jouer: (el, o) => jouer(el, o),
     _planche: planche,
-    _coeur: { creer, unPas, toucher, frapper, drop, partir, conseil, score, plan, croise, trajet, visee, palier, suivant, REGL, TIRE, tirer, PIED, PTS, REF, PLAT, NIVEAUX, PAS, gauche, aTravailler, ETAPES },
+    _coeur: { creer, unPas, toucher, frapper, drop, partir, conseil, score, plan, croise, nette, trajet, visee, palier, suivant, REGL, TIRE, tirer, PIED, PTS, REF, PLAT, NIVEAUX, PAS, gauche, aTravailler, ETAPES },
   };
 })();
