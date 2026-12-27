@@ -57,7 +57,7 @@
     { titre: "Orage sur le Grand Filtre", nouveau: "Le boulet, et des zones allumées : lucarne x3, coin bas x2", lieu: "pluie", mode: "tirs", tirs: 9, but: 6, idee: "zones", g: "filtre", types: T4, fen: 0.6, rmin: 0.13, kv: 1.3, neuf: "boulet" },
     { titre: "Le quart de finale", nouveau: "Séance : tirez, puis gardez la cage avec vos gants", lieu: "nuit", mode: "seance", manche: 5, g: "devin", types: T4, fen: 0.55, rmin: 0.13, adv: { T: 0.95, feinte: 0, nom: "Stérilisation" }, neuf: "arrêts" },
     { titre: "L'heure dorée", nouveau: "La piquée, et le ballon d'or : cinq secondes pour doubler", lieu: "plage", mode: "tirs", tirs: 10, but: 8, idee: "or", g: "palet", types: T5, fen: 0.5, rmin: 0.14, kv: 1.03, neuf: "piquée" },
-    { titre: "La salle blanche", nouveau: "Contre la montre : touchez les cibles mobiles", lieu: "salle", mode: "chrono", temps: 60, but: 14, g: "miroir", types: T5, fen: 0.5, rmin: 0.14, kv: 0.48, neuf: "contre la montre" },
+    { titre: "La salle blanche", nouveau: "Contre la montre : touchez les cibles mobiles", lieu: "salle", mode: "chrono", temps: 66, but: 13, g: "miroir", types: T5, fen: 0.5, rmin: 0.14, kv: 0.3, neuf: "contre la montre" },
     { titre: "La demi-finale des neiges", nouveau: "Choisissez votre tireur. Et le viseur glisse !", lieu: "neige", mode: "seance", manche: 7, g: "pendule", glisse: 1, equipe: 1, types: T5, fen: 0.45, rmin: 0.14, kv: 1.15, kr: 0.85, adv: { T: 0.86, feinte: 0, nom: "Radiopharmacie" }, neuf: "choix du tireur" },
     { titre: "Le fantôme de la brume", nouveau: "Le doublé : deux ballons coup sur coup. Et un fantôme", lieu: "brume", mode: "tirs", tirs: 16, but: 15, idee: "fantome", g: "sortant", equipe: 1, doubles: [2, 6, 10, 13], types: T5, fen: 0.42, rmin: 0.15, neuf: "doublé" },
     { titre: "La finale", nouveau: "L'automate-chef change de méthode, ses tireurs mentent", lieu: "finale", mode: "seance", manche: 8, g: "chef", equipe: 1, types: T5, fen: 0.4, rmin: 0.15, kv: 1.12, adv: { T: 0.78, feinte: 0.4, nom: "Automate" }, neuf: "tireurs qui mentent" },
@@ -75,12 +75,14 @@
   // et la prime SANS du vrai sans-faute (aucun raté, tout lâché au vert, tout bien placé, tout arrêté ; à partir du niveau 2, trois lâchers sur quatre au cœur doré du vert) : elle seule, ou presque, ouvre le platine.
   const GESTES = 1380, FINESSE = 100, SANS = 140;
   // REF : primes de gestes d'un pilote sans faute ; FIN : primes de finesse du même pilote qui les cherche toutes. Mesurés par : penalty-etalon.js ref.
-  const REF = [2310, 3840, 4410, 3970, 4310, 8010, 10990, 6290, 10670, 7740, 10890, 17680, 12330, 8890, 11700, 5940];
-  const FIN = [1120, 1350, 1540, 1910, 1060, 2170, 5280, 1990, 4610, 2100, 4960, 3890, 5970, 2510, 5310, 2600];
+  const REF = [2310, 3840, 4410, 3970, 4310, 8010, 11790, 6290, 10670, 7740, 10890, 17680, 12330, 8890, 11700, 5940];
+  const FIN = [1120, 1350, 1540, 1910, 1060, 2170, 5680, 1990, 4610, 2100, 4960, 3890, 5970, 2510, 5310, 2600];
+  // Niveaux 7 à 10 : gestes un peu mieux payés, pour que l'or reste à portée d'un bon joueur.
+  const AISE = { 6: 1.07, 7: 1.24, 8: 1.27, 9: 1.26 };
   function tour(n) {
     const k = Math.max(0, n - DESSINES.length), b = n < DESSINES.length ? DESSINES[n] : TOURNEE[k % TOURNEE.length], L = Object.assign({ d: 11, mur: 0, vent: 0, lourd: 0, kv: 1, kr: 1, types: T5, fen: 0.38, rmin: 0.15 }, b);
     if (n >= DESSINES.length) { const x = 1 - Math.exp(-(k + 1) / 9); L.kv *= 1 + 0.3 * x; L.kr *= 1 - 0.3 * x; L.fen -= 0.14 * x; L.rmin += 0.07 * x; if (L.adv) L.adv = Object.assign({}, L.adv, { T: L.adv.T - 0.16 * x }); if (k >= TOURNEE.length) { delete L.nouveau; L.titre += " (" + (Math.floor(k / TOURNEE.length) + 1) + ")"; if (L.mode === "tirs") L.but = L.idee ? L.but + 1 : Math.min(L.tirs - 1, L.but + 1); } }
-    L.coef = 1 + n / 2; L.n = n; { const m = n < 16 ? n : 10 + (n - 10) % 6; L.ref = REF[m]; L.fin = FIN[m]; }
+    L.coef = 1 + n / 2; L.n = n; { const m = n < 16 ? n : 10 + (n - 10) % 6; L.ref = REF[m] / (AISE[n] || 1); L.fin = FIN[m]; }
     L.objectif = L.mode === "seance" ? "Gagner la séance : " + ["cinq", "six", "sept", "huit", "neuf"][L.manche - 5] + " tirs chacun, puis au premier écart" : L.mode === "chrono" ? "Toucher " + L.but + " cibles en " + L.temps + " secondes" : (L.idee ? "Réunir " + L.but + " doses en " : "Marquer " + L.but + " buts en ") + L.tirs + " tirs";
     return L;
   }
