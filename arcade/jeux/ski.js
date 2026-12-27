@@ -257,6 +257,14 @@
     return Math.max(vif, dix(Math.min(3000, v)));
   }
 
+  // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de l'arrivée si l'on continue au même rythme (le vrai bilan, sur une copie). À l'arrivée, c'est le score.
+  const auBout = (x, a, typ) => x + (1 - a) * (a > 0.02 ? mel(typ, x / a, a) : typ);   // x acquis au bout de la part a de la partie : le total attendu ; typ, celui d'une bonne partie ordinaire
+  function enVue(s) {
+    const v = score(s), p = s.p, m = p.manches || 1, clos = s.fin || s.inter; if (s.fini || clos && s.manche === m - 1) return v; const u = clos ? 1 : borne(s.j.z / s.L, 0, 1), a = (s.manche + u) / m, t = s.tt + s.pen;
+    const f = Object.assign({}, s, { fin: 1, reussi: true, total: auBout(t, u, s.obj), manqT: (s.manqT || 0) + (clos ? 0 : s.manq), schuss: auBout(s.schuss, a, s.trace.schuss * m * .7), relances: auBout(s.relances, a, s.trace.relances * m * .7), pris: Math.max(s.but || 0, Math.round(auBout(s.pris || 0, a, (p.doses || 0) * .85))) });
+    if (m > 1) f.avance = auBout(s.chronos.reduce((x, q) => x + q[1] - q[0], 0) + (clos ? 0 : u * s.riv.tf - t), a, m * .5); return v + a * (score(f) - v);
+  }
+
   /* ===== LE DESSIN ===== */
   const N = "#26076D", Y = "#ECD567", CREME = "#FFFBF2", ROUGE = "#E0452F", BLEU = "#3E7BD6", VERT = "#5BE0A6", ORANGE = "#FFA23C", POLICE = "'Bricolage Grotesque','Trebuchet MS',sans-serif", ICI = (typeof document !== "undefined" && document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, "");
   let RVB = {}, nRVB = 0; const rvb = c => { let v = RVB[c]; if (!v) { if (++nRVB > 3000) { RVB = {}; nRVB = 0; } v = RVB[c] = c[0] === "#" ? [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)] : c.match(/[\d.]+/g).slice(0, 3).map(Number); } return v; };
@@ -662,8 +670,8 @@
 
   /* ===== LA PARTIE ===== */
   function jouer(el, o) {
-    const media = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = media("(prefers-reduced-motion: reduce)"), tactile = media("(pointer: coarse)"), n = Math.max(0, Math.floor(o.niveau) || 0), mem = o.memoire || {}, s = creer(n, Math.floor(Math.random() * 2e9), mem, false, !!o.elan), p = s.p; logo(); if (o.espion) o.espion(s);
-    const { cv, ctx: g, liberer } = monter(el, H), V = LIEUX[p.lieu]; cv.setAttribute("aria-label", "Ski alpin, " + p.nom.toLowerCase() + ". Flèches gauche et droite pour tourner, espace ou flèche du bas pour s'accroupir, relâcher pour amortir."); let affE = 0, sc = creerScene(s, g, calme, cv), horl = 0, mort = false, rendu = false, dernier = -1, regle = o.fiche ? { t: 0 } : null, attend = 4, ral = 0, pops = [], sauter = 0, glisse = 0, batM = 0, bout = false, toast = null, petit = null, ecl = 0, eclC = "#FFE08A", secoue = 0, vieux = 0, reste = 0, lent = 0, rappel = {}, tape = 0, fantome = null, grandMur = null, ding = 0; const gs = S0.gestes ? S0.gestes(o.memoire, n) : () => {};
+    const media = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = media("(prefers-reduced-motion: reduce)"), tactile = media("(pointer: coarse)"), n = Math.max(0, Math.floor(o.niveau) || 0), mem = o.memoire || {}, s = creer(n, Math.floor(Math.random() * 2e9), mem, false, !!o.elan), p = s.p; parfait(n); logo(); if (o.espion) o.espion(s);
+    const { cv, ctx: g, liberer } = monter(el, H), V = LIEUX[p.lieu]; cv.setAttribute("aria-label", "Ski alpin, " + p.nom.toLowerCase() + ". Flèches gauche et droite pour tourner, espace ou flèche du bas pour s'accroupir, relâcher pour amortir."); let affE = 0, sc = creerScene(s, g, calme, cv), horl = 0, mort = false, rendu = false, dernier = -1, vueE = -1, regle = o.fiche ? { t: 0 } : null, attend = 4, ral = 0, pops = [], sauter = 0, glisse = 0, batM = 0, bout = false, toast = null, petit = null, ecl = 0, eclC = "#FFE08A", secoue = 0, vieux = 0, reste = 0, lent = 0, rappel = {}, tape = 0, fantome = null, grandMur = null, ding = 0; const gs = S0.gestes ? S0.gestes(o.memoire, n) : () => {};
     const doigt = { id: null, x0: 0, x: 0, y: 0, dir: 0, t: 0 }, clav = { g: false, d: false, b: false, h: false }, souris = { x: 180, bas: false, vu: false }; let axe = 0; { const M = s.murs.filter(m => m.z > 25 && m.m > .55).sort((a, b) => b.m - a.m)[0]; grandMur = M || null; }
 
     /* ----- les gestes ----- */
@@ -802,7 +810,7 @@
     const arret = boucle(() => {
       if (mort) return; const t = heure(); let dt = Math.max(0, Math.min(.25, (t - vieux) / 1000)); vieux = t; if (document.hidden) return; horl += dt; lent = dt > .041 ? lent + dt : Math.max(0, lent - dt * 2); if (lent > 1 && ALLEGE.cran < 2) { ALLEGE.cran++; lent = 0; }
       if (!regle && !s.fini) { if (s.inter) { suivante(s); sc.recaler(); toast = petit = interm = null; mots.rel = mots.coup = null; vols.length = 0; affE = 0; bout = false; note("Deuxième manche", Y); } lireGestes(dt); if (attend > 0) attend = s.app || s.dir ? 0 : attend - dt; else reste += dt * (ral > 0 && s.fin ? 1 - .5 * Math.sin(3.1416 * borne(ral / .9, 0, 1)) : 1); ral = Math.max(0, ral - dt); let k = 0; while (reste >= PAS && k++ < 40 && !s.fini && !s.inter) { unPas(s); reste -= PAS; } if (k >= 40) reste = 0; mener(dt); suivreF(); } else if (regle) mener(dt);
-      ecouter(); const v = score(s); if (v > dernier && !regle) { if (!s.fin && sauter && v - dernier >= 10) pops.push({ v: v - Math.max(0, dernier), a: 0, x: sauter }); dernier = v; if (o.onScore) o.onScore(v); } sauter = 0; if (!bout && !s.fin && s.j.z > s.L * .84) { bout = true; dire("Tout donner !", "#FF9A5C", 27); }
+      ecouter(); const v = score(s); if (v > dernier && !regle) { if (!s.fin && sauter && v - dernier >= 10) pops.push({ v: v - Math.max(0, dernier), a: 0, x: sauter }); dernier = v; if (o.onScore) o.onScore(v, vueE = Math.round(enVue(s) / 10) * 10); } else if (!regle) { const en = Math.round(enVue(s) / 10) * 10; if (en !== vueE) { vueE = en; if (o.onScore) o.onScore(dernier, en); } } sauter = 0; if (!bout && !s.fin && s.j.z > s.L * .84) { bout = true; dire("Tout donner !", "#FF9A5C", 27); }
       if (grandMur && !grandMur.dit && s.j.z > grandMur.z - s.j.v * .9 && !s.fin) { grandMur.dit = 1; if (s.j.z < grandMur.z + 5) dire("Le mur : " + Math.round(Math.atan(grandMur.m) * 57.3) + " degrés", CREME, 25); }
       const da = Math.min(dt, .05), j = s.j, G = [j.z, j.x, j.h]; if (!regle && attend <= 0 && s.depart <= 0 && !s.fini) { j.z += j.v * Math.cos(j.a) * reste; j.x += j.v * Math.sin(j.a) * reste; if (j.air > 0) j.h = Math.max(0, j.h + j.vy * reste); }
       batM *= Math.exp(-7 * da); ding *= Math.exp(-7 * da); glisse += ((j.air > 0 ? 0 : j.der) - glisse) * (1 - Math.exp(-da / .22)); if (!vols.some(q => q.vers)) affE = s.ecartT; sc.suivre(da); sc.viser(da, secoue); g.clearRect(0, 0, W, H); g.save(); g.beginPath(); g.rect(0, HAUT, W, H - HAUT); g.clip(); sc.peindre(regle ? null : fantome); sc.meteo(da); if (ecl > .01) { const q = sc.proj(j.z, j.x, .7); if (q) sc.lueur(q[0], q[1], 130, eclC, ecl); ecl *= Math.exp(-4.5 * dt); } if (!regle) jauge(da); g.restore();
@@ -881,6 +889,6 @@
     niveau: n => { const p = plan(n); return Object.assign({ titre: p.titre, objectif: objectif(p) }, p.nouveau ? { nouveau: p.nouveau } : {}); },
     regles: n => { logo(); return regles(Math.max(0, Math.floor(n) || 0)); },
     jouer: (el, o) => jouer(el, o),
-    _coeur: { creer, unPas, suivante, conseil, score, bilanPoints, progres, note, parfait, plan, guide, total, REGL, PAS, COUPS, tempsObj, lire },
+    _coeur: { creer, unPas, suivante, conseil, score, enVue, bilanPoints, progres, note, parfait, plan, guide, total, REGL, PAS, COUPS, tempsObj, lire },
   };
 })();

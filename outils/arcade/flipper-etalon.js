@@ -12,12 +12,12 @@ const hasard = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 
 let tire = hasard(+(process.env.GRAINE || 7)); const alea = () => tire();
 const gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.7;
 const PROFILS = { maladroit: { sig: 0.07, oubli: 0.2, retard: 0.06, soin: 0, tilt: 0 }, moyen: { sig: 0.035, oubli: 0.07, retard: 0.02, soin: 0.4, tilt: 0.3 }, adroit: { sig: 0.014, oubli: 0.01, retard: 0, soin: 0.95, tilt: 0.7 } };
-// Copie d'une partie en cours, pour essayer un coup de tête (la table montée est partagée, elle ne change pas).
+// Copie d'une partie en cours, pour essayer un coup de tête (la table montée est partagée, elle ne change pas) ; « essai » : les bancs qui suivent la vraie partie l'ignorent.
 function copie(s) {
   const c = Object.assign({}, s); c.h = hasard(Math.floor(alea() * 1e9));
   for (const k of ['bat', 'billes', 'tourn', 'patrons', 'battants', 'bascules']) c[k] = s[k].map(o => Object.assign({}, o));
   for (const k of ['clapets', 'voies', 'etiq', 'etiqT', 'rangT', 'tapeT', 'frondeT', 'glace', 'faits', 'portes']) c[k] = s[k].slice(); for (const k of ['vides2', 'coups']) c[k] = { g: s[k].g.slice(), d: s[k].d.slice() }; c.leveeT = Object.assign({}, s.leveeT); c.combo = Object.assign({}, s.combo); c.qui = null;
-  c.rangs = s.rangs.map(R => R.slice()); c.st = Object.assign({}, s.st); c.evts = []; return c;
+  c.rangs = s.rangs.map(R => R.slice()); c.st = Object.assign({}, s.st); c.evts = []; c.essai = true; return c;
 }
 const dansZone = (q, b) => { const u = (b.x - q.x) * q.sens; return !b.lane && !b.rampe && !b.puits && !b.bloquee && u > 4 && u < q.long + 6 && b.y > q.y - 24 && b.y < q.y + 34 && b.vy > -60; };
 function choisir(s, q) {                                                       // le meilleur instant de frappe, d'après un essai de tête
