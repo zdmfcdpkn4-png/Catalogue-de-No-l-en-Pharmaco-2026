@@ -2,6 +2,7 @@
 // Ce sont des profils inventés, pas des mesures sur de vrais joueurs.
 // Usage : node outils/arcade/duel-etalon.js montee [essais]    niveau par niveau : étapes, fonctions, vitesse, durée, score sans faute, avec une puis deux petites erreurs, puis les quatre profils
 //         node outils/arcade/duel-etalon.js [parties]          la partie enchaînée : part des joueurs qui atteint chaque niveau, médailles
+//         node outils/arcade/duel-etalon.js calage [essais]   recalcule la table PALIERS du jeu (or, première erreur, sans-faute, sans-faute précis)
 //         node outils/arcade/duel-etalon.js triche [parties]   marteleurs et gestes au hasard, au premier niveau et ensuite
 //         node outils/arcade/duel-etalon.js retard [essais]    les profils avec un écran en retard de 0, 40 et 80 ms
 //         node outils/arcade/duel-etalon.js progres [essais]   un joueur moyen dont la précision s'améliore
@@ -19,6 +20,8 @@ const PROFILS = {
   expert: { reac: 0.35, bruit: 0.045, lit: 0.985, avance: 0.19, ouvre: 0.28, main: 0.21, sur: 0.985, feinte: 0.96, trop: 0.005, tenue: 0.06 },
 };
 const SANS_FAUTE = { reac: 0.4, bruit: 0, lit: 1, avance: 0.28, ouvre: 0.36, main: 0.26, sur: 1, feinte: 1, trop: 0, tenue: 0 };
+// Le sans-faute précis : gestes vifs, au bon moment, sans écart. C'est lui qui fixe le haut du barème.
+const PRECIS = { reac: 0.3, bruit: 0, lit: 1, avance: 0.165, ouvre: 0.28, main: 0.19, sur: 1, feinte: 1, trop: 0, tenue: 0 };
 // Un joueur simulé : il ne voit que ce qui est à l'écran, avec son délai. fautes : petites erreurs imposées (numéros d'assaut où un appui se trompe). Le pouce gauche ne tient qu'une direction à la fois.
 function pilote(p, f, o) {
   o = o || {}; const file = [], ret = o.retard || 0; let vu = '', erre = {}, tenu = -1, marche = 0; const poser = (t, q) => file.push([t + ret, q]), dir = (s, d) => { if (d !== tenu) { tenu = d; J.croix(s, d); } }, bref = (s, d, t) => { dir(s, d); poser(s.t + t - ret, s => { if (tenu === d) dir(s, -1); }); };
@@ -52,10 +55,17 @@ const med = (T, u) => { T = T.slice().sort((a, b) => a - b); return T.length ? M
 const [, , a1, a2] = process.argv, nouveaux = n => J.DUELS[n].nouveau || 'Se déplacer, se baisser, sauter, Coup';
 const serie = (nom, n, K, o) => { const S = [], T = []; let r = 0, h = 0; for (let i = 0; i < K; i++) { const s = manche(n, pilote(PROFILS[nom], Math.max(0.75, 1 + gauss() * 0.08), o), {}); S.push(s.score / s.coef); T.push(s.t); r += s.reussi; h += s.st.subis; } return { S, T, r: r / K, h: h / K }; };
 if (a1 === 'montee') {
-  const K = +a2 || 150; console.log('niv  assauts manch. bout.  signal   durée   sans faute  1 err.  2 err.   (scores ramenés au niveau 1 : 1 000 objectif, 1 875 argent, 2 250 or)');
-  for (let n = 0; n < 14; n++) { const L = J.duel(n), T = serie('adroit', n, 20).T, e = L.etapes, v = F => med(Array.from({ length: 9 }, (_, i) => { const s = manche(n, pilote(SANS_FAUTE, 1, { fautes: F.map(x => (x + i * 3) % (e - 1)) }), {}); return s.score / s.coef; })); console.log(col(n + 1, 3), col(e, 6), col(L.manches, 5), col(L.boutons, 6), col(L.tele.toFixed(2) + '/' + L.tele2.toFixed(2), 13), col(med(T) + ' s', 6), col(v([]), 9), col(v([2]), 9), col(v([2, 5]), 7), '  ' + (n < 10 ? 'neuf : ' + nouveaux(n) + ' ; « ' + J.COMBOS[L.neuf].nom + ' »' : L.titre)); }
+  const K = +a2 || 150; console.log('niv  assauts manch. bout.  signal   durée   sans faute  1 err.  2 err.  précis  1 err.   (scores ramenés au niveau 1 : 1 000 objectif, 1 875 argent, 2 250 or)');
+  for (let n = 0; n < 14; n++) { const L = J.duel(n), T = serie('adroit', n, 20).T, e = L.etapes, v = (F, p) => med(Array.from({ length: 9 }, (_, i) => { const s = manche(n, pilote(p || SANS_FAUTE, 1, { fautes: F.map(x => (x + i * 3) % (e - 1)) }), {}); return s.score / s.coef; })); console.log(col(n + 1, 3), col(e, 6), col(L.manches, 5), col(L.boutons, 6), col(L.tele.toFixed(2) + '/' + L.tele2.toFixed(2), 13), col(med(T) + ' s', 6), col(v([]), 9), col(v([2]), 9), col(v([2, 5]), 7), col(v([], PRECIS), 8), col(v([2], PRECIS), 7), '  ' + (n < 10 ? 'neuf : ' + nouveaux(n) + ' ; « ' + J.COMBOS[L.neuf].nom + ' »' : L.titre)); }
+  console.log('\nLes quatre mascottes, même joueur moyen, niveaux 3, 6 et 9 :', J.PERSOS.map((p, i) => p.nom + ' ' + [2, 5, 8].map(n => { const S = Array.from({ length: 40 }, () => manche(n, pilote(PROFILS.moyen, 1), { perso: i })); return med(S.map(s => s.score / s.L.coef)) + ' (' + Math.round(100 * S.filter(s => s.reussi).length / 40) + ' %)'; }).join(', ')).join(' | '));
   console.log('\nChaque niveau joué d\'office (' + K + ' essais) : réussite, score médian (10e-90e centile)'); const plat = {}; for (const nom in PROFILS) { const P = [], T = []; for (let n = 0; n < 12; n++) { const q = serie(nom, n, K); T.push(...q.S); P.push(`${n + 1}: ${Math.round(100 * q.r)}% ${med(q.S)} (${med(q.S, 0.1)}-${med(q.S, 0.9)}) ${q.h.toFixed(1)} reçus`); } plat[nom] = T; console.log(nom.padEnd(10), P.join(' | ')); }
   for (const nom in plat) { const T = plat[nom], pc = v => Math.round(100 * T.filter(x => x >= v).length / T.length) + ' %'; console.log(nom.padEnd(10), 'argent', pc(1875) + ', or', pc(2250) + ', platine', pc(2450)); }
+} else if (a1 === 'calage') { // la table PALIERS du jeu : à refaire dès qu'un barème, une partition ou une vitesse change
+  const K = +a2 || 160, T = []; for (let n = 0; n < 13; n++) {
+    const e = J.duel(n).etapes, un = [...Array(e).keys()], brut = (p, F) => { const s = manche(n, pilote(p, 1, { fautes: F }), {}); return s.brut / s.coef; }, deux = un.flatMap(i => un.filter(k => k > i).map(k => brut(SANS_FAUTE, [i, k]))), net = []; let N = 0;
+    for (let i = 0; i < K; i++) { const s = manche(n, pilote(PROFILS.expert, Math.max(0.75, 1 + gauss() * 0.08)), {}); if (s.nets === s.L.etapes) net.push(s.brut / s.coef); }
+    const u = Math.max(...un.map(i => brut(PRECIS, [i]))), z = brut(PRECIS, []); T.push([n < 2 ? Math.min(2250, med(deux, 0.15)) : 2250, Math.round(u), Math.round(Math.max(u + 10, Math.min(z - 15, med(net, 0.72)))), Math.round(z)]); console.log(n + 1, T[n].join(' '), '| expert sans faute', net.length + '/' + K);
+  } console.log('const PALIERS = ' + JSON.stringify(T).replace(/,/g, ', ') + ';');
 } else if (a1 === 'triche') {
   const K = +a2 || 300; for (const nom in TRICHES) { let r = 0; const S = []; for (let i = 0; i < K; i++) { const s = manche(0, TRICHES[nom](), {}); r += s.reussi; S.push(s.score); } const T = []; for (let n = 1; n < 6; n++) { let q = 0; for (let i = 0; i < 40; i++) q += manche(n, TRICHES[nom](), {}).reussi; T.push((n + 1) + ':' + Math.round(100 * q / 40) + '%'); } console.log(nom.padEnd(40), 'niveau 1 réussi', (100 * r / K).toFixed(1) + ' %, médiane', med(S), 'meilleur', Math.max(...S), '| ensuite', T.join(' ')); }
 } else if (a1 === 'retard') {
