@@ -13,8 +13,8 @@ if (!PharmacoArcadeNiveaux.aviron) require(process.env.AVIRON || require('path')
 const J = PharmacoArcadeNiveaux.aviron._coeur, NB = 21, borne = (v, a, b) => Math.max(a, Math.min(b, v));
 let gr = 11; const alea = () => { let a = gr = (gr + 0x6D2B79F5) | 0; a = Math.imul(a ^ (a >>> 15), a | 1); a ^= a + Math.imul(a ^ (a >>> 7), a | 61); return ((a ^ (a >>> 14)) >>> 0) / 4294967296; }, gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.73;
 // Un rameur : reac (s) au signal ; sig (s) : dispersion de chaque geste ; bevue : part des gestes franchement ratés ; gere : gestion du souffle (0 : ne touche pas à la cadence) ; retard (s) : écran et doigt.
-// PARFAIT, la course sans faute : chaque geste dans le vert, pas toujours au milieu ; petites : rangs des coups où il déborde un peu du vert (geste moyen).
-const PARFAIT = { reac: 0.22, vert: 0.42, bevue: 0, gere: 1 };
+// PARFAIT, la course sans faute : chaque geste dans le vert et près du cran ; LARGE : dans le vert aussi, mais n'importe où ; petites : rangs des coups où il déborde un peu du vert (geste moyen).
+const PARFAIT = { reac: 0.22, vert: 0.25, bevue: 0, gere: 1 }, LARGE = { ...PARFAIT, vert: 0.42 };
 const PROFILS = { expert: { reac: 0.24, sig: 0.028, bevue: 0.003, gere: 1 }, adroit: { reac: 0.27, sig: 0.05, bevue: 0.012, gere: 0.95 }, moyen: { reac: 0.38, sig: 0.082, bevue: 0.045, gere: 0.55 }, maladroit: { reac: 0.55, sig: 0.125, bevue: 0.1, gere: 0.15 } };
 // Mène une course pas à pas : à appeler avant chaque pas du cœur.
 function rameur(p, s, forme) {
@@ -30,7 +30,7 @@ function course(p, n, forme, retards) { const s = J.creer(n, false, retards), r 
 function marteler(n, pas, flou, tenue) { const s = J.creer(n); let pro = 1.5 + alea() * 0.5, lever = -1; while (!s.fini && s.t < 400) { if (lever > 0 && s.t >= lever) { J.relache(s); lever = -1; } if (s.t >= pro) { J.appui(s); const u = flou ? 0.5 + alea() : 1; lever = s.t + pas * u * tenue; pro = s.t + pas * u; } J.unPas(s); s.evt.length = 0; } return s; }
 const forme = () => Math.max(0.6, 1 + gauss() * 0.2), coef = n => 1 + n / 2, moy = L => L.reduce((a, b) => a + b, 0) / Math.max(1, L.length), rg = (L, u) => L.slice().sort((a, b) => a - b)[Math.min(L.length - 1, Math.floor(u * L.length))], med = L => L.length ? Math.round(rg(L, 0.5)) : '-', pc = (a, b) => Math.round(100 * a / Math.max(1, b));
 const lot = (p, n, k) => Array.from({ length: k }, () => course(p, n, p.sig ? forme() : 1));
-if (require.main !== module) module.exports = { PARFAIT, PROFILS, rameur, semer: x => { gr = x; } };
+if (require.main !== module) module.exports = { PARFAIT, LARGE, PROFILS, rameur, semer: x => { gr = x; } };
 const MODE = require.main !== module ? 'rien' : process.argv[2], K = +process.argv[3] || 0;
 if (MODE === 'rien') { } else if (MODE === 'regler') {
   for (let n = 0; n < 12; n++) { const S = lot(PARFAIT, n, K || 21); console.log(String(n + 1).padStart(2), 'tp', rg(S.map(s => s.tA), 0.5).toFixed(1), 'pc', Math.round(rg(S.map(s => s.unites), 0.5)), '| temps à battre', J.plan(n).tq, '| coups', med(S.map(s => s.coups)), '| souffle à l\'arrivée', med(S.map(s => s.air))); }
@@ -41,7 +41,7 @@ if (MODE === 'rien') { } else if (MODE === 'regler') {
     const co = p => { const S = lot(p, n, 30); return [S, S.map(s => J.score(s) / coef(n))]; }, [S0, Q0] = co(PARFAIT), c = Math.round(rg(S0.map(s => s.coups), 0.5)), Q1 = co({ ...PARFAIT, petites: [Math.round(c * 0.5)] })[1], Q2 = co({ ...PARFAIT, petites: [Math.round(c * 0.35), Math.round(c * 0.7)] })[1];
     const pr = Object.keys(PROFILS).reverse().map(q => { const S = lot(PROFILS[q], n, k), G = S.filter(s => s.reussi); return q + ' ' + pc(G.length, k) + ' % ' + med(G.map(s => J.score(s) / coef(n))); });
     console.log(String(n + 1).padStart(2), T.titre.padEnd(31), String(T.L).padStart(3) + ' m | vert ' + T.vert.toFixed(2) + ' | curseur ' + T.vit.toFixed(2) + ' (± ' + Math.round(J.REG.fen * T.D * 1000) + ' ms) | ' + T.riv + ' rivaux, viser ' + T.k + ', force ' + T.force.toFixed(2) + ', caractère ' + T.nerf, '| change :', ch.join(' + ') || '-', '|', T.ev ? T.ev.mot : T.tambour ? 'tambour' : T.sprint ? 'enlevage long' : 'aucun évènement');
-    console.log('   durée', Math.round(rg(S0.map(s => s.tA), 0.5)) + ' s, ' + c + ' coups | sans faute', Math.round(Math.min(...Q0)) + ' à ' + Math.round(Math.max(...Q0)) + ', une petite erreur', med(Q1) + ', deux', med(Q2), '|', pr.join(' | '));
+    console.log('   durée', Math.round(rg(S0.map(s => s.tA), 0.5)) + ' s, ' + c + ' coups | sans faute', Math.round(Math.min(...Q0)) + ' à ' + Math.round(Math.max(...Q0)) + ' (dans le vert sans viser ' + med(co(LARGE)[1]) + '), une petite erreur', med(Q1) + ' (au plus ' + Math.round(Math.max(...Q1)) + '), deux', med(Q2) + ' (au moins ' + Math.round(Math.min(...Q2)) + ')', '|', pr.join(' | '));
   } console.log(mal ? mal + ' niveau(x) où ne bougent pas un ou deux curseurs' : 'Un ou deux curseurs bougent à chaque niveau.');
 } else if (MODE === 'retard') {
   const cal = J.REG.cal.slice(); for (const on of [1, 0]) { J.REG.cal = on ? cal : [24, 6, 0, 0]; for (const q of ['adroit', 'moyen', 'maladroit']) console.log(on ? 'juge recentré' : 'juge fixe   ', q.padEnd(9), [0, 0.04, 0.08].map(ret => { gr = 77; let niv = 0; const m = K || 80; for (let i = 0; i < m; i++) { const f = forme(), R = []; for (let n = 0; n < 30; n++) { if (!course({ ...PROFILS[q], retard: ret }, n, f * (0.9 + alea() * 0.2), R).reussi) break; niv++; } } return ret * 1000 + ' ms : ' + (niv / m).toFixed(1) + ' courses'; }).join(' | ')); }

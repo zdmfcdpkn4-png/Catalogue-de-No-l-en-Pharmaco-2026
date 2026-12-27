@@ -38,18 +38,18 @@
   // Le reste : ev, un seul évènement par course au plus, joué avec le même geste (le retour ralentit ou s'accélère entre a et b) ; tambour : il impose la cadence ; sprint : longueur de l'enlevage (45 m d'ordinaire) ;
   // tp et pc : temps et points de geste de la course sans faute, donnés par « aviron-etalon.js regler » ; ponts, lanternes, ecluses, houle, rafales, sinue : le décor seul.
   const COURSES = [
-    { titre: "Le skiff au lever du jour", court: "le skiff", lieu: "aube", bat: "skiff", L: 210, vert: 1.19, vit: 1, riv: 4, k: 3, force: 0.768, nerf: 1, tp: 36.0, pc: 77, ev: { a: 0.4, b: 0.6, f: 1.24, mot: "Clapot : laissez glisser !" } },
-    { titre: "Deux de couple : accordez-vous", court: "le deux de couple", lieu: "lac", bat: "double", L: 270, vert: 1.19, vit: 1, riv: 5, k: 3, force: 0.8, nerf: 1, tete: 1, mr: "cinq rivaux", tp: 43.7, pc: 102, ev: { a: 0.42, b: 0.58, f: 0.78, mot: "Il accélère : suivez !" } },
-    { titre: "Quatre barré dans les méandres", court: "les méandres", lieu: "riviere", bat: "quatre", L: 270, vert: 1.06, vit: 1, riv: 5, k: 3, force: 0.8, nerf: 1, tete: 3, sinue: 1, tp: 42.9, pc: 94, ev: { a: 0.45, b: 0.6, f: 1.2, mot: "Virage : laissez glisser !" } },
-    { titre: "Sprint sous le vent", court: "le sprint au vent", lieu: "vent", bat: "double", L: 220, vert: 1.06, vit: 1.12, riv: 5, k: 3, force: 0.8, nerf: 1, tete: 5, rafales: 4, tp: 35.7, pc: 87 },
-    { titre: "Le grand fond sous les ponts", court: "les ponts", lieu: "ville", bat: "quatre", L: 400, vert: 1.06, vit: 1, riv: 5, k: 3, force: 0.8, nerf: 1, tete: 0, ponts: 6, larg: 6, tp: 63.5, pc: 153, ev: { a: 0.44, b: 0.56, f: 1.2, mot: "Remous du pont : glissez !" } },
-    { titre: "Le huit et le tambour", court: "le tambour", lieu: "fete", bat: "huit", L: 340, vert: 1.06, vit: 1, riv: 6, k: 2, force: 0.88, nerf: 1.4, tete: 2, mr: "six rivaux qui répondent", tambour: 1, tp: 51.5, pc: 121 },
-    { titre: "Brume et lanternes", court: "la brume", lieu: "brume", bat: "double", L: 340, vert: 0.72, vit: 1, riv: 6, k: 2, force: 0.88, nerf: 1.4, tete: 5, lanternes: 1, tp: 55.7, pc: 133 },
-    { titre: "Le grand bassin du stade", court: "le grand bassin", lieu: "stade", bat: "quatre", L: 520, vert: 0.72, vit: 1, riv: 7, k: 2, force: 0.905, nerf: 1.4, tete: 1, mr: "sept rivaux, plus forts", sprint: 90, tp: 81.7, pc: 206 },
-    { titre: "La yole dans la houle", court: "la houle", lieu: "mer", bat: "yole", L: 380, vert: 0.72, vit: 1.16, riv: 7, k: 2, force: 0.905, nerf: 1.4, tete: 4, houle: 1, tp: 58.7, pc: 172, ev: { a: 0.42, b: 0.56, f: 0.8, mot: "Vague porteuse : plus vif !" } },
-    { titre: "Les écluses, de nuit", court: "les écluses", lieu: "canal", bat: "quatre", L: 560, vert: 0.66, vit: 1.16, riv: 7, k: 2, force: 0.905, nerf: 1.4, tete: 0, ecluses: 5, tp: 87.7, pc: 256, ev: { a: 0.46, b: 0.56, f: 1.2, mot: "L'écluse s'ouvre : glissez !" } },
-    { titre: "La meute au couchant", court: "la meute", lieu: "couchant", bat: "quatre", L: 420, vert: 0.66, vit: 1.16, riv: 7, k: 1, force: 0.94, nerf: 1.8, tete: 2, mr: "il faut gagner", tp: 65.6, pc: 190 },
-    { titre: "Grande finale à huit bateaux", court: "la finale", lieu: "finale", bat: "huit", L: 600, vert: 0.66, vit: 1.28, riv: 7, k: 1, force: 0.94, nerf: 1.8, tete: 1, sprint: 100, tp: 89.8, pc: 294 },
+    { titre: "Le skiff au lever du jour", court: "le skiff", lieu: "aube", bat: "skiff", L: 210, vert: 1.19, vit: 1, riv: 4, k: 3, force: 0.768, nerf: 1, tp: 36.0, pc: 80, ev: { a: 0.4, b: 0.6, f: 1.24, mot: "Clapot : laissez glisser !" } },
+    { titre: "Deux de couple : accordez-vous", court: "le deux de couple", lieu: "lac", bat: "double", L: 270, vert: 1.19, vit: 1, riv: 5, k: 3, force: 0.785, nerf: 1, tete: 1, mr: "cinq rivaux", tp: 43.6, pc: 106, ev: { a: 0.42, b: 0.58, f: 0.78, mot: "Il accélère : suivez !" } },
+    { titre: "Quatre barré dans les méandres", court: "les méandres", lieu: "riviere", bat: "quatre", L: 270, vert: 1.06, vit: 1, riv: 5, k: 3, force: 0.785, nerf: 1, tete: 3, sinue: 1, tp: 42.8, pc: 100, ev: { a: 0.45, b: 0.6, f: 1.2, mot: "Virage : laissez glisser !" } },
+    { titre: "Sprint sous le vent", court: "le sprint au vent", lieu: "vent", bat: "double", L: 240, vert: 1.06, vit: 1.1, riv: 5, k: 3, force: 0.785, nerf: 1, tete: 5, rafales: 4, tp: 39.0, pc: 100 },
+    { titre: "Le grand fond sous les ponts", court: "les ponts", lieu: "ville", bat: "quatre", L: 400, vert: 1.06, vit: 1, riv: 5, k: 3, force: 0.785, nerf: 1, tete: 0, ponts: 6, larg: 6, tp: 63.4, pc: 159, ev: { a: 0.44, b: 0.56, f: 1.2, mot: "Remous du pont : glissez !" } },
+    { titre: "Le huit et le tambour", court: "le tambour", lieu: "fete", bat: "huit", L: 340, vert: 1.06, vit: 1, riv: 6, k: 2, force: 0.865, nerf: 1.4, tete: 2, mr: "six rivaux qui répondent", tambour: 1, tp: 51.4, pc: 127 },
+    { titre: "Brume et lanternes", court: "la brume", lieu: "brume", bat: "double", L: 340, vert: 0.88, vit: 1, riv: 6, k: 2, force: 0.865, nerf: 1.4, tete: 5, lanternes: 1, tp: 55.7, pc: 139 },
+    { titre: "Le grand bassin du stade", court: "le grand bassin", lieu: "stade", bat: "quatre", L: 520, vert: 0.7, vit: 1, riv: 6, k: 2, force: 0.865, nerf: 1.4, tete: 1, sprint: 90, tp: 81.8, pc: 215 },
+    { titre: "La yole dans la houle", court: "la houle", lieu: "mer", bat: "yole", L: 380, vert: 0.7, vit: 1.16, riv: 6, k: 2, force: 0.865, nerf: 1.4, tete: 4, houle: 1, tp: 58.7, pc: 180, ev: { a: 0.42, b: 0.56, f: 0.8, mot: "Vague porteuse : plus vif !" } },
+    { titre: "Les écluses, de nuit", court: "les écluses", lieu: "canal", bat: "quatre", L: 560, vert: 0.7, vit: 1.16, riv: 7, k: 2, force: 0.905, nerf: 1.4, tete: 0, mr: "sept rivaux, plus forts", ecluses: 5, tp: 87.8, pc: 267, ev: { a: 0.46, b: 0.56, f: 1.2, mot: "L'écluse s'ouvre : glissez !" } },
+    { titre: "La meute au couchant", court: "la meute", lieu: "couchant", bat: "quatre", L: 420, vert: 0.7, vit: 1.16, riv: 7, k: 1, force: 0.94, nerf: 1.8, tete: 2, mr: "il faut gagner", tp: 65.5, pc: 199 },
+    { titre: "Grande finale à huit bateaux", court: "la finale", lieu: "finale", bat: "huit", L: 600, vert: 0.7, vit: 1.28, riv: 7, k: 1, force: 0.94, nerf: 1.8, tete: 1, sprint: 100, tp: 89.9, pc: 307 },
   ];
   const SUITE = [2, 4, 3, 5, 7, 6, 8, 9, 10], TOUR = { de: 0.66, vert: 0.975, vit: 1.16, force: 0.004 };   // au-delà des courses dessinées, le circuit reprend : à chaque niveau, le curseur rapide, un vert un peu plus étroit et des rivaux un peu plus forts
   const cent = x => Math.round(x * 100) / 100;
@@ -71,7 +71,7 @@
     const T = plan(n), s = {
       n, T, D: T.D, gr: GRAINES[T.i], t: 0, acc: 0, tc: 0, penal: 0, parti: false, faux: 0, reac: null, signal: REG.attente, retards: retards || [], cal: 0,
       d: 0, v: 0, L: T.L, bat: BATEAUX[T.bat], tire: false, pos: 0, tp: 0, posL: 1, Tr: 1, Td: 0.63 / T.vit, qP: 1, coupP: false, retour: false, coups: 0, cad: 1, cadV: 1, glisse: 0,
-      air: 100, pagaille: 0, piles: 0, ens: 0.75, serie: 0, suite: 0, rg: elan ? 1 : 0, mult: elan ? 1.5 : 1, tenue: REG.maintien, tampon: 0, dl: 0, vl: 0, pass: [], ip: 0, mi: 0, crab: 0, maxi: 1, somme: 0, pts: 0, reste: 0, hors: 0, gains: [], fautes: 0, choc: 0, tempo: [], tenues: [], msg: "", msgT: -9, msgC: 0, evt: [], fini: false, reussi: false, arrive: false, tA: 0, place: 0, sprint: false, enl: 0,
+      air: 100, pagaille: 0, piles: 0, ens: 0.75, serie: 0, suite: 0, rg: elan ? 1 : 0, mult: elan ? 1.5 : 1, tenue: REG.maintien, tampon: 0, dl: 0, vl: 0, pass: [], ip: 0, mi: 0, crab: 0, maxi: 1, somme: 0, pts: 0, reste: 0, hors: 0, piles: 0, gains: [], fautes: 0, choc: 0, tempo: [], tenues: [], msg: "", msgT: -9, msgC: 0, evt: [], fini: false, reussi: false, arrive: false, tA: 0, place: 0, sprint: false, enl: 0,
       st: { metres: 0, parfaits: 0, serie: 0, canons: 0, passages: 0, victoires: 0 },
     };
     caler(s);
@@ -112,8 +112,8 @@
   const effectif = s => s.air < REG.rouge ? Math.max(1, s.mult / 2) : s.mult;
   // La force du coup : souffle, ensemble de l'équipage, cadence ; après plusieurs fautes de suite, les spatules se mêlent (pagaille).
   const force = s => s.bat.f * CAD[s.cad].f * (s.air < REG.rouge ? 0.72 + 0.28 * s.air / REG.rouge : 1) * (0.8 + 0.2 * s.ens) * (s.pagaille > 2.2 ? 0.7 : 1);
-  // Personne ne tient un geste identique au centième près, tenue et retour à la fois, six fois de suite, ni la même tenue dix fois : une mécanique ne rame pas.
-  const pareil = (L, k) => { const q = L.slice(-k); return q.length === k && Math.max(...q) - Math.min(...q) < 0.0095; }, mecanique = (s, L, x) => { L.push(x); if (L.length > 10) L.shift(); return pareil(s.tenues, 10) || (pareil(s.tempo, 6) && pareil(s.tenues, 6)); };
+  // Personne ne tient un geste identique au centième près, tenue et retour à la fois, six fois de suite : une mécanique ne rame pas.
+  const pareil = L => L.length === 6 && Math.max(...L) - Math.min(...L) < 0.0095, mecanique = (s, L, x) => { L.push(x); if (L.length > 6) L.shift(); return pareil(s.tempo) && pareil(s.tenues); };
   const qualite = (e, f, b) => Math.abs(e) <= f ? 1 : Math.abs(e) <= b ? 0.8 : e < 0 ? 0.35 : 0.6;
 
   /* ----- les gestes ----- */
@@ -136,7 +136,7 @@
     if (force2 || e > b) { s.v *= force2 ? 0.8 : 0.9; s.ens = Math.max(0, s.ens - 0.25); s.glisse = 0; dire(s, force2 ? "Pelle engagée !" : "Lâchez plus tôt", -1); if (force2) s.crab++; chute(s, force2); s.evt.push({ t: "faute", pelle: force2 }); return; }
     if (q === 1) { s.v += 0.28 * s.qP; s.glisse = 1; s.ens = Math.min(1, s.ens + 0.05); } else { s.glisse = 0.4; if (e < -b) { s.ens = Math.max(0, s.ens - 0.16); s.v *= 0.93; dire(s, "Tirez plus long", -1); chute(s); s.evt.push({ t: "faute" }); s.coupP = false; return; } }
     if (q === 1 && s.coupP) {
-      s.st.parfaits++; s.pagaille = Math.max(0, s.pagaille - 0.8); s.serie++; s.suite++; s.st.serie = Math.max(s.st.serie, s.serie); s.pile = 1 - (Math.abs(e) / f + Math.min(1, Math.abs(s.eP || 0) / (REG.fenP * s.D))) / 2; s.evt.push({ t: "parfait", n: s.serie }); const p = marquer(s, coup(s, effectif(s) * (0.8 + 0.4 * s.pile)));
+      s.st.parfaits++; s.pagaille = Math.max(0, s.pagaille - 0.8); s.serie++; s.suite++; s.st.serie = Math.max(s.st.serie, s.serie); s.pile = 1 - (Math.abs(e) / f + Math.min(1, Math.abs(s.eP || 0) / (REG.fenP * s.D))) / 2; s.piles += s.pile; s.evt.push({ t: "parfait", n: s.serie }); const p = marquer(s, coup(s, effectif(s) * (0.8 + 0.4 * s.pile)));
       if (s.sprint && s.cad === 2) { s.enl++; if (s.enl === 4) gain(s, 30, "Enlevage !"); }
       s.tenue = REG.maintien; if (s.suite >= REG.palier) { s.suite = 0; if (s.rg < 4) monte(s); } if (s.msgC !== 2 || s.msgT < s.t) dire(s, s.pile > 0.7 ? "Pile !" : "Parfait", 1, p);
     } else { if (q !== 1 && s.qP !== 1) casser(s); else { if (s.serie >= REG.serie) s.evt.push({ t: "casse" }); s.suite = 0; s.serie = 0; } s.tenue = Math.max(s.tenue, REG.maintien * 0.6); if (q === 1 || q === 0.8) { s.pagaille = Math.max(0, s.pagaille - 0.4); s.evt.push({ t: "correct" }); if (s.coups > 1) s.hors++; if (s.coups > 1 || q === 1) { const p = marquer(s, coup(s, 0.35)); dire(s, q === 1 ? "Belle sortie" : e < 0 ? "Un peu court" : "Un peu long", 0, p); } } }
@@ -144,8 +144,8 @@
   }
   function cadence(s, k) { if (s.T.tambour) return false; const c = borne(s.cadV + k, 0, 2); if (c === s.cadV) return false; s.cadV = c; if (!s.parti) s.cad = c; dire(s, c === 2 ? "Cadence vive !" : c ? "Cadence course" : "Longue et souple", 0); s.evt.push({ t: "cadence", c }); return true; }
   // Ce que vaut un coup : plus la cadence est vive, plus il y a de coups, moins chacun compte ; ramené à ce qu'une course sans faute en réunit (pc).
-  // Le barème, en points du premier niveau, d'une course sans faute (2 500 au moins, x coefficient) : les gestes, la place obtenue, le chrono, la régularité (tous les coups dans le vert, puis un, deux, trois dehors).
-  const BAREME = { gestes: 825, place: 820, chrono: 640, pente: 1.25, regulier: [220, 120, 80, 30] };
+  // Le barème, en points du premier niveau, d'une course sans faute (2 500 au moins, x coefficient) : les gestes, la place obtenue, le chrono, la régularité (tous les coups dans le vert, puis un, deux, trois dehors), la précision (part du cran blanc, de 55 à 85 %). Le platine demande tout à la fois.
+  const BAREME = { gestes: 745, place: 820, chrono: 560, pente: 1.25, regulier: [195, 65, 40, 10], precision: 200 };
   const coup = (s, q) => { q *= [1.22, 1, 0.79][s.cad]; s.unites = (s.unites || 0) + q; return q * BAREME.gestes / s.T.pc; };
 
   /* ----- le temps qui passe ----- */
@@ -178,7 +178,7 @@
   function finir(s, arrive) {
     s.arrive = true; s.fini = true; s.tire = false; s.tampon = 0; s.tA = arrive ? moment(s) : 999; s.place = place(s); s.reussi = arrive && s.place <= s.T.k; if (s.reussi && s.place === 1) s.st.victoires++;
     // L'arrivée : la place obtenue, puis chaque centième d'avance sur le bateau qu'il fallait battre.
-    if (s.reussi) { const c = 1 + s.n / 2, a = marquer(s, Math.max(BAREME.place, 1000 - s.pts / c)), av = Math.max(0, s.cible - s.tA), b = av > 0 ? marquer(s, BAREME.chrono * Math.pow(av / (s.cible - s.T.tp), BAREME.pente)) : 0; s.gains = [[rang(s.place) + " sur " + (s.riv.length + 1), a], ["Avance : " + vig(av, 2) + " s", b]]; const r = s.hors, q = r < BAREME.regulier.length ? marquer(s, BAREME.regulier[r]) : 0; if (q) s.gains.push([r ? pl(r, "coup", "coups") + " hors du vert" : "Tous dans le vert", q]); }
+    if (s.reussi) { const c = 1 + s.n / 2, a = marquer(s, Math.max(BAREME.place, 1000 - s.pts / c)), av = Math.max(0, s.cible - s.tA), b = av > 0 ? marquer(s, BAREME.chrono * Math.pow(av / (s.cible - s.T.tp), BAREME.pente)) : 0; s.gains = [[rang(s.place) + " sur " + (s.riv.length + 1), a], ["Avance : " + vig(av, 2) + " s", b]]; const r = s.hors, q = r < BAREME.regulier.length ? marquer(s, BAREME.regulier[r]) : 0; if (q) s.gains.push([r ? pl(r, "coup", "coups") + " hors du vert" : "Tous dans le vert", q]); const pr = s.piles / Math.max(1, s.coups - 1), z = pr > 0.55 ? marquer(s, BAREME.precision * Math.min(1, (pr - 0.55) / 0.3)) : 0; if (z) s.gains.push(["Précision " + Math.round(100 * pr) + " %", z]); }
     s.evt.push({ t: s.reussi ? "gagne" : "perdu" });
   }
   // Ce qu'attend la course, et dans combien de temps : l'étalon et les encouragements s'en servent.
