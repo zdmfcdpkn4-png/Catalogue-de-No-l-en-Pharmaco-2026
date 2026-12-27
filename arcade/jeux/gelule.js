@@ -860,7 +860,7 @@
       return false;
     }
     // Le bilan : d'où viennent les points, en barres dont la somme est le score ; ce qui a coûté ; un conseil.
-    const FAMC = [["Prime d'objectif", "objectif"], ["Adresse", "adresse"], ["Trajet", "trajet"], ["Anneaux", "porte"], ["Pleins centres", "centre"], ["Doses", "dose", "parfaite"], ["Vagues", "vague"], ["Valves", "valve", "grande"], ["Bonnes branches", "fourche"], ["Sillage", "sillage"], ["Surprises", "iris", "crete", "piste", "grain", "flacon", "tout", "secret", "rebond", "seme", "objet"], ["Frôlés", "frole"], ["Série", "serie"], [costume ? "Dose gardée" : "Enveloppe", "enveloppe"], ["Vitesse", "temps"]];
+    const FAMC = [["Prime d'objectif", "objectif"], ["Adresse", "adresse"], ["Trajet", "trajet"], ["Anneaux", "porte"], ["Pleins centres", "centre"], ["Doses", "dose", "parfaite"], ["Vagues", "vague"], ["Valves", "valve", "grande"], ["Bonnes branches", "fourche"], ["Sillage", "sillage"], ["Surprises", "iris", "crete", "piste", "grain", "flacon", "tout", "secret", "rebond", "seme", "objet"], ["Frôlés", "frole"], ["Cocktails", "cocktail"], ["Série", "serie"], [costume ? "Dose gardée" : "Enveloppe", "enveloppe"], ["Vitesse", "temps"]];
     let bil = null; function etablir() {
       const tot = score(s); let L = FAMC.map(f => [f[0], f.slice(1).reduce((a, c) => a + (s.cau[c] || 0), 0)]).filter(x => x[1] > 0.5).sort((a, b) => b[1] - a[1]); if (L.length > 7) { const q = L.splice(6); L.push(["Le reste", q.reduce((a, x) => a + x[1], 0)]); }
       let reste = tot; const R0 = L.map(x => { const a = Math.floor(x[1] / 10) * 10; reste -= a; return a; }); L.map((x, i) => [x[1] - R0[i], i]).sort((a, b) => b[0] - a[0]).forEach(x => { if (reste > 0) { R0[x[1]] += 10; reste -= 10; } }); L = L.map((x, i) => [x[0], R0[i]]).filter(x => x[1]);
@@ -972,7 +972,7 @@
     return () => { arrete = true; clearTimeout(minuterie); arret(); liberer(); retirer(); };
   }
   PharmacoArcadeNiveaux.gelule = {
-    stats: [{ cle: "portes", nom: "Anneaux passés" }, { cle: "centres", nom: "Pleins centres" }, { cle: "doses", nom: "Doses libérées" }, { cle: "parfaites", nom: "Doses parfaites" }, { cle: "froles", nom: "Obstacles frôlés" }, { cle: "serie", nom: "Plus longue série", max: 1 }],
+    stats: [{ cle: "portes", nom: "Portes passées" }, { cle: "centres", nom: "Pleins centres" }, { cle: "doses", nom: "Doses libérées" }, { cle: "parfaites", nom: "Doses parfaites" }, { cle: "froles", nom: "Obstacles frôlés" }, { cle: "serie", nom: "Plus longue série", max: 1 }],
     niveau: n => { const t = tour(n), r = { titre: t.titre, objectif: t.objectif }; if (t.nouveau) r.nouveau = t.nouveau; return r; },
     jouer, regles,
     _coeur: { creer, pas, score, enVue, tour, ouvrir, partir, ou, loin, ouverture, creux, porteur, villus, lac, lire, zoneIci, absent, palier, mult, valeur, REG, NIV, EVT, ECART, PENTE, DEC, PARFAIT },
