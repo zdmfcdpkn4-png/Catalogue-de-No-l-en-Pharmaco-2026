@@ -12,12 +12,14 @@
 
   /* ================= Le cœur ================= */
   // Saut : impulsion, puis gravité allégée tant que le bouton reste tenu entre seuil et tenue. salto : durée d'un tour. trebuche : durée d'un choc, à demi-allure ; vide : arrêt au fond d'un trou.
-  // grace : saut encore accepté après le bord d'un vide ; pris : portée pour ramasser ; rampe : impulsion du tremplin ; haut : hauteur du passage ; recul : ce que le chariot fou gagne à chaque choc.
+  // grace : saut encore accepté après le bord d'un vide ; pris : portée pour ramasser ; rampe : impulsion du tremplin ; haut : hauteur du passage ; recul : ce que le chariot fou gagne à chaque choc (rc d'un niveau l'emporte).
   const RH = { g: 1800, saut: 420, seuil: 0.14, tenue: 0.34, gTenu: 150, trebuche: 0.36, vide: 0.95, tampon: 0.11, grace: 0.07, salto: 0.26, glisse: 0.5, glisseMax: 1, ras: 8, bord: 16, gainSalto: 12, sur: 34, cafe: 60, dCafe: 3.5, chariot: 570, recul: 235, pris: 25, rampe: 700, haut: 108, sprint: .07 };
   // Les points, avant le coefficient du niveau : 1 000 à l'arrivée, puis ce que vaut un parcours parfait (2 500 en tout), et les risques en plus.
   // net : obstacles franchis ; vert : impulsions parfaites ; mult : multiplicateur ; chrono : avance (elle-même multipliée) ; pile : les trois boîtes livrées ; defi : mini-défi ; sprint : dernier acte sans choc.
   // haut : passage haut ; ras, salto, or : par obstacle, pour 22 obstacles.
-  const PTS = { net: 30, vert: 450, mult: 340, chrono: 380, pile: 150, canon: 40, flacons: 20, defi: 60, sprint: 30, haut: 70, ras: 10, salto: 3, or: 6 };
+  const PTS = { net: 30, vert: 450, mult: 340, chrono: 380, pile: 150, canon: 40, flacons: 50, defi: 60, sprint: 30, haut: 70, ras: 10, salto: 3, or: 6 };
+  // En course, chaque réussite verse PART de sa valeur, plus COURSE partagés entre les obstacles : un parcours parfait reste sous 1 000. L'arrivée à l'heure complète jusqu'à 1 000 (prime d'objectif), puis paie l'avance, les gestes, les boîtes et le défi.
+  const COURSE = 480, PART = .45, CAL = [12, 2, -.1, .03];                           // CAL : gestes retenus pour le recentrage du juge, amortissement, bornes (s)
   const JUSTE = .034, CANON = [.1, .35];                                             // JUSTE (s) : écart toléré pour une impulsion parfaite ; CANON (s) : fenêtre après le signal
   const JAUGE = 8, ACTES = [.15, .5, .8];                                            // JAUGE (s) : la jauge du multiplicateur se vide en ce temps ; ACTES : début de la montée, du pic, du sprint
   // w : longueur, h : hauteur à franchir (un peu moins que le dessin) ; bas : hauteur libre dessous (à passer en glissant) ; sol : ne gêne que les pieds posés ; vr : roule vers le joueur.
@@ -28,15 +30,15 @@
   // a : ce qui fait monter le multiplicateur (r : régularité, u : audace, s : sang-froid) ; vite : niveau défouloir, il monte deux fois plus vite ; d : mini-défi.
   const DESSINES = [
     { titre: "Le couloir de la ZAC", lieu: "couloir", v: 259, e: 73, L: 520, t: 1.3, f: .5, m: 5, a: "r", d: ["parfaits", 6], k: { petit: 5, fut: 3, large: 1 } },
-    { titre: "Le quai, au lever du soleil", nouveau: "Flaques et bords de quai : bouton tenu, saut plus long", lieu: "quai", v: 270, e: 77, L: 567, t: 1.2, f: .5, m: 2.2, a: "r", d: ["saltos", 1], k: { petit: 3, fut: 2, flaque: 2, trou: 2, large: 1 } },
-    { titre: "La réserve", nouveau: "Glissez sous les rayonnages. Un tremplin mène en haut", lieu: "reserve", v: 278, e: 80, L: 600, t: 1.15, f: .45, m: 0.1, a: "u", d: ["haut", 1], k: { petit: 3, fut: 1, bas: 4, large: 1, duo: 1 } },
-    { titre: "La chambre froide négative", nouveau: "Sol givré : on file plus vite. Des glaçons tombent", lieu: "froid", v: 285, e: 82, L: 645, t: 1.12, f: .4, m: -4.1, a: "u", d: ["justesse", 3], k: { petit: 2, chute: 3, bas: 2, haie: 2, long: 1 }, z: [["glace", 50]] },
-    { titre: "Les toits, la nuit", nouveau: "Sauts de toit en toit, et le vent vous porte ou vous freine", lieu: "toit", v: 293, e: 85, L: 661, t: 1.1, f: .4, m: -0.9, a: "u", vite: 1, d: ["mult", 3], k: { trou: 4, bas: 2, petit: 1, haie: 2, large: 1, duo: 1 }, z: [["vent", 45], ["vent", -45]] },
-    { titre: "Le chariot fou du sous-sol", nouveau: "Un chariot sans frein vous suit : chaque choc le rapproche", lieu: "sous", v: 298, e: 88, L: 662, t: 1.08, f: .4, m: -1, ch: 1, a: "u", d: ["pile", 3], k: { flaque: 2, bas: 3, fut: 2, haie: 2, petit: 1, duo: 1 } },
-    { titre: "Le tri des colis", nouveau: "Tapis roulants et bras d'automate : en haut ou en bas ?", lieu: "tri", v: 306, e: 90, L: 686, t: 1.07, f: .36, m: -0.5, a: "s", vite: 1, d: ["parfaits", 9], k: { brasb: 3, brash: 3, petit: 2, large: 2, duo: 1, long: 1 }, z: [["tapis", 56], ["tapis", -53]] },
-    { titre: "Le parvis sous la neige", nouveau: "Des boules de neige roulent vers vous", lieu: "neige", v: 314, e: 93, L: 722, t: 1.02, f: .34, m: -2.6, a: "s", d: ["justesse", 4], k: { roule: 4, haie: 2, flaque: 1, bas: 2, petit: 1, duo: 2 }, z: [["glace", 48]] },
-    { titre: "L'héliport dans la tempête", nouveau: "Rafales plus fortes, bords de piste et projecteur", lieu: "heli", v: 322, e: 96, L: 761, t: 1.02, f: .32, m: -0.9, a: "s", vite: 1, d: ["haut", 1], k: { trou: 3, roule: 2, bas: 2, long: 1, haie: 2, duo: 2, large: 1 }, z: [["vent", 62], ["vent", -58]] },
-    { titre: "La grande tournée", nouveau: "Quatre lieux d'une traite, le chariot fou aux trousses", lieu: "couloir", lieux: ["couloir", "froid", "sous", "toit"], v: 327, e: 98, L: 807, t: .98, f: .3, m: -2, ch: 1, a: "s", d: ["mult", 3], k: { petit: 1, large: 2, haie: 2, bas: 3, long: 1, trou: 2, chute: 2, roule: 1, duo: 2 }, z: [["glace", 45]] },
+    { titre: "Le quai, au lever du soleil", nouveau: "Flaques et bords de quai : bouton tenu, saut plus long", lieu: "quai", v: 270, e: 77, L: 567, t: 1.2, f: .5, m: 3.8, a: "r", d: ["saltos", 1], k: { petit: 3, fut: 2, flaque: 2, trou: 2, large: 1 } },
+    { titre: "La réserve", nouveau: "Glissez sous les rayonnages. Un tremplin mène en haut", lieu: "reserve", v: 278, e: 80, L: 615, t: 1.15, f: .45, m: 2.4, a: "u", d: ["haut", 1], k: { petit: 3, fut: 1, bas: 4, large: 1, duo: 1 } },
+    { titre: "La chambre froide négative", nouveau: "Sol givré : on file plus vite. Des glaçons tombent", lieu: "froid", v: 285, e: 82, L: 700, t: 1.12, f: .4, m: -2.4, a: "u", d: ["justesse", 3], k: { petit: 2, chute: 3, bas: 2, haie: 2, long: 1 }, z: [["glace", 50]] },
+    { titre: "Les toits, la nuit", nouveau: "Sauts de toit en toit, et le vent vous porte ou vous freine", lieu: "toit", v: 293, e: 85, L: 710, t: 1.1, f: .4, m: 2.8, a: "u", vite: 1, d: ["mult", 3], k: { trou: 4, bas: 2, petit: 1, haie: 2, large: 1, duo: 1 }, z: [["vent", 45], ["vent", -45]] },
+    { titre: "Le chariot fou du sous-sol", nouveau: "Un chariot sans frein vous suit : chaque choc le rapproche", lieu: "sous", v: 298, e: 88, L: 755, t: 1.08, f: .4, m: .8, ch: 1, rc: 62, a: "u", d: ["pile", 3], k: { flaque: 2, bas: 3, fut: 2, haie: 2, petit: 1, duo: 1 } },
+    { titre: "Le tri des colis", nouveau: "Tapis roulants et bras d'automate : en haut ou en bas ?", lieu: "tri", v: 306, e: 90, L: 805, t: 1.07, f: .36, m: .8, a: "s", vite: 1, d: ["parfaits", 9], k: { brasb: 3, brash: 3, petit: 2, large: 2, duo: 1, long: 1 }, z: [["tapis", 56], ["tapis", -53]] },
+    { titre: "Le parvis sous la neige", nouveau: "Des boules de neige roulent vers vous, le vent se lève", lieu: "neige", v: 314, e: 93, L: 860, t: 1.02, f: .34, m: -1.6, a: "s", d: ["justesse", 4], k: { roule: 4, haie: 2, flaque: 1, bas: 2, petit: 1, duo: 2 }, z: [["glace", 48], ["vent", -42], ["vent", 42]] },
+    { titre: "L'héliport dans la tempête", nouveau: "Rafales plus fortes, bords de piste et projecteur", lieu: "heli", v: 322, e: 96, L: 920, t: 1.02, f: .32, m: -.6, a: "s", vite: 1, d: ["haut", 1], k: { trou: 3, roule: 2, bas: 2, long: 1, haie: 2, duo: 2, large: 1 }, z: [["vent", 62], ["vent", -58]] },
+    { titre: "La grande tournée", nouveau: "Quatre lieux d'une traite, le chariot fou aux trousses", lieu: "couloir", lieux: ["couloir", "froid", "sous", "toit"], v: 327, e: 98, L: 1000, t: .98, f: .3, m: -2, ch: 1, rc: 170, a: "s", d: ["mult", 3], k: { petit: 1, large: 2, haie: 2, bas: 3, long: 1, trou: 2, chute: 2, roule: 1, duo: 2 }, z: [["glace", 45], ["vent", -48]] },
   ];
   const TOURNEES = [["les toits", 4], ["le tri", 6], ["le sous-sol", 5], ["la tempête", 8], ["le froid", 3], ["quatre lieux", 9]];
   const DEFIS = { parfaits: q => q + " gestes parfaits", saltos: () => "un salto réussi", haut: () => "le passage haut", justesse: q => q + " de justesse", mult: q => "finir à × " + q, pile: () => "pile complète" };
@@ -45,8 +47,8 @@
     if (n < DESSINES.length) p = Object.assign({}, DESSINES[n]);
     else {
       const k = n - DESSINES.length + 1, [nom, i] = TOURNEES[(k - 1) % TOURNEES.length], D = DESSINES[i];                  // tournées sans fin : les lieux reviennent, un peu plus durs à chaque fois
-      p = Object.assign({}, D, { titre: "Tournée " + (2 + Math.floor((k - 1) / TOURNEES.length)) + " : " + nom, nouveau: undefined, vite: 0, a: "s", v: Math.min(386, 330 + 4 * k), e: Math.min(112, 98 + 1.4 * k), L: 770 + Math.min(160, 7 * k), t: Math.max(.88, .98 - .01 * k), f: .3, m: D.m - Math.min(1.9, .5 + .3 * k), k: Object.assign({ duo: 2, haie: 2, bas: 2, long: 1 }, D.k) });
-      if (k % 2 && !p.ch) p.ch = 1;
+      p = Object.assign({}, D, { titre: "Tournée " + (2 + Math.floor((k - 1) / TOURNEES.length)) + " : " + nom, nouveau: undefined, vite: 0, a: "s", v: Math.min(386, 330 + 4 * k), e: Math.min(112, 98 + 1.4 * k), L: 990 + Math.min(110, 7 * k), t: Math.max(.88, .98 - .01 * k), f: .3, m: D.m - Math.min(5, .8 + .5 * k), k: Object.assign({ duo: 2, haie: 2, bas: 2, long: 1 }, D.k) });
+      if (k % 2 && !p.ch) p.ch = 1; p.rc = Math.min(235, 180 + 8 * k);
     }
     p.n = n; p.coef = 1 + n / 2; p.vref = p.v + p.e; p.long = p.L * M; p.haut = n > 1;
     p.temps = Math.round(p.long / (p.v + p.e * .7) + p.m); p.mot = DEFIS[p.d[0]](p.d[1]);
@@ -107,17 +109,22 @@
     let x = 0, t = 0; const T = [0]; while (x < p.long) { const z = q.Z.find(z => x >= z.x && x < z.x + z.w); x += (p.v + Math.min(p.e, p.e / 11 * t) + (z && z.k !== "vent" ? z.dv : 0)) * (1 + (x > ACTES[2] * p.long ? RH.sprint : 0)) * .05; t += .05; while (T.length * 50 <= x) T.push(t); }
     let m = 0; const nb = Math.max(1, q.L.filter(o => !o.haut).length); for (let i = 0; i < nb; i++) m += Math.min(4, 1 + (p.vite ? 1 : .5) * (i + 1)); return { nb, avance: Math.max(1, p.temps - t), moy: m / nb, T, t };
   }
-  function creer(n, graine, elan) {
+  // Même épreuve pour tous : numéro du tirage retenu par niveau, médian en difficulté (node outils/arcade/equite.js haies choisir) ; 0 au-delà.
+  const TIRAGES = [7, 7, 7, 0, 0, 4, 7, 5, 2, 6, 0, 0];
+  function creer(n, graine, elan, retards) {                                       // retards : les derniers écarts du joueur, gardés d'un niveau à l'autre
     const p = plan(n), q = parcours(p, graine || 1), ref = reference(p, q);
-    return { ref, m: elan ? 1.5 : 1, jauge: 1, suite: 0, cumul: 0, fautes: 0, pile: 3, attente: .9 + .5 * alea((graine || 1) + 77)(), canon: 0, impact: null, p, L: q.L, F: q.F, Z: q.Z, H: q.H, haut: false, t: 0, acc: 0, x: 0, y: 0, vy: 0, v: p.v, elan: 0, sol: true, tenu: false, lache: true, demande: -9, tSaut: -9, xSaut: 0, tPose: -9, salto: null, saltoFait: 0, glisse: false, tGlisse: -9, bas: false, demG: -9,
+    return { ref, pts: 0, reste: 0, nf: 0, gains: [], retards: retards || [], m: elan ? 1.5 : 1, jauge: 1, suite: 0, cumul: 0, fautes: 0, pile: 3, attente: .9 + .5 * alea((graine || 1) + 77)(), canon: 0, impact: null, p, L: q.L, F: q.F, Z: q.Z, H: q.H, haut: false, t: 0, acc: 0, x: 0, y: 0, vy: 0, v: p.v, elan: 0, sol: true, tenu: false, lache: true, demande: -9, tSaut: -9, xSaut: 0, tPose: -9, salto: null, saltoFait: 0, glisse: false, tGlisse: -9, bas: false, demG: -9,
       arret: 0, tre: 0, las: 0, tChute: -9, der: null, i: 0, f: 0, acte: 0, mi: 0, serie: 0, style: 0, cafe: 0, robe: 0, ch: p.ch ? RH.chariot : 0, unite: 22 / Math.max(20, ref.nb), fini: false, reussi: false, cause: "", evt: [],
       st: { franchis: 0, parfaits: 0, justesse: 0, saltos: 0, flacons: 0, serie: 0, haut: 0, metres: 0 } };
   }
   const dire = (s, k, q) => { if (s.evt.length < 40) s.evt.push(Object.assign({ k, x: s.x, y: s.y }, q)); };
   const mult = s => s.m;
-  const marquer = (s, v) => { s.style += v; return Math.max(10, Math.round(v * s.p.coef / 10) * 10); };
+  // Le score se gagne à vue, par dizaines entières : ce que rend marquer est exactement ce que le score du haut vient de prendre. v : valeur à l'échelle du niveau 1 ; base : part fixe, en course seulement.
+  const marquer = (s, v, base) => { const c = s.p.coef; s.style += v; s.reste = Math.max(-25 * c, s.reste + (v * PART + (base || 0)) * c); const g = Math.max(0, Math.min(Math.max(10, Math.round(s.reste / 10) * 10), Math.floor((990 * c - s.pts) / 10) * 10)); s.reste -= g; s.pts += g; return g; };
   const chrono = s => PTS.chrono * borne((s.p.temps - s.t) / s.ref.avance, 0, 1.1) * Math.min(1.1, s.cumul / Math.max(1, s.st.franchis + s.fautes) / s.ref.moy);
-  const score = s => Math.floor(s.p.coef * Math.min(3000, (s.reussi ? 1000 + chrono(s) : 900 * borne(s.x / s.p.long, 0, 1)) + s.style) / 10) * 10;
+  const score = s => s.pts;
+  // Un écran ou un doigt ont un retard constant : le juge se recentre sur l'écart moyen des derniers gestes, dans des bornes étroites. La dispersion, elle, reste entière.
+  const biais = s => borne(s.retards.reduce((a, b) => a + b, 0) / (s.retards.length + CAL[1]), CAL[2], CAL[3]);
   const ecart = s => s.p.temps * (s.ref.T[Math.min(s.ref.T.length - 1, Math.floor(s.x / 50))] || 0) / s.ref.t - s.t;                    // secondes d'avance (+) ou de retard (-) sur l'horaire
   const defi = s => { const [k, q] = s.p.d; return [Math.min(q, k === "mult" ? s.m : k === "pile" ? s.pile : s.st[k]), q]; };
   // Le multiplicateur monte par réussite ; sa jauge se remplit alors et se vide lentement. Vide, elle coûte un demi-point.
@@ -148,7 +155,8 @@
   // L'écart entre le geste et l'instant idéal, noté au moment du geste : + trop tôt, - trop tard. Un petit obstacle accepte le saut bref comme le grand.
   function noter(s, type) {
     let i = s.i; while (s.L[i] && (s.L[i].touche || !concerne(s, s.L[i]) || s.L[i].x + s.L[i].w < s.x)) i++; const o = s.L[i]; if (!o || !!o.bas !== (type === "glisse")) return;
-    const g = geste(s, o, !!o.grand); if (g.dans > .5) return; let e = g.dans, m = g.marge; if (!o.bas && !o.grand) { const q = geste(s, o, true); if (Math.abs(q.dans) < Math.abs(e)) { e = q.dans; m = q.marge; } }
+    const g = geste(s, o, !!o.grand), b = biais(s); if (g.dans > .5) return; let e = g.dans - b, m = g.marge; if (!o.bas && !o.grand) { const q = geste(s, o, true); if (Math.abs(q.dans - b) < Math.abs(e)) { e = q.dans - b; m = q.marge; } }
+    if (Math.abs(e) < .16) { s.retards.push(e + b); if (s.retards.length > CAL[0]) s.retards.shift(); }
     o.ec = e; s.impact = { t: s.t, e, q: Math.abs(e) <= JUSTE ? 2 : Math.abs(e) <= m ? 1 : 0 };
   }
   function franchir(s, o) {
@@ -157,7 +165,7 @@
     if (parfait) s.st.parfaits++; if (ras) s.st.justesse++;
     if (parfait || ras) monterM(s, (p.vite ? 1 : .5) + (ras && p.a === "u" ? .5 : 0)); else s.jauge = Math.min(1, s.jauge + (p.a === "r" ? .4 : .2));
     if (p.a === "r" && !parfait && !ras && ++s.suite >= 3) { s.suite = 0; monterM(s, .5); }                   // aux premiers niveaux, trois passages propres de suite suffisent
-    s.cumul += s.m; let g = marquer(s, (PTS.net + (parfait ? PTS.vert : 0) + PTS.mult * (s.m - 1) / (s.ref.moy - 1)) / s.ref.nb); if (ras) g += marquer(s, PTS.ras * s.unite * (p.a === "u" ? 1.5 : 1));
+    s.cumul += s.m; const g = marquer(s, (PTS.net + (parfait ? PTS.vert : 0) + PTS.mult * (s.m - 1) / (s.ref.moy - 1)) / s.ref.nb + (ras ? PTS.ras * s.unite * (p.a === "u" ? 1.5 : 1) : 0), COURSE / s.ref.nb);
     if (parfait) dire(s, "parfait", { o, g, ras }); if (ras) dire(s, "justesse", { o, g }); if (!parfait && !ras) dire(s, "franchi", { o, g });
   }
   function poserPied(s, y) {
@@ -171,7 +179,7 @@
     if (s.attente > 0) { s.attente -= PAS; if (s.attente <= 0) dire(s, "partez"); return; }
     s.t += PAS; const p = s.p, H = s.H;
     if (s.t >= p.temps) return finir(s, false, "temps");
-    if (s.ch) { const vc = p.v + p.e * .5; s.ch = Math.min(RH.chariot, s.ch + (s.arret > 0 ? -.8 * vc : s.tre > 0 ? -RH.recul / RH.trebuche : s.v - vc) * PAS); if (s.ch <= 0) return finir(s, false, "chariot"); }
+    if (s.ch) { const vc = p.v + p.e * .5; s.ch = Math.min(RH.chariot, s.ch + (s.arret > 0 ? -.8 * vc : s.tre > 0 ? -(p.rc || RH.recul) / RH.trebuche : s.v - vc) * PAS); if (s.ch <= 0) return finir(s, false, "chariot"); }
     s.jauge -= PAS / JAUGE; if (s.jauge <= 0) { s.jauge = s.m > 1 ? .7 : 0; if (s.m > 1) { s.m = Math.max(1, s.m - .5); dire(s, "baisse"); } }
     if (s.arret > 0) { s.arret -= PAS; s.v = 0; if (s.t - s.demande > RH.tampon) s.demande = -9; return; }
     s.tre = Math.max(0, s.tre - PAS); const u = s.x / p.long, a = u < ACTES[0] ? 0 : u < ACTES[1] ? 1 : u < ACTES[2] ? 2 : 3; if (a !== s.acte) { s.acte = a; dire(s, "acte", { a }); } if (!s.mi && u >= .5) { s.mi = 1; dire(s, "mi", { e: ecart(s) }); }
@@ -207,14 +215,19 @@
     while (s.f < s.F.length && s.F[s.f].x < s.x - 50) s.f++;
     for (let i = s.f; i < s.F.length && s.F[i].x < s.x + 28; i++) {
       const f = s.F[i]; if (f.pris || Math.abs(f.x - s.x) > RH.pris || f.y < s.y - 14 || f.y > s.y + taille + 14) continue; f.pris = s.t; s.cueilli = s.xSaut;
-      if (f.k === "cafe") { s.cafe = RH.dCafe; dire(s, "cafe", { f }); } else if (f.k === "robe") { s.robe = 1; dire(s, "enfile", { f }); } else { s.st.flacons += 1; dire(s, "flacon", { f, g: marquer(s, f.k === "or" ? PTS.or * s.unite : PTS.flacons / Math.max(12, s.F.length)) }); }
+      if (f.k === "cafe") { s.cafe = RH.dCafe; dire(s, "cafe", { f }); } else if (f.k === "robe") { s.robe = 1; dire(s, "enfile", { f }); } else { s.st.flacons += 1; const or = f.k === "or", lot = !or && ++s.nf % 3 === 0; dire(s, "flacon", { f, lot, g: or ? marquer(s, PTS.or * s.unite) : lot ? marquer(s, 3 * PTS.flacons / Math.max(12, s.F.length)) : 0 }); }   // les flacons ordinaires se paient par trois
     }
     if (s.x >= p.long) finir(s, true, "");
   }
   const dessous = s => { for (let i = s.i; i < s.L.length && s.L[i].x < s.x + 20; i++) { const o = s.L[i]; if (o.bas && !o.touche && o.x < s.x + DEMI + 3 && o.x + o.w > s.x - DEMI - 3) return true; } return false; };
   function finir(s, ok, cause) {
     s.fini = true; s.reussi = ok; s.cause = cause; const [a, b] = defi(s);
-    if (ok) { if (!s.fautes) s.net = 1; marquer(s, PTS.pile * s.pile / 3); if (!s.accroc) marquer(s, PTS.sprint); if (a >= b) { s.defi = 1; marquer(s, PTS.defi); } }
+    if (ok) {                                                                       // chaque prime de l'arrivée a son nom et ses points, dont la somme est exactement ce que gagne le score
+      if (!s.fautes) s.net = 1; if (a >= b) s.defi = 1; const c = s.p.coef; let cible = s.pts;
+      const prime = (nom, v) => { cible = Math.min(3000 * c, cible + v * c); const g = Math.floor(cible / 10 + 1e-6) * 10 - s.pts; if (g > 0) { s.pts += g; s.gains.push([nom, g]); } };
+      prime("Objectif", 1000 - s.pts / c); const av = chrono(s), bo = PTS.pile * s.pile / 3, sp = s.accroc ? 0 : PTS.sprint, q = 1000 + av + bo + sp + s.style, serre = q > 2250 && q < 2500 ? 250 * Math.pow((q - 2250) / 250, 2) + 2250 - q : 0;   // la seule tranche de 2 250 à 2 500 se resserre : l'or tient avec deux petites erreurs, le platine demande le sans-faute
+      prime("Avance", av); prime("Gestes", s.style + serre); prime("Boîtes", bo); prime("Sprint", sp); if (s.defi) prime("Défi", PTS.defi);
+    }
     s.st.metres = Math.floor(Math.min(s.x, s.p.long) / M); dire(s, ok ? "arrivee" : "perdu");
   }
   function pas(s, dt) { s.acc += dt; while (s.acc >= PAS - 1e-9 && !s.fini) { s.acc -= PAS; unPas(s); } }
@@ -370,7 +383,8 @@
 
   function jouer(el, opt) {
     const demo = opt.demo, haute = () => { const b = el.previousElementSibling, w = innerWidth - 12, h = innerHeight - (b && b.classList.contains("eg-jbar") ? b.offsetHeight : 56) - 14; return borne(Math.round(W * h / w), 600, 720); }, H = demo ? 600 : haute(), LX = demo ? 560 : W;   // un téléphone haut reçoit une image plus haute, sans bandes vides
-    const s = demo ? demo.s : creer(opt.niveau, 1 + Math.floor(Math.random() * 1e9), opt.elan), p = s.p, { cv, xDe, liberer, ctx: ctx0 } = demo ? { cv: { width: 1.2 * W, style: {}, setAttribute() {} } } : monter(el, H); let ctx = ctx0;   // demo : une carte de règles emprunte la scène, sans commandes ni toile à elle
+    const s = demo ? demo.s : creer(opt.niveau, opt.graine || PharmacoSocle.graineNiveau("haies", opt.niveau || 0, TIRAGES[opt.niveau || 0]), opt.elan, (opt.memoire = opt.memoire || {}).haiesRetards = opt.memoire.haiesRetards || []), p = s.p, { cv, xDe, liberer, ctx: ctx0 } = demo ? { cv: { width: 1.2 * W, style: {}, setAttribute() {} } } : monter(el, H); let ctx = ctx0;   // demo : une carte de règles emprunte la scène, sans commandes ni toile à elle
+    if (!demo && !opt.graine) s.attente = .9 + .5 * Math.random();                  // même parcours pour tous ; seul le signal du départ reste au hasard, pour qu'il se guette
     const media = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = media("(pointer: coarse)"), calme = !demo && media("(prefers-reduced-motion: reduce)");
     cv.style.touchAction = "none"; cv.style.webkitTapHighlightColor = "transparent";
     cv.setAttribute("aria-label", "Le sprint du couloir. Le préparateur court tout seul. Sauter : Espace, flèche haut ou toucher l'écran, tenir pour un grand saut, second appui en l'air pour un salto." + (p.glisse ? " Glisser : flèche bas, bouton de gauche ou doigt qui file vers le bas." : ""));
@@ -699,10 +713,10 @@ function damier() {
       saut: () => { vib("tic"); pousse(-2.6); gerbe(s.x, 2, 6, 60, ["rgba(255,255,255,.8)"]); }, tremplin: () => { vib("ok"); pousse(-3.5); bulle("En haut !", Y, 1); gerbe(s.x, 4, 12, 120, [Y, "#FFFFFF"]); }, pose: () => { pousse(3); gerbe(s.x + 4, 2, 5, 55, ["rgba(255,255,255,.7)"]); }, glisse: () => { vib("tic"); pousse(2); gerbe(s.x - 10, 3, 8, 80, ["rgba(255,255,255,.8)"]); },
       partez: () => { vib("ok"); bulle("Partez !", "#7BF0B8", 1); }, faux: () => bulle("Trop tôt", "#FFB0A0"), canon: e => { bulle("Départ canon +" + e.g, Y, 1); trainee = horl; secouer(.1); eclairer("#ECD567"); gerbe(s.x - 8, 4, 14, 150, [Y, "#FFFFFF"]); vib("bravo"); },
       acte: e => { if (e.a === 2) bulle("Ça se corse !", "#FFC890", 1); if (e.a === 3) { bulle("Sprint final !", Y, 1); trainee = horl; } }, mi: () => { bulle("Mi-parcours", "#BFF5DA", 1); vib("tic"); },
-      parfait: e => { trainee = horl; gerbe(s.x, Math.max(4, s.y), 9, 120, ["#7BF0B8", "#FFFFFF"]); vib("ok"); if (!e.ras) bulle("Parfait", "#7BF0B8"); }, justesse: e => { pousse(4); bulle("Justesse +" + e.g, Y, 1); gerbe(s.x, Math.max(6, s.y), 14, 140, [Y, "#FFFFFF"]); vib("ok"); },
+      parfait: e => { trainee = horl; gerbe(s.x, Math.max(4, s.y), 9, 120, ["#7BF0B8", "#FFFFFF"]); vib("ok"); if (!e.ras) bulle("Parfait +" + e.g, "#7BF0B8"); }, franchi: e => bulle("+" + e.g, "#E8E0FF"), justesse: e => { pousse(4); bulle("Justesse +" + e.g, Y, 1); gerbe(s.x, Math.max(6, s.y), 14, 140, [Y, "#FFFFFF"]); vib("ok"); },
       palier: e => { montee = horl; eclairer(e.m >= 3 ? "#FFB040" : "#7BE0B0"); if (e.m >= 4) { bulle("À fond, × 4 !", Y, 1); secouer(.07); } }, baisse: () => {},
       salto: e => { bulle("Salto +" + e.g, O, 1); gerbe(s.x, 10, 18, 170, FETE); vib("bravo"); eclairer("#EC7739"); }, vide: () => bulle("Salto à vide", V), passage: e => { bulle("Passage haut +" + e.g, Y, 1); vib("bravo"); eclairer("#ECD567"); },
-      flacon: e => { if (e.f.k === "or") bulle("Flacon d'or +" + e.g, Y); gerbe(e.f.x, e.f.y, e.f.k === "or" ? 14 : 6, 120, e.f.k === "or" ? [Y, "#FFFFFF"] : ["#A8ECFF"]); if (e.f.k === "or") { vib("ok"); eclairer("#ECD567"); } },
+      flacon: e => { if (e.f.k === "or") bulle("Flacon d'or +" + e.g, Y); else if (e.lot) bulle("3 flacons +" + e.g, "#A8ECFF"); gerbe(e.f.x, e.f.y, e.f.k === "or" ? 14 : 6, 120, e.f.k === "or" ? [Y, "#FFFFFF"] : ["#A8ECFF"]); if (e.f.k === "or") { vib("ok"); eclairer("#ECD567"); } },
       cafe: () => { bulle("Café, plein élan", "#FFC890", 1); vib("ok"); eclairer("#FFB060"); }, enfile: () => { bulle("Un choc épargné", "#A8F0FF", 1); vib("ok"); eclairer("#7BE0F0"); }, robe: () => { bulle("La surblouse encaisse", "#A8F0FF", 1); gerbe(s.x, 40, 20, 170, ["#A8F0FF", "#FFFFFF"]); vib("coup"); },
       choc: e => { bulle(MOTS[e.o.k], "#FFB0A0", 1); vib("rate"); secouer(.2); pousse(9); gerbe(s.x + 16, 24, 16, 190, ["#F2A03C", "#8FC7E8", C, O]); if (e.o.k === "large") for (let i = 0; i < 3; i++) lancer(e.o.x + 14 + 12 * i, 40, -10 + 12 * i, s.v * (.7 + .2 * i), 190 + 40 * i, -30 + 40 * i, [SAUTE, "#F08AC8", "#2EB87E"][i], 12); if (e.o.k === "roule") for (let i = 0; i < 5; i++) lancer(e.o.x, 20, 0, s.v * (.3 + .25 * i), 120 + 40 * i, -60 + 30 * i, "#E8F2FF", 7); },
       boite: () => { const g = s.x + 22; lancer(g, 58, 0, s.v * .45, 170, -70, "#F0B45C", 13); }, arrivee: () => { if (s.net) bulle("Sans faute !", "#7BF0B8", 1); vib("bravo"); eclairer("#7BE0B0"); gerbe(s.x + 20, 80, 46, 280, FETE); }, perdu: () => vib("fin"),
@@ -751,14 +765,14 @@ function damier() {
       ctx.restore(); voile(); filets(); autour();
       const y0 = pt(sX, s.haut ? RH.haut : 0, 0)[1] - 128 * k0 - 6; ctx.lineJoin = "round"; bulles.forEach((b, i) => { const u = b.t / 1.1, t = b.gros ? 17 : 14, y = Math.max(HAUT + 46, y0 - i * 23 - (calme ? 0 : u * 10)); ctx.globalAlpha = u > .7 ? (1 - u) / .3 : 1; ctx.font = "800 " + t + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.strokeStyle = "#12033A"; ctx.lineWidth = 5; ctx.strokeText(b.m, 14, y); ctx.fillStyle = b.c; ctx.fillText(b.m, 14, y); }); ctx.globalAlpha = 1;
       bandeau(); boutons();
-      if (clos) { const u = calme ? 1 : Math.min(1, tFin / .25), c = s.reussi ? "#7BE0B0" : "#FFB080", y = HAUT + 40; ctx.globalAlpha = u; bord(46, y, 268, 78, 20, "rgba(18,3,58,.92)", c, 3); texte(ctx, s.reussi ? (s.pile ? pl(s.pile, "boîte livrée !", "boîtes livrées !") : "Livré, sans les boîtes") : s.cause === "chariot" ? "Rattrapé !" : "Trop tard…", 180, y + 28, 21, c); texte(ctx, s.reussi ? "avec " + (p.temps - s.t).toFixed(1).replace(".", ",") + " s d'avance" + (s.defi ? ", défi réussi" : "") : s.cause === "chariot" ? "Le chariot fou a gagné" : "Il restait " + Math.ceil((p.long - s.x) / M) + " m", 180, y + 55, 13.5, C); ctx.globalAlpha = 1; }
+      if (clos) { const u = calme ? 1 : Math.min(1, tFin / .25), c = s.reussi ? "#7BE0B0" : "#FFB080", y = HAUT + 40, nl = Math.ceil(s.gains.length / 2); ctx.globalAlpha = u; bord(46, y, 268, 78 + (nl ? 8 + 19 * nl : 0), 20, "rgba(18,3,58,.92)", c, 3); s.gains.forEach(([m, g], i) => { const x = 62 + 124 * (i % 2), Y0 = y + 82 + 19 * (i >> 1); texte(ctx, m, x, Y0, 12.5, C, "left"); texte(ctx, "+" + g, x + 112, Y0, 13, Y, "right"); }); texte(ctx, s.reussi ? (s.pile ? pl(s.pile, "boîte livrée !", "boîtes livrées !") : "Livré, sans les boîtes") : s.cause === "chariot" ? "Rattrapé !" : "Trop tard…", 180, y + 28, 21, c); texte(ctx, s.reussi ? "avec " + (p.temps - s.t).toFixed(1).replace(".", ",") + " s d'avance" + (s.defi ? ", défi réussi" : "") : s.cause === "chariot" ? "Le chariot fou a gagné" : "Il restait " + Math.ceil((p.long - s.x) / M) + " m", 180, y + 55, 13.5, C); ctx.globalAlpha = 1; }
       if (fiche) dFiche();
     }
     const T0 = () => Math.max(0, s.i);
     function finir() {
       clos = true; doigts.clear(); clefs.saut = clefs.glisse = false; const st = s.st, d = []; if (s.reussi) d.push("livré avec " + (p.temps - s.t).toFixed(1).replace(".", ",") + " s d'avance"); else d.push(s.cause === "chariot" ? "rattrapé à " + st.metres + " m" : "horaire dépassé à " + st.metres + " m");
       if (s.reussi) d.push(s.pile === 3 ? "pile complète" : s.pile ? pl(s.pile, "boîte intacte", "boîtes intactes") : "pile perdue en route"); d.push(pl(st.franchis, "obstacle franchi", "obstacles franchis")); if (s.net) d.push("sans faute"); if (s.defi) d.push("défi réussi"); if (st.haut) d.push("passage haut"); if (s.canon > 0) d.push("départ canon"); if (st.parfaits) d.push(pl(st.parfaits, "impulsion parfaite", "impulsions parfaites")); if (st.justesse) d.push(st.justesse + " de justesse"); if (st.saltos) d.push(pl(st.saltos, "salto", "saltos")); if (st.flacons) d.push(pl(st.flacons, "flacon", "flacons")); const t = d.join(", ");
-      minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin({ reussi: s.reussi, score: score(s), detail: t.charAt(0).toUpperCase() + t.slice(1), stats: Object.assign({}, st) }); }, 1700);
+      minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin({ reussi: s.reussi, score: score(s), detail: t.charAt(0).toUpperCase() + t.slice(1), stats: Object.assign({}, st) }); }, s.reussi ? 2200 : 1700);
     }
     const suite = dt => { s.x += s.v * dt * (demo ? 1 : Math.max(0, 1 - tFin / 1.3)); s.y = Math.max(0, s.y - 260 * dt); s.sol = !s.y; s.haut = false; s.glisse = false; s.salto = null; };                       // la ligne passée, il finit sur sa lancée
     if (demo) {                                                                     // les images sont calculées d'avance par le vrai cœur, puis montrées selon l'heure demandée
@@ -864,6 +878,6 @@ function damier() {
     stats: [{ cle: "franchis", nom: "Obstacles franchis" }, { cle: "parfaits", nom: "Impulsions parfaites" }, { cle: "justesse", nom: "Passages de justesse" }, { cle: "saltos", nom: "Saltos réussis" }, { cle: "flacons", nom: "Flacons ramassés" }, { cle: "metres", nom: "Mètres parcourus" }],
     niveau: n => { const p = plan(n), v = { titre: p.titre, objectif: p.objectif }; if (p.nouveau) v.nouveau = p.nouveau; return v; },
     jouer,
-    _coeur: { RH, TYPES, M, DEMI, plan, PTS, JUSTE, CANON, creer, pas, sauter, glisser, score, mult, conseil, geste, tremplin, rattraper, defi, ecart, fenetre, vol, arc, PAS },
+    _coeur: { TIRAGES, PART, biais, RH, TYPES, M, DEMI, plan, PTS, JUSTE, CANON, creer, pas, sauter, glisser, score, mult, conseil, geste, tremplin, rattraper, defi, ecart, fenetre, vol, arc, PAS },
   };
 })();
