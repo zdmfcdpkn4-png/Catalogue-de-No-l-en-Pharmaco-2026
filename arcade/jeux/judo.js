@@ -16,7 +16,7 @@
   const GA = 0, DR = 1, BA = 2, HA = 3, SENS = [HA, DR, BA, GA], AUTRE = [2, 3, 0, 1];
   const REG = {
     pas: 1 / 120, salut: 2.2, repos: 2.4, orange: 0.55, vert: 0.82, coeur: 0.92, ippon: 0.94, waza: 0.74, subie: 1.05, impact: 0.7, amortiAvant: 0.3, amortiApres: 0.14, releve: 0.32, libre: 0.36,
-    tampon: 0.28, memoire: 0.45, croix: 0.14, toc: 0.34, pile: 0.1, tard: 0.07, reprise: 0.45, charge: 0.85, zone: [0.58, 0.92], trop: 1.25, ko: 0.36, sursaut: 0.4, large: 0.175, vite: 0.85, sansFaute: 2530, prime: 70, serie: 0.02, serieMax: 6,
+    tampon: 0.28, memoire: 0.45, croix: 0.24, toc: 0.34, pile: 0.1, tard: 0.07, reprise: 0.45, charge: 0.85, zone: [0.58, 0.92], trop: 1.25, ko: 0.36, sursaut: 0.4, large: 0.175, vite: 0.85, sansFaute: 2530, prime: 70, serie: 0.02, serieMax: 6,
   };
   // Un geste de la partition. S : saisir ; gP, dP : projeter vers la gauche, la droite ; O : petit balayage ; bO : balayer vers le bas ; hO~ : soulever, en tenant ; B : parer son attaque ; !B : il riposte au milieu.
   const lire = { S: { t: "saisir", b: 0, a: 1 }, gP: { t: "projeter", b: 0, c: 3, a: 2 }, dP: { t: "projeter", b: 0, c: 1, a: 2 }, O: { t: "balayer", b: 1, a: 1 }, bO: { t: "projeter", b: 1, c: 2, a: 2 }, "hO~": { t: "porter", b: 1, c: 0, tenu: true, a: 2 }, B: { t: "parer", b: 2, a: 1 }, "!B": { t: "parer", b: 2, a: 1, milieu: true } };
@@ -124,7 +124,7 @@
   const direction = s => { const M = s.moi; return M.cran >= 0 ? M.cran : s.t - M.tLeve < REG.memoire ? M.der : -1; };
   function croix(s, d) {
     const M = s.moi, A = s.a; if (s.fini) return; if (d < 0) { if (M.cran >= 0) { M.der = M.cran; M.tLeve = s.t; } M.cran = -1; return; } M.cran = d;
-    if (A.etat === "sol") return tenir(s, d); if (M.dir && A.etat === "ouvert") { const b = M.dir.b; M.dir = null; juger(s, b, d); }
+    if (A.etat === "sol") return tenir(s, d); if (M.dir && A.etat === "ouvert") { const D = M.dir; M.dir = null; juger(s, D.b, d, D.te); }
   }
   function appui(s, b) {
     const M = s.moi, A = s.a; if (s.fini || b >= s.L.boutons) return; if (A.etat === "repos" || A.etat === "salut") { if (A.te > 0.5) A.te = Math.max(A.te, A.dur - 0.25); return; }
@@ -134,12 +134,12 @@
     if (A.etat === "garde") { if (A.te < REG.libre) return; if (A.dur - A.te < REG.tampon && lire[A.co.g[0]].b === b) { M.tampon = { b, t: s.t }; return; } if (b === 2) return; s.tocs++; A.propre = false; M.bloque = REG.toc; return dit(s, "toc"); } // garde fermée : la main glisse, et l'on ne peut plus rien faire un instant
     if (A.etat !== "ouvert" || A.te < 0) return; const g = geste(s); if (b !== g.b) return rater(s, "bouton");
     if (g.c === undefined) { const u = 1 - dedans(A.te, 0.24, REG.vite); reussir(s, u, g.t, g.t === "saisir" ? "Saisi" : "Ko-uchi"); if (g.t === "balayer") A.ko = 0; dit(s, g.t, u); return suivant(s); }
-    const d = direction(s); if (d < 0) { M.dir = { t: s.t, b }; return; } juger(s, b, d); // le bouton un rien avant la croix : on attend la croix un instant
+    const d = direction(s); if (d < 0) { if (!M.dir) M.dir = { t: s.t, b, te: A.te }; return; } juger(s, b, d); // le bouton un rien avant la croix : on attend la croix un instant, et c'est l'instant du bouton qui est jugé
   }
   const finesse = e => 1 - 0.85 * dedans(Math.abs(e), 0.015, REG.large); // le cœur du vert : quand l'anneau touche le bord
-  function juger(s, b, d) {
+  function juger(s, b, d, te0) {
     const A = s.a, g = geste(s); if (d !== g.c) return rater(s, "sens"); if (g.t === "porter") { s.moi.charge = 1e-6; return dit(s, "charge"); }
-    const p = A.te / A.dur, ecart = A.te - A.dur - 0.02; if (!A.flip || p < REG.orange) return rater(s, "tot"); const net = p >= REG.vert, u = net ? finesse(ecart - s.ret) : 0;
+    const te = te0 === undefined ? A.te : te0, p = te / A.dur, ecart = te - A.dur - 0.02; if (!A.flip || p < REG.orange) return rater(s, "tot"); const net = p >= REG.vert, u = net ? finesse(ecart - s.ret) : 0;
     if (net) s.ret = borne(s.ret + (borne(ecart, -0.03, 0.12) - s.ret) * 0.3, 0, 0.08); // un écran a toujours un peu de retard : le juge se recentre sur l'écart moyen du joueur, ce qui n'aide pas l'irrégulier
     if (net) reussir(s, u, "projeter", A.essai ? "Repris" : u >= 0.95 ? "Pile au vert" : u > 0.6 ? "Au vert" : "Tout juste"); else { A.vu[A.k] = "bien"; gagner(s, "projeter", 0, "Waza-ari", 0.7); } projeter(s, net, u);
   }
