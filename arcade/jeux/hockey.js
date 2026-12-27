@@ -183,10 +183,12 @@
     if (!s.mate || s.ph !== "vise" && s.ph !== "donne" || s.T.reprise) return false; s.geste = true; const b = crosseDe(s, s.cote); s.passe = { t: 0, T: REG.passe, de: s.cote }; s.cote = -s.cote; s.bt = REG.passe + 0.12 + s.T.prem * 0.36; s.file = null; s.mou = false; ev(s, "passe", b.x, 0.1, b.z); phase(s, "passe"); return true;
   }
   /* --- Le résultat d'une action --- */
+  // Le score du haut est ce total, toujours un multiple de 10 : chaque réussite le fait monter aussitôt d'exactement ce qui est annoncé, avant comme après l'objectif.
+  const gagner = (s, v) => { const a = s.pts; s.pts = Math.min(3000 * coef(s), a + Math.max(10, dix(v))); return s.pts - a; };
   // R : { raison: points avant multiplicateur }. Les parts continues (justesse du temps, angle, vitesse) séparent deux bons joueurs.
   function compter(s, base, R, x, y) {
-    const k = s.mult * (s.or || s.or2 ? 1.5 : 1) * echelle(s), a = dix(s.pts); let v = base; const L = Object.keys(R).filter(r => R[r] > 0).sort((p, q) => R[q] - R[p]); for (const r of L) { v += R[r]; s.parts[r] = (s.parts[r] || 0) + R[r] * k; } s.parts.base = (s.parts.base || 0) + base * k; s.pts += Math.max(10, v * k);
-    s.gains = L; const D = L.filter(r => R[r] >= 9); ev(s, "points", x, y, 0, { v: dix(s.pts) - a, nom: D.length ? D.slice(0, 2).map(r => NOMS[r]).join(" + ") : "But", n: D.length });
+    const k = s.mult * (s.or || s.or2 ? 1.5 : 1) * echelle(s), a = s.pts; let v = base; const L = Object.keys(R).filter(r => R[r] > 0).sort((p, q) => R[q] - R[p]); for (const r of L) { v += R[r]; s.parts[r] = (s.parts[r] || 0) + R[r] * k; } s.parts.base = (s.parts.base || 0) + base * k; gagner(s, v * k);
+    s.gains = L; const D = L.filter(r => R[r] >= 9); ev(s, "points", x, y, 0, { v: s.pts - a, nom: D.length ? D.slice(0, 2).map(r => NOMS[r]).join(" + ") : "But", n: D.length });
   }
   const part = (r, u) => PTS[r] * borne(u, 0, 1);
   // Le genre du but, et la prime de variété : un genre absent des deux derniers buts ; la panoplie, assez de genres différents.
@@ -204,7 +206,7 @@
       if (T.geant && g) { const q = Math.min(3, Math.floor(s.be / T.geant)); if (q > g.perte) { g.perte = q; ev(s, "perte", g.x, 1.3, 0.3, PIECES[q]); } }
     }
     if (s.serie === REG.serieFeu) ev(s, "feu", x, y, 0); if (s.T0.duel) s.faits.push(1);
-    if (assez(s) && !s.atteint) { s.atteint = s.dec = true; const b = dix(Math.max(150 * coef(s), 1000 * coef(s) - s.pts)); s.pts += b; ev(s, "objectif", 0, 1, 0, b); }
+    if (assez(s) && !s.atteint) { s.atteint = s.dec = true; ev(s, "objectif", 0, 1, 0, gagner(s, Math.max(150 * coef(s), 1000 * coef(s) - s.pts))); }
     phase(s, "res");
   }
   // Ce qui a coûté le plus cher, et la seule chose à travailler la prochaine fois.
@@ -226,7 +228,7 @@
   const conclure = (s, ok) => { s.fini = true; s.reussi = ok; ev(s, ok ? "siffle" : "siffle", 0, 1, 0, ok ? 1 : 0); };
   function suite(s) {
     const T0 = s.T0; if (T0.match && s.eux >= T0.eux) return conclure(s, false); if (!s.atteint && s.buts + restent(s) < T0.but) return conclure(s, false); if (s.reste <= 0) return conclure(s, assez(s));
-    if (restent(s) <= 0) { const a = dix(170 * coef(s) * borne(s.reste / (0.4 * T0.temps), 0, 1)); if (assez(s) && a > 0) { s.pts += a; s.parts.avance = a; ev(s, "avance", 0, 1, 0, a); } return conclure(s, assez(s)); }
+    if (restent(s) <= 0) { const a = dix(170 * coef(s) * borne(s.reste / (0.4 * T0.temps), 0, 1)); if (assez(s) && a > 0) { s.parts.avance = gagner(s, a); ev(s, "avance", 0, 1, 0, s.parts.avance); } return conclure(s, assez(s)); }
     if (s.je >= s.T.nb) entrer(s, s.ie + 1); nouvelle(s);
   }
   /* --- Un pas de temps --- */
@@ -269,7 +271,7 @@
   // ECH : ce que vaut une unité de point à chaque niveau, réglé à l'étalon pour l'échelle commune (1 000 à l'objectif, 2 500 au parcours parfait, 3 000 au plus, fois 1 + n / 2).
   const ECH = [0.326, 0.183, 0.273, 0.178, 0.172, 0.183, 0.158, 0.139, 0.123, 0.101, 0.096, 0.097];
   const coef = s => 1 + s.n / 2, echelle = s => ECH[s.T0.i] * coef(s);
-  function score(s) { const c = coef(s); return dix(s.atteint ? borne(s.pts, 1000 * c, 3000 * c) : Math.min(990 * c, s.pts)); }
+  const score = s => s.pts;
   const GAIN = 0.021;   // mètres de cage par point de doigt : une course du pouce de 65 points va du milieu au poteau
   const COEUR = { GAIN, FRAPPES, CHOIX, frappeDe, arme, large, haut, sensDe, conseillee, choisir, restent, nomEtape, REG, PTS, NOMS, DUR, NIVEAUX, GARDIENS, CIBLES, REPERES, BL, BH, PAS, ECH, RCIB, tour, creer, pas, viser, centrer, tirer, feinter, passer, juge, couleur, trous, pile, pose, formes, ouverture, crosseDe, score, coef, conseil, apport, cout, GRAINES, assez, enFeu, xmax, panneauY };
 
