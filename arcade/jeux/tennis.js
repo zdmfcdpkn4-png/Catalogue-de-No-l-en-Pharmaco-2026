@@ -45,23 +45,25 @@
     autoclave: { nom: "l'autoclave", court: "Autoclave", a: "#C9CEDC", b: R, style: { lourd: 1.8, coup: 0.4, lob: 0.5 }, v: 0.94, avant: 0.75, arriere: 0.9, err: 1.1, net: 0.12, craint: -1 },
     isolateur: { nom: "l'isolateur", court: "Isolateur", a: "#DCE8F4", b: G, style: { coup: 1, lift: 0.5, lourd: 0.4, amorti: 0.3, coupe: 0.4, lob: 1 }, v: 1.08, avant: 0.95, arriere: 0.9, err: 0.8, net: 0.3, craint: 1 },
   };
-  // L'échelle des épreuves. Chacune compte ses balles : but, les points à marquer ; eps : ses manches, [épreuve, balles, vitesse], une vitesse par palier annoncé ; top : les points
-  // d'une série magistrale. Les vrais matchs, eux, se jouent en jeux (jeux ; pts : quatre, 15, 30, 40, jeu) ou au jeu décisif (pts : 8) ; pv : barres de vie du boss et la vôtre.
+  // L'échelle des épreuves. Chacune compte ses balles : but, les marques à totaliser ; eps : ses manches, [épreuve, balles, vitesse], une vitesse par palier annoncé ; top : les points
+  // d'une série magistrale. Les vrais matchs, eux, se jouent en jeux (jeux ; pts : quatre, 15, 30, 40, jeu) ou au jeu décisif (pts : 7) ; pv : barres de vie du boss et la vôtre.
   // service : vous servez un jeu sur deux ; duo : à deux contre deux ; d : dureté ; dm : la même, pour le circuit des Masters ; prime : poids des primes au score d'un match.
   const NIVEAUX = [
-    { tour: "Qualifs", nom: "le lance-balles", lieu: "labo", surf: "paillasse", adv: ["rodage"], d: 0, but: 42, top: 184, or3: 8, eps: [["lance", 10, 0.96], ["lance", 11, 1.12], ["lance", 12, 1.28]] },
-    { tour: "1er tour", nom: "les cibles", lieu: "officine", surf: "paillasse", adv: ["pilulier"], d: 1.5, but: 94, top: 327, or3: 5.2, eps: [["cibles", 13, 0.98], ["cibles", 14, 1.12], ["cibles", 15, 1.27]], nouveau: "Les cibles : au bord, elles valent trois points" },
-    { tour: "2e tour", nom: "les flacons", lieu: "atelier", surf: "paillasse", adv: ["bras"], d: 2.2, but: 76, top: 203, or3: 4.8, mur: 2, eps: [["casse", 13, 1], ["casse", 14, 1.13], ["casse", 14, 1.27]], nouveau: "Le lifté : il casse l'étagère du haut" },
-    { tour: "3e tour", nom: "le radar", lieu: "zac", surf: "resine", adv: ["pilulier"], d: 3, but: 114, top: 292, or3: 6.6, eps: [["radar", 15, 0.96], ["radar", 15, 1.1], ["radar", 16, 1.26]], nouveau: "Le service : posez, visez, levez au vert" },
-    { tour: "Huitième", nom: "la pluie dorée", lieu: "terre", surf: "kaolin", adv: ["centri"], d: 4.5, but: 153, top: 361, or3: 6.8, eps: [["smash", 16, 1], ["smash", 18, 1.13], ["smash", 20, 1.26]], nouveau: "Le smash : courez dessous, frappez avant le sol" },
-    { tour: "Quart", nom: "la survie", lieu: "laverie", surf: "mouille", adv: ["bras"], d: 5.5, but: 104, top: 255, or3: 3.3, eps: [["survie", 56, 1]], nouveau: "La série : plus elle dure, plus elle rapporte" },
-    { tour: "Demi", nom: "l'autoclave", lieu: "bloc", surf: "tapis", adv: ["autoclave"], d: 12.7, dm: 13, service: 1, prime: 1.9, x: { use: 3 }, nouveau: "Un vrai match, et un coup de plus : le coupé" },
-    { tour: "Finale", nom: "l'isolateur", lieu: "central", surf: "paillasse", adv: ["isolateur"], d: 10, dm: 11, service: 1, prime: 1.3, net: 0.6, x: { use: 2.6 }, nouveau: "Le lob : il monte au filet, visez le fond" },
-    { tour: "Double", nom: "la paire", lieu: "jardin", surf: "kaolin", adv: ["pilulier", "centri"], d: 19, duo: 1, jeux: 1, pts: 8, prime: 1.45, x: { use: 1.8 }, nouveau: "À deux : posez le doigt du côté où la balle tombe" },
-    { tour: "Exhibition", nom: "le grand mur", lieu: "zac", surf: "resine", adv: ["bras"], d: 7, but: 66, top: 175, or3: 5.5, mur: 3, bouge: 1, eps: [["casse", 14, 1.05], ["casse", 15, 1.18], ["casse", 16, 1.3]], nouveau: "Le mur bouge, et le coupé vide l'étagère du bas" },
-    { tour: "Gala", nom: "le pot-pourri", lieu: "bloc", surf: "tapis", adv: ["autoclave"], d: 8, but: 104, top: 298, or3: 5.2, mur: 2, eps: [["court", 10, 1.05], ["cibles", 10, 1.12], ["smash", 12, 1.15], ["radar", 8, 1.15], ["casse", 11, 1.22]], nouveau: "L'amorti ouvre le bal, puis tout s'enchaîne" },
-    { tour: "Grand chelem", nom: "le boss", lieu: "central", surf: "mouille", adv: ["isolateur"], d: 6.8, dm: 10, boss: 1, pv: [11, 9], pts: 99, service: 1, prime: 1.3, x: { use: 2 }, nouveau: "Sa barre de vie : il change de jeu à chaque tiers" },
+    { tour: "Qualifs", nom: "le lance-balles", lieu: "labo", surf: "paillasse", adv: ["rodage"], d: 0, but: 18, top: 95, or3: 8, eps: [["lance", 7, 0.98], ["lance", 8, 1.14]] },
+    { tour: "1er tour", nom: "les cibles", lieu: "officine", surf: "paillasse", adv: ["pilulier"], d: 1.5, but: 32, top: 168, or3: 5.2, eps: [["cibles", 9, 1], ["cibles", 10, 1.18]], nouveau: "Les cibles : au bord, elles valent trois marques" },
+    { tour: "2e tour", nom: "les flacons", lieu: "atelier", surf: "paillasse", adv: ["bras"], d: 2.2, but: 36, top: 121, or3: 4.8, mur: 2, eps: [["casse", 7, 1], ["casse", 7, 1.13], ["casse", 7, 1.27]], nouveau: "Le lifté : il casse l'étagère du haut" },
+    { tour: "3e tour", nom: "le radar", lieu: "zac", surf: "resine", adv: ["pilulier"], d: 3, but: 62, top: 198, or3: 6.6, eps: [["radar", 8, 0.96], ["radar", 9, 1.1], ["radar", 10, 1.26]], nouveau: "Le service : posez, visez, levez au vert" },
+    { tour: "Huitième", nom: "la pluie dorée", lieu: "terre", surf: "kaolin", adv: ["centri"], d: 4.5, but: 77, top: 252, or3: 6.8, eps: [["smash", 10, 1], ["smash", 11, 1.13], ["smash", 12, 1.26]], nouveau: "Le smash : courez dessous, frappez avant le sol" },
+    { tour: "Quart", nom: "la survie", lieu: "laverie", surf: "mouille", adv: ["bras"], d: 5.5, but: 62, top: 211, or3: 3.3, eps: [["survie", 40, 1]], nouveau: "La série : plus elle dure, plus elle rapporte" },
+    { tour: "Demi", nom: "l'autoclave", lieu: "bloc", surf: "tapis", adv: ["autoclave"], d: 12.7, dm: 13, jeux: 1, service: 1, prime: 1.75, x: { use: 3 }, nouveau: "Un vrai match, et un coup de plus : le coupé" },
+    { tour: "Finale", nom: "l'isolateur", lieu: "central", surf: "paillasse", adv: ["isolateur"], d: 12, dm: 14, service: 1, prime: 2, net: 0.6, x: { use: 1.6, err: 0.85, fen: 0.9 }, nouveau: "Le lob : il monte au filet, visez le fond" },
+    { tour: "Double", nom: "la paire", lieu: "jardin", surf: "kaolin", adv: ["pilulier", "centri"], d: 21, duo: 1, jeux: 1, pts: 7, prime: 1.72, x: { use: 1, err: 0.7, fen: 0.76 }, nouveau: "À deux : posez le doigt du côté où la balle tombe" },
+    { tour: "Exhibition", nom: "le grand mur", lieu: "zac", surf: "resine", adv: ["bras"], d: 7, but: 68, top: 150, or3: 5.5, mur: 3, bouge: 1, x: { fen: 0.76 }, eps: [["casse", 10, 1.05], ["casse", 11, 1.18], ["casse", 12, 1.3]], nouveau: "Le mur bouge, et le coupé vide l'étagère du bas" },
+    { tour: "Gala", nom: "le pot-pourri", lieu: "bloc", surf: "tapis", adv: ["autoclave"], d: 8, but: 118, top: 252, or3: 5.2, mur: 2, x: { fen: 0.76 }, eps: [["court", 7, 1.05], ["cibles", 7, 1.12], ["smash", 9, 1.15], ["radar", 7, 1.15], ["casse", 8, 1.22]], nouveau: "L'amorti ouvre le bal, puis tout s'enchaîne" },
+    { tour: "Grand chelem", nom: "le boss", lieu: "central", surf: "mouille", adv: ["isolateur"], d: 8, dm: 11, boss: 1, pv: [11, 9], pts: 99, service: 1, prime: 1.85, x: { use: 0.8, err: 0.5, fen: 0.62 }, nouveau: "Sa barre de vie : il change de jeu à chaque tiers" },
   ];
+  // Une épreuve du circuit reprend, après les siennes, des manches d'autres épreuves déjà apprises : une au premier tour, deux au deuxième. [épreuve, balles, vitesse, part du but, marques d'une série magistrale]
+  const PLUS = { 5: [["smash", 8, 1.1, 32, -6], ["radar", 7, 1.1, 14, 34]], 4: [["radar", 7, 1.1, 30, 48], ["cibles", 7, 1.12, 11, 38]], 9: [["cibles", 7, 1.12, 11, 14], ["smash", 8, 1.12, 17, 40]], 10: [["lance", 7, 1.15, 9, 32], ["radar", 7, 1.15, 14, 34]], 3: [["smash", 8, 1.12, 36, 60], ["court", 7, 1.1, 9, 26]] };
   const SUITE = [5, 6, 4, 8, 9, 7, 10, 3, 11];   // au-delà des niveaux dessinés, le circuit des Masters reprend dans cet ordre, plus dur à chaque étape
   // La dureté : valeur au degré zéro, pas par degré, butée. Étalonnée par simulation (outils/arcade/tennis-etalon.js).
   // tv : vitesse du temps ; v : course adverse (m/s) ; reac : son temps de lecture (s) ; err : ses fautes ; use : fautes de plus par frappe quand l'échange dure ;
@@ -81,11 +83,12 @@
   ];
   function tour(n) {
     n = Math.max(0, Math.floor(n) || 0);
-    const M = NIVEAUX.length, i = n < M ? n : SUITE[(n - M) % SUITE.length], m = NIVEAUX[i], t = Object.assign({}, m), d = n < M ? m.d : (m.dm || m.d) + 1 + (n - M) * 0.3, q = m.adv.map(k => ADV[k]);
+    const M = NIVEAUX.length, i = n < M ? n : SUITE[(n - M) % SUITE.length], m = NIVEAUX[i], t = Object.assign({}, m), d = n < M ? m.d : (m.dm || m.d) + 2 + Math.min(4.8, (n - M) * 0.8), q = m.adv.map(k => ADV[k]);
     for (const k in DUR) { const [a, p, z] = DUR[k], v = a + p * d; t[k] = (p < 0 ? Math.max(z, v) : Math.min(z, v)) * (m.x && m.x[k] || 1); }
+    if (m.eps && n >= M) { t.eps = m.eps.slice(); for (const p of PLUS[i].slice(0, 1 + Math.floor((n - M) / SUITE.length))) { t.eps.push(p.slice(0, 3)); t.but += p[3]; t.top += p[4]; } t.but = Math.round(t.but * 1.08); } if (n >= M) t.fen = DUR.fen[2] * Math.max(0.5, 0.7 - 0.025 * (n - M)); if (!m.eps && n >= M) { t.err *= m.x.err ? 0.65 : 0.35; t.use *= Math.max(0.35, (m.x.err ? 0.65 : 0.4) - 0.03 * (n - M)); }
     t.n = n; t.i = i; t.niv = d; t.S = SURF[m.surf]; t.larg = m.duo ? HWD : HW; const nom = m.nom, k = n - M + 1; t.titre = (n < M ? m.tour : "Masters " + k) + " : " + nom;
-    t.jeux = m.jeux || 2; t.perd = t.jeux; t.pts = m.pts || 4; t.tv0 = t.tv; t.ref = m.boss ? 220 : 200; if (m.eps) { t.total = m.eps.reduce((a, e) => a + e[1], 0); }
-    t.objectif = m.eps ? "Marquer " + m.but + " points en " + t.total + (m.eps[0][0] === "radar" ? " services" : m.eps[0][0] === "survie" ? " frappes" : " balles") : m.boss ? "Vider sa barre de vie avant la vôtre" : m.pts === 8 ? "Jeu décisif : premier à 8 points" : "Deux jeux gagnants, sur " + t.S.nom;
+    t.jeux = n < M || m.duo ? m.jeux || 2 : 2; if (t.jeux > (m.jeux || 2)) t.prime *= 1.35; t.perd = t.jeux; t.pts = m.pts || 4; t.tv0 = t.tv; t.ref = m.boss ? 220 : 200; if (m.eps) { t.total = t.eps.reduce((a, e) => a + e[1], 0); }
+    t.objectif = m.eps ? "Totaliser " + t.but + " marques en " + t.total + (t.eps.some(e => e[0] !== t.eps[0][0]) ? " balles" : t.eps[0][0] === "radar" ? " services" : t.eps[0][0] === "survie" ? " frappes" : " balles") : m.boss ? "Vider sa barre de vie avant la vôtre" : m.pts === 7 ? "Jeu décisif : premier à 7 points" : (t.jeux > 1 ? "Deux jeux gagnants, sur " : "Un jeu : 15, 30, 40, jeu, sur ") + t.S.nom;
     if (n >= M) { delete t.nouveau; if (k % 3 === 1) t.nouveau = "Le circuit reprend, plus vite : " + nom; } return t;
   }
   // mulberry32
@@ -98,7 +101,7 @@
   function creer(n, graine, elan) {
     const T = tour(n), s = {
       n, T, graine: (Math.abs(Math.floor(graine || 1)) | 0) || 7, t: 0, tr: 0, vif: 0, ph: "fiche", tp: 0, v: null, pr: null, plan: null, pour: 0, contre: 0, fait: 0, reste: T.total || 0, manche: -1, or: 0, al: 1, exT: -99, lag: 0, cal: 0, retards: [], parf: 0, bil: { tot: 0, tard: 0, piles: 0 }, restes: [], etag: null, atteint: false, pv: T.pv ? T.pv.slice() : null, tiers: 0, vols: 0, jeux: [0, 0], perdus: 0, finJeu: 0, fat: 0, jeu: { am: 0, lo: 0, co: 0, li: 0, cp: 0, ech: 0, n: 0 }, avis: null, joues: 0, serie: 0,
-      mult: elan ? 1.5 : 1, ech: 0, tenus: 0, mous: 0, bonus: 0, rally: 0, moiSert: false, essai: 1, serveur: null, mot: null, evt: [], suivi: [], eff: 0, effN: 0, fini: false, reussi: false, cine: 0, tenu: false, tenuT: -9, appuis: 0, vise: 0, file: 0, org: null, gl: null, filet: false,
+      mult: elan ? 1.5 : 1, ech: 0, tenus: 0, mous: 0, bonus: 0, rally: 0, moiSert: false, essai: 1, serveur: null, mot: null, evt: [], suivi: [], eff: 0, effN: 0, fini: false, reussi: false, sco: 0, cine: 0, tenu: false, tenuT: -9, appuis: 0, vise: 0, file: 0, org: null, gl: null, filet: false,
       mire: { x: 0, z: 8 }, cible: { x: 0, z: 8 }, bougeV: 0, viseT: 0, dernier: null, lu: { amorti: 0, lob: 0, eff: 0 }, ep: null, balles: 0, coups: 0, justes: 0, lance: null, stats: { points: 0, aces: 0, amortis: 0, lobs: 0, volees: 0, echange: 0 },
     };
     s.moi = joueur("R", T.duo ? -2.5 : 0, ZH, REG.vr); s.part = T.duo ? joueur("P", 2.5, ZH, REG.vr) : null; s.nous = s.part ? [s.moi, s.part] : [s.moi]; s.R = s.moi;
@@ -309,16 +312,17 @@
     let x = borne((alea(s) < 0.5 ? -1 : 1) * D * (0.55 + 0.55 * alea(s)), -3.4, 3.4), z = sm ? -mel(4.4, 7.4, alea(s)) : -mel(7.6, 9.4, alea(s)); const k = sm ? "lob" : e.type === "lance" && s.manche && alea(s) < 0.3 ? "lift" : "coup";
     s.v = { x: A.x + 0.4, y: 1.05, z: A.z - 0.4 }; A.cote = 1; A.geste = { t: s.tr, type: "coup", haut: false, c: { x: s.v.x, y: 1.05, z: s.v.z }, d: 0.55, cote: 1 }; s.ech = 2; s.sm = sm; const v0 = s.v, b = tirer(v0, k, x, z, 1, T.S, { f: 0.86 }); b.de = 1; b.n = ++s.balles; b.or = sm; b.dore = orDe(s) > 0; s.v = b; s.pr = prevoir(s, b); ev(s, "frappeA", v0.x, 1.05, v0.z, 0); recevoir(s);
   }
-  // Les trois dernières balles, si le but n'est pas atteint, sont des balles d'or : elles comptent double, triple, ou plus selon ce qui manque (quinze fois au plus). Elles rattrapent
+  // Les trois dernières balles, si le but n'est pas atteint, sont des balles d'or : elles comptent double, triple, ou plus selon ce qui manque (quinze fois au plus, trois sur le circuit des Masters). Elles rattrapent
   // l'épreuve, pas le score : au-delà du but, ce qu'elles donnent en trop ne compte pas.
-  const orDe = s => { const T = s.T, m = T.but - s.fait; return s.atteint || s.reste > 3 || m <= 0 ? 0 : s.orN || (s.orN = borne(Math.ceil(m / T.or3), 2, 15)); };
+  const orDe = s => { const T = s.T, m = T.but - s.fait; return s.atteint || s.reste > 3 || m <= 0 ? 0 : s.orN || (s.orN = borne(Math.ceil(m / T.or3), 2, s.n < NIVEAUX.length ? 15 : 3)); };
   // Une balle est jugée. pts : ce qu'elle rapporte vers le but ; pourquoi : la raison, qui s'envole avec les points ; p : l'endroit.
   const visee = b => { let m = 0; for (const z of b.zones) m = Math.max(m, 1 - Math.hypot(b.x1 - z.x, b.z1 - z.z) / z.r); return m; };
   function compter(s, pts, pourquoi, p, frappe) {
-    const e = s.ep, T = s.T, b = s.v, N = orDe(s), brut = pts; if (N && pts) { pts = Math.min(pts * N, T.but - s.fait); pourquoi = "Balle d'or x" + N; } s.reste--; if (s.reste === 3 && !(s.fait + pts >= T.but)) s.or3 = 1; s.gagnant = pts ? 1 : -1; e.tirs++; s.joues++; s.dernierPts = pts; if (!frappe && b) { if (b.T && !b.mort) s.restes.push(b); s.v = null; }
-    if (pts) { s.fait += pts; s.serie++; s.brut = (s.brut || 0) + brut; if (N) s.rattrape = 1; s.stats.points++; s.stats.echange = Math.max(s.stats.echange, s.serie); s.parf = b && b.prec > 0.7 ? s.parf + 1 : 0; s.or += 0.6 * Math.min(12, s.parf) + brut * (Math.sqrt(s.mult) - 1) + (b ? b.prec || 0 : 0) * 4.5 + (b && b.q === 2 && b.zones ? 3 * visee(b) : 0); ev(s, "bien", p.x, p.y || 0, p.z, pts > 2 ? 1 : 0); ev(s, "vol", p.x, (p.y || 0) + 0.4, p.z, pts, s.parf > 1 ? pourquoi.replace(/parfait/i, x => x + " x" + s.parf) : pourquoi); }
+    const e = s.ep, T = s.T, b = s.v, N = orDe(s), brut = pts, avant = s.atteint; if (N && pts) { pts = Math.min(pts * N, T.but - s.fait); pourquoi = "Balle d'or x" + N; } s.reste--; if (s.reste === 3 && !(s.fait + pts >= T.but)) s.or3 = 1; s.gagnant = pts ? 1 : -1; e.tirs++; s.joues++; s.dernierPts = pts; if (!frappe && b) { if (b.T && !b.mort) s.restes.push(b); s.v = null; }
+    if (pts) { s.fait += pts; s.serie++; s.brut = (s.brut || 0) + brut; if (N) s.rattrape = 1; s.stats.points++; s.stats.echange = Math.max(s.stats.echange, s.serie); s.parf = b && b.prec > 0.7 ? s.parf + 1 : 0; s.or += 0.6 * Math.min(12, s.parf) + brut * (Math.sqrt(s.mult) - 1) + (b ? b.prec || 0 : 0) * 4.5 + (b && b.q === 2 && b.zones ? 3 * visee(b) : 0); ev(s, "bien", p.x, p.y || 0, p.z, pts > 2 ? 1 : 0); }
     else { s.perdus++; s.parf = 0; s.bil[pourquoi] = (s.bil[pourquoi] || 0) + 1; s.serie = 0; s.mult = 1; dire(s, pourquoi, -1, p); ev(s, "perdu", p.x, 0, p.z, 1); if (e.type === "survie") { s.paliers = Math.max(0, (s.paliers || 0) - 2); T.tv = T.tv0 * e.v * (1 + 0.05 * s.paliers); } }
     if (!s.atteint && s.fait >= T.but) { s.atteint = s.reussi = true; ev(s, "jeu", 0, 1, 0, 2); s.or += s.reste * 0.6; if (N) s.or = 0; ev(s, "palier", 0, 1, 0, 0, s.reste > 1 ? "Objectif atteint, " + s.reste + " balles d'avance" : "Objectif atteint !"); }
+    if (pts) { const g = verser(s); ev(s, "vol", p.x, (p.y || 0) + 0.4, p.z, pts, s.atteint && !avant ? "Prime d'objectif" : s.parf > 1 ? pourquoi.replace(/parfait/i, x => x + " x" + s.parf) : pourquoi); s.evt[s.evt.length - 1].g = g; }
     if (s.or3) { s.or3 = 0; if (orDe(s)) ev(s, "palier", 0, 1, 0, 0, "3 balles d'or : x" + s.orN + " !"); }
     let max = 0; T.eps.forEach(([k, n], i) => { max += EPREUVES[k].max * (i < s.manche ? 0 : i > s.manche ? n : n - e.tirs); }); if (s.reste <= 0 || !s.atteint && s.fait + max + 3 * 14 * EPREUVES[T.eps[T.eps.length - 1][0]].max < T.but) { clore(s); return true; }
     if (frappe) return false; for (const j of s.nous) j.humeur = 0; phase(s, "encore"); s.pause = e.type === "radar" ? 0.55 : e.type === "survie" ? 0.7 : pts ? 0.16 : 0.3; if (e.tirs >= e.n) { s.pause = 0.45; s.suite = 1; } return true;
@@ -357,10 +361,13 @@
   /* --- Les points --- */
   // Réussir de justesse vaut 1 000 x (1 + niveau / 2) ; la qualité des coups, le multiplicateur et l'écart font le reste, jusqu'à 3 000. Manqué : moins de 1 000.
   const justesse = s => borne((s.justes / Math.max(1, s.coups) - 0.4) / 0.5, 0.05, 1);
-  function score(s) {
-    const T = s.T; let v; if (T.eps) { const r = Math.max(0, s.fait - T.but + 0.35 * s.or * (s.atteint ? 1 : 0)) / (T.top - T.but), x = 1420 * r; v = s.reussi ? s.rattrape ? 1000 + 220 * borne(((s.brut || 0) / T.but - 0.4) / 0.75, 0, 1) + Math.min(80, 6 * (s.bil.fin || 0)) : 1000 + (x < 1420 ? x : 1420 + 580 * (1 - Math.exp((1420 - x) / 580))) : Math.min(980, 940 * (s.brut || 0) / T.but); }
+  function bareme(s) {
+    const T = s.T; let v; if (T.eps) { const r = Math.max(0, s.fait - T.but + 0.35 * s.or * (s.atteint ? 1 : 0)) / (T.top - T.but), x = 1640 * r; v = s.reussi ? s.rattrape ? 1000 + 220 * borne(((s.brut || 0) / T.but - 0.4) / 0.75, 0, 1) + Math.min(80, 6 * (s.bil.fin || 0)) : 1000 + (x < 1250 ? x : 1250 + 750 * (1 - Math.exp((1250 - x) / 750))) : Math.min(980, 940 * (s.brut || 0) / T.but); }
     else { const PM = T.boss ? T.pv[0] * 0.6 : T.jeux * T.pts, b = (s.bonus + Math.min(s.rally, 16 * PM)) * (5 / PM) * REG.ech * (1 + 0.05 * Math.min(T.n, 14)) * (T.prime || 1) * justesse(s), ec = s.reussi ? 200 * Math.max(0, 1 - s.perdus / (T.boss ? T.pv[1] : PM)) + 3 * borne(T.ref - s.tr, 0, 120) + 14 * Math.min(12, s.bil.fin || 0) : 0, x = b + ec; v = s.reussi ? 1000 + (x < 900 ? x : 900 + 1100 * (1 - Math.exp((900 - x) / 1300))) : Math.min(980, 720 * Math.min(1, s.stats.points / PM) + 0.1 * b); } return Math.round(v * coef(s.n) / 10) * 10;
   }
+  // Le score est une somme : chaque réussite y verse ce que dit le barème, dix points au moins ; ce que rend verser est exactement ce qui s'affiche. Avant l'objectif, moins de 1 000 x (1 + niveau / 2).
+  const score = s => s.sco;
+  function verser(s) { const v = Math.max(s.sco + 10, bareme(s)), n = s.reussi ? v : Math.min(v, Math.floor(99 * coef(s.n)) * 10), g = Math.max(0, n - s.sco); s.sco += g; return g; }
   function clore(s) { if (s.ph === "fin") return; phase(s, "fin"); s.v = null; for (const p of s.nous) p.humeur = s.reussi ? 1 : -1; for (const p of s.O) p.humeur = s.reussi ? -1 : 1; ev(s, "clos", 0, 1, -6, s.reussi ? 1 : 0); }
   // Le match : 1 gagné, -1 perdu ; la balle de match, la balle de jeu : pour vous (1), contre vous (-1), les deux (2, à 40 partout).
   const issue = s => s.pv ? s.pv[0] <= 0 ? 1 : s.pv[1] <= 0 ? -1 : 0 : s.jeux[0] >= s.T.jeux ? 1 : s.jeux[1] >= s.T.perd ? -1 : 0, cote2 = (a, b) => a && b ? 2 : a ? 1 : b ? -1 : 0, balleJeu = s => s.T.eps || s.pv ? 0 : cote2(s.pour >= s.T.pts - 1, s.contre >= s.T.pts - 1), balle = s => s.T.eps ? 0 : s.pv ? cote2(s.pv[0] <= 2, s.pv[1] <= 1) : cote2(s.pour >= s.T.pts - 1 && s.jeux[0] >= s.T.jeux - 1, s.contre >= s.T.pts - 1 && s.jeux[1] >= s.T.perd - 1);
@@ -378,14 +385,14 @@
     } else { s.contre++; s.perdus++; s.serie = 0; s.mult = 1; mot = pourquoi === "double" ? "Double faute…" : pourquoi === "filet" ? "Filet…" : pourquoi === "dehors" ? "Dehors…" : "Deux rebonds…"; }
     s.jeu.ech += s.ech; s.jeu.n++; if (s.pour >= T.pts || s.contre >= T.pts) { s.finJeu = gagne ? 1 : -1; s.jeux[gagne ? 0 : 1]++; if (gagne) s.gain = 3; }
     if (s.pv) { const k = gagne ? 1 + (s.gain > 2 ? 1 : 0) + (n && pourquoi === "sol" && b.q === 2 ? 1 : 0) : 1; s.pv[gagne ? 0 : 1] = Math.max(0, s.pv[gagne ? 0 : 1] - k); ev(s, "vie", p.x, 1.4, p.z, gagne ? k : -k, gagne ? k > 2 ? "Exploit" : k > 1 ? "Beau coup" : "Touché" : "Aïe"); }
-    dire(s, mot, gagne ? 2 : -1, p); ev(s, gagne ? "pour" : "perdu", p.x, 0, p.z, gagne ? s.gain : 1); for (const j of s.nous) j.humeur = gagne ? 1 : -1; for (const j of s.O) j.humeur = gagne ? -1 : 1; s.dernierPt = issue(s) !== 0; if (issue(s) > 0) s.reussi = true; phase(s, "res");
+    dire(s, mot, gagne ? 2 : -1, p); ev(s, gagne ? "pour" : "perdu", p.x, 0, p.z, gagne ? s.gain : 1); for (const j of s.nous) j.humeur = gagne ? 1 : -1; for (const j of s.O) j.humeur = gagne ? -1 : 1; s.dernierPt = issue(s) !== 0; if (issue(s) > 0) s.reussi = true; if (gagne) s.mot.g = verser(s); phase(s, "res");
   }
   // La balle touche le sol une première fois, ou le filet.
   function rebondir(s) {
     const b = s.v, r = s.pr; ev(s, "rebond", b.x1, 0, b.z1, b.type === "smash" || b.type === "lourd" || b.vh > 27 ? 2 : b.type === "amorti" ? 0 : 1); b.seg = 2; if (s.ep && !b.de && s.ep.type !== "survie") return juger(s);
     if (!r.dedans) return fauter(s, "dehors");
   }
-  // Ce que rapporte une frappe de la survie : un point, deux à partir de six d'affilée, trois à partir de douze ; pile, un de plus.
+  // Ce que rapporte une frappe de la survie : une marque, deux à partir de six d'affilée, trois à partir de douze ; pile, une de plus.
   const valeur = (s, b) => b.mou ? 0 : Math.min(3, 1 + Math.floor(s.serie / 6)) + (b.q === 2 ? 1 : 0);
   function tenir(s, b) { const v = valeur(s, b), n = s.serie + 1; if (!v) return compter(s, 0, "Trop mou", tete(s.R), true); const fin = compter(s, v, b.q === 2 ? "Pile" : v > 1 ? "Série" : "Tenue", { x: b.x, y: 1, z: b.z }, true); if (!fin && n % 6 === 0) { s.paliers = Math.min(6, (s.paliers || 0) + 1); s.T.tv = s.T.tv0 * s.ep.v * (1 + 0.05 * s.paliers); ev(s, "palier", 0, 1, 0, s.paliers, "Plus vite !"); } return fin; }
   function fauter(s, pourquoi) {
@@ -883,17 +890,17 @@
     n => [
       carte("Courez au halo", "Glissez vers le halo : c'est là qu'on frappe.", n, echange({ des: 0.2, D: 2.1, de: [-2.6, -12.4], vient: ["coup", 2.6, -8.4], vise: [1.5, 8], t0: 0.25 })),
       carte("Armez le bras", "Halo doré, étoile : gardez le doigt posé.", n, echange({ des: 0, D: 1.9, v: [205, 452, 0.68], de: [-1.2, -12.6], vient: ["coup", 1.2, -8.4], vise: [0.8, 8], t0: 0.4 })),
-      carte("Changez de côté", "À gauche, puis à droite : varier donne un point de plus.", n, echange({ des: 0.2, D: 2.9, de: [-0.5, -12.6], vient: ["coup", 0.8, -8.2], vise: [-3, 8.6], def: [[0, 12]], tv: 0.45 })),
-      carte("Levez au vert", "Jauge au vert : la frappe pile rapporte un point de plus.", n, echange({ des: 0.2, D: 2.9, v: [200, 446, 0.62], de: [-0.5, -12.6], vient: ["coup", 0.8, -8.2], vise: [2.8, 8.6], def: [[0, 12]] }))],
+      carte("Changez de côté", "À gauche, puis à droite : varier donne une marque de plus.", n, echange({ des: 0.2, D: 2.9, de: [-0.5, -12.6], vient: ["coup", 0.8, -8.2], vise: [-3, 8.6], def: [[0, 12]], tv: 0.45 })),
+      carte("Levez au vert", "Jauge au vert : la frappe pile rapporte une marque de plus.", n, echange({ des: 0.2, D: 2.9, v: [200, 446, 0.62], de: [-0.5, -12.6], vient: ["coup", 0.8, -8.2], vise: [2.8, 8.6], def: [[0, 12]] }))],
     n => [
-      carte("Visez une cible", "Glissez le viseur dessus : la grande vaut un point.", n, echange({ ...FACE, D: 2.9, ep: "cibles", zones: bordZ, vise: [-1.4, 8], def: [[0, 12]] })),
-      carte("Osez le bord", "La petite cible dorée vaut trois points.", n, echange({ ...FACE, D: 2.9, ep: "cibles", zones: bordZ, vise: [3.1, 9.7], def: [[0, 12]] }))],
+      carte("Visez une cible", "Glissez le viseur dessus : la grande vaut une marque.", n, echange({ ...FACE, D: 2.9, ep: "cibles", zones: bordZ, vise: [-1.4, 8], def: [[0, 12]] })),
+      carte("Osez le bord", "La petite cible dorée vaut trois marques.", n, echange({ ...FACE, D: 2.9, ep: "cibles", zones: bordZ, vise: [3.1, 9.7], def: [[0, 12]] }))],
     n => [
       carte("Cassez les flacons", "La balle rebondit, puis touche l'étagère visée.", n, echange({ ...MUR, D: 3.1, ep: "casse", rangs: 2, vise: [-1.6, 8.6] })),
       carte("Liftez pour le haut", "Levez d'un petit coup vers le haut : elle rebondit haut.", n, echange({ ...MUR, D: 3.2, ep: "casse", rangs: 2, vise: [-1.2, 8.6], eff: 1, tv: 0.4 }))],
     n => [
       carte("Servez", "Posez : la balle monte. Visez, levez au vert.", n, engagement({ vise: [2.1, 4.8] })),
-      carte("Touchez la cible", "La dorée vaut trois points ; au vert, un de plus.", n, engagement({ des: 0.5, D: 1.8, vise: [3.3, 5.4], zones: [{ x: 3.3, z: 5.4, r: 0.8, pts: 3 }, { x: 2.05, z: 4.6, r: 1.05, pts: 1 }] }))],
+      carte("Touchez la cible", "La dorée vaut trois marques ; au vert, une de plus.", n, engagement({ des: 0.5, D: 1.8, vise: [3.3, 5.4], zones: [{ x: 3.3, z: 5.4, r: 0.8, pts: 3 }, { x: 2.05, z: 4.6, r: 1.05, pts: 1 }] }))],
     n => [
       carte("Courez dessous", "La balle dorée tombe : placez-vous au halo.", n, echange({ des: 0.3, D: 2.7, or: 1, ep: "smash", vue: { z: -9, k: 38, y: 505, si: 0.3, F: 640, x: 0 }, de: [-2.6, -7.4], vient: ["lob", 1.2, -5.6], vise: [0.6, 8], def: [[0, 11.8]], t0: 0.5 })),
       carte("Smashez au coin", "Levez avant qu'elle ne touche le sol.", n, echange({ des: 0.7, D: 2.7, or: 1, ep: "smash", zones: [{ x: 2.7, z: 9.2, r: 1.35, pts: 3 }], vue: { z: -9, k: 38, y: 505, si: 0.3, F: 640, x: 0 }, de: [-0.6, -7.4], vient: ["lob", 0.8, -5.4], vise: [2.7, 9.2], def: [[0, 11.8]], t0: 0.4 }))],
@@ -931,8 +938,8 @@
 
     /* --- En haut : ce qu'il reste à faire. Une épreuve : les balles restantes, la vitesse, et le grand compteur ; un match : jeux et points ; le boss : sa barre de vie --- */
     const COMPTE = ["0", "15", "30", "40", "jeu"], vols = []; let vu = 0, popT = -9, popC = Y, palT = -9, vieV = T.pv ? T.pv.slice() : null;
-    // Les points gagnés s'envolent de l'endroit où ils l'ont été, avec leur raison, puis rejoignent le compteur, qui saute.
-    function envoler(e) { const p = pt3(e.x, e.y, e.z); if (vols.length > 5) { vu += Math.max(0, vols[0].q); vols.shift(); } vols.push({ x: borne(p[0], 60, W - 60), y: borne(p[1] - (e.nom === "vie" ? 34 : 0), 150, 520), t: th.tv(), q: e.q, m: e.nom === "vie" ? (e.q > 0 ? "-" + e.q : "-1") + " " + e.t : "+" + e.q + " " + e.t, c: e.nom === "vie" ? e.q > 0 ? "#5CF0A0" : "#FF9C86" : e.q > 3 ? "#FFD23E" : e.q > 1 ? "#5CF0A0" : "#FFFFFF", vie: e.nom === "vie" }); }
+    // Les points gagnés, ceux de la barre du haut, s'envolent de l'endroit où ils l'ont été, avec leur raison ; ils rejoignent le compteur de marques, qui saute.
+    function envoler(e) { const p = pt3(e.x, e.y, e.z); if (vols.length > 5) { vu += Math.max(0, vols[0].q); vols.shift(); } vols.push({ x: borne(p[0], 60, W - 60), y: borne(p[1] - (e.nom === "vie" ? 34 : 0), 150, 520), t: th.tv(), q: e.q, m: e.nom === "vie" ? (e.q > 0 ? "-" + e.q : "-1") + " " + e.t : "+" + e.g + " " + e.t, c: e.nom === "vie" ? e.q > 0 ? "#5CF0A0" : "#FF9C86" : e.q > 3 ? "#FFD23E" : e.q > 1 ? "#5CF0A0" : "#FFFFFF", vie: e.nom === "vie" }); const v = vols[vols.length - 1], l = Math.min(176, larg(v.m, v.q > 3 ? 27 : v.q > 1 ? 24 : 20) * 0.54 + 8); v.x = borne(v.x, l, W - l); }
     function voler() {
       for (let i = vols.length - 1; i >= 0; i--) { const v = vols[i], u = th.tv() - v.t; if (u > 0.95) { if (!v.vie) { vu += v.q; popT = th.tv(); popC = v.c; } vols.splice(i, 1); continue; } const k = doux((u - 0.55) / 0.4), y0 = v.y - (calme ? 0 : 26 * doux(u / 0.4)), px = (v.q > 3 ? 27 : v.q > 1 ? 24 : 20); ctx.globalAlpha = 1 - 0.9 * doux((u - 0.72) / 0.23); crier(v.m, mel(v.x, 180, calme ? 0 : k), mel(y0, 82, calme ? 0 : k), px, v.c, calme ? 1 : u < 0.14 ? 0.5 + 4.2 * u : mel(1.08, 0.5, k)); }
       ctx.globalAlpha = 1;
@@ -946,7 +953,7 @@
       ctx.fillStyle = "rgba(28,5,85,.82)"; ctx.beginPath(); ctx.roundRect(8, 8, W - 16, 32, 16); ctx.fill();
       if (T.eps) {
         ctx.drawImage(E.vol, 16, 16, 16, 16); texte(ctx, s.reste + "", 37, 25, 20, s.reste < 6 ? "#FFB27A" : C, "left"); const x1 = 37 + larg(s.reste + "", 20) + 5; texte(ctx, s.reste > 1 ? "restent" : "reste", x1, 26, 11, "#D9CCF5", "left"); if (s.ep) texte(ctx, { lance: "Renvoi", cibles: "Cibles", casse: "Flacons", radar: "Service", smash: "Smash", survie: "Série " + s.serie, court: "Amorti" }[s.ep.type], 186, 25, 14, "#FFE27A");
-        const n = T.i === 5 ? 7 : T.eps.length, k = T.i === 5 ? 1 + (s.paliers || 0) : s.manche + 1, neuf = th.tv() - palT < 1.2 && !calme ? 0.5 + 0.5 * Math.sin((th.tv() - palT) * 9) : 1; for (let i = 0; i < n; i++) { const x = W - 22 - (n - 1 - i) * (n > 5 ? 9 : 13); ctx.strokeStyle = i < k ? "rgba(255,150,70," + (i === k - 1 ? neuf : 1) + ")" : "rgba(255,251,242,.28)"; ctx.lineWidth = 3.4; ctx.lineCap = ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x - 3, 18.5); ctx.lineTo(x + 3, 24.5); ctx.lineTo(x - 3, 30.5); ctx.stroke(); } return compteur2();
+        const sv = s.ep && s.ep.type === "survie", n = sv ? 7 : T.eps.length, k = sv ? 1 + (s.paliers || 0) : s.manche + 1, neuf = th.tv() - palT < 1.2 && !calme ? 0.5 + 0.5 * Math.sin((th.tv() - palT) * 9) : 1; for (let i = 0; i < n; i++) { const x = W - 22 - (n - 1 - i) * (n > 5 ? 9 : 13); ctx.strokeStyle = i < k ? "rgba(255,150,70," + (i === k - 1 ? neuf : 1) + ")" : "rgba(255,251,242,.28)"; ctx.lineWidth = 3.4; ctx.lineCap = ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x - 3, 18.5); ctx.lineTo(x + 3, 24.5); ctx.lineTo(x - 3, 30.5); ctx.stroke(); } return compteur2();
       }
       const nom = T.duo ? "La paire" : T.boss ? "Le boss" : s.O[0].qui.court, J = T.jeux, a = 20 + larg("Vous", 12) + 7, b = W - 20 - larg(nom, 12) - 7; texte(ctx, "Vous", 20, 25, 12, C, "left"); texte(ctx, nom, W - 20, 25, 12, C, "right");
       if (s.pv) {
@@ -958,7 +965,7 @@
       // Entre deux points, le score en grand.
       if (!s.pv && (s.ph === "res" && s.tp > 0.25 || /^ser/.test(s.ph) && !s.lance && s.tp < 0.5) && s.joues) { const g = T.pts > 4 ? [s.pour + "", s.contre + ""] : s.finJeu ? [s.jeux[0] + "", s.jeux[1] + ""] : [COMPTE[Math.min(3, s.pour)], COMPTE[Math.min(3, s.contre)]]; crier(g[0], 128, 84, 44, Y); crier(":", 180, 80, 30, "#FFFFFF"); crier(g[1], 232, 84, 44, "#FF9C86"); }
     }
-    function motVif() { const m = s.mot; if (!m || clos) return; const t = s.tr - m.t0, d = m.c === 0 ? 0.6 : m.c === 2 ? 0.95 : 0.8; if (t > d || t < 0) return; const p = pt3(m.x, m.y, m.z), e = calme ? 1 : t < 0.12 ? 0.6 + 4.2 * t : 1.1 - Math.min(0.1, (t - 0.12) * 0.8); ctx.save(); ctx.globalAlpha = borne((d - t) * 6, 0, 1); crier(m.t, p[0], borne(p[1] - (calme ? 0 : 10 * t), 142, 590), m.c === 2 ? 28 : m.c < 0 ? 25 : 21, m.c === 2 ? "#FFE27A" : m.c === 1 ? "#5CF0A0" : m.c < 0 ? "#FF9C86" : "#FFFFFF", e); ctx.restore(); }
+    function motVif() { const m = s.mot; if (!m || clos) return; const t = s.tr - m.t0, d = m.c === 0 ? 0.6 : m.c === 2 ? 0.95 : 0.8; if (t > d || t < 0) return; const p = pt3(m.x, m.y, m.z), e = calme ? 1 : t < 0.12 ? 0.6 + 4.2 * t : 1.1 - Math.min(0.1, (t - 0.12) * 0.8); ctx.save(); ctx.globalAlpha = borne((d - t) * 6, 0, 1); crier(m.t, p[0], borne(p[1] - (calme ? 0 : 10 * t), 142, 590), m.c === 2 ? 28 : m.c < 0 ? 25 : 21, m.c === 2 ? "#FFE27A" : m.c === 1 ? "#5CF0A0" : m.c < 0 ? "#FF9C86" : "#FFFFFF", e); if (m.g) crier("+" + m.g + (s.reussi ? ", prime de victoire" : " points"), borne(p[0], s.reussi ? 120 : 70, W - (s.reussi ? 120 : 70)), borne(p[1] - (calme ? 0 : 10 * t), 142, 590) + 30, 21, "#5CF0A0", e); ctx.restore(); }
     // Le multiplicateur de rallye, aux pieds de votre joueur ; il saute quand il monte.
     function multiplicateur() { if (s.mult !== multV) { if (s.mult > multV) multT = th.tv(); multV = s.mult; } if (s.mult <= 1 || clos || s.ph === "res") return; const a = s.R, sg = a.x > 0.6 ? -1 : 1, p = pt3(a.x + sg * 1.25, 0.2, a.z), e = calme ? 1 : 1 + 0.5 * Math.max(0, 1 - (th.tv() - multT) * 3); crier("x" + String(s.mult).replace(".", ","), borne(p[0], 26, W - 26), borne(p[1], 60, H - 16), 14 + 3 * (s.mult - 1), s.mult >= 4 ? "#FFD23E" : "#8FE3FF", e); }
     // L'aide : un mot et un doigt, jusqu'au premier geste réussi, puis plus jamais de la partie.
@@ -1023,7 +1030,7 @@
     if (!opt.fiche) lancer(s); if (opt.onScore) { direct = 0; opt.onScore(0); }
     function finir(fin) {
       if (s.reussi) { th.feter(); vib("bravo"); if (!calme) for (let i = 0; i < 60; i++) confettis.push([h() * W, -h() * 300 + 40, TENUES[i % 8], 90 + h() * 90, h() * 6.3]); } else vib("fin");
-      const st = s.stats, detail = [T.eps ? s.fait + " points sur " + T.but + (s.reussi ? ", épreuve réussie" : ", épreuve manquée") + ", " + pl(s.bil.piles, "pile", "piles") + ", série de " + st.echange : (s.reussi ? "Victoire " : "Défaite ") + (T.boss ? "contre le boss, barre " + (s.reussi ? "vidée" : "à " + s.pv[0] + " sur " + T.pv[0]) : (T.pts > 4 ? s.pour + " à " + s.contre : "en jeux, " + s.jeux[0] + " à " + s.jeux[1]) + " contre " + T.nom) + ", en " + duree(s.tr), st.aces ? pl(st.aces, "ace", "aces") : "", st.amortis ? pl(st.amortis, "amorti", "amortis") : "", st.lobs ? pl(st.lobs, "lob", "lobs") : "", st.volees ? pl(st.volees, "volée gagnante", "volées gagnantes") : "", T.eps ? "" : "plus long échange : " + pl(st.echange, "frappe", "frappes")].filter(Boolean).join(", ") + ". À travailler : " + conseil(s);
+      const st = s.stats, detail = [T.eps ? s.fait + " marques sur " + T.but + (s.reussi ? ", épreuve réussie" : ", épreuve manquée") + ", " + pl(s.bil.piles, "pile", "piles") + ", série de " + st.echange : (s.reussi ? "Victoire " : "Défaite ") + (T.boss ? "contre le boss, barre " + (s.reussi ? "vidée" : "à " + s.pv[0] + " sur " + T.pv[0]) : (T.pts > 4 ? s.pour + " à " + s.contre : "en jeux, " + s.jeux[0] + " à " + s.jeux[1]) + " contre " + T.nom) + ", en " + duree(s.tr), st.aces ? pl(st.aces, "ace", "aces") : "", st.amortis ? pl(st.amortis, "amorti", "amortis") : "", st.lobs ? pl(st.lobs, "lob", "lobs") : "", st.volees ? pl(st.volees, "volée gagnante", "volées gagnantes") : "", T.eps ? "" : "plus long échange : " + pl(st.echange, "frappe", "frappes")].filter(Boolean).join(", ") + ". À travailler : " + conseil(s);
       minuterie = setTimeout(() => { arret(); liberer(); retirer(); CAM = REF; if (!arrete) opt.onFin({ reussi: s.reussi, score: fin, detail, stats: Object.assign({}, st) }); }, 1000);
     }
     // Temps réel : un appareil lent joue à la même vitesse, par petits pas fixes ; sous 40 images par seconde pendant 2 s, le décor s'allège.
