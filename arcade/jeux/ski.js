@@ -143,7 +143,7 @@
     const presse = s.app && j.tenu <= dt * 1.5; if (s.depart > 0) { s.depart -= dt; j.acc += ((s.app ? .55 : .15) - j.acc) * 10 * dt; if (presse && s.depart < REGL.coup[1]) coup(s, -s.depart); if (s.depart <= 0) { j.v = .8; dit(s, "partez"); } return; }
     if (s.tt < COUPS[2] + REGL.coup[1] + .02 && !s.fin) { if (presse) coup(s, s.tt); COUPS.forEach((c, i) => { if (!s.coups[i] && s.tt > c + REGL.coup[1]) { s.coups[i] = 3; j.v += .7; dit(s, "coup", { i, q: -1 }); } }); if (s.coups.filter(Boolean).length === 3 && !s.jugeDep) { s.jugeDep = true; if (s.coups.filter(c => c === 1).length >= 2 && !s.coups.includes(3)) { s.canon = true; dit(s, "canon"); } } }
     if (s.fin) { s.fin += dt; j.d += (0 - j.d) * 4 * dt; } else s.tt += dt;
-    if (!s.fin && s.tt > REGL.delai) { s.horsDelai = s.nonClasse = true; s.fin = .001; dit(s, "arrivee"); juger(s); s.reussi = false; } // une descente ne dure jamais plus de deux minutes et demie
+    if (!s.fin && s.tt > Math.max(REGL.delai, (s.obj || 0) + 10)) { s.horsDelai = s.nonClasse = true; s.fin = .001; dit(s, "arrivee"); juger(s); s.reussi = false; } // une descente s'arrête à deux minutes et demie, ou dix secondes après le temps à battre s'il est plus long
     j.inv = Math.max(0, j.inv - dt); j.neige = Math.max(0, j.neige - dt); j.sec *= 1 - 6 * dt;
     const pe = lire(s.T.pente, j.z), ku = lire(s.T.ku, j.z), dev = lire(s.T.dev, j.z), z0 = j.z, poudre = p.type === "poudre";
     if (j.ch > 0) { // Une chute : on roule en boule, on se secoue, on repart. Elle ne coûte que du temps.
