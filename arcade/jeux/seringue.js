@@ -311,11 +311,13 @@
   const REF = s => s.T.fmt === "tours" ? total(s) * Math.max(s.T.but, s.toursF || 0) / s.T.max : s.T.fmt === "rythme" ? s.T.but * 0.95 : total(s);
   // La finesse : l'écart moyen à l'instant juste ; deux séries de « Parfait ! » ne se valent pas tout à fait.
   const finesse = s => s.nfn ? FINESSE * borne((s.fn / s.nfn - 0.6) / 0.35, 0, 1) : 0;
+  /* Au-dessus de l'or, le platine se mérite davantage : la tranche qui va de l'or (2 250, inchangé) au parcours sans faute de chaque niveau (HAUT, mesuré par l'étalon, ramené à 2 500) monte lentement, puis vite. */
+  const HAUT = [2590, 2600, 2565, 2548, 2597, 2612, 2598, 2553, 2540, 2533, 2535, 2509], PENTE = 0.45, serrer = (v, n) => { const h = HAUT[n] || 2510; if (v <= 2250) return v; if (v >= h) return 2500 + v - h; const u = (v - 2250) / (h - 2250); return 2250 + 250 * u * (PENTE + (1 - PENTE) * Math.pow(u, 5)); };
   function score(s) {
     if (s.T.fmt === "parcours" && !s.reussi) return s.live;
     const c = 1 + s.n / 2, w = REF(s), pr = borne(s.prec / w / 0.97, 0, 1.12), tr = borne(s.T.fmt === "rythme" ? s.trait / 5 : s.trait / w, 0, 1), a = s.T.fmt === "rythme" ? s.somme / s.T.but : s.T.fmt === "tours" ? s.acquis / w : s.acquis / w; let v;
     const pt = s.T.fmt === "fenetres" ? s.bonusT / 5 * 1.5 : s.T.fmt === "rythme" ? borne((s.somme / s.T.but - 1) / 0.55, 0, 1) : s.plusT;
-    if (s.T.fmt === "parcours" && s.reussi) v = 1000 + JUSTE * borne(s.prec / w / s.T.j, 0, 1.05) + TRAIT * tr + ZONE * borne(s.plusT, 0, 1) + ECLAT * Math.min(0.25, s.extra) + finesse(s); else if (s.reussi || s.gagne) v = 1000 + 1500 * (0.62 * pr + 0.17 * tr + 0.21 * borne(pt, 0, 1) + Math.min(0.2, s.extra)); else v = Math.min(990, 700 * borne(a, 0, 1) + 290 * Math.min(1, pr)); return Math.min(3000 * c, Math.round(v * c / 10) * 10);
+    if (s.T.fmt === "parcours" && s.reussi) v = 1000 + JUSTE * borne(s.prec / w / s.T.j, 0, 1.05) + TRAIT * tr + ZONE * borne(s.plusT, 0, 1) + ECLAT * Math.min(0.25, s.extra) + finesse(s), v = serrer(v, s.n); else if (s.reussi || s.gagne) v = 1000 + 1500 * (0.62 * pr + 0.17 * tr + 0.21 * borne(pt, 0, 1) + Math.min(0.2, s.extra)); else v = Math.min(990, 700 * borne(a, 0, 1) + 290 * Math.min(1, pr)); return Math.min(3000 * c, Math.round(v * c / 10) * 10);
   }
   /* ================= Le dessin : outils ================= */
   const ICI = typeof document !== "undefined" ? (document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, "") : "";
