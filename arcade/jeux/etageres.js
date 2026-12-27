@@ -10,7 +10,7 @@
   const mulberry = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
   /* ================= Le cœur ================= */
-  const coef = n => 1 + n / 2, BAR = { lots: 500, groupe: 230, or: 120, range: 250, temps: 500, record: 200, propre: [400, 380, 365, 200, 0] };
+  const coef = n => 1 + n / 2, BAR = { lots: 500, groupe: 230, or: 120, range: 250, temps: 500, record: 200, propre: [400, 385, 372, 200, 0] };
   const REG = { paire: 0.4, marche: 108, charge: 0.05, grimpe: 96, saut: 278, g: 900, prise: 15, tampon: 0.15, sursis: 0.1, etourdi: 0.6, abri: 2.2, porte: 3,
     casseE: 1.7, repareE: 7, casseP: 0.55, repareP: 3.5, froid: 20, chuteF: 90 };
   // Un plan. duree : le chrono ; tb : bornes du bonus de temps (s) ; sols : [x1, x2, y, genre, vitesse du tapis] ; ech : [x, y du bas, y du haut, 1 si elle casse] ; plates : { l, v, pause, arrets: [[x, y], …] } (x : bord gauche)
