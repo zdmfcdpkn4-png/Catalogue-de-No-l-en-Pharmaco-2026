@@ -480,14 +480,13 @@
   // Les signes de la partition sont ceux du pavé : une touche violette et sa flèche pour la croix, un rond jaune, orange ou bleu et son dessin pour les boutons.
   // a saute, o ouvre, v vrille, e entrée ; g, c, t bas, droite, haut ; s gauche, avant le saut ; r même flèche, resserrée ; x contre la rafale.
   const BOUTONS = { J: ["Saute", "jaune", "#ECD567", "#8F6A08"], O: ["Vrille", "orange", "#F0803C", "#8A3414"], B: ["Entrée", "bleu", "#7DBFEF", "#1F5F96"] }, TON = { a: "J", o: "J", v: "O", e: "B" }, CIEL = "#9FD8FF";
+  const COMMUNS = { a: "sauter", o: "ouvrir", v: "vriller" };   // signes de la salle ; l'entrée tête la première garde le sien
   function glyphe(g, k, r, c, cote, p) {
     g.save(); g.strokeStyle = g.fillStyle = c; g.lineWidth = Math.max(1.4, r * 0.26); g.lineCap = g.lineJoin = "round";
     const fl = (dx, dy, l) => { g.beginPath(); g.moveTo(-dx * l, -dy * l); g.lineTo(dx * l, dy * l); g.moveTo(dx * l - (dx + dy) * l * 0.72, dy * l - (dy - dx) * l * 0.72); g.lineTo(dx * l, dy * l); g.lineTo(dx * l - (dx - dy) * l * 0.72, dy * l - (dy + dx) * l * 0.72); g.stroke(); }, d = { g: [0, 1], c: [1, 0], t: [0, -1], s: [-1, 0] };
     if (d[k]) fl(d[k][0], d[k][1], r * 0.6); else if (k === "r") { fl(d[p || "g"][0], d[p || "g"][1], r * 0.4); g.lineWidth *= 0.72; for (const m of [0, PI]) { g.beginPath(); g.arc(0, 0, r * 0.86, m - 0.3 * PI, m + 0.3 * PI); g.stroke(); } }
     else if (k === "x") { fl(cote === undefined || cote ? 1 : -1, 0, r * 0.62); g.lineWidth *= 0.7; g.beginPath(); for (const q of [-1, 1]) { g.moveTo(-r * 0.5, q * r * 0.72); g.lineTo(r * 0.5, q * r * 0.72); } g.stroke(); }
-    else if (k === "a") { g.beginPath(); for (const y of [-0.62, -0.1]) { g.moveTo(-r * 0.5, (y + 0.48) * r); g.lineTo(0, y * r); g.lineTo(r * 0.5, (y + 0.48) * r); } g.moveTo(-r * 0.62, r * 0.78); g.lineTo(r * 0.62, r * 0.78); g.stroke(); }
-    else if (k === "o") { for (let i = 0; i < 4; i++) { g.save(); g.rotate(PI / 4 + i * PI / 2); g.beginPath(); g.moveTo(r * 0.24, 0); g.lineTo(r * 0.86, 0); g.moveTo(r * 0.52, -r * 0.3); g.lineTo(r * 0.86, 0); g.lineTo(r * 0.52, r * 0.3); g.stroke(); g.restore(); } }
-    else if (k === "v") { g.beginPath(); g.moveTo(0, -r * 0.86); g.lineTo(0, r * 0.86); g.stroke(); g.beginPath(); g.ellipse(0, 0, r * 0.8, r * 0.36, 0, -0.25 * PI, 1.35 * PI); g.stroke(); g.beginPath(); g.moveTo(r * 0.9, -r * 0.5); g.lineTo(r * 0.55, -r * 0.24); g.lineTo(r * 0.92, r * 0.06); g.stroke(); }
+    else if (COMMUNS[k]) picto(g, COMMUNS[k], 0, 0, r * 2.5, c, { vif: true });
     else if (k === "e") { g.beginPath(); g.moveTo(0, -r * 0.86); g.lineTo(0, r * 0.34); g.moveTo(-r * 0.36, 0); g.lineTo(0, r * 0.36); g.lineTo(r * 0.36, 0); g.stroke(); g.beginPath(); g.moveTo(-r * 0.8, r * 0.72); g.quadraticCurveTo(-r * 0.4, r * 0.42, 0, r * 0.72); g.quadraticCurveTo(r * 0.4, r * 1.02, r * 0.8, r * 0.72); g.stroke(); } g.restore();
   }
   // Un pion de la partition ; o : cote de la rafale, p position resserrée, fait : couleur du verdict, pale : pas encore son tour.
