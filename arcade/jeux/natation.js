@@ -1190,20 +1190,21 @@ for (let j = 24; j >= -16; j--) { const z = (Math.round(tz / 0.38) + j * sz) * 0
         clavier(dt); const rs = s.total - fait(s); for (const m of [50, 25, 10]) if (reste > m && rs <= m && !presse) sauter(m + " m", C, 22); reste = rs; photo = !calme && s.phase === "allonge" && T.k && Math.abs(s.cible - moment(s) - (LB - s.d) / Math.max(1, s.v)) < 0.7; pas(s, photo ? dt * 0.35 : dt); const x = s.lib ? s.x : XJ, z = zDe(s.L, Math.min(LB, s.d));
         if (s.phase === "nage" && s.tc > 4) { const pc = place(s); if (pc < placeV) sauter(rang(pc) + " !", "#FFFBF2", 26); placeV = pc; } noter(); const co1 = nage(s) === "crawl" ? (s.cote ? 1 : -1) : 0;
         for (const e of s.evt.splice(0)) {
-          if (e === "bip") { bipT = tv; vib("tic"); }
+          if (e === "bip") { bipT = tv; vib("tic"); son("bip", 0.6); }
           else if (e === "plonge") { son(T.relais && s.L ? "relais" : "depart", s.msgC > 0 ? 1 : 0.5); if (s.msgC > 0) { frappe = tv; vib("coup"); } }
           else if (e === "faux" || e === "tasse") { vib("rate"); son("rate", 1); eclabousser(x, z, 10, 1); }
           else if (e === "coup" || e === "petit") { signer(nage(s) === "crawl" ? (s.cote ? 304 : 56) : 180); son("bras", s.q, co1); if (s.q >= 1) { vib("tic"); if (!calme) eclabousser(x, z + sens(s.L) * 0.5, [3, 8, 14, 20][s.pal], [0.7, 0.95, 1.2, 1.45][s.pal]); if (s.pile) { son("pile", 1, co1); if (!sauts.some(p => p.px > 34)) sauter("Pile !", "#FFE28A", 20); } } else if (s.q < 0.6) son("rate", 0.5, co1); }
           else if (e === "souffle") son("souffle", 0.6); else if (e === "entre") { son("coulee", 1); eclabousser(x, z + sens(s.L) * 1.2, 26, 1.5); vib("coup"); } else if (e === "pousse") son("coulee", s.cul && s.cul.parfait ? 1 : 0.5);
-          else if (e === "virage") { son("virage", s.cul && s.cul.parfait ? 1 : 0.5); if (s.cul && s.cul.parfait) frappe = tv; vib("coup"); eclabousser(x, z, 16, 1.2); } else if (e === "sort") eclabousser(x, z, 12, 1);
-          else if (e === "fanions") sauter("Les fanions !", "#FFE28A", 22); else if (e === "or") { sauter("Souffle d'or", "#FFD65A", 22); son("souffle", 1); }
-          else if (e === "palier") { multT = tv; multS = 1; onde = tv; sauts.length = 0; if (!calme) sauts.push({ t: PALIERS[s.pal].nom + " !", c: PALIERS[s.pal].c, px: [0, 46, 52, 56][s.pal], n: tv, d: 1.15, k: 1 }); vib("ok"); son("relance", 0.4 + 0.2 * s.pal); eclabousser(x, z, 8 * s.pal, 1 + 0.2 * s.pal); }
-          else if (e === "gain") sauts.push({ t: "+" + Math.round(s.gain * (1 + s.n / 2)), c: "#FFFBF2", px: 28, n: tv + (sauts.some(p => p.px > 34) ? 0.25 : 0), d: 1.1, k: 1, vol: 1 });
-          else if (e === "chute") { multT = tv; multS = -0.5; sauter(s.pal ? PALIERS[s.pal].nom.charAt(0) + PALIERS[s.pal].nom.slice(1).toLowerCase() + ", x" + s.mult : "Série perdue", "#FF9A7A", 22); }
+          else if (e === "virage") { son("virage", s.cul && s.cul.parfait ? 1 : 0.5); if (s.cul && s.cul.parfait) frappe = tv; vib("coup"); eclabousser(x, z, 16, 1.2); } else if (e === "sort") { eclabousser(x, z, 12, 1); son("sort", 0.6); }
+          else if (e === "fanions") { sauter("Les fanions !", "#FFE28A", 22); son("fanions", 0.6); } else if (e === "or") { sauter("Souffle d'or", "#FFD65A", 22); son("souffle", 1); }
+          else if (e === "palier") { multT = tv; multS = 1; onde = tv; sauts.length = 0; if (!calme) sauts.push({ t: PALIERS[s.pal].nom + " !", c: PALIERS[s.pal].c, px: [0, 46, 52, 56][s.pal], n: tv, d: 1.15, k: 1 }); vib("ok"); son("palier" + s.pal, 0.6); eclabousser(x, z, 8 * s.pal, 1 + 0.2 * s.pal); }
+          else if (e === "gain") son("gain", 0.6), sauts.push({ t: "+" + Math.round(s.gain * (1 + s.n / 2)), c: "#FFFBF2", px: 28, n: tv + (sauts.some(p => p.px > 34) ? 0.25 : 0), d: 1.1, k: 1, vol: 1 });
+          else if (e === "chute") { son("chute", 0.6); multT = tv; multS = -0.5; sauter(s.pal ? PALIERS[s.pal].nom.charAt(0) + PALIERS[s.pal].nom.slice(1).toLowerCase() + ", x" + s.mult : "Série perdue", "#FF9A7A", 22); }
           else if (e === "vague") { vib("bravo"); son("vague", 1); onde = tv; if (!sauts.some(p => p.px > 34)) sauter("La vague", "#FFE28A", 26); eclabousser(x, z, 24, 1.6); } else if (e === "ok") { vib("ok"); son("pile", 1); sauter("Bien passé", "#5CF0A0", 20); }
           else if (e === "arrivee") { vib(s.reussi ? "bravo" : "fin"); son("arrivee", s.reussi ? 1 : 0.4); eclabousser(x, z, 20, 1.3); }
         }
         const pr = s.phase === "nage" && (relance(s) || T.sprint && s.L === s.nages.length - 1 && LB - s.d < T.sprint); if (pr && !presse) son("relance", 1); presse = pr;
+        if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ nappe: s.fini ? 0 : s.pal });
         if (s.vise.turbo && !turboT && moment(s) > 1 && rival(s, s.vise, moment(s)).L === s.nages.length - 1) turboT = tv;
         if (s.phase !== "fiche" && opt.onScore) { const v = score(s); if (v !== direct) { direct = v; opt.onScore(v); } }
         if (s.fini) {
