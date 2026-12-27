@@ -49,19 +49,19 @@
     { court: "la nuit", titre: "La piste de nuit", objectif: "Mettre 3 secteurs sur 6 au vert", nouveau: "Nuit noire : six secteurs, deux radars, onze virages", but: { s: 3 },
       regle: ["La gélule est phosphorescente, la piste beaucoup moins.", "Chaque secteur se juge seul : un raté, et on repart à zéro."],
       ms: [{ eng: "bob", lieu: "nuit", a: 1.72, se: 6, rv: 0.95, ra: [4, 8], tr: [76, [80, 44], 40, [-95, 42], 36, [60, 40], 28, [-70, 40], 44, [140, 42], 46, [-85, 40], 32, [75, 42], 40, [-150, 42], 48, [90, 42], 40, [-65, 42], 34, [110, 44], 82] }] },
-    { court: "la glace qui fond", titre: "La glace fond au soleil", objectif: "Moins de 69 s malgré les flaques", nouveau: "Rupture du froid : des flaques en haut ou en bas des murs", but: { t: 69 },
+    { court: "la glace qui fond", titre: "La glace fond au soleil", objectif: "Moins de 76 s malgré les flaques", nouveau: "Rupture du froid : des flaques en haut ou en bas des murs", but: { t: 76 },
       regle: ["Le soleil tape sur les murs, l'eau s'arrête dans les creux.", "Une flaque freine fort : passez au-dessus ou au-dessous."],
       ms: [{ eng: "bob", lieu: "fonte", a: 1.8, fl: [[0, 0.5, "h"], [1, 0.55, "b"], [3, 0.4, "h"], [4, 0.5, "b"], [5, 0.35, "h"], [6, 0.5, "h"], [7, 0.3, "b"], [7, 0.75, "h"], [8, 0.5, "b"], [9, 0.5, "h"], [10, 0.5, "b"], [11, 0.5, "h"]], tr: [78, [90, 46], 46, [-100, 46], 44, [60, 42], 32, [-110, 44], 44, [95, 44], 40, [-85, 44], 40, [75, 44], 40, [-170, 46], 50, [100, 44], 40, [-80, 46], 42, [110, 44], 44, [-95, 46], 82] }] },
-    { court: "les épingles", titre: "Les épingles du givre", objectif: "Dorer 6 épingles sur 10, en moins de 68 s", nouveau: "Des épingles : le mur monte jusqu'en haut, trois radars", but: { l: 6, t: 68 },
+    { court: "les épingles", titre: "Les épingles du givre", objectif: "Dorer 3 épingles sur 10, en moins de 85 s", nouveau: "Des épingles : le mur monte jusqu'en haut, trois radars", but: { l: 3, t: 85 },
       regle: ["Dix demi-tours serrés, jusqu'à trois fois votre poids.", "Entrez bas, laissez monter, redescendez avant la sortie."],
       ms: [{ eng: "luge", lieu: "givre", a: 1.65, rv: 0.97, ra: [1, 4, 7], tr: [74, [165, 36], 50, [-170, 35], 46, [175, 35], 44, [-165, 34], 50, [180, 35], 44, [-175, 34], 46, [170, 34], 44, [-180, 35], 46, [165, 34], 48, [-170, 35], 78] }] },
-    { court: "le labyrinthe", titre: "Le labyrinthe sous la neige", objectif: "Enchaîner 8 virages sans frotter, en moins de 75 s", nouveau: "Vingt-deux virages collés l'un à l'autre, et quatre radars", but: { c: 8, t: 75 },
+    { court: "le labyrinthe", titre: "Le labyrinthe sous la neige", objectif: "Enchaîner 6 virages sans frotter, en moins de 82 s", nouveau: "Vingt-deux virages collés l'un à l'autre, et quatre radars", but: { c: 6, t: 82 },
       regle: ["À peine sorti d'un virage, le suivant part de l'autre côté.", "Pas besoin de tout réussir : il faut huit virages de suite."],
       ms: [{ eng: "skel", lieu: "neige", a: 1.45, rv: 0.97, ra: [3, 8, 13, 18], tr: [76, [60, 40], 16, [-70, 38], 14, [65, 38], 14, [-85, 38], 16, [75, 38], 14, [-60, 36], 14, [90, 38], 18, [-75, 38], 14, [60, 36], 14, [-95, 38], 18, [70, 38], 14, [-65, 38], 14, [85, 38], 16, [-70, 38], 14, [60, 40], 16, [-85, 38], 16, [70, 38], 14, [-60, 38], 14, [95, 38], 18, [-75, 40], 16, [85, 40], 18, [-90, 40], 80] }] },
-    { court: "le relais", titre: "Le relais des trois engins", objectif: "Boucler les trois descentes en moins de 92 s", nouveau: "Luge à flaques, skeleton à radars, bob : tampon à l'arrivée", but: { t: 92 },
+    { court: "le relais", titre: "Le relais des trois engins", objectif: "Boucler les trois descentes en moins de 103 s", nouveau: "Luge à flaques, skeleton à radars, bob : tampon à l'arrivée", but: { t: 103 },
       regle: ["Trois engins, trois morceaux de piste, un seul chrono.", "À chaque arrivée, un appui sur la ligne : le bon de relais."],
       ms: [{ eng: "luge", lieu: "foret", a: 1.8, tampon: 1, fl: [[1, 0.5, "h"], [3, 0.5, "b"]], tr: [70, [-80, 40], 36, [95, 40], 38, [-120, 40], 42, [90, 40], 36, [-70, 38], 66] }, { eng: "skel", lieu: "gorge", a: 1.85, tampon: 1, rv: 0.97, ra: [1, 3], tr: [74, [75, 38], 32, [-90, 38], 30, [130, 38], 40, [-75, 38], 30, [60, 38], 66] }, { eng: "bob", lieu: "stade", a: 1.9, tr: [76, [-85, 42], 36, [150, 42], 44, [-70, 40], 30, [95, 42], 34, [-110, 42], 82] }] },
-    { court: "la finale", titre: "La finale en deux manches", objectif: "Finir en tête au total des deux manches", nouveau: "Deux manches : des flaques, un tampon, puis des radars", but: { p: 1 }, riv: 1,
+    { court: "la finale", titre: "La finale en deux manches", objectif: "Finir en tête au total des deux manches", nouveau: "Deux manches : des flaques, un tampon, puis des radars", but: { p: 1 }, riv: 1.24,
       regle: ["Au couchant puis sous les projecteurs, la même piste.", "On additionne les deux temps : gardez-en sous le patin."],
       ms: [{ eng: "bob", lieu: "couchant", a: 1.95, tampon: 1, fl: [[1, 0.5, "h"], [4, 0.5, "b"], [7, 0.5, "h"]], tr: [80].concat(FIN) }, { eng: "bob", lieu: "projos", a: 2.05, rv: 0.97, ra: [2, 5, 8], tr: [80].concat(FIN) }] },
   ];
@@ -149,8 +149,8 @@
   function creer(n, graine, elan, retards, seul) {
     const T = tour(n), S = { n, T, h: hasard((graine || 1) * 7919 + n * 31), t: 0, tot: 0, temps: [], evt: [], msg: "", msgT: -9, msgC: 0, fini: false, reussi: false, eu: { r: 0, s: 0, l: 0, c: 0, e: 0 }, frot: 0, chutes: 0, serie: 0, qp: [], onl: 0, onT: 0, ecS: 0, caisse: 0, resteP: 0, acquis: false, gains: [], bon: 0, retards: retards || [], cal: 0, turbo: 0, mu: elan ? 1.5 : 1, just: 0, canons: 0, stats: { virages: 0, dores: 0, serie: 0, poussees: 0, pointe: 0, retournes: 0 } };
     S.obj = T.ms.reduce((a, M, i) => a + refs(T, i), 0); S.coef = 1 + S.n / 2; S.ref = null; S.guide = seul ? null : guide(T);
-    if (T.riv) S.riv = RIVAUX.map(r => ({ nom: r.nom, c: r.c, t: T.ms.map((M, i) => refs(T, i) * r.d * (1 + (S.h() - 0.5) * 0.008)) }));
-    S.rail = [0.9, 1.3, 0.7, 0.35, 0.12][n] || 0; S.aide = n < 4 ? 17 : n < 6 ? 28 : Math.max(0, 17 - 1.35 * n); caler(S); descente(S, 0); S.phase = "fiche"; return S;
+    if (T.riv) S.riv = RIVAUX.map(r => ({ nom: r.nom, c: r.c, t: T.ms.map((M, i) => refs(T, i) * T.riv * r.d * (1 + (S.h() - 0.5) * 0.008)) }));
+    S.rail = [0.9, 1.3, 0.7, 0.35, 0.12, 0.25, 0.5, 0.2, 0.15, 0.45][n] || 0; S.aide = n < 4 ? 17 : n < 6 ? 28 : Math.max(0, 17 - 1.35 * n); caler(S); descente(S, 0); S.phase = "fiche"; return S;
   }
   // Le multiplicateur monte d'un demi-point à chaque geste parfait de suite (virage doré, départ canon), de x1 à x4 ; un choc lui retire un point et demi.
   const monter05 = m => Math.min(4, m + 0.5), baisser = s => { s.mu = Math.max(1, s.mu - 1.5); }, dernier = (T, i, j, v) => i === T.ms.length - 1 && j >= v - 2, CHUTE = 1.5, SEUL = 6;

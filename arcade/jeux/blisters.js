@@ -25,13 +25,13 @@
       plaq: [pq(160, 130, [7, 3], { coul: 0, pas: 40, jours: 1 })] },
     { titre: "Sous le vent de la hotte", nouveau: "Le vent dévie le comprimé ; une seconde fournée arrive", theme: 5, genre: "percer", but: 36, fournees: 2, v: 460, larg: 62, vies: 4, bonus: 9, vent: { a: 300, per: 6.5, y0: 215, y1: 440 },
       plaq: [pq(160, 72, [6, 1], { coul: 2, amp: 60, per: 9 }), pq(160, 122, [7, 2], { coul: 4, pv: 2, amp: 50, per: 7, ph: 2 }), pq(160, 190, [5, 2], { coul: 1, amp: 78, per: 8, ph: 4 })] },
-    { titre: "Le lot rappelé", nouveau: "Deux comprimés, et une plaquette rouge à épargner", theme: 6, genre: "percer", but: 42, fournees: 2, v: 420, larg: 66, vies: 3, bonus: 9, depart: 2,
+    { titre: "Le lot rappelé", nouveau: "Deux comprimés, et une plaquette rouge à épargner", theme: 6, genre: "percer", but: 43, fournees: 2, v: 415, larg: 66, vies: 4, bonus: 9, depart: 2,
       plaq: [pq(82, 90, [5, 3], { coul: 3 }), pq(238, 90, [5, 3], { coul: 0 }), pq(160, 196, [4, 1], { piege: 1, amp: 92, per: 8 }), pq(160, 238, [3, 1], { piege: 1, amp: 100, per: 6.4, ph: 3 })] },
-    { titre: "La panne de courant", nouveau: "Plus de lumière : le comprimé éclaire votre route", theme: 7, genre: "percer", but: 48, fournees: 2, v: 480, larg: 58, vies: 3, bonus: 9, nuit: 1,
+    { titre: "La panne de courant", nouveau: "Plus de lumière : le comprimé éclaire votre route", theme: 7, genre: "percer", but: 42, fournees: 2, v: 470, larg: 60, vies: 4, bonus: 9, nuit: 1,
       plaq: [pq(160, 82, ["..xxxxx..", ".xxxxxxx.", "xxx...xxx", "xx.....xx"], { coul: 3, pas: 29, y: 110 }), pq(160, 178, [3, 2], { coul: 0, pv: 2 }), pq(160, 246, [7, 1], { coul: 4, pv: 2, amp: 50, per: 9 })] },
-    { titre: "L'électroaimant", nouveau: "La bobine attire le comprimé, la roue tourne", theme: 8, genre: "percer", but: 60, fournees: 3, v: 465, larg: 57, vies: 3, bonus: 9, depart: 2, aimant: { x: 160, y: 166, f: 620, per: 5.5, on: 1.7 },
+    { titre: "L'électroaimant", nouveau: "La bobine attire le comprimé, la roue tourne", theme: 8, genre: "percer", but: 50, fournees: 3, v: 465, larg: 60, vies: 4, bonus: 9, depart: 2, aimant: { x: 160, y: 166, f: 620, per: 5.5, on: 1.7 },
       plaq: [pq(160, 166, ["xxxxxxx", "xxx.xxx"], { coul: 2, w: 0.42 }), pq(42, 66, [2, 2], { coul: 0, pv: 2 }), pq(278, 66, [2, 2], { coul: 0, pv: 2 }), pq(42, 268, [2, 1], { coul: 1, pv: 2 }), pq(278, 268, [2, 1], { coul: 1, pv: 2 }), pq(160, 38, [5, 1], { coul: 3 })] },
-    { titre: "La conditionneuse géante", nouveau: "Trois têtes de scellage à arrêter. Gare aux rebuts !", theme: 9, genre: "machine", but: 3, v: 420, larg: 68, vies: 3, bonus: 8, depart: 1, machine: { pv: 4, amp: 44, per: 9, pond: 6, rebut: 5.2 }, plaq: [] },
+    { titre: "La conditionneuse géante", nouveau: "Trois têtes de scellage à arrêter. Gare aux rebuts !", theme: 9, genre: "machine", but: 3, v: 405, larg: 70, vies: 4, bonus: 8, depart: 1, machine: { pv: 4, amp: 44, per: 9, pond: 6, rebut: 5.2 }, plaq: [] },
   ];
   // Par niveau : secondes données, durée d'un atelier mené sans faute, retard qui fait perdre toute la prime de rapidité, parts de beaux tirs du même atelier, toutes ses parts (mesurés par l'étalon, commande « montee »).
   const MESURES = [[75, 36, 34, 126, 300], [90, 30, 32, 84, 500], [115, 48, 40, 98, 495], [95, 43, 36, 122, 375], [135, 42, 44, 112, 295], [115, 42, 36, 122, 525], [112, 33, 32, 158, 610], [115, 28, 30, 106, 705], [115, 32, 32, 152, 890], [110, 44, 40, 80, 440]]; DESSINES.forEach((p, i) => { [p.temps, p.tv, p.tw, p.st0, p.U] = MESURES[i]; });
