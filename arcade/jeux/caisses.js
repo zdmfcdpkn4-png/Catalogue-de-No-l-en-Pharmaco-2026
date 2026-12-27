@@ -36,7 +36,7 @@
     { titre: "Le chargement géant", nouveau: "Un camion entier à garnir, à la silhouette", theme: 9, genre: "silhouette", but: 4, C: 8, R: 10, v: 0.85, nz: 1, vies: 3, sac: VRAC, lourd: 6 },
   ];
   // Par niveau : secondes données, durée d'un quai mené sans faute, retard qui fait perdre toute la prime de rapidité, parts de cordeau et de liens du même quai, toutes ses parts (mesurés par l'étalon, commande « montee »).
-  const MESURES = [[70, 14, 16, 26, 60], [82, 21, 26, 36, 89], [98, 28, 34, 33, 106], [118, 33, 38, 30, 92], [122, 31, 34, 95, 172], [104, 32, 42, 10, 91], [106, 42, 44, 98, 202], [106, 45, 40, 72, 214], [106, 47, 46, 50, 175], [126, 59, 54, 6, 201]]; DESSINES.forEach((p, i) => { [p.temps, p.tv, p.tw, p.st0, p.U] = MESURES[i]; });
+  const MESURES = [[70, 14, 16, 26, 60], [82, 21, 26, 36, 89], [98, 28, 34, 33, 106], [118, 33, 38, 30, 92], [122, 31, 34, 95, 172], [104, 32, 42, 10, 91], [106, 42, 44, 98, 202], [106, 45, 40, 72, 214], [106, 47, 46, 50, 175], [126, 59, 54, 6, 201]]; DESSINES.forEach((p, i) => { [p.temps, p.tv, p.tw, p.st0, p.U] = MESURES[i]; p.bon = [0, 0, 35, 0, 35, 0, 50, 80, 100, 0][i]; });   // bon : points de prime en plus, pour qu'un quai sans faute vaille 2 500 partout
   // Les silhouettes de la finale : x à garnir, # caisse fixe. Tout repose sur le plancher ou sur une caisse fixe.
   const SILHOUETTES = [["..xxx...", "..xxx...", ".xxxxxx.", ".xxxxxx.", ".xxxxxx."], ["..xxx...", "..xxx...", "xxxxxxx.", "xxxxxxx.", "##xxx##.", "##xxx##."], ["xxxxx...", "xxxxxxx.", "xxxxxxxx", "xxxxxxxx"], ["...xx...", "...xx...", "..xxxx..", ".xxxxxx.", "xxxxxxxx"]];
   const NOMS_SIL = ["le flacon", "la croix", "le camion", "la fiole"];
@@ -249,7 +249,7 @@
     for (const b of V) { oter(s, b); if (b.genre === "perime") { n++; u += PT.perime; } dire(s, "part", { l: b, z: Z[0] }); } s.fait += p.genre === "perimes" ? n : 1; s.style += q; const but = s.fait >= p.but && !s.reussi;
     dire(s, "livre", { g: but ? 0 : payer(s, u + q), z: Z[0], x: m[0], y: m[1], net, lien: s.lien, n, T: [...T], froid: Z[0].genre === "froid" });
     if (but) {
-      s.reussi = true; const h = v => Math.ceil(v * p.coef / 10 - 1e-6) * 10, g = Math.max(Math.round(BAR.prime * p.coef / 10) * 10, 1000 * p.coef - s.pts); s.pts += g; dire(s, "prime", g);
+      s.reussi = true; const h = v => Math.ceil(v * p.coef / 10 - 1e-6) * 10, g = Math.max(Math.round((BAR.prime + p.bon) * p.coef / 10) * 10, 1000 * p.coef - s.pts); s.pts += g; dire(s, "prime", g);
       s.primes = [["Rapidité, " + Math.round(s.t) + " s", h(BAR.temps * bornes(1 - (s.t - p.tv) / p.tw, 0, 1.1))], [s.fautes ? s.fautes + (s.fautes > 1 ? " erreurs" : " erreur") : "Aucune erreur", h(BAR.propre[Math.min(s.fautes, BAR.propre.length - 1)])], ["Au cordeau, à la chaîne", h(BAR.style * Math.min(1, s.style / p.st0))]].filter(q => q[1] > 0); fin(s, true);
     }
   }

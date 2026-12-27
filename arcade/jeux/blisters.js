@@ -4,16 +4,16 @@
   /* ================= Le cœur ================= */
   // Le plan de travail à plat : x de 0 à 320, y de 12 (butée du fond) à 566 (bord où le comprimé se perd) ; le plateau glisse sur y = 522.
   const LX = 320, YT = 12, YP = 522, YF = 566, RB = 8, RA = 11.5, PITCH = 29, DT = 1 / 240, LIGNE = 392;
-  const RG = { vMax: 1.3, gain: 0.016, angle: 0.98, calme: 2.4, vPlateau: 950, prolonge: 10, reserveMax: 1, invite: 4, or: 8, orVie: 9, sauvetage: 3.2 };
+  const RG = { vMax: 1.3, gain: 0.016, angle: 0.98, calme: 2.4, vPlateau: 950, prolonge: 10, invite: 4, or: 8, orVie: 9, sauvetage: 3.2 };
   // Le barème, en points à multiplier par le coefficient du niveau. avant : ce que rapporte un atelier mené sans faute jusqu'à l'objectif ; prime : la prime d'objectif (elle complète toujours à 1 000) ; apres : au plus, pendant la prolongation ;
   // puis les primes de fin : rapidité, aucun comprimé perdu, beaux tirs. Sans faute : 2 500.
-  const BAR = { avant: 640, prime: 825, apres: 100, temps: 420, propre: [280, 255, 225, 130, 50, 0], style: 280, plafond: 960 };
+  const BAR = { avant: 640, prime: 840, apres: 100, temps: 380, propre: [280, 265, 250, 140, 50, 0], style: 340, plafond: 960 };
   // Ce que vaut chaque réussite, en parts (converties en vrais points par payer).
-  const PT = { alveole: 10, pli: 2, serie: 1, or: 14, orRebond: 3, trait: 10, pastille: 1, rangee: 12, cinq: 8, gelule: 1, plaquette: 14, jour: 12, coup: 8, direct: 4, tete: 14, net: 14 };
+  const PT = { alveole: 10, pli: 2, serie: 1, or: 18, orRebond: 3, trait: 10, pastille: 1, rangee: 12, cinq: 8, gelule: 1, plaquette: 14, jour: 12, coup: 8, direct: 4, vise: 3, bord: 3, tenue: 8, tete: 14, net: 14 };
   // Une plaquette : centre (x, y), grille de c alvéoles sur r rangs (ou un patron de lignes, x pour une alvéole), puis ses particularités.
   const pq = (x, y, grille, o) => Object.assign({ x, y, grille }, o);
   const DESSINES = [
-    { titre: "La paillasse du matin", theme: 0, genre: "percer", but: 20, v: 290, larg: 86, vies: 3, sauve: 1,
+    { titre: "La paillasse du matin", theme: 0, genre: "percer", but: 20, v: 284, larg: 86, vies: 3, sauve: 1,
       plaq: [pq(82, 128, [5, 3], { coul: 0 }), pq(238, 128, [5, 3], { coul: 3 })] },
     { titre: "Le pilulier à deux cases", nouveau: "Les pastilles tombent : chacune dans sa case", theme: 1, genre: "ranger", but: 14, v: 320, larg: 90, vies: 3, cases: 2, chute: 1, sauve: 1,
       plaq: [pq(82, 96, [5, 2], { coul: 0 }), pq(238, 96, [5, 2], { coul: 1 }), pq(82, 172, [5, 2], { coul: 1 }), pq(238, 172, [5, 2], { coul: 0 })] },
@@ -34,7 +34,7 @@
     { titre: "La conditionneuse géante", nouveau: "Trois têtes de scellage à arrêter. Gare aux rebuts !", theme: 9, genre: "machine", but: 3, v: 420, larg: 68, vies: 3, bonus: 8, depart: 1, machine: { pv: 4, amp: 44, per: 9, pond: 6, rebut: 5.2 }, plaq: [] },
   ];
   // Par niveau : secondes données, durée d'un atelier mené sans faute, retard qui fait perdre toute la prime de rapidité, parts de beaux tirs du même atelier, toutes ses parts (mesurés par l'étalon, commande « montee »).
-  const MESURES = [[75, 35, 36, 46, 226], [90, 33, 26, 60, 430], [115, 52, 30, 90, 470], [95, 48, 32, 100, 330], [110, 55, 34, 80, 255], [115, 40, 27, 145, 470], [112, 30, 30, 150, 510], [115, 35, 30, 235, 665], [115, 28, 27, 300, 820], [110, 64, 30, 62, 552]]; DESSINES.forEach((p, i) => { [p.temps, p.tv, p.tw, p.st0, p.U] = MESURES[i]; });
+  const MESURES = [[75, 36, 34, 126, 300], [90, 30, 32, 84, 500], [115, 48, 40, 98, 495], [95, 43, 36, 122, 375], [110, 42, 44, 112, 295], [115, 42, 36, 122, 525], [112, 33, 32, 158, 610], [115, 28, 30, 106, 705], [115, 32, 32, 152, 890], [110, 44, 40, 80, 440]]; DESSINES.forEach((p, i) => { [p.temps, p.tv, p.tw, p.st0, p.U] = MESURES[i]; });
   // Au-delà : les ateliers reviennent en équipe de nuit, avec une règle empruntée à un autre.
   const TOURNEES = [["Le matin, à contre-vent", 0, { vent: { a: 300, per: 6, y0: 230, y1: 440 }, pv: 2, but: 24 }], ["Le tri à trois cases", 1, { cases: 3, but: 18 }], ["Le tapis en surrégime", 2, { tapis: { v: 10.5, tous: 8, grille: [3, 2] }, but: 7 }], ["La chambre froide dans le noir", 3, { nuit: 1, but: 24 }],
     ["Le semainier venté", 4, { but: 5, vent: { a: 240, per: 7, y0: 240, y1: 440 } }], ["La hotte à double comprimé", 5, { depart: 2, but: 28, fournees: 1 }], ["Le lot rappelé, seconde vague", 6, { pv: 2, but: 24, fournees: 1 }], ["La panne, suite et fin", 7, { but: 33, depart: 2, fournees: 1 }], ["L'électroaimant emballé", 8, { but: 29, fournees: 1 }], ["La conditionneuse contre-attaque", 9, { machine: { pv: 5, amp: 52, per: 7, pond: 5, rebut: 4.4 } }]];
@@ -65,15 +65,18 @@
   // Même épreuve pour tous à un niveau donné. Un flux par sorte de hasard (rebonds, gélules, pastilles, or, tapis), pour que ce que fait le joueur ne décale pas le reste.
   const TIRAGES = [3, 0, 5, 4, 5, 4, 4, 4, 3, 0];
   const tirage = n => typeof PharmacoSocle !== "undefined" && PharmacoSocle.graineNiveau ? PharmacoSocle.graineNiveau("blisters", n, TIRAGES[n]) : 1 + n;
-  function creer(p, graine, reserve) {
-    const g0 = graine || tirage(p.n), flux = k => mulberry(g0 + k * 7919), s = { p, h: flux(0), hb: flux(1), hp: flux(2), ho: flux(3), ht: flux(4), t: 0, reste: p.temps, x: LX / 2, cx: LX / 2, dir: 0, vk: 0, larg: p.larg, vies: p.vies + (reserve || 0), billes: [], plaq: [], past: [], evts: [],
-      fait: 0, pts: 0, pre: 0, apres: 0, parts: 0, style: 0, primes: null, fournee: 1, serie: 0, volee: 0, vides: 0, touches: 0, cinq: 0, fini: false, reussi: false, panne: "", perdus: 0, echap: 0, jour: 0, rouges: 0, largeT: 0, collantT: 0, perceT: 0, filet: 0, orT: 2, or: null, spawn: 3, gel: 0, venta: 0, aimantOn: 0, acc: 0, renvois: 0,
+  function creer(p, graine) {
+    const g0 = graine || tirage(p.n), flux = k => mulberry(g0 + k * 7919), s = { p, h: flux(0), hb: flux(1), hp: flux(2), ho: flux(3), ht: flux(4), t: 0, reste: p.temps, x: LX / 2, cx: LX / 2, dir: 0, vk: 0, larg: p.larg, vies: p.vies, billes: [], plaq: [], past: [], evts: [],
+      fait: 0, pts: 0, pre: 0, apres: 0, parts: 0, style: 0, primes: null, fournee: 1, suite: 0, directs: 0, serie: 0, volee: 0, vides: 0, touches: 0, cinq: 0, fini: false, reussi: false, panne: "", perdus: 0, echap: 0, jour: 0, rouges: 0, largeT: 0, collantT: 0, perceT: 0, filet: 0, orT: 2, or: null, spawn: 3, gel: 0, nbGel: 0, venta: 0, aimantOn: 0, acc: 0, renvois: 0,
       st: { alveoles: 0, plaquettes: 0, traits: 0, visees: 0, rangees: 0, serie: 0 } };
-    for (const d of p.plaq) s.plaq.push(plaquette(d));
+    for (const d of p.plaq) s.plaq.push(garnir(s, plaquette(d)));
     if (p.machine) s.machine = { x: LX / 2, y: 58, dw: 112, bas: 86, t: 0, pondT: 2.2, rebutT: 4, lane: 0, tetes: [-74, 0, 74].map(dx => ({ dx, pv: p.machine.pv, max: p.machine.pv, choc: -9 })) };
     s.total = s.plaq.reduce((a, q) => a + (q.piege ? 0 : q.n), 0); servir(s);
     return s;
   }
+  // Les gélules sont cachées dans des alvéoles fixes, marquées d'un point : une toutes les p.bonus alvéoles, chacune son tour.
+  const GELULES = ["large", "double", "filet", "perce"];
+  function garnir(s, q) { if (s.p.bonus && !q.piege) for (const a of q.A) if ((s.gel++ + 3) % s.p.bonus === 0) a.bonus = GELULES[s.nbGel++ % 4]; return q; }
   function servir(s) { s.billes.push({ x: s.x, y: YP - RB, vx: 0, vy: 0, v: s.p.v, touches: 0, colle: true, tc: 0, calme: 0, chocs: 0, saut: 0, rot: 0, sansPlateau: 0, direct: false }); s.volee++; s.serie = 0; }
   const dire = (s, k, x, y, v) => s.evts.push({ k, x, y, v });
   const monde = (q, a) => { if (!q.ang) return [q.x + a.lx, q.y + a.ly]; const c = Math.cos(q.ang), i = Math.sin(q.ang); return [q.x + a.lx * c - a.ly * i, q.y + a.lx * i + a.ly * c]; };
@@ -87,9 +90,9 @@
     s.parts += u; const g = Math.min(Math.max(10, arr10(u * s.p.k0 * c * (1 - s.pre / BAR.plafond))), Math.max(0, Math.ceil(1000 * c / 10) * 10 - 10 - s.pts)); s.pts += g; s.pre = s.pts / c; return g;
   }
   const score = s => Math.min(3000 * s.p.coef, s.pts + (s.primes || []).reduce((a, q) => a + q[1], 0));
-  // Les primes de fin sont entières à partir de douze renvois (seize au premier niveau) : un plateau posé là ou agité au hasard, qu'un seul comprimé chanceux ferait gagner, n'en tire presque rien.
+  // Les primes de fin sont entières à partir de huit renvois (onze au premier niveau) : un plateau posé là ou agité au hasard, qu'un seul comprimé chanceux ferait gagner, n'en tire presque rien.
   function primer(s) {
-    const p = s.p, k = Math.pow(Math.min(1, s.renvois / (p.n ? 12 : 16)), 2), h = v => Math.ceil(v * k * p.coef / 10 - 1e-6) * 10, f = s.perdus + (s.rouges >> 2);
+    const p = s.p, k = Math.pow(Math.min(1, s.renvois / (p.n ? 8 : 11)), 2), h = v => Math.ceil(v * k * p.coef / 10 - 1e-6) * 10, f = s.perdus + (s.rouges >> 2);
     s.primes = [["Rapidité, " + Math.round(s.tOk) + " s", h(BAR.temps * bornes(1 - (s.tOk - p.tv) / p.tw, 0, 1.1))], [f ? f + (f > 1 ? " maladresses" : " maladresse") : "Aucun comprimé perdu", h(BAR.propre[Math.min(f, BAR.propre.length - 1)])], ["Beaux tirs", h(BAR.style * Math.min(1, s.style / p.st0))]].filter(q => q[1] > 0);
   }
 
@@ -103,17 +106,18 @@
   function gagner(s, q, a, x, y, b) {                                            // une alvéole cède
     s.st.alveoles++; s.serie++; s.st.serie = Math.max(s.st.serie, s.serie); q.version++;
     if (q.voleeId !== s.volee) { q.voleeId = s.volee; q.volee = 0; } q.volee++;
-    { const e = PT.serie * Math.min(6, s.serie - 1); s.style += e; dire(s, "perce", x, y, { serie: s.serie, coul: q.coul, g: payer(s, PT.alveole + e) }); }
+    { const e = PT.serie * Math.min(6, s.serie - 1); dire(s, "perce", x, y, { serie: s.serie, coul: q.coul, g: payer(s, PT.alveole + e) }); }
     if (s.serie % 5 === 0) dire(s, "serie", x, y, s.serie);
-    if (s.or && s.or.a === a) { const d = b && b.direct; if (d) s.st.visees++; dire(s, "or", x, y, { d, g: payer(s, d ? PT.or : PT.orRebond, true) }); s.or = null; s.orT = 3; }
+    if (s.or && s.or.a === a) { const d = b && b.direct; if (d) s.st.visees++; dire(s, "or", x, y, { d, g: payer(s, d ? PT.or : PT.orRebond, d) }); s.or = null; s.orT = 3; }
+    else if (b && b.direct && b.touches && ++s.directs) dire(s, "vise", x, y, payer(s, PT.vise, true));
     if (b) b.direct = false;
     s.touches = 0;
     if (s.p.genre === "percer") s.fait++;
-    if (s.p.bonus && ++s.gel >= s.p.bonus) { s.gel = 0; const L = ["large", "perce", "double", "filet"], k = L[Math.floor(s.hb() * 4)]; s.past.push({ x, y, v: 118, bonus: k, coul: 0, r: 0 }); }
-    else { const a = s.hp(), v = s.hp(), r = s.hp(); if (a < s.p.chute && s.past.length < 6) s.past.push({ x, y, v: 105 + 25 * v, coul: q.coul, r: r * 6 }); }
+    if (a.bonus) s.past.push({ x, y, v: 118, bonus: a.bonus, coul: 0, r: 0 });
+    else if ((a.c * 3 + a.r * 5) % 10 < s.p.chute * 10 && s.past.length < 6) s.past.push({ x, y, v: 116, coul: q.coul, r: a.c });
     if (q.A.every(z => z.pv <= 0)) {
       q.vide = true; s.st.plaquettes++; s.vides++; if (s.p.genre === "vider") s.fait++;
-      const trait = q.volee >= Math.min(3, q.n); if (trait) s.st.traits++; const u = s.p.genre === "vider" ? PT.plaquette : 0; if (trait) s.style += PT.trait; dire(s, trait ? "trait" : "vide", q.x, q.y, { q, g: u || trait ? payer(s, u + (trait ? PT.trait : 0)) : 0 });
+      const trait = q.volee >= Math.min(3, q.n); if (trait) s.st.traits++; const u = s.p.genre === "vider" ? PT.plaquette : 0; dire(s, trait ? "trait" : "vide", q.x, q.y, { q, g: u || trait ? payer(s, u + (trait ? PT.trait : 0)) : 0 });
     }
     if (q.jours && q.A.every(z => z.c !== s.jour || z.pv <= 0)) { s.fait++; s.jour++; dire(s, "jour", x, y, { k: s.jour, g: payer(s, PT.jour) }); if (s.jour >= q.C && s.fait < s.p.but) s.jour = 0; }
     if (q.jours) s.sousJour = s.fait + q.A.filter(z => z.c === s.jour && z.pv <= 0).length / q.R;
@@ -131,13 +135,16 @@
     if (s.machine) for (const t of s.machine.tetes) if (t.pv > 0) { const an = Math.atan2(s.machine.x + t.dx - b.x, b.y - s.machine.bas - 8), d = Math.abs(an - a0); if (d < bd) { bd = d; best = an; } }
     return best;
   }
+  // L'angle du départ ne dépend que de l'endroit touché, du milieu (tout droit, ou presque) au bord (très de côté) : le même geste donne toujours le même tir.
+  const angleDe = u => { const a = u * RG.angle; return Math.abs(a) < 0.05 ? (a < 0 ? -0.05 : 0.05) : a; };
   function plateau(s, b) {
     const demi = s.larg / 2 + 5, u = bornes((b.x - s.x) / demi, -1, 1); b.touches++; s.renvois++; b.v = s.p.v * Math.min(RG.vMax, 1 + RG.gain * b.touches);
-    let an = u * RG.angle + 0.1 * Math.atan2(b.vx, Math.abs(b.vy)) + (s.h() - 0.5) * 0.06; if (Math.abs(an) < 0.07) an = (s.h() < 0.5 ? -1 : 1) * 0.07;
+    const an0 = angleDe(u); let an = an0;
     b.vx = Math.sin(an) * b.v; b.vy = -Math.cos(an) * b.v; b.y = YP - RB; s.touches++;
     // Rien percé depuis trois renvois : le guide optique corrige un peu la route, pour que la dernière alvéole reste à portée.
     if (s.touches > 3) { const c = viser(s, b), m = Math.min(0.2, 0.05 * (s.touches - 2)); if (c !== null) { const d = bornes(c - an, -m, m); an += d; b.vx = Math.sin(an) * b.v; b.vy = -Math.cos(an) * b.v; b.guide = 0.6; } }
     filer(b, 0.4); b.calme = 0; b.saut = 0; b.direct = true; b.sansPlateau = 0; s.volee++; s.serie = 0; dire(s, "plateau", b.x, YP, u);
+    s.suite++; if (Math.abs(u) > 0.6 && s.suite > 1) dire(s, "rattrape", b.x, YP, payer(s, PT.bord, true)); if (s.suite % 8 === 0) dire(s, "tenue", b.x, YP, { k: s.suite, g: payer(s, PT.tenue, true) });
   }
   function lancer(s) { const b = s.billes.find(b => b.colle); if (!b || b.tc < 0.25) return; s.attend = false; const a = visee(b); b.colle = false; b.vx = Math.sin(a) * b.v; b.vy = -Math.cos(a) * b.v; b.t0 = s.t; b.direct = true; filer(b, 0.4); dire(s, "lance", b.x, b.y); if (s.p.depart > 1 && !s.double) { s.double = true; dedoubler(s, b); } }
   const visee = b => Math.sin(b.tc * 2.1) * 0.75;
@@ -156,7 +163,7 @@
     if (c === o.coul) { s.st.rangees++; s.cinq++; const g = payer(s, PT.rangee); if (s.cinq % 5 === 0) dire(s, "cinq", o.x, YP, { k: s.cinq, g: payer(s, PT.cinq, true) }); if (s.p.genre === "ranger") s.fait++; dire(s, "range", o.x, YP, { ok: 1, coul: o.coul, c, g }); }
     else { s.cinq = 0; dire(s, "range", o.x, YP, { ok: 0, coul: o.coul, c }); }
   }
-  function entrer(s, d) { const q = plaquette(d); q.y = -40; q.vers = d.y; s.plaq.push(q); return q; }
+  function entrer(s, d) { const q = garnir(s, plaquette(d)); q.y = -40; q.vers = d.y; s.plaq.push(q); return q; }
   function fin(s, reussi, panne) { if (s.fini) return; s.fini = true; s.panne = panne || ""; if (reussi) primer(s); dire(s, "fin", s.x, YP, reussi); }
 
   function unPas(s) {
@@ -185,7 +192,7 @@
     const M = s.machine;
     if (M && !s.reussi) {
       const morts = M.tetes.filter(t => t.pv <= 0).length, vit = 1 + 0.25 * morts; M.t += dt * vit; M.x = LX / 2 + p.machine.amp * Math.sin(M.t / p.machine.per * 6.2832);
-      M.pondT -= dt * vit; if (M.pondT <= 0) { M.pondT = p.machine.pond; if (s.plaq.length < 5) { const x = [58, 160, 262][M.lane++ % 3], q = plaquette(pq(x, 104, [3, 1], { coul: [0, 1, 4][M.lane % 3], pv: 1, v: 13 })); s.plaq.push(q); dire(s, "pond", x, 104); } }
+      M.pondT -= dt * vit; if (M.pondT <= 0) { M.pondT = p.machine.pond; if (s.plaq.length < 5) { const x = [58, 160, 262][M.lane++ % 3], q = plaquette(pq(x, 104, [3, 1], { coul: [0, 1, 4][M.lane % 3], pv: 1, v: 13 })); garnir(s, q); s.plaq.push(q); dire(s, "pond", x, 104); } }
       M.rebutT -= dt * vit; if (M.rebutT <= 0) { M.rebutT = p.machine.rebut; const v = M.tetes.filter(t => t.pv > 0), t = v[Math.floor(s.ht() * v.length)]; s.past.push({ x: bornes(M.x + t.dx, 16, LX - 16), y: M.bas + 16, v: 150, rebut: 1, r: 0, coul: 0 }); }
     }
     /* l'alvéole d'or : une à la fois, quelques secondes */
@@ -217,7 +224,7 @@
         if (d < RB) { if (d < 0.001) { b.y = M.bas + RB; b.vy = Math.abs(b.vy); filer(b, 0.34); } else { renvoi(b, dx / d, dy / d); b.x += dx / d * (RB - d); b.y += dy / d * (RB - d); } b.chocs++; if (s.t - (M.choc || 0) > 0.2) { M.choc = s.t; dire(s, "tole", b.x, b.y); } }
         for (const t of M.tetes) if (t.pv > 0) { const tx = M.x + t.dx, ty = M.bas + 8, ex = b.x - tx, ey = b.y - ty, e = Math.hypot(ex, ey); if (e < 16 + RB && e > 0) { renvoi(b, ex / e, ey / e); b.x = tx + ex / e * (16 + RB); b.y = ty + ey / e * (16 + RB); b.calme = 0; s.touches = 0; if (s.t - t.choc > 0.25) { t.choc = s.t; t.pv--; s.serie++; s.st.serie = Math.max(s.st.serie, s.serie); if (b.direct) dire(s, "adresse", tx, ty, payer(s, PT.direct, true)); b.direct = false; if (t.pv <= 0) { s.fait++; dire(s, "tete", tx, ty, { k: s.fait, g: payer(s, PT.coup + PT.tete) }); } else dire(s, "coup", tx, ty, payer(s, PT.coup)); } } }
       }
-      if (b.x < RB) { b.x = RB; if (b.vx < 0) { b.vx = -b.vx; b.chocs++; dire(s, "bord", 0, b.y); } } else if (b.x > LX - RB) { b.x = LX - RB; if (b.vx > 0) { b.vx = -b.vx; b.chocs++; dire(s, "bord", LX, b.y); } }
+      if (b.x < RB) { b.x = RB; if (b.vx < 0) { b.vx = -b.vx; b.chocs++; b.direct = false; dire(s, "bord", 0, b.y); } } else if (b.x > LX - RB) { b.x = LX - RB; if (b.vx > 0) { b.vx = -b.vx; b.chocs++; b.direct = false; dire(s, "bord", LX, b.y); } }
       if (b.y < YT + RB) { b.y = YT + RB; if (b.vy < 0) { b.vy = -b.vy; b.chocs++; filer(b, 0.34); dire(s, "bord", b.x, YT); } }
       if (b.vy > 0 && b.y >= YP - RB && y0 < YP - RB + 7 && Math.abs(b.x - s.x) <= s.larg / 2 + RB * 0.6) plateau(s, b);
       if (b.y > YF) {
@@ -231,20 +238,19 @@
       if (!s.billes.length) {
         if (s.reussi) return fin(s, true);
         if (s.offert) { s.offert = 0; p.sauve = 0; servir(s); dire(s, "offert", s.x, YP); }
-        else { s.vies--; s.perdus++; s.perceT = 0; dire(s, "perdu", s.x, YF, s.vies); if (s.vies <= 0) return fin(s, false, "plus de comprimé"); servir(s); }
+        else { s.vies--; s.perdus++; s.suite = 0; s.perceT = 0; dire(s, "perdu", s.x, YF, s.vies); if (s.vies <= 0) return fin(s, false, "plus de comprimé"); servir(s); }
       } else dire(s, "tombe", s.x, YF);
     }
     /* l'objectif et la fin */
     if (!s.reussi && avance(s) >= 0.9999) {
-      const g = Math.max(arr10(BAR.prime * p.coef), 1000 * p.coef - s.pts), r = Math.max(0, s.reste); s.pts += g; s.reussi = true; s.tOk = s.t;
+      const g = Math.max(arr10((BAR.prime + (p.genre === "percer" ? 0 : 60)) * p.coef), 1000 * p.coef - s.pts), r = Math.max(0, s.reste); s.pts += g; s.reussi = true; s.tOk = s.t;
       dire(s, "reussi", LX / 2, 260, { r: Math.floor(r), g }); s.reste = p.genre === "percer" ? RG.prolonge : 1.1;
     }
     if (s.reussi && p.genre === "percer" && !vivantes(s)) { dire(s, "net", LX / 2, 200, payer(s, PT.net)); return fin(s, true); }
     if (s.reste <= 0) return fin(s, s.reussi, s.reussi ? "" : "temps écoulé");
   }
   function pas(s, dt) { s.acc = Math.min(s.acc + dt, 0.5); while (s.acc >= DT && !s.fini) { s.acc -= DT; unPas(s); } }
-  const reserveApres = s => s.reussi && !s.perdus ? Math.min(RG.reserveMax, Math.max(0, s.vies - s.p.vies) + 1) : s.reussi ? Math.min(RG.reserveMax, Math.max(0, s.vies - s.p.vies)) : 0;
-  const coeur = { TIRAGES, tirage, BAR, LX, YT, YP, YF, RB, RA, LIGNE, plan, creer, unPas, pas, lancer, visee, score, avance, monde, ouvrable, vivantes, reserveApres, mulberry, RG, PT, NB: DESSINES.length };
+  const coeur = { TIRAGES, tirage, BAR, LX, YT, YP, YF, RB, RA, LIGNE, plan, creer, unPas, pas, lancer, visee, score, avance, monde, ouvrable, vivantes, angleDe, mulberry, RG, PT, NB: DESSINES.length };
   if (typeof module !== "undefined" && module.exports) { module.exports = coeur; return; }
 
   /* ================= Le dessin ================= */
@@ -512,7 +518,7 @@
   }
 
   function jouer(el, opt) {
-    const { cv, ctx, xDe, liberer } = monter(el, H), n = opt.niveau || 0, p = plan(n), mem = opt.memoire || {}, s = Object.assign(creer(p, opt.graine || tirage(n), mem.reserve || 0), { attend: true }), th = THEMES[p.theme];
+    const { cv, ctx, xDe, liberer } = monter(el, H), n = opt.niveau || 0, p = plan(n), s = Object.assign(creer(p, opt.graine || tirage(n)), { attend: true }), th = THEMES[p.theme];
     const calme = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches), tactile = !!(window.matchMedia && matchMedia("(pointer: coarse)").matches) || "ontouchstart" in window;
     const ALLEGE = { cran: 0, fige: false }, DEFINITION = [9, 1.6, 1.1];
     let fiche = !!opt.fiche, ficheT = 0, horl = 0, clos = false, tFin = 0, minuterie = 0, dit = 0, plus = 0, vuP = 0, secousse = 0, msg = "", msgC = Y, msgT = -9, decor = null, rDecor = 0, logoVu = false, compteEclats = 0;
@@ -548,12 +554,13 @@
 
     /* ----- messages, éclats, évènements du cœur ----- */
     const annoncer = (t, c) => { msg = t; msgC = c || Y; msgT = horl; };
-    const bulle = (x, y, t, c) => { bulles.push({ x: px(x, y), y: py(y, 14), t: 0, m: t, c: c || Y }); if (bulles.length > 5) bulles.shift(); };
+    const bulle = (x, y, t, c) => { if (!t) return; const X = px(x, y); let Yb = py(y, 14); for (let k = 0; k < 6 && bulles.some(b => b.t < 0.8 && Math.abs(b.x - X) < 21 + 3.4 * (b.m.length + t.length) && Math.abs(b.y - Yb) < 17); k++) Yb -= 18; bulles.push({ x: X, y: Yb, t: 0, m: t, c: c || Y }); if (bulles.length > 8) bulles.shift(); };   // jamais l'une sur l'autre
     const gerbe = (x, y, k, v, C) => { if (calme) return; if (ALLEGE.cran) k = Math.ceil(k / 2); for (let i = 0; i < k; i++) { const a = Math.random() * 6.283, w = v * (0.35 + Math.random() * 0.8); eclatsBouts.push({ x: px(x, y), y: py(y, 6), vx: Math.cos(a) * w, vy: Math.sin(a) * w - v * 0.5, t: 0, m: 0.5 + Math.random() * 0.5, r: Math.random() * 6, w: Math.random() * 16 - 8, l: 2 + Math.random() * 3.5, c: C ? C[i % C.length] : 0 }); } if (eclatsBouts.length > 110) eclatsBouts.splice(0, eclatsBouts.length - 110); };
     const NOM = { large: ["Plateau élargi", "#7BE0B0"], perce: ["Comprimé perforant", O], double: ["Un comprimé de plus", P], filet: ["Film de secours", "#8FC7E8"] };
     let tic = -9; const petit = q => { if (horl - tic > 0.08) { tic = horl; vib(q); } };
     const gain = v => { plus += v; return v ? " + " + v : ""; };                    // ce qui s'affiche est exactement ce qui est gagné en haut
     const JOUE = {
+      vise: e => bulle(e.x, e.y, "Tir direct" + gain(e.v), "#8FD6FF"), rattrape: e => bulle(e.x, YP - 26, "Du bord" + gain(e.v), "#8FD6FF"), tenue: e => { annoncer(e.v.k + " renvois sans le perdre" + gain(e.v.g), "#7BE0B0"); vib("ok"); },
       plateau: e => { ondes.push({ x: e.x, y: YP, t: 0, c: th.vif, r: 24, d: 0.3 }); petit("tic"); }, bord: () => {}, lance: () => vib("coup"),
       perce: e => { gerbe(e.x, e.y, 7, 120); flash(e.x, e.y, COUL[e.v.coul], 1.1, 0.4); petit("tic"); bulle(e.x, e.y, gain(e.v.g).trim(), e.v.serie > 4 ? "#FF9BD0" : e.v.serie > 1 ? Y : CR); }, plie: e => { bulle(e.x, e.y, gain(e.v).trim(), "#CFC0F5"); gerbe(e.x, e.y, 3, 70); petit("coup"); }, refus: e => ondes.push({ x: e.x, y: e.y, t: 0, c: "#B9A6F0", r: 16, d: 0.25 }), tole: () => petit("tic"),
       serie: e => { bulle(e.x, e.y - 24, "Série × " + e.v, FETE[(e.v / 5) % 5 | 0]); vib("ok"); }, or: e => { bulle(e.x, e.y - 24, (e.v.d ? "En plein dans l'or" : "Or, par ricochet") + gain(e.v.g), Y); vib(e.v.d ? "bravo" : "ok"); flash(e.x, e.y, Y, 2.2, 0.6); gerbe(e.x, e.y, 12, 170, [Y, "#FFF3B0"]); },
@@ -573,7 +580,7 @@
     function dPlaquette(q) {
       const X = px(q.x, q.y), Yy = py(q.y), e = ech(q.y), v = aplat(q.y), c = plaque(q); ctx.save(); ctx.translate(X, Yy); ctx.scale(e, v); if (q.ang) ctx.rotate(q.ang); ctx.drawImage(c, -c.w / 2, -c.h / 2, c.w, c.h);
       if (!calme && !ALLEGE.cran) { const u = ((horl * 0.16 + q.x0 / 400) % 1) * 3 - 1, a = q.larg / 2, x = a * 2 * u - a; if (x > -a - 30 && x < a + 30) { ctx.beginPath(); ctx.roundRect(-a, -q.haut / 2, 2 * a, q.haut, 6); ctx.clip(); ctx.globalCompositeOperation = "lighter"; const g = ctx.createLinearGradient(x - 24, 0, x + 24, 10); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.5, "rgba(255,255,255,.4)"); g.addColorStop(1, "rgba(255,255,255,0)"); if (q.n === q.C * q.R) { ctx.fillStyle = g; ctx.fillRect(x - 26, -q.haut / 2, 52, q.haut); } } } ctx.restore();
-      for (const a of q.A) if (a.pv > 0) { const [x, y] = monde(q, a), et = q.piege ? "" : q.jours && a.c !== s.jour ? "ferme" : a.max > 1 ? a.pv > 1 ? "alu" : "fendu" : "", k = ech(y), u = Math.max(0, 1 - (s.t - a.choc) / 0.18), or = s.or && s.or.a === a; if (or) eclairer(x, y, 6, "#FFD23C", calme ? 0.8 : 0.62 + 0.3 * Math.sin(horl * 3), 0.78); poser(dome(q.piege ? 5 : q.coul, et), px(x, y), py(y, 3), k * (1 + 0.1 * u), k * (0.93 - 0.2 * u)); if (or) { ctx.strokeStyle = "#FFE680"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(px(x, y), py(y, 3), 13.5 * k, 12 * k, 0, 0, 6.3); ctx.stroke(); } }
+      for (const a of q.A) if (a.pv > 0) { const [x, y] = monde(q, a), et = q.piege ? "" : q.jours && a.c !== s.jour ? "ferme" : a.max > 1 ? a.pv > 1 ? "alu" : "fendu" : "", k = ech(y), u = Math.max(0, 1 - (s.t - a.choc) / 0.18), or = s.or && s.or.a === a; if (or) eclairer(x, y, 6, "#FFD23C", calme ? 0.8 : 0.62 + 0.3 * Math.sin(horl * 3), 0.78); poser(dome(q.piege ? 5 : q.coul, et), px(x, y), py(y, 3), k * (1 + 0.1 * u), k * (0.93 - 0.2 * u)); if (or) { ctx.strokeStyle = "#FFE680"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(px(x, y), py(y, 3), 13.5 * k, 12 * k, 0, 0, 6.3); ctx.stroke(); } if (a.bonus) { ctx.fillStyle = GELULE[a.bonus]; ctx.strokeStyle = "#FFF"; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(px(x, y) + 7 * k, py(y, 3) - 6 * k, 3.6 * k, 0, 6.3); ctx.fill(); ctx.stroke(); } }
       if (q.jours) for (let i = 0; i < q.C; i++) { const x = q.x + (i - (q.C - 1) / 2) * q.pas, y = q.y + q.haut / 2 + 9; texte(ctx, JOURS[i], px(x, y), py(y), 9, i === s.jour ? "#FFE08A" : i < s.jour ? "#7BE0B0" : "rgba(255,255,255,.55)"); }
     }
     function dTapis() { for (const x of [54, 160, 266]) for (let i = 0; i < 9; i++) { const y = (i * 48 + s.t * p.tapis.v) % 432 - 24; if (y < 4 || y > LIGNE - 16) continue; const e = ech(y); ctx.strokeStyle = "rgba(255,166,61," + (0.18 + 0.2 * y / LIGNE) + ")"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px(x - 12, y), py(y)); ctx.lineTo(px(x, y + 9), py(y + 9)); ctx.lineTo(px(x + 12, y), py(y)); ctx.stroke(); } }
@@ -603,7 +610,13 @@
       ombre(b.x + (b.saut ? 4 : 0), b.y + (b.saut ? 6 : 2), 9, 6.5, 0.42); eclairer(b.x, b.y, z, feu ? "#FF8A28" : p.nuit ? "#FFE9B0" : th.vif, feu ? 0.95 : p.nuit ? 0.8 : 0.42, feu ? 1 : p.nuit ? 1.2 : 0.75); poser(compr(), X, Yy, k * 1.1); ctx.save(); ctx.translate(X, Yy); if (!calme) ctx.rotate(b.rot * 0.35); poser(face(), 0, 0, k * 1.1); ctx.restore(); if (b.guide > 0) { ctx.strokeStyle = "rgba(123,224,176," + Math.min(1, b.guide * 2) + ")"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X, Yy, 13 * k, 0, 6.3); ctx.stroke(); }
       if (b.colle && !fiche) { const a = visee(b), L = []; for (let d = 26; d < 130; d += 15) L.push([b.x + Math.sin(a) * d, b.y - Math.cos(a) * d]); L.forEach(([x, y], i) => { ctx.fillStyle = "rgba(255,240,170," + (1 - i * 0.11) + ")"; ctx.beginPath(); ctx.arc(px(x, y), py(y, 6), 3.4 - i * 0.25, 0, 6.3); ctx.fill(); }); }
     }
+    // Le comprimé redescend : le premier tronçon de son prochain départ, d'après l'endroit où il va toucher le plateau.
+    function dTir() {
+      const b = s.billes.filter(b => !b.colle && b.vy > 0 && b.y < YP - RB).sort((a, c) => c.y - a.y)[0]; if (!b || clos) return; const dt = (YP - RB - b.y) / b.vy; if (dt > 0.7) return; const m = RB, w = LX - 2 * m; let x = b.x - m + b.vx * dt; x = ((x % (2 * w)) + 2 * w) % (2 * w); if (x > w) x = 2 * w - x; x += m;
+      if (Math.abs(x - s.x) > s.larg / 2 + RB * 0.6) return; const a = coeur.angleDe(bornes((x - s.x) / (s.larg / 2 + 5), -1, 1)); for (let i = 0; i < 7; i++) { const d = 14 + i * 15, X = x + Math.sin(a) * d, Y0 = YP - RB - Math.cos(a) * d; if (X < 0 || X > LX) break; ctx.fillStyle = "rgba(255,240,170," + (0.85 - i * 0.1) + ")"; ctx.beginPath(); ctx.arc(px(X, Y0), py(Y0, 6), 3 - i * 0.22, 0, 6.3); ctx.fill(); }
+    }
     function dPlateau() {
+      dTir();
       const y = YP + 8, X = px(s.x, y), w = s.larg * ech(y), Yh = py(YP) - 3; ctx.fillStyle = "rgba(5,0,25,.5)"; ctx.beginPath(); ctx.ellipse(X + 4, Yh + 28, w / 2 + 5, 8, 0, 0, 6.3); ctx.fill();
       dessPlateau(ctx, X, Yh, w, { cases: p.cases, petit: s.petitT > 0, large: Math.min(1, s.largeT / 2), forme: i => poser(sprite("p" + i, 28, 28, g => pastille(g, i, 8.2)), 0, 0, 0.62), dedans: (X, Y0) => { const R = recolte.slice(-Math.floor((w - 18) / 8)); R.forEach((c, i) => poser(sprite("p" + c, 28, 28, g => pastille(g, c, 8.2)), X + (i - (R.length - 1) / 2) * 8, Y0 + 8 - (i % 2), 0.42)); } });
     }
@@ -672,8 +685,8 @@
 
     const annonceScore = v => { v = Math.min(v, 3000 * p.coef); if (v === dit) return; dit = v; if (opt.onScore) try { opt.onScore(v); } catch (e) {} };
     function finir() {
-      clos = true; lache(); mem.reserve = reserveApres(s); vib(s.reussi ? "bravo" : "fin"); const st = s.st, d = [], pl = (k, a, b) => k + " " + (k > 1 ? b : a);
-      if (!s.reussi) d.push(s.panne, "objectif à " + Math.floor(100 * avance(s)) + " %"); d.push(pl(st.alveoles, "alvéole percée", "alvéoles percées")); if (st.serie > 2) d.push("série de " + st.serie + " sans plateau"); if (st.traits) d.push(pl(st.traits, "plaquette vidée d'un trait", "plaquettes vidées d'un trait")); if (st.visees) d.push(pl(st.visees, "tir direct dans l'or", "tirs directs dans l'or")); if (s.reussi && !s.perdus) d.push("aucun comprimé perdu"); if (mem.reserve) d.push(pl(mem.reserve, "comprimé de réserve", "comprimés de réserve")); if (s.reussi) d.push("pour gagner plus : " + (s.perdus ? "aucun comprimé perdu" : s.style < 0.6 * p.st0 ? "visez l'or et videz d'un trait" : "allez plus vite"));
+      clos = true; lache(); vib(s.reussi ? "bravo" : "fin"); const st = s.st, d = [], pl = (k, a, b) => k + " " + (k > 1 ? b : a);
+      if (!s.reussi) d.push(s.panne, "objectif à " + Math.floor(100 * avance(s)) + " %"); d.push(pl(st.alveoles, "alvéole percée", "alvéoles percées")); if (st.serie > 2) d.push("série de " + st.serie + " sans plateau"); if (st.traits) d.push(pl(st.traits, "plaquette vidée d'un trait", "plaquettes vidées d'un trait")); if (st.visees) d.push(pl(st.visees, "tir direct dans l'or", "tirs directs dans l'or")); if (s.reussi && !s.perdus) d.push("aucun comprimé perdu"); if (s.reussi) d.push("pour gagner plus : " + (s.perdus ? "aucun comprimé perdu" : s.style < 0.6 * p.st0 ? "visez l'or et videz d'un trait" : "allez plus vite"));
       const t = d.join(", "); minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin({ reussi: s.reussi, score: score(s), detail: t.charAt(0).toUpperCase() + t.slice(1), stats: Object.assign({}, st) }); }, s.reussi ? 2600 : 1500);
     }
     // Cadence : sous 40 images par seconde pendant deux secondes, un cran de moins ; rendu si l'image n'y gagne rien (téléphone bridé à 30).
