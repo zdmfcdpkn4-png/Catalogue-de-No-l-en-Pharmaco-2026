@@ -765,9 +765,11 @@
 
     /* --- Ce qui arrive --- */
     const mains = () => vu.S ? vu.S.bras[0][3].map((x, i) => (x + vu.S.bras[1][3][i]) / 2) : [0, 1, 0], pieds = () => vu.S ? vu.S.jambe[0][3] : [0, 0, 0], V0 = () => VUES[s.a], agrippe = () => /barre|portoirs|anneaux|arcons/.test(s.a);
+    let rangG = 0; // rang du geste réussi dans la figure : il fait monter la note
     function lire() {
       for (const e of s.evt.splice(0)) {
-        if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k, { combo: s.serie, force: e.q === undefined ? 0.6 : Math.min(1, e.q) });
+        if (e.k === "figure0") rangG = 0; else if (e.k === "geste" && e.q >= 0.5 && e.s !== "H") rangG++;
+        if (window.PharmacoArcadeSon && !(e.k === "geste" && e.s === "H" && e.q > 0 || e.k === "palier" && !e.monte)) { const d = { combo: s.serie, rang: e.k === "choix" ? e.d || 1 : rangG, force: e.k === "geste" && e.q < 0.5 || e.k === "plante" && !e.ok ? 0 : e.q === undefined ? 0.6 : Math.min(1, e.q) }; PharmacoArcadeSon.evt(e.k, d); if (e.k === "geste" && e.q >= 0.93) PharmacoArcadeSon.evt("pile", d); }
         if (e.k === "agres") { neuve(); cam = null; grains = []; traces = []; flottants = []; if (s.seg) annoncer(NOMS[s.a] + " !", 0); }
         else if (e.k === "carte") { neuve(); traces = []; eclat = null; rendu = null; sel = -1; if (s.a === "saut" || s.a === "sol") cam = null; }
         else if (e.k === "choix" || e.k === "ote" || e.k === "go") vib("tic");
