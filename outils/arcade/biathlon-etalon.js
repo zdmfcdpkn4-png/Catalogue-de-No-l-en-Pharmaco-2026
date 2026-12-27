@@ -17,20 +17,20 @@ let g = 11; const alea = () => { g = (g + 0x6D2B79F5) | 0; let t = Math.imul(g ^
 // Au tir : vise : erreur de visée au doigt (unités de la plaque, debout ; couché, le geste est plus fin) ; tourne : temps pour amener la mire ; bat : part des tirs lâchés entre deux battements ;
 // vent : part du vent qu'il oublie de corriger ; attend : attend l'éclaircie ; calme : pouls qu'il se fixe au tir ; idee : part des pas de tir où il joue l'idée du jour.
 const PROFILS = {
-  expert: { geste: 0.03, oublie: 0.01, cap: 0.15, retard: 0.08, gere: 0.95, vise: 0.7, tourne: 0.65, bat: 0.97, vent: 0.05, attend: 1, calme: 142, idee: 1 },
-  adroit: { geste: 0.045, oublie: 0.03, cap: 0.35, retard: 0.12, gere: 0.85, vise: 1.1, tourne: 0.85, bat: 0.85, vent: 0.15, attend: 0.9, calme: 146, idee: 0.95 },
-  moyen: { geste: 0.07, oublie: 0.08, cap: 0.65, retard: 0.2, gere: 0.55, vise: 1.9, tourne: 1.2, bat: 0.5, vent: 0.35, attend: 0.6, calme: 156, idee: 0.7 },
-  maladroit: { geste: 0.11, oublie: 0.17, cap: 1.1, retard: 0.32, gere: 0.2, vise: 2.9, tourne: 1.7, bat: 0.2, vent: 0.65, attend: 0.3, calme: 176, idee: 0.35 },
+  expert: { geste: 0.03, oublie: 0.01, cap: 0.15, retard: 0.08, gere: 0.95, vise: 0.7, tourne: 0.65, bat: 0.97, vent: 0.05, attend: 1, calme: 142, idee: 1, voit: 0.12, suit: 4.2, exige: 0.42, devance: 0.95 },
+  adroit: { geste: 0.045, oublie: 0.03, cap: 0.35, retard: 0.12, gere: 0.85, vise: 1.1, tourne: 0.85, bat: 0.85, vent: 0.15, attend: 0.9, calme: 146, idee: 0.95, voit: 0.16, suit: 3.6, exige: 0.55, devance: 0.8 },
+  moyen: { geste: 0.07, oublie: 0.08, cap: 0.65, retard: 0.2, gere: 0.55, vise: 1.9, tourne: 1.2, bat: 0.5, vent: 0.35, attend: 0.6, calme: 156, idee: 0.7, voit: 0.21, suit: 3, exige: 0.7, devance: 0.5 },
+  maladroit: { geste: 0.11, oublie: 0.17, cap: 1.1, retard: 0.32, gere: 0.2, vise: 2.9, tourne: 1.7, bat: 0.2, vent: 0.65, attend: 0.3, calme: 176, idee: 0.35, voit: 0.25, suit: 2.5, exige: 0.85, devance: 0.25 },
   // Un vrai pouce sur un vrai téléphone (demande du pharmacien : les autres visent mieux que lui) : retard constant de 40 à 120 ms, cadence qui dérive, un appui oublié sur huit, le même côté deux fois de temps en temps,
   // 0,3 à 0,5 s pour réagir à ce qui n'est pas un rythme, visée imprécise ; il ne lit ni le cœur, ni les battements, ni l'idée du pas de tir.
-  pouce: { geste: 0.06, derive: 0.05, oublie: 0.125, meme: 0.04, cap: 1.1, retard: 0.4, gere: 0.15, vise: 3, tourne: 1.7, bat: 0.15, vent: 0.7, attend: 0.3, calme: 176, idee: 0.2, pouce: 1 },
+  pouce: { geste: 0.06, derive: 0.05, oublie: 0.125, meme: 0.04, cap: 1.1, retard: 0.4, gere: 0.15, vise: 3, tourne: 1.7, bat: 0.15, vent: 0.7, attend: 0.3, calme: 176, idee: 0.2, pouce: 1, voit: 0.26, suit: 2.5, exige: 0.85, devance: 0.25 },
 };
 // Le pilote sans faute : il sert de mesure, pas de joueur. rate : cibles qu'il manque exprès ; part : la part de gestes, à ski et au tir, qu'il réussit.
-const PARFAIT = { geste: 0.008, oublie: 0, cap: 0.05, retard: 0.04, gere: 1, vise: 0.25, tourne: 0.6, bat: 1, vent: 0, attend: 1, calme: 142, idee: 1 };
+const PARFAIT = { geste: 0.008, oublie: 0, cap: 0.05, retard: 0.04, gere: 1, vise: 0.25, tourne: 0.6, bat: 1, vent: 0, attend: 1, calme: 142, idee: 1, voit: 0, suit: 8, exige: 0.22, devance: 1 };
 const RETARD = +(process.env.RETARD || 0) / 1000;   // retard de l'écran, en ms : RETARD=80
 function course(p, n, graine, forme, elan) {
   const s = J.creer(n, undefined, elan); void graine; const lat = p.pouce ? 0.04 + 0.08 * alea() : p.lat === undefined ? RETARD : p.lat, reac = p.pouce ? 0.3 + 0.2 * alea() : 0, sienne = p.pouce ? 0.72 + 0.3 * alea() : 0, part = p.part === undefined ? 1 : p.part, oublie = p.part === undefined ? p.oublie : 1 - part; let arater = p.rate || 0;
-  let joue = null, but = null, capE = 0, tCap = 0, prochain = 0, plan = null, cleP = ''; let glisse = 0; const file = [], actes = []; const dans = (dt, f) => actes.push([s.t + (s.phase === 'feux' ? -s.minuteur : 0) + dt, f]), H0 = () => s.t + (s.phase === 'feux' ? -s.minuteur : 0);
+  let joue = null, but = null, capE = 0, tCap = 0, prochain = 0, plan = null, cleP = ''; let glisse = 0; const regard = {}, file = [], actes = []; const dans = (dt, f) => actes.push([s.t + (s.phase === 'feux' ? -s.minuteur : 0) + dt, f]), H0 = () => s.t + (s.phase === 'feux' ? -s.minuteur : 0);
   // Le geste prévu : son écart, ou un raté franc (trop tôt, trop tard, du mauvais côté, ou rien).
   const prevoir = cle => { if (cle === cleP) return plan; cleP = cle; const r = alea() < oublie; if (p.pouce) { glisse = 0.75 * glisse + gauss() * p.derive * forme; return plan = { e: r ? 0.45 : gauss() * p.geste * forme + glisse, rien: r, faux: alea() < p.meme, saut: 0, fait: false }; } return plan = { e: r ? (alea() < 0.7 ? -0.3 - 0.08 * alea() : 0.23 + 0.03 * alea()) : gauss() * p.geste * forme + (p.biais || 0), faux: r && alea() < 0.3, saut: 0, fait: false }; };
   while (!s.fini && s.t < 400) {
@@ -49,17 +49,22 @@ function course(p, n, graine, forme, elan) {
         else if (a.t === 'jeter' || a.t === 'passer') { const q = prevoir('j' + s.L); if (!q.fait && -a.dans >= q.e * 1.2) { q.fait = true; dans(lat, () => { J.presser(s, 0); J.relacher(s); }); } } else if (s.tenu && s.tech !== 'd' && s.tech !== 'v' && s.charge === null) J.relacher(s); }
       but = null;
     } else if (s.phase === 'tir') {
-      const q = s.st; file.length = 0; actes.length = 0; if (joue === null || joue.q !== q) { joue = { q, oui: alea() < p.idee }; } const dore = q.or && (q.or.e === 1 || q.or.e === 2) && joue.oui ? q.or.i : -1;
-      if (q.vol || q.arme > 0 && !q.apnee || q.clos) { but = null; } else {
+      const q = s.st; file.length = 0; if (joue === null || joue.q !== q) { joue = { q, oui: alea() < p.idee }; } const dore = q.or && (q.or.e === 1 || q.or.e === 2) && joue.oui ? q.or.i : -1;
+      if (q.vol || q.arme > 0 && !q.apnee || q.clos) { if (!q.lache) but = null; } else {
         if (!q.apnee && but && dore >= 0 && but.i !== dore) but = null; if (!but) { let i = 0; while (i < 5 && q.res[i]) i++; if (i > 4) i = 4; if (joue.oui && q.ordre && q.suivi) i = J.suivant(q); if (dore >= 0) i = dore; const mal = p.part !== undefined && alea() > part; but = { i, t: s.t, ex: gauss() * p.vise * forme * q.cfg.gain / 0.31, ey: gauss() * p.vise * forme * q.cfg.gain / 0.31, dur: p.tourne * (0.8 + alea() * 0.5), v: q.vent * (1 - p.vent * (0.6 + 0.8 * alea())), sx: q.A.x, sy: q.A.y, dy: mal || arater > 0 && q.tirs === 2 ? (arater--, 16) : 0, bat: alea() < p.bat, attend: alea() < p.attend, flou: 1 + 2 * q.voile }; if (s.pouls > p.calme + 22) but.dur += 0.9; }
         const patiente = !q.apnee && (but.i === dore && q.or.e === 1 && q.or.t > but.dur * 0.6 || joue.oui && q.idee === 'calme' && s.pouls > REG.vert && s.pouls < REG.vert + 14 && q.tt < 2.6); if (patiente) but.t = s.t;
-        if (!q.apnee && s.t - but.t > 0.12) J.presser(s);
-        const u = Math.min(1, (s.t - but.t) / but.dur), e = u * u * (3 - 2 * u), vx = q.vT ? q.vent * (1 - p.vent) : but.v, fl = q.voile > 0.55 ? but.flou : 1, ax = J.BX[but.i] - vx + but.ex * fl, ay = but.ey * fl + but.dy, A = q.A; J.viser(s, but.sx + (ax - but.sx) * e - A.x, but.sy + (ay - but.sy) * e - A.y);
-        const f = q.phh % 1; if (u >= 1 && q.ta > REG.tenir + 0.15 && q.damp > 0.8 && !(but.i === dore && q.or.e === 1) && !(but.attend && q.voile > 0.6 && s.t - but.t < 4) && (!but.bat || f > 0.4 && f < 0.9 || s.t - but.t > but.dur + 1.4)) { if (but.dy) q.vert = null; J.relacher(s); but = null; }
+        if (!q.apnee && !(but.attend && (q.voile > 0.55 || s.t - (regard.clair || 0) > 1.7) && s.T.brume && s.t - but.t < 6) && s.t - but.t > 0.12 && (Math.hypot(J.BX[but.i] - q.vent - q.R.x, q.R.y - but.dy) < 1.2 * q.r + 6 || s.t - but.t > 3)) J.presser(s);
+        // Le tireur : il amène la mire près de la cible, bloque son souffle, puis voit l'écart avec un retard et le corrige, d'une main qui flotte ; il lâche quand ce qu'il voit lui paraît assez bon, ou quand le souffle lui manque.
+        const A = q.A, vu = regard.vu || (regard.vu = []), g = q.cfg.gain / 0.31, vx = q.vent * (1 - p.vent * (but.flair === undefined ? but.flair = 0.6 + 0.8 * alea() : but.flair)), cx = J.BX[but.i] - vx, cy = but.dy, du = 1 / 60;
+        vu.push([s.t, q.R.x, q.R.y, (J.calmeTir || J.anneauVert)(s)]); while (vu.length > 1 && vu[1][0] <= s.t - p.voit) vu.shift(); const [, X, Yy, calme1] = vu[0], fl = q.voile > 0.55 ? but.flou : 1;
+        but.fx = (but.fx === undefined ? gauss() * p.vise * 0.55 * g * forme : but.fx + (-but.fx * du / 0.5 + p.vise * 0.55 * g * forme * Math.sqrt(2 * du / 0.5) * gauss())); but.fy = (but.fy === undefined ? gauss() * p.vise * 0.55 * g * forme : but.fy + (-but.fy * du / 0.5 + p.vise * 0.55 * g * forme * Math.sqrt(2 * du / 0.5) * gauss()));
+        const ex = cx + but.fx * fl - X, ey = cy + but.fy * fl - Yy, loin = Math.abs(cx - X) > 14, ma = loin ? 60 : 26, k = p.suit * du * (loin ? 1.6 : 1); J.viser(s, Math.max(-ma * du, Math.min(ma * du, ex * k)), Math.max(-ma * du, Math.min(ma * du, ey * k)));
+        const [, X0, Y0] = regard.av || [0, X, Yy], vX = (X - X0) / du, vY = (Yy - Y0) / du; regard.av = [s.t, X, Yy]; regard.v = regard.v ? [regard.v[0] * 0.8 + vX * 0.2, regard.v[1] * 0.8 + vY * 0.2] : [0, 0]; const t2 = (p.voit + lat) * p.devance, d = Math.hypot(X + regard.v[0] * t2 - cx, Yy + regard.v[1] * t2 - cy), reste = Math.max(0, Math.min(1, (q.ta - 0.6) / Math.max(0.3, (q.tient || 2) - 0.5))), exige = p.exige + (0.9 - p.exige) * reste * reste, presse = q.ta > (q.tient || 2) + 0.5 && (!but.bat || q.phh % 1 > 0.4 || q.ta > (q.tient || 2) + 0.9);   // plus le souffle manque, moins on attend le tir parfait
+        if (q.apnee && !q.lache && q.ta > REG.tenir + 0.08 && !(but.i === dore && q.or.e === 1) && !(but.attend && q.voile > 0.6 && s.t - but.t < 4) && (d < exige * q.r && (calme1 || !but.bat) || presse)) { const q0 = q; q.lache = 1; dans(lat, () => { if (but && but.dy) q0.vert = null; J.relacher(s); q0.lache = 0; but = null; }); }
       }
     }
     for (let i = 0; i < actes.length; i++) if (actes[i][0] <= H0()) { actes[i][1](); actes.splice(i--, 1); }
-    if (p.oeil) p.oeil(s); s.evt.length = 0; J.pas(s, 1 / 60);
+    if (s.st) { if (s.st.voile > 0.55) regard.clair = s.t; } if (p.oeil) p.oeil(s); s.evt.length = 0; J.pas(s, 1 / 60);
   }
   return s;
 }

@@ -9,25 +9,25 @@
 //         node outils/arcade/boxe-etalon.js bloque [essais]    40 niveaux au hasard ou sans rien toucher : tout finit, et le score ne monte que par ses « + points »
 globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
 require(process.env.BOXE || require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'boxe.js'));
-const J = PharmacoArcadeNiveaux.boxe._coeur, PAS = J.REG.pas, { lire, PARADE } = J;
+const J = PharmacoArcadeNiveaux.boxe._coeur, PAS = J.REG.pas, { lire, PARADE, REG, boutonRel } = J;
 let g = 77; const alea = () => { g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.7;
 // reac : du signe au geste fait (s) ; bruit : son écart ; lit : part des coups bien lus ; avance : esquive visée avant l'arrivée du coup ; ouvre, main : premier appui, puis entre deux appuis ;
-// sur : part des appuis justes ; feinte : part des clins d'œil contrés ; trop : part des ouvertures où il frappe avant l'heure.
+// sur : part des appuis justes ; feinte : part des clins d'œil contrés ; trop : part des ouvertures où il frappe avant l'heure ; relance : part des relances tentées ; rythme : son écart sur l'anneau (s).
 const PROFILS = {
-  maladroit: { reac: 0.62, bruit: 0.13, lit: 0.83, avance: 0.4, ouvre: 0.5, main: 0.42, sur: 0.86, feinte: 0.4, trop: 0.1, tenue: 0.16 },
-  moyen: { reac: 0.5, bruit: 0.095, lit: 0.9, avance: 0.32, ouvre: 0.42, main: 0.33, sur: 0.93, feinte: 0.65, trop: 0.05, tenue: 0.12 },
-  adroit: { reac: 0.42, bruit: 0.065, lit: 0.96, avance: 0.24, ouvre: 0.34, main: 0.26, sur: 0.965, feinte: 0.86, trop: 0.02, tenue: 0.085 },
-  expert: { reac: 0.35, bruit: 0.045, lit: 0.985, avance: 0.19, ouvre: 0.28, main: 0.21, sur: 0.985, feinte: 0.96, trop: 0.005, tenue: 0.06 },
+  maladroit: { reac: 0.62, bruit: 0.13, lit: 0.83, avance: 0.4, ouvre: 0.5, main: 0.42, sur: 0.86, feinte: 0.4, relance: 0.6, rythme: 0.13, trop: 0.1, tenue: 0.16 },
+  moyen: { reac: 0.5, bruit: 0.095, lit: 0.9, avance: 0.32, ouvre: 0.42, main: 0.33, sur: 0.93, feinte: 0.65, relance: 0.85, rythme: 0.09, trop: 0.05, tenue: 0.12 },
+  adroit: { reac: 0.42, bruit: 0.065, lit: 0.96, avance: 0.24, ouvre: 0.34, main: 0.26, sur: 0.965, feinte: 0.86, relance: 0.96, rythme: 0.06, trop: 0.02, tenue: 0.085 },
+  expert: { reac: 0.35, bruit: 0.045, lit: 0.985, avance: 0.19, ouvre: 0.28, main: 0.21, sur: 0.985, feinte: 0.96, relance: 1, rythme: 0.038, trop: 0.005, tenue: 0.06 },
 };
-const SANS_FAUTE = { reac: 0.4, bruit: 0, lit: 1, avance: 0.28, ouvre: 0.36, main: 0.26, sur: 1, feinte: 1, trop: 0, tenue: 0 };
+const SANS_FAUTE = { reac: 0.4, bruit: 0, lit: 1, avance: 0.28, ouvre: 0.36, main: 0.26, sur: 1, feinte: 1, trop: 0, tenue: 0, relance: 1, rythme: 0, decale: 0.08 };
 // Le sans-faute précis : gestes vifs, au bon moment, sans écart. C'est lui qui fixe le haut du barème.
-const PRECIS = { reac: 0.3, bruit: 0, lit: 1, avance: 0.165, ouvre: 0.28, main: 0.19, sur: 1, feinte: 1, trop: 0, tenue: 0 };
+const PRECIS = { reac: 0.3, bruit: 0, lit: 1, avance: 0.165, ouvre: 0.28, main: 0.19, sur: 1, feinte: 1, trop: 0, tenue: 0, relance: 1, rythme: 0 };
 // Un joueur simulé : il ne voit que ce qui est à l'écran, avec son délai. fautes : petites erreurs imposées (numéros d'échange où un appui se trompe).
 function pilote(p, f, o) {
   o = o || {}; const file = [], ret = o.retard || 0; let vu = '', erre = {}; const poser = (t, q) => file.push([t + ret, q]);
   const appuyer = (s, b, d, juste, duree) => { if (d !== undefined) J.croix(s, juste === 'croix' ? -1 : d); J.appui(s, juste === 'bouton' ? (s.L.boutons > 1 ? 1 - b : b) : b); poser(s.t + (duree || 0.08) - ret, () => { J.lacher(s, b); J.croix(s, -1); }); };
   return s => {
-    const A = s.a, cle = s.rep + '/' + s.i + '/' + A.etat + '/' + A.suite.length + '/' + A.k + '/' + (A.coup || 0) + '/' + A.milieu;
+    const A = s.a, cle = s.rep + '/' + s.i + '/' + A.etat + '/' + A.suite.length + '/' + A.k + '/' + (A.coup || 0) + '/' + A.milieu + '/' + A.rel;
     if (cle !== vu) {
       vu = cle; const r = Math.max(0.18, p.reac * f + gauss() * p.bruit);
       if (A.etat === 'gonfle') {
@@ -35,6 +35,7 @@ function pilote(p, f, o) {
         if (A.att.feinte) { if (alea() < p.feinte) poser(s.t + r * 1.1, s => appuyer(s, 0)); else if (alea() < 0.6) poser(s.t + r * 1.1, s => { J.croix(s, PARADE[q][0]); J.croix(s, -1); }); }
         else if (q === 'r') { if (alea() < p.lit) { poser(Math.max(s.t + r, fin - p.avance + gauss() * p.bruit), s => J.appui(s, 2)); poser(fin + 0.62, s => J.lacher(s, 2)); } else poser(s.t + r, s => { J.croix(s, 2); J.croix(s, -1); }); }
         else { const bon = PARADE[q][Math.floor(alea() * PARADE[q].length)], d = alea() < p.lit ? bon : [1, 2, 3][Math.floor(alea() * 3)]; poser(Math.max(s.t + r * (A.milieu ? 0.85 : 1), fin - p.avance + gauss() * p.bruit), s => { J.croix(s, d); poser(s.t + 0.12 - ret, s => J.croix(s, -1)); }); if (alea() < p.trop) poser(fin - 0.5, s => appuyer(s, 0)); }
+      } else if (A.etat === 'relance') { if (alea() < p.relance) poser(s.t + Math.max(0.2, REG.relance[A.rel] + (p.decale || 0) + gauss() * p.rythme), s => { if (s.a.etat === 'relance') appuyer(s, boutonRel(s)); });
       } else if (A.etat === 'ouvert') {
         const c = lire[A.combo.g[A.k]], n = s.fait; let juste = alea() < p.sur || (alea() < 0.5 && c.d === undefined && s.L.boutons < 2) ? true : c.d !== undefined && alea() < 0.6 ? 'croix' : s.L.boutons > 1 ? 'bouton' : true; if (o.fautes && o.fautes.includes(n) && !erre[n]) { erre[n] = 1; juste = s.L.boutons > 1 ? 'bouton' : 'rate'; }
         const attente = (A.k ? p.main : p.ouvre) * f * (1 + gauss() * 0.15) + (c.d !== undefined ? p.main * 0.45 * f : 0); if (juste !== 'rate') poser(s.t + attente, s => appuyer(s, c.b, c.d, juste, c.tenu ? Math.max(0.1, 0.66 + gauss() * p.tenue) : 0));
