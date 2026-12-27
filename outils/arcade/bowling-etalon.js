@@ -111,7 +111,7 @@ function montee() {
 }
 function medailles(nom) {
   for (let n = 0; n < 10; n++) { const L = Array.from({ length: K }, () => niveau(n, PROFILS[nom])), c = 1 + n / 2, S = L.map(r => r.score / c).sort((a, b) => a - b), pc = f => Math.round(100 * L.filter(f).length / K);
-    console.log(nom.padEnd(9), 'niveau', String(n + 1).padStart(2), '| réussi', pc(r => r.reussi), '| médiane', Math.round(S[K >> 1]), '| or et plus', pc(r => r.score >= 2250 * c), '| platine', pc(r => r.score >= 2450 * c), '| 3 000', pc(r => r.score >= 3000 * c)); }
+    console.log(nom.padEnd(9), 'niveau', String(n + 1).padStart(2), '| réussi', pc(r => r.reussi), '| médiane', Math.round(S[K >> 1]), '| or et plus', pc(r => r.score >= 2000 * c), '| platine', pc(r => r.score >= 2450 * c), '| 3 000', pc(r => r.score >= 3000 * c)); }
 }
 if (MODE === 'blocage') blocage(); else if (MODE === 'montee') montee(); else if (MODE === 'strike') strike(); else if (MODE === 'marteau') marteau();
 else if (QUI) (MODE === 'isole' ? isole : MODE === 'medailles' ? medailles : parties)(QUI);

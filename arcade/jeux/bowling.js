@@ -126,12 +126,12 @@
   // La manche est-elle finie, et le lot suivant doit-il être neuf ? (dixième : un lancer de plus après un spare, deux après un strike)
   const mancheFinie = (f, i) => i < MANCHES - 1 ? f[0] === 10 || f.length === 2 : f.length === 3 || (f.length === 2 && f[0] + f[1] < 10);
   const lotNeuf = f => !f.length || f[f.length - 1] === 10 && (f.length < 2 || f[0] === 10) || (f.length === 2 && f[0] + f[1] === 10);
-  // Score du niveau sur l'échelle commune, sans palier : 0, l'objectif (1 000 x coefficient), l'or (2 250), le platine (2 450), puis 300 (3 000).
-  // L'or se tient avec un bon spare à chaque manche ou presque ; le platine demande d'enchaîner les strikes. Repères par niveau, d'après l'étalon.
-  const OR = [215, 172, 170, 176, 170, 188, 170, 180, 185, 190], PLATINE = [250, 200, 200, 206, 198, 218, 198, 214, 218, 224];
-  // Au premier niveau, la pente reste douce jusqu'à 130 sur 300 : taper au hasard passe parfois l'objectif, mais n'y gagne presque rien de plus.
+  // Score du niveau sur l'échelle commune, sans palier : 0, l'objectif (1 000 x coefficient), l'argent (1 500), l'or (2 000), le platine (2 450), puis 300 (3 000).
+  // Repères par niveau, d'après l'étalon : l'argent est à portée d'un joueur moyen, l'or récompense sa meilleure partie, le platine demande d'enchaîner les strikes.
+  const ARGENT = [130, 104, 100, 102, 104, 110, 124, 130, 148, 165], OR = [172, 142, 138, 142, 140, 148, 146, 156, 168, 180], PLATINE = [235, 200, 200, 206, 198, 214, 198, 214, 218, 224];
+  // Au premier niveau, la pente reste douce jusqu'à 105 sur 300 : taper au hasard passe parfois l'objectif, mais n'y gagne presque rien de plus. Quand l'objectif monte (tournées), les repères se resserrent dessous 300.
   function courbe(p, pts) {
-    const o = Math.max(p.but + 20, OR[Math.min(p.n, OR.length - 1)]), P = [[0, 0], [p.but, 1000], ...(p.n ? [] : [[130, 1200]]), [o, 2250], [Math.max(o + 12, PLATINE[Math.min(p.n, PLATINE.length - 1)]), 2450], [300, 3000]];
+    const b0 = p.but, i0 = Math.min(p.n, 9), R = 300 - b0, ar = Math.min(Math.max(b0 + 10, ARGENT[i0]), b0 + R * .3), or = Math.min(Math.max(ar + 12, OR[i0]), b0 + R * .6), pl = Math.min(Math.max(or + 12, PLATINE[i0]), b0 + R * .85), P = [[0, 0], [b0, 1000], ...(p.n ? [] : [[105, 1200]]), [ar, 1500], [or, 2000], [pl, 2450], [300, 3000]];
     let i = 1; while (i < P.length - 1 && pts > P[i][0]) i++; const [a, u] = P[i - 1], [b, v] = P[i]; return u + (v - u) * pince((pts - a) / (b - a), 0, 1);
   }
   // Le score après un lancer : avant, celui d'avant ; nb, les flacons tombés. Tout flacon renversé fait monter le score d'au moins 10 points, et l'écart est le « + » affiché.
