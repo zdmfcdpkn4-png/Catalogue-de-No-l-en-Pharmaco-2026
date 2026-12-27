@@ -6,7 +6,7 @@
 //         node outils/arcade/duel-etalon.js bloque [parties]     parties au hasard ou sans rien toucher sur 30 niveaux : tout doit finir, personne coincé
 globalThis.PharmacoSocle = globalThis.PharmacoSocle || { W: 360 }; globalThis.PharmacoArcadeNiveaux = globalThis.PharmacoArcadeNiveaux || {};
 require(process.env.DUEL || require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'duel.js'));
-const J = PharmacoArcadeNiveaux.duel._coeur, h = J.alea(977), gauss = () => Math.sqrt(-2 * Math.log(1 - h())) * Math.cos(6.2832 * h()), PAS = 1 / 60;
+const J = PharmacoArcadeNiveaux.duel._coeur, PAS = 1 / 60; let h = J.alea(977); const gauss = () => Math.sqrt(-2 * Math.log(1 - h())) * Math.cos(6.2832 * h());
 // lit : part des attaques lues et contrées par le bon geste ; reac, sd : réaction (s) ; ini : attente entre deux attaques à soi ; varie : change de coup ;
 // attend : part des moments où il laisse venir plutôt que d'attaquer un adversaire en garde ; dist : erreur d'appréciation de la distance ; punit : profite d'une ouverture ; juste : part des reculs faits au bon moment (parade parfaite plutôt que simple garde).
 const PROFILS = {
@@ -14,8 +14,8 @@ const PROFILS = {
   moyen: { lit: 0.62, reac: 0.34, sd: 0.08, ini: 0.7, varie: 0.65, dist: 16, punit: 0.75, juste: 0.42, spe: 0.7, attend: 0.6 },
   maladroit: { lit: 0.34, reac: 0.45, sd: 0.13, ini: 1.0, varie: 0.4, dist: 26, punit: 0.45, juste: 0.2, spe: 0.4, attend: 0.4 },
 };
-function partie(p, n, f, perso) {
-  const s = J.creer(n, 1 + Math.floor(h() * 1e9), perso), q = Object.assign({}, p, { lit: Math.min(0.95, p.lit / f), reac: p.reac * f, ini: p.ini * f }); let vu = null, geste = null, prochain = 0.3, tient = 0, fin = 0, suite = 0, vuP = null;
+function partie(p, n, f, perso, graine) {
+  const s = J.creer(n, graine || 1 + Math.floor(h() * 1e9), perso), q = Object.assign({}, p, { lit: Math.min(0.95, p.lit / f), reac: p.reac * f, ini: p.ini * f }); let vu = null, geste = null, prochain = 0.3, tient = 0, fin = 0, suite = 0, vuP = null;
   while (!s.fini && s.t < 400) {
     const m = s.moi, b = s.adv, vers = Math.sign(b.x - m.x) || 1, d = Math.abs(b.x - m.x) - m.r - b.r, t = s.t;
     if (s.phase === 'duel') {
@@ -54,6 +54,10 @@ function marteleur(n, genre, per, avance) {
   }
   return s;
 }
+// Pour equite.js : le profil expert est inventé lui aussi, un cran au-delà de l'adroit. graine règle le jeu, sel le joueur simulé.
+const PROFILS_E = Object.assign({ expert: { lit: 0.93, reac: 0.235, sd: 0.038, ini: 0.34, varie: 0.95, dist: 6, punit: 0.98, juste: 0.87, spe: 0.95, attend: 0.86 } }, PROFILS);
+module.exports = { J, PROFILS, partie, equite: { PROFILS: PROFILS_E, tirages: J.TIRAGES, jouer(p, n, graine, sel, forme) { h = J.alea(sel); const s = partie(p, n, forme || Math.max(0.65, 1 + gauss() * 0.16), sel % 4, graine); return { score: J.score(s), reussi: s.reussi, t: s.t }; } } };
+if (require.main !== module) return;
 const mode = process.argv[2], med = (L, u) => { L.sort((a, b) => a - b); return L.length ? Math.round(L[Math.floor(u * (L.length - 1))]) : '-'; };
 if (mode === 'triche') {
   const K = +(process.argv[3] || 30); let tot = 0, bat = 0, haut = 0, dep = 0, pire = [0, '']; for (const genre of ['rapide', 'bas', 'fort', 'saute', 'alterne', 'trio', 'hasard']) for (const avance of [true, false]) { let l = ''; for (const per of [0.08, 0.14, 0.2, 0.3, 0.45, 0.65, 0.9, 1.3]) { let g = 0, top = 0; for (let i = 0; i < K; i++) { const s = marteleur(0, genre, per, avance), v = J.score(s); tot++; bat += s.reussi; g += s.reussi; top = Math.max(top, v); if (v > 1200) dep++; haut = Math.max(haut, v); } l += `${per}: ${Math.round(100 * g / K)}% ${top}`.padEnd(17); if (g / K > pire[0]) pire = [g / K, genre + ' ' + per + (avance ? ' en avançant' : '')]; } console.log(genre.padEnd(8), avance ? 'avance' : 'sur place', l); }

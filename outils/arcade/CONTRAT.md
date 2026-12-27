@@ -95,7 +95,7 @@ Trois piliers lisibles : le chrono ou la marque, un multiplicateur de précision
 Quand l'employer : `FINITION.md`, partie 9. Dessiné dans la toile du jeu, au style de la borne des pastilles, qui s'en sert elle-même.
 ```js
 const pad = PharmacoSocle.pave({ cv, H, directions: 8, boutons: [            // H : la hauteur donnée à monter() ; directions 4 (par défaut) ou 8 ; un à trois boutons
-  { mot: "Saute", picto: "hauteur", couleur: "jaune" }, { mot: "Vrille", picto: "effet", couleur: "orange", tenue: 0.8 }],   // tenue : la jauge ronde se remplit seule en 0,8 s
+  { mot: "Saute", picto: "sauter", couleur: "jaune" }, { mot: "Vrille", picto: "vriller", couleur: "orange", tenue: 0.8 }],   // tenue : la jauge ronde se remplit seule en 0,8 s
   filtre: g => clos });                                                      // facultatif : rendre vrai avale le geste (partie finie, fiche ouverte)
 const arret = boucle(dt => {
   for (const e of pad.pas(dt)) {                                             // UNE fois par image, avant le pas du jeu

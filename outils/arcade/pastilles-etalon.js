@@ -1,14 +1,15 @@
 // Étalon des pastilles de la salle d'arcade : des joueurs simulés (maladroit, moyen, adroit) enchaînent les salles jusqu'à l'échec, et des marteleurs
 // (touches au hasard ou à cadence fixe) tentent la première. Ce sont des simulations, pas des mesures : temps de réaction, fautes d'attention, choix plus ou moins bons.
-// Usage : node outils/arcade/pastilles-etalon.js [parties par profil, 60 par défaut] [tous, maladroit, moyen, adroit, expert, marteleurs, montee] [salle n : ce niveau seul]
+// Usage : node outils/arcade/pastilles-etalon.js [parties par profil, 60 par défaut] [tous, maladroit, moyen, adroit, expert, virtuose, marteleurs, montee] [salle n : ce niveau seul]
 const J = require(require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'pastilles.js'));
 const K = +(process.argv[2] || 60), QUI = process.argv[3] || 'tous', SEUL = process.argv[4] ? +process.argv[4] - 1 : -1, { NC, NK, DIRS } = J;
 const hasard = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const alea = hasard(+(process.env.GRAINE || 7));
+let tire = hasard(+(process.env.GRAINE || 7)); const alea = () => tire();
 // Le tirage de chaque salle est fixe, comme dans le jeu ; HASARD=1 : un tirage par partie ; TIRAGE=n : celui-là.
+// QUAL=1 : une ligne par salle réussie (profil, salle, surblouses perdues, pastilles pour rien, multiplicateur le plus haut, ce qui manque au sans-faute, pastilles posées, réaction, score). virtuose : cherche les chaînes.
 // reac : délai entre deux décisions ; faute : part des décisions où le danger n'est pas vu ; soin : qualité du choix de la case ; chaine : envie d'enchaîner ;
 // marge : cases gardées avec les germes ; reste : secondes pendant lesquelles il continue après l'objectif (risque) au lieu de sortir.
-const PROFILS = { maladroit: { reac: 0.42, faute: 0.2, soin: 0.35, chaine: 0, marge: 1, reste: 12 }, moyen: { reac: 0.27, faute: 0.085, soin: 0.7, chaine: 0.3, marge: 2, reste: 25 }, adroit: { reac: 0.15, faute: 0.022, soin: 1, chaine: 0.8, marge: 2, reste: 60 }, expert: { reac: 0.1, faute: 0, soin: 1, chaine: 1, marge: 2, reste: 90 } };
+const PROFILS = { maladroit: { reac: 0.42, faute: 0.2, soin: 0.35, chaine: 0, marge: 1, reste: 12 }, moyen: { reac: 0.27, faute: 0.085, soin: 0.7, chaine: 0.3, marge: 2, reste: 25 }, adroit: { reac: 0.15, faute: 0.022, soin: 1, chaine: 0.8, marge: 2, reste: 60 }, expert: { reac: 0.1, faute: 0, soin: 1, chaine: 1, marge: 2, reste: 90 }, virtuose: { reac: 0.08, faute: 0, soin: 1, chaine: 4, marge: 2, reste: 40 } };
 function valeurs(s) {                                                          // ce que vaut la mousse sur chaque case
   const V = new Float32Array(NK), q = s.p.quoi, fini = s.reussi;
   for (let k = 0; k < NK; k++) { const o = s.sol[k]; if (o === J.CARTON) V[k] = q === 'cartons' || q === 'flacons' ? 10 : 2.5; else if (o === J.BIDON) V[k] = 14; else if (o === J.GLACE) V[k] = 13; else if (o === J.LAMPE && !s.pv[k]) V[k] = 22; else if (o === J.NID) V[k] = 20; if (s.sale[k]) V[k] += 4; if (fini) V[k] *= 0.7; }
@@ -41,15 +42,15 @@ function decider(s, P, m) {
   if (but === k0 && pose) { if (J.refuge(s, k0, k0, P.soin > 0.5 ? 0.25 : 0.12)) m.pose = true; else m.refus[k0] = s.t; }
   else if (but >= 0) tracer(but);
 }
-function niveau(n, P, reserve, bilan, elan, erreurs) {
-  const s = J.creer(J.plan(n), process.env.TIRAGE ? +process.env.TIRAGE : J.tirage && !process.env.HASARD ? J.tirage(n) : Math.floor(alea() * 1e9), reserve, elan), m = { dir: -1, pose: false, t: 0, fini: 1e9, refus: {} }; let kv = -1, pd = 0, poses = 0, tBut = 0; const E = (erreurs || []).slice();
+function niveau(n, P, reserve, bilan, elan, erreurs, graine) {
+  const s = J.creer(J.plan(n), graine ? graine : process.env.TIRAGE ? +process.env.TIRAGE : J.tirage && !process.env.HASARD ? J.tirage(n) : Math.floor(alea() * 1e9), reserve, elan), m = { dir: -1, pose: false, t: 0, fini: 1e9, refus: {} }; let kv = -1, pd = 0, poses = 0, tBut = 0; const E = (erreurs || []).slice();
   while (!s.fini) {
     if (s.reussi && m.fini > 1e8) m.fini = s.t; const k = J.kDe(s.j); if (k !== kv) { kv = k; if (m.voie) m.dir = m.voie[k] === undefined ? -1 : m.voie[k]; }
     if (s.t >= m.t || m.dir < 0 && s.t > pd + P.reac * 0.5) { decider(s, P, m); m.t = s.t + (m.refus[k] === s.t ? 0.05 : P.reac * (0.7 + 0.6 * alea())); pd = s.t; if (m.pose) s.j.pose = true; }
     if (E.length && s.t >= E[0] && s.abri <= 0) { E.shift(); J.blesser(s, 'germe'); }
     s.j.veut = m.dir; J.unPas(s); if (s.reussi && !tBut) tBut = s.t; for (const e of s.evts) poses += e.k === 'pose' && !tBut; s.multMax = Math.max(s.multMax || 1, s.mult || 1); if (s.evts.length) { for (const e of s.evts) if (e.k === 'touche') bilan.causes[n < 12 ? n : 12] = Object.assign(bilan.causes[n < 12 ? n : 12] || {}, { [e.cause]: ((bilan.causes[n < 12 ? n : 12] || {})[e.cause] || 0) + 1 }); s.evts.length = 0; }
   }
-  J.conclure(s); bilan.debloques += s.debloques; bilan.t += s.t; return { reussi: s.reussi, score: J.score(s), t: s.t, reserve: J.reserveApres(s), panne: s.panne, st: s.st, av: J.avance(s), mult: s.multMax || 1, touches: s.touches, poses, tBut };
+  J.conclure(s); if (process.env.QUAL && s.reussi) console.log('Q', P === PROFILS.moyen ? 'moyen' : P === PROFILS.adroit ? 'adroit' : P === PROFILS.expert ? 'expert' : 'maladroit', n, s.touches, s.vains || 0, s.haut || 1, J.manques(s).join('+') || 'PARFAIT', s.posees, s.st.reaction, Math.round(J.score(s) / (1 + n / 2))); bilan.debloques += s.debloques; bilan.t += s.t; return { reussi: s.reussi, score: J.score(s), t: s.t, reserve: J.reserveApres(s), panne: s.panne, st: s.st, av: J.avance(s), mult: s.multMax || 1, touches: s.touches, parfait: s.parfait, poses, tBut };
 }
 function profil(nom) {
   const P = PROFILS[nom], NB = 14, Z = () => Array(NB).fill(0), essais = Z(), reussis = Z(), arret = Z(), sc = Z(), tps = Z(), av = Z(), hauts = Z(), bilan = { debloques: 0, t: 0, causes: [], mult: 0 }, med = Array.from({ length: NB }, () => [0, 0, 0]), pannes = {}; let dur = 0, tot = 0, niv = 0;
@@ -68,8 +69,12 @@ function montee() {
   const vide = () => ({ debloques: 0, t: 0, causes: [], mult: 0 }), med = L => { const M = L.slice().sort((a, b) => a - b); return M.length ? M[Math.floor(M.length / 2)] : NaN; };
   for (let n = SEUL >= 0 ? SEUL : 0; n < (SEUL >= 0 ? SEUL + 1 : 10); n++) { const p = J.plan(n), c = 1 + n / 2, R = [[], [], []]; for (let i = 0; i < K; i++) for (const e of process.env.SANS ? [0] : [0, 1, 2]) { const r = niveau(n, PROFILS.expert, 0, vide(), false, [14, 34].slice(0, e)); if (r.reussi && r.touches === e) R[e].push(r); }
     const Y = Array.from({ length: K }, () => niveau(n, PROFILS.moyen, 0, vide())).filter(r => r.reussi), s = J.creer(p, 5), q = k => [...s.sol].filter(v => v === k).length, F = [[J.BIDON, 'bidons'], [J.GLACE, 'glace'], [J.CONVOYEUR, 'convoyeurs'], [J.LAMPE, 'veilleuses'], [J.NID, 'nids']].filter(f => q(f[0])).map(f => q(f[0]) + ' ' + f[1]); if (s.trappe.some(v => v >= 0)) F.push('passe-plats'); if (s.gel.some(Boolean)) F.push('gel'); if (s.canal.some(Boolean)) F.push('caniveaux'); if (p.T.nuit) F.push('nuit'); if (n > 3) F.push('choix'); if (n) F.push('gélules');
-    console.log(`${n + 1} | but ${p.but} ${p.quoi} | ${F.join(', ') || 'pastille'} | vitesse ${p.vit.toFixed(2)} | moyen : objectif en ${Math.round(med(Y.map(r => r.tBut)))} s et ${med(Y.map(r => r.poses))} pastilles, partie ${Math.round(med(Y.map(r => r.t)))} s | sans faute ${R[0].length}/${K} : ${R.map(L => { const S = L.map(r => r.score / c); return Math.round(med(S)) + ' (or ' + Math.round(100 * S.filter(v => v >= 2250).length / S.length) + ' %)'; }).join(', une erreur ')} | plus haut ${Math.round(Math.max(...R[0].map(r => r.score / c)))}`); }
+    console.log(`${n + 1} | but ${p.but} ${p.quoi} | ${F.join(', ') || 'pastille'} | vitesse ${p.vit.toFixed(2)} | moyen : objectif en ${Math.round(med(Y.map(r => r.tBut)))} s et ${med(Y.map(r => r.poses))} pastilles, partie ${Math.round(med(Y.map(r => r.t)))} s | tenue intacte ${R[0].length}/${K}, dont sans faute ${R[0].filter(r => r.parfait).length} : ${R.map(L => { const S = L.map(r => r.score / c); return Math.round(med(S)) + ' (or ' + Math.round(100 * S.filter(v => v >= 2250).length / S.length) + ' %)'; }).join(', une erreur ')} | plus haut ${Math.round(Math.max(...R[0].map(r => r.score / c)))}`); }
 }
-if (QUI === 'montee') { montee(); process.exit(0); }
+// Pour outils/arcade/equite.js : l'expert est inventé, à peine au-delà de l'adroit ; la graine du jeu et celle du joueur (sel) restent séparées. Réserve vide, sans élan.
+const PROFILS_E = Object.assign({}, PROFILS, { expert: { reac: 0.13, faute: 0.014, soin: 1, chaine: 0.9, marge: 2, reste: 70 } });
+module.exports = { equite: { PROFILS: PROFILS_E, jouer(P, n, graine, sel) { tire = hasard(sel); return niveau(n, P, 0, { debloques: 0, t: 0, causes: [] }, false, null, graine); } } };
+if (require.main !== module) return;
+if (QUI === 'montee') return montee();
 if (QUI === 'marteleurs' || QUI === 'tous') marteleurs();
 for (const nom of Object.keys(PROFILS)) if (QUI === 'tous' || QUI === nom) profil(nom);
