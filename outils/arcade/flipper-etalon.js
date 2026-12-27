@@ -2,6 +2,9 @@
 // Ce sont des simulations, pas des mesures : retard et imprécision du doigt, coups oubliés, part de tirs réfléchis (le joueur essaie
 // « de tête » quelques instants de frappe et garde le meilleur).
 // Usage : node outils/arcade/flipper-etalon.js [parties par profil, 60 par défaut] [profil : tous, maladroit, moyen, adroit, marteleur] [table n : ce niveau seul]
+//         … [parties] montee [n]    ce qui grandit d'un niveau à l'autre, scores et étoiles de chaque profil ; le meilleur score vaut « presque sans faute » (la physique décide : pas de pilote parfait)
+//         … [parties] score [n]     chaque réussite monte le score, du nombre affiché
+//         … [parties] regler n      l'unité et l'exposant du butin (ETALON) : médiane de l'adroit à 2 230, neuvième dixième vers 2 440
 const J = require(require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'flipper.js'));
 const K = +(process.argv[2] || 60), QUI = process.argv[3] || 'tous', SEUL = process.argv[4] ? +process.argv[4] - 1 : -1;
 // Générateur mulberry32 (le générateur congruentiel d'abord employé dépassait la précision des nombres et tournait en rond).
@@ -27,7 +30,7 @@ function choisir(s, q) {                                                       /
   }
   return best;
 }
-function niveau(n, P, reserve, bilan, graine) {
+function niveau(n, P, reserve, bilan, graine, voir) {
   const p = J.plan(n), s = J.creer(p, graine || Math.floor(alea() * 1e9), reserve), plans = [null, null, null, null]; let attenteCafe = 0;
   const force = 0.2 + 0.6 * alea(); let vieux = 0;
   while (!s.fini && s.t < 400) {
@@ -43,11 +46,11 @@ function niveau(n, P, reserve, bilan, graine) {
       z = plans[i]; if (z && s.t >= z.t0 && s.t < z.t1) s[q.d ? 'd' : 'g'] = true;
     });
     if (P.tilt && s.tilts < 3 && Math.floor(s.t * 20) !== vieux) { vieux = Math.floor(s.t * 20); const b = s.billes.find(b => !b.lane && !b.rampe && b.y > 440 && b.y < 480 && Math.abs(b.x - 169) < 12 && b.vy > 150); if (b && alea() < P.tilt * 0.3) J.secouer(s); }
-    J.unPas(s); for (const e of s.evts) if (e.k === 'choc') bilan.rang[e.v] = (bilan.rang[e.v] || 0) + 1; s.evts.length = 0;
+    const av = voir && { sc: J.score(s), pts: s.pts, reussi: s.reussi }; J.unPas(s); if (voir) voir(s, av); for (const e of s.evts) if (e.k === 'choc') bilan.rang[e.v] = (bilan.rang[e.v] || 0) + 1; s.evts.length = 0;
     for (const b of s.billes) if (!isFinite(b.x + b.y + b.vx + b.vy)) throw Error('bille perdue dans les calculs');
   }
   bilan.max.push(s.st.serie); bilan.debloques += s.debloques; bilan.echappees += s.echappees; bilan.t += s.joue; bilan.figees += s.t >= 400;
-  return { reussi: s.reussi, score: J.score(s), joue: s.joue, duree: s.t, reserve: J.reserveApres(s), panne: s.panne, av: J.avance(s), sur: s.surplus };
+  return { reussi: s.reussi, score: J.score(s), joue: s.joue, duree: s.t, reserve: J.reserveApres(s), panne: s.panne, av: J.avance(s), sur: s.surplus, avanceP: s.avanceP };
 }
 function profil(nom) {
   const P = PROFILS[nom], NB = 26, essais = Array(NB).fill(0), reussis = Array(NB).fill(0), arret = Array(NB).fill(0), sc = Array(NB).fill(0), sr = Array(NB).fill(0), joue = Array(NB).fill(0), bilan = { debloques: 0, echappees: 0, t: 0, figees: 0, max: [], rang: [] }; let dur = 0, total = 0, niv = 0; const pannes = {}, butins = [], notes = [];
@@ -74,5 +77,18 @@ function marteleurs() {
 const PROFILS_E = Object.assign({}, PROFILS, { expert: { sig: 0.011, oubli: 0.006, retard: 0, soin: 0.98, tilt: 0.75 } });
 module.exports = { equite: { PROFILS: PROFILS_E, tirages: J.TIRAGES, jouer(P, n, graine, sel) { tire = hasard(sel); const r = niveau(n, P, 0, { debloques: 0, echappees: 0, t: 0, figees: 0, max: [], rang: [] }, graine); r.t = r.joue; return r; } } };
 if (require.main !== module) return;
-if (QUI === 'marteleur') marteleurs();
+const VIDE_B = () => ({ debloques: 0, echappees: 0, t: 0, figees: 0, max: [], rang: [] }), EXP = module.exports.equite.PROFILS, quant = (L, u) => L.length ? L[Math.min(L.length - 1, Math.floor(u * L.length))] : 0;
+if (QUI === 'montee' || QUI === 'regler') for (let n = SEUL >= 0 ? SEUL : 0; n < (SEUL >= 0 ? SEUL + 1 : 12); n++) {
+  const p = J.plan(n), c = p.coef, R = {}; for (const nom of QUI === 'regler' ? ['adroit'] : ['maladroit', 'moyen', 'adroit', 'expert']) R[nom] = Array.from({ length: K }, (_, i) => { tire = hasard(1000 * n + i + 1); return niveau(n, EXP[nom], 0, VIDE_B()); });
+  if (QUI === 'regler') {
+    const L = R.adroit.filter(r => r.reussi), but = (U, E) => L.map(r => Math.min(3000, 1000 + r.avanceP + J.palier(Math.pow(r.sur / U, E)))).sort((a, b) => a - b); let mieux = null;
+    for (const E of [1, 0.8, 0.65, 0.5]) for (let U = 100; U < 60000; U *= 1.04) { const B = but(U, E), e = Math.abs(quant(B, 0.5) - 2230) + 0.8 * Math.abs(quant(B, 0.9) - 2440); if (!mieux || e < mieux[0] - 1) mieux = [e, Math.round(U / 10) * 10, E, quant(B, 0.5), quant(B, 0.9), quant(B, 0.1)]; }
+    console.log(JSON.stringify([n, mieux[1], mieux[2]]), 'médiane', Math.round(mieux[3]), 'neuvième dixième', Math.round(mieux[4]), 'premier dixième', Math.round(mieux[5]));
+  } else { const T = nom => R[nom].filter(r => r.reussi).map(r => r.score / c).sort((a, b) => a - b), pc = (nom, v) => Math.round(100 * T(nom).filter(x => x >= v).length / K), A = T('adroit').concat(T('expert')).sort((a, b) => a - b);
+    console.log(String(n + 1).padStart(2), p.titre, '|', p.missions.map(m => m.join(' ')).join(', '), '| temps', p.temps, '+', p.sup, 's | durée adroit', Math.round(R.adroit.reduce((a, r) => a + r.joue, 0) / K), 's | réussite', ['maladroit', 'moyen', 'adroit'].map(m => Math.round(100 * T(m).length / K)).join(', '), '| médianes', ['maladroit', 'moyen', 'adroit', 'expert'].map(m => Math.round(quant(T(m), 0.5))).join(', '), '| or', ['moyen', 'adroit', 'expert'].map(m => pc(m, 2250)).join(', '), '| platine', ['adroit', 'expert'].map(m => pc(m, 2450)).join(', '), '| meilleur', Math.round(A[A.length - 1] || 0)); }
+}
+else if (QUI === 'score') { const QU = {}; let ev = 0, faux = 0, sans = 0, haut = 0, prime = 0, seul = 0; const F = { portes: e => e.v, serie: e => e.v[1], tresor: e => e.v, charge: e => e.v[2], rampe: e => e.v, ronde: e => e.v, etiq: e => e.v, lot: e => e.v, rang: e => e.v, jackpot: e => e.v[0], combo: e => e.v[1], super: e => e.v, adresse: e => e.v, brise: e => e.v, abattu: e => e.v, coup: e => e.v };
+  for (let n = SEUL >= 0 ? SEUL : 0; n < (SEUL >= 0 ? SEUL + 1 : 20); n++) for (const nom of ['moyen', 'adroit']) for (let i = 0; i < K; i++) { tire = hasard(77 * n + i + 1); niveau(n, EXP[nom], 0, VIDE_B(), 0, (s, av) => { const d = J.score(s) - av.sc; let dit = 0; for (const e of s.evts) { if (F[e.k]) { const v = F[e.k](e); ev++; dit += v; if (!(v >= 10)) { sans++; QU[e.k] = (QU[e.k] || 0) + 1; } } if (e.k === 'reussi') { dit += e.v[0] + e.v[1]; if (av.sc + e.v[0] < 1000 * s.p.coef - 400 || e.v[0] < 10) prime++; } } if (dit > d) faux++; if (d > 0 && s.pts === av.pts && s.reussi && av.reussi) seul++; if (!s.reussi && J.score(s) >= 1000 * s.p.coef) haut++; }); }
+  console.log(ev, 'réussites affichées,', sans, 'sans gain', sans ? JSON.stringify(QU) + ',' : ',', faux, 'pas où l\'affiché dépasse le gagné,', seul, 'gains sans cause,', prime, 'primes douteuses,', haut, 'scores trop hauts avant la mission'); process.exit(sans + faux + haut + seul ? 1 : 0); }
+else if (QUI === 'marteleur') marteleurs();
 else for (const nom of Object.keys(PROFILS)) if (QUI === 'tous' || QUI === nom) profil(nom);

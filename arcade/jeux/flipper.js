@@ -110,12 +110,12 @@
   const COURT = { etiq: "ÉTIQUETTES", rang: "RAYONS", rampe: "RAMPE", charge: "AUTOCLAVE", jackpot: "JACKPOT", glace: "FLACONS GIVRÉS", ronde: "RONDE", aimant: "AIMANTS", gauche: "GAUCHE", droite: "DROITE", manege: "PLOTS", tour: "TOURS" };
   // gout : gouttières des côtés, 0 fermées, 1 à clapet (chacune renvoie la bille une fois), 2 ouvertes.
   const DESSINES = [
-    { titre: "Le préparatoire", table: "preparatoire", missions: [["etiq", 4]], temps: 92, g: 780, gout: 0, filet: 14, franc: 1 },
+    { titre: "Le préparatoire", table: "preparatoire", missions: [["etiq", 4]], temps: 98, g: 780, gout: 0, filet: 14, franc: 1 },
     { titre: "La réserve", nouveau: "Des cartons à renverser : la rangée vide se relève", table: "reserve", missions: [["rang", 2]], temps: 66, g: 800, gout: 0, filet: 12, franc: 1 },
-    { titre: "Le sas à deux étages", nouveau: "Quatre batteurs, et une rampe qui monte à l'étage", table: "sas", missions: [["rampe", 1], ["etiq", 3]], temps: 84, g: 810, gout: 0, filet: 14, franc: 1 },
-    { titre: "Le stérilisateur", nouveau: "Deux billes dans l'autoclave : multibille !", table: "sterilisateur", missions: [["charge", 2], ["jackpot", 1]], temps: 64, g: 820, gout: 1, filet: 10, franc: 1 },
-    { titre: "L'automate grippé", nouveau: "Premier patron de table, à l'étage, derrière ses cartons", table: "automate", missions: [["patron", 1]], temps: 86, g: 830, gout: 1, filet: 11, franc: 1 },
-    { titre: "La chambre froide", nouveau: "Flacons givrés à briser, et le ventilateur s'en mêle", table: "froid", missions: [["glace", 8]], temps: 84, g: 840, gout: 1, filet: 13, franc: 1 },
+    { titre: "Le sas à deux étages", nouveau: "Quatre batteurs, et une rampe qui monte à l'étage", table: "sas", missions: [["rampe", 1], ["etiq", 3]], temps: 98, g: 810, gout: 0, filet: 14, franc: 1 },
+    { titre: "Le stérilisateur", nouveau: "Deux billes dans l'autoclave : multibille !", table: "sterilisateur", missions: [["charge", 2], ["jackpot", 1]], temps: 72, g: 820, gout: 1, filet: 10, franc: 1 },
+    { titre: "L'automate grippé", nouveau: "Premier patron de table, à l'étage, derrière ses cartons", table: "automate", missions: [["patron", 1]], temps: 110, g: 830, gout: 1, filet: 11, franc: 1 },
+    { titre: "La chambre froide", nouveau: "Flacons givrés à briser, et le ventilateur s'en mêle", table: "froid", missions: [["glace", 7]], temps: 96, g: 840, gout: 1, filet: 13, franc: 1 },
     { titre: "Le quai de livraison", nouveau: "Trois rampes, un tapis roulant, un chariot à l'étage", table: "quai", missions: [["patron", 1], ["rampe", 1]], temps: 68, g: 850, gout: 1, filet: 14, franc: 1 },
     { titre: "La garde de nuit", nouveau: "Lumière coupée, un batteur de plus, une lampe à suivre", table: "nuit", missions: [["ronde", 3]], temps: 76, g: 850, gout: 1, filet: 10, franc: 1 },
     { titre: "Le colis monstre", nouveau: "Deux billes d'entrée, un colis qui finit à deux étages", table: "colis", missions: [["patron", 1]], temps: 86, g: 870, gout: 2, filet: 8, franc: 1 },
@@ -143,7 +143,7 @@
       p = Object.assign({}, d, { titre: "Tournée " + tour + " : " + t[0], nouveau: undefined, gout: 2, filet: Math.max(5, 9 - 0.2 * k), g: Math.min(1020, d.g + 4 * k), dur: Math.ceil(k / 3),
         missions: d.missions.map(([g, q]) => [g, g === "patron" || g === "charge" ? q : g === "glace" ? Math.min(10, q + Math.ceil(k / 5)) : g === "tour" || g === "manege" ? q + k : q + Math.ceil(k / 10)]) });
     }
-    p.n = n; p.base = n < DESSINES.length ? n : TOURNEES[(n - DESSINES.length) % TOURNEES.length][1]; p.combos = p.base > 2; p.dur = p.dur || 0; p.T = TABLES[p.table]; p.S = STRUCT[p.table]; p.coef = 1 + n / 2;
+    p.n = n; p.base = n < DESSINES.length ? n : TOURNEES[(n - DESSINES.length) % TOURNEES.length][1]; p.combos = p.base > 2; p.dur = p.dur || 0; p.sup = Math.min(40, 22 + 1.5 * n); p.T = TABLES[p.table]; p.S = STRUCT[p.table]; p.coef = 1 + n / 2;
     p.objectif = p.table === "finale" ? p.missions[0][1] + " rampes, " + (p.missions[1][1] > 1 ? p.missions[1][1] + " fois " : "") + "l'aimant, et abattre l'automate" : maj1(p.missions.map(([g, k]) => g === "patron" ? CIBLE_PATRON[p.T.patrons[0].nom] : MISSION[g](k)).join(", "));
     return p;
   }
@@ -202,7 +202,7 @@
       mult: 1, qui: null, file: 0, fileT: 0, src: [AXE, 300], besoin: T.multi ? T.multi.k || 0 : 0, rampesM: 0, jack: 0, superT: 0, retours: 0, coups: { g: [], d: [] }, leveeT: { g: -9, d: -9 },
       distV: 0, servies: Math.floor(h() * 3), aig: 0, levT: -9, manegeA: 0, manegeT: -9, pontBas: true,
       combo: { n: 0, t: 0, vise: [] }, tirs: T.pesee ? T.glace.map((_, i) => "g" + i) : T.matieres ? T.matieres.map((_, i) => "m" + i) : p.combos ? M.rampes.map((_, i) => "r" + i).concat(M.battants.map((_, i) => "b" + i), (T.tourn || []).map((_, i) => "t" + i), (T.puits || []).map((q, i) => q.fosse ? "" : "p" + i).filter(Boolean)) : [],
-      faits: p.missions.map(() => 0), pts: 0, surplus: 0, serie: 0, serieT: -9, tilts: 0, tiltT: -9, evts: [], debloques: 0, echappees: 0,
+      faits: p.missions.map(() => 0), pts: 0, surplus: 0, sc: 0, primes: 0, avanceP: 0, sc0: 0, serie: 0, serieT: -9, tilts: 0, tiltT: -9, evts: [], debloques: 0, echappees: 0,
       st: { missions: 0, rampes: 0, patrons: 0, multibilles: 0, serie: 0, jackpots: 0 },
     };
     if (T.ronde) s.ronde = Math.floor(h() * M.etiq.length);
@@ -212,28 +212,40 @@
   const evt = (s, k, x, y, v) => { if (s.evts.length < 60) s.evts.push({ k, x, y, v }); };
   // Points : ils font monter le score du niveau, un peu avant la mission, franchement après (les heures supplémentaires).
   // Le multiplicateur de table suit les billes en jeu ; il ne vaut que pour une bille vraiment frappée. fort : combo ou jackpot, qui compte tout le niveau.
-  function gagner(s, pts, fort) { if (s.qui && s.qui.franche) pts *= s.mult; s.pts += pts; if (s.reussi || fort) s.surplus += pts; return pts; }
+  // Rend ce que le score du haut gagne vraiment : c'est ce nombre, et lui seul, que la table affiche.
+  function gagner(s, pts, fort) { if (s.qui && s.qui.franche) pts *= s.mult; s.pts += pts; if (s.reussi || fort) s.surplus += pts; return verser(s, pts >= 50 ? 100 : 20); }
   const avance = s => s.faits.reduce((a, v, i) => a + Math.min(1, v / s.p.missions[i][1]), 0) / s.faits.length;
   // Échelle commune : 1 000 à l'objectif, argent 1 875, or 2 250, platine 2 450, 3 000 au plus. Le butin (points gagnés après la mission, combos et
   // jackpots de tout le niveau) monte vite puis de moins en moins ; ETALON : [butin d'une unité, exposant], réglé par l'étalon
   // (exposant sous 1 aux tables où la multibille se mérite : sinon elle écrase tout le reste).
-  const ETALON = [[760, 1], [680, 1], [500, 1], [17500, 1], [1150, 1], [560, 1], [6000, 0.5], [720, 1], [5000, 0.5], [1030, 1], [12000, 0.6], [24000, 0.6], [680, 1], [2100, 1], [4500, 1], [13500, 0.5], [2500, 1], [650, 1], [32000, 0.6], [26000, 0.5]], unite = p => ETALON[p.base];
-  const palier = g => 1450 * (1 - Math.exp(-g)) + Math.min(550, 60 * g);
-  const score = s => arr10(s.p.coef * (s.reussi ? 1000 + palier(Math.pow(s.surplus / unite(s.p)[0], unite(s.p)[1])) : Math.min(950, 750 * avance(s) + Math.min(200, s.pts * 0.12))));
+  const ETALON = [[480, 0.8], [710, 1], [500, 0.65], [19160, 0.8], [830, 0.5], [520, 0.65], [4320, 0.5], [610, 0.65], [2920, 0.5], [940, 0.65], [11970, 0.5], [30680, 0.5], [540, 0.5], [1140, 0.5], [3990, 0.5], [13460, 0.5], [1620, 0.5], [970, 0.5], [37330, 0.65], [47230, 0.8]], unite = p => ETALON[p.base];
+  const palier = g => 1150 * (1 - Math.exp(-g)) + 170 * g, AVANCE = 250;
+  // Ce que vaut la partie, avant arrondi : sous 1 000 tant que la mission n'est pas remplie ; ensuite la mission, l'avance sur le chrono et le butin.
+  const vaudrait = s => s.p.coef * (s.reussi ? 1000 + s.avanceP + palier(Math.pow(s.surplus / unite(s.p)[0], unite(s.p)[1])) : 640 * avance(s) + 280 * (1 - Math.exp(-s.pts * 0.12 / 280)));
+  // Le score avance par dizaines entières ; un choc qui rapporte vaut au moins 10 points, repris sur la suite (touche : l'avance permise, plus large pour un tir annoncé que pour un simple bouchon).
+  function verser(s, touche) {
+    const c = s.p.coef, e = vaudrait(s) - s.sc; let g = Math.floor(e / 10 + 1e-6) * 10; if (g < 10) g = touche && e > -touche * c ? 10 : 0;
+    g = Math.max(0, Math.min(g, (s.reussi ? 3000 : 990) * c - s.sc)); s.sc += g; return g;
+  }
+  const score = s => s.sc, net = s => s.sc - s.primes;                          // net : le score sans les primes de mission, pour l'étiquette d'un tir qui la remplit
   const enJeu = s => s.billes.filter(b => !b.bloquee).length;
   function mission(s, genre, q, x, y) {
     s.p.missions.forEach(([g, k], i) => {
       if (g !== genre || s.faits[i] >= k) return;
-      const av = s.faits[i]; s.faits[i] = Math.min(k, av + q);
+      const av = s.faits[i]; s.faits[i] = Math.min(k, av + q); if (!s.reussi) verser(s);
       if (s.faits[i] >= k) {
-        s.st.missions++; s.reste = Math.min(s.reste + RF.prime, s.p.temps + 10); evt(s, "mission", x, y, g);
-        if (!s.reussi && s.faits.every((v, j) => v >= s.p.missions[j][1])) { s.reussi = true; s.reste = Math.min(s.reste, 24); s.filetT = Math.max(s.filetT, 5); evt(s, "reussi", x, y); }
+        s.st.missions++; s.reste = Math.min(s.reste + RF.prime, s.p.temps + 10); if (!s.faits.every((v, j) => v >= s.p.missions[j][1])) evt(s, "mission", x, y, g);
+        if (!s.reussi && s.faits.every((v, j) => v >= s.p.missions[j][1])) {
+          // La prime entière de la mission, l'avance sur le chrono, puis la même prolongation pour tous, plus longue à chaque niveau.
+          const o = 1000 * s.p.coef - s.sc, r = s.reste - RF.prime; s.reussi = true; s.sc += o; s.avanceP = AVANCE * Math.max(0, Math.min(1, 1.25 * r / s.p.temps)); const a = verser(s); s.primes += o + a;
+          s.reste = s.p.sup; s.filetT = Math.max(s.filetT, 5); evt(s, "reussi", x, y, [o, a]);
+        }
       }
     });
   }
   // Les rayons vidés, plus la part de la rangée la plus entamée.
   function rayons(s, x, y) { const i = s.p.missions.findIndex(m => m[0] === "rang"); if (i < 0) return; const v = s.vides + s.rangs.reduce((a, R) => { const k = R.filter(q => !q).length / R.length; return k < 1 ? Math.max(a, k * 0.9) : a; }, 0); if (v > s.faits[i]) mission(s, "rang", v - s.faits[i], x, y); }
-  function toucher(s, x, y) { s.serie = s.t - s.serieT < RF.serie ? s.serie + 1 : 1; s.serieT = s.t; if (s.serie > s.st.serie) s.st.serie = s.serie; evt(s, "choc", x, y, s.serie); if (s.serie % 8 === 0) { gagner(s, PTS.serie); evt(s, "serie", x, y, s.serie); } }
+  function toucher(s, x, y) { s.serie = s.t - s.serieT < RF.serie ? s.serie + 1 : 1; s.serieT = s.t; if (s.serie > s.st.serie) s.st.serie = s.serie; evt(s, "choc", x, y, s.serie); if (s.serie % 8 === 0) { evt(s, "serie", x, y, [s.serie, gagner(s, PTS.serie)]); } }
 
   // Contact d'une bille avec une capsule ; C garde la normale et le point touché. Rend true si la bille touchait.
   const C = { nx: 0, ny: 0, cx: 0, cy: 0 };
@@ -261,7 +273,7 @@
     b.vy = -Math.sqrt((915 + 235 * force) ** 2 * s.p.g / 820 + 2.12 * s.p.g * s.M.E); b.vx = -2 - 4 * s.h(); b.pret = false; evt(s, "lance", 341, 540, force); }
 
   // Une porte passée : sa lampe s'allume ; toutes passées, un bonus et l'on recommence.
-  function porte(s, i, pts, x, y, k) { gagner(s, pts); evt(s, k, x, y, i); if (s.portes[i]) return; s.portes[i] = true; if (s.portes.length > 1 && s.portes.every(Boolean)) { s.portes.fill(false); gagner(s, PTS.portes); evt(s, "portes", x, y); } }
+  function porte(s, i, pts, x, y, k) { gagner(s, pts); evt(s, k, x, y, i); if (s.portes[i]) return; s.portes[i] = true; if (s.portes.length > 1 && s.portes.every(Boolean)) { s.portes.fill(false); evt(s, "portes", x, y, gagner(s, PTS.portes)); } }
   // Portes à charnière : la bille les pousse et passe ; une porte à sens unique la retient de l'autre côté.
   function pousser(s, b, ax, ay) {
     const M = s.M;
@@ -297,7 +309,7 @@
   // Simple, double, triple, puis la trappe s'allume : super jackpot. Une bille martelée ne touche rien.
   function jackpot(s, b, x, y) {
     if (!b.franche) { vaut(s, { franche: false }, x, y, true); return; }
-    s.jack++; s.st.jackpots++; const v = gagner(s, PTS.jackpot * Math.min(3, s.jack), true); mission(s, "jackpot", 1, x, y); evt(s, "jackpot", x, y, [v, Math.min(3, s.jack)]);
+    s.jack++; s.st.jackpots++; const n0 = net(s); gagner(s, PTS.jackpot * Math.min(3, s.jack), true); mission(s, "jackpot", 1, x, y); evt(s, "jackpot", x, y, [net(s) - n0, Math.min(3, s.jack)]);
     if (s.jack >= 3 && s.T.trappe && !(s.superT > 0)) { s.superT = 10; evt(s, "superOn", s.T.trappe[0], s.T.trappe[1]); }
   }
   // Un tir réussi allume les suivants : les prendre à temps double la valeur du combo.
@@ -420,10 +432,10 @@
     tir(s, b, "p" + i, o.x, o.y);
     if (o.tube !== undefined) { b.puitsT = 1.1; gagner(s, PTS.puits); evt(s, "tube", o.x, o.y); return; }
     if (o.aimant) { evt(s, "aimant", o.x, o.y); if (vaut(s, b, o.x, o.y)) { gagner(s, PTS.puits); mission(s, "aimant", 1, o.x, o.y); } if (!o.charge) return; }
-    if (o.tresor) { if (s.multi) jackpot(s, b, o.x, o.y); else { gagner(s, PTS.jackpot); evt(s, "tresor", o.x, o.y); } return; }
+    if (o.tresor) { if (s.multi) jackpot(s, b, o.x, o.y); else evt(s, "tresor", o.x, o.y, gagner(s, PTS.jackpot)); return; }
     if (o.charge && !s.multi) {
       if (!vaut(s, b, o.x, o.y)) return;
-      s.charges++; gagner(s, PTS.puits); mission(s, "charge", 1, o.x, o.y); evt(s, "charge", o.x, o.y, [s.charges, s.besoin]);
+      s.charges++; const n0 = net(s); gagner(s, PTS.puits); mission(s, "charge", 1, o.x, o.y); evt(s, "charge", o.x, o.y, [s.charges, s.besoin, net(s) - n0]);
       b.bloquee = true;
       if (s.charges >= s.besoin) { s.charges = 0; multibille(s, o.x, o.y, 0); s.lib = s.billes.filter(q => q.bloquee).length; s.libT = 1; s.servir = 1; s.servirT = 1.4; }
       else { s.servir = 1; s.servirT = 0.7; s.auto = false; }
@@ -433,7 +445,7 @@
   function surRampe(s, b, dt) {
     const r = s.M.rampes[b.rampe - 1], q = r.en(b.s), q2 = r.en(Math.min(r.long, b.s + 4));
     b.v += (s.p.g * r.doux * q.ty - 620 * (q2.z - q.z) / 4) * dt;
-    if (b.s > r.long * 0.42 && !b.passe) { b.passe = true; gagner(s, PTS.rampe); s.st.rampes++; toucher(s, q.x, q.y); evt(s, "rampe", q.x, q.y); tir(s, b, "r" + (b.rampe - 1), q.x, q.y); if (vaut(s, b, q.x, q.y)) mission(s, s.T.aiguille ? (b.rampe === 1 ? "gauche" : "droite") : "rampe", 1, q.x, q.y);
+    if (b.s > r.long * 0.42 && !b.passe) { b.passe = true; const n0 = net(s); gagner(s, PTS.rampe); s.st.rampes++; if (!s.reussi && vaut(s, b, q.x, q.y)) mission(s, s.T.aiguille ? (b.rampe === 1 ? "gauche" : "droite") : "rampe", 1, q.x, q.y); evt(s, "rampe", q.x, q.y, net(s) - n0); toucher(s, q.x, q.y); tir(s, b, "r" + (b.rampe - 1), q.x, q.y);
       const m = s.T.multi; if (m && s.multi && m.mode !== "billes") jackpot(s, b, q.x, q.y);
       else if (m && m.mode === "rampes" && !s.multi && b.franche) { s.rampesM++; evt(s, "verrou", q.x, q.y, [s.rampesM, s.besoin]); if (s.rampesM >= s.besoin) { s.rampesM = 0; multibille(s, s.T.trappe[0], s.T.trappe[1], m.ajout); } } }
     if (b.passe && b.v < r.mini) b.v = Math.min(r.mini, b.v + 900 * dt);
@@ -478,12 +490,12 @@
     for (let i = 0; i < M.etiq.length; i++) {
       if (!cogne(b, M.etiq[i]) || rebond(b, 0.5, 0, 0) < 40) continue;
       const x = C.cx, y = C.cy; toucher(s, x, y); s.etiqT[i] = s.t;
-      if (T.ronde) { if (i !== s.ronde || !vaut(s, b, x, y)) { gagner(s, PTS.deja); continue; } gagner(s, PTS.etiquette * 2); s.ronde = (i + 1 + Math.floor(s.h() * (M.etiq.length - 1))) % M.etiq.length; mission(s, "ronde", 1, x, y); evt(s, "ronde", x, y); continue; }
+      if (T.ronde) { if (i !== s.ronde || !vaut(s, b, x, y)) { gagner(s, PTS.deja); continue; } const n0 = net(s); gagner(s, PTS.etiquette * 2); s.ronde = (i + 1 + Math.floor(s.h() * (M.etiq.length - 1))) % M.etiq.length; mission(s, "ronde", 1, x, y); evt(s, "ronde", x, y, net(s) - n0); continue; }
       if (T.matieres && s.tirs.length) tir(s, b, "m" + T.matieres.findIndex(z => x >= z.x && x <= z.x + z.w), x, y);
       if (s.etiq[i]) { gagner(s, PTS.deja); continue; }
       if (!vaut(s, b, x, y)) { gagner(s, PTS.deja); continue; }
-      s.etiq[i] = true; gagner(s, PTS.etiquette); mission(s, "etiq", 1, x, y); evt(s, "etiq", x, y);
-      if (s.etiq.every(Boolean)) { s.etiq.fill(false); gagner(s, PTS.rang); evt(s, "lot", x, y); }
+      s.etiq[i] = true; const n0 = net(s); gagner(s, PTS.etiquette); mission(s, "etiq", 1, x, y); evt(s, "etiq", x, y, net(s) - n0);
+      if (s.etiq.every(Boolean)) { s.etiq.fill(false); evt(s, "lot", x, y, gagner(s, PTS.rang)); }
     }
     for (const m of M.leviers) if (cogne(b, m) && rebond(b, 0.5, 0, 0) > 40 && s.t - s.levT > 0.4) { s.levT = s.t; s.aig = 1 - s.aig; toucher(s, C.cx, C.cy); gagner(s, PTS.cible); evt(s, "levier", C.cx, C.cy, s.aig); }
     if (T.carrousel) {                                                         // le plateau entraîne la bille, ses plots la frappent
@@ -496,28 +508,29 @@
       const x = C.cx, y = C.cy; if (!vaut(s, b, x, y)) { gagner(s, PTS.deja); toucher(s, x, y); continue; }
       s.rangs[i][j] = false; gagner(s, PTS.cible); toucher(s, x, y); evt(s, "cible", x, y);
       rayons(s, x, y);
-      if (s.rangs[i].every(v => !v)) { s.rangT[i] = s.t + (s.patrons.some(q => q.nom === "automate" && !q.mort) ? 9 : 2.5); s.vides++; gagner(s, PTS.rang); evt(s, "rang", x, y); rayons(s, x, y); }
+      if (s.rangs[i].every(v => !v)) { s.rangT[i] = s.t + (s.patrons.some(q => q.nom === "automate" && !q.mort) ? 9 : 2.5); s.vides++; const n0 = net(s); gagner(s, PTS.rang); rayons(s, x, y); evt(s, "rang", x, y, net(s) - n0); }
     }
     for (let i = 0; i < s.tourn.length; i++) { const m = T.tourn[i]; if (b.x > m[0] && b.x < m[2] && (ay - m[1]) * (b.y - m[1]) < 0) { const q = s.tourn[i]; q.v = Math.min(40, Math.abs(b.vy) / 14); q.vaut = !!b.franche; q.x = b.x; q.y = b.y; q.du = Math.min(9, 1 + Math.round(Math.abs(b.vy) / 110)); evt(s, "tour", b.x, b.y); if (b.vy < 0) tir(s, b, "t" + i, b.x, b.y); } }
     if (T.glace) for (let i = 0; i < T.glace.length; i++) {
       const o = T.glace[i]; if (!s.glace[i] || !rond(b, o[0], o[1], o[2])) continue;
       const v = rebond(b, 0.75, 0, 0); if (v < 60 || !vaut(s, b, C.cx, C.cy)) continue;
-      s.glace[i] = b.type === "lourde" ? 0 : s.glace[i] - 1; gagner(s, PTS.glace); toucher(s, C.cx, C.cy); evt(s, s.glace[i] ? "fele" : "brise", o[0], o[1]); if (T.pesee) tir(s, b, "g" + i, o[0], o[1]);
-      if (!s.glace[i]) { mission(s, "glace", 1, o[0], o[1]); if (s.glace.every(v => !v)) { s.glaceT = s.t + 2.5; gagner(s, PTS.rang); } }
+      s.glace[i] = b.type === "lourde" ? 0 : s.glace[i] - 1; const n0 = net(s), brise = !s.glace[i]; gagner(s, PTS.glace);
+      if (brise) { mission(s, "glace", 1, o[0], o[1]); if (s.glace.every(v => !v)) { s.glaceT = s.t + 2.5; gagner(s, PTS.rang); } }
+      evt(s, brise ? "brise" : "fele", o[0], o[1], net(s) - n0); toucher(s, C.cx, C.cy); if (T.pesee) tir(s, b, "g" + i, o[0], o[1]);
     }
     for (const q of s.patrons) {
       if (q.mort) continue;
       const px = Math.max(q.x - q.w / 2 + 6, Math.min(q.x + q.w / 2 - 6, b.x)), py = Math.max(q.y - q.h / 2 + 6, Math.min(q.y + q.h / 2 - 6, b.y));
       if (!rond(b, px, py, 6)) { if (Math.abs(b.x - q.x) < q.w / 2 - 6 && Math.abs(b.y - q.y) < q.h / 2 - 6) { b.y = q.y + q.h / 2 + RB; b.vy = Math.abs(b.vy); } continue; }
       const v = rebond(b, 0.7, q.vx, 0); if (v < 70 || s.t - q.coupT < 0.18 || !vaut(s, b, C.cx, C.cy)) continue;
-      q.coupT = s.t; q.pv--; gagner(s, PTS.patron); toucher(s, C.cx, C.cy);
+      q.coupT = s.t; q.pv--; toucher(s, C.cx, C.cy); const n0 = net(s); gagner(s, PTS.patron);
       const total = s.patrons.reduce((a, z) => a + z.max + (z.puis && !z.ne ? z.puis.reduce((c, w) => c + w.pv, 0) : 0), 0), part = 1 / total;
-      if (q.pv > 0) { evt(s, "coup", C.cx, C.cy); mission(s, "patron", part * 0.96, q.x, q.y); continue; }
-      q.mort = s.t; q.ne = true; evt(s, "abattu", q.x, q.y);
+      if (q.pv > 0) { const x = C.cx, y = C.cy; mission(s, "patron", part * 0.96, q.x, q.y); evt(s, "coup", x, y, net(s) - n0); continue; }
+      q.mort = s.t; q.ne = true;
       if (q.puis) { mission(s, "patron", part * 0.96, q.x, q.y); s.patrons.push(...q.puis.map(z => naitre(z, s.p.dur))); evt(s, "dedouble", q.x, q.y); if (T.multi && T.multi.mode === "patron" && !s.multi) multibille(s, q.x, q.y, T.multi.ajout); }
       else if (s.patrons.every(z => z.mort)) { gagner(s, PTS.abattu); s.st.patrons++; mission(s, "patron", 1, q.x, q.y); if (T.multi && T.multi.mode === "patron" && !q.puis && !T.patrons[0].puis && !s.multi) multibille(s, q.x, q.y + 24, T.multi.ajout); }
       else mission(s, "patron", part * 0.96, q.x, q.y);
-      break;
+      evt(s, "abattu", q.x, q.y, net(s) - n0); break;
     }
     // Un patron abattu revient pendant les heures supplémentaires ou tant que d'autres missions restent : il vaut toujours des points.
     if (s.patrons.length && !(T.multi && T.multi.mode === "patron" && s.multi) && s.patrons.every(z => z.mort && s.t - z.mort > 6)) { const y = s.patrons[0].y; if (!s.billes.some(q => Math.abs(q.y - y) < 40)) { s.retours++; s.patrons = T.patrons.map(q => naitre(q, s.p.dur + 3 * s.retours)); } }
@@ -530,7 +543,7 @@
     }
     // Les voies du haut : une lampe par voie ; les trois allumées tendent le filet, puis offrent la bille de secours.
     if (!b.lane && ay < 76 - E && b.y >= 76 - E) for (let i = 0; i < s.voies.length; i++) if (Math.abs(b.x - s.p.S.voies[i]) < (s.voies.length === 2 ? 28 : 18)) {
-      if (s.adresse && i === s.voieLum) { gagner(s, PTS.adresse); s.filetT += 5; evt(s, "adresse", b.x, b.y); }
+      if (s.adresse && i === s.voieLum) { s.filetT += 5; evt(s, "adresse", b.x, b.y, gagner(s, PTS.adresse)); }
       s.adresse = false; gagner(s, PTS.voie); evt(s, "voie", b.x, b.y);
       if (!s.voies[i]) { s.voies[i] = true; if (s.voies.every(Boolean)) { s.voies.fill(false); s.seriesVoies++; gagner(s, PTS.voies); s.filetT = Math.max(s.filetT, 8); if (s.p.gout === 1) s.clapets = [true, true]; if (!s.secours) { s.secours = true; s.stock = Math.min(RF.billes + RF.reserveMax, s.stock + 1); evt(s, "secours", b.x, b.y); } else evt(s, "voies", b.x, b.y); } }
     }
@@ -554,7 +567,7 @@
   }
   function pas(s, dt) { s.acc += dt; while (s.acc >= PAS && !s.fini) { s.acc -= PAS; unPas(s); } }
   const reserveApres = s => s.reussi ? Math.max(0, Math.min(RF.reserveMax, s.stock - RF.billes)) : 0;
-  const coeur = { plan, creer, pas, unPas, secouer, multibille, score, avance, enJeu, bout, reserveApres, PAS, RB, RF, PTS, unite, TABLES, STRUCT, DESSINES, BATTEURS, ETAGE };
+  const coeur = { AVANCE, palier, ETALON, vaudrait, plan, creer, pas, unPas, secouer, multibille, score, avance, enJeu, bout, reserveApres, PAS, RB, RF, PTS, unite, TABLES, STRUCT, DESSINES, BATTEURS, ETAGE };
   if (typeof module !== "undefined" && module.exports) { module.exports = coeur; return; }
   /* ================= Le dessin ================= */
   const ICI = (document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, "");
@@ -1008,21 +1021,21 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
     const bulle = (x, y, t, c) => { bulles.push({ x: Math.max(60, Math.min(W - 60, px(x, y))), y: py(y, 20), t: 0, m: t, c: c || Y }); if (bulles.length > 6) bulles.shift(); };
     const son = k => { try { const B = window.PharmacoBilan, [f, type, g] = p.S.son; if (B && B.note) B.note(f * Math.pow(2, g[Math.max(0, Math.min(10, k | 0))] / 12), 0, 0.17, type === "sine" ? 0.13 : type === "triangle" ? 0.11 : 0.05, type); } catch (e) {} }; let gel = 0, dernier = 0; const geler = d => { if (!calme) gel = Math.max(gel, d); };        // micro-arrêt sur les grands moments
     const JOUE = {
-      type: e => annoncer("Bille " + NOMS_B[e.v].toLowerCase(), Y), tube: () => { annoncer("Pneumatique", "#8FE0E8"); vib("ok"); for (let i = 0; i < 4; i++) setTimeout(() => { if (!clos) son(i * 2); }, i * 170); }, aimant: () => { vib("tic"); son(1); }, fosse: () => { annoncer("Rampe levée : raté", O); vib("rate"); }, tresor: e => { bulle(e.x, e.y, "Trésor +350", Y); vib("bravo"); gerbe(e.x, e.y, 26, 200); }, levier: e => { annoncer(e.v ? "Voie de droite" : "Voie de gauche", "#7BE0B0"); vib("ok"); son(2); }, pont: () => {}, plot: e => gerbe(e.x, e.y, 5, 110),
+      type: e => annoncer("Bille " + NOMS_B[e.v].toLowerCase(), Y), tube: () => { annoncer("Pneumatique", "#8FE0E8"); vib("ok"); for (let i = 0; i < 4; i++) setTimeout(() => { if (!clos) son(i * 2); }, i * 170); }, aimant: () => { vib("tic"); son(1); }, fosse: () => { annoncer("Rampe levée : raté", O); vib("rate"); }, tresor: e => { bulle(e.x, e.y, "Trésor +" + e.v, Y); vib("bravo"); gerbe(e.x, e.y, 26, 200); }, levier: e => { annoncer(e.v ? "Voie de droite" : "Voie de gauche", "#7BE0B0"); vib("ok"); son(2); }, pont: () => {}, plot: e => gerbe(e.x, e.y, 5, 110),
       mou: e => { annoncer(e.v ? "Batteur martelé : mou" : "Frappez la bille d'abord", O); bulle(e.x, e.y, "Ne compte pas", CR); vib("rate"); },
       choc: e => { gerbe(e.x, e.y, Math.min(8, 2 + e.v), 90); if (horl - tic > 0.09) { tic = horl; vib("tic"); if (e.v < 9) son(e.v - 1); } },
       servie: () => {}, lance: () => vib("coup"),
       filet: () => { annoncer(s.multi ? "Bille sauvée" : "Le filet la rattrape", "#8FC7E8"); vib("ok"); }, perdue: () => { annoncer(s.reussi ? "Bille perdue" : s.stock > 0 ? "Bille perdue" : "Plus de bille", O); vib("rate"); },
-      mission: e => { bulle(e.x, e.y, "Mission remplie, +10 s", "#7BE0B0"); vib("ok"); }, reussi: () => { annoncer("Mission accomplie !", "#7BE0B0"); vib("bravo"); gerbe(AXE, 250, 40, 260); eclat(AXE, 391, "#7BE0B0", 1.1); },
-      porte: e => { vib("tic"); gerbe(e.x, e.y, 3, 70); }, bascule: () => vib("tic"), portes: e => { annoncer("Toutes les portes : +200", "#7BE0B0"); vib("ok"); gerbe(e.x, e.y, 18, 160); }, etiq: e => bulle(e.x, e.y, "Étiquetée", CR), lot: e => { annoncer("Lot étiqueté : +200"); gerbe(e.x, e.y, 20, 170); }, rang: e => { annoncer("Rayon vidé : +200"); vib("ok"); gerbe(e.x, e.y, 20, 170); },
-      cible: e => gerbe(e.x, e.y, 5, 110), rampe: e => { eclat(e.x, e.y, "#8FE0E8", 0.7); annoncer("Rampe : +200", "#8FE0E8"); vib("ok"); }, charge: e => { annoncer("Bille logée, " + e.v[0] + " sur " + e.v[1], P); vib("coup"); son(e.v[0] * 2); }, verrou: e => { if (e.v[0] < e.v[1]) annoncer("Rampe " + e.v[0] + " sur " + e.v[1], P); }, multi: () => { annoncer("Multibille !", P); vib("bravo"); eclat(AXE, 150, P, 1); if (!calme) secousse = 0.25; },
+      mission: e => { bulle(e.x, e.y, "Mission remplie, +10 s", "#7BE0B0"); vib("ok"); }, reussi: e => { annoncer("Mission accomplie +" + e.v[0], "#7BE0B0"); if (e.v[1]) bulle(AXE, 300, "Avance et premiers tirs +" + e.v[1], "#7BE0B0"); vib("bravo"); gerbe(AXE, 250, 40, 260); eclat(AXE, 391, "#7BE0B0", 1.1); },
+      porte: e => { vib("tic"); gerbe(e.x, e.y, 3, 70); }, bascule: () => vib("tic"), portes: e => { annoncer("Toutes les portes : +" + e.v, "#7BE0B0"); vib("ok"); gerbe(e.x, e.y, 18, 160); }, etiq: e => bulle(e.x, e.y, "Étiquetée +" + e.v, CR), lot: e => { annoncer("Lot étiqueté : +" + e.v); gerbe(e.x, e.y, 20, 170); }, rang: e => { annoncer("Rayon vidé : +" + e.v); vib("ok"); gerbe(e.x, e.y, 20, 170); },
+      cible: e => gerbe(e.x, e.y, 5, 110), rampe: e => { eclat(e.x, e.y, "#8FE0E8", 0.7); annoncer("Rampe : +" + e.v, "#8FE0E8"); vib("ok"); }, charge: e => { annoncer("Bille logée, " + e.v[0] + " sur " + e.v[1] + " : +" + e.v[2], P); vib("coup"); son(e.v[0] * 2); }, verrou: e => { if (e.v[0] < e.v[1]) annoncer("Rampe " + e.v[0] + " sur " + e.v[1], P); }, multi: () => { annoncer("Multibille !", P); vib("bravo"); eclat(AXE, 150, P, 1); if (!calme) secousse = 0.25; },
       jackpot: e => { const n = ["", "Jackpot", "Double jackpot", "Triple jackpot"][e.v[1]]; bulle(e.x, e.y, "+" + e.v[0], Y); annoncer(n + " +" + e.v[0], Y); vib("bravo"); gerbe(e.x, e.y, 26, 210); eclat(e.x, e.y, Y, 0.8); son(3 + 2 * e.v[1]); geler(0.045); },
       superOn: () => { annoncer("Super jackpot : l'étoile !", "#FFD24A"); vib("ok"); son(8); }, superOff: () => annoncer("Étoile éteinte", CR),
       super: e => { bulle(e.x, e.y, "+" + e.v, "#FFD24A"); annoncer("Super jackpot +" + e.v, "#FFD24A"); vib("boum"); gerbe(e.x, e.y, 44, 280); eclat(e.x, e.y, "#FFD24A", 1.1); for (let i = 0; i < 4; i++) setTimeout(() => { if (!clos) son(5 + i); }, i * 90); geler(0.05); if (!calme) secousse = 0.2; },
       combo: e => { bulle(e.x, e.y, "Combo ×" + e.v[0] + "  +" + e.v[1], "#7BE0B0"); vib("ok"); son(e.v[0]); }, filetfin: () => annoncer("Filet retiré : gardez-les", O), finmulti: () => annoncer("Fin de la multibille", CR), cafe: e => { bulle(e.x, e.y, "Pause café, +6 s", CR); vib("ok"); }, puits: () => vib("tic"), sort: () => vib("tic"),
-      coup: e => { gerbe(e.x, e.y, 8, 140); vib("coup"); }, abattu: e => { eclat(e.x, e.y, O, 0.8); bulle(e.x, e.y, "Abattu !", Y); vib("boum"); geler(0.045); gerbe(e.x, e.y, 34, 230); if (!calme) secousse = 0.25; }, dedouble: () => annoncer("Il se dédouble !", O),
-      fele: e => gerbe(e.x, e.y, 5, 90), brise: e => { bulle(e.x, e.y, "Dégivré", "#E4F5FF"); gerbe(e.x, e.y, 14, 150); vib("ok"); }, ronde: e => { bulle(e.x, e.y, "Vu !", Y); vib("ok"); gerbe(e.x, e.y, 10, 130); },
-      voie: () => {}, adresse: e => { bulle(e.x, e.y, "Lancer d'adresse +150", O); vib("ok"); }, voies: () => annoncer("Filet retendu", "#8FC7E8"), secours: () => { annoncer("Bille de secours !", "#7BE0B0"); vib("bravo"); }, clapet: () => { annoncer("Clapet : renvoyée", "#7BE0B0"); vib("coup"); }, tilt: e => annoncer("Secousse, reste " + e.v, O), pousse: () => { annoncer("Petite secousse", "#8FC7E8"); vib("coup"); if (!calme) secousse = Math.max(secousse, 0.16); }, lache: () => { annoncer("Le batteur se relâche", "#8FC7E8"); vib("tic"); }, serie: e => { bulle(e.x, e.y, "Série × " + e.v + " : +80", P); vib("ok"); son(Math.floor(e.v / 8) + 2); }, releve: () => vib("tic"), tour: () => vib("tic"),
+      coup: e => { bulle(e.x, e.y, "+" + e.v, Y); gerbe(e.x, e.y, 8, 140); vib("coup"); }, abattu: e => { eclat(e.x, e.y, O, 0.8); bulle(e.x, e.y, "Abattu ! +" + e.v, Y); vib("boum"); geler(0.045); gerbe(e.x, e.y, 34, 230); if (!calme) secousse = 0.25; }, dedouble: () => annoncer("Il se dédouble !", O),
+      fele: e => gerbe(e.x, e.y, 5, 90), brise: e => { bulle(e.x, e.y, "Dégivré +" + e.v, "#E4F5FF"); gerbe(e.x, e.y, 14, 150); vib("ok"); }, ronde: e => { bulle(e.x, e.y, "Vu ! +" + e.v, Y); vib("ok"); gerbe(e.x, e.y, 10, 130); },
+      voie: () => {}, adresse: e => { bulle(e.x, e.y, "Lancer d'adresse +" + e.v, O); vib("ok"); }, voies: () => annoncer("Filet retendu", "#8FC7E8"), secours: () => { annoncer("Bille de secours !", "#7BE0B0"); vib("bravo"); }, clapet: () => { annoncer("Clapet : renvoyée", "#7BE0B0"); vib("coup"); }, tilt: e => annoncer("Secousse, reste " + e.v, O), pousse: () => { annoncer("Petite secousse", "#8FC7E8"); vib("coup"); if (!calme) secousse = Math.max(secousse, 0.16); }, lache: () => { annoncer("Le batteur se relâche", "#8FC7E8"); vib("tic"); }, serie: e => { bulle(e.x, e.y, "Série × " + e.v[0] + " : +" + e.v[1], P); vib("ok"); son(Math.floor(e.v[0] / 8) + 2); }, releve: () => vib("tic"), tour: () => vib("tic"),
     };
 
     // Moteur sonore commun de la salle (arcade/son.js) : facultatif, et muet tant que la borne porte « attente » dans arcade/sons.js.
@@ -1120,7 +1133,7 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
         if (gel > 0) gel -= dt; else pas(s, dt);
         const sec = Math.ceil(s.reste); if (sec <= 5 && sec > 0 && sec !== dernier) { dernier = sec; try { if (window.PharmacoBilan) PharmacoBilan.coeur(); } catch (e) {} }
         s.tapeT.forEach((v, i) => { if (s.t - v < 0.05) allumer("b" + i, 0.28); }); s.frondeT.forEach((v, i) => { if (s.t - v < 0.05) allumer("fr" + i, 0.22); }); s.etiqT.forEach((v, i) => { if (s.t - v < 0.05) allumer("e" + i, 0.25); });
-        sons(); for (const e of s.evts) if (JOUE[e.k]) JOUE[e.k](e); s.evts.length = 0;
+        sons(); s.evts.sort((a, b) => (a.k === "reussi") - (b.k === "reussi")); for (const e of s.evts) if (JOUE[e.k]) JOUE[e.k](e); s.evts.length = 0;
         const v = score(s); if (v !== dit) { dit = v; if (opt.onScore) try { opt.onScore(v); } catch (e) {} }
         if (s.fini) finir();
       } else tFin += dt;
