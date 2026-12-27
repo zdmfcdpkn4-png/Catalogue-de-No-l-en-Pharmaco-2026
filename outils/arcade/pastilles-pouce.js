@@ -2,6 +2,7 @@
 // Usage : node outils/arcade/pastilles-pouce.js [virages, 1500 par défaut] [ancienne version du fichier, à croix fixe]
 const path = require('path'), ICI = path.join(__dirname, '..', '..', 'arcade', 'jeux', 'pastilles.js'), [, , NB = '1500', VIEUX = ''] = process.argv;
 const hasard = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+require(path.join(__dirname, '..', '..', 'arcade', 'socle.js')); const PAVE = globalThis.PharmacoSocle.pave;      // la manette vit dans le socle commun
 const PAD = { x: 92, y: 545 }, POUCES = { sûr: { retard: 0.05, lieu: 7, derive: 6 }, moyen: { retard: 0.085, lieu: 13, derive: 12 }, imprécis: { retard: 0.12, lieu: 19, derive: 20 } };
 function essai(J, nom, neuf) {
   const h = hasard(77), g = () => (h() + h() + h() + h() - 2) * 1.73, P = POUCES[nom]; let manques = 0, faux = 0;
@@ -15,7 +16,7 @@ function essai(J, nom, neuf) {
     const cx = PAD.x + g() * P.derive, cy = PAD.y + g() * P.derive, a = [cx + J.DIRS[d][0] * 42 + g() * P.lieu, cy + J.DIRS[d][1] * 42 + g() * P.lieu], b = [cx + J.DIRS[e][0] * 42 + g() * P.lieu, cy + J.DIRS[e][1] * 42 + g() * P.lieu], tv = 2 / J.RE.allure - 0.06 + g() * P.retard; let m = null, t = 0, bon = false, mauvais = false;
     // Il se pose au milieu puis glisse vers la première direction, et vers la seconde à l'approche du virage (90 ms de trajet).
     const doigt = u => u < 0.07 ? [cx + (a[0] - cx) * u / 0.07, cy + (a[1] - cy) * u / 0.07] : u < tv ? a : u < tv + 0.09 ? [a[0] + (b[0] - a[0]) * (u - tv) / 0.09, a[1] + (b[1] - a[1]) * (u - tv) / 0.09] : b;
-    while (t < 1.1 && !bon) { const q = doigt(t); if (!m) { m = neuf ? J.manette(q[0], q[1], 0) : fixe; if (!neuf) s.j.veut = fixe.poser(q[0], q[1]); } else { const v = neuf ? J.guider(m, q[0], q[1]) : fixe.bouger(q[0], q[1]); if (v >= 0 && v !== s.j.veut) { if (s.j.veut < 0) s.j.coup = v; s.j.veut = v; } } J.unPas(s); s.evts.length = 0; t += J.PAS; const k = J.kDe(s.j); if (k === c + J.DIRS[e][0] + (r + J.DIRS[e][1]) * NC_(J)) bon = true; }
+    while (t < 1.1 && !bon) { const q = doigt(t); if (!m) { m = neuf ? PAVE.manette(q[0], q[1], 0) : fixe; if (!neuf) s.j.veut = fixe.poser(q[0], q[1]); } else { const v = neuf ? PAVE.guider(m, q[0], q[1]) : fixe.bouger(q[0], q[1]); if (v >= 0 && v !== s.j.veut) { if (s.j.veut < 0) s.j.coup = v; s.j.veut = v; } } J.unPas(s); s.evts.length = 0; t += J.PAS; const k = J.kDe(s.j); if (k === c + J.DIRS[e][0] + (r + J.DIRS[e][1]) * NC_(J)) bon = true; }
     if (!bon) manques++;
   }
   return manques / +NB;
