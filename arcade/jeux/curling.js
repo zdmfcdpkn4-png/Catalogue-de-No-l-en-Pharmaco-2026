@@ -41,7 +41,7 @@
   // mu : frottement ; tremble : le bras qui fatigue quand on tient trop longtemps ; ligne : part de la trajectoire montrée ; fant : repère d'arrivée pendant la glisse ;
   // special : ce que donne une chaleur pleine, une fois par bout (miroir, leste, gel) ; dx, dd : écarts de l'adversaire ; k : échelle du score.
   // ECH : échelle de la part libre par niveau, réglée par curling-etalon.js montee (sans faute vers 2 500).
-  const ECH = [.714, .89, .75, .67, .76, 1.09, .75, .95, 1.2, .94, .71, .87];
+  const ECH = [.714, .89, .75, .67, .8, 1.25, .75, .95, 1.2, .94, .71, .87];
   const NIVEAUX = [
     { titre: "L'école de glisse", objectif: but => "Totaliser " + but + " marques en 5 pierres", lieu: "ecole", genre: "cible", pierres: 5, but: 10, tremble: .5, ligne: 1, special: "miroir" },
     { titre: "La garde à contourner", objectif: but => "Totaliser " + but + " marques sans toucher la garde", nouveau: "Une garde : contournez-la au balai", lieu: "cour", genre: "garde", pierres: 6, but: 8, tremble: .6, ligne: .85, special: "miroir" },
@@ -233,6 +233,8 @@
   // L'allure du temps : l'adversaire joue vite, et une pierre qui ne peut plus rien changer est expédiée.
   function allure(s) { if (s.phase !== "glisse") return 1; const q = s.q; if (q.eq === 1 && !q.touche) return 2.1; if (s.perdu) return 2.6; if (q.touche || q.hors) return s.P.some(z => !z.hors && Math.hypot(z.vx, z.vy) > 1.6) ? 1 : 1.9; return 1; }
   function avancer(s, dt) { const a = allure(s), n = Math.ceil(a); for (let i = 0; i < n; i++) avancer1(s, dt * a / n, dt / n); }
+  // L'écart de l'adversaire : le côté se tire au sort, l'ampleur presque pas. Ni coup de génie ni cadeau : c'est la main du joueur qui fait le résultat.
+  const ecart = s => (s.ra() < .5 ? -1 : 1) * (.85 + .35 * s.ra());
   function avancer1(s, dt, reel) {
     s.t += dt; if (s.phase !== "fin") s.temps += reel; const p = s.p; if (s.robot) { s.robot.t += dt; s.robot.x = Math.sin(s.robot.t * s.robot.w) * s.robot.amp; }
     if (s.phase === "intro") { if (s.t > .4) suivant(s); }
@@ -244,7 +246,7 @@
       }
     } else if (s.phase === "pense") {
       if (s.t > .3) { const f = s.tour, a = f.pilon ? { frappe: 0, garde: 0 } : ADV[p.adv], dx = f.pilon ? .3 : p.dx, dd = f.pilon ? .7 : p.dd, c = choisir(s, f.eq, a, { dx, dd });
-        lancerPierre(s, c.xv + gauss(s.ra) * dx, c.e, c.sortie ? c.v * (1 + gauss(s.ra) * .03) : borne(allonger(s, c.v, gauss(s.ra) * dd - (f.pilon ? 1.3 : 0)), 5, V2), f.eq); }
+        lancerPierre(s, c.xv + ecart(s) * dx, c.e, c.sortie ? c.v * (1 + ecart(s) * .03) : borne(allonger(s, c.v, ecart(s) * dd - (f.pilon ? 1.3 : 0)), 5, V2), f.eq); }
     } else if (s.phase === "glisse") glisse(s, dt);
     else if (s.phase === "pose") { if (s.t > (s.tour && s.tour.eq ? .32 : .5)) suivant(s); }
     else if (s.phase === "compte") { if (s.t > 1.25 && s.suite) { const f = s.suite; s.suite = null; f(); } }
@@ -285,7 +287,7 @@
       if (p.genre === "cible") { g = q.devie ? 0 : a; if (q.devie) val = 0; }
       if (p.genre === "garde") { const bouge = s.gardes.some(z => Math.hypot(z[0].x - z[1], z[0].y - z[2]) > .02); g = bouge ? 0 : a + (cache ? 1 : 0); if (bouge) { m = "Garde touchée"; k = "rate"; val = 0; } }
       if (p.genre === "sortie") { const S = s.P.filter(z => z.eq === 1 && dedans(z)).length; g = sorties * 2 + (a ? 1 : 0); if (!S && sorties) { if (sorties < 2) m = "Maison vide !"; k = "or"; val += .2; } else if (!sorties) { m = "Rien ne sort"; k = "rate"; val = 0; } }
-      if (k === "rate") s.mult = 1; else if (val >= .65) monter1(s);
+      if (k === "rate") s.mult = Math.max(1, s.mult - .5); else if (val >= .65) monter1(s);
       if (k !== "rate") { val = Math.min(1.5, val) + .4 * (q.just || 0); s.utiles++; } s.brut += val * s.mult; const avant = s.objectif; if (g != null) { s.pts += g; s.ev.push({ t: "pts", g }); s.objectif = s.pts >= p.but; }
       const gain = verser(s, k !== "rate"), G = plus(gain); s.suiteJ = k === "rate" ? 0 : s.suiteJ + 1;
       s.ev.push({ t: "mot", m, d: !gain ? "" : s.objectif && !avant ? G + ", prime d'objectif comprise" : G + (g ? ", " + g + (g > 1 ? " marques" : " marque") : ""), k, x: q.x, y: q.y, serie: s.suiteJ, gain });
@@ -305,7 +307,7 @@
   }
   function terminer(s) { if (s.reussi && s.p.genre === "match") { s.st.matchs++; s.objectif = true; const gain = verser(s); s.ev.push({ t: "mot", m: "Victoire !", d: plus(gain) + ", prime comprise", k: "or", gain }); } s.phase = "fin"; s.t = 0; s.ev.push({ t: "fin" }); }
   // Score : une seule somme, celle du haut de l'écran ; chaque pierre y verse ce qu'elle annonce. La qualité d'une pierre fois le multiplicateur (x1 à x4 : un demi de plus
-  // pour une force pile, un demi pour un bon placement, retour à x1 sur une faute), plus les bonus de risque (double sortie, points par bout, bout volé), fait la part libre.
+  // pour une force pile, un demi pour un bon placement, un demi de moins sur une faute), plus les bonus de risque (double sortie, points par bout, bout volé), fait la part libre.
   // Avant l'objectif : 440 pour le chemin fait, plus un quart de la part libre, toujours sous 1 000. À l'objectif, la prime complète : 1 000 et toute la part libre. Le tout fois l'échelle du niveau.
   function libre(s) { const N = s.p.pierres * s.p.bouts; let m = 1, S = 0; for (let i = 0; i < N; i++) { m = Math.min(4, m + 1); S += m; } return 1560 * Math.pow(s.brut * s.p.k / S, 1.5) + s.bonus * .6; }
   function verser(s, utile) {                                                  // utile : une pierre qui sert fait toujours monter le score, d'au moins 10
@@ -835,7 +837,7 @@
     voler: { titre: "Bouchez l'entrée", texte: "Posez une garde, puis cachez-vous derrière.", dessin: (x, l, h, s) => carte(x, "aurore", L => { const w = s % 4, a = arc([.1, 9.6], [0, 12.4], .2, w / 1.2), b = arc([-.2, 9.6], [.05, 15.9], 2.6, (w - 1.4) / 1.5); if (w > 1.4) pi(b, 0, L); pi(a, 0, L); if (w > .9) num(a, "1", "#3E9B76"); if (w > 2.7) num(b, "2", MOI); }) },
     deux: { titre: "Visez deux d'un coup", texte: "Avec la dernière pierre, marquez deux ; sinon, videz tout.", dessin: (x, l, h, s) => carte(x, "arene", L => { const w = s % 3, q = arc([.3, 9.8], [.35, 15.7], .5, w / 1.6); pi({ x: -.4, y: 16.3, rot: 1 }, 0, L); pi({ x: 1.35, y: 15.5, rot: 2 }, 1, L, ADV.etalon.c); pi(q, 0, L); if (w > 1.5) num(q, "1", MOI); if (w > 1.9) num({ x: -.4, y: 16.3 }, "2", MOI); if (w > 2) avis(20, 20, true); }) },
   };
-  RG.mult = { titre: "Enchaînez les justes", texte: "Force pile, puis bien placée : de x1 à x4. Faute : x1.", dessin: (x, l, h, s) => carte(x, "nuit", L => { const w = s % 3.6, n = Math.min(4, 1 + Math.floor(w / .55) * .5), Q = [[-.5, 15.2], [.5, 16.4], [0, 15.9]]; Q.forEach((q, i) => { if (w > .3 + i * .8) pi({ x: q[0], y: q[1], rot: i * 2 }, 0, L); }); const u = pince(1 - (w % .55) / .3, 0, 1) * (n < 4 ? 1 : 0); badge(80, 88, n, .5 + u * .5); if (n >= 4) avis(122, 88, true); }) };
+  RG.mult = { titre: "Enchaînez les justes", texte: "Pile et bien placée : jusqu'à x4. Une faute en retire.", dessin: (x, l, h, s) => carte(x, "nuit", L => { const w = s % 3.6, n = Math.min(4, 1 + Math.floor(w / .55) * .5), Q = [[-.5, 15.2], [.5, 16.4], [0, 15.9]]; Q.forEach((q, i) => { if (w > .3 + i * .8) pi({ x: q[0], y: q[1], rot: i * 2 }, 0, L); }); const u = pince(1 - (w % .55) / .3, 0, 1) * (n < 4 ? 1 : 0); badge(80, 88, n, .5 + u * .5); if (n >= 4) avis(122, 88, true); }) };
   function chaleurR(x, y, r, v, plein) { const a = Math.PI * .8, b = Math.PI * 1.6; arcG(x, y, r, 11, a - .06, b + .06, FOND_ARC); arcG(x, y, r, 7, a, mel(a, b, Math.max(.03, v)), plein ? GIVRE : "#FF7A3D");  PharmacoSocle.picto(g, "temperature", x + Math.cos(Math.PI * 1.2) * (r + 15), y + Math.sin(Math.PI * 1.2) * (r + 15), 13, C, { vif: true, fond: true }); }
   // La dernière pierre : l'ordre des lancers en deux bouts, le camp qui marque passe premier au bout suivant.
   RG.derniere.dessin = (x, l, h, s) => carte(x, "village", L => {
