@@ -18,7 +18,7 @@ Versions : toutes les lignes marquées J ont été regardées sur la version de 
 | patinage | J | balancier ; angle en virage ; réserve de poussée | non | **posé** : rythme sous l'arc, angle au pied, énergie dans l'anneau (la flèche reste quand il est plein) ; alterner, tenir, lâcher, glisser vers le haut |
 | arc | J | cercle de visée qui se referme ; vent (chevrons) | cercle oui, vent non | **posé** : vent à gauche des chevrons ; glisser vers le bas, viser, lâcher |
 | boxe | J | air des gants ; souffle (mot) ; conseils dessinés | oui | **posé** : souffle, mot et signe au niveau 1, signe seul ensuite. Gestes déjà dessinés : rien |
-| athletisme | J | rythme des pas et instants du geste ; angle ; pliage de la perche ; vent | en partie | **posé** : tenir et lever sur la barre d'appel et le bouton des lancers, angle sur la jauge ; pieds gauche et droit dessinés dans les boutons |
+| athletisme | J | rythme des pas et instants du geste ; angle ; pliage de la perche ; vent | en partie | **posé** : tenir, lever, toucher au cœur des deux boutons ronds, avec leur mot ; angle ou force au centre pendant le cadran ; pieds gauche et droit dessinés dans les boutons |
 | aviron | J | cycle de rame ; souffle (arc fin) ; cadence (bagues du curseur) ; cap | non | **posé** : souffle au pied de son arc (et sur les cartes), rythme au bout du cycle ; glisser de côté à côté de la barre. « Tenez, Lâchez » en mots : rien |
 | badminton | J | arc de l'instant de frappe (coche) ; vent (manche à air) ; coups nommés | en partie | **posé** : rythme, à l'extérieur du pied de l'arc (et sur les cartes) |
 | basket | J | arc du saut (coche au sommet, mots) ; série | en partie | **posé** : hauteur, à l'extérieur du pied de l'arc (et sur les cartes) |
