@@ -34,42 +34,44 @@
   const RIVAUX = [{ nom: "Gélule", a: R, b: C }, { nom: "Sirop", a: "#C4622A", b: Y }, { nom: "Comprimé", a: "#8E86C4", b: C }, { nom: "Ampoule", a: "#3E8FD0", b: "#FFFFFF" }, { nom: "Collyre", a: G, b: C }];
   const REG = {
     premier: 1.35, avance: 0.95, seuil: 28, main: 0.03,          // le premier temps ; durée de l'anneau ; longueur d'une glissade (360 de large) ; ce qu'elle prend au doigt
-    cran: 3, mulMax: 3, cal: [24, 2, -0.03, 0.1], fin: 0.8, parts: [0.5, 0.75, 1], tenue: 0.36,   // réussites « Pile » par cran de multiplicateur ; part d'un geste : juste, bien, pile ; fin : ce que la précision ajoute à un « Pile » ; prime des vagues tenues ; cal : gestes retenus pour le recentrage, amortissement, bornes (s)
+    cran: 3, mulMax: 3, cal: [24, 2, -0.03, 0.1], fin: 0.5, parts: [0.58, 0.8, 1], tenue: 0.36,   // réussites « Pile » par cran de multiplicateur ; part d'un geste : juste, bien, pile ; fin : ce que la précision ajoute à un « Pile » ; prime des vagues tenues ; cal : gestes retenus pour le recentrage, amortissement, bornes (s)
     reprise: 1.75, creux: 0.5, tube: 1.35, vo: 1.25, remonte: 1.05, sortie: 0.6, bilan: 0.55, rival: 1.3,
   };
   // Les niveaux. haut : hauteur de la vague (m) ; vp : vitesse ; pas : temps entre deux gestes ; air : répit entre deux figures ; pile, bien : demi-fenêtres du geste ; vue : avance des signes ; prix : échelle des prix.
   // V : les vagues ; « a/b » : au choix ; « * » : en or, prix doublé ; « ? » : tirée au sort dans tir.
   const NIVEAUX = [
-    { titre: "Les petites mousses du matin", court: "les petites mousses", lieu: "matin", haut: 1.5, vp: 0.94, pas: 0.62, air: 0.7, pile: 0.086, bien: 0.34, vue: 2.4, prix: 0.92,
-      V: ["creux pipette creux pipette creux pipette", "creux pipette creux capsule creux pipette", "creux capsule creux pipette creux capsule*"] },
-    { titre: "La grande plage, plein soleil", court: "la grande plage", lieu: "plage", haut: 1.9, vp: 0.98, pas: 0.6, air: 0.62, pile: 0.08, bien: 0.33, vue: 2.3, prix: 0.48, jeu: "choix", nouveau: "Deux signes côte à côte : le sûr ou le risqué",
+    { titre: "Les petites mousses du matin", court: "les petites mousses", lieu: "matin", haut: 1.5, vp: 0.94, pas: 0.62, air: 0.7, pile: 0.086, bien: 0.34, vue: 2.4, prix: 1.0664,
+      V: ["creux pipette creux pipette creux", "creux pipette creux capsule pipette", "creux capsule pipette creux pipette capsule*"] },
+    { titre: "La grande plage, plein soleil", court: "la grande plage", lieu: "plage", haut: 1.9, vp: 0.98, pas: 0.6, air: 0.62, pile: 0.08, bien: 0.33, vue: 2.3, prix: 0.5317, jeu: "choix", nouveau: "Deux signes côte à côte : le sûr ou le risqué",
       V: ["creux pipette creux/effervescent creux capsule pipette", "creux/effervescent pipette creux/effervescent capsule creux pipette", "creux pipette creux/effervescent capsule creux effervescent*"] },
-    { titre: "Le récif : le tube à essai", court: "le récif", lieu: "recif", haut: 2.3, vp: 1, pas: 0.57, air: 0.56, pile: 0.074, bien: 0.26, vue: 2.2, prix: 0.385, jeu: "tube", nouveau: "Le tube : posez le doigt, tenez, sortez au bon moment",
-      V: ["creux pipette tube creux pipette tube", "creux capsule tube creux/effervescent pipette tube", "creux tube capsule creux/effervescent pipette tube*"] },
-    { titre: "Houle d'orage", court: "l'orage", lieu: "orage", haut: 2.6, vp: 1.02, pas: 0.54, air: 0.52, pile: 0.069, bien: 0.25, vue: 2.1, prix: 0.36, jeu: "ferme", nouveau: "La vague se ferme : signe rouge, réagissez vite",
-      V: ["creux pipette suspension creux capsule suspension pipette", "creux suspension pipette/capsule retour suspension creux pipette", "creux capsule suspension retour creux/effervescent suspension centrifugeuse*"] },
-    { titre: "Longboard : au bout du blister", court: "le longboard", lieu: "lagon", haut: 1.6, vp: 0.94, pas: 0.52, air: 0.5, pile: 0.064, bien: 0.17, vue: 2.1, prix: 0.43, jeu: "nez", nouveau: "La danse au bord de la planche, de gauche à droite",
-      V: ["creux bord pipette creux bord retour", "creux bord retour pipette/capsule bord creux", "creux bord pipette bord retour bord*"] },
-    { titre: "Le couchant : l'ordonnance", court: "le couchant", lieu: "couchant", haut: 2.4, vp: 1.02, pas: 0.5, air: 0.47, pile: 0.06, bien: 0.157, vue: 2, prix: 0.372, jeu: "ordo", nouveau: "Quatre figures prescrites : la première fois compte double",
-      V: ["creux pipette retour creux/effervescent capsule pipette", "creux capsule retour pipette/centrifugeuse creux effervescent", "creux/effervescent retour capsule pipette/centrifugeuse creux centrifugeuse"] },
-    { titre: "La vague artificielle", court: "le bassin à vagues", lieu: "bassin", haut: 2.1, vp: 1.03, pas: 0.52, air: 0.46, pile: 0.057, bien: 0.148, vue: 2, prix: 0.313, jeu: "prog", nouveau: "La même vague quatre fois, toujours plus vite",
-      V: ["creux capsule tube retour effervescent*", "creux capsule tube* retour effervescent", "creux capsule* tube retour effervescent", "creux capsule tube retour effervescent*"] },
-    { titre: "La nuit phosphorescente", court: "la nuit", lieu: "nuit", haut: 2.4, vp: 1.04, pas: 0.48, air: 0.44, pile: 0.055, bien: 0.175, vue: 1.05, prix: 0.34, jeu: "plancton", nouveau: "Dans le noir, les signes sortent tard : éclairez l'eau",
-      V: ["creux lumiere ? retour lumiere ?", "lumiere ? capsule lumiere pipette/centrifugeuse ?", "creux lumiere ? tube lumiere ? centrifugeuse*"], tir: ["pipette", "capsule", "retour", "effervescent"] },
-    { titre: "La grosse vague", court: "la grosse vague", lieu: "geante", haut: 9, vp: 1.04, pas: 0.46, air: 0.42, pile: 0.052, bien: 0.17, vue: 1.9, prix: 0.326, jeu: "clapot", nouveau: "Neuf mètres d'eau : esquivez les bosses au dernier moment",
-      V: ["creux dessus pipette dessous capsule dessus retour", "creux dessous retour dessus ? dessous pipette/centrifugeuse", "dessus creux dessous capsule dessus ? dessous centrifugeuse*"], tir: ["pipette", "capsule", "retour", "tube"] },
-    { titre: "Le duel du soir", court: "le duel", lieu: "plage", soir: 1, haut: 2.3, vp: 1.05, pas: 0.45, air: 0.4, pile: 0.05, bien: 0.165, vue: 1.9, prix: 0.303, jeu: "duel", k: 1, nouveau: "Gélule surfe avec vous : son score est à battre",
-      V: ["creux ? pipette/centrifugeuse retour ? tube capsule", "creux ? suspension pipette/centrifugeuse ? creux/effervescent", "creux/effervescent ? retour pipette/centrifugeuse tube ? centrifugeuse*"], tir: ["pipette", "capsule", "retour", "effervescent"] },
-    { titre: "Le tube de cristal", court: "le tube de cristal", lieu: "cristal", haut: 2.9, vp: 1.06, pas: 0.44, air: 0.4, pile: 0.048, bien: 0.148, vue: 1.9, prix: 0.275, jeu: "cristal", nouveau: "Le tube profond : tenez, montez, descendez, levez",
-      V: ["creux profond pipette tube capsule profond", "creux tube retour profond pipette/centrifugeuse tube", "profond capsule tube creux/effervescent profond*"] },
-    { titre: "La grande finale", court: "la finale", lieu: "recif", lieux: ["recif", "orage", "couchant", "nuit"], haut: 2.7, vp: 1.08, pas: 0.42, air: 0.37, pile: 0.046, bien: 0.158, vue: 1.8, prix: 0.256, jeu: "finale", k: 1, nouveau: "Quatre lieux, cinq adversaires, une seule place",
-      V: ["creux tube ? profond pipette/centrifugeuse", "creux suspension ? retour suspension creux/effervescent", "retour ? creux/effervescent capsule pipette/centrifugeuse", "lumiere ? profond pipette/centrifugeuse lumiere centrifugeuse*"], tir: ["pipette", "capsule", "retour", "effervescent"] },
+    { titre: "Le récif : le tube à essai", court: "le récif", lieu: "recif", haut: 2.3, vp: 1, pas: 0.57, air: 0.56, pile: 0.074, bien: 0.26, vue: 2.2, prix: 0.39, jeu: "tube", nouveau: "Le tube : posez le doigt, tenez, sortez au bon moment",
+      V: ["creux pipette tube creux pipette capsule tube", "creux capsule tube creux/effervescent pipette tube", "creux tube capsule creux/effervescent pipette capsule tube*"] },
+    { titre: "Houle d'orage", court: "l'orage", lieu: "orage", haut: 2.6, vp: 1.02, pas: 0.54, air: 0.52, pile: 0.069, bien: 0.29, vue: 2.1, prix: 0.353, jeu: "ferme", nouveau: "La vague se ferme : signe rouge, réagissez vite",
+      V: ["creux pipette suspension creux capsule suspension pipette", "creux suspension pipette/capsule retour suspension creux pipette", "creux capsule suspension retour tube creux/effervescent suspension centrifugeuse*"] },
+    { titre: "Longboard : au bout du blister", court: "le longboard", lieu: "lagon", haut: 1.6, vp: 0.94, pas: 0.52, air: 0.5, pile: 0.064, bien: 0.24, vue: 2.1, prix: 0.3256, jeu: "nez", nouveau: "La danse au bord de la planche, de gauche à droite",
+      V: ["creux bord pipette creux bord retour", "creux bord retour pipette/capsule bord creux", "creux bord tube creux suspension bord", "creux bord pipette/capsule bord retour bord*"] },
+    { titre: "Le couchant : l'ordonnance", court: "le couchant", lieu: "couchant", haut: 2.4, vp: 1.02, pas: 0.5, air: 0.47, pile: 0.06, bien: 0.245, vue: 2, prix: 0.2749, jeu: "ordo", nouveau: "Quatre figures prescrites : la première fois compte double",
+      V: ["creux pipette retour creux/effervescent capsule pipette", "creux capsule retour pipette/centrifugeuse suspension effervescent", "creux/effervescent bord capsule tube creux retour", "creux/effervescent retour capsule pipette/centrifugeuse suspension creux centrifugeuse"] },
+    { titre: "La vague artificielle", court: "le bassin à vagues", lieu: "bassin", haut: 2.1, vp: 1.03, pas: 0.52, air: 0.46, pile: 0.057, bien: 0.195, vue: 2, prix: 0.2258, jeu: "prog", nouveau: "La même vague quatre fois, toujours plus vite",
+      V: ["creux capsule tube retour bord suspension effervescent*", "creux capsule tube* retour bord suspension effervescent", "creux capsule* tube retour bord suspension effervescent", "creux capsule tube retour bord suspension effervescent*"] },
+    { titre: "La nuit phosphorescente", court: "la nuit", lieu: "nuit", haut: 2.4, vp: 1.04, pas: 0.48, air: 0.44, pile: 0.055, bien: 0.19, vue: 1.05, prix: 0.2351, jeu: "plancton", nouveau: "Dans le noir, les signes sortent tard : éclairez l'eau",
+      V: ["creux lumiere ? retour lumiere ? pipette", "lumiere ? capsule tube lumiere pipette/centrifugeuse ?", "creux lumiere ? suspension retour lumiere ?", "creux lumiere ? tube lumiere bord ? centrifugeuse*"], tir: ["pipette", "capsule", "retour", "effervescent"] },
+    { titre: "La grosse vague", court: "la grosse vague", lieu: "geante", haut: 9, vp: 1.04, pas: 0.46, air: 0.42, pile: 0.052, bien: 0.195, vue: 1.9, prix: 0.2508, jeu: "clapot", nouveau: "Neuf mètres d'eau : esquivez les bosses au dernier moment",
+      V: ["creux dessus pipette dessous capsule dessus retour", "creux dessous retour dessus ? dessous pipette/centrifugeuse", "creux dessus tube suspension dessous capsule dessus retour", "dessus creux dessous capsule dessus ? dessous centrifugeuse*"], tir: ["pipette", "capsule", "retour", "tube"] },
+    { titre: "Le duel du soir", court: "le duel", lieu: "plage", soir: 1, haut: 2.3, vp: 1.05, pas: 0.45, air: 0.4, pile: 0.05, bien: 0.185, vue: 1.9, prix: 0.2263, jeu: "duel", k: 1, nouveau: "Gélule surfe avec vous : son score est à battre",
+      V: ["creux ? pipette/centrifugeuse retour ? tube capsule", "creux ? suspension pipette/centrifugeuse bord ? creux/effervescent capsule", "creux dessus ? tube retour dessous pipette/centrifugeuse", "creux/effervescent ? retour pipette/centrifugeuse tube suspension ? centrifugeuse*"], tir: ["pipette", "capsule", "retour", "effervescent"] },
+    { titre: "Le tube de cristal", court: "le tube de cristal", lieu: "cristal", haut: 2.9, vp: 1.06, pas: 0.44, air: 0.4, pile: 0.048, bien: 0.175, vue: 1.9, prix: 0.1819, jeu: "cristal", nouveau: "Le tube profond : tenez, montez, descendez, levez",
+      V: ["creux profond pipette tube capsule retour profond", "creux tube retour profond pipette/centrifugeuse suspension tube", "creux/effervescent bord profond capsule dessus tube pipette/centrifugeuse retour", "profond capsule tube creux/effervescent suspension retour capsule profond*"] },
+    { titre: "La grande finale", court: "la finale", lieu: "recif", lieux: ["recif", "orage", "couchant", "nuit"], haut: 2.7, vp: 1.08, pas: 0.42, air: 0.37, pile: 0.046, bien: 0.17, vue: 1.8, prix: 0.2069, jeu: "finale", k: 1, nouveau: "Quatre lieux, cinq adversaires, une seule place",
+      V: ["creux tube ? profond bord pipette/centrifugeuse retour", "creux suspension ? retour suspension dessus creux/effervescent capsule", "retour ? creux/effervescent capsule tube pipette/centrifugeuse bord dessous", "lumiere ? profond pipette/centrifugeuse suspension lumiere retour centrifugeuse*"], tir: ["pipette", "capsule", "retour", "effervescent"] },
   ];
+  // Un passage au centième vaut 2 515 x coefficient à chaque niveau : prix réglé par simulation (surf-etalon.js regler). PRIX : la correction des reprises, dont les fenêtres se resserrent.
+  const PRIX = [1.034, 1.054, 1.0468, 1.0398, 1.0951, 1.072, 1.0828, 1.055, 1.0872, 1.8201, 3.9996, 3.5574, 9.8106, 5.279, 1.6719, 5.0902, 6.7659, 6.9434, 5.2899, 3.56, 7.856, 5.2832, 1.6734, 5.9276];
   const SUITE = [3, 7, 5, 10, 8, 6, 2, 11];   // au-delà des niveaux dessinés, la tournée reprend, plus vite à chaque fois
   const ORDO = ["pipette", "capsule", "retour", "effervescent"];
   function tour(n) {
     n = Math.max(0, Math.floor(n) || 0); const M = NIVEAUX.length, i = n < M ? n : SUITE[(n - M) % SUITE.length], c = NIVEAUX[i], t = Object.assign({}, c), sup = Math.max(0, n - M + 1); t.n = n; t.i = i; t.nb = t.V.length; t.mul = i < 1 ? 2 : 3; t.but = 1000 * (1 + n / 2); t.tenue = Math.round(t.but * REG.tenue / t.nb / 10) * 10;
-    if (sup) { const k = Math.pow(0.92, sup); t.titre = "Reprise " + sup + " : " + c.court; t.vp = Math.min(1.24, Math.max(c.vp, 1.06) + 0.012 * sup); t.pas = Math.max(0.32, Math.min(c.pas, 0.42) * Math.sqrt(k)); t.air = Math.max(0.26, Math.min(c.air, 0.37) * k); t.pile = Math.max(0.02, 0.046 * k); t.bien = Math.max(0.045, 0.158 * k); t.prix = c.prix * Math.pow(0.92, sup); delete t.nouveau; if (sup % 3 === 1) t.nouveau = "La tournée reprend, houle plus rapide : " + c.court; }
+    if (sup) { const k = Math.pow(0.86, sup); t.titre = "Reprise " + sup + " : " + c.court; t.vp = Math.min(1.24, Math.max(c.vp, 1.06) + 0.012 * sup); t.pas = Math.max(0.32, Math.min(c.pas, 0.42) * Math.pow(0.96, sup)); t.air = Math.max(0.26, Math.min(c.air, 0.37) * Math.pow(0.92, sup)); t.pile = Math.max(0.018, 0.046 * k); t.bien = Math.max(0.03, 0.165 * k); t.prix = c.prix * (PRIX[sup - 1] || 1); delete t.nouveau; if (sup % 3 === 1) t.nouveau = "La tournée reprend, houle plus rapide : " + c.court; }
     t.moyen = t.pile + (t.bien - t.pile) * 0.45; t.objectif = t.jeu === "duel" ? "Battre Gélule : " + milliers(t.but) + " points" : t.k ? "Gagner la finale : " + milliers(t.but) + " points" : "Réunir " + milliers(t.but) + " points en " + t.nb + " vagues"; return t;
   }
   const melange = g => () => { g = g + 0x6D2B79F5 | 0; let x = Math.imul(g ^ g >>> 15, 1 | g); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
@@ -88,7 +90,7 @@
   const cumul = (s, r, j) => r.pts.slice(0, j).reduce((a, b) => a + b, 0), total = s => s.pts, score = s => Math.min(3 * s.T.but, s.pts), place = (s, j) => s.riv ? 1 + s.riv.filter(r => cumul(s, r, j) >= s.pts).length : 0, arrivee = () => REG.premier;
 
   /* --- La suite de figures --- */
-  const prixDe = (s, k, or) => dix(FIG[k].p * s.T.but / 1000 * s.T.prix * (or ? 2 : 1));
+  const prixDe = (s, k, or) => Math.max(10, Math.round(FIG[k].p * s.T.but / 1000 * s.T.prix * (or ? 2 : 1) / 5) * 5);
   // Les temps d'une figure à partir du premier : le toucher tombe à la réception, le lever du tube au bout de la tenue.
   function temps(s, k, t0) { const F = FIG[k], pas = s.T.pas * s.vif * (F.urgent ? 0.86 : 1), L = []; let t = t0; F.g.split("").forEach((g, i) => { if (i) t += g === "T" ? F.d : F.tient ? F.g === "ML" ? Math.max(0.95, F.tient * s.vif) : Math.max(0.5, F.tient * s.vif) : pas; L.push({ g, t, q: -1 }); }); return L; }
   const fin = A => A.pas[A.pas.length - 1].t + (FIG[A.f].air ? 0.12 : FIG[A.f].d);
@@ -989,6 +991,6 @@ void main(){
     niveau: n => { const t = tour(n), r = { titre: t.titre, objectif: t.objectif }; if (t.nouveau) r.nouveau = t.nouveau; return r; },
     regles: cartesDe,
     jouer,
-    _coeur: { creer, pas, tour, appui, relache, bouger, fleche, passer, conseil, score, total, peintre, REG, FIG, NIVEAUX, CAM },
+    _coeur: { SUITE, PRIX, creer, pas, tour, appui, relache, bouger, fleche, passer, conseil, score, total, peintre, REG, FIG, NIVEAUX, CAM },
   };
 })();
