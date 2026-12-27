@@ -10,10 +10,10 @@ if (process.argv[2] !== '--un') {
   Promise.all([go(), go(), go()]).then(() => console.log(L.length - ko + '/' + L.length + ' bornes')); return;
 }
 const jeu = process.argv[3], NIV = env('NIV', '1,3,5').split(',').map(v => v - 1), N = +env('N', 12), vus = new Set(); let suite = [], cles = '', voie = '';
-// Le cœur du jeu est enveloppé dès sa naissance : après chaque pas, la valeur montrée aux étoiles est notée.
+// Le cœur du jeu est enveloppé dès sa naissance : après chaque pas, la valeur montrée aux étoiles est notée ; une copie où le joueur simulé essaie un coup de tête (s.essai) ne compte pas.
 function envelopper(c) {
   if (!c || typeof c !== 'object' || vus.has(c)) return; vus.add(c); const k = ['enVue', 'enCours', 'direct', 'score', 'points'].find(q => typeof c[q] === 'function'); cles = Object.keys(c).filter(q => typeof c[q] === 'function').join(' '); if (!k) return; voie = k;
-  for (const q of ['pas', 'unPas', 'avancer', 'un', 'etape']) if (typeof c[q] === 'function') { const f = c[q]; c[q] = function (s) { const r = f.apply(this, arguments); let v; try { v = c[k](s); if (k === 'enVue' && typeof c.score === 'function') v = Math.max(v, 0); } catch (e) {} if (v && typeof v === 'object') v = v.score; if (Number.isFinite(v)) suite.push(v); return r; }; }
+  for (const q of ['pas', 'unPas', 'avancer', 'un', 'etape']) if (typeof c[q] === 'function') { const f = c[q]; c[q] = function (s) { const r = f.apply(this, arguments); if (s && s.essai === true) return r; let v; try { v = c[k](s); if (k === 'enVue' && typeof c.score === 'function') v = Math.max(v, 0); } catch (e) {} if (v && typeof v === 'object') v = v.score; if (Number.isFinite(v)) suite.push(v); return r; }; }
 }
 const PX = new Proxy({}, { set(o, k, v) { if (v && v._coeur) envelopper(v._coeur); o[k] = v; return true; } }); Object.defineProperty(globalThis, 'PharmacoArcadeNiveaux', { get: () => PX, set: () => {} });
 const M = require('module'), charge = M._load; M._load = function () { const r = charge.apply(this, arguments); if (/arcade.jeux/.test(String(arguments[0]))) envelopper(r); return r; };
