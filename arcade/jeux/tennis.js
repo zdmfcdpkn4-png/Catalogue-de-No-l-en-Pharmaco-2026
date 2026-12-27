@@ -3,7 +3,8 @@
    le doigt gardé posé arme le bras, glisser à peine fait courir le viseur dans le camp d'en face, lever frappe. La hauteur de la balle, la place du joueur et
    la visée choisissent le coup : profond, coup droit ou revers lifté ; court, amorti ; haute près du filet, smash ; avant le rebond, volée ; adversaire au
    filet et visée au fond, lob. Le service se fait du même geste : poser lance la balle, glisser vise le carré, lever au vert.
-   La balle rebondit une fois, et chaque surface a son rebond. Le cœur (trajectoires, règles, adversaires) est séparé du dessin et exposé sous _coeur pour
+   Douze épreuves d'arcade : lance-balles, cibles, étagères de flacons, radar au service, pluie dorée à smasher, survie, pot-pourri, trois vrais matchs et un boss à barre de vie.
+   Le temps coule sans ralentir, la vitesse monte par paliers annoncés dans chaque épreuve. La balle rebondit une fois, et chaque surface a son rebond. Le cœur (trajectoires, règles, adversaires) est séparé du dessin et exposé sous _coeur pour
    l'étalon (outils/arcade/tennis-etalon.js). Tout est en mètres : x en largeur, y en hauteur, z en profondeur (filet à z = 0, votre camp à z < 0). */
 (() => {
   const { W, monter, boucle, texte, vib, N, C, Y, O, P, V, G, R, B } = PharmacoSocle;
@@ -49,7 +50,7 @@
   // service : vous servez un jeu sur deux ; duo : à deux contre deux ; d : dureté ; dm : la même, pour le circuit des Masters ; prime : poids des primes au score d'un match.
   const NIVEAUX = [
     { tour: "Qualifs", nom: "le lance-balles", lieu: "labo", surf: "paillasse", adv: ["rodage"], d: 0, but: 32, top: 88, eps: [["lance", 10, 0.96], ["lance", 11, 1.12], ["lance", 12, 1.28]] },
-    { tour: "1er tour", nom: "les cibles", lieu: "officine", surf: "paillasse", adv: ["pilulier"], d: 1.5, but: 62, top: 218, eps: [["cibles", 13, 0.98], ["cibles", 14, 1.12], ["cibles", 15, 1.27]], nouveau: "Les cibles : au bord, elles valent trois points" },
+    { tour: "1er tour", nom: "les cibles", lieu: "officine", surf: "paillasse", adv: ["pilulier"], d: 1.5, but: 60, top: 218, eps: [["cibles", 13, 0.98], ["cibles", 14, 1.12], ["cibles", 15, 1.27]], nouveau: "Les cibles : au bord, elles valent trois points" },
     { tour: "2e tour", nom: "les flacons", lieu: "atelier", surf: "paillasse", adv: ["bras"], d: 2.2, but: 56, top: 157, mur: 2, eps: [["casse", 13, 1], ["casse", 14, 1.13], ["casse", 14, 1.27]], nouveau: "Le lifté : il casse l'étagère du haut" },
     { tour: "3e tour", nom: "le radar", lieu: "zac", surf: "resine", adv: ["pilulier"], d: 3, but: 84, top: 178, eps: [["radar", 15, 0.96], ["radar", 15, 1.1], ["radar", 16, 1.26]], nouveau: "Le service : posez, visez, levez au vert" },
     { tour: "Huitième", nom: "la pluie dorée", lieu: "terre", surf: "kaolin", adv: ["centri"], d: 4.5, but: 130, top: 268, eps: [["smash", 16, 1], ["smash", 18, 1.13], ["smash", 20, 1.26]], nouveau: "Le smash : courez dessous, frappez avant le sol" },
@@ -661,7 +662,7 @@
        ce qui doit rester à l'écran) ; un ressort amorti y mène, sans saut, d'une phase à l'autre --- */
     const LARGE = { z: -12.6, k: 50, y: 548, si: 0.36, F: 780, x: 0 }, auFond = (z, a, b) => mel(a, b, borne((-z - 3) / 10, 0, 1)), VOULU = {}, CLE = ["ZC", "HC", "X", "SI", "F"], but = {}, cam = {}, vit3 = {}, GARDE = {}, tire = { ZC: 0, HC: 0, X: 0, SI: 0, F: 0 }, elanT = Object.assign({}, tire); let place = false;
     function points(m, large) {
-      const Q = [[m.x, (m.y || 0) + 2.7, m.z, 14], [m.x, 0, m.z, 12]], b = s.v, q = s.pr, passee = s.ph === "vient" && q && q.S && b.t > q.tB; if (b && b.T && !b.mort && !passee) { Q.push([b.x, Math.max(0.1, b.y), b.z, 13]); if (large && b.seg === 1) { const ta = b.vy0 / b.g; if (ta > b.t) { const p = ou(b, ta); if (p[1] > 2.4) Q.push([p[0], p[1], p[2], 13]); } } }
+      const Q = [[m.x, (m.y || 0) + 2.7, m.z, 14], [m.x, 0, m.z, 12]], b = s.v, q = s.pr, passee = s.ph === "vient" && q && q.S && (b.t > q.tB || b.z < Math.min(m.z, q.S.z) - 0.8); if (b && b.T && !b.mort && !passee) { Q.push([b.x, Math.max(0.1, b.y), b.z, 13]); if (large && b.seg === 1) { const ta = b.vy0 / b.g; if (ta > b.t) { const p = ou(b, ta); if (p[1] > 2.4) Q.push([p[0], p[1], p[2], 13]); } } }
       if (s.lance) Q.push([s.lance.x, large ? 3.4 : yLance(s.lance.t), s.lance.z, 12]); if (s.ph === "vient" && q && q.S && large) Q.push([q.S.x, 0, q.S.z, 24]); if (s.vise && large) Q.push([s.cible.x, 0, s.cible.z, 14]); return Q;
     }
     function cadrer(dt, net) {
@@ -915,7 +916,8 @@
     // Les points gagnés s'envolent de l'endroit où ils l'ont été, avec leur raison, puis rejoignent le compteur, qui saute.
     function envoler(e) { const p = pt3(e.x, e.y, e.z); if (vols.length > 5) { vu += Math.max(0, vols[0].q); vols.shift(); } vols.push({ x: borne(p[0], 60, W - 60), y: borne(p[1] - (e.nom === "vie" ? 34 : 0), 150, 520), t: th.tv(), q: e.q, m: e.nom === "vie" ? (e.q > 0 ? "-" + e.q : "-1") + " " + e.t : "+" + e.q + " " + e.t, c: e.nom === "vie" ? e.q > 0 ? "#5CF0A0" : "#FF9C86" : e.q > 3 ? "#FFD23E" : e.q > 1 ? "#5CF0A0" : "#FFFFFF", vie: e.nom === "vie" }); }
     function voler() {
-      for (let i = vols.length - 1; i >= 0; i--) { const v = vols[i], u = th.tv() - v.t; if (u > 0.95) { if (!v.vie) { vu += v.q; popT = th.tv(); popC = v.c; } vols.splice(i, 1); continue; } const k = doux((u - 0.55) / 0.4), y0 = v.y - (calme ? 0 : 26 * doux(u / 0.4)), px = (v.q > 3 ? 27 : v.q > 1 ? 24 : 20); crier(v.m, mel(v.x, 180, calme ? 0 : k), mel(y0, 82, calme ? 0 : k), px, v.c, calme ? 1 : u < 0.14 ? 0.5 + 4.2 * u : mel(1.08, 0.5, k)); }
+      for (let i = vols.length - 1; i >= 0; i--) { const v = vols[i], u = th.tv() - v.t; if (u > 0.95) { if (!v.vie) { vu += v.q; popT = th.tv(); popC = v.c; } vols.splice(i, 1); continue; } const k = doux((u - 0.55) / 0.4), y0 = v.y - (calme ? 0 : 26 * doux(u / 0.4)), px = (v.q > 3 ? 27 : v.q > 1 ? 24 : 20); ctx.globalAlpha = 1 - 0.9 * doux((u - 0.72) / 0.23); crier(v.m, mel(v.x, 180, calme ? 0 : k), mel(y0, 82, calme ? 0 : k), px, v.c, calme ? 1 : u < 0.14 ? 0.5 + 4.2 * u : mel(1.08, 0.5, k)); }
+      ctx.globalAlpha = 1;
     }
     const larg = (t, px) => { ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; return ctx.measureText(t).width; };
     function compteur2() {
