@@ -35,7 +35,7 @@ function partie(p, n, graine, forme, espion, erreurs) {
       if (!but || but.fait || but.fixe || !J.tirable(but) && but.g !== 'perime') { const b = choisir(); if (b !== but) { but = b; vu = s.t; } }
       if (but) {
         const a = J.ideal(s, but), tf = J.duree(but.z), o = but.mv ? J.ou(s, but, s.t + tf) : [0, 0], q = but.mv ? [(o[0] - but.x) * av, (o[1] - but.y) * av] : [0, 0], gx = a[0] + ex + q[0] / but.z - J.derive(s, but.z) / but.z * ve, gy = a[1] + ey + q[1] / but.z - (erreurs && erreurs[s.k] || 0) * but.R / but.z, S1 = p.fin ? J.point(s) : [s.ax, s.ay], dx = gx - S1[0], dy = gy - S1[1], d = Math.hypot(dx, dy), v = p.main * dt; if (d > 1e-5) J.viser(s, dx / d * Math.min(d, v), dy / d * Math.min(d, v));
-        const b = J.souffle(s), pretT = d < (p.fin ? 0.0015 : 0.007) && s.t - vu > p.vif; let anneauOk = true;
+        const b = J.souffle(s), pretT = d < (p.fin ? T.roule ? 0.005 : 0.0015 : 0.007) && s.t - vu > p.vif; let anneauOk = true;
         if (but.A && (s.k * 7 + graine) % 100 < p.anneau * 100 && s.ta < (p.fin ? 4.6 : 3)) anneauOk = but.A.some(q => { const t2 = J.duree(but.z) * q.q, t0 = s.t; s.t += t2; const an = J.anneau(s, but, q); s.t = t0; const P = J.point(s), f = { ox: s.ox, ax: P[0], ay: P[1], w: 0, comp: 1, zc: but.z, T: J.duree(but.z), h: J.cloche(but.z) }, pp = J.vol(f, but.z * q.q); return Math.hypot(pp[0] - an[0], pp[1] - an[1]) < q.r * 0.8; });
         if (s.phase === 'arme' ? pretT && anneauOk && (patient ? b.x <= b.z : true) && (!p.fin || J.visee(s) === but) && (!dore || J.dore(s).on || s.ta > 4) || s.ta > (p.fin ? 4.9 : 4 + alea() * 0.5) : demi && pretT && s.ten > 0.5) J.relache(s);
       } else if (s.ta > 4.5) J.relache(s);
