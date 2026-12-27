@@ -125,9 +125,11 @@
   // La manche est-elle finie, et le lot suivant doit-il être neuf ? (dixième : un lancer de plus après un spare, deux après un strike)
   const mancheFinie = (f, i) => i < MANCHES - 1 ? f[0] === 10 || f.length === 2 : f.length === 3 || (f.length === 2 && f[0] + f[1] < 10);
   const lotNeuf = f => !f.length || f[f.length - 1] === 10 && (f.length < 2 || f[0] === 10) || (f.length === 2 && f[0] + f[1] === 10);
-  // Score du niveau sur l'échelle commune : 1 000 x (1 + niveau / 2) à l'objectif tout juste atteint, trois fois plus 140 points plus haut (ou à 300).
+  // Score du niveau sur l'échelle commune : 1 000 x (1 + niveau / 2) à l'objectif tout juste atteint, trois fois plus à 300, ou tant de points plus haut (MARGE).
+  // Aux premières pistes, faciles, la marge est plus longue : un bon joueur n'y touche pas le plafond, et deux experts s'y départagent.
+  const MARGE = [220, 170, 170, 165];
   function scoreNiveau(p, pts) {
-    const f = pts < p.but ? pts / p.but : 1 + 2 * Math.min(1, (pts - p.but) / Math.min(150, 300 - p.but));
+    const f = pts < p.but ? pts / p.but : 1 + 2 * Math.min(1, (pts - p.but) / Math.min(MARGE[p.n] || 150, 300 - p.but));
     return arr10(1000 * (1 + p.n / 2) * f);
   }
 

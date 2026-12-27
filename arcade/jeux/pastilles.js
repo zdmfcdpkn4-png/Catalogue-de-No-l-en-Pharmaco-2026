@@ -16,31 +16,33 @@
   const SALLES = [
     { titre: "Le sas du matin", or: 1430, but: ["cartons", 18], dit: "Dissoudre # cartons", blouses: 4, vit: 0.85, t: 75, densite: 0.55, mini: 30, germes: { rond: 1 }, pGerme: 0.06, pFlacon: 0.18, pBonus: 0.1, plan: [
       "....._X_...", ".##.....##.", ".#...#...#.", "...#...#...", "..#..#..#..", "...........", ".##.#.#.##.", "....#.#....", ".#.......#.", ".##.___.##.", "....._S_..."] },
-    { titre: "La réserve", or: 1650, but: ["flacons", 8], dit: "Retrouver # flacons sous les cartons", nouveau: "Des gélules bonus : portée, tube, sabots, blouse", t: 80, densite: 0.5, mini: 30, germes: { rond: 1 }, pGerme: 0.05, pFlacon: 0.38, pBonus: 0.16, plan: [
+    { titre: "La réserve", or: 1450, but: ["flacons", 8], dit: "Retrouver # flacons sous les cartons", nouveau: "Des gélules bonus : portée, tube, sabots, blouse", t: 80, densite: 0.5, mini: 30, germes: { rond: 1 }, pGerme: 0.05, pFlacon: 0.38, pBonus: 0.16, plan: [
       "_X_........", ".####.####.", "...........", ".###.####..", "...........", "..####.###.", "...........", ".####.####.", "...........", ".##.___.##.", "...._S_...."] },
     { titre: "La laverie", or: 2750, but: ["bidons", 24], dit: "Faire mousser # bidons de concentré", nouveau: "Les bidons moussent à leur tour : enchaînez-les", t: 80, densite: 0.26, mini: 16, germes: { rond: 3 }, pGerme: 0.08, pFlacon: 0.2, pBonus: 0.2, plan: [
       "...._X_....", ".##..B..##.", ".#B.....B#.", "...##.##...", ".B...B...B.", ".##.....##.", "..B.###.B..", "#....B....#", "..#B...B#..", ".#..___..#.", "...._S_...."] },
-    { titre: "La chambre froide", or: 1550, but: ["glace", 10], dit: "Libérer # flacons pris dans la glace", nouveau: "Sol gelé : vous glissez, et vos pastilles aussi", t: 80, densite: 0.2, mini: 12, germes: { rond: 3, chasseur: 2 }, pGerme: 0.08, pFlacon: 0.2, pBonus: 0.3, plan: [
+    { titre: "La chambre froide", or: 1400, but: ["glace", 10], dit: "Libérer # flacons pris dans la glace", nouveau: "Sol gelé : vous glissez, et vos pastilles aussi", t: 80, densite: 0.2, mini: 12, germes: { rond: 3, chasseur: 2 }, pGerme: 0.08, pFlacon: 0.2, pBonus: 0.3, plan: [
       "_X_......#.", ".G.#..G..#.", "...#.......", ".#...G.#.G.", ".G.#.......", "......#.G..", ".#.G.......", ".....#..#G.", ".#G....G...", ".#..___..#.", "...._S_...."],
       sol: ["...........", "....***....", "....****...", "..******...", "....******.", ".*****.***.", "..*..*****.", ".****.**...", "...****....", "...........", "..........."] },
-    { titre: "La salle des isolateurs", or: 880, but: ["germes", 9], dit: "Neutraliser # germes", vit: 0.92, nouveau: "Les passe-plats : on y passe, la mousse aussi", t: 85, densite: 0.24, mini: 14, germes: { rond: 3, spore: 1 }, garde: 3, renfort: ["rond", "rond", "spore"], pGerme: 0.2, pFlacon: 0.2, pBonus: 0.25, plan: [
+    { titre: "La salle des isolateurs", or: 820, but: ["germes", 9], dit: "Neutraliser # germes", vit: 0.86, blouses: 4, nouveau: "Les passe-plats : on y passe, la mousse aussi", t: 90, densite: 0.24, mini: 14, germes: { rond: 3, spore: 1 }, garde: 3, renfort: ["rond", "rond", "spore"], pGerme: 0.12, pFlacon: 0.2, pBonus: 0.25, plan: [
       "....#_X_#..", ".A..#...#.D", "....#...#..", ".##.....##.", "....#.#....", "d...#.#...a", "....#.#....", ".##.....##.", "..#.....#..", "....___....", "#..._S_...#"] },
-    { titre: "La chaîne de conditionnement", or: 1250, but: ["colis", 15], dit: "Arrêter # colis rouges, épargner les verts", nouveau: "Des colis défilent : visez là où ils seront", vit: 1.16, t: 80, densite: 0.2, mini: 12, germes: { rond: 2, gourmand: 1, chasseur: 2 }, pGerme: 0.1, pFlacon: 0.2, pBonus: 0.3, plan: [
-      "...._X_....", ".#.......#.", "...........", "=========..", "...........", ".#>>>>>>>#.", "...........", "..=========", "...........", ".#..___..#.", "...._S_...."],
+    { titre: "La chaîne de conditionnement", or: 1400, but: ["colis", 15], dit: "Arrêter # colis rouges, épargner les verts", nouveau: "Des colis défilent : visez là où ils seront", vit: 1.16, blouses: 4, t: 90, flux: 3, densite: 0.2, mini: 12, germes: { rond: 2, gourmand: 1, chasseur: 2 }, pGerme: 0.1, pFlacon: 0.2, pBonus: 0.3, plan: [
+      "...._X_....", ".#.......#.", "..B.....B..", "=========..", "...........", ".#>>>>>>>#.", "...........", "..=========", "..B.....B..", ".#..___..#.", "...._S_...."],
       lignes: [{ r: 3, de: 0, a: 8 }, { r: 7, de: 10, a: 2 }] },
-    { titre: "La garde de nuit", or: 1170, but: ["lampes", 7], dit: "Rallumer les # veilleuses avec la mousse", nouveau: "Panne de courant : la mousse éclaire", nuit: true, vit: 1.22, t: 80, densite: 0.3, mini: 20, germes: { rond: 3, chasseur: 4 }, pGerme: 0.12, pFlacon: 0.2, pBonus: 0.2, plan: [
-      "_X_...#...L", ".##.#...##.", ".L....#....", "...##..L.#.", ".#....#....", ".#.L....##.", "....##....L", ".##....#...", "..L.#....#.", ".#..___.#L.", "...._S_...."] },
-    { titre: "L'étuve de culture", or: 1800, but: ["nids", 5], dit: "Nettoyer les # boîtes de culture", nouveau: "Les germes se divisent : ne traînez pas", division: 14, vit: 1.04, t: 90, densite: 0.24, mini: 14, germes: { rond: 3, spore: 1 }, ponte: 9, pGerme: 0.08, pFlacon: 0.2, pBonus: 0.28, plan: [
-      ".N.._X_....", "....#.#..N.", ".##.....##.", "....#.#....", "#.......#..", "...#N#....#", "N.........N", "....#.#....", ".##.....##.", ".#..___..#.", "...._S_...."] },
-    { titre: "Le grand lavage", or: 3400, but: ["sol", 85], dit: "Nettoyer # % du carrelage", nouveau: "Les caniveaux emportent la mousse jusqu'au bout", sale: true, t: 90, densite: 0.16, mini: 10, germes: { rond: 1, baveux: 3, chasseur: 1 }, garde: 4, renfort: ["baveux", "chasseur"], pGerme: 0.08, pFlacon: 0.2, pBonus: 0.4, tube: 4, plan: [
-      "..c._X_.c..", ".#c.....c#.", "..c.#.#.c..", "#.c.....c.#", "..c..#..c..", "ccccccccccc", "..c..#..c..", ".#c.....c#.", "..c.#.#.c..", ".#c.___.c#.", "..c._S_.c.."] },
-    { titre: "Le gros germe", or: 1780, but: ["patron", 10], dit: "Venir à bout du gros germe : # touches", nouveau: "Il crache des spores : guettez leur ombre", patron: true, t: 100, densite: 0.3, mini: 22, germes: { rond: 1 }, pGerme: 0.04, pFlacon: 0.15, pBonus: 0.4, tube: 4, plan: [
-      "#..._X_...#", "...........", "..#.....#..", "...........", "...........", "#.........#", "...........", "...........", "..#.....#..", "....___....", "#..._S_...#"] },
+    { titre: "La garde de nuit", or: 1400, but: ["lampes", 9], dit: "Rallumer les # veilleuses avec la mousse", nouveau: "Panne de courant : la mousse éclaire", nuit: true, vit: 1.22, t: 110, flux: 2, densite: 0.3, mini: 20, germes: { rond: 3, chasseur: 3 }, pGerme: 0.12, pFlacon: 0.2, pBonus: 0.2, plan: [
+      "_X_.A.#...L", ".##.#...##.", ".L..B.#....", "...##..L.#.", ".#....#....", "L#.L.B..##.", "....##....L", ".##..B.#...", "..L.#....#L", ".#..___.#L.", "a..._S_...."] },
+    { titre: "L'étuve de culture", or: 2000, but: ["nids", 7], dit: "Nettoyer les # boîtes de culture", nouveau: "Les germes se divisent : ne traînez pas", division: 14, vit: 1.04, t: 115, densite: 0.24, mini: 14, germes: { rond: 3, spore: 1 }, ponte: 11, flux: 3, pGerme: 0.08, pFlacon: 0.2, pBonus: 0.28, plan: [
+      ".N.._X_....", "....#.#..N.", ".##..B..##.", "N...#.#....", "#.A.....#.N", "...#N#....#", "N.........N", "...B#.#B...", ".##.....##.", ".#..___..#a", "...._S_...."] },
+    { titre: "Le grand lavage", or: 3700, but: ["sol", 95], dit: "Nettoyer # % du carrelage", nouveau: "Les caniveaux emportent la mousse jusqu'au bout", sale: true, t: 110, flux: 3, densite: 0.16, mini: 10, germes: { rond: 1, baveux: 3, chasseur: 1 }, garde: 4, renfort: ["baveux", "chasseur"], pGerme: 0.08, pFlacon: 0.2, pBonus: 0.4, tube: 4, plan: [
+      "..c._X_.c..", ".#c.....c#.", "..c.#.#.c..", "#.c.B...c.#", "..c..#..c..", "ccccccccccc", "..c..#..c..", ".#c...B.c#.", "..c.#.#.c..", ".#c.___.c#.", "..c._S_.c.."] },
+    { titre: "Le gros germe", or: 2300, but: ["patron", 22], dit: "Venir à bout du gros germe : # touches", nouveau: "Il crache des spores : guettez leur ombre", patron: true, blouses: 4, t: 130, flux: 4, densite: 0.3, mini: 22, germes: { rond: 1 }, pGerme: 0.04, pFlacon: 0.15, pBonus: 0.4, tube: 4, plan: [
+      "#..._X_...#", ".A.......D.", "..#.....#..", "...........", "...........", "#.B.....B.#", "...........", "...B...B...", "..#.....#..", ".d..___..a.", "#..._S_...#"] },
   ];
   const TOURNEE = [2, 5, 3, 6, 9, 4, 7, 8, 1, 9];                        // l'ordre des salles revisitées, après la dixième
+  // Le même départ pour tout le monde et à chaque essai : cartons, trouvailles cachées et germes d'une salle ne sont jamais retirés au sort. Choisis à l'étalon, ni cadeau ni piège.
+  const TIRAGES = [66, 11, 66, 66, 66, 44, 11, 11, 22, 22], tirage = n => TIRAGES[n] || 1000 + n * 37;
   function plan(n) {
     const base = n < SALLES.length ? n : TOURNEE[(n - SALLES.length) % TOURNEE.length], T = SALLES[base], tour = Math.max(0, n - SALLES.length + 1);
-    const miroir = tour % 2 === 1, but = tour ? Math.min(T.but[0] === "lampes" || T.but[0] === "nids" ? T.but[1] : T.but[0] === "sol" ? 90 : 1e9, Math.round(T.but[1] * (1 + 0.1 * tour))) : T.but[1];
+    const miroir = tour % 2 === 1, but = tour ? Math.min(T.but[0] === "lampes" || T.but[0] === "nids" ? T.but[1] : T.but[0] === "sol" ? 97 : 1e9, Math.round(T.but[1] * (1 + 0.1 * tour))) : T.but[1];
     const p = { n, base, tour, T, miroir, but, quoi: T.but[0], temps: Math.max(60, T.t - 4 * tour), vit: (T.vit || 1) * (1 + 0.05 + Math.min(1, 0.09 * tour) + Math.min(9, n) * 0.015), extra: tour ? Math.min(8, 1 + tour) : 0 };
     p.titre = tour ? T.titre.replace("La chaîne de conditionnement", "Le conditionnement") + ", tournée " + (tour + 1) : T.titre;
     p.objectif = T.dit.replace("#", but); p.nouveau = tour === 1 ? "Les salles reviennent, en miroir et plus peuplées" : tour ? "" : T.nouveau || "";
@@ -247,7 +249,7 @@
     if (P.d < 0) { const q = caseDe(s.j), O = [0, 1, 2, 3].filter(d => ok(P.c + DIRS[d][0], P.r + DIRS[d][1])); if (O.length) { O.sort((a, b) => Math.abs(P.c + DIRS[a][0] - q[0]) + Math.abs(P.r + DIRS[a][1] - q[1]) - Math.abs(P.c + DIRS[b][0] - q[0]) - Math.abs(P.r + DIRS[b][1] - q[1])); P.d = O[s.h() < 0.55 ? 0 : Math.floor(s.h() * O.length)]; } }
     if (P.d >= 0 && P.mal <= 0) { P.p += dt * (0.75 + 0.45 * (1 - P.pv / P.max)) * s.p.vit; if (P.p >= 1) { P.c += DIRS[P.d][0]; P.r += DIRS[P.d][1]; P.p = 0; P.d = -1; } }
     const q = posDe(P); P.x = q[0]; P.y = q[1];
-    for (let y = Math.max(0, Math.round(P.y) - 1); y <= Math.min(NR - 1, Math.round(P.y) + 1); y++) for (let x = Math.max(0, Math.round(P.x) - 1); x <= Math.min(NC - 1, Math.round(P.x) + 1); x++) if (s.sol[x + y * NC] === CARTON) { s.sol[x + y * NC] = 0; s.cache[x + y * NC] = 0; s.modif++; evt(s, "ecrase", { c: x + y * NC }); }
+    for (let y = Math.max(0, Math.round(P.y) - 1); y <= Math.min(NR - 1, Math.round(P.y) + 1); y++) for (let x = Math.max(0, Math.round(P.x) - 1); x <= Math.min(NC - 1, Math.round(P.x) + 1); x++) if (s.sol[x + y * NC] === CARTON || s.sol[x + y * NC] === BIDON && !s.reveils.some(o => o.k === x + y * NC)) { s.sol[x + y * NC] = 0; s.cache[x + y * NC] = 0; s.modif++; evt(s, "ecrase", { c: x + y * NC }); }
     P.crache -= dt;
     if (P.crache <= 0) {                                                    // des spores en cloche : l'ombre annonce la case
       P.crache = 5.2 - 2 * (1 - P.pv / P.max); const j = kDe(s.j), nb = 3 + Math.floor(2.9 * (1 - P.pv / P.max)), L = [j]; for (let i = 0; i < 40 && L.length < nb; i++) { const x = j % NC + Math.floor(s.h() * 7) - 3, y = Math.floor(j / NC) + Math.floor(s.h() * 7) - 3; if (dans(x, y) && s.sol[x + y * NC] !== MUR && !L.includes(x + y * NC)) L.push(x + y * NC); }
@@ -317,6 +319,7 @@
     if (!s.mousses.length && !s.reveils.length) {
       const q = s.p.quoi, nb = compte(s, CARTON); let L = 0;
       if (q === "bidons" && compte(s, BIDON) <= 3) L += remplir(s, BIDON, 7, 2);
+      if (T.flux && !s.reussi && compte(s, BIDON) === 0 && (s.sansB = (s.sansB || 0) + 1) > 6) { s.sansB = 0; L += remplir(s, BIDON, T.flux, 3); }     // une fonction apprise reste : les bidons reviennent dans les salles suivantes
       if (q === "glace" && compte(s, GLACE) <= (s.reussi ? 2 : 1)) L += remplir(s, GLACE, 4, 2);
       if (nb <= (q === "cartons" || q === "flacons" ? 5 : 3)) { let v = 0; for (let k = 0; k < NK; k++) v += s.sol[k] === 0 && !s.reserve[k]; L += remplir(s, CARTON, Math.round(v * T.densite * 0.8), 2); }
       if (L) { if (!s.pastilles.length) degager(s); evt(s, "livraison", {}); }
@@ -328,11 +331,11 @@
   // Au-delà de l'objectif, chaque point de plus vaut un peu moins que le précédent. T.or : les points de la salle qui valent l'or (2 250) ; l'argent est à 55 % de là,
   // le platine à 162 %. Le parfait (2 500) demande de tout réussir, le plafond (3 000) ne s'atteint pas à l'usure.
   const PENTE = [[0, 0], [0.55, 880], [1, 1250], [1.62, 1450], [2.4, 1560], [5, 1800], [12, 2000]], plus = x => { for (let i = 1; i < PENTE.length; i++) if (x < PENTE[i][0]) { const [a, u] = PENTE[i - 1], [b, v] = PENTE[i]; return u + (v - u) * (x - a) / (b - a); } return 2000; };
-  const score = s => { const c = 1 + s.p.n / 2, v = s.reussi ? 1000 + plus(s.sur / s.p.T.or) : Math.min(900, 780 * avance(s) + 0.08 * s.sur); return Math.floor(c * v / 10 + 1e-6) * 10; };
-  // Au dernier instant : la prime d'une tenue intacte, une fois la salle libérée.
-  const conclure = s => { if (s.conclu) return; s.conclu = true; if (s.reussi && !s.touches) { s.sur += 120; s.st.intactes = 1; } };
+  const score = s => { const c = 1 + s.p.n / 2, v = s.reussi ? Math.min(3000, 1000 + plus(s.sur / s.p.T.or) + (s.prime || 0)) : Math.min(900, 780 * avance(s) + 0.08 * s.sur); return Math.floor(c * v / 10 + 1e-6) * 10; };
+  // Au dernier instant, une fois la salle libérée : la prime d'une tenue intacte. Un passage sans faute vaut ainsi le platine, une ou deux surblouses perdues laissent l'or possible.
+  const PRIME = 340, conclure = s => { if (s.conclu) return; s.conclu = true; if (s.reussi && !s.touches) { s.prime = PRIME; s.st.intactes = 1; } };
   const reserveApres = s => s.reussi && !s.touches ? 1 : 0;
-  const coeur = { RE, NC, NR, NK, PAS, DIRS, SALLES, GERMES, BONUS, MUR, CARTON, GLACE, BIDON, LAMPE, NID, CONVOYEUR, ABSORBE, plan, creer, unPas, pas, croix, prevoir, refuge, atteindre, issue, poser, regle, regard, aligne, libre, caseDe, kDe, posDe, avance, score, conclure, reserveApres, compte };
+  const coeur = { tirage, RE, NC, NR, NK, PAS, DIRS, SALLES, GERMES, BONUS, MUR, CARTON, GLACE, BIDON, LAMPE, NID, CONVOYEUR, ABSORBE, plan, creer, unPas, pas, croix, prevoir, refuge, atteindre, issue, poser, blesser, regle, regard, aligne, libre, caseDe, kDe, posDe, avance, score, conclure, reserveApres, compte };
   if (typeof document === "undefined") { module.exports = coeur; return; }
 
   /* ================= Le dessin ================= */
@@ -586,7 +589,7 @@
   }
 
   function jouer(el, opt) {
-    const p = plan(opt.niveau), mem = opt.memoire || {}, s = creer(p, Math.floor(Math.random() * 1e9), mem.reserve || 0, !!opt.elan), th = LIEUX[p.base], T = p.T;
+    const p = plan(opt.niveau), mem = opt.memoire || {}, s = creer(p, tirage(opt.niveau), mem.reserve || 0, !!opt.elan), th = LIEUX[p.base], T = p.T;
     const { cv, ctx, liberer } = monter(el, H), media = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = media("(pointer: coarse)"), calme = media("(prefers-reduced-motion: reduce)");
     cv.style.touchAction = "none";
     cv.setAttribute("aria-label", "Les pastilles effervescentes. " + p.titre + " : " + p.objectif + ". Déplacez-vous avec les flèches, les touches Z, Q, S, D, la croix en bas à gauche ou en glissant le doigt sur la salle. Posez une pastille avec la barre d'espace ou le gros bouton, puis écartez-vous : la mousse part en croix. Salle libérée : sortez par la porte du fond.");
@@ -779,7 +782,7 @@ if (g.guet > 0) { disque(ctx, "#FFE34A", X, h - 26 * k, 9.4 * k); ctx.strokeStyl
     const dire = () => { const v = score(s); if (v !== dit) { dit = v; if (opt.onScore) try { opt.onScore(v); } catch (e) {} } };
     function finir() {
       clos = true; borne.lacher(); s.j.veut = -1; conclure(s); dire(); mem.reserve = reserveApres(s); vib(s.reussi ? "bravo" : "fin"); const st = s.st, d = [], pl = (k, a, b) => k + " " + (k > 1 ? b : a);
-      if (!s.reussi) d.push(s.panne === "temps" ? "temps écoulé" : s.panne === "mousse" ? "pris dans la mousse" : "contaminé", "objectif à " + Math.round(100 * avance(s)) + " %"); else if (s.sorti) d.push("sorti avec " + Math.ceil(s.reste) + " s d'avance"); if (st.cartons) d.push(pl(st.cartons, "carton", "cartons")); if (st.germes) d.push(pl(st.germes, "germe", "germes")); if (st.reaction > 1) d.push("réaction de " + st.reaction); else if (s.reussi) d.push("astuce : deux pastilles à portée font monter le multiplicateur"); if (s.reussi && !s.touches) d.push("tenue impeccable"); if (mem.reserve) d.push("une surblouse d'avance");
+      if (!s.reussi) d.push(s.panne === "temps" ? "temps écoulé" : s.panne === "mousse" ? "pris dans la mousse" : "contaminé", "objectif à " + Math.round(100 * avance(s)) + " %"); else if (s.sorti) d.push("sorti avec " + Math.ceil(s.reste) + " s d'avance"); if (st.cartons) d.push(pl(st.cartons, "carton", "cartons")); if (st.germes) d.push(pl(st.germes, "germe", "germes")); if (st.reaction > 1) d.push("réaction de " + st.reaction); else if (s.reussi) d.push("astuce : deux pastilles à portée font monter le multiplicateur"); if (s.reussi && !s.touches) d.push("tenue impeccable, + " + Math.round(s.prime * (1 + p.n / 2))); if (mem.reserve) d.push("une surblouse d'avance");
       const t = d.join(", "); minuterie = setTimeout(() => { arret(); liberer(); borne.liberer(); opt.onFin({ reussi: s.reussi, score: score(s), detail: t.charAt(0).toUpperCase() + t.slice(1), stats: Object.assign({}, st) }); }, 1900);
     }
     // Cadence : sous 40 images par seconde pendant deux secondes, un cran de moins ; si l'image n'y gagne rien, le cran est rendu.

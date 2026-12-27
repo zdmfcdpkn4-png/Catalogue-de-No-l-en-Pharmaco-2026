@@ -799,7 +799,7 @@
   // Le palier d'allègement atteint : le niveau suivant repart un cran au-dessus, pour ne pas ramer de nouveau deux secondes.
   let PALIER = 0;
   function jouer(el, opt) {
-    const { cv, ctx, liberer } = monter(el, H), s = creer(opt.niveau, (Math.random() * 1e9) | 0, opt.elan), T = s.T, LI = LIEUX[T.lieu], police = "800 12px 'Bricolage Grotesque'";
+    const { cv, ctx, liberer } = monter(el, H), s = creer(opt.niveau, opt.graine || (Math.random() * 1e9) | 0, opt.elan), T = s.T, LI = LIEUX[T.lieu], police = "800 12px 'Bricolage Grotesque'";
     const mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)"), su = opt.memoire = opt.memoire || {};
     cv.style.touchAction = "none";
     cv.setAttribute("aria-label", "La coupe des poches, volley. " + T.titre + ". " + T.objectif + ". Réception : glissez jusqu'à l'anneau. Attaque : posez le doigt sur un attaquant et gardez-le, glissez pour viser, levez quand la jauge est verte. Contre : posez, levez quand l'adversaire frappe. Au clavier : flèches pour courir, choisir et viser ; Espace tenue puis relâchée pour frapper ou contrer.");
