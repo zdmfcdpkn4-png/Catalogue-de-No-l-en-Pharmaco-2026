@@ -52,7 +52,7 @@
     const q = n - DESSINES.length, k = SUITE[q % SUITE.length], p = Object.assign({ n }, DESSINES[k]), t = Math.floor(q / SUITE.length), d = q + 1; delete p.nouveau;
     p.titre = COURTS[k] + ", " + SURNOMS[t % SURNOMS.length];
     { const v = Math.min(178, 130 + 2.4 * d); p.tv *= p.v / v; p.v = v; }  p.L0 = Math.min(66, p.L0 + 4); if (p.genre === "cueillir") { p.but += 2 + Math.min(4, t); p.tv *= p.but / DESSINES[k].but; const fin = p.actes > 1 ? ["deux", "trois"][p.actes - 2] + " coupes" : "puis la coupe"; p.objectif = p.but + (p.rival ? " flacons avant lui, " : " flacons, ") + fin; if (p.rival) p.rival = { v: Math.min(140, 88 + 2 * d), but: p.but + 5 }; }
-    if (q % 3 === 1 && !p.nuit && p.genre !== "enseigne") { p.nuit = 104; p.nouveau = "Panne de courant : à la lanterne"; } if (q % 3 === 2 && !p.glace) { p.glace = 1; p.nouveau = "Le sol vient d'être ciré : ça glisse"; } p.temps = Math.round(Math.max(1.3, 1.8 - 0.12 * d) * p.tv) + (p.genre === "ordre" ? 16 : 8); if (!p.nouveau) p.nouveau = "Plus vite, et moins de temps";
+    if (q % 3 === 1 && !p.nuit && p.genre !== "enseigne") { p.nuit = 104; p.nouveau = "Panne de courant : à la lanterne"; } if (q % 3 === 2 && !p.glace) { p.glace = 1; p.nouveau = "Le sol vient d'être ciré : ça glisse"; } p.temps = Math.round(Math.max(1.3, 1.8 - 0.12 * d) * p.tv) + (p.genre === "ordre" || p.nuit ? 18 : 8); if (!p.nouveau) p.nouveau = "Plus vite, et moins de temps";
     return bareme(p);
   }
 
