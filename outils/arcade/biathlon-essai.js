@@ -22,7 +22,7 @@ const piloter = ([niveau, type, fiche, graine]) => {
       const c = go.c, t = performance.now(); if (cl) { if (t - der > 90) { touche('ArrowLeft', false); touche('ArrowRight', false); touche(' ', false); } if (go.t === 'pousser' && c.dans < 0.01 && t - der > 160) { touche(c.cote > 0 ? 'ArrowRight' : 'ArrowLeft', true); der = t; } if (go.t === 'saut' && c.dans < 0.12 && t - der > 160) { touche(' ', true); der = t; } return; }
       if (go.t === 'boule') { if (type !== 'mouse' && !bas) { x = go.cx; y = go.y; poser(); d = 9; } x += (go.cx - x) * 0.4; y += (go.y - y) * 0.4; ev('pointermove'); return; } if (d === 9) { lever(); d = 1; }
       if (go.t === 'saut') { if (c.dans < 0.12 && t - der > 400) { x = 180; y = 487; poser(); der = t; } else if (bas && t - der > 80) lever(); return; }
-      if (type === 'mouse') { if (go.t !== 'pousser') return; const but = c.dans > Math.min(0.2, s.per * 0.4) ? go.p[-c.cote] : go.p[c.cote]; x += (but - x) * 0.45; y += (go.y - y) * 0.4; ev('pointermove'); return; }
+      if (type === 'mouse') { if (go.t !== 'pousser') return; const but = c.dans > Math.min(0.13, s.per * 0.25) ? go.p[-c.cote] : go.p[c.cote]; x += (but - x) * 0.45; y += (go.y - y) * 0.4; ev('pointermove'); return; }
       if (bas && t - der > 80) lever(); if (go.t === 'pousser' && c.dans < 0.01 && !bas && t - der > 130) { x = go.p[c.cote] + 9 * Math.sin(s.t * 7); y = go.y + 8 * Math.cos(s.t * 5); poser(); der = t; } return;
     }
     if (cl && s.phase !== 'tir') toutes(); if (s.phase !== 'tir') { if (bas) lever(); return; }
