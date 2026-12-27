@@ -6,6 +6,7 @@
 // node outils/arcade/rugby-etalon.js montee [1,2,3]                  étapes, fonctions, vitesse, durée, score sans faute puis avec une et deux petites erreurs
 // node outils/arcade/rugby-etalon.js ref                            style de référence REF, d'après le pilote sans faute, à recopier dans le jeu
 // node outils/arcade/rugby-etalon.js plat [rencontres]              seuil de style du platine PLAT, à recopier dans le jeu
+// node outils/arcade/rugby-etalon.js score [rencontres]             chaque réussite fait monter le score, la somme des annonces est le score
 // node outils/arcade/rugby-etalon.js marteleur [rencontres] [1]      ce que gagne celui qui martèle, se colle au bord ou ne touche à rien
 // node outils/arcade/rugby-etalon.js preuve [rencontres]             rien ne se bloque : gestes au hasard, chaque rencontre finit, durée la plus longue
 const path = require('path'); globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
@@ -24,7 +25,7 @@ const PROFILS = {
 };
 // RETARD=0.04 (s) : le retard d'un écran. Tout geste part d'autant plus tard, sans que le joueur le sache.
 const RET = +(process.env.RETARD || 0);
-function jouer(p, n, graine, f, mem, elan, voir) {
+function jouer(p, n, graine, f, mem, elan, voir, lire) {
   p = Object.assign({}, p, { rea: p.rea + RET / f });
   const s = J.creer(n, graine, mem || {}, elan), L = J.REGL; let k = 0, R = null, q = null, T = null, tk = null, M = 0, dec = null, pl = null, ti = null, ch = 0; J.partir(s);
   while (!s.fini && k++ < 60000) {
@@ -39,7 +40,7 @@ function jouer(p, n, graine, f, mem, elan, voir) {
         if (N.type === 'm' || N.type === 'l') { if ((N.vu || N.type === 'm') && N.cx !== q.cx) { q.cx = N.cx; q.t = s.t + p.rea * f; } if (s.t >= q.t && !q.o) { s.vise = q.cx + q.err; } else if (!N.vu) s.vise = s.x * .8; if (q.o && s.t >= q.t + .3) s.vise = N.cx * .3 + q.err; }
         else { const d = s.D.filter(a => a.R === N && a.role !== 'soutien')[0], dz = d ? d.z - s.z : 9; if (!q.fait && !q.o) { if (N.type === 's') { if (N.vu && dz < q.dp) { q.fait = true; if (alea() < .06 * f) J.toucher(s, -N.libre); else J.toucher(s, N.libre); } } else if (dz < q.dz) { q.fait = true; if (q.raf) J.toucher(s, 0); else s.vise = s.x + (s.x > 0 ? -1 : 1) * 3.6; } } else if (q.fait && N.type === 's') { s.vise = s.x; } } }
     }
-    J.unPas(s); s.evt.length = 0; if (voir && k % 12 === 0) voir(s);
+    J.unPas(s); if (lire) lire(s); s.evt.length = 0; if (voir && k % 12 === 0) voir(s);
   } return s;
 }
 const MARTEAUX = {
@@ -78,6 +79,9 @@ if (require.main === module) {
     for (const n of nivs(process.argv[3], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])) { const p = J.plan(n), et = p.tirs ? p.tirs.length : p.sr * (p.rid.length + 1 + (p.plg ? 1 : 0) + (p.melee ? 1 : 0)), L = F.filter(([c]) => c === 'aa' ? p.rid.includes('a') : p[c]).map(([c, nom]) => { const neuf = !vu[c]; vu[c] = 1; return (neuf ? '+' : '') + nom; }), D = []; for (let i = 0; i < 60; i++) D.push(jouer(PROFILS.moyen, n, 0, formeDe()).t); D.sort((a, b) => a - b); const P = [0, 1, 2].map(q => { const s = parfait(n, q); return [Math.round(J.score(s) / p.coef), s.pts, Math.round(s.t), s.style]; }); if (P[0][0] < 2500 || P[1][0] < 2250) mal++;
       console.log(String(n + 1).padStart(2), '| étapes', et, '|', p.sr ? p.sr + ' courses et tirs' : p.tirs.length + ' tirs', '| course, tir' + L.map(x => ', ' + x).join(''), '| vitesse', p.v, 'm/s, défense', p.vd || 0, '| durée du moyen', Math.round(D[30]) + ' s | sans faute', P[0][0], '(' + P[0][1] + ' à ' + p.obj + ', ' + P[0][2] + ' s), un tir manqué', P[1][0] + ', un plaquage en plus', P[2][0], process.env.STYLE ? '| style ' + Math.round(P[0][3]) : ''); } if (mal) process.exitCode = 1;
   } else if (MODE === 'ref') { console.log(nivs(process.argv[4], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]).map(n => Math.floor(parfait(n, 0).style / 1.13 / 50) * 50).join(', ')); // le style du pilote sans faute, un peu au-dessus de la référence
+  } else if (MODE === 'score') { // chaque réussite fait monter le score du haut, avant comme après la marque ; la somme des annonces est ce score
+    const K = +(process.argv[3] || 10), GESTES = /^(trou|bord|croc|crocm|passe|ras|redresse|raffut|plonge|essaiM|net|centre|plein|transfo|rentrant|triple|seq|caps|pousse|poussem|pur)$/; let nb = 0, fige = 0, faux = 0, baisse = 0; const OU = {}; for (let n = 0; n < 16; n++) for (const nom of ['maladroit', 'moyen', 'adroit', 'expert']) for (let i = 0; i < K; i++) { let som = 0, h = 0, S = null; const lire = s => { S = s; for (const e of s.evt) { if (e.pts > 0) som += e.pts; if (GESTES.test(e.nom)) { nb++; if (!(e.pts > 0)) { fige++; const c = (n + 1) + ' ' + e.nom + (s.pts >= s.p.obj ? ' après' : ' avant'); OU[c] = (OU[c] || 0) + 1; } } } const v = J.score(s); if (v < h) baisse++; h = v; }; jouer(PROFILS[nom], n, 0, formeDe(), {}, i % 2 === 1, null, lire); if (som !== J.score(S)) faux++; }
+    console.log(nb, 'réussites :', fige, 'sans hausse du score,', baisse, 'baisse(s),', faux, 'partie(s) où la somme des annonces diffère du score', Object.entries(OU).sort((a, b) => b[1] - a[1]).slice(0, 12).map(x => x.join(' x')).join(', ')); process.exitCode = fige + faux + baisse ? 1 : 0;
   } else if (MODE === 'plat') { // style qui ouvre le platine : un expert sur huit, l'adroit sous 6 %
     const K = +(process.argv[3] || 200); console.log(nivs(process.argv[4], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]).map(n => { const Q = ['expert', 'adroit'].map(nom => { const L = []; for (let i = 0; i < K; i++) { const s = jouer(PROFILS[nom], n, 0, formeDe()); L.push(s.reussi && s.pur ? s.style / s.p.ref : 0); } return L.sort((a, b) => b - a); }); return Math.min(1.12, Math.max(.95, Q[0][Math.floor(K * .125)], Q[1][Math.floor(K * .06)])).toFixed(3); }).join(', '));
   } else if (MODE === 'ref0') { // style de référence : l'or (0,833 du sans-faute) à un tiers des réussites de l'adroit

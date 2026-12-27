@@ -1084,7 +1084,7 @@
       if (v === "X") { lancerFx("strike", gain + (filee > 1 ? ", " + filee + " strikes d'affilée" : der ? "" : ", 2 lancers en prime")); vib("bravo"); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt("strike", { combo: filee }); }
       else if (v === "/") { lancerFx("spare", gain + (der ? "" : ", 1 lancer en prime")); vib("ok"); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt("spare"); }
       else if (!nb) { lancerFx("zero", CAUSES[b.cause] || "Aucun flacon touché"); vib("rate"); }
-      else { annonce = nb + (nb > 1 ? " flacons  " : " flacon  ") + gain; annonceT = 1.1; }
+      else { annonce = nb + (nb > 1 ? " flacons  " : " flacon  ") + gain; annonceT = 1.1; if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt("gain", { force: .4 + nb / 25 }); }
       suite();
     }
     // Un pas de jeu, à durée fixe : la partie avance au même rythme sur un appareil lent.

@@ -763,7 +763,7 @@
       minuterie = setTimeout(() => { arret(); liberer(); retirer(); if (opt.onScore) try { opt.onScore(score(s)); } catch (e) {} opt.onFin({ reussi: s.reussi, score: score(s), detail: t.charAt(0).toUpperCase() + t.slice(1), stats: { lots: s.patron ? 0 : s.faits, triples: s.triples, ors: s.or1, parfaits: s.reussi && !s.chocs ? 1 : 0, patrons: s.patron && s.reussi ? 1 : 0 } }); }, s.reussi ? 2900 : 2400);
     }
     const dire = v => { if (v === dernier) return; dernier = v; if (opt.onScore) try { opt.onScore(Math.min(v, 3000 * coef(p.n))); } catch (e) {} };
-    const jouerEv = () => { for (const e of s.evts) { if (JOUE[e.k]) JOUE[e.k](e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k, { force: 0.6 }); } s.evts.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: s.fini || s.reussi || !(s.reste > 0) ? 99 : s.reste }); };
+    const jouerEv = () => { for (const e of s.evts) { if (JOUE[e.k]) JOUE[e.k](e); if (window.PharmacoArcadeSon) { PharmacoArcadeSon.evt(e.k, { force: 0.6 }); if (e.rendu) PharmacoArcadeSon.evt("casque"); } } s.evts.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: s.fini || s.reussi || !(s.reste > 0) ? 99 : s.reste }); };
     const arret = boucle(dt => {
       horl += dt; mt += clos || fiche || attente > 0 ? 0 : dt; secousse -= dt; rouge = Math.max(0, rouge - dt * 2.2);
       // Appareil à la peine : moins de grains, puis un canevas moins fin, sans que le joueur ait rien à régler.
