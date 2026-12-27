@@ -10,14 +10,21 @@ let n = 0, ko = 0; const ok = (c, m) => { n++; if (!c) { ko++; console.log('KO',
 const piloter = ([niveau, type, fiche]) => {
   const z = document.querySelector('#ja-zone'), A = PharmacoArcadeNiveaux.haies, K = A._coeur; window.fin = null; window.fois = 0; window.directs = [];
   window.arr = A.jouer(z, { niveau, fiche, memoire: {}, onScore: v => window.directs.push(v), onFin: r => { window.fois++; window.fin = r; } }); const s = window.etat = window.arr.partie; if (type === 'passif') return;
-  const cv = z.querySelector('canvas'), q = () => cv.getBoundingClientRect(), ev = (t, id, x) => cv.dispatchEvent(new PointerEvent(t, { pointerId: id, pointerType: type, button: 0, buttons: 1, clientX: q().left + x / 360 * q().width, clientY: q().top + .85 * q().height, bubbles: true, cancelable: true }));
+  const cv = z.querySelector('canvas'), q = () => cv.getBoundingClientRect(), ev = (t, id, x, y) => cv.dispatchEvent(new PointerEvent(t, { pointerId: id, pointerType: type, button: 0, buttons: 1, clientX: q().left + x / 360 * q().width, clientY: q().top + (y || .93) * q().height, bubbles: true, cancelable: true }));
   const touche = (t, k) => window.dispatchEvent(new KeyboardEvent(t, { key: k, bubbles: true, cancelable: true })), cl = type === 'clavier', bas = {}, G = { saut: [' ', 5, 280], glisse: ['ArrowDown', 6, 80] };
   const lache = g => { if (!bas[g]) return; bas[g] = 0; cl ? touche('keyup', G[g][0]) : ev('pointerup', G[g][1], G[g][2]); }, appuie = (g, d) => { lache(g); cl ? touche('keydown', G[g][0]) : ev('pointerdown', G[g][1], G[g][2]); bas[g] = s.t + d; };
-  let vu = null, tour = 0; const depart = performance.now() + (fiche ? 1500 : 0);
+  const rate = s.L.find(o => o.i >= 3 && !o.sq && !o.duo); let vu = null, tour = 0; const depart = performance.now() + (fiche ? 1500 : 0);
+  // Les mains du pilote : boutons, doigt qui file de côté, doigt posé qui guide la luge, ou flèches du clavier.
+  const bouge = (id, x0, x1) => { ev('pointerdown', id, x0, .5); ev('pointermove', id, x1, .5); ev('pointerup', id, x1, .5); }; let luge = 0;
+  const P = K.pilote(s, {
+    saut: on => { if (!on) return lache('saut'); lache('glisse'); appuie('saut', 99); const c = K.conseil(s, true); if (!s.seq && c && c.o.grand && c.o.i % 2 === 0) tour = s.t + .42; }, glisse: on => { if (!on) return lache('glisse'); lache('saut'); appuie('glisse', 99); },
+    file: d => { window.files = (window.files || 0) + 1; cl ? (touche('keydown', d < 0 ? 'ArrowLeft' : 'ArrowRight'), touche('keyup', d < 0 ? 'ArrowLeft' : 'ArrowRight')) : bouge(8, 180, 180 + 45 * d); },
+    guide: z => { if (cl) { const e = z - s.z, k = Math.abs(e) < 7 ? 0 : e > 0 ? 'ArrowLeft' : 'ArrowRight'; if (k !== luge) { if (luge) touche('keyup', luge); if (k) touche('keydown', k); luge = k; } return; } if (!luge) { ev('pointerdown', 9, 180, .5); luge = 180 + s.cible / .85; } ev('pointermove', 9, luge - z / .85, .5); },
+  }, o => o === rate);
   const tic = () => {
     if (s.fini) return; requestAnimationFrame(tic); if (performance.now() < depart) return; if (fiche && !s.t) { if (!vu) { vu = 1; cl ? (touche('keydown', ' '), touche('keyup', ' ')) : (ev('pointerdown', 5, 280), ev('pointerup', 5, 280)); } return; }
-    for (const g in bas) if (bas[g] && s.t >= bas[g]) lache(g); if (tour && s.t >= tour) { tour = 0; if (!s.sol) appuie('saut', .05); }
-    const c = K.conseil(s, false); if (!c || c.o === vu || c.o.i === 3 || s.arret > 0 || c.dans > .012) return; vu = c.o; if (c.t === 'glisse') { lache('saut'); appuie('glisse', .3); } else { lache('glisse'); appuie('saut', c.grand ? .36 : .05); if (c.grand && c.o.i % 2 === 0) tour = s.t + .4; }
+    if (luge && !(s.seq && s.seq.k === 'luge')) { cl ? touche('keyup', luge) : ev('pointerup', 9, 180, .5); luge = 0; } if (tour && s.t >= tour) { tour = 0; if (!s.sol && !s.seq) { appuie('saut', .05); } }
+    P(); if (bas.saut && bas.saut < s.t) lache('saut');
   }; requestAnimationFrame(tic);
 };
 (async () => {
@@ -26,12 +33,12 @@ const piloter = ([niveau, type, fiche]) => {
   const niveau = async k => {
     const p = await page(), nom = 'niveau ' + (k + 1), type = TEL ? 'touch' : k % 2 ? 'clavier' : 'mouse', photo = x => p.screenshot({ path: path.join(OUT, `haies-${QUI}-n${k + 1}-${x}.png`) }); await p.evaluate(piloter, [k, type, k === NIV[0]]); if (k === NIV[0]) { await p.waitForTimeout(900); await photo('fiche'); }
     const quand = async (f, x, t) => { await p.waitForFunction(f, null, { timeout: t || 60000 }).then(() => photo(x), () => ok(false, nom + ' : moment « ' + x + ' » jamais atteint')); };
-    await quand(() => etat.i >= 1 && !etat.sol && etat.y > 40, 'saut'); await quand(() => etat.tre > .05 || etat.arret > .3, 'choc'); if (k > 1) await quand(() => etat.i > 4 && etat.glisse, 'glisse'); await quand(() => etat.x > .55 * etat.p.long && etat.arret <= 0, 'milieu');
+    await quand(() => etat.i >= 1 && !etat.sol && etat.y > 40, 'saut'); await quand(() => etat.tre > .05 || etat.arret > .3 || etat.fautes > 0, 'choc'); if (k > 1) await quand(() => etat.i > 4 && etat.glisse, 'glisse'); await quand(() => etat.x > .55 * etat.p.long && etat.arret <= 0, 'milieu');
     await p.waitForFunction(() => etat.fini, null, { timeout: 90000 }).catch(() => ok(false, nom + ' : pas fini')); await p.waitForTimeout(500); await photo('fin'); await p.waitForFunction(() => window.fin, null, { timeout: 8000 }).catch(() => ok(false, nom + ' : onFin jamais appelé')); await p.waitForTimeout(500);
-    const r = await p.evaluate(() => ({ f: window.fin || {}, fois, directs, t: etat.t, ch: etat.L.filter(o => o.touche).map(o => o.i + o.k), cles: PharmacoArcadeNiveaux.haies.stats.map(x => x.cle) })), f = r.f, co = 1 + k / 2;
+    const r = await p.evaluate(() => ({ f: window.fin || {}, fois, directs, t: etat.t, ch: etat.L.filter(o => o.touche && !o.muet).map(o => o.i + o.k), sq: etat.L.filter(o => o.sq && o.touche && !o.muet).map(o => o.i + o.k), seqs: etat.S.map(S => S.k), cles: PharmacoArcadeNiveaux.haies.stats.map(x => x.cle) })), f = r.f, co = 1 + k / 2;
     ok(r.fois === 1, nom + ' : onFin appelé une fois (' + r.fois + ')'); ok(typeof f.reussi === 'boolean' && f.score % 10 === 0 && f.score > 0 && f.score <= 3000 * co, nom + ' : score multiple de 10 sous le plafond (' + f.score + ')'); ok(!f.reussi || f.score >= 1000 * co, nom + ' : une réussite vaut au moins la base du niveau');
     ok(r.directs.length > 5 && r.directs.every((v, i) => v % 10 === 0 && (!i || v >= r.directs[i - 1])) && r.directs[r.directs.length - 1] === f.score, nom + ' : onScore monte sans redescendre et finit sur le score rendu'); ok(f.detail && !/sur 10\b|\/ ?10\b|\u2014/.test(f.detail) && r.cles.every(c => Number.isInteger(f.stats[c])), nom + ' : détail et statistiques');
-    ok(f.reussi, nom + ' : un coureur régulier livre à l\'heure (' + f.detail + ')'); ok(r.ch.length <= 3, nom + ' : trois chocs au plus, dont un voulu (' + r.ch + ')'); console.log(QUI, nom, type, f.reussi ? 'livré' : 'manqué', f.score, 'en', Math.round(r.t) + ' s :', f.detail, JSON.stringify(f.stats)); await p.close();
+    ok(f.reussi, nom + ' : un coureur régulier livre à l\'heure (' + f.detail + ')'); ok(r.ch.length <= 3, nom + ' : trois chocs au plus, dont un voulu (' + r.ch + ')'); if (r.seqs.length) ok(r.sq.length <= 2, nom + ' : séquences jouées par de vrais évènements (' + r.seqs + '), manquées : ' + r.sq); console.log(QUI, nom, type, f.reussi ? 'livré' : 'manqué', f.score, 'en', Math.round(r.t) + ' s :', f.detail, JSON.stringify(f.stats)); await p.close();
   };
   const arrets = async () => {
     const p = await page(); await p.evaluate(piloter, [0, 'passif', false]); ok(await p.evaluate(() => etat.x === 0 && etat.attente > 0), 'il attend le signal'); await p.waitForTimeout(2800); ok(await p.evaluate(() => etat.x > 100), 'il court tout seul après le signal'); await p.evaluate(() => arr()); await p.waitForTimeout(400); const x = await p.evaluate(() => etat.x); await p.waitForTimeout(600); ok(await p.evaluate(() => etat.x) === x && await p.evaluate(() => fois) === 0, 'arrêt net, sans onFin');
