@@ -30,8 +30,8 @@ function choisir(p, s) {
   for (let i = 0; i < p.idees; i++) { const c = idee(p, s), r = J.essayer(s, c.x - s.vent * 1, c.y + (c.y > .6 ? s.L.lourd : 0), c.ty), q = r === 'but' ? 1 + p.coin * (Math.abs(c.x) > 2.65 && c.y > 2.05 ? 1 : Math.abs(c.x) > 2.9 ? 0.4 : 0) + (c.z ? p.coin * 0.5 * J.ZONES[c.z][4] : 0) + 0.3 * alea() + (s.or && c.x === s.or.x ? 0.8 * p.coin : 0) : 0; if (q > note) { note = q; bon = c; } }
   return bon;
 }
-function partie(p, n, graine, forme, memoire) {
-  const s = J.creer(n, graine, memoire), f = forme; let tir = null, def = null;
+function partie(p, n, graine, forme, memoire, reac) {
+  const s = J.creer(n, graine, memoire, false, reac), f = forme; let tir = null, def = null;
   while (!s.fini && s.t < 400) {
     if (s.phase === 'vise') {
       if (!tir) tir = { quand: s.tp + p.prepa * (0.6 + 0.8 * alea()) * (s.cible ? 0.6 : 1), n: 0 };
@@ -52,6 +52,10 @@ function partie(p, n, graine, forme, memoire) {
   if (memoire) { memoire.secours = s.secours; memoire.prime = s.prime; } return s;
 }
 J.PAS_SIM = 1 / 60;
+// Pour equite.js : l'expert, profil inventé, à peine au-delà de l'adroit. sel règle le joueur (et les réactions au hasard du jeu), graine l'épreuve.
+const PROFILS_E = Object.assign({ expert: { lit: 0.95, idees: 18, vise: 0.09, tps: 0.05, patience: 0.95, coin: 1, reac: 0.34, main: 0.18, regarde: 0.88, vent: 0.96, prepa: 0.4 } }, PROFILS);
+module.exports = { J, partie, PROFILS, equite: { PROFILS: PROFILS_E, tirages: J.TIRAGES, jouer(p, n, graine, sel, f) { g = sel; const s = partie(p, n, graine, f || Math.max(0.6, 1 + gauss() * 0.2), {}, sel * 31 + 7); return { score: J.score(s), reussi: s.reussi, t: s.t }; } } };
+if (require.main !== module) return;
 if (process.argv[2] === 'gardiens') {
   const K = +(process.argv[3] || 400), noms = Object.keys(J.GARDIENS); console.log('part de buts (%), tirs sans dispersion, moment au hasard ; bas : 0,35 m, haut : 2,5 m, coins à 3,1 m\n' + ''.padEnd(12) + Object.keys(J.TIRS).map(t => (t + ' bas/haut').padStart(17)).join('') + '  piquée au centre');
   for (const nom of noms) { const n = J.DESSINES.findIndex(d => d.g === nom); let l = ''; const taux = (ty, y, x) => { let b = 0; for (let i = 0; i < K; i++) { const s = J.creer(n < 0 ? 1 : n, 100 + i * 17); s.vent = 0; s.mur = null; for (let k = 0; k < 60 + (i * 7) % 120; k++) J.pas(s, 1 / 60); if (J.essayer(s, x === undefined ? (i % 2 ? 1 : -1) * 3.1 : x, y, ty) === 'but') b++; } return Math.round(100 * b / K); }; for (const ty in J.TIRS) l += (taux(ty, 0.35) + ' / ' + taux(ty, 2.5)).padStart(17); console.log(nom.padEnd(12) + l + '  ' + taux('piquee', 1.8, 0)); }

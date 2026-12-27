@@ -17,8 +17,8 @@ const PROFILS = {
   maladroit: { temps: 0.11, ecart: 0.46, retard: 0.21, vue: 0.27, force: 0.5, main: 5, oubli: 0.1 },
   parfait: { temps: 0, ecart: 0, retard: 0, vue: 0.24, force: 1, main: 60, oubli: 0 },
 };
-function partie(p, n, graine, forme, suivi, elan) {
-  const s = J.creer(n, graine, elan), file = []; let prochain = 0, e1 = 0, e2 = 0, ib = -1, visee = 0, i = -1, k = 0; J.partir(s);
+function partie(p, n, graine, forme, suivi, elan, piste) {   // piste : graine du jeu quand elle diffère de celle du joueur
+  const s = J.creer(n, piste || graine, elan), file = []; let prochain = 0, e1 = 0, e2 = 0, ib = -1, visee = 0, i = -1, k = 0; J.partir(s);
   while (!s.fini && s.t < 400) {
     if (s.i !== i) { i = s.i; ib = -1; file.length = 0; }
     if (s.phase === 'pousse' && s.bt[s.ib]) { if (ib !== s.ib) { ib = s.ib; visee = alea() < p.oubli * forme ? 1e9 : s.bt[ib].t + gauss() * p.temps * forme; } if (s.tp >= visee) { visee = 1e9; J.appuyer(s, 0); } }
@@ -34,6 +34,10 @@ function partie(p, n, graine, forme, suivi, elan) {
   return s;
 }
 const forme = () => Math.max(0.6, 1 + gauss() * 0.16), MODE = process.argv[2], pc = (a, b) => (100 * a / b).toFixed(0) + '%';
+// Expert : inventé lui aussi, à peine au-delà de l'adroit, un humain très entraîné. Réservé à la mesure commune (equite.js), absent des bilans ci-dessous.
+const EXPERT = { temps: 0.032, ecart: 0.18, retard: 0.085, vue: 0.3, force: 0.88, main: 10, oubli: 0.005 };
+module.exports = { J, PROFILS, partie, forme, equite: { PROFILS: { maladroit: PROFILS.maladroit, moyen: PROFILS.moyen, adroit: PROFILS.adroit, expert: EXPERT }, tirages: J.TIRAGES, jouer(p, n, graine, sel, f) { g = sel | 0; const s = partie(p, n, sel, f || forme(), null, false, graine); return { score: J.score(s), reussi: s.reussi, t: s.t }; } } };
+if (require.main !== module) return;
 const TRICHES = ['doigt au hasard et appuis serrés', 'cadence fixe rapide, sans piloter', 'cadence fixe d\'une demi-seconde', 'clavier au hasard', 'ne touche à rien', 'poussée juste, sans piloter', 'marteler et tenir à droite', 'clavier, coups brefs au hasard', 'doigt, glissades brèves au hasard'];
 function triche(m, n, graine) {
   const s = J.creer(n, graine); J.partir(s); let q = 0, r = 0, but = 0, ph = alea() * 0.5;

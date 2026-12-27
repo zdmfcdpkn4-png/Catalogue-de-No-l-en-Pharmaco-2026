@@ -51,4 +51,6 @@ if (require.main === module) {
   else if (MODE === 'marteleur') { let ko = 0; for (const k in MARTEAUX) { let r = 0, mx = 0, so = 0; for (let i = 0; i < K; i++) { const s = marteler(MARTEAUX[k], 0, 300 + i * 37), v = J.score(s); if (s.reussi) r++; mx = Math.max(mx, v); so += v; } console.log('marteleur', k.padEnd(10), 'réussit le niveau 1 :', (100 * r / K).toFixed(1) + ' %, score moyen', Math.round(so / K) + ', maximum', mx); if (r / K > 0.2 || so / K > 1200) ko = 1; } process.exit(ko); }
   else for (const k in PROFILS) if (!process.argv[4] || process.argv[4] === k) profil(k, PROFILS[k]);
 }
-module.exports = { partie, forme, marteler, PROFILS, MARTEAUX, J };
+// Pour equite.js : l'expert, profil inventé, à peine au-delà de l'adroit. sel règle le joueur (et les réactions au hasard du jeu), graine l'épreuve.
+const PROFILS_E = Object.assign({ expert: { rate: 0.031, biais: 0, reac: 0.05, bas: 0.28, haut: 0.64, dbl: 0.75, eq: 0.075, tient: 0.035, ordre: 0.98, oubli: 0.002 } }, PROFILS);
+module.exports = { partie, forme, marteler, PROFILS, MARTEAUX, J, equite: { PROFILS: PROFILS_E, tirages: J.TIRAGES, jouer(p, n, graine, sel, f) { g = sel; const s = partie(f ? p : forme(p), n, graine); return { score: J.score(s), reussi: s.reussi, t: s.tr }; } } };

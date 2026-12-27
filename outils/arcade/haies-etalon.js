@@ -46,7 +46,10 @@ function course(p, n, graine, forme, large, elan) {
   }
   s.min = min; s.pire = pire; s.duree = s.t; return s;
 }
-module.exports = { course, PROFILS, J };
+// Expert : inventé lui aussi, à peine au-delà de l'adroit, un humain très entraîné. Réservé à la mesure commune (equite.js), absent des bilans ci-dessous.
+const EXPERT = { sig: .026, oubli: .003, confond: .006, bref: .65, ras: .035, salto: .8, cueille: .7, canon: .75, haut: .8 };
+const equite = { PROFILS: { maladroit: PROFILS.maladroit, moyen: PROFILS.moyen, adroit: PROFILS.adroit, expert: EXPERT }, tirages: J.TIRAGES, jouer(p, n, graine, sel, f) { g = sel | 0; const s = course(p, n, graine, f || Math.max(.6, 1 + gauss() * .2)); return { score: J.score(s), reussi: s.reussi, t: s.t }; } };
+module.exports = { course, PROFILS, J, equite };
 if (require.main === module) {
   if (process.argv[2] === 'preuve') {
     const K = +(process.argv[3] || 300), NV = +(process.argv[4] || 20); let ko = 0, tot = 0, obs = 0;

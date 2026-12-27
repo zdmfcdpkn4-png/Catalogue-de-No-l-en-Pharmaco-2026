@@ -73,4 +73,6 @@ if (require.main === module) {
   if (MODE === 'repete') { for (const n of [3, 7, 9]) console.log('niveau', n + 1, ':', ['', 'feinte', 'smash', 'lob'].map(seul => { let r = 0, sc = 0; for (let i = 0; i < K; i++) { const s = partie(PROFILS.adroit, n, 40 + i * 31, { seul }); if (s.reussi) r++; sc += J.score(s) / (1 + n / 2); } return (seul ? seul + ' seul' : 'varie') + ' ' + pc(r, K) + ' %, score ' + Math.round(sc / K); }).join(' | ')); process.exit(0); }
   for (const k in PROFILS) if (!process.argv[5] || process.argv[5] === k) profil(k, PROFILS[k]);
 }
-module.exports = { partie, marteler, PROFILS, MARTEAUX, J };
+// Pour equite.js : le profil expert est inventé lui aussi, un cran au-delà de l'adroit. graine règle le jeu, sel le joueur simulé.
+const PROFILS_E = Object.assign({ expert: { reac: 0.27, bruit: 0.21, bevue: 0.015, choix: 0.33, rate: 0.055, tot: 0, vise: 0.09, vue: 0.95, oubli: 0.002, contre: 0.92 } }, PROFILS);
+module.exports = { partie, marteler, PROFILS, MARTEAUX, J, equite: { PROFILS: PROFILS_E, tirages: J.TIRAGES, jouer(p, n, graine, sel) { g = sel; const s = partie(p, n, graine); return { score: J.score(s), reussi: s.reussi, t: s.tr }; } } };
