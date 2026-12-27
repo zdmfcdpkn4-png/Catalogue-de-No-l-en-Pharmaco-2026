@@ -10,7 +10,7 @@ globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
 require(process.env.JEU || require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'basket.js'));
 const J = PharmacoArcadeNiveaux.basket._coeur, MODE = process.argv[2] === 'montee' ? 'montee' : process.argv[3] || 'tous', K = +process.argv[2] || 200, SEUL = process.argv[4] ? +process.argv[4] - 1 : -1, RET = +(process.env.RETARD || 0);
 const mulberry = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const alea = mulberry(+(process.env.GRAINE || 11)), gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.732;
+let alea = mulberry(+(process.env.GRAINE || 11)); const gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.732;
 // sig : écart type de l'instant du lâcher (s) ; biais : retard moyen (s) ; px : écart type de la visée (pixels du jeu, sur chaque axe) ; entre : temps mort avant d'appuyer (s) ; oubli : part des tirs sans viser ;
 // ant : erreur en plus sur le vent, l'élan et le panier qui roule ; lit : part des situations comprises (hauteur, planche, esquive, reprise, feinte), 85 % au moins quand le jeu montre la touche ; claque : part des rebonds repris.
 const PROFILS = {
@@ -23,8 +23,8 @@ const GAIN = J.REG.gain, MORT = J.REG.mort, px = v => { const q = v / GAIN; retu
 // La hauteur qui passe : la première, normale puis cloche puis tendue, qui ne heurte rien.
 function hauteurJuste(s, attente) { const m = J.lieuTir(s), o = J.main(s, m, 0), t0 = s.t + attente; if (s.def.length) return 2; for (const a of [1, 2, 0]) { const q = J.tirDe(s).planche && J.banque(s.p, m, a) || { a: 0, f: 0 }, r = J.tir(s, m, o, q.a, q.f, t0, undefined, a); if (J.heurte(s, m, o, r.v) < 0) return a; } return 2; }
 // ordres : { tirs où glisser une erreur : sa sorte } pour le pilote.
-function partie(n, P, memoire, B, elan, ordres) {
-  const s = J.creer(n, 1 + Math.floor(alea() * 1e9), memoire, elan), f = P.pilote ? 1 : Math.max(0.7, 1 + 0.15 * gauss()), vues = new Set(); let etat = 'attend', quand = P.pilote ? 0.1 : 0.5 + alea() * 0.5, err = 0, compris = n < 4 || alea() < P.lit, feint = false;
+function partie(n, P, memoire, B, elan, ordres, forme) {
+  const s = J.creer(n, 1 + Math.floor(alea() * 1e9), memoire, elan), f = forme || (P.pilote) ? forme || 1 : Math.max(0.7, 1 + 0.15 * gauss()), vues = new Set(); let etat = 'attend', quand = P.pilote ? 0.1 : 0.5 + alea() * 0.5, err = 0, compris = n < 4 || alea() < P.lit, feint = false;
   while (!s.fini && s.tr < 300) {
     const x = J.tirDe(s);
     if (!s.g && etat === 'saute') { etat = 'attend'; quand = s.tr + P.entre * (0.6 + 0.8 * alea()); compris = alea() < (s.p.conseil ? Math.max(P.lit, 0.85) : P.lit); feint = false; }
@@ -47,6 +47,9 @@ function partie(n, P, memoire, B, elan, ordres) {
 }
 const vide = () => ({ tirs: 0, contres: 0, pousses: 0, gardes: 0, figees: 0, mots: {} }), PILOTE = { pilote: 1, sig: 0, biais: 0, px: 0, entre: 0.25, oubli: 0, ant: 0, lit: 1, claque: 0 };
 const medaille = v => v >= 2450 ? 4 : v >= 2250 ? 3 : v >= 1875 ? 2 : 1, med = L => L.slice().sort((a, b) => a - b)[Math.floor((L.length - 1) / 2)];
+// Pour equite.js : le parcours est écrit, donc sans tirage ; sel règle le joueur et les rebonds.
+module.exports = { J, partie, PROFILS, equite: { PROFILS, jouer(P, n, graine, sel, forme) { alea = mulberry(sel); const s = partie(n, P, {}, vide(), false, null, forme); return { score: J.score(s), reussi: s.reussi, t: s.tr }; } } };
+if (require.main !== module) return;
 function profil(nom) {
   const P = PROFILS[nom], NB = 18, T = Array.from({ length: NB }, () => ({ j: 0, g: 0, sc: 0, pts: 0, pan: 0, dir: 0, t: 0, tirs: 0, ctr: 0, dk: 0, med: [0, 0, 0, 0, 0] })), arret = Array(NB).fill(0), B = vide(), M = [0, 0, 0, 0, 0]; let dur = 0, total = 0, niv = 0;
   for (let i = 0; i < K; i++) {

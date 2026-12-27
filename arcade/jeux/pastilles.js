@@ -332,20 +332,11 @@
   // Au dernier instant : la prime d'une tenue intacte, une fois la salle libérée.
   const conclure = s => { if (s.conclu) return; s.conclu = true; if (s.reussi && !s.touches) { s.sur += 120; s.st.intactes = 1; } };
   const reserveApres = s => s.reussi && !s.touches ? 1 : 0;
-  /* ----- la manette : elle naît sous le doigt et se laisse entraîner ; elle vit dans le cœur pour que le banc y pose un pouce simulé ----- */
-  const MAN = { mort: 9, traine: 24, prise: 60, bord: 1.4 };                    // zone morte et laisse en pixels de jeu, délai d'une flèche touchée en ms, écart exigé pour changer d'axe
-  const manette = (x, y, t, bras, mort) => ({ ox: x, oy: y, x0: x, y0: y, t, d: -1, bras: bras === undefined ? -1 : bras, mort: mort || MAN.mort });
-  function guider(m, x, y) {                                                  // le doigt a bougé : rend la direction tenue
-    if (m.bras >= 0) { if (Math.hypot(x - m.x0, y - m.y0) < 7) return m.d; m.bras = -1; m.ox = m.x0 - (m.d >= 0 ? DIRS[m.d][0] * MAN.mort : 0); m.oy = m.y0 - (m.d >= 0 ? DIRS[m.d][1] * MAN.mort : 0); }     // posé sur une flèche dessinée puis glissé : c'est le glissement qui compte
-    let dx = x - m.ox, dy = y - m.oy; const l = Math.hypot(dx, dy); if (l > MAN.traine) { m.ox = x - dx / l * MAN.traine; m.oy = y - dy / l * MAN.traine; dx = x - m.ox; dy = y - m.oy; }
-    const ax = Math.abs(dx), ay = Math.abs(dy); if (Math.max(ax, ay) < m.mort) return m.d; const f = m.d < 0 ? [1, 1] : m.d % 2 ? [MAN.bord, 1] : [1, MAN.bord]; return m.d = ax * f[0] > ay * f[1] ? (dx > 0 ? 1 : 3) : dy > 0 ? 2 : 0;
-  }
-  const tenir = (m, t) => { if (m.bras >= 0 && m.d < 0 && t - m.t >= MAN.prise) m.d = m.bras; return m.d; };   // flèche touchée et tenue sans glisser : elle vaut direction
-  const coeur = { MAN, manette, guider, tenir, RE, NC, NR, NK, PAS, DIRS, SALLES, GERMES, BONUS, MUR, CARTON, GLACE, BIDON, LAMPE, NID, CONVOYEUR, ABSORBE, plan, creer, unPas, pas, croix, prevoir, refuge, atteindre, issue, poser, regle, regard, aligne, libre, caseDe, kDe, posDe, avance, score, conclure, reserveApres, compte };
+  const coeur = { RE, NC, NR, NK, PAS, DIRS, SALLES, GERMES, BONUS, MUR, CARTON, GLACE, BIDON, LAMPE, NID, CONVOYEUR, ABSORBE, plan, creer, unPas, pas, croix, prevoir, refuge, atteindre, issue, poser, regle, regard, aligne, libre, caseDe, kDe, posDe, avance, score, conclure, reserveApres, compte };
   if (typeof document === "undefined") { module.exports = coeur; return; }
 
   /* ================= Le dessin ================= */
-  const { N, W, monter, boucle, texte, trait, vib } = PharmacoSocle, CR = "#FFFBF2", JAUNE = "#ECD567", ORANGE = "#EC7739", ROSE = "#E5B4D9", VIOLET = "#B9A6F0", VERT = "#7BE0B0";
+  const { N, W, monter, boucle, texte, trait, vib, pave: commandes } = PharmacoSocle, CR = "#FFFBF2", JAUNE = "#ECD567", ORANGE = "#EC7739", ROSE = "#E5B4D9", VIOLET = "#B9A6F0", VERT = "#7BE0B0";
   const ICI = (document.currentScript && document.currentScript.src || location.href).replace(/[^/]*$/, ""), LOGO = new Image(); LOGO.src = ICI + "../../img/menu-pharmacogames.webp";     // sans l'image, un P
   // La salle vue d'en haut et de face, en perspective : le fond est plus étroit que l'avant. x et y en cases, z en pixels de hauteur.
   const H = 640, KT = 0.86, Y0 = 114, Y1 = 448, CASE = 31.4, HM = 20, MURH = 62;
@@ -599,7 +590,7 @@
     const { cv, ctx, liberer } = monter(el, H), media = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = media("(pointer: coarse)"), calme = media("(prefers-reduced-motion: reduce)");
     cv.style.touchAction = "none";
     cv.setAttribute("aria-label", "Les pastilles effervescentes. " + p.titre + " : " + p.objectif + ". Déplacez-vous avec les flèches, les touches Z, Q, S, D, la croix en bas à gauche ou en glissant le doigt sur la salle. Posez une pastille avec la barre d'espace ou le gros bouton, puis écartez-vous : la mousse part en croix. Salle libérée : sortez par la porte du fond.");
-    let fiche = !!opt.fiche, ficheT = 0, horl = 0, clos = false, tFin = 0, minuterie = 0, dit = -1, affiche = 0, fond = null, rDecor = 0, logoVu = false, secousse = 0, message = null, piege = null, eclatT = -9, lum = { t: -9, c: JAUNE, x: 180, y: 250 };
+    let fiche = !!opt.fiche, ficheT = 0, horl = 0, clos = false, tFin = 0, minuterie = 0, dit = -1, affiche = 0, fond = null, rDecor = 0, logoVu = false, secousse = 0, message = null, piege = null, lum = { t: -9, c: JAUNE, x: 180, y: 250 };
     const ecumes = [], parts = [], bulles = [], flaques = [], traces = [], voile = peindreHalo(p.base), nuit = T.nuit ? toile(120, 150) : null;
 
     let F = null; const sprite = (...a) => F.sprite(...a), lueurImg = c => F.lueur(c), bulleImg = t => F.bulle(t), pastilleImg = () => F.pastille(), persoImg = (v, f) => F.perso(v, f), germeImg = (k, nu) => F.germe(k, nu), poser2 = (q, x, y, e, ey) => coller(ctx, q, x, y, e, ey);
@@ -722,16 +713,16 @@ if (g.guet > 0) { disque(ctx, "#FFE34A", X, h - 26 * k, 9.4 * k); ctx.strokeStyl
       if (!parti && !fiche) message = { m: tactile ? "Glissez le pouce : le chrono part" : "Une flèche : le chrono part", c: JAUNE, t: horl - 0.3, d: 1 };
       if (message && horl - message.t < message.d) { const u = horl - message.t, al = Math.min(1, u / 0.12, (message.d - u) / 0.25); ctx.globalAlpha = calme ? 1 : al; ctx.font = "800 14px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const w = Math.min(348, ctx.measureText(message.m).width + 30); rect(ctx, "rgba(24,8,70,.92)", 180 - w / 2, 59, w, 28, 14); ctx.strokeStyle = message.c; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.roundRect(180 - w / 2, 59, w, 28, 14); ctx.stroke(); texte(ctx, message.m, 180, 73.6, 14, message.c); ctx.globalAlpha = 1; }
     }
-    const PAD0 = { x: 92, y: 545 }, BTN = { x: 285, y: 545, r: 51 }; let man = null; const centre = { x: PAD0.x, y: PAD0.y };
+    // La croix et le bouton : le pavé commun de la salle (arcade/socle.js), tiré de cette borne. Le bouton garde sa face : la pastille au logo, cerclée d'un cran par pastille du tube.
+    const facePose = g => {
+      const reste = s.tube - s.pastilles.length, sans = reste > 0 && !clos && abriIci === false; g.save(); g.globalAlpha = reste > 0 ? 1 : 0.4; g.beginPath(); g.arc(0, 0, 33, 0, 6.3); g.clip(); if (logoVu) g.drawImage(LOGO, -34, -34, 68, 68); else texte(g, "P", 0, 2, 44, N); g.restore();
+      for (let i = 0; i < s.tube; i++) { const a = -1.571 + (i - (s.tube - 1) / 2) * 0.42; disque(g, N, Math.cos(a) * 41, Math.sin(a) * 41, 5.6); disque(g, i < reste ? JAUNE : "#8C80B8", Math.cos(a) * 41, Math.sin(a) * 41, 4.2); } if (sans) { rect(g, N, -34, 20, 68, 19, 9.5); texte(g, "sans abri", 0, 29.8, 11.5, "#FFC9A6"); }
+    };
+    // Une croix qui suit le pouce, un doigt glissé sur la salle, ou le clavier ; toucher la salle sans glisser ne fait rien. Une fiche ouverte avale le geste.
+    const passerFiche = () => { if (ficheT > 0.6) { fiche = false; vib("ok"); } }, borne = commandes({ cv, H, glisse: true, boutons: [{ couleur: "violet", peindre: facePose, rebond: true }], filtre: e => fiche ? (passerFiche(), true) : clos && e.k === "appui" });
+    const obeir = e => { if (e.k === "cran") { if (e.coup >= 0) s.j.coup = e.coup; s.j.veut = e.d; } else if (e.k === "appui") s.j.pose = true; };
     function console_(dt) {
-      // La croix dessinée va sous le pouce sans saut ; au repos, elle revient à sa place.
-      { const pose = man && !man.salle && man.bras < 0, x = pose ? Math.max(64, Math.min(150, man.ox)) : PAD0.x, y = pose ? Math.max(520, Math.min(566, man.oy)) : PAD0.y, u = Math.min(1, (dt || 0) * (pose ? 22 : 9)); centre.x += (x - centre.x) * u; centre.y += (y - centre.y) * u; }
-      const c = centre, d0 = s.j.veut, A = 50, B = 27; ctx.save(); ctx.translate(c.x, c.y); disque(ctx, "rgba(0,0,0,.3)", 0, 5, 85); disque(ctx, "#3D2A92", 0, 0, 84); ctx.strokeStyle = "rgba(185,166,240,.5)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, 82, 0, 6.3); ctx.stroke();
-      const branche = (e, c2) => { ctx.beginPath(); ctx.roundRect(-B, -A - 26 + e, 2 * B, 2 * A + 52, 13); ctx.roundRect(-A - 26, -B + e, 2 * A + 52, 2 * B, 13); ctx.fillStyle = c2; ctx.fill("nonzero"); }; branche(6, "#1A0B4E"); branche(0, "#8B77DA"); ctx.save(); ctx.clip(); ctx.fillStyle = deg(ctx, -70, -76, 60, 76, ["#C9BBF6", "#9A86E4", "#6B55BE"]); ctx.fillRect(-90, -90, 180, 180); if (d0 >= 0) { ctx.save(); ctx.rotate(d0 * Math.PI / 2); ctx.fillStyle = deg(ctx, 0, -78, 0, -20, ["#FFE98A", "rgba(236,213,103,.25)"]); ctx.fillRect(-B, -80, 2 * B, 58); ctx.restore(); } ctx.restore();
-      for (let d = 0; d < 4; d++) { ctx.save(); ctx.rotate(d * Math.PI / 2); ctx.fillStyle = "rgba(255,255,255,.4)"; ctx.beginPath(); ctx.moveTo(0, -64); ctx.lineTo(12, -46); ctx.lineTo(-12, -46); ctx.fill(); ctx.fillStyle = N; ctx.beginPath(); ctx.moveTo(0, -66); ctx.lineTo(12, -48); ctx.lineTo(-12, -48); ctx.fill(); ctx.restore(); } disque(ctx, deg(ctx, -10, -12, 10, 14, ["#6B55BE", "#B9A6F0"]), 0, 0, 15); ctx.restore();
-      // Le bouton de pose : la pastille au logo, cerclée d'un cran par pastille du tube.
-      const reste = s.tube - s.pastilles.length, app = horl - eclatT < 0.14 ? 4 : 0, sans = reste > 0 && !clos && abriIci === false; ctx.save(); ctx.translate(BTN.x, BTN.y); disque(ctx, "rgba(0,0,0,.34)", 0, 9, BTN.r + 6); disque(ctx, "#150845", 0, 5, BTN.r + 5); disque(ctx, sans ? "#8A3414" : "#5E2F9A", 0, 5, BTN.r); ctx.translate(0, app); disque(ctx, sans ? "#F0803C" : reste > 0 ? "#D9CCFA" : "#7468A6", 0, 0, BTN.r); disque(ctx, deg(ctx, 0, -50, 0, 50, ["#FFFFFF", sans ? "#FFD2B4" : "#D3C6F7"]), 0, -1, BTN.r - 5); ctx.save(); ctx.globalAlpha = reste > 0 ? 1 : 0.4; ctx.beginPath(); ctx.arc(0, 0, 33, 0, 6.3); ctx.clip(); if (logoVu) ctx.drawImage(LOGO, -34, -34, 68, 68); else texte(ctx, "P", 0, 2, 44, N); ctx.restore();
-      for (let i = 0; i < s.tube; i++) { const a = -1.571 + (i - (s.tube - 1) / 2) * 0.42; disque(ctx, N, Math.cos(a) * 41, Math.sin(a) * 41, 5.6); disque(ctx, i < reste ? JAUNE : "#8C80B8", Math.cos(a) * 41, Math.sin(a) * 41, 4.2); } if (sans) { rect(ctx, N, -34, 20, 68, 19, 9.5); texte(ctx, "sans abri", 0, 29.8, 11.5, "#FFC9A6"); } ctx.restore();
+      const sans = s.tube > s.pastilles.length && !clos && abriIci === false, B = borne.boutons[0]; B.couleur = sans ? "orange" : "violet"; B.etat = s.tube > s.pastilles.length ? "pret" : "eteint"; borne.dessiner(ctx, dt, { cran: s.j.veut });
       // L'équipement trouvé dans la salle.
       [["PORTÉE", s.portee], ["TUBE", s.tube], ["SABOTS", s.sabots]].forEach(([n, v], i) => { const y = 474 + i * 44; if (i === 2 && !v) return; rect(ctx, "rgba(255,255,255,.1)", 183, y, 44, 38, 9); texte(ctx, n, 205, y + 9.6, 7.6, VIOLET); texte(ctx, i === 2 ? "+" + v : "" + v, 205, y + 25, 17, JAUNE); });
       if (!tactile) texte(ctx, "Flèches ou Z Q S D, puis Espace", 180, 632, 10.5, VIOLET);
@@ -785,34 +776,17 @@ if (g.guet > 0) { disque(ctx, "#FFE34A", X, h - 26 * k, 9.4 * k); ctx.strokeStyl
       if (fiche) dFiche();
     }
 
-    /* ----- les commandes : une croix qui suit le pouce, un bouton, ou le clavier ----- */
-    const tenues = [], TOUCHES = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, z: 0, w: 0, d: 1, s: 2, q: 3, a: 3 }, maj = () => { s.j.veut = tenues.length ? tenues[tenues.length - 1] : man ? man.d : -1; };
-    const nomT = e => e.key && e.key.length === 1 ? e.key.toLowerCase() : e.key, passerFiche = () => { if (fiche && ficheT > 0.6) { fiche = false; vib("ok"); } }, demander = () => { if (!clos) { s.j.pose = true; eclatT = horl; } };
-    const enfonce = e => { const k = nomT(e), d = TOUCHES[k], pose = k === " " || k === "Enter"; if (d === undefined && !pose || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(e.target && e.target.tagName || "")) return; e.preventDefault(); if (fiche) { if (!e.repeat) passerFiche(); return; } if (pose) { if (!e.repeat) demander(); return; } if (!tenues.includes(d)) { tenues.push(d); s.j.coup = d; } maj(); };
-    const leve = e => { const i = tenues.indexOf(TOUCHES[nomT(e)]); if (i >= 0) { tenues.splice(i, 1); maj(); } }, lache = () => { tenues.length = 0; man = null; maj(); };
-    const point = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * W, (e.clientY - b.top) / b.height * H]; };
-    // La manette naît sous le pouce, dans la moitié gauche de la console, et le suit s'il s'éloigne ; une flèche dessinée touchée et tenue vaut sa direction.
-    // Glisser le doigt sur la salle donne aussi la direction, tenue tant qu'il reste posé ; y toucher sans glisser ne fait rien.
-    const diriger = d => { if (d >= 0 && d !== s.j.veut && s.j.veut < 0) s.j.coup = d; maj(); };
-    const naitre = (e, q) => { const salle = q[1] < Y1 + 4, dx = q[0] - PAD0.x, dy = q[1] - PAD0.y, l = Math.max(Math.abs(dx), Math.abs(dy)), bras = !salle && l > 22 && l < 80 && Math.min(Math.abs(dx), Math.abs(dy)) < 30 ? Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 1 : 3 : dy > 0 ? 2 : 0 : -1; man = manette(q[0], q[1], performance.now() - (e.pointerType === "mouse" ? 99 : 0), bras, salle ? 14 : 0); man.id = e.pointerId; man.salle = salle; if (bras >= 0) diriger(tenir(man, performance.now())); else maj(); };
-    const appui = e => { e.preventDefault(); try { cv.focus({ preventScroll: true }); cv.setPointerCapture(e.pointerId); } catch (_) {} if (fiche) return passerFiche(); const q = point(e); if (q[1] < Y1 + 4 || q[0] < 184) naitre(e, q); else demander(); };
-    const bouge = e => { if (!man || e.pointerId !== man.id) return; const q = point(e); diriger(guider(man, q[0], q[1])); };
-    const relache = e => { if (man && e.pointerId === man.id) { if (man.bras >= 0 && man.d < 0) s.j.coup = man.bras; man = null; maj(); } }, non = e => e.preventDefault(), EV = [["pointerdown", appui], ["pointermove", bouge], ["pointerup", relache], ["pointercancel", relache], ["contextmenu", non]];
-    for (const [k, f] of EV) cv.addEventListener(k, f); window.addEventListener("keydown", enfonce); window.addEventListener("keyup", leve); window.addEventListener("blur", lache);
-    const retirer = () => { for (const [k, f] of EV) cv.removeEventListener(k, f); window.removeEventListener("keydown", enfonce); window.removeEventListener("keyup", leve); window.removeEventListener("blur", lache); };
-
     const dire = () => { const v = score(s); if (v !== dit) { dit = v; if (opt.onScore) try { opt.onScore(v); } catch (e) {} } };
     function finir() {
-      clos = true; lache(); conclure(s); dire(); mem.reserve = reserveApres(s); vib(s.reussi ? "bravo" : "fin"); const st = s.st, d = [], pl = (k, a, b) => k + " " + (k > 1 ? b : a);
+      clos = true; borne.lacher(); s.j.veut = -1; conclure(s); dire(); mem.reserve = reserveApres(s); vib(s.reussi ? "bravo" : "fin"); const st = s.st, d = [], pl = (k, a, b) => k + " " + (k > 1 ? b : a);
       if (!s.reussi) d.push(s.panne === "temps" ? "temps écoulé" : s.panne === "mousse" ? "pris dans la mousse" : "contaminé", "objectif à " + Math.round(100 * avance(s)) + " %"); else if (s.sorti) d.push("sorti avec " + Math.ceil(s.reste) + " s d'avance"); if (st.cartons) d.push(pl(st.cartons, "carton", "cartons")); if (st.germes) d.push(pl(st.germes, "germe", "germes")); if (st.reaction > 1) d.push("réaction de " + st.reaction); else if (s.reussi) d.push("astuce : deux pastilles à portée font monter le multiplicateur"); if (s.reussi && !s.touches) d.push("tenue impeccable"); if (mem.reserve) d.push("une surblouse d'avance");
-      const t = d.join(", "); minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin({ reussi: s.reussi, score: score(s), detail: t.charAt(0).toUpperCase() + t.slice(1), stats: Object.assign({}, st) }); }, 1900);
+      const t = d.join(", "); minuterie = setTimeout(() => { arret(); liberer(); borne.liberer(); opt.onFin({ reussi: s.reussi, score: score(s), detail: t.charAt(0).toUpperCase() + t.slice(1), stats: Object.assign({}, st) }); }, 1900);
     }
     // Cadence : sous 40 images par seconde pendant deux secondes, un cran de moins ; si l'image n'y gagne rien, le cran est rendu.
     let avant = 0, imgs = 0, cumul = 0, avantCran = 0;
     const cadence = d => { if (ALLEGE.fige || !fond || clos || fiche || d > 0.5 || document.hidden) { imgs = cumul = 0; return; } imgs++; cumul += d; if (cumul < 2) return; const ips = imgs / cumul; imgs = cumul = 0; if (avantCran && ips < avantCran * 1.12) { ALLEGE.cran--; ALLEGE.fige = true; avantCran = 0; return; } avantCran = 0; if (ips >= 40) return; if (ALLEGE.cran < 2) { ALLEGE.cran++; avantCran = ips; } else ALLEGE.fige = true; };
-    const arret = boucle(borne => {
-      if (man && man.bras >= 0) diriger(tenir(man, performance.now()));
-      const ici = performance.now(), d = avant ? (ici - avant) / 1000 : borne, dt = d > 0.5 ? borne : d; avant = ici; cadence(d); horl += dt; secousse -= dt;
+    const arret = boucle(pasMax => {
+      const ici = performance.now(), d = avant ? (ici - avant) / 1000 : pasMax, dt = d > 0.5 ? pasMax : d; avant = ici; cadence(d); horl += dt; secousse -= dt; borne.pas(dt).forEach(obeir);
       if (fiche) ficheT += dt; else if (!parti && !(parti = s.j.veut >= 0 || s.j.coup >= 0 || s.j.pose)) ; else if (!clos && fond) {
         if (arretT > 0) arretT -= dt; else pas(s, dt); if (s.reussi && !s.tReussi) s.tReussi = s.t; for (const e of s.evts) { if (JOUE[e.k]) JOUE[e.k](e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k, { combo: s.serie }); } s.evts.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: s.fini || s.reussi || !(s.reste > 0) ? 99 : s.reste }); dire();
         const k = kDe(s.j), v = k + "/" + s.modif + "/" + s.pastilles.length + "/" + Math.floor(s.t * 5); if (v !== abriK) { abriK = v; abriIci = s.abri > 0 || refuge(s, k, k); } if (s.fini) finir();
@@ -821,7 +795,7 @@ if (g.guet > 0) { disque(ctx, "#FFE34A", X, h - 26 * k, 9.4 * k); ctx.strokeStyl
       dessiner(dt);
     });
     try { cv.focus({ preventScroll: true }); } catch (e) {}
-    const stop = () => { clos = true; clearTimeout(minuterie); arret(); liberer(); retirer(); }; stop.partie = s; stop.allege = ALLEGE;                    // pour le banc d'essai seulement
+    const stop = () => { clos = true; clearTimeout(minuterie); arret(); liberer(); borne.liberer(); }; stop.partie = s; stop.allege = ALLEGE;                    // pour le banc d'essai seulement
     return stop;
   }
 

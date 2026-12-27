@@ -34,7 +34,9 @@ const MARTEAUX = {
 };
 function marteler(n, f, graine) { const s = J.creer(n, graine, {}), m = { t: 0 }; s.pire = 0; let k = 0; while (!s.fini && k++ < 60000) { if (s.inter) { J.suivante(s); m.t = 0; continue; } if (f) f(s, m); J.unPas(s); s.pire = Math.max(s.pire, s.immobile); s.evt.length = 0; } return s; }
 const formeDe = () => Math.max(.6, 1 + gauss() * .16), nivs = (a, d) => a ? a.split(',').map(x => x - 1) : d, graine = () => 1 + Math.floor(alea() * 1e9), med = T => T.sort((a, b) => a - b)[Math.floor(T.length / 2)];
-module.exports = { course, marteler, PROFILS, MARTEAUX, J };
+// Pour equite.js : le profil expert est inventé lui aussi, un cran au-delà de l'adroit. graine règle le jeu, sel le joueur simulé.
+const PROFILS_E = Object.assign({ expert: { rea: .06, sd: .07, ret: .04, oubli: .01, der: .99, dose: .05, aveugle: .02, audace: .98 } }, PROFILS);
+module.exports = { course, marteler, PROFILS, MARTEAUX, J, equite: { PROFILS: PROFILS_E, tirages: J.TIRAGES, jouer(p, n, gr, sel, forme) { g = sel; const s = course(p, n, gr, forme || formeDe(), {}); return { score: J.score(s), reussi: s.reussi, t: s.tt }; } } };
 if (require.main === module) {
   const MODE = process.argv[2];
   if (MODE === 'niveaux') {

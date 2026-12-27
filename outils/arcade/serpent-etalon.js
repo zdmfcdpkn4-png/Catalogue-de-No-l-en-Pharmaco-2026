@@ -2,7 +2,8 @@
 // Ce sont des simulations, pas des mesures : temps de réaction, rythme des décisions, erreur de direction, distractions, vue à l'avance.
 // L'« expert » (sans erreur) prouve qu'un passage existe toujours. Chaque profil tourne dans son propre processus, en parallèle.
 // Usage : node outils/arcade/serpent-etalon.js [parties, 100 par défaut] [profil, ou tous, ou table] [niveau seul]
-const path = require('path'), J = require(process.env.COEUR || path.join(__dirname, '..', '..', 'arcade', 'jeux', 'serpent.js'));
+const socle = globalThis.PharmacoSocle; delete globalThis.PharmacoSocle;       // equite.js en pose un : sans socle, le jeu n'exporte que son cœur
+const path = require('path'), J = require(process.env.COEUR || path.join(__dirname, '..', '..', 'arcade', 'jeux', 'serpent.js')); if (socle) globalThis.PharmacoSocle = socle;
 const K = +(process.argv[2] || 100), QUI = process.argv[3] || 'tous', SEUL = process.argv[4] ? +process.argv[4] - 1 : -1;
 let alea = J.mulberry(+(process.env.GRAINE || 11)); const gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.73, hyp = Math.hypot;
 // lire : temps entre deux gestes ; vu : retard ; err : erreur de cap (radians) ; ecart : distractions par seconde ; vue : secondes regardées en avant ; large : marge prise autour d'une cible à encercler ; filet : part des occasions tentées.
@@ -35,8 +36,8 @@ function but(s, m, P) {                                                       //
   if (!f) return [165 + 70 * Math.cos(s.t), 380]; if (f.n) { const b = p.ponts.find(b => Math.abs(b.y - f.y) < 9), c = q.x < b.x ? -1 : 1, X = b.x + c * (b.l / 2 + 26); return Math.abs(q.y - b.y) < 17 && Math.abs(q.x - X) < 30 && Math.cos(q.m) * -c > -0.2 ? [b.x, b.y] : [X, b.y]; }
   return vers(f.x, f.y);
 }
-function niveau(n, P, mem, triche, bilan) {
-  const s = J.creer(J.plan(n), Math.floor(alea() * 1e9), mem), q = s.q, m = {}; let lu = 0.2 + alea() * 0.4, file = []; s.parti = true;
+function niveau(n, P, mem, triche, bilan, graine) {
+  const s = J.creer(J.plan(n), graine || Math.floor(alea() * 1e9), mem), q = s.q, m = {}; let lu = 0.2 + alea() * 0.4, file = []; s.parti = true;
   while (!s.fini && s.t < 400) {
     if (triche) { if (triche === 'marteleur') { if (s.t > lu) { lu += 0.11; J.orienter(s, Math.floor(s.t / 0.44) % 4 * Math.PI / 2 - Math.PI / 2); J.bondir(s); } } else if (triche === 'hasard') { if (s.t > lu) { lu += 0.15 + 0.5 * alea(); J.orienter(s, alea() * 6.283 - Math.PI); if (alea() < 0.15) J.bondir(s); } } else if (triche === 'toupie') J.orienter(s, J.angle(s.t * (m.w = m.w || (alea() < 0.5 ? -1 : 1) * (0.6 + 2.4 * alea())))); J.unPas(s); s.evts.length = 0; continue; }
     if (s.t >= lu) {
@@ -60,7 +61,9 @@ function table(nom) { // chaque niveau joué à part, quel que soit le précéde
   const L = []; for (let n = 0; n < +(process.env.JUSQU || 22); n++) { const b = { chocs: 0, par: {} }, R = Array.from({ length: K }, () => niveau(n, PROFILS[nom], {}, null, b)), G = R.filter(r => r.reussi), q = {}; R.forEach(r => { if (r.panne) q[r.panne] = (q[r.panne] || 0) + 1; }); L.push(`${String(n + 1).padStart(2)} ${nom.padEnd(9)} ${String(Math.round(100 * G.length / K)).padStart(3)} %, score ${G.length ? Math.round(moyenne(G.map(r => r.score)) / (1 + n / 2)) : '.'}, ${Math.round(moyenne(R.map(r => r.t)))} s, avancée ${Math.round(100 * moyenne(R.map(r => r.av)))} %, chocs ${(b.chocs / K).toFixed(1)} ${JSON.stringify(Object.fromEntries(Object.entries(b.par).map(([k, v]) => [k.replace(/^\d+ /, ''), +(v / K).toFixed(1)])))}, reste ${Math.round(moyenne(G.map(r => r.reste)))} s, filets ${moyenne(R.map(r => r.st.filets)).toFixed(1)}, frôlés ${moyenne(R.map(r => r.st.froles)).toFixed(1)}, échecs ${JSON.stringify(q)}`); } return L;
 }
 function triche(tr) { const L = [0, 1, 2, 3].map(n => { const R = Array.from({ length: K * 3 }, () => niveau(n, null, {}, tr)), T = R.map(r => r.score).sort((x, y) => x - y); return `${(100 * R.filter(r => r.reussi).length / R.length).toFixed(1)} % (max ${T[T.length - 1]}, moyen ${Math.round(moyenne(T))})`; }); console.log('triche', tr.padEnd(10), '| niveaux 1 à 4 :', L.join(', ')); }
-module.exports = { niveau, PROFILS, but, ronde, sensDe };
+// Pour outils/arcade/equite.js : cet expert-ci est inventé (l'expert de la table, lui, ne se trompe jamais), à peine au-delà de l'adroit ; la graine du jeu et celle du joueur (sel) restent séparées. Réserve vide, sans élan.
+const PROFILS_E = Object.assign({}, PROFILS, { expert: { lire: 0.13, vu: 0.075, err: 0.08, ecart: 0.018, vue: 0.9, large: 6, filet: 0.7, bond: 0.85, or: 1, n: 11 } });
+module.exports = { niveau, PROFILS, but, ronde, sensDe, equite: { PROFILS: PROFILS_E, tirages: J.TIRAGES, jouer(P, n, graine, sel) { alea = J.mulberry(sel); return niveau(n, P, {}, null, null, graine); } } };
 if (require.main === module) {
   const { fork } = require('child_process'), lancer = (...a) => new Promise(r => { let t = ''; const c = fork(__filename, [K, ...a], { silent: true }); c.stdout.on('data', d => t += d); c.stderr.on('data', d => t += d); c.on('close', () => r(t)); });
   (async () => {

@@ -19,7 +19,7 @@
   // F0 : demi-largeur du fond plat ; RM : rayon des murs ; BAS, HAUT : longueur de glace jusqu'au bord, en ligne droite et au dehors d'un virage ; DEMI : demi-largeur de l'engin.
   const F0 = 0.7, RM = 2.6, BAS = 1.62, HAUT = 4.86, DEMI = 0.42;
   // cx : frottement de l'air ; glisse : ce qu'on y gagne sur la ligne dorée ; braque : ce que coûte un coup de volant ; givre : ce que freine la glace rugueuse, loin de la ligne ; tol : largeur de la ligne.
-  const REG = { cx: 0.002, glisse: 0.15, turbo: 1.9, braque: 0.5, givre: 0.8, tol: 0.52, choc: 0.3, frotte: 2.6, eau: 5.5, creep: 1.6, appui: 1.3, canon: 14, final: 9, justesse: 9, propre: 22, pchoc: 5, pchute: 14, fixe: 0.4, base: 50, courbe: 1.08 };
+  const REG = { cx: 0.002, glisse: 0.15, turbo: 1.9, braque: 0.5, givre: 0.8, tol: 0.52, choc: 0.3, frotte: 2.6, eau: 5.5, creep: 1.6, appui: 1.3, canon: 14, final: 9, justesse: 9, propre: 22, fil: 70, pchoc: 5, pchute: 14, fixe: 0.4, base: 50, courbe: 1.08 };
   // Les engins. A : force du braquage ; am : amortissement ; lag : temps de réponse ; fx : frottement de l'air ; bt : les temps de la poussée.
   //  p foulée, b balancier, r coup de main sur la glace, s embarquement. Chaque temps : [genre, délai depuis le précédent].
   const ENGINS = {
@@ -142,8 +142,10 @@
   // Temps attendu à l'endroit d, pour atteindre l'objectif : celui du pilote soigneux, dilaté.
   const POUSSE = 5.2;
   const refs = (T, i) => { const P1 = piste(T.ms[i]), tot = T.ms.reduce((a, M) => a + piste(M).tn, 0), obj = T.but.t || (T.obj = T.obj || tot * mel(1.02, 1.09, T.marge)); return P1.tn / tot * obj; };
+  // Même épreuve pour tous : numéro du tirage retenu par niveau, médian en difficulté (node outils/arcade/equite.js bobsleigh choisir) ; 0 au-delà.
+  const TIRAGES = [0];
   function creer(n, graine, elan) {
-    const T = tour(n), S = { n, T, h: hasard((graine || 1) * 7919 + n * 31), t: 0, tot: 0, temps: [], evt: [], msg: "", msgT: -9, msgC: 0, fini: false, reussi: false, eu: { r: 0, s: 0, l: 0, c: 0, e: 0 }, frot: 0, chutes: 0, serie: 0, qp: [], onl: 0, onT: 0, gains: 0, turbo: 0, mu: elan ? 1.5 : 1, muS: 0, bonus: 0, malus: 0, just: 0, canons: 0, stats: { virages: 0, dores: 0, serie: 0, poussees: 0, pointe: 0, retournes: 0 } };
+    const T = tour(n), S = { n, T, h: hasard((graine || 1) * 7919 + n * 31), t: 0, tot: 0, temps: [], evt: [], msg: "", msgT: -9, msgC: 0, fini: false, reussi: false, eu: { r: 0, s: 0, l: 0, c: 0, e: 0 }, frot: 0, chutes: 0, serie: 0, qp: [], onl: 0, onT: 0, ecS: 0, gains: 0, turbo: 0, mu: elan ? 1.5 : 1, muS: 0, bonus: 0, malus: 0, just: 0, canons: 0, stats: { virages: 0, dores: 0, serie: 0, poussees: 0, pointe: 0, retournes: 0 } };
     S.obj = T.ms.reduce((a, M, i) => a + refs(T, i), 0); S.exc = T.ms.reduce((a, M) => a + piste(M).tn, 0) * (n === 1 ? 0.902 : 0.918); S.long = T.ms.reduce((a, M) => a + piste(M).L, 0);
     if (T.riv) S.riv = RIVAUX.map(r => ({ nom: r.nom, c: r.c, t: T.ms.map((M, i) => refs(T, i) * r.d * (1 + (S.h() - 0.5) * 0.008)) }));
     S.aide = n === 3 ? 17 : Math.max(0, 17 - 1.35 * n); S.gmax = 0.9 * T.ms.reduce((a, M, i) => { const v = piste(M).vir.length; for (let j = 0; j < v; j++) { a[1] = monter05(a[1]); a[0] += 3 * a[1]; } return a; }, [0, 1.5])[0]; descente(S, 0); S.phase = "fiche"; return S;
@@ -185,7 +187,7 @@
     if (s.tot > s.obj * 1.75) { s.phase = "fin"; s.fini = true; s.motif = "délai"; s.evt.push(["fin"]); return; }
     if (s.turbo > 0) { s.turbo -= dt; s.v += REG.turbo * dt; } if (s.haut > 0.06) s.risque = 1; else if (s.risque && s.haut <= 0 && Math.abs(s.q) < 3.7) { s.risque = 0; if (s.just++ < 3) s.bonus += REG.justesse; s.evt.push(["justesse", gagner(s, 2 * s.mu)]); }
     if (s.leger) s.v -= s.leger * P1.M.a * dt; if (r === "verse") return verser(s);
-    s.onT += dt; s.muS += s.mu * dt; if (s.net > 0.5) s.onl += dt; if (s.v * 3.6 > s.stats.pointe) s.stats.pointe = Math.floor(s.v * 3.6);
+    s.onT += dt; s.ecS += Math.abs(s.ecart) * dt; s.muS += s.mu * dt; if (s.net > 0.5) s.onl += dt; if (s.v * 3.6 > s.stats.pointe) s.stats.pointe = Math.floor(s.v * 3.6);
     // Les flaques.
     s.dans = null; for (const f of P1.fl) if (s.d > f.a && s.d < f.b && s.q * f.s > f.q0 && s.q * f.s < f.q1) { s.dans = f; s.v = Math.max(6, s.v - REG.eau * dt); if (!f.touche) { f.touche = 0; } if (s.fl !== f) { s.fl = f; s.eau = (s.eau || 0) + 1; s.mu = Math.max(1, Math.round(s.mu) / 2); s.malus += REG.pchoc; dire(s, "Dans la flaque !", -1); s.evt.push(["eau"]); } }
     repere(s, d0); fin(s);
@@ -215,10 +217,12 @@
   // objectif tout juste atteint 1 000, descente parfaite 2 500, plafond 3 000, le tout multiplié par le coefficient du niveau.
   const moyenParfait = T => T.pm || (T.pm = (() => { let m = 1.5, a = 0, k = 0; T.ms.forEach(M => { const P1 = piste(M); let d = 0; P1.vir.forEach(v => { a += m * (v.b - d); k += v.b - d; d = v.b; m = monter05(m); }); a += m * (P1.L - d); k += P1.L - d; }); return a / k; })());
   const parts = s => ({ chrono: borne((s.obj - s.tot) / (s.obj - s.exc), 0, 1.1), multi: s.onT ? s.muS / s.onT : s.mu, canon: s.canons / s.T.ms.length });
-  const brut = s => { const p = parts(s); return 100 * (REG.fixe + (1 - REG.fixe) * p.chrono) * p.multi + REG.canon * p.canon + s.bonus + (s.frot || s.chutes || s.eau ? 0 : REG.propre) - s.malus; };
+  // La finesse de la ligne : écart moyen à la ligne dorée, 20 cm ne rapporte rien, 6 cm vaut le plein. Elle départage les pilotes sans faute.
+  const fil = s => s.onT ? borne((0.2 - s.ecS / s.onT) / 0.14, 0, 1) : 0;
+  const brut = s => { const p = parts(s); return 100 * (REG.fixe + (1 - REG.fixe) * p.chrono) * p.multi + REG.canon * p.canon + REG.fil * fil(s) + s.bonus + (s.frot || s.chutes || s.eau ? 0 : REG.propre) - s.malus; };
   const score = s => {
     const c = 1 + s.n / 2, fait = (s.temps.length ? s.T.ms.slice(0, s.temps.length).reduce((a, M) => a + piste(M).L, 0) : 0) + (s.fini && !s.motif || s.phase === "entre" ? 0 : Math.min(s.d, s.P.L)), u = borne(fait / s.long, 0, 1); let pt;
-    if (s.fini && s.reussi) { const pf = 100 * moyenParfait(s.T) + REG.canon + 2 * REG.final + REG.propre, r = Math.max(0, (brut(s) - REG.base) / (pf - REG.base)); pt = 1000 + 1500 * Math.pow(r, REG.courbe); } else pt = 560 * u + LIVE * Math.min(1, s.gains / s.gmax);
+    if (s.fini && s.reussi) { const pf = 100 * moyenParfait(s.T) + REG.canon + 2 * REG.final + REG.propre + REG.fil / 2, r = Math.max(0, (brut(s) - REG.base) / (pf - REG.base)); pt = 1000 + 1500 * Math.pow(r, REG.courbe); } else pt = 560 * u + LIVE * Math.min(1, s.gains / s.gmax);
     s.pt = Math.max(s.pt || 0, Math.round(c * pt / 10) * 10); return Math.min(s.pt, 3000 * c);
   };
 
@@ -449,7 +453,7 @@ void main(){ vec3 r=normalize(cf+cr*X.x+cu*X.y); float az=atan(r.x,r.z)/6.28318,
 
   function jouer(el, opt) {
     const { cv, ctx, liberer } = monter(el, H); cv.style.touchAction = "none"; cv.style.outline = "none";
-    const n = opt.niveau || 0, s = creer(n, opt.graine || 1 + Math.floor(Math.random() * 1e6), opt.elan), T = s.T, mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)");
+    const n = opt.niveau || 0, s = creer(n, opt.graine || PharmacoSocle.graineNiveau("bobsleigh", n, TIRAGES[n]), opt.elan), T = s.T, mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)");
     cv.setAttribute("aria-label", "Bobsleigh : " + T.titre + ". " + T.objectif + ". Au départ, touchez, cliquez ou appuyez sur Espace à chaque fois qu'un repère passe dans l'anneau. En piste, glissez le doigt, bougez la souris ou utilisez les flèches gauche et droite pour braquer, et suivez la ligne dorée.");
     if (typeof opt.espion === "function") opt.espion(s);
     let clos = false, arrete = false, minuterie = 0, tv = 0, direct = -1, secoue = 0, flou = 0, onde = null, quand = performance.now(), im = -1, P1, L0, E, fov = 58, camQ = 0, camD = 0, camA = 0, vis = 0, roulis = 0, embarque = [], laisses = [], sauts = [], confettis = [], ral = 0, muT = 0, eclair = 0, foulee = 0, saut = 0, lien = 0, affV = 0, voile = 0;
@@ -749,6 +753,6 @@ void main(){ vec3 r=normalize(cf+cr*X.x+cu*X.y); float az=atan(r.x,r.z)/6.28318,
     niveau: n => { const t = tour(n), r = { titre: t.titre, objectif: t.objectif }; if (t.nouveau) r.nouveau = t.nouveau; return r; },
     regles: RG,
     jouer,
-    _coeur: { creer, pas, score, tour, appuyer, partir, piste, piloter, brut, moyenParfait, lire, angle, parts, REG, construire: M => construire(piste(M), LIEUX[M.lieu]), NIV, ENGINS, FENETRE, DEMI, CHUTE },
+    _coeur: { TIRAGES, creer, pas, score, tour, appuyer, partir, piste, piloter, brut, moyenParfait, lire, angle, parts, REG, construire: M => construire(piste(M), LIEUX[M.lieu]), NIV, ENGINS, FENETRE, DEMI, CHUTE },
   };
 })();

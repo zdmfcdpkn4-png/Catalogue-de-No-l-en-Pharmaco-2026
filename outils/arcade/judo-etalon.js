@@ -51,6 +51,10 @@ const TRICHES = {
 };
 function manche(n, joue, mem, graine) { const s = J.creer(n, graine, mem, mem.elan); let k = 0; while (!s.fini && k++ < 60000) { joue(s); J.pas(s, PAS); s.evt.length = 0; } s.pasFini = !s.fini; mem.elan = J.score(s) >= 2250 * s.coef; return s; }
 const med = (T, u) => { T.sort((a, b) => a - b); return T.length ? Math.round(T[Math.floor(u * (T.length - 1))]) : 0; };
+// Pour equite.js : le profil expert est inventé lui aussi, un cran au-delà de l'adroit. graine règle l'épreuve, sel le joueur simulé et l'adversaire. ADVERSAIRE=1 : graine règle aussi ses réactions, au hasard dans le jeu.
+const PROFILS_E = Object.assign({ expert: { reac: 0.29, lit: 0.985, vise: 0.66, bruit: 0.038, piege: 0.04, ruse: 0.5, main: 0.96, mainB: 0.06, suit: 0.11, tremble: 0.055, oubli: 0.005, noir: 0.01, tourne: 0.005 } }, PROFILS);
+module.exports = { J, PROFILS, pilote, manche, equite: { PROFILS: PROFILS_E, tirages: J.TIRAGES, jouer(p, n, graine, sel, forme) { g = sel; const s = manche(n, pilote(p, forme || Math.max(0.7, 1 + gauss() * 0.1)), {}, J.plan(n).mode === 'sol' || process.env.ADVERSAIRE ? graine : 1 + Math.floor(alea() * 1e9)); return { score: J.score(s), reussi: s.reussi, t: s.t }; } } };
+if (require.main !== module) return;
 const [, , a1, a2] = process.argv;
 if (a1 === 'triche') {
   const K = +a2 || 400; for (const nom in TRICHES) { let r = 0, m = 0, mt = 0, tot = 0, nv = 0; for (let i = 0; i < K; i++) { const mem = {}; let p = 0; for (let n = 0; n < 40; n++) { const s = manche(n, TRICHES[nom](), mem, 900 + i * 37 + n), v = J.score(s); p += v; if (!n) { r += s.reussi; m = Math.max(m, v); } if (!s.reussi) { nv += n; break; } } tot += p; mt = Math.max(mt, p); } const T = []; for (let n = 1; n < 11; n++) { let q = 0; for (let i = 0; i < K / 4; i++) q += manche(n, TRICHES[nom](), {}, 70 + i * 13 + n).reussi; T.push((n + 1) + ':' + Math.round(400 * q / K) + '%'); } console.log(nom.padEnd(32), 'niveau 1 réussi', (100 * r / K).toFixed(1) + ' %, meilleur', m, '| partie', Math.round(tot / K), 'au mieux', mt, '| pris à part', T.join(' ')); }

@@ -303,7 +303,7 @@
     return { n, tour, L, trous, par, coups: par + marge, coef: 1 + n / 2, nuit: tour > 0, vue: Math.max(70, 190 - 12 * n), titre: tour ? "Nuit : " + L.titre.replace(/^(La|Le|Les|L')\s?/, (m) => m.toLowerCase()) : L.titre, nouveau: tour === 1 && n === NB ? "Le parcours recommence de nuit, en miroir" : tour ? "" : L.nouveau || "" };
   }
   const terrainDe = (n, i) => { const c = (Math.floor(n / NB) % 2) + "/" + n % NB + "/" + i; let T = CACHE.get(c); if (!T) { T = terrain(plan(n).trous[i], LIEUX[n % NB]); CACHE.set(c, T); if (CACHE.size > 8 && typeof window !== "undefined") CACHE.delete(CACHE.keys().next().value); } return T; };
-  const PTS = { base: 1000, coup: 170, un: 140, or: 100, temps: 150, tempsTrou: 26, secours: 2 };
+  const PTS = { base: 1000, coup: 130, un: 100, or: 75, temps: 300, tempsTrou: 26, vif: 6, secours: 2 };   // temps : tout le bonus à `vif` secondes par trou, rien à tempsTrou ; chaque seconde se paie
   function creer(n, memoire) { const p = plan(n), s = { p, n, i: 0, t: 0, temps: 0, coups: 0, coupsT: 0, reste: p.coups, trous: 0, carte: [], or: 0, uns: 0, plouf: 0, bas: 0, secours: memoire && memoire.secours || 0, evts: [], pause: 0, fini: false, reussi: false, acc: 0, meilleur: 0 }; installer(s, 0); return s; }
   function installer(s, i) { s.i = i; s.T = terrainDe(s.n, i); s.b = balle(s.T); s.sur = [s.b.x, s.b.y]; s.coupsT = 0; s.gel = (s.T.p.or || []).map(o => o.slice()); s.penT = 0; s.approche = 0; }
   const pret = s => !s.fini && s.pause <= 0 && s.b.etat === "pose" && s.reste > 0;
@@ -329,7 +329,8 @@
     const nb = s.p.trous.length, c = s.p.coef; if (s.reussi || s.trous === nb) { const v = bonus(s); return Math.round(100 * c * Math.min(3, (PTS.base + v.total) / 1000)) * 10; }
     s.meilleur = Math.max(s.meilleur, Math.min(980, 880 * (s.trous + 0.7 * s.approche) / nb + 20 * s.or)); return Math.round(s.meilleur * c / 10) * 10;
   }
-  const bonus = s => { const b = { coups: s.reste * PTS.coup, uns: s.uns * PTS.un, or: s.or * PTS.or, temps: Math.round(PTS.temps * borne(1.5 - s.temps / (PTS.tempsTrou * s.p.trous.length), 0, 1)) }; b.total = b.coups + b.uns + b.or + b.temps; return b; };
+  const bonus = s => { const b = { coups: s.reste * PTS.coup, uns: s.uns * PTS.un, or: s.or * PTS.or, temps: Math.round(PTS.temps * borne((PTS.tempsTrou - s.temps / s.p.trous.length) / (PTS.tempsTrou - PTS.vif), 0, 1)) }; b.total = b.coups + b.uns + b.or + b.temps;
+    if (b.total > 1250) { const k = 0.6 + 500 / b.total; for (const q of ["coups", "uns", "or", "temps"]) b[q] = Math.round(b[q] * k); b.total = b.coups + b.uns + b.or + b.temps; } return b; };   // le haut se resserre : le platine reste rare
   const mot = (c, par) => c <= 1 ? "Trou en un !" : c <= par - 2 ? "Deux de moins !" : c === par - 1 ? "Un de moins !" : c === par ? "Dans le par" : "+" + (c - par) + " sur le par";
   const niveau = n => { const p = plan(n), v = { titre: p.titre, objectif: p.trous.length + " trous en " + p.coups + " coups au plus (par " + p.par + ")" }; if (p.nouveau) v.nouveau = p.nouveau; return v; };
   const coeur = { PAS, REG, MAT, LIEUX, PTS, plan, terrain, terrainDe, creer, installer, pret, tirer, unPas, pas, physique, essayer, chemin, score, bonus, niveau, surface, mouille, lire, relief, frapper, balle, prise, mot, barreA, glisseA, radeauA, pale, moulinFerme, vent, pole, surRail, miroir, portePart, porteFermee, leve, penduleA, pilonZ, jaillit, penche };
