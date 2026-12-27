@@ -169,7 +169,7 @@
   const NOMS = ["Stérilisation", "Logistique", "Radiopharmacie", "Brancardage", "Laverie", "Imagerie", "Cuisines", "Archives"], RIVAUX = ["Gros Palettier", "Dame Grue"];
   const a5 = v => Math.round(v / 5) * 5;
   // Par niveau : ce qu'il faut pour qu'une partie sans faute, à la charge la plus lourde sans dépasser le record, vaille le même total partout (étalon, commande regler).
-  const REFS = [0.403, 0.55, 0.571, 0.537, 0.44, 0.501, 0.51, 0.659, 0.539, 0.496, 0.563, 0.51, 0.53, 0.604, 0.553, 0.498];
+  const REFS = [0.346, 0.51, 0.541, 0.49, 0.408, 0.452, 0.466, 0.746, 0.533, 0.479, 0.531, 0.466, 0.545, 0.621, 0.544, 0.481];
   // Même épreuve pour tous à chaque essai : numéro du tirage par niveau (outils/arcade/equite.js) ; 0 au-delà.
   const TIRAGES = [0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 13, 0, 0, 0];
   function plan(n) {
@@ -183,8 +183,8 @@
   const aide = s => s.p.mod > 1 && s.suiteE >= 2;                               // après deux échecs de suite, une aide discrète, sans effet sur le score
   const forceDe = (p, mv) => mv === "ar" ? p.force : p.fe;
   // Les points, en millièmes du niveau. Une barre vaut d'autant plus qu'elle est proche du record, ou au-delà ; puis la manière, puis la série.
-  const PTS = { charge: 250, r0: 0.62, r1: 1.08, maniere: 190, record: 80, grand: 90, reprise: 90 }, MULT = [1, 1.2, 1.5, 2];   // le multiplicateur : barres validées à la suite ; un échec le ramène à 1
-  const valeur = r => 70 + PTS.charge * Math.pow(borne((r - PTS.r0) / (PTS.r1 - PTS.r0), 0, 1.35), 1.45);
+  const PTS = { charge: 250, r0: 0.62, r1: 1.08, maniere: 190, record: 80, grand: 90, reprise: 90 }, MULT = [1, 1.2, 1.5, 2];   // le multiplicateur : barres validées à la suite ; un échec le fait descendre d'un cran
+  const valeur = r => 45 + PTS.charge * Math.pow(borne((r - PTS.r0) / (PTS.r1 - PTS.r0), 0, 1.35), 1.45);
   function creer(n, graine, memoire) {
     const p = plan(n), h = hasard((graine | 0) || 20261224), m = memoire || {};
     const s = { n, p, h, graine: (graine | 0) || 20261224, pts: 0, brut: 0, ok: false, gains: [], retards: (m.retards || []).slice(-9), cal: 0, t: 0, acc: 0, phase: "place", tp: 0, mvi: 0, essai: 0, levees: 0, l: null, charge: 0, options: [], choix: 1, mini: 0, meilleur: { ar: 0, ej: 0 }, valides: 0, essais: [], serie: 0, serieMax: 0, parfaits: 0, records: 0, kg: 0, cumul: 0, reste: p.t || 0, rab: 0, echecs: 0, evt: [], dit: [], fini: false, reussi: false,
@@ -206,7 +206,7 @@
   const rang = (s, sup) => classement(s, sup).findIndex(q => q.moi) + 1;
   // Avant chaque essai : trois charges. La barre ne redescend jamais au cours d'un mouvement.
   function ouvrir(s) {
-    const p = s.p, mv = mvDe(s), F = forceDe(p, mv), bas = s.mini || a5(F * p.bas), saut = s.mini ? [0, 5, 10] : [0, a5(F * (p.mode === "barres" ? 0.06 : 0.09)), a5(F * (p.mode === "barres" ? 0.13 : 0.17))];
+    const p = s.p, mv = mvDe(s), F = forceDe(p, mv), bas = s.mini || a5(F * p.bas), saut = s.mini ? [0, 5, 10] : p.plafond ? [0, a5(F * 0.11), a5(F * 0.21)] : [0, a5(F * (p.mode === "barres" ? 0.06 : 0.09)), a5(F * (p.mode === "barres" ? 0.13 : 0.17))];
     const large = s.mini && s.mini < F * 0.86 ? 2 : 1; s.options = saut.map(k => Math.max(p.plafond ? Math.min(bas + k * (s.mini ? large : 1), Math.max(bas, F)) : bas + k * (s.mini ? large : 1), 25)); s.choix = 1; s.phase = "choix"; s.tp = 0; s.l = null; s.evt.push("choix");
   }
   const LIMITE = 12;
@@ -216,27 +216,30 @@
   const PLACE = s => s.p.mode === "chrono" ? 0.35 : 0.8;
   const presser = s => { if (s.phase === "place" && s.l && s.tp > PLACE(s) - 0.35) { s.garde = 1; return true; } return s.phase === "leve" && s.l ? presserL(s.l) : false; }, lacher = s => { s.garde = 0; return s.phase === "leve" && s.l ? lacherL(s.l) : false; };
   const mult = s => MULT[s.rangM], reprise = s => s.p.mod > 2 && s.suiteE > 0;   // reprise : après un raté, la charge la plus lourde paie davantage
-  // Le score, multiple de 10. Avant l'objectif, chaque barre paie près de la moitié de sa valeur, sous 1 000 x coef ; l'objectif verse 1 000 x coef, puis le reste. Ensuite, tout est payé aussitôt.
+  // Le score, multiple de 10. Avant l'objectif, chaque barre paie une part de sa valeur, d'autant plus grande que l'objectif vient tôt, sous 1 000 x coef ; l'objectif verse 1 000 x coef, puis le reste. Ensuite, tout est payé aussitôt.
   // Au-delà de 2 250, la montée se resserre (l'or reste facile à garder, le platine rare), puis la valeur compte pour un cinquième après un sans-faute : une barre de plus rapporte toujours, sans crever le plafond.
-  const PAIE = { avant: 0.45, k1: 1250, k2: 1830, haut: 290, p2: 0.2 }, plein = v => { const u = borne((v - PAIE.k1) / (PAIE.k2 - PAIE.k1), 0, 1); return Math.min(v, PAIE.k1) + PAIE.haut * (0.35 * u + 0.65 * Math.pow(u, 2.4)) + PAIE.p2 * Math.max(0, v - PAIE.k2); };
+  const PAIE = { avant: 0.45, or: 1250, k1: 1030, k2: 1830, haut: 290, p2: 0.2 }, plein = v => { const u = borne((v - PAIE.k1) / (PAIE.k2 - PAIE.k1), 0, 1); return PAIE.or * Math.min(1, v / PAIE.k1) + PAIE.haut * (0.35 * u + 0.65 * Math.pow(u, 3.2)) + PAIE.p2 * Math.max(0, v - PAIE.k2); };
   const amorce = v => v < 850 ? v : 850 + 140 * (1 - Math.exp((850 - v) / 140));   // jamais 1 000 avant l'objectif, sans jamais s'arrêter net
-  const total = (s, ok, brut) => Math.floor((ok ? Math.min(3000, 1000 + plein(brut)) : amorce(PAIE.avant * brut)) * s.p.coef / 10 + 1e-6) * 10;
+  const total = (s, ok, brut) => Math.floor((ok ? Math.min(3000, 1000 + plein(brut)) : amorce(PAIE.avant * (s.p.mode === "barres" ? s.p.e / s.p.n : 1) * brut)) * s.p.coef / 10 + 1e-6) * 10;
   const part = p => p.mode === "chrono" ? 0.32 : p.mode === "duel" ? 1 : 4 / (p.e * p.mv.length);
   // Ce qu'une charge promet avant d'être soulevée, puis ce que la manière ajoute : la carte, l'étiquette et le score disent le même nombre.
   function promesse(s, i) { const p = s.p, F = forceDe(p, mvDe(s)), kg = s.options[i], M = mult(s), c = part(p) * M, L = [[kg + " kg" + (M > 1 ? " x" + String(M).replace(".", ",") : ""), valeur(kg / F) * c]]; if (kg > F) L.push(["Record personnel", PTS.record * c]); if (i === 2 && s.rangM === 3) L.push(["Grand coup", PTS.grand]); if (i === 2 && reprise(s)) L.push(["Rattrapage", PTS.reprise]); return L; }
-  const promet = (s, i) => total(s, s.ok, s.brut + promesse(s, i).reduce((a, q) => a + q[1] * s.p.k, 0)) - s.pts;
+  // La manière vaut d'autant plus que la barre est lourde : le choix de la charge porte sur la barre entière.
+  const soigne = (s, r, m) => PTS.maniere * (s.p.soin || 1) * valeur(r) / valeur(0.95) * m * part(s.p) * mult(s);
+  // La barre validée, puis la même, levée parfaite : les deux nombres de la carte.
+  const promet = (s, i) => { const b = s.brut + promesse(s, i).reduce((a, q) => a + q[1] * s.p.k, 0); return [0, soigne(s, s.options[i] / forceDe(s.p, mvDe(s)), 1) * s.p.k].map(v => total(s, s.ok, b + v) - s.pts); };
   const primer = (s, k, mot, L) => { s.brut += k * s.p.k; const g = Math.max(0, total(s, s.ok, s.brut) - s.pts); s.pts += g; (L || s.dit).push([mot, g]); };
   // L'objectif : sa prime entière, puis le reste de ce que valaient les premières barres.
   function valider(s, L) { const o = 1000 * s.p.coef; s.ok = true; s.pts += o; L.push(["Objectif atteint", o]); const r = total(s, true, s.brut) - s.pts; if (r > 0) { s.pts += r; L.push(["Premières barres", r]); } }
   function verdict(s) {
     const l = s.l, p = s.p, mv = l.mv, F = forceDe(p, mv), dus = promesse(s, s.choix); noterRetard(s, l.ecarts); s.phase = "verdict"; s.tp = 0; s.levees++; s.dit = []; s.essai++; s.essais.push({ mv, kg: l.charge, bon: l.bon, parfait: l.parfait });
     if (l.bon) {
-      s.valides++; s.serie++; s.serieMax = Math.max(s.serieMax, s.serie); s.kg += l.charge; s.cumul += l.charge; s.meilleur[mv] = Math.max(s.meilleur[mv], l.charge); s.lourde = Math.max(s.lourde, l.charge); const M = mult(s);
-      for (const [mot, v] of dus) primer(s, v, mot); primer(s, PTS.maniere * (p.soin || 1) * l.maniere * part(p) * M, l.parfait ? "Levée parfaite" : l.blancs === 3 ? "Trois voyants blancs" : "Deux voyants blancs"); if (l.parfait) { s.parfaits++; s.eclat++; if (p.mode === "chrono" && s.rab < 9) { s.rab += 3; s.reste += 3; s.dit.push(["Trois secondes rendues", 0]); } }
+      s.valides++; s.serie++; s.serieMax = Math.max(s.serieMax, s.serie); s.kg += l.charge; s.cumul += l.charge; s.meilleur[mv] = Math.max(s.meilleur[mv], l.charge); s.lourde = Math.max(s.lourde, l.charge); 
+      for (const [mot, v] of dus) primer(s, v, mot); primer(s, soigne(s, l.charge / F, l.maniere), l.parfait ? "Levée parfaite" : l.blancs === 3 ? "Trois voyants blancs" : "Deux voyants blancs"); if (l.parfait) { s.parfaits++; s.eclat++; if (p.mode === "chrono" && s.rab < 9) { s.rab += 3; s.reste += 3; s.dit.push(["Trois secondes rendues", 0]); } }
       if (l.charge > F) s.records++; if (!s.ok && atteint(s)) valider(s, s.dit); s.rangM = Math.min(3, s.rangM + 1); s.suiteE = 0;
       if (s.eclat >= 10 && !s.secours && p.mode !== "chrono") { s.eclat -= 10; s.secours = 1; s.dit.push(["Essai de secours gagné", 0]); }
       s.mini = l.charge + 5;
-    } else { s.serie = 0; s.rangM = 0; s.suiteE++; s.echecs++; s.mini = l.charge; }
+    } else { s.serie = 0; s.rangM = Math.max(0, s.rangM - 1); s.suiteE++; s.echecs++; s.mini = l.charge; }
     s.trois = l.trois ? 1 : 0; s.evt.push(l.bon ? "bon" : "non");
   }
   const atteint = s => s.p.mode === "barres" ? s.valides >= s.p.n : s.p.mode === "chrono" ? s.cumul >= s.p.but : s.p.mode === "duel" ? s.rival.echecs >= s.p.vies && s.echecs < s.p.vies : s.fini && s.p.mv.every(m => s.meilleur[m]) && rang(s) <= s.p.place;
@@ -778,11 +781,11 @@
       const mv = mvDe(s), F0 = forceDe(p, mv), u = calme ? 1 : doux(s.tp / 0.22); ctx.save(); ctx.translate(0, (1 - u) * 60); ctx.globalAlpha = u; const q = ctx.createLinearGradient(0, 356, 0, 614); q.addColorStop(0, "rgba(58,29,140,.97)"); q.addColorStop(1, "rgba(27,5,82,.98)"); ctx.fillStyle = q; ctx.beginPath(); ctx.roundRect(6, 356, 348, 258, 20); ctx.fill(); ctx.strokeStyle = "rgba(236,213,103,.75)"; ctx.lineWidth = 1.6; ctx.stroke(); texte(ctx, "Quelle charge ?", 20, 379, 19, C, "left"); texte(ctx, "record : " + F0 + " kg", 340, 380, 12.5, ROSE, "right");
       cartes().forEach(([x, y, w, h], i) => { const kg = s.options[i], r = kg / F0, [mot, c] = niveauRisque(r), sel = s.choix === i && (clavier || !tactile), g = ctx.createLinearGradient(0, y, 0, y + h); ctx.fillStyle = "#14043F"; ctx.beginPath(); ctx.roundRect(x, y + 5, w, h, 16); ctx.fill(); g.addColorStop(0, sel ? "#8A6AE0" : "#6A48C4"); g.addColorStop(1, "#432399"); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y, w, h, 16); ctx.fill(); ctx.strokeStyle = sel ? Y : "rgba(255,255,255,.3)"; ctx.lineWidth = sel ? 3 : 1.4; ctx.stroke(); ctx.fillStyle = "rgba(255,255,255,.14)"; ctx.beginPath(); ctx.roundRect(x + 5, y + 4, w - 10, 14, 8); ctx.fill();
         const D = disques(kg), Q = COULS[p.skin], ld = Math.min(9, 40 / D.length), cx = x + w / 2, cy = y + 34; ctx.fillStyle = "#C9CCDD"; ctx.fillRect(cx - 46, cy - 1.6, 92, 3.2); for (const k of [-1, 1]) D.forEach((d, j) => { const ht = 46 * RAYON[d] / 0.225, X = cx + k * (12 + j * (ld + 1)) - (k < 0 ? ld : 0); const g2 = ctx.createLinearGradient(0, cy - ht / 2, 0, cy + ht / 2); g2.addColorStop(0, clair(Q[d], 0.4)); g2.addColorStop(0.4, Q[d]); g2.addColorStop(1, fonce(Q[d], 0.45)); ctx.fillStyle = g2; ctx.beginPath(); ctx.roundRect(X, cy - ht / 2, ld, ht, 2); ctx.fill(); ctx.strokeStyle = N; ctx.lineWidth = 1; ctx.stroke(); });
-        texte(ctx, kg + " kg", cx, y + 77, 24, C); ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect(cx - 40, y + 95, 80, 22, 11); ctx.fill(); texte(ctx, mot, cx, y + 106.5, 13.5, N); const rep = i === 2 && reprise(s), pts = promet(s, i);
+        texte(ctx, kg + " kg", cx, y + 77, 24, C); ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect(cx - 40, y + 95, 80, 22, 11); ctx.fill(); texte(ctx, mot, cx, y + 106.5, 13.5, N); const rep = i === 2 && reprise(s), [p0, p1] = promet(s, i), pts = "+" + espace3(p0) + " à +" + espace3(p1);
         const [bo, co] = apercu(kg), L1 = w - 16, z = v => borne(v / 0.34, 0, 1) * L1, yb = y + 126; ctx.fillStyle = "rgba(20,5,60,.75)"; ctx.beginPath(); ctx.roundRect(cx - L1 / 2 - 2, yb - 6, L1 + 4, 12, 6); ctx.fill(); ctx.fillStyle = "#4FE39A"; ctx.beginPath(); ctx.roundRect(cx - z(bo) / 2, yb - 4, z(bo), 8, 3); ctx.fill(); if (p.coeur) { ctx.fillStyle = "#FFD654"; ctx.fillRect(cx - z(co) / 2, yb - 4, z(co), 8); }
         if (rep) { ctx.fillStyle = "#FFD654"; ctx.strokeStyle = N; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.roundRect(cx - 42, y - 10, 84, 20, 10); ctx.fill(); ctx.stroke(); texte(ctx, "Rattrapage", cx, y + 0.8, 12.5, N); }
-        if (p.mode === "concours") { const rg = rang(s, kg); texte(ctx, rg + (rg > 1 ? "e" : "re") + " place", cx, y + 142, 12, rg <= p.place ? "#7CF0B4" : ROSE); texte(ctx, "+" + pts + " points", cx, y + 157, 12, C); } else texte(ctx, "+" + pts + " points", cx, y + 149, 13, C); });
-      const reste = p.mode === "chrono" ? 1 - s.tp / 5 : 1 - s.tp / LIMITE; ctx.fillStyle = "rgba(255,251,242,.16)"; ctx.fillRect(20, 583, 320, 4); ctx.fillStyle = reste < 0.3 ? O : Y; ctx.fillRect(20, 583, 320 * borne(reste, 0, 1), 4); texte(ctx, tactile ? "Barre verte : votre marge pour réussir" : clavier ? "Flèches pour choisir, Espace pour charger" : "Cliquez une charge. Barre verte : votre marge", 180, 600, 11.5, ROSE); ctx.restore(); if (p.mode === "concours") tableau(66, true);
+        if (p.mode === "concours") { const rg = rang(s, kg); texte(ctx, rg + (rg > 1 ? "e" : "re") + " place", cx, y + 142, 12, rg <= p.place ? "#7CF0B4" : ROSE); texte(ctx, pts, cx, y + 157, pts.length > 15 ? 10.5 : 12, C); } else texte(ctx, pts, cx, y + 149, pts.length > 15 ? 11 : 13, C); });
+      const reste = p.mode === "chrono" ? 1 - s.tp / 5 : 1 - s.tp / LIMITE; ctx.fillStyle = "rgba(255,251,242,.16)"; ctx.fillRect(20, 583, 320, 4); ctx.fillStyle = reste < 0.3 ? O : Y; ctx.fillRect(20, 583, 320 * borne(reste, 0, 1), 4); texte(ctx, tactile ? "Barre verte : votre marge. Points : validée à parfaite" : clavier ? "Flèches pour choisir, Espace pour charger" : "Barre verte : votre marge. Points : validée à parfaite", 180, 600, 11.5, ROSE); ctx.restore(); if (p.mode === "concours") tableau(66, true);
     }
     function tableau(y0, petit) {
       const T = classement(s), lg = petit ? 23 : 34, ht = 30 + T.length * lg + 8, deux = p.mv.length > 1; ctx.fillStyle = "rgba(20,5,60,.9)"; ctx.beginPath(); ctx.roundRect(14, y0, 332, ht, 14); ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 1.2; ctx.stroke(); texte(ctx, "Tableau", 28, y0 + 17, 12.5, Y, "left"); if (deux) { texte(ctx, "arraché", 246, y0 + 17, 11, ROSE, "right"); texte(ctx, "ép.-jeté", 294, y0 + 17, 11, ROSE, "right"); } texte(ctx, "total", 332, y0 + 17, 11, ROSE, "right");

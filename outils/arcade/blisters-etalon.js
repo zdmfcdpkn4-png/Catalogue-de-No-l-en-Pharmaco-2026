@@ -22,6 +22,12 @@ const TRICHE = ['immobile', 'marteleur', 'hasard', 'navette'];
 function chute(s, b, y) {                                                      // où le comprimé coupera la ligne y : murs compris, plaquettes et vent ignorés
   const t = (y - b.y) / b.vy, m = J.RB, L = J.LX - 2 * m; let x = b.x - m + b.vx * t; x = ((x % (2 * L)) + 2 * L) % (2 * L); if (x > L) x = 2 * L - x; return [x + m, t];
 }
+function visible(s, x) {                                                       // le sans-faute choisit une alvéole en ligne droite depuis l'endroit du renvoi : l'or d'abord, sinon la plus facile
+  const A = []; for (const q of s.plaq) for (const a of q.A) if (a.pv > 0) { const [X, Y] = J.monde(q, a); A.push({ q, a, X, Y, ok: !q.piege && J.ouvrable(s, q, a), or: s.or && s.or.a === a }); }
+  if (s.machine) for (const t of s.machine.tetes) if (t.pv > 0) A.push({ X: s.machine.x + t.dx, Y: s.machine.bas + 8, ok: true, or: true });
+  let m = null; for (const c of A) if (c.ok && Math.abs(Math.atan2(c.X - x, J.YP - J.RB - c.Y)) < 0.9) { const dx = c.X - x, dy = c.Y - J.YP, L = Math.hypot(dx, dy); let libre = true; for (const o of A) if (o !== c) { const u = ((o.X - x) * dx + (o.Y - J.YP) * dy) / L; if (u > 0 && u < L - 6 && Math.abs((o.X - x) * dy - (o.Y - J.YP) * dx) / L < J.RA + J.RB - 2) { libre = false; break; } } if (!libre) continue; const v = (c.or ? 100 : 0) - Math.abs(dx) * 0.05 + (c.a && c.a.bonus ? 4 : 0) + (s.p.genre === 'vider' ? c.Y * 0.2 : 0); if (!m || v > m.v) m = { v, c }; }
+  return m ? [m.c.X, m.c.Y] : cible(s);
+}
 function cible(s) {
   if (s.p.genre === 'vider' && alea() < 0.7) { const q = s.plaq.filter(q => !q.vide).sort((a, b) => b.y - a.y)[0]; if (q) return J.monde(q, q.A.filter(a => a.pv > 0)[0]); }   // la plus basse d'abord
   if (s.or && alea() < 0.8) return J.monde(s.or.q, s.or.a);
@@ -42,11 +48,12 @@ function niveau(n, P, res, bilan, triche, graine, erreurs) {
     const c = s.billes.find(b => b.colle); if (c && c.tc > tirT + 0.3) { J.lancer(s); tirT = 0.4 + alea() * 1.2; }
     if (s.t >= lu) {
       lu = s.t + P.lire * (0.8 + 0.4 * alea());
-      const D = s.billes.filter(b => !b.colle && b.vy > 0 && b.y < J.YP).map(b => [b, ...chute(s, b, J.YP)]).sort((a, b) => a[2] - b[2])[0];
+      const D = s.billes.filter(b => !b.colle && b.vy > 0 && b.y < J.YP).map(b => [b, ...chute(s, b, J.YP - J.RB)]).sort((a, b) => a[2] - b[2])[0];
       let vise = null;
       if (D) {
-        const [b, x, t] = D, cap = Math.abs(Math.atan2(b.vx, b.vy)); if (Math.abs(cap - (b.cap === undefined ? 9 : b.cap)) > 0.12) b.vuT = s.t + P.vu * (0.8 + 0.4 * alea()); b.cap = cap; if (vol !== s.volee || suivi !== b) { vol = s.volee; suivi = b; dors = alea() < P.ecart; const z = alea() < P.soin ? cible(s) : null; dec = z ? Math.max(-0.8, Math.min(0.8, Math.atan2(z[0] - x, J.YP - z[1]) / J.RG.angle)) * (s.larg / 2 + 5) : (alea() - 0.5) * s.larg * 0.7; }
-        const vis = p.nuit ? 1.12 : 1; vise = x - dec * (P.soin > 0.8 ? 0.95 : 0.8) + gauss() * (P.base + P.sig * Math.min(1.2, t)) * vis * b.v / 340; if (s.t < b.vuT && !p.vent) vise = b.x + gauss() * P.base; if (dors) vise = null;   // rebond tout frais : la main suit le comprimé, elle n'anticipe pas encore
+        const [b, x, t] = D, cap = Math.abs(Math.atan2(b.vx, b.vy)); if (Math.abs(cap - (b.cap === undefined ? 9 : b.cap)) > 0.12) b.vuT = s.t + P.vu * (0.8 + 0.4 * alea()); b.cap = cap; if (vol !== s.volee || suivi !== b) { vol = s.volee; suivi = b; dors = alea() < P.ecart; const z = alea() < P.soin ? cible(s) : null; dec = z ? Math.max(-0.8, Math.min(0.8, Math.atan2(z[0] - x, J.YP - J.RB - z[1]) / J.RG.angle)) * (s.larg / 2 + 5) : (alea() - 0.5) * s.larg * 0.7; }
+        if (P.soin === 1 && t < 0.9) { const z = visible(s, x); if (z) dec = Math.max(-0.92, Math.min(0.92, Math.atan2(z[0] - x, J.YP - J.RB - z[1]) / J.RG.angle)) * (s.larg / 2 + 5); }
+        const vis = p.nuit ? 1.12 : 1; vise = x - dec * (P.soin === 1 ? 1 : P.soin > 0.8 ? 0.95 : 0.8) + gauss() * (P.base + P.sig * Math.min(1.2, t)) * vis * b.v / 340; if (s.t < b.vuT && !p.vent) vise = b.x + gauss() * P.base; if (dors) vise = null;   // rebond tout frais : la main suit le comprimé, elle n'anticipe pas encore
         // Une pastille ou un rebut avant le comprimé ? Le joueur s'y risque s'il lui reste le temps de revenir.
         const o = s.past.filter(o => o.y < J.YP - 5 && (o.bonus || o.rebut || p.genre === 'ranger' || P.soin > 0.3)).map(o => [o, (J.YP - 5 - o.y) / o.v]).sort((a, b) => a[1] - b[1])[0];
         if (o && o[1] < t - 0.12 && alea() < P.tri) { const k = p.cases > 1 && !o[0].bonus ? ((o[0].coul + 0.5) / p.cases - 0.5) * s.larg : 0, xx = o[0].x - k; if (!o[0].rebut && Math.abs(xx - x) / P.main < t - o[1]) vise = xx + gauss() * P.base * 0.7; else if (o[0].rebut && Math.abs(vise - o[0].x) < s.larg / 2 + 8) vise = o[0].x + (vise > o[0].x ? 1 : -1) * (s.larg / 2 + 14); }
@@ -58,7 +65,7 @@ function niveau(n, P, res, bilan, triche, graine, erreurs) {
     for (const b of s.billes) if (!isFinite(b.x + b.y + b.vx + b.vy)) throw Error('comprimé perdu dans les calculs');
   }
   bilan.t += s.t; bilan.figees += s.t >= 300;
-  return { reussi: s.reussi, score: J.score(s), t: s.t, res: J.reserveApres(s), panne: s.panne, av: J.avance(s), perdus: s.perdus, s };
+  return { reussi: s.reussi, score: J.score(s), t: s.t, res: 0, panne: s.panne, av: J.avance(s), perdus: s.perdus, s };
 }
 function profil(nom) {
   const P = PROFILS[nom], NB = 14, essais = Array(NB).fill(0), reussis = Array(NB).fill(0), sr = Array(NB).fill(0), T = Array(NB).fill(0), arret = Array(NB).fill(0), bilan = { t: 0, souffles: 0, figees: 0 }, pannes = {}; let dur = 0, total = 0;
