@@ -7,7 +7,7 @@
   const RG = { tourne: 6.4, glace: 2.1, etourdi: 0.34, repit: 1.15, mur: 2, morsure: 3, chrono: 2, mort: 5, bond: 0.46, elan: 1.65, saut: 21, prise: 21, serie: 3.8, attente: 7, prolonge: 24 };
   // Le barème, en points à multiplier par le coefficient du niveau. avant : ce que rapporte un parcours sans faute jusqu'à la dernière coupe ; prime : la prime d'objectif (elle complète toujours à 1 000) ;
   // puis les primes de fin : rapidité, aucun choc, séries et beaux gestes. Sans faute : 2 500.
-  const BAR = { avant: 620, prime: 820, temps: 480, propre: [300, 270, 240, 160, 100, 50, 20, 0], style: 250, plafond: 960 };
+  const BAR = { avant: 620, prime: 820, temps: 480, propre: [300, 285, 265, 170, 100, 50, 20, 0], style: 250, plafond: 960 };
   // Ce que vaut chaque réussite, en parts (converties en vrais points par payer) ; les six dernières lignes comptent aussi comme beaux gestes.
   const PT = { flacon: 10, plante: 26, dessin: 40, coupe: 24, mue: 6, ampoule: 1, serie: 1.5, filet: 8, seul: 4, or: 12, frole: 2, route: 12 };
   const hyp = Math.hypot, borne = (v, a, b) => v < a ? a : v > b ? b : v, angle = a => { a %= TAU; return a > Math.PI ? a - TAU : a < -Math.PI ? a + TAU : a; };
@@ -39,7 +39,7 @@
     { titre: "La grande coupe d'Hygie", objectif: "6 tours dans le sens des flèches", nouveau: "6 flacons, un tour ; à la fin, la lumière saute", theme: 11, genre: "finale", but: 6, noir: 4, parTour: 6, nb: 3, v: 142, L0: 38, gain: 3, coupe: [165, 292], rc: 38, pilons: 2, O: [] },
   ];
   // Par niveau : secondes données, durée d'un parcours sans faute, ses parts de beaux gestes, retard qui fait perdre toute la prime de rapidité (mesurés par l'étalon, commande « montee »).
-  const MESURES = [[66, 20, 118, 12], [84, 38, 97, 24], [110, 19, 185, 9], [92, 41, 195, 32], [128, 43, 150, 34], [104, 40, 196, 32], [110, 42, 182, 34], [130, 53, 170, 42], [140, 49, 254, 44], [140, 71, 126, 60], [180, 33, 215, 20], [150, 77, 313, 60]]; DESSINES.forEach((p, i) => { [p.temps, p.tv, p.st0, p.tw] = MESURES[i]; });
+  const MESURES = [[66, 21, 112, 12], [84, 38, 97, 28], [110, 20, 172, 8], [92, 41, 195, 32], [128, 43, 150, 34], [104, 40, 196, 32], [110, 42, 182, 34], [130, 53, 170, 42], [140, 49, 254, 44], [140, 80, 116, 74], [180, 34, 195, 24], [150, 77, 313, 60]]; DESSINES.forEach((p, i) => { [p.temps, p.tv, p.st0, p.tw] = MESURES[i]; });
   const SUITE = [5, 7, 4, 9, 3, 6, 8, 10, 1, 11], COURTS = ["L'officine", "L'ordonnance", "Le jardin des simples", "Les tubes", "Les flacons en cavale", "La chambre froide", "Le rival", "La bibliothèque", "La grande mue", "Les passerelles", "L'enseigne", "La grande coupe"], SURNOMS = ["bis", "ter", "en rappel", "dose double", "sans filet"];
   // Au-delà des douze lieux, on y revient plus vite, avec moins de temps et une règle de plus.
   // actes : combien de fois la coupe s'éveille ; par : ce qu'il faut réussir entre deux coupes ; k0 : ce que vaut une part, pour qu'un parcours sans faute rapporte BAR.avant à tous les niveaux.
@@ -497,7 +497,10 @@
       const trou = (x, y, R, a) => { g.fillStyle = halo(g, x, y, R, [[0, "rgba(0,0,0," + a + ")"], [0.55, "rgba(0,0,0," + a * 0.85 + ")"], [1, "rgba(0,0,0,0)"]]); g.fillRect(x - R, y - R, 2 * R, 2 * R); };
       const X = px(q.x, q.y), Yy = py(q.y), R = p.nuit * (calme ? 1 : 1 + 0.02 * Math.sin(horl * 9)); trou(X + Math.cos(q.m) * 22, Yy + Math.sin(q.m) * 22, R, 1); for (let d = 40; d < q.l; d += 40) { const c = ou(q, d); trou(px(c.x, c.y), py(c.y), 24, 0.5); }
       for (const f of s.F) { const u = (horl * 0.42 + f.x * 0.013) % 1, a = f.or ? 0.9 : calme ? 0.7 : u < 0.42 ? Math.sin(u / 0.42 * Math.PI) * 0.95 : 0.12; trou(px(f.x, f.y), py(f.y, 13), 30, a); } if (eveille(s) || clos) trou(px(s.coupe.x, s.coupe.y), py(s.coupe.y, 24), 96, 1); else trou(px(s.coupe.x, s.coupe.y), py(s.coupe.y, 24), 40, 0.4); for (const o of s.pilons || []) trou(px(o.x, o.y), py(o.y), 34, 0.6);
-      if (s.rival) trou(px(s.rival.x, s.rival.y), py(s.rival.y), 60, 0.8); for (const t of p.trous || []) trou(px(t[0], t[1]), py(t[1]), 34, 0.8); ctx.drawImage(nuitC, 0, 0, W, H); lueur(ctx, X, Yy, 90, "#FFC46B", 0.2);
+      if (s.rival) trou(px(s.rival.x, s.rival.y), py(s.rival.y), 60, 0.8); for (const t of p.trous || []) trou(px(t[0], t[1]), py(t[1]), 34, 0.8); ctx.drawImage(nuitC, 0, 0, W, H);
+      // Dans le noir, le contour des meubles reste lisible : on ne se cogne jamais à ce qu'on ne pouvait pas voir.
+      ctx.strokeStyle = "rgba(206,190,255,.62)"; ctx.lineWidth = 2; for (const o of s.O) { const e = ech(o.y), x = px(o.x, o.y), y = py(o.y); ctx.beginPath(); if (o.r) ctx.ellipse(x, y, o.r * e, o.r * 0.8 * e, 0, 0, 7); else ctx.roundRect(px(o.x - o.l / 2, o.y), py(o.y - o.h / 2), px(o.x + o.l / 2, o.y) - px(o.x - o.l / 2, o.y), py(o.y + o.h / 2) - py(o.y - o.h / 2), 4); ctx.stroke(); }
+      lueur(ctx, X, Yy, 90, "#FFC46B", 0.2);
     }
     function dVie() { // l'air du lieu
       if (calme || ALLEGE.cran) return; const v = th.vie; for (let i = 0; i < 14; i++) { const a = (i * 0.618) % 1, b = (i * 0.377 + 0.2) % 1, t = horl;
