@@ -217,16 +217,16 @@ let finPd = null; // arrêt propre d'un Pharmadoku en cours
 const rival = v => table(partie.g.n).filter(x => x[1] > v).pop() || null;
 const direRival = v => { if (partie.coupe) return partie.dire(v); const x = rival(v), T = table(partie.g.n).length; return x ? "Encore " + fr(x[1] - v + 10) + " pour dépasser " + h(x[0]) : T && v > 0 ? "En tête du tableau" : ""; };
 // Bandeau et habillage de borne (bilan.js) : le score du niveau reste sous les yeux dans tous les jeux, avec le rival du moment dessous.
-const barre = (titre, objectif, v) => { const g = partie.g, n = partie.n, A = reglesDe(g), C = A ? A.regles(n) : []; bandeau = PharmacoBilan.hud($("#ja-info"), { titre, objectif, coef: ARC.coef(n) }); bandeau.dire(direRival(v)); if (oterCadre) oterCadre(); oterCadre = PharmacoBilan.cadre($("#ja-zone"), { gestes: C.map(c => h(c.titre)), sym: sym(g), tube }); };
+const barre = (titre, objectif, v) => { const g = partie.g, n = partie.n, A = reglesDe(g), C = A ? A.regles(n, { court: Boolean(partie.coupe) }) : []; bandeau = PharmacoBilan.hud($("#ja-info"), { titre, objectif, coef: ARC.coef(n) }); bandeau.dire(direRival(v)); if (oterCadre) oterCadre(); oterCadre = PharmacoBilan.cadre($("#ja-zone"), { gestes: C.map(c => h(c.titre)), sym: sym(g), tube }); };
 // Meilleure marque de chaque niveau, sur cet appareil : l'écran de fin de niveau s'y compare.
 const marques = () => lire("pm-arcade-marques", {}), marquer = (g, n, pts) => { const M = marques(), x = M[g] || (M[g] = {}), avant = x[n] || 0; if (pts > avant) { x[n] = pts; garder("pm-arcade-marques", M); } return avant; };
 // Jeu refait pour la salle (champ « a » de donnees.js, arcade/jeux/<nom>.js, contrat outils/arcade/CONTRAT.md) : il décide lui-même de ses
 // niveaux et de la réussite ; la salle borne le score et tient l'enchaînement.
 function niveauPropre(A) {
-  const { g, n } = partie, moi = partie, V = A.niveau(n), t0 = performance.now(), rendre = PharmacoSocle.garder($("#ja-zone")); let fini = false;
+  const { g, n } = partie, moi = partie, court = Boolean(partie.coupe), V = A.niveau(n, { court }), t0 = performance.now(), rendre = PharmacoSocle.garder($("#ja-zone")); let fini = false;
   document.documentElement.classList.add("eg-plein"); $("#ja-zone").classList.add("jeu"); musique(); direMix(); sonner("debut", g.n, n);
   barre((partie.titre ? partie.titre + " : " : "Niveau " + (n + 1) + " : ") + h(V.titre), h(V.objectif), partie.total);
-  const arret = A.jouer($("#ja-zone"), { niveau: n, fiche: !partie.suite && !A.regles, memoire: partie.memoire, elan: Boolean(partie.elan), onScore: (v, e) => { if (!fini && partie === moi && bandeau) { bandeau.maj(v, e); bandeau.dire(direRival(moi.total + borne(Math.round(Number(v) || 0), 0, 3000 * ARC.coef(n)))); } }, onFin: R => {
+  const arret = A.jouer($("#ja-zone"), { niveau: n, fiche: !partie.suite && !A.regles, memoire: partie.memoire, elan: Boolean(partie.elan), court, onScore: (v, e) => { if (!fini && partie === moi && bandeau) { bandeau.maj(v, e); bandeau.dire(direRival(moi.total + borne(Math.round(Number(v) || 0), 0, 3000 * ARC.coef(n)))); } }, onFin: R => {
     if (fini || partie !== moi) return; fini = true; rendre(); const max = 3000 * ARC.coef(n), pts = Math.round(borne(Number(R.score) || 0, 0, max) / 10) * 10, S = moi.stats; moi.t += (performance.now() - t0) / 1000;
     (A.stats || []).forEach(d => { const v = Math.max(0, Math.round(Number(R.stats && R.stats[d.cle]) || 0)); S[d.cle] = d.max ? Math.max(S[d.cle] || 0, v) : (S[d.cle] || 0) + v; });
     const s = A.niveau(n + 1); nettoyer(); bilanNiveau(Boolean(R.reussi), pts, h(R.detail || ""), { titre: h(s.titre), texte: h(s.nouveau || s.objectif) }, (A.stats || []).map(d => [d.nom, Math.max(0, Math.round(Number(R.stats && R.stats[d.cle]) || 0))]).filter(x => x[1]));

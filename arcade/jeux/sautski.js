@@ -231,7 +231,7 @@
       if (v.y <= s.col.sol(v.z)) { v.y = s.col.sol(v.z); v.z0 = v.z; if (v.appr < 0) { v.appr = v.t; v.tc = v.t; } v.vs = Math.hypot(v.vz, v.vy); s.phase = "recep"; s.tp = 0; dire(s, "contact", { d: Math.round(s.col.dist(v.z0) * 2) / 2, ras: !!v.touche && v.touche.risque > 0 }); }
     } else if (s.phase === "recep") {
       const v = s.vol, R = REG.limite;
-      if (!v.juge && !v.lim && (v.touche || v.perdu || s.tp > REG.retard)) { const t = v.touche, over = (s.col.dist(v.z0) - s.col.hs) / s.col.hs, k = v.perdu || !t && over < 0.03 ? 0 : Math.max(t ? t.risque : 0, borne((over - (t && t.sur ? 0.04 : 0.01)) / 0.06, 0, 1)); if (k > 0) { v.lim = { k, t: 0, b: (v.a < 0 ? -1 : 1) * (R[0] + R[1] * k) }; v.pp = 0; s.u = 0; dire(s, "limite", { k }); } else juger(s); }
+      if (!v.juge && !v.lim && (v.touche || v.perdu || s.tp > REG.retard)) { const t = v.touche, over = (s.col.dist(v.z0) - s.col.hs) / s.col.hs, k = v.perdu || !t && over < 0.03 ? 0 : Math.max(t ? t.risque : 0, borne((over - (t && t.sur ? 0.04 : 0.01)) / 0.06, 0, 1)); if (k > 0) { v.lim = { k, t: 0, b: (v.a < 0 ? -1 : 1) * (R[0] + R[1] * k) }; v.pp = 0; s.u = 0; dire(s, "limite", { risque: k }); } else juger(s); }
       // Un contact au ras de la neige ou au-delà de la ligne bleue : tenir debout jusqu'à la ligne de chute.
       if (v.lim && !v.juge) { const l = v.lim; l.t += dt; v.pp += (s.u * REG.bras - v.pp) * Math.min(1, dt / REG.suit); l.b += R[2] * (v.pp + l.b) * dt; v.a = v.pp + l.b; if (Math.abs(v.a) > 1) { v.perdu = true; dire(s, "perdu"); juger(s); } else if (l.t >= R[3]) { v.sauve = true; juger(s); } }
       const ch = v.juge && s.dernier.r === "chute", a = s.col.pente(v.z);
