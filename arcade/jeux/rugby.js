@@ -138,7 +138,9 @@
   // Toucher : selon le moment, passer, repousser, plonger ou pousser. c : côté touché, -1 ou 1 ; 0, sur le joueur.
   function toucher(s, c) {
     if (s.fini) return; if (s.ph === "attente") { partir(s); return; }
-    if (s.ph === "course") { const r = s.p.L - s.z; if (s.p.plg && r <= REGL.plonge[0] && r > 0 && !s.passe) return plonger(s, r); if (!jouer1(s, c)) s.tam = { t: s.t, c }; return; }
+    // Trois touches en rafale : la main martèle, elles ne comptent plus jusqu'à une demi-seconde de calme.
+    s.raf3 = s.t - (s.tTou === undefined ? -9 : s.tTou) < .5 ? (s.raf3 || 0) + 1 : 0; s.tTou = s.t;
+    if (s.ph === "course") { if (s.raf3 > 2 && s.p.plg) { if (s.raf3 === 3) { s.nRaf = (s.nRaf || 0) + 1; ev(s, "rafale"); } return; } const r = s.p.L - s.z; if (s.p.plg && r <= REGL.plonge[0] && r > 0 && !s.passe) return plonger(s, r); if (!jouer1(s, c)) s.tam = { t: s.t, c }; return; }
     if (s.ph === "melee") pousser(s); if (s.ph === "fin" && s.tp > .7) s.tp = 9;
   }
   function plonger(s, r) { const mi = (REGL.plonge[1] + REGL.plonge[2]) / 2, r0 = r; r += s.ret * s.v; if (r0 > mi) r = Math.max(Math.min(r, REGL.plonge[1]), r0); enRetard(s, (mi - r0) / s.v); const bon = r <= REGL.plonge[1] && r >= REGL.plonge[2]; if (s.tit) { s.tit.d.acc = 0; s.tit = null; } phase(s, "plonge"); s.pl = { z0: s.z, z1: s.p.L + 1.1, bon }; if (bon) gagner(s, "plonge", true, undefined, undefined, 1 - Math.abs(r - (REGL.plonge[1] + REGL.plonge[2]) / 2) / (REGL.plonge[1] - REGL.plonge[2]) * 2); else ev(s, "plongem"); }
@@ -576,7 +578,7 @@
       else if (q === "redresse") { dire("Toujours debout !", VERT, 23); vib("ok"); mottes(s.x, s.z, 12); foule(.8); multA = .6; }
       else if (q === "raffut") { dire("Raffut !", VERT, 28); figer(.045); coup(.5); vib("coup"); ouate(e.d.x, e.d.z, 14); multA = 1; foule(1); note(110, 0, .12, .22, "sine"); note(740, .05, .1, .06); }
       else if (q === "essouffle") dire("À bout de souffle", AMBRE, 19);
-      else if (q === "plonge") { dire("Plongeon !", VERT, 27); vib("coup"); multA = 1; } else if (q === "plongem") vib("tic");
+      else if (q === "plonge") { dire("Plongeon !", VERT, 27); vib("coup"); multA = 1; } else if (q === "plongem") vib("tic"); else if (q === "rafale") { dire("Trop vite, choisissez le moment", AMBRE, 19); vib("tic"); }
       else if (q === "essaiM") { { const k = s.action, T = REC && REC.T[k], d = T ? s.tA - T : 0; PASSE.T[k] = +s.tA.toFixed(3); dire("Essai !", Y, 42, "en " + virg(s.tA, 2) + " s" + (T ? d < -.005 ? ", " + virg(-d, 2) + " s de mieux" : d > .005 ? ", record " + virg(T, 2) + " s" : ", record égalé" : "")); } figer(.05); coup(.8); eclat = 1; vib("bravo"); fete(s.x, s.z + 2, 60); foule(2.4); son("serie", s.suiteK); note(82, 0, .2, .25, "sine"); }
       else if (q === "net") dire("Sans un accroc", VERT, 19);
       else if (q === "plaque") { coup(1); if (e.m > 2) envoler(0, "+" + e.m + " m", Y); sale = Math.min(1, sale + (I.pluie || p.boue ? .3 : .08)); vib("rate"); ouate(s.x, s.z + .4); dVie = 1; dire(s.temps >= p.vies ? "Ballon perdu" : "Plaqué ! Ballon gardé", s.temps >= p.vies ? ALERTE : AMBRE, 22); note(75, 0, .18, .26, "sine"); }
