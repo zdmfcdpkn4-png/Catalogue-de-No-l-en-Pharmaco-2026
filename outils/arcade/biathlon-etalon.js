@@ -21,15 +21,18 @@ const PROFILS = {
   adroit: { geste: 0.045, oublie: 0.03, cap: 0.35, retard: 0.12, gere: 0.85, vise: 1.1, tourne: 0.85, bat: 0.85, vent: 0.15, attend: 0.9, calme: 146, idee: 0.95 },
   moyen: { geste: 0.07, oublie: 0.08, cap: 0.65, retard: 0.2, gere: 0.55, vise: 1.9, tourne: 1.2, bat: 0.5, vent: 0.35, attend: 0.6, calme: 156, idee: 0.7 },
   maladroit: { geste: 0.11, oublie: 0.17, cap: 1.1, retard: 0.32, gere: 0.2, vise: 2.9, tourne: 1.7, bat: 0.2, vent: 0.65, attend: 0.3, calme: 176, idee: 0.35 },
+  // Un vrai pouce sur un vrai téléphone (demande du pharmacien : les autres visent mieux que lui) : retard constant de 40 à 120 ms, cadence qui dérive, un appui oublié sur huit, le même côté deux fois de temps en temps,
+  // 0,3 à 0,5 s pour réagir à ce qui n'est pas un rythme, visée imprécise ; il ne lit ni le cœur, ni les battements, ni l'idée du pas de tir.
+  pouce: { geste: 0.06, derive: 0.05, oublie: 0.125, meme: 0.04, cap: 1.1, retard: 0.4, gere: 0.15, vise: 3, tourne: 1.7, bat: 0.15, vent: 0.7, attend: 0.3, calme: 176, idee: 0.2, pouce: 1 },
 };
 // Le pilote sans faute : il sert de mesure, pas de joueur. rate : cibles qu'il manque exprès ; part : la part de gestes, à ski et au tir, qu'il réussit.
 const PARFAIT = { geste: 0.008, oublie: 0, cap: 0.05, retard: 0.04, gere: 1, vise: 0.25, tourne: 0.6, bat: 1, vent: 0, attend: 1, calme: 142, idee: 1 };
 const RETARD = +(process.env.RETARD || 0) / 1000;   // retard de l'écran, en ms : RETARD=80
 function course(p, n, graine, forme, elan) {
-  const s = J.creer(n, undefined, elan); void graine; const lat = p.lat === undefined ? RETARD : p.lat, part = p.part === undefined ? 1 : p.part, oublie = p.part === undefined ? p.oublie : 1 - part; let arater = p.rate || 0;
-  let joue = null, but = null, capE = 0, tCap = 0, prochain = 0, plan = null, cleP = ''; const file = [], actes = []; const dans = (dt, f) => actes.push([s.t + (s.phase === 'feux' ? -s.minuteur : 0) + dt, f]), H0 = () => s.t + (s.phase === 'feux' ? -s.minuteur : 0);
+  const s = J.creer(n, undefined, elan); void graine; const lat = p.pouce ? 0.04 + 0.08 * alea() : p.lat === undefined ? RETARD : p.lat, reac = p.pouce ? 0.3 + 0.2 * alea() : 0, sienne = p.pouce ? 0.72 + 0.3 * alea() : 0, part = p.part === undefined ? 1 : p.part, oublie = p.part === undefined ? p.oublie : 1 - part; let arater = p.rate || 0;
+  let joue = null, but = null, capE = 0, tCap = 0, prochain = 0, plan = null, cleP = ''; let glisse = 0; const file = [], actes = []; const dans = (dt, f) => actes.push([s.t + (s.phase === 'feux' ? -s.minuteur : 0) + dt, f]), H0 = () => s.t + (s.phase === 'feux' ? -s.minuteur : 0);
   // Le geste prévu : son écart, ou un raté franc (trop tôt, trop tard, du mauvais côté, ou rien).
-  const prevoir = cle => { if (cle === cleP) return plan; cleP = cle; const r = alea() < oublie; return plan = { e: r ? (alea() < 0.7 ? -0.3 - 0.08 * alea() : 0.23 + 0.03 * alea()) : gauss() * p.geste * forme + (p.biais || 0), faux: r && alea() < 0.3, saut: 0, fait: false }; };
+  const prevoir = cle => { if (cle === cleP) return plan; cleP = cle; const r = alea() < oublie; if (p.pouce) { glisse = 0.75 * glisse + gauss() * p.derive * forme; return plan = { e: r ? 0.45 : gauss() * p.geste * forme + glisse, rien: r, faux: alea() < p.meme, saut: 0, fait: false }; } return plan = { e: r ? (alea() < 0.7 ? -0.3 - 0.08 * alea() : 0.23 + 0.03 * alea()) : gauss() * p.geste * forme + (p.biais || 0), faux: r && alea() < 0.3, saut: 0, fait: false }; };
   while (!s.fini && s.t < 400) {
     if (s.phase === 'fiche') { s.tp = 1; J.presser(s); }
     if (s.phase === 'ski' || s.phase === 'feux') {
@@ -37,8 +40,8 @@ function course(p, n, graine, forme, elan) {
       if (a.t === 'virage' || a.t === 'tenirV') { if (!s.tenu) J.presser(s, 0); if (s.t > tCap) { tCap = s.t + 0.9 + alea() * 0.6; capE = gauss() * p.cap * forme + (alea() < oublie * 0.8 ? (alea() < 0.5 ? -1 : 1) * 1.6 : 0); } if (s.t >= prochain) { prochain = s.t + 1 / 20; file.push([s.t + p.retard * 0.5 * forme + lat, (J.lire(T, T.tr, s.d + s.v * 0.18) + capE) / REG.doigt]); } while (file.length && file[0][0] <= s.t) s.doigt = file.shift()[1]; cleP = ''; }
       else { file.length = 0;
         if (a.t === 'depart') { const q = prevoir('depart'); if (!q.fait && s.phase === 'ski' && -a.dans >= Math.max(0.05, p.retard * 0.9 + q.e * 0.6)) { q.fait = true; dans(lat, () => { J.presser(s, 0); J.relacher(s); }); } }
-        else if (a.t === 'alt') { const q = prevoir('a' + s.coup + s.L + (s.pen > 0)); const las = s.pouls > (J.approche(s) ? p.calme - 14 : s.rouge ? 150 : 172) && s.tech !== 'x'; if (q.las === undefined) q.las = las && alea() < p.gere; const passe = q.las && las;
-          if (!q.fait && !passe && -a.dans >= (a.libre ? 0.08 + p.retard * 0.5 : q.e)) { q.fait = true; const c = q.faux ? 1 - a.cote : a.cote; dans(lat, () => { J.presser(s, c); J.relacher(s); }); } }
+        else if (a.t === 'alt') { const q = prevoir('a' + s.coup + s.L + (s.pen > 0) + (p.pouce ? '/' + (a.saut || 0) : '')); const las = s.pouls > (J.approche(s) ? p.calme - 14 : s.rouge ? 150 : 172) && s.tech !== 'x'; if (q.las === undefined) q.las = las && alea() < p.gere; const passe = q.las && las;
+          if (!q.fait && !passe && -a.dans >= (a.libre ? p.pouce ? reac + (q.rien ? 0.4 : 0) : 0.08 + p.retard * 0.5 : q.rien ? 9 : q.e + (sienne && s.tech !== 'x' && !a.saut ? Math.max(-0.12, Math.min(0.2, 0.4 * (sienne - a.sur))) : 0))) { q.fait = true; const c = q.faux ? 1 - a.cote : a.cote; dans(lat, () => { J.presser(s, c); J.relacher(s); }); } }
         else if (a.t === 'poser') { const q = prevoir('p' + s.coup + s.L); const las = s.pouls > (J.approche(s) ? p.calme - 14 : 172) && alea() < p.gere; if (!q.fait && !las && -a.dans >= Math.abs(q.e) * 0.6 + 0.02) { q.fait = true; dans(lat, () => J.presser(s, 0)); } }
         else if (a.t === 'lacher') { const q = prevoir('l' + s.coup + s.L); if (!q.fait && -a.dans >= q.e) { q.fait = true; dans(lat, () => J.relacher(s)); } }
         else if (a.t === 'entrer') { const q = prevoir('e' + s.L + s.sec); if (!s.oeuf && !q.fait && -a.dans >= q.e * 1.2) { q.fait = true; dans(lat, () => J.presser(s, 0)); } if (q.fait && !s.oeuf && !s.tenu && s.tech === 'd' && s.t > (q.t = q.t || s.t + 0.5)) { J.presser(s, 0); } }
