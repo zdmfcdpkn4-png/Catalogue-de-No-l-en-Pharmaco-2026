@@ -5,7 +5,7 @@
 //         node outils/arcade/caisses-etalon.js 100 preuve       jamais de lot impossible, jamais de blocage : longues parties sans chrono, à chaque lot une bonne place
 const J = require(require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'caisses.js'));
 const K = +(process.argv[2] || 100), QUI = process.argv[3] || 'tous', SEUL = process.argv[4] ? +process.argv[4] - 1 : -1;
-const alea = J.mulberry(+(process.env.GRAINE || 11)), gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.73;
+let tire = J.mulberry(+(process.env.GRAINE || 11)); const alea = () => tire(), gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.73;
 // pense : secondes entre l'arrivée du lot et la décision ; geste : par colonne à parcourir et par quart de tour ; flou : bruit sur la valeur d'un emplacement ;
 // rate : part des lots posés une colonne à côté ; regle : part des lots où la règle du quai (froid, verre) est vue.
 const PROFILS = {
@@ -20,8 +20,8 @@ function choisir(s, P) {
   for (const e of L) { const v = valeur(vu ? e : Object.assign({}, e, { refus: false, casse: 0 })) + gauss() * P.flou * (s.p.nuit ? 1.25 : 1) + (s.p.tourne ? gauss() * 0.4 : 0); if (!m || v > m.v) m = { v, e }; }
   return m && m.e;
 }
-function niveau(n, P, triche, opt) {
-  const p = Object.assign(J.plan(n), opt), s = J.creer(p, Math.floor(alea() * 1e9)); let l = null, quand = 0, e = null, k = 0, lots = 0, impossibles = 0, haut = 0, sens = 1; const max = opt ? opt.fin : 300;
+function niveau(n, P, triche, opt, graine, lieu) {
+  const p = Object.assign(J.plan(n), opt), s = J.creer(p, graine || Math.floor(alea() * 1e9), lieu); let l = null, quand = 0, e = null, k = 0, lots = 0, impossibles = 0, haut = 0, sens = 1; const max = opt ? opt.fin : 300;
   while (!s.fini && s.t < max) {
     if (s.main && s.main !== l) { l = s.main; e = null; lots++; if (!J.utile(s, l)) impossibles++; if (!triche) quand = s.t + P.pense * (0.6 + 0.8 * alea()) * (s.p.nuit ? 1.15 : 1); }
     if (triche) {
@@ -51,6 +51,10 @@ function preuve(n) {                                                            
   let lots = 0, imp = 0, ech = 0, sau = 0, com = 0, pire = 0, deb = 0; for (let i = 0; i < 6; i++) { const adr = i < 4, r = niveau(n, PROFILS[i % 2 ? 'maladroit' : 'adroit'], adr ? null : 'hasard', { but: 1e6, temps: 1e6, vies: 1e6, delai: 0, fin: 1200 }); lots += r.lots; imp += r.impossibles; ech += r.echanges; sau += r.sauves; if (adr) { com += r.s.st.commandes; pire = Math.max(pire, 1200 / Math.max(1, r.s.st.commandes)); deb += 1e6 - r.s.vies; } }
   console.log(`niveau ${String(n + 1).padStart(2)} : ${lots} lots, ${imp} sans bonne place, ${ech} échangés par la grue (${(100 * ech / lots).toFixed(1)} %), dont ${sau} sans recours ; ${com} commandes livrées, une toutes les ${pire.toFixed(0)} s au pire, ${deb} débordements`); process.exitCode = imp || pire > 90 ? 1 : 0;
 }
+// Pour outils/arcade/equite.js : l'expert est inventé, à peine au-delà de l'adroit ; la graine règle le tas de départ, le sel règle le joueur et l'ordre des lots (RESTE=<graine du tas> : tas fixé, la graine règle l'ordre des lots). Réserve vide, sans élan.
+const PROFILS_E = Object.assign({}, PROFILS, { expert: { pense: 0.8, geste: 0.08, flou: 0.45, rate: 0.008, regle: 0.998 } });
+module.exports = { equite: { PROFILS: PROFILS_E, tirages: J.TIRAGES, jouer(P, n, graine, sel) { tire = J.mulberry(sel); return process.env.RESTE ? niveau(n, P, null, undefined, graine, +process.env.RESTE) : niveau(n, P, null, undefined, 0, graine); } } };
+if (require.main !== module) return;
 if (process.env.PART) { const [q, a] = process.env.PART.split(':'); if (q === 'table') console.log(table(a.split(',')[0], +a.split(',')[1]).map(x => x[1]).join('\n')); else if (q === 'triche') triche(a); else if (q === 'preuve') preuve(+a); else profil(a); }
 else {
   const { execFile } = require('child_process'), L = QUI === 'table' ? Object.keys(PROFILS).flatMap(q => [0, 1, 2].map(i => 'table:' + q + ',' + i)) : QUI === 'preuve' ? Array.from({ length: 20 }, (_, i) => 'preuve:' + i) : [...(QUI === 'tous' ? Object.keys(PROFILS) : [QUI].filter(q => q in PROFILS)).map(q => 'profil:' + q), ...(QUI === 'tous' || QUI === 'triche' ? TRICHE.map(t => 'triche:' + t) : [])];

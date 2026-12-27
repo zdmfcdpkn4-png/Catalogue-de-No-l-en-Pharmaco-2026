@@ -6,7 +6,7 @@ const J = require(require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 
 const K = +(process.argv[2] || 60), QUI = process.argv[3] || 'tous', SEUL = process.argv[4] ? +process.argv[4] - 1 : -1;
 // Générateur mulberry32 (le générateur congruentiel d'abord employé dépassait la précision des nombres et tournait en rond).
 const hasard = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const alea = hasard(+(process.env.GRAINE || 7));
+let tire = hasard(+(process.env.GRAINE || 7)); const alea = () => tire();
 const gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.7;
 const PROFILS = { maladroit: { sig: 0.07, oubli: 0.2, retard: 0.06, soin: 0, tilt: 0 }, moyen: { sig: 0.035, oubli: 0.07, retard: 0.02, soin: 0.4, tilt: 0.3 }, adroit: { sig: 0.014, oubli: 0.01, retard: 0, soin: 0.95, tilt: 0.7 } };
 // Copie d'une partie en cours, pour essayer un coup de tête (la table montée est partagée, elle ne change pas).
@@ -27,8 +27,8 @@ function choisir(s, q) {                                                       /
   }
   return best;
 }
-function niveau(n, P, reserve, bilan) {
-  const p = J.plan(n), s = J.creer(p, Math.floor(alea() * 1e9), reserve), plans = [null, null, null, null]; let attenteCafe = 0;
+function niveau(n, P, reserve, bilan, graine) {
+  const p = J.plan(n), s = J.creer(p, graine || Math.floor(alea() * 1e9), reserve), plans = [null, null, null, null]; let attenteCafe = 0;
   const force = 0.2 + 0.6 * alea(); let vieux = 0;
   while (!s.fini && s.t < 400) {
     const attend = s.billes.length === 1 && s.billes[0].lane && s.billes[0].pret;
@@ -70,5 +70,9 @@ function marteleurs() {
   const cad = c => s => { s.g = s.d = Math.floor(s.t * 2 * c) % 2 === 0; }, M = { 'sans toucher': s => { s.g = s.d = false; }, '0,7/s': cad(0.7), '1/s': cad(1), '2/s': cad(2), '3/s': cad(3), '5/s': cad(5), '8/s': cad(8), 'alterné': s => { s.g = Math.floor(s.t * 8) % 2 === 0; s.d = !s.g; }, 'au hasard': (s, o) => { if (s.t > (o.t || 0)) { o.t = s.t + 0.05 + alea() * 0.2; o.v = !o.v; } s.g = s.d = !!o.v; } };
   for (let n = SEUL >= 0 ? SEUL : 0; n < (SEUL >= 0 ? SEUL + 1 : 10); n++) console.log('niveau', String(n + 1).padEnd(2), Object.entries(M).map(([nom, f]) => { let ok = 0, sc = 0, max = 0; for (let i = 0; i < K; i++) { const s = J.creer(J.plan(n), Math.floor(alea() * 1e9)), o = {}; while (!s.fini && s.t < 300) { f(s, o); J.unPas(s); s.evts.length = 0; } ok += s.reussi; const v = J.score(s); sc += v; max = Math.max(max, v); } return `${nom} ${Math.round(100 * ok / K)} % (${Math.round(sc / K)}, max ${max})`; }).join(' | '));
 }
+// Pour outils/arcade/equite.js : l'expert est inventé, à peine au-delà de l'adroit ; la graine du jeu et celle du joueur (sel) restent séparées. Réserve vide, sans élan.
+const PROFILS_E = Object.assign({}, PROFILS, { expert: { sig: 0.011, oubli: 0.006, retard: 0, soin: 0.98, tilt: 0.75 } });
+module.exports = { equite: { PROFILS: PROFILS_E, tirages: J.TIRAGES, jouer(P, n, graine, sel) { tire = hasard(sel); const r = niveau(n, P, 0, { debloques: 0, echappees: 0, t: 0, figees: 0, max: [], rang: [] }, graine); r.t = r.joue; return r; } } };
+if (require.main !== module) return;
 if (QUI === 'marteleur') marteleurs();
 else for (const nom of Object.keys(PROFILS)) if (QUI === 'tous' || QUI === nom) profil(nom);

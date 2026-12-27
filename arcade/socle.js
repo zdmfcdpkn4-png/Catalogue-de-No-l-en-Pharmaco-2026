@@ -228,6 +228,8 @@
     if (dc) { const v = vecteur(R.cran, n); doigt(92 + v[0] * 52, HD - 95 + v[1] * 52); } if (db) { const p = XB[R.b]; doigt(p[0] + p[2] * .45, HD - p[1] + p[2] * .6); } ctx.restore(); return R;
   };
   Object.assign(pave, { MAN, manette, guider, tenir, vecteur, croix: croixPave, bouton: boutonPave });
-  root.PharmacoSocle = { N, C, Y, O, P, V, G, R, B, W, vib, monter, trait, texte, boucle, garder, picto, gestes, PICTOS, pave };
+  // Même épreuve pour tous : une graine fixe par jeu et par niveau. k : numéro du tirage, choisi pour ne pas s'écarter de la médiane (outils/arcade/equite.js).
+  function graineNiveau(cle, n, k) { let h = 2166136261; for (const c of cle + "|" + n + "|" + (k || 0)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h = Math.imul(h ^ h >>> 15, 2246822507); return 1 + ((h ^ h >>> 13) >>> 0) % 1000000000; }
+  root.PharmacoSocle = { N, C, Y, O, P, V, G, R, B, W, vib, monter, trait, texte, boucle, garder, picto, gestes, PICTOS, pave, graineNiveau };
   root.PharmacoArcadeNiveaux = root.PharmacoArcadeNiveaux || {};
 })(typeof window !== "undefined" ? window : globalThis);

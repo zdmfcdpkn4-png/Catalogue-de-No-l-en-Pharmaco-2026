@@ -86,13 +86,15 @@
   function score(s) {
     const p = s.p, k = s.pris / p.cible;
     const v = k < 1 ? Math.min(990, 1000 * k) : 1000 + RT.surplus * (s.pris - p.cible) / Math.max(1, p.M - p.cible) + RT.eloge * s.bonus / p.M;
-    return arr10(Math.min(3000, v) * p.coef);
+    return arr10(Math.min(3000, v > 2300 ? 2300 + 0.7 * (v - 2300) : v) * p.coef);   // le haut se resserre : le platine reste rare
   }
   const enAttente = s => s.pris < s.p.cible ? arr10(RT.eloge * s.bonus / s.p.M * s.p.coef) : 0;
   const palier = serie => Math.min(RT.maxSerie, Math.floor(serie / RT.pasSerie) * RT.bSerie);
   // Tours que la seringue laisse encore le temps d'ajouter avant son retour.
   const toursLibres = (s, t) => { const a = s.air; return a ? Math.max(0, Math.floor((a.t1 - RT.marge - 0.12 - Math.max(t === undefined ? s.t : t, a.fin)) / RT.tour + 1e-6)) : 0; };
 
+  // Un parfait paie selon sa finesse, de 0,26 à 0,56 : deux spectacles tout en parfaits ne finissent pas à égalité.
+  const eclatDe = (s, e, q, t) => q < 3 ? RT.bQ[q] : RT.bQ[3] - 0.19 + 0.3 * Math.max(0, 1 - Math.abs(t - e.t - (e.g === "H" ? e.dur : 0)) / (RT.parfait * s.p.fen));
   function gagner(s, q, t, sauve) {
     const e = courant(s); if (!e) return 0;
     if (s.air && s.air.i === s.i) {                                               // retour d'un grand lancer : la pirouette doit être finie
@@ -100,7 +102,7 @@
       const plus = s.air.tours - 1; if (!sauve) { s.st.tours += s.air.tours; s.bonus += plus * RT.bTour; } if (plus > 0 && !sauve) s.evts.push({ k: "tours", nb: s.air.tours, e }); s.air = null;
     }
     e.q = q; e.fait = t; s.i++; s.pris++; s.serie++; s.st.figures++; if (q === 3) s.st.parfaits++; s.st.serie = Math.max(s.st.serie, s.serie);
-    s.bonus += RT.bQ[q] + palier(s.serie); s.resolu = t; s.main1 = null; s.tenu = null;
+    s.bonus += eclatDe(s, e, q, t) + palier(s.serie); s.resolu = t; s.main1 = null; s.tenu = null;
     const suiv = courant(s); if (e.g === "L" && suiv && !(suiv.o !== e.o && suiv.o2 !== e.o)) s.air = { i: s.i, t0: e.t, t1: suiv.t, tours: 1, fin: e.t + RT.tour0 };
     s.evts.push({ k: sauve ? "sauve" : "pris", q, e, ecart: e.ecart || 0 }); if (s.pris === s.p.cible) s.evts.push({ k: "cible" });
     if (s.serie % 5 === 0) s.evts.push({ k: "serie", nb: s.serie });

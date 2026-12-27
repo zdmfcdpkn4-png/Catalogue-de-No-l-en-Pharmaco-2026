@@ -4,7 +4,7 @@
 const J = require(require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'pastilles.js'));
 const K = +(process.argv[2] || 60), QUI = process.argv[3] || 'tous', SEUL = process.argv[4] ? +process.argv[4] - 1 : -1, { NC, NK, DIRS } = J;
 const hasard = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const alea = hasard(+(process.env.GRAINE || 7));
+let tire = hasard(+(process.env.GRAINE || 7)); const alea = () => tire();
 // reac : délai entre deux décisions ; faute : part des décisions où le danger n'est pas vu ; soin : qualité du choix de la case ; chaine : envie d'enchaîner ;
 // marge : cases gardées avec les germes ; reste : secondes pendant lesquelles il continue après l'objectif (risque) au lieu de sortir.
 const PROFILS = { maladroit: { reac: 0.42, faute: 0.2, soin: 0.35, chaine: 0, marge: 1, reste: 12 }, moyen: { reac: 0.27, faute: 0.085, soin: 0.7, chaine: 0.3, marge: 2, reste: 25 }, adroit: { reac: 0.15, faute: 0.022, soin: 1, chaine: 0.8, marge: 2, reste: 60 } };
@@ -40,8 +40,8 @@ function decider(s, P, m) {
   if (but === k0 && pose) { if (J.refuge(s, k0, k0, P.soin > 0.5 ? 0.25 : 0.12)) m.pose = true; else m.refus[k0] = s.t; }
   else if (but >= 0) tracer(but);
 }
-function niveau(n, P, reserve, bilan, elan) {
-  const s = J.creer(J.plan(n), Math.floor(alea() * 1e9), reserve, elan), m = { dir: -1, pose: false, t: 0, fini: 1e9, refus: {} }; let kv = -1, pd = 0;
+function niveau(n, P, reserve, bilan, elan, graine) {
+  const s = J.creer(J.plan(n), graine || Math.floor(alea() * 1e9), reserve, elan), m = { dir: -1, pose: false, t: 0, fini: 1e9, refus: {} }; let kv = -1, pd = 0;
   while (!s.fini) {
     if (s.reussi && m.fini > 1e8) m.fini = s.t; const k = J.kDe(s.j); if (k !== kv) { kv = k; if (m.voie) m.dir = m.voie[k] === undefined ? -1 : m.voie[k]; }
     if (s.t >= m.t || m.dir < 0 && s.t > pd + P.reac * 0.5) { decider(s, P, m); m.t = s.t + (m.refus[k] === s.t ? 0.05 : P.reac * (0.7 + 0.6 * alea())); pd = s.t; if (m.pose) s.j.pose = true; }
@@ -61,5 +61,9 @@ function marteleurs() {
   const F = { 'pastille seule': () => -1, 'direction au hasard': (s, i) => i % 3 ? null : Math.floor(alea() * 5) - 1, 'croix tournante': (s, i) => Math.floor(i / 2) % 4, 'va-et-vient': (s, i) => Math.floor(i / 5) % 2 ? 1 : 3, 'tenue au hasard': (s, i) => i % 12 ? null : Math.floor(alea() * 4) };
   for (const f in F) for (const cad of [0.12, 0.35, 0.9, 2, 3.5, 0]) { let r = 0, somme = 0, max = 0; const L = Math.max(100, K); for (let i = 0; i < L; i++) { const s = J.creer(J.plan(0), Math.floor(alea() * 1e9)); let nx = 0, u = 0, np = 0; while (!s.fini) { if (s.t >= nx) { const d = F[f](s, u++); if (d !== null) s.j.veut = d; nx = s.t + 0.12; } if (s.t >= np) { s.j.pose = true; np = s.t + (cad || 0.1 + alea() * 3); } J.unPas(s); s.evts.length = 0; } J.conclure(s); r += s.reussi; const v = J.score(s); somme += v; max = Math.max(max, v); } if (r / L > 0.02 || max > 950 || cad === 0) console.log('marteleur', f.padEnd(20), cad ? 'toutes les ' + cad + ' s' : 'au hasard', '| réussite', Math.round(100 * r / L), '% | score moyen', Math.round(somme / L), '| max', max); }
 }
+// Pour outils/arcade/equite.js : l'expert est inventé, à peine au-delà de l'adroit ; la graine du jeu et celle du joueur (sel) restent séparées. Réserve vide, sans élan.
+const PROFILS_E = Object.assign({}, PROFILS, { expert: { reac: 0.13, faute: 0.014, soin: 1, chaine: 0.9, marge: 2, reste: 70 } });
+module.exports = { equite: { PROFILS: PROFILS_E, tirages: J.TIRAGES, jouer(P, n, graine, sel) { tire = hasard(sel); return niveau(n, P, 0, { debloques: 0, t: 0, causes: [] }, false, graine); } } };
+if (require.main !== module) return;
 if (QUI === 'marteleurs' || QUI === 'tous') marteleurs();
 for (const nom of Object.keys(PROFILS)) if (QUI === 'tous' || QUI === nom) profil(nom);
