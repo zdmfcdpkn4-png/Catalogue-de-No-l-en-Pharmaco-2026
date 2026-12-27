@@ -3,6 +3,15 @@
 Le pharmacien a jugé la natation « super » et demande sa finition ailleurs. Voici ce qui fait la différence, à transposer (jamais à recopier tel quel).
 À lire avec `CONTRAT.md`. Pour voir la référence : `node outils/arcade/natation-essai.js <dossier> tel 1,4`, et `arcade/jeux/natation.js`.
 
+## 0. Le but, avant tout le reste
+Le pharmacien : « globalement l'objectif est d'avoir pour tous les jeux une sensation arcade avec un scoring et un temps qui va permettre de s'améliorer dans le temps pour une multitude de joueurs ».
+- **Facile à entrer, long à maîtriser** : on comprend et on s'amuse en cinq secondes ; le centième essai apporte encore des points. Un niveau raté donne envie de recommencer tout de suite, parce qu'on sait pourquoi.
+- **À armes égales** : un même niveau propose le même parcours à tout le monde et à chaque essai (tracé, portes, ordre des cibles, vent, comportement de base des rivaux). Le tableau est commun : la différence vient du joueur, jamais du tirage. Ce qui doit varier (adversaire d'un match, casse-tête) garde la même difficulté et les mêmes points possibles.
+- **Le temps compte, et se maîtrise** : chrono au centième quand c'est une course, temps restant qui rapporte ailleurs. Plusieurs façons de gagner du temps, chacune visible au moment où elle agit.
+- **Un score qui sépare** : débutant, moyen, bon et expert ont des scores nettement différents, et deux experts ne finissent pas à égalité. Pas de plafond atteint par un bon joueur ordinaire ; des écarts fins (centième, précision, prise de risque) se lisent dans le score.
+- **Le progrès se voit** : pendant la partie, l'écart à son record ; à la fin, ce qui a rapporté, ce qui a coûté, et une seule chose à améliorer la prochaine fois. La salle affiche déjà le record, les médailles et le rang : ne pas les refaire dans le jeu.
+- **À prouver dans l'étalon** : quatre profils (maladroit, moyen, adroit, expert), leurs scores au même niveau (médianes bien séparées, égalités rares), et un joueur moyen qui s'améliore d'essai en essai quand sa précision progresse.
+
 ## 1. Le corps
 - Un athlète en volume, grand à l'écran (30 à 40 % de la largeur), entier, jamais couvert par un texte ou une jauge.
 - De vraies articulations : la longueur des os ne varie pas à l'image. Des genoux pointés vers la caméra font croire à des jambes qui s'étirent (défaut corrigé à l'haltérophilie : plier dans le plan de l'image).
