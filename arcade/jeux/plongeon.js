@@ -13,9 +13,9 @@
   /* ================= Le cœur ================= */
   // Réglages. g : pesanteur ralentie, pour qu'un vol se lise ; fen, bon : demi-fenêtres (s) du geste parfait et du geste correct ;
   // per : durée d'un balancement de l'appel ; sens : degrés d'erreur à l'entrée par seconde d'erreur, selon la difficulté de la figure (1 à 5) ;
-  // df : largeur des fenêtres selon la difficulté ; etire : allongement du vol au plus, pour qu'une longue suite reste lisible (jamais d'arrêt).
+  // retard : retard moyen (s) d'un écran tactile, retiré de l'heure du doigt ; df : largeur des fenêtres selon la difficulté ; etire : allongement du vol au plus, pour qu'une longue suite reste lisible (jamais d'arrêt).
   const REG = {
-    g: 4.6, fen: 0.075, bon: 0.31, per: 1.15, rebonds: 6, choix: 10, choixVite: 5, sens: [105, 125, 150, 180, 215], df: [1.15, 1.04, 0.92, 0.82, 0.74], etire: 1.24, pile: 0.88, pure: 7, serie: 4, serieMax: 5,
+    g: 4.6, fen: 0.075, bon: 0.31, per: 1.15, rebonds: 6, choix: 10, choixVite: 5, sens: [105, 125, 150, 180, 215], df: [1.15, 1.04, 0.92, 0.82, 0.74], etire: 1.24, pile: 0.88, retard: 0.035, pure: 7, serie: 4, serieMax: 5,
     eau: 1.55, jury: 2.9, eauVite: 0.85, juryVite: 0.75, plusTemps: 3, plusMax: 18, plat: 40,
   };
   // Les figures. n : tours ; p : g groupé, c carpé, t tendu ; d : 1 face à l'eau, -1 dos à l'eau ; r : 1 en avant, -1 en arrière ; df : difficulté en pastilles ; co : coefficient ;
@@ -40,26 +40,27 @@
   // Les niveaux. h : hauteur du départ (m) ; app : tremplin, dalle ou rocher ; nb : plongeons ; prof : fond annoncé (m) ;
   // jeu : la règle du niveau ; obj : points à réunir, max : total exceptionnel, tous deux étalonnés par simulation ; k : place à obtenir.
   const NIVEAUX = [
-    { titre: "Tremplin de 1 m : l'initiation", court: "le tremplin de 1 m", lieu: "ecole", app: "tremplin", h: 1, prof: 4, nb: 6, obj: 203, max: 570 },
-    { titre: "Tremplin de 3 m : le bain-marie", court: "le bain-marie", lieu: "bain", app: "tremplin", h: 3, prof: 5, nb: 5, obj: 234, max: 575, nouveau: "Plus haut, plus d'air : des figures à deux tours" },
-    { titre: "Plateforme de 10 m : la vrille", court: "la plateforme de 10 m", lieu: "olympique", app: "dalle", h: 10, prof: 5, nb: 5, jeu: "vrille", obj: 266, max: 655, nouveau: "La vrille : glissez de côté, une demi-vrille par geste" },
-    { titre: "Synchronisé sur le toit de la PUI", court: "le synchronisé", lieu: "toit", app: "tremplin", h: 3, prof: 5, nb: 5, jeu: "synchro", obj: 284, max: 570, nouveau: "À deux : chaque geste en même temps que l'autre" },
-    { titre: "L'éprouvette géante, à la montre", court: "l'éprouvette géante", lieu: "eprouvette", app: "tremplin", h: 4, prof: 9, nb: 99, jeu: "chrono", duree: 60, obj: 790, max: 1680, nouveau: "Le plus de points en 60 s, entrée pure : + 3 s" },
-    { titre: "Haut vol de 18 m : la falaise", court: "la falaise", lieu: "falaise", app: "rocher", h: 18, prof: 14, nb: 5, jeu: "vent", obj: 304, max: 590, nouveau: "Le vent : glissez contre la rafale, avant l'entrée" },
-    { titre: "La grotte bleue", court: "la grotte bleue", lieu: "grotte", app: "rocher", h: 9, prof: 12, nb: 5, jeu: "lumiere", obj: 346, max: 725, nouveau: "Partez à l'anneau doré, puis finissez dans le noir" },
-    { titre: "Finale de nuit : 10 m", court: "la finale de nuit", lieu: "nuit", app: "dalle", h: 10, prof: 5, nb: 5, jeu: "vrille", k: 3, obj: 326, max: 660, nouveau: "Cinq adversaires, trois places : dosez le risque" },
-    { titre: "Le couchant : deux figures par vol", court: "le couchant", lieu: "couchant", app: "rocher", h: 20, prof: 14, nb: 5, jeu: "chaine", obj: 346, max: 645, nouveau: "L'enchaînement : deux positions dans le même vol" },
-    { titre: "Synchronisé de nuit : 10 m", court: "le duo de nuit", lieu: "nuit", app: "dalle", h: 10, prof: 5, nb: 5, jeu: "synchro", k: 2, obj: 334, max: 645, nouveau: "À deux et face aux autres duos : deux places" },
-    { titre: "La tournée des hauteurs", court: "les trois hauteurs", lieu: "olympique", app: "tremplin", h: 1, hs: [1, 3, 10, 3, 10], prof: 5, nb: 5, jeu: "tournee", obj: 314, max: 555, nouveau: "Une hauteur différente à chaque plongeon" },
-    { titre: "Grande finale au tirage au sort", court: "la grande finale", lieu: "nuit", app: "dalle", h: 10, prof: 5, nb: 6, jeu: "sort", k: 1, obj: 404, max: 745, nouveau: "Vrille, vent ou enchaînement : tiré au sort" },
+    { titre: "Tremplin de 1 m : l'initiation", court: "le tremplin de 1 m", lieu: "ecole", app: "tremplin", h: 1, prof: 4, nb: 6, obj: 205, max: 550 },
+    { titre: "Tremplin de 3 m : le bain-marie", court: "le bain-marie", lieu: "bain", app: "tremplin", h: 3, prof: 5, nb: 5, obj: 238, max: 560, nouveau: "Plus haut, plus d'air : des figures à deux tours" },
+    { titre: "Plateforme de 10 m : la vrille", court: "la plateforme de 10 m", lieu: "olympique", app: "dalle", h: 10, prof: 5, nb: 5, jeu: "vrille", obj: 274, max: 652, nouveau: "La vrille : glissez de côté, une demi-vrille par geste" },
+    { titre: "Synchronisé sur le toit de la PUI", court: "le synchronisé", lieu: "toit", app: "tremplin", h: 3, prof: 5, nb: 5, jeu: "synchro", obj: 268, max: 552, nouveau: "À deux : chaque geste en même temps que l'autre" },
+    { titre: "L'éprouvette géante, à la montre", court: "l'éprouvette géante", lieu: "eprouvette", app: "tremplin", h: 4, prof: 9, nb: 99, jeu: "chrono", duree: 60, obj: 745, max: 1690, nouveau: "Le plus de points en 60 s, entrée pure : + 3 s" },
+    { titre: "Haut vol de 18 m : la falaise", court: "la falaise", lieu: "falaise", app: "rocher", h: 18, prof: 14, nb: 5, jeu: "vent", obj: 286, max: 582, nouveau: "Le vent : glissez contre la rafale, avant l'entrée" },
+    { titre: "La grotte bleue", court: "la grotte bleue", lieu: "grotte", app: "rocher", h: 9, prof: 12, nb: 5, jeu: "lumiere", obj: 350, max: 708, nouveau: "Partez à l'anneau doré, puis finissez dans le noir" },
+    { titre: "Finale de nuit : 10 m", court: "la finale de nuit", lieu: "nuit", app: "dalle", h: 10, prof: 5, nb: 5, jeu: "vrille", k: 3, obj: 334, max: 636, nouveau: "Cinq adversaires, trois places : dosez le risque" },
+    { titre: "Le couchant : deux figures par vol", court: "le couchant", lieu: "couchant", app: "rocher", h: 20, prof: 14, nb: 5, jeu: "chaine", obj: 350, max: 634, nouveau: "L'enchaînement : deux positions dans le même vol" },
+    { titre: "Synchronisé de nuit : 10 m", court: "le duo de nuit", lieu: "nuit", app: "dalle", h: 10, prof: 5, nb: 5, jeu: "synchro", k: 2, obj: 336, max: 640, nouveau: "À deux et face aux autres duos : deux places" },
+    { titre: "La tournée des hauteurs", court: "les trois hauteurs", lieu: "olympique", app: "tremplin", h: 1, hs: [1, 3, 10, 3, 10], prof: 5, nb: 5, jeu: "tournee", obj: 316, max: 541, nouveau: "Une hauteur différente à chaque plongeon" },
+    { titre: "Grande finale au tirage au sort", court: "la grande finale", lieu: "nuit", app: "dalle", h: 10, prof: 5, nb: 6, jeu: "sort", k: 1, obj: 404, max: 738, nouveau: "Vrille, vent ou enchaînement : tiré au sort" },
   ];
   const SUITE = [5, 7, 6, 4, 8, 9, 10, 11];   // au-delà des niveaux dessinés, la tournée reprend, plus relevée à chaque fois
-  const DUR = { sens: 0.026, haut: 0.05, fen: 0.985, suite: 1.065, plafond: 2.2 };
+  const AISE = [1.22, 1.16, 1.12, 1.12, 1.1, 1.06];   // les premiers niveaux pardonnent davantage
+  const DUR = { sens: 0.026, haut: 0.05, fen: 0.985, suite: 1.07, plafond: 2.2 };
   function tour(n) {
     n = Math.max(0, Math.floor(n) || 0);
     const M = NIVEAUX.length, i = n < M ? n : SUITE[(n - M) % SUITE.length], c = NIVEAUX[i], t = Object.assign({}, c), sup = Math.max(0, n - M + 1);
-    t.n = n; t.i = i; t.dur = Math.min(DUR.plafond, 1 + DUR.sens * n + DUR.haut * Math.max(0, n - 7)); t.fen = Math.max(0.75, Math.pow(DUR.fen, n)) * (n ? 1 : 1.15);
-    if (sup) { t.titre = "Reprise " + sup + " : " + c.court; t.obj = Math.round(c.obj * Math.min(1.5, 1.08 * Math.pow(DUR.suite, sup))); t.max = Math.max(t.max, t.obj * 1.6); if (t.k) t.k = Math.min(t.k, 2); delete t.nouveau; if (sup % 3 === 1) t.nouveau = "La tournée reprend, plus relevée : " + c.court; }
+    t.n = n; t.i = i; t.dur = Math.min(DUR.plafond, 1 + DUR.sens * n + DUR.haut * Math.max(0, n - 7)); t.fen = Math.max(0.75, Math.pow(DUR.fen, n)) * (AISE[n] || 1);
+    if (sup) { t.titre = "Reprise " + sup + " : " + c.court; t.obj = Math.round(c.obj * Math.min(1.5, 1.04 * Math.pow(DUR.suite, sup))); t.max = Math.max(t.max, t.obj * 1.6); if (t.k) t.k = Math.min(t.k, 2); delete t.nouveau; if (sup % 3 === 1) t.nouveau = "La tournée reprend, plus relevée : " + c.court; }
     t.objectif = t.k === 1 ? "Gagner le concours, en " + t.nb + " plongeons" : t.k ? "Finir dans les " + t.k + " premiers, en " + t.nb + " plongeons" : t.jeu === "chrono" ? "Réunir " + t.obj + " points en " + t.duree + " secondes" : "Réunir " + t.obj + " points en " + t.nb + " plongeons";
     return t;
   }
@@ -879,25 +880,27 @@
 
     /* --- Les commandes --- */
     const yDe = e => { const q = cv.getBoundingClientRect(); return (e.clientY - q.top) / q.height * H; }, tenus = new Set(); let auClavier = false;
-    // L'instant du geste, entre deux images : il est jugé à l'heure du doigt (s.av), sans avancer l'horloge de l'image.
-    const auDoigt = f => { s.av = rejeu || clos ? 0 : Math.min(0.1, Math.max(0, (performance.now() - avant) / 1000)) * ech; f(); s.av = 0; suivre(); };
+    // L'instant du geste, entre deux images : il est jugé à l'heure du doigt (s.av), sans avancer l'horloge de l'image. L'heure est celle de l'évènement, pas de son traitement ;
+    // on en retire le retard ordinaire de l'écran et du toucher (REG.retard), plus court à la souris et au clavier.
+    let heure = 0; const dater = e => { const t = performance.now(), h = e && e.timeStamp; heure = h > t - 250 && h <= t ? h : t; };
+    const auDoigt = (f, h) => { s.av = rejeu || clos ? 0 : borne((h || heure || performance.now()) / 1000 - avant / 1000 - REG.retard * (tactile && !auClavier ? 1 : 0.4), -0.25, 0.1) * ech; f(); s.av = 0; suivre(); };
     const choix = i => { if (i < 0 || s.tp < 0.25) return; choisir(s, i); vib("tic"); passeur = tv; };
     const presser = (x, y) => { if (rejeu && !clos) { if (rejeu.t > 0.2) rejeu = null; passeur = tv; return; } if (clos) return; auDoigt(() => { if (s.phase === "choix") choix(y === undefined ? s.sel : ligneDe(y)); else if (!passer(s) && tv - passeur > 0.12) appui(s); }); };
     const lacher = () => { if (!clos) auDoigt(() => relache(s)); };
     // Un glissé : vingt points en moins de 0,16 s, dans une direction franche ; le même sens ne compte à nouveau qu'après un arrêt du doigt, un retour, ou un doigt relevé.
-    let pts = [], sensD = null; const suivreDoigt = (x, y) => {
-      const t = performance.now(); pts.push([x, y, t]); while (pts.length > 2 && t - pts[0][2] > 160) pts.shift(); const der = pts.filter(p => t - p[2] < 70), q = der[0]; if (sensD && Math.hypot(x - q[0], y - q[1]) < 3 && t - q[2] > 45) sensD = null;
-      const a = pts[0], dx = x - a[0], dy = y - a[1], ax = Math.abs(dx), ay = Math.abs(dy); if (Math.max(ax, ay) < 20 || Math.min(ax, ay) > Math.max(ax, ay) * 0.8) return; const d = ax > ay ? (dx > 0 ? "d" : "g") : dy > 0 ? "b" : "h"; pts = [[x, y, t]]; if (d === sensD) return; sensD = d; if (s.phase === "vol") auDoigt(() => glisse(s, d));
+    let pts = [], sensD = null; const suivreDoigt = (x, y, quand) => {
+      const t = quand || performance.now(); pts.push([x, y, t]); while (pts.length > 2 && t - pts[0][2] > 160) pts.shift(); const der = pts.filter(p => t - p[2] < 70), q = der[0]; if (sensD && Math.hypot(x - q[0], y - q[1]) < 3 && t - q[2] > 45) sensD = null;
+      const a = pts[0], dx = x - a[0], dy = y - a[1], ax = Math.abs(dx), ay = Math.abs(dy); if (Math.max(ax, ay) < 20 || Math.min(ax, ay) > Math.max(ax, ay) * 0.8) return; const d = ax > ay ? (dx > 0 ? "d" : "g") : dy > 0 ? "b" : "h"; let n = 0; while (n < pts.length - 2 && Math.hypot(pts[n + 1][0] - a[0], pts[n + 1][1] - a[1]) < 4) n++; const debut = pts[n][2]; pts = [[x, y, t]]; if (d === sensD) return; sensD = d; if (s.phase === "vol") auDoigt(() => glisse(s, d), debut);   // un glissé compte à l'instant où le doigt part, pas à celui où il est reconnu
     };
-    const enBas = e => { e.preventDefault(); cv.focus({ preventScroll: true }); if (e.pointerType === "mouse" && e.button > 0) return; try { cv.setPointerCapture(e.pointerId); } catch (_) { } auClavier = false; tenus.add(e.pointerId); pts = [[xDe(e), yDe(e), performance.now()]]; sensD = null; presser(xDe(e), yDe(e)); };
-    const enHaut = e => { if (!tenus.delete(e.pointerId) || tenus.size) return; lacher(); }, bouge = e => { if (tenus.has(e.pointerId)) { const L = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const q of L.length ? L : [e]) suivreDoigt(xDe(q), yDe(q)); return; } if (e.pointerType !== "mouse" || s.phase !== "choix") return; const i = ligneDe(yDe(e)); if (i >= 0) s.sel = i; };
+    const enBas = e => { e.preventDefault(); cv.focus({ preventScroll: true }); if (e.pointerType === "mouse" && e.button > 0) return; try { cv.setPointerCapture(e.pointerId); } catch (_) { } auClavier = false; dater(e); tenus.add(e.pointerId); pts = [[xDe(e), yDe(e), heure]]; sensD = null; presser(xDe(e), yDe(e)); };
+    const enHaut = e => { if (!tenus.delete(e.pointerId) || tenus.size) return; dater(e); lacher(); }, bouge = e => { if (tenus.has(e.pointerId)) { const L = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const q of L.length ? L : [e]) { dater(q); suivreDoigt(xDe(q), yDe(q), heure); } return; } if (e.pointerType !== "mouse" || s.phase !== "choix") return; const i = ligneDe(yDe(e)); if (i >= 0) s.sel = i; };
     const FLECHES = { ArrowUp: "h", ArrowDown: "b", ArrowLeft: "g", ArrowRight: "d" }; let touche = null;
     const enfonce = e => {
-      const k = e.key, fl = FLECHES[k]; if (!(fl || k === " " || k === "Enter" || k >= "1" && k <= "6" && k.length === 1) || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(e.target && e.target.tagName || "")) return; e.preventDefault(); if (e.repeat || clos) return; auClavier = true;
+      const k = e.key, fl = FLECHES[k]; if (!(fl || k === " " || k === "Enter" || k >= "1" && k <= "6" && k.length === 1) || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(e.target && e.target.tagName || "")) return; e.preventDefault(); if (e.repeat || clos) return; auClavier = true; dater(e);
       if (s.phase === "choix") { if (fl) { s.sel = borne(s.sel + (fl === "b" || fl === "d" ? 1 : -1), 0, s.cartes.length - 1); vib("tic"); } else { if (k >= "1" && +k <= s.cartes.length) s.sel = +k - 1; else if (k >= "1" && k <= "6") return; presser(); } return; }
       if (fl) { if (s.phase === "vol") { if (fl === "b") touche = k; auDoigt(() => glisse(s, fl, fl === "b")); } return; } if (k === " " || k === "Enter") { touche = k; presser(); }
     };
-    const leve = e => { if (e.key !== touche) return; touche = null; lacher(); }, perte = () => { touche = null; tenus.clear(); if (s.tenu) lacher(); }, non = e => e.preventDefault(), cache0 = () => { avant = performance.now(); };
+    const leve = e => { if (e.key !== touche) return; touche = null; dater(e); lacher(); }, perte = () => { touche = null; tenus.clear(); if (s.tenu) lacher(); }, non = e => e.preventDefault(), cache0 = () => { avant = performance.now(); };
     const EC = [[cv, "pointerdown", enBas], [cv, "pointermove", bouge], [cv, "pointerup", enHaut], [cv, "pointercancel", enHaut], [cv, "contextmenu", non], [window, "keydown", enfonce], [window, "keyup", leve], [window, "blur", perte], [document, "visibilitychange", cache0]]; EC.forEach(q => q[0].addEventListener(q[1], q[2])); const retirer = () => EC.forEach(q => q[0].removeEventListener(q[1], q[2]));
 
     /* --- Ce qui arrive --- */
