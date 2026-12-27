@@ -138,7 +138,7 @@
   const TIRAGES = [7, 7, 5, 2, 7, 3, 8, 10, 1, 13, 0, 2];
   function creer(n, graine, elan, retards) {                                       // retards : les derniers écarts du joueur, gardés d'un niveau à l'autre
     const p = plan(n), q = parcours(p, graine || 1), ref = reference(p, q);
-    return { ref, pts: 0, reste: 0, nf: 0, gains: [], retards: retards || [], m: elan ? 1.5 : 1, jauge: 1, suite: 0, cumul: 0, fautes: 0, pile: 3, attente: .9 + .5 * alea((graine || 1) + 77)(), canon: 0, impact: null, p, L: q.L, F: q.F, Z: q.Z, H: q.H, S: q.S, seq: null, file: 1, z: 0, cible: 0, rail: null, mur: null, hop: -9, neuf: 0, haut: false, t: 0, acc: 0, x: 0, y: 0, vy: 0, v: p.v, elan: 0, sol: true, tenu: false, lache: true, demande: -9, tSaut: -9, xSaut: 0, tPose: -9, salto: null, saltoFait: 0, glisse: false, tGlisse: -9, bas: false, demG: -9,
+    return { ref, pts: 0, reste: 0, nf: 0, gains: [], retards: retards || [], m: elan ? 1.5 : 1, jauge: 1, suite: 0, cumul: 0, fautes: 0, pile: 3, attente: .9 + .5 * alea((graine || 1) + 77)(), canon: 0, impact: null, p, L: q.L, F: q.F, Z: q.Z, H: q.H, S: q.S, seq: null, file: 1, z: 0, cible: 0, rail: null, mur: null, hop: -9, neuf: 0, vus: 0, haut: false, t: 0, acc: 0, x: 0, y: 0, vy: 0, v: p.v, elan: 0, sol: true, tenu: false, lache: true, demande: -9, tSaut: -9, xSaut: 0, tPose: -9, salto: null, saltoFait: 0, glisse: false, tGlisse: -9, bas: false, demG: -9,
       arret: 0, tre: 0, las: 0, tChute: -9, der: null, i: 0, f: 0, acte: 0, mi: 0, serie: 0, style: 0, cafe: 0, robe: 0, ch: p.ch ? RH.chariot : 0, unite: 22 / Math.max(20, ref.nb), fini: false, reussi: false, cause: "", evt: [],
       st: { franchis: 0, parfaits: 0, justesse: 0, saltos: 0, flacons: 0, serie: 0, haut: 0, metres: 0 } };
   }
@@ -227,7 +227,7 @@
   }
   function unPas(s) {
     if (s.attente > 0) { s.attente -= PAS; if (s.attente <= 0) dire(s, "partez"); return; }
-    s.t += PAS; const p = s.p, H = s.H;
+    s.t += PAS; s.vus = Math.min(s.fautes, s.vus + 1.1 * PAS); const p = s.p, H = s.H;
     if (s.t >= p.temps) return finir(s, false, "temps");
     if (s.ch) { const vc = p.v + p.e * .5; s.ch = Math.min(RH.chariot, s.ch + (s.arret > 0 ? -.8 * vc : s.tre > 0 ? -(p.rc || RH.recul) / RH.trebuche : s.v - vc) * PAS); if (s.ch <= 0) return finir(s, false, "chariot"); }
     s.jauge -= PAS / JAUGE; if (s.jauge <= 0) { s.jauge = s.m > 1 ? .7 : 0; if (s.m > 1) { s.m = Math.max(1, s.m - .5); dire(s, "baisse"); } }
@@ -311,6 +311,13 @@
       const [base, large] = BANDES[Math.min(s.fautes, BANDES.length - 1)]; prime("Objectif", 1000 - s.pts / c); prime(s.fautes ? pl(s.fautes, "choc", "chocs") : "Sans choc", base - 1000); prime("Gestes", large * .6 * Math.min(1.25, Math.pow(s.style / 860, 2))); prime("Avance", large * .2 * chrono(s) / PTS.chrono); if (s.defi) prime("Défi", large * .2);
     }
     s.st.metres = Math.floor(Math.min(s.x, s.p.long) / M); dire(s, ok ? "arrivee" : "perdu");
+  }
+  // Où en est la partie pour les étoiles du bandeau : ce que vaudrait l'arrivée au rythme tenu, versé au fil du parcours. Le score, lui, ne change pas. Un choc fait descendre l'aiguille en douceur (s.vus).
+  function enVue(s) {
+    const v = s.pts; if (s.fini) return v; const u = borne(s.x / s.p.long, 0, 1); if (u < .01) return v;
+    const f = Math.min(BANDES.length - 1, s.vus), i = Math.floor(f), A = BANDES[i], B = BANDES[Math.min(i + 1, BANDES.length - 1)], base = mel(A[0], B[0], f - i), large = mel(A[1], B[1], f - i), T = s.ref.T[Math.min(s.ref.T.length - 1, Math.floor(s.x / 50))] || .1, [a, b] = defi(s);
+    const avance = borne((s.p.temps - s.t * s.ref.t / Math.max(1, T)) / s.ref.avance, 0, 1.1) * Math.min(1.1, s.cumul / Math.max(1, s.st.franchis + s.fautes) / s.ref.moy), q = .6 * Math.min(1.25, Math.pow(s.style / 860 / Math.max(.15, u), 2)) + .2 * avance + (a >= b ? .2 : 0);
+    return Math.max(v, u * (base + large * q) * s.p.coef);
   }
   function pas(s, dt) { s.acc += dt; while (s.acc >= PAS - 1e-9 && !s.fini) { s.acc -= PAS; unPas(s); } }
   // Le geste juste pour l'obstacle à venir (étalon et banc d'essai) : saut ou glissade, dans combien de secondes, avec quelle tolérance de part et d'autre.
@@ -483,7 +490,7 @@
     const media = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = media("(pointer: coarse)"), calme = !demo && media("(prefers-reduced-motion: reduce)");
     cv.style.touchAction = "none"; cv.style.webkitTapHighlightColor = "transparent";
     cv.setAttribute("aria-label", "Le sprint du couloir. Le préparateur court tout seul. Sauter : Espace, flèche haut ou toucher l'écran, tenir pour un grand saut, second appui en l'air pour un salto." + (p.glisse ? " Glisser : flèche bas, bouton de gauche ou doigt qui file vers le bas." : "") + (p.n > 2 ? " Changer de file ou guider la luge : flèches gauche et droite, ou doigt qui file de côté." : ""));
-    let fiche = !!opt.fiche, ficheT = 0, clos = false, minuterie = 0, horl = 0, tFin = 0, dit = -1, secousse = 0, eclat = -9, trainee = -9, montee = -9, eclatC = Y, gagne = 0, chaud = 0, ici = p.lieu;
+    let fiche = !!opt.fiche, ficheT = 0, clos = false, minuterie = 0, horl = 0, tFin = 0, dit = -1, ditE = -1, secousse = 0, eclat = -9, trainee = -9, montee = -9, eclatC = Y, gagne = 0, chaud = 0, ici = p.lieu;
     const grains = [], bulles = [], blocs = [], zoneVue = { z: null, p: 0 }, etat = { hip: 34, dos: .15, a: .3, pa: .3, b: -.3, pb: .3, tour: 0 }, pile = { a: 0, v: 0 }, logo = new Image(); logo.src = ICI + "../../img/menu-pharmacogames.webp"; (p.lieux || [p.lieu]).forEach(cuire);
 
     /* ----- finesse de l'image : un appareil lent reçoit moins de points, jamais moins de jeu ----- */
@@ -953,7 +960,7 @@ function damier() {
     cadrer(1); avantI = performance.now();
     const arret = boucle(() => {
       const dt = cadence(); horl += dt; secousse -= dt; if (fiche) ficheT += dt; else if (!clos) {
-        pas(s, dt); mot(); if (!calme && s.sol && !s.arret && s.attente <= 0 && horl - zoneVue.p > .1) { zoneVue.p = horl; gerbe(s.x - 14, s.y + 2, 1 + (vite() > .5 ? 1 : 0), 60, [LIEUX[ici].clair ? "rgba(90,70,150,.45)" : "rgba(255,255,255,.5)"]); } for (const e of s.evt) { if (JOUE[e.k]) JOUE[e.k](e); sonner(e); } s.evt.length = 0; const v = score(s); if (v !== dit) { dit = v; if (opt.onScore) try { opt.onScore(v); } catch (_) {} } if (s.fini) finir();
+        pas(s, dt); mot(); if (!calme && s.sol && !s.arret && s.attente <= 0 && horl - zoneVue.p > .1) { zoneVue.p = horl; gerbe(s.x - 14, s.y + 2, 1 + (vite() > .5 ? 1 : 0), 60, [LIEUX[ici].clair ? "rgba(90,70,150,.45)" : "rgba(255,255,255,.5)"]); } for (const e of s.evt) { if (JOUE[e.k]) JOUE[e.k](e); sonner(e); } s.evt.length = 0; const v = score(s), e = s.fini ? v : Math.round(enVue(s) / 10) * 10; if (v !== dit || e !== ditE) { dit = v; ditE = e; if (opt.onScore) try { opt.onScore(v, e); } catch (_) {} } if (s.fini) finir();
       } else { tFin += dt; if (s.reussi) suite(dt); }
       const bond = s.x - sX > 60; sX += (s.x - sX) * (bond && s.arret > 0 ? Math.min(1, dt * 5) : bond ? Math.min(1, dt * 12) : 1); chaud += ((s.m >= 3 && !clos ? s.m - 2 : 0) / 2 - chaud) * Math.min(1, dt * 3);
       for (const e of grains) { e.t += dt; e.vy += 460 * dt; e.x += (e.vx - s.v * k0 * cs * .6) * dt; e.y += (e.vy + s.v * .2) * dt; } while (grains.length && grains[0].t > .7) grains.shift();
@@ -1053,6 +1060,6 @@ function damier() {
     stats: [{ cle: "franchis", nom: "Obstacles franchis" }, { cle: "parfaits", nom: "Impulsions parfaites" }, { cle: "justesse", nom: "Passages de justesse" }, { cle: "saltos", nom: "Saltos réussis" }, { cle: "flacons", nom: "Flacons ramassés" }, { cle: "metres", nom: "Mètres parcourus" }],
     niveau: n => { const p = plan(n), v = { titre: p.titre, objectif: p.objectif }; if (p.nouveau) v.nouveau = p.nouveau; return v; },
     jouer,
-    _coeur: { TIRAGES, PART, biais, RH, FILES, BANDES, SEQ, quel, decaler, guider, pilote, TYPES, M, DEMI, plan, PTS, JUSTE, CANON, creer, pas, sauter, glisser, score, mult, conseil, geste, tremplin, rattraper, defi, ecart, fenetre, vol, arc, PAS },
+    _coeur: { enVue, TIRAGES, PART, biais, RH, FILES, BANDES, SEQ, quel, decaler, guider, pilote, TYPES, M, DEMI, plan, PTS, JUSTE, CANON, creer, pas, sauter, glisser, score, mult, conseil, geste, tremplin, rattraper, defi, ecart, fenetre, vol, arc, PAS },
   };
 })();
