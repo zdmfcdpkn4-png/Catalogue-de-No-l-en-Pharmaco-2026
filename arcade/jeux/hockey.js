@@ -135,7 +135,10 @@
   // De quel côté courbe l'effet : celui qui contourne le bloqueur, sinon par l'extérieur.
   const sensDe = (s, X, Y0) => { const a = X < 0 ? -1 : 1; return s.bl && cloue(s, X, Y0, "effet", a) && !cloue(s, X, Y0, "effet", -a) ? -a : a; };
   // Le jugement d'un tir en (X, Y), à cet instant : aucun tirage. r : but, arret, bloc, paravent, poteau, bache, glace ; m : marge ; i : le membre le plus proche ; via : panneau touché ; dev : crosse de l'équipier touchée.
-  function juge(s, X, Y0, pile, F) {
+  // Trois fois au même endroit en cinq tirs : le gardien a lu le tir et l'arrête, sauf s'il part dans le vert de l'anneau. Le viseur le dit : il passe à l'orange.
+  const repete = (s, X, Y0) => (s.vus || (s.vus = [])).filter(q => dist(q.X - X, q.Y - Y0) < 0.2).length > 1;
+  function juge(s, X, Y0, pile, F) { const j = juge0(s, X, Y0, pile, F); return s.G && !pile && j.r === "but" && repete(s, X, Y0) ? Object.assign({}, j, { r: "arret", m: -0.02, lu: 1 }) : j; }
+  function juge0(s, X, Y0, pile, F) {
     const T = s.T, t = duree(s, pile), k = frappeDe(s), sens = k === "effet" ? sensDe(s, X, Y0) : 0;
     if (T.mode === "cibles") { const [x, y] = CIBLES[Math.max(0, s.cible)], d = RCIB + 0.02 - dist(X - x, Y0 - y); return { r: d <= 0 ? "bache" : T.givre && !(k === "frappe" && arme(s)) ? "glace" : "but", m: d, t, k, sens }; }
     if (s.bl) { const q = cloue(s, X, Y0, k, sens); if (q) return { r: "bloc", m: -1, t, k, sens, x: q[0], y: q[1], z: 2.7 }; }
@@ -169,13 +172,12 @@
     const v = s.v; let tx = 0, ty = 0; if (s.T.aim > 0.01 && v.on && (s.k4 = (s.k4 || 0) + 1) % 4) { tx = v.tx || 0; ty = v.ty || 0; } else if (s.T.aim > 0.01 && v.on) { let e = 0.55, q = null; for (const c of trous(s)) { if (c.a <= 0.02) continue; const d = dist(c.x - v.rx, c.y - v.ry); if (d < e) { e = d; q = c; } } if (q) { const k = s.T.aim * Math.min(1, (0.55 - e) * 4); tx = (q.x - v.rx) * k; ty = (q.y - v.ry) * k; } } v.tx = tx; v.ty = ty;
     const k = 1 - Math.exp(-dt * 16); v.ox += (tx - v.ox) * k; v.oy += (ty - v.oy) * k; poserViseur(s);
   }
-  // Trois fois au même endroit en cinq tirs : le gardien a lu le tir et l'arrête, sauf s'il part dans le vert.
   // Lever : le palet part où est le viseur. Trop tôt (palet pas encore là), le geste est gardé et part à son arrivée.
   function tirer(s) {
     const v = s.v; v.on = false; s.geste = true; if (s.ph === "donne" || s.ph === "passe") { s.file = { X: v.X, Y: v.Y }; if (!arme(s)) s.v.arm = REG.arm * (s.v.arm > REG.arm * 0.6 ? 1 : 0); s.mou = s.ph === "passe" && s.passe.T - s.passe.t > REG.tot; if (s.mou) ev(s, "tot", v.X, v.Y, 0); return "garde"; } if (s.ph !== "vise") return false; envoyer(s, v.X, v.Y); return true;
   }
   function envoyer(s, X, Y0, tot) {
-    let p = !tot && pile(s), j = juge(s, X, Y0, p); const q = s.vert; if (j.r !== "but" && !tot && q && s.tr - q.t <= REG.vu && dist(X - q.X, Y0 - q.Y) < 0.08) { j = q.j; p = q.p; } s.vert = null; if (s.G) { const V = s.vus || (s.vus = []); if (j.r === "but" && !p && V.filter(q => dist(q.X - X, q.Y - Y0) < 0.2).length > 1) { j = { r: "arret", k: j.k, sens: j.sens, t: j.t }; s.lu = 1; } V.push({ X, Y: Y0 }); if (V.length > 4) V.shift(); } const b = crosseDe(s, s.cote), T = s.T; let po = null; if (s.G) { s.G.ou = ouverture(s); po = pose(s); }
+    let p = !tot && pile(s), j = juge(s, X, Y0, p); const q = s.vert; if (j.r !== "but" && !tot && q && s.tr - q.t <= REG.vu && dist(X - q.X, Y0 - q.Y) < 0.08) { j = q.j; p = q.p; } s.vert = null; if (s.G) { s.lu = j.lu; repete(s, X, Y0); s.vus.push({ X, Y: Y0 }); if (s.vus.length > 4) s.vus.shift(); } const b = crosseDe(s, s.cote), T = s.T; let po = null; if (s.G) { s.G.ou = ouverture(s); po = pose(s); }
     s.tir = { X, Y: Y0, k: j.k, sens: j.sens, mou: s.mou || !arme(s), rev: s.rev, x0: b.x, z0: b.z, t: 0, T: j.t, pile: p, j, feu: enFeu(s), reprise: !tot && s.recu && (s.tv < 0.16 + T.fen || p && !s.nb), fini: false, pose: po, vif: T.mode === "cibles" && s.tc < T.vie * (T.givre ? 0.72 : 0.5), tc: s.tc, tv: s.tv, bt: s.bt, ec: justesse(s) }; s.tirs++; if (j.r === "arret" && !p && juge(s, X, Y0, true).r === "but") s.orange++; if (p) s.ecartT += justesse(s) / T.fen; if (!tot && T.mode !== "cibles" && Math.abs(s.bt + s.cal) < 0.24) { s.retards.push(-s.bt); caler(s); } if (T.mode === "cibles" ? s.tc > T.vie * 0.55 : s.nb > 0) s.lente++; if (T.passe && !s.doree) s.simple++; if (s.G) { s.G.vt = borne(s.G.vx * 0.1, -0.16, 0.16); s.G.tir = 0; }
     if (s.fr === "frappe" && !arme(s)) { s.couts.arme = (s.couts.arme || 0) + 1; ev(s, "tot", X, Y0, 0); } ev(s, "tir", b.x, 0.1, b.z, p ? 1 : 0); ev(s, "frappe", b.x, 0.1, b.z, j.k); phase(s, "vol");
   }
