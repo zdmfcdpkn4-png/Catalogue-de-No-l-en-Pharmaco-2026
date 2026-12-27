@@ -122,9 +122,10 @@ window.PharmacoArcadeSon = (() => {
       if (e.x === "faute" || e.x === "danger") J.alerte = t; if (e.x === "faute") { J.combo = 0; J.net = t + .5; monter(0, t); } else if (d.combo !== undefined) combo(Number(d.combo) || 0, t);
       if (t - (J.der[nom] || -9) < .045) return true; J.der[nom] = t; const cote = Number(d.cote) || 0; let q = t;
       if (e.x === "parade") { creuser(16, .05, t); q = t + .045; } // un blanc avant l'impact ; le jeu, lui, n'attend pas
-      for (const k of [].concat(e.s || [])) { const S = A.sons[k], i = Math.floor(Math.random() * S.v), fievre = e.frappe && J.palier === 3; voix("joueur", son(J.g, A, k, i, fievre), q, dB((e.n || 0) + 6 * (force - .6)), J.vit * (A.ton || 1) * (e.haut ? demi(GAMME[Math.min(5, degre(Math.max(1, J.combo)) >> 1)]) : 1) * (1 + S.d * (2 * Math.random() - 1)) * (1 - .05 * (force - .6)), cote); }
+      for (const k of [].concat(e.s || [])) { const S = A.sons[k], i = Math.floor(Math.random() * S.v), fievre = e.frappe && J.palier === 3; voix(e.propre && e.x === "faute" ? "alertes" : "joueur", son(J.g, A, k, i, fievre), q, dB((e.n || 0) + 6 * (force - .6)), J.vit * (A.ton || 1) * (e.monte ? demi(GAMME[borne((d.rang || 1) - 1, 0, 10)]) : e.haut ? demi(GAMME[Math.min(5, degre(Math.max(1, J.combo)) >> 1)]) : 1) * (1 + S.d * (2 * Math.random() - 1)) * (1 - .05 * (force - .6)), cote); }
+      if (e.gamme && d.rang) voix("joueur", note(borne(d.rang - 1, 0, 10)), q + .03, .8, J.vit, cote * .5);
       if (e.p) voix("joueur", note(degre(Math.max(1, J.combo))), q + (e.s ? .03 : 0), dB(e.p === 1 ? 0 : e.p) * (e.n ? dB(e.n) : 1), J.vit, cote * .5);
-      if (e.x) { const k = e.x === "signal" ? "signal2" : e.x; voix(e.x === "faute" || e.x === "danger" ? "alertes" : "joueur", commun(k), q, dB(e.x === "danger" ? e.n || 0 : 0), e.x === "parade" ? 1 + .06 * (Math.random() - .5) : J.vit, e.x === "danger" ? cote : 0); }
+      if (e.x && !e.propre) { const k = e.x === "signal" ? "signal2" : e.x; voix(e.x === "faute" || e.x === "danger" ? "alertes" : "joueur", commun(k), q, dB(e.x === "danger" ? e.n || 0 : 0), e.x === "parade" ? 1 + .06 * (Math.random() - .5) : J.vit, e.x === "danger" ? cote : 0); }
       if (e.x === "faute") creuser(8, .25, q); else if (e.x === "danger") creuser(7, .16, q); else if ((e.s || e.p) && (e.n || 0) > -4) creuser(Math.min(5, PALIERS[J.palier][4] + (e.creux || 0)), .07, q);
       if (e.foule && e.x !== "faute" && (e.foule > 1 || J.palier > 0)) clamer(e.foule === 2 ? 2 : 1, q);
       return true;
@@ -133,8 +134,8 @@ window.PharmacoArcadeSon = (() => {
     // Ce que le jeu a demandé pendant cet instant, trié une fois l'image finie : evt, sinon notes et séries, sinon vibrations.
     function vider() {
       if (!J) return void (demande.length = 0); const t = horloge(), D = demande.splice(0), A = J.a; let pris = 0, E = D.filter(x => x[0] === "evt" && A.evts[x[1]]);
-      if (E.length > 3) { const f = x => (/faute|danger/.test(A.evts[x[1]].x) ? 2 : (x[2] && x[2].force) || 0); E = E.sort((a, b) => f(b) - f(a)).slice(0, 3); } // trop d'évènements d'un coup : les alertes, puis les plus forts
-      for (const x of E) if (evt(x[1], x[2], t)) pris = 1;
+      if (E.length > 3) { const f = x => (/faute|danger/.test(A.evts[x[1]].x) ? 2 : A.evts[x[1]].x === "signal" ? 1.6 : ((x[2] && x[2].force) || 0) + (A.evts[x[1]].p ? .5 : 0)); E = E.sort((a, b) => f(b) - f(a)).slice(0, 3); } // trop d'évènements d'un coup : les alertes, les signaux, les points, puis les plus forts
+      for (const x of E) if (evt(x[1], x[2], t) && !A.evts[x[1]].fond) pris = 1;
       for (const x of D) { if (x[0] === "coeur") { if (A.coeur === "danger") { voix("alertes", commun("coup"), t, .8, 1); creuser(3, .1, t); } else J.coeur = t; } else if (x[0] === "etoile") { voix("joueur", note([2, 5, 10][x[1] - 1] || 0), t + .12, .9, J.vit); } }
       // Règle d'or : une faute signalée par le jeu s'entend toujours, même si un autre évènement tombe au même instant.
       if (pris) { if (J.alerte !== t && D.some(x => x[0] === "vib" && x[1] === "rate") && (A.evts.rate || {}).x === "faute") evt("rate", null, t); return; }
