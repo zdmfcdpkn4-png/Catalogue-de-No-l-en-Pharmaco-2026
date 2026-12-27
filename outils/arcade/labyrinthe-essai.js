@@ -1,7 +1,7 @@
 // Banc du labyrinthe de la salle d'arcade, dans Chromium : fiche de règles (chrono en pause), commandes (clavier, doigt ou souris),
 // une salle jouée en entier par un automate, une salle manquée, l'arrêt en cours, le mouvement réduit, et une capture de chaque salle.
-// Usage : node outils/arcade/labyrinthe-essai.js <dossier des captures> [tel|ordi]     (le banc commun : outils/essai-arcade-jeu.js)
-const path = require('path'), http = require('http'), fs = require('fs'), R = path.join(__dirname, '..', '..'), [, , OUT = require('os').tmpdir(), QUI = 'tel'] = process.argv, { chromium } = require('playwright');
+// Usage : node outils/arcade/labyrinthe-essai.js <dossier des captures> [tel|ordi] [gestes|salles|fins]   (tout si rien)     (le banc commun : outils/essai-arcade-jeu.js)
+const path = require('path'), http = require('http'), fs = require('fs'), R = path.join(__dirname, '..', '..'), [, , OUT = require('os').tmpdir(), QUI = 'tel', PART = 'tout'] = process.argv, fait = x => PART === 'tout' || PART === x, { chromium } = require('playwright');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2', '.png': 'image/png' };
 const srv = http.createServer((q, s) => { const f = path.join(R, decodeURIComponent(q.url.split('?')[0])); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s); });
 let n = 0, ko = 0; const ok = (c, m) => { n++; if (!c) { ko++; console.log('KO', QUI, m); } };
@@ -18,10 +18,12 @@ let n = 0, ko = 0; const ok = (c, m) => { n++; if (!c) { ko++; console.log('KO',
   const etat = () => p.evaluate(() => { const s = L.s; return { t: s.t, veut: s.j.veut, e: s.j.e, etiq: s.etiq, reste: s.reste, vies: s.vies, fini: s.fini, fins: L.fins, R: L.R, memoire: L.memoire, sc: L.sc, avant: L.avant, plus: L.vue().plus, etapes: s.etapes }; });
   const boite = async () => (await p.$('#ja-zone canvas')).boundingBox();
 
+  let e, q;
+  if (fait('gestes')) {
   // 1. La fiche : le chrono attend, un appui la referme.
-  await lancer(0, true); await p.waitForTimeout(900); let e = await etat();
+  await lancer(0, true); await p.waitForTimeout(900); e = await etat();
   ok(e.t === 0, 'fiche affichée : le chrono reste à zéro'); await cap('fiche');
-  let q = await boite(); if (tel) await p.touchscreen.tap(q.x + q.width / 2, q.y + q.height / 2); else await p.mouse.click(q.x + q.width / 2, q.y + q.height / 2);
+  q = await boite(); if (tel) await p.touchscreen.tap(q.x + q.width / 2, q.y + q.height / 2); else await p.mouse.click(q.x + q.width / 2, q.y + q.height / 2);
   await p.waitForTimeout(500); e = await etat(); ok(e.t > 0.2, 'fiche refermée : le chrono tourne');
   // 1 bis. Dans la salle (fiche: false, les règles sont montrées par la salle) : aucune fiche, le chrono attend le premier geste.
   await lancer(0, 'salle'); await p.waitForTimeout(700); e = await etat(); ok(e.t === 0, 'salle : le chrono attend le premier geste'); await cap('attente');
@@ -56,6 +58,8 @@ let n = 0, ko = 0; const ok = (c, m) => { n++; if (!c) { ko++; console.log('KO',
   // 5. L'arrêt en cours de salle : plus rien ne tourne, onFin n'est pas appelé, même à la fin du chrono.
   await lancer(1, false); await p.waitForTimeout(600); await p.evaluate(() => L.arret()); await avancer(200, false); const t1 = (await etat()).t; await p.waitForTimeout(1700); e = await etat();
   ok(e.fins === 0, 'arrêt : onFin non appelé'); ok(e.t === t1, 'arrêt : la boucle ne tourne plus');
+  }
+  if (fait('salles')) {
   // 6. Chaque salle, après quelques secondes de jeu de l'automate : une capture. Les deux étages : une capture par étage.
   for (const k of [1, 2, 3, 4, 5, 6, 7, 10, 13]) {
     await lancer(k, false, { vies: 6 }); await avancer(k === 5 ? 9 : 6, true); await p.waitForTimeout(700); e = await etat();
@@ -65,11 +69,14 @@ let n = 0, ko = 0; const ok = (c, m) => { n++; if (!c) { ko++; console.log('KO',
     if (k === 1) { for (let i = 0; i < 80 && !(await p.evaluate(() => L.s.badge)); i++) await avancer(1, true); ok(await p.evaluate(() => L.s.badge), 'le badge est trouvé, le sas s\'ouvre'); await p.waitForTimeout(500); await cap('salle2-sas-ouvert'); }
     await p.evaluate(() => L.arret());
   }
+  }
+  if (fait('fins')) {
   // 7. Une salle entière en accéléré à chaque niveau dessiné : l'automate (aveugle aux germes) finit ou échoue, sans erreur.
   for (let k = 0; k < 10; k++) { await lancer(k, false, { vies: 6 }); await avancer(400, true); await p.waitForTimeout(3300); e = await etat(); ok(e.fins === 1 && e.R.score % 10 === 0 && e.R.score <= 3000 * (1 + k / 2), 'salle ' + (k + 1) + ' menée au bout : ' + (e.R ? (e.R.reussi ? 'réussie ' : 'manquée ') + e.R.score : 'sans résultat')); }
   // 7 bis. Chaque sorte d'étape de la suite, montrée : flacons, germes à éliminer, ordre, disjoncteurs, colis.
   for (const [k, ph, nom] of [[0, 0, 'flacons'], [2, 0, 'elim'], [3, 0, 'ordre'], [7, 1, 'colis']]) { await lancer(k, false); await p.evaluate(ph => { const C = PharmacoArcadeNiveaux.labyrinthe._coeur, s = L.s; for (let t = 0; t < 900 && !s.fini && s.phase < ph; t += 0.1) { s.vies = 5; s.duree = s.t + 60; s.j.veut = C.cap(s); C.pas(s, 0.1); } }, ph); await avancer(1.2, true); await p.waitForTimeout(700); ok(await p.evaluate(ph => L.s.phase === ph, ph), 'la suite commence : ' + nom); await cap('suite-' + nom); await p.evaluate(() => L.arret()); }
   // 8. Mouvement réduit : la salle se joue sans erreur.
   await p.emulateMedia({ reducedMotion: 'reduce' }); await lancer(3, false); await avancer(8, true); await p.waitForTimeout(600); ok(!(await etat()).fini, 'mouvement réduit : la salle tourne'); await cap('reduit'); await p.evaluate(() => L.arret());
+  }
   console.log('labyrinthe', QUI, n - ko + '/' + n + ' contrôles'); await b.close(); srv.close(); process.exit(ko ? 1 : 0);
 })().catch(e => { console.log('KO', String(e).slice(0, 400)); process.exit(1); });
