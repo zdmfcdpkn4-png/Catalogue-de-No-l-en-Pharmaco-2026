@@ -1,8 +1,8 @@
 // Le pavé commun ne change rien aux pastilles : ancienne et nouvelle version, mêmes gestes, même hasard, même horloge ; chaque image comparée pixel à pixel, partie comparée en entier.
 // Usage : node outils/arcade/pastilles-identite.js [commit de l'ancienne version, 8d1cea7 par défaut] [niveaux, 1,5,7]
-const path = require('path'), http = require('http'), fs = require('fs'), { execFileSync } = require('child_process'), { chromium } = require('playwright'), R = path.join(__dirname, '..', '..'), REF = process.argv[2] || '8d1cea7', NIV = (process.argv[3] || '1,5,7').split(',').map(Number);
-const vieux = execFileSync('git', ['-C', R, 'show', REF + ':arcade/jeux/pastilles.js'], { maxBuffer: 1e8 });
-const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(R, u); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': { '.html': 'text/html', '.js': 'text/javascript' }[path.extname(f)] || 'application/octet-stream' }); s.end(u.endsWith('jeux/pastilles.js') && /ref=1/.test(q.headers.referer || '') ? vieux : fs.readFileSync(f)); });
+const path = require('path'), http = require('http'), fs = require('fs'), { execFileSync } = require('child_process'), { chromium } = require('playwright'), R = path.join(__dirname, '..', '..'), REF = process.argv[2] || '8d1cea7', NEUF = '134a1f6', NIV = (process.argv[3] || '1,5,7').split(',').map(Number);
+const lire = c => execFileSync('git', ['-C', R, 'show', c + ':arcade/jeux/pastilles.js'], { maxBuffer: 1e8 }), vieux = lire(REF), neuf = lire(NEUF);      // les salles ont changé depuis : on compare les deux versions qui encadrent le passage au pavé, avec le socle du jour
+const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(R, u); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': { '.html': 'text/html', '.js': 'text/javascript' }[path.extname(f)] || 'application/octet-stream' }); s.end(u.endsWith('jeux/pastilles.js') ? /ref=1/.test(q.headers.referer || '') ? vieux : neuf : fs.readFileSync(f)); });
 (async () => {
   await new Promise(r => srv.listen(0, r)); const b = await chromium.launch(); let ko = 0;
   const jouer = async (ref, niv, tactile) => {
