@@ -811,7 +811,7 @@
     }
 
     // Les moments forts, pour le moteur sonore de la salle (arcade/son.js) ; force : le rang du parfait dans l'essai (1 à 3).
-    const NOMS_E = { charge: "charge", prend: "tirage", parfait1: "parfait", parfait2: "parfait", parfait3: "parfait", fixe: "verrouillage", rate: "chute", bon: "validation" };
+    const NOMS_E = { charge: "charge", prend: "tirage", parfait1: "parfait", parfait2: "parfait", parfait3: "parfait", fixe: "verrouillage", rate: "chute", bon: "validation", non: "refus" }; for (const k of ["explose", "recoit", "geste", "flou", "faux", "rebond", "debout", "encore", "secours", "sonne", "rival", "rivalbon", "rivalnon", "victoire"]) NOMS_E[k] = k;
     const annoncer = e => { if (window.PharmacoArcadeSon && NOMS_E[e]) PharmacoArcadeSon.evt(NOMS_E[e], { combo: s.serie, force: 0.4 + 0.2 * (+(/^parfait(.)/.exec(e) || [])[1] || 1) }); };
 
     /* --- Les commandes --- */

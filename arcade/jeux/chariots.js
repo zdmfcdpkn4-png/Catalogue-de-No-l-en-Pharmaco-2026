@@ -699,7 +699,7 @@
     /* ----- les évènements du cœur : mots, éclats, vibrations ----- */
     const SURDOSE = "Surdosage !", NOMCHOC = { mur: "Aïe, le mur", cloison: "Aïe, la cloison", porte: "Porte fermée !", carton: "Carton plein", congere: "Congère !", robot: "Pardon, robot", chariot: "Pare-chocs !" };
     function ecouter() {
-      if (window.PharmacoArcadeSon) { for (const e of s.evt) PharmacoArcadeSon.evt(e.k, { combo: s.serie }); PharmacoArcadeSon.etat({ serie: s.serie, vitesse: s.j.v }); }
+      if (window.PharmacoArcadeSon) { for (const e of s.evt) PharmacoArcadeSon.evt(e.k === "style" && /^(dose|bon|passe)$/.test(e.cle) ? e.cle : e.k, { combo: s.serie }); PharmacoArcadeSon.etat({ serie: s.serie, vitesse: s.j.v }); }
       for (const e of s.evt) switch (e.k) {
         case "quart": gagner(e.g); break;
         case "style": gagner(e.g); if (e.txt) dit(e.txt, e.cle === "dose" ? "#FFD84A" : e.cle === "bon" ? "#8FD0FF" : "#7BE8B0", e.cle === "dose" ? 1.4 : 1.1); if (e.cle === "dose") { eclat = calme ? 0 : 1; vib("bravo"); } else vib("ok"); break;
