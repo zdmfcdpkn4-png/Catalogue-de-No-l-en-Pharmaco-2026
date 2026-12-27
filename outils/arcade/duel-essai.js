@@ -1,6 +1,7 @@
 // Banc du duel des mascottes dans Chromium : le pavé au doigt et au clavier, score du haut égal à la somme des « + points », fin de niveau, arrêt propre, mouvement réduit, appareil lent, captures.
 // node outils/arcade/duel-essai.js <dossier> [tel|ordi|calme] [niveaux, ex. 1,2,3 ; 0 : les gestes seuls] [court]   (trois ou quatre niveaux par processus, deux processus au plus)   -> captures dans <dossier>
 // fin : commence à l'avant-dernière manche, pour mener un long niveau à son terme en une minute.
+// MASCOTTE=1 (2, 3) devant la commande : jouer avec une autre mascotte que la première.
 // court : photographie les premières reprises et arrête là, sans mener le niveau à son terme.
 const path = require('path'), http = require('http'), fs = require('fs'), R = path.join(__dirname, '..', '..'), [, , OUT = require('os').tmpdir(), QUI = 'tel', NIV = '0,1', QUOI] = process.argv, COURT = QUOI === 'court', FIN = QUOI === 'fin', { chromium } = require('playwright');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.woff2': 'font/woff2' };
@@ -9,9 +10,10 @@ let n = 0, ko = 0; const ok = (c, m) => { n++; if (!c) { ko++; console.log('KO d
 (async () => {
   fs.mkdirSync(OUT, { recursive: true }); await new Promise(r => srv.listen(0, r)); const b = await chromium.launch(), tel = QUI !== 'ordi', cx = await b.newContext({ viewport: tel ? { width: 390, height: 844 } : { width: 1280, height: 800 }, hasTouch: tel, isMobile: tel, deviceScaleFactor: tel ? 2 : 1, reducedMotion: QUI === 'calme' ? 'reduce' : 'no-preference' }), p = await cx.newPage(); p.on('pageerror', e => { ok(false, 'erreur : ' + String(e.stack).slice(0, 300)); if (ko > 3) process.exit(1); });
   await p.goto('http://127.0.0.1:' + srv.address().port + '/outils/arcade/demo.html?jeu=duel&muet=1'); await p.waitForFunction(() => window.pret); await p.waitForTimeout(300);
+  await p.evaluate(k => { window.MASCOTTE = k; }, +process.env.MASCOTTE || 0);
   await p.evaluate(clavier => {
     const z = document.querySelector('#ja-zone'), J = PharmacoArcadeNiveaux.duel, c = J._coeur; window.dodo = ms => new Promise(r => setTimeout(r, ms)); const pave = PharmacoSocle.pave; PharmacoSocle.pave = Object.assign(o => window.PAD = pave(o), pave);
-    window.monte = (niveau, o) => { if (window.stop) stop(); window.fins = []; window.scores = []; window.gains = 0; stop = J.jouer(z, Object.assign({ niveau, fiche: false, memoire: { perso: o && o.perso || 0 }, espion: s => { window.S = s; const e = s.evt; const push = e.push.bind(e); e.push = x => { if (x.e === 'points') gains += x.v; return push(x); }; const sp = e.splice.bind(e); e.splice = (...a) => sp(...a); }, onScore: v => scores.push([v, gains]), onFin: r => fins.push(r) }, o)); window.cv = z.querySelector('canvas'); };
+    window.monte = (niveau, o) => { if (window.stop) stop(); window.fins = []; window.scores = []; window.gains = 0; stop = J.jouer(z, Object.assign({ niveau, fiche: false, memoire: { perso: window.MASCOTTE || 0 }, espion: s => { window.S = s; const e = s.evt; const push = e.push.bind(e); e.push = x => { if (x.e === 'points') gains += x.v; return push(x); }; const sp = e.splice.bind(e); e.splice = (...a) => sp(...a); }, onScore: v => scores.push([v, gains]), onFin: r => fins.push(r) }, o)); window.cv = z.querySelector('canvas'); };
     window.pt = (t, x, y, id) => { const r = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: id || 1, pointerType: 'touch', clientX: r.left + x / 360 * r.width, clientY: r.top + y / 640 * r.height })); };
     window.clef = (key, t) => window.dispatchEvent(new KeyboardEvent(t || 'keydown', { key, bubbles: true, cancelable: true }));
     const D = [[0, -50], [50, 0], [0, 50], [-50, 0]], F = ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'], K = ['j', 'k', 'l'];

@@ -13,8 +13,8 @@
   // Le joueur : croix(s, cran), 0 en haut, 1 vers l'adversaire, 2 en bas, 3 en arrière, -1 lâchée ; appui(s, b) et lacher(s, b), 0 jaune (Touche), 1 orange (Fente), 2 bleu (Pare).
   // Attaques : h, b, en haut ou en bas (on pare la ligne, ou l'on rompt) ; c, le coup en force (on rompt, la parade casse) ; v, la rafale (on tient la croix vers l'avant) ; H, B, la feinte : il montre h puis frappe b, et l'inverse.
   const REG = {
-    pas: 1 / 120, def: 0.6, pile: 0.18, tard: 0.07, touche: 0.24, fente: 0.4, parade: 0.42, rompt: 0.34, sonne: 0.42, toc: 0.34, tampon: 0.26, memoire: 0.45, charge: 0.9, trop: 1.3, croix: 0.14, coeur: 0.2, change: 0.42,
-    repos: 2.3, sansFaute: 2588, serie: 0.035, serieMax: 5,
+    pas: 1 / 120, def: 0.6, pile: 0.21, tard: 0.07, touche: 0.24, fente: 0.4, parade: 0.42, rompt: 0.34, sonne: 0.42, toc: 0.34, tampon: 0.26, memoire: 0.45, charge: 0.9, trop: 1.3, croix: 0.14, coeur: 0.2, change: 0.42,
+    repos: 2.3, sansFaute: 2440, prime: 120, serie: 0.01, serieMax: 5,
   };
   // Un geste de la partition : direction facultative (h, b la ligne ; a, on avance) et bouton (J jaune, O orange tenu puis lâché) ; « !h », « !b » : il riposte, on pare ; « !r » : on rompt.
   const CRAN = { h: 0, a: 1, b: 2, r: 3 }, lire = {}; for (const c of ["J", "O", "hJ", "bJ", "aJ", "hO", "bO", "aO", "!h", "!b", "!r"]) lire[c] = c[0] === "!" ? { def: c[1] === "r" ? "c" : c[1], d: CRAN[c[1]], appuis: c[1] === "r" ? 1 : 2 } : { b: /O/.test(c) ? 1 : 0, tenu: /O/.test(c), d: CRAN[c[0]], v: CRAN[c[0]] === undefined ? "" : c[0], appuis: CRAN[c[0]] === undefined ? 1 : 2 };
@@ -33,31 +33,32 @@
     { adv: ["paravent"], lieu: "serre", titre: "Paravent garde ses distances", boutons: 2, neuf: "f", tient: 5, script: ["h:m b:f h:f b:m h:f", "hb:f b:m bh:f h:f hb:f b:f"], nouveau: "Le bouton orange : la fente, tenez puis lâchez" },
     { adv: ["turbine"], lieu: "passerelle", titre: "La passerelle au couchant", boutons: 3, neuf: "r", tient: 6, bord: 1, script: ["h:t b:r h:r b:f", "bh:r h:f hb:r b:r", "h:r hb:f b:r bhb:r"], nouveau: "Le bouton bleu : parez, en haut ou en bas" },
     { adv: ["recto", "verso"], lieu: "cour", titre: "Recto, puis Verso", boutons: 3, neuf: "u", tient: 6, script: ["h:u b:u hb:r h:u b:f", "bh:u h:r hb:u b:u bh:f", "hbh:u b:u hb:u bhb:r h:u"], nouveau: "L'une-deux : touchez en haut, puis en bas" },
-    { adv: ["frimas"], lieu: "froid", titre: "Le coup en force de Frimas", boutons: 3, neuf: "l", tient: 6, glace: 1, script: ["c:r h:l c:l b:u", "hc:l b:r cb:l h:f c:u", "bc:l hb:l ch:r bhc:l", "c:l hbc:u chb:l"], nouveau: "Le coup en force casse la parade : rompez" },
-    { adv: ["panache"], lieu: "theatre", titre: "Le duel aux trois armes", boutons: 3, neuf: "k", tient: 7, armes: ["fleuret", "epee", "sabre", "fleuret"], script: ["h:k b:u c:k hb:l", "bh:k hc:f b:k chb:r", "h:k bhb:k cb:l hbh:u", "bc:k hbc:k chb:u bhch:k"], nouveau: "L'arme change la vitesse de votre fente" },
-    { adv: ["veilleuse"], lieu: "noir", titre: "L'assaut dans le noir", boutons: 3, neuf: "p", tient: 6, noir: 1, script: ["h:p b:k c:p hb:u", "bh:p hc:l b:p chb:k", "cb:p hbh:r bhc:p hcb:u", "hbc:p bch:k chbh:p bhcb:p"], nouveau: "Il riposte au milieu de vos enchaînements" },
-    { adv: ["semblant"], lieu: "bal", titre: "Le bal de Faux-Semblant", boutons: 3, neuf: "x", tient: 8, script: ["H:x b:u B:p hb:x", "cH:x h:k Bh:x bc:l", "Hb:u hB:x cb:p Bc:x", "bHc:x hcB:k BH:u chb:x", "HbB:x cBh:p bcH:x"], nouveau: "Il feinte : attendez la deuxième ligne" },
-    { adv: ["rouge", "vert", "bleu"], lieu: "gymnase", titre: "Le relais des brigades", boutons: 3, neuf: "o", tient: 9, relais: 1, script: ["h:o Hb:u c:o bh:k", "bB:o hc:x Hc:o b:p", "cb:o BhH:l hbc:o Bc:k", "Hcb:o chB:x bHh:u cBc:o", "BhcH:o hbcb:p cHbB:o"], nouveau: "Trois équipiers, trois forces" },
-    { adv: ["girouette"], lieu: "toit", titre: "Le toit sous les rafales", boutons: 3, neuf: "e", tient: 9, vent: 1, script: ["v:e hb:o vH:l c:e", "bv:e Bh:k cv:x hbh:e", "Hvb:e vc:p bBc:e hv:u", "vcB:o hbv:e cHv:e Bvb:x", "Hbvc:e vhB:k cbvH:e"], nouveau: "Rafale : tenez la croix vers l'avant" },
-    { adv: ["turbine", "recto", "panache", "verso", "frimas"], lieu: "atelier", titre: "La file des cinq", boutons: 3, neuf: "d", tient: 9, script: ["h:d Bc:u bh:d v:o", "cH:d hbv:k Bb:d ch:x", "vb:d Hcb:e hBv:d bc:p", "bvH:d cBh:o vcb:d Hhb:l", "HcvB:d bhBc:e chvH:d Bvcb:d"], nouveau: "Cinq adversaires, un par assaut" },
-    { adv: ["maitre"], lieu: "arene", titre: "Le tournoi du Bouchon d'or", boutons: 3, neuf: "g", tient: 10, armes: ["fleuret", "sabre", "epee", "fleuret", "sabre"], script: ["h:g Bc:d vb:e cH:g", "bB:g hvc:x Hcb:o Bh:g", "vcH:g bBv:k chB:p Hbc:g", "BvhH:e cbB:g hcvb:d HBc:g", "vHcB:g bhBv:o cHvb:e BchH:g"], nouveau: "Le Grand Maître connaît tous les coups" },
+    { adv: ["frimas"], lieu: "froid", titre: "Le coup en force de Frimas", boutons: 3, neuf: "l", tient: 5, glace: 1, script: ["c:r h:l c:l b:u", "hc:l b:r cb:l h:f c:u", "bc:l hbc:u ch:r chb:l"], nouveau: "Le coup en force casse la parade : rompez" },
+    { adv: ["panache"], lieu: "theatre", titre: "Le duel aux trois armes", boutons: 3, neuf: "k", tient: 6, armes: ["fleuret", "epee", "sabre"], script: ["h:k b:u c:k hb:l", "bh:k hc:f b:k chb:r", "h:k bc:k cb:l hbh:u bhc:k"], nouveau: "L'arme change la vitesse de votre fente" },
+    { adv: ["veilleuse"], lieu: "noir", titre: "L'assaut dans le noir", boutons: 3, neuf: "p", tient: 5, noir: 1, script: ["h:p b:k c:p hb:u", "bh:p hc:l b:p chb:k", "cb:p hbh:r hcb:u bch:k chbh:p"], nouveau: "Il riposte au milieu de vos enchaînements" },
+    { adv: ["semblant"], lieu: "bal", titre: "Le bal de Faux-Semblant", boutons: 3, neuf: "x", tient: 6, script: ["H:x b:u B:p hb:x", "cH:x h:k Bh:x bc:l", "Hb:u hB:x cb:p Bc:x", "bHc:x hcB:k BH:u cBh:p bcH:x"], nouveau: "Il feinte : attendez la deuxième ligne" },
+    { adv: ["rouge", "vert", "bleu"], lieu: "gymnase", titre: "Le relais des brigades", boutons: 3, neuf: "o", tient: 7, relais: 1, script: ["h:o Hb:u c:o bh:k", "bB:o hc:x Hc:o b:p", "cb:o BhH:l hbc:o Bc:k", "Hcb:o chB:x bHh:u hbcb:p cHbB:o"], nouveau: "Trois équipiers, trois forces" },
+    { adv: ["girouette"], lieu: "toit", titre: "Le toit sous les rafales", boutons: 3, neuf: "e", tient: 8, vent: 1, script: ["v:e hb:o vH:l c:e", "bv:e Bh:k cv:x hbh:e", "Hvb:e vc:p bBc:e hv:u", "vcB:o hbv:e cHv:e Bvb:x", "Hbvc:e vhB:k cbvH:e"], nouveau: "Rafale : tenez la croix vers l'avant" },
+    { adv: ["turbine", "recto", "panache", "verso", "frimas"], lieu: "atelier", titre: "La file des cinq", boutons: 3, neuf: "d", tient: 8, script: ["h:d Bc:u bh:d v:o", "cH:d hbv:k Bb:d ch:x", "vb:d Hcb:e hBv:d bc:p", "bvH:d cBh:o vcb:d Hhb:l", "HcvB:d bhBc:e chvH:d Bvcb:d"], nouveau: "Cinq adversaires, un par assaut" },
+    { adv: ["maitre"], lieu: "arene", titre: "Le tournoi du Bouchon d'or", boutons: 3, neuf: "g", tient: 9, armes: ["fleuret", "sabre", "epee", "fleuret", "sabre"], script: ["h:g Bc:d vb:e cH:g", "bB:g hvc:x Hcb:o Bh:g", "vcH:g bBv:k chB:p Hbc:g", "BvhH:e cbB:g hcvb:d HBc:g", "vHcB:g bhBv:o cHvb:e BchH:g"], nouveau: "Le Grand Maître connaît tous les coups" },
   ];
   const REVANCHES = [
-    { adv: ["girouette"], lieu: "passerelle", titre: "Tournée : la bourrasque", s: 9, bord: 1, tient: 7, nouveau: "La tournée : les revanches, toujours plus vives" }, { adv: ["semblant"], lieu: "froid", titre: "Tournée : feintes sur glace", s: 7, tient: 7 }, { adv: ["maitre"], lieu: "theatre", titre: "Tournée : les armes du Maître", s: 11, tient: 7, armes: ["sabre", "epee", "fleuret", "sabre", "epee"], nouveau: "Le titre est remis en jeu" },
-    { adv: ["turbine"], lieu: "noir", titre: "Tournée : Turbine dans le noir", s: 8, tient: 7, noir: 1 }, { adv: ["frimas"], lieu: "toit", titre: "Tournée : Frimas sur le toit", s: 10, tient: 7 },
+    { adv: ["girouette"], lieu: "passerelle", titre: "Tournée : la bourrasque", s: 9, bord: 1, tient: 4, nouveau: "La tournée : les revanches, toujours plus vives" }, { adv: ["semblant"], lieu: "froid", titre: "Tournée : feintes sur glace", s: 7, tient: 4 }, { adv: ["maitre"], lieu: "theatre", titre: "Tournée : les armes du Maître", s: 11, tient: 4, armes: ["sabre", "epee", "fleuret", "sabre", "epee"], nouveau: "Le titre est remis en jeu" },
+    { adv: ["turbine"], lieu: "noir", titre: "Tournée : Turbine dans le noir", s: 8, tient: 4, noir: 1 }, { adv: ["frimas"], lieu: "toit", titre: "Tournée : Frimas sur le toit", s: 10, tient: 4 },
   ];
   const FIN = DESSINES.length - 1, fr = v => String(v).replace(/\B(?=(\d{3})+$)/g, " "), gerer = L => L.lignes || (L.lignes = L.script.map(l => l.split(" ").map(m => { const [a, c] = m.split(":"); return { att: a.split(""), co: COMBOS[c] }; }))), TOURS = {};
   const suite12 = (a, b, n) => mel(a, b, Math.pow(n / FIN, 0.85)); // d'un bout à l'autre des douze niveaux, d'un pas régulier
   function tour(n) {
     n = Math.max(0, n | 0); if (TOURS[n]) return TOURS[n]; let L; const m = Math.min(n, FIN);
     if (n <= FIN) L = Object.assign({ n }, DESSINES[n]); else { // au-delà : les partitions des derniers niveaux, assauts tournés d'un cran, toujours un peu plus vives
-      const k = n - FIN - 1, T = REVANCHES[k % 5], tr = Math.floor(k / 5), S = DESSINES[T.s].script, q = (k + tr) % S.length; L = Object.assign({ n, boutons: 3, neuf: DESSINES[T.s].neuf }, T, { script: S.slice(q).concat(S.slice(0, q)), titre: T.titre + (tr ? " " + (tr + 1) : ""), nouveau: tr ? undefined : T.nouveau }); }
+      const k = n - FIN - 1, T = REVANCHES[k % 5], tr = Math.floor(k / 5), S = DESSINES[T.s].script, q = (k + tr) % S.length; L = Object.assign({ n, boutons: 3, neuf: DESSINES[T.s].neuf }, T, { script: S.slice(q).concat(S.slice(0, q)).slice(0, 4), titre: T.titre + (tr ? " " + (tr + 1) : ""), nouveau: tr ? undefined : T.nouveau }); }
     const v = n <= FIN ? 1 : 0.6 + 0.4 * Math.pow(0.9, n - FIN), coef = 1 + n / 2;
     Object.assign(L, { coef, tele: suite12(1.25, 0.82, m) * v, tele2: suite12(1, 0.62, m) * v, pause: suite12(0.7, 0.34, m) * v, base: suite12(0.9, 0.52, m) * v, geste: suite12(0.75, 0.45, m) * v, zone: n < 3 ? [0.48, 0.95] : [suite12(0.5, 0.58, m), suite12(0.94, 0.89, m)], objectif: fr(1000 * coef) + " points, moins de " + L.tient + " touches reçues" });
     const Q = gerer(L); L.etapes = Q.reduce((a, r) => a + r.length, 0); L.appuis = Q.reduce((a, r) => a + r.reduce((b, e) => b + e.att.length + e.co.appuis, 0), 0); L.k = REG.sansFaute * coef / brutParfait(L); return TOURS[n] = L;
   }
   // Ce que vaut chaque geste, avant d'être ramené à l'échelle du niveau. Deux parts : le geste juste, et sa finesse (de 0 à 1). fini : par appui, une fois l'enchaînement complet.
-  const VAUT = { rompt: [14, 40], recule: [14, 6], pare: [18, 46], tient: [30, 20], J: [30, 0], croixJ: [38, 0], fente: [20, 44], fini: [8, 11] };
+  // La prime « Sans accroc », en fin de manche : aucun échange fautif, et plus de sept gestes fins sur dix (parades, retraites, fentes) faits pile ; elle seule ouvre le platine.
+  const VAUT = { rompt: [28, 20], recule: [26, 4], pare: [36, 24], tient: [30, 20], J: [30, 0], croixJ: [38, 0], fente: [36, 20], fini: [11, 5] };
   const vautGeste = c => c.def ? (c.def === "c" ? "rompt" : "pare") : c.b ? "fente" : c.v ? "croixJ" : "J", vautDef = (L, a) => a === "c" ? "rompt" : a === "v" ? "tient" : L.boutons > 2 ? "pare" : "rompt";
   function brutParfait(L) { let t = 0, serie = 0; const somme = q => VAUT[q][0] + VAUT[q][1]; L.lignes.forEach((R1, i) => R1.forEach((e, j) => { const x = (1 + REG.serie * Math.min(REG.serieMax, serie)) * (i === L.lignes.length - 1 && j === R1.length - 1 ? 2 : 1); let r = 0; for (const a of e.att) r += somme(vautDef(L, a)); for (const g of e.co.g) r += somme(vautGeste(lire[g])); if (e.co.appuis > 1) r += e.co.appuis * somme("fini"); t += r * x; serie++; })); return t; }
 
@@ -66,7 +67,7 @@
       n, L, coef: L.coef, t: 0, evt: [], score: 0, but: 1000 * L.coef, reussi: false, fini: false, vies: L.tient, rep: 0, i: -1, fait: 0, recul: 0, serie: elan ? 2 : 0, serieBest: 0, arme: L.armes ? L.armes[0] : "fleuret",
       moi: { act: "", ta: 0, duree: 0, lig: "", cran: -1, der: -1, tLeve: -9, tCran: -9, def: null, zig: 0, bloque: 0, charge: 0, tampon: null, dir: null, parade: null },
       a: { etat: "repos", te: 0, dur: REG.repos + 0.4, pause: 0, att: null, suite: [], combo: L.lignes[0][0].co, k: 0, vu: [], propre: true, juste: true, cible: "", milieu: 0, ouvertures: 0, der: null, final: false },
-      nets: 0, touches: 0, ripostes: 0, parades: 0, feintes: 0, fleches: 0, file: 0, fileMax: 0, enchaine: 0, tardives: 0, propres: 0, subis: 0, subisRep: 0, faux: 0, tocs: 0, trompes: 0, ratees: 0, vientPare: false,
+      nets: 0, touches: 0, ripostes: 0, parades: 0, feintes: 0, fleches: 0, file: 0, fileMax: 0, enchaine: 0, tardives: 0, propres: 0, subis: 0, subisRep: 0, faux: 0, tocs: 0, fins: 0, piles: 0, trompes: 0, ratees: 0, vientPare: false,
     };
     dit(s, "reprise", 0); return s;
   }
@@ -97,8 +98,8 @@
   function arriver(s) {
     const A = s.a, M = s.moi, q = A.att.vrai, D = juger(s, q); if (!D && A.te < A.att.tele + REG.tard) return; A.der = { q, issue: "touche", t: s.t };
     if (D && D.cle) {
-      const f = D.f; A.der.issue = D.cle; if (D.cle === "rompt" || D.cle === "recule") s.recul = Math.min(3, s.recul + 1); if (D.cle === "pare" && !A.milieu) s.vientPare = true; else if (!A.milieu) s.vientPare = false; if (f >= 0.8 && D.cle !== "tient") { if (D.cle === "pare") s.parades++; dit(s, "parfaite", { q, cle: D.cle }); } else { if (f < 0.35 && !D.recule) s.tardives++; dit(s, D.cle === "pare" ? "pare" : D.cle === "tient" ? "tenu" : "rompu", q); }
-      gagner(s, D.cle, f, f >= 0.8 && D.cle !== "tient" ? (D.cle === "pare" ? "Parade pile !" : "Pile !") : D.recule ? "Rompu" : f > 0.35 ? D.mot : D.cle === "tient" ? "Tenu" : "Trop tôt"); return suivre(s, true);
+      const f = D.f; A.der.issue = D.cle; if (D.cle === "rompt" || D.cle === "recule") s.recul = Math.min(3, s.recul + 1); if (D.cle === "pare" && !A.milieu) s.vientPare = true; else if (!A.milieu) s.vientPare = false; if (D.cle !== "tient" && D.cle !== "recule") { s.fins++; if (f >= 1) s.piles++; } if (f >= 0.95 && D.cle !== "tient") { if (D.cle === "pare") s.parades++; dit(s, "parfaite", { q, cle: D.cle }); } else { if (f < 0.35 && !D.recule) s.tardives++; dit(s, D.cle === "pare" ? "pare" : D.cle === "tient" ? "tenu" : "rompu", q); }
+      gagner(s, D.cle, f, f >= 0.95 && D.cle !== "tient" ? (D.cle === "pare" ? "Parade pile !" : "Pile !") : D.recule ? "Rompu" : f > 0.35 ? D.mot : D.cle === "tient" ? "Tenu" : "Trop tôt"); return suivre(s, true);
     }
     if (D && D.effleure) { A.der.issue = "pare"; A.propre = false; M.def = null; dit(s, "effleure", q); return suivre(s, true); }
     recevoir(s, D ? (D.bord ? "bord" : D.casse ? "casse" : "ligne") : M.act === "f" || M.act === "j" ? "ouverte" : "rien");
@@ -109,7 +110,7 @@
     if (s.vies <= 0) return finir(s); reposer(s, 0.55); if (!A.suite.length) clore(s);
   }
   function clore(s) { const A = s.a; s.fait++; if (A.propre) { s.nets++; s.serie++; s.serieBest = Math.max(s.serieBest, s.serie); } else s.serie = 0; dit(s, "echange", A.propre); }
-  function finir(s) { if (s.fini) return; s.fini = true; s.reussi = s.score >= s.but && s.vies > 0; dit(s, s.reussi ? "victoire" : "defaite"); }
+  function finir(s) { if (s.fini) return; if (s.nets === s.L.etapes) { const v = Math.round(REG.prime * dedans(s.piles / Math.max(1, s.fins), 0.7, 1) * s.coef / 10) * 10, avant = s.score; s.score = Math.min(3000 * s.coef, s.score + v); dit(s, "gain", { v: s.score - avant, raison: "Sans accroc !", fort: true, u: 1 }); } s.fini = true; s.reussi = s.score >= s.but && s.vies > 0; dit(s, s.reussi ? "victoire" : "defaite"); }
 
   /* --- L'enchaînement --- */
   function avancer(s) {
@@ -130,7 +131,7 @@
     if (b === c.b) { M.dir = { t: s.t }; return; } rater(s, "bouton"); // bon bouton sans la bonne croix : les deux pouces ne tombent jamais ensemble, on attend la croix un instant
   }
   function rater(s, q) { const A = s.a; s.faux++; s.file = 0; A.juste = A.propre = false; dit(s, "faute", q); if (s.n < 2 && !A.reprise) { A.reprise = true; return; } A.vu[A.k++] = "non"; avancer(s); } // aux deux premiers niveaux, on peut se reprendre une fois
-  function relacher(s) { const M = s.moi, u = M.charge * vitesse(s) / REG.charge, z = zoneDe(s); M.charge = 0; M.act = "f"; M.ta = 0; M.duree = REG.fente; if (s.a.etat !== "ouvert") return; const mi = (z[0] + z[1]) / 2, r = u < z[0] ? 0.5 * u / z[0] : u > z[1] ? 0.3 : Math.abs(u - mi) < (z[1] - z[0]) * REG.coeur ? 1 : 0.75; if (r < 0.7) s.ratees++; /* au cœur de la zone verte, la fente est pile */ porter(s, lire[s.a.combo.g[s.a.k]], r); }
+  function relacher(s) { const M = s.moi, u = M.charge * vitesse(s) / REG.charge, z = zoneDe(s); M.charge = 0; M.act = "f"; M.ta = 0; M.duree = REG.fente; if (s.a.etat !== "ouvert") return; const mi = (z[0] + z[1]) / 2, r = u < z[0] ? 0.5 * u / z[0] : u > z[1] ? 0.3 : Math.abs(u - mi) < (z[1] - z[0]) * REG.coeur ? 1 : 0.75; s.fins++; if (r >= 1) s.piles++; if (r < 0.7) s.ratees++; /* au cœur de la zone verte, la fente est pile */ porter(s, lire[s.a.combo.g[s.a.k]], r); }
 
   /* --- Les gestes --- */
   function croix(s, d) {
@@ -160,7 +161,7 @@
   const pl = (n, a, b) => n + " " + (n > 1 ? b || a + "s" : a);
   function detail(s) { // ce qui a rapporté, ce qui a coûté, et une seule chose à travailler
     const T = [pl(s.nets, "échange") + " sans faute sur " + s.L.etapes, pl(s.enchaine, "enchaînement complet", "enchaînements complets")]; if (s.subis) T.push(pl(s.subis, "touche reçue", "touches reçues"));
-    const D = [[s.subis * 3, "regardez son bras : il dit la ligne"], [s.faux * 1.6, "lisez toute la partition avant d'appuyer"], [s.tocs * 1.5, "ne touchez que quand il est ouvert"], [s.trompes * 1.8, "à la feinte, attendez la deuxième ligne"], [s.ratees * 1.2, "lâchez la fente quand la jauge est au vert"], [s.tardives * 0.5, "défendez-vous plus tard, quand le signe est plein"]].sort((a, b) => b[0] - a[0])[0]; return T.join(", ") + (D[0] > 0 ? ". À travailler : " + D[1] : s.nets === s.L.etapes ? ". Partition parfaite" : "");
+    const D = [[s.subis * 3, "regardez son bras : il dit la ligne"], [s.faux * 1.6, "lisez toute la partition avant d'appuyer"], [s.tocs * 1.5, "ne touchez que quand il est ouvert"], [s.trompes * 1.8, "à la feinte, attendez la deuxième ligne"], [s.ratees * 1.2, "lâchez la fente quand la jauge est au vert"], [s.tardives * 0.5, "défendez-vous plus tard, quand le signe est plein"]].sort((a, b) => b[0] - a[0])[0]; return T.join(", ") + (D[0] > 0 ? ". À travailler : " + D[1] : s.nets === s.L.etapes ? s.piles < s.fins * 0.9 ? ". Pour le platine : défendez-vous quand le signe est plein" : ". Partition parfaite" : "");
   }
   const score = s => s.score, stats = s => ({ touches: s.touches, ripostes: s.ripostes, parades: s.parades, feintes: s.feintes, fleches: s.fleches, serie: s.fileMax });
   /* ==================== 2. Le dessin ==================== */
@@ -476,9 +477,9 @@
     const flotte = (x, y, mot, c, r) => { for (const g of grains) if (g.mot && g.t < 0.5) g.y -= 17; grains.push({ x, y, vx: 0, vy: -34, t: 0, d: 0.95, mot, c, r: r || 16 }); }, heurt = (a, f) => { if (!calme) choc = [Math.cos(a) * f, -Math.sin(a) * f, 0.13]; };
     const SONS = { signe: 0, touche: 1, pare: 1, parfaite: 1, recu: 1, effleure: 1, faute: 1, victoire: 1 };
     function reagir(e, v) {
-      if (window.PharmacoArcadeSon && SONS[e]) PharmacoArcadeSon.evt(e === "parfaite" && v.cle !== "pare" ? "pare" : e, { combo: s.serie }); else if (window.PharmacoArcadeSon) { const k = { charge: "longue", toc: "bloque", reprise: "allez", rompu: "effleure", tenu: "bloque", enchaine: v && v.appuis > 4 ? "botte" : "" }[e]; if (k) PharmacoArcadeSon.evt(k, { combo: s.serie }); }
+      if (window.PharmacoArcadeSon && SONS[e]) PharmacoArcadeSon.evt(e === "parfaite" && v.cle !== "pare" ? "pare" : e, { combo: s.serie, rang: e === "touche" ? v.k : undefined }); else if (window.PharmacoArcadeSon) { const k = { charge: "longue", toc: "bloque", reprise: "allez", enchaine: v && v.appuis > 4 ? "botte" : "enchaine", objectif: "objectif", propre: "propre", final: "final", referme: "referme", sansligne: "sansligne" }[e]; if (k) PharmacoArcadeSon.evt(k, { combo: s.serie }); }
       const m0 = E.P1 || { buste: [120, 300], bout: [180, 290], tete: [120, 240] }, a0 = E.P2 || { buste: [250, 300], bout: [190, 290], tete: [250, 240] }, mi = [(m0.bout[0] + a0.bout[0]) / 2, (m0.bout[1] + a0.bout[1]) / 2];
-      if (e === "gain") { if (!v.v) return; if (v.fort) { dire(v.raison + "  +" + fr(v.v), Y, 24, 1.15); return; } const def = /Par|Pile|Romp|Tenu|tôt/.test(v.raison), p = def ? [m0.tete[0] + 14, m0.tete[1] - 34] : [a0.tete[0] - 6, a0.tete[1] - 30]; flotte(p[0], p[1], v.raison + " +" + fr(v.v), v.u >= 0.8 && /ile/.test(v.raison) ? VERT : Y, 16); return; }
+      if (e === "gain") { if (!v.v) return; if (v.fort) { dire(v.raison + "  +" + fr(v.v), Y, 24, s.fini || s.nets === L.etapes ? 2.2 : 1.15); return; } const def = /Par|Pile|Romp|Tenu|tôt/.test(v.raison), p = def ? [m0.tete[0] + 14, m0.tete[1] - 34] : [a0.tete[0] - 6, a0.tete[1] - 30]; flotte(p[0], p[1], v.raison + " +" + fr(v.v), v.u >= 0.8 && /ile/.test(v.raison) ? VERT : Y, 16); return; }
       if (e === "objectif") { objT = tv; dire("Objectif atteint !", VERT, 25, 1.3); note(784, 0, 0.2, 0.09); note(1046, 0.1, 0.3, 0.09); return; }
       if (e === "touche") { const [x, y] = a0.buste, yy = v.v === "h" ? a0.tete[1] + 28 : v.v === "b" ? y + 32 : y; E.tamp[1].push({ u: 0 }); if (E.tamp[1].length > 9) E.tamp[1].shift(); E.lampes[0] = 1; heurt(0, v.fente ? 6 : 3); onde(x, yy, v.fente ? 58 : 40, C, 0.3); eclats(x, yy, v.fente ? 12 : 7, [Y, MOI, C], 160); note(92 + 7 * Math.min(8, v.k), 0, 0.09, 0.2, "sine"); if (BI) BI.serie(s.serie + v.k); vib(v.fente ? "boum" : "coup"); return; }
       if (e === "recu") { const [x, y] = m0.buste; E.tamp[0].push({ u: 0 }); if (E.tamp[0].length > 9) E.tamp[0].shift(); E.lampes[1] = 1; heurt(PI, 6); onde(x, y, 54, ADV, 0.32); eclats(x, y, 8, [ADV, C], 130); note(180, 0.02, 0.2, 0.08, "sawtooth"); vib("rate"); dire({ ligne: "Mauvaise ligne", casse: "Coup en force : rompez", bord: "Hors piste !", ouverte: "Trop pressé" }[v] || (s.a.att && s.a.att.vrai === "v" ? "Emporté par le vent" : "Touché !"), "#FFC2CE", 22); return; }
@@ -487,7 +488,7 @@
       if (e === "signe" || e === "change") { note(v === "h" ? 587 : v === "b" ? 392 : 262, 0, 0.08, 0.06, "sine"); if (e === "change") vib("tic"); vus[v] = (vus[v] || 0) + 1; return; } if (e === "charge") { vus.fente = (vus.fente || 0) + 1; note(330, 0, 0.12, 0.05, "sine"); return; } if (e === "leve") { note(420, 0, 0.05, 0.05, "sine"); return; }
       if (e === "echange") { if (v) serieT = tv; return; } if (e === "final") { dire("Dernier échange : tout compte double", Y, 20, 1.6); return; } if (e === "propre") { dire("Assaut sans être touché", VERT, 21, 1.2); return; }
       if (e === "reprise") { const a = cleAdv(s); if (a !== E.adv) { E.adv = a; E.tamp[1] = []; E.pa = null; E.ta = null; } if (L.relais && v) { E.pm = null; E.tm = null; E.tamp[0] = []; } if (L.armes) armeT = 0; if (L.adv.length > 2 || L.relais) entreT = 0; return; } if (e === "entre") { E.adv = v; E.tamp[1] = []; E.pa = null; E.ta = null; return; }
-      if (e === "victoire") { dire(L.relais ? "L'équipe l'emporte !" : "Assaut gagné !", Y, 28, 2.2); E.fete = 4; eclats(180, 200, 40, [Y, O, VERT, P, C], 220, 1); vib("fin"); if (!calme) { lentT = 0.5; basT = 1; } return; } if (e === "defaite") { dire(s.vies <= 0 ? "Trop de touches reçues" : "Objectif manqué", "#FFC2CE", 24, 2); vib("rate"); }
+      if (e === "victoire") { if (s.nets < L.etapes) dire(L.relais ? "L'équipe l'emporte !" : "Assaut gagné !", Y, 28, 2.2); /* sans une faute, la prime « Sans accroc » reste à l'écran */; E.fete = 4; eclats(180, 200, 40, [Y, O, VERT, P, C], 220, 1); vib("fin"); if (!calme) { lentT = 0.5; basT = 1; } return; } if (e === "defaite") { dire(s.vies <= 0 ? "Trop de touches reçues" : "Objectif manqué", "#FFC2CE", 24, 2); vib("rate"); }
     }
 
     /* --- Le bandeau : vos vies, l'assaut, le chemin jusqu'à l'objectif (la même somme que le score du haut) --- */
