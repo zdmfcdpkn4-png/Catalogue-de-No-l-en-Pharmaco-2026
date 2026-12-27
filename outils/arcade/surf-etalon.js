@@ -9,7 +9,7 @@ globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
 require(process.env.SURF || require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'surf.js'));
 const J = PharmacoArcadeNiveaux.surf._coeur, { joueur, PROFILS } = require('./surf-joueurs.js');
 let g = 11; const alea = () => { g = g + 0x6D2B79F5 | 0; let x = Math.imul(g ^ g >>> 15, 1 | g); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }, gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.73;
-function partie(nom, n, graine, forme, elan) { const s = J.creer(n, elan), pas = joueur(J, s, nom, graine, forme); while (!s.fini && s.t < 400) { pas(1 / 60); J.pas(s, 1 / 60); s.evt.length = 0; } return s; }
+function partie(nom, n, graine, forme, elan, retards) { const s = J.creer(n, elan, retards), pas = joueur(J, s, nom, graine, forme); while (!s.fini && s.t < 400) { pas(1 / 60); J.pas(s, 1 / 60); s.evt.length = 0; } return s; }
 const forme = () => Math.max(0.6, 1 + gauss() * 0.2), pc = (T, u) => T[Math.min(T.length - 1, Math.floor(u * T.length))];
 if (process.argv[2] === 'totaux') {
   const K = +(process.argv[3] || 300), seul = process.argv[4] ? process.argv[4] - 1 : -1;
@@ -36,7 +36,7 @@ if (process.argv[2] === 'totaux') {
   for (const nom in PROFILS) {
     if (process.argv[3] && process.argv[3] !== nom) continue;
     const par = [], med = [0, 0, 0, 0, 0], att = Array(20).fill(0); let temps = 0, pts = 0, niv = 0;
-    for (let i = 0; i < K; i++) { const f = forme(); for (let n = 0; n < 30; n++) { if (n < 20) att[n]++; const s = partie(nom, n, 5000 + i * 131 + n * 7, f * (0.9 + alea() * 0.2)), r = par[n] = par[n] || { j: 0, g: 0, t: 0, sc: 0 }; r.j++; r.t += s.t; temps += s.t; pts += J.score(s); { const q = J.score(s) / (1 + n / 2); med[!s.reussi ? 0 : q < 1875 ? 1 : q < 2250 ? 2 : q < 2450 ? 3 : 4]++; } if (!s.reussi) break; r.g++; niv++; r.sc += J.score(s) / (1 + n / 2); } }
+    for (let i = 0; i < K; i++) { const f = forme(), rt = []; for (let n = 0; n < 30; n++) { if (n < 20) att[n]++; const s = partie(nom, n, 5000 + i * 131 + n * 7, f * (0.9 + alea() * 0.2), false, rt), r = par[n] = par[n] || { j: 0, g: 0, t: 0, sc: 0 }; r.j++; r.t += s.t; temps += s.t; pts += J.score(s); { const q = J.score(s) / (1 + n / 2); med[!s.reussi ? 0 : q < 1875 ? 1 : q < 2250 ? 2 : q < 2450 ? 3 : 4]++; } if (!s.reussi) break; r.g++; niv++; r.sc += J.score(s) / (1 + n / 2); } }
     console.log(nom.padEnd(10), 'niveaux réussis :', (niv / K).toFixed(1), '| durée de partie :', Math.round(temps / K), 's | score :', Math.round(pts / K), '| part des parties qui atteignent le niveau 1, 2, … :', att.map(x => Math.round(100 * x / K)).join(' '));
     console.log('           médailles, en % des niveaux joués : manqué, bronze, argent, or, platine :', med.map(x => Math.round(1000 * x / med.reduce((a, b) => a + b, 0)) / 10).join(' '));
     console.log('           par niveau (réussite, durée, score d\'une réussite ramené au niveau 1) :', par.slice(0, 15).map((r, i) => `${i + 1}: ${Math.round(100 * r.g / r.j)}% ${Math.round(r.t / r.j)}s ${r.g ? Math.round(r.sc / r.g) : '-'}`).join(' | '));

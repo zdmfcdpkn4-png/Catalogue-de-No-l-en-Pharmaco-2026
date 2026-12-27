@@ -1,7 +1,6 @@
 /* Le surf du tube à essai : la borne de surf de la salle d'arcade. Contrat : outils/arcade/CONTRAT.md.
-   Un seul doigt, posé : il prend la vague (le lever quand elle soulève la planche donne un départ canon), puis il guide la planche ; vers le bas elle
-   accélère, vers le haut elle remonte la vague ; le lever à la lèvre lance la figure, d'autant plus haute que l'on va vite ; tenir sans bouger, c'est le tube.
-   Tout se joue à la distance du déferlement : devant, la vague s'éteint ; derrière, la mousse rattrape.
+   Une vague est une suite de figures annoncées par un signe et un prix ; chaque figure est une courte suite de gestes à un doigt (glisser, lever, toucher, tenir),
+   à faire quand l'anneau se referme : juste, bien ou « Pile », payé selon la précision. Trois figures « Pile » de suite montent le multiplicateur ; deux ratées, la mousse rattrape.
    Chaque niveau change de plage, de houle et de règle. Le cœur (vague, vitesse, figures, adversaires) est séparé du dessin et exposé sous _coeur
    pour l'étalon (outils/arcade/surf-etalon.js). La vague est une vraie surface en trois dimensions, calculée ici, puis peinte par la carte
    graphique (WebGL) ; sans carte graphique, la même surface est peinte en facettes. */
@@ -35,54 +34,57 @@
   const RIVAUX = [{ nom: "Gélule", a: R, b: C }, { nom: "Sirop", a: "#C4622A", b: Y }, { nom: "Comprimé", a: "#8E86C4", b: C }, { nom: "Ampoule", a: "#3E8FD0", b: "#FFFFFF" }, { nom: "Collyre", a: G, b: C }];
   const REG = {
     premier: 1.35, avance: 0.95, seuil: 28, main: 0.03,          // le premier temps ; durée de l'anneau ; longueur d'une glissade (360 de large) ; ce qu'elle prend au doigt
-cran: 3, mulMax: 3, fin: 0.25, parts: [0.45, 0.75, 1], tenue: 0.36,   // réussites « Pile » par cran de multiplicateur ; part d'un geste : juste, bien, pile ; fin : ce que la précision ajoute à un « Pile » ; prime des vagues tenues
+    cran: 3, mulMax: 3, cal: [24, 2, -0.03, 0.1], fin: 0.8, parts: [0.5, 0.75, 1], tenue: 0.36,   // réussites « Pile » par cran de multiplicateur ; part d'un geste : juste, bien, pile ; fin : ce que la précision ajoute à un « Pile » ; prime des vagues tenues ; cal : gestes retenus pour le recentrage, amortissement, bornes (s)
     reprise: 1.75, creux: 0.5, tube: 1.35, vo: 1.25, remonte: 1.05, sortie: 0.6, bilan: 0.55, rival: 1.3,
   };
   // Les niveaux. haut : hauteur de la vague (m) ; vp : vitesse ; pas : temps entre deux gestes ; air : répit entre deux figures ; pile, bien : demi-fenêtres du geste ; vue : avance des signes ; prix : échelle des prix.
   // V : les vagues ; « a/b » : au choix ; « * » : en or, prix doublé ; « ? » : tirée au sort dans tir.
   const NIVEAUX = [
-    { titre: "Les petites mousses du matin", court: "les petites mousses", lieu: "matin", haut: 1.5, vp: 0.94, pas: 0.62, air: 0.7, pile: 0.054, bien: 0.34, vue: 2.4, prix: 1.3,
+    { titre: "Les petites mousses du matin", court: "les petites mousses", lieu: "matin", haut: 1.5, vp: 0.94, pas: 0.62, air: 0.7, pile: 0.086, bien: 0.34, vue: 2.4, prix: 0.92,
       V: ["creux pipette creux pipette creux pipette", "creux pipette creux capsule creux pipette", "creux capsule creux pipette creux capsule*"] },
-    { titre: "La grande plage, plein soleil", court: "la grande plage", lieu: "plage", haut: 1.9, vp: 0.98, pas: 0.6, air: 0.62, pile: 0.053, bien: 0.3, vue: 2.3, prix: 0.66, jeu: "choix", nouveau: "Deux signes côte à côte : le sûr ou le risqué",
+    { titre: "La grande plage, plein soleil", court: "la grande plage", lieu: "plage", haut: 1.9, vp: 0.98, pas: 0.6, air: 0.62, pile: 0.08, bien: 0.33, vue: 2.3, prix: 0.48, jeu: "choix", nouveau: "Deux signes côte à côte : le sûr ou le risqué",
       V: ["creux pipette creux/effervescent creux capsule pipette", "creux/effervescent pipette creux/effervescent capsule creux pipette", "creux pipette creux/effervescent capsule creux effervescent*"] },
-    { titre: "Le récif : le tube à essai", court: "le récif", lieu: "recif", haut: 2.3, vp: 1, pas: 0.57, air: 0.56, pile: 0.052, bien: 0.19, vue: 2.2, prix: 0.505, jeu: "tube", nouveau: "Le tube : posez le doigt, tenez, sortez au bon moment",
+    { titre: "Le récif : le tube à essai", court: "le récif", lieu: "recif", haut: 2.3, vp: 1, pas: 0.57, air: 0.56, pile: 0.074, bien: 0.26, vue: 2.2, prix: 0.385, jeu: "tube", nouveau: "Le tube : posez le doigt, tenez, sortez au bon moment",
       V: ["creux pipette tube creux pipette tube", "creux capsule tube creux/effervescent pipette tube", "creux tube capsule creux/effervescent pipette tube*"] },
-    { titre: "Houle d'orage", court: "l'orage", lieu: "orage", haut: 2.6, vp: 1.02, pas: 0.54, air: 0.52, pile: 0.051, bien: 0.17, vue: 2.1, prix: 0.462, jeu: "ferme", nouveau: "La vague se ferme : signe rouge, réagissez vite",
+    { titre: "Houle d'orage", court: "l'orage", lieu: "orage", haut: 2.6, vp: 1.02, pas: 0.54, air: 0.52, pile: 0.069, bien: 0.25, vue: 2.1, prix: 0.36, jeu: "ferme", nouveau: "La vague se ferme : signe rouge, réagissez vite",
       V: ["creux pipette suspension creux capsule suspension pipette", "creux suspension pipette/capsule retour suspension creux pipette", "creux capsule suspension retour creux/effervescent suspension centrifugeuse*"] },
-    { titre: "Longboard : au bout du blister", court: "le longboard", lieu: "lagon", haut: 1.6, vp: 0.94, pas: 0.52, air: 0.5, pile: 0.05, bien: 0.15, vue: 2.1, prix: 0.555, jeu: "nez", nouveau: "La danse au bord de la planche, de gauche à droite",
+    { titre: "Longboard : au bout du blister", court: "le longboard", lieu: "lagon", haut: 1.6, vp: 0.94, pas: 0.52, air: 0.5, pile: 0.064, bien: 0.17, vue: 2.1, prix: 0.43, jeu: "nez", nouveau: "La danse au bord de la planche, de gauche à droite",
       V: ["creux bord pipette creux bord retour", "creux bord retour pipette/capsule bord creux", "creux bord pipette bord retour bord*"] },
-    { titre: "Le couchant : l'ordonnance", court: "le couchant", lieu: "couchant", haut: 2.4, vp: 1.02, pas: 0.5, air: 0.47, pile: 0.049, bien: 0.14, vue: 2, prix: 0.45, jeu: "ordo", nouveau: "Quatre figures prescrites : la première fois compte double",
+    { titre: "Le couchant : l'ordonnance", court: "le couchant", lieu: "couchant", haut: 2.4, vp: 1.02, pas: 0.5, air: 0.47, pile: 0.06, bien: 0.157, vue: 2, prix: 0.372, jeu: "ordo", nouveau: "Quatre figures prescrites : la première fois compte double",
       V: ["creux pipette retour creux/effervescent capsule pipette", "creux capsule retour pipette/centrifugeuse creux effervescent", "creux/effervescent retour capsule pipette/centrifugeuse creux centrifugeuse"] },
-    { titre: "La vague artificielle", court: "le bassin à vagues", lieu: "bassin", haut: 2.1, vp: 1.03, pas: 0.52, air: 0.46, pile: 0.048, bien: 0.135, vue: 2, prix: 0.385, jeu: "prog", nouveau: "La même vague quatre fois, toujours plus vite",
+    { titre: "La vague artificielle", court: "le bassin à vagues", lieu: "bassin", haut: 2.1, vp: 1.03, pas: 0.52, air: 0.46, pile: 0.057, bien: 0.148, vue: 2, prix: 0.313, jeu: "prog", nouveau: "La même vague quatre fois, toujours plus vite",
       V: ["creux capsule tube retour effervescent*", "creux capsule tube* retour effervescent", "creux capsule* tube retour effervescent", "creux capsule tube retour effervescent*"] },
-    { titre: "La nuit phosphorescente", court: "la nuit", lieu: "nuit", haut: 2.4, vp: 1.04, pas: 0.48, air: 0.44, pile: 0.048, bien: 0.155, vue: 1.05, prix: 0.41, jeu: "plancton", nouveau: "Dans le noir, les signes sortent tard : éclairez l'eau",
+    { titre: "La nuit phosphorescente", court: "la nuit", lieu: "nuit", haut: 2.4, vp: 1.04, pas: 0.48, air: 0.44, pile: 0.055, bien: 0.175, vue: 1.05, prix: 0.34, jeu: "plancton", nouveau: "Dans le noir, les signes sortent tard : éclairez l'eau",
       V: ["creux lumiere ? retour lumiere ?", "lumiere ? capsule lumiere pipette/centrifugeuse ?", "creux lumiere ? tube lumiere ? centrifugeuse*"], tir: ["pipette", "capsule", "retour", "effervescent"] },
-    { titre: "La grosse vague", court: "la grosse vague", lieu: "geante", haut: 9, vp: 1.04, pas: 0.46, air: 0.42, pile: 0.047, bien: 0.14, vue: 1.9, prix: 0.395, jeu: "clapot", nouveau: "Neuf mètres d'eau : esquivez les bosses au dernier moment",
+    { titre: "La grosse vague", court: "la grosse vague", lieu: "geante", haut: 9, vp: 1.04, pas: 0.46, air: 0.42, pile: 0.052, bien: 0.17, vue: 1.9, prix: 0.326, jeu: "clapot", nouveau: "Neuf mètres d'eau : esquivez les bosses au dernier moment",
       V: ["creux dessus pipette dessous capsule dessus retour", "creux dessous retour dessus ? dessous pipette/centrifugeuse", "dessus creux dessous capsule dessus ? dessous centrifugeuse*"], tir: ["pipette", "capsule", "retour", "tube"] },
-    { titre: "Le duel du soir", court: "le duel", lieu: "plage", soir: 1, haut: 2.3, vp: 1.05, pas: 0.45, air: 0.4, pile: 0.046, bien: 0.135, vue: 1.9, prix: 0.37, jeu: "duel", k: 1, nouveau: "Gélule surfe avec vous : son score est à battre",
+    { titre: "Le duel du soir", court: "le duel", lieu: "plage", soir: 1, haut: 2.3, vp: 1.05, pas: 0.45, air: 0.4, pile: 0.05, bien: 0.165, vue: 1.9, prix: 0.303, jeu: "duel", k: 1, nouveau: "Gélule surfe avec vous : son score est à battre",
       V: ["creux ? pipette/centrifugeuse retour ? tube capsule", "creux ? suspension pipette/centrifugeuse ? creux/effervescent", "creux/effervescent ? retour pipette/centrifugeuse tube ? centrifugeuse*"], tir: ["pipette", "capsule", "retour", "effervescent"] },
-    { titre: "Le tube de cristal", court: "le tube de cristal", lieu: "cristal", haut: 2.9, vp: 1.06, pas: 0.44, air: 0.4, pile: 0.045, bien: 0.128, vue: 1.9, prix: 0.345, jeu: "cristal", nouveau: "Le tube profond : tenez, montez, descendez, levez",
+    { titre: "Le tube de cristal", court: "le tube de cristal", lieu: "cristal", haut: 2.9, vp: 1.06, pas: 0.44, air: 0.4, pile: 0.048, bien: 0.148, vue: 1.9, prix: 0.275, jeu: "cristal", nouveau: "Le tube profond : tenez, montez, descendez, levez",
       V: ["creux profond pipette tube capsule profond", "creux tube retour profond pipette/centrifugeuse tube", "profond capsule tube creux/effervescent profond*"] },
-    { titre: "La grande finale", court: "la finale", lieu: "recif", lieux: ["recif", "orage", "couchant", "nuit"], haut: 2.7, vp: 1.08, pas: 0.42, air: 0.37, pile: 0.045, bien: 0.13, vue: 1.8, prix: 0.312, jeu: "finale", k: 1, nouveau: "Quatre lieux, cinq adversaires, une seule place",
+    { titre: "La grande finale", court: "la finale", lieu: "recif", lieux: ["recif", "orage", "couchant", "nuit"], haut: 2.7, vp: 1.08, pas: 0.42, air: 0.37, pile: 0.046, bien: 0.158, vue: 1.8, prix: 0.256, jeu: "finale", k: 1, nouveau: "Quatre lieux, cinq adversaires, une seule place",
       V: ["creux tube ? profond pipette/centrifugeuse", "creux suspension ? retour suspension creux/effervescent", "retour ? creux/effervescent capsule pipette/centrifugeuse", "lumiere ? profond pipette/centrifugeuse lumiere centrifugeuse*"], tir: ["pipette", "capsule", "retour", "effervescent"] },
   ];
   const SUITE = [3, 7, 5, 10, 8, 6, 2, 11];   // au-delà des niveaux dessinés, la tournée reprend, plus vite à chaque fois
   const ORDO = ["pipette", "capsule", "retour", "effervescent"];
   function tour(n) {
     n = Math.max(0, Math.floor(n) || 0); const M = NIVEAUX.length, i = n < M ? n : SUITE[(n - M) % SUITE.length], c = NIVEAUX[i], t = Object.assign({}, c), sup = Math.max(0, n - M + 1); t.n = n; t.i = i; t.nb = t.V.length; t.mul = i < 1 ? 2 : 3; t.but = 1000 * (1 + n / 2); t.tenue = Math.round(t.but * REG.tenue / t.nb / 10) * 10;
-    if (sup) { const k = Math.pow(0.95, sup); t.titre = "Reprise " + sup + " : " + c.court; t.vp = Math.min(1.24, Math.max(c.vp, 1.06) + 0.012 * sup); t.pas = Math.max(0.32, Math.min(c.pas, 0.42) * Math.sqrt(k)); t.air = Math.max(0.26, Math.min(c.air, 0.37) * k); t.pile = Math.max(0.034, 0.045 * k); t.bien = Math.max(0.1, 0.13 * k); t.prix = c.prix * Math.pow(0.94, sup); delete t.nouveau; if (sup % 3 === 1) t.nouveau = "La tournée reprend, houle plus rapide : " + c.court; }
+    if (sup) { const k = Math.pow(0.92, sup); t.titre = "Reprise " + sup + " : " + c.court; t.vp = Math.min(1.24, Math.max(c.vp, 1.06) + 0.012 * sup); t.pas = Math.max(0.32, Math.min(c.pas, 0.42) * Math.sqrt(k)); t.air = Math.max(0.26, Math.min(c.air, 0.37) * k); t.pile = Math.max(0.02, 0.046 * k); t.bien = Math.max(0.045, 0.158 * k); t.prix = c.prix * Math.pow(0.92, sup); delete t.nouveau; if (sup % 3 === 1) t.nouveau = "La tournée reprend, houle plus rapide : " + c.court; }
     t.moyen = t.pile + (t.bien - t.pile) * 0.45; t.objectif = t.jeu === "duel" ? "Battre Gélule : " + milliers(t.but) + " points" : t.k ? "Gagner la finale : " + milliers(t.but) + " points" : "Réunir " + milliers(t.but) + " points en " + t.nb + " vagues"; return t;
   }
   const melange = g => () => { g = g + 0x6D2B79F5 | 0; let x = Math.imul(g ^ g >>> 15, 1 | g); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
   const dire = (s, k, o) => s.evt.push(Object.assign({ k }, o)), dix = v => Math.max(10, Math.round(v / 10) * 10);
-  function creer(n, elan) {
+  function creer(n, elan, retards) {   // retards : les derniers écarts du joueur, repris d'un niveau à l'autre
     const T = tour(n), al = melange(7919 * (T.n + 1)), s = {   // à armes égales : un niveau propose toujours les mêmes vagues, dans le même ordre, à tout le monde
       n, T, al, t: 0, acc: 0, tp: 0, phase: "serie", i: 0, tenu: false, main: { x: 0, y: 0, der: "", t: -9 }, vagues: [], iv: 0, ride: null, serie: elan ? 1 : 0, mul: 1, turbo: 0, pts: 0, rates: 0, notes: [], file: [], ix: 0, lieu: T.lieu, regle: T.jeu,
-      ordo: T.jeu === "ordo" ? ORDO.map(k => ({ k, fait: 0 })) : null, evt: [], fautes: [], gagne: {}, perdu: {}, fini: false, reussi: false, place: 0, cible: T.but, vu: 0, stats: { vagues: 0, figures: 0, sauts: 0, tube: 0, long: 0, meilleure: 0 },
+      ordo: T.jeu === "ordo" ? ORDO.map(k => ({ k, fait: 0 })) : null, evt: [], fautes: [], retards: retards || [], cal: 0, gagne: {}, perdu: {}, fini: false, reussi: false, place: 0, cible: T.but, vu: 0, stats: { vagues: 0, figures: 0, sauts: 0, tube: 0, long: 0, meilleure: 0 },
     };
     if (T.k) s.riv = (T.jeu === "duel" ? RIVAUX.slice(0, 1) : RIVAUX).map((r, i) => { const but = (T.but - 10) * (1 - 0.09 * i), p = []; for (let j = 0; j < T.nb; j++) p.push(0.8 + al() * 0.4); const som = p.reduce((a, b) => a + b, 0); let reste = but; return Object.assign({ pts: p.map((x, j) => { const v = j === T.nb - 1 ? reste : Math.round(x / som * but / 10) * 10; reste -= v; return Math.round(v / 10) * 10; }) }, r); });
-    lancer(s); return s;
+    caler(s); lancer(s); return s;
   }
+  // Un écran, un doigt ou un clavier ont un retard constant : le juge se recentre peu à peu sur l'écart moyen des derniers gestes du joueur, dans des bornes étroites.
+  // Il n'enlève que le retard, le même pour tous les gestes ; la dispersion, elle, reste entière : un joueur irrégulier n'y gagne rien.
+  function caler(s) { const L = s.retards; if (L.length > REG.cal[0]) L.shift(); s.cal = borne(L.reduce((a, b) => a + b, 0) / (L.length + REG.cal[1]), REG.cal[2], REG.cal[3]); }
   const cumul = (s, r, j) => r.pts.slice(0, j).reduce((a, b) => a + b, 0), total = s => s.pts, score = s => Math.min(3 * s.T.but, s.pts), place = (s, j) => s.riv ? 1 + s.riv.filter(r => cumul(s, r, j) >= s.pts).length : 0, arrivee = () => REG.premier;
 
   /* --- La suite de figures --- */
@@ -112,12 +114,12 @@ cran: 3, mulMax: 3, fin: 0.25, parts: [0.45, 0.75, 1], tenue: 0.36,   // réussi
 
   /* --- Le juge --- */
   function juger(s, g) {
-    const A = actif(s); if (!A) return; let p = A.pas[A.p]; if (s.t < ouvre(s, A)) return; const glisse = "BHGD".includes(g), e = s.t - p.t - (glisse ? REG.main : 0);
+    const A = actif(s); if (!A) return; let p = A.pas[A.p]; if (s.t < ouvre(s, A) + s.cal) return; const glisse = "BHGD".includes(g), e = s.t - p.t - s.cal - (glisse ? REG.main : 0);
     if ("BHGD".includes(p.g)) {
       if (!glisse) return; if (A.alt && !A.p && g === A.alt.pas[0].g) prendre(s, A); else if (g !== p.g) { manquer(s, "sens"); return; } p = A.pas[A.p];
     } else if (p.g === "L") { if (glisse || g === "L" && e < -s.T.bien && !A.tient || g === "T" && A.tient) return; }   // un doigt levé trop vite après une glissade n'est pas une faute : on touche alors au bon moment
     else if (g !== "T") return;
-    if (e < -s.T.bien) { manquer(s, "tot"); return; } valider(s, A, p, e);
+    if (e < -s.T.bien) { manquer(s, "tot"); return; } valider(s, A, p, e); s.retards.push(e + s.cal); caler(s);
   }
   // Le choix se fait par le premier geste : la figure retenue prend la place, la suite se recale.
   function prendre(s, A) { const f0 = fin(A), B = A.alt; Object.assign(A, { f: B.f, pas: B.pas, prix: B.prix, or: B.or, ose: 1 }); decaler(s, s.ix + 1, fin(A) - f0); }
@@ -143,7 +145,7 @@ cran: 3, mulMax: 3, fin: 0.25, parts: [0.45, 0.75, 1], tenue: 0.36,   // réussi
   function payer(s, A, x) { const gain = x > 0 ? dix(A.prix * x * s.mul) : 0; s.pts += gain; s.gagne[A.f] = (s.gagne[A.f] || 0) + gain; if (gain && s.pts - gain < s.cible && s.pts >= s.cible) dire(s, "objectif"); return gain; }
   function reussir(s, A) {
     if (A.manque) { rater(s, A.manque); return; }
-    const x = note(A), v = x >= 0.93 ? 2 : x >= 0.62 ? 1 : 0, D = s.ride, mul = s.mul, gain = payer(s, A, x), pire = A.pas.reduce((a, p) => a.part < p.part ? a : p); A.etat = 1; s.rates = 0; s.stats.figures++; s.faites++; if (v > 1) s.pile++; if (FIG[A.f].air) s.stats.sauts++; D.but = D.fig || A.f === "creux" ? D.but : 0.5; if (!D.tube) D.butq = 0.6; D.mou = 0; if (A.f === "lumiere") D.lum = 1; else if (s.lieu === "nuit") D.lum = Math.min(1, D.lum + 0.3);
+    const x = note(A), net = A.pas.reduce((a, p) => a + Math.min(1, p.part), 0) / A.pas.length, v = net >= 0.93 ? 2 : net >= 0.62 ? 1 : 0, D = s.ride, mul = s.mul, gain = payer(s, A, x), pire = A.pas.reduce((a, p) => a.part < p.part ? a : p); A.etat = 1; s.rates = 0; s.stats.figures++; s.faites++; if (v > 1) s.pile++; if (FIG[A.f].air) s.stats.sauts++; D.but = D.fig || A.f === "creux" ? D.but : 0.5; if (!D.tube) D.butq = 0.6; D.mou = 0; if (A.f === "lumiere") D.lum = 1; else if (s.lieu === "nuit") D.lum = Math.min(1, D.lum + 0.3);
     if (s.ordo && A.or) { const o = s.ordo.find(y => y.k === A.f); if (o) o.fait = 1; } if (v > 1) grimper(s); dire(s, "reussi", { fig: A.f, v, x, e: pire.e, prix: A.prix, mul, gain, or: A.or, ose: A.ose, h: FIG[A.f].h || 0 }); suivante(s, A);
   }
   function grimper(s) { const av = s.mul; s.serie = Math.min(REG.cran * s.T.mul, s.serie + 1); s.mul = Math.min(s.T.mul, 1 + Math.floor(s.serie / REG.cran)); s.turbo = s.mul >= s.T.mul ? 1 : 0; if (s.mul > av) dire(s, s.turbo ? "pleinpot" : "mult", { mul: s.mul }); }
@@ -188,7 +190,7 @@ cran: 3, mulMax: 3, fin: 0.25, parts: [0.45, 0.75, 1], tenue: 0.36,   // réussi
   }
   function petit(s, dt) {
     s.t += dt; s.tp += dt; s.main.x *= 1 - dt * 3; s.main.y *= 1 - dt * 3; const A = actif(s);
-    if (A) { const p = A.pas[A.p]; if (p.g === "M" && s.tenu && s.t >= p.t) valider(s, A, p, 0.012); else if (A.tient && !s.tenu && s.t < p.t - s.T.bien) { p.q = 3; s.perdu.lache = (s.perdu.lache || 0) + 1; rater(s, "lache"); } else if (s.t > p.t + s.T.bien) manquer(s, "tard"); }
+    if (A) { const p = A.pas[A.p]; if (p.g === "M" && s.tenu && s.t >= p.t) valider(s, A, p, 0.012); else if (A.tient && !s.tenu && s.t < p.t + s.cal - s.T.bien) { p.q = 3; s.perdu.lache = (s.perdu.lache || 0) + 1; rater(s, "lache"); } else if (s.t > p.t + s.cal + s.T.bien) manquer(s, "tard"); }
     if (s.phase === "glisse") { glisser(s, dt); if (s.ix >= s.file.length && s.t >= s.finVague && !s.ride.fig) { s.ride.fin = "finie"; s.phase = "sortie"; s.tp = 0; const tenue = s.ride.chutes ? 0 : s.T.tenue, av = s.pts < s.cible; s.pts += tenue; dire(s, "finie", { tenue, pile: s.pile, faites: s.faites, nb: s.file.length }); if (av && s.pts >= s.cible) dire(s, "objectif"); } }
     else if (s.phase === "chute") { if (s.tp >= REG.remonte) remonter(s); }
     else if (s.phase === "sortie") { if (s.tp >= REG.sortie) { const pts = s.pts - s.avant; s.notes.push({ pts, fin: "finie", faites: s.faites, pile: s.pile, nb: s.file.length }); s.ride.note = 1; s.stats.meilleure = Math.max(s.stats.meilleure, pts); s.phase = "bilan"; s.tp = 0; dire(s, "bilan"); } }
@@ -534,7 +536,7 @@ void main(){
   }
 
   function jouer(el, opt) {
-    const { cv, ctx, xDe, liberer } = monter(el, H), s = creer(opt.niveau, opt.elan), T = s.T, mm = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = mm("(prefers-reduced-motion: reduce)");
+    const { cv, ctx, xDe, liberer } = monter(el, H), mem = opt.memoire || {}, s = creer(opt.niveau, opt.elan, mem.surfRetards = mem.surfRetards || []), T = s.T, mm = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = mm("(prefers-reduced-motion: reduce)");
     if (!LOGO) { LOGO = new Image(); LOGO.src = ICI + "../../img/menu-pharmacogames.webp"; } cv.style.touchAction = "none"; if (opt.espion) opt.espion(s);
     cv.setAttribute("aria-label", "Le surf du tube à essai. " + T.titre + ". " + T.objectif + ". Des figures s'annoncent une à une : faites les gestes quand l'anneau se ferme. Flèches : glisser. Relâcher la flèche : lever. Espace : poser ou toucher.");
     let clos = false, arrete = false, minuterie = 0, tv = 0, direct = -1, avant = performance.now(), msg = null, gloire = -9, secousse = 0, lent = 0, eco = false, ech = 1, nom = s.lieu, LI = LIEUX[nom], comment = "", gain = null, souffle = -9, eclat = -9, jour = -9, phasePrec = "", tamis = 0;

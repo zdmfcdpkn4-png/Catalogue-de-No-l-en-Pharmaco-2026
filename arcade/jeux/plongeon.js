@@ -909,7 +909,7 @@
     const hasard = L => L[Math.floor(Math.random() * L.length)];
     const NOMS_G = { tient: "g", carpe: "c", marque: "r", tend: "t", vrille: "v", cote: "x", lache: "o", aligne: "e" };
     function suivre() {
-      for (const e of s.evt.splice(0)) { if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k, { combo: s.serie });
+      for (const e of s.evt.splice(0)) { if (window.PharmacoArcadeSon) { const d = { combo: s.serie, rang: e.q > 0 ? (e.i === undefined ? 1 : e.i + 2) : 0 }; PharmacoArcadeSon.evt(e.k, d); if (e.q >= 1 && (NOMS_G[e.k] || e.k === "depart")) PharmacoArcadeSon.evt("pile", d); }
         if (NOMS_G[e.k] && e.q > 0.5) SU[NOMS_G[e.k]] = (SU[NOMS_G[e.k]] || 0) + 1;
         if (e.k === "depart") { eauT = -1; duo.fait = 0; film.length = trace.length = 0; combo = s.serie; souffleN = 0; if (der) { const v = s.vol, [x, y] = gravite(v, 0); dep = { dx: der.x - x, dy: der.y - y, pose: der.pose, mains: der.mains }; } if (combo > 1) for (let i = 0; i < Math.min(4, combo); i++) chanter(330 * Math.pow(2, [0, 4, 7, 12][i] / 12), i * 0.06, 0.12, 0.05); vib(e.q >= REG.pile ? "ok" : "tic"); verdict(e, e.or ? "Vers la lumière !" : ""); if (e.or) mot.c = "#FFD34D"; if (e.q > 0.5) SU.a = (SU.a || 0) + 1; } else if (e.k === "siffle") annoncer(s.jeu === "synchro" ? "Le partenaire est parti sans vous" : "Départ sifflé par le jury", -1);
         else if (NOMS_G[e.k]) { vib(e.q >= REG.pile ? "ok" : e.q > 0 ? "tic" : "rate"); verdict(e, e.k === "cote" && !e.juste ? "Mauvais côté" : ""); if (e.q >= REG.pile) chanter(440 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14][Math.min(6, e.i + 1)] / 12), 0, 0.1, 0.05); if (e.k === "cote") souffle = 1.2; }
