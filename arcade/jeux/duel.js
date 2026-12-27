@@ -573,9 +573,9 @@
     const jaillir = (x, y, nb, coul, f, forme) => { if (ALLEGE.cran > 1) nb >>= 1; if (calme) nb = Math.min(nb, 3); for (let i = 0; i < nb && part.length < 130; i++) { const a = -PI / 2 + (Math.random() - 0.5) * 2.6, v = f * (0.4 + Math.random() * 0.7); part.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, d: 0.45 + Math.random() * 0.45, c: Array.isArray(coul) ? coul[i % coul.length] : coul, f: forme || i % 3, r: 3 + Math.random() * 3.4, a: Math.random() * 6, w: (Math.random() - 0.5) * 12 }); } };
     const dit = (m, x, y, px, c, d) => { for (const o of mots.slice().sort((a, b) => b.y - a.y)) { const yo = o.y - (calme ? 0 : 22 * lisse(o.t / o.d)); if (Math.abs(o.x - x) < 90 && Math.abs(yo - y) < 20) y = yo - 21; } mots.push({ m, x: borne(x, 62, 298), y: borne(y, HAUT + 26, PAVE - 60), px, c, t: 0, d: d || 0.9 }); if (mots.length > 6) mots.shift(); };
     let annonce = null, eclat = -9; const clamer = (m, m2, c, d) => { annonce = { m, m2, c, t: 0, d: d || 1.1 }; };
-    const SONS = { enchaine: "gagne", lue: "parade", trompe: "las", riposte: "signe", garde: "saut", faux: "perdu", avancer: "saut" }, NEUFS = n < 3 ? 4 : 3;
+    let rangC = 0; const SONS = { lue: "parade", trompe: "las", garde: "saut", faux: "perdu", avancer: "saut" }, NEUFS = n < 3 ? 4 : 3;
     function effets() {
-      for (const e of s.evt) { if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.e === "touche" && e.b.joueur ? "encaisse" : SONS[e.e] || e.e, { combo: s.serie, force: e.force ? 1 : 0.6, cote: e.a && e.a.joueur ? 0.4 : -0.4 });
+      for (const e of s.evt) { if (e.e === "ouvert") rangC = 0; else if (e.e === "touche" && !e.b.joueur) rangC++; if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.e === "touche" && e.b.joueur ? "encaisse" : e.e === "coup" ? (e.f.joueur ? "coupMoi" : "coupLui") : e.e === "fini" ? (s.reussi ? "victoire" : "perdu") : SONS[e.e] || e.e, { combo: s.serie, rang: rangC, force: e.force ? 1 : 0.6, cote: e.a && e.a.joueur ? 0.4 : -0.4 });
         const f = e.f, fx = f ? X(f.x) : 180, fy = f ? Yv(f.y + CORPS[f.k].hc) : 200;
         if (e.e === "duel") { if (!s.fait) clamer("En piste !", "", Y, 0.6); }
         else if (e.e === "signe") { const q = e.feinte ? "feinte" : e.h; vus[q] = (vus[q] || 0) + 1; appel = vus[q] <= NEUFS || n < 2 ? q : null; }
