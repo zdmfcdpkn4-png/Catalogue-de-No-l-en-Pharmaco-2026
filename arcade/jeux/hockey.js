@@ -41,11 +41,11 @@
   // Les niveaux : une suite d'étapes, de deux à sept, toujours la même. nb : palets de l'étape ; cib : cibles sur bâche (givre : sous la glace, il faut un frappé) ; passe : équipier, palet doré ; def : défenseurs à feinter (sens : ils se jettent d'un côté) ;
   // bande : paravent et panneaux ; bl : un bloqueur ; mur : trois bloqueurs côte à côte ; dev : un équipier devant le but ; reprise : la passe arrive seule ; geant : il perd une pièce tous les tant de buts. duel : tirs au but contre eux ; eux : ils marquent après deux ratés de suite.
   const NIVEAUX = [
-    { titre: "Patinoire du matin", lieu: "matin", eq: 0, but: 11, temps: 54, d: 0, et: [{ nb: 8, gk: "bouchon" }, { nb: 8, gk: "eleve" }] },
-    { titre: "Deux contre un au marché", lieu: "marche", eq: 1, but: 12, temps: 64, d: 1.2, nouveau: "La reprise : touchez l'équipier, tirez dès qu'il reçoit", et: [{ nb: 7, gk: "culbuto", passe: 1 }, { nb: 5, gk: "bouchon" }, { nb: 6, gk: "auvent", passe: 1 }] },
+    { titre: "Patinoire du matin", lieu: "matin", eq: 0, but: 6, temps: 54, d: 0, et: [{ nb: 8, gk: "bouchon" }, { nb: 8, gk: "eleve" }] },
+    { titre: "Deux contre un au marché", lieu: "marche", eq: 1, but: 7, temps: 64, d: 1.2, nouveau: "La reprise : touchez l'équipier, tirez dès qu'il reçoit", et: [{ nb: 7, gk: "culbuto", passe: 1 }, { nb: 5, gk: "bouchon" }, { nb: 6, gk: "auvent", passe: 1 }] },
     { titre: "Les quatre coins", lieu: "hangar", eq: 0, but: 15, temps: 66, d: 2, nouveau: "Le tir frappé : il brise la glace et perce les gants", et: [{ nb: 7, cib: 1 }, { nb: 7, cib: 1, givre: 1 }, { nb: 7, gk: "bouchon" }] },
     { titre: "L'étang au couchant", lieu: "etang", eq: 2, but: 13, temps: 80, d: 3, nouveau: "Feinte puis tir : glissez court devant le défenseur", et: [{ nb: 6, gk: "auvent", def: 1 }, { nb: 5, gk: "culbuto", passe: 1 }, { nb: 5, gk: "bouchon", def: 1 }, { nb: 5, cib: 1, givre: 1 }] },
-    { titre: "Tout à la bande", lieu: "froid", eq: 5, but: 19, temps: 86, d: 4, nouveau: "Par la bande : le panneau vert contourne le paravent", et: [{ nb: 7, gk: "pendule", bande: 1 }, { nb: 5, gk: "auvent", def: 1 }, { nb: 6, gk: "pendule", bande: 1 }, { nb: 5, gk: "bouchon", passe: 1 }] },
+    { titre: "Tout à la bande", lieu: "froid", eq: 5, but: 16, temps: 86, d: 4, nouveau: "Par la bande : le panneau vert contourne le paravent", et: [{ nb: 7, gk: "pendule", bande: 1 }, { nb: 5, gk: "auvent", def: 1 }, { nb: 6, gk: "pendule", bande: 1 }, { nb: 5, gk: "bouchon", passe: 1 }] },
     { titre: "Le palet lumineux", lieu: "neon", eq: 4, but: 19, temps: 92, d: 5, nouveau: "Le tir à effet : il contourne le bloqueur", et: [{ nb: 7, gk: "auvent", bl: 1 }, { nb: 6, gk: "girouette" }, { nb: 7, gk: "girouette", bl: 1 }, { nb: 6, cib: 1, givre: 1 }] },
     { titre: "Tirs au but sur le toit", lieu: "toit", eq: 6, but: 22, eux: 21, duel: 1, temps: 100, d: 6, nouveau: "Le tir levé : il passe par-dessus le mur", et: [{ nb: 7, gk: "culbuto", mur: 1 }, { nb: 7, gk: "cameleon" }, { nb: 7, gk: "bouchon", mur: 1 }, { nb: 6, gk: "cameleon", bl: 1 }] },
     { titre: "Contre-attaque sur la place", lieu: "place", eq: 1, but: 18, temps: 122, d: 7, nouveau: "Le revers : feintez vers l'extérieur, puis tirez", et: [{ nb: 6, gk: "auvent", def: 2 }, { nb: 6, gk: "pendule", bande: 1 }, { nb: 5, gk: "verrou", def: 3, sens: 1 }, { nb: 6, gk: "culbuto", mur: 1 }, { nb: 5, gk: "bouchon", def: 3, sens: 1 }] },
@@ -185,11 +185,11 @@
   /* --- Le résultat d'une action --- */
   // Le score du haut est un seul total, multiple de 10 : chaque réussite le fait monter aussitôt d'exactement ce qui est annoncé.
   // Avant l'objectif, un but verse une part de sa valeur (RESERVE), sous 1 000 x coefficient ; le reste, mis en réserve, est versé d'un coup par la prime d'objectif, annoncée et nommée. Après, tout est versé aussitôt.
-  // brut : tout ce qui est gagné. PALIERS : ce que vaut le brut au score ; seule la tranche entre l'or et le sans faute se resserre, pour que le platine reste rare sans toucher à l'or.
-  const RESERVE = 0.33, PALIERS = [[0, 0], [2250, 2250], [2560, 2440], [2600, 2505], [3095, 3000], [9999, 3000]];
-  const valeur = v => { for (let i = 1; i < PALIERS.length; i++) if (v <= PALIERS[i][0]) { const [a, x] = PALIERS[i - 1], [b, y] = PALIERS[i]; return x + (y - x) * (v - a) / (b - a); } return 3000; };
+  // brut : tout ce qui est gagné. PROPRE : le brut, niveau par niveau, de qui marque tous ses buts dans le vert, sans foudroyant ni frappe spéciale : il vaut 2 080. Au-dessus, seule la justesse paie, jusqu'au sans faute.
+  const RESERVE = 0.33, PROPRE = [2165, 1863, 2119, 1853, 1659, 1746, 1817, 1835, 1767, 1522, 1600, 1685], paliers = i => [[0, 0], [PROPRE[i], 2080], [2560, 2440], [2600, 2505], [3095, 3000], [9999, 3000]];
+  const valeur = (v, i) => { const PALIERS = paliers(i); for (let i = 1; i < PALIERS.length; i++) if (v <= PALIERS[i][0]) { const [a, x] = PALIERS[i - 1], [b, y] = PALIERS[i]; return x + (y - x) * (v - a) / (b - a); } return 3000; };
   function verser(s, v) {
-    const c = coef(s), a = s.pts, plein = 3000 * c; s.brut += v; if (s.atteint) s.pts = Math.min(plein, Math.max(a + 10, dix(valeur(s.brut / c) * c)));
+    const c = coef(s), a = s.pts, plein = 3000 * c; s.brut += v; if (s.atteint) s.pts = Math.min(plein, Math.max(a + 10, dix(valeur(s.brut / c, s.T0.i) * c)));
     else { const reste = Math.max(1, s.T0.but - s.buts), haut = dix(980 * c) - 10 * reste - a; s.pts = a + Math.max(10, Math.min(haut, dix(v * RESERVE * s.T0.nb / s.T0.but))); } return s.pts - a;
   }
   // R : { raison: points avant multiplicateur }. Les parts continues (justesse du temps, angle, vitesse) séparent deux bons joueurs.
@@ -277,7 +277,7 @@
   function pas(s, dt) { s.acc += dt; let k = 0; while (s.acc >= PAS && !s.fini && k++ < 120) { s.acc -= PAS; unPas(s, PAS); } }
   /* --- Le score --- */
   // ECH : ce que vaut une unité de point à chaque niveau, réglé à l'étalon pour l'échelle commune (1 000 à l'objectif, 2 500 au parcours parfait, 3 000 au plus, fois 1 + n / 2).
-  const ECH = [0.326, 0.187, 0.275, 0.179, 0.174, 0.184, 0.16, 0.137, 0.123, 0.103, 0.097, 0.098];
+  const ECH = [0.283, 0.187, 0.275, 0.179, 0.174, 0.184, 0.16, 0.137, 0.123, 0.103, 0.097, 0.098];
   const coef = s => 1 + s.n / 2, echelle = s => ECH[s.T0.i] * coef(s);
   const score = s => s.pts;
   // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de l'arrivée si l'on continue au même rythme (le vrai bilan, sur une copie). À l'arrivée, c'est le score.
