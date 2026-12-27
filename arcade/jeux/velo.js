@@ -150,7 +150,7 @@
   const PASSAGES = { 3: [0, .161, .271, .368, .454, .546, .63, .725, .826, .916, 1], 7: [0, .119, .244, .336, .435, .528, .629, .72, .819, .909, 1] }, TEMPO = (p, z) => { const L = PASSAGES[p.i], u = borne(z / p.L, 0, 1) * 10, i = Math.min(9, u | 0); return L ? mel(L[i], L[i + 1], u - i) : u / 10; };
   // Une faute fait perdre trois paliers sur six : on la sent, mais une seule ne ruine pas l'étape.
   const casser = s => { s.ecarts++; s.mult = Math.max(1, s.mult - 1.5); };
-  const avance = s => { const p = s.p; return p.tq ? borne((p.tq - s.t - s.pen) / (p.tq - p.tp), 0, 1) : p.type === "crit" ? borne((s.pts - p.but) / (p.pm - p.but), 0, 1) : borne((p.but - s.place) / Math.max(1, p.but - 1), 0, 1); };
+  const avance = s => { const p = s.p; return p.tq ? borne((p.tq - s.t - s.pen) / (p.tq - p.tp), 0, 1.3) : p.type === "crit" ? borne((s.pts - p.but) / (p.pm - p.but), 0, 1) : borne((p.but - s.place) / Math.max(1, p.but - 1), 0, 1); };
   const score = s => s.caisse;
 
   /* ----- les coureurs de la course ----- */
@@ -324,7 +324,7 @@
       s.st.victoires = 1; const G = s.gains, e = n => n + (n > 1 ? "e" : "er"), vg = v => v.toFixed(2).replace(".", ","), plus = (mot, x) => { if (x > 0) { const g = encaisser(s, x); if (g) G.push([mot, g]); } };
       const [rg, rt, rb] = REF[p.i], du = v => .8 + .2 * v, net = Math.round(100 * s.bonB / Math.max(.1, s.roule)); acquerir(s, p.tq ? "Temps tenu" : p.type === "crit" ? "Objectif : " + p.but + " points" : "Objectif : dans les " + p.but);
       if (p.tq) plus(vg(p.tq - T1) + " s d'avance", (BAR.place + BAR.chrono + BAR.bras) * (.45 + .55 * avance(s))); else plus(p.type === "crit" ? s.pts + " points de sprint" : e(s.place) + " de l'étape", BAR.place * du(avance(s)));
-      if (!p.tq) plus("Chrono : " + vg(T1) + " s", (BAR.chrono + (p.tr[p.tr.length - 1][1] >= 3 ? BAR.bras : 0)) * borne(1 - (T1 - rt) / (.06 * rt), 0, 1)); /* au sommet, personne ne lève les bras : le chrono le paie */ const u = Math.min(1, s.style / rg); plus("Beaux gestes : " + Math.round(100 * u) + " %", (BAR.soin + (p.fixe ? BAR.braquet : 0)) * borne((u - .5) / .5, 0, 1));
+      if (!p.tq) plus("Chrono : " + vg(T1) + " s", (BAR.chrono + (p.tr[p.tr.length - 1][1] >= 3 ? BAR.bras : 0)) * borne(1 - (T1 - rt) / (.06 * rt), 0, 1.4)); /* au sommet, personne ne lève les bras : le chrono le paie */ const u = Math.min(1, s.style / rg); plus("Beaux gestes : " + Math.round(100 * u) + " %", (BAR.soin + (p.fixe ? BAR.braquet : 0)) * borne((u - .5) / .5, 0, 1));
       if (!p.fixe) plus("Bon braquet : " + net + " % du temps", BAR.braquet * borne((net / 100 / rb - .4) / .6, 0, 1)); const q = Math.max(0, s.ecarts - (REF[p.i][3] || 0)); plus(q ? pl(q, "petit écart", "petits écarts") : "Conduite propre", BAR.net[q] || 0); if (s.bras) plus("Bras levés", BAR.bras);
     }
     const G0 = mem.general || (mem.general = { moi: 0 }); for (const q of RIVAUX) { const r = s.R.find(r => r.riv === q); let e; if (r) e = (r.ta || s.t + (p.L - r.z) / Math.max(5, r.v)) - T1; else e = (p.tq || 60) * (1.005 - .22 * (q.plat - 1) + .035 * (s.h() - .5)) - T1 + (p.tq ? 0 : 60 - (p.tq || 60)); if (p.tq && cause) e = 0; G0[q.nom] = (G0[q.nom] || 0) + borne(e, -25, 25); }
