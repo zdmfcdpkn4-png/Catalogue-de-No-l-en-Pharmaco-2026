@@ -11,45 +11,39 @@ globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
 const F = process.env.BIATHLON || require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'biathlon.js'); require(F);
 const J = PharmacoArcadeNiveaux.biathlon._coeur, REG = J.REG;
 let g = 11; const alea = () => { g = (g + 0x6D2B79F5) | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.732;
-// Un joueur : pas : dispersion du moment de ses poussées, en part du temps idéal ; saute : part des bosses qu'il tente ; cap : erreur de placement sur la piste (m) ; retard : temps de réaction (s) ; gere : sait doser l'effort (0 à 1) ; schuss : part des descentes
-// où il se met en boule ; vise : erreur de visée au doigt (unités de la plaque, debout ; couché, le geste est plus fin) ; tourne : temps pour amener la mire ; bat : part des tirs lâchés entre deux
-// battements ; vent : part du vent qu'il oublie de corriger ; attend : attend l'éclaircie ; fiole : va chercher les fioles ; calme : pouls qu'il se fixe au tir ;
+// Un joueur : pas : dispersion de ses battements, en part de l'intervalle ; cap : erreur de placement en virage (m) ; retard : temps de réaction (s) ; gere : place bien son effort (0 à 1) ;
+// schuss : part des descentes où il laisse glisser ; vise : erreur de visée au doigt (unités de la plaque, debout ; couché, le geste est plus fin) ; tourne : temps pour amener la mire ;
+// bat : part des tirs lâchés entre deux battements ; vent : part du vent qu'il oublie de corriger ; attend : attend l'éclaircie ; calme : pouls qu'il se fixe au tir ;
 // idee : part des pas de tir où il joue l'idée du jour (suivre les numéros, saisir le flacon d'or, laisser le cœur descendre, deux secondes et demie au plus).
-// Les cibles sous les pouces mènent la ligne et pardonnent une demi-largeur de doigt : l'erreur de placement compte pour 0,6 (choix, pas une mesure).
 const PROFILS = {
-  expert: { pas: 0.04, saute: 1, cap: 0.1, retard: 0.08, gere: 1, schuss: 1, vise: 0.7, tourne: 0.65, bat: 0.97, vent: 0.05, attend: 1, fiole: 1, calme: 142, idee: 1 },
-  adroit: { pas: 0.07, saute: 0.9, cap: 0.25, retard: 0.12, gere: 1, schuss: 0.95, vise: 1.1, tourne: 0.85, bat: 0.85, vent: 0.15, attend: 0.9, fiole: 0.8, calme: 146, idee: 0.95 },
-  moyen: { pas: 0.14, saute: 0.6, cap: 0.5, retard: 0.22, gere: 0.6, schuss: 0.65, vise: 1.9, tourne: 1.2, bat: 0.5, vent: 0.35, attend: 0.6, fiole: 0.4, calme: 158, idee: 0.7 },
-  maladroit: { pas: 0.27, saute: 0.25, cap: 0.85, retard: 0.38, gere: 0.2, schuss: 0.3, vise: 2.9, tourne: 1.7, bat: 0.2, vent: 0.65, attend: 0.3, fiole: 0.15, calme: 176, idee: 0.35 },
+  expert: { pas: 0.035, cap: 0.15, retard: 0.08, gere: 1, schuss: 1, vise: 0.7, tourne: 0.65, bat: 0.97, vent: 0.05, attend: 1, calme: 142, idee: 1 },
+  adroit: { pas: 0.06, cap: 0.35, retard: 0.12, gere: 0.93, schuss: 0.95, vise: 1.1, tourne: 0.85, bat: 0.85, vent: 0.15, attend: 0.9, calme: 146, idee: 0.95 },
+  moyen: { pas: 0.1, cap: 0.7, retard: 0.22, gere: 0.6, schuss: 0.7, vise: 1.9, tourne: 1.2, bat: 0.5, vent: 0.35, attend: 0.6, calme: 158, idee: 0.7 },
+  maladroit: { pas: 0.18, cap: 1.2, retard: 0.38, gere: 0.2, schuss: 0.35, vise: 2.9, tourne: 1.7, bat: 0.2, vent: 0.65, attend: 0.3, calme: 176, idee: 0.35 },
 };
-// L'allure visée : attaquer la côte, relâcher au sommet, tenir au plat, lever le pied avant le tir, tout donner au sprint. Celui qui gère mal choisit souvent
-// au jugé, et trop fort. mode : « fond » attaque sans cesse, « rythme » ne change jamais d'allure, « seul » lève le pied avant le tir et rien d'autre.
-const PAS_DE = [38, 82, 138], LARGE = { expert: 0.05, adroit: 0.1, moyen: 0.18, maladroit: 0.3 };
-function allure(s, p, pe, reste, tir, sait) {
-  if (p.mode === 'fond') return 2; if (p.mode === 'rythme') return 1; if (p.mode === 'fonce') return tir && reste < 38 ? 0 : 2;
-  if (!sait) { const u = alea(); return u < 0.42 ? 2 : u < 0.85 ? 1 : 0; }
-  if (s.coton > 0 || s.basc > 0) return 0; if (s.sprint) return 2; if (tir && reste < 38) return s.pouls > p.calme - 14 ? 0 : 1;
-  if (pe > 0.018) return s.jambes > 0.14 ? 2 : 1; return s.jambes > 0.78 && !(tir && reste < 60) && s.pouls < 172 ? 2 : s.jambes < 0.4 ? 0 : 1;
+// La cadence choisie, en battements par seconde : attaquer la côte, relâcher au sommet, tenir au plat, lever le pied avant le tir, finir vide. Celui qui place mal son effort choisit souvent
+// au jugé. mode : « fond » attaque sans cesse, « rythme » ne change jamais, « mou » récupère toujours, « fonce » attaque partout sauf avant le tir, « envers » attaque les descentes et récupère en côte.
+const CADENCE = [0.98, 1.5, 2.25];
+function allure(s, p, sait) {
+  const T = J.ici(s), d = J.dIci(s), fin = s.T.suite[s.L][1], z = J.zone(T, d + s.v * 0.25, fin), pe = J.lire(T, T.p, d + s.v * 0.25), reste = T.L - d, tir = 'cd'.includes(fin) && s.pen <= 0;
+  if (p.mode === 'fond') return 2; if (p.mode === 'rythme') return 1; if (p.mode === 'mou') return 0; if (p.mode === 'fonce') return tir && reste < 24 ? 0 : 2; if (p.mode === 'envers') return z === 2 ? 0 : z === 0 ? 2 : 1;
+  if (!sait) { const u = alea(); return u < 0.34 ? 2 : u < 0.85 ? 1 : 0; }
+  if (pe < -0.022) return -1; if (s.coton > 0) return 0; if (s.basc > 0) return 0; if (tir && reste < 24) return s.pouls > p.calme - 12 ? 0 : 1; if (s.sprint || fin === 'r' && reste < 40 || fin === 'a' && reste < 60 * s.jambes) return 2;
+  if (z === 2) return s.jambes > 0.12 ? 2 : 1; let cote = 0; for (let q = 0; q < 45 && d + q < T.L; q += 3) if (J.zone(T, d + q, fin) === 2) cote = 1; return s.jambes > (cote ? 0.92 : 0.6) && s.pouls < 165 && !(tir && reste < 45) ? 2 : 1;
 }
 const RETARD = +(process.env.RETARD || 0) / 1000;   // retard de l'écran, en ms : RETARD=80
-const tirage = (p, forme) => ({ e: gauss() * p.pas * forme + 0.03, boule: alea() < p.schuss, dose: alea() < 0.35 + 0.65 * p.gere, large: 1 + gauss() * (p.large || 0.1) * forme });
+const tirage = (p, forme) => ({ e: gauss() * p.pas * forme, boule: alea() < p.schuss });
 function course(p, n, graine, forme, elan) {
-  const s = J.creer(n, undefined, elan), T0 = {}; void graine; let joue = null; let choix = 0, sait = true, capE = 0, tCap = 0, ecart = null, but = null, prochain = 0; const file = [];
+  const s = J.creer(n, undefined, elan); void graine; let joue = null, choix = 0, sait = true, niv = 1, capE = 0, tCap = 0, ecart = null, but = null, prochain = 0; const file = [];
   while (!s.fini && s.t < 400) {
     if (s.phase === 'fiche') { s.tp = 1; J.presser(s); }
     if (s.phase === 'ski') {
-      const T = J.ici(s), d = J.dIci(s), pe = J.lire(T, T.p, d + 1.5), reste = T.L - d, tir = 'cd'.includes(s.T.suite[s.L][1]) && s.pen <= 0; s.tenu = true; if (s.evt.includes('go') || !ecart) ecart = tirage(p, forme);
-      // La ligne : la trace, un raccourci ou une fiole à prendre, l'équipier à frôler.
-      if (s.t >= prochain) {
-        prochain = s.t + 1 / 12; const w = d + s.v * (0.32 + 0.1 * p.gere); if (s.t > tCap) { tCap = s.t + 0.9 + alea() * 0.6; capE = gauss() * p.cap * forme * 0.6; } let x = J.lire(T, T.tr, w) + capE;
-        T.fioles.forEach((o, i) => { const k = s.L + ':' + i; if (T0[k] === undefined) T0[k] = alea() < p.fiole; if (T0[k] && !s.pris[i] && o.z > d && o.z - d < s.v * 0.75) x = o.x + capE * 0.4; });
-        if (s.pen <= 0) T.ev.forEach((o, i) => { if (o.q !== 'couloir') return; const k = 'e' + s.L + ':' + i; if (T0[k] === undefined) T0[k] = alea() < p.fiole; if (T0[k] && !s.vus[i] && o.z - d < s.v * 0.8 && d < o.z + o.l) x = o.x + capE * 0.5; });
-        if (s.T.suite[s.L][1] === 'r' && reste < 14 && s.pen <= 0) x = 1.2 + capE * 0.6; file.push([s.t + p.retard * forme, x / REG.doigt]); while (file.length && file[0][0] <= s.t) s.doigt = file.shift()[1];
-      }
-      // La bosse : lever au sommet, plus ou moins juste ; sinon ne plus bouger, s'il y pense.
-      const n0 = s.pen > 0 ? -1 : T.ev.findIndex((o, i) => o.q === 'bosse' && !s.vus[i] && o.z > d && o.z - d < s.v * 0.7); let fige = false; if (n0 >= 0) { const k = 'b' + s.L + ':' + n0; if (!T0[k]) T0[k] = alea() < p.saute ? { a: 0.14 + gauss() * 0.13 * (0.4 + 2.4 * p.pas) * forme } : { f: alea() < 0.3 + 0.6 * p.gere }; if (T0[k].f || T0[k].a !== undefined) fige = true; if (T0[k].a !== undefined && !T0[k].v && (T.ev[n0].z - d) / Math.max(1, s.v) < T0[k].a) { T0[k].v = 1; J.lever(s); } }
-      // Le rythme : pousser quand l'anneau se referme ; laisser glisser en descente, dans le rouge et avant le tir, selon qu'il sait doser.
-      const serre = s.v * s.v * Math.max(...[2, 5, 8].map(z => Math.abs(J.lire(T, T.k, d + z)))) > REG.adh * (s.T.glace ? 0.62 : 1) * 1.05 && alea() < p.gere, repos = pe < -0.03 && s.v > 5.5 && (serre ? false : ecart.boule && p.mode !== 'fond'); if (s.t >= choix) { choix = s.t + 1.1 + 0.6 * alea(); sait = alea() < 0.12 + 0.86 * p.gere; } if (!fige && !repos && s.enVol <= 0 && s.tPush >= s.per * (1 + ecart.e) + RETARD) { J.pousser(s, -s.bras, PAS_DE[allure(s, p, pe, reste, tir, sait)] * ecart.large); ecart = tirage(p, forme); }
+      const T = J.ici(s), d = J.dIci(s), pe = J.lire(T, T.p, d + 1); if (!ecart) ecart = tirage(p, forme);
+      // En virage : la trace, avec son erreur et son retard.
+      if (s.vir) { s.tenu = true; if (s.t > tCap) { tCap = s.t + 0.9 + alea() * 0.6; capE = gauss() * p.cap * forme; } if (s.t >= prochain) { prochain = s.t + 1 / 12; file.push([s.t + p.retard * forme + RETARD, (J.lire(T, T.tr, d + s.v * 0.35) + capE) / REG.doigt]); } while (file.length && file[0][0] <= s.t) s.doigt = file.shift()[1]; } else { s.tenu = false; file.length = 0; }
+      // L'allure choisie de temps en temps, puis le battement, à sa cadence et à sa régularité.
+      if (s.t >= choix) { choix = s.t + (0.35 + 0.3 * alea()) * (1 + p.retard * 3); sait = alea() < 0.12 + 0.88 * p.gere; const v = allure(s, p, sait); niv = v; if (v < 0 && !ecart.boule) niv = 1; }
+      const f = p.f || CADENCE[Math.max(0, niv)]; if (!s.vir && niv >= 0 && s.tPush >= (1 / f) * (1 + ecart.e)) { J.pousser(s, -s.bras, 0); ecart = tirage(p, forme); }
       but = null;
     } else if (s.phase === 'tir') {
       const q = s.st; file.length = 0; if (joue === null || joue.q !== q) { joue = { q, oui: alea() < p.idee }; } const dore = q.or && (q.or.e === 1 || q.or.e === 2) && joue.oui ? q.or.i : -1;
@@ -65,7 +59,6 @@ function course(p, n, graine, forme, elan) {
   }
   return s;
 }
-for (const k in PROFILS) PROFILS[k].large = LARGE[k];
 const forme = () => Math.max(0.6, 1 + gauss() * 0.2), MODE = process.argv[2];
 // Ceux qui martèlent : mode 0 : au hasard ; 1 : cadence fixe au même endroit ; 2 : appuis d'une demi-seconde au hasard ; 3 : doigt tenu sans bouger ; 4 : rien ;
 // 5 à 8 : un balancier réglé, sans rien regarder ni viser.
