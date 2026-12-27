@@ -380,6 +380,12 @@
   // Le score est la somme de ce qui s'est affiché : les gestes de la course (900 environ, fois le coefficient du niveau, pour une course d'expert), puis à l'arrivée 1 000 pour la
   // qualification et le chrono, 750 quand l'avance exceptionnelle (av) est tenue. Un seul total, celui de la barre du haut ; il ne peut que monter.
   const score = s => s.pts;
+  // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de l'arrivée si l'on continue au même rythme (le vrai bilan, sur une copie). À l'arrivée, c'est le score.
+  const auBout = (x, a, typ) => x + (1 - a) * (a > 0.02 ? mel(typ, x / a, a) : typ);   // x acquis au bout de la part a de la partie : le total attendu ; typ, celui d'une bonne partie ordinaire
+  function enVue(s) {
+    if (s.fini || s.phase === "fiche") return s.pts; const c = coefDe(s), a = borne(avance(s) / s.T.suite.length, 0, 1), f = Object.assign({}, s, { pts: auBout(s.pts, a, 600 * c) + 1000 * c, tA: auBout(moment(s), a, s.cible - 0.35 * s.T.av) });
+    return s.pts + a * (Math.min(3000 * c, f.pts + avanceP(f) * c) - s.pts);
+  }
   // À la fin : ce qui a le plus rapporté, et une seule chose à travailler, celle qui a coûté le plus de secondes (estimées).
   const FAMILLES = [["Tir", /centre|Touché|éclair|ordre|Cinq|Duel|effac|calme/], ["Rythme", /Rythme|Glisse d'or/], ["Effort bien placé", /Bascule|glissé|donné/], ["Virages", /trajectoire/], ["Dépassements", /Doublé|rein/]];
   function lecon(s) {
@@ -818,7 +824,7 @@
     // Paliers d'allègement, sous 27 images par seconde : moins de pixels et des bandes de neige moins fines ; la taille à l'écran ne change pas. Le seuil reste sous les
     // 30 images d'un téléphone en économie d'énergie : là, alléger ne servirait qu'à brouiller l'image.
     let leger = PALIER; const FIN = [9, 1.9, 1.4, 1], finesse = () => { const m = Math.min(FIN[leger], cv.width / W); if (cv.width > Math.round(W * m) + 1) { cv.width = Math.round(W * m); cv.height = Math.round(H * m); ctx.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0); } };
-    let AV = null, avT = -9, avN = -9, clos = false, arrete = false, minuterie = 0, direct = -1, tv = 0, camx = 0, pv = 0, sch = 0, pen = 0, voile = 1, fondu = 0, eclat = null, gloire = -9, camU = 0, ouvert = 0, retourne = [], battT = -9, lent = 0, dtM = 0.02, auClavier = false, quitte = -9, garni = {}, vueTir = 0, onde = -9, F = 380, Z0 = 4.3, HC = 2.35, vit = 0, roulis = 0, cris = [], choqueT = -9, photoT = -9, ancre = { x: 180, y: 380, r: 86 }, multVu = s.mult, multT = -9, multBas = -9, cinq = -9;
+    let AV = null, avT = -9, avN = -9, clos = false, arrete = false, minuterie = 0, direct = -1, vueE = -1, tv = 0, camx = 0, pv = 0, sch = 0, pen = 0, voile = 1, fondu = 0, eclat = null, gloire = -9, camU = 0, ouvert = 0, retourne = [], battT = -9, lent = 0, dtM = 0.02, auClavier = false, quitte = -9, garni = {}, vueTir = 0, onde = -9, F = 380, Z0 = 4.3, HC = 2.35, vit = 0, roulis = 0, cris = [], choqueT = -9, photoT = -9, ancre = { x: 180, y: 380, r: 86 }, multVu = s.mult, multT = -9, multBas = -9, cinq = -9;
     const flocons = [], poudre = [], buee = [], h0 = hasard(3); for (let i = 0; i < 90; i++) flocons.push([h0() * 9 - 4.5, h0() * 4.6, 1 + h0() * 12, h0() * 6.3]);
     const FD = fond(T.lieu), TX = neiges(T.lieu), objets = P1 => garni[P1.nom] || (garni[P1.nom] = P1.anneau ? garnirAnneau() : garnir(P1, T.lieu, T.suite[s.L][1] === "c" || T.suite[s.L][1] === "d"));
     function garnirAnneau() { const Q = [], h = hasard(12); for (let z = -4; z < 330; z += 3) { Q.push([z, -4.1, "piquet", 0, 1], [z, 4.1, "piquet", 1, 1]); if (z % 9 === 2) Q.push([z, -5.4, "banderole", (z / 9 | 0) % 2 ? 7 : (z / 9 | 0) % 7, 0.75]); if (z % 21 === 8) Q.push([z, 5, "meeple", 8, 0.95]); if (z % 21 === 17) Q.push([z, -4.9, "meeple", z % 8, 0.9]); if (h() < 0.7) Q.push([z, -8 - h() * 9, L0.serac ? "serac" : "sapin", Math.floor(h() * 6), 0.7 + h() * 0.4]); if (h() < 0.35) Q.push([z, 7 + h() * 8, L0.serac ? "serac" : "sapin", Math.floor(h() * 6), 0.6 + h() * 0.4]); } return Q; }
@@ -1318,7 +1324,7 @@
           else if (e === "rate") { if (s.st && s.st.traces.length) { const q = s.st.traces[s.st.traces.length - 1]; if (s.t - q.t < 0.1) eclat = { t: tv, x: q.x, y: q.y }; } vib("rate"); } else if (e === "carton" || e === "doree") { onde = tv; vib("bravo"); } else if (e === "bascule") { poudrer(22, s.x); vib("bravo"); } else if (e === "chute") { choqueT = tv; poudrer(30, s.x); vib("boum"); } else if (e === "tape" || e === "chasse") { if (e === "tape") choqueT = tv; poudrer(8, s.x); vib("tic"); } else if (e === "arrivee") { photoT = tv; vib(s.reussi ? "bravo" : "fin"); poudrer(20, s.x); }
         }
         if (s.phase !== "feux" && !s.fini) noter(); if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ fatigue: Math.max((s.pouls - 110) / 90, 1 - s.jambes) });
-        if (s.phase !== "fiche" && opt.onScore) { const v = score(s); if (v !== direct) { direct = v; opt.onScore(v); } }
+        if (s.phase !== "fiche" && opt.onScore) { const v = score(s), en = Math.round(enVue(s) / 10) * 10; if (v !== direct || en !== vueE) { direct = v; vueE = en; opt.onScore(v, en); } }
         if (s.fini) {
           clos = true; garderT(); if (s.reussi) gloire = tv; const e = s.tA - s.cible, st = Object.assign({}, s.stats, { metres: Math.round(s.stats.metres), pointe: Math.round(s.stats.pointe) }), tot = s.tirs.length * 5;
           const detail = (!s.arrivee ? (s.elimine ? "Éliminé au tir " + s.tirs.length : "Hors délai") : (T.k ? rang(s.place) + " en " : "") + duree(s.tA) + ", " + (s.reussi ? virgule(-e, 2) + " s d'avance" : "à " + virgule(e, 2) + " s de la qualification")) + ", " + st.bouchons + " cibles sur " + tot + (s.mouches ? ", " + pl(s.mouches, "plein centre", "pleins centres") : "") + (s.anneaux ? ", " + pl(s.anneaux, "tour de pénalité", "tours de pénalité") : "");
@@ -1336,6 +1342,6 @@
     stats: [{ cle: "bouchons", nom: "Cibles touchées" }, { cle: "serie", nom: "Plus longue série au tir", max: 1 }, { cle: "sansfaute", nom: "Tirs sans faute" }, { cle: "metres", nom: "Mètres skiés" }, { cle: "victoires", nom: "Courses gagnées" }, { cle: "pointe", nom: "Pointe de vitesse (km/h)", max: 1 }],
     niveau: n => { const t = tour(n), r = { titre: t.titre, objectif: t.objectif }; if (t.nouveau) r.nouveau = t.nouveau; return r; },
     regles, jouer,
-    _coeur: { creer, pas, score, tour, presser, relacher, viser, ici, dIci, lire, rival, place, REG, COURSES, BOUCLES, BX, DUR, SUITE, xRival, vuRival, piste, prix, suivant, anneauVert, touche, pousser, zone, zoneIci, ideal, lecon, allureDe, cadenceDe, nivDe, ZA },
+    _coeur: { creer, pas, score, enVue, tour, presser, relacher, viser, ici, dIci, lire, rival, place, REG, COURSES, BOUCLES, BX, DUR, SUITE, xRival, vuRival, piste, prix, suivant, anneauVert, touche, pousser, zone, zoneIci, ideal, lecon, allureDe, cadenceDe, nivDe, ZA },
   };
 })();

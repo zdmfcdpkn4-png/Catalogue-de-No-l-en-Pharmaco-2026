@@ -276,6 +276,13 @@
     plus(s.fautes ? pl(s.fautes, "accroc", "accrocs") : "Sans un accroc", BAR.net[s.fautes] || 0);
   }
   const score = s => s.caisse;
+  // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de l'arrivée si l'on continue au même rythme (le vrai bilan, sur une copie). À l'arrivée, c'est le score.
+  const auBout = (x, a, typ) => x + (1 - a) * (a > .02 ? mel(typ, x / a, a) : typ);   // x acquis au bout de la part a du parcours : le total attendu ; typ, celui d'un bon parcours ordinaire
+  function enVue(s) {
+    if (s.fini) return s.caisse; const p = s.p, T = p.type, nb = p.ms.length, faites = s.im + (s.finM || s.inter ? 1 : 0), a = Math.min(1, s.im / nb + (s.finM || s.inter ? 1 : borne(s.j.z / s.L, 0, 1)) / nb), [rs, rt] = REF[p.i];
+    const f = Object.assign({}, s, { gains: [], reussi: true, place: Math.min(s.place, p.but || 1), tt: auBout(s.tt, a, rt * 1.12), style: auBout(s.style, a, rs * .8), avance: auBout(s.avance || 0, faites / nb, rt * .75), gagne: auBout(s.gagne, faites / nb, nb * .6), charge: Math.max(s.charge, T === "fragile" ? p.but : 0) });
+    solder(f); return s.caisse + a * (f.caisse - s.caisse);
+  }
 
   /* ----- le bon conseil : ce que ferait un pilote avisé (étalon et bancs) ----- */
   // o.loin : lit la piste de plus loin (la course sans faute de l'étalon) ; o.dose : ce qu'il vise au trait ; o.audace : prend les tapis ; o.aveugle : ne voit pas les obstacles ; o.derape : ce virage-ci se prend en dérapage.
@@ -294,7 +301,7 @@
     if (m.frein) { let kv = 0; for (let e = 0; e < 9; e += 2) kv = Math.max(kv, Math.abs(lire(T.ku, j.z + e))); const bosse = s.obs.some(b => b.k === "dos" && !b.vu && b.z > j.z && b.z - j.z < 6 * O1.dose); der = j.v * j.v * kv > 7.4 * O1.dose || bosse && j.v > RC.v * m.vf * .84; }
     if (j.der) dir = j.der * (Math.abs(w) * Math.sign(w * j.der) - RC.der[0]) / RC.der[1]; else dir = w / RC.tour; return { dir: borne(dir, -1, 1), der };
   }
-  const COEUR = { TIRAGES, REF, BAR, RC, DOSE, NIVEAUX, PILOTES, OBJETS, PAS, plan, circuit, creer, suivante, rouler, pas, unPas, score, conseil, lire, rang, bords, passage, ligneDe, ouverture, tapisEn, EVAS, CLO, RL };
+  const COEUR = { TIRAGES, REF, BAR, RC, DOSE, NIVEAUX, PILOTES, OBJETS, PAS, plan, circuit, creer, suivante, rouler, pas, unPas, score, enVue, conseil, lire, rang, bords, passage, ligneDe, ouverture, tapisEn, EVAS, CLO, RL };
 
   /* ================= Le dessin : outils ================= */
   const ICI = (typeof document !== "undefined" && document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, ""), F0 = 330, HZ = 226, HAUT = 58, RECUL = 4.7, OEIL = 2.85, NEAR = .95;
@@ -506,7 +513,7 @@
   function jouer(el, o) {
     const media = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = media("(prefers-reduced-motion: reduce)"), tactile = media("(pointer: coarse)");
     const n = Math.max(0, Math.floor(o.niveau) || 0), s = creer(n, o.graine || PharmacoSocle.graineNiveau("chariots", n, TIRAGES[n] || 0), o.memoire || {}), p = s.p; logo(); if (o.espion) o.espion(s);
-    const { cv, ctx: g, liberer } = monter(el, H); let T = LIEUX[s.m.lieu], M = murs(s.m.lieu), horl = 0, mort = false, rendu = false, dernier = -1, finT = 0, trans = null, ouvre = 0;
+    const { cv, ctx: g, liberer } = monter(el, H); let T = LIEUX[s.m.lieu], M = murs(s.m.lieu), horl = 0, mort = false, rendu = false, dernier = -1, vueE = -1, finT = 0, trans = null, ouvre = 0;
     let regle = o.fiche ? { t: 0 } : null, consigne = 5.2, toast = null, secoue = 0, eclat = 0, F = F0, psi = null, camX = s.j.x * .7, roul = 0, chute = [], traces = [], part = [], lum = []; const nomsT = {};
     const cam = { X: 0, Y: 0, Z: 0, cc: 1, sc: 0, z: 0 }, anim = new Map();
 
@@ -729,7 +736,7 @@
     let tV = performance.now(), lentT = 0;
     const stop = boucle(() => {
       const t = performance.now(), dv = (t - tV) / 1000, dt = Math.min(.25, dv); tV = t; if (dv > 1) return; horl += dt; TPS.t = calme ? 0 : horl; lentT = dv > .025 ? lentT + dv : Math.max(0, lentT - dv * 2); if (lentT > 2 && ALLEGE.cran < 2) { ALLEGE.cran++; lentT = 0; }
-      if (!regle) { if (s.fini) { finT += dt; rouler(s, dt); } else if (s.inter) rouler(s, dt); else pas(s, dt); } ecouter(); const sc = score(s); if (sc > dernier) { dernier = sc; if (o.onScore) o.onScore(sc); }
+      if (!regle) { if (s.fini) { finT += dt; rouler(s, dt); } else if (s.inter) rouler(s, dt); else pas(s, dt); } ecouter(); const sc = score(s), en = regle ? 0 : Math.round(enVue(s) / 10) * 10; if (sc > dernier || en !== vueE) { dernier = Math.max(dernier, sc); vueE = en; if (o.onScore) o.onScore(dernier, en); }
       viser(Math.min(dt, .05)); animer(Math.min(dt, .05)); souffler(Math.min(dt, .05)); secoue = Math.max(0, secoue - dt); eclat = Math.max(0, eclat - dt * 2.4);
       g.clearRect(0, 0, W, H); g.save(); g.beginPath(); g.rect(0, HAUT, W, H - HAUT); g.clip(); if (Math.abs(roul) > .002 || secoue > 0) { g.translate(180, 330); g.rotate(roul); g.scale(1.045, 1.045); g.translate(-180 + (secoue ? Math.sin(horl * 55) * 7 * secoue : 0), -330 + (secoue ? Math.cos(horl * 47) * 5 * secoue : 0)); } monde(); meteo(); g.restore();
       if (eclat > 0) { const q = proj(s.j.z, s.j.x, .6); if (q) lueur(q[0], q[1], 150, "#FFE08A", .5 * eclat); } intermedeAvant(dt);

@@ -331,6 +331,12 @@
     prime("Objectif", 1000 - s.pts / c); prime("Prises sûres", 1000 * f * q.sur); prime("Chrono", 1000 * f * q.vit); prime("Gélules d'or", 1000 * f * q.or); prime("Sans chute", 1000 * f * q.net); prime("Sauts", 1000 * f * q.saut); prime("Précision", 1000 * f * q.mul + serre);
   }
   const score = s => s.pts;
+  // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de l'arrivée si l'on continue au même rythme (le vrai bilan, sur une copie). À l'arrivée, c'est le score.
+  const auBout = (x, a, typ) => x + (1 - a) * (a > 0.02 ? mel(typ, x / a, a) : typ);   // x acquis au bout de la part a de la partie : le total attendu ; typ, celui d'une bonne partie ordinaire
+  function enVue(s) {
+    if (s.fini) return s.pts; const nv = s.voies.length, vif = s.T.vif || REG.vif, fait = s.ph === "bravo" ? 1 : 0, a = Math.min(1, (s.ib + (fait || borne((s.haut - 1.5) / (s.v.H - 1.5), 0, 1))) / nv), f = Object.assign({}, s, { gains: [], bonusT: auBout(s.bonusT, Math.min(1, (s.ib + fait) / nv), 0.5 * vif * nv) });
+    primes(f); return s.pts + a * (f.pts - s.pts);
+  }
 
   /* ================= Le dessin : outils ================= */
   const VERT = "#7DF0B4", ICI = typeof document !== "undefined" && document.currentScript ? document.currentScript.src.replace(/[^/]*$/, "") : ""; let LOGO = null;
@@ -499,7 +505,7 @@
     const PX = 100, alea0 = hasard(77 + opt.niveau), GL = T.libre ? murGlace(L, s, PX) : null, TEX = GL ? GL.c : L.style === "roche" ? roche(L, PX, 11 + T.lieu.length, !L.lampes) : panneaux(L, T.lieu === "gaine" ? "gaine" : T.lieu, PX, alea0);
     // La même matière en réduction, pour le pied du mur vu de très haut.
     const LOD = 4, TEX2 = toile(TEX.width / LOD, TEX.height / LOD); { const g = TEX2.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(TEX, 0, 0, TEX2.width, TEX2.height); }
-    const gs = gestes(opt.memoire, opt.niveau); let clos = false, arrete = false, minuterie = 0, tv = 0, direct = -1, lent = 0, leger = PALIER, eco = PALIER > 0, avant = performance.now(), msg = null, gloire = -9, choc = -9, dx0 = T.decale || 0, clavier = false, joie = -9, tCons = 0, lueurs = [], coeurs = -1;
+    const gs = gestes(opt.memoire, opt.niveau); let clos = false, arrete = false, minuterie = 0, tv = 0, direct = -1, vueE = -1, lent = 0, leger = PALIER, eco = PALIER > 0, avant = performance.now(), msg = null, gloire = -9, choc = -9, dx0 = T.decale || 0, clavier = false, joie = -9, tCons = 0, lueurs = [], coeurs = -1;
     const file = opt.fiche ? cartes(opt.niveau) : []; let carteT = 0; const clips = [], bris = [], debris = [], grains = []; for (let i = 0; i < 46; i++) grains.push([alea0(), alea0(), 0.4 + alea0(), alea0() * 6.3]);
     const ACTEURS = []; for (let i = 0; i < (L.public || 0); i++) { const c = i % 2 ? 1 : -1; ACTEURS.push({ X: i < 6 ? c * (2 + alea0() * 1.4) : c * (L.LT + 0.5 + alea0() * 5), Z: i < 6 ? 1.6 + alea0() * 1.4 : -0.4 - (i / (L.public || 1)) * 6.5 - alea0(), m: ["#EC7739", "#7B5BE0", "#3E9B76", "#ECD567", "#E5B4D9", "#5B9BE8"][Math.floor(alea0() * 6)], p: ["#F1C9A5", "#8A5A3C", "#D9A273", "#F6D7BC"][Math.floor(alea0() * 4)], c: ["#A9D6EE", "#3A1D2E", "#7A3B1E", "#F2B8DC", "#2B2140"][Math.floor(alea0() * 5)], f: alea0() * 6 }); } ACTEURS.sort((a, b) => a.Z - b.Z);
 
@@ -816,7 +822,7 @@ const j = s.j; if (!j || s.ph === "vol" || s.ph === "chute" || s.ph === "bravo")
         else if (e.k === "sommet") { const second = s.riv && s.riv.fini; gloire = tv; joie = tv; ralenti = T.vite ? 0.2 : 0.45; vib("bravo"); const q = PMO(0, T.H, 0.1); eclats(q[0], q[1] + 10, 46, ["#ECD567", "#EC7739", "#E5B4D9", "#B9A6F0", "#7DF0B4"], false, 380); if (T.vite) { const F = FANTOMES[s.cle], mieux = !F || e.t < F.t; if (mieux) FANTOMES[s.cle] = { t: e.t, trace: s.trace, inter: s.v.inter || [] }; annoncer(second ? "Second, " + temps(e.t) : F && mieux ? "Record ! " + temps(e.t) : "Gagné ! " + temps(e.t), second ? -1 : 1); } else annoncer("Au sommet !", 1); (s.issues = s.issues || [])[s.ib] = !second; }
         else if (e.k === "voie") { s.issues = s.issues || []; if (s.issues[e.i - 1] === undefined) s.issues[e.i - 1] = false; cam.pret = 0; dx0 = T.decale || 0; clips.length = 0; debris.length = 0; gasp = null; msg = null; lueurs = []; if (T.vite) s.v.inter = []; } else if (e.k === "battu") { annoncer("Gaspard sonne !", -1); vib("rate"); (s.issues = s.issues || [])[s.ib] = false; } else if (e.k === "glisse") annoncer("Gaspard zippe !", 1); else if (e.k === "temps") { annoncer("Temps écoulé", -1); vib("fin"); }
       }
-      const v = score(s); if (v !== direct) { if (ou && v > direct && direct >= 0 && !s.gains.length) envols.push({ x: ou[0] + 30, y: ou[1] - 20, t: (s.motif ? s.motif + " " : "") + "+" + (v - direct), px: 17, c: Y, d: tv }); ou = null; s.motif = ""; direct = v; if (opt.onScore) opt.onScore(v); }
+      const v = score(s); if (v !== direct) { if (ou && v > direct && direct >= 0 && !s.gains.length) envols.push({ x: ou[0] + 30, y: ou[1] - 20, t: (s.motif ? s.motif + " " : "") + "+" + (v - direct), px: 17, c: Y, d: tv }); ou = null; s.motif = ""; direct = v; vueE = Math.round(enVue(s) / 10) * 10; if (opt.onScore) opt.onScore(v, vueE); } else { const en = Math.round(enVue(s) / 10) * 10; if (en !== vueE) { vueE = en; if (opt.onScore) opt.onScore(v, en); } }
     }
 
     /* --- Une image --- */
@@ -919,6 +925,6 @@ const j = s.j; if (!j || s.ph === "vol" || s.ph === "chute" || s.ph === "bravo")
     niveau: n => { const t = plan(n), r = { titre: t.titre, objectif: t.objectif }; if (t.nouveau) r.nouveau = t.nouveau; return r; },
     regles: n => cartes(Math.max(0, Math.floor(n) || 0)),
     jouer,
-    _coeur: { TIRAGES, posee, creer, pas, un, choisir, armer, zone, place, juger, prix, occupe, poudrer, seuilBal, lancer, manquer, conseil, conseils, membrePour, manque, elanBal, angleBal, angle, glaceEn, score, parts, plan, REG, TYPES, NIVEAUX, CO, coef, caler, origine, avance },
+    _coeur: { TIRAGES, posee, creer, pas, un, choisir, armer, zone, place, juger, prix, occupe, poudrer, seuilBal, lancer, manquer, conseil, conseils, membrePour, manque, elanBal, angleBal, angle, glaceEn, score, enVue, parts, plan, REG, TYPES, NIVEAUX, CO, coef, caler, origine, avance },
   };
 })();

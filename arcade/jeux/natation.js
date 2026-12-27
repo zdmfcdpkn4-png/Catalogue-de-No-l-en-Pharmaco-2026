@@ -321,6 +321,12 @@
     const brut = 1000 * (1 + 0.35 * Math.pow(chrono, 1.7)) * (1 + 0.5 * Math.pow(mult, 1.4)) + 60 * bonus + 260 * Math.pow(fin, 2) + s.prime, v = brut > 2250 && brut < 2500 ? 2250 + 250 * Math.pow((brut - 2250) / 250, 2) : brut; return Math.round(Math.min(3000, v) * coef / 10) * 10;
   }
 
+  // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de l'arrivée si l'on continue au même rythme (le vrai bilan, sur une copie). À l'arrivée, c'est le score.
+  const auBout = (x, a, typ) => x + (1 - a) * (a > 0.02 ? mel(typ, x / a, a) : typ);   // x acquis au bout de la part a de la partie : le total attendu ; typ, celui d'une bonne partie ordinaire
+  function enVue(s) {
+    const v = score(s); if (s.fini || s.phase === "fiche") return v; const T = s.T, a = borne(fait(s) / s.total, 0, 1); return v + a * (score(Object.assign({}, s, { reussi: true, tA: auBout(moment(s), a, mel(T.tp, s.cible, 0.55)), bonus: auBout(s.bonus, a, T.bn * 0.6) })) - v);
+  }
+
   /* ================= Le dessin et les commandes (navigateur seulement) ================= */
   // Les lieux. eau : teinte au loin, teinte sous le nageur ; fond : carreaux du fond ; plage : bord du bassin ; cote : ce qui garnit les bords.
   const ICI = typeof document !== "undefined" && document.currentScript ? document.currentScript.src.replace(/[^/]*$/, "") : "";
@@ -756,7 +762,7 @@
     if (!opt.fiche) { versPlot(s); s.tm = -0.8; }   // les règles sont déjà lues : droit aux marques, avec le temps de poser le doigt
     cv.setAttribute("aria-label", "Le meeting du bain-marie. " + T.titre + ". " + s.nages.filter((x, i, L) => L.indexOf(x) === i).map(x => NAGES[x].nom + " : " + GESTES[x][1]).join(" ") + " Espace : plonger au bip, remonter de la coulée, virer au mur.");
     if (opt.espion) opt.espion(s);   // pour le banc d'essai : l'état de la course, en lecture
-    let trame = 0, clos = false, arrete = false, minuterie = 0, rendre = null, tv = 0, lacet = 0, frappe = -9, camV = 0, direct = -1, lent = 0, te = 0, serieV = 0, onde = -9, gloire = -9, bipT = -9, vueK = 0;
+    let trame = 0, clos = false, arrete = false, minuterie = 0, rendre = null, tv = 0, lacet = 0, frappe = -9, camV = 0, direct = -1, vueE = -1, lent = 0, te = 0, serieV = 0, onde = -9, gloire = -9, bipT = -9, vueK = 0;
     const logoP = logoImg(), gouttes = [], flocons = [], h = hasard(9), SOIR = !!LI.soir;
     for (let i = 0; i < 36; i++) flocons.push([h() * W, h() * H, 0.6 + h() * 1.6, h() * 6.3]);
     // La brigade du relais : quatre coéquipiers, quatre bonnets.
@@ -1206,7 +1212,7 @@ for (let j = 24; j >= -16; j--) { const z = (Math.round(tz / 0.38) + j * sz) * 0
         const pr = s.phase === "nage" && (relance(s) || T.sprint && s.L === s.nages.length - 1 && LB - s.d < T.sprint); if (pr && !presse) son("relance", 1); presse = pr;
         if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ nappe: s.fini ? 0 : s.pal, eau: s.phase === "coulee" || s.phase === "virage" ? .8 : 0 });
         if (s.vise.turbo && !turboT && moment(s) > 1 && rival(s, s.vise, moment(s)).L === s.nages.length - 1) turboT = tv;
-        if (s.phase !== "fiche" && opt.onScore) { const v = score(s); if (v !== direct) { direct = v; opt.onScore(v); } }
+        if (s.phase !== "fiche" && opt.onScore) { const v = score(s), en = Math.round(enVue(s) / 10) * 10; if (v !== direct || en !== vueE) { direct = v; vueE = en; opt.onScore(v, en); } }
         if (s.fini) {
           clos = true; tFin = tv; garderT(); if (s.reussi) gloire = tv; const st = s.stats, e = s.tA - s.cible;
           const detail = !s.arrivee ? "Hors délai après " + Math.round(fait(s)) + " m sur " + s.total : (T.k ? rang(s.place) + " en " : "") + duree(s.tA) + ", " + (s.reussi ? virgule(-e, 1) + " s d'avance" : "à " + virgule(e, 1) + " s de la qualification") + ", " + pl(st.parfaits, "geste parfait", "gestes parfaits") + ", multiplicateur moyen x" + virgule(moyenne(s), 1) + (s.arrivee && !s.fautes ? ", sans faute" : "") + (s.penal ? ", " + virgule(s.penal, 1) + " s de pénalité" : "");
@@ -1407,6 +1413,6 @@ for (let j = 24; j >= -16; j--) { const z = (Math.round(tz / 0.38) + j * sz) * 0
     niveau: n => { const t = tour(n), r = { titre: t.titre, objectif: t.objectif }; if (t.nouveau) r.nouveau = t.nouveau; return r; },
     regles,
     jouer,
-    _planche: planche, _coeur: { creer, vit, PALIERS, pas, score, precision, tour, attendu, appui, relache, monter: monter1, ligneIdeale, rival, REG, NAGES, COURSES, DUR },
+    _planche: planche, _coeur: { creer, vit, PALIERS, pas, score, enVue, precision, tour, attendu, appui, relache, monter: monter1, ligneIdeale, rival, REG, NAGES, COURSES, DUR },
   };
 })();
