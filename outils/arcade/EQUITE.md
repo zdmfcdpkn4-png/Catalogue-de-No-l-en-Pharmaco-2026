@@ -40,12 +40,14 @@ Tirage fixe par niveau (`TIRAGES`) : l'étendue due à la graine vaut 0 par cons
 |---|---|---|---|---|---|---|
 | velo | 0/89 ; 385/375 ; 457/562 ; 411/321 | 2511 à 2610 | 2120/2310/2450/2440 ; 1715/1950/2140/2165 ; 1940/2367/2667/2667 ; 1993/2391/2524/2542 | 97/100 ; 96/98 ; 79/90 ; 73/96 | 9,9 ; 1,8 ; 35,4 ; 2,8 | 59/47 ; 7/12 ; 90/95 ; 90/99 |
 | patinage | 46/0 ; 0/22 ; 119/33 ; 271/0 | 2500 à 2577 | 1440/1980/2430/2470 ; 1735/2015/2430/2480 ; 560/2000/2403/2463 ; 527/658/2309/2413 | 98/100 ; 72/100 ; 35/99 ; 0/42 | 8,8 ; 5,5 ; 2,9 ; 1,6 | 32/80 ; 29/91 ; 17/70 ; 0/9 |
-| voile | 52/0 ; 55/105 ; 549/592 ; 153/238 | 2492 à 2505 | 1310/1890/2400/2500 ; 1235/1690/2330/2410 ; 423/1907/2407/2463 ; 271/1440/2373/2473 | 80/99 ; 85/100 ; 42/99 ; 8/89 | 39,3 ; 2,8 ; 2,8 ; 2,2 | 31/72 ; 13/38 ; 32/67 ; 33/62 |
-| chariots | 0/130 ; 234/117 ; 0/87 ; 572/505 | 2560 à 2662 | 1650/1960/2240/2290 ; 465/1935/2205/2210 ; 410/2010/2377/2443 ; 147/1691/2093/2136 | 94/100 ; 34/97 ; 34/97 ; 14/70 | 5,9 ; 3,2 ; 5,1 ; 1,1 | 0/0 ; 0/0 ; 23/34 ; 0/0 |
-| bobsleigh | 0 (seuls les temps des rivaux de la finale étaient tirés) | 2520 à 2566 | 1430/1850/2220/2380 ; 1435/1935/2335/2440 ; 197/1837/2280/2433 ; 329/576/2218/2413 | 89/100 ; 63/100 ; 48/100 ; 0/43 | 3,3 ; 2,5 ; 1,6 ; 1,1 | 2/19 ; 4/43 ; 4/40 ; 0/19 |
-| sautski | 117/24 ; 203/284 ; 309/317 ; 247/241 | 2522 à 2553 | 1600/1890/2300/2310 ; 1290/1855/2500/2470 ; 203/1610/2310/2370 ; 96/1638/2264/2293 | 84/99 ; 58/95 ; 31/76 ; 36/75 | 5,8 ; 8,7 ; 0,8 ; 0,5 | 18/23 ; 71/76 ; 11/22 ; 26/19 |
+| voile | 52/0 ; 55/105 ; 549/592 ; 153/238 | 2492 à 2505 | 1310/1890/2400/2500 ; 1235/1690/2330/2410 ; 423/1907/2407/2463 ; 273/1456/2373/2473 | 80/99 ; 85/100 ; 42/99 ; 8/89 | 39,3 ; 2,8 ; 2,8 ; 2,2 | 31/72 ; 13/38 ; 32/67 ; 33/62 |
+| chariots | 0/130 ; 234/117 ; 0/87 ; 572/505 | 2560 à 2662 | 1650/2000/2310/2370 ; 460/2025/2295/2340 ; 553/1993/2333/2390 ; 151/1651/2113/2162 | 95/100 ; 33/99 ; 49/99 ; 13/66 | 6,8 ; 3,6 ; 4,9 ; 0,8 | 3/4 ; 3/4 ; 13/16 ; 0/0 |
+| bobsleigh | 0 (seuls les temps des rivaux de la finale étaient tirés) | 2520 à 2566 | 1430/1850/2220/2380 ; 1440/1935/2335/2440 ; 197/1837/2280/2433 ; 329/576/2240/2413 | 89/100 ; 63/100 ; 48/100 ; 0/43 | 3,3 ; 2,5 ; 1,6 ; 1,1 | 2/19 ; 4/43 ; 4/40 ; 0/19 |
+| sautski | 117/24 ; 203/284 ; 309/317 ; 247/241 | 2522 à 2553 | 1600/1890/2300/2310 ; 1290/1840/2390/2365 ; 203/1610/2310/2370 ; 96/1638/2264/2293 | 84/99 ; 58/96 ; 31/76 ; 36/75 | 5,8 ; 7,8 ; 0,8 ; 0,5 | 18/23 ; 18/0 ; 11/22 ; 26/19 |
 
-Ce qui reste imparfait : platine trop facile pour l'adroit au vélo (5 et 8, et aussi 4 et 12) et au saut à ski (3) ; égalités à l'étape 5 du vélo (35 %) et au niveau 1 de la voile (39 %) ; un très bon joueur dépasse 15 minutes aux chariots, au bobsleigh et à la voile. L'expert et l'adroit restent proches au vélo : à départager par un essai réel.
+Ce qui reste imparfait : platine trop facile pour l'adroit au vélo (5 et 8, et aussi 4 et 12) ; saut à ski (4, 7, 8 et 3 : 9 à 30 %) ; égalités à l'étape 5 du vélo (35 %) et au niveau 1 de la voile (39 %) ; un très bon joueur dépasse 15 minutes aux chariots, au bobsleigh et à la voile. L'expert et l'adroit restent proches au vélo : à départager par un essai réel.
+
+Reprises du 27 décembre : voile 7, des risées tirées au même endroit (un rappel comptait jusqu'à onze fois) sont séparées ; voile 8, une rafale perdue ne compte plus deux fautes ; chariots, la mêlée des 150 premiers mètres ne compte plus d'accroc, le 6 est plus dur que le 5 ; bobsleigh, le temps d'un retournement resté seul n'est plus payé deux fois ; saut à ski 3 et 7, la référence du sans-faute est relevée.
 
 ## Mesurées seulement, jeu inchangé
 

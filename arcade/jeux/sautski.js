@@ -63,7 +63,7 @@
   // jury, gestes, soin (selon les fautes), sauts : les lignes de l'arrivée ; vert : un geste au vert, en points de jury ; tic : la bulle tenue ; cal : recentrage du doigt.
   const BAR = { style: 780, plafond: 990, prime: 200, jury: 380, gestes: 430, soin: [410, 280, 180, 90, 30], sauts: 320, vert: 10, tic: 3, cal: [12, 5, -0.03, 0.09] };
   // Le parcours sans faute, par niveau dessiné : [points de jury, gestes au vert possibles] (node outils/arcade/sautski-etalon.js regler).
-  const REF = [[2187, 8], [2324, 9], [2353, 12], [3004, 11], [2952, 11], [2972, 10], [1830, 7], [3217, 10], [4096, 12], [3794, 11], [3678, 11], [4705, 15]];
+  const REF = [[2187, 8], [2324, 9], [2477, 12], [3004, 11], [2952, 11], [2972, 10], [1949, 9], [3217, 10], [4096, 12], [3794, 11], [3678, 11], [4705, 15]];
   // Seule porte d'entrée des points : ce qui est rendu est exactement ce que gagne le score du haut. Avant l'objectif les gains s'amincissent près de mille.
   const encaisser = (s, x) => { const c = s.coef, haut = (s.acquis ? 2990 : BAR.plafond) * c, place = haut - s.total - s.extra; s.reste = Math.max(-20 * c, s.reste + x * c * (s.acquis ? 1 : borne(place / c / 200, 0.12, 1))); const g = Math.min(Math.max(10, Math.round(s.reste / 10) * 10), Math.floor(place / 10) * 10); if (g <= 0) return 0; s.reste -= g; s[s.acquis ? "extra" : "total"] += g; return g; };
   // j : points de jury, ramenés à l'échelle du score.
@@ -224,7 +224,7 @@
     plus("Style du jury : " + Math.round(st) + " sur 60", BAR.jury * borne((st - (T.jeu === "cible" ? 40 : 44)) / 13, 0, 1));
     plus("Gestes au vert : " + s.verts + " sur " + 3 * n, BAR.gestes * borne((s.verts / T.verts - 0.4) / 0.6, 0, 1.12));
     plus(s.fautes ? pl(s.fautes, "saut manqué", "sauts manqués") : "Aucun saut manqué", BAR.soin[s.fautes] || 0);
-    plus("Sauts : " + Math.round(100 * Math.min(1, idee)) + " % du sans-faute", BAR.sauts * borne((idee - 0.7) / 0.29, 0, 1.15));
+    plus("Sauts : " + Math.round(100 * Math.min(1, idee)) + " % du sans-faute", BAR.sauts * (T.jeu === "cible" ? borne((idee - 0.82) / 0.17, 0, 1.15) : borne((idee - 0.7) / 0.29, 0, 1.15)));
   }
   const score = s => s.total + s.extra;
   // Ce que le jeu attend maintenant ; dans : secondes avant le geste parfait. Sert aux repères, au banc et à l'étalon.

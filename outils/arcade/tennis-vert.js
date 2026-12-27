@@ -1,0 +1,8 @@
+// La règle du vert, coup par coup : une frappe levée dans le vert (parfaite ou juste) ne sort jamais et ne finit jamais au filet, service compris, à tous les niveaux, avec 0, 40 et 80 ms de retard.
+// Le vert est l'arc de la jauge : un lever bien plus tôt est noté par le jeu comme une remise juste, mais il est hors du vert et peut sortir.
+// Usage : node outils/arcade/tennis-vert.js [parties par niveau : 8] [retard en ms : 0, 40 ou 80 ; sans lui, les trois]
+const { creerJoueur, PROFILS, C } = require('./tennis-etalon.js'), NB = +(process.argv[2] || 8), RT = process.argv[3] ? [+process.argv[3]] : [0, 40, 80]; let ko = 0;
+for (const ms of RT) { const T = { service: [0, 0, 0], frappe: [0, 0, 0] }, ou = {}; for (let n = 0; n < 12; n++) for (const q of ['maladroit', 'moyen', 'adroit', 'expert']) for (let i = 0; i < NB; i++) {
+  const s = C.creer(n, 1 + Math.floor(Math.random() * 1e9)), f = creerJoueur(s, PROFILS[q], 0); s.lag = ms / 1000; C.lancer(s); while (!s.fini && s.tr < 400) { C.unPas(s); for (const e of s.evt.splice(0)) if (/^(frappe|service)$/.test(e.nom) && s.v && !s.v.de && !s.v.auto && !s.v.oublie && s.v.q >= 1 && (e.nom === 'service' || Math.abs(s.v.e) <= C.REG.bon * s.T.fen)) { const t = T[e.nom]; t[0]++; if (s.v.bas) t[2]++; else if (!s.pr.dedans) t[1]++; else continue; const c = e.nom + ' niveau ' + (n + 1) + ' ' + s.v.type + s.v.q; ou[c] = (ou[c] || 0) + 1; } f(); } }
+  const m = T.service[1] + T.service[2] + T.frappe[1] + T.frappe[2]; ko += m; console.log('retard', ms, 'ms : services au vert', T.service[0], 'dehors', T.service[1], 'filet', T.service[2], '| frappes au vert', T.frappe[0], 'dehors', T.frappe[1], 'filet', T.frappe[2], m ? JSON.stringify(ou) : ''); }
+process.exit(ko ? 1 : 0);
