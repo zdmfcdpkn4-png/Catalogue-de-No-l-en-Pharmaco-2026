@@ -24,8 +24,8 @@
   /* but : [genre, nombre], une seule idée par niveau (voir BUTS) ; coeurs : vies de la mort subite ; paliers, rend : scores à franchir (au coefficient près) et flèches rendues à chacun ;
      dore : [cycle, durée] de la fenêtre d'or ; chrono : le niveau dure ce temps, flèches à volonté. */
   const NIVEAUX = [
-    { jeu: "simple", lieu: "matin", titre: "Le pas de tir du matin", but: ["zone", 8], D: [14], R: [0.66], val: [1], nb: 14, par: 2, sw: 5, aim: 1, pas: 48, pt: 0.215 },
-    { jeu: "trois", lieu: "reserve", titre: "Les trois rayonnages", but: ["seq", 4], D: [12, 20, 30], R: [0.54, 0.73, 0.95], val: [1, 1.5, 2], nb: 12, par: 999, sw: 6, aim: 0.9, pas: 24, pt: 0.091, prime: 500, nouveau: "Trois couleurs à toucher dans l'ordre annoncé" },
+    { jeu: "simple", lieu: "matin", titre: "Le pas de tir du matin", but: ["zone", 6], D: [14], R: [0.66], val: [1], nb: 14, par: 2, sw: 5, aim: 1, pas: 48, pt: 0.215 },
+    { jeu: "trois", lieu: "reserve", titre: "Les trois rayonnages", but: ["seq", 2], D: [12, 20, 30], R: [0.54, 0.73, 0.95], val: [1, 1.5, 2], nb: 14, par: 999, sw: 6, aim: 0.9, pas: 24, pt: 0.091, prime: 500, nouveau: "Trois couleurs à toucher dans l'ordre annoncé" },
     { jeu: "vent", lieu: "toit", titre: "Le toit aux fanions", but: ["rouge", 10], coeurs: 3, calme: 1, D: [18, 28], R: [0.66, 0.9], val: [1, 1.5], nb: 16, par: 3, sw: 7, vent: 2, aim: 0.6, comp: 1, pas: 67, pt: 0.113, nouveau: "Mort subite : hors du rouge, un cœur de moins" },
     { jeu: "pendule", lieu: "guirlande", titre: "La guirlande de poches", but: ["or", 6], dore: [9, 5], D: [16, 24], R: [0.6, 0.78], val: [1, 1.5], nb: 13, par: 3, sw: 7, aim: 0.5, pas: 126, pt: 0.041, prime: 420, nouveau: "Flèche d'or : attendez les 5 secondes qui valent triple" },
     { jeu: "volee", lieu: "kermesse", titre: "Le sablier de la kermesse", but: ["cible", 16], chrono: 25, volees: [{ vent: 1 }], D: [9, 13], R: [0.46, 0.6], val: [1, 1.5], nb: 120, par: 999, sw: 6, aim: 0.6, pas: 43, pt: 0.055, prime: 400, nouveau: "Tirez vite : à moitié tendu, la flèche part aussi" },
@@ -161,7 +161,9 @@
   }
   /* Le score du bandeau, et lui seul : tout gain passe par ici. v : points au niveau 1 ; R : le résultat affiché (la flèche, la manche), dont pts reçoit
      exactement ce que le score a gagné. Une flèche qui marque rapporte 10 au moins ; un flacon périmé ne reprend jamais la première étoile. */
-  function marquer(s, v, R) { const C = s.T.coef, a = s.score, n = Math.round(v * C / 10) * 10; s.score = borne(a + (v > 0 ? Math.max(10, n) : n), s.atteint ? 1000 * C : 0, 3000 * C); R.pts += s.score - a; return s.score - a; }
+  // PROPRE : ce que vaut, avant échelle, une partie tout à l'orange (elle vaut 2 050) et une partie sans faute (2 520) ; au-dessus de 1 000 seulement, l'objectif et la prime ne bougent pas.
+  const PROPRE = [[1852, 2795], [2050, 3090], [1924, 2782], [2050, 2666], [1736, 2421], [2050, 3299], [1599, 2820], [2050, 2892], [2050, 2823], [2050, 2775], [2050, 2844], [2050, 2863], [2050, 2844], [2050, 2887], [2050, 2804], [2050, 3229], [2050, 2739], [1105, 2788], [1255, 2224], [2050, 2939], [2050, 2713], [2050, 3107], [2050, 2970]], echelle = (T, v) => { const Q = PROPRE[T.n]; if (!Q || v <= 1000) return v; const L = [[1000, 1000], [Q[0], 2050], [Q[1], 2520], [Q[1] + 480, 3000]]; for (let i = 1; i < 4; i++) if (v <= L[i][0]) return L[i - 1][1] + (L[i][1] - L[i - 1][1]) * (v - L[i - 1][0]) / (L[i][0] - L[i - 1][0]); return 3000; };
+  function marquer(s, v, R) { const C = s.T.coef, a = s.score; s.brut = Math.max(s.atteint ? 1000 : 0, (s.brut || 0) + v); const n = Math.round(echelle(s.T, s.brut) * C / 10) * 10; s.score = borne(v > 0 ? Math.max(a + 10, n) : Math.min(a, n), s.atteint ? 1000 * C : 0, 3000 * C); R.pts += s.score - a; return s.score - a; }
   // L'objectif vient d'être rempli : une prime fixe, comprise dans le « + » de la flèche et nommée ; elle mène toujours à la première étoile (1 000).
   function acquis(s, R) { s.atteint = true; const x = s.score / s.T.coef, av = s.T.but[0] === "rang" ? Math.min(400, 0.5 * Math.max(0, x - 1000 + s.T.prime)) : 0; /* à la finale, l'avance sur la première rivale compte aussi */ R.prime = marquer(s, Math.max(s.T.prime + av, 1000 - x), R); R.avance = av > 0; dit(s, "atteint"); }
   // Ce que la flèche plantée (ou perdue : zone -1) fait à l'objectif du niveau. Une règle pour tous : seuls l'orange et le cœur comptent et font tomber la cible.
@@ -177,8 +179,8 @@
     if (plus) { s.fait++; dit(s, "fait", s.fait); } if (!avant && gagne(s) && k !== "rang") acquis(s, R);
   }
   const CORPS = { bouchon: [1.12, 1.12, 1.12], paille: [1.2, 1.2, 1.2], etiquette: [1.3, 1.5, 1.35], poche: [1.2, 1.35, 1.7], flacon: [1.25, 2, 1.5], perime: [1.25, 2, 1.5], ballon: [1.18, 1.25, 1.35], lampe: [1.12, 1.12, 1.12] };
-  // Le multiplicateur : un cran de plus au cœur, il tient sur l'orange, perd un cran au-delà, et retombe à x1 sur un raté.
-  function monter(s, zone) { const a = s.mult; s.mult = zone === 0 ? Math.min(REG.multMax, a + 0.5) : zone === 1 ? a : Math.max(1, a - 0.5); if (s.mult === REG.multMax && a < REG.multMax && !s.special) { s.special = true; s.sp = s.T.vent ? ["large", "double", "vent"] : ["large", "double"]; dit(s, "choix", s.sp); } }
+  // Le multiplicateur : un cran de plus au cœur, un demi-cran à l'orange, un cran de moins au-delà, et retombe à x1 sur un raté.
+  function monter(s, zone) { const a = s.mult; s.mult = zone === 0 ? Math.min(REG.multMax, a + 0.5) : zone === 1 ? Math.min(REG.multMax, a + 0.25) : Math.max(1, a - 0.5); if (s.mult === REG.multMax && a < REG.multMax && !s.special) { s.special = true; s.sp = s.T.vent ? ["large", "double", "vent"] : ["large", "double"]; dit(s, "choix", s.sp); } }
   function touche(s, c, q) {
     const f = s.vol, T = s.T; let zone = REG.zones.findIndex(r => q.r <= r), brut = 0, mots = [], x = 1, mille = 0; if (f.sp === "large" && zone < 0 && q.r <= 1.3) zone = 3;
     if (c.g === "perime") { s.res = { c, q, zone: -2, pts: 0, mots: ["Périmé !"] }; marquer(s, REG.perime, s.res); s.mult = 1; s.serie = 0; c.fait = s.t; planter(s, c, q); if (T.but[0] === "flacon" && s.fait && !gagne(s)) s.fait--; return finVol(s, "perime"); }
