@@ -881,7 +881,7 @@
       { const m = s.R, v = Math.hypot(m.vx, m.vz); if ((su.crV || 0) > 3 && v < 1.6 && th.tv() - (su.crT || -9) > 0.5) { su.crT = th.tv(); son("note", 2100 + 300 * Math.sin(th.tv() * 7), 0, 0.045, 0.028, "sawtooth"); } su.crV = v; }
       if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ ecart: (s.pour - s.contre) / T.but });
       // Au service, on annonce le point qui peut tout finir.
-      const k = s.pour + s.contre; if (s.ph === "serv" && nb !== k) { nb = k; const b = balle(s); if (b) { annonce = T.or && s.pour === T.but - 1 && s.contre === T.eux - 1 ? "Point d'or !" : b > 0 ? "Volant de match !" : "Dernière chance !"; annonceT = th.tv(); } } if (!clos && T.duel && s.ph !== "res" && balle(s) && th.tv() - coeurT > 1) { coeurT = th.tv(); son("coeur"); }
+      const k = s.pour + s.contre; if (s.ph === "serv" && nb !== k) { nb = k; const b = balle(s); if (b) { annonce = T.or && s.pour === T.but - 1 && s.contre === T.eux - 1 ? "Point d'or !" : b > 0 ? "Volant de match !" : "Dernière chance !"; annonceT = th.tv(); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(b > 0 ? "balle" : "derniere"); } } if (!clos && T.duel && s.ph !== "res" && balle(s) && th.tv() - coeurT > 1) { coeurT = th.tv(); son("coeur"); }
     }
     // Paliers d'allègement : moins de pixels, ni reflets ni pénombre, joueurs repeints moins souvent. La taille à l'écran ne change pas.
     const FIN = [9, 1.6, 1.25, 1]; function finesse() { const m = Math.min(FIN[E.leger], cv.width / W); if (cv.width > Math.round(W * m) + 1) { cv.width = Math.round(W * m); cv.height = Math.round(H * m); ctx.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0); } }

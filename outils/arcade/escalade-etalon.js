@@ -68,7 +68,7 @@ function partie(p, n, graine, q0) {
 // Expert : inventé lui aussi, à peine au-delà de l'adroit, un humain très entraîné. Réservé à la mesure commune (equite.js), absent des bilans ci-dessous.
 const EXPERT = { magn: 50, sig: 0.04, voit: 0.97, min: 0.17, ang: 3.8, lon: 5, lire: 0.2, repos: [68, 93], or: 0.88, attend: 0.95, oubli: 0.03, bal: 0.95, saute: 0.14 };
 // Ces grimpeurs n'ont pas de forme du jour : le dernier argument de `jouer` est sans effet.
-module.exports = { J, PROFILS, partie, equite: { PROFILS: { maladroit: PROFILS.maladroit, moyen: PROFILS.moyen, adroit: PROFILS.adroit, expert: EXPERT }, tirages: J.TIRAGES, jouer(p, n, graine, sel) { g = sel | 0; const { s } = partie(p, n, graine); return { score: J.score(s), reussi: s.reussi, t: s.tout }; } } };
+module.exports = { GR, J, PROFILS, partie, equite: { PROFILS: { maladroit: PROFILS.maladroit, moyen: PROFILS.moyen, adroit: PROFILS.adroit, expert: EXPERT }, tirages: J.TIRAGES, jouer(p, n, graine, sel) { g = sel | 0; const { s } = partie(p, n, graine); return { score: J.score(s), reussi: s.reussi, t: s.tout }; } } };
 if (require.main !== module) return;
 const seul = process.argv[4] ? [process.argv[4]] : ['maladroit', 'moyen', 'adroit'];
 const med = L => { L = L.slice().sort((a, b) => a - b); return L[L.length >> 1] || 0; }, cent = v => Math.round(100 * v) + ' %', part = (L, m) => cent(L.filter(v => v >= m - 0.5).length / (L.length || 1)), [a1, a2] = process.argv.slice(2);
