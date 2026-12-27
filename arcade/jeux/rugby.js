@@ -525,7 +525,9 @@
     const RAISONS = { trou: "intervalle", bord: "de justesse", croc: "crochet", crocm: "crochet court", passe: "passe", ras: "au ras", redresse: "debout", raffut: "raffut", plonge: "plongeon", vite: "vitesse", net: "sans accroc", centre: "plein cœur", plein: "en plein", transfo: "coup passé", rentrant: "poteau", triple: "trois cœurs", seq: "séquence", caps: "capsule", pousse: "poussée", poussem: "poussée" }; let porte = 0;
     function reagir(e) {
       if (e.pts > 0) { if (RAISONS[e.nom]) { envoler("+" + (e.pts + porte), RAISONS[e.nom] + (e.pile ? ", pile" : ""), e.parfait || /triple|seq/.test(e.nom) ? VERT : Y, e.d); porte = 0; } else if (e.nom === "essaiM") envoler("+" + e.pts, "essai", Y); else porte += e.pts; } if (e.passe) { dire("Marque battue !", VERT, 31); foule(3); }
-      const q = e.nom; if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(q, { combo: s.serie }); if (e.max) { dire("Surdosage !", ORANGE, 30); foule(3); [523, 659, 784].forEach((f, i) => note(f, i * .08, .2, .08)); }
+      const q = e.nom; if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(q, { combo: s.serie });
+      if (window.PharmacoArcadeSon) { if (q === "action" && s.or || q === "place" && s.tir.val === 5) PharmacoArcadeSon.evt("or", { combo: s.serie }); if (/^(centre|plein|transfo|rentrant)$/.test(q) && !s.tir.drop) PharmacoArcadeSon.evt("drapeaux", { combo: s.serie, force: q === "centre" ? .9 : .6 }); }
+      if (e.max) { dire("Surdosage !", ORANGE, 30); foule(3); [523, 659, 784].forEach((f, i) => note(f, i * .08, .2, .08)); }
       if (q === "action" || q === "reprise") { V.saut = q === "action"; ancrer(); if (q === "action") { PA = []; trace = []; TRACES.length = 0; if (s.sirene) dire(s.pts < p.obj ? "Dernière action : il manque " + (p.obj - s.pts) : "Dernière action", Y, 24); else if (s.or) { dire("Ballon d'or : essai à 7", "#FFC928", 27); foule(1.5); } else dire("Contre les " + p.rival, CREME, 22); } else { mottes(s.x, s.z, 8); note(330, 0, .08, .06, "square"); } }
       else if (q === "trou") { dire("Intervalle !", VERT, 27); eclat = .8; vib("ok"); mottes(s.x, s.z, 14); multA = 1; foule(.8); note(440, 0, .12, .07); note(660, .07, .14, .07); }
       else if (q === "bord") { dire("De justesse", AMBRE, 20); vib("tic"); }
@@ -579,6 +581,7 @@
     // À chaque appui, le terrain répond : boue, eau, neige, sable ou brins d'herbe, et une empreinte qui reste.
     function fouler(o, c, m, sol) {
       const n = Math.hypot(m.vx, m.vz) || 1, x = o.x + c * .13 + m.vx / n * .5, z = o.z + m.vz / n * .5, boue = s.boue.some(b => Math.hypot((x - b.x) / b.rx, (z - b.z) / b.rz) < 1), proche = z - V.z < 17, moiMeme = sol === 2; if (!proche || z < V.z + 2) return; if (moiMeme && boue) sale = Math.min(1, sale + .07);
+      if (moiMeme && window.PharmacoArcadeSon && (boue || I.pluie || I.mer && x < gauche(s) + 1.2)) PharmacoArcadeSon.evt(boue ? "pasBoue" : "pasEau", { force: .3 });
       if (boue || I.flocons || I.mer || I.pluie) { TRACES.push([x, z, c, 0, boue ? 1 : 0]); if (TRACES.length > (ALL.cran > 1 ? 16 : 44)) TRACES.shift(); } if (calme || ALL.cran > 2 && !moiMeme) return;
       if (boue) semer(moiMeme ? 9 : 4, () => ({ x: x + R1() * .15, y: .06, z, vx: R1() * 2.4, vy: 1.4 + Math.random() * 2.6, vz: R1() * 1.2 + m.vz * .3, r: .04 + Math.random() * .055, c: Math.random() < .3 ? "#8C9AA8" : "#5A3F28", d: .6 }));
       else if (I.pluie) semer(moiMeme ? 6 : 2, () => ({ x: x + R1() * .15, y: .05, z, vx: R1() * 2, vy: 1.2 + Math.random() * 1.8, vz: R1() + m.vz * .3, r: .025 + Math.random() * .03, c: "#D6E6F6", d: .45 }));

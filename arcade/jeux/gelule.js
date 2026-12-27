@@ -26,7 +26,7 @@
   //  p porte, q porte mobile, z zone à ouvrir, l zone piégée, o globules ou billes, w vague, g gouttes, i villosités, c courant, k contre-courant,
   //  t globule porteur à suivre, e enzyme, f embranchement, v valve, r récepteurs, u objet dans sa bulle, E rebondissement, F final, - répit.
   // but : p portes, d doses, w vagues, t porteurs suivis, f embranchements, v valves, e enveloppe restante en %.
-  // ev : pour les deux premiers rebondissements, ceux entre lesquels la partie tire au sort (le troisième vient du reste) ; fin : le moment fort du lieu.
+  // ev : pour les deux premiers rebondissements, ceux entre lesquels la partie tire au sort (le troisième vient du reste ; tirage figé par niveau, voir GRAINES) ; fin : le moment fort du lieu.
   const NIV = [
     { court: "le gélulier", titre: "Le gélulier du préparatoire", objectif: "Passer 8 portes et remplir la gélule 2 fois", lieu: "verre", R: 2.1, v: 15.4, ec: 1.5, vir: 0.45, rp: 0.88, suite: "ppEppzpqEpppzEppqpF", but: { p: 8, d: 2 }, ev: [["chute"], ["secret", "cavite"]], fin: "scelle",
       regle: ["Tubes de verre, air pulsé : la gélule part au remplissage.", "Dans l'anneau vert, touchez : elle s'ouvre et se remplit."] },
@@ -185,8 +185,11 @@
   const VAL = e => e.g === "p" ? REG.porte + REG.centre : e.g === "z" ? (e.ok ? REG.parfaite : 0) : e.g === "w" ? (e.k ? REG.iris : REG.vague) : e.g === "v" ? REG.valve + REG.grande : e.g === "f" ? REG.bon : e.g === "t" ? (e.k ? REG.crete * 3.6 : REG.sillage * 2.6) : e.g === "b" ? REG.frole * 0.35 : e.g === "m" ? (e.or ? REG.flacon : REG.grain) : e.g === "a" ? (e.sauf ? 0 : REG.piste) : e.g === "x" ? REG.secret : e.g === "u" ? REG.objet : 0;
   const COMPTE = "pzwvftax", mult = c => Math.min(4, 1 + 0.5 * Math.floor(c / 2)), palier = s => s.plein > 0 ? 4 : Math.min(3, Math.floor(mult(s.chaine)) - 1);
 
+  // À armes égales : chaque niveau a son tracé, le même pour tous et à chaque essai. Ces tracés ont été choisis parmi seize à vingt-quatre,
+  // au plus près de la difficulté moyenne du niveau (gelule-etalon.js graines). Une autre graine ne sert qu'aux bancs.
+  const GRAINES = [5, 4, 4, 2, 24, 21, 17, 19, 4, 4, 11, 6, 12, 6, 9, 9, 4, 6, 14, 7, 6, 7, 4, 12];
   function creer(n, graine, o) {
-    const T = tour(n), h = hasard((graine || 1) * 7919 + n * 31), { E, M, FG, REL, L } = semer(T, h), F = E.filter(e => e.g === "f"), axe = tracer(T, L, h, F, FG, REL, E.filter(e => "pwva".includes(e.g)));
+    const T = tour(n), h = hasard((graine || GRAINES[T.n] || 1 + T.n) * 7919 + n * 31), { E, M, FG, REL, L } = semer(T, h), F = E.filter(e => e.g === "f"), axe = tracer(T, L, h, F, FG, REL, E.filter(e => "pwva".includes(e.g)));
     // Le meilleur brut possible, série comprise : l'échelle des points s'y rapporte.
     let mx = 60, i = 0; for (const e of E) { const v = VAL(e); if (v) { if (COMPTE.includes(e.g) && !e.sauf) i++; mx += v * mult(i); } } for (const m of M) mx += (m.G.length ? REG.tout : 0) * mult(i) + (m.chasse ? REG.seme * 3 : 0);
     // Le bonus ne part qu'au-dessus de ce que donne l'objectif tout juste atteint.
@@ -326,14 +329,14 @@
   const LIEUX = {
     verre: { lis: 5.8, cot: 7, cr: 0.05, brume: [30, 26, 92], dens: 0.021, amb: [0.52, 0.55, 0.74], tete: [0.62, 0.58, 0.54], feu: [0.95, 0.7, 0.42], pas: 13, brille: [255, 246, 226], grain: [255, 240, 205], profil: 0 },
     oeso: { cot: 6.5, cr: 0.075, brume: [104, 22, 96], dens: 0.023, amb: [0.56, 0.47, 0.56], tete: [0.66, 0.6, 0.58], feu: [0.5, 0.3, 0.42], pas: 15, brille: [255, 226, 214], grain: [255, 255, 255], profil: 0.05, per: 5.2 },
-    estomac: { cot: 8, cr: 0.06, brume: [92, 26, 98], dens: 0.019, amb: [0.5, 0.42, 0.52], tete: [0.8, 0.72, 0.6], feu: [0.62, 0.86, 0.22], pas: 18, brille: [240, 255, 170], grain: [222, 255, 120], profil: 0.09, per: 11 },
+    estomac: { lis: 6, cot: 8, cr: 0.06, brume: [92, 26, 98], dens: 0.019, amb: [0.5, 0.42, 0.52], tete: [0.8, 0.72, 0.6], feu: [0.62, 0.86, 0.22], pas: 18, brille: [240, 255, 170], grain: [222, 255, 120], profil: 0.09, per: 11 },
     duo: { cot: 6, cr: 0.07, brume: [150, 58, 30], dens: 0.026, amb: [0.56, 0.48, 0.4], tete: [0.95, 0.86, 0.66], feu: [0.72, 0.62, 0.16], pas: 14, brille: [255, 244, 190], grain: [255, 232, 130], profil: 0.07, per: 3.4 },
     jeju: { cot: 7, cr: 0.06, brume: [98, 36, 128], dens: 0.027, amb: [0.55, 0.48, 0.6], tete: [0.95, 0.8, 0.82], feu: [0.5, 0.42, 0.9], pas: 14, brille: [255, 230, 250], grain: [255, 214, 240], profil: 0.05, per: 6 },
     porte: { lis: 5.8, cot: 7.5, cr: 0.055, brume: [40, 24, 118], dens: 0.024, amb: [0.5, 0.48, 0.72], tete: [0.95, 0.84, 0.72], feu: [1, 0.62, 0.22], pas: 16, brille: [255, 222, 170], grain: [255, 206, 120], profil: 0.03, per: 9 },
     foie: { cot: 7, cr: 0.055, brume: [84, 26, 20], dens: 0.026, amb: [0.52, 0.44, 0.42], tete: [1, 0.86, 0.7], feu: [1, 0.66, 0.2], pas: 12, brille: [255, 214, 120], grain: [255, 214, 130], profil: 0.05, per: 7 },
     coeur: { cot: 7, cr: 0.07, brume: [84, 8, 86], dens: 0.024, amb: [0.5, 0.36, 0.46], tete: [1, 0.8, 0.68], feu: [1.05, 0.46, 0.32], pas: 13, brille: [255, 214, 190], grain: [255, 196, 150], profil: 0.08, per: 8 },
     nuit: { cot: 7, cr: 0.06, brume: [4, 5, 26], dens: 0.05, amb: [0.07, 0.08, 0.17], tete: [1.5, 1.36, 1.05], feu: [0, 0, 0], pas: 16, brille: [40, 210, 205], grain: [150, 235, 255], profil: 0.03, per: 5, noir: 1 },
-    cible: { cot: 7.5, cr: 0.06, brume: [10, 66, 98], dens: 0.021, amb: [0.52, 0.62, 0.7], tete: [0.86, 0.84, 0.72], feu: [1, 0.76, 0.3], pas: 15, brille: [255, 232, 150], grain: [190, 255, 240], profil: 0.06, per: 9 },
+    cible: { lis: 6, cot: 7.5, cr: 0.06, brume: [10, 66, 98], dens: 0.021, amb: [0.46, 0.55, 0.63], tete: [0.86, 0.84, 0.72], feu: [0.6, 0.44, 0.16], pas: 15, brille: [255, 232, 150], grain: [190, 255, 240], profil: 0.06, per: 9 },
   };
   /* --- Les matières : une hauteur et une couleur par point, l'éclairage du relief cuit dedans, puis des réductions séparées en largeur et en longueur --- */
   const TN = 512, PERS = 12, MAT = {}, LV = 6, IP = [1, 0.5, 0.25, 0.125, 0.0625, 0.03125, 0.015625, 0.0078125, 0.00390625, 0.001953125], mul = Math.imul;
@@ -360,7 +363,7 @@
     foie: (u, v, B1) => { const c = B1.cel(u, v, 14, 12, 0.16), j = doux(c[1] * 4.5), n = B1.f(u, v, 24, 22), h = borne(j * (0.95 - c[0] * 0.8) + 0.1 * n, 0, 1), or = 1 - doux(c[1] * 9), x = ton([118, 40, 34], c[2] > 0.5 ? [240, 134, 84] : [222, 108, 76], h * 1.1 + n * 0.12, 1); return [h, mel(x[0], 255, or * 0.8), mel(x[1], 196, or * 0.75), mel(x[2], 86, or * 0.6), or * 0.8 + 0.35 * Math.pow(h, 5)]; },
     coeur: (u, v, B1) => { const w = B1.f(u, v, 4, 3) - 0.5, w2 = B1.f(u + 0.5, v, 6, 4) - 0.5, r = 1 - Math.abs(Math.sin(PI2 * (u * 4 + w * 1.1 + 0.16 * Math.sin(v * PI2 * 2)))), q = 1 - Math.abs(Math.sin(PI2 * (u * 5 - v * 2 + w2 * 0.9))), h = borne(0.78 * Math.pow(Math.max(r, q * 0.85), 1.1) + 0.18 * B1.b(u, v, 50, 20), 0, 1), x = ton([84, 14, 116], [255, 92, 158], h * 1.2, 1), or = Math.pow(q, 9) * 0.35; return [h, mel(x[0], 255, or), mel(x[1], 190, or), mel(x[2], 110, or), Math.pow(h, 4)]; },
     nuit: (u, v, B1) => { const w = B1.f(u, v, 5, 5) - 0.5, c = B1.cel(u + w * 0.03, v + w * 0.03, 15, 12, 0.7), j = doux(c[1] * 5), n = B1.f(u, v, 30, 28), h = borne(0.25 + 0.6 * j * (1 - c[0] * 0.5) + 0.15 * n, 0, 1), x = ton([52, 46, 128], [146, 138, 238], h, 1), l = 1 - doux(c[1] * 11); return [h, x[0], x[1], x[2], l * (0.3 + 0.7 * c[2]) + (c[2] > 0.86 ? doux((0.14 - c[0]) * 12) : 0)]; },
-    cible: (u, v, B1) => { const w = B1.f(u, v, 5, 4) - 0.5, c = B1.cel(u, v, 24, 20, 0.5), r = 0.5 + 0.5 * Math.sin(PI2 * (v * 2 + w * 0.8 + 0.1 * Math.sin(u * PI2 * 2))), stud = doux((0.36 - c[0]) * 7), h = borne(0.08 + 0.2 * r + 0.5 * stud + 0.15 * B1.b(u, v, 40, 40), 0, 1), x = ton([16, 74, 126], [70, 214, 206], 0.2 + r * 0.36 + w * 0.5 + stud * 0.2, 1), or = stud * (c[2] > 0.7 ? 1 : c[2] > 0.5 ? 0.35 : 0); return [h, mel(x[0], 255, or), mel(x[1], 200, or), mel(x[2], 96, or), stud * 0.8]; },
+    cible: (u, v, B1) => { const w = B1.f(u, v, 5, 4) - 0.5, c = B1.cel(u, v, 24, 20, 0.5), r = 0.5 + 0.5 * Math.sin(PI2 * (v * 2 + w * 0.8 + 0.1 * Math.sin(u * PI2 * 2))), stud = doux((0.36 - c[0]) * 7), h = borne(0.08 + 0.2 * r + 0.5 * stud + 0.15 * B1.b(u, v, 40, 40), 0, 1), x = ton([16, 74, 126], [70, 214, 206], 0.3 + r * 0.18 + w * 0.36 + stud * 0.2, 1), or = stud * (c[2] > 0.7 ? 1 : c[2] > 0.5 ? 0.35 : 0); return [h, mel(x[0], 255, or), mel(x[1], 200, or), mel(x[2], 96, or), stud * 0.8]; },
   };
   function matiere(nom) {
     if (MAT[nom]) return MAT[nom]; const f = PEAUX[nom], B1 = bruits(nom.length * 97 + nom.charCodeAt(1)), n = TN, HT = new Float32Array(n * n), T0 = [new Uint8Array(n * n), new Uint8Array(n * n), new Uint8Array(n * n), new Uint8Array(n * n)], C0 = new Float32Array(n * n * 4), rel = nom === "verre" ? 1.6 : 3.4;
@@ -522,7 +525,7 @@
 
   function jouer(el, opt) {
     const { cv, ctx, liberer } = monter(el, H); cv.style.touchAction = "none"; cv.style.outline = "none";
-    const n = opt.niveau || 0, s = creer(n, opt.graine || 1 + Math.floor(Math.random() * 1e6), opt), T = s.T, L0 = LIEUX[T.lieu], RR = T.R, mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)"), costume = NIV.findIndex(x => x.lieu === T.lieu) > 4;
+    const n = opt.niveau || 0, s = creer(n, opt.graine, opt), T = s.T, L0 = LIEUX[T.lieu], RR = T.R, mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)"), costume = NIV.findIndex(x => x.lieu === T.lieu) > 4;
     cv.setAttribute("aria-label", "Le voyage de la gélule : " + T.titre + ". " + T.objectif + ". Glissez le doigt, bougez la souris ou utilisez les flèches pour vous placer dans le conduit ; touchez brièvement, cliquez ou appuyez sur Espace pour ouvrir la gélule dans une zone verte.");
     if (typeof opt.espion === "function") opt.espion(s);
     // La salle montre les règles illustrées et envoie fiche: false : le vol part aussitôt. La fiche ne sert plus qu'à la démonstration.
@@ -553,7 +556,7 @@
         const u = fRendu && deux ? sa - fRendu.m : -1; if (u > 0) { const e = ECART(RR, u), sg = cotE(); X2[j] = x - e * fRendu.cx; Y2[j] = y - e * fRendu.cy; x += e * fRendu.cx; y += e * fRendu.cy; } else { X2[j] = x; Y2[j] = y; }
         Zj[j] = z; Xj[j] = x; Yj[j] = y; Rj[j] = r; Q2[j] = r * r; Sj[j] = sa; if (aLac) Lj[j] = lac(s, sa);
         // Lumière : l'ambiance, la gélule, les lampes qui défilent, la zone verte ou orange, puis la brume.
-        const an = (1 - 0.93 * (L0.noir ? 0 : nu)); let lr = (L0.amb[0] + 0.66 * jour) * an, lg = (L0.amb[1] + 0.42 * jour) * an, lb = (L0.amb[2] + 0.3 * jour) * an; const da = sa - s.d, t = 1 / (1 + (da * da) / (da > 0 ? 80 : 26)), ph = ((sa % L0.pas) + L0.pas) % L0.pas - L0.pas / 2, f = Math.exp(-ph * ph / 3.2) * an * (1 - 0.7 * borne((9 - z) / 6, 0, 1) * borne((s.v / T.v - 1) * 2.5, 0, 1)); lr += L0.tete[0] * t + L0.feu[0] * f; lg += L0.tete[1] * t + L0.feu[1] * f; lb += L0.tete[2] * t + L0.feu[2] * f; { const w = 1 + (0.5 * cote - 0.13 * Math.exp(-(pc - 1.3) * (pc - 1.3) / 0.7)) * (calme ? 0.4 : 1) * borne((z - 1) / 5, 0.2, 1); lr *= w; lg *= w; lb *= w; } let gl = 0.35 + t * 0.6 + f * 0.5, er = 0, eg = 0, eb = 0;
+        const an = (1 - 0.93 * (L0.noir ? 0 : nu)); let lr = (L0.amb[0] + 0.66 * jour) * an, lg = (L0.amb[1] + 0.42 * jour) * an, lb = (L0.amb[2] + 0.3 * jour) * an; const da = sa - s.d, t = 1 / (1 + (da * da) / (da > 0 ? 80 : 26)), ph = ((sa % L0.pas) + L0.pas) % L0.pas - L0.pas / 2, f = Math.exp(-ph * ph / 3.2) * an * (1 - 0.7 * borne((9 - z) / 6, 0, 1) * borne((s.v / T.v - 1) * 2.5, 0, 1)); lr += L0.tete[0] * t + L0.feu[0] * f; lg += L0.tete[1] * t + L0.feu[1] * f; lb += L0.tete[2] * t + L0.feu[2] * f; { const w = 1 + (0.3 * cote - 0.13 * Math.exp(-(pc - 1.3) * (pc - 1.3) / 0.7)) * (calme ? 0.4 : 1) * borne((z - 1) / 5, 0.2, 1); lr *= w; lg *= w; lb *= w; } let gl = 0.35 + t * 0.6 + f * 0.5, er = 0, eg = 0, eb = 0;
         for (const e of Z1) if (sa > e.a - 0.8 && sa < e.b + 0.8) { const w = doux(Math.min(sa - e.a + 0.8, e.b + 0.8 - sa)) * (e.fait ? (e.q !== undefined ? 0.7 : 0.15) : 0.85 + (calme ? 0 : 0.15 * Math.sin(tv * 5))), ce = Math.abs(sa - e.c) < 0.5 ? 1.5 : 1; if (e.ok) { er += 14 * w * ce; eg += 92 * w * ce; eb += 52 * w * ce; } else { er += 110 * w; eg += 44 * w; } }
         if (u > 8 && u < 21 && !cotE()) { const w = 0.5 * doux(1 - Math.abs(u - 14.5) / 6); lr += w; lg += w; lb += w; } for (const e of V1) { const q = (sa - loin(e, s)) / 1.6, w = Math.exp(-q * q); lr += 0.35 * w; lg += 0.35 * w; lb += 0.35 * w; if (e.k) { er += 60 * w; eg += 16 * w; eb += 30 * w; } }
         // Le seuil d'un rebondissement, le passage doré, les parois qui rougeoient au plein débit, l'ombre d'un poursuivant, l'onde qui soigne.
@@ -565,7 +568,7 @@
         LU[i] = lr * g; LU[i + 1] = lg * g; LU[i + 2] = lb * g; LU[i + 3] = (L0.brume[0] + 236 * jour) * fo + er * g; LU[i + 4] = (L0.brume[1] + 142 * jour) * fo + eg * g; LU[i + 5] = (L0.brume[2] + 84 * jour) * fo + eb * g; const k = mel(gl, L0.noir ? 0.62 : 0.3, nu) * g / 255; LU[i + 6] = L0.brille[0] * k; LU[i + 7] = L0.brille[1] * k; LU[i + 8] = L0.brille[2] * k;
         // Mouvement réduit : la matière est adoucie dans la longueur, la paroi défile sans zébrures.
         // À pleine allure, la paroi toute proche s'étire de même en longues traînées : elle file sans scintiller.
-        MA[j] = borne(Math.round(Math.log2(Math.max(1, z * TN / (PI2 * Math.max(RR, r)) / Fb * 0.9))) + (calme ? 1 : 0), 0, LV - 2); MB[j] = borne(Math.round(Math.log2(Math.max(1, z * z / (Math.max(RR, r) * Fb) * TN / PERS * 0.75))) + (calme ? 3 : Math.round(8 * borne(((L0.lis || 4.6) - z) / 3.4, 0, 1) * borne((s.v / T.v - 0.7) * 1.35, 0.2, 1))), 0, calme ? LV + 1 : LV + 3);
+        MA[j] = borne(Math.round(Math.log2(Math.max(1, z * TN / (PI2 * Math.max(RR, r)) / Fb * 0.9))) + (calme ? 1 : 0), 0, LV - 2); MB[j] = borne(Math.round(Math.log2(Math.max(1, z * z / (Math.max(RR, r) * Fb) * TN / PERS * 0.75))) + (calme ? 3 : Math.round(8 * borne(((L0.lis || 4.6) - z) / 3.4, 0, 1) * borne((s.v / T.v - 0.7) * 1.35, L0.lis ? 0.62 : 0.2, 1))), 0, calme ? LV + 1 : LV + 3);
         sa += z < 13 ? 0.5 : z < 30 ? 1 : 2; if (z >= 13) sa = Math.floor(sa + 1e-6); else sa = Math.round(sa * 2) / 2;
       }
       J1 = j;
@@ -595,7 +598,7 @@
               const ma = MA[j], mb = MB[j], tw = TN >> ma, X1 = M[ma][mb], U = (Math.atan2(hyy, hxx) * ku + TN + tor0 + tor1 * (S1 - s.d)) * IP[ma] - 0.5, V1 = (S1 + PERS) * kv * IP[mb] - 0.5, ui = U | 0, vi = V1 | 0, th = (TN >> mb) - 1, r0 = (vi & th) * tw, u0 = ui & (tw - 1); let tx = X1[r0 + u0];
               // De près, la matière est lissée entre quatre points voisins.
               if (fin && ma < 3) { const u1 = (ui + 1) & (tw - 1), r1 = ((vi + 1) & th) * tw, tb = X1[r0 + u1], tc = X1[r1 + u0], td = X1[r1 + u1], fu = (U - ui) * 256 | 0, fv = (V1 - vi) * 256 | 0, w3 = fu * fv >> 8, w1 = fu - w3, w2 = fv - w3, w0 = 256 - fu - fv + w3, m1a = 0xFF00FF; tx = ((mul(tx & m1a, w0) + mul(tb & m1a, w1) | 0) + (mul(tc & m1a, w2) + mul(td & m1a, w3) | 0) >>> 8 & m1a) | ((mul(tx >>> 8 & m1a, w0) + mul(tb >>> 8 & m1a, w1) | 0) + (mul(tc >>> 8 & m1a, w2) + mul(td >>> 8 & m1a, w3) | 0) & -16711936); }
-              const gl = tx >>> 24, ht = hyy < -2.6 ? 0.424 : hyy > 3 ? 1.32 : 0.84 + hyy * 0.16; let kk = ht;
+              const gl = tx >>> 24, ht = hyy < -2.6 ? 0.502 : hyy > 2.4 ? 1.152 : 0.84 + hyy * 0.13; let kk = ht;
               if (noir) { const ex = dx - bx, ey = dy - by; kk = mel(ht, 0.16 + 1.25 / (1 + (ex * ex + ey * ey) * 15), nu); }
               r = (tx & 255) * l0 * kk + m0 + gl * (LU[f0 + 6] + (LU[fr + 6] - LU[f0 + 6]) * q); v = (tx >> 8 & 255) * l1 * kk + m1 + gl * (LU[f0 + 7] + (LU[fr + 7] - LU[f0 + 7]) * q); bl = (tx >> 16 & 255) * l2 * kk + m2 + gl * (LU[f0 + 8] + (LU[fr + 8] - LU[f0 + 8]) * q);
             }
@@ -799,9 +802,9 @@
       return { L, D, con, t: tv, mx: Math.max(1, ...L.map(x => x[1])) };
     }
     function montrerBilan() {
-      const u = tv - bil.t - (calme ? 0 : 0.35); if (u < 0) return; const a = calme ? 1 : doux(u / 0.25), nl = bil.L.length, h = 54 + nl * 27 + (bil.D.length ? 22 + bil.D.length * 19 : 0) + 30, y0 = Math.max(48, (H - h) / 2 - 20); ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = "rgba(28,6,84,.93)"; ctx.beginPath(); ctx.roundRect(18, y0, 324, h, 20); ctx.fill(); ctx.strokeStyle = OR; ctx.lineWidth = 2; ctx.stroke(); texte(ctx, "D'où viennent vos points", 180, y0 + 25, 17, OR); let y = y0 + 54;
+      const u = tv - bil.t - (calme ? 0 : 0.35); if (u < 0) return; const a = calme ? 1 : doux(u / 0.25), nl = bil.L.length, h = 54 + nl * 27 + (bil.D.length ? 22 + bil.D.length * 19 : 0) + 50, y0 = Math.max(48, (H - h) / 2 - 20); ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = "rgba(28,6,84,.93)"; ctx.beginPath(); ctx.roundRect(18, y0, 324, h, 20); ctx.fill(); ctx.strokeStyle = OR; ctx.lineWidth = 2; ctx.stroke(); texte(ctx, "D'où viennent vos points", 180, y0 + 25, 17, OR); let y = y0 + 54;
       bil.L.forEach(([nom, v], i) => { const g = calme ? 1 : doux((u - 0.12 - i * 0.06) / 0.4); texte(ctx, nom, 134, y, 12.5, C, "right"); ctx.fillStyle = "rgba(255,251,242,.12)"; ctx.beginPath(); ctx.roundRect(142, y - 7, 136, 14, 7); ctx.fill(); ctx.fillStyle = nom === "Série" ? "#FFB43C" : nom === "Trajet" ? "#8FE3FF" : VERT; ctx.beginPath(); ctx.roundRect(142, y - 7, Math.max(8, 136 * v / bil.mx * g), 14, 7); ctx.fill(); texte(ctx, "+" + v, 334, y, 13, C, "right"); y += 27; });
-      if (bil.D.length) { y += 2; texte(ctx, "Ce qui a coûté", 180, y, 13, "#FFA45C"); y += 20; for (const d of bil.D) { texte(ctx, d, 180, y, 12.5, C); y += 19; } } y += 8; ctx.font = "800 13px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(bil.con).width; texte(ctx, bil.con, 180, y, 13 * Math.min(1, 304 / l), P); ctx.restore();
+      if (bil.D.length) { y += 2; texte(ctx, "Ce qui a coûté", 180, y, 13, "#FFA45C"); y += 20; for (const d of bil.D) { texte(ctx, d, 180, y, 12.5, C); y += 19; } } y += 8; ctx.font = "800 13px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(bil.con).width; ctx.fillStyle = "rgba(255,214,107,.16)"; ctx.beginPath(); ctx.roundRect(26, y - 11, 308, 42, 12); ctx.fill(); texte(ctx, "La prochaine fois", 180, y + 1, 12, OR); texte(ctx, bil.con, 180, y + 19, 13 * Math.min(1, 296 / l), C); ctx.restore();
     }
     // Une flèche tout près de la gélule dit de quel côté est la suite ; elle s'efface quand on est bien placé.
     function guide() {

@@ -14,10 +14,10 @@ const srv = http.createServer((q, s) => { const f = path.join(R, decodeURICompon
   for (const k of NV) {
     const r = await p.evaluate(async k => {
       const J = PharmacoArcadeNiveaux.handball, C = J._coeur, z = document.querySelector('#ja-zone'); let s, P; const arr = J.jouer(z, { niveau: k - 1, fiche: false, memoire: { handballBut: 1, handballPasse: 1 }, espion: (e, f) => { s = e; P = f; }, onScore() { }, onFin() { } }); await new Promise(r => setTimeout(r, 60));
-      const cv = z.querySelector('canvas'), q = cv.getBoundingClientRect(), pt = q.width / 360, H = 360 * q.height / q.width, HAUT = 40, o = { c: 0, cKO: 0, t: 0, tKO: 0, pouce: 0, couvre: 0, colle: 0, G: {}, av: [], loin: [], cageC: [], cageT: [] }; let bas = false, quand = 0, doigt = [180, 300];
+      const cv = z.querySelector('canvas'), q = cv.getBoundingClientRect(), pt = q.width / 360, H = 360 * q.height / q.width, HAUT = H < 400 ? 42 : 58, o = { c: 0, cKO: 0, t: 0, tKO: 0, pouce: 0, couvre: 0, colle: 0, G: {}, av: [], loin: [], cageC: [], cageT: [] }; let bas = false, quand = 0, doigt = [180, 300];
       const ev = (t, x, y) => { doigt = [x, y]; cv.dispatchEvent(new PointerEvent(t, { pointerId: 5, pointerType: 'touch', button: 0, buttons: 1, clientX: q.left + x * pt, clientY: q.top + y * pt, bubbles: true, cancelable: true })); };
       // La boîte d'un joueur debout : des pieds à la charlotte, une demi-largeur d'épaules de chaque côté.
-      const boite = a => { const b = P(a.x, 0, a.z), h = P(a.x, (a.y || 0) + 2.2, a.z), y = P(a.x, a.y || 0, a.z); return [b[0] - b[2] * 0.42, h[1], b[0] + b[2] * 0.42, y[1] + b[2] * 0.06]; }, dedans = B => B[0] >= -0.5 && B[2] <= 360.5 && B[1] >= HAUT - 0.5 && B[3] <= H + 0.5;
+      const boite = a => { const b = P(a.x, 0, a.z), h = P(a.x, (a.y || 0) * 1.45 + 2.5, a.z), y = P(a.x, a.y || 0, a.z); return [b[0] - b[2] * 0.46, h[1], b[0] + b[2] * 0.46, y[1] + b[2] * 0.06]; }, dedans = B => B[0] >= -0.5 && B[2] <= 360.5 && B[1] >= HAUT - 0.5 && B[3] <= H + 0.5;
       const cage = () => { const L = [[-1.5, 0], [1.5, 0], [-1.5, 2], [1.5, 2]].map(([x, y]) => P(x, y, 0)); return [Math.min(...L.map(c => c[0])), Math.min(...L.map(c => c[1])), Math.max(...L.map(c => c[0])), Math.max(...L.map(c => c[1]))]; };
       for (let i = 0; i < 2400 && s.att < 5 && !s.fini; i++) {
         if (bas && !/elan|saut|jeu|sept/.test(s.ph)) { ev('pointerup', ...doigt); bas = false; }

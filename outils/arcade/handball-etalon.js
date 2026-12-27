@@ -8,12 +8,13 @@ globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
 require(process.env.HANDBALL || require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'handball.js'));
 const J = PharmacoArcadeNiveaux.handball._coeur, MODE = /^[a-z]/.test(process.argv[2] || '') ? process.argv[2] : '', K = +(MODE ? process.argv[3] : process.argv[2]) || 200, DEP = MODE ? 0 : +(process.argv[3] || 0);
 if (!MODE) Object.assign(J.DUR, JSON.parse(process.argv[4] || '{}'));
-let g = 7; const alea = () => { let t = g = g + 0x6D2B79F5 | 0; t = Math.imul(t ^ t >>> 15, 1 | t); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.7;
+// Le jeu propose les mêmes attaques à tout le monde ; LIBRE=1 les tire au sort, pour éprouver les règles au-delà de ces parcours.
+const LIBRE = !!process.env.LIBRE; let g = 7; const alea = () => { let t = g = g + 0x6D2B79F5 | 0; t = Math.imul(t ^ t >>> 15, 1 | t); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.7;
 // Un joueur : reac (s) avant de décider ; lit : erreur sur la part de cage ouverte ; seuil : ouverture à partir de laquelle il tire ; rate, tot (s réelles) :
 // écart au lâcher, et tendance à lever trop tôt ; vise (m) : tremblement ; vue (0 à 1) : lit la garde du gardien et l'ombre du mur, sinon vise où il peut ;
 // passe (0 à 1) : pense à servir un partenaire ; construit : passes qu'il cherche avant de tirer ; fonce : part seul depuis le milieu ; risque (m) : distance d'un défenseur sous laquelle il renonce à une passe ; feinte, vrille : goût pour ces gestes.
 function partie(p, n, graine, borneT, elan) {
-  const s = J.creer(n, graine, elan), T = s.T; J.lancer(s); let quand = 0, por = -1, ph = '', but = null, lache = 0, max = 0, debut = 0, att = -1; s.causes = {};
+  const s = J.creer(n, LIBRE ? graine : 0, elan), T = s.T; J.lancer(s); let quand = 0, por = -1, ph = '', but = null, lache = 0, max = 0, debut = 0, att = -1; s.causes = {};
   while (!s.fini && s.tr < (borneT || 900)) {
     if (s.att !== att) { max = Math.max(max, s.tr - debut); debut = s.tr; att = s.att; }
     if (s.ph !== ph || s.por !== por) { if (s.ph === 'jeu') quand = s.tr + p.reac * (0.8 + 0.5 * alea()); if (s.ph === 'sept') quand = s.tr + 0.4 + p.reac; if (s.ph === 'saut') but = null; if (s.ph === 'res') { const r = s.tir ? s.tir.res : s.mot.t; s.causes[r] = (s.causes[r] || 0) + 1; } ph = s.ph; por = s.por; }
@@ -41,6 +42,7 @@ function partie(p, n, graine, borneT, elan) {
   s.max = Math.max(max, s.tr - debut); if (!s.fini) throw Error('niveau sans fin : ' + (n + 1) + ', phase ' + s.ph); return s;
 }
 const PROFILS = {
+  expert: { vite: 0.02, construit: 2, fonce: 0, reac: 0.17, lit: 0.03, seuil: 0.66, rate: 0.035, tot: 0, vise: 0.05, vue: 1, passe: 1, risque: 0.62, feinte: 0.1, vrille: 1 },
   adroit: { vite: 0.03, construit: 2, fonce: 0.02, reac: 0.24, lit: 0.07, seuil: 0.62, rate: 0.075, tot: 0, vise: 0.11, vue: 0.85, passe: 0.95, risque: 0.6, feinte: 0.12, vrille: 0.75 },
   moyen: { vite: 0.08, construit: 1, fonce: 0.06, reac: 0.4, lit: 0.14, seuil: 0.52, rate: 0.13, tot: 0.02, vise: 0.2, vue: 0.5, passe: 0.75, risque: 0.5, feinte: 0.05, vrille: 0.4 },
   maladroit: { vite: 0.3, construit: 0, fonce: 0.2, reac: 0.6, lit: 0.22, seuil: 0.4, rate: 0.22, tot: 0.06, vise: 0.3, vue: 0.2, passe: 0.4, risque: 0.4, feinte: 0.03, vrille: 0.15 },
@@ -52,7 +54,7 @@ const MARTEAUX = {
   seconde: { tenu: () => 1, pause: () => 0.3, ou: 0, glisse: 0 }, metronome: { tenu: () => 1.15, pause: () => 0.3, ou: 0, glisse: 0 }, metrobis: { tenu: () => 1.15, pause: () => 0.3, ou: 0, glisse: 1 }, colle: { tenu: () => 60, pause: () => 0.1, ou: 0, glisse: 1 },
 };
 function marteler(m, n, graine) {
-  const s = J.creer(n, graine); J.lancer(s); let bas = false, t = 0, v = [0, 1]; while (!s.fini && s.tr < 900) {
+  const s = J.creer(n, LIBRE ? graine : 0); J.lancer(s); let bas = false, t = 0, v = [0, 1]; while (!s.fini && s.tr < 900) {
     if (s.tr >= t || bas && m.tenu() > 50 && s.ph === 'res') { if (bas) { J.lacher(s); bas = false; t = s.tr + m.pause(); } else if (alea() < m.ou) { if (s.A.length) J.passer(s, Math.floor(alea() * s.A.length)); t = s.tr + m.tenu() * 0.2 + m.pause(); } else { J.appuyer(s); bas = true; v = [(alea() - 0.5) * 3.4, -0.4 + alea() * 3]; t = s.tr + m.tenu(); } }
     if (bas && m.glisse && s.ph === 'saut') J.viser(s, s.mire.x + (v[0] - s.mire.x) * 0.05, s.mire.y + (v[1] - s.mire.y) * 0.05); J.pas(s, 1 / 120);
   } if (!s.fini) throw Error('marteleur sans fin'); return s;
