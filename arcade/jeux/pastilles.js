@@ -18,7 +18,7 @@
       "....._X_...", ".##.....##.", ".#...#...#.", "...#...#...", "..#..#..#..", "...........", ".##.#.#.##.", "....#.#....", ".#.......#.", ".##.___.##.", "....._S_..."] },
     { titre: "La réserve", or: 1450, but: ["flacons", 8], dit: "Retrouver # flacons sous les cartons", nouveau: "Des gélules bonus : portée, tube, sabots, blouse", t: 80, densite: 0.5, mini: 30, germes: { rond: 1 }, pGerme: 0.05, pFlacon: 0.38, pBonus: 0.16, plan: [
       "_X_........", ".####.####.", "...........", ".###.####..", "...........", "..####.###.", "...........", ".####.####.", "...........", ".##.___.##.", "...._S_...."] },
-    { titre: "La laverie", or: 2750, but: ["bidons", 24], dit: "Faire mousser # bidons de concentré", nouveau: "Les bidons moussent à leur tour : enchaînez-les", t: 80, densite: 0.26, mini: 16, germes: { rond: 3 }, pGerme: 0.08, pFlacon: 0.2, pBonus: 0.2, plan: [
+    { titre: "La laverie", or: 2750, but: ["bidons", 22], dit: "Faire mousser # bidons de concentré", nouveau: "Les bidons moussent à leur tour : enchaînez-les", t: 80, densite: 0.26, mini: 16, germes: { rond: 3 }, pGerme: 0.08, pFlacon: 0.2, pBonus: 0.2, plan: [
       "...._X_....", ".##..B..##.", ".#B.....B#.", "...##.##...", ".B...B...B.", ".##.....##.", "..B.###.B..", "#....B....#", "..#B...B#..", ".#..___..#.", "...._S_...."] },
     { titre: "La chambre froide", or: 1400, but: ["glace", 10], dit: "Libérer # flacons pris dans la glace", nouveau: "Sol gelé : vous glissez, et vos pastilles aussi", t: 80, densite: 0.2, mini: 12, germes: { rond: 3, chasseur: 2 }, pGerme: 0.08, pFlacon: 0.2, pBonus: 0.3, plan: [
       "_X_......#.", ".G.#..G..#.", "...#.......", ".#...G.#.G.", ".G.#.......", "......#.G..", ".#.G.......", ".....#..#G.", ".#G....G...", ".#..___..#.", "...._S_...."],
@@ -39,7 +39,7 @@
   ];
   const TOURNEE = [2, 5, 3, 6, 9, 4, 7, 8, 1, 9];                        // l'ordre des salles revisitées, après la dixième
   // Le même départ pour tout le monde et à chaque essai : cartons, trouvailles cachées et germes d'une salle ne sont jamais retirés au sort. Choisis à l'étalon, ni cadeau ni piège.
-  const TIRAGES = [66, 11, 66, 66, 66, 44, 11, 11, 22, 22], tirage = n => TIRAGES[n] || 1000 + n * 37;
+  const TIRAGES = [66, 77, 66, 33, 66, 44, 11, 11, 22, 22], tirage = n => TIRAGES[n] || 1000 + n * 37;
   function plan(n) {
     const base = n < SALLES.length ? n : TOURNEE[(n - SALLES.length) % TOURNEE.length], T = SALLES[base], tour = Math.max(0, n - SALLES.length + 1);
     const miroir = tour % 2 === 1, but = tour ? Math.min(T.but[0] === "lampes" || T.but[0] === "nids" ? T.but[1] : T.but[0] === "sol" ? 97 : 1e9, Math.round(T.but[1] * (1 + 0.1 * tour))) : T.but[1];
@@ -119,13 +119,22 @@
     for (const k of poses) { s.sol[k] = quoi; s.pv[k] = quoi === GLACE ? 2 : 1; if (quoi === CARTON) garnir(s, k); s.livre[k] = s.t; }
     s.modif++; return poses.length;
   }
+  // Une livraison s'annonce : ombre et cadre au sol pendant 1,6 s, à l'endroit même, puis l'objet se pose si la case est restée libre. Peu à la fois, jamais un remplissage de la salle.
+  function annoncerLivraison(s, quoi, nb) {
+    const pris = new Set(s.arrivages.map(a => a.k)), j = caseDe(s.j), L = []; for (let k = 0; k < NK; k++) { const x = k % NC, y = (k - x) / NC; if (s.sol[k] === 0 && !s.reserve[k] && !s.objets[k] && !pris.has(k) && Math.max(Math.abs(x - j[0]), Math.abs(y - j[1])) > 2 && !(s.patron && Math.max(Math.abs(x - s.patron.x), Math.abs(y - s.patron.y)) < 3)) L.push(k); }
+    for (let i = 0; i < nb && L.length; i++) s.arrivages.push({ k: L.splice(Math.floor(s.h() * L.length), 1)[0], quoi, t: 1.6 + i * 0.12 }); if (s.arrivages.length) evt(s, "arrivage", { quoi, n: s.arrivages.length }); return s.arrivages.length;
+  }
+  function livrer(s, dt) {
+    let pose = 0; for (let i = s.arrivages.length - 1; i >= 0; i--) { const a = s.arrivages[i]; if ((a.t -= dt) > 0) continue; s.arrivages.splice(i, 1); const x = a.k % NC, y = (a.k - x) / NC, j = posDe(s.j); if (s.sol[a.k] || s.objets[a.k] || Math.abs(j[0] - x) + Math.abs(j[1] - y) < 1.2 || s.pastilles.some(o => kDe(o) === a.k || o.but === a.k) || s.mousses.some(m => m.K.includes(a.k)) || s.germes.some(g => kDe(g) === a.k || g.c + g.r * NC === a.k)) continue; s.sol[a.k] = a.quoi; s.pv[a.k] = a.quoi === GLACE ? 2 : 1; if (a.quoi === CARTON) garnir(s, a.k); s.livre[a.k] = s.t; s.modif++; pose++; }
+    if (pose && !s.pastilles.length) degager(s);
+  }
   function garnir(s, k) { const T = s.p.T, h = s.h(); s.cache[k] = h < T.pFlacon ? 1 : h < T.pFlacon + T.pGerme ? 2 : h < T.pFlacon + T.pGerme + T.pBonus ? 3 : 0; }
   const compte = (s, q) => { let n = 0; for (let k = 0; k < NK; k++) n += s.sol[k] === q; return n; };
 
   function creer(p, graine, reserve, elan) {
     let a = graine | 0; const h = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     const T = p.T, B = () => new Uint8Array(NK), s = { p, h, t: 0, acc: 0, reste: p.temps, rallonge: 0, sol: B(), pv: B(), cache: B(), objets: B(), canal: B(), gel: B(), sale: B(), reserve: B(), tapis: new Int8Array(NK).fill(-1), trappe: new Int16Array(NK).fill(-1), livre: new Float32Array(NK).fill(-9),
-      pastilles: [], mousses: [], reveils: [], germes: [], colis: [], crachats: [], evts: [], liens: [], portee: 2, tube: T.tube || 3, sabots: 0, blouses: (T.blouses || 3) + (reserve ? 1 : 0), fait: 0, sur: 0, serie: 0, mult: elan ? 1.5 : 1, elan: !!elan, abri: 0, arret: 0, avert: -9, modif: 0, reussi: false, sorti: false, fini: false, panne: "", colisT: 0, renfortT: 0, patron: null,
+      pastilles: [], mousses: [], reveils: [], germes: [], colis: [], crachats: [], arrivages: [], sursis: 0, evts: [], liens: [], portee: 2, tube: T.tube || 3, sabots: 0, blouses: (T.blouses || 3) + (reserve ? 1 : 0), fait: 0, sur: 0, serie: 0, mult: elan ? 1.5 : 1, elan: !!elan, abri: 0, arret: 0, avert: -9, modif: 0, reussi: false, sorti: false, fini: false, panne: "", colisT: 0, renfortT: 0, patron: null,
       st: { cartons: 0, germes: 0, chaines: 0, reaction: 0, intactes: 0, patrons: 0 }, touches: 0, choix: null, aChoisir: false, verifT: 0, debloques: 0, reactions: 0 };
     s.allure = () => RE.allure * (1 + 0.13 * s.sabots);
     const jum = {}; let depart = 0;
@@ -136,7 +145,7 @@
       if (/[_SX>]/.test(q)) s.reserve[k] = 1; if (q === "S") depart = k; if (q === "X") s.porte = k;
     });
     lire(T.sol, (q, k) => { if (q === "*") s.gel[k] = 1; });
-    s.j = { c: depart % NC, r: (depart - depart % NC) / NC, d: -1, p: 0, veut: -1, coup: -1, vu: 0, pose: false, porte: false, avant: -1, memo: -1, memoT: -9 }; s.depart = depart;
+    s.j = { c: depart % NC, r: (depart - depart % NC) / NC, d: -1, p: 0, veut: -1, coup: -1, vu: 0, pose: false, porte: false, avant: -1, memo: -1, memoT: -9, alt: -1, pas: 0, vite: 0, suite: false }; s.depart = depart;
     if (T.lignes) s.lignes = T.lignes.map(l => { const m = c => p.miroir ? NC - 1 - c : c, de = m(l.de), a2 = m(l.a), pas = a2 > de ? 1 : -1, L = []; for (let c = de; ; c += pas) { L.push(c + l.r * NC); if (c === a2) break; } return L; });
     // Le tour de la case de départ reste libre (deux cases de rayon) ; ailleurs, cartons au hasard.
     let libres = 0; for (let k = 0; k < NK; k++) libres += s.sol[k] === 0 && !s.reserve[k];
@@ -149,13 +158,17 @@
     if (T.sale) { s.total = 0; for (let k = 0; k < NK; k++) if (s.sol[k] !== MUR) { s.sale[k] = 1; s.total++; } }
     if (s.lignes) for (const [i] of s.lignes.entries()) for (let u = 0; u < 3; u++) s.colis.push({ l: i, u: u * 2.6 + h(), bon: h() < 0.36, n: s.colis.length });
     degager(s);
+    // La première garniture suffit à l'objectif, avec une marge : tout nettoyer ouvre toujours la porte.
+    { const q = T.but[0], sorte = { cartons: CARTON, flacons: CARTON, glace: GLACE }[q], marge = q === "glace" ? 2 : 3; if (q === "bidons") remplir(s, BIDON, 5, 2); if (sorte) { const m = p.but + marge - compte(s, sorte); if (m > 0) remplir(s, sorte, m, 2); }
+      if (q === "flacons") { const C = []; let n = 0; for (let k = 0; k < NK; k++) if (s.sol[k] === CARTON) { if (s.cache[k] === 1) n++; else C.push(k); } while (n < p.but + marge && C.length) { s.cache[C.splice(Math.floor(h() * C.length), 1)[0]] = 1; n++; } }
+      s.livre.fill(-9); degager(s); }
     s.depuis = kDe(s.j); return s;
   }
   const germe = (s, k, genre, attente, neuf) => ({ g: genre, c: k % NC, r: (k - k % NC) / NC, d: -1, p: 0, pv: GERMES[genre].pv, attente, neuf: !!neuf, main: s.h() < 0.5 ? 1 : -1, pas: 0, sh: s.h() < 0.5 ? 1 : 3, sv: s.h() < 0.5 ? 0 : 2, pause: 0, guet: 0, vise: -1, fonce: -1, repos: 1, age: 0, touche: null, id: ++s.modif });
 
   const evt = (s, k, o) => s.evts.push(Object.assign({ k }, o));
   const gagner = (s, v, k, dit) => { v = Math.round(v * s.mult); s.sur += v; if (v && dit !== false) evt(s, "pts", { v, c: k, dit }); };
-  const avancer = (s, n, k) => { if (s.reussi) return; s.fait = Math.min(s.p.but, s.fait + n); if (s.p.n >= 4 && !s.choixFait && s.fait >= s.p.but / 2) { s.choixFait = s.aChoisir = true; } if (s.fait >= s.p.but) { s.reussi = true; evt(s, "reussi", { c: k }); } };
+  const avancer = (s, n, k) => { if (s.reussi) return; s.fait = Math.min(s.p.but, s.fait + n); if (s.p.n >= 4 && !s.choixFait && s.fait >= s.p.but / 2) { s.choixFait = s.aChoisir = true; } { const m = s.p.but - s.fait; if (m > 0 && m <= 3 && s.p.quoi !== "sol" && s.p.quoi !== "patron") evt(s, "encore", { n: m, c: k }); } if (s.fait >= s.p.but) { s.reussi = true; s.arrivages.length = 0; s.tFait = s.t; evt(s, "reussi", { c: k }); } };
   // Le multiplicateur : + 0,5 par réaction en chaîne, + 0,5 par bouquet de germes, tenu par toute pastille utile ; une surblouse perdue ou une pastille pour rien, et il retombe.
   const grimper = (s, v, k) => { const m = Math.min(4, s.mult + v); if (m > s.mult) { s.mult = m; s.haut = Math.max(s.haut || 1, m); evt(s, "mult", { v: m, c: k }); } }, retomber = s => { if (s.mult > 1) { s.mult = 1; evt(s, "mult", { v: 1, c: kDe(s.j) }); } };
   const prise = (s, m, k, base) => { const R = m.R; R.n++; R.utile = true; const v = base + Math.min(24, 3 * (R.n - 1)); gagner(s, v, k); };        // chaque prise de plus d'une même réaction vaut davantage
@@ -202,30 +215,36 @@
     if (s.abri > 0 || s.fini) return; s.blouses--; s.touches++; s.serie = 0; retomber(s); s.arret = RE.arret; s.abri = RE.abri; s.avert = -9; evt(s, "touche", { c: kDe(s.j), cause });
     if (s.blouses <= 0) { s.fini = true; s.panne = cause; }
   }
+  // La marche. j.veut : direction tenue ; j.alt : seconde direction vers laquelle le pouce penche ; j.coup : appui bref, une case ; j.pas : cases faites depuis le dernier arrêt ; j.vite : petit retour d'alignement.
   function joueur(s, dt) {
-    const j = s.j, va = d => libre(s, j.c + DIRS[d][0], j.r + DIRS[d][1]), envie = () => j.veut >= 0 ? j.veut : j.coup, ici = () => j.c + j.r * NC;
+    const j = s.j, va = d => libre(s, j.c + DIRS[d][0], j.r + DIRS[d][1]), ici = () => j.c + j.r * NC, retour = () => { j.c += DIRS[j.d][0]; j.r += DIRS[j.d][1]; j.p = 1 - j.p; j.d = (j.d + 2) % 4; j.vite = 1; };
+    // Pouce en diagonale : vers l'avant bouché, il prend le côté ouvert ; un demi-tour ne se fait que s'il est franc.
+    const envie = () => { const e = j.veut >= 0 ? j.veut : j.coup, a = j.veut >= 0 && j.alt >= 0 && j.alt % 2 !== e % 2 ? j.alt : -1; return a < 0 ? e : j.d >= 0 && e === (j.d + 2) % 4 ? a : j.p === 0 && !va(e) && va(a) ? a : e; };
     let e = envie();
     // Une direction demandée puis lâchée avant le carrefour reste valable un cinquième de seconde (sauf si c'était celle qu'il suivait déjà).
     if (j.veut !== j.avant) { if (j.avant >= 0 && j.avant !== j.d) { j.memo = j.avant; j.memoT = s.t; } j.avant = j.veut; }
     if (e >= 0 && s.reussi && j.d < 0 && ici() === s.porte && e === 0) { s.sorti = true; return; }          // la porte ouverte : on la pousse
-    if (j.d >= 0 && j.p > 0 && e === (j.d + 2) % 4) { j.c += DIRS[j.d][0]; j.r += DIRS[j.d][1]; j.p = 1 - j.p; j.d = j.vu = e; j.coup = -1; j.porte = false; }
-    // Virage demandé juste après l'ouverture, à moins d'une demi-case : il revient la prendre.
-    if (j.d >= 0 && !j.porte && e >= 0 && e % 2 !== j.d % 2 && j.p > 0 && j.p <= 0.5 && s.trappe[ici()] < 0 && va(e)) { j.c += DIRS[j.d][0]; j.r += DIRS[j.d][1]; j.p = 1 - j.p; j.d = (j.d + 2) % 4; }
+    if (j.d >= 0 && j.p > 0 && e === (j.d + 2) % 4) { retour(); j.vite = 0; j.vu = e; j.coup = -1; j.porte = false; }
+    // Virage demandé juste après l'ouverture, à moins de sept dixièmes de case (moins d'une demi-case s'il y a une autre ouverture devant) : il revient la prendre.
+    if (j.d >= 0 && !j.porte && !j.vite && e >= 0 && e % 2 !== j.d % 2 && j.p > 0 && s.trappe[ici()] < 0 && va(e) && j.p <= (libre(s, j.c + DIRS[j.d][0] + DIRS[e][0], j.r + DIRS[j.d][1] + DIRS[e][1]) ? 0.5 : 0.7)) retour();
+    // Pouce levé à peine la case quittée : il y revient, net, au lieu de filer jusqu'à la suivante. Jamais sur sa propre pastille ni dans la mousse, ni pour un premier pas.
+    if (j.d >= 0 && e < 0 && !j.porte && !j.vite && j.pas > 0 && j.suite && j.p > 0 && j.p < 0.35 && j.memo < 0 && !s.gel[ici()] && s.trappe[ici()] < 0 && !s.mousses.some(m => m.K.includes(ici())) && !s.pastilles.some(o => o.t < 0.5 || kDe(o) === ici())) retour();
     if (j.d < 0) {
-      if (e >= 0) { j.vu = e; j.coup = -1; if (va(e)) { j.d = e; j.porte = false; } }
+      if (e >= 0) { j.vu = e; j.coup = -1; if (va(e)) { j.d = e; j.porte = false; j.pas = 0; } }
       if (j.d < 0) { const b = s.tapis[ici()]; if (b >= 0 && va(b)) { j.d = b; j.porte = true; } }
     }
     if (j.d < 0) return;
-    const b = s.tapis[ici()]; let v = j.porte && e < 0 ? RE.tapis : s.allure(); if (!j.porte && b >= 0) v += b === j.d ? RE.tapis : b === (j.d + 2) % 4 ? -RE.tapis : 0;
+    const b = s.tapis[ici()]; let v = j.porte && e < 0 ? RE.tapis : s.allure(); if (!j.porte && b >= 0) v += b === j.d ? RE.tapis : b === (j.d + 2) % 4 ? -RE.tapis : 0; if (j.vite) v *= 1.7;
     j.p += v * dt; if (j.p < 1) return;
-    const reste = j.p - 1; j.c += DIRS[j.d][0]; j.r += DIRS[j.d][1]; j.p = 0; let k = ici();
+    const reste = j.p - 1; j.c += DIRS[j.d][0]; j.r += DIRS[j.d][1]; j.p = 0; j.pas++; const revenu = j.vite; j.vite = 0; let k = ici();
     if (s.trappe[k] >= 0) { evt(s, "passe", { c: k, vers: s.trappe[k] }); k = s.trappe[k]; j.c = k % NC; j.r = (k - j.c) / NC; }
     const d0 = j.d; e = envie(); j.coup = -1; if (j.memo >= 0 && s.t - j.memoT < 0.2 && (e < 0 || e === d0) && j.memo % 2 !== d0 % 2 && va(j.memo)) e = j.memo; j.memo = -1; if (e >= 0) j.vu = e;
     if (e >= 0 && va(e)) j.d = e;
     else if (e >= 0 && e % 2 !== d0 % 2 && va(d0) && libre(s, j.c + DIRS[d0][0] + DIRS[e][0], j.r + DIRS[d0][1] + DIRS[e][1])) j.d = d0;   // virage demandé une case trop tôt : on avance jusqu'à l'ouverture
-    else if (e < 0 && s.gel[k] && va(d0)) j.d = d0;                         // le sol gelé ne retient pas
+    else if (e < 0 && s.gel[k] && va(d0) && !revenu) j.d = d0;              // le sol gelé ne retient pas
     else j.d = -1;
-    if (j.d >= 0) { j.porte = false; j.p = reste; }
+    j.suite = j.d === d0 && j.veut === j.d;                                               // même direction, doigt tenu ; le premier pas d'un virage ou d'un appui bref va jusqu'au bout
+    if (j.d >= 0) { j.porte = false; j.p = reste; } else j.pas = 0;
   }
   // Où va ce germe en arrivant case (c, r) par la direction d ? e : sa mémoire (côté où il tourne, pas comptés, sens du balayage).
   // Rond et chasseur : tout droit, et au mur toujours du même côté. Spore : trois cases, puis il tourne. Baveux : il balaie rangée par rangée.
@@ -259,10 +278,11 @@
   }
   function unPas(s) {
     if (s.fini) return; const dt = PAS, j = s.j, T = s.p.T; s.t += dt; s.reste -= dt;
+    if (s.reste <= 0 && !s.reussi && !s.sursis) { const m = p_reste(s), sol = s.p.quoi === "flacons" ? s.objets.reduce((n, o) => n + (o === 1), 0) : 0; if (sol >= m) { s.sursis = 1; s.reste = 6; evt(s, "sursis", { n: m }); } else if ((s.pastilles.length || s.mousses.length || s.reveils.length) && m <= (s.p.quoi === "sol" ? 6 : 3)) { s.sursis = 2; s.reste = 2.4; evt(s, "sursis", { n: 0 }); } }     // une seule fois : le flacon est au sol, ou la mousse est déjà partie
     if (s.reste <= 0) { s.reste = 0; s.fini = true; if (!s.reussi) s.panne = "temps"; return; }
     if (s.abri > 0) s.abri -= dt;
     if (s.arret > 0) { s.arret -= dt; j.pose = false; j.coup = -1; } else { if (j.pose) poser(s); joueur(s, dt); }
-    if (s.sorti) { gagner(s, Math.round(Math.min(60, s.reste)) * 7, s.porte, false); s.fini = true; return; }
+    if (s.sorti) { gagner(s, s.sursis ? 0 : Math.round(Math.min(60, s.reste)) * 7, s.porte, false); s.fini = true; return; }
     // Pastilles : elles glissent sur le gel, suivent le tapis ou le germe qui les a avalées, puis moussent.
     for (let i = s.pastilles.length - 1; i >= 0; i--) {
       const q = s.pastilles[i];
@@ -303,12 +323,13 @@
       const q = posDe(g); if (Math.abs(q[0] - pj[0]) + Math.abs(q[1] - pj[1]) < RE.contact) blesser(s, "germe");
       if (T.division && g.age > T.division && s.germes.length < 9 && !s.reussi) { g.age = 0; const k = kDe(g); s.germes.push(germe(s, k, g.g, 0.8)); evt(s, "divise", { c: k }); }
     }
-    patron(s, dt);
+    patron(s, dt); livrer(s, dt);
     for (let i = s.crachats.length - 1; i >= 0; i--) { const o = s.crachats[i]; if ((o.t -= dt) > 0) continue; s.crachats.splice(i, 1); evt(s, "impact", { c: o.k }); if (jk === o.k) blesser(s, "spore"); else if (s.sol[o.k] === 0 && !s.objets[o.k] && s.h() < 0.3 && s.germes.length < 5) s.germes.push(germe(s, o.k, "rond", 1.2, true)); else if (s.sol[o.k] === 0 && !s.objets[o.k] && !s.reserve[o.k] && s.h() < 0.5 && Math.abs(o.k % NC - j.c) + Math.abs(Math.floor(o.k / NC) - j.r) > 2 && !s.pastilles.some(q => kDe(q) === o.k)) { s.sol[o.k] = CARTON; garnir(s, o.k); s.livre[o.k] = s.t; s.modif++; } }
     if (s.lignes) { for (let i = s.colis.length - 1; i >= 0; i--) { const o = s.colis[i]; o.u += dt * 1.05 * s.p.vit; if (o.u > s.lignes[o.l].length - 0.6) s.colis.splice(i, 1); } if ((s.colisT -= dt) <= 0) { s.colisT = 1.55 / s.p.vit; const l = s.ligneN = 1 - (s.ligneN || 0); if (!s.colis.some(o => o.l === l && o.u < 1.2)) s.colis.push({ l, u: -0.4, bon: s.h() < 0.36, n: s.modif + s.t }); } }
     if (jk === s.depuis) s.immo = (s.immo || 0) + dt; else { s.depuis = jk; s.immo = 0; }
     if ((s.renfortT -= dt) <= 0) { s.renfortT = 1; entretien(s); }
   }
+  const p_reste = s => s.p.but - s.fait;
   // Une fois par seconde : renforts, pontes, livraisons, et la garantie d'une issue.
   function entretien(s) {
     const T = s.p.T, j = kDe(s.j), loin = k => Math.abs(k % NC - s.j.c) + Math.abs(Math.floor(k / NC) - s.j.r);
@@ -317,12 +338,13 @@
     if (s.manque >= (T.garde ? 2 : 7)) { const L = []; for (let k = 0; k < NK; k++) if (s.sol[k] === 0 && loin(k) >= 6 && k !== s.porte) L.push(k); if (L.length) { const k = L[Math.floor(s.h() * L.length)], G = T.renfort || ["rond"]; s.germes.push(germe(s, k, G[Math.floor(s.h() * G.length)], 1.4)); s.manque = 0; } }
     if (T.ponte && !s.reussi && (s.ponteT = (s.ponteT || 2) + 1) >= T.ponte && s.germes.length < 7) { s.ponteT = 0; const L = []; for (let k = 0; k < NK; k++) if (s.sol[k] === NID && loin(k) > 2) L.push(k); if (L.length) { const n = L[Math.floor(s.h() * L.length)], V = DIRS.map(([x, y]) => [n % NC + x, Math.floor(n / NC) + y]).filter(q => libre(s, q[0], q[1])); if (V.length) { const q = V[Math.floor(s.h() * V.length)]; s.germes.push(germe(s, q[0] + q[1] * NC, "rond", 1.4, true)); evt(s, "ponte", { c: n }); } } }
     if (!s.mousses.length && !s.reveils.length) {
-      const q = s.p.quoi, nb = compte(s, CARTON); let L = 0;
-      if (q === "bidons" && compte(s, BIDON) <= 3) L += remplir(s, BIDON, 7, 2);
-      if (T.flux && !s.reussi && compte(s, BIDON) === 0 && (s.sansB = (s.sansB || 0) + 1) > 6) { s.sansB = 0; L += remplir(s, BIDON, T.flux, 3); }     // une fonction apprise reste : les bidons reviennent dans les salles suivantes
-      if (q === "glace" && compte(s, GLACE) <= (s.reussi ? 2 : 1)) L += remplir(s, GLACE, 4, 2);
-      if (nb <= (q === "cartons" || q === "flacons" ? 5 : 3)) { let v = 0; for (let k = 0; k < NK; k++) v += s.sol[k] === 0 && !s.reserve[k]; L += remplir(s, CARTON, Math.round(v * T.densite * 0.8), 2); }
-      if (L) { if (!s.pastilles.length) degager(s); evt(s, "livraison", {}); }
+      const q = s.p.quoi;
+      // Avant l'objectif, rien ne revient, sauf ce qu'une salle à flux consomme (les bidons), par trois ou quatre et annoncé ; après, quelques cartons pour qui reste prendre des points.
+      if (!s.arrivages.length && s.reste > 6) {
+        if (q === "bidons" && !s.reussi && compte(s, BIDON) <= Math.min(3, p_reste(s) - 1)) annoncerLivraison(s, BIDON, Math.min(4, Math.max(2, p_reste(s))));
+        else if (T.flux && !s.reussi && compte(s, BIDON) === 0 && (s.sansB = (s.sansB || 0) + 1) > 6) { s.sansB = 0; annoncerLivraison(s, BIDON, T.flux); }
+        else if (s.reussi && s.reste > 12 && compte(s, CARTON) <= 3 && s.t - (s.tLivre || -99) > 7) { s.tLivre = s.t; annoncerLivraison(s, q === "glace" ? GLACE : q === "bidons" ? BIDON : CARTON, 5); }
+      }
       if (!s.pastilles.length && !s.crachats.length) degager(s, true);
     }
   }
@@ -334,15 +356,17 @@
   // Le sans-faute : aucune surblouse perdue, le multiplicateur monté au repère de la salle, au plus une pastille pour rien sur dix (trois admises, quatre chez les isolateurs, où les germes bougent), et la sortie par la porte. Lui seul donne 2 500 et plus,
   // donc le platine (2 450) ; tout le reste se tasse sous 2 440, l'or (2 250) restant ouvert après une ou deux surblouses perdues.
   const repere = s => Math.min(4, REPERE[s.p.base] + (s.elan ? 0.5 : 0));     // parti à x1,5 avec l'élan : un cran de plus
-  const REPERE = [2, 2, 4, 1.5, 1.5, 2, 2.5, 3, 3.5, 2.5], manques = s => [s.touches ? "blouse" : "", (s.haut || 1) < repere(s) ? "mult" : "", (s.vains || 0) > Math.max(s.p.base === 4 ? 4 : 3, 0.1 * (s.posees || 0)) ? "vains" : "", s.sorti ? "" : "porte"].filter(Boolean);
+  const REPERE = [2, 2, 4, 1.5, 1.5, 2, 2.5, 3, 3.5, 2.5], manques = s => [s.touches ? "blouse" : "", (s.haut || 1) < repere(s) ? "mult" : "", (s.vains || 0) > Math.max(s.p.base === 4 ? 4 : 3, 0.1 * (s.posees || 0)) ? "vains" : "", s.sorti ? "" : "porte", s.sursis ? "temps" : ""].filter(Boolean);
   // Une ou deux petites erreurs (une surblouse perdue, ou une des trois autres qualités manquée) laissent l'or : plancher un peu au-dessus de 2 250, départagé par les points.
   const erreurs = s => manques(s).filter(m => m !== "blouse").length + s.touches, orTenu = b => 2255 + 0.09 * Math.max(0, Math.min(700, b - 1700));
   const tasser = v => v <= 2300 ? v : 2300 + 140 * (1 - Math.exp((2300 - v) / 140));
   const score = s => { const c = 1 + s.p.n / 2, b = s.reussi ? 1000 + plus(s.sur / s.p.T.or) + (s.prime || 0) : 0, v = !s.reussi ? Math.min(900, 780 * avance(s) + 0.08 * s.sur) : s.parfait ? Math.min(3000, 2500 + 0.6 * Math.max(0, b - 2300)) : s.conclu && erreurs(s) <= 2 ? Math.max(tasser(b), orTenu(b)) : tasser(b); return Math.floor(c * v / 10 + 1e-6) * 10; };
   // Au dernier instant, une fois la salle libérée : la prime d'une tenue intacte. Un passage sans faute vaut ainsi le platine, une ou deux surblouses perdues laissent l'or possible.
   const PRIME = 340, conclure = s => { if (s.conclu) return; s.conclu = true; if (s.reussi && !s.touches) { s.prime = PRIME; s.parfait = !manques(s).length; s.st.intactes = 1; } };
+  // Pour les étoiles du bandeau, pendant la partie : ce que vaudrait la salle finie dans cet état, au prorata de l'objectif. Le barème, lui, ne change pas.
+  const enVue = s => { if (s.conclu || s.fini && !s.reussi) return score(s); const v = Object.assign({}, s, { reussi: true, sorti: true, conclu: true, prime: s.touches ? 0 : PRIME }); v.parfait = false; const a = avance(s), c = 1 + s.p.n / 2, brut = c * tasser(1000 + plus(s.sur / s.p.T.or) + v.prime), vaut = erreurs(v) <= 1 ? score(v) : erreurs(v) === 2 ? (score(v) + brut) / 2 : brut, u = s.reussi ? 0.77 + 0.23 * Math.min(1, (s.t - s.tFait) / 26) : 0.1 * a + 0.62 * a * a; return Math.max(score(s), Math.round(u * vaut / 10) * 10); };
   const reserveApres = s => s.reussi && !s.touches ? 1 : 0;
-  const coeur = { tirage, RE, NC, NR, NK, PAS, DIRS, SALLES, GERMES, BONUS, MUR, CARTON, GLACE, BIDON, LAMPE, NID, CONVOYEUR, ABSORBE, plan, creer, unPas, pas, croix, prevoir, refuge, atteindre, issue, poser, blesser, regle, regard, aligne, libre, caseDe, kDe, posDe, avance, score, conclure, manques, erreurs, repere, reserveApres, compte };
+  const coeur = { tirage, RE, NC, NR, NK, PAS, DIRS, SALLES, GERMES, BONUS, MUR, CARTON, GLACE, BIDON, LAMPE, NID, CONVOYEUR, ABSORBE, plan, creer, unPas, pas, croix, prevoir, refuge, atteindre, issue, poser, blesser, regle, regard, aligne, libre, caseDe, kDe, posDe, avance, score, conclure, manques, erreurs, repere, enVue, reserveApres, compte };
   if (typeof document === "undefined") { module.exports = coeur; return; }
 
   /* ================= Le dessin ================= */
@@ -644,6 +668,7 @@ if (g.guet > 0) { disque(ctx, "#FFE34A", X, h - 26 * k, 9.4 * k); ctx.strokeStyl
     const annoncer = (m, c, d) => { message = { m, c: c || JAUNE, t: horl, d: d || 1.5 }; };
     const illuminer = (k, c, a) => { if (horl - lum.t < 0.42) return; lum = { t: horl, c, x: px(k % NC + 0.5, Math.floor(k / NC) + 0.5), y: py(Math.floor(k / NC) + 0.5), a: a || 0.6 }; };     // une lumière à la fois : jamais plus de trois éclats par seconde
     const RANGS = ["#BFE6FF", "#FFE08A", "#FFB06A", "#FF9CCB", "#C8A6FF"], XY = k => [k % NC + 0.5, Math.floor(k / NC) + 0.5];
+    const RESTE = { cartons: ["carton", "cartons"], flacons: ["flacon", "flacons"], bidons: ["bidon", "bidons"], glace: ["flacon glacé", "flacons glacés"], germes: ["germe", "germes"], colis: ["colis rouge", "colis rouges"], lampes: ["veilleuse", "veilleuses"], nids: ["boîte de culture", "boîtes de culture"] };
     const JOUE = {
       mousse: e => { ecumes.push({ K: e.m.K, L: e.m.L, D: e.m.D, t0: horl, n: e.m.n, rang: e.rang, lueur: horl - lueurT > 0.36 }); if (horl - lueurT > 0.36) lueurT = horl; flaques.push({ K: e.m.K, t: horl }); if (flaques.length > 8) flaques.shift(); illuminer(e.c, RANGS[Math.min(4, e.rang - 1)], 0.5 + Math.min(0.3, e.rang * 0.06)); vib(e.rang > 1 ? "boum" : "coup"); if (!calme) { secousse = Math.max(secousse, Math.min(0.34, 0.05 + e.rang * 0.035)); if ((e.rang === 3 || e.rang === 7) && horl - arretDer > (e.rang === 3 ? 1.5 : 0.35)) { arretT = e.rang === 3 ? 0.055 : 0.09; arretDer = horl; } } const q = XY(e.c); etincelle(q[0], q[1], 14, 12, 120, ["#fff", "#DDF0FF", ...FETE]); e.m.K.forEach((k, i) => { if (i && (i === e.m.K.length - 1 || e.m.D[i + 1] !== e.m.D[i])) { const u = XY(k); etincelle(u[0], u[1], 8, 4, 80, ["#fff", "#CFEBFF"]); } }); },
       carton: e => { const q = XY(e.c); etincelle(q[0], q[1], 8, 5, 90, ["#D8A868", "#C08A4E", "#F0D8AC"]); }, ecrase: e => { const q = XY(e.c); etincelle(q[0], q[1], 8, 6, 90, ["#D8A868", "#C08A4E"]); },
@@ -655,8 +680,9 @@ if (g.guet > 0) { disque(ctx, "#FFE34A", X, h - 26 * k, 9.4 * k); ctx.strokeStyl
       bonus: e => { const q = XY(e.c); etincelle(q[0], q[1], 14, 12, 90, [JAUNE, "#fff", ROSE]); annoncer({ portee: "Portée + 1", tube: "Une pastille de plus dans le tube", sabots: "Sabots rapides", blouse: "Une surblouse de plus", cafe: "Pause café : du temps en plus" }[e.b], JAUNE); vib("ok"); },
       pose: () => vib("tic"), vide: () => { annoncer("Tube vide : attendez la mousse", VIOLET, 0.9); }, piege: e => { piege = { t: horl, k: e.c }; annoncer(tactile ? "Sans abri ici ! Reposez pour forcer" : "Sans abri ici ! Espace encore pour forcer", ORANGE, 1.9); vib("rate"); },
       touche: e => { annoncer(e.cause === "mousse" ? "Pris dans la mousse : sortez de la croix" : e.cause === "spore" ? "Spore reçue : quittez l'ombre" : "Contaminé par un germe", "#FF9A7A", 1.9); vib("rate"); if (!calme) secousse = 0.3; const q = XY(e.c); etincelle(q[0], q[1], 20, 12, 120, ["#fff", "#C9D3EC"]); },
-      reaction: e => { if (e.m > 1) annoncer("Réaction de " + e.m + (e.v ? " : + " + e.v : ""), RANGS[Math.min(4, e.m - 1)]); else if (e.serie >= 3 && e.serie % 3 === 0) annoncer("Série de " + e.serie + " sans pastille perdue", VERT); }, livraison: () => annoncer("Livraison !", "#F0D8AC", 1), affaisse: () => annoncer("Passage dégagé : vous étiez enfermé", "#F0D8AC"),
-      reussi: e => { annoncer("Objectif atteint : la porte s'ouvre !", VERT, 3); vib("bravo"); const q = XY(e.c); etincelle(q[0], q[1], 20, 34, 230, FETE); illuminer(e.c, VERT, 0.9); }, passe: e => { for (const k of [e.c, e.vers]) { const q = XY(k); etincelle(q[0], q[1], 12, 6, 70, COUL_PASSE, 60); } vib("tic"); }, avale: e => annoncer("Avalée ! La pastille voyage", "#A8E4FF"), divise: e => { const q = XY(e.c); etincelle(q[0], q[1], 10, 6, 60, COUL_G.rond); }, ponte: () => {},
+      reaction: e => { if (e.m > 1) annoncer("Réaction de " + e.m + (e.v ? " : + " + e.v : ""), RANGS[Math.min(4, e.m - 1)]); else if (e.serie >= 3 && e.serie % 3 === 0) annoncer("Série de " + e.serie + " sans pastille perdue", VERT); }, arrivage: e => { annoncer(e.quoi === BIDON ? "Des bidons arrivent : regardez les cadres" : s.reussi ? "Quelques cartons de plus, si vous restez" : "Livraison : regardez les cadres au sol", "#F0D8AC", 1.6); vib("tic"); }, encore: e => { annoncer("Encore " + e.n + " " + RESTE[p.quoi][e.n > 1 ? 1 : 0], JAUNE, 1.7); },
+      sursis: e => { annoncer(e.n ? "6 s de plus : " + (e.n > 1 ? "ramassez les flacons !" : "ramassez le flacon !") : "La mousse finit son travail…", ORANGE, e.n ? 3 : 2.2); vib("coup"); }, affaisse: () => annoncer("Passage dégagé : vous étiez enfermé", "#F0D8AC"),
+      reussi: e => { annoncer("Porte ouverte : sortez par le fond !", VERT, 3); message.y = 128; vib("bravo"); const q = XY(e.c); etincelle(q[0], q[1], 20, 34, 230, FETE); illuminer(e.c, VERT, 0.9); }, passe: e => { for (const k of [e.c, e.vers]) { const q = XY(k); etincelle(q[0], q[1], 12, 6, 70, COUL_PASSE, 60); } vib("tic"); }, avale: e => annoncer("Avalée ! La pastille voyage", "#A8E4FF"), divise: e => { const q = XY(e.c); etincelle(q[0], q[1], 10, 6, 60, COUL_G.rond); }, ponte: () => {},
       crache: () => { annoncer("Il crache : quittez les ombres", "#E8A6FF", 1.2); vib("tic"); }, impact: e => { const q = XY(e.c); etincelle(q[0], q[1], 4, 8, 90, ["#A2519C", "#E86FB0"]); traces.push({ k: e.c, t: horl }); }, coup: e => { etincelle(e.x + 0.5, e.y + 0.5, 34, 16, 170, ["#F2B5E6", "#B2459C", "#fff"]); vib("boum"); }, colere: () => { annoncer("Il se fâche !", "#FF9CCB"); if (!calme) secousse = 0.4; }, abattu: e => { etincelle(e.x + 0.5, e.y + 0.5, 30, 60, 280, FETE); vib("bravo"); if (!calme) secousse = 0.5; annoncer("Gros germe neutralisé !", VERT, 3); },
     };
 
@@ -711,17 +737,32 @@ if (g.guet > 0) { disque(ctx, "#FFE34A", X, h - 26 * k, 9.4 * k); ctx.strokeStyl
       for (let k = 0; k < NK; k++) if (s.objets[k]) { const q = XY(k); eclairer(px(q[0], q[1]), py(q[1], 10), s.objets[k] === 1 ? VERT : JAUNE, 0.55, 13); }
     }
 
+    /* ----- la fin de niveau : ce qui reste à trouver, puis le chemin de la porte ----- */
+    // Trois ou moins : une flèche au-dessus de chaque chose qui reste. Un flacon encore dans son carton se devine aussi : le carton s'éclaire.
+    function montrer() {
+      if (s.reussi || clos || !parti) return; const m = p.but - s.fait, q = p.quoi, L = []; if (m > 3 || !RESTE[q] || q === "colis") return;
+      if (q === "germes") { for (const g of s.germes) if (!(g.attente > 0)) { const o = posDe(g); L.push([o[0] + 0.5, o[1] + 0.5, 34]); } } else for (let k = 0; k < NK; k++) { const o = s.sol[k]; if (q === "flacons" ? s.objets[k] === 1 || o === CARTON && s.cache[k] === 1 : q === "cartons" ? o === CARTON : q === "glace" ? o === GLACE : q === "bidons" ? o === BIDON : q === "lampes" ? o === LAMPE && !s.pv[k] : o === NID) { const u = XY(k); L.push([u[0], u[1], s.objets[k] === 1 ? 30 : 40, q === "flacons" && s.objets[k] === 1]); } }
+      const j = posDe(s.j), sol = L.filter(a => a[3]); if (sol.length >= m) { L.length = 0; L.push(...sol); } L.sort((a, b) => !!b[3] - !!a[3] || Math.hypot(a[0] - j[0], a[1] - j[1]) - Math.hypot(b[0] - j[0], b[1] - j[1])); const v = calme ? 0 : Math.sin(horl * 4) * 2.5;
+      for (const [a, b, h] of L.slice(0, Math.max(m, 3))) { const x = px(a, b), y = py(b, h) - 8 + v; eclairer(x, py(b, 10), JAUNE, 0.42, 20, 20); ctx.beginPath(); ctx.moveTo(x, y + 9); ctx.lineTo(x + 8, y - 2); ctx.lineTo(x + 3.4, y - 2); ctx.lineTo(x + 3.4, y - 10); ctx.lineTo(x - 3.4, y - 10); ctx.lineTo(x - 3.4, y - 2); ctx.lineTo(x - 8, y - 2); ctx.closePath(); ctx.strokeStyle = N; ctx.lineWidth = 3.4; ctx.lineJoin = "round"; ctx.stroke(); ctx.fillStyle = "#FFE34A"; ctx.fill(); }
+    }
+    let voieK = "", voie = [];
+    function chemin() {                                                        // des chevrons verts, du joueur à la porte
+      const k0 = kDe(s.j), cle = k0 + "/" + s.modif; if (cle !== voieK) { voieK = cle; voie = []; const D = new Int16Array(NK).fill(-1), F = [s.porte], mou = (c, r) => dans(c, r) && (libre(s, c, r) || [CARTON, GLACE, BIDON, NID].includes(s.sol[c + r * NC])); D[s.porte] = 0; for (let i = 0; i < F.length; i++) for (const [x, y] of DIRS) { const c = F[i] % NC + x, r = Math.floor(F[i] / NC) + y, m = c + r * NC; if (mou(c, r) && D[m] < 0) { D[m] = D[F[i]] + 1; F.push(m); } }     // les cartons en travers ne coupent pas le chemin : il faut les dissoudre
+        for (let k = k0, i = 0; i < 40 && D[k] > 0; i++) { const c = k % NC, r = Math.floor(k / NC), O = [0, 1, 2, 3].filter(e => mou(c + DIRS[e][0], r + DIRS[e][1]) && D[c + DIRS[e][0] + (r + DIRS[e][1]) * NC] === D[k] - 1), d = O.find(e => libre(s, c + DIRS[e][0], r + DIRS[e][1])); const f = d === undefined ? O[0] : d; if (f === undefined) break; k += DIRS[f][0] + DIRS[f][1] * NC; voie.push([k, f]); } }
+      ctx.lineCap = ctx.lineJoin = "round"; voie.forEach(([k, d], i) => { if (s.sol[k]) return; const q = XY(k), x = px(q[0], q[1]), y = py(q[1]), z = ech(q[1]), a = calme ? 0.8 : 0.55 + 0.35 * Math.sin(horl * 5 - i * 0.9); ctx.save(); ctx.translate(x, y); ctx.scale(z, z * 0.8); ctx.rotate(d * Math.PI / 2); ctx.globalAlpha = a; for (const [w, c] of [[6, "#0E4A33"], [3, "#7BFFC0"]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(-6, 3); ctx.lineTo(0, -4); ctx.lineTo(6, 3); ctx.stroke(); } ctx.restore(); });
+    }
+
     /* ----- l'affichage du haut et les commandes du bas ----- */
     const boite = (x, y, w, h) => { rect(ctx, "rgba(255,255,255,.1)", x, y, w, h, 9); rect(ctx, "rgba(0,0,0,.22)", x, y + h - 2, w, 2, 1); };
     function hud() {
       rect(ctx, "#1C0A56", 0, 0, W, 52); rect(ctx, deg(ctx, 0, 0, 0, 30, ["rgba(140,110,230,.4)", "rgba(140,110,230,0)"]), 0, 0, W, 30); boite(6, 5, 150, 34); boite(162, 5, 60, 34); boite(228, 5, 84, 34); boite(316, 5, 38, 34);
-      texte(ctx, s.reussi ? "SALLE LIBÉRÉE" : NOMS[p.quoi], 14, 13, 8.6, s.reussi ? VERT : VIOLET, "left"); if (s.reussi) texte(ctx, "sortez, ou tentez plus", 14, 28, 12, CR, "left"); else { texte(ctx, s.fait + (p.quoi === "sol" ? " %" : ""), 14, 28, 18, JAUNE, "left"); texte(ctx, "sur " + p.but + (p.quoi === "sol" ? " %" : ""), 148, 28, 12.5, CR, "right"); }
+      texte(ctx, s.reussi ? "OBJECTIF ATTEINT" : NOMS[p.quoi], 14, 13, 8.6, s.reussi ? VERT : VIOLET, "left"); if (s.reussi) texte(ctx, "Sortez par la porte", 14, 28, 12, CR, "left"); else { texte(ctx, s.fait + (p.quoi === "sol" ? " %" : ""), 14, 28, 18, JAUNE, "left"); { const m = p.but - s.fait, peu = m <= 3 && RESTE[p.quoi]; texte(ctx, peu ? "encore " + m : "sur " + p.but + (p.quoi === "sol" ? " %" : ""), 148, 28, 12.5, peu ? JAUNE : CR, "right"); } }
       const sec = Math.ceil(s.reste), urgent = sec <= 10; texte(ctx, sec + " s", 192, 22.5, 20, urgent ? "#FF8A6A" : CR); texte(ctx, "SURBLOUSES", 234, 13, 8.6, VIOLET, "left");
       for (let i = 0; i < Math.max(3, s.blouses); i++) { const x = 241 + i * 18; ctx.save(); ctx.translate(x, 28); ctx.scale(0.86, 0.86); ctx.globalAlpha = i < s.blouses ? 1 : 0.22; ctx.fillStyle = i < s.blouses ? "#fff" : VIOLET; ctx.strokeStyle = "#5B45B0"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-4, -8); ctx.lineTo(-9, -4); ctx.lineTo(-6.4, -0.4); ctx.lineTo(-5, -1.6); ctx.lineTo(-5, 7); ctx.lineTo(5, 7); ctx.lineTo(5, -1.6); ctx.lineTo(6.4, -0.4); ctx.lineTo(9, -4); ctx.lineTo(4, -8); ctx.quadraticCurveTo(0, -5, -4, -8); ctx.fill(); ctx.stroke(); if (i < s.blouses) rect(ctx, "#8C6FE0", -5, 1, 10, 1.6); ctx.restore(); }
       { const haut = s.mult > 1, c = haut ? MULT[Math.round(s.mult * 2) - 3] : VIOLET; texte(ctx, "×" + ("" + s.mult).replace(".", ","), 335, 19, s.mult % 1 ? 14.5 : 18, c); for (let i = 0; i < 6; i++) rect(ctx, i < s.mult * 2 - 2 ? c : "rgba(255,255,255,.2)", 321 + i * 4.8, 32, 3.8, 3, 1); }
       rect(ctx, "rgba(255,255,255,.14)", 6, 43, 348, 5, 2.5); const a = avance(s); if (a > 0) rect(ctx, deg(ctx, 6, 0, 354, 0, s.reussi ? [VERT, "#3ED08A"] : [ORANGE, JAUNE]), 6, 43, Math.max(5, 348 * a), 5, 2.5);
       if (!parti && !fiche) message = { m: tactile ? "Glissez le pouce : le chrono part" : "Une flèche : le chrono part", c: JAUNE, t: horl - 0.3, d: 1 };
-      if (message && horl - message.t < message.d) { const u = horl - message.t, al = Math.min(1, u / 0.12, (message.d - u) / 0.25); ctx.globalAlpha = calme ? 1 : al; ctx.font = "800 14px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const w = Math.min(348, ctx.measureText(message.m).width + 30); rect(ctx, "rgba(24,8,70,.92)", 180 - w / 2, 59, w, 28, 14); ctx.strokeStyle = message.c; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.roundRect(180 - w / 2, 59, w, 28, 14); ctx.stroke(); texte(ctx, message.m, 180, 73.6, 14, message.c); ctx.globalAlpha = 1; }
+      if (message && horl - message.t < message.d) { const y0 = message.y || 59, u = horl - message.t, al = Math.min(1, u / 0.12, (message.d - u) / 0.25); ctx.globalAlpha = calme ? 1 : al; ctx.font = "800 14px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const w = Math.min(348, ctx.measureText(message.m).width + 30); rect(ctx, "rgba(24,8,70,.92)", 180 - w / 2, y0, w, 28, 14); ctx.strokeStyle = message.c; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.roundRect(180 - w / 2, y0, w, 28, 14); ctx.stroke(); texte(ctx, message.m, 180, y0 + 14.6, 14, message.c); ctx.globalAlpha = 1; }
     }
     // La croix et le bouton : le pavé commun de la salle (arcade/socle.js), tiré de cette borne. Le bouton garde sa face : la pastille au logo, cerclée d'un cran par pastille du tube.
     const facePose = g => {
@@ -758,7 +799,10 @@ if (g.guet > 0) { disque(ctx, "#FFE34A", X, h - 26 * k, 9.4 * k); ctx.strokeStyl
       for (const f of flaques) { const u = (horl - f.t - 0.3) / 1.5; if (u < 0 || u > 1) continue; ctx.globalAlpha = 0.5 * (1 - u); for (const k of f.K) if (!s.sol[k]) { const q = XY(k); disque(ctx, "rgba(215,242,255,.75)", px(q[0], q[1]), py(q[1]), 14, 9); disque(ctx, "#fff", px(q[0] - 0.14, q[1] - 0.12), py(q[1] - 0.12), 5, 1.8); } } ctx.globalAlpha = 1;
       for (let k = 0; k < NK; k++) if (s.tapis[k] >= 0) { const c = k % NC, y = (k - c) / NC, u = calme ? 0.3 : horl * RE.tapis % 1, d = DIRS[s.tapis[k]][0]; ctx.strokeStyle = "rgba(255,217,90,.85)"; ctx.lineWidth = 2.6; ctx.lineCap = "butt"; ctx.save(); quad(ctx, c, y, c + 1, y + 1, 0); ctx.clip(); for (const o of [-1, 0, 1]) { const x = c + 0.5 + d * (u + o - 0.5); ctx.beginPath(); ctx.moveTo(px(x - d * 0.12, y + 0.24), py(y + 0.24)); ctx.lineTo(px(x + d * 0.14, y + 0.5), py(y + 0.5)); ctx.lineTo(px(x - d * 0.12, y + 0.76), py(y + 0.76)); ctx.stroke(); } ctx.restore(); }
       if (s.canal[55] || T.sale) for (let k = 0; k < NK; k++) if (s.canal[k] && !calme) { const q = XY(k), u = (horl * 0.8 + alea(k)) % 1; ctx.globalAlpha = 0.7 * Math.sin(u * 3.14); disque(ctx, "#E8FFFF", px(q[0] - 0.3 + u * 0.6, q[1]), py(q[1]), 4, 1); } ctx.globalAlpha = 1;
-      if (s.reussi) { const c = s.porte % NC, r0 = Math.floor(s.porte / NC), a = calme ? 0.7 : 0.6 + 0.2 * Math.sin(horl * 4); ctx.fillStyle = deg(ctx, 0, Y0 - 30, 0, py(2.6), ["rgba(190,255,220,.95)", "rgba(123,224,176,.45)", "rgba(123,224,176,0)"]); ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(px(c + 0.1, 0), Y0); ctx.lineTo(px(c + 0.9, 0), Y0); ctx.lineTo(px(c + 1.5, 2.6), py(2.6)); ctx.lineTo(px(c - 0.5, 2.6), py(2.6)); ctx.fill(); ctx.globalAlpha = 1; rect(ctx, deg(ctx, 0, Y0 - 42, 0, Y0, ["#F4FFF8", "#A8F5CC"]), px(c + 0.5, 0) - 11.5, Y0 - 41, 23, 41); rect(ctx, "#6B55BE", px(c + 0.5, 0) - 15.5, Y0 - 41, 4.4, 42); rect(ctx, "#6B55BE", px(c + 0.5, 0) + 11.5, Y0 - 41, 4.4, 42); eclairer(px(c + 0.5, 0), Y0 - 18, VERT, 0.6, 46); }
+      if (s.reussi) { const c = s.porte % NC, r0 = Math.floor(s.porte / NC), a = calme ? 0.7 : 0.6 + 0.2 * Math.sin(horl * 4); ctx.fillStyle = deg(ctx, 0, Y0 - 30, 0, py(2.6), ["rgba(190,255,220,.95)", "rgba(123,224,176,.45)", "rgba(123,224,176,0)"]); ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(px(c + 0.1, 0), Y0); ctx.lineTo(px(c + 0.9, 0), Y0); ctx.lineTo(px(c + 1.5, 2.6), py(2.6)); ctx.lineTo(px(c - 0.5, 2.6), py(2.6)); ctx.fill(); ctx.globalAlpha = 1; rect(ctx, deg(ctx, 0, Y0 - 42, 0, Y0, ["#F4FFF8", "#A8F5CC"]), px(c + 0.5, 0) - 11.5, Y0 - 41, 23, 41); rect(ctx, "#6B55BE", px(c + 0.5, 0) - 15.5, Y0 - 41, 4.4, 42); rect(ctx, "#6B55BE", px(c + 0.5, 0) + 11.5, Y0 - 41, 4.4, 42); const x = px(c + 0.5, 0), o = calme ? 1 : Math.min(1, Math.max(0, (s.t - (s.tReussi || s.t)) / 0.7)), w = 11.5 * (1 - o * o * (3 - 2 * o)); if (w > 0.4) { rect(ctx, "#8C7AD8", x - 11.5, Y0 - 41, w, 41); rect(ctx, "#6450B4", x + 11.5 - w, Y0 - 41, w, 41); } disque(ctx, "#0E4A33", x, Y0 - 48, 5); disque(ctx, "#4CFFAE", x, Y0 - 48, 3.6); eclairer(x, Y0 - 48, "#4CFFAE", 0.8, 16); eclairer(x, Y0 - 18, VERT, 0.6, 46); }
+      if (s.reussi && !clos) chemin();
+      // Une livraison annoncée : le cadre au sol se remplit, l'ombre grandit.
+      for (const A of s.arrivages) { const c = A.k % NC, r = Math.floor(A.k / NC), u = Math.max(0, Math.min(1, 1 - A.t / 1.6)), q = XY(A.k), x = px(q[0], q[1]), y = py(q[1]), z = ech(q[1]); ctx.fillStyle = "rgba(255,217,140,.24)"; quad(ctx, c + 0.06, r + 0.06, c + 0.94, r + 0.94, 0); ctx.fill(); ctx.strokeStyle = "#FFD98C"; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); quad(ctx, c + 0.06, r + 0.06, c + 0.94, r + 0.94, 0); ctx.stroke(); ctx.setLineDash([]); disque(ctx, "rgba(20,8,60," + (0.25 + 0.35 * u) + ")", x, y, (4 + 9 * u) * z, (2.4 + 5.6 * u) * z); }
       { const c = s.porte % NC, x = px(c + 0.5, 0); disque(ctx, s.reussi ? "#3EF09A" : "#FF5A46", x, Y0 - 47.5, 2.6); eclairer(x, Y0 - 47.5, s.reussi ? "#3EF09A" : "#FF5A46", 0.7, 9); }
       for (const g of s.germes) if (g.guet > 0 || g.fonce >= 0) { const d = g.guet > 0 ? g.vise : g.fonce; let c = g.c, r2 = g.r; for (let i = 0; i < 9; i++) { if (!libre(s, c + DIRS[d][0], r2 + DIRS[d][1])) break; c += DIRS[d][0]; r2 += DIRS[d][1]; const x = px(c + 0.5, r2 + 0.5), y = py(r2 + 0.5); ctx.save(); ctx.translate(x, y); ctx.rotate(d * Math.PI / 2); ctx.globalAlpha = 0.85 - i * 0.08; ctx.fillStyle = "#E4281E"; ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(10, 5); ctx.lineTo(0, 0); ctx.lineTo(-10, 5); ctx.fill(); ctx.strokeStyle = "#FFF1DC"; ctx.lineWidth = 1.2; ctx.stroke(); ctx.restore(); } }     // le couloir où il va foncer
       if (!clos) dMenace();
@@ -776,33 +820,34 @@ if (g.guet > 0) { disque(ctx, "#FFE34A", X, h - 26 * k, 9.4 * k); ctx.strokeStyl
       air(); ctx.imageSmoothingEnabled = true; ctx.drawImage(voile, 0, 0, W, 448); if (nuit) dNuit();
       for (const E of ecumes) { const a = horl - E.t0, q = XY(E.K[0]); if (E.lueur && a < 0.6 && !ALLEGE.cran && !calme) eclairer(px(q[0], q[1]), py(q[1]), RANGS[Math.min(4, E.rang - 1)], 0.5 * (1 - a / 0.6), 62, 44); }
       { const a = (horl - lum.t) / 0.75; if (a < 1 && !calme) eclairer(lum.x, lum.y, lum.c, lum.a * 0.6 * (1 - a) * (1 - a), 190, 150); }
+      montrer();
       for (const q of parts) { ctx.globalAlpha = Math.max(0, 1 - q.t / q.d); ctx.fillStyle = q.c; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.3); ctx.fill(); } ctx.globalAlpha = 1;
       if (s.reussi && !clos) { const c = s.porte % NC, x = px(c + 0.5, 1), y = Y0 + 6 + (calme ? 0 : Math.sin(horl * 5) * 4); ctx.fillStyle = "#12503A"; ctx.beginPath(); ctx.moveTo(x, y - 9); ctx.lineTo(x + 11, y + 4); ctx.lineTo(x + 4.4, y + 4); ctx.lineTo(x + 4.4, y + 15); ctx.lineTo(x - 4.4, y + 15); ctx.lineTo(x - 4.4, y + 4); ctx.lineTo(x - 11, y + 4); ctx.closePath(); ctx.fill(); ctx.strokeStyle = "#E9FFF3"; ctx.lineWidth = 2; ctx.stroke(); }
       for (let i = anneaux.length - 1; i >= 0; i--) { const u = (horl - anneaux[i].t) / 0.7; if (u > 1) { anneaux.splice(i, 1); continue; } const q = XY(anneaux[i].k), v = calme ? 0.6 : 1 - (1 - u) * (1 - u); ctx.globalAlpha = 1 - u; for (const [w, c] of [[7, N], [4, "#FFE08A"]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.ellipse(px(q[0], q[1]), py(q[1]), 14 + 46 * v, 9 + 30 * v, 0, 0, 6.3); ctx.stroke(); } } ctx.globalAlpha = 1;
       ctx.lineJoin = "round"; for (const b of bulles) { const u = b.t / 1; ctx.globalAlpha = u > 0.65 ? (1 - u) / 0.35 : 1; ctx.font = "800 " + b.px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const m = ctx.measureText(b.m).width / 2 + 5, x = Math.max(m, Math.min(W - m, b.x)), y = Math.max(98, b.y - 8 - (calme ? 0 : u * 22)); ctx.strokeStyle = "#1C0A56"; ctx.lineWidth = 4; ctx.strokeText(b.m, x, y); ctx.fillStyle = b.c; ctx.fillText(b.m, x, y); } ctx.globalAlpha = 1;
       if (s.patron && !s.patron.mort) { rect(ctx, "rgba(24,8,70,.85)", 90, 92, 180, 11, 5.5); rect(ctx, deg(ctx, 92, 0, 268, 0, ["#FF9CCB", "#C7407E"]), 92, 94, Math.max(5, 176 * s.patron.pv / s.patron.max), 7, 3.5); }
       ctx.restore(); console_(dt); hud();
-      if (clos && tFin > 0.35) { ctx.globalAlpha = Math.min(1, (tFin - 0.35) / 0.2); rect(ctx, "rgba(24,8,70,.93)", 46, 240, 268, 78, 20); ctx.strokeStyle = s.reussi ? VERT : ORANGE; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(46, 240, 268, 78, 20); ctx.stroke(); texte(ctx, s.reussi ? "Salle libérée !" : s.panne === "temps" ? "Temps écoulé" : "Plus de surblouse", 180, 268, 22, s.reussi ? VERT : ORANGE); texte(ctx, s.reussi ? (s.sorti ? "Sortie avec " + Math.ceil(s.reste) + " s d'avance" : s.touches ? "Objectif conforme" : "Tenue impeccable") : "Objectif à " + Math.round(100 * avance(s)) + " %", 180, 296, 13.5, CR); ctx.globalAlpha = 1; }
+      if (clos && tFin > 0.35) { ctx.globalAlpha = Math.min(1, (tFin - 0.35) / 0.2); rect(ctx, "rgba(24,8,70,.93)", 46, 240, 268, 78, 20); ctx.strokeStyle = s.reussi ? VERT : ORANGE; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(46, 240, 268, 78, 20); ctx.stroke(); texte(ctx, s.reussi ? "Salle libérée !" : s.panne === "temps" ? "Temps écoulé" : "Plus de surblouse", 180, 268, 22, s.reussi ? VERT : ORANGE); texte(ctx, s.reussi ? (s.sorti ? "Sortie avec " + Math.ceil(s.reste) + " s d'avance" : s.touches ? "Objectif conforme" : "Tenue impeccable") : (RESTE[p.quoi] ? "Il manquait " + (p.but - s.fait) + " " + RESTE[p.quoi][p.but - s.fait > 1 ? 1 : 0] : "Objectif à " + Math.round(100 * avance(s)) + " %"), 180, 296, 13.5, CR); ctx.globalAlpha = 1; }
       if (fiche) dFiche();
     }
 
-    const dire = () => { const v = score(s); if (v !== dit) { dit = v; if (opt.onScore) try { opt.onScore(v); } catch (e) {} } };
+    let vue = -1; const dire = () => { const v = score(s), e = enVue(s); if (v !== dit || e !== vue) { dit = v; vue = e; if (opt.onScore) try { opt.onScore(v, e); } catch (_) {} } };
     function finir() {
       clos = true; borne.lacher(); s.j.veut = -1; conclure(s); dire(); mem.reserve = reserveApres(s); vib(s.reussi ? "bravo" : "fin"); const st = s.st, d = [], pl = (k, a, b) => k + " " + (k > 1 ? b : a);
-      if (!s.reussi) d.push(s.panne === "temps" ? "temps écoulé" : s.panne === "mousse" ? "pris dans la mousse" : "contaminé", "objectif à " + Math.round(100 * avance(s)) + " %"); else if (s.sorti) d.push("sorti avec " + Math.ceil(s.reste) + " s d'avance"); if (st.cartons) d.push(pl(st.cartons, "carton", "cartons")); if (st.germes) d.push(pl(st.germes, "germe", "germes")); if (st.reaction > 1) d.push("réaction de " + st.reaction); else if (s.reussi) d.push("astuce : deux pastilles à portée font monter le multiplicateur"); if (s.reussi && !s.touches) d.push(s.parfait ? "sans faute !" : "tenue impeccable ; pour le sans-faute : " + { mult: "multiplicateur à x" + ("" + repere(s)).replace(".", ","), vains: "moins de pastilles pour rien", porte: "sortir par la porte" }[manques(s)[0]]); if (mem.reserve) d.push("une surblouse d'avance");
+      if (!s.reussi) d.push(s.panne === "temps" ? "temps écoulé" : s.panne === "mousse" ? "pris dans la mousse" : "contaminé", RESTE[p.quoi] ? "il manquait " + (p.but - s.fait) + " " + RESTE[p.quoi][p.but - s.fait > 1 ? 1 : 0] : "objectif à " + Math.round(100 * avance(s)) + " %"); else if (s.sorti) d.push("sorti avec " + Math.ceil(s.reste) + " s d'avance"); if (st.cartons) d.push(pl(st.cartons, "carton", "cartons")); if (st.germes) d.push(pl(st.germes, "germe", "germes")); if (st.reaction > 1) d.push("réaction de " + st.reaction); else if (s.reussi) d.push("astuce : deux pastilles à portée font monter le multiplicateur"); if (s.reussi && !s.touches) d.push(s.parfait ? "sans faute !" : "tenue impeccable ; pour le sans-faute : " + { mult: "multiplicateur à x" + ("" + repere(s)).replace(".", ","), vains: "moins de pastilles pour rien", porte: "sortir par la porte", temps: "finir dans le temps" }[manques(s)[0]]); if (mem.reserve) d.push("une surblouse d'avance");
       const t = d.join(", "); minuterie = setTimeout(() => { arret(); liberer(); borne.liberer(); opt.onFin({ reussi: s.reussi, score: score(s), detail: t.charAt(0).toUpperCase() + t.slice(1), stats: Object.assign({}, st) }); }, 1900);
     }
     // Cadence : sous 40 images par seconde pendant deux secondes, un cran de moins ; si l'image n'y gagne rien, le cran est rendu.
-    let avant = 0, imgs = 0, cumul = 0, avantCran = 0;
-    const cadence = d => { if (ALLEGE.fige || !fond || clos || fiche || d > 0.5 || document.hidden) { imgs = cumul = 0; return; } imgs++; cumul += d; if (cumul < 2) return; const ips = imgs / cumul; imgs = cumul = 0; if (avantCran && ips < avantCran * 1.12) { ALLEGE.cran--; ALLEGE.fige = true; avantCran = 0; return; } avantCran = 0; if (ips >= 40) return; if (ALLEGE.cran < 2) { ALLEGE.cran++; avantCran = ips; } else ALLEGE.fige = true; };
+    let peine = 0, avant = 0, imgs = 0, cumul = 0, avantCran = 0;
+    const cadence = d => { if (ALLEGE.fige || !fond || clos || fiche || d > 0.5 || document.hidden) { imgs = cumul = peine = 0; return; } imgs++; cumul += d; if (cumul < 2) return; const ips = imgs / cumul, lourd = peine / imgs > 0.012; imgs = cumul = peine = 0; if (avantCran && ips < avantCran * 1.12 && !lourd) { ALLEGE.cran--; ALLEGE.fige = true; avantCran = 0; return; } avantCran = 0; if (ips >= 40) return; if (ALLEGE.cran < 2) { ALLEGE.cran++; avantCran = ips; } else ALLEGE.fige = true; };
     const arret = boucle(pasMax => {
-      const ici = performance.now(), d = avant ? (ici - avant) / 1000 : pasMax, dt = d > 0.5 ? pasMax : d; avant = ici; cadence(d); horl += dt; secousse -= dt; borne.pas(dt).forEach(obeir);
+      const ici = performance.now(), d = avant ? (ici - avant) / 1000 : pasMax, dt = d > 0.5 ? pasMax : d; avant = ici; cadence(d); horl += dt; secousse -= dt; borne.pas(dt).forEach(obeir); s.j.alt = borne.cran >= 0 ? borne.second : -1;
       if (fiche) ficheT += dt; else if (!parti && !(parti = s.j.veut >= 0 || s.j.coup >= 0 || s.j.pose)) ; else if (!clos && fond) {
         if (arretT > 0) arretT -= dt; else pas(s, dt); if (s.reussi && !s.tReussi) s.tReussi = s.t; for (const e of s.evts) { if (JOUE[e.k]) JOUE[e.k](e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k, { combo: s.serie }); } s.evts.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: s.fini || s.reussi || !(s.reste > 0) ? 99 : s.reste }); dire();
         const k = kDe(s.j), v = k + "/" + s.modif + "/" + s.pastilles.length + "/" + Math.floor(s.t * 5); if (v !== abriK) { abriK = v; abriIci = s.abri > 0 || refuge(s, k, k); } if (s.fini) finir();
       } else tFin += dt;
       for (const q of parts) { q.t += dt; q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; } for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t > parts[i].d) parts.splice(i, 1); for (const b of bulles) b.t += dt; for (let i = bulles.length - 1; i >= 0; i--) if (bulles[i].t > 1) bulles.splice(i, 1);
-      dessiner(dt);
+      const t0 = performance.now(); dessiner(dt); peine += (performance.now() - t0) / 1000;      // une image longue à peindre garde son allègement ; une image rare mais vite peinte (téléphone bridé) le rend
     });
     try { cv.focus({ preventScroll: true }); } catch (e) {}
     const stop = () => { clos = true; clearTimeout(minuterie); arret(); liberer(); borne.liberer(); }; stop.partie = s; stop.allege = ALLEGE;                    // pour le banc d'essai seulement
