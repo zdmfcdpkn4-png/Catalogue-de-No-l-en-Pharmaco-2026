@@ -299,7 +299,7 @@
   /* ----- Les niveaux ----- */
   // Points au niveau 1. trous : les trous bouclés ; la prime du parcours complète à 1 000. Le reste est en plus : coups gardés, trous en un, gélules, temps (tout à `vif` secondes par trou, rien à tempsTrou).
   const PTS = { trous: 600, uns: 180, or: 300, temps: 300, tempsTrou: 26, vif: 6, secours: 2 };
-  const COUP = [118, 97, 125, 104, 145, 104, 125, 84, 80, 104];               // valeur d'un coup gardé, réglée par minigolf-etalon.js montee et medailles
+  const COUP = [122, 97, 125, 104, 145, 104, 125, 84, 80, 104];               // valeur d'un coup gardé, réglée par minigolf-etalon.js montee et medailles
   const CACHE = new Map();
   // Les reprises : des trous déjà appris reviennent, dans la glace et sur la matière du lieu, mêlés aux nouveaux. Trois trous au départ, six au bout.
   const REPRISES = { neige: [["inox", 1]], plage: [["inox", 2]], tubes: [["plage", 1]], neon: [["hall", 2], ["tubes", 0]], atelier: [["neon", 0], ["tubes", 1]], toit: [["atelier", 1], ["neon", 1]], serre: [["toit", 1], ["atelier", 0], ["plage", 2]], gala: [["serre", 0], ["toit", 0], ["neon", 2]] };
@@ -309,7 +309,7 @@
   function plan(n) {
     const tour = Math.floor(n / NB), L = LIEUX[n % NB], de = (tour ? TOURNEES : TROUS)[n % NB], trous = tour % 2 ? de.map(miroir) : de, par = trous.reduce((a, t) => a + t.par, 0), coups = tour ? Math.round(par * Math.max(0.5, 0.9 - 0.035 * (n - NB))) : par + L.marge;
     // Ce que rapporte chaque chose à ce niveau. Un coup de trop coûte ce que vaut un coup gardé (COUP) : un sans-faute dépasse 2 500, deux coups perdus laissent l'or.
-    const nb = trous.length, prix = { trou: PTS.trous / nb, un: PTS.uns / nb, or: PTS.or / trous.reduce((a, t) => a + (t.or || []).length, 0), temps: PTS.temps / nb, coup: tour ? Math.min(170, 950 / Math.max(1, coups - 0.42 * par)) : COUP[n] };
+    const nb = trous.length, prix = { trou: PTS.trous / nb, un: PTS.uns / nb, or: PTS.or / trous.reduce((a, t) => a + (t.or || []).length, 0), temps: PTS.temps / nb, coup: tour ? Math.min(190, 1080 / Math.max(1, coups - 0.42 * par)) : COUP[n] };
     return { n, tour, L, trous, par, coups, prix, coef: 1 + n / 2, nuit: tour > 0, vue: Math.max(70, 190 - 12 * n), titre: tour ? "Nuit : " + L.titre.replace(/^(La|Le|Les|L')\s?/, (m) => m.toLowerCase()) : L.titre, nouveau: tour === 1 && n === NB ? "Le parcours recommence de nuit, en miroir" : tour ? "" : L.nouveau || "" };
   }
   const terrainDe = (n, i) => { const v = Math.floor(n / NB), c = (v % 2) + (v ? "n" : "") + "/" + n % NB + "/" + i; let T = CACHE.get(c); if (!T) { T = terrain(plan(n).trous[i], LIEUX[n % NB]); CACHE.set(c, T); if (CACHE.size > 8 && typeof window !== "undefined") CACHE.delete(CACHE.keys().next().value); } return T; };
