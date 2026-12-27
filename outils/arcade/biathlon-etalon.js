@@ -1,6 +1,7 @@
 // Étalonnage du biathlon d'arcade (arcade/jeux/biathlon.js) par simulation, sans navigateur : des joueurs simulés enchaînent les courses jusqu'à
 // leur première élimination. Ce sont des profils inventés, pas des mesures sur de vrais joueurs.
 // Usage : node outils/arcade/biathlon-etalon.js [parties par profil] [adroit|moyen|maladroit]   la partie complète, niveau par niveau
+//         RETARD=80 devant la commande : un écran qui répond 80 ms trop tard
 //         node outils/arcade/biathlon-etalon.js temps [courses par niveau]   la répartition des temps, pour régler tq, av et gm
 //         node outils/arcade/biathlon-etalon.js triche [parties]             martèlement, au hasard ou à cadence fixe, doigt tenu, rien du tout
 //         node outils/arcade/biathlon-etalon.js rythme [courses]             le même joueur, qui alterne, qui fonce ou qui ne change jamais d'allure
@@ -28,6 +29,7 @@ function allure(s, p, pe, reste, tir, sait) {
   if (s.coton > 0 || s.basc > 0) return 0; if (s.sprint) return 2; if (tir && reste < 38) return s.pouls > p.calme - 14 ? 0 : 1;
   if (pe > 0.018) return s.jambes > 0.14 ? 2 : 1; return s.jambes > 0.78 && !(tir && reste < 60) && s.pouls < 172 ? 2 : s.jambes < 0.4 ? 0 : 1;
 }
+const RETARD = +(process.env.RETARD || 0) / 1000;   // retard de l'écran, en ms : RETARD=80
 const tirage = (p, forme) => ({ e: gauss() * p.pas * forme + 0.03, boule: alea() < p.schuss, dose: alea() < 0.35 + 0.65 * p.gere, large: 1 + gauss() * (p.large || 0.1) * forme });
 function course(p, n, graine, forme, elan) {
   const s = J.creer(n, graine, elan), T0 = {}; let joue = null; let choix = 0, sait = true, capE = 0, tCap = 0, ecart = null, but = null, prochain = 0; const file = [];
@@ -45,7 +47,7 @@ function course(p, n, graine, forme, elan) {
       // La bosse : lever au sommet, plus ou moins juste ; sinon ne plus bouger, s'il y pense.
       const n0 = s.pen > 0 ? -1 : T.ev.findIndex((o, i) => o.q === 'bosse' && !s.vus[i] && o.z > d && o.z - d < s.v * 0.7); let fige = false; if (n0 >= 0) { const k = 'b' + s.L + ':' + n0; if (!T0[k]) T0[k] = alea() < p.saute ? { a: 0.14 + gauss() * 0.13 * (0.4 + 2.4 * p.pas) * forme } : { f: alea() < 0.3 + 0.6 * p.gere }; if (T0[k].f || T0[k].a !== undefined) fige = true; if (T0[k].a !== undefined && !T0[k].v && (T.ev[n0].z - d) / Math.max(1, s.v) < T0[k].a) { T0[k].v = 1; J.lever(s); } }
       // Le rythme : pousser quand l'anneau se referme ; laisser glisser en descente, dans le rouge et avant le tir, selon qu'il sait doser.
-      const serre = s.v * s.v * Math.max(...[2, 5, 8].map(z => Math.abs(J.lire(T, T.k, d + z)))) > REG.adh * (s.T.glace ? 0.62 : 1) * 1.05 && alea() < p.gere, repos = pe < -0.03 && s.v > 5.5 && (serre ? false : ecart.boule && p.mode !== 'fond'); if (s.t >= choix) { choix = s.t + 1.1 + 0.6 * alea(); sait = alea() < 0.12 + 0.86 * p.gere; } if (!fige && !repos && s.enVol <= 0 && s.tPush >= s.per * (1 + ecart.e)) { J.pousser(s, -s.bras, PAS_DE[allure(s, p, pe, reste, tir, sait)] * ecart.large); ecart = tirage(p, forme); }
+      const serre = s.v * s.v * Math.max(...[2, 5, 8].map(z => Math.abs(J.lire(T, T.k, d + z)))) > REG.adh * (s.T.glace ? 0.62 : 1) * 1.05 && alea() < p.gere, repos = pe < -0.03 && s.v > 5.5 && (serre ? false : ecart.boule && p.mode !== 'fond'); if (s.t >= choix) { choix = s.t + 1.1 + 0.6 * alea(); sait = alea() < 0.12 + 0.86 * p.gere; } if (!fige && !repos && s.enVol <= 0 && s.tPush >= s.per * (1 + ecart.e) + RETARD) { J.pousser(s, -s.bras, PAS_DE[allure(s, p, pe, reste, tir, sait)] * ecart.large); ecart = tirage(p, forme); }
       but = null;
     } else if (s.phase === 'tir') {
       const q = s.st; file.length = 0; if (joue === null || joue.q !== q) { joue = { q, oui: alea() < p.idee }; } const dore = q.or && (q.or.e === 1 || q.or.e === 2) && joue.oui ? q.or.i : -1;
