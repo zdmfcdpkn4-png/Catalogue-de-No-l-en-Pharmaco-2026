@@ -21,6 +21,7 @@ const piloter = ([niveau, type, muet, fiche]) => {
     if (s.phase !== 'jeu') { for (const q in tenus) haut(q); garde = ''; if (s.phase === 'carte' && !s.plein) { if (s.tp < 0.1) tc = 0.9; if (s.tp > tc) { tc += 0.4; const n = s.menu.length, hr = Math.max(61, Math.min(86, 400 / n)), i = (s.prog.length + s.i + 1) % n; if (cl) { T('keydown', String(i + 1)); T('keyup', String(i + 1)); } else { ev('pointerdown', 150, 98 + hr * i + 20); ev('pointerup', 150, 98 + hr * i + 20); } } } return; }
     // Au trampoline, le joueur lance sa figure : la grande touche du panneau, ou Entrée, dès que la hauteur suffit.
     if (M.ph === 'tempo' && K.peutLancer(s) && M.h >= K.AGRES.tramp.besoin(s.prog[s.j]) && !M.sol) { if (cl) { T('keydown', 'Enter'); T('keyup', 'Enter'); } else { ev('pointerdown', 262, 418, 21); ev('pointerup', 262, 418, 21); } }
+    if (s.pret && s.tp > 0.5) { if (cl) { T('keydown', 'Enter'); T('keyup', 'Enter'); } else { ev('pointerdown', 262, 418, 21); ev('pointerup', 262, 418, 21); } return; }
     if (niveau > 7 && M.ph === 'vol' && K.peutLancer(s) && M.h > 0.6) { if (cl) { T('keydown', 'Enter'); T('keyup', 'Enter'); } else { ev('pointerdown', 290, 350, 21); ev('pointerup', 290, 350, 21); } }
     const a = K.attendu(s), eq = a && a.p.s === 'E'; for (const q in tenus) if (q !== garde && !(eq && q[0] === 'c') && t - tenus[q] > 45) haut(q);
     if (eq) { const u = M.phi + 0.42 * M.om, v = u > 0.08 ? 'c3' : u < -0.08 ? 'c1' : ''; for (const q of ['c1', 'c3']) if (q === v) bas(q); else haut(q); return; }
