@@ -838,8 +838,8 @@ if (g.guet > 0) { disque(ctx, "#FFE34A", X, h - 26 * k, 9.4 * k); ctx.strokeStyl
       const t = d.join(", "); minuterie = setTimeout(() => { arret(); liberer(); borne.liberer(); opt.onFin({ reussi: s.reussi, score: score(s), detail: t.charAt(0).toUpperCase() + t.slice(1), stats: Object.assign({}, st) }); }, 1900);
     }
     // Cadence : sous 40 images par seconde pendant deux secondes, un cran de moins ; si l'image n'y gagne rien, le cran est rendu.
-    let avant = 0, imgs = 0, cumul = 0, avantCran = 0;
-    const cadence = d => { if (ALLEGE.fige || !fond || clos || fiche || d > 0.5 || document.hidden) { imgs = cumul = 0; return; } imgs++; cumul += d; if (cumul < 2) return; const ips = imgs / cumul; imgs = cumul = 0; if (avantCran && ips < avantCran * 1.12) { ALLEGE.cran--; ALLEGE.fige = true; avantCran = 0; return; } avantCran = 0; if (ips >= 40) return; if (ALLEGE.cran < 2) { ALLEGE.cran++; avantCran = ips; } else ALLEGE.fige = true; };
+    let peine = 0, avant = 0, imgs = 0, cumul = 0, avantCran = 0;
+    const cadence = d => { if (ALLEGE.fige || !fond || clos || fiche || d > 0.5 || document.hidden) { imgs = cumul = peine = 0; return; } imgs++; cumul += d; if (cumul < 2) return; const ips = imgs / cumul, lourd = peine / imgs > 0.012; imgs = cumul = peine = 0; if (avantCran && ips < avantCran * 1.12 && !lourd) { ALLEGE.cran--; ALLEGE.fige = true; avantCran = 0; return; } avantCran = 0; if (ips >= 40) return; if (ALLEGE.cran < 2) { ALLEGE.cran++; avantCran = ips; } else ALLEGE.fige = true; };
     const arret = boucle(pasMax => {
       const ici = performance.now(), d = avant ? (ici - avant) / 1000 : pasMax, dt = d > 0.5 ? pasMax : d; avant = ici; cadence(d); horl += dt; secousse -= dt; borne.pas(dt).forEach(obeir); s.j.alt = borne.cran >= 0 ? borne.second : -1;
       if (fiche) ficheT += dt; else if (!parti && !(parti = s.j.veut >= 0 || s.j.coup >= 0 || s.j.pose)) ; else if (!clos && fond) {
@@ -847,7 +847,7 @@ if (g.guet > 0) { disque(ctx, "#FFE34A", X, h - 26 * k, 9.4 * k); ctx.strokeStyl
         const k = kDe(s.j), v = k + "/" + s.modif + "/" + s.pastilles.length + "/" + Math.floor(s.t * 5); if (v !== abriK) { abriK = v; abriIci = s.abri > 0 || refuge(s, k, k); } if (s.fini) finir();
       } else tFin += dt;
       for (const q of parts) { q.t += dt; q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; } for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t > parts[i].d) parts.splice(i, 1); for (const b of bulles) b.t += dt; for (let i = bulles.length - 1; i >= 0; i--) if (bulles[i].t > 1) bulles.splice(i, 1);
-      dessiner(dt);
+      const t0 = performance.now(); dessiner(dt); peine += (performance.now() - t0) / 1000;      // une image longue à peindre garde son allègement ; une image rare mais vite peinte (téléphone bridé) le rend
     });
     try { cv.focus({ preventScroll: true }); } catch (e) {}
     const stop = () => { clos = true; clearTimeout(minuterie); arret(); liberer(); borne.liberer(); }; stop.partie = s; stop.allege = ALLEGE;                    // pour le banc d'essai seulement
