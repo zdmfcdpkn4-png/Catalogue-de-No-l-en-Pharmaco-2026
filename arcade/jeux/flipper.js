@@ -109,6 +109,7 @@
   };
   const COURT = { etiq: "ÉTIQUETTES", rang: "RAYONS", rampe: "RAMPE", charge: "BILLES LOGÉES", jackpot: "JACKPOT", glace: "FLACONS GIVRÉS", ronde: "RONDE", aimant: "AIMANTS", gauche: "GAUCHE", droite: "DROITE", manege: "PLOTS", tour: "TOURS" };
   // offert : une bille tout juste lancée, que rien n'a encore frappée, compte aussi ; seul le batteur martelé reste refusé.
+  // pv : touches du premier patron, à la place de celles de la table ; etalon : butin de ce niveau seul ; tournee : chrono de la même table dans les tournées.
   // gout : gouttières des côtés, 0 fermées, 1 à clapet (chacune renvoie la bille une fois), 2 ouvertes.
   const DESSINES = [
     { titre: "Le préparatoire", table: "preparatoire", missions: [["etiq", 4]], temps: 98, g: 780, gout: 0, filet: 14, franc: 1 },
@@ -117,7 +118,7 @@
     { titre: "Le stérilisateur", nouveau: "Un trou qui garde la bille : la deuxième libère tout", table: "sterilisateur", missions: [["charge", 2]], temps: 59, g: 820, gout: 1, filet: 10, franc: 1, offert: 1 },
     { titre: "L'automate grippé", nouveau: "Premier patron de table, à l'étage, derrière ses cartons", table: "automate", missions: [["patron", 1]], temps: 110, g: 830, gout: 1, filet: 11, franc: 1 },
     { titre: "La chambre froide", nouveau: "Flacons givrés à briser, et le ventilateur s'en mêle", table: "froid", missions: [["glace", 7]], temps: 96, g: 840, gout: 1, filet: 13, franc: 1 },
-    { titre: "Le quai de livraison", nouveau: "Trois rampes, un tapis roulant, un chariot à l'étage", table: "quai", missions: [["patron", 1], ["rampe", 1]], temps: 68, g: 850, gout: 1, filet: 14, franc: 1 },
+    { titre: "Le quai de livraison", nouveau: "Trois rampes, un tapis roulant, un chariot à l'étage", table: "quai", missions: [["patron", 1], ["rampe", 1]], temps: 62, tournee: 68, g: 850, gout: 1, filet: 14, franc: 1, pv: 3, etalon: [2200, 0.3] },
     { titre: "La garde de nuit", nouveau: "Lumière coupée, un batteur de plus, une lampe à suivre", table: "nuit", missions: [["ronde", 3]], temps: 76, g: 850, gout: 1, filet: 10, franc: 1 },
     { titre: "Le colis monstre", nouveau: "Deux billes d'entrée, un colis qui finit à deux étages", table: "colis", missions: [["patron", 1]], temps: 86, g: 870, gout: 2, filet: 8, franc: 1 },
     { titre: "L'inventaire général", nouveau: "Trois rampes, deux étages : tout, dans l'ordre voulu", table: "inventaire", missions: [["rang", 1], ["rampe", 1], ["patron", 1]], temps: 80, g: 880, gout: 2, filet: 7, franc: 1 },
@@ -141,7 +142,7 @@
     if (n < DESSINES.length) p = Object.assign({}, DESSINES[n]);
     else {
       const k = n - DESSINES.length + 1, t = TOURNEES[(k - 1) % TOURNEES.length], tour = 2 + Math.floor((k - 1) / TOURNEES.length), d = DESSINES[t[1]];   // tournées sans fin, un peu plus dures à chaque fois
-      p = Object.assign({}, d, { titre: "Tournée " + tour + " : " + t[0], nouveau: undefined, gout: 2, filet: Math.max(5, 9 - 0.2 * k), g: Math.min(1020, d.g + 4 * k), dur: Math.ceil(k / 3),
+      p = Object.assign({}, d, { pv: undefined, etalon: undefined, temps: d.tournee || d.temps, titre: "Tournée " + tour + " : " + t[0], nouveau: undefined, gout: 2, filet: Math.max(5, 9 - 0.2 * k), g: Math.min(1020, d.g + 4 * k), dur: Math.ceil(k / 3),
         missions: d.missions.map(([g, q]) => [g, g === "patron" || g === "charge" ? q : g === "glace" ? Math.min(10, q + Math.ceil(k / 5)) : g === "tour" || g === "manege" ? q + k : q + Math.ceil(k / 10)]) });
     }
     p.n = n; p.base = n < DESSINES.length ? n : TOURNEES[(n - DESSINES.length) % TOURNEES.length][1]; p.combos = p.base > 2; p.dur = p.dur || 0; p.sup = Math.min(40, 22 + 1.5 * n); p.T = TABLES[p.table]; p.S = STRUCT[p.table]; p.coef = 1 + n / 2;
@@ -199,7 +200,7 @@
       etiq: M.etiq.map(() => false), etiqT: M.etiq.map(() => -9), ronde: 0, rangs: M.rangs.map(R => R.map(() => true)), rangT: M.rangs.map(() => -1), vides: 0,
       tapeT: T.bouchons.map(() => -9), frondeT: [-9, -9], tourn: (T.tourn || []).map(() => ({ v: 0, a: 0, du: 0 })), glace: (T.glace || []).map(() => 2), glaceT: -1,
       battants: M.battants.map(() => ({ a: 0, v: 0, t: -9 })), bascules: M.bascules.map((q, i) => ({ cote: i % 2 ? -1 : 1, a: (i % 2 ? -1 : 1) * PENTE, v: 0, touche: 0 })), portes: M.battants.concat(M.bascules).map(() => false),
-      patrons: (T.patrons || []).map(q => naitre(q, p.dur)), charges: 0, lib: 0, libT: 0, multi: false, cafeT: 0,
+      patrons: (T.patrons || []).map(q => naitre(p.pv ? Object.assign({}, q, { pv: p.pv }) : q, p.dur)), charges: 0, lib: 0, libT: 0, multi: false, cafeT: 0,
       mult: 1, qui: null, file: 0, fileT: 0, src: [AXE, 300], besoin: T.multi ? T.multi.k || 0 : 0, rampesM: 0, jack: 0, superT: 0, retours: 0, coups: { g: [], d: [] }, leveeT: { g: -9, d: -9 },
       distV: 0, servies: Math.floor(h() * 3), aig: 0, levT: -9, manegeA: 0, manegeT: -9, pontBas: true,
       combo: { n: 0, t: 0, vise: [] }, tirs: T.pesee ? T.glace.map((_, i) => "g" + i) : T.matieres ? T.matieres.map((_, i) => "m" + i) : p.combos ? M.rampes.map((_, i) => "r" + i).concat(M.battants.map((_, i) => "b" + i), (T.tourn || []).map((_, i) => "t" + i), (T.puits || []).map((q, i) => q.fosse ? "" : "p" + i).filter(Boolean)) : [],
@@ -219,7 +220,7 @@
   // Échelle commune : 1 000 à l'objectif, argent 1 875, or 2 250, platine 2 450, 3 000 au plus. Le butin (points gagnés après la mission, combos et
   // jackpots de tout le niveau) monte vite puis de moins en moins ; ETALON : [butin d'une unité, exposant], réglé par l'étalon
   // (exposant sous 1 aux tables où la multibille se mérite : sinon elle écrase tout le reste).
-  const ETALON = [[480, 0.8], [710, 1], [500, 0.65], [11510, 0.5], [830, 0.5], [520, 0.65], [4320, 0.5], [610, 0.65], [2920, 0.5], [940, 0.65], [11970, 0.5], [30680, 0.5], [540, 0.5], [1140, 0.5], [3990, 0.5], [13460, 0.5], [1620, 0.5], [970, 0.5], [37330, 0.65], [47230, 0.8]], unite = p => ETALON[p.base];
+  const ETALON = [[480, 0.8], [710, 1], [500, 0.65], [11510, 0.5], [830, 0.5], [520, 0.65], [4320, 0.5], [610, 0.65], [2920, 0.5], [940, 0.65], [11970, 0.5], [30680, 0.5], [540, 0.5], [1140, 0.5], [3990, 0.5], [13460, 0.5], [1620, 0.5], [970, 0.5], [37330, 0.65], [47230, 0.8]], unite = p => p.etalon || ETALON[p.base];
   const palier = g => 1150 * (1 - Math.exp(-g)) + 170 * g, AVANCE = 250;
   // Ce que vaut la partie, avant arrondi : sous 1 000 tant que la mission n'est pas remplie ; ensuite la mission, l'avance sur le chrono et le butin.
   const vaudrait = s => s.p.coef * (s.reussi ? 1000 + s.avanceP + palier(Math.pow(s.surplus / unite(s.p)[0], unite(s.p)[1])) : 640 * avance(s) + 280 * (1 - Math.exp(-s.pts * 0.12 / 280)));
@@ -1253,7 +1254,7 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
   })();
   // Le texte suit les nombres du niveau : les tournées en changent.
   function regles(n) {
-    const p = plan(n), th = THEMES[p.T.theme], nb = g => (p.missions.find(m => m[0] === g) || [0, 0])[1], pv = () => p.T.patrons[0].pv + Math.floor(p.dur / 3), c = (titre, texte, scene) => ({ titre, texte, dessin: (ctx, L, H, s) => { ctx.scale(L / 160, H / 120); ctx.beginPath(); ctx.rect(0, 0, 160, 120); ctx.clip(); SCENES[scene](ctx, s, th); } });
+    const p = plan(n), th = THEMES[p.T.theme], nb = g => (p.missions.find(m => m[0] === g) || [0, 0])[1], pv = () => (p.pv || p.T.patrons[0].pv) + Math.floor(p.dur / 3), c = (titre, texte, scene) => ({ titre, texte, dessin: (ctx, L, H, s) => { ctx.scale(L / 160, H / 120); ctx.beginPath(); ctx.rect(0, 0, 160, 120); ctx.clip(); SCENES[scene](ctx, s, th); } });
     const C = {
       preparatoire: () => [c("Lancez la bille", "Gardez le doigt posé, puis levez-le : la bille part.", "lancer"), c("Frappez au bon moment", "Touchez du côté où la bille arrive.", "frapper"), c("Ne martelez pas", "Un seul coup : la bille devient verte et elle compte.", "franc"), c("Collez " + nb("etiq") + " étiquettes", "Avec la bille verte, touchez les plaques blanches.", "etiquettes")],
       reserve: () => [c("Videz " + nb("rang") + " rayons", "Un rayon est vide quand tous ses cartons sont tombés.", "rayon"), c("Secouez la table", "Touchez l'afficheur du haut (ou Espace) : trois secousses.", "secouer")],
