@@ -20,17 +20,17 @@
   const RIVAUX = [{ nom: "Bécher", f: "becher", a: "#8FC7E8" }, { nom: "Pipette", f: "pipette", a: "#ECD567" }, { nom: "Erlen", f: "erlen", a: "#E5B4D9" }, { nom: "Ballon", f: "ballon", a: "#9BE0B8" }, { nom: "Éprouvette", f: "tube", a: "#EC7739" }];
   // Les niveaux. a : agrès ; nb : passages ; m : figures de la carte (toutes sinon) ; u : valeur d'une unité de barème, étalonnée par simulation ; k : place à obtenir.
   const NIVEAUX = [
-    { titre: "Le trampoline du matin", court: "le trampoline", lieu: "gymnase", segs: [{ a: "tramp", nb: 3, m: ["s0", "e0", "g1", "c1", "t1"] }], u: 0.74 },
-    { titre: "Le saut de la réserve", court: "le saut", lieu: "reserve", segs: [{ a: "saut", nb: 5, m: ["r", "g", "c", "t", "v"] }], u: 1.26, nouveau: "Course, planche, table ; glissez pour la forme" },
-    { titre: "La poutre graduée", court: "la poutre", lieu: "paillasse", segs: [{ a: "poutre", nb: 4 }], u: 0.43, nouveau: "L'équilibre au doigt, sur une règle de 10 centimètres" },
-    { titre: "La barre fixe du couchant", court: "la barre fixe", lieu: "toit", segs: [{ a: "barre", nb: 4 }], u: 0.435, nouveau: "Lâchez la barre, volez, rattrapez-la" },
-    { titre: "Le grand praticable", court: "le sol", lieu: "arene", segs: [{ a: "sol", nb: 4 }], u: 0.33, nouveau: "Des diagonales de quatre éléments, en rythme" },
-    { titre: "Les anneaux de la chambre froide", court: "les anneaux", lieu: "froid", segs: [{ a: "anneaux", nb: 3 }], u: 0.62, nouveau: "La force : monter d'un cran, tenir, redescendre" },
-    { titre: "Les arçons de la centrifugeuse", court: "les arçons", lieu: "centri", segs: [{ a: "arcons", nb: 3 }], u: 0.6, nouveau: "Tournez le doigt : les jambes suivent le rotor" },
-    { titre: "La forêt de portoirs", court: "les portoirs", lieu: "foret", segs: [{ a: "portoirs", nb: 3 }], u: 0.45, nouveau: "De barre en barre, la nuit, sans toucher le sol" },
-    { titre: "Le duo du chapiteau", court: "le duo", lieu: "chapiteau", segs: [{ a: "tramp", nb: 3, duo: 1, m: ["g1", "c1", "v1", "v2", "g2", "c2"] }], u: 0.365, nouveau: "À deux : l'accord paie, et les vrilles arrivent" },
-    { titre: "Le concours général", court: "le concours général", lieu: "palais", segs: [{ a: "saut", nb: 2 }, { a: "poutre", nb: 1 }, { a: "barre", nb: 1 }, { a: "sol", nb: 1 }], k: 3, u: 0.335, nouveau: "Quatre agrès, cinq adversaires, trois places" },
-    { titre: "Le gala sous les étoiles", court: "le gala", lieu: "etoiles", segs: [{ a: "tramp", nb: 1, m: ["c1", "e0", "v1", "v2", "c2", "d2"] }, { a: "anneaux", nb: 1 }, { a: "arcons", nb: 1 }, { a: "portoirs", nb: 1 }], k: 2, u: 0.29, nouveau: "Les quatre autres agrès, et deux places seulement" },
+    { titre: "Le trampoline du matin", court: "le trampoline", lieu: "gymnase", segs: [{ a: "tramp", nb: 3, m: ["s0", "e0", "g1", "c1", "t1"] }], u: 0.722 },
+    { titre: "Le saut de la réserve", court: "le saut", lieu: "reserve", segs: [{ a: "saut", nb: 5, m: ["r", "g", "c", "t", "v"] }], u: 1.235, nouveau: "Course, planche, table ; glissez pour la forme" },
+    { titre: "La poutre graduée", court: "la poutre", lieu: "paillasse", segs: [{ a: "poutre", nb: 4 }], u: 0.422, nouveau: "L'équilibre au doigt, sur une règle de 10 centimètres" },
+    { titre: "La barre fixe du couchant", court: "la barre fixe", lieu: "toit", segs: [{ a: "barre", nb: 4 }], u: 0.426, nouveau: "Lâchez la barre, volez, rattrapez-la" },
+    { titre: "Le grand praticable", court: "le sol", lieu: "arene", segs: [{ a: "sol", nb: 4 }], u: 0.32, nouveau: "Des diagonales de quatre éléments, en rythme" },
+    { titre: "Les anneaux de la chambre froide", court: "les anneaux", lieu: "froid", segs: [{ a: "anneaux", nb: 3 }], u: 0.615, nouveau: "La force : monter d'un cran, tenir, redescendre" },
+    { titre: "Les arçons de la centrifugeuse", court: "les arçons", lieu: "centri", segs: [{ a: "arcons", nb: 3 }], u: 0.595, nouveau: "Tournez le doigt : les jambes suivent le rotor" },
+    { titre: "La forêt de portoirs", court: "les portoirs", lieu: "foret", segs: [{ a: "portoirs", nb: 3 }], u: 0.442, nouveau: "De barre en barre, la nuit, sans toucher le sol" },
+    { titre: "Le duo du chapiteau", court: "le duo", lieu: "chapiteau", segs: [{ a: "tramp", nb: 3, duo: 1, m: ["g1", "c1", "v1", "v2", "g2", "c2"] }], u: 0.342, nouveau: "À deux : l'accord paie, et les vrilles arrivent" },
+    { titre: "Le concours général", court: "le concours général", lieu: "palais", segs: [{ a: "saut", nb: 2 }, { a: "poutre", nb: 1 }, { a: "barre", nb: 1 }, { a: "sol", nb: 1 }], k: 3, u: 0.311, nouveau: "Quatre agrès, cinq adversaires, trois places" },
+    { titre: "Le gala sous les étoiles", court: "le gala", lieu: "etoiles", segs: [{ a: "tramp", nb: 1, m: ["c1", "e0", "v1", "v2", "c2", "d2"] }, { a: "anneaux", nb: 1 }, { a: "arcons", nb: 1 }, { a: "portoirs", nb: 1 }], k: 2, u: 0.252, nouveau: "Les quatre autres agrès, et deux places seulement" },
   ];
   const NOMS = { tramp: "Trampoline", saut: "Saut", poutre: "Poutre", barre: "Barre fixe", sol: "Sol", anneaux: "Anneaux", arcons: "Arçons", portoirs: "Portoirs" };
   const SUITE = [4, 7, 3, 9, 5, 8, 6, 10, 2, 1];   // au-delà des niveaux dessinés, la tournée reprend, plus relevée à chaque fois
