@@ -22,7 +22,7 @@
   const REG = {
     pile: 0.05, bon: 0.12, tampon: 0.12, arme: 0.17, yI: { haut: 2.5, tendu: 1.35, smash: 0.82, amorti: 1.3 }, yA: 2.98, yB: 0.24, haut: 1.9, mi: 0.92, court: 2.1, loin: 4.75,
     vr: 5.2, pres: 0.5, fente: 1.15, plonge: 1.9, main: [0.36, 0.3], disp: [0.55, 0.2, 0.06], vs: [30, 45, 62], vt: [26, 34, 42], echMax: 26, res: 0.56, serv: 0.38,
-    pts: { base: 20, pile: 9, varie: 5, smash: 14, amorti: 16, ligne: 18, feinte: 26, scelle: 34, serie: 5, defense: 10 }, ech: 2.35,
+    pts: { base: 30, pile: 30, varie: 5, smash: 14, amorti: 16, ligne: 18, feinte: 26, scelle: 34, serie: 5, defense: 10 }, ech: 2.35,
   };
   // Les adversaires. style : goût de chaque coup ; a, b : maillot et parement ; bas, peau, coif, coiffe : le dessin.
   const JOUEURS = {
@@ -38,21 +38,22 @@
     audit2: { nom: "l'Inspection", style: { degage: 1, amorti: 0.7, tendu: 1, smash: 1.1 }, a: "#566A9C", b: "#FFFFFF", bas: "#1B2238", peau: "#7F5136", coiffe: "queue", coif: "#1B1230", cravate: G },
     compresse: { nom: "la Compresse", style: { degage: 0, amorti: 1, tendu: 0, smash: 0.5 }, a: "#FFFFFF", b: "#E4413A", bas: "#8FA9BE", peau: "#C98F62", coiffe: "charlotte", coif: "#FFFFFF", masque: 1 },
   };
+  // prec : la précision d'une frappe pile, de 0 au bord du vert à 1 en son milieu ; c'est elle qui sépare les bons joueurs des très bons.
   // Les niveaux. mode : match, bacs, dictee, patron, filet, survie ; but : ce qu'il faut réussir ; eux : points qu'on peut laisser ; sur : volants servis ; d : dureté ;
   // vent (m/s) ; flux : le vent tourne en plein échange ; feinte : l'adversaire lit votre bras armé ; or : point d'or à égalité ; x : corrections de la dureté ; prime : poids des primes au score.
   const NIVEAUX = [
-    { titre: "Le gymnase, la Recrue", court: "la Recrue", lieu: "gymnase", mode: "match", adv: ["recrue"], but: 5, eux: 5, d: 0 },
-    { titre: "La réserve, les bacs", court: "les bacs", lieu: "reserve", mode: "bacs", but: 9, sur: 15, d: 1.2, nouveau: "Un bac s'allume : amenez-y le viseur" },
-    { titre: "Le toit, la Magasinière", court: "le toit au couchant", lieu: "toit", mode: "match", adv: ["magasin"], but: 5, eux: 5, d: 3.5, vent: 0.6, nouveau: "Le vent emporte le volant : visez à contre-courant" },
-    { titre: "Le flux laminaire, l'Aseptique", court: "le flux laminaire", lieu: "zac", mode: "match", adv: ["aseptique"], but: 5, eux: 5, d: 4.5, feinte: 1, x: { err: 2.5, v: 1.22 }, nouveau: "La feinte : visez, il part, changez puis levez" },
-    { titre: "L'amphi, la dictée du Coach", court: "la dictée", lieu: "amphi", mode: "dictee", adv: ["coach"], but: 12, sur: 16, d: 4.8, nouveau: "Le coup est dicté : l'instant et la visée le choisissent" },
-    { titre: "Lumière noire, la Veilleuse", court: "la lumière noire", lieu: "nuit", mode: "match", adv: ["veilleuse"], but: 5, eux: 5, d: 6.2, feinte: 1, prime: 0.92, nouveau: "Elle smashe : remontez le volant au ras du sol" },
-    { titre: "Le jardin d'hiver, en double", court: "le jardin d'hiver", lieu: "serre", mode: "match", adv: ["pervenche", "if"], but: 5, eux: 5, d: 7.9, duo: 1, feinte: 1, prime: 0.82, nouveau: "À deux : posez le doigt du côté où le volant tombe" },
-    { titre: "La finale, la Championne", court: "la finale", lieu: "arene", mode: "match", adv: ["championne"], but: 6, eux: 6, d: 6.5, or: 1, feinte: 1, nouveau: "Six points, et un point d'or à cinq partout" },
-    { titre: "Le hangar, le lance-volants", court: "le lance-volants", lieu: "hangar", mode: "patron", but: 14, sur: 40, vies: 4, prime: 0.86, d: 7, nouveau: "Une machine folle : smashs et tendus dans son capot" },
-    { titre: "Le relais au filet", court: "le relais au filet", lieu: "zac", mode: "filet", adv: ["compresse"], but: 6, eux: 5, d: 7.2, nouveau: "Tout se joue court : volant trop haut, rabattez-le" },
-    { titre: "Toit de nuit, l'Inspection", court: "l'Inspection", lieu: "ville", mode: "match", adv: ["audit", "audit2"], but: 5, eux: 5, d: 7.8, vent: 0.45, seul: 1, feinte: 1, nouveau: "Seul contre deux : le trou est entre eux, ou au filet" },
-    { titre: "L'échange sans fin", court: "l'échange sans fin", lieu: "arene", mode: "survie", adv: ["championne"], but: 26, vies: 3, d: 7.4, nouveau: "Elle renvoie tout, de plus en plus vite : tenez" },
+    { titre: "Le gymnase, la Recrue", court: "la Recrue", lieu: "gymnase", mode: "match", adv: ["recrue"], but: 4, eux: 5, d: 0, prime: 0.88 },
+    { titre: "La réserve, les bacs", court: "les bacs", lieu: "reserve", mode: "bacs", but: 8, sur: 13, d: 1.2, prime: 0.81, nouveau: "Un bac s'allume : amenez-y le viseur" },
+    { titre: "Le toit, la Magasinière", court: "le toit au couchant", lieu: "toit", mode: "match", adv: ["magasin"], but: 5, eux: 6, d: 2.6, prime: 0.67, vent: 0.6, nouveau: "Le vent emporte le volant : visez à contre-courant" },
+    { titre: "Le flux laminaire, l'Aseptique", court: "le flux laminaire", lieu: "zac", mode: "match", adv: ["aseptique"], but: 5, eux: 6, d: 3.4, prime: 0.62, feinte: 1, x: { err: 2.5, v: 1.22 }, nouveau: "La feinte : visez, il part, changez puis levez" },
+    { titre: "L'amphi, la dictée du Coach", court: "la dictée", lieu: "amphi", mode: "dictee", adv: ["coach"], but: 8, sur: 16, d: 4.2, prime: 0.55, nouveau: "Le coup est dicté : l'instant et la visée le choisissent" },
+    { titre: "Lumière noire, la Veilleuse", court: "la lumière noire", lieu: "nuit", mode: "match", adv: ["veilleuse"], but: 6, eux: 8, d: 3.8, prime: 0.49, feinte: 1, nouveau: "Elle smashe : remontez le volant au ras du sol" },
+    { titre: "Le jardin d'hiver, en double", court: "le jardin d'hiver", lieu: "serre", mode: "match", adv: ["pervenche", "if"], but: 6, eux: 6, d: 7.6, prime: 0.39, duo: 1, feinte: 1, nouveau: "À deux : posez le doigt du côté où le volant tombe" },
+    { titre: "La finale, la Championne", court: "la finale", lieu: "arene", mode: "match", adv: ["championne"], but: 7, eux: 7, d: 6.5, prime: 0.465, or: 1, feinte: 1, nouveau: "Sept points, et un point d'or à six partout" },
+    { titre: "Le hangar, le lance-volants", court: "le lance-volants", lieu: "hangar", mode: "patron", but: 16, sur: 40, vies: 4, d: 7, prime: 0.65, nouveau: "Une machine folle : smashs et tendus dans son capot" },
+    { titre: "Le relais au filet", court: "le relais au filet", lieu: "zac", mode: "filet", adv: ["compresse"], but: 7, eux: 6, d: 7.2, prime: 0.56, nouveau: "Tout se joue court : volant trop haut, rabattez-le" },
+    { titre: "Toit de nuit, l'Inspection", court: "l'Inspection", lieu: "ville", mode: "match", adv: ["audit", "audit2"], but: 7, eux: 7, d: 8.3, prime: 0.49, vent: 0.45, seul: 1, feinte: 1, nouveau: "Seul contre deux : le trou est entre eux, ou au filet" },
+    { titre: "L'échange sans fin", court: "l'échange sans fin", lieu: "arene", mode: "survie", adv: ["championne"], but: 30, vies: 3, d: 7.4, prime: 0.645, nouveau: "Elle renvoie tout, de plus en plus vite : tenez" },
   ];
   const SUITE = [3, 1, 7, 4, 6, 8, 5, 9, 10, 2, 11];   // au-delà des niveaux dessinés, la tournée reprend dans cet ordre, plus dure à chaque étape
   // La dureté : valeur au degré zéro, pas par degré, butée. Étalonnée par simulation (outils/arcade/badminton-etalon.js).
@@ -75,12 +76,16 @@
   }
   // mulberry32
   const alea = s => { let t = s.graine = s.graine + 0x6D2B79F5 | 0; t = Math.imul(t ^ t >>> 15, 1 | t); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  // À armes égales : tout ce qui vient d'en face (volants, vent, coups, fautes) se tire d'après la graine du niveau, le rang du point et celui de la frappe : pareil pour tous et à
+  // chaque essai. De votre côté, le même geste donne la même frappe. TIRAGES : le tirage retenu à chaque niveau (outils/arcade/equite.js).
+  const TIRAGES = [6, 3, 8, 5, 5, 6, 2, 0, 3, 6, 4, 0];
+  const fige = (s, k, f) => { const g = s.graine; let h = Math.imul(s.base + (s.T.duel ? s.pour + s.contre : s.T.mode === "survie" ? s.pour + 211 * s.vies : s.servis) * 613 + s.ech * (s.T.duel ? 31 : 0) + k * 104729, 0x9E3779B1); h ^= h >>> 15; s.graine = Math.imul(h, 0x85EBCA6B) | 0; const v = f(); s.graine = g; return v; };
   const gauss = s => (alea(s) + alea(s) + alea(s) + alea(s) - 2) * 1.7;
   const joueur = (id, x, z, v, qui) => ({ id, x, z, hx: x, hz: z, cx: x, cz: z, vx: 0, vz: 0, v, y: 0, attend: 0, saut: null, geste: null, qui: qui || null, humeur: 0, arme: -9 });
   function creer(n, graine, elan) {
     const T = tour(n), s = {
       n, T, graine: (Math.abs(Math.floor(graine || 1)) | 0) || 7, t: 0, tr: 0, acc: 0, gel: 0, ph: "fiche", tp: 0, v: null, files: [], pr: null, plan: null, vent: 0, ventC: 0,
-      pour: 0, contre: 0, serie: 0, mult: elan ? 1.5 : 1, arme: false, ech: 0, bonus: 0, sert: 1, serveur: null, mot: null, evt: [], fini: false, reussi: false, cine: 0,
+      pour: 0, contre: 0, serie: 0, mult: elan ? 1.5 : 1, arme: false, ech: 0, bonus: 0, sco: 0, base: (Math.abs(Math.floor(graine || 1)) | 0) || 7, lag: 0, cal: 0, retards: [], sert: 1, serveur: null, mot: null, evt: [], fini: false, reussi: false, cine: 0,
       tenu: false, tenuT: -9, appuis: 0, vise: 0, file: 0, org: null, gl: null, mire: { x: 0, z: 4 }, cible: { x: 0, z: 4 }, bougeV: 0, pench: null, viseT: 0, dernier: null, hab: {}, suite: 0,
       bac: null, ordre: null, servis: 0, vies: T.vies || 0, robot: null, balles: 0, coups: 0, justes: 0, stats: { points: 0, smashs: 0, amortis: 0, parfaits: 0, feintes: 0, echange: 0 },
     };
@@ -102,16 +107,17 @@
   const doser = (h, L, el) => { let a = 1.5, b = 75; for (let i = 0; i < 12; i++) { const v = (a + b) / 2; if (porter(h, 99, v, el)[0] < L) a = v; else b = v; } return (a + b) / 2; }, pencher = (h, L, v) => { let a = -1.3, b = 0.6; for (let i = 0; i < 12; i++) { const e = (a + b) / 2; if (porter(h, 99, v, e)[0] < L) a = e; else b = e; } return (a + b) / 2; };
   // Régler un coup : du point p vers (xt, zt). Vifs (smash, tendu) : la vitesse est donnée, on cherche la pente qui passe le filet. Les autres : la pente est
   // donnée, on cherche la vitesse. Rend la vitesse et la pente ; un volant frappé de loin ne peut pas plonger au ras du filet : il ira plus long.
-  function regler(p, type, xt, zt, v0, marge) {
+  // tol : ce qu'un coup vif peut tomber plus loin que visé (m) ; serrée aux bacs, pour qu'une frappe pile n'y coûte pas le bac visé.
+  function regler(p, type, xt, zt, v0, marge, tol) {
     const h = Math.max(0.2, p.y), dz = Math.abs(zt - p.z), L = Math.hypot(xt - p.x, dz), dn = L * Math.abs(p.z) / dz, haut = FIL + marge, fin = L * (Math.abs(p.z) + HD) / dz; let el, v;
     if (type === "smash" || type === "tendu") { v = v0; el = pencher(h, L, v); for (let i = 0; i < 24 && porter(h, dn, v, el)[2] < haut; i++) el += 0.03; // Trop long (rabat près du filet, par exemple) : moins vite, au ras de la bande.
-      for (let i = 0; i < 14 && porter(h, 99, v, el)[0] > Math.min(fin - 0.35, L + 1.2); i++) { v *= 0.87; let a = -1.3, b = 1.3; for (let j = 0; j < 9; j++) { const e = (a + b) / 2; if (porter(h, dn, v, e)[2] < haut) a = e; else b = e; } if (porter(h, 99, v, b)[0] > porter(h, 99, v / 0.87, el)[0] && porter(h, 99, v / 0.87, el)[0] < fin - 0.35) { v /= 0.87; break; } el = b; } }
+      for (let i = 0; i < 14 && porter(h, 99, v, el)[0] > Math.min(fin - 0.35, L + (tol || 1.2)); i++) { v *= 0.87; let a = -1.3, b = 1.3; for (let j = 0; j < 9; j++) { const e = (a + b) / 2; if (porter(h, dn, v, e)[2] < haut) a = e; else b = e; } if (porter(h, 99, v, b)[0] > porter(h, 99, v / 0.87, el)[0] && porter(h, 99, v / 0.87, el)[0] < fin - 0.35) { v /= 0.87; break; } el = b; } }
     else { el = type === "degage" ? 0.46 : type === "lob" ? 0.8 : borne(Math.atan2(haut - h, dn) + 0.14, -0.1, 1.4); for (let i = 0; i < 26; i++, el += 0.05) { v = doser(h, L, el); if (porter(h, dn, v, el)[2] >= haut || el > 1.44) break; } } return [v, el];
   }
   // Un coup : le volant quitte le point où il est vers (xt, zt). de : 0 nous, 1 eux ; q : 0, 1, 2.
   function coup(s, de, type, xt, zt, q, o) {
     o = o || {}; const p = s.v, base = type === "smash" ? REG.vs[q] : REG.vt[q], marge = o.marge !== undefined ? o.marge : type === "smash" ? 0.05 + 0.06 * (2 - q) : type === "tendu" ? 0.1 + 0.12 * (2 - q) : /amorti|contre/.test(type) ? [0.6, 0.24, 0.07][q] : 0.4;
-    const [v, el] = regler(p, type, xt, zt, base * (o.force || 1), marge); let dx = xt - p.x; if (de && s.vent && !o.faute) dx -= s.vent * Math.max(0, porter(p.y, 99, v, el)[1] - 0.35) * 0.9;   // l'adversaire compense le vent ; vous, non : à vous de viser à contre-courant
+    const [v, el] = regler(p, type, xt, zt, base * (o.force || 1), marge, o.tol); let dx = xt - p.x; if (de && s.vent && !o.faute) dx -= s.vent * Math.max(0, porter(p.y, 99, v, el)[1] - 0.35) * 0.9;   // l'adversaire compense le vent ; vous, non : à vous de viser à contre-courant
     const dz = zt - p.z, L = Math.hypot(dx, dz), ch = v * Math.cos(el); s.v = { x: p.x, y: Math.max(0.2, p.y), z: p.z, vx: ch * dx / L, vy: v * Math.sin(el), vz: ch * dz / L, t: 0, de, type, q, filet: false, n: ++s.balles, v0: v, u0: 1 }; s.pr = prevoir(s, s.v); return s.v;
   }
   // Ce que le receveur doit savoir. Pour l'adversaire : où et quand le volant redescendra à hauteur de smash (haut), de raquette (bas), au ras du sol (ras). Pour
@@ -133,6 +139,8 @@
 
   /* --- Vos gestes --- */
   const ecartS = s => (s.v.t - s.pr.tS) / s.T.tv, loinS = (s, p) => Math.hypot((p || s.R).x - s.pr.S.x, (p || s.R).z - s.pr.S.z);   // retard sur l'instant idéal ; distance à l'anneau
+  // Passé l'instant idéal, bras armé, le joueur suit le volant qui file : c'est à lui, et non plus à l'anneau, qu'on mesure la portée.
+  const aPortee = s => s.vise && s.v.t > s.pr.tS ? Math.min(loinS(s), Math.hypot(s.v.x - REG.main[0] - s.R.x, s.v.z - REG.main[1] - s.R.z)) : loinS(s);
   // Le volant vient chez vous : le mieux placé le prend, les autres gardent leur côté.
   function recevoir(s) {
     phase(s, "vient"); s.vise = 0; s.file = 0; s.appuis = s.tenu ? 1 : 0; s.choisi = 0; s.pench = null; s.bougeV = 0; s.cine = 0; if (s.part) s.R = loinS(s, s.moi) <= loinS(s, s.part) ? s.moi : s.part; partir(s);
@@ -166,21 +174,24 @@
   }
   // Lever le doigt : frappe si le volant est à portée ; un peu trop tôt, le geste est gardé ; sinon rien, le joueur continue sa course.
   function lever(s) {
-    if (!s.tenu) return false; s.tenu = false; if (s.ph !== "vient") return false; const r = s.pr, v = s.v, d = loinS(s); if (v.t < r.tA) { if (s.vise && (r.tA - v.t) / s.T.tv <= REG.tampon * allure(s)) { s.file = 1; return true; } if (s.vise) { dire(s, "Tenez !", 0, tete(s.R)); s.vise = 0; partir(s); } return false; } if (d > REG.plonge || v.t > r.tB + 0.06) return false; if (!s.vise) armer(s); frapper(s); return true;
+    if (!s.tenu) return false; s.tenu = false; if (s.ph !== "vient") return false; const r = s.pr, v = s.v, d = aPortee(s); if (v.t < r.tA) { if (s.vise && (r.tA - v.t) / s.T.tv <= REG.tampon * allure(s)) { s.file = 1; return true; } if (s.vise) { dire(s, "Tenez !", 0, tete(s.R)); s.vise = 0; partir(s); } return false; } if (d > REG.plonge || v.t > r.tB + 0.06) return false; if (!s.vise) armer(s); frapper(s); return true;
   }
   const qualite = (s, e) => Math.abs(e) <= REG.pile * s.T.fen ? 2 : e < 0 || e <= REG.bon * s.T.fen ? 1 : s.v.t < s.pr.tB - 0.05 * s.T.tv ? 1 : 0;
   // Le temps : ralenti autour de l'instant idéal, bras armé ; un peu de lenteur aussi sur la frappe qui gagne.
   const allure = s => { if (s.ph === "vient" && s.vise && s.pr) { const u = ecartS(s) / (ecartS(s) < 0 ? 0.17 : 0.15); return mel(1, s.T.ral, Math.exp(-u * u)); } return s.ph === "part" && s.cine ? s.cine : 1; };
   const defense = (s, type, e) => type === "lob" || type === "tendu" && e > REG.bon * s.T.fen && s.pr.k === "haut";
-  function frapper(s, oublie) {
-    const T = s.T, m = s.R, r = s.pr, e = ecartS(s), d = loinS(s), c = s.v, tenu = s.tr - s.tenuT; let q = oublie || s.appuis > 3 || tenu < REG.arme ? 0 : qualite(s, e); const loin = Math.max(d, s.loinA || 0), fente = d > REG.pres || loin > REG.fente * 0.8, plonge = loin > REG.fente; if (fente) q = Math.min(q, 1); if (plonge) q = 0; s.tenu = false; s.file = 0;
+  const frapper = (s, oublie) => fige(s, 7, () => frapperN(s, oublie));
+  // Le retard constant du doigt et de l'écran, appris frappe après frappe sur les gestes proches de l'instant, puis rendu ; une avance ou un retard voulus restent les vôtres.
+  const caler = (s, e) => { if (Math.abs(e) > 0.1) return; const L = s.retards; L.push(e + s.cal); if (L.length > 16) L.shift(); s.cal = borne(L.reduce((a, b) => a + b, 0) / (L.length + 3), -0.015, 0.03); };
+  function frapperN(s, oublie) {
+    const T = s.T, m = s.R, r = s.pr, e = ecartS(s) - (oublie ? 0 : s.lag * T.ral + s.cal), d = loinS(s), c = s.v, tenu = s.tr - s.tenuT; let q = oublie || s.appuis > 3 || tenu < REG.arme ? 0 : qualite(s, e); const loin = Math.max(d, s.loinA || 0), fente = d > REG.pres || loin > REG.fente * 0.8, plonge = loin > REG.fente; if (fente) q = Math.min(q, 1); if (plonge) q = 0; s.tenu = false; if (!oublie && !s.file) caler(s, e); s.file = 0;
     let type = genre(s, c.y, c.z, s.cible.z), z = s.cible.z, x = s.cible.x; const tot = e < -REG.pile * T.fen, sup = s.arme && type === "smash" && q > 0; if (sup) q = 2; if (!q) { type = c.y > REG.haut || c.y > REG.mi && type !== "contre" && type !== "amorti" ? "degage" : type === "contre" || type === "amorti" ? type : "lob"; if (type === "degage" || type === "lob") z = 3.6 + 0.9 * alea(s); x *= 0.6; }
     // Tôt, le volant est encore haut : la frappe plonge, plus court et plus vite. Tard, il faut le remonter.
     if (type === "lob") z = Math.max(z, q ? 5.6 : z); if (type === "smash" && tot) z -= 0.7; const D = REG.disp[q] * (type === "degage" || type === "lob" ? 1.15 : /amorti|contre/.test(type) ? 0.6 : 1); x += gauss(s) * D; z += gauss(s) * D; if (/amorti|contre/.test(type)) z = Math.max(0.55, z + (q ? 0 : 0.8)); if (type === "smash") z = Math.max(1.4, z);
     const def = defense(s, type, e), avant = { type, x }, feinte = T.feinte && q > 0 && s.pench && (s.pench.ax - x) * s.pench.x > 1.1 ? 1 : 0, mi = { x: c.x, y: c.y, z: c.z };
-    s.coups++; if (q) s.justes++; coup(s, 0, type, x, z, q, Object.assign({ force: (sup ? 1.25 : 1) * (tot && type === "smash" ? 1.06 : 1) * (type === "smash" ? 1.08 - 0.16 * Math.min(1, Math.abs(e) / (REG.pile * T.fen)) : 1) }, T.mode === "patron" && /smash|tendu/.test(type) ? { marge: 0.04 } : {})); const b = s.v; Object.assign(b, { e, tot, mou: oublie || s.appuis > 3 || tenu < REG.arme || plonge && Math.hypot(s.gl.x, s.gl.z) < 0.25, sup, feinte, def, fente, plonge, oublie: !!oublie, kmh: Math.round(b.v0 * 3.6 * (type === "smash" ? 1.12 : 1) + gauss(s) * 3) }); s.ech++;
+    s.coups++; const sauve = !q && !oublie && s.appuis < 2 && Math.abs(e) <= REG.bon * T.fen; if (q || sauve) s.justes++; coup(s, 0, type, x, z, q, Object.assign({ force: (sup ? 1.25 : 1) * (tot && type === "smash" ? 1.06 : 1) * (type === "smash" ? 1.08 - 0.16 * Math.min(1, Math.abs(e) / (REG.pile * T.fen)) : 1) }, T.mode === "patron" && /smash|tendu/.test(type) ? { marge: 0.04 } : T.mode === "bacs" ? { tol: 0.3 } : {})); const b = s.v; Object.assign(b, { e, tot, sauve, prec: s.prec = q === 2 ? borne(1 - Math.abs(e) / (REG.pile * T.fen), 0, 1) : 0, mou: oublie || s.appuis > 3 || tenu < REG.arme || plonge && Math.hypot(s.gl.x, s.gl.z) < 0.25, sup, feinte, def, fente, plonge, oublie: !!oublie, kmh: Math.round(b.v0 * 3.6 * (type === "smash" ? 1.12 : 1) + gauss(s) * 3) }); s.ech++;
     // Le multiplicateur : il monte sur une frappe pile et variée (autre coup, ou côté opposé), baisse sur une remontée. Plein : le smash scellé est prêt.
-    const p = s.dernier, varie = !p || p.type !== type || p.x * x < -0.25; b.varie = varie; s.suite = varie ? 1 : s.suite + 1; s.dernier = avant; { const f = /amorti|contre/.test(type) ? "court" : type; s.meme = f === s.famille ? s.meme + 1 : 1; s.famille = f; } if (q === 2) { s.stats.parfaits++; s.bonus += (varie ? REG.pts.pile + REG.pts.varie : T.duel ? 0 : REG.pts.pile) * (T.duel ? Math.pow(s.mult, 0.6) * 0.26 : s.mult * 0.45); if (sup) { s.arme = false; s.mult = 2; } else if (varie && s.mult < 4) { s.mult = Math.min(4, s.mult + 0.5); if (s.mult === 4 && T.mode !== "dictee") { s.arme = true; ev(s, "pret", m.x, 1.5, m.z); } } } else if (def || !q) s.mult = Math.max(1, s.mult - 0.5);
+    const p = s.dernier, varie = !p || p.type !== type || p.x * x < -0.25; b.varie = varie; s.suite = varie ? 1 : s.suite + 1; s.dernier = avant; { const f = /amorti|contre/.test(type) ? "court" : type; s.meme = f === s.famille ? s.meme + 1 : 1; s.famille = f; } if (q === 2) { s.stats.parfaits++; s.bonus += (varie ? REG.pts.pile * 0.5 * b.prec + REG.pts.varie : T.duel ? 0 : REG.pts.pile * 0.5 * b.prec) * (T.duel ? Math.pow(s.mult, 0.6) * 0.26 : s.mult * 0.45); if (sup) { s.arme = false; s.mult = 2; } else if (varie && s.mult < 4) { s.mult = Math.min(4, s.mult + 0.5); if (s.mult === 4 && T.mode !== "dictee") { s.arme = true; ev(s, "pret", m.x, 1.5, m.z); } } } else if (def || !q) s.mult = Math.max(1, s.mult - 0.5);
     m.geste = { t: s.tr, type, q, haut: mi.y > 1.75, c: mi, d: 0.5, plonge, fente }; if (plonge) m.pl = s.tr; m.cx = m.hx; m.cz = m.hz; s.gel = q === 2 ? (sup ? 0.06 : 0.045) : 0; ev(s, "frappe", mi.x, mi.y, mi.z, sup ? 3 : q);
     dire(s, sup ? "Smash scellé !" : feinte ? "Feinte !" : oublie ? "Trop tard" : tenu < REG.arme || s.appuis > 3 ? "Armez !" : plonge ? "En plongeon !" : q === 2 ? NOMS[type] + " pile !" : !q ? "Trop tard" : tot && type === "smash" ? "Plongeant !" : def ? "Remonté !" : NOMS[type], sup || feinte ? 2 : q === 2 ? 1 : 0, { x: m.x, y: 3.15, z: m.z });
     if (T.mode === "dictee") dicter(s, type, x, q); else if (T.mode === "bacs" || T.mode === "patron") { envoyer(s); return; } if (T.mode === "survie") tenir(s, q, b); phase(s, "part"); repondre(s);
@@ -188,7 +199,8 @@
 
   /* --- En face --- */
   // Après votre frappe : qui, en face, peut prendre le volant, à quelle hauteur, avec quelle avance ?
-  function repondre(s) {
+  const repondre = s => fige(s, 1, () => repondreA(s)), frapperA = s => fige(s, 2, () => rejouer(s)), servir = s => fige(s, 3, () => servirA(s)), engager = s => fige(s, 4, () => placer(s)), dicte = (s, o) => fige(s, 5, () => dicteA(s, o)), tirer = s => fige(s, 6, () => tirerA(s));
+  function repondreA(s) {
     const r = s.pr, T = s.T, b = s.v; s.plan = null; s.cine = 0; if (!s.O.length || r.filet || !r.dedans && T.mode !== "dictee" && T.mode !== "survie") { if (s.O.length) s.O.forEach(o => { o.but = null; }); return; }
     // Un coup répété est lu, un goût marqué aussi : il se replace en conséquence, d'un point à l'autre.
     const vu = T.mode === "match" && (s.suite >= 3 || s.meme >= 3) && (b.type !== "degage" || s.meme >= 6), lu = vu ? 0.35 : 1 - T.lect * (s.hab[b.type] || 0); let best = null; b.vu = vu; for (const k in NOMS) s.hab[k] = (s.hab[k] || 0) * 0.84 + (k === b.type ? 0.16 : 0); if (T.mode === "match") for (const o of s.O) o.hz = (s.O.length > 1 ? 3.7 : 3.6) - 2.6 * Math.max(0.5, T.lect) * Math.max(0, (s.hab.amorti || 0) + (s.hab.contre || 0) - 0.3) + 1.2 * T.lect * (s.hab.degage || 0);
@@ -205,7 +217,7 @@
   // Un point de chute dans votre camp, à la distance D de celui qui recevra ; court, profond ou à mi-terrain selon le coup.
   const ZONES = { degage: [4.3, 6.35], amorti: [1, 1.9], tendu: [3.6, 5.3], smash: [2.9, 4.9] };
   function chezVous(s, type, D, gene) { const [a, b] = ZONES[type], w = s.T.largeN - 0.3, p = s.part ? (alea(s) < 0.5 ? s.moi : s.part) : s.moi; let m = null, e = 9; for (let i = 0; i < 18; i++) { const x = s.part ? borne(p.hx + (alea(s) * 2 - 1) * 1.5, -w, w) : (alea(s) * 2 - 1) * w, z = -mel(a, b, type === "degage" && gene ? alea(s) * 0.35 - 0.35 : alea(s)), d = Math.abs(Math.hypot(x - p.x - 0.3, z - p.z) - D); if (d < e) { e = d; m = [x, z]; } } return m; }
-  function frapperA(s) {
+  function rejouer(s) {
     const b = s.plan, o = b.o, T = s.T, c = b.c, gene = borne(1 - b.m / 0.4, 0, 1); s.plan = null; s.v.x = c.x; s.v.y = c.y; s.v.z = c.z; o.geste = { t: s.tr, type: b.type, haut: b.k === "haut", c: { x: c.x, y: c.y, z: c.z }, d: 0.5, fente: b.k === "ras" || gene > 0.6 }; o.but = null; if (T.mode === "dictee") return dicte(s, o);
     const puni = s.v.puni, p = T.mode === "survie" ? 0 : (s.v.vu ? 0.1 : puni ? 0.25 : 1) * T.err * (0.45 + 1.9 * gene) * (b.type === "smash" || b.type === "amorti" ? 1.2 : 1) + 0.02 * Math.max(0, s.ech - 8) + (s.ech > REG.echMax ? 1 : 0), faute = alea(s) < p; let q = alea(s) < Math.max(T.qa, puni ? 0.7 : 0) * (1 - 0.6 * gene) ? 2 : gene > 0.75 ? 0 : 1;
     if (T.flux && !faute && alea(s) < 0.5) s.ventC = -Math.sign(s.vent || 1) * T.vent * (0.6 + 0.6 * alea(s)); const vite = T.mode === "survie" ? 1 + 0.25 * s.pour / T.but : 1, D = puni ? (b.type === "smash" ? 1.9 : 2.6) + 0.6 * alea(s) : b.type === "smash" ? T.D * (0.08 + 0.3 * alea(s)) : b.type === "amorti" ? 2.1 + 0.06 * T.niv : b.type === "tendu" ? T.D * (0.4 + 0.4 * alea(s)) : T.D * (0.82 + 0.42 * alea(s)) * (1 - 0.45 * gene) * vite; let [x, z] = chezVous(s, b.type, D, gene > 0.5); if (T.mode === "filet") { x = (alea(s) * 2 - 1) * (b.type === "smash" ? 1.3 : mel(1.1, 2.2, T.qa)); z = b.type === "smash" ? -2.5 : -(0.75 + 0.5 * alea(s) + (q < 2 ? 0.25 : 0)); }
@@ -213,29 +225,29 @@
     s.ech++; ev(s, "frappeA", c.x, c.y, c.z, b.type === "smash" ? 2 : b.type === "tendu" ? 1 : 0); for (const j of s.O) { j.cx = j.hx; j.cz = j.hz; j.attend = 0; j.but = null; j.v = T.v; } recevoir(s);
   }
   // Le service : au vainqueur du dernier point, en diagonale, sans attendre.
-  function engager(s) {
+  function placer(s) {
     const T = s.T; s.ech = 0; s.v = null; s.pr = null; s.plan = null; s.files.length = 0; s.vise = 0; s.cine = 0; s.dernier = null; s.suite = 0; s.R = s.moi; for (const p of [...s.nous, ...s.O]) { p.cx = p.hx; p.cz = p.hz; p.humeur = 0; p.attend = 0; p.but = null; p.v = 5; } if (T.vent) s.vent = s.ventC = (alea(s) < 0.5 ? -1 : 1) * T.vent * (0.55 + 0.6 * alea(s));
     if (T.mode === "bacs" || T.mode === "patron") return phase(s, "charge"); s.serveur = s.sert > 0 && T.duel ? s.moi : s.O[Math.floor(alea(s) * s.O.length)]; if (T.mode !== "filet") { s.serveur.cz = s.serveur.hz * 0.72; } phase(s, "serv");
   }
-  function servir(s) {
+  function servirA(s) {
     const o = s.serveur, T = s.T, de = o === s.moi ? 0 : 1, c = de ? -1 : 1, f = T.mode === "filet"; s.v = { x: o.x + 0.3 * c, y: 1.05, z: o.z + 0.35 * c }; o.geste = { t: s.tr, type: "lob", haut: 0, c: { x: s.v.x, y: 1.05, z: s.v.z }, d: 0.5 }; o.cx = o.hx; o.cz = o.hz; s.ech = 1; for (const p of s.O) p.v = T.v; for (const p of s.nous) p.v = REG.vr;
     ev(s, "service", s.v.x, 1.05, s.v.z, 0); if (T.mode === "dictee") { s.ech = 0; return dicte(s, o); } if (de) { const D = T.D * (0.75 + 0.4 * alea(s)), [x, z] = f ? [gauss(s) * 0.8, -1.2] : chezVous(s, "degage", D, false); coup(s, 1, f ? "contre" : "lob", x, z, 1); recevoir(s); } else { coup(s, 0, f ? "contre" : "lob", (alea(s) * 2 - 1) * 1.4, f ? 1.2 : 5.4 + 0.5 * alea(s), 1); s.v.service = 1; phase(s, "part"); repondre(s); }
   }
 
   /* --- La dictée : le Coach renvoie tout ; un coup s'affiche, et parfois un côté --- */
-  function dicte(s, o) {
+  function dicteA(s, o) {
     if (s.servis >= s.T.sur) return clore(s); const L = ["degage", "smash", "amorti", "tendu"]; let k; do k = s.servis < 3 ? L[s.servis] : L[Math.floor(alea(s) * 4)]; while (s.ordre && k === s.ordre.type); s.servis++; s.ordre = { type: k, cote: s.servis < 5 ? 0 : Math.floor(alea(s) * 3) - 1, fait: 0, t: s.tr };
     const [x, z] = chezVous(s, "degage", s.T.D * (0.4 + 0.5 * alea(s)), false); coup(s, 1, "lob", x, k === "smash" ? Math.max(-5, z) : z, 1); ev(s, "ordre", s.v.x, s.v.y, s.v.z, 0); o.cx = o.hx; o.cz = o.hz; recevoir(s);
   }
   const bonCote = (cote, x) => !cote || x * cote > 0.25;
   function dicter(s, type, x, q) { const o = s.ordre; if (!o || o.fait) return; const t = type === "contre" ? "amorti" : type, bon = q > 0 && o.type === t && bonCote(o.cote, x); o.fait = bon ? 1 : -1; if (bon) valider(s, q === 2 || type === "tendu" ? 1 : 0, q === 2 ? "Parfait !" : "Conforme !", tete(s.R)); else { s.serie = 0; dire(s, !q ? "Frappe molle" : o.type === t ? "L'autre côté !" : NOMS[type] + "…", -1, tete(s.R)); ev(s, "rate", 0, 2, 5); } }
   // Un volant réussi (bac, dictée, frappe tenue) : il vaut sa part de l'objectif, plus la précision et la série.
-  function valider(s, beau, mot, p) { s.pour++; s.serie++; s.stats.points++; s.stats.echange = Math.max(s.stats.echange, s.serie); s.bonus += (REG.pts.base * 0.35 * (beau ? 1.6 : 0.5) + REG.pts.serie * 0.45 * Math.min(4, s.serie - 1)) * Math.sqrt(s.mult) * (5 / s.T.but) * 1.25; if (mot) dire(s, mot, beau ? 2 : 1, p); ev(s, "bien", p.x, p.y, p.z, beau); if (s.pour >= s.T.but) s.reussi = true; }
-  function tenir(s, q, b) { s.pour++; s.serie++; s.stats.points++; s.stats.echange = Math.max(s.stats.echange, s.serie); s.bonus += (q === 2 ? 7 : q ? 2 : 0) * Math.sqrt(s.mult) + (b.varie ? 1 : 0); if (s.pour >= s.T.but) s.reussi = true; }
+  function valider(s, beau, mot, p) { const avant = s.reussi; s.pour++; s.serie++; s.stats.points++; s.stats.echange = Math.max(s.stats.echange, s.serie); s.bonus += (REG.pts.base * 0.35 * (beau ? 1.4 : 0.5) + 10 * (s.prec || 0) + REG.pts.serie * 0.45 * Math.min(4, s.serie - 1)) * Math.sqrt(s.mult) * (5 / s.T.but) * 1.25; if (mot) dire(s, mot, beau ? 2 : 1, p); ev(s, "bien", p.x, p.y, p.z, beau); if (s.pour >= s.T.but) s.reussi = true; payer(s, avant); }
+  function tenir(s, q, b) { s.pour++; s.serie++; s.stats.points++; s.stats.echange = Math.max(s.stats.echange, s.serie); s.bonus += (q === 2 ? 4 + 6 * b.prec : q ? 4 : b.sauve ? 4 : 0) * Math.sqrt(s.mult) + (b.varie ? 1 : 0); if (s.pour >= s.T.but) s.reussi = true; payer(s, false); }
 
   /* --- Les machines : bacs à viser, lance-volants à arrêter --- */
   const BACS = [["fond", -1], ["fond", 1], ["milieu", -1], ["milieu", 1], ["court", -1], ["court", 1], ["fond", 0], ["court", 0]];
-  function tirer(s) {
+  function tirerA(s) {
     const T = s.T, r = s.robot; if (s.servis >= T.sur) return clore(s); s.servis++; r.feu = s.tr; s.v = { x: r.x, y: r.y, z: r.z }; let type = "lob", D = T.D * (0.45 + 0.55 * alea(s)), o = {};
     if (T.mode === "bacs") { let i; do i = s.servis < 4 ? s.servis + 1 - 2 * (s.servis > 2 ? 1 : 0) : Math.floor(alea(s) * 8); while (s.bac && i === s.bac.i); const [l, c] = BACS[i], w = T.largeA; s.bac = { i, x: c * (w - 0.75), z: l === "fond" ? HD - 1 : l === "court" ? 1.25 : 3.9, r: l === "court" ? 0.82 : 0.95, t: s.tr }; }
     else { const f = s.pour / T.but, x = alea(s); if (x < 0.14 + 0.2 * f) { type = "tendu"; D *= 0.7; } else if (x < 0.24 + 0.3 * f) { type = "smash"; s.v.y = 2.4; D = 0.5 + 0.5 * alea(s); o = { force: T.pa * 0.85 }; } }
@@ -248,7 +260,7 @@
       const b = s.files[i], z0 = b.z, r = s.robot; voler(b, dt, s.vent);
       if (s.T.mode === "patron" && z0 < r.z && b.z >= r.z && Math.abs(b.x - r.x) < 1 && b.y < 2.5 && b.y > 0.05) {
         const d = b.type === "smash" ? (b.sup ? 4 : b.q === 2 ? 2 : 1) : b.type === "tendu" ? 1 : 0; s.files.splice(i, 1); if (!d) continue; const plein = Math.abs(b.x - r.x) < 0.42; r.coup = s.tr; s.pour = Math.min(s.T.but, s.pour + d); s.serie++; s.stats.points++; s.stats.echange = Math.max(s.stats.echange, s.serie); if (b.type === "smash") s.stats.smashs++;
-        s.bonus += ((plein ? 6 : 1) + 2 * Math.min(4, s.serie - 1) + (b.sup ? 12 : 0)) * Math.sqrt(s.mult); dire(s, (plein ? "Plein capot ! " : "") + "- " + d, 2, { x: r.x, y: 2.9, z: r.z }); ev(s, "touche", b.x, b.y, r.z, b.sup ? 3 : d); if (s.pour >= s.T.but) { s.reussi = true; s.bonus += 34 * s.vies; clore(s); } continue;
+        s.bonus += ((plein ? 6 : 1) + 2 * Math.min(4, s.serie - 1) + (b.sup ? 12 : 0)) * Math.sqrt(s.mult); dire(s, (plein ? "Plein capot ! " : "") + pl(d, "cran", "crans"), 2, { x: r.x, y: 2.9, z: r.z }); ev(s, "touche", b.x, b.y, r.z, b.sup ? 3 : d); if (s.pour >= s.T.but) { s.reussi = true; s.bonus += 34 * s.vies; } payer(s, false); if (s.reussi) clore(s); continue;
       }
       if (b.y <= 0) { s.files.splice(i, 1); ev(s, "sol", b.x, 0, b.z, 0); const c = b.bac; if (!c) continue; const d = Math.hypot(b.x - c.x, b.z - c.z); if (d <= c.r && !b.filet) { valider(s, d < c.r * 0.42 ? 1 : 0, d < c.r * 0.42 ? "Plein centre !" : "Dans le bac", { x: c.x, y: 1, z: c.z }); if (b.type === "smash") s.stats.smashs++; if (/amorti|contre/.test(b.type)) s.stats.amortis++; } else { s.serie = 0; dire(s, b.filet ? "Filet !" : "À côté", -1, { x: b.x, y: 1, z: b.z }); } }
     }
@@ -256,9 +268,15 @@
 
   /* --- Les points --- */
   // Réussir de justesse vaut 1 000 x (1 + niveau / 2) ; la qualité des coups, le multiplicateur et l'écart font le reste, jusqu'à 3 000. Manqué : moins de 1 000.
-  // Les primes suivent la justesse, la part des frappes au moins bonnes : gagner en martelant rapporte le minimum.
+  // Les primes suivent la justesse, la part des frappes au moins bonnes : gagner en martelant rapporte le minimum. Un plongeon ou une parade levés au bon moment, d'un seul geste, comptent comme justes.
   const justesse = s => borne((s.justes / Math.max(1, s.coups) - 0.45) / 0.45, 0.05, 1);
-  function score(s) { const T = s.T, b = s.bonus * REG.ech * (1 + 0.075 * T.niv) * (T.prime || 1) * justesse(s), ec = s.reussi && T.duel ? 70 * Math.max(0, T.but - 1 - s.contre) : 0, x = b + ec, v = s.reussi ? 1000 + (x < 800 ? x : 800 + 1100 * (1 - Math.exp((800 - x) / 1500))) : Math.min(980, 760 * Math.min(1, s.pour / T.but) + 0.12 * b); return Math.round(v * coef(s.n) / 10) * 10; }
+  const libre = s => s.bonus * REG.ech * (1 + 0.075 * s.T.niv) * (s.T.prime || 1) * justesse(s);
+  function bareme(s) { const T = s.T, b = libre(s), ec = s.reussi && T.duel ? 350 * justesse(s) * Math.max(0, 1 - s.contre / Math.max(1, T.eux - 1)) : 0, x = b + ec, v = s.reussi ? 1000 + (x < 1250 ? x : 1250 + 750 * (1 - Math.exp((1250 - x) / 750))) : Math.min(980, 760 * Math.min(1, s.pour / T.but) + 0.12 * b); return Math.round(v * coef(s.n) / 10) * 10; }
+  // Le score est une somme : chaque réussite y verse ce que dit le barème, dix points au moins ; ce que rend verser est exactement ce qui s'affiche. Avant l'objectif, moins de 1 000 x (1 + niveau / 2).
+  const score = s => s.sco;
+  function verser(s) { const v = Math.max(s.sco + 10, bareme(s)), n = s.reussi ? v : Math.min(v, Math.floor(99 * coef(s.n)) * 10), g = Math.max(0, n - s.sco); s.sco += g; return g; }
+  // Le gain s'écrit sous le mot de la réussite ; à l'objectif, il comprend la prime.
+  function payer(s, avant) { const g = verser(s); s.gains = (s.gains || 0) + 1; if (s.mot) { s.mot.g = g; s.mot.prime = s.reussi && !avant ? s.T.duel ? ", prime de victoire" : ", prime d'objectif" : " points"; } }
   function clore(s) { if (s.ph === "fin") return; phase(s, "fin"); s.v = null; for (const p of s.nous) p.humeur = s.reussi ? 1 : -1; for (const p of s.O) p.humeur = s.reussi ? -1 : 1; ev(s, "clos", 0, 1, -3, s.reussi ? 1 : 0); }
   // Le volant est au sol (ou dans le filet) : à qui le point ?
   function tomber(s) {
@@ -266,12 +284,12 @@
     if (!T.duel) { s.serie = 0; s.mult = 1; s.arme = false; ev(s, "perdu", b.x, 0, b.z, 0); if (T.mode === "dictee") { s.ordre && (s.ordre.fait = s.ordre.fait || -1); dire(s, "Au sol…", -1, p); } else if (T.mode === "bacs") dire(s, "Au sol…", -1, p); else { s.vies--; dire(s, s.vies ? "Reste " + pl(s.vies, "volant", "volants") : "Plus de volants", -1, p); if (s.vies <= 0) return clore(s); } if (T.mode === "dictee" && s.servis >= T.sur) return clore(s); return phase(s, "res"); }
     let mot; if (gagne) {
       s.pour++; s.serie++; s.stats.points++; let x = P0.base; const t = b.type; if (n) {
-        const line = t !== "smash" && Math.min(T.largeA - Math.abs(r.sol.x), HD - Math.abs(r.sol.z)) < 0.26 || T.largeA - Math.abs(r.sol.x) < 0.26; if (t === "smash") { s.stats.smashs++; x += P0.smash; } if (/amorti|contre/.test(t) && !b.service) { s.stats.amortis++; x += P0.amorti; } if (b.feinte) { s.stats.feintes++; x += P0.feinte; } if (line) x += P0.ligne; if (b.sup) x += P0.scelle; if (b.q === 2) x += P0.pile; if (b.varie) x += P0.varie;
+        const line = t !== "smash" && Math.min(T.largeA - Math.abs(r.sol.x), HD - Math.abs(r.sol.z)) < 0.26 || T.largeA - Math.abs(r.sol.x) < 0.26; if (t === "smash") { s.stats.smashs++; x += P0.smash; } if (/amorti|contre/.test(t) && !b.service) { s.stats.amortis++; x += P0.amorti; } if (b.feinte) { s.stats.feintes++; x += P0.feinte; } if (line) x += P0.ligne; if (b.sup) x += P0.scelle; x += P0.pile * (b.prec || 0); if (b.varie) x += P0.varie;
         mot = b.sup ? "Scellé !" : b.feinte ? "Feinté !" : t === "smash" ? "Smash gagnant !" : line ? "Sur la ligne !" : { amorti: "Amorti gagnant !", contre: "Contre-amorti !", tendu: "Tendu gagnant !", degage: "Dégagé gagnant !", lob: "Lob gagnant !" }[t];
-      } else mot = b.filet ? "Filet, point !" : "Dehors, point !"; x += P0.serie * Math.min(4, s.serie - 1); s.bonus += (x - P0.base * 0.5) * Math.pow(s.mult, 0.6) * 5 / T.but; s.gain = x;
+      } else mot = b.filet ? "Filet, point !" : "Dehors, point !"; x += P0.serie * Math.min(4, s.serie - 1); s.bonus += (x - 10) * Math.pow(s.mult, 0.6) * 5 / T.but; s.gain = x;
     } else { s.contre++; s.serie = 0; s.mult = 1; s.arme = false; mot = n ? (b.filet ? "Filet…" : "Dehors…") : b.type === "smash" ? "Smash encaissé…" : "Au sol…"; }
     s.stats.echange = Math.max(s.stats.echange, s.ech); dire(s, mot, gagne ? 2 : -1, p); s.sert = gagne ? 1 : -1; ev(s, gagne ? "pour" : "perdu", b.x, 0, b.z, b.sup ? 3 : n && b.type === "smash" ? 2 : 1); for (const q of s.nous) q.humeur = gagne ? 1 : -1; for (const q of s.O) q.humeur = gagne ? -1 : 1; if (gagne && n && s.plan && s.plan.o) { const o = s.plan.o; if (s.plan.m > -0.5) o.pl = s.tr; }
-    s.dernierPt = issue(s) !== 0; if (issue(s) > 0) s.reussi = true; phase(s, "res");
+    s.dernierPt = issue(s) !== 0; if (issue(s) > 0) s.reussi = true; if (gagne) payer(s, false); phase(s, "res");
   }
   const issue = s => s.T.duel ? (s.pour >= s.T.but ? 1 : s.contre >= s.T.eux ? -1 : 0) : 0, balle = s => s.T.duel ? (s.pour === s.T.but - 1 ? 1 : s.contre === s.T.eux - 1 ? -1 : 0) : 0;
   function bouger(s, p, dt) {
@@ -294,14 +312,14 @@
       case "pause": if (s.tp > 0.12) engager(s); break;
       case "serv": if (s.tp > REG.serv) servir(s); break;
       case "charge": if (s.reussi && T.mode === "bacs" && !s.files.length && s.servis >= T.sur) clore(s); else if (s.servis >= T.sur) { if (!s.files.length && s.tp > 0.3) clore(s); } else if (s.tp > (T.mode === "patron" ? mel(0.5, 0.25, s.pour / T.but) : 0.4)) tirer(s); break;
-      case "vient": if (s.file && v.t >= r.tA) { s.tenu = true; frapper(s); break; } if (s.tenu && s.vise && v.t >= r.tB && loinS(s) < REG.fente) { frapper(s, true); break; } if (v.y <= 0 || v.t > 7) tomber(s); break;
+      case "vient": if (s.file && v.t >= r.tA) { s.tenu = true; frapper(s); break; } if (s.tenu && s.vise && v.t >= r.tB && aPortee(s) < REG.fente) { frapper(s, true); break; } if (v.y <= 0 || v.t > 7) tomber(s); break;
       case "part": { const p = s.plan; if (p && !p.rate) { if (p.type === "smash" && !p.arme && v.t > p.c.t - 0.34 * tv) { p.arme = 1; p.o.saut = { t: s.t + 0.05, h: 0.45, d: 0.58 }; p.o.arme = s.tr; ev(s, "armeA", p.c.x, p.c.y, p.c.z); } if (T.mode === "survie" && s.reussi) { clore(s); break; } if (v.t >= p.c.t) { frapperA(s); break; } } if (v.y <= 0 || v.t > 7) tomber(s); break; }
       case "res": if (s.tp > REG.res * (s.dernierPt ? 1.5 : 1)) { if (s.dernierPt) clore(s), s.tp = 0.5; else if (T.mode === "dictee" && s.servis >= T.sur) clore(s); else engager(s); } break;
     }
   }
   function lancer(s) { if (s.ph === "fiche") phase(s, "pause"); }
   function pas(s, dt) { s.acc += dt; while (s.acc >= PAS && !s.fini) { s.acc -= PAS; unPas(s); } }
-  const COEUR = { creer, pas, unPas, lancer, tour, score, poser, glisser, lever, armer, genre, coupPret, prise, qualite, ecartS, loinS, allure, prevoir, porter, balle, bonCote, REG, DUR, NIVEAUX, JOUEURS, HW, HWD, HD };
+  const COEUR = { TIRAGES, libre, creer, pas, unPas, lancer, tour, score, poser, glisser, lever, armer, genre, coupPret, prise, qualite, ecartS, loinS, allure, prevoir, porter, balle, bonCote, REG, DUR, NIVEAUX, JOUEURS, HW, HWD, HD };
 
   /* ================= Le dessin ================= */
   const ICI = (typeof document !== "undefined" && document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, "");
@@ -792,8 +810,8 @@
   // Le palier d'allègement atteint : le niveau suivant repart un cran au-dessus, pour ne pas ramer de nouveau deux secondes.
   let PALIER = 0;
   function jouer(el, opt) {
-    const { cv, ctx, liberer } = monter(el, H), s = creer(opt.niveau, (Math.random() * 1e9) | 0, opt.elan), T = s.T, LI = LIEUX[T.lieu], police = "800 12px 'Bricolage Grotesque'";
-    const mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)"), su = opt.memoire = opt.memoire || {}, im = marque();
+    const { cv, ctx, liberer } = monter(el, H), n0 = Math.max(0, opt.niveau | 0), s = creer(opt.niveau, opt.graine || PharmacoSocle.graineNiveau("badminton", n0, TIRAGES[n0]), opt.elan), T = s.T, LI = LIEUX[T.lieu], police = "800 12px 'Bricolage Grotesque'";
+    const mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)"), su = opt.memoire = opt.memoire || {}, im = marque(); s.retards = su.badRetards = su.badRetards || []; if (s.retards.length) s.cal = borne(s.retards.reduce((a, b) => a + b, 0) / (s.retards.length + 3), -0.015, 0.03);
     cv.style.touchAction = "none";
     cv.setAttribute("aria-label", "Le badminton des bouchons. " + T.titre + ". " + T.objectif + ". Glissez pour courir jusqu'à l'anneau. Gardez le doigt posé : le bras s'arme, glissez à peine pour viser, levez quand la jauge est verte. Haut et loin, dégagé ; haut et à mi-terrain, smash ; près du filet, amorti. Au clavier : flèches pour courir, Espace tenue pour armer, flèches pour viser, Espace relâchée pour frapper.");
     const E = { ctx, dec: peindre(T.lieu, cv.width / W), leger: Math.max(0, PALIER - 1), calme, logo: im.pret ? im.im : null, vol: im.vol }, th = theatre(s, E), { crier, OPT } = th; let clos = false, arrete = false, minuterie = 0, direct = -1, garde = 1, lent = 0, avant = performance.now(), multT = -9, multV = s.mult, coeurT = 0, annonce = "", annonceT = -9, nb = -1, pretVu = im.pret;
@@ -810,7 +828,7 @@
       else if (T.vies) { for (let i = 0; i < T.vies; i++) rond(W - 26 - (T.vies - 1 - i) * e, i >= s.vies, 1); texte(ctx, "volants", W - 26 - (T.vies - 1) * e - 15, 25, 12, C, "right"); }
       else { const o = s.ordre, r = Math.max(0, T.sur - s.servis + (s.v && s.v.de ? 1 : 0)); if (o && T.mode === "dictee" && !o.fait) texte(ctx, (o.cote < 0 ? "◀ " : "") + NOMS[o.type === "contre" ? "amorti" : o.type] + (o.cote > 0 ? " ▶" : ""), 190, 25, 18, "#FFE27A"); texte(ctx, "reste " + r, W - 22, 25, 12, C, "right"); }
     }
-    function motVif() { const m = s.mot; if (!m || clos) return; const t = s.tr - m.t0, d = m.c === 0 ? 0.6 : m.c === 2 ? 0.95 : 0.8; if (t > d || t < 0) return; const p = pt3(m.x, m.y, m.z), e = calme ? 1 : t < 0.12 ? 0.6 + 4.2 * t : 1.1 - Math.min(0.1, (t - 0.12) * 0.8); ctx.save(); ctx.globalAlpha = borne((d - t) * 6, 0, 1); crier(m.t, p[0], borne(p[1] - (calme ? 0 : 10 * t), 66, 590), m.c === 2 ? 31 : m.c < 0 ? 25 : 21, m.c === 2 ? "#FFE27A" : m.c === 1 ? "#5CF0A0" : m.c < 0 ? "#FF9C86" : "#FFFFFF", e); ctx.restore(); }
+    function motVif() { const m = s.mot; if (!m || clos) return; const t = s.tr - m.t0, d = m.c === 0 ? 0.6 : m.c === 2 ? 0.95 : 0.8; if (t > d || t < 0) return; const p = pt3(m.x, m.y, m.z), e = calme ? 1 : t < 0.12 ? 0.6 + 4.2 * t : 1.1 - Math.min(0.1, (t - 0.12) * 0.8); ctx.save(); ctx.globalAlpha = borne((d - t) * 6, 0, 1); crier(m.t, p[0], borne(p[1] - (calme ? 0 : 10 * t), 66, 590), m.c === 2 ? 31 : m.c < 0 ? 25 : 21, m.c === 2 ? "#FFE27A" : m.c === 1 ? "#5CF0A0" : m.c < 0 ? "#FF9C86" : "#FFFFFF", e); if (m.g) { const l = /prime/.test(m.prime) ? 128 : 72; crier("+" + m.g + m.prime, borne(p[0], l, W - l), borne(p[1] - (calme ? 0 : 10 * t), 66, 590) + 30, 21, "#5CF0A0", e); } ctx.restore(); }
     // Le multiplicateur, aux pieds de votre joueur ; il saute quand il monte ; plein, le smash scellé attend.
     function multiplicateur() { if (s.mult !== multV) { if (s.mult > multV) multT = th.tv(); multV = s.mult; } if (s.mult <= 1 || clos || s.ph === "res") return; const a = s.R, sg = a.x > 0.6 ? -1 : 1, p = pt3(a.x + sg * 0.85, 0.2, a.z), e = calme ? 1 : 1 + 0.5 * Math.max(0, 1 - (th.tv() - multT) * 3); crier("x" + String(s.mult).replace(".", ","), borne(p[0], 26, W - 26), borne(p[1], 60, H - 16), 14 + 3 * (s.mult - 1), s.mult >= 4 ? "#FFD23E" : "#8FE3FF", e); }
     // L'aide : un mot et un doigt, jusqu'au premier geste réussi, puis plus jamais de la partie.
@@ -838,10 +856,10 @@
       // À l'armement, la fin de la course ne doit pas emporter le viseur : les premiers pixels sont perdus.
       if (s.vise) { if (doigt.vise !== s.viseT) { doigt.vise = s.viseT; doigt.mort = 9; } const l = Math.hypot(dx, dy); if (doigt.mort > 0 || s.tr - s.viseT < 0.05) { doigt.mort -= l; return; } glisser(s, dx / 30, -dy / 24); } else glisser(s, dx / 34, -dy / 34);
     };
-    const enHaut = e => { if (!doigt || doigt.id !== e.pointerId) return; doigt = null; lever(s); };
+    const enHaut = e => { if (!doigt || doigt.id !== e.pointerId) return; doigt = null; s.lag = Math.min(0.09, (e.pointerType === "touch" ? 0.04 : 0.01) + borne((performance.now() - e.timeStamp) / 1000, 0, 0.04)); lever(s); };
     const FL = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1 }; let espace = false;
     const enfonce = e => { if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(e.target && e.target.tagName || "")) return; const k = e.key, esp = k === " " || k === "Enter"; if (!esp && !FL[k]) return; e.preventDefault(); if (clos || e.repeat) return; if (s.ph === "fiche") { if (esp && th.tv() > 0.4) lancer(s); return; } if (esp) { if (!espace) { espace = true; poser(s, 0); } return; } touches[k] = 1; };
-    const leve = e => { delete touches[e.key]; if ((e.key === " " || e.key === "Enter") && espace) { espace = false; lever(s); } }, lache = () => { for (const k in touches) delete touches[k]; if (doigt || espace) { doigt = null; espace = false; lever(s); } }, non = e => e.preventDefault();
+    const leve = e => { delete touches[e.key]; if ((e.key === " " || e.key === "Enter") && espace) { espace = false; s.lag = 0.01; lever(s); } }, lache = () => { for (const k in touches) delete touches[k]; if (doigt || espace) { doigt = null; espace = false; lever(s); } }, non = e => e.preventDefault();
     const EC = [["pointerdown", enBas], ["pointermove", bouge], ["pointerup", enHaut], ["pointercancel", enHaut], ["contextmenu", non]], EF = [["keydown", enfonce], ["keyup", leve], ["blur", lache]]; for (const [t, f] of EC) cv.addEventListener(t, f); for (const [t, f] of EF) window.addEventListener(t, f); const retirer = () => { for (const [t, f] of EC) cv.removeEventListener(t, f); for (const [t, f] of EF) window.removeEventListener(t, f); };
     function commandes(dt) {
       if ((doigt || espace) && !s.tenu && s.ph === "vient" && s.v.t < 0.06) poser(s, 0);   // un doigt déjà posé vaut un doigt qui se pose
