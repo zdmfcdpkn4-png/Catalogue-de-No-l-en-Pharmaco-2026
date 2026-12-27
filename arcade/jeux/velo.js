@@ -487,7 +487,7 @@
   // L'enveloppe tendue sur plusieurs boules : le tronc, le casque, la selle. C : [x, y, rayon] ; e : épaisseur du contour.
   const COSN = [], ENV = []; for (const n of [7, 12]) { const L = []; for (let i = 0; i < n; i++) L.push([Math.cos(i * 6.28319 / n), Math.sin(i * 6.28319 / n)]); COSN.push(L); }
   const enveloppe = (g, C0, e, fin) => {
-    const K = COSN[fin ? 1 : 0], gr = fin ? 1.02 : 1.07; let n = 0;   // gr : les courbes passent un peu en dedans des points for (const c of C0) for (const q of K) { const p = ENV[n] || (ENV[n] = [0, 0]); p[0] = c[0] + q[0] * (c[2] + e) * gr; p[1] = c[1] + q[1] * (c[2] + e) * gr; n++; }
+    const K = COSN[fin ? 1 : 0], gr = fin ? 1.02 : 1.07; let n = 0; /* gr : les courbes passent un peu en dedans des points */ for (const c of C0) for (const q of K) { const p = ENV[n] || (ENV[n] = [0, 0]); p[0] = c[0] + q[0] * (c[2] + e) * gr; p[1] = c[1] + q[1] * (c[2] + e) * gr; n++; }
     const L = ENV.slice(0, n).sort((a, b) => a[0] - b[0] || a[1] - b[1]), H1 = []; let t = 0; const pousse = (p, bas) => { while (t >= bas + 2 && (H1[t - 1][0] - H1[t - 2][0]) * (p[1] - H1[t - 2][1]) - (H1[t - 1][1] - H1[t - 2][1]) * (p[0] - H1[t - 2][0]) <= 0) t--; H1[t++] = p; };
     for (let i = 0; i < n; i++) pousse(L[i], 0); const b = t - 1; for (let i = n - 2; i >= 0; i--) pousse(L[i], b); t--; H1.length = t;
     g.beginPath();
