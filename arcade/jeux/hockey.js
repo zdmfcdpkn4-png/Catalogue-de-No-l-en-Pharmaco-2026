@@ -41,11 +41,11 @@
   // Les niveaux : une suite d'étapes, de deux à sept, toujours la même. nb : palets de l'étape ; cib : cibles sur bâche (givre : sous la glace, il faut un frappé) ; passe : équipier, palet doré ; def : défenseurs à feinter (sens : ils se jettent d'un côté) ;
   // bande : paravent et panneaux ; bl : un bloqueur ; mur : trois bloqueurs côte à côte ; dev : un équipier devant le but ; reprise : la passe arrive seule ; geant : il perd une pièce tous les tant de buts. duel : tirs au but contre eux ; eux : ils marquent après deux ratés de suite.
   const NIVEAUX = [
-    { titre: "Patinoire du matin", lieu: "matin", eq: 0, but: 6, temps: 54, d: 0, et: [{ nb: 8, gk: "bouchon" }, { nb: 8, gk: "eleve" }] },
+    { titre: "Patinoire du matin", lieu: "matin", eq: 0, but: 8, temps: 54, d: 0, et: [{ nb: 8, gk: "bouchon" }, { nb: 8, gk: "eleve" }] },
     { titre: "Deux contre un au marché", lieu: "marche", eq: 1, but: 7, temps: 64, d: 1.2, nouveau: "La reprise : touchez l'équipier, tirez dès qu'il reçoit", et: [{ nb: 7, gk: "culbuto", passe: 1 }, { nb: 5, gk: "bouchon" }, { nb: 6, gk: "auvent", passe: 1 }] },
-    { titre: "Les quatre coins", lieu: "hangar", eq: 0, but: 15, temps: 66, d: 2, nouveau: "Le tir frappé : il brise la glace et perce les gants", et: [{ nb: 7, cib: 1 }, { nb: 7, cib: 1, givre: 1 }, { nb: 7, gk: "bouchon" }] },
-    { titre: "L'étang au couchant", lieu: "etang", eq: 2, but: 13, temps: 80, d: 3, nouveau: "Feinte puis tir : glissez court devant le défenseur", et: [{ nb: 6, gk: "auvent", def: 1 }, { nb: 5, gk: "culbuto", passe: 1 }, { nb: 5, gk: "bouchon", def: 1 }, { nb: 5, cib: 1, givre: 1 }] },
-    { titre: "Tout à la bande", lieu: "froid", eq: 5, but: 16, temps: 86, d: 4, nouveau: "Par la bande : le panneau vert contourne le paravent", et: [{ nb: 7, gk: "pendule", bande: 1 }, { nb: 5, gk: "auvent", def: 1 }, { nb: 6, gk: "pendule", bande: 1 }, { nb: 5, gk: "bouchon", passe: 1 }] },
+    { titre: "Les quatre coins", lieu: "hangar", eq: 0, but: 14, temps: 66, d: 2, nouveau: "Le tir frappé : il brise la glace et perce les gants", et: [{ nb: 7, cib: 1 }, { nb: 7, cib: 1, givre: 1 }, { nb: 7, gk: "bouchon" }] },
+    { titre: "L'étang au couchant", lieu: "etang", eq: 2, but: 13, temps: 85, d: 3, nouveau: "Feinte puis tir : glissez court devant le défenseur", et: [{ nb: 6, gk: "auvent", def: 1 }, { nb: 5, gk: "culbuto", passe: 1 }, { nb: 5, gk: "bouchon", def: 1 }, { nb: 5, cib: 1, givre: 1 }] },
+    { titre: "Tout à la bande", lieu: "froid", eq: 5, but: 17, temps: 86, d: 4, nouveau: "Par la bande : le panneau vert contourne le paravent", et: [{ nb: 7, gk: "pendule", bande: 1 }, { nb: 5, gk: "auvent", def: 1 }, { nb: 6, gk: "pendule", bande: 1 }, { nb: 5, gk: "bouchon", passe: 1 }] },
     { titre: "Le palet lumineux", lieu: "neon", eq: 4, but: 19, temps: 92, d: 5, nouveau: "Le tir à effet : il contourne le bloqueur", et: [{ nb: 7, gk: "auvent", bl: 1 }, { nb: 6, gk: "girouette" }, { nb: 7, gk: "girouette", bl: 1 }, { nb: 6, cib: 1, givre: 1 }] },
     { titre: "Tirs au but sur le toit", lieu: "toit", eq: 6, but: 22, eux: 21, duel: 1, temps: 100, d: 6, nouveau: "Le tir levé : il passe par-dessus le mur", et: [{ nb: 7, gk: "culbuto", mur: 1 }, { nb: 7, gk: "cameleon" }, { nb: 7, gk: "bouchon", mur: 1 }, { nb: 6, gk: "cameleon", bl: 1 }] },
     { titre: "Contre-attaque sur la place", lieu: "place", eq: 1, but: 18, temps: 122, d: 7, nouveau: "Le revers : feintez vers l'extérieur, puis tirez", et: [{ nb: 6, gk: "auvent", def: 2 }, { nb: 6, gk: "pendule", bande: 1 }, { nb: 5, gk: "verrou", def: 3, sens: 1 }, { nb: 6, gk: "culbuto", mur: 1 }, { nb: 5, gk: "bouchon", def: 3, sens: 1 }] },
@@ -135,7 +135,10 @@
   // De quel côté courbe l'effet : celui qui contourne le bloqueur, sinon par l'extérieur.
   const sensDe = (s, X, Y0) => { const a = X < 0 ? -1 : 1; return s.bl && cloue(s, X, Y0, "effet", a) && !cloue(s, X, Y0, "effet", -a) ? -a : a; };
   // Le jugement d'un tir en (X, Y), à cet instant : aucun tirage. r : but, arret, bloc, paravent, poteau, bache, glace ; m : marge ; i : le membre le plus proche ; via : panneau touché ; dev : crosse de l'équipier touchée.
-  function juge(s, X, Y0, pile, F) {
+  // Trois fois au même endroit en cinq tirs : le gardien a lu le tir et l'arrête, sauf s'il part dans le vert de l'anneau. Le viseur le dit : il passe à l'orange.
+  const repete = (s, X, Y0) => (s.vus || (s.vus = [])).filter(q => dist(q.X - X, q.Y - Y0) < 0.2).length > 1;
+  function juge(s, X, Y0, pile, F) { const j = juge0(s, X, Y0, pile, F); return s.G && !pile && j.r === "but" && repete(s, X, Y0) ? Object.assign({}, j, { r: "arret", m: -0.02, lu: 1 }) : j; }
+  function juge0(s, X, Y0, pile, F) {
     const T = s.T, t = duree(s, pile), k = frappeDe(s), sens = k === "effet" ? sensDe(s, X, Y0) : 0;
     if (T.mode === "cibles") { const [x, y] = CIBLES[Math.max(0, s.cible)], d = RCIB + 0.02 - dist(X - x, Y0 - y); return { r: d <= 0 ? "bache" : T.givre && !(k === "frappe" && arme(s)) ? "glace" : "but", m: d, t, k, sens }; }
     if (s.bl) { const q = cloue(s, X, Y0, k, sens); if (q) return { r: "bloc", m: -1, t, k, sens, x: q[0], y: q[1], z: 2.7 }; }
@@ -174,7 +177,7 @@
     const v = s.v; v.on = false; s.geste = true; if (s.ph === "donne" || s.ph === "passe") { s.file = { X: v.X, Y: v.Y }; if (!arme(s)) s.v.arm = REG.arm * (s.v.arm > REG.arm * 0.6 ? 1 : 0); s.mou = s.ph === "passe" && s.passe.T - s.passe.t > REG.tot; if (s.mou) ev(s, "tot", v.X, v.Y, 0); return "garde"; } if (s.ph !== "vise") return false; envoyer(s, v.X, v.Y); return true;
   }
   function envoyer(s, X, Y0, tot) {
-    let p = !tot && pile(s), j = juge(s, X, Y0, p); const q = s.vert; if (j.r !== "but" && !tot && q && s.tr - q.t <= REG.vu && dist(X - q.X, Y0 - q.Y) < 0.08) { j = q.j; p = q.p; } s.vert = null; const b = crosseDe(s, s.cote), T = s.T; let po = null; if (s.G) { s.G.ou = ouverture(s); po = pose(s); }
+    let p = !tot && pile(s), j = juge(s, X, Y0, p); const q = s.vert; if (j.r !== "but" && !tot && q && s.tr - q.t <= REG.vu && dist(X - q.X, Y0 - q.Y) < 0.08) { j = q.j; p = q.p; } s.vert = null; if (s.G) { s.lu = j.lu; repete(s, X, Y0); s.vus.push({ X, Y: Y0 }); if (s.vus.length > 4) s.vus.shift(); } const b = crosseDe(s, s.cote), T = s.T; let po = null; if (s.G) { s.G.ou = ouverture(s); po = pose(s); }
     s.tir = { X, Y: Y0, k: j.k, sens: j.sens, mou: s.mou || !arme(s), rev: s.rev, x0: b.x, z0: b.z, t: 0, T: j.t, pile: p, j, feu: enFeu(s), reprise: !tot && s.recu && (s.tv < 0.16 + T.fen || p && !s.nb), fini: false, pose: po, vif: T.mode === "cibles" && s.tc < T.vie * (T.givre ? 0.72 : 0.5), tc: s.tc, tv: s.tv, bt: s.bt, ec: justesse(s) }; s.tirs++; if (j.r === "arret" && !p && juge(s, X, Y0, true).r === "but") s.orange++; if (p) s.ecartT += justesse(s) / T.fen; if (!tot && T.mode !== "cibles" && Math.abs(s.bt + s.cal) < 0.24) { s.retards.push(-s.bt); caler(s); } if (T.mode === "cibles" ? s.tc > T.vie * 0.55 : s.nb > 0) s.lente++; if (T.passe && !s.doree) s.simple++; if (s.G) { s.G.vt = borne(s.G.vx * 0.1, -0.16, 0.16); s.G.tir = 0; }
     if (s.fr === "frappe" && !arme(s)) { s.couts.arme = (s.couts.arme || 0) + 1; ev(s, "tot", X, Y0, 0); } ev(s, "tir", b.x, 0.1, b.z, p ? 1 : 0); ev(s, "frappe", b.x, 0.1, b.z, j.k); phase(s, "vol");
   }
@@ -230,7 +233,7 @@
   function arrivee(s) {
     const r = s.tir, j = r.j; if (j.r === "but") return marquer(s); const x = j.x === undefined ? r.X : j.x, y = j.y === undefined ? r.Y : j.y;
     if (j.r === "glace") { s.couts.glace = (s.couts.glace || 0) + 1; ev(s, "contre", x, y, 0.05, "glace"); return rater(s, "rate", "Givrée : il faut un tir frappé"); } if (j.r === "bache") { ev(s, "bache", x, y, 0); return rater(s, "rate"); } if (j.r === "poteau") { ev(s, "poteau", x, y, 0); return rater(s, "arret", "Poteau"); } if (j.r === "paravent") { ev(s, "contre", x, y, 0.9); return rater(s, "bloc", "Par le panneau"); } if (j.r === "bloc") { ev(s, "contre", j.x, j.y, j.z); s.couts.clou = (s.couts.clou || 0) + 1; return rater(s, "bloc", s.T.mur ? s.T0.n > 5 ? "Par-dessus : tir levé" : "Tirez haut" : s.T.passe ? "Passez ou tirez haut" : "Contournez : tir à effet"); }
-    ev(s, "arret", x, y, 0.3); if (s.mou) s.couts.tot = (s.couts.tot || 0) + 1; rater(s, "arret", s.tir.mou ? s.mou ? "Trop tôt : levez sur la passe" : "Pas armé : gardez le doigt posé" : s.G.E.con);
+    ev(s, "arret", x, y, 0.3); if (s.mou) s.couts.tot = (s.couts.tot || 0) + 1; const lu = s.lu; s.lu = 0; rater(s, "arret", lu ? "Il a vu venir : changez de coin" : s.tir.mou ? s.mou ? "Trop tôt : levez sur la passe" : "Pas armé : gardez le doigt posé" : s.G.E.con);
   }
   const conclure = (s, ok) => { s.fini = true; s.reussi = ok; ev(s, ok ? "siffle" : "siffle", 0, 1, 0, ok ? 1 : 0); };
   const tempsGarde = (s, reste) => dix(170 * coef(s) * borne(reste / (0.4 * s.T0.temps), 0, 1)), primeObjectif = (s, brut) => Math.max(150 * coef(s), 1000 * coef(s) - brut);

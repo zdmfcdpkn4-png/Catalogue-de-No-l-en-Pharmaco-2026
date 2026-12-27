@@ -85,7 +85,7 @@
     const vi = o.vibre ? o.vibre * secousse(t + l.ph[0]) : 0;
     // Zone critique : des glissés brusques agitent la barre (elle tangue, on le voit) ; deux coups secs de suite et elle rebondit de l'autre côté. Un seul ne fait que tanguer.
     if (o.rebond) { const d = l.cmd - l.trace; l.trace += d * Math.min(1, 10 * dt); l.agite = Math.max(0, l.agite + Math.max(0, Math.abs(d) - 0.55) * 8 * dt - 0.7 * dt); if (l.agite >= 1) { l.agite = 0.35; l.trace = l.cmd; l.vx += (d < 0 ? -1 : 1) * 1.15; l.evt.push("rebond"); } }
-    l.sous += dt; l.vx += (w * w * l.x + REG.main * borne(l.cmd, -1, 1) - REG.frein * (o.glisse ? 0.45 : 1) * l.vx + ho + vi + (o.travers || 0) * l.r) * dt; l.x += l.vx * dt; l.ec += Math.abs(l.x) * dt; l.ecT += dt;
+    l.sous += dt; l.vx += (w * w * l.x + REG.main * borne(l.cmd, -1, 1) - REG.frein * (1 - 0.55 * (o.glisse || 0)) * l.vx + ho + vi + (o.travers || 0) * l.r) * dt; l.x += l.vx * dt; l.ec += Math.abs(l.x) * dt; l.ecT += dt;
     if (Math.abs(l.x) >= 1) { rater(l, "perdu"); return false; } return true;
   }
   // Le sol qui vibre : une secousse brève à chaque étage, toutes les 2,2 s environ, dans un sens puis dans l'autre.
@@ -146,8 +146,8 @@
     { titre: "La réserve", lieu: "reserve", skin: "bidon", mode: "barres", mv: ["ar"], n: 2, e: 4, w: 0.27, w2: 0.23, bande: 0.2, seuil: 0.36, stab: 0.86, bas: 0.7, vol: 2.2, attend: 1, pardon: 1, coup: 0.6, recep: 2.2, soin: 2.5, plafond: 1 },
     { titre: "Le quai au couchant", nouveau: "L'épaulé-jeté : épaules, jambes, puis bras tendus", lieu: "quai", skin: "bobine", mode: "barres", mv: ["ej"], n: 2, e: 7, w: 0.55, w2: 0.47, bande: 0.28, seuil: 0.3, stab: 0.86, bas: 0.74, vol: 1.6, recep: 2.1, pardon: 1 },
     { titre: "Le gymnase", nouveau: "Premier concours : quatre essais, trois adversaires", lieu: "gymnase", skin: "comp", mode: "concours", mv: ["ar"], e: 4, place: 2, part: [0.86, 0.77, 0.67], vol: 1.25, w: 0.23, w2: 0.2, bande: 0.17, seuil: 0.16, stab: 0.95, bas: 0.7 },
-    { titre: "La chambre froide", nouveau: "Sol givré : la barre dérive plus longtemps", lieu: "froid", skin: "glace", mode: "barres", mv: ["ar"], n: 3, e: 6, glisse: 1, w: 0.17, w2: 0.15, bande: 0.16, seuil: 0.18, stab: 0.9, bas: 0.8 },
-    { titre: "Le duel de la cour", nouveau: "Duel : trois échecs et c'est fini, pour vous comme pour lui", lieu: "cour", skin: "fut", mode: "duel", mv: ["ej"], rival: 0.9, vies: 3, w: 0.25, w2: 0.22, bande: 0.15, seuil: 0.2, stab: 1, bas: 0.78 },
+    { titre: "La chambre froide", nouveau: "Sol givré : la barre dérive plus longtemps", lieu: "froid", skin: "glace", mode: "barres", mv: ["ar"], n: 3, e: 6, glisse: 0.5, w: 0.4, w2: 0.34, bande: 0.24, seuil: 0.26, stab: 0.75, bas: 0.76, recep: 1.6, coup: 0.6, pardon: 1 },
+    { titre: "Le duel de la cour", nouveau: "Duel : trois échecs et c'est fini, pour vous comme pour lui", lieu: "cour", skin: "fut", mode: "duel", mv: ["ej"], rival: 0.9, vies: 3, w: 0.48, w2: 0.42, bande: 0.26, seuil: 0.28, stab: 0.82, bas: 0.76, vol: 1.4, recep: 1.8, pardon: 1 },
     { titre: "Le monte-charge", nouveau: "Le plancher tressaute à chaque étage", lieu: "monte", skin: "carton", mode: "barres", mv: ["ar"], n: 4, e: 6, vibre: 4.8, w: 0.215, w2: 0.19, bande: 0.14, seuil: 0.22, stab: 0.96, bas: 0.76 },
     { titre: "La salle blanche", nouveau: "Barre chargée de travers : retenez le côté lourd", lieu: "blanche", skin: "comprime", mode: "barres", mv: ["ej"], n: 4, e: 6, travers: 0.75, w: 0.142, w2: 0.126, bande: 0.13, seuil: 0.24, stab: 1.04, bas: 0.83 },
     { titre: "La place sous la neige", nouveau: "Contre la montre, sur la neige qui glisse", lieu: "neige", skin: "meule", mode: "chrono", mv: ["ar", "ej"], t: 72, cumul: 7.3, glisse: 1, w: 0.13, w2: 0.113, bande: 0.125, seuil: 0.25, stab: 1.06, bas: 0.74 },

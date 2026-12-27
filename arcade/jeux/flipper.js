@@ -112,11 +112,11 @@
   // pv : touches du premier patron, à la place de celles de la table ; etalon : butin de ce niveau seul ; tournee : chrono de la même table dans les tournées.
   // gout : gouttières des côtés, 0 fermées, 1 à clapet (chacune renvoie la bille une fois), 2 ouvertes.
   const DESSINES = [
-    { titre: "Le préparatoire", table: "preparatoire", missions: [["etiq", 4]], temps: 98, g: 780, gout: 0, filet: 14, franc: 1 },
-    { titre: "La réserve", nouveau: "Des cartons à renverser : la rangée vide se relève", table: "reserve", missions: [["rang", 2]], temps: 66, g: 800, gout: 0, filet: 12, franc: 1 },
-    { titre: "Le sas à deux étages", nouveau: "Quatre batteurs, et une rampe qui monte à l'étage", table: "sas", missions: [["rampe", 1], ["etiq", 3]], temps: 98, g: 810, gout: 0, filet: 14, franc: 1 },
-    { titre: "Le stérilisateur", nouveau: "Un trou qui garde la bille : la deuxième libère tout", table: "sterilisateur", missions: [["charge", 2]], temps: 59, g: 820, gout: 1, filet: 10, franc: 1, offert: 1 },
-    { titre: "L'automate grippé", nouveau: "Premier patron de table, à l'étage, derrière ses cartons", table: "automate", missions: [["patron", 1]], temps: 110, g: 830, gout: 1, filet: 11, franc: 1 },
+    { titre: "Le préparatoire", table: "preparatoire", missions: [["etiq", 4]], temps: 140, g: 765, gout: 0, filet: 22, franc: 1 },
+    { titre: "La réserve", nouveau: "Des cartons à renverser : la rangée vide se relève", table: "reserve", missions: [["rang", 2]], temps: 110, g: 760, gout: 0, filet: 12, franc: 1 },
+    { titre: "Le sas à deux étages", nouveau: "Quatre batteurs, et une rampe qui monte à l'étage", table: "sas", missions: [["rampe", 1], ["etiq", 3]], temps: 145, g: 785, gout: 0, filet: 20, franc: 1 },
+    { titre: "Le stérilisateur", nouveau: "Un trou qui garde la bille : la deuxième libère tout", table: "sterilisateur", missions: [["charge", 2]], temps: 100, g: 790, gout: 1, filet: 20, franc: 1, offert: 1 },
+    { titre: "L'automate grippé", nouveau: "Premier patron de table, à l'étage, derrière ses cartons", table: "automate", missions: [["patron", 1]], temps: 165, g: 800, gout: 1, filet: 20, franc: 1 },
     { titre: "La chambre froide", nouveau: "Flacons givrés à briser, et le ventilateur s'en mêle", table: "froid", missions: [["glace", 7]], temps: 96, g: 840, gout: 1, filet: 13, franc: 1 },
     { titre: "Le quai de livraison", nouveau: "Trois rampes, un tapis roulant, un chariot à l'étage", table: "quai", missions: [["patron", 1], ["rampe", 1]], temps: 62, tournee: 68, g: 850, gout: 1, filet: 14, franc: 1, pv: 3, etalon: [2200, 0.3] },
     { titre: "La garde de nuit", nouveau: "Lumière coupée, un batteur de plus, une lampe à suivre", table: "nuit", missions: [["ronde", 3]], temps: 76, g: 850, gout: 1, filet: 10, franc: 1 },
