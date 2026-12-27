@@ -240,6 +240,16 @@
     completer(s); if (p.verre && !s.zones.length) { for (const b of [...s.lots]) if (b.genre === "verre") { oter(s, b); dire(s, "part", { l: b, benne: true }); } regriller(s); tasserTout(s); completer(s); }
     garder(s);
   }
+  const prime = s => Math.max(Math.round((BAR.prime + s.p.bon) * s.p.coef / 10) * 10, 1000 * s.p.coef - s.pts);
+  function primes(s) {
+    const p = s.p, h = v => Math.ceil(v * p.coef / 10 - 1e-6) * 10;
+    return [["Rapidité, " + Math.round(s.t) + " s", h(BAR.temps * bornes(1 - (s.t - p.tv) / p.tw, 0, 1.1))], [s.fautes ? s.fautes + (s.fautes > 1 ? " erreurs" : " erreur") : "Aucune erreur", h(BAR.propre[Math.min(s.fautes, BAR.propre.length - 1)])], ["Au cordeau, à la chaîne", h(BAR.style * Math.min(1, s.style / p.st0))]].filter(q => q[1] > 0);
+  }
+  // Ce que montrent les étoiles pendant la partie : les points acquis, plus la part déjà gagnée des primes attendues au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, les points acquis.
+  function enVue(s) {
+    if (s.fini || s.reussi) return score(s); const p = s.p, x = avance(s), e = { p, pts: s.pts, t: s.t + (1 - x) * (p.tv + 0.3 * p.tw), fautes: s.fautes, style: s.style / Math.max(x, 0.1) };
+    return s.pts + x * primes(e).reduce((a, q) => a + q[1], prime(e));
+  }
   function livrer(s, Z, groupe) {
     const p = s.p, V = new Set(), T = new Set(); for (const z of Z) for (const i of z.cel) { T.add(i); const b = s.par.get(s.g[i]); if (b) V.add(b); }
     let depasse = 0; for (const b of V) if (b.ne >= Z[0].ne) for (const [c, r] of cases(s, b)) if (!T.has(r * s.C + c)) depasse++;
@@ -249,8 +259,7 @@
     for (const b of V) { oter(s, b); if (b.genre === "perime") { n++; u += PT.perime; } dire(s, "part", { l: b, z: Z[0] }); } s.fait += p.genre === "perimes" ? n : 1; s.style += q; const but = s.fait >= p.but && !s.reussi;
     dire(s, "livre", { g: but ? 0 : payer(s, u + q), z: Z[0], x: m[0], y: m[1], net, lien: s.lien, n, T: [...T], froid: Z[0].genre === "froid" });
     if (but) {
-      s.reussi = true; const h = v => Math.ceil(v * p.coef / 10 - 1e-6) * 10, g = Math.max(Math.round((BAR.prime + p.bon) * p.coef / 10) * 10, 1000 * p.coef - s.pts); s.pts += g; dire(s, "prime", g);
-      s.primes = [["Rapidité, " + Math.round(s.t) + " s", h(BAR.temps * bornes(1 - (s.t - p.tv) / p.tw, 0, 1.1))], [s.fautes ? s.fautes + (s.fautes > 1 ? " erreurs" : " erreur") : "Aucune erreur", h(BAR.propre[Math.min(s.fautes, BAR.propre.length - 1)])], ["Au cordeau, à la chaîne", h(BAR.style * Math.min(1, s.style / p.st0))]].filter(q => q[1] > 0); fin(s, true);
+      s.reussi = true; const g = prime(s); s.pts += g; dire(s, "prime", g); s.primes = primes(s); fin(s, true);
     }
   }
   function tournerArmoire(s) {
@@ -278,7 +287,7 @@
   function descendre(l) { if (l.dec > 0) { l.vd += 46 * DT; l.dec -= l.vd * DT; if (l.dec <= 0) { l.dec = 0; l.vd = 0; l.choc = 1; } } if (l.choc) l.choc = Math.max(0, l.choc - DT * 6); }
   // Temps réel, petits pas fixes : le jeu va à la même allure sur tous les appareils.
   function pas(s, dt) { s.acc = Math.min(s.acc + dt, 0.5); while (s.acc >= DT) { s.acc -= DT; unPas(s); } }
-  const coeur = { TIRAGES, tirage, BAR, plan, creer, unPas, pas, viser, pivoter, lacher, coups, utile, score, avance, vides, cases, larg, haut, surface, libre, tombe, mulberry, POSES, FORMES, SILHOUETTES, RG, PT, NB: DESSINES.length };
+  const coeur = { TIRAGES, tirage, BAR, plan, creer, unPas, pas, viser, pivoter, lacher, coups, utile, score, enVue, avance, vides, cases, larg, haut, surface, libre, tombe, mulberry, POSES, FORMES, SILHOUETTES, RG, PT, NB: DESSINES.length };
   if (typeof module !== "undefined" && module.exports) { module.exports = coeur; return; }
   /* ================= Le dessin ================= */
   const { N, Y, O, P, G, W, monter, boucle, texte, vib } = PharmacoSocle, CR = "#FFFBF2", H = 640, HAUT = 44, BAS = 526, PRO = 0.87;
@@ -561,7 +570,7 @@
     cv.addEventListener("pointerdown", bas); cv.addEventListener("pointermove", bouge); cv.addEventListener("pointerup", leve); cv.addEventListener("pointercancel", perdu); window.addEventListener("keydown", appui); window.addEventListener("keyup", relache); window.addEventListener("blur", oubli);
     const retirer = () => { window.removeEventListener("keydown", appui); window.removeEventListener("keyup", relache); window.removeEventListener("blur", oubli); };
 
-    const annonceScore = v => { v = Math.min(v, 3000 * p.coef); if (v === dit) return; dit = v; if (opt.onScore) try { opt.onScore(v); } catch (e) {} };
+    let vue = -1; const annonceScore = (v, e) => { v = Math.min(v, 3000 * p.coef); e = Math.round((e || v) / 10) * 10; if (v === dit && e === vue) return; dit = v; vue = e; if (opt.onScore) try { opt.onScore(v, e); } catch (e) {} };
     function finir() {
       clos = true; oubli(); vib(s.reussi ? "bravo" : "fin"); const st = s.st, d = [], pl = (k, a, b) => k + " " + (k > 1 ? b : a);
       if (!s.reussi) d.push(s.panne, "objectif à " + Math.floor(100 * avance(s)) + " %"); d.push(pl(st.commandes, "commande partie", "commandes parties")); if (st.cordeau) d.push(st.cordeau + " au cordeau"); if (st.liens) d.push(pl(st.liens, "enchaînée", "enchaînées")); if (st.serie > 2) d.push("série de " + st.serie + " lots"); if (s.reussi) d.push(Math.floor(Math.max(0, s.reste)) + " s gagnées", "pour gagner plus : " + (s.fautes > 1 ? "aucun lot égaré" : s.style < 0.6 * p.st0 ? "remplissez sans dépasser et enchaînez" : "allez plus vite"));
@@ -574,7 +583,7 @@
     const arret = boucle(borne => {
       const ici = performance.now(), d = avant ? (ici - avant) / 1000 : borne, dt = d > 0.5 ? borne : d; avant = ici; cadence(d); horl += dt; secousse -= dt; pad -= dt; bande = Math.max(0, bande - dt * 5);
       if (!lance && horl > 9) lance = true; for (const [k, v] of touches) { let r = v - dt; if (r <= 0) { if (s.main) viser(s, s.cx + SENS[k]); r = 0.05; } touches.set(k, r); }
-      const l0 = s.main, v0 = l0 ? l0.vx : 0; if (decor && (lance || clos)) pas(s, dt); if (!clos && decor) { for (const e of s.evts) { if (JOUE[e.k]) JOUE[e.k](e.v); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k === "livre" && e.v.net ? "nette" : e.k, { combo: s.serie }); } s.evts.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: s.fini || s.reussi || !(s.reste > 0) ? 99 : s.reste }); annonceScore(s.pts); if (s.fini) finir(); } if (clos) { tFin += dt; s.evts.length = 0; while (vuP < (s.primes || []).length && (calme || tFin > 0.5 + vuP * 0.4)) { const v = s.primes[vuP++][1]; plus += v; vib("tic"); annonceScore(dit + v); } }
+      const l0 = s.main, v0 = l0 ? l0.vx : 0; if (decor && (lance || clos)) pas(s, dt); if (!clos && decor) { for (const e of s.evts) { if (JOUE[e.k]) JOUE[e.k](e.v); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k === "livre" && e.v.net ? "nette" : e.k, { combo: s.serie }); } s.evts.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: s.fini || s.reussi || !(s.reste > 0) ? 99 : s.reste }); annonceScore(s.pts, coeur.enVue(s)); if (s.fini) finir(); } if (clos) { tFin += dt; s.evts.length = 0; while (vuP < (s.primes || []).length && (calme || tFin > 0.5 + vuP * 0.4)) { const v = s.primes[vuP++][1]; plus += v; vib("tic"); annonceScore(dit + v, coeur.enVue(s)); } }
       const vit = s.main && s.main === l0 && dt ? (s.main.vx - v0) / dt : 0; penche += (bornes(vit * 0.012, -0.13, 0.13) - penche) * Math.min(1, dt * 14); let hm = 0; for (let c = 0; c < s.C; c++) if (c !== p.poteau) hm = Math.max(hm, s.R - surface(s, c)); alerte += ((hm >= s.R - 1 ? 1 : 0) - alerte) * Math.min(1, dt * 5);
       for (const e of bouts) { e.vy += 520 * dt; e.x += e.vx * dt; e.y += e.vy * dt; e.r += e.w * dt; } for (const e of poudre) e.x += e.vx * dt; vieillir(bouts, dt); vieillir(poudre, dt); vieillir(bulles, dt, 1.15); vieillir(ondes, dt, 0.5); vieillir(feux, dt); vieillir(vols, dt, 0.75);
       dessiner();

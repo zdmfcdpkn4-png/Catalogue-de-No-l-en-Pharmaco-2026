@@ -87,7 +87,10 @@
   // Le score se gagne à vue, par dizaines entières. Avant l'objectif, chaque figure paie (avant : sa réussite, puis sa qualité) et le total reste sous 1 000 ; l'objectif atteint complète
   // jusqu'à 1 000 ; ensuite chaque figure paie sa réussite et son style. Le style des figures d'avant l'objectif est une prime nommée, versée au salut. net : un numéro sans faute, sans tour ajouté.
   const verser = (s, v, max) => { const c = s.p.coef; s.du = Math.max(-20 * c, s.du + v * c); const g = Math.max(0, Math.min(Math.max(10, arr10(s.du)), Math.floor(((max || 3000) * c - s.pts) / 10) * 10)); s.du -= g; s.pts += g; return g; };
-  const saluer = s => { const c = s.p.coef, g = Math.max(0, Math.min(arr10(s.p.eloge * s.report * c), 3000 * c - s.pts)); s.report = 0; if (g > 0) { s.pts += g; s.gains.push(["Style du début", g]); } };
+  const style = s => Math.max(0, Math.min(arr10(s.p.eloge * s.report * s.p.coef), 3000 * s.p.coef - s.pts));   // la prime versée au salut
+  // Ce que montrent les étoiles pendant la partie : le score, plus la part déjà gagnée de ce que vaudrait l'arrivée au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, le score aussi.
+  const enVue = s => { if (s.pris >= s.p.cible) return s.pts + style(s); if (s.fini) return s.pts; const x = s.pris / s.p.cible; return s.pts + x * (1000 * s.p.coef - s.pts + style(s)); };
+  const saluer = s => { const g = style(s); s.report = 0; if (g > 0) { s.pts += g; s.gains.push(["Style du début", g]); } };
   const palier = serie => Math.min(RT.maxSerie, Math.floor(serie / RT.pasSerie) * RT.bSerie);
   // Tours que la seringue laisse encore le temps d'ajouter avant son retour.
   const toursLibres = (s, t) => { const a = s.air; return a ? Math.max(0, Math.floor((a.t1 - RT.marge - 0.12 - Math.max(t === undefined ? s.t : t, a.fin)) / RT.tour + 1e-6)) : 0; };
@@ -181,7 +184,7 @@
     if (s.fini && s.reussi) saluer(s);
   }
   const jokersApres = s => Math.min(RT.jokers, s.jokers + (s.reussi && s.st.serie >= RT.serieJoker ? 1 : 0));
-  const coeur = { RT, DESSINES, plan, creer, bas, haut, glisse, avancer, score, courant, fenetre, toursLibres, palier, jokersApres, alea };
+  const coeur = { RT, DESSINES, plan, creer, bas, haut, glisse, avancer, score, enVue, courant, fenetre, toursLibres, palier, jokersApres, alea };
   if (typeof module !== "undefined" && module.exports) { module.exports = coeur; return; }
 
   /* ================= Dessin et commandes (navigateur) ================= */
@@ -589,7 +592,7 @@
       serie: x => { or = 0.8; if (x.nb % 10 === 0) { annoncer("Série de " + x.nb + " !"); confettis(26); vib("bravo"); } else jaillir(180, 250, 12, HABITS, 190); },
       cible: x => { or = 1; vib("bravo"); annoncer("Objectif atteint +" + x.gain, VERT); confettis(50); }, rappel: () => { or = 1; annoncer("Rappel ! Le public en redemande"); confettis(60); vib("bravo"); },
     };
-    function suivre() { for (const x of s.evts) { if (JOUE[x.k]) JOUE[x.k](x); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(x.k, { combo: s.serie, force: x.q === 3 ? 1 : 0.6 }), x.k === "pris" && x.e.g === "L" && PharmacoArcadeSon.evt("lance"); } s.evts.length = 0; const v = score(s); if (v !== dit) { dit = v; if (opt.onScore) try { opt.onScore(v); } catch (e) {} } }
+    let vue = -1; function suivre() { for (const x of s.evts) { if (JOUE[x.k]) JOUE[x.k](x); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(x.k, { combo: s.serie, force: x.q === 3 ? 1 : 0.6 }), x.k === "pris" && x.e.g === "L" && PharmacoArcadeSon.evt("lance"); } s.evts.length = 0; const v = score(s), e = Math.round(enVue(s) / 10) * 10; if (v !== dit || e !== vue) { dit = v; vue = e; if (opt.onScore) try { opt.onScore(v, e); } catch (e) {} } }
 
     /* ----- peinture ----- */
     const ecrire1 = (m, x, y, px, c, a) => { ctx.globalAlpha = a; ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.strokeStyle = "#12033A"; ctx.lineWidth = 4.6; ctx.strokeText(m, x, y); ctx.fillStyle = c; ctx.fillText(m, x, y); ctx.globalAlpha = 1; };

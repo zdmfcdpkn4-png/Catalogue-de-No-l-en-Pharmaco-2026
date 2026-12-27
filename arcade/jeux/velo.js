@@ -35,9 +35,9 @@
   const ETAPES = [
     { titre: "Les bosses des tournesols", lieu: "plaine", type: "groupe", vue: "cote", vert: [68, 114], but: 13, demi: 3, al: 5.4, D: 1, bosse: 1.42, sprint: 130, aide: 1, tr: [[95, 0, 0], [66, 9, 200], [95, 0, 0], [66, 10, -180], [90, 0, 0], [190, 0, 0]] },
     { titre: "La corniche des embruns", nouveau: "En descente, levez le doigt : on se couche, on récupère", lieu: "corniche", type: "groupe", vue: "cote", vert: [71, 111], but: 12, demi: 3, al: 5.7, D: 1.22, sprint: 120, fugue: 3, tr: [[60, 0, 0], [70, 5, -120], [80, -6, 0], [70, 6, 110], [90, -7, 0], [60, 0, 0], [70, 7, -120], [50, -6, 0], [60, 0, 120], [150, 1, 0]] },
-    { titre: "Le col du Bain Glacé", nouveau: "Un col : la pente change sans cesse, les rivaux craquent", lieu: "col", type: "col", vue: "cote", vert: [72, 110], but: 10, demi: 3, al: 6.2, D: 1.32, tr: [[60, 4, 0], [60, 8, -15], [46, 5, 0], [56, 10, 15], [40, 3, 0], [60, 9, -15], [46, 6, 0], [56, 10, 15], [44, 3, 0], [80, 11, 0]], mus: [.44], som: [222] },
+    { titre: "Le col du Bain Glacé", nouveau: "Un col : la pente change sans cesse, les rivaux craquent", lieu: "col", type: "col", vue: "cote", vert: [72, 110], but: 8, demi: 3, al: 6.2, D: 1.32, tr: [[60, 4, 0], [60, 8, -15], [46, 5, 0], [56, 10, 15], [40, 3, 0], [60, 9, -15], [46, 6, 0], [56, 10, 15], [44, 3, 0], [80, 11, 0]], mus: [.44], som: [222] },
     { titre: "Le chrono des quais", nouveau: "Seul contre la montre : passez les huit vitesses au départ", lieu: "quais", type: "clm", vue: "cote", vert: [73, 109], tq: 68.4, tp: 63.8, demi: 3, tr: [[110, 0, 0], [56, 5, 0], [70, -5, 0], [80, 0, 0], [50, 7, 0], [70, -6, 0], [80, 0, 0], [60, 4, 0], [70, 0, 0], [60, 6, 0], [74, -5, 0], [110, 0, 0]] },
-    { titre: "Le mur du Scellé", nouveau: "Quatre murs : le petit braquet se passe avant, pas dedans", lieu: "mur", type: "col", mur: 1, vue: "cote", vert: [73, 109], but: 12, demi: 3, al: 6.2, D: 1.32, tr: [[90, 0, 0], [50, 12, 0], [44, 0, 0], [74, -6, 0], [52, 15, 0], [54, 0, 0], [74, -7, 0], [50, 13, 0], [60, 0, 0], [70, -6, 0], [60, 18, 0]], mus: [.62] },
+    { titre: "Le mur du Scellé", nouveau: "Quatre murs : le petit braquet se passe avant, pas dedans", lieu: "mur", type: "col", mur: 1, vue: "cote", vert: [73, 109], but: 7, demi: 3, al: 6.2, D: 1.32, tr: [[90, 0, 0], [50, 12, 0], [44, 0, 0], [74, -6, 0], [52, 15, 0], [54, 0, 0], [74, -7, 0], [50, 13, 0], [60, 0, 0], [70, -6, 0], [60, 18, 0]], mus: [.62] },
     { titre: "La descente du Toboggan", nouveau: "De derrière : gros braquet, FREIN avant le virage, corde", lieu: "descente", type: "descente", vue: "dos", vert: [73, 109], but: 14, demi: 3.7, al: 5.2, D: .76, tr: [[80, -7, 0], [40, -7, 30], [66, -8, 0], [50, -7, -19], [84, -9, 0], [52, -7, 19], [60, -8, 0], [56, -8, -46], [70, -8, 60], [50, -7, -20], [80, -9, 0], [46, -7, 22], [70, -8, 0], [48, -7, -21], [76, -8, 0], [46, -7, 24], [120, -4, 0]], som: [560] },
     { titre: "Les bordures du Séchoir", nouveau: "Vent de côté : l'abri est en biais, visez l'éventail", lieu: "bordures", type: "bordure", vue: "dos", vert: [74, 108], but: 5, demi: 3.9, al: 6.2, D: 1.05, sprint: 150, vent: [1, 8], tr: [[110, 0, 0], [70, 3, 110], [90, 0, 0], [80, -3, 0], [60, 0, -100], [80, 3, 0], [90, 0, 0], [80, -4, 100], [60, 0, 0], [80, 4, 0], [170, 0, 0]] },
     { titre: "Le chrono par équipes", nouveau: "Quatre équipiers : menez, levez le doigt, reprenez la roue", lieu: "digue", type: "equipe", vue: "cote", vert: [74, 108], tq: 76.4, tp: 74.2, demi: 3, al: 8.6, D: 1, nb: 3, tr: [[120, 0, 0], [70, 4, 0], [80, -4, 0], [100, 0, 0], [60, 5, 0], [80, -4, 0], [110, 0, 0], [70, 5, 0], [80, -4, 0], [90, 0, 0], [60, 4, 0], [70, -4, 0], [180, 0, 0]] },
@@ -142,9 +142,7 @@
   const dire = (s, k, q) => { if (s.evt.length < 40) s.evt.push(Object.assign({ k }, q)); };
   // Le score se gagne à vue : tout passe par ici, en dizaines entières, et rend exactement ce que le score du haut vient de gagner. x : en points du premier niveau.
   // Tant que l'objectif n'est pas acquis il reste sous mille : les gains s'amincissent en approchant, sans jamais s'arrêter d'un coup.
-  // Objectif tenu, la somme passe par une échelle : des gestes simplement bons mènent à la troisième étoile, un raté coûte un cran, les parfaits font le reste.
-  const COURBE = [[1000, 1000], [1400, 1650], [1850, 2020], [2250, 2270], [2500, 2505], [3000, 2990]], valoir = v => { if (v <= 1000) return v; for (let i = 1; i < COURBE.length; i++) if (v <= COURBE[i][0]) { const [a, y] = COURBE[i - 1], [b, z] = COURBE[i]; return y + (z - y) * (v - a) / (b - a); } return 2990; };
-  const encaisser = (s, x) => { const c = s.p.coef; if (s.acquis) { if (!s.somme0) s.somme0 = s.caisse / c; const a = valoir(s.somme0); s.somme0 += x; x = valoir(s.somme0) - a; } const haut = (s.acquis ? 2990 : BAR.plafond) * c, place = haut - s.caisse; s.reste = Math.max(-20 * c, s.reste + x * c * (s.acquis ? 1 : borne(place / c / 200, .12, 1))); const g = Math.min(Math.max(10, Math.round(s.reste / 10) * 10), Math.floor(place / 10) * 10); if (g <= 0) return 0; s.reste -= g; s.caisse += g; return g; };
+  const encaisser = (s, x) => { const c = s.p.coef, haut = (s.acquis ? 2990 : BAR.plafond) * c, place = haut - s.caisse; s.reste = Math.max(-20 * c, s.reste + x * c * (s.acquis ? 1 : borne(place / c / 200, .12, 1))); const g = Math.min(Math.max(10, Math.round(s.reste / 10) * 10), Math.floor(place / 10) * 10); if (g <= 0) return 0; s.reste -= g; s.caisse += g; return g; };
   const marquer = (s, v, geste) => { const g = v * (1 + .5 * (s.mult - 1)); s.style += g; if (geste) s.mult = Math.min(RV.multMax, s.mult + .5); return encaisser(s, g * s.un); };
   // L'objectif atteint : la prime, nommée, complète jusqu'à mille s'il en manque.
   const acquerir = (s, mot) => { if (s.acquis) return 0; s.acquis = true; s.reste = 0; const g = encaisser(s, Math.max(BAR.prime, 1000 - s.caisse / s.p.coef)); s.gains.push([mot, g]); return g; };
@@ -319,16 +317,26 @@
     if (!s.bras && j.z > p.L - 26 && j.z < p.L - 4 && !s.tient && !s.frein && !s.att && !p.tq && s.pente < .03) s.bras = true; if (s.bras && s.tient) s.bras = false;
     if (j.z >= p.L) return conclure(s, ""); if (s.t >= p.tmax) return conclure(s, "balai");
   }
+  // L'arrivée, ligne à ligne : la somme de s.gains est le bond du score du haut. T1 : le temps, pénalités comprises.
+  function solder(s, T1) {
+    const p = s.p;
+    const G = s.gains, e = n => n + (n > 1 ? "e" : "er"), vg = v => v.toFixed(2).replace(".", ","), plus = (mot, x) => { if (x > 0) { const g = encaisser(s, x); if (g) G.push([mot, g]); } };
+    const [rg, rt, rb] = REF[p.i], du = v => .8 + .2 * v, net = Math.round(100 * s.bonB / Math.max(.1, s.roule)); acquerir(s, p.tq ? "Temps tenu" : p.type === "crit" ? "Objectif : " + p.but + " points" : "Objectif : dans les " + p.but);
+    if (p.tq) plus(vg(p.tq - T1) + " s d'avance", (BAR.place + BAR.chrono + BAR.bras) * (.45 + .55 * avance(s))); else plus(p.type === "crit" ? s.pts + " points de sprint" : e(s.place) + " de l'étape", BAR.place * du(avance(s)));
+    if (!p.tq) plus("Chrono : " + vg(T1) + " s", (BAR.chrono + (p.tr[p.tr.length - 1][1] >= 3 ? BAR.bras : 0)) * borne(1 - (T1 - rt) / (.06 * rt), 0, 1.4)); /* au sommet, personne ne lève les bras : le chrono le paie */ const u = Math.min(1, s.style / rg); plus("Beaux gestes : " + Math.round(100 * u) + " %", (BAR.soin + (p.fixe ? BAR.braquet : 0)) * borne((u - .5) / .5, 0, 1));
+    if (!p.fixe) plus("Bon braquet : " + net + " % du temps", BAR.braquet * borne((net / 100 / rb - .4) / .6, 0, 1)); const q = Math.max(0, s.ecarts - (REF[p.i][3] || 0)); plus(q ? pl(q, "petit écart", "petits écarts") : "Conduite propre", BAR.net[q] || 0); if (s.bras) plus("Bras levés", BAR.bras);
+  }
+  // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de l'arrivée si l'on continue au même rythme (le vrai bilan, sur une copie). À l'arrivée, c'est le score.
+  const auBout = (x, a, typ) => x + (1 - a) * (a > .02 ? mel(typ, x / a, a) : typ);   // x acquis au bout de la part a du parcours : le total attendu ; typ, celui d'un bon parcours ordinaire
+  function enVue(s) {
+    if (s.fini) return s.caisse; const p = s.p, a = borne(s.j.z / p.L, 0, 1), [rg, rt] = REF[p.i];
+    const f = Object.assign({}, s, { gains: [], reussi: true, t: auBout(s.t, p.tq ? TEMPO(p, s.j.z) : a, p.tq ? mel(p.tp, p.tq, .4) : rt * 1.03), style: auBout(s.style, a, rg * .8), pts: p.type === "crit" ? Math.max(p.but, Math.min(p.pm, auBout(s.pts, (s.il || 0) / 4, p.but * 1.2))) : s.pts, place: Math.min(s.place || 1, p.but || 1) });
+    solder(f, f.t + f.pen); return s.caisse + a * (f.caisse - s.caisse);
+  }
   // L'arrivée : la place ou le temps, puis le classement général et les maillots.
   function conclure(s, cause) {
     const { p, j, mem } = s; s.fini = true; s.cause = cause; const T1 = s.t + s.pen; s.reussi = !cause && (p.tq ? T1 <= p.tq : p.type === "crit" ? s.pts >= p.but : s.place <= p.but);
-    if (s.reussi) {
-      s.st.victoires = 1; const G = s.gains, e = n => n + (n > 1 ? "e" : "er"), vg = v => v.toFixed(2).replace(".", ","), plus = (mot, x) => { if (x > 0) { const g = encaisser(s, x); if (g) G.push([mot, g]); } };
-      const [rg, rt, rb] = REF[p.i], du = v => .8 + .2 * v, net = Math.round(100 * s.bonB / Math.max(.1, s.roule)); acquerir(s, p.tq ? "Temps tenu" : p.type === "crit" ? "Objectif : " + p.but + " points" : "Objectif : dans les " + p.but);
-      if (p.tq) plus(vg(p.tq - T1) + " s d'avance", (BAR.place + BAR.chrono + BAR.bras) * (.45 + .55 * avance(s))); else plus(p.type === "crit" ? s.pts + " points de sprint" : e(s.place) + " de l'étape", BAR.place * du(avance(s)));
-      if (!p.tq) plus("Chrono : " + vg(T1) + " s", (BAR.chrono + (p.tr[p.tr.length - 1][1] >= 3 ? BAR.bras : 0)) * borne(1 - (T1 - rt) / (.06 * rt), 0, 1.4)); /* au sommet, personne ne lève les bras : le chrono le paie */ const u = Math.min(1, s.style / rg); plus("Beaux gestes : " + Math.round(100 * u) + " %", (BAR.soin + (p.fixe ? BAR.braquet : 0)) * borne((u - .5) / .5, 0, 1));
-      if (!p.fixe) plus("Bon braquet : " + net + " % du temps", BAR.braquet * borne((net / 100 / rb - .4) / .6, 0, 1)); const q = Math.max(0, s.ecarts - (REF[p.i][3] || 0)); plus(q ? pl(q, "petit écart", "petits écarts") : "Conduite propre", BAR.net[q] || 0); if (s.bras) plus("Bras levés", BAR.bras);
-    }
+    if (s.reussi) { s.st.victoires = 1; solder(s, T1); }
     const G0 = mem.general || (mem.general = { moi: 0 }); for (const q of RIVAUX) { const r = s.R.find(r => r.riv === q); let e; if (r) e = (r.ta || s.t + (p.L - r.z) / Math.max(5, r.v)) - T1; else e = (p.tq || 60) * (1.005 - .22 * (q.plat - 1) + .035 * (s.h() - .5)) - T1 + (p.tq ? 0 : 60 - (p.tq || 60)); if (p.tq && cause) e = 0; G0[q.nom] = (G0[q.nom] || 0) + borne(e, -25, 25); }
     s.general = [["Vous", 0]].concat(RIVAUX.map(q => [q.nom, G0[q.nom]])).sort((a, b) => a[1] - b[1]); s.rangG = s.general.findIndex(q => q[0] === "Vous") + 1;
     const M = mem.maillots || (mem.maillots = {}), gagne = []; const pose = (k, on, off) => { if (on && !M[k]) { M[k] = 1; gagne.push(k); } else if (off) M[k] = 0; };
@@ -366,7 +374,7 @@
     if (O1.panache && rest < 24 && !p.tq && pe < .03 && s.place <= p.but - 1) { tient = false; att = false; }
     return { x: borne(x, -p.demi + .35, p.demi - .35), tient, vit, btn: att };
   }
-  const COEUR = { TIRAGES, REF, BAR, avance, TEMPO, RV, ETAPES, RIVAUX, PAS, H, plan, route, creer, pas, unPas, score, conseil, appui, relache, vitesse, cadence, braquet, rendement, dansLeVert, lire, rang, secteur, traceLisse, dernierFile };
+  const COEUR = { TIRAGES, REF, BAR, avance, TEMPO, RV, ETAPES, RIVAUX, PAS, H, plan, route, creer, pas, unPas, score, enVue, conseil, appui, relache, vitesse, cadence, braquet, rendement, dansLeVert, lire, rang, secteur, traceLisse, dernierFile };
 
   /* ================= Le dessin : outils ================= */
   // Un point de la route : z le long du parcours, x en travers (+ : à droite), h au-dessus du sol. Tout passe par la même projection.
@@ -557,7 +565,7 @@
     const media = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = media("(prefers-reduced-motion: reduce)"), tactile = media("(pointer: coarse)");
     cv.style.touchAction = "none"; cv.style.webkitTapHighlightColor = "transparent"; if (opt.espion) opt.espion(s);
     cv.setAttribute("aria-label", "L'échappée du préparatoire, étape " + (p.n + 1) + ", " + p.titre + ". " + p.objectif + ". Tenez le doigt, le clic ou Espace pour pédaler. Glissez vers le haut ou flèche haut : un braquet plus dur ; vers le bas ou flèche bas : plus facile. Gardez l'aiguille dans le vert. Vu de derrière, glisser de côté ou flèches gauche et droite : votre place sur la route. Entrée ou Majuscule, tenue : le bouton.");
-    if (opt.elan) s.mult = 1.5; let depart = p.fixe ? 4.4 : 1.1, horl = 0, clos = false, minuterie = 0, tFin = 0, direct = -1, avant = 0, lents = 0, clavier = false, HZs = HZ, F = F0, secousse = 0, eclat = 0, eclatC = Y, dernierEclat = -9, zoom = 1, consigne = 0, bulle = null, alerte = null, traineeT = 0, cx = 0, psi = null, tangage = 0, roulis = 0, dessins = 0, geste = false, vueA = s.vue, mot = null, clac = -9, appris = 0, tourJ = 0, xj = 180, yj = 400;
+    if (opt.elan) s.mult = 1.5; let depart = p.fixe ? 4.4 : 1.1, horl = 0, clos = false, minuterie = 0, tFin = 0, direct = -1, vueE = -1, avant = 0, lents = 0, clavier = false, HZs = HZ, F = F0, secousse = 0, eclat = 0, eclatC = Y, dernierEclat = -9, zoom = 1, consigne = 0, bulle = null, alerte = null, traineeT = 0, cx = 0, psi = null, tangage = 0, roulis = 0, dessins = 0, geste = false, vueA = s.vue, mot = null, clac = -9, appris = 0, tourJ = 0, xj = 180, yj = 400;
     const logo = new Image(); logo.src = ICI + "../../img/menu-pharmacogames.webp"; const pops = [], grains = [], elem = {}, piece = n => elem[n] || (elem[n] = ELEMENTS[n]()), ciel = panorama(p.lieu), versant = versants(s), brume = D.brume[0], fog = z => 1 - Math.exp(-Math.pow(z / D.brume[1], 1.5));
     const FAR = p.lieu === "piste" ? 120 : 250;
 
@@ -848,7 +856,7 @@
     const arret = boucle(borne0 => {
       const ici = performance.now(), d0 = avant ? (ici - avant) / 1000 : borne0; let dt = d0 > .5 ? borne0 : d0; avant = ici; cadencer(d0); if (ALLEGE.cran === 2) reduire(); horl += dt; secousse = Math.max(0, secousse - dt * 1.6); eclat = Math.max(0, eclat - dt * 1.4); dessins++;
       if (depart > 0) { depart = geste || horl > 8 ? depart - dt : Math.max(p.fixe ? 3.4 : .5, depart - dt);   // personne au guidon ? la course part seule au bout de huit secondes
-        if (depart <= 0) { s.choix = 0; s.vit0 = s.vit; accorder(); vib("coup"); } } else if (!clos) { auClavier(dt); pas(s, dt); lire2(); if (window.PharmacoArcadeSon) { PharmacoArcadeSon.etat({ vitesse: s.j.v }); const c = s.sN ? Math.floor(s.j.z / 1.7) : 0; if (c && c !== cahot) PharmacoArcadeSon.evt(s.surLisse ? "paveL" : "pave", { force: .5 }); cahot = c; } const v = score(s); if (v !== direct) { direct = v; if (opt.onScore) opt.onScore(v); } if (s.fini) { clos = true; tFin = 0; s.veut = false; } }
+        if (depart <= 0) { s.choix = 0; s.vit0 = s.vit; accorder(); vib("coup"); } } else if (!clos) { auClavier(dt); pas(s, dt); lire2(); if (window.PharmacoArcadeSon) { PharmacoArcadeSon.etat({ vitesse: s.j.v }); const c = s.sN ? Math.floor(s.j.z / 1.7) : 0; if (c && c !== cahot) PharmacoArcadeSon.evt(s.surLisse ? "paveL" : "pave", { force: .5 }); cahot = c; } const v = score(s), en = Math.round(enVue(s) / 10) * 10; if (v !== direct || en !== vueE) { direct = v; vueE = en; if (opt.onScore) opt.onScore(v, en); } if (s.fini) { clos = true; tFin = 0; s.veut = false; } }
       if (clos) { tFin += dt; dt *= calme ? 1 : tFin < 1.1 ? .3 : 1; if (!s.cause && s.arret <= 0) { s.tient = false; s.att = s.frein = false; j.v = Math.max(5, j.v - 2.2 * dt); if (p.lieu !== "piste") j.z = Math.min(T.fin - 60, j.z + j.v * dt); for (const r of s.R) if (!r.ta) { r.z += r.v * dt; if (r.z > p.L) r.ta = s.t; } else if (coteV() && r.x > j.x - .8 && Math.abs(r.z - j.z) < 6) { r.x = Math.max(-p.demi + .4, r.x - 2.4 * dt); r.z += (j.v + (r.z > j.z ? .8 : -.8)) * dt; } else r.z = Math.min(T.fin - 40, r.z + Math.max(6, r.v = r.v - 1.5 * dt) * dt); if (p.lieu === "piste") j.z += j.v * dt; trier(s); } if (tFin > (s.reussi ? 4.4 : 2.9)) return rendre(); }
       image(dt);
     });

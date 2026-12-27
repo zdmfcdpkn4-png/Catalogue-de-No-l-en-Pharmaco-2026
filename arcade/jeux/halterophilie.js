@@ -243,7 +243,8 @@
     s.trois = l.trois ? 1 : 0; s.evt.push(l.bon ? "bon" : "non");
   }
   const atteint = s => s.p.mode === "barres" ? s.valides >= s.p.n : s.p.mode === "chrono" ? s.cumul >= s.p.but : s.p.mode === "duel" ? s.rival.echecs >= s.p.vies && s.echecs < s.p.vies : s.fini && s.p.mv.every(m => s.meilleur[m]) && rang(s) <= s.p.place;
-  function finir(s) { s.fini = true; s.phase = "fin"; s.tp = 0; s.reussi = atteint(s); if (s.reussi && !s.ok) valider(s, s.gains); if (s.reussi && s.p.mode === "concours") { const L = classement(s), i = rang(s) - 1, q = L[Math.max(i + 1, s.p.place)]; if (q && L[i].t > q.t) primer(s, Math.min(150, 6 * (L[i].t - q.t)), "Avance de " + (L[i].t - q.t) + " kg", s.gains); if (i === 0 && s.p.place > 1) primer(s, 90, "Première place", s.gains); } s.evt.push(s.reussi ? "victoire" : "defaite"); }
+  function finir(s) { s.fini = true; s.phase = "fin"; s.tp = 0; s.reussi = atteint(s); if (s.reussi && !s.ok) valider(s, s.gains); if (s.reussi && s.p.mode === "concours") podium(s); s.evt.push(s.reussi ? "victoire" : "defaite"); }
+  function podium(s) { const L = classement(s), i = rang(s) - 1, q = L[Math.max(i + 1, s.p.place)]; if (q && L[i].t > q.t) primer(s, Math.min(150, 6 * (L[i].t - q.t)), "Avance de " + (L[i].t - q.t) + " kg", s.gains); if (i === 0 && s.p.place > 1) primer(s, 90, "Première place", s.gains); }
   // Un essai de secours remplace un échec qui éliminait.
   const sauver = s => { if (!s.secours) return false; s.secours = 0; s.secouru++; s.evt.push("secours"); return true; };
   function suite(s) {
@@ -266,6 +267,12 @@
   // Passer une attente (adversaire, tableau, verdict) d'un toucher.
   const passer = s => { if (s.phase === "rival" && s.tp > 0.5 || s.phase === "tableau" && s.tp > 0.6 || s.phase === "verdict" && s.tp > 0.7) { suite(s); return true; } return false; };
   const score = s => s.pts;
+  // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de l'arrivée si l'on continue au même rythme (le vrai bilan, sur une copie). À l'arrivée, c'est le score.
+  const auBout = (x, a, typ) => x + (1 - a) * (a > 0.02 ? mel(typ, x / a, a) : typ);   // x acquis au bout de la part a de la partie : le total attendu ; typ, celui d'une bonne partie ordinaire
+  function enVue(s) {
+    if (s.fini) return s.pts; const p = s.p, k = s.phase === "leve" ? 0.9 * (1 - Math.exp(-s.tp / 2)) : 0, a = borne(p.mode === "barres" ? Math.max((s.essai - s.secouru + k) / p.e, s.ok ? 0 : 0.8 * (s.valides + k) / p.n) : p.mode === "chrono" ? 1 - s.reste / (p.t + s.rab) : p.mode === "duel" ? Math.max(s.rival.echecs / p.vies, 1 - Math.exp(-(s.essai + k) / (1.3 * p.vies))) : (s.mvi * p.e + s.essai - s.secouru + k) / (p.e * p.mv.length), 0, 1);
+    const f = Object.assign({}, s, { ok: true, gains: [], brut: auBout(s.brut, a, 950) }); f.pts = total(f, true, f.brut); if (p.mode === "concours" && rang(s) <= p.place) podium(f); return s.pts + a * Math.max(0, f.pts - s.pts);
+  }
   function unPas(s) {
     const dt = PAS, p = s.p; s.t += dt; s.tp += dt; const rapide = p.mode === "chrono";
     if (rapide && s.reste > 0 && s.phase !== "fin" && (s.levees || s.phase !== "choix")) { s.reste -= dt; if (s.reste <= 0) { s.reste = 0; s.evt.push("sonne"); } }
@@ -697,7 +704,7 @@
     const media = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = media("(prefers-reduced-motion: reduce)"), tactile = media("(pointer: coarse)") || "ontouchstart" in window;
     const s = creer(n, opt.graine || PharmacoSocle.graineNiveau("halterophilie", n, TIRAGES[n] || 0), Object.assign({}, mem, { elan: opt.elan })), p = s.p, L = LIEUX[p.lieu], cam = camera(L.psi, 150, 180, 472), logo = new Image(); logo.src = ICI + "../../img/menu-pharmacogames.webp"; if (opt.espion) opt.espion(s);
     const F = figure(TENUES.nous), tenueR = TENUES[n > 9 ? "grue" : "palettier"], premiere = !!opt.fiche, stop = () => { arrete = true; clearTimeout(minuterie); arret(); liberer(); retirer(); couches = null; };
-    F.calme = calme; let gel = 0, pulse = -9, ondes = []; let R = figure(tenueR), clos = false, arrete = false, minuterie = 0, direct = 0, tv = 0, fiche = premiere, avant = 0, lents = 0, allege = !!mem.allege, couches = null, cleC = "", zoom = 1, choc = -9, eclat = -9, eclatC = Y, fete = 0, message = null, etiquettes = [], grains = [], prise = null, origine = null, souris = null, clavier = false, cible = 0, passe = 0, demo = null, demoF = null, demoT = 0, sourisX = 180, panneau = 0;
+    F.calme = calme; let gel = 0, pulse = -9, ondes = []; let R = figure(tenueR), clos = false, arrete = false, minuterie = 0, direct = 0, vueE = -1, tv = 0, fiche = premiere, avant = 0, lents = 0, allege = !!mem.allege, couches = null, cleC = "", zoom = 1, choc = -9, eclat = -9, eclatC = Y, fete = 0, message = null, etiquettes = [], grains = [], prise = null, origine = null, souris = null, clavier = false, cible = 0, passe = 0, demo = null, demoF = null, demoT = 0, sourisX = 180, panneau = 0;
     const touches = {}, l = () => s.phase === "rival" ? s.rival.l : s.l, enLeve = () => s.phase === "leve" && s.l;
     if (opt.espion) stop.vue = F;
 
@@ -866,7 +873,7 @@
     const arret = boucle(borneDt => {
       const ici = performance.now(), d = avant ? (ici - avant) / 1000 : Math.max(0, borneDt), dt = d > 0.5 ? Math.max(0, borneDt) : d; avant = ici; lents = d > 0.025 ? lents + dt : Math.max(0, lents - 2 * dt); if (lents > 2 && !allege) allege = mem.allege = true; tv += dt; fete = Math.max(0, fete - dt);
       if (!clos && !fiche) {
-        guider(dt); const vif = Math.max(0, dt - gel); gel = Math.max(0, gel - dt); pas(s, vif); for (const e of s.evt.splice(0)) { reagir(e); annoncer(e); } const v = score(s); if (v > direct) { direct = v; if (opt.onScore) opt.onScore(v); }
+        guider(dt); const vif = Math.max(0, dt - gel); gel = Math.max(0, gel - dt); pas(s, vif); for (const e of s.evt.splice(0)) { reagir(e); annoncer(e); } const v = score(s); const en = Math.round(enVue(s) / 10) * 10; if (v > direct || en !== vueE) { direct = Math.max(direct, v); vueE = en; if (opt.onScore) opt.onScore(direct, en); }
         if (s.fini) { clos = true; prise = null; for (const k in touches) delete touches[k]; mem.secours = s.secours; mem.eclat = s.eclat; mem.retards = s.retards; minuterie = setTimeout(() => { arret(); liberer(); retirer(); if (!arrete) opt.onFin({ reussi: s.reussi, score: score(s), detail: detail(s), stats: { barres: s.valides, kilos: s.kg, lourde: s.lourde, parfaites: s.parfaits, records: s.records, serie: s.serieMax } }); }, 1700); }
       }
       for (let r = gel > 0 ? 0 : Math.min(dt, 0.25); r > 0; r -= 1 / 60) vivre(Math.min(r, 1 / 60)); for (let i = grains.length - 1; i >= 0; i--) { grains[i].t += dt; if (grains[i].t >= grains[i].d) grains.splice(i, 1); } dessiner(dt);
@@ -878,6 +885,6 @@
     niveau: n => { const p = plan(n), r = { titre: p.titre, objectif: p.objectif }; if (p.nouveau) r.nouveau = p.nouveau; return r; },
     regles: cartesDe, jouer,
     _dessin: { figure, camera, TENUES, levee, auto, pasL, presserL, lacherL },
-    _coeur: { TIRAGES, REFS, PAIE, plein, promet, creer, pas, score, plan, choisir, presser, lacher, passer, bonne, coeur, marge, mult, reprise, aide, MULT, MODULES, detail, rang, atteint, centre, fen, vitTire, valeur, forceDe, mvDe, finie, REG, PTS, DESSINES, TOURNEE },
+    _coeur: { TIRAGES, REFS, PAIE, plein, promet, creer, pas, score, enVue, plan, choisir, presser, lacher, passer, bonne, coeur, marge, mult, reprise, aide, MULT, MODULES, detail, rang, atteint, centre, fen, vitTire, valeur, forceDe, mvDe, finie, REG, PTS, DESSINES, TOURNEE },
   };
 })();

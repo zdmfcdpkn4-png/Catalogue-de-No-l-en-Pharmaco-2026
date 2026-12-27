@@ -306,7 +306,14 @@
     if (i !== j) return 0; if (a !== b) return a > b ? 1 : -1; return i >= M + 9 ? 1 : 0;
   }
   const impeccable = s => (s.n < 1 || 4 * (s.piles || 0) >= 3 * s.issues.length) && !s.fautes && !s.ternes && s.issues.length > 0 && s.parfaits === s.issues.length && s.eux.length === s.arrets + (s.oufs || 0);
-  function finir(s, r) { s.bouquet = 0; if (r && impeccable(s)) { s.gain = 0; encaisser(s, Math.round(SANS * s.L.coef / 10) * 10, "Sans faute"); s.bouquet = s.gain; s.evt.push("impeccable"); } s.fini = true; s.reussi = r; s.phase = "fin"; if (s.L.mode === "seance") s.evt.push(r ? "victoire" : "defaite"); }
+  const sansFaute = s => Math.round(SANS * s.L.coef / 10) * 10;
+  // Ce que montrent les étoiles pendant la partie : le score, plus la part déjà gagnée de ce que vaudrait l'arrivée au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, le score aussi.
+  // Le chemin : buts ou doses sur l'objectif ; à la séance, buts marqués et tirs adverses manqués sur ce qu'il faut pour l'emporter.
+  function enVue(s) {
+    if (s.fini) return s.total; const L = s.L, u = L.mode === "seance" ? (s.buts + s.eux.filter(x => x !== "but").length) / (L.manche + 1) : (L.mode === "chrono" ? s.cibles : s.haut) / L.but, x = s.obj ? 1 : Math.min(0.95, u), y = L.mode === "chrono" ? x : Math.min(1, s.issues.length / (L.manche || L.tirs));
+    return Math.min(3000 * L.coef, s.total + (s.obj ? 0 : x * 1000 * L.coef) + (impeccable(s) ? x * y * sansFaute(s) : 0));
+  }
+  function finir(s, r) { s.bouquet = 0; if (r && impeccable(s)) { s.gain = 0; encaisser(s, sansFaute(s), "Sans faute"); s.bouquet = s.gain; s.evt.push("impeccable"); } s.fini = true; s.reussi = r; s.phase = "fin"; if (s.L.mode === "seance") s.evt.push(r ? "victoire" : "defaite"); }
   function suite(s) {
     const L = s.L;
     if (L.mode === "seance") { const r = arbitre(s), M = L.manche; if (r < 0 && !s.acquis) return finir(s, false); if (r > 0 && !s.acquis) { s.acquis = true; s.gain = 0; s.dit = []; atteindre(s); s.lot = s.gain; s.evt.push("acquis"); } // gagnée d'avance : les tirs restants se jouent pour les points
@@ -755,7 +762,7 @@
     cv.setAttribute("aria-label", "Penalty. Posez le doigt et glissez pour déplacer le viseur dans la cage, attendez que le cercle devienne vert et petit, puis lâchez pour frapper. Le type de frappe se choisit en bas. En défense, glissez : vos gants suivent. Au clavier : flèches pour viser, Espace maintenu puis relâché pour frapper, 1 à 5 pour la frappe, T pour changer de tireur.");
     const media = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = media("(prefers-reduced-motion: reduce)"), tactile = media("(pointer: coarse)") || "ontouchstart" in window;
     const s = creer(n, opt.graine || PharmacoSocle.graineNiveau("penalty", n, TIRAGES[n]), mem, !!opt.elan, opt.graine ? 0 : 1 + Math.floor(Math.random() * 1e9)), L = s.L, D = LIEUX[L.lieu], logo = new Image(); logo.src = ICI + "../../img/menu-pharmacogames.webp"; if (opt.espion) opt.espion(s);
-    let clos = false, arrete = false, minuterie = 0, direct = 0, tv = 0, depart = !opt.fiche, geste = false, td = 0, c = camera(s.bx, L.d), fonds = new Map(), gens = null, zoom = 1, fete = 0, flash = -9, choc = null, tour0 = 0, message = null, etiquettes = [], grains = [], trace = [], prise = null, souris = null, auClavier = false, tireur = 0, vuVent = 0, multVu = s.mult, multT = -9, bat = 0, badge = null, qui = 0, av0 = s.mult; const gains = []; if (opt.espion) s.gains = gains; const son = (f, ...a) => { const B0 = window.PharmacoBilan; if (B0 && B0[f]) try { B0[f](...a); } catch (_) { } };
+    let clos = false, arrete = false, minuterie = 0, direct = 0, vue = 0, tv = 0, depart = !opt.fiche, geste = false, td = 0, c = camera(s.bx, L.d), fonds = new Map(), gens = null, zoom = 1, fete = 0, flash = -9, choc = null, tour0 = 0, message = null, etiquettes = [], grains = [], trace = [], prise = null, souris = null, auClavier = false, tireur = 0, vuVent = 0, multVu = s.mult, multT = -9, bat = 0, badge = null, qui = 0, av0 = s.mult; const gains = []; if (opt.espion) s.gains = gains; const son = (f, ...a) => { const B0 = window.PharmacoBilan; if (B0 && B0[f]) try { B0[f](...a); } catch (_) { } };
     const HAB = habits(ctx), touches = {}, P3 = (x, y, z) => projeter(c, x, y, z), pin = pinceaux(ctx, logo, calme), { filet, montants, cibles, zones, lucarnes, jauge, manche, meteo, gardien, tirer, flacons, ballon, trainee, viseur } = pin;
     const fond = () => { const k = String(s.bx); if (!fonds.has(k)) { if (fonds.size > 3) fonds.delete(fonds.keys().next().value); fonds.set(k, peindre(L, c)); } return fonds.get(k); };
     const recadrer = () => { if (c.bx !== s.bx) { c = camera(s.bx, L.d); gens = null; } if (!gens) gens = foule(L, c) || []; };
@@ -888,7 +895,7 @@
       if (!clos && depart) {
         guider(dt); const av = s.phase; pas(s, td); if (!geste && s.phase === "vise") { s.tp = 0; s.restant = L.temps || 0; } if (s.phase === "place" && av !== "place") { trace = []; tireur = 0; choc = null; etiquettes = []; if (L.glisse) souris = null; } if (s.phase === "elan" && av !== "elan") { trace = []; choc = null; etiquettes = []; message = { t: "À vos gants !", c: "#7CF0B4", d: tv, y: 100 }; }
         tireur = s.tenu >= 0 ? Math.min(1, tireur + dt / 0.85) : s.phase === "vise" ? Math.max(0, tireur - dt * 2) : 1; if (s.phase === "vol") { trace.push([s.b.x, s.b.y, s.b.z]); if (trace.length > 13) trace.shift(); tour0 += td * (v.dev ? Math.sign(v.dev) * 19 : 11); } else if (s.phase === "bilan" && !(v && v.capte)) { trace.shift(); tour0 += td * 3; } else if (s.phase === "place") tour0 *= 0.9;
-        for (const e of s.evt.splice(0)) reagir(e); if (s.mult !== multVu) { if (s.mult > multVu) multT = tv; multVu = s.mult; } if (L.mode === "chrono" && geste && s.restant > 0 && s.restant <= 5 && Math.ceil(s.restant) !== bat) { bat = Math.ceil(s.restant); son("coeur"); } const p = score(s); if (p > direct) { direct = p; if (opt.onScore) opt.onScore(p); }
+        for (const e of s.evt.splice(0)) reagir(e); if (s.mult !== multVu) { if (s.mult > multVu) multT = tv; multVu = s.mult; } if (L.mode === "chrono" && geste && s.restant > 0 && s.restant <= 5 && Math.ceil(s.restant) !== bat) { bat = Math.ceil(s.restant); son("coeur"); } const p = Math.max(direct, score(s)), e = Math.round(enVue(s) / 10) * 10; if (p > direct || e !== vue) { direct = p; vue = e; if (opt.onScore) opt.onScore(p, e); }
         if (s.fini) { clos = true; prise = null; for (const k in touches) delete touches[k]; mem.secours = s.secours; mem.prime = s.prime; minuterie = setTimeout(() => { arret(); liberer(); retirer(); if (!arrete) opt.onFin({ reussi: s.reussi, score: score(s), detail: detail(s), stats: { buts: s.buts, lucarnes: s.lucarnes, parfaits: s.parfaits, serie: s.serieMax, arrets: s.arrets, seances: L.mode === "seance" && s.reussi ? 1 : 0 } }); }, 1700); }
       }
       for (let i = grains.length - 1; i >= 0; i--) { grains[i].t += dt; if (grains[i].t >= grains[i].d) grains.splice(i, 1); }
@@ -903,6 +910,6 @@
     niveau: n => { const t = tour(n), r = { titre: t.titre, objectif: t.objectif }; if (t.nouveau) r.nouveau = t.nouveau; return r; },
     regles,
     jouer,
-    _coeur: { creer, pas, score, points, tour, presser, lacher, annuler, essayer, regard, rayon, parfait, detail, REG, PTS, TIRS, GARDIENS, DESSINES, TOURNEE, ZONES, FANT, LG, HG, place, qualite, dans, fen, coeurVert, compter, annonce, coin, bloque, choisirTireur, arbitre, delai, EQUIPE, gagne, TIRAGES, squelette, controles, lancer, conclure, finDefense },
+    _coeur: { creer, pas, score, enVue, points, tour, presser, lacher, annuler, essayer, regard, rayon, parfait, detail, REG, PTS, TIRS, GARDIENS, DESSINES, TOURNEE, ZONES, FANT, LG, HG, place, qualite, dans, fen, coeurVert, compter, annonce, coin, bloque, choisirTireur, arbitre, delai, EQUIPE, gagne, TIRAGES, squelette, controles, lancer, conclure, finDefense },
   };
 })();

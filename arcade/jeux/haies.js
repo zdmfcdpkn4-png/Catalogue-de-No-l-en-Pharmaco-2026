@@ -3,7 +3,7 @@
    On gagne en arrivant avant l'heure. Un choc ne coupe pas l'élan : il fait trébucher, tomber une boîte et baisser le multiplicateur (× 1 à × 4). Seul le vide arrête.
    Quatre actes par parcours (mise en route, montée, pic, sprint final) ; aux niveaux 3, 5 et 9, un tremplin mène à un passage haut facultatif, dessous toujours libre.
    Du niveau 4 au 10, chaque niveau apporte un geste neuf, joué en séquences (SEQ) : files, poignée, charge, cadence, luge, murs, rival. Un seul geste demandé à la fois ; une couleur par geste :
-   orange, bouton de droite ; violet, bouton de gauche ; bleu, le doigt qui file de côté. À l'arrivée, le nombre de chocs donne l'étoile (BANDES).
+   orange, bouton de droite ; violet, bouton de gauche ; bleu, le doigt qui file de côté. À l'arrivée, la part d'obstacles heurtés donne l'étoile (bande).
    Le concours garde sa propre version dans jeux.js, que ce fichier ne lit ni ne modifie.
    Le cœur (parcours, physique, points) est séparé du dessin et exposé sous _coeur pour l'étalon (outils/arcade/haies-etalon.js).
    L'image est une vraie perspective tournée : la course fuit vers le fond, à droite ; ce qui arrive grandit en approchant. */
@@ -23,8 +23,8 @@
   // En course, chaque réussite verse PART de sa valeur, plus COURSE partagés entre les obstacles : un parcours parfait reste sous 1 000. L'arrivée à l'heure complète jusqu'à 1 000 (prime d'objectif), puis paie l'avance, les gestes, les boîtes et le défi.
   const COURSE = 480, PART = .45, CAL = [12, 2, -.1, .03];                           // CAL : gestes retenus pour le recentrage du juge, amortissement, bornes (s)
   const JUSTE = .034, CANON = [.1, .35];                                             // JUSTE (s) : écart toléré pour une impulsion parfaite ; CANON (s) : fenêtre après le signal
-  // À l'arrivée, le nombre de chocs donne l'étoile (sans choc 3, un ou deux 2, au-delà 1), la qualité des gestes, l'avance et le défi remplissent le reste : [départ, largeur]. La quatrième étoile demande tout à la fois.
-  const BANDES = [[2000, 500], [1620, 370], [1500, 360], [1200, 290], [1090, 290], [1000, 250]];
+  // À l'arrivée, la part des obstacles heurtés donne l'étoile, en continu : aucun, 2 000 et plus ; jusqu'à un sur six, 1 500 et plus ; un sur deux, 1 000. Les gestes, l'avance et le défi remplissent la largeur ; un choc garde toujours sous 2 000. Rend [départ, largeur].
+  const bande = (f, nb) => { if (f < 1) return f <= 0 ? [2000, 500] : bande(1, nb).map((v, i) => mel([2000, 500][i], v, f)); const r = Math.min(1, f / nb), b = r < 1 / 6 ? 1840 - 2040 * r : Math.max(1000, 1500 - 1500 * (r - 1 / 6)); return [b, r < 1 / 6 ? Math.min(370, 1990 - b) : Math.max(250, 370 - 360 * (r - 1 / 6))]; };
   const JAUGE = 8, ACTES = [.15, .5, .8];                                            // JAUGE (s) : la jauge du multiplicateur se vide en ce temps ; ACTES : début de la montée, du pic, du sprint
   // w : longueur, h : hauteur à franchir (un peu moins que le dessin) ; bas : hauteur libre dessous (à passer en glissant) ; sol : ne gêne que les pieds posés ; vr : roule vers le joueur.
   const TYPES = { petit: { w: 26, h: 24 }, fut: { w: 24, h: 30 }, haie: { w: 14, h: 38, grand: 1 }, large: { w: 60, h: 36, grand: 1 }, flaque: { w: 112, h: 1, sol: 1, grand: 1 }, trou: { w: 128, h: 1, sol: 1, trou: 1, grand: 1 },
@@ -307,17 +307,17 @@
     s.fini = true; s.reussi = ok; s.cause = cause; const [a, b] = defi(s);
     if (ok) {                                                                       // chaque prime de l'arrivée a son nom et ses points, dont la somme est exactement ce que gagne le score
       if (!s.fautes) s.net = 1; if (a >= b) s.defi = 1; const c = s.p.coef; let cible = s.pts;
-      const prime = (nom, v) => { cible = Math.min(3000 * c, cible + v * c); const g = Math.floor(cible / 10 + 1e-6) * 10 - s.pts; if (g > 0) { s.pts += g; s.gains.push([nom, g]); } };
-      const [base, large] = BANDES[Math.min(s.fautes, BANDES.length - 1)]; prime("Objectif", 1000 - s.pts / c); prime(s.fautes ? pl(s.fautes, "choc", "chocs") : "Sans choc", base - 1000); prime("Gestes", large * .6 * Math.min(1.25, Math.pow(s.style / 860, 2))); prime("Avance", large * .2 * chrono(s) / PTS.chrono); if (s.defi) prime("Défi", large * .2);
+      const prime = (nom, v) => { cible = Math.min((s.fautes ? 1990 : 3000) * c, cible + v * c); const g = Math.floor(cible / 10 + 1e-6) * 10 - s.pts; if (g > 0) { s.pts += g; s.gains.push([nom, g]); } };
+      const [base, large] = bande(s.fautes, s.ref.nb); prime("Objectif", 1000 - s.pts / c); prime(s.fautes ? pl(s.fautes, "choc", "chocs") : "Sans choc", base - 1000); prime("Gestes", large * .6 * Math.min(1.25, Math.pow(s.style / 860, 2))); prime("Avance", large * .2 * chrono(s) / PTS.chrono); if (s.defi) prime("Défi", large * .2);
     }
     s.st.metres = Math.floor(Math.min(s.x, s.p.long) / M); dire(s, ok ? "arrivee" : "perdu");
   }
   // Où en est la partie pour les étoiles du bandeau : ce que vaudrait l'arrivée au rythme tenu, versé au fil du parcours. Le score, lui, ne change pas. Un choc fait descendre l'aiguille en douceur (s.vus).
   function enVue(s) {
     const v = s.pts; if (s.fini) return v; const u = borne(s.x / s.p.long, 0, 1); if (u < .01) return v;
-    const f = Math.min(BANDES.length - 1, s.vus), i = Math.floor(f), A = BANDES[i], B = BANDES[Math.min(i + 1, BANDES.length - 1)], base = mel(A[0], B[0], f - i), large = mel(A[1], B[1], f - i), T = s.ref.T[Math.min(s.ref.T.length - 1, Math.floor(s.x / 50))] || .1, [a, b] = defi(s);
+    const [base, large] = bande(s.vus, s.ref.nb), T = s.ref.T[Math.min(s.ref.T.length - 1, Math.floor(s.x / 50))] || .1, [a, b] = defi(s);
     const avance = borne((s.p.temps - s.t * s.ref.t / Math.max(1, T)) / s.ref.avance, 0, 1.1) * Math.min(1.1, s.cumul / Math.max(1, s.st.franchis + s.fautes) / s.ref.moy), q = .6 * Math.min(1.25, Math.pow(s.style / 860 / Math.max(.15, u), 2)) + .2 * avance + (a >= b ? .2 : 0);
-    return Math.max(v, u * (base + large * q) * s.p.coef);
+    return Math.max(v, u * Math.min(s.vus >= 1 ? 1990 : 3000, base + large * q) * s.p.coef);
   }
   function pas(s, dt) { s.acc += dt; while (s.acc >= PAS - 1e-9 && !s.fini) { s.acc -= PAS; unPas(s); } }
   // Le geste juste pour l'obstacle à venir (étalon et banc d'essai) : saut ou glissade, dans combien de secondes, avec quelle tolérance de part et d'autre.
@@ -1060,6 +1060,6 @@ function damier() {
     stats: [{ cle: "franchis", nom: "Obstacles franchis" }, { cle: "parfaits", nom: "Impulsions parfaites" }, { cle: "justesse", nom: "Passages de justesse" }, { cle: "saltos", nom: "Saltos réussis" }, { cle: "flacons", nom: "Flacons ramassés" }, { cle: "metres", nom: "Mètres parcourus" }],
     niveau: n => { const p = plan(n), v = { titre: p.titre, objectif: p.objectif }; if (p.nouveau) v.nouveau = p.nouveau; return v; },
     jouer,
-    _coeur: { enVue, TIRAGES, PART, biais, RH, FILES, BANDES, SEQ, quel, decaler, guider, pilote, TYPES, M, DEMI, plan, PTS, JUSTE, CANON, creer, pas, sauter, glisser, score, mult, conseil, geste, tremplin, rattraper, defi, ecart, fenetre, vol, arc, PAS },
+    _coeur: { enVue, TIRAGES, PART, biais, RH, FILES, bande, SEQ, quel, decaler, guider, pilote, TYPES, M, DEMI, plan, PTS, JUSTE, CANON, creer, pas, sauter, glisser, score, mult, conseil, geste, tremplin, rattraper, defi, ecart, fenetre, vol, arc, PAS },
   };
 })();

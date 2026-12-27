@@ -271,6 +271,13 @@
     const u = Math.min(1, s.brut / rs), m = s.ecN ? s.ecS / s.ecN : .15; plus("Beaux gestes : " + Math.round(100 * u) + " %", BAR.soin * u); plus("Justesse : à " + Math.round(1000 * m) + " ms", BAR.juste * borne((.075 - m) / .063, 0, 1)); plus(s.rouges ? s.rouges + (s.rouges > 1 ? " fautes" : " faute") : "Sans une faute", BAR.net[s.rouges] || 0);
   }
   const score = s => s.caisse;
+  // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de l'arrivée si l'on continue au même rythme (le vrai bilan, sur une copie). À l'arrivée, c'est le score.
+  const auBout = (x, a, typ) => x + (1 - a) * (a > .02 ? mel(typ, x / a, a) : typ);   // x acquis au bout de la part a du parcours : le total attendu ; typ, celui d'un bon parcours ordinaire
+  function enVue(s) {
+    if (s.fin || s.fini || !s.ref) return s.caisse; const p = s.p, a = borne(s.j.u / s.L, 0, 1), [rs, rt] = s.ref;
+    const f = Object.assign({}, s, { gains: [], dtenus: s.dtenus.slice(), reussi: true, acquis: true, fin: 1, place: Math.min(s.place || 1, p.but || 1), total: auBout(s.tt, a, rt * 1.05), brut: auBout(s.brut, a, rs * .75) });
+    solder(f); return s.caisse + a * (f.caisse - s.caisse);
+  }
 
   /* ----- le guide : il patine juste, sans génie ; son allure règle l'objectif et mène les rivaux ----- */
   function conseil(s) { // ce qu'il faudrait faire maintenant : { tenir, cote, e } ; e : écart au moment idéal d'une poussée
@@ -504,7 +511,7 @@
   function jouer(el, o) {
     const MEM = o.memoire || {}, media = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = media("(prefers-reduced-motion: reduce)"), tactile = media("(pointer: coarse)"), n = Math.max(0, Math.floor(o.niveau) || 0), s = creer(n, o.graine || S0.graineNiveau("patinage", n, TIRAGES[n] || 0), false, !!o.elan, MEM.patinRetards = MEM.patinRetards || []), p = s.p; logo(); if (o.espion) o.espion(s);
     const WG2 = p.larg / 2, { cv, ctx: g, liberer } = monter(el, H), sc = creerScene(s, g, calme), V = sc.V; cv.style.touchAction = "none"; cv.setAttribute("aria-label", "Patinage de vitesse : touchez à gauche puis à droite, tenez dans les virages. Jauges : le rythme des poussées sous le patineur, l'angle dans les virages, l'énergie de l'attaque à côté de lui."); try { cv.focus({ preventScroll: true }); } catch (e) {}
-    let mort = false, rendu = false, reste = 0, vieux = performance.now(), horl = 0, lent = 0, dernier = -1, attend = 3.2, regle = o.fiche ? { t: 0 } : null, toast = null, secoue = 0, ral = 0, batM = 0, feu = -1, noms = 3; const ALLEGE = { cran: 0 }, pops = [], GAIN = { v: 0, m: "", a: 9 }, anneaux = [], ondes = [], DOIGTS = new Map(), T = s.T;
+    let mort = false, rendu = false, reste = 0, vieux = performance.now(), horl = 0, lent = 0, dernier = -1, vueE = -1, attend = 3.2, regle = o.fiche ? { t: 0 } : null, toast = null, secoue = 0, ral = 0, batM = 0, feu = -1, noms = 3; const ALLEGE = { cran: 0 }, pops = [], GAIN = { v: 0, m: "", a: 9 }, anneaux = [], ondes = [], DOIGTS = new Map(), T = s.T;
     const attaquable = s.poussable, SOLO = !p.riv, B = () => window.PharmacoBilan, note = (...q) => { try { if (B() && B().note) B().note(...q); } catch (e) {} }, monteS = k => { try { if (B() && B().serie) B().serie(k); } catch (e) {} };
     // Contre la montre : le fantôme de votre meilleur passage depuis l'ouverture de la page ; rien n'est gardé sur l'appareil.
     const PASSE = { U: [], D: [] }; if (SOLO) sc.etat.F = FANTOMES[n] || null; let coeur = 0; const DFOK = s.defis.map(() => false);
@@ -638,7 +645,7 @@
     const arret = boucle(() => {
       if (mort) return; const t = performance.now(); let dt = Math.min(.25, (t - vieux) / 1000); vieux = t; if (document.hidden) return; horl += dt; lent = dt > (ALLEGE.cran ? .034 : .025) ? lent + dt : Math.max(0, lent - dt * 2); if (lent > (ALLEGE.cran ? 1.2 : 1.6) && ALLEGE.cran < 3) { ALLEGE.cran++; sc.etat.cran = ALLEGE.cran; lent = 0; } alleger();
       if (!regle && !s.fini) { if (attend > 0) attend -= dt; else { reste += dt * (ral > 0 ? .45 : 1); ral = Math.max(0, ral - dt); let k = 0; while (reste >= PAS && k++ < 40 && !s.fini) { unPas(s); reste -= PAS; } if (k >= 40) reste = 0; } }
-      ecouter(); marque(); if (SOLO && s.parti && !s.fin) while (PASSE.U.length <= s.tt * 10) { PASSE.U.push(s.j.u); PASSE.D.push(s.j.d); } s.defis.forEach((d, i) => { if (!DFOK[i] && d[2] && tenu(s, d)) { DFOK[i] = true; if (!toast || toast.a > .5) dire("Défi " + (i + 1) + " réussi", 1, 19); } }); if (!s.fin && s.parti && s.L - s.j.u < 60 && horl - coeur > 1) { coeur = horl; try { if (B() && B().coeur) B().coeur(); } catch (e) {} } const v = score(s); if (v > dernier && !regle) { dernier = v; if (o.onScore) o.onScore(v); }
+      ecouter(); marque(); if (SOLO && s.parti && !s.fin) while (PASSE.U.length <= s.tt * 10) { PASSE.U.push(s.j.u); PASSE.D.push(s.j.d); } s.defis.forEach((d, i) => { if (!DFOK[i] && d[2] && tenu(s, d)) { DFOK[i] = true; if (!toast || toast.a > .5) dire("Défi " + (i + 1) + " réussi", 1, 19); } }); if (!s.fin && s.parti && s.L - s.j.u < 60 && horl - coeur > 1) { coeur = horl; try { if (B() && B().coeur) B().coeur(); } catch (e) {} } const v = score(s), en = regle ? 0 : Math.round(enVue(s) / 10) * 10; if (!regle && (v > dernier || en !== vueE)) { dernier = Math.max(dernier, v); vueE = en; if (o.onScore) o.onScore(dernier, en); }
       const da = Math.min(dt, .05); sc.viser(da); sc.suivre(da); g.clearRect(0, 0, W, H); g.save(); g.beginPath(); g.rect(0, HAUT, W, H - HAUT); g.clip(); if (secoue > 0) { secoue = Math.max(0, secoue - dt); g.translate(Math.sin(horl * 60) * 9 * secoue, Math.cos(horl * 47) * 7 * secoue); } if (!calme && s.j.inc > .1 && !s.fin) { const a = sc.etat.inc * -.07; g.translate(180, 400); g.rotate(a); g.scale(1 + Math.abs(a) * 1.75, 1 + Math.abs(a) * 1.75); g.translate(-180, -400); }
       sc.peindre(da); cadrer(); g.restore();
       bandeau(); if (regle) fiche(dt); else { if (s.fin < .7) radar(); if (attend <= 0) jauge(da); messages(da); defis(); if (s.fin) bilan(); } if (s.fini) rendre();
@@ -723,6 +730,6 @@
     niveau: n => { const p = plan(n); return Object.assign({ titre: p.titre, objectif: objectif(p) }, p.nouveau ? { nouveau: p.nouveau } : {}); },
     regles: n => { logo(); return regles(Math.max(0, Math.floor(n) || 0)); },
     jouer: (el, o) => jouer(el, o),
-    _coeur: { glisser, tenu, tremplin, creer, unPas, plan, guide, conseil, jouerJuste, appuyer, lacher, attaquer, score, TIRAGES, BAR, tempo, virage, need, eclaire, piste, pos, REGL, PAS, NIVEAUX },
+    _coeur: { glisser, tenu, tremplin, creer, unPas, plan, guide, conseil, jouerJuste, appuyer, lacher, attaquer, score, enVue, TIRAGES, BAR, tempo, virage, need, eclaire, piste, pos, REGL, PAS, NIVEAUX },
   };
 })();

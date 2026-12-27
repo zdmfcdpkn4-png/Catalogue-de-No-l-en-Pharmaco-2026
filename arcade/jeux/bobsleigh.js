@@ -237,6 +237,13 @@
     plus("Poussée", BAR.depart * borne((s.qp.reduce((a, b) => a + b, 0) / s.qp.length - 0.4) / 0.6, 0, 1));
   }
   const score = s => s.caisse;
+  // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de l'arrivée si l'on continue au même rythme (le vrai bilan, sur une copie). À l'arrivée, c'est le score.
+  const auBout = (x, a, typ) => x + (1 - a) * (a > .02 ? mel(typ, x / a, a) : typ);   // x acquis au bout de la part a du parcours : le total attendu ; typ, celui d'un bon parcours ordinaire
+  function enVue(s) {
+    if (s.fini || !s.guide) return s.caisse; const g = s.guide, L = s.T.ms.map(M => piste(M).L), i = s.i + (s.phase === "entre" ? 1 : 0), a = borne((L.slice(0, i).reduce((x, y) => x + y, 0) + (s.phase === "entre" ? 0 : Math.max(0, Math.min(s.d || 0, L[s.i])))) / L.reduce((x, y) => x + y, 0), 0, 1);
+    const f = Object.assign({}, s, { gains: [], reussi: true, tot: auBout(s.tot, a, g.t * 1.05), onT: s.onT || 1, ecS: s.onT ? s.ecS : g.ecart + 0.07, qp: s.qp.length ? s.qp : [0.8] });
+    solder(f); return s.caisse + a * (f.caisse - s.caisse);
+  }
 
   /* ================= Le dessin ================= */
   // La piste est un vrai volume en mètres, dessiné par la carte graphique (WebGL) : glace, neige, charpentes, engins. Sans elle, un dessin plus simple prend le relais.
@@ -468,7 +475,7 @@ void main(){ vec3 r=normalize(cf+cr*X.x+cu*X.y); float az=atan(r.x,r.z)/6.28318,
     const MEMO = opt.memoire || {}, n = opt.niveau || 0, s = creer(n, opt.graine || PharmacoSocle.graineNiveau("bobsleigh", n, TIRAGES[n]), !!opt.elan, MEMO.bobRetards = MEMO.bobRetards || []), T = s.T, mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)");
     cv.setAttribute("aria-label", "Bobsleigh : " + T.titre + ". " + T.objectif + ". Au départ, touchez, cliquez ou appuyez sur Espace à chaque fois qu'un repère passe dans l'anneau. En piste, glissez le doigt, bougez la souris ou utilisez les flèches gauche et droite pour braquer, et suivez la ligne dorée.");
     if (typeof opt.espion === "function") opt.espion(s);
-    let clos = false, arrete = false, minuterie = 0, tv = 0, direct = -1, secoue = 0, flou = 0, onde = null, quand = performance.now(), im = -1, P1, L0, E, fov = 58, camQ = 0, camD = 0, camA = 0, vis = 0, roulis = 0, embarque = [], laisses = [], sauts = [], confettis = [], ral = 0, muT = 0, eclair = 0, foulee = 0, saut = 0, lien = 0, affV = 0, voile = 0;
+    let clos = false, arrete = false, minuterie = 0, tv = 0, direct = -1, vueE = -1, secoue = 0, flou = 0, onde = null, quand = performance.now(), im = -1, P1, L0, E, fov = 58, camQ = 0, camD = 0, camA = 0, vis = 0, roulis = 0, embarque = [], laisses = [], sauts = [], confettis = [], ral = 0, muT = 0, eclair = 0, foulee = 0, saut = 0, lien = 0, affV = 0, voile = 0;
     const grains = [], hg = hasard(5), flocons = Array.from({ length: 120 }, () => [hg(), hg(), 0.4 + hg() * 0.6]);
     const X = { vp: new Float32Array(16), e: [0, 0, 0], r: [1, 0, 0], u: [0, 1, 0], f: [0, 0, 1], fx: 1, fy: 1 };
     // Une descente : piste, lieu, volumes envoyés à la carte graphique.
@@ -682,7 +689,7 @@ void main(){ vec3 r=normalize(cf+cr*X.x+cu*X.y); float az=atan(r.x,r.z)/6.28318,
         if (somme) { const p = ecran(au(MP, 0, 1.3, 0)) || [180, 330]; sauts.push({ m: motG + "+" + somme, x: borne(p[0], 80, 280), y: borne(p[1], 190, 430) - (motG ? 26 : 0), px: tonG ? 26 : 20, c: tonG ? OR : motG ? "#8FE3FF" : C, t: tv }); }
         if (s.phase === "glisse" && !calme && iq < 5 && Math.random() < dt * s.v * 0.9) givre(1, Math.random() < 0.5 ? 1 : -1, 0.3, 1.1, BL); if (s.phase === "glisse" && !calme && Math.abs(s.br) > 0.55 && Math.random() < dt * 40) givre(1, Math.sign(s.br), 0.35, 2.2, BL); if (s.dans && Math.random() < dt * 50) givre(2, Math.random() < 0.5 ? 1 : -1, 0.35, 4, ["#9AD8FF", "#E8F8FF"]);
         if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ serie: s.serie, vitesse: s.v });
-        if (s.phase !== "fiche" && opt.onScore) { const v = score(s); if (v !== direct) { direct = v; opt.onScore(v); } }
+        if (s.phase !== "fiche" && opt.onScore) { const v = score(s), en = Math.round(enVue(s) / 10) * 10; if (v !== direct || en !== vueE) { direct = v; vueE = en; opt.onScore(v, en); } }
         if (s.fini) { clos = true; lache(); if (s.reussi && !calme) for (let i = 0; i < 70; i++) confettis.push([Math.random() * W, 40 - Math.random() * 260, 0, 170 + Math.random() * 150, Math.random() * 6, [O, Y, G, P, "#8FE3FF", C][i % 6]]); const st = Object.assign({}, s.stats), d = resume() + (s.stats.dores && !T.but.l ? ", " + pl(s.stats.dores, "virage doré", "virages dorés") : "") + (s.frot ? ", " + pl(s.frot, "frottement", "frottements") : ", sans frotter") + (s.chutes ? ", " + pl(s.chutes, "retournement", "retournements") : ""); minuterie = setTimeout(() => { arret(); liberer(); retirer(); jeter(); if (!arrete) opt.onFin({ reussi: s.reussi, score: score(s), detail: d, stats: st }); }, s.gains.length ? 4200 : s.riv ? 2400 : 1700); }
       } else if (!s.motif) { s.d = Math.min(P1.m - 60, s.d + s.v * dt); s.v = Math.max(0, s.v - 6 * dt); s.q *= Math.max(0, 1 - 2 * dt); }
       for (let i = grains.length - 1; i >= 0; i--) { const b = grains[i]; b.t += dt; if (b.t > b.vie) { grains.splice(i, 1); continue; } b.v[1] -= 9 * dt; for (let k = 0; k < 3; k++) b.p[k] += b.v[k] * dt; }
@@ -769,6 +776,6 @@ void main(){ vec3 r=normalize(cf+cr*X.x+cu*X.y); float az=atan(r.x,r.z)/6.28318,
     niveau: n => { const t = tour(n), r = { titre: t.titre, objectif: t.objectif }; if (t.nouveau) r.nouveau = t.nouveau; return r; },
     regles: RG,
     jouer,
-    _coeur: { TIRAGES, graine: n => PharmacoSocle.graineNiveau("bobsleigh", n, TIRAGES[n]), creer, pas, score, tour, appuyer, partir, piste, piloter, lire, angle, REG, BAR, guide, fautes, encaisser, construire: M => construire(piste(M), LIEUX[M.lieu]), NIV, ENGINS, FENETRE, DEMI, CHUTE },
+    _coeur: { TIRAGES, graine: n => PharmacoSocle.graineNiveau("bobsleigh", n, TIRAGES[n]), creer, pas, score, enVue, tour, appuyer, partir, piste, piloter, lire, angle, REG, BAR, guide, fautes, encaisser, construire: M => construire(piste(M), LIEUX[M.lieu]), NIV, ENGINS, FENETRE, DEMI, CHUTE },
   };
 })();
