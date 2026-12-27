@@ -104,6 +104,18 @@
     rythmer: g => { main(g, 12, 8); for (const x of [3.6, 12, 20.4]) li(g, x, x === 12 ? 1.4 : 3, x, x === 12 ? 4.6 : 6.4); },
     viser: g => { main(g, 9, 9); pt(g, 18, 6, 3); li(g, 18, 1, 18, 2.6); li(g, 18, 9.4, 18, 11); li(g, 13, 6, 14.6, 6); li(g, 21.4, 6, 23, 6); },
     tourner: g => { main(g, 12, 9); ar(g, 12, 10, 8, .5, .93); li(g, 15.6, 5.4, 19.8, 6.2, 20.6, 1.8); },
+    // Les actions, pour les boutons du pavé (« garde » est plus haut)
+    sauter: g => { pt(g, 12, 4.4, 2.5); li(g, 4.6, 4.4, 8.4, 8.8, 15.6, 8.8, 19.4, 4.4); li(g, 12, 8.8, 12, 13); li(g, 8.6, 18.2, 7.2, 14.6, 12, 13, 16.8, 14.6, 15.4, 18.2); li(g, 5, 22, 19, 22); },
+    reception: g => { pt(g, 12, 4.6, 2.5); li(g, 2.6, 11.2, 8, 9, 16, 9, 21.4, 11.2); li(g, 12, 9, 12, 13.2); li(g, 6.8, 21.6, 6.2, 15.6, 12, 13.2, 17.8, 15.6, 17.2, 21.6); li(g, 2.4, 21.6, 21.6, 21.6); },
+    frapper: g => { li(g, 1.4, 9.4, 5.8, 9.4); g.quadraticCurveTo(7.4, 6.2, 10.6, 6.2); g.lineTo(15, 6.2); for (const y of [8, 11.6, 15.2]) g.arc(15, y, 1.8, -Math.PI / 2, Math.PI / 2); g.lineTo(10, 17); g.lineTo(5.8, 15.4); g.lineTo(1.4, 15.4); li(g, 11.6, 9.8, 15, 9.8); li(g, 11.6, 13.4, 15, 13.4); li(g, 19.8, 11.6, 22.6, 11.6); li(g, 19, 5.6, 21.2, 3.4); li(g, 19, 17.6, 21.2, 19.8); }, // le poing, de profil, et le choc
+    saisir: g => { li(g, 8, 2, 8, 5.6); g.quadraticCurveTo(4.6, 7, 4.6, 10.6); g.lineTo(4.6, 17.6); for (const x of [6.45, 10.15, 13.85, 17.55]) g.arc(x, 17.6, 1.85, Math.PI, 0, true); g.lineTo(19.4, 10.6); g.quadraticCurveTo(19.4, 7, 16, 5.6); g.lineTo(16, 2); for (const x of [8.3, 12, 15.7]) li(g, x, 12.6, x, 17.6); li(g, .8, 15, 2, 15); li(g, 22, 15, 23.2, 15); }, // la main se referme sur une barre
+    esquiver: g => { li(g, 4.4, 2.6, 4.4, 18.6); li(g, 1.2, 15.2, 4.4, 18.8, 7.6, 15.2); pt(g, 19.4, 5, 2.5); li(g, 17.6, 8.4, 13.8, 15); li(g, 10.4, 21.8, 13.8, 15, 17, 21.8); li(g, 10.4, 8.8, 16.6, 10.2, 21.8, 13.2); },
+    vriller: g => { pt(g, 12, 4, 2.5); li(g, 12, 7.6, 12, 13); li(g, 12, 19.6, 12, 22.2); g.moveTo(17.4, 9.8); g.bezierCurveTo(23.4, 11.4, 21.4, 16.4, 12, 16.4); g.bezierCurveTo(2.6, 16.4, .6, 11.4, 6.6, 9.8); li(g, 3.4, 7.2, 7, 9.7, 4.6, 13.4); },
+    grouper: g => { pt(g, 14.6, 5, 2.5); g.moveTo(10.4, 6.4); g.bezierCurveTo(1.6, 8.4, 2.4, 20.6, 10.6, 20.6); g.bezierCurveTo(14.4, 20.6, 14.4, 11.4, 18, 11.4); g.bezierCurveTo(21.8, 11.4, 19.6, 17, 17, 20.6); li(g, 9.2, 10.6, 11.4, 14.4); },
+    ouvrir: g => { pt(g, 12, 4, 2.5); li(g, 4.6, 4.6, 12, 9, 19.4, 4.6); li(g, 12, 9, 12, 14.2); li(g, 6.6, 21.8, 12, 14.2, 17.4, 21.8); li(g, 4.8, 10.6, 1.8, 13.6, 4.8, 16.6); li(g, 19.2, 10.6, 22.2, 13.6, 19.2, 16.6); },
+    passer: g => { pt(g, 4.8, 13.4, 3); g.moveTo(5.2, 6.8); g.quadraticCurveTo(8.8, 2.4, 12.8, 6.6); li(g, 12.8, 2.4, 13, 6.8, 8.8, 6.9); pt(g, 18, 9, 2.7); g.moveTo(12.8, 21.4); g.bezierCurveTo(12.8, 13.4, 23.2, 13.4, 23.2, 21.4); },
+    tirer: g => { li(g, 2.4, 14.6, 2.4, 2.8, 21.6, 2.8, 21.6, 14.6); li(g, 7, 2.8, 7, 5.4); li(g, 17, 2.8, 17, 5.4); pt(g, 12, 19.2, 2.9); li(g, 12, 13.6, 12, 7); li(g, 8.6, 10, 12, 6.6, 15.4, 10); },
+    feinter: g => { li(g, 12.4, 22, 6.6, 14, 20, 8.2); li(g, 15.6, 5.8, 20.4, 8, 18.6, 12.8); li(g, 5.4, 10.6, 5, 8.8); li(g, 4.4, 5.6, 4, 3.8); },
   };
   let colles = new Map(); if (root.document && root.document.addEventListener) root.document.addEventListener("visibilitychange", () => { colles = new Map(); }); // un navigateur peut vider les images gardées d'un onglet mis de côté
   const clair = c => { const m = /^#(..)(..)(..)/.exec(c); return !m || parseInt(m[1], 16) * .3 + parseInt(m[2], 16) * .59 + parseInt(m[3], 16) * .11 > 110; };
