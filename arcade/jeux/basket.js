@@ -174,9 +174,12 @@
       else if (!pire) { let r = -1; for (const [a1, f1] of [[a, f], [0, 0], [0, 0.04], [0, 0.07], [0, -0.04], [0, 0.1]]) { const w = tir(s, m, o, a1, f1, undefined, undefined, A).v, q = essai(s, m, o, w).r; if (q > r) { r = q; v = w; } if (q === 3) break; } }
       else if (pire === 1) v = chercher(s, m, o, a, f, s.h() < chance);
       else { let k = 1; const a2 = K.bleu ? K.a : a, f2 = K.bleu ? K.f : f; do { v = tir(s, m, o, a2 * k, f2 * k, undefined, undefined, A).v; k *= 1.15; } while (essai(s, m, o, v).r && k < 4); }
+      // La bonne hauteur choisie, un geste presque bon ne tape pas l'obstacle : seul le choix de la hauteur, ou une vraie faute, l'envoie dedans.
+      const parf = main(s, m, 0), cible = K.bleu ? J : { a: 0, f: 0 }, passe = pire < 2 && heurte(s, m, parf, tir(s, m, parf, cible.a, cible.f, undefined, undefined, A).v) < 0;
+      if (passe && pire && heurte(s, m, o, v) >= 0) { const dedans = !!essai(s, m, o, v).r; for (let i = 0; i < 6; i++) { const w = chercher(s, m, o, a || 0.05, f || 0.1, dedans); if (heurte(s, m, o, w) < 0) { v = w; break; } } }
       b = nouveau(m, o, v);
       // La route barrée : le contreur en l'air (ou bras levés devant un tir tendu), la pile trop haute, la gaine trop basse.
-      if (heurte(s, m, o, v) >= 0) { const q = obstacle(s); bloc = { f: q.f - 0.32, mot: q.type === "gaine" || q.type === "charge" && s.arc === 2 ? "Trop haut" : "Trop tendu", ob: q }; }
+      if (!passe && heurte(s, m, o, v) >= 0) { const q = obstacle(s); bloc = { f: q.f - 0.32, mot: q.type === "gaine" || q.type === "charge" && s.arc === 2 ? "Trop haut" : "Trop tendu", ob: q }; }
       if (s.arc < 2) for (const d of s.def) if ((d.y > 0.14 || s.arc === 0) && Math.abs(d.q) < 0.45) bloc = { f: d.d.z - 0.45, mot: "Contré", d };
       if (bloc) { pire = 2; mot = bloc.mot; b.bloc = bloc; }
     }
@@ -184,7 +187,7 @@
     s.verdicts.push([pire, mot, x.e]); s.suite = { e, t: 0, dunk: g.dunk, tA: s.tA, i: s.i, lat: b.lat || 0, cx: s.cx, rate: g.dunk && pire === 2, arc: s.arc }; s.g = null; if (g.offert) s.dunk = false; else s.i++;
     if (b.fin1) { s.sonne = true; s.bonusT = s.reste / p.T; s.evts.push({ k: "buzzer" }); } else if ((s.i < p.nb && suivant(s).e === x.e || s.dunk)) preparer(s); s.evts.push({ k: "lance", b }); return b;
   }
-  const tolere = p => Math.max(0.45, 0.85 - 0.03 * p.n);
+  const tolere = p => Math.max(0.5, 0.9 - 0.022 * p.n);
   // Le dunk : au vert, le ballon est claqué dans le cercle ; presque, il roule dessus et tombe dedans ; sinon il échappe.
   function smasher(s, m, e, ct, pris) {
     const u = posP(s.p, s.t), D = course(e, s.tA, m.D); let b;
@@ -696,10 +699,12 @@
 
     /* ----- le décor en réserve ----- */
     const reserve = document.createElement("canvas"), rg = reserve.getContext("2d"); let cle = "";
+    // Les bords assombris, une fois pour toutes dans le décor en réserve : un voile plein écran à chaque image coûtait un tiers du temps de dessin.
+    const ombrer = g => { const q = g.createRadialGradient(180, 300, 200, 180, 310, 420); q.addColorStop(0, "rgba(" + LI.vig + ",0)"); q.addColorStop(1, "rgba(" + LI.vig + ",.55)"); g.fillStyle = q; g.fillRect(-10, -10, W + 20, H + 20); };
     function decor() {
       const k = cam.map(v => v.toFixed(4)).join("/") + "/" + cv.width + "/" + s.eCour, bouge = s.dep > 0 && !allege; ctx.fillStyle = "#1B0E44"; ctx.fillRect(-20, -20, W + 40, H + 40);   // fond plein à chaque image : un décor purgé par le navigateur ne laisse pas de traînées
-      if (bouge) { E.g = ctx; LI.peindre(E); cle = ""; return; }
-      if (k !== cle) { reserve.width = cv.width; reserve.height = cv.height; rg.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0); E.g = rg; LI.peindre(E); marques(); E.g = ctx; cle = k; } ctx.drawImage(reserve, 0, 0, W, H);
+      if (bouge) { E.g = ctx; LI.peindre(E); ombrer(ctx); cle = ""; return; }
+      if (k !== cle) { reserve.width = cv.width; reserve.height = cv.height; rg.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0); E.g = rg; LI.peindre(E); marques(); ombrer(rg); E.g = ctx; cle = k; } ctx.drawImage(reserve, 0, 0, W, H);
     }
     // Au sol, la marque de l'étape suivante.
     function marques() { const e = p.E[s.eCour + 1], c = p.E[s.eCour]; if (!e || e[0] === c[0] && e[1] === c[1]) return; const q = marque(e[0], e[1]); if (E.prof(q.x, q.z) < 1.5) return; E.disque(q.x, q.z, 0.34, "rgba(255,251,242,.85)", 0.003); E.disque(q.x, q.z, 0.27, "#4A2DA0", 0.004); }
@@ -778,13 +783,22 @@
     const etal = K => [K.m.x - K.m.dx * K.m.sig * 0.78 + K.m.ux * 0.1, 0.66, K.m.z - K.m.dz * K.m.sig * 0.78 + K.m.uz * 0.1];
     function dChariot(K) {
       const x = tirDe(s); if (s.dep > 0 || x.passe || x.course || x.contre || clos) return; const m = K.m, c = etal(K), nb = x.nb, reste = Math.max(0, p.tirs.filter((t, i) => t.e === s.eCour && i >= s.i).length - (enMain() && s.pret <= 0.3 && !s.dunk ? 1 : 0)), at = (a, y, f) => [c[0] + m.dx * a + m.ux * f, y, c[2] + m.dz * a + m.uz * f], w = 0.13 * nb;
+      const or = p.tirs.some(t => t.e === s.eCour && t.or), h = E.P(...c), k = h[2], l = (w + 0.3) * k; calque("chariot", vueFixe() + "/" + s.eCour + "/" + reste, [h[0] - l, h[1] - 0.3 * k, 2 * l, 1.25 * k], ctx => {
       E.ombre(c[0], c[2], w + 0.1, 0.2, 0.4); for (const a of [-w, w]) { E.trait(at(a, 0.08, 0), at(a, 0.72, 0), "#1B0550", 0.075); E.trait(at(a, 0.08, 0), at(a, 0.72, 0), "#B9A6F0", 0.045); const q = E.P(...at(a, 0.05, 0)); ctx.fillStyle = "#1B0550"; ctx.beginPath(); ctx.arc(q[0], q[1], 0.055 * q[2], 0, 6.3); ctx.fill(); }
-      const or = p.tirs.some(t => t.e === s.eCour && t.or); for (const y of [0.5, 0.22]) { E.trait(at(-w, y, 0), at(w, y, 0), "#1B0550", 0.085); E.trait(at(-w, y, 0), at(w, y, 0), "#7A5BE0", 0.05); } for (let i = 0; i < reste; i++) { const q = E.P(...at((i - (nb - 1) / 2) * 0.25 * m.sig, 0.66, 0)); sphere(q[0], q[1], REG.r * q[2], tenue(0.2), or && i === 0); }
+      for (const y of [0.5, 0.22]) { E.trait(at(-w, y, 0), at(w, y, 0), "#1B0550", 0.085); E.trait(at(-w, y, 0), at(w, y, 0), "#7A5BE0", 0.05); } for (let i = 0; i < reste; i++) { const q = E.P(...at((i - (nb - 1) / 2) * 0.25 * m.sig, 0.66, 0)); sphere(q[0], q[1], REG.r * q[2], tenue(0.2), or && i === 0); } });
     }
+    // Ce qui ne bouge pas d'une image à l'autre se peint une fois sur un petit calque, puis se recopie ; repeint toutes les deux secondes, au cas où le navigateur l'aurait vidé.
+    const calques = {};
+    function calque(nom, cle, [x0, y0, w, h], peindre, alpha) {
+      const k = cv.width / W, x = Math.floor(x0 * k), y = Math.floor(y0 * k), l = Math.ceil(w * k) + 1, t = Math.ceil(h * k) + 1, q = calques[nom] || (calques[nom] = { c: document.createElement("canvas"), cle: "" }), c1 = [cle, x, y, l, t, cv.width, Math.floor(horl / 2)].join("/");
+      if (q.cle !== c1) { q.cle = c1; if (q.c.width !== l || q.c.height !== t) { q.c.width = l; q.c.height = t; } const g = q.c.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, l, t); g.setTransform(k, 0, 0, k, -x, -y); const av = E.g; E.g = g; peindre(g); E.g = av; }
+      ctx.save(); if (alpha !== undefined) ctx.globalAlpha = alpha; ctx.drawImage(q.c, x / k, y / k, l / k, t / k); ctx.restore();
+    }
+    const vueFixe = () => cam.map(v => v.toFixed(3)).join("/");
     // Le coéquipier : il passe, le tireur peut sauter avant que le ballon arrive.
     const placeAmi = K => { const m = K.m, a = m.sig * 1.75, f = 0.75; return { x: m.x + m.dx * a + m.ux * f, z: m.z + m.dz * a + m.uz * f }; };
     function dAmi(K) {
-      const q = placeAmi(K), lance = borne(1 - s.vol / REG.vol, 0, 1), P = s.vol > 0 && s.pret <= 0 ? melPose(POSE.pret, Object.assign({}, POSE.repos, { hip: 0.88, lean: 0.25, R: [-0.35, 1.4, 0.3], L: [-0.5, 1.4, 0.25] }), doux(lance * 4)) : POSE.repos; if (P.b && lance > 0.1) P.b = undefined; repere(E, q.x, q.z, 0, 0.3); joueur(E, { x: q.x, z: q.z, m: K.m, sig: K.sig, h: 0, P, tenue: AMI, sphere: (x, y, r) => sphere(x, y, r, tenue(0.3), estOr(s)) });
+      const q = placeAmi(K), lance = borne(1 - s.vol / REG.vol, 0, 1), P = s.vol > 0 && s.pret <= 0 ? melPose(POSE.pret, Object.assign({}, POSE.repos, { hip: 0.88, lean: 0.25, R: [-0.35, 1.4, 0.3], L: [-0.5, 1.4, 0.25] }), doux(lance * 4)) : POSE.repos; if (P.b && lance > 0.1) P.b = undefined; const peindre = () => { repere(E, q.x, q.z, 0, 0.3); joueur(E, { x: q.x, z: q.z, m: K.m, sig: K.sig, h: 0, P, tenue: AMI, sphere: (x, y, r) => sphere(x, y, r, tenue(0.3), estOr(s)) }); }; if (P !== POSE.repos) return peindre(); const a = E.P(q.x, 0, q.z), k = a[2]; calque("ami", vueFixe(), [a[0] - 0.75 * k, a[1] - 2.1 * k, 1.5 * k, 2.4 * k], peindre);
     }
     function dPasse(K) { if (s.vol <= 0 || s.pret > 0 || !tirDe(s).passe || s.dunk || s.dep > 0) return; const q = placeAmi(K), u = borne(1.1 - 1.1 * s.vol / REG.vol, 0, 1), a = E.P(q.x, 1.4, q.z), m = K.m, b = E.P(K.x + m.dx * m.sig * 0.3 + m.ux * 0.3, 1.25 + K.h, K.z + m.dz * m.sig * 0.3 + m.uz * 0.3); if (u <= 0.05) return; sphere(mel(a[0], b[0], u), mel(a[1], b[1], u) - 26 * u * (1 - u) * 4 * 0.5, mel(a[2], b[2], u) * REG.r * 1.1, tenue(u * 8), estOr(s)); }
     let K = null;
@@ -828,7 +842,7 @@
     /* ----- les touches de hauteur : les boutons ronds de la salle, chacun porte le chemin du ballon ; appuyer dessus fait déjà sauter ----- */
     function dTouches() {
       if (!p.arcs || clos) return; const x = tirDe(s), special = !s.dunk && !x.contre && s.dep <= 0 && (x.mur || s.def.length), bonne = special ? bonneHauteur() : 1, montre = special && (p.conseil || !s.passes || !s.passes[x.mur || "c"]), eteint = s.dunk || x.contre;
-      TX.forEach((X, i) => { const on = s.g ? s.arc === i : false; ctx.save(); ctx.globalAlpha = s.g && !on ? 0.5 : 1; PharmacoSocle.pave.bouton(ctx, X, TY, TR, { mot: HAUT[i], picto: chemin(i), couleur: TEINTE[i], etat: eteint ? "eteint" : montre && i === bonne && !s.g ? "conseille" : "pret" }, on); ctx.restore(); });
+      TX.forEach((X, i) => { const on = s.g ? s.arc === i : false; const etat = eteint ? "eteint" : montre && i === bonne && !s.g ? "conseille" : "pret"; calque("touche" + i, etat + on, [X - 42, TY - 44, 84, 86], g => PharmacoSocle.pave.bouton(g, X, TY, TR, { mot: HAUT[i], picto: chemin(i), couleur: TEINTE[i], etat }, on), s.g && !on ? 0.5 : 1); });
     }
     /* ----- près du joueur : le multiplicateur, la série ; une aide d'un mot jusqu'au premier panier ----- */
     function autour() {
@@ -897,7 +911,6 @@
     function auClavier(dt) { if (clavier) for (const k in tc) { tc[k] += dt; if (tc[k] > 0.12) pousser(k, (tc[k] < 0.45 ? 55 : 95) * dt); } }
 
     /* ----- une image ----- */
-    let vignette = null, vR = 0;
     function dessiner(dt) {
       const m = lieuTir(s), u = posP(p, s.t), x = tirDe(s); if (s.dep > 0 && !allege) { const k = doux(1 - s.dep / REG.dep); cam = [mel(de[0], m.phi, k), mel(de[1], m.D, k), mel(de[2], m.sig, k)]; } else cam = [m.phi, m.D, m.sig]; E.g = ctx; E.regler(...cam); K = corps();
       const smash = s.g && s.g.dunk && s.g.t > s.tA - 0.5 || s.suite && s.suite.dunk && s.suite.t < 0.6, Z = calme ? 1 : smash ? 1.16 : s.sonne && !clos ? 1.09 : 1; zoom += (Z - zoom) * Math.min(1, dt * 4); const c = E.P(u[0], REG.hp, u[1]); ctx.save(); if (zoom > 1.001) { ctx.translate(c[0], c[1]); ctx.scale(zoom, zoom); ctx.translate(-c[0], -c[1]); }
@@ -912,7 +925,6 @@
       LISTE.sort((a, b) => b[0] - a[0]); for (const q of LISTE) q[1](); dPasse(K);
       for (const q of traine) { ctx.globalAlpha = 0.5 * (1 - q.t / 0.4); ctx.fillStyle = q.t < 0.14 ? "#FFE08A" : q.t < 0.26 ? "#FF9A3A" : "#D8402B"; ctx.beginPath(); ctx.arc(q.x, q.y - q.t * 24, q.r * (1 - q.t / 0.5), 0, 6.3); ctx.fill(); } ctx.globalAlpha = 1;
       if (LI.devant && !allege) LI.devant(E, horl, ctx, s, calme);
-      if (vR !== cv.width) { vR = cv.width; vignette = ctx.createRadialGradient(180, 300, 200, 180, 310, 420); vignette.addColorStop(0, "rgba(" + LI.vig + ",0)"); vignette.addColorStop(1, "rgba(" + LI.vig + ",.55)"); } ctx.fillStyle = vignette; ctx.fillRect(-10, -10, W + 20, H + 20);
       enseigne(u); dVisee(dt); if (!clos) dJauge();
       for (const q of parts) { ctx.save(); ctx.globalAlpha = borne((q.d - q.t) * 3, 0, 1); ctx.translate(q.x, q.y); ctx.rotate(q.r + q.w * q.t); ctx.fillStyle = q.c; if (q.f === 0) { ctx.beginPath(); ctx.arc(0, 0, 3, 0, 6.3); ctx.fill(); } else if (q.f === 1) { ctx.beginPath(); ctx.roundRect(-5, -2, 5, 4, [2, 0, 0, 2]); ctx.fill(); ctx.fillStyle = C; ctx.beginPath(); ctx.roundRect(0, -2, 5, 4, [0, 2, 2, 0]); ctx.fill(); } else { ctx.beginPath(); ctx.moveTo(-5, 0); ctx.quadraticCurveTo(0, -5, 5, 0); ctx.quadraticCurveTo(0, 4, -5, 0); ctx.fill(); } ctx.restore(); }
       ctx.restore(); autour(); dTouches(); tableau();
@@ -928,14 +940,17 @@
       minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin({ reussi: s.reussi, score: score(s), detail: d.join(", "), stats: Object.assign({}, st) }); }, 1700);
     }
     // Temps réel, et non le pas borné à 50 ms de la boucle commune : sous 20 images par seconde, la partie ralentirait. Le cœur avance toujours par pas de 1/240 s.
-    // Sous 40 images par seconde pendant deux secondes, le décor seul s'allège : ni pluie ni nuages, changement de marque sans travelling.
+    // Sous 28 images par seconde plus d'une seconde, la toile perd un cran de finesse, quatre au plus ; ensuite seulement le décor s'allège : ni pluie ni nuages, changement de marque sans travelling.
+    let finesse = 1, largeur = cv.width, pose = cv.width;
     const arret = boucle(pasBorne => {
-      const ici = performance.now(), d = avant ? (ici - avant) / 1000 : pasBorne, dt = d > 0.5 ? pasBorne : d; avant = ici; image = ici; lents = d > 0.036 ? lents + dt : Math.max(0, lents - 2 * dt); if (lents > 2 && !allege) allege = stop.allege = true;
+      const ici = performance.now(), d = avant ? (ici - avant) / 1000 : pasBorne, dt = d > 0.5 ? pasBorne : d; avant = ici; image = ici; lents = d > 0.036 ? lents + dt : Math.max(0, lents - dt); if (lents > 1 && !allege) { lents = 0; if (finesse > 0.46 && largeur * finesse > cv.clientWidth * 1.15) finesse *= 0.82; else allege = stop.allege = true; }
+      if (cv.width !== pose) largeur = cv.width;   // l'écran a tourné : la salle a refait la toile
+      if (cv.width !== Math.round(largeur * finesse)) { const h = cv.height / cv.width; cv.width = Math.round(largeur * finesse); cv.height = Math.round(cv.width * h); ctx.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0); } pose = cv.width;
       horl += dt; if (fiche) ficheT += dt; else {
         const lent = s.sonne && enJeu(s) && !clos ? 0.62 : 1;                  // le dernier ballon en l'air : le temps se retient
         if (!clos) {
           auClavier(dt); if (!depart && s.g && s.g.lache === null && !clavier) abandonner(s); const av = Math.ceil(s.reste); pas(s, dt * lent); if (s.parti && !s.sonne && s.reste < 5 && Math.ceil(s.reste) < av) { son("coeur"); bat = 1; }
-          for (const e of s.evts) { if (JOUE[e.k]) JOUE[e.k](e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k, { combo: s.serie, force: e.k === "arceau" || e.k === "planche" ? (e.v || 3) / 6 : 0.6 }); } s.evts.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: s.fini ? 99 : s.reste });
+          for (const e of s.evts) { if (JOUE[e.k]) JOUE[e.k](e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k === "panier" ? (e.b.dunk ? "smash" : e.b.or || e.b.fin1 ? "parOr" : e.direct ? "net" : e.planche ? "parPlanche" : "panier") : e.k === "feinte" && !e.oui ? "mefie" : e.k, { combo: s.serie, force: /^(arceau|planche|sol)$/.test(e.k) ? (e.v || 3) / 6 : 0.6 }); } s.evts.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: s.fini ? 99 : s.reste });
           const v = score(s); if (v !== direct) { direct = v; if (opt.onScore) try { opt.onScore(v); } catch (e) {} } if (s.fini) finir();
         }
         else { tFin += dt; for (const b of s.balles) { b.fin = (b.fin || 0) + dt; volBalle(s, b, s.t, Math.min(dt, 0.02)); } for (let i = s.balles.length - 1; i >= 0; i--) if (s.balles[i].fin > 2.2) s.balles.splice(i, 1); s.evts.length = 0; }

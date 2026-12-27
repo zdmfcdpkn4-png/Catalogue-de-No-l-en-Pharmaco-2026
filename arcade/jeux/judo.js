@@ -1,202 +1,182 @@
-/* Judo d'arcade : « Le tatami de la réserve », jeu de la salle (demande du pharmacien, 24 décembre ; repris le 26 : un seul geste, vue de profil).
-   Contrat : outils/arcade/CONTRAT.md. Une seule loi, du premier au dernier niveau : TIREZ DU CÔTÉ OÙ IL VA, LÂCHEZ AU VERT. C'est le joueur qui provoque
-   le déséquilibre ; tirer avec le mouvement de l'autre le charge bien plus vite. Quand il attaque (rouge), même loi : partez avec lui, et c'est lui
-   qui vole. Projeté, un appui quand la main frappe le tatami amortit la chute. Aucun coup frappé, aucune clé, aucun étranglement : des mascottes
-   rembourrées, un tatami moelleux, un salut au début et à la fin.
+/* Judo d'arcade : « Le tatami de la réserve », jeu de la salle (demande du pharmacien, 24 décembre). Contrat : outils/arcade/CONTRAT.md.
+   Une seule loi, vraie du premier au dernier niveau : ON SAISIT, IL PENCHE, ON LE PROJETTE DU MÊME CÔTÉ QUAND L'ANNEAU EST VERT. Commande refaite le
+   27 décembre (pavé commun, retours du pharmacien sur iPhone) : la croix donne le sens, le bouton agit, deux à quatre appuis par technique.
+   Un niveau est une partition fixe d'échanges, la même pour tous et à chaque essai ; le score du haut est la somme exacte des « + points » du jeu.
+   Aucun coup frappé, aucune clé, aucun étranglement : des mascottes rembourrées, un tatami moelleux, un salut au début et à la fin.
    Quatre parties : le cœur (sans dessin, pas fixe, éprouvé par outils/arcade/judo-etalon.js), les corps en volume, les lieux, puis les règles et la partie. */
 (() => {
   const { N, C, Y, O, P, V, G, R, B, W, monter, boucle, texte, vib } = PharmacoSocle;
   const { picto } = PharmacoSocle;
-  const H = 620, HAUT = 58, PI = Math.PI, ICI = typeof document !== "undefined" && document.currentScript ? document.currentScript.src.replace(/[^/]*$/, "") : "";
+  const H = 640, HAUT = 58, PAVE = H - 192, PI = Math.PI, ICI = typeof document !== "undefined" && document.currentScript ? document.currentScript.src.replace(/[^/]*$/, "") : "";
   const borne = (x, a, b) => x < a ? a : x > b ? b : x, mel = (a, b, t) => a + (b - a) * t, doux = t => (t = borne(t, 0, 1), t * t * (3 - 2 * t)), dedans = (t, a, b) => borne((t - a) / (b - a), 0, 1);
 
   /* ==================== 1. Le cœur ==================== */
-  // Quatre sens, vus à l'écran : vers vous, vers le fond du tapis (loin de vous), en bas (faucher), en haut (soulever).
-  const GA = 0, DR = 1, BA = 2, HA = 3, CONTRAIRE = [1, 0, 3, 2], DEUX = [GA, DR], TROIS = [GA, DR, BA], QUATRE = [GA, DR, BA, HA];
-  // Le sens choisit la prise. Noms de la nomenclature du Kodokan ; les deux dernières répondent à une attaque.
-  const PRISES = {
-    seoi: { nom: "Ippon-seoi-nage", clair: "par-dessus l'épaule" }, osoto: { nom: "O-soto-gari", clair: "le grand fauchage" }, deashi: { nom: "De-ashi-barai", clair: "le balayage du pied" },
-    kata: { nom: "Kata-guruma", clair: "la roue des épaules" }, tomoe: { nom: "Tomoe-nage", clair: "la planchette" }, sukashi: { nom: "Uchi-mata-sukashi", clair: "l'esquive" },
-  }, PRISE = ["seoi", "osoto", "deashi", "kata"];
-  // orange : déséquilibré, waza-ari ; vert : ippon ; puis il s'accroche. Pour une attaque : orangeA, vertA. mini : en dessous, la traction ne compte pas.
+  // Le joueur : croix(s, cran) de 0 en haut à 3 à gauche, -1 lâchée ; appui(s, b) et lacher(s, b) : 0 jaune (Saisis, puis Projette), 1 orange (Balaye, Soulève), 2 bleu (Pare, Amortis).
+  // Quatre sens, vus à l'écran, pour les corps : vers vous, loin de vous, en bas (faucher), en haut (soulever).
+  const GA = 0, DR = 1, BA = 2, HA = 3, SENS = [HA, DR, BA, GA], AUTRE = [2, 3, 0, 1];
   const REG = {
-    pas: 1 / 120, salut: 0.85, mini: 0.22, orange: 0.58, vert: 0.87, orangeA: 0.62, vertA: 0.82, sursisA: 0.07, tampon: 0.12, ippon: 0.94, waza: 0.74, maitre: 0.98, subie: 1.05, impact: 0.7, amortiAvant: 0.3, amortiApres: 0.14,
-    releve: 0.32, sonne: 0.4, accroche: 0.22, change: 0.75, comp: 0.7, contre: 0.42, tire: 0.2, elan: 0.75, solVert: 0.29, solOrange: 0.5, attenteGeste: 4, or: 16, passif: 6,
+    pas: 1 / 120, salut: 2.2, repos: 2.2, orange: 0.55, vert: 0.82, coeur: 0.92, ippon: 0.88, waza: 0.72, subie: 1, impact: 0.7, amortiAvant: 0.3, amortiApres: 0.14, releve: 0.32, libre: 0.15,
+    tampon: 0.28, memoire: 0.45, croix: 0.24, toc: 0.34, pile: 0.1, tard: 0.07, reprise: 0.45, charge: 0.85, zone: [0.58, 0.92], trop: 1.25, ko: 0.36, sursaut: 0.3, large: 0.175, vite: 0.85, sansFaute: 2530, prime: 70, serie: 0.02, serieMax: 6,
   };
-  // but : points à marquer (ippon 2, waza-ari 1) dans le temps, avant « eux » chutes ; au gong, s'il ne manque qu'un ippon, un point d'or se joue à la première projection. bouge : durée d'un de ses mouvements. tele : temps pour le déséquilibrer à fond quand on
-  // tire avec lui ; fen : combien de temps il reste au bord. att : part des attaques ; teleA : leur durée. suite : l'enchaînement est ouvert.
+  // Un geste de la partition. S : saisir ; gP, dP : projeter vers la gauche, la droite ; O : petit balayage ; bO : balayer vers le bas ; hO~ : soulever, en tenant ; B : parer son attaque ; !B : il riposte au milieu.
+  const lire = { S: { t: "saisir", b: 0, a: 1 }, gP: { t: "projeter", b: 0, c: 3, a: 2 }, dP: { t: "projeter", b: 0, c: 1, a: 2 }, O: { t: "balayer", b: 1, a: 1 }, bO: { t: "projeter", b: 1, c: 2, a: 2 }, "hO~": { t: "porter", b: 1, c: 0, tenu: true, a: 2 }, B: { t: "parer", b: 2, a: 1 }, "!B": { t: "parer", b: 2, a: 1, milieu: true } };
+  // Les techniques, aux noms du Kodokan. prise : le vol qui la finit (voir VOLS). Les enchaînements en deux temps commencent par ko-uchi-gari, le petit fauchage intérieur.
+  const TECHNIQUES = {
+    s: { nom: "Ippon-seoi-nage", clair: "par-dessus l'épaule", prise: "seoi", g: ["S", "gP"] }, o: { nom: "O-soto-gari", clair: "le grand fauchage", prise: "osoto", g: ["S", "dP"] }, b: { nom: "De-ashi-barai", clair: "le balayage du pied", prise: "deashi", g: ["S", "bO"] },
+    t: { nom: "Tomoe-nage", clair: "parade, puis planchette", prise: "tomoe", g: ["B", "gP"] }, k: { nom: "Uchi-mata-sukashi", clair: "parade, puis esquive", prise: "sukashi", g: ["B", "dP"] },
+    e: { nom: "Ko-uchi et seoi", clair: "balayage, puis épaule", prise: "seoi", g: ["S", "O", "gP"] }, f: { nom: "Ko-uchi et o-soto", clair: "balayage, puis fauchage", prise: "osoto", g: ["S", "O", "dP"] },
+    r: { nom: "Kata-guruma", clair: "la roue des épaules", prise: "kata", g: ["S", "hO~"] }, c: { nom: "Seoi sous pression", clair: "il riposte, vous passez", prise: "seoi", g: ["S", "!B", "gP"] }, d: { nom: "O-soto sous pression", clair: "il riposte, vous fauchez", prise: "osoto", g: ["S", "!B", "dP"] },
+    a: { nom: "Parade et balayage", clair: "sa force, votre pied", prise: "deashi", g: ["B", "bO"] }, z: { nom: "Ko-uchi et roue", clair: "balayage, puis grande roue", prise: "kata", g: ["S", "O", "hO~"] }, y: { nom: "Contre en trois temps", clair: "parade, balayage, fauchage", prise: "osoto", g: ["B", "O", "dP"] },
+  };
+  for (const k in TECHNIQUES) { const T = TECHNIQUES[k]; T.cle = k; T.appuis = T.g.reduce((a, g) => a + lire[g].a, 0); }
+  // script : une ligne par assaut, un mot par échange : la technique ; en capitale, il feinte d'abord de l'autre côté ; après le point, le sol : les côtés où il pousse pour s'évader.
+  // neuf : la technique apprise. eux : chutes permises. ferme : la partition ne montre plus que le geste en cours. or : le dernier échange compte double.
   const DESSINES = [
-    { lieu: "reserve", advs: ["ouatine"], titre: "Le dojo de la réserve", objectif: "Projeter Ouatine 10 fois en 15 essais", nb: 15, but: 10, dirs: DEUX, bouge: [1.3, 1.9], tele: 0.95, fen: 0.4, att: 0 },
-    { lieu: "jardin", advs: ["bouchon"], titre: "Bouchon sous les cerisiers", but: 28, eux: 5, temps: 50, dirs: DEUX, bouge: [1.1, 1.7], tele: 0.86, fen: 0.24, att: 0.3, punit: 0.2, teleA: 1.0, nouveau: "Il attaque en rouge : partez avec lui" },
-    { lieu: "vapeur", advs: ["mortier"], titre: "Père Mortier, poids lourd", but: 30, eux: 5, temps: 43, dirs: TROIS, bouge: [1.1, 1.6], tele: 0.82, fen: 0.21, att: 0.28, punit: 0.25, teleA: 0.96, lourd: 1, nouveau: "Trop lourd à l'arrêt : ne tirez que là où il va" },
-    { lieu: "marche", advs: ["sparadra"], titre: "Sparadra, vif et farceur", but: 28, eux: 4, temps: 38, dirs: QUATRE, bouge: [0.9, 1.4], tele: 0.78, fen: 0.17, att: 0.28, punit: 0.2, teleA: 0.93, feinte: 0.36, suite: 1, nouveau: "Quatre sens, des feintes, et vos enchaînements" },
-    { lieu: "froid", advs: ["packou"], mode: "sol", titre: "Au sol en chambre froide", but: 18, eux: 3, temps: 41, dirs: DEUX, bouge: [1.0, 1.5], tele: 0.7, fen: 0.2, att: 0, tient: 2.0, vif: 2.2, nouveau: "Au sol, ne le lâchez pas : suivez-le du doigt" },
-    { lieu: "toit", advs: ["pipette"], titre: "Pipette sur le toit au couchant", but: 32, eux: 4, temps: 38, dirs: QUATRE, bouge: [0.9, 1.4], tele: 0.72, fen: 0.14, att: 0.28, punit: 0.25, teleA: 0.9, vent: 1, suite: 1, sol: 1.7, vif: 1.9, nouveau: "Le vent la pousse, et ça finit au sol" },
-    { lieu: "lampe", advs: ["fluorette"], titre: "Golden score à la lampe", but: 30, eux: 4, temps: 38, dirs: QUATRE, bouge: [0.85, 1.35], tele: 0.7, fen: 0.13, att: 0.28, punit: 0.25, teleA: 0.88, feinte: 0.18, or: 1, suite: 1, nouveau: "Dans le noir, la moindre projection vaut ippon" },
-    { lieu: "agitateur", advs: ["barreau"], titre: "Le tatami qui tourne", but: 32, eux: 4, temps: 41, dirs: QUATRE, bouge: [0.85, 1.35], tele: 0.68, fen: 0.12, att: 0.28, punit: 0.25, teleA: 0.87, feinte: 0.12, tourne: 1, suite: 1, sol: 1.8, vif: 1.9, nouveau: "Le plateau l'emporte : tirez dans son sens" },
-    { lieu: "stade", advs: ["bouchon", "mortier", "sparadra"], titre: "Par équipes de trois", but: 30, eux: 4, temps: 42, dirs: QUATRE, bouge: [0.8, 1.3], tele: 0.67, fen: 0.115, att: 0.28, punit: 0.3, teleA: 0.86, suite: 1, sol: 1.8, vif: 1.95, nouveau: "Trois adversaires, trois habitudes" },
-    { lieu: "bambous", advs: ["ampoulette", "alambic"], titre: "La ceinture noire et son maître", but: 26, eux: 4, temps: 44, dirs: QUATRE, bouge: [0.85, 1.35], tele: 0.65, fen: 0.12, att: 0.25, punit: 0.3, teleA: 0.86, malin: 1, suite: 1, nouveau: "Ils tiennent bon : feintez d'un côté, puis de l'autre" },
-    { lieu: "tournoi", advs: ["pipette", "sparadra", "alambic"], titre: "La finale du grand tournoi", but: 30, eux: 4, temps: 47, dirs: QUATRE, bouge: [0.8, 1.3], tele: 0.64, fen: 0.105, att: 0.3, punit: 0.3, teleA: 0.84, feinte: 0.12, suite: 1, sol: 1.8, vif: 1.95, nouveau: "Quart, demi, finale : tout le répertoire" },
+    { lieu: "reserve", advs: ["ouatine"], titre: "Le dojo de la réserve", boutons: 1, neuf: "s", eux: 9, script: ["s s o s o o", "o s o o s s o"] },
+    { lieu: "jardin", advs: ["bouchon"], titre: "Bouchon sous les cerisiers", boutons: 2, neuf: "b", eux: 9, script: ["s o b b s b", "b o s b", "o b s b o"], nouveau: "Le bouton orange : le balayage" },
+    { lieu: "vapeur", advs: ["mortier"], titre: "Père Mortier, poids lourd", boutons: 3, neuf: "t", eux: 3, script: ["s t o t b", "k t s k o", "t b k s t o"], lourd: 1, nouveau: "Le bouton bleu : parez, et c'est lui qui vole" },
+    { lieu: "marche", advs: ["sparadra"], titre: "Sparadra, vif et farceur", boutons: 3, neuf: "e", eux: 3, script: ["s e b e t", "f o e k f", "e t f b e k f"], nouveau: "Deux temps : un petit balayage, puis la prise" },
+    { lieu: "froid", advs: ["packou"], titre: "Au sol en chambre froide", boutons: 3, neuf: "s", eux: 3, script: ["s.g o.d b.gd t", "e.dg k.g o.gd f", "b.d t.dg e.g f.gd", "s.gdg k o.dgd e.gd"], nouveau: "Au sol, tenez-le : la croix du côté où il pousse" },
+    { lieu: "toit", advs: ["pipette"], titre: "Pipette sur le toit au couchant", boutons: 3, neuf: "r", eux: 2, vent: 1, script: ["r o s r.g", "e r t b.d k", "r f.gd r k s", "b r.dg e t.g r"], nouveau: "La grande roue : en haut, tenez l'orange, lâchez au vert" },
+    { lieu: "lampe", advs: ["fluorette"], titre: "Point d'or à la lampe", boutons: 3, neuf: "s", feinte: 1, eux: 2, or: 1, script: ["S o O r b", "O e S t.g f", "s S k r O", "f.dg S b O e.gd"], nouveau: "Il feinte : attendez qu'il change de côté" },
+    { lieu: "agitateur", advs: ["barreau"], titre: "Le tatami qui tourne", boutons: 3, neuf: "c", eux: 3, or: 1, tourne: 1, script: ["c s d b r e", "S c t.g d e k", "d O c k.d f", "r c.gd S d t c"], nouveau: "Il riposte au milieu : parez, puis finissez" },
+    { lieu: "stade", advs: ["bouchon", "mortier", "sparadra"], titre: "Par équipes de trois", boutons: 3, neuf: "a", eux: 2, or: 1, script: ["a s b a t e.g d", "a d.d r c f s O b", "e a S.gd c r o d f.g a.dg"], nouveau: "Trois adversaires, et la parade qui balaie" },
+    { lieu: "bambous", advs: ["ampoulette", "alambic"], titre: "La ceinture noire et son maître", boutons: 3, neuf: "z", eux: 2, or: 1, ferme: 1, script: ["z o S a r", "c.g z f O t", "d z.gd k S e", "a z O.dg c r", "z d t.gd z"], nouveau: "Quatre appuis, et la partition se dévoile au fil du geste" },
+    { lieu: "tournoi", advs: ["pipette", "sparadra", "alambic"], titre: "La finale du grand tournoi", boutons: 3, neuf: "y", eux: 2, or: 1, ferme: 1, script: ["y s z k.g d", "S y e a.gd r", "O c y z.d f", "t S.gdg y r d", "z y O c.dg y"], nouveau: "Le contre en trois temps, et tout le répertoire" },
   ];
-  // L'habitude de chacun, là où plusieurs adversaires se relaient (et dans la tournée) : elle s'ajoute aux réglages du niveau. TRAITS : son annonce, en une ligne.
-  const STYLES = { bouchon: { att: 0.42 }, mortier: { lourd: 1 }, sparadra: { feinte: 0.38 }, pipette: { sol: 1.8 }, alambic: { malin: 1, feinte: 0.15 }, ampoulette: { malin: 1 }, barreau: {}, fluorette: {}, packou: {}, ouatine: {} };
-  const TRAITS = { ouatine: "tout doux, tout léger", bouchon: "il fonce tout le temps", mortier: "lourd : suivez son pas", sparadra: "il change d'avis", packou: "coriace une fois au sol", pipette: "le vent la fait tanguer", fluorette: "elle brille dans le noir", barreau: "il tourne avec le sol", ampoulette: "elle attend votre feinte", alambic: "le maître du contre-pied" };
+  const TRAITS = { ouatine: "tout doux, tout léger", bouchon: "il se laisse balayer", mortier: "lourd : il lui faut du temps", sparadra: "vif : deux temps pour l'avoir", packou: "coriace une fois au sol", pipette: "le vent la fait tanguer", fluorette: "elle part d'un côté, puis de l'autre", barreau: "il riposte au milieu", ampoulette: "elle ne cède qu'aux longues prises", alambic: "le maître connaît tout" };
   const TOURNEE = [
-    { lieu: "toit", advs: ["sparadra", "pipette"], titre: "Tournée : la feinte et le vent", vent: 1, feinte: 0.24, sol: 1.8, nouveau: "La tournée : toujours plus vifs, et sans fin" },
-    { lieu: "lampe", advs: ["mortier", "fluorette"], titre: "Tournée : le géant dans le noir", or: 1 },
-    { lieu: "agitateur", advs: ["barreau", "bouchon"], titre: "Tournée : le tatami s'emballe", tourne: 1.4, feinte: 0.2, sol: 1.8 },
-    { lieu: "froid", advs: ["packou"], mode: "sol", titre: "Tournée : le sol glacé", tient: 2.4 },
-    { lieu: "tournoi", advs: ["ampoulette", "sparadra", "alambic"], titre: "Tournée : la revanche du maître", feinte: 0.15, sol: 1.8 },
+    { lieu: "toit", advs: ["sparadra", "pipette"], titre: "Tournée : la feinte et le vent", vent: 1, s: 7, nouveau: "La tournée : toujours plus vifs, et sans fin" }, { lieu: "lampe", advs: ["mortier", "fluorette"], titre: "Tournée : le géant dans le noir", s: 9 },
+    { lieu: "agitateur", advs: ["barreau", "bouchon"], titre: "Tournée : le tatami s'emballe", tourne: 1.5, s: 8 }, { lieu: "froid", advs: ["packou"], titre: "Tournée : le sol glacé", s: 7 }, { lieu: "tournoi", advs: ["ampoulette", "sparadra", "alambic"], titre: "Tournée : la revanche du maître", s: 10 },
   ];
   const NOMS = { ouatine: "Ouatine", bouchon: "Bouchon", mortier: "Père Mortier", sparadra: "Sparadra", packou: "Packou", pipette: "Pipette", fluorette: "Fluorette", barreau: "Barreau", ampoulette: "Ampoulette", alambic: "Maître Alambic" };
+  const fr = v => String(v).replace(/\B(?=(\d{3})+$)/g, " "), pasA = (a, b, n) => mel(a, b, Math.pow(n / 10, 0.85)); // d'un bout à l'autre des onze niveaux, d'un pas régulier
+  const lireLigne = l => l.split(" ").map(m => { const [a, c] = m.split("."), k = a.toLowerCase(); return { co: TECHNIQUES[k], feinte: a !== k, sol: (c || "").split("").filter(Boolean).map(x => x === "g" ? 3 : 1) }; });
+  const TOURS = {};
   function plan(n) {
-    n = Math.max(0, Math.floor(n) || 0); let L;
-    if (n < DESSINES.length) L = Object.assign({ n }, DESSINES[n]);
-    else { // la difficulté monte doucement et se tasse, sans jamais s'arrêter
-      const k = n - DESSINES.length, T = TOURNEE[k % TOURNEE.length], u = 1 - Math.pow(0.84, k + 1), tr = Math.floor(k / TOURNEE.length);
-      L = Object.assign({ n, punit: 0.5, but: 30, eux: 4, temps: Math.round(46 - 11 * u), dirs: QUATRE, suite: 1, bouge: [0.8 - 0.2 * u, 1.3 - 0.35 * u], tele: 0.64 - 0.18 * u, fen: 0.1 - 0.075 * u, att: 0.3 + 0.2 * u, teleA: 0.83 - 0.3 * u, vif: 2.2 + 1.6 * u }, T); if (T.mode === "sol") L.but = 16, L.att = 0, L.temps = 46; if (tr) { L.titre += " " + (tr + 1); delete L.nouveau; }
-    }
-    if (!L.objectif) L.objectif = L.but / 2 + (L.mode === "sol" ? " immobilisations en " : " ippons en ") + L.temps + " s, avant " + L.eux + (L.mode === "sol" ? " évasions" : " chutes");
-    return L;
+    n = Math.max(0, Math.floor(n) || 0); if (TOURS[n]) return TOURS[n]; let L; const m = Math.min(n, 10);
+    if (n < DESSINES.length) L = Object.assign({ n }, DESSINES[n]); else { // au-delà : les partitions des derniers niveaux, reprises tournées d'un cran, toujours un peu plus vives
+      const k = n - DESSINES.length, T = TOURNEE[k % 5], tr = Math.floor(k / 5), S = DESSINES[T.s].script, q = (k + tr + 1) % S.length; L = Object.assign({ n, boutons: 3, eux: 2, or: 1, ferme: 1 }, T, { script: S.slice(q).concat(S.slice(0, q)), titre: T.titre + (tr ? " " + (tr + 1) : ""), nouveau: tr ? undefined : T.nouveau }); }
+    const v = n < 8 ? 1 : n < 11 ? 1 - 0.05 * (n - 7) : Math.max(0.45, 0.85 * Math.pow(0.92, n - 10)), coef = 1 + n / 2;
+    // tele : temps que met l'anneau à passer au bord ; fen : combien de temps il y reste ; teleA : son attaque ; base : délai pour saisir ou balayer ; pousse : délai au sol ; pause : garde fermée
+    Object.assign(L, { coef, tele: pasA(1.05, 0.66, m) * v, fen: pasA(0.3, 0.12, m) * v, teleA: pasA(1.3, 0.8, m) * v, pare: mel(0.36, 0.22, Math.pow(m / 10, 0.6)) * Math.pow(v, 1.1), base: pasA(1.5, 0.85, m) * v, pousse: pasA(1.3, 0.72, m) * v, pause: pasA(0.6, 0.48, m) * v, objectif: fr(1000 * coef) + (L.boutons < 3 ? " points avant le salut final" : " points, avant " + L.eux + " chutes") });
+    L.lignes = L.script.map(lireLigne); L.etapes = L.lignes.reduce((a, r) => a + r.length, 0); L.k = REG.sansFaute * coef / brutParfait(L); // plus la prime du combat sans reprise (REG.prime), en fin de partition
+     return TOURS[n] = L;
   }
-  const hasard = s => { s.g = s.g + 0x6D2B79F5 | 0; let t = Math.imul(s.g ^ s.g >>> 15, 1 | s.g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const entre = (s, a) => mel(a[0], a[1], hasard(s));
-  function creer(n, graine, mem, elan) {
-    const L = plan(n), s = {
-      n, L, coef: 1 + n / 2, g: graine | 0, t: 0, reste: L.temps || 0, depart: false, fini: false, reussi: false, evt: [], phi: 0, vent: 0, tv: 2 + (graine % 5) / 3, sensT: 1, tt: 3, or: false,
-      e: { etat: "salut", t: 0, d: REG.salut }, tenu: -1, c: 0, elan: 0, faux: 0, bord: 0, plein: 0, r: 0, lache: 0, comp: null, suite: false, mv: { d: -1, t: 0, dur: 0.4, k: 1 }, der: -1, sonne: 0, passif: 0,
-      nb: 0, moi: 0, eux: 0, adv: L.advs[0], rang: 0, prises: [], toutes: [], maitre: 0, mult: elan ? 1.5 : 1, multMax: 1, serie: 0, serieMax: 0, gain: 0,
-      ippons: 0, wazas: 0, contres: 0, gardes: 0, tenues: 0, suites: 0, osees: 0, chutes: 0, fautes: 0,
-    };
-    s.S = reglages(s); return s;
-  }
-  const reglages = s => s.L.advs.length > 1 || s.n >= DESSINES.length ? Object.assign({}, s.L, STYLES[s.adv], s.L.mode === "sol" ? { mode: "sol" } : null) : s.L;
-  const aller = (s, etat, d, plus) => { s.e = Object.assign({ etat, t: 0, d }, plus); };
-  const dire = (s, k, v) => s.evt.push([k, v]);
-  const parfait = s => { s.serie++; s.serieMax = Math.max(s.serieMax, s.serie); const a = s.mult; s.mult = Math.min(4, s.mult + 0.5); s.multMax = Math.max(s.multMax, s.mult); if (s.mult > a) dire(s, "mult", 1); };
-  const faute = (s, legere) => { s.serie = 0; s.fautes++; const m = legere ? Math.max(1, s.mult - 1) : 1; if (s.mult > m) { s.mult = m; dire(s, "mult", -1); } };
-  const zero = s => { s.c = 0; s.faux = 0; s.bord = 0; s.plein = 0; s.r = 0; s.lache = 0; };
-  // Son prochain mouvement : un sens, une durée, une vivacité. Le vent et le plateau l'emportent souvent de leur côté.
-  function bouger(s, d) {
-    const S = s.S, D = S.dirs; if (d === undefined) { d = D[Math.floor(hasard(s) * D.length)]; if (d === s.der) d = D[Math.floor(hasard(s) * D.length)]; const p = pousse(s); if (p >= 0 && hasard(s) < 0.45) d = p; }
-    s.der = d; s.mv = { d, t: 0, dur: entre(s, S.bouge), k: 0.86 + 0.32 * hasard(s), feinte: !!S.feinte && hasard(s) < S.feinte };
-  }
-  const pousse = s => s.vent ? (s.vent > 0 ? DR : GA) : s.L.tourne ? (s.sensT > 0 ? DR : GA) : -1; // d'où vient l'aide du décor
-  const enGarde = s => { aller(s, "debout", 1); zero(s); };
-  // La vitesse à laquelle la traction le déséquilibre : pleine quand on part avec lui, moitié moindre si l'on tarde, nulle à contresens.
-  function vitesse(s, d) {
-    const S = s.S, m = s.mv; if (m.d !== d) return 0; const v = s.elan <= (S.lourd ? REG.elan * 0.7 : REG.elan) ? 1 : S.lourd ? 0.3 : 0.5; // pris tard, son élan est déjà passé
-    return v / (S.tele * s.mv.k) * (s.suite ? 1.3 : S.malin ? 0.8 : 1) * (pousse(s) === d ? 1.22 : 1) * (1 - 0.07 * Math.min(3, repete(s, PRISE[d])));
-  }
-  const repete = (s, p) => { let k = 0; for (let i = s.prises.length - 1; i >= 0 && s.prises[i] === p; i--) k++; return k; }; // il se méfie d'une prise répétée
-  const plafond = s => s.S.malin && !s.suite ? REG.vert - 0.03 : 1;
-  const compenser = (s, d) => { s.comp = REG.comp; s.suite = true; s.mv = { d: CONTRAIRE[d], t: 0, dur: 1.2, k: 1 }; s.der = s.mv.d; zero(s); dire(s, "compense", s.mv.d); };
-  function essai(s) { const L = s.L; s.passif = 0; if (L.nb) s.nb++; }
+  // Ce que vaut chaque geste, avant d'être ramené à l'échelle du niveau. Deux parts : le geste juste, et sa finesse (de 0 à 1).
+  const VAUT = { saisir: [10, 12], balayer: [14, 16], parer: [20, 24], projeter: [34, 46], porter: [40, 46], tenir: [13, 13], fini: [5, 5], maitre: [30, 0] }; // fini : par appui, une fois l'échange mené sans reprise
+  const bonus = serie => 1 + REG.serie * Math.min(REG.serieMax, serie);
+  function brutParfait(L) { let t = 0, serie = 0; const T = k => VAUT[k][0] + VAUT[k][1]; L.lignes.forEach((R1, i) => R1.forEach((e, j) => { let r = 0; for (const g of e.co.g) r += T(lire[g].t); r += e.sol.length * T("tenir") + e.co.appuis * T("fini") + (serie === REG.serieMax ? T("maitre") : 0); t += r * bonus(serie) * (L.or && i === L.lignes.length - 1 && j === R1.length - 1 ? 2 : 1); serie++; })); return t; }
 
-  // --- Les gestes. tirer : le doigt entraîne son kimono vers un sens ; lacher : projection ; taper : amortir ; suivre : au sol.
-  function tirer(s, d) {
-    if (s.fini || s.e.etat === "sol") return; s.depart = true; if (s.L.dirs.indexOf(d) < 0 && s.L.dirs.length < 4) { if (d > 1 && s.L.dirs.length === 2) return; if (d === HA) return; } if (s.tenu === d) return;
-    const av = s.tenu, e = s.e; s.tenu = d; s.lache = 0; if (e.etat !== "debout" || av < 0 && !s.c) return;
-    if (s.S.suite && !s.suite && s.c >= REG.mini && s.cd === CONTRAIRE[d]) return compenser(s, s.cd);  // d'un côté, puis de l'autre, sans lever le doigt
-    s.c = d === s.cd ? s.c : s.mv.vire && s.mv.d === d ? s.c * 0.7 : 0; s.bord = 0; s.plein = 0;
+  function creer(n, _, mem, elan) { // pas de hasard : à armes égales
+    const L = plan(n), s = {
+      n, L, coef: L.coef, t: 0, evt: [], score: 0, but: 1000 * L.coef, reussi: false, fini: false, eux: 0, rep: 0, i: -1, adv: L.advs[0], phi: 0, vent: 0, sensT: 1, vt: 0,
+      moi: { cran: -1, der: -1, tLeve: -9, bloque: 0, tampon: null, dir: null, charge: 0, pare: -9 },
+      a: { etat: "salut", te: 0, dur: REG.salut, co: L.lignes[0][0].co, sol: [], k: 0, vu: [], propre: true, essai: 0, de: null, ko: 9, q: 0, p: 0, dir: -1, flip: false, feinte: false, final: false, chute: null, saute: 9 },
+      ret: mem && mem.ret || 0, serie: elan ? 2 : 0, serieBest: 0, maitre: false, nets: 0, ippons: 0, wazas: 0, contres: 0, gardes: 0, tenues: 0, suites: 0, chutes: 0, faux: 0, tots: 0, tards: 0, sens: 0, tocs: 0, fuites: 0, prises: {},
+    }; return s;
   }
-  function lacher(s) {
-    if (s.tenu < 0) return; const d = s.tenu, e = s.e; s.tenu = -1; if (s.fini) return;
-    if (e.etat === "attaque") {
-      if (d !== e.dir) return; const p = e.t / e.d; if (p < REG.orangeA || (e.tire || 0) < REG.tire) return; // lâché trop tôt : il attaque toujours, on peut encore tirer
-      const net = p >= REG.vertA; return projeter(s, d === GA ? "tomoe" : "sukashi", net, net ? dedans(p, REG.vertA, 1.04) : dedans(p, REG.orangeA, REG.vertA), { contre: true, dir: d });
-    }
-    if (e.etat !== "debout" || s.c < REG.mini) return; s.cd = d;
-    // tampon : lâché un rien trop tôt, le geste part dès que l'anneau change de couleur
-    const seuil = s.c < REG.orange ? REG.orange : s.c < REG.vert && plafond(s) === 1 ? REG.vert : 0; if (seuil && s.r > 0 && (seuil - s.c) / s.r <= REG.tampon * (seuil === REG.vert ? 0.7 : 1)) { s.lache = 1; s.cibleL = seuil; s.tenuL = d; return; }
-    partir(s, d);
+  const dit = (s, e, q) => s.evt.push([e, q]);
+  function gagner(s, cle, u, raison, fois) { // le seul endroit où le score monte : « + points » et score du haut ne font qu'un
+    const q = VAUT[cle], v = Math.round((q[0] + q[1] * borne(u === undefined ? 1 : u, 0, 1)) * (fois || 1) * s.L.k * bonus(s.serie) * (s.a.final ? 2 : 1) / 10) * 10, avant = s.score;
+    s.score = Math.min(3000 * s.coef, s.score + v); dit(s, "gain", { v: s.score - avant, raison, cle }); if (avant < s.but && s.score >= s.but) dit(s, "objectif");
   }
-  function partir(s, d) {
-    if (s.c < REG.orange) { if (s.S.suite && !s.suite) return compenser(s, d); return rater(s, "tot"); }
-    const net = s.c >= REG.vert, vert = net ? s.plein / Math.max(0.05, s.dv || 0.3) : 0; projeter(s, PRISE[d], net, net ? borne(vert, 0, 1) : dedans(s.c, REG.orange, REG.vert), { dir: d, suite: s.suite });
+  const geste = s => lire[s.a.co.g[s.a.k]];
+  // L'échange suivant, ou l'assaut suivant, ou la fin.
+  function preparer(s) {
+    const A = s.a, L = s.L; s.i++; if (s.i >= L.lignes[s.rep].length) { s.rep++; s.i = -1; if (s.rep >= L.lignes.length) return finir(s); const adv = L.advs[Math.min(L.advs.length - 1, Math.floor(s.rep * L.advs.length / L.lignes.length))], neuf = adv !== s.adv; s.adv = adv; A.etat = "repos"; A.te = 0; A.dur = REG.repos; A.de = null; A.neuf = neuf; return dit(s, "assaut", { rep: s.rep, neuf }); }
+    const e = L.lignes[s.rep][s.i]; Object.assign(A, { co: e.co, sol: e.sol.slice(), feinte: e.feinte, flip: false, k: 0, vu: [], propre: true, essai: 0, ko: 9, dir: -1, chute: null, contreLui: false, final: !!L.or && s.rep === L.lignes.length - 1 && s.i === L.lignes[s.rep].length - 1 }); s.moi.tampon = null; if (A.final) dit(s, "final");
+    if (L.vent) { const v = [1, 0, -1, 1, 0, -1, 0][(s.rep * 3 + s.i) % 7]; if (v !== s.vent) { s.vent = v; if (v) dit(s, "vent", v); } } if (L.tourne) { const v = (s.rep + (s.i >> 1)) % 2 ? -1 : 1; if (v !== s.sensT) { s.sensT = v; dit(s, "tourne", v); } }
+    A.etat = "garde"; A.te = 0; A.dur = Math.max(A.de ? REG.releve + 0.14 : 0.3, L.pause);
   }
-  function rater(s, quoi) { faute(s); dire(s, quoi); essai(s); zero(s); s.suite = false; s.comp = null; if (finEssais(s)) return; s.sonne = REG.sonne; if (s.S.att && hasard(s) < (quoi === "tard" ? 1 : s.S.punit || 0)) return aller(s, "accroche", REG.accroche); bouger(s); }
-  const finEssais = s => { if (s.L.nb && s.nb >= s.L.nb) { finir(s, s.moi >= s.L.but); return true; } return false; };
-  function attaquer(s, vite) { const S = s.S, dir = hasard(s) < 0.62 ? GA : DR; zero(s); s.suite = false; s.comp = null; aller(s, "attaque", S.teleA * (0.93 + 0.16 * hasard(s)) * (vite ? 0.92 : 1), { dir }); dire(s, "attaque", dir); }
-  function projeter(s, prise, net, beau, o) {
-    const S = s.S, L = s.L, rep = repete(s, prise), e = Object.assign({ qui: "moi", prise, net, beau, rep, ose: net && beau > 0.62 }, o); let pts = net ? 2 : 1;
-    if (S.or && !net) { pts = 2; e.dore = true; } if (net && s.mult >= 4 && !s.maitre) { s.maitre = 1; e.maitre = true; pts = 3; }
-    s.prises.push(prise); s.toutes.push(prise); essai(s); s.suite = false; s.comp = null; zero(s);
-    if (net) { s.ippons++; if (e.ose) s.osees++; parfait(s); } else s.wazas++; if (e.contre) s.contres++; if (e.suite) s.suites++; e.pts = pts;
-    if (S.mode === "sol") { e.pts = 0; s.gain += net ? 0.004 : 0; } else marquer(s, pts, (net ? 0.12 + 0.8 * Math.pow(beau, 1.2) : 0.06 * beau) + (e.contre && net ? 0.1 : 0) + (e.suite ? 0.14 : 0) + (e.maitre ? 0.2 : 0) + (rep ? -0.09 * Math.min(3, rep) : 0.07));
-    const d = e.maitre ? REG.maitre : net || e.dore ? REG.ippon : REG.waza; e.imp = d * REG.impact; aller(s, "chute", d, e); dire(s, "chute", e);
+  // L'étape k de la technique commence : il s'ouvre, il penche, ou il attaque.
+  function etape(s) {
+    const A = s.a, L = s.L, g = geste(s); A.te = 0; A.essai = 0; A.saute = 9; if (!g) return;
+    if (g.t === "parer") { A.etat = "attaque"; const suite = A.co.g.slice(A.k + 1).map(x => lire[x].c).find(c => c !== undefined); A.dir = suite === 1 ? 1 : 3; A.dur = L.teleA * (g.milieu ? 0.82 : 1); return dit(s, g.milieu ? "riposte" : "attaque", A.dir); }
+    A.etat = "ouvert"; A.dir = g.c === undefined ? -1 : g.c; A.flip = !(A.feinte && g.t === "projeter"); A.dur = g.t === "projeter" ? duree(s, g) : L.base + (g.t === "porter" ? 0.5 : 0); dit(s, "etape", g.t); const T = s.moi.tampon; s.moi.tampon = null; if (T && s.t - T.t < REG.tampon && T.b === g.b && g.c === undefined) appui(s, T.b);
   }
-  function subir(s, dir) { const e = { qui: "lui", prise: dir === GA ? "osoto" : "seoi", net: true, dir, imp: REG.subie * REG.impact, pts: 0 }; s.tenu = -1; aller(s, "chute", REG.subie, e); dire(s, "chute", e); }
-  function marquer(s, pts, q) { const L = s.L, avant = s.moi; s.moi = L.nb ? s.moi + 1 : Math.min(L.but, s.moi + pts); const part = L.nb ? 1 / L.nb : (s.moi - avant) / L.but; s.gain += part * (0.46 * Math.pow((s.mult - 1) / 3, 1.5) + 0.46 * Math.max(0, q)); }
-  function finir(s, r) { if (s.fini) return; s.fini = true; s.reussi = r; dire(s, "fin", r); }
-  function taper(s) { // projeté : la main frappe le tatami. Un seul essai, pour que marteler ne serve à rien.
-    if (s.fini) return; s.depart = true; const e = s.e; if (e.etat !== "chute" || e.qui !== "lui" || e.tape || e.t < 0.16) return; e.tape = 1; const a = e.t - e.imp;
-    if (a >= -REG.amortiAvant && a <= REG.amortiApres) { e.amorti = 1; s.gardes++; dire(s, "amorti"); } else dire(s, "tape");
+  const pousse = s => s.L.vent ? (s.vent > 0 ? 1 : s.vent < 0 ? 3 : -1) : s.L.tourne ? (s.sensT > 0 ? 1 : 3) : -1; // le vent ou le plateau l'emporte de ce côté : l'anneau s'y remplit plus vite
+  const duree = (s, g) => s.L.tele * (s.L.lourd ? 1.18 : 1) * (pousse(s) === g.c ? 0.82 : 1);
+  const anneauDe = s => { const A = s.a, g = geste(s); return A.etat === "ouvert" && g && g.t === "projeter" ? A.te / A.dur : 0; }; // 0 au départ, 1 au bord ; il y reste « fen »
+  const sensVu = s => { const A = s.a; return A.flip ? A.dir : AUTRE[A.dir]; };
+  function reussir(s, u, cle, raison) { const A = s.a; A.vu[A.k] = u >= 0.7 ? "pile" : "bien"; const d = s.n < 2; gagner(s, cle, A.essai ? u * (d ? 0.75 : 0.4) : u, raison, A.essai ? (d ? 0.95 : 0.8) : 1); }
+  function suivant(s) { s.a.k++; etape(s); }
+  function projeter(s, net, u, kata) {
+    const A = s.a, T = A.co, contre = T.g[0] === "B"; if (net) { s.ippons++; if (contre) s.contres++; if (T.g.length > 2) s.suites++; } else { s.wazas++; A.propre = false; } s.prises[T.prise] = 1;
+    const m = net && s.serie >= REG.serieMax && !s.maitre; A.k++; A.etat = "chute"; A.te = 0; A.dur = net ? REG.ippon : REG.waza; A.chute = { etat: "chute", qui: "moi", prise: T.prise, net, dir: SENS[A.dir < 0 ? 0 : A.dir], d: A.dur, imp: A.dur * REG.impact, t: 0, pts: net ? 2 : 1, contre, suite: T.g.length > 2, ose: u >= 0.95, maitre: m }; dit(s, "chute", A.chute);
+    A.maitreDu = m;
   }
-  function suivre(s, p) { if (s.e.etat === "sol") s.e.p = borne(p, -1.15, 1.15); }
-  function apres(s) { // un échange est jugé : fin du combat, adversaire suivant, ou il se relève (on peut déjà tirer)
-    const L = s.L; if (finEssais(s)) return; if (!L.nb && (s.moi >= L.but || s.eux >= L.eux)) return finir(s, s.eux < L.eux); if (s.or && s.e.qui === "lui") return finir(s, false); if (s.or && s.e.qui === "moi") return finir(s, true);
-    const e = s.e, r = Math.min(L.advs.length - 1, Math.floor(s.moi / (L.but / L.advs.length))); if (r !== s.rang && !L.nb) { s.rang = r; s.adv = L.advs[r]; s.S = reglages(s); s.prises = []; s.mv = { d: -1, t: 0, dur: 0.3, k: 1 }; aller(s, "change", REG.change); return dire(s, "change", s.adv); }
-    s.va = !!s.S.att && s.S.mode !== "sol" && hasard(s) < s.S.att * 0.8; if (s.va) s.mv = { d: -1, t: 0, dur: 9, k: 1 }; else bouger(s); // il repart parfois aussitôt à l'attaque
-    aller(s, "releve", e.amorti ? 0.16 : REG.releve, { de: e });
+  function impact(s) { const A = s.a, e = A.chute; if (A.propre && !A.sol.length) complet(s); dit(s, "impact", e); }
+  function complet(s) { const A = s.a; gagner(s, "fini", 1, A.co.appuis > 3 ? "Longue prise" : "Prise complète", A.co.appuis); if (A.maitreDu) { A.maitreDu = false; s.maitre = true; gagner(s, "maitre", 0, "Prise de maître"); } }
+  // Un geste faux ou mal placé : il se rétablit, une deuxième chance pour 70 % du geste juste, puis l'échange est perdu.
+  function rater(s, quoi) {
+    const A = s.a, M = s.moi; s.faux++; if (quoi === "tot") s.tots++; else if (quoi === "tard") s.tards++; else s.sens++; A.propre = false; M.charge = 0; M.dir = null; dit(s, "faux", quoi); if (A.essai) { A.vu[A.k] = "non"; dit(s, "lache"); if (s.L.boutons < 3) return clore(s); return contrer(s); }
+    if (s.n > 4) { A.vu[A.k] = "non"; return contrer(s); } // à partir du niveau 6, il en profite dès la première faute
+    A.essai = 1; A.te = -REG.reprise; A.flip = true; A.saute = 0; const g = geste(s); if (g && g.t !== "projeter") A.te = Math.min(A.te, 0);
   }
-  function auSol(s, dur) { const e = s.e; aller(s, "sol", dur * 2.2 + 1.2, { dur, tenu: 0, vert: 0, fuite: 0, q: 0, but: 0, vq: 0, suiv: 0.5, p: 0, de: e }); dire(s, "sol"); }
+  // Il en profite : parez, ou il vous projette.
+  function contrer(s) { const A = s.a; A.contreLui = true; A.etat = "attaque"; A.te = 0; A.dir = A.dir === 1 ? 1 : 3; A.dur = s.L.teleA * 0.9; dit(s, "contre", A.dir); }
+  function clore(s) { const A = s.a; if (A.propre) { s.nets++; s.serie++; s.serieBest = Math.max(s.serieBest, s.serie); if (s.serie <= REG.serieMax) dit(s, "ceinture", 1); } else if (s.serie) { s.serie = Math.max(0, Math.min(s.serie, REG.serieMax) - (s.n < 2 ? 2 : 3)); dit(s, "ceinture", -1); } dit(s, "echange", A.propre); A.de = A.chute; preparer(s); }
+  function subir(s) { const A = s.a; s.chutes++; A.propre = false; A.vu[A.k] = "non"; s.moi.charge = 0; A.etat = "subi"; A.te = 0; A.dur = REG.subie; A.chute = { etat: "chute", qui: "lui", prise: A.dir === 3 ? "osoto" : "seoi", net: true, dir: SENS[A.dir], d: REG.subie, imp: REG.subie * REG.impact, t: 0, pts: 0 }; dit(s, "subi", A.chute); }
+  function finir(s) { if (s.fini) return; if (s.nets === s.L.etapes) { const v = Math.round(REG.prime * s.coef / 10) * 10; s.score = Math.min(3000 * s.coef, s.score + v); dit(s, "gain", { v, raison: "Combat parfait", cle: "prime" }); } s.fini = true; s.reussi = s.score >= s.but && s.eux < s.L.eux; dit(s, "fin", s.reussi); }
+
+  /* --- Les gestes --- */
+  const direction = s => { const M = s.moi; return M.cran >= 0 ? M.cran : s.t - M.tLeve < REG.memoire ? M.der : -1; };
+  function croix(s, d) {
+    const M = s.moi, A = s.a; if (s.fini) return; if (d < 0) { if (M.cran >= 0) { M.der = M.cran; M.tLeve = s.t; } M.cran = -1; return; } M.cran = d;
+    if (A.etat === "sol") return tenir(s, d); if (M.dir && A.etat === "ouvert") { const D = M.dir; M.dir = null; juger(s, D.b, d, D.te); }
+  }
+  function appui(s, b) {
+    const M = s.moi, A = s.a; if (s.fini || b >= s.L.boutons) return; if (A.etat === "repos" || A.etat === "salut") { if (A.te > 0.5) A.te = Math.max(A.te, A.dur - 0.25); return; }
+    if (A.etat === "subi") { const e = A.chute; if (b !== 2 && s.L.boutons > 2 || e.tape || A.te < 0.16) return; e.tape = 1; const u = A.te - e.imp; if (u >= -REG.amortiAvant && u <= REG.amortiApres) { e.amorti = 1; s.gardes++; dit(s, "amorti"); } else dit(s, "tape"); return; }
+    if (M.bloque > 0 || M.charge > 0) return;
+    if (A.etat === "attaque") { if (b !== 2) { s.faux++; A.propre = false; M.bloque = 0.3; return dit(s, "faux", "bouton"); } if (s.t - M.pare > s.L.pare + 0.35) { M.pare = s.t; dit(s, "pare"); } return; }
+    if (A.etat === "garde") { if (A.te < REG.libre) return; if (A.dur - A.te < REG.tampon && lire[A.co.g[0]].b === b) { M.tampon = { b, t: s.t }; return; } if (b === 2) return; s.tocs++; A.propre = false; M.bloque = REG.toc; return dit(s, "toc"); } // garde fermée : la main glisse, et l'on ne peut plus rien faire un instant
+    if (A.etat !== "ouvert" || A.te < 0) return; const g = geste(s); if (b !== g.b) return rater(s, "bouton");
+    if (g.c === undefined) { const u = 1 - dedans(A.te, 0.24, REG.vite); reussir(s, u, g.t, g.t === "saisir" ? "Saisi" : "Ko-uchi"); if (g.t === "balayer") A.ko = 0; dit(s, g.t, u); return suivant(s); }
+    const d = direction(s); if (d < 0) { if (!M.dir) M.dir = { t: s.t, b, te: A.te }; return; } juger(s, b, d); // le bouton un rien avant la croix : on attend la croix un instant, et c'est l'instant du bouton qui est jugé
+  }
+  const finesse = e => 1 - 0.85 * dedans(Math.abs(e), 0.015, REG.large); // le cœur du vert : quand l'anneau touche le bord
+  function juger(s, b, d, te0) {
+    const A = s.a, g = geste(s); if (d !== g.c) return rater(s, "sens"); if (g.t === "porter") { s.moi.charge = 1e-6; return dit(s, "charge"); }
+    const te = te0 === undefined ? A.te : te0, p = te / A.dur, ecart = te - A.dur - 0.02; if (!A.flip || p < REG.orange) return rater(s, "tot"); const net = p >= REG.vert, u = net ? finesse(ecart - s.ret) : 0;
+    if (net) s.ret = borne(s.ret + (borne(ecart, -0.03, 0.12) - s.ret) * 0.3, 0, 0.08); // un écran a toujours un peu de retard : le juge se recentre sur l'écart moyen du joueur, ce qui n'aide pas l'irrégulier
+    if (net) reussir(s, u, "projeter", A.essai ? "Repris" : u >= 0.95 ? "Pile au vert" : u > 0.6 ? "Au vert" : "Tout juste"); else { A.vu[A.k] = "bien"; gagner(s, "projeter", 0, "Waza-ari", 0.7); } projeter(s, net, u);
+  }
+  function lacher(s, b) {
+    const M = s.moi, A = s.a; if (b !== 1 || !(M.charge > 0)) return; const c = M.charge / REG.charge, z = REG.zone; M.charge = 0; if (A.etat !== "ouvert") return; if (c < z[0] * 0.6) return rater(s, "tot"); const net = c >= z[0] && c <= z[1] + 0.05, m = (z[0] + z[1]) / 2, u = net ? 1 - 0.6 * dedans(Math.abs(c - m) / (z[1] - m), 0.45, 1) : 0;
+    if (net) reussir(s, u, "porter", A.essai ? "Repris" : u >= 0.95 ? "Plein élan" : "Soulevé"); else { A.vu[A.k] = "bien"; gagner(s, "porter", 0, "Waza-ari", 0.7); } projeter(s, net, u);
+  }
+  function tenir(s, d) { // au sol : la croix du côté où il pousse
+    const A = s.a; if (A.te < 0 || d === 0 || d === 2 || !A.sol.length) return; if (d !== A.sol[0]) return evader(s); const u = 1 - dedans(A.te, 0.24, REG.vite); A.p = d === 1 ? 1 : -1; gagner(s, "tenir", u, "Tenu"); dit(s, "tenu", u); A.sol.shift(); A.te = -REG.sursaut; if (!A.sol.length) { s.tenues++; if (A.propre) complet(s); dit(s, "immobilise"); A.te = 0; A.etat = "tenu"; A.dur = 0.35; }
+  }
+  function evader(s) { const A = s.a; s.fuites++; A.propre = false; dit(s, "fuite"); A.sol = []; A.te = 0; A.etat = "tenu"; A.dur = 0.35; }
   function pas(s, dt) {
-    if (s.fini) return; s.t += dt; const L = s.L, S = s.S, e = s.e; e.t += dt; if (!s.depart && s.t > REG.attenteGeste) s.depart = true; s.sonne = Math.max(0, s.sonne - dt);
-    if (L.tourne) { s.tt -= dt; if (s.tt <= 0) { s.sensT = -s.sensT; s.tt = 5 + 2.5 * hasard(s); dire(s, "tourne", s.sensT); } s.vt = (s.vt || 0) + (s.sensT - (s.vt || 0)) * Math.min(1, dt * 2); s.phi += L.tourne * 0.55 * s.vt * dt; }
-    if (L.vent) { s.tv -= dt; if (s.tv <= 0) { s.vent = s.vent ? 0 : hasard(s) < 0.5 ? -1 : 1; s.tv = s.vent ? 4.2 : 1.2; if (s.vent) dire(s, "vent", s.vent); } }
-    if (L.temps && s.depart && !(s.or && e.etat === "chute")) { s.reste = Math.max(0, s.reste - dt); if (!s.reste && e.etat !== "chute" && e.etat !== "sol") { if (s.or || s.moi < L.but - 2) return finir(s, false); s.or = true; s.reste = REG.or; dire(s, "or"); s.va = false; bouger(s); aller(s, "releve", 0.5, { de: null }); return; } }
-    switch (e.etat) {
-      case "salut": case "change": if (e.t >= e.d) { bouger(s); enGarde(s); } break;
-      case "debout": {
-        if (!s.depart) { if (s.mv.t > 0.6) s.mv.t = 0.6; s.mv.t += dt; break; } // il se balance en attendant votre premier geste, quatre secondes au plus
-        if (L.nb && (s.passif += dt) > REG.passif) { dire(s, "passif"); s.tenu = -1; return rater(s, "vide"); }
-        const m = s.mv, d = s.lache ? s.tenuL : s.tenu, avec = d >= 0 && m.d === d && s.c > 0.08; if (!avec) m.t += dt;
-        if (s.comp !== null && s.comp !== undefined) { s.comp -= dt; if (s.comp <= 0) { s.comp = null; if (d < 0 || s.c < REG.mini) { s.suite = false; rater(s, "tot"); break; } } }
-        if (avec && m.feinte && s.c > 0.36 && !s.lache) { m.feinte = false; const D = S.dirs, o = D.length > 2 && hasard(s) < 0.4 ? D[Math.floor(hasard(s) * D.length)] : CONTRAIRE[m.d]; if (o !== m.d) { s.mv = { d: o, t: 0, dur: 1.3, k: 1, vire: 1 }; s.der = o; dire(s, "feinte", o); } }
-        if (m.t >= m.dur && !s.suite) { if (d < 0 && S.att && hasard(s) < S.att) { attaquer(s); break; } bouger(s); }
-        if (d >= 0 && !s.sonne && m.d >= 0 && m.d !== d) { s.c = Math.max(0, s.c - 2.4 * dt); s.r = 0; s.faux += dt; if (s.faux > REG.contre) { s.tenu = -1; rater(s, "contresens"); break; } }
-        else if (d >= 0 && !s.sonne) {
-          if (!s.c) s.elan = m.t; s.faux = 0;
-          s.cd = d; s.r = vitesse(s, d); const pl = plafond(s), vaut = s.c; s.c = Math.min(pl, s.c + s.r * dt); if (s.c >= REG.vert) { if (vaut < REG.vert) { s.dv = (1 - REG.vert) / Math.max(0.2, s.r) + S.fen; dire(s, "vert"); } s.plein += dt; } else if (vaut < REG.orange && s.c >= REG.orange) dire(s, "orange");
-          if (s.lache && s.c >= s.cibleL) { s.lache = 0; partir(s, d); break; }
-          if (s.c >= pl) { s.bord += dt; if (s.bord > S.fen + (pl < 1 ? 0.25 : 0)) { s.tenu = -1; rater(s, "tard"); } }
-        } else if (s.c) { s.c = Math.max(0, s.c - 3.2 * dt); s.bord = s.plein = 0; }
-        break;
-      }
-      case "accroche": if (e.t >= e.d) attaquer(s, true); break;
-      case "attaque": e.tire = s.tenu === e.dir ? (e.tire || 0) + dt : 0; if (e.t >= e.d + REG.sursisA) subir(s, e.dir); break;
-      case "releve": if (e.t >= e.d) { if (s.va) { s.va = false; attaquer(s); } else enGarde(s); } break;
-      case "chute": {
-        if (e.qui === "lui") { if (!e.compte && e.t >= e.imp + REG.amortiApres) { e.compte = 1; s.chutes++; s.eux += e.amorti ? 0.5 : 1; faute(s, e.amorti); } if (e.t >= (e.amorti ? e.imp + 0.2 : e.d)) apres(s); break; }
-        if (e.t < e.d) break; if (S.mode === "sol") auSol(s, S.tient); else if (!e.net && !e.dore && S.sol && s.moi < L.but) auSol(s, S.sol); else apres(s); break;
-      }
-      case "sol": {
-        e.suiv -= dt; if (e.suiv <= 0) { e.suiv = 0.42 + 0.55 * hasard(s); const v = 0.35 + 0.65 * hasard(s); e.but = (e.but > 0 ? -1 : 1) * v * (hasard(s) < 0.78 ? 1 : -1); }
-        const vm = S.vif * (S.mode === "sol" ? 1 : 0.9); e.vq += (borne((e.but - e.q) * 5, -vm, vm) - e.vq) * Math.min(1, dt * 9); e.q = borne(e.q + e.vq * dt, -1, 1); const a = Math.abs(e.p - e.q); e.zone = a < REG.solVert ? 2 : a < REG.solOrange ? 1 : 0;
-        if (e.zone === 2) { e.tenu += dt; e.vert += dt; e.fuite = Math.max(0, e.fuite - dt * 0.8); } else if (e.zone) e.tenu += dt * 0.55; else e.fuite += dt / 0.95;
-        if (e.tenu >= e.dur) { const net = e.vert / e.t > 0.6; s.tenues++; if (net) parfait(s); marquer(s, S.mode === "sol" ? 2 : 1, net ? 0.45 + 0.6 * dedans(e.vert / e.t, 0.6, 0.85) : 0.1); dire(s, "tenue", net); apresSol(s, 0); }
-        else if (e.fuite >= 1 || e.t >= e.d) { if (S.mode === "sol") { s.eux += 1; faute(s); } dire(s, "fuite"); apresSol(s, 1); }
-      }
+    if (s.fini) return; s.t += dt; const M = s.moi, A = s.a, L = s.L; A.te += dt; A.ko += dt; A.saute += dt; if (M.bloque > 0) M.bloque -= dt; if (M.charge > 0) { M.charge += dt; if (M.charge > REG.trop) lacher(s, 1); }
+    if (L.tourne) { s.vt += (s.sensT - s.vt) * Math.min(1, dt * 2.5); s.phi += L.tourne * 0.6 * s.vt * dt; } if (M.dir && s.t - M.dir.t > REG.croix) { M.dir = null; if (A.etat === "ouvert") return rater(s, "sens"); }
+    const q = A.etat === "sol" && A.te >= 0 && A.sol.length ? (A.sol[0] === 1 ? 1 : -1) * Math.min(1, 0.45 + 0.55 * A.te / L.pousse) : 0; A.q += (q - A.q) * Math.min(1, dt * 11); if (A.etat === "sol" && A.te >= 0) A.p += (0 - A.p) * Math.min(1, dt * 5);
+    switch (A.etat) {
+      case "salut": case "repos": if (A.te >= A.dur) preparer(s); break;
+      case "garde": if (A.te >= A.dur) etape(s); break;
+      case "ouvert": { const g = geste(s); if (M.charge > 0) break;
+        if (g.t === "projeter") { if (A.flip && A.te >= A.dur * REG.vert && A.te - dt < A.dur * REG.vert) dit(s, "vert"); if (!A.flip && A.te >= A.dur * 0.52) { A.flip = true; A.te = A.dur * 0.22; dit(s, "feinte", A.dir); } if (A.te >= A.dur + L.fen + s.ret && !M.dir) rater(s, "tard"); } else if (A.te >= A.dur && !M.dir) { if (g.t === "saisir") { A.propre = false; s.tards++; dit(s, "referme"); clore(s); } else rater(s, "tard"); } break; }
+      case "attaque": { const u = s.t - M.pare; if (A.te >= A.dur && u <= L.pare + (A.te - A.dur)) { const f = 1 - dedans(u, REG.pile, L.pare + 0.04); M.pare = -9; if (A.contreLui) { gagner(s, "parer", f, "Sauvé", 0.5); dit(s, "parade", f); return clore(s); } reussir(s, f, "parer", f > 0.8 ? "Parade nette" : "Paré"); dit(s, "parade", f); suivant(s); } else if (A.te >= A.dur + REG.tard + s.ret) subir(s); break; }
+      case "chute": { const e = A.chute; e.t = A.te; if (!e.touche && e.t >= e.imp) { e.touche = 1; impact(s); } if (A.te >= A.dur) { if (A.sol.length) { A.etat = "sol"; A.te = -REG.sursaut; A.q = A.p = 0; dit(s, "sol"); } else clore(s); } break; }
+      case "subi": { const e = A.chute; e.t = A.te; if (!e.touche && e.t >= e.imp) { e.touche = 1; dit(s, "impact", e); } if (!e.compte && e.t >= e.imp + REG.amortiApres) { e.compte = 1; s.eux += e.amorti ? 0.5 : 1; if (s.eux >= L.eux) return finir(s); } if (A.te >= (e.amorti ? e.imp + 0.2 : A.dur)) clore(s); break; }
+      case "sol": if (A.te >= L.pousse) evader(s); break;
+      case "tenu": if (A.te >= A.dur) { A.chute = Object.assign({}, A.chute, { sol: 1 }); clore(s); } break;
     }
   }
-  const apresSol = (s, fuite) => { s.e.sol = 1; s.e.fuite2 = fuite; apres(s); };
-  // Peut-on agir en ce moment ? (mesure du temps mort par l'étalon) Debout, face à une attaque, au sol, en chute (amortir), et dès qu'il se relève.
-  const libre = s => s.e.etat === "debout" || s.e.etat === "attaque" || s.e.etat === "sol" || s.e.etat === "releve" || s.e.etat === "chute" && s.e.qui === "lui" && !s.e.tape;
-  // 1 000 x coef quand le but est tout juste atteint ; 2 500 x coef pour un combat parfait ; plafond 3 000 x coef.
-  const etaler = e => e < 0.42 ? 0.43 * e : e < 0.72 ? 0.181 + (e - 0.42) * 2.17 : 0.832 + (e - 0.72) * 0.84; // les beaux combats se détachent des combats gagnés de justesse
-  function score(s) {
-    const L = s.L, base = Math.min(1, s.moi / L.but); let v;
-    if (s.fini && s.reussi) v = 1000 + 1500 * etaler(s.gain + (L.nb ? 0.1 : 0.08 * borne(1 - s.eux / L.eux, 0, 1) + 0.1 * (s.or ? 0 : s.reste / L.temps))); else v = Math.min(990, 1000 * base * 0.85 + 400 * s.gain);
-    return Math.round(Math.min(3000, v) * s.coef / 10) * 10;
+  const pl = (n, a, b) => n + " " + (n > 1 ? b || a + "s" : a), dem = v => String(Math.floor(v)) + (v % 1 ? " et demie" : "");
+  function detail(s) { // ce qui a rapporté, ce qui a coûté, et une seule chose à travailler
+    const T = [pl(s.nets, "échange") + " sans faute sur " + s.L.etapes, pl(s.ippons, "ippon")]; if (s.eux) T.push(dem(s.eux) + (s.eux > 1 ? " chutes" : " chute"));
+    const D = [[s.chutes * 3, "parez quand l'anneau rouge touche le bord"], [s.tots * 1.6 + s.wazas, "attendez le vert avant de projeter"], [s.tards * 1.5, "préparez la croix pendant que l'anneau se remplit"], [s.sens * 1.5, "la croix d'abord, du côté où il penche"], [s.tocs, "saisissez quand sa garde s'ouvre"], [s.fuites * 1.8, "au sol, suivez le côté où il pousse"]].sort((a, b) => b[0] - a[0])[0]; return T.join(", ") + (D[0] > 0 ? ". À travailler : " + D[1] : s.nets === s.L.etapes ? ". Partition parfaite" : "");
   }
-  const pl = (n, m) => n + " " + m + (n > 1 ? "s" : ""), dem = v => String(Math.floor(v)) + (v % 1 ? " et demi" : "");
-  const prisesDe = s => { const k = new Set(s.toutes).size; return k > 1 ? k + " prises différentes" : "une seule prise"; };
-  const detail = s => (s.L.nb ? pl(s.moi, "projection") + " sur " + s.L.nb : pl(s.moi / 2 | 0, "ippon") + (s.moi % 2 ? " et demi" : "") + " à " + dem(s.eux) + (s.or ? " au point d'or" : "")) + ", " + (s.L.mode === "sol" ? pl(s.tenues, "immobilisation") : prisesDe(s) + (s.contres ? ", " + pl(s.contres, "contre") : "")) + (s.reussi && s.chutes === 0 && !s.L.nb && s.L.mode !== "sol" ? ", jamais au sol" : "");
+  const score = s => s.score, stats = s => ({ ippons: s.ippons, contres: s.contres, gardes: s.gardes, tenues: s.tenues, suites: s.suites, serie: s.serieBest });
 
   /* ==================== 2. Les corps en volume ==================== */
   // Repère du tatami, en mètres : x à droite, y en haut, z vers le fond. La caméra est de profil, basse et proche ; les corps sont légèrement ouverts vers nous.
-  const INC = 0.2, CA = Math.cos(INC), SA = Math.sin(INC), LOIN = 9, ECH = 168, SOLY = 526, OEIL = [0, SA, -CA], ECART = 0.5, OUVERT = 0.3; // ECART : demi-distance entre eux, une longueur de bras
+  const INC = 0.2, CA = Math.cos(INC), SA = Math.sin(INC), LOIN = 9, ECH = 140, SOLY = 368, OEIL = [0, SA, -CA], ECART = 0.5, OUVERT = 0.3; // ECART : demi-distance entre eux, une longueur de bras
   const proj = (q, p) => { const x = p[0] - q.cx, z = p[2] - q.cz, d = LOIN + z * CA - p[1] * SA, k = ECH * LOIN / d * q.z; return [q.X + x * k, q.Y - (p[1] * CA + z * SA) * k, d, k]; };
   const plus = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], moins = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], sca = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const vec = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norme = a => { const l = Math.sqrt(sca(a, a)) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, lerp = (a, b, k) => [mel(a[0], b[0], k), mel(a[1], b[1], k), mel(a[2], b[2], k)];
@@ -297,10 +277,15 @@
     const e = v.e, MJ = CORPS.joueur, MA = CORPS[v.adv], t = v.t, ku = borne(e.t / e.d, 0, 1), gros = (MA.rc - 0.195) * 0.7, kA = MA.ha / 0.78, wJ = OUVERT, wA = PI - OUVERT, vJ = norme([1, 0, -0.9]), vA = norme([-1, 0, -1.15]); let J, A, xj = -ECART, xa = ECART + gros;
     const pose = (oJ, oA, k) => { J = debout(MJ, xj, ZJ, wJ, Object.assign({ pli: 0.14, bas: 0.05, large: 0.5, regard: vJ }, oJ)); A = debout(MA, xa, ZA, oA && oA.w !== undefined ? oA.w : wA, Object.assign({ pli: 0.13, bas: 0.04 * kA, large: 0.45, regard: vA }, oA)); saisie(J, A, k); saisie(A, J, k); };
     switch (e.etat) {
-      case "salut": case "final": case "change": {
-        const ch = e.etat === "change", s = salue(ku) * (ch ? 0.6 : 1), arr = ch ? 1 - doux(dedans(ku, 0, 0.62)) : 0, l = ch ? 0.12 : mel(0.3, 0, doux(dedans(ku, 0.8, 1)) * (e.etat === "salut" ? 1 : 0)); xj -= l; xa += l + arr * 1.6;
+      case "salut": case "final": case "change": case "pose": {
+        const ch = e.etat === "change", s = e.etat === "pose" ? 0 : salue(ku) * (ch ? 0.6 : 1), arr = ch ? 1 - doux(dedans(ku, 0, 0.62)) : 0, l = ch ? 0.12 : e.etat === "pose" ? 0.16 : mel(0.24, 0.1, doux(dedans(ku, 0.8, 1)) * (e.etat === "salut" ? 1 : 0)); xj -= l; xa += l + arr * 1.6;
         J = debout(MJ, xj, ZJ, wJ, { pli: 0.8 * s, regard: s > 0.3 ? 0 : vJ }); A = debout(MA, xa, ZA, wA, { pli: 0.75 * s, pas: arr ? Math.sin(t * 15) * 0.2 : 0, regard: s > 0.3 ? 0 : vA });
         if (e.gagne) { const b = doux(dedans(ku, 0.62, 0.8)); J.mains = [lerp(local(J, -0.3, -0.42, 0.1), local(J, -0.3, 0.5, 0.05), b), lerp(local(J, 0.3, -0.42, 0.1), local(J, 0.3, 0.5, 0.05), b)]; } break;
+      }
+      // La garde : fermée, ses mains protègent sa veste ; quand elles s'écartent (ouv), on saisit.
+      case "garde": {
+        const ouv = v.ouv || 0, b = Math.sin(t * 5) * 0.025; xj -= 0.06 - 0.05 * ouv; xa += 0.08 - 0.1 * ouv; J = debout(MJ, xj, ZJ, wJ, { pli: 0.16 + 0.1 * ouv, bas: 0.07 + b, large: 0.7, a: 0.1 * ouv, regard: vJ }); A = debout(MA, xa, ZA, wA, { pli: 0.12 + 0.12 * ouv, bas: (0.05 - b) * kA, large: 0.6, a: -0.16 * ouv, regard: vA });
+        J.mains = [lerp(garde0(J, 0), local(A, -0.12, -0.12, MA.rc * 1.5), 0.55 * ouv), lerp(garde0(J, 1), local(A, 0.2, -0.2, MA.rc * 1.6), 0.55 * ouv)]; A.mains = [lerp(local(A, 0.05, -0.02, MA.rc + 0.13), local(A, -MA.ep - 0.24, -0.28, 0.12), ouv), lerp(local(A, -0.05, -0.16, MA.rc + 0.16), local(A, MA.ep + 0.24, -0.26, 0.14), ouv)]; if (v.toc > 0) { J.mains[0] = plus(J.mains[0], [-0.16, 0.12, 0], 1); J.mains[1] = plus(J.mains[1], [-0.16, 0.12, 0], 1); } break;
       }
       case "debout": case "releve": case "accroche": {
         // son mouvement à lui (mv), puis votre traction (tenu, c), qui le déséquilibre
@@ -312,11 +297,12 @@
         if (d === BA) { oJ.bas = 0.05 + 0.24 * tr; oJ.pli = 0.14 + 0.2 * tr; oA.bas = Math.max(oA.bas || 0, 0.36 * q * kA); oA.pli = 0.13 + 0.55 * q; oA.large = 0.45 + 0.6 * q; }
         if (d === HA) { oJ.bas = 0.18 * (1 - q) * tr; oJ.pli = 0.02; oJ.a = -0.08 * q; oA.haut = Math.max(oA.haut || 0, 0.26 * q); oA.bas = 0; oA.pli = -0.06 * q; oA.leve = [0, 0.1 * q]; oA.large = 0.1; }
         if (e.etat === "accroche") { oA.bas = 0.14 * kA; oA.large = 1; oA.a = 0; } if (v.sonne > 0) { oJ.a = -0.12; oA.large = 0.9; oA.bas = 0.1 * kA; }
-        pose(oJ, oA); if (d === HA) { J.mains = [local(A, -0.1, -0.3, MA.rc), local(A, 0.2, -0.32, MA.rc * 0.6)]; } if (e.etat === "releve" && e.de) return relever(v, membres(J), membres(A), ku); break;
+        const ko = v.ko === undefined ? 0 : Math.sin(PI * dedans(v.ko, 0, 0.36)); if (ko > 0) { oJ.a = -0.16 * ko; oJ.bas = 0.1; oA.a = 0.26 * ko; oA.leve = [0, 0.26 * ko]; } // ko-uchi-gari : le pied crochète la jambe d'appui, il sautille
+        pose(oJ, oA); if (ko > 0) { J.pieds[1] = lerp(J.pieds[1], [xa - 0.12, 0.14, ZJ], ko); A.pieds[1] = plus(A.pieds[1], [0.2, 0, 0], ko); } if (d === HA) { J.mains = [local(A, -0.1, -0.3, MA.rc), local(A, 0.2, -0.32, MA.rc * 0.6)]; } if (e.etat === "releve" && e.de) { const G2 = duo({ e: { etat: "garde", t: 0, d: 1 }, t, adv: v.adv }); return relever(v, G2.J, G2.A, ku); } break;
       }
       case "attaque": {
-        const p = Math.min(1, ku * 1.05), av = v.tenu === e.dir ? 1 : 0; if (e.dir === GA) { xa -= 0.18 * p; xj -= 0.12 * p; pose({ a: -0.1 - 0.3 * p, bas: 0.05 + 0.1 * av * p, leve: [0, 0.16 * p * (1 - av)] }, { a: -0.42 * p, bas: (0.05 + 0.12 * p) * kA, pli: 0.3 + 0.2 * p, pas: 0.2 }); }
-        else { xa += 0.06 * p; xj += 0.12 * p; pose({ a: 0.08 + 0.34 * p, bas: 0.05 + 0.1 * av * p, leve: [0.18 * p * (1 - av), 0] }, { a: 0.24 * p, w: mel(wA, PI * 0.36, doux(p)), bas: (0.05 + 0.14 * p) * kA, pli: 0.2 + 0.3 * p, regard: norme([0.4, 0, -1]) }); } break;
+        const p = Math.min(1, ku * 1.05), av = v.pare ? 1 : 0; if (e.dir === GA) { xa -= 0.18 * p; xj -= 0.12 * p; pose({ a: -0.1 - 0.3 * p, bas: 0.05 + 0.1 * av * p, leve: [0, 0.16 * p * (1 - av)] }, { a: -0.42 * p, bas: (0.05 + 0.12 * p) * kA, pli: 0.3 + 0.2 * p, pas: 0.2 }); }
+        else { xa += 0.06 * p; xj += 0.12 * p; pose({ a: 0.08 + 0.34 * p, bas: 0.05 + 0.1 * av * p, leve: [0.18 * p * (1 - av), 0] }, { a: 0.24 * p, w: mel(wA, PI * 0.36, doux(p)), bas: (0.05 + 0.14 * p) * kA, pli: 0.2 + 0.3 * p, regard: norme([0.4, 0, -1]) }); } if (av) { J = debout(MJ, xj - 0.04, ZJ, wJ, { a: 0.1, bas: 0.2, large: 1.0, pli: 0.1, regard: vJ }); J.mains = [local(A, -0.16, -0.06, MA.rc * 1.05), local(A, 0.16, -0.06, MA.rc * 1.05)]; } break; // la parade : bras tendus, hanches basses
       }
       case "chute": { const u = tempsVol(e, v.calme), moi = e.qui === "moi", m = moi ? 1 : -1, U = voler(moi ? MA : MJ, m, e.prise, u, moi ? ZA : ZJ), Q = projeteur(moi ? MJ : MA, m, e.prise, u, moi ? ZJ : ZA, U, e); if (e.amorti && u > REG.impact) U.pieds = [bas(U, -0.2, -U.M.ja * 1.5, 0.4), bas(U, 0.2, -U.M.ja * 1.5, 0.3)]; membres(U); membres(Q); return { J: moi ? Q : U, A: moi ? U : Q, u, vole: U }; }
       case "sol": auTapis(v, MJ, MA, (z, w) => { J = z; A = w; }); break;
@@ -446,8 +432,8 @@
   function tatami(x, D) {
     const q = q0, T = D.tapis; quad(x, q, -2.9, -1.86, 2.9, 1.95); x.save(); x.translate(0, 9); x.fillStyle = "rgba(20,6,60,.45)"; x.fill(); x.restore(); x.fillStyle = N; x.lineWidth = 3; x.strokeStyle = N; x.fillStyle = T[2]; x.fill(); x.stroke();
     for (let i = -2; i < 3; i++) for (let j = -1; j < 2; j++) { const c = (i + j) & 1; quad(x, q, i - 0.5, j - 0.42, i + 0.5, j + 0.58); x.fillStyle = c ? T[0] : T[1]; x.fill(); x.lineWidth = 1.1; x.strokeStyle = "rgba(38,7,109,.38)"; x.stroke(); x.strokeStyle = "rgba(255,255,255,.12)"; for (let l = 1; l < 6; l++) { const a = proj(q, [i - 0.5 + l / 6, 0, j - 0.4]), b = proj(q, [i - 0.5 + l / 6, 0, j + 0.56]); x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.lineWidth = 0.8; x.stroke(); } }
-    x.save(); quad(x, q, -2.9, -1.86, 2.9, 1.95); x.clip(); const g = x.createRadialGradient(D.lx || 180, SOLY, 20, D.lx || 180, SOLY, 270); g.addColorStop(0, D.nappe || "rgba(255,250,220,.34)"); g.addColorStop(1, "rgba(20,6,70," + (D.bords || 0.34) * 0.62 + ")"); x.fillStyle = g; x.fillRect(-280, 420, W + 560, 260); x.restore();
-    for (const [a, b] of [[318, 607], [340, 608]]) { x.save(); x.translate(a, b); x.rotate(-0.12); x.fillStyle = N; x.beginPath(); x.ellipse(0, 0, 8.6, 12.6, 0, 0, 7); x.fill(); x.fillStyle = "#D9B27A"; x.beginPath(); x.ellipse(0, 0, 7, 11, 0, 0, 7); x.fill(); x.strokeStyle = "#D8402B"; x.lineWidth = 2.4; x.beginPath(); x.moveTo(-5.5, 1); x.lineTo(0, -6); x.lineTo(5.5, 1); x.stroke(); x.restore(); } // les sandales, rangées au bord
+    x.save(); quad(x, q, -2.9, -1.86, 2.9, 1.95); x.clip(); const g = x.createRadialGradient(D.lx || 180, SOLY, 20, D.lx || 180, SOLY, 270); g.addColorStop(0, D.nappe || "rgba(255,250,220,.34)"); g.addColorStop(1, "rgba(20,6,70," + (D.bords || 0.34) * 0.62 + ")"); x.fillStyle = g; x.fillRect(-280, 290, W + 560, 220); x.restore();
+    for (const [a, b] of [[316, 436], [336, 437]]) { x.save(); x.translate(a, b); x.rotate(-0.12); x.fillStyle = N; x.beginPath(); x.ellipse(0, 0, 8.6, 12.6, 0, 0, 7); x.fill(); x.fillStyle = "#D9B27A"; x.beginPath(); x.ellipse(0, 0, 7, 11, 0, 0, 7); x.fill(); x.strokeStyle = "#D8402B"; x.lineWidth = 2.4; x.beginPath(); x.moveTo(-5.5, 1); x.lineTo(0, -6); x.lineTo(5.5, 1); x.stroke(); x.restore(); } // les sandales, rangées au bord
   }
   const etagere = (x, a, b, l, n, C, g0) => { x.fillStyle = N; x.fillRect(a - 3, b - 3, l + 6, n * 44 + 6); x.fillStyle = C[0]; x.fillRect(a, b, l, n * 44); for (let i = 0; i < n; i++) { const y = b + i * 44; deg(x, y, y + 40, [C[1], C[2]], a + 3, l - 6); let p = a + 6, k = 0; while (p < a + l - 14 && k < 12) { const h = fixe(i * 13 + k * 7 + g0), w = 11 + 12 * fixe(i * 5 + k * 3 + g0); if (p + w > a + l - 4) break; if (h < 0.45) boite(x, p, y + 40 - 16 - 14 * h, w, 16 + 14 * h, ["#C98F5A", "#E5B4D9", "#8FC7E8", "#ECD567"][k % 4]); else flacon(x, p, y + 40, w * 0.8, 24 + 8 * h, ["#B9A6F0", O, "#7CF0B4", "#8FC7E8"][(k + i) % 4]); p += w + 4; k++; } x.fillStyle = N; x.fillRect(a, y + 39, l, 5); x.fillStyle = C[3]; x.fillRect(a, y + 40, l, 3); } };
   const POUTRES = ["#8A5A34", "#5E3A1E"];
@@ -486,7 +472,7 @@
       vie(x, t, o, v) { const s = v.vent || 0, k = LIEUX.toit; k.ma = (k.ma || 0) + ((s || 0.12) - (k.ma || 0)) * 0.06; const m = o ? s || 0.12 : k.ma, a = 58, b = 196; x.fillStyle = N; x.fillRect(a - 2, b - 6, 4, 146); const L = []; for (let i = 0; i <= 5; i++) L.push([a + m * i * 14, b + (1 - Math.min(1, Math.abs(m))) * i * 9 + (o ? 0 : Math.sin(t * 9 - i) * 2.4 * Math.abs(m)) + 4]); for (let i = 0; i < 5; i++) { const r = 12 - i * 1.7, r2 = r - 1.7; poly(x, N, [L[i][0], L[i][1] - r - 1.6], [L[i + 1][0], L[i + 1][1] - r2 - 1.6], [L[i + 1][0], L[i + 1][1] + r2 + 1.6], [L[i][0], L[i][1] + r + 1.6]); poly(x, i % 2 ? "#FFFBF2" : "#E8502A", [L[i][0], L[i][1] - r], [L[i + 1][0], L[i + 1][1] - r2], [L[i + 1][0], L[i + 1][1] + r2], [L[i][0], L[i][1] + r]); } if (s && !o) { x.strokeStyle = "rgba(255,246,220,.6)"; x.lineCap = "round"; x.lineWidth = 2; for (let i = 0; i < 12; i++) { const u = (t * (0.7 + 0.5 * fixe(i)) + fixe(i + 4)) % 1, c = s > 0 ? -60 + 480 * u : 420 - 480 * u, e = 130 + fixe(i + 8) * 420; x.beginPath(); x.moveTo(c, e); x.lineTo(c - s * 34, e + 3); x.stroke(); } } } },
     lampe: { tapis: ["#6A7ACB", "#5666B4", "#9A2A4A"], sol: ["#2C2058", "#140C34"], lx: 180, nappe: "rgba(255,226,150,.55)", bords: 0.5, public: ["#5A4A9C", "#7A3A6C", "#3A5A8C"], noir: 1,
       fond(x) { deg(x, HAUT, MUR, ["#1A1040", "#33246A", "#4A3480"]); for (let i = 0; i < 3; i++) { const a = 18 + i * 116; x.fillStyle = N; x.fillRect(a, 130, 92, 210); deg(x, 134, 336, ["#46368A", "#2E2068"], a + 4, 84); x.strokeStyle = "#1A1040"; x.lineWidth = 3; for (let k = 1; k < 3; k++) { x.beginPath(); x.moveTo(a + 4 + k * 28, 134); x.lineTo(a + 4 + k * 28, 336); x.stroke(); } for (let k = 1; k < 5; k++) { x.beginPath(); x.moveTo(a + 4, 134 + k * 40); x.lineTo(a + 88, 134 + k * 40); x.stroke(); } } x.fillStyle = "#120A30"; x.fillRect(0, 112, W, 14); rouleau(x, 180, 176, 52, 104); },
-      vie(x, t, o) { const a = balance(t, o); x.strokeStyle = N; x.lineWidth = 3; x.beginPath(); x.moveTo(180, HAUT - 10); x.lineTo(a, 142); x.stroke(); x.save(); x.translate(a, 142); x.rotate((180 - a) / 150); poly(x, N, [-13, -12], [13, -12], [35, 17], [-35, 17]); poly(x, "#E8B23C", [-11, -9], [11, -9], [30, 14], [-30, 14]); x.restore(); halo(x, a, 162, 48, "rgba(255,246,200,.95)", "rgba(255,220,120,0)"); rond(x, a, 160, 9, "#FFFDF0"); } },
+      vie(x, t, o) { const a = balance(t, o); x.strokeStyle = N; x.lineWidth = 3; x.beginPath(); x.moveTo(180, HAUT - 10); x.lineTo(a, 182); x.stroke(); x.save(); x.translate(a, 182); x.rotate((180 - a) / 150); poly(x, N, [-13, -12], [13, -12], [35, 17], [-35, 17]); poly(x, "#E8B23C", [-11, -9], [11, -9], [30, 14], [-30, 14]); x.restore(); halo(x, a, 200, 40, "rgba(255,246,200,.95)", "rgba(255,220,120,0)"); rond(x, a, 198, 8, "#FFFDF0"); } },
     agitateur: { tapis: ["#EDF1FA", "#D8DFF0", "#26076D"], sol: ["#CFC6E8", "#8C7CBC"], lx: 180, nappe: "rgba(255,255,255,.4)", bords: 0.22, tourne: 1,
       fond(x) { deg(x, HAUT, MUR, ["#BFE6E4", "#E2F5F2"]); x.strokeStyle = "rgba(62,155,118,.3)"; x.lineWidth = 1.4; for (let i = 0; i < 12; i++) { x.beginPath(); x.moveTo(i * 34, HAUT); x.lineTo(i * 34, MUR); x.stroke(); x.beginPath(); x.moveTo(0, HAUT + i * 34); x.lineTo(W, HAUT + i * 34); x.stroke(); }
         const becher = (a, b, l, h, c, k, gr) => { x.fillStyle = N; x.beginPath(); x.roundRect(a - 3, b - h - 3, l + 6, h + 6, 14); x.fill(); x.fillStyle = "rgba(240,250,255,.95)"; x.beginPath(); x.roundRect(a, b - h, l, h, 12); x.fill(); const g = x.createLinearGradient(a, 0, a + l, 0); g.addColorStop(0, c[0]); g.addColorStop(1, c[1]); x.fillStyle = g; x.beginPath(); x.roundRect(a, b - h * k, l, h * k, [2, 2, 12, 12]); x.fill(); x.fillStyle = "rgba(255,255,255,.55)"; x.beginPath(); x.ellipse(a + l / 2, b - h * k, l / 2, 6, 0, 0, 7); x.fill(); x.fillRect(a + l * 0.1, b - h * 0.92, l * 0.07, h * 0.8); if (gr) { x.strokeStyle = N; x.lineWidth = 2; for (let i = 1; i < 6; i++) { x.beginPath(); x.moveTo(a + l * 0.62, b - h * i / 6.4); x.lineTo(a + l * (i % 2 ? 0.78 : 0.9), b - h * i / 6.4); x.stroke(); } } };
@@ -506,7 +492,7 @@
   };
   /* --- La caméra --- */
   // Elle tient toujours les deux corps entiers à l'écran : on mesure leur boîte, on recule si elle déborde, et les pieds restent posés sur la même ligne.
-  const CADRE = { g: 12, d: 348, h: HAUT + 10, b: 612 }, RAYONS = [["T", 1.5, "rt"], ["C", 1, "rc"], ["P", 1.05, "rb"]];
+  const CADRE = { g: 10, d: 350, h: HAUT + 8, b: PAVE - 30 }, RAYONS = [["T", 1.5, "rt"], ["C", 1, "rc"], ["P", 1.05, "rb"]];
   function boite2(q, L) { // boîte des corps à l'écran, têtes et pieds compris
     let a = 1e9, b = 1e9, c = -1e9, d = -1e9; const vu = (p, r) => { const z = proj(q, p), l = r * z[3]; a = Math.min(a, z[0] - l); c = Math.max(c, z[0] + l); b = Math.min(b, z[1] - l); d = Math.max(d, z[1] + l); };
     for (const F of L) { for (const [k, f, r] of RAYONS) vu(F[k], F.M[r] * f); for (const i of [0, 1]) { vu(F.ma[i], F.M.eb); vu(F.pi[i], F.M.ej * 1.2); vu(F.ge[i], F.M.ej); vu(F.co[i], F.M.eb); } } return [a, b, c, d];
@@ -514,8 +500,8 @@
   const cam0 = (cx, z) => ({ X: 180, Y: SOLY, cx: cx || 0, cz: 0, z: z || 1 });
   // Le plan qui contient tout : corps, ou suite de corps. zm : zoom au plus près.
   function cadrer(L, zm) { const q = cam0(0, 1), b = boite2(q, L), l = (b[2] - b[0]) / ECH, h = SOLY - b[1], z = Math.min(zm || 1, (CADRE.d - CADRE.g - 8) / ECH / l, (SOLY - CADRE.h - 6) / h); return cam0(borne(((b[0] + b[2]) / 2 - 180) / ECH, -1, 1), z); }
-  // En garde : presque fixe, l'anneau d'équilibre toujours entier à droite.
-  const enPlace = L => { const q = cadrer(L, 0.97); q.cx = borne(q.cx, 0.1, 0.22); return q; };
+  // En garde : presque fixe, l'anneau d'équilibre toujours entier à droite, et les têtes sous les mots du haut.
+  const enPlace = L => { const q = cadrer(L, 1.1), h = (SOLY - boite2(q, L)[1]) / q.z; q.z = Math.min(q.z, (SOLY - HAUT - 60) / h); q.cx = borne(q.cx, 0.06, 0.16); return q; };
   // Le plan d'un vol, préparé dès le départ : à chaque instant, le cadre qui contient ce qui vient ; il recule donc avant le sommet, puis se resserre à l'impact.
   const ETAPES = [0, 0.14, 0.24, 0.34, 0.44, 0.54, 0.64, 0.74, 1];
   function planVol(v) { const P2 = ETAPES.map(k => { const R = duo(Object.assign({}, v, { e: Object.assign({}, v.e, { t: k * v.e.d }) })); return [R.J, R.A]; }); return ETAPES.map((_, i) => cadrer(P2[i].concat(P2[Math.min(i + 1, P2.length - 1)], i < 6 ? P2[Math.min(i + 2, P2.length - 1)] : []), i > 5 ? 1.08 : 1)); }
@@ -525,16 +511,16 @@
 
   const balance = (t, o) => 180 + (o ? 0 : 52 * Math.sin(t * 0.95));
   // Les calques d'un lieu : le fond et le public (agrandis : la caméra est proche), le tatami, la lumière de devant. Peints une fois, à la taille de l'écran.
-  const RAS = 440, AGR = 1.42, grand = (x, f) => { x.save(); x.translate(180, RAS); x.scale(AGR, AGR); x.translate(-180, -MUR); f(); x.restore(); };
-  const calque = (k, m, y0, y1, fais) => { const c = document.createElement("canvas"); c.width = Math.ceil((W + 2 * m) * k); c.height = Math.ceil((y1 - y0) * k); const x = c.getContext("2d"); x.setTransform(k, 0, 0, k, m * k, -y0 * k); fais(x); c.zone = [-m, y0, W + 2 * m, y1 - y0]; return c; }, poser = (x, c, dx, dy) => { if (c) x.drawImage(c, c.zone[0] + (dx || 0), c.zone[1] + (dy || 0), c.zone[2], c.zone[3]); };
+  const RAS = 296, AGR = 1.16, grand = (x, f) => { x.save(); x.translate(180, RAS); x.scale(AGR, AGR); x.translate(-180, -MUR); f(); x.restore(); };
+  const calque = (k, m, y0, y1, fais) => { const c = document.createElement("canvas"); c.width = Math.ceil((W + 2 * m) * k); c.height = Math.ceil((y1 - y0) * k); const x = c.getContext("2d"); x.setTransform(k, 0, 0, k, m * k, -y0 * k); fais(x); c.zone = [-m, y0, W + 2 * m, y1 - y0]; c.k2 = k; return c; }, poser = (x, c, dx, dy) => { if (c) x.drawImage(c, c.zone[0] + (dx || 0), c.zone[1] + (dy || 0), c.zone[2], c.zone[3]); };
   function decor(lieu, k) {
-    const D = LIEUX[lieu], m = 84, kf = Math.min(k, 1.6), K = { k, logo: logoPret(), D, fond: calque(kf, m, -64, RAS + 4, x => { grand(x, () => { x.save(); x.beginPath(); x.rect(-90, HAUT, W + 180, H); x.clip(); D.fond(x); x.restore(); }); { const h = Math.round((RAS + (HAUT - MUR) * AGR + 65) * kf); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(x.canvas, 0, h + 1, x.canvas.width, 2, 0, 0, x.canvas.width, h + 2); x.restore(); } /* le haut du mur se prolonge, pour les plans larges */ x.fillStyle = "rgba(20,8,64,.13)"; x.fillRect(-m, -64, W + 2 * m, 520); }), foule: D.public ? calque(kf, m, 120, RAS + 12, x => grand(x, () => { const r = D.rangs || 0; for (let i = 0; i < r; i++) gradins(x, 214 + i * 34, 13 - i, D.public, i * 40, 0.72 + i * 0.09); gradins(x, r ? 350 : 348, 11, D.public, 300, 1.02); })) : null,
-      sol: calque(k, 280, RAS - 4, H + 60, x => { const g = x.createLinearGradient(0, RAS, 0, H + 40); g.addColorStop(0, D.sol[1]); g.addColorStop(0.3, D.sol[0]); g.addColorStop(1, D.sol[1]); x.fillStyle = g; x.fillRect(-280, RAS - 2, W + 560, 240); x.fillStyle = "rgba(38,7,109,.45)"; x.fillRect(-280, RAS - 3, W + 560, 3); if (D.tourne) socleTournant(x); else tatami(x, D); }), devant: D.devant ? calque(1, 0, HAUT, H, D.devant) : null };
-    K.assis = K.foule ? calque(kf, m, -64, RAS + 12, x => { poser(x, K.fond); poser(x, K.foule); }) : K.fond; return K; // le fond et son public assis, d'un seul tenant
+    const D = LIEUX[lieu], m = 84, kf = Math.min(k, 1.6), K = { k, logo: logoPret(), D, fond: calque(kf, m, -90, RAS + 4, x => { grand(x, () => { x.save(); x.beginPath(); x.rect(-90, HAUT, W + 180, H); x.clip(); D.fond(x); x.restore(); }); { const h = Math.round((RAS + (HAUT - MUR) * AGR + 91) * kf); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(x.canvas, 0, h + 1, x.canvas.width, 2, 0, 0, x.canvas.width, h + 2); x.restore(); } /* le haut du mur se prolonge, pour les plans larges */ x.fillStyle = "rgba(20,8,64,.13)"; x.fillRect(-m, -90, W + 2 * m, 520); }), foule: D.public ? calque(kf, m, 60, RAS + 12, x => grand(x, () => { const r = D.rangs || 0; for (let i = 0; i < r; i++) gradins(x, 214 + i * 34, 13 - i, D.public, i * 40, 0.72 + i * 0.09); gradins(x, r ? 350 : 348, 11, D.public, 300, 1.02); })) : null,
+      sol: calque(k, 280, RAS - 4, PAVE + 70, x => { const g = x.createLinearGradient(0, RAS, 0, PAVE + 40); g.addColorStop(0, D.sol[1]); g.addColorStop(0.3, D.sol[0]); g.addColorStop(1, D.sol[1]); x.fillStyle = g; x.fillRect(-280, RAS - 2, W + 560, 240); x.fillStyle = "rgba(38,7,109,.45)"; x.fillRect(-280, RAS - 3, W + 560, 3); if (D.tourne) socleTournant(x); else tatami(x, D); }), devant: D.devant ? calque(1, 0, HAUT, PAVE + 4, x => { x.save(); x.translate(0, -120); D.devant(x); x.restore(); }) : null };
+    K.assis = K.foule ? calque(kf, m, -90, RAS + 12, x => { poser(x, K.fond); poser(x, K.foule); }) : K.fond; if (D.noir) { const sombre = (c, f) => calque(c.k2, -c.zone[0], c.zone[1], c.zone[1] + c.zone[3], x => { poser(x, c); x.fillStyle = "rgba(9,4,40," + f + ")"; x.fillRect(c.zone[0], c.zone[1], c.zone[2], c.zone[3]); }); K.nuitFond = sombre(K.assis, 0.5); K.nuitSol = sombre(K.sol, 0.32); } return K; // le fond et son public assis, d'un seul tenant ; pour la lampe, la même chose déjà assombrie (appareil lent)
   }
   // La plaque d'agitation : un disque dans un boîtier, avec son bouton et ses repères.
   const disque = (x, q, r, y) => { const c = proj(q, [0, y || 0, 0]), a = proj(q, [r, y || 0, 0]), h = proj(q, [0, y || 0, r]), b = proj(q, [0, y || 0, -r]); x.beginPath(); x.ellipse(c[0], (h[1] + b[1]) / 2, a[0] - c[0], (b[1] - h[1]) / 2, 0, 0, 7); };
-  function socleTournant(x) { quad(x, q0, -2.7, -2.0, 2.7, 1.95); x.fillStyle = N; x.fill(); quad(x, q0, -2.62, -1.92, 2.62, 1.88); const g = x.createLinearGradient(0, 460, 0, 610); g.addColorStop(0, "#F4F6FC"); g.addColorStop(1, "#AEB8D4"); x.fillStyle = g; x.fill(); disque(x, q0, 1.76); x.fillStyle = N; x.fill(); }
+  function socleTournant(x) { quad(x, q0, -2.7, -2.0, 2.7, 1.95); x.fillStyle = N; x.fill(); quad(x, q0, -2.62, -1.92, 2.62, 1.88); const g = x.createLinearGradient(0, 316, 0, 440); g.addColorStop(0, "#F4F6FC"); g.addColorStop(1, "#AEB8D4"); x.fillStyle = g; x.fill(); disque(x, q0, 1.76); x.fillStyle = N; x.fill(); }
   function plateau(x, q, phi, D) { disque(x, q, 1.7); x.fillStyle = D.tapis[0]; x.fill(); x.save(); x.clip(); for (let i = 0; i < 8; i++) { const a = i * PI / 4 + phi; x.fillStyle = i % 2 ? D.tapis[1] : D.tapis[0]; x.beginPath(); const c = proj(q, [0, 0, 0]); x.moveTo(c[0], c[1]); for (let j = 0; j <= 6; j++) { const p = proj(q, sol2(a + j * PI / 24, 1.9)); x.lineTo(p[0], p[1]); } x.closePath(); x.fill(); } x.restore(); for (let i = 0; i < 16; i++) { const a = i * PI / 8 + phi, p = proj(q, sol2(a, 1.55)); rond(x, p[0], p[1], i % 4 ? 2.4 : 5, i % 4 ? "#7C8CB8" : i ? "#36B8A8" : "#D8402B"); } disque(x, q, 0.9); x.strokeStyle = "rgba(54,184,168,.6)"; x.lineWidth = 3; x.stroke(); disque(x, q, 1.7); x.strokeStyle = N; x.lineWidth = 3; x.stroke(); }
 
   /* --- L'anneau d'équilibre, sous les pieds de l'adversaire : LE repère --- */
@@ -542,7 +528,7 @@
   // et deux chevrons disent ce côté. En rouge : il attaque, le disque se remplit tout seul.
   const VERT = "#3FE08F", ORANGE = "#FFA63C", ROUGE = "#F0452E", GRIS = "#C9C2E6", RX = 0.47, RY = 0.27;
   function anneau(x, q, F, v, o) {
-    const e = v.e, att = e.etat === "attaque", m = v.mv || {}, p = proj(q, [(F.pi[0][0] + F.pi[1][0]) / 2, 0, ZA]), k = ECH * q.z, rx = RX * k, ry = RY * RX * k * 1.06, l = att ? borne(e.t / e.d, 0, 1) : v.c || 0, s1 = att ? REG.orangeA : REG.orange, s2 = att ? REG.vertA : REG.vert, n = l >= s2 ? 2 : l >= s1 ? 1 : 0, d = att ? e.dir : m.d === undefined ? -1 : m.d, vif = att ? 1 : dedans(m.t || 0, 0, 0.12);
+    const e = v.e, att = e.etat === "attaque", m = v.mv || {}, p = proj(q, [(F.pi[0][0] + F.pi[1][0]) / 2, 0, ZA]), k = ECH * q.z, rx = RX * k, ry = RY * RX * k * 1.06, l = att ? borne(e.t / e.d, 0, 1) : borne(v.c || 0, 0, 1), s1 = att ? 0.45 : REG.orange, s2 = att ? v.s2 || 0.7 : REG.vert, n = l >= s2 ? 2 : l >= s1 ? 1 : 0, d = att ? e.dir : m.d === undefined ? -1 : m.d, vif = att ? 1 : dedans(m.t || 0, 0, 0.12);
     const pench = (d === GA ? -1 : d === DR ? 1 : 0) * (0.05 + 0.1 * Math.max(l, 0.35 * vif)), col = n === 2 ? VERT : n ? ORANGE : att ? "#FF8A70" : GRIS, el = (r, a, b) => { x.beginPath(); x.ellipse(0, 0, rx * r, ry * r, 0, a || 0, b === undefined ? 7 : b); }, bat = n === 2 && !o.calme ? 1 + 0.035 * Math.sin(v.t * 24) : 1;
     x.save(); x.translate(p[0], p[1] + 5 + (d === BA ? 3 * vif : d === HA ? -2 * vif : 0)); x.rotate(pench); x.scale(bat, bat);
     el(1.1); x.fillStyle = N; x.fill(); el(1.03); x.fillStyle = att ? "#8E1420" : n === 2 ? "#0F6E48" : "#4A2FA0"; x.fill(); el(s2); x.fillStyle = att ? "#5C0C1C" : "#2A1470"; x.fill(); x.lineWidth = 1.6; x.strokeStyle = "rgba(255,255,255,.55)"; el(s1); x.stroke();
@@ -550,211 +536,225 @@
     el(1.03); x.lineWidth = n === 2 ? 6 : 3.4; x.strokeStyle = n === 2 ? "#FFFFFF" : att ? "#FF8A70" : "#FFFBF2"; x.stroke(); el(1.1); x.lineWidth = 2; x.strokeStyle = N; x.stroke();
     if (!att && n === 2 && v.finVert) { const r = 1 - borne(v.finVert, 0, 1); el(1.18, PI / 2 - PI * r, PI / 2 + PI * r); x.lineCap = "round"; x.lineWidth = 6.4; x.strokeStyle = N; x.stroke(); x.lineWidth = 3.4; x.strokeStyle = VERT; x.stroke(); } // ce qu'il reste avant qu'il s'accroche
     x.restore(); if (d >= 0 && vif > 0) chevrons(x, p[0], p[1] + 5, rx, ry, d, att ? "#FF6A50" : v.tenu === d ? VERT : "#FFE27A", vif, o.calme ? 0.5 : v.t * 2.2 % 1, att);
-    if (!att) picto(x, "equilibre", p[0] - rx * 0.98, p[1] + 5 + ry + 13, 12, C, { fond: true, vif: n > 0 }); // ce que l'anneau mesure : son équilibre qui part
+    if (!att) picto(x, "equilibre", p[0] + rx * 0.98, p[1] - ry - 9, 12, C, { fond: true, vif: n > 0 }); // ce que l'anneau mesure : son équilibre qui part
   }
   function chevrons(x, a, b, rx, ry, d, c, vif, u, att) {
-    const pos = d === GA ? [[-rx * 1.1 - 13, 0, PI]] : d === DR ? [[rx * 1.1 + 13, 0, 0]] : d === BA ? [[0, ry + 17, PI / 2]] : [[-rx * 1.1 - 12, 0, -PI / 2], [rx * 1.1 + 12, 0, -PI / 2]]; // en haut : deux flèches qui montent, de chaque côté
+    const pos = d === GA ? [[-rx * 1.1 - 13, 0, PI]] : d === DR ? [[rx * 1.1 + 13, 0, 0]] : d === BA ? [[0, ry + 13, PI / 2]] : [[-rx * 1.1 - 12, 0, -PI / 2], [rx * 1.1 + 12, 0, -PI / 2]]; // en haut : deux flèches qui montent, de chaque côté
     x.lineCap = x.lineJoin = "round"; for (const [px, py, w] of pos) { x.save(); x.translate(borne(a + px, 18, W - 18), b + py); x.rotate(w); x.globalAlpha = vif; for (const [l, co] of [[att ? 10.5 : 9.5, N], [att ? 6 : 5, c]]) { x.lineWidth = l; x.strokeStyle = co; for (const i of [-1, 1]) { x.beginPath(); const z = i * 5 + (u - 0.5) * 3; x.moveTo(z - 4, -8); x.lineTo(z + 4, 0); x.lineTo(z - 4, 8); x.stroke(); } } x.restore(); }
   }
-  const croix = (x, a, b, r) => { x.lineCap = "round"; for (const [w, c] of [[r * 0.75 + 2.4, N], [r * 0.75, "#FFFFFF"]]) { ligne(x, [[a - r, b - r], [a + r, b + r]], w * 0.6, c); ligne(x, [[a + r, b - r], [a - r, b + r]], w * 0.6, c); } };
-  // Au sol : une réglette courbe sous les deux corps. La zone verte suit l'adversaire, le jeton suit votre doigt ; le liseré doré se remplit.
-  function arcSol(x, v) {
-    const e = v.e, cx = 180, cy = 292, r = 288, an = p => PI / 2 - p * 0.42, arc = (a, b, w, c) => { x.lineWidth = w; x.strokeStyle = c; x.lineCap = "butt"; x.beginPath(); x.arc(cx, cy, r, Math.min(a, b), Math.max(a, b)); x.stroke(); };
-    x.lineCap = "round"; x.lineWidth = 28; x.strokeStyle = N; x.beginPath(); x.arc(cx, cy, r, an(1.12), an(-1.12)); x.stroke(); x.lineWidth = 23; x.strokeStyle = "#4A2A86"; x.stroke(); const lim = p => borne(p, -1.13, 1.13);
-    arc(an(lim(e.q - REG.solOrange)), an(lim(e.q + REG.solOrange)), 23, ORANGE); arc(an(lim(e.q - REG.solVert)), an(lim(e.q + REG.solVert)), 23, VERT); for (const s of [-1, 1]) { const a = an(lim(e.q + s * REG.solVert)); ligne(x, [[cx + Math.cos(a) * (r - 11.5), cy + Math.sin(a) * (r - 11.5)], [cx + Math.cos(a) * (r + 11.5), cy + Math.sin(a) * (r + 11.5)]], 2.4, N); }
-    const k = borne(e.tenu / e.dur, 0, 1), r2 = r + 19; x.lineCap = "round"; x.lineWidth = 9; x.strokeStyle = N; x.beginPath(); x.arc(cx, cy, r2, an(1.1), an(-1.1)); x.stroke(); x.lineWidth = 5; x.strokeStyle = "#5A3AA0"; x.stroke(); if (k > 0.01) { x.strokeStyle = Y; x.beginPath(); x.arc(cx, cy, r2, an(-1.1 + 2.2 * k), an(-1.1)); x.stroke(); }
-    const a = an(e.p), px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r, z = e.zone; rond(x, px, py, 17, N); rond(x, px, py, 14.4, z === 0 ? "#FF9A80" : "#FFFFFF"); if (logoPret()) x.drawImage(LOGO, px - 12, py - 12, 24, 24); if (z === 0) { x.lineWidth = 3.4; x.strokeStyle = ROUGE; x.beginPath(); x.arc(px, py, 20, -PI / 2, -PI / 2 + 2 * PI * borne(e.fuite, 0, 1)); x.stroke(); }
-    { const b = an(-1.1) + 0.055; picto(x, "temps", cx + Math.cos(b) * r2, cy + Math.sin(b) * r2, 12, C, { fond: true, vif: k > 0.6 }); }
+  // Au sol : deux chevrons géants disent le côté où il pousse ; l'arc du dessous, le temps qu'il reste pour répondre.
+  function poussee(x, v, o) {
+    const e = v.e; if (!e.sens) return; const u = borne(e.u, 0, 1), a = 180 + e.sens * 118, b = SOLY - 34, k = o.calme ? 1 : 1 + 0.06 * Math.sin(v.t * 9); x.save(); x.translate(a, b); x.scale(e.sens * k, k); x.lineCap = x.lineJoin = "round"; for (const [l, c] of [[19, N], [11, u > 0.7 ? "#FF8A70" : "#FFE27A"]]) { x.lineWidth = l; x.strokeStyle = c; for (const i of [-9, 9]) { x.beginPath(); x.moveTo(i - 8, -17); x.lineTo(i + 8, 0); x.lineTo(i - 8, 17); x.stroke(); } } x.restore();
+    x.lineCap = "round"; for (const [l, c, w] of [[11, N, 1], [6, "#4A2A86", 1], [6, u > 0.7 ? "#FF8A70" : VERT, 1 - u]]) { if (w <= 0) continue; x.lineWidth = l; x.strokeStyle = c; x.beginPath(); x.moveTo(180 - 74 * w, SOLY + 27); x.lineTo(180 + 74 * w, SOLY + 27); x.stroke(); }
   }
   // La traînée du kimono de celui qui vole : un ruban qui s'affine, dans la couleur de sa veste.
   function trainee(x, q, L, c) { if (!L || L.length < 3) return; const P2 = L.map(p => proj(q, p)), n = P2.length, G = [], D2 = []; for (let i = 0; i < n; i++) { const a = P2[Math.max(0, i - 1)], b = P2[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = 15 * q.z * Math.pow(i / (n - 1), 1.2); G.push([P2[i][0] - (b[1] - a[1]) / l * w, P2[i][1] + (b[0] - a[0]) / l * w]); D2.unshift([P2[i][0] + (b[1] - a[1]) / l * w, P2[i][1] - (b[0] - a[0]) / l * w]); } x.globalAlpha = 0.75; poly(x, "#FFFFFF", ...G, ...D2); x.globalAlpha = 0.7; ligne(x, P2, 7 * q.z, c); x.globalAlpha = 1; }
 
   /* --- Une image complète du combat, pour la partie comme pour les cartes de règles --- */
-  const CEINTURES = ["#FFFFFF", "#FFD93C", "#F58A2E", "#3E9B76", "#2F6FC0", "#8A5230", "#1C1430"], NOMCEINT = ["blanche", "jaune", "orange", "verte", "bleue", "marron", "noire"], ceinture = m => Math.round((borne(m || 1, 1, 4) - 1) * 2);
+  const CEINTURES = ["#FFFFFF", "#FFD93C", "#F58A2E", "#3E9B76", "#2F6FC0", "#8A5230", "#1C1430"], NOMCEINT = ["blanche", "jaune", "orange", "verte", "bleue", "marron", "noire"];
   function scene(x, C, v, o) { // C : calques du lieu ; o : { calme, leger, q, J, A (poses lissées), fete, lum, ruban }
-    const D = C.D, R = o.J ? o : duo(v), J = R.J, A = R.A, q = o.q || cadrer([J, A]), e = v.e, t = v.t, zf = mel(1, q.z, 0.45), dx = -q.cx * ECH * 0.3; SIMPLE = o.leger === 2 ? 1 : 0; CORPS.joueur.ceint = CEINTURES[ceinture(v.mult)];
-    x.save(); x.translate(180 + dx, SOLY); x.scale(zf, zf); x.translate(-180, -SOLY); const des = (proj(q, [0, 0, 3.6])[1] - (SOLY + (RAS - SOLY) * zf)) / zf; x.translate(0, des); const debout2 = C.foule && o.fete > 0 && !o.calme && !SIMPLE; poser(x, debout2 ? C.fond : C.assis); if (D.vie && !(o.leger && !["toit", "lampe", "marche"].includes(v.lieu))) grand(x, () => D.vie(x, t, o.calme, v)); if (debout2) poser(x, C.foule, 0, -Math.abs(Math.sin(t * 9)) * 9 * Math.min(1, o.fete)); x.restore();
-    x.save(); const a0 = proj(q, [0, 0, 0]); x.translate(a0[0], a0[1]); x.scale(q.z, q.z); x.translate(-180, -SOLY); poser(x, C.sol); if (D.tourne) plateau(x, q0, v.phi || 0, D); x.restore();
+    const D = C.D, R = o.J ? o : duo(v), J = R.J, A = R.A, q = o.q || cadrer([J, A]), e = v.e, t = v.t, zf = mel(1, q.z, 0.45), dx = -q.cx * ECH * 0.3; SIMPLE = o.leger === 2 ? 1 : 0; CORPS.joueur.ceint = CEINTURES[v.belt || 0];
+    x.save(); x.translate(180 + dx, SOLY); x.scale(zf, zf); x.translate(-180, -SOLY); const des = (proj(q, [0, 0, 3.6])[1] - (SOLY + (RAS - SOLY) * zf)) / zf; x.translate(0, des); const debout2 = C.foule && o.fete > 0 && !o.calme && !SIMPLE; const nuitS = SIMPLE && D.noir && o.lum < 0.6; poser(x, nuitS ? C.nuitFond : debout2 ? C.fond : C.assis); if (D.vie && !(o.leger && !["toit", "lampe", "marche"].includes(v.lieu))) grand(x, () => D.vie(x, t, o.calme, v)); if (debout2) poser(x, C.foule, 0, -Math.abs(Math.sin(t * 9)) * 9 * Math.min(1, o.fete)); x.restore();
+    x.save(); const a0 = proj(q, [0, 0, 0]); x.translate(a0[0], a0[1]); x.scale(q.z, q.z); x.translate(-180, -SOLY); poser(x, nuitS ? C.nuitSol : C.sol); if (D.tourne) plateau(x, q0, v.phi || 0, D); x.restore();
     if (v.arbitre !== false) arbitre(x, q, v, o); const nu = o.nu;
-    if (D.noir && o.lum !== 1) nuit(x, t, o, 1); ombre(x, q, J); ombre(x, q, A); if (!nu && ["debout", "releve", "attaque", "accroche"].includes(e.etat)) anneau(x, q, e.etat === "releve" ? Object.assign({}, A, { pi: [[ECART, 0, 0], [ECART, 0, 0]] }) : A, v, o);
+    if (D.noir && o.lum !== 1 && !SIMPLE) nuit(x, t, o, 1); ombre(x, q, J); ombre(x, q, A); if (!nu && (e.etat === "debout" && v.anneau || e.etat === "attaque")) anneau(x, q, A, v, o);
     if (o.ruban) trainee(x, q, o.ruban, e.qui === "moi" ? A.M.tenue[1] : "#B9A6F0"); corpsEtHumeur(x, q, J, A, v, o); if (D.noir && o.lum !== 1 && !o.leger) nuit(x, t, o, 0.3); else if (C.devant && !o.leger) poser(x, C.devant);
-    if (!nu && e.etat === "sol") arcSol(x, v); return R;
+    if (!nu && e.etat === "sol") poussee(x, v, o); return R;
   }
   let voile = null; // la pénombre est peinte en tout petit puis étirée : douce, et presque gratuite
   function nuit(x, t, o, f) { // la lampe se balance ; f : 1 sur le décor, moins sur les corps, qu'on devine toujours
-    const b = balance(t, o.calme), a = 180 + (b - 180) * AGR, k = f * (1 - (o.lum || 0)); if (k < 0.02 && f < 1) return; if (!voile) { voile = document.createElement("canvas"); voile.width = 60; voile.height = 96; }
-    const y = voile.getContext("2d"); y.setTransform(1, 0, 0, 1, 0, 0); y.clearRect(0, 0, 60, 96); y.setTransform(60 / W, 0, 0, 96 / (H - HAUT), 0, -HAUT * 96 / (H - HAUT)); const g = y.createRadialGradient(mel(180, a, 0.6), 420, 60, 180, 410, 320); g.addColorStop(0, "rgba(10,4,44,0)"); g.addColorStop(0.45, "rgba(10,4,44," + 0.3 * k + ")"); g.addColorStop(1, "rgba(8,3,36," + 0.86 * k + ")"); y.fillStyle = g; y.fillRect(0, HAUT, W, H);
-    x.drawImage(voile, 0, HAUT, W, H - HAUT); if (f < 1 || SIMPLE) return; const c = x.createLinearGradient(0, 140, 0, 590); c.addColorStop(0, "rgba(255,232,160,.34)"); c.addColorStop(1, "rgba(255,232,160,0)"); poly(x, c, [a - 30, 140], [a + 30, 140], [a + 190, 610], [a - 190, 610]); halo(x, a, 142, 60, "rgba(255,240,180,.8)", "rgba(255,220,120,0)");
+    const b = balance(t, o.calme), a = 180 + (b - 180) * AGR, k = f * (1 - (o.lum || 0)); if (k < 0.02 && f < 1) return; if (!voile) { voile = document.createElement("canvas"); voile.width = 60; voile.height = 66; }
+    const y = voile.getContext("2d"); y.setTransform(1, 0, 0, 1, 0, 0); y.clearRect(0, 0, 60, 66); y.setTransform(60 / W, 0, 0, 66 / (PAVE - HAUT), 0, -HAUT * 66 / (PAVE - HAUT)); const g = y.createRadialGradient(mel(180, a, 0.6), 300, 50, 180, 290, 270); g.addColorStop(0, "rgba(10,4,44,0)"); g.addColorStop(0.45, "rgba(10,4,44," + 0.3 * k + ")"); g.addColorStop(1, "rgba(8,3,36," + 0.86 * k + ")"); y.fillStyle = g; y.fillRect(0, HAUT, W, PAVE - HAUT);
+    x.drawImage(voile, 0, HAUT, W, PAVE - HAUT); if (f < 1 || SIMPLE) return; const c = x.createLinearGradient(0, 74, 0, 430); c.addColorStop(0, "rgba(255,232,160,.34)"); c.addColorStop(1, "rgba(255,232,160,0)"); poly(x, c, [a - 26, 74], [a + 26, 74], [a + 170, 440], [a - 170, 440]); halo(x, a, 78, 54, "rgba(255,240,180,.8)", "rgba(255,220,120,0)");
   }
   function corpsEtHumeur(x, q, J, A, v, o) {
-    const e = v.e, c = v.c || 0, u = e.etat === "chute" ? tempsVol(e, o.calme) : -1, moi = e.qui === "moi"; let hj = "calme", ha = "calme"; if (e.etat === "debout") { ha = c >= REG.orange ? "oups" : c > 0.1 ? "effort" : "calme"; hj = v.tenu >= 0 ? "effort" : v.sonne ? "oups" : "calme"; } if (e.etat === "attaque" || e.etat === "accroche") { ha = "effort"; hj = v.tenu === e.dir ? "effort" : "oups"; }
-    if (u >= 0) { const f = u >= REG.impact; ha = moi ? (f ? "dort" : "oups") : f ? "joie" : "effort"; hj = moi ? (f ? "joie" : "effort") : f ? (e.amorti ? "effort" : "dort") : "oups"; } if (e.etat === "sol") { ha = e.zone === 0 ? "effort" : "oups"; hj = "effort"; } if (e.etat === "salut" || e.etat === "change") ha = hj = "joie"; if (e.etat === "final") { hj = e.gagne ? "joie" : "calme"; ha = "joie"; }
-    const clin = e.etat === "debout" && v.mv && v.mv.feinte ? 1 : 0, m = v.mv || {}; peindre(x, q, [[J, { mine: hj, t: v.t }], [A, { mine: ha, t: v.t, rx: e.etat === "debout" ? (m.d === GA ? -1 : m.d === DR ? 1 : 0) : 0, clin }]]);
+    const e = v.e, c = v.c || 0, u = e.etat === "chute" ? tempsVol(e, o.calme) : -1, moi = e.qui === "moi"; let hj = "calme", ha = "calme"; if (e.etat === "debout") { ha = c >= REG.orange ? "oups" : c > 0.1 ? "effort" : "calme"; hj = v.tenu >= 0 ? "effort" : v.sonne ? "oups" : "calme"; } if (e.etat === "attaque") { ha = "effort"; hj = v.pare ? "effort" : "oups"; } if (e.etat === "garde") { ha = v.ouv ? "oups" : "calme"; hj = v.toc > 0 ? "oups" : "calme"; }
+    if (u >= 0) { const f = u >= REG.impact; ha = moi ? (f ? "dort" : "oups") : f ? "joie" : "effort"; hj = moi ? (f ? "joie" : "effort") : f ? (e.amorti ? "effort" : "dort") : "oups"; } if (e.etat === "sol") { ha = e.zone === 0 ? "effort" : "oups"; hj = "effort"; } if (e.etat === "salut" || e.etat === "change" || e.etat === "pose") ha = hj = "joie"; if (e.etat === "final") { hj = e.gagne ? "joie" : "calme"; ha = "joie"; }
+    const clin = v.clin ? 1 : 0, m = v.mv || {}; peindre(x, q, [[J, { mine: hj, t: v.t }], [A, { mine: ha, t: v.t, rx: e.etat === "debout" ? (m.d === GA ? -1 : m.d === DR ? 1 : 0) : 0, clin }]]);
   }
   // L'arbitre, au fond : bras levé pour un ippon, bras à l'horizontale pour un waza-ari. Il change peu : ses poses sont gardées en images.
   const POSES = {}, corpsArbitre = (bras, u, salut) => { const F = debout(CORPS.arbitre, 0, 0, PI / 2 - 0.45, { pli: 0.04 + 0.5 * salut, bas: 0.03 }), i = bras === "lui" ? 1 : 0, k = i ? 1 : -1; F.mains = [-1, 1].map(k => local(F, k * F.M.ep * 1.35, -F.M.br * 1.95, 0.04)); if (u) F.mains[i] = u > 1 ? local(F, k * 0.14, 0.4, 0.05) : local(F, k * 0.5, 0.0, 0.1); return membres(F); };
   function arbitre(x, q, v, o) {
     const e = v.e, g = e.etat === "releve" && e.de && !e.de.sol ? e.de : e.etat === "chute" ? e : null, leve = g && (e.etat === "releve" ? e.t / e.d < 0.8 : e.t > e.imp + 0.05) && (g.pts !== 0 || g.qui === "lui") ? (g.net || g.dore ? 2 : 1) : 0, s = e.etat === "salut" || e.etat === "final" ? Math.round(salue(borne(e.t / e.d, 0, 1)) * 5) / 5 : 0, cle = (leve ? g.qui : "") + leve + s;
     let P1 = POSES[cle]; if (!P1) { const k = 1.6; P1 = POSES[cle] = calque(k, -80, SOLY - 250, SOLY + 24, y => peindre(y, cam0(0, 1), [[corpsArbitre(g && g.qui, leve, s), { mine: "calme", t: 0 }]])); }
-    const p = proj(q, [-1.12, 0, 1.55]), k = p[3] / ECH; x.fillStyle = "rgba(20,6,60,.26)"; x.beginPath(); x.ellipse(p[0], p[1], 40 * k, 9 * k, 0, 0, 7); x.fill(); x.save(); x.translate(p[0], p[1] + (o.calme ? 0 : 0.8 * Math.sin(v.t * 2))); x.scale(k, k); x.translate(-180, -SOLY); poser(x, P1); x.restore();
+    const p = proj(q, [-1.05, 0, 1.55]), k = p[3] / ECH; x.fillStyle = "rgba(20,6,60,.26)"; x.beginPath(); x.ellipse(p[0], p[1], 40 * k, 9 * k, 0, 0, 7); x.fill(); x.save(); x.translate(p[0], p[1] + (o.calme ? 0 : 0.8 * Math.sin(v.t * 2))); x.scale(k, k); x.translate(-180, -SOLY); poser(x, P1); x.restore();
   }
 
-  /* ==================== 4. Les règles illustrées ==================== */
-  // Chaque carte rejoue une vraie scène du jeu : mêmes corps, même anneau, et le doigt qui fait le geste.
-  const PETITS = {}, petitDecor = lieu => { const C = PETITS[lieu]; return C && C.logo === logoPret() ? C : PETITS[lieu] = decor(lieu, 0.62); };
-  function doigt(x, a, b, appui, L) { if (L && L.length > 1) { x.lineCap = x.lineJoin = "round"; const [c, d] = L[L.length - 1], w = Math.atan2(d - L[0][1], c - L[0][0]); if (Math.hypot(c - L[0][0], d - L[0][1]) > 8) { ligne(x, L, 7.5, N); ligne(x, L, 4.4, Y); x.save(); x.translate(c + Math.cos(w) * 9, d + Math.sin(w) * 9); x.rotate(w); poly(x, N, [-4, -8.5], [9.5, 0], [-4, 8.5]); poly(x, Y, [-2, -5], [5.6, 0], [-2, 5]); x.restore(); } } const r = appui ? 7 : 9; if (appui) { x.strokeStyle = "rgba(255,251,242,.9)"; x.lineWidth = 2; x.beginPath(); x.arc(a, b, 12, 0, 7); x.stroke(); } rond(x, a, b, r + 2.6, "#7A3FD0"); rond(x, a, b, r, "#FFFBF2"); }
-  function verdict(x, k) { if (!k) return; rond(x, 143, 17, 11.5, "#FFFFFF"); rond(x, 143, 17, 9.8, k > 0 ? "#2E9A62" : "#D8302B"); x.strokeStyle = "#FFFFFF"; x.lineWidth = 3; x.lineCap = x.lineJoin = "round"; x.beginPath(); if (k > 0) { x.moveTo(138.6, 17.4); x.lineTo(141.8, 20.6); x.lineTo(147.8, 13.6); } else { x.moveTo(139.4, 13.4); x.lineTo(146.6, 20.6); x.moveTo(146.6, 13.4); x.lineTo(139.4, 20.6); } x.stroke(); }
-  // v : une vue du combat (voir duo). gros plan sur les corps et l'anneau ; le doigt passe en bas à gauche, sans cacher l'anneau.
-  const carte = (titre, tx, lieu, adv, duree, f) => ({ titre, texte: tx.replace(/ ([!?:;])/g, "\u00a0$1"), dessin(x, L, H2, s0) {
-    const s = s0 % duree, r = f(s, s0), v = Object.assign({ lieu, adv, t: s0, phi: 0, mult: 1, tenu: -1, c: 0, mv: { d: -1, t: 0 }, arbitre: false }, r), R = duo(v), e = v.e, q = e.etat === "chute" ? cadrer([R.J, R.A], 0.98) : cam0(0, e.etat === "sol" ? 1.02 : 0.94), k = L / 360; x.save(); x.beginPath(); x.rect(0, 0, L, H2); x.clip(); x.fillStyle = "#2A0E6E"; x.fillRect(0, 0, L, H2); x.save(); x.scale(k, k); x.translate(0, H2 / k - (e.etat === "sol" ? 624 : 604)); const h = SOLY - boite2(q, [R.J, R.A])[1]; if (h > 178) { q.z *= 178 / h; } if (e.etat === "chute") q.cx = cadrer([R.J, R.A], 0.98).cx; scene(x, petitDecor(lieu), v, { q, J: R.J, A: R.A, fete: 0, leger: 1 }); x.restore();
-    if (r.cercle !== undefined && r.cercle > -0.3) { const g = 13 + borne(r.cercle, 0, 0.6) * 34; x.lineWidth = 4.5; x.strokeStyle = N; x.beginPath(); x.arc(r.doigt[0], 104, g, 0, 7); x.stroke(); x.lineWidth = 2.4; x.strokeStyle = r.cercle < 0.3 ? VERT : "#FFFFFF"; x.stroke(); }
-    if (r.doigt) doigt(x, r.doigt[0], r.doigt[1], r.doigt[2], r.trace); if (r.mot) { x.font = "800 15px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.lineJoin = "round"; x.lineWidth = 5; x.strokeStyle = N; x.strokeText(r.mot, 72, 15); texte(x, r.mot, 72, 15, 15, r.motC || Y); } verdict(x, r.ok); x.restore();
-  } });
-  // Le doigt tire de t0 à t1 vers d et se lève à t1. Rend sa place, s'il appuie, et sa trace.
-  const VERS = [[-1, 0], [1, 0], [0, 1], [0, -1]], geste = (s, t0, t1, d, px, py) => { const [a, b] = VERS[d], k = doux(dedans(s, t0, t0 + 0.28)), x0 = (px || 34) - a * 15, y0 = (py || 104) - b * 11, p = [x0 + a * 30 * k, y0 + b * 24 * k]; return { doigt: [p[0], p[1] - (s > t1 ? 5 : 0), s > t0 - 0.12 && s < t1], trace: k > 0.1 && s < t1 + 0.35 ? [[x0, y0], p] : null }; };
-  const garde = (d, t, o) => Object.assign({ e: { etat: "debout", t, d: 1 }, mv: { d, t } }, o), vol = (prise, t, o) => { const d = o && o.net === false ? REG.waza : 1.15; return { e: Object.assign({ etat: "chute", t: Math.min(Math.max(0, t), d), d, imp: d * REG.impact, qui: "moi", prise, net: true, pts: 2, dir: 0 }, o) }; };
-  // La phrase de base : il part, on tire avec lui, on lâche au vert, il vole.
-  const phrase = (d, o) => s => { o = o || {}; const t0 = o.t0 || 0.35, t1 = o.t1 || 1.2, c = dedans(s, t0, t1 - 0.12), r = s < t1 + 0.05 ? garde(d, s, { tenu: s > t0 ? d : -1, cd: d, c, finVert: 0.2 }) : vol(o.prise || PRISE[d], s - t1 - 0.05, o.vol); return Object.assign(r, geste(s, t0, t1, d, o.px, o.py), { ok: s > t1 ? 1 : 0, mult: o.mult || 1, vent: o.vent, phi: o.phi ? s : 0 }, o.mot ? { mot: o.mot(s), motC: o.motC } : null); };
-  const riposte = (d, o) => s => { o = o || {}; const t1 = 1.0, r = s < t1 + 0.05 ? { e: { etat: "attaque", t: s, d: 1.05, dir: d }, tenu: s > 0.35 ? d : -1 } : vol(d === GA ? "tomoe" : "sukashi", s - t1 - 0.05, { contre: true }); return Object.assign(r, geste(s, 0.35, t1, d), { ok: s > t1 ? 1 : 0 }); };
-  const rate = d => s => { const t1 = 0.72, c = s < t1 ? 0.45 * dedans(s, 0.35, t1) : Math.max(0, 0.45 - (s - t1) * 2); return Object.assign(garde(d, s, { tenu: s > 0.35 && s < t1 ? d : -1, cd: d, c, sonne: s > t1 && s < 1.5 ? 1 : 0 }), geste(s, 0.35, t1, d), { ok: s > t1 ? -1 : 0 }); };
-  const auSol2 = (f, dur) => s => { const q = f.q(s), p = f.p(s), z = Math.abs(p - q) < REG.solVert ? 2 : Math.abs(p - q) < REG.solOrange ? 1 : 0; return { e: { etat: "sol", t: 1 + s, d: 9, dur, tenu: Math.min(dur, s * 0.9), q, p, zone: z, fuite: f.fuite ? f.fuite(s) : 0 }, doigt: [80 + p * 42, 112, 1], ok: z === 2 ? 1 : z ? 0 : -1 }; };
-  // L'enchaînement : un petit coup d'un côté, il compense, on tire de l'autre.
-  const chaine = (d, prise) => s => { const a = CONTRAIRE[d]; if (s < 0.75) return Object.assign(garde(a, s, { tenu: s > 0.2 ? a : -1, cd: a, c: 0.45 * dedans(s, 0.2, 0.7) }), geste(s, 0.2, 0.75, a)); if (s < 1.65) return Object.assign(garde(d, s - 0.6, { tenu: s > 0.85 ? d : -1, cd: d, c: dedans(s, 0.85, 1.5), finVert: 0.2 }), geste(s, 0.85, 1.6, d), { ok: s > 1.6 ? 1 : 0 }); return Object.assign(vol(prise || PRISE[d], s - 1.65), { ok: 1, mot: "Enchaîné !", motC: VERT }); };
-  const feinte = (d1, d2) => s => { if (s < 0.75) return Object.assign(garde(d1, s, { tenu: s > 0.3 ? d1 : -1, cd: d1, c: 0.36 * dedans(s, 0.3, 0.75) }), geste(s, 0.3, 9, d1)); if (s < 1.75) return Object.assign(garde(d2, s - 0.75, { tenu: d2, cd: d2, c: mel(0.25, 1, dedans(s, 0.85, 1.6)), finVert: 0.2 }), geste(s, 0.8, 1.7, d2), { mot: s < 1.3 ? "feinte !" : "", motC: "#FFC1D9", ok: s > 1.7 ? 1 : 0 }); return Object.assign(vol(PRISE[d2], s - 1.75), { ok: 1 }); };
-  const defile = A => (s, s0) => { const u = s % 1.15, [adv, d, att] = A[Math.floor(s / 1.15) % A.length]; return att ? { adv, e: { etat: "attaque", t: Math.min(u, 0.95), d: 0.95, dir: d } } : Object.assign(garde(d, u, { tenu: u > 0.2 ? d : -1, cd: d, c: 0.9 * dedans(u, 0.2, 0.95) }), { adv }); };
-  const REGLES = [
-    [carte("Tirez où il va", "Les flèches montrent son pas : glissez par là, et gardez.", "reserve", "ouatine", 2.6, s => Object.assign(garde(GA, s, { tenu: s > 0.5 ? GA : -1, cd: GA, c: 0.78 * dedans(s, 0.5, 2) }), geste(s, 0.5, 9, GA), { ok: s > 0.8 ? 1 : 0 })),
-      carte("Lâchez au vert", "L'anneau se remplit. Vert ? Levez le doigt : ippon !", "reserve", "ouatine", 2.8, phrase(DR, { mot: s => s < 0.75 ? "" : s < 1 ? "orange…" : s < 1.3 ? "vert !" : "ippon !", motC: VERT })),
-      carte("Ni trop tôt…", "Gris, il se rétablit. Trop longtemps, il s'accroche.", "reserve", "ouatine", 2.4, rate(DR)),
-      carte("Variez les prises", "À gauche, l'épaule ; à droite, le fauchage. Varier paie !", "reserve", "ouatine", 4.6, s => s < 2.3 ? phrase(GA, { t0: 0.2, t1: 0.85 })(s) : phrase(DR, { t0: 0.2, t1: 0.85, mult: 1.5 })(s - 2.3))],
-    [carte("Rouge : il attaque", "Tirez du même côté que lui, lâchez au vert : contre !", "jardin", "bouchon", 2.7, riposte(GA)), carte("Amortissez la chute", "Projeté ? Touchez quand le cercle se ferme : demi-faute.", "jardin", "bouchon", 2.3, s => { const e = { etat: "chute", t: Math.min(s, 1.5), d: 1.5, imp: 1.05, qui: "lui", prise: "osoto", net: true, dir: GA, amorti: s > 0.98 }, a = 1.05 - s; return { e, doigt: [48, 104 - (a > 0.1 ? 6 : 0), a < 0.1 && a > -0.3], ok: s > 1 ? 1 : 0, cercle: a }; })],
-    [carte("Suivez son pas", "À l'arrêt, il ne bouge pas d'un gramme. Tirez où il va.", "vapeur", "mortier", 2.7, phrase(GA)), carte("Tirez vers le bas", "Il se tasse ? Vers le bas : le pied balaie, il s'assoit.", "vapeur", "mortier", 2.7, phrase(BA, {}))],
-    [carte("Tirez vers le haut", "Il sautille ? Vers le haut : la roue par-dessus les épaules.", "marche", "sparadra", 2.8, phrase(HA, {})), carte("Feintez, puis tirez", "Un petit coup à gauche, il compense : tirez à droite !", "marche", "sparadra", 3.1, chaine(DR))],
-    [carte("Suivez-le du doigt", "Il se tortille ? Gardez votre jeton dans la zone verte.", "froid", "packou", 4.2, auSol2({ q: s => 0.75 * Math.sin(s * 1.5), p: s => 0.75 * Math.sin(s * 1.5 - 0.12) }, 3.4)), carte("Ne le lâchez pas", "Hors de la zone, l'anneau rouge se ferme : il s'évade.", "froid", "packou", 3.2, auSol2({ q: s => mel(0, 0.85, doux(dedans(s, 0.3, 0.9))), p: s => mel(0, 0.8, doux(dedans(s, 1.9, 2.5))), fuite: s => 0.8 * dedans(s, 0.6, 1.9) * (1 - dedans(s, 2.3, 2.8)) }, 6))],
-    [carte("Tirez avec le vent", "Du côté où il souffle, Pipette bascule plus vite.", "toit", "pipette", 2.5, phrase(DR, { t0: 0.3, t1: 0.95, vent: 1 })), carte("Finissez au sol", "Lâché à l'orange ? Suivez-la au sol : l'ippon est au bout.", "toit", "pipette", 4, s => s < 0.75 ? Object.assign(vol("osoto", s, { net: false, pts: 1 }), { ok: 0 }) : auSol2({ q: a => 0.6 * Math.sin(a * 1.7), p: a => 0.6 * Math.sin(a * 1.7 - 0.12) }, 2.6)(s - 0.75))],
-    [carte("Fiez-vous à l'anneau", "Dans le noir, lui seul compte : ses flèches, sa couleur.", "lampe", "fluorette", 2.7, phrase(BA, {})), carte("Tout vaut ippon", "Orange ou vert, une chute compte double. Pour finir vite !", "lampe", "fluorette", 2.4, s => Object.assign(phrase(DR, { t1: 0.95, vol: { net: false, dore: true } })(s), { mot: s > 1.6 ? "ippon !" : "" }))],
-    [carte("Suivez le plateau", "Il tourne vers la droite ? À droite, c'est plus rapide.", "agitateur", "barreau", 2.7, phrase(DR, { t0: 0.3, t1: 0.95, phi: 1 })), carte("Il change de sens", "Le plateau repart de l'autre côté ? Changez avec lui.", "agitateur", "barreau", 4.6, s => Object.assign(s < 2.3 ? phrase(DR, { t0: 0.2, t1: 0.85 })(s) : phrase(GA, { t0: 0.2, t1: 0.85 })(s - 2.3), { phi: s < 2.3 ? s : 4.6 - s }))],
-    [carte("Trois habitudes", "Bouchon fonce, Mortier pèse, Sparadra change d'avis.", "stade", "bouchon", 3.45, defile([["bouchon", GA, 1], ["mortier", GA], ["sparadra", BA]]))],
-    [carte("Feintez d'abord", "De face, l'anneau s'arrête à l'orange. Faites-le compenser.", "bambous", "ampoulette", 3.1, chaine(GA)), carte("Le maître feinte aussi", "Les flèches s'inversent ? Changez de côté sans lever.", "bambous", "alambic", 3.1, feinte(DR, GA))],
-    [carte("Osez attendre", "Lâchez quand l'arc vert est presque vide : ippon osé.", "tournoi", "pipette", 2.9, s => { const r = phrase(DR, { t1: 1.45 })(s); r.finVert = dedans(s, 0.95, 1.5); r.c = dedans(s, 0.35, 1); if (s > 1.9) r.mot = "Osé !"; return r; }), carte("Gagnez la noire", "À x4, votre ceinture est noire : l'ippon suivant vaut plus.", "tournoi", "pipette", 2.9, phrase(HA, { mult: 4, vol: { maitre: true } }))],
+  /* ==================== 4. Les signes, et les règles illustrées ==================== */
+  // De l'état du combat à ce qu'on dessine : la même traduction pour la partie et pour les cartes de règles.
+  function vueDe(s, tv, clos) {
+    const A = s.a, M = s.moi, L = s.L, v = { lieu: L.lieu, adv: s.adv, t: tv, phi: s.phi, vent: s.vent, belt: Math.min(REG.serieMax, s.serie), tenu: -1, c: 0, cd: -1, mv: { d: -1, t: 0 } }; let e;
+    if (clos !== undefined) { v.e = { etat: "final", t: clos, d: 1.7, gagne: s.reussi }; return v; } const g = geste(s);
+    switch (A.etat) {
+      case "salut": e = { etat: "salut", t: A.te, d: A.dur }; break; case "repos": e = A.neuf ? { etat: "change", t: Math.min(A.te, 0.9), d: 0.9 } : { etat: "pose", t: A.te, d: A.dur }; break;
+      case "garde": e = A.de && A.te < REG.releve ? { etat: "releve", t: A.te, d: REG.releve, de: A.de } : { etat: "garde", t: A.te, d: A.dur }; v.ouv = 0; v.toc = M.bloque; break;
+      case "ouvert": if (g && g.t === "saisir") { e = { etat: "garde", t: A.te, d: A.dur }; v.ouv = doux(A.te / 0.12); v.toc = M.bloque; break; }
+        e = { etat: "debout", t: Math.max(0, A.te), d: 1 }; v.ko = A.ko; v.sonne = A.te < 0 ? 1 : 0; if (!g) break;
+        if (g.t === "projeter") { const c = Math.max(0, A.te / A.dur); v.anneau = 1; v.c = c; v.cd = SENS[A.flip ? A.dir : AUTRE[A.dir]]; v.mv = { d: v.cd, t: Math.max(0, A.te) + 0.1 }; v.finVert = (A.te - A.dur) / L.fen; v.tenu = M.cran >= 0 && SENS[M.cran] === v.cd ? v.cd : -1; v.clin = !A.flip; }
+        else if (g.t === "porter") { v.anneau = 1; v.cd = HA; v.mv = { d: HA, t: Math.max(0, A.te) + 0.1 }; v.c = M.charge > 0 ? Math.min(1.1, M.charge / REG.charge * (REG.vert / REG.zone[0])) : 0; v.tenu = M.charge > 0 || M.cran === 0 ? HA : -1; } break;
+      case "attaque": e = { etat: "attaque", t: A.te, d: A.dur, dir: SENS[A.dir] }; v.pare = s.t - M.pare < L.pare; v.s2 = 1 - L.pare / A.dur; break;
+      case "chute": case "subi": e = A.chute; break;
+      case "sol": case "tenu": e = { etat: "sol", t: 1 + A.te, d: 9, q: A.q, p: A.p, zone: A.etat === "tenu" ? 2 : A.te > L.pousse * 0.6 ? 0 : 1, sens: A.etat === "sol" && A.te >= 0 && A.sol.length ? (A.sol[0] === 1 ? 1 : -1) : 0, u: A.te / L.pousse }; break;
+    }
+    v.e = e; return v;
+  }
+  // Les pictogrammes propres au judo, dessinés à la main : le pied qui balaie, l'élan qui soulève.
+  const trace = (x, t, f) => { x.save(); x.scale(t / 24, t / 24); x.lineJoin = x.lineCap = "round"; x.strokeStyle = N; x.lineWidth = 2.5; x.beginPath(); f(x); x.stroke(); x.restore(); };
+  const PIED = (x, t) => trace(x, t, g => { g.moveTo(1, -10); g.lineTo(1, -1); g.quadraticCurveTo(1, 3, 5, 3.4); g.lineTo(9.6, 4); g.moveTo(-10, 3); g.quadraticCurveTo(-3, 11, 8, 9.4); g.moveTo(-5.4, 2.2); g.lineTo(-10, 2.6); g.lineTo(-9.6, 7.4); }), LEVE = (x, t) => trace(x, t, g => { g.moveTo(-9, 9); g.lineTo(9, 9); g.moveTo(0, 5); g.lineTo(0, -9); g.moveTo(-5.4, -4); g.lineTo(0, -9.4); g.lineTo(5.4, -4); });
+  const BOUTONS = [{ mot: "Saisis", picto: "saisir", couleur: "jaune" }, { mot: "Balaye", picto: PIED, couleur: "orange" }, { mot: "Pare", picto: "garde", couleur: "bleu" }];
+  const SIGNES = { saisir: "saisir", projeter: "vriller", balayer: PIED, porter: LEVE, parer: "garde" }, signeDe = c => c.t === "projeter" && c.b ? PIED : SIGNES[c.t];
+  const coche = (x, a, b, ok, k) => { x.save(); x.translate(a, b); x.scale(k || 1, k || 1); rond(x, 0, 0, 12, "#FFFBF2"); rond(x, 0, 0, 10, ok ? "#1F9A5B" : "#C8324B"); x.strokeStyle = "#FFFBF2"; x.lineWidth = 3; x.lineCap = "round"; x.beginPath(); if (ok) { x.moveTo(-4.5, 0); x.lineTo(-1, 4); x.lineTo(5, -4); } else { x.moveTo(-4, -4); x.lineTo(4, 4); x.moveTo(4, -4); x.lineTo(-4, 4); } x.stroke(); x.restore(); };
+  function flecheSigne(x, a, b, r, d, vif) { x.save(); x.translate(a, b); rr(x, -r - 2, -r - 2, 2 * r + 4, 2 * r + 4, r * 0.55, N); rr(x, -r, -r, 2 * r, 2 * r, r * 0.45, vif ? "#FFE98A" : "#C9BBF6"); x.rotate(d * PI / 2); poly(x, N, [0, -r * 0.68], [r * 0.66, r * 0.06], [r * 0.24, r * 0.06], [r * 0.24, r * 0.62], [-r * 0.24, r * 0.62], [-r * 0.24, r * 0.06], [-r * 0.66, r * 0.06]); x.restore(); }
+  const largeur = (g, r) => (lire[g].c !== undefined ? 1.86 * r : 0) + 2 * r;
+  // Un bouton de la partition, peint une fois par taille puis collé : la bande ne coûte presque rien.
+  const TIMBRES = {}; function timbre(x, a, b, r, c, plein) { const k = Math.ceil((x.getTransform ? Math.abs(x.getTransform().a) : 2) * 2) / 2, cle = c.t + c.b + "|" + r.toFixed(1) + "|" + k + plein, m = r * 1.7; let T = TIMBRES[cle]; if (!T) { T = TIMBRES[cle] = document.createElement("canvas"); T.width = T.height = Math.ceil(2 * m * k); const y = T.getContext("2d"); y.setTransform(k, 0, 0, k, m * k, m * k); PharmacoSocle.pave.bouton(y, 0, 0, r, Object.assign({ picto: signeDe(c), couleur: BOUTONS[c.b].couleur }, plein ? { jauge: 0, zone: REG.zone } : null), false, { nu: true }); } x.drawImage(T, a - m, b - m, 2 * m, 2 * m); }
+  function signeGeste(x, a, b, r, g, vif, jauge, cache) { // un geste : la flèche de la croix, puis le bouton ; un point d'interrogation tant qu'il reste caché
+    if (cache) { rond(x, a + r, b, r + 2, N); rond(x, a + r, b, r, "#4A2A86"); return texte(x, "?", a + r, b + 1, r * 1.3, "#C9BBF6"); }
+    const c = lire[g]; let X = a; if (c.c !== undefined) { flecheSigne(x, X + r * 0.76, b, r * 0.72, c.c, vif); X += 1.86 * r; } const plein = c.tenu && r > 16; if (plein && jauge > 0) PharmacoSocle.pave.bouton(x, X + r, b, r, { picto: signeDe(c), couleur: BOUTONS[c.b].couleur, jauge, zone: REG.zone }, false, { nu: true }); else timbre(x, X + r, b, r, c, plein);
+    if (c.tenu && !plein) { const y = b + r * 0.94, l = 1.8 * r; rr(x, X + r - l / 2 - 1.5, y - 1.5, l + 3, r * 0.42 + 3, r * 0.3, N); rr(x, X + r - l / 2, y, l, r * 0.42, r * 0.2, "#FFFBF2"); x.fillStyle = "#3EBE8A"; x.fillRect(X + r - l / 2 + l * REG.zone[0], y, l * (REG.zone[1] - REG.zone[0]), r * 0.42); }
+  }
+  // Toute la technique, centrée : le geste attendu est plus grand, les gestes faits gardent leur verdict, les suivants attendent. o : { k, vu, charge, ferme, tout, sens }
+  function partition(x, co, a, b, r, o) {
+    const G1 = co.g, k = o.tout ? -1 : o.k, cache = i => o.ferme && i > k || i === k && o.masque, R1 = G1.map((g, i) => i === k ? r * 1.2 : r), T = G1.map((g, i) => cache(i) ? 2 * R1[i] : largeur(g, R1[i])), ec = r * 0.62; let X = a - (T.reduce((p, q) => p + q, 0) + ec * (T.length - 1)) / 2;
+    G1.forEach((g, i) => { if (i) for (let j = 0; j < 2; j++) rond(x, X - ec / 2 + (j - 0.5) * 4, b, 1.3, "rgba(229,180,217,.8)"); const v = o.vu && o.vu[i], al = x.globalAlpha; if (!o.tout && i < k) x.globalAlpha = al * 0.5; signeGeste(x, X, b, R1[i], g, i === k, i === k ? o.charge : 0, cache(i)); x.globalAlpha = al; if (!o.tout && v) coche(x, X + T[i] / 2, b, v !== "non", 0.8); if (i === k) { x.strokeStyle = "#FFFBF2"; x.lineWidth = 2.4; x.beginPath(); x.roundRect(X - 4, b - R1[i] - 5, T[i] + 8, 2 * R1[i] + 10, R1[i] + 5); x.stroke(); } X += T[i] + ec; });
+  }
+  const PETITS = {}, petitDecor = lieu => { const C = PETITS[lieu]; return C && C.logo === logoPret() ? C : PETITS[lieu] = decor(lieu, 0.5); };
+  // Une carte : le vrai combat, joué par le vrai cœur, et le pavé qui fait les gestes. ech : l'échange (« s », « O », « k.g ») ; gestes : [instant, durée, "c" ou "b", numéro] ; bon : instants où paraît la coche (ou la croix).
+  function carte(titre, tx, n, T, ech, gestes, bon, o) {
+    o = o || {}; const suite = gestes.map(([t, d, q, i]) => q === "c" ? { t, d, cran: i } : { t, d, b: i, jauge: d > 0.4 });
+    return { titre, texte: tx.replace(/ ([!?:;])/g, "\u00a0$1"), dessin(x, l, h, sec) {
+      const t = sec % T, u = l / 160, s = creer(n, 0, {}); s.L = Object.assign({}, s.L, { lignes: [lireLigne(ech + " s")], tele: o.tele || 0.9, fen: 0.5, teleA: 1.15, base: 2, pousse: 1.4, pause: 0.3, vent: 0, tourne: s.L.tourne }); s.adv = o.adv || s.adv; s.a.co = s.L.lignes[0][0].co; s.serie = o.serie || 0; if (o.vent) s.vent = 1; preparer(s); s.a.dur = 0.3;
+      const F = []; gestes.forEach(([t0, d, q, i]) => { F.push([t0, () => q === "c" ? croix(s, i) : appui(s, i)], [t0 + d, () => q === "c" ? croix(s, -1) : lacher(s, i)]); }); F.sort((p, q) => p[0] - q[0]); let k = 0; for (let i = 0; i / 60 <= t; i++) { while (k < F.length && F[k][0] <= i / 60) F[k++][1](); pas(s, 1 / 60); s.evt.length = 0; if (s.i > 0) break; }
+      const v = Object.assign(vueDe(s, sec), { arbitre: false }); if (o.vent) v.vent = 1; const R = duo(v), q = cadrer([R.J, R.A], 0.6), haut = SOLY - boite2(q, [R.J, R.A])[1]; if (haut > 116) q.z *= 116 / haut; q.cx = v.e.etat === "chute" ? borne(q.cx, -0.3, 0.3) : 0.05; x.save(); x.beginPath(); x.rect(0, 0, l, h); x.clip(); x.fillStyle = "#1B0552"; x.fillRect(0, 0, l, h); x.save(); x.scale(l / 360, l / 360); x.translate(0, 130 - SOLY); scene(x, petitDecor(v.lieu), v, { q, J: R.J, A: R.A, fete: 0, leger: 1 }); x.restore();
+      x.scale(u, u); PharmacoSocle.pave.demo(x, sec, { x: 27, y: 66, l: 100, boutons: BOUTONS.slice(0, s.L.boutons).map((b, i) => i === (o.b === undefined ? -1 : o.b) ? Object.assign({}, b, { picto: o.picto || b.picto }) : b), T, suite }); for (const [t0, ok] of bon) if (t > t0 && t < t0 + 0.8) coche(x, 146, 15, ok); x.restore();
+    } };
+  }
+  const connus = l => { const V1 = []; for (const e of l) if (!V1.includes(e.co)) V1.push(e.co); return V1.sort((a, b) => b.appuis - a.appuis); };
+  // La fiche du combat : les techniques demandées, la nouvelle en tête, jouées une par une.
+  function liste(titre, tx, n) {
+    return { titre, texte: tx.replace(/ ([!?:;])/g, "\u00a0$1"), dessin(x, l, h2, sec) {
+      const u = l / 160, L = plan(n), V0 = connus([].concat(...L.lignes)), neuve = TECHNIQUES[L.neuf], V1 = (neuve ? [neuve] : []).concat(V0.filter(c => c !== neuve)).slice(0, 4), T = 1.7, i0 = Math.floor(sec / T) % V1.length, t = sec % T, h = 98 / Math.max(2, V1.length); x.save(); x.scale(u, u); const g = x.createLinearGradient(0, 0, 0, 120); g.addColorStop(0, "#3A1F9A"); g.addColorStop(1, "#1B0552"); x.fillStyle = g; x.fillRect(0, 0, 160, 120);
+      V1.forEach((c, i) => { const y = 4 + h * (i + 0.5), on = i === i0, r = Math.min(11, h * 0.33); rr(x, 5, y - h / 2 + 2, 150, h - 4, 9, on ? "rgba(236,213,103,.32)" : "rgba(255,255,255,.08)"); partition(x, c, 80, y, r, { k: Math.min(c.g.length - 1, Math.floor(t / 1.2 * c.g.length)), tout: !on, charge: 0 }); }); texte(x, V1[i0].nom, 80, 111, 12.5, Y); x.restore();
+    } };
+  }
+  const D0 = (t, i, d) => [t, d || 0.3, "c", i], B0 = (t, i, d) => [t, d || 0.2, "b", i];
+  const CARTES = [
+    [carte("Saisissez", "Ses mains s'écartent ? Bouton jaune : vous le tenez.", 0, 2.4, "s", [B0(0.62, 0)], [[0.68, true]]), carte("Lisez son pas", "Il penche à gauche : croix à gauche, et l'anneau se remplit.", 0, 2.6, "s", [B0(0.5, 0), D0(1.0, 3, 1.4)], [[1.05, true]], { tele: 1.5 }), carte("Vert ? Projetez !", "L'anneau touche le bord : jaune, il s'envole.", 0, 3, "o", [B0(0.5, 0), D0(1.0, 1, 0.65), B0(1.46, 0)], [[1.5, true]], { b: 0, picto: "vriller" }), carte("Pas trop tôt", "Anneau gris, il tient bon. Il reste une seconde chance.", 0, 2.4, "s", [B0(0.5, 0), D0(0.75, 3, 0.4), B0(0.85, 0)], [[0.9, false]], { b: 0, picto: "vriller" })],
+    [carte("Balayez", "Il se tasse ? Croix en bas, puis le bouton orange.", 1, 3, "b", [B0(0.5, 0), D0(1.0, 2, 0.65), B0(1.46, 1)], [[1.5, true]]), liste("La fiche du combat", "Trois prises : la flèche d'abord, puis le bouton.", 1)],
+    [carte("Rouge ? Parez !", "Bouton bleu quand l'anneau touche le bord, puis projetez.", 2, 3.6, "t", [B0(1.28, 2), D0(1.7, 3, 0.7), B0(2.3, 0)], [[1.34, true], [2.35, true]]), carte("Amortissez la chute", "Projeté ? Bleu quand vous touchez le tapis : demi-chute.", 2, 3, "t", [B0(2.18, 2)], [[2.24, true]])],
+    [carte("Un temps, deux temps", "Un petit balayage à l'orange, il sautille, et il vole.", 3, 3.4, "e", [B0(0.5, 0), B0(0.95, 1), D0(1.35, 3, 0.65), B0(1.87, 0)], [[1.0, true], [1.92, true]]), liste("La fiche du combat", "Ko-uchi et seoi : jaune, orange, gauche et jaune.", 3)],
+    [carte("Tenez-le au sol", "Il pousse à droite ? Croix à droite, tout de suite.", 4, 4.4, "o.dg", [B0(0.5, 0), D0(1.0, 1, 0.6), B0(1.46, 0), D0(3.0, 1, 0.3), D0(3.8, 3, 0.3)], [[3.05, true], [3.85, true]]), liste("La fiche du combat", "Mêmes prises, puis on finit au sol.", 4)],
+    [carte("Soulevez", "Croix en haut, tenez l'orange, lâchez au vert.", 5, 3.2, "r", [B0(0.5, 0), D0(0.95, 0, 1.0), B0(1.1, 1, 0.66)], [[1.8, true]], { b: 1, picto: LEVE }), carte("Lisez le vent", "Là où il souffle, l'anneau se remplit plus vite.", 5, 2.8, "o", [B0(0.5, 0), D0(0.85, 1, 0.6), B0(1.24, 0)], [[1.3, true]], { vent: 1, tele: 0.68 })],
+    [carte("Il fait semblant", "Clin d'œil : attendez qu'il change de côté, puis projetez.", 6, 3.4, "S", [B0(0.5, 0), D0(1.25, 3, 0.8), B0(1.92, 0)], [[1.97, true]], { tele: 1.0 }), carte("Le point d'or", "Le dernier échange du combat compte double.", 6, 3, "b", [B0(0.5, 0), D0(1.0, 2, 0.65), B0(1.46, 1)], [[1.5, true]], { serie: 6 })],
+    [carte("Il riposte", "Une fois saisi, il attaque : bleu, puis finissez.", 7, 4, "c", [B0(0.5, 0), B0(1.5, 2), D0(1.85, 3, 0.7), B0(2.4, 0)], [[1.55, true], [2.45, true]]), carte("Suivez le plateau", "Il tourne à droite ? À droite, tout va plus vite.", 7, 2.8, "o", [B0(0.5, 0), D0(0.85, 1, 0.6), B0(1.24, 0)], [[1.3, true]], { tele: 0.68 })],
+    [carte("Parez et balayez", "Sa force l'emporte : bleu, puis bas et orange.", 8, 3.6, "a", [B0(1.28, 2), D0(1.7, 2, 0.7), B0(2.3, 1)], [[1.34, true], [2.35, true]]), liste("Trois adversaires", "Un par assaut, avec toutes vos prises.", 8)],
+    [carte("Quatre appuis", "Balayage, puis la grande roue : tenez, lâchez au vert.", 9, 3.6, "z", [B0(0.5, 0), B0(0.95, 1), D0(1.35, 0, 1.0), B0(1.5, 1, 0.66)], [[2.2, true]], { b: 1, picto: LEVE }), liste("La partition se cache", "Chaque signe paraît au moment du geste : retenez-les.", 9)],
+    [carte("En trois temps", "Parez, balayez, fauchez : le contre complet.", 10, 4, "y", [B0(1.28, 2), B0(1.75, 1), D0(2.1, 1, 0.7), B0(2.62, 0)], [[1.34, true], [2.67, true]]), liste("Tout le répertoire", "Retenez-les : la partition se dévoile en jouant.", 10)],
   ];
-  const TOURS = [[carte("Vent et feintes", "Les flèches s'inversent ? Changez de côté sans lever.", "toit", "sparadra", 3.1, feinte(GA, DR))], [carte("Le géant dans le noir", "Père Mortier ne bouge que là où il va. Lisez l'anneau.", "lampe", "mortier", 2.7, phrase(GA))], [carte("Le plateau accélère", "Tirez dans le sens du plateau, il fait la moitié du travail.", "agitateur", "bouchon", 2.6, phrase(DR, { t0: 0.25, t1: 0.85, phi: 1 }))], [carte("Restez dessus", "Il se tortille plus vite : petits gestes, doigt posé.", "froid", "packou", 3.6, auSol2({ q: s => 0.8 * Math.sin(s * 2.4), p: s => 0.8 * Math.sin(s * 2.4 - 0.16) }, 3.4))], [carte("La revanche du maître", "Un petit coup, il compense ; tirez de l'autre côté.", "tournoi", "alambic", 3.1, chaine(GA))]];
-  const regles = n => { n = Math.max(0, Math.floor(n) || 0); return n < REGLES.length ? REGLES[n] : TOURS[(n - REGLES.length) % TOURS.length]; };
+  const TOURS2 = ["Mêmes prises, plus vite : lisez l'anneau.", "Assauts dans un autre ordre, vert plus bref.", "Projetez au bord de l'anneau : plus de points.", "Un échange sans faute fait monter la ceinture.", "Tout ce que vous savez faire, à pleine allure."];
+  const regles = n => { n = Math.max(0, Math.floor(n) || 0); return n < CARTES.length ? CARTES[n] : [liste("La fiche du combat", TOURS2[(n - CARTES.length) % 5], n)]; };
   /* ==================== 5. La partie ==================== */
   function jouer(el, opt) {
-    const n = opt.niveau | 0, mem = opt.memoire || {}, calme = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches, s = creer(n, opt.graine || Math.floor(Math.random() * 2147483646) + 1, mem, opt.elan), L = s.L; if (opt.espion) opt.espion(s);
-    const { cv, ctx, liberer } = monter(el, H); cv.setAttribute("aria-label", "Judo : " + L.titre + ". Tenez une flèche pour tirer l'adversaire du côté où il va, relâchez quand l'anneau sous ses pieds est vert ; espace pour amortir une chute ; au sol, flèches gauche et droite pour le suivre.");
-    let C = null, depart = !opt.fiche, tv = 0, avantT = performance.now(), reste = 0, clos = 0, arrete = false, cadence = 60, lourdT = 0, leger = false, secousse = 0, fete = 0, lum = L.lieu === "lampe" ? 1 : 0, J = null, A = null, cam = cam0(0, 0.8), direct = 0, multT = -9, multS = 1, vol = null, touche = false, ptsVu = 0;
-    const ondes = [], grains = [], P1 = new Map(), T1 = [], C2 = "#FFFBF2", appel = {}, decorer = () => { C = decor(L.lieu, Math.min(2.2, cv.width / W)); C.pour = pleine; };
-    // Appareil lent : la finesse du dessin baisse d'un cran (deux au plus), la vitesse du jeu ne change pas.
-    let finesse = 1, pleine = 0, posee = 0; const affiner = () => { if (cv.width !== posee) pleine = cv.width; const l = Math.max(Math.min(pleine, 400), Math.round(pleine * finesse)); if (cv.width !== l) { cv.width = l; cv.height = Math.round(l * H / W); ctx.setTransform(l / W, 0, 0, l / W, 0, 0); } posee = cv.width; };
-    // Trois lignes en haut, dans le vide au-dessus des têtes : l'annonce, la technique, sa traduction.
-    const dir = (t, c, g, d, sous, sous2) => { appel.t = t; appel.c = c || Y; appel.g = g || 26; appel.f = d || 0.9; appel.d = tv; appel.s = sous; appel.s2 = sous2; };
+    const n = opt.niveau | 0, mem = opt.memoire || {}, calme = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches, s = creer(n, 0, mem, opt.elan), L = s.L, vus = mem.vus = mem.vus || {}; if (opt.espion) opt.espion(s);
+    const { cv, ctx, liberer } = monter(el, H); cv.setAttribute("aria-label", "Judo : " + L.titre + ". La croix donne le sens de la prise ; bouton jaune : saisir, puis projeter ; orange : balayer, ou soulever en tenant ; bleu : parer, ou amortir une chute. Au clavier : flèches ou ZQSD, puis J, K et L.");
+    let C = null, depart = !opt.fiche, tv = 0, avantT = performance.now(), reste = 0, clos = 0, arrete = false, cadence = 60, lourdT = 0, leger = (mem.cran || 0) > 0, secousse = 0, fete = 0, lum = L.lieu === "lampe" ? 1 : 0, J = null, A = null, cam = cam0(0, 0.9), direct = 0, vol = null, beltT = -9, beltS = 1, objT = -9, ptVu = 0;
+    const ondes = [], grains = [], C2 = "#FFFBF2", CLAIR = "#7CF0B4", ROSE = "#FFB39E", appel = {}, pad = PharmacoSocle.pave({ cv, H, directions: 4, boutons: BOUTONS.slice(0, L.boutons), filtre: () => { if (!depart && tv > 0.35) { depart = true; return true; } return !depart || !!clos; } });
+    const decorer = () => { C = decor(L.lieu, Math.min(2.2, cv.width / W)); C.pour = pleine; };
+    // Appareil lent : la finesse du dessin baisse d'un cran (trois au plus), la vitesse du jeu ne change pas. Le niveau suivant repart un cran au-dessus.
+    const CRANS = [1, 0.74, 0.56, 0.44]; let cran = Math.max(0, (mem.cran || 0) - 1), finesse2 = CRANS[cran], pleine = 0, posee = 0; const affiner = () => { if (cv.width !== posee) pleine = cv.width; const l = Math.max(Math.min(pleine, 340), Math.round(pleine * finesse2)); if (cv.width !== l) { cv.width = l; cv.height = Math.round(l * H / W); ctx.setTransform(l / W, 0, 0, l / W, 0, 0); } posee = cv.width; };
+    const dire = (t, c, g, d, sous) => { appel.t = t; appel.c = c || Y; appel.g = g || 26; appel.f = d || 0.9; appel.d = tv; appel.s = sous; };
     const onde = (x, y, r, c, d) => { if (ondes.length < 6) ondes.push({ x, y, r, c, d: d || 0.55, t: 0 }); };
-    const poudre = (x, y, nb, K, v, plat) => { if (calme) return; if (leger) nb = Math.round(nb / 3); for (let i = 0; i < nb && grains.length < 80; i++) { const a = Math.random() * 7, u = v * (0.35 + 0.65 * Math.random()); grains.push({ x, y, vx: Math.cos(a) * u, vy: plat ? -Math.random() * 40 : Math.sin(a) * u * 0.5 - u * 0.55, r: plat ? 5 + 6 * Math.random() : 2 + 3 * Math.random(), c: K[i % K.length], t: 0, d: 0.45 + 0.4 * Math.random(), plat }); } };
-    const saute = (t, x, y, c, g) => grains.push({ mot: t, x, y, vx: 0, vy: -34, r: g || 17, c: c || C2, t: 0, d: 1 }), surEcran = p => proj(cam, p);
-    // Les sons passent par la mise en scène commune : muets si le joueur a coupé le son, absents hors de la salle.
-    const note = (f, d, l, v, t) => { const b = window.PharmacoBilan; if (b && b.note) b.note(f, d, l, v, t); }, SONS = {
-      saisir: () => note(240, 0, 0.035, 0.05, "square"), claque: () => { note(1250, 0, 0.028, 0.07, "square"); note(520, 0.02, 0.05, 0.07, "sawtooth"); }, tapis: f => { note(96, 0, 0.2, f ? 0.32 : 0.2, "sine"); note(58, 0.012, 0.26, f ? 0.3 : 0.16, "sine"); note(180, 0, 0.05, 0.08, "square"); },
-      main: () => { note(310, 0, 0.05, 0.16, "triangle"); note(150, 0.01, 0.12, 0.2, "sine"); }, tambour: k => { note(74 + 7 * Math.min(6, k), 0, 0.17, 0.05 + 0.025 * Math.min(6, k), "sine"); }, rate: () => note(190, 0, 0.12, 0.08, "triangle"), alerte: () => { note(300, 0, 0.07, 0.09, "triangle"); note(300, 0.11, 0.07, 0.09, "triangle"); }, vert: () => note(784, 0, 0.06, 0.06, "triangle"),
-    };
-    function reagir(k, v) {
-      if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(k, { combo: s.serie });
-      const jx = J ? surEcran(J.T) : [110, 300], ax = A ? surEcran(A.T) : [250, 290], tete = p => [borne(p[0], 70, 290), Math.max(HAUT + 90, p[1] - 44)];
-      if (k === "orange") vib("tic"); if (k === "vert") { SONS.vert(); vib("ok"); }
-      if (k === "attaque") { SONS.alerte(); vib("tic"); } if (k === "feinte") { const p = tete(ax); saute("feinte !", p[0], p[1], "#FFC1D9", 16); } if (k === "compense") { const p = tete(ax); saute("il compense", p[0], p[1], "#9CF7C4", 15); vib("tic"); }
-      if (k === "tot") { dir("Trop tôt", "#FFB39E", 24, 0.7); SONS.rate(); vib("rate"); } if (k === "contresens") { dir("Il va de l'autre côté", "#FFB39E", 22, 0.7); SONS.rate(); vib("rate"); } if (k === "tard") { dir("Trop tard", "#FFB39E", 24, 0.7, L.att ? "il s'accroche et contre" : "il s'est rattrapé"); SONS.rate(); vib("rate"); } if (k === "passif") dir("Allez, tirez !", Y, 24, 0.8);
-      if (k === "chute") {
-        vol = planVol(vue(0)); vol.pistes = []; touche = false; SONS.claque(); vib(v.qui === "moi" ? "coup" : "tic");
-        if (v.qui === "moi") { const P3 = PRISES[v.prise], q = v.maitre ? "Projection de maître !" : v.contre ? "Contre !" : v.suite ? "Enchaînement !" : ""; dir(q, v.maitre ? Y : VERT, 25, v.d + 0.5, P3.nom, P3.clair + (v.rep ? " (déjà vu)" : s.mult > 1 ? " · x" + String(s.mult).replace(".", ",") : "")); }
-      }
-      if (k === "amorti") { dir("Chute amortie !", "#9CF7C4", 27, 0.9); SONS.main(); vib("ok"); const m = J ? surEcran(J.ma[1]) : jx; onde(m[0], SOLY + 6, 60, "#9CF7C4", 0.4); } if (k === "tape") saute("trop tôt", borne(jx[0], 70, 290), jx[1] - 40, "#FFB39E", 15);
-      if (k === "tenue") { dir(L.mode === "sol" ? "Tenu !" : "Fini au sol !", v ? VERT : ORANGE, 34, 0.9, "Yoko-shiho-gatame", "l'immobilisation"); fete = 1.1; onde(180, SOLY, 130, v ? VERT : ORANGE, 0.6); poudre(180, SOLY - 20, 18, [Y, VERT, C2], 170); vib("bravo"); SONS.tapis(1); if (v && window.PharmacoBilan) PharmacoBilan.serie(s.serie); points(); }
-      if (k === "fuite") { dir("Il s'évade", "#FFB39E", 26); SONS.rate(); vib("rate"); } if (k === "mult") { multT = tv; multS = v; if (v > 0 && s.mult === 4 && !s.maitre) dir("Ceinture noire !", Y, 25, 1.1, "votre prochain ippon sera magistral"); } if (k === "or") { dir("Point d'or !", Y, 32, 1.4, "le premier qui projette gagne"); vib("coup"); }
-      if (k === "vent") saute(v > 0 ? "vent à droite" : "vent à gauche", 180, 236, "#FFE9C0", 15); if (k === "tourne") saute(v > 0 ? "il tourne à droite" : "il tourne à gauche", 180, 236, "#9CF7E8", 15);
-      if (k === "change") dir(NOMS[v], Y, 28, 1.3, TRAITS[v]); if (k === "sol") { for (const p of P1.values()) p.ax = p.x; }
-      if (k === "fin") { if (v) { dir(L.nb ? "Bravo !" : "Victoire !", Y, 40, 1.7); fete = 2; vib("fin"); } else dir(L.nb ? "Terminé" : s.eux >= L.eux ? "On salue" : "Gong !", "#FFD0C2", 30, 1.7); }
+    const poudre = (x, y, nb, K, v, plat) => { if (calme) return; if (leger) nb = Math.round(nb / 3); for (let i = 0; i < nb && grains.length < 80; i++) { const a = i * 2.4 + tv, u = v * (0.35 + 0.65 * fixe(i + tv)); grains.push({ x, y, vx: Math.cos(a) * u, vy: plat ? -fixe(i) * 40 : Math.sin(a) * u * 0.5 - u * 0.55, r: plat ? 5 + 6 * fixe(i + 2) : 2 + 3 * fixe(i + 2), c: K[i % K.length], t: 0, d: 0.45 + 0.4 * fixe(i + 5), plat }); } };
+    const surEcran = p => proj(cam, p), son = (nom, o) => { if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(nom, Object.assign({ combo: s.serie }, o)); }, note = (f, d, l, v, t) => { const b = window.PharmacoBilan; if (b && b.note) b.note(f, d, l, v, t); };
+    // Où naissent les points : là où l'action se passe, jamais sur un visage.
+    let ou = [180, 300]; const envoler = v => { const fort = v.cle === "fini" || v.cle === "maitre" || v.cle === "prime"; const y = ou[1] - (tv - ptVu < 0.5 ? 24 : 0); ptVu = tv; grains.push({ mot: v.raison + " +" + v.v, x: borne(ou[0], 86, 274), y, vx: 0, vy: -22, r: fort ? 18 : 16, c: fort ? Y : CLAIR, t: 0, d: fort ? 1.3 : 1 }); };
+    let rangP = 0; function reagir(k, v) {   // rangP : le rang du geste dans la prise, pour les sons
+      const cote = v === 1 ? 1 : v === 3 ? -1 : 0, pa = A ? surEcran([A.P[0], 0.2, 0]) : [250, 330], pj = J ? surEcran([J.P[0], 0.2, 0]) : [110, 330];
+      if (k === "gain") { if (v.cle === "fini") son("complet"); return envoler(v); } if (k === "echange" || k === "assaut") rangP = 0; else if (/^(saisir|balayer|chute)$/.test(k)) rangP++;
+      son(k === "impact" ? (v.qui === "moi" ? "impact" : v.amorti ? "" : "tapis") : k === "fin" ? (v ? "fin" : "perdu") : k === "assaut" ? (v.neuf ? "hajime" : "") : k === "ceinture" ? (v > 0 ? "ceinture" : "") : { faux: v === "tot" ? "tot" : v === "tard" ? "tard" : "contresens", contre: "attaque", immobilise: "tenue", subi: "emporte", final: "or" }[k] || k, { cote, rang: rangP, force: v && v.net ? 1 : 0.6 });
+      if (k === "vert") { vib("ok"); note(784, 0, 0.06, 0.05, "triangle"); } if (k === "saisir") { ou = [180, SOLY - 62]; vib("tic"); note(1250, 0, 0.028, 0.06, "square"); } if (k === "balayer") { ou = [pa[0], pa[1] - 20]; vib("coup"); onde(pa[0], SOLY, 44, ORANGE, 0.35); note(420, 0, 0.05, 0.08, "sawtooth"); }
+      if (k === "attaque" || k === "riposte" || k === "contre") { vib("tic"); note(300, 0, 0.07, 0.09, "triangle"); note(300, 0.11, 0.07, 0.09, "triangle"); vus[k] = (vus[k] || 0) + 1; if (vus[k] < 4 || n < 4) dire(k === "contre" ? "Il en profite !" : k === "riposte" ? "Il riposte !" : "Il attaque !", "#FF9A80", 24, 0.9); }
+      if (k === "parade") { ou = [180, SOLY - 62]; vib("ok"); onde(180, SOLY - 100, 70, "#8FC7E8", 0.4); note(240, 0, 0.06, 0.12, "triangle"); } if (k === "feinte") { vus.feinte = (vus.feinte || 0) + 1; if (vus.feinte < 6) dire("Feinte !", "#FFC1D9", 24, 0.7); vib("tic"); }
+      if (k === "faux") { dire(v === "tot" ? "Trop tôt" : v === "tard" ? "Trop tard" : v === "sens" ? "Pas ce côté" : "Pas ce bouton", ROSE, 24, 0.8); note(190, 0, 0.12, 0.08, "triangle"); vib("rate"); } if (k === "toc") { vus.toc = (vus.toc || 0) + 1; if (vus.toc % 2) dire("Garde fermée", ROSE, 22, 0.6); vib("tic"); } if (k === "referme") { dire("Garde refermée", ROSE, 22, 0.8); vib("rate"); }
+      if (k === "chute" || k === "subi") { vol = planVol(vueDe(s, tv)); vol.pistes = []; note(1250, 0, 0.028, 0.07, "square"); note(520, 0.02, 0.05, 0.07, "sawtooth"); vib(k === "chute" ? "coup" : "tic"); ou = [k === "chute" ? 180 : pj[0], SOLY - 34]; if (k === "chute") dire(v.maitre ? "Prise de maître !" : v.contre ? "Contre !" : v.suite ? "Enchaînement !" : "", v.maitre ? Y : CLAIR, 25, v.d); }
+      if (k === "impact") atterrir(v); if (k === "amorti") { dire("Chute amortie !", "#9CF7C4", 26, 0.9); note(310, 0, 0.05, 0.16, "triangle"); vib("ok"); } if (k === "tape") dire("Trop tôt pour amortir", ROSE, 20, 0.7);
+      if (k === "sol") dire("Au sol !", ORANGE, 26, 0.7); if (k === "tenu") { ou = [180, SOLY + 2]; vib("ok"); onde(180, SOLY, 60, VERT, 0.35); } if (k === "immobilise") { dire("Immobilisé !", VERT, 34, 0.9, "yoko-shiho-gatame"); fete = 1.1; poudre(180, SOLY - 20, 16, [Y, VERT, C2], 170); vib("bravo"); } if (k === "fuite") { dire("Il s'évade", ROSE, 26, 0.8); vib("rate"); }
+      if (k === "ceinture") { beltT = tv; beltS = v; if (v > 0 && s.serie === REG.serieMax) dire("Ceinture noire !", Y, 25, 1.1); if (v > 0 && window.PharmacoBilan) PharmacoBilan.serie(Math.min(8, s.serie)); }
+      if (k === "assaut" && v.neuf) dire(NOMS[s.adv], Y, 27, 1.4, TRAITS[s.adv]); if (k === "final") dire("Point d'or : tout compte double !", Y, 21, 1.6);
+      if (k === "vent") grains.push({ mot: v > 0 ? "vent à droite" : "vent à gauche", x: 180, y: 150, vx: 0, vy: -20, r: 15, c: "#FFE9C0", t: 0, d: 1.1 }); if (k === "tourne") grains.push({ mot: v > 0 ? "il tourne à droite" : "il tourne à gauche", x: 180, y: 150, vx: 0, vy: -20, r: 15, c: "#9CF7E8", t: 0, d: 1.1 });
+      if (k === "objectif") { objT = tv; dire("Objectif atteint, continuez !", CLAIR, 22, 1.4); vib("bravo"); fete = 2; }
+      if (k === "fin") { if (v) { dire(s.nets === L.etapes ? "Combat parfait !" : "Victoire !", Y, 38, 1.7); fete = 2; vib("fin"); } else { dire(s.eux >= L.eux ? "On salue" : "Pas assez de points", "#FFD0C2", 27, 1.7); vib("rate"); } }
     }
-    const points = () => { const p = score(s), d = p - ptsVu; ptsVu = p; if (d > 0) saute("+" + d, 180, 208, Y, 20); };
     // L'arrivée au tapis : arrêt sur image, onde, poussière, et une secousse très courte.
     function atterrir(e) {
-      const U = e.qui === "moi" ? A : J, p = surEcran([U.P[0], 0, U.P[2]]), moi = e.qui === "moi", net = e.net || e.dore; if (!calme) secousse = moi && net ? 1 : 0.5; onde(p[0], p[1], net ? 150 : 96, moi ? (net ? VERT : ORANGE) : "#FFB39E", 0.55); onde(p[0], p[1], net ? 90 : 60, "#FFFFFF", 0.35); SONS.tapis(net); vib(net ? "boum" : "coup");
-      poudre(p[0], p[1], net ? 14 : 9, ["rgba(255,251,242,.85)", "rgba(229,220,240,.8)"], net ? 190 : 130, 1); if (moi) poudre(p[0], p[1] - 14, net ? 20 : 8, [Y, C2, L.lieu === "jardin" ? "#FFC4DC" : L.lieu === "froid" ? "#FFFFFF" : VERT, O], net ? 230 : 140);
-      if (moi) { fete = net ? 1.4 : 0.5; if (s.S.mode === "sol") dir("Au sol !", net ? VERT : ORANGE, 32, 0.6, appel.s, appel.s2); else if (e.pts || net) { const a = appel; dir(net ? (e.maitre ? "Ippon de maître !" : e.ose ? "Ippon osé !" : "Ippon !") : "Waza-ari", net ? VERT : ORANGE, e.maitre ? 34 : net ? 44 : 30, net ? 0.85 : 0.6, a.s, a.s2); } SONS.tambour(s.serie); if (net && window.PharmacoBilan) PharmacoBilan.serie(s.serie); points(); } else if (!e.amorti) dir("Au tapis", "#FFB39E", 27, 0.7);
+      const U = e.qui === "moi" ? A : J; if (!U) return; const p = surEcran([U.P[0], 0, U.P[2]]), moi = e.qui === "moi", net = e.net; if (!calme) secousse = moi && net ? 1 : 0.5; onde(p[0], p[1], net ? 130 : 84, moi ? (net ? VERT : ORANGE) : ROSE, 0.55); onde(p[0], p[1], net ? 80 : 50, "#FFFFFF", 0.35); note(96, 0, 0.2, net ? 0.32 : 0.2, "sine"); note(58, 0.012, 0.26, net ? 0.3 : 0.16, "sine"); vib(net ? "boum" : "coup"); ou = [p[0], SOLY - 60];
+      poudre(p[0], p[1], net ? 12 : 8, ["rgba(255,251,242,.85)", "rgba(229,220,240,.8)"], net ? 170 : 120, 1); if (moi) poudre(p[0], p[1] - 14, net ? 18 : 8, [Y, C2, L.lieu === "jardin" ? "#FFC4DC" : L.lieu === "froid" ? "#FFFFFF" : VERT, O], net ? 210 : 130);
+      if (moi) { fete = net ? 1.4 : 0.5; dire(net ? (e.maitre ? "Ippon de maître !" : "Ippon !") : "Waza-ari", net ? VERT : ORANGE, e.maitre ? 32 : net ? 40 : 29, 0.8); } else if (!e.amorti) dire("Au tapis", ROSE, 26, 0.7);
     }
-
-    /* --- Le geste : tirer puis lâcher, n'importe où sur l'écran --- */
-    const lieu = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; }, non = e => { if (e.cancelable) e.preventDefault(); }, MORT = 13, LONG = 46, PAS_SOL = 78;
-    function enBas(e) { non(e); if (!depart) { depart = true; return; } const [x, y] = lieu(e); try { cv.setPointerCapture(e.pointerId); } catch (z) {} P1.set(e.pointerId, { x, y, ox: x, oy: y, ax: x - (s.e.etat === "sol" ? s.e.p * PAS_SOL : 0), d: -1 }); taper(s); s.depart = true; }
-    function bouge(e) {
-      const p = P1.get(e.pointerId); if (!p) return; non(e); const [x, y] = lieu(e); p.x = x; p.y = y; if (s.e.etat === "sol") { suivre(s, (x - p.ax) / PAS_SOL); p.ox = x; p.oy = y; p.d = -1; return; }
-      let a = x - p.ox, b = y - p.oy; const l = Math.hypot(a, b); if (l > LONG) { p.ox = x - a / l * LONG; p.oy = y - b / l * LONG; } // le point d'ancrage suit : changer de côté ne demande qu'un petit retour
-      const deux = L.dirs.length === 2, h = Math.abs(a), v = Math.abs(b), horiz = deux || (p.d < 0 ? h >= v : p.d < 2 ? h * 1.35 >= v : h > v * 1.35); if ((horiz ? h : v) < MORT) return; const d = horiz ? (a < 0 ? GA : DR) : b > 0 ? BA : HA; if (d === HA && L.dirs.length === 3) return; if (d !== p.d) { p.d = d; if (s.tenu !== d) SONS.saisir(); } tirer(s, d);
-    }
-    const enHaut = e => { const p = P1.get(e.pointerId); if (!p) return; P1.delete(e.pointerId); if (p.d >= 0 && p.d === s.tenu) lacher(s); }, annule = e => { P1.delete(e.pointerId); s.tenu = -1; };
-    const FL = { ArrowLeft: GA, ArrowRight: DR, ArrowUp: HA, ArrowDown: BA, KeyA: GA, KeyD: DR, KeyW: HA, KeyS: BA };
-    function enfonce(e) { if (e.altKey || e.ctrlKey || e.metaKey) return; const d = FL[e.code]; if (d === undefined && e.code !== "Space" && e.code !== "Enter") return; if (e.code === "Enter" && e.target && e.target.tagName === "BUTTON") return; non(e); if (e.repeat) return; if (!depart) { depart = true; return; } s.depart = true; if (d === undefined) return taper(s); T1.push(d); if (s.e.etat !== "sol") tirer(s, d); }
-    const releve = e => { const d = FL[e.code]; if (d === undefined) return; const i = T1.lastIndexOf(d); if (i >= 0) T1.splice(i, 1); if (s.tenu === d) { if (T1.length) tirer(s, T1[T1.length - 1]); else lacher(s); } }, lache = () => { P1.clear(); T1.length = 0; s.tenu = -1; }, revient = () => { if (!document.hidden) C = null; };
-    const EC = [[cv, "pointerdown", enBas], [cv, "pointermove", bouge], [cv, "pointerup", enHaut], [cv, "pointercancel", annule], [cv, "contextmenu", non], [window, "keydown", enfonce], [window, "keyup", releve], [window, "blur", lache], [document, "visibilitychange", revient]]; EC.forEach(([c, t, f]) => c.addEventListener(t, f)); const retirer = () => EC.forEach(([c, t, f]) => c.removeEventListener(t, f));
 
     /* --- L'affichage --- */
-    const mot = (t, x, y, g, c, a, k) => { ctx.save(); ctx.globalAlpha = borne(a, 0, 1); ctx.translate(x, y); ctx.scale(k || 1, k || 1); ctx.font = "800 " + g + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(t).width; if (l > 332) ctx.scale(332 / l, 332 / l); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = Math.max(5, g * 0.24); ctx.strokeStyle = N; ctx.strokeText(t, 0, 0); texte(ctx, t, 0, 0, g, c); ctx.restore(); };
-    function jeton(x, y, r, k, c) { rond(ctx, x, y, r + 1.4, "#140440"); rond(ctx, x, y, r, "#46308C"); if (k > 0) { ctx.save(); if (k < 1) { ctx.beginPath(); ctx.rect(x - r, y - r, r, 2 * r); ctx.clip(); } rond(ctx, x, y, r, c); rond(ctx, x - r * 0.3, y - r * 0.35, r * 0.3, "rgba(255,255,255,.75)"); ctx.restore(); } }
+    const mot = (t, x, y, g, c, a, k) => { ctx.save(); ctx.globalAlpha = borne(a, 0, 1); ctx.translate(x, y); ctx.scale(k || 1, k || 1); ctx.font = "800 " + g + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(t).width; if (l > 300) ctx.scale(300 / l, 300 / l); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = Math.max(5, g * 0.24); ctx.strokeStyle = N; ctx.strokeText(t, 0, 0); texte(ctx, t, 0, 0, g, c); ctx.restore(); };
+    function jeton(x, y, r, k, c) { rond(ctx, x, y, r + 1.4, "#140440"); rond(ctx, x, y, r, "#46308C"); if (k > 0) { ctx.save(); if (k < 1) { ctx.beginPath(); ctx.rect(x - r, y - r, r, 2 * r); ctx.clip(); } rond(ctx, x, y, r, c); ctx.restore(); } }
     function bandeau() {
-      deg(ctx, 0, HAUT, ["#1C0A5C", "#2A0E7A"]); ctx.fillStyle = Y; ctx.fillRect(0, HAUT - 2, W, 2); const nb = L.nb ? L.but : L.but / 2, fait = L.nb ? s.moi : s.moi / 2; texte(ctx, L.nb ? "Projetés" : L.mode === "sol" ? "Tenues" : "Ippons", 12, 14, 13, C2, "left"); texte(ctx, String(fait).replace(/^0\.5|\.5/, "½") + " / " + nb, 118, 14, 15, Y, "right"); // la jauge avance d'un cran par ippon, d'un demi par waza-ari
-      rr(ctx, 11, 28, 110, 15, 7.5, "#140440"); if (fait > 0) { rr(ctx, 13, 30, Math.max(11, 106 * borne(fait / nb, 0, 1)), 11, 5.5, Y); ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.fillRect(18, 32, Math.max(1, 106 * fait / nb - 10), 2.4); } ctx.fillStyle = "rgba(20,4,64,.55)"; for (let i = 1; i < nb; i++) ctx.fillRect(13 + 106 * i / nb - 0.6, 30, 1.2, 11);
-      if (L.nb) { const r = Math.max(0, L.nb - s.nb); texte(ctx, String(r), 180, 24, 27, Y); texte(ctx, r > 1 ? "essais" : "essai", 180, 45, 11.5, P); texte(ctx, NOMS[s.adv], 348, 14, 13, C2, "right"); return; }
-      const t = Math.ceil(s.reste), bas2 = t <= 10 && !clos; texte(ctx, String(t), 180, 24, 27 + (bas2 && !calme ? 2 * Math.abs(Math.sin(tv * PI)) : 0), bas2 ? "#FF9A80" : Y); texte(ctx, s.or ? "point d'or" : "secondes", 180, 45, 11.5, s.or ? Y : P);
-      texte(ctx, NOMS[s.adv], 348, 14, 13, C2, "right"); texte(ctx, L.mode === "sol" ? "évasions" : "chutes", 348 - L.eux * 16 - 5, 37, 11, P, "right"); for (let i = 0; i < L.eux; i++) { const x = 341 - (L.eux - 1 - i) * 16, k = borne(s.eux - i, 0, 1); jeton(x, 37, 6.4, k, "#F0452E"); if (k === 1) { ctx.lineCap = "round"; ligne(ctx, [[x - 2.6, 34.4], [x + 2.6, 39.6]], 1.8, "#FFFFFF"); ligne(ctx, [[x + 2.6, 34.4], [x - 2.6, 39.6]], 1.8, "#FFFFFF"); } }
+      deg(ctx, 0, HAUT, ["#1C0A5C", "#2A0E7A"]); ctx.fillStyle = Y; ctx.fillRect(0, HAUT - 2, W, 2); const fait = s.score >= s.but, u = borne(s.score / (2500 * s.coef), 0, 1), x0 = 12, l = 112, xb = x0 + l * 0.4; texte(ctx, fait ? "Objectif atteint" : "Objectif", 12, 13, 12.5, fait ? "#7CF0B4" : C2, "left");
+      rr(ctx, x0 - 1.5, 22.5, l + 3, 13, 6.5, "#140440"); if (u > 0) rr(ctx, x0, 24, Math.max(10, l * u), 10, 5, fait ? "#7CF0B4" : Y); ctx.fillStyle = C2; ctx.fillRect(xb - 1, 21, 2, 16); if (tv - objT < 0.6 && !calme) { ctx.strokeStyle = "rgba(124,240,180," + (1 - (tv - objT) / 0.6) + ")"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(xb, 29, 8 + 34 * (tv - objT), 0, 7); ctx.stroke(); }
+      const i = Math.min(REG.serieMax, s.serie), a = tv - beltT, k = calme || a > 0.35 ? 1 : 1 + (beltS > 0 ? 0.25 : -0.15) * Math.sin(PI * a / 0.35); ctx.save(); ctx.translate(24, 47); ctx.scale(k, k); rr(ctx, -13, -5.5, 26, 11, 4, i === 6 ? Y : "#140440"); rr(ctx, -11.5, -4, 23, 8, 3, CEINTURES[i]); ctx.restore(); texte(ctx, "ceinture " + NOMCEINT[i] + (i ? " +" + 2 * i + " %" : ""), 42, 47.5, 10.5, i ? Y : P, "left"); // la série se voit aussi à votre taille
+      const R1 = L.lignes[Math.min(s.rep, L.lignes.length - 1)], f = s.rep >= L.lignes.length ? R1.length : Math.max(0, s.i), e = Math.min(10, 72 / R1.length); texte(ctx, "Assaut", 190, 13, 11, P); texte(ctx, Math.min(L.lignes.length, s.rep + 1) + " / " + L.lignes.length, 190, 30, 18, Y); R1.forEach((_, j) => { const x = 190 + (j - (R1.length - 1) / 2) * e; rond(ctx, x, 47, 3.4, j < f ? "#7CF0B4" : "rgba(255,255,255,.22)"); if (j === f) { ctx.strokeStyle = C2; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, 47, 3.4, 0, 7); ctx.stroke(); } });
+      texte(ctx, NOMS[s.adv], 348, 13, 12.5, C2, "right"); if (L.boutons > 2) { texte(ctx, "chutes", 348 - L.eux * 16 - 5, 35, 11, P, "right"); for (let j = 0; j < L.eux; j++) { const x = 341 - (L.eux - 1 - j) * 16, k2 = borne(s.eux - j, 0, 1); jeton(x, 35, 6.2, k2, "#F0452E"); if (k2 === 1) { ctx.lineCap = "round"; ligne(ctx, [[x - 2.5, 32.5], [x + 2.5, 37.5]], 1.8, "#FFFFFF"); ligne(ctx, [[x + 2.5, 32.5], [x - 2.5, 37.5]], 1.8, "#FFFFFF"); } } }
     }
-    function multiplicateur() { // à vos pieds, dans la couleur de votre ceinture
-      if (clos || !depart || !J || s.e.etat === "chute" && s.e.qui === "lui") return; const m = s.mult, a = tv - multT, k = calme || a > 0.35 ? 1 : 1 + (multS > 0 ? 0.35 : -0.2) * Math.sin(PI * a / 0.35), i = ceinture(m), c = CEINTURES[i], sol = s.e.etat === "sol", x = sol ? 30 : borne(surEcran([-ECART, 0, 0])[0] - 34, 30, 120), y = sol ? 478 : SOLY + 50;
-      ctx.save(); ctx.translate(x, y); ctx.scale(k, k); if (i > 1) halo(ctx, 0, 0, 40, rgba(i === 6 ? "#ECD567" : c, 0.4), rgba(i === 6 ? "#ECD567" : c, 0)); rr(ctx, -27, -15, 54, 30, 15, i === 6 ? Y : N); rr(ctx, -24.4, -12.4, 48.8, 24.8, 12.4, c); ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-14, -9); ctx.lineTo(14, -9); ctx.stroke(); texte(ctx, "x" + String(m).replace(".", ","), 0, 1.5, 15.5, i > 2 ? "#FFFFFF" : N); ctx.restore();
+    // La bande de lecture, entre les judokas et le pavé : la technique en signes, le geste attendu en grand.
+    const YB = PAVE - 25; let fond2 = null, fond3 = null;
+    function bande() {
+      const Q = s.a; fond2 = fond2 || (() => { const g = ctx.createLinearGradient(0, PAVE - 58, 0, PAVE + 4); g.addColorStop(0, "rgba(27,5,82,0)"); g.addColorStop(0.4, "rgba(27,5,82,.74)"); g.addColorStop(1, "#1B0552"); return g; })(); ctx.fillStyle = fond2; ctx.fillRect(0, PAVE - 58, W, 62); if (clos || !depart || Q.etat === "repos" || Q.etat === "salut" || Q.etat === "subi") return;
+      if (Q.etat === "sol") { const m = Q.sol.length; if (Q.te >= 0 && m) { flecheSigne(ctx, 128, YB, 15, Q.sol[0], true); texte(ctx, "Tenez-le", 152, YB + 1, 16, C2, "left"); } for (let i = 0; i < m; i++) rond(ctx, 240 + i * 14, YB, 4.6, ORANGE); return; }
+      if (Q.contreLui) { signeGeste(ctx, 118, YB, 16, "B", true, 0); return texte(ctx, "Parez !", 162, YB + 1, 17, C2, "left"); }
+      partition(ctx, Q.co, 180, YB, 16, { k: Q.etat === "garde" ? -1 : Q.etat === "chute" || Q.etat === "tenu" ? 9 : Q.k, vu: Q.vu, charge: s.moi.charge / REG.charge, ferme: L.ferme && Q.etat !== "chute", masque: Q.etat === "ouvert" && !Q.flip && geste(s) && geste(s).t === "projeter" });
     }
-    function guide() { // les deux premiers essais de la première partie : un doigt fantôme montre le geste, sans phrase
-      if (n || s.nb > 1 || clos || P1.size || s.e.etat !== "debout" || s.mv.d < 0) return; const u = tv % 1.7, w = s.mv.d === GA ? -1 : 1, k = doux(dedans(u, 0.25, 0.6)), x0 = 250 - w * 24, x = x0 + w * 48 * k; doigt(ctx, x, 592, u > 0.12 && u < 1.25, k > 0.1 && u < 1.45 ? [[x0, 592], [x, 592]] : null);
+    // La fiche de l'assaut : ce qui sera demandé, en signes, le temps de souffler.
+    function ficheAssaut() {
+      const Q = s.a; if (Q.etat !== "repos" && Q.etat !== "salut" || clos || !depart) return; const l = L.lignes[Math.min(s.rep, L.lignes.length - 1)], V1 = connus(l), neuve = TECHNIQUES[L.neuf], Q1 = (V1.includes(neuve) ? [neuve] : []).concat(V1.filter(c => c !== neuve)).slice(0, 5), h = 35, y1 = PAVE - 8, y0 = y1 - Q1.length * h - 32, a = Math.min(1, Q.te / 0.18, (Q.dur - Q.te) / 0.18); ctx.save(); ctx.globalAlpha = borne(a, 0, 1); if (!calme) ctx.translate(0, 14 * (1 - doux(a))); rr(ctx, 16, y0 - 2, 328, y1 - y0 + 4, 18, Y); rr(ctx, 18, y0, 324, y1 - y0, 16, "#26076D"); texte(ctx, "Assaut " + (s.rep + 1) + " sur " + L.lignes.length + (V1.length > 5 ? ", entre autres" : " : vos prises"), 180, y0 + 17, 15, Y);
+      Q1.forEach((c, i) => { const y = y0 + 32 + h * (i + 0.5) - 3; if (i) { ctx.fillStyle = "rgba(255,255,255,.1)"; ctx.fillRect(32, y - h / 2, 296, 1); } texte(ctx, c.nom, 32, y, 13, c === neuve ? CLAIR : C2, "left"); const l2 = c.g.reduce((p, g) => p + largeur(g, 11.5) + 7.1, -7.1); partition(ctx, c, 328 - l2 / 2, y, 11.5, { tout: true }); }); ctx.restore();
     }
-    function elastique() { for (const p of P1.values()) if (p.d >= 0 && s.e.etat !== "sol" && s.e.etat !== "chute") { const c = s.c >= REG.vert ? VERT : s.c >= REG.orange ? ORANGE : "#FFFBF2", D2 = [[-1, 0], [1, 0], [0, 1], [0, -1]][p.d], b = [borne(p.ox + D2[0] * 40, 14, W - 14), borne(p.oy + D2[1] * 40, HAUT + 14, H - 14)]; ctx.globalAlpha = 0.8; ctx.lineCap = "round"; ligne(ctx, [[p.ox, p.oy], b], 10, N); ligne(ctx, [[p.ox, p.oy], b], 5.5, c); rond(ctx, p.ox, p.oy, 5, N); ctx.globalAlpha = 1; } }
-    function cibleChute(e) { // vous êtes projeté : un cercle se ferme là où la main frappera
-      if (e.qui !== "lui" || e.tape || e.t > e.imp + REG.amortiApres) return; const p = surEcran([(e.dir === GA ? -1 : 1) * 0.75, 0, -0.3]), a = e.imp - e.t, ok = a <= REG.amortiAvant, x = borne(p[0], 60, 300), y = SOLY + 38, r = 17 + Math.max(0, a - 0.04) * 62; ctx.lineWidth = 7; ctx.strokeStyle = N; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); ctx.lineWidth = 4; ctx.strokeStyle = ok ? VERT : "#FFFFFF"; ctx.stroke(); doigt(ctx, x, y, ok); if (ok) mot("touchez !", x, y - 34, 17, VERT, 1);
+    function reglerPave() { // les mots suivent le moment, le bouton utile s'éclaire
+      const Q = s.a, M = s.moi, g = Q.etat === "ouvert" ? geste(s) : null, aide = n < 3, nul = "eteint", libre = Q.etat === "chute" || Q.etat === "repos" || Q.etat === "salut" || Q.etat === "garde", att = Q.etat === "attaque", ch = Q.etat === "subi", anneau = g && g.t === "projeter" ? Q.te / Q.dur : 0, mur = g && g.t === "projeter" && Q.flip && anneau >= REG.vert, prise = g && g.t !== "saisir";
+      pad.regler(0, { mot: prise ? "Projette" : "Saisis", picto: prise ? "vriller" : "saisir", etat: g ? (g.b ? nul : g.t === "saisir" ? (aide ? "conseille" : "pret") : mur && aide ? "conseille" : "pret") : libre ? "pret" : nul });
+      if (L.boutons > 1) { const leve = g && g.t === "porter"; pad.regler(1, { mot: leve ? (M.charge > 0 ? "Lâchez" : "Soulève") : "Balaye", picto: leve ? LEVE : PIED, etat: g ? (g.b !== 1 ? nul : leve || g.t === "balayer" ? (aide || n < 6 ? "conseille" : "pret") : mur && aide ? "conseille" : "pret") : libre ? "pret" : nul, jauge: leve ? M.charge / REG.charge : null, zone: leve ? REG.zone : null }); }
+      if (L.boutons > 2) pad.regler(2, { mot: ch ? "Amortis" : "Pare", picto: ch ? "reception" : "garde", etat: ch ? (Q.chute.tape ? nul : Q.te > Q.chute.imp - REG.amortiAvant ? "conseille" : "pret") : att ? (Q.te > Q.dur - L.pare && n < 6 ? "conseille" : "pret") : libre ? "pret" : nul });
     }
-    function fiche() { ctx.fillStyle = "rgba(20,5,60,.62)"; ctx.fillRect(0, HAUT, W, H); rr(ctx, 18, 104, 324, 396, 20, "#26076D"); ctx.strokeStyle = Y; ctx.lineWidth = 2; ctx.stroke(); texte(ctx, "Tirez où il va, lâchez au vert", 180, 130, 18, Y); regles(n).slice(0, 2).forEach((c, i) => { ctx.save(); ctx.translate(34, 152 + i * 134); ctx.beginPath(); ctx.roundRect(0, 0, 160, 120, 10); ctx.clip(); c.dessin(ctx, 160, 120, tv); ctx.restore(); const T = [""]; c.texte.split(" ").forEach(m => { (T[T.length - 1] + " " + m).length > 18 ? T.push(m) : T[T.length - 1] += (T[T.length - 1] ? " " : "") + m; }); T.forEach((t, j) => texte(ctx, t, 204, 170 + i * 134 + j * 18, 12.5, C2, "left")); }); rr(ctx, 80, 436, 200, 38, 19, Y); texte(ctx, "Touchez : hajime !", 180, 456, 15, N); } // hors de la salle seulement
+    function fiche() { ctx.fillStyle = "rgba(20,5,60,.62)"; ctx.fillRect(0, HAUT, W, H); rr(ctx, 18, 104, 324, 396, 20, "#26076D"); ctx.strokeStyle = Y; ctx.lineWidth = 2; ctx.stroke(); texte(ctx, "Saisissez, projetez au vert", 180, 130, 18, Y); regles(n).slice(0, 2).forEach((c, i) => { ctx.save(); ctx.translate(34, 152 + i * 134); ctx.beginPath(); ctx.roundRect(0, 0, 160, 120, 10); ctx.clip(); c.dessin(ctx, 160, 120, tv); ctx.restore(); const T = [""]; c.texte.split(" ").forEach(m => { (T[T.length - 1] + " " + m).length > 18 ? T.push(m) : T[T.length - 1] += (T[T.length - 1] ? " " : "") + m; }); T.forEach((t, j) => texte(ctx, t, 204, 170 + i * 134 + j * 18, 12.5, C2, "left")); }); rr(ctx, 80, 436, 200, 38, 19, Y); texte(ctx, "Touchez : hajime !", 180, 456, 15, N); } // hors de la salle seulement
 
-    const vue = () => ({ lieu: L.lieu, adv: s.adv, e: clos ? { etat: "final", t: tv - clos, d: 1.7, gagne: s.reussi } : s.e, t: tv, phi: s.phi, vent: s.vent, mult: s.mult, tenu: s.lache ? s.tenuL : s.tenu, c: s.c, cd: s.cd, mv: s.mv, sonne: s.sonne, finVert: s.plein / Math.max(0.05, s.dv || 0.3), calme });
     function dessiner(dt) {
-      affiner(); if (!C || C.pour !== pleine || C.logo !== logoPret()) decorer(); const e = s.e, li = (a, b, v) => a + (b - a) * (1 - Math.exp(-v * dt)), v = vue();
-      const R = duo(v), chute = !clos && e.etat === "chute", vit = clos ? (tv - clos < 0.6 ? 8 : 14) : chute ? 40 : e.etat === "releve" ? 30 : 19, k = 1 - Math.exp(-vit * dt); J = entrePoses(J, R.J, k); A = entrePoses(A, R.A, k);
-      // la caméra : fixe et proche en garde, elle anticipe les vols, et ne coupe jamais un corps
-      const but = chute && vol ? suitVol(vol, borne(e.t / e.d, 0, 1)) : e.etat === "debout" || e.etat === "attaque" || e.etat === "releve" || e.etat === "accroche" ? enPlace([R.J, R.A]) : cadrer([R.J, R.A], e.etat === "salut" ? 0.96 : 1), vc = chute ? 12 : 6; cam.cx = li(cam.cx, but.cx, vc); cam.z = li(cam.z, but.z, vc); cam.X = 180; cam.Y = SOLY; garantir(cam, [J, A]); if (opt.oeil) opt.oeil(boite2(cam, [J, A]), v.e.etat, cam.z);
-      secousse = Math.max(0, secousse - dt * 5.5); const q = Object.assign({}, cam, { X: 180 + Math.sin(tv * 61) * 4 * secousse, Y: SOLY + Math.cos(tv * 53) * 5 * secousse }); fete = Math.max(0, fete - dt); if (L.lieu === "lampe") lum = li(lum, clos || tv < 1.1 || !depart ? 1 : fete > 0.2 ? 0.45 : 0, 3);
-      if (chute && !touche && e.t >= e.imp) { touche = true; atterrir(e); } let ruban = null; if (chute && vol && !leger) { const U = e.qui === "moi" ? A : J; if (!touche) { vol.pistes.push(U.C.slice()); if (vol.pistes.length > 9) vol.pistes.shift(); } else vol.pistes.shift(); ruban = calme ? null : vol.pistes; }
-      if (cam.z < 0.7) { ctx.fillStyle = "#2A0E6E"; ctx.fillRect(0, 0, W, H); } ctx.save(); ctx.beginPath(); ctx.rect(0, HAUT - 2, W, H); ctx.clip(); scene(ctx, C, v, { calme, leger: leger && finesse < 0.6 ? 2 : leger, q, J, A, fete, lum, ruban });
-      for (const o of ondes) { const u = o.t / o.d, f = Math.sqrt(u); ctx.globalAlpha = 1 - u; ctx.strokeStyle = N; ctx.lineWidth = 8 * (1 - u) + 2; ctx.beginPath(); ctx.ellipse(o.x, o.y, o.r * f, o.r * 0.24 * f, 0, 0, 7); ctx.stroke(); ctx.strokeStyle = o.c; ctx.lineWidth = 5 * (1 - u) + 1; ctx.stroke(); } ctx.globalAlpha = 1;
-      for (const g of grains) { const u = g.t / g.d, a = 1 - u * u, x = g.x + g.vx * (g.plat ? (1 - Math.exp(-4 * g.t)) / 4 * 2 : g.t), y = g.y + g.vy * g.t + (g.mot || g.plat ? 0 : 260) * g.t * g.t; if (g.mot) { mot(g.mot, borne(x, 50, 310), Math.max(HAUT + 16, y), g.r, g.c, a * 1.4, calme ? 1 : Math.min(1, 0.6 + g.t * 5)); continue; } ctx.globalAlpha = a * (g.plat ? 0.75 : 1); if (g.plat) { rond(ctx, x, y, g.r * (0.6 + u), g.c); continue; } ctx.save(); ctx.translate(x, y); ctx.rotate(g.t * 5 + g.vx); ctx.fillStyle = g.c; ctx.fillRect(-g.r, -g.r * 0.6, 2 * g.r, g.r * 1.2); ctx.restore(); } ctx.globalAlpha = 1;
-      if (depart) multiplicateur(); if (chute) cibleChute(e); guide(); elastique();
-      if (appel.d !== undefined) { const a = tv - appel.d; if (a < appel.f) { const o = (appel.f - a) / 0.18, z = calme ? 1 : a < 0.1 ? mel(0.6, 1.14, a / 0.1) : mel(1.14, 1, borne((a - 0.1) / 0.09, 0, 1)); if (appel.s) { ctx.globalAlpha = 0.5 * borne(o, 0, 1); rr(ctx, 62, appel.t ? 116 : 89, 236, 49, 14, N); ctx.globalAlpha = 1; } if (appel.t) mot(appel.t, 180, 94, appel.g, appel.c, o, z); if (appel.s) mot(appel.s, 180, appel.t ? 131 : 104, 20, C2, o); if (appel.s2) mot(appel.s2, 180, appel.t ? 153 : 127, 14, "#E5DCFF", o); } }
-      if (s.e.etat === "salut" && depart && !clos) { mot(NOMS[s.adv], 180, 98, 28, Y, (s.e.d + 0.05 - s.e.t) / 0.15); mot(TRAITS[s.adv], 180, 128, 16, C2, (s.e.d + 0.05 - s.e.t) / 0.15); } ctx.restore(); bandeau(); if (!depart) fiche();
+      affiner(); if (!C || C.pour !== pleine || C.logo !== logoPret()) decorer(); const li = (a, b, v) => a + (b - a) * (1 - Math.exp(-v * dt)), v = Object.assign(vueDe(s, tv, clos ? tv - clos : undefined), { calme }), e = v.e;
+      const R = duo(v), chute = e.etat === "chute", vit = clos ? (tv - clos < 0.6 ? 8 : 14) : chute ? 40 : e.etat === "releve" ? 30 : 19, k = 1 - Math.exp(-vit * dt); J = entrePoses(J, R.J, k); A = entrePoses(A, R.A, k);
+      const fixes = e.etat === "debout" || e.etat === "attaque" || e.etat === "releve" || e.etat === "garde", but = chute && vol ? suitVol(vol, borne(e.t / e.d, 0, 1)) : fixes ? enPlace([R.J, R.A]) : cadrer([R.J, R.A], 1.05), vc = chute ? 12 : 6; cam.cx = li(cam.cx, but.cx, vc); cam.z = li(cam.z, but.z, vc); cam.X = 180; cam.Y = SOLY; garantir(cam, [J, A]); if (opt.oeil) opt.oeil(boite2(cam, [J, A]), e.etat, cam.z);
+      secousse = Math.max(0, secousse - dt * 5.5); const q = Object.assign({}, cam, { X: 180 + Math.sin(tv * 61) * 4 * secousse, Y: SOLY + Math.cos(tv * 53) * 4 * secousse }); fete = Math.max(0, fete - dt); if (L.lieu === "lampe") lum = li(lum, clos || tv < 1.1 || !depart || s.a.etat === "repos" ? 1 : fete > 0.2 ? 0.45 : 0, 3);
+      let ruban = null; if (chute && vol && !leger) { const U = e.qui === "moi" ? A : J; if (!e.touche) { vol.pistes.push(U.C.slice()); if (vol.pistes.length > 9) vol.pistes.shift(); } else vol.pistes.shift(); ruban = calme ? null : vol.pistes; }
+      ctx.save(); ctx.beginPath(); ctx.rect(0, HAUT - 2, W, PAVE - HAUT + 6); ctx.clip(); if (cam.z < 0.75) { ctx.fillStyle = "#2A0E6E"; ctx.fillRect(0, HAUT - 2, W, PAVE); } scene(ctx, C, v, { calme, leger: leger && finesse2 < 0.6 ? 2 : leger, q, J, A, fete, lum, ruban });
+      for (const o of ondes) { const u = o.t / o.d, f = Math.sqrt(u); ctx.globalAlpha = 1 - u; ctx.strokeStyle = N; ctx.lineWidth = 8 * (1 - u) + 2; ctx.beginPath(); ctx.ellipse(o.x, o.y, o.r * f, o.r * 0.24 * f, 0, 0, 7); ctx.stroke(); ctx.strokeStyle = o.c; ctx.lineWidth = 5 * (1 - u) + 1; ctx.stroke(); } ctx.globalAlpha = 1; ctx.restore();
+      bande(); fond3 = fond3 || (() => { const g = ctx.createLinearGradient(0, PAVE, 0, H); g.addColorStop(0, "#1B0552"); g.addColorStop(1, "#2C1878"); return g; })(); ctx.fillStyle = fond3; ctx.fillRect(0, PAVE + 3, W, H - PAVE); reglerPave(); pad.dessiner(ctx, dt); ficheAssaut();
+      for (const g of grains) { const u = g.t / g.d, a = 1 - u * u, x = g.x + g.vx * (g.plat ? (1 - Math.exp(-4 * g.t)) / 2 : g.t), y = g.y + g.vy * g.t + (g.mot || g.plat ? 0 : 260) * g.t * g.t; if (g.mot) { mot(g.mot, x, Math.max(HAUT + 16, y), g.r, g.c, a * 1.4, calme ? 1 : Math.min(1, 0.6 + g.t * 5)); continue; } if (y > PAVE) continue; ctx.globalAlpha = a * (g.plat ? 0.75 : 1); if (g.plat) { rond(ctx, x, y, g.r * (0.6 + u), g.c); continue; } ctx.save(); ctx.translate(x, y); ctx.rotate(g.t * 5 + g.vx); ctx.fillStyle = g.c; ctx.fillRect(-g.r, -g.r * 0.6, 2 * g.r, g.r * 1.2); ctx.restore(); } ctx.globalAlpha = 1;
+      if (!clos && depart && !["repos", "salut", "subi"].includes(s.a.etat)) mot(s.a.co.nom, 180, HAUT + 15, 14.5, "#E5DCFF", 0.95);
+      if (appel.t) { const a = tv - appel.d; if (a < appel.f) { const o = (appel.f - a) / 0.18, z = calme ? 1 : a < 0.1 ? mel(0.6, 1.12, a / 0.1) : mel(1.12, 1, borne((a - 0.1) / 0.09, 0, 1)); mot(appel.t, 180, HAUT + 47, appel.g, appel.c, o, z); if (appel.s) mot(appel.s, 180, HAUT + 74, 14.5, "#E5DCFF", o); } }
+      if (s.a.etat === "salut" && depart && !clos && s.t < 1.9) { mot(NOMS[s.adv], 180, HAUT + 22, 25, Y, (1.9 - s.t) / 0.2); mot(TRAITS[s.adv], 180, HAUT + 46, 14.5, C2, (1.9 - s.t) / 0.2); } bandeau(); if (!depart) fiche();
     }
-    const STATS = () => ({ ippons: s.ippons, contres: s.contres, gardes: s.gardes, tenues: s.tenues, suites: s.suites, serie: s.serieMax });
-    const arret = boucle(() => {
-      const t = performance.now(), brut = borne((t - avantT) / 1000, 0, 0.25); avantT = t; if (brut > 0) cadence += (1 / Math.max(brut, 0.004) - cadence) * 0.05; lourdT = cadence < 40 ? lourdT + brut : 0; if (lourdT > (leger ? 1.2 : 0.8) && (!leger || finesse > 0.6)) { lourdT = 0; leger = true; finesse = finesse > 0.9 ? 0.74 : 0.56; } tv += brut;
+    const arret = boucle(dt0 => {
+      const t = performance.now(), brut = borne((t - avantT) / 1000, 0, 0.25); avantT = t; if (brut > 0) cadence += (1 / Math.max(brut, 0.004) - cadence) * 0.05; lourdT = cadence < 28 ? lourdT + brut : 0; if (lourdT > 0.6 && cran < 3) { lourdT = 0; leger = true; cran = Math.min(3, cran + (cadence < 21 ? 2 : 1)); finesse2 = CRANS[cran]; mem.cran = cran; cadence = 28; } const gestes = pad.pas(dt0); tv += brut; // un téléphone bridé à 30 images garde sa finesse
       if (depart && !clos) {
-        if (s.e.etat === "sol") { const m = (T1.includes(DR) ? 1 : 0) - (T1.includes(GA) ? 1 : 0); if (m) suivre(s, s.e.p + m * 2.6 * brut); }
-        else if (T1.length && s.tenu < 0 && s.e.etat === "releve") tirer(s, T1[T1.length - 1]); // une flèche restée enfoncée repart dès qu'il se relève
-        reste += brut; while (reste >= REG.pas) { reste -= REG.pas; pas(s, REG.pas); if (s.evt.length) for (const [k, v] of s.evt.splice(0)) reagir(k, v); if (s.fini) break; }
-        const p = score(s); if (p > direct && !s.fini) { direct = p; if (opt.onScore) opt.onScore(p); } if (s.fini) { clos = tv; lache(); }
+        for (const e of gestes) { if (e.k === "cran") { if (e.d >= 0) croix(s, e.d); else { if (e.coup >= 0) croix(s, e.coup); croix(s, -1); } } else if (e.k === "appui" || e.k === "refus") appui(s, e.b); else if (e.k === "relache") lacher(s, e.b); }
+        const vider = () => { if (s.evt.length) for (const [k, v] of s.evt.splice(0)) reagir(k, v); }; vider(); reste += brut; while (reste >= REG.pas && !s.fini) { reste -= REG.pas; pas(s, REG.pas); vider(); } vider();
+        if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: 99, serie: s.serie }); if (s.score > direct) { direct = s.score; if (opt.onScore) opt.onScore(direct); } if (s.fini) { clos = tv; mem.ret = s.ret; pad.lacher(); }
       }
-      if (clos && !arrete && tv - clos > 1.75) { arrete = true; arret(); liberer(); retirer(); const p = score(s); if (opt.onScore && p > direct) opt.onScore(p); opt.onFin({ reussi: s.reussi, score: p, detail: detail(s), stats: STATS() }); return; }
+      if (clos && !arrete && tv - clos > 1.9) { arrete = true; arret(); pad.liberer(); liberer(); document.removeEventListener("visibilitychange", revient); opt.onFin({ reussi: s.reussi, score: s.score, detail: detail(s), stats: stats(s) }); return; }
       for (const Q of [grains, ondes]) for (let i = Q.length - 1; i >= 0; i--) { Q[i].t += brut; if (Q[i].t >= Q[i].d) Q.splice(i, 1); }
       dessiner(brut);
     });
-    cv.focus({ preventScroll: true });
-    return () => { if (arrete) return; arrete = true; arret(); liberer(); retirer(); };
+    const revient = () => { if (!document.hidden) C = null; }; document.addEventListener("visibilitychange", revient); cv.focus({ preventScroll: true });
+    return () => { if (arrete) return; arrete = true; arret(); pad.liberer(); liberer(); document.removeEventListener("visibilitychange", revient); };
   }
   PharmacoArcadeNiveaux.judo = {
     stats: [{ cle: "ippons", nom: "Ippons" }, { cle: "contres", nom: "Contres" }, { cle: "gardes", nom: "Chutes amorties" }, { cle: "tenues", nom: "Immobilisations" }, { cle: "suites", nom: "Enchaînements" }, { cle: "serie", nom: "Plus longue série parfaite", max: 1 }],
     niveau: n => { const t = plan(n), r = { titre: t.titre, objectif: t.objectif }; if (t.nouveau) r.nouveau = t.nouveau; return r; },
     regles, jouer,
-    _coeur: { creer, pas, tirer, lacher, taper, suivre, libre, score, detail, plan, REG, DESSINES, CONTRAIRE },
+    _coeur: { creer, pas, croix, appui, lacher, score, stats, detail, plan, geste, lire, REG, DESSINES, TECHNIQUES },
   };
 })();

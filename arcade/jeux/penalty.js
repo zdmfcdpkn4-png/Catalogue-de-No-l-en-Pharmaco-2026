@@ -18,7 +18,7 @@
   const REG = { t1: 0.8, r0: 1.05, rmax: 1.15, enfle: 0.6, disp: 0.55, delai: 9, mini: 0.22, gants: 4.6, rGant: 0.3, rCorps: 0.27, frappe: 0.12, avant: 0.26, apres: 0.4, mou: 1.08 };
   // presque : marge autour du vert (s, avant et après) où le tir est rattrapé, bien placé mais plus lent (mou : durée du vol).
   // Primes de chaque geste, multipliées par le multiplicateur du moment (x1 à x4) ; score() les ramène ensuite à l'échelle commune.
-  const PTS = { but: 40, valeur: 60, lucarne: 60, filet: 20, parfait: 30, pied: 30, or: 80, arret: 60, nette: 40, ecart: 90, cible: 70, horsCible: 10, suite: 160, pile: 20, varie: 30, feinte: 40, double: 60 };
+  const PTS = { but: 40, valeur: 60, lucarne: 60, filet: 20, parfait: 30, or: 80, arret: 60, nette: 40, cible: 70, horsCible: 10, suite: 160, pile: 20, varie: 30, feinte: 40, double: 60 };
   // Les tireurs au choix, à partir du niveau 8. fen : fenêtre verte ; T : durée du vol ; ruse : le gardien mord à toutes ses feintes.
   const EQUIPE = [{ nom: "Précise", mot: "vert plus long", fen: 1.5, T: 1 }, { nom: "Canon", mot: "tir plus vif", fen: 1, T: 0.8 }, { nom: "Rusée", mot: "feinte sûre", fen: 1.15, T: 1, ruse: 1 }];
   // Les zones de la cage : centre, demi-largeur, demi-hauteur, valeur quand elles s'allument, nom.
@@ -57,7 +57,7 @@
     { titre: "Orage sur le Grand Filtre", nouveau: "Le boulet, et des zones allumées : lucarne x3, coin bas x2", lieu: "pluie", mode: "tirs", tirs: 9, but: 6, idee: "zones", g: "filtre", types: T4, fen: 0.6, rmin: 0.13, kv: 1.3, neuf: "boulet" },
     { titre: "Le quart de finale", nouveau: "Séance : tirez, puis gardez la cage avec vos gants", lieu: "nuit", mode: "seance", manche: 5, g: "devin", types: T4, fen: 0.55, rmin: 0.13, adv: { T: 0.95, feinte: 0, nom: "Stérilisation" }, neuf: "arrêts" },
     { titre: "L'heure dorée", nouveau: "La piquée, et le ballon d'or : cinq secondes pour doubler", lieu: "plage", mode: "tirs", tirs: 10, but: 8, idee: "or", g: "palet", types: T5, fen: 0.5, rmin: 0.14, kv: 1.03, neuf: "piquée" },
-    { titre: "La salle blanche", nouveau: "Contre la montre : touchez les cibles mobiles", lieu: "salle", mode: "chrono", temps: 60, but: 13, g: "miroir", types: T5, fen: 0.5, rmin: 0.14, kv: 0.48, neuf: "contre la montre" },
+    { titre: "La salle blanche", nouveau: "Contre la montre : touchez les cibles mobiles", lieu: "salle", mode: "chrono", temps: 66, but: 13, g: "miroir", types: T5, fen: 0.5, rmin: 0.14, kv: 0.3, neuf: "contre la montre" },
     { titre: "La demi-finale des neiges", nouveau: "Choisissez votre tireur. Et le viseur glisse !", lieu: "neige", mode: "seance", manche: 7, g: "pendule", glisse: 1, equipe: 1, types: T5, fen: 0.45, rmin: 0.14, kv: 1.15, kr: 0.85, adv: { T: 0.86, feinte: 0, nom: "Radiopharmacie" }, neuf: "choix du tireur" },
     { titre: "Le fantôme de la brume", nouveau: "Le doublé : deux ballons coup sur coup. Et un fantôme", lieu: "brume", mode: "tirs", tirs: 16, but: 15, idee: "fantome", g: "sortant", equipe: 1, doubles: [2, 6, 10, 13], types: T5, fen: 0.42, rmin: 0.15, neuf: "doublé" },
     { titre: "La finale", nouveau: "L'automate-chef change de méthode, ses tireurs mentent", lieu: "finale", mode: "seance", manche: 8, g: "chef", equipe: 1, types: T5, fen: 0.4, rmin: 0.15, kv: 1.12, adv: { T: 0.78, feinte: 0.4, nom: "Automate" }, neuf: "tireurs qui mentent" },
@@ -71,23 +71,28 @@
     { titre: "Tournée : gadoue et mur", nouveau: "Le mur saute à la frappe : un tir rasant passe dessous", lieu: "pluie", mode: "tirs", tirs: 18, but: 10, g: "pendule", kv: 0.58, d: 16.5, pos: [-4, 4, 0, -2, 2, -4.5, 4.5, 0], mur: 4, saute: 1, equipe: 1, neuf: "tir rasant" },
     { titre: "Tournée : la patinoire", lieu: "neige", mode: "seance", manche: 9, g: "filtre", glisse: 1, equipe: 1, adv: { T: 0.82, feinte: 0.5, nom: "Chambre froide" } },
   ];
-  // REF : primes d'un passage sans faute (lucarne, zone ou cible à chaque tir, lâchers au vert, arrêts), un peu arrondies vers le bas ; il vaut 2 500 x coefficient.
-  // Mesuré par : penalty-etalon.js ref. Au-dessus : lâchers pile au cœur du vert, frappes variées, feintes.
-  const REF = [2300, 3250, 3920, 3450, 4640, 6950, 11570, 6560, 10550, 8000, 10340, 17670, 12120, 9630, 11360, 7800];
+  // Le barème, fois le coefficient : 1 000 quand l'objectif est atteint, GESTES pour les gestes d'un beau parcours, FINESSE au plus ou presque pour les finesses,
+  // et la prime SANS du vrai sans-faute (aucun raté, tout lâché au vert, tout bien placé, tout arrêté ; à partir du niveau 2, trois lâchers sur quatre au cœur doré du vert) : elle seule, ou presque, ouvre le platine.
+  const GESTES = 1380, FINESSE = 100, SANS = 140;
+  // REF : primes de gestes d'un pilote sans faute ; FIN : primes de finesse du même pilote qui les cherche toutes. Mesurés par : penalty-etalon.js ref.
+  const REF = [2310, 3840, 4410, 3970, 4310, 8010, 11790, 6290, 10670, 7740, 10890, 17680, 12330, 8890, 11700, 5940];
+  const FIN = [1120, 1350, 1540, 1910, 1060, 2170, 5680, 1990, 4610, 2100, 4960, 3890, 5970, 2510, 5310, 2600];
+  // Niveaux 7 à 10 : gestes un peu mieux payés, pour que l'or reste à portée d'un bon joueur.
+  const AISE = { 6: 1.07, 7: 1.24, 8: 1.27, 9: 1.26 };
   function tour(n) {
     const k = Math.max(0, n - DESSINES.length), b = n < DESSINES.length ? DESSINES[n] : TOURNEE[k % TOURNEE.length], L = Object.assign({ d: 11, mur: 0, vent: 0, lourd: 0, kv: 1, kr: 1, types: T5, fen: 0.38, rmin: 0.15 }, b);
     if (n >= DESSINES.length) { const x = 1 - Math.exp(-(k + 1) / 9); L.kv *= 1 + 0.3 * x; L.kr *= 1 - 0.3 * x; L.fen -= 0.14 * x; L.rmin += 0.07 * x; if (L.adv) L.adv = Object.assign({}, L.adv, { T: L.adv.T - 0.16 * x }); if (k >= TOURNEE.length) { delete L.nouveau; L.titre += " (" + (Math.floor(k / TOURNEE.length) + 1) + ")"; if (L.mode === "tirs") L.but = L.idee ? L.but + 1 : Math.min(L.tirs - 1, L.but + 1); } }
-    L.coef = 1 + n / 2; L.n = n; L.ref = REF[n < 16 ? n : 10 + (n - 10) % 6];
-    L.objectif = L.mode === "seance" ? "Gagner la séance : " + ["cinq", "six", "sept", "huit", "neuf"][L.manche - 5] + " tirs chacun, puis au premier écart" : L.mode === "chrono" ? "Toucher " + L.but + " cibles en " + L.temps + " secondes" : (L.idee ? "Réunir " + L.but + " points en " : "Marquer " + L.but + " buts en ") + L.tirs + " tirs";
+    L.coef = 1 + n / 2; L.n = n; { const m = n < 16 ? n : 10 + (n - 10) % 6; L.ref = REF[m] / (AISE[n] || 1); L.fin = FIN[m]; }
+    L.objectif = L.mode === "seance" ? "Gagner la séance : " + ["cinq", "six", "sept", "huit", "neuf"][L.manche - 5] + " tirs chacun, puis au premier écart" : L.mode === "chrono" ? "Toucher " + L.but + " cibles en " + L.temps + " secondes" : (L.idee ? "Réunir " + L.but + " doses en " : "Marquer " + L.but + " buts en ") + L.tirs + " tirs";
     return L;
   }
-  function creer(n, graine, memoire, elan) {
-    let a = graine || 20261224;
-    const h = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-    const h2 = h; // hasard de la partie : écarts d'un lâcher imprécis, côté des tirs d'en face
-    // Le parcours : le même pour tout le monde et à chaque essai, tir par tir (manies du gardien, vent, zones, étiquettes).
-    const parcours = i => { let b = 7919 * (n + 1) + 104729 * i | 0; return () => { b = b + 0x6D2B79F5 | 0; let t = Math.imul(b ^ b >>> 15, 1 | b); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
-    const L = tour(n), s = { n, L, h: parcours(0), r: h2, parcours, luc: [0, 0], cotes: [], vus: [], eq: L.equipe ? { r: [0, 1, 2].map(k => Math.ceil(((L.manche || L.tirs) - k) / 3)), q: 0 } : null, doublet: null, feinte: null, fe: null, mefie: false, acquis: false, gain: 0, fines: 0, fautes: 0, t: 0, acc: 0, i: 0, phase: "place", tp: 0, tenu: -1, vx: 0, vy: 1.3, ix: 0, iy: 0, type: "tendu", tir: null, g: null, b: null, issues: [], eux: [], buts: 0, lucarnes: 0, parfaits: 0, serie: 0, serieMax: 0, arrets: 0, cibles: 0, primes: 0, pts: 0, haut: 0, mult: elan ? 1.5 : 1, multMax: elan ? 1.5 : 1, zones: null, fant: null, dor: null, seq: null, si: 0,
+  // Même épreuve pour tous : numéro du tirage par niveau, médian en difficulté (outils/arcade/equite.js) ; 0 au-delà.
+  const TIRAGES = [0, 0, 15, 13, 13, 15, 0, 7, 0, 10, 12, 7];
+  const hasard = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  // h : l'épreuve (vent, zones, suites, cibles, ballon et étiquette d'or), la même pour tous, tir par tir ; r : le gardien, le tireur d'en face et l'écart d'un lâcher imprécis, au hasard : une séance ne s'apprend pas par cœur.
+  function creer(n, graine, memoire, elan, reac) {
+    const G0 = graine || 20261224, parcours = i => hasard(G0 + 104729 * i | 0);
+    const L = tour(n), s = { n, L, h: parcours(0), r: hasard((reac || G0) ^ 0x5bd1e995), parcours, total: 0, obj: false, luc: [0, 0], cotes: [], vus: [], eq: L.equipe ? { r: [0, 1, 2].map(k => Math.ceil(((L.manche || L.tirs) - k) / 3)), q: 0 } : null, doublet: null, feinte: null, fe: null, mefie: false, acquis: false, gain: 0, fines: 0, fautes: 0, t: 0, acc: 0, i: 0, phase: "place", tp: 0, tenu: -1, vx: 0, vy: 1.3, ix: 0, iy: 0, type: "tendu", tir: null, g: null, b: null, issues: [], eux: [], buts: 0, lucarnes: 0, parfaits: 0, serie: 0, serieMax: 0, arrets: 0, cibles: 0, primes: 0, pts: 0, haut: 0, mult: elan ? 1.5 : 1, multMax: elan ? 1.5 : 1, zones: null, fant: null, dor: null, seq: null, si: 0,
       restant: L.temps || 0, rab: 0, or: null, cible: null, mur: null, vent: 0, bx: 0, adv: null, gants: null, evt: [], fini: false, reussi: false, secours: memoire && memoire.secours || 0, prime: memoire && memoire.prime || 0, secouru: 0, dit: [] };
     placer(s); return s;
   }
@@ -96,7 +101,7 @@
     const L = s.L, i = s.i, avant = s.g; s.h = s.parcours(i); s.phase = "place"; s.tp = 0; s.tenu = -1; s.feinte = s.fe = null; s.tir = null; s.adv = null; s.gants = null; s.ix = s.iy = 0; s.dit = [];
     s.bx = L.pos ? L.pos[i % L.pos.length] : 0; s.vx = 0; s.vy = 1.3; s.b = { x: s.bx, y: RB, z: 0, vx: 0, vy: 0, vz: 0 };
     const nom = L.g === "chef" ? CHEF[(i + (s.n > 9 ? s.n : 0)) % CHEF.length] : L.g, q = GARDIENS[nom], cote = s.bx ? Math.sign(s.bx) : i % 2 ? 1 : -1;
-    s.g = { nom, q, base: L.mur ? cote * 0.75 : 0, x: 0, hx: 0, hy: 1.35, x0: 0, z: L.d - 0.25 - (q.avance || 0), pat: s.h() * 6.28, pen: 0, choix: 0, tc: 0, sens: 0, plonge: 0 };
+    s.g = { nom, q, base: L.mur ? cote * 0.75 : 0, x: 0, hx: 0, hy: 1.35, x0: 0, z: L.d - 0.25 - (q.avance || 0), pat: s.r() * 6.28, pen: 0, choix: 0, tc: 0, sens: 0, plonge: 0 };
     s.g.x = s.g.hx = s.g.base;
     // Il apprend : deux tirs de suite du même côté, et il s'y décale. L'autre côté s'ouvre d'autant.
     s.g.appris = 0; if (!L.mur && L.mode !== "chrono") { const k = s.cotes, c = k[k.length - 1]; let m = 0; while (m < k.length && c && k[k.length - 1 - m] === c) m++; if (m > 1) { s.g.appris = c; s.g.base += c * Math.min(0.9, 0.45 * (m - 1)); s.g.x = s.g.hx = s.g.base; if (m === 2) s.evt.push("appris"); } }
@@ -126,10 +131,10 @@
   function presser(s) { if (s.phase !== "vise" || s.tenu >= 0) return false; s.tenu = 0; return true; }
   function lacher(s) {
     if (s.phase !== "vise" || s.tenu < 0) return false;
-    if (s.tenu < REG.mini) { s.tenu = -1; return false; }
+    if (s.tenu < REG.mini) { s.tenu = -1; return false; } const dit = annonce(s), vise = s.cible && cibleA(s, parfait(s, s.tenu));
     const h = s.tenu, ql = qualite(s, h), r = ql === 1 ? Math.min(rayon(s, h), s.L.rmin + 0.12) : rayon(s, h), ty = TIRS[s.type], g = () => ql === 2 ? 0 : (s.r() + s.r() + s.r() - 1.5) * 1.15; // au vert, le ballon va où l'on vise
      let dx = g(), dy = g(); const m = Math.hypot(dx, dy); if (m > 1.6) { dx *= 1.6 / m; dy *= 1.6 / m; }
-    lancer(s, s.vx + dx * (r * REG.disp + ty.d), Math.max(0.05, s.vy + dy * (r * REG.disp + ty.d)), s.type, ql === 2); const v = s.tir, co = coeurVert(s), T0 = tireuse(s); v.pile = h >= co[0] && h <= co[1]; v.feinte = s.feinte && s.feinte.mord && s.tp - s.feinte.t < 1.3 && Math.sign(v.X) === -s.feinte.cote ? s.feinte.cote : 0; if (s.feinte) s.mefie = !(T0 && T0.ruse); else s.mefie = false; if (T0) { v.T *= T0.T; s.eq.r[s.eq.q]--; } v.ql = ql; v.tot = h < REG.t1; if (ql === 1) v.T *= REG.mou; v.dore = !!(s.dor && s.dor.on); v.fort = decisif(s); s.evt.push("frappe"); return true;
+    lancer(s, s.vx + dx * (r * REG.disp + ty.d), Math.max(0.05, s.vy + dy * (r * REG.disp + ty.d)), s.type, ql === 2); const v = s.tir, co = coeurVert(s), T0 = tireuse(s); v.pile = h >= co[0] && h <= co[1]; v.feinte = s.feinte && s.feinte.mord && s.tp - s.feinte.t < 1.3 && Math.sign(v.X) === -s.feinte.cote ? s.feinte.cote : 0; if (s.feinte) s.mefie = !(T0 && T0.ruse); else s.mefie = false; if (T0) { v.T *= T0.T; s.eq.r[s.eq.q]--; } v.ql = ql; v.tot = h < REG.t1; if (ql === 1) v.T *= REG.mou; v.dore = !!(s.dor && s.dor.on); v.annonce = ql === 2 && !dit.non ? dit.tot : -1; if (vise) v.vise = vise; v.fort = decisif(s); s.evt.push("frappe"); return true;
   }
   function annuler(s) { if (s.phase === "vise") s.tenu = -1; }
   function lancer(s, X, Yc, type, parf) {
@@ -146,7 +151,7 @@
     if (s.feinte && s.feinte.mord && s.tp - s.feinte.t < 1.3) { const d = but + s.feinte.cote * 1.15 - g.x; g.x += borne(d, -4.2 * dt, 4.2 * dt); g.pen = s.feinte.cote * 0.6; g.sens = s.feinte.cote; g.hx = g.x; g.hy = 1.35 * q.t; g.x0 = g.x; return; }
     if (q.style === "miroir") { const d = borne(s.vx * 0.62, -1.9, 1.9) - g.x; g.x += borne(d, -1.7 * dt * s.L.kv, 1.7 * dt * s.L.kv); g.pen = borne(d, -0.6, 0.6); }
     else if (q.style === "devin") {
-      g.tc -= dt; if (g.tc <= 0) { g.choix = g.choix ? (s.h() < 0.72 ? -g.choix : g.choix) : s.h() < 0.5 ? -1 : 1; g.tc = 1.3 + 0.9 * s.h() - (s.n > 6 ? 0.3 : 0); }
+      g.tc -= dt; if (g.tc <= 0) { g.choix = g.choix ? (s.r() < 0.72 ? -g.choix : g.choix) : s.r() < 0.5 ? -1 : 1; g.tc = 1.3 + 0.9 * s.r() - (s.n > 6 ? 0.3 : 0); }
       g.pen += (g.choix - g.pen) * Math.min(1, 7 * dt); g.x += (but + g.pen * 0.35 - g.x) * Math.min(1, 6 * dt);
     } else { const av = g.x; g.x += (but + q.amp * Math.sin(g.pat) - g.x) * Math.min(1, 9 * dt); g.sens = Math.sign(g.x - av); g.pen = q.style === "pendule" ? 0.7 * Math.cos(g.pat) : 0.15 * Math.cos(g.pat); }
     g.hx = g.x; g.hy = 1.35 * q.t; g.x0 = g.x;
@@ -174,17 +179,16 @@
     return "but";
   }
   const gagne = s => s.L.mode === "seance" ? s.reussi || s.acquis : (s.L.mode === "chrono" ? s.cibles : s.haut) >= s.L.but;
-  // Le score, multiple de 10 : 1 000 x coef dès l'objectif atteint, 2 500 x pour un passage sans faute (REF), jusqu'à 3 000 x avec les finesses. Avant l'objectif, il plafonne à 900.
-  // Une mort subite ne doit pas payer plus qu'une séance gagnée dans le temps : au-delà des tirs prévus, on ramène à la moyenne.
-  const brut = s => s.L.mode === "seance" ? s.primes * 2 * s.L.manche / Math.max(2 * s.L.manche, s.issues.length + s.eux.length) : s.primes;
-  function score(s) {
-    const L = s.L, r = brut(s) / L.ref, u = Math.min(1, r), paye = 1000 + 1500 * (1 - Math.pow(1 - u, 1.15)) + 500 * (1 - Math.exp(-2 * (Math.max(0, r - 1) + s.fines / L.ref))) * u * u * u * u, attend = f => Math.min(900, 700 * f + 200 * Math.min(1, r));
-    const k = L.mode === "seance" ? gagne(s) ? paye : Math.min(900, 65 * (s.buts + s.arrets)) : gagne(s) ? paye : attend((L.mode === "chrono" ? s.cibles : s.haut) / L.but);
-    return Math.round(Math.min(3000, k) * L.coef / 10) * 10;
-  }
-  // Les finesses (frappe variée, pile au cœur, feinte, contre-pied) se comptent à part : elles font passer un beau parcours au-dessus de 2 500, sans racheter des ratés.
-  const FINES = ["Frappe inédite", "Pile au cœur", "Feinte", "Contre-pied"];
-  const primer = (s, k, mot) => { s[FINES.includes(k && mot) ? "fines" : "primes"] += k * s.mult; s.gain += k * s.mult; if (mot) s.dit.push(mot + (k ? " +" + k : "")); }, grimper = (s, k) => { s.mult = Math.min(4, s.mult + 0.5 * k); s.multMax = Math.max(s.multMax, s.mult); };
+  // Le score est la somme exacte des gains affichés, chacun multiple de 10 : rien n'est repris, rien n'est ajouté en silence.
+  const score = s => s.total;
+  // Les finesses (frappe variée, pile au cœur, placement, feinte) ont leur propre échelle : elles départagent deux beaux parcours, sans racheter des ratés.
+  const FINES = ["Frappe inédite", "Pile au cœur", "Placement", "Feinte"];
+  // Ce que vaut une prime k, en points du score : multiplicateur, échelle du niveau, moitié en mort subite.
+  const points = (s, k, mot) => { if (!(k > 0)) return 0; const L = s.L, f = FINES.includes(mot) ? FINESSE / L.fin : GESTES / L.ref, sub = L.mode === "seance" && s.issues.length + s.eux.length - (s.adv ? 1 : 0) >= 2 * L.manche ? 0.5 : 1; return Math.max(1, Math.round(k * s.mult * f * sub * L.coef / 10)) * 10; };
+  // Avant l'objectif, le total reste sous 1 000 x coefficient ; ensuite, sous 3 000 x.
+  const encaisser = (s, p, mot) => { p = Math.max(0, Math.min(p, (s.obj ? 3000 : 990) * s.L.coef - s.total)); p = Math.floor(p / 10) * 10; s.total += p; s.gain += p; s.dit.push([mot, p]); };
+  const primer = (s, k, mot) => { s[FINES.includes(mot) ? "fines" : "primes"] += k * s.mult; encaisser(s, points(s, k, mot), mot); }, grimper = (s, k) => { s.mult = Math.min(4, s.mult + 0.5 * k); s.multMax = Math.max(s.multMax, s.mult); };
+  const atteindre = s => { if (!s.obj && gagne(s)) { s.obj = true; s.avantObj = s.total; encaisser(s, 1000 * s.L.coef, s.L.mode === "seance" ? "Séance gagnée" : "Objectif atteint"); } };
   // Le plus que l'on puisse encore réunir en r tirs, et le tir décisif : celui qui donne la victoire ou l'élimination.
   const espoir = (s, r) => ({ zones: 3, or: 3, fantome: 2 })[s.L.idee] ? r * (s.L.idee === "fantome" ? 2 : 3) : s.L.idee === "suite" ? r + 4 * Math.floor((s.si + r) / 3) : r;
   function decisif(s) {
@@ -194,7 +198,7 @@
   }
   // Ce que l'on apprend d'un raté, en trois ou quatre mots.
   function raison(s, issue) {
-    const v = s.tir, g = s.g; if (issue === "siffle") return "Neuf secondes pour tirer"; if (issue === "fantome") return "Zone rouge : un point perdu"; if (issue === "mur") return s.L.saute ? "Rasez le sol, il saute" : "Enroulez pour le contourner"; if (v.ql === 0) return v.tot ? "Lâché trop tôt" : "Lâché trop tard";
+    const v = s.tir, g = s.g; if (issue === "siffle") return "Neuf secondes pour tirer"; if (issue === "fantome") return "Zone rouge : une dose perdue"; if (issue === "mur") return s.L.saute ? "Rasez le sol, il saute" : "Enroulez pour le contourner"; if (v.ql === 0) return v.tot ? "Lâché trop tôt" : "Lâché trop tard";
     if (/cote|dessus|poteau|barre/.test(issue)) return s.vent && issue !== "dessus" && issue !== "barre" && Math.abs(v.X) < Math.abs(v.XA) ? "Le vent l'a poussé" : issue === "dessus" ? "Visez plus bas" : issue === "barre" ? "Un rien trop haut" : "Visez moins au bord";
     if (Math.abs(v.XA) < 1.5) return "Trop au centre"; if (v.ql === 1) return "Tir trop mou, attendez le vert"; const q = g.q; return q.haut < 0.7 && v.YA < 1.5 ? "Visez plus haut" : q.bas < 0.7 && v.YA > 1 ? "Visez plus bas" : (v.XA - g.x0) * g.x0 > 0 || Math.abs(v.XA - g.x0) < 1.8 ? "Trop près de lui" : q.style === "sortant" ? "Il avance : lobez-le" : "Il l'a lu : changez de côté";
   }
@@ -206,23 +210,29 @@
   function compter(s, v) {
     const L = s.L, x = v.XA, y = v.YA, q = { val: 1, beau: 0, lot: [], nom: "But" }, plus = (k, mot) => q.lot.push([k, mot]);
     if (L.mode === "chrono") { const c = s.cible; if (c && Math.hypot(x - c.x, y - c.y) < c.r + 0.12) { q.cible = q.beau = 1; q.nom = "Cible"; plus(PTS.cible, "Cible"); } else { q.nom = "Hors cible"; plus(PTS.horsCible, "But hors cible"); } }
-    else plus(PTS.but, "");
-    if (s.zones) { const z = s.zones.k.find(k => dans(k, x, y)); if (z) { q.val = ZONES[z][4]; q.beau = 1; q.zone = z; q.nom = ZONES[z][5] + " x" + q.val; plus(0, q.nom); } }
-    if (v.dore) { q.val = v.parf ? 3 : 2; q.beau = 1; q.nom = v.parf ? "Triple" : "Double"; plus(0, v.parf ? "Compte triple" : "Compte double"); }
-    if (s.fant && dans(s.fant.vert, x, y)) { q.val = 2; q.beau = 1; q.zone = s.fant.vert; q.nom = "Double"; plus(0, "Compte double"); }
-    if (s.seq && s.si < 3 && dans(s.seq[s.si], x, y)) { q.beau = 1; q.zone = s.seq[s.si]; q.nom = "Numéro " + (s.si + 1); if (s.si === 2) { q.val = 5; q.suite = 1; plus(PTS.suite, "Quatre points de plus"); } else plus(0, s.si + 1 + " sur 3"); }
-    if (q.val > 1 && !q.suite) plus(PTS.valeur * (q.val - 1), "");
+    else plus(PTS.but, "But");
+    if (s.zones) { const z = s.zones.k.find(k => dans(k, x, y)); if (z) { q.val = ZONES[z][4]; q.beau = 1; q.zone = z; q.nom = ZONES[z][5] + " x" + q.val; } }
+    if (v.dore) { q.val = v.parf ? 3 : 2; q.beau = 1; q.nom = v.parf ? "Compte triple" : "Compte double"; }
+    if (s.fant && dans(s.fant.vert, x, y)) { q.val = 2; q.beau = 1; q.zone = s.fant.vert; q.nom = "Compte double"; }
+    if (s.seq && s.si < 3 && dans(s.seq[s.si], x, y)) { q.beau = 1; q.zone = s.seq[s.si]; q.nom = "Numéro " + (s.si + 1); if (s.si === 2) { q.val = 5; q.suite = 1; plus(PTS.suite, "Ordonnance complète"); } else plus(PTS.valeur, "Numéro " + (s.si + 1)); }
+    if (q.val > 1 && !q.suite) plus(PTS.valeur * (q.val - 1), q.nom);
+    const pl0 = q.cible ? 1 - Math.hypot(x - s.cible.x, y - s.cible.y) / (s.cible.r + 0.12) : L.mode === "chrono" ? 0 : borne((Math.abs(x) - 2.6) / (LG - 2.6), 0, 1); // au ras du poteau, ou au cœur de la cible
     const l = enLucarne(s, x, y); if (l) { q.lucarne = 1; q.beau = 1; if (q.nom === "But") q.nom = "Lucarne"; plus(L.mode === "chrono" ? 20 : l, "Lucarne"); } else if (L.mode !== "chrono" && Math.abs(x) > 2.65) { if (q.nom === "But") q.nom = "Petit filet"; plus(PTS.filet, "Petit filet"); }
-    if (L.mode !== "chrono") { if (s.or && Math.hypot(x - s.or.x, y - s.or.y) < s.or.r + 0.1) { q.or = q.beau = 1; q.nom = "Étiquette"; plus(PTS.or, "Étiquette d'or"); } if (v.pied && !v.feinte) plus(PTS.pied, "Contre-pied"); if (!s.vus.includes(signe(v.type, x, y))) plus(PTS.varie, "Frappe inédite"); }
+    if (L.mode !== "chrono") { if (s.or && Math.hypot(x - s.or.x, y - s.or.y) < s.or.r + 0.1) { q.or = q.beau = 1; q.nom = "Étiquette"; plus(PTS.or, "Étiquette d'or"); } if (!s.vus.includes(signe(v.type, x, y))) plus(PTS.varie, "Frappe inédite"); }
+    if (pl0 > 0.1) plus(Math.round(30 * pl0), "Placement");
     if (v.feinte) plus(PTS.feinte, "Feinte"); if (s.doublet && s.doublet.but) { q.double = 1; plus(PTS.double, "Doublé"); }
     if (v.parf) { plus(PTS.parfait, "Lâcher au vert"); if (v.pile) plus(PTS.pile, "Pile au cœur"); }
     q.k = q.lot.reduce((a, e) => a + e[0], 0); return q;
   }
-  // L'annonce : ce que rapportera le tir visé, lâché au vert ; ou ce qui l'empêche.
+  // La cible mobile, là où elle sera quand le ballon arrivera : l'annonce et le compte se font sur cette place.
+  const cibleA = (s, parf) => { const c = s.cible, T = TIRS[s.type].T * Math.pow(s.L.d / 11, 0.55) * (parf ? 0.94 : 1); return Object.assign({}, c, { x: c.cx + c.amp * Math.sin(c.p + c.w * (REG.frappe + T)) }); };
+  // Le gain total d'un but : ses primes, puis celle de l'objectif s'il l'atteint, sous les mêmes plafonds que le score.
+  function gainDe(s, q) { let p = 0; const c = s.L.coef, mode = s.L.mode, pose = (k, obj) => { p += Math.floor(Math.max(0, Math.min(k, (obj ? 3000 : 990) * c - s.total - p)) / 10) * 10; }; for (const [k, mot] of q.lot) pose(points(s, k, mot), s.obj); if (!s.obj && mode !== "seance" && (mode === "chrono" ? s.cibles + (q.cible ? 1 : 0) : Math.max(s.haut, s.pts + q.val)) >= s.L.but) pose(1000 * c, true); return p; }
+  // L'annonce : ce que gagnera exactement le score si l'on lâche maintenant (au vert, tant que l'aiguille n'y est pas passée) ; ou ce qui empêche le but.
   function annonce(s) {
     const L = s.L, X = s.vx, Y0 = s.vy, x = X + s.vent, y = Math.max(RB, Y0 - L.lourd * (Y0 > 0.6 ? 1 : 0)), j = juger({ tir: { XA: x, YA: y } }); if (j !== "but") return { non: j === "dessus" || j === "barre" ? "Trop haut" : "Trop au bord" };
-    if (s.mur && bloque(s, s.type)) return { non: L.saute && Y0 > 0.5 ? "Le mur va sauter" : "Droit dans le mur" }; if (s.fant && Math.abs(x - s.fant.x) < FANT.l && y < FANT.h) return { non: "Fantôme : un point perdu" };
-    const q = compter(s, { XA: x, YA: y, type: s.type, parf: 1, dore: s.dor && s.dor.on, feinte: s.feinte && s.feinte.mord && s.tp - s.feinte.t < 1.3 && Math.sign(X) === -s.feinte.cote }); return { nom: q.nom, k: q.k, mult: s.mult, tot: q.k * s.mult };
+    if (s.mur && bloque(s, s.type)) return { non: L.saute && Y0 > 0.5 ? "Le mur va sauter" : "Droit dans le mur" }; if (s.fant && Math.abs(x - s.fant.x) < FANT.l && y < FANT.h) return { non: "Fantôme : une dose perdue" };
+    const co = coeurVert(s), tard = s.tenu > REG.t1 + fen(s), q = compter(s.cible ? Object.assign({}, s, { cible: cibleA(s, !tard) }) : s, { XA: x, YA: y, type: s.type, parf: !tard, pile: s.tenu >= co[0] && s.tenu <= co[1], dore: s.dor && s.dor.on, feinte: s.feinte && s.feinte.mord && s.tp - s.feinte.t < 1.3 && Math.sign(X) === -s.feinte.cote }); return { nom: q.nom, k: q.k, mult: s.mult, tot: gainDe(s, q) };
   }
   // Le tir visé tape-t-il dans le mur avec cette frappe ? (mur au repos ; s'il saute, il ne laisse passer que le ras du sol)
   function bloque(s, type) { const ty = TIRS[type], L = s.L, w = s.vent; s.vent = 0; const a = place(s, { X: s.vx, Y: s.vy, dev: ty.dev, c: ty.c * (L.d > 14 && type !== "boulet" ? 1.25 : 1) }, s.mur.z / L.d); s.vent = w; const j = L.saute ? 0.68 : 0; return a.y < s.mur.h + j + 0.12 && a.y > j - 0.05 && s.mur.x.some(x => Math.abs(x - a.x) < 0.29 + RB * 0.7); }
@@ -232,15 +242,16 @@
     s.gain = 0; const cote = Math.abs(v.X) < 1 ? 0 : Math.sign(v.X); s.cotes = [...s.cotes, cote]; if (issue !== "but") s.fautes++;
     if (issue === "but") {
       s.buts++; s.serie++; s.serieMax = Math.max(s.serieMax, s.serie); const x = v.XA, y = v.YA, g = s.g, ec = g.hx - g.x0; v.pied = Math.abs(x - g.x0) > 1.2 && ec * (x - g.x0) < 0 && Math.abs(ec) > 0.3 ? 1 : 0;
-      const q = compter(s, v); for (const [k, mot] of q.lot) primer(s, k, mot); Object.assign(v, { val: q.val, zone: q.zone, suite: q.suite, lucarne: q.lucarne, or: q.or, cible: q.cible, nom: q.nom }); s.vus = [...s.vus, signe(v.type, x, y)];
+      const q = compter(v.vise ? Object.assign({}, s, { cible: v.vise }) : s, v); for (const [k, mot] of q.lot) primer(s, k, mot); Object.assign(v, { val: q.val, zone: q.zone, suite: q.suite, lucarne: q.lucarne, or: q.or, cible: q.cible, nom: q.nom }); s.vus = [...s.vus, signe(v.type, x, y)];
       const c = x > 0 ? 1 : 0; s.luc = q.lucarne ? [0, 1].map(i => i === c ? Math.min(2, s.luc[i] + 1) : Math.max(0, s.luc[i] - 1)) : s.luc.map(k => Math.max(0, k - 1));
       if (q.cible) { s.cibles++; if (s.rab < 18) { s.rab += 2; s.restant += 2; } nouvelleCible(s); } if (s.seq && q.zone && q.zone === s.seq[s.si]) s.si++;
-      s.pts += q.val; s.haut = Math.max(s.haut, s.pts); if (q.lucarne) { s.lucarnes++; s.prime++; } if (v.parf) s.parfaits++; if (v.pile) s.piles = (s.piles || 0) + 1;
+      s.pts += q.val; s.haut = Math.max(s.haut, s.pts); if (!q.beau && !s.seq && Math.abs(x) <= 2.65) s.ternes = (s.ternes || 0) + 1; if (q.lucarne) { s.lucarnes++; s.prime++; } if (v.parf) s.parfaits++; if (v.pile) s.piles = (s.piles || 0) + 1;
       grimper(s, (v.parf ? 1 : 0) + (q.beau && L.mode !== "chrono" ? 1 : 0));
+      atteindre(s);
       if (s.prime >= 3 && !s.secours) { s.prime = 0; s.secours = 1; s.evt.push("reserve"); }
     } else {
       s.serie = 0; s.mult = 1; v.raison = raison(s, issue);
-      if (issue === "arret") { const g = s.g; v.capte = Math.hypot(b.x - g.hx, b.y - g.hy) < 0.3; const c = Math.sign(b.x - g.x0) || 1; b.vx = c * (2 + 2 * s.h()); b.vy = 2 + 2 * s.h(); b.vz = -3 - 2 * s.h(); }
+      if (issue === "arret") { const g = s.g; v.capte = Math.hypot(b.x - g.hx, b.y - g.hy) < 0.3; const c = Math.sign(b.x - g.x0) || 1; b.vx = c * (2 + 2 * s.r()); b.vy = 2 + 2 * s.r(); b.vz = -3 - 2 * s.r(); }
       else if (issue === "mur") { b.vx *= -0.2; b.vy = 1.5; b.vz = -3.5; }
       else if (issue === "poteau") { b.vx = -Math.sign(v.XA) * 2.5; b.vz = -5; } else if (issue === "barre") { b.vy = v.YA > HG ? 5 : -2; b.vz = -4; }
     }
@@ -252,10 +263,11 @@
     if (i <= M && j <= M && !(i === M && j === M)) return a > b + M - j ? 1 : b > a + M - i ? -1 : 0;
     if (i !== j) return 0; if (a !== b) return a > b ? 1 : -1; return i >= M + 9 ? 1 : 0;
   }
-  function finir(s, r) { if (s.L.mode === "seance" && r) primer(s, PTS.ecart * Math.max(0, s.buts - s.eux.filter(x => x === "but").length - 1) / s.mult); s.fini = true; s.reussi = r; s.phase = "fin"; if (s.L.mode === "seance") s.evt.push(r ? "victoire" : "defaite"); }
+  const impeccable = s => (s.n < 1 || 4 * (s.piles || 0) >= 3 * s.issues.length) && !s.fautes && !s.ternes && s.issues.length > 0 && s.parfaits === s.issues.length && s.eux.length === s.arrets + (s.oufs || 0);
+  function finir(s, r) { s.bouquet = 0; if (r && impeccable(s)) { s.gain = 0; encaisser(s, Math.round(SANS * s.L.coef / 10) * 10, "Sans faute"); s.bouquet = s.gain; s.evt.push("impeccable"); } s.fini = true; s.reussi = r; s.phase = "fin"; if (s.L.mode === "seance") s.evt.push(r ? "victoire" : "defaite"); }
   function suite(s) {
     const L = s.L;
-    if (L.mode === "seance") { const r = arbitre(s), M = L.manche; if (r < 0 && !s.acquis) return finir(s, false); if (r > 0 && !s.acquis) { s.acquis = true; if (s.eux.length < M) s.evt.push("acquis"); } // gagnée d'avance : les tirs restants se jouent pour les points
+    if (L.mode === "seance") { const r = arbitre(s), M = L.manche; if (r < 0 && !s.acquis) return finir(s, false); if (r > 0 && !s.acquis) { s.acquis = true; s.gain = 0; s.dit = []; atteindre(s); s.lot = s.gain; s.evt.push("acquis"); } // gagnée d'avance : les tirs restants se jouent pour les points
       if (s.acquis && s.issues.length >= M && s.eux.length >= M) return finir(s, true); if (s.eux.length < s.issues.length) return defendre(s); s.i++; return placer(s); }
     s.i++;
     if (L.mode === "chrono") { if (s.restant <= 0) return finir(s, gagne(s)); return placer(s); }
@@ -266,7 +278,7 @@
   }
   /* La défense : le tireur d'en face prend son élan, regarde un côté, frappe ; les gants suivent le doigt. */
   function defendre(s) {
-    s.h = s.parcours(100 + s.eux.length); s.gain = 0; const A = s.L.adv, h = s.h, cote = s.r() < 0.5 ? -1 : 1, rate = h() < 0.07; let x = cote * (0.9 + 2.3 * h()), y = h() < 0.5 ? 0.3 + 0.7 * h() : 1.2 + 1.35 * h(); if (rate) { x = cote * (LG + 0.6); y = 1 + h(); }
+    s.gain = 0; const A = s.L.adv, h = s.r, cote = s.r() < 0.5 ? -1 : 1, rate = h() < 0.07; let x = cote * (0.9 + 2.3 * h()), y = h() < 0.5 ? 0.3 + 0.7 * h() : 1.2 + 1.35 * h(); if (rate) { x = cote * (LG + 0.6); y = 1 + h(); }
     s.phase = "elan"; s.tp = 0; s.dit = []; s.bx = 0; s.vent = 0; s.b = { x: 0, y: RB, z: 0, vx: 0, vy: 0, vz: 0 }; s.g = null; s.mur = null; s.or = s.dor = null;
     s.adv = { cote, feinte: s.r() < A.feinte, duree: 1.35 + 0.35 * h() }; s.gants = { x0: 0, hx: 0, hy: 1.3, cx: 0, cy: 1.3 };
     const cloche = 0.2 + 0.5 * h(), dev = h() < 0.3 ? (h() < 0.5 ? -1.6 : 1.6) : 0; s.tir = { X: x, Y: y, type: "tendu", T: A.T * (0.94 + 0.14 * h()), t: 0, XA: x, YA: y, dev, c: cloche, issue: "", adv: 1 };
@@ -308,14 +320,14 @@
     else if (s.phase === "elan") { ganter(s, dt); if (s.tp >= s.adv.duree) { s.phase = "vol"; s.tp = 0; s.evt.push("part"); } }
   }
   function finDefense(s, issue) {
-    const v = s.tir, b = s.b; v.issue = issue; s.eux.push(issue === "but" ? "but" : "rate"); s.phase = "bilan"; s.tp = 0; b.vx = v.X / v.T; b.vy = 0; b.vz = s.L.d / v.T; const c = Math.sign(b.x) || 1;
+    const v = s.tir, b = s.b; v.issue = issue; s.eux.push(issue === "but" ? "but" : "rate"); if (issue !== "but" && issue !== "arret") s.oufs = (s.oufs || 0) + 1; s.phase = "bilan"; s.tp = 0; b.vx = v.X / v.T; b.vy = 0; b.vz = s.L.d / v.T; const c = Math.sign(b.x) || 1;
     if (issue === "arret") { s.arrets++; s.dit = []; const g = s.gants, d = Math.hypot(b.x - g.hx, b.y - g.hy); v.capte = d < 0.32; primer(s, PTS.arret, "Arrêt"); if (v.capte) primer(s, PTS.nette, "Ballon capté"); grimper(s, v.capte ? 2 : 1); b.vx = c * 3; b.vy = 2.5; b.vz = -4; } else if (/poteau|barre/.test(issue)) b.vz = -4;
     s.evt.push(issue === "but" ? "encaisse" : issue === "arret" ? "sauve" : "ouf");
   }
   function pas(s, dt) { s.acc += Math.min(dt, 0.1); while (s.acc >= PAS && !s.fini) { s.acc -= PAS; unPas(s); } }
   // Un tir essayé sur une copie de la partie, sans dispersion : pour l'étalon et les bancs.
   function essayer(s, X, Yc, type, parf) { const c = Object.assign({}, s, { h: () => 0.5, r: () => 0.5, parcours: () => () => 0.5, eq: s.eq && { r: [...s.eq.r], q: s.eq.q }, doublet: null, evt: [], issues: [], dit: [], g: Object.assign({}, s.g), b: Object.assign({}, s.b), mur: s.mur && Object.assign({}, s.mur), cible: null, or: null, zones: null, fant: null, dor: null, seq: null }); lancer(c, X, Yc, type, !!parf); if (tireuse(s)) c.tir.T *= tireuse(s).T; for (let i = 0; i < 900 && /frappe|vol/.test(c.phase); i++) unPas(c); return c.tir.issue; }
-  const detail = s => { const L = s.L, m = [], e = s.eux.filter(x => x === "but").length; if (L.mode === "seance") m.push(s.buts + " à " + e, pl(s.arrets, "arrêt", "arrêts")); else if (L.mode === "chrono") m.push(pl(s.cibles, "cible touchée", "cibles touchées"), pl(s.buts, "but", "buts")); else m.push(...(L.idee ? [pl(s.pts, "point", "points")] : []), pl(s.buts, "but", "buts") + " en " + pl(s.issues.length, "tir", "tirs")); m.push(pl(s.lucarnes, "lucarne", "lucarnes"), pl(s.parfaits, "frappe parfaite", "frappes parfaites")); if (s.multMax > 1) m.push("jusqu'à x" + String(s.multMax).replace(".", ",")); return m.join(", "); };
+  const detail = s => { const L = s.L, m = [], e = s.eux.filter(x => x === "but").length; if (L.mode === "seance") m.push(s.buts + " à " + e, pl(s.arrets, "arrêt", "arrêts")); else if (L.mode === "chrono") m.push(pl(s.cibles, "cible touchée", "cibles touchées"), pl(s.buts, "but", "buts")); else m.push(...(L.idee ? [pl(s.pts, "dose", "doses")] : []), pl(s.buts, "but", "buts") + " en " + pl(s.issues.length, "tir", "tirs")); m.push(pl(s.lucarnes, "lucarne", "lucarnes"), pl(s.parfaits, "frappe parfaite", "frappes parfaites")); if (s.multMax > 1) m.push("jusqu'à x" + String(s.multMax).replace(".", ",")); return m.join(", "); };
   /* ================= Le dessin ================= */
   const ICI = typeof document !== "undefined" ? (document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, "") : "", HAUT = 58, HOR = 168, HC = 3.2;
   // Les lieux. ciel : trois teintes ; herbe : deux bandes ; ombres : longueur et sens des ombres portées, par mètre de haut [x, z, force] ; lum : teinte de la lumière sur les corps.
@@ -681,8 +693,8 @@
       { titre: "Freinez à temps", texte: "Sur la neige, le cercle glisse : arrêtez-vous avant.", dessin: film(n, [{ X: 2.5, Y: 1.9, de: [-2.4, 1], vis: u => { const w = 1 - Math.pow(1 - borne(u / 0.95, 0, 1), 3); return [mel(-2.4, 2.5, w), mel(1, 1.9, w)]; }, dgt: u => [30 + 26 * doux(u / 0.32), 103 - 6 * doux(u / 0.32)], g: pend, main: [-0.6, 1.3], tard: 0 }], 0.9) },
       { titre: "Choisissez le tireur", texte: "Précise, Canon ou Rusée : touchez à droite pour changer.", dessin: equipe(n) }],
     n => [
-      { titre: "Évitez le fantôme", texte: "But dans le rouge : un point perdu. Dans le vert : double !", dessin: film(n, [{ X: -2.95, Y: 0.6, fant: u => 2.2 * Math.sin(1.4 * u), vert: "bg", main: [-0.6, 1.2], tard: 0.1 }, { X: 1.9, Y: 1, fant: u => 1.9, vert: "bg", main: [0.3, 1.2], tard: 0.2, issue: "fantome" }]) },
-      { titre: "Réussissez le doublé", texte: "Deux ballons : le second part quand il est encore au sol.", dessin: film(n, [{ X: -2.8, Y: 1.7, deux: 1, main: [-1.9, 1.3], tard: 0.1 }, { X: 2.8, Y: 1.7, g: u => ({ x: -1.9 + 0.7 * u }), main: [0, 1.3], tard: 0.1, mot: "+60" }]) }],
+      { titre: "Évitez le fantôme", texte: "But dans le rouge : une dose perdue. Dans le vert : double !", dessin: film(n, [{ X: -2.95, Y: 0.6, fant: u => 2.2 * Math.sin(1.4 * u), vert: "bg", main: [-0.6, 1.2], tard: 0.1 }, { X: 1.9, Y: 1, fant: u => 1.9, vert: "bg", main: [0.3, 1.2], tard: 0.2, issue: "fantome" }]) },
+      { titre: "Réussissez le doublé", texte: "Deux ballons : le second part quand il est encore au sol.", dessin: film(n, [{ X: -2.8, Y: 1.7, deux: 1, main: [-1.9, 1.3], tard: 0.1 }, { X: 2.8, Y: 1.7, g: u => ({ x: -1.9 + 0.7 * u }), main: [0, 1.3], tard: 0.1, mot: "x2" }]) }],
     n => [
       { titre: "Reconnaissez sa tenue", texte: "L'automate change de style à chaque tir : adaptez-vous.", dessin: film(n, [{ X: 2.7, Y: 0.35, nom: "filtre", main: [1.5, 1.2], tard: 0.1 }, { X: -2.2, Y: 2.5, nom: "palet", main: [-1.9, 1.2], tard: 0 }, { X: -2.7, Y: 1.6, nom: "pendule", g: pend, main: [2, 1.2], tard: 0 }]) },
       { titre: "Méfiez-vous des yeux", texte: "Certains mentent : attendez la frappe pour plonger.", dessin: film(n, [{ def: 1, yeux: 1, ment: 1 }, { def: 1, yeux: 1, ment: 1, cote: -1 }], 0.86) }],
@@ -700,8 +712,8 @@
     const n = Math.max(0, opt.niveau | 0), mem = opt.memoire || {}, { cv, ctx, liberer } = monter(el, H); cv.style.touchAction = "none";
     cv.setAttribute("aria-label", "Penalty. Posez le doigt et glissez pour déplacer le viseur dans la cage, attendez que le cercle devienne vert et petit, puis lâchez pour frapper. Le type de frappe se choisit en bas. En défense, glissez : vos gants suivent. Au clavier : flèches pour viser, Espace maintenu puis relâché pour frapper, 1 à 5 pour la frappe, T pour changer de tireur.");
     const media = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = media("(prefers-reduced-motion: reduce)"), tactile = media("(pointer: coarse)") || "ontouchstart" in window;
-    const s = creer(n, opt.graine || Math.floor(Math.random() * 2147483646) + 1, mem, !!opt.elan), L = s.L, D = LIEUX[L.lieu], logo = new Image(); logo.src = ICI + "../../img/menu-pharmacogames.webp"; if (opt.espion) opt.espion(s);
-    let clos = false, arrete = false, minuterie = 0, direct = 0, tv = 0, depart = !opt.fiche, geste = false, td = 0, c = camera(s.bx, L.d), fonds = new Map(), gens = null, zoom = 1, fete = 0, flash = -9, choc = null, tour0 = 0, message = null, etiquettes = [], grains = [], trace = [], prise = null, souris = null, auClavier = false, tireur = 0, vuVent = 0, multVu = s.mult, multT = -9, bat = 0, badge = null, qui = 0, av0 = s.mult; const son = (f, ...a) => { const B0 = window.PharmacoBilan; if (B0 && B0[f]) try { B0[f](...a); } catch (_) { } };
+    const s = creer(n, opt.graine || PharmacoSocle.graineNiveau("penalty", n, TIRAGES[n]), mem, !!opt.elan, opt.graine ? 0 : 1 + Math.floor(Math.random() * 1e9)), L = s.L, D = LIEUX[L.lieu], logo = new Image(); logo.src = ICI + "../../img/menu-pharmacogames.webp"; if (opt.espion) opt.espion(s);
+    let clos = false, arrete = false, minuterie = 0, direct = 0, tv = 0, depart = !opt.fiche, geste = false, td = 0, c = camera(s.bx, L.d), fonds = new Map(), gens = null, zoom = 1, fete = 0, flash = -9, choc = null, tour0 = 0, message = null, etiquettes = [], grains = [], trace = [], prise = null, souris = null, auClavier = false, tireur = 0, vuVent = 0, multVu = s.mult, multT = -9, bat = 0, badge = null, qui = 0, av0 = s.mult; const gains = []; if (opt.espion) s.gains = gains; const son = (f, ...a) => { const B0 = window.PharmacoBilan; if (B0 && B0[f]) try { B0[f](...a); } catch (_) { } };
     const HAB = habits(ctx), touches = {}, P3 = (x, y, z) => projeter(c, x, y, z), pin = pinceaux(ctx, logo, calme), { filet, montants, cibles, zones, lucarnes, jauge, manche, meteo, gardien, tirer, flacons, ballon, trainee, viseur } = pin;
     const fond = () => { const k = String(s.bx); if (!fonds.has(k)) { if (fonds.size > 3) fonds.delete(fonds.keys().next().value); fonds.set(k, peindre(L, c)); } return fonds.get(k); };
     const recadrer = () => { if (c.bx !== s.bx) { c = camera(s.bx, L.d); gens = null; } if (!gens) gens = foule(L, c) || []; };
@@ -712,8 +724,8 @@
       const q = ctx.createLinearGradient(0, 0, 0, HAUT); q.addColorStop(0, "#1B0552"); q.addColorStop(1, "#2C0D7C"); ctx.fillStyle = q; ctx.fillRect(0, 0, W, HAUT); ctx.fillStyle = "rgba(255,255,255,.1)"; ctx.fillRect(0, HAUT - 1, W, 1);
       if (L.mode === "seance") { const nb = L.manche, pasx = Math.min(22, 126 / nb), i0 = Math.max(0, Math.max(s.issues.length, s.eux.length) - nb + (s.issues.length >= nb && s.issues.length === s.eux.length && !s.acquis && !s.fini && s.phase !== "bilan" ? 1 : 0)); [["Vous", s.issues.map(x => x === "but" ? "but" : "non"), s.buts], [L.adv.nom, s.eux.map(x => x === "but" ? "but" : "non"), s.eux.filter(x => x === "but").length]].forEach(([t, Q, b], l) => { const y = 16 + l * 25, tour1 = l ? !!s.adv : !s.adv && !s.fini; texte(ctx, t, 12, y, 13, tour1 ? Y : C, "left"); for (let k = 0; k < nb; k++) pastilleTir(158 + k * pasx, y, Math.min(7, pasx * 0.42), Q[i0 + k], tour1 && i0 + k === Q.length - (s.phase === "bilan" ? 1 : 0)); texte(ctx, String(b), 300, y + 1, 22, l ? P : Y); }); if (s.acquis) texte(ctx, "gagné", 354, 29, 11, "#7CF0B4", "right"); else if (s.issues.length > nb || s.eux.length >= nb) texte(ctx, "mort subite", 354, 29, 9.5, O, "right"); }
       else {
-        const f = L.mode === "chrono" ? s.cibles : L.idee ? s.pts : s.buts, bon = (L.mode === "chrono" ? f : s.haut) >= L.but; texte(ctx, f + " / " + L.but, 14, 22, 23, bon ? "#7CF0B4" : Y, "left"); texte(ctx, L.mode === "chrono" ? (f > 1 ? "cibles" : "cible") : L.idee ? (f > 1 ? "points" : "point") : f > 1 ? "buts" : "but", 14, 43, 11.5, P, "left");
-        if (L.mode === "chrono") { const u = borne(s.restant / L.temps, 0, 1), a = s.restant < 10; texte(ctx, Math.ceil(s.restant) + " s", 180, 22, 24, a ? O : C); ctx.fillStyle = "rgba(255,251,242,.2)"; ctx.beginPath(); ctx.roundRect(110, 40, 140, 7, 3.5); ctx.fill(); ctx.fillStyle = a ? O : "#7CF0B4"; ctx.beginPath(); ctx.roundRect(110, 40, Math.max(7, 140 * u), 7, 3.5); ctx.fill(); } else { const nb = L.tirs + s.secouru, pasx = Math.min(21, 176 / nb), rp = Math.min(7, pasx * 0.42); for (let i = 0; i < nb; i++) pastilleTir(180 + (i - (nb - 1) / 2) * pasx, 22, rp, s.issues[i] && (s.issues[i] === "but" ? "but" : "non"), i === s.issues.length - (s.phase === "bilan" ? 1 : 0) && !s.fini); if (L.doubles) for (const d of L.doubles) { ctx.strokeStyle = Y; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(180 + (d - (nb - 1) / 2) * pasx, 33); ctx.lineTo(180 + (d + 1 - (nb - 1) / 2) * pasx, 33); ctx.stroke(); } if (s.secours) texte(ctx, "ballon de secours en réserve", 180, 46, 10.5, "#7CF0B4"); }
+        const f = L.mode === "chrono" ? s.cibles : L.idee ? s.pts : s.buts, bon = (L.mode === "chrono" ? f : s.haut) >= L.but; texte(ctx, f + " / " + L.but, 14, 22, 23, bon ? "#7CF0B4" : Y, "left"); texte(ctx, L.mode === "chrono" ? (f > 1 ? "cibles" : "cible") : L.idee ? (f > 1 ? "doses" : "dose") : f > 1 ? "buts" : "but", 14, 43, 11.5, P, "left");
+        if (L.mode === "chrono") { const u = borne(s.restant / L.temps, 0, 1), a = s.restant < 10; texte(ctx, Math.ceil(s.restant) + " s", 180, 22, 24, a ? O : C); ctx.fillStyle = "rgba(255,251,242,.2)"; ctx.beginPath(); ctx.roundRect(110, 40, 140, 7, 3.5); ctx.fill(); ctx.fillStyle = a ? O : "#7CF0B4"; ctx.beginPath(); ctx.roundRect(110, 40, Math.max(7, 140 * u), 7, 3.5); ctx.fill(); } else { const nb = L.tirs + s.secouru, pasx = Math.min(20, 160 / nb), rp = Math.min(7, pasx * 0.42); for (let i = 0; i < nb; i++) pastilleTir(180 + (i - (nb - 1) / 2) * pasx, 22, rp, s.issues[i] && (s.issues[i] === "but" ? "but" : "non"), i === s.issues.length - (s.phase === "bilan" ? 1 : 0) && !s.fini); if (L.doubles) for (const d of L.doubles) { ctx.strokeStyle = Y; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(180 + (d - (nb - 1) / 2) * pasx, 33); ctx.lineTo(180 + (d + 1 - (nb - 1) / 2) * pasx, 33); ctx.stroke(); } if (s.secours) texte(ctx, "ballon de secours en réserve", 180, 46, 10.5, "#7CF0B4"); }
         if (s.g) { texte(ctx, s.g.q.nom, 346, 20, 13.5, C, "right"); texte(ctx, L.mode === "chrono" ? "au but" : "gardien", 346, 42, 11, P, "right"); }
       }
       // Le temps accordé par l'arbitre.
@@ -724,7 +736,7 @@
     const BT = [258, 484, 96, 56], changer = () => { for (let i = 1; i < 3; i++) if (choisirTireur(s, (s.eq.q + i) % 3)) { vib("tic"); return; } };
     // Le prix du tir, annoncé au-dessus du cercle tant qu'on vise.
     function prix() {
-      if (s.phase !== "vise" || s.adv) return; const a = annonce(s), q = P3(s.vx, s.vy, c.D), z = [180 + (q[0] - 180) * zoom, 215 + (q[1] - 215) * zoom], mot = a.non || a.nom, som = a.non ? "" : "+" + String(a.tot).replace(".", ","); ctx.font = "800 14px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l1 = ctx.measureText(mot).width, l2 = som ? ctx.measureText(som).width * 1.2 + 8 : 0, l = l1 + l2 + 22, x = borne(z[0] - l / 2, 6, 354 - l), y = borne(z[1] - (rayon(s, s.tenu) + TIRS[s.type].d) * q[2] * zoom - 27, 84, 300);
+      if (s.phase !== "vise" || s.adv) return; const a = annonce(s), q = P3(s.vx, s.vy, c.D), z = [180 + (q[0] - 180) * zoom, 215 + (q[1] - 215) * zoom], mot = a.non || a.nom, som = a.non ? "" : "+" + a.tot.toLocaleString("fr-FR").replace(/\u202f/g, " "); ctx.font = "800 14px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l1 = ctx.measureText(mot).width, l2 = som ? ctx.measureText(som).width * 1.2 + 8 : 0, l = l1 + l2 + 22, x = borne(z[0] - l / 2, 6, 354 - l), y = borne(z[1] - (rayon(s, s.tenu) + TIRS[s.type].d) * q[2] * zoom - 27, 84, 300);
       ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(x - 1.5, y - 14.5, l + 3, 29, 14.5); ctx.fill(); ctx.fillStyle = a.non ? "#FFC9BF" : a.nom === "But" || a.nom === "Hors cible" ? C : "#FFE27A"; ctx.beginPath(); ctx.roundRect(x, y - 13, l, 26, 13); ctx.fill(); texte(ctx, mot, x + 11, y + 1, 14, a.non ? "#8E1420" : N, "left"); if (som) texte(ctx, som, x + l - 11, y + 1, 17, "#5B2BC0", "right");
     }
     const boutons = () => { const k = L.types.length, l = (W - 12 - (k - 1) * 5) / k; return L.types.map((t, i) => [t, 6 + i * (l + 5), 546, l, 48]); };
@@ -790,12 +802,12 @@
 
     /* --- Ce qui arrive : lumière, confettis, messages --- */
     const MOTS = { but: ["But, lot libéré !", "Au fond du filet !", "Dose administrée !"], arret: ["Intercepté", "Mis en quarantaine"], poteau: ["Sur le poteau"], barre: ["Sur la barre"], cote: ["À côté"], dessus: ["Au-dessus"], mur: ["Dans le mur"], siffle: ["Sifflé, lot périmé"], fantome: ["Hanté !"], encaisse: ["But encaissé"], sauve: ["Arrêté !", "Pas dans votre cage !"], ouf: ["À côté, ouf !"] };
-    function reagir(e) {
-      if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e, { combo: s.serie, cote: s.b ? s.b.x / 3.6 : 0 });
+    let objDit = false; function reagir(e) {
+      if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e === "part" && s.tir && !s.tir.adv ? { piquee: "piquee", boulet: "boulet", gauche: "brosse", droite: "brosse" }[s.tir.type] || e : e === "but" && s.tir && s.tir.feinte ? "butFeinte" : e, { combo: s.serie, force: e === "part" && s.tir && s.tir.pile ? 1 : 0.6, cote: s.b ? s.b.x / 3.6 : 0 }); if (s.obj && !objDit) { objDit = true; if (window.PharmacoArcadeSon && L.mode !== "seance") PharmacoArcadeSon.evt("objectif", { combo: s.serie }); }
       const v = s.tir, b = s.b; if (e === "frappe") return; if (e === "part") { vib("tic"); trace = []; const q = P3(s.bx, 0, 0); for (let i = 0; i < (calme ? 0 : 12); i++) grains.push({ x: q[0] + (i - 6) * 2, y: q[1], vx: (i - 6) * 9, vy: -60 - i * 13 % 90, t: 0, d: 0.5, c: D.blanc ? "#FFFFFF" : D.sombre ? "#C9DAF2" : D.dedans ? B : "#6FC27C", r: 2 }); return; }
-      { const M = { mord: ["Il mord à la feinte !", "#7CF0B4"], mefie: ["Feinte éventée", P], double: ["Doublé : vite, l'autre !", Y], appris: [s.g && s.g.appris < 0 ? "Il se décale à gauche" : "Il se décale à droite", O], acquis: ["Gagné ! Place aux bonus", "#7CF0B4"] }[e]; if (e === "reserve") return; if (M) { message = { t: M[0], c: M[1], d: tv, y: 340, r: 0.8 }; if (/mord|double/.test(e)) vib("tic"); return; } }
+      { const M = { mord: ["Il mord à la feinte !", "#7CF0B4"], mefie: ["Feinte éventée", P], double: ["Doublé : vite, l'autre !", Y], appris: [s.g && s.g.appris < 0 ? "Il se décale à gauche" : "Il se décale à droite", O], acquis: ["Séance gagnée +" + (s.lot || 0).toLocaleString("fr-FR").replace(/\u202f/g, " "), "#7CF0B4"] }[e]; if (e === "reserve") return; if (e === "impeccable") { gains.push([s.bouquet, score(s)]); confettis(180, 220, 40); return; } if (e === "acquis") gains.push([s.lot, score(s)]); if (M) { message = { t: M[0], c: M[1], d: tv, y: 340, r: 0.8 }; if (/mord|double/.test(e)) vib("tic"); return; } }
       if (e === "secours") { message = { t: "Ballon de secours !", c: "#7CF0B4", d: tv }; return; } if (e === "dore") { message = { t: "Ballon d'or !", c: Y, d: tv, y: 372, r: 0.9 }; vib("tic"); son("note", 1175, 0, 0.18, 0.09); return; } if (e === "victoire" || e === "defaite") { if (e === "victoire") { fete = 3; confettis(180, 120, 46); } return; }
-      const m = MOTS[e]; if (!m) return; const bien = /but|sauve|ouf/.test(e); message = { r: 0, dessous: bien ? "" : v && v.raison || "", y: 0, t: v && v.suite ? "Ordonnance complète !" : v && v.dore && bien ? (v.val > 2 ? "Or parfait !" : "Ballon d'or !") : v && v.zone && s.fant ? "Tir placé !" : v && v.lucarne ? "Pleine lucarne !" : m[(s.issues.length + s.eux.length) % m.length], c: bien ? Y : P, d: tv }; if (!bien && b) { const q = P3(b.x, b.y, b.z); message.y = borne(215 + (q[1] - 215) * 1.2 + 46, 262, 330); message.x = borne(180 + (q[0] - 180) * 1.2, 118, 242); } { const g = [...new Set(s.dit)], f = x => String(x).replace(".", ","), som = bien && s.gain ? ["Total +" + f(s.gain) + (g.length && av0 > 1 ? " (x" + f(av0) + ")" : "")] : []; av0 = s.mult; etiquettes = [...g.sort((a, b) => (+(b.split("+")[1] || 99)) - (+(a.split("+")[1] || 99))).slice(0, 3), ...som].map((q, i) => ({ t: q, i, d: tv, tot: som[0] === q })); } if (bien && e !== "ouf") son("serie", e === "sauve" ? s.arrets : s.serie); vib(e === "but" ? (v.lucarne ? "bravo" : "ok") : e === "sauve" ? "bravo" : /poteau|barre|arret|mur/.test(e) ? "coup" : "rate");
+      const m = MOTS[e]; if (!m) return; const bien = /but|sauve|ouf/.test(e); message = { r: 0, dessous: bien ? "" : v && v.raison || "", y: 0, t: v && v.suite ? "Ordonnance complète !" : v && v.dore && bien ? (v.val > 2 ? "Or parfait !" : "Ballon d'or !") : v && v.zone && s.fant ? "Tir placé !" : v && v.lucarne ? "Pleine lucarne !" : m[(s.issues.length + s.eux.length) % m.length], c: bien ? Y : P, d: tv }; if (!bien && b) { const q = P3(b.x, b.y, b.z); message.y = borne(215 + (q[1] - 215) * 1.2 + 46, 262, 330); message.x = borne(180 + (q[0] - 180) * 1.2, 118, 242); } { const f = x => x.toLocaleString("fr-FR").replace(/\u202f/g, " "), Q = s.dit.filter(q => q[1] > 0).sort((a, b) => b[1] - a[1]), k = Q.length > 5 ? 4 : 5, reste = Q.slice(k).reduce((a, q) => a + q[1], 0), sans = s.dit.filter(q => !q[1] && q[0]), T = [...sans.map(q => q[0]), ...Q.slice(0, k).map(q => q[0] + " +" + f(q[1])), ...(reste ? ["Et aussi +" + f(reste)] : [])]; gains.push([s.gain, score(s), e === "but" ? v.annonce : -1]); etiquettes = bien ? [...T, ...(s.gain ? ["Total +" + f(s.gain) + (av0 > 1 ? " (x" + String(av0).replace(".", ",") + ")" : "")] : [])].map((q, i) => ({ t: q, i, d: tv, tot: /^Total/.test(q) })) : []; av0 = s.mult; } if (bien && e !== "ouf") son("serie", e === "sauve" ? s.arrets : s.serie); vib(e === "but" ? (v.lucarne ? "bravo" : "ok") : e === "sauve" ? "bravo" : /poteau|barre|arret|mur/.test(e) ? "coup" : "rate");
       if (/but|encaisse|fantome/.test(e)) choc = { x: b.x, y: b.y, t: tv }; if (/poteau|barre/.test(e)) choc = { x: 99, y: 99, t: tv, fer: 1 }; const q = P3(b.x, b.y, b.z); if (e === "but" || e === "sauve") { fete = v.lucarne || e === "sauve" ? 1.8 : 1.2; if (tv - flash > 0.5) flash = tv; confettis(q[0], q[1], v.lucarne ? 40 : 20); } else if (e !== "siffle") for (let i = 0; i < (calme ? 0 : 9); i++) grains.push({ x: q[0], y: q[1], vx: Math.cos(i * 0.7) * 70, vy: Math.sin(i * 0.7) * 70, t: 0, d: 0.35, c: C, r: 2 });
     }
     function confettis(x, y, k) { if (calme) return; for (let i = 0; i < k; i++) { const a = i * 2.4, f = 60 + (i * 47) % 150; grains.push({ x, y, vx: Math.cos(a) * f, vy: Math.sin(a) * f * 0.8 - 70, t: 0, d: 0.9 + (i % 5) * 0.12, c: [Y, O, "#7CF0B4", P, C][i % 5], r: 3.2, f: 1 }); } if (grains.length > 140) grains.splice(0, grains.length - 140); }
@@ -820,9 +832,9 @@
       for (const g of grains) { ctx.globalAlpha = 1 - g.t / g.d; ctx.fillStyle = g.c; const x = g.x + g.vx * g.t, y = g.y + g.vy * g.t + 190 * g.t * g.t; if (g.f) { ctx.save(); ctx.translate(x, y); ctx.rotate(g.t * 7 + g.vx); ctx.fillRect(-g.r, -g.r * 0.6 * Math.abs(Math.cos(g.t * 9 + g.vy)) - 0.4, 2 * g.r, g.r * 1.2); ctx.restore(); } else { ctx.beginPath(); ctx.arc(x, y, g.r, 0, 6.3); ctx.fill(); } } ctx.globalAlpha = 1;
       if (D.nuit || L.lieu === "plage") { const q = ctx.createRadialGradient(180, 300, 200, 180, 300, 400); q.addColorStop(0, "rgba(20,5,60,0)"); q.addColorStop(1, "rgba(20,5,60,.42)"); ctx.fillStyle = q; ctx.fillRect(0, HAUT, W, H - HAUT); }
       if (depart && !clos) { commandes(); insigne(); prix(); if (message && tv - message.d < 1.4) { const a = tv - message.d; ctx.font = "800 26px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const lm = ctx.measureText(message.t).width / 2 + 10, mx = borne(message.x || 180, Math.min(180, lm), Math.max(180, 360 - lm)), my = message.y || 318, k = calme ? 1 : a < 0.16 ? mel(0.5, 1.12, a / 0.16) : mel(1.12, 1, borne((a - 0.16) / 0.1, 0, 1)); ctx.save(); ctx.globalAlpha = borne((1.4 - a) / 0.25, 0, 1); ctx.translate(mx, my); ctx.scale(k, k); ctx.font = "800 26px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.strokeStyle = N; ctx.lineWidth = 8; ctx.strokeText(message.t, 0, 0); ctx.restore(); ctx.save(); ctx.globalAlpha = borne((1.4 - a) / 0.25, 0, 1); ctx.translate(mx, my); ctx.scale(k, k); texte(ctx, message.t, 0, 0, 26, message.c); if (message.dessous) { ctx.font = "800 14px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(message.dessous).width + 24; ctx.fillStyle = "rgba(38,7,109,.94)"; ctx.beginPath(); ctx.roundRect(borne(-l / 2, 6 - mx, 354 - mx - l), 19, l, 26, 13); ctx.fill(); texte(ctx, message.dessous, borne(-l / 2, 6 - mx, 354 - mx - l) + l / 2, 32.5, 14, C); } ctx.restore(); ctx.globalAlpha = 1; }
-        for (const e of etiquettes) { const a = tv - e.d - 0.12 * e.i; if (a < 0 || a > 1.5) continue; const y = 350 + e.i * 25 - (calme ? 0 : 6 * (1 - Math.min(1, a / 0.15))); ctx.globalAlpha = Math.min(1, a / 0.12, (1.5 - a) / 0.25); ctx.font = "800 13px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(e.t).width + 24; ctx.fillStyle = "rgba(38,7,109,.92)"; ctx.beginPath(); ctx.roundRect(180 - l / 2, y - 11, l, 22, 11); ctx.fill(); texte(ctx, e.t, 180, y + 0.5, 13, e.tot ? Y : "#7CF0B4"); } ctx.globalAlpha = 1; }
+        for (const e of etiquettes) { const a = tv - e.d - 0.12 * e.i; if (a < 0 || a > 1.5) continue; const y = 346 + e.i * 24 - (calme ? 0 : 6 * (1 - Math.min(1, a / 0.15))); ctx.globalAlpha = Math.min(1, a / 0.12, (1.5 - a) / 0.25); ctx.font = "800 13px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(e.t).width + 24; ctx.fillStyle = "rgba(38,7,109,.92)"; ctx.beginPath(); ctx.roundRect(180 - l / 2, y - 11, l, 22, 11); ctx.fill(); texte(ctx, e.t, 180, y + 0.5, 13, e.tot ? Y : "#7CF0B4"); } ctx.globalAlpha = 1; }
       bandeau(); if (!depart) fiche();
-      if (clos) { ctx.fillStyle = "rgba(38,7,109,.94)"; ctx.beginPath(); ctx.roundRect(34, 300, 292, 104, 20); ctx.fill(); ctx.strokeStyle = s.reussi ? "#7CF0B4" : Y; ctx.lineWidth = 2; ctx.stroke(); texte(ctx, s.reussi ? (L.mode === "seance" ? "Séance gagnée !" : "Rencontre gagnée !") : L.mode === "seance" ? "Éliminé" : "Objectif manqué", 180, 334, 25, s.reussi ? "#7CF0B4" : Y); texte(ctx, direct.toLocaleString("fr-FR").replace(/\u202f/g, " ") + " points", 180, 369, 19, C); }
+      if (clos) { ctx.fillStyle = "rgba(38,7,109,.94)"; ctx.beginPath(); ctx.roundRect(34, 300, 292, s.bouquet ? 130 : 104, 20); ctx.fill(); ctx.strokeStyle = s.reussi ? "#7CF0B4" : Y; ctx.lineWidth = 2; ctx.stroke(); texte(ctx, s.reussi ? (L.mode === "seance" ? "Séance gagnée !" : "Rencontre gagnée !") : L.mode === "seance" ? "Éliminé" : "Objectif manqué", 180, 334, 25, s.reussi ? "#7CF0B4" : Y); texte(ctx, direct.toLocaleString("fr-FR").replace(/\u202f/g, " ") + " points", 180, 369, 19, C); if (s.bouquet) texte(ctx, "dont sans faute +" + s.bouquet.toLocaleString("fr-FR").replace(/\u202f/g, " "), 180, 402, 16, "#7CF0B4"); }
     }
     const arret = boucle(brut => {
       const dt = Math.max(0, brut); // le tout premier pas peut être légèrement négatif
@@ -845,6 +857,6 @@
     niveau: n => { const t = tour(n), r = { titre: t.titre, objectif: t.objectif }; if (t.nouveau) r.nouveau = t.nouveau; return r; },
     regles,
     jouer,
-    _coeur: { creer, pas, score, brut, tour, presser, lacher, annuler, essayer, regard, rayon, parfait, detail, REG, PTS, TIRS, GARDIENS, DESSINES, TOURNEE, ZONES, FANT, LG, HG, place, qualite, dans, fen, coeurVert, compter, annonce, coin, bloque, choisirTireur, arbitre, delai, EQUIPE, REF, gagne },
+    _coeur: { creer, pas, score, points, tour, presser, lacher, annuler, essayer, regard, rayon, parfait, detail, REG, PTS, TIRS, GARDIENS, DESSINES, TOURNEE, ZONES, FANT, LG, HG, place, qualite, dans, fen, coeurVert, compter, annonce, coin, bloque, choisirTireur, arbitre, delai, EQUIPE, REF, gagne, TIRAGES },
   };
 })();
