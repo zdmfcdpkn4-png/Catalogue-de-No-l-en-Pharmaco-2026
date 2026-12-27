@@ -8,15 +8,15 @@
   // glissé. tot : en deçà, un geste en avance perd la figure ; plus tôt encore, il est dans le vide et ferme les mains (gel). deux : écart
   // admis entre les deux mains. tour0, tour : durée de la pirouette, puis de chaque tour ajouté.
   const RT = { parfait: 0.05, bien: 0.1, juste: 0.17, glisse: 1.3, lache: 1.5, tot: 0.32, gel: 0.4, deux: 0.16, tour0: 0.5, tour: 0.38, marge: 0.08,
-    bQ: [0, 0, 0.2, 0.45], bSerie: 0.1, pasSerie: 5, maxSerie: 0.4, bTour: 0.22, rappel: 0.92, surplus: 250, avant: [600, 370], net: 2520, cal: [16, 2, -0.03, 0.1], jokers: 2, serieJoker: 25 };
+    bQ: [0, 0.12, 0.3, 0.45], bSerie: 0.1, pasSerie: 5, maxSerie: 0.4, bTour: 0.22, rappel: 0.92, surplus: 250, avant: [600, 370], net: 2520, cal: [16, 2, -0.03, 0.1], jokers: 2, serieJoker: 25 };
   // Une chorégraphie s'écrit par phrases ; un mot par temps, les lettres d'un mot se partagent le temps (« gd » : deux moitiés).
   // g, d : rattrapage à gauche, à droite. G2, D2 : moulinet tenu deux temps. A, B : grand lancer depuis la gauche, la droite. P, Q : passe dans
   // le dos vers la droite, vers la gauche. X : les deux mains. c, k : rattrapage à gauche, à droite, de la seringue lancée haut pendant qu'on jongle.
   const SIGNES = { g: ["T", 0], d: ["T", 1], c: ["T", 0, 1], k: ["T", 1, 1], G: ["H", 0], D: ["H", 1], A: ["L", 0], B: ["L", 1], P: ["P", 0], Q: ["P", 1], X: ["X", 2] };
   const MIROIR = { g: "d", d: "g", c: "k", k: "c", G: "D", D: "G", A: "B", B: "A", P: "Q", Q: "P" };
   const DESSINES = [
-    { titre: "Le gymnase", scene: "gymnase", bpm: 88, fen: 1, part: 0.68, ph: ["g . d . g . d .", "g . d . g d . .", "g d . g d . g .", "d d . g g . d .", "d g d . g d g .", "g d g d . g d .", "g g d d g d g ."], rap: "g d g d g d g ." },
-    { titre: "Le kiosque du parc", nouveau: "Le moulinet : gardez le doigt posé, puis relâchez", geste: "H", scene: "kiosque", bpm: 96, fen: 0.96, part: 0.72, ph: ["g . d . G2 . . .", "d . g . D2 . . .", "g d g . D2 . . .", "G2 . . d D2 . . g", "d g . d G3 . . .", "D3 . . . g d g .", "G1 . D1 . g d g .", "g d g d D3 . . .", "G2 . . D2 . . g d", "d g . g D2 . . g"], rap: "G1 . D1 . G1 . D1 ." },
+    { titre: "Le gymnase", scene: "gymnase", bpm: 88, fen: 1, part: 0.5, ph: ["g . d . g . d .", "g . d . g d . .", "g d . g d . g .", "d d . g g . d .", "d g d . g d g .", "g d g d . g d .", "g g d d g d g ."], rap: "g d g d g d g ." },
+    { titre: "Le kiosque du parc", nouveau: "Le moulinet : gardez le doigt posé, puis relâchez", geste: "H", scene: "kiosque", bpm: 96, fen: 0.96, part: 0.52, ph: ["g . d . G2 . . .", "d . g . D2 . . .", "g d g . D2 . . .", "G2 . . d D2 . . g", "d g . d G3 . . .", "D3 . . . g d g .", "G1 . D1 . g d g .", "g d g d D3 . . .", "G2 . . D2 . . g d", "d g . g D2 . . g"], rap: "G1 . D1 . G1 . D1 ." },
     { titre: "Le cabaret de l'Éprouvette", nouveau: "Le grand lancer : glissez vers le haut", geste: "L", scene: "cabaret", bpm: 100, fen: 0.92, part: 0.72, ph: ["g . d . A . . d", "g d g . B . . g", "A . . d B . . g", "d g d . G2 . . d", "B . . . g d g .", "g d g d A . . d", "D1 . g d B . . g", "A . . . d g d .", "g d g d B . . g", "D2 . . g d g d ."], rap: "A . . d B . . g" },
     { titre: "La grande parade", nouveau: "La passe dans le dos, et le pas s'accélère", geste: "P", scene: "parade", bpm: [94, 94, 98, 102, 106, 110, 110, 114, 118], fen: 0.88, part: 0.74, ph: ["g . P . d . Q .", "g d Q . g d Q .", "P d . Q g . d .", "g d g P . d g .", "P Q P . d g d .", "A . . d Q g d .", "G2 . . d Q g P .", "P d Q g P d . .", "g d gd . P d Q .", "A . . d g d g ."], rap: "P Q P Q P d g ." },
     { titre: "Le duel des solistes", nouveau: "Elle montre, vous répétez : plus d'anneaux", echo: 1, scene: "theatre", bpm: 104, fen: 0.88, part: 0.68, ph: ["g . d . g d . .", "d d . g . d g .", "g d Q . g . d .", "A . . d . g d .", "g d g . P d g .", "D2 . . g d Q . .", "g d d g A . . d", "g d P d g d . .", "D2 . . g d g d ."], rap: "g d g d P d g ." },
@@ -111,7 +111,7 @@
   function perdre(s, raison, t) {
     const e = courant(s); if (!e) return 0;
     if (s.jokers > 0 && raison !== "toupie") { s.jokers--; return gagner(s, 1, t, true); }   // l'assistant, en coulisse, rattrape pour vous
-    e.q = 0; e.fait = t; e.raison = raison; s.i++; s.serie = 0; s.air = null; s.tenu = null; s.main1 = null; s.resolu = t;
+    e.q = 0; e.fait = t; e.raison = raison; s.i++; s.serie = Math.floor(s.serie / 2); s.air = null; s.tenu = null; s.main1 = null; s.resolu = t;
     s.evts.push({ k: "perdu", raison, e });
     return 0;
   }

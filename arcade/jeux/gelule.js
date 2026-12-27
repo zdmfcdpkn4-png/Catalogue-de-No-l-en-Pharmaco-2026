@@ -28,9 +28,9 @@
   // but : p portes, d doses, w vagues, t porteurs suivis, f embranchements, v valves, e enveloppe restante en %.
   // ev : pour les deux premiers rebondissements, ceux entre lesquels la partie tire au sort (le troisième vient du reste ; tirage figé par niveau, voir GRAINES) ; fin : le moment fort du lieu.
   const NIV = [
-    { court: "le gélulier", titre: "Le gélulier du préparatoire", objectif: "Passer 8 portes et remplir la gélule 2 fois", lieu: "verre", R: 2.1, v: 15.4, ec: 1.5, vir: 0.45, rp: 0.88, suite: "ppEppzpqEpppzEppqpF", but: { p: 8, d: 2 }, ev: [["chute"], ["secret", "cavite"]], fin: "scelle",
+    { court: "le gélulier", titre: "Le gélulier du préparatoire", objectif: "Passer 6 portes et remplir la gélule", lieu: "verre", R: 2.1, v: 15.4, ec: 1.5, vir: 0.45, rp: 0.88, suite: "ppEppzpqEpppzEppqpF", but: { p: 6, d: 1 }, ev: [["chute"], ["secret", "cavite"]], fin: "scelle",
       regle: ["Tubes de verre, air pulsé : la gélule part au remplissage.", "Dans l'anneau vert, touchez : elle s'ouvre et se remplit."] },
-    { court: "l'œsophage", titre: "Le grand toboggan", objectif: "Passer 8 portes et surfer 3 vagues", nouveau: "L'œsophage pousse : visez le creux de chaque vague", lieu: "oeso", R: 2.1, v: 16.6, ec: 1.42, vir: 0.8, rp: 0.84, suite: "ppwpEqwpoEpwpuwEpqpwpF", but: { p: 8, w: 3 }, ev: [["hoquet", "chute"], ["spasme", "surf", "bulle"]], fin: "cardia",
+    { court: "l'œsophage", titre: "Le grand toboggan", objectif: "Passer 6 portes et surfer 2 vagues", nouveau: "L'œsophage pousse : visez le creux de chaque vague", lieu: "oeso", R: 2.1, v: 16.6, ec: 1.42, vir: 0.8, rp: 0.84, suite: "ppwpEqwpoEpwpuwEpqpwpF", but: { p: 6, w: 2 }, ev: [["hoquet", "chute"], ["spasme", "surf", "bulle"]], fin: "cardia",
       regle: ["Une gorgée d'eau, et ça glisse : l'œsophage se resserre par vagues.", "Passez dans le creux : la vague vous pousse."] },
     { court: "l'estomac", titre: "L'estomac, enveloppe intacte", objectif: "Passer 9 portes, enveloppe à 50 % au moins", nouveau: "De l'acide partout : surtout, n'ouvrez rien !", lieu: "estomac", R: 3, v: 17, ec: 1.45, vir: 0.55, rp: 0.87, suite: "ppgEpglpqEpgpuqpEgpqgpF", but: { p: 9, e: 50 }, ev: [["eboulis", "tourbillon"], ["bulle", "cavite"]], fin: "maree",
       regle: ["Gélule gastrorésistante : l'enveloppe tient, mais pas sans fin.", "Restez au-dessus du lac, évitez les gouttes, n'ouvrez rien."] },
@@ -323,9 +323,9 @@
   // Le ralenti des grands moments étire le temps du jeu, pas celui de l'écran.
   function pas(s, dt) { dt = Math.min(dt, 0.25); if (s.ral > 0) { s.ral -= dt; dt *= 0.36; } s.reste = (s.reste || 0) + dt; while (s.reste >= PAS && !s.fini) { s.reste -= PAS; petit(s, PAS); } if (s.fini) s.reste = 0; }
   // Points. En vol, chaque réussite paie tout de suite : l'objectif (VOL[0]) à mesure qu'on le remplit, le trajet (VOL[1]), l'adresse (VOL[2] pour un pilote parfait) ; la somme reste
-  // sous 1 000, un niveau manqué n'allume donc jamais d'étoile. L'arrivée réussie complète jusqu'à 1 000 (prime d'objectif), puis paie l'adresse entière : 1 520 pour un pilote parfait, 3 000 au plafond.
+  // sous 1 000, un niveau manqué n'allume donc jamais d'étoile. L'arrivée réussie complète jusqu'à 1 000 (prime d'objectif), puis paie l'adresse entière : 1 520 pour un pilote parfait, les premiers gestes comptant davantage, 3 000 au plafond.
   const VOL = [330, 40, 590];
-  function valeur(s) { const b = s.T.but, L = Object.keys(b).filter(k => k !== "e"); const q = s.brut / s.ref[0]; if (s.prime) return (1 + s.n / 2) * Math.min(3000, 1000 + (s.prime > 1 ? 1520 * q : 0)); let a = VOL[1] * borne(s.d / s.L, 0, 1) + VOL[2] * q; for (const k of L) a += VOL[0] / L.length * Math.min(1, s.eu[k] / b[k]); return (1 + s.n / 2) * Math.min(990, a); }
+  function valeur(s) { const b = s.T.but, L = Object.keys(b).filter(k => k !== "e"); const q = s.brut / s.ref[0]; if (s.prime) return (1 + s.n / 2) * Math.min(3000, 1000 + (s.prime > 1 ? 1520 * (q < 1 ? Math.pow(Math.max(0, q), 0.65) : q) : 0)); let a = VOL[1] * borne(s.d / s.L, 0, 1) + VOL[2] * q; for (const k of L) a += VOL[0] / L.length * Math.min(1, s.eu[k] / b[k]); return (1 + s.n / 2) * Math.min(990, a); }
   const score = s => Math.round(Math.max(s.vu, valeur(s)) / 10) * 10;
 
   /* ================= Le dessin ================= */
