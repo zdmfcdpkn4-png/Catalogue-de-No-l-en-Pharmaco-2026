@@ -113,6 +113,9 @@ Même épreuve à chaque essai (graine fixe ; au flipper, même table, mêmes mi
 | halterophilie | 100/100 ; 55/100 ; 30/73 ; 0/43 | 1860/2250/2310/2350 ; 1615/2100/2320/2405 ; 107/2013/2393/2437 ; 31/271/2329/2442 | 6,9 ; 2,3 ; 2,6 ; 2,1 | 2/18 ; 3/27 ; 5/33 ; 2/37 |
 | flipper | 88/98 ; 48/80 ; 28/78 ; 25/73 | 1780/1740/2060/2260 ; 730/1905/2315/2280 ; 527/1857/2220/2247 ; 596/1864/2273/2289 | 1,3 ; 0,9 ; 0,3 ; 0,3 | 10/15 ; 18/20 ; 8/15 ; 8/10 |
 
+- Flipper, niveau 4 simplifié (une seule mission : loger deux billes ; les jackpots deviennent une prime ; une bille tout juste lancée compte ; 59 s au lieu de 72). Débutant 43 puis 51 %, moyen 82 puis 88 % (120 parties avant, 160 après) ; martelage 1 % de réussites au plus. Les autres niveaux n'ont pas changé.
+- Flipper, niveau 7 allégé après cette mesure : trois touches au chariot au lieu de quatre, butin resserré pour ce seul niveau, chrono de 62 s au lieu de 68, plateau inchangé. Débutant 24 puis 36 %, moyen 58 puis 69 % ; deuxième étoile du débutant qui réussit 38 puis 94 % ; quatrième étoile inchangée au bruit près (adroit 32 puis 39 %, quarante parties).
+- Flipper, quatre étoiles (1 000, 1 500, 2 000, 2 450) : part des niveaux réussis qui obtiennent la deuxième, niveaux 1 à 8. Débutant 81, 82, 80, 96, 88, 90, 38, 88 % ; moyen 92, 81, 92, 99, 94, 95, 77, 92 %. Quatrième : moyen 0 à 4 %, adroit 5 à 32 %, expert 3 à 37 % (le plus haut au niveau 7).
 - Haltérophilie : les égalités entre experts valaient 32,6 ; 19 ; 10,5 ; 10,6 % avant que la finesse des gestes entre dans le prix de chaque barre.
 - Surf et gélule n'ont pas d'entrée `equite` dans leur étalon : voir `surf-etalon.js montee` et `gelule-etalon.js montee`.
 - Montée niveau par niveau de chaque borne : `node outils/arcade/<jeu>-etalon.js montee` (au flipper : `flipper-etalon.js 40 montee`).

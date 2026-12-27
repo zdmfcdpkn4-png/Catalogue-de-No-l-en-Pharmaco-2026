@@ -7,6 +7,7 @@ window.PharmacoBilan = (() => {
   const seuil = (k, coef) => Math.ceil(NIV[k][0] * coef / 10) * 10, rang = (pts, coef) => NIV.filter((_, k) => pts >= seuil(k, coef)).length;
   const fr = n => Math.round(Number(n) || 0).toLocaleString("fr-FR"), vib = n => { try { if (window.PharmacoVibre) window.PharmacoVibre(n); } catch (e) {} };
   const ETOILE = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4.500l5.900 12.500 13.600 1.700-10 9.400 2.600 13.500L24 35l-12.100 6.600 2.600-13.500-10-9.400L18.100 17z"/></svg>';
+  const PETITE = ETOILE.replace(/<path[^>]*>/, m => m + m.replace("<path", '<path class="p"')); // étoile du bandeau : son contour, puis la même, pleine, découverte de gauche à droite
   let audio = () => null; // la salle y branche son contexte sonore, muet si le joueur a coupé le son
   const moteur = (f, ...a) => { const M = window.PharmacoArcadeSon; try { return Boolean(M && M[f](...a)); } catch (e) { return false; } }; // pendant la partie d'une borne à ambiance, son.js prend la main
   function note(f, t, d, v, type) { if (moteur("note", f, t, d, v, type)) return; const x = audio(); if (!x) return; try { const o = x.createOscillator(), g = x.createGain(), a = x.currentTime + (t || 0); o.type = type || "triangle"; o.frequency.value = f; g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(v || .14, a + .008); g.gain.exponentialRampToValueAtTime(.0008, a + d); o.connect(g); g.connect(x.destination); o.start(a); o.stop(a + d + .02); } catch (e) {} }
@@ -15,19 +16,26 @@ window.PharmacoBilan = (() => {
   const JINGLES = { fini: [[587, 0, .2, .1], [440, .13, .22, .1], [294, .27, .55, .13]], bien: [[294, 0, .3, .09], [440, .07, .3, .09], [587, .14, .5, .1]], record: [[587, 0, .16, .1], [880, .09, .16, .1], [1175, .18, .45, .1]], brevet: [[392, 0, .4, .09], [587, .08, .4, .09], [784, .16, .4, .09], [1175, .24, .6, .08]], palmares: [[784, 0, .14, .08], [1175, .1, .35, .08]], podium: [[294, 0, .7, .1], [440, 0, .7, .08], [587, .16, .7, .1], [880, .3, .7, .08]], epreuve: [[440, 0, .16, .09], [587, .1, .3, .09]], cran: [[784, 0, .04, .05]], valide: [[587, 0, .1, .08], [880, .07, .22, .08]] };
   const jingle = nom => { if (JINGLES[nom]) JINGLES[nom].forEach(q => note(...q)); };
 
-  // Bandeau : ce que l'on joue à gauche, le score en grand à droite, quatre étoiles qui s'allument et la jauge vers la suivante.
+  // Bandeau : ce que l'on joue à gauche, le score en grand à droite, quatre étoiles qui se remplissent l'une après l'autre et la jauge du dessous.
+  // maj(v, e) : v, les points acquis ; e, facultatif, où en est la partie au rythme tenu : ce que valent déjà les primes que le jeu ne verse qu'à l'arrivée
+  // (demande du pharmacien, 27 décembre : les étoiles restaient éteintes jusqu'au bilan). Étoiles et jauge suivent e ; à l'arrivée, e = v.
   function hud(el, o) {
     const haut = seuil(3, o.coef) * 1.05, pc = v => Math.min(100, v / haut * 100).toFixed(1) + "%";
-    el.classList.add("bl-hud"); el.innerHTML = '<span class="bl-qui"><b>' + o.titre + "</b><span>" + o.objectif + '</span><small id="ja-rival"></small></span><span class="bl-sc"><output aria-label="Score">0</output><i class="bl-mi">' + ETOILE.repeat(4) + '</i></span><i class="bl-ja"><i></i>' + [0, 1, 2, 3].map(k => '<b style="left:' + pc(seuil(k, o.coef)) + '"></b>').join("") + "</i>";
-    const sc = el.querySelector("output"), M = [...el.querySelectorAll(".bl-mi svg")], J = el.querySelector(".bl-ja>i"), D = el.querySelector("small"), calme = CALME(); let vu = 0, but = 0, r0 = 0, pend = 0, der = 0;
+    el.classList.add("bl-hud"); el.innerHTML = '<span class="bl-qui"><b>' + o.titre + "</b><span>" + o.objectif + '</span><small id="ja-rival"></small></span><span class="bl-sc"><output aria-label="Score">0</output><i class="bl-mi">' + PETITE.repeat(4) + '</i></span><i class="bl-ja"><i></i>' + [0, 1, 2, 3].map(k => '<b style="left:' + pc(seuil(k, o.coef)) + '"></b>').join("") + "</i>";
+    const sc = el.querySelector("output"), M = [...el.querySelectorAll(".bl-mi svg")], J = el.querySelector(".bl-ja>i"), D = el.querySelector("small"), calme = CALME(); let vu = 0, but = 0, r0 = 0, pend = 0, der = 0, vise = 0, haute = 0; const F = [0, 0, 0, 0], S = [0, 1, 2, 3].map(k => seuil(k, o.coef));
     // Titre trop long pour la barre (téléphone) : « Niveau 3 » devient « Nv 3 », puis les lettres rétrécissent, jamais sous 10,5 px ; au besoin, deux lignes.
     const ti = el.querySelector(".bl-qui b"), deborde = () => ti.clientWidth && ti.scrollWidth > ti.clientWidth, ajuster = () => { if (!deborde()) return; ti.title = ti.title || ti.textContent; ti.textContent = ti.textContent.replace(/^Niveau /, "Nv "); if (deborde()) ti.style.fontSize = Math.max(10.5, Math.floor(parseFloat(getComputedStyle(ti).fontSize) * ti.clientWidth / ti.scrollWidth * 10) / 10 - .1) + "px"; if (deborde()) { ti.style.whiteSpace = "normal"; ti.style.lineHeight = "1.02"; } }; ajuster(); if (document.fonts) document.fonts.ready.then(ajuster); let lon = 1; // refait quand la police arrive, et quand le score gagne un chiffre : il prend alors de la place au titre
     const rejoue = (e, c) => { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); };
     const peindre = () => { pend = 0; if (!el.contains(sc)) return; const d = but - vu; vu = calme || Math.abs(d) < 12 ? but : vu + d * .3; sc.textContent = fr(vu / 10) === "0" && vu < 5 ? "0" : fr(Math.round(vu / 10) * 10); if (sc.textContent.length > lon) { lon = sc.textContent.length; ajuster(); } if (vu !== but) pend = requestAnimationFrame(peindre); };
-    return { dire(t) { if (D.innerHTML !== t) D.innerHTML = t; }, maj(v) {
-      v = Math.max(0, Math.min(3000 * o.coef, Number(v) || 0)); if (v === but) return; const g = v - but, t = performance.now(), r = rang(v, o.coef); but = v; J.style.transform = "scaleX(" + Math.min(1, v / haut).toFixed(4) + ")";
+    return { dire(t) { if (D.innerHTML !== t) D.innerHTML = t; }, maj(v, e) {
+      const cap = 3000 * o.coef; v = Math.max(0, Math.min(cap, Number(v) || 0)); e = Math.max(v, Math.min(cap, Number(e) || 0)); if (v === but && e === vise) return;
+      if (e !== vise) { vise = e; J.style.transform = "scaleX(" + Math.min(1, e / haut).toFixed(3) + ")";
+        // Une étoile pleine ne s'éteint que si la partie retombe nettement sous son seuil : pas de va-et-vient à la limite.
+        let r = 0; while (r < 4 && e >= S[r] - (r < r0 ? 40 * o.coef : 0)) r++;
+        M.forEach((m, k) => { const bas = k ? S[k - 1] : 0, f = k < r ? 1 : k > r ? 0 : Math.min(.95, Math.max(0, Math.floor((e - bas) / (S[k] - bas) * 20) / 20)); if (f !== F[k]) { F[k] = f; m.style.setProperty("--f", f); m.classList.toggle("on", f === 1); } });
+        if (r > r0 && r > haute) { haute = r; rejoue(M[r - 1], "bl-pop"); if (!moteur("etoile", r)) note(DO[r - 1], 0, .22, .08); } r0 = r; }
+      if (v === but) return; const g = v - but, t = performance.now(); but = v; el.classList.toggle("bl-ok", rang(v, o.coef) > 0);
       if (g >= 60 * o.coef && t - der > 250 && !calme) { der = t; rejoue(sc, "bl-pop"); el.querySelectorAll("em").forEach(x => x.remove()); const e = document.createElement("em"); e.textContent = "+" + fr(Math.round(g / 10) * 10); sc.parentNode.append(e); setTimeout(() => e.remove(), 800); }
-      if (r !== r0) { M.forEach((e, k) => e.classList.toggle("on", k < r)); if (r > r0) { rejoue(M[r - 1], "bl-pop"); if (!moteur("etoile", r)) note(DO[r - 1], 0, .22, .08); } r0 = r; el.classList.toggle("bl-ok", r > 0); }
       if (!pend) pend = requestAnimationFrame(peindre); } };
   }
 

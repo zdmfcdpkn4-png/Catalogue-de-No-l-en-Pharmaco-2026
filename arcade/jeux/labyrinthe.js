@@ -399,6 +399,13 @@
   const pl = (k, un, des) => k + " " + (k > 1 ? des : un);
   // Les points de la salle en cours, puis, une fois finie, avec ses primes.
   const enCours = s => s.pts;
+  // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée des primes si l'on continue au même rythme. À l'arrivée, c'est le score.
+  function enVue(s) {
+    if (s.primes || s.fini) return score(s);
+    const tb = s.D.tb, tm = (tb[0] + tb[1]) / 2; if (s.etiq < s.total || s.vuF !== s.faites) { s.vuF = s.faites; s.vuT = s.t; }   // l'étape en cours avance avec le temps passé à la faire, sans jamais la finir seule
+    const e = s.etapes ? Math.min(1, (s.faites + (s.etiq < s.total ? 0 : 0.85 * Math.min(1, (s.t - s.vuT) * s.etapes / (0.3 * tm)))) / s.etapes) : 1, p = s.etapes ? 0.5 * s.etiq / s.total + 0.5 * e : s.etiq / s.total;
+    return s.pts + p * primes({ n: s.n, D: s.D, t: s.t + 0.6 * (1 - p) * tm, prises: s.prises, elimines: s.elimines, serieMax: s.serieMax }).reduce((a, q) => a + q[1], 0);
+  }
   const score = s => Math.min(3000 * coef(s.n), s.pts + (s.primes || []).reduce((a, q) => a + q[1], 0));
   // Ce que le jeton doit viser maintenant : étiquette, badge, disjoncteur, le bon flacon, le colis, ou le sas quand il le porte.
   const vise = (s, i) => { const o = s.objets[i]; return o === 1 || o === 6 || o === 8 || o === 9 || o === 7 && (!s.num[i] || s.num[i] === s.suivant) || s.porte && i === s.dep.e * s.NK + s.dep.c + s.dep.r * s.NC || (o === 2 || o === 3) && s.phase >= 0 && s.D.suite[s.phase] && s.D.suite[s.phase].k === "elim" && s.fige <= 0; };
@@ -415,7 +422,7 @@
   }
   // D'une salle à la suivante : on se rhabille. Le jeu de tenues est complété ; une tenue de rechange en plus se garde.
   const tenues = s => Math.max(RA.vies, Math.min(RA.viesMax, s.vies - s.viesD + RA.vies));
-  const coeur = { tenues, enCours, vise, contaminer, BAR, coef, primes, caseDe, RA, TYPES, PLANS, NIVEAUX, DIRS, def, creer, pas, score, dist, pos, ind, pOuvert, gOuvert, cap, vent };
+  const coeur = { tenues, enCours, enVue, vise, contaminer, BAR, coef, primes, caseDe, RA, TYPES, PLANS, NIVEAUX, DIRS, def, creer, pas, score, dist, pos, ind, pOuvert, gOuvert, cap, vent };
   if (typeof module !== "undefined" && module.exports) { module.exports = coeur; if (!root.PharmacoSocle) return; }
 
   /* ================= Dessin et commandes (navigateur seulement) ================= */
@@ -1105,10 +1112,10 @@
         else { texte(ctx, "En jeu", 58, y0 + 62, 13, C, "left"); texte(ctx, String(s.pts), 302, y0 + 62, 13, C, "right"); L.forEach((q, i) => { if (i >= vuP) return; texte(ctx, q[0], 58, y0 + 82 + i * 20, 13, C, "left"); texte(ctx, "+" + q[1], 302, y0 + 82 + i * 20, 13.5, Y, "right"); }); }
       }
     }
-    let annonce = -1; const annoncer = v => { if (v !== annonce && typeof opt.onScore === "function") { annonce = v; opt.onScore(Math.min(v, 3000 * coef(s.n))); } };
+    let annonce = -1, vue = -1; const annoncer = (v, e) => { e = Math.round((e || v) / 10) * 10; if ((v !== annonce || e !== vue) && typeof opt.onScore === "function") { annonce = v; vue = e; opt.onScore(Math.min(v, 3000 * coef(s.n)), e); } };
     const arret = boucle(dt => {
       if (!clos && !fiche && !attente) {
-        pas(s, dt); annoncer(enCours(s)); if (root.PharmacoArcadeSon) root.PharmacoArcadeSon.etat({ chrono: s.fini ? 99 : s.duree - s.t });
+        pas(s, dt); annoncer(enCours(s), s.reussi || !s.fini ? enVue(s) : 0); if (root.PharmacoArcadeSon) root.PharmacoArcadeSon.etat({ chrono: s.fini ? 99 : s.duree - s.t });
         if (s.fini) {
           clos = true; ancre = null; tFin = tv;
           if (s.reussi) memoire.vies = tenues(s);
