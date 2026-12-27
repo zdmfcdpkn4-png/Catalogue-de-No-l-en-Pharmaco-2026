@@ -1,5 +1,5 @@
 // Étalonnage du rugby (arcade/jeux/rugby.js) par simulation, sans navigateur : des joueurs simulés enchaînent les rencontres jusqu'à leur premier échec.
-// Profils inventés, pas des mesures sur de vrais joueurs.
+// Profils inventés, pas des mesures sur de vrais joueurs. RETARD=0.08 devant la commande rejoue tout avec 80 ms de retard d'écran.
 // node outils/arcade/rugby-etalon.js [parties par profil] [adroit|moyen|maladroit]   parties complètes, niveau par niveau
 // node outils/arcade/rugby-etalon.js niveaux [rencontres] [1,2,3]    chaque niveau seul : réussite, points de rugby, score ramené au niveau 1, médailles, durée
 // node outils/arcade/rugby-etalon.js profils [rencontres] [1,2,3]    scores médians des quatre profils au même niveau, égalités, progrès du joueur moyen
@@ -19,17 +19,20 @@ const PROFILS = {
   moyen: { rea: .4, sd: .55, ts: .1, oubli: .13, dr: .6, vent: .9, sa: .95, sf: .045, tm: .09 },
   maladroit: { rea: .55, sd: .8, ts: .16, oubli: .24, dr: .3, vent: .75, sa: 1.5, sf: .08, tm: .13 },
 };
+// RETARD=0.04 (s) : le retard d'un écran. Tout geste part d'autant plus tard, sans que le joueur le sache.
+const RET = +(process.env.RETARD || 0);
 function jouer(p, n, graine, f, mem, elan, voir) {
+  p = Object.assign({}, p, { rea: p.rea + RET / f });
   const s = J.creer(n, graine, mem || {}, elan), L = J.REGL; let k = 0, R = null, q = null, T = null, tk = null, M = 0, dec = null, pl = null, ti = null, ch = 0; J.partir(s);
   while (!s.fini && k++ < 60000) {
     if (s.ph === 'tir') { // Voir, tirer en visant, lâcher : une demi-seconde de geste.
       if (T !== s.tir) { T = s.tir; tk = { ea: gauss() * p.sa * f, ef: gauss() * p.sf * f, t0: .3 + p.rea * f, t1: .85 + p.rea * f + Math.abs(gauss()) * .2 }; } if (s.tp > tk.t0) { const u = Math.min(1, (s.tp - tk.t0) / .4), w = T.w; T.w = w * p.vent; T.vise = J.visee(s, T, T.cx) + tk.ea; T.w = w; T.tire = Math.max(.12, ((T.z[1] + T.z[2]) / 2 + tk.ef) * u); } if (s.tp > tk.t1) J.frapper(s); }
-    else if (s.ph === 'melee') { const m = s.mel, b = Math.floor(m.t / m.T + .5); if (m !== M) { M = m; dec = {}; } for (const i of [b, b + 1]) if (i >= 1 && !dec[i]) dec[i] = { t: i * m.T + gauss() * p.tm * f, o: alea() < p.oubli * .4 * f }; for (const i in dec) { const d = dec[i]; if (!d.f && !d.o && m.t >= d.t) { d.f = 1; J.toucher(s, 1); } } }
+    else if (s.ph === 'melee') { const m = s.mel, b = Math.floor(m.t / m.T + .5); if (m !== M) { M = m; dec = {}; } for (const i of [b, b + 1]) if (i >= 1 && !dec[i]) dec[i] = { t: i * m.T + RET + gauss() * p.tm * f, o: alea() < p.oubli * .4 * f }; for (const i in dec) { const d = dec[i]; if (!d.f && !d.o && m.t >= d.t) { d.f = 1; J.toucher(s, 1); } } }
     else if (s.ph === 'course' && s.tit) { if (ti !== s.tit) { ti = s.tit; ch = alea() < p.dr / f ? p.rea * f * .8 + Math.abs(gauss()) * .08 : 9; } if (s.tit.t > ch) s.vise = s.x - s.tit.c * 2; }
     else if (s.ph === 'course') {
       const r = s.p.L - s.z, N = s.rid.find(a => !a.passe);
-      if (r < 5) { if (!pl || pl.a !== s.action) pl = { a: s.action, d: 2.3 + gauss() * p.ts * f * s.v, o: alea() < p.oubli * .5 * f }; if (!pl.o && r < pl.d && r < L.plonge[0]) J.toucher(s, 1); }
-      else if (N) { if (N !== R) { R = N; q = { cx: null, err: gauss() * p.sd * f, o: alea() < p.oubli * f, dz: 2.35 + gauss() * p.ts * f * 9, dp: 2.5 + gauss() * p.ts * f * 9, raf: s.p.raf && s.souffle >= 1 && alea() < .7, t: 1e9, fait: false }; }
+      if (r < 5) { if (!pl || pl.a !== s.action) pl = { a: s.action, d: 2.3 - RET * s.v + gauss() * p.ts * f * s.v, o: alea() < p.oubli * .5 * f }; if (!pl.o && r < pl.d && r < L.plonge[0]) J.toucher(s, 1); }
+      else if (N) { if (N !== R) { R = N; q = { cx: null, err: gauss() * p.sd * f, o: alea() < p.oubli * f, dz: 2.35 - RET * 9 + gauss() * p.ts * f * 9, dp: 2.5 - RET * 9 + gauss() * p.ts * f * 9, raf: s.p.raf && s.souffle >= 1 && alea() < .7, t: 1e9, fait: false }; }
         if (N.type === 'm' || N.type === 'l') { if ((N.vu || N.type === 'm') && N.cx !== q.cx) { q.cx = N.cx; q.t = s.t + p.rea * f; } if (s.t >= q.t && !q.o) { s.vise = q.cx + q.err; } else if (!N.vu) s.vise = s.x * .8; if (q.o && s.t >= q.t + .3) s.vise = N.cx * .3 + q.err; }
         else { const d = s.D.filter(a => a.R === N && a.role !== 'soutien')[0], dz = d ? d.z - s.z : 9; if (!q.fait && !q.o) { if (N.type === 's') { if (N.vu && dz < q.dp) { q.fait = true; if (alea() < .06 * f) J.toucher(s, -N.libre); else J.toucher(s, N.libre); } } else if (dz < q.dz) { q.fait = true; if (q.raf) J.toucher(s, 0); else s.vise = s.x + (s.x > 0 ? -1 : 1) * 3.6; } } else if (q.fait && N.type === 's') { s.vise = s.x; } } }
     }
