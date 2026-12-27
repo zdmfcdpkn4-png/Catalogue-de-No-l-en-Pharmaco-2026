@@ -678,13 +678,18 @@
   };
   function peindreFond(g, V, L, nuit) { SANS_SOLEIL = nuit; FONDS[L.cle](g, V.hz); if (nuit) { g.fillStyle = "rgba(10,6,54,.62)"; g.fillRect(0, 0, W, V.hz + 2); if (/hall|neige|plage|serre/.test(L.cle)) { const h = suite(6); g.fillStyle = "#FFFFFF"; if (L.cle !== "hall") for (let i = 0; i < 40; i++) { g.globalAlpha = 0.3 + 0.6 * h(); g.fillRect(h() * W, 48 + h() * (V.hz - 100), 1.3, 1.3); } g.globalAlpha = 1; luire(g, 62, 84, 40, [226, 232, 255], 0.7); if (L.cle !== "hall") ell(g, 62, 84, 11, 11, "#F8F4E2"); } } }
 
-  /* ----- Une scène : le décor fixe d'un trou, préparé par petites tranches ----- */
+  /* ----- Une scène : le décor fixe d'un trou, préparé par petites tranches. vite : d'abord tout le décor d'un coup, le sol calculé au quart de sa finesse (S.pret : on peut jouer),
+     puis le sol fin par tranches, qui prend sa place (S.net) ----- */
   function scene(T, th, nuit, s, vueFixe) {
-    const S = { T, th, etape: 0, pret: false }; let P;
-    S.avance = ms => {
-      if (S.pret) return true;
-      if (S.etape === 0) { S.V = vueFixe || vue(T); eclairage(T, th, nuit); S.etape = 1; if (ms < 30) return false; }
+    const S = { T, th, etape: 0, pret: false, net: false }; let P;
+    S.avance = (ms, vite) => {
+      if (S.net) return true;
+      if (S.etape === 0) { S.V = vueFixe || vue(T); eclairage(T, th, nuit); S.etape = 1; if (ms < 30 && !vite) return false; }
+      if (vite && !S.pret) { const Q = peintreSol(T, S.V, th, s / 4, nuit), cv = document.createElement("canvas"); Q.avance(1e9); cv.width = Math.round((S.V.W || W) * s); cv.height = Math.round(S.V.HV * s); const g = cv.getContext("2d"); g.drawImage(Q.cv, 0, 0, cv.width, cv.height); habiller({ cv, g }); S.pret = true; return false; }
       if (S.etape === 1) { P = P || peintreSol(T, S.V, th, s, nuit); if (!P.avance(ms)) return false; S.etape = 2; if (ms < 30) return false; }
+      habiller(P); S.pret = S.net = true; return true;
+    };
+    const habiller = P => {
       const { V } = S, g = P.g; g.setTransform(s, 0, 0, s, 0, 0); if (!V.mini) peindreFond(g, V, T.lieu, nuit); g.setTransform(s, 0, 0, s, 0, 0);
       S.objets = objets(T, V, th); depart(g, V, T, th); for (const t of T.tubes) t.g ? socleRail(g, V, T, t, th) : boucheTube(g, V, T, t); for (const o of S.objets) if (o.sol) o.f(g); trou(g, V, T, th);
       // Reflets des objets sur les sols brillants.
@@ -693,7 +698,6 @@
       S.sol = P.cv; S.haut = c2; const p = T.p; if (T.E) S.eaux = p.eau.map(E => E.map(q => V.P(q[0], q[1], -7)));
       // Les gouttes qui montrent la pente : un semis, gardé là où le sol penche.
       S.pentes = []; for (let y = 12; y < T.fond; y += 21) for (let x = -140; x < 141; x += 21) { const u = x + (y / 21 % 2) * 10; if (lire(T.D, u, y) > -8 || T.E && lire(T.E, u, y) < 4) continue; const gx = (lire(T.H, u + 3, y) - lire(T.H, u - 3, y)) / 6, gy = (lire(T.H, u, y + 3) - lire(T.H, u, y - 3)) / 6, k = Math.hypot(gx, gy); if (k > 0.045) S.pentes.push([u, y, -gx / k, -gy / k, Math.min(1, k * 3.2)]); }
-      S.pret = true; return true;
     };
     return S;
   }
@@ -934,8 +938,9 @@
       for (const q of c) if (q.k === "catapulte") tirs.set(s.T.tubes.find(t => t.e[0] === q.x && t.e[1] === q.y), q.u); else if (q.k === "bond") bonds.set(q.x + "," + q.y, q.u); [[A1, 0, -0.55, 0.835], [A2, 1, 0, 0], [A3, 0, 0.835, 0.55]].forEach(([A, ...v]) => { v.forEach((x, i) => { A[i] = x; }); tourne(A, -1, 0, Math.hypot(b.x - s.T.p.d[0], b.y - s.T.p.d[1]) / REG.R); });
       monde(S.V); visee(S.V); } };
     const arret = boucle(() => {
-      const maint = performance.now(), dt = Math.min(0.25, (maint - avant) / 1000); avant = maint; if (clos) return; if (typeof document !== "undefined" && document.hidden) return; horl += dt; imgs++; cumul += dt; if (cumul > 2) { if (imgs / cumul < 40 && !allege && S.pret && horl > 3) allege = true; imgs = cumul = 0; }
-      if (!S.pret) { S.avance(fiche ? 18 : 40); if (S.pret) { tTrou = horl; if (dernier < 0) cumul = imgs = 0; } }
+      const maint = performance.now(), dt = Math.min(0.25, (maint - avant) / 1000); avant = maint; if (clos) return; if (typeof document !== "undefined" && document.hidden) return; horl += dt; imgs++; cumul += dt; if (cumul > 2) { if (imgs / cumul < 40 && !allege && S.net && horl > 3) allege = true; imgs = cumul = 0; }
+      if (!S.pret) { S.avance(40, true); if (S.pret) { tTrou = horl; if (dernier < 0) cumul = imgs = 0; avant = performance.now(); dessiner(0); return; } }   // rien ne bouge avant la première image
+      else if (!S.net) { const repos = s.b.etat === "pose" && !depuis; if (S.etape < 2 || repos || fiche) S.avance(repos || fiche ? 14 : 4); if (S.net) cumul = imgs = 0; }   // le sol s'affine pendant que l'on joue ; l'échange attend que la balle soit posée
       if (fiche) ficheT += dt; else if (S.pret && !fini) {
         const b = s.b, x = b.x, y = b.y; if (clavier && pret(s)) { for (const k in tc) { tc[k] += dt; const v = tc[k] < 0.25 ? 0.25 : tc[k] < 0.8 ? 0.8 : 1.9; if (k === "ArrowLeft") angle += v * dt; else if (k === "ArrowRight") angle -= v * dt; else if (k === "ArrowUp") force = Math.min(REG.vmax, force + 210 * dt); else if (k === "ArrowDown") force = Math.max(REG.vmin + 15, force - 210 * dt); } auClavier(); } else if (clavier) vise = null; else if (depuis && pret(s)) mesurer();
         pas(s, dt); if (b === s.b) { const dx = b.x - x, dy = b.y - y, l = Math.hypot(dx, dy); if (l > 0.01 && l < 90) { const a = l / REG.R; tourne(A1, -dy / l, dx / l, a); tourne(A2, -dy / l, dx / l, a); tourne(A3, -dy / l, dx / l, a); } if (b.etat === "roule" || b.etat === "vol") { trace.push([b.x, b.y, b.z + 4]); if (trace.length > 14) trace.shift(); const M = s.T.zones.find(z => lire(z.D, b.x, b.y) < 0), m = M ? M.m : s.T.m; if (b.etat === "roule" && POUSSIERE[m] && l > 1.2 && Math.random() < 0.5) gerbe(b.x, b.y, b.z + 1, 2, 22, POUSSIERE[m], { m: 0.4 }); } else trace.shift(); }
@@ -943,7 +948,7 @@
         if (s.fini) finir();
       } else if (fini) tFin += dt;
       // Le trou suivant se prépare pendant que le joueur réfléchit : quelques millisecondes par image.
-      if (S.pret && !fini && s.i + 1 < p.trous.length && !vise && (s.b.etat === "pose" || s.b.etat === "dans")) { if (!suivante) { if (horl - tTrou > 1.2) suivante = scene(terrainDe(p.n, s.i + 1), th, p.nuit, ech); } else if (!suivante.pret) suivante.avance(4); }
+      if (S.net && !fini && s.i + 1 < p.trous.length && !vise && (s.b.etat === "pose" || s.b.etat === "dans")) { if (!suivante) { if (horl - tTrou > 1.2) suivante = scene(terrainDe(p.n, s.i + 1), th, p.nuit, ech); } else if (!suivante.pret) suivante.avance(4); }
       for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.t += dt; q.vz -= 420 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.t > q.m) parts.splice(i, 1); } for (let i = ondes.length - 1; i >= 0; i--) { ondes[i].t += dt; if (ondes[i].t > 0.65) ondes.splice(i, 1); }
       dessiner(dt);
     });
