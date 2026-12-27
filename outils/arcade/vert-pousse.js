@@ -11,6 +11,7 @@ const L = NV ? NV.split(',').map(v => v - 1) : { rugby: [4, 5, 7, 8, 11] }[jeu] 
 let R, etalon = null; const neuf = () => { R = { n: 0, echec: 0, averti: 0, autres: 0, causes: {}, niv: {} }; }, noter = (n, ok, cause, averti, autre) => { R.n++; const v = R.niv[n] = R.niv[n] || [0, 0]; v[0]++; if (ok) return; if (autre) { R.autres++; return; } R.echec++; v[1]++; if (averti) R.averti++; R.causes[cause] = (R.causes[cause] || 0) + 1; };
 
 const skier = (J, s) => {
+  if (J.surPieds && J.surPieds(s) && s.oeuf) J.equilibrer(s, -0.1 * s.eq / J.REG.eq.doigt);
   const a = J.attendu(s); if (a.t === 'virage' || a.t === 'tenirV') { const T = J.ici(s); if (!s.tenu) J.presser(s, 0); s.doigt = J.lire(T, T.tr, s.d + 1) / J.REG.doigt; return; }
   if (!/alt|poser|lacher|entrer|sortir|jeter|passer/.test(a.t) || a.dans > 0 || a.libre && s.c <= 0.05) return;
   if (/lacher|sortir/.test(a.t)) J.relacher(s); else { J.presser(s, a.cote || 0); if (!/entrer|poser/.test(a.t)) J.relacher(s); }
