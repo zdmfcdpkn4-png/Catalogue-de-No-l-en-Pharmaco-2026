@@ -15,10 +15,10 @@
   // Réglages. g : pesanteur ralentie, pour qu'un vol se lise ; fen, bon : demi-fenêtres (s) du geste parfait et du geste correct ;
   // per : durée d'un balancement de l'appel ; sens : degrés d'erreur à l'entrée par seconde d'erreur, selon la difficulté de la figure (1 à 5) ;
   // retard : retard moyen (s) d'un écran tactile, retiré de l'heure du doigt ; df : largeur des fenêtres selon la difficulté ; etire : allongement du vol au plus, pour qu'une longue suite reste lisible (jamais d'arrêt).
-  // part : ce qu'un plongeon rapporte en l'air (20 x coefficient, partagés entre les gestes) et au jury (trois notes sur dix x coefficient) ; dur : exigence des juges ; parfait : total sans faute des figures les plus dures, série comprise à part.
+  // part : ce qu'un plongeon rapporte en l'air (20 x coefficient, partagés entre les gestes) et au jury (trois notes sur dix x coefficient) ; parfait : total sans faute des figures les plus dures, série comprise à part.
   const REG = {
     g: 4.6, fen: 0.075, bon: 0.31, per: 1.15, rebonds: 6, choix: 10, choixVite: 5, sens: [105, 125, 150, 175, 200], df: [1.12, 1.04, 0.95, 0.88, 0.82], etire: 1.3, pile: 0.88, retard: 0.035, pure: 7,
-    eau: 1.35, jury: 2.6, eauVite: 0.85, juryVite: 0.75, plusTemps: 3, plusMax: 18, plat: 40, part: 20, dur: 2.1, parfait: 2500, serie: 150,
+    eau: 1.35, jury: 2.6, eauVite: 0.85, juryVite: 0.75, plusTemps: 3, plusMax: 18, plat: 40, part: 20, parfait: 2500, serie: 150,
   };
   // Les figures. n : tours ; p : g groupé, c carpé, t tendu ; r : 1 en avant, -1 en arrière ; df : difficulté en pastilles ;
   // seq : la suite de gestes, propre à chaque figure. a sauter ; s tourner le dos à l'eau, avant le saut ; g croix en bas (groupé), c croix à droite (carpé), t croix en haut (tendu),
@@ -38,8 +38,8 @@
     enchaine: ["ampoule", "autoclave", "sas", "chaine", "grand"], duo2: ["siphon", "cornue", "melangeur", "sas", "alambic"], haut3: ["siphon", "essoreuse", "cornue", "vortex"], haut10: ["cornue", "autoclave", "melangeur", "alambic"], haut20: ["sas", "alambic", "chaine", "grand"],
     sortVrille: ["cornue", "vortex", "melangeur", "alambic", "hotte"], sortVent: ["siphon", "serpentin", "cornue", "autoclave", "melangeur"], sortChaine: ["autoclave", "sas", "chaine", "grand"],
   };
-  // Le coefficient de chaque figure d'une liste, en part de la plus dure : oser rapporte jusqu'à moitié plus.
-  const PRIX = { 4: [0.68, 0.79, 0.89, 1], 5: [0.66, 0.76, 0.85, 0.93, 1] };
+  // Le coefficient de chaque figure d'une liste, en part de la plus dure : oser rapporte jusqu'à un dixième de plus.
+  const PRIX = { 4: [0.9, 0.935, 0.97, 1], 5: [0.91, 0.935, 0.96, 0.98, 1] };
   const NOMS_P = { g: "groupé", c: "carpé", t: "tendu" };
   const dit = f => { const v = f.seq.split("v").length - 1; return (f.n === 0.5 ? "plongeon " : f.n === 1 ? "1 tour " : Math.floor(f.n) + (f.n % 1 ? (f.n > 2 ? " tours ½ " : " tour ½ ") : " tours ")) + (f.d > 0 ? (f.r > 0 ? "avant" : "renversé") : (f.r > 0 ? "retourné" : "arrière")) + (/g.*c|c.*g/.test(f.seq) ? ", enchaîné" : v ? (v > 1 ? ", 1 vrille" : ", ½ vrille") : " " + NOMS_P[f.p]); };
   // Les adversaires des finales : des formes galéniques, leur bonnet, et leur façon de plonger (irr : irrégularité).
@@ -67,8 +67,8 @@
     const M = NIVEAUX.length, i = n < M ? n : SUITE[(n - M) % SUITE.length], c = NIVEAUX[i], t = Object.assign({}, c), sup = Math.max(0, n - M + 1);
     t.n = n; t.i = i; t.c = 1 + n / 2; t.obj = 1000 * t.c; t.dur = Math.min(DUR.plafond, 1 + DUR.sens * n);
     if (sup) { t.titre = "Reprise " + sup + " : " + c.court; { const u = Math.max(DUR.mini, Math.pow(DUR.suite, sup)); t.fen = c.fen * u; t.tol = c.tol * u; } if (t.k) t.k = Math.min(t.k, 2); delete t.nouveau; delete t.neuf; if (sup % 3 === 1) t.nouveau = "La tournée reprend, plus relevée : " + c.court; }
-    // Le coefficient de la figure la plus dure, pour qu'un niveau sans faute vaille le même multiple de sa base partout. Contre la montre, un sans-faute tient treize plongeons.
-    t.co = REG.parfait * t.c / ((t.duree ? 13 : t.nb) * (REG.part + 30)) / (t.jeu === "lumiere" ? 1.25 : 1); t.bs = REG.serie * t.c / ((t.duree ? 13 : t.nb) - 1);
+    // Le coefficient de la figure la plus dure, pour qu'un niveau sans faute vaille le même multiple de sa base partout. Contre la montre, la base est de douze plongeons environ.
+    t.co = REG.parfait * t.c / ((t.duree ? 12.3 : t.nb) * (REG.part + 30)) / (t.jeu === "lumiere" ? 1.25 : 1); t.bs = REG.serie * t.c / ((t.duree ? 13 : t.nb) - 1);
     t.objectif = t.k === 1 ? "Gagner le concours, en " + t.nb + " plongeons" : t.k ? "Finir dans les " + t.k + " premiers, en " + t.nb + " plongeons" : "Réunir " + mille(t.obj) + " points en " + (t.duree ? t.duree + " secondes" : t.nb + " plongeons");
     return t;
   }
@@ -106,8 +106,11 @@
   const creux = (s, i) => s.prem + i * s.per, prochain = s => Math.max(0, Math.ceil((s.tp + s.av - s.prem - s.per * 0.35) / s.per));
   const fenetre = s => REG.fen * s.T.fen * (s.fig ? REG.df[s.fig.df - 1] : 1);
   const qual = (s, e) => { e = Math.abs(e); const f = fenetre(s), b = REG.bon * s.T.tol * (s.fig ? REG.df[s.fig.df - 1] : 1); return e <= f ? 1 - (1 - REG.pile) * Math.pow(e / f, 1.2) : e >= b ? 0 : REG.pile * Math.pow(1 - (e - f) / (b - f), 1.2); };   // dans la fenêtre, le geste est parfait ; plus près du cœur, il rapporte encore un peu
-  // Ce que vaut un geste en points, de 0 à 1 : un geste approximatif rapporte peu.
-  const valeur = q => q >= REG.pile ? 0.8 + 0.2 * (q - REG.pile) / (1 - REG.pile) : 0.6 * Math.pow(q / REG.pile, 1.5);
+  // Ce que vaut un geste en points, de 0 à 1 : dans le vert, presque tout ; au-delà, de moins en moins ; pile, un peu plus.
+  const ligne = (L, x) => { for (let i = 1; i < L.length; i++) if (x <= L[i][0]) return mel(L[i - 1][1], L[i][1], (x - L[i - 1][0]) / (L[i][0] - L[i - 1][0])); return L[L.length - 1][1]; };
+  const valeur = q => ligne([[0, 0], [0.55, 0.82], [REG.pile, 0.9], [1, 1]], q);
+  // La sévérité des juges : un plongeon fait tout en vert vaut plus de neuf ; au-dessus, la justesse seule ; un geste manqué fait tomber la note.
+  const JUGE = [[0, 0], [0.2, 0.36], [0.4, 0.66], [0.58, 0.9], [0.76, 0.93], [0.9, 0.96], [1, 1]];
   // Un geste parfait ne coûte presque rien à l'entrée ; au-delà, chaque dixième de seconde penche le corps.
   const mort = (s, e) => { const f = fenetre(s), a = Math.abs(e); return Math.sign(e) * (0.25 * Math.min(a, f) + Math.max(0, a - f)); };
   // Le programme du vol : l'instant de chaque geste, d'après le temps qu'il faut pour le lire et le faire. Un vol trop court pour la suite s'étire un peu.
@@ -164,14 +167,14 @@
     if (s.phase !== "vol") return; const a = attenduVol(s); if (!a) return; if (!utile(s, k)) return; const e = s.vol.t + s.av - a.t, bon = commande(a) === k;
     if (bon && e > -0.45) return juger(s, a, e); if (a.k === "x" && (k === "g" || k === "d") && e > -0.4) return juger(s, a, e, false); s.trop++; dire(s, "autre", { voulu: bon ? 0 : 1 });
   }
-  // La note d'un juge : quatre parts visibles (impulsion, figure, ouverture, entrée), divisée par deux à plat, ou quand deux gestes manquent (figure non reconnue).
+  // La note d'un juge : quatre parts visibles (impulsion, figure, ouverture, entrée), très baissée à plat, un peu quand deux gestes manquent (figure non reconnue).
   const COURBE = [[0, 10], [5, 9.6], [10, 8.5], [20, 6.2], [35, 3.4], [55, 1.4], [90, 0.4]];
   const entree = e => { e = Math.abs(e); for (let i = 1; i < COURBE.length; i++) if (e <= COURBE[i][0]) return mel(COURBE[i - 1][1], COURBE[i][1], (e - COURBE[i - 1][0]) / (COURBE[i][0] - COURBE[i - 1][0])); return 0.4; };
   function entrer(s) {
     const v = s.vol, f = s.fig, reste = v.plan.slice(v.ip), bombe = reste.some(a => a.k === "o") && v.pli; for (const a of reste) { a.q = 0; a.e = 9; if (a.k === "o" && !bombe) v.eps -= 40; } v.but = true;
     const eps = bombe ? 90 : borne(v.eps + v.derive + v.flou, -88, 88), E = bombe ? 0.4 : entree(eps), moy = r => { const L = v.plan.filter(a => r.test(a.k)).map(a => a.q); if (v.qs !== undefined && r.test("s")) L.push(v.qs); return L.length ? L.reduce((a, b) => a + b, 0) / L.length : -1; }, sync = s.jeu === "synchro";
     const parts = [["Impulsion", v.imp, sync ? 3.5 : 2.5], ["Figure", moy(/[sgcrtvx]/), 3], ["Ouverture", moy(/o/), sync ? 1.5 : 2], ["Entrée", E / 10, 2.5]].filter(p => p[1] >= 0), sp = parts.reduce((a, p) => a + p[2], 0), plat = bombe || Math.abs(eps) > REG.plat, manques = v.plan.filter(a => a.q < 0.12).length + (v.imp < 0.12 ? 1 : 0), demi = plat || manques > 1, trop = Math.max(0, s.trop - 1);
-    const reduc = (demi ? 0.5 : 1) * Math.max(0.25, 1 - 0.15 * trop), dure = x => 10 * Math.pow(borne(x, 0, 1), REG.dur) * reduc, base = dure(parts.reduce((a, p) => a + p[1] * p[2], 0) / sp);
+    const reduc = (plat ? 0.7 : demi ? 0.85 : 1) * Math.max(0.25, 1 - 0.15 * trop), dure = x => 10 * ligne(JUGE, borne(x, 0, 1)) * reduc, base = dure(parts.reduce((a, p) => a + p[1] * p[2], 0) / sp);
     // Cinq juges, chacun son œil : l'un regarde surtout l'impulsion, l'autre la figure, l'ouverture, l'entrée, le dernier l'ensemble. Au centième, sans tirage.
     const oeil = n => { const p = parts.find(q => q[0] === n); return p ? dure(p[1]) : base; }; s.notes = ["Impulsion", "Figure", "Ouverture", "Entrée", ""].map(n => Math.round(borne(base * 0.82 + oeil(n) * 0.18, 0, 10) * 100) / 100); const tri = s.notes.slice().sort((a, b) => a - b), trois = Math.round((tri[1] + tri[2] + tri[3]) * 100) / 100;
     const pure = !bombe && Math.abs(eps) <= REG.pure, co = s.co * (v.or ? 1.25 : 1); s.serie = pure ? s.serie + 1 : 0; const bonus = pure && s.serie > 1 ? s.T.bs : 0;

@@ -145,6 +145,13 @@
     const u = Math.min(1, s.pts / s.gu.pts / (p.ref || 1)), e = s.ecN ? s.ecS / s.ecN : .5; plus("Beaux gestes : " + Math.round(100 * u) + " %", BAR.soin * u); plus("Rappels : à " + Math.round(1000 * e) + " ms", BAR.juste * borne((.4 - e) / .3, 0, 1)); plus(s.fautes ? pl(s.fautes, "faute", "fautes") : "Sans une faute", BAR.net[s.fautes] || 0);
   }
   const score = s => s.caisse;
+  // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de l'arrivée si l'on continue au même rythme (le vrai bilan, sur une copie). À l'arrivée, c'est le score.
+  const auBout = (x, a, typ) => x + (1 - a) * (a > .02 ? mel(typ, x / a, a) : typ);   // x acquis au bout de la part a du parcours : le total attendu ; typ, celui d'un bon parcours ordinaire
+  function enVue(s) {
+    if (s.fini || !s.gu) return s.caisse; const p = s.p, y = p.type, gu = s.gu, a = avance(s), but = p.but || 0, max = y === "spi" ? p.riv : p.nb;
+    const f = Object.assign({}, s, { gains: [], reussi: true, tt: auBout(s.tt, a, gu.t * 1.08), pts: auBout(s.pts, a, gu.pts * .6), volT: Math.max(but, auBout(s.volT, a, but * 1.05)), faits: Math.max(but, Math.round(auBout(s.faits, a, max * .8))), place: Math.min(placeDe(s), but || 1), ecart: s.G.length ? Math.max(0, (s.j.z - Math.max(...s.G.map(g => g.z))) / 9) : 0, ecN: s.ecN || 1, ecS: s.ecN ? s.ecS : .2 });
+    solder(f); return s.caisse + a * (f.caisse - s.caisse);
+  }
 
   /* ----- un bateau, un pas de cent vingtième de seconde ----- */
   function presser(s, b, on) { if (on === b.app) return; b.app = on; if (on) { b.tp0 = b.tp; b.tp = s.t; if (b.moi) { if (s.dep > 0 && s.dep < .4) s.tropTot = true; const d = -s.dep; if (!s.canon && !s.tropTot && d >= REGL.canon[0] && d <= REGL.canon[1]) { s.canon = true; b.v = Math.max(b.v, s.p.V0 * 1.05); b.turbo = 1.3; payer(s, BAR.canon); dit(s, "canon"); } } } }
@@ -237,7 +244,7 @@
   function partie(n, graine, mem, elan) { const s = creer(n, graine, mem, elan); s.gu = guide(n, graine); s.tmax = Math.max(s.p.tq + 5, s.gu.t * 1.9); return s; }
   const barrer = (s, d) => { const b = s.j; if (!d) return; b.cap = borne(b.cap + d, -CAPMAX, CAPMAX); b.mv = 0; b.sm = Math.sign(d); };
   const moyenne = s => 1 + s.pts / Math.max(1, s.gestes) * .9;
-  const COEUR = { REGL, PAS, CAPMAX, plan, creer: partie, unPas, conseil, presser, barrer, score, TIRAGES, BAR, graineDe, oublier: () => { for (const k in PLANS) delete PLANS[k]; for (const k in GUIDES) delete GUIDES[k]; }, marge, guide, ventDe, rouge, allure, force, angle, placeDe };
+  const COEUR = { REGL, PAS, CAPMAX, plan, creer: partie, unPas, conseil, presser, barrer, score, enVue, TIRAGES, BAR, graineDe, oublier: () => { for (const k in PLANS) delete PLANS[k]; for (const k in GUIDES) delete GUIDES[k]; }, marge, guide, ventDe, rouge, allure, force, angle, placeDe };
 
   /* ================= LE DESSIN : OUTILS ================= */
   const ICI = typeof document !== "undefined" && document.currentScript ? document.currentScript.src.replace(/[^/]*$/, "") : "", POLICE = "'Bricolage Grotesque','Trebuchet MS',sans-serif", HAUT = 58, VERT = "#5BE0A6", ORANGE = "#FFB23E", ROUGE = "#FF6A55";
@@ -489,7 +496,7 @@ c=mix(c,brume,(1.-exp(-D*opt.z))*(1.-da*.5));gl_FragColor=vec4(c,1.);}`;
     const media = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = media("(prefers-reduced-motion: reduce)"), tactile = media("(pointer: coarse)"), n = Math.max(0, Math.floor(o.niveau) || 0), s = partie(n, o.graine || graineDe(n), o.memoire || {}, !!o.elan), p = s.p, b = s.j, L = Object.assign({ titreR: p.lieu }, LIEUX[p.lieu]); logo(); if (o.espion) o.espion(s);
     const { cv, ctx: g, liberer } = monter(el, H); cv.setAttribute("aria-label", "Régate à la voile. Flèches gauche et droite pour barrer ; espace, ou le doigt posé, pour sortir l'équipage au rappel dans les risées."); cv.style.touchAction = "none";
     const v = vue(g, { x: 0, z: -15, y: p.houle ? 11 : 10.5 }), ALLEGE = { cran: 0 }, hz = Math.random, G = peintre(), cP = toile(PROCHE.w, PROCHE.h), gP = cP.getContext("2d"), cL = toile(LARGE.w, LARGE.h), gL = cL.getContext("2d"), pano = panorama(p.lieu), pano2 = L.vers ? panorama(p.lieu, 1) : null; if (G && G.lente) ALLEGE.cran = 1;
-    let horl = 0, mort = false, rendu = false, dernier = -1, regle = o.fiche ? { t: 0 } : null, finT = 0, secoue = 0, eclat = 0, eclatC = "#FFE08A", lent = 0, toast = null, sauts = [], bondM = 0, orage = 0, touche1 = false, noms = [], gros = null, fz0 = ventDe(s, 0); const part = [], vent = Array.from({ length: 30 }, () => ({ x: hz() * 36 - 18, z: hz() * 60, t: hz() * 2, d: 1 + hz() })), doigt = { id: null, x: 0, y: 0, x0: 0 }, clav = { g: false, d: false, b: false };
+    let horl = 0, mort = false, rendu = false, dernier = -1, vueE = -1, regle = o.fiche ? { t: 0 } : null, finT = 0, secoue = 0, eclat = 0, eclatC = "#FFE08A", lent = 0, toast = null, sauts = [], bondM = 0, orage = 0, touche1 = false, noms = [], gros = null, fz0 = ventDe(s, 0); const part = [], vent = Array.from({ length: 30 }, () => ({ x: hz() * 36 - 18, z: hz() * 60, t: hz() * 2, d: 1 + hz() })), doigt = { id: null, x: 0, y: 0, x0: 0 }, clav = { g: false, d: false, b: false };
     /* Le décor proche, tiré au bord de l'eau. */
     const garni = []; { const al = hasard(n * 101 + 7); let i = 0; for (let z = 6; z < p.L + 120; z += 9 + al() * 9, i++) { const ge = L.bords[Math.floor(al() * L.bords.length)], im = decor(ge, i, L), c = i % 2 ? 1 : -1; garni.push({ z, x: c * (p.demi + 3 + im.larg * .55 + al() * (im.saut ? 4 : 13)), im, i, ph: al() * 6 }); } for (const c of [-1, 1]) garni.push({ z: p.L + 4, x: c * (p.demi + 10), im: decor("public", c + 1, L), i: 90 + c, ph: 0 }); garni.sort((q, r) => q.z - r.z); }
     for (const q of [b].concat(s.G)) q.vu = { bm: 0, sv: 0, spi: 0, r: 0, gi: 0, y: 0, tang: 0, fas: 0, bras: 0, sil: [], ts: 0 };
@@ -657,7 +664,7 @@ c=mix(c,brume,(1.-exp(-D*opt.z))*(1.-da*.5));gl_FragColor=vec4(c,1.);}`;
     const stop = boucle(() => {
       const t = performance.now(), dv = (t - tV) / 1000, dt = Math.min(.25, dv); tV = t; if (dv > 1) return; lentT = dv > .025 ? lentT + dv : Math.max(0, lentT - dv * 2); if (lentT > 2 && ALLEGE.cran < 2) { ALLEGE.cran++; lentT = 0; }
       const f = lent > 0 ? .42 : 1; lent -= dt; horl += dt * f; if (!regle) { lire1(dt); if (!s.fini) { reste += dt * f; while (reste >= PAS && !s.fini) { unPas(s); reste -= PAS; } } else { finT += dt; for (const q of [b].concat(s.G)) { q.v += ((s.reussi || q !== b ? p.V0 * .5 : 1.5) - q.v) * dt; q.z += q.v * Math.cos(q.h) * dt; q.x += q.v * Math.sin(q.h) * dt * .6; q.gi *= 1 - 2 * dt; q.r *= 1 - 3 * dt; q.h *= 1 - 1.2 * dt; } } }
-      ecouter(); const sc = score(s); if (sc > dernier && !regle) { dernier = sc; if (o.onScore) o.onScore(sc); } cons = conseil(s, b, {}); const d = Math.min(dt, .05) * f; viser(Math.min(dt, .05)); for (const q of [b].concat(s.G)) suivre(q, d); secoue = Math.max(0, secoue - dt); eclat = Math.max(0, eclat - dt * 2.4); bondM = Math.max(0, bondM - dt * 3.2);
+      ecouter(); const sc = score(s), en = regle ? 0 : Math.round(enVue(s) / 10) * 10; if (!regle && (sc > dernier || en !== vueE)) { dernier = Math.max(dernier, sc); vueE = en; if (o.onScore) o.onScore(dernier, en); } cons = conseil(s, b, {}); const d = Math.min(dt, .05) * f; viser(Math.min(dt, .05)); for (const q of [b].concat(s.G)) suivre(q, d); secoue = Math.max(0, secoue - dt); eclat = Math.max(0, eclat - dt * 2.4); bondM = Math.max(0, bondM - dt * 3.2);
       g.save(); g.beginPath(); g.rect(0, HAUT, W, H - HAUT); g.clip(); if (secoue > 0 && !calme) { g.translate(180, 330); g.scale(1.03, 1.03); g.translate(-180 + Math.sin(horl * 52) * 8 * secoue, -330 + Math.cos(horl * 45) * 6 * secoue); } ciel(); mer(); filets(d); const e = objets(d); particules(d); meteo(d); plaques(); if (eclat > 0 && e) lueur(g, e[0], e[1] - 40, 150, eclatC, .4 * eclat); g.restore();
       bandeau(); if (regle) fiche(dt); else { jauge(e); messages(dt, e); if (s.fini) bilan(); } if (s.fini && finT > (s.reussi ? 3.8 : 2.1)) rendre();
     });
