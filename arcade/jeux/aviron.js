@@ -38,8 +38,8 @@
   // Le reste : ev, un seul évènement par course au plus, joué avec le même geste (le retour ralentit ou s'accélère entre a et b) ; tambour : il impose la cadence ; sprint : longueur de l'enlevage (45 m d'ordinaire) ;
   // tp et pc : temps et points de geste de la course sans faute, donnés par « aviron-etalon.js regler » ; ponts, lanternes, ecluses, houle, rafales, sinue : le décor seul.
   const COURSES = [
-    { titre: "Le skiff au lever du jour", court: "le skiff", lieu: "aube", bat: "skiff", L: 210, vert: 1.19, vit: 1, riv: 4, k: 3, force: 0.768, nerf: 1, tp: 36.0, pc: 80, ev: { a: 0.4, b: 0.6, f: 1.24, mot: "Clapot : laissez glisser !" } },
-    { titre: "Deux de couple : accordez-vous", court: "le deux de couple", lieu: "lac", bat: "double", L: 270, vert: 1.19, vit: 1, riv: 5, k: 3, force: 0.785, nerf: 1, tete: 1, mr: "cinq rivaux", tp: 43.6, pc: 106, ev: { a: 0.42, b: 0.58, f: 0.78, mot: "Il accélère : suivez !" } },
+    { titre: "Le skiff au lever du jour", court: "le skiff", lieu: "aube", bat: "skiff", L: 210, vert: 1.19, vit: 1, riv: 4, k: 3, force: 0.74, nerf: 1, tp: 36.0, pc: 80, ev: { a: 0.4, b: 0.6, f: 1.24, mot: "Clapot : laissez glisser !" } },
+    { titre: "Deux de couple : accordez-vous", court: "le deux de couple", lieu: "lac", bat: "double", L: 270, vert: 1.19, vit: 1, riv: 5, k: 3, force: 0.71, nerf: 1, tete: 1, mr: "cinq rivaux", tp: 43.6, pc: 106, ev: { a: 0.42, b: 0.58, f: 0.78, mot: "Il accélère : suivez !" } },
     { titre: "Quatre barré dans les méandres", court: "les méandres", lieu: "riviere", bat: "quatre", L: 270, vert: 1.06, vit: 1, riv: 5, k: 3, force: 0.785, nerf: 1, tete: 3, sinue: 1, tp: 42.8, pc: 100, ev: { a: 0.45, b: 0.6, f: 1.2, mot: "Virage : laissez glisser !" } },
     { titre: "Sprint sous le vent", court: "le sprint au vent", lieu: "vent", bat: "double", L: 240, vert: 1.06, vit: 1.1, riv: 5, k: 3, force: 0.785, nerf: 1, tete: 5, rafales: 4, tp: 39.0, pc: 100 },
     { titre: "Le grand fond sous les ponts", court: "les ponts", lieu: "ville", bat: "quatre", L: 400, vert: 1.06, vit: 1, riv: 5, k: 3, force: 0.785, nerf: 1, tete: 0, ponts: 6, larg: 6, tp: 63.4, pc: 159, ev: { a: 0.44, b: 0.56, f: 1.2, mot: "Remous du pont : glissez !" } },
@@ -103,7 +103,9 @@
   const chute = (s, tout) => { s.fautes++; s.hors++; s.pagaille = Math.min(4, s.pagaille + 1); casser(s, tout); };
   const monte = s => { if (s.rg < 4) { poser(s, s.rg + 1); s.evt.push({ t: "mult", i: s.rg }); } };
   // Le score se gagne à vue : chaque réussite ajoute des dizaines entières, et l'évènement « points » porte exactement ce que le score du haut vient de gagner. x : en points du premier niveau.
-  function marquer(s, x, mot) { const c = 1 + s.n / 2; s.reste = Math.max(-25 * c, s.reste + x * c); const p = Math.max(10, Math.round(s.reste / 10) * 10), max = s.arrive ? 3000 * c : 990 * c, q = Math.min(p, Math.floor((max - s.pts) / 10) * 10); if (q <= 0) return 0; s.reste -= q; s.pts += q; s.evt.push({ t: "points", p: q, mot: mot || "" }); return q; }
+  // À l'arrivée, la somme passe par une échelle : tous les coups dans le vert mènent à la troisième étoile, un raté coûte un cran ; la précision et le chrono font le reste.
+  const COURBE = [[1000, 1000], [1250, 1600], [1750, 1970], [2100, 2130], [2510, 2510], [3010, 3000]], valoir = v => { if (v <= 1000) return v; for (let i = 1; i < COURBE.length; i++) if (v <= COURBE[i][0]) { const [a, y] = COURBE[i - 1], [b, z] = COURBE[i]; return y + (z - y) * (v - a) / (b - a); } return 3000; };
+  function marquer(s, x, mot) { const c = 1 + s.n / 2; if (s.arrive) { if (!s.brut) s.brut = s.pts / c; const a = valoir(s.brut); s.brut += x; x = valoir(s.brut) - a; } s.reste = Math.max(-25 * c, s.reste + x * c); const p = Math.max(10, Math.round(s.reste / 10) * 10), max = s.arrive ? 3000 * c : 990 * c, q = Math.min(p, Math.floor((max - s.pts) / 10) * 10); if (q <= 0) return 0; s.reste -= q; s.pts += q; s.evt.push({ t: "points", p: q, mot: mot || "" }); return q; }
   const gain = (s, pts, mot) => { const p = marquer(s, pts, mot); if (mot) { dire(s, mot, 2, p); s.evt.push({ t: "bonus", mot }); } };
   // Un écran, un doigt ou un clavier ont un retard constant : le juge se recentre peu à peu sur l'écart moyen des derniers gestes. Il n'enlève que le retard ; un geste irrégulier n'y gagne rien.
   const caler = s => { const L = s.retards; while (L.length > REG.cal[0]) L.shift(); s.cal = borne(L.reduce((a, b) => a + b, 0) / (L.length + REG.cal[1]), REG.cal[2], REG.cal[3]); };
@@ -144,8 +146,8 @@
   }
   function cadence(s, k) { if (s.T.tambour) return false; const c = borne(s.cadV + k, 0, 2); if (c === s.cadV) return false; s.cadV = c; if (!s.parti) s.cad = c; dire(s, c === 2 ? "Cadence vive !" : c ? "Cadence course" : "Longue et souple", 0); s.evt.push({ t: "cadence", c }); return true; }
   // Ce que vaut un coup : plus la cadence est vive, plus il y a de coups, moins chacun compte ; ramené à ce qu'une course sans faute en réunit (pc).
-  // Le barème, en points du premier niveau, d'une course sans faute (2 500 au moins, x coefficient) : les gestes, la place obtenue, le chrono, la régularité (tous les coups dans le vert, puis un, deux, trois dehors), la précision (part du cran blanc, de 55 à 85 %). Le platine demande tout à la fois.
-  const BAREME = { gestes: 745, place: 820, chrono: 560, pente: 1.25, regulier: [195, 65, 40, 10], precision: 200 };
+  // Le barème, en points du premier niveau, d'une course sans faute (2 500 au moins, x coefficient) : les gestes, la place obtenue, le chrono, la régularité (tous les coups dans le vert, puis un, deux, jusqu'à sept dehors), la précision (part du cran blanc, de 55 à 85 %). Le platine demande tout à la fois.
+  const BAREME = { gestes: 745, place: 820, chrono: 560, pente: 1.25, regulier: [195, 170, 145, 120, 95, 70, 45, 20], precision: 200 };
   const coup = (s, q) => { q *= [1.22, 1, 0.79][s.cad]; s.unites = (s.unites || 0) + q; return q * BAREME.gestes / s.T.pc; };
 
   /* ----- le temps qui passe ----- */
