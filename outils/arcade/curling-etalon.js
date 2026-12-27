@@ -56,10 +56,10 @@ if (!isMainThread) { const d = workerData, co = 1 + d.n / 2; let r;
   if (d.quoi === 'marteau') { const L = Array.from({ length: d.N }, (_, i) => marteler(0, 77 + i * 31, d.M)); r = { ok: moy(L.map(x => +x.ok)), max: Math.max(...L.map(x => x.score)), b: L.filter(x => x.bloque).length }; }
   parentPort.postMessage(r);
 } else (async () => {
-  const N = +process.argv[2] || 40, NN = +process.argv[3] || 14, Q = process.argv[4] || 'tout', T = [];
-  if (Q === 'tout' || Q === 'niveaux') for (let n = 0; n < NN; n++) { for (const j in JOUEURS) T.push({ quoi: 'niveau', n, j, N }); T.push({ quoi: 'duree', n }); }
+  const N = +process.argv[2] || 40, NN = +process.argv[3] || 14, Q = process.argv[4] || 'tout', T = [], DE = +(process.env.DE || 1) - 1;   // DE=5 : commencer au niveau 5 ; QUI=adroit,expert : ces profils seulement
+  if (Q === 'tout' || Q === 'niveaux') for (let n = DE; n < NN; n++) { for (const j in JOUEURS) if (!process.env.QUI || process.env.QUI.split(',').includes(j)) T.push({ quoi: 'niveau', n, j, N }); T.push({ quoi: 'duree', n }); }
   if (Q === 'tout' || Q === 'parties') for (const j in JOUEURS) for (let g = 0; g < 4; g++) T.push({ quoi: 'partie', j, g, N: Math.ceil(N * .4) });
-  if (Q === 'montee') for (let n = 0; n < NN; n++) T.push({ quoi: 'montee', n, N });
+  if (Q === 'montee') for (let n = DE; n < NN; n++) T.push({ quoi: 'montee', n, N });
   const M = { 'même tirage droit, .48': { u: .48, droit: 1 }, 'même tirage droit, .5, balai': { u: .5, droit: 1, frotte: 3.5, cote: 0 }, 'tirage droit au hasard': { u: [.35, .6], droit: 1, frotte: 4 }, 'tirages au hasard': { u: [.05, 1] }, 'au hasard, balai affolé': { u: [.05, 1], frotte: 11 }, 'au hasard, balai en rythme': { u: [.3, .7], frotte: 4 }, 'clavier 0,8 s': { appui: .8, droit: 1, frotte: 4, cote: 0 }, 'clavier 0,9 s': { appui: .9, droit: 1 }, 'clavier 1 s, balai affolé': { appui: 1, droit: 1, frotte: 12 }, 'petits coups': { u: .04, droit: 1 } };
   if (Q === 'tout' || Q === 'marteaux') for (const k in M) T.push({ quoi: 'marteau', k, M: M[k], N: 400, n: 0 });
   const R = []; let i = 0; await Promise.all(Array.from({ length: Math.max(2, os.cpus().length) }, async () => { while (i < T.length) { const k = i++; R[k] = await new Promise((ok, non) => { const w = new Worker(__filename, { workerData: T[k] }); w.once('message', ok); w.once('error', non); }); } }));

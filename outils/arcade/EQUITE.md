@@ -110,7 +110,7 @@ Même épreuve à chaque essai (graine fixe ; au flipper, même table, mêmes mi
 | haies | 88/98 ; 40/97 ; 33/88 ; 12/50 | 1430/1870/2190/2310 ; 490/1765/2315/2380 ; 480/1870/2310/2350 ; 353/1358/2198/2282 | 6,8 ; 1,2 ; 1,2 ; 1,1 | 0/0 ; 8/33 ; 0/17 ; 0/0 |
 | escalade | 100/100 ; 42/100 ; 53/98 ; 23/53 | 1410/2000/2300/2470 ; 590/1750/2220/2300 ; 1000/1660/2190/2277 ; 438/1289/1940/2142 | 4,0 ; 4,9 ; 2,9 ; 0,7 | 10/62 ; 0/0 ; 0/0 ; 0/0 |
 | twirling | 98/100 ; 65/100 ; 30/98 ; 2/57 | 1470/1830/2270/2370 ; 1330/1735/2380/2520 ; 513/1503/2087/2223 ; 238/1316/2089/2278 | 4,5 ; 2,0 ; 0,8 ; 0,5 | 0/8 ; 22/78 ; 0/3 ; 0/0 |
-| halterophilie | 100/100 ; 55/100 ; 30/73 ; 0/43 | 2030/2250/2330/2400 ; 1745/2135/2330/2435 ; 147/1953/2403/2447 ; 49/291/2296/2427 | 4,9 ; 2,0 ; 2,2 ; 1,5 | 2/20 ; 5/40 ; 8/48 ; 0/18 |
+| halterophilie | 100/100 ; 55/100 ; 30/73 ; 0/43 | 1860/2250/2310/2350 ; 1615/2100/2320/2405 ; 107/2013/2393/2437 ; 31/271/2329/2442 | 6,9 ; 2,3 ; 2,6 ; 2,1 | 2/18 ; 3/27 ; 5/33 ; 2/37 |
 | flipper | 88/98 ; 48/80 ; 28/78 ; 25/73 | 1780/1740/2060/2260 ; 730/1905/2315/2280 ; 527/1857/2220/2247 ; 596/1864/2273/2289 | 1,3 ; 0,9 ; 0,3 ; 0,3 | 10/15 ; 18/20 ; 8/15 ; 8/10 |
 
 - Haltérophilie : les égalités entre experts valaient 32,6 ; 19 ; 10,5 ; 10,6 % avant que la finesse des gestes entre dans le prix de chaque barre.
@@ -128,9 +128,16 @@ Ces six bornes ont été reprises après le tableau ci-dessus, dont les chiffres
 |---|---|---|---|---|
 | bowling | 3 000 (300 sur 300) | 95 au niveau 1 | 16,6 min | 8 % de réussite, 1 120 points au plus (1 690 avant) |
 | minigolf | 2 530 à 2 670 | 83 ; 63 ; 37 aux niveaux 1 à 3 | 13 min | 10 % au plus, 1 120 points au plus (2 350 avant) |
-| curling | 2 470 à 2 610 | 33 atteignent le niveau 5 | 6 min | 8 % |
-| volley | 2 460 à 2 580 | 18 au niveau 6 (avant un dernier allègement) | 15 min | 1 370 points au plus |
+| curling | 2 450 à 2 930 (2 300 au niveau 6) | 83 ; 88 ; 96 ; 38 ; 83 ; 83 | 11 min (expert 12) | 8 %, 1 360 points au plus |
+| volley | 2 430 à 2 620 | 28 au niveau 6 | 15,4 min | 15 % au plus, 1 420 points au plus |
 | tennis (après sa retouche de confort) | 2 420 à 2 660 | 100 ; 93 ; 71 ; 79 ; 86 ; 43 | 44 min pour vingt niveaux (16,4 min avant cette retouche) | 0 %, 530 points au plus |
-| badminton | 2 500 à 2 690 | 94 ; 100 ; 71 ; 63 ; 88 ; 25 | 12,6 min | 0,8 % |
+| badminton | 2 470 à 2 710 | 94 ; 100 ; 56 ; 44 ; 88 ; 38 à 50 | 17 min (expert 24) | 0 %, 580 points au plus |
 
-Limites connues : avec quatorze à vingt-quatre parties par case, une réussite se lit à dix ou vingt points près. Le platine de l'expert simulé reste fréquent au badminton (33 à 100 % selon le niveau). Au minigolf, un doigt qui attend une demi-seconde avant de balayer au hasard vers le trou peut encore atteindre 1 950 points (6 % des parties au-dessus de 1 200).
+Reprises du 27 décembre sur le curling, le volley et le badminton :
+
+- **Dans le vert, rien ne sort** (volley, badminton) : le viseur pouvait dépasser la ligne et le vent finissait le travail. Un doigt poussé à fond et levé dans le vert perdait 10 à 45 % de ses volants et 10 à 80 % de ses poches ; 0 % désormais, avec 0, 40 et 80 ms de retard (`badminton-pousse.js`, `volley-pousse.js`). Un peu en avance au badminton, 17 à 47 % de pertes deviennent 3 à 9 %, surtout les jours de vent.
+- **Badminton, confort** : temps entre deux frappes de 2 à 2,8 s porté à 2,4 à 3,3 s (doigt poussé à fond) ; caméra fixe pendant l'échange (l'échelle variait de 67 à 92 %, 0 à 19 % maintenant) ; elle ne s'approche que sur la frappe qui gagne.
+- **Curling** : une faute retire un demi au multiplicateur au lieu de le remettre à x1 ; une pierre manquée garde l'or aux niveaux 2 et 4. L'écart de l'adversaire garde une ampleur presque constante : l'expert passe devant l'adroit aux derniers matchs.
+- **Volley** : au niveau 12, le moyen gagne dans 10 à 20 % des cas (jamais avant).
+
+Limites connues : avec quatorze à vingt-quatre parties par case, une réussite se lit à dix ou vingt points près. Le platine de l'expert simulé va de 0 à 81 % au badminton selon le niveau (33 à 100 % avant). Au minigolf, un doigt qui attend une demi-seconde avant de balayer au hasard vers le trou peut encore atteindre 1 950 points (6 % des parties au-dessus de 1 200).
