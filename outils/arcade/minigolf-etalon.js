@@ -57,4 +57,7 @@ else if (require.main === module) (async () => {
   for (const nom of Object.keys(MARTEAUX)) { const Q = R.find(r => r.nom === nom).parties; console.log(`marteleur, ${nom} : premier niveau réussi ${(100 * moy(Q.map(q => +q[0]))).toFixed(1)} %, score moyen ${Math.round(moy(Q.map(q => q[1])))}, au plus ${Math.max(...Q.map(q => q[1]))}, au-dessus de 1 200 points ${(100 * moy(Q.map(q => +(q[1] > 1200)))).toFixed(1)} %`); }
   console.log('attente la plus longue entre un coup et le suivant :', Math.max(...R.map(r => r.pire)).toFixed(1), 's');
 })();
-module.exports = { PROFILS, choisir, des };
+// Pour equite.js : l'expert, profil inventé, à peine au-delà de l'adroit. sel règle le joueur (et les réactions au hasard du jeu), graine l'épreuve.
+// Aucun hasard dans le cœur du minigolf : la graine ne sert à rien, l'étendue due à la graine est nulle.
+const PROFILS_E = Object.assign({ expert: { sa: 0.014, sv: 0.04, essais: 80, repete: 3, flou: 0.1, retard: 0.035, pense: 2.8, ose: 0.4 } }, PROFILS);
+module.exports = { PROFILS, choisir, des, equite: { PROFILS: PROFILS_E, tirages: J.TIRAGES, jouer(p, n, graine, sel, f) { const [al, ga] = des(sel), k = f || Math.max(0.6, 1 + ga() * 0.18), s = jouerNiveau(n, {}, s => coup(s, Object.assign({}, p, { sa: p.sa * k, sv: p.sv * k }), al, ga)); return { score: J.score(s), reussi: s.reussi, t: s.t }; } } };

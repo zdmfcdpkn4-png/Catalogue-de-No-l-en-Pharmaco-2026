@@ -2,7 +2,7 @@
 // jusqu'à leur premier numéro manqué. Ce sont des profils inventés, pas des mesures sur de vrais joueurs.
 // Usage : node outils/arcade/twirling-etalon.js [parties par profil]
 const J = require(require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'twirling.js')), K = +(process.argv[2] || 400);
-const h = J.alea(4177), gauss = () => Math.sqrt(-2 * Math.log(1 - h())) * Math.cos(6.2832 * h());
+let h = J.alea(4177); const gauss = () => Math.sqrt(-2 * Math.log(1 - h())) * Math.cos(6.2832 * h());
 // sig : écart type du geste (s). biais : retard moyen. main : part de mauvaises mains. oubli : figures sautées. geste : gestes glissés manqués.
 // memoire : erreurs quand il faut répéter sans anneau. noir : gêne dans le noir. dense : gêne quand les figures se serrent. tours : part des tours libres tentés.
 const PROFILS = {
@@ -31,6 +31,11 @@ function numero(n, p, forme, mem) {
   }
   return s;
 }
+// Pour equite.js : l'expert, profil inventé, à peine au-delà de l'adroit. sel règle le joueur (et les réactions au hasard du jeu), graine l'épreuve.
+// Aucun hasard dans le cœur de la parade : la partition d'une scène est toujours la même, l'étendue due à la graine est nulle.
+const PROFILS_E = Object.assign({ expert: { sig: 0.027, biais: 0.002, main: 0.003, oubli: 0.004, geste: 0.01, memoire: 0.015, noir: 0.1, dense: 0.25, tours: 0.95 } }, PROFILS);
+module.exports = { J, numero, PROFILS, equite: { PROFILS: PROFILS_E, tirages: J.TIRAGES, jouer(p, n, graine, sel, f) { h = J.alea(sel); const s = numero(n, p, f || Math.max(0.65, 1 + gauss() * 0.16), {}); return { score: J.score(s), reussi: s.reussi, t: s.t }; } } };
+if (require.main !== module) return;
 // Les tricheurs : un seul doigt, deux doigts en alternance ou ensemble, au hasard, gestes glissés compris, à toutes les cadences, calés ou non sur la pulsation.
 function marteleur(n, genre, per, phase, triche) {
   const s = J.creer(n, {}); let t = phase, k = 0;
