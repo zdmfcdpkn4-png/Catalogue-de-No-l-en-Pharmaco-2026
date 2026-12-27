@@ -40,7 +40,7 @@
     { type: "duel", lieu: "port", titre: "Le duel du vieux port", vf: .87, qui: "Passer la ligne devant La Gélule", nouveau: "Un adversaire : ne restez pas dans son vent" },
     { type: "recifs", lieu: "recifs", titre: "Le chenal aux récifs", passe: 5.4, but: 5, qui: "Sortir du chenal, {but} chocs au plus", nouveau: "Des récifs, et un chenal étroit entre eux" },
     { type: "vol", lieu: "fjord", titre: "Le catamaran volant", but: 31, qui: "Voler {but} secondes au-dessus de l'eau", nouveau: "Un catamaran à foils : assez vite, il décolle" },
-    { type: "tourne", lieu: "soir", titre: "La brise du soir", f: 1.165, qui: "Rentrer avant le coucher du soleil, en {tq} s", nouveau: "Le vent tourne en route, et des bouées à virer" },
+    { type: "tourne", lieu: "soir", titre: "La brise du soir", f: 1.2, qui: "Rentrer avant le coucher du soleil, en {tq} s", nouveau: "Le vent tourne en route, et des bouées à virer" },
     { type: "grain", lieu: "grain", titre: "Le grain", but: 14, qui: "Tenir {but} rafales sur {nb}, équipage au rappel", nouveau: "Rafales sur toute la largeur, caisses à la dérive" },
     { type: "nuit", lieu: "nuit", titre: "La nuit au phare", but: 16, qui: "Allumer {but} balises sur {nb}", nouveau: "La nuit : le phare montre les balises, un instant" },
     { type: "spi", lieu: "alizes", titre: "Le grand spi", vf: .84, but: 5, qui: "Doubler {but} voiliers avant la ligne", nouveau: "Vent arrière sous spi, caisses à la dérive" },
@@ -59,7 +59,7 @@
   ];
   const NOMS = ["La Gélule", "Le Flacon", "L'Ampoule", "La Pipette", "Le Mortier", "La Fiole"];
   // Même régate pour tous et à chaque essai : le tirage retenu par niveau (voile-etalon.js choisir) ; 0 au-delà.
-  const TIRAGES = [4, 4, 0, 3, 1, 1, 1, 0, 0, 11, 6], graineDe = n => PharmacoSocle.graineNiveau("voile", n, TIRAGES[n] || 0);
+  const TIRAGES = [4, 4, 0, 3, 1, 1, 7, 0, 0, 11, 6], graineDe = n => PharmacoSocle.graineNiveau("voile", n, TIRAGES[n] || 0);
   // Le barème, en points du premier niveau. En route : style, les beaux gestes d'une régate sans faute ; quart, chaque quart du parcours ; fait, ce que demande l'objectif, réparti sur tout ce qu'il y a à prendre ; canon ; plafond, tant que l'objectif n'est pas tenu.
   // À l'arrivée, une ligne nommée par gain : prime, l'objectif, plus s'il en manque pour faire mille ; marque, ce qui dépasse l'objectif ; chrono, le temps rapporté à celui du guide, qui navigue sans faute ; soin, les beaux gestes ; juste, le rappel au bon instant ; net, aucune faute, une, deux.
   const BAR = { style: 560, quart: 40, fait: 90, canon: 30, plafond: 990, prime: 180, marque: 430, chrono: 270, soin: 380, juste: 280, net: [140, 40, 10], cal: [12, 5, -.03, .09] };
@@ -102,8 +102,8 @@
     /* Les risées : ovales sombres, ou rafales qui barrent toute la largeur. */
     for (let z0 = p.raf ? 48 : 36, i = 0; z0 < L - (p.raf ? 26 : 20); z0 += p.ecart) {
       let z = z0 + (al() - .5) * p.ecart * (p.raf ? .4 : .16);
-      let x = p.rec ? s.chem(z) : cote(p.amp); if (p.bou) { const q = s.B.filter(b => b.z > z)[0], r = s.B.filter(b => b.z <= z).pop(); x = ((q ? q.x + q.c * 2.4 : 0) + (r ? r.x + r.c * 2.4 : 0)) / 2; z = q && r ? (q.z + r.z) / 2 : z; } if (p.bal) { const q = s.D.filter(b => b.z > z)[0], r = s.D.filter(b => b.z <= z).pop(); if (q && r) { x = (q.x + r.x) / 2; z = (q.z + r.z) / 2; } }
-      const g = { z, x, rx: p.raf ? 99 : p.rec ? 3.6 : p.type === "risees" ? 3.8 : 4.5, rz: p.raf ? 8 : p.type === "risees" ? 8 : 7, f: p.raf ? 1 : .8 + .2 * al(), i: i++, raf: !!p.raf, ph: al() * 9 }; if (!s.B.some(b => b.grande && Math.abs(b.z - z0) < 14)) s.R.push(g);
+      let x = p.rec ? s.chem(z) : cote(p.amp); if (p.bou) { const q = s.B.filter(b => b.z > z)[0], r = s.B.filter(b => b.z <= z).pop(); if (!(q && r) || q.z - r.z < p.ecart * 1.9) { x = ((q ? q.x + q.c * 2.4 : 0) + (r ? r.x + r.c * 2.4 : 0)) / 2; z = q && r ? (q.z + r.z) / 2 : z; } } if (p.bal) { const q = s.D.filter(b => b.z > z)[0], r = s.D.filter(b => b.z <= z).pop(); if (q && r) { x = (q.x + r.x) / 2; z = (q.z + r.z) / 2; } }
+      const g = { z, x, rx: p.raf ? 99 : p.rec ? 3.6 : p.type === "risees" ? 3.8 : 4.5, rz: p.raf ? 8 : p.type === "risees" ? 8 : 7, f: p.raf ? 1 : .8 + .2 * al(), i: i++, raf: !!p.raf, ph: al() * 9 }; if (!s.B.some(b => b.grande && Math.abs(b.z - z0) < 14) && !s.R.some(r => Math.abs(r.z - g.z) < 9)) s.R.push(g); // jamais deux risées au même endroit
     }
     if (p.cai) for (let z = 64; z < L - 20; z += 27 + al() * 14) s.K.push({ z, x: (al() * 2 - 1) * (p.demi - 4), r: .7, k: "caisse", i: s.K.length });
     s.j = bateau(0, { moi: true, col: 0 }); s.j.e = 1;
@@ -182,7 +182,7 @@
       if (dd && !g.entree) { g.entree = s.t; g.fort = 0; g.tenu = 0; g.dur = 0; g.d0 = s.dess; const q = s.t - b.tp; g.q = b.app && q <= REGL.fen[0] && b.tp - b.tp0 > REGL.pause ? 1 : 0; g.deja = b.app; if (g.q) parfait(s, g, -q); }
       if (g.entree) {
         const q = s.t - g.entree; if (dd) { g.dur += PAS; if (b.app) g.tenu += PAS; if (!g.q && !g.deja && b.tp >= g.entree && q <= REGL.fen[1] + Math.max(0, s.cal) && b.tp - b.tp0 > REGL.pause) { g.q = 1; parfait(s, g, b.tp - g.entree); } if (!g.pris && g.dur > .24) { g.pris = 1; s.st.risees++; if (!g.cpt) { g.cpt = 1; s.ecN++; s.ecS += .5; } if (p.type === "risees") { fait(s); dit(s, "prise", g); } else dit(s, "risee", g); } }
-        if (!dd && (q > .3 || z > g.z)) { g.clos = 1; if (g.raf) { const ok = g.tenu > .62 * g.dur && s.dess === g.d0; if (ok) { fait(s); dit(s, "tenue", g); if (!g.q) geste(s, 0); } else { geste(s, -1); dit(s, "lachee", g); } } else if (g.pris && !g.q) { if (g.tenu > .4 * g.dur) geste(s, 0); } }
+        if (!dd && (q > .3 || z > g.z)) { g.clos = 1; if (g.raf) { const ok = g.tenu > .62 * g.dur && s.dess === g.d0; if (ok) { fait(s); dit(s, "tenue", g); if (!g.q) geste(s, 0); } else { if (s.dess === g.d0) geste(s, -1); dit(s, "lachee", g); } } else if (g.pris && !g.q) { if (g.tenu > .4 * g.dur) geste(s, 0); } }
       } else if (z > g.z + g.rz) { g.clos = 1; if (p.type === "risees") dit(s, "loupee", g); }
     }
     for (const q of s.B) { if (q.fait || q.z > z || q.z <= z0 - .001) continue; const d = (b.x - q.x) * q.c; q.d = d; const r = q.grande ? 1.35 : .75; if (d > -.3 && d < (q.grande ? 99 : 7.5)) { q.fait = 1; if (!q.grande && p.type === "bouees") fait(s); if (d < r + .35) { b.v *= .86; b.ch = .25; geste(s, 0); dit(s, "frotte", q); } else if (d < r + REGL.ras) { s.st.ras++; geste(s, 1); b.turbo = Math.max(b.turbo, .7); dit(s, "ras", q); } else { geste(s, 0); dit(s, "bouee", q); } } else { q.fait = -1; geste(s, -1); if (q.grande) b.v *= .7; dit(s, "ratee", q); } }
@@ -595,7 +595,7 @@ c=mix(c,brume,(1.-exp(-D*opt.z))*(1.-da*.5));gl_FragColor=vec4(c,1.);}`;
     function bandeau() {
       g.fillStyle = lin(g, 0, 0, 0, HAUT, ["#2C0C7C", "#1B0650"]); g.fillRect(0, 0, W, HAUT); g.fillStyle = Y; g.fillRect(0, HAUT - 1.5, W, 1.5); const bl = (x, al, a, l, c, px) => { mot(g, a, x, 20, px || 20, c || C, al); mot(g, l, x, 38, 10.5, "#D9CCF5", al); }, y = p.type, reste = p.tq - s.tt;
       if (p.f) bl(14, "left", Math.round(100 * borne(b.z / p.L, 0, 1)) + " %", "du parcours", Y); else if (y === "recifs") bl(14, "left", s.chocs + " / " + p.but, "chocs", s.chocs < p.but ? VERT : ORANGE); else if (y === "vol") bl(14, "left", virg(s.volT) + " s", "en vol", s.volT >= p.but ? VERT : Y); else if (y === "duel" || y === "regate") { const k = s.fini && s.place || placeDe(s); bl(14, "left", rangT(k), "sur " + (p.riv + 1), k <= (p.but || 1) ? VERT : ORANGE); } else bl(14, "left", s.faits + " / " + p.but, { risees: "risées", bouees: "bouées", grain: "rafales", nuit: "balises", spi: "doublés" }[y], s.faits >= p.but ? VERT : Y);
-      mot(g, virg(s.tt), 180, 27, 26, p.f && reste < 6 ? "#FF9A86" : C); if (p.f) bl(346, "right", p.tq + " s", "à battre", Y); else if (y === "vol") bl(346, "right", p.but + " s", "à tenir", Y); else if (y === "duel" || y === "regate") { bl(346, "right", y === "duel" ? "1er" : rangT(p.but), y === "duel" ? "à prendre" : "au moins", Y); } else if (y === "recifs") bl(346, "right", Math.max(0, Math.round(p.L - b.z)) + " m", "à courir", Y); else bl(346, "right", "sur " + (y === "spi" ? p.riv : p.nb), Math.max(0, Math.round(p.L - b.z)) + " m à courir", Y);
+      bl(180, "center", virg(s.tt) + " s", "en course", p.f && reste < 6 ? "#FF9A86" : C, 22); if (p.f) bl(346, "right", p.tq + " s", "à battre", Y); else if (y === "vol") bl(346, "right", p.but + " s", "à tenir", Y); else if (y === "duel" || y === "regate") { bl(346, "right", y === "duel" ? "1er" : rangT(p.but), y === "duel" ? "à prendre" : "au moins", Y); } else if (y === "recifs") bl(346, "right", Math.max(0, Math.round(p.L - b.z)) + " m", "à courir", Y); else bl(346, "right", "sur " + (y === "spi" ? p.riv : p.nb), Math.max(0, Math.round(p.L - b.z)) + " m à courir", Y);
       const X = z => 14 + 332 * borne(z / p.L, 0, 1); arr(g, 14, 49, 332, 3.4, 1.7, "rgba(185,166,240,.35)"); for (const q of s.B) if (q.grande || y === "bouees") rond(g, X(q.z), 50.700, q.grande ? 3 : 2, q.fait > 0 ? VERT : q.fait < 0 ? "#6B5C98" : "#EC7739"); for (const q of s.G) rond(g, X(q.z), 50.7, 3.4, ROBES[q.col].rep); rond(g, X(b.z), 50.7, 5, N); rond(g, X(b.z), 50.7, 4, "#FFD84A");
     }
 

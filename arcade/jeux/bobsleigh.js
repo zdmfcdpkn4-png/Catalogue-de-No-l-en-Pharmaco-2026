@@ -151,7 +151,7 @@
     S.aide = n < 4 ? 17 : n < 6 ? 28 : Math.max(0, 17 - 1.35 * n); caler(S); descente(S, 0); S.phase = "fiche"; return S;
   }
   // Le multiplicateur monte d'un demi-point à chaque geste parfait de suite (virage doré, départ canon), de x1 à x4 ; un choc lui retire un point et demi.
-  const monter05 = m => Math.min(4, m + 0.5), baisser = s => { s.mu = Math.max(1, s.mu - 1.5); }, dernier = (T, i, j, v) => i === T.ms.length - 1 && j >= v - 2, CHUTE = 1.5;
+  const monter05 = m => Math.min(4, m + 0.5), baisser = s => { s.mu = Math.max(1, s.mu - 1.5); }, dernier = (T, i, j, v) => i === T.ms.length - 1 && j >= v - 2, CHUTE = 1.5, SEUL = 6;
   // Les points, comptés pour le niveau 1. style : tous les gestes d'une descente sans faute ; quart : un intermédiaire ; plafond : le plus haut avant l'objectif ;
   // prime : l'objectif ; chrono, soin (selon les fautes), ligne (écart à la ligne dorée), depart : les lignes de l'arrivée ; cal : recentrage de la poussée.
   const BAR = { style: 640, quart: 35, plafond: 990, prime: 200, chrono: 420, soin: [400, 270, 180, 100, 40], ligne: 390, depart: 310, cal: [12, 5, -0.03, 0.09] };
@@ -228,7 +228,8 @@
   function solder(s) {
     if (!s.reussi || !s.guide) return; const g = s.guide, G = s.gains, f = fautes(s), plus = (m, x) => { if (x > 0) { const v = encaisser(s, x); if (v) G.push([m, v]); } }; s.acquis = true; s.resteP = 0;
     plus(s.riv ? "Première place" : "Objectif atteint", Math.max(BAR.prime, 1000 - s.caisse / s.coef));
-    plus("Chrono : " + virg(s.tot, 1) + " s", BAR.chrono * borne((g.t * 1.12 - s.tot) / (g.t * 0.12), 0, 1.2));
+    // Un retournement resté seul se paie à la ligne des accrocs : le temps qu'il a coûté n'est pas compté une seconde fois.
+    const seul = s.chutes === 1, tc = s.tot - (seul ? SEUL : 0); plus((seul ? "Chrono, chute déduite : " : "Chrono : ") + virg(tc, 1) + " s", BAR.chrono * borne((g.t * 1.12 - tc) / (g.t * 0.12), 0, 1.2));
     plus(f ? pl(f, "accroc", "accrocs") : "Aucun accroc", BAR.soin[f] || 0);
     plus("Ligne dorée : " + Math.round(100 * s.ecS / s.onT) + " cm d'écart", BAR.ligne * borne((g.ecart + 0.13 - s.ecS / s.onT) / 0.13, 0, 1));
     plus("Poussée", BAR.depart * borne((s.qp.reduce((a, b) => a + b, 0) / s.qp.length - 0.4) / 0.6, 0, 1));
@@ -566,7 +567,7 @@ void main(){ vec3 r=normalize(cf+cr*X.x+cu*X.y); float az=atan(r.x,r.z)/6.28318,
     const ecartT = () => s.phase === "pousse" || s.phase === "pret" || s.phase === "fiche" ? 0 : s.tm0 - lire(P1.tnd, Math.min(s.d, P1.L)) * s.ref / P1.tn, placeVue = () => { if (s.place) return s.place; const u = borne(lire(P1.tnd, Math.min(s.d, P1.L)) / P1.tn, 0, 1), t = s.tot; return 1 + s.riv.filter(r => (s.i ? r.t[0] : 0) + r.t[s.i] * u < t).length; };
     function tableau() {
       const g = ctx.createLinearGradient(0, 0, 0, 34); g.addColorStop(0, "rgba(27,5,82,.96)"); g.addColorStop(1, "rgba(38,7,109,.84)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 33); ctx.fillStyle = OR; ctx.fillRect(0, 32.5, W, 1.5); const b = T.but;
-      texte(ctx, virg(s.tot, 1), 10, 17, 21, C, "left"); const e = ecartT(); if (s.d > 60) { const c = e <= 0 ? VERT : "#FF9A7C", y = e <= 0 ? 12 : 21; ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(66, y + (e <= 0 ? 8 : -8)); ctx.lineTo(61, y); ctx.lineTo(71, y); ctx.closePath(); ctx.fill(); texte(ctx, virg(Math.abs(e), 1), 76, 17, 13, c, "left"); }
+      texte(ctx, virg(s.tot, 1), 10, 17, 21, C, "left"); const xs = 10 + ctx.measureText(virg(s.tot, 1)).width + 4, xe = s.tot < 99.9 ? 80 : 90, e = ecartT(); texte(ctx, "s", xs, 18.5, 14, C, "left"); if (s.d > 60) { const c = e <= 0 ? VERT : "#FF9A7C", y = e <= 0 ? 12 : 21; ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(xe, y + (e <= 0 ? 8 : -8)); ctx.lineTo(xe - 5, y); ctx.lineTo(xe + 5, y); ctx.closePath(); ctx.fill(); texte(ctx, virg(Math.abs(e), 1) + " s", xe + 9, 17, 13, c, "left"); }
       const Q = [], P0 = (t, ok, ko) => Q.push([t, ok, ko]); if (b.p) { const p = placeVue(); P0(p + (p > 1 ? "e" : "er") + " sur 5", p <= 1, p > 2); } if (b.l) P0("dorés " + s.eu.l + "/" + b.l, s.eu.l >= b.l); if (b.c) P0("série " + Math.max(s.serie, s.eu.c >= b.c ? b.c : 0) + "/" + b.c, s.eu.c >= b.c); if (b.s) P0("secteurs " + s.eu.s + "/" + b.s, s.eu.s >= b.s); if (b.e) P0("à bord " + s.eu.e + "/" + b.e, s.eu.e >= b.e); if (b.r) { const q = P1.ra[s.ir]; P0("radars " + s.eu.r + "/" + b.r, s.eu.r >= b.r); if (q && s.phase === "glisse" && q.d - s.d < s.v * 2.6) P0(q.v + " km/h", s.v * 3.6 >= q.v); } if (b.t) P0("sous " + virg(b.t, b.t % 1 ? 1 : 0) + " s", s.fini && s.tot <= b.t, s.tot > b.t);
       Q.slice(0, 2).forEach((q, i) => { const l = 104, x = W - 8 - (Q.slice(0, 2).length - i) * (l + 5) + 5; puce(x, 5.5, l, (q[1] ? "✓ " : q[2] ? "✕ " : "") + q[0], q[1] ? VERT : q[2] ? "#FFB59E" : C, q[1] ? "rgba(92,240,160,.2)" : q[2] ? "rgba(255,110,80,.22)" : ""); });
     }
