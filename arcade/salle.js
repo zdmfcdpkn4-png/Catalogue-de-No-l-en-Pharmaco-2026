@@ -226,7 +226,7 @@ function niveauPropre(A) {
   const { g, n } = partie, moi = partie, V = A.niveau(n), t0 = performance.now(), rendre = PharmacoSocle.garder($("#ja-zone")); let fini = false;
   document.documentElement.classList.add("eg-plein"); $("#ja-zone").classList.add("jeu"); musique(); direMix(); sonner("debut", g.n, n);
   barre((partie.titre ? partie.titre + " : " : "Niveau " + (n + 1) + " : ") + h(V.titre), h(V.objectif), partie.total);
-  const arret = A.jouer($("#ja-zone"), { niveau: n, fiche: !partie.suite && !A.regles, memoire: partie.memoire, elan: Boolean(partie.elan), onScore: v => { if (!fini && partie === moi && bandeau) { bandeau.maj(v); bandeau.dire(direRival(moi.total + borne(Math.round(Number(v) || 0), 0, 3000 * ARC.coef(n)))); } }, onFin: R => {
+  const arret = A.jouer($("#ja-zone"), { niveau: n, fiche: !partie.suite && !A.regles, memoire: partie.memoire, elan: Boolean(partie.elan), onScore: (v, e) => { if (!fini && partie === moi && bandeau) { bandeau.maj(v, e); bandeau.dire(direRival(moi.total + borne(Math.round(Number(v) || 0), 0, 3000 * ARC.coef(n)))); } }, onFin: R => {
     if (fini || partie !== moi) return; fini = true; rendre(); const max = 3000 * ARC.coef(n), pts = Math.round(borne(Number(R.score) || 0, 0, max) / 10) * 10, S = moi.stats; moi.t += (performance.now() - t0) / 1000;
     (A.stats || []).forEach(d => { const v = Math.max(0, Math.round(Number(R.stats && R.stats[d.cle]) || 0)); S[d.cle] = d.max ? Math.max(S[d.cle] || 0, v) : (S[d.cle] || 0) + v; });
     const s = A.niveau(n + 1); nettoyer(); bilanNiveau(Boolean(R.reussi), pts, h(R.detail || ""), { titre: h(s.titre), texte: h(s.nouveau || s.objectif) }, (A.stats || []).map(d => [d.nom, Math.max(0, Math.round(Number(R.stats && R.stats[d.cle]) || 0))]).filter(x => x[1]));
