@@ -30,9 +30,9 @@
   const NIVEAUX = [
     { type: "slalom", lieu: "matin", titre: "La piste verte du préparatoire", par: .88, gr: 1, ch: .2, f: 2.8, non: .5, ras: 1.15, fourche: .1, sch: 4, ecart: 40, amp: 1.3, larg: 9.6, nb: 19, pente: .24, rel: .6, frein: .0032, sinu: .2, aM: .33, adh: 16 },
     { type: "geant", lieu: "foret", titre: "Le géant des sapins", f: 2.8, pente: .29, non: .5, par: .93, sch: 5, ecart: 50, amp: 1.4, larg: 11.4, nb: 24, aM: .42, nouveau: "La relance : lâchez la carre à la porte" },
-    { type: "bosses", lieu: "midi", titre: "Le champ de bosses", par: .94, f: 1.55, nb: 7, nouveau: "Des bosses : levez le doigt sur la crête" },
-    { type: "slalom", lieu: "nuit", titre: "Le slalom de nuit", par: .89, f: 1.71, non: .27, pm: 1, vert: 2, sch: 8, ecart: 24, amp: .85, larg: 8.6, aM: .5, nb: 38, nouveau: "Verticales : glissez loin pour serrer la carre" },
-    { type: "superg", lieu: "glacier", titre: "Le super-géant du glacier", haut: .3, f: 1.75, non: .27, pm: 1, larg: 12, nb: 32, sauts: 4, nouveau: "Des sauts : levez le doigt juste avant la cassure" },
+    { type: "bosses", lieu: "midi", titre: "Le champ de bosses", par: .94, f: 1.8, nb: 7, nouveau: "Des bosses : levez le doigt sur la crête" },
+    { type: "slalom", lieu: "nuit", titre: "Le slalom de nuit", par: .89, f: 2.1, non: .4, pm: 1, vert: 2, sch: 8, ecart: 24, amp: .85, larg: 8.6, aM: .5, nb: 38, nouveau: "Verticales : glissez loin pour serrer la carre" },
+    { type: "superg", lieu: "glacier", titre: "Le super-géant du glacier", haut: .3, f: 2.05, non: .36, pm: 1, larg: 12, nb: 32, sauts: 4, nouveau: "Des sauts : levez le doigt juste avant la cassure" },
     { type: "parallele", lieu: "stade", titre: "Le parallèle du chalet de garde", f: 1.8, non: .27, pm: 1, larg: 6.2, ecart: 30, nb: 24, sch: 7, plaques: 3, nouveau: "Un adversaire, et des plaques d'élan à prendre" },
     { type: "poudre", lieu: "aube", titre: "La poudreuse balisée", par: .93, f: 1.2, qd: .7, doses: 60, oeuf: .5, nouveau: "Hors-piste : ampoules à prélever, sapins à éviter" },
     { type: "descente", lieu: "verglas", titre: "La descente verglacée", f: 1.24, nb: 30, sch: 7, vagues: [8, 19], pasV: 30, sauts: 4, verglas: 7, plaques: 4, nouveau: "Du verglas et des vagues, à plus de 130 km/h" },
