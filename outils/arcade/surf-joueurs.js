@@ -4,6 +4,7 @@
 let g = 11; const alea = () => { g = g + 0x6D2B79F5 | 0; let x = Math.imul(g ^ g >>> 15, 1 | g); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }, gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.73;
 const PROFILS = {
   pilote: { ecart: 0.012, oubli: 0, sens: 0, ose: 0.7, surprise: 0 },
+  expert: { ecart: 0.022, oubli: 0.002, sens: 0.001, ose: 1, surprise: 0.002 },
   adroit: { ecart: 0.042, oubli: 0.008, sens: 0.004, ose: 0.8, surprise: 0.01 },
   moyen: { ecart: 0.07, oubli: 0.025, sens: 0.015, ose: 0.45, surprise: 0.03 },
   maladroit: { ecart: 0.105, oubli: 0.045, sens: 0.025, ose: 0.2, surprise: 0.06 },
