@@ -32,9 +32,9 @@
     lac: { nom: "Élimination sur le lac", larg: 9, adh: .98, libre: 1, riv: 5, but: 2, fissures: 6, vent: 1.16, elim: 1 },
   };
   const NIVEAUX = [
-    { type: "chrono", lieu: "matin", titre: "L'anneau du matin", adh: 1.3, f: 1.195, g: .12 },
-    { type: "duel", lieu: "alpage", titre: "Le duel en couloirs", f: 1.155, g: 0.11, nouveau: "Un rival à côté, et les couloirs se croisent" },
-    { type: "courte", lieu: "halle", tours: 4.5, titre: "La piste courte à quatre", f: 1.175, g: 0.1, nouveau: "La poussée : pleine, glissez vers le haut pour doubler" },
+    { type: "chrono", lieu: "matin", titre: "L'anneau du matin", adh: 1.3, f: 1.28, g: .12 },
+    { type: "duel", lieu: "alpage", titre: "Le duel en couloirs", f: 1.23, g: 0.11, nouveau: "Un rival à côté, et les couloirs se croisent" },
+    { type: "courte", lieu: "halle", tours: 4.5, titre: "La piste courte à quatre", f: 1.26, g: 0.1, nouveau: "La poussée : pleine, glissez vers le haut pour doubler" },
     { type: "canal", lieu: "canal", fissures: 12, titre: "Le canal entre les saules", f: 1.145, g: .085, nouveau: "Des fissures à laisser passer, ou un tremplin à oser" },
     { type: "relais", lieu: "halle2", tours: 4, titre: "Le relais de la tournée", f: 1.15, g: 0.075, nouveau: "Lancez l'équipier quand le cercle se ferme" },
     { type: "poursuite", lieu: "soir", tours: 3, titre: "La poursuite à trois", f: 1.115, g: 0.072, nouveau: "Trois équipiers, un relais chacun, face au vent" },

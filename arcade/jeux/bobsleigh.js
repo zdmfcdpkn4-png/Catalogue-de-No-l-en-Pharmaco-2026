@@ -34,10 +34,10 @@
   const EC = [[55, 40], 46, [-75, 40], 42, [90, 39], 50, [-100, 38], 46, [65, 39], 42, [-118, 38], 52, [85, 38], 74];
   const FIN = [[-60, 46], 34, [85, 40], 30, [-120, 36], 34, [75, 40], 24, [-75, 40], 40, [160, 40], 36, [-90, 36], 30, [70, 40], 34, [-130, 40], 36, [85, 40], 70];
   const NIV = [
-    { court: "la piste d'école", titre: "La piste d'école", objectif: "Dorer 2 virages sur 7, en moins de 55 s", but: { l: 2, t: 55 },
+    { court: "la piste d'école", titre: "La piste d'école", objectif: "Dorer 3 virages sur 7, en moins de 56 s", but: { l: 3, t: 56 },
       regle: ["Une gélule sur patins, deux préparateurs, une piste douce.", "Un virage est doré quand on y suit la ligne dorée."],
       ms: [{ eng: "bob", lieu: "matin", a: 1.12, tr: [76].concat(EC) }] },
-    { court: "la luge", titre: "La luge seringue", objectif: "Moins de 54 s, dont 3 virages sur la ligne dorée", nouveau: "La luge : trois balancés, quatre coups de main, couché !", but: { t: 54, l: 3 },
+    { court: "la luge", titre: "La luge seringue", objectif: "Moins de 54 s, dont 2 virages sur la ligne dorée", nouveau: "La luge : trois balancés, quatre coups de main, couché !", but: { t: 54, l: 2 },
       regle: ["Une seringue sans aiguille, allongé dessus, pieds devant.", "Elle obéit vite : de petits gestes suffisent."],
       ms: [{ eng: "luge", lieu: "foret", a: 1.35, tr: [72, [-60, 42], 34, [70, 42], 30, [-100, 40], 44, [120, 40], 36, [-55, 38], 26, [60, 38], 40, [-130, 42], 40, [75, 40], 30, [-70, 42], 76] }] },
     { court: "le skeleton", titre: "Skeleton, tête la première", objectif: "Passer 4 radars sur 6 à la vitesse affichée", nouveau: "Au ras de la glace, six radars qui réclament de la vitesse", but: { r: 4 },
@@ -123,7 +123,9 @@
     const P1 = s.P, E = P1.E, k = lire(P1.k, s.d), a = angle(s.q), cmd = borne(s.cmd || 0, -1, 1); s.br += (cmd - s.br) * Math.min(1, dt / E.lag);
     // Aux premiers niveaux, le haut des grands murs retient un peu l'engin.
     const bordH = s.q > 0 ? lire(P1.ld, s.d) : lire(P1.lg, s.d), retient = s.aide && bordH > 3.6 ? -Math.sign(s.q) * s.aide * doux((Math.abs(s.q) - bordH + DEMI + 1.1) / 0.9) : 0;
-    const force = retient - s.v * s.v * k * Math.cos(a) - GR * Math.sin(a) + E.A * s.br * borne(s.v / 10, 0.3, 1); s.vq += (force - E.am * s.vq - (Math.abs(s.q) < F0 ? s.vq * 0.4 : 0)) * dt; s.q += s.vq * dt; s.g = hyp(s.v * s.v * k * Math.sin(Math.abs(a)) + GR * Math.cos(a), 0) / GR;
+    // Aux premiers niveaux, de moins en moins, un braquage vers la ligne dorée est aidé, et freiné en la rejoignant : un doigt en retard garde l'engin. Sans braquer, ou du mauvais côté, aucune aide.
+    const ec = s.ecart || 0, bon = s.rail ? borne(-cmd * Math.sign(ec) * 2.5, 0, 1) : 0, rail = s.rail ? -s.rail * bon * (borne(ec, -1.6, 1.6) * 5 + s.vq * 2.4) : 0;
+    const force = rail + retient - s.v * s.v * k * Math.cos(a) - GR * Math.sin(a) + E.A * s.br * borne(s.v / 10, 0.3, 1); s.vq += (force - E.am * s.vq - (Math.abs(s.q) < F0 ? s.vq * 0.4 : 0)) * dt; s.q += s.vq * dt; s.g = hyp(s.v * s.v * k * Math.sin(Math.abs(a)) + GR * Math.cos(a), 0) / GR;
     const or = Math.abs(s.q - lire(P1.or, s.d)), net = net0 === undefined ? doux((REG.tol * 1.5 - or) / (REG.tol * 0.9)) : net0; s.net = net; s.ecart = s.q - lire(P1.or, s.d);
     s.v += (accel(P1, s.d, s.v, net) - REG.braque * s.br * s.br - (net0 === undefined ? REG.givre * doux((or - 0.5) / 1.1) : 0)) * dt; s.mur = 0;
     // Les bords. En haut d'un grand mur, la force du virage emporte l'engin par-dessus : il se retourne. Ailleurs, il frotte.
@@ -148,7 +150,7 @@
     const T = tour(n), S = { n, T, h: hasard((graine || 1) * 7919 + n * 31), t: 0, tot: 0, temps: [], evt: [], msg: "", msgT: -9, msgC: 0, fini: false, reussi: false, eu: { r: 0, s: 0, l: 0, c: 0, e: 0 }, frot: 0, chutes: 0, serie: 0, qp: [], onl: 0, onT: 0, ecS: 0, caisse: 0, resteP: 0, acquis: false, gains: [], bon: 0, retards: retards || [], cal: 0, turbo: 0, mu: elan ? 1.5 : 1, just: 0, canons: 0, stats: { virages: 0, dores: 0, serie: 0, poussees: 0, pointe: 0, retournes: 0 } };
     S.obj = T.ms.reduce((a, M, i) => a + refs(T, i), 0); S.coef = 1 + S.n / 2; S.ref = null; S.guide = seul ? null : guide(T);
     if (T.riv) S.riv = RIVAUX.map(r => ({ nom: r.nom, c: r.c, t: T.ms.map((M, i) => refs(T, i) * r.d * (1 + (S.h() - 0.5) * 0.008)) }));
-    S.aide = n < 4 ? 17 : n < 6 ? 28 : Math.max(0, 17 - 1.35 * n); caler(S); descente(S, 0); S.phase = "fiche"; return S;
+    S.rail = [0.9, 1.3, 0.7, 0.35][n] || 0; S.aide = n < 4 ? 17 : n < 6 ? 28 : Math.max(0, 17 - 1.35 * n); caler(S); descente(S, 0); S.phase = "fiche"; return S;
   }
   // Le multiplicateur monte d'un demi-point à chaque geste parfait de suite (virage doré, départ canon), de x1 à x4 ; un choc lui retire un point et demi.
   const monter05 = m => Math.min(4, m + 0.5), baisser = s => { s.mu = Math.max(1, s.mu - 1.5); }, dernier = (T, i, j, v) => i === T.ms.length - 1 && j >= v - 2, CHUTE = 1.5, SEUL = 6;

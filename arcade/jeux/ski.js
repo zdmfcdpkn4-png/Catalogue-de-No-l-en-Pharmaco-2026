@@ -28,9 +28,9 @@
   };
   // sch : une ligne droite toutes les n portes, pour l'œuf ; vagues : à partir de quelles portes une ligne droite porte des vagues ; plaques : plaques d'élan ; pasV : mètres entre deux vagues.
   const NIVEAUX = [
-    { type: "slalom", lieu: "matin", titre: "La piste verte du préparatoire", par: .88, gr: 1, ch: .2, f: 2.06, non: .5, ras: 1.15, fourche: .1, sch: 4, ecart: 33, amp: 1.15, larg: 9, nb: 21, pente: .3, rel: .6, frein: .0032, sinu: .15, aM: .33, adh: 16 },
-    { type: "geant", lieu: "foret", titre: "Le géant des sapins", f: 1.8, non: .5, par: .93, sch: 5, ecart: 44, amp: 1.7, larg: 9.4, nb: 26, aM: .42, nouveau: "La relance : lâchez la carre à la porte" },
-    { type: "bosses", lieu: "midi", titre: "Le champ de bosses", par: .94, f: 1.33, nb: 7, nouveau: "Des bosses : levez le doigt sur la crête" },
+    { type: "slalom", lieu: "matin", titre: "La piste verte du préparatoire", par: .88, gr: 1, ch: .2, f: 2.8, non: .5, ras: 1.15, fourche: .1, sch: 4, ecart: 40, amp: 1.3, larg: 9.6, nb: 19, pente: .24, rel: .6, frein: .0032, sinu: .2, aM: .33, adh: 16 },
+    { type: "geant", lieu: "foret", titre: "Le géant des sapins", f: 2.8, pente: .29, non: .5, par: .93, sch: 5, ecart: 50, amp: 1.4, larg: 11.4, nb: 24, aM: .42, nouveau: "La relance : lâchez la carre à la porte" },
+    { type: "bosses", lieu: "midi", titre: "Le champ de bosses", par: .94, f: 1.55, nb: 7, nouveau: "Des bosses : levez le doigt sur la crête" },
     { type: "slalom", lieu: "nuit", titre: "Le slalom de nuit", par: .89, f: 1.71, non: .27, pm: 1, vert: 2, sch: 8, ecart: 24, amp: .85, larg: 8.6, aM: .5, nb: 38, nouveau: "Verticales : glissez loin pour serrer la carre" },
     { type: "superg", lieu: "glacier", titre: "Le super-géant du glacier", haut: .3, f: 1.75, non: .27, pm: 1, larg: 12, nb: 32, sauts: 4, nouveau: "Des sauts : levez le doigt juste avant la cassure" },
     { type: "parallele", lieu: "stade", titre: "Le parallèle du chalet de garde", f: 1.8, non: .27, pm: 1, larg: 6.2, ecart: 30, nb: 24, sch: 7, plaques: 3, nouveau: "Un adversaire, et des plaques d'élan à prendre" },
@@ -254,7 +254,7 @@
   // La racine : arriver à temps en passant ses portes, même larges, mène à la troisième étoile ; le ras, l'œuf et les centièmes font le reste.
   function score(s) {
     const p = s.p, m = p.manches || 1, dix = v => Math.round(v * p.coef / 10) * 10, av = p.doses ? borne((s.pris || 0) / s.but, 0, 1) : borne(s.st.portes / (s.G.length * m), 0, 1), vif = dix(Math.min(940, 560 * av + 380 * Math.min(1, s.mulS / plein(s.gestes, 1))));
-    if (!s.fin && !s.fini || !s.reussi) return vif; let v = REGL.base + 1500 * Math.pow(note(s) / parfait(s.n), .42); if (p.haut && v > 2250 && v < 2500) { const u = (v - 2250) / 250; v = 2250 + 250 * u * (p.haut + (1 - p.haut) * u ** 4); } // haut : au-dessus de l'or, le platine se mérite davantage ; l'or et le sans-faute ne bougent pas
+    if (!s.fin && !s.fini || !s.reussi) return vif; let v = REGL.base + 1500 * Math.pow(note(s) / parfait(s.n), .42); if (v > 2250 && v < 2500) { const u = (v - 2250) / 250, k = p.haut || .55; v = 2250 + 250 * u * (k + (1 - k) * u ** 4); } // haut : au-dessus de l'or, le platine se mérite davantage ; l'or et le sans-faute ne bougent pas
     return Math.max(vif, dix(Math.min(3000, v)));
   }
 

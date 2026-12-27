@@ -144,7 +144,7 @@
   // duel (deux échecs éliminent), chrono (cumul de kg en t secondes). part : ce que valent les adversaires, en part des records de l'athlète.
   const DESSINES = [
     { titre: "La réserve", lieu: "reserve", skin: "bidon", mode: "barres", mv: ["ar"], n: 2, e: 4, w: 0.27, w2: 0.23, bande: 0.2, seuil: 0.36, stab: 0.86, bas: 0.7, vol: 2.2, attend: 1, pardon: 1, coup: 0.6, recep: 2.2, soin: 2.5, plafond: 1 },
-    { titre: "Le quai au couchant", nouveau: "L'épaulé-jeté : épaules, jambes, puis bras tendus", lieu: "quai", skin: "bobine", mode: "barres", mv: ["ej"], n: 3, e: 6, w: 0.28, w2: 0.245, bande: 0.2, seuil: 0.14, stab: 0.86, bas: 0.74, vol: 1.6, recep: 1.5 },
+    { titre: "Le quai au couchant", nouveau: "L'épaulé-jeté : épaules, jambes, puis bras tendus", lieu: "quai", skin: "bobine", mode: "barres", mv: ["ej"], n: 2, e: 7, w: 0.55, w2: 0.47, bande: 0.28, seuil: 0.3, stab: 0.86, bas: 0.74, vol: 1.6, recep: 2.1, pardon: 1 },
     { titre: "Le gymnase", nouveau: "Premier concours : quatre essais, trois adversaires", lieu: "gymnase", skin: "comp", mode: "concours", mv: ["ar"], e: 4, place: 2, part: [0.86, 0.77, 0.67], vol: 1.25, w: 0.23, w2: 0.2, bande: 0.17, seuil: 0.16, stab: 0.95, bas: 0.7 },
     { titre: "La chambre froide", nouveau: "Sol givré : la barre dérive plus longtemps", lieu: "froid", skin: "glace", mode: "barres", mv: ["ar"], n: 3, e: 6, glisse: 1, w: 0.17, w2: 0.15, bande: 0.16, seuil: 0.18, stab: 0.9, bas: 0.8 },
     { titre: "Le duel de la cour", nouveau: "Duel : trois échecs et c'est fini, pour vous comme pour lui", lieu: "cour", skin: "fut", mode: "duel", mv: ["ej"], rival: 0.9, vies: 3, w: 0.25, w2: 0.22, bande: 0.15, seuil: 0.2, stab: 1, bas: 0.78 },

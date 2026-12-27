@@ -47,10 +47,10 @@
   // Les dix niveaux dessinés. lieu : décor, matière et lumière (LIEUX, plus bas). long : longueur en mètres, de la ligne de tir au premier flacon.
   // pente : dérive en px/s². but : points à atteindre sur 300. obs(m, h) : les obstacles de la manche m (0 à 9), h = hâte des mobiles.
   const DESSINES = [
-    { titre: "La paillasse", lieu: "paillasse", long: 14, but: 80, obs: () => [] },
-    { titre: "La réserve au complet", lieu: "reserve", long: 20, but: 75, nouveau: "20 m, des piles de cartons, puis un transpalette",
+    { titre: "La paillasse", lieu: "paillasse", long: 14, but: 68, obs: () => [] },
+    { titre: "La réserve au complet", lieu: "reserve", long: 20, but: 62, nouveau: "20 m, des piles de cartons, puis un transpalette",
       obs: (m, h) => [...plots([88, 420, 16], [272, 420, 16]), ...(m > 3 ? [{ t: "chariot", y: 330, l: 34, e: 13, amp: 205, v: (.9 + .05 * m) * h }] : [])] },
-    { titre: "La seringue de garde", lieu: "zac", long: 24, but: 70, nouveau: "24 m, une seringue sur son rail, puis un sas qui bat",
+    { titre: "La seringue de garde", lieu: "zac", long: 24, but: 62, nouveau: "24 m, une seringue sur son rail, puis un sas qui bat",
       obs: (m, h) => [{ t: "seringue", y: 372, l: 26, v: 1.4 * (1 + .03 * m) * h }, ...(m > 4 ? [{ t: "porte", y: 520, per: 3.4 / h, part: .7, g: 124 }] : [])] },
     { titre: "Le couloir en pente", lieu: "couloir", long: 34, but: 70, pente: 60, nouveau: "34 m en dévers, des brancards traversent",
       obs: (m, h) => [{ t: "joue", y0: 270, y1: 400 }, { t: "chariot", y: 600, l: 42, e: 14, amp: 215, v: .85 * h }, ...(m > 4 ? [{ t: "chariot", y: 430, l: 42, e: 14, amp: 215, v: 1 * h, ph: 1.6 }] : [])] },

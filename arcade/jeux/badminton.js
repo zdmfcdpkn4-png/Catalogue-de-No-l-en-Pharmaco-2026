@@ -42,7 +42,7 @@
   // Les niveaux. mode : match, bacs, dictee, patron, filet, survie ; but : ce qu'il faut réussir ; eux : points qu'on peut laisser ; sur : volants servis ; d : dureté ;
   // vent (m/s) ; flux : le vent tourne en plein échange ; feinte : l'adversaire lit votre bras armé ; or : point d'or à égalité ; x : corrections de la dureté ; prime : poids des primes au score.
   const NIVEAUX = [
-    { titre: "Le gymnase, la Recrue", court: "la Recrue", lieu: "gymnase", mode: "match", adv: ["recrue"], but: 4, eux: 5, d: 0, prime: 0.845 },
+    { titre: "Le gymnase, la Recrue", court: "la Recrue", lieu: "gymnase", mode: "match", adv: ["recrue"], but: 4, eux: 6, d: 0, prime: 0.845 },
     { titre: "La réserve, les bacs", court: "les bacs", lieu: "reserve", mode: "bacs", but: 8, sur: 13, d: 1.2, prime: 0.79, nouveau: "Un bac s'allume : amenez-y le viseur" },
     { titre: "Le toit, la Magasinière", court: "le toit au couchant", lieu: "toit", mode: "match", adv: ["magasin"], but: 5, eux: 6, d: 2.6, prime: 0.63, vent: 0.6, nouveau: "Le vent emporte le volant : visez à contre-courant" },
     { titre: "Le flux laminaire, l'Aseptique", court: "le flux laminaire", lieu: "zac", mode: "match", adv: ["aseptique"], but: 5, eux: 6, d: 3.4, prime: 0.57, feinte: 1, x: { err: 2.5, v: 1.22 }, nouveau: "La feinte : visez, il part, changez puis levez" },
