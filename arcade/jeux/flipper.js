@@ -104,16 +104,17 @@
   // Les missions d'un niveau : [genre, nombre]. Elles avancent toutes en même temps, dans l'ordre que le joueur veut.
   const MISSION = {
     etiq: k => "coller " + k + " étiquettes", rang: k => "vider " + k + (k > 1 ? " rayons" : " rayon"), rampe: k => "prendre la rampe" + (k > 1 ? " " + k + " fois" : ""),
-    charge: k => "charger " + k + " billes", jackpot: k => k + (k > 1 ? " jackpots" : " jackpot"), patron: () => "", glace: k => "dégivrer " + k + " flacons", ronde: k => "suivre " + k + " lampes de la ronde",
+    charge: k => "loger " + k + " billes dans le trou", jackpot: k => k + (k > 1 ? " jackpots" : " jackpot"), patron: () => "", glace: k => "dégivrer " + k + " flacons", ronde: k => "suivre " + k + " lampes de la ronde",
     aimant: k => "se faire attirer " + k + " fois", gauche: k => "livrer " + k + (k > 1 ? " billes" : " bille") + " à gauche", droite: k => k + " à droite", manege: k => "toucher " + k + " plots tournants", tour: k => "faire " + k + " tours de tourniquet",
   };
-  const COURT = { etiq: "ÉTIQUETTES", rang: "RAYONS", rampe: "RAMPE", charge: "AUTOCLAVE", jackpot: "JACKPOT", glace: "FLACONS GIVRÉS", ronde: "RONDE", aimant: "AIMANTS", gauche: "GAUCHE", droite: "DROITE", manege: "PLOTS", tour: "TOURS" };
+  const COURT = { etiq: "ÉTIQUETTES", rang: "RAYONS", rampe: "RAMPE", charge: "BILLES LOGÉES", jackpot: "JACKPOT", glace: "FLACONS GIVRÉS", ronde: "RONDE", aimant: "AIMANTS", gauche: "GAUCHE", droite: "DROITE", manege: "PLOTS", tour: "TOURS" };
+  // offert : une bille tout juste lancée, que rien n'a encore frappée, compte aussi ; seul le batteur martelé reste refusé.
   // gout : gouttières des côtés, 0 fermées, 1 à clapet (chacune renvoie la bille une fois), 2 ouvertes.
   const DESSINES = [
     { titre: "Le préparatoire", table: "preparatoire", missions: [["etiq", 4]], temps: 98, g: 780, gout: 0, filet: 14, franc: 1 },
     { titre: "La réserve", nouveau: "Des cartons à renverser : la rangée vide se relève", table: "reserve", missions: [["rang", 2]], temps: 66, g: 800, gout: 0, filet: 12, franc: 1 },
     { titre: "Le sas à deux étages", nouveau: "Quatre batteurs, et une rampe qui monte à l'étage", table: "sas", missions: [["rampe", 1], ["etiq", 3]], temps: 98, g: 810, gout: 0, filet: 14, franc: 1 },
-    { titre: "Le stérilisateur", nouveau: "Deux billes dans l'autoclave : multibille !", table: "sterilisateur", missions: [["charge", 2], ["jackpot", 1]], temps: 72, g: 820, gout: 1, filet: 10, franc: 1 },
+    { titre: "Le stérilisateur", nouveau: "Un trou qui garde la bille : la deuxième libère tout", table: "sterilisateur", missions: [["charge", 2]], temps: 59, g: 820, gout: 1, filet: 10, franc: 1, offert: 1 },
     { titre: "L'automate grippé", nouveau: "Premier patron de table, à l'étage, derrière ses cartons", table: "automate", missions: [["patron", 1]], temps: 110, g: 830, gout: 1, filet: 11, franc: 1 },
     { titre: "La chambre froide", nouveau: "Flacons givrés à briser, et le ventilateur s'en mêle", table: "froid", missions: [["glace", 7]], temps: 96, g: 840, gout: 1, filet: 13, franc: 1 },
     { titre: "Le quai de livraison", nouveau: "Trois rampes, un tapis roulant, un chariot à l'étage", table: "quai", missions: [["patron", 1], ["rampe", 1]], temps: 68, g: 850, gout: 1, filet: 14, franc: 1 },
@@ -218,7 +219,7 @@
   // Échelle commune : 1 000 à l'objectif, argent 1 875, or 2 250, platine 2 450, 3 000 au plus. Le butin (points gagnés après la mission, combos et
   // jackpots de tout le niveau) monte vite puis de moins en moins ; ETALON : [butin d'une unité, exposant], réglé par l'étalon
   // (exposant sous 1 aux tables où la multibille se mérite : sinon elle écrase tout le reste).
-  const ETALON = [[480, 0.8], [710, 1], [500, 0.65], [19160, 0.8], [830, 0.5], [520, 0.65], [4320, 0.5], [610, 0.65], [2920, 0.5], [940, 0.65], [11970, 0.5], [30680, 0.5], [540, 0.5], [1140, 0.5], [3990, 0.5], [13460, 0.5], [1620, 0.5], [970, 0.5], [37330, 0.65], [47230, 0.8]], unite = p => ETALON[p.base];
+  const ETALON = [[480, 0.8], [710, 1], [500, 0.65], [11510, 0.5], [830, 0.5], [520, 0.65], [4320, 0.5], [610, 0.65], [2920, 0.5], [940, 0.65], [11970, 0.5], [30680, 0.5], [540, 0.5], [1140, 0.5], [3990, 0.5], [13460, 0.5], [1620, 0.5], [970, 0.5], [37330, 0.65], [47230, 0.8]], unite = p => ETALON[p.base];
   const palier = g => 1150 * (1 - Math.exp(-g)) + 170 * g, AVANCE = 250;
   // Ce que vaut la partie, avant arrondi : sous 1 000 tant que la mission n'est pas remplie ; ensuite la mission, l'avance sur le chrono et le butin.
   const vaudrait = s => s.p.coef * (s.reussi ? 1000 + s.avanceP + palier(Math.pow(s.surplus / unite(s.p)[0], unite(s.p)[1])) : 640 * avance(s) + 280 * (1 - Math.exp(-s.pts * 0.12 / 280)));
@@ -345,7 +346,7 @@
   }
   const martele = (s, c) => s.vides2[c].filter(t => s.t - t < VIDE).length >= VIDES || s.coups[c].filter(t => s.t - t < RAFALE).length >= RAFALES;
   // La bille vaut-elle pour l'objectif ? Sinon, le dire, une fois de temps en temps.
-  function vaut(s, b, x, y, fort) { if (!(s.p.franc || fort) || b.franche) return true; if (s.t - s.mouT > 2.5) { s.mouT = s.t; evt(s, "mou", x, y, martele(s, "g") || martele(s, "d")); } return false; }
+  function vaut(s, b, x, y, fort) { if (!(s.p.franc || fort) || b.franche || s.p.offert && b.franche === undefined) return true; if (s.t - s.mouT > 2.5) { s.mouT = s.t; evt(s, "mou", x, y, martele(s, "g") || martele(s, "d")); } return false; }
 
   function unPas(s) {
     const dt = PAS, p = s.p, T = s.T, M = s.M;
@@ -572,7 +573,14 @@
   /* ================= Le dessin ================= */
   const ICI = (document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, "");
   const LOGO = new Image(); LOGO.src = ICI + "../../img/menu-pharmacogames.webp";   // chargé une fois pour toutes les tables ; sans l'image, un P
-  const { W, N, C: CR, Y, O, P, V, G, R, monter, boucle, texte, trait, vib } = PharmacoSocle, H = 620, HAUT = 52;
+  const { W, N, C: CR, Y, O, P, V, G, R, monter, boucle, texte, trait, vib } = PharmacoSocle, HAUT = 52, BANDE = 604;
+  // La bande du bas porte les deux touches des batteurs : elle prend la hauteur que l'écran laisse libre, et 54 au moins. Le plateau finit à BANDE.
+  let H = 658;
+  function hauteurPour(el) {
+    const av = el.previousElementSibling, vv = window.visualViewport, barre = av && av.classList.contains("eg-jbar") ? av.offsetHeight : 0;
+    if (!document.documentElement.classList.contains("eg-plein")) return 658;
+    return Math.max(658, Math.min(716, Math.floor(W * ((vv ? vv.height : window.innerHeight) - barre - 14) / ((vv ? vv.width : window.innerWidth) - 12))));
+  }
   const { picto } = PharmacoSocle;
   // Plateau en légère perspective : le haut est plus loin. k : échelle à cette profondeur ; z : hauteur au-dessus du plateau.
   const KT = 0.86, Y0 = 60, Y1 = 598;
@@ -702,7 +710,7 @@
     for (const [, L, i] of trie) volume(g, L, 0, i >= M.communs.length ? 15 : 13, i === 0 ? 6 : 4.4, teinte(i >= M.communs.length || i > 4 ? th.mur : "#8A83A6", -0.55), i >= M.communs.length || i > 4 ? th.mur : "#CFCAE0");
     q = g.createLinearGradient(0, Y1, 0, H); q.addColorStop(0, "#4A2016"); q.addColorStop(0.2, "#8C4A2C"); q.addColorStop(1, "#2A0F18"); g.fillStyle = q; g.fillRect(0, Y1 + 6, W, H); g.fillStyle = "rgba(255,255,255,.25)"; g.fillRect(0, Y1 + 6, W, 1.2);
     // Les plaques de consignes, de part et d'autre de la sortie.
-    texte(g, "PHARMACOTECHNIE", 180, H - 7.5, 8, "rgba(255,251,242,.75)");
+    texte(g, "PHARMACOTECHNIE", AXE, H - 9, 8, "rgba(255,251,242,.75)");
 
     let piste = null, rails = null;
     if (M.rampes.length) {
@@ -726,6 +734,7 @@
   const ALLEGE = { cran: 0, fige: false }, DEFINITION = [9, 1.5, 1];
   function jouer(el, opt) {
     const p = plan(opt.niveau), mem = opt.memoire || {}, s = creer(p, Math.floor(Math.random() * 1e9), mem.reserve || 0), T = p.T, M = s.M, th = THEMES[T.theme];
+    H = hauteurPour(el);
     const { cv, ctx, xDe, liberer } = monter(el, H), media = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = media("(pointer: coarse)"), calme = media("(prefers-reduced-motion: reduce)");
     cv.style.touchAction = "none"; cv.style.webkitTapHighlightColor = "transparent";
     cv.setAttribute("aria-label", "Le flipper du préparatoire. Batteur gauche : flèche gauche, touche S ou moitié gauche de l'écran. Batteur droit : flèche droite, touche L ou moitié droite. Lancer la bille : tenir puis relâcher un batteur. Secouer la table, trois fois par niveau : barre d'espace, ou toucher l'afficheur en haut.");
@@ -746,17 +755,20 @@
     const partir = () => { if (fiche && ficheT > 0.6) { fiche = false; doigts.clear(); touches.g = touches.d = false; vib("tic"); return true; } return fiche; };
     const secouerTable = () => { if (fiche || clos) return; if (secouer(s)) { vib("coup"); if (!calme) secousse = 0.3; } };
     let auDoigt = false; const enHaut = y => { const r = cv.getBoundingClientRect(); return (y - r.top) / r.height * H < HAUT; };
+    // La zone sensible dépasse le dessin : toute la moitié de l'écran, sous la toile comprise. Les boutons de la page gardent leur toucher.
+    const autour = n => n !== cv && !(n && n.closest && n.closest("button,a,input,select,textarea,label,[role=dialog],[role=button],.eg-jbar")), dessous = y => y > cv.getBoundingClientRect().bottom - 8;
+    const tactilesPage = e => { if (e.target !== cv) tactiles(e); };
     const tactiles = e => {
-      auDoigt = true; if (e.cancelable && e.target === cv) e.preventDefault();
-      if (e.type === "touchstart") { if (partir()) return; for (const d of e.changedTouches) if (enHaut(d.clientY)) secouerTable(); }
-      doigts.clear(); for (const d of e.touches) if (d.target === cv && !enHaut(d.clientY)) doigts.set("t" + d.identifier, xDe(d) < W / 2 ? "g" : "d"); maj();
+      auDoigt = true; if (e.cancelable && (e.target === cv || autour(e.target) && [...e.changedTouches].some(d => dessous(d.clientY)))) e.preventDefault();
+      if (e.type === "touchstart" && e.target === cv) { if (partir()) return; for (const d of e.changedTouches) if (enHaut(d.clientY)) secouerTable(); }
+      doigts.clear(); for (const d of e.touches) if ((d.target === cv || autour(d.target) && dessous(d.clientY)) && !enHaut(d.clientY)) doigts.set("t" + d.identifier, xDe(d) < W / 2 ? "g" : "d"); maj();
     };
     const appui = e => { if (auDoigt && e.pointerType === "touch") return; e.preventDefault(); cv.focus({ preventScroll: true }); if (partir()) return; if (enHaut(e.clientY)) return secouerTable(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} doigts.set(e.pointerId, (e.button === 2 || xDe(e) >= W / 2) ? "d" : "g"); maj(); };
     const relache = e => { doigts.delete(e.pointerId); maj(); }, survol = e => { if (e.pointerType === "mouse" && !e.buttons && doigts.has(e.pointerId)) relache(e); };
     const cote = e => { const k = e.key; return k === "ArrowLeft" || k === "s" || k === "S" ? "g" : k === "ArrowRight" || k === "l" || k === "L" ? "d" : null; }, champ = e => /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target && e.target.tagName || "");
     const enfonce = e => { if (champ(e) || e.ctrlKey || e.metaKey || e.altKey) return; const c = cote(e), autre = e.key === " " || e.key === "ArrowUp" || e.key === "Enter"; if (!c && !autre) return; e.preventDefault(); if (e.repeat) return; if (partir()) return; if (c) { touches[c] = true; maj(); } else if (e.key !== "Enter") secouerTable(); };
     const leve = e => { const c = cote(e); if (c) { touches[c] = false; maj(); } }, lache = () => { doigts.clear(); touches.g = touches.d = false; maj(); }, cache = () => { if (document.hidden) lache(); else rDecor = 0; };
-    const ECOUTES = [[cv, "pointerdown", appui], [cv, "pointerup", relache], [cv, "pointercancel", relache], [cv, "lostpointercapture", relache], [cv, "pointermove", survol], [window, "pointerup", relache], [window, "touchend", tactiles], [window, "touchcancel", tactiles], [document, "visibilitychange", cache], [window, "keydown", enfonce], [window, "keyup", leve], [window, "blur", lache], ...["touchstart", "touchmove", "touchend", "touchcancel"].map(n => [cv, n, tactiles, { passive: false }])];
+    const ECOUTES = [[cv, "pointerdown", appui], [cv, "pointerup", relache], [cv, "pointercancel", relache], [cv, "lostpointercapture", relache], [cv, "pointermove", survol], [window, "pointerup", relache], [window, "touchend", tactiles], [window, "touchcancel", tactiles], [document, "visibilitychange", cache], [window, "keydown", enfonce], [window, "keyup", leve], [window, "blur", lache], ...["touchstart", "touchmove", "touchend", "touchcancel"].map(n => [cv, n, tactiles, { passive: false }]), [document, "touchstart", tactilesPage, { passive: false }], [document, "touchmove", tactilesPage, { passive: false }]];
     ECOUTES.forEach(([c, n, f, o]) => c.addEventListener(n, f, o));
     const retirer = () => ECOUTES.forEach(([c, n, f, o]) => c.removeEventListener(n, f, o));
 
@@ -785,6 +797,23 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
       g.fillStyle = O; g.beginPath(); g.roundRect(-4.5, -11, 9, 13, 2); g.fill(); g.fillStyle = "#FFFFFF"; g.fillRect(-3, -14, 6, 4); g.fillRect(-4.5, -6, 9, 4);
       q = g.createLinearGradient(-r, -20, r, 6); q.addColorStop(0, "rgba(255,255,255,.85)"); q.addColorStop(0.45, "rgba(200,235,255,.35)"); q.addColorStop(1, "rgba(255,255,255,.6)"); g.fillStyle = q; g.strokeStyle = "#FFFFFF"; g.lineWidth = 1.4; g.beginPath(); for (let i = 0; i < 7; i++) g.lineTo(Math.cos(i * 0.898 + 0.3) * r, -9 + Math.sin(i * 0.898 + 0.3) * r * 0.9); g.closePath(); g.fill(); g.stroke();
       if (etat === 1) { g.strokeStyle = "#1F5E95"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-r * 0.7, -14); g.lineTo(-2, -9); g.lineTo(-5, 0); g.moveTo(-2, -9); g.lineTo(5, -13); g.lineTo(r * 0.8, -8); g.moveTo(5, -13); g.lineTo(6, -20); g.stroke(); } });
+
+    /* ----- les deux touches des batteurs, au dessin du pavé commun, dans la bande du bas ----- */
+    const uH = (H - 658) / 58, TOUCHES = [{ c: "g", x: 36 + 10 * uH, d: 1 }, { c: "d", x: 302 + 12 * uH, d: -1 }].map(o => Object.assign(o, { y: 631 + 28 * uH, r: 21 + 12 * uH, lum: 0, haut: 0 }));
+    function dTouches(dt) {
+      const pret = !fiche && !clos && s.billes.some(b => b.pret && !b.auto), appris = p.n > 0 || !s.neuve && !pret;
+      for (const o of TOUCHES) {
+        const bas = s[o.c], lance = pret && o.c === "d", bat = !appris && !bas && !calme ? Math.sin(horl * 4) : 0, k = o.r / 34; o.lum += ((bas ? 1 : lance ? 0.45 : 0) - o.lum) * Math.min(1, dt * (bas ? 22 : 7)); o.haut += ((bas ? 1 : 0) - o.haut) * Math.min(1, dt * 26);
+        if (o.lum > 0.02) { ctx.save(); ctx.beginPath(); ctx.rect(0, BANDE, W, H - BANDE); ctx.clip(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = o.lum * 0.55; const v = halo(Y); ctx.drawImage(v.c, o.x - 2 * o.r, o.y - 2 * o.r, 4 * o.r, 4 * o.r); ctx.restore(); }
+        const dessin = (g, t) => { g.lineCap = "round"; if (lance) { ressort(g, t); return; } g.scale(o.d * t / 40, t / 40); g.rotate(0.45 - 0.95 * o.haut); g.strokeStyle = N; g.lineWidth = 11; g.beginPath(); g.moveTo(-12, 0); g.lineTo(13, 0); g.stroke(); g.strokeStyle = O; g.lineWidth = 6; g.beginPath(); g.moveTo(-12, 0); g.lineTo(13, 0); g.stroke(); g.fillStyle = "#FFFBF2"; g.beginPath(); g.arc(-12, 0, 2.6, 0, 6.3); g.fill(); };
+        const ressort = (g, t) => { g.scale(t / 40, t / 40); const y = -4 + 9 * s.charge; g.strokeStyle = N; g.lineWidth = 3; g.beginPath(); for (let i = 0; i <= 6; i++) g.lineTo(i % 2 ? 8 : -8, y + (17 - y) * i / 6); g.stroke(); g.fillStyle = O; g.beginPath(); g.roundRect(-11, y - 4, 22, 5, 2.5); g.fill(); g.fillStyle = "#6D6886"; g.beginPath(); g.arc(0, y - 11, 6.5, 0, 6.3); g.fill(); g.fillStyle = "#FFFFFF"; g.beginPath(); g.arc(-2, y - 13, 2, 0, 6.3); g.fill(); };
+        ctx.globalAlpha = appris && !bas && !lance ? 0.82 : 1;
+        PharmacoSocle.pave.bouton(ctx, o.x, o.y, o.r, { couleur: "jaune", picto: dessin, jauge: lance && s.charge > 0 ? s.charge : undefined }, bas, { ech: 1 + 0.035 * bat }); ctx.globalAlpha = 1;
+        if (!tactile) { const q = o.r * 0.74; ctx.fillStyle = N; ctx.beginPath(); ctx.arc(o.x + o.d * q, o.y - q, 9, 0, 6.3); ctx.fill(); ctx.strokeStyle = Y; ctx.lineWidth = 1.2; ctx.stroke(); ctx.strokeStyle = CR; ctx.lineWidth = 2; ctx.lineCap = ctx.lineJoin = "round"; ctx.beginPath(); const X = o.x + o.d * q, Yy = o.y - q, z = -o.d; ctx.moveTo(X - z * 4.5, Yy); ctx.lineTo(X + z * 4.5, Yy); ctx.moveTo(X + z * 1.2, Yy - 3.4); ctx.lineTo(X + z * 4.5, Yy); ctx.lineTo(X + z * 1.2, Yy + 3.4); ctx.stroke(); }
+        const L = !appris ? [o.c === "g" ? "GAUCHE" : "DROITE"] : []; if (lance) L.push(s.charge > 0 ? "LÂCHEZ" : "TENEZ");
+        L.forEach((m, i) => texte(ctx, m, o.x + o.d * (o.r + 11), o.y - 4 + (i - (L.length - 1) / 2) * 15 * Math.max(0.9, k), 12.5 * Math.max(0.9, k), lance && i === L.length - 1 ? Y : CR, o.d > 0 ? "left" : "right"));
+      }
+    }
 
     /* ----- les pièces mobiles ----- */
     const ombre = (x, y, r, dx, dy, a) => { ctx.fillStyle = "rgba(4,0,20," + a + ")"; ctx.beginPath(); ctx.ellipse(px(x, y) + dx, py(y) + dy, r, r * 0.8, 0, 0, 6.3); ctx.fill(); };
@@ -965,7 +994,7 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
     }
 
     const PATRON = T.patrons ? { automate: "AUTOMATE", colis: "COLIS", chariot: "CHARIOT", coffre: "COFFRE" }[T.patrons[0].nom] : "";
-    const VISER = { etiq: "VISEZ LES ÉTIQUETTES", rang: "VISEZ LES CARTONS", rampe: "VISEZ LA RAMPE", charge: "VISEZ L'AUTOCLAVE", get jackpot() { return p.table === "coffre" ? "VISEZ LE TRÉSOR" : p.table !== "rush" ? "RECHARGEZ L'AUTOCLAVE" : s.multi ? "VISEZ LES RAMPES" : "RECHARGEZ LA CAGE"; }, patron: "VISEZ LE " + PATRON, glace: "BRISEZ LA GLACE", ronde: "VISEZ LA LAMPE", aimant: "VISEZ LES AIMANTS", gauche: "LIVREZ À GAUCHE", droite: "LIVREZ À DROITE", manege: "VISEZ LES PLOTS", tour: "LANCEZ LES TOURNIQUETS" };
+    const VISER = { etiq: "VISEZ LES ÉTIQUETTES", rang: "VISEZ LES CARTONS", rampe: "VISEZ LA RAMPE", charge: "VISEZ LE TROU", get jackpot() { return p.table === "coffre" ? "VISEZ LE TRÉSOR" : p.table !== "rush" ? "RECHARGEZ L'AUTOCLAVE" : s.multi ? "VISEZ LES RAMPES" : "RECHARGEZ LA CAGE"; }, patron: "VISEZ LE " + PATRON, glace: "BRISEZ LA GLACE", ronde: "VISEZ LA LAMPE", aimant: "VISEZ LES AIMANTS", gauche: "LIVREZ À GAUCHE", droite: "LIVREZ À DROITE", manege: "VISEZ LES PLOTS", tour: "LANCEZ LES TOURNIQUETS" };
     if (PATRON === "AUTOMATE") VISER.patron = "VISEZ L'AUTOMATE";
     /* ----- l'afficheur : score, message, chrono ; dessous, les missions et les billes ----- */
     function panneau() {
@@ -1022,7 +1051,7 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
     const son = k => { try { const B = window.PharmacoBilan, [f, type, g] = p.S.son; if (B && B.note) B.note(f * Math.pow(2, g[Math.max(0, Math.min(10, k | 0))] / 12), 0, 0.17, type === "sine" ? 0.13 : type === "triangle" ? 0.11 : 0.05, type); } catch (e) {} }; let gel = 0, dernier = 0; const geler = d => { if (!calme) gel = Math.max(gel, d); };        // micro-arrêt sur les grands moments
     const JOUE = {
       type: e => annoncer("Bille " + NOMS_B[e.v].toLowerCase(), Y), tube: () => { annoncer("Pneumatique", "#8FE0E8"); vib("ok"); for (let i = 0; i < 4; i++) setTimeout(() => { if (!clos) son(i * 2); }, i * 170); }, aimant: () => { vib("tic"); son(1); }, fosse: () => { annoncer("Rampe levée : raté", O); vib("rate"); }, tresor: e => { bulle(e.x, e.y, "Trésor +" + e.v, Y); vib("bravo"); gerbe(e.x, e.y, 26, 200); }, levier: e => { annoncer(e.v ? "Voie de droite" : "Voie de gauche", "#7BE0B0"); vib("ok"); son(2); }, pont: () => {}, plot: e => gerbe(e.x, e.y, 5, 110),
-      mou: e => { annoncer(e.v ? "Batteur martelé : mou" : "Frappez la bille d'abord", O); bulle(e.x, e.y, "Ne compte pas", CR); vib("rate"); },
+      mou: e => { annoncer(e.v ? "Un seul coup, au bon moment" : "Renvoyez-la d'un batteur", O); bulle(e.x, e.y, e.v ? "Batteur martelé : sans force" : "D'abord un coup de batteur", CR); vib("rate"); },
       choc: e => { gerbe(e.x, e.y, Math.min(8, 2 + e.v), 90); if (horl - tic > 0.09) { tic = horl; vib("tic"); if (e.v < 9) son(e.v - 1); } },
       servie: () => {}, lance: () => vib("coup"),
       filet: () => { annoncer(s.multi ? "Bille sauvée" : "Le filet la rattrape", "#8FC7E8"); vib("ok"); }, perdue: () => { annoncer(s.reussi ? "Bille perdue" : s.stock > 0 ? "Bille perdue" : "Plus de bille", O); vib("rate"); },
@@ -1054,7 +1083,7 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
 
     // Une bille hors de l'image (multibille sur deux étages) : un repère au bord, à son aplomb.
     function reperes() {
-      for (const b of s.billes) if (!b.lane && !b.bloquee) { const [x, y] = ecran(px(b.x, b.y), py(b.y)), h = y < HAUT + 2; if (!h && y < H + 6) continue; const Yy = h ? HAUT + 20 : H - 20, c = h ? -1 : 1; ctx.fillStyle = Y; ctx.strokeStyle = N; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, Yy + c * 15); ctx.lineTo(x - 7, Yy + c * 6); ctx.lineTo(x + 7, Yy + c * 6); ctx.closePath(); ctx.fill(); ctx.stroke(); poser(bille(), x, Yy, 0.7); }
+      for (const b of s.billes) if (!b.lane && !b.bloquee) { const [x, y] = ecran(px(b.x, b.y), py(b.y)), h = y < HAUT + 2; if (!h && y < BANDE + 6) continue; const Yy = h ? HAUT + 20 : BANDE - 20, c = h ? -1 : 1; ctx.fillStyle = Y; ctx.strokeStyle = N; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, Yy + c * 15); ctx.lineTo(x - 7, Yy + c * 6); ctx.lineTo(x + 7, Yy + c * 6); ctx.closePath(); ctx.fill(); ctx.stroke(); poser(bille(), x, Yy, 0.7); }
     }
     const calque = c => { if (!S) return ctx.drawImage(c, 0, 0, W, H); const k = c.width / W, y = Math.max(0, Math.floor((S + cam) * k)), h = Math.min(c.height - y, Math.ceil(H * k) + 1); ctx.drawImage(c, 0, y, c.width, h, 0, y / k - S, W, h / k); };
     let pleine = 0, posee = -1;
@@ -1099,13 +1128,13 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
       }
       for (let i = 0; i < LAMPES.length; i += 5) eclairer(LAMPES[i], LAMPES[i + 1], 6, LAMPES[i + 2], LAMPES[i + 3], LAMPES[i + 4]);
       for (const e of etincelles) { ctx.globalAlpha = Math.max(0, 1 - e.t / 0.5); ctx.fillStyle = e.c; ctx.beginPath(); ctx.arc(e.x, e.y, 2.2, 0, 6.3); ctx.fill(); }
-      ctx.globalAlpha = 1; if (S) { ctx.restore(); reperes(); }
+      ctx.globalAlpha = 1; if (S) { ctx.restore(); if (cam < -2) { const k = decor.fond.width / W; ctx.drawImage(decor.fond, 0, (S + BANDE) * k, decor.fond.width, (H - BANDE) * k, 0, BANDE, W, H - BANDE); } reperes(); }
       if (!calme && !ALLEGE.cran) { const q = ctx.createLinearGradient(40, 60, 250, 420); q.addColorStop(0.28, "rgba(255,255,255,0)"); q.addColorStop(0.36, "rgba(255,255,255,.06)"); q.addColorStop(0.47, "rgba(255,255,255,.02)"); q.addColorStop(0.5, "rgba(255,255,255,0)"); ctx.fillStyle = q; ctx.fillRect(0, HAUT, W, H - HAUT); }   // reflet de la vitre
       ctx.lineJoin = "round"; for (const b of bulles) { const u = b.t / 1.1; ctx.globalAlpha = u > 0.7 ? (1 - u) / 0.3 : 1; ctx.font = "800 14px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const m = ctx.measureText(b.m).width / 2 + 6, [bx, by] = ecran(b.x, b.y), x = Math.max(m, Math.min(W - m, bx)), y = Math.max(HAUT + 12, Math.min(H - 30, by) - 14 - (calme ? 0 : u * 24)); ctx.strokeStyle = "#12033A"; ctx.lineWidth = 4.5; ctx.strokeText(b.m, x, y); ctx.fillStyle = b.c; ctx.fillText(b.m, x, y); }
       ctx.globalAlpha = 1;
-      if (!fiche && !clos && s.billes.some(b => b.pret && !b.auto) && s.charge === 0) { ctx.fillStyle = "rgba(18,3,58,.88)"; ctx.beginPath(); ctx.roundRect(56, py(330) - 24, 238, 48, 16); ctx.fill(); texte(ctx, p.S.haut ? "Tenez, puis relâchez : la bille tombe" : "Tenez, puis relâchez : la bille part", 175, py(330) - 8, 12.5, Y); texte(ctx, tactile ? "à gauche ou à droite, au choix" : "flèche gauche ou droite, ou clic", 175, py(330) + 10, 11.5, CR); }
+      if (!fiche && !clos && s.billes.some(b => b.pret && !b.auto) && s.charge === 0) { ctx.fillStyle = "rgba(18,3,58,.88)"; ctx.beginPath(); ctx.roundRect(56, py(330) - 24, 238, 48, 16); ctx.fill(); texte(ctx, p.S.haut ? "Tenez, puis relâchez : la bille tombe" : "Tenez, puis relâchez : la bille part", 175, py(330) - 8, 12.5, Y); texte(ctx, tactile ? "touche de droite, ou de gauche" : "flèche droite, ou gauche", 175, py(330) + 10, 11.5, CR); }
       if (clos) { const u = calme ? 1 : Math.min(1, tFin / 0.25); ctx.globalAlpha = u; ctx.fillStyle = "rgba(18,3,58,.9)"; ctx.beginPath(); ctx.roundRect(50, 270, 260, 74, 20); ctx.fill(); ctx.strokeStyle = s.reussi ? "#7BE0B0" : O; ctx.lineWidth = 3; ctx.stroke(); texte(ctx, s.reussi ? "Table libérée !" : s.panne === "temps écoulé" ? "Temps écoulé" : "Plus de bille", 180, 298, 22, s.reussi ? "#7BE0B0" : O); texte(ctx, s.reussi ? "Mission conforme" : "Mission à " + Math.round(100 * avance(s)) + " %", 180, 324, 13, CR); ctx.globalAlpha = 1; }
-      ctx.restore(); afficheur(); if (fiche) dFiche();
+      ctx.restore(); dTouches(dt); afficheur(); if (fiche) dFiche();
     }
     function finir() {
       clos = true; sonner("fin", AXE); lache(); mem.reserve = reserveApres(s); vib(s.reussi ? "bravo" : "fin"); const st = s.st, pl = (k, a, b) => k + " " + (k > 1 ? b : a), d = [];
@@ -1144,7 +1173,7 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
     });
     try { cv.focus({ preventScroll: true }); } catch (e) {}
     const stop = () => { clos = true; clearTimeout(minuterie); arret(); liberer(); retirer(); };
-    stop.vue = () => [cam, S, ecran]; stop.partie = s; stop.allege = ALLEGE;                                                            // pour le banc d'essai seulement
+    stop.vue = () => [cam, S, ecran, px, py, TOUCHES, BANDE]; stop.partie = s; stop.allege = ALLEGE;                                                            // pour le banc d'essai seulement
     return stop;
   }
 
@@ -1229,7 +1258,7 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
       preparatoire: () => [c("Lancez la bille", "Gardez le doigt posé, puis levez-le : la bille part.", "lancer"), c("Frappez au bon moment", "Touchez du côté où la bille arrive.", "frapper"), c("Ne martelez pas", "Un seul coup : la bille devient verte et elle compte.", "franc"), c("Collez " + nb("etiq") + " étiquettes", "Avec la bille verte, touchez les plaques blanches.", "etiquettes")],
       reserve: () => [c("Videz " + nb("rang") + " rayons", "Un rayon est vide quand tous ses cartons sont tombés.", "rayon"), c("Secouez la table", "Touchez l'afficheur du haut (ou Espace) : trois secousses.", "secouer")],
       sas: () => [c("Montez par la rampe", "Frappez vers les flèches : la bille monte à l'étage.", "monter"), c("Jouez les 4 batteurs", "Un doigt lève les deux batteurs du même côté.", "quatre")],
-      sterilisateur: () => [c("Chargez 2 billes", "Deux billes dans le trou : trois billes en jeu !", "charger"), c("Visez encore le trou", "Trois billes : tout vaut triple, et le trou paie gros.", "jackpot")],
+      sterilisateur: () => [c("Logez 2 billes", "Le trou du haut garde la première. La deuxième libère tout !", "charger")],
       automate: () => [c("Frappez l'automate", "Renversez ses cartons, puis touchez-le " + pv() + " fois.", "automate"), c("Enchaînez les tirs", "Suivez la flèche verte : le combo double à chaque tir.", "combo")],
       froid: () => [c("Brisez " + nb("glace") + " flacons", "Deux coups chacun : il se fend, puis il casse.", "flacons"), c("Méfiez-vous du vent", "Il pousse la bille, puis il change de sens.", "vent")],
       quai: () => [c("Contrez les tapis", "Ils poussent la bille de côté. Le chariot : " + pv() + " touches.", "tapis"), c("Franchissez 3 rampes", "La cage s'ouvre : deux billes de plus en jeu.", "rampes")],

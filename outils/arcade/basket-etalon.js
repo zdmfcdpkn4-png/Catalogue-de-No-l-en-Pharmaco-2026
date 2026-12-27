@@ -46,7 +46,7 @@ function partie(n, P, memoire, B, elan, ordres, forme) {
   B.figees += !s.fini; if (memoire) memoire.retards = s.retards; return s;
 }
 const vide = () => ({ tirs: 0, contres: 0, pousses: 0, gardes: 0, figees: 0, mots: {} }), PILOTE = { pilote: 1, sig: 0, biais: 0, px: 0, entre: 0.25, oubli: 0, ant: 0, lit: 1, claque: 0 };
-const medaille = v => v >= 2450 ? 4 : v >= 2250 ? 3 : v >= 1875 ? 2 : 1, med = L => L.slice().sort((a, b) => a - b)[Math.floor((L.length - 1) / 2)];
+const medaille = v => v >= 2450 ? 4 : v >= 2000 ? 3 : v >= 1500 ? 2 : 1, med = L => L.slice().sort((a, b) => a - b)[Math.floor((L.length - 1) / 2)];
 // Pour equite.js : le parcours est écrit, donc sans tirage ; sel règle le joueur et les rebonds.
 module.exports = { J, partie, PROFILS, equite: { PROFILS, jouer(P, n, graine, sel, forme) { alea = mulberry(sel); const s = partie(n, P, {}, vide(), false, null, forme); return { score: J.score(s), reussi: s.reussi, t: s.tr }; } } };
 if (require.main !== module) return;
