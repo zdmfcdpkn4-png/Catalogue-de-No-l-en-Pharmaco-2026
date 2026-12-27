@@ -21,13 +21,15 @@ const PROFILS = {
   moyen: { rea: .11, sd: .24, ret: .1, oubli: .08, ras: 1.1, dras: .34, leve: .68, tl: .1, droit: .14, rel: .5 },
   maladroit: { rea: .17, sd: .36, ret: .15, oubli: .15, ras: 1.6, dras: .5, leve: .36, tl: .16, droit: .3, rel: .2 },
 };
+// RET=40 (ou 80) : l'écran ajoute ce retard, en millisecondes, à tous les gestes : direction, bâtons, lever du doigt.
+const ECRAN = (+process.env.RET || 0) / 1000;
 function descendre(p, n, graine, f, mem, o) {
-  o = o || {}; const s = J.creer(n, graine, mem || {}, false, o.elan); let td = 0, file = [], b = 0, porte = -1, m = p.ras, debout = false, tdb = 0, k = 0, leve = {}, rel = false, cApp = true, bat = {}; s.vmin = 99;
+  o = o || {}; const s = J.creer(n, graine, mem || {}, false, o.elan); let td = 0, file = [], b = 0, porte = -1, m = p.ras, debout = false, tdb = 0, k = 0, leve = {}, rel = false, cApp = true, bat = {}, dernierApp = false; const retard = []; s.vmin = 99;
   while (!s.fini && k++ < 40000) {
     if (s.inter) { J.suivante(s); td = 0; file = []; porte = -1; continue; }
     const cle = s.p.doses ? Math.floor(s.j.z / 25) : s.gv; if (cle !== porte) { porte = cle; rel = alea() < (o.rel !== undefined ? o.rel : p.rel); m = Math.max(.1, p.ras + (f - 1) * .6 + gauss() * p.dras * f) * s.p.ras; }
     if (s.t >= tdb) { tdb = s.t + .8; debout = alea() < (o.debout !== undefined ? o.debout : p.droit * f); }
-    if (s.t >= td) { td = s.t + p.rea * f * (.6 + .8 * alea()); if (alea() >= p.oubli * f) { const c = J.conseil(s, { ras: s.p.doses ? .5 : m, relance: rel }); cApp = c.app || alea() < .4 * p.droit; b = b * .72 + gauss() * p.sd * f * .7 * Math.sqrt(p.rea / .11); file.push([s.t + p.ret * f, Math.max(-1.6, Math.min(1.6, c.dir + b))]); } }
+    if (s.t >= td) { td = s.t + p.rea * f * (.6 + .8 * alea()); if (alea() >= p.oubli * f) { const c = J.conseil(s, { ras: s.p.doses ? .5 : m, relance: rel }); cApp = c.app || alea() < .4 * p.droit; b = b * .72 + gauss() * p.sd * f * .7 * Math.sqrt(p.rea / .11); file.push([s.t + p.ret * f + ECRAN, Math.max(-1.6, Math.min(1.6, c.dir + b))]); } }
     while (file.length && file[0][0] <= s.t) s.dir = file.shift()[1];
     // Le lever de doigt se décide événement par événement : bien, à contretemps, ou pas du tout.
     const v = Math.max(4, s.j.v), q = s.S.find(a => !a.fait) || null, c = s.B.find(a => !a.fait) || null, e = q && c ? (q.z < c.z ? q : c) : q || c; let app = !debout && cApp;
@@ -35,7 +37,7 @@ function descendre(p, n, graine, f, mem, o) {
     for (const a of s.B) if (a.fait && s.j.z - a.z < v * .06 && leve[a.z + '/' + s.manche] && leve[a.z + '/' + s.manche].bon) app = false;
     if (s.j.air > 0) { const tf = (s.j.vy + Math.sqrt(s.j.vy * s.j.vy + 11.2 * Math.max(0, s.j.h))) / 5.6; if (!s.sol || s.sol.z !== s.gv) s.sol = { z: s.gv, bon: alea() < p.leve, d: .13 + gauss() * p.tl * f }; app = !(s.sol.bon && tf < s.sol.d) && !debout; if (s.j.air < .06) app = s.app; }
     if (s.depart > 0 || s.tt < J.COUPS[2] + .3) { const t = s.depart > 0 ? -s.depart : s.tt; app = false; J.COUPS.forEach((c, i) => { const cle = s.manche + '/' + i, b = bat[cle] = bat[cle] || { ok: alea() > .06 + p.droit * .4, d: .02 + gauss() * p.tl * .85 * f }; if (b.ok && t >= c + b.d && t < c + b.d + .2) app = true; }); }
-    s.app = app; J.unPas(s); if (s.depart <= 0 && !s.fin && s.j.ch <= 0) s.vmin = Math.min(s.vmin, s.tt > 1.5 ? s.j.v : 99); s.evt.length = 0;
+    if (ECRAN) { retard.push([s.t + ECRAN, app]); while (retard.length && retard[0][0] <= s.t) dernierApp = retard.shift()[1]; app = dernierApp; } s.app = app; J.unPas(s); if (s.depart <= 0 && !s.fin && s.j.ch <= 0) s.vmin = Math.min(s.vmin, s.tt > 1.5 ? s.j.v : 99); s.evt.length = 0;
   } return s;
 }
 const MARTEAUX = {
