@@ -142,7 +142,7 @@
   // Les instants justes du mouvement en cours : [instant, répétitions, facteur de largeur].
   const FINE = 0.036, DBL = { anneaux: 1, prises: 1, crans: 1 }, double = s => s.T.f && s.T.f.double && DBL[s.poste.mv] && s.poste.n - s.fait > 1, enEau = s => s.ph === "poste" && s.g.e === "nage";
   // La dernière montée vers le bouton : mur courbe, barre à crans finale, tour. Hors du vert, on glisse et l'on reprend son élan, autant de fois qu'il faut.
-  const montee = s => s.T.fmt === "parcours" && (s.poste.mv === "courbe" || s.poste.mv === "grimpe" && s.T.tour || s.poste.mv === "crans" && s.i === s.L.length - 1), DOIGT = 0.085;
+  const montee = s => s.T.fmt === "parcours" && (s.poste.mv === "courbe" || s.poste.mv === "grimpe" && s.T.tour || s.poste.mv === "crans" && s.i === s.L.length - 1), DOIGT = 0.095;
   /* Le temps du décor. Radeaux, moulins et presses ont leur propre horloge : retard(s), l'écart au plus proche instant juste ; negatif : pas encore. Sur un moulin, un seul instant : la pale à plat, à droite. */
   const origine = (mv, k) => mv === "radeau" ? (k % 2) * 1.25 : mv === "presse" ? k * 0.95 : 0;
   function retard(s) { const m = M(s), Q = m.ext; if (s.poste.mv === "tournant" && s.fait) return s.tr - s.q1; const o = origine(s.poste.mv, s.fait), w = s.tr - o; return w - Q * Math.round(w / Q); }
