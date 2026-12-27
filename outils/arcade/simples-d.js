@@ -2,13 +2,13 @@ const { ouvrir, des } = require('./simples-outils.js'), graineI = i => 7 + i * 7
 // Sautski, tennis, twirling, volley : le geste tombe dans le vert affiché, entre 0,55 et 0,8 de sa demi-fenêtre (cœur : moins d'un quart). HORS=1 : juste hors du vert, dans la zone encore acceptée jusqu'à bord.
 const HORS = process.env.HORS === '1', dose = (d, vert, bord) => HORS ? vert + (bord - vert) * (0.35 + 0.3 * d()) : vert * (0.55 + 0.25 * d());
 module.exports = {
-  // Part au vent « bon » mais pas au meilleur, lève et touche quand les chevrons sont verts, sans être à l'instant exact, vole comme le moyen, barre moyenne (basse si la cible est courte).
-  // Raté : départ au mauvais vent, impulsion ou réception oubliée.
-  sautski: () => { const o = ouvrir('sautski', /^if \(require\.main/, '{ J, partie, PROFILS }'), J = o.J, at = J.attendu, ve = J.ventA, R = J.REG; let d, rate, cle, dec, S; const p = { ...o.PROFILS.moyen, sig: 0, oubli: 0, barre: [0, 1], patient: 0.35 };
-    const tire = (s, t) => { if (s !== S || cle !== s.i + t) { S = s; cle = s.i + t; const k = s.T.fen * R.geste[s.barre], f = R.fen * k, z = R.nul * (1 + (k - 1) / 2); dec = d() < rate ? 99 : (d() < 0.5 ? -1 : 1) * dose(d, f, f + (z - f) * 0.55); } return dec; };
+  // Part au vent « bon » mais pas au meilleur, lève quand l'anneau puis la hauteur sont verts, sans être à l'instant exact, reste en V serré, vole comme le moyen, barre moyenne (basse si la cible est courte).
+  // Raté : départ au mauvais vent, impulsion oubliée, ou aucune pose décidée.
+  sautski: () => { const o = ouvrir('sautski', /^if \(require\.main/, '{ J, partie, PROFILS }'), J = o.J, at = J.attendu, ve = J.ventA, R = J.REG; let d, rate, cle, dec, S; const p = { ...o.PROFILS.moyen, sig: 0, oubli: 0, ose: -1, ras: 0, barre: [0, 1], patient: 0.35 };
+    const tire = (s, t) => { if (s !== S || cle !== s.i + t) { S = s; cle = s.i + t; const k = s.T.fen * R.geste[s.barre], f = (t === 'touche' ? R.pose : R.fen) * k, z = R.nul * (1 + (k - 1) / 2), e = dose(d, f, f + (z - f) * 0.55); dec = d() < rate ? 99 : d() < 0.5 ? -e - R.tard : e; } return dec; };
     J.attendu = s => { const a = at(s); if (a.t === 'leve' || a.t === 'touche') a.dans += tire(s, a.t); return a; };
     J.ventA = (s, t) => { const w = ve(s, t) / (Math.abs(s.v.a) + 0.5); return (tire(s, 'vent') > 9 ? w < 0.1 : w > 0.36) ? 99 : -99; };
-    return (r, n, i, graine) => { d = des(graineI(i)); rate = r; S = null; let coeur = 0, verts = 0, gestes = 0; const s = o.partie(p, n, graine, 1, s => { for (const e of s.evt) { const f = R.fen * s.T.fen * R.geste[s.barre], a = Math.abs(e.e); if (/^(parti|impulsion|pose)$/.test(e.k)) gestes++; if (e.k === 'mult' && !e.bas && e.quoi === 'vent') verts++; if (/^(impulsion|touche)$/.test(e.k)) { verts += HORS ? e.q > 0.25 : a <= f; coeur += a < f / 4; } } });
+    return (r, n, i, graine) => { d = des(graineI(i)); rate = r; S = null; let coeur = 0, verts = 0, gestes = 0; const s = o.partie(p, n, graine, 1, s => { for (const e of s.evt) { if (/^(parti|impulsion|pose)$/.test(e.k)) gestes++; if (e.k === 'mult' && !e.bas) { verts++; coeur += e.coeur; } } });
       return { score: J.score(s), reussi: s.reussi, t: s.t, coeur, verts, gestes }; }; },
   // Lève au milieu du vert, hors du cœur doré ; ni double prise, ni raccourci, ni sprint. Raté : lever loin après le vert ; aux efforts tenus, une seconde sans réagir.
   // Traîneau et corniche n'ont pas de cœur (tout le vert y vaut « Parfait ») : comptés verts ; sur la gélule qui roule et la poutre, il se tient penché, dans le vert hors du centre.
