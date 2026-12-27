@@ -53,8 +53,8 @@
   // manche : tirs de chaque camp en séance ; doubles : rangs des tirs dont le ballon suivant part aussitôt ; equipe : on choisit son tireur ; neuf : fonction nouvelle pour le joueur.
   const DESSINES = [
     { titre: "L'échauffement", lieu: "pre", mode: "tirs", tirs: 6, but: 3, g: "rodage", types: T3, fen: 0.8, rmin: 0.12, neuf: "viser, enrouler" },
-    { titre: "La cour des livraisons", nouveau: "La feinte : balayez d'un côté, frappez de l'autre", lieu: "cour", mode: "tirs", tirs: 7, but: 3, g: "pendule", types: T3, fen: 0.7, rmin: 0.12, kv: 0.72, neuf: "feinte" },
-    { titre: "Le mur de flacons", nouveau: "Coup franc : l'effet contourne le mur", lieu: "stade", mode: "tirs", tirs: 8, but: 4, g: "rodage", d: 16.5, pos: [-3.5, 3.5, 0, 4.5, -4.5, 2, -2, 0], mur: 3, types: T3, fen: 0.65, rmin: 0.12, kv: 1.7, neuf: "coup franc" },
+    { titre: "La cour des livraisons", nouveau: "La feinte : balayez d'un côté, frappez de l'autre", lieu: "cour", mode: "tirs", tirs: 8, but: 3, g: "pendule", types: T3, fen: 0.7, rmin: 0.12, kv: 0.72, neuf: "feinte" },
+    { titre: "Le mur de flacons", nouveau: "Coup franc : l'effet contourne le mur", lieu: "stade", mode: "tirs", tirs: 8, but: 3, g: "rodage", d: 16.5, pos: [-3.5, 3.5, 0, 4.5, -4.5, 2, -2, 0], mur: 3, types: T3, fen: 0.65, rmin: 0.12, kv: 1.7, neuf: "coup franc" },
     { titre: "Orage sur le Grand Filtre", nouveau: "Visez les panneaux : x3 en lucarne, x2 au ras du sol", lieu: "pluie", mode: "tirs", tirs: 9, but: 4, idee: "zones", g: "filtre", types: T4, fen: 0.6, rmin: 0.13, kv: 1.3, neuf: "boulet" },
     { titre: "Le quart de finale", nouveau: "Séance : tirez, puis gardez la cage avec vos gants", lieu: "nuit", mode: "seance", manche: 5, g: "devin", types: T4, fen: 0.55, rmin: 0.13, adv: { T: 0.95, feinte: 0, nom: "Stérilisation" }, neuf: "arrêts" },
     { titre: "L'heure dorée", nouveau: "La piquée, et le ballon d'or : cinq secondes pour doubler", lieu: "plage", mode: "tirs", tirs: 10, but: 5, idee: "or", g: "palet", types: T5, fen: 0.5, rmin: 0.14, kv: 1.03, neuf: "piquée" },
