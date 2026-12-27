@@ -16,14 +16,14 @@
   const SALLES = [
     { titre: "Le sas du matin", or: 1430, but: ["cartons", 18], dit: "Dissoudre # cartons", blouses: 4, vit: 0.85, t: 75, densite: 0.55, mini: 30, germes: { rond: 1 }, pGerme: 0.06, pFlacon: 0.18, pBonus: 0.1, plan: [
       "....._X_...", ".##.....##.", ".#...#...#.", "...#...#...", "..#..#..#..", "...........", ".##.#.#.##.", "....#.#....", ".#.......#.", ".##.___.##.", "....._S_..."] },
-    { titre: "La réserve", or: 1450, but: ["flacons", 8], dit: "Retrouver # flacons sous les cartons", nouveau: "Des gélules bonus : portée, tube, sabots, blouse", t: 80, densite: 0.5, mini: 30, germes: { rond: 1 }, pGerme: 0.05, pFlacon: 0.38, pBonus: 0.16, plan: [
+    { titre: "La réserve", or: 1450, but: ["flacons", 8], dit: "Retrouver # flacons sous les cartons", nouveau: "Des gélules bonus : portée, tube, sabots, blouse", blouses: 4, t: 80, densite: 0.5, mini: 30, germes: { rond: 1 }, pGerme: 0.05, pFlacon: 0.38, pBonus: 0.16, plan: [
       "_X_........", ".####.####.", "...........", ".###.####..", "...........", "..####.###.", "...........", ".####.####.", "...........", ".##.___.##.", "...._S_...."] },
     { titre: "La laverie", or: 2750, but: ["bidons", 24], dit: "Faire mousser # bidons de concentré", nouveau: "Les bidons moussent à leur tour : enchaînez-les", t: 80, densite: 0.26, mini: 16, germes: { rond: 3 }, pGerme: 0.08, pFlacon: 0.2, pBonus: 0.2, plan: [
       "...._X_....", ".##..B..##.", ".#B.....B#.", "...##.##...", ".B...B...B.", ".##.....##.", "..B.###.B..", "#....B....#", "..#B...B#..", ".#..___..#.", "...._S_...."] },
     { titre: "La chambre froide", or: 1400, but: ["glace", 10], dit: "Libérer # flacons pris dans la glace", nouveau: "Sol gelé : vous glissez, et vos pastilles aussi", t: 80, densite: 0.2, mini: 12, germes: { rond: 3, chasseur: 2 }, pGerme: 0.08, pFlacon: 0.2, pBonus: 0.3, plan: [
       "_X_......#.", ".G.#..G..#.", "...#.......", ".#...G.#.G.", ".G.#.......", "......#.G..", ".#.G.......", ".....#..#G.", ".#G....G...", ".#..___..#.", "...._S_...."],
       sol: ["...........", "....***....", "....****...", "..******...", "....******.", ".*****.***.", "..*..*****.", ".****.**...", "...****....", "...........", "..........."] },
-    { titre: "La salle des isolateurs", or: 820, but: ["germes", 9], dit: "Neutraliser # germes", vit: 0.86, blouses: 4, nouveau: "Les passe-plats : on y passe, la mousse aussi", t: 90, densite: 0.24, mini: 14, germes: { rond: 3, spore: 1 }, garde: 3, renfort: ["rond", "rond", "spore"], pGerme: 0.12, pFlacon: 0.2, pBonus: 0.25, plan: [
+    { titre: "La salle des isolateurs", or: 820, but: ["germes", 7], dit: "Neutraliser # germes", vit: 0.86, blouses: 5, nouveau: "Les passe-plats : on y passe, la mousse aussi", t: 90, densite: 0.24, mini: 14, germes: { rond: 3, spore: 1 }, garde: 3, renfort: ["rond", "rond", "spore"], pGerme: 0.12, pFlacon: 0.2, pBonus: 0.25, plan: [
       "....#_X_#..", ".A..#...#.D", "....#...#..", ".##.....##.", "....#.#....", "d...#.#...a", "....#.#....", ".##.....##.", "..#.....#..", "....___....", "#..._S_...#"] },
     { titre: "La chaîne de conditionnement", or: 1400, but: ["colis", 15], dit: "Arrêter # colis rouges, épargner les verts", nouveau: "Des colis défilent : visez là où ils seront", vit: 1.16, blouses: 4, t: 90, flux: 3, densite: 0.2, mini: 12, germes: { rond: 2, gourmand: 1, chasseur: 2 }, pGerme: 0.1, pFlacon: 0.2, pBonus: 0.3, plan: [
       "...._X_....", ".#.......#.", "..B.....B..", "=========..", "...........", ".#>>>>>>>#.", "...........", "..=========", "..B.....B..", ".#..___..#.", "...._S_...."],
@@ -330,7 +330,7 @@
   const avance = s => s.reussi ? 1 : s.fait / s.p.but;
   // Au-delà de l'objectif, chaque point de plus vaut un peu moins que le précédent. T.or : les points de la salle qui valent l'or (2 250) ; l'argent est à 55 % de là,
   // le platine à 162 %. Le parfait (2 500) demande de tout réussir, le plafond (3 000) ne s'atteint pas à l'usure.
-  const PENTE = [[0, 0], [0.55, 880], [1, 1250], [1.62, 1450], [2.4, 1560], [5, 1800], [12, 2000]], plus = x => { for (let i = 1; i < PENTE.length; i++) if (x < PENTE[i][0]) { const [a, u] = PENTE[i - 1], [b, v] = PENTE[i]; return u + (v - u) * (x - a) / (b - a); } return 2000; };
+  const PENTE = [[0, 0], [0.25, 560], [0.55, 940], [1, 1250], [1.62, 1450], [2.4, 1560], [5, 1800], [12, 2000]], plus = x => { for (let i = 1; i < PENTE.length; i++) if (x < PENTE[i][0]) { const [a, u] = PENTE[i - 1], [b, v] = PENTE[i]; return u + (v - u) * (x - a) / (b - a); } return 2000; };
   // Le sans-faute : aucune surblouse perdue, le multiplicateur monté au repère de la salle, au plus une pastille pour rien sur dix (trois admises, quatre chez les isolateurs, où les germes bougent), et la sortie par la porte. Lui seul donne 2 500 et plus,
   // donc le platine (2 450) ; tout le reste se tasse sous 2 440, l'or (2 250) restant ouvert après une ou deux surblouses perdues.
   const repere = s => Math.min(4, REPERE[s.p.base] + (s.elan ? 0.5 : 0));     // parti à x1,5 avec l'élan : un cran de plus

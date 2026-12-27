@@ -26,7 +26,7 @@
   const DESSINES = [
     { titre: "Le quai du matin", theme: 0, genre: "livrer", but: 4, C: 7, R: 9, v: 0.55, nz: 2, E: [5, 7], w: [2, 4], vies: 3, sac: PETITS },
     { titre: "Le froid à part", nouveau: "Lots glacés en zone givrée, cartons en zone sèche", theme: 1, genre: "livrer", but: 6, C: 8, R: 9, v: 0.6, nz: 2, E: [5, 7], w: [3, 4], vies: 3, sac: MOYENS, froid: 1 },
-    { titre: "L'armoire tournante", nouveau: "L'armoire avance d'une colonne, commandes comprises", theme: 2, genre: "livrer", but: 7, C: 8, R: 9, v: 0.7, nz: 2, E: [6, 8], w: [3, 4], vies: 3, sac: MOYENS, tourne: 5 },
+    { titre: "L'armoire tournante", nouveau: "L'armoire avance d'une colonne, commandes comprises", theme: 2, genre: "livrer", but: 6, C: 8, R: 9, v: 0.7, nz: 2, E: [6, 8], w: [3, 4], vies: 4, sac: MOYENS, tourne: 5 },
     { titre: "La verrerie", nouveau: "Jamais rien sur le verre : gardez-le pour la fin", theme: 3, genre: "livrer", but: 6, C: 8, R: 10, v: 0.75, nz: 2, E: [6, 9], w: [3, 4], vies: 3, sac: MOYENS, verre: 0.3 },
     { titre: "Les commandes urgentes", nouveau: "Chaque commande a sa mèche : trois perdues, c'est fini", theme: 4, genre: "livrer", but: 9, C: 8, R: 10, v: 0.85, nz: 2, E: [6, 8], w: [3, 4], vies: 3, sac: GROS, delai: 26 },
     { titre: "Le double quai", nouveau: "Une commande, deux armoires : garnissez les deux moitiés", theme: 5, genre: "livrer", but: 5, C: 9, R: 10, v: 0.8, nz: 1, E: [4, 6], w: [3, 4], vies: 3, sac: MOYENS, poteau: 4 },
@@ -36,7 +36,7 @@
     { titre: "Le chargement géant", nouveau: "Un camion entier à garnir, à la silhouette", theme: 9, genre: "silhouette", but: 4, C: 8, R: 10, v: 0.85, nz: 1, vies: 3, sac: VRAC, lourd: 6 },
   ];
   // Par niveau : secondes données, durée d'un quai mené sans faute, retard qui fait perdre toute la prime de rapidité, parts de cordeau et de liens du même quai, toutes ses parts (mesurés par l'étalon, commande « montee »).
-  const MESURES = [[70, 14, 16, 26, 60], [82, 21, 26, 36, 89], [98, 28, 34, 33, 106], [118, 33, 38, 30, 92], [122, 31, 34, 95, 172], [104, 32, 42, 10, 91], [106, 42, 44, 98, 202], [106, 45, 40, 72, 214], [106, 47, 46, 50, 175], [126, 59, 54, 6, 201]]; DESSINES.forEach((p, i) => { [p.temps, p.tv, p.tw, p.st0, p.U] = MESURES[i]; p.bon = [0, 0, 35, 0, 35, 0, 50, 80, 100, 0][i]; });   // bon : points de prime en plus, pour qu'un quai sans faute vaille 2 500 partout
+  const MESURES = [[70, 14, 16, 26, 60], [95, 21, 26, 36, 89], [116, 28, 34, 33, 106], [118, 33, 38, 30, 92], [122, 31, 34, 95, 172], [104, 32, 42, 10, 91], [106, 42, 44, 98, 202], [106, 45, 40, 72, 214], [106, 47, 46, 50, 175], [126, 59, 54, 6, 201]]; DESSINES.forEach((p, i) => { [p.temps, p.tv, p.tw, p.st0, p.U] = MESURES[i]; p.bon = [0, 0, 35, 0, 35, 0, 50, 80, 100, 0][i]; });   // bon : points de prime en plus, pour qu'un quai sans faute vaille 2 500 partout
   // Les silhouettes de la finale : x à garnir, # caisse fixe. Tout repose sur le plancher ou sur une caisse fixe.
   const SILHOUETTES = [["..xxx...", "..xxx...", ".xxxxxx.", ".xxxxxx.", ".xxxxxx."], ["..xxx...", "..xxx...", "xxxxxxx.", "xxxxxxx.", "##xxx##.", "##xxx##."], ["xxxxx...", "xxxxxxx.", "xxxxxxxx", "xxxxxxxx"], ["...xx...", "...xx...", "..xxxx..", ".xxxxxx.", "xxxxxxxx"]];
   const NOMS_SIL = ["le flacon", "la croix", "le camion", "la fiole"];
