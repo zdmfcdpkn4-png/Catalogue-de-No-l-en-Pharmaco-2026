@@ -51,7 +51,7 @@ module.exports = {
     J.pas = (s, dt) => { S = s; pas(s, dt); };
     J.relacher = s => { const q = s.st; if (s.phase === 'tir' && q.apnee && q.ta >= J.REG.tenir && !(q.arme > 0) && !q.vol && !q.clos) { tirs++; const L = [0, 1, 2, 3, 4].filter(i => !q.res[i]), i = q.ordre && q.suivi ? J.suivant(q) : L.sort((a, b) => Math.abs(q.R.x + q.vent - BX[a]) - Math.abs(q.R.x + q.vent - BX[b]))[0], a = 6.2832 * d(), mal = d() < rate, e = mal ? 1.4 * q.r + 0.5 : 0.68 * q.r; q.R.x = BX[i] - q.vent + (mal ? 0 : e * Math.cos(a)); q.R.y = mal ? (a < 3.14 ? e : -e) : e * Math.sin(a); if (mal) q.vert = null; } lache(s); };
     return (r, n, i) => { rate = r; d = des(7 + i * 7919); tirs = 0; o.semer(11 + i * 104729);
-      const P = { ...o.PROFILS.moyen, cad: 0, vise: 0, attend: 1, get pas() { return d() < rate ? 0.6 : 0.045; }, get cap() { return d() < rate ? 2.5 : 0.35; }, get idee() { return S.st.idee === 'or' ? 0 : 1; } };
+      const P = { ...o.PROFILS.moyen, geste: 0, biais: -0.068, oublie: r, cap: 0.35, vise: 0, attend: 1, get idee() { return S.st && S.st.idee === 'or' ? 0 : 1; } };
       const s = o.course(P, n, 0, 1); return { score: J.score(s), reussi: s.reussi, t: s.t, coeur: s.mouches, verts: s.stats.bouchons, gestes: tirs }; }; },
   // Jeu continu : la main du moyen, sans tremblement, toujours sous le comprimé ; il renvoie sans viser, sans courir après les gélules ; les pastilles, seulement quand l'atelier les demande. Raté : un renvoi laissé filer.
   // Ici, pas de zone « pile » : le vert est un renvoi, le cœur une alvéole d'or percée en ligne droite (jamais cherchée, parfois due au hasard).

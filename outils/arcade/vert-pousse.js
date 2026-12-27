@@ -10,6 +10,11 @@ let g = 5; const alea = () => { g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g 
 const L = NV ? NV.split(',').map(v => v - 1) : { rugby: [4, 5, 7, 8, 11] }[jeu] || (jeu === 'bowling' ? [...Array(10).keys()] : [0, 2, 4, 6, 8, 10]);
 let R, etalon = null; const neuf = () => { R = { n: 0, echec: 0, averti: 0, autres: 0, causes: {}, niv: {} }; }, noter = (n, ok, cause, averti, autre) => { R.n++; const v = R.niv[n] = R.niv[n] || [0, 0]; v[0]++; if (ok) return; if (autre) { R.autres++; return; } R.echec++; v[1]++; if (averti) R.averti++; R.causes[cause] = (R.causes[cause] || 0) + 1; };
 
+const skier = (J, s) => {
+  const a = J.attendu(s); if (a.t === 'virage' || a.t === 'tenirV') { const T = J.ici(s); if (!s.tenu) J.presser(s, 0); s.doigt = J.lire(T, T.tr, s.d + 1) / J.REG.doigt; return; }
+  if (!/alt|poser|lacher|entrer|sortir|jeter|passer/.test(a.t) || a.dans > 0 || a.libre && s.c <= 0.05) return;
+  if (/lacher|sortir/.test(a.t)) J.relacher(s); else { J.presser(s, a.cote || 0); if (!/entrer|poser/.test(a.t)) J.relacher(s); }
+};
 // Chaque pilote joue une partie du niveau n ; fond : la visée poussée à fond ; ret : le retard en secondes.
 const JEUX = {
   arc(n, i, fond, ret) {
@@ -62,8 +67,8 @@ const JEUX = {
     } }
   },
   biathlon(n, i, fond, ret) {
-    const s = J.creer(n, 5 + i * 7); let vu = -1, quand = 0, cible = -1, off = null, att = null; while (!s.fini && s.t < 400) {
-      if (s.phase === 'fiche') { s.tp = 1; J.presser(s); } if (s.phase === 'ski') { s.tenu = true; s.doigt = 0; if (s.t >= quand) { quand = s.t + 0.62; J.pousser(s, -s.bras, 0); } }
+    const s = J.creer(n, 5 + i * 7); let vu = -1, cible = -1, off = null, att = null; while (!s.fini && s.t < 400) {
+      if (s.phase === 'fiche') { s.tp = 1; J.presser(s); } if (s.phase !== 'tir' && s.phase !== 'fiche') skier(J, s);   // la course, chaque geste au centre du vert : seul le tir est mesuré ici (la course a son banc : biathlon-etalon.js vert)
       const q = s.st; if (s.phase === 'tir' && q && !q.clos) {
         if (cible < 0 || q.res[cible]) { const T = [0, 1, 2, 3, 4].filter(k => !q.res[k]); cible = T[0]; const a = 6.283 * alea(), r = 0.9 * Math.sqrt(alea()); off = [r * Math.cos(a), r * Math.sin(a), signe(), signe()]; vu = -1; }
         if (!q.apnee && q.arme <= 0 && !q.vol) J.presser(s); if (q.apnee) { const X = J.BX[cible] - (J.anneauVert ? q.vent : 0) + off[0] * q.r, Y = off[1] * q.r; if (fond) { q.A.x = 62 * off[2]; q.A.y = 26 * off[3]; } else { q.A.x += borne(X - q.R.x, -1.2, 1.2) * 0.25; q.A.y += borne(Y - q.R.y, -1.2, 1.2) * 0.25; }
