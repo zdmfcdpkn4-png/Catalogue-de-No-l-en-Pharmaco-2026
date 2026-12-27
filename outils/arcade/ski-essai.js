@@ -12,12 +12,13 @@ const piloter = ([niveau, type, fiche]) => {
   window.arr = J.jouer(z, { niveau, fiche, memoire: {}, espion: e => { s = e; }, onScore: v => window.directs.push(v), onFin: r => { window.fois++; window.fin = r; } }); K.plan(niveau).nouveau = garde; window.etat = () => s; const cv = z.querySelector('canvas');
   const ev = (t, x, y, id) => { const q = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent(t, { pointerId: id, pointerType: type === 'touch' ? 'touch' : 'mouse', button: 0, buttons: 1, clientX: q.left + x / 360 * q.width, clientY: q.top + y / 640 * q.height, bubbles: true, cancelable: true })); }; window.ev = ev;
   const touche = (k, on) => { if (!!kb[k] === on) return; kb[k] = on; window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k, bubbles: true, cancelable: true })); }; if (type === 'rien') return;
-  const depart = performance.now() + (fiche ? 1600 : 100); let parti = !fiche, x0 = 180, im = 0; const place = d => { const m = Math.abs(d); return Math.sign(d) * (m < .01 ? 0 : m <= 1 ? .08 + .92 * m : 1.2 + (m - 1) / .6 * .54); }; // l'inverse de la course du doigt
+  const depart = performance.now() + (fiche ? 1600 : 100); let parti = !fiche, x0 = 180, xD = 180, vol = false, im = 0; const place = d => { const m = Math.abs(d); return Math.sign(d) * (m < .01 ? 0 : m <= 1 ? .08 + .92 * m : 1.2 + (m - 1) / .6 * .54); }; // l'inverse de la course du doigt
   const tic = () => {
     if (!s || s.fini) { if (bas && type === 'touch') ev('pointerup', 180, 500, 1); return; } requestAnimationFrame(tic); if (performance.now() < depart) return;
     if (!parti) { parti = true; if (type === 'clavier') { touche('Enter', true); touche('Enter', false); } else { ev('pointerdown', 180, 530, 9); ev('pointerup', 180, 530, 9); } return; }
     const c = K.conseil(s, { ras: K.plan(niveau).ras * 1.1 }); if (s.depart >= 1.499) c.app = im++ % 16 < 8; // un toucher pour partir, puis trois coups de bâton, donnés par le conseil
-    if (type === 'touch') { if (c.app !== bas) { bas = c.app; ev(bas ? 'pointerdown' : 'pointerup', x0, 500, 1); } if (bas) ev('pointermove', x0 + place(c.dir) * 60, 500, 1); }
+    if (vol && !s.j.nat) x0 = Math.max(60, Math.min(300, xD)); vol = !!s.j.nat; // après un envol, le jeu prend la place du doigt pour nouveau centre
+    if (type === 'touch') { if (c.app !== bas) { bas = c.app; ev(bas ? 'pointerdown' : 'pointerup', x0, 500, 1); } if (bas) ev('pointermove', xD = x0 + place(c.dir) * 60, 500, 1); }
 else if (type === 'mouse') { const o = window.arr.ou(), l = Math.max(40, Math.min(100, (c.dir < 0 ? o - 12 : 348 - o) / 1.75)), x = o + place(c.dir) * l; ev('pointermove', x, 420, 1); if (c.app !== bas) { bas = c.app; ev(bas ? 'pointerdown' : 'pointerup', x, 420, 1); } }
     else { touche('ArrowLeft', c.dir < s.dir - .1); touche('ArrowRight', c.dir > s.dir + .1); touche('ArrowUp', Math.abs(c.dir) > 1.2); touche(' ', c.app); }
   }; requestAnimationFrame(tic);
