@@ -8,23 +8,23 @@
   // glissé. tot : en deçà, un geste en avance perd la figure ; plus tôt encore, il est dans le vide et ferme les mains (gel). deux : écart
   // admis entre les deux mains. tour0, tour : durée de la pirouette, puis de chaque tour ajouté.
   const RT = { parfait: 0.05, bien: 0.1, juste: 0.17, glisse: 1.3, lache: 1.5, tot: 0.32, gel: 0.4, deux: 0.16, tour0: 0.5, tour: 0.38, marge: 0.08,
-    bQ: [0, 0, 0.2, 0.45], bSerie: 0.1, pasSerie: 5, maxSerie: 0.4, bTour: 0.45, rappel: 0.92, surplus: 250, eloge: 1080, jokers: 2, serieJoker: 25 };
+    bQ: [0, 0, 0.2, 0.45], bSerie: 0.1, pasSerie: 5, maxSerie: 0.4, bTour: 0.22, rappel: 0.92, surplus: 250, avant: [600, 370], net: 2520, cal: [16, 2, -0.03, 0.1], jokers: 2, serieJoker: 25 };
   // Une chorégraphie s'écrit par phrases ; un mot par temps, les lettres d'un mot se partagent le temps (« gd » : deux moitiés).
   // g, d : rattrapage à gauche, à droite. G2, D2 : moulinet tenu deux temps. A, B : grand lancer depuis la gauche, la droite. P, Q : passe dans
   // le dos vers la droite, vers la gauche. X : les deux mains. c, k : rattrapage à gauche, à droite, de la seringue lancée haut pendant qu'on jongle.
   const SIGNES = { g: ["T", 0], d: ["T", 1], c: ["T", 0, 1], k: ["T", 1, 1], G: ["H", 0], D: ["H", 1], A: ["L", 0], B: ["L", 1], P: ["P", 0], Q: ["P", 1], X: ["X", 2] };
   const MIROIR = { g: "d", d: "g", c: "k", k: "c", G: "D", D: "G", A: "B", B: "A", P: "Q", Q: "P" };
   const DESSINES = [
-    { titre: "Le gymnase", scene: "gymnase", bpm: 88, fen: 1, part: 0.68, ph: ["g . d . g . d .", "g . d . g d . .", "g d . g d . g .", "d d . g g . d .", "g d g . d g d .", "d g d . g d g .", "g d g d . g d .", "g g d d g d g ."], rap: "g d g d g d g ." },
-    { titre: "Le kiosque du parc", nouveau: "Le moulinet : gardez le doigt posé, puis relâchez", geste: "H", scene: "kiosque", bpm: 96, fen: 0.96, part: 0.78, ph: ["g . d . G2 . . .", "d . g . D2 . . .", "g d g . D2 . . .", "G2 . . d D2 . . g", "d g . d G3 . . .", "D3 . . . g d g .", "G1 . D1 . g d g .", "g d g d D3 . . .", "G2 . . D2 . . g d"], rap: "G1 . D1 . G1 . D1 ." },
-    { titre: "Le cabaret de l'Éprouvette", nouveau: "Le grand lancer : glissez vers le haut", geste: "L", scene: "cabaret", bpm: 100, fen: 0.92, part: 0.84, ph: ["g . d . A . . d", "g d g . B . . g", "A . . d B . . g", "d g d . G2 . . d", "B . . . g d g .", "g d g d A . . d", "D1 . g d B . . g", "A . . . d g d .", "g d g d B . . g"], rap: "A . . d B . . g" },
-    { titre: "La grande parade", nouveau: "La passe dans le dos, et le pas s'accélère", geste: "P", scene: "parade", bpm: [94, 94, 98, 102, 106, 110, 110, 114, 118], fen: 0.88, part: 0.88, ph: ["g . P . d . Q .", "g d Q . g d Q .", "P d . Q g . d .", "g d g P . d g .", "P Q P . d g d .", "A . . d Q g d .", "G2 . . d Q g P .", "P d Q g P d . .", "g d gd . P d Q ."], rap: "P Q P Q P d g ." },
-    { titre: "Le duel des solistes", nouveau: "Elle montre, vous répétez : plus d'anneaux", echo: 1, scene: "theatre", bpm: 104, fen: 0.88, part: 0.85, ph: ["g . d . g d . .", "d d . g . d g .", "g d Q . g . d .", "A . . d . g d .", "g d g . P d g .", "D2 . . g d Q . .", "g d d g A . . d"], rap: "g d g d P d g ." },
-    { titre: "La valse sur glace", nouveau: "Trois temps, et le tempo ralentit puis repart", trois: 1, scene: "glace", bpm: [112, 112, 112, 120, 120, 128, 98, 98, 120, 128, 134, 134, 100, 120, 136], fen: 0.8, part: 0.89, ph: ["g . . d . .", "g . d g . d", "G2 . . D2 . .", "A . . d . g", "d g d g . .", "P . d Q . g", "B . . . g d", "Q g . P d .", "g d g d g .", "D2 . . g d g", "A . . d g d", "g d Q g P .", "B . . . g .", "G2 . . d Q .", "g d g d g d"], rap: "g d g d g d" },
-    { titre: "Le stade de nuit", nouveau: "Deux seringues, parfois dans les deux mains à la fois", geste: "X", scene: "stade", objets: 2, bpm: 110, fen: 0.76, part: 0.89, ph: ["g . d . g . d .", "g d g . X . . .", "X . g d X . . .", "g d g d X . d .", "P d . g X . . .", "gd . gd . X . . .", "G2 . . d X . g .", "A . . d g . X .", "gd g dg d X . X .", "X . gd g X . X ."], rap: "X . X . X X X ." },
-    { titre: "Le chapiteau dans le noir", nouveau: "Le courant saute : suivez les seringues lumineuses", scene: "chapiteau", objets: 2, noir: [2, 4, 5, 7, 9], bpm: 112, fen: 0.72, part: 0.86, ph: ["g d . g d . g .", "g d g d X . . .", "g . d . g d g .", "A . . d Q g . .", "g d g d g d g .", "D2 . . g P d . .", "gd . g d X . . .", "g d Q g d . X .", "B . . g gd . X .", "g d gd g X . X ."], rap: "g d g d X . X ." },
-    { titre: "Le grand escalier", nouveau: "La troupe entre en scène, et les contretemps aussi", scene: "escalier", objets: 2, bpm: 112, fen: 0.68, part: 0.9, ph: ["g . .d . g . .d .", ".g . .d . .g . d .", "g .d . g .d . X .", "gd . .g d X . . .", "P . .d g . .d g .", "A . . d .g .d X .", ".g d .g d . . X .", "G2 . . .d g .d . .", "gd g .d . X .g d .", ".g .d .g .d X . X ."], rap: "g .d . g .d . X ." },
-    { titre: "La finale internationale", nouveau: "Tout le répertoire, puis trois seringues", scene: "finale", objets: 2, trio: 6, bpm: [114, 114, 118, 118, 120, 120, 120, 124, 124, 128], fen: 0.64, part: 0.91, ph: ["g d g d X . . .", "A . . d Q g P .", "gd g dg d X . X .", "D2 . . g .d . g .", "B d . c d . X .", "P Q . g .d . X .", "g d g d g d g .", "A d g k g d . .", "gd . gd . g d g .", "g d gd g d gd g ."], rap: "gd gd gd gd g . . ." },
+    { titre: "Le gymnase", scene: "gymnase", bpm: 88, fen: 1, part: 0.68, ph: ["g . d . g . d .", "g . d . g d . .", "g d . g d . g .", "d d . g g . d .", "d g d . g d g .", "g d g d . g d .", "g g d d g d g ."], rap: "g d g d g d g ." },
+    { titre: "Le kiosque du parc", nouveau: "Le moulinet : gardez le doigt posé, puis relâchez", geste: "H", scene: "kiosque", bpm: 96, fen: 0.96, part: 0.72, ph: ["g . d . G2 . . .", "d . g . D2 . . .", "g d g . D2 . . .", "G2 . . d D2 . . g", "d g . d G3 . . .", "D3 . . . g d g .", "G1 . D1 . g d g .", "g d g d D3 . . .", "G2 . . D2 . . g d", "d g . g D2 . . g"], rap: "G1 . D1 . G1 . D1 ." },
+    { titre: "Le cabaret de l'Éprouvette", nouveau: "Le grand lancer : glissez vers le haut", geste: "L", scene: "cabaret", bpm: 100, fen: 0.92, part: 0.72, ph: ["g . d . A . . d", "g d g . B . . g", "A . . d B . . g", "d g d . G2 . . d", "B . . . g d g .", "g d g d A . . d", "D1 . g d B . . g", "A . . . d g d .", "g d g d B . . g", "D2 . . g d g d ."], rap: "A . . d B . . g" },
+    { titre: "La grande parade", nouveau: "La passe dans le dos, et le pas s'accélère", geste: "P", scene: "parade", bpm: [94, 94, 98, 102, 106, 110, 110, 114, 118], fen: 0.88, part: 0.74, ph: ["g . P . d . Q .", "g d Q . g d Q .", "P d . Q g . d .", "g d g P . d g .", "P Q P . d g d .", "A . . d Q g d .", "G2 . . d Q g P .", "P d Q g P d . .", "g d gd . P d Q .", "A . . d g d g ."], rap: "P Q P Q P d g ." },
+    { titre: "Le duel des solistes", nouveau: "Elle montre, vous répétez : plus d'anneaux", echo: 1, scene: "theatre", bpm: 104, fen: 0.88, part: 0.68, ph: ["g . d . g d . .", "d d . g . d g .", "g d Q . g . d .", "A . . d . g d .", "g d g . P d g .", "D2 . . g d Q . .", "g d d g A . . d", "g d P d g d . .", "D2 . . g d g d ."], rap: "g d g d P d g ." },
+    { titre: "La valse sur glace", nouveau: "Trois temps, et le tempo ralentit puis repart", trois: 1, scene: "glace", bpm: [112, 112, 112, 120, 120, 128, 98, 98, 120, 128, 134, 134, 100, 120, 136], fen: 0.8, part: 0.72, ph: ["g . . d . .", "g . d g . d", "G2 . . D2 . .", "A . . d . g", "d g d g . .", "P . d Q . g", "B . . . g d", "Q g . P d .", "g d g d g .", "D2 . . g d g", "A . . d g d", "g d Q g P .", "B . . . g .", "G2 . . d Q .", "g d g d g d", "P d Q g d .", "A . . d g d"], rap: "g d g d g d" },
+    { titre: "Le stade de nuit", nouveau: "Deux seringues, parfois dans les deux mains à la fois", geste: "X", scene: "stade", objets: 2, bpm: 110, fen: 0.76, part: 0.77, ph: ["g . d . g . d .", "g d g . X . . .", "X . g d X . . .", "g d g d X . d .", "P d . g X . . .", "gd . gd . X . . .", "G2 . . d X . g .", "A . . d g . X .", "gd g dg d X . X .", "X . gd g X . X .", "g d Q g d . X .", "A . . d g d X .", "gd g d g X . d ."], rap: "X . X . X X X ." },
+    { titre: "Le chapiteau dans le noir", nouveau: "Le courant saute : suivez les seringues lumineuses", scene: "chapiteau", objets: 2, noir: [2, 4, 5, 7, 9, 11, 12], bpm: 112, fen: 0.72, part: 0.78, ph: ["g d . g d . g .", "g d g d X . . .", "g . d . g d g .", "A . . d Q g . .", "g d g d g d g .", "D2 . . g P d . .", "gd . g d X . . .", "g d Q g d . X .", "B . . g gd . X .", "g d gd g X . X .", "A . . d g d X .", "g d g d P d Q .", "gd g d . X . g ."], rap: "g d g d X . X ." },
+    { titre: "Le grand escalier", nouveau: "La troupe entre en scène, et les contretemps aussi", scene: "escalier", objets: 2, bpm: 112, fen: 0.68, part: 0.83, ph: ["g . .d . g . .d .", ".g . .d . .g . d .", "g .d . g .d . X .", "gd . .g d X . . .", "P . .d g . .d g .", "A . . d .g .d X .", ".g d .g d . . X .", "G2 . . .d g .d . .", "gd g .d . X .g d .", ".g .d .g .d X . X .", "A . . d .g .d X .", "g .d Q g . .d X .", "X . gd g .d . X .", "D2 . . g .d . g d"], rap: "g .d . g .d . X ." },
+    { titre: "La finale internationale", nouveau: "Tout le répertoire, puis trois seringues", scene: "finale", objets: 2, trio: 6, bpm: [114, 114, 118, 118, 120, 120, 120, 124, 124, 128], fen: 0.64, part: 0.85, ph: ["g d g d X . . .", "A . . d Q g P .", "gd g dg d X . X .", "D2 . . g .d . g .", "B d . c d . X .", "P Q . g .d . X .", "g d g d g d g .", "A d g k g d . .", "gd . gd . g d g .", "g d gd g d gd g .", "A d g k g d g .", "gd g d g gd . g .", "g d g d gd g d ."], rap: "gd gd gd gd g . . ." },
   ];
   const TOURNEES = [[3, "la parade"], [2, "le cabaret"], [6, "le stade"], [5, "la glace"], [1, "le kiosque"], [7, "le chapiteau"], [4, "le duel"], [8, "l'escalier"], [9, "la finale"]];
   const alea = g => () => { g = g + 0x6D2B79F5 | 0; let x = Math.imul(g ^ g >>> 15, 1 | g); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
@@ -37,7 +37,7 @@
     else {                                                                        // tournées sans fin : scènes connues, phrases rebattues, un peu plus vite à chaque fois
       const k = n - DESSINES.length, t = TOURNEES[k % TOURNEES.length], d = DESSINES[t[0]], h = alea(977 + n * 31), v = 1.12 + 0.03 * k, L = d.ph.slice();
       for (let i = L.length - 1; i > 0; i--) { const j = d.trio ? i : Math.floor(h() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
-      p = Object.assign({}, d, { titre: "Tournée " + (2 + Math.floor(k / TOURNEES.length)) + " : " + t[1], nouveau: undefined, geste: undefined, ph: L.concat(L.slice(0, d.trois ? 3 : 2).map(inverser)).map(x => h() < 0.5 ? inverser(x) : x), bpm: Array.isArray(d.bpm) ? d.bpm.map(b => b * Math.min(v, 1.24)) : Math.max(100, d.bpm) * Math.min(v, 1.24), fen: Math.max(0.36, 0.57 - 0.03 * k), part: Math.min(0.97, 0.94 + 0.01 * k), objets: d.objets });
+      p = Object.assign({}, d, { titre: "Tournée " + (2 + Math.floor(k / TOURNEES.length)) + " : " + t[1], nouveau: undefined, geste: undefined, ph: L.concat(L.slice(0, d.echo ? 1 : 4).map(inverser)).map(x => h() < 0.5 ? inverser(x) : x), bpm: Array.isArray(d.bpm) ? d.bpm.map(b => b * Math.min(v, 1.24)) : Math.max(100, d.bpm) * Math.min(v, 1.24), fen: Math.max(0.36, 0.57 - 0.03 * k), part: Math.min(0.97, 0.94 + 0.01 * k), objets: d.objets });
     }
     p.n = n; p.coef = 1 + n / 2; p.mesure = p.trois ? 3 : 4;
     ecrire(p);
@@ -63,7 +63,7 @@
       t = F.fin;
     });
     const bR = 60 / (bpm(99) * 1.06), R = phrase(p.rap, t + p.mesure * bR, bR); battre(t, p.mesure + p.rap.trim().split(/\s+/).length, bR); R.L.forEach(e => { e.r = 1; e.b = bR; e.ph = 99; });
-    p.fin = t; p.M = ev.length; p.cible = Math.round(p.M * p.part);
+    p.fin = t; p.M = ev.length; p.cible = Math.round(p.M * p.part); { let b = 0; for (let i = 1; i <= p.M + R.L.length; i++) b += 0.51 + palier(i); p.eloge = (RT.net - 1000 - RT.surplus) / b; }   // eloge : ce que paie une unité de style
     // Quelle seringue pour quelle figure : celle qui vole depuis le plus longtemps ; celle qu'on a lancée haut attend sa propre figure (c, k).
     const objets = L => { const O = [0, 1, 2].map(k => ({ k, t: -9 + k, haut: 0 })); L.forEach((e, i) => { const nb = e.r ? (p.trio ? 3 : p.objets || 1) : p.trio && e.ph >= p.trio ? 3 : p.objets || 1, prendre = f => { const c = O.slice(0, nb).filter(f).sort((a, b) => a.t - b.t)[0] || O[0]; c.t = e.t + e.dur; c.haut = 0; return c; };
       if (e.haut) e.o = prendre(o => o.haut); else { const c = prendre(o => !o.haut); e.o = c; if (e.g === "L") { const s = L.slice(i + 1, i + 6).find(x => x.haut); if (s) c.haut = 1; else c.t = e.t - 5; } if (e.g === "X") { const c2 = O.slice(0, nb).filter(o => o !== c && !o.haut).sort((a, b) => a.t - b.t)[0]; if (c2) { c2.t = e.t; e.o2 = c2.k; } } }
@@ -78,17 +78,16 @@
 
   function creer(n, mem) {
     const p = typeof n === "object" ? n : plan(n);
-    return { p, t: 0, ev: p.ev.map(e => Object.assign({}, e)), i: 0, pris: 0, bonus: 0, serie: 0, gel: -1, tenu: null, main1: null, air: null, resolu: -9, evts: [], fini: false, reussi: false, rappel: 0, jokers: Math.min(RT.jokers, (mem && mem.jokers) || 0), vides: 0, ecarts: 0,
+    return { p, t: 0, ev: p.ev.map(e => Object.assign({}, e)), i: 0, pris: 0, bonus: 0, pts: 0, du: 0, report: 0, gains: [], retards: mem ? mem.twirlingRetards = mem.twirlingRetards || [] : [], cal: 0, serie: 0, gel: -1, tenu: null, main1: null, air: null, resolu: -9, evts: [], fini: false, reussi: false, rappel: 0, jokers: Math.min(RT.jokers, (mem && mem.jokers) || 0), vides: 0, ecarts: 0,
       st: { figures: 0, parfaits: 0, tours: 0, serie: 0, rappels: 0 } };
   }
   const fenetre = (s, e) => RT.juste * s.p.fen * (e.g === "L" || e.g === "P" ? RT.glisse : 1);
   const courant = s => s.ev[s.i];
-  function score(s) {
-    const p = s.p, k = s.pris / p.cible;
-    const v = k < 1 ? Math.min(990, 1000 * k) : 1000 + RT.surplus * (s.pris - p.cible) / Math.max(1, p.M - p.cible) + RT.eloge * s.bonus / p.M;
-    return arr10(Math.min(3000, v > 2300 ? 2300 + 0.7 * (v - 2300) : v) * p.coef);   // le haut se resserre : le platine reste rare
-  }
-  const enAttente = s => s.pris < s.p.cible ? arr10(RT.eloge * s.bonus / s.p.M * s.p.coef) : 0;
+  const score = s => s.pts;
+  // Le score se gagne à vue, par dizaines entières. Avant l'objectif, chaque figure paie (avant : sa réussite, puis sa qualité) et le total reste sous 1 000 ; l'objectif atteint complète
+  // jusqu'à 1 000 ; ensuite chaque figure paie sa réussite et son style. Le style des figures d'avant l'objectif est une prime nommée, versée au salut. net : un numéro sans faute, sans tour ajouté.
+  const verser = (s, v, max) => { const c = s.p.coef; s.du = Math.max(-20 * c, s.du + v * c); const g = Math.max(0, Math.min(Math.max(10, arr10(s.du)), Math.floor(((max || 3000) * c - s.pts) / 10) * 10)); s.du -= g; s.pts += g; return g; };
+  const saluer = s => { const c = s.p.coef, g = Math.max(0, Math.min(arr10(s.p.eloge * s.report * c), 3000 * c - s.pts)); s.report = 0; if (g > 0) { s.pts += g; s.gains.push(["Style du début", g]); } };
   const palier = serie => Math.min(RT.maxSerie, Math.floor(serie / RT.pasSerie) * RT.bSerie);
   // Tours que la seringue laisse encore le temps d'ajouter avant son retour.
   const toursLibres = (s, t) => { const a = s.air; return a ? Math.max(0, Math.floor((a.t1 - RT.marge - 0.12 - Math.max(t === undefined ? s.t : t, a.fin)) / RT.tour + 1e-6)) : 0; };
@@ -96,7 +95,7 @@
   // Un parfait paie selon sa finesse, de 0,26 à 0,56 : deux spectacles tout en parfaits ne finissent pas à égalité.
   const eclatDe = (s, e, q, t) => q < 3 ? RT.bQ[q] : RT.bQ[3] - 0.19 + 0.3 * Math.max(0, 1 - Math.abs(t - e.t - (e.g === "H" ? e.dur : 0)) / (RT.parfait * s.p.fen));
   function gagner(s, q, t, sauve) {
-    const e = courant(s); if (!e) return 0;
+    const e = courant(s), b0 = s.bonus; if (!e) return 0;
     if (s.air && s.air.i === s.i) {                                               // retour d'un grand lancer : la pirouette doit être finie
       if (!sauve && s.air.fin > t + RT.marge) return perdre(s, "toupie", t);
       const plus = s.air.tours - 1; if (!sauve) { s.st.tours += s.air.tours; s.bonus += plus * RT.bTour; } if (plus > 0 && !sauve) s.evts.push({ k: "tours", nb: s.air.tours, e }); s.air = null;
@@ -104,7 +103,8 @@
     e.q = q; e.fait = t; s.i++; s.pris++; s.serie++; s.st.figures++; if (q === 3) s.st.parfaits++; s.st.serie = Math.max(s.st.serie, s.serie);
     s.bonus += eclatDe(s, e, q, t) + palier(s.serie); s.resolu = t; s.main1 = null; s.tenu = null;
     const suiv = courant(s); if (e.g === "L" && suiv && !(suiv.o !== e.o && suiv.o2 !== e.o)) s.air = { i: s.i, t0: e.t, t1: suiv.t, tours: 1, fin: e.t + RT.tour0 };
-    s.evts.push({ k: sauve ? "sauve" : "pris", q, e, ecart: e.ecart || 0 }); if (s.pris === s.p.cible) s.evts.push({ k: "cible" });
+    const p = s.p, db = s.bonus - b0; let g; if (s.pris <= p.cible) { g = verser(s, (RT.avant[0] + RT.avant[1] * Math.min(1, db / 0.95)) / p.cible, 990); s.report += db; } else g = verser(s, p.eloge * db + (e.r ? 0 : RT.surplus / Math.max(1, p.M - p.cible))); if (!sauve && e.ecart !== undefined && e.g !== "X") noterRetard(s, e.ecart);
+    s.evts.push({ k: sauve ? "sauve" : "pris", q, e, ecart: e.ecart || 0, gain: g }); if (s.pris === p.cible) { const o = 1000 * p.coef - s.pts; s.pts += o; s.du = 0; s.gains.push(["Objectif", o]); s.evts.push({ k: "cible", gain: o }); }
     if (s.serie % 5 === 0) s.evts.push({ k: "serie", nb: s.serie });
     return q;
   }
@@ -118,8 +118,11 @@
   const qualite = (s, d, k) => { const f = s.p.fen * (k || 1); d = Math.abs(d); return d <= RT.parfait * f ? 3 : d <= RT.bien * f ? 2 : 1; };
   const vide = (s, t) => { s.gel = t + RT.gel; s.vides++; s.serie = 0; s.evts.push({ k: "vide" }); return 0; };
 
+  // Un écran ou un doigt ont un retard constant : tous les gestes sont relus à l'heure du joueur, s'il est régulier. La dispersion, elle, reste entière ; une cadence tapée sans regarder n'y gagne rien.
+  function noterRetard(s, d) { const L = s.retards, C1 = RT.cal; L.push(d + s.cal); if (L.length > C1[0]) L.shift(); const n = L.length; if (n < 5) return; const m = L.reduce((a, b) => a + b, 0) / n, e = Math.sqrt(L.reduce((a, b) => a + (b - m) * (b - m), 0) / n); s.cal = borne(m * n / (n + C1[1]), C1[2], C1[3]) * borne((0.085 - e) / 0.03, 0, 1); }
   // Doigt posé ou touche enfoncée, main m (0, 1 ; 2 : les deux). Rend "attente" si le geste ne se jugera qu'au glissé.
-  function bas(s, m, t) {
+  function bas(s, m, t) { return poser(s, m, t - s.cal); }
+  function poser(s, m, t) {
     const e = courant(s); if (!e || s.fini || s.tenu || t < s.p.compte - 0.4) return 0;
     if (t < s.gel) { s.gel = t + RT.gel; s.vides++; return 0; }
     const d = t - e.t, w = fenetre(s, e), pres = d >= -Math.max(w, RT.tot);
@@ -144,6 +147,7 @@
   }
   // Doigt levé, touche relâchée. enAttente : ce doigt attendait un glissé qui n'est pas venu.
   function haut(s, m, t, attendait) {
+    t -= s.cal;
     const e = courant(s); if (!e || s.fini) return 0;
     if (s.tenu) { if (m !== s.tenu.m && m !== 2) return 0; const d = t - (e.t + e.dur), w = fenetre(s, e) * RT.lache; if (d < -w) return perdre(s, "lache", t); return gagner(s, Math.min(e.q0, qualite(s, d, RT.lache)), t); }
     if (attendait && (e.g === "L" || e.g === "P") && Math.abs(t - e.t) <= fenetre(s, e)) return perdre(s, "glisse", t);
@@ -151,21 +155,22 @@
   }
   // Geste glissé : "h" vers le haut, 0 vers la gauche, 1 vers la droite, "dos" au clavier (le sens est donné par la figure).
   function glisse(s, sens, t) {
+    t -= s.cal;
     const e = courant(s); if (!e || s.fini || s.tenu || t < s.p.compte - 0.4) return 0;
     if (t < s.gel) { s.gel = t + RT.gel; s.vides++; return 0; }
     const d = t - e.t, w = fenetre(s, e);
     if (t - s.resolu < 0.12 && Math.abs(d) > w * 0.75) return 0;
-    if (d < -Math.max(w, RT.tot)) { const a = s.air; if (a && a.i === s.i) return bas(s, 2, t); return s.p.echo && !e.r && d < -0.9 ? 0 : vide(s, t); }
+    if (d < -Math.max(w, RT.tot)) { const a = s.air; if (a && a.i === s.i) return poser(s, 2, t); return s.p.echo && !e.r && d < -0.9 ? 0 : vide(s, t); }
     if (d < -w) return perdre(s, "tot", t);
     const bon = e.g === "L" ? sens === "h" : e.g === "P" ? sens === "dos" || sens === 1 - e.m : false; if (!bon) return perdre(s, "geste", t);
     e.ecart = d; return gagner(s, qualite(s, d, RT.glisse), t);
   }
   function avancer(s, dt) {
-    if (s.fini) return; s.t += dt;
+    if (s.fini) return; s.t += dt; const T = s.t - s.cal;
     for (let e; (e = courant(s));) {
-      if (s.tenu) { if (s.t > e.t + e.dur + fenetre(s, e) * RT.lache) gagner(s, 1, s.t); else break; }
-      else if (s.main1 && s.t > s.main1.t + RT.deux && s.t > e.t) perdre(s, "seule", s.t);
-      else if (s.t > e.t + fenetre(s, e)) perdre(s, "tard", s.t);
+      if (s.tenu) { if (T > e.t + e.dur + fenetre(s, e) * RT.lache) gagner(s, 1, s.t); else break; }
+      else if (s.main1 && T > s.main1.t + RT.deux && T > e.t) perdre(s, "seule", s.t);
+      else if (T > e.t + fenetre(s, e)) perdre(s, "tard", s.t);
       else break;
     }
     const p = s.p, reste = p.M - s.i;
@@ -173,9 +178,10 @@
     if (!s.reussi && s.pris + reste < p.cible) { s.fini = true; s.rideau = true; return; }                       // l'objectif n'est plus à portée : le rideau tombe
     if (s.t >= p.fin && !s.rappel) { if (s.pris >= RT.rappel * p.M) { s.rappel = 1; s.st.rappels = 1; s.ev.push(...p.R.L.map(e => Object.assign({}, e))); s.evts.push({ k: "rappel" }); } else s.fini = true; }
     else if (s.rappel && s.t >= p.R.fin) s.fini = true;
+    if (s.fini && s.reussi) saluer(s);
   }
   const jokersApres = s => Math.min(RT.jokers, s.jokers + (s.reussi && s.st.serie >= RT.serieJoker ? 1 : 0));
-  const coeur = { RT, DESSINES, plan, creer, bas, haut, glisse, avancer, score, enAttente, courant, fenetre, toursLibres, palier, jokersApres, alea };
+  const coeur = { RT, DESSINES, plan, creer, bas, haut, glisse, avancer, score, courant, fenetre, toursLibres, palier, jokersApres, alea };
   if (typeof module !== "undefined" && module.exports) { module.exports = coeur; return; }
 
   /* ================= Dessin et commandes (navigateur) ================= */
@@ -573,7 +579,7 @@
     const JOUE = {
       tenir: x => { vib("tic"); const o = OBJ[x.e.o]; o.mode = "tenu"; o.m = x.e.m; },
       pris: x => { const e = x.e, q = ecran(placeMain(e.m === 2 ? 0 : e.m, e.pos), s.t), L = e.m === 2 ? [q, ecran(placeMain(1, e.pos), s.t)] : [q], c = x.q === 3 ? VERT : x.q === 2 ? OR : "#FFFFFF"; vib(x.q === 3 ? "ok" : "tic"); rire = 1; or = Math.max(or, x.q === 3 ? 0.35 : 0.12);
-        for (const z of L) { ondes.push({ x: z[0], y: z[1], c, t: 0, h: x.q === 3 && eclater() }); if (x.q > 1) jaillir(z[0], z[1], x.q === 3 ? 12 : 5, x.q === 3 ? [VERT, "#FFFFFF", OR] : OR, 130); } bulle(x.q === 3 ? "Parfait" : x.q === 2 ? "Bien" : "Juste", e.m === 2 ? 180 : borne(q[0], 44, 316), e.m === 2 ? 226 : q[1] - 34, c);
+        for (const z of L) { ondes.push({ x: z[0], y: z[1], c, t: 0, h: x.q === 3 && eclater() }); if (x.q > 1) jaillir(z[0], z[1], x.q === 3 ? 12 : 5, x.q === 3 ? [VERT, "#FFFFFF", OR] : OR, 130); } bulle(x.q === 3 ? "Parfait" + (x.gain ? " +" + x.gain : "") : (x.q === 2 ? "Bien" : "Juste") + (x.gain ? " +" + x.gain : ""), e.m === 2 ? 180 : borne(q[0], 44, 316), e.m === 2 ? 226 : q[1] - 34, c);
         [[e.o, e.m === 2 ? 0 : e.m], [e.o2, 1]].forEach(([k, m]) => { if (k === undefined) return; const o = OBJ[k], z = placeMain(m, e.pos); o.x = z[0]; o.y = z[1]; o.z = z[2] + 5; if (o.mode !== "tenu") o.a = REF(m); if (e.g === "P") { o.mode = "dos"; o.t0 = s.t; o.m0 = m; o.tp = Math.max(0.12, TOUT[s.ev.indexOf(e)].tp || 0.3); } else { o.mode = "main"; o.haut = e.g === "L"; planifier(o, m, s.t + (e.g === "L" ? 0.02 : Math.min(0.1, (e.b || 0.6) * 0.16))); } }); },
       sauve: x => { JOUE.pris(x); annoncer("Rattrapée par l'assistant !", VERT); },
       perdu: x => { const e = x.e, r = x.raison; vib("rate"); choc = calme ? 0 : 0.3; peur = 1; const q = ecran(placeMain(e.m === 2 ? 0 : e.m, e.pos), s.t); bulle(DIT[r], e.m === 2 ? 180 : borne(q[0], 58, 302), q[1] - 36, "#FF9A8A");
@@ -581,9 +587,9 @@
       vide: () => { vib("rate"); peur = 0.7; bulle("Dans le vide", 180, 210, "#FF9A8A"); },
       tour: x => { vib("tic"); bulle("Tour " + x.nb, xA(s.t), 214, OR, 15); }, tours: x => { bulle(x.nb + " tours !", xA(s.t), 196, OR, 18); jaillir(xA(s.t), 330, 14, [OR, "#FFFFFF"], 170); },
       serie: x => { or = 0.8; if (x.nb % 10 === 0) { annoncer("Série de " + x.nb + " !"); confettis(26); vib("bravo"); } else jaillir(180, 250, 12, HABITS, 190); },
-      cible: () => { or = 1; vib("bravo"); annoncer("Objectif atteint : bonus versé !", VERT); confettis(50); }, rappel: () => { or = 1; annoncer("Rappel ! Le public en redemande"); confettis(60); vib("bravo"); },
+      cible: x => { or = 1; vib("bravo"); annoncer("Objectif atteint +" + x.gain, VERT); confettis(50); }, rappel: () => { or = 1; annoncer("Rappel ! Le public en redemande"); confettis(60); vib("bravo"); },
     };
-    function suivre() { for (const x of s.evts) { if (JOUE[x.k]) JOUE[x.k](x); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(x.k, { combo: s.serie, force: x.q === 3 ? 1 : 0.6 }); } s.evts.length = 0; const v = score(s); if (v !== dit) { dit = v; if (opt.onScore) try { opt.onScore(v); } catch (e) {} } }
+    function suivre() { for (const x of s.evts) { if (JOUE[x.k]) JOUE[x.k](x); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(x.k, { combo: s.serie, force: x.q === 3 ? 1 : 0.6 }), x.k === "pris" && x.e.g === "L" && PharmacoArcadeSon.evt("lance"); } s.evts.length = 0; const v = score(s); if (v !== dit) { dit = v; if (opt.onScore) try { opt.onScore(v); } catch (e) {} } }
 
     /* ----- peinture ----- */
     const ecrire1 = (m, x, y, px, c, a) => { ctx.globalAlpha = a; ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.strokeStyle = "#12033A"; ctx.lineWidth = 4.6; ctx.strokeText(m, x, y); ctx.fillStyle = c; ctx.fillText(m, x, y); ctx.globalAlpha = 1; };
@@ -624,7 +630,7 @@
 
     function bandeau(t) {
       ctx.fillStyle = "#1A0550"; ctx.fillRect(0, 0, W, HAUT); boite(ctx, 6, 6, 128, 40, 9, "#33147E"); boite(ctx, 140, 6, 92, 40, 9, "#33147E"); boite(ctx, 238, 6, 116, 40, 9, "#33147E");
-      const at = enAttente(s), fini = s.pris >= p.cible; texte(ctx, "FIGURES", 14, 15, 8.5, "#CDBBFF", "left"); texte(ctx, String(s.pris), 14, 32, 21, fini ? VERT : OR, "left"); texte(ctx, "sur " + p.cible, 126, 33, 13, C, "right"); if (at) texte(ctx, "bonus " + at, 126, 15, 9, OR, "right"); else if (fini) texte(ctx, "atteint", 126, 15, 9, VERT, "right");
+      const fini = s.pris >= p.cible; texte(ctx, "FIGURES", 14, 15, 8.5, "#CDBBFF", "left"); texte(ctx, String(s.pris), 14, 32, 21, fini ? VERT : OR, "left"); texte(ctx, "sur " + p.cible, 126, 33, 13, C, "right"); if (fini) texte(ctx, "atteint", 126, 15, 9, VERT, "right");
       const droit = Math.max(0, p.M - p.cible - (s.i - s.pris)); texte(ctx, s.rappel ? "RAPPEL" : "ERREURS PERMISES", 186, 15, 8.5, "#CDBBFF"); texte(ctx, s.rappel ? "bonus" : fini ? "libre" : String(droit), 186, 32, s.rappel || fini ? 15 : 21, fini ? VERT : droit < 3 ? "#FF9A8A" : C);
       texte(ctx, "SÉRIE", 246, 15, 8.5, "#CDBBFF", "left"); texte(ctx, String(s.serie), 346, 31, 21, s.serie > 9 ? OR : C, "right"); const pl = Math.round(palier(s.serie) / RT.bSerie); for (let i = 0; i < 4; i++) boite(ctx, 246 + i * 15, 27, 11, 9, 3, i < pl ? OR : "rgba(255,255,255,.16)"); for (let i = 0; i < s.jokers; i++) { rond(ctx, 300 + i * 13, 15, 5, "#A493F0"); texte(ctx, "+", 300 + i * 13, 15.5, 9, "#FFFFFF"); }
       boite(ctx, 8, 50, 344, 4.5, 2.2, "rgba(255,255,255,.18)"); if (t > 0) boite(ctx, 8, 50, Math.max(4, 344 * Math.min(1, t / (s.rappel ? p.R.fin : p.fin))), 4.5, 2.2, s.rappel ? OR : V);
@@ -675,7 +681,7 @@
       for (const q of bulles) { const u = q.t / 0.85; ecrire1(q.m, q.x, q.y - (calme ? 0 : u * 20), q.g, q.c, u > 0.65 ? (1 - u) / 0.35 : 1); }
       if (msg && !carte && !clos) { const u = msg.t / 1.7, a = u > 0.8 ? (1 - u) / 0.2 : Math.min(1, u * 8), y = p.echo ? 156 : 84; ctx.globalAlpha = a; ctx.font = "800 15px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const w = ctx.measureText(msg.m).width + 34; boite(ctx, 180 - w / 2, y - 16, w, 32, 16, "rgba(18,3,58,.9)"); ctx.strokeStyle = msg.c; ctx.lineWidth = 2; ctx.stroke(); texte(ctx, msg.m, 180, y + 1, 15, msg.c); ctx.globalAlpha = 1; }
       if (!carte && !clos) { const deb = t < p.compte ? 0 : s.rappel && t > p.fin && t < p.R.L[0].t - 0.05 ? 1 : -1; if (deb >= 0) { const k = p.mesure - (deb ? Math.min(p.mesure - 1, Math.floor((t - p.fin) / p.R.L[0].b)) : ph.i); if (k > 0) ecrire1(String(k), 180, 236, calme ? 60 : 78 - 22 * ph.u, OR, 1 - ph.u * 0.5); } if (nz && noir > 0.5) texte(ctx, "Coupure de courant : gardez le rythme", 180, 78, 12.5, "#9CF0D0"); }
-      if (clos) { const u = calme ? 1 : lisse(tFin / 0.7); if (!s.reussi) { const y1 = HAUT + (H - HAUT) * u; ctx.save(); ctx.beginPath(); ctx.rect(0, HAUT, W, y1 - HAUT); ctx.clip(); ctx.translate(0, y1 - H); if (!decor.rideau) { decor.rideau = toile(W * r, H * r); const g = decor.rideau.getContext("2d"); g.scale(r, r); rideau(g, 0, W, 0, H - 18, "#A3162F", 11, 12); g.strokeStyle = "#E9B84F"; g.lineWidth = 5; g.beginPath(); for (let i = 0; i < 11; i++) { g.moveTo(i * W / 11, H - 22); g.quadraticCurveTo((i + 0.5) * W / 11, H - 10, (i + 1) * W / 11, H - 22); } g.stroke(); } ctx.drawImage(decor.rideau, 0, 0, W, H); ctx.restore(); } const y = s.reussi ? 88 : 270; ctx.globalAlpha = u; boite(ctx, 46, y, 268, 80, 20, "rgba(18,3,58,.93)"); ctx.strokeStyle = s.reussi ? VERT : O; ctx.lineWidth = 3; ctx.stroke(); texte(ctx, s.reussi ? "Numéro libéré !" : "Le rideau tombe", 180, y + 29, 22, s.reussi ? VERT : O); texte(ctx, s.pris + (s.pris > 1 ? " figures, " : " figure, ") + p.cible + " demandées", 180, y + 57, 13, C); ctx.globalAlpha = 1; }
+      if (clos) { const u = calme ? 1 : lisse(tFin / 0.7); if (!s.reussi) { const y1 = HAUT + (H - HAUT) * u; ctx.save(); ctx.beginPath(); ctx.rect(0, HAUT, W, y1 - HAUT); ctx.clip(); ctx.translate(0, y1 - H); if (!decor.rideau) { decor.rideau = toile(W * r, H * r); const g = decor.rideau.getContext("2d"); g.scale(r, r); rideau(g, 0, W, 0, H - 18, "#A3162F", 11, 12); g.strokeStyle = "#E9B84F"; g.lineWidth = 5; g.beginPath(); for (let i = 0; i < 11; i++) { g.moveTo(i * W / 11, H - 22); g.quadraticCurveTo((i + 0.5) * W / 11, H - 10, (i + 1) * W / 11, H - 22); } g.stroke(); } ctx.drawImage(decor.rideau, 0, 0, W, H); ctx.restore(); } const y = s.reussi ? 88 : 270, st1 = s.gains.find(q => q[0] !== "Objectif"); ctx.globalAlpha = u; boite(ctx, 46, y, 268, st1 ? 102 : 80, 20, "rgba(18,3,58,.93)"); ctx.strokeStyle = s.reussi ? VERT : O; ctx.lineWidth = 3; ctx.stroke(); texte(ctx, s.reussi ? "Numéro libéré !" : "Le rideau tombe", 180, y + 29, 22, s.reussi ? VERT : O); texte(ctx, s.pris + (s.pris > 1 ? " figures, " : " figure, ") + p.cible + " demandées", 180, y + 57, 13, C); if (st1) texte(ctx, st1[0] + " +" + st1[1], 180, y + 81, 14.5, OR); ctx.globalAlpha = 1; }
       ctx.restore(); bandeau(t); if (carte) cartes();
     }
     function finir() {
