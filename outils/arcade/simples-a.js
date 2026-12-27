@@ -90,11 +90,11 @@ module.exports = {
     return (rate, n, i) => { const d = des(7 + i * 7919), mal = () => d() < rate; semer(77 + i * 104729); N = { c: 0, v: 0, g: 0 };
       const P = { ...PROFILS.moyen, bruit: 0, lit: 1, feinte: 1, trop: 0, tenue: 0, get avance() { return mal() ? -0.25 : S.a.att.q === 'r' ? 0.5 : 0.32; }, get sur() { return S.L.boutons > 1 && mal() ? 0 : 1; } };
       const s = manche(n, pilote(P, 1, { fautes: { includes: () => S.L.boutons < 2 && mal() } }), {}); return { score: s.score, reussi: s.reussi, t: s.t, coeur: N.c, verts: N.v, gestes: N.g }; }; },
-  // Pose chaque lot dans une commande, sans faute, au rythme du moyen, mais au deuxième choix quand il y en a un (la meilleure place est le coup d'expert). Raté : lot posé hors de toute commande.
-  // Vert : un lot posé sans erreur du jeu ; cœur : une commande livrée « au cordeau ». Il n'en cherche aucune ; il en tombe une par quai au plus, quand la seule bonne place tombe juste.
-  caisses: () => { const { J, niveau, PROFILS, valeur, semer } = ouvrir('caisses', /^if \(require/, '{ J, niveau, PROFILS, valeur, semer: x => { tire = J.mulberry(x); } }'), coups = J.coups, un = J.unPas; let N, mal;
-    J.unPas = s => { un(s); let f = 0, p = 0; for (const e of s.evts) { if (e.k === 'pose') p = 1; if (/^(hors|refus|casse|deborde|trou)$/.test(e.k)) f = 1; } N.g += p; N.v += p && !f; };
-    J.coups = (s, l) => { const L = coups(s, l); if (mal) return L; const B = L.filter(e => (e.dans && !e.enfouis || e.gagne) && !e.refus && !e.casse && !e.deborde).sort((a, b) => valeur(b) - valeur(a)); return B.length > 1 && !B[0].finit ? [B[1]] : B.length ? [B[0]] : L; };
-    return (rate, n, i, graine) => { const d = des(7 + i * 7919); N = { v: 0, g: 0 }; mal = false; semer(91 + i * 104729 + n);
-      const r = niveau(n, { ...PROFILS.moyen, flou: 0, rate: 0, regle: 1 }, null, undefined, graine, { includes: () => mal = d() < rate }); return { score: r.score, reussi: r.reussi, t: r.t, coeur: r.s.st.cordeau, verts: N.v, gestes: N.g }; }; },
+  // Pose chaque lot sans faire de trou tant qu'une telle place existe, au rythme du moyen ; il ne prépare ni puits, ni cascade, ni commande, laisse les départs de trois rayons et plus, et ne se sert pas de la réserve. Raté : lot posé sur un trou.
+  // Vert : un lot posé sans trou, sans verre cassé et sans débordement ; cœur : trois rayons d'un coup, ou une cascade.
+  caisses: () => { const { J, niveau, PROFILS, semer } = ouvrir('caisses', /^if \(require/, '{ J, niveau, PROFILS, semer: x => { tire = J.mulberry(x); } }'), coups = J.coups, un = J.unPas, vides = s => { let k = 0; for (let c = 0; c < s.C; c++) for (let r = J.surface(s, c); r < s.R; r++) k += !s.g[r * s.C + c]; return k; }; let N, mal, trous = 0;
+    J.unPas = s => { un(s); let p = 0, f = 0, c = 0; for (const e of s.evts) { if (e.k === 'pose') p = 1; if (/^(casse|deborde)$/.test(e.k)) f = 1; if (e.k === 'rayon' && (e.v.n > 2 || e.v.k)) c = 1; } const v = p ? vides(s) : 0; N.g += p; N.v += p && !f && v <= trous; N.c += c; if (s.phase === 'jeu') trous = vides(s); };
+    J.coups = (s, l) => { const L = coups(s, l); if (mal) return L; const B = L.filter(e => !e.trous && !e.casse && !e.deborde), C = B.filter(e => e.rayons < 3); return C.length ? C : B.length ? B : L; };
+    return (rate, n, i, graine) => { const d = des(7 + i * 7919); N = { v: 0, g: 0, c: 0 }; mal = false; trous = 0; semer(91 + i * 104729 + n);
+      const r = niveau(n, { ...PROFILS.moyen, flou: 0, rate: 0, regle: 1, vise: 0, reserve: 0 }, null, undefined, graine, { includes: () => mal = d() < rate }); return { score: r.score, reussi: r.reussi, t: r.t, coeur: N.c, verts: N.v, gestes: N.g }; }; },
 };
