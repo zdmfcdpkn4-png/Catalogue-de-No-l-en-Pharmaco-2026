@@ -27,7 +27,7 @@
   for (const k in COMBOS) { const c = COMBOS[k]; c.cle = k; c.appuis = c.g.reduce((a, g) => a + lire[g].appuis, 0); }
   // Dix rencontres. script : une ligne par reprise, un mot par échange « attaques:enchaînement ». neuf : l'enchaînement appris à ce niveau. boutons : combien sont branchés.
   const DESSINES = [
-    { m: "goulot", lieu: "atelier", titre: "L'échauffement de Léo Goulot", boutons: 1, neuf: "u", script: ["g:c d:c g:u d:u g:u", "d:u g:u d:u g:u d:u"] },
+    { m: "goulot", lieu: "atelier", titre: "L'échauffement de Léo Goulot", boutons: 1, neuf: "u", script: ["g:c d:c g:u d:u", "g:u d:u g:u", "d:u g:u d:u g:u"] },
     { m: "gauchette", lieu: "couchant", titre: "Gauchette, la gauchère", boutons: 2, neuf: "s", script: ["g:u d:s g:s d:s dg:u g:s", "d:s gd:s g:u dg:s d:s gd:s"], nouveau: "Le bouton orange : l'uppercut" },
     { m: "pochon", lieu: "neige", titre: "Ivan Pochon, ring sous la neige", boutons: 2, neuf: "f", script: ["b:u g:f b:f d:s", "gd:f b:m g:m db:f d:m", "b:s gb:m dg:f gdb:m"], nouveau: "Baissez-vous, visez au corps, et relancez" },
     { m: "rafale", lieu: "laverie", titre: "Zoé Rafale, les mains vives", boutons: 3, neuf: "m", script: ["r:u g:s r:m d:f r:s", "gr:m b:f rd:s dg:m", "r:f db:m gr:s br:m dgr:s"], nouveau: "Le bouton bleu : la garde, contre les rafales" },
@@ -44,7 +44,7 @@
   ];
   const fr = v => String(v).replace(/\B(?=(\d{3})+$)/g, " "), gerer = L => L.lignes || (L.lignes = L.script.map(l => l.split(" ").map(m => { const [a, c] = m.split(":"); return { att: a.split(""), co: COMBOS[c] }; })));
   const suite10 = (a, b, n) => mel(a, b, Math.pow(n / 9, 0.85)); // d'un bout à l'autre des dix niveaux, d'un pas régulier
-  const TIENT = [5, 6.5, 6, 5.5, 5.8, 6.4, 6.5, 9.5, 11.5, 13], TOURS = {}; // coups encaissés avant que nos gants soient à plat
+  const TIENT = [6, 6.5, 6, 5.5, 5.8, 7, 6.6, 9.9, 13, 16], TOURS = {}; // coups encaissés avant que nos gants soient à plat
   function tour(n) {
     if (TOURS[n]) return TOURS[n]; let L; const m = Math.min(n, 9);
     if (n < 10) L = Object.assign({ n }, DESSINES[n]); else { // au-delà : les partitions des derniers niveaux, reprises tournées d'un cran, toujours un peu plus vives
@@ -58,7 +58,7 @@
   // Du total brut au score (tous deux ramenés au niveau 1). Par niveau : le brut de l'or, d'une première erreur, d'un sans-faute, d'un sans-faute précis, calculés par « calage » de l'étalon.
   // Seule la tranche de l'or au sans-faute se resserre : une vraie erreur laisse sous 2 440, le platine demande en plus la précision et la vivacité. Aux niveaux 1 et 2, l'or supporte deux petites erreurs.
   // e : ce que l'élan ajoute au brut ; il aide jusqu'à l'or, il n'achète pas le platine.
-  const PALIERS = [[2007, 2677, 2732, 2754], [2250, 2658, 2739, 2754], [2250, 2661, 2739, 2764], [2250, 2680, 2755, 2776], [2250, 2659, 2742, 2766], [2250, 2642, 2690, 2720], [2250, 2691, 2741, 2763], [2250, 2662, 2718, 2748], [2250, 2682, 2713, 2748], [2250, 2648, 2679, 2710], [2250, 2654, 2698, 2725], [2250, 2598, 2638, 2653], [2250, 2558, 2636, 2651]];
+  const PALIERS = [[2130, 2685, 2733, 2755], [2250, 2659, 2734, 2757], [2250, 2659, 2741, 2766], [2250, 2678, 2754, 2769], [2250, 2658, 2742, 2767], [2250, 2640, 2689, 2717], [2250, 2689, 2742, 2765], [2250, 2670, 2716, 2745], [2250, 2677, 2714, 2749], [2250, 2645, 2682, 2707], [2250, 2649, 2695, 2726], [2250, 2595, 2638, 2656], [2250, 2562, 2621, 2636]];
   function valeur(v, n, e) {
     const [o, u, k, z] = PALIERS[Math.min(n, PALIERS.length - 1)], T = [[0, 0], [o, 2250], [u + e, 2430], [k + e, 2445], [z + e, 2510], [REG.sansFaute + e, 2700], [4000, 3000]];
     for (let i = 1; i < T.length; i++) if (v <= T[i][0]) { const [a, x] = T[i - 1], [b, y] = T[i]; return x + (y - x) * (v - a) / (b - a); } return 3000;
@@ -368,22 +368,32 @@
     teteHumaine(x, te, k, d, S, c, peau, cas);
     dB(presB, false); return S;
   }
+  // Le casque et les gants sont rigides : dessinés une fois, finement, puis reposés à chaque image. boite : [x0, y0, x1, y1] dans l'unité de la pièce.
+  const PIECES = new Map(); function piece(x, cle, boite, peindre) {
+    const m = x.getTransform(), res = Math.min(900, Math.ceil(Math.hypot(m.a, m.b) / 40) * 40), id = cle + "|" + res; let c = PIECES.get(id);
+    if (!c) { if (PIECES.size > 90) PIECES.delete(PIECES.keys().next().value); c = document.createElement("canvas"); c.width = Math.ceil((boite[2] - boite[0]) * res); c.height = Math.ceil((boite[3] - boite[1]) * res); const g = c.getContext("2d"); g.scale(res, res); g.translate(-boite[0], -boite[1]); g.lineJoin = g.lineCap = "round"; peindre(g); PIECES.set(id, c); }
+    x.drawImage(c, boite[0], boite[1], c.width / res, c.height / res);
+  }
   // Le gant : la mousse, le pouce, la manchette ; il suit l'avant-bras. Il s'allume quand il va partir.
   function gantHumain(x, b, w, k, d, A, T, lu, o, loin) {
     const a = Math.atan2(w[1] - b[1], w[0] - b[0]); if (lu > 0.02) halo(x, w[0] + Math.cos(a) * 0.07 * k, w[1] + Math.sin(a) * 0.07 * k, (0.16 + 0.12 * lu) * k, rgba(o.couleur || "#FFE36B", 0.75 * lu), rgba(o.couleur || "#FFE36B", 0));
     x.save(); x.translate(w[0], w[1]); x.rotate(a); x.scale(k, k * d); // le pouce reste du côté du visage
+    piece(x, "g" + A.gants + (A.logo && !loin && logoPret() ? "l" : ""), [-0.09, -0.11, 0.2, 0.1], x => {
     x.fillStyle = T.m; x.beginPath(); x.roundRect(-0.065, -0.046, 0.07, 0.092, 0.018); x.fill(); x.strokeStyle = T.t; x.lineWidth = 0.011; x.stroke(); x.fillStyle = "#FFFBF2"; x.fillRect(-0.03, -0.047, 0.026, 0.094);
     x.beginPath(); x.moveTo(-0.01, -0.052); x.bezierCurveTo(0.03, -0.088, 0.12, -0.092, 0.155, -0.045); x.bezierCurveTo(0.178, -0.008, 0.172, 0.05, 0.135, 0.068); x.bezierCurveTo(0.09, 0.084, 0.03, 0.07, -0.01, 0.052); x.closePath(); const g = x.createRadialGradient(0.06, -0.04, 0.005, 0.075, 0.005, 0.12); g.addColorStop(0, T.c); g.addColorStop(0.45, T.b); g.addColorStop(1, T.o); x.fillStyle = g; x.fill(); x.stroke();
     x.beginPath(); x.moveTo(0.015, -0.05); x.bezierCurveTo(0.03, -0.092, 0.095, -0.098, 0.108, -0.066); x.bezierCurveTo(0.112, -0.046, 0.07, -0.042, 0.05, -0.034); x.closePath(); x.fillStyle = T.b; x.fill(); x.stroke();
     x.strokeStyle = "rgba(255,255,255,.55)"; x.lineWidth = 0.012; x.beginPath(); x.moveTo(0.1, -0.05); x.quadraticCurveTo(0.14, -0.045, 0.15, -0.015); x.stroke(); x.strokeStyle = T.o; x.globalAlpha = 0.5; x.lineWidth = 0.008; x.beginPath(); x.moveTo(0.128, 0.058); x.quadraticCurveTo(0.112, 0.02, 0.132, -0.03); x.stroke(); x.globalAlpha = 1;
-    if (A.logo && !loin && logoPret()) { x.drawImage(logo(64), 0.035, -0.022, 0.066, 0.066); } x.restore();
+    if (A.logo && !loin && logoPret()) { x.drawImage(logo(64), 0.035, -0.022, 0.066, 0.066); }
+    }); x.restore();
     if (lu > 0.02) { x.strokeStyle = rgba(o.couleur || "#FFE36B", Math.min(1, lu * 1.2)); x.lineWidth = 0.022 * k; x.beginPath(); x.arc(w[0] + Math.cos(a) * 0.07 * k, w[1] + Math.sin(a) * 0.07 * k, 0.125 * k, 0, 7); x.stroke(); }
   }
   // La tête, de profil : visage, casque de protection à joues et mentonnière, regard, protège-dents.
   function teteHumaine(x, te, k, d, S, c, peau, cas) {
-    const A = c.A, p = S.p, u = 0.245 * k; x.save(); x.translate(te[0], te[1]); x.scale(d * u, u); x.rotate(S.lean * 0.35 + S.hp); x.lineWidth = 0.045; x.lineJoin = x.lineCap = "round";
+    const A = c.A, p0 = S.p, u = 0.245 * k; x.save(); x.translate(te[0], te[1]); x.scale(d * u, u); x.rotate(S.lean * 0.35 + S.hp); x.lineWidth = 0.045; x.lineJoin = x.lineCap = "round";
     if (A.queue) { const v = Math.sin(c.t * 5) * 0.06 - borne(c.vc.hp * 0.03, -0.3, 0.3); x.strokeStyle = nuance(A.cheveux, -0.3); x.lineWidth = 0.2; x.beginPath(); x.moveTo(-0.4, -0.18); x.quadraticCurveTo(-0.72, -0.1 + v, -0.74, 0.34 + v * 2); x.stroke(); x.strokeStyle = nuance(A.cheveux, 0.12); x.lineWidth = 0.13; x.stroke(); x.lineWidth = 0.045; }
-    // le visage
+    // le visage, puis le casque : un dessin par expression
+    const p = { oeil: p0.oeil > 0.8 ? 1 : p0.oeil > 0.4 ? 0.6 : 0, bouche: p0.bouche > 0.75 ? 1 : p0.bouche > 0.3 ? 0.55 : 0 };
+    piece(x, "t" + c.cle + p.oeil + p.bouche, [-0.56, -0.66, 0.56, 0.6], x => { x.lineWidth = 0.045;
     x.beginPath(); x.moveTo(0.3, -0.3); x.quadraticCurveTo(0.365, -0.2, 0.35, -0.1); x.quadraticCurveTo(0.335, -0.05, 0.37, 0); x.quadraticCurveTo(0.43, 0.07, 0.455, 0.105); x.quadraticCurveTo(0.45, 0.145, 0.375, 0.15); x.lineTo(0.385, 0.185); x.quadraticCurveTo(0.415, 0.21, 0.385, 0.235); if (p.bouche > 0.3) x.quadraticCurveTo(0.33, 0.25, 0.375, 0.24 + 0.05 * p.bouche); x.quadraticCurveTo(0.4, 0.27 + 0.03 * p.bouche, 0.355, 0.31 + 0.03 * p.bouche); x.quadraticCurveTo(0.375, 0.38 + 0.04 * p.bouche, 0.32, 0.435 + 0.04 * p.bouche); x.quadraticCurveTo(0.2, 0.49, 0.02, 0.36); x.lineTo(-0.25, 0.2); x.lineTo(-0.2, -0.3); x.closePath();
     const g = x.createLinearGradient(0.05, -0.2, 0.42, 0.35); g.addColorStop(0, peau.c); g.addColorStop(0.45, peau.b); g.addColorStop(1, peau.m); x.fillStyle = g; x.fill(); x.strokeStyle = peau.t; x.stroke(); x.fillStyle = peau.o; x.globalAlpha = 0.35; x.beginPath(); x.ellipse(0.2, 0.36, 0.16, 0.06, 0.35, 0, 7); x.fill(); x.beginPath(); x.ellipse(0.28, -0.02, 0.09, 0.06, 0, 0, 7); x.fill(); x.globalAlpha = 1;
     // l'œil, le sourcil, la narine, la bouche et son protège-dents
@@ -394,7 +404,8 @@
     x.fillStyle = G1; x.strokeStyle = cas.t; x.lineWidth = 0.045; x.beginPath(); x.moveTo(0.375, -0.33); x.quadraticCurveTo(0.44, -0.23, 0.385, -0.15); x.quadraticCurveTo(0.27, -0.155, 0.165, -0.13); x.quadraticCurveTo(0.115, -0.03, 0.19, 0.075); x.quadraticCurveTo(0.25, 0.15, 0.2, 0.26); x.quadraticCurveTo(0.12, 0.4, -0.02, 0.38); x.quadraticCurveTo(-0.24, 0.33, -0.36, 0.2); x.quadraticCurveTo(-0.5, 0.02, -0.46, -0.22); x.quadraticCurveTo(-0.36, -0.56, 0, -0.58); x.quadraticCurveTo(0.26, -0.56, 0.375, -0.33); x.closePath(); x.fill(); x.stroke();
     x.fillStyle = nuance(A.cheveux, 0.05); x.beginPath(); x.ellipse(-0.06, -0.47, 0.2, 0.075, -0.05, 0, 7); x.fill(); x.fillStyle = cas.o; x.beginPath(); x.ellipse(-0.07, 0.03, 0.085, 0.115, 0.1, 0, 7); x.fill(); x.fillStyle = peau.m; x.beginPath(); x.ellipse(-0.065, 0.035, 0.052, 0.08, 0.1, 0, 7); x.fill();
     x.strokeStyle = cas.o; x.lineWidth = 0.028; x.beginPath(); x.moveTo(0.34, -0.36); x.quadraticCurveTo(0.05, -0.32, -0.44, -0.24); x.moveTo(0.13, -0.15); x.quadraticCurveTo(-0.02, -0.17, -0.12, -0.12); x.stroke(); x.strokeStyle = "rgba(255,255,255,.5)"; x.lineWidth = 0.04; x.beginPath(); x.moveTo(-0.33, -0.36); x.quadraticCurveTo(-0.2, -0.49, 0.02, -0.505); x.stroke(); x.fillStyle = A.bande; x.beginPath(); x.roundRect(0.14, -0.325, 0.2, 0.1, 0.04); x.fill();
-    x.strokeStyle = cas.o; x.lineWidth = 0.055; x.beginPath(); x.moveTo(0.05, 0.36); x.quadraticCurveTo(0.17, 0.49, 0.3, 0.45); x.stroke(); x.restore();
+    x.strokeStyle = cas.o; x.lineWidth = 0.055; x.beginPath(); x.moveTo(0.05, 0.36); x.quadraticCurveTo(0.17, 0.49, 0.3, 0.45); x.stroke();
+    }); x.restore();
   }
   /* --- Le ring vu de côté, le décor derrière lui --- */
   const PETITS = {}; function petitFond(lieu) { if (PETITS[lieu]) return PETITS[lieu]; const T = decor(lieu, 1), c = document.createElement("canvas"); c.width = 400; c.height = Math.round(400 * (Y1 - Y0) / (X1 - X0)); const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; for (const t of [T.fond, ...T.pub]) x.drawImage(t, 0, 0, c.width, c.height); return PETITS[lieu] = c; } // pour les règles : fond et public d'une pièce, déjà réduits
@@ -628,7 +639,7 @@
       compteur(dt); bandeau(); if (!depart) fiche();
     }
     const arret = boucle(dt0 => {
-      const t = performance.now(), brut = borne((t - avantT) / 1000, 0, 0.25); avantT = t; if (brut > 0) cadence += (1 / Math.max(brut, 0.004) - cadence) * 0.05; lourdT = cadence < 40 ? lourdT + brut : 0; if (lourdT > 1.5 && cran < 2) { leger = true; if (cran) E.sobre = true; cran++; lourdT = 0; cadence = 60; } // appareil lent : décor allégé, puis dessin moins fin, jamais un jeu au ralenti
+      const t = performance.now(), brut = borne((t - avantT) / 1000, 0, 0.25); avantT = t; if (brut > 0) cadence += (1 / Math.max(brut, 0.004) - cadence) * 0.05; lourdT = cadence < 40 ? lourdT + brut : 0; if (lourdT > 1.5 && cran < 2) { leger = true; cran = cadence < 26 ? 2 : cran + 1; E.sobre = cran > 1; lourdT = 0; cadence = 60; } // appareil lent : décor allégé, puis dessin moins fin, jamais un jeu au ralenti
       const gestes = pad.pas(dt0); lentT = Math.max(0, lentT - brut); tv += brut; const dt = brut * (lentT > 0 && !clos ? mel(1, 0.5, Math.min(1, lentT / 0.2)) : 1);
       if (depart && !clos) {
         for (const e of gestes) { if (e.k === "cran") { if (e.d >= 0) croix(s, e.d); else { if (e.coup >= 0) croix(s, e.coup); croix(s, -1); } } else if (e.k === "appui" || e.k === "refus") appui(s, e.b); else if (e.k === "relache") lacher(s, e.b); }
