@@ -15,8 +15,8 @@
   // Quatre sens, vus à l'écran, pour les corps : vers vous, loin de vous, en bas (faucher), en haut (soulever).
   const GA = 0, DR = 1, BA = 2, HA = 3, SENS = [HA, DR, BA, GA], AUTRE = [2, 3, 0, 1];
   const REG = {
-    pas: 1 / 120, salut: 2.2, repos: 2.4, orange: 0.55, vert: 0.82, coeur: 0.92, ippon: 0.94, waza: 0.74, subie: 1.05, impact: 0.7, amortiAvant: 0.3, amortiApres: 0.14, releve: 0.32, libre: 0.36,
-    tampon: 0.28, memoire: 0.45, croix: 0.24, toc: 0.34, pile: 0.1, tard: 0.07, reprise: 0.45, charge: 0.85, zone: [0.58, 0.92], trop: 1.25, ko: 0.36, sursaut: 0.4, large: 0.175, vite: 0.85, sansFaute: 2530, prime: 70, serie: 0.02, serieMax: 6,
+    pas: 1 / 120, salut: 2.2, repos: 2.2, orange: 0.55, vert: 0.82, coeur: 0.92, ippon: 0.88, waza: 0.72, subie: 1, impact: 0.7, amortiAvant: 0.3, amortiApres: 0.14, releve: 0.32, libre: 0.15,
+    tampon: 0.28, memoire: 0.45, croix: 0.24, toc: 0.34, pile: 0.1, tard: 0.07, reprise: 0.45, charge: 0.85, zone: [0.58, 0.92], trop: 1.25, ko: 0.36, sursaut: 0.3, large: 0.175, vite: 0.85, sansFaute: 2530, prime: 70, serie: 0.02, serieMax: 6,
   };
   // Un geste de la partition. S : saisir ; gP, dP : projeter vers la gauche, la droite ; O : petit balayage ; bO : balayer vers le bas ; hO~ : soulever, en tenant ; B : parer son attaque ; !B : il riposte au milieu.
   const lire = { S: { t: "saisir", b: 0, a: 1 }, gP: { t: "projeter", b: 0, c: 3, a: 2 }, dP: { t: "projeter", b: 0, c: 1, a: 2 }, O: { t: "balayer", b: 1, a: 1 }, bO: { t: "projeter", b: 1, c: 2, a: 2 }, "hO~": { t: "porter", b: 1, c: 0, tenu: true, a: 2 }, B: { t: "parer", b: 2, a: 1 }, "!B": { t: "parer", b: 2, a: 1, milieu: true } };
@@ -39,8 +39,8 @@
     { lieu: "froid", advs: ["packou"], titre: "Au sol en chambre froide", boutons: 3, neuf: "s", eux: 3, script: ["s.g o.d b.gd t", "e.dg k.g o.gd f", "b.d t.dg e.g f.gd", "s.gdg k o.dgd e.gd"], nouveau: "Au sol, tenez-le : la croix du côté où il pousse" },
     { lieu: "toit", advs: ["pipette"], titre: "Pipette sur le toit au couchant", boutons: 3, neuf: "r", eux: 2, vent: 1, script: ["r o s r.g", "e r t b.d k", "r f.gd r k s", "b r.dg e t.g r"], nouveau: "La grande roue : en haut, tenez l'orange, lâchez au vert" },
     { lieu: "lampe", advs: ["fluorette"], titre: "Point d'or à la lampe", boutons: 3, neuf: "s", feinte: 1, eux: 2, or: 1, script: ["S o O r b", "O e S t.g f", "s S k r O", "f.dg S b O e.gd"], nouveau: "Il feinte : attendez qu'il change de côté" },
-    { lieu: "agitateur", advs: ["barreau"], titre: "Le tatami qui tourne", boutons: 3, neuf: "c", eux: 2, or: 1, tourne: 1, script: ["c s d b r e", "S c t.g d e k", "d O c k.d f", "r c.gd S d t c"], nouveau: "Il riposte au milieu : parez, puis finissez" },
-    { lieu: "stade", advs: ["bouchon", "mortier", "sparadra"], titre: "Par équipes de trois", boutons: 3, neuf: "a", eux: 2, or: 1, script: ["a s b a t e.g d", "a d.d r c f k O b", "e a S.gd c r t d f.g a.dg"], nouveau: "Trois adversaires, et la parade qui balaie" },
+    { lieu: "agitateur", advs: ["barreau"], titre: "Le tatami qui tourne", boutons: 3, neuf: "c", eux: 3, or: 1, tourne: 1, script: ["c s d b r e", "S c t.g d e k", "d O c k.d f", "r c.gd S d t c"], nouveau: "Il riposte au milieu : parez, puis finissez" },
+    { lieu: "stade", advs: ["bouchon", "mortier", "sparadra"], titre: "Par équipes de trois", boutons: 3, neuf: "a", eux: 2, or: 1, script: ["a s b a t e.g d", "a d.d r c f s O b", "e a S.gd c r o d f.g a.dg"], nouveau: "Trois adversaires, et la parade qui balaie" },
     { lieu: "bambous", advs: ["ampoulette", "alambic"], titre: "La ceinture noire et son maître", boutons: 3, neuf: "z", eux: 2, or: 1, ferme: 1, script: ["z o S a r", "c.g z f O t", "d z.gd k S e", "a z O.dg c r", "z d t.gd z"], nouveau: "Quatre appuis, et la partition se dévoile au fil du geste" },
     { lieu: "tournoi", advs: ["pipette", "sparadra", "alambic"], titre: "La finale du grand tournoi", boutons: 3, neuf: "y", eux: 2, or: 1, ferme: 1, script: ["y s z k.g d", "S y e a.gd r", "O c y z.d f", "t S.gdg y r d", "z y O c.dg y"], nouveau: "Le contre en trois temps, et tout le répertoire" },
   ];
@@ -57,9 +57,9 @@
     n = Math.max(0, Math.floor(n) || 0); if (TOURS[n]) return TOURS[n]; let L; const m = Math.min(n, 10);
     if (n < DESSINES.length) L = Object.assign({ n }, DESSINES[n]); else { // au-delà : les partitions des derniers niveaux, reprises tournées d'un cran, toujours un peu plus vives
       const k = n - DESSINES.length, T = TOURNEE[k % 5], tr = Math.floor(k / 5), S = DESSINES[T.s].script, q = (k + tr + 1) % S.length; L = Object.assign({ n, boutons: 3, eux: 2, or: 1, ferme: 1 }, T, { script: S.slice(q).concat(S.slice(0, q)), titre: T.titre + (tr ? " " + (tr + 1) : ""), nouveau: tr ? undefined : T.nouveau }); }
-    const v = n < 11 ? 1 : 0.7 + 0.3 * Math.pow(0.93, n - 10), coef = 1 + n / 2;
+    const v = n < 8 ? 1 : n < 11 ? 1 - 0.05 * (n - 7) : Math.max(0.45, 0.85 * Math.pow(0.92, n - 10)), coef = 1 + n / 2;
     // tele : temps que met l'anneau à passer au bord ; fen : combien de temps il y reste ; teleA : son attaque ; base : délai pour saisir ou balayer ; pousse : délai au sol ; pause : garde fermée
-    Object.assign(L, { coef, tele: pasA(1.05, 0.66, m) * v, fen: pasA(0.3, 0.12, m) * v, teleA: pasA(1.3, 0.8, m) * v, pare: mel(0.36, 0.22, Math.pow(m / 10, 0.6)), base: pasA(1.5, 0.85, m) * v, pousse: pasA(1.3, 0.72, m) * v, pause: pasA(0.8, 0.5, m) * v, objectif: fr(1000 * coef) + (L.boutons < 3 ? " points avant le salut final" : " points, avant " + L.eux + " chutes") });
+    Object.assign(L, { coef, tele: pasA(1.05, 0.66, m) * v, fen: pasA(0.3, 0.12, m) * v, teleA: pasA(1.3, 0.8, m) * v, pare: mel(0.36, 0.22, Math.pow(m / 10, 0.6)) * Math.pow(v, 1.1), base: pasA(1.5, 0.85, m) * v, pousse: pasA(1.3, 0.72, m) * v, pause: pasA(0.6, 0.48, m) * v, objectif: fr(1000 * coef) + (L.boutons < 3 ? " points avant le salut final" : " points, avant " + L.eux + " chutes") });
     L.lignes = L.script.map(lireLigne); L.etapes = L.lignes.reduce((a, r) => a + r.length, 0); L.k = REG.sansFaute * coef / brutParfait(L); // plus la prime du combat sans reprise (REG.prime), en fin de partition
      return TOURS[n] = L;
   }
@@ -87,7 +87,7 @@
     const A = s.a, L = s.L; s.i++; if (s.i >= L.lignes[s.rep].length) { s.rep++; s.i = -1; if (s.rep >= L.lignes.length) return finir(s); const adv = L.advs[Math.min(L.advs.length - 1, Math.floor(s.rep * L.advs.length / L.lignes.length))], neuf = adv !== s.adv; s.adv = adv; A.etat = "repos"; A.te = 0; A.dur = REG.repos; A.de = null; A.neuf = neuf; return dit(s, "assaut", { rep: s.rep, neuf }); }
     const e = L.lignes[s.rep][s.i]; Object.assign(A, { co: e.co, sol: e.sol.slice(), feinte: e.feinte, flip: false, k: 0, vu: [], propre: true, essai: 0, ko: 9, dir: -1, chute: null, contreLui: false, final: !!L.or && s.rep === L.lignes.length - 1 && s.i === L.lignes[s.rep].length - 1 }); s.moi.tampon = null; if (A.final) dit(s, "final");
     if (L.vent) { const v = [1, 0, -1, 1, 0, -1, 0][(s.rep * 3 + s.i) % 7]; if (v !== s.vent) { s.vent = v; if (v) dit(s, "vent", v); } } if (L.tourne) { const v = (s.rep + (s.i >> 1)) % 2 ? -1 : 1; if (v !== s.sensT) { s.sensT = v; dit(s, "tourne", v); } }
-    A.etat = "garde"; A.te = 0; A.dur = Math.max(A.de ? REG.releve + 0.14 : 0.3, L.pause) * (s.n || s.i > 1 || s.rep ? 1 : 1.25);
+    A.etat = "garde"; A.te = 0; A.dur = Math.max(A.de ? REG.releve + 0.14 : 0.3, L.pause);
   }
   // L'étape k de la technique commence : il s'ouvre, il penche, ou il attaque.
   function etape(s) {
@@ -657,21 +657,21 @@
   function jouer(el, opt) {
     const n = opt.niveau | 0, mem = opt.memoire || {}, calme = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches, s = creer(n, 0, mem, opt.elan), L = s.L, vus = mem.vus = mem.vus || {}; if (opt.espion) opt.espion(s);
     const { cv, ctx, liberer } = monter(el, H); cv.setAttribute("aria-label", "Judo : " + L.titre + ". La croix donne le sens de la prise ; bouton jaune : saisir, puis projeter ; orange : balayer, ou soulever en tenant ; bleu : parer, ou amortir une chute. Au clavier : flèches ou ZQSD, puis J, K et L.");
-    let C = null, depart = !opt.fiche, tv = 0, avantT = performance.now(), reste = 0, clos = 0, arrete = false, cadence = 60, lourdT = 0, leger = false, secousse = 0, fete = 0, lum = L.lieu === "lampe" ? 1 : 0, J = null, A = null, cam = cam0(0, 0.9), direct = 0, vol = null, beltT = -9, beltS = 1, objT = -9, ptVu = 0;
+    let C = null, depart = !opt.fiche, tv = 0, avantT = performance.now(), reste = 0, clos = 0, arrete = false, cadence = 60, lourdT = 0, leger = (mem.cran || 0) > 0, secousse = 0, fete = 0, lum = L.lieu === "lampe" ? 1 : 0, J = null, A = null, cam = cam0(0, 0.9), direct = 0, vol = null, beltT = -9, beltS = 1, objT = -9, ptVu = 0;
     const ondes = [], grains = [], C2 = "#FFFBF2", CLAIR = "#7CF0B4", ROSE = "#FFB39E", appel = {}, pad = PharmacoSocle.pave({ cv, H, directions: 4, boutons: BOUTONS.slice(0, L.boutons), filtre: () => { if (!depart && tv > 0.35) { depart = true; return true; } return !depart || !!clos; } });
     const decorer = () => { C = decor(L.lieu, Math.min(2.2, cv.width / W)); C.pour = pleine; };
-    // Appareil lent : la finesse du dessin baisse d'un cran (deux au plus), la vitesse du jeu ne change pas.
-    let finesse2 = 1, pleine = 0, posee = 0; const affiner = () => { if (cv.width !== posee) pleine = cv.width; const l = Math.max(Math.min(pleine, 400), Math.round(pleine * finesse2)); if (cv.width !== l) { cv.width = l; cv.height = Math.round(l * H / W); ctx.setTransform(l / W, 0, 0, l / W, 0, 0); } posee = cv.width; };
+    // Appareil lent : la finesse du dessin baisse d'un cran (trois au plus), la vitesse du jeu ne change pas. Le niveau suivant repart un cran au-dessus.
+    const CRANS = [1, 0.74, 0.56, 0.44]; let cran = Math.max(0, (mem.cran || 0) - 1), finesse2 = CRANS[cran], pleine = 0, posee = 0; const affiner = () => { if (cv.width !== posee) pleine = cv.width; const l = Math.max(Math.min(pleine, 340), Math.round(pleine * finesse2)); if (cv.width !== l) { cv.width = l; cv.height = Math.round(l * H / W); ctx.setTransform(l / W, 0, 0, l / W, 0, 0); } posee = cv.width; };
     const dire = (t, c, g, d, sous) => { appel.t = t; appel.c = c || Y; appel.g = g || 26; appel.f = d || 0.9; appel.d = tv; appel.s = sous; };
     const onde = (x, y, r, c, d) => { if (ondes.length < 6) ondes.push({ x, y, r, c, d: d || 0.55, t: 0 }); };
     const poudre = (x, y, nb, K, v, plat) => { if (calme) return; if (leger) nb = Math.round(nb / 3); for (let i = 0; i < nb && grains.length < 80; i++) { const a = i * 2.4 + tv, u = v * (0.35 + 0.65 * fixe(i + tv)); grains.push({ x, y, vx: Math.cos(a) * u, vy: plat ? -fixe(i) * 40 : Math.sin(a) * u * 0.5 - u * 0.55, r: plat ? 5 + 6 * fixe(i + 2) : 2 + 3 * fixe(i + 2), c: K[i % K.length], t: 0, d: 0.45 + 0.4 * fixe(i + 5), plat }); } };
     const surEcran = p => proj(cam, p), son = (nom, o) => { if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(nom, Object.assign({ combo: s.serie }, o)); }, note = (f, d, l, v, t) => { const b = window.PharmacoBilan; if (b && b.note) b.note(f, d, l, v, t); };
     // Où naissent les points : là où l'action se passe, jamais sur un visage.
     let ou = [180, 300]; const envoler = v => { const fort = v.cle === "fini" || v.cle === "maitre" || v.cle === "prime"; const y = ou[1] - (tv - ptVu < 0.5 ? 24 : 0); ptVu = tv; grains.push({ mot: v.raison + " +" + v.v, x: borne(ou[0], 86, 274), y, vx: 0, vy: -22, r: fort ? 18 : 16, c: fort ? Y : CLAIR, t: 0, d: fort ? 1.3 : 1 }); };
-    function reagir(k, v) {
+    let rangP = 0; function reagir(k, v) {   // rangP : le rang du geste dans la prise, pour les sons
       const cote = v === 1 ? 1 : v === 3 ? -1 : 0, pa = A ? surEcran([A.P[0], 0.2, 0]) : [250, 330], pj = J ? surEcran([J.P[0], 0.2, 0]) : [110, 330];
-      if (k === "gain") return envoler(v);
-      son({ faux: v === "tot" ? "tot" : v === "tard" ? "tard" : "contresens", contre: "attaque", riposte: "attaque", parade: "amorti", immobilise: "tenue", tenu: "orange", saisir: "orange", balayer: "compense", chute: "compense", subi: "compense", final: "or", ceinture: "mult" }[k] || k, { cote, force: v && v.net ? 1 : 0.6 });
+      if (k === "gain") { if (v.cle === "fini") son("complet"); return envoler(v); } if (k === "echange" || k === "assaut") rangP = 0; else if (/^(saisir|balayer|chute)$/.test(k)) rangP++;
+      son(k === "impact" ? (v.qui === "moi" ? "impact" : v.amorti ? "" : "tapis") : k === "fin" ? (v ? "fin" : "perdu") : k === "assaut" ? (v.neuf ? "hajime" : "") : k === "ceinture" ? (v > 0 ? "ceinture" : "") : { faux: v === "tot" ? "tot" : v === "tard" ? "tard" : "contresens", contre: "attaque", immobilise: "tenue", subi: "emporte", final: "or" }[k] || k, { cote, rang: rangP, force: v && v.net ? 1 : 0.6 });
       if (k === "vert") { vib("ok"); note(784, 0, 0.06, 0.05, "triangle"); } if (k === "saisir") { ou = [180, SOLY - 62]; vib("tic"); note(1250, 0, 0.028, 0.06, "square"); } if (k === "balayer") { ou = [pa[0], pa[1] - 20]; vib("coup"); onde(pa[0], SOLY, 44, ORANGE, 0.35); note(420, 0, 0.05, 0.08, "sawtooth"); }
       if (k === "attaque" || k === "riposte" || k === "contre") { vib("tic"); note(300, 0, 0.07, 0.09, "triangle"); note(300, 0.11, 0.07, 0.09, "triangle"); vus[k] = (vus[k] || 0) + 1; if (vus[k] < 4 || n < 4) dire(k === "contre" ? "Il en profite !" : k === "riposte" ? "Il riposte !" : "Il attaque !", "#FF9A80", 24, 0.9); }
       if (k === "parade") { ou = [180, SOLY - 62]; vib("ok"); onde(180, SOLY - 100, 70, "#8FC7E8", 0.4); note(240, 0, 0.06, 0.12, "triangle"); } if (k === "feinte") { vus.feinte = (vus.feinte || 0) + 1; if (vus.feinte < 6) dire("Feinte !", "#FFC1D9", 24, 0.7); vib("tic"); }
@@ -738,7 +738,7 @@
       if (s.a.etat === "salut" && depart && !clos && s.t < 1.9) { mot(NOMS[s.adv], 180, HAUT + 22, 25, Y, (1.9 - s.t) / 0.2); mot(TRAITS[s.adv], 180, HAUT + 46, 14.5, C2, (1.9 - s.t) / 0.2); } bandeau(); if (!depart) fiche();
     }
     const arret = boucle(dt0 => {
-      const t = performance.now(), brut = borne((t - avantT) / 1000, 0, 0.25); avantT = t; if (brut > 0) cadence += (1 / Math.max(brut, 0.004) - cadence) * 0.05; lourdT = cadence < (leger ? 26 : 28) ? lourdT + brut : 0; if (lourdT > 0.8 && (!leger || finesse2 > 0.6)) { lourdT = 0; leger = true; finesse2 = finesse2 > 0.9 ? 0.74 : 0.56; } const gestes = pad.pas(dt0); tv += brut; // un téléphone bridé à 30 images garde sa finesse
+      const t = performance.now(), brut = borne((t - avantT) / 1000, 0, 0.25); avantT = t; if (brut > 0) cadence += (1 / Math.max(brut, 0.004) - cadence) * 0.05; lourdT = cadence < 28 ? lourdT + brut : 0; if (lourdT > 0.6 && cran < 3) { lourdT = 0; leger = true; cran = Math.min(3, cran + (cadence < 21 ? 2 : 1)); finesse2 = CRANS[cran]; mem.cran = cran; cadence = 28; } const gestes = pad.pas(dt0); tv += brut; // un téléphone bridé à 30 images garde sa finesse
       if (depart && !clos) {
         for (const e of gestes) { if (e.k === "cran") { if (e.d >= 0) croix(s, e.d); else { if (e.coup >= 0) croix(s, e.coup); croix(s, -1); } } else if (e.k === "appui" || e.k === "refus") appui(s, e.b); else if (e.k === "relache") lacher(s, e.b); }
         const vider = () => { if (s.evt.length) for (const [k, v] of s.evt.splice(0)) reagir(k, v); }; vider(); reste += brut; while (reste >= REG.pas && !s.fini) { reste -= REG.pas; pas(s, REG.pas); vider(); } vider();
