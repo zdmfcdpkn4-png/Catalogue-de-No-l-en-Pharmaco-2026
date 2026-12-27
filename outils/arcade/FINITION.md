@@ -51,3 +51,21 @@ Demande du pharmacien : « proposer une liste de figure avec des difficultés et
 - **La partition**, pendant l'essai : une bande sous le pouce, dans le tiers bas. Le geste en cours est grand, avec son anneau qui se resserre ou sa jauge à zone verte et cœur doré ; les suivants attendent à droite, plus petits ; les faits gardent leur verdict (doré, vert, orange, croix). Le corps de l'athlète montre l'effet de chaque geste au même instant. Le temps ralentit à peine, et en douceur, pour les figures longues.
 - **La note** : chaque geste vaut une part visible de la note ; les juges lèvent leurs cartons ; note x coefficient = points, écrit en toutes lettres une fois. Un geste raté coûte sa part et se voit dans le corps ; la figure continue, sauf chute.
 - L'aide s'efface avec la maîtrise : aux derniers niveaux, les gestes suivants n'apparaissent qu'au moment utile. Jamais au niveau 1 ni au 2.
+
+## 8. La montée en complexité (retour du pharmacien sur iPhone, 27 décembre)
+« Vérifie la montée en complexité pour les niveaux en gardant la jouabilité », « ajouter des nouvelles possibilités avec les nouveaux niveaux », « plus les niveaux sont complets, plus il y a d'étapes et de durée ou de vitesse, pour créer des écarts de score ». Changer le décor, le titre ou un seuil ne suffit pas : cela ne se voit pas en jouant.
+- **Trois leviers, tous visibles** : le nombre d'étapes (épreuves, portes, figures, vagues), qui grandit nettement du niveau 1 au 10, au moins du simple au double ; de nouvelles fonctions pour le joueur (un coup, un geste, un bouton, un objet), une au moins tous les deux niveaux jusqu'au 8, gardée ensuite et combinée aux précédentes ; la vitesse ou la précision demandée.
+- **Une idée neuve à la fois**, dans une situation simple d'abord, avec sa carte de règles, puis mêlée au reste. La commande de base du niveau 1 ne change jamais.
+- **Durée** : 35 à 50 s au niveau 1, 80 à 120 s à partir du 8. Le chrono suit le nombre d'étapes et n'étrangle jamais.
+- **Le score suit** : chaque étape et chaque fonction neuve apporte ses points, donc un niveau riche offre plus d'occasions de se départager.
+- **Les trois étoiles se méritent, et s'obtiennent** : un passage sans faute donne au moins 2 500 x coefficient ; l'or (2 250) reste possible avec une ou deux petites erreurs. Défaut trouvé au penalty : six lucarnes parfaites sur six donnaient 2 250 tout juste, la moindre nuance faisait perdre la troisième étoile.
+- **À prouver dans l'étalon** : une commande `montee` qui imprime pour chaque niveau étapes, fonctions actives (les neuves marquées), vitesse, durée médiane, score d'un pilote sans faute, score avec une puis deux petites erreurs. Deux niveaux voisins qui ne diffèrent que par un seuil sont un défaut.
+- La jouabilité prime : les repères du débutant (partie 0) tiennent toujours.
+
+## 9. Le pavé : une croix et un à trois boutons
+Demande du pharmacien : pour les sports à figures, à enchaînements ou de combat, « un pavé de flèches multidirectionnelles et de 1 à 3 boutons colorés avec icône ou mot », « apparence comme les pastilles effervescentes ».
+- Un seul composant pour toute la salle : `PharmacoSocle.pave` (arcade/socle.js), au dessin de la borne des pastilles. Ne jamais en refaire un.
+- La croix à gauche dirige (déplacement, sens de la figure, garde haute ou basse) ; les boutons à droite agissent. Une couleur = une famille de gestes, la même partout : jaune l'action principale, orange la puissance ou le risque, bleu la défense ou la récupération.
+- Chaque bouton porte un pictogramme et un mot court, qui change selon le moment (« Saute », puis « Vrille »). Le bouton utile maintenant s'éclaire ; un bouton sans effet s'éteint. Un bouton au niveau 1, le deuxième puis le troisième arrivent avec les niveaux.
+- Un enchaînement = croix puis bouton, deux à quatre appuis, montré en signes par la partition (partie 7). Jamais deux boutons à presser en même temps, jamais de martelage.
+- Le pavé prend au plus un tiers de la hauteur et ne couvre ni l'athlète ni l'adversaire. Clavier : flèches ou ZQSD, puis J, K, L.
