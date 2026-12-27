@@ -20,6 +20,7 @@ const PROFILS = {
   moyen: { sig: 0.078, glis: 0.05, ret: 0.19, main: 0.9, oubli: 0.018, carte: 1.1, vise: 3, suit: 0.5 },
   maladroit: { sig: 0.12, glis: 0.14, ret: 0.26, main: 1.4, oubli: 0.05, carte: 1.6, vise: 1.4, suit: 0.7 },
 };
+const RET = +(process.env.RETARD || 0) / 1000;   // RETARD=40 ou 80 : retard du toucher, en millièmes de seconde
 const PARFAIT = { sig: 0.004, glis: 0, ret: 0.05, main: 0.1, oubli: 0, carte: 0.4, vise: 5, suit: 0 };   // une partie presque sans défaut : l'échelle des médailles s'y mesure
 const choix = (s, p) => { if (alea() < p.suit) return J.conseil(s); let m = null, mieux = -1e9; for (const F of s.menu) { const n = s.prog.filter(x => x === F).length, v = p.vise > 4 ? J.valeur(s, F, n) / 10 + alea() * 0.5 : -Math.abs(F.d - p.vise) - 1.2 * n - 0.6 * (s.vues[F.id] || 0) + alea() * 1.2; if (v > mieux) { mieux = v; m = F; } } return m; };
 function partie(p, n, graine, f, fin) {
@@ -30,13 +31,13 @@ function partie(p, n, graine, f, fin) {
     else if (s.phase === 'jeu') {
       const a = J.attendu(s); if (a && a.id !== id) { id = a.id; err = gauss() * p.sig * f; oubli = 'hbc'.includes(a.g) ? alea() < p.glis : alea() < p.oubli; }
       const timing = a && !(a.libre && a.dans === null && 'EBti'.includes(a.g)), cont = s.a === 'poutre' ? M.ph === 'marche' : s.a === 'anneaux' ? M.ph === 'force' : s.a === 'arcons' ? M.ph === 'tourne' && !(a && 'LT'.includes(a.g)) : false;
-      if (cont && s.a === 'poutre') { vus.push([M.phi, M.om]); const v = vus[Math.max(0, vus.length - 1 - Math.round(p.ret * f * 120))]; const u = -(2.3 * v[0] + 1.05 * v[1]) + bruit * 0.16 * p.main * f, x = 180 + 110 * Math.max(-1, Math.min(1, u)); if (!s.tenu) { if (M.t > p.ret * f * 0.7) J.appui(s, x, 560); } else { s.fx = x; } }
-      else if (cont && s.a === 'anneaux') { const A = J.AGRES.anneaux; vus.push(M.h); const h0 = vus[Math.max(0, vus.length - 1 - Math.round(p.ret * f * 120))]; let k = 0; if (!M.bas && a) k = a.g === 'h' ? M.b + 1 : a.g === 'b' ? M.b - 1 : M.b; const b = A.BANDES[k], c = !k ? 0 : b + Math.max(-0.1, Math.min(0.1, 0.85 * (b - h0))) + bruit * 0.02 * p.main * f, y = A.Y0 - c * (A.Y0 - A.Y1); dy += Math.max(-6, Math.min(6, y - dy)); if (!s.tenu) J.appui(s, 180, dy); else J.bouge(s, 180, dy); }
-      else if (cont && s.a === 'arcons') { const A = J.AGRES.arcons; vus.push([M.com, M.vit]); const v = vus[Math.max(0, vus.length - 1 - Math.round(p.ret * f * 120))], q = v[0] + v[1] * p.ret * f * 0.93 + bruit * 0.3 * p.main * f, x = A.CX + 110 * Math.cos(q), y = A.CY + 110 * Math.sin(q); if (!s.tenu) J.appui(s, x, y); else J.bouge(s, x, y); }
+      if (cont && s.a === 'poutre') { vus.push([M.phi, M.om]); const v = vus[Math.max(0, vus.length - 1 - Math.round((p.ret * f + RET) * 120))]; const u = -(2.3 * v[0] + 1.05 * v[1]) + bruit * 0.16 * p.main * f, x = 180 + 110 * Math.max(-1, Math.min(1, u)); if (!s.tenu) { if (M.t > (p.ret * f + RET) * 0.7) J.appui(s, x, 560); } else { s.fx = x; } }
+      else if (cont && s.a === 'anneaux') { const A = J.AGRES.anneaux; vus.push(M.h); const h0 = vus[Math.max(0, vus.length - 1 - Math.round((p.ret * f + RET) * 120))]; let k = 0; if (!M.bas && a) k = a.g === 'h' ? M.b + 1 : a.g === 'b' ? M.b - 1 : M.b; const b = A.BANDES[k], c = !k ? 0 : b + Math.max(-0.1, Math.min(0.1, 0.85 * (b - h0))) + bruit * 0.02 * p.main * f, y = A.Y0 - c * (A.Y0 - A.Y1); dy += Math.max(-6, Math.min(6, y - dy)); if (!s.tenu) J.appui(s, 180, dy); else J.bouge(s, 180, dy); }
+      else if (cont && s.a === 'arcons') { const A = J.AGRES.arcons; vus.push([M.com, M.vit]); const v = vus[Math.max(0, vus.length - 1 - Math.round((p.ret * f + RET) * 120))], q = v[0] + v[1] * (p.ret * f + RET) * 0.93 + bruit * 0.3 * p.main * f, x = A.CX + 110 * Math.cos(q), y = A.CY + 110 * Math.sin(q); if (!s.tenu) J.appui(s, x, y); else J.bouge(s, x, y); }
       if (!cont && s.a !== 'barre' && s.a !== 'portoirs' && s.a !== 'saut') { if (!a && s.tenu && !(s.a === 'tramp' || s.a === 'sol')) J.relache(s); }
       if (timing && s.phase === 'jeu') {
-        if (a.g === 'H') { if (a.dans === null && !s.tenu && M.t > 0.25 + Math.abs(err)) J.appui(s, 180, 470); }
-        else if (a.dans !== null && !oubli && a.dans <= -err) { if (a.g === 'T') { if (s.tenu) J.relache(s); J.appui(s, 180, 470); if (s.a === 'sol' && 'rf'.includes(M.fg.id)) J.relache(s); } else if (a.g === 'L') J.relache(s); else { s.ax = s.fx; s.ay = s.fy; s.gl = null; if (!s.tenu && s.a !== 'poutre') J.appui(s, 180, 470); J.glisse(s, { h: 'haut', b: 'bas', c: 'cote' }[a.g]); } }
+        if (a.g === 'H') { if (a.dans === null && !s.tenu && M.t > 0.25 + RET + Math.abs(err)) J.appui(s, 180, 470); }
+        else if (a.dans !== null && !oubli && a.dans <= -err - RET) { if (a.g === 'T') { if (s.tenu) J.relache(s); J.appui(s, 180, 470); if (s.a === 'sol' && 'rf'.includes(M.fg.id)) J.relache(s); } else if (a.g === 'L') J.relache(s); else { s.ax = s.fx; s.ay = s.fy; s.gl = null; if (!s.tenu && s.a !== 'poutre') J.appui(s, 180, 470); J.glisse(s, { h: 'haut', b: 'bas', c: 'cote' }[a.g]); } }
       }
       if (vus.length > 400) vus = vus.slice(-120);
     } else if (s.tenu) J.relache(s);

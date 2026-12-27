@@ -42,6 +42,7 @@ function partie(p, n, graine, borneT, elan) {
   s.max = Math.max(max, s.tr - debut); if (!s.fini) throw Error('niveau sans fin : ' + (n + 1) + ', phase ' + s.ph); return s;
 }
 const PROFILS = {
+  expert: { vite: 0.02, construit: 2, fonce: 0, reac: 0.17, lit: 0.03, seuil: 0.66, rate: 0.035, tot: 0, vise: 0.05, vue: 1, passe: 1, risque: 0.62, feinte: 0.1, vrille: 1 },
   adroit: { vite: 0.03, construit: 2, fonce: 0.02, reac: 0.24, lit: 0.07, seuil: 0.62, rate: 0.075, tot: 0, vise: 0.11, vue: 0.85, passe: 0.95, risque: 0.6, feinte: 0.12, vrille: 0.75 },
   moyen: { vite: 0.08, construit: 1, fonce: 0.06, reac: 0.4, lit: 0.14, seuil: 0.52, rate: 0.13, tot: 0.02, vise: 0.2, vue: 0.5, passe: 0.75, risque: 0.5, feinte: 0.05, vrille: 0.4 },
   maladroit: { vite: 0.3, construit: 0, fonce: 0.2, reac: 0.6, lit: 0.22, seuil: 0.4, rate: 0.22, tot: 0.06, vise: 0.3, vue: 0.2, passe: 0.4, risque: 0.4, feinte: 0.03, vrille: 0.15 },
