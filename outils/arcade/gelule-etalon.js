@@ -9,6 +9,7 @@
 //         node outils/arcade/gelule-etalon.js graines [de-à] [tracés] [essais]    choix des tracés figés
 //         node outils/arcade/gelule-etalon.js causes [parties]    chaque point du score a une cause, chaque perte un motif
 //         node outils/arcade/gelule-etalon.js bloque [parties]    commandes au hasard : rien ne se fige, rien ne sort du conduit
+//         node outils/arcade/gelule-etalon.js montee [essais] [de-à]    étapes, fonctions, vitesse, durée ; vol sans faute, une puis deux portes prises au bord, une puis deux portes manquées ; quatre profils
 globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
 require(process.env.GELULE || require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'gelule.js'));
 const J = PharmacoArcadeNiveaux.gelule._coeur, { REG } = J;
@@ -35,9 +36,10 @@ function place(s, e, p, E, tm) {
   if ('wvmau'.includes(e.g)) return [e.x, e.y];
   return null;
 }
-function partie(p, n, graine, forme) {
-  const s = J.creer(n, graine), T = s.T, err = new Map(), file = []; let prochain = 0; J.partir(s);
-  const er = e => { const cle = e.G ? 'G' + s.M.findIndex(m => m.G === e.G) : e.px !== undefined ? 'g' + e.px + e.py : e; if (!err.has(cle)) err.set(cle, { x: gauss() * p.ecart * forme, y: gauss() * p.ecart * forme, t: gauss() * p.temps * forme, piege: alea() < p.piege * forme, oubli: alea() < p.oubli * forme }); return err.get(cle); };
+// q : fautes voulues d'un pilote ; bord : rangs des portes prises au bord de l'anneau, manque : rangs des portes manquées.
+function partie(p, n, graine, forme, q0) {
+  const s = J.creer(n, graine), PO = q0 && s.E.filter(e => e.g === 'p'), T = s.T, err = new Map(), file = []; let prochain = 0; J.partir(s);
+  const er = e => { const cle = e.G ? 'G' + s.M.findIndex(m => m.G === e.G) : e.px !== undefined ? 'g' + e.px + e.py : e; if (!err.has(cle)) err.set(cle, { x: gauss() * p.ecart * forme, y: gauss() * p.ecart * forme, t: gauss() * p.temps * forme, piege: alea() < p.piege * forme, oubli: alea() < p.oubli * forme }); if (PO && e.g === 'p') { const i = PO.indexOf(e), k = (q0.bord || []).includes(i) ? 0.62 : (q0.manque || []).includes(i) ? 1.5 : 0; if (k) { const l = Math.hypot(e.x, e.y) || 1; err.set(cle, { x: -e.x / l * e.r * k, y: -e.y / l * e.r * k, t: 0 }); } } return err.get(cle); };
   while (!s.fini && s.t < 400) {
     if (s.t >= prochain) {
       prochain = s.t + 1 / 30; let but = null;
@@ -69,6 +71,10 @@ const pc = (a, b) => (100 * a / b).toFixed(0) + '%';
 if (MODE === 'parfait') {
   // Le vol d'un pilote parfait sur les tracés figés : brut et durée, à recopier dans PARFAIT (gelule.js).
   const L = []; for (let n = 0; n < 24; n++) { const s = partie(PROFILS.parfait, n, 0, 1); L.push('[' + Math.round(s.brut) + ', ' + s.t.toFixed(1) + ']'); if (!s.reussi || s.chocs) console.log('attention, niveau', n + 1); } console.log('PARFAIT = [' + L.join(', ') + ']');
+} else if (MODE === 'montee') {
+  const K = +(process.argv[3] || 20), [de, a] = (process.argv[4] || '1-12').split('-'), med = L => L.sort((x, y) => x - y)[L.length >> 1], NOM = { p: 'porte', q: 'porte mobile', z: 'ouverture', l: 'zone piégée', o: 'obstacles', w: 'vague', g: 'gouttes', i: 'villosités', c: 'courant', k: 'contre-courant', t: 'porteur', e: 'enzyme', f: 'fourche', v: 'valve', r: 'récepteurs', u: 'objets', E: 'rebondissements', F: 'final' }, vus = new Set(); let ko = 0;
+  for (let n = 0; n < a; n++) { const T = J.tour(n), L = [...new Set(T.suite)].filter(c => NOM[c]), neuf = L.filter(c => !vus.has(c)); L.forEach(c => vus.add(c)); if (n < de - 1) continue; const c = 1 + n / 2, r = q => { const s = partie(PROFILS.parfait, n, 0, 1, q); return Math.round(J.score(s) / c); }, s = partie(PROFILS.parfait, n, 0, 1), sf = Math.round(J.score(s) / c), pr = ['maladroit', 'moyen', 'adroit', 'expert'].map(nom => { const L = []; let g = 0, t = 0, pl = 0, or = 0; for (let i = 0; i < K; i++) { const s = partie(PROFILS[nom], n, 0, forme()), v = J.score(s) / c; g += s.reussi; t += s.t; L.push(v); or += v >= 2250; pl += v >= 2450; } return nom + ' ' + pc(g, K) + ' ' + Math.round(med(L)) + (nom === 'maladroit' || nom === 'moyen' ? '' : ' (or ' + pc(or, K) + ', platine ' + pc(pl, K) + ')'); });
+    if (sf < 2500) ko++; console.log(`${n + 1} | ${T.suite.length} étapes | neuf : ${neuf.map(c => NOM[c]).join(', ') || (n === 8 ? 'nuit' : 'rien, mélange')} | reprises : ${L.filter(c => !neuf.includes(c)).map(c => NOM[c]).join(', ')} | allure ${T.v.toFixed(1)}, ${T.ec} s par étape | ${s.t.toFixed(0)} s | sans faute ${sf}, une porte au bord ${r({ bord: [4] })}, deux ${r({ bord: [4, 8] })}, une manquée ${r({ manque: [4] })}, deux ${r({ manque: [4, 8] })} | ${pr.join(', ')}`); } process.exit(ko ? 1 : 0);
 } else if (MODE === 'profils') {
   // Le score sépare-t-il les joueurs ? Médiane de quatre profils sur le même tracé, part des égalités, puis un joueur moyen dont la précision progresse d'essai en essai.
   const [de, a] = (process.argv[3] || '1-10').split('-'), K = +(process.argv[4] || 40), med = L => L.sort((x, y) => x - y)[L.length >> 1]; for (let n = de - 1; n < a; n++) { const D = ['maladroit', 'moyen', 'adroit', 'expert'].map(nom => { const L = []; let r = 0; for (let i = 0; i < K; i++) { const s = partie(PROFILS[nom], n, 0, forme()); L.push(J.score(s)); r += s.reussi; } let eg = 0; for (let i = 0; i < K; i++) for (let j = 0; j < i; j++) eg += L[i] === L[j]; return nom + ' ' + med(L) + ' (' + pc(r, K) + ', max ' + L[K - 1] + ', égalités ' + pc(eg, K * (K - 1) / 2) + ')'; }); const pr = [1.3, 1.1, 0.9, 0.7, 0.5].map(f => { const L = []; for (let i = 0; i < K; i++) L.push(J.score(partie(PROFILS.moyen, n, 0, f))); return med(L); }); console.log(String(n + 1).padStart(2), D.join(' | '), '| moyen qui progresse :', pr.join(' > '), '| plafond', 3000 * (1 + n / 2)); }

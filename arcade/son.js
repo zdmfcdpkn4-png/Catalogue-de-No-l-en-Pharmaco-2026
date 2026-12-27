@@ -139,7 +139,7 @@ window.PharmacoArcadeSon = (() => {
       if (!J) return void (demande.length = 0); const t = horloge(), D = demande.splice(0), A = J.a; let pris = 0, E = D.filter(x => x[0] === "evt" && A.evts[x[1]]);
       if (E.length > 3) { const f = x => !Object.keys(A.evts[x[1]]).length ? -1 : A.evts[x[1]].fond ? 0 : (/faute|danger/.test(A.evts[x[1]].x) ? 2 : A.evts[x[1]].x === "signal" ? 1.6 : ((x[2] && x[2].force) || 0) + (A.evts[x[1]].p ? .5 : 0)); E = E.sort((a, b) => f(b) - f(a)).slice(0, 3); } // trop d'évènements d'un coup : les alertes, les signaux, les points, puis les plus forts
       for (const x of E) if (evt(x[1], x[2], t) && !A.evts[x[1]].fond) pris = 1;
-      for (const x of D) { if (x[0] === "coeur") { if (A.coeur === "danger") { voix("alertes", commun("coup"), t, .8, 1); creuser(3, .1, t); } else J.coeur = t; } else if (x[0] === "etoile") { voix("joueur", note([2, 5, 10][x[1] - 1] || 0), t + .12, .9, J.vit); } }
+      for (const x of D) { if (x[0] === "coeur") { if (A.coeur === "danger") { voix("alertes", commun("coup"), t, .8, 1); creuser(3, .1, t); } else if (!A.coeur) J.coeur = t; } else if (x[0] === "etoile") { voix("joueur", note([2, 5, 10][x[1] - 1] || 0), t + .12, .9, J.vit); } }
       // Règle d'or : une faute signalée par le jeu s'entend toujours, même si un autre évènement tombe au même instant.
       if (pris) { if (J.alerte !== t && D.some(x => x[0] === "vib" && x[1] === "rate") && (A.evts.rate || {}).x === "faute") evt("rate", null, t); return; }
       // Repli commun : la vibration la plus forte de l'instant, avec la matière de la borne (évènements tic, ok, coup, bravo, boum, rate, fin de sa table).
