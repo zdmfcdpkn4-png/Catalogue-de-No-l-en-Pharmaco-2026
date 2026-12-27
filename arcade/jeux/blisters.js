@@ -91,9 +91,15 @@
   }
   const score = s => Math.min(3000 * s.p.coef, s.pts + (s.primes || []).reduce((a, q) => a + q[1], 0));
   // Les primes de fin sont entières à partir de huit renvois (onze au premier niveau) : un plateau posé là ou agité au hasard, qu'un seul comprimé chanceux ferait gagner, n'en tire presque rien.
-  function primer(s) {
+  const prime = s => Math.max(arr10((BAR.prime + (s.p.genre === "percer" ? 0 : 60)) * s.p.coef), 1000 * s.p.coef - s.pts);
+  function primes(s) {
     const p = s.p, k = Math.pow(Math.min(1, s.renvois / (p.n ? 8 : 11)), 2), h = v => Math.ceil(v * k * p.coef / 10 - 1e-6) * 10, f = s.perdus + (s.rouges >> 2);
-    s.primes = [["Rapidité, " + Math.round(s.tOk) + " s", h(BAR.temps * bornes(1 - (s.tOk - p.tv) / p.tw, 0, 1.1))], [f ? f + (f > 1 ? " maladresses" : " maladresse") : "Aucun comprimé perdu", h(BAR.propre[Math.min(f, BAR.propre.length - 1)])], ["Beaux tirs", h(BAR.style * Math.min(1, s.style / p.st0))]].filter(q => q[1] > 0);
+    return [["Rapidité, " + Math.round(s.tOk) + " s", h(BAR.temps * bornes(1 - (s.tOk - p.tv) / p.tw, 0, 1.1))], [f ? f + (f > 1 ? " maladresses" : " maladresse") : "Aucun comprimé perdu", h(BAR.propre[Math.min(f, BAR.propre.length - 1)])], ["Beaux tirs", h(BAR.style * Math.min(1, s.style / p.st0))]].filter(q => q[1] > 0);
+  }
+  // Ce que montrent les étoiles pendant la partie : les points acquis, plus la part déjà gagnée des primes attendues au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, les points acquis.
+  function enVue(s) {
+    if (s.fini) return score(s); const p = s.p, x = s.reussi ? 1 : Math.min(0.99, avance(s)), y = Math.max(x, 0.1);
+    return Math.min(3000 * p.coef, s.pts + x * primes({ p, renvois: s.renvois / y, perdus: s.perdus, rouges: s.rouges, tOk: s.reussi ? s.tOk : s.t + (1 - x) * (p.tv + 0.3 * p.tw), style: s.style / y }).reduce((a, q) => a + q[1], s.reussi ? 0 : prime(s)));
   }
 
   function filer(b, min) {                                                       // jamais à l'horizontale, jamais tout à fait à la verticale
@@ -164,7 +170,7 @@
     else { s.cinq = 0; dire(s, "range", o.x, YP, { ok: 0, coul: o.coul, c }); }
   }
   function entrer(s, d) { const q = garnir(s, plaquette(d)); q.y = -40; q.vers = d.y; s.plaq.push(q); return q; }
-  function fin(s, reussi, panne) { if (s.fini) return; s.fini = true; s.panne = panne || ""; if (reussi) primer(s); dire(s, "fin", s.x, YP, reussi); }
+  function fin(s, reussi, panne) { if (s.fini) return; s.fini = true; s.panne = panne || ""; if (reussi) s.primes = primes(s); dire(s, "fin", s.x, YP, reussi); }
 
   function unPas(s) {
     if (s.fini) return; const p = s.p, dt = DT; if (!s.attend) { s.t += dt; s.reste -= dt; }
@@ -243,14 +249,14 @@
     }
     /* l'objectif et la fin */
     if (!s.reussi && avance(s) >= 0.9999) {
-      const g = Math.max(arr10((BAR.prime + (p.genre === "percer" ? 0 : 60)) * p.coef), 1000 * p.coef - s.pts), r = Math.max(0, s.reste); s.pts += g; s.reussi = true; s.tOk = s.t;
+      const g = prime(s), r = Math.max(0, s.reste); s.pts += g; s.reussi = true; s.tOk = s.t;
       dire(s, "reussi", LX / 2, 260, { r: Math.floor(r), g }); s.reste = p.genre === "percer" ? RG.prolonge : 1.1;
     }
     if (s.reussi && p.genre === "percer" && !vivantes(s)) { dire(s, "net", LX / 2, 200, payer(s, PT.net)); return fin(s, true); }
     if (s.reste <= 0) return fin(s, s.reussi, s.reussi ? "" : "temps écoulé");
   }
   function pas(s, dt) { s.acc = Math.min(s.acc + dt, 0.5); while (s.acc >= DT && !s.fini) { s.acc -= DT; unPas(s); } }
-  const coeur = { TIRAGES, tirage, BAR, LX, YT, YP, YF, RB, RA, LIGNE, plan, creer, unPas, pas, lancer, visee, score, avance, monde, ouvrable, vivantes, angleDe, mulberry, RG, PT, NB: DESSINES.length };
+  const coeur = { TIRAGES, tirage, BAR, LX, YT, YP, YF, RB, RA, LIGNE, plan, creer, unPas, pas, lancer, visee, score, enVue, avance, monde, ouvrable, vivantes, angleDe, mulberry, RG, PT, NB: DESSINES.length };
   if (typeof module !== "undefined" && module.exports) { module.exports = coeur; return; }
 
   /* ================= Le dessin ================= */
@@ -683,7 +689,7 @@
     cv.addEventListener("pointerdown", bas); cv.addEventListener("pointermove", bouge); cv.addEventListener("pointerup", leve); cv.addEventListener("pointercancel", perdu); window.addEventListener("keydown", appui); window.addEventListener("keyup", relache); window.addEventListener("blur", lache);
     const retirer = () => { window.removeEventListener("keydown", appui); window.removeEventListener("keyup", relache); window.removeEventListener("blur", lache); };
 
-    const annonceScore = v => { v = Math.min(v, 3000 * p.coef); if (v === dit) return; dit = v; if (opt.onScore) try { opt.onScore(v); } catch (e) {} };
+    let vue = -1; const annonceScore = (v, e) => { v = Math.min(v, 3000 * p.coef); e = Math.round((e || v) / 10) * 10; if (v === dit && e === vue) return; dit = v; vue = e; if (opt.onScore) try { opt.onScore(v, e); } catch (e) {} };
     function finir() {
       clos = true; lache(); vib(s.reussi ? "bravo" : "fin"); const st = s.st, d = [], pl = (k, a, b) => k + " " + (k > 1 ? b : a);
       if (!s.reussi) d.push(s.panne, "objectif à " + Math.floor(100 * avance(s)) + " %"); d.push(pl(st.alveoles, "alvéole percée", "alvéoles percées")); if (st.serie > 2) d.push("série de " + st.serie + " sans plateau"); if (st.traits) d.push(pl(st.traits, "plaquette vidée d'un trait", "plaquettes vidées d'un trait")); if (st.visees) d.push(pl(st.visees, "tir direct dans l'or", "tirs directs dans l'or")); if (s.reussi && !s.perdus) d.push("aucun comprimé perdu"); if (s.reussi) d.push("pour gagner plus : " + (s.perdus ? "aucun comprimé perdu" : s.style < 0.6 * p.st0 ? "visez l'or et videz d'un trait" : "allez plus vite"));
@@ -697,9 +703,9 @@
       const ici = performance.now(), d = avant ? (ici - avant) / 1000 : borne, dt = d > 0.5 ? borne : d; avant = ici; cadence(d); horl += dt; secousse -= dt;
       if (fiche) ficheT += dt; else if (!clos && decor) {
         pas(s, dt); for (const e of s.evts) { if (e.k === "range" && e.v.ok) { recolte.push(e.v.coul); if (recolte.length > 14) recolte.shift(); } if (JOUE[e.k]) JOUE[e.k](e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k === "range" && !e.v.ok ? "mauvaise" : e.k, { combo: s.serie, cote: (e.x || 180) / 180 - 1 }); } s.evts.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: s.fini || s.reussi || !(s.reste > 0) ? 99 : s.reste });
-        annonceScore(s.pts); if (s.fini) finir();
+        annonceScore(s.pts, coeur.enVue(s)); if (s.fini) finir();
       } else if (clos) tFin += dt;
-      if (clos) while (vuP < (s.primes || []).length && (calme || tFin > 0.5 + vuP * 0.4)) { const v = s.primes[vuP++][1]; plus += v; vib("tic"); annonceScore(dit + v); }
+      if (clos) while (vuP < (s.primes || []).length && (calme || tFin > 0.5 + vuP * 0.4)) { const v = s.primes[vuP++][1]; plus += v; vib("tic"); annonceScore(dit + v, coeur.enVue(s)); }
       for (const e of eclatsBouts) { e.vy += 460 * dt; e.x += e.vx * dt; e.y += e.vy * dt; e.r += e.w * dt; } vieillir(eclatsBouts, dt); vieillir(bulles, dt, 1.1); vieillir(ondes, dt); vieillir(feux, dt); vieillir(envols, dt, 0.8);
       if (traine.size > 6) for (const b of traine.keys()) if (!s.billes.includes(b)) traine.delete(b); if (plaques.size > 20) for (const q of plaques.keys()) if (!s.plaq.includes(q)) plaques.delete(q);
       dessiner(dt);
