@@ -39,7 +39,7 @@
     { titre: "La grande coupe d'Hygie", objectif: "6 tours dans le sens des flèches", nouveau: "6 flacons, un tour ; à la fin, la lumière saute", theme: 11, genre: "finale", but: 6, noir: 4, parTour: 6, nb: 3, v: 142, L0: 38, gain: 3, coupe: [165, 292], rc: 38, pilons: 2, O: [] },
   ];
   // Par niveau : secondes données, durée d'un parcours sans faute, ses parts de beaux gestes, retard qui fait perdre toute la prime de rapidité (mesurés par l'étalon, commande « montee »).
-  const MESURES = [[66, 21, 112, 12], [100, 38, 90, 36], [110, 20, 172, 8], [92, 41, 195, 32], [128, 43, 150, 34], [104, 40, 196, 32], [110, 42, 182, 34], [130, 53, 170, 42], [140, 49, 254, 44], [140, 80, 116, 74], [180, 34, 195, 24], [150, 77, 313, 60]]; DESSINES.forEach((p, i) => { [p.temps, p.tv, p.st0, p.tw] = MESURES[i]; });
+  const MESURES = [[66, 21, 112, 12], [100, 38, 90, 36], [62, 20, 172, 8], [92, 41, 195, 32], [128, 43, 150, 34], [104, 40, 196, 32], [110, 42, 182, 34], [130, 53, 170, 42], [140, 49, 254, 44], [140, 80, 116, 74], [180, 34, 195, 24], [150, 77, 313, 60]]; DESSINES.forEach((p, i) => { [p.temps, p.tv, p.st0, p.tw] = MESURES[i]; });
   const SUITE = [5, 7, 4, 9, 3, 6, 8, 10, 1, 11], COURTS = ["L'officine", "L'ordonnance", "Le jardin des simples", "Les tubes", "Les flacons en cavale", "La chambre froide", "Le rival", "La bibliothèque", "La grande mue", "Les passerelles", "L'enseigne", "La grande coupe"], SURNOMS = ["bis", "ter", "en rappel", "dose double", "sans filet"];
   // Au-delà des douze lieux, on y revient plus vite, avec moins de temps et une règle de plus.
   // actes : combien de fois la coupe s'éveille ; par : ce qu'il faut réussir entre deux coupes ; k0 : ce que vaut une part, pour qu'un parcours sans faute rapporte BAR.avant à tous les niveaux.
