@@ -125,7 +125,7 @@
   function creer(p, graine, reserve, elan) {
     let a = graine | 0; const h = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     const T = p.T, B = () => new Uint8Array(NK), s = { p, h, t: 0, acc: 0, reste: p.temps, rallonge: 0, sol: B(), pv: B(), cache: B(), objets: B(), canal: B(), gel: B(), sale: B(), reserve: B(), tapis: new Int8Array(NK).fill(-1), trappe: new Int16Array(NK).fill(-1), livre: new Float32Array(NK).fill(-9),
-      pastilles: [], mousses: [], reveils: [], germes: [], colis: [], crachats: [], evts: [], liens: [], portee: 2, tube: T.tube || 3, sabots: 0, blouses: (T.blouses || 3) + (reserve ? 1 : 0), fait: 0, sur: 0, serie: 0, mult: elan ? 1.5 : 1, abri: 0, arret: 0, avert: -9, modif: 0, reussi: false, sorti: false, fini: false, panne: "", colisT: 0, renfortT: 0, patron: null,
+      pastilles: [], mousses: [], reveils: [], germes: [], colis: [], crachats: [], evts: [], liens: [], portee: 2, tube: T.tube || 3, sabots: 0, blouses: (T.blouses || 3) + (reserve ? 1 : 0), fait: 0, sur: 0, serie: 0, mult: elan ? 1.5 : 1, elan: !!elan, abri: 0, arret: 0, avert: -9, modif: 0, reussi: false, sorti: false, fini: false, panne: "", colisT: 0, renfortT: 0, patron: null,
       st: { cartons: 0, germes: 0, chaines: 0, reaction: 0, intactes: 0, patrons: 0 }, touches: 0, choix: null, aChoisir: false, verifT: 0, debloques: 0, reactions: 0 };
     s.allure = () => RE.allure * (1 + 0.13 * s.sabots);
     const jum = {}; let depart = 0;
@@ -157,7 +157,7 @@
   const gagner = (s, v, k, dit) => { v = Math.round(v * s.mult); s.sur += v; if (v && dit !== false) evt(s, "pts", { v, c: k, dit }); };
   const avancer = (s, n, k) => { if (s.reussi) return; s.fait = Math.min(s.p.but, s.fait + n); if (s.p.n >= 4 && !s.choixFait && s.fait >= s.p.but / 2) { s.choixFait = s.aChoisir = true; } if (s.fait >= s.p.but) { s.reussi = true; evt(s, "reussi", { c: k }); } };
   // Le multiplicateur : + 0,5 par réaction en chaîne, + 0,5 par bouquet de germes, tenu par toute pastille utile ; une surblouse perdue ou une pastille pour rien, et il retombe.
-  const grimper = (s, v, k) => { const m = Math.min(4, s.mult + v); if (m > s.mult) { s.mult = m; evt(s, "mult", { v: m, c: k }); } }, retomber = s => { if (s.mult > 1) { s.mult = 1; evt(s, "mult", { v: 1, c: kDe(s.j) }); } };
+  const grimper = (s, v, k) => { const m = Math.min(4, s.mult + v); if (m > s.mult) { s.mult = m; s.haut = Math.max(s.haut || 1, m); evt(s, "mult", { v: m, c: k }); } }, retomber = s => { if (s.mult > 1) { s.mult = 1; evt(s, "mult", { v: 1, c: kDe(s.j) }); } };
   const prise = (s, m, k, base) => { const R = m.R; R.n++; R.utile = true; const v = base + Math.min(24, 3 * (R.n - 1)); gagner(s, v, k); };        // chaque prise de plus d'une même réaction vaut davantage
 
   function poser(s, force) {
@@ -165,7 +165,7 @@
     if (s.pastilles.filter(q => !q.g || true).length >= s.tube || s.pastilles.some(o => kDe(o) === k)) { evt(s, "vide", { c: k }); return false; }
     // Pas d'abri à portée : la première demande avertit, la seconde (dans les deux secondes) vaut confirmation.
     if (!force && s.abri <= 0 && s.t - s.avert > 2 && !refuge(s, k, k)) { s.avert = s.t; evt(s, "piege", { c: k }); return false; }
-    const q = { c: k % NC, r: (k - k % NC) / NC, d: -1, p: 0, t: RE.delai, portee: s.portee, ne: s.t, but: -1 }; s.pastilles.push(q); evt(s, "pose", { c: k });
+    const q = { c: k % NC, r: (k - k % NC) / NC, d: -1, p: 0, t: RE.delai, portee: s.portee, ne: s.t, but: -1 }; s.pastilles.push(q); s.posees = (s.posees || 0) + 1; evt(s, "pose", { c: k });
     if (s.gel[k]) { const d = j.vu; let x = q.c, y = q.r; while (s.gel[x + y * NC] && libre(s, x + DIRS[d][0], y + DIRS[d][1]) && !s.pastilles.some(o => o !== q && kDe(o) === x + DIRS[d][0] + (y + DIRS[d][1]) * NC)) { x += DIRS[d][0]; y += DIRS[d][1]; } if (x !== q.c || y !== q.r) { q.d = d; q.v = RE.glisse; q.but = x + y * NC; } }
     return true;
   }
@@ -284,7 +284,7 @@
       const P = s.patron; if (P && !P.mort && !m.vuP && m.K.some(k => Math.abs(k % NC - P.x) < 1.45 && Math.abs(Math.floor(k / NC) - P.y) < 1.45)) { m.vuP = true; P.pv--; P.mal = 0.5; prise(s, m, Math.round(P.x) + Math.round(P.y) * NC, 12); evt(s, "coup", { x: P.x, y: P.y }); avancer(s, 1, Math.round(P.x) + Math.round(P.y) * NC); if (P.pv <= 0) { P.mort = s.t; s.st.patrons++; s.crachats.length = 0; evt(s, "abattu", { x: P.x, y: P.y }); } else if (P.pv === Math.round(P.max * 0.6) || P.pv === Math.round(P.max * 0.3)) { for (let i = 0; i < 2; i++) { const k = Math.round(P.x) + Math.round(P.y) * NC; if (s.sol[k] === 0) s.germes.push(germe(s, k, i ? "chasseur" : "rond", 1.2, true)); } evt(s, "colere", { x: P.x, y: P.y }); } }
     }
     // Fin d'une réaction : la chaîne et la série se paient ici. Une réaction qui n'attrape rien remet la série à zéro.
-    if (s.enCours) for (let i = s.enCours.length - 1; i >= 0; i--) { const R = s.enCours[i]; if (s.t - R.t < RE.mousse + 0.02) continue; s.enCours.splice(i, 1); if (!R.n && !R.utile) { s.serie = 0; retomber(s); evt(s, "rien", {}); continue; } s.serie++; s.st.reaction = Math.max(s.st.reaction, R.m); let v = Math.min(5, s.serie - 1) * 3; if (R.m > 1) { const q = (R.p || 1) - 1, b = R.m - R.p; v += Math.min(90, 6 * q * (q + 1) / 2 + 9 * q + 2 * b); s.st.chaines++; } gagner(s, v, jk, false); const haut = (R.p > 1 || R.m > 3 ? 0.5 : 0) + (R.g > 1 ? 0.5 : 0); if (haut) grimper(s, haut, jk); if (R.m > 1 || s.serie > 2) evt(s, "reaction", { m: R.m, n: R.n, v, serie: s.serie }); }
+    if (s.enCours) for (let i = s.enCours.length - 1; i >= 0; i--) { const R = s.enCours[i]; if (s.t - R.t < RE.mousse + 0.02) continue; s.enCours.splice(i, 1); if (!R.n && !R.utile) { s.serie = 0; s.vains = (s.vains || 0) + 1; retomber(s); evt(s, "rien", {}); continue; } s.serie++; s.st.reaction = Math.max(s.st.reaction, R.m); let v = Math.min(5, s.serie - 1) * 3; if (R.m > 1) { const q = (R.p || 1) - 1, b = R.m - R.p; v += Math.min(90, 6 * q * (q + 1) / 2 + 9 * q + 2 * b); s.st.chaines++; } gagner(s, v, jk, false); const haut = (R.p > 1 || R.m > 3 ? 0.5 : 0) + (R.g > 1 ? 0.5 : 0); if (haut) grimper(s, haut, jk); if (R.m > 1 || s.serie > 2) evt(s, "reaction", { m: R.m, n: R.n, v, serie: s.serie }); }
     for (const g of s.germes) {
       if (g.attente > 0) { g.attente -= dt; continue; } g.age += dt; if (g.repos > 0) g.repos -= dt;
       if (g.guet > 0) { if ((g.guet -= dt) <= 0) { g.fonce = g.d = g.vise; g.p = 0; } }
@@ -331,11 +331,18 @@
   // Au-delà de l'objectif, chaque point de plus vaut un peu moins que le précédent. T.or : les points de la salle qui valent l'or (2 250) ; l'argent est à 55 % de là,
   // le platine à 162 %. Le parfait (2 500) demande de tout réussir, le plafond (3 000) ne s'atteint pas à l'usure.
   const PENTE = [[0, 0], [0.55, 880], [1, 1250], [1.62, 1450], [2.4, 1560], [5, 1800], [12, 2000]], plus = x => { for (let i = 1; i < PENTE.length; i++) if (x < PENTE[i][0]) { const [a, u] = PENTE[i - 1], [b, v] = PENTE[i]; return u + (v - u) * (x - a) / (b - a); } return 2000; };
-  const score = s => { const c = 1 + s.p.n / 2, v = s.reussi ? Math.min(3000, 1000 + plus(s.sur / s.p.T.or) + (s.prime || 0)) : Math.min(900, 780 * avance(s) + 0.08 * s.sur); return Math.floor(c * v / 10 + 1e-6) * 10; };
+  // Le sans-faute : aucune surblouse perdue, le multiplicateur monté au repère de la salle, au plus une pastille pour rien sur dix (trois admises, quatre chez les isolateurs, où les germes bougent), et la sortie par la porte. Lui seul donne 2 500 et plus,
+  // donc le platine (2 450) ; tout le reste se tasse sous 2 440, l'or (2 250) restant ouvert après une ou deux surblouses perdues.
+  const repere = s => Math.min(4, REPERE[s.p.base] + (s.elan ? 0.5 : 0));     // parti à x1,5 avec l'élan : un cran de plus
+  const REPERE = [2, 2, 4, 1.5, 1.5, 2, 2.5, 3, 3.5, 2.5], manques = s => [s.touches ? "blouse" : "", (s.haut || 1) < repere(s) ? "mult" : "", (s.vains || 0) > Math.max(s.p.base === 4 ? 4 : 3, 0.1 * (s.posees || 0)) ? "vains" : "", s.sorti ? "" : "porte"].filter(Boolean);
+  // Une ou deux petites erreurs (une surblouse perdue, ou une des trois autres qualités manquée) laissent l'or : plancher un peu au-dessus de 2 250, départagé par les points.
+  const erreurs = s => manques(s).filter(m => m !== "blouse").length + s.touches, orTenu = b => 2255 + 0.09 * Math.max(0, Math.min(700, b - 1700));
+  const tasser = v => v <= 2300 ? v : 2300 + 140 * (1 - Math.exp((2300 - v) / 140));
+  const score = s => { const c = 1 + s.p.n / 2, b = s.reussi ? 1000 + plus(s.sur / s.p.T.or) + (s.prime || 0) : 0, v = !s.reussi ? Math.min(900, 780 * avance(s) + 0.08 * s.sur) : s.parfait ? Math.min(3000, 2500 + 0.6 * Math.max(0, b - 2300)) : s.conclu && erreurs(s) <= 2 ? Math.max(tasser(b), orTenu(b)) : tasser(b); return Math.floor(c * v / 10 + 1e-6) * 10; };
   // Au dernier instant, une fois la salle libérée : la prime d'une tenue intacte. Un passage sans faute vaut ainsi le platine, une ou deux surblouses perdues laissent l'or possible.
-  const PRIME = 340, conclure = s => { if (s.conclu) return; s.conclu = true; if (s.reussi && !s.touches) { s.prime = PRIME; s.st.intactes = 1; } };
+  const PRIME = 340, conclure = s => { if (s.conclu) return; s.conclu = true; if (s.reussi && !s.touches) { s.prime = PRIME; s.parfait = !manques(s).length; s.st.intactes = 1; } };
   const reserveApres = s => s.reussi && !s.touches ? 1 : 0;
-  const coeur = { tirage, RE, NC, NR, NK, PAS, DIRS, SALLES, GERMES, BONUS, MUR, CARTON, GLACE, BIDON, LAMPE, NID, CONVOYEUR, ABSORBE, plan, creer, unPas, pas, croix, prevoir, refuge, atteindre, issue, poser, blesser, regle, regard, aligne, libre, caseDe, kDe, posDe, avance, score, conclure, reserveApres, compte };
+  const coeur = { tirage, RE, NC, NR, NK, PAS, DIRS, SALLES, GERMES, BONUS, MUR, CARTON, GLACE, BIDON, LAMPE, NID, CONVOYEUR, ABSORBE, plan, creer, unPas, pas, croix, prevoir, refuge, atteindre, issue, poser, blesser, regle, regard, aligne, libre, caseDe, kDe, posDe, avance, score, conclure, manques, erreurs, repere, reserveApres, compte };
   if (typeof document === "undefined") { module.exports = coeur; return; }
 
   /* ================= Le dessin ================= */
@@ -589,7 +596,7 @@
   }
 
   function jouer(el, opt) {
-    const p = plan(opt.niveau), mem = opt.memoire || {}, s = creer(p, tirage(opt.niveau), mem.reserve || 0, !!opt.elan), th = LIEUX[p.base], T = p.T;
+    const p = plan(opt.niveau), mem = opt.memoire || {}, s = creer(p, opt.graine || tirage(opt.niveau), mem.reserve || 0, !!opt.elan), th = LIEUX[p.base], T = p.T;
     const { cv, ctx, liberer } = monter(el, H), media = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = media("(pointer: coarse)"), calme = media("(prefers-reduced-motion: reduce)");
     cv.style.touchAction = "none";
     cv.setAttribute("aria-label", "Les pastilles effervescentes. " + p.titre + " : " + p.objectif + ". Déplacez-vous avec les flèches, les touches Z, Q, S, D, la croix en bas à gauche ou en glissant le doigt sur la salle. Posez une pastille avec la barre d'espace ou le gros bouton, puis écartez-vous : la mousse part en croix. Salle libérée : sortez par la porte du fond.");
@@ -782,7 +789,7 @@ if (g.guet > 0) { disque(ctx, "#FFE34A", X, h - 26 * k, 9.4 * k); ctx.strokeStyl
     const dire = () => { const v = score(s); if (v !== dit) { dit = v; if (opt.onScore) try { opt.onScore(v); } catch (e) {} } };
     function finir() {
       clos = true; borne.lacher(); s.j.veut = -1; conclure(s); dire(); mem.reserve = reserveApres(s); vib(s.reussi ? "bravo" : "fin"); const st = s.st, d = [], pl = (k, a, b) => k + " " + (k > 1 ? b : a);
-      if (!s.reussi) d.push(s.panne === "temps" ? "temps écoulé" : s.panne === "mousse" ? "pris dans la mousse" : "contaminé", "objectif à " + Math.round(100 * avance(s)) + " %"); else if (s.sorti) d.push("sorti avec " + Math.ceil(s.reste) + " s d'avance"); if (st.cartons) d.push(pl(st.cartons, "carton", "cartons")); if (st.germes) d.push(pl(st.germes, "germe", "germes")); if (st.reaction > 1) d.push("réaction de " + st.reaction); else if (s.reussi) d.push("astuce : deux pastilles à portée font monter le multiplicateur"); if (s.reussi && !s.touches) d.push("tenue impeccable, + " + Math.round(s.prime * (1 + p.n / 2))); if (mem.reserve) d.push("une surblouse d'avance");
+      if (!s.reussi) d.push(s.panne === "temps" ? "temps écoulé" : s.panne === "mousse" ? "pris dans la mousse" : "contaminé", "objectif à " + Math.round(100 * avance(s)) + " %"); else if (s.sorti) d.push("sorti avec " + Math.ceil(s.reste) + " s d'avance"); if (st.cartons) d.push(pl(st.cartons, "carton", "cartons")); if (st.germes) d.push(pl(st.germes, "germe", "germes")); if (st.reaction > 1) d.push("réaction de " + st.reaction); else if (s.reussi) d.push("astuce : deux pastilles à portée font monter le multiplicateur"); if (s.reussi && !s.touches) d.push(s.parfait ? "sans faute !" : "tenue impeccable ; pour le sans-faute : " + { mult: "multiplicateur à x" + ("" + repere(s)).replace(".", ","), vains: "moins de pastilles pour rien", porte: "sortir par la porte" }[manques(s)[0]]); if (mem.reserve) d.push("une surblouse d'avance");
       const t = d.join(", "); minuterie = setTimeout(() => { arret(); liberer(); borne.liberer(); opt.onFin({ reussi: s.reussi, score: score(s), detail: t.charAt(0).toUpperCase() + t.slice(1), stats: Object.assign({}, st) }); }, 1900);
     }
     // Cadence : sous 40 images par seconde pendant deux secondes, un cran de moins ; si l'image n'y gagne rien, le cran est rendu.
