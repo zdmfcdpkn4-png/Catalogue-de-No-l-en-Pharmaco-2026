@@ -26,9 +26,9 @@
     { titre: "Le grand praticable", court: "le sol", lieu: "arene", segs: [{ a: "sol", nb: 4, nf: 5 }], u: 0.266, fn: "bouquet", nouveau: "Le bouquet : la dernière figure vaut double" },
     { titre: "Les anneaux de la chambre froide", court: "les anneaux", lieu: "froid", segs: [{ a: "anneaux", nb: 3, nf: 4 }], u: 0.43, fn: "tenue", nouveau: "La tenue : gardez le bleu, lâchez dans la zone" },
     { titre: "Les arçons de la centrifugeuse", court: "les arçons", lieu: "centri", segs: [{ a: "arcons", nb: 3, nf: 4 }], u: 0.431, fn: "ronde", nouveau: "La ronde : le pouce fait le tour de la croix" },
-    { titre: "La forêt de portoirs", court: "les portoirs", lieu: "foret", segs: [{ a: "portoirs", nb: 4, nf: 5 }], u: 0.273, fn: "grand élan", nouveau: "Le grand élan : gardez l'orange, sautez un portoir" },
-    { titre: "Le duo du chapiteau", court: "le duo", lieu: "chapiteau", segs: [{ a: "tramp", nb: 4, nf: 5, duo: 1, m: ["c1", "t1", "v1", "v2", "g2", "d2"] }], u: 0.207, fn: "canon", nouveau: "En canon : l'autre montre le geste, vous répondez" },
-    { titre: "Le concours général", court: "le concours général", lieu: "palais", segs: [{ a: "saut", nb: 2, nf: 1 }, { a: "poutre", nb: 1, nf: 5 }, { a: "barre", nb: 1, nf: 6 }, { a: "sol", nb: 1, nf: 6 }], k: 3, u: 0.183, fn: "demande du jury", nouveau: "Le jury demande une figure : elle paie double" },
+    { titre: "La forêt de portoirs", court: "les portoirs", lieu: "foret", segs: [{ a: "portoirs", nb: 4, nf: 5 }], u: 0.276, fn: "grand élan", nouveau: "Le grand élan : gardez l'orange, sautez un portoir" },
+    { titre: "Le duo du chapiteau", court: "le duo", lieu: "chapiteau", segs: [{ a: "tramp", nb: 3, nf: 5, duo: 1, m: ["c1", "t1", "v1", "v2", "g2", "d2"] }], u: 0.272, fn: "canon", nouveau: "En canon : l'autre montre le geste, vous répondez" },
+    { titre: "Le concours général", court: "le concours général", lieu: "palais", segs: [{ a: "saut", nb: 2, nf: 1 }, { a: "poutre", nb: 1, nf: 5 }, { a: "barre", nb: 1, nf: 6 }, { a: "sol", nb: 1, nf: 6 }], k: 3, u: 0.186, fn: "demande du jury", nouveau: "Le jury demande une figure : elle paie double" },
     { titre: "Le gala sous les étoiles", court: "le gala", lieu: "etoiles", segs: [{ a: "tramp", nb: 1, nf: 5, m: ["t1", "v1", "v2", "g2", "c2", "d2"] }, { a: "anneaux", nb: 1, nf: 4 }, { a: "arcons", nb: 1, nf: 5 }, { a: "portoirs", nb: 1, nf: 5 }], k: 2, u: 0.176, fn: "final libre", nouveau: "Le final libre : à vous d'inventer, en rythme" },
   ];
   const NOMS = { tramp: "Trampoline", saut: "Saut", poutre: "Poutre", barre: "Barre fixe", sol: "Sol", anneaux: "Anneaux", arcons: "Arçons", portoirs: "Portoirs" };
@@ -38,10 +38,10 @@
     { k: "long", titre: "marathon", nouveau: "Marathon : une figure de plus à chaque passage" }, { k: "impro", titre: "final libre", nouveau: "Final libre : inventez après chaque passage" }, { k: "miroir", titre: "en miroir", nouveau: "En miroir : la gauche et la droite s'échangent" },
   ];
   // Ce que vaut une unité de barème à chaque reprise, étalonnée comme les niveaux ; au-delà de vingt, le cycle recommence.
-  const REP = [0.223, 0.233, 0.218, 0.183, 0.344, 0.172, 0.277, 0.15, 0.232, 0.719, 0.205, 0.197, 0.219, 0.17, 0.355, 0.175, 0.283, 0.148, 0.228, 0.607];
+  const REP = [0.223, 0.233, 0.218, 0.183, 0.344, 0.203, 0.277, 0.15, 0.232, 0.719, 0.205, 0.197, 0.219, 0.17, 0.355, 0.206, 0.283, 0.148, 0.228, 0.607];
   // Par niveau. tol : largeur des fenêtres ; perte : ce que coûte au flux une figure manquée ou une chute (0 : rien ; négatif, aux deux premiers : il monte quand même un peu) ;
   // sans : la prime « Sans accroc » ; ronde : le temps entre deux flèches de la ronde.
-  const REG = { tol: [1.6, 1.4, 1.4, 1.6, 1.45, 1.4, 1.72, 0.92, 1.04], perte: [-0.4, -0.4, 0], sans: [20, 20, 40], ronde: [0, 0, 0, 0, 0, 0, 0.9] };
+  const REG = { tol: [1.6, 1.4, 1.4, 1.6, 1.45, 1.4, 1.72, 1.52, 1.04, 1.9], perte: [-0.4, -0.4, 0], sans: [20, 20, 40], ronde: [0, 0, 0, 0, 0, 0, 0.9] };
   const DUR = { fen: 0.955, niv: 0.014 };
   // Dans un concours : ce que vaut une unité de barème à chaque agrès, pour que les quatre pèsent autant.
   const POIDS = { tramp: 1.23, saut: 2.15, poutre: 1.11, barre: 0.77, sol: 0.75, anneaux: 1.14, arcons: 0.99, portoirs: 0.77 };
@@ -409,7 +409,7 @@
   // e jambes écartées sur les côtés ; a, c bras et coude (0 le long du corps, pi au-dessus de la tête), l bras sur les côtés (a2, c2, l2 : l'autre) ; n tête ; p pointes.
   const po = o => { const q = Object.assign({ s: 0, h: 0, k: 0, e: 0.03, a: 0.1, c: 0.15, l: 0.08, n: 0, p: 0 }, o); for (const x of ["h", "k", "a", "c", "l"]) if (q[x + "2"] === undefined) q[x + "2"] = q[x]; return q; };
   const PZ = {
-    debout: po({}), elan: po({ h: 0.8, k: 1.25, a: -0.75, n: 0.15, s: -0.15 }), salut: po({ s: 0.22, a: 2.75, l: 0.42, n: -0.25 }), pile: po({ h: 0.35, k: 0.6, a: 2.4, l: 0.5, n: -0.1, s: 0.05 }), amorti: po({ h: 1.05, k: 1.5, a: 1.5, l: 0.2, n: 0.1, s: -0.2 }), vacille: po({ h: 0.7, k: 0.8, h2: -0.35, k2: 0.5, a: 1.8, l: 0.9, a2: 0.9, l2: 0.95, n: 0.25, s: -0.25 }),
+    debout: po({ h: 0.1, k: 0.06, h2: -0.09, k2: 0.05, e: 0.07 }), elan: po({ h: 0.8, k: 1.25, a: -0.75, n: 0.15, s: -0.15 }), salut: po({ s: 0.22, a: 2.75, l: 0.42, n: -0.25, h: 0.07, h2: -0.07, e: 0.06 }), pile: po({ h: 0.35, k: 0.6, a: 2.4, l: 0.5, n: -0.1, s: 0.05 }), amorti: po({ h: 1.05, k: 1.5, a: 1.5, l: 0.2, n: 0.1, s: -0.2 }), vacille: po({ h: 0.7, k: 0.8, h2: -0.35, k2: 0.5, a: 1.8, l: 0.9, a2: 0.9, l2: 0.95, n: 0.25, s: -0.25 }),
     tendu: po({ s: 0.12, a: 3.02, c: 0.03, l: 0.06, n: -0.1, p: 1 }), ouvert: po({ s: 0.2, a: 2.5, l: 0.35, c: 0.08, n: -0.15, p: 1 }), groupe: po({ s: -0.75, h: 2.35, k: 2.4, a: 1.12, c: 0.5, l: 0.1, n: 0.7, p: 1 }), carpe: po({ s: -0.45, h: 2.35, k: 0.03, a: 1.9, c: 0.1, l: 0.05, n: 0.5, p: 1 }), arc: po({ s: 0.95, h: -0.35, k: 0.35, a: 3.1, c: 0.02, l: 0.06, n: -0.55, p: 1 }), creux: po({ s: -0.35, h: 0.32, k: 0.02, a: 2.95, c: 0.02, l: 0.05, n: 0.2, p: 1 }),
     pend: po({ s: 0.05, h: 0.05, a: 3.1, c: 0.02, l: 0.05, p: 1, n: 0.1 }), assis: po({ s: -0.25, h: 1.45, k: 0.45, e: 0.28, a: -0.55, c: 0.2, l: 0.3, n: 0.2, p: 0.3 }), grandecart: po({ s: 0.25, h: 1.5, k: 0.02, h2: -1.35, k2: 0.02, a: 1.9, l: 0.75, a2: 1.4, l2: 0.9, n: -0.15, p: 1 }), pirouette: po({ s: 0.1, h: 0.95, k: 1.75, h2: 0, k2: 0, a: 2.9, l: 0.25, c: 0.5, n: 0, p: 1 }), tee: po({ s: 0.06, e: -0.1, a: 0.05, l: 1, c: 0.02, n: 0, p: 0.3 }),
     equerre: po({ s: -0.05, h: 1.52, k: 0.02, a: 0.05, l: 0.16, c: 0.02, n: 0, p: 1 }), croix: po({ s: 0.08, h: 0.02, k: 0.02, e: 0.01, a: 0.05, l: 1, c: 0.01, n: 0, p: 1 }), hirondelle: po({ s: 0.18, h: -0.06, k: 0.01, e: 0.02, a: 1.35, l: 0.3, c: 0.01, n: -0.6, p: 1 }), traction: po({ s: -0.1, h: 0.35, k: 0.1, a: 2.4, c: 1.3, l: 0.35, n: 0, p: 1 }),
