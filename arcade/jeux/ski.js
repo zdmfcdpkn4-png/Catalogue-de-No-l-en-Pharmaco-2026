@@ -32,7 +32,7 @@
     { type: "geant", lieu: "foret", titre: "Le géant des sapins", f: 1.8, par: .93, sch: 5, ecart: 44, amp: 1.7, larg: 9.4, nb: 26, aM: .42, nouveau: "La relance : lâchez la carre à la porte" },
     { type: "bosses", lieu: "midi", titre: "Le champ de bosses", par: .94, f: 1.33, nb: 7, nouveau: "Des bosses : levez le doigt sur la crête" },
     { type: "slalom", lieu: "nuit", titre: "Le slalom de nuit", par: .89, f: 1.71, non: .27, pm: 1, vert: 2, sch: 8, ecart: 24, amp: .85, larg: 8.6, aM: .5, nb: 38, nouveau: "Verticales : glissez loin pour serrer la carre" },
-    { type: "superg", lieu: "glacier", titre: "Le super-géant du glacier", f: 1.75, non: .27, pm: 1, larg: 12, nb: 32, sauts: 4, nouveau: "Des sauts : levez le doigt juste avant la cassure" },
+    { type: "superg", lieu: "glacier", titre: "Le super-géant du glacier", haut: .3, f: 1.75, non: .27, pm: 1, larg: 12, nb: 32, sauts: 4, nouveau: "Des sauts : levez le doigt juste avant la cassure" },
     { type: "parallele", lieu: "stade", titre: "Le parallèle du chalet de garde", f: 1.8, non: .27, pm: 1, larg: 6.2, ecart: 30, nb: 24, sch: 7, plaques: 3, nouveau: "Un adversaire, et des plaques d'élan à prendre" },
     { type: "poudre", lieu: "aube", titre: "La poudreuse balisée", par: .93, f: 1.2, qd: .7, doses: 60, oeuf: .5, nouveau: "Hors-piste : ampoules à prélever, sapins à éviter" },
     { type: "descente", lieu: "verglas", titre: "La descente verglacée", f: 1.24, nb: 30, sch: 7, vagues: [8, 19], pasV: 30, sauts: 4, verglas: 7, plaques: 4, nouveau: "Du verglas et des vagues, à plus de 130 km/h" },
@@ -253,7 +253,8 @@
   const PARFAITS = {}; function parfait(n) { if (PARFAITS[n]) return PARFAITS[n]; const s = creer(n, 0, {}); let k = 0; while (!s.fini && k++ < 90000) { if (s.inter) { suivante(s); continue; } const c = conseil(s, { ras: .8, leve: .12, net: .2 }); s.dir = c.dir; s.app = c.app; unPas(s); s.evt.length = 0; } return PARFAITS[n] = Math.max(.3, note(s)); }
   function score(s) {
     const p = s.p, m = p.manches || 1, dix = v => Math.round(v * p.coef / 10) * 10, av = p.doses ? borne((s.pris || 0) / s.but, 0, 1) : borne(s.st.portes / (s.G.length * m), 0, 1), vif = dix(Math.min(940, 560 * av + 380 * Math.min(1, s.mulS / plein(s.gestes, 1))));
-    if (!s.fin && !s.fini || !s.reussi) return vif; return Math.max(vif, dix(Math.min(3000, REGL.base + 1500 * Math.pow(note(s) / parfait(s.n), 1.3))));
+    if (!s.fin && !s.fini || !s.reussi) return vif; let v = REGL.base + 1500 * Math.pow(note(s) / parfait(s.n), 1.3); if (p.haut && v > 2250 && v < 2500) { const u = (v - 2250) / 250; v = 2250 + 250 * u * (p.haut + (1 - p.haut) * u ** 4); } // haut : au-dessus de l'or, le platine se mérite davantage ; l'or et le sans-faute ne bougent pas
+    return Math.max(vif, dix(Math.min(3000, v)));
   }
 
   /* ===== LE DESSIN ===== */
