@@ -46,15 +46,16 @@ function partie(p, n, graine, forme, espion) {   // graine : le parcours ; sans 
 }
 // Le sauteur sans faute : gestes à l'heure, meilleur vent des cinq secondes, bulle au repère. barres : une par saut ;
 // fautes : { numéro du saut : 'nez' (impulsion oubliée), 'sol' (réception oubliée), 'vent' (départ au mauvais vent), 'mou' (geste à côté du vert) }.
+const FREIN = { 2: [-1, 4, 0.8, 0], 6: [0.985, 8, 0.5, 1.4] }; // comment il se freine au-dessus du but : [but en mètres (cible) ou en part de la taille du tremplin, dureté, plafond, début (s)], là où le réglage commun laisse des points
 function juste(n, barres, fautes, graine) {
-  const s = J.creer(n, graine || J.graine(n)), F = fautes || {}, dt = 1 / 120; let quand = -1, cle = '';
+  const s = J.creer(n, graine || J.graine(n)), F = fautes || {}, dt = 1 / 120, R = FREIN[n] || (s.T.jeu === 'cible' ? [0, 6, 0.8, 0.8] : [0.995, 22, 0.6, 0]); let quand = -1, cle = '';
   while (!s.fini && s.t < 600) {
     const a = J.attendu(s), f = F[s.i], e = f === 'mou' ? 0.13 : 0; if (s.i + a.t !== cle) { cle = s.i + a.t; quand = -1; }
     if (a.t === 'choix') { if (s.tp > 0.3) J.choisir(s, barres[s.i] === undefined ? 1 : barres[s.i]); }
     else if (a.t === 'vent') { if (quand < 0) { let m = f === 'vent' ? 99 : -99; for (let u = 0.35; u < J.REG.vent - 0.1; u += 0.02) { const w = J.ventA(s, u); if (f === 'vent' ? w < m : w > m) { m = w; quand = u; } } } if (s.tp >= quand) J.appui(s); }
     else if (a.t === 'leve') { if (a.dans <= -e && f !== 'nez') J.relache(s); }
     else if (a.t === 'touche') { if (s.tenu) J.relache(s); if (a.dans <= 0 && f !== 'sol') J.appui(s); }
-    else if (a.t === 'glisse') { if (!s.tenu) J.appui(s); const v = s.vol; let vise = v.cx; if (s.cible) vise = v.t < 0.8 || v.prevu <= s.cible ? 0 : -borne((v.prevu - s.cible) / 6, 0, 0.8); else if (!s.cible && v.prevu > s.col.hs * 0.995 && !J.regle(s.T, 'vapeur')) vise = -borne((v.prevu - s.col.hs * 0.995) / 22, 0, 0.6); J.glisser(s, borne(-(v.a - vise) * 4 - 0.7 * v.va, -1, 1)); }
+    else if (a.t === 'glisse') { if (!s.tenu) J.appui(s); const v = s.vol; let vise = v.cx; const but = s.cible ? s.cible + R[0] : s.col.hs * R[0]; if (v.t >= R[3] && v.prevu > but && !J.regle(s.T, 'vapeur')) vise = -borne((v.prevu - but) / R[1], 0, R[2]); J.glisser(s, borne(-(v.a - vise) * 4 - 0.7 * v.va, -1, 1)); }
     else if (a.t === 'jury' && s.tp > 1.6) J.passer(s);
     J.pas(s, dt); s.evt.length = 0;
   }
@@ -65,7 +66,7 @@ const BARRES = {}; function barres(n, graine) { const c = n + '|' + (graine || 0
 const forme = () => Math.max(0.6, 1 + gauss() * 0.2), pc = (T, u) => T[Math.min(T.length - 1, Math.floor(u * T.length))];
 // Expert : inventé lui aussi, à peine au-delà de l'adroit, un humain très entraîné. Réservé à la mesure commune (equite.js), absent des bilans ci-dessous.
 const EXPERT = { sig: 0.032, noir: 1.5, oubli: 0.002, retard: 0.15, gain: 2.8, bruit: 0.07, barre: [0.12, 0.85], patient: 0.85 };
-module.exports = { J, PROFILS, partie, juste, barres, forme, equite: { PROFILS: Object.assign({ expert: EXPERT }, PROFILS), tirages: J.TIRAGES, jouer(p, n, graine, sel, f) { g = sel | 0; const s = partie(p, n, graine, f || forme(), null); return { score: J.score(s), reussi: s.reussi, t: s.t }; } } };
+module.exports = { J, PROFILS, partie, juste, barres, FREIN, forme, equite: { PROFILS: Object.assign({ expert: EXPERT }, PROFILS), tirages: J.TIRAGES, jouer(p, n, graine, sel, f) { g = sel | 0; const s = partie(p, n, graine, f || forme(), null); return { score: J.score(s), reussi: s.reussi, t: s.t }; } } };
 if (require.main !== module) return;
 const liste = (x, d) => (x || d).split(',').map(y => y - 1), TOUS = '1,2,3,4,5,6,7,8,9,10,11,12';
 if (process.argv[2] === 'montee') {
