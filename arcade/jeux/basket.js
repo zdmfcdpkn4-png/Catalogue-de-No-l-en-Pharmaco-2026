@@ -935,7 +935,7 @@
         const lent = s.sonne && enJeu(s) && !clos ? 0.62 : 1;                  // le dernier ballon en l'air : le temps se retient
         if (!clos) {
           auClavier(dt); if (!depart && s.g && s.g.lache === null && !clavier) abandonner(s); const av = Math.ceil(s.reste); pas(s, dt * lent); if (s.parti && !s.sonne && s.reste < 5 && Math.ceil(s.reste) < av) { son("coeur"); bat = 1; }
-          for (const e of s.evts) { if (JOUE[e.k]) JOUE[e.k](e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k, { combo: s.serie, force: e.k === "arceau" || e.k === "planche" ? (e.v || 3) / 6 : 0.6 }); } s.evts.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: s.fini ? 99 : s.reste });
+          for (const e of s.evts) { if (JOUE[e.k]) JOUE[e.k](e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k === "panier" ? (e.b.dunk ? "smash" : e.b.or || e.b.fin1 ? "parOr" : e.direct ? "net" : e.planche ? "parPlanche" : "panier") : e.k === "feinte" && !e.oui ? "mefie" : e.k, { combo: s.serie, force: /^(arceau|planche|sol)$/.test(e.k) ? (e.v || 3) / 6 : 0.6 }); } s.evts.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: s.fini ? 99 : s.reste });
           const v = score(s); if (v !== direct) { direct = v; if (opt.onScore) try { opt.onScore(v); } catch (e) {} } if (s.fini) finir();
         }
         else { tFin += dt; for (const b of s.balles) { b.fin = (b.fin || 0) + dt; volBalle(s, b, s.t, Math.min(dt, 0.02)); } for (let i = s.balles.length - 1; i >= 0; i--) if (s.balles[i].fin > 2.2) s.balles.splice(i, 1); s.evts.length = 0; }
