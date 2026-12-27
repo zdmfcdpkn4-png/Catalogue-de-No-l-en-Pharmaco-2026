@@ -17,11 +17,13 @@ const piloter = ([niveau, type, fiche, muet, choix]) => {
   const cv = z.querySelector('canvas'), ev = (t, x, y, id) => { const q = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent(t, { pointerId: id || 5, pointerType: type, button: 0, buttons: 1, clientX: q.left + x / 360 * q.width, clientY: q.top + y / 640 * q.height, bubbles: true, cancelable: true })); }, touche = (t, k) => cv.dispatchEvent(new KeyboardEvent(t, { key: k, bubbles: true, cancelable: true }));
   // La croix : une fois sur deux un toucher bref, une fois sur deux un pouce qui reste un peu ; les boutons à leur place dans le pavé.
   let fois = 0; const CR = { h: [0, -1, 'ArrowUp'], d: [1, 0, 'ArrowRight'], b: [0, 1, 'ArrowDown'], g: [-1, 0, 'ArrowLeft'] }, geste = c => { const L = pad.boutons.length, ou = { J: 0, O: 1, B: L - 1 }[c], d = fois++ % 2 ? 40 : 110; if (CR[c]) { const [dx, dy, k] = CR[c]; if (cl) { touche('keydown', k); setTimeout(() => touche('keyup', k), d); } else { ev('pointerdown', 92 + dx * 50, 545 + dy * 50, 6); setTimeout(() => ev('pointerup', 92 + dx * 50, 545 + dy * 50, 6), d); } } else if (cl) { const k = ou ? 'jkl'[ou] : fois % 2 ? ' ' : 'j'; touche('keydown', k); setTimeout(() => touche('keyup', k), d); } else { const [x, y] = pad.places[ou]; ev('pointerdown', x, y, 7); setTimeout(() => ev('pointerup', x, y, 7), d); } }; window.geste = geste;
+  // Le jeu retire à chaque geste le retard d'un vrai écran tactile ; les évènements simulés n'en ont pas : le pilote l'ajoute.
+  const RET = K.REG.retard * (type === 'touch' ? 1 : 0.4);
   if (muet) return; let der = performance.now(), cle = ''; const carte = choix;
   const tic = () => {
     if (!s || s.fini) return; requestAnimationFrame(tic); const t = performance.now(), a = K.attendu(s), c = s.i + a.t + a.i;
     if (s.phase === 'choix') { if (t - der > 700) { der = t; if (s.tp <= 0.4) return; const n = s.cartes.length, i = carte === undefined ? s.conseil : carte < 0 ? (s.i + 1) % n : Math.min(carte, n - 1), y = 634 - (n - i - 0.5) * 53; if (cl) { touche('keydown', String(1 + i)); touche('keyup', String(1 + i)); } else { ev('pointerdown', 150, y); ev('pointerup', 150, y); } } return; }
-    if (c === cle || !a.cmd) return; if (a.libre ? s.tp > 0.25 : a.dans < 0.012 && !(a.t === 'appel' && s.or >= 0 && !a.or)) { cle = c; geste(a.cmd); }
+    if (c === cle || !a.cmd) return; if (a.libre ? s.tp > 0.25 : a.dans < 0.012 - RET && !(a.t === 'appel' && s.or >= 0 && !a.or)) { cle = c; geste(a.cmd); }
   }; requestAnimationFrame(tic);
 };
 (async () => {
