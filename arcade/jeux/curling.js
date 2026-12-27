@@ -629,7 +629,7 @@
     const secouer = (nx, ny, f) => { if (!calme) sec = [nx * f, -ny * f, .16]; };
     function evenements() {
       for (const e of s.ev) {
-        if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.t, { force: e.t === "choc" ? Math.min(1, 0.25 + e.v / 4) : 0.6, cote: (e.x || 0) / 2.2 });
+        if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt({ mot: { or: "superbe", rate: "loin", adv: "subi" }[e.k] || "place", compte: e.c && (e.c.n ? e.c.eq ? "encaisse" : "marque" : "nul"), choc: e.robot && "robot" }[e.t] || e.t, { combo: e.serie, rang: e.c && e.c.n, force: e.t === "choc" ? Math.min(1, 0.25 + e.v / 4) : 0.6, cote: (e.x || 0) / 2.2 });
         if (e.t === "choc") {
           if (e.v > .5) vib(e.v > 3 ? "boum" : "coup"); claque(e.v); chocsV.push({ x: e.x, y: e.y, t: 0, f: Math.min(1, e.v / 5) }); const adv = s.P.filter(z => z.eq !== (s.q ? s.q.eq : 0) && Math.hypot(z.vx, z.vy) > 1.3).length;
           if (!calme) { for (let i = 0; i < Math.min(16, 3 + e.v * 2.4); i++) { const a = Math.atan2(e.ny, e.nx) + (Math.random() - .5) * 2.4, v = .8 + Math.random() * e.v * .6; eclats.push({ x: e.x, y: e.y, z: .15, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 1 + Math.random() * 2.4, t: 0, r: .02 + Math.random() * .035 }); }
@@ -756,7 +756,7 @@
     const arret = boucle(() => {
       const m = performance.now(), reel = Math.min(.25, Math.max(0, (m - avant) / 1000)); avant = m; lent = reel > .029 ? lent + Math.min(.12, reel) : Math.max(0, lent - .25 * reel); if (lent > .9 && leger < 3) { leger++; lent = 0; finesse(); }   // appareil lent : le dessin perd en finesse, par paliers, jamais le jeu
       let al = hate && !mienne() && !visee() ? 2.4 : 1; if (geler > 0) { geler -= reel; al = 0; } else if (ralenti > 0) { ralenti -= reel; al = .32; }
-      reliquat += reel * al; while (reliquat >= PAS) { reliquat -= PAS; avancer(s, PAS); } evenements(); vivre(reel); dessiner(); if (s.phase === "fin" && s.t > (s.reussi && p.genre === "match" ? 1.3 : .8) && !fini) conclure();
+      reliquat += reel * al; while (reliquat >= PAS) { reliquat -= PAS; avancer(s, PAS); } evenements(); if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ vitesse: s.phase === "glisse" && s.q ? Math.hypot(s.q.vx, s.q.vy) : 0 }); vivre(reel); dessiner(); if (s.phase === "fin" && s.t > (s.reussi && p.genre === "match" ? 1.3 : .8) && !fini) conclure();
     });
     function conclure() {
       fini = true; arret(); detacher(); const st = s.st, a = []; a.push(p.genre === "match" ? s.sc[0] + " à " + s.sc[1] + (s.dep ? ", mort subite " + (s.reussi ? "gagnée" : "perdue") : "") : pl(s.pts, "marque") + " pour " + p.but + " demandés");
