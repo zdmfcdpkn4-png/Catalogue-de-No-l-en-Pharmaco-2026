@@ -52,7 +52,7 @@
   }
 
   // Même épreuve pour tous : numéro du tirage retenu par niveau, médian en difficulté (node outils/arcade/equite.js arc choisir) ; 0 au-delà.
-  const TIRAGES = [2, 2, 6, 3, 4, 9, 7, 10, 9, 0, 5, 6, 7, 10, 6, 6, 1, 10, 2, 10, 0, 2, 4];
+  const TIRAGES = [2, 9, 10, 3, 13, 9, 7, 10, 9, 0, 6, 6, 7, 10, 6, 6, 1, 10, 2, 10, 0, 2, 4];
   function creer(n, graine, elan) {
     const T = tour(n), h = hasard((graine || 1) * 7919 + n * 104729), s = { n, T, h, t: 0, phase: "pret", tp: 0, k: 0, vague: -1, C: [], P: [], mult: elan ? 1.5 : 1, score: 0, tenu: false, ten: 0, ax: 0, ay: 0.02, pose: false, ta: 0, w: 0, wv: 0, ox: 0, vx: 0, vol: null, res: null, reste: REG.premiere, oisif: 0, serie: 0, manches: 0, perdues: 0, nf: T.nb, fait: 0, file: 0, coeurs: T.coeurs || 0, palier: 0, rang: 0, tc: 0, parti: false, sp: null, choix: "", sansVent: 0, atteint: false, or0: T.dore ? 1.5 + 2 * h() : 0, vite: false, fini: false, reussi: false, evt: [], st: { coeurs: 0, serie: 0, loin: 0, calmes: 0, sur: 0, oses: 0, mille: 0 } };
     s.ph0 = h() * 6.28; s.vent0 = h() < 0.5 ? -1 : 1; semer(s); s.wv = s.w; bouger(s); return s;
