@@ -4,6 +4,7 @@
 //         node outils/arcade/gelule-etalon.js niveaux [essais] [de-à]    chaque niveau joué seul par chaque profil : réussite, score, objectifs
 //         node outils/arcade/gelule-etalon.js triche [parties]    martèlement (doigt, souris, clavier), doigt tenu, rien du tout
 //         node outils/arcade/gelule-etalon.js passage [tracés] [de-à]    un pilote parfait passe tous les tracés sans un choc : le passage est toujours ouvert
+//         node outils/arcade/gelule-etalon.js causes [parties]    chaque point du score a une cause, chaque perte un motif
 //         node outils/arcade/gelule-etalon.js bloque [parties]    commandes au hasard : rien ne se fige, rien ne sort du conduit
 globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
 require(process.env.GELULE || require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'gelule.js'));
@@ -61,7 +62,10 @@ function triche(m, n, graine) {
   return s;
 }
 const pc = (a, b) => (100 * a / b).toFixed(0) + '%';
-if (MODE === 'niveaux') {
+if (MODE === 'causes') {
+  // Chaque point a une cause : à tout instant, la somme des causes est le score ; à la fin, l'enveloppe perdue est la somme des pertes.
+  const K = +(process.argv[3] || 240); let mal = 0, pire = 0; const tot = {}, per = {}; let pts = 0; for (let i = 0; i < K; i++) { const n = i % 16, s = partie(PROFILS[['maladroit', 'moyen', 'adroit'][i % 3]], n, 900 + i * 13, forme()), som = Object.values(s.cau).reduce((a, c) => a + c, 0), pe = Object.values(s.per).reduce((a, c) => a + c, 0); const e = Math.max(Math.abs(som - J.valeur(s)), Math.abs(100 - s.env - pe)); pire = Math.max(pire, e); if (e > 1e-6 || Math.abs(som - J.score(s)) > 5.001) mal++; for (const k in s.cau) { tot[k] = (tot[k] || 0) + s.cau[k]; pts += s.cau[k]; } for (const k in s.per) per[k] = (per[k] || 0) + s.per[k] / K; } console.log(K + ' parties : ' + mal + ' écarts entre la somme des causes et le score, plus grand écart ' + pire.toExponential(1)); console.log('part de chaque cause :', Object.keys(tot).sort((a, b) => tot[b] - tot[a]).map(k => k + ' ' + pc(tot[k], pts)).join(', ')); console.log('enveloppe perdue par partie :', Object.keys(per).map(k => k + ' ' + per[k].toFixed(1)).join(', ')); process.exit(mal ? 1 : 0);
+} else if (MODE === 'niveaux') {
   const K = +(process.argv[3] || 200), [de, a] = (process.argv[4] || '1-16').split('-'); for (let n = de - 1; n < a; n++) { const L = []; let but = ''; for (const nom of ['maladroit', 'moyen', 'adroit']) { let r = 0, sc = 0, t = 0, mort = 0, env = 0, or = 0, pla = 0; const eu = {}; for (let i = 0; i < K; i++) { const s = partie(PROFILS[nom], n, 40 + i * 17, forme()); but = JSON.stringify(s.T.but).replace(/["{}]/g, ''); r += s.reussi; if (s.reussi) { const q = J.score(s) / (1 + n / 2); sc += q; or += q >= 2250; pla += q >= 2450; } t += s.t; mort += s.env <= 0; env += s.env; for (const k in s.T.but) if (k !== 'e') eu[k] = (eu[k] || 0) + s.eu[k] / K; } L.push(nom.slice(0, 3) + ' ' + pc(r, K).padStart(4) + ' ' + (r ? Math.round(sc / r) : '-') + ' or ' + pc(or, K) + ' pla ' + pc(pla, K) + ' ' + Math.round(t / K) + 's vides ' + pc(mort, K) + ' env ' + Math.round(env / K) + ' ' + Object.keys(eu).map(k => k + eu[k].toFixed(1)).join(' ')); } console.log(String(n + 1).padStart(2), but.padEnd(9), '|', L.join(' | ')); }
 } else if (MODE === 'triche') {
   const K = +(process.argv[3] || 400); let mal = 0; for (const n of [0, 1]) ['doigt au hasard', 'cadence fixe sans bouger', 'souris au hasard', 'clavier au hasard', 'ne touche à rien', 'grands ronds sans regarder'].forEach((nom, m) => { let r = 0, mx = 0, tot = 0; for (let i = 0; i < K; i++) { const s = triche(m, n, 77 + i * 13), sc = J.score(s); r += s.reussi; mx = Math.max(mx, sc); tot += sc; } if (n === 0 && (r / K > 0.2 || mx > 1200)) mal = 1; console.log('niveau', n + 1, nom.padEnd(28), 'réussi :', pc(r, K).padStart(4), '| score moyen', Math.round(tot / K), '| maximum', mx); }); process.exit(mal);
