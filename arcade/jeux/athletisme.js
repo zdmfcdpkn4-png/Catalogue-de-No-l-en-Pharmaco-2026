@@ -78,12 +78,18 @@
       m.riv.sort((a, b) => a.i - b.i);
     } return m;
   }
+  // À armes égales : le vent, les marques des adversaires et l'instant des gestes sont ceux du niveau, les mêmes pour tous et à chaque partie. Seule l'attente du coup de feu change (graine).
+  const GRAINES = [, , , , 36, 57, , 27, , 38, 53, 214, 62, 18, 85, 11, 364, 4, 19, 1], graineDe = n => GRAINES[n] || 7919 * ((n || 0) + 1);
+  /* Un vrai doigt : l'écran et le toucher ajoutent un retard constant (40 à 80 ms). Le juge se recentre sur l'écart moyen des derniers gestes au rythme, dans des bornes étroites :
+     le retard s'efface, la dispersion reste entière. e : l'écart mesuré ; rendu : l'écart net. note : ce geste sert à la mesure. */
+  function caler(s) { const L = s.ecarts; while (L.length > 24) L.shift(); s.cal = borne(L.reduce((x, y) => x + y, 0) / (L.length + 2), -0.02, 0.1); }
+  function net(s, e, note) { const v = e - s.cal; if (note && Math.abs(e) < 0.22) { s.ecarts.push(e); caler(s); } return v; }
   function creer(n, graine, mem, rodage, elan) {
-    const p = typeof n === "object" ? n : plan(n), h = hasard(graine | 0 || 1), s = { n: p.n, p, h, t: 0, tp: 0, phase: "", mem: mem || {}, k: 0, manches: [], evt: [], dit: null, parfaits: 0, serie: 0, serieMax: 0, records: 0, mult: elan ? 1.5 : 1, multT: null, bonus: [], annonce: null, gains: [], pts: 0, plus: 0, stats: { saut: 0, lancer: 0, barre: 0, pointe: 0 }, fini: false, reussi: false, bas: false, rodage: !!rodage, clavier: false };
+    const p = typeof n === "object" ? n : plan(n), h = hasard(graineDe(p.n)), s = { n: p.n, p, h, feu: hasard(graine | 0 || 1), ecarts: mem && mem.ecran || [], cal: 0, t: 0, tp: 0, phase: "", mem: mem || {}, k: 0, manches: [], evt: [], dit: null, parfaits: 0, serie: 0, serieMax: 0, records: 0, mult: elan ? 1.5 : 1, multT: null, bonus: [], annonce: null, gains: [], pts: 0, plus: 0, stats: { saut: 0, lancer: 0, barre: 0, pointe: 0 }, fini: false, reussi: false, bas: false, rodage: !!rodage, clavier: false };
     if (p.suite) { const o = RIVAUX.map((r, j) => [h(), j]).sort((a, b) => a[0] - b[0]).map(x => x[1]); s.force = RIVAUX.map((_, i) => mel(p.riv[0], p.riv[1], o.indexOf(i) / 3) + 0.03 * (h() - 0.5)); }
     s.manches = (p.suite || [[p.type, p.e]]).map(([t, e]) => manche(s, t, e, p)); s.m = s.manches[0];
     s.g = 900 / s.manches.reduce((x, m) => x + m.e * m.E.pg, 0); // ce que vaut un geste parfait de poids 1 à x1
-    ouvrir(s); return s;
+    if (mem) mem.ecran = s.ecarts; caler(s); ouvrir(s); return s;
   }
   const phase = (s, ph) => { s.phase = ph; s.tp = 0; s.evt.push(ph); };
   function ouvrir(s) { if (s.p.suite) phase(s, "annonce"); else essai(s); }
@@ -99,13 +105,20 @@
      Le multiplicateur va de x1 à x4 : un demi-point par geste parfait, retour à x1 sur une faute franche, rien pour un geste moyen. Il se garde d'un essai et d'une épreuve à l'autre.
      poids : 1 pour un pied posé, 4 pour un geste décisif. raison : le mot écrit à côté des points gagnés. */
   const FAUTE = 0.15;
-  function juge(s, q, poids, raison) {
+  // Pour la fin : ce que chaque geste a rapporté et ce qu'il a coûté, puis une seule chose à travailler. Une faute sans nom porte celui du geste attendu.
+  const ATTENDU = { place: "Départ", pret: "Départ", main: "Passage", plie: "Pli", glisse: "Poussée", tourne: "Coup" }, nomGeste = (s, a, raison) => raison || (a.ph === "course" ? a.k < a.n - 1 ? "Foulées" : "Appel" : a.ph === "vol" ? "Rebond" : ATTENDU[a.ph] || "");
+  const CONSEILS = { Départ: "gardez les doigts levés jusqu'au vert, puis touchez", Buste: "touchez pile sur la ligne d'arrivée", Repère: "posez le doigt sur le repère du passage", Passage: "tenez, puis levez quand les tubes se croisent", Planche: "calez le dernier appui sur la planche, pas après", Angle: "suivez la zone verte jusqu'au moment de lever", Réception: "touchez à l'instant où les pieds arrivent au sable", Cloche: "touchez à chaque contact avec le sol", Foulée: "touchez à chaque contact avec le sol", Rebond: "touchez à chaque contact avec le sol", Appel: "tenez le dernier appui au bon repère", Détente: "levez le doigt quand la barre est au vert", Esquive: "touchez au sommet, au-dessus de la barre", Butoir: "tenez le dernier appui pile dans le butoir", Pli: "tirez jusqu'au vert, sans forcer", Passage2: "touchez au sommet, au-dessus de la barre", Poussée: "poussez quand l'anneau passe au vert", Axe: "poussez dans l'axe de la flèche", Suivi: "gardez le doigt sur la lumière", Lâcher: "levez quand le repère passe en haut", Coup: "un coup à chaque tour, au point bas", Armé: "tenez le dernier appui sur la marque", Ligne: "levez plus près de la ligne, sans la passer" };
+  function compte(s, q, poids, raison, pt) { const n = nomGeste(s, s.a, raison), C1 = s.comptes || (s.comptes = {}); if (!n || s.rodage) return; const c = C1[n] || (C1[n] = { plus: 0, perte: 0 }); c.plus += pt; c.perte += (poids || (raison || n === "Foulées" ? 1 : 3)) * (1 - (q === 1 ? 1 : q >= 0.4 ? 0.45 * q : 0)); }
+  function conseil(s) { let n = "", v = 3; for (const k in s.comptes) if (s.comptes[k].perte > v) { v = s.comptes[k].perte; n = k; } if (!n) return ""; if (n === "Foulées") return (s.biais || 0) < 0 ? "laissez la marque arriver sous le pied avant d'appuyer" : "appuyez un peu plus tôt, dès que la marque touche le pied"; if (n === "Passage" && s.m.type === "perche") n = "Passage2"; if (n === "Appel" && s.m.type === "perche") n = "Butoir"; if (n === "Lâcher" && s.m.type === "marteau") return "levez au point bas du dernier tour"; if (n === "Angle" && s.m.type === "longueur") return "levez le doigt quand la jauge est au vert"; return CONSEILS[n] || ""; }
+  const rapport = s => { let n = "", v = 0; for (const k in s.comptes) if (s.comptes[k].plus > v) { v = s.comptes[k].plus; n = k; } return n && [n, Math.round(v * s.p.coef)]; };
+  function juge(s, q, poids, raison, net1) { // net1 : la finesse d'un geste parfait, de 0 (au bord du « pile ») à 1 (au centième)
     const a = s.a, av = s.mult; a.qs.push(q); s.mult = q === 1 ? Math.min(4, s.mult + 0.5) : q < FAUTE ? 1 : s.mult; if (q === 1) { s.parfaits++; s.serie++; s.serieMax = Math.max(s.serieMax, s.serie); } else if (q < 0.4) s.serie = 0;
     if (q < FAUTE) a.faute = 1; else if (q < 0.4) a.flou = 1; if (s.mult !== av) s.multT = { t: s.t, sens: s.mult > av ? 1 : -1 };
-    const pt = q >= 0.4 ? s.g * (poids || 0) * (q === 1 ? 1 : 0.45 * q) * s.mult : 0; if (pt && !s.rodage) { s.pts += pt; s.gains.push({ v: pt, mot: raison || "", t: s.t, q }); }
+    const pt = q >= 0.4 ? s.g * (poids || 0) * (q === 1 ? 0.95 + 0.15 * (net1 || 0) : 0.45 * q) * s.mult : 0; if (pt && !s.rodage) { s.pts += pt; s.gains.push({ v: pt, mot: raison || "", t: s.t, q }); }
+    compte(s, q, poids, raison, pt);
     s.evt.push(q === 1 ? "parfait" : q > 0.4 ? "bien" : "faible"); return q;
   }
-  function geste(s, e, w, poids, raison, muet) { const q = qual(e, w); juge(s, q, poids, raison); if (!muet) dire(s, q === 1 ? "Pile !" : q > 0.55 ? "Bien" : e < 0 ? "Trop tôt" : "Trop tard", q); s.sens = { e, q, t: s.t }; return q; }
+  function geste(s, e, w, poids, raison, muet) { const q = qual(e, w); juge(s, q, poids, raison, Math.max(0, 1 - 4 * Math.abs(e) / w)); if (!muet) dire(s, q === 1 ? "Pile !" : q > 0.55 ? "Bien" : e < 0 ? "Trop tôt" : "Trop tard", q); s.sens = { e, q, t: s.t }; return q; }
   // Un bonus de risque, annoncé d'un mot quand il tombe. pts : à l'échelle du niveau 1.
   function bonus(s, mot, pts) { if (s.rodage) return; s.plus += pts; s.gains.push({ v: pts, mot, t: s.t, q: 1, or: 1 }); s.bonus.push(mot); s.annonce = { mot: s.annonce && s.annonce.t === s.t ? s.annonce.mot + ", " + mot.toLowerCase() : mot, t: s.t }; s.evt.push("bonus"); }
   const dire = (s, mot, q) => { s.dit = { mot, q, t: s.t }; };
@@ -130,14 +143,14 @@
   const atteint = s => s.p.place ? rang(s, true) <= s.p.place && (s.p.suite ? true : s.m.best !== null) : s.m.best !== null && !mieux(s.m.type, s.p.marque, s.m.best);
   /* Le score, à l'échelle commune : 1 000 à l'objectif, jusqu'à 600 pour la marge au-delà, jusqu'à 900 pour les gestes (multiplicateur compris), plus les bonus de risque ; 3 000 au plus.
      Sous l'objectif : 950 au plus. Tous les gestes de tous les essais comptent, le score ne fait que monter. */
-  const MARGE = 600;
+  const MARGE = 600, ECHELLE = [0.88, 0.96, 0.99, 0.96, 0.85, 0.98, 0.99, 0.86, 0.92, 0.96, 0.91, 0.85, 0.92, 0.92, 0.95, 0.88], echelle = n => ECHELLE[n < 16 ? n : 11 + (n - 11) % 5] || 1; // ECHELLE : à chaque niveau, ce que valent les points au-delà de l'objectif, pour que le platine soit aussi rare partout (mesuré par l'étalon, « echelle »)
   function score(s) {
-    const p = s.p, mq = marqueDe(s), v = p.suite ? classement(s, true).find(x => x.moi).v : s.m.best, bon = p.suite ? s.phase === "fin" && atteint(s) : v !== null && atteint(s), gestes = 850 * Math.pow(Math.min(1.1, s.pts / 900), 1.3); let r;
-    if (bon) { const e = p.suite ? borne((v - mq) / 900, 0, 1.15) : borne((v - mq) / (p.exc - mq), 0, 1.15); r = 1000 + MARGE * Math.pow(e, 0.85) + gestes + Math.min(300, s.plus); }
+    const p = s.p, mq = marqueDe(s), v = p.suite ? classement(s, true).find(x => x.moi).v : s.m.best, bon = p.suite ? s.phase === "fin" && atteint(s) : v !== null && atteint(s), pg = s.pts / 900, gestes = 850 * Math.pow(pg <= 1 ? pg : Math.min(1.25, 1 + 0.5 * (pg - 1)), 1.3); let r;
+    if (bon) { const e = p.suite ? borne((v - mq) / 900, 0, 1.15) : borne((v - mq) / (p.exc - mq), 0, 1.15); r = 1000 + MARGE * Math.pow(e, 0.85) + gestes + Math.min(300, s.plus); r = 1000 + (r - 1000) * echelle(p.n); }
     else { const lo = p.suite ? 0 : EPS[p.type].lo; r = Math.min(950, 0.35 * gestes + (v === null ? 0 : 620 * borne((v - lo) / (mq - lo), 0, 1))); }
     return Math.min(3000 * p.coef, Math.floor(r * p.coef / 10) * 10);
   }
-  function detail(s) { const p = s.p, L = []; if (p.suite) { const t = classement(s, true).find(x => x.moi).v; L.push(rgt(rang(s, true)) + " avec " + t + " points"); } else { L.push(s.m.best === null ? "Aucun essai valable" : s.m.E.fmt(s.m.best)); if (p.place) L.push(rgt(rang(s, true)) + " du concours"); } if (s.records) L.push(pl(s.records, "record personnel", "records personnels")); L.push(pl(s.parfaits, "geste parfait", "gestes parfaits")); const B2 = [...new Set(s.bonus)]; if (B2.length) L.push(B2.slice(0, 2).join(", ").toLowerCase()); return L.join(", "); }
+  function detail(s) { const p = s.p, L = []; if (p.suite) { const t = classement(s, true).find(x => x.moi).v; L.push(rgt(rang(s, true)) + " avec " + t + " points"); } else { L.push(s.m.best === null ? "Aucun essai valable" : s.m.E.fmt(s.m.best)); if (p.place) L.push(rgt(rang(s, true)) + " du concours"); } if (s.records) L.push(pl(s.records, "record personnel", "records personnels")); L.push(pl(s.parfaits, "geste parfait", "gestes parfaits")); const B2 = [...new Set(s.bonus)]; if (B2.length) L.push(B2.slice(0, 2).join(", ").toLowerCase()); const c = conseil(s); return L.join(", ") + (c ? ". Conseil : " + c : ""); }
   // Le décathlon : ce que chaque épreuve finie a rapporté à chacun, gardé d'un niveau à l'autre.
   function noterDeca(s) { if (s.rodage || s.p.suite) return; const D = s.mem.deca || (s.mem.deca = {}); D[s.m.type] = { moi: pointsDe(s.m.type, s.m.best), riv: RIVAUX.map((_, i) => pointsDe(s.m.type, s.m.riv[i] ? s.m.riv[i].v : null)) }; }
   function deca(mem) { const D = mem.deca || {}, L = Object.values(D), T = [{ moi: true, nom: "Vous", v: L.reduce((x, e) => x + e.moi, 0) }, ...RIVAUX.map((R, i) => ({ i, nom: R.nom, v: L.reduce((x, e) => x + e.riv[i], 0) }))].sort((a, b) => b.v - a.v || (a.moi ? -1 : 1)); return { D, T, rang: T.findIndex(x => x.moi) + 1, n: L.length }; }
@@ -169,25 +182,25 @@
   // Avance d'un pas. fin : l'épreuve garde pour elle la dernière marque (planche, butoir, repère).
   function courirPas(s, a, dt, fin1) {
     const vc = a.V.v0 + a.V.v1 * Math.pow(a.f, 0.9); a.v += (vc - a.v) * dt / a.V.tau; a.x += a.v * dt; s.stats.pointe = Math.max(s.stats.pointe, Math.round(a.v * 3.6));
-    if (a.k < a.n - (fin1 ? 1 : 0) && a.x < a.X[a.n - 1]) { const e = (a.x - a.X[a.k]) / a.v; if (e > Math.min(a.w * 0.95, 0.5 * intervalle(a))) { a.f *= 0.72; juge(s, 0); dire(s, "Pied manqué", 0); s.sens = { e: 1, q: 0, t: s.t }; a.k++; a.cote = -a.cote; } }
+    if (a.k < a.n - (fin1 ? 1 : 0) && a.x < a.X[a.n - 1]) { const e = (a.x - a.X[a.k]) / a.v - s.cal; if (e > Math.min(a.w * 0.95, 0.5 * intervalle(a))) { a.f *= 0.72; juge(s, 0); dire(s, "Pied manqué", 0); s.sens = { e: 1, q: 0, t: s.t }; a.k++; a.cote = -a.cote; } }
   }
   const tropTot = (s, a) => (a.x - a.X[a.k]) / a.v < -0.6 * Math.max(0.28, intervalle(a));
   function crisper(s, a) { a.v *= 0.94; a.f *= 0.84; juge(s, 0); dire(s, "Trop d'appuis", 0); s.sens = { e: -1, q: 0, t: s.t }; }
   function poserPied(s, a, cote, poids, raison) { // rend la qualité, ou -1 si l'appui ne compte pas
     if (s.t - a.tap < 0.07) return -1; a.tap = s.t; if (tropTot(s, a)) { crisper(s, a); return -1; }
-    const e = (a.x - a.X[a.k]) / a.v; let q; if (cote && cote !== a.cote) { q = juge(s, 0); dire(s, a.cote < 0 ? "Le gauche !" : "Le droit !", 0); s.sens = { e: 0, q: 0, t: s.t }; } else q = geste(s, e, a.w, poids || 1, raison);
-    a.f += (q - a.f) * 0.3; if (q < 0.15) a.f *= 0.8; a.k++; a.cote = -a.cote; s.evt.push("appui"); return q;
+    const juste = !cote || cote === a.cote, e = net(s, (a.x - a.X[a.k]) / a.v, juste); let q; if (!juste) { q = juge(s, 0); dire(s, a.cote < 0 ? "Le gauche !" : "Le droit !", 0); s.sens = { e: 0, q: 0, t: s.t }; } else { q = geste(s, e, a.w, poids || 1, raison); if (q < 1) s.biais = (s.biais || 0) + e; }
+    a.f += (q + (q === 1 ? 0.05 * (1 - 4 * Math.abs(e) / a.w) - 0.02 : 0) - a.f) * 0.3; /* même « pile », un appui plus fin va plus vite */ if (q < 0.15) a.f *= 0.8; a.k++; a.cote = -a.cote; s.evt.push("appui"); return q;
   }
   function attendre(s, a, v, x1, o) { a.ph === "attente" || ph(s, a, "attente"); a.go = c => { elancer(s, a, v, x1, o); s.evt.push("appui"); ph(s, a, "course"); }; }
   /* Le départ d'une course : rouge, orange, vert, et l'on appuie. Trop tôt : on reprend. À force, le départ est donné, sans bonus : jamais de disqualification. */
   const maxFaux = s => s.n === 0 ? 3 : 2;
   function feux(s, a) {
-    if (a.ph === "place") { if (a.tp > (a.faux ? 0.7 : 0.95)) { a.feu = a.donne ? 0.6 : 0.65 + 0.95 * s.h(); ph(s, a, "pret"); } }
+    if (a.ph === "place") { if (a.tp > (a.faux ? 0.7 : 0.95)) { a.feu = a.donne ? 0.6 : 0.65 + 0.95 * s.feu(); ph(s, a, "pret"); } }
     else if (a.ph === "pret") { if (a.tp > a.feu) { a.t0 = s.t; ph(s, a, "tir"); s.evt.push("feu"); } }
     else if (a.ph === "tir" && a.tp > (a.donne ? 0.3 : 0.9)) partir(s, a, 0, a.donne ? 0.7 : 0.9); }
   function appuiDepart(s, a, cote) {
     if (a.donne) return; if (a.ph === "place" && a.tp < 0.45) return; // un doigt qui traîne de l'écran d'avant n'est pas une faute
-    if (a.ph === "tir" && s.t - a.t0 >= 0.1) return partir(s, a, cote, s.t - a.t0);
+    if (a.ph === "tir" && s.t - a.t0 >= 0.1) return partir(s, a, cote, Math.max(0.1, s.t - a.t0 - Math.max(0, s.cal)));
     a.faux++; juge(s, 0); a.t0 = undefined; a.chrono = 0; if (a.faux >= maxFaux(s)) a.donne = 1; dire(s, a.donne ? "On vous lance" : "Trop tôt, on reprend", 0); s.evt.push("faux"); a.riv.forEach(r => { r.x = 0; }); ph(s, a, "place"); }
   function partir(s, a, cote, r) { a.react = r; const q = r <= 0.26 ? 1 : borne(1 - (r - 0.26) / 0.45, 0, 1), canon = r <= 0.35 && !a.faux; if (canon) { juge(s, 1, 3, "Départ"); bonus(s, "Départ canon", 40); } else juge(s, Math.max(0.2, Math.min(0.95, q)), 3, "Départ"); dire(s, canon ? "Départ canon !" : "Réaction " + virg(r, 2) + " s", canon ? 1 : q); a.cote = cote ? -cote : 1; elancer(s, a, 2.6 + 1.8 * q, a.but); ph(s, a, "course"); }
   // Où en est un adversaire à l'instant t d'une course de L mètres courue en T secondes.
@@ -210,11 +223,11 @@
       presser(s, a, x, y, id) { const c = coteDe(x);
         if (a.ph === "course") { if (a.k >= a.n) return; const bout = a.k === a.n - 1; if (!bout) { poserPied(s, a, c); return; } if (a.leg === 3) { const q = poserPied(s, a, 0, 5, "Buste"); if (q >= 0) a.qd = q; return; } const q = poserPied(s, a, 0, 4, "Repère"); if (q >= 0) { a.q1 = q; a.main = id; ph(s, a, "main"); } }
         else if (a.ph === "main") { if (a.main === null) a.main = id; } else if (!/fini|tombe/.test(a.ph)) appuiDepart(s, a, c); },
-      lacher(s, a) { if (a.ph !== "main") return; if (a.tp < 0.32) { dire(s, "Gardez le doigt posé", 0.4); return; } transmettre(s, a, a.tp - a.Tm); },
+      lacher(s, a) { if (a.ph !== "main") return; if (a.tp < 0.32) { dire(s, "Gardez le doigt posé", 0.4); return; } transmettre(s, a, net(s, a.tp - a.Tm, 1)); },
       pas(s, a, dt) {
         const L4 = 4 * LEG; if (a.t0 !== undefined) { if (a.ph !== "fini") a.chrono = s.t - a.t0; for (const r of a.riv) r.x = courir(s.t - a.t0 - 0.16, r.T - 0.16, L4); }
-        if (a.ph === "course") { courirPas(s, a, dt, a.leg < 3); tracer(s, a); if (a.leg < 3 && a.k === a.n - 1 && a.x > a.X[a.k] + a.v * a.w * 1.2) { a.q1 = 0; juge(s, 0); dire(s, "Repère manqué", 0); a.k++; ph(s, a, "main"); } if (!a.bout && a.x > L4 - 22) { a.bout = 1; s.evt.push("sprintfinal"); } if (a.x >= L4) { a.T1 = a.chrono - (a.x - L4) / a.v - 0.12 * (a.qd || 0); a.place = 1 + a.riv.filter(r => r.T < a.T1).length; a.trace.push([Math.round(a.chrono * 100) / 100, L4]); ph(s, a, "fini"); s.evt.push("arrivee"); } }
-        else if (a.ph === "main") { a.x += a.v * dt; if (a.tp > a.Tm + a.w * 1.3) transmettre(s, a, 9); }
+        if (a.ph === "course") { courirPas(s, a, dt, a.leg < 3); tracer(s, a); if (a.leg < 3 && a.k === a.n - 1 && a.x > a.X[a.k] + a.v * (a.w * 1.2 + s.cal)) { a.q1 = 0; juge(s, 0); dire(s, "Repère manqué", 0); a.k++; ph(s, a, "main"); } if (!a.bout && a.x > L4 - 22) { a.bout = 1; s.evt.push("sprintfinal"); } if (a.x >= L4) { a.T1 = a.chrono - (a.x - L4) / a.v - 0.12 * (a.qd || 0); a.place = 1 + a.riv.filter(r => r.T < a.T1).length; a.trace.push([Math.round(a.chrono * 100) / 100, L4]); ph(s, a, "fini"); s.evt.push("arrivee"); } }
+        else if (a.ph === "main") { a.x += a.v * dt; if (a.tp > a.Tm + a.w * 1.3 + s.cal) transmettre(s, a, 9); }
         else if (a.ph === "tombe") { a.v = Math.max(0.6, a.v - 9 * dt); a.x += a.v * dt; if (a.tp > 0.9) relayer(s, a, 3.2); }
         else if (a.ph === "fini") { a.v = Math.max(2.2, a.v - 4.5 * dt); a.x += a.v * dt; if (a.tp > 1.5) conclure(s, a.T1); } else feux(s, a); },
     },
@@ -223,65 +236,65 @@
       presser(s, a, x, y, id) {
         if (a.ph === "attente") { a.cote = coteDe(x) ? -coteDe(x) : 1; a.go(); }
         else if (a.ph === "course") { if (a.k < a.n - 1) { poserPied(s, a, coteDe(x)); return; } if (s.t - a.tap < 0.07) return; a.tap = s.t; if (tropTot(s, a)) return crisper(s, a); a.main = id; planter(s, a); a.th = 8; ph(s, a, "appel"); }
-        else if (a.ph === "vol" && !a.recu) { a.recu = 1; a.q3 = geste(s, a.tp - a.T, a.w * 1.05, 4, "Réception"); a.f3 = fin(a.tp - a.T, a.w * 1.05); } },
+        else if (a.ph === "vol" && !a.recu) { a.recu = 1; const e = net(s, a.tp - a.T, 1); a.q3 = geste(s, e, a.w * 1.05, 4, "Réception"); a.f3 = fin(e, a.w * 1.05); } },
       lacher(s, a) { if (a.ph === "appel") envol(s, a); },
       pas(s, a, dt) {
         if (a.ph === "attente") { if (a.tp > 5) { a.cote = 1; a.go(); } }
-        else if (a.ph === "course") { courirPas(s, a, dt, 1); if (a.x > 0.7) { a.mord = 1; a.appel = a.x; juge(s, 0); s.evt.push("mordu"); dire(s, "Ligne passée", 0); a.th = 8; envol(s, a); } }
-        else if (a.ph === "appel") { a.th = 8 + 42 * a.tp / 0.85; if (a.th >= 50) { a.th = 50; envol(s, a); } }
-        else if (a.ph === "vol") { if (a.tp >= a.T && !a.pose) { a.pose = 1; s.evt.push("sable"); } if (a.tp > a.T + a.w * 1.05) { a.d = a.appel + a.portee + 0.55 * (a.f3 || 0) - 0.12; ph(s, a, "sable"); } }
+        else if (a.ph === "course") { courirPas(s, a, dt, 1); if (a.x > 0.7 + s.cal * a.v) { a.mord = 1; a.appel = a.x -= s.cal * a.v; juge(s, 0); s.evt.push("mordu"); dire(s, "Ligne passée", 0); a.th = 8; envol(s, a); } }
+        else if (a.ph === "appel") { a.th = 8 + 42 * a.tp / 0.85; if (a.th >= 50 + 49 * s.cal) envol(s, a); }
+        else if (a.ph === "vol") { if (a.tp >= a.T && !a.pose) { a.pose = 1; s.evt.push("sable"); } if (a.tp > a.T + a.w * 1.05 + s.cal) { a.d = a.appel + a.portee + 0.55 * (a.f3 || 0) - 0.12; ph(s, a, "sable"); } }
         else if (a.ph === "sable" && a.tp > 0.6) conclure(s, a.mord ? null : Math.max(0.3, a.d), a.mord ? "mordu" : ""); },
     },
     triple: {
       depart(s, a) { a.x = -17; a.v = 0; a.i = 0; attendre(s, a, 3.4, LP, { l1: 2.75, fin: -1 }); },
       presser(s, a, x) { // gauche, gauche, droite, puis les deux pieds
         const cote = coteDe(x); if (a.ph === "attente") { a.go(); return; }
-        if (a.ph === "course") { if (a.k < a.n - 1) { poserPied(s, a, cote); return; } if (s.t - a.tap < 0.07) return; a.tap = s.t; if (tropTot(s, a)) return crisper(s, a); if (cote > 0) { a.appel = a.x; a.mord = a.x > 0.03; juge(s, 0); dire(s, "Pied gauche !", 0); if (a.mord) s.evt.push("mordu"); bondir(s, a, 0.5); } else { planter(s, a); bondir(s, a, 0.6 + 0.4 * a.q1); } }
-        else if (a.ph === "vol" && !a.tape) { a.tape = 1; const att = [0, -1, 1, 0][a.i], bon = !cote || !att || cote === att, e = a.tp - a.T; if (bon) { geste(s, e, a.w, 4, ["", "Cloche", "Foulée", "Réception"][a.i]); a.q = fin(e, a.w); } else { a.q = 0.15; juge(s, 0); dire(s, a.i === 1 ? "Encore le gauche !" : "Le droit !", 0); } if (e >= 0) contact(s, a); } },
+        if (a.ph === "course") { if (a.k < a.n - 1) { poserPied(s, a, cote); return; } if (s.t - a.tap < 0.07) return; a.tap = s.t; if (tropTot(s, a)) return crisper(s, a); if (cote > 0) { a.appel = a.x -= s.cal * a.v; a.mord = a.x > 0.03; juge(s, 0); dire(s, "Pied gauche !", 0); if (a.mord) s.evt.push("mordu"); bondir(s, a, 0.5); } else { planter(s, a); bondir(s, a, 0.6 + 0.4 * a.q1); } }
+        else if (a.ph === "vol" && !a.tape) { a.tape = 1; const att = [0, -1, 1, 0][a.i], bon = !cote || !att || cote === att, brut = a.tp - a.T, e = net(s, brut, bon); if (bon) { geste(s, e, a.w, 4, ["", "Cloche", "Foulée", "Réception"][a.i]); a.q = fin(e, a.w); } else { a.q = 0.15; juge(s, 0); dire(s, a.i === 1 ? "Encore le gauche !" : "Le droit !", 0); } if (brut >= 0) contact(s, a); } },
       pas(s, a, dt) {
         if (a.ph === "attente") { if (a.tp > 5) a.go(); }
-        else if (a.ph === "course") { courirPas(s, a, dt, 1); if (a.x > 0.7) { a.mord = 1; a.appel = a.x; juge(s, 0); s.evt.push("mordu"); dire(s, "Ligne passée", 0); bondir(s, a, 0.3); } }
-        else if (a.ph === "vol") { a.x = a.xv + a.seg * Math.min(1, a.tp / a.T); if (a.tp >= a.T && a.tape || a.tp > a.T + a.w) contact(s, a); }
+        else if (a.ph === "course") { courirPas(s, a, dt, 1); if (a.x > 0.7 + s.cal * a.v) { a.mord = 1; a.appel = a.x -= s.cal * a.v; juge(s, 0); s.evt.push("mordu"); dire(s, "Ligne passée", 0); bondir(s, a, 0.3); } }
+        else if (a.ph === "vol") { a.x = a.xv + a.seg * Math.min(1, a.tp / a.T); if (a.tp >= a.T && a.tape || a.tp > a.T + a.w + s.cal) contact(s, a); }
         else if (a.ph === "sable" && a.tp > 0.6) conclure(s, a.mord ? null : Math.max(0.5, a.d), a.mord ? "mordu" : ""); },
     },
     hauteur: {
       depart(s, a) { a.barre = a.o.v; a.x = -10.6; a.v = 0; attendre(s, a, 2.6, 0, { l0: 1.45, l1: 2.05, V: { v0: 3.7, v1: 2.4, tau: 0.6 } }); a.mis = 0.62; },
       presser(s, a, x, y, id) {
         if (a.ph === "attente") { a.cote = coteDe(x) ? -coteDe(x) : 1; a.go(); }
-        else if (a.ph === "course") { if (a.k < a.n - 1) { poserPied(s, a, coteDe(x)); return; } if (s.t - a.tap < 0.07) return; a.tap = s.t; if (tropTot(s, a)) return crisper(s, a); const e = (a.x - a.X[a.k]) / a.v; a.main = id; a.ecart = a.x; geste(s, e, a.w, 4, "Appel"); a.q1 = fin(e, a.w); ph(s, a, "charge"); }
-        else if (a.ph === "vol" && !a.esq) { a.esq = 1; geste(s, a.tp - a.Tm, a.w * 1.1, 4, "Esquive"); a.q2 = fin(a.tp - a.Tm, a.w * 1.1); } },
+        else if (a.ph === "course") { if (a.k < a.n - 1) { poserPied(s, a, coteDe(x)); return; } if (s.t - a.tap < 0.07) return; a.tap = s.t; if (tropTot(s, a)) return crisper(s, a); a.x -= s.cal * a.v; const e = (a.x - a.X[a.k]) / a.v; a.main = id; a.ecart = a.x; geste(s, e, a.w, 4, "Appel"); a.q1 = fin(e, a.w); ph(s, a, "charge"); }
+        else if (a.ph === "vol" && !a.esq) { a.esq = 1; const e = net(s, a.tp - a.Tm, 1); geste(s, e, a.w * 1.1, 4, "Esquive"); a.q2 = fin(e, a.w * 1.1); } },
       lacher(s, a) { if (a.ph === "charge") decoller(s, a); },
       pas(s, a, dt) {
         if (a.ph === "attente") { if (a.tp > 5) { a.cote = 1; a.go(); } }
-        else if (a.ph === "course") { courirPas(s, a, dt, 1); if (a.x > 0.55) { a.bute = 1; a.ecart = 0.55; a.q1 = 0; a.qc = 0; juge(s, 0); dire(s, "Croix passée", 0); a.Tm = 0.95; a.Tv = 1.85; ph(s, a, "vol"); } }
-        else if (a.ph === "charge") { a.c = a.tp / 0.8; if (a.c >= 1.15) decoller(s, a); }
-        else if (a.ph === "vol") { if (a.tp > a.Tm + a.w * 1.1 && a.juge === undefined) { a.haut = 1.138 + 0.24 * a.f + 0.2 * a.q1 + 0.38 * a.qc + 0.24 * (a.q2 || 0); a.juge = a.haut - a.barre; if (a.bute || a.juge < -0.001) { a.tombe = 1; s.evt.push("chute"); } else s.evt.push(a.juge < 0.045 ? "tremble" : "franchi"); } if (a.tp > a.Tv && !a.pose) { a.pose = 1; s.evt.push("tapis"); } if (a.tp > a.Tv + 0.6) conclure(s, a.tombe ? null : a.barre, a.tombe ? a.bute ? "bute" : a.qc < (a.q2 || 0) ? "hanches" : "talons" : ""); } },
+        else if (a.ph === "course") { courirPas(s, a, dt, 1); if (a.x > 0.55 + s.cal * a.v) { a.bute = 1; a.ecart = 0.55; a.q1 = 0; a.qc = 0; juge(s, 0); dire(s, "Croix passée", 0); a.Tm = 0.95; a.Tv = 1.85; ph(s, a, "vol"); } }
+        else if (a.ph === "charge") { a.c = a.tp / 0.8; if (a.c >= 1.15 + s.cal / 0.8) decoller(s, a); }
+        else if (a.ph === "vol") { if (a.tp > a.Tm + a.w * 1.1 + s.cal && a.juge === undefined) { a.haut = 1.138 + 0.24 * a.f + 0.2 * a.q1 + 0.38 * a.qc + 0.24 * (a.q2 || 0); a.juge = a.haut - a.barre; if (a.bute || a.juge < -0.001) { a.tombe = 1; s.evt.push("chute"); } else s.evt.push(a.juge < 0.045 ? "tremble" : "franchi"); } if (a.tp > a.Tv && !a.pose) { a.pose = 1; s.evt.push("tapis"); } if (a.tp > a.Tv + 0.6) conclure(s, a.tombe ? null : a.barre, a.tombe ? a.bute ? "bute" : a.qc < (a.q2 || 0) ? "hanches" : "talons" : ""); } },
     },
     perche: {
       depart(s, a) { a.barre = a.o.v; a.x = -17; a.v = 0; a.pli = 0; attendre(s, a, 3.2, 0, { l1: 2.7, V: { v0: 4.4, v1: 4.4, tau: 0.7 } }); a.cible = 0.78 + 0.12 * s.h(); a.casse = a.cible + 0.2; },
       presser(s, a, x, y, id) {
         if (a.ph === "attente") { a.cote = coteDe(x) ? -coteDe(x) : 1; a.go(); }
-        else if (a.ph === "course") { if (a.k < a.n - 1) { poserPied(s, a, coteDe(x)); return; } if (s.t - a.tap < 0.07) return; a.tap = s.t; if (tropTot(s, a)) return crisper(s, a); const e = (a.x - a.X[a.k]) / a.v; a.main = id; geste(s, e, a.w, 4, "Butoir"); a.q1 = fin(e, a.w); a.vide = qual(e, a.w) === 0; a.xd = x; a.y0 = y; a.pli = 0; ph(s, a, "plie"); s.evt.push("plante"); }
-        else if (a.ph === "monte" && !a.lacheH) { a.lacheH = 1; geste(s, a.tp - a.Tm, a.w * 1.1, 4, "Passage"); a.q3 = fin(a.tp - a.Tm, a.w * 1.1); } },
+        else if (a.ph === "course") { if (a.k < a.n - 1) { poserPied(s, a, coteDe(x)); return; } if (s.t - a.tap < 0.07) return; a.tap = s.t; if (tropTot(s, a)) return crisper(s, a); a.x -= s.cal * a.v; const e = (a.x - a.X[a.k]) / a.v; a.main = id; geste(s, e, a.w, 4, "Butoir"); a.q1 = fin(e, a.w); a.vide = qual(e, a.w) === 0; a.xd = x; a.y0 = y; a.pli = 0; ph(s, a, "plie"); s.evt.push("plante"); }
+        else if (a.ph === "monte" && !a.lacheH) { a.lacheH = 1; const e = net(s, a.tp - a.Tm, 1); geste(s, e, a.w * 1.1, 4, "Passage"); a.q3 = fin(e, a.w * 1.1); } },
       glisser(s, a, x, y) { if (a.ph === "plie" && !s.clavier) a.pli = borne(Math.hypot(x - a.xd, y - a.y0) / COURSE, 0, 1.3); },
       lacher(s, a) { if (a.ph === "plie") detendre(s, a); },
       pas(s, a, dt) {
         if (a.ph === "attente") { if (a.tp > 5) { a.cote = 1; a.go(); } }
-        else if (a.ph === "course") { courirPas(s, a, dt, 1); if (a.x > 1) { juge(s, 0); dire(s, "Butoir manqué", 0); ph(s, a, "refus"); s.evt.push("mordu"); } }
+        else if (a.ph === "course") { courirPas(s, a, dt, 1); if (a.x > 1 + s.cal * a.v) { juge(s, 0); dire(s, "Butoir manqué", 0); ph(s, a, "refus"); s.evt.push("mordu"); } }
         else if (a.ph === "refus") { if (a.tp > 0.9) conclure(s, null, "butoir"); }
         else if (a.ph === "plie") { if (s.clavier && a.tire) a.pli = Math.min(1.3, a.pli + 0.95 * dt); if (a.pli > a.casse) { a.brise = 1; juge(s, 0); dire(s, "Crac !", 0); s.evt.push("crac"); ph(s, a, "refus2"); } else if (a.tp > 1.5) detendre(s, a); }
         else if (a.ph === "refus2") { if (a.tp > 1.2) conclure(s, null, "crac"); }
-        else if (a.ph === "monte") { if (a.tp > a.Tm + a.w * 1.1 && a.juge === undefined) { a.haut = 3.05 + 0.5 * a.f + 0.45 * a.q1 + 1.2 * a.q2 + 0.4 * (a.q3 || 0); a.juge = a.haut - a.barre; if (a.vide || a.juge < -0.001) { a.tombe = 1; s.evt.push("chute"); } else s.evt.push(a.juge < 0.07 ? "tremble" : "franchi"); } if (a.tp > a.Tv && !a.pose) { a.pose = 1; s.evt.push("tapis"); } if (a.tp > a.Tv + 0.6) conclure(s, a.tombe ? null : a.barre, a.tombe ? a.vide ? "butoir" : a.q2 < 0.6 ? "mou" : "talons" : ""); } },
+        else if (a.ph === "monte") { if (a.tp > a.Tm + a.w * 1.1 + s.cal && a.juge === undefined) { a.haut = 3.05 + 0.5 * a.f + 0.45 * a.q1 + 1.2 * a.q2 + 0.4 * (a.q3 || 0); a.juge = a.haut - a.barre; if (a.vide || a.juge < -0.001) { a.tombe = 1; s.evt.push("chute"); } else s.evt.push(a.juge < 0.07 ? "tremble" : "franchi"); } if (a.tp > a.Tv && !a.pose) { a.pose = 1; s.evt.push("tapis"); } if (a.tp > a.Tv + 0.6) conclure(s, a.tombe ? null : a.barre, a.tombe ? a.vide ? "butoir" : a.q2 < 0.6 ? "mou" : "talons" : ""); } },
     },
     poids: {
       // On tient le mortier du doigt : l'athlète glisse ; quand l'anneau est au vert, on pousse vers le haut, dans l'axe de la flèche.
       depart(s, a) { a.clef = 1.15 + 0.3 * s.h(); a.th = 0; ph(s, a, "attente"); },
-      presser(s, a, x, y, id) { if (a.ph === "attente") { a.main = id; a.x0 = x; a.y0 = y; a.long = 0; ph(s, a, "glisse"); } else if (a.ph === "glisse" && (s.clavier || a.main === null)) { a.main = id; a.x0 = x; a.y0 = y; if (s.clavier) { a.err = a.tp - a.clef; a.th = 40; a.pouss = s.t; pousser(s, a); } } },
-      glisser(s, a, x, y) { if (a.ph !== "glisse" || s.clavier) return; const dx = x - a.x0, dy = a.y0 - y; a.long = Math.hypot(dx, dy); if (a.pouss === undefined && a.long < 12) return; if (a.pouss === undefined) { if (a.tp < a.clef - 0.55) { a.x0 = x; a.y0 = y; a.long = 0; return; } a.pouss = s.t; a.err = a.tp - a.clef; } a.th = borne(Math.atan2(dy, dx) / RAD, -20, 100); if (a.long > 58) pousser(s, a); },
+      presser(s, a, x, y, id) { if (a.ph === "attente") { a.main = id; a.x0 = x; a.y0 = y; a.long = 0; ph(s, a, "glisse"); } else if (a.ph === "glisse" && (s.clavier || a.main === null)) { a.main = id; a.x0 = x; a.y0 = y; if (s.clavier) { a.err = net(s, a.tp - a.clef, 1); a.th = 40; a.pouss = s.t; pousser(s, a); } } },
+      glisser(s, a, x, y) { if (a.ph !== "glisse" || s.clavier) return; const dx = x - a.x0, dy = a.y0 - y; a.long = Math.hypot(dx, dy); if (a.pouss === undefined && a.long < 12) return; if (a.pouss === undefined) { if (a.tp < a.clef - 0.55) { a.x0 = x; a.y0 = y; a.long = 0; return; } a.pouss = s.t; a.err = net(s, a.tp - a.clef, 1); } a.th = borne(Math.atan2(dy, dx) / RAD, -20, 100); if (a.long > 58) pousser(s, a); },
       lacher(s, a) { if (a.ph !== "glisse" || s.clavier) return; if (a.pouss !== undefined) pousser(s, a); else if (a.tp < 0.6) { dire(s, "Gardez le doigt posé", 0.4); ph(s, a, "attente"); } },
       pas(s, a) {
         if (a.ph === "attente") { if (a.tp > 8) ph(s, a, "glisse"); }
-        else if (a.ph === "glisse") { if (a.pouss !== undefined && s.t - a.pouss > 0.4) pousser(s, a); else if (a.pouss === undefined && a.tp > a.clef + 0.5) { a.mord = 1; juge(s, 0); dire(s, "Sorti du cercle", 0); s.evt.push("mordu"); ph(s, a, "sorti"); } }
+        else if (a.ph === "glisse") { if (a.pouss !== undefined && s.t - a.pouss > 0.4) pousser(s, a); else if (a.pouss === undefined && a.tp > a.clef + 0.5 + s.cal) { a.mord = 1; juge(s, 0); dire(s, "Sorti du cercle", 0); s.evt.push("mordu"); ph(s, a, "sorti"); } }
         else if (a.ph === "sorti") { if (a.tp > 0.8) conclure(s, null, "cercle"); } else volObjet(s, a, 0.5); },
     },
     disque: {
@@ -295,17 +308,17 @@
         if (a.ph === "attente") { if (a.tp > 9) CO.disque.presser(s, a, AN.x, AN.y - AN.r, 99); }
         else if (a.ph === "tourne") {
           const w = vitDisque(a.tp); a.g += w * dt; if (s.clavier) { a.om = borne(a.om + (a.tire ? 7 : -7) * dt, 0.5, 11); a.phi += a.om * dt; }
-          const e = a.phi - a.g; a.ecart = e; const q = borne(1.12 - Math.abs(e) / (0.6 * a.w / 0.16), 0, 1); a.suivi += (q - a.suivi) * Math.min(1, 6 * dt); a.elan += q * dt; a.duree += dt;
-          if (a.g > porteDe(a, 1) + 0.9) { a.trop = 1; lancerDisque(s, a); } }
+          const e = a.phi - a.g + w * s.cal; a.ecart = e; const q = borne(1.12 - Math.abs(e) / (0.6 * a.w / 0.16), 0, 1); a.suivi += (q - a.suivi) * Math.min(1, 6 * dt); a.elan += q * dt; a.duree += dt;
+          if (a.g > porteDe(a, 1) + 0.9 + w * s.cal) { a.trop = 1; lancerDisque(s, a); } }
         else volObjet(s, a, 0.5); },
     },
     marteau: {
       // phi : l'angle du bidon, au plus bas tous les tours entiers. Quatre coups au point bas, chacun accélère ; le quatrième se garde, on lève au point bas suivant : il s'envole.
       depart(s, a) { a.phi = -Math.PI * 1.3; a.om = 4; a.k = 0; a.somme = 0; ph(s, a, "tourne"); },
-      presser(s, a, x, y, id) { if (a.ph !== "tourne") return; if (s.t - (a.tap || -9) < 0.07) return; a.tap = s.t; const e = (a.phi - TOUR * a.k) / a.om; if (e < -0.55 * TOUR / a.om) { juge(s, 0); a.somme -= 0.2; dire(s, "Trop tôt", 0); s.sens = { e: -1, q: 0, t: s.t }; return; } if (a.k === COUPS) { fait(s, a, e); return; } if (a.k === COUPS - 1) { a.main = id; a.t4 = s.t; } geste(s, e, a.w, 3, "Coup"); a.somme += fin(e, a.w); a.k++; s.evt.push("rebond"); },
-      lacher(s, a) { if (a.ph !== "tourne" || a.k !== COUPS || s.t - a.t4 < 0.3) return; fait(s, a, (a.phi - TOUR * a.k) / a.om); },
+      presser(s, a, x, y, id) { if (a.ph !== "tourne") return; if (s.t - (a.tap || -9) < 0.07) return; a.tap = s.t; const e = net(s, (a.phi - TOUR * a.k) / a.om, 1); if (e < -0.55 * TOUR / a.om) { juge(s, 0); a.somme -= 0.2; dire(s, "Trop tôt", 0); s.sens = { e: -1, q: 0, t: s.t }; return; } if (a.k === COUPS) { fait(s, a, e); return; } if (a.k === COUPS - 1) { a.main = id; a.t4 = s.t; } geste(s, e, a.w, 3, "Coup"); a.somme += fin(e, a.w); a.k++; s.evt.push("rebond"); },
+      lacher(s, a) { if (a.ph !== "tourne" || a.k !== COUPS || s.t - a.t4 < 0.3) return; fait(s, a, net(s, (a.phi - TOUR * a.k) / a.om, 1)); },
       pas(s, a, dt) {
-        if (a.ph === "tourne") { const but = 4 + 0.75 * a.k + 1.3 * Math.max(0, a.somme) / COUPS; a.om += (but - a.om) * Math.min(1, 3 * dt); a.phi += a.om * dt; if ((a.phi - TOUR * a.k) / a.om > a.w * 1.35) { juge(s, 0); s.sens = { e: 1, q: 0, t: s.t }; if (a.k >= COUPS) { a.filet = 1; a.dev = 0.9; a.d = 6; a.T = 0.5; a.thv = 30; dire(s, "Dans le filet !", 0); ph(s, a, "vol"); s.evt.push("envol"); } else { dire(s, "Coup manqué", 0); a.k++; } } }
+        if (a.ph === "tourne") { const but = 4 + 0.75 * a.k + 1.3 * Math.max(0, a.somme) / COUPS; a.om += (but - a.om) * Math.min(1, 3 * dt); a.phi += a.om * dt; if ((a.phi - TOUR * a.k) / a.om > a.w * 1.35 + s.cal) { juge(s, 0); s.sens = { e: 1, q: 0, t: s.t }; if (a.k >= COUPS) { a.filet = 1; a.dev = 0.9; a.d = 6; a.T = 0.5; a.thv = 30; dire(s, "Dans le filet !", 0); ph(s, a, "vol"); s.evt.push("envol"); } else { dire(s, "Coup manqué", 0); a.k++; } } }
         else volObjet(s, a, 0.5); },
     },
     javelot: {
@@ -314,24 +327,24 @@
       ideal: (s, a) => 38 + (s.p.lieu === "vent" ? 10 : 7) * (0.65 * Math.sin(a.t * 1.3 + a.p1) + 0.4 * Math.sin(a.t * 2.2 + a.p2)),
       presser(s, a, x, y, id) {
         if (a.ph === "attente") { a.cote = coteDe(x) ? -coteDe(x) : 1; a.go(); }
-        else if (a.ph === "course") { if (a.k < a.n - 1) { poserPied(s, a, coteDe(x)); return; } if (s.t - a.tap < 0.07) return; a.tap = s.t; if (tropTot(s, a)) return crisper(s, a); geste(s, (a.x - a.X[a.k]) / a.v, a.w, 2, "Armé"); viserJ(s, a, y, id, x); }
+        else if (a.ph === "course") { if (a.k < a.n - 1) { poserPied(s, a, coteDe(x)); return; } if (s.t - a.tap < 0.07) return; a.tap = s.t; if (tropTot(s, a)) return crisper(s, a); geste(s, net(s, (a.x - a.X[a.k]) / a.v), a.w, 2, "Armé"); viserJ(s, a, y, id, x); }
         else if (a.ph === "vise" && a.main === null && !s.clavier) { a.main = id; a.xd = x; a.y0 = y; a.th0 = a.th; } },
       glisser(s, a, x, y) { if (a.ph === "vise" && !s.clavier) a.th = borne(a.th0 + (a.y0 - y) * 0.36, 2, 74); },
       lacher(s, a) { if (a.ph !== "vise") return; if (a.tp < 0.35) { dire(s, "Gardez le doigt posé", 0.4); return; } jeter(s, a); },
       pas(s, a, dt) {
         a.but = CO.javelot.ideal(s, a);
         if (a.ph === "attente") { if (a.tp > 5) { a.cote = 1; a.go(); } }
-        else if (a.ph === "course") { courirPas(s, a, dt, 1); if (a.x > a.X[a.n - 1] + a.v * a.w) { juge(s, 0); dire(s, "Tenez, visez", 0); viserJ(s, a, BTN.y, null); } }
-        else if (a.ph === "vise") { a.v += (4.6 - a.v) * Math.min(1, 2.4 * dt); a.x += a.v * dt; if (s.clavier) a.th = borne(a.th + ((a.monte ? 1 : 0) - (a.descend ? 1 : 0)) * 46 * dt, 2, 74); if (a.x > 0.9) { a.mord = 1; s.evt.push("mordu"); dire(s, "Ligne franchie", 0); jeter(s, a); } }
+        else if (a.ph === "course") { courirPas(s, a, dt, 1); if (a.x > a.X[a.n - 1] + a.v * (a.w + s.cal)) { juge(s, 0); dire(s, "Tenez, visez", 0); viserJ(s, a, BTN.y, null); } }
+        else if (a.ph === "vise") { a.v += (4.6 - a.v) * Math.min(1, 2.4 * dt); a.x += a.v * dt; if (s.clavier) a.th = borne(a.th + ((a.monte ? 1 : 0) - (a.descend ? 1 : 0)) * 46 * dt, 2, 74); if (a.x > 0.9 + s.cal * a.v) { a.mord = 1; s.evt.push("mordu"); dire(s, "Ligne franchie", 0); jeter(s, a); } }
         else volObjet(s, a, 0.5); },
     },
   };
   const LP = -0.42, COURSE = 92, COUPS = 4; // la marque de la planche, un peu avant la ligne ; la course du doigt pour plier la perche (points) ; les coups du bidon
-  function planter(s, a) { const e = (a.x - a.X[a.n - 1]) / a.v; a.appel = a.x; a.mord = a.x > 0.03; if (a.mord) { a.q1 = 0; juge(s, 0); dire(s, "Mordu !", 0); s.evt.push("mordu"); return; } a.q1 = geste(s, e, a.w, 4, "Planche"); if (a.x > -0.2) { bonus(s, "Planche au ras", 45); dire(s, "Au ras !", 1); } s.evt.push("appui"); }
-  function envol(s, a) { const e = a.th - 26; if (a.mord) { a.q2 = 0; } else { geste(s, e / 100, 0.17, 4, "Angle"); if (s.dit.q < 1) dire(s, e < 0 ? "Trop à plat" : "Trop haut", s.dit.q); a.q2 = fin(e, 17); } const k = a.th / 45, v = a.v * (1 - 0.26 * k * k); a.ve = v; a.T0 = volParabole(v, a.th, 1.05, 0.5); a.portee = v * Math.cos(a.th * RAD) * a.T0 * (0.8 + 0.28 * a.q2); a.T = a.T0 / 0.55; ph(s, a, "vol"); s.evt.push("envol"); }
+  function planter(s, a) { a.x -= s.cal * a.v; const e = (a.x - a.X[a.n - 1]) / a.v; a.appel = a.x; a.mord = a.x > 0.03; if (a.mord) { a.q1 = 0; juge(s, 0); dire(s, "Mordu !", 0); s.evt.push("mordu"); return; } a.q1 = geste(s, e, a.w, 4, "Planche"); if (a.x > -0.2) { bonus(s, "Planche au ras", 45); dire(s, "Au ras !", 1); } s.evt.push("appui"); }
+  function envol(s, a) { a.th = borne(a.th - 49 * s.cal, 8, 50); const e = a.th - 26; if (a.mord) { a.q2 = 0; } else { geste(s, e / 100, 0.17, 4, "Angle"); if (s.dit.q < 1) dire(s, e < 0 ? "Trop à plat" : "Trop haut", s.dit.q); a.q2 = fin(e, 17); } const k = a.th / 45, v = a.v * (1 - 0.26 * k * k); a.ve = v; a.T0 = volParabole(v, a.th, 1.05, 0.5); a.portee = v * Math.cos(a.th * RAD) * a.T0 * (0.8 + 0.28 * a.q2); a.T = a.T0 / 0.55; ph(s, a, "vol"); s.evt.push("envol"); }
   function bondir(s, a, q) { a.i++; a.v *= mel(0.76, a.i === 1 ? 0.99 : 0.96, q); const r = [0, 0.6, 0.52, 0.68][a.i]; a.T = r / 0.9; a.seg = a.v * r; a.xv = a.x; a.tape = 0; a.q = 0; ph(s, a, "vol"); s.evt.push("envol"); }
   function contact(s, a) { const q = a.tape ? a.q : 0; if (!a.tape) { dire(s, "Rebond manqué", 0); juge(s, 0); s.sens = { e: 1, q: 0, t: s.t }; } s.evt.push("rebond"); if (a.i < 3) { (a.traces = a.traces || []).push(a.x); bondir(s, a, q); } else { a.d = a.x + 0.45 * q - 0.1; s.evt.push("sable"); ph(s, a, "sable"); } }
-  function decoller(s, a) { const c = a.c || 0, e = c - a.mis; a.main = null; geste(s, e / 2, 0.19, 4, "Détente"); if (s.dit.q < 1) dire(s, e < 0 ? "Pas assez chargé" : "Trop tardé", s.dit.q); a.qc = fin(e / 2, 0.19); a.Tm = 0.95; a.Tv = 1.85; ph(s, a, "vol"); s.evt.push("envol"); }
+  function decoller(s, a) { const c = Math.max(0, (a.c || 0) - s.cal / 0.8), e = c - a.mis; a.main = null; geste(s, e / 2, 0.19, 4, "Détente"); if (s.dit.q < 1) dire(s, e < 0 ? "Pas assez chargé" : "Trop tardé", s.dit.q); a.qc = fin(e / 2, 0.19); a.Tm = 0.95; a.Tv = 1.85; ph(s, a, "vol"); s.evt.push("envol"); }
   function detendre(s, a) { const e = a.pli - a.cible; a.main = null; a.q2 = e > 0 ? borne(1 - Math.max(0, e - 0.05) / 0.5, 0, 1) : borne(1.06 + e / 0.72, 0, 1); const q = a.q2 >= 0.95 ? 1 : Math.max(0.2, a.q2 * 0.9); juge(s, q, 4, "Pli"); dire(s, q === 1 ? "Pli parfait !" : e < 0 ? "Pas assez plié" : "Trop plié", q); a.Tm = 1.1; a.Tv = 2.25; ph(s, a, "monte"); s.evt.push("envol"); }
   function pousser(s, a) { a.main = null; const e = a.th - 42, we = 26 * a.w / 0.18; geste(s, a.err, a.w, 5, "Poussée"); const qa = qual(e, we); a.q1 = fin(a.err, a.w); a.q2 = fin(e, we); juge(s, qa, 3, "Axe"); if (s.dit.q === 1 && qa < 0.55) dire(s, e < 0 ? "Trop à plat" : "Trop droit", qa); a.ve = 12.7 * (0.72 + 0.18 * a.q1 + 0.1 * a.q2); const th = borne(a.th, 4, 80); a.T0 = volParabole(a.ve, th, 2.05, 0); a.d = Math.max(1, a.ve * Math.cos(th * RAD) * a.T0 * (0.8 + 0.2 * a.q2)); a.thv = th; a.T = a.T0 / 0.75; ph(s, a, "vol"); s.evt.push("envol"); }
   // L'objet en vol : au moment où il dépasse la marque d'un adversaire, on le dit.
@@ -339,20 +352,20 @@
   const vitDisque = t => 2.5 + 5.4 * doux(t / 3.2);
   const porteDe = (a, k) => { const base = Math.ceil((a.g0 + 1.75 * TOUR) / TOUR) * TOUR; return base + k * TOUR; }; // la porte : en haut de la roue
   function lancerDisque(s, a) {
-    a.main = null; const k = a.g > porteDe(a, 0) + 1.6 ? 1 : 0, c = porteDe(a, k), om = vitDisque(a.tp), e = (a.g - c) / om, av = a.g - a.g0; a.porte = k; a.q1 = borne(a.elan / Math.max(0.4, a.duree) * 1.08, 0, 1); juge(s, a.q1 > 0.9 ? 1 : Math.max(0.2, a.q1), 4, "Suivi");
+    a.main = null; const om = vitDisque(a.tp), g1 = a.g - om * s.cal, k = g1 > porteDe(a, 0) + 1.6 ? 1 : 0, c = porteDe(a, k), e = net(s, (a.g - c) / om, 1), av = a.g - a.g0; a.porte = k; a.q1 = borne(a.elan / Math.max(0.4, a.duree) * 1.08, 0, 1); juge(s, a.q1 > 0.9 ? 1 : Math.max(0.2, a.q1), 4, "Suivi");
     geste(s, e, a.w * 1.15, 4, "Lâcher"); a.q2 = fin(e, a.w * 1.15); a.filet = Math.abs(e) > a.w * 1.9 || a.trop ? 1 : 0; a.dev = borne(e * om, -0.9, 0.9); a.d = (24 + (26 + 9 * k) * a.q1 + 9 * a.q2) * (av < TOUR * 1.2 ? 0.6 : 1); if (a.filet) { dire(s, "Dans le filet !", 0); a.d = 6; } a.T = a.filet ? 0.5 : 1.5; a.thv = 34; if (k && !a.filet) bonus(s, "Troisième tour", 45); ph(s, a, "vol"); s.evt.push("envol"); }
   function fait(s, a, e) { a.main = null; geste(s, e, a.w, 5, "Lâcher"); const q = fin(e, a.w), r = borne(a.somme / COUPS, 0, 1); a.q2 = q; a.filet = Math.abs(e) > a.w * 1.35 ? 1 : 0; if (a.filet) dire(s, "Dans le filet !", 0); a.dev = borne(e * a.om, -0.9, 0.9); a.d = a.filet ? 6 : 26 + 39 * r + 13 * q; a.T = a.filet ? 0.5 : 1.6; a.thv = 42; ph(s, a, "vol"); s.evt.push("envol"); }
   function viserJ(s, a, y, id, x) { a.xd = x === undefined ? BTN.c : x; a.main = s.clavier ? 1 : id; a.y0 = y; a.th0 = a.th = 22; a.k = a.n; ph(s, a, "vise"); }
-  function jeter(s, a) { a.main = null; const e = a.th - a.but, wa = 17 * a.w / 0.15, qa = a.mord ? 0 : qual(e, wa); a.q1 = a.mord ? 0 : fin(e, wa); juge(s, qa, 5, "Angle"); a.q2 = a.mord ? 0 : Math.exp(Math.min(0, a.x) / 3.2); if (!a.mord) { const ras = a.x > -0.9; juge(s, ras ? 1 : Math.max(0.2, a.q2 * 0.95), 3, "Ligne"); if (a.x > -0.45) bonus(s, "Ligne au ras", 45); dire(s, qa === 1 ? "Angle parfait !" : e < 0 ? "Trop à plat" : "Trop en l'air", qa); } a.ligne = a.x; a.d = 18 + 9 * a.f + (32 * a.q1 + 2) * (0.35 + 0.65 * a.q2) + 24 * a.q2 * (0.4 + 0.6 * a.q1); a.T = 1.7; a.thv = borne(a.th, 8, 65); ph(s, a, "vol"); s.evt.push("envol"); }
+  function jeter(s, a) { a.main = null; if (!a.mord) a.x -= s.cal * a.v; const e = a.th - CO.javelot.ideal(s, { t: a.t - s.cal, p1: a.p1, p2: a.p2 }), wa = 17 * a.w / 0.15, qa = a.mord ? 0 : qual(e, wa); a.q1 = a.mord ? 0 : fin(e, wa); juge(s, qa, 5, "Angle"); a.q2 = a.mord ? 0 : Math.exp(Math.min(0, a.x) / 3.2); if (!a.mord) { const ras = a.x > -0.9; juge(s, ras ? 1 : Math.max(0.2, a.q2 * 0.95), 3, "Ligne"); if (a.x > -0.45) bonus(s, "Ligne au ras", 45); dire(s, qa === 1 ? "Angle parfait !" : e < 0 ? "Trop à plat" : "Trop en l'air", qa); } a.ligne = a.x; a.d = 18 + 9 * a.f + (32 * a.q1 + 2) * (0.35 + 0.65 * a.q2) + 24 * a.q2 * (0.4 + 0.6 * a.q1); a.T = 1.7; a.thv = borne(a.th, 8, 65); ph(s, a, "vol"); s.evt.push("envol"); }
   function relayer(s, a, v) { a.leg++; const x1 = a.leg < 3 ? LEG * (a.leg + 1) - 6 : 4 * LEG; a.cote = 1; elancer(s, a, v, x1, { l0: 2.4 }); ph(s, a, "course"); }
   function transmettre(s, a, e) { a.main = null; let q = 0; if (e > 5) juge(s, 0); else { q = geste(s, e, a.w * 1.15, 4, "Passage"); if (q === 1) bonus(s, "Passage éclair", 25); } if (q === 0) { dire(s, "Tube tombé !", 0); a.f *= 0.6; s.evt.push("tombe"); ph(s, a, "tombe"); return; } a.v *= 0.72 + 0.12 * (a.q1 || 0) + 0.16 * q; a.x += 0.9; s.evt.push("passe"); relayer(s, a, a.v); }
 
   /* --- Un pilote : il joue tout seul. Sans erreur, c'est le parcours parfait ; avec des erreurs, ce sont les joueurs simulés de l'étalon ---
-     tps : écart type d'un instant visé (s) ; un appui de course, porté par le rythme, est plus régulier (x 0,62) ; reac : réaction au feu ; angle, suivi, pli : écarts d'un angle visé, d'un suivi du doigt, du pli ; etourdi : part de gestes ratés net ; retard : perception ; marge : prudence avant une ligne (m). */
+     tps : écart type d'un instant visé (s) ; un appui de course, porté par le rythme, est plus régulier (x 0,62) ; reac : réaction au feu ; angle, suivi, pli : écarts d'un angle visé, d'un suivi du doigt, du pli ; etourdi : part de gestes ratés net ; retard : perception ; ecran : retard constant de l'écran et du toucher (s) ; marge : prudence avant une ligne (m). */
   function pilote(P, alea, act) {
-    P = Object.assign({ tps: 0, biais: 0, reac: 0.2, angle: 0, suivi: 0, pli: 0, etourdi: 0, lent: 0.8, risque: 1, retard: 0.12, marge: 0 }, P); const gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.732; act = act || { presser, glisser, lacher, choisir };
+    P = Object.assign({ tps: 0, biais: 0, reac: 0.2, angle: 0, suivi: 0, pli: 0, etourdi: 0, lent: 0.8, risque: 1, retard: 0.12, ecran: 0, marge: 0 }, P); const gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.732; act = act || { presser, glisser, lacher, choisir };
     let cle = "", e = 0, ep = 0, e2 = 0, t0 = 0, x = BTN.c, y = BTN.y, h = [], cm = 0, faux = 0;
-    const neuf = s => { const b = gauss(); e = b * P.tps + P.biais; ep = b * P.tps * 0.62 + P.biais * 0.5; if (alea() < P.etourdi) { const d = (alea() < 0.5 ? -1 : 1) * 0.35; e += d; ep += d * 0.6; } e2 = gauss(); faux = alea() < P.etourdi * 1.5; t0 = s.t; };
+    const neuf = s => { const b = gauss(); e = b * P.tps + P.biais + P.ecran; ep = b * P.tps * 0.62 + P.biais * 0.5 + P.ecran; if (alea() < P.etourdi) { const d = (alea() < 0.5 ? -1 : 1) * 0.35; e += d; ep += d * 0.6; } e2 = gauss(); faux = alea() < P.etourdi * 1.5; t0 = s.t; };
     const pied = (s, c) => { const X = c < 0 ? BTN.g : c > 0 ? BTN.d : BTN.c; act.presser(s, X, BTN.y, c < 0 ? 1 : 2); act.lacher(s, X, BTN.y, c < 0 ? 1 : 2); }, tap = s => { act.presser(s, BTN.c, BTN.y, 1); act.lacher(s, BTN.c, BTN.y, 1); }, tenir = (s, X, Y1) => { x = X === undefined ? BTN.c : X; y = Y1 === undefined ? BTN.y : Y1; act.presser(s, x, y, 1); }, lever = s => act.lacher(s, x, y, 1);
     return s => {
       const a = s.a, k = s.phase + s.k + "." + s.m.essais.length + (s.phase === "essai" ? a.ph + (a.k || 0) + "/" + (a.leg || 0) + "/" + a.i : ""); if (k !== cle) { cle = k; neuf(s); h = []; } const d = s.t - t0;
@@ -370,9 +383,9 @@
       else if (T === "poids") { if (H1 === "glisse") { if (a.main === null) tenir(s); if (a.tp >= a.clef + e) { cm = Math.min(90, cm + 1.6); if (s.clavier) { if (a.pouss === undefined) { lever(s); tenir(s); lever(s); } } else { const q = (42 + e2 * P.angle) * RAD; act.glisser(s, x + cm * Math.cos(q), y - cm * Math.sin(q), 1); } } else cm = 0; } else if (H1 === "vol" && cm) { cm = 0; lever(s); } }
       else if (T === "hauteur") { if (H1 === "charge") { if (a.tp >= a.mis * 0.8 + e) lever(s); } else if (H1 === "vol" && !a.esq && a.tp >= a.Tm + e) tap(s); }
       else if (T === "perche") { if (H1 === "plie") { const but = a.cible + e2 * P.pli; if (a.tp < 0.02) cm = 0; if (s.clavier) { if (act.tirer) act.tirer(s, a.pli < but); if (a.pli >= but) lever(s); } else { cm = Math.min(but, cm + 0.0062); act.glisser(s, x, y - cm * COURSE, 1); if (cm >= but && a.tp > 0.45) { y -= cm * COURSE; lever(s); } } } else if (H1 === "monte" && !a.lacheH && a.tp >= a.Tm + e) tap(s); }
-      else if (T === "disque") { if (H1 === "tourne") { h.push(a.g); const n = Math.round(P.retard / PAS), vu = h.length > n ? h[h.length - 1 - n] + vitDisque(a.tp) * P.retard * 0.8 : a.g; cm += (gauss() * P.suivi - cm) * 0.012; const an = vu + cm * 11; if (s.clavier) { if (act.tirer) act.tirer(s, a.phi + (a.om - vitDisque(a.tp)) * 0.12 < a.g); } else act.glisser(s, x = AN.x - AN.r * Math.sin(an), y = AN.y - AN.r * Math.cos(an), 1); const c = porteDe(a, P.risque > 1 ? 1 : 0); if ((a.g - c) / vitDisque(a.tp) >= e) lever(s); } }
+      else if (T === "disque") { if (H1 === "tourne") { h.push(a.g); const n = Math.round((P.retard + P.ecran) / PAS), vu = h.length > n ? h[h.length - 1 - n] + vitDisque(a.tp) * P.retard * 0.8 : a.g; cm += (gauss() * P.suivi - cm) * 0.012; const an = vu + cm * 11; if (s.clavier) { if (act.tirer) act.tirer(s, a.phi + (a.om - vitDisque(a.tp)) * 0.12 < a.g); } else act.glisser(s, x = AN.x - AN.r * Math.sin(an), y = AN.y - AN.r * Math.cos(an), 1); const c = porteDe(a, P.risque > 1 ? 1 : 0); if ((a.g - c) / vitDisque(a.tp) >= e) lever(s); } }
       else if (T === "marteau") { if (H1 === "tourne" && (a.phi - TOUR * a.k) / a.om >= borne(e, -0.5 * TOUR / a.om, 9)) { if (a.k === COUPS) { if (a.main === 1) lever(s); else tap(s); } else if (a.k === COUPS - 1) tenir(s); else tap(s); } }
-      else if (T === "javelot") { if (H1 === "vise") { if (a.main === null) tenir(s); h.push(a.but); const n = Math.round(P.retard / PAS), vu = h.length > n ? h[h.length - 1 - n] : a.but; cm += (gauss() * P.angle - cm) * 0.01; const but = vu + cm * 11; if (s.clavier) { if (act.angle) act.angle(s, but - a.th); } else act.glisser(s, x, a.y0 - (but - a.th0) / 0.36, 1); if (a.x >= -0.12 - P.marge - 0.9 * P.tps * a.v + e * a.v) lever(s); } }
+      else if (T === "javelot") { if (H1 === "vise") { if (a.main === null) tenir(s); h.push(a.but); const n = Math.round((P.retard + P.ecran) / PAS), vu = h.length > n ? h[h.length - 1 - n] : a.but; cm += (gauss() * P.angle - cm) * 0.01; const but = vu + cm * 11; if (s.clavier) { if (act.angle) act.angle(s, but - a.th); } else act.glisser(s, x, a.y0 - (but - a.th0) / 0.36, 1); if (a.x >= -0.12 - P.marge - 0.9 * P.tps * a.v + e * a.v) lever(s); } }
     };
   }
 
@@ -743,9 +756,9 @@
     const n = Math.max(0, opt.niveau | 0), mem = opt.memoire || {}, { cv, ctx: g, liberer } = monter(el, H); cv.style.touchAction = "none"; cv.setAttribute("aria-label", "Athlétisme. " + plan(n).titre + ". Au doigt : les deux boutons du bas pour courir, le bouton du milieu pour sauter et lancer. Au clavier : flèches gauche et droite pour courir, Espace pour appuyer, tenir et lâcher, flèches haut et bas pour viser et pour plier la perche.");
     const media = q => typeof matchMedia === "function" && matchMedia(q).matches, calme = media("(prefers-reduced-motion: reduce)"), tactile = media("(pointer: coarse)") || "ontouchstart" in window, graine = opt.graine || Math.floor(Math.random() * 2147483646) + 1;
     // Vos records et vos meilleures courses sur cet appareil : rangés par joueur, comme à la natation. La silhouette pâle, c'est vous.
-    const CLT = (() => { const k = "pm-athletisme"; try { return window.PharmacoAcces && PharmacoAcces.cle ? PharmacoAcces.cle(k) : k; } catch (e) { return k; } })(), lireR = () => { try { const M = JSON.parse(localStorage.getItem(CLT)) || {}; return { rec: M.rec || {}, trace: M.trace || {} }; } catch (e) { return { rec: {}, trace: {} }; } }, sain = L1 => Array.isArray(L1) && L1.length > 3 && L1.length < 400 && L1.every(q => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite));
-    if (!mem.lu) { mem.lu = 1; const M = lireR(); mem.rec = Object.assign({}, mem.rec); mem.trace = Object.assign({}, mem.trace); for (const k in EPS) { if (Number.isFinite(M.rec[k]) && mem.rec[k] === undefined) mem.rec[k] = M.rec[k]; if (sain(M.trace[k]) && !mem.trace[k]) mem.trace[k] = M.trace[k]; } }
-    const garderR = () => { try { const M = lireR(); for (const k in mem.rec) if (mieux(k, mem.rec[k], M.rec[k])) { M.rec[k] = mem.rec[k]; if (mem.trace && mem.trace[k]) M.trace[k] = mem.trace[k]; } localStorage.setItem(CLT, JSON.stringify(M)); } catch (e) { } };
+    const CLT = (() => { const k = "pm-athletisme"; try { return window.PharmacoAcces && PharmacoAcces.cle ? PharmacoAcces.cle(k) : k; } catch (e) { return k; } })(), lireR = () => { try { const M = JSON.parse(localStorage.getItem(CLT)) || {}; return { rec: M.rec || {}, trace: M.trace || {}, ecran: Array.isArray(M.ecran) ? M.ecran.filter(v => Number.isFinite(v) && Math.abs(v) < 0.22) : [] }; } catch (e) { return { rec: {}, trace: {}, ecran: [] }; } }, sain = L1 => Array.isArray(L1) && L1.length > 3 && L1.length < 400 && L1.every(q => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite));
+    if (!mem.lu) { mem.lu = 1; const M = lireR(); if (!mem.ecran) mem.ecran = M.ecran; mem.rec = Object.assign({}, mem.rec); mem.trace = Object.assign({}, mem.trace); for (const k in EPS) { if (Number.isFinite(M.rec[k]) && mem.rec[k] === undefined) mem.rec[k] = M.rec[k]; if (sain(M.trace[k]) && !mem.trace[k]) mem.trace[k] = M.trace[k]; } }
+    const garderR = () => { try { const M = lireR(); for (const k in mem.rec) if (mieux(k, mem.rec[k], M.rec[k])) { M.rec[k] = mem.rec[k]; if (mem.trace && mem.trace[k]) M.trace[k] = mem.trace[k]; } M.ecran = (mem.ecran || []).map(v => Math.round(v * 1000) / 1000); localStorage.setItem(CLT, JSON.stringify(M)); } catch (e) { } };
     const s = creer(n, graine, mem, false, !!opt.elan), p = s.p, recAvant = Object.assign({}, mem.rec); let ombreP = mem.trace && mem.trace[s.m.type] || null;
     const logo = new Image(); logo.src = ICI + "../../img/menu-pharmacogames.webp"; if (opt.espion) opt.espion(s); const K = camera(), stop = () => { arrete = true; clearTimeout(minuterie); arret(); liberer(); retirer(); };
     let D = decorDe(p.lieu, 11 + n), L = D.L, clos = false, arrete = false, minuterie = 0, direct = 0, tv = 0, avant = 0, lents = 0, leger = !!mem.leger, ola = 0, eclat = -9, eclatC = Y, choc = -9, micro = -9, message = null, grains = [], clavier = false, cam = null, camCle = "", marques = [], prec = null, vit = 1, envols = [], juges = 0, tFin = 0, passe = false, bat = 0, saut = 0, temps = { x: 0 };
@@ -1025,10 +1038,12 @@
     function annonce() { const y0 = 96; bulle(24, y0, 312, 176, 22, "rgba(20,5,60,.93)", Y); texte(g, "Épreuve " + (s.k + 1) + " sur " + s.manches.length, 180, y0 + 26, 14, ROSE); signe(g, s.m.type, 60, y0 + 62, 34, Y); texte(g, s.m.E.nom, 184, y0 + 60, 28, Y); texte(g, GESTE10[s.m.type], 180, y0 + 94, 16, C); const L1 = classement(s), i = L1.findIndex(x => x.moi), d = i ? L1[i - 1] : L1[1]; texte(g, s.k ? i ? "Vous êtes " + rgt(i + 1) + ", à " + (d.v - L1[i].v) + " points de " + RIVAUX[d.i].court : "Vous menez de " + (L1[0].v - d.v) + " points" : "Les points des trois épreuves s'additionnent", 180, y0 + 124, 14, VERT); texte(g, s.m.E.sens < 0 ? "une course" : pl(s.m.e, "essai", "essais"), 180, y0 + 150, 13, C); }
     // La fin : les dix épreuves, ce que chacune a rapporté, et l'adversaire à rattraper au total.
     function finale() {
-      const u = calme ? 1 : doux((tv - tFin) / 0.25), y0 = HAUT + 12; g.save(); g.globalAlpha = u; const pt = pointsN(direct); if (p.suite) { bulle(18, y0, 324, 74, 20, "rgba(38,7,109,.96)", s.reussi ? VERT : Y); texte(g, s.reussi ? rang(s, true) === 1 ? "Première place !" : "Sur le podium !" : "Pas cette fois", 180, y0 + 26, 26, s.reussi ? VERT : Y); texte(g, pt + " points", 180, y0 + 54, 16, C); const sv = s.phase; s.phase = "fin"; tableau(y0 + 84, "Classement aux points"); s.phase = sv; g.restore(); return; }
+      const u = calme ? 1 : doux((tv - tFin) / 0.25), y0 = HAUT + 12; g.save(); g.globalAlpha = u; const pt = pointsN(direct); if (p.suite) { bulle(18, y0, 324, 74, 20, "rgba(38,7,109,.96)", s.reussi ? VERT : Y); texte(g, s.reussi ? rang(s, true) === 1 ? "Première place !" : "Sur le podium !" : "Pas cette fois", 180, y0 + 26, 26, s.reussi ? VERT : Y); texte(g, pt + " points", 180, y0 + 54, 16, C); const sv = s.phase; s.phase = "fin"; tableau(y0 + 84, "Classement aux points"); s.phase = sv; apprendre(H - 112); g.restore(); return; }
       const Q = deca(mem), moi1 = Q.T.find(x => x.moi), riv = Q.rang > 1 ? Q.T[Q.rang - 2] : Q.T[1]; bulle(14, y0, 332, 292, 20, "rgba(38,7,109,.96)", s.reussi ? VERT : Y); texte(g, s.reussi ? p.place ? "Qualifié !" : "Marque atteinte !" : p.place ? "Pas cette fois" : "Marque manquée", 180, y0 + 26, 26, s.reussi ? VERT : Y); texte(g, (s.m.best === null ? "aucun essai valable" : s.m.E.fmt(s.m.best)) + "  ·  " + pt + " points", 180, y0 + 53, 15, C);
       texte(g, "Le décathlon", 28, y0 + 82, 15, Y, "left"); texte(g, Q.n + " sur 10", 332, y0 + 82, 13, ROSE, "right"); ORDRE10.forEach((k, i) => { const x = 26 + (i % 5) * 62, y = y0 + 98 + Math.floor(i / 5) * 60, e = Q.D[k], ici = k === s.m.type, up = ici && !calme ? 1 + 0.12 * Math.max(0, Math.sin(Math.min(1, (tv - tFin - 0.3) / 0.35) * Math.PI)) : 1; g.save(); g.translate(x + 29, y + 26); g.scale(up, up); bulle(-28, -25, 56, 51, 10, ici ? O : e ? "rgba(124,240,180,.2)" : "rgba(255,255,255,.07)", e ? ici ? "#FFFFFF" : VERT : "rgba(255,255,255,.22)"); signe(g, k, 0, -8, 24, e ? "#FFFFFF" : "rgba(255,255,255,.4)", 2.2); texte(g, e ? e.moi + "" : EPS[k].court, 0, 16, e ? 14 : 9.5, e ? "#FFFFFF" : "rgba(255,255,255,.55)"); g.restore(); });
-      const y = y0 + 226; bulle(26, y, 308, 27, 10, O); texte(g, rgt(Q.rang), 40, y + 14, 14, C, "left"); tetiere(moi1, 78, y + 13); texte(g, "Vous", 96, y + 14, 15, C, "left"); texte(g, pointsN(moi1.v), 324, y + 14, 16, C, "right"); const e = Math.abs(riv.v - moi1.v); bulle(26, y + 30, 308, 27, 10, "rgba(255,255,255,.09)"); tetiere(riv, 78, y + 43); texte(g, rgt(Q.T.indexOf(riv) + 1), 40, y + 44, 14, C, "left"); texte(g, riv.nom, 96, y + 44, 14, C, "left"); texte(g, (Q.rang > 1 ? "à " + pointsN(e) + " devant" : pointsN(e) + " derrière"), 324, y + 44, 13.5, Y, "right"); g.restore(); }
+      const y = y0 + 226; bulle(26, y, 308, 27, 10, O); texte(g, rgt(Q.rang), 40, y + 14, 14, C, "left"); tetiere(moi1, 78, y + 13); texte(g, "Vous", 96, y + 14, 15, C, "left"); texte(g, pointsN(moi1.v), 324, y + 14, 16, C, "right"); const e = Math.abs(riv.v - moi1.v); bulle(26, y + 30, 308, 27, 10, "rgba(255,255,255,.09)"); tetiere(riv, 78, y + 43); texte(g, rgt(Q.T.indexOf(riv) + 1), 40, y + 44, 14, C, "left"); texte(g, riv.nom, 96, y + 44, 14, C, "left"); texte(g, (Q.rang > 1 ? "à " + pointsN(e) + " devant" : pointsN(e) + " derrière"), 324, y + 44, 13.5, Y, "right"); apprendre(y0 + 300); g.restore(); }
+    // Ce qui a le plus rapporté, et une seule chose à travailler.
+    function apprendre(y) { const r = rapport(s), c = conseil(s), L1 = []; if (r) L1.push(["Le plus payant : " + r[0].toLowerCase() + ", +" + pointsN(r[1]), VERT]); if (c) { const M = ("À travailler : " + c).split(" "); let l = ""; for (const m of M) if (large(l + " " + m, 14.5) > 300) { L1.push([l, C]); l = m; } else l = l ? l + " " + m : m; L1.push([l, C]); } if (!L1.length) return; bulle(14, y, 332, 16 + 21 * L1.length, 16, "rgba(20,4,63,.92)", "rgba(255,255,255,.3)"); L1.forEach((q, i) => texte(g, q[0], 180, y + 19 + 21 * i, 14.5, q[1])); }
 
     /* --- Ce qui arrive --- */
     const jet = (x, y, z, k, c, v, o) => { if (calme) return; k = leger ? k / 3 : k; for (let i = 0; i < k; i++) { const a = Math.random() * TOUR, w = v * (0.3 + 0.8 * Math.random()); grains.push(Object.assign({ x, y, z, vx: Math.cos(a) * w * 0.6, vy: w * (0.5 + Math.random()), vz: Math.sin(a) * w * 0.6, g: 9.8, t: 0, d: 0.6 + 0.4 * Math.random(), c: Array.isArray(c) ? c[i % c.length] : c, r: 0.02 + 0.03 * Math.random() }, o || {})); } if (grains.length > 200) grains.splice(0, grains.length - 200); };
@@ -1090,6 +1105,6 @@
     // Pour les bancs : une attitude ou une phase de foulée, peinte seule (outils/arcade/athletisme-planche.js), et le cœur.
     _planche(g, quoi, i, logo) { const L = LIEUX.plein, K = camera(), dos = quoi === "dos", LISTES = { dos: ["debout", "tourne", "contre", "jete", "joie", "cale", "arme", "pousse"], sauts: ["amorti", "impulsion", "ciseau", "suspendu", "equerre", "assis", "cambre", "pendu"], poses: ["debout", "pret", "marques", "prets", "joie", "depit", "bras", "fouet"] }; g.fillStyle = "#7CC46A"; g.fillRect(0, 0, 200, 260); g.fillStyle = "#CFE6FA"; g.fillRect(0, 0, 200, 90); K.poser({ tx: 0, tz: 0, D: 4.7, yaw: dos ? 0 : -1.2, y: 1.8, bas: 238, cx: 100, f: 520 }); const c = { x: 0, z: 0, yaw: 0, p: PO.debout }; let t = "nous"; if (quoi === "vite") c.p = foulee(i / 8, 5.8, 1); else if (quoi === "lent") c.p = foulee(i / 8, 3.6, 0.2); else if (quoi === "rivaux") { t = ["gaelle", "otto", "ella", "jean"][i % 4]; c.p = foulee(0.05 + i / 8, 5.8, 1); } else { c.p = PO[LISTES[quoi][i]]; if (LISTES[quoi][i] === "cambre") { c.y = 1.2; c.p = Object.assign({}, c.p, { bp: -1.4 }); } } const J = squelette(c); ombrer(g, K, J, L); peindre(g, K, J, TENUES[t], L, logo, 0.3, {}); },
     _os: { foulee, squelette, camera, PO, CUISSE, TIBIA, BRAS, AVANT },
-    _coeur: { creer, pas, un, score, plan, choisir, presser, glisser, lacher, passer, detail, rang, atteint, classement, pilote, DESSINES, EPS, CO, AN, BTN, PAS, marqueDe, tenant, deca },
+    _coeur: { creer, pas, un, score, plan, choisir, presser, glisser, lacher, passer, detail, rang, atteint, classement, pilote, DESSINES, EPS, CO, AN, BTN, PAS, marqueDe, tenant, deca, GRAINES, ECHELLE },
   };
 })();
