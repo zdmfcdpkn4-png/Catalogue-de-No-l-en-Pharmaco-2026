@@ -22,11 +22,11 @@
   // relief : hauteur du tas de départ ; monte : secondes entre deux montées du plancher ; nz commandes à la fois ; ref : points bruts d'un joueur adroit simulé, qui règlent l'échelle (2 200 environ pour lui).
   const DESSINES = [
     { titre: "Le quai du matin", theme: 0, but: 5, temps: 75, C: 7, R: 12, v: [0.7, 1.3], pal: 3, vies: 3, tol: 3, sac: DOUX, relief: 2, ref: 9600 },
-    { titre: "Le camion recule", nouveau: "Le plancher monte : une palette pousse par-dessous", theme: 5, but: 7, temps: 80, C: 7, R: 12, v: [0.85, 1.6], pal: 3, vies: 3, tol: 3, sac: SAC, relief: 3, monte: 25, ref: 11700 },
+    { titre: "Le camion recule", nouveau: "Le plancher monte : une palette pousse par-dessous", theme: 5, but: 7, temps: 80, C: 7, R: 12, v: [0.85, 1.6], pal: 3, vies: 3, tol: 3, sac: SAC, relief: 3, monte: 28, ref: 11700 },
     { titre: "Les commandes au ruban", nouveau: "Remplissez la zone au ruban : prime et combo", theme: 8, but: 11, temps: 85, C: 8, R: 13, v: [1, 1.9], pal: 4, vies: 3, tol: 3, sac: SAC, relief: 3, monte: 18, nz: 1, ref: 16300 },
     { titre: "Le froid d'abord", nouveau: "Glacière partie avant de fondre : prime", theme: 1, but: 10, temps: 90, C: 8, R: 13, v: [1.1, 2.1], pal: 4, vies: 2, tol: 3, sac: SAC, relief: 3, monte: 18, nz: 1, froid: 0.3, ref: 19500 },
-    { titre: "La verrerie", nouveau: "Un lot posé sur le verre le casse", theme: 3, but: 11, temps: 95, C: 8, R: 13, v: [1.2, 2.3], pal: 4, vies: 2, tol: 2, sac: GROS, relief: 4, monte: 18.5, nz: 1, verre: 0.2, ref: 14800 },
-    { titre: "Les poids lourds", nouveau: "Le coffre écrase la pile et bouche les trous", theme: 4, but: 18, temps: 100, C: 8, R: 13, v: [1.3, 2.6], pal: 5, vies: 2, tol: 2, sac: GROS, relief: 5, monte: 11.5, nz: 1, lourd: 8, ref: 17400 },
+    { titre: "La verrerie", nouveau: "Un lot posé sur le verre le casse", theme: 3, but: 11, temps: 95, C: 8, R: 13, v: [1.2, 2.3], pal: 4, vies: 2, tol: 2, sac: GROS, relief: 4, monte: 19.5, nz: 1, verre: 0.2, ref: 14800 },
+    { titre: "Les poids lourds", nouveau: "Le coffre écrase la pile et bouche les trous", theme: 4, but: 18, temps: 100, C: 8, R: 13, v: [1.3, 2.6], pal: 5, vies: 2, tol: 2, sac: GROS, relief: 5, monte: 11, nz: 1, lourd: 8, ref: 17400 },
     { titre: "L'armoire tournante", nouveau: "À chaque tour, tout avance d'une colonne", theme: 2, but: 11, temps: 105, C: 8, R: 13, v: [1.4, 2.8], pal: 5, vies: 2, tol: 2, sac: GROS, relief: 3, monte: 20.5, nz: 1, tourne: 11, ref: 15500 },
     { titre: "La panne de courant", nouveau: "Seul votre lot éclaire l'armoire", theme: 6, but: 16, temps: 110, C: 8, R: 14, v: [1.5, 3], pal: 5, vies: 2, tol: 2, sac: GROS, relief: 4, monte: 15, nz: 1, nuit: 1, lourd: 10, ref: 16900 },
     { titre: "Les commandes urgentes", nouveau: "Deux rubans à la mèche : vite servi, mieux payé", theme: 7, but: 16, temps: 115, C: 9, R: 14, v: [1.6, 3.3], pal: 6, vies: 2, tol: 2, sac: GROS, relief: 5, monte: 14.5, nz: 2, delai: 20, froid: 0.2, ref: 26000 },
@@ -45,7 +45,7 @@
   }
   const mulberry = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   // Le même ordre de lots pour tous, niveau par niveau : le tirage retenu est le plus proche de la médiane (outils/arcade/equite.js caisses choisir). Seul le tas de départ a trois variantes, tirées à chaque partie.
-  const TIRAGES = [6, 3, 10, 5, 3, 0, 4, 4, 3, 15, 3, 13], tirage = n => (typeof PharmacoSocle !== "undefined" && PharmacoSocle.graineNiveau ? PharmacoSocle.graineNiveau("caisses", n, TIRAGES[n] || 0) : 1 + n * 7919);
+  const TIRAGES = [6, 1, 10, 5, 4, 7, 4, 4, 3, 15, 3, 13], tirage = n => (typeof PharmacoSocle !== "undefined" && PharmacoSocle.graineNiveau ? PharmacoSocle.graineNiveau("caisses", n, TIRAGES[n] || 0) : 1 + n * 7919);
 
   /* ----- l'état : grille des numéros de lot (0 vide), lots entiers ou entamés, commandes ----- */
   const dire = (s, k, v) => s.evts.push({ k, v });
@@ -91,7 +91,9 @@
 
   /* ----- les points ----- */
   // Une seule échelle : avant l'objectif, moins de 720 ; à l'objectif, 1 000 au moins ; ensuite chaque réussite rapproche de 3 000, sans jamais y buter.
-  const valeur = (p, brut, obj) => (obj ? Math.min(3000, 1000 + p.K * (Math.sqrt(Math.max(1, brut / p.Rm)) - 1)) : 720 * (1 - Math.exp(-brut / (1.25 * p.Rm)))) * p.coef;
+  // Au premier quai, l'échelle se resserre au-dessus de 2 250 : la quatrième étoile s'y mérite, les trois premières n'y perdent rien.
+  const haute = (p, v) => p.n > 0 || v < 2250 ? v : 2250 + (v - 2250) * 0.6;
+  const valeur = (p, brut, obj) => (obj ? Math.min(3000, haute(p, 1000 + p.K * (Math.sqrt(Math.max(1, brut / p.Rm)) - 1))) : 720 * (1 - Math.exp(-brut / (1.25 * p.Rm)))) * p.coef;
   function payer(s, brut) { s.brut += brut; const v = arr10(valeur(s.p, s.brut, s.obj)), g = Math.max(0, v - s.pts); s.pts += g; return g; }
   const avance = s => s.obj ? 1 : Math.min(0.99, s.fait / s.p.but), score = s => s.pts;
   // Ce que montrent les étoiles : les points acquis, plus la part déjà gagnée de la prime d'objectif attendue au rythme tenu.
@@ -152,7 +154,7 @@
       const V = new Set(); for (const [c, r] of cases(s, l)) for (let v = Math.max(0, r + 1); v < s.R; v++) { const b = s.par.get(s.g[v * s.C + c]); if (b && b !== l) V.add(b); }
       let trous = 0; for (const [c, r] of cases(s, l)) for (let v = Math.max(0, r + 1); v < s.R; v++) if (!s.g[v * s.C + c]) trous++;
       if (V.size && trous) { for (const b of V) { const Q = b.cel.map(q => [b.x + q[0], b.y + q[1]]); oter(s, b); for (const [c, r] of Q) { const u = lotNeuf(s, "boite", b.genre === "palette" ? "palette" : "sec"); u.plat = true; u.ton = b.ton || b.forme; u.x = colonne(s, c); u.y = r; ajouter(s, u); } } tasserTout(s);
-        for (const [c, r] of cases(s, l)) for (let v = Math.max(0, r + 1); v < s.R && !s.g[v * s.C + c]; v++) { const u = lotNeuf(s, "boite", "sec"); u.plat = true; u.ton = "boite"; u.x = c; u.y = v; ajouter(s, u); } regriller(s);   // le carton écrasé s'étale dans ce qui restait vide
+        for (const [c, r] of cases(s, l)) for (let v = Math.max(0, r + 1); v < s.R && !s.g[v * s.C + c]; v++) { const u = lotNeuf(s, "boite", "sec"); u.plat = true; u.ton = "boite"; u.x = c; u.y = v; s.g[v * s.C + c] = ajouter(s, u).id; } regriller(s);   // le carton écrasé s'étale dans ce qui restait vide
         dire(s, "tasse", { l, n: V.size, g: payer(s, PT.tasse * trous) }); }
     }
     servir(s, l); verifier(s);
@@ -421,7 +423,7 @@
     };
     const milieu = z => { let x = 0, y = 0; for (const i of z.cel) { x += i % s.C + 0.5; y += Math.floor(i / s.C) + 0.5; } return [cx(x / z.cel.size), cy(y / z.cel.size)]; };
     // Noms que la table des sons connaît déjà, quand leur sens reste ; les nouveaux partent sous leur propre nom, sans effet tant que la table ne les connaît pas.
-    const SONS = { rayon: e => e.n > 2 || e.k ? "nette" : "livre", commande: () => "prime", objectif: () => "bonus", monte: () => "tapis", reserve: () => "echange", refus: () => "bute" }, sonner = e => { const P = window.PharmacoArcadeSon; if (!P) return; const o = { combo: s.combo, force: e.k === "rayon" ? Math.min(1, e.v.n / 4) : undefined }; P.evt(SONS[e.k] ? SONS[e.k](e.v) : e.k, o); if (e.k === "rayon") P.evt(e.v.k ? "cascade" : "rayon" + Math.min(4, e.v.n), o); else if (SONS[e.k]) P.evt("q" + e.k, o); };
+    const SONS = { rayon: e => e.n > 2 || e.k ? "nette" : "livre", commande: () => "prime", objectif: () => "bonus", monte: () => "tapis", reserve: () => "echange", refus: () => "bute" }, sonner = e => { const P = window.PharmacoArcadeSon; if (!P) return; const o = { combo: s.combo, force: e.k === "rayon" ? Math.min(1, e.v.n / 4) : undefined, rang: e.k === "rayon" ? e.v.k : undefined }; P.evt(SONS[e.k] ? SONS[e.k](e.v) : e.k, o); if (e.k === "rayon") P.evt(e.v.k ? "cascade" : "rayon" + Math.min(4, e.v.n), o); else if (SONS[e.k]) P.evt("q" + e.k, o); };
 
     /* ----- ce qui bouge ----- */
     const q0 = () => Math.min(2.6, rDecor);
