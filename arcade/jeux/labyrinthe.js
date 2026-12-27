@@ -7,7 +7,7 @@
   const RA = { allure: 4.6, fige: 4, abri: 2, arret: 0.8, contact: 0.6, avance: 4, serie: 1.2, uv: 3.6, sablier: 8, glu: 6, vies: 5, viesMax: 6, porte: 1.6, frein: 0.55, colle: 0.6, relance: 3.5 };
   // Le barème, à multiplier par le coefficient du niveau. En jeu : étiquettes, étapes de la suite, germes éliminés, séries ; 850 au plus avant la fin. Salle finie : la prime d'objectif
   // (le strict nécessaire donne 1 000), puis les primes nommées. Sans faute : 2 500 ; plus vite encore, un peu plus.
-  const BAR = { etiq: 450, etape: 200, elim: 60, serie: 140, temps: 600, record: 200, propre: [400, 350, 280, 140, 0], traite: 180, menage: 120 }, PALIERS = [10, 20, 35, 50];
+  const BAR = { etiq: 450, etape: 200, elim: 60, serie: 140, temps: 600, record: 200, propre: [400, 385, 370, 180, 0], traite: 180, menage: 120 }, PALIERS = [10, 20, 35, 50];
   const coef = n => 1 + n / 2;
   // Les germes : le pisteur suit la trace, l'embusqué vise devant, le vagabond erre, le sporulé dort puis sprinte,
   // le biofilm laisse une traînée qui colle, le résistant se remet très vite du bionettoyage.

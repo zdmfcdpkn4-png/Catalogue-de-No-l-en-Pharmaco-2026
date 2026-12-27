@@ -3,7 +3,9 @@
 // Usage : node outils/arcade/etageres-etalon.js [parties par profil, 60] [tous|maladroit|moyen|adroit|expert|montee] [niveau seul]   (GRAINE=n change les tirages)
 //         node outils/arcade/etageres-etalon.js preuve        aucun plan sans issue : de tout point du plan, chaque lot et chaque passe-plat se rejoignent ;
 //                                                             puis un singe tape au hasard et le pilote finit la tournée, dangers coupés
-globalThis.PharmacoSocle = { W: 360 }; globalThis.PharmacoArcadeNiveaux = {};
+// La graine de chaque niveau vient de la formule du socle, relue dans arcade/socle.js : les joueurs simulés reçoivent le tirage du vrai jeu.
+const graineNiveau = Function(require('fs').readFileSync(require('path').join(__dirname, '../../arcade/socle.js'), 'utf8').match(/function graineNiveau[^\n]*/)[0] + '\nreturn graineNiveau;')();
+globalThis.PharmacoSocle = { W: 360, graineNiveau }; globalThis.PharmacoArcadeNiveaux = {};
 const path = require('path'), J = require(path.join(__dirname, '..', '..', 'arcade', 'jeux', 'etageres.js')), Q = require('./etageres-pilote.js');
 const mulberry = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; let tire = mulberry(+(process.env.GRAINE || 7)); const alea = () => tire();
 function preuve() {

@@ -38,8 +38,8 @@
     { type: "canal", lieu: "canal", fissures: 12, titre: "Le canal entre les saules", f: 1.145, g: .085, nouveau: "Des fissures à laisser passer, ou un tremplin à oser" },
     { type: "relais", lieu: "halle2", tours: 4, titre: "Le relais de la tournée", f: 1.15, g: 0.075, nouveau: "Lancez l'équipier quand le cercle se ferme" },
     { type: "poursuite", lieu: "soir", tours: 3, titre: "La poursuite à trois", f: 1.115, g: 0.072, nouveau: "Trois équipiers, un relais chacun, face au vent" },
-    { type: "groupe", lieu: "neige", tours: 5, titre: "Le départ groupé", f: 1.06, g: 0.069, nouveau: "Neuf au départ, des points à chaque sprint" },
-    { type: "nuit", lieu: "nuit", tours: 4, titre: "La nuit des projecteurs", f: 1.035, g: 0.068, nouveau: "La jauge s'éteint dans l'ombre : gardez le rythme" },
+    { type: "groupe", lieu: "neige", tours: 5, titre: "Le départ groupé", f: 1.12, g: 0.069, nouveau: "Neuf au départ, des points à chaque sprint" },
+    { type: "nuit", lieu: "nuit", tours: 4, titre: "La nuit des projecteurs", f: 1.032, g: 0.068, nouveau: "La jauge s'éteint dans l'ombre : gardez le rythme" },
     { type: "fonte", lieu: "fonte", tours: 4, rampes: 1, titre: "La glace qui fond", f: 1.045, g: 0.066, nouveau: "Des flaques à la corde, des tremplins, la glace dérobe" },
     { type: "courte", lieu: "finale", titre: "La finale du grand gel", f: 1.04, g: 0.063, riv: 4, tours: 7.5, nouveau: "Sept tours et demi, cinq finalistes, deux places" },
     { type: "lac", lieu: "lac", fissures: 12, rampes: 1, titre: "Les rescapés du lac", f: 0.97, g: 0.062, nouveau: "Le dernier sort à chaque fanion, vent de face" },
@@ -552,11 +552,12 @@
       const cx = T.ferme ? X + w / 2 : X + 22, cy = T.ferme ? Yy + h / 2 + 1 : Yy + h + 14, e = s.place > 1 ? "e" : "re"; mot(g, s.place + e, cx, cy, T.ferme ? 21 : 19, s.place <= p.but ? VERT : "#FFB38A", "center", 4);
     }
     /* Les deux qui comptent : celui qu'on chasse et celui qui revient, avec l'écart en mètres ; hors du cadre, une flèche au bord. */
+    const MULT = { x: -99, y: -99, c: 1 };
     function reperes() {
       if (!p.riv || s.fin || s.feux > 0 || !s.parti) return; let av = null, ar = null; for (const r of s.R) { if (r.out) continue; const e = r.u - s.j.u; if (e > 0 && (!av || r.u < av.u)) av = r; if (e <= 0 && (!ar || r.u > ar.u)) ar = r; }
       const fleche = (x, y, dx, dy, c) => { const px = -dy, py = dx; poly(g, [x + dx * 8, y + dy * 8, x - dx * 4 + px * 7, y - dy * 4 + py * 7, x - dx * 4 - px * 7, y - dy * 4 - py * 7], c); };
       for (const [r, dv] of [[av, 1], [ar, -1]]) { if (!r) continue; const e = r.u - s.j.u, m = Math.abs(e); if (dv < 0 && m > 14 || m < .8) continue; const c = TENUES["r" + (r.i + n) % 8].corps, tx = (dv > 0 ? "+" : "−") + (m < 9.95 ? virg(m) : Math.round(m)) + " m", tc = r.J && r.J.T, vu = tc && tc[0] > 14 && tc[0] < W - 14 && tc[1] > HAUT + 16 && tc[1] < H - 60;
-        if (vu && noms > 0 && s.R.length < 5) continue; if (vu) { const y = tc[1] - .3 * tc[2] - 12, x = borne(tc[0], 34, W - 34); arr(g, x - 25, y - 9, 50, 18, 9, "rgba(28,6,88,.82)"); rond(g, x - 16, y, 4.6, c); mot(g, tx, x + 6, y + .8, 11, CREME); }
+        if (vu && noms > 0 && s.R.length < 5) continue; if (vu) { const y0 = tc[1] - .3 * tc[2] - 12, x = borne(tc[0], 34, W - 34), y = Math.abs(x - MULT.x) < 52 && y0 > MULT.y - 34 && y0 < MULT.y + 34 ? MULT.y - 42 : y0; arr(g, x - 25, y - 9, 50, 18, 9, "rgba(28,6,88,.82)"); rond(g, x - 16, y, 4.6, c); mot(g, tx, x + 6, y + .8, 11, CREME); }
         else { let x, y, dx = 0, dy = 0; if (dv < 0) { x = 180; y = H - 24; dy = 1; } else { const q = sc.pt(r.u, r.d), g1 = q ? q[0] < 180 : true; x = g1 ? 46 : W - 46; y = 250; dx = g1 ? -1 : 1; } arr(g, x - 38, y - 13, 76, 26, 13, "rgba(28,6,88,.86)"); fleche(x - 24, y, dx, dy, c); mot(g, tx, x + 10, y + 1, 13, CREME); } }
     }
     // Les trois défis, avant le départ : ils s'effacent dès les premières poussées.
@@ -565,8 +566,8 @@
     function bandeau() {
       g.fillStyle = lin(g, 0, 0, 0, HAUT, ["#1C0658", "#2C0E80"]); g.fillRect(0, 0, W, HAUT); g.fillStyle = Y; g.fillRect(0, HAUT - 2, W, 2); const pt2 = (a, b, x, al, c) => { mot(g, a, x, 20, 20, c || CREME, al); mot(g, b, x, 41, 11.5, "#D9CCF5", al); };
       const nT = p.libre ? 0 : Math.ceil(p.tours), t = nT ? "tour " + Math.min(nT, 1 + Math.floor(Math.max(0, s.j.u) / T.tour)) + " sur " + nT : Math.max(0, Math.round(s.L - s.j.u)) + " m"; pt2(virg(s.fin ? s.total : s.tt) + " s", t, 14, "left");
-      if (p.riv) { if (p.sprints) pt2(s.pts + (s.pts > 1 ? " points" : " point"), "aux sprints", 180, "center"); else { const O = s.R.filter(r => !r.out).sort((a, b) => b.u - a.u), q = s.place <= p.but ? O[p.but - 1] : O[p.but - 1], e = s.fin ? vuE : vuE = q ? (s.j.u - q.u) / Math.max(4, s.j.v) : 0; pt2((e >= 0 ? "+" : "−") + virg(Math.abs(e)) + " s", e >= 0 ? "de marge" : "à reprendre", 180, "center", e >= 0 ? VERT : "#FF9A86"); } pt2(p.but > 1 ? "top " + p.but : "gagner", "à tenir", W - 14, "right"); }
-      else { const e = s.fin ? s.total - s.obj : s.tt > 1.5 ? ecart() : 0; pt2((e > 0 ? "+" : "−") + virg(Math.abs(e)) + " s", e > 0 ? "de retard" : "d'avance", 180, "center", e > 0 ? "#FF9A86" : VERT); pt2(virg(s.obj) + " s", "à battre", W - 14, "right"); }
+      if (p.riv) { if (p.sprints) pt2(s.pts + (s.pts > 1 ? " points" : " point"), "aux sprints", 180, "center"); else { const O = s.R.filter(r => !r.out).sort((a, b) => b.u - a.u), q = s.place <= p.but ? O[p.but - 1] : O[p.but - 1], e = s.fin ? vuE : vuE = q ? (s.j.u - q.u) / Math.max(4, s.j.v) : 0; pt2(virg(Math.abs(e)) + " s", e >= 0 ? "de marge" : "à reprendre", 180, "center", e >= 0 ? VERT : "#FF9A86"); } pt2(p.but > 1 ? "top " + p.but : "gagner", "à tenir", W - 14, "right"); }
+      else { const e = s.fin ? s.total - s.obj : s.tt > 1.5 ? ecart() : 0; pt2(virg(Math.abs(e)) + " s", e > 0 ? "de retard" : "d'avance", 180, "center", e > 0 ? "#FF9A86" : VERT); pt2(virg(s.obj) + " s", "à battre", W - 14, "right"); }
     }
 
     /* ----- près du patineur : le balancier en ligne, l'inclinaison en virage ----- */
@@ -596,9 +597,9 @@
         for (const e of c ? [c] : [-1, 1]) { const a = Math.PI / 2 - e * 1.38, ex2 = cx + Math.cos(a) * (R + 20), ey = cy + Math.sin(a) * (R + 14), k = bon ? 1.15 : .9; rond(g, ex2, ey, 15 * k, N); rond(g, ex2, ey, 12.5 * k, bon ? VERT : "#B9A6F0"); chevron(ex2, ey, 10 * k, N, e); } g.restore(); if (p.noir && lum < .5) { g.globalAlpha = .8 * (1 - lum); mot(g, "au rythme !", x, y + 96, 15, BLEU, "center", 5); g.globalAlpha = 1; } }
       // Le couloir d'air derrière un rival : des filets qui convergent vers vous.
       if (j.abri > .2 && j.att <= 0) { let r = null; for (const q of s.R.concat(s.M || [])) if (!q.out && q.u > j.u && q.u - j.u < 7.5 && Math.abs(q.d - j.d) < 1.25 && (!r || q.u < r.u)) r = q; if (r) { g.strokeStyle = rgba("#2E9BE0", .75 * j.abri); g.lineWidth = 2.2; g.lineCap = "round"; g.beginPath(); for (let i = 0; i < 6; i++) { const e = calme ? .5 : (horl * 1.8 + i / 6) % 1, sg = i & 1 ? 1 : -1, y0 = .3 + .5 * (i % 3), P = k => { const u = mel(r.u - .5, j.u + .6, k), q = pos(T, u, mel(r.d, j.d, k) + sg * .62); return sc.proj(q[0], y0, q[1]); }, a = P(e), b = P(Math.min(1, e + .22)); if (a && b) { g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); } } g.stroke(); } }
-      const k = batM > 0 ? 1 + .35 * batM : 1, cote = vg && vg.sg < 0 ? -1 : 1, mx = borne(mel(x + 104, x + 96 * cote, vJ), 34, W - 40), my = mel(y - 78, y - 104, vJ); g.save(); g.translate(mx, my); g.scale(calme ? 1 : k, calme ? 1 : k); mot(g, "x" + (s.mult % 1 ? virg(s.mult) : s.mult), 0, 0, 21, s.mult >= 4 ? "#FFC928" : s.mult > 1 ? VERT : batM < 0 ? ROUGE : "#E4DAFB", "center", 5.5); g.restore(); mot(g, Math.round(j.v * 3.6) + " km/h", mx, my + 19, 12, CREME, "center", 4);
+      let my = mel(y - 78, y - 104, vJ); const k = batM > 0 ? 1 + .35 * batM : 1, cote = vg && vg.sg < 0 ? -1 : 1, ou = c => borne(mel(x + 104 * c, x + 96 * cote * c, vJ), 34, W - 40), gene = X => s.R.some(r => r.J && r.J.T && !r.out && Math.abs(r.J.T[0] - X) < 46 && Math.abs(r.J.T[1] - my) < 60); /* le multiplicateur passe de l'autre côté si un rival est dessous */ if (gene(ou(MULT.c)) && !gene(ou(-MULT.c))) MULT.c *= -1; const mx = MULT.x = ou(MULT.c); if (MULT.c < 0) my -= 30 * (1 - vJ); MULT.y = my; g.save(); g.translate(mx, my); g.scale(calme ? 1 : k, calme ? 1 : k); mot(g, "x" + (s.mult % 1 ? virg(s.mult) : s.mult), 0, 0, 21, s.mult >= 4 ? "#FFC928" : s.mult > 1 ? VERT : batM < 0 ? ROUGE : "#E4DAFB", "center", 5.5); g.restore(); mot(g, Math.round(j.v * 3.6) + " km/h", mx, my + 19, 12, CREME, "center", 4);
       // Ce que le score du haut vient de gagner, au même endroit et du même montant.
-      if (GAIN.a < 1) { g.globalAlpha = Math.min(1, (1 - GAIN.a) * 3); mot(g, "+" + GAIN.v, mx, my - 24 - (calme ? 0 : 10 * GAIN.a), 17, Y, "center", 5); g.globalAlpha = 1; }
+      if (GAIN.a < 1) { g.globalAlpha = Math.min(1, (1 - GAIN.a) * 3); mot(g, "+" + GAIN.v, mx, toast ? my + 37 : my - 24 - (calme ? 0 : 10 * GAIN.a), 17, Y, "center", 5); g.globalAlpha = 1; }
     }
     const gs = S0.gestes(o.memoire, o.niveau); // le geste attendu, au premier niveau et au premier essai
     function geste() { const v = s.fin || s.feux > 0 || attend > 0 || aLame(s) || echange(s) || s.seul >= 2 ? "" : !virage(s) ? s.parti ? attaquable && s.asp >= 1 ? "haut" : "alterner" : "" : s.tient ? s.j.inc > borne(s.j.n || 0, .16, .82) + REGL.haut ? "lacher" : "" : "tenir"; for (const q of ["alterner", "tenir", "lacher", "haut"]) gs(g, q, q === v, 180, H - 62, 16, CREME); }

@@ -5,7 +5,11 @@
   // Le plateau à plat : x de 0 à LX, y de 0 (fond) à LY (bord proche). Un anneau vaut AN unités de longueur ; le corps suit exactement le chemin de la tête.
   const LX = 330, LY = 590, DT = 1 / 120, PAS = 4, AN = 8, RT = 7.5, RC = 7.5, FERME = 5.5, TAU = Math.PI * 2;
   const RG = { tourne: 6.4, glace: 2.1, etourdi: 0.34, repit: 1.15, mur: 2, morsure: 3, chrono: 2, mort: 5, bond: 0.46, elan: 1.65, saut: 21, prise: 21, serie: 3.8, attente: 7, prolonge: 24 };
-  const PT = { serie: 7, filet: 60, seul: 22, or: 70, frole: 9, seconde: 5, intact: 160, anneau: 4, coupe: 60, neuf: 45 };
+  // Le barème, en points à multiplier par le coefficient du niveau. avant : ce que rapporte un parcours sans faute jusqu'à la dernière coupe ; prime : la prime d'objectif (elle complète toujours à 1 000) ;
+  // puis les primes de fin : rapidité, aucun choc, séries et beaux gestes. Sans faute : 2 500.
+  const BAR = { avant: 620, prime: 820, temps: 480, propre: [300, 285, 265, 170, 100, 50, 20, 0], style: 250, plafond: 960 };
+  // Ce que vaut chaque réussite, en parts (converties en vrais points par payer) ; les six dernières lignes comptent aussi comme beaux gestes.
+  const PT = { flacon: 10, plante: 26, dessin: 40, coupe: 24, mue: 6, ampoule: 1, serie: 1.5, filet: 8, seul: 4, or: 12, frole: 2, route: 12 };
   const hyp = Math.hypot, borne = (v, a, b) => v < a ? a : v > b ? b : v, angle = a => { a %= TAU; return a > Math.PI ? a - TAU : a < -Math.PI ? a + TAU : a; };
   const mulberry = g => () => { g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   // Obstacles : rond { x, y, r } ou pavé { x, y, l, h } (centre, largeur, profondeur) ; bas : on peut bondir par-dessus ; k : son dessin.
@@ -21,28 +25,35 @@
     sourire: courbe(9, u => [165 - 104 * Math.cos(u * Math.PI), 396 + 92 * Math.sin(u * Math.PI)]),
   };
   const DESSINES = [
-    { titre: "L'officine du matin", objectif: "14 flacons, puis le tour de la coupe", theme: 0, genre: "cueillir", but: 14, nb: 3, temps: 72, v: 106, L0: 12, gain: 2, coupe: [165, 250], O: [] },
-    { titre: "L'ordonnance du comptoir", objectif: "15 flacons dans l'ordre, puis la coupe", nouveau: "Les flacons sont numérotés : 1, 2, 3...", theme: 1, genre: "ordre", but: 15, listes: [3, 4, 4, 4], temps: 78, v: 120, L0: 14, gain: 3, coupe: [165, 160], O: [rond(70, 330, 17, "mortier"), rond(260, 330, 17, "mortier")] },
-    { titre: "Le jardin des simples", objectif: "Encercler 6 plantes, puis la coupe", nouveau: "Faites le tour des plantes pour les cueillir", theme: 2, genre: "encercler", but: 6, nb: 2, temps: 68, v: 128, L0: 30, gain: 3, coupe: [165, 300], plantes: [[70, 150], [262, 160], [72, 440], [258, 440], [165, 176], [165, 432]], O: [pave(165, 88, 92, 13, "haie", { bas: 1 }), pave(40, 290, 58, 13, "haie", { bas: 1 }), pave(290, 300, 58, 13, "haie", { bas: 1 })] },
-    { titre: "Les tubes pneumatiques", objectif: "14 flacons dans les deux salles", nouveau: "Plongez dans un tube, sortez dans l'autre salle", theme: 3, genre: "cueillir", but: 14, nb: 2, temps: 50, v: 132, L0: 15, gain: 4, coupe: [165, 150], salles: 292, O: [pave(165, 292, 330, 14, "vitre")], trous: [[62, 420, 0], [62, 172, 0], [268, 172, 1], [268, 420, 1]] },
-    { titre: "Les flacons en cavale", objectif: "Rattraper 10 flacons à pattes", nouveau: "Ils détalent : coincez-les ou encerclez-les", theme: 4, genre: "cueillir", but: 10, nb: 3, cavale: 68, temps: 64, v: 128, L0: 20, gain: 3, coupe: [165, 300], O: [pave(78, 180, 54, 34, "caisse"), pave(254, 206, 54, 34, "caisse"), pave(84, 424, 54, 34, "caisse"), pave(252, 410, 54, 34, "caisse")] },
-    { titre: "La chambre froide", objectif: "14 flacons sur le verglas, puis la coupe", nouveau: "Ça glisse : tournez plus tôt que d'habitude", theme: 5, genre: "cueillir", but: 14, nb: 3, glace: 1, temps: 59, v: 130, L0: 18, gain: 4, coupe: [165, 292], O: [rond(84, 178, 14, "glacon"), rond(250, 196, 14, "glacon"), rond(76, 402, 14, "glacon"), rond(262, 424, 14, "glacon")] },
-    { titre: "Le serpent d'en face", objectif: "12 flacons avant lui, puis la coupe", nouveau: "Un rival : coupez-lui la route, il en rend deux", theme: 6, genre: "cueillir", but: 12, nb: 3, rival: { v: 81, but: 15 }, temps: 72, v: 130, L0: 18, gain: 3, coupe: [165, 292], O: [rond(56, 292, 13, "borne"), rond(274, 292, 13, "borne")] },
-    { titre: "La bibliothèque, minuit", objectif: "14 flacons à la lanterne, puis la coupe", nouveau: "Il fait noir : les flacons scintillent", theme: 7, genre: "cueillir", but: 14, nb: 3, nuit: 92, temps: 66, v: 132, L0: 20, gain: 4, coupe: [165, 294], O: [pave(82, 132, 104, 22, "rayon"), pave(258, 220, 84, 22, "rayon"), pave(74, 380, 88, 22, "rayon"), pave(250, 470, 104, 22, "rayon")] },
-    { titre: "La grande mue", objectif: "Muer 4 fois (16 flacons), puis la coupe", nouveau: "Tous les 4 flacons, la vieille peau reste là", theme: 8, genre: "cueillir", but: 16, nb: 3, mue: 4, temps: 72, v: 134, L0: 24, gain: 3, coupe: [165, 250], O: [rond(70, 200, 16, "roche"), rond(258, 400, 16, "roche")] },
-    { titre: "Les passerelles du labo", objectif: "14 flacons avec un très long corps", nouveau: "Dessus, dessous : croisez votre corps au pont", theme: 9, genre: "cueillir", but: 14, nb: 3, temps: 92, v: 126, L0: 52, gain: 2, coupe: [165, 296], ponts: [{ x: 165, y: 166, l: 176, h: 42, axe: 0 }, { x: 165, y: 436, l: 176, h: 42, axe: 0 }], O: [] },
-    { titre: "L'enseigne à rallumer", objectif: "5 dessins à couvrir de votre corps", nouveau: "Couvrez toutes les ampoules en même temps", theme: 10, genre: "enseigne", but: 5, figures: ["vague", "sourire", "serpentin", "arche", "anneau"], nb: 2, temps: 95, v: 128, L0: 64, gain: 3, coupe: [165, 300], O: [] },
-    { titre: "La grande coupe d'Hygie", objectif: "3 tours dans le sens des flèches", nouveau: "5 flacons, un tour, et les pilons roulent", theme: 11, genre: "finale", but: 3, parTour: 5, nb: 3, temps: 62, v: 142, L0: 38, gain: 3, coupe: [165, 292], rc: 38, pilons: 2, O: [] },
+    { titre: "L'officine du matin", objectif: "12 flacons, puis le tour de la coupe", theme: 0, genre: "cueillir", but: 12, nb: 3, v: 106, L0: 12, gain: 2, coupe: [165, 250], O: [] },
+    { titre: "L'ordonnance du comptoir", objectif: "15 flacons dans l'ordre, puis la coupe", nouveau: "Les flacons sont numérotés : 1, 2, 3...", theme: 1, genre: "ordre", but: 15, listes: [3, 4, 4, 4], v: 120, L0: 14, gain: 3, coupe: [165, 160], O: [rond(70, 330, 17, "mortier"), rond(260, 330, 17, "mortier")] },
+    { titre: "Le jardin des simples", objectif: "3 plantes, une coupe, et encore une fois", nouveau: "Faites le tour des plantes pour les cueillir", theme: 2, genre: "encercler", but: 6, actes: 2, nb: 2, v: 122, L0: 34, gain: 4, coupe: [165, 300], plantes: [[70, 150], [262, 160], [72, 440], [258, 440], [165, 176], [165, 432]], O: [pave(165, 88, 92, 13, "haie", { bas: 1 }), pave(40, 290, 58, 13, "haie", { bas: 1 }), pave(290, 300, 58, 13, "haie", { bas: 1 })] },
+    { titre: "Les tubes pneumatiques", objectif: "20 flacons en deux salles, deux coupes", nouveau: "Plongez dans un tube, sortez dans l'autre salle", theme: 3, genre: "cueillir", but: 20, actes: 2, nb: 2, v: 132, L0: 15, gain: 4, coupe: [165, 150], salles: 292, O: [pave(165, 292, 330, 14, "vitre")], trous: [[62, 420, 0], [62, 172, 0], [268, 172, 1], [268, 420, 1]] },
+    { titre: "Les flacons en cavale", objectif: "Rattraper 16 flacons à pattes, deux coupes", nouveau: "Ils détalent : coincez-les ou encerclez-les", theme: 4, genre: "cueillir", but: 16, actes: 2, nb: 3, cavale: 60, v: 126, L0: 22, gain: 4, coupe: [165, 300], O: [pave(78, 180, 54, 34, "caisse"), pave(254, 206, 54, 34, "caisse"), pave(84, 424, 54, 34, "caisse"), pave(252, 410, 54, 34, "caisse")] },
+    { titre: "La chambre froide", objectif: "22 flacons sur le verglas, deux coupes", nouveau: "Ça glisse : tournez plus tôt que d'habitude", theme: 5, genre: "cueillir", but: 22, actes: 2, nb: 3, glace: 1, v: 130, L0: 18, gain: 4, coupe: [165, 292], O: [rond(84, 178, 14, "glacon"), rond(250, 196, 14, "glacon"), rond(76, 402, 14, "glacon"), rond(262, 424, 14, "glacon")] },
+    { titre: "Le serpent d'en face", objectif: "22 flacons avant lui, deux coupes", nouveau: "Un rival : coupez-lui la route, il en rend deux", theme: 6, genre: "cueillir", but: 22, actes: 2, nb: 3, rival: { v: 81, but: 30 }, v: 130, L0: 18, gain: 3, coupe: [165, 292], O: [rond(56, 292, 13, "borne"), rond(274, 292, 13, "borne")] },
+    { titre: "La bibliothèque, minuit", objectif: "21 flacons à la lanterne, trois coupes", nouveau: "Il fait noir, et les flacons à pattes reviennent", theme: 7, genre: "cueillir", cavale: 22, but: 21, actes: 3, nb: 3, nuit: 92, v: 132, L0: 20, gain: 4, coupe: [165, 294], O: [pave(82, 132, 104, 22, "rayon"), pave(258, 220, 84, 22, "rayon"), pave(74, 380, 88, 22, "rayon"), pave(250, 470, 104, 22, "rayon")] },
+    { titre: "La grande mue", objectif: "Muer 7 fois (28 flacons), deux coupes", nouveau: "Tous les 4 flacons, la vieille peau reste là", theme: 8, genre: "cueillir", but: 28, actes: 2, nb: 3, mue: 4, v: 134, L0: 24, gain: 3, coupe: [165, 250], O: [rond(70, 200, 16, "roche"), rond(258, 400, 16, "roche")] },
+    { titre: "Les passerelles du labo", objectif: "18 flacons, long corps, trois coupes", nouveau: "Dessus, dessous : croisez votre corps au pont", theme: 9, genre: "cueillir", but: 18, actes: 3, nb: 3, v: 126, L0: 52, gain: 2, coupe: [165, 296], ponts: [{ x: 165, y: 166, l: 176, h: 42, axe: 0 }, { x: 165, y: 436, l: 176, h: 42, axe: 0 }], O: [] },
+    { titre: "L'enseigne à rallumer", objectif: "10 dessins à couvrir de votre corps", nouveau: "Couvrez toutes les ampoules en même temps", theme: 10, genre: "enseigne", but: 10, figures: ["vague", "sourire", "colline", "arche", "anneau", "sourire", "vague", "colline", "arche", "anneau"], nb: 2, v: 128, L0: 64, gain: 3, coupe: [165, 300], O: [] },
+    { titre: "La grande coupe d'Hygie", objectif: "6 tours dans le sens des flèches", nouveau: "6 flacons, un tour ; à la fin, la lumière saute", theme: 11, genre: "finale", but: 6, noir: 4, parTour: 6, nb: 3, v: 142, L0: 38, gain: 3, coupe: [165, 292], rc: 38, pilons: 2, O: [] },
   ];
+  // Par niveau : secondes données, durée d'un parcours sans faute, ses parts de beaux gestes, retard qui fait perdre toute la prime de rapidité (mesurés par l'étalon, commande « montee »).
+  const MESURES = [[66, 21, 112, 12], [84, 38, 97, 28], [110, 20, 172, 8], [92, 41, 195, 32], [128, 43, 150, 34], [104, 40, 196, 32], [110, 42, 182, 34], [130, 53, 170, 42], [140, 49, 254, 44], [140, 80, 116, 74], [180, 34, 195, 24], [150, 77, 313, 60]]; DESSINES.forEach((p, i) => { [p.temps, p.tv, p.st0, p.tw] = MESURES[i]; });
   const SUITE = [5, 7, 4, 9, 3, 6, 8, 10, 1, 11], COURTS = ["L'officine", "L'ordonnance", "Le jardin des simples", "Les tubes", "Les flacons en cavale", "La chambre froide", "Le rival", "La bibliothèque", "La grande mue", "Les passerelles", "L'enseigne", "La grande coupe"], SURNOMS = ["bis", "ter", "en rappel", "dose double", "sans filet"];
   // Au-delà des douze lieux, on y revient plus vite, avec moins de temps et une règle de plus.
+  // actes : combien de fois la coupe s'éveille ; par : ce qu'il faut réussir entre deux coupes ; k0 : ce que vaut une part, pour qu'un parcours sans faute rapporte BAR.avant à tous les niveaux.
+  function bareme(p) {
+    p.coef = 1 + p.n / 2; p.actes = p.actes || 1; p.par = Math.ceil(p.but / p.actes); let u = PT.coupe * (p.actes - 1); if (p.genre === "enseigne") u = p.but * (PT.dessin + 9 * PT.ampoule); else if (p.genre === "finale") u = p.but * p.parTour * (PT.flacon + 2 * PT.serie) + (p.but - 1) * PT.coupe; else u += p.but * (p.genre === "encercler" ? PT.plante + PT.serie : PT.flacon + 3 * PT.serie);
+    p.k0 = -BAR.plafond * Math.log(1 - BAR.avant / BAR.plafond) / u; return p;
+  }
   function plan(n) {
-    if (n < DESSINES.length) return Object.assign({ n }, DESSINES[n]);
+    if (n < DESSINES.length) return bareme(Object.assign({ n }, DESSINES[n]));
     const q = n - DESSINES.length, k = SUITE[q % SUITE.length], p = Object.assign({ n }, DESSINES[k]), t = Math.floor(q / SUITE.length), d = q + 1; delete p.nouveau;
     p.titre = COURTS[k] + ", " + SURNOMS[t % SURNOMS.length];
-    p.v = Math.min(178, 130 + 2.4 * d); p.temps = Math.max(56, p.temps - 1.2 * d); p.L0 = Math.min(66, p.L0 + 4); if (p.genre === "cueillir") { p.but += 2 + Math.min(4, t); p.objectif = p.rival ? p.but + " flacons avant lui, puis la coupe" : p.but + " flacons, puis le tour de la coupe"; if (p.rival) p.rival = { v: Math.min(140, 88 + 2 * d), but: p.but + 3 }; }
-    if (q % 3 === 1 && !p.nuit && p.genre !== "enseigne") { p.nuit = 104; p.nouveau = "Panne de courant : à la lanterne"; } if (q % 3 === 2 && !p.glace) { p.glace = 1; p.nouveau = "Le sol vient d'être ciré : ça glisse"; } if (!p.nouveau) p.nouveau = "Plus vite, et moins de temps";
-    return p;
+    { const v = Math.min(178, 130 + 2.4 * d); p.tv *= p.v / v; p.v = v; }  p.L0 = Math.min(66, p.L0 + 4); if (p.genre === "cueillir") { p.but += 2 + Math.min(4, t); p.tv *= p.but / DESSINES[k].but; const fin = p.actes > 1 ? ["deux", "trois"][p.actes - 2] + " coupes" : "puis la coupe"; p.objectif = p.but + (p.rival ? " flacons avant lui, " : " flacons, ") + fin; if (p.rival) p.rival = { v: Math.min(140, 88 + 2 * d), but: p.but + 10 }; }
+    if (q % 3 === 1 && !p.nuit && p.genre !== "enseigne") { p.nuit = 104; p.nouveau = "Panne de courant : à la lanterne"; } if (q % 3 === 2 && !p.glace) { p.glace = 1; p.nouveau = "Le sol vient d'être ciré : ça glisse"; } p.temps = Math.round(Math.max(1.3 - 0.015 * d, 1.8 - 0.12 * d) * p.tv + (p.ponts ? 24 : p.genre === "ordre" || p.nuit || p.rival ? 18 : 8) * Math.max(0, 1 - d / 24)); if (!p.nouveau) p.nouveau = "Plus vite, et moins de temps";
+    return bareme(p);
   }
 
   /* ----- le corps : un chemin de points espacés de PAS, le plus récent à la fin ----- */
@@ -64,9 +75,11 @@
   function enlace(q, X, Y) { const P = q.P, n = Math.min(P.length, Math.floor(q.l / PAS)); let a0 = Math.atan2(q.y - Y, q.x - X), s = 0, mx = 0; for (let i = 0; i < n; i++) { const p = P[P.length - 1 - i]; const a = Math.atan2(p.y - Y, p.x - X); if (!(i && P[P.length - i].c)) { s -= angle(a - a0); if (Math.abs(s) > Math.abs(mx)) mx = s; } a0 = a; } return mx; }
 
   /* ----- une partie ----- */
+  const TIRAGES = [];
+  const tirage = n => typeof PharmacoSocle !== "undefined" && PharmacoSocle.graineNiveau ? PharmacoSocle.graineNiveau("serpent", n, TIRAGES[n]) : 1 + n;   // mêmes flacons pour tous, à chaque essai
   function creer(p, graine, mem) {
-    const h = mulberry(graine === undefined ? Math.floor(Math.random() * 1e9) : graine), q = serpent(DEBUT, p.L0 * AN, p.v);
-    const s = { p, h, q, t: 0, reste: p.temps, attente: 0, parti: false, fini: false, reussi: false, panne: "", F: [], fait: 0, quota: false, tours: 0, eveil: 0, tour: 0, serie: 0, serieT: -9, b: 0, chocs: 0, evts: [], O: p.O.slice(), mues: [], tEnl: 0, dernier: 0, pris: 0, orT: 9, frT: 0, neufs: 0, haut: 0,
+    const h = mulberry(graine === undefined ? tirage(p.n) : graine), q = serpent(DEBUT, p.L0 * AN, p.v);
+    const s = { p, h, q, t: 0, reste: p.temps, attente: 0, parti: false, fini: false, reussi: false, panne: "", F: [], fait: 0, quota: false, tours: 0, eveil: 0, tour: 0, serie: 0, serieT: -9, pts: 0, pre: 0, style: 0, primes: null, chocs: 0, evts: [], O: p.O.slice(), mues: [], tEnl: 0, dernier: 0, pris: 0, orT: 9, frT: 0, neufs: 0, haut: 0,
       st: { flacons: 0, filets: 0, tours: 0, froles: 0, serie: 0, longueur: p.L0 } };
     s.coupe = { x: p.coupe[0], y: p.coupe[1], r: p.rc || 13, k: "coupe" };
     if (p.genre === "ordre") { s.liste = 0; ordonnance(s); }
@@ -104,10 +117,20 @@
   function ordonnance(s) { const k = s.p.listes[s.liste % s.p.listes.length]; for (let i = 1; i <= k; i++) for (let e = 0; e < 5; e++) if (semer(s, { num: i, c: (i - 1) % 5 })) break; s.suivant = 1; s.nbListe = s.F.filter(f => f.num).length; }
   function figure(s) { s.A = FIGURES[s.p.figures[s.fig]].map(([x, y]) => ({ x, y, on: 0 })); s.allumees = 0; dire(s, "figure", 165, 200, s.fig); }
   const longueurCoupe = s => Math.ceil((FERME * (s.coupe.r + 17)) / AN);          // anneaux qu'il faut pour en faire le tour sans se serrer
-  const avance = s => { const p = s.p; if (s.reussi) return 1; if (p.genre === "enseigne") return Math.min(0.99, (s.fig + 0.8 * s.haut) / p.but); if (p.genre === "finale") return Math.min(0.99, (s.tours + 0.55 * Math.min(1, s.cueillis / p.parTour)) / p.but); return Math.min(1, s.fait / p.but) * 0.84; };
-  function score(s) { const a = avance(s), b = 2000 * (1 - Math.exp(-s.b / 1350)); s.vu = Math.max(s.vu || 0, Math.round((1000 * a + b * (s.reussi ? 1 : 0.8 * a * a)) * (1 + s.p.n / 2) / 10) * 10); return s.vu; }
+  const avance = s => { const p = s.p; if (s.reussi) return 1; if (p.genre === "enseigne") return Math.min(0.99, (s.fig + 0.8 * s.haut) / p.but); if (p.genre === "finale") return Math.min(0.99, (s.tours + 0.55 * Math.min(1, s.cueillis / p.parTour)) / p.but); return Math.min(1, s.fait / p.but) * 0.84 + 0.12 * s.tours / p.actes; };
+  // Le seul compteur de points. Chaque réussite rapporte, un peu moins à mesure qu'on approche de 1 000, jamais atteint avant l'objectif. Rend ce qui est gagné.
+  function payer(s, u, style) {
+    const c = s.p.coef; if (style) s.style += u; if (s.reussi) return 0;
+    const g = Math.min(Math.max(10, Math.round(u * s.p.k0 * c * (1 - s.pre / BAR.plafond) / 10) * 10), Math.max(0, Math.ceil(1000 * c / 10) * 10 - 10 - s.pts)); s.pts += g; s.pre = s.pts / c; return g;
+  }
+  const score = s => Math.min(3000 * s.p.coef, s.pts + (s.primes || []).reduce((a, q) => a + q[1], 0));
   function finir(s, panne) { if (s.fini) return; s.fini = true; s.panne = panne || ""; dire(s, "fin", s.q.x, s.q.y, s.reussi); }
-  function gagne(s) { s.reussi = true; s.b += PT.coupe + PT.seconde * Math.max(0, s.reste) + PT.anneau * Math.max(0, s.q.L / AN - longueurCoupe(s)) + (s.chocs ? 0 : PT.intact); if (s.p.genre !== "enseigne") s.st.tours++; dire(s, "gagne", s.coupe.x, s.coupe.y); finir(s); }
+  function gagne(s) {
+    const p = s.p, h = v => Math.ceil(v * p.coef / 10 - 1e-6) * 10, u = Math.max(0, 1 - (s.t - p.tv) / p.tw), st = s.style / p.st0; s.reussi = true; if (p.genre !== "enseigne") s.st.tours++;
+    const g = Math.max(Math.round(BAR.prime * p.coef / 10) * 10, 1000 * p.coef - s.pts); s.pts += g;
+    s.primes = [["Rapidité, " + Math.round(s.t) + " s", h(BAR.temps * (Math.min(1.1, u)))], [s.chocs ? s.chocs + (s.chocs > 1 ? " chocs" : " choc") : "Aucun choc", h(BAR.propre[Math.min(s.chocs, 7)])], ["Séries et beaux gestes", h(BAR.style * Math.min(1, st))]].filter(q => q[1] > 0);
+    dire(s, "gagne", s.coupe.x, s.coupe.y, g); finir(s);
+  }
   function grandir(s, k) { s.q.L += k * AN; s.st.longueur = Math.max(s.st.longueur, Math.round(s.q.L / AN)); }
   function perdre(s, k) { s.q.L -= k * AN; if (s.q.L < RG.mort * AN) { s.q.L = RG.mort * AN; finir(s, "Plus assez d'anneaux"); } }
 
@@ -115,35 +138,37 @@
   function prendre(s, f, filet) {
     const i = s.F.indexOf(f); if (i < 0) return false; const p = s.p;
     if (f.num && f.num !== s.suivant) { if (filet || f.refus > 0) return false; f.refus = 1.3; s.serie = 0; s.chocs++; s.reste -= 1.5; perdre(s, 1); dire(s, "refus", f.x, f.y, s.suivant); return false; }
-    s.F.splice(i, 1); s.st.flacons++; s.pris++; s.serie = s.t - s.serieT < RG.serie ? s.serie + 1 : 1; s.serieT = s.t; s.st.serie = Math.max(s.st.serie, s.serie); s.b += PT.serie * Math.min(8, s.serie - 1); grandir(s, p.gain);
-    if (f.or) { s.b += PT.or; if (s.gagneT === undefined) s.gagneT = 0; if (s.gagneT < RG.prolonge) { s.gagneT += 4; s.reste += 4; } }
-    dire(s, "pris", f.x, f.y, { c: f.c, or: f.or, serie: s.serie, num: f.num, filet });
+    s.F.splice(i, 1); s.st.flacons++; s.pris++; s.serie = s.t - s.serieT < RG.serie ? s.serie + 1 : 1; s.serieT = s.t; s.st.serie = Math.max(s.st.serie, s.serie); let g = 0; if (f.or) s.style += PT.or; { const e = PT.serie * Math.min(6, s.serie - 1); s.style += e; g = payer(s, PT.flacon + e + (f.or ? PT.or : 0)); } grandir(s, p.gain);
+    if (f.or) { if (s.gagneT === undefined) s.gagneT = 0; if (s.gagneT < RG.prolonge) { s.gagneT += 4; s.reste += 4; } }
+    dire(s, "pris", f.x, f.y, { c: f.c, or: f.or, serie: s.serie, num: f.num, filet, g });
     if (!f.or) {
-      if (p.genre === "cueillir" && !s.quota) { s.fait++; if (p.mue && s.fait % p.mue === 0) muer(s); if (s.fait >= p.but) reveiller(s); }
-      if (p.genre === "ordre") { if (!s.quota && f.num) { s.fait++; s.suivant++; if (s.fait >= p.but) reveiller(s); else if (s.suivant > s.nbListe) { s.liste++; dire(s, "liste", f.x, f.y); ordonnance(s); } } }
+      if (p.genre === "cueillir" && !s.quota) { s.fait++; if (p.mue && s.fait % p.mue === 0) muer(s); etape(s); }
+      if (p.genre === "ordre") { if (!s.quota && f.num) { s.fait++; s.suivant++; etape(s); if (!s.quota && s.suivant > s.nbListe) { s.liste++; dire(s, "liste", f.x, f.y); ordonnance(s); } } }
       if (p.genre === "finale" && !s.quota) { s.cueillis++; if (s.cueillis >= p.parTour) reveiller(s); }
     }
     return true;
   }
+  const etape = s => { if (!s.quota && s.fait >= Math.min(s.p.but, (s.tours + 1) * s.p.par)) reveiller(s); };
   function reveiller(s) { s.quota = true; s.eveil = s.t; s.tour = 0; dire(s, "eveil", s.coupe.x, s.coupe.y); }
-  function muer(s) { const q = s.q, P = []; for (let d = 26; d < q.l - 6; d += PAS) { const c = ou(q, d); P.push({ x: c.x, y: c.y, z: 0, n: 0, c: 0 }); } if (s.mues.length > 2) s.mues.shift(); s.mues.push({ P, t: 0, l: q.l }); q.L = Math.max(24 * AN, q.L * 0.62); q.l = Math.min(q.l, q.L); q.repit = Math.max(q.repit, 1.5); s.b += 30; dire(s, "mue", q.x, q.y); }
+  function muer(s) { const q = s.q, P = []; for (let d = 26; d < q.l - 6; d += PAS) { const c = ou(q, d); P.push({ x: c.x, y: c.y, z: 0, n: 0, c: 0 }); } if (s.mues.length > 2) s.mues.shift(); s.mues.push({ P, t: 0, l: q.l }); q.L = Math.max(24 * AN, q.L * 0.62); q.l = Math.min(q.l, q.L); q.repit = Math.max(q.repit, 1.5); dire(s, "mue", q.x, q.y, payer(s, PT.mue)); }
   function enlacer(s) {
     const q = s.q, p = s.p;
     if (s.p.genre !== "enseigne" && s.F.length) {
       const E = s.F.map(f => f.n || f.t < 0.3 ? 0 : Math.abs(enlace(q, f.x, f.y))); let max = 0; E.forEach((e, i) => { s.F[i].enl = e; max = Math.max(max, e); });
-      if (max >= FERME) { const D = s.F.filter((f, i) => E[i] > FERME - 0.75).sort((a, b) => (a.num || 0) - (b.num || 0)); let k = 0, x = 0, y = 0; for (const f of D) if (prendre(s, f, true)) { k++; x += f.x; y += f.y; } if (k) { q.repit = Math.max(q.repit, 0.9); s.st.filets++; s.b += k > 1 ? PT.filet * (k - 1) + PT.seul : PT.seul; dire(s, "filet", x / k, y / k, k); } }
+      if (max >= FERME) { const D = s.F.filter((f, i) => E[i] > FERME - 0.75).sort((a, b) => (a.num || 0) - (b.num || 0)); let k = 0, x = 0, y = 0; for (const f of D) if (prendre(s, f, true)) { k++; x += f.x; y += f.y; } if (k) { q.repit = Math.max(q.repit, 0.9); s.st.filets++; dire(s, "filet", x / k, y / k, { k, g: payer(s, k > 1 ? PT.filet * (k - 1) + PT.seul : PT.seul, true) }); } }
     }
-    for (const o of s.plantes || []) if (!o.fait) { const e = enlace(q, o.x, o.y); o.enl = Math.abs(e); o.sens = e; if (o.enl >= FERME) { o.fait = true; s.fait++; q.repit = Math.max(q.repit, 0.9); s.serie = s.t - s.serieT < 9 ? s.serie + 1 : 1; s.serieT = s.t; s.st.serie = Math.max(s.st.serie, s.serie); s.b += 40 + PT.serie * s.serie; grandir(s, 2); dire(s, "plante", o.x, o.y, s.fait); if (s.fait >= p.but) reveiller(s); } }
+    for (const o of s.plantes || []) if (!o.fait) { const e = enlace(q, o.x, o.y); o.enl = Math.abs(e); o.sens = e; if (o.enl >= FERME) { o.fait = true; s.fait++; q.repit = Math.max(q.repit, 0.9); s.serie = s.t - s.serieT < 9 ? s.serie + 1 : 1; s.serieT = s.t; s.st.serie = Math.max(s.st.serie, s.serie); s.style += PT.serie * 3 * Math.min(4, s.serie - 1); grandir(s, 4); dire(s, "plante", o.x, o.y, payer(s, PT.plante + PT.serie * Math.min(4, s.serie))); etape(s); } }
     if (p.genre === "enseigne") {
-      let k = 0; for (const a of s.A) { let v = false; for (let d = 0; d < q.l && !v; d += 6) { const c = ou(q, d); if (hyp(c.x - a.x, c.y - a.y) < 18) v = true; } if (v && !a.on) dire(s, "ampoule", a.x, a.y); a.on = v ? 1 : 0; k += a.on; }
-      s.allumees = k; s.haut = Math.max(s.haut, k / s.A.length); if (k >= Math.ceil(s.A.length * 0.8)) { s.fig++; s.haut = 0; q.repit = Math.max(q.repit, 1); s.b += PT.neuf + Math.max(0, 110 - 5 * (s.t - (s.figT || 0))); s.figT = s.t; dire(s, "dessin", 165, 300, s.fig); if (s.fig >= p.but) { gagne(s); return; } figure(s); grandir(s, 4); }
+      let k = 0; for (const a of s.A) { let v = false; for (let d = 0; d < q.l && !v; d += 6) { const c = ou(q, d); if (hyp(c.x - a.x, c.y - a.y) < 18) v = true; } if (v && !a.on && !a.vu) { a.vu = 1; dire(s, "ampoule", a.x, a.y, payer(s, PT.ampoule)); } a.on = v ? 1 : 0; k += a.on; }
+      s.allumees = k; s.haut = Math.max(s.haut, k / s.A.length); if (k >= Math.ceil(s.A.length * (s.fig < 3 ? 0.7 : 0.8))) { s.fig++; s.haut = 0; q.repit = Math.max(q.repit, 1); s.style += Math.max(0, 20 - (s.t - (s.figT || 0))); s.figT = s.t; if (s.fig >= p.but) { gagne(s); return; } dire(s, "dessin", 165, 300, { k: s.fig, g: payer(s, PT.dessin) }); figure(s); grandir(s, 2); }
       return;
     }
     if (eveille(s)) {
       let e = enlace(q, s.coupe.x, s.coupe.y); s.enl = e; if (p.genre === "finale") e = e * s.sens; else e = Math.abs(e); s.tour = Math.max(0, e);
       if (e >= FERME) {
-        if (p.genre !== "finale") { gagne(s); return; }
-        s.tours++; s.st.tours++; q.repit = Math.max(q.repit, 1.2); s.b += PT.neuf + Math.max(0, 90 - 6 * (s.t - s.eveil)); dire(s, "tour", s.coupe.x, s.coupe.y, s.tours); if (s.tours >= p.but) { s.st.tours--; gagne(s); return; }
+        s.tours++; q.repit = Math.max(q.repit, 1.2); s.style += Math.max(0, 14 - (s.t - s.eveil)); if (s.tours >= (p.genre === "finale" ? p.but : p.actes)) { gagne(s); return; } s.st.tours++; dire(s, "tour", s.coupe.x, s.coupe.y, { k: s.tours, g: payer(s, PT.coupe) });
+        if (p.genre !== "finale") { s.quota = false; s.tour = 0; if (p.genre === "ordre") { s.F = s.F.filter(f => !f.num); s.liste++; ordonnance(s); } etape(s); return; }
+        if (s.tours === p.noir) { p.nuit = 112; dire(s, "panne", s.coupe.x, s.coupe.y); }
         s.quota = false; s.cueillis = 0; s.sens = -s.sens; s.tour = 0; for (let i = 0; i < Math.min(1, p.pilons); i++) s.pilons.push(pilon(s));
       }
     }
@@ -163,7 +188,7 @@
   function mord(s, q, x, y, n, marge) { const P = q.P, nb = Math.floor((q.l - 5) / PAS); for (let i = 9; i < nb; i++) { const p = P[P.length - 1 - i]; if (!p) break; if (p.n !== n || p.z > 7) continue; const r = 5.2 + epais(q, i * PAS) + marge, dx = p.x - x, dy = p.y - y; if (dx * dx + dy * dy < r * r) return i * PAS; } return -1; }
   function mordAutre(P, nb, x, y, r) { for (let i = 0; i < nb; i++) { const p = P[P.length - 1 - i]; if (!p) break; if (p.z > 7) continue; const dx = p.x - x, dy = p.y - y; if (dx * dx + dy * dy < r * r) return true; } return false; }
   function choquer(s, nx, ny, quoi) {
-    const q = s.q, a = Math.cos(q.m) * nx + Math.sin(q.m) * ny; let vx = Math.cos(q.m), vy = Math.sin(q.m); if (a < 0) { vx -= 2 * a * nx; vy -= 2 * a * ny; } q.m = q.a = q.va = Math.atan2(vy, vx); q.etourdi = RG.etourdi; q.repit = RG.repit; q.bond = 0; s.serie = 0; s.chocs++; s.reste -= RG.chrono; dire(s, "choc", q.x, q.y, quoi); perdre(s, quoi === "corps" ? RG.morsure : RG.mur);
+    const q = s.q, a = Math.cos(q.m) * nx + Math.sin(q.m) * ny; let vx = Math.cos(q.m), vy = Math.sin(q.m); if (a < 0) { vx -= 2 * a * nx; vy -= 2 * a * ny; } q.m = q.a = q.va = Math.atan2(vy, vx); q.etourdi = RG.etourdi; q.repit = RG.repit; q.bond = 0; s.serie = s.serie >> 1; s.serieT = s.t; s.chocs++; s.reste -= RG.chrono; dire(s, "choc", q.x, q.y, quoi); perdre(s, quoi === "corps" ? RG.morsure : RG.mur);
   }
   function longer(q, nx, ny) { const t = Math.atan2(nx, -ny), u = angle(t - q.m); q.m = Math.abs(u) < Math.PI / 2 ? t : t + Math.PI; q.m = angle(q.m); q.a = q.m; }
 
@@ -199,7 +224,7 @@
       const d = mord(s, q, q.x, q.y, q.n, 0); if (d >= 0) { const c = ou(q, d); const l = hyp(q.x - c.x, q.y - c.y) || 1; choquer(s, (q.x - c.x) / l, (q.y - c.y) / l, "corps"); }
       else { if (!q.n) for (const m of s.mues) if (m.t > 1 && mordAutre(m.P, m.P.length, q.x, q.y, 11.5)) { choquer(s, -Math.cos(q.m), -Math.sin(q.m), "mue"); break; }
         if (s.rival && q.repit <= 0 && mordAutre(s.rival.P, Math.floor(s.rival.l / PAS), q.x, q.y, 12.5)) choquer(s, -Math.cos(q.m), -Math.sin(q.m), "rival"); }
-      if (s.fini) return; s.frT -= dt; if (q.repit <= 0 && s.frT <= 0 && (mord(s, q, q.x, q.y, q.n, 8) > 60 || (s.rival && mordAutre(s.rival.P, Math.floor(s.rival.l / PAS), q.x, q.y, 20)))) { s.frN = (s.frN || 0) + dt; if (s.frN > 0.16) { s.frN = 0; s.frT = 1; s.st.froles++; s.b += PT.frole; s.serieT = Math.max(s.serieT, s.t - RG.serie + 2.6); dire(s, "frole", q.x, q.y); } } else if (s.frN > 0) s.frN = Math.max(0, s.frN - dt * 0.5);
+      if (s.fini) return; s.frT -= dt; if (q.repit <= 0 && s.frT <= 0 && (mord(s, q, q.x, q.y, q.n, 8) > 60 || (s.rival && mordAutre(s.rival.P, Math.floor(s.rival.l / PAS), q.x, q.y, 20)))) { s.frN = (s.frN || 0) + dt; if (s.frN > 0.16) { s.frN = 0; s.frT = 1; s.st.froles++; const gf = payer(s, PT.frole, true); s.serieT = Math.max(s.serieT, s.t - RG.serie + 2.6); dire(s, "frole", q.x, q.y, gf); } } else if (s.frN > 0) s.frN = Math.max(0, s.frN - dt * 0.5);
     }
     // les flacons
     for (const f of s.F) { f.t += dt; if (f.refus > 0) f.refus -= dt; if (f.vie) { f.vie -= dt; } if (p.cavale && !f.n) detaler(s, f, dt); }
@@ -240,10 +265,10 @@
   function rival(s, dt) {
     const r = s.rival; r.vise -= dt; if (r.vise <= 0 && r.etourdi <= 0) { r.vise = 0.13; let f = null, m = 1e9; for (const g of s.F) if (!g.or) { const d = hyp(g.x - r.x, g.y - r.y); if (d < m) { m = d; f = g; } } r.va = f ? flairer(s, r, f.x, f.y, { n: 9 }) : r.va; r.oeil = f; }
     glisser(s, r, dt); for (let i = 0; i < 4; i++) { const c = contact(s, r, r.x, r.y, RT, r.z); if (!c || c[2] < 1e-9) break; r.x += c[0] * c[2]; r.y += c[1] * c[2]; if (Math.cos(r.m) * c[0] + Math.sin(r.m) * c[1] < 0) { longer(r, c[0], c[1]); r.va = r.m; } }
-    if (r.repit <= 0 && mordAutre(s.q.P, Math.floor(s.q.l / PAS), r.x, r.y, 12.5) && hyp(r.x - s.q.x, r.y - s.q.y) > 16) { r.m = r.a = r.va = angle(r.m + Math.PI * 0.8); r.etourdi = 1.3; r.repit = 2.4; const k = Math.min(2, r.fait); r.fait -= k; r.L = Math.max(10 * AN, r.L - 3 * AN); s.b += 70; s.coupes = (s.coupes || 0) + 1; for (let i = 0; i < k; i++) semer(s); dire(s, "coupe", r.x, r.y, k); }
+    if (r.repit <= 0 && mordAutre(s.q.P, Math.floor(s.q.l / PAS), r.x, r.y, 12.5) && hyp(r.x - s.q.x, r.y - s.q.y) > 16) { r.m = r.a = r.va = angle(r.m + Math.PI * 0.8); r.etourdi = 1.3; r.repit = 2.4; const k = Math.min(2, r.fait); r.fait -= k; r.L = Math.max(10 * AN, r.L - 3 * AN); const g = payer(s, PT.route, true); s.coupes = (s.coupes || 0) + 1; for (let i = 0; i < k; i++) semer(s); dire(s, "coupe", r.x, r.y, { k, g }); }
     for (const f of s.F.slice()) if (!f.or && f.t > 0.3 && hyp(f.x - r.x, f.y - r.y) < 17) { s.F.splice(s.F.indexOf(f), 1); r.fait++; r.L = Math.min(34 * AN, r.L + AN); dire(s, "vole", f.x, f.y, r.fait); if (r.fait >= s.p.rival.but && !s.quota) finir(s, "Le rival est servi le premier"); }
   }
-  const coeur = { LX, LY, DT, AN, PAS, RG, PT, RT, FERME, FIGURES, plan, creer, pas, unPas, score, avance, orienter, bondir, ou, enlace, epais, flairer, libre, contact, mord, longueurCoupe, eveille, mulberry, serpent, angle, gene, DESSINES };
+  const coeur = { TIRAGES, tirage, BAR, payer, LX, LY, DT, AN, PAS, RG, PT, RT, FERME, FIGURES, plan, creer, pas, unPas, score, avance, orienter, bondir, ou, enlace, epais, flairer, libre, contact, mord, longueurCoupe, eveille, mulberry, serpent, angle, gene, DESSINES };
   if (typeof PharmacoSocle === "undefined") { if (typeof module !== "undefined") module.exports = coeur; return; }
 
   /* ================= Le dessin ================= */
@@ -398,9 +423,9 @@
   /* ================= La partie ================= */
   const pl = (k, a, b) => k + " " + (k > 1 ? b : a), NOMS = { cueillir: "FLACONS", ordre: "ORDONNANCE", encercler: "PLANTES", enseigne: "DESSINS", finale: "TOURS DE COUPE" };
   function jouer(el, opt) {
-    const { cv, ctx, liberer } = monter(el, H), n = opt.niveau || 0, p = plan(n), mem = opt.memoire || {}, s = creer(p), q = s.q, th = LIEUX[p.theme];
+    const { cv, ctx, liberer } = monter(el, H), n = opt.niveau || 0, p = plan(n), mem = opt.memoire || {}, s = creer(p, opt.graine || tirage(n)), q = s.q, th = LIEUX[p.theme];
     const calme = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches), tactile = !!(window.matchMedia && matchMedia("(pointer: coarse)").matches) || "ontouchstart" in window;
-    const ALLEGE = { cran: 0, fige: false }, DEFINITION = [9, 1.6, 1.1]; let horl = 0, clos = false, tFin = 0, minuterie = 0, dit = 0, affiche = 0, secousse = 0, ralenti = 0, msg = "", msgC = Y, msgT = -9, decor = null, rD = 0, logoVu = false, compteEclats = 0, peau = 0, cligne = 0, ravi = 0, pleine = 0, posee = 0, helice = null;
+    const ALLEGE = { cran: 0, fige: false }, DEFINITION = [9, 1.6, 1.1]; let horl = 0, clos = false, tFin = 0, minuterie = 0, dit = 0, secousse = 0, ralenti = 0, msg = "", msgC = Y, msgT = -9, decor = null, rD = 0, logoVu = false, compteEclats = 0, plus = 0, vuP = 0, peau = 0, cligne = 0, ravi = 0, pleine = 0, posee = 0, helice = null;
     const bulles = [], bouts = [], ondes = [], feux = [], bosses = [], eclairs = [], sprites = {}, traces = []; let nuitC = null;
     cv.setAttribute("aria-label", "Le serpent d'Hygie. " + p.titre + " : " + p.objectif + ". Flèches pour le diriger, espace pour bondir.");
     const sprite = (cle, w, h, ax, ay, f) => { let c = sprites[cle]; if (!c) { const k = Math.min(3, rD * 1.1); c = toile(w * k, h * k); c.w = w; c.h = h; c.ax = ax; c.ay = ay; const g = c.getContext("2d"); g.scale(k, k); g.translate(ax, ay); f(g); sprites[cle] = c; } return c; };
@@ -472,7 +497,10 @@
       const trou = (x, y, R, a) => { g.fillStyle = halo(g, x, y, R, [[0, "rgba(0,0,0," + a + ")"], [0.55, "rgba(0,0,0," + a * 0.85 + ")"], [1, "rgba(0,0,0,0)"]]); g.fillRect(x - R, y - R, 2 * R, 2 * R); };
       const X = px(q.x, q.y), Yy = py(q.y), R = p.nuit * (calme ? 1 : 1 + 0.02 * Math.sin(horl * 9)); trou(X + Math.cos(q.m) * 22, Yy + Math.sin(q.m) * 22, R, 1); for (let d = 40; d < q.l; d += 40) { const c = ou(q, d); trou(px(c.x, c.y), py(c.y), 24, 0.5); }
       for (const f of s.F) { const u = (horl * 0.42 + f.x * 0.013) % 1, a = f.or ? 0.9 : calme ? 0.7 : u < 0.42 ? Math.sin(u / 0.42 * Math.PI) * 0.95 : 0.12; trou(px(f.x, f.y), py(f.y, 13), 30, a); } if (eveille(s) || clos) trou(px(s.coupe.x, s.coupe.y), py(s.coupe.y, 24), 96, 1); else trou(px(s.coupe.x, s.coupe.y), py(s.coupe.y, 24), 40, 0.4); for (const o of s.pilons || []) trou(px(o.x, o.y), py(o.y), 34, 0.6);
-      if (s.rival) trou(px(s.rival.x, s.rival.y), py(s.rival.y), 60, 0.8); for (const t of p.trous || []) trou(px(t[0], t[1]), py(t[1]), 34, 0.8); ctx.drawImage(nuitC, 0, 0, W, H); lueur(ctx, X, Yy, 90, "#FFC46B", 0.2);
+      if (s.rival) trou(px(s.rival.x, s.rival.y), py(s.rival.y), 60, 0.8); for (const t of p.trous || []) trou(px(t[0], t[1]), py(t[1]), 34, 0.8); ctx.drawImage(nuitC, 0, 0, W, H);
+      // Dans le noir, le contour des meubles reste lisible : on ne se cogne jamais à ce qu'on ne pouvait pas voir.
+      ctx.strokeStyle = "rgba(206,190,255,.62)"; ctx.lineWidth = 2; for (const o of s.O) { const e = ech(o.y), x = px(o.x, o.y), y = py(o.y); ctx.beginPath(); if (o.r) ctx.ellipse(x, y, o.r * e, o.r * 0.8 * e, 0, 0, 7); else ctx.roundRect(px(o.x - o.l / 2, o.y), py(o.y - o.h / 2), px(o.x + o.l / 2, o.y) - px(o.x - o.l / 2, o.y), py(o.y + o.h / 2) - py(o.y - o.h / 2), 4); ctx.stroke(); }
+      lueur(ctx, X, Yy, 90, "#FFC46B", 0.2);
     }
     function dVie() { // l'air du lieu
       if (calme || ALLEGE.cran) return; const v = th.vie; for (let i = 0; i < 14; i++) { const a = (i * 0.618) % 1, b = (i * 0.377 + 0.2) % 1, t = horl;
@@ -490,11 +518,12 @@
       const fin = p.genre === "finale", f = fin ? s.tours : p.genre === "enseigne" ? s.fig : Math.min(p.but, s.fait); texte(ctx, eveille(s) ? "LE TOUR DE LA COUPE" : NOMS[p.genre], 80, 14, 9.6, eveille(s) ? Y : "#CFC0F5", "left"); if (!eveille(s) || fin) texte(ctx, f + " / " + p.but, 252, 14, 12.5, Y, "right");
       if (p.genre === "ordre" && !s.quota) { const L = [...Array(s.nbListe)].map((_, i) => i + 1); L.forEach((k, i) => { const x = 90 + i * 24, ok = k < s.suivant, ici = k === s.suivant; ctx.fillStyle = ok ? "#3E9B76" : ici ? Y : "rgba(255,255,255,.2)"; ctx.beginPath(); ctx.arc(x, 29, ici ? 8.4 : 7, 0, 7); ctx.fill(); texte(ctx, String(k), x, 29.6, ici ? 12 : 10, ici ? N : CR); }); }
       else { const a = eveille(s) ? Math.min(1, (s.tour || 0) / FERME) : fin ? s.cueillis / p.parTour : p.genre === "enseigne" ? (s.allumees || 0) / s.A.length : f / p.but; ctx.fillStyle = "#12033A"; rr(ctx, 80, 24, 172, 9, 4.5); ctx.fill(); if (a > 0.01) { ctx.fillStyle = deg(ctx, 80, 0, 252, 0, eveille(s) ? ["#FFB020", "#FFF0A8"] : ["#2FBF8A", "#8CF5C0"]); rr(ctx, 80, 24, Math.max(9, 172 * Math.min(1, a)), 9, 4.5); ctx.fill(); } if (s.rival && !eveille(s)) { const x = 80 + 172 * borne(s.rival.fait / p.rival.but, 0, 1); ctx.fillStyle = "#FF9BD0"; ctx.strokeStyle = "#12033A"; ctx.lineWidth = 1.2; poly(ctx, [[x, 31], [x - 5, 38], [x + 5, 38]]); ctx.fill(); ctx.stroke(); } }
-      texte(ctx, String(Math.round(affiche / 10) * 10), 308, 16, 16, Y); const L = Math.round(q.L / AN), pe = L < 8; poserAnneau(ctx, pal(), 4, 0, 288, 31, 6, anneauxR); texte(ctx, L + " anneaux", 298, 31.5, 9.4, pe ? "#FF8E72" : "#CFC0F5", "left");
+      texte(ctx, p.actes > 1 ? "Coupe " + Math.min(p.actes, s.tours + 1) + "/" + p.actes : "Série " + s.serie, 308, 16, 13.5, Y); const L = Math.round(q.L / AN), pe = L < 8; poserAnneau(ctx, pal(), 4, 0, 288, 31, 6, anneauxR); texte(ctx, L + " anneaux", 298, 31.5, 9.4, pe ? "#FF8E72" : "#CFC0F5", "left");
     }
     const pastille = (t, y, px0, fond2, c) => { ctx.font = "800 " + px0 + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const w = Math.min(340, ctx.measureText(t).width + 30); ctx.fillStyle = fond2; rr(ctx, 180 - w / 2, y - 15, w, 30, 15); ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.stroke(); texte(ctx, t, 180, y + 0.5, px0, c); };
     function conseil() {
-      if (clos) return; let t = ""; if (!s.parti) t = tactile ? "Glissez le doigt : le serpent suit" : "Souris ou flèches : le serpent suit"; else if (s.t < 5 && n < 2) t = tactile ? "Un toucher bref : il bondit (1 anneau)" : "Clic ou Espace : il bondit (1 anneau)";
+      if (clos) { const L = s.primes || [], Y0 = 552 - L.length * 24; if (!L.length) return; const v = calme ? 1 : doux(borne((tFin - 0.5) / 0.3, 0, 1)); if (v <= 0) return; ctx.globalAlpha = v; ctx.fillStyle = "rgba(18,3,58,.93)"; rr(ctx, 40, Y0 - 18, 280, 14 + L.length * 24, 18); ctx.fill(); ctx.strokeStyle = VERT; ctx.lineWidth = 2; ctx.stroke(); L.forEach((q, i) => { if (i >= vuP) return; texte(ctx, q[0], 58, Y0 + 1 + i * 24, 13.5, CR, "left"); texte(ctx, "+ " + q[1], 302, Y0 + 1 + i * 24, 14, Y, "right"); }); ctx.globalAlpha = 1; return; }
+      let t = ""; if (!s.parti) t = tactile ? "Glissez le doigt : le serpent suit" : "Souris ou flèches : le serpent suit"; else if (s.t < 5 && n < 2) t = tactile ? "Un toucher bref : il bondit (1 anneau)" : "Clic ou Espace : il bondit (1 anneau)";
       else if (eveille(s)) { const m = longueurCoupe(s) - Math.round(q.L / AN); t = m > 0 ? "Un peu court : encore " + pl(Math.ceil(m / p.gain), "flacon", "flacons") : s.sens ? "Un tour dans le sens des flèches" : "Faites le tour de la coupe !"; } else if (p.genre === "enseigne" && s.t < 14) t = "Suivez le tracé d'un bout à l'autre"; else if (p.genre === "encercler" && !s.fait) t = "Faites le tour d'une plante, tout près"; else if (p.genre === "ordre" && s.t < 12) t = "Le bon flacon brille en vert";
       if (t) pastille(t, H - 21, 13.5, "rgba(24,6,72,.9)", eveille(s) ? Y : CR);
     }
@@ -533,18 +562,20 @@
     const retirer = () => { for (const [t, f] of EV) cv.removeEventListener(t, f); window.removeEventListener("keydown", appui); window.removeEventListener("keyup", relache); window.removeEventListener("blur", lache); };
 
     /* ----- ce que chaque évènement montre ----- */
+    const gain = v => { plus += v; return v ? " + " + v : ""; };                    // ce qui s'affiche est exactement ce qui est gagné en haut
     const JOUE = {
-      pris(e) { const c = LIQ[e.v.c][0]; bosses.push({ d: 0, f: 1 }); ravi = 0.45; gerbe(e.x, e.y, e.v.or ? 26 : 12, 110, [c, LIQ[e.v.c][1], CR]); onde(e.x, e.y, 26, c); if (!e.v.filet || e.v.or) vib("tic"); if (e.v.or) { bulle(e.x, e.y, "Flacon d'or ! +4 s", "#FFE36B", 15); eclair(e.x, e.y, "#FFD23F", 1.3); vib("ok"); } else if (e.v.serie > 1) bulle(e.x, e.y, "Série x" + e.v.serie, e.v.serie > 4 ? "#FF9BD0" : Y, 12 + Math.min(6, e.v.serie)); else bulle(e.x, e.y, "+" + p.gain + (p.gain > 1 ? " anneaux" : " anneau"), VERT, 12); },
-      filet(e) { ravi = 0.8; onde(e.x, e.y, 70, "#FFE36B"); eclair(e.x, e.y, "#FFE36B", 1.4); vib("ok"); if (e.v > 1) { ralenti = 0.4; annoncer("Coup de filet : " + e.v + " d'un coup !", "#FFE36B"); vib("bravo"); } else bulle(e.x, e.y, "Encerclé !", "#FFE36B", 15); },
-      plante(e) { ravi = 0.8; onde(e.x, e.y, 60, VERT); eclair(e.x, e.y, "#8CF5C0", 1.3); gerbe(e.x, e.y, 22, 130, ["#FFB4D6", "#FFE36B", "#FFFFFF", "#8FD86A"]); bulle(e.x, e.y, "Cueillie !", VERT, 16); vib("ok"); bosses.push({ d: 0, f: 1 }); },
+      pris(e) { const c = LIQ[e.v.c][0]; bosses.push({ d: 0, f: 1 }); ravi = 0.45; gerbe(e.x, e.y, e.v.or ? 26 : 12, 110, [c, LIQ[e.v.c][1], CR]); onde(e.x, e.y, 26, c); if (!e.v.filet || e.v.or) vib("tic"); const g = gain(e.v.g).trim(); if (e.v.or) { bulle(e.x, e.y, "Flacon d'or, 4 s de plus " + g, "#FFE36B", 15); eclair(e.x, e.y, "#FFD23F", 1.3); vib("ok"); } else bulle(e.x, e.y, g + (e.v.serie > 1 ? "  série x" + e.v.serie : ""), e.v.serie > 4 ? "#FF9BD0" : e.v.serie > 1 ? Y : VERT, 14 + Math.min(4, e.v.serie)); },
+      filet(e) { ravi = 0.8; onde(e.x, e.y, 70, "#FFE36B"); eclair(e.x, e.y, "#FFE36B", 1.4); vib("ok"); const g = gain(e.v.g); if (e.v.k > 1) { ralenti = 0.4; annoncer("Coup de filet, " + e.v.k + " d'un coup" + g, "#FFE36B"); vib("bravo"); } else bulle(e.x, e.y - 26, "Encerclé" + g, "#FFE36B", 15); },
+      plante(e) { ravi = 0.8; onde(e.x, e.y, 60, VERT); eclair(e.x, e.y, "#8CF5C0", 1.3); gerbe(e.x, e.y, 22, 130, ["#FFB4D6", "#FFE36B", "#FFFFFF", "#8FD86A"]); bulle(e.x, e.y, "Cueillie" + gain(e.v), VERT, 16); vib("ok"); bosses.push({ d: 0, f: 1 }); },
       refus(e) { bulle(e.x, e.y, "D'abord le " + e.v + " !", OR, 15); vib("rate"); secousse = calme ? 0 : 0.15; }, liste() { annoncer("Ordonnance servie, la suivante !", VERT); vib("ok"); },
       choc(e) { secousse = calme ? 0 : 0.3; vib("coup"); onde(e.x, e.y, 34, "#FF8E72"); gerbe(e.x, e.y, 14, 140, [pal().c, pal().m, "#FFE36B"]); const k = e.v === "corps" ? 3 : 2; bulle(e.x, e.y, (e.v === "corps" ? "Aïe, c'est moi ! -" : e.v === "rival" ? "Pardon ! -" : "Ouille ! -") + k + " anneaux", "#FF9E86", 13); },
-      bond(e) { vib("tic"); onde(e.x, e.y, 22, "#FFFFFF"); }, frole(e) { bulle(e.x, e.y, "Frôlé !", "#8FD6FF", 13); vib("tic"); },
-      eveil(e) { annoncer(s.sens ? "Un tour, dans le sens des flèches !" : "La coupe s'éveille : faites-en le tour !", "#FFE36B"); eclair(e.x, e.y, "#FFE08A", 1.8, 0.7); onde(e.x, e.y, 90, "#FFE36B"); vib("bravo"); }, tour(e) { ralenti = 0.4; annoncer("Tour " + e.v + " sur " + p.but + " !", "#FFE36B"); eclair(e.x, e.y, "#FFE08A", 2, 0.7); onde(e.x, e.y, 120, "#FFE36B"); gerbe(e.x, e.y, 30, 190, ["#FFE36B", "#FFF6CC", "#EC7739"]); vib("bravo"); ravi = 1; },
-      mue(e) { peau++; ralenti = 0.35; annoncer("Belle mue ! Attention à la vieille peau", "#FFE9A6"); gerbe(e.x, e.y, 24, 150, ["#F6EED6", "#D9CBA6", pal().c]); eclair(e.x, e.y, "#FFF6CC", 1.4); vib("bravo"); }, tube(e) { onde(e.v[0], e.v[1], 40, "#7FE0FF"); onde(e.x, e.y, 30, "#7FE0FF"); vib("tic"); },
-      vole(e) { bulle(e.x, e.y, "Pour lui !", "#FF9BD0", 12); gerbe(e.x, e.y, 6, 80, ["#CDB6FF"]); }, coupe(e) { ravi = 0.8; annoncer(e.v ? "Route coupée : il rend " + pl(e.v, "flacon", "flacons") + " !" : "Route coupée !", "#FFE36B"); eclair(e.x, e.y, "#CDB6FF", 1.3); vib("bravo"); },
-      ampoule(e) { onde(e.x, e.y, 16, "#FFE08A"); vib("tic"); }, dessin(e) { ralenti = 0.4; annoncer(e.v < p.but ? "Dessin rallumé !" : "Toute l'enseigne brille !", "#FFE36B"); eclair(165, 300, "#FFC23F", 3, 0.7); gerbe(165, 300, 30, 220, ["#FFE36B", "#FFF6CC", "#FF9A5E"]); vib("bravo"); ravi = 1; },
-      gagne(e) { eclair(e.x, e.y, "#FFE08A", 2.4, 0.9); onde(e.x, e.y, 150, "#FFE36B"); gerbe(e.x, e.y, 40, 220, ["#FFE36B", "#FFF6CC", "#7BE0B0", "#EC7739", "#E5B4D9"]); },
+      bond(e) { vib("tic"); onde(e.x, e.y, 22, "#FFFFFF"); }, frole(e) { bulle(e.x, e.y, "Frôlé" + gain(e.v), "#8FD6FF", 13); vib("tic"); },
+      eveil(e) { annoncer(s.sens ? "Un tour, dans le sens des flèches !" : "La coupe s'éveille : faites-en le tour !", "#FFE36B"); eclair(e.x, e.y, "#FFE08A", 1.8, 0.7); onde(e.x, e.y, 90, "#FFE36B"); vib("bravo"); }, tour(e) { ralenti = 0.4; annoncer((p.genre === "finale" ? "Tour " + e.v.k + " sur " + p.but : "Coupe " + e.v.k + " sur " + p.actes) + gain(e.v.g), "#FFE36B"); eclair(e.x, e.y, "#FFE08A", 2, 0.7); onde(e.x, e.y, 120, "#FFE36B"); gerbe(e.x, e.y, 30, 190, ["#FFE36B", "#FFF6CC", "#EC7739"]); vib("bravo"); ravi = 1; },
+      panne() { annoncer("La lumière saute : la fin à la lanterne", "#FFE9A6"); },
+      mue(e) { peau++; ralenti = 0.35; annoncer("Belle mue" + gain(e.v) + ", gare à la vieille peau", "#FFE9A6"); gerbe(e.x, e.y, 24, 150, ["#F6EED6", "#D9CBA6", pal().c]); eclair(e.x, e.y, "#FFF6CC", 1.4); vib("bravo"); }, tube(e) { onde(e.v[0], e.v[1], 40, "#7FE0FF"); onde(e.x, e.y, 30, "#7FE0FF"); vib("tic"); },
+      vole(e) { bulle(e.x, e.y, "Pour lui !", "#FF9BD0", 12); gerbe(e.x, e.y, 6, 80, ["#CDB6FF"]); }, coupe(e) { ravi = 0.8; annoncer((e.v.k ? "Route coupée, il rend " + pl(e.v.k, "flacon", "flacons") : "Route coupée") + gain(e.v.g), "#FFE36B"); eclair(e.x, e.y, "#CDB6FF", 1.3); vib("bravo"); },
+      ampoule(e) { onde(e.x, e.y, 16, "#FFE08A"); bulle(e.x, e.y, gain(e.v).trim(), "#FFE08A", 12); vib("tic"); }, dessin(e) { ralenti = 0.4; annoncer("Dessin rallumé" + gain(e.v.g), "#FFE36B"); eclair(165, 300, "#FFC23F", 3, 0.7); gerbe(165, 300, 30, 220, ["#FFE36B", "#FFF6CC", "#FF9A5E"]); vib("bravo"); ravi = 1; },
+      gagne(e) { annoncer("Prime d'objectif" + gain(e.v), "#8CF5C0"); eclair(e.x, e.y, "#FFE08A", 2.4, 0.9); onde(e.x, e.y, 150, "#FFE36B"); gerbe(e.x, e.y, 40, 220, ["#FFE36B", "#FFF6CC", "#7BE0B0", "#EC7739", "#E5B4D9"]); },
     };
     function enrouler() { // la fin : le corps monte en vrille autour de sa coupe, la tête en haut
       const c = s.coupe, k = p.rc ? 2.1 : 1.7, g = Math.sign(p.genre === "finale" ? s.sens || 1 : enlace(q, c.x, c.y)) || 1, a0 = g > 0 ? 2.5 : 0.64, z0 = 45 * k, L = q.l, pente = p.rc ? 0.24 : 0.3;
@@ -552,20 +583,21 @@
       helice = (d, o) => { const u = doux((calme ? 1 : tFin / 0.95) * 1.25 - 0.25 * d / L), t = T[Math.min(T.length - 1, Math.round(d / 5))]; return [o.x + (t[0] - o.x) * u, o.y + (t[1] - o.y) * u, (o.z || 0) * (1 - u) + t[2] * u]; };
     }
     function finir() {
-      clos = true; lache(); mem.lieu = n; if (s.reussi) enrouler(); vib(s.reussi ? "bravo" : "fin"); const st = s.st, d = []; if (!s.reussi) d.push(s.panne, "objectif à " + Math.floor(100 * avance(s)) + " %"); d.push(pl(st.flacons, "flacon", "flacons")); if (s.reussi && !s.chocs) d.push("aucun choc"); if (st.serie > 2) d.push("série de " + st.serie); if (st.filets) d.push(pl(st.filets, "coup de filet", "coups de filet")); if (st.froles) d.push(pl(st.froles, "frôlement", "frôlements")); d.push(Math.round(q.L / AN) + " anneaux à la fin"); if (s.reussi) d.push(Math.max(0, Math.round(s.reste)) + " s d'avance");
-      const t = d.join(", "); minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin({ reussi: s.reussi, score: score(s), detail: t.charAt(0).toUpperCase() + t.slice(1), stats: Object.assign({}, st) }); }, s.reussi ? 2300 : 1600);
+      clos = true; lache(); mem.lieu = n; if (s.reussi) enrouler(); vib(s.reussi ? "bravo" : "fin"); const st = s.st, d = []; if (!s.reussi) d.push(s.panne, "objectif à " + Math.floor(100 * avance(s)) + " %"); d.push(pl(st.flacons, "flacon", "flacons")); if (s.reussi && !s.chocs) d.push("aucun choc"); if (st.serie > 2) d.push("série de " + st.serie); if (st.filets) d.push(pl(st.filets, "coup de filet", "coups de filet")); if (st.froles) d.push(pl(st.froles, "frôlement", "frôlements")); if (s.reussi) d.push(Math.max(0, Math.round(s.reste)) + " s d'avance", "pour gagner plus : " + (s.chocs ? "aucun choc" : s.style < 0.7 * p.st0 ? "enchaînez les séries et les coups de filet" : "allez plus vite"));
+      const t = d.join(", "); minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin({ reussi: s.reussi, score: score(s), detail: t.charAt(0).toUpperCase() + t.slice(1), stats: Object.assign({}, st) }); }, s.reussi ? 3000 : 1600);
     }
     // Cadence : sous 40 images par seconde pendant deux secondes, un cran de moins ; rendu si l'image n'y gagne rien (téléphone bridé à 30).
     let avant = 0, imgs = 0, cumul = 0, avantCran = 0; const cadence = d => { if (ALLEGE.fige || !decor || clos || d > 0.5 || document.hidden) { imgs = cumul = 0; return; } imgs++; cumul += d; if (cumul < 2) return; const ips = imgs / cumul; imgs = cumul = 0; if (avantCran && ips < avantCran * 1.12) { ALLEGE.cran--; ALLEGE.fige = true; avantCran = 0; return; } avantCran = 0; if (ips >= 40) return; if (ALLEGE.cran < 2) { ALLEGE.cran++; avantCran = ips; } else ALLEGE.fige = true; };
     const vieillir = (L, dt, m) => { for (const e of L) e.t += dt; for (let i = L.length - 1; i >= 0; i--) if (L[i].t > (m || L[i].d || L[i].m)) L.splice(i, 1); };
+    const annonceScore = v => { v = Math.min(v, 3000 * p.coef); if (v === dit) return; dit = v; if (opt.onScore) try { opt.onScore(v); } catch (e) { } };
     const arret = boucle(borneT => {
       const ici = performance.now(), d = avant ? (ici - avant) / 1000 : borneT, dt = d > 0.5 ? borneT : d; avant = ici; cadence(d); horl += dt; secousse -= dt; ravi -= dt; cligne = horl % 4.3 < 0.13 ? 1 : 0;
-      if (!clos && decor) { if (souris && !touches.size) { if (s.parti || souris.vu) viser(); else souris.vu = 1; } if (ralenti > 0) ralenti -= dt; pas(s, dt * (ralenti > 0 && !calme ? 0.4 : 1)); for (const e of s.evts) { if (JOUE[e.k]) JOUE[e.k](e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k, { combo: s.serie }); } s.evts.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: s.fini || s.reussi || !(s.reste > 0) ? 99 : s.reste }); const v = score(s); if (v !== dit) { dit = v; if (opt.onScore) try { opt.onScore(v); } catch (e) { } } if (s.fini) finir(); } else if (clos) tFin += dt;
-      affiche += (dit - affiche) * Math.min(1, dt * 9); if (Math.abs(dit - affiche) < 6 || dit < affiche) affiche = dit; for (const b of bosses) b.d += 260 * dt; for (let i = bosses.length - 1; i >= 0; i--) if (bosses[i].d > q.l) bosses.splice(i, 1);
+      if (!clos && decor) { if (souris && !touches.size) { if (s.parti || souris.vu) viser(); else souris.vu = 1; } if (ralenti > 0) ralenti -= dt; pas(s, dt * (ralenti > 0 && !calme ? 0.4 : 1)); for (const e of s.evts) { if (JOUE[e.k]) JOUE[e.k](e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k === "pris" && e.v.or ? "doree" : e.k, { combo: s.serie }); } s.evts.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: s.fini || s.reussi || !(s.reste > 0) ? 99 : s.reste }); annonceScore(s.pts); if (s.fini) finir(); } else if (clos) { tFin += dt; while (vuP < (s.primes || []).length && (calme || tFin > 0.7 + vuP * 0.4)) { const v = s.primes[vuP++][1]; plus += v; vib("tic"); annonceScore(dit + v); } }
+      for (const b of bosses) b.d += 260 * dt; for (let i = bosses.length - 1; i >= 0; i--) if (bosses[i].d > q.l) bosses.splice(i, 1);
       for (const e of bouts) { e.vy += 420 * dt; e.x += e.vx * dt; e.y += e.vy * dt; e.r += e.w * dt; } vieillir(bouts, dt); vieillir(bulles, dt, 1.1); vieillir(ondes, dt); vieillir(feux, dt); dessiner(dt);
     });
     try { cv.focus({ preventScroll: true }); } catch (e) { }
-    const stop = () => { clos = true; clearTimeout(minuterie); arret(); liberer(); retirer(); }; stop.partie = s; stop.allege = ALLEGE; Object.defineProperty(stop, "eclats", { get: () => compteEclats }); return stop;
+    const stop = () => { clos = true; clearTimeout(minuterie); arret(); liberer(); retirer(); }; stop.partie = s; stop.allege = ALLEGE; stop.vue = () => ({ plus, score: dit }); Object.defineProperty(stop, "eclats", { get: () => compteEclats }); return stop;
   }
 
   /* ================= Les règles illustrées ================= */
