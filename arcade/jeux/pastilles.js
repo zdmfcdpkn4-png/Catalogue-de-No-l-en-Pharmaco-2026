@@ -341,13 +341,8 @@
   const score = s => { const c = 1 + s.p.n / 2, b = s.reussi ? 1000 + plus(s.sur / s.p.T.or) + (s.prime || 0) : 0, v = !s.reussi ? Math.min(900, 780 * avance(s) + 0.08 * s.sur) : s.parfait ? Math.min(3000, 2500 + 0.6 * Math.max(0, b - 2300)) : s.conclu && erreurs(s) <= 2 ? Math.max(tasser(b), orTenu(b)) : tasser(b); return Math.floor(c * v / 10 + 1e-6) * 10; };
   // Au dernier instant, une fois la salle libérée : la prime d'une tenue intacte. Un passage sans faute vaut ainsi le platine, une ou deux surblouses perdues laissent l'or possible.
   const PRIME = 340, conclure = s => { if (s.conclu) return; s.conclu = true; if (s.reussi && !s.touches) { s.prime = PRIME; s.parfait = !manques(s).length; s.st.intactes = 1; } };
-  // Ce que montrent les étoiles pendant la partie : le score, plus la part déjà gagnée de ce que vaudrait l'arrivée au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, le score aussi.
-  function enVue(s) {
-    if (s.conclu || s.fini && !s.reussi) return score(s); const x = avance(s), r = Object.create(s), v = score(s); r.reussi = true; r.st = {}; r.sur = s.sur + (1 - x) * 0.4 * s.p.T.or; const u = score(r); r.sorti = s.fini ? s.sorti : true; conclure(r);   // u : la salle libérée ; puis ce qu'une bonne tenue y ajoute au dernier instant
-    return v + 0.85 * x * Math.max(0, u + (s.fini ? 1 / 0.85 : 0.5) * (score(r) - u) - v);
-  }
   const reserveApres = s => s.reussi && !s.touches ? 1 : 0;
-  const coeur = { tirage, RE, NC, NR, NK, PAS, DIRS, SALLES, GERMES, BONUS, MUR, CARTON, GLACE, BIDON, LAMPE, NID, CONVOYEUR, ABSORBE, plan, creer, unPas, pas, croix, prevoir, refuge, atteindre, issue, poser, blesser, regle, regard, aligne, libre, caseDe, kDe, posDe, avance, score, enVue, conclure, manques, erreurs, repere, reserveApres, compte };
+  const coeur = { tirage, RE, NC, NR, NK, PAS, DIRS, SALLES, GERMES, BONUS, MUR, CARTON, GLACE, BIDON, LAMPE, NID, CONVOYEUR, ABSORBE, plan, creer, unPas, pas, croix, prevoir, refuge, atteindre, issue, poser, blesser, regle, regard, aligne, libre, caseDe, kDe, posDe, avance, score, conclure, manques, erreurs, repere, reserveApres, compte };
   if (typeof document === "undefined") { module.exports = coeur; return; }
 
   /* ================= Le dessin ================= */
@@ -791,7 +786,7 @@ if (g.guet > 0) { disque(ctx, "#FFE34A", X, h - 26 * k, 9.4 * k); ctx.strokeStyl
       if (fiche) dFiche();
     }
 
-    let vue = -1; const dire = () => { const v = score(s), e = Math.round(enVue(s) / 10) * 10; if (v !== dit || e !== vue) { dit = v; vue = e; if (opt.onScore) try { opt.onScore(v, e); } catch (e) {} } };
+    const dire = () => { const v = score(s); if (v !== dit) { dit = v; if (opt.onScore) try { opt.onScore(v); } catch (e) {} } };
     function finir() {
       clos = true; borne.lacher(); s.j.veut = -1; conclure(s); dire(); mem.reserve = reserveApres(s); vib(s.reussi ? "bravo" : "fin"); const st = s.st, d = [], pl = (k, a, b) => k + " " + (k > 1 ? b : a);
       if (!s.reussi) d.push(s.panne === "temps" ? "temps écoulé" : s.panne === "mousse" ? "pris dans la mousse" : "contaminé", "objectif à " + Math.round(100 * avance(s)) + " %"); else if (s.sorti) d.push("sorti avec " + Math.ceil(s.reste) + " s d'avance"); if (st.cartons) d.push(pl(st.cartons, "carton", "cartons")); if (st.germes) d.push(pl(st.germes, "germe", "germes")); if (st.reaction > 1) d.push("réaction de " + st.reaction); else if (s.reussi) d.push("astuce : deux pastilles à portée font monter le multiplicateur"); if (s.reussi && !s.touches) d.push(s.parfait ? "sans faute !" : "tenue impeccable ; pour le sans-faute : " + { mult: "multiplicateur à x" + ("" + repere(s)).replace(".", ","), vains: "moins de pastilles pour rien", porte: "sortir par la porte" }[manques(s)[0]]); if (mem.reserve) d.push("une surblouse d'avance");
