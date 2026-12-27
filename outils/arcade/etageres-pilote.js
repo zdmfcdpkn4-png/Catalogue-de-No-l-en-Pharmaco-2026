@@ -27,7 +27,7 @@
       for (const e of g.A[u]) { if (opt && opt.refus && opt.refus(e, g.N[u], g.N[e.b])) continue; const n = c + e.c; if (n < d[e.b]) { d[e.b] = n; pr[e.b] = [u, e]; T.push([n, e.b]); for (let i = T.length - 1; i > 0;) { const q = i - 1 >> 1; if (T[q][0] <= T[i][0]) break; [T[q], T[i]] = [T[i], T[q]]; i = q; } } } }
     if (vers === undefined || vers === null) return { d }; if (d[vers] > 1e8) return null; const L = []; for (let u = vers; u !== de; u = pr[u][0]) L.unshift(Object.assign({ a: pr[u][0] }, pr[u][1])); return { c: d[vers], L };
   }
-  const copie = s => { const c = Object.assign({}, s); c.j = Object.assign({}, s.j); c.cmd = Object.assign({}, s.cmd); c.h = () => 0.5; c.evts = []; for (const k of ["lots", "ech", "sols", "bobines", "glaces"]) c[k] = s[k].map(o => Object.assign({}, o)); c.mains = s.mains.map(l => l === s.or ? l : c.lots[l.i]); c.or = s.or ? Object.assign({}, s.or) : null; c.mains = c.mains.map(l => l === s.or ? c.or : l); c.patron = s.patron ? Object.assign({}, s.patron) : null; c.prochB = c.prochG = 99; return c; };
+  const copie = s => { const c = Object.assign({}, s); c.j = Object.assign({}, s.j); c.cmd = Object.assign({}, s.cmd); c.h = c.hb = c.hg = c.hp = () => 0.5; c.gains = []; c.evts = []; for (const k of ["lots", "ech", "sols", "bobines", "glaces"]) c[k] = s[k].map(o => Object.assign({}, o)); c.mains = s.mains.map(l => l === s.or ? l : c.lots[l.i]); c.or = s.or ? Object.assign({}, s.or) : null; c.mains = c.mains.map(l => l === s.or ? c.or : l); c.patron = s.patron ? Object.assign({}, s.patron) : null; c.prochB = c.prochG = 99; return c; };
   // P : voit (part des dangers vus), delai entre deux décisions, hesite (pause à chaque étape), porte (lots pris d'un coup), or (va chercher le lot d'or), devant (secondes d'anticipation)
   function pilote(J, s, P, alea) {
     const p = s.p, g = p._g || (p._g = graphe(J, p)), M = { L: null, but: null, pause: 0, dern: -9, cmd: { gx: 0, gy: 0 }, evite: null, cale: 0, xy: [0, 0, 0], aveugle: 0, calme: 0 };
@@ -39,7 +39,7 @@
     function viser() {
       const u = ici(); if (u === null) return null; const tout = chemin(g, u, null, { refus }).d, but = (x, y, q) => { const n = noeud(x, y); return { n, c: tout[n], q }; };
       if (s.patron) { const l = s.lots[s.actif], o = s.or; if (o && o.etat === 0 && P.or > 0.5) { const b = but(o.x, o.y, o); if (b.c < Math.min(o.t - 2, 6)) return b; } if (s.mains.length) return but(p.trappes[0][0], p.trappes[0][1], "trappe"); return but(l.x, l.y, l); }
-      const T = p.trappes.map(t => Object.assign(but(t[0], t[1], "trappe"), { coul: t[2] })).filter(t => s.mains.some(l => l === s.or || !t.coul || l.c === t.coul)).sort((a, b) => a.c - b.c), L = s.lots.filter(l => l.etat === 0).map(l => but(l.x, l.y, l)).filter(b => b.c < 1e8);
+      const T = p.trappes.map(t => Object.assign(but(t[0], t[1], "trappe"), { coul: t[2] })).filter(t => s.mains.some(l => l === s.or || !t.coul || l.c === t.coul)).sort((a, b) => a.c - b.c), L = s.lots.filter(l => l.etat === 0).map(l => but(l.x, l.y, l)).filter(b => b.c < 1e8); if (P.tri && s.mains.length) { const k = (s.mains.find(l => l.c && l !== s.or) || {}).c; if (k) L.forEach(b => { if (b.q.c !== k) b.c += 6; }); }   // au tri, il cherche trois lots de la même couleur
       if (s.or && s.or.etat === 0 && P.or > 0 && s.mains.length < 3) { const b = but(s.or.x, s.or.y, s.or); if (b.c < s.or.t - 1.5 && b.c < 9 * P.or) return b; }
       let porte = p.froid ? Math.min(2, P.porte) : P.porte; L.sort((a, b) => a.c - b.c);
       if (s.mains.length && (s.mains.length >= porte || !L.length)) return T[0]; if (!L.length) return T[0] || null;
@@ -67,26 +67,29 @@
       return { gx: 0, gy: 0 };
     }
     // Rien d'approchant à moins de 130 points : inutile d'essayer le coup de tête.
-    const pres = () => { const j = s.j, q = (x, y) => Math.abs(x - j.x) < 130 && Math.abs(y - j.y) < 110, m = s.t + 0.4; return !!(s.patron || p.maree && J.maree(s, m) < j.y + 40) || s.bobines.some(b => q(b.x, b.y)) || s.glaces.some(g => q(g.x, g.y)) || (p.chariots || []).some(c => Math.abs(c[2] - j.y) < 90) || (p.drones || []).some(d => { const v = J.drone(d, s.t, p.k); return q(v.x, v.y); }) || (p.vapeurs || []).some(z => q(z[0], z[1])); };
+    const pres = () => { const j = s.j, q = (x, y) => Math.abs(x - j.x) < 130 && Math.abs(y - j.y) < 110, m = s.t + 0.4; return !!(s.patron || p.maree && J.maree(s, m) < j.y + 40) || s.bobines.some(b => q(b.x, b.y)) || s.glaces.some(g => q(g.x, g.y)) || (J.dg(s).chariots || []).some(c => Math.abs(c[2] - j.y) < 90) || (J.dg(s).drones || []).some(d => { const v = J.drone(d, s.t, p.k); return q(v.x, v.y); }) || (J.dg(s).vapeurs || []).some(z => q(z[0], z[1])); };
     const essai = (c, saut) => { const z = copie(s); z.cmd.gx = c.gx; z.cmd.gy = c.gy; if (saut) z.saute = 0.1; const n = Math.round(P.devant / J.PAS), k0 = z.chocs; for (let i = 0; i < n && !z.fini; i++) { J.unPas(z); if (z.chocs > k0) return i / n; } return 2; };
     const f0 = () => {                                                                // à appeler avant chaque pas ; règle s.cmd et s.saute
-      const j = s.j; if (s.t < M.dern + P.delai) return; M.dern = s.t;
+      const j = s.j; if (s.t < M.dern + (M.att || 0)) return; M.dern = s.t; M.att = P.delai * (0.5 + 1.2 * alea());
       if (s.t - M.xy[2] > 2.5) { if (Math.hypot(j.x - M.xy[0], j.y - M.xy[1]) < 3) M.cale++, hors(), M.calme = s.t + 0.7, M.aveugle = 1; M.xy = [j.x, j.y, s.t]; }
       if (s.etourdi > 0) { hors(); s.cmd.gx = s.cmd.gy = 0; return; }
       if (M.L && s.t > (M.revu || 0)) { M.revu = s.t + 1.5; if (j.etat === "sol" && j.pf === null) hors(); }
       let c = suivre(); if (M.pause > s.t && j.etat === "sol") c = { gx: 0, gy: 0 };
       if (c.chute !== undefined && j.etat === "air") M.L = M.L && M.L.slice(c.chute + 1);
       let saut = !!c.saut; if (j.etat === "sol") M.enlSol = 1;
-      if (s.t > M.calme) { M.calme = s.t + 0.6; M.aveugle = alea() > P.voit; }
+      if (s.t > M.calme) { M.calme = s.t + 0.6; const v = s.faits * 10 + s.mains.length; if (v !== M.vu) { M.vu = v; M.prog = s.t; } M.aveugle = alea() > P.voit || s.t - M.prog > 9 && alea() < 0.5; }   // trop prudent trop longtemps : il force le passage
       if (!M.aveugle && s.abri <= 0 && pres()) { const r = essai(c, saut); if (r < 2) { const Z = [[{ gx: 0, gy: 0 }, 0], [{ gx: c.gx, gy: 0 }, 1], [{ gx: 0, gy: 0 }, 1], [{ gx: 1, gy: 0 }, 0], [{ gx: -1, gy: 0 }, 0], [{ gx: 1, gy: 0 }, 1], [{ gx: -1, gy: 0 }, 1], [{ gx: 0, gy: -1 }, 0], [{ gx: 0, gy: 1 }, 0]]; let m = r, k = null; for (const z of Z) { if (z[1] && j.etat === "air") continue; const v = essai(z[0], z[1]); if (v > m) { m = v; k = z; if (v === 2) break; } } if (k) { c = k[0]; if (saut || k[1]) M.L = null; saut = !!k[1]; if (saut) M.enl = c.gx ? { x: borne(j.x + c.gx * 70, 14, 346) } : { x: j.x }; } } }
       s.cmd.gx = c.gx; s.cmd.gy = c.gy; if (saut && j.etat === "sol") s.saute = 0.1;
     };
     f0.memo = M; return f0;
   }
+  // Le chemin du pilote est calculé : hesite (secondes au plus, à chaque nouveau but) lui rend le temps qu'un joueur met à lire le plan.
   const PROFILS = {
     maladroit: { voit: 0.62, delai: 0.13, hesite: 1.3, porte: 2, or: 0, devant: 0.5 },
     moyen: { voit: 0.85, delai: 0.07, hesite: 0.55, porte: 2, or: 0.6, devant: 0.6 },
-    adroit: { voit: 0.97, delai: 0.035, hesite: 0.12, porte: 3, or: 1, devant: 0.75 },
+    adroit: { voit: 0.97, delai: 0.035, hesite: 1, porte: 3, or: 1, devant: 0.75 },
+    expert: { voit: 0.985, delai: 0.03, hesite: 0.45, porte: 3, or: 1, devant: 0.85 },
+    virtuose: { voit: 1, delai: 0.03, hesite: 0.03, porte: 3, or: 1, devant: 0.8, tri: 1 },            // sans faute : sert à la commande « montee »
   };
   const X = { graphe, chemin, pilote, PROFILS }; if (typeof module !== "undefined" && module.exports) module.exports = X; else root.EtageresPilote = X;
 })(typeof window !== "undefined" ? window : globalThis);
