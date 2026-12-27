@@ -40,18 +40,18 @@
   // Les niveaux. h : hauteur du départ (m) ; app : tremplin, dalle ou rocher ; nb : plongeons ; prof : fond annoncé (m) ;
   // jeu : la règle du niveau ; obj : points à réunir, max : total exceptionnel, tous deux étalonnés par simulation ; k : place à obtenir.
   const NIVEAUX = [
-    { titre: "Tremplin de 1 m : l'initiation", court: "le tremplin de 1 m", lieu: "ecole", app: "tremplin", h: 1, prof: 4, nb: 6, obj: 205, max: 550 },
-    { titre: "Tremplin de 3 m : le bain-marie", court: "le bain-marie", lieu: "bain", app: "tremplin", h: 3, prof: 5, nb: 5, obj: 238, max: 560, nouveau: "Plus haut, plus d'air : des figures à deux tours" },
-    { titre: "Plateforme de 10 m : la vrille", court: "la plateforme de 10 m", lieu: "olympique", app: "dalle", h: 10, prof: 5, nb: 5, jeu: "vrille", obj: 274, max: 652, nouveau: "La vrille : glissez de côté, une demi-vrille par geste" },
-    { titre: "Synchronisé sur le toit de la PUI", court: "le synchronisé", lieu: "toit", app: "tremplin", h: 3, prof: 5, nb: 5, jeu: "synchro", obj: 268, max: 552, nouveau: "À deux : chaque geste en même temps que l'autre" },
-    { titre: "L'éprouvette géante, à la montre", court: "l'éprouvette géante", lieu: "eprouvette", app: "tremplin", h: 4, prof: 9, nb: 99, jeu: "chrono", duree: 60, obj: 745, max: 1690, nouveau: "Le plus de points en 60 s, entrée pure : + 3 s" },
-    { titre: "Haut vol de 18 m : la falaise", court: "la falaise", lieu: "falaise", app: "rocher", h: 18, prof: 14, nb: 5, jeu: "vent", obj: 286, max: 582, nouveau: "Le vent : glissez contre la rafale, avant l'entrée" },
-    { titre: "La grotte bleue", court: "la grotte bleue", lieu: "grotte", app: "rocher", h: 9, prof: 12, nb: 5, jeu: "lumiere", obj: 350, max: 708, nouveau: "Partez à l'anneau doré, puis finissez dans le noir" },
-    { titre: "Finale de nuit : 10 m", court: "la finale de nuit", lieu: "nuit", app: "dalle", h: 10, prof: 5, nb: 5, jeu: "vrille", k: 3, obj: 334, max: 636, nouveau: "Cinq adversaires, trois places : dosez le risque" },
-    { titre: "Le couchant : deux figures par vol", court: "le couchant", lieu: "couchant", app: "rocher", h: 20, prof: 14, nb: 5, jeu: "chaine", obj: 350, max: 634, nouveau: "L'enchaînement : deux positions dans le même vol" },
-    { titre: "Synchronisé de nuit : 10 m", court: "le duo de nuit", lieu: "nuit", app: "dalle", h: 10, prof: 5, nb: 5, jeu: "synchro", k: 2, obj: 336, max: 640, nouveau: "À deux et face aux autres duos : deux places" },
-    { titre: "La tournée des hauteurs", court: "les trois hauteurs", lieu: "olympique", app: "tremplin", h: 1, hs: [1, 3, 10, 3, 10], prof: 5, nb: 5, jeu: "tournee", obj: 316, max: 541, nouveau: "Une hauteur différente à chaque plongeon" },
-    { titre: "Grande finale au tirage au sort", court: "la grande finale", lieu: "nuit", app: "dalle", h: 10, prof: 5, nb: 6, jeu: "sort", k: 1, obj: 404, max: 738, nouveau: "Vrille, vent ou enchaînement : tiré au sort" },
+    { titre: "Tremplin de 1 m : l'initiation", court: "le tremplin de 1 m", lieu: "ecole", app: "tremplin", h: 1, prof: 4, nb: 6, obj: 205, max: 545 },
+    { titre: "Tremplin de 3 m : le bain-marie", court: "le bain-marie", lieu: "bain", app: "tremplin", h: 3, prof: 5, nb: 5, obj: 238, max: 556, nouveau: "Plus haut, plus d'air : des figures à deux tours" },
+    { titre: "Plateforme de 10 m : la vrille", court: "la plateforme de 10 m", lieu: "olympique", app: "dalle", h: 10, prof: 5, nb: 5, jeu: "vrille", obj: 274, max: 641, nouveau: "La vrille : glissez de côté, une demi-vrille par geste" },
+    { titre: "Synchronisé sur le toit de la PUI", court: "le synchronisé", lieu: "toit", app: "tremplin", h: 3, prof: 5, nb: 5, jeu: "synchro", obj: 268, max: 544, nouveau: "À deux : chaque geste en même temps que l'autre" },
+    { titre: "L'éprouvette géante, à la montre", court: "l'éprouvette géante", lieu: "eprouvette", app: "tremplin", h: 4, prof: 9, nb: 99, jeu: "chrono", duree: 60, obj: 745, max: 1663, nouveau: "Le plus de points en 60 s, entrée pure : + 3 s" },
+    { titre: "Haut vol de 18 m : la falaise", court: "la falaise", lieu: "falaise", app: "rocher", h: 18, prof: 14, nb: 5, jeu: "vent", obj: 286, max: 577, nouveau: "Le vent : glissez contre la rafale, avant l'entrée" },
+    { titre: "La grotte bleue", court: "la grotte bleue", lieu: "grotte", app: "rocher", h: 9, prof: 12, nb: 5, jeu: "lumiere", obj: 350, max: 705, nouveau: "Partez à l'anneau doré, puis finissez dans le noir" },
+    { titre: "Finale de nuit : 10 m", court: "la finale de nuit", lieu: "nuit", app: "dalle", h: 10, prof: 5, nb: 5, jeu: "vrille", k: 3, obj: 334, max: 616, nouveau: "Cinq adversaires, trois places : dosez le risque" },
+    { titre: "Le couchant : deux figures par vol", court: "le couchant", lieu: "couchant", app: "rocher", h: 20, prof: 14, nb: 5, jeu: "chaine", obj: 350, max: 630, nouveau: "L'enchaînement : deux positions dans le même vol" },
+    { titre: "Synchronisé de nuit : 10 m", court: "le duo de nuit", lieu: "nuit", app: "dalle", h: 10, prof: 5, nb: 5, jeu: "synchro", k: 2, obj: 336, max: 635, nouveau: "À deux et face aux autres duos : deux places" },
+    { titre: "La tournée des hauteurs", court: "les trois hauteurs", lieu: "olympique", app: "tremplin", h: 1, hs: [1, 3, 10, 3, 10], prof: 5, nb: 5, jeu: "tournee", obj: 316, max: 535, nouveau: "Une hauteur différente à chaque plongeon" },
+    { titre: "Grande finale au tirage au sort", court: "la grande finale", lieu: "nuit", app: "dalle", h: 10, prof: 5, nb: 6, jeu: "sort", k: 1, obj: 404, max: 735, nouveau: "Vrille, vent ou enchaînement : tiré au sort" },
   ];
   const SUITE = [5, 7, 6, 4, 8, 9, 10, 11];   // au-delà des niveaux dessinés, la tournée reprend, plus relevée à chaque fois
   const AISE = [1.22, 1.16, 1.12, 1.12, 1.1, 1.06];   // les premiers niveaux pardonnent davantage
