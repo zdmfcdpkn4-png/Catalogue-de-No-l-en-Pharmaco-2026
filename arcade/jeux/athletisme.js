@@ -49,7 +49,7 @@
     { lieu: "salle", titre: "Le lancer du mortier", nouveau: "Un mortier en guise de poids : poussez du doigt", w: 0.18, place: 3, riv: [0.66, 0.93], suite: [["poids", 3], ["longueur", 2]] },
     { lieu: "pluie", titre: "La hauteur sous la pluie", nouveau: "La barre monte, et c'est vous qui la choisissez", w: 0.17, place: 3, riv: [0.684, 0.954], suite: [["hauteur", 3], ["poids", 2]] },
     { lieu: "or", titre: "Le couvercle de fût", nouveau: "Lancer en tournant, avec un couvercle de fût", w: 0.16, place: 3, riv: [0.605, 0.875], suite: [["disque", 2], ["sprint", 1], ["longueur", 2]] },
-    { lieu: "couchant", titre: "Le triple saut du couchant", nouveau: "Trois bonds : gauche, gauche, droite", w: 0.155, place: 3, riv: [0.64, 0.91], suite: [["triple", 2], ["poids", 2], ["disque", 2]] },
+    { lieu: "couchant", titre: "Le triple saut du couchant", nouveau: "Trois bonds : gauche, gauche, droite", w: 0.155, place: 3, riv: [0.622, 0.892], suite: [["triple", 2], ["poids", 2], ["disque", 2]] },
     { lieu: "vent", titre: "La seringue au grand vent", nouveau: "Un javelot sans aiguille, et des rafales", w: 0.15, place: 2, riv: [0.635, 0.905], suite: [["javelot", 2], ["triple", 2], ["sprint", 1]] },
     { lieu: "nuit", titre: "Le relais de nuit", nouveau: "Quatre relayeurs, un tube témoin à transmettre", w: 0.145, place: 2, riv: [0.706, 0.976], suite: [["relais", 1], ["javelot", 2], ["hauteur", 3]] },
     { lieu: "arene", titre: "La perche des projecteurs", nouveau: "La perche plie sous le doigt, mais elle casse", w: 0.14, place: 2, riv: [0.615, 0.885], suite: [["perche", 3], ["disque", 2], ["relais", 1]] },
