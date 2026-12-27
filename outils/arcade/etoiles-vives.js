@@ -18,7 +18,7 @@ function envelopper(c) {
 }
 const PX = new Proxy({}, { set(o, k, v) { if (v && v._coeur) envelopper(v._coeur); o[k] = v; return true; } }); Object.defineProperty(globalThis, 'PharmacoArcadeNiveaux', { get: () => PX, set: () => {} });
 const M = require('module'), charge = M._load; M._load = function () { const r = charge.apply(this, arguments); if (/arcade.jeux/.test(String(arguments[0]))) envelopper(r); return r; };
-const f = path.join(__dirname, 'etoiles.js'), m = new M(f, module); m.filename = f; m.paths = M._nodeModulePaths(__dirname); m._compile(fs.readFileSync(f, 'utf8').split(/^const [^\n]*quoi = /m)[0] + '\nmodule.exports = { brancher, coef };', f);
+const f = path.join(__dirname, 'etoiles.js'), m = new M(f, module); m.filename = f; m.paths = M._nodeModulePaths(__dirname); m._compile(fs.readFileSync(f, 'utf8').split(/^const SIMPLE = /m)[0] + '\nmodule.exports = { brancher, coef };', f);
 const dire = t => { fs.writeSync(1, '\n@@' + t + '\n'); process.exit(0); };
 try {
   const joue = m.exports.brancher(jeu), t0 = Date.now(), O = []; let bien = true;
