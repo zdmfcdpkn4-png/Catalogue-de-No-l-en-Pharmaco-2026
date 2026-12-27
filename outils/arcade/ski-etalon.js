@@ -12,27 +12,28 @@ const J = PharmacoArcadeNiveaux.ski._coeur;
 let g = 20261224; const alea = () => { g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const gauss = () => Math.sqrt(-2 * Math.log(1 - alea())) * Math.cos(6.2832 * alea());
 // rea (s) : temps entre deux décisions ; sd : erreur de direction, qui traîne ; ret (s) : retard du geste ; oubli : décisions manquées ;
-// ras : marge visée au piquet, en part de la bande dorée, et son écart ; leve : part des bosses et des sauts amortis ; tl (s) : écart du lever de doigt ; droit : part du temps passé debout sans raison.
+// ras : marge visée au piquet, en part de la bande dorée, et son écart ; leve : part des bosses et des sauts amortis ; tl (s) : écart du lever de doigt ; droit : part du temps passé debout sans raison ;
+// rel : part des portes où il lâche exprès la carre pour la relance.
 const PROFILS = {
-  adroit: { rea: .06, sd: .1, ret: .05, oubli: .02, ras: .68, dras: .17, leve: .93, tl: .05, droit: .02 },
-  moyen: { rea: .11, sd: .24, ret: .1, oubli: .08, ras: 1.1, dras: .34, leve: .68, tl: .1, droit: .14 },
-  maladroit: { rea: .17, sd: .36, ret: .15, oubli: .15, ras: 1.6, dras: .5, leve: .36, tl: .16, droit: .3 },
+  adroit: { rea: .06, sd: .1, ret: .05, oubli: .02, ras: .68, dras: .17, leve: .93, tl: .05, droit: .02, rel: .9 },
+  moyen: { rea: .11, sd: .24, ret: .1, oubli: .08, ras: 1.1, dras: .34, leve: .68, tl: .1, droit: .14, rel: .5 },
+  maladroit: { rea: .17, sd: .36, ret: .15, oubli: .15, ras: 1.6, dras: .5, leve: .36, tl: .16, droit: .3, rel: .2 },
 };
 function descendre(p, n, graine, f, mem, o) {
-  o = o || {}; const s = J.creer(n, graine, mem || {}, false, o.elan); let td = 0, file = [], b = 0, porte = -1, m = p.ras, debout = false, tdb = 0, k = 0, leve = {}, prochain = null, tk = 0; s.vmin = 99;
+  o = o || {}; const s = J.creer(n, graine, mem || {}, false, o.elan); let td = 0, file = [], b = 0, porte = -1, m = p.ras, debout = false, tdb = 0, k = 0, leve = {}, rel = false, cApp = true, bat = {}; s.vmin = 99;
   while (!s.fini && k++ < 40000) {
     if (s.inter) { J.suivante(s); td = 0; file = []; porte = -1; continue; }
-    const cle = s.p.doses ? Math.floor(s.j.z / 25) : s.gv; if (cle !== porte) { porte = cle; m = Math.max(.1, p.ras + (f - 1) * .6 + gauss() * p.dras * f) * s.p.ras; }
+    const cle = s.p.doses ? Math.floor(s.j.z / 25) : s.gv; if (cle !== porte) { porte = cle; rel = alea() < (o.rel !== undefined ? o.rel : p.rel); m = Math.max(.1, p.ras + (f - 1) * .6 + gauss() * p.dras * f) * s.p.ras; }
     if (s.t >= tdb) { tdb = s.t + .8; debout = alea() < (o.debout !== undefined ? o.debout : p.droit * f); }
-    if (s.t >= td) { td = s.t + p.rea * f * (.6 + .8 * alea()); if (alea() >= p.oubli * f) { const c = J.conseil(s, { ras: s.p.doses ? .5 : m }); b = b * .72 + gauss() * p.sd * f * .7 * Math.sqrt(p.rea / .11); file.push([s.t + p.ret * f, Math.max(-1, Math.min(1, c.dir + b))]); } }
+    if (s.t >= td) { td = s.t + p.rea * f * (.6 + .8 * alea()); if (alea() >= p.oubli * f) { const c = J.conseil(s, { ras: s.p.doses ? .5 : m, relance: rel }); cApp = c.app || alea() < .4 * p.droit; b = b * .72 + gauss() * p.sd * f * .7 * Math.sqrt(p.rea / .11); file.push([s.t + p.ret * f, Math.max(-1.6, Math.min(1.6, c.dir + b))]); } }
     while (file.length && file[0][0] <= s.t) s.dir = file.shift()[1];
     // Le lever de doigt se décide événement par événement : bien, à contretemps, ou pas du tout.
-    const v = Math.max(4, s.j.v), q = s.S.find(a => !a.fait) || null, c = s.B.find(a => !a.fait) || null, e = q && c ? (q.z < c.z ? q : c) : q || c; let app = !debout;
+    const v = Math.max(4, s.j.v), q = s.S.find(a => !a.fait) || null, c = s.B.find(a => !a.fait) || null, e = q && c ? (q.z < c.z ? q : c) : q || c; let app = !debout && cApp;
     if (e) { const te = (e.z - s.j.z) / v; if (te < .5 && !leve[e.z + '/' + s.manche]) leve[e.z + '/' + s.manche] = { bon: alea() < (o.leve !== undefined ? o.leve : p.leve), d: .12 + gauss() * p.tl * f }; const l = leve[e.z + '/' + s.manche]; if (l && l.bon && te < l.d) app = false; if (l && l.bon && te < l.d + .3 && te >= l.d) app = true; }
     for (const a of s.B) if (a.fait && s.j.z - a.z < v * .06 && leve[a.z + '/' + s.manche] && leve[a.z + '/' + s.manche].bon) app = false;
     if (s.j.air > 0) { const tf = (s.j.vy + Math.sqrt(s.j.vy * s.j.vy + 11.2 * Math.max(0, s.j.h))) / 5.6; if (!s.sol || s.sol.z !== s.gv) s.sol = { z: s.gv, bon: alea() < p.leve, d: .13 + gauss() * p.tl * f }; app = !(s.sol.bon && tf < s.sol.d) && !debout; if (s.j.air < .06) app = s.app; }
-    if (s.depart > 0) { s.levD = s.levD || { m: -1 }; if (s.levD.m !== s.manche) s.levD = { m: s.manche, bon: alea() < p.leve, d: .21 + gauss() * p.tl * .8 * f }; app = s.levD.bon; } else if (s.attDep > 0 && s.levD.bon) app = J.REGL.canon[1] - s.attDep < s.levD.d;
-    s.app = app; J.unPas(s); if (s.depart <= 0 && !s.fin && s.j.ch <= 0) s.vmin = Math.min(s.vmin, s.j.v); s.evt.length = 0;
+    if (s.depart > 0 || s.tt < J.COUPS[2] + .3) { const t = s.depart > 0 ? -s.depart : s.tt; app = false; J.COUPS.forEach((c, i) => { const cle = s.manche + '/' + i, b = bat[cle] = bat[cle] || { ok: alea() > .06 + p.droit * .4, d: .02 + gauss() * p.tl * .85 * f }; if (b.ok && t >= c + b.d && t < c + b.d + .2) app = true; }); }
+    s.app = app; J.unPas(s); if (s.depart <= 0 && !s.fin && s.j.ch <= 0) s.vmin = Math.min(s.vmin, s.tt > 1.5 ? s.j.v : 99); s.evt.length = 0;
   } return s;
 }
 const MARTEAUX = {
@@ -41,7 +42,7 @@ const MARTEAUX = {
   'doigt agité partout': (s, m) => { if (s.t >= m.t) { m.t = s.t + .16; s.dir = alea() * 2 - 1; s.app = true; } }, 'zigzag rapide': s => { s.dir = Math.sign(Math.sin(s.t * 6)); s.app = true; },
   'zigzag, une seconde par côté': s => { s.dir = Math.sign(Math.sin(s.t * 3.14)); s.app = true; }, 'zigzag lent et doux': s => { s.dir = .5 * Math.sin(s.t * 2); s.app = true; }, 'zigzag, 1,8 s par côté': s => { s.dir = .55 * Math.sign(Math.sin(s.t * 1.75)); s.app = true; },
 };
-function marteler(n, f, graine) { const s = J.creer(n, graine, {}), m = { t: 0 }; s.vmin = 99; let k = 0; while (!s.fini && k++ < 60000) { if (s.inter) { J.suivante(s); m.t = 0; continue; } if (f) f(s, m); J.unPas(s); if (s.depart <= 0 && !s.fin && s.j.ch <= 0) s.vmin = Math.min(s.vmin, s.j.v); s.evt.length = 0; } return s; }
+function marteler(n, f, graine) { const s = J.creer(n, graine, {}), m = { t: 0 }; s.vmin = 99; let k = 0; while (!s.fini && k++ < 60000) { if (s.inter) { J.suivante(s); m.t = 0; continue; } if (f) f(s, m); J.unPas(s); if (s.tt > 1.5 && !s.fin && s.j.ch <= 0) s.vmin = Math.min(s.vmin, s.j.v); s.evt.length = 0; } return s; }
 const formeDe = () => Math.max(.65, 1 + gauss() * .15), nivs = (a, d) => a ? a.split(',').map(x => x - 1) : d, graine = () => 1 + Math.floor(alea() * 1e9), pts = s => Math.min(3000, J.score(s) / s.p.coef);
 module.exports = { descendre, marteler, PROFILS, MARTEAUX, J };
 if (require.main === module) {
