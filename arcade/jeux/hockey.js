@@ -213,7 +213,7 @@
       if (T.geant && g) { const q = Math.min(3, Math.floor(s.be / T.geant)); if (q > g.perte) { g.perte = q; ev(s, "perte", g.x, 1.3, 0.3, PIECES[q]); } }
     }
     if (s.serie === REG.serieFeu) ev(s, "feu", x, y, 0); if (s.T0.duel) s.faits.push(1);
-    if (assez(s) && !s.atteint) { s.atteint = s.dec = true; ev(s, "objectif", 0, 1, 0, verser(s, Math.max(150 * coef(s), 1000 * coef(s) - s.brut))); }
+    if (assez(s) && !s.atteint) { s.atteint = s.dec = true; ev(s, "objectif", 0, 1, 0, verser(s, primeObjectif(s, s.brut))); }
     phase(s, "res");
   }
   // Ce qui a coûté le plus cher, et la seule chose à travailler la prochaine fois.
@@ -233,9 +233,10 @@
     ev(s, "arret", x, y, 0.3); if (s.mou) s.couts.tot = (s.couts.tot || 0) + 1; rater(s, "arret", s.tir.mou ? s.mou ? "Trop tôt : levez sur la passe" : "Pas armé : gardez le doigt posé" : s.G.E.con);
   }
   const conclure = (s, ok) => { s.fini = true; s.reussi = ok; ev(s, ok ? "siffle" : "siffle", 0, 1, 0, ok ? 1 : 0); };
+  const tempsGarde = (s, reste) => dix(170 * coef(s) * borne(reste / (0.4 * s.T0.temps), 0, 1)), primeObjectif = (s, brut) => Math.max(150 * coef(s), 1000 * coef(s) - brut);
   function suite(s) {
     const T0 = s.T0; if (T0.match && s.eux >= T0.eux) return conclure(s, false); if (!s.atteint && s.buts + restent(s) < T0.but) return conclure(s, false); if (s.reste <= 0) return conclure(s, assez(s));
-    if (restent(s) <= 0) { const a = dix(170 * coef(s) * borne(s.reste / (0.4 * T0.temps), 0, 1)); if (assez(s) && a > 0) { s.parts.avance = verser(s, a); ev(s, "avance", 0, 1, 0, s.parts.avance); } return conclure(s, assez(s)); }
+    if (restent(s) <= 0) { const a = tempsGarde(s, s.reste); if (assez(s) && a > 0) { s.parts.avance = verser(s, a); ev(s, "avance", 0, 1, 0, s.parts.avance); } return conclure(s, assez(s)); }
     if (s.je >= s.T.nb) entrer(s, s.ie + 1); nouvelle(s);
   }
   /* --- Un pas de temps --- */
@@ -279,8 +280,14 @@
   const ECH = [0.326, 0.187, 0.275, 0.179, 0.174, 0.184, 0.16, 0.137, 0.123, 0.103, 0.097, 0.098];
   const coef = s => 1 + s.n / 2, echelle = s => ECH[s.T0.i] * coef(s);
   const score = s => s.pts;
+  // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de l'arrivée si l'on continue au même rythme (le vrai bilan, sur une copie). À l'arrivée, c'est le score.
+  const auBout = (x, a, typ) => x + (1 - a) * (a > 0.02 ? mel(typ, x / a, a) : typ);   // x acquis au bout de la part a de la partie : le total attendu ; typ, celui d'une bonne partie ordinaire
+  function enVue(s) {
+    if (s.fini) return s.pts; const T0 = s.T0, a = borne((s.joues + (s.ph === "res" ? 0 : s.ph === "vol" ? 0.6 : 0.3 * Math.min(1, (s.tp || 0) / 2))) / T0.nb, 0, 1), f = Object.assign({}, s, { atteint: true, brut: auBout(s.brut, a, 1300 * coef(s)) });
+    verser(f, (s.atteint ? 0 : primeObjectif(s, f.brut * T0.but / T0.nb)) + tempsGarde(s, T0.temps - auBout(T0.temps - s.reste, a, 0.85 * T0.temps))); return s.pts + a * Math.max(0, f.pts - s.pts);
+  }
   const GAIN = 0.021;   // mètres de cage par point de doigt : une course du pouce de 65 points va du milieu au poteau
-  const COEUR = { GAIN, FRAPPES, CHOIX, frappeDe, arme, large, haut, sensDe, conseillee, choisir, restent, nomEtape, REG, PTS, NOMS, DUR, NIVEAUX, GARDIENS, CIBLES, REPERES, BL, BH, PAS, ECH, RCIB, tour, creer, pas, viser, centrer, tirer, feinter, passer, juge, couleur, trous, pile, pose, formes, ouverture, crosseDe, score, coef, conseil, apport, cout, GRAINES, assez, enFeu, xmax, panneauY };
+  const COEUR = { GAIN, FRAPPES, CHOIX, frappeDe, arme, large, haut, sensDe, conseillee, choisir, restent, nomEtape, REG, PTS, NOMS, DUR, NIVEAUX, GARDIENS, CIBLES, REPERES, BL, BH, PAS, ECH, RCIB, tour, creer, pas, viser, centrer, tirer, feinter, passer, juge, couleur, trous, pile, pose, formes, ouverture, crosseDe, score, enVue, coef, conseil, apport, cout, GRAINES, assez, enFeu, xmax, panneauY };
 
   /* ================= Le dessin ================= */
   const ICI = (typeof document !== "undefined" && document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, "");
@@ -712,7 +719,7 @@
   function jouer(el, opt) {
     const { cv, ctx, liberer } = monter(el, H), memo = opt.memoire || {}, s = creer(opt.niveau, opt.graine, opt.elan, memo.hockeyRetards = memo.hockeyRetards || []), T0 = s.T0, EQ = EQUIPES[T0.eq], calme = !!(window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches), tactile = !!(window.matchMedia && matchMedia("(pointer:coarse)").matches), L0 = LIEUX[T0.lieu];
     const logo = new Image(); let logoPret = false, DEC = lieu(T0.lieu, T0.hw, false, null); logo.onload = () => { logoPret = true; DEC = lieu(T0.lieu, T0.hw, false, logo); }; logo.src = ICI + "../../img/menu-pharmacogames.webp";
-    let dev = -9, tv = 0, avant = performance.now(), clos = false, arrete = false, minuterie = 0, direct = -1, dernier = 0, leger = PALIER, lent = 0, fiche = !!opt.fiche, secousse = 0, fete = 0, sirene = 0, tremble = 0, filet = [9, 0, 0], ralenti = 0, allure = 1, touchee = null, roule = 0, rouge = 0, batP = 0, eclatP = 0, batC = -9, plaque = 0, batM = 0, batB = 0, garde = 1, cz = s.z + VUE.z - REG.TZ, mur = s.pp, choc = [0, 0, 0], etir = 0, vers = null, annonce = null, aide = 0; if (opt.espion) opt.espion(s);
+    let dev = -9, tv = 0, avant = performance.now(), clos = false, arrete = false, minuterie = 0, direct = -1, vueE = -1, dernier = 0, leger = PALIER, lent = 0, fiche = !!opt.fiche, secousse = 0, fete = 0, sirene = 0, tremble = 0, filet = [9, 0, 0], ralenti = 0, allure = 1, touchee = null, roule = 0, rouge = 0, batP = 0, eclatP = 0, batC = -9, plaque = 0, batM = 0, batB = 0, garde = 1, cz = s.z + VUE.z - REG.TZ, mur = s.pp, choc = [0, 0, 0], etir = 0, vers = null, annonce = null, aide = 0; if (opt.espion) opt.espion(s);
     const h = Math.random, grains = [], mots = [], ondes = [], confettis = [], flocons = [], vols = [], pieces = [], gs = gestes ? gestes(opt.memoire, opt.niveau) : () => { }; for (let i = 0; i < (L0.neige2 || 0); i++) flocons.push([h() * W, h() * H, 0.5 + h() * 1.4]); const E = { ctx, calme };
     const places = { "-1": { i: 0, vis: 0, act: "", tA: -9, gl: 0 }, "1": { i: 1, vis: 0, act: "", tA: -9, gl: 0 } }, place = c => { const P1 = places[c]; if (P1.x === undefined) { P1.x = c * REG.TX; P1.z = REG.TZ; } return P1; };
     const dire = (t, x, y, z, c, px, d) => { for (const m of mots) if (Math.abs(m.y - y) < 0.4 && m.t < 0.6) m.dec += 22; mots.push({ m: t, x, y, z, c: c || C, px: px || 18, t: 0, d: d || 0.95, dec: 0 }); if (mots.length > 5) mots.shift(); };
@@ -878,9 +885,9 @@
     const arret = boucle(() => {
       const t = performance.now(), dt = Math.min(0.5, Math.max(0, (t - avant) / 1000)); avant = t; if (leger < 3 && dt < 0.5 && tv > 0.4) { lent = dt > 0.0357 ? lent + dt : Math.max(0, lent - dt * 2); if (lent > (leger ? 1.4 : 2)) { lent = 0; PALIER = ++leger; } } finesse(); tv += dt; if (tv > garde) { garde = tv + 1.5; if (purge(DEC.ciel) || purge(DEC.sol.c)) { for (const k in PEINTS) if (PEINTS[k] === DEC) { delete PEINTS[k]; ORDRE.splice(ORDRE.indexOf(k), 1); } DEC = lieu(T0.lieu, T0.hw, false, logoPret ? logo : null); FIXE = null; } }
       if (!clos && !fiche) {
-        commandes(dt); if (ralenti > 0) ralenti -= dt; allure += ((ralenti > 0 ? 0.3 : 1) - allure) * (1 - Math.exp(-dt * (ralenti > 0 ? 14 : 7))); pas(s, dt * allure); reagir(); const reste = s.geste && !s.fini ? s.reste : 99, fin = reste > 0 && reste <= 5; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ serie: s.serie, chrono: reste, puissance: s.ph === "vise" && s.v.on ? borne(1 - s.bt / 0.8, 0, 1) : 0 }); if (fin && tv - batC > 0.97) { batC = tv; son("coeur"); } if (!calme) rouge += ((fin ? 1 - reste * 0.14 : 0) - rouge) * Math.min(1, dt * 4); if (opt.onScore && tv - dernier > 0.05) { const v = score(s); if (v > direct) { direct = v; dernier = tv; opt.onScore(v); } }
+        commandes(dt); if (ralenti > 0) ralenti -= dt; allure += ((ralenti > 0 ? 0.3 : 1) - allure) * (1 - Math.exp(-dt * (ralenti > 0 ? 14 : 7))); pas(s, dt * allure); reagir(); const reste = s.geste && !s.fini ? s.reste : 99, fin = reste > 0 && reste <= 5; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ serie: s.serie, chrono: reste, puissance: s.ph === "vise" && s.v.on ? borne(1 - s.bt / 0.8, 0, 1) : 0 }); if (fin && tv - batC > 0.97) { batC = tv; son("coeur"); } if (!calme) rouge += ((fin ? 1 - reste * 0.14 : 0) - rouge) * Math.min(1, dt * 4); if (opt.onScore && tv - dernier > 0.05) { const v = score(s); const en = Math.round(enVue(s) / 10) * 10; if (v > direct || en !== vueE) { direct = Math.max(direct, v); vueE = en; dernier = tv; opt.onScore(direct, en); } }
         if (s.fini) {
-          clos = true; lache(); const st = s.stats; if (s.reussi) { fete = 2; sirene = 1.4; vib("bravo"); if (!calme) for (let i = 0; i < 60; i++) confettis.push([h() * W, 40 - h() * 300, [O, P, V, Y, "#5FBF97"][i % 5], 100 + h() * 90, h() * 6.3]); } else vib("fin"); if (opt.onScore && score(s) > direct) opt.onScore(score(s));
+          clos = true; lache(); const st = s.stats; if (s.reussi) { fete = 2; sirene = 1.4; vib("bravo"); if (!calme) for (let i = 0; i < 60; i++) confettis.push([h() * W, 40 - h() * 300, [O, P, V, Y, "#5FBF97"][i % 5], 100 + h() * 90, h() * 6.3]); } else vib("fin"); if (opt.onScore) opt.onScore(score(s), enVue(s));
           const detail = [bilan(), st.parfaits ? pl(st.parfaits, "tir foudroyant", "tirs foudroyants") : "", st.reprises ? pl(st.reprises, "reprise", "reprises") : "", st.dribbles ? pl(st.dribbles, "feinte", "feintes") : "", st.bandes ? pl(st.bandes, "but par la bande", "buts par la bande") : "", s.panos ? pl(s.panos, "panoplie", "panoplies") : "", st.serie > 1 ? "série de " + st.serie : ""].filter(Boolean).join(", ");
           minuterie = setTimeout(() => { arret(); liberer(); retirer(); if (!arrete) opt.onFin({ reussi: s.reussi, score: score(s), detail, stats: Object.assign({}, st) }); }, 2300);
         }
