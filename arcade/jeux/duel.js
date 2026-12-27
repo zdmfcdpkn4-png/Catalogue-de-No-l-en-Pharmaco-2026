@@ -45,7 +45,7 @@
   // g : la suite des gestes ; « !r » : l'adversaire riposte au milieu, on garde. et : difficulté, en étoiles. Dans un même carnet, aucun combo n'est le début d'un autre.
   const COMBOS = {
     u: { nom: "Un, deux", g: ["J", "J"], et: 1 }, v: { nom: "Poing, pied", g: ["J", "O"], et: 1 }, t: { nom: "Triple botte", g: ["O", "O", "J"], et: 2 },
-    f: { nom: "Fauche", g: ["J", "bO"], et: 1 }, w: { nom: "Onde de choc", g: ["J", "J", "P"], et: 2 }, k: { nom: "Double talon", g: ["O", "O", "P"], et: 2 },
+    f: { nom: "Fauche", g: ["J", "bO"], et: 1 }, w: { nom: "Onde de choc", g: ["J", "J", "P"], et: 2 },
     e: { nom: "Percée", g: ["dJ", "O"], et: 1 }, a: { nom: "Envol", g: ["bJ", "O", "P"], et: 3 },
     c: { nom: "Queue de comète", g: ["dO", "J", "P"], et: 2 }, y: { nom: "Rafale", g: ["J", "J", "J", "dJ"], et: 3 },
     g: { nom: "Geyser", g: ["bP", "hJ"], et: 3 }, s: { nom: "Cyclone", g: ["O", "dO", "bO", "hO"], et: 4 },
