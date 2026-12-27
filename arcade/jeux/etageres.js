@@ -10,64 +10,66 @@
   const mulberry = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
   /* ================= Le cœur ================= */
-  const REG = { marche: 108, charge: 0.05, grimpe: 96, saut: 278, g: 900, prise: 15, tampon: 0.15, sursis: 0.1, etourdi: 0.6, abri: 2.2, porte: 3,
+  const coef = n => 1 + n / 2, BAR = { lots: 500, groupe: 230, or: 120, range: 250, temps: 500, record: 200, propre: [400, 345, 300, 170, 0] };
+  const REG = { paire: 0.4, marche: 108, charge: 0.05, grimpe: 96, saut: 278, g: 900, prise: 15, tampon: 0.15, sursis: 0.1, etourdi: 0.6, abri: 2.2, porte: 3,
     casseE: 1.7, repareE: 7, casseP: 0.55, repareP: 3.5, froid: 20, chuteF: 90 };
   // Un plan. duree : le chrono ; tb : bornes du bonus de temps (s) ; sols : [x1, x2, y, genre, vitesse du tapis] ; ech : [x, y du bas, y du haut, 1 si elle casse] ; plates : { l, v, pause, arrets: [[x, y], …] } (x : bord gauche)
   // lots : [x, y, couleur] ; trappes : [x, y, couleur] ; ors : places du lot d'or ; dangers : bobines (src : [x, y, sens]), chariots [x1, x2, y, v],
   // glacons [x, y du plafond, y du sol], vapeurs [x, y, décalage], drones [x1, y1, x2, y2, durée d'un trajet].
+  // suite : la seconde commande (à partir du niveau 4), livrée au même endroit une fois la première finie ; plus : secondes ajoutées ; ses dangers, déjà connus, s'ajoutent à ceux du lieu.
   const PLANS = [
-    { lieu: "reserve", titre: "La réserve du matin", but: "lots à porter au passe-plat", H: VH, duree: 84, tb: [16, 54], depart: [180, 440],
+    { lieu: "reserve", titre: "La réserve du matin", but: "lots à porter au passe-plat", H: VH, duree: 84, tb: [24.3, 74], depart: [180, 440],
       sols: [[0, 360, 440], [0, 150, 364], [190, 360, 364], [60, 360, 288], [0, 206, 212], [246, 360, 212], [84, 360, 136]],
       ech: [[112, 440, 364], [300, 440, 364], [84, 364, 288], [232, 364, 288], [150, 288, 212], [322, 288, 212], [112, 212, 136], [276, 212, 136]],
-      lots: [[28, 364], [336, 364], [30, 212], [330, 136]], trappes: [[180, 440]], ors: [[92, 136], [200, 136], [190, 212]],
+      lots: [[28, 364], [336, 364], [30, 212], [330, 136], [196, 288]], trappes: [[180, 440]], ors: [[92, 136], [200, 136], [190, 212]],
       bobines: { cad: 6.2, v: 58, src: [[360, 288, -1], [0, 364, 1], [360, 136, -1]] } },
-    { lieu: "quai", titre: "Le quai au couchant", but: "lots à charger dans le camion", nouveau: "Des tapis roulants et un chariot autoguidé", H: VH, duree: 82, tb: [18, 59], depart: [180, 440],
+    { lieu: "quai", titre: "Le quai au couchant", but: "lots à charger dans le camion", nouveau: "Des tapis roulants et un chariot autoguidé", H: VH, duree: 82, tb: [41.3, 97], depart: [180, 440],
       sols: [[0, 360, 440], [0, 360, 364, "tapis", -34], [0, 132, 288, "tapis", 34], [172, 360, 288, "tapis", -34], [44, 318, 212, "tapis", 34], [0, 112, 136], [146, 216, 136], [250, 360, 136]],
       ech: [[64, 440, 364], [262, 440, 364], [104, 364, 288], [300, 364, 288], [72, 288, 212], [206, 288, 212], [92, 212, 136], [180, 212, 136], [292, 212, 136]],
-      lots: [[330, 288], [28, 288], [300, 212], [332, 136], [28, 136]], trappes: [[330, 440]], ors: [[180, 136], [60, 212], [28, 364]],
+      lots: [[330, 288], [28, 288], [300, 212], [332, 136], [28, 136], [336, 364]], trappes: [[330, 440]], ors: [[180, 136], [60, 212], [28, 364]],
       chariots: [[60, 276, 440, 52]], bobines: { cad: 6.6, v: 60, src: [[0, 212, 1], [360, 364, -1]] } },
-    { lieu: "froid", titre: "La chambre froide", but: "lots à livrer sans les réchauffer", nouveau: "Ça glisse, ça goutte, et le lot tiédit en main", H: VH, duree: 72, tb: [24, 63], depart: [300, 288], froid: true,
+    { lieu: "froid", titre: "La chambre froide", but: "lots à livrer sans les réchauffer", nouveau: "Ça glisse, ça goutte, et le lot tiédit en main", H: VH, duree: 72, tb: [50, 110], depart: [300, 288], froid: true, gr: 4.8,
       sols: [[0, 360, 440, "glace"], [0, 122, 364], [162, 360, 364, "glace"], [0, 202, 288, "glace"], [240, 360, 288], [0, 360, 212, "glace"], [0, 160, 136], [198, 360, 136]],
       ech: [[60, 440, 364], [250, 440, 364], [96, 364, 288], [280, 364, 288], [40, 288, 212], [322, 288, 212], [130, 212, 136], [236, 212, 136]],
       lots: [[28, 440], [332, 440], [180, 364], [26, 212], [28, 136], [332, 136]], trappes: [[262, 288]], ors: [[150, 288], [180, 440], [180, 212]],
       glacons: [[90, 146, 212], [200, 222, 288], [180, 146, 212], [300, 146, 212], [110, 298, 364], [210, 298, 364], [310, 298, 364], [140, 374, 440], [220, 374, 440]], cadG: 0.95, drones: [[30, 418, 330, 418, 6.4]] },
-    { lieu: "cage", titre: "La cage du monte-charge", but: "lots à livrer d'étage en étage", nouveau: "Deux monte-charge, huit étages, des drones", H: 720, duree: 86, tb: [30, 77], depart: [180, 464],
+    { lieu: "cage", titre: "La cage du monte-charge", but: "lots à livrer d'étage en étage", nouveau: "Des monte-charge, et une seconde commande", H: 720, duree: 86, tb: [43, 100], depart: [180, 464],
       sols: [[0, 360, 692], [0, 98, 616], [262, 360, 616], [152, 208, 616], [0, 98, 540], [152, 208, 540], [262, 360, 540], [0, 98, 464], [152, 208, 464], [262, 360, 464], [0, 98, 388], [152, 208, 388], [262, 360, 312], [152, 208, 312], [0, 98, 236], [152, 208, 236], [262, 360, 236], [0, 98, 160], [152, 208, 160], [262, 360, 160]],
       ech: [[180, 692, 616], [180, 540, 464], [180, 388, 312], [40, 464, 388], [320, 540, 464], [320, 312, 236], [180, 236, 160], [40, 616, 540]],
       plates: [{ l: 50, v: 84, pause: 1, arrets: [[100, 692], [100, 616], [100, 540], [100, 464]] }, { l: 50, v: 84, pause: 1, dep: 0.4, arrets: [[100, 388], [100, 236], [100, 160]] },
         { l: 50, v: 84, pause: 1, dep: 0.5, arrets: [[210, 692], [210, 616], [210, 540], [210, 464]] }, { l: 50, v: 84, pause: 1, dep: 0.1, arrets: [[210, 312], [210, 236], [210, 160]] }],
-      lots: [[334, 616], [28, 388], [334, 312], [28, 160], [334, 160]], trappes: [[164, 464]], ors: [[334, 692], [28, 692], [28, 236]],
-      drones: [[30, 596, 330, 596, 7.4], [30, 444, 330, 444, 8], [330, 216, 30, 216, 7]] },
-    { lieu: "nuit", titre: "Le sous-sol, de nuit", but: "lots à retrouver à la frontale", nouveau: "Coupure de courant, vapeur, échelles fatiguées", H: VH, duree: 50, tb: [19, 50], depart: [40, 440], nuit: true,
+      lots: [[334, 616], [28, 388], [334, 312], [180, 236]], suite: { plus: 40, lots: [[28, 616], [330, 464]], bobines: { cad: 6, v: 60, src: [[0, 464, 1], [360, 616, -1]] } }, trappes: [[164, 464]], ors: [[334, 692], [28, 692], [28, 236]],
+      drones: [[30, 596, 330, 596, 8.4], [30, 444, 330, 444, 9], [330, 216, 30, 216, 8]] },
+    { lieu: "nuit", titre: "Le sous-sol, de nuit", but: "lots à retrouver à la frontale", nouveau: "Coupure de courant, vapeur, échelles fatiguées", H: VH, duree: 50, tb: [51, 111], depart: [40, 440], nuit: true,
       sols: [[0, 360, 440], [0, 232, 364], [272, 360, 364], [0, 92, 288], [130, 360, 288], [0, 240, 212], [278, 360, 212], [60, 360, 136]],
       ech: [[130, 440, 364, 1], [316, 440, 364], [36, 364, 288], [190, 364, 288, 1], [300, 364, 288], [66, 288, 212, 1], [214, 288, 212], [330, 288, 212, 1], [100, 212, 136], [306, 212, 136, 1]],
-      lots: [[332, 440], [30, 364], [334, 364], [26, 212], [334, 136], [70, 136]], trappes: [[160, 288]], ors: [[200, 136], [230, 440], [26, 288]],
+      lots: [[332, 440], [30, 364], [334, 364], [26, 212], [334, 136], [70, 136]], suite: { plus: 34, lots: [[334, 288], [26, 440], [334, 212], [200, 364]], chariots: [[90, 300, 440, 48]] }, trappes: [[160, 288]], ors: [[200, 136], [230, 440], [26, 288]],
       vapeurs: [[220, 440, 0], [90, 364, 1.4], [260, 288, 2.6], [150, 212, 0.8], [230, 136, 2]], bobines: { cad: 2.1, v: 80, src: [[360, 288, -1], [0, 440, 1], [360, 136, -1]] } },
-    { lieu: "verre", titre: "La verrerie", but: "caisses de flacons à livrer entières", nouveau: "Lots fragiles, tablettes qui cèdent sous le pas", H: VH, duree: 72, tb: [27, 74], depart: [320, 440], fragile: true,
+    { lieu: "verre", titre: "La verrerie", but: "caisses de flacons à livrer entières", nouveau: "Lots fragiles, tablettes qui cèdent sous le pas", H: VH, duree: 78, tb: [52.8, 114], depart: [320, 440], fragile: true,
       sols: [[0, 360, 440], [0, 110, 364], [110, 170, 364, "cede"], [170, 260, 364], [300, 360, 364], [0, 70, 288], [104, 150, 288], [150, 214, 288, "cede"], [214, 360, 288], [0, 130, 212], [130, 194, 212, "cede"], [194, 296, 212], [44, 128, 136], [162, 226, 136, "cede"], [226, 360, 136]],
       ech: [[40, 440, 364], [230, 440, 364], [326, 440, 364], [30, 364, 288], [128, 364, 288], [326, 364, 288], [54, 288, 212], [246, 288, 212], [84, 212, 136], [270, 212, 136]],
-      lots: [[90, 364], [24, 288], [236, 288], [24, 212], [284, 212], [56, 136], [334, 136]], trappes: [[180, 440]], ors: [[194, 136], [334, 288], [250, 364]],
-      drones: [[20, 192, 290, 192, 5.6], [340, 344, 180, 344, 5]], bobines: { cad: 3.3, v: 76, src: [[0, 364, 1], [360, 136, -1]] } },
-    { lieu: "tri", titre: "Le centre de tri", but: "lots à trier : bleus à gauche, orange à droite", nouveau: "Deux passe-plats, des tapis qui s'inversent", H: VH, duree: 95, tb: [36, 88], depart: [180, 440], inverse: 8,
+      lots: [[90, 364], [24, 288], [236, 288], [24, 212], [284, 212], [56, 136], [334, 136]], suite: { plus: 36, lots: [[334, 364], [24, 440], [130, 288]], vapeurs: [[200, 440, 0], [250, 288, 2]] }, trappes: [[180, 440]], ors: [[194, 136], [334, 288], [250, 364]],
+      drones: [[20, 192, 290, 192, 6.6], [340, 344, 180, 344, 6]], bobines: { cad: 4.2, v: 70, src: [[0, 364, 1], [360, 136, -1]] } },
+    { lieu: "tri", titre: "Le centre de tri", but: "lots à trier : bleus à gauche, orange à droite", nouveau: "Deux passe-plats, des tapis qui s'inversent", H: VH, duree: 95, tb: [78.5, 150], depart: [180, 440], inverse: 8, gr: 5,
       sols: [[0, 360, 440], [0, 164, 364, "tapis", 40], [196, 360, 364, "tapis", -40], [40, 320, 288, "tapis", 36], [0, 120, 212, "tapis", -36], [150, 210, 212], [240, 360, 212, "tapis", 36], [0, 360, 136, "tapis", -34]],
       ech: [[90, 440, 364], [270, 440, 364], [60, 364, 288], [300, 364, 288], [150, 364, 288], [104, 288, 212], [180, 288, 212], [256, 288, 212], [40, 212, 136], [180, 212, 136], [320, 212, 136]],
-      lots: [[335, 364, "b"], [180, 288, "o"], [28, 212, "o"], [335, 212, "b"], [90, 136, "o"], [270, 136, "b"], [335, 136, "o"], [28, 364, "b"]], trappes: [[26, 440, "b"], [334, 440, "o"]], ors: [[180, 212], [28, 136], [180, 136]],
+      lots: [[335, 364, "b"], [180, 288, "o"], [28, 212, "o"], [335, 212, "b"], [90, 136, "o"], [270, 136, "b"]], suite: { plus: 50, lots: [[335, 136, "o"], [28, 364, "b"], [290, 288, "b"], [80, 212, "o"]], drones: [[30, 196, 330, 196, 6.6], [330, 348, 30, 348, 7]] }, trappes: [[26, 440, "b"], [334, 440, "o"]], ors: [[180, 212], [28, 136], [180, 136]],
       chariots: [[90, 270, 440, 46]], bobines: { cad: 5.6, v: 66, src: [[0, 288, 1], [360, 136, -1], [360, 212, -1]] } },
-    { lieu: "robot", titre: "Le transstockeur emballé", but: "arrêts d'urgence à enclencher", nouveau: "Le patron : ses fourches frappent où vous êtes", H: VH, duree: 70, tb: [20, 52], depart: [180, 440], patron: 1,
+    { lieu: "robot", titre: "Le transstockeur emballé", but: "arrêts d'urgence à enclencher", nouveau: "Le patron : ses fourches frappent où vous êtes", H: VH, duree: 70, tb: [64, 129], depart: [180, 440], patron: 1,
       sols: [[0, 360, 440], [0, 160, 364], [200, 360, 364], [0, 360, 288], [0, 160, 212], [200, 360, 212], [44, 316, 136]],
       ech: [[40, 440, 364], [140, 440, 364], [220, 440, 364], [320, 440, 364], [80, 364, 288], [280, 364, 288], [40, 288, 212], [140, 288, 212], [220, 288, 212], [320, 288, 212], [100, 212, 136], [260, 212, 136]],
-      lots: [[26, 364], [334, 288], [26, 212], [300, 136], [334, 440], [180, 288], [26, 440], [334, 212]], trappes: [[180, 440]], ors: [[60, 136], [334, 364], [26, 288]],
+      lots: [[26, 364], [334, 288], [26, 212], [300, 136], [334, 440], [180, 288], [26, 440], [334, 212]], suite: { plus: 44, lots: [[146, 364], [60, 136], [214, 212], [250, 288], [340, 364], [146, 212], [26, 212], [334, 440]], vapeurs: [[110, 440, 0], [250, 440, 2.2]] }, trappes: [[180, 440]], ors: [[60, 136], [334, 364], [26, 288]],
       bobines: { cad: 4.6, v: 72, src: [[0, 440, 1], [360, 288, -1]] } },
-    { lieu: "toit", titre: "Le toit sous la neige", but: "lots à porter à l'héliport", nouveau: "Des rafales, et des nacelles pour traverser", H: 600, duree: 84, tb: [26, 67], depart: [60, 572], vent: 1,
+    { lieu: "toit", titre: "Le toit sous la neige", but: "lots à porter à l'héliport", nouveau: "Des rafales, et des nacelles pour traverser", H: 600, duree: 84, tb: [75.5, 146], depart: [60, 572], vent: 1,
       sols: [[0, 360, 572], [0, 150, 496], [222, 360, 496], [0, 90, 420], [270, 360, 420], [130, 230, 420], [0, 120, 344], [240, 360, 344], [0, 80, 268], [140, 220, 268], [280, 360, 268], [60, 150, 192], [210, 360, 192], [110, 250, 116]],
       ech: [[120, 572, 496], [250, 572, 496], [40, 496, 420], [310, 496, 420], [70, 420, 344], [290, 420, 344], [30, 344, 268], [328, 344, 268], [320, 268, 192], [70, 268, 192], [130, 192, 116], [230, 192, 116], [180, 420, 268]],
       plates: [{ l: 46, v: 42, pause: 1, arrets: [[122, 344], [192, 344]] }],
-      lots: [[334, 572], [26, 496], [334, 420], [26, 344], [334, 344], [26, 268], [336, 192]], trappes: [[180, 116]], ors: [[180, 420], [180, 268], [336, 268]],
+      lots: [[334, 572], [26, 496], [334, 420], [26, 344], [334, 344], [26, 268], [336, 192]], suite: { plus: 48, lots: [[26, 572], [336, 496], [26, 420], [140, 420]], bobines: { cad: 5.4, v: 66, src: [[360, 496, -1], [0, 572, 1]] } }, trappes: [[180, 116]], ors: [[180, 420], [180, 268], [336, 268]],
       drones: [[20, 476, 340, 476, 6], [340, 172, 60, 172, 5.4], [20, 324, 340, 324, 6.6]], glacons: [[180, 60, 268], [60, 278, 344], [300, 278, 344], [320, 60, 192], [180, 280, 420]], cadG: 1.6 },
-    { lieu: "mousse", titre: "La marée de mousse", but: "lots à sauver entre deux marées", nouveau: "La laverie déborde : la mousse monte et descend", H: 640, duree: 112, tb: [42, 97], depart: [180, 232], maree: { bas: 640, haut: 402, T: 19 },
+    { lieu: "mousse", titre: "La marée de mousse", but: "lots à sauver entre deux marées", nouveau: "La laverie déborde : la mousse monte et descend", H: 640, duree: 112, tb: [94, 172], depart: [180, 232], maree: { bas: 640, haut: 402, T: 19 },
       sols: [[0, 360, 612], [0, 140, 536], [220, 360, 536], [60, 300, 460], [0, 120, 384], [160, 360, 384], [0, 210, 308], [250, 360, 308], [80, 360, 232], [0, 160, 156], [200, 360, 156]],
       ech: [[100, 612, 536], [260, 612, 536], [84, 536, 460], [280, 536, 460], [180, 612, 460], [90, 460, 384], [240, 460, 384], [40, 384, 308], [190, 384, 308], [330, 384, 308], [110, 308, 232], [270, 308, 232], [140, 232, 156], [230, 232, 156]],
-      lots: [[28, 612], [334, 612], [28, 536], [334, 536], [180, 460], [26, 384], [336, 384], [28, 156]], trappes: [[334, 156]], ors: [[180, 612], [336, 308], [26, 308]],
+      lots: [[28, 612], [334, 612], [28, 536], [334, 536], [180, 460], [26, 384], [336, 384], [28, 156]], suite: { plus: 56, lots: [[180, 384], [100, 156], [340, 232], [28, 308]], drones: [[330, 212, 90, 212, 6.6], [30, 364, 330, 364, 7]] }, trappes: [[334, 156]], ors: [[180, 612], [336, 308], [26, 308]],
       vapeurs: [[80, 308, 0], [220, 232, 1.8], [300, 384, 1]], bobines: { cad: 4.8, v: 74, src: [[360, 232, -1], [0, 308, 1], [0, 156, 1]] } },
   ];
   // Au-delà des dix lieux : les mêmes, en plus vif, sous un autre jour, sans fin.
@@ -75,8 +77,9 @@
   function plan(n) {
     n = Math.max(0, n | 0);
     const tour = n < 10 ? 0 : 1 + Math.floor((n - 10) / 10), i = n < 10 ? n : RETOUR[(n - 10) % 10], b = PLANS[i], p = Object.assign({}, b), dur = n < 10 ? 0 : n - 9;
-    p.n = n; p.i = i; p.k = dur ? 1.12 + dur * 0.1 : 1; p.quota = b.lots.length; if (dur) { p.duree = Math.max(b.duree * 0.6, b.duree * (0.92 - dur * 0.028)); p.titre = b.court || COURT[i] + ", " + SUITE[(tour - 1 + n) % 4]; delete p.nouveau; if (n % 3 === 1) p.nouveau = "Le lieu revient, plus vif, avec moins de temps"; }
-    p.objectif = p.quota + " " + b.but; return p;
+    p.n = n; p.i = i; p.k = dur ? 1.25 + dur * 0.2 : 1; p.quota = b.lots.length + (b.suite ? b.suite.lots.length : 0); if (b.suite) p.tout = Object.assign({}, ...["bobines", "chariots", "drones", "vapeurs", "glacons"].map(c => ({ [c]: b.suite[c] ? c === "bobines" ? b.suite[c] : (b[c] || []).concat(b.suite[c]) : b[c] })));
+    p.lotV = Math.round(BAR.lots / p.quota * coef(n) / 10) * 10; p.prime = 1000 * coef(n) - p.quota * p.lotV; if (dur) { p.duree = Math.max(b.duree * 0.6, b.duree * (0.88 - dur * 0.04)); if (b.suite) p.suite = Object.assign({}, b.suite, { plus: b.suite.plus * Math.max(0.6, 0.88 - dur * 0.04) }); p.titre = b.court || COURT[i] + ", " + SUITE[(tour - 1 + n) % 4]; delete p.nouveau; if (n % 3 === 1) p.nouveau = "Le lieu revient, plus vif, avec moins de temps"; }
+    p.objectif = p.quota + " " + b.but; return p;                                  // en deux commandes à partir du monte-charge
   }
   const COURT = ["Réserve", "Quai", "Chambre froide", "Monte-charge", "Sous-sol", "Verrerie", "Centre de tri", "Transstockeur", "Toit", "Laverie"];
 
@@ -93,16 +96,31 @@
   const maree = (s, t) => { const m = s.p.maree; if (!m) return 1e9; const u = (t % m.T) / m.T, q = u < 0.42 ? 0 : u < 0.62 ? doux((u - 0.42) / 0.2) : u < 0.78 ? 1 : 1 - doux((u - 0.78) / 0.22); return mel(m.bas, m.haut, q); };
   const vTapis = (s, q) => q[3] === "tapis" ? q[4] * (s.p.inverse && Math.floor(s.t / s.p.inverse) % 2 ? -1 : 1) : 0;
 
+  const dg = s => s.vague ? s.p.tout : s.p;                                         // les dangers en service
+  // Même épreuve pour tous à un niveau donné (numéros choisis par outils/arcade/equite.js). Un tirage par sorte de hasard : ce que fait le joueur n'en décale aucun.
+  const TIRAGES = [8, 4, 6, 1, 0, 1, 4, 7, 7, 5];
+  const tirage = n => PharmacoSocle.graineNiveau ? PharmacoSocle.graineNiveau("etageres", n, TIRAGES[n]) : 1 + n;
   function creer(p, graine, reserve) {
-    const s = { p, t: 0, acc: 0, h: mulberry(graine || 1), cmd: { gx: 0, gy: 0 }, saute: 0, sursis: 0, casques: (p.n < 3 ? 4 : 3) + (reserve ? 1 : 0), casquesMax: (p.n < 3 ? 4 : 3) + (reserve ? 1 : 0), etourdi: 0, abri: 0,
+    const G = (graine || 1) | 0, s = { p, t: 0, acc: 0, h: mulberry(G), hb: mulberry(G ^ 0x5bd1e995), hg: mulberry(G ^ 0x2f0b4c47), hp: mulberry(G ^ 0x71c9a8d3), vague: 0, total: 0, gains: [], grp: 0, limite: p.duree, jauge: p.duree, cmd: { gx: 0, gy: 0 }, saute: 0, sursis: 0, casques: (p.n < 6 ? 4 : 3) + (reserve ? 1 : 0), casquesMax: (p.n < 6 ? 4 : 3) + (reserve ? 1 : 0), etourdi: 0, abri: 0,
       j: { x: p.depart[0], y: p.depart[1], vx: 0, vy: 0, etat: "air", sol: null, pf: null, ech: null, vu: 1, pas: 0, haut: p.depart[1] },
       lots: p.lots.map((l, i) => ({ i, x: l[0], y: l[1], c: l[2] || "", etat: 0, t: 0, chaud: 0, depuis: 0 })), or: null, orT: p.duree * (p.n ? 0.16 : 0.12), mains: [],
       ech: p.ech.map(() => ({ use: 0, hs: 0 })), sols: p.sols.map(() => ({ use: 0, hs: 0 })), plates: (p.plates || []).map(q => plate(q, 0, p.k)), bobines: [], glaces: [], prochB: 2.4, prochG: 2.5, alerte: null,
-      patron: null, faits: 0, groupes: 0, triples: 0, or1: 0, chocs: 0, grpPts: 0, orPts: 0, fini: false, reussi: false, panne: "", evts: [], reste: p.duree };
-    if (p.patron) { s.patron = { x: 180, y: 440, etat: "suit", t: 2, coups: 0 }; s.ordre = s.lots.map(l => l.i); for (let i = s.ordre.length - 1; i > 0; i--) { const k = Math.floor(s.h() * (i + 1)); [s.ordre[i], s.ordre[k]] = [s.ordre[k], s.ordre[i]]; } s.actif = s.ordre[0]; s.actifT = 0; }
+      patron: null, faits: 0, groupes: 0, triples: 0, or1: 0, chocs: 0, grpPts: 0, fini: false, reussi: false, panne: "", evts: [], reste: p.duree };
+    if (p.patron) { s.patron = { x: 180, y: 440, etat: "suit", t: 2, coups: 0 }; s.ordre = melange(s, s.lots.map(l => l.i)); s.actif = s.ordre[0]; s.actifT = 0; }
     return s;
   }
+  const melange = (s, L) => { for (let i = L.length - 1; i > 0; i--) { const k = Math.floor(s.h() * (i + 1)); [L[i], L[k]] = [L[k], L[i]]; } return L; };
   const dit = (s, k, o) => s.evts.push(Object.assign({ k }, o));
+  // Le seul compteur de points : tout ce qui rapporte passe ici, en points d'arcade, et le jeu affiche exactement ce nombre.
+  const gagne = (s, mot, v) => { v = Math.round(v / 10) * 10; if (v > 0) { s.total += v; s.gains.push([mot, v]); } return Math.max(0, v); };
+  // La part des livraisons groupées, versée au fil de l'eau : total visé moins ce qui est déjà versé, sans perte d'arrondi.
+  const groupe = (s, w) => { s.grp = Math.min(1, s.grp + w); const v = Math.round(BAR.groupe * s.grp * coef(s.p.n) / 10) * 10 - s.grpPts; s.grpPts += v; return v; };
+  // La seconde commande : d'autres lots, du temps, un casque rendu, et un danger de plus, connu.
+  function seconde(s) {
+    const q = s.p.suite; s.vague = 1; s.limite += q.plus; s.reste = s.jauge = s.limite - s.t; s.abri = Math.max(s.abri, REG.abri); const rendu = s.casques < s.casquesMax; if (rendu) s.casques++;
+    q.lots.forEach(l => s.lots.push({ i: s.lots.length, x: l[0], y: l[1], c: l[2] || "", etat: 0, t: 0, chaud: 0, depuis: 0 })); dit(s, "seconde", { x: s.j.x, y: s.j.y - 60, nb: q.lots.length, plus: q.plus, rendu });
+    if (!s.or) s.orT = s.or1 ? 0 : 4;
+  }
   // Le lot repart à sa place (choc, casse, lot réchauffé).
   const rendre = (s, l, pourquoi) => { l.etat = 0; l.chaud = 0; dit(s, pourquoi, { x: s.j.x, y: s.j.y - 40 }); };
   function choc(s, cause) {
@@ -115,13 +133,15 @@
   function poser(s, y, i, k) { const j = s.j; j.y = y; j.vy = 0; j.etat = "sol"; j.sol = i; j.pf = k; if (s.p.fragile && y - j.haut > REG.chuteF) { const b = s.mains.filter(l => l !== s.or); if (b.length) { b.forEach(l => rendre(s, l, "casse")); s.mains = s.mains.filter(l => l === s.or); } } j.haut = y; dit(s, "pose", { x: j.x, y }); }
   function livrer(s, tr) {
     const L = s.mains.filter(l => l === s.or || !tr[2] || l.c === tr[2]); if (!L.length) return; const p = s.p, nb = L.filter(l => l !== s.or).length; s.mains = s.mains.filter(l => !L.includes(l));
-    for (const l of L) if (l === s.or) { s.or = null; s.or1++; s.orPts = 300; dit(s, "or", { x: tr[0], y: tr[1] }); } else { l.etat = 2; s.faits++; }
+    for (const l of L) if (l === s.or) { s.or = null; s.or1++; dit(s, "or", { x: tr[0], y: tr[1], pts: gagne(s, "Lot d'or", s.or1 > 1 ? 0 : BAR.or * coef(p.n)) }); } else { l.etat = 2; s.faits++; }
     if (L.length > 1) { s.groupes++; if (L.length > 2) s.triples++; }
-    if (nb > 1) { const extra = p.quota - Math.ceil(p.quota / 3); s.grpPts = Math.min(600, s.grpPts + 600 / extra * (nb > 2 ? 2 : 0.6)); }
-    dit(s, "livre", { x: tr[0], y: tr[1], nb: L.length, c: tr[2] || "" });
+    if (nb) dit(s, "livre", { x: tr[0], y: tr[1], nb: L.length, c: tr[2] || "", pts: gagne(s, "Livraison", nb * p.lotV + (L.length > 1 ? groupe(s, nb * (L.length > 2 ? 1 : p.froid ? 0.7 : REG.paire) / plein(p)) : 0)) });
+    if (s.faits >= p.lots.length && p.suite && !s.vague) seconde(s);
   }
+  // Ce que vaut une tournée bien groupée : autant de lots que possible livrés par trois, le lot d'or prenant une place. Le froid, qui presse, et le tri, qui sépare, ont leur propre mesure (gr).
+  function plein(p) { if (p.gr) return p.gr; let w = 0, or = 0; for (const V of [p.lots, p.suite ? p.suite.lots : []]) { const n = V.length; w += n - n % 3 + (n % 3 === 2 ? 2 * REG.paire : 0); if (!(n % 3)) or = 1; } return w - or; }
   function unPas(s) {
-    const p = s.p, dt = PAS, j = s.j, k = p.k; if (s.fini) return; s.t += dt; s.reste = p.duree - s.t;
+    const p = s.p, dt = PAS, j = s.j, k = p.k; if (s.fini) return; s.t += dt; s.reste = s.limite - s.t;
     if (s.reste <= 0) { s.reste = 0; s.fini = true; s.panne = "temps écoulé"; return; }
     s.saute = Math.max(0, s.saute - dt); s.sursis = Math.max(0, s.sursis - dt); s.abri = Math.max(0, s.abri - dt); s.etourdi = Math.max(0, s.etourdi - dt);
     for (let i = 0; i < s.ech.length; i++) { const e = s.ech[i]; if (e.hs > 0) e.hs -= dt; else if (e.use > 0) { e.use += dt; if (e.use > REG.casseE) { e.use = 0; e.hs = REG.repareE; dit(s, "echelle", { x: p.ech[i][0], y: (p.ech[i][1] + p.ech[i][2]) / 2, i }); if (j.etat === "ech" && j.ech === i) { j.etat = "air"; j.vy = 0; j.haut = j.y; } } } }
@@ -166,7 +186,7 @@
     }
     // Le ramassage et la livraison, sans bouton.
     if (libre) {
-      if (s.patron) { const l = s.lots[s.actif]; s.actifT += dt; if (l && l.etat === 0 && Math.abs(l.x - j.x) < 13 && Math.abs(l.y - j.y) < 8) { l.etat = 2; s.faits++; const q = borne(1.4 - s.actifT / 14, 0, 1); s.grpPts += 600 / p.quota * q; s.patron.etat = "sonne"; s.patron.t = 1.6; s.patron.coups++; if (q > 0.6) s.groupes++; s.actif = s.ordre[s.faits]; s.actifT = 0; dit(s, "arret", { x: l.x, y: l.y, q }); } }
+      if (s.patron) { const l = s.lots[s.actif]; s.actifT += dt; if (l && l.etat === 0 && Math.abs(l.x - j.x) < 13 && Math.abs(l.y - j.y) < 8) { l.etat = 2; s.faits++; const q = borne(1.5 - s.actifT / 14, 0, 1); s.patron.etat = "sonne"; s.patron.t = 1.6; s.patron.coups++; if (q > 0.6) s.groupes++; const pts = gagne(s, "Arrêt", p.lotV + groupe(s, q / p.quota)); dit(s, "arret", { x: l.x, y: l.y, q, pts }); if (s.faits >= p.lots.length && !s.vague) { seconde(s); s.ordre = s.ordre.concat(melange(s, s.lots.slice(p.lots.length).map(z => z.i))); } s.actif = s.ordre[s.faits]; s.actifT = 0; } }
       else for (const l of s.lots) if (l.etat === 0 && s.mains.length < REG.porte && Math.abs(l.x - j.x) < 14 && l.y - j.y < 26 && l.y - j.y > -8) { l.etat = 1; l.chaud = 0; s.mains.push(l); dit(s, "prend", { x: l.x, y: l.y, nb: s.mains.length }); }
       const o = s.or; if (o && o.etat === 0 && s.mains.length < REG.porte && Math.abs(o.x - j.x) < 14 && Math.abs(o.y - 4 - j.y) < 24) { o.etat = 1; s.mains.push(o); dit(s, "prendor", { x: o.x, y: o.y }); }
       if (s.mains.length) for (const tr of p.trappes) if (Math.abs(tr[0] - j.x) < 16 && Math.abs(tr[1] - j.y) < 8) livrer(s, tr);
@@ -175,48 +195,52 @@
     if (p.froid) for (const l of s.mains.slice()) if (l !== s.or) { l.chaud += dt / REG.froid; if (l.chaud >= 1) { s.mains = s.mains.filter(x => x !== l); rendre(s, l, "tiede"); } }
     if (s.orT > 0) { s.orT -= dt; if (s.orT <= 0) { const q = p.ors[Math.floor(s.h() * p.ors.length)]; s.or = { x: q[0], y: q[1], etat: 0, t: 26, c: "or" }; dit(s, "oree", { x: q[0], y: q[1] }); } }
     if (s.or && s.or.etat === 0) { s.or.t -= dt; if (s.or.t <= 0) s.or = null; }
-    if (s.faits >= p.quota) { s.fini = s.reussi = true; return; }
+    if (s.faits >= p.quota) { s.fini = s.reussi = true; s.primes = primes(s); return; }
     dangers(s, dt);
   }
   function dangers(s, dt) {
-    const p = s.p, j = s.j, k = p.k, tape = (x, y, l, h) => Math.abs(x - j.x) < l + 6 && y > j.y - 27 - h && y < j.y - 1 + h;
+    const p = dg(s), j = s.j, k = s.p.k, H = s.p.H, tape = (x, y, l, h) => Math.abs(x - j.x) < l + 6 && y > j.y - 27 - h && y < j.y - 1 + h;
     if (p.bobines) {
-      const B0 = p.bobines; s.prochB -= dt;
-      if (s.prochB < 1.1 && !s.alerte) { const L = B0.src; s.alerte = L[Math.floor(s.h() * L.length)]; dit(s, "alerte", { x: s.alerte[0], y: s.alerte[1] }); }
-      if (s.prochB <= 0) { const q = s.alerte; s.alerte = null; s.bobines.push({ x: q[0] ? W + 6 : -6, y: q[1] - 9, sol: q[1], d: q[2], v: B0.v * k * (0.9 + 0.25 * s.h()), vy: 0, air: false, tour: 0, film: s.h() < 0.35, t: 0 }); s.prochB = B0.cad / k * (0.8 + 0.4 * s.h()); }
+      const B0 = p.bobines, S = s.p.sols; s.prochB -= dt;
+      if (s.prochB < 1.1 && !s.alerte) { const L = B0.src; s.alerte = L[Math.floor(s.hb() * L.length)]; dit(s, "alerte", { x: s.alerte[0], y: s.alerte[1] }); }
+      if (s.prochB <= 0) { const q = s.alerte; s.alerte = null; s.bobines.push({ x: q[0] ? W + 6 : -6, y: q[1] - 9, sol: q[1], d: q[2], v: B0.v * k * (0.9 + 0.25 * s.hb()), vy: 0, air: false, tour: 0, film: s.hb() < 0.35, t: 0 }); s.prochB = B0.cad / k * (0.8 + 0.4 * s.hb()); }
       for (const b of s.bobines) {
-        b.t += dt; let v = b.d * b.v; const i = b.air ? -1 : p.sols.findIndex((q, i) => q[2] === b.sol && tient(s, i, b.x, 4) || q[2] === b.sol && (b.x < 13 || b.x > W - 13)); if (!b.air) { if (i < 0) { b.air = true; b.vy = 0; } else v += vTapis(s, p.sols[i]) * 0.5; }
+        b.t += dt; let v = b.d * b.v; const i = b.air ? -1 : S.findIndex((q, i) => q[2] === b.sol && tient(s, i, b.x, 4) || q[2] === b.sol && (b.x < 13 || b.x > W - 13)); if (!b.air) { if (i < 0) { b.air = true; b.vy = 0; } else v += vTapis(s, S[i]) * 0.5; }
         b.x += v * dt; b.tour += v * dt / 9;
-        if (b.air) { const y0 = b.y; b.vy += 800 * dt; b.y += b.vy * dt; p.sols.forEach((q, i) => { if (b.air && y0 <= q[2] - 9 && b.y >= q[2] - 9 && tient(s, i, b.x, 0)) { b.air = false; b.sol = q[2]; b.y = q[2] - 9; b.vy = 0; if (s.h() < 0.4) b.d = -b.d; } }); }
+        if (b.air) { const y0 = b.y; b.vy += 800 * dt; b.y += b.vy * dt; S.forEach((q, i) => { if (b.air && y0 <= q[2] - 9 && b.y >= q[2] - 9 && tient(s, i, b.x, 0)) { b.air = false; b.sol = q[2]; b.y = q[2] - 9; b.vy = 0; if (s.hb() < 0.4) b.d = -b.d; } }); }
         if (tape(b.x, b.y, 7, 7)) choc(s, b.film ? "film" : "bobine");
       }
-      s.bobines = s.bobines.filter(b => b.x > -16 && b.x < W + 16 && b.t < 16 && b.y < p.H + 30 && b.y < maree(s, s.t) + 6);
+      s.bobines = s.bobines.filter(b => b.x > -16 && b.x < W + 16 && b.t < 16 && b.y < H + 30 && b.y < maree(s, s.t) + 6);
     }
     if (p.chariots) for (const c of p.chariots) { const q = drone([c[0], c[2], c[1], c[2], (c[1] - c[0]) / c[3]], s.t, k); if (tape(q.x, c[2] - 7, 12, 6)) choc(s, "chariot"); }
     if (p.drones) for (const d of p.drones) { const q = drone(d, s.t, k); if (tape(q.x, q.y + 4, 8, 4)) choc(s, "drone"); }
     if (p.vapeurs) for (const z of p.vapeurs) if (vapeur(z, s.t * Math.sqrt(k)) === 2 && Math.abs(z[0] - j.x) < 12 && j.y <= z[1] + 2 && j.y > z[1] - 44) choc(s, "vapeur");
     if (p.glacons) {
-      s.prochG -= dt; if (s.prochG <= 0) { const L = p.glacons.filter(g => !s.glaces.some(q => q.g === g)), pr = L.filter(g => Math.abs(g[0] - j.x) < 90 && Math.abs(g[2] - j.y) < 90), Z = pr.length && s.h() < 0.6 ? pr : L; if (Z.length) { const g = Z[Math.floor(s.h() * Z.length)]; s.glaces.push({ g, x: g[0], y: g[1], vy: 0, t: 0.95 }); } s.prochG = p.cadG / k * (0.7 + 0.6 * s.h()); }
+      s.prochG -= dt; if (s.prochG <= 0) { const L = p.glacons.filter(g => !s.glaces.some(q => q.g === g)), pr = L.filter(g => Math.abs(g[0] - j.x) < 90 && Math.abs(g[2] - j.y) < 90), Z = pr.length && s.hg() < 0.6 ? pr : L; if (Z.length) { const g = Z[Math.floor(s.hg() * Z.length)]; s.glaces.push({ g, x: g[0], y: g[1], vy: 0, t: 0.95 }); } s.prochG = s.p.cadG / k * (0.7 + 0.6 * s.hg()); }
       for (const q of s.glaces) { if (q.t > 0) { q.t -= dt; continue; } q.vy = Math.min(380, q.vy + 620 * dt); q.y += q.vy * dt; if (q.y > q.g[2] - 4) { q.fin = 1; dit(s, "glace", { x: q.x, y: q.g[2] }); } else if (tape(q.x, q.y, 4, 6)) { q.fin = 1; dit(s, "glace", { x: q.x, y: q.y }); choc(s, "glace"); } }
       s.glaces = s.glaces.filter(q => !q.fin);
     }
-    if (p.maree) { const y = maree(s, s.t); if (j.y > y + 12) { const av = s.abri; choc(s, "mousse"); if (!s.fini) { // la mousse rend toujours le préparateur au sec
-      const haut = p.sols.filter((q, i) => q[2] < p.maree.haut - 4 && q[0] < j.x + 4 && q[1] > j.x - 4).sort((a, b) => b[2] - a[2])[0]; if (haut) { j.y = haut[2] - 2; j.vy = 0; j.etat = "air"; j.haut = j.y; if (!(av > 0)) dit(s, "repeche", { x: j.x, y: j.y }); } } } }
+    if (s.p.maree) { const y = maree(s, s.t); if (j.y > y + 12) { const av = s.abri; choc(s, "mousse"); if (!s.fini) { // la mousse rend toujours le préparateur au sec
+      const haut = s.p.sols.filter((q, i) => q[2] < s.p.maree.haut - 4 && q[0] < j.x + 4 && q[1] > j.x - 4).sort((a, b) => b[2] - a[2])[0]; if (haut) { j.y = haut[2] - 2; j.vy = 0; j.etat = "air"; j.haut = j.y; if (!(av > 0)) dit(s, "repeche", { x: j.x, y: j.y }); } } } }
     const b = s.patron; if (b) {
       const f = (1 + b.coups * 0.09) * k, jy = j.etat === "sol" ? j.y : null; b.t -= dt;
-      if (b.etat === "suit") { b.x += borne(j.x - b.x, -100 * f * dt, 100 * f * dt); if (b.t < -2.4) { b.vise = 440 - 76 * Math.floor(s.h() * 5); b.t = 1.1; } else if (jy !== null && b.t < 0.9) b.vise = jy; const c = b.vise || 440; b.y += borne(c - b.y, -170 * f * dt, 170 * f * dt); if (b.t <= 0 && Math.abs(b.y - c) < 1 && Math.abs(b.x - j.x) < 60 && jy === c) { b.etat = "vise"; b.t = 0.72 / Math.sqrt(f); dit(s, "vise", { x: b.x, y: b.y }); } }
+      if (b.etat === "suit") { b.x += borne(j.x - b.x, -100 * f * dt, 100 * f * dt); if (b.t < -2.4) { b.vise = 440 - 76 * Math.floor(s.hp() * 5); b.t = 1.1; } else if (jy !== null && b.t < 0.9) b.vise = jy; const c = b.vise || 440; b.y += borne(c - b.y, -170 * f * dt, 170 * f * dt); if (b.t <= 0 && Math.abs(b.y - c) < 1 && Math.abs(b.x - j.x) < 60 && jy === c) { b.etat = "vise"; b.t = 0.72 / Math.sqrt(f); dit(s, "vise", { x: b.x, y: b.y }); } }
       else if (b.etat === "vise") { if (b.t <= 0) { b.etat = "frappe"; b.t = 0.34; dit(s, "frappe", { x: b.x, y: b.y }); } }
       else if (b.etat === "frappe") { if (Math.abs(j.x - b.x) < 78 && j.y > b.y - 19 && j.y < b.y + 24) choc(s, "fourche"); if (b.t <= 0) { b.etat = "suit"; b.t = 0.6 / f; } }
       else if (b.t <= 0) { b.etat = "suit"; b.t = 0.9; }
     }
   }
   function pas(s, dt) { s.acc += dt; while (s.acc >= PAS && !s.fini) { s.acc -= PAS; unPas(s); } }
-  // Le score : 1 000 points (fois le coefficient du niveau) pour la tournée tout juste bouclée ; puis 600 de livraisons groupées (ou de réflexe face au patron),
-  // 300 de lot d'or, 800 de temps gagné (tb : temps qui donne tout, temps qui ne donne plus rien), 300 pour une tournée sans choc (150 avec un seul).
-  const coef = n => 1 + n / 2;
-  function parts(s) { const p = s.p; return { base: 1000 * s.faits / p.quota, groupe: s.grpPts, or: s.orPts, temps: s.reussi ? 800 * Math.pow(borne((p.tb[1] - s.t) / (p.tb[1] - p.tb[0]), 0, 1), 1.2) : 0, propre: s.reussi ? s.chocs ? s.chocs === 1 ? 150 : 0 : 300 : 0 }; }
-  const score = s => { const q = parts(s), v = (q.base + q.groupe + q.or + q.temps + q.propre) * coef(s.p.n); return Math.min(3000 * coef(s.p.n), (s.reussi ? Math.ceil : Math.floor)(v / 10 - 1e-6 * (s.reussi ? 1 : -1)) * 10); };
-  const coeur = { REG, PLANS, plan, creer, unPas, pas, score, parts, plate, vapeur, drone, vent, maree, vTapis, tient, PAS, W, VH, coef };
+  // Le score, en points à multiplier par le coefficient du niveau. Pendant la tournée : les lots, les livraisons groupées (ou le réflexe face au patron) et le lot d'or, 850 au plus.
+  // Tournée bouclée : la prime d'objectif (toujours la même : le strict nécessaire donne 1 000), puis trois primes nommées. Sans faute : 2 500 ; plus vite encore, un peu plus.
+  // tb : temps d'une tournée sans faute, temps qui ne donne plus rien. La pente est raide au début, douce ensuite : la première seconde perdue sépare le platine de l'or, une petite erreur ne coûte pas l'or.
+  function primes(s) {
+    const p = s.p, c = coef(p.n), u = (s.t - p.tb[0]) / (p.tb[1] - p.tb[0]), h = v => Math.ceil(v * c / 10 - 1e-6) * 10;
+    return [["Prime d'objectif", p.prime], [s.patron ? "Réflexes" : "Bien groupé", h(BAR.range * s.grp * s.grp)], ["Temps gagné", h(u < 0 ? BAR.temps + Math.min(BAR.record, -u * BAR.record * 2) : BAR.temps * Math.max(0, 1 - Math.pow(u, 0.75)))], [s.chocs ? pl(s.chocs, "choc", "chocs") : "Sans choc", h(BAR.propre[Math.min(s.chocs, BAR.propre.length - 1)])]].filter(q => q[1] > 0);
+  }
+  const score = s => Math.min(3000 * coef(s.p.n), s.total + (s.primes || []).reduce((a, q) => a + q[1], 0));
+  const coeur = { TIRAGES, tirage, BAR, plein, dg,
+    REG, PLANS, plan, creer, choc, unPas, pas, score, primes, plate, vapeur, drone, vent, maree, vTapis, tient, PAS, W, VH, coef };
   /* ================= Le dessin : outils ================= */
   const LOGO = typeof Image === "undefined" ? {} : new Image(); if (typeof document !== "undefined") LOGO.src = (() => { const s = document.currentScript && document.currentScript.src; return s ? new URL("../../img/menu-pharmacogames.webp", s).href : "img/menu-pharmacogames.webp"; })();
   const logoOk = () => !!(LOGO.complete && LOGO.naturalWidth);
@@ -504,7 +528,7 @@
     [["Suivez les flèches", "Avec le tapis, vous filez. À contresens, vous peinez.", 3, "quai", (g, T) => { T(0, 160, 53, "tapis"); T(0, 160, 110, "tapis"); }, (g, u) => {
         for (const [y, d] of [[53, 1], [110, -1]]) for (let i = -1; i < 6; i++) { const x = i * 32 + (d > 0 ? u * 32 % 32 : 32 - u * 32 % 32); g.fillStyle = Y; g.beginPath(); g.moveTo(x + d * 6, y + 3.4); g.lineTo(x - d * 5, y - 1.4); g.lineTo(x - d * 5, y + 8.2); g.fill(); }
         const x = mel(14, 146, av(u, 0.1, 1.6)), z = mel(14, 62, av(u, 0.1, 3)); if (u < 1.6) for (let i = 0; i < 3; i++) ligne(g, "rgba(255,255,255,.75)", 2, x - 14, 22 + i * 10, x - 30 - i * 4, 22 + i * 10); hero(g, x, 53, 0.95, { m: u * 16, va: u < 1.6, sol: 53 }); hero(g, z, 110, 0.95, { m: u * 14, va: 1, sol: 110 }); marque(g, 18, 14, 1, av(u, 0.7, 0.9)); fleche(g, 128, 88, Math.PI, 17, O); }],
-      ["Livrez par trois", "Trois lots d'un coup rapportent bien plus qu'un seul.", 3, "quai", (g, T) => { T(0, 160, 108); passePlat(g, 153, 108, "#3E9B76", "CAMION"); passePlat(g, 235, 108, "#3E9B76", "CAMION"); }, (g, u) => {
+      ["Livrez par trois", "Trois lots d'un coup, ou le lot d'or, rapportent gros.", 3, "quai", (g, T) => { T(0, 160, 108); passePlat(g, 153, 108, "#3E9B76", "CAMION"); passePlat(g, 235, 108, "#3E9B76", "CAMION"); }, (g, u) => {
         const f = doux(av(u, 0.7, 1.05)); [[53, 1], [135, 3]].forEach(([d, n], k) => { const x = d - 36 - 12 * (1 - av(u, 0, 0.6)); hero(g, x, 108, 0.9, { m: u * 14, va: u < 0.6, sol: 108, lots: u < 0.7 ? TROIS.slice(0, n) : [] }); if (u >= 0.7 && f < 1) for (let i = 0; i < n; i++) lotR(g, mel(x, d, f), mel(70 - i * 10.5, 104, f), 0.65); if (f >= 1) { bril(g)(d, 88, 30, "#7BE0B0", 0.6); const m = Math.min(1, av(u, 1.02, 1.2)), h = 5 * m; if (k) { etoile(g, 100, 34 - h, 10); etoile(g, 142, 34 - h, 10); etoile(g, 121, 25 - h, 14); } else etoile(g, 40, 34 - h, 5); } }); partage(g); }]],
     [["Livrez sans traîner", "Dans vos bras, le lot tiédit : 20 secondes, pas plus.", 3.4, "froid", (g, T) => { T(0, 160, 108); passePlat(g, 235, 108, "#3E9B76", "SAS"); }, (g, u) => {
         const jauge = (x, y, q) => { rect(g, "#1D0B4A", x - 6, y - 2, 12, 40, 6); rect(g, "#FFFFFF", x - 4, y, 8, 36, 4); const h = 34 * q; rect(g, q > 0.35 ? "#3E9BE0" : "#E8552E", x - 3, y + 35 - h, 6, h, 3); }, a = 1 - av(u, 0, 1.05) * 0.96, tomb = av(u, 1.05, 1.9), bleu = "#3E8FD0";
@@ -517,9 +541,10 @@
     [["Prenez le monte-charge", "Montez dans la cabine à l'arrêt, elle vous porte.", 4, "cage", (g, T) => { T(0, 50, 108); T(110, 160, 56); g.fillStyle = "#1D0D18"; g.fillRect(178.8, 0, 2.4, 120); }, (g, u) => {
         const h = doux(av(u, 0.75, 2)), y = 108 - 52 * h, x = 14 + 66 * av(u, 0, 0.6) + 60 * av(u, 2.2, 3.1); g.save(); g.translate(-100, 0); g.translate(154, y); cabineD(g, 52); g.restore(); g.save(); g.translate(-100, 0); tablette(g, P0, LIEUX.cage, [154, 206, y], { face: "#ECB93A", dessus: "#C9A35C", nu: 1 }); g.restore(); for (let i = 0; i < 4; i++) quad(g, "#2A1638", 60 + i * 12, y + 1.6, 66 + i * 12, y + 1.6, 62 + i * 12, y + 6.4, 56 + i * 12, y + 6.4);
         hero(g, x, u < 2.1 ? u < 0.4 ? 108 : y : 56, 0.95, { m: u * 14, va: u < 0.6 || u > 2.2 && u < 3.1, sol: u < 0.4 ? 108 : u < 2.3 ? y : 56, lots: [[R]] }); if (h > 0 && h < 1) fleche(g, 126, 88, -Math.PI / 2, 17, "#7BE0B0"); marque(g, 24, 20, 1, av(u, 2.9, 3.1)); }],
-      ["Attrapez le lot d'or", "Il brille puis s'éteint. Livré, il rapporte gros.", 3.2, "cage", (g, T) => { T(0, 160, 108); passePlat(g, 234, 108, "#3E9B76", "PASSE-PLAT"); }, (g, u) => {
-        const x = mel(12, 106, av(u, 0.2, 2.1)), pris = x > 58, f = av(u, 2.15, 2.5); if (!pris) { const y = 101 - 3 * Math.sin(u * 3.4); bril(g)(72, y - 9, 42, Y, 0.8); g.save(); g.translate(72, y - 9); g.rotate(u * 0.7); g.globalCompositeOperation = "lighter"; for (let i = 0; i < 6; i++) { g.rotate(1.047); quad(g, "rgba(255,226,120,.3)", 0, 0, 34, -5, 34, 5); } g.restore(); lotR(g, 72, y, 1.15, 0, "or"); rect(g, "#1D0B4A", 54, 62, 36, 7, 3.5); rect(g, Y, 55.4, 63.4, 33 * (1 - av(u, 0, 1.6) * 0.8), 4.2, 2.1); } else if (!f) bril(g)(x, 62, 34, Y, 0.6);
-        hero(g, x, 108, 1, { m: u * 14, va: u > 0.2 && u < 2.1, sol: 108, lots: pris && !f ? [[0, "or"]] : [] }); if (f > 0 && f < 1) lotR(g, mel(106, 134, f), mel(68, 104, f), 0.7, 0, "or"); if (f >= 1) { const m = 5 * av(u, 2.5, 2.7); etoile(g, 112, 40 - m, 9); etoile(g, 152, 40 - m, 9); etoile(g, 132, 28 - m, 13); } }]],
+      ["Finissez la suite", "Tout livré ? D'autres lots arrivent, avec du temps en plus.", 3.4, "cage", (g, T) => { T(0, 160, 108); passePlat(g, 234, 108, "#3E9B76", "PASSE-PLAT"); }, (g, u) => {
+        const f = av(u, 0.5, 0.85), v = av(u, 0.95, 1.15), x = u < 0.45 ? mel(80, 106, av(u, 0, 0.45)) : mel(106, 34, av(u, 1.5, 2.8)), va = u < 0.45 || u > 1.5 && u < 2.8; if (v > 0) [24, 56].forEach((q, i) => { if (u > 1.5 && x < q + 6) return; bril(g)(q, 98, 26, "#FFC08A", 0.6 * v); lotR(g, q, 108 - 26 * (1 - doux(v)), v); });
+        const n = u > 1.5 ? [24, 56].filter(q => x < q + 6).length : 0; hero(g, x, 108, 1, { m: u * 14, va, vu: u < 1.5 ? 1 : -1, sol: 108, lots: f ? TROIS.slice(0, n) : [[R]] }); if (f > 0 && f < 1) lotR(g, mel(106, 134, f), mel(68, 104, f), 0.7);
+        const r = u < 1 ? 0.3 - u * 0.15 : 0.9 - (u - 1) * 0.08; cercle(g, "#1D0B4A", 24, 24, 15); cercle(g, "#FFFBF2", 24, 24, 13); g.fillStyle = r < 0.35 ? "#EC7739" : "#2E9B68"; g.beginPath(); g.moveTo(24, 24); g.arc(24, 24, 10.6, -Math.PI / 2, -Math.PI / 2 + 6.283 * r); g.fill(); rect(g, "#1D0B4A", 21.8, 5.6, 4.4, 4.4); if (v > 0) { g.globalAlpha = v; g.lineCap = "round"; ligne(g, "#1D0B4A", 7, 46, 24, 60, 24); ligne(g, "#1D0B4A", 7, 53, 17, 53, 31); ligne(g, "#7BE0B0", 4, 46, 24, 60, 24); ligne(g, "#7BE0B0", 4, 53, 17, 53, 31); g.lineCap = "butt"; g.globalAlpha = 1; } }]],
     [["Grimpez sans pause", "L'échelle en bois casse si vous vous arrêtez dessus.", 3.2, "nuit", (g, T) => { T(0, 160, 108); T(0, 160, 48); }, (g, u) => {
         const casse = av(u, 1.5, 2), a = 0.45 * av(u, 0.1, 0.55), t = u > 0.7 && u < 1.5 ? Math.sin(u * 30) * 1.3 : 0, yg = casse ? Math.min(108, 81 + 160 * casse * casse) : 108 - 60 * a; if (!casse) { g.save(); g.translate(t, 0); echelle(g, 38, 108, 48, u > 0.8 ? "#E07A3E" : "#C99A5C", 1); g.restore(); if (u > 0.8) { g.lineJoin = "round"; ligne(g, "#1D0B4A", 2.6, 27 + t, 64, 33 + t, 68, 29 + t, 73, 35 + t, 78); ligne(g, "#1D0B4A", 2.6, 49 + t, 86, 43 + t, 90, 48 + t, 95); } } else for (let i = 0; i < 7; i++) { g.save(); g.globalAlpha = 1 - av(u, 2.1, 2.6); g.translate(26 + i * 4.4, Math.min(105, 56 + i * 7 + 130 * casse * casse)); g.rotate(i + casse * 3); rect(g, "#C99A5C", -8, -1.6, 16, 3.2, 1); g.restore(); }
         hero(g, 38 + (casse ? 0 : t), yg, 0.85, { ech: !casse, m: u * 14, va: u < 0.55, sonne: casse >= 1, air: casse > 0 && casse < 1 ? 1 : 0, sol: 108 }); marque(g, 66, 20, 0, av(u, 1, 1.15));
@@ -560,10 +585,10 @@
 
   /* ================= La partie ================= */
   function jouer(el, opt) {
-    const p = plan(opt.niveau), mem = opt.memoire || {}, media = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = media("(pointer: coarse)") || navigator.maxTouchPoints > 0 && !media("(hover: hover)"), calme = media("(prefers-reduced-motion: reduce)");
-    const H = HUD + VH + (tactile ? MAIN : 0), { cv, ctx, liberer } = monter(el, H), s = creer(p, Math.floor(Math.random() * 1e9), mem.reserve), L = LIEUX[p.lieu], FH = VH + (p.H - VH) * 0.45, haute = p.H > VH + 1;
+    const s = creer(plan(opt.niveau), opt.graine || tirage(opt.niveau), (opt.memoire || {}).reserve), p = s.p, mem = opt.memoire || {}, media = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = media("(pointer: coarse)") || navigator.maxTouchPoints > 0 && !media("(hover: hover)"), calme = media("(prefers-reduced-motion: reduce)");
+    const H = HUD + VH + (tactile ? MAIN : 0), { cv, ctx, liberer } = monter(el, H), L = LIEUX[p.lieu], FH = VH + (p.H - VH) * 0.45, haute = p.H > VH + 1;
     cv.style.touchAction = "none"; cv.setAttribute("aria-label", "La tournée des étagères. Flèches ou Z, Q, S, D pour marcher et prendre les échelles, Espace pour sauter. Au doigt : le pouce gauche glisse pour se déplacer, le côté droit saute. Ramassez les lots, trois au plus, et portez-les au passe-plat.");
-    let clos = false, minuterie = 0, fiche = !!opt.fiche, ficheT = 0, attente = opt.fiche ? 7 : Infinity, horl = 0, cam = borne(s.j.y - VH * 0.6, 0, p.H - VH), px = 0, couches = null, rC = 0, logoVu = false, dernier = -1, secousse = 0, rouge = 0, tFin = 0, sautT = -9, lent = 0, reduit = 1, mt = 0, eclatC = null, eclatT = -9;
+    let clos = false, minuterie = 0, fiche = !!opt.fiche, ficheT = 0, attente = opt.fiche ? 7 : Infinity, horl = 0, cam = borne(s.j.y - VH * 0.6, 0, p.H - VH), px = 0, couches = null, rC = 0, logoVu = false, dernier = -1, secousse = 0, rouge = 0, tFin = 0, sautT = -9, vuB = 0, plus = 0, lent = 0, reduit = 1, mt = 0, eclatC = null, eclatT = -9;
     const bulles = [], bouts = [], ondes = [], poudre = [], sprites = {}, bilan = [];
 
     /* ----- commandes ----- */
@@ -593,18 +618,20 @@
       const m = toile(W * e, p.H * e), h = m.getContext("2d"); h.setTransform(e, 0, 0, e, 0, 0); monde(h, p); return { f, m };
     }
     const nuit = p.nuit ? toile(90, 117) : null, Q = proj(p.H / 2), ombre = (x, y, r, a) => { ctx.fillStyle = "rgba(10,2,40," + a + ")"; ctx.beginPath(); ctx.ellipse(x, y - 0.6, r, r * 0.24, 0, 0, 6.3); ctx.fill(); };
+    const payer = (t, v) => { plus += v || 0; return v ? t + " +" + v : t; };       // ce qui s'affiche est exactement ce qui est gagné
     const annoncer = (t, x, y, c, gros) => { bulles.push({ t: 0, m: t, x, y, c: c || Y, g: gros }); if (bulles.length > 5) bulles.shift(); };
     const gerbe = (x, y, n, v, C0, o) => { if (calme) return; for (let i = 0; i < n * (reduit < 1 ? 0.5 : 1); i++) { const a = -Math.PI * Math.random(), w = v * (0.35 + Math.random() * 0.8); bouts.push(Object.assign({ x, y, vx: Math.cos(a) * w, vy: Math.sin(a) * w, t: 0, d: 0.5 + Math.random() * 0.5, c: C0[i % C0.length], l: 2 + Math.random() * 3, r: Math.random() * 6 }, o)); } if (bouts.length > 90) bouts.splice(0, bouts.length - 90); };
     const FETE = [O, Y, P, V, "#7BE0B0", "#FFFFFF"], CAUSES = { bobine: "Bobine d'étiquettes !", film: "Rouleau de film !", chariot: "Chariot !", drone: "Drone d'inventaire !", vapeur: "Vapeur !", glace: "Glaçon !", mousse: "Dans la mousse !", fourche: "Coup de fourches !" };
     const JOUE = {
       saut: () => vib("tic"), pose: e => { gerbe(e.x, e.y, 3, 40, ["rgba(255,255,255,.7)"], { g: 60, d: 0.3 }); }, prise: () => {}, plein: () => annoncer("Trois lots : direction le passe-plat", s.j.x, s.j.y - 84, "#7BE0B0"),
       prend: e => { ondes.push({ x: e.x, y: e.y - 8, t: 0, c: "#FFFFFF" }); vib("ok"); }, prendor: e => { ondes.push({ x: e.x, y: e.y - 8, t: 0, c: Y }); annoncer("Lot d'or en main", e.x, e.y - 50, Y); vib("bravo"); gerbe(e.x, e.y - 12, 14, 120, [Y, "#FFF6C8"]); },
-      livre: e => { const c = e.c ? COULS[e.c] : "#7BE0B0"; ondes.push({ x: e.x, y: e.y - 22, t: 0, c, g: 1 }); eclatC = [e.x, e.y - 22, c]; eclatT = horl; annoncer(e.nb > 2 ? "Livraison triple !" : e.nb > 1 ? "Livraison groupée" : "Livré", e.x, e.y - 58, e.nb > 1 ? Y : "#FFFFFF", e.nb > 2); gerbe(e.x, e.y - 24, 10 + e.nb * 9, 170, FETE); vib(e.nb > 2 ? "bravo" : "ok"); },
-      or: e => { annoncer("Lot d'or libéré", e.x, e.y - 76, Y, 1); gerbe(e.x, e.y - 24, 30, 210, [Y, "#FFF6C8", "#F2C230"]); }, oree: e => { annoncer("Un lot d'or, pas longtemps !", e.x, e.y - 40, Y); ondes.push({ x: e.x, y: e.y - 8, t: 0, c: Y, g: 1 }); },
+      livre: e => { const c = e.c ? COULS[e.c] : "#7BE0B0"; ondes.push({ x: e.x, y: e.y - 22, t: 0, c, g: 1 }); eclatC = [e.x, e.y - 22, c]; eclatT = horl; annoncer(payer(e.nb > 2 ? "Livraison triple !" : e.nb > 1 ? "Livraison groupée" : "Livré", e.pts), e.x, e.y - 58, e.nb > 1 ? Y : "#FFFFFF", e.nb > 2); gerbe(e.x, e.y - 24, 10 + e.nb * 9, 170, FETE); vib(e.nb > 2 ? "bravo" : "ok"); },
+      seconde: e => { annoncer("Seconde commande : " + e.nb + (s.patron ? " arrêts" : " lots"), 180, e.y + 6, Y, 1); annoncer("+ " + Math.round(e.plus) + " secondes" + (e.rendu ? ", un casque rendu" : ""), 180, e.y + 28, "#7BE0B0"); ondes.push({ x: s.j.x, y: s.j.y - 20, t: 0, c: Y, g: 1 }); vib("bravo"); },
+      or: e => { annoncer(payer("Lot d'or", e.pts), e.x, e.y - 76, Y, 1); gerbe(e.x, e.y - 24, 30, 210, [Y, "#FFF6C8", "#F2C230"]); }, oree: e => { annoncer("Un lot d'or, pas longtemps !", e.x, e.y - 40, Y); ondes.push({ x: e.x, y: e.y - 8, t: 0, c: Y, g: 1 }); },
       choc: e => { secousse = 0.3; rouge = 1; annoncer(CAUSES[e.cause] || "Aïe", e.x, e.y - 34, "#FFC9B4"); vib("rate"); gerbe(e.x, e.y, 14, 150, e.cause === "glace" ? ["#E8F8FF", "#A8DCF4"] : e.cause === "mousse" ? ["#FFFFFF"] : ["#FFFFFF", Y, "#E9E4F4"]); },
       casse: e => { annoncer("Cassé ! La caisse repart en rayon", e.x, e.y - 18, "#FFC9B4"); gerbe(e.x, e.y + 14, 18, 150, ["#D8FFF8", "#7FE0D4", "#FF9AC4"]); vib("rate"); }, tiede: e => { annoncer("Réchauffé : il retourne au froid", e.x, e.y - 18, "#FFC9B4"); vib("rate"); },
       echelle: e => { annoncer("L'échelle lâche !", e.x, e.y, O); gerbe(e.x, e.y, 14, 90, ["#C99A5C", "#8A5A2C"], { l: 7, d: 0.9 }); vib("coup"); }, cede: e => { gerbe(e.x, e.y, 12, 70, ["#C9F3EC", "#6FB9B4"], { l: 6, d: 0.8 }); vib("coup"); },
-      arret: e => { ondes.push({ x: e.x, y: e.y - 12, t: 0, c: "#7BE0B0", g: 1 }); eclatC = [e.x, e.y - 12, "#7BE0B0"]; eclatT = horl; annoncer(e.q > 0.6 ? "Arrêt enclenché : réflexe !" : "Arrêt enclenché", e.x, e.y - 46, e.q > 0.6 ? Y : "#7BE0B0", 1); gerbe(e.x, e.y - 12, 26, 180, ["#7BE0B0", Y, "#FFFFFF"]); vib("boum"); }, vise: () => vib("tic"), frappe: e => { secousse = Math.max(secousse, 0.12); vib("coup"); },
+      arret: e => { ondes.push({ x: e.x, y: e.y - 12, t: 0, c: "#7BE0B0", g: 1 }); eclatC = [e.x, e.y - 12, "#7BE0B0"]; eclatT = horl; annoncer(payer(e.q > 0.6 ? "Réflexe !" : "Arrêt enclenché", e.pts), e.x, e.y - 46, e.q > 0.6 ? Y : "#7BE0B0", 1); gerbe(e.x, e.y - 12, 26, 180, ["#7BE0B0", Y, "#FFFFFF"]); vib("boum"); }, vise: () => vib("tic"), frappe: e => { secousse = Math.max(secousse, 0.12); vib("coup"); },
       glace: e => gerbe(e.x, e.y - 3, 7, 80, ["#E8F8FF", "#A8DCF4"], { d: 0.35 }), alerte: () => {}, repeche: () => annoncer("Repêché au sec", s.j.x, s.j.y - 50, "#7BE0B0"),
     };
 
@@ -642,9 +669,9 @@
     function dDangers() {
       const a = s.alerte; if (a) { const x = a[0] ? 347 : 13, y = a[1] - 14, b = calme || Math.floor(horl * 5) % 2; ctx.fillStyle = "#1D0B4A"; ctx.beginPath(); ctx.roundRect(x - 12, y - 13, 24, 26, 5); ctx.fill(); ctx.fillStyle = b ? O : "#7A3A20"; ctx.beginPath(); ctx.moveTo(x + a[2] * 9, y); ctx.lineTo(x - a[2] * 6, y - 9); ctx.lineTo(x - a[2] * 6, y + 9); ctx.fill(); texte(ctx, "!", x - a[2] * 2, y + 0.6, 11, "#1D0B4A"); if (b) briller(x, y, 30, O, 0.6); }
       for (const b of s.bobines) { if (!b.air) { ombre(b.x + 2, b.sol, 10, 0.45); for (let i = 1; i < 4; i++) { ctx.globalAlpha = 0.8 - i * 0.2; const u = b.x - b.d * (6 + i * 7), w = b.sol - 2.4 - (calme ? 0 : Math.abs(Math.sin(horl * 9 + i)) * 1.6); rect(ctx, b.film ? "#BFE6FA" : "#FFFFFF", u - 3.4, w - 1.2, 6.8, 2.6, 0.6); } ctx.globalAlpha = 1; } ctx.save(); ctx.translate(b.x + 3.4, b.y - 1.4); cercle(ctx, b.film ? "#2F6488" : "#8A6414", 0, 0, 9.4); ctx.translate(-3.4, 1.4); ctx.rotate(b.tour); ctx.drawImage(bobImg(b.film ? 1 : 0), -13, -13, 26, 26); ctx.restore(); cercle(ctx, "rgba(255,255,255,.5)", b.x - 4, b.y - 5.4, 2.4, 1.3); }
-      (p.chariots || []).forEach(c => { const q = drone([c[0], c[2], c[1], c[2], (c[1] - c[0]) / c[3]], s.t, p.k), x = q.x, y = c[2]; ombre(x, y, 19, 0.5); boite(ctx, Q, x - 15, y - 3, 30, 10, -0.1, 0.5, "#EE7A2E"); quad(ctx, "#2A1638", x - 13, y - 4, x + 13, y - 4, x + 13, y - 6.6, x - 13, y - 6.6); for (const u of [-9, 9]) { cercle(ctx, "#1D0B4A", x + u, y - 3, 3.6); cercle(ctx, "#A79FC8", x + u, y - 3, 1.5); } const e = x + q.d * 12; cercle(ctx, "#FFF6C8", e, y - 9.6, 2.2); briller(e + q.d * 6, y - 8, 26, "#FFE8A0", 0.7); const b = calme || Math.floor(horl * 4) % 2; rect(ctx, "#1D0B4A", x - 3, y - 19, 6, 6, 2); cercle(ctx, b ? "#FFB03A" : "#8A5A20", x, y - 17, 2.6); if (b) briller(x, y - 17, 22, O, 0.55); });
-      (p.drones || []).forEach((d, i) => { const q = drone(d, s.t, p.k); if (hors(q.y)) return; const y = q.y + 4 + (calme ? 0 : Math.sin(horl * 5 + i) * 1.4), x = q.x; let sy = null; p.sols.forEach(z => { if (z[2] > q.y && x > z[0] && x < z[1] && (sy === null || z[2] < sy)) sy = z[2]; }); if (sy !== null) ombre(x, sy, 11, 0.3); ctx.save(); ctx.globalCompositeOperation = "lighter"; quad(ctx, lin(ctx, 0, y, 0, y + 20, "rgba(255,80,70,.5)", "rgba(255,80,70,0)"), x - 2, y + 4, x + 2, y + 4, x + 9, y + 20, x - 9, y + 20); ctx.restore(); for (const u of [-13, 13]) { ligne(ctx, "#1D0B4A", 2.6, x, y, x + u, y - 3); cercle(ctx, "rgba(230,240,255,.55)", x + u, y - 6, calme ? 7 : 5 + 3 * Math.abs(Math.sin(horl * 40 + u)), 1.5); rect(ctx, "#1D0B4A", x + u - 1.2, y - 7, 2.4, 5); } cercle(ctx, "#1D0B4A", x, y, 8.6, 6.6); ctx.fillStyle = lin(ctx, 0, y - 6, 0, y + 6, "#F4F3FC", "#8F8AB4"); ctx.beginPath(); ctx.ellipse(x, y, 7.4, 5.5, 0, 0, 6.3); ctx.fill(); cercle(ctx, "#1D0B4A", x + q.d * 2.6, y + 0.6, 3.4); cercle(ctx, "#FF5A48", x + q.d * 2.9, y + 0.6, 2); briller(x + q.d * 3, y, 15, "#FF5A48", 0.6); });
-      (p.vapeurs || []).forEach(z => { const e = vapeur(z, s.t * Math.sqrt(p.k)), x = z[0], y = z[1]; rect(ctx, "#1D0B4A", x - 8, y - 5, 16, 6, 2); rect(ctx, "#8FA2D0", x - 6.6, y - 4, 13.2, 3.4, 1); rect(ctx, e === 1 ? "#FFB03A" : e === 2 ? "#FF5A48" : "#7BE0B0", x - 1.6, y - 3.6, 3.2, 2.4, 1); if (e === 1) { for (let i = 0; i < 3; i++) cercle(ctx, "rgba(235,242,255,.5)", x + Math.sin(horl * 20 + i * 2) * 4, y - 8 - i * 4, 2.6); briller(x, y - 6, 22, "#FFB03A", 0.6); } if (e === 2) { const n = reduit < 1 ? 7 : 12; for (let i = 0; i < n; i++) { const u = calme ? i / n : (i / n + horl * 2.6) % 1; ctx.globalAlpha = (1 - u) * 0.72; cercle(ctx, i % 3 ? "#F4F8FF" : "#C9D6F4", x + Math.sin(i * 9 + horl * 7) * (2 + u * 7), y - 5 - u * 46, 4 + u * 9); } ctx.globalAlpha = 1; briller(x, y - 24, 40, "#CFE0FF", 0.4); } });
+      (dg(s).chariots || []).forEach(c => { const q = drone([c[0], c[2], c[1], c[2], (c[1] - c[0]) / c[3]], s.t, p.k), x = q.x, y = c[2]; ombre(x, y, 19, 0.5); boite(ctx, Q, x - 15, y - 3, 30, 10, -0.1, 0.5, "#EE7A2E"); quad(ctx, "#2A1638", x - 13, y - 4, x + 13, y - 4, x + 13, y - 6.6, x - 13, y - 6.6); for (const u of [-9, 9]) { cercle(ctx, "#1D0B4A", x + u, y - 3, 3.6); cercle(ctx, "#A79FC8", x + u, y - 3, 1.5); } const e = x + q.d * 12; cercle(ctx, "#FFF6C8", e, y - 9.6, 2.2); briller(e + q.d * 6, y - 8, 26, "#FFE8A0", 0.7); const b = calme || Math.floor(horl * 4) % 2; rect(ctx, "#1D0B4A", x - 3, y - 19, 6, 6, 2); cercle(ctx, b ? "#FFB03A" : "#8A5A20", x, y - 17, 2.6); if (b) briller(x, y - 17, 22, O, 0.55); });
+      (dg(s).drones || []).forEach((d, i) => { const q = drone(d, s.t, p.k); if (hors(q.y)) return; const y = q.y + 4 + (calme ? 0 : Math.sin(horl * 5 + i) * 1.4), x = q.x; let sy = null; p.sols.forEach(z => { if (z[2] > q.y && x > z[0] && x < z[1] && (sy === null || z[2] < sy)) sy = z[2]; }); if (sy !== null) ombre(x, sy, 11, 0.3); ctx.save(); ctx.globalCompositeOperation = "lighter"; quad(ctx, lin(ctx, 0, y, 0, y + 20, "rgba(255,80,70,.5)", "rgba(255,80,70,0)"), x - 2, y + 4, x + 2, y + 4, x + 9, y + 20, x - 9, y + 20); ctx.restore(); for (const u of [-13, 13]) { ligne(ctx, "#1D0B4A", 2.6, x, y, x + u, y - 3); cercle(ctx, "rgba(230,240,255,.55)", x + u, y - 6, calme ? 7 : 5 + 3 * Math.abs(Math.sin(horl * 40 + u)), 1.5); rect(ctx, "#1D0B4A", x + u - 1.2, y - 7, 2.4, 5); } cercle(ctx, "#1D0B4A", x, y, 8.6, 6.6); ctx.fillStyle = lin(ctx, 0, y - 6, 0, y + 6, "#F4F3FC", "#8F8AB4"); ctx.beginPath(); ctx.ellipse(x, y, 7.4, 5.5, 0, 0, 6.3); ctx.fill(); cercle(ctx, "#1D0B4A", x + q.d * 2.6, y + 0.6, 3.4); cercle(ctx, "#FF5A48", x + q.d * 2.9, y + 0.6, 2); briller(x + q.d * 3, y, 15, "#FF5A48", 0.6); });
+      (dg(s).vapeurs || []).forEach(z => { const e = vapeur(z, s.t * Math.sqrt(p.k)), x = z[0], y = z[1]; rect(ctx, "#1D0B4A", x - 8, y - 5, 16, 6, 2); rect(ctx, "#8FA2D0", x - 6.6, y - 4, 13.2, 3.4, 1); rect(ctx, e === 1 ? "#FFB03A" : e === 2 ? "#FF5A48" : "#7BE0B0", x - 1.6, y - 3.6, 3.2, 2.4, 1); if (e === 1) { for (let i = 0; i < 3; i++) cercle(ctx, "rgba(235,242,255,.5)", x + Math.sin(horl * 20 + i * 2) * 4, y - 8 - i * 4, 2.6); briller(x, y - 6, 22, "#FFB03A", 0.6); } if (e === 2) { const n = reduit < 1 ? 7 : 12; for (let i = 0; i < n; i++) { const u = calme ? i / n : (i / n + horl * 2.6) % 1; ctx.globalAlpha = (1 - u) * 0.72; cercle(ctx, i % 3 ? "#F4F8FF" : "#C9D6F4", x + Math.sin(i * 9 + horl * 7) * (2 + u * 7), y - 5 - u * 46, 4 + u * 9); } ctx.globalAlpha = 1; briller(x, y - 24, 40, "#CFE0FF", 0.4); } });
       for (const q of s.glaces) { const t = q.t > 0, x = q.x + (t && !calme ? Math.sin(horl * 50) * 1.2 : 0), y = t ? q.g[1] + 6 : q.y, k = t ? Math.min(1, 1.2 - q.t) : 1; glacon(ctx, x, y, k, L.neige); if (t) { const b = 0.25 + 0.35 * (1 - q.t); ctx.fillStyle = "rgba(10,2,40," + b + ")"; ctx.beginPath(); ctx.ellipse(q.x, q.g[2] - 1, 13 * (1.1 - q.t * 0.6), 3, 0, 0, 6.3); ctx.fill(); ctx.strokeStyle = "#FF8A5A"; ctx.lineWidth = 1.4; ctx.stroke(); } }
     }
     // Le transstockeur : un mât qui court derrière les rayons, une cabine qui vise, des fourches qui sortent vers nous.
@@ -670,7 +697,7 @@
     }
     function dNuit() {
       const g = nuit.getContext("2d"), e = 0.25; g.setTransform(e, 0, 0, e, 0, 0); g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, W, VH); g.fillStyle = "rgba(3,4,26,.76)"; g.fillRect(0, 0, W, VH); g.globalCompositeOperation = "destination-out"; const trou = (x, y, r, a) => { const q = g.createRadialGradient(x, y - cam, r * 0.1, x, y - cam, r); q.addColorStop(0, "rgba(0,0,0," + a + ")"); q.addColorStop(0.5, "rgba(0,0,0," + a * 0.7 + ")"); q.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = q; g.fillRect(x - r, y - cam - r, 2 * r, 2 * r); };
-      const j = s.j; trou(j.x, j.y - 24, 104, 1); trou(j.x + j.vu * 66, j.y - 26, 92, 0.95); s.lots.forEach(l => { if (!l.etat) trou(l.x, l.y - 8, 30, 0.75); }); p.trappes.forEach(t => trou(t[0], t[1] - 22, 54, 0.9)); if (s.or && !s.or.etat) trou(s.or.x, s.or.y - 12, 58, 1); s.bobines.forEach(b => trou(b.x, b.y, 24, 0.6)); p.vapeurs.forEach(z => trou(z[0], z[1] - 18, vapeur(z, s.t * Math.sqrt(p.k)) ? 46 : 18, 0.7)); if (s.alerte) trou(s.alerte[0] ? 350 : 10, s.alerte[1] - 12, 44, 0.9); if (horl - eclatT < 0.6 && eclatC) trou(eclatC[0], eclatC[1], 220, 1 - (horl - eclatT) / 0.6); if (clos && s.reussi) { g.fillStyle = "rgba(0,0,0," + doux(tFin * 1.6) + ")"; g.fillRect(0, 0, W, VH); }
+      const j = s.j; trou(j.x, j.y - 24, 104, 1); trou(j.x + j.vu * 66, j.y - 26, 92, 0.95); s.lots.forEach(l => { if (!l.etat) trou(l.x, l.y - 8, 30, 0.75); }); p.trappes.forEach(t => trou(t[0], t[1] - 22, 54, 0.9)); if (s.or && !s.or.etat) trou(s.or.x, s.or.y - 12, 58, 1); s.bobines.forEach(b => trou(b.x, b.y, 24, 0.6)); dg(s).vapeurs.forEach(z => trou(z[0], z[1] - 18, vapeur(z, s.t * Math.sqrt(p.k)) ? 46 : 18, 0.7)); if (s.alerte) trou(s.alerte[0] ? 350 : 10, s.alerte[1] - 12, 44, 0.9); if (horl - eclatT < 0.6 && eclatC) trou(eclatC[0], eclatC[1], 220, 1 - (horl - eclatT) / 0.6); if (clos && s.reussi) { g.fillStyle = "rgba(0,0,0," + doux(tFin * 1.6) + ")"; g.fillRect(0, 0, W, VH); }
       ctx.drawImage(nuit, 0, cam, W, VH);
     }
     // L'air du lieu : poussière dans le soleil, givre, étincelles, neige, vent.
@@ -690,9 +717,9 @@
     function bandeau() {
       ctx.fillStyle = lin(ctx, 0, 0, 0, HUD, "#2F0C80", "#1B0550"); ctx.fillRect(0, 0, W, HUD); ctx.fillStyle = "rgba(255,255,255,.14)"; ctx.fillRect(0, 0, W, 1);
       for (let i = 0; i < s.casquesMax; i++) { const x = 17 + i * 21, on = i < s.casques, c = on ? s.casques === 1 ? O : Y : "#4A2F94"; ctx.fillStyle = on ? "#120334" : "#26076D"; ctx.beginPath(); ctx.ellipse(x, 21, 9, 9, 0, Math.PI, 0); ctx.fill(); ctx.fillStyle = on ? lin(ctx, x - 8, 0, x + 8, 0, teinte(c, -0.35), c, teinte(c, 0.5)) : c; ctx.beginPath(); ctx.ellipse(x, 20.4, 7.6, 7.4, 0, Math.PI, 0); ctx.fill(); rect(ctx, on ? teinte(c, -0.25) : "#3A2080", x - 1.4, 12, 2.8, 8, 1.2); rect(ctx, on ? teinte(c, -0.2) : "#3A2080", x - 8.4, 20, 19, 3, 1.5); }
-      const n = p.quota, l = Math.min(15, 122 / n), x0 = 192 - n * l / 2; for (let i = 0; i < n; i++) { const x = x0 + i * l + l / 2, on = i < s.faits, en = !s.patron && i < s.faits + s.mains.filter(z => z !== s.or).length; rect(ctx, "#120334", x - 5.6, 8, 11.2, 12, 2.4); rect(ctx, on ? "#7BE0B0" : en ? Y : "#4A2F94", x - 4.4, 9.2, 8.8, 9.6, 1.6); if (on) ligne(ctx, "#0C3A2A", 1.8, x - 2.4, 14, x - 0.6, 16, x + 2.8, 11.6); } texte(ctx, s.faits + " sur " + n + (s.patron ? " arrêts" : s.mains.length ? " · " + s.mains.length + " en main" : " livrés"), 192, 28, 9.4, "#D9CCFA");
-      const r = Math.ceil(s.reste), pr = r <= 10 && !clos; texte(ctx, r + " s", 352, 17, pr ? 21 : 19, pr ? "#FF8A5A" : "#FFFBF2", "right"); if (s.orPts) { rect(ctx, COULS.or, 283, 9, 14, 12, 2); rect(ctx, "#FFF6C8", 283, 9, 14, 3, 1); }
-      rect(ctx, "rgba(255,255,255,.16)", 8, 34, 344, 3.4, 1.7); rect(ctx, pr ? O : "#7BE0B0", 8, 34, 344 * borne(s.reste / p.duree, 0, 1), 3.4, 1.7);
+      const n = p.quota, l = Math.min(15, 122 / n), z = Math.min(1, (l - 1) / 11.2), x0 = 192 - n * l / 2; for (let i = 0; i < n; i++) { const x = x0 + i * l + l / 2, on = i < s.faits, en = !s.patron && i < s.faits + s.mains.filter(z => z !== s.or).length; if (i >= p.lots.length) rect(ctx, on || s.vague ? Y : "#6B4FC0", x - 5.6 * z, 21, 11.2 * z, 1.6, 0.8); rect(ctx, "#120334", x - 5.6 * z, 8, 11.2 * z, 12, 2.4); rect(ctx, on ? "#7BE0B0" : en ? Y : "#4A2F94", x - 4.4 * z, 9.2, 8.8 * z, 9.6, 1.6); if (on) ligne(ctx, "#0C3A2A", 1.8, x - 2.4, 14, x - 0.6, 16, x + 2.8, 11.6); } texte(ctx, s.faits + " sur " + n + (s.patron ? " arrêts" : s.mains.length ? " · " + s.mains.length + " en main" : " livrés"), 192, 28, 9.4, "#D9CCFA");
+      const r = Math.ceil(s.reste), pr = r <= 10 && !clos; texte(ctx, r + " s", 352, 17, pr ? 21 : 19, pr ? "#FF8A5A" : "#FFFBF2", "right"); if (s.or1) { rect(ctx, COULS.or, 283, 9, 14, 12, 2); rect(ctx, "#FFF6C8", 283, 9, 14, 3, 1); }
+      rect(ctx, "rgba(255,255,255,.16)", 8, 34, 344, 3.4, 1.7); rect(ctx, pr ? O : "#7BE0B0", 8, 34, 344 * borne(s.reste / s.jauge, 0, 1), 3.4, 1.7);
     }
     function manette() {
       if (!tactile) return; const y0 = HUD + VH; ctx.fillStyle = lin(ctx, 0, y0, 0, H, "#1B0550", "#2F0C80"); ctx.fillRect(0, y0, W, MAIN); rect(ctx, "rgba(255,255,255,.16)", 0, y0, W, 1.4);
@@ -708,7 +735,7 @@
       texte(ctx, "Pour scorer plus : livrer par trois, attraper le lot d'or,", 180, y0 + 322, 11.4, Y); texte(ctx, "finir vite, garder tous ses casques", 180, y0 + 337, 11.4, Y); texte(ctx, tactile ? "Pouce gauche : bouger. Côté droit : sauter." : "Flèches : bouger. Espace : sauter.", 180, y0 + 356, 11.4, "#D9CCFA"); rect(ctx, Y, 82, y0 + 370, 196, 38, 19); texte(ctx, ficheT < 0.6 ? "…" : tactile ? "Touchez pour partir" : "Cliquez pour partir", 180, y0 + 390, 15.5, N);
     }
     function dBilan() {
-      const u = calme ? 1 : doux(tFin / 0.25), n = bilan.length, h = 74 + n * 19, y = HUD + 150; ctx.globalAlpha = u; cadre(48, y, 264, h, s.reussi ? "#7BE0B0" : O); texte(ctx, s.reussi ? s.patron ? "Transstockeur à l'arrêt !" : "Tournée bouclée !" : s.panne === "temps écoulé" ? "Temps écoulé" : "Plus de casque", 180, y + 26, 20, s.reussi ? "#7BE0B0" : O); bilan.forEach((b, i) => { if (!calme && tFin < 0.25 + i * 0.16) return; texte(ctx, b[0], 66, y + 53 + i * 19, 12.4, "#FFFBF2", "left"); texte(ctx, b[1], 294, y + 53 + i * 19, 13, Y, "right"); }); ctx.globalAlpha = 1;
+      const u = calme ? 1 : doux(tFin / 0.25), n = bilan.length, h = 74 + n * 19, y = HUD + 150; ctx.globalAlpha = u; cadre(48, y, 264, h, s.reussi ? "#7BE0B0" : O); texte(ctx, s.reussi ? s.patron ? "Transstockeur à l'arrêt !" : "Tournée bouclée !" : s.panne === "temps écoulé" ? "Temps écoulé" : "Plus de casque", 180, y + 26, 20, s.reussi ? "#7BE0B0" : O); bilan.forEach((b, i) => { if (i >= vuB) return; texte(ctx, b[0], 66, y + 53 + i * 19, 12.4, "#FFFBF2", "left"); texte(ctx, b[1], 294, y + 53 + i * 19, 13, Y, "right"); }); ctx.globalAlpha = 1;
     }
 
     function dessiner(dt) {
@@ -728,24 +755,26 @@
       ctx.restore(); bandeau(); manette(); if (fiche) dFiche(); if (clos) dBilan();
     }
     function finir() {
-      clos = true; oubli(); const q = parts(s), c = coef(p.n), ar = v => "+" + Math.round(v * c / 10) * 10, d = []; vib(s.reussi ? "bravo" : "fin"); mem.reserve = s.reussi && !s.chocs ? 1 : 0;
-      bilan.push([s.patron ? pl(s.faits, "arrêt enclenché", "arrêts enclenchés") : pl(s.faits, "lot livré", "lots livrés"), ar(q.base)]); if (q.groupe >= 1) bilan.push([s.patron ? "Réflexe" : "Livraisons groupées", ar(q.groupe)]); if (q.or) bilan.push(["Lot d'or", ar(q.or)]); if (q.temps >= 5) bilan.push(["Temps gagné, " + Math.ceil(s.reste) + " s", ar(q.temps)]); if (q.propre) bilan.push([s.chocs ? "Un seul choc" : "Sans choc", ar(q.propre)]); if (mem.reserve) bilan.push(["Casque de réserve gagné", ""]);
+      clos = true; oubli(); const d = []; vib(s.reussi ? "bravo" : "fin"); mem.reserve = s.reussi && !s.chocs ? 1 : 0;
+      // Le compte déjà affiché en haut, puis chaque prime : le score du haut monte avec sa ligne.
+      bilan.push([s.patron ? pl(s.faits, "arrêt enclenché", "arrêts enclenchés") : pl(s.faits, "lot livré", "lots livrés"), String(s.total), 0]); for (const q of s.primes || []) bilan.push([q[0], "+" + q[1], q[1]]); if (mem.reserve) bilan.push(["Casque de réserve gagné", ""]);
       if (s.reussi) gerbe(180, cam + 170, 60, 260, FETE, { d: 1.2 });
-      if (!s.reussi) d.push(s.panne); d.push(bilan[0][0] + " sur " + p.quota); if (s.triples) d.push(pl(s.triples, "livraison triple", "livraisons triples")); if (s.or1) d.push("lot d'or"); d.push(s.chocs ? pl(s.chocs, "choc", "chocs") : "sans choc"); if (s.reussi) d.push(Math.ceil(s.reste) + " s d'avance"); if (mem.reserve) d.push("casque de réserve gagné"); const t = d.join(", ");
-      minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin({ reussi: s.reussi, score: score(s), detail: t.charAt(0).toUpperCase() + t.slice(1), stats: { lots: s.patron ? 0 : s.faits, triples: s.triples, ors: s.or1, parfaits: s.reussi && !s.chocs ? 1 : 0, patrons: s.patron && s.reussi ? 1 : 0 } }); }, 2400);
+      if (!s.reussi) d.push(s.panne); d.push(bilan[0][0] + (s.reussi ? "" : ", il en fallait " + p.quota)); const PR = Object.fromEntries((s.primes || []).map(q => [q[0], q[1] / coef(p.n)])); if (s.reussi) { const M = [["livrez par trois", s.patron ? 0 : BAR.range - (PR["Bien groupé"] || 0) + BAR.groupe * (1 - s.grp)], ["filez droit au bouton allumé", s.patron ? BAR.range - (PR["Réflexes"] || 0) + BAR.groupe * (1 - s.grp) : 0], ["attrapez le lot d'or", s.or1 ? 0 : BAR.or], ["gagnez des secondes", BAR.temps - (PR["Temps gagné"] || 0)], ["évitez les chocs", BAR.propre[0] - (BAR.propre[Math.min(s.chocs, 4)] || 0)]].sort((a, b) => b[1] - a[1])[0]; if (M[1] > 40) d.push("pour gagner plus : " + M[0]); } if (s.triples) d.push(pl(s.triples, "livraison triple", "livraisons triples")); if (s.or1) d.push("lot d'or"); d.push(s.chocs ? pl(s.chocs, "choc", "chocs") : "sans choc"); if (s.reussi) d.push(Math.ceil(s.reste) + " s d'avance"); if (mem.reserve) d.push("casque de réserve gagné"); const t = d.join(", ");
+      minuterie = setTimeout(() => { arret(); liberer(); retirer(); if (opt.onScore) try { opt.onScore(score(s)); } catch (e) {} opt.onFin({ reussi: s.reussi, score: score(s), detail: t.charAt(0).toUpperCase() + t.slice(1), stats: { lots: s.patron ? 0 : s.faits, triples: s.triples, ors: s.or1, parfaits: s.reussi && !s.chocs ? 1 : 0, patrons: s.patron && s.reussi ? 1 : 0 } }); }, s.reussi ? 2900 : 2400);
     }
-    const jouerEv = () => { for (const e of s.evts) { if (JOUE[e.k]) JOUE[e.k](e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k, { force: 0.6 }); } s.evts.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: s.fini || s.reussi || !(s.reste > 0) ? 99 : s.reste }); };
+    const dire = v => { if (v === dernier) return; dernier = v; if (opt.onScore) try { opt.onScore(Math.min(v, 3000 * coef(p.n))); } catch (e) {} };
+    const jouerEv = () => { for (const e of s.evts) { if (JOUE[e.k]) JOUE[e.k](e); if (window.PharmacoArcadeSon) { PharmacoArcadeSon.evt(e.k, { force: 0.6 }); if (e.rendu) PharmacoArcadeSon.evt("casque"); } } s.evts.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: s.fini || s.reussi || !(s.reste > 0) ? 99 : s.reste }); };
     const arret = boucle(dt => {
       horl += dt; mt += clos || fiche || attente > 0 ? 0 : dt; secousse -= dt; rouge = Math.max(0, rouge - dt * 2.2);
       // Appareil à la peine : moins de grains, puis un canevas moins fin, sans que le joueur ait rien à régler.
       if (horl > 1) { if (dt > 0.03) lent += dt > 0.045 ? 3 : 1; else if (lent > 0) lent -= 0.25; if (lent > 36 && reduit > 0.45 && couches) { lent = 0; reduit = reduit === 1 ? 0.75 : 0.45; const m = reduit > 0.6 ? 1.5 : 1.15; for (const k of ["f", "m"]) { const a = couches[k], u = m / (a.width / (k === "f" ? 384 : W)); if (u < 0.95) { const c = toile(a.width * u, a.height * u); c.getContext("2d").drawImage(a, 0, 0, c.width, c.height); couches[k] = c; } } for (const k in sprites) delete sprites[k]; } }
       if (reduit < 1) { const m = Math.max(1, (reduit > 0.6 ? 1.5 : 1.15)); if (cv.width / W > m + 0.01) { const h = cv.height / cv.width; cv.width = Math.round(W * m); cv.height = Math.round(W * m * h); ctx.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0); } }
-      if (fiche) ficheT += dt; else if (clos) tFin += dt; else if (couches) { if (attente > 0) attente -= dt; else { pas(s, dt); jouerEv(); const v = score(s); if (v !== dernier && !s.fini) { dernier = v; if (opt.onScore) try { opt.onScore(v); } catch (e) {} } if (s.fini) { finir(); if (opt.onScore) try { opt.onScore(score(s)); } catch (e) {} } } }
+      if (fiche) ficheT += dt; else if (clos) { tFin += dt; for (; vuB < bilan.length && (calme || tFin >= 0.25 + vuB * 0.3); vuB++) if (bilan[vuB][2]) { plus += bilan[vuB][2]; dire(dernier + bilan[vuB][2]); vib("tic"); } } else if (couches) { if (attente > 0) attente -= dt; else { pas(s, dt); jouerEv(); dire(s.total); if (s.fini) finir(); } }
       for (const L0 of [bulles, ondes, bouts]) for (const o of L0) o.t += dt; for (const b of bouts) { b.vy += (b.g === undefined ? 420 : b.g) * dt; b.x += b.vx * dt; b.y += b.vy * dt; } while (bulles.length && bulles[0].t > 1.3) bulles.shift(); while (ondes.length && ondes[0].t > 0.5) ondes.shift(); for (let i = bouts.length - 1; i >= 0; i--) if (bouts[i].t > bouts[i].d) bouts.splice(i, 1);
       dessiner(dt);
     });
     try { cv.focus({ preventScroll: true }); } catch (e) {}
-    const stop = () => { clos = true; clearTimeout(minuterie); arret(); liberer(); retirer(); }; stop.partie = s; stop.vue = () => ({ cam, reduit, attente, fiche, clos, H, HUD, tactile }); return stop;
+    const stop = () => { clos = true; clearTimeout(minuterie); arret(); liberer(); retirer(); }; stop.partie = s; stop.vue = () => ({ plus, score: dernier, cam, reduit, attente, fiche, clos, H, HUD, tactile }); return stop;
   }
   PharmacoArcadeNiveaux.etageres = { stats: [{ cle: "lots", nom: "Lots livrés" }, { cle: "triples", nom: "Livraisons triples" }, { cle: "ors", nom: "Lots d'or" }, { cle: "parfaits", nom: "Niveaux sans choc" }, { cle: "patrons", nom: "Transstockeurs arrêtés" }],
     niveau: n => { const p = plan(n), v = { titre: p.titre, objectif: p.objectif }; if (p.nouveau) v.nouveau = p.nouveau; return v; }, regles, jouer, _coeur: coeur };
