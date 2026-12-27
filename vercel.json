@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["cdg1"],
+  "functions": { "api/arcade.js": { "includeFiles": "arcade/{donnees,coupe}.js" } },
   "headers": [
     { "source": "/fonts/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
     { "source": "/(img|audio)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] }

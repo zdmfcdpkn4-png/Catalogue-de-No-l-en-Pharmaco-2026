@@ -594,13 +594,19 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
       // Contenu des tiroirs : tout se calcule à partir du classement déjà reçu (rangs par épreuve, écarts, assiduité, parts).
       const rangsPar = (A, f) => new Map(classer(A, f).map(o => [o.x, o.r])), maxi = (A, f) => Math.max(0, ...A.map(f));
       const voisins = (A, f, x) => { const v = f(x), au = A.filter(y => f(y) > v), sous = A.filter(y => f(y) < v); return [au.length ? au.reduce((m, y) => (f(y) < f(m) ? y : m)) : null, sous.length ? sous.reduce((m, y) => (f(y) > f(m) ? y : m)) : null]; };
+      // Sous-jauges de la réflexion (demande du pharmacien, 25 décembre) : leur longueur dit la part du possible de la sous-section,
+      // c'est-à-dire des points déjà distribuables (somme des plafonds des épreuves parues, `epreuves` du détail), et non plus une
+      // part du meilleur total de réflexion ; les points restent en bout de ligne. Blind test d'un joueur à handicap : son propre
+      // plafond (`m` de son relevé). Sans détail du serveur, ou pour l'enquête : la jauge garde l'ancienne échelle.
+      const POSS = (D.epreuves || []).reduce((o, e) => { o[e.f] = (o[e.f] || 0) + (e.max || 0); return o; }, {});
+      const possB = x => (D.epreuves || []).filter(e => e.f === "b").reduce((t, e) => t + (x.ev && x.ev[e.id] && x.ev[e.id].m !== undefined ? x.ev[e.id].m : e.max || 0), 0);
       const jauges = (G, n) => '<div class="pl-jg">' + G.map(([lib, v, max, r, c, S], k) => "<span>" + lib + (r ? "<small>" + ord(r) + " sur " + n + "</small>" : "") + '</span><span class="pl-jb" aria-hidden="true"><u style="width:' + (max > 0 ? Math.max(0, v) / max * 100 : 0) + "%;background:" + c + ";transition-delay:" + k * 0.12 + 's"></u></span><span class="pl-jv" data-n="' + un(v) + '">' + pts(v) + "</span>"
-        + (S || []).map(([l2, v2]) => '<span class="pl-js">' + l2 + '</span><span class="pl-jb pl-js" aria-hidden="true"><u style="width:' + (max > 0 ? Math.max(0, v2) / max * 100 : 0) + "%;background:" + c + ";transition-delay:" + k * 0.12 + 's"></u></span><span class="pl-jv pl-js" data-n="' + un(v2) + '">' + pts(v2) + "</span>").join("")).join("") + "</div>";
+        + (S || []).map(([l2, v2, m2]) => '<span class="pl-js">' + l2 + '</span><span class="pl-jb pl-js" aria-hidden="true"' + (m2 > 0 ? ' data-poss="' + un(m2) + '"' : "") + '><u style="width:' + (m2 > 0 ? Math.min(100, Math.max(0, v2) / m2 * 100) : max > 0 ? Math.max(0, v2) / max * 100 : 0) + "%;background:" + c + ";transition-delay:" + k * 0.12 + 's"></u></span><span class="pl-jv pl-js" data-n="' + un(v2) + '">' + pts(v2) + "</span>").join("")).join("") + "</div>";
       const puces = P => '<div class="pl-pc">' + P.filter(Boolean).map(x => "<span>" + x + "</span>").join("") + "</div>";
       const RJ = { q: rangsPar(L, VJ.q), j: rangsPar(L, VJ.j), e: rangsPar(L, VJ.e) }, MJ = { q: maxi(L, VJ.q), j: maxi(L, VJ.j), e: maxi(L, VJ.e) };
       const tirJ = x => {
         const v = VJ.gen(x), [dessus, dessous] = voisins(L, VJ.gen, x), egaux = L.filter(y => y !== x && VJ.gen(y) === v).length;
-        const G = [["Réflexion", VJ.q(x), MJ.q, RJ.q.get(x), "var(--li)", x.pqq === undefined ? (grp ? [["Questions", x.pq || 0], ["Enquête", VJ.e(x)]] : null) : [["Quiz", x.pqq || 0], ["Pharmadoku", x.pct || 0], ["Blind test", x.pbt || 0]].concat(grp ? [["Enquête", VJ.e(x)]] : [])], ["Jeux d'adresse", VJ.j(x), MJ.j, RJ.j.get(x), "var(--or)"]];
+        const G = [["Réflexion", VJ.q(x), MJ.q, RJ.q.get(x), "var(--li)", x.pqq === undefined ? (grp ? [["Questions", x.pq || 0], ["Enquête", VJ.e(x)]] : null) : [["Quiz", x.pqq || 0, POSS.q], ["Pharmadoku", x.pct || 0, POSS.c], ["Blind test", x.pbt || 0, possB(x)]].concat(grp ? [["Enquête", VJ.e(x)]] : [])], ["Jeux d'adresse", VJ.j(x), MJ.j, RJ.j.get(x), "var(--or)"]];
         return jauges(G, L.length) + puces([
           dessus ? "À " + pts(VJ.gen(dessus) - v) + " de " + h(dessus.p) : v > 0 ? (egaux ? "En tête, à égalité" : "En tête") : "",
           dessus && egaux ? "À égalité avec " + pl(egaux, "joueur", "joueurs") : "",
@@ -613,7 +619,7 @@ html:not(.vt-on) .pl-cer.plein{display:none}html.vt-on.pl-cer-on,html.vt-on.pl-c
       const tirB = t => {
         const M = L.filter(x => x.b === t.b).map(x => [x, (x.pq || 0) + (x.pj || 0)]).filter(m => m[1] > 0).sort((a, b) => b[1] - a[1] || a[0].p.localeCompare(b[0].p, "fr")), tot = M.reduce((s, m) => s + m[1], 0);
         const v = VB.gen(t), [dessus, dessous] = voisins(T, VB.gen, t), act = t.actifs !== undefined ? t.actifs : actifs(t.b);
-        const G = [["Réflexion", VB.q(t), MB.q, RB.q.get(t), "var(--li)", (t.fam ? [["Quiz", t.fam.q || 0], ["Pharmadoku", t.fam.c || 0], ["Blind test", t.fam.b || 0]] : [["Questions", VB.qq(t)]]).concat([["Enquête", VB.e(t)]])], ["Jeux d'adresse", VB.j(t), MB.j, RB.j.get(t), "var(--or)"]];
+        const G = [["Réflexion", VB.q(t), MB.q, RB.q.get(t), "var(--li)", (t.fam ? [["Quiz", t.fam.q || 0, POSS.q], ["Pharmadoku", t.fam.c || 0, POSS.c], ["Blind test", t.fam.b || 0, POSS.b]] : [["Questions", VB.qq(t)]]).concat([["Enquête", VB.e(t)]])], ["Jeux d'adresse", VB.j(t), MB.j, RB.j.get(t), "var(--or)"]];
         return (tot > 0 ? '<div class="pl-st">Part de chaque membre dans les points de la brigade</div><span class="pl-pile" aria-hidden="true">' + M.map((m, k) => '<u style="flex-grow:' + m[1] + ";background:" + PAL[k % PAL.length] + '"></u>').join("") + '</span><div class="pl-lg">' + M.map((m, k) => '<span><i style="--c:' + PAL[k % PAL.length] + '"></i>' + h(m[0].p) + " " + Math.round(m[1] / tot * 100) + " %</span>").join("") + "</div>" : "")
           + jauges(G, T.length) + puces([
             dessus ? "À " + pts(VB.gen(dessus) - v) + " de " + h(nomB(dessus)) : v > 0 ? "En tête" : "",

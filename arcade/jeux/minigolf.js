@@ -26,28 +26,28 @@
   // pendules [x, y, ax, ay, r, période, genre] ; pilons [x, y, r, période, phase] ;
   // tubes { e, pts, s, v, c, g } : g "cata" (catapulte) ou "vis" (vis d'Archimède, axe et tours), boucles [x, y, r], radeaux [x, y, demi-largeur, demi-longueur, ax, ay, période], moulins [x, y0, y1, période], or : gélules d'or.
   const LIEUX = [
-    { cle: "hall", titre: "Le hall d'accueil", m: "moquette", marge: 3, trous: [
+    { cle: "hall", titre: "Le hall d'accueil", m: "moquette", marge: 8, trous: [
       { nom: "Bonjour, par ici", par: 2, d: [-28, 30], t: [30, 300], sol: [[[-75, 0], [75, 0], [75, 320], [50, 345], [-50, 345], [-75, 320]]], h: [["bosse", 0, 165, 72, 48, 13]], ronds: [[-42, 262, 11, "pot"]], or: [[62, 170]] },
       { nom: "Le coude du vestiaire", par: 2, d: [-85, 30], t: [95, 290], sol: [[[-130, 0], [-40, 0], [-40, 240], [135, 240], [135, 340], [-62, 340], [-130, 272]]], h: [["bosse", 10, 340, 60, 42, 14], ["bosse", 40, 240, 46, 34, 10]], or: [[-86, 296]] },
       { nom: "Les portes automatiques", par: 3, d: [0, 30], t: [0, 505], sol: [[[-75, 0], [75, 0], [75, 190], [118, 236], [118, 520], [70, 575], [-70, 575], [-118, 520], [-118, 236], [-75, 190]]], h: [["bosse", 0, 505, 74, 66, -13], ["bosse", 0, 96, 60, 40, 9], ["bosse", -74, 372, 44, 54, 11], ["bosse", 74, 372, 44, 54, 11]], murs: [[-75, 186, -30, 186], [30, 186, 75, 186]], portes: [[-30, 186, 30, 186, 5.2, 0, 0.6]], ronds: [[0, 318, 19, "pot"]], or: [[-50, 440]] },
     ] },
-    { cle: "inox", titre: "La paillasse inox", nouveau: "L'inox roule loin ; l'entonnoir avale et recrache", m: "inox", marge: 4, trous: [
+    { cle: "inox", titre: "La paillasse inox", nouveau: "L'inox roule loin ; l'entonnoir avale et recrache", m: "inox", marge: 8, trous: [
       { nom: "Le portoir oublié", par: 2, d: [20, 32], t: [-12, 345], sol: [[[-105, 0], [105, 0], [105, 340], [66, 385], [-66, 385], [-105, 340]]], ronds: [[-45, 135, 13, "flacon"], [45, 135, 13, "flacon"], [-20, 208, 13, "flacon"], [-62, 268, 13, "flacon"], [58, 268, 13, "flacon"]], or: [[-24, 240]] },
       { nom: "Le tour de l'évier", par: 3, d: [-45, 35], t: [48, 372], sol: [[[-130, 0], [130, 0], [130, 400], [110, 420], [-110, 420], [-130, 400]]], eau: [rect(-58, 142, 62, 268)], ponts: [[[-31, 138], [5, 138], [36, 272], [0, 272]]], ronds: [[100, 210, 10, "flacon"], [-100, 235, 10, "flacon"]], or: [[4, 210]] },
       { nom: "L'entonnoir de Büchner", par: 3, d: [-78, 30], t: [-66, 566], sol: [[[-125, 0], [125, 0], [125, 580], [90, 615], [-90, 615], [-125, 580]]], h: [["bosse", 34, 208, 86, 86, -34], ["bosse", -30, 480, 62, 46, 13]], eau: [rect(-127, 330, 127, 404)], ponts: [rect(-112, 326, -80, 408)], ronds: [[-94, 262, 12, "flacon"], [-46, 306, 11, "flacon"], [92, 316, 11, "flacon"], [-10, 540, 13, "flacon"]],
         tubes: [{ e: [34, 208], pts: [[34, 250, -30], [34, 380, 40]], s: [34, 432, 0.35, 1], v: 150, c: "#8FC7E8" }], or: [[-96, 367]] },
     ] },
-    { cle: "neige", titre: "La cour sous la neige", nouveau: "La neige freine, la glace file, un tremplin au bout", m: "neige", marge: 1, trous: [
+    { cle: "neige", titre: "La cour sous la neige", nouveau: "La neige freine, la glace file, un tremplin au bout", m: "neige", marge: 4, trous: [
       { nom: "La patinoire", par: 2, d: [-50, 30], t: [58, 352], sol: [[[-105, 0], [30, 0], [105, 84], [105, 395], [-36, 395], [-105, 320]]], h: [["bosse", -60, 300, 50, 60, 12]], zones: [["glace", [[-76, 58], [-24, 58], [70, 262], [70, 306], [10, 306], [-76, 120]]]], ronds: [[-62, 212, 15, "sapin"], [62, 150, 15, "sapin"]], or: [[82, 285]] },
       { nom: "L'étang gelé", par: 3, d: [-72, 30], t: [78, 392], sol: [[[-115, 0], [-10, 0], [-10, 70], [70, 100], [115, 150], [115, 435], [10, 435], [10, 350], [-70, 325], [-115, 270]]], zones: [["glace", rond(0, 212, 92)]], eau: [rond(0, 212, 30)], ronds: [[96, 176, 14, "sapin"], [-94, 258, 14, "sapin"], [38, 372, 12, "sapin"]], or: [[42, 236]] },
       { nom: "Le grand schuss", par: 3, d: [0, 26], t: [58, 640], sol: [[[-52, 0], [52, 0], [52, 330], [112, 372], [112, 690], [-112, 690], [-112, 372], [-52, 330]]], h: [["marche", "y", -58, -50, 66], ["marche", "y", 70, 330, -66], ["gouttiere", 0, 52, 20, 60, 340], ["tremplin", 0, 388, 27, 28, 13, 0, 1]], zones: [["glace", rect(-22, 70, 22, 372)]], eau: [rect(-114, 420, 114, 476)], ponts: [rect(76, 416, 106, 480), rect(-106, 416, -76, 480)], pendules: [[0, 566, 66, 0, 15, 4.2, "neige"]], ronds: [[-66, 640, 15, "meeple"], [84, 560, 13, "sapin"]], or: [[0, 448, 26]] },
     ] },
-    { cle: "plage", titre: "La plage au couchant", nouveau: "Un moulin, puis un pont-levis : guettez l'ouverture", m: "bois", marge: 3, trous: [
+    { cle: "plage", titre: "La plage au couchant", nouveau: "Un moulin, puis un pont-levis : guettez l'ouverture", m: "bois", marge: 4, trous: [
       { nom: "Le chemin de planches", par: 3, d: [-78, 30], t: [72, 392], m: "sable", sol: [[[-120, 0], [10, 0], [64, 56], [120, 130], [120, 430], [-10, 430], [-64, 392], [-120, 330]]], h: [["bosse", 40, 150, 70, 62, 15], ["bosse", -62, 330, 62, 60, 13]], zones: [["bois", [[-104, 8], [-52, 8], [-52, 182], [98, 282], [98, 416], [46, 416], [46, 310], [-104, 210]]]], ronds: [[0, 344, 14, "chateau"], [82, 210, 13, "chateau"]], or: [[8, 205], [20, 392]] },
       { nom: "Le moulin de la dune", par: 3, d: [38, 30], t: [30, 400], sol: [[[-112, 0], [112, 0], [112, 196], [46, 196], [46, 262], [112, 262], [112, 440], [-112, 440]]], h: [["bosse", -84, 205, 34, 80, 12]], zones: [["sable", rect(-112, 120, -52, 300)], ["sable", rond(80, 330, 24)]], boites: [[-50, 196, -17, 262, 0, "moulin"], [17, 196, 50, 262, 0, "moulin"]], moulins: [[0, 196, 262, 6.4]], or: [[0, 292]] },
       { nom: "Le pont-levis du port", par: 3, d: [-70, 30], t: [-58, 560], sol: [[[-122, 0], [122, 0], [122, 560], [84, 612], [-84, 612], [-122, 560]]], h: [["bosse", 20, 122, 58, 50, 13], ["tremplin", 86, 246, 24, 32, 14, 0, 1], ["bosse", -20, 474, 60, 44, 12]], zones: [["sable", rond(-88, 170, 26)], ["sable", rond(66, 470, 34)]], eau: [rect(-124, 282, 124, 360)], leves: [[-32, 278, 32, 364, 7.6, 0]], murs: [[-122, 250, -60, 262]], ronds: [[44, 252, 10, "bouee"], [-44, 404, 10, "bouee"], [40, 560, 14, "chateau"]], or: [[86, 322, 30]] },
     ] },
-    { cle: "tubes", titre: "La gare des pneumatiques", nouveau: "Tubes, catapulte et vis d'Archimède", m: "carrelage", marge: 0, trous: [
+    { cle: "tubes", titre: "La gare des pneumatiques", nouveau: "Tubes, catapulte et vis d'Archimède", m: "carrelage", marge: 1, trous: [
       { nom: "Trois guichets", par: 2, d: [0, 28], t: [66, 402], sol: [[[-125, 0], [125, 0], [125, 190], [-125, 190]], [[-125, 270], [125, 270], [125, 440], [-125, 440]]], h: [["bosse", 84, 128, 34, 30, 13]], murs: [[-20, 330, -20, 392]], ronds: [[-42, 108, 11, "borne"], [38, 92, 11, "borne"]],
         tubes: [{ e: [-88, 158], pts: [[-88, 190, 46], [-88, 270, 46]], s: [-88, 300, 0, 1], v: 150, c: "#EC7739" }, { e: [0, 158], pts: [[0, 190, 58], [30, 270, 58]], s: [30, 300, 0, 1], v: 110, c: "#ECD567" }, { e: [90, 160], pts: [[90, 190, 46], [82, 270, 46]], s: [80, 300, -0.13, 1], v: 170, c: "#B9A6F0" }], or: [[84, 128]] },
       { nom: "Le volcan à comprimés", par: 2, d: [-70, 30], t: [0, 400], sol: [[[-125, 0], [125, 0], [125, 262], [-125, 262]], [[-80, 330], [80, 330], [80, 445], [-80, 445]]], h: [["volcan", 0, 150, 58, 25, 7], ["bosse", 0, 400, 62, 50, -10]], ronds: [[-88, 128, 11, "borne"], [88, 128, 11, "borne"]],
@@ -55,12 +55,12 @@
       { nom: "La vis d'Archimède", par: 4, d: [-84, 28], t: [66, 600], sol: [[[-125, 0], [125, 0], [125, 236], [-125, 236]], [[-125, 310], [125, 310], [125, 640], [-80, 640], [-125, 590]]], h: [["marche", "y", 262, 270, 44], ["marche", "y", 440, 540, -44], ["bosse", -84, 116, 42, 40, 11], ["bosse", 66, 600, 48, 40, -7]], murs: [[20, 60, 20, 150], [-14, 500, -14, 556]], glisse: [[-30, 420, 30, 420, 60, 0, 3.8, 0]], ronds: [[-20, 200, 11, "borne"], [10, 580, 12, "borne"], [92, 500, 11, "borne"]],
         tubes: [{ g: "vis", e: [72, 178], axe: [72, 262, 17, 5, 78], pts: [], s: [66, 338, -0.1, 1], v: 150, vr: 190, c: "#ECD567" }, { g: "cata", e: [-88, 200], pts: [[-88, 260, 120], [-84, 330, 120]], s: [-82, 392, 0, 1], v: 170, vr: 330, c: "#EC7739" }], or: [[100, 420]] },
     ] },
-    { cle: "neon", titre: "La salle sous UV", nouveau: "Des aimants, et des portails d'un îlot à l'autre", m: "neon", marge: 1, trous: [
+    { cle: "neon", titre: "La salle sous UV", nouveau: "Des aimants, et des portails d'un îlot à l'autre", m: "neon", marge: 3, trous: [
       { nom: "La courbe du barreau", par: 2, d: [-80, 30], t: [80, 362], sol: [[[-125, 0], [50, 0], [125, 80], [125, 400], [-50, 400], [-125, 320]]], murs: [[-125, 210, -42, 210], [44, 210, 125, 210]], aimants: [[62, 262, 78, 520, 0]], ronds: [[0, 118, 13, "plot"]], h: [["bosse", -78, 138, 46, 46, 13], ["bosse", -60, 300, 56, 46, 11]], or: [[18, 262]] },
       { nom: "Pôle nord, pôle sud", par: 3, d: [0, 28], t: [0, 420], sol: [[[-110, 0], [110, 0], [110, 140], [66, 200], [110, 262], [110, 450], [-110, 450], [-110, 262], [-66, 200], [-110, 140]]], aimants: [[-54, 128, 64, 480, 5], [54, 284, 66, 480, 5]], murs: [[-18, 200, 18, 200]], h: [["marche", "y", 340, 376, 11], ["bosse", 0, 420, 40, 34, -7]], or: [[-86, 262]] },
       { nom: "Les portails jumeaux", par: 3, d: [0, 28], t: [-64, 588], sol: [[[-125, 0], [125, 0], [125, 206], [-125, 206]], [[-125, 258], [125, 258], [125, 420], [-125, 420]], [[-125, 472], [125, 472], [125, 632], [-125, 632]]], portails: [[-82, 186, -1.5708, 88, 280, 1.5708, 0], [84, 186, -1.5708, 98, 500, 2.5, 1], [-88, 398, -1.5708, -10, 494, 1.5708, 2]], ronds: [[0, 116, 15, "bouchon"], [44, 172, 13, "bouchon"], [-16, 330, 15, "bouchon"], [30, 380, 15, "bouchon"], [20, 580, 15, "bouchon"]], aimants: [[-64, 588, 58, 240, 0]], h: [["bosse", -84, 110, 44, 40, 11], ["bosse", 66, 100, 40, 40, 13]], or: [[0, 292]] },
     ] },
-    { cle: "atelier", titre: "La salle des centrifugeuses", nouveau: "Plateaux, tapis, pilons, et un sas à deux portes", m: "carrelage", marge: 2, trous: [
+    { cle: "atelier", titre: "La salle des centrifugeuses", nouveau: "Plateaux, tapis, pilons, et un sas à deux portes", m: "carrelage", marge: 1, trous: [
       { nom: "Le grand plateau", par: 2, d: [-40, 28], t: [70, 392], sol: [[[-78, 0], [78, 0], [120, 84], [120, 430], [-60, 430], [-120, 370], [-120, 84]]], disques: [[0, 205, 84, 1.5]], murs: [[-120, 300, -46, 300], [46, 300, 120, 300]], h: [["bosse", -24, 366, 62, 50, 14]], or: [[0, 205]] },
       { nom: "La chaîne de conditionnement", par: 3, d: [0, 26], t: [-78, 420], sol: [[[-120, 0], [120, 0], [120, 455], [-120, 455]]], tapis: [[-120, 95, 120, 150, 105, 0], [-120, 200, 120, 255, -120, 0], [-120, 305, 120, 360, 105, 0]], ronds: [[-50, 176, 12, "borne"], [40, 176, 12, "borne"], [-78, 384, 11, "borne"]], pilons: [[-24, 280, 18, 3, 0], [44, 280, 18, 3, 3.1416]], or: [[100, 280]] },
       { nom: "Le sas", par: 5, d: [84, 28], t: [0, 566], sol: [[[-116, 0], [116, 0], [116, 640], [76, 680], [-76, 680], [-116, 640]]], murs: [[-116, 216, -66, 216], [14, 216, 54, 216], [-116, 316, -66, 316], [14, 316, 54, 316], [54, 190, 54, 342]], portes: [[-66, 216, 14, 216, 6.8, 0, 0.49], [-66, 316, 14, 316, 6.8, 3.1416, 0.49], [54, 216, 116, 216, "clef", 0]], boutons: [[-84, 128, 15, 0]], pilons: [[-52, 430, 20, 3.4, 0], [34, 430, 20, 3.4, 3.1416]], anneaux: [[0, 566, 58, 0.6, 2.5]], h: [["bosse", 20, 120, 50, 40, 11]], or: [[86, 280], [0, 652]] },
@@ -297,19 +297,48 @@
   }
 
   /* ----- Les niveaux ----- */
+  // Points au niveau 1. trous : les trous bouclés ; la prime du parcours complète à 1 000. Le reste est en plus : coups gardés, trous en un, gélules, temps (tout à `vif` secondes par trou, rien à tempsTrou).
+  const PTS = { trous: 600, uns: 180, or: 300, temps: 300, tempsTrou: 26, vif: 6, secours: 2 };
+  const COUP = [102, 82, 125, 104, 145, 104, 125, 84, 80, 104];               // valeur d'un coup gardé, réglée par minigolf-etalon.js montee et medailles
   const CACHE = new Map();
+  // Les reprises : des trous déjà appris reviennent, dans la glace et sur la matière du lieu, mêlés aux nouveaux. Trois trous au départ, six au bout.
+  const REPRISES = { neige: [["inox", 1]], plage: [["inox", 2]], tubes: [["plage", 1]], neon: [["hall", 2], ["tubes", 0]], atelier: [["neon", 0], ["tubes", 1]], toit: [["atelier", 1], ["neon", 1]], serre: [["toit", 1], ["atelier", 0], ["plage", 2]], gala: [["serre", 0], ["toit", 0], ["neon", 2]] };
+  const TROUS = LIEUX.map(L => { const R = (REPRISES[L.cle] || []).map(([c, i]) => { const t = miroir(LIEUX.find(q => q.cle === c).trous[i]); t.nom = t.nom + ", reprise"; return t; }), [a, b, c] = L.trous; return R.length < 1 ? L.trous : R.length < 2 ? [a, R[0], b, c] : R.length < 3 ? [a, R[0], b, R[1], c] : [a, R[0], b, R[1], R[2], c]; });
+  // De nuit : toujours six trous, ceux du lieu puis ceux des deux lieux d'avant, et un budget qui se resserre à chaque niveau.
+  const TOURNEES = LIEUX.map((L, k) => TROUS[k].concat(...[1, 2].map(d => LIEUX[(k + NB - d) % NB].trous.map(t => Object.assign({}, t, { nom: t.nom + ", reprise" })))).filter((t, i, A) => A.findIndex(q => q.nom.replace(", reprise", "") === t.nom.replace(", reprise", "")) === i).slice(0, 6));
   function plan(n) {
-    const tour = Math.floor(n / NB), L = LIEUX[n % NB], trous = tour % 2 ? L.trous.map(miroir) : L.trous, par = trous.reduce((a, t) => a + t.par, 0), marge = Math.max(tour > 1 ? -3 : -2, L.marge - 3 * tour);
-    return { n, tour, L, trous, par, coups: par + marge, coef: 1 + n / 2, nuit: tour > 0, vue: Math.max(70, 190 - 12 * n), titre: tour ? "Nuit : " + L.titre.replace(/^(La|Le|Les|L')\s?/, (m) => m.toLowerCase()) : L.titre, nouveau: tour === 1 && n === NB ? "Le parcours recommence de nuit, en miroir" : tour ? "" : L.nouveau || "" };
+    const tour = Math.floor(n / NB), L = LIEUX[n % NB], de = (tour ? TOURNEES : TROUS)[n % NB], trous = tour % 2 ? de.map(miroir) : de, par = trous.reduce((a, t) => a + t.par, 0), coups = tour ? Math.round(par * Math.max(0.5, 0.9 - 0.035 * (n - NB))) : par + L.marge;
+    // Ce que rapporte chaque chose à ce niveau. Un coup de trop coûte ce que vaut un coup gardé (COUP) : un sans-faute dépasse 2 500, deux coups perdus laissent l'or.
+    const nb = trous.length, prix = { trou: PTS.trous / nb, un: PTS.uns / nb, or: PTS.or / trous.reduce((a, t) => a + (t.or || []).length, 0), temps: PTS.temps / nb, coup: tour ? Math.min(190, 1080 / Math.max(1, coups - 0.42 * par)) : COUP[n] };
+    return { n, tour, L, trous, par, coups, prix, coef: 1 + n / 2, nuit: tour > 0, vue: Math.max(70, 190 - 12 * n), titre: tour ? "Nuit : " + L.titre.replace(/^(La|Le|Les|L')\s?/, (m) => m.toLowerCase()) : L.titre, nouveau: tour === 1 && n === NB ? "Le parcours recommence de nuit, en miroir" : tour ? "" : L.nouveau || "" };
   }
-  const terrainDe = (n, i) => { const c = (Math.floor(n / NB) % 2) + "/" + n % NB + "/" + i; let T = CACHE.get(c); if (!T) { T = terrain(plan(n).trous[i], LIEUX[n % NB]); CACHE.set(c, T); if (CACHE.size > 8 && typeof window !== "undefined") CACHE.delete(CACHE.keys().next().value); } return T; };
-  const PTS = { base: 1000, coup: 170, un: 140, or: 100, temps: 150, tempsTrou: 26, secours: 2 };
-  function creer(n, memoire) { const p = plan(n), s = { p, n, i: 0, t: 0, temps: 0, coups: 0, coupsT: 0, reste: p.coups, trous: 0, carte: [], or: 0, uns: 0, plouf: 0, bas: 0, secours: memoire && memoire.secours || 0, evts: [], pause: 0, fini: false, reussi: false, acc: 0, meilleur: 0 }; installer(s, 0); return s; }
-  function installer(s, i) { s.i = i; s.T = terrainDe(s.n, i); s.b = balle(s.T); s.sur = [s.b.x, s.b.y]; s.coupsT = 0; s.gel = (s.T.p.or || []).map(o => o.slice()); s.penT = 0; s.approche = 0; }
+  const terrainDe = (n, i) => { const v = Math.floor(n / NB), c = (v % 2) + (v ? "n" : "") + "/" + n % NB + "/" + i; let T = CACHE.get(c); if (!T) { T = terrain(plan(n).trous[i], LIEUX[n % NB]); CACHE.set(c, T); if (CACHE.size > 8 && typeof window !== "undefined") CACHE.delete(CACHE.keys().next().value); } return T; };
+  function creer(n, memoire) { const p = plan(n), s = { p, n, i: 0, t: 0, temps: 0, coups: 0, coupsT: 0, reste: p.coups, trous: 0, carte: [], or: 0, uns: 0, plouf: 0, bas: 0, secours: memoire && memoire.secours || 0, score: 0, retenu: 0, parts: { trous: 0, prime: 0, coups: 0, uns: 0, or: 0, temps: 0, chemin: 0 }, tTrou: 0, tPret: 0, hatifs: 0, hatifT: 0, evts: [], pause: 0, fini: false, reussi: false, acc: 0 }; installer(s, 0); return s; }
+  function installer(s, i) { s.i = i; s.T = terrainDe(s.n, i); s.b = balle(s.T); s.sur = [s.b.x, s.b.y]; s.coupsT = 0; s.gel = (s.T.p.or || []).map(o => o.slice()); s.penT = 0; s.approche = 0; s.tTrou = s.temps; s.tPret = 0; s.hatifT = 0; }
   const pret = s => !s.fini && s.pause <= 0 && s.b.etat === "pose" && s.reste > 0;
-  function tirer(s, vx, vy) { if (!pret(s)) return false; if (!surface(s.T.p, s.b.x, s.b.y, s.t)) s.sur = [s.b.x, s.b.y]; if (!frapper(s.b, vx, vy)) return false; s.coups++; s.coupsT++; s.reste--; s.evts.push({ k: "coup", v: Math.hypot(vx, vy) }); return true; }
+  // Un coup parti moins de POSE secondes après l'arrêt de la balle n'a pas été visé : le trou compte, mais ni la vitesse, ni le trou en un, ni ce coup au partage des coups gardés. Marteler ne paie pas.
+  const POSE = 0.45;
+  function tirer(s, vx, vy) { if (!pret(s)) return false; if (!surface(s.T.p, s.b.x, s.b.y, s.t)) s.sur = [s.b.x, s.b.y]; if (!frapper(s.b, vx, vy)) return false; if (s.tPret < POSE) { s.hatifs++; s.hatifT = 1; } s.tPret = 0; s.coups++; s.coupsT++; s.reste--; s.evts.push({ k: "coup", v: Math.hypot(vx, vy) }); return true; }
+  const dix = v => Math.round(v / 10) * 10, vif = t => borne((PTS.tempsTrou - t) / (PTS.tempsTrou - PTS.vif), 0, 1);
+  // Un gain : inscrit à sa ligne du bilan, versé aussitôt au score. Tant que le parcours n'est pas bouclé, le score reste sous 1 000 x l'échelle ; le surplus est retenu et versé avec la prime.
+  function gagner(s, quoi, v, juste) {
+    const c = s.p.coef; v = juste ? v : dix(v * c); if (v <= 0) return 0; s.parts[quoi] += v; const av = s.score;
+    if (s.objectif) s.score = Math.min(3000 * c, s.score + v); else { s.score = Math.min(1000 * c - 10, s.score + v); s.retenu += av + v - s.score; } return s.score - av;
+  }
+  const primes = (s, trous, reste) => [1000 * s.p.coef - trous, reste * s.p.prix.coup * (1 - Math.min(1, s.hatifs / Math.max(1, s.coups)))];   // la prime d'objectif, puis les coups gardés (avant l'échelle)
+  // Ce que montrent les étoiles pendant la partie : le score, plus la part déjà gagnée de ce que vaudrait l'arrivée au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, le score aussi.
+  function enVue(s) {
+    if (s.fini || s.objectif) return s.score; const T = s.p.trous, c = s.p.coef, x = Math.min(0.95, (s.trous + (s.b.etat === "dans" ? 0 : 0.7 * s.approche)) / T.length); const cT = s.b.etat === "dans" ? 0 : s.coupsT; let r = s.reste + cT, P = 0; for (let i = 0; i < s.trous; i++) P += T[i].par;
+    const k = Math.min(1, (T[0].par + s.coups - cT) / (T[0].par + P)); for (let i = s.trous; i < T.length; i++) r -= Math.max(1, T[i].par * k);   // les coups que prendront les trous restants, au rythme tenu
+    const q = primes(s, dix(s.p.prix.trou * c) * T.length, Math.max(0, r)); return Math.min(3000 * c, s.score + (s.b.etat === "dans" ? 0 : s.approche * 0.7 * s.p.prix.trou * c) + x * (s.retenu + q[0] + dix(q[1] * c)));
+  }
+  function payerTrou(s) {                                                      // la balle est au fond : tout ce que ce trou rapporte, et au dernier la prime et les coups gardés
+    const P = s.p.prix, nb = s.p.trous.length, av = s.score, L = []; s.objectif = s.trous === nb; if (s.objectif) { s.score += s.retenu; s.retenu = 0; }
+    gagner(s, "trous", P.trou); if (!s.hatifT) { if (s.coupsT <= 1) gagner(s, "uns", P.un); gagner(s, "temps", P.temps * vif(s.temps - s.tTrou)); }
+    if (s.objectif) { const q = primes(s, s.parts.trous, s.reste); gagner(s, "prime", q[0], true); gagner(s, "coups", q[1]); } return s.score - av;
+  }
   function unPas(s) {
-    if (s.fini) return; s.t += PAS; const b = s.b;
+    if (s.fini) return; s.t += PAS; const b = s.b; if (pret(s)) s.tPret += PAS;
     if (s.pause > 0) {
       s.pause -= PAS; if (s.pause > 0) return;
       if (b.etat === "dans") { if (s.i + 1 < s.p.trous.length && s.reste <= 0) perduTout(s); else if (s.i + 1 < s.p.trous.length) { installer(s, s.i + 1); s.evts.push({ k: "suivant" }); } else { s.fini = s.reussi = true; } }
@@ -317,22 +346,17 @@
       return;
     }
     if (!s.attend) s.temps += PAS; const avant = b.etat; physique(s.T, b, s.t, s.evts);
-    s.gel.forEach((o, i) => { if (o && prise(b, o)) { s.gel[i] = null; s.or++; s.evts.push({ k: "or", x: o[0], y: o[1], z: o[2] || 7 }); } });
-    if (b.etat === "dans") { s.trous++; s.carte.push([s.coupsT, s.T.p.par]); if (s.coupsT <= 1) { s.uns++; if (s.secours < PTS.secours) { s.secours++; } } if (s.coupsT < s.T.p.par) s.bas++; s.pause = 1.5; s.evts.push({ k: "fini", coups: s.coupsT, par: s.T.p.par }); }
+    s.gel.forEach((o, i) => { if (o && prise(b, o)) { s.gel[i] = null; s.or++; s.evts.push({ k: "or", x: o[0], y: o[1], z: o[2] || 7, pts: gagner(s, "or", s.p.prix.or * (s.hatifT ? 0.4 : 1)) }); } });
+    if (b.etat === "dans") { s.trous++; s.carte.push([s.coupsT, s.T.p.par]); if (s.coupsT <= 1) { s.uns++; if (s.secours < PTS.secours) { s.secours++; } } if (s.coupsT < s.T.p.par) s.bas++; s.pause = 1.5; s.evts.push({ k: "fini", coups: s.coupsT, par: s.T.p.par, pts: payerTrou(s) }); }
     else if (b.etat === "perdu") { s.plouf++; if (s.secours > 0) { s.secours--; s.evts.push({ k: "bouee" }); } else { s.reste = Math.max(0, s.reste - 1); s.coups++; s.coupsT++; s.evts.push({ k: "penalite" }); } s.pause = 0.95; }
     else if (b.etat === "pose" && avant !== "pose") { const C = chemin(s.T, b.clefs), d0 = C(...s.T.p.d), d = C(b.x, b.y); s.approche = Math.max(s.approche, d < 1e8 ? borne(1 - d / d0, 0, 1) : 0); if (s.reste <= 0) perduTout(s); }
   }
-  const perduTout = s => { s.fini = true; s.reussi = false; s.evts.push({ k: "vide" }); };
+  const perduTout = s => { s.fini = true; s.reussi = false; s.evts.push({ k: "vide", pts: gagner(s, "chemin", s.approche * 0.7 * s.p.prix.trou) }); };
   function pas(s, dt) { s.acc += dt; while (s.acc >= PAS && !s.fini) { s.acc -= PAS; unPas(s); } }
-  // Objectif tenu : 1 000 x l'échelle, plus ce qu'on a gagné en route. Sinon, la part du parcours faite.
-  function score(s) {
-    const nb = s.p.trous.length, c = s.p.coef; if (s.reussi || s.trous === nb) { const v = bonus(s); return Math.round(100 * c * Math.min(3, (PTS.base + v.total) / 1000)) * 10; }
-    s.meilleur = Math.max(s.meilleur, Math.min(980, 880 * (s.trous + 0.7 * s.approche) / nb + 20 * s.or)); return Math.round(s.meilleur * c / 10) * 10;
-  }
-  const bonus = s => { const b = { coups: s.reste * PTS.coup, uns: s.uns * PTS.un, or: s.or * PTS.or, temps: Math.round(PTS.temps * borne(1.5 - s.temps / (PTS.tempsTrou * s.p.trous.length), 0, 1)) }; b.total = b.coups + b.uns + b.or + b.temps; return b; };
+  const score = s => s.score;
   const mot = (c, par) => c <= 1 ? "Trou en un !" : c <= par - 2 ? "Deux de moins !" : c === par - 1 ? "Un de moins !" : c === par ? "Dans le par" : "+" + (c - par) + " sur le par";
   const niveau = n => { const p = plan(n), v = { titre: p.titre, objectif: p.trous.length + " trous en " + p.coups + " coups au plus (par " + p.par + ")" }; if (p.nouveau) v.nouveau = p.nouveau; return v; };
-  const coeur = { PAS, REG, MAT, LIEUX, PTS, plan, terrain, terrainDe, creer, installer, pret, tirer, unPas, pas, physique, essayer, chemin, score, bonus, niveau, surface, mouille, lire, relief, frapper, balle, prise, mot, barreA, glisseA, radeauA, pale, moulinFerme, vent, pole, surRail, miroir, portePart, porteFermee, leve, penduleA, pilonZ, jaillit, penche };
+  const coeur = { PAS, REG, MAT, LIEUX, PTS, COUP, TROUS, plan, terrain, terrainDe, creer, installer, pret, tirer, unPas, pas, physique, essayer, chemin, score, enVue, niveau, surface, mouille, lire, relief, frapper, balle, prise, mot, barreA, glisseA, radeauA, pale, moulinFerme, vent, pole, surRail, miroir, portePart, porteFermee, leve, penduleA, pilonZ, jaillit, penche };
   if (typeof module !== "undefined" && module.exports) { module.exports = coeur; return; }
 
   /* ================= Le dessin ================= */
@@ -661,13 +685,18 @@
   };
   function peindreFond(g, V, L, nuit) { SANS_SOLEIL = nuit; FONDS[L.cle](g, V.hz); if (nuit) { g.fillStyle = "rgba(10,6,54,.62)"; g.fillRect(0, 0, W, V.hz + 2); if (/hall|neige|plage|serre/.test(L.cle)) { const h = suite(6); g.fillStyle = "#FFFFFF"; if (L.cle !== "hall") for (let i = 0; i < 40; i++) { g.globalAlpha = 0.3 + 0.6 * h(); g.fillRect(h() * W, 48 + h() * (V.hz - 100), 1.3, 1.3); } g.globalAlpha = 1; luire(g, 62, 84, 40, [226, 232, 255], 0.7); if (L.cle !== "hall") ell(g, 62, 84, 11, 11, "#F8F4E2"); } } }
 
-  /* ----- Une scène : le décor fixe d'un trou, préparé par petites tranches ----- */
+  /* ----- Une scène : le décor fixe d'un trou, préparé par petites tranches. vite : d'abord tout le décor d'un coup, le sol calculé au quart de sa finesse (S.pret : on peut jouer),
+     puis le sol fin par tranches, qui prend sa place (S.net) ----- */
   function scene(T, th, nuit, s, vueFixe) {
-    const S = { T, th, etape: 0, pret: false }; let P;
-    S.avance = ms => {
-      if (S.pret) return true;
-      if (S.etape === 0) { S.V = vueFixe || vue(T); eclairage(T, th, nuit); S.etape = 1; if (ms < 30) return false; }
+    const S = { T, th, etape: 0, pret: false, net: false }; let P;
+    S.avance = (ms, vite) => {
+      if (S.net) return true;
+      if (S.etape === 0) { S.V = vueFixe || vue(T); eclairage(T, th, nuit); S.etape = 1; if (ms < 30 && !vite) return false; }
+      if (vite && !S.pret) { const Q = peintreSol(T, S.V, th, s / 4, nuit), cv = document.createElement("canvas"); Q.avance(1e9); cv.width = Math.round((S.V.W || W) * s); cv.height = Math.round(S.V.HV * s); const g = cv.getContext("2d"); g.drawImage(Q.cv, 0, 0, cv.width, cv.height); habiller({ cv, g }); S.pret = true; return false; }
       if (S.etape === 1) { P = P || peintreSol(T, S.V, th, s, nuit); if (!P.avance(ms)) return false; S.etape = 2; if (ms < 30) return false; }
+      habiller(P); S.pret = S.net = true; return true;
+    };
+    const habiller = P => {
       const { V } = S, g = P.g; g.setTransform(s, 0, 0, s, 0, 0); if (!V.mini) peindreFond(g, V, T.lieu, nuit); g.setTransform(s, 0, 0, s, 0, 0);
       S.objets = objets(T, V, th); depart(g, V, T, th); for (const t of T.tubes) t.g ? socleRail(g, V, T, t, th) : boucheTube(g, V, T, t); for (const o of S.objets) if (o.sol) o.f(g); trou(g, V, T, th);
       // Reflets des objets sur les sols brillants.
@@ -676,7 +705,6 @@
       S.sol = P.cv; S.haut = c2; const p = T.p; if (T.E) S.eaux = p.eau.map(E => E.map(q => V.P(q[0], q[1], -7)));
       // Les gouttes qui montrent la pente : un semis, gardé là où le sol penche.
       S.pentes = []; for (let y = 12; y < T.fond; y += 21) for (let x = -140; x < 141; x += 21) { const u = x + (y / 21 % 2) * 10; if (lire(T.D, u, y) > -8 || T.E && lire(T.E, u, y) < 4) continue; const gx = (lire(T.H, u + 3, y) - lire(T.H, u - 3, y)) / 6, gy = (lire(T.H, u, y + 3) - lire(T.H, u, y - 3)) / 6, k = Math.hypot(gx, gy); if (k > 0.045) S.pentes.push([u, y, -gx / k, -gy / k, Math.min(1, k * 3.2)]); }
-      S.pret = true; return true;
     };
     return S;
   }
@@ -738,18 +766,19 @@
 
     /* --- ce qui arrive --- */
     const tirs = new Map(), bonds = new Map(), clefs = {};
+    const plus = v => v ? " : +" + v.toLocaleString("fr-FR") + " points" : "";
     const suites = {
       choc: e => { vib("tic"); gerbe(e.x, e.y, s.b.z + 6, Math.min(6, 2 + e.v / 90), 40, ["#FFFBF2", "#ECD567"], { m: 0.35 }); }, rond: e => suites.choc(e), pale: e => { vib("coup"); dire("La pale ferme le passage"); gerbe(e.x, e.y, 10, 6, 50, ["#FFFBF2"]); },
       porte: e => { suites.choc(e); if (e.v > 60) dire("La porte est fermée"); }, bouton: e => { vib("ok"); illuminer(e.x, e.y, [120, 255, 170], 0.8); gerbe(e.x, e.y, 16, 14, 80, ["#7CF0B8", "#FFFBF2"]); dire("Porte déverrouillée", "#A9F0D0"); }, pendule: e => { vib("coup"); gerbe(e.x, e.y, 12, 8, 70, p.L.cle === "neige" ? POUSSIERE.neige : ["#FFE27A", "#FFFBF2"]); }, pilon: e => { vib("coup"); gerbe(e.x, e.y, 4, 8, 70, ["#FFFBF2", "#C9BFE8"]); },
       catapulte: e => { vib("coup"); tirs.set(s.T.tubes.find(t => t.e[0] === e.x && t.e[1] === e.y), horl); gerbe(e.x, e.y, 10, p.L.cle === "gala" ? 26 : 10, 120, p.L.cle === "gala" ? ["#FFF6C9", "#FFFFFF", "#ECD567"] : ["#FFFBF2", "#EC7739"]); dire(p.L.cle === "gala" ? "Le bouchon saute !" : "Catapultée !", "#FFE27A"); },
       bond: e => { vib("tic"); bonds.set(e.x + "," + e.y, horl); gerbe(e.x, e.y, 3, 7, 60, p.L.cle === "serre" ? ["#DFF6FF", "#A6E08A"] : ["#FFFBF2", "#8FC7E8"]); }, geyser: e => { vib("coup"); gerbe(e.x, e.y, 6, 16, 130, ["#DFF6FF", "#FFFFFF", "#8FC7E8"]); }, portail: e => { vib("ok"); trace.length = 0; const c = PORTAILS[e.n % 3]; illuminer(e.x2, e.y2, c, 0.7); gerbe(e.x2, e.y2, 10, 12, 90, [css(c), "#FFFFFF"]); },
       ressort: e => { vib("coup"); illuminer(e.x, e.y, [255, 120, 220], 0.7); gerbe(e.x, e.y, 14, 9, 90, ["#FF7ADC", "#63F0D6", "#ECD567"]); }, envol: e => { if (s.b.vz > 60) { vib("tic"); gerbe(e.x, e.y, s.b.z, 5, 40, ["rgba(255,255,255,.8)"]); } }, rebond: e => { vib("tic"); gerbe(e.x, e.y, s.b.z + 1, 6, 46, POUSSIERE.neige); },
-      eau: e => { vib("rate"); const vide = s.T.vide && p.L.cle === "toit"; if (!vide) { gerbe(e.x, e.y, -5, 22, 110, ["#DFF6FF", "#8FC7E8", "#FFFFFF"], { r: 2.2 }); ondes.push({ x: e.x, y: e.y, t: 0, c: [220, 244, 255], z: -7 }); } }, hors: e => suites.eau(e),
-      penalite: () => dire(p.L.cle === "toit" ? "Dans le vide : un coup de pénalité" : "À l'eau : un coup de pénalité", "#FFB9A6"), bouee: () => { dire("Bouée utilisée : pas de pénalité", "#A9F0D0"); vib("ok"); },
-      or: e => { vib("ok"); illuminer(e.x, e.y, [255, 214, 90], 0.8); gerbe(e.x, e.y, e.z, 18, 90, ["#FFE27A", "#FFF6CF", "#EC7739"]); dire("Gélule d'or : +" + Math.round(PTS.or * p.coef / 10) * 10, "#FFE27A"); },
+      eau: e => { vib("rate"); const vide = s.T.vide && p.L.cle === "toit" || !s.T.p.eau; if (!vide) { gerbe(e.x, e.y, -5, 22, 110, ["#DFF6FF", "#8FC7E8", "#FFFFFF"], { r: 2.2 }); ondes.push({ x: e.x, y: e.y, t: 0, c: [220, 244, 255], z: -7 }); } }, hors: e => suites.eau(e),
+      penalite: () => dire(p.L.cle === "toit" || !s.T.p.eau ? "Dans le vide : un coup de pénalité" : "À l'eau : un coup de pénalité", "#FFB9A6"), bouee: () => { dire("Bouée utilisée : pas de pénalité", "#A9F0D0"); vib("ok"); },
+      or: e => { vib("ok"); illuminer(e.x, e.y, [255, 214, 90], 0.8); gerbe(e.x, e.y, e.z, 18, 90, ["#FFE27A", "#FFF6CF", "#EC7739"]); dire("Gélule d'or" + plus(e.pts), "#FFE27A"); },
       avale: e => { vib("coup"); illuminer(e.x, e.y, hex(e.c), 0.6); }, sortie: e => { vib("tic"); gerbe(e.x, e.y, 6, 8, 50, ["#FFFFFF", "#8FC7E8"]); }, boucle: e => { vib("bravo"); illuminer(e.x, e.y, [255, 214, 90], 0.8); dire("La boucle est bouclée", "#FFE27A"); }, cale: () => { vib("rate"); dire("Pas assez d'élan : elle redescend"); }, levre: () => dire("Trop fort : elle fait la lèvre"),
       trou: e => { vib(s.coupsT <= 1 ? "bravo" : "ok"); illuminer(e.x, e.y, [255, 226, 130], 1); gerbe(e.x, e.y, 8, s.coupsT <= 1 ? 46 : 24, 130, ["#ECD567", "#EC7739", "#B9A6F0", "#63C79C", "#FFFBF2"], { m: 1.2 }); },
-      fini: e => { carte = { c: e.coups, par: e.par, h: horl, un: e.coups <= 1, b: s.secours }; }, suivant: () => { changer(); }, vide: () => dire("Plus de coups", "#FFB9A6"),
+      fini: e => { carte = { c: e.coups, par: e.par, h: horl, un: e.coups <= 1, b: s.secours, pts: e.pts }; }, suivant: () => { changer(); }, vide: e => dire("Plus de coups" + (e.pts ? ", en chemin" + plus(e.pts) : ""), "#FFB9A6"),
     };
     function changer() { S = suivante && suivante.T === s.T ? suivante : scene(s.T, th, p.nuit, ech); suivante = null; carte = null; trace.length = parts.length = ondes.length = 0; tTrou = horl; zoom = 1; cam = 0; coupe = false; for (const k in clefs) delete clefs[k]; tirs.clear(); bonds.clear(); angle = 1.5708 + (Math.random() < 0.5 ? -1 : 1) * (0.32 + Math.random() * 0.4); vise = null; }
 
@@ -836,13 +865,13 @@
     }
     function tableau() {
       const cl = 44, G1 = g.createLinearGradient(0, 0, 0, cl); G1.addColorStop(0, "#2E0F7E"); G1.addColorStop(1, "#1D0657"); g.fillStyle = G1; g.fillRect(0, 0, W, cl); g.fillStyle = "#ECD567"; g.fillRect(0, cl, W, 2); const boite = (x, w) => { g.fillStyle = "rgba(255,255,255,.09)"; g.beginPath(); g.roundRect(x, 4, w, 36, 8); g.fill(); }; boite(6, 92); boite(103, 154); boite(262, 92);
-      p.trous.forEach((q, i) => { const x = 22 + i * 30, r = s.carte[i], on = i === s.i && !r; g.fillStyle = r ? r[0] < r[1] ? "#ECD567" : r[0] === r[1] ? "#63C79C" : "#EC7739" : on ? "#FFFBF2" : "rgba(255,255,255,.18)"; g.beginPath(); g.arc(x, 22, 11.5, 0, 6.3); g.fill(); texte(g, String(r ? r[0] : i + 1), x, 22.5, 12, r || on ? N : "rgba(255,255,255,.6)"); if (on) { g.strokeStyle = "#EC7739"; g.lineWidth = 2; g.beginPath(); g.arc(x, 22, 13, 0, 6.3); g.stroke(); } });
+      const nbT = p.trous.length, rg = nbT > 3 ? 2 : 1, col = Math.ceil(nbT / rg), Rt = rg > 1 ? 8 : 11.5; p.trous.forEach((q, i) => { const x = 52 + (i % col - (col - 1) / 2) * 30, yT = rg > 1 ? 13 + 18 * Math.floor(i / col) : 22, r = s.carte[i], on = i === s.i && !r; g.fillStyle = r ? r[0] < r[1] ? "#ECD567" : r[0] === r[1] ? "#63C79C" : "#EC7739" : on ? "#FFFBF2" : "rgba(255,255,255,.18)"; g.beginPath(); g.arc(x, yT, Rt, 0, 6.3); g.fill(); texte(g, String(r ? r[0] : i + 1), x, yT + 0.5, rg > 1 ? 10.5 : 12, r || on ? N : "rgba(255,255,255,.6)"); if (on) { g.strokeStyle = "#EC7739"; g.lineWidth = 2; g.beginPath(); g.arc(x, yT, Rt + 1, 0, 6.3); g.stroke(); } });
       texte(g, "COUPS RESTANTS", 111, 12.5, 7.6, "rgba(255,255,255,.72)", "left"); texte(g, "PAR " + s.T.p.par + " · COUP " + Math.max(1, s.coupsT + (s.b.etat === "pose" ? 1 : 0)), 249, 12.5, 7.6, "#ECD567", "right"); const n = p.coups, w = Math.min(12.4, 140 / n), bas = s.reste <= 2; for (let i = 0; i < n; i++) { const x = 180 + (i - (n - 1) / 2) * w, on = i < s.reste; g.fillStyle = on ? bas ? "#FF8A66" : "#FFFBF2" : "rgba(255,255,255,.13)"; g.beginPath(); g.arc(x, 28, w * 0.4, 0, 6.3); g.fill(); if (on) { g.fillStyle = "rgba(120,90,170,.35)"; g.beginPath(); g.arc(x + 0.8, 28.8, w * 0.27, 0, 6.3); g.fill(); g.fillStyle = "#FFFFFF"; g.beginPath(); g.arc(x - 1.3, 26.6, 1.1, 0, 6.3); g.fill(); } }
       texte(g, String(score(s)), 308, 17, 16, "#ECD567"); let x = 308 - (s.or * 12 + s.secours * 14) / 2 + 6; if (!s.or && !s.secours) texte(g, "POINTS", 308, 32.5, 7.6, "rgba(255,255,255,.72)"); for (let i = 0; i < s.or; i++, x += 12) { g.save(); g.translate(x, 32); g.rotate(-0.6); g.fillStyle = "#F2C230"; g.beginPath(); g.roundRect(-5, -2.8, 10, 5.6, 2.8); g.fill(); g.fillStyle = "#FFF6C9"; g.fillRect(0, -2.8, 2.4, 5.6); g.restore(); } for (let i = 0; i < s.secours; i++, x += 14) { g.lineWidth = 3; g.strokeStyle = "#FFFBF2"; g.beginPath(); g.arc(x, 32, 4, 0, 6.3); g.stroke(); g.strokeStyle = "#E2583A"; for (let j = 0; j < 4; j++) { g.beginPath(); g.arc(x, 32, 4, j * 1.571, j * 1.571 + 0.8); g.stroke(); } }
     }
     const pilule = (t, y, px, c, a, l) => { g.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const w = Math.min(340, Math.max(l || 0, g.measureText(t).width + 30)); g.globalAlpha = a; g.fillStyle = "rgba(32,6,92,.9)"; g.beginPath(); g.roundRect(180 - w / 2, y - px * 1.05, w, px * 2.1, px * 1.05); g.fill(); texte(g, t, 180, y + 0.5, px, c); g.globalAlpha = 1; };
     function messages() {
-      if (carte) { const u = doux((horl - carte.h) * 5), bon = carte.c <= carte.par, y = H * 0.62; g.save(); g.translate(180, y); g.scale(calme ? 1 : 0.7 + 0.3 * u, calme ? 1 : 0.7 + 0.3 * u); g.globalAlpha = u; const G1 = g.createLinearGradient(0, -44, 0, 44); G1.addColorStop(0, "rgba(62,24,150,.96)"); G1.addColorStop(1, "rgba(28,4,84,.96)"); g.fillStyle = G1; g.beginPath(); g.roundRect(-128, -46, 256, 92, 20); g.fill(); g.strokeStyle = bon ? "#ECD567" : "#B9A6F0"; g.lineWidth = 2.5; g.stroke(); texte(g, mot(carte.c, carte.par), 0, -16, 25, bon ? "#ECD567" : C); texte(g, carte.c + (carte.c > 1 ? " coups" : " coup") + " pour un par de " + carte.par, 0, 10, 13, C); texte(g, carte.un ? "Une bouée gagnée : elle efface une pénalité" : s.reste + (s.reste > 1 ? " coups restants" : " coup restant"), 0, 29, 10.5, "#D8CCF6"); g.restore(); return; }
+      if (carte) { const u = doux((horl - carte.h) * 5), bon = carte.c <= carte.par, y = H * 0.62; g.save(); g.translate(180, y); g.scale(calme ? 1 : 0.7 + 0.3 * u, calme ? 1 : 0.7 + 0.3 * u); g.globalAlpha = u; const G1 = g.createLinearGradient(0, -44, 0, 44); G1.addColorStop(0, "rgba(62,24,150,.96)"); G1.addColorStop(1, "rgba(28,4,84,.96)"); g.fillStyle = G1; g.beginPath(); g.roundRect(-128, -46, 256, 114, 20); g.fill(); g.strokeStyle = bon ? "#ECD567" : "#B9A6F0"; g.lineWidth = 2.5; g.stroke(); texte(g, mot(carte.c, carte.par), 0, -16, 25, bon ? "#ECD567" : C); texte(g, carte.c + (carte.c > 1 ? " coups" : " coup") + " pour un par de " + carte.par, 0, 10, 13, C); texte(g, carte.un ? "Une bouée gagnée : elle efface une pénalité" : s.reste + (s.reste > 1 ? " coups restants" : " coup restant"), 0, 29, 10.5, "#D8CCF6"); texte(g, "+" + (carte.pts || 0).toLocaleString("fr-FR") + " points", 0, 50, 17, "#FFE27A"); g.restore(); return; }
       if (avis && horl - avis.h < 1.7) { pilule(avis.t, 132, 13, avis.c, Math.min(1, (1.7 - (horl - avis.h)) * 3)); return; }
       if (horl - tTrou < 2.6 && !fini) { const a = Math.min(1, (horl - tTrou) * 4, (2.6 - (horl - tTrou)) * 3); g.globalAlpha = a; g.fillStyle = "rgba(32,6,92,.9)"; g.beginPath(); g.roundRect(56, 60, 248, 42, 14); g.fill(); texte(g, s.T.p.nom, 180, 75, 14.5, "#ECD567"); texte(g, "Trou " + (s.i + 1) + ", par " + s.T.p.par, 180, 92, 10.5, C); g.globalAlpha = 1; }
       if (!joueUn && !depuis && !clavier && pret(s) && s.i === 0 && horl > 1) { pilule(tactile ? "Tirez en arrière n'importe où, puis lâchez" : "Tirez en arrière et lâchez, ou flèches et Espace", H - 34, 13, "#ECD567", 0.96); if (!calme && S.pret) { const u = (horl * 0.55) % 1, e = doux(Math.min(1, u * 1.6)), x = 262, y = H - 150 + e * 72; g.globalAlpha = u > 0.85 ? (1 - u) / 0.15 : Math.min(1, u * 6); g.lineCap = "round"; g.strokeStyle = "#7CF0B8"; g.lineWidth = 4; g.beginPath(); g.moveTo(x, H - 150); g.lineTo(x, y); g.stroke(); g.fillStyle = "#FFFBF2"; g.strokeStyle = N; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 11, 0, 6.3); g.fill(); g.stroke(); g.globalAlpha = 1; } }
@@ -904,28 +933,29 @@
       else if (c === "plage") { g.save(); g.globalCompositeOperation = "lighter"; luire(g, 196, V.hz - 52, 210, [255, 150, 70], 0.16 + 0.02 * Math.sin(horl)); g.restore(); }
     }
     function dFinal() {
-      const u = doux(tFin * 4), ok = s.reussi, b = bonus(s), c = p.coef, y = 236 + (H - 620) / 2; g.globalAlpha = u; g.fillStyle = "rgba(18,3,60,.6)"; g.fillRect(0, HUD, W, H - HUD); const G1 = g.createLinearGradient(0, y - 60, 0, y + 190); G1.addColorStop(0, "#43209E"); G1.addColorStop(1, "#1F0660"); g.fillStyle = G1; g.beginPath(); g.roundRect(34, y - 60, 292, ok ? 206 : 150, 22); g.fill(); g.strokeStyle = ok ? "#ECD567" : "#B9A6F0"; g.lineWidth = 2.5; g.stroke(); texte(g, ok ? "Parcours bouclé" : "Plus de coups", 180, y - 32, 23, ok ? "#ECD567" : C);
-      p.trous.forEach((q, i) => { const x = 180 + (i - (p.trous.length - 1) / 2) * 62, r = s.carte[i]; g.fillStyle = r ? r[0] <= r[1] ? "#3E9B76" : "#EC7739" : "rgba(255,255,255,.14)"; g.beginPath(); g.roundRect(x - 25, y - 8, 50, 44, 11); g.fill(); texte(g, r ? String(r[0]) : "...", x, y + 9, 19, C); texte(g, "par " + q.par, x, y + 26, 9.5, "rgba(255,255,255,.85)"); });
-      const v = k => "+" + Math.round(k * c / 10) * 10; if (ok) [["Coups épargnés", s.reste, b.coups], ["Trous en un", s.uns, b.uns], ["Gélules d'or", s.or, b.or], ["Temps gagné", "", b.temps]].forEach(([t, k, q], i) => { const Yy = y + 56 + i * 21; texte(g, t + (k === "" ? "" : " x " + k), 58, Yy, 13, q ? C : "rgba(255,255,255,.5)", "left"); texte(g, q ? v(q) : "0", 302, Yy, 14, q ? "#ECD567" : "rgba(255,255,255,.5)", "right"); }); else texte(g, s.trous + " trou" + (s.trous > 1 ? "s" : "") + " sur " + p.trous.length + ", " + score(s) + " points gardés", 180, y + 62, 13, C); g.globalAlpha = 1;
+      const u = doux(tFin * 4), ok = s.reussi, b = s.parts, y = 236 + (H - 620) / 2; g.globalAlpha = u; g.fillStyle = "rgba(18,3,60,.6)"; g.fillRect(0, HUD, W, H - HUD); const G1 = g.createLinearGradient(0, y - 60, 0, y + 190); G1.addColorStop(0, "#43209E"); G1.addColorStop(1, "#1F0660"); g.fillStyle = G1; g.beginPath(); g.roundRect(34, y - 60, 292, ok ? 248 : 150, 22); g.fill(); g.strokeStyle = ok ? "#ECD567" : "#B9A6F0"; g.lineWidth = 2.5; g.stroke(); texte(g, ok ? "Parcours bouclé" : "Plus de coups", 180, y - 32, 23, ok ? "#ECD567" : C);
+      p.trous.forEach((q, i) => { const x = 180 + (i - (p.trous.length - 1) / 2) * Math.min(62, 276 / p.trous.length), l = Math.min(50, 264 / p.trous.length - 2), r = s.carte[i]; g.fillStyle = r ? r[0] <= r[1] ? "#3E9B76" : "#EC7739" : "rgba(255,255,255,.14)"; g.beginPath(); g.roundRect(x - l / 2, y - 8, l, 44, 11); g.fill(); texte(g, r ? String(r[0]) : "...", x, y + 9, 19, C); texte(g, "par " + q.par, x, y + 26, 9.5, "rgba(255,255,255,.85)"); });
+      const v = k => "+" + k.toLocaleString("fr-FR"); if (ok) [["Trous bouclés", s.trous, b.trous], ["Prime du parcours", "", b.prime], ["Coups gardés", s.reste, b.coups], ["Trous en un", s.uns, b.uns], ["Gélules d'or", s.or, b.or], ["Temps gagné", "", b.temps]].forEach(([t, k, q], i) => { const Yy = y + 56 + i * 21; texte(g, t + (k === "" ? "" : " x " + k), 58, Yy, 13, q ? C : "rgba(255,255,255,.5)", "left"); texte(g, q ? v(q) : "0", 302, Yy, 14, q ? "#ECD567" : "rgba(255,255,255,.5)", "right"); }); else texte(g, s.trous + " trou" + (s.trous > 1 ? "s" : "") + " sur " + p.trous.length + ", " + score(s) + " points gardés", 180, y + 62, 13, C); g.globalAlpha = 1;
     }
     const pl = (k, un, des) => k + " " + (k > 1 ? des : un);
-    function finir() { fini = true; carte = null; tFin = 0; annule(); lache(); memoire.secours = s.secours; opt.onScore && opt.onScore(score(s)); vib(s.reussi ? "bravo" : "rate"); const det = [pl(s.coups, "coup", "coups") + " pour un par de " + p.par]; if (!s.reussi) det[0] = s.trous + " trou" + (s.trous > 1 ? "s" : "") + " sur " + p.trous.length; else if (s.reste) det.push(pl(s.reste, "coup épargné", "coups épargnés")); if (s.uns) det.push(pl(s.uns, "trou en un", "trous en un")); if (s.or) det.push(pl(s.or, "gélule d'or", "gélules d'or")); if (s.plouf) det.push(pl(s.plouf, "balle perdue", "balles perdues"));
+    let vue = -1; function finir() { fini = true; carte = null; tFin = 0; annule(); lache(); memoire.secours = s.secours; opt.onScore && opt.onScore(score(s), score(s)); vib(s.reussi ? "bravo" : "rate"); const det = [pl(s.coups, "coup", "coups") + " pour un par de " + p.par]; if (!s.reussi) det[0] = s.trous + " trou" + (s.trous > 1 ? "s" : "") + " sur " + p.trous.length; else if (s.reste) det.push(pl(s.reste, "coup gardé", "coups gardés")); if (s.uns) det.push(pl(s.uns, "trou en un", "trous en un")); if (s.or) det.push(pl(s.or, "gélule d'or", "gélules d'or")); if (s.plouf) det.push(pl(s.plouf, "balle perdue", "balles perdues"));
       const R9 = { reussi: s.reussi, score: score(s), detail: det.join(", "), stats: { trous: s.trous, uns: s.uns, birdies: s.bas, gelules: s.or, eau: s.plouf } }; minuterie = setTimeout(() => { if (clos) return; stop(); opt.onFin(R9); }, s.reussi ? 3000 : 2000); }
     if (reduit) return { peindre(ctx, o) {                                                     // une image d'une carte des règles : la balle et l'heure viennent de l'enregistrement
       const f = o.f, b = f.b, c = o.faits, der = k => { const L = c.filter(q => k.test(q.k)); return L[L.length - 1]; }, tr = der(/^trou$/); g = ctx; s.b = b; s.t = f.t; s.gel = f.or; horl = f.u; vise = o.vise; trace.length = 0; trace.push(...o.trace); s.pause = b.etat === "dans" && tr ? 1.5 - (f.u - tr.u) : 0; tirs.clear(); bonds.clear();
       for (const q of c) if (q.k === "catapulte") tirs.set(s.T.tubes.find(t => t.e[0] === q.x && t.e[1] === q.y), q.u); else if (q.k === "bond") bonds.set(q.x + "," + q.y, q.u); [[A1, 0, -0.55, 0.835], [A2, 1, 0, 0], [A3, 0, 0.835, 0.55]].forEach(([A, ...v]) => { v.forEach((x, i) => { A[i] = x; }); tourne(A, -1, 0, Math.hypot(b.x - s.T.p.d[0], b.y - s.T.p.d[1]) / REG.R); });
       monde(S.V); visee(S.V); } };
     const arret = boucle(() => {
-      const maint = performance.now(), dt = Math.min(0.25, (maint - avant) / 1000); avant = maint; if (clos) return; if (typeof document !== "undefined" && document.hidden) return; horl += dt; imgs++; cumul += dt; if (cumul > 2) { if (imgs / cumul < 40 && !allege && S.pret && horl > 3) allege = true; imgs = cumul = 0; }
-      if (!S.pret) { S.avance(fiche ? 18 : 40); if (S.pret) { tTrou = horl; if (dernier < 0) cumul = imgs = 0; } }
+      const maint = performance.now(), dt = Math.min(0.25, (maint - avant) / 1000); avant = maint; if (clos) return; if (typeof document !== "undefined" && document.hidden) return; horl += dt; imgs++; cumul += dt; if (cumul > 2) { if (imgs / cumul < 40 && !allege && S.net && horl > 3) allege = true; imgs = cumul = 0; }
+      if (!S.pret) { S.avance(40, true); if (S.pret) { tTrou = horl; if (dernier < 0) cumul = imgs = 0; avant = performance.now(); dessiner(0); return; } }   // rien ne bouge avant la première image
+      else if (!S.net) { const repos = s.b.etat === "pose" && !depuis; if (S.etape < 2 || repos || fiche) S.avance(repos || fiche ? 14 : 4); if (S.net) cumul = imgs = 0; }   // le sol s'affine pendant que l'on joue ; l'échange attend que la balle soit posée
       if (fiche) ficheT += dt; else if (S.pret && !fini) {
         const b = s.b, x = b.x, y = b.y; if (clavier && pret(s)) { for (const k in tc) { tc[k] += dt; const v = tc[k] < 0.25 ? 0.25 : tc[k] < 0.8 ? 0.8 : 1.9; if (k === "ArrowLeft") angle += v * dt; else if (k === "ArrowRight") angle -= v * dt; else if (k === "ArrowUp") force = Math.min(REG.vmax, force + 210 * dt); else if (k === "ArrowDown") force = Math.max(REG.vmin + 15, force - 210 * dt); } auClavier(); } else if (clavier) vise = null; else if (depuis && pret(s)) mesurer();
         pas(s, dt); if (b === s.b) { const dx = b.x - x, dy = b.y - y, l = Math.hypot(dx, dy); if (l > 0.01 && l < 90) { const a = l / REG.R; tourne(A1, -dy / l, dx / l, a); tourne(A2, -dy / l, dx / l, a); tourne(A3, -dy / l, dx / l, a); } if (b.etat === "roule" || b.etat === "vol") { trace.push([b.x, b.y, b.z + 4]); if (trace.length > 14) trace.shift(); const M = s.T.zones.find(z => lire(z.D, b.x, b.y) < 0), m = M ? M.m : s.T.m; if (b.etat === "roule" && POUSSIERE[m] && l > 1.2 && Math.random() < 0.5) gerbe(b.x, b.y, b.z + 1, 2, 22, POUSSIERE[m], { m: 0.4 }); } else trace.shift(); }
-        const E = s.evts.splice(0); for (const e of E) if (suites[e.k]) suites[e.k](e); if (E.length || s.b.etat === "pose") { const v = score(s); if (v !== dernier) { dernier = v; opt.onScore && opt.onScore(v); } }
+        const E = s.evts.splice(0); for (const e of E) { if (suites[e.k]) suites[e.k](e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k, { force: Math.min(1, 0.3 + (e.v || 90) / 300) }); } if (E.length || s.b.etat === "pose") { const v = score(s), e = Math.round(enVue(s) / 10) * 10; if (v !== dernier || e !== vue) { dernier = v; vue = e; opt.onScore && opt.onScore(v, e); } }
         if (s.fini) finir();
       } else if (fini) tFin += dt;
       // Le trou suivant se prépare pendant que le joueur réfléchit : quelques millisecondes par image.
-      if (S.pret && !fini && s.i + 1 < p.trous.length && !vise && (s.b.etat === "pose" || s.b.etat === "dans")) { if (!suivante) { if (horl - tTrou > 1.2) suivante = scene(terrainDe(p.n, s.i + 1), th, p.nuit, ech); } else if (!suivante.pret) suivante.avance(4); }
+      if (S.net && !fini && s.i + 1 < p.trous.length && !vise && (s.b.etat === "pose" || s.b.etat === "dans")) { if (!suivante) { if (horl - tTrou > 1.2) suivante = scene(terrainDe(p.n, s.i + 1), th, p.nuit, ech); } else if (!suivante.pret) suivante.avance(4); }
       for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.t += dt; q.vz -= 420 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.t > q.m) parts.splice(i, 1); } for (let i = ondes.length - 1; i >= 0; i--) { ondes[i].t += dt; if (ondes[i].t > 0.65) ondes.splice(i, 1); }
       dessiner(dt);
     });

@@ -25,7 +25,7 @@ const piloter = ([niveau, type, fiche]) => {
     else if (a.t === 'papillon') { if (a.dans < m) { appuie(cl && s.o2 < 60 ? 'h' : undefined, s.t + 0.12); if (!cl && s.o2 < 60) haut = s.t + 0.04; } }
     else if (a.t === 'dos' && cl) { const k = a.bulle > s.doigt + 0.08 ? 'ArrowRight' : a.bulle < s.doigt - 0.08 ? 'ArrowLeft' : null; if (k !== kbas) { if (kbas) touche('keyup', kbas); if (k) touche('keydown', k); kbas = k; } bas = false; }
     else if (a.t === 'dos') { if (!bas) { ev('pointerdown', 180 + a.bulle * 108, 440); bas = true; } ev('pointermove', 180 + a.bulle * 108, 440); }
-    else if (a.t === 'libre') { if (!bas) { ev('pointerdown', 180, 440); bas = true; } let but = K.ligneIdeale(s, Math.min(s.LB, s.d + 3.2), 0.95); for (const q of s.meduses) if (q.z > s.d && q.z - s.d < 5 && Math.abs(q.x - but) < 0.95) but = q.x + (but >= q.x ? 1.05 : -1.05); const al = s.o2 < 20 ? 0.2 : Math.sqrt(Math.max(0, ((s.o2 - 6) / Math.max(1, (s.LB - s.d) / 2) + 5) / 18)); ev('pointermove', 180 + Math.max(-1, Math.min(1, (but - s.x) * 0.9)) * 108, 520 - al * 210); }
+    else if (a.t === 'libre') { if (!bas) { ev('pointerdown', 180, 440); bas = true; } let but = K.ligneIdeale(s, Math.min(s.LB, s.d + 3.2), 0.95); for (const q of s.meduses) if (q.z > s.d && q.z - s.d < 5 && Math.abs(q.x - but) < 0.95) but = q.x + (but >= q.x ? 1.05 : -1.05); const al = s.o2 < 20 ? 0.2 : Math.sqrt(Math.max(0, ((s.o2 - 6) / Math.max(1, (s.LB - s.d) / 2) + 5) / 18)); const flot = (s.courants.find(c => s.d > c.z0 && s.d < c.z1) || { p: 0 }).p; ev('pointermove', 180 + Math.max(-1, Math.min(1, (but - s.x) * 0.9 - flot / 1.35)) * 108, 520 - al * 210); }
   }; requestAnimationFrame(tic);
 };
 (async () => {

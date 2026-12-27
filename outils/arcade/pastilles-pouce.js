@@ -1,0 +1,38 @@
+// La croix des pastilles sous un pouce simulé, du toucher à la case : la manette du pavé (arcade/socle.js) et le cœur du jeu, à soixante images par seconde. Mêmes gestes pour les deux versions.
+// Mesures : virages manqués (pouce posé au centre puis glissé, pouce posé sur une flèche puis glissé vers une autre, virage demandé 80 à 150 ms trop tôt ou trop tard), appui bref (une case exactement),
+// délai avant le premier mouvement, chemin fait après le lever, couloir ouvert pris quand le pouce est en diagonale.
+// Usage : node outils/arcade/pastilles-pouce.js [essais, 1500 par défaut] [dossier d'une autre version : il contient arcade/socle.js et arcade/jeux/pastilles.js]
+const path = require('path'), R = path.join(__dirname, '..', '..'), [, , NB = '1500', AUTRE = ''] = process.argv, N = +NB;
+const charger = d => { delete globalThis.PharmacoSocle; const f = path.join(path.resolve(d), 'arcade/socle.js'); delete require.cache[f]; require(f); return { J: require(path.join(path.resolve(d), 'arcade/jeux/pastilles.js')), P: globalThis.PharmacoSocle.pave }; };
+const hasard = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const C = { x: 92, y: 545 }, POUCES = { sûr: { retard: 0.05, lieu: 7, derive: 6 }, moyen: { retard: 0.085, lieu: 13, derive: 12 }, imprécis: { retard: 0.12, lieu: 19, derive: 20 } };
+// Une partie vide, son plan pour seuls murs, et un doigt : doigt(t) rend [x, y] ou null (levé). Rend la suite des positions.
+function jouer(V, s, doigt, duree, vu) {
+  const { J, P } = V, j = s.j; let m = null, av = -1, img = 0;
+  const cran = d => { if (d !== av) { if (d >= 0 && av < 0) j.coup = d; av = d; j.veut = d; } }, ne = (q, t) => { const dx = q[0] - C.x, dy = q[1] - C.y; if (P.naitre) return P.naitre(q[0], q[1], t * 1000, dx, dy); const l = Math.max(Math.abs(dx), Math.abs(dy)), sur = l > 22 && l < 80 && Math.min(Math.abs(dx), Math.abs(dy)) < 30; return P.manette(q[0], q[1], t * 1000, !sur ? -1 : Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 1 : 3 : dy > 0 ? 2 : 0, 0); };
+  for (let t = 0, i = 0; t < duree; t += J.PAS, i++) {
+    if (i % 2 === 0) { const q = doigt(t); if (q && !m) { m = ne(q, t); cran(P.tenir(m, t * 1000)); } else if (q) { P.guider(m, q[0], q[1]); cran(P.tenir(m, t * 1000)); } else if (m) { const b = m.bras >= 0 && m.d < 0 ? m.bras : -1; m = null; cran(-1); if (b >= 0) j.coup = b; } j.alt = m && P.biais ? P.biais(m) : -1; }
+    J.unPas(s); s.evts.length = 0; if (vu(t, J.posDe(j)) === false) return; } }
+function banc(V, nom) {
+  const { J } = V, P = POUCES[nom], O = {}, D = J.DIRS, neuve = () => { const s = J.creer(J.plan(0), 3); s.renfortT = 1e9; s.germes.length = 0; for (let k = 0; k < J.NK; k++) if (s.sol[k] !== J.MUR) s.sol[k] = 0; s.objets.fill(0); return s; }, s = neuve(), L = (c, r) => J.libre(s, c, r);
+  const placer = (c, r) => { Object.assign(s.j, { c, r, d: -1, p: 0, veut: -1, coup: -1, avant: -1, memo: -1, memoT: -9, alt: -1, pas: 0, vite: 0 }); s.reste = 60; s.abri = 0; s.reussi = false; }, V2 = [];
+  for (let c = 0; c < J.NC; c++) for (let r = 0; r < J.NR; r++) if (L(c, r)) for (let d = 0; d < 4; d++) { const [x, y] = D[d]; if (!L(c - x, r - y) || !L(c - 2 * x, r - 2 * y)) continue; for (const e of [(d + 1) % 4, (d + 3) % 4]) if (L(c + D[e][0], r + D[e][1]) && !L(c - x + D[e][0], r - y + D[e][1])) V2.push([c, r, d, e]); }
+  const fleche = (d, g, cx, cy, l) => [cx + D[d][0] * 46 + g() * l, cy + D[d][1] * 46 + g() * l];
+  const virages = (cle, depart, avance) => { const h = hasard(77), g = () => (h() + h() + h() + h() - 2) * 1.73; let rate = 0, depasse = 0, faux = 0; for (let i = 0; i < N; i++) {
+    const [c, r, d, e] = V2[Math.floor(h() * V2.length)]; placer(c - 2 * D[d][0], r - 2 * D[d][1]); const cx = C.x + g() * P.derive, cy = C.y + g() * P.derive, a = fleche(d, g, cx, cy, P.lieu), b = fleche(e, g, cx, cy, P.lieu), t0 = depart === 'centre' ? 0.07 : 0, tv = 2 / J.RE.allure - 0.06 + (avance ? avance * (0.08 + 0.07 * h()) : g() * P.retard); let bon = false, loin = 0, contre = false;
+    const doigt = u => u < t0 ? [cx + (a[0] - cx) * u / t0, cy + (a[1] - cy) * u / t0] : u < tv ? a : u < tv + 0.09 ? [a[0] + (b[0] - a[0]) * (u - tv) / 0.09, a[1] + (b[1] - a[1]) * (u - tv) / 0.09] : b;
+    jouer(V, s, doigt, 1.15, (t, q) => { loin = Math.max(loin, (q[0] - c) * D[d][0] + (q[1] - r) * D[d][1]); if (s.j.veut === (d + 2) % 4 || s.j.veut === (e + 2) % 4) contre = true; if ((q[0] - c) * D[e][0] + (q[1] - r) * D[e][1] > 0.95) { bon = true; return false; } }); rate += !bon; depasse += loin > 0.55; faux += contre; }
+    O[cle] = [100 * rate / N, 100 * depasse / N, 100 * faux / N]; };
+  virages('centre', 'centre'); virages('flèche', 'fleche'); virages('tôt', 'fleche', -1); virages('tard', 'fleche', 1);
+  { const h = hasard(5), g = () => (h() + h() + h() + h() - 2) * 1.73, T = []; let une = 0, lat = [], arret = [], retour = 0, diag = 0, nd = 0;
+    const CO = []; for (let c = 0; c < J.NC; c++) for (let r = 0; r < J.NR; r++) for (let d = 0; d < 4; d++) if ([0, 1, 2, 3, 4].every(i => L(c + i * D[d][0], r + i * D[d][1]))) CO.push([c, r, d]);
+    for (let i = 0; i < N; i++) { const [c, r, d] = CO[Math.floor(h() * CO.length)], a = fleche(d, g, C.x, C.y, P.lieu), tl = 0.08 + 0.2 * h(); placer(c, r); let fin = 0, prem = -1; jouer(V, s, t => t < tl ? a : null, 0.9, (t, q) => { fin = (q[0] - c) * D[d][0] + (q[1] - r) * D[d][1]; if (prem < 0 && Math.abs(q[0] - c) + Math.abs(q[1] - r) > 0.01) prem = t; }); une += Math.abs(fin - 1) < 0.01; if (prem >= 0) lat.push(prem * 1000); }
+    for (let i = 0; i < N; i++) { const [c, r, d] = CO[Math.floor(h() * CO.length)], a = fleche(d, g, C.x, C.y, P.lieu * 0.5), tl = 0.35 + 0.45 * h(); placer(c, r); let au = 0, fin = 0; jouer(V, s, t => t < tl ? a : null, 1.4, (t, q) => { fin = (q[0] - c) * D[d][0] + (q[1] - r) * D[d][1]; if (t < tl) au = fin; }); arret.push(Math.abs(fin - au)); }
+    // En coin : la flèche visée bute sur un meuble, le pouce penche vers le côté ouvert.
+    const K = []; for (let c = 0; c < J.NC; c++) for (let r = 0; r < J.NR; r++) if (L(c, r)) for (let d = 0; d < 4; d++) if (!L(c + D[d][0], r + D[d][1])) for (const e of [(d + 1) % 4, (d + 3) % 4]) if (L(c + D[e][0], r + D[e][1]) && !L(c + D[(e + 2) % 4][0], r + D[(e + 2) % 4][1])) K.push([c, r, d, e]);
+    for (let i = 0; i < N && K.length; i++) { const [c, r, d, e] = K[Math.floor(h() * K.length)], a = [C.x + D[d][0] * 36 + D[e][0] * 28 + g() * 3, C.y + D[d][1] * 36 + D[e][1] * 28 + g() * 3]; placer(c, r); let ok = false; jouer(V, s, () => a, 0.45, (t, q) => { if ((q[0] - c) * D[e][0] + (q[1] - r) * D[e][1] > 0.5) { ok = true; return false; } }); nd++; diag += ok; }
+    lat.sort((a, b) => a - b); arret.sort((a, b) => a - b); O.brefs = 100 * une / N; O.delai = lat[lat.length >> 1]; O.arret = [arret[arret.length >> 1], arret[Math.floor(arret.length * 0.9)]]; O.diag = 100 * diag / Math.max(1, nd); }
+  return O;
+}
+const T = [['ici', charger(R)]].concat(AUTRE ? [['avant', charger(AUTRE)]] : []).reverse(), f = v => v.map(x => x.toFixed(1).padStart(5)).join(' /');
+for (const nom in POUCES) { console.log('Pouce ' + nom + ' (virages : % manqués / % une demi-case trop loin / % partis à l\'envers)'); for (const [q, V] of T) { const o = banc(V, nom); console.log('  ' + q.padEnd(6) + ` posé au centre ${f(o.centre)} | d'une flèche à l'autre ${f(o['flèche'])} | trop tôt ${f(o['tôt'])} | trop tard ${f(o.tard)}\n         appui bref = une case ${o.brefs.toFixed(0)} % | premier mouvement ${o.delai.toFixed(0)} ms | chemin après le lever ${o.arret[0].toFixed(2)} case (90 % : ${o.arret[1].toFixed(2)}) | diagonale vers le côté ouvert ${o.diag.toFixed(0)} %`); } }

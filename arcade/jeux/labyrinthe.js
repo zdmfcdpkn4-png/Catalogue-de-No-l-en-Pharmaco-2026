@@ -4,7 +4,11 @@
 (root => {
   /* ================= Le cœur ================= */
   const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]], PAS = 1 / 120;          // haut, droite, bas, gauche
-  const RA = { allure: 4.6, fige: 4, abri: 2, arret: 0.8, contact: 0.6, avance: 4, serie: 1.2, uv: 3.6, sablier: 8, glu: 6, vies: 5, viesMax: 6, porte: 1.6, frein: 0.55, colle: 0.6 };
+  const RA = { allure: 4.6, fige: 4, abri: 2, arret: 0.8, contact: 0.6, avance: 4, serie: 1.2, uv: 3.6, sablier: 8, glu: 6, vies: 5, viesMax: 6, porte: 1.6, frein: 0.55, colle: 0.6, relance: 3.5 };
+  // Le barème, à multiplier par le coefficient du niveau. En jeu : étiquettes, étapes de la suite, germes éliminés, séries ; 850 au plus avant la fin. Salle finie : la prime d'objectif
+  // (le strict nécessaire donne 1 000), puis les primes nommées. Sans faute : 2 500 ; plus vite encore, un peu plus.
+  const BAR = { etiq: 450, etape: 200, elim: 60, serie: 140, temps: 600, record: 200, propre: [400, 385, 370, 180, 0], traite: 180, menage: 120 }, PALIERS = [10, 20, 35, 50];
+  const coef = n => 1 + n / 2;
   // Les germes : le pisteur suit la trace, l'embusqué vise devant, le vagabond erre, le sporulé dort puis sprinte,
   // le biofilm laisse une traînée qui colle, le résistant se remet très vite du bionettoyage.
   const TYPES = [
@@ -32,7 +36,7 @@
       "###S###S###",
       "#x.......x#",
       "#.##.#.##.#",
-      "#o...B...o#",
+      "#o...B...u#",
       "#.##.#.##.#",
       "#    D    #",
       "###########"]] },
@@ -171,19 +175,22 @@
       "#......c......#",
       "###############"]] },
   };
-  const TOUT = "Ramasser toutes les étiquettes avant la fin du chrono";
+  // Après les étiquettes, la suite : une ou deux étapes de plus, avec du temps en plus. Chaque sorte est apprise seule, puis combinée.
+  // flacons : l'un après l'autre ; ordre : tous visibles, à prendre dans l'ordre des numéros ; elim : germes à éliminer, les lingettes reviennent (pts) ; colis : à rapporter un par un au sas.
+  // courant : disjoncteurs à réenclencher, dès le début ; chacun agrandit la lumière. pts : [colonne, rangée, étage]. tb : temps d'une salle sans faute, temps qui ne donne plus rien ;
+  // ser, eli : plus longue série et germes éliminés d'un passage sans faute.
   const NIVEAUX = [
-    { plan: "vestiaire", titre: "Le vestiaire", court: "le vestiaire", objectif: TOUT, duree: 75, vg: 1.6, nez: 0.3, germes: [[2]] },
-    { plan: "sas", titre: "Le sas à badge", court: "le sas à badge", objectif: "Prendre le badge, ouvrir le sas, tout ramasser", nouveau: "Un sas à badge : trouvez le badge pour l'ouvrir", duree: 80, vg: 2.5, nez: 0.5, germes: [[2]] },
-    { plan: "paillasses", titre: "La salle de préparation", court: "la salle de préparation", objectif: TOUT, nouveau: "L'embusqué vous coupe la route. Lampe UV en renfort", duree: 90, vg: 2, nez: 0.4, germes: [[0, 1]] },
-    { plan: "flux", titre: "Le couloir à flux d'air", court: "le couloir à flux", objectif: TOUT, nouveau: "Des flux d'air : ils portent ou freinent, germes compris", duree: 85, vg: 3, nez: 0.9, germes: [[0, 1, 2]] },
-    { plan: "passeplats", titre: "Les passe-plats", court: "les passe-plats", objectif: TOUT, nouveau: "Des passe-plats, et un germe sporulé qui sprinte", duree: 85, vg: 3.1, germes: [[0, 1, 3]] },
-    { plan: "panne", titre: "La panne de courant", court: "la panne de courant", objectif: "Tout ramasser à la lampe, avant la fin du chrono", nouveau: "Panne de courant : seule votre lampe éclaire", duree: 90, vg: 3.1, germes: [[0, 2, 3]], noir: true },
-    { plan: "etages", titre: "Les deux étages", court: "les deux étages", objectif: "Vider les deux étages avant la fin du chrono", nouveau: "Deux étages, un monte-charge, un biofilm qui colle", duree: 90, vg: 3.3, germes: [[0, 4], [1, 2]] },
-    { plan: "alerte", titre: "La ZAC en alerte", court: "la ZAC en alerte", objectif: "Badge, sas, flux, passe-plats : tout ramasser", nouveau: "Alerte générale : tout à la fois, et un germe résistant", duree: 90, vg: 3.4, germes: [[0, 1, 3, 5]] },
+    { plan: "vestiaire", titre: "Le vestiaire", court: "le vestiaire", objectif: "Ramasser les étiquettes, puis quatre flacons témoins", duree: 85, vg: 1.3, nez: 0.25, germes: [[2]], suite: [{ k: "flacons", plus: 35, pts: [[7, 1], [1, 7], [7, 5], [1, 1]] }], tb: [28, 72], ser: 16, eli: 1 },
+    { plan: "sas", titre: "Le sas à badge", court: "le sas à badge", objectif: "Badge, étiquettes derrière le sas, puis cinq flacons", nouveau: "Un sas à badge : trouvez le badge pour l'ouvrir", duree: 105, vg: 1.5, nez: 0.3, germes: [[2]], suite: [{ k: "flacons", plus: 45, pts: [[1, 1], [9, 9], [9, 1], [1, 9], [5, 3]] }], tb: [32, 90], ser: 21, eli: 1 },
+    { plan: "paillasses", titre: "La salle de préparation", court: "la salle de préparation", objectif: "Ramasser les étiquettes, puis éliminer deux germes", nouveau: "L'embusqué vous coupe la route ; des germes à éliminer", duree: 115, vg: 1.4, nez: 0.25, germes: [[0, 1]], suite: [{ k: "elim", nb: 2, plus: 50, pts: [[6, 9], [1, 6], [11, 6], [6, 4]] }], tb: [40, 98], ser: 32, eli: 5 },
+    { plan: "flux", titre: "Le couloir à flux d'air", court: "le couloir à flux", objectif: "Ramasser les étiquettes, puis cinq flacons dans l'ordre", nouveau: "Des flux d'air, et des flacons à prendre dans l'ordre", duree: 135, vg: 1.6, nez: 0.25, germes: [[0, 2]], suite: [{ k: "ordre", plus: 50, pts: [[7, 5], [13, 5], [13, 10], [7, 10], [1, 10]] }], tb: [57, 125], ser: 42, eli: 2 },
+    { plan: "passeplats", titre: "Les passe-plats", court: "les passe-plats", objectif: "Étiquettes, deux germes à éliminer, puis six flacons", nouveau: "Des passe-plats, et un germe sporulé qui sprinte", duree: 145, vg: 1.7, nez: 0.35, germes: [[1, 3]], suite: [{ k: "elim", nb: 2, plus: 40, pts: [[7, 7], [1, 13], [13, 13], [7, 1]] }, { k: "ordre", plus: 50, pts: [[7, 12], [13, 10], [13, 7], [7, 7], [1, 7], [1, 10]] }], tb: [62, 142], ser: 48, eli: 4 },
+    { plan: "panne", titre: "La panne de courant", court: "la panne de courant", objectif: "Étiquettes et quatre disjoncteurs, puis six flacons", nouveau: "Panne de courant : quatre disjoncteurs à réenclencher", duree: 140, vg: 2.1, nez: 0.4, germes: [[0, 3]], noir: true, courant: [[1, 1], [13, 1], [1, 15], [13, 15]], suite: [{ k: "ordre", plus: 55, pts: [[7, 8], [13, 8], [13, 14], [4, 15], [1, 14], [1, 8]] }], tb: [58, 125], ser: 58, eli: 2 },
+    { plan: "etages", titre: "Les deux étages", court: "les deux étages", objectif: "Vider les deux étages, deux germes, puis cinq flacons", nouveau: "Deux étages, un monte-charge, un biofilm qui colle", duree: 130, vg: 2.7, nez: 0.6, germes: [[0, 4], [1, 2]], suite: [{ k: "elim", nb: 2, plus: 40, pts: [[6, 5], [6, 6, 1], [1, 10], [11, 9, 1]] }, { k: "ordre", plus: 45, pts: [[1, 3], [11, 3], [11, 4, 1], [6, 6, 1], [1, 10, 1]] }], tb: [104, 185], ser: 44, eli: 5 },
+    { plan: "alerte", titre: "La ZAC en alerte", court: "la ZAC en alerte", objectif: "Badge, étiquettes, deux germes, puis trois colis au sas", nouveau: "Alerte : un germe résistant, et des colis à rapporter", duree: 120, vg: 2.7, nez: 0.6, germes: [[0, 1, 3, 5]], suite: [{ k: "elim", nb: 2, plus: 35, pts: [[7, 4], [1, 14], [13, 14], [7, 12]] }, { k: "colis", plus: 50, pts: [[1, 14], [13, 14], [7, 12]] }], tb: [86, 170], ser: 44, eli: 5 },
   ];
   // Les gardes reprennent les salles 4 à 8, et la grande salle de préparation, gardée pour elles.
-  const GRANDE = { plan: "preparation", court: "la grande préparation", objectif: TOUT, duree: 90, germes: [[0, 1, 2]] };
+  const GRANDE = { plan: "preparation", court: "la grande préparation", objectif: "Étiquettes, sept flacons dans l'ordre, trois colis", duree: 125, germes: [[0, 1, 2]], suite: [{ k: "ordre", plus: 34, pts: [[1, 1], [5, 1], [9, 4], [13, 7], [7, 7], [1, 7], [1, 12]] }, { k: "colis", plus: 40, pts: [[1, 13], [13, 13], [7, 7]] }], tb: [96, 180], ser: 55, eli: 4 };
   const RENFORTS = [4, 5, 3, 1, 2, 0];
   // Au-delà des huit salles dessinées : les gardes. Les mêmes salles reviennent, avec un germe de plus, plus vifs,
   // un bionettoyage plus bref, et la lumière coupée une garde sur trois.
@@ -192,9 +199,9 @@
     if (n < NIVEAUX.length) return Object.assign({ fige: RA.fige, nez: 1 }, NIVEAUX[n]);
     const k = n - NIVEAUX.length, b = k % 6 ? NIVEAUX[2 + k % 6] : GRANDE, tour = 2 + Math.floor(k / 6), noir = !!b.noir || k % 3 === 2;
     const germes = b.germes.map((l, e) => (e === k % b.germes.length && l.length < 5 ? l.concat(RENFORTS[k % 6]) : l.slice()));
-    return { plan: b.plan, titre: ("Garde " + tour + " : " + b.court).slice(0, 34), court: b.court, objectif: b.objectif, duree: Math.max(60, b.duree - 2 * Math.min(6, tour)),
+    return { plan: b.plan, titre: ("Garde " + tour + " : " + b.court).slice(0, 34), court: b.court, objectif: b.objectif, duree: Math.max(70, b.duree - 5 * k), suite: b.suite, courant: b.courant, tb: b.tb, ser: b.ser, eli: b.eli,
       nouveau: k === 0 ? "Les gardes : germes plus vifs, bionettoyage plus bref" : noir && !b.noir ? "Lumière coupée dans " + b.court : k % 6 === 0 ? "Nouvelle garde : un cran plus vite" : undefined,
-      vg: Math.min(4.7, 3.5 + 0.05 * k), fige: Math.max(2.4, 3.8 - 0.15 * k), germes, noir, nez: 1 };
+      vg: Math.min(5.4, 3.1 + 0.3 * k), fige: Math.max(2.4, 3.8 - 0.15 * k), germes, noir, nez: 1 };
   }
   const pos = e => (e.d < 0 ? [e.c, e.r] : [e.c + DIRS[e.d][0] * e.p, e.r + DIRS[e.d][1] * e.p]);
   const ind = (s, e) => e.e * s.NK + e.c + e.r * s.NC;
@@ -208,7 +215,9 @@
     const s = { n: Math.max(0, Math.floor(n) || 0), D, P, NE, NC, NR, NK, NT, off: [-NC, 1, NC, -1], t: 0, acc: 0, duree: D.duree, duree0: D.duree, hasard,
       grille: new Uint8Array(NT), flux: new Int8Array(NT).fill(-1), objets: new Uint8Array(NT), glu: new Float32Array(NT), tp: new Int32Array(NT).fill(-1),
       bouches: [], badge: false, aBadge: false, reste: 0, total: 0, etiq: 0, prises: 0, elimines: 0, bonus: 0, serie: 0, serieMax: 0, tRam: -9,
-      vies: Math.max(1, Math.min(RA.viesMax, vies || RA.vies)), fige: 0, abri: 0, arret: 0, fini: false, reussi: false, cause: "", evts: [], germes: [] };
+      num: new Uint8Array(NT), phase: -1, nP: 0, fP: 0, suivant: 1, colis: -1, porte: false, relance: 0, courant: 0, allumes: 0, etapes: 0, faites: 0, elimP: 0, pts: 0, paye: { etiq: 0, etape: 0, elim: 0, serie: 0 }, paliers: 0, primes: null,
+      vies: Math.max(1, Math.min(RA.viesMax, vies || RA.vies)) + (n < 6 ? 2 : 0), viesD: RA.vies + (n < 6 ? 2 : 0), fige: 0,   // deux tenues de plus jusqu'à la salle 6, pour qui débute
+      abri: 0, arret: 0, fini: false, reussi: false, cause: "", evts: [], germes: [] };
     const paires = {}, FL = { "^": 0, ">": 1, "v": 2, "<": 3 }, OBJ = { ".": 1, o: 2, u: 3, g: 4, c: 5, B: 6 };
     let dep = null;
     P.e.forEach((rangs, e) => rangs.forEach((rang, r) => {
@@ -228,6 +237,8 @@
     }));
     for (const k in paires) if (paires[k].length === 2) { s.tp[paires[k][0]] = paires[k][1]; s.tp[paires[k][1]] = paires[k][0]; }
     s.total = s.reste; s.dep = dep || { e: 0, c: 1, r: 1 };
+    for (const [c, r, e] of D.courant || []) { const i = (e || 0) * NK + c + r * NC; if (s.objets[i] === 1) { s.reste--; s.total--; } s.objets[i] = 8; s.courant++; }
+    s.etapes = s.courant + (D.suite || []).reduce((a, q) => a + (q.nb || q.pts.length), 0); s.pal = PALIERS.filter(v => v <= Math.max(10, 1.3 * (D.ser || 35)));
     s.j = { e: s.dep.e, c: s.dep.c, r: s.dep.r, d: -1, p: 0, veut: -1, vu: 2 };
     let rang = 0;
     D.germes.forEach((liste, e) => { const B = s.bouches.filter(o => o.e === e); liste.forEach((type, q) => { const o = B[q % B.length]; if (o) s.germes.push({ type, e, c: o.c, r: o.r, o, d: -1, p: 0, attente: 1 + rang++ * 1.3, fige: 0, mode: 0, tm: 0 }); }); });
@@ -251,20 +262,43 @@
   // Le flux d'air : il porte dans son sens, freine à contresens, ne change rien de travers.
   function vent(s, i, d) { let f = s.flux[i]; if (f < 0) f = s.flux[i + s.off[d]]; return f < 0 ? 1 : f === d ? RA.porte : f === (d + 2) % 4 ? RA.frein : 1; }
   function renvoi(g, attente) { g.c = g.o.c; g.r = g.o.r; g.d = -1; g.p = 0; g.attente = attente; g.fige = 0; g.mode = 0; g.tm = 0; }
-  function eliminer(s, g, comment) { const p = pos(g); evt(s, { k: "elim", e: g.e, x: p[0], y: p[1], par: comment }); renvoi(g, 3); s.elimines++; }
+  // Le seul compteur de points. Chaque sorte de gain est versée au fil de l'eau : ce qui est dû moins ce qui est déjà versé, sans perte d'arrondi. Rend ce qui vient d'être gagné.
+  const verse = (s, quoi, part) => { const v = Math.floor(BAR[quoi] * Math.min(1, part) * coef(s.n) / 10 + 1e-6) * 10 - s.paye[quoi]; s.paye[quoi] += v; s.pts += v; return v; };
+  function eliminer(s, g, comment) {
+    const p = pos(g), ph = (s.D.suite || [])[s.phase]; renvoi(g, 3); s.elimines++; let v = verse(s, "elim", s.elimines / (s.D.eli || 5)); if (s.elimines > (s.D.eli || 5) && s.elimines <= (s.D.eli || 5) + 5) { v = 10; s.pts += v; }
+    const but = ph && ph.k === "elim"; if (but) v += etape(s); evt(s, { k: "elim", e: g.e, x: p[0], y: p[1], par: comment, pts: v }); if (but) avance(s);
+  }
+  const etape = s => { s.faites++; return verse(s, "etape", s.faites / s.etapes); };
+  const caseDe = (s, q) => (q[2] || 0) * s.NK + q[0] + q[1] * s.NC;
+  // La suite : la phase commence, ses objets se posent, le chrono s'allonge.
+  function phase(s) {
+    const L = s.D.suite || []; s.phase++; const q = L[s.phase];
+    if (!q) { s.fini = true; s.reussi = true; s.cause = "lot"; s.primes = primes(s); evt(s, { k: "lot" }); return; }
+    s.nP = q.nb || q.pts.length; s.fP = 0; s.duree += q.plus; s.duree0 = s.duree - s.t; s.relance = 0; const rendue = s.phase === 0 && s.vies < s.viesD; if (rendue) s.vies++; evt(s, { k: "suite", quoi: q.k, nb: s.nP, plus: q.plus, rendue });
+    if (q.k === "ordre") { s.suivant = 1; q.pts.forEach((x, i) => { const k = caseDe(s, x); s.objets[k] = 7; s.num[k] = i + 1; }); } else if (q.k !== "elim") poser(s);
+    ici(s);
+  }
+  function poser(s) { const q = s.D.suite[s.phase], k = caseDe(s, q.pts[s.fP]); s.objets[k] = q.k === "colis" ? 9 : 7; s.num[k] = 0; s.colis = k; }
+  function avance(s) { const q = s.D.suite[s.phase]; s.fP++; if (s.fP >= s.nP) phase(s); else if (q.k === "flacons" || q.k === "colis") { poser(s); ici(s); } }
+  const ici = s => { if (!s.fini && s.j.p === 0) ramasser(s); };                       // l'objet vient de se poser sous le jeton
   function ramasser(s) {
     const i = ind(s, s.j), o = s.objets[i];
-    if (!o) return;
+    if (s.porte && i === s.dep.e * s.NK + s.dep.c + s.dep.r * s.NC) { s.porte = false; evt(s, { k: "livre", pts: etape(s) }); avance(s); return; }
+    if (!o || o === 7 && s.num[i] && s.num[i] !== s.suivant) return;
     s.objets[i] = 0;
     if (o === 1) {
       s.etiq++; s.serie = s.t - s.tRam < RA.serie ? s.serie + 1 : 1; s.tRam = s.t; if (s.serie > s.serieMax) s.serieMax = s.serie;
-      if (--s.reste === 0) { s.fini = true; s.reussi = true; s.cause = "lot"; evt(s, { k: "lot" }); }
+      const v = verse(s, "etiq", s.etiq / s.total); evt(s, { k: "etiq", pts: v }); if (s.serie === s.pal[s.paliers]) { s.paliers++; evt(s, { k: "serie", nb: s.serie, pts: verse(s, "serie", s.paliers / s.pal.length) }); }
+      if (--s.reste === 0 && s.allumes === s.courant) phase(s);
       return;
     }
+    if (o === 7) { s.suivant++; evt(s, { k: "flacon", nb: s.num[i] || s.fP + 1, pts: etape(s) }); avance(s); return; }
+    if (o === 8) { s.allumes++; evt(s, { k: "courant", nb: s.allumes, pts: etape(s) }); if (s.reste === 0 && s.allumes === s.courant) phase(s); return; }
+    if (o === 9) { s.porte = true; evt(s, { k: "colis" }); return; }
     s.bonus++;
-    if (o === 2) { s.fige = s.D.fige; for (const g of s.germes) if (g.attente <= 0) g.fige = s.D.fige * (g.type === 5 ? 0.4 : 1); evt(s, { k: "lingette" }); }
+    if (o === 2) { s.fige = s.D.fige + (s.phase >= 0 && s.D.suite[s.phase].k === "elim" ? 1.5 : 0); for (const g of s.germes) if (g.attente <= 0) g.fige = s.fige * (g.type === 5 ? 0.4 : 1); evt(s, { k: "lingette" }); }
     else if (o === 3) { const p = pos(s.j); evt(s, { k: "uv" }); for (const g of s.germes) { if (g.attente > 0 || g.e !== s.j.e) continue; const q = pos(g); if (Math.hypot(q[0] - p[0], q[1] - p[1]) <= RA.uv) eliminer(s, g, "uv"); } }
-    else if (o === 4) { if (s.vies < RA.viesMax) s.vies++; evt(s, { k: "tenue" }); }
+    else if (o === 4) { if (s.vies < s.viesD + 1) s.vies++; evt(s, { k: "tenue" }); }
     else if (o === 5) { s.duree += RA.sablier; evt(s, { k: "sablier" }); }
     else if (o === 6) { s.badge = true; s.bonus--; evt(s, { k: "badge" }); flairer(s); }
   }
@@ -317,6 +351,17 @@
     g.p += v * vent(s, i, g.d) * dt;
     if (g.p >= 1) { if (g.type === 4) s.glu[i] = s.t + RA.glu; g.c += DIRS[g.d][0]; g.r += DIRS[g.d][1]; g.p -= 1; choisir(s, g); if (g.d < 0) g.p = 0; }
   }
+  // Contamination : une tenue stérile en moins, tout le monde repart de sa place.
+  function contaminer(s) {
+    const j = s.j, pj = pos(j);
+    s.prises++; s.vies--; s.serie = 0; if (s.porte) { s.porte = false; s.objets[s.colis] = 9; }
+    evt(s, { k: "prise", e: j.e, x: pj[0], y: pj[1] });
+    if (s.vies <= 0) { s.fini = true; s.reussi = false; s.cause = "tenues"; return; }
+    s.germes.forEach((x, q) => renvoi(x, 1 + q * 1.2));
+    j.e = s.dep.e; j.c = s.dep.c; j.r = s.dep.r; j.d = j.veut = -1; j.p = 0; j.vu = 2;
+    s.fige = 0; s.arret = RA.arret; s.abri = RA.arret + RA.abri;
+    flairer(s);
+  }
   function unPas(s) {
     const dt = PAS, j = s.j;
     s.t += dt;
@@ -325,6 +370,8 @@
     if (s.abri > 0) s.abri -= dt;
     if (s.arret > 0) s.arret -= dt; else joueur(s, dt);
     if (s.fini) return;
+    const ph = s.phase >= 0 && s.D.suite[s.phase];                         // des germes à éliminer : une lingette revient dès qu'il n'y a plus rien pour les figer
+    if (ph && ph.k === "elim") { if (s.fige > 0 || ph.pts.some(q => s.objets[caseDe(s, q)] === 2)) s.relance = 1; else if ((s.relance -= dt) <= 0) { const d = s.piste, q = ph.pts.map(x => caseDe(s, x)).filter(k => Math.floor(k / s.NK) === j.e && !s.objets[k] && d[k] > 2).sort((a, b) => d[a] - d[b])[0]; if (q !== undefined) { s.objets[q] = 2; s.relance = RA.relance; evt(s, { k: "renfort" }); } } }
     const pj = pos(j);
     for (const g of s.germes) {
       if (g.attente > 0) {                                                 // encore dans sa bouche d'aération : inoffensif
@@ -336,52 +383,53 @@
       if (g.e !== j.e) continue;
       const pg = pos(g);
       if (Math.abs(pg[0] - pj[0]) + Math.abs(pg[1] - pj[1]) >= RA.contact) continue;
-      if (g.fige > 0) { eliminer(s, g, "lingette"); continue; }            // germe figé : un coup de lingette, il est éliminé
+      if (g.fige > 0) { eliminer(s, g, "lingette"); if (s.fini) return; continue; }            // germe figé : un coup de lingette, il est éliminé
       if (s.abri > 0) continue;
-      // Contamination : une tenue stérile en moins, tout le monde repart de sa place.
-      s.prises++; s.vies--; s.serie = 0;
-      evt(s, { k: "prise", e: j.e, x: pj[0], y: pj[1] });
-      if (s.vies <= 0) { s.fini = true; s.reussi = false; s.cause = "tenues"; return; }
-      s.germes.forEach((x, q) => renvoi(x, 1 + q * 1.2));
-      j.e = s.dep.e; j.c = s.dep.c; j.r = s.dep.r; j.d = j.veut = -1; j.p = 0; j.vu = 2;
-      s.fige = 0; s.arret = RA.arret; s.abri = RA.arret + RA.abri;
-      flairer(s);
+      contaminer(s);
       break;
     }
   }
   function pas(s, dt) { s.acc += dt; while (s.acc >= PAS && !s.fini) { s.acc -= PAS; unPas(s); } }
-  // Score d'une salle : 1 000 x (1 + niveau / 2) quand le lot est tout juste bouclé ; jusqu'à trois fois plus pour qui finit tôt,
-  // sans contamination, en éliminant des germes et en ramassant d'une traite. Salle manquée : au prorata des étiquettes.
-  function score(s) {
-    let k;
-    if (s.reussi) k = 1 + 0.9 * Math.min(1, (s.duree - s.t) / (0.45 * s.duree0)) + 0.12 * Math.min(5, s.elimines) + (s.prises ? 0 : 0.3) + 0.2 * Math.min(1, s.serieMax / 40);
-    else k = 0.85 * s.etiq / Math.max(1, s.total);
-    return Math.round(Math.min(3, k) * 100 * (1 + s.n / 2)) * 10;
+  // La fin de la salle : la prime d'objectif, toujours la même pour un niveau, puis ce qui distingue un beau passage. Une petite erreur ne coûte pas l'or.
+  function primes(s) {
+    const D = s.D, c = coef(s.n), tb = D.tb, u = (s.t - tb[0]) / (tb[1] - tb[0]), h = v => Math.ceil(v * c / 10 - 1e-6) * 10, f = v => Math.floor(v * c / 10 + 1e-6) * 10;
+    return [["Prime d'objectif", 1000 * c - f(BAR.etiq) - f(BAR.etape)], ["Temps gagné", h(u < 0 ? BAR.temps + Math.min(BAR.record, -u * BAR.record * 2) : BAR.temps * Math.max(0, 1 - Math.pow(u, 1.25)))],
+      [s.prises ? pl(s.prises, "contamination", "contaminations") : "Sans contamination", h(BAR.propre[Math.min(s.prises, BAR.propre.length - 1)])], ["Germes éliminés", h(BAR.menage * Math.min(1, s.elimines / D.eli))], ["Plus longue série, " + s.serieMax, h(BAR.traite * Math.min(1, s.serieMax / D.ser))]].filter(q => q[1] > 0);
   }
-  // Les points de la salle en cours, pour la barre de la salle d'arcade : ce que vaudrait la salle si elle s'arrêtait là.
-  const enCours = s => (s.fini ? score(s) : Math.round(0.85 * s.etiq / Math.max(1, s.total) * 100 * (1 + s.n / 2)) * 10);
+  const pl = (k, un, des) => k + " " + (k > 1 ? des : un);
+  // Les points de la salle en cours, puis, une fois finie, avec ses primes.
+  const enCours = s => s.pts;
+  // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée des primes si l'on continue au même rythme. À l'arrivée, c'est le score.
+  function enVue(s) {
+    if (s.primes || s.fini) return score(s);
+    const tb = s.D.tb, tm = (tb[0] + tb[1]) / 2; if (s.etiq < s.total || s.vuF !== s.faites) { s.vuF = s.faites; s.vuT = s.t; }   // l'étape en cours avance avec le temps passé à la faire, sans jamais la finir seule
+    const e = s.etapes ? Math.min(1, (s.faites + (s.etiq < s.total ? 0 : 0.85 * Math.min(1, (s.t - s.vuT) * s.etapes / (0.3 * tm)))) / s.etapes) : 1, p = s.etapes ? 0.5 * s.etiq / s.total + 0.5 * e : s.etiq / s.total;
+    return s.pts + p * primes({ n: s.n, D: s.D, t: s.t + 0.6 * (1 - p) * tm, prises: s.prises, elimines: s.elimines, serieMax: s.serieMax }).reduce((a, q) => a + q[1], 0);
+  }
+  const score = s => Math.min(3000 * coef(s.n), s.pts + (s.primes || []).reduce((a, q) => a + q[1], 0));
+  // Ce que le jeton doit viser maintenant : étiquette, badge, disjoncteur, le bon flacon, le colis, ou le sas quand il le porte.
+  const vise = (s, i) => { const o = s.objets[i]; return o === 1 || o === 6 || o === 8 || o === 9 || o === 7 && (!s.num[i] || s.num[i] === s.suivant) || s.porte && i === s.dep.e * s.NK + s.dep.c + s.dep.r * s.NC || (o === 2 || o === 3) && s.phase >= 0 && s.D.suite[s.phase] && s.D.suite[s.phase].k === "elim" && s.fige <= 0; };
   // Pour les bancs : la direction du plus court chemin du jeton vers l'étiquette (ou le badge) la plus proche, passe-plats compris.
   function cap(s) {
     const j = s.j, enRoute = j.d >= 0 && j.p > 0; let i0 = ind(s, j) + (enRoute ? s.off[j.d] : 0);
-    if (enRoute && (s.objets[i0] === 1 || s.objets[i0] === 6)) return j.d;   // l'étiquette est juste devant : on y va
+    if (enRoute && vise(s, i0)) return j.d;   // l'étiquette est juste devant : on y va
     if (enRoute && s.tp[i0] >= 0) i0 = s.tp[i0];
     const vu = new Int8Array(s.NT).fill(-1), f = []; vu[i0] = 9;
-    const suite = (k, d0) => { for (let d = 0; d < 4; d++) { let n = k + s.off[d]; if (n < 0 || n >= s.NT || !pOuvert(s, n)) continue; const o = s.objets[n]; if (s.tp[n] >= 0) n = s.tp[n]; if (vu[n] >= 0) continue; vu[n] = d0 < 0 ? d : d0; if (o === 1 || o === 6) return vu[n]; f.push(n); } return -1; };
+    const suite = (k, d0) => { for (let d = 0; d < 4; d++) { let n = k + s.off[d]; if (n < 0 || n >= s.NT || !pOuvert(s, n)) continue; const o = vise(s, n); if (s.tp[n] >= 0) n = s.tp[n]; if (vu[n] >= 0) continue; vu[n] = d0 < 0 ? d : d0; if (o) return vu[n]; f.push(n); } return -1; };
     let r = suite(i0, -1);
     for (let q = 0; r < 0 && q < f.length; q++) r = suite(f[q], vu[f[q]]);
     return r;
   }
   // D'une salle à la suivante : on se rhabille. Le jeu de tenues est complété ; une tenue de rechange en plus se garde.
-  const tenues = s => Math.max(RA.vies, Math.min(RA.viesMax, s.vies));
-  const coeur = { tenues, enCours, RA, TYPES, PLANS, NIVEAUX, DIRS, def, creer, pas, score, dist, pos, ind, pOuvert, gOuvert, cap, vent };
+  const tenues = s => Math.max(RA.vies, Math.min(RA.viesMax, s.vies - s.viesD + RA.vies));
+  const coeur = { tenues, enCours, enVue, vise, contaminer, BAR, coef, primes, caseDe, RA, TYPES, PLANS, NIVEAUX, DIRS, def, creer, pas, score, dist, pos, ind, pOuvert, gOuvert, cap, vent };
   if (typeof module !== "undefined" && module.exports) { module.exports = coeur; if (!root.PharmacoSocle) return; }
 
   /* ================= Dessin et commandes (navigateur seulement) ================= */
   const { N, C, Y, O, P, V, G, R, B, W, vib, monter, trait, texte, boucle } = root.PharmacoSocle, H = 480, HB = 44, HM = 7, ECH = 2;
   const LOGO = "data:image/webp;base64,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";
   const COUL = [G, R, V, O, "#7FA83A", "#4D6FD0"];
-  const DIT = { lingette: "Bionettoyage ! Foncez sur les germes", uv: "Lampe UV !", tenue: "Tenue de rechange !", sablier: "Sablier : +" + RA.sablier + " s", badge: "Badge en poche : le sas s'ouvre", prise: "Contamination ! Une tenue en moins", sprint: "Le sporulé sprinte !", passe: "Passe-plat !", etage: "Monte-charge" };
-  const pl = (k, un, des) => k + " " + (k > 1 ? des : un);
+  const DIT = { lingette: "Bionettoyage ! Foncez sur les germes", uv: "Lampe UV !", tenue: "Tenue de rechange !", sablier: "Sablier : +" + RA.sablier + " s", badge: "Badge en poche : le sas s'ouvre", prise: "Contamination ! Une tenue en moins", sprint: "Le sporulé sprinte !", renfort: "Une lingette de plus !", colis: "Colis en main : direction le sas", passe: "Passe-plat !", etage: "Monte-charge" };
 
   // Le jeton, autour de l'origine : une rondelle épaisse au logo, tourné de rot.
   const logo = typeof Image !== "undefined" ? new Image() : {}; logo.src = LOGO;
@@ -447,7 +495,7 @@
       ctx.fillStyle = [Y, O, P][(c + r * 2) % 3]; ctx.fillRect(-3.3, -2.1, 2.4, 4.2);
       ctx.restore(); return;
     }
-    const halo = [0, 0, "62,155,118", "185,166,240", "255,255,255", "236,213,103", "236,119,57"][o], gr = ctx.createRadialGradient(x, y, 3, x, y, 15 + k * 2);
+    const halo = [0, 0, "62,155,118", "185,166,240", "255,255,255", "236,213,103", "236,119,57", "236,119,57", "236,213,103", "143,199,232"][o], gr = ctx.createRadialGradient(x, y, 3, x, y, 15 + k * 2);
     gr.addColorStop(0, "rgba(" + halo + ",.6)"); gr.addColorStop(1, "rgba(" + halo + ",0)"); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, 17, 0, 6.3); ctx.fill();
     ctx.fillStyle = "rgba(38,7,109,.25)"; ctx.beginPath(); ctx.ellipse(x + 1, y + 9, 6, 2.2, 0, 0, 6.3); ctx.fill();
     ctx.save(); ctx.translate(x, y - 1.5 - k * 1.5); trait(ctx, 1.8);
@@ -465,6 +513,16 @@
     } else if (o === 5) {                                                // le sablier
       ctx.fillStyle = Y; ctx.beginPath(); ctx.moveTo(-6, -8); ctx.lineTo(6, -8); ctx.lineTo(1, 0); ctx.lineTo(6, 8); ctx.lineTo(-6, 8); ctx.lineTo(-1, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(-7, -8); ctx.lineTo(7, -8); ctx.moveTo(-7, 8); ctx.lineTo(7, 8); ctx.stroke();
+    } else if (o === 7) {                                                // le flacon témoin : verre, bouchon orange
+      ctx.fillStyle = "#EAF6FF"; ctx.beginPath(); ctx.roundRect(-6, -4, 12, 13, 3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#4D6FD0"; ctx.beginPath(); ctx.roundRect(-4.6, 1.5, 9.2, 6.2, 2); ctx.fill();
+      ctx.fillStyle = O; ctx.beginPath(); ctx.roundRect(-4, -9, 8, 5.4, 1.4); ctx.fill(); ctx.stroke();
+    } else if (o === 8) {                                                // le disjoncteur : un boîtier et sa manette
+      ctx.fillStyle = "#3A3F55"; ctx.beginPath(); ctx.roundRect(-7.5, -8.5, 15, 17, 3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = Y; ctx.beginPath(); ctx.moveTo(1.8, -6.5); ctx.lineTo(-4, 1); ctx.lineTo(-0.4, 1); ctx.lineTo(-1.8, 6.5); ctx.lineTo(4, -1); ctx.lineTo(0.4, -1); ctx.closePath(); ctx.fill();
+    } else if (o === 9) {                                                // le colis : un carton scellé
+      ctx.fillStyle = "#D9A66C"; ctx.beginPath(); ctx.roundRect(-8, -6, 16, 14, 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = B; ctx.fillRect(-2, -5.2, 4, 12.4); ctx.fillStyle = C; ctx.fillRect(3, 1.5, 3.6, 3.6);
     } else {                                                             // le badge : une carte à pince
       ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(-6.5, -5, 13, 13, 2.5); ctx.fill(); ctx.stroke();
       ctx.fillStyle = O; ctx.fillRect(-5, -3.5, 10, 4); ctx.fillStyle = N; ctx.fillRect(-4, 3, 8, 1.6); ctx.beginPath(); ctx.roundRect(-2, -9, 4, 4.5, 1); ctx.fill();
@@ -552,7 +610,7 @@
       if (t >= 0.9 && t < 2.2) rFleche(g, Y, 100, 76, 100, 52);
       rVerdict(g, 124, 30, true, t - 2.45);
     } },
-    ramasser: { titre: "Ramassez tout", texte: "Toutes les étiquettes ramassées : la salle est réussie.", dessin(g, L, H, s) {
+    ramasser: { titre: "Ramassez tout", texte: "Toutes les étiquettes, puis les flacons : salle réussie.", dessin(g, L, H, s) {
       const P = 4, t = s % P, plan = ["########", "#......#", "#.####.#", "#.####.#", "#......#", "########"], pts = [1, 4, 6, 4, 6, 1, 1, 1, 1, 3.7], u = t / 3.1, p = sur(pts, u), pris = passe(pts, u);
       rSalle(g, plan, SOLS.clair, ["#8FC7E8", "#5C97BF"]); rEtiq(g, plan, pris);
       let n = 0; for (let r = 1; r < 5; r++) for (let c = 1; c < 7; c++) if (plan[r][c] === "." && !pris(c, r)) n++;
@@ -664,6 +722,30 @@
       rGerme(g, 4, bx, 4, { tv: t, vx: -1, a }); rJeton(g, x2, 4, rot(x2), 1, a); rJeton(g, x1, 1, rot(x1), 1, a);
       rVerdict(g, 130, 48, true, 1); rVerdict(g, 30, 68, false, 1);
     } },
+    eliminer: { titre: "Éliminez les germes", texte: "Lingette, puis foncez : il en faut deux. Elle revient.", dessin(g, L, H, s) {
+      const P = 3.8, t = s % P, plan = ["########", "########", "#      #", "#      #", "########", "########"], pris = 0.7, a = fondu(t, P), n = t < 1.35 ? 0 : t < 2.2 ? 1 : 2, jx = mel(1.2, 5.6, t / 2.4);
+      rSalle(g, plan, SOLS.gris); rBrume(g, t >= pris ? Math.min(1, (P - 0.5 - t) * 2) : 0); if (t < pris) dObjet(g, 2, 2, 3, kx(2.2), ky(2.5), Math.sin(s * 5));
+      [3.7, 5.3].forEach((c, i) => { const q = 1.35 + i * 0.85; if (t < q) rGerme(g, [2, 0, 1][i], c, 2.5, { fige: t >= pris, sens: -1, tv: t, vx: -1, a }); else rAnneau(g, kx(c), ky(2.5), Y, (t - q) / 0.5); });
+      rJeton(g, Math.min(5.6, jx), 2.5, rot(jx), 1, a); for (let i = 0; i < 2; i++) { rond(g, N, 68 + i * 24, 22, 10); rond(g, i < n ? "#1B8F58" : "rgba(255,255,255,.25)", 68 + i * 24, 22, 8); if (i < n) { g.strokeStyle = C; g.lineWidth = 2.6; g.lineCap = "round"; g.beginPath(); g.moveTo(64 + i * 24, 22); g.lineTo(67 + i * 24, 25.5); g.lineTo(72 + i * 24, 18.5); g.stroke(); } }
+    } },
+    ordre: { titre: "Suivez les numéros", texte: "Le flacon 1, puis le 2, puis le 3. Pas dans le désordre.", dessin(g, L, H, s) {
+      const P = 3.8, t = s % P, plan = ["########", "#      #", "# #### #", "# #### #", "#      #", "########"], pts = [1, 4, 1, 1, 6, 1, 6, 4, 3.4, 4], u = t / 3.1, p = sur(pts, u), a = fondu(t, P), F = [[1, 1.4], [6, 1], [4, 4]];
+      rSalle(g, plan, SOLS.bleu); const pris = F.map(q => passe(pts, u)(q[0], Math.round(q[1]))), n = pris.indexOf(false);
+      F.forEach((q, i) => { if (pris[i]) return; const x = kx(q[0]), y = ky(q[1]), bon = i === n; if (bon) rAnneau(g, x, y, O, (s * 0.9) % 1); g.save(); g.globalAlpha = bon ? 1 : 0.6; dObjet(g, 7, 0, 0, x, y, 0); g.restore(); rond(g, bon ? O : N, x + 8, y - 8, 7); texte(g, String(i + 1), x + 8, y - 7.5, 10.5, bon ? N : C); });
+      rJeton(g, p[0], p[1], rot(p[2]), 1, a); rVerdict(g, 80, 60, true, t - 3.1);
+    } },
+    courant: { titre: "Rétablissez le courant", texte: "Chaque disjoncteur touché rend de la lumière.", dessin(g, L, H, s) {
+      const P = 3.6, t = s % P, plan = ["########", "#......#", "#.####.#", "#.####.#", "#......#", "########"], pts = [1, 4, 1, 1, 6, 1], u = t / 2.6, p = sur(pts, u), pr = passe(pts, u), a = fondu(t, P), n = (pr(1, 1) ? 1 : 0) + (pr(6, 1) ? 1 : 0);
+      rSalle(g, plan, SOLS.gris, ["#8FC7E8", "#5C97BF"]); rEtiq(g, plan, (c, r) => pr(c, r) || r === 1 && (c === 1 || c === 6)); if (!pr(1, 1)) dObjet(g, 8, 0, 0, kx(1), ky(1), 0); if (!pr(6, 1)) dObjet(g, 8, 0, 0, kx(6), ky(1), 0);
+      rJeton(g, p[0], p[1], rot(p[2]), 1, a); const jx = kx(p[0]), jy = ky(p[1]), ray = 40 + n * 42, gr = g.createRadialGradient(jx, jy, ray * 0.4, jx, jy, ray); gr.addColorStop(0, "rgba(14,4,46,0)"); gr.addColorStop(1, "rgba(14,4,46," + (n > 1 ? 0.3 : 0.94) + ")"); g.fillStyle = gr; g.fillRect(0, 0, 160, 120); if (n < 2) { dObjet(g, 8, 0, 0, kx(6), ky(1), 0); if (!n) dObjet(g, 8, 0, 0, kx(1), ky(1), 0); }
+      rVerdict(g, 80, 60, true, t - 2.6);
+    } },
+    colis: { titre: "Rapportez les colis", texte: "Prenez le colis, puis ramenez-le au sas de départ.", dessin(g, L, H, s) {
+      const P = 3.8, t = s % P, plan = ["########", "#      #", "# #### #", "# #### #", "#      #", "########"], pts = [1, 4, 6, 4, 6, 1, 6, 4, 1, 4], u = t / 3.1, p = sur(pts, u), a = fondu(t, P), pris = u >= 0.4, rendu = u >= 1;
+      rSalle(g, plan, SOLS.clair); g.fillStyle = "#FCE3D2"; g.strokeStyle = O; g.lineWidth = 2; g.beginPath(); g.roundRect(kx(1) - 9, ky(4) - 9, 18, 18, 4); g.fill(); g.setLineDash([4, 3]); g.stroke(); g.setLineDash([]); if (pris && !rendu) rAnneau(g, kx(1), ky(4), O, (s * 0.9) % 1);
+      if (!pris) { rAnneau(g, kx(6), ky(1), O, (s * 0.9) % 1); dObjet(g, 9, 0, 0, kx(6), ky(1), 0); } rJeton(g, p[0], p[1], rot(p[2]), 1, a); if (pris) { g.save(); g.globalAlpha = a; dObjet(g, 9, 0, 0, kx(p[0]), ky(p[1]) - 15, 0); g.restore(); }
+      rVerdict(g, 80, 60, true, t - 3.1);
+    } },
     cuirasse: { titre: "Gare au cuirassé", texte: "Figé, il se réveille bien avant les autres.", dessin(g, L, H, s) {
       const P = 3.6, t = s % P, plan = ["########", "#      #", "# ##   #", "#      #", "#      #", "########"], a = fondu(t, P), reveil = 1.0, tue = 2.0;
       rSalle(g, plan, SOLS.bleu); rBrume(g, Math.min(1, (P - 0.5 - t) * 2));
@@ -685,7 +767,7 @@
   function regles(n) {
     const c = (...k) => k.map(x => CARTES[x]);
     if (n <= 0) return c("glisser", "ramasser", "fuir", "lingette");
-    if (n < 8) return [c("badge"), c("uv", "embusque"), c("flux"), c("passeplat", "sporule"), c("noir"), c("etages", "biofilm"), c("cuirasse")][n - 1];
+    if (n < 8) return [c("badge", "uv"), c("embusque", "eliminer"), c("flux", "ordre"), c("passeplat", "sporule"), c("noir", "courant"), c("etages", "biofilm"), c("cuirasse", "colis")][n - 1];
     const d = def(n), cle = PAR_PLAN[d.plan];                             // les gardes : la salle du jour, et le noir s'il tombe
     return !cle ? c("garde") : d.noir && cle !== "noir" ? c(cle, "noir") : c(cle);
   }
@@ -694,12 +776,12 @@
     const { cv, ctx, liberer } = monter(el, H);
     cv.style.touchAction = "none";
     cv.setAttribute("aria-label", "Le labyrinthe de la ZAC. Guidez le jeton avec les flèches ou les touches Z, Q, S, D, ou en glissant le doigt dans la direction voulue. Ramassez toutes les étiquettes, évitez les germes.");
-    const memoire = opt.memoire || {}, s = creer(opt.niveau, memoire.vies), D = s.D, { NC, NR, NK, NE } = s;
+    const memoire = opt.memoire || {}, s = creer(opt.niveau, memoire.vies, opt.graine), D = s.D, { NC, NR, NK, NE } = s;
     root.PharmacoArcadeNiveaux.labyrinthe._etat = s;                       // pour les bancs d'essai seulement
     const tactile = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches, reduit = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const T = Math.min(34, Math.floor(Math.min(W / NC, (H - HB - 4) / NR))), X0 = Math.round((W - NC * T) / 2), Y0 = HB + Math.round((H - HB - NR * T) / 2), K = T / 24;
     const X = c => X0 + c * T, YH = r => Y0 + r * T, cx = c => X0 + c * T + T / 2, cy = r => Y0 + r * T + T / 2;
-    let clos = false, rendu = false, minuterie = 0, ancre = null, fiche = !!opt.fiche, attente = opt.fiche === false;   // sans fiche (la salle montre les règles) : le chrono attend le premier geste
+    let clos = false, rendu = false, tFin = 0, vuP = 0, minuterie = 0, ancre = null, fiche = !!opt.fiche, attente = opt.fiche === false;   // sans fiche (la salle montre les règles) : le chrono attend le premier geste
     const TOUCHES = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, z: 0, w: 0, d: 1, s: 2, q: 3, a: 3 };
     const enfonce = e => {
       if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target && e.target.tagName || "")) return;
@@ -856,7 +938,11 @@
 
     // ----- Les effets : étincelles, anneaux, bulles, confettis. Purement visuels, ils ne touchent pas au cœur du jeu.
     const parts = [], primes = [];
-    let tv = 0, choc = -9, tSerie = -9, dit = "", tDit = -9, fondu = 0, avEtiq = 0, tUv = -9, uvX = 0, uvY = 0;
+    let tv = 0, choc = -9, tSerie = -9, dit = "", tDit = -9, fondu = 0, avEtiq = 0, tUv = -9, uvX = 0, uvY = 0, plus = 0, tEtiq = -9, vEtiq = 0;
+    // Ce qui s'affiche est exactement ce qui est gagné : « plus » additionne tout ce qui a été montré, le banc le compare au score du haut.
+    const payer = (t, v) => { plus += v || 0; return v ? t + " +" + v : t; };
+    const flotte = (x, y, t, v, coul) => primes.push([x, y, tv, payer(t, v), coul || Y]);
+    const SUITES = { flacons: n => "Encore " + n + " flacons témoins !", ordre: n => n + " flacons, dans l'ordre !", elim: n => n + " germes à éliminer !", colis: n => n + " colis à rapporter au sas !" };
     const jet = (x, y, n, coul, v, g, vie) => { if (reduit) return; for (let i = 0; i < n && parts.length < 170; i++) { const a = Math.random() * 6.283, w = v * (0.35 + Math.random() * 0.65); parts.push({ x, y, vx: Math.cos(a) * w, vy: Math.sin(a) * w, t: 0, vie: vie * (0.7 + Math.random() * 0.6), coul, g, r: 1.4 + Math.random() * 2, a }); } };
     const anneau = (x, y, coul, v, vie) => { if (!reduit) parts.push({ x, y, vx: v, vy: 0, t: 0, vie, coul, g: 1, r: 4, a: 0 }); };
     const confettis = n => { if (reduit) return; for (let i = 0; i < n && parts.length < 200; i++) parts.push({ x: 20 + Math.random() * 320, y: 30 - Math.random() * 60, vx: (Math.random() - 0.5) * 50, vy: 70 + Math.random() * 90, t: 0, vie: 2.2 + Math.random(), coul: [Y, O, P, V, G, B][i % 6], g: 2, r: 3 + Math.random() * 2, a: Math.random() * 6 }); };
@@ -866,16 +952,20 @@
       tv += dt; if (fondu > 0) fondu -= dt;
       const q = pos(s.j), hx = cx(q[0]), hy = cy(q[1]);
       if (s.etiq > avEtiq) {
-        avEtiq = s.etiq; tSerie = tv;
+        avEtiq = s.etiq; tSerie = tv; if (root.PharmacoArcadeSon) root.PharmacoArcadeSon.evt("etiquette", { combo: s.serie, cote: hx / 180 - 1 });
         jet(hx, hy, 3, Y, 60, 0, 0.4); if (s.serie % 5 === 0) { anneau(hx, hy, s.serie >= 20 ? O : Y, 70, 0.35); vib("tic"); }
         if (SERIES_DITES[s.serie]) { dire(SERIES_DITES[s.serie] + " ×" + s.serie); jet(hx, hy, 14, O, 120, 0, 0.6); vib("bravo"); }
       }
       for (const e of s.evts.splice(0)) {
-        if (DIT[e.k]) dire(DIT[e.k]);
+        if (e.k === "etiq") { plus += e.pts; vEtiq = e.pts; tEtiq = tv; continue; }
+        if (e.k === "serie") { flotte(hx, hy, "Série de " + e.nb, e.pts, O); if (root.PharmacoArcadeSon) root.PharmacoArcadeSon.evt("serie", { combo: e.nb }); continue; }
+        if (e.k === "suite") { dire(SUITES[e.quoi](e.nb) + " +" + e.plus + " s"); if (e.rendue) primes.push([hx, hy, tv, "Une tenue propre", G]); vib("bravo"); anneau(hx, hy, Y, 200, 0.6); jet(hx, hy, 16, Y, 130, 0, 0.7); if (root.PharmacoArcadeSon) root.PharmacoArcadeSon.evt("suite", { cote: hx / 180 - 1 }); continue; }
+        if (e.k === "flacon" || e.k === "courant" || e.k === "livre") { flotte(hx, hy, e.k === "flacon" ? "Flacon " + e.nb : e.k === "courant" ? "Disjoncteur " + e.nb + " sur " + s.courant : "Colis livré", e.pts); vib("ok"); anneau(hx, hy, Y, 120, 0.4); jet(hx, hy, 12, e.k === "livre" ? B : Y, 100, 0, 0.6); if (root.PharmacoArcadeSon) root.PharmacoArcadeSon.evt(e.k, { cote: hx / 180 - 1, rang: e.nb }); continue; }
+        if (DIT[e.k]) dire(DIT[e.k]); if (root.PharmacoArcadeSon) root.PharmacoArcadeSon.evt(e.k, { cote: hx / 180 - 1 });
         if (e.k === "prise") { vib("rate"); choc = tv; if (e.e === s.j.e || s.fini) { jet(cx(e.x), cy(e.y), 22, R, 170, 0, 0.7); jet(cx(e.x), cy(e.y), 10, G, 110, 0, 0.7); anneau(cx(e.x), cy(e.y), R, 150, 0.45); } }
         else if (e.k === "lingette") { vib("ok"); anneau(hx, hy, G, 420, 0.7); anneau(hx, hy, "#fff", 300, 0.6); jet(hx, hy, 18, "#fff", 90, 3, 1.1); }
         else if (e.k === "uv") { vib("ok"); tUv = tv; uvX = hx; uvY = hy; anneau(hx, hy, V, RA.uv * T / 0.5, 0.5); }
-        else if (e.k === "elim") { vib("coup"); dire("Germe éliminé !"); if (e.e === s.j.e) { const x = cx(e.x), y = cy(e.y); jet(x, y, 12, "#fff", 80, 3, 0.8); jet(x, y, 10, G, 130, 0, 0.6); anneau(x, y, G, 90, 0.35); primes.push([x, y, tv]); } }
+        else if (e.k === "elim") { vib("coup"); dire("Germe éliminé !"); if (e.e === s.j.e) { const x = cx(e.x), y = cy(e.y); jet(x, y, 12, "#fff", 80, 3, 0.8); jet(x, y, 10, G, 130, 0, 0.6); anneau(x, y, G, 90, 0.35); flotte(x, y, "Éliminé !", e.pts); } else plus += e.pts; }
         else if (e.k === "tenue" || e.k === "sablier" || e.k === "badge") { vib("ok"); anneau(hx, hy, Y, 120, 0.4); jet(hx, hy, 10, Y, 90, 0, 0.6); }
         else if (e.k === "etage") { fondu = 0.3; vib("tic"); }
         else if (e.k === "passe") { vib("tic"); anneau(hx, hy, O, 90, 0.3); }
@@ -909,6 +999,7 @@
       ctx.save(); ctx.translate(x, y - 2); ctx.scale(K, K);
       if (abri) { ctx.strokeStyle = Y; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(0, 0, 18, 0, 6.3); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 0.6; }   // à l'abri : un halo pointillé, sans clignotement
       dJeton(ctx, roule);
+      if (s.porte) { ctx.translate(0, -17); dObjet(ctx, 9, 0, 0, 0, 0, 0); }
       ctx.restore();
     }
     // Les germes : bacille (pisteur), staphylocoque (embusqué), moisissure (vagabond), spore (sporulé), biofilm, résistant cuirassé.
@@ -927,10 +1018,11 @@
     function entete() {
       const reste = Math.max(0, s.duree - s.t), part = Math.min(1, reste / s.duree0), parle = !clos && tv - tDit < 1.6 ? dit : "";
       ctx.fillStyle = N; ctx.fillRect(0, 0, W, HB);
-      for (let i = 0; i < Math.max(RA.vies, s.vies); i++) blouse(12 + i * 15, 14, i < s.vies);
+      const nv = Math.max(s.viesD, s.vies), pv = nv > 6 ? 13 : 15; for (let i = 0; i < nv; i++) blouse(12 + i * pv, 14, i < s.vies);
       if (s.aBadge) { ctx.globalAlpha = s.badge ? 1 : 0.3; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(W - 62, 7, 11, 14, 2); ctx.fill(); ctx.fillStyle = O; ctx.fillRect(W - 60.5, 9, 8, 4); ctx.globalAlpha = 1; }
       texte(ctx, Math.ceil(reste) + " s", W - 8, 15, 15, reste < 10 ? O : C, "right");
-      texte(ctx, parle || (NE > 1 ? (s.j.e ? "Étage · " : "Rez-de-chaussée · ") : "") + pl(s.reste, "étiquette", "étiquettes"), (Math.max(RA.vies, s.vies) * 15 + 8 + W - (s.aBadge ? 68 : 50)) / 2, 15, parle.length > 24 ? 10 : 12, parle ? Y : V);
+      const ph = (D.suite || [])[s.phase], quoi = clos ? "" : !ph ? s.reste ? pl(s.reste, "étiquette", "étiquettes") + (s.courant > s.allumes ? ", " + pl(s.courant - s.allumes, "disj.", "disj.") : "") : pl(s.courant - s.allumes, "disjoncteur", "disjoncteurs") : s.porte ? "Colis au sas !" : { flacons: "Flacons ", ordre: "Flacon n° ", elim: "Germes ", colis: "Colis " }[ph.k] + (ph.k === "ordre" ? s.suivant : s.fP) + (ph.k === "ordre" ? ", " + s.nP + " en tout" : " sur " + s.nP);
+      texte(ctx, parle || (NE > 1 && !clos ? (s.j.e ? "Étage · " : "Rez-de-ch. · ") : "") + quoi, (nv * pv + 8 + W - (s.aBadge ? 68 : 50)) / 2, 15, parle.length > 24 ? 10 : 12, parle ? Y : V);
       ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.beginPath(); ctx.roundRect(8, 30, W - 16, 7, 3.5); ctx.fill();
       ctx.fillStyle = part > 0.35 ? G : part > 0.15 ? Y : O; ctx.beginPath(); ctx.roundRect(8, 30, Math.max(7, (W - 16) * part), 7, 3.5); ctx.fill();
     }
@@ -966,7 +1058,9 @@
           ctx.strokeStyle = "rgba(38,7,109,.55)"; ctx.lineWidth = 2; ctx.beginPath(); for (let k = -1; k <= 1; k++) { ctx.moveTo(x + k * 7 - 3, YH(r) + T - 3 - HM); ctx.lineTo(x + k * 7 + 3, YH(r) + 7 - HM); } ctx.stroke();
           ctx.fillStyle = R; ctx.beginPath(); ctx.arc(X(c) + T - 5.5, YH(r) + 8 - HM, 2, 0, 6.3); ctx.fill();
         }
-        const o = s.objets[i]; if (o) objet(o, c, r, x, y);
+        const o = s.objets[i], bon = o >= 7 && vise(s, i) || s.porte && i === s.dep.e * NK + s.dep.c + s.dep.r * NC;
+        if (bon && !clos) { const k = reduit ? 0.5 : (tv * 0.9) % 1; ctx.globalAlpha = reduit ? 0.9 : 1 - k; ctx.strokeStyle = O; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, 10 + k * 12, 0, 6.3); ctx.stroke(); ctx.globalAlpha = 1; }   // la cible du moment
+        if (o) { if (o === 7 && s.num[i] && !bon) ctx.globalAlpha = 0.62; objet(o, c, r, x, y); ctx.globalAlpha = 1; if (o === 7 && s.num[i]) { ctx.fillStyle = bon ? O : N; ctx.beginPath(); ctx.arc(x + 7, y - 8, 6.4, 0, 6.3); ctx.fill(); texte(ctx, String(s.num[i]), x + 7, y - 7.6, 9.5, bon ? N : C); } }
         if (o === 1 && s.reste <= 5 && !clos) { const k = reduit ? 0.5 : (tv * 1.2 + (c + r) * 0.2) % 1; ctx.globalAlpha = reduit ? 0.8 : 1 - k; ctx.strokeStyle = O; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y - 2.5, 6 + k * 8, 0, 6.3); ctx.stroke(); ctx.globalAlpha = 1; }   // les cinq dernières se signalent
       }
       // Les personnages de l'étage, du fond vers l'avant ; après chacun, le mobilier placé devant lui est reposé.
@@ -977,8 +1071,8 @@
       if (s.fige > 0 && !clos) { ctx.fillStyle = "rgba(62,155,118," + (0.16 * Math.min(1, s.fige)).toFixed(3) + ")"; ctx.fillRect(X0, Y0, NC * T, NR * T); }   // la brume du bionettoyage, qui se dissipe
       if (tv - tUv < 0.5) { const k = (tv - tUv) / 0.5; ctx.fillStyle = "rgba(185,166,240," + (0.4 * (1 - k)).toFixed(3) + ")"; ctx.beginPath(); ctx.arc(uvX, uvY, RA.uv * T * (reduit ? 1 : 0.4 + 0.6 * k), 0, 6.3); ctx.fill(); }
       if (nuit) {                                                          // la panne de courant : seule la lampe du jeton éclaire
-        const g = nuit.getContext("2d"), ray = T * (s.fige > 0 ? 5.2 : 3.3);
-        g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, W, H); g.fillStyle = "rgba(14,4,46,.95)"; g.fillRect(X0, Y0, NC * T, NR * T);
+        const g = nuit.getContext("2d"), lum = s.courant ? s.allumes / s.courant : 0, ray = T * ((s.fige > 0 ? 5.2 : 3.3) + 2.4 * lum);   // chaque disjoncteur rend de la lumière
+        g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, W, H); g.fillStyle = "rgba(14,4,46," + (0.95 - 0.55 * lum * lum).toFixed(2) + ")"; g.fillRect(X0, Y0, NC * T, NR * T);
         g.globalCompositeOperation = "destination-out"; const gr = g.createRadialGradient(jx, jy, ray * 0.35, jx, jy, ray); gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.beginPath(); g.arc(jx, jy, ray, 0, 6.3); g.fill();
         ctx.drawImage(nuit, 0, 0);
         for (const a of acteurs) {                                         // dans le noir, on devine les yeux des germes réveillés
@@ -988,13 +1082,14 @@
       }
       particules();
       for (let i = primes.length - 1; i >= 0; i--) {
-        const [px, py, t0] = primes[i], k = (tv - t0) / 0.9;
+        const [px, py, t0, mot, coul] = primes[i], k = (tv - t0) / 0.9;
         if (k >= 1) { primes.splice(i, 1); continue; }
         ctx.globalAlpha = Math.min(1, (1 - k) * 2); ctx.lineWidth = 3; ctx.strokeStyle = N; ctx.lineJoin = "round";
         ctx.font = "800 13px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        const y = Math.max(Y0 + 12, py - 10 - (reduit ? 12 : k * 22)); ctx.strokeText("Éliminé !", px, y); texte(ctx, "Éliminé !", px, y, 13, Y);
+        const y = Math.max(Y0 + 12, py - 16 - (reduit ? 12 : k * 22)), mx = ctx.measureText(mot).width / 2 + 4, x = Math.max(mx, Math.min(W - mx, px)); ctx.strokeText(mot, x, y); texte(ctx, mot, x, y, 13, coul);
         ctx.globalAlpha = 1;
       }
+      if (tv - tEtiq < 0.4 && !clos) { const y = Math.min(H - 14, jy + 22 * K); ctx.globalAlpha = Math.min(1, (0.4 - tv + tEtiq) * 5); ctx.lineWidth = 3; ctx.strokeStyle = N; ctx.lineJoin = "round"; ctx.font = "800 11px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.strokeText("+" + vEtiq, jx, y); texte(ctx, "+" + vEtiq, jx, y, 11, C); ctx.globalAlpha = 1; }   // une étiquette, ses points
       if (s.serie >= 5 && tv - tSerie < RA.serie && !clos) {              // la série en cours, au-dessus du jeton
         const x = Math.max(22, Math.min(W - 22, jx)), y = Math.max(Y0 + 16, jy - 25 * K), k = reduit ? 1 : 1 + Math.max(0, 0.18 - (tv - tSerie)) * 2.2;
         ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
@@ -1010,28 +1105,33 @@
       if (fiche) ficheRegles();
       if (attente) { ctx.fillStyle = "rgba(38,7,109,.9)"; ctx.beginPath(); ctx.roundRect(70, H - 40, 220, 28, 14); ctx.fill(); texte(ctx, tactile ? "Glissez le doigt pour partir" : "Une flèche, ou glissez, pour partir", 180, H - 25.5, 12.5, Y); }
       if (clos && !rendu) {
-        ctx.fillStyle = "rgba(38,7,109,.92)"; ctx.beginPath(); ctx.roundRect(40, 190, 280, 96, 18); ctx.fill();
-        texte(ctx, s.reussi ? "Lot complet !" : s.cause === "temps" ? "Chrono écoulé" : "Plus de tenue stérile", 180, 224, 24, Y);
-        texte(ctx, s.reussi ? "Toutes les étiquettes sont ramassées" : pl(s.etiq, "étiquette", "étiquettes") + " sur " + s.total, 180, 258, 14, C);
+        const L = s.primes || [], h = 62 + (L.length ? 20 + L.length * 20 : 34), y0 = 238 - h / 2;
+        ctx.fillStyle = "rgba(38,7,109,.94)"; ctx.beginPath(); ctx.roundRect(40, y0, 280, h, 18); ctx.fill();
+        texte(ctx, s.reussi ? "Lot complet !" : s.cause === "temps" ? "Chrono écoulé" : "Plus de tenue stérile", 180, y0 + 32, 24, Y);
+        if (!L.length) texte(ctx, pl(s.etiq, "étiquette", "étiquettes") + " sur " + s.total + (s.etapes ? ", " + pl(s.faites, "étape", "étapes") + " sur " + s.etapes : ""), 180, y0 + 66, 14, C);
+        else { texte(ctx, "En jeu", 58, y0 + 62, 13, C, "left"); texte(ctx, String(s.pts), 302, y0 + 62, 13, C, "right"); L.forEach((q, i) => { if (i >= vuP) return; texte(ctx, q[0], 58, y0 + 82 + i * 20, 13, C, "left"); texte(ctx, "+" + q[1], 302, y0 + 82 + i * 20, 13.5, Y, "right"); }); }
       }
     }
-    let annonce = -1; const annoncer = () => { const v = enCours(s); if (v !== annonce && typeof opt.onScore === "function") { annonce = v; opt.onScore(v); } };
+    let annonce = -1, vue = -1; const annoncer = (v, e) => { e = Math.round((e || v) / 10) * 10; if ((v !== annonce || e !== vue) && typeof opt.onScore === "function") { annonce = v; vue = e; opt.onScore(Math.min(v, 3000 * coef(s.n)), e); } };
     const arret = boucle(dt => {
       if (!clos && !fiche && !attente) {
-        pas(s, dt); annoncer();
+        pas(s, dt); annoncer(enCours(s), s.reussi || !s.fini ? enVue(s) : 0); if (root.PharmacoArcadeSon) root.PharmacoArcadeSon.etat({ chrono: s.fini ? 99 : s.duree - s.t });
         if (s.fini) {
-          clos = true; ancre = null;
+          clos = true; ancre = null; tFin = tv;
           if (s.reussi) memoire.vies = tenues(s);
-          const detail = pl(s.etiq, "étiquette", "étiquettes") + " sur " + s.total + (s.elimines ? ", " + pl(s.elimines, "germe éliminé", "germes éliminés") : "") + (s.prises ? ", " + pl(s.prises, "contamination", "contaminations") : s.reussi ? ", sans contamination" : "") + (s.reussi ? ", " + Math.max(0, Math.floor(s.duree - s.t)) + " s d'avance" : s.cause === "temps" ? ", chrono écoulé" : ", plus de tenue stérile");
+          const c = coef(s.n), du = k => ((s.primes || []).find(q => q[0].startsWith(k)) || [0, 0])[1] / c, M = s.reussi ? [["gagnez du temps", BAR.temps - du("Temps")], ["éliminez plus de germes figés", (BAR.menage - du("Germes")) * 1.4], ["ramassez d'une traite", (BAR.traite - du("Plus")) * 1.4], ["évitez les germes", BAR.propre[0] - (s.prises > 4 ? 0 : BAR.propre[s.prises])]].sort((a, b) => b[1] - a[1])[0] : [0, 0];
+          const detail = pl(s.etiq, "étiquette", "étiquettes") + " sur " + s.total + (!s.reussi && s.etapes ? ", " + pl(s.faites, "étape", "étapes") + " sur " + s.etapes : "") + (s.elimines ? ", " + pl(s.elimines, "germe éliminé", "germes éliminés") : "") + (s.prises ? ", " + pl(s.prises, "contamination", "contaminations") : s.reussi ? ", sans contamination" : "") + (s.reussi ? ", " + Math.max(0, Math.floor(s.duree - s.t)) + " s d'avance" + (M[1] > 40 ? ", pour gagner plus : " + M[0] : "") : s.cause === "temps" ? ", chrono écoulé" : ", plus de tenue stérile");
           const R = { reussi: s.reussi, score: score(s), detail, stats: { etiquettes: s.etiq, germes: s.elimines, prises: s.prises, serie: s.serieMax, propres: s.reussi && !s.prises ? 1 : 0 } };
-          minuterie = setTimeout(() => { rendu = true; arret(); liberer(); retirer(); opt.onFin(R); }, 1300);
+          minuterie = setTimeout(() => { rendu = true; arret(); liberer(); retirer(); annoncer(R.score); opt.onFin(R); }, s.reussi ? 2900 : 1500);
         }
       }
       effets(dt);
+      // Le compte des primes, ligne par ligne : le score du haut monte avec chacune.
+      if (clos && s.primes) while (vuP < s.primes.length && (reduit || tv - tFin >= 0.3 + vuP * 0.32)) { const v = s.primes[vuP++][1]; plus += v; vib("tic"); annoncer(annonce + v); }
       dessiner();
     });
     cv.focus({ preventScroll: true });
-    return () => { clearTimeout(minuterie); arret(); liberer(); retirer(); };
+    const stop = () => { clearTimeout(minuterie); arret(); liberer(); retirer(); }; stop.vue = () => ({ plus, score: annonce }); return stop;   // pour les bancs
   }
   root.PharmacoArcadeNiveaux = root.PharmacoArcadeNiveaux || {};
   root.PharmacoArcadeNiveaux.labyrinthe = {

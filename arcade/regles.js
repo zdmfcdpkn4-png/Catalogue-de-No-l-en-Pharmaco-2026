@@ -9,7 +9,7 @@ window.PharmacoRegles = (() => {
   function animer(el, C, calme) {
     const T = [...el.querySelectorAll(".jr canvas")].map((cv, i) => { const k = Math.min(3, Math.max(2, window.devicePixelRatio || 1)); cv.width = L * k; cv.height = H * k; return { cv, ctx: cv.getContext("2d"), k, c: C[i] }; }), t0 = performance.now(); let der = -99;
     const peindre = s => T.forEach(o => { if (o.mort) return; const x = o.ctx; x.setTransform(o.k, 0, 0, o.k, 0, 0); x.clearRect(0, 0, L, H); x.save(); try { o.c.dessin(x, L, H, s); } catch (e) { o.mort = true; o.cv.hidden = true; } x.restore(); });
-    const pas = t => { if (!T.length || !T[0].cv.isConnected) return; if (t - der > 30) { der = t; peindre(calme ? POSE : (t - t0) / 1000); } if (!calme || t - t0 < 1500) requestAnimationFrame(pas); }; // en mouvement réduit, redessiné un instant : une image a pu finir de charger
+    const pas = t => { if (!T.length || !T[0].cv.isConnected) return; if (t - der > 30) { der = t; peindre(calme ? POSE : Math.max(0, (t - t0) / 1000)); } if (!calme || t - t0 < 1500) requestAnimationFrame(pas); }; // en mouvement réduit, redessiné un instant : une image a pu finir de charger
     requestAnimationFrame(pas);
   }
   return { L, H, POSE, html, animer };

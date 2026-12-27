@@ -64,7 +64,7 @@ regles: n => [{ titre: "Lâchez à l'anneau", texte: "L'anneau se ferme : levez 
 ## Score et niveaux
 - Score d'un niveau : multiple de 10, **1 000 x (1 + niveau / 2) quand l'objectif est tout juste atteint**, trois fois plus pour une performance exceptionnelle. La salle coupe au-dessus de 3 000 x (1 + niveau / 2). Même échelle pour les vingt-deux bornes.
 - `reussi` : à vous d'en juger (score, tableau nettoyé, course gagnée, qualification). Niveau manqué : le score partiel compte, la partie s'arrête. Vous pouvez aussi gérer des vies dans `memoire`.
-- Le temps peut s'allonger dans un niveau (bonus de temps mérités), avec un plafond. Visez 40 à 90 s par niveau, une première manche réussie par presque tout le monde, une partie de 2 à 4 min pour un joueur moyen, 8 à 10 min pour un très bon.
+- Le temps peut s'allonger dans un niveau (bonus de temps mérités), avec un plafond. Visez 40 à 90 s par niveau, une première manche réussie par presque tout le monde, une partie de 2 à 4 min pour un joueur moyen, 8 à 10 min pour un très bon ; ces durées cèdent devant la montée en complexité (FINITION.md, partie 8).
 - Au moins huit niveaux dessinés, et du **nouveau** tous les deux ou trois niveaux : autre lieu, autre règle, autre adversaire, autre épreuve. Pas seulement plus vite.
 - Repères communs à toutes les bornes : brevet de bronze dès que le niveau 3 est atteint (même perdu), d'argent au 5, d'or au 8 (un très bon joueur, pas tout le monde) ; le grand chelem additionne le meilleur niveau de chaque borne, dix au plus. Vos niveaux doivent donc avoir la même dureté que ceux des autres jeux.
 - Cibles d'étalonnage (joueurs simulés) : premier niveau réussi à 85 % ou plus par le maladroit, pas de mur (aucun niveau 2 ou 3 sous 25 % pour lui, aucune chute brutale entre deux niveaux) ; le moyen atteint le niveau 3 dans 90 % des parties, le 5 dans la moitié, le 8 dans 10 à 20 %.
@@ -78,7 +78,7 @@ Trois piliers lisibles : le chrono ou la marque, un multiplicateur de précision
 - **Bonus de risque annoncés d'un mot** au moment où ils tombent : départ canon, passage au ras, virage juste sur la ligne, parcours sans faute. Une prise de risque réussie doit toujours rapporter plus qu'un geste prudent.
 - **Départ canon** : fenêtre à régler sur un doigt et un écran, environ 0,12 à 0,35 s après le signal. Avant 0,10 s, faux départ.
 - **Pénalités** visibles et comprises : haie renversée, porte manquée (temps ajouté), et le multiplicateur retombe.
-- **Médailles, données par la salle**, rien à faire dans les jeux : bronze, niveau réussi ; argent, 75 % du parfait (1 875 x coefficient) ; or, 90 % (2 250 x) ; platine, 98 % (2 450 x). Cibles : le joueur moyen obtient surtout bronze et argent, l'adroit or une fois sur trois environ, le platine reste rare (moins de 5 % des niveaux de l'adroit).
+- **Médailles, données par la salle**, rien à faire dans les jeux : bronze, niveau réussi ; argent, 60 % du parfait (1 500 x coefficient) ; or, 80 % (2 000 x) ; platine, 98 % (2 450 x). Cibles : le joueur moyen obtient surtout bronze et argent, l'adroit or une fois sur trois environ, le platine reste rare (moins de 5 % des niveaux de l'adroit).
 - **Élan** : après l'or ou le platine, la salle passe `elan: true` à `jouer` ; le niveau suivant démarre alors à x1,5 au lieu de x1.
 
 ## Retours du pharmacien après essai (23 décembre), valables pour tous les jeux
@@ -90,6 +90,31 @@ Trois piliers lisibles : le chrono ou la marque, un multiplicateur de précision
 - **Appareil lent** : `boucle` borne chaque image à 50 ms, donc sous 20 images/s le jeu ralentit et devient plus facile. Mesurez le temps réel et avancez par petits pas fixes (exemple : `flipper.js`) ; allégez seul le décor sous 40 images/s pendant 2 s.
 - **Un niveau validé ouvre le suivant**, avec une vraie montée ; un niveau manqué arrête la partie.
 - **Marge de progression au score** : réussir de justesse donne 1 000 x coef, un joueur moyen vers 1 400 à 1 800, un adroit vers 2 000 à 2 500 ; les 3 000 restent rares. Au moins deux façons de mieux scorer qu'on découvre en rejouant (série, précision, risque, temps gagné, enchaînement), dites dans la fiche ou le détail du bilan.
+
+## Le pavé : une croix et un à trois boutons (`PharmacoSocle.pave`, 27 décembre)
+Quand l'employer : `FINITION.md`, partie 9. Dessiné dans la toile du jeu, au style de la borne des pastilles, qui s'en sert elle-même.
+```js
+const pad = PharmacoSocle.pave({ cv, H, directions: 8, boutons: [            // H : la hauteur donnée à monter() ; directions 4 (par défaut) ou 8 ; un à trois boutons
+  { mot: "Saute", picto: "sauter", couleur: "jaune" }, { mot: "Vrille", picto: "vriller", couleur: "orange", tenue: 0.8 }],   // tenue : la jauge ronde se remplit seule en 0,8 s
+  filtre: g => clos });                                                      // facultatif : rendre vrai avale le geste (partie finie, fiche ouverte)
+const arret = boucle(dt => {
+  for (const e of pad.pas(dt)) {                                             // UNE fois par image, avant le pas du jeu
+    if (e.k === "relache" && e.b === 1 && !e.annule) vriller(e.duree);       // aussi : cran (d, x, y), appui (b, t), refus (b, bouton éteint)
+  }
+  avancer(pad.x, pad.y);                                                     // vecteur tenu, longueur 1 ou 0 ; pad.cran : 0 en haut, puis sens des aiguilles, -1 au repos
+  if (auSol && pad.prendre(0)) sauter();                                     // appui des 120 dernières ms, donné une seule fois : un appui un peu tôt compte
+  pad.regler(0, auSol ? { mot: "Saute", etat: "conseille" } : { mot: "Salto", etat: "pret" });     // etat : eteint, pret, conseille ; jauge: 0 à 1, zone: [début, fin]
+  dessiner(); pad.dessiner(ctx, dt);                                         // par-dessus le décor, sous les messages
+});
+return () => { arret(); pad.liberer(); liberer(); };                         // et pad.liberer() avant onFin
+```
+- `pad.tenu(i)` : durée de l'appui en cours, en secondes, 0 si levé. `pad.lacher()` : tout rendre. `pad.haut` : ordonnée où commence le pavé, rien d'important dessous (un tiers de la hauteur au plus). `pad.vide()` : oublier les gestes en attente, au début d'un essai.
+- Le premier bouton est le grand, au repos du pouce : l'action principale. Mots de neuf lettres au plus. `picto` : un nom de `PICTOS`, ou une fonction `(ctx, taille)` centrée en 0, 0. Un tableau `boutons` plus court aux premiers niveaux suffit : les places suivent.
+- `e.annule` : le téléphone a repris le toucher (appel, geste du système) ; ne pas compter ce relâché comme un geste du joueur. `e.t` : `performance.now()` de l'appui, pour juger un rythme.
+- `glisse: true` : un doigt glissé au-dessus du pavé dirige aussi. Sans cela, les touchers de l'aire de jeu restent au jeu, qui doit ignorer ce qui tombe sous `pad.haut`. `croix: false` : boutons seuls.
+- Clavier fourni : flèches, ZQSD ou WASD ; J, K, L ; espace et entrée pour le premier bouton. Ne pas les écouter une seconde fois dans le jeu.
+- Carte de règles, le pavé joue tout seul : `PharmacoSocle.pave.demo(ctx, s, { x: 5, y: 38, l: 150, directions: 8, boutons, T: 3, suite: [{ t: .2, d: .7, cran: 1 }, { t: 1, d: .5, b: 0 }] })` rend `{ cran, b, u }`, pour animer la scène du même geste.
+- Banc et planche des états : `node outils/arcade/pave-essai.js <dossier>`.
 
 ## Vérifier et livrer
 - `node outils/essai-arcade-jeu.js <nom> <dossier> tel` puis `ordi` : zéro KO. Regardez les captures.
@@ -137,5 +162,30 @@ Trois piliers lisibles : le chrono ou la marque, un multiplicateur de précision
 | caisses (nouveau) | Rangement de caisses qui tombent, création du site : ni le nom, ni les pièces, ni les couleurs, ni la grille, ni la musique du jeu connu de ce genre. À distinguer de tour et d'etageres. |
 | serpent (nouveau) | Le serpent de la coupe d'Hygie : il grandit en ramassant ses flacons ; règles et lieux propres au site. À distinguer de labyrinthe. |
 | duel (nouveau) | Ajouté le 24 décembre, 39 bornes en tout. Duel de profil entre mascottes inventées de la pharmacotechnie, création du site ; ni sang ni personne frappée. À distinguer de boxe (vue des gants, lecture d'un adversaire) : ici distance, sauts, garde et coups propres à chaque mascotte. |
+| escrime (nouveau) | Sports ajoutés le 24 décembre pour les circuits Pro et Élite des coupes, 47 bornes en tout. Escrime de profil : distance, feinte, parade, riposte ; fleurets mouchetés, masques. À distinguer de duel (mascottes, coups variés). |
+| judo (nouveau) | Saisir, déséquilibrer, projeter au bon moment ; mannequins ou mascottes rembourrées, jamais de blessure. À distinguer de boxe et de duel. |
+| hockey (nouveau) | Hockey sur glace vu de derrière et de haut : conduire le palet, passer, feinter, tirer ; la bande sert. À distinguer du handball et du penalty. |
+| patinage (nouveau) | Patinage de vitesse : poussées en rythme, aspiration, trajectoire à la corde, peloton. À distinguer du vélo et du sprint. |
+| aviron (nouveau) | Cadence de l'équipage, cap, lignes d'eau, remontée finale. À distinguer de la natation et du kayak. |
+| voile (nouveau) | Régate : lire le vent et les risées, régler la voile, virer de bord, passer les bouées. Aucun autre jeu ne se joue au vent. |
+| rugby (nouveau) | Course ballon en main : crochets, passes en arrière, plaquages rembourrés, essai puis transformation. À distinguer du penalty et du handball. |
+| arc (nouveau) | Tir à l'arc : tension, souffle, vent, distance, cibles mobiles. À distinguer de seringue, du biathlon et du tir de la finale. |
 
 `tir` et `badminton` sont les deux jeux de la finale : le pharmacien joue au concours, ne lui montrez rien d'eux avant le 25 décembre.
+
+## Ce que la salle affiche pour tous les jeux (`arcade/bilan.js`, 24 décembre)
+- **Bandeau** : niveau, objectif, score du niveau en grand, quatre étoiles (1 000, 1 500, 2 000 et 2 450 x coefficient ; la quatrième est le platine) et rival. Le score vient d'`onScore` : appelez-le souvent, en montant pendant la partie, et ne redessinez pas le score dans le jeu.
+- **Version courte pour les coupes** : une borne dont un niveau dépasse deux minutes accepte `court: true` dans `jouer`, et en second argument de `niveau(n, { court })` et `regles(n, { court })` : une minute environ, même échelle de points (modèle : `athletisme.js`).
+- **Les étoiles vivent pendant la partie** (retour du pharmacien, 27 décembre : « elles restent éteintes, puis évoluent à la fin ») : elles se remplissent l'une après l'autre, de gauche à droite, et la jauge du dessous avec elles. Si une part du score n'est versée qu'à l'arrivée (prime d'objectif, temps gagné, sans-faute), passez une seconde valeur : `onScore(v, e)`, où `e = v + avancement x primes attendues au rythme tenu` ; à l'arrivée `e = score`, et si le niveau est manqué `e = v`. Elle monte régulièrement, sans recul brusque. Exposez-la sous `_coeur.enVue(s)` ; modèle : `labyrinthe.js`. Le score affiché, les « + » et le barème ne changent pas. Contrôle : `node outils/arcade/etoiles-vives.js <jeu>`.
+- **Cadre de borne** : lueur aux couleurs de l'image, pied avec les titres des cartes de `regles(n)` (deux ou trois mots chacun), effet vieil écran au choix du joueur.
+- **Rideau** entre niveaux, moins d'une seconde : le jeu ne démarre qu'à l'ouverture.
+- **Fin de niveau** : étoiles, score, écart au record, trois premières statistiques non nulles de `stats` (mettez les plus parlantes en tête), niveau suivant et ses cartes. Un appui passe l'animation.
+- **Sons** (facultatifs, tout jeu doit marcher sans) : `window.PharmacoBilan && PharmacoBilan.serie(k)` joue la note de la k-ième réussite d'affilée, qui monte ; `PharmacoBilan.coeur()` un battement grave, une fois par seconde dans les cinq dernières ; `PharmacoBilan.note(fréquence, délai, durée, volume, type)` une note libre et courte. Coupés avec le son de la salle.
+
+## Sons d'une borne (`arcade/son.js`, `arcade/sons.js`, 26 décembre)
+- **Une seule voie** : dans la boucle d'évènements du jeu, `if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(nom, { combo, force, cote });` avec vos propres noms d'évènements ; `combo` : série en cours, `force` de 0 à 1, `cote` de -1 (gauche) à 1 (droite). Appel depuis le dessin ou les gestes, jamais depuis le cœur. Ni évènement DOM, ni option de plus dans `jouer`.
+- **Facultatif, à chaque image** : `PharmacoArcadeSon.etat({ serie, chrono, vitesse, fatigue, puissance, ecart })`, seulement ce que le jeu possède. `chrono` en secondes restantes (99 sans chrono ou partie finie : sinon le tic-tac continue), `vitesse` dans l'unité du jeu, `ecart` de -1 à 1, `fatigue` et `puissance` de 0 à 1.
+- **Les sons eux-mêmes sont dans la table de `sons.js`** (lieu, foule, seuils de série, recettes, évènements), pas dans le jeu. Champ `attente` : ambiance écrite mais inactive. Une borne sans ambiance garde ses sons d'avant ; `evt` n'y fait rien.
+- **Borne à ambiance** : au même instant, un `evt` connu de la table l'emporte sur la vibration, qui l'emporte sur `note` et `serie`. Une vibration du socle seule (`tic`, `ok`, `coup`, `bravo`, `boum`, `rate`, `fin`) joue le son que la table lui donne ; `vib("rate")` s'entend toujours (sauf dans les six premières bornes, badminton, hockey, boxe, surf, gelule, labyrinthe, qui nomment leurs fautes par `evt`).
+- **Seuils** : à fixer d'après les séries des joueurs simulés de l'étalon, pas au jugé. Faute, danger et chrono restent toujours lisibles, et tout signal sonore a son équivalent à l'écran.
+- Écouter : `outils/arcade/ecoute.html`. Mesurer : `node outils/essai-arcade-son.js` (toutes les bornes, une minute et demie environ ; `rendu` ou `alertes` suivis de noms de bornes pour aller plus vite).

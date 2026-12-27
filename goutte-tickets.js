@@ -101,9 +101,14 @@
     if (!d) { if (vieux) vieux.remove(); signe = ""; return; }
     const bo = p.querySelector(":scope > .ap-bo"), ct = p.querySelector(":scope > .ct-sapin"), bt = p.querySelector(":scope > .bt-sapin");
     const sous = tete.querySelector(".ap-m"), quoi = ((sous ? sous.textContent : "").split("·")[0] || "").trim();
-    const L = [{ k: "s", t: "La surprise du jour", d: quoi || "Dose du jour", e: ["ok", "Ouverte"], fait: true }];
+    // Goutte pas encore ouverte (bouton « Ouvrir la goutte du jour ») : la surprise est « à ouvrir », et le Pharmadoku, que la page
+    // ne monte qu'une fois la goutte ouverte, est annoncé par son ticket (signalé par le pharmacien, 25 décembre : invisible).
+    // À l'arrivée d'un joueur qui l'a déjà ouverte, le même panneau dit « Revoir la dose du jour » : la surprise reste « ouverte ».
+    const scel = p.querySelector(":scope > [data-av]"), neuve = Boolean(scel && /^Ouvrir/.test(scel.textContent.trim()));
+    const L = [{ k: "s", t: "La surprise du jour", d: neuve ? "Dose du jour" : quoi || "Dose du jour", e: neuve ? ["af", "À ouvrir"] : ["ok", "Ouverte"], fait: !neuve }];
     if (bo) { let ferme = Boolean(bo.querySelector("[data-bo]")); if (!ferme) boNoter(d); else if (boVus().includes(d)) ferme = false; L.push({ k: "b", t: "Booster de l'enquête", d: "Les cartes du jour", e: ferme ? ["af", "À ouvrir"] : ["ok", "Ouvert"], fait: !ferme }); }
     if (ct) { const reste = casse ? casse.includes(d) : null; L.push({ k: "c", t: "Meurtre sous la hotte", d: "Pharmadoku, trois grilles", e: reste === null ? null : reste ? ["af", "À résoudre"] : ["ok", "Série finie"], fait: reste === false }); }
+    else if (scel && CT.includes(d)) { const reste = neuve || !casse ? null : casse.includes(d); L.push({ k: "c", t: "Meurtre sous la hotte", d: "Pharmadoku : " + (neuve ? "ouvrez d'abord la goutte" : "rouvrez la goutte"), e: neuve ? ["af", "Sous scellé"] : reste === null ? null : reste ? ["af", "À résoudre"] : ["ok", "Série finie"], fait: reste === false }); }
     if (bt) { const reste = blind ? blind.includes(d) : null; L.push({ k: "x", t: "Blind test au xylophone", d: (d === 25 ? "Vingt" : "Dix") + " airs à reconnaître", e: reste === null ? null : reste ? ["af", "À jouer"] : ["ok", "Série finie"], fait: reste === false }); }
     if (L.length < 2) { if (vieux) vieux.remove(); signe = ""; return; }
     const s = d + "|" + L.map(x => x.k + (x.e ? x.e[1] : "") + x.d).join("|");
@@ -115,7 +120,7 @@
         + (x.e ? '<span class="s ' + x.e[0] + '">' + x.e[1] + "</span>" : "") + '<span class="v">Y aller</span></button>').join("") + "</div>";
     if (vieux) { vieux.innerHTML = html; if (tete.nextElementSibling !== vieux) tete.after(vieux); }
     else { const g = document.createElement("div"); g.className = "gt"; g.setAttribute("role", "group"); g.setAttribute("aria-label", "Contenu de la goutte"); g.innerHTML = html; tete.after(g); }
-    if (ct || bt) lireCasse();
+    if (ct || bt || scel) lireCasse();
   }
   // Repères des casse-tête sur le sapin (demande du pharmacien, 13 décembre) : une pastille sur chaque goutte déjà arrivée qui
   // porte un casse-tête (jours de SEANCES dans casse-tete-sapin.js, à garder accordés) : rouge battante « à résoudre » (jour
@@ -215,7 +220,8 @@
     const b = e.target.closest(".gt-t[data-gt]"), p = b && document.getElementById("avPanel");
     if (!b || !p) return;
     const k = b.dataset.gt, g = p.querySelector(":scope > .gt");
-    let c = k === "b" ? p.querySelector(":scope > .ap-bo") : k === "c" ? p.querySelector(":scope > .ct-sapin") : k === "x" ? p.querySelector(":scope > .bt-sapin") : g && g.nextElementSibling;
+    let c = k === "b" ? p.querySelector(":scope > .ap-bo") : k === "c" ? p.querySelector(":scope > .ct-sapin") || p.querySelector(":scope > [data-av]") : k === "x" ? p.querySelector(":scope > .bt-sapin") : g && g.nextElementSibling;
+    if (k === "s" && p.querySelector(":scope > [data-av]")) c = p.querySelector(":scope > [data-av]");
     while (c && k === "s" && c.tagName === "VIDEO") c = c.nextElementSibling;
     if (!c) return;
     c.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });

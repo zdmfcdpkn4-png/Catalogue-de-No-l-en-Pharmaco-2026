@@ -10,6 +10,7 @@
   // Chocs : elan = vitesse d'un flacon touché par la boule, frein = frottement au sol, relais = part de vitesse transmise d'un flacon à l'autre,
   // seuil = choc qui fait tomber un flacon debout (en dessous, il vacille), courbe = force de l'effet, bande = renvoi des joues.
   // RC, LQ : rayon et longueur d'un flacon couché ; FOND : bord de la fosse.
+  const RETARD = .05;                                                          // secondes : au doigt, l'écran montre le curseur un peu en retard ; on fixe là où le joueur l'a vu
   const BASE = { elan: 180, frein: 3.5, relais: 0.85, seuil: 60, courbe: 200, bande: 0.35 };
   const PLACES = (() => { const q = []; for (let r = 0; r < 4; r++) for (let i = 0; i <= r; i++) q.push({ x: 180 + (i - r / 2) * 37, y: TETE - r * 32, r }); return q; })();
   const pince = (v, a, b) => Math.max(a, Math.min(b, v)), arr10 = v => Math.round(v / 10) * 10;
@@ -46,24 +47,24 @@
   // Les dix niveaux dessinés. lieu : décor, matière et lumière (LIEUX, plus bas). long : longueur en mètres, de la ligne de tir au premier flacon.
   // pente : dérive en px/s². but : points à atteindre sur 300. obs(m, h) : les obstacles de la manche m (0 à 9), h = hâte des mobiles.
   const DESSINES = [
-    { titre: "La paillasse", lieu: "paillasse", long: 14, but: 80, obs: () => [] },
-    { titre: "La réserve au complet", lieu: "reserve", long: 20, but: 80, nouveau: "20 m, des piles de cartons, puis un transpalette",
+    { titre: "La paillasse", lieu: "paillasse", long: 14, but: 68, obs: () => [] },
+    { titre: "La réserve au complet", lieu: "reserve", long: 20, but: 62, nouveau: "20 m, des piles de cartons, puis un transpalette",
       obs: (m, h) => [...plots([88, 420, 16], [272, 420, 16]), ...(m > 3 ? [{ t: "chariot", y: 330, l: 34, e: 13, amp: 205, v: (.9 + .05 * m) * h }] : [])] },
-    { titre: "La seringue de garde", lieu: "zac", long: 24, but: 80, nouveau: "24 m, une seringue sur son rail, puis un sas qui bat",
+    { titre: "La seringue de garde", lieu: "zac", long: 24, but: 62, nouveau: "24 m, une seringue sur son rail, puis un sas qui bat",
       obs: (m, h) => [{ t: "seringue", y: 372, l: 26, v: 1.4 * (1 + .03 * m) * h }, ...(m > 4 ? [{ t: "porte", y: 520, per: 3.4 / h, part: .7, g: 124 }] : [])] },
-    { titre: "Le couloir en pente", lieu: "couloir", long: 34, but: 85, pente: 60, nouveau: "34 m en dévers, des brancards traversent",
+    { titre: "Le couloir en pente", lieu: "couloir", long: 34, but: 70, pente: 60, nouveau: "34 m en dévers, des brancards traversent",
       obs: (m, h) => [{ t: "joue", y0: 270, y1: 400 }, { t: "chariot", y: 600, l: 42, e: 14, amp: 215, v: .85 * h }, ...(m > 4 ? [{ t: "chariot", y: 430, l: 42, e: 14, amp: 215, v: 1 * h, ph: 1.6 }] : [])] },
-    { titre: "La radiopharmacie", lieu: "radio", long: 26, but: 95, nouveau: "26 m, des pots plombés en chicane, puis un tunnel blindé",
+    { titre: "La radiopharmacie", lieu: "radio", long: 26, but: 75, nouveau: "26 m, des pots plombés en chicane, puis un tunnel blindé",
       obs: (m) => [...(m < 3 ? plots([98, 480], [250, 420]) : m < 6 ? plots([250, 490], [110, 430]) : plots([112, 370], [248, 370])), ...(m > 5 ? [{ t: "tunnel", y0: 510, y1: 560, x: 180, l: 84 }] : [])] },
-    { titre: "La chambre froide négative", lieu: "froid", long: 40, but: 100, nouveau: "40 m, plaques de givre, un pont sur la crevasse",
+    { titre: "La chambre froide négative", lieu: "froid", long: 40, but: 80, nouveau: "40 m, plaques de givre, un pont sur la crevasse",
       obs: (m, h) => [{ t: "givre", y0: 620, y1: 800 }, { t: "pont", y0: 420, y1: 490, l: m < 4 ? 78 : 68, amp: m < 5 ? 0 : 34, v: 1.1 * h }, ...(m > 7 ? [{ t: "givre", y0: 290, y1: 370 }] : [])] },
     { titre: "Le coffre aux stupéfiants", lieu: "coffre", long: 30, but: 105, nouveau: "30 m resserrés, deux grilles qui se lèvent",
       obs: (m, h) => [{ t: "etroit", y0: 400, y1: 560, e: 28 }, { t: "porte", leve: 1, y: 570, per: 3.4 / h, part: .7 }, ...(m > 2 ? [{ t: "porte", leve: 1, y: 390, per: 3.4 / h, part: .7, ph: m > 6 ? -.7 : -.3 }] : [])] },
-    { titre: "Les portoirs tournants", lieu: "labo", long: 36, but: 105, nouveau: "36 m, un manège de portoirs, un agitateur magnétique",
+    { titre: "Les portoirs tournants", lieu: "labo", long: 36, but: 110, nouveau: "36 m, un manège de portoirs, un agitateur magnétique",
       obs: (m, h) => [...ronde(180, 600, 86, .7 * h * (m % 2 ? -1 : 1), m < 5 ? 2 : 3, 12), { t: "aimant", x: m % 2 ? 330 : 30, y: 400, R: 180, f: 260, per: 3.2 }] },
-    { titre: "La garde de nuit", lieu: "nuit", long: 50, but: 110, pente: -42, nouveau: "50 m, un robot, un tunnel, puis une tranchée à sauter",
+    { titre: "La garde de nuit", lieu: "nuit", long: 50, but: 135, pente: -42, nouveau: "50 m, un robot, un tunnel, puis une tranchée à sauter",
       obs: (m, h) => [{ t: "chariot", y: 960, l: 26, e: 15, amp: 200, v: .9 * h }, { t: "tunnel", y0: 480, y1: 530, x: 180, l: 82 }, ...(m > 2 ? [{ t: "tremplin", x: 180, y: 800, l: 64 }, { t: "pont", y0: 630, y1: 750, l: 0 }] : []), ...(m > 6 ? [{ t: "chariot", y: 320, l: 26, e: 15, amp: 200, v: 1.1 * h, ph: 2 }] : [])] },
-    { titre: "Le grand inventaire", lieu: "cryo", long: 60, but: 115, nouveau: "60 m : tapis roulants, porte cryogénique, pont, givre",
+    { titre: "Le grand inventaire", lieu: "cryo", long: 60, but: 155, nouveau: "60 m : tapis roulants, porte cryogénique, pont, givre",
       obs: (m, h) => [{ t: "tapis", y0: 1060, y1: 1180, v: (m % 2 ? -1 : 1) * 90 }, { t: "porte", y: 940, per: 3 / h, part: .62, g: 118 }, { t: "pont", y0: 700, y1: 780, l: 72, amp: m > 4 ? 30 : 0, v: h }, { t: "givre", y0: 420, y1: 580 }, ...(m > 6 ? plots([92, 360], [268, 360]) : [])] },
   ];
   const TOURNEES = [
@@ -83,7 +84,7 @@
     else {
       k = n - DESSINES.length + 1;                                             // tournées sans fin : même atelier, un peu plus dur à chaque tour
       const t = TOURNEES[(k - 1) % TOURNEES.length], tour = 2 + Math.floor((k - 1) / TOURNEES.length);
-      p = Object.assign({}, t, { titre: "Tournée " + tour + " : " + t.titre, but: Math.min(280, 115 + 5 * Math.round(2.4 * k)) }); if (k > TOURNEES.length) delete p.nouveau;
+      p = Object.assign({}, t, { titre: "Tournée " + tour + " : " + t.titre, but: Math.min(280, 160 + 10 * k) }); if (k > TOURNEES.length) delete p.nouveau;
     }
     p.n = n; p.hate = Math.min(1.6, 1 + .03 * k);                              // les obstacles mobiles pressent le pas, tour après tour
     p.vif = [.66, .72, .78, .86, .94][n] || Math.min(1.4, 1 + .02 * (n - 5));      // et les curseurs de visée, posés au début, vifs ensuite
@@ -93,7 +94,7 @@
     p.regl = Object.assign({}, BASE, p.lieu === "froid" || p.lieu === "cryo" ? { frein: 2.2 } : null);
     p.manches = Array.from({ length: MANCHES }, (_, m) => p.obs(m, p.hate));
     p.temps = 180 + 5 * Math.round(Math.max(0, p.long - 20) / 5);              // secondes de visée seulement : le chrono s'arrête quand la boule roule
-    p.objectif = "Marquer " + p.but + " points sur 300 en dix manches";
+    p.objectif = "Total de " + p.but + " sur 300 en dix manches";
     return p;
   }
 
@@ -125,10 +126,18 @@
   // La manche est-elle finie, et le lot suivant doit-il être neuf ? (dixième : un lancer de plus après un spare, deux après un strike)
   const mancheFinie = (f, i) => i < MANCHES - 1 ? f[0] === 10 || f.length === 2 : f.length === 3 || (f.length === 2 && f[0] + f[1] < 10);
   const lotNeuf = f => !f.length || f[f.length - 1] === 10 && (f.length < 2 || f[0] === 10) || (f.length === 2 && f[0] + f[1] === 10);
-  // Score du niveau sur l'échelle commune : 1 000 x (1 + niveau / 2) à l'objectif tout juste atteint, trois fois plus 140 points plus haut (ou à 300).
-  function scoreNiveau(p, pts) {
-    const f = pts < p.but ? pts / p.but : 1 + 2 * Math.min(1, (pts - p.but) / Math.min(150, 300 - p.but));
-    return arr10(1000 * (1 + p.n / 2) * f);
+  // Score du niveau sur l'échelle commune, sans palier : 0, l'objectif (1 000 x coefficient), l'argent (1 500), l'or (2 000), le platine (2 450), puis 300 (3 000).
+  // Repères par niveau, d'après l'étalon : l'argent est à portée d'un joueur moyen, l'or récompense sa meilleure partie, le platine demande d'enchaîner les strikes.
+  const ARGENT = [118, 104, 100, 102, 104, 110, 124, 130, 148, 165], OR = [160, 142, 138, 142, 140, 148, 146, 156, 168, 180], PLATINE = [235, 200, 200, 206, 198, 214, 198, 214, 218, 224];
+  // Au premier niveau, la pente reste douce jusqu'à 105 sur 300 : taper au hasard passe parfois l'objectif, mais n'y gagne presque rien de plus. Quand l'objectif monte (tournées), les repères se resserrent dessous 300.
+  function courbe(p, pts) {
+    const b0 = p.but, i0 = Math.min(p.n, 9), R = 300 - b0, ar = Math.min(Math.max(b0 + 10, ARGENT[i0]), b0 + R * .3), or = Math.min(Math.max(ar + 12, OR[i0]), b0 + R * .6), pl = Math.min(Math.max(or + 12, PLATINE[i0]), b0 + R * .85), P = [[0, 0], [b0, 1000], ...(p.n ? [] : [[105, 1200]]), [ar, 1500], [or, 2000], [pl, 2450], [300, 3000]];
+    let i = 1; while (i < P.length - 1 && pts > P[i][0]) i++; const [a, u] = P[i - 1], [b, v] = P[i]; return u + (v - u) * pince((pts - a) / (b - a), 0, 1);
+  }
+  // Le score après un lancer : avant, celui d'avant ; nb, les flacons tombés. Tout flacon renversé fait monter le score d'au moins 10 points, et l'écart est le « + » affiché.
+  function scorer(p, avant, pts, nb) {
+    const c = 1 + p.n / 2; if (!nb) return avant;
+    return Math.min(pts < p.but ? 1000 * c - 10 : 3000 * c, Math.max(avant + 10, pts < p.but ? 0 : 1000 * c, arr10(c * courbe(p, pts))));
   }
 
   /* ----- Un lancer ----- */
@@ -262,8 +271,16 @@
     return pts;
   }
   // Le temps que met une boule lancée droit pour arriver à la hauteur y (feu des portes).
+  // Le feu d'une porte : la boule, lancée d'ici, avec cet angle et cet effet, la passera-t-elle ? Le vrai lancer est essayé, sans les flacons, maintenant et un dixième de seconde plus tard
+  // (le temps que le geste arrive). essais : [x, angle, horloge]. Une boule arrêtée avant la porte ne dit rien : c'est alors l'ouverture au milieu qui répond.
+  function feu(p, m, i, essais, effet) {
+    const o = p.manches[m][i], rien = PLACES.map(() => false); return essais.every(([x, angle, t0]) => {
+      const s = creerLancer(p, m, rien, x, angle, effet, t0), b = s.boule; s.obs = s.obs.map(q => q.t === "porte" && q !== o ? { t: "" } : q); let n = 0; while (!s.fini && n++ < 1500 && !b.retour && !b.chute && !b.rigole && b.y > o.y - RB - 3) pasLancer(s, 1 / 120);
+      if (b.cause === "porte") return false; if (b.y <= o.y - RB - 3) return true; const u = xPorte(o, t0 + arrive(p, o.y)); return o.leve ? u > .62 : u > 62;
+    });
+  }
   function arrive(p, y) { let z = p.depart, t = 0; while (z > y) { z -= VB * (1 + (p.allure - 1) * pince((z - 330) / 160, 0, 1)) / 100; t += .01; } return t; }
-  const coeur = { W, H, FOND, GAUCHE, DROITE, TETE, RB, RS, VB, MANCHES, PLACES, plan, cumul, total, marques, mancheFinie, lotNeuf, scoreNiveau, ouvert, xPorte, xMobile, xSeringue, xPont, posPlot, aimante, bords, arrive, creerLancer, pasLancer, tombes, traceLancer, DESSINES, TOURNEES };
+  const coeur = { W, H, FOND, GAUCHE, DROITE, TETE, RB, RS, VB, MANCHES, PLACES, plan, cumul, total, marques, mancheFinie, lotNeuf, courbe, scorer, RETARD, ouvert, xPorte, xMobile, xSeringue, xPont, posPlot, aimante, bords, arrive, feu, creerLancer, pasLancer, tombes, traceLancer, DESSINES, TOURNEES };
   if (typeof module !== "undefined" && module.exports) module.exports = coeur;
   if (typeof PharmacoSocle === "undefined" || typeof document === "undefined") return;
 
@@ -703,7 +720,7 @@
     }
     // Les portes : vantaux coulissants ou grille qui se lève. Le feu du linteau dit si une boule lancée maintenant passera ; pendant le tir, si c'est ouvert.
     function porte(o, i, ts) {
-      const u = xPorte(o, ts), f = E.phase === "roule" ? u : xPorte(o, ts + arrive(p, o.y)), ok = o.leve ? f > .62 : f > 62, hp = 66, c = heurt(i), y = o.y, B = [GAUCHE - 13, DROITE + 13];
+      const u = xPorte(o, ts), f = E.phase === "roule" ? u : xPorte(o, ts + arrive(p, o.y)), ok = E.feu ? E.feu(i) : o.leve ? f > .62 : f > 62, hp = 66, c = heurt(i), y = o.y, B = [GAUCHE - 13, DROITE + 13];
       ombre(B[0], y, 6, 1); ombre(B[1], y, 6, 1);
       if (o.leve) { const z = u * 52, V = "#D9A83A"; for (let x = GAUCHE + 6; x < DROITE; x += 18.3) { boite(x - 2, x + 2, y - 2, y + 2, z, hp, V); const q = P(x, y + 2, z); face("#FFE596", [x - 3, y + 2, z + 5], [x + 3, y + 2, z + 5], [x, y + 2, z - 3]); } for (const h of [16, 38]) if (h > z - 2) boite(GAUCHE - 2, DROITE + 2, y - 2, y + 3, h, h + 4, "#B88426"); }
       else for (const d of [-1, 1]) {
@@ -886,8 +903,8 @@
     const L = LIEUX[p.lieu], fondu = document.createElement("canvas"), pente = p.pente ? Math.sign(p.pente) * .13 : 0, LOIN = p.depart + (p.pente ? 68 : 50) - H, PRES = Math.min(0, LOIN);   // LOIN, PRES : reculs de la caméra pendant la visée, et devant le lot
     const feuille = Array.from({ length: opt.manche || 0 }, () => [0, 0]), debout = PLACES.map(() => true);
     let phase = opt.fiche ? "fiche" : "position", manche = opt.manche || 0, t = Math.random() * 6, reste = p.temps, horsTemps = false;
-    let posX = 180, angle = 0, effet = 0, sim = null, horloge = Math.random() * 30, clos = false, ficheT = 0, minuterie = 0, reliquat = 0, garde = 0, geste = false;   // garde : temps mort après un toucher, contre les doubles appuis
-    let fx = null, fxT = 0, fxMot = "", confettis = [], annonce = "", annonceT = 0, secousse = 0, t0 = 0, zoom = 1, arrivee = 9, nTir = 0, recul = LOIN, lent = 0, leger = false;   // t0 : horloge du décor ; leger : appareil lent, caméra par plans fixes
+    let posX = 180, angle = 0, effet = 0, sim = null, horloge = 0, score = 0, clos = false, ficheT = 0, minuterie = 0, reliquat = 0, garde = 0, geste = false;   // garde : temps mort après un toucher, contre les doubles appuis
+    let fx = null, fxT = 0, fxMot = "", confettis = [], annonce = "", annonceT = 0, apres = null, secousse = 0, t0 = 0, zoom = 1, arrivee = 9, nTir = 0, recul = LOIN, lent = 0, leger = false;   // t0 : horloge du décor ; leger : appareil lent, caméra par plans fixes
     const eclats = [], flaques = [], lueurs = [], poussieres = [], sillage = [], choc = {}, menage = { t: 9, debris: [] };
     const st = { strikes: 0, spares: 0, flacons: 0, partie: 0, serie: 0 };
     let filee = mem.filee || 0;                                               // strikes d'affilée, gardés d'un niveau à l'autre
@@ -961,7 +978,7 @@
         m.forEach((v, k) => texte(ctx, v, x1 + (!der && v === "X" ? pas / 2 : k * pas), 13, 12, v === "X" || v === "/" ? O : C));
         if (cases[i]) texte(ctx, cases[i].cumul, x + l / 2, 28, 12, cases[i].attente ? "rgba(236,213,103,.55)" : Y);
       }
-      texte(ctx, "Manche " + Math.min(MANCHES, manche + 1) + "/" + MANCHES, 8, h + 10, 12, C, "left"); texte(ctx, pts + " / " + p.but + " points", 186, h + 10, 13, pts >= p.but ? "#7BE0B0" : Y);
+      texte(ctx, "Manche " + Math.min(MANCHES, manche + 1) + "/" + MANCHES, 8, h + 10, 12, C, "left"); texte(ctx, "total " + pts + " / " + p.but, 186, h + 10, 13, pts >= p.but ? "#7BE0B0" : Y);
       texte(ctx, "visée " + Math.max(0, Math.ceil(reste)) + " s", W - 8, h + 10, 12, reste <= 20 ? O : C, "right");
       ctx.fillStyle = "rgba(255,251,242,.2)"; ctx.fillRect(0, HAUT - 6, W, 6); ctx.fillStyle = pts >= p.but ? G : Y; ctx.fillRect(0, HAUT - 6, W * Math.min(1, pts / 300), 6); ctx.fillStyle = C; ctx.fillRect(W * p.but / 300 - 1, HAUT - 9, 2.4, 9);
     }
@@ -977,7 +994,7 @@
     }
     function dessiner() {
       const tremble = secousse > 0 && !calme, dt0 = calme ? 1.3 : t0, ts = sim ? sim.ts : horloge, O1 = obs();
-      BOUT = p.depart + 44; E.t0 = t0; E.phase = phase; cadrer(recul); decor(); dev = pente;
+      BOUT = p.depart + 44; E.t0 = t0; E.phase = phase; E.feu = phase === "position" || phase === "angle" ? feuDe : null; cadrer(recul); decor(); dev = pente;
       ctx.save(); ctx.translate(180 * (1 - zoom), 285 * (1 - zoom)); ctx.scale(zoom, zoom);
       if (tremble) ctx.translate((Math.random() - 0.5) * 9 * secousse, (Math.random() - 0.5) * 7 * secousse);
       if (zoom > 1.001 || tremble) ctx.drawImage(toile, 0, 0, W, H);
@@ -1026,17 +1043,20 @@
     }
 
     /* ----- commandes ----- */
-    function agir() {
-      if (clos || garde > 0) return; if (phase !== "fiche") geste = true;
+    const enX = u => 180 + Math.sin(u * 2.5 * p.vif) * p.ampX, enAngle = u => Math.sin(u * 3.6 * p.vif) * p.ampA;
+    function agir(doigt) {                                                     // doigt : secondes de retard de l'écran à rendre au joueur
+      if (clos || garde > 0) return; if (doigt && phase === "position") posX = enX(t - doigt); else if (doigt && phase === "angle") angle = enAngle(t - doigt); if (phase !== "fiche") geste = true;
       if (phase === "fiche") { if (ficheT > 0.8) { phase = "position"; garde = .2; } }
       else if (phase === "position") { phase = "angle"; t = Math.random() * 6; garde = .16; vib("tic"); }       // l'angle part d'un point au hasard : taper en cadence ne vise rien
       else if (phase === "angle") { sim = creerLancer(p, manche, debout, posX, angle, effet, horloge); nTir++; reliquat = 0; phase = "roule"; vib("tic"); }
     }
+    // Le feu de la porte i, pour la boule telle qu'elle partirait : place et angle du moment ; recalculé une image sur deux.
+    const feux = {}, feuDe = i => { const f = feux[i] = feux[i] || { n: 0 }; if (f.n++ % 2 === 0 || f.m !== manche || f.ph !== phase) { f.m = manche; f.ph = phase; const x = phase === "angle" ? posX : enX(t), a = d => phase === "angle" ? enAngle(t + d) : 0; f.ok = feu(p, Math.min(manche, MANCHES - 1), i, phase === "angle" ? [0, .05, .1].map(d => [x, a(d - RETARD), horloge + d]) : [[x, 0, horloge]], effet); } return f.ok; };
     const choisirEffet = v => { if (!clos && (phase === "position" || phase === "angle")) { effet = effet === v ? 0 : v; vib("tic"); } };
     const surClic = e => {
       e.preventDefault(); try { cv.focus({ preventScroll: true }); } catch (x) {}
       const c = cv.getBoundingClientRect(), x = (e.clientX - c.left) / c.width * W, y = (e.clientY - c.top) / c.height * H;
-      if (phase !== "fiche" && y > H - 44 && x < 100) choisirEffet(-1); else if (phase !== "fiche" && y > H - 44 && x > W - 100) choisirEffet(1); else agir();
+      if (phase !== "fiche" && y > H - 44 && x < 100) choisirEffet(-1); else if (phase !== "fiche" && y > H - 44 && x > W - 100) choisirEffet(1); else agir(e.pointerType === "touch" ? RETARD : 0);
     };
     const surTouche = e => {
       if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!e.repeat) agir(); }
@@ -1049,7 +1069,7 @@
       clos = true; phase = "fin"; mem.filee = filee; const pts = total(feuille), reussi = pts >= p.but; st.partie = pts;
       vib(reussi ? "bravo" : "fin");
       const d = [st.strikes && st.strikes + (st.strikes > 1 ? " strikes" : " strike"), st.spares && st.spares + (st.spares > 1 ? " spares" : " spare"), st.flacons + (st.flacons > 1 ? " flacons" : " flacon"), horsTemps && "temps de visée épuisé"].filter(Boolean).join(", ");
-      minuterie = setTimeout(() => { arret(); liberer(); opt.onFin({ reussi, score: scoreNiveau(p, pts), detail: pts + (pts > 1 ? " points" : " point") + " sur 300 pour " + p.but + " demandés : " + d, stats: st }); }, 1100);
+      minuterie = setTimeout(() => { arret(); liberer(); opt.onFin({ reussi, score, detail: "Total " + pts + " sur 300 pour " + p.but + " demandés : " + d, stats: st }); }, 1100);
     }
     // Après un lancer : second lancer, manche suivante, ou fin. Dixième : un lancer de plus après un spare, deux après un strike.
     function suite() {
@@ -1059,7 +1079,7 @@
       if (fini) {
         const av = obs(); manche++; const ap = obs(), types = av.map(o => o.t), neuf = ap.find((o, i) => ap.filter((q, j) => q.t === o.t && j <= i).length > types.filter(q => q === o.t).length);
         for (const k in choc) delete choc[k];
-        if (neuf) { annonce = "Attention : " + (p.lieu === "coffre" && neuf.t === "porte" ? "une seconde grille" : NOMS[neuf.t]); annonceT = 1.8; } else if (JSON.stringify(av.filter(o => o.t === "plot" && !o.orb)) !== JSON.stringify(ap.filter(o => o.t === "plot" && !o.orb))) { annonce = "La piste change"; annonceT = 1.5; }
+        if (neuf) apres = ["Attention : " + (p.lieu === "coffre" && neuf.t === "porte" ? "une seconde grille" : NOMS[neuf.t]), 1.8]; else if (JSON.stringify(av.filter(o => o.t === "plot" && !o.orb)) !== JSON.stringify(ap.filter(o => o.t === "plot" && !o.orb))) apres = ["La piste change", 1.5];   // dit après les points gagnés, jamais à leur place
       }
     }
     const CAUSES = { seringue: "Piqué au vif par la seringue", porte: p.lieu === "coffre" ? "La grille était baissée" : "Le sas s'est refermé", chariot: { transpalette: "Priorité au transpalette", brancard: "Priorité au brancard" }[ENGINS[p.lieu]] || "Priorité au robot livreur", tunnel: "À côté de l'entrée du tunnel", plot: "Renvoyé à l'expéditeur", crevasse: "Tombé de la passerelle", vide: "Il fallait prendre le tremplin", rigole: "Parti dans la rigole" };
@@ -1070,16 +1090,17 @@
       horloge = sim.ts; st.flacons += nb; sim = null; (feuille[manche] = feuille[manche] || []).push(nb);
       const m = marques(feuille[manche], manche === MANCHES - 1), v = m[m.length - 1];
       if (v === "X") { st.strikes++; filee++; st.serie = Math.max(st.serie, filee); } else if (v === "/") st.spares++; if (v !== "X") filee = 0;
-      if (opt.onScore) try { opt.onScore(scoreNiveau(p, total(feuille))); } catch (e) {}       // la barre de la salle suit le score en direct
-      if (v === "X") { lancerFx("strike", filee > 1 ? filee + " d'affilée, les primes s'empilent" : "10 plus les deux lancers suivants"); vib("bravo"); }
-      else if (v === "/") { lancerFx("spare", "10 plus le lancer suivant"); vib("ok"); }
+      const av = score, der = manche === MANCHES - 1; score = scorer(p, av, total(feuille), nb); const gain = "+" + (score - av).toLocaleString("fr-FR") + " points";   // ce que gagne la barre de la salle, au point près
+      if (opt.onScore) try { opt.onScore(score); } catch (e) {}
+      if (v === "X") { lancerFx("strike", gain + (filee > 1 ? ", " + filee + " strikes d'affilée" : der ? "" : ", 2 lancers en prime")); vib("bravo"); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt("strike", { combo: filee }); }
+      else if (v === "/") { lancerFx("spare", gain + (der ? "" : ", 1 lancer en prime")); vib("ok"); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt("spare"); }
       else if (!nb) { lancerFx("zero", CAUSES[b.cause] || "Aucun flacon touché"); vib("rate"); }
-      else { annonce = "+" + nb + (nb > 1 ? " flacons" : " flacon"); annonceT = .9; }
+      else { annonce = nb + (nb > 1 ? " flacons  " : " flacon  ") + gain; annonceT = 1.1; if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt("gain", { force: .4 + nb / 25 }); }
       suite();
     }
     // Un pas de jeu, à durée fixe : la partie avance au même rythme sur un appareil lent.
     function avancer(dt) {
-      t += dt; t0 += dt; garde -= dt; annonceT -= dt; secousse -= dt; arrivee = arrivee < 1.2 ? arrivee + dt : 9;
+      t += dt; t0 += dt; garde -= dt; annonceT -= dt; if (apres && annonceT <= 0 && !fx) { [annonce, annonceT] = apres; apres = null; } secousse -= dt; arrivee = arrivee < 1.2 ? arrivee + dt : 9;
       for (const e of eclats) { e.t += dt; e.x += e.vx * dt; e.y += e.vy * dt; e.h += e.vh * dt; e.vh -= 420 * dt; if (e.h < 0) { e.h = 0; e.vh *= -.35; e.vx *= .5; e.vy *= .5; } e.rot += dt * 7; }
       for (const e of poussieres) e.t += dt; for (const e of lueurs) e.t += dt; for (const e of sillage) e.t += dt;
       for (const [T, d] of [[eclats, 0], [poussieres, .5], [lueurs, .9], [sillage, 2.6]]) for (let k = T.length - 1; k >= 0; k--) if (T[k].t > (d || T[k].vie)) T.splice(k, 1);
@@ -1094,12 +1115,12 @@
       if (phase === "position" || phase === "angle") {
         horloge += dt; if (geste) reste -= dt;                                 // le chrono ne court que pendant la visée, après le premier toucher
         if (reste <= 0) { reste = 0; horsTemps = true; annonce = "Temps de visée épuisé"; annonceT = 1.2; return finir(); }
-        if (phase === "position") posX = 180 + Math.sin(t * 2.5 * p.vif) * p.ampX; else angle = Math.sin(t * 3.6 * p.vif) * p.ampA;
+        if (phase === "position") posX = enX(t); else angle = enAngle(t);
       } else if (phase === "fiche") horloge += dt;
       else if (phase === "roule") {
         reliquat += dt; while (reliquat >= 1 / 240 && !sim.fini) { reliquat -= 1 / 240; pasLancer(sim, 1 / 240); }
         const Q = sim.quilles, b = sim.boule;
-        for (const e of sim.ev) {
+        for (const e of sim.ev) { if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.quoi, { force: Math.min(1, (e.v || 200) / 420), cote: (e.x || 180) / 180 - 1 });
           if (e.quoi === "flacon") { const q = Q[e.i]; q.casse = e.fort && e.v > 255; briser(); }
           else if (e.quoi === "sol") auSol(Q[e.i], e.i);
           else if (e.quoi === "plot") { const c = heurt(e.o); c.k = Math.min(1, .35 + (e.v || 200) / 420); c.w = (e.sens || 1) * (3 + (e.v || 200) / 60); vib("coup"); if (!calme) secousse = .12; }

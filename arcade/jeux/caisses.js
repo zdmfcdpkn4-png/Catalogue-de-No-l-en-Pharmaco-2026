@@ -6,7 +6,11 @@
   /* ================= Le cœur ================= */
   const DT = 1 / 120;
   const RG = { chute: 34, chuteV: 20, contact: 0.45, souffle: 0.16, glisse: 0.034, casse: 4, refus: 3, serieCalage: 5, hors: 4, trou: 2, lien: 6 };
-  const PT = { cordeau: 500, lien: 360, serie: 3.5, temps: 800, nette: 160, urgence: 260, perime: 12, tasse: 30 };
+  // Le barème, en points à multiplier par le coefficient du niveau. avant : ce que rapporte un quai mené sans faute jusqu'à la dernière commande ; prime : la prime d'objectif (elle complète toujours à 1 000) ;
+  // puis les primes de fin : rapidité, aucun lot égaré, cordeau et commandes liées. Sans faute : 2 500.
+  const BAR = { avant: 640, prime: 830, temps: 480, propre: [300, 280, 255, 200, 150, 100, 60, 20, 0], style: 250, plafond: 960 };
+  // Ce que vaut chaque réussite, en parts (converties en vrais points par payer).
+  const PT = { lot: 1, serie: 0.25, commande: 10, double: 16, silhouette: 36, perime: 2, cordeau: 5, lien: 4, urgence: 4, tasse: 3 };
   // Les lots : une à six cases. Le fût est rond ; aucun autre lot ne fait quatre cases.
   const FORMES = {
     boite: [[0, 0]], etui: [[0, 0], [1, 0]], tube: [[0, 0], [1, 0], [2, 0]], equerre: [[0, 0], [0, 1], [1, 1]], fut: [[0, 0], [1, 0], [0, 1], [1, 1]],
@@ -20,17 +24,19 @@
   const VRAC = { boite: 3, etui: 5, tube: 4, equerre: 4, fut: 2, colis: 2, caisse: 1 };
   // C colonnes, R rayons ; nz commandes à la fois, E cases libres par commande, w colonnes par commande ; v descente du câble (rayons par seconde).
   const DESSINES = [
-    { titre: "Le quai du matin", theme: 0, genre: "livrer", but: 4, temps: 70, C: 7, R: 9, v: 0.55, nz: 2, E: [5, 7], w: [2, 4], vies: 3, sac: PETITS },
-    { titre: "Le froid à part", nouveau: "Lots glacés en zone givrée, cartons en zone sèche", theme: 1, genre: "livrer", but: 5, temps: 70, C: 8, R: 9, v: 0.6, nz: 2, E: [5, 7], w: [3, 4], vies: 3, sac: MOYENS, froid: 1 },
-    { titre: "L'armoire tournante", nouveau: "L'armoire avance d'une colonne, commandes comprises", theme: 2, genre: "livrer", but: 5, temps: 70, C: 8, R: 9, v: 0.7, nz: 2, E: [6, 8], w: [3, 4], vies: 3, sac: MOYENS, tourne: 5 },
-    { titre: "La verrerie", nouveau: "Jamais rien sur le verre : gardez-le pour la fin", theme: 3, genre: "livrer", but: 5, temps: 62, C: 8, R: 10, v: 0.75, nz: 2, E: [6, 9], w: [3, 4], vies: 3, sac: MOYENS, verre: 0.3 },
-    { titre: "Les commandes urgentes", nouveau: "Chaque commande a sa mèche : trois perdues, c'est fini", theme: 4, genre: "livrer", but: 7, temps: 62, C: 8, R: 10, v: 0.85, nz: 2, E: [6, 8], w: [3, 4], vies: 3, sac: GROS, delai: 22 },
-    { titre: "Le double quai", nouveau: "Une commande, deux armoires : garnissez les deux moitiés", theme: 5, genre: "livrer", but: 4, temps: 63, C: 9, R: 10, v: 0.8, nz: 1, E: [4, 6], w: [3, 4], vies: 3, sac: MOYENS, poteau: 4 },
-    { titre: "La panne de courant", nouveau: "Plus de lumière : la grue n'éclaire que votre lot", theme: 6, genre: "livrer", but: 7, temps: 64, C: 8, R: 10, v: 0.9, nz: 2, E: [6, 9], w: [3, 4], vies: 3, sac: GROS, nuit: 1 },
-    { titre: "Le grand rangement", nouveau: "Des périmés partout : couvrez-les d'une commande", theme: 7, genre: "perimes", but: 9, temps: 70, C: 8, R: 11, v: 0.9, nz: 2, E: [5, 7], w: [3, 4], vies: 3, sac: GROS, garni: 5 },
-    { titre: "Les poids lourds", nouveau: "Le coffre écrase tout dessous et bouche les trous", theme: 8, genre: "livrer", but: 6, temps: 64, C: 8, R: 11, v: 0.95, nz: 2, E: [6, 8], w: [3, 4], vies: 3, sac: GROS, garni: 4, lourd: 4 },
-    { titre: "Le chargement géant", nouveau: "Un camion entier à garnir, à la silhouette", theme: 9, genre: "silhouette", but: 3, temps: 90, C: 8, R: 10, v: 0.85, nz: 1, vies: 3, sac: VRAC, lourd: 6 },
+    { titre: "Le quai du matin", theme: 0, genre: "livrer", but: 4, C: 7, R: 9, v: 0.55, nz: 2, E: [5, 7], w: [2, 4], vies: 3, sac: PETITS },
+    { titre: "Le froid à part", nouveau: "Lots glacés en zone givrée, cartons en zone sèche", theme: 1, genre: "livrer", but: 6, C: 8, R: 9, v: 0.6, nz: 2, E: [5, 7], w: [3, 4], vies: 3, sac: MOYENS, froid: 1 },
+    { titre: "L'armoire tournante", nouveau: "L'armoire avance d'une colonne, commandes comprises", theme: 2, genre: "livrer", but: 6, C: 8, R: 9, v: 0.7, nz: 2, E: [6, 8], w: [3, 4], vies: 4, sac: MOYENS, tourne: 5 },
+    { titre: "La verrerie", nouveau: "Jamais rien sur le verre : gardez-le pour la fin", theme: 3, genre: "livrer", but: 6, C: 8, R: 10, v: 0.75, nz: 2, E: [6, 9], w: [3, 4], vies: 3, sac: MOYENS, verre: 0.3 },
+    { titre: "Les commandes urgentes", nouveau: "Chaque commande a sa mèche : trois perdues, c'est fini", theme: 4, genre: "livrer", but: 9, C: 8, R: 10, v: 0.85, nz: 2, E: [6, 8], w: [3, 4], vies: 3, sac: GROS, delai: 26 },
+    { titre: "Le double quai", nouveau: "Une commande, deux armoires : garnissez les deux moitiés", theme: 5, genre: "livrer", but: 5, C: 9, R: 10, v: 0.8, nz: 1, E: [4, 6], w: [3, 4], vies: 3, sac: MOYENS, poteau: 4 },
+    { titre: "La panne de courant", nouveau: "Plus de lumière, et les mèches reviennent", theme: 6, genre: "livrer", but: 10, C: 8, R: 10, v: 0.9, nz: 2, E: [6, 9], w: [3, 4], vies: 3, sac: GROS, nuit: 1, delai: 40 },
+    { titre: "Le grand rangement", nouveau: "Des périmés à couvrir, et l'armoire tourne", theme: 7, genre: "perimes", but: 11, tourne: 9, C: 8, R: 11, v: 0.9, nz: 2, E: [5, 7], w: [3, 4], vies: 3, sac: GROS, garni: 5 },
+    { titre: "Les poids lourds", nouveau: "Le coffre écrase tout dessous et bouche les trous", theme: 8, genre: "livrer", but: 10, C: 8, R: 11, v: 0.95, nz: 2, E: [6, 8], w: [3, 4], vies: 3, sac: GROS, garni: 4, lourd: 4 },
+    { titre: "Le chargement géant", nouveau: "Un camion entier à garnir, à la silhouette", theme: 9, genre: "silhouette", but: 4, C: 8, R: 10, v: 0.85, nz: 1, vies: 3, sac: VRAC, lourd: 6 },
   ];
+  // Par niveau : secondes données, durée d'un quai mené sans faute, retard qui fait perdre toute la prime de rapidité, parts de cordeau et de liens du même quai, toutes ses parts (mesurés par l'étalon, commande « montee »).
+  const MESURES = [[70, 14, 16, 26, 60], [95, 21, 26, 36, 89], [116, 28, 34, 33, 106], [118, 33, 38, 30, 92], [122, 31, 34, 95, 172], [104, 32, 42, 10, 91], [106, 42, 44, 98, 202], [106, 45, 40, 72, 214], [106, 47, 46, 50, 175], [126, 59, 54, 6, 201]]; DESSINES.forEach((p, i) => { [p.temps, p.tv, p.tw, p.st0, p.U] = MESURES[i]; p.bon = [0, 0, 35, 0, 35, 0, 50, 80, 100, 0][i]; });   // bon : points de prime en plus, pour qu'un quai sans faute vaille 2 500 partout
   // Les silhouettes de la finale : x à garnir, # caisse fixe. Tout repose sur le plancher ou sur une caisse fixe.
   const SILHOUETTES = [["..xxx...", "..xxx...", ".xxxxxx.", ".xxxxxx.", ".xxxxxx."], ["..xxx...", "..xxx...", "xxxxxxx.", "xxxxxxx.", "##xxx##.", "##xxx##."], ["xxxxx...", "xxxxxxx.", "xxxxxxxx", "xxxxxxxx"], ["...xx...", "...xx...", "..xxxx..", ".xxxxxx.", "xxxxxxxx"]];
   const NOMS_SIL = ["le flacon", "la croix", "le camion", "la fiole"];
@@ -43,18 +49,28 @@
     n = Math.max(0, Math.floor(n) || 0); let p;
     if (n < DESSINES.length) p = Object.assign({}, DESSINES[n]);
     else { const k = n - DESSINES.length, [titre, base, plus] = TOURNEES[k % TOURNEES.length], t = Math.floor(k / TOURNEES.length); p = Object.assign({}, DESSINES[base], plus, { titre: titre + (t ? " " + "I".repeat(Math.min(3, t + 1)) : ""), nouveau: k < TOURNEES.length && k % 2 === 0 ? "Équipe de nuit : les règles se mélangent" : undefined }); p.v = Math.min(2.2, 0.95 + 0.04 * k); p.temps = Math.max(38, Math.round(p.temps * Math.pow(0.86, t))); if (p.delai) p.delai = Math.max(16, p.delai - 0.3 * k); }
-    p.n = n; p.coef = 1 + n / 2; p.objectif = OBJ[p.genre](p.but, p); return p;
+    if (n >= DESSINES.length) { const k = p.but / DESSINES[TOURNEES[(n - DESSINES.length) % TOURNEES.length][1]].but; p.tv *= k; p.tw *= k; p.st0 *= k; p.U *= k; }
+    p.n = n; p.coef = 1 + n / 2; p.k0 = -BAR.plafond * Math.log(1 - BAR.avant / BAR.plafond) / p.U; p.objectif = OBJ[p.genre](p.but, p); return p;
   }
   const mulberry = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
   /* ----- l'état : grille des numéros de lot (0 vide, -1 fixe), lots entiers, commandes ----- */
   const dire = (s, k, v) => s.evts.push({ k, v });
+  // Le seul compteur de points. Chaque réussite rapporte, un peu moins à mesure qu'on approche de 1 000, jamais atteint avant l'objectif. Rend ce qui est gagné.
+  function payer(s, u) {
+    const c = s.p.coef; s.parts += u; if (s.reussi) return 0;
+    const g = Math.min(Math.max(10, Math.round(u * s.p.k0 * c * (1 - s.pre / BAR.plafond) / 10) * 10), Math.max(0, Math.ceil(1000 * c / 10) * 10 - 10 - s.pts)); s.pts += g; s.pre = s.pts / c; return g;
+  }
   const colonne = (s, x) => ((x % s.C) + s.C) % s.C;
   const cases = (s, l) => l.cel.map(([x, y]) => [colonne(s, l.x + x), l.y + y]);
   function regriller(s) { s.g.fill(0); for (const i of s.fixes) s.g[i] = -1; for (const l of s.lots) for (const [c, r] of cases(s, l)) if (r >= 0) s.g[r * s.C + c] = l.id; }
+  // Mêmes lots, mêmes commandes et même tas de départ pour tous, à chaque essai. Trois flux de hasard, pour que ce que fait le joueur ne décale rien.
+  const TIRAGES = [0, 6, 7, 6, 0, 0, 3, 4, 1, 5];
+  const tirage = n => typeof PharmacoSocle !== "undefined" && PharmacoSocle.graineNiveau ? PharmacoSocle.graineNiveau("caisses", n, TIRAGES[n]) : 1 + n;
   function creer(p, graine) {
-    const s = { p, C: p.C, R: p.R, h: mulberry(graine === undefined ? Math.floor(Math.random() * 1e9) : graine), t: 0, acc: 0, reste: p.temps, vies: p.vies, g: new Int32Array(p.C * p.R), fixes: [], lots: [], par: new Map(), zones: [], num: 1, zn: 1, main: null, file: [], pause: 0.35, evts: [],
-      fait: 0, bonus: 0, serie: 0, sac: [], poses: 0, calages: 0, tours: p.tourne || 0, tourneT: 0, perdues: 0, sil: -1, fini: false, reussi: false, panne: "", utiles: 0, sauves: 0, echanges: 0, propres: 0, lien: 0, lienT: -99,
+    const g0 = graine || tirage(p.n);
+    const s = { p, C: p.C, R: p.R, g0, h: mulberry(g0), hg: mulberry(g0 + 7919), t: 0, acc: 0, reste: p.temps, vies: p.vies, g: new Int32Array(p.C * p.R), fixes: [], lots: [], par: new Map(), zones: [], num: 1, zn: 1, main: null, file: [], pause: 0.35, evts: [],
+      fait: 0, pts: 0, pre: 0, parts: 0, style: 0, fautes: 0, primes: null, serie: 0, sac: [], poses: 0, calages: 0, tours: p.tourne || 0, tourneT: 0, perdues: 0, sil: -1, fini: false, reussi: false, panne: "", utiles: 0, sauves: 0, echanges: 0, lien: 0, lienT: -99,
       st: { commandes: 0, cordeau: 0, liens: 0, lots: 0, serie: 0 } };
     if (p.poteau) for (let r = 0; r < p.R; r++) s.fixes.push(r * p.C + p.poteau);
     if (p.garni) garnir(s, p.garni);
@@ -69,8 +85,8 @@
   function garnir(s, h) {
     for (let k = 0; k < 60; k++) {
       regriller(s); let bas = 0; for (let c = 0; c < s.C; c++) bas = Math.max(bas, s.R - surface(s, c)); if (bas >= h) break;
-      const F = ["etui", "tube", "equerre", "fut", "colis"], l = lotNeuf(s, F[Math.floor(s.h() * F.length)], "sec"); l.rot = Math.floor(s.h() * POSES[l.forme].length); l.cel = POSES[l.forme][l.rot];
-      let m = null; for (let x = 0; x <= s.C - larg(l.cel); x++) { const y = tombe(s, l.cel, x, -4), v = y * 2 + s.h() * 3; if (!m || v > m.v) m = { x, y, v }; }
+      const F = ["etui", "tube", "equerre", "fut", "colis"], l = lotNeuf(s, F[Math.floor(s.hg() * F.length)], "sec"); l.rot = Math.floor(s.hg() * POSES[l.forme].length); l.cel = POSES[l.forme][l.rot];
+      let m = null; for (let x = 0; x <= s.C - larg(l.cel); x++) { const y = tombe(s, l.cel, x, -4), v = y * 2 + s.hg() * 3; if (!m || v > m.v) m = { x, y, v }; }
       if (m.y < s.R - h) break; l.x = m.x; l.y = m.y; if (s.p.genre === "perimes" && k % 2 === 0) l.genre = "perime"; ajouter(s, l);
     }
     regriller(s);
@@ -92,20 +108,20 @@
   // Une commande suit le relief : par colonne, les lots déjà empilés sans trou, puis des cases libres jusqu'à une ligne de crête qui dessine la forme.
   const CRETES = [() => 0, (i, w) => i, (i, w) => w - 1 - i, (i, w) => i === 0 ? -2 : 0, (i, w) => i === w - 1 ? -2 : 0, (i, w) => i > 0 && i < w - 1 ? 1 : 0, (i, w) => i > 0 && i < w - 1 ? -1 : 0, i => i % 2];
   function nouvelle(s, bandes, genre, groupe) {
-    const p = s.p, pris = new Set(); for (const z of s.zones) for (const i of z.cel) pris.add(i % s.C); if (p.poteau) pris.add(p.poteau);
+    const p = s.p, h = mulberry(s.g0 + s.zn * 104729), pris = new Set(); for (const z of s.zones) for (const i of z.cel) pris.add(i % s.C); if (p.poteau) pris.add(p.poteau);
     const S = Array.from({ length: s.C }, (_, c) => surface(s, c)), verre = c => S[c] < s.R && (s.par.get(s.g[S[c] * s.C + c]) || {}).genre === "verre"; let best = null;
-    const but = p.E[0] + Math.floor(s.h() * (p.E[1] - p.E[0] + 1));
+    const but = p.E[0] + Math.floor(h() * (p.E[1] - p.E[0] + 1));
     for (let k = 0; k < 140; k++) {
-      const w = p.w[0] + Math.floor(s.h() * (p.w[1] - p.w[0] + 1)), c0 = Math.floor(s.h() * s.C); if (!p.tourne && c0 + w > s.C) continue; const cols = Array.from({ length: w }, (_, i) => (c0 + i) % s.C);
+      const w = p.w[0] + Math.floor(h() * (p.w[1] - p.w[0] + 1)), c0 = Math.floor(h() * s.C); if (!p.tourne && c0 + w > s.C) continue; const cols = Array.from({ length: w }, (_, i) => (c0 + i) % s.C);
       if (cols.some(c => pris.has(c) || (bandes && !bandes.includes(c)))) continue;
-      const cr = CRETES[Math.floor(s.h() * CRETES.length)], tasse = p.lourd && s.h() < 0.5; let L = null, vide = 0, sommet = 0;
+      const cr = CRETES[Math.floor(h() * CRETES.length)], tasse = p.lourd && h() < 0.5; let L = null, vide = 0, sommet = 0;
       for (let base = s.R - 1; base >= 1; base--) { const T = cols.map((c, i) => Math.min(S[c], verre(c) ? S[c] : bornes(base + cr(i, w), 1, s.R))), v = T.reduce((a, t, i) => a + S[cols[i]] - t, 0); L = T; vide = v; if (v >= but) break; }
       if (!L || vide < 3) continue;
       const cel = [], bords = []; let bas = 0, perim = 0, trous = 0, ok = true;
       cols.forEach((c, i) => { let r = L[i], fond = S[c]; for (; r < S[c]; r++) cel.push(r * s.C + c); while (fond < s.R && (s.g[fond * s.C + c] > 0 || (tasse && !s.g[fond * s.C + c]))) { cel.push(fond * s.C + c); if (!s.g[fond * s.C + c]) trous++; fond++; } bords.push([L[i], fond]); bas += fond - S[c]; if (L[i] >= fond) ok = false; });
       for (let i = 1; i < w; i++) if (Math.max(bords[i][0], bords[i - 1][0]) >= Math.min(bords[i][1], bords[i - 1][1])) ok = false; if (!ok) continue;
       if (p.genre === "perimes") { const V = new Set(); for (const i of cel) { const l = s.par.get(s.g[i]); if (l && l.genre === "perime") V.add(l.id); } perim = V.size; }
-      sommet = Math.min(...L); const note = Math.abs(vide - but) * 1.6 + Math.max(0, 4 - sommet) * 3 - bas * 0.35 - perim * 3 - (tasse && trous ? 4 : 0) + s.h() * 2.5;
+      sommet = Math.min(...L); const note = Math.abs(vide - but) * 1.6 + Math.max(0, 4 - sommet) * 3 - bas * 0.35 - perim * 3 - (tasse && trous ? 4 : 0) + h() * 2.5;
       if (!best || note < best.note) best = { note, cel, trous };
     }
     if (!best) return null;
@@ -130,7 +146,7 @@
     const parCol = new Map(); for (const i of z.cel) { const c = i % s.C; if (!parCol.has(c)) parCol.set(c, []); parCol.get(c).push(i); }
     for (const [c, L] of parCol) {
       const S = surface(s, c); let ouvertes = 0, enfouies = 0; for (const i of L) if (!s.g[i]) { if (Math.floor(i / s.C) < S) ouvertes++; else enfouies++; z.cel.delete(i); }
-      if (enfouies) { z.net = false; z.allonge += enfouies; if (s.main === null && !s.fini) { s.reste = Math.max(0.5, s.reste - RG.trou * enfouies); s.propres -= 0.6; } dire(s, "trou", { c, z, n: enfouies }); }
+      if (enfouies) { z.net = false; z.allonge += enfouies; if (s.main === null && !s.fini) { s.reste = Math.max(0.5, s.reste - RG.trou * enfouies); s.fautes++; } dire(s, "trou", { c, z, n: enfouies }); }
       for (let k = 1; k <= ouvertes + enfouies && S - k >= 1; k++) z.cel.add((S - k) * s.C + c);
     }
   }
@@ -187,21 +203,21 @@
     const l = s.main, p = s.p; s.main = null; s.pause = RG.souffle; l.y = Math.floor(l.y + 1e-6); s.st.lots++;
     if (l.genre === "calage") {                                                  // le sac se vide : trois cales qui vont chacune au plus bas
       for (let k = 0; k < 3; k++) { let m = null; for (let c = 0; c < s.C; c++) { const S = surface(s, c), z = s.zones.find(z => z.cel.has((S - 1) * s.C + c)); if (S < 1 || (S < s.R && (s.par.get(s.g[S * s.C + c]) || {}).genre === "verre")) continue; const v = (z ? 100 - vides(s, z) * 4 : 0) + S * 0.5 - Math.abs(c - l.x - 1); if (!m || v > m.v) m = { c, y: S - 1, v, z }; } if (!m) break; const u = lotNeuf(s, "boite", m.z ? m.z.genre : "sec", 0); u.cale = true; u.x = m.c; u.y = m.y; u.dec = m.y - l.y + k * 0.5; ajouter(s, u); regriller(s); }
-      s.propres++; dire(s, "cale", l); return resoudre(s, null);
+      dire(s, "cale", l); return resoudre(s, null);
     }
     ajouter(s, l); for (const [c, r] of cases(s, l)) if (r >= 0) s.g[r * s.C + c] = l.id; dire(s, "pose", l); resoudre(s, l);
   }
-  function refuser(s, l, k, sec) { oter(s, l); s.reste = Math.max(0.5, s.reste - sec); s.serie = 0; dire(s, k, l); }
+  function refuser(s, l, k, sec) { oter(s, l); s.reste = Math.max(0.5, s.reste - sec); s.serie = 0; s.fautes++; dire(s, k, l); }
   function resoudre(s, l) {
     const p = s.p;
     if (l && l.genre === "lourd") {                                              // le coffre écrase tout ce qui se trouve sous lui : les colis deviennent des galettes, une par case, qui se tassent
       const V = new Set(); for (const [c, r] of cases(s, l)) for (let v = r + 1; v < s.R; v++) { const b = s.par.get(s.g[v * s.C + c]); if (b && b !== l) V.add(b); }
-      if (V.size) { for (const b of V) { const Q = cases(s, b); oter(s, b); for (const [c, r] of Q) { const u = lotNeuf(s, "boite", b.genre === "perime" ? "perime" : "sec", 0); u.plat = true; u.x = c; u.y = r; ajouter(s, u); } } regriller(s); tasserTout(s); s.bonus += PT.tasse; dire(s, "tasse", { l, n: V.size }); }
+      if (V.size) { for (const b of V) { const Q = cases(s, b); oter(s, b); for (const [c, r] of Q) { const u = lotNeuf(s, "boite", b.genre === "perime" ? "perime" : "sec", 0); u.plat = true; u.x = c; u.y = r; ajouter(s, u); } } regriller(s); tasserTout(s); dire(s, "tasse", { l, n: V.size, g: payer(s, PT.tasse) }); }
     }
-    if (l) { const Q = cases(s, l), touche = Q.some(([c, r]) => r >= 0 && s.zones.some(z => z.cel.has(r * s.C + c))); s.couvre = 0; if (touche || l.genre === "lourd") s.propres++; else if ( Q.every(([, r]) => r >= 0)) { s.reste = Math.max(0.5, s.reste - RG.hors); dire(s, "hors", l); } }
+    if (l) { const Q = cases(s, l), touche = Q.some(([c, r]) => r >= 0 && s.zones.some(z => z.cel.has(r * s.C + c))); s.couvre = 0; if (!touche && l.genre !== "lourd" && Q.every(([, r]) => r >= 0)) { s.fautes++; s.reste = Math.max(0.5, s.reste - RG.hors); dire(s, "hors", l); } }
     let dedans = l && cases(s, l).every(([c, r]) => r >= 0 && s.zones.some(z => z.cel.has(r * s.C + c)));
     if (l && p.froid && s.zones.some(z => z.genre !== l.genre && cases(s, l).some(([c, r]) => z.cel.has(r * s.C + c)))) { refuser(s, l, "refus", RG.refus); l = null; dedans = false; regriller(s); tasserTout(s); }
-    if (l) { if (dedans) { s.serie++; s.st.serie = Math.max(s.st.serie, s.serie); s.bonus += PT.serie * Math.min(8, s.serie); if (s.serie > 1) dire(s, "serie", { l, n: s.serie }); if (s.serie % RG.serieCalage === 0) { s.calages++; dire(s, "bonus", l); } } else s.serie = 0; }
+    if (l) { if (dedans) { s.serie++; s.st.serie = Math.max(s.st.serie, s.serie); dire(s, "serie", { l, n: s.serie, g: payer(s, PT.lot + PT.serie * Math.min(6, s.serie - 1)) }); if (s.serie % RG.serieCalage === 0) { s.calages++; dire(s, "bonus", l); } } else s.serie = 0; }
     let groupe = 0;
     for (let k = 0; k < 12; k++) {
       let refait = false;
@@ -215,7 +231,7 @@
     }
     if (s.reussi) return;
     const D = s.lots.filter(b => b.y < 0);
-    if (D.length) { s.vies--; s.serie = 0; for (const b of [...s.lots]) if (b.y < 3) { oter(s, b); dire(s, "part", { l: b, benne: true }); } regriller(s); tasserTout(s); s.zones.forEach(z => ajuster(s, z)); dire(s, "deborde", s.vies); if (s.vies <= 0) return fin(s, false, "armoire débordée trois fois"); }
+    if (D.length) { s.vies--; s.serie = 0; s.fautes++; for (const b of [...s.lots]) if (b.y < 3) { oter(s, b); dire(s, "part", { l: b, benne: true }); } regriller(s); tasserTout(s); s.zones.forEach(z => ajuster(s, z)); dire(s, "deborde", s.vies); if (s.vies <= 0) return fin(s, false, "armoire débordée trois fois"); }
     // Une commande devenue trop haute ou vide de sens est remplacée.
     if (p.genre !== "silhouette") s.zones = s.zones.filter(z => z.groupe ? true : z.cel.size > 1);
     // Une commande dont toutes les cases libres sont au-dessus du verre ne peut plus se finir : elle est reprise, une autre la remplace.
@@ -224,32 +240,41 @@
     completer(s); if (p.verre && !s.zones.length) { for (const b of [...s.lots]) if (b.genre === "verre") { oter(s, b); dire(s, "part", { l: b, benne: true }); } regriller(s); tasserTout(s); completer(s); }
     garder(s);
   }
+  const prime = s => Math.max(Math.round((BAR.prime + s.p.bon) * s.p.coef / 10) * 10, 1000 * s.p.coef - s.pts);
+  function primes(s) {
+    const p = s.p, h = v => Math.ceil(v * p.coef / 10 - 1e-6) * 10;
+    return [["Rapidité, " + Math.round(s.t) + " s", h(BAR.temps * bornes(1 - (s.t - p.tv) / p.tw, 0, 1.1))], [s.fautes ? s.fautes + (s.fautes > 1 ? " erreurs" : " erreur") : "Aucune erreur", h(BAR.propre[Math.min(s.fautes, BAR.propre.length - 1)])], ["Au cordeau, à la chaîne", h(BAR.style * Math.min(1, s.style / p.st0))]].filter(q => q[1] > 0);
+  }
+  // Ce que montrent les étoiles pendant la partie : les points acquis, plus la part déjà gagnée des primes attendues au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, les points acquis.
+  function enVue(s) {
+    if (s.fini || s.reussi) return score(s); const p = s.p, x = avance(s), e = { p, pts: s.pts, t: s.t + (1 - x) * (p.tv + 0.3 * p.tw), fautes: s.fautes, style: s.style / Math.max(x, 0.1) };
+    return s.pts + x * primes(e).reduce((a, q) => a + q[1], prime(e));
+  }
   function livrer(s, Z, groupe) {
     const p = s.p, V = new Set(), T = new Set(); for (const z of Z) for (const i of z.cel) { T.add(i); const b = s.par.get(s.g[i]); if (b) V.add(b); }
     let depasse = 0; for (const b of V) if (b.ne >= Z[0].ne) for (const [c, r] of cases(s, b)) if (!T.has(r * s.C + c)) depasse++;
-    const net = !depasse && Z.every(z => z.net), parts = p.genre === "perimes" ? 6 : p.but, m = milieu(s, [...T]); let n = 0;
-    s.st.commandes++; if (net) { s.st.cordeau++; s.bonus += PT.cordeau / parts; } s.lien = s.t - s.lienT < RG.lien ? s.lien + 1 : 1; s.lienT = s.t; if (s.lien > 1) { s.st.liens++; s.bonus += PT.lien / parts * Math.min(2, s.lien - 1); }
-    if (p.delai) { const u = Math.max(0, 1 - (s.t - Z[0].ne) / p.delai); s.bonus += PT.urgence / parts * u; }
-    for (const b of V) { oter(s, b); if (b.genre === "perime") { n++; s.bonus += PT.perime; } dire(s, "part", { l: b, z: Z[0] }); } s.fait += p.genre === "perimes" ? n : 1;
-    dire(s, "livre", { z: Z[0], x: m[0], y: m[1], net, lien: s.lien, n, T: [...T], froid: Z[0].genre === "froid" });
-    if (s.fait >= p.but && !s.reussi) { s.reussi = true; s.bonus += PT.temps * Math.max(0, s.reste) / p.temps; let q = 0; regriller(s); for (const v of s.g) if (v > 0) q++; if (q <= 4) { s.bonus += PT.nette; dire(s, "nette"); } fin(s, true); }
+    const net = !depasse && Z.every(z => z.net), m = milieu(s, [...T]); let n = 0;
+    s.st.commandes++; let u = p.genre === "silhouette" ? PT.silhouette : p.poteau ? PT.double : PT.commande, q = 0; if (net) { s.st.cordeau++; q += PT.cordeau; } s.lien = s.t - s.lienT < RG.lien ? s.lien + 1 : 1; s.lienT = s.t; if (s.lien > 1) { s.st.liens++; q += PT.lien * Math.min(2, s.lien - 1); }
+    if (p.delai) q += PT.urgence * Math.max(0, 1 - (s.t - Z[0].ne) / p.delai);
+    for (const b of V) { oter(s, b); if (b.genre === "perime") { n++; u += PT.perime; } dire(s, "part", { l: b, z: Z[0] }); } s.fait += p.genre === "perimes" ? n : 1; s.style += q; const but = s.fait >= p.but && !s.reussi;
+    dire(s, "livre", { g: but ? 0 : payer(s, u + q), z: Z[0], x: m[0], y: m[1], net, lien: s.lien, n, T: [...T], froid: Z[0].genre === "froid" });
+    if (but) {
+      s.reussi = true; const g = prime(s); s.pts += g; dire(s, "prime", g); s.primes = primes(s); fin(s, true);
+    }
   }
   function tournerArmoire(s) {
     for (const l of s.lots) l.x = colonne(s, l.x + 1); for (const z of s.zones) z.cel = new Set([...z.cel].map(i => Math.floor(i / s.C) * s.C + (i % s.C + 1) % s.C)); regriller(s); s.tourneT = 0.45; dire(s, "tapis");
     const l = s.main; if (l) while (l.y > -6 && cogne(s, l.cel, l.x, l.y)) l.y = Math.ceil(l.y - 1);
   }
   const avance = s => { const p = s.p; if (s.reussi) return 1; let m = 0; const G = new Map(); for (const z of s.zones) { const k = z.groupe || z.id + 0.5, q = G.get(k) || [0, 0], v = vides(s, z); q[0] += z.cel.size - v; q[1] += z.cel.size; G.set(k, q); } if (p.genre !== "perimes") for (const q of G.values()) m = Math.max(m, q[0] / q[1]); return Math.min(0.99, (Math.min(p.but, s.fait) + (p.genre === "silhouette" ? 0.9 * m : 0)) / p.but); };
-  // Tout juste réussi : 1 000 x coef ; le reste vient des primes, adoucies au-delà de 1 300 pour que le plafond reste rare.
-  // Les primes valent la part des lots posés proprement (dans une commande, sans case enfouie) : arroser l'armoire au hasard n'en tire presque rien.
-  const soin = s => bornes((s.propres / Math.max(1, s.st.lots) - 0.62) / 0.24, 0, 1);
-  function score(s) { const b = (s.bonus > 1300 ? 1300 + (s.bonus - 1300) * 0.6 : s.bonus) * soin(s), c = s.p.coef; const v = arr10(Math.min(3000, s.reussi ? 1000 + b : 800 * avance(s) + 0.35 * Math.min(b, 900)) * c); return s.haut = Math.max(s.haut || 0, v); }
+  const score = s => Math.min(3000 * s.p.coef, s.pts + (s.primes || []).reduce((a, q) => a + q[1], 0));
   function fin(s, reussi, panne) { if (s.fini) return; s.fini = true; s.panne = panne || ""; dire(s, "fin", reussi); }
 
   function unPas(s) {
     if (s.fini) { for (const l of s.lots) descendre(l); return; } const p = s.p, dt = DT; s.t += dt; s.reste -= dt; s.tourneT = Math.max(0, s.tourneT - dt);
     for (const l of s.lots) descendre(l, s);
     if (p.tourne) { s.tours -= dt; if (s.tours <= 0 && (!s.main || s.main.phase === "tenu")) { s.tours = p.tourne; tournerArmoire(s); } }
-    if (p.delai) for (const z of [...s.zones]) if (s.t - z.ne > z.delai && s.zones.includes(z)) { s.zones = s.zones.filter(y => y !== z && (!z.groupe || y.groupe !== z.groupe)); s.perdues++; s.serie = 0; dire(s, "perdue", { z, n: s.perdues }); if (s.perdues >= 3) return fin(s, false, "trois commandes perdues"); completer(s); }
+    if (p.delai) for (const z of [...s.zones]) if (s.t - z.ne > z.delai && s.zones.includes(z)) { s.zones = s.zones.filter(y => y !== z && (!z.groupe || y.groupe !== z.groupe)); s.perdues++; s.serie = 0; s.fautes++; dire(s, "perdue", { z, n: s.perdues }); if (s.perdues >= 3) return fin(s, false, "trois commandes perdues"); completer(s); }
     const l = s.main;
     if (!l) { s.pause -= dt; if (s.pause <= 0) prendre(s); }
     else if (l.phase === "tenu") {
@@ -262,7 +287,7 @@
   function descendre(l) { if (l.dec > 0) { l.vd += 46 * DT; l.dec -= l.vd * DT; if (l.dec <= 0) { l.dec = 0; l.vd = 0; l.choc = 1; } } if (l.choc) l.choc = Math.max(0, l.choc - DT * 6); }
   // Temps réel, petits pas fixes : le jeu va à la même allure sur tous les appareils.
   function pas(s, dt) { s.acc = Math.min(s.acc + dt, 0.5); while (s.acc >= DT) { s.acc -= DT; unPas(s); } }
-  const coeur = { plan, creer, unPas, pas, viser, pivoter, lacher, coups, utile, score, avance, vides, soin, cases, larg, haut, surface, libre, tombe, mulberry, POSES, FORMES, SILHOUETTES, RG, PT, NB: DESSINES.length };
+  const coeur = { TIRAGES, tirage, BAR, plan, creer, unPas, pas, viser, pivoter, lacher, coups, utile, score, enVue, avance, vides, cases, larg, haut, surface, libre, tombe, mulberry, POSES, FORMES, SILHOUETTES, RG, PT, NB: DESSINES.length };
   if (typeof module !== "undefined" && module.exports) { module.exports = coeur; return; }
   /* ================= Le dessin ================= */
   const { N, Y, O, P, G, W, monter, boucle, texte, vib } = PharmacoSocle, CR = "#FFFBF2", H = 640, HAUT = 44, BAS = 526, PRO = 0.87;
@@ -410,10 +435,10 @@
 
   /* ================= La partie ================= */
   function jouer(el, opt) {
-    const { cv, ctx, liberer } = monter(el, H), n = opt.niveau || 0, p = plan(n), s = creer(p), th = LIEUX[p.theme], S = Math.min(Math.floor(300 / p.C), Math.floor(330 / p.R)), geo = geometrie(p.C, p.R, S, (W - p.C * S) / 2, BAS - 13 - p.R * S), { X0, Y0 } = geo;
+    const { cv, ctx, liberer } = monter(el, H), n = opt.niveau || 0, p = plan(n), s = creer(p, opt.graine || tirage(n)), th = LIEUX[p.theme], S = Math.min(Math.floor(300 / p.C), Math.floor(330 / p.R)), geo = geometrie(p.C, p.R, S, (W - p.C * S) / 2, BAS - 13 - p.R * S), { X0, Y0 } = geo;
     const calme = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches), tactile = !!(window.matchMedia && matchMedia("(pointer: coarse)").matches) || "ontouchstart" in window, soir = n >= DESSINES.length && !p.nuit;
     const ALLEGE = { cran: 0, fige: false }, DEFINITION = [9, 1.6, 1.1], PAD = { x: 262, y: 548, w: 88, h: 80 };
-    let horl = 0, lance = false, clos = false, tFin = 0, minuterie = 0, dit = 0, affiche = 0, secousse = 0, msg = "", msgC = Y, msgT = -9, decor = null, rDecor = 0, logoVu = false, compteEclats = 0, pince = 0, chariot = 180, bande = 0, pad = 0, penche = 0, alerte = 0;
+    let horl = 0, lance = false, clos = false, tFin = 0, minuterie = 0, dit = 0, plus = 0, vuP = 0, secousse = 0, msg = "", msgC = Y, msgT = -9, decor = null, rDecor = 0, logoVu = false, compteEclats = 0, pince = 0, chariot = 180, bande = 0, pad = 0, penche = 0, alerte = 0;
     const vols = [], bulles = [], bouts = [], feux = [], ondes = [], poudre = [], eclairs = [], teintes = new Map(); let rang = 0;
     cv.setAttribute("aria-label", "Le quai des caisses. " + p.titre + " : " + p.objectif + ". Flèches gauche et droite pour déplacer le lot, flèche haut pour le tourner, flèche bas ou espace pour le poser.");
     const tz = z => { const k = z.groupe ? "g" + z.groupe : z.id; if (!teintes.has(k)) { const pris = new Set(s.zones.map(y => teintes.get(y.groupe ? "g" + y.groupe : y.id)).filter(v => v !== undefined).map(v => v % 3)); while (pris.has(rang % 3)) rang++; teintes.set(k, rang++); } return p.froid ? z.genre === "froid" ? "#7FD6FF" : "#FFB45A" : p.genre === "silhouette" ? "#FFE08A" : COM[teintes.get(k) % 3]; };
@@ -438,15 +463,16 @@
     const gerbe = (x, y, k, v, C) => { if (calme) return; if (ALLEGE.cran) k = Math.ceil(k / 2); for (let i = 0; i < k; i++) { const a = Math.random() * 6.283, w = v * (0.35 + Math.random() * 0.8); bouts.push({ x, y, vx: Math.cos(a) * w, vy: Math.sin(a) * w - v * 0.55, t: 0, m: 0.6 + Math.random() * 0.5, r: Math.random() * 6, w: Math.random() * 16 - 8, l: 2 + Math.random() * 3.6, c: C[i % C.length] }); } if (bouts.length > 120) bouts.splice(0, bouts.length - 120); };
     const poussiere = (l, k) => { if (calme) return; for (const [x, y] of l.cel) if (!l.cel.some(q => q[0] === x && q[1] === y + 1)) for (let i = 0; i < k; i++) poudre.push({ x: cx(l.x + x + Math.random()), y: cy(l.y + y + 1), vx: (Math.random() - 0.5) * 70, r: 2 + Math.random() * 4, t: 0, m: 0.35 + Math.random() * 0.2 }); if (poudre.length > 60) poudre.splice(0, poudre.length - 60); };
     const centre = l => [cx(l.x + larg(l.cel) / 2), cy(l.y - (l.dec || 0) + haut(l.cel) / 2)]; let tic = -9; const petit = q => { if (horl - tic > 0.08) { tic = horl; vib(q); } }, tremble = v => { if (!calme) secousse = Math.max(secousse, v); };
+    const gain = v => { plus += v; return v ? " + " + v : ""; };                    // ce qui s'affiche est exactement ce qui est gagné en haut
     const JOUE = {
       glisse: () => petit("tic"), tourne: () => petit("tic"), leve: () => {}, prend: () => { pince = 1; bande = 1; if (souris !== null) viser(s, colDe(souris)); }, lache: () => { pince = -1; }, bute: l => { bulle(centre(l)[0], centre(l)[1] + 30, "Pas sur le poteau", "#FF9A80"); vib("rate"); },
-      pose: l => { l.choc = 1; poussiere(l, 3); vib("coup"); if (l.genre === "lourd") tremble(0.25); }, serie: e => { const [x, y] = centre(e.l); if (e.n >= 3) bulle(x, y, "Série × " + e.n, FETE[e.n % 5]); }, bonus: () => { annoncer("Série de 5 : sac de calage offert", "#7BE0B0"); vib("ok"); },
+      pose: l => { l.choc = 1; poussiere(l, 3); vib("coup"); if (l.genre === "lourd") tremble(0.25); }, serie: e => { const [x, y] = centre(e.l); bulle(x, y, gain(e.g).trim() + (e.n >= 3 ? "  série × " + e.n : ""), e.n >= 3 ? FETE[e.n % 5] : CR, e.n >= 3 ? 15 : 14); }, bonus: () => { annoncer("Série de 5 : sac de calage offert", "#7BE0B0"); vib("ok"); },
       hors: l => { const [x, y] = centre(l); bulle(x, y, "Hors commande : -" + RG.hors + " s", "#FF9A80"); vib("rate"); }, trou: e => { bulle(cx(e.c + 0.5), cy(surface(s, e.c)) - 6, "Trou : la commande s'allonge", "#FFB08A", 13); vib("rate"); },
       cale: l => { gerbe(centre(l)[0], centre(l)[1], 16, 130, ["#F4FFF2", "#B9E2BA"]); vib("ok"); }, refus: l => { const [x, y] = centre(l); renvoi(l, 1); bulle(x, y, "Mauvaise zone : -" + RG.refus + " s", "#FF9A80"); vib("rate"); }, casse: l => { const [x, y] = centre(l); gerbe(x, y, 22, 190, ["#BFFFF5", "#8FE0D8", "#FFFFFF", "#FFD866"]); bulle(x, y, "Verre cassé : -" + RG.casse + " s", "#FF9A80"); vib("rate"); tremble(0.14); },
-      bloquee: z => { const m = milieu(s, [...z.cel]); bulle(cx(m[0]), cy(m[1]), "Fermée par le verre", "#FF9A80"); }, tasse: e => { const [x, y] = centre(e.l); poussiere(e.l, 9); gerbe(x, y + S, 18, 170, ["#D9A25C", "#A98052", "#F2DFA8"]); bulle(x, y - 10, "Tassé !", Y, 18); vib("boum"); tremble(0.34); },
+      bloquee: z => { const m = milieu(s, [...z.cel]); bulle(cx(m[0]), cy(m[1]), "Fermée par le verre", "#FF9A80"); }, tasse: e => { const [x, y] = centre(e.l); poussiere(e.l, 9); gerbe(x, y + S, 18, 170, ["#D9A25C", "#A98052", "#F2DFA8"]); bulle(x, y - 10, "Tassé" + gain(e.g), Y, 18); vib("boum"); tremble(0.34); },
       part: e => { const l = e.l, [x, y] = centre(l); vols.push({ l, x, y, t: e.benne ? 0 : -Math.random() * 0.1, d: x > 180 ? 1 : -1, b: !!e.benne, c: Math.random() - 0.5 }); if (vols.length > 40) vols.shift(); },
-      livre: e => { const x = cx(e.x), y = cy(e.y), v = e.froid ? "#7FD6FF" : tz(e.z); for (const i of e.T) ondes.push({ x: cx(i % s.C), y: cy(Math.floor(i / s.C)), t: 0, c: v }); flash(x, y, v, 150, 0.7); gerbe(x, y, 26, 250, [v, CR, Y, "#7BE0B0"]); bulle(x, y, e.z.grande ? "Silhouette garnie !" : e.n ? e.n + (e.n > 1 ? " périmés évacués" : " périmé évacué") : "Commande partie !", CR, 17); if (e.net) bulle(x, y + 22, "Au cordeau !", "#7BE0B0", 16); if (e.lien > 1) annoncer("Livraisons enchaînées × " + e.lien, FETE[e.lien % 5]); vib(e.net || e.lien > 1 ? "bravo" : "ok"); tremble(0.1); },
-      deborde: v => { annoncer(v > 0 ? "Ça déborde ! Reste " + v + (v > 1 ? " essais" : " essai") : "Armoire débordée", "#FF8A70"); vib("rate"); tremble(0.3); }, benne: () => annoncer("La benne dégage le dessus", "#FF9A80"), perdue: e => { const m = milieu(s, [...e.z.cel]); bulle(cx(m[0]), cy(m[1]), "Trop tard !", "#FF8A70", 17); annoncer("Commande perdue : " + e.n + " sur 3", "#FF8A70"); vib("rate"); }, zone: () => {}, nette: () => annoncer("Armoire nette : prime", "#7BE0B0"), tapis: () => petit("tic"), echange: () => { bande = 1; },
+      livre: e => { const x = cx(e.x), y = cy(e.y), v = e.froid ? "#7FD6FF" : tz(e.z); for (const i of e.T) ondes.push({ x: cx(i % s.C), y: cy(Math.floor(i / s.C)), t: 0, c: v }); flash(x, y, v, 150, 0.7); gerbe(x, y, 26, 250, [v, CR, Y, "#7BE0B0"]); bulle(x, y, e.z.grande ? "Silhouette garnie" : e.n ? e.n + (e.n > 1 ? " périmés évacués" : " périmé évacué") : "Commande partie", CR, 17); if (e.g) bulle(x, y - 24, gain(e.g).trim(), Y, 20); if (e.net) bulle(x, y + 22, "Au cordeau !", "#7BE0B0", 16); if (e.lien > 1) annoncer("Livraisons enchaînées × " + e.lien, FETE[e.lien % 5]); vib(e.net || e.lien > 1 ? "bravo" : "ok"); tremble(0.1); },
+      deborde: v => { annoncer(v > 0 ? "Ça déborde ! Reste " + v + (v > 1 ? " essais" : " essai") : "Armoire débordée", "#FF8A70"); vib("rate"); tremble(0.3); }, benne: () => annoncer("La benne dégage le dessus", "#FF9A80"), perdue: e => { const m = milieu(s, [...e.z.cel]); bulle(cx(m[0]), cy(m[1]), "Trop tard !", "#FF8A70", 17); annoncer("Commande perdue : " + e.n + " sur 3", "#FF8A70"); vib("rate"); }, zone: () => {}, prime: g => annoncer("Prime d'objectif" + gain(g), "#7BE0B0"), tapis: () => petit("tic"), echange: () => { bande = 1; },
       fin: ok => { if (ok) { flash(180, 300, "#7BE0B0", 300, 1); gerbe(180, 280, 40, 330, FETE); } },
     };
     const renvoi = (l, d) => { const [x, y] = centre(l); vols.push({ l, x, y, t: 0, d: x > 180 ? 1 : -1, b: true, c: 0.4 * d }); };
@@ -501,7 +527,7 @@
       ctx.fillStyle = deg(ctx, 0, 0, 0, HAUT, ["#3A1A94", "#1C0552"]); ctx.fillRect(0, 0, W, HAUT); ctx.fillStyle = "#ECD567"; ctx.fillRect(0, HAUT - 2, W, 2); for (const [x, w] of [[5, 62], [71, 180], [255, 100]]) boite(ctx, x, 4, w, HAUT - 10, 8, "rgba(255,255,255,.1)");
       const sec = Math.max(0, Math.ceil(s.reste)), al = sec <= 10 && !clos; ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(20, 21, 9, 0, 6.3); ctx.stroke(); ctx.strokeStyle = al ? O : Y; ctx.beginPath(); ctx.arc(20, 21, 9, -1.57, -1.57 + 6.283 * bornes(s.reste / p.temps, 0, 1)); ctx.stroke(); texte(ctx, sec, 48, 22, 19, al ? "#FF9A70" : CR);
       const f = Math.min(p.but, s.fait); texte(ctx, NOMS[p.genre], 79, 13.5, 10, "#CFC0F5", "left"); texte(ctx, f + " / " + p.but, 244, 13.5, 13, Y, "right"); const l = 164 / p.but; for (let i = 0; i < p.but; i++) { const plein = i < f, part = i === f ? avance(s) * p.but - f : 0; boite(ctx, 79 + i * l, 23, l - 2.5, 10, 4, "rgba(10,2,40,.7)"); if (plein || part > 0.08) boite(ctx, 79 + i * l, 23, (l - 2.5) * (plein ? 1 : part), 10, 4, plein ? "#5FD3A0" : "#E8B23C"); }
-      texte(ctx, Math.round(affiche / 10) * 10, 348, 14, 16, Y, "right"); for (let i = 0; i < p.vies; i++) { const x = 344 - i * 15, on = i < s.vies; ctx.fillStyle = on ? "#ECB23C" : "rgba(255,255,255,.18)"; ctx.beginPath(); ctx.arc(x, 31, 5.4, 3.14, 6.3); ctx.lineTo(x + 7, 32.5); ctx.lineTo(x - 7, 32.5); ctx.fill(); }
+      texte(ctx, "ESSAIS", 348, 13.5, 10, "#CFC0F5", "right"); for (let i = 0; i < p.vies; i++) { const x = 344 - i * 15, on = i < s.vies; ctx.fillStyle = on ? "#ECB23C" : "rgba(255,255,255,.18)"; ctx.beginPath(); ctx.arc(x, 31, 5.4, 3.14, 6.3); ctx.lineTo(x + 7, 32.5); ctx.lineTo(x - 7, 32.5); ctx.fill(); }
     }
     function conseil() { if (lance || clos) return; boite(ctx, 22, 206, 316, 58, 16, "rgba(20,4,62,.9)"); ctx.strokeStyle = "rgba(236,213,103,.7)"; ctx.lineWidth = 1.5; ctx.stroke(); texte(ctx, n ? p.nouveau ? p.nouveau.split(" : ")[0].slice(0, 44) : p.objectif : "Remplissez les zones entourées", 180, 224, 13, CR); texte(ctx, tactile ? "Glissez, touchez pour tourner, tirez vers le bas" : "Souris ou flèches, clic pour tourner, espace pour poser", 180, 246, tactile ? 13 : 11.5, Y); }
 
@@ -522,7 +548,7 @@
       for (const e of bouts) { ctx.save(); ctx.globalAlpha = Math.max(0, 1 - e.t / e.m); ctx.translate(e.x, e.y); ctx.rotate(e.r); ctx.scale(1, 0.3 + 0.7 * Math.abs(Math.cos(e.r * 1.7))); ctx.fillStyle = e.c; ctx.fillRect(-e.l, -e.l * 0.6, e.l * 2, e.l * 1.2); ctx.restore(); }
       for (const b of bulles) { const u = b.t / 1.15; ctx.globalAlpha = u > 0.7 ? (1 - u) / 0.3 : 1; const z = b.k * (calme ? 1 : 1 + 0.35 * Math.max(0, 1 - b.t * 7)); ctx.font = "800 " + z + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const m = ctx.measureText(b.m).width / 2 + 8, x = bornes(b.x, m, W - m), y = Math.max(HAUT + 44, b.y - (calme ? 0 : u * 30)); ctx.lineJoin = "round"; ctx.strokeStyle = "#12033A"; ctx.lineWidth = 5; ctx.strokeText(b.m, x, y); ctx.fillStyle = b.c; ctx.fillText(b.m, x, y); } ctx.globalAlpha = 1;
       if (horl - msgT < 1.7 && !clos) { ctx.font = "800 15px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const w = ctx.measureText(msg).width + 34; ctx.globalAlpha = Math.min(1, (1.7 - horl + msgT) * 4); boite(ctx, 180 - w / 2, 527, w, 25, 12.5, "rgba(20,4,62,.96)"); ctx.strokeStyle = msgC; ctx.lineWidth = 1.6; ctx.stroke(); texte(ctx, msg, 180, 540.5, 15, msgC); ctx.globalAlpha = 1; }
-      conseil(); if (clos) { ctx.globalAlpha = calme ? 1 : Math.min(1, tFin / 0.25); boite(ctx, 46, 284, 268, 78, 20, "rgba(18,3,58,.94)"); const c = s.reussi ? "#7BE0B0" : O; ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.stroke(); const t = s.reussi ? "Quai libéré !" : s.panne.charAt(0).toUpperCase() + s.panne.slice(1); texte(ctx, t, 180, 311, t.length > 22 ? 17 : 21, c); texte(ctx, s.reussi ? s.reste >= 1 ? Math.floor(s.reste) + " s d'avance au camion" : "Juste avant la fermeture" : "Objectif à " + Math.floor(100 * avance(s)) + " %", 180, 339, 13.5, CR); ctx.globalAlpha = 1; }
+      conseil(); if (clos) { ctx.globalAlpha = calme ? 1 : Math.min(1, tFin / 0.25); boite(ctx, 46, 284, 268, 78, 20, "rgba(18,3,58,.94)"); const c = s.reussi ? "#7BE0B0" : O; ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.stroke(); const t = s.reussi ? "Quai libéré !" : s.panne.charAt(0).toUpperCase() + s.panne.slice(1); texte(ctx, t, 180, 311, t.length > 22 ? 17 : 21, c); texte(ctx, s.reussi ? s.reste >= 1 ? Math.floor(s.reste) + " s d'avance au camion" : "Juste avant la fermeture" : "Objectif à " + Math.floor(100 * avance(s)) + " %", 180, 339, 13.5, CR); const LP = s.primes || []; if (LP.length) { boite(ctx, 46, 368, 268, 14 + LP.length * 23, 16, "rgba(18,3,58,.94)"); ctx.lineWidth = 2; ctx.stroke(); LP.forEach((q, i) => { if (i >= vuP) return; texte(ctx, q[0], 60, 387 + i * 23, 13, CR, "left"); texte(ctx, "+ " + q[1], 300, 387 + i * 23, 14, Y, "right"); }); } ctx.globalAlpha = 1; }
       ctx.restore(); bandeau();
     }
 
@@ -544,10 +570,11 @@
     cv.addEventListener("pointerdown", bas); cv.addEventListener("pointermove", bouge); cv.addEventListener("pointerup", leve); cv.addEventListener("pointercancel", perdu); window.addEventListener("keydown", appui); window.addEventListener("keyup", relache); window.addEventListener("blur", oubli);
     const retirer = () => { window.removeEventListener("keydown", appui); window.removeEventListener("keyup", relache); window.removeEventListener("blur", oubli); };
 
+    let vue = -1; const annonceScore = (v, e) => { v = Math.min(v, 3000 * p.coef); e = Math.round((e || v) / 10) * 10; if (v === dit && e === vue) return; dit = v; vue = e; if (opt.onScore) try { opt.onScore(v, e); } catch (e) {} };
     function finir() {
       clos = true; oubli(); vib(s.reussi ? "bravo" : "fin"); const st = s.st, d = [], pl = (k, a, b) => k + " " + (k > 1 ? b : a);
-      if (!s.reussi) d.push(s.panne, "objectif à " + Math.floor(100 * avance(s)) + " %"); d.push(pl(st.commandes, "commande partie", "commandes parties")); if (st.cordeau) d.push(st.cordeau + " au cordeau"); if (st.liens) d.push(pl(st.liens, "enchaînée", "enchaînées")); if (st.serie > 2) d.push("série de " + st.serie + " lots"); if (s.reussi) d.push(Math.floor(Math.max(0, s.reste)) + " s gagnées");
-      const t = d.join(", "); minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin({ reussi: s.reussi, score: score(s), detail: t.charAt(0).toUpperCase() + t.slice(1), stats: Object.assign({}, st) }); }, 1500);
+      if (!s.reussi) d.push(s.panne, "objectif à " + Math.floor(100 * avance(s)) + " %"); d.push(pl(st.commandes, "commande partie", "commandes parties")); if (st.cordeau) d.push(st.cordeau + " au cordeau"); if (st.liens) d.push(pl(st.liens, "enchaînée", "enchaînées")); if (st.serie > 2) d.push("série de " + st.serie + " lots"); if (s.reussi) d.push(Math.floor(Math.max(0, s.reste)) + " s gagnées", "pour gagner plus : " + (s.fautes > 1 ? "aucun lot égaré" : s.style < 0.6 * p.st0 ? "remplissez sans dépasser et enchaînez" : "allez plus vite"));
+      const t = d.join(", "); minuterie = setTimeout(() => { arret(); liberer(); retirer(); opt.onFin({ reussi: s.reussi, score: score(s), detail: t.charAt(0).toUpperCase() + t.slice(1), stats: Object.assign({}, st) }); }, s.reussi ? 2600 : 1500);
     }
     // Cadence : sous 40 images par seconde pendant deux secondes, un cran de moins ; rendu si l'image n'y gagne rien (téléphone bridé à 30).
     let avant = 0, imgs = 0, cumul = 0, avantCran = 0;
@@ -556,15 +583,14 @@
     const arret = boucle(borne => {
       const ici = performance.now(), d = avant ? (ici - avant) / 1000 : borne, dt = d > 0.5 ? borne : d; avant = ici; cadence(d); horl += dt; secousse -= dt; pad -= dt; bande = Math.max(0, bande - dt * 5);
       if (!lance && horl > 9) lance = true; for (const [k, v] of touches) { let r = v - dt; if (r <= 0) { if (s.main) viser(s, s.cx + SENS[k]); r = 0.05; } touches.set(k, r); }
-      const l0 = s.main, v0 = l0 ? l0.vx : 0; if (decor && (lance || clos)) pas(s, dt); if (!clos && decor) { for (const e of s.evts) if (JOUE[e.k]) JOUE[e.k](e.v); s.evts.length = 0; const v = score(s); if (v !== dit) { dit = v; if (opt.onScore) try { opt.onScore(v); } catch (e) {} } if (s.fini) finir(); } if (clos) { tFin += dt; s.evts.length = 0; }
+      const l0 = s.main, v0 = l0 ? l0.vx : 0; if (decor && (lance || clos)) pas(s, dt); if (!clos && decor) { for (const e of s.evts) { if (JOUE[e.k]) JOUE[e.k](e.v); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k === "livre" && e.v.net ? "nette" : e.k, { combo: s.serie }); } s.evts.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: s.fini || s.reussi || !(s.reste > 0) ? 99 : s.reste }); annonceScore(s.pts, coeur.enVue(s)); if (s.fini) finir(); } if (clos) { tFin += dt; s.evts.length = 0; while (vuP < (s.primes || []).length && (calme || tFin > 0.5 + vuP * 0.4)) { const v = s.primes[vuP++][1]; plus += v; vib("tic"); annonceScore(dit + v, coeur.enVue(s)); } }
       const vit = s.main && s.main === l0 && dt ? (s.main.vx - v0) / dt : 0; penche += (bornes(vit * 0.012, -0.13, 0.13) - penche) * Math.min(1, dt * 14); let hm = 0; for (let c = 0; c < s.C; c++) if (c !== p.poteau) hm = Math.max(hm, s.R - surface(s, c)); alerte += ((hm >= s.R - 1 ? 1 : 0) - alerte) * Math.min(1, dt * 5);
-      affiche += (dit - affiche) * Math.min(1, dt * 9); if (Math.abs(dit - affiche) < 6 || dit < affiche) affiche = dit;
       for (const e of bouts) { e.vy += 520 * dt; e.x += e.vx * dt; e.y += e.vy * dt; e.r += e.w * dt; } for (const e of poudre) e.x += e.vx * dt; vieillir(bouts, dt); vieillir(poudre, dt); vieillir(bulles, dt, 1.15); vieillir(ondes, dt, 0.5); vieillir(feux, dt); vieillir(vols, dt, 0.75);
       dessiner();
     });
     try { cv.focus({ preventScroll: true }); } catch (e) {}
     const stop = () => { clos = true; clearTimeout(minuterie); arret(); liberer(); retirer(); };
-    stop.partie = s; stop.allege = ALLEGE; stop.geo = geo; Object.defineProperty(stop, "eclats", { get: () => compteEclats }); Object.defineProperty(stop, "lance", { get: () => lance, set: v => { lance = v; } });   // pour le banc d'essai seulement
+    stop.partie = s; stop.allege = ALLEGE; stop.geo = geo; stop.vue = () => ({ plus, score: dit }); Object.defineProperty(stop, "eclats", { get: () => compteEclats }); Object.defineProperty(stop, "lance", { get: () => lance, set: v => { lance = v; } });   // pour le banc d'essai seulement
     return stop;
   }
 
