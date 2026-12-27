@@ -70,7 +70,7 @@
   ];
   const TOURNEE = [["glace", "senestre", 6, "glace"], ["canyon", "abyssal", 7, "vent"], ["orbite", "boreale", 8], ["eclipse", "zenith", 6], ["abysse", "dextre", 8], ["miroir", "noctelune", 7, "miroir"], ["volcan", "titanor", 8, "geant"], ["arene", "zenith", 9, "champion"]];
   const NOMS_T = { glace: "Tournée : blizzard sur la glace", canyon: "Tournée : tempête au canyon", orbite: "Tournée : nuit en orbite", eclipse: "Tournée : l'éclipse totale", abysse: "Tournée : la fosse", miroir: "Tournée : reflets en série", volcan: "Tournée : la colère du titan", arene: "Tournée : la revanche de Zénith" };
-  const fr = v => String(v).replace(/\B(?=(\d{3})+$)/g, " "), LUS = {}, TIENT = [16, 13, 6.5, 6.5, 5.2, 4.2, 3.5, 3.3, 3.5, 3.8]; // TIENT : coups encaissés, sans compter ce qui se regagne
+  const fr = v => String(v).replace(/\B(?=(\d{3})+$)/g, " "), LUS = {}, TIENT = [16, 13, 6.5, 6.2, 5.4, 4.7, 4.8, 5, 5.5, 6.6]; // TIENT : coups encaissés, sans compter ce qui se regagne
   const lignes = S => S.map(l => l.split(" ").map(m => ({ att: m.replace("<", "").split(""), loin: m.includes("<") })));
   function duel(n) {
     n = Math.max(0, n | 0); if (LUS[n]) return LUS[n]; let L; const m = Math.min(n, 9), g = (a, b) => a + (b - a) * Math.pow(m / 9, 0.85);
@@ -84,8 +84,8 @@
   // Du total brut au score (tous deux ramenés au niveau 1). Par niveau : le brut de l'or, d'une première erreur, d'un sans-faute, d'un sans-faute précis, calculés par « calage » de l'étalon.
   // Seule la tranche de l'or au sans-faute se resserre : une vraie erreur laisse sous 2 440, le platine demande en plus la précision et la vivacité. Aux niveaux 1 et 2, l'or supporte deux petites erreurs.
   // e : ce que l'élan ajoute au brut ; il aide jusqu'à l'or, il n'achète pas le platine.
-  const PALIERS = [[2250, 2641, 2686, 2787], [2250, 2661, 2735, 2751], [2250, 2739, 2772, 2812], [2250, 2725, 2779, 2820], [2250, 2658, 2710, 2727], [2250, 2708, 2766, 2789], [2250, 2702, 2712, 2771], [2250, 2680, 2727, 2756], [2250, 2692, 2706, 2762], [2250, 2636, 2646, 2681], [2250, 2521, 2531, 2546], [2250, 2612, 2639, 2660], [2250, 2511, 2528, 2552]];
-  const DUR = [900, 960, 1040, 860, 1000, 1280, 1520, 1600, 1620, 1640]; // le brut qui vaut l'objectif : il monte avec les niveaux, pour qu'on ait à choisir de plus longs combos
+  const PALIERS = [[2250, 2643, 2688, 2788], [2250, 2660, 2732, 2754], [2250, 2741, 2768, 2812], [2250, 2725, 2779, 2822], [2250, 2657, 2709, 2724], [2250, 2707, 2762, 2789], [2250, 2702, 2712, 2771], [2250, 2680, 2696, 2754], [2250, 2693, 2706, 2755], [2250, 2640, 2650, 2684], [2250, 2545, 2558, 2589], [2250, 2611, 2628, 2643], [2250, 2502, 2533, 2555]];
+  const DUR = [900, 960, 1040, 900, 960, 1000, 860, 800, 780, 680]; // le brut qui vaut l'objectif : il monte avec les niveaux, pour qu'on ait à choisir de plus longs combos
   function valeur(v, n, e) {
     const [o, u, k, z] = PALIERS[Math.min(n, PALIERS.length - 1)], T = [[0, 0], [DUR[Math.min(n, 9)], 1000], [o, 2250], [u + e, 2430], [k + e, 2445], [z + e, 2510], [REG.sansFaute + e, 2700], [4000, 3000]];
     for (let i = 1; i < T.length; i++) if (v <= T[i][0]) { const [a, x] = T[i - 1], [b, y] = T[i]; return x + (y - x) * (v - a) / (b - a); } return 3000;
@@ -626,7 +626,7 @@
     const dit = (m, x, y, px, c, d) => { for (const o of mots.slice().sort((a, b) => b.y - a.y)) { const yo = o.y - (calme ? 0 : 22 * lisse(o.t / o.d)); if (Math.abs(o.x - x) < 90 && Math.abs(yo - y) < 20) y = yo - 21; } mots.push({ m, x: borne(x, 62, 298), y: borne(y, HAUT + (annonce && annonce.et ? 84 : 26), SOL + 8), px, c, t: 0, d: d || 0.9 }); if (mots.length > 6) mots.shift(); };
     let annonce = null, eclat = -9; const clamer = (m, m2, c, d, et) => { annonce = { m, m2, c, t: 0, d: d || 1.1, et }; if (et) mots.filter(o => o.y < HAUT + 94).sort((a, b) => b.y - a.y).forEach((o, i) => { o.y = HAUT + 96 + i * 20; }); }, trembler = v => { if (!calme) secousse = Math.max(secousse, v); };
     // Les sons vivent dans la table de la salle : on lui parle avec les noms qu'elle connaît.
-    let rangC = 0; const SONS = { lue: "parade", trompe: "las", garde: "saut", faux: "perdu", avancer: "saut", clash: "charge", clashFin: "speciale", rayonLui: "jet", renvoi: "parade", coupe: "referme", ecrase: "badaboum", percee: "encaisse", appel: "charge", defi: "ouvert", leve: "pose" };
+    let rangC = 0; const SONS = { lue: "parade", trompe: "las", garde: "saut", faux: "perdu", avancer: "saut", clash: "charge", clashFin: "speciale", rayonLui: "jet", renvoi: "parade", coupe: "referme", ecrase: "lourd", percee: "encaisse", appel: "charge", defi: "ouvert", leve: "pose" };
     function effets(S1, reel) {
       const a0 = S1.moi, b0 = S1.adv, ea = CORPS[a0.k].el, son = (nom, o) => { if (reel && window.PharmacoArcadeSon) PharmacoArcadeSon.evt(nom, o); }, vibre = m => { if (reel) vib(m); }, NEUFS = n < 3 ? 4 : 3;
       for (const e of S1.evt) { if (e.e === "ouvert") rangC = 0; else if (e.e === "touche" && !e.b.joueur) rangC++; const pv = e.e === "touche" && e.a.joueur && e.g && e.g.b === P_;
