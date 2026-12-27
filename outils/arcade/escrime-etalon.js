@@ -48,6 +48,10 @@ const TRICHES = {
 };
 function manche(n, joue, mem, graine) { const s = J.creer(n, graine, mem, mem.elan); let k = 0; while (!s.fini && k++ < 60000) { joue(s); J.pas(s, PAS); s.evt.length = 0; } mem.elan = J.score(s) >= 2250 * s.coef; return s; }
 const med = (T, u) => { T.sort((a, b) => a - b); return T.length ? Math.round(T[Math.floor(u * (T.length - 1))]) : 0; };
+// Pour equite.js : le profil expert est inventé lui aussi, un cran au-delà de l'adroit. graine règle l'épreuve, sel le joueur simulé et l'adversaire. ADVERSAIRE=1 : graine règle aussi ses réactions, au hasard dans le jeu.
+const PROFILS_E = Object.assign({ expert: { reac: 0.36, bruit: 0.04, lit: 0.985, vise: 0.75, justesse: 0.036, temps: 0.25, rate: 0.015, envie: 0.015, feinte: 0.65, rompt: 0.05, longue: 0.35 } }, PROFILS);
+module.exports = { J, PROFILS, pilote, manche, equite: { PROFILS: PROFILS_E, tirages: J.TIRAGES, jouer(p, n, graine, sel, forme) { g = sel; const s = manche(n, pilote(p, forme || Math.max(0.7, 1 + gauss() * 0.1)), {}, J.tour(n).mode || process.env.ADVERSAIRE ? graine : 1 + Math.floor(alea() * 1e9)); return { score: J.score(s), reussi: s.reussi, t: s.t }; } } };
+if (require.main !== module) return;
 const [, , a1, a2] = process.argv;
 if (a1 === 'triche') {
   const K = +a2 || 200; for (const nom in TRICHES) { let r = 0, m = 0, tot = 0, mt = 0; for (let i = 0; i < K; i++) { const mem = {}; let p = 0; for (let n = 0; n < 40; n++) { const s = manche(n, TRICHES[nom](), mem, 900 + i * 37 + n), v = J.score(s); p += v; if (!n) { r += s.reussi; m = Math.max(m, v); } if (!s.reussi) break; } tot += p; mt = Math.max(mt, p); } const T = []; for (let n = 1; n < NB; n++) { let q = 0, k = Math.ceil(K / 4); for (let i = 0; i < k; i++) q += manche(n, TRICHES[nom](), {}, 70 + i * 13 + n).reussi; T.push((n + 1) + ':' + Math.round(100 * q / k)); } console.log(nom.padEnd(30), 'niveau 1 :', (100 * r / K).toFixed(1) + ' %, meilleur', m, '| partie moyenne', Math.round(tot / K), 'meilleure', mt, '| pris à part (%)', T.join(' ')); }

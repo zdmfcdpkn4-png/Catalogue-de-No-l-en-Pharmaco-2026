@@ -3,11 +3,11 @@
 // salle après salle, comme dans la salle d'arcade. Ce sont des profils inventés, pas des mesures sur de vrais joueurs.
 // Usage : node outils/arcade/labyrinthe-etalon.js [parties par profil] ['{"allure":4.8}']
 const J = require(require('path').join(__dirname, '..', '..', 'arcade', 'jeux', 'labyrinthe.js')), RA = J.RA;
-const K = +(process.argv[2] || 200);
-for (const [k, v] of Object.entries(JSON.parse(process.argv[3] || '{}'))) RA[k] = v;
+const DIRECT = require.main === module, K = +(process.argv[2] || 200);
+if (DIRECT) for (const [k, v] of Object.entries(JSON.parse(process.argv[3] || '{}'))) RA[k] = v;
 
 // Les plans et les textes.
-(() => {
+if (DIRECT) (() => {
   let ko = 0; const dire = m => { ko++; console.log('PLAN INCORRECT :', m); };
   for (const [nom, P] of Object.entries(J.PLANS)) { const NC = P.e[0][0].length; P.e.forEach((rs, e) => { if (rs.length !== P.e[0].length) dire(nom + ' : étages de hauteurs différentes'); rs.forEach((r, i) => { if (r.length !== NC) dire(nom + ' étage ' + e + ' rangée ' + i + ' : largeur ' + r.length); }); }); if (NC > 15 || P.e[0].length > 18) dire(nom + ' : plus grand que 15 x 18'); }
   for (let n = 0; n < 40; n++) {
@@ -64,8 +64,8 @@ function decider(s, p, alea) {
   for (const d of ouv) { const v = danger[k0 + s.off[d]]; if (v > m) { m = v; dir = d; } }
   return dir;
 }
-function salle(p, n, vies, graine) {
-  const s = J.creer(n, vies, graine); let g = graine * 7 + 3, prochain = 0;
+function salle(p, n, vies, graine, sel) {
+  const s = J.creer(n, vies, graine); let g = sel === undefined ? graine * 7 + 3 : Math.imul(sel, 1597334677) >>> 1, prochain = 0;
   const alea = () => { g = (Math.imul(g, 1103515245) + 12345) & 0x7fffffff; return g / 0x7fffffff; };
   while (!s.fini) {
     if (p && s.t >= prochain) { prochain = s.t + p.reaction * (0.6 + 0.8 * alea()); s.j.veut = decider(s, p, alea); }
@@ -94,8 +94,12 @@ function profil(nom, p) {
   console.log('  durée s      ' + atteint.map((a, n) => (a ? String(Math.round(duree[n] / a)) : '-').padStart(5)).join(''));
   console.log('  score / base ' + atteint.map((a, n) => (a ? (pts[n] / a).toFixed(1) : '-').padStart(5)).join(''));
 }
+const PROFILS = { adroit: { reaction: 0.12, erreur: 0.02, vue: 3, chasse: 8 }, moyen: { reaction: 0.36, erreur: 0.14, vue: 2, chasse: 4 }, maladroit: { reaction: 0.6, erreur: 0.25, vue: 1 } };
+// Pour equite.js : le profil expert est inventé lui aussi, un cran au-delà de l'adroit. graine règle les germes, sel le joueur simulé ; pas de forme du jour ici.
+module.exports = { J, salle, equite: { PROFILS: Object.assign({ expert: { reaction: 0.09, erreur: 0.008, vue: 3, chasse: 10 } }, PROFILS), tirages: J.TIRAGES, jouer(p, n, graine, sel) { const s = salle(p, n, 0, graine, sel); return { score: J.score(s), reussi: s.reussi, t: s.t }; } } };
+if (!DIRECT) return;
 console.log('\n' + K + ' parties par profil (simulations) :', JSON.stringify(RA));
-profil('adroit', { reaction: 0.12, erreur: 0.02, vue: 3, chasse: 8 });
-profil('moyen', { reaction: 0.36, erreur: 0.14, vue: 2, chasse: 4 });     // à mi-chemin des deux autres
-profil('maladroit', { reaction: 0.6, erreur: 0.25, vue: 1 });
+profil('adroit', PROFILS.adroit);
+profil('moyen', PROFILS.moyen);     // à mi-chemin des deux autres
+profil('maladroit', PROFILS.maladroit);
 profil('immobile', null);

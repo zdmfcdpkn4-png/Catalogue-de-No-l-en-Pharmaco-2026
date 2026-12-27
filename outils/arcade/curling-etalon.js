@@ -9,12 +9,12 @@ const JOUEURS = {
   adroit: { doigt: 1.9, tient: 1.2, balai: 3.9, retard: .22, juge: .1, soin: 1, pense: .8, crochet: true },
 };
 const PX = .036, LEN = 112;
-function jouer(n, graine, J, mem, elan) {
-  const s = C.creer(n, graine, mem, elan), r = C.alea(graine * 7 + 3), g = () => C.gauss(r); let c = null, att = 0, t = 0, pro = 0, cote = 0;
+function jouer(n, graine, J, mem, elan, sel) {
+  const s = C.creer(n, graine, mem, elan, sel && sel * 31 + 7), r = C.alea((sel || graine) * 7 + 3), rS = sel && C.alea(sel * 13 + 5), g = () => C.gauss(r); let c = null, att = 0, t = 0, pro = 0, cote = 0;
   while (!(s.phase === 'fin' && s.t > .2) && t < 400) {
     C.avancer(s, C.PAS); t += C.PAS; s.ev.length = 0;
     if (s.phase === 'vise') {
-      if (!c) { c = r() < J.soin ? C.choisir(s, 0, null, { dx: .25, dd: .4, fin: !!J.crochet, effets: J.crochet && s.P.length ? [-1, 0, 1] : [0] }) : C.resoudre(s, 0, C.T, 0); if (s.p.genre === 'garde') { const G = s.P[0], cd = Math.sign(s.x0 - G.x) || 1; c = { ...C.resoudre(s, 0, C.T, 0), g: { y: G.y, x: G.x + cd * (.72 + (J.soin < 1 ? .08 : 0)) } }; c.xv = s.x0 + (c.g.x - s.x0) * C.T / c.g.y; } att = J.pense * (.7 + r() * .6); if (s.stock && !s.arme && (s.stock === 'gel' ? !c.sortie : c.sortie || s.P.some(q => q.y < 13.5))) C.armer(s); }
+      if (!c) { c = r() < J.soin ? C.choisir(s, 0, null, { r: rS,  dx: .25, dd: .4, fin: !!J.crochet, effets: J.crochet && s.P.length ? [-1, 0, 1] : [0] }) : C.resoudre(s, 0, C.T, 0); if (s.p.genre === 'garde') { const G = s.P[0], cd = Math.sign(s.x0 - G.x) || 1; c = { ...C.resoudre(s, 0, C.T, 0), g: { y: G.y, x: G.x + cd * (.72 + (J.soin < 1 ? .08 : 0)) } }; c.xv = s.x0 + (c.g.x - s.x0) * C.T / c.g.y; } att = J.pense * (.7 + r() * .6); if (s.stock && !s.arme && (s.stock === 'gel' ? !c.sortie : c.sortie || s.P.some(q => q.y < 13.5))) C.armer(s); }
       if ((att -= C.PAS) <= 0) { c.u = C.uDe(c.v) + g() * J.doigt / LEN - (c.sortie ? 0 : .012); c.vx = c.xv + g() * J.doigt * PX; c.fin = J.tient * (.75 + r() * .5); C.tirer(s, .05, s.x0); }
     } else if (s.phase === 'tire') {
       const k = Math.min(1, s.tenu / (c.fin * .7)); C.tirer(s, Math.max(.03, c.u * k), s.x0 + (c.vx - s.x0) * k); if (c.e && s.e !== c.e && k > .6) C.crochet(s, c.e);
@@ -42,6 +42,10 @@ function marteler(n, graine, M) {
   return { ok: !!s.reussi, score: C.score(s), t: s.temps, bloque: t >= 400 };
 }
 const moy = L => L.reduce((a, b) => a + b, 0) / Math.max(1, L.length), pc = x => (100 * x).toFixed(0).padStart(3) + ' %', med = L => [...L].sort((a, b) => a - b)[L.length >> 1];
+// Pour equite.js : l'expert, profil inventé, à peine au-delà de l'adroit. sel règle le joueur (et les réactions au hasard du jeu), graine l'épreuve.
+const JOUEURS_E = Object.assign({ expert: { doigt: 1.35, tient: 1.05, balai: 4.1, retard: .17, juge: .07, soin: 1, pense: .7, crochet: true } }, JOUEURS);
+module.exports = { jouer, JOUEURS, equite: { PROFILS: JOUEURS_E, tirages: C.TIRAGES, jouer(p, n, graine, sel, f) { const h = C.alea(sel * 5 + 1), k = f || Math.max(.6, 1 + C.gauss(h) * .18), x = jouer(n, graine, Object.assign({}, p, { doigt: p.doigt * k, retard: p.retard * k, juge: p.juge * k }), {}, false, sel); return { score: x.score, reussi: x.ok, t: x.t }; } } };
+if (isMainThread && require.main !== module) return;
 if (!isMainThread) { const d = workerData, co = 1 + d.n / 2; let r;
   if (d.quoi === 'niveau') { const L = Array.from({ length: d.N }, (_, i) => jouer(d.n, 1000 + i * 17 + d.n * 7919, JOUEURS[d.j], {})), k = L.filter(x => x.ok); r = { ok: k.length / L.length, sc: moy(k.map(x => x.score)) / co, max: Math.max(...L.map(x => x.score)) / co, t: moy(L.map(x => x.t)), tm: Math.max(...L.map(x => x.t)), b: L.filter(x => x.bloque).length, pts: moy(L.map(x => x.pts)), md: [1875, 2250, 2450].map(v => moy(k.map(x => +(x.score / co >= v)))) }; }
   if (d.quoi === 'duree') { const h = Array.from({ length: 30 }, (_, i) => marteler(d.n, 900 + i * 13, { u: [.1, 1], tient: 2, pause: 1.5, frotte: 3 })), z = marteler(d.n, 5, { absent: true }); r = { h: moy(h.map(x => x.t)), hm: Math.max(...h.map(x => x.t)), z: z.t, b: +z.bloque }; }

@@ -18,8 +18,8 @@ const PROFILS = {
   moyen: { tps: 0.068, biais: 0.015, reac: 0.21, main: 0.25, amorti: 0.8, vise: 0.88, lent: 1.8, etourdi: 0.025 },
   adroit: { tps: 0.042, biais: 0.005, reac: 0.165, main: 0.15, amorti: 1, vise: 0.98, lent: 1.3, etourdi: 0.008 },
 };
-function partie(P, n, graine, f, memoire, strat) {
-  const s = J.creer(n, graine, memoire); let ph = '', but = 0, hist = [], cmd = 0, tc = 0, quand = 0;
+function partie(P, n, graine, f, memoire, strat, reac) {
+  const s = J.creer(n, graine, memoire, reac); let ph = '', but = 0, hist = [], cmd = 0, tc = 0, quand = 0;
   while (!s.fini && s.t < 600) {
     const l = s.l, cle = s.phase + (l ? l.phase + l.fait : '') + s.levees;
     if (cle !== ph) { ph = cle; hist = []; tc = 0; cmd = 0; quand = s.t + P.lent * (0.6 + 0.8 * alea()); but = gauss() * P.tps * f + P.biais + (alea() < P.etourdi ? (alea() < 0.5 ? -1 : 1) * 0.35 : 0); }
@@ -43,6 +43,10 @@ function partie(P, n, graine, f, memoire, strat) {
   if (memoire) { memoire.secours = s.secours; memoire.eclat = s.eclat; } return s;
 }
 const med = (L, u) => { if (!L.length) return '-'; L.sort((a, b) => a - b); return Math.round(L[Math.floor(u * (L.length - 1))]); }, forme = () => Math.max(0.6, 1 + gauss() * 0.18);
+// Pour equite.js : l'expert, profil inventé, à peine au-delà de l'adroit. sel règle le joueur (et les réactions au hasard du jeu), graine l'épreuve.
+const PROFILS_E = Object.assign({ expert: { tps: 0.03, biais: 0, reac: 0.14, main: 0.11, amorti: 1, vise: 1, lent: 1.1, etourdi: 0.004 } }, PROFILS);
+module.exports = { J, partie, PROFILS, equite: { PROFILS: PROFILS_E, tirages: J.TIRAGES, jouer(p, n, graine, sel, f) { g = sel; const s = partie(p, n, graine, f || forme(), {}, undefined, sel * 31 + 7); return { score: J.score(s), reussi: s.reussi, t: s.t }; } } };
+if (require.main !== module) return;
 function tableau(par, K) { console.log('   réussite, durée, score médian et 95e centile ramenés au niveau 1 :', par.slice(0, 16).map((r, i) => r ? `${i + 1}: ${Math.round(100 * r.g / r.j)}% ${Math.round(r.t / r.j)}s ${med(r.sc, 0.5)}/${med(r.sc, 0.95)}` : '').join(' | ')); }
 if (ARG[0] === 'niveaux') {
   const K = +(ARG[1] || 80); for (const nom in PROFILS) { if (ARG[2] && ARG[2] !== nom) continue; for (let n = 0; n < 16; n++) { const c = {}, sc = []; let r = 0, t = 0, ess = 0, val = 0, parf = 0, rr = 0; for (let i = 0; i < K; i++) { const s = partie(PROFILS[nom], n, 300 + i * 91 + n, forme(), {}); r += s.reussi; t += s.t; if (s.reussi) sc.push(J.score(s) / s.p.coef); ess += s.levees; val += s.valides; parf += s.parfaits; for (const q of s.essais) rr += q.kg / J.forceDe(s.p, q.mv); for (const k in s.motifs || {}) c[s.motifs[k]] = (c[s.motifs[k]] || 0) + 1; }
