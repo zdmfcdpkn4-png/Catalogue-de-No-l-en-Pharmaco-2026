@@ -53,11 +53,11 @@
   // manche : tirs de chaque camp en séance ; doubles : rangs des tirs dont le ballon suivant part aussitôt ; equipe : on choisit son tireur ; neuf : fonction nouvelle pour le joueur.
   const DESSINES = [
     { titre: "L'échauffement", lieu: "pre", mode: "tirs", tirs: 6, but: 3, g: "rodage", types: T3, fen: 0.8, rmin: 0.12, neuf: "viser, enrouler" },
-    { titre: "La cour des livraisons", nouveau: "La feinte : balayez d'un côté, frappez de l'autre", lieu: "cour", mode: "tirs", tirs: 8, but: 3, g: "pendule", types: T3, fen: 0.7, rmin: 0.12, kv: 0.72, neuf: "feinte" },
-    { titre: "Le mur de flacons", nouveau: "Coup franc : l'effet contourne le mur", lieu: "stade", mode: "tirs", tirs: 8, but: 3, g: "rodage", d: 16.5, pos: [-3.5, 3.5, 0, 4.5, -4.5, 2, -2, 0], mur: 3, types: T3, fen: 0.65, rmin: 0.12, kv: 1.7, neuf: "coup franc" },
-    { titre: "Orage sur le Grand Filtre", nouveau: "Visez les panneaux : x3 en lucarne, x2 au ras du sol", lieu: "pluie", mode: "tirs", tirs: 9, but: 10, idee: "zones", g: "filtre", types: T4, fen: 0.6, rmin: 0.13, kv: 1.3, neuf: "boulet" },
+    { titre: "La cour des livraisons", bout: 0.76, nouveau: "La feinte : balayez d'un côté, frappez de l'autre", lieu: "cour", mode: "tirs", tirs: 8, but: 3, g: "pendule", types: T3, fen: 0.7, rmin: 0.12, kv: 0.72, neuf: "feinte" },
+    { titre: "Le mur de flacons", bout: 0.66, nouveau: "Coup franc : l'effet contourne le mur", lieu: "stade", mode: "tirs", tirs: 8, but: 3, g: "rodage", d: 16.5, pos: [-3.5, 3.5, 0, 4.5, -4.5, 2, -2, 0], mur: 3, types: T3, fen: 0.65, rmin: 0.12, kv: 1.7, neuf: "coup franc" },
+    { titre: "Orage sur le Grand Filtre", bout: 0.47, nouveau: "Visez les panneaux : x3 en lucarne, x2 au ras du sol", lieu: "pluie", mode: "tirs", tirs: 9, but: 10, idee: "zones", g: "filtre", types: T4, fen: 0.6, rmin: 0.13, kv: 1.3, neuf: "boulet" },
     { titre: "Le quart de finale", nouveau: "Séance : tirez, puis gardez la cage avec vos gants", lieu: "nuit", mode: "seance", manche: 5, g: "devin", types: T4, fen: 0.55, rmin: 0.13, adv: { T: 0.74, feinte: 0, nom: "Stérilisation" }, neuf: "arrêts" },
-    { titre: "L'heure dorée", nouveau: "La piquée, et le ballon d'or : cinq secondes pour doubler", lieu: "plage", mode: "tirs", tirs: 10, but: 10, idee: "or", g: "palet", types: T5, fen: 0.5, rmin: 0.14, kv: 1.03, neuf: "piquée" },
+    { titre: "L'heure dorée", bout: 0.54, coeurs: 0.9, nouveau: "La piquée, et le ballon d'or : cinq secondes pour doubler", lieu: "plage", mode: "tirs", tirs: 10, but: 10, idee: "or", g: "palet", types: T5, fen: 0.5, rmin: 0.14, kv: 1.03, neuf: "piquée" },
     { titre: "La salle blanche", nouveau: "Contre la montre : touchez les cibles mobiles", lieu: "salle", mode: "chrono", temps: 66, but: 15, g: "miroir", types: T5, fen: 0.5, rmin: 0.14, kv: 0.05, al: 0.15, neuf: "contre la montre" },
     { titre: "La demi-finale des neiges", nouveau: "Choisissez votre tireur. Et le viseur glisse !", lieu: "neige", mode: "seance", manche: 7, g: "pendule", glisse: 1, equipe: 1, types: T5, fen: 0.45, rmin: 0.14, kv: 1.15, kr: 0.85, adv: { T: 1, feinte: 0, nom: "Radiopharmacie" }, neuf: "choix du tireur" },
     { titre: "Le fantôme de la brume", nouveau: "Le doublé : deux ballons coup sur coup. Et un fantôme", lieu: "brume", mode: "tirs", tirs: 16, but: 8, idee: "fantome", g: "sortant", equipe: 1, doubles: [2, 6, 10, 13], types: T5, fen: 0.42, rmin: 0.15, neuf: "doublé" },
@@ -73,7 +73,7 @@
     { titre: "Tournée : la patinoire", lieu: "neige", mode: "seance", manche: 9, g: "filtre", glisse: 1, equipe: 1, adv: { T: 0.82, feinte: 0.5, nom: "Chambre froide" } },
   ];
   // Le barème, fois le coefficient : 1 000 quand l'objectif est atteint (environ un tir sur deux), puis les gestes. Repère : marquer à chaque tir, sans lucarne ni vert,
-  // vaut PLEIN de plus, donc la troisième étoile (2 000). SANS : prime du vrai sans-faute (aucun raté, tout au vert, tout bien placé, tout arrêté ; dès le niveau 2, trois lâchers sur quatre au cœur doré).
+  // vaut PLEIN de plus, donc la troisième étoile (2 000). SANS : prime du vrai sans-faute (aucun raté, tout au vert, tout bien placé, tout arrêté ; dès le niveau 2, trois lâchers sur quatre au cœur doré, neuf sur dix si `coeurs` le dit).
   const PLEIN = 1040, SANS = 100, serieDe = k => { let q = 0; for (let i = 0; i < k; i++) q += Math.min(4, 1 + i / 2); return q; };
   function tour(n) {
     const k = Math.max(0, n - DESSINES.length), b = n < DESSINES.length ? DESSINES[n] : TOURNEE[k % TOURNEE.length], L = Object.assign({ d: 11, mur: 0, vent: 0, lourd: 0, kv: 1, kr: 1, types: T5, fen: 0.38, rmin: 0.15 }, b);
@@ -228,7 +228,9 @@
   // Ce que vaut une prime k, en points du score : multiplicateur, échelle du niveau, moitié en mort subite.
   const points = (s, k) => { const L = s.L, sub = L.mode === "seance" && s.issues.length + s.eux.length - (s.adv ? 1 : 0) >= 2 * L.manche ? 0.5 : 1; return Math.round(k * s.mult * PLEIN / L.ref * sub * L.coef / 10) * 10; };
   // Avant l'objectif, le total reste sous 1 000 x coefficient ; ensuite, sous 3 000 x.
-  const encaisser = (s, p, mot) => { p = Math.max(0, Math.min(p, (s.obj ? 3000 : 990) * s.L.coef - s.total)); p = Math.floor(p / 10) * 10; s.total += p; s.gain += p; s.dit.push([mot, p]); };
+  // Passé la troisième étoile (2 000), un but ne rapporte plus que la part `bout` du niveau : la quatrième se mérite, le « + » affiché reste ce qui entre au score.
+  const freiner = (L, p, total) => { const libre = Math.max(0, 2000 * L.coef - total); return p > libre ? libre + (p - libre) * (L.bout || 1) : p; };
+  const encaisser = (s, p, mot, plein) => { p = Math.max(0, Math.min(plein ? p : freiner(s.L, p, s.total), (s.obj ? 3000 : 990) * s.L.coef - s.total)); p = Math.floor(p / 10 + 1e-6) * 10; s.total += p; s.gain += p; s.dit.push([mot, p]); };
   const primer = (s, k, mot) => { s.primes += k * s.mult; encaisser(s, points(s, k), mot); }, grimper = (s, k) => { s.mult = Math.min(4, s.mult + 0.5 * k); s.multMax = Math.max(s.multMax, s.mult); }, baisser = s => { s.mult = Math.max(1, s.mult - 0.5); }; // un raté coûte un cran, jamais tout
   const atteindre = s => { if (!s.obj && gagne(s)) { s.obj = true; s.avantObj = s.total; encaisser(s, 1000 * s.L.coef, s.L.mode === "seance" ? "Séance gagnée" : "Objectif atteint"); } };
   // Le plus que l'on puisse encore réunir en r tirs, et le tir décisif : celui qui donne la victoire ou l'élimination.
@@ -269,7 +271,7 @@
   // La cible mobile, là où elle sera quand le ballon arrivera : l'annonce et le compte se font sur cette place.
   const cibleA = (s, parf) => { const c = s.cible, T = TIRS[s.type].T * Math.pow(s.L.d / 11, 0.55) * (parf ? 0.94 : 1); return Object.assign({}, c, { x: c.cx + c.amp * Math.sin(c.p + c.w * (REG.frappe + T)) }); };
   // Le gain total d'un but : ses primes, puis celle de l'objectif s'il l'atteint, sous les mêmes plafonds que le score.
-  function gainDe(s, q) { let p = 0; const c = s.L.coef, mode = s.L.mode, pose = (k, obj) => { p += Math.floor(Math.max(0, Math.min(k, (obj ? 3000 : 990) * c - s.total - p)) / 10) * 10; }; for (const [k, mot] of q.lot) pose(points(s, k), s.obj); if (!s.obj && mode !== "seance" && (mode === "chrono" ? s.cibles + (q.cible ? 1 : 0) : Math.max(s.haut, s.pts + q.val)) >= s.L.but) pose(1000 * c, true); return p; }
+  function gainDe(s, q) { let p = 0; const c = s.L.coef, mode = s.L.mode, pose = (k, obj) => { p += Math.floor(Math.max(0, Math.min(freiner(s.L, k, s.total + p), (obj ? 3000 : 990) * c - s.total - p)) / 10 + 1e-6) * 10; }; for (const [k, mot] of q.lot) pose(points(s, k), s.obj); if (!s.obj && mode !== "seance" && (mode === "chrono" ? s.cibles + (q.cible ? 1 : 0) : Math.max(s.haut, s.pts + q.val)) >= s.L.but) pose(1000 * c, true); return p; }
   // L'annonce : ce que gagnera exactement le score si l'on lâche maintenant (au vert, tant que l'aiguille n'y est pas passée) ; ou ce qui empêche le but.
   function annonce(s) {
     const L = s.L, X = s.vx, Y0 = s.vy, x = X + s.vent, y = Math.max(RB, Y0 - L.lourd * (Y0 > 0.6 ? 1 : 0)), j = juger({ tir: { XA: x, YA: y } }); if (j !== "but") return { non: j === "dessus" || j === "barre" ? "Trop haut" : "Trop au bord" };
@@ -305,7 +307,7 @@
     if (i <= M && j <= M && !(i === M && j === M)) return a > b + M - j ? 1 : b > a + M - i ? -1 : 0;
     if (i !== j) return 0; if (a !== b) return a > b ? 1 : -1; return i >= M + 9 ? 1 : 0;
   }
-  const impeccable = s => (s.n < 1 || 4 * (s.piles || 0) >= 3 * s.issues.length) && !s.fautes && !s.ternes && s.issues.length > 0 && s.parfaits === s.issues.length && s.eux.length === s.arrets + (s.oufs || 0);
+  const impeccable = s => (s.n < 1 || (s.piles || 0) >= (s.L.coeurs || 0.75) * s.issues.length) && !s.fautes && !s.ternes && s.issues.length > 0 && s.parfaits === s.issues.length && s.eux.length === s.arrets + (s.oufs || 0);
   const sansFaute = s => Math.round(SANS * s.L.coef / 10) * 10;
   // Ce que montrent les étoiles pendant la partie : le score, plus la part déjà gagnée de ce que vaudrait l'arrivée au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, le score aussi.
   // Le chemin : buts ou doses sur l'objectif ; à la séance, buts marqués et tirs adverses manqués sur ce qu'il faut pour l'emporter.
@@ -313,7 +315,7 @@
     if (s.fini) return s.total; const L = s.L, u = L.mode === "seance" ? (s.buts + s.eux.filter(x => x !== "but").length) / (L.manche + 1) : (L.mode === "chrono" ? s.cibles : s.haut) / L.but, x = s.obj ? 1 : Math.min(0.95, u), y = L.mode === "chrono" ? x : Math.min(1, s.issues.length / (L.manche || L.tirs));
     return Math.min(3000 * L.coef, s.total + (s.obj ? 0 : x * 1000 * L.coef) + (impeccable(s) ? x * y * sansFaute(s) : 0));
   }
-  function finir(s, r) { s.bouquet = 0; if (r && impeccable(s)) { s.gain = 0; encaisser(s, sansFaute(s), "Sans faute"); s.bouquet = s.gain; s.evt.push("impeccable"); } s.fini = true; s.reussi = r; s.phase = "fin"; if (s.L.mode === "seance") s.evt.push(r ? "victoire" : "defaite"); }
+  function finir(s, r) { s.bouquet = 0; if (r && impeccable(s)) { s.gain = 0; encaisser(s, sansFaute(s), "Sans faute", 1); s.bouquet = s.gain; s.evt.push("impeccable"); } s.fini = true; s.reussi = r; s.phase = "fin"; if (s.L.mode === "seance") s.evt.push(r ? "victoire" : "defaite"); }
   function suite(s) {
     const L = s.L;
     if (L.mode === "seance") { const r = arbitre(s), M = L.manche; if (r < 0 && !s.acquis) return finir(s, false); if (r > 0 && !s.acquis) { s.acquis = true; s.gain = 0; s.dit = []; atteindre(s); s.lot = s.gain; s.evt.push("acquis"); } // gagnée d'avance : les tirs restants se jouent pour les points
