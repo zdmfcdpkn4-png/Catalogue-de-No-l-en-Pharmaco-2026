@@ -123,7 +123,7 @@ window.PharmacoArcadeSon = (() => {
       if (t - (J.der[nom] || -9) < .045) return true; J.der[nom] = t; const cote = Number(d.cote) || 0; let q = t;
       if (e.x === "parade") { creuser(16, .05, t); q = t + .045; } // un blanc avant l'impact ; le jeu, lui, n'attend pas
       for (const k of [].concat(e.s || [])) { const S = A.sons[k], i = Math.floor(Math.random() * S.v), fievre = e.frappe && J.palier === 3; voix(e.propre && e.x === "faute" ? "alertes" : "joueur", son(J.g, A, k, i, fievre), q, dB((e.n || 0) + 6 * (force - .6)), J.vit * (A.ton || 1) * (e.monte ? demi(GAMME[borne((d.rang || 1) - 1, 0, 10)]) : e.haut ? demi(GAMME[Math.min(5, degre(Math.max(1, J.combo)) >> 1)]) : 1) * (1 + S.d * (2 * Math.random() - 1)) * (1 - .05 * (force - .6)), cote); }
-      if (e.gamme && d.rang) voix("joueur", note(borne(d.rang - 1, 0, 10)), q + .03, .8, J.vit, cote * .5);
+      if (e.gamme && d.rang) voix("joueur", note(d.rang < 12 ? Math.max(0, d.rang - 1) : [7, 10, 8, 9][d.rang % 4]), q + .03, .8, J.vit, cote * .5);
       if (e.p) voix("joueur", note(degre(Math.max(1, J.combo))), q + (e.s ? .03 : 0), dB(e.p === 1 ? 0 : e.p) * (e.n ? dB(e.n) : 1), J.vit, cote * .5);
       if (e.x && !e.propre) { const k = e.x === "signal" ? "signal2" : e.x; voix(e.x === "faute" || e.x === "danger" ? "alertes" : "joueur", commun(k), q, dB(e.x === "danger" ? e.n || 0 : 0), e.x === "parade" ? 1 + .06 * (Math.random() - .5) : J.vit, e.x === "danger" ? cote : 0); }
       if (e.x === "faute") creuser(8, .25, q); else if (e.x === "danger") creuser(7, .16, q); else if ((e.s || e.p) && (e.n || 0) > -4) creuser(Math.min(5, PALIERS[J.palier][4] + (e.creux || 0)), .07, q);
