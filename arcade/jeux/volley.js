@@ -26,7 +26,7 @@
   };
   // Les attaquants : x (à gauche du passeur, renversé un point sur deux), z de frappe, T : durée de la passe, h : sa cloche, w : poids de la frappe.
   // Échelle de la part libre par niveau, réglée par volley-etalon.js montee.
-  const ECH = [1.1, 1.09, 1.07, 0.92, 1.17, 0.88, 0.97, 1.03, 0.89, 0.87, 0.93, 1.13];
+  const ECH = [1.1, 1.15, 1.15, 1, 1.17, 0.88, 0.97, 1.03, 0.92, 0.87, 0.97, 1.28];
   const POSTES = {
     ag: { nom: "aile", x: -2.15, z: -1.1, T: 1.22, h: 1.5, w: 1.05 }, ad: { nom: "aile", x: 2.15, z: -1.1, T: 1.22, h: 1.5, w: 1.05 },
     ce: { nom: "centre", x: -0.35, z: -0.95, T: 0.78, h: 0.42, w: 0.95 }, ar: { nom: "arrière", x: 1.3, z: -2.35, T: 1.08, h: 1.05, w: 1 },
@@ -51,8 +51,8 @@
     { titre: "Balle de set", court: "la balle de set", lieu: "arene", eq: "flacons", but: 13, eux: 13, depart: 5, ecart: 2, d: 9.6, opt: ["ag", "ce"], bloc: 2, coups: 4, contre: 1, appel: 1, feinteA: 0.2, nouveau: "Contre à deux : visez le bord des mains, block-out" },
     { titre: "L'attaque arrière sous la lune", court: "la plage de nuit", lieu: "lune", eq: "granules", but: 13, eux: 7, d: 10.4, opt: ["ag", "ce", "ar"], bloc: 2, coups: 4, contre: 1, voile: 0.2, appel: 1, feinteA: 0.25, double: "ar", nouveau: "L'attaque arrière, lancée de loin, vaut double" },
     { titre: "La séquence des Automates", court: "la séquence", lieu: "nuit", eq: "automates", but: 12, eux: 6, d: 11.8, opt: ["ag", "ce", "ar"], bloc: 2, coups: 4, contre: 1, appel: 1, feinteA: 0.25, lect: 0.5, seq: 1, nouveau: "Ligne, diagonale, feinte : le coup demandé vaut double" },
-    { titre: "Ballon d'or à quatre degrés", court: "les quatre degrés", lieu: "froid", eq: "ampoules", but: 12, eux: 7, d: 13.5, opt: ["ag", "ce", "ar"], bloc: 2, coups: 4, contre: 1, appel: 1, feinteA: 0.3, or: 1, nouveau: "Ballon d'or : cinq secondes pour marquer trois points" },
-    { titre: "La corde des Flacons", court: "la grande finale", lieu: "arene", eq: "flacons", but: 6, eux: 5, lim: 16, d: 15.4, opt: ["ag", "ce", "ar"], bloc: 2, coups: 4, contre: 1, appel: 1, feinteA: 0.3, lect: 0.4, corde: 1, nouveau: "Tir à la corde : chaque point tire, chaque faute relâche" },
+    { titre: "Ballon d'or à quatre degrés", court: "les quatre degrés", lieu: "froid", eq: "ampoules", but: 12, eux: 7, d: 12.6, opt: ["ag", "ce", "ar"], bloc: 2, coups: 4, contre: 1, appel: 1, feinteA: 0.3, or: 1, nouveau: "Ballon d'or : cinq secondes pour marquer trois points" },
+    { titre: "La corde des Flacons", court: "la grande finale", lieu: "arene", eq: "flacons", but: 5, eux: 5, lim: 16, d: 13, opt: ["ag", "ce", "ar"], bloc: 2, coups: 4, contre: 1, appel: 1, feinteA: 0.3, lect: 0.4, corde: 1, nouveau: "Tir à la corde : chaque point tire, chaque faute relâche" },
   ];
   const SUITE = [4, 6, 8, 5, 9, 7, 10];
   // La dureté : valeur au degré zéro, pas par degré, butée. Étalonnée par simulation (outils/arcade/volley-etalon.js).
@@ -180,7 +180,9 @@
     const T = s.T, E = s.elan, o = E.o, a = o.qui, e = ecartSaut(s) - s.cal, tot = e < 0; if (!oublie && Math.abs(e) < 0.16) { s.retards.push(e + s.cal); caler(s); } let q = oublie || s.appuis > 2 || s.tr - s.tenuT < 0.25 ? 0 : qualite(s, e), genre = coupDe(s, s.cible.x, s.cible.z); if (s.qR === 0 || !s.appuis) q = Math.min(q, 1); const de = [s.b[0], s.b[1], s.b[2]];
     if (q === 0) genre = !oublie && tot && T.coups > 1 ? "feinte" : genre === "feinte" ? "feinte" : "molle"; const sup = s.arme && q > 0; if (q > 0) s.arme = false; const barre = genre === "barre" || genre === "molle" && couvreMur(s, s.cible.x, s.cible.z);
     // Où elle tombe : dispersion, frappe longue quand on lève un peu tard, feinte ramenée derrière le filet.
-    const D = REG.disp[q] * (genre === "feinte" ? 0.7 : 1); let tx = s.cible.x + gauss(s) * D, tz = s.cible.z + gauss(s) * D; if (genre === "feinte") tz = borne(tz, 0.8, REG.court - 0.15); else if (q === 1 && !tot) tz += 0.35; if (genre === "molle") tz = Math.max(2.2, tz); const b = [tx, 0.12, tz], L = Math.hypot(tx - de[0], tz - de[2]);
+    const D = REG.disp[q] * (genre === "feinte" ? 0.7 : 1); let tx = s.cible.x + gauss(s) * D, tz = s.cible.z + gauss(s) * D; if (genre === "feinte") tz = borne(tz, 0.8, REG.court - 0.15); else if (q === 1 && !tot) tz += 0.35; if (genre === "molle") tz = Math.max(2.2, tz);
+    // Le viseur (ou le vent) peut dépasser la ligne, la frappe levée dans le vert non ; un peu à côté du vert, elle garde une petite marge d'erreur (contrôle : volley-pousse.js).
+    { const vert = !oublie && qualite(s, e) === 2, m = vert ? 0.08 : q ? -0.02 : -9; if (m > -1) { tx = borne(tx, m - HW, HW - m); tz = Math.min(tz, HD - m); } } const b = [tx, 0.12, tz], L = Math.hypot(tx - de[0], tz - de[2]);
     const Tv = genre === "feinte" ? (q ? 0.82 : 1.02) : genre === "lob" ? 0.98 - 0.05 * q : genre === "molle" ? 1.02 : L / (REG.vb[q] * o.w) * (sup ? 0.86 : 1), marge = genre === "feinte" ? 0.62 : genre === "lob" ? 0.8 : genre === "molle" ? 0.5 : 0.13;
     const cote = Math.abs(de[0]) > 1.1, sg = de[0] < 0 ? -1 : 1, coup = genre === "feinte" || genre === "lob" || genre === "blockout" ? genre : cote && tx * sg > HW - 1.25 ? "ligne" : (cote ? tx * sg < -0.7 : Math.abs(tx - de[0]) > 1.7) ? "diagonale" : "smash";
     voler(s, de, b, Tv, "frappe", cloche(de, b, marge, 0)); const r = s.tir = { q, just: Math.max(0, 1 - Math.abs(e) / (REG.parfait * T.fen)), genre, coup, sup, tot, oublie, poste: o.id, de, b, T: Tv, res: "", qui: a, fin: Tv, t0: s.t, or: s.or > 0, demande: demande(s) };
@@ -825,7 +827,7 @@
 
     /* --- En haut : les points du match, et l'idée du niveau s'il en faut un compteur --- */
     function tableau() {
-      ctx.fillStyle = "rgba(28,5,85,.8)"; ctx.beginPath(); ctx.roundRect(8, 8, W - 16, 32, 16); ctx.fill();
+      ctx.fillStyle = "rgba(28,5,85,.97)"; ctx.beginPath(); ctx.roundRect(8, 8, W - 16, 32, 16); ctx.fill();
       if (T.corde) { const x0 = 22, l = W - 118, X = q => x0 + l * (q + T.eux) / (T.but + T.eux), v = borne(s.corde, -T.eux, T.but); ctx.fillStyle = "rgba(255,251,242,.2)"; ctx.beginPath(); ctx.roundRect(x0, 18, l, 12, 6); ctx.fill(); ctx.fillStyle = v >= 0 ? "#5CF0A0" : "#FF5A45"; ctx.fillRect(Math.min(X(0), X(v)), 18, Math.abs(X(v) - X(0)), 12); ctx.fillStyle = C; for (let q = -T.eux; q <= T.but; q++) ctx.fillRect(X(q) - 0.8, q ? 21 : 14, 1.6, q ? 6 : 20); ctx.drawImage(E.bal, X(v) - 10, 14, 20, 20); texte(ctx, (v > 0 ? "+" : "") + v, W - 80, 25, 19, v >= 0 ? Y : "#FF9C86", "left"); texte(ctx, "reste " + Math.max(0, T.lim - s.faits.length), W - 20, 25, 11, C, "right"); return; }
       ctx.drawImage(E.bal, 14, 14, 20, 20); const g = s.pour >= T.but && !T.ecart; texte(ctx, s.pour + "", 40, 25, 23, g ? "#5CF0A0" : Y, "left"); ctx.font = "800 23px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = ctx.measureText(s.pour + "").width; texte(ctx, T.ecart ? "à" : "/ " + T.but, 46 + l, 26, 14, C, "left"); if (T.ecart) { texte(ctx, s.contre + "", 66 + l, 25, 23, "#FF9C86", "left"); texte(ctx, T.but + " points, 2 d'écart", W - 20, 25, 12, C, "right"); return; }
       // Les points d'en face : autant de croix qu'on peut encore leur laisser.
