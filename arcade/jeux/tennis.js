@@ -56,9 +56,9 @@
     { tour: "Huitième", nom: "la pluie dorée", lieu: "terre", surf: "kaolin", adv: ["centri"], d: 4.5, but: 98, top: 322, or3: 8.2, eps: [["smash", 10, 1], ["smash", 11, 1.13], ["smash", 12, 1.26]], nouveau: "Le smash : courez dessous, frappez avant le sol" },
     { tour: "Quart", nom: "la survie", lieu: "laverie", surf: "mouille", adv: ["bras"], d: 5.5, but: 60, top: 170, or3: 3.6, eps: [["survie", 34, 1]], nouveau: "La série : plus elle dure, plus elle rapporte" },
     { tour: "Demi", nom: "l'autoclave", lieu: "bloc", surf: "tapis", adv: ["autoclave"], d: 12.7, dm: 13, ref: 110, jeux: 1, service: 1, x: { use: 0.9, err: 0.5, v: 1.05, D: 0.68, att: 0.5, ecl: 0.35 }, nouveau: "Un vrai match, et un coup de plus : le coupé" },
-    { tour: "Finale", nom: "l'isolateur", lieu: "central", surf: "paillasse", adv: ["isolateur"], d: 12, dm: 14, ref: 190, jeux: 1, pts: 5, service: 1, net: 0.6, x: { use: 0.7, err: 0.45, fen: 0.95, v: 1.02, D: 0.65, att: 0.5, ecl: 0.35 }, nouveau: "Le lob : il monte au filet, visez le fond" },
+    { tour: "Finale", nom: "l'isolateur", lieu: "central", surf: "paillasse", adv: ["isolateur"], d: 12, dm: 14, ref: 210, jeux: 1, pts: 5, service: 1, net: 0.6, x: { use: 0.7, err: 0.45, fen: 0.95, v: 1.02, D: 0.65, att: 0.5, ecl: 0.35 }, nouveau: "Le lob : il monte au filet, visez le fond" },
     { tour: "Double", nom: "la paire", lieu: "jardin", surf: "kaolin", adv: ["pilulier", "centri"], d: 21, ref: 230, duo: 1, jeux: 1, pts: 5, x: { use: 0.6, err: 0.5, fen: 0.8, D: 0.75, att: 0.5, ecl: 0.4 }, nouveau: "À deux : posez le doigt du côté où la balle tombe" },
-    { tour: "Exhibition", nom: "le grand mur", lieu: "zac", surf: "resine", adv: ["bras"], d: 7, but: 52, top: 138, or3: 5.5, mur: 3, bouge: 1, x: { fen: 0.76 }, eps: [["casse", 10, 1.05], ["casse", 11, 1.18], ["casse", 12, 1.3]], nouveau: "Le mur bouge, et le coupé vide l'étagère du bas" },
+    { tour: "Exhibition", nom: "le grand mur", lieu: "zac", surf: "resine", adv: ["bras"], d: 7, but: 52, top: 132, or3: 5.5, mur: 3, bouge: 1, x: { fen: 0.76 }, eps: [["casse", 10, 1.05], ["casse", 11, 1.18], ["casse", 12, 1.3]], nouveau: "Le mur bouge, et le coupé vide l'étagère du bas" },
     { tour: "Gala", nom: "le pot-pourri", lieu: "bloc", surf: "tapis", adv: ["autoclave"], d: 8, but: 98, top: 306, or3: 5.2, mur: 2, x: { fen: 0.76 }, eps: [["court", 7, 1.05], ["cibles", 7, 1.12], ["smash", 9, 1.15], ["radar", 7, 1.15], ["casse", 8, 1.22]], nouveau: "L'amorti ouvre le bal, puis tout s'enchaîne" },
     { tour: "Grand chelem", nom: "le boss", lieu: "central", surf: "mouille", adv: ["isolateur"], d: 8, dm: 11, ref: 180, boss: 1, pv: [9, 7], pts: 99, service: 1, x: { use: 0.5, err: 0.4, fen: 0.72, v: 1.02, D: 0.65, att: 0.5, ecl: 0.35 }, nouveau: "Sa barre de vie : il change de jeu à chaque tiers" },
   ];
@@ -369,7 +369,7 @@
     else {
       // Un match : la part de frappes pile, les frappes justes, les points perdus, le temps, le multiplicateur tenu et les beaux points font la prime de victoire, jusqu'à 1 500 et un peu plus.
       const PM = T.boss ? 5 : T.jeux * T.pts, c = Math.max(1, s.coups), st = s.stats, Q = 0.38 * s.bil.piles / c + 0.17 * s.justes / c + 0.25 * Math.pow(Math.max(0, 1 - s.perdus / (T.boss ? T.pv[1] : PM)), 1.3) + 0.14 * borne((T.ref - s.tr) / (T.ref * 0.55), 0, 1) + 0.22 * (s.bil.fin || 0) / c + 0.07 * borne((s.multS || 0) / c - 1, 0, 3) / 3 + 0.05 * Math.min(1, (st.aces + st.amortis + st.volees + st.lobs) / PM);
-      v = s.reussi ? 1000 + 1500 * Q : Math.min(980, 980 * st.points / (T.boss ? T.pv[0] : PM));
+      v = s.reussi ? 1000 + 1545 * Q : Math.min(980, 980 * st.points / (T.boss ? T.pv[0] : PM));
     } return Math.round(v * coef(s.n) / 10) * 10;
   }
   // Le score est une somme : chaque réussite y verse ce que dit le barème, dix points au moins ; ce que rend verser est exactement ce qui s'affiche. Avant l'objectif, moins de 1 000 x (1 + niveau / 2).
