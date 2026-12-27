@@ -10,6 +10,8 @@ Le pharmacien : « globalement l'objectif est d'avoir pour tous les jeux une sen
 - **Le temps compte, et se maîtrise** : chrono au centième quand c'est une course, temps restant qui rapporte ailleurs. Plusieurs façons de gagner du temps, chacune visible au moment où elle agit.
 - **Un score qui sépare** : débutant, moyen, bon et expert ont des scores nettement différents, et deux experts ne finissent pas à égalité. Pas de plafond atteint par un bon joueur ordinaire ; des écarts fins (centième, précision, prise de risque) se lisent dans le score.
 - **Le progrès se voit** : pendant la partie, l'écart à son record ; à la fin, ce qui a rapporté, ce qui a coûté, et une seule chose à améliorer la prochaine fois. La salle affiche déjà le record, les médailles et le rang : ne pas les refaire dans le jeu.
+- **Accessible d'abord** : quand la cible du maladroit et celle du moyen se contredisent, on protège le débutant. Repères : maladroit 85 % au niveau 1, au moins 25 % jusqu'au 6, pente douce ensuite ; moyen, 50 à 90 % atteignent le 5 et 15 à 35 % le 8. C'est le score, plus que l'élimination, qui départage. Platine : moins de 5 % pour l'adroit, 5 à 15 % pour l'expert.
+- **Un vrai doigt** : un écran ajoute un retard. Rejouer les profils avec 40 et 80 ms ; au besoin, recentrer le juge sur l'écart moyen des derniers gestes du joueur (exemple : `surf.js`), ce qui enlève le retard constant sans aider l'irrégulier.
 - **À prouver dans l'étalon** : quatre profils (maladroit, moyen, adroit, expert), leurs scores au même niveau (médianes bien séparées, égalités rares), et un joueur moyen qui s'améliore d'essai en essai quand sa précision progresse.
 
 ## 1. Le corps
