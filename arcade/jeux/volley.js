@@ -43,14 +43,14 @@
   const AILES = ["ag", "ad"], NIVEAUX = [
     { titre: "Échauffement au gymnase", court: "le gymnase", lieu: "gymnase", eq: "comprimes", but: 6, eux: 6, d: 2.4, opt: ["ag"], bloc: 0, coups: 1 },
     { titre: "L'ombre des Gélules", court: "l'ombre du contre", lieu: "gymnase", eq: "gelules", but: 7, eux: 6, d: 0.6, opt: AILES, bloc: 1, coups: 1, nouveau: "Le contre porte son ombre : visez à côté" },
-    { titre: "La plage à deux", court: "la plage", lieu: "plage", eq: "pommades", but: 9, eux: 8, d: 4.6, opt: AILES, duo: 1, bloc: 1, coups: 2, double: "feinte", nouveau: "Deux contre deux. La feinte, tout près du filet, vaut double" },
-    { titre: "Le contre en chambre froide", court: "la chambre froide", lieu: "froid", eq: "ampoules", but: 10, eux: 9, d: 4.7, opt: AILES, bloc: 1, coups: 2, contre: 1, double: "contre", nouveau: "À vous de contrer : posez, levez quand il frappe" },
+    { titre: "La plage à deux", court: "la plage", lieu: "plage", eq: "pommades", but: 9, eux: 8, d: 5.7, opt: AILES, duo: 1, bloc: 1, coups: 2, double: "feinte", nouveau: "Deux contre deux. La feinte, tout près du filet, vaut double" },
+    { titre: "Le contre en chambre froide", court: "la chambre froide", lieu: "froid", eq: "ampoules", but: 10, eux: 9, d: 5.2, opt: AILES, bloc: 1, coups: 2, contre: 1, double: "contre", nouveau: "À vous de contrer : posez, levez quand il frappe" },
     { titre: "Zones au soleil couchant", court: "le couchant", lieu: "couchant", eq: "sirops", but: 13, eux: 10, d: 7, opt: AILES, duo: 1, bloc: 1, coups: 3, contre: 1, zones: 1, nouveau: "Zones allumées x2 et x3, et le lob par-dessus le contre" },
-    { titre: "Passe éclair dans le noir", court: "la salle de nuit", lieu: "nuit", eq: "collyres", but: 12, eux: 8, d: 6.4, opt: ["ag", "ce"], bloc: 1, coups: 3, contre: 1, voile: 0.25, appel: 1, double: "ce", nouveau: "La passe rapide au centre prend le contre de vitesse" },
-    { titre: "Rafales sur le toit", court: "le toit", lieu: "toit", eq: "seringues", but: 9, eux: 6, d: 8.6, opt: ["ag", "ce"], bloc: 1, coups: 3, contre: 1, vent: 0.75, appel: 1, feinteA: 0.2, nouveau: "Le vent pousse le viseur : retenez-le" },
-    { titre: "Balle de set", court: "la balle de set", lieu: "arene", eq: "flacons", but: 13, eux: 13, depart: 5, ecart: 2, d: 9.6, opt: ["ag", "ce"], bloc: 2, coups: 4, contre: 1, appel: 1, feinteA: 0.2, nouveau: "Contre à deux, moins de monde derrière : visez le bord des mains" },
-    { titre: "L'attaque arrière sous la lune", court: "la plage de nuit", lieu: "lune", eq: "granules", but: 13, eux: 7, d: 10.9, opt: ["ag", "ce", "ar"], duo: 1, bloc: 1, coups: 4, contre: 1, voile: 0.2, feinteA: 0.25, double: "ar", x: { base: 1.6, vd: 1.2 }, nouveau: "Deux contre deux : lancez-vous de loin, l'arrière vaut double" },
-    { titre: "La séquence des Automates", court: "la séquence", lieu: "nuit", eq: "automates", but: 12, eux: 6, d: 11.8, opt: ["ag", "ce", "ar"], bloc: 2, coups: 4, contre: 1, appel: 1, feinteA: 0.25, lect: 0.5, seq: 1, nouveau: "Ligne, diagonale, feinte : le coup demandé vaut double" },
+    { titre: "Passe éclair dans le noir", court: "la salle de nuit", lieu: "nuit", eq: "collyres", but: 12, eux: 11, d: 5.6, opt: ["ag", "ce"], bloc: 1, coups: 3, contre: 1, voile: 0.25, appel: 1, double: "ce", nouveau: "La passe rapide au centre prend le contre de vitesse" },
+    { titre: "Rafales sur le toit", court: "le toit", lieu: "toit", eq: "seringues", but: 9, eux: 9, d: 6.2, opt: ["ag", "ce"], bloc: 1, coups: 3, contre: 1, vent: 0.75, appel: 1, feinteA: 0.2, nouveau: "Le vent pousse le viseur : retenez-le" },
+    { titre: "Balle de set", court: "la balle de set", lieu: "arene", eq: "flacons", but: 13, eux: 13, depart: 5, ecart: 2, d: 6.5, opt: ["ag", "ce"], bloc: 2, coups: 4, contre: 1, appel: 1, feinteA: 0.2, nouveau: "Contre à deux, moins de monde derrière : visez le bord des mains" },
+    { titre: "L'attaque arrière sous la lune", court: "la plage de nuit", lieu: "lune", eq: "granules", but: 13, eux: 13, d: 7.3, opt: ["ag", "ce", "ar"], duo: 1, bloc: 1, coups: 4, contre: 1, voile: 0.2, feinteA: 0.25, double: "ar", x: { base: 1.6, vd: 1.2 }, nouveau: "Deux contre deux : lancez-vous de loin, l'arrière vaut double" },
+    { titre: "La séquence des Automates", court: "la séquence", lieu: "nuit", eq: "automates", but: 12, eux: 11, d: 7.6, opt: ["ag", "ce", "ar"], bloc: 2, coups: 4, contre: 1, appel: 1, feinteA: 0.25, lect: 0.5, seq: 1, nouveau: "Ligne, diagonale, feinte : le coup demandé vaut double" },
     { titre: "Ballon d'or à quatre degrés", court: "les quatre degrés", lieu: "froid", eq: "ampoules", but: 12, eux: 7, d: 12.9, opt: ["ag", "ce", "ar"], bloc: 2, coups: 4, contre: 1, appel: 1, feinteA: 0.3, or: 1, nouveau: "Ballon d'or : cinq secondes pour marquer trois points" },
     { titre: "La corde des Flacons", court: "la grande finale", lieu: "arene", eq: "flacons", but: 5, eux: 5, lim: 16, d: 13, opt: ["ag", "ce", "ar"], bloc: 2, coups: 4, contre: 1, appel: 1, feinteA: 0.3, lect: 0.4, corde: 1, nouveau: "Tir à la corde : chaque point tire, chaque faute relâche" },
   ];
@@ -259,13 +259,14 @@
   const etat = s => issue(s.T, s.pour, s.contre, s.corde, s.faits.length), balle = s => s.ph === "fiche" ? 0 : issue(s.T, s.pour + 1, s.contre, s.corde + 1, s.faits.length + 1) > 0 ? 1 : issue(s.T, s.pour, s.contre + 1, s.corde - 1, s.faits.length + 1) < 0 ? -1 : 0;
   // Le score est une seule somme : chaque point gagné y verse ce qu'il annonce sous son mot. La qualité des coups et le multiplicateur font la part libre.
   // Avant la victoire : 480 pour le chemin fait et un quart de la part libre, toujours sous 1 000. Au point de la victoire, la prime complète : 1 000, toute la part libre et l'écart. Le tout fois l'échelle.
+  const BOUT = [1, 0.88, 0.82, 0.76, 0.88, 0.86, 0.82, 0.88, 0.79, 0.77]; // passé la troisième étoile (2 000), la part des points qui compte encore, par niveau : la quatrième se mérite
   function libre(s) {
     const T = s.T, n = s.stats.points, b = Math.max(0, s.bonus - REG.pts.base * n) * REG.ech * (ECH[s.n] || 1) / (T.corde ? 5 : Math.max(4.2, (T.but - (T.depart || 0)) * (T.zones || T.double || T.seq || T.or ? 0.72 : 1)));
     return b + (s.reussi ? 45 * Math.max(0, (T.corde ? 0 : T.ecart ? s.pour - s.contre - 1 : T.eux - s.contre)) : 0);
   }
   function verser(s) {
     const T = s.T, l = libre(s), u = T.corde ? borne(s.corde / T.but, 0, 1) * 0.5 + borne(s.stats.points / 10, 0, 1) * 0.5 : (s.pour - (T.depart || 0)) / (T.but - (T.depart || 0)), av = s.sco;
-    const v = s.reussi ? 1000 + (l < 1200 ? l : 1200 + 800 * (1 - Math.exp((1200 - l) / 900))) : Math.min(990, 480 * Math.min(1, u) + 0.24 * l); s.sco = Math.min((s.reussi ? 3000 : 990) * coef(s.n), Math.max(av + (s.gagnant > 0 ? 10 : 0), Math.round(v * coef(s.n) / 10) * 10)); return s.sco - av;
+    const w = 1000 + (l < 1200 ? l : 1200 + 800 * (1 - Math.exp((1200 - l) / 900))), v = s.reussi ? Math.min(w, 2000) + (BOUT[s.n] || 1) * Math.max(0, w - 2000) : Math.min(990, 480 * Math.min(1, u) + 0.24 * l); s.sco = Math.min((s.reussi ? 3000 : 990) * coef(s.n), Math.max(av + (s.gagnant > 0 ? 10 : 0), Math.round(v * coef(s.n) / 10) * 10)); return s.sco - av;
   }
   const score = s => s.sco;
   // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de la prime de victoire si l'on continue au même rythme. À la fin, c'est le score.
