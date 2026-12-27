@@ -26,12 +26,12 @@
   // pendules [x, y, ax, ay, r, période, genre] ; pilons [x, y, r, période, phase] ;
   // tubes { e, pts, s, v, c, g } : g "cata" (catapulte) ou "vis" (vis d'Archimède, axe et tours), boucles [x, y, r], radeaux [x, y, demi-largeur, demi-longueur, ax, ay, période], moulins [x, y0, y1, période], or : gélules d'or.
   const LIEUX = [
-    { cle: "hall", titre: "Le hall d'accueil", m: "moquette", marge: 4, trous: [
+    { cle: "hall", titre: "Le hall d'accueil", m: "moquette", marge: 5, trous: [
       { nom: "Bonjour, par ici", par: 2, d: [-28, 30], t: [30, 300], sol: [[[-75, 0], [75, 0], [75, 320], [50, 345], [-50, 345], [-75, 320]]], h: [["bosse", 0, 165, 72, 48, 13]], ronds: [[-42, 262, 11, "pot"]], or: [[62, 170]] },
       { nom: "Le coude du vestiaire", par: 2, d: [-85, 30], t: [95, 290], sol: [[[-130, 0], [-40, 0], [-40, 240], [135, 240], [135, 340], [-62, 340], [-130, 272]]], h: [["bosse", 10, 340, 60, 42, 14], ["bosse", 40, 240, 46, 34, 10]], or: [[-86, 296]] },
       { nom: "Les portes automatiques", par: 3, d: [0, 30], t: [0, 505], sol: [[[-75, 0], [75, 0], [75, 190], [118, 236], [118, 520], [70, 575], [-70, 575], [-118, 520], [-118, 236], [-75, 190]]], h: [["bosse", 0, 505, 74, 66, -13], ["bosse", 0, 96, 60, 40, 9], ["bosse", -74, 372, 44, 54, 11], ["bosse", 74, 372, 44, 54, 11]], murs: [[-75, 186, -30, 186], [30, 186, 75, 186]], portes: [[-30, 186, 30, 186, 5.2, 0, 0.6]], ronds: [[0, 318, 19, "pot"]], or: [[-50, 440]] },
     ] },
-    { cle: "inox", titre: "La paillasse inox", nouveau: "L'inox roule loin ; l'entonnoir avale et recrache", m: "inox", marge: 4, trous: [
+    { cle: "inox", titre: "La paillasse inox", nouveau: "L'inox roule loin ; l'entonnoir avale et recrache", m: "inox", marge: 5, trous: [
       { nom: "Le portoir oublié", par: 2, d: [20, 32], t: [-12, 345], sol: [[[-105, 0], [105, 0], [105, 340], [66, 385], [-66, 385], [-105, 340]]], ronds: [[-45, 135, 13, "flacon"], [45, 135, 13, "flacon"], [-20, 208, 13, "flacon"], [-62, 268, 13, "flacon"], [58, 268, 13, "flacon"]], or: [[-24, 240]] },
       { nom: "Le tour de l'évier", par: 3, d: [-45, 35], t: [48, 372], sol: [[[-130, 0], [130, 0], [130, 400], [110, 420], [-110, 420], [-130, 400]]], eau: [rect(-58, 142, 62, 268)], ponts: [[[-31, 138], [5, 138], [36, 272], [0, 272]]], ronds: [[100, 210, 10, "flacon"], [-100, 235, 10, "flacon"]], or: [[4, 210]] },
       { nom: "L'entonnoir de Büchner", par: 3, d: [-78, 30], t: [-66, 566], sol: [[[-125, 0], [125, 0], [125, 580], [90, 615], [-90, 615], [-125, 580]]], h: [["bosse", 34, 208, 86, 86, -34], ["bosse", -30, 480, 62, 46, 13]], eau: [rect(-127, 330, 127, 404)], ponts: [rect(-112, 326, -80, 408)], ronds: [[-94, 262, 12, "flacon"], [-46, 306, 11, "flacon"], [92, 316, 11, "flacon"], [-10, 540, 13, "flacon"]],
@@ -299,7 +299,7 @@
   /* ----- Les niveaux ----- */
   // Points au niveau 1. trous : les trous bouclés ; la prime du parcours complète à 1 000. Le reste est en plus : coups gardés, trous en un, gélules, temps (tout à `vif` secondes par trou, rien à tempsTrou).
   const PTS = { trous: 600, uns: 180, or: 300, temps: 300, tempsTrou: 26, vif: 6, secours: 2 };
-  const COUP = [122, 97, 125, 104, 145, 104, 125, 84, 80, 104];               // valeur d'un coup gardé, réglée par minigolf-etalon.js montee et medailles
+  const COUP = [102, 82, 125, 104, 145, 104, 125, 84, 80, 104];               // valeur d'un coup gardé, réglée par minigolf-etalon.js montee et medailles
   const CACHE = new Map();
   // Les reprises : des trous déjà appris reviennent, dans la glace et sur la matière du lieu, mêlés aux nouveaux. Trois trous au départ, six au bout.
   const REPRISES = { neige: [["inox", 1]], plage: [["inox", 2]], tubes: [["plage", 1]], neon: [["hall", 2], ["tubes", 0]], atelier: [["neon", 0], ["tubes", 1]], toit: [["atelier", 1], ["neon", 1]], serre: [["toit", 1], ["atelier", 0], ["plage", 2]], gala: [["serre", 0], ["toit", 0], ["neon", 2]] };
@@ -313,10 +313,12 @@
     return { n, tour, L, trous, par, coups, prix, coef: 1 + n / 2, nuit: tour > 0, vue: Math.max(70, 190 - 12 * n), titre: tour ? "Nuit : " + L.titre.replace(/^(La|Le|Les|L')\s?/, (m) => m.toLowerCase()) : L.titre, nouveau: tour === 1 && n === NB ? "Le parcours recommence de nuit, en miroir" : tour ? "" : L.nouveau || "" };
   }
   const terrainDe = (n, i) => { const v = Math.floor(n / NB), c = (v % 2) + (v ? "n" : "") + "/" + n % NB + "/" + i; let T = CACHE.get(c); if (!T) { T = terrain(plan(n).trous[i], LIEUX[n % NB]); CACHE.set(c, T); if (CACHE.size > 8 && typeof window !== "undefined") CACHE.delete(CACHE.keys().next().value); } return T; };
-  function creer(n, memoire) { const p = plan(n), s = { p, n, i: 0, t: 0, temps: 0, coups: 0, coupsT: 0, reste: p.coups, trous: 0, carte: [], or: 0, uns: 0, plouf: 0, bas: 0, secours: memoire && memoire.secours || 0, score: 0, retenu: 0, parts: { trous: 0, prime: 0, coups: 0, uns: 0, or: 0, temps: 0, chemin: 0 }, tTrou: 0, evts: [], pause: 0, fini: false, reussi: false, acc: 0 }; installer(s, 0); return s; }
-  function installer(s, i) { s.i = i; s.T = terrainDe(s.n, i); s.b = balle(s.T); s.sur = [s.b.x, s.b.y]; s.coupsT = 0; s.gel = (s.T.p.or || []).map(o => o.slice()); s.penT = 0; s.approche = 0; s.tTrou = s.temps; }
+  function creer(n, memoire) { const p = plan(n), s = { p, n, i: 0, t: 0, temps: 0, coups: 0, coupsT: 0, reste: p.coups, trous: 0, carte: [], or: 0, uns: 0, plouf: 0, bas: 0, secours: memoire && memoire.secours || 0, score: 0, retenu: 0, parts: { trous: 0, prime: 0, coups: 0, uns: 0, or: 0, temps: 0, chemin: 0 }, tTrou: 0, tPret: 0, hatifs: 0, hatifT: 0, evts: [], pause: 0, fini: false, reussi: false, acc: 0 }; installer(s, 0); return s; }
+  function installer(s, i) { s.i = i; s.T = terrainDe(s.n, i); s.b = balle(s.T); s.sur = [s.b.x, s.b.y]; s.coupsT = 0; s.gel = (s.T.p.or || []).map(o => o.slice()); s.penT = 0; s.approche = 0; s.tTrou = s.temps; s.tPret = 0; s.hatifT = 0; }
   const pret = s => !s.fini && s.pause <= 0 && s.b.etat === "pose" && s.reste > 0;
-  function tirer(s, vx, vy) { if (!pret(s)) return false; if (!surface(s.T.p, s.b.x, s.b.y, s.t)) s.sur = [s.b.x, s.b.y]; if (!frapper(s.b, vx, vy)) return false; s.coups++; s.coupsT++; s.reste--; s.evts.push({ k: "coup", v: Math.hypot(vx, vy) }); return true; }
+  // Un coup parti moins de POSE secondes après l'arrêt de la balle n'a pas été visé : le trou compte, mais ni la vitesse, ni le trou en un, ni ce coup au partage des coups gardés. Marteler ne paie pas.
+  const POSE = 0.45;
+  function tirer(s, vx, vy) { if (!pret(s)) return false; if (!surface(s.T.p, s.b.x, s.b.y, s.t)) s.sur = [s.b.x, s.b.y]; if (!frapper(s.b, vx, vy)) return false; if (s.tPret < POSE) { s.hatifs++; s.hatifT = 1; } s.tPret = 0; s.coups++; s.coupsT++; s.reste--; s.evts.push({ k: "coup", v: Math.hypot(vx, vy) }); return true; }
   const dix = v => Math.round(v / 10) * 10, vif = t => borne((PTS.tempsTrou - t) / (PTS.tempsTrou - PTS.vif), 0, 1);
   // Un gain : inscrit à sa ligne du bilan, versé aussitôt au score. Tant que le parcours n'est pas bouclé, le score reste sous 1 000 x l'échelle ; le surplus est retenu et versé avec la prime.
   function gagner(s, quoi, v, juste) {
@@ -325,11 +327,11 @@
   }
   function payerTrou(s) {                                                      // la balle est au fond : tout ce que ce trou rapporte, et au dernier la prime et les coups gardés
     const P = s.p.prix, nb = s.p.trous.length, av = s.score, L = []; s.objectif = s.trous === nb; if (s.objectif) { s.score += s.retenu; s.retenu = 0; }
-    gagner(s, "trous", P.trou); if (s.coupsT <= 1) gagner(s, "uns", P.un); gagner(s, "temps", P.temps * vif(s.temps - s.tTrou));
-    if (s.objectif) { gagner(s, "prime", 1000 * s.p.coef - s.parts.trous, true); gagner(s, "coups", s.reste * P.coup); } return s.score - av;
+    gagner(s, "trous", P.trou); if (!s.hatifT) { if (s.coupsT <= 1) gagner(s, "uns", P.un); gagner(s, "temps", P.temps * vif(s.temps - s.tTrou)); }
+    if (s.objectif) { gagner(s, "prime", 1000 * s.p.coef - s.parts.trous, true); gagner(s, "coups", s.reste * P.coup * (1 - Math.min(1, s.hatifs / Math.max(1, s.coups)))); } return s.score - av;
   }
   function unPas(s) {
-    if (s.fini) return; s.t += PAS; const b = s.b;
+    if (s.fini) return; s.t += PAS; const b = s.b; if (pret(s)) s.tPret += PAS;
     if (s.pause > 0) {
       s.pause -= PAS; if (s.pause > 0) return;
       if (b.etat === "dans") { if (s.i + 1 < s.p.trous.length && s.reste <= 0) perduTout(s); else if (s.i + 1 < s.p.trous.length) { installer(s, s.i + 1); s.evts.push({ k: "suivant" }); } else { s.fini = s.reussi = true; } }
@@ -337,7 +339,7 @@
       return;
     }
     if (!s.attend) s.temps += PAS; const avant = b.etat; physique(s.T, b, s.t, s.evts);
-    s.gel.forEach((o, i) => { if (o && prise(b, o)) { s.gel[i] = null; s.or++; s.evts.push({ k: "or", x: o[0], y: o[1], z: o[2] || 7, pts: gagner(s, "or", s.p.prix.or) }); } });
+    s.gel.forEach((o, i) => { if (o && prise(b, o)) { s.gel[i] = null; s.or++; s.evts.push({ k: "or", x: o[0], y: o[1], z: o[2] || 7, pts: gagner(s, "or", s.p.prix.or * (s.hatifT ? 0.4 : 1)) }); } });
     if (b.etat === "dans") { s.trous++; s.carte.push([s.coupsT, s.T.p.par]); if (s.coupsT <= 1) { s.uns++; if (s.secours < PTS.secours) { s.secours++; } } if (s.coupsT < s.T.p.par) s.bas++; s.pause = 1.5; s.evts.push({ k: "fini", coups: s.coupsT, par: s.T.p.par, pts: payerTrou(s) }); }
     else if (b.etat === "perdu") { s.plouf++; if (s.secours > 0) { s.secours--; s.evts.push({ k: "bouee" }); } else { s.reste = Math.max(0, s.reste - 1); s.coups++; s.coupsT++; s.evts.push({ k: "penalite" }); } s.pause = 0.95; }
     else if (b.etat === "pose" && avant !== "pose") { const C = chemin(s.T, b.clefs), d0 = C(...s.T.p.d), d = C(b.x, b.y); s.approche = Math.max(s.approche, d < 1e8 ? borne(1 - d / d0, 0, 1) : 0); if (s.reste <= 0) perduTout(s); }

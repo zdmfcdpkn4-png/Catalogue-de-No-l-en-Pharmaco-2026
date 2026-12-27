@@ -10,7 +10,7 @@
   const mulberry = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
   /* ================= Le cœur ================= */
-  const coef = n => 1 + n / 2, BAR = { lots: 500, groupe: 230, or: 120, range: 250, temps: 500, record: 200, propre: [400, 345, 300, 170, 0] };
+  const coef = n => 1 + n / 2, BAR = { lots: 500, groupe: 230, or: 120, range: 250, temps: 500, record: 200, propre: [400, 380, 365, 200, 0] };
   const REG = { paire: 0.4, marche: 108, charge: 0.05, grimpe: 96, saut: 278, g: 900, prise: 15, tampon: 0.15, sursis: 0.1, etourdi: 0.6, abri: 2.2, porte: 3,
     casseE: 1.7, repareE: 7, casseP: 0.55, repareP: 3.5, froid: 20, chuteF: 90 };
   // Un plan. duree : le chrono ; tb : bornes du bonus de temps (s) ; sols : [x1, x2, y, genre, vitesse du tapis] ; ech : [x, y du bas, y du haut, 1 si elle casse] ; plates : { l, v, pause, arrets: [[x, y], …] } (x : bord gauche)
@@ -98,7 +98,7 @@
 
   const dg = s => s.vague ? s.p.tout : s.p;                                         // les dangers en service
   // Même épreuve pour tous à un niveau donné (numéros choisis par outils/arcade/equite.js). Un tirage par sorte de hasard : ce que fait le joueur n'en décale aucun.
-  const TIRAGES = [8, 4, 6, 1, 0, 1, 4, 7, 7, 5];
+  const TIRAGES = [8, 5, 6, 3, 0, 1, 4, 7, 7, 5];
   const tirage = n => PharmacoSocle.graineNiveau ? PharmacoSocle.graineNiveau("etageres", n, TIRAGES[n]) : 1 + n;
   function creer(p, graine, reserve) {
     const G = (graine || 1) | 0, s = { p, t: 0, acc: 0, h: mulberry(G), hb: mulberry(G ^ 0x5bd1e995), hg: mulberry(G ^ 0x2f0b4c47), hp: mulberry(G ^ 0x71c9a8d3), vague: 0, total: 0, gains: [], grp: 0, limite: p.duree, jauge: p.duree, cmd: { gx: 0, gy: 0 }, saute: 0, sursis: 0, casques: (p.n < 6 ? 4 : 3) + (reserve ? 1 : 0), casquesMax: (p.n < 6 ? 4 : 3) + (reserve ? 1 : 0), etourdi: 0, abri: 0,

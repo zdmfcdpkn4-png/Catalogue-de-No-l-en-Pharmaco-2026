@@ -2,7 +2,7 @@
 
 Demande du pharmacien : « globalement l'objectif est d'avoir pour tous les jeux une sensation arcade avec un scoring et un temps qui va permettre de s'améliorer dans le temps pour une multitude de joueurs ».
 
-Hors de ce tableau, en refonte ailleurs : tennis, surf, hockey, gelule, plongeon, gym, biathlon, handball, athletisme, rugby, ski, kayak.
+Hors de ce tableau, en refonte ailleurs : surf, hockey, gelule, plongeon, gym, biathlon, handball, athletisme, rugby, ski, kayak.
 
 ## Comment c'est mesuré
 - `node outils/arcade/equite.js <jeu>` : les joueurs simulés de l'étalon rejouent le même niveau sur trente graines. **Ce sont des profils inventés, l'expert compris, pas de vrais joueurs** : les écarts entre bornes et entre versions comptent plus que les valeurs.
@@ -56,10 +56,8 @@ Le travail s'est arrêté sur la limite d'utilisation. Mesures sur le jeu d'orig
 | Borne | Niveaux | Étendue due à la graine, moyen/adroit | Réussite du moyen selon la graine (%) | Médianes maladroit/moyen/adroit/expert | Égalités entre experts (%) | Plafond adroit/expert (%) | Platine adroit/expert (%) |
 |---|---|---|---|---|---|---|---|
 | aviron | 1 ; 3 ; 5 ; 8 | 21/0 ; 0/206 ; 0/43 ; 0/112 | 100 à 100 ; 87 à 100 ; 43 à 69 ; 0 à 7 | 1080/1520/2400/2460 ; 595/1280/2265/2395 ; 600/682/2173/2380 ; 563/638/2089/2360 | 7,1 ; 1,9 ; 0,9 ; 0,7 | 0/0 ; 0/0 ; 0/0 ; 0/0 | 22/68,3 ; 3,7/20,3 ; 3/16 ; 2,3/16 |
-| badminton | 1 ; 3 ; 5 ; 8 | 138/130 ; 0/144 ; 242/163 ; 214/396 | 100 à 100 ; 85 à 100 ; 50 à 95 ; 20 à 60 | 1725/2060/2160/2180 ; 640/1713/2098/2230 ; 583/1613/2217/2247 ; 138/653/1597/2011 | 5,7 ; 1 ; 1,4 ; 0,2 | 0/0 ; 0/0 ; 0/0 ; 0/0 | 0/0 ; 1,7/0 ; 0/0 ; 4,2/9,2 |
 | boxe | 1 ; 3 ; 5 ; 8 | 28/60 ; 92/90 ; 140/75 ; 435/191 | 100 à 100 ; 100 à 100 ; 43 à 75 ; 18 à 50 | 1830/1970/2300/2440 ; 760/1758/2100/2155 ; 162/1563/2240/2265 ; 209/697/1998/2049 | 7,2 ; 1,2 ; 0,7 ; 0,5 | 0/0 ; 0/0 ; 0/0 ; 0/0 | 6/44,7 ; 0/0 ; 4,3/2,7 ; 0/0 |
 | caisses | 1 ; 3 ; 5 ; 8 | 178/170 ; 120/163 ; 0/129 ; 776/236 | 100 à 100 ; 92 à 100 ; 42 à 75 ; 0 à 75 | 1575/1890/2300/2360 ; 680/1523/1940/2080 ; 497/1438/2038/2217 ; 658/982/2363/2460 | 2,5 ; 0,6 ; 0,5 ; 0,4 | 0/0 ; 0/0 ; 0/0 ; 0,7/0,7 | 16/33,3 ; 1,3/2,7 ; 0,7/4 ; 37,3/52 |
-| curling | 1 ; 3 ; 5 ; 8 | 0/0 ; 241/0 ; 186/449 ; 381/489 | 100 à 100 ; 75 à 95 ; 63 à 88 ; 25 à 74 | 1370/1745/2120/2250 ; 1560/1773/2125/2123 ; 868/1773/2018/2138 ; 629/900/1799/1854 | 2,6 ; 1,1 ; 3,4 ; 6 | 0/0 ; 0,8/2,5 ; 1,7/1,7 ; 0/0 | 1,7/9,2 ; 6,7/11,7 ; 6,7/10 ; 8,3/15 |
 | escalade | 1 ; 3 ; 5 ; 8 | 0/43 ; 39/25 ; 330/0 ; 0/0 | 100 à 100 ; 100 à 100 ; 70 à 100 ; 39 à 70 | 1345/1950/2365/2440 ; 850/1733/2230/2418 ; 627/1480/2060/2248 ; 744/1303/2004/2292 | 5,8 ; 2,1 ; 1,3 ; 0,3 | 0/0 ; 0/0 ; 0/0 ; 0/0 | 14,4/48,8 ; 0/32,5 ; 0/0 ; 0,6/11,3 |
 | etageres | 1 ; 3 ; 5 ; 8 | 71/306 ; 0/263 ; 591/358 ; 668/886 | 100 à 100 ; 88 à 100 ; 69 à 100 ; 50 à 88 | 1975/2140/2710/2730 ; 1738/1830/1950/1780 ; 1313/1927/2423/2395 ; 1910/1711/2144/2277 | 7,1 ; 3,6 ; 1,9 ; 0,4 | 0/0 ; 0/0 ; 0/0 ; 0/0 | 90/89 ; 0/0 ; 44/38 ; 13/20 |
 | haies | 1 ; 3 ; 5 ; 8 | 0/62 ; 0/66 ; 242/60 ; 78/85 | 100 à 100 ; 75 à 94 ; 50 à 94 ; 62 à 88 | 1380/1765/2220/2320 ; 1120/1750/2290/2375 ; 1133/1897/2300/2400 ; 1031/1591/2164/2272 | 2,9 ; 1,3 ; 1,1 ; 0,6 | 0/0 ; 0/0 ; 0/0 ; 0/0 | 0,7/4 ; 8,3/25 ; 6,7/29,7 ; 0/1 |
@@ -105,3 +103,20 @@ Propositions, de la plus utile (5) à la moins utile (1). Rien de cela n'est fai
 - **2** Bowling : Donner quelques points au temps de visée restant, pour que la vitesse départage deux totaux égaux sur 300.
 - **2** Escrime : Annoncer d'un mot et d'un nombre les points du temps restant, gagnés en fin d'assaut sans rien à l'écran.
 - **2** Pharmadoku : Afficher pendant la partie les points qui fondent avec le chrono, et « Dossier faux : moins 30 s », pour que le lien entre temps et score se voie.
+
+## Lot de précision : bowling, minigolf, curling, volley, tennis, badminton
+Ces six bornes ont été reprises après le tableau ci-dessus, dont les chiffres ne valent plus pour elles. Toujours des joueurs simulés, pas de vrais joueurs. Chaque étalon a une commande `montee` (étapes, durée, joueur sans faute, gains faux ou muets).
+
+- **Score** : une seule somme. Le « + points » écrit dans le jeu est exactement ce que la barre du haut gagne ; moins de 1 000 x (1 + niveau / 2) avant l'objectif, puis une prime nommée. Zéro gain faux ou muet dans les étalons. Le tennis compte ses épreuves en « marques », pour ne pas afficher deux totaux de points.
+- **Même parcours pour tous** : au curling, au volley, au tennis et au badminton, volants, balles, vent, zones et coups d'en face se tirent d'après le niveau, le rang du point et celui de la frappe. Au minigolf, tout est fixe. Au bowling, les pistes et les obstacles sont fixes ; seule la phase des deux curseurs reste au hasard, exprès, pour qu'une cadence apprise par cœur ne suffise pas.
+
+| Borne | Sans faute (ramené au niveau 1) | Réussite du maladroit, niveaux 1 à 6 (%) | Partie de l'adroit | Marteleurs au niveau 1 |
+|---|---|---|---|---|
+| bowling | 3 000 (300 sur 300) | 95 au niveau 1 | 16,6 min | 8 % de réussite, 1 120 points au plus (1 690 avant) |
+| minigolf | 2 530 à 2 670 | 83 ; 63 ; 37 aux niveaux 1 à 3 | 13 min | 10 % au plus, 1 120 points au plus (2 350 avant) |
+| curling | 2 470 à 2 610 | 33 atteignent le niveau 5 | 6 min | 8 % |
+| volley | 2 460 à 2 580 | 18 au niveau 6 (avant un dernier allègement) | 15 min | 1 370 points au plus |
+| tennis (après sa retouche de confort) | 2 420 à 2 660 | 100 ; 93 ; 71 ; 79 ; 86 ; 43 | 44 min pour vingt niveaux (16,4 min avant cette retouche) | 0 %, 530 points au plus |
+| badminton | 2 500 à 2 690 | 94 ; 100 ; 71 ; 63 ; 88 ; 25 | 12,6 min | 0,8 % |
+
+Limites connues : avec quatorze à vingt-quatre parties par case, une réussite se lit à dix ou vingt points près. Le platine de l'expert simulé reste fréquent au badminton (33 à 100 % selon le niveau). Au minigolf, un doigt qui attend une demi-seconde avant de balayer au hasard vers le trou peut encore atteindre 1 950 points (6 % des parties au-dessus de 1 200).
