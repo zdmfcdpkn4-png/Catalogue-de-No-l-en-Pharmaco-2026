@@ -13,6 +13,7 @@ let g = 11; const alea = () => { g = (g + 0x6D2B79F5) | 0; let t = Math.imul(g ^
 // où il se met en boule ; vise : erreur de visée au doigt (unités de la plaque, debout ; couché, le geste est plus fin) ; tourne : temps pour amener la mire ; bat : part des tirs lâchés entre deux
 // battements ; vent : part du vent qu'il oublie de corriger ; attend : attend l'éclaircie ; fiole : va chercher les fioles ; calme : pouls qu'il se fixe au tir ;
 // idee : part des pas de tir où il joue l'idée du jour (suivre les numéros, saisir le flacon d'or, laisser le cœur descendre, deux secondes et demie au plus).
+// Les cibles sous les pouces mènent la ligne et pardonnent une demi-largeur de doigt : l'erreur de placement compte pour 0,6 (choix, pas une mesure).
 const PROFILS = {
   adroit: { pas: 0.07, saute: 0.9, cap: 0.25, retard: 0.12, gere: 1, schuss: 0.95, vise: 1.1, tourne: 0.85, bat: 0.85, vent: 0.15, attend: 0.9, fiole: 0.8, calme: 146, idee: 0.95 },
   moyen: { pas: 0.14, saute: 0.6, cap: 0.5, retard: 0.22, gere: 0.6, schuss: 0.65, vise: 1.9, tourne: 1.2, bat: 0.5, vent: 0.35, attend: 0.6, fiole: 0.4, calme: 158, idee: 0.7 },
@@ -36,7 +37,7 @@ function course(p, n, graine, forme, elan) {
       const T = J.ici(s), d = J.dIci(s), pe = J.lire(T, T.p, d + 1.5), reste = T.L - d, tir = 'cd'.includes(s.T.suite[s.L][1]) && s.pen <= 0; s.tenu = true; if (s.evt.includes('go') || !ecart) ecart = tirage(p, forme);
       // La ligne : la trace, une branche à contourner, un raccourci ou une fiole à prendre, l'équipier à frôler.
       if (s.t >= prochain) {
-        prochain = s.t + 1 / 12; const w = d + s.v * (0.32 + 0.1 * p.gere); if (s.t > tCap) { tCap = s.t + 0.9 + alea() * 0.6; capE = gauss() * p.cap * forme; } let x = J.lire(T, T.tr, w) + capE;
+        prochain = s.t + 1 / 12; const w = d + s.v * (0.32 + 0.1 * p.gere); if (s.t > tCap) { tCap = s.t + 0.9 + alea() * 0.6; capE = gauss() * p.cap * forme * 0.6; } let x = J.lire(T, T.tr, w) + capE;
         T.fioles.forEach((o, i) => { const k = s.L + ':' + i; if (T0[k] === undefined) T0[k] = alea() < p.fiole; if (T0[k] && !s.pris[i] && o.z > d && o.z - d < s.v * 0.75) x = o.x + capE * 0.4; });
         if (s.pen <= 0) T.ev.forEach((o, i) => { const k = 'e' + s.L + ':' + i; if (T0[k] === undefined) T0[k] = alea() < (o.q === 'branche' ? 0.62 + 0.36 * p.gere : p.fiole); if (!T0[k] || s.vus[i]) return; if (o.q === 'branche' && o.z > d && o.z - d < s.v * (1.5 - p.retard)) { if (Math.abs(x - o.x) < 1.15) x = o.x + (o.x > 0 ? -1.3 : 1.3) + capE * 0.4; } else if (o.q === 'couloir' && o.z - d < s.v * 0.8 && d < o.z + o.l) x = o.x + capE * 0.5; });
         if (s.T.suite[s.L][1] === 'r' && reste < 14 && s.pen <= 0) x = 1.2 + capE * 0.6; file.push([s.t + p.retard * forme, x / REG.doigt]); while (file.length && file[0][0] <= s.t) s.doigt = file.shift()[1];
