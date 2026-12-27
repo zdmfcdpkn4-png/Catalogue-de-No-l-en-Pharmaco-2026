@@ -186,7 +186,7 @@
   // Le score du haut est un seul total, multiple de 10 : chaque réussite le fait monter aussitôt d'exactement ce qui est annoncé.
   // Avant l'objectif, un but verse une part de sa valeur (RESERVE), sous 1 000 x coefficient ; le reste, mis en réserve, est versé d'un coup par la prime d'objectif, annoncée et nommée. Après, tout est versé aussitôt.
   // brut : tout ce qui est gagné. PROPRE : le brut, niveau par niveau, de qui marque tous ses buts dans le vert, sans foudroyant ni frappe spéciale : il vaut 2 080. Au-dessus, seule la justesse paie, jusqu'au sans faute.
-  const RESERVE = 0.33, PROPRE = [2165, 1863, 2119, 1853, 1659, 1746, 1817, 1835, 1767, 1522, 1600, 1685], paliers = i => [[0, 0], [PROPRE[i], 2080], [2560, 2440], [2600, 2505], [3095, 3000], [9999, 3000]];
+  const RESERVE = 0.33, PROPRE = [2165, 1863, 2119, 1853, 1659, 1746, 1817, 1835, 1767, 1522, 1600, 1685], paliers = i => [[0, 0], [1000, 1130], [PROPRE[i] * 0.76, 1700], [PROPRE[i], 2080], [2560, 2440], [2600, 2505], [3095, 3000], [9999, 3000]];
   const valeur = (v, i) => { const PALIERS = paliers(i); for (let i = 1; i < PALIERS.length; i++) if (v <= PALIERS[i][0]) { const [a, x] = PALIERS[i - 1], [b, y] = PALIERS[i]; return x + (y - x) * (v - a) / (b - a); } return 3000; };
   function verser(s, v) {
     const c = coef(s), a = s.pts, plein = 3000 * c; s.brut += v; if (s.atteint) s.pts = Math.min(plein, Math.max(a + 10, dix(valeur(s.brut / c, s.T0.i) * c)));

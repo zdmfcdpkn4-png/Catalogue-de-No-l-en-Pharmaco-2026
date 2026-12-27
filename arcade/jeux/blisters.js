@@ -13,15 +13,15 @@
   // Une plaquette : centre (x, y), grille de c alvéoles sur r rangs (ou un patron de lignes, x pour une alvéole), puis ses particularités.
   const pq = (x, y, grille, o) => Object.assign({ x, y, grille }, o);
   const DESSINES = [
-    { titre: "La paillasse du matin", theme: 0, genre: "percer", but: 20, v: 284, larg: 86, vies: 3, sauve: 1,
+    { titre: "La paillasse du matin", theme: 0, genre: "percer", but: 20, v: 284, larg: 86, vies: 4, sauve: 1,
       plaq: [pq(82, 128, [5, 3], { coul: 0 }), pq(238, 128, [5, 3], { coul: 3 })] },
-    { titre: "Le pilulier à deux cases", nouveau: "Les pastilles tombent : chacune dans sa case", theme: 1, genre: "ranger", but: 14, v: 320, larg: 90, vies: 3, cases: 2, chute: 1, sauve: 1,
+    { titre: "Le pilulier à deux cases", nouveau: "Les pastilles tombent : chacune dans sa case", theme: 1, genre: "ranger", but: 14, v: 320, larg: 90, vies: 5, cases: 2, chute: 1, sauve: 1,
       plaq: [pq(82, 96, [5, 2], { coul: 0 }), pq(238, 96, [5, 2], { coul: 1 }), pq(82, 172, [5, 2], { coul: 1 }), pq(238, 172, [5, 2], { coul: 0 })] },
-    { titre: "Le tapis de conditionnement", nouveau: "Les plaquettes avancent : trois échappées, c'est fini", theme: 2, genre: "vider", but: 6, v: 325, larg: 78, vies: 4, tapis: { v: 8.6, tous: 9.6, grille: [2, 2] },
+    { titre: "Le tapis de conditionnement", nouveau: "Les plaquettes avancent : quatre échappées, c'est fini", theme: 2, genre: "vider", but: 6, v: 325, larg: 78, vies: 4, tapis: { v: 7.8, tous: 9.6, grille: [2, 2] },
       plaq: [pq(54, 130, [2, 2], { coul: 0 }), pq(160, 80, [2, 2], { coul: 3 }), pq(266, 30, [2, 2], { coul: 1 })] },
-    { titre: "La chambre froide", nouveau: "Aluminium épais : il plie, puis il cède", theme: 3, genre: "percer", but: 23, v: 400, larg: 62, vies: 4, bonus: 8,
+    { titre: "La chambre froide", nouveau: "Aluminium épais : il plie, puis il cède", theme: 3, genre: "percer", but: 23, v: 400, larg: 62, vies: 5, bonus: 8,
       plaq: [pq(160, 76, [9, 1], { coul: 4, pv: 1 }), pq(82, 140, [5, 2], { coul: 2, pv: 2 }), pq(238, 140, [5, 2], { coul: 4, pv: 2 })] },
-    { titre: "Le semainier", nouveau: "Seul le jour allumé s'ouvre : percez dans l'ordre", theme: 4, genre: "jours", but: 4, v: 340, larg: 88, vies: 4,
+    { titre: "Le semainier", nouveau: "Seul le jour allumé s'ouvre : percez dans l'ordre", theme: 4, genre: "jours", but: 4, v: 340, larg: 88, vies: 5,
       plaq: [pq(160, 130, [7, 3], { coul: 0, pas: 40, jours: 1 })] },
     { titre: "Sous le vent de la hotte", nouveau: "Le vent dévie le comprimé ; une seconde fournée arrive", theme: 5, genre: "percer", but: 36, fournees: 2, v: 460, larg: 62, vies: 4, bonus: 9, vent: { a: 300, per: 6.5, y0: 215, y1: 440 },
       plaq: [pq(160, 72, [6, 1], { coul: 2, amp: 60, per: 9 }), pq(160, 122, [7, 2], { coul: 4, pv: 2, amp: 50, per: 7, ph: 2 }), pq(160, 190, [5, 2], { coul: 1, amp: 78, per: 8, ph: 4 })] },
@@ -34,7 +34,7 @@
     { titre: "La conditionneuse géante", nouveau: "Trois têtes de scellage à arrêter. Gare aux rebuts !", theme: 9, genre: "machine", but: 3, v: 420, larg: 68, vies: 3, bonus: 8, depart: 1, machine: { pv: 4, amp: 44, per: 9, pond: 6, rebut: 5.2 }, plaq: [] },
   ];
   // Par niveau : secondes données, durée d'un atelier mené sans faute, retard qui fait perdre toute la prime de rapidité, parts de beaux tirs du même atelier, toutes ses parts (mesurés par l'étalon, commande « montee »).
-  const MESURES = [[75, 36, 34, 126, 300], [90, 30, 32, 84, 500], [115, 48, 40, 98, 495], [95, 43, 36, 122, 375], [110, 42, 44, 112, 295], [115, 42, 36, 122, 525], [112, 33, 32, 158, 610], [115, 28, 30, 106, 705], [115, 32, 32, 152, 890], [110, 44, 40, 80, 440]]; DESSINES.forEach((p, i) => { [p.temps, p.tv, p.tw, p.st0, p.U] = MESURES[i]; });
+  const MESURES = [[75, 36, 34, 126, 300], [90, 30, 32, 84, 500], [115, 48, 40, 98, 495], [95, 43, 36, 122, 375], [135, 42, 44, 112, 295], [115, 42, 36, 122, 525], [112, 33, 32, 158, 610], [115, 28, 30, 106, 705], [115, 32, 32, 152, 890], [110, 44, 40, 80, 440]]; DESSINES.forEach((p, i) => { [p.temps, p.tv, p.tw, p.st0, p.U] = MESURES[i]; });
   // Au-delà : les ateliers reviennent en équipe de nuit, avec une règle empruntée à un autre.
   const TOURNEES = [["Le matin, à contre-vent", 0, { vent: { a: 300, per: 6, y0: 230, y1: 440 }, pv: 2, but: 24 }], ["Le tri à trois cases", 1, { cases: 3, but: 18 }], ["Le tapis en surrégime", 2, { tapis: { v: 10.5, tous: 8, grille: [3, 2] }, but: 7 }], ["La chambre froide dans le noir", 3, { nuit: 1, but: 24 }],
     ["Le semainier venté", 4, { but: 5, vent: { a: 240, per: 7, y0: 240, y1: 440 } }], ["La hotte à double comprimé", 5, { depart: 2, but: 28, fournees: 1 }], ["Le lot rappelé, seconde vague", 6, { pv: 2, but: 24, fournees: 1 }], ["La panne, suite et fin", 7, { but: 33, depart: 2, fournees: 1 }], ["L'électroaimant emballé", 8, { but: 29, fournees: 1 }], ["La conditionneuse contre-attaque", 9, { machine: { pv: 5, amp: 52, per: 7, pond: 5, rebut: 4.4 } }]];
@@ -183,7 +183,7 @@
     for (const q of s.plaq) {
       if (q.amp) q.x = q.x0 + q.amp * Math.sin((s.t / q.per) * 6.2832 + q.ph); if (q.w) q.ang += q.w * dt;
       if (q.vers !== undefined && q.y < q.vers) q.y = Math.min(q.vers, q.y + 95 * dt); else if (q.v) q.y += q.v * dt;
-      if (q.v && !q.vide && q.y + q.haut / 2 - 6 > LIGNE) { q.vide = q.perdue = true; s.echap++; s.serie = 0; if (s.machine) s.reste -= 3; dire(s, "echappe", q.x, q.y, s.echap); if (!s.machine && s.echap >= 3) return fin(s, false, "trois plaquettes échappées"); }
+      if (q.v && !q.vide && q.y + q.haut / 2 - 6 > LIGNE) { q.vide = q.perdue = true; s.echap++; s.serie = 0; if (s.machine) s.reste -= 3; dire(s, "echappe", q.x, q.y, s.echap); if (!s.machine && s.echap >= 4) return fin(s, false, "quatre plaquettes échappées"); }
     }
     if (s.plaq.some(q => q.vide)) s.plaq = s.plaq.filter(q => !q.vide);
     if (p.tapis) for (const q of s.plaq) if (!q.v) q.v = p.tapis.v;
@@ -504,7 +504,7 @@
     const p = plan(n), th = p.theme, c = (titre, texte, dessin) => ({ titre, texte, dessin }), S = SCENES;
     if (n >= DESSINES.length) return [[
       () => c("Percez contre le vent", "Le vent pousse, et chaque alvéole demande deux coups.", S.epais(th, true)), () => c("Rangez en trois cases", "Ronde à gauche, gélule au centre, triangle à droite.", S.trier(th, 3)),
-      () => c("Videz la plus basse", "Le tapis accélère : trois plaquettes perdues, c'est fini.", S.tapis(th)), () => c("Suivez la lueur", "Noir complet, et deux coups pour l'aluminium épais.", S.nuit(th, true)),
+      () => c("Videz la plus basse", "Le tapis accélère : quatre plaquettes perdues, c'est fini.", S.tapis(th)), () => c("Suivez la lueur", "Noir complet, et deux coups pour l'aluminium épais.", S.nuit(th, true)),
       () => c("Suivez le jour allumé", "Lui seul s'ouvre, et le vent dévie le comprimé.", S.jours(th, true)), () => c("Gardez-en un en jeu", "Deux comprimés dans le vent : un seul suffit à continuer.", S.deux(th, false, true)),
       () => c("Épargnez les rouges", "Une rouge percée : 4 secondes de moins. Visez à côté.", S.rouges(th)), () => c("Suivez les deux lueurs", "Deux comprimés dans le noir : gardez-en un en jeu.", S.deux(th, true)),
       () => c("Jouez avec l'aimant", "Anneau plein : la bobine attire les comprimés.", S.aimant(th)), () => c("Éteignez les têtes", maj(CHIFFRE[p.machine ? p.machine.pv : 4]) + " coups par tête rouge, et la machine s'arrête.", S.tetes(th, p.machine ? p.machine.pv : 4)),
@@ -571,7 +571,7 @@
       perce: e => { gerbe(e.x, e.y, 7, 120); flash(e.x, e.y, COUL[e.v.coul], 1.1, 0.4); petit("tic"); bulle(e.x, e.y, gain(e.v.g).trim(), e.v.serie > 4 ? "#FF9BD0" : e.v.serie > 1 ? Y : CR); }, plie: e => { bulle(e.x, e.y, gain(e.v).trim(), "#CFC0F5"); gerbe(e.x, e.y, 3, 70); petit("coup"); }, refus: e => ondes.push({ x: e.x, y: e.y, t: 0, c: "#B9A6F0", r: 16, d: 0.25 }), tole: () => petit("tic"),
       serie: e => { bulle(e.x, e.y - 24, "Série × " + e.v, FETE[(e.v / 5) % 5 | 0]); vib("ok"); }, or: e => { bulle(e.x, e.y - 24, (e.v.d ? "En plein dans l'or" : "Or, par ricochet") + gain(e.v.g), Y); vib(e.v.d ? "bravo" : "ok"); flash(e.x, e.y, Y, 2.2, 0.6); gerbe(e.x, e.y, 12, 170, [Y, "#FFF3B0"]); },
       vide: e => envol(e, false), trait: e => { envol(e, true); }, jour: e => { annoncer((e.v.k >= 7 ? "Semaine terminée" : JOURS[e.v.k - 1] + " fini, place à " + JOURS[e.v.k % 7]) + gain(e.v.g), "#FFD98A"); vib("ok"); flash(e.x, e.y, "#FFD98A", 2.5, 0.6); s.plaq.forEach(q => q.version++); },
-      rouge: e => { bulle(e.x, e.y, "Lot rappelé : -4 s", "#FF8A70"); gerbe(e.x, e.y, 8, 120, ["#D8402B", "#F7B2A4"]); vib("rate"); if (!calme) secousse = 0.22; }, echappe: e => { annoncer(s.machine ? "Plaquette échappée : -3 s" : "Plaquette échappée : " + e.v + " sur 3", O); vib("rate"); if (!calme) secousse = 0.2; },
+      rouge: e => { bulle(e.x, e.y, "Lot rappelé : -4 s", "#FF8A70"); gerbe(e.x, e.y, 8, 120, ["#D8402B", "#F7B2A4"]); vib("rate"); if (!calme) secousse = 0.22; }, echappe: e => { annoncer(s.machine ? "Plaquette échappée : -3 s" : "Plaquette échappée : " + e.v + " sur 4", O); vib("rate"); if (!calme) secousse = 0.2; },
       souffle: e => { ondes.push({ x: e.x, y: e.y, t: 0, c: "#D8F4FF", r: 46, d: 0.6 }); bulle(e.x, e.y, "Bouffée d'air", "#D8F4FF"); }, aimant: () => {}, dore: () => {}, pond: () => vib("tic"),
       bonus: e => { const [t, c] = NOM[e.v.k]; annoncer(t + gain(e.v.g), c); flash(e.x, e.y - 10, c, 2, 0.6); vib("ok"); }, rebut: e => { annoncer("Rebut ! Plateau rétréci", O); vib("rate"); gerbe(e.x, e.y, 8, 110, ["#6C6478", "#3E364C"]); }, esquive: () => {},
       range: e => { if (e.v.ok) { ondes.push({ x: e.x, y: YP - 4, t: 0, c: COUL[e.v.coul], r: 20, d: 0.3 }); bulle(e.x, e.y - 20, (p.cases > 1 ? "Bien rangée" : "") + gain(e.v.g), "#7BE0B0"); petit("ok"); } else { bulle(e.x, e.y - 20, "Mauvaise case", "#FF9A80"); petit("rate"); } }, cinq: e => { annoncer(e.v.k + " bien rangées d'affilée" + gain(e.v.g), "#7BE0B0"); vib("bravo"); flash(e.x, e.y, "#7BE0B0", 2.5, 0.6); },
@@ -639,7 +639,7 @@
       const sec = Math.max(0, Math.ceil(s.reste)), al = sec <= 10 && !s.reussi && !clos; ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(20, 21, 9, 0, 6.3); ctx.stroke(); ctx.strokeStyle = al ? O : Y; ctx.beginPath(); ctx.arc(20, 21, 9, -1.57, -1.57 + 6.283 * Math.max(0, Math.min(1, s.reste / (s.reussi ? RG.prolonge : p.temps)))); ctx.stroke(); texte(ctx, sec, 48, 22, 19, al ? "#FF9A70" : CR);
       const f = Math.min(p.but, s.fait), av = avance(s); texte(ctx, s.reussi && p.genre === "percer" ? "PROLONGATION" : NOMS[p.genre], 79, 13.5, 10, "#CFC0F5", "left"); texte(ctx, f + " / " + p.but, 244, 13.5, 13, Y, "right"); ctx.fillStyle = "rgba(10,2,40,.7)"; ctx.beginPath(); ctx.roundRect(79, 23, 164, 10, 5); ctx.fill(); if (av > 0.01) { ctx.fillStyle = deg(ctx, 79, 0, 243, 0, ["#3E9B76", "#7BE0B0"]); ctx.beginPath(); ctx.roundRect(79, 23, Math.max(10, 164 * av), 10, 5); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.fillRect(83, 24.5, Math.max(2, 164 * av - 8), 1.8); }
       texte(ctx, "COMPRIMÉS", 348, 13.5, 10, "#CFC0F5", "right"); const nb = Math.min(6, s.vies); for (let i = 0; i < nb; i++) { poser(compr(), 342 - i * 14, 29, 0.55); poser(face(), 342 - i * 14, 29, 0.55); }
-      if (p.genre === "vider") for (let i = 0; i < 3; i++) { const x = 262 + i * 10; ctx.fillStyle = i < s.echap ? "#FF6A48" : "rgba(255,255,255,.22)"; ctx.beginPath(); ctx.roundRect(x, 25, 7.5, 8, 2); ctx.fill(); }
+      if (p.genre === "vider") for (let i = 0; i < 4; i++) { const x = 252 + i * 10; ctx.fillStyle = i < s.echap ? "#FF6A48" : "rgba(255,255,255,.22)"; ctx.beginPath(); ctx.roundRect(x, 25, 7.5, 8, 2); ctx.fill(); }
     }
     function conseil() { const b = s.billes.find(b => b.colle); if (!b || clos || fiche) return; const y = py(345); ctx.fillStyle = "rgba(20,4,62,.85)"; rr(ctx, 48, y - 15, 264, 30, 15); ctx.fill(); texte(ctx, tactile ? "Glissez pour viser, lâchez pour lancer" : "Cliquez ou espace pour lancer", 180, y + 1, 13, Y); }
     /* ----- la fiche du premier niveau : quatre vignettes dessinées ----- */

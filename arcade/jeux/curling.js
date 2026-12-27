@@ -43,10 +43,10 @@
   // ECH : échelle de la part libre par niveau, réglée par curling-etalon.js montee (sans faute vers 2 500).
   const ECH = [.714, .89, .75, .67, .8, 1.25, .75, .95, 1.2, .94, .71, .87];
   const NIVEAUX = [
-    { titre: "L'école de glisse", objectif: but => "Totaliser " + but + " marques en 5 pierres", lieu: "ecole", genre: "cible", pierres: 5, but: 10, tremble: .5, ligne: 1, special: "miroir" },
+    { titre: "L'école de glisse", objectif: but => "Totaliser " + but + " marques en 5 pierres", lieu: "ecole", genre: "cible", pierres: 5, but: 9, tremble: .5, ligne: 1, special: "miroir" },
     { titre: "La garde à contourner", objectif: but => "Totaliser " + but + " marques sans toucher la garde", nouveau: "Une garde : contournez-la au balai", lieu: "cour", genre: "garde", pierres: 6, but: 8, tremble: .6, ligne: .85, special: "miroir" },
     { titre: "Premier match au village", objectif: () => "Battre Placide Compresse en 2 bouts", nouveau: "Un adversaire : la plus proche du centre compte", lieu: "village", genre: "match", adv: "compresse", bouts: 2, pierres: 3, dx: .6, dd: 1.9, tremble: .7, ligne: .8, special: "miroir" },
-    { titre: "La double sortie", objectif: but => "Totaliser " + but + " marques en vidant la maison", nouveau: "Chaleur pleine : une pierre lestée qui pousse tout", lieu: "zac", genre: "sortie", pierres: 8, but: 15, tremble: .8, ligne: .8, special: "leste" },
+    { titre: "La double sortie", objectif: but => "Totaliser " + but + " marques en vidant la maison", nouveau: "Chaleur pleine : une pierre lestée qui pousse tout", lieu: "zac", genre: "sortie", pierres: 8, but: 12, tremble: .8, ligne: .8, special: "leste" },
     { titre: "Glace vive à moins 20", objectif: () => "Battre Pique Perforette en 2 bouts", nouveau: "La glace file : tirez moins loin", lieu: "froid", genre: "match", adv: "pique", bouts: 2, pierres: 4, mu: .8, dx: .43, dd: 1.45, tremble: .8, ligne: .7, special: "miroir" },
     { titre: "Le lac gelé au couchant", objectif: () => "Battre Sir Bouchon en 2 bouts", nouveau: "Neige, bosses, et le gel qui protège votre pierre", lieu: "lac", genre: "match", adv: "bouchon", bouts: 2, pierres: 4, neige: 3, bosses: 2, dx: .4, dd: 1.3, tremble: .9, ligne: .7, special: "gel" },
     { titre: "La patinoire de nuit", objectif: () => "Battre Nora Veilleuse en 2 bouts de 4 pierres", nouveau: "Dans le noir : ligne courte, plus de repère", lieu: "nuit", genre: "match", adv: "veilleuse", bouts: 2, pierres: 4, fant: false, dx: .4, dd: 1.3, tremble: .9, ligne: .45, special: "miroir" },
@@ -309,7 +309,8 @@
   // Score : une seule somme, celle du haut de l'écran ; chaque pierre y verse ce qu'elle annonce. La qualité d'une pierre fois le multiplicateur (x1 à x4 : un demi de plus
   // pour une force pile, un demi pour un bon placement, un demi de moins sur une faute), plus les bonus de risque (double sortie, points par bout, bout volé), fait la part libre.
   // Avant l'objectif : 440 pour le chemin fait, plus un quart de la part libre, toujours sous 1 000. À l'objectif, la prime complète : 1 000 et toute la part libre. Le tout fois l'échelle du niveau.
-  function libre(s) { const N = s.p.pierres * s.p.bouts; let m = 1, S = 0; for (let i = 0; i < N; i++) { m = Math.min(4, m + 1); S += m; } return 1560 * Math.pow(s.brut * s.p.k / S, 1.5) + s.bonus * .6; }
+  // La puissance sous un : une pierre bien placée paie presque comme une parfaite ; la force pile et la pastille font le reste.
+  function libre(s) { const N = s.p.pierres * s.p.bouts; let m = 1, S = 0; for (let i = 0; i < N; i++) { m = Math.min(4, m + 1); S += m; } return 1560 * Math.pow(s.brut * s.p.k / S, .7) + s.bonus * .6; }
   const chemin1 = s => s.p.genre === "match" ? s.utiles / (s.p.pierres * s.p.bouts) : s.pts / s.p.but;
   // Ce que montrent les étoiles pendant la partie : le score, plus la part déjà gagnée de ce que vaudrait l'arrivée au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, le score aussi.
   function enVue(s) {
