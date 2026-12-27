@@ -69,7 +69,7 @@
     { titre: "Échauffement au gymnase", lieu: "gymnase", eq: 0, but: 5, att: 9, qui: TROIS, def: "trois", gk: "butoir", d: -1, aide: 2, x: { hb: 0.93 } },
     { titre: "Le mur du Magasin", lieu: "gymnase", eq: 1, but: 5, att: 10, qui: SANSPV, def: "six", gk: "paravent", d: 0, aide: 2, appel: 1, nouveau: "Le mur monte : passez à celui dont le sol est vert" },
     { titre: "Nuit de pluie sur le quai", lieu: "quai", eq: 2, but: 7, att: 11, qui: TOUS, def: "six", gk: "ventouse", d: 0.7, x: { fen: 1.5, R: 1.3 }, aide: 2, appel: 1, faute: 1, nouveau: "Le pivot dans la défense, et le jet de sept mètres" },
-    { titre: "Contre-attaque dans la neige", lieu: "neige", eq: 3, but: 8, att: 12, qui: TROIS, def: "repli", gk: "essuie", d: 2, x: { fen: 1.5, R: 1.7 }, aide: 2, contre: 1, faute: 1, nouveau: "Trois contre deux, lancés : sept secondes par attaque" },
+    { titre: "Contre-attaque dans la neige", lieu: "neige", eq: 3, but: 8, att: 12, qui: TROIS, def: "repli", gk: "essuie", d: 2, x: { fen: 1.5, R: 1.6 }, aide: 2, contre: 1, faute: 1, nouveau: "Trois contre deux, lancés : sept secondes par attaque" },
     { titre: "La 5-1 de la Stérilisation", lieu: "blanche", eq: 4, but: 7, att: 10, qui: TOUS, def: "cinqun", gk: "radar", d: 3, x: { fen: 1.1, R: 1.08 }, aide: 2, appel: 1, faute: 1, nouveau: "Un défenseur avancé coupe les passes : contournez-le" },
     { titre: "La vrille de la plage", lieu: "plage", eq: 5, but: 8, att: 11, qui: TROIS, def: "plage", gk: "pieuvre", d: 4, aide: 1, vrille: 1, appel: 1, nouveau: "Sur le sable, un tir en vrille compte double" },
     { titre: "Tendu ou lobé sur le toit", lieu: "toit", eq: 6, but: 8, att: 11, qui: TOUS, def: ["cinq", "six"], gk: "ventouse", d: 5, x: { R: 1.08 }, aide: 1, appel: 1, faute: 1, cloche: 1, nouveau: "Un tir tendu, puis un lob : levez alors plus tard" },
@@ -101,9 +101,11 @@
   // mulberry32
   const alea = s => { let t = s.graine = s.graine + 0x6D2B79F5 | 0; t = Math.imul(t ^ t >>> 15, 1 | t); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const gauss = s => (alea(s) + alea(s) + alea(s) + alea(s) - 2) * 1.7;
+  // À armes égales : à chaque niveau, les mêmes attaques dans le même ordre pour tout le monde et à chaque essai (combinaison, gardien, côté, récupération, longueur de l'élan).
+  const GRAINES = [202, 101, 505, 606, 606, 606, 101, 101, 606, 101, 101, 202];
   function creer(n, graine, elan) {
-    const T = tour(n); return {
-      n, T, graine: (Math.abs(Math.floor(graine || 1)) | 0) || 7, t: 0, tr: 0, acc: 0, ph: "fiche", tp: 0, att: -1, faits: [], buts: 0, serie: 0, mult: elan ? 1.5 : 1, bonus: 0, spe: false, A: [], D: [], G: { x: 0, z: 0.5, vx: 0, k: "butoir", haut: 0 },
+    const T = tour(n), g0 = graine || GRAINES[n] || 1000 + n * 97; return {
+      n, T, g0, graine: g0, t: 0, tr: 0, acc: 0, ph: "fiche", tp: 0, att: -1, faits: [], buts: 0, serie: 0, mult: elan ? 1.5 : 1, bonus: 0, spe: false, A: [], D: [], G: { x: 0, z: 0.5, vx: 0, k: "butoir", haut: 0 },
       por: 0, b: { x: 0, y: 1.2, z: 10 }, vol: null, tir: null, mire: { x: 0, y: 1 }, cible: { x: 0, y: 1 }, garde: 0, file: null, feinte: null, course: 0, ta: 0, apT: 1, bx: 0, sept: false, ouvPress: 0, elan: null,
       attMax: T.att, zi: -1, zt: 0, or: 0, si: 0, sup: 0, corde: 0, passe: false, malus: 0, tenu: false, tenuT: 0, geste: false, inactif: 0, mot: null, cote: 1, comb: null, mir: 1, occ: null, lent: 0, lentT: -9, visee: 0, arbitre: 0, evt: [], fini: false, reussi: false, stats: { buts: 0, parfaits: 0, coins: 0, trompes: 0, postes: 0, serie: 0 },
     };
@@ -117,7 +119,7 @@
   // Une nouvelle attaque : la défense se place, le ballon part d'un arrière.
   function attaquer(s) {
     const T = s.T; if (s.att >= 0) s.inactif = s.touche ? 0 : s.inactif + 1; s.touche = false;
-    s.att++; s.sept = false; s.vol = s.tir = s.file = s.feinte = s.elan = null; s.course = 0; s.ta = 0; s.garde = 0; s.dir = 0; s.rejeu = 0; s.septFait = 0; s.duree = 0; s.passes = 0; s.mire = { x: 0, y: 1 }; s.cible = { x: 0, y: 1 };
+    s.att++; s.graine = s.g0 + s.att * 7919 | 0; s.tempo = 0.75 + 1.2 * alea(s); s.sept = false; s.vol = s.tir = s.file = s.feinte = s.elan = null; s.course = 0; s.ta = 0; s.garde = 0; s.dir = 0; s.rejeu = 0; s.septFait = 0; s.duree = 0; s.passes = 0; s.mire = { x: 0, y: 1 }; s.cible = { x: 0, y: 1 };
     const nom = Array.isArray(T.def) ? T.def[s.att % T.def.length] : T.def, F = DEFENSES[nom]; s.defense = nom; s.F = F;
     // L'idée du niveau : lob une attaque sur deux, zone allumée, ballon d'or une attaque sur trois.
     s.cloche = !!(T.cloche && s.att % 2); if (T.zones) allumer(s); s.or = T.or && s.att % 3 === 1 ? 5 : 0; if (s.or) dire(s, "Ballon d'or !", 2, { x: 0, y: 3, z: 7 }); if (T.cloche) dire(s, s.cloche ? "Lob !" : "Tendu !", 0, { x: 0, y: 2.7, z: 0 });
@@ -187,7 +189,7 @@
   }
   function partir(s, premiere, vole) {
     const a = s.A[s.por], p = depart(s, a), k = vole ? 0.45 : aile(a) ? 0.8 : a.id === "pv" ? 0.7 : 1; s.file = null; s.mire = { x: 0, y: 1 }; s.cible = { x: 0, y: 1 }; s.ouvPress = trous(s, a).o; s.tireur = a; s.elan = null; const style = geste(s, a, p, vole);
-    s.elan = { style, x0: a.x, z0: a.z, x1: aile(a) ? a.x * 0.93 : mel(a.x, p.x, 0.6), z1: aile(a) ? a.z - 0.6 : a.id === "pv" ? a.z - 0.3 : mel(a.z, p.z, 0.62), T: s.T.elan * k * 1.35 * (s.course === 2 ? 0.75 : premiere ? 0.9 : 1), p }; phase(s, "elan"); ev(s, "elan", a.x, 0, a.z);
+    s.elan = { style, x0: a.x, z0: a.z, x1: aile(a) ? a.x * 0.93 : mel(a.x, p.x, 0.6), z1: aile(a) ? a.z - 0.6 : a.id === "pv" ? a.z - 0.3 : mel(a.z, p.z, 0.62), T: s.T.elan * k * s.tempo * (s.course === 2 ? 0.75 : premiere ? 0.9 : 1), p }; phase(s, "elan"); ev(s, "elan", a.x, 0, a.z);
   }
   // Lever le doigt : tir pendant le saut, feinte pendant l'élan, rien sinon.
   function lacher(s) { s.tenu = false; s.dir = 0; if (s.ph === "elan") { s.elan = null; phase(s, "jeu"); return feinter(s); } if (s.ph === "saut") return tirer(s); return false; }
@@ -839,7 +841,7 @@
   // La hauteur du dessin épouse la place : haut et serré sur un téléphone tenu droit, large sur un écran couché, où l'on voit plus de terrain.
   function hauteurPour(el) { const av = el.previousElementSibling, barre = av && (av.tagName === "BUTTON" || av.classList.contains("eg-jbar")) ? av.offsetHeight : 0, vv = window.visualViewport, plein = document.documentElement.classList.contains("eg-plein"), l = plein ? (vv ? vv.width : innerWidth) - 12 : el.clientWidth || 320, h = (plein && vv ? vv.height : innerHeight) - barre - (plein ? 14 : 30); return Math.round(borne(360 * h / Math.max(1, l), 262, 640)); }
   function jouer(el, opt) {
-    const H = hauteurPour(el), { cv, ctx: ecran, liberer } = monter(el, H), s = creer(opt.niveau, (Math.random() * 1e9) | 0, opt.elan), T = s.T, LI = LIEUX[T.lieu], EQ = EQUIPES[T.eq], police = "800 12px 'Bricolage Grotesque'"; let ctx = ecran, DEC = peindre(T.lieu);   // ctx : l'écran, ou l'image d'un joueur le temps de la peindre
+    const H = hauteurPour(el), { cv, ctx: ecran, liberer } = monter(el, H), s = creer(opt.niveau, 0, opt.elan), T = s.T, LI = LIEUX[T.lieu], EQ = EQUIPES[T.eq], police = "800 12px 'Bricolage Grotesque'"; let ctx = ecran, DEC = peindre(T.lieu);   // ctx : l'écran, ou l'image d'un joueur le temps de la peindre
     const mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)"), acquisGestes = opt.memoire = opt.memoire || {};
     cv.style.touchAction = "none";
     cv.setAttribute("aria-label", "Le tir en suspension, handball. " + T.titre + ". " + T.objectif + ". Touchez un partenaire qui court pour lui passer le ballon. Posez le doigt et gardez-le : le porteur fonce, s'élance et saute ; glissez pour l'orienter, puis pour viser ; levez quand la jauge est verte. Au clavier : Espace tenue pour sauter, flèches pour viser, relâcher pour tirer ; flèches gauche et droite pour passer, flèche haut pour le pivot.");
