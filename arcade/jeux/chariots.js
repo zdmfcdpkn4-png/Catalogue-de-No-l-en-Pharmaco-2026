@@ -43,11 +43,11 @@
       tr: [[90, 0, 0], [34, 0, 16], [70, 0, 0], [30, 0, -14], [90, -3, 0], [40, 0, -17], [30, 0, 15], [80, 3, 0], [34, 0, 14], [80, 0, 0], [40, 0, -16], [60, 0, 0], [36, 0, 17], [90, 0, 0]],
       bacs: [[60, ["bulle", "elan", "gel"]], [262, ["elan", "bip", "bulle"]], [480, ["gel", "aimant", "elan"]], [640, ["elan", "bulle", "bip"]]],
       portes: [[150, "centre", 5, 0], [270, "gauche", 6, .3], [404, "centre", 4.6, .5], [580, "droite", 5.6, .1], [676, "centre", 4.4, .7]], rc: [[420, 498, -1]], obs: [[210, "robot", -.45], [345, "robot", .4], [505, "robot", 0], [610, "cone", -.6]] }] },
-    { titre: "Le parking sous la pluie", nouveau: "Flaques et rampes : prenez l'aspiration pour monter", type: "course", but: 3, ms: [{ lieu: "parking", demi: 3.8, D: .88, sol: "mouille", riv: ["vortex", "turbo", "zinc", "colle", "scelle", "compresse"],
+    { titre: "Le parking sous la pluie", nouveau: "Flaques et rampes : prenez l'aspiration pour monter", type: "course", but: 3, ms: [{ lieu: "parking", demi: 3.8, D: .83, sol: "mouille", riv: ["vortex", "turbo", "zinc", "colle", "scelle", "compresse"],
       tr: [[80, 0, 0], [36, 0, -18], [80, 6, 0], [48, 2, 16], [60, 0, 0], [40, -5, -16], [80, -6, 0], [34, 0, 15], [34, 0, -15], [90, 0, 0], [50, 5, 17], [70, 0, 0], [40, -4, -17], [50, 0, 0], [36, 0, 16], [90, 0, 0]],
       rc: [[492, 582, 1]], bacs: [[130, ["elan", "aimant", "bulle"]], [330, ["bulle", "gel", "aimant"]], [660, ["elan", "bip", "elan"]]],
       obs: [[56, "flaque", .4], [166, "flaque", -.3], [246, "flaque", .5], [300, "cone", 0], [376, "flaque", -.5], [396, "flaque", .35], [470, "flaque", 0], [540, "carton", 1.45], [545, "flaque", -.4], [690, "flaque", .3], [700, "carton", -.6], [760, "flaque", -.2]] }] },
-    { titre: "La livraison fragile", nouveau: "Poches sur le plateau, frein à la place du dérapage", type: "fragile", but: 6, tq: 82, charge: 12, ms: [{ lieu: "passerelle", demi: 3.4, D: 1, vf: .76, frein: true,
+    { titre: "La livraison fragile", nouveau: "Poches sur le plateau, frein à la place du dérapage", type: "fragile", but: 4, tq: 86, charge: 12, ms: [{ lieu: "passerelle", demi: 3.4, D: 1, vf: .76, frein: true,
       tr: [[70, 0, 0], [50, 3, 24], [50, 0, 0], [36, 0, -17], [36, 0, 18], [70, -4, 0], [54, 0, -20], [60, 0, 0], [30, 0, 15], [60, 4, 0], [50, 0, -19], [40, -4, 0], [36, 0, 16], [36, 0, -16], [90, 0, 0]],
       rc: [[416, 500, -1]], obs: [[100, "dos", 0], [160, "carton", .4], [262, "dos", 0], [300, "carton", -.5], [380, "dos", 0], [420, "carton", .5], [560, "dos", 0], [610, "cone", -.2], [617, "cone", 0], [735, "dos", 0]] }] },
     { titre: "Le quai enneigé", nouveau: "Verglas et congères : le chariot glisse, anticipez", type: "course", but: 4, ms: [{ lieu: "quai", demi: 4.1, D: .862, sol: "neige", riv: ["scelle", "compresse", "zinc", "vortex", "turbo", "colle"],
@@ -191,7 +191,7 @@
   }
   // Le chargement fragile : la bulle du niveau part à l'opposé de la poussée ; trop loin trop longtemps, une poche tombe.
   function equilibre(s) {
-    const j = s.j; s.bal += (borne(-j.alat / 9.6, -1.6, 1.6) - s.bal) * (1 - Math.exp(-4.2 * PAS)); if (Math.abs(s.bal) > .8) { s.balT += PAS * (.6 + 2 * (Math.abs(s.bal) - .8)); if (s.balT > .55) { s.balT = 0; perdreCharge(s, 1); s.serie = 0; ecart(s); dire(s, "poche"); } } else s.balT = Math.max(0, s.balT - PAS * .7);
+    const j = s.j; s.bal += (borne(-j.alat / 9.6, -1.6, 1.6) - s.bal) * (1 - Math.exp(-4.2 * PAS)); if (Math.abs(s.bal) > .8) { s.balT += PAS * (.6 + 2 * (Math.abs(s.bal) - .8)); if (s.balT > (s.n < 5 ? .75 : .55)) { s.balT = 0; perdreCharge(s, 1); s.serie = 0; ecart(s); dire(s, "poche"); } } else s.balT = Math.max(0, s.balT - PAS * .7);
   }
   /* ----- ce qu'on rencontre : objets, obstacles, portes, portiques ----- */
   const PRISE = { cone: .3, carton: .42, congere: .5, robot: .5, bac: .75, ampoule: .75, flaque: .85, glace: 1.05 }, FREINE = { cone: .12, carton: .24, congere: .26, robot: .38 };

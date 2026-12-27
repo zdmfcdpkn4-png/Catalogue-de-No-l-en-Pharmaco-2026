@@ -21,21 +21,21 @@
     slalom: { nom: "Slalom", gr: .6, pente: .37, rel: .8, nb: 34, ecart: 20.5, amp: 1.5, larg: 5.8, aM: .62, adh: 14, mu: .04, frein: .0085, demi: 9, sinu: .25, pm: 2, ski: 1.62 },
     geant: { nom: "Géant", pente: .37, rel: .8, nb: 25, ecart: 35, amp: 2.8, larg: 7.6, aM: .5, adh: 15, mu: .035, frein: .0022, demi: 11, sinu: .36, rap: .15, pm: 2, ski: 1.85, fanion: 1, ras: 1.25, fourche: .14 },
     bosses: { nom: "Bosses", pente: .42, rel: .45, nb: 8, ecart: 62, amp: 1.6, larg: 6.5, aM: .7, adh: 12, mu: .07, frein: .026, demi: 8, sinu: 0, pm: 2, ski: 1.7, bosse: 9.6 },
-    superg: { nom: "Super-géant", kd: .74, pente: .43, rel: .95, nb: 23, ecart: 60, amp: 3.6, larg: 9.6, aM: .4, adh: 17, mu: .03, demi: 13, sinu: .28, rap: .108, pm: 2, ski: 2, fanion: 1, sauts: 3, ras: 1.6, fourche: .12 },
+    superg: { nom: "Super-géant", tolere: 1.2, kd: .74, pente: .43, rel: .95, nb: 23, ecart: 60, amp: 3.6, larg: 9.6, aM: .4, adh: 17, mu: .03, demi: 13, sinu: .28, rap: .108, pm: 2, ski: 2, fanion: 1, sauts: 3, ras: 1.6, fourche: .12 },
     parallele: { nom: "Parallèle", gr: .7, pente: .36, rel: .6, nb: 20, ecart: 26, amp: 1, larg: 5.2, aM: .52, adh: 14, mu: .04, frein: .006, demi: 10, sinu: 0, pm: 2, ski: 1.7, fanion: 1, manches: 2, voie: 4, sauts: 1 },
     poudre: { nom: "Hors-piste", gr: .4, pente: .42, rel: .6, nb: 0, L: 560, aM: .62, adh: 12, mu: .08, demi: 13, sinu: .45, ski: 1.85, doses: 40, arbres: 1, frein: .004 },
-    descente: { nom: "Descente", oeuf: 1.3, kd: .62, pente: .53, rel: 1, nb: 22, ecart: 90, amp: 4.7, larg: 11.6, aM: .33, adh: 17, mu: .024, demi: 15, sinu: .6, rap: .11, pm: 2, ski: 2.15, fanion: 1, sauts: 3, verglas: 5, ras: 1.9, fourche: .12 },
+    descente: { nom: "Descente", tolere: 1.2, oeuf: 1.3, kd: .62, pente: .53, rel: 1, nb: 22, ecart: 90, amp: 4.7, larg: 11.6, aM: .33, adh: 17, mu: .024, demi: 15, sinu: .6, rap: .11, pm: 2, ski: 2.15, fanion: 1, sauts: 3, verglas: 5, ras: 1.9, fourche: .12 },
     combine: { nom: "Combiné", kd: .7, pente: .46, rel: 1, nb: 12, ecart: 72, amp: 3.9, larg: 9.8, aM: .46, adh: 16, mu: .028, demi: 13, sinu: .45, rap: .125, pm: 2, ski: 1.85, fanion: 1, sauts: 2, ras: 1.4, fourche: .14, bas: { nb: 24, ecart: 25, amp: .95, larg: 7.6, pente: .33, frein: .0085 } },
   };
   // sch : une ligne droite toutes les n portes, pour l'œuf ; vagues : à partir de quelles portes une ligne droite porte des vagues ; plaques : plaques d'élan ; pasV : mètres entre deux vagues.
   const NIVEAUX = [
-    { type: "slalom", lieu: "matin", titre: "La piste verte du préparatoire", par: .88, gr: 1, ch: .2, f: 3, non: .5, ras: 1.15, fourche: .1, sch: 4, ecart: 40, amp: 1.3, larg: 9.6, nb: 19, pente: .24, rel: .6, frein: .0032, sinu: .2, aM: .33, adh: 16, nat: 1, sv: .64, derive: .5, doux: 1 },
-    { type: "geant", lieu: "foret", titre: "Le géant des sapins", f: 2.68, pente: .29, non: .5, par: .93, sch: 5, ecart: 50, amp: 1.4, larg: 11.4, nb: 24, aM: .42, nat: 1, sv: .66, haut: .2, derive: .62, nouveau: "La relance, et une bosse à survoler en équilibre" },
-    { type: "bosses", lieu: "midi", titre: "Le champ de bosses", haut: .15, par: .94, f: 1.8, nb: 7, nouveau: "Des bosses : levez le doigt sur la crête" },
-    { type: "slalom", lieu: "nuit", titre: "Le slalom de nuit", par: .89, f: 2.1, non: .4, pm: 1, nat: 1, sv: .66, droit: 2.4, derive: .8, vert: 2, sch: 8, ecart: 24, amp: .85, larg: 8.6, aM: .5, nb: 38, nouveau: "Verticales : glissez loin pour serrer la carre" },
+    { type: "slalom", lieu: "matin", titre: "La piste verte du préparatoire", par: .88, gr: 1, ch: .2, f: 3, non: .37, ras: 1.15, fourche: .1, sch: 4, ecart: 40, amp: 1.3, larg: 9.6, nb: 19, pente: .24, rel: .6, frein: .0032, sinu: .2, aM: .33, adh: 16, nat: 1, sv: .64, derive: .5, doux: 1 },
+    { type: "geant", lieu: "foret", titre: "Le géant des sapins", f: 2.95, pente: .29, non: .34, par: .93, sch: 5, ecart: 50, amp: 1.4, larg: 11.4, nb: 24, aM: .42, nat: 1, sv: .66, haut: .15, raide: 9, derive: .62, nouveau: "La relance, et une bosse à survoler en équilibre" },
+    { type: "bosses", lieu: "midi", titre: "Le champ de bosses", haut: .15, par: .94, f: 2, non: .3, larg: 9.4, amp: 1.1, nb: 8, nouveau: "Des bosses : levez le doigt sur la crête" },
+    { type: "slalom", lieu: "nuit", titre: "Le slalom de nuit", par: .89, f: 2.2, non: .3, pm: 1, nat: 1, sv: .66, droit: 2.4, derive: .8, vert: 2, sch: 8, ecart: 24, amp: .85, larg: 9.4, aM: .5, nb: 38, nouveau: "Verticales : glissez loin pour serrer la carre" },
     { type: "superg", lieu: "glacier", titre: "Le super-géant du glacier", haut: .3, f: 2.04, non: .36, pm: 1, larg: 12, nb: 32, sch: 7, nat: 2, sv: .68, derive: .85, sauts: 4, nouveau: "Des sauts : levez le doigt juste avant la cassure" },
     { type: "parallele", lieu: "stade", titre: "Le parallèle du chalet de garde", f: 2.08, non: .42, pm: 1, larg: 6.2, ecart: 30, nb: 24, sch: 7, nat: 1, sv: .64, droit: 2.4, derive: .92, plaques: 3, nouveau: "Un adversaire, et des plaques d'élan à prendre" },
-    { type: "poudre", lieu: "aube", titre: "La poudreuse balisée", par: .93, f: 1.2, pente: .35, qd: .345, bois: 1.4, prise: 1.4, large: .62, pasD: 4, doses: 52, oeuf: .5, nat: 2, sv: .68, haut: .3, derive: .97, nouveau: "Hors-piste : ampoules à prélever, sapins à éviter" },
+    { type: "poudre", lieu: "aube", titre: "La poudreuse balisée", par: .93, f: 1.2, pente: .35, qd: .345, bois: 1.4, prise: 1.4, pasD: 4, doses: 52, oeuf: .5, nat: 2, sv: .68, haut: .3, derive: .97, nouveau: "Hors-piste : ampoules à prélever, sapins à éviter" },
     { type: "descente", lieu: "verglas", titre: "La descente verglacée", f: 1.65, nb: 30, sch: 7, nat: 3, sv: .58, derive: 1.16, vagues: [8, 19], pasV: 30, sauts: 4, verglas: 7, plaques: 4, nouveau: "Du verglas et des vagues, à plus de 130 km/h" },
     { type: "geant", lieu: "brouillard", titre: "Le géant du brouillard", f: 2.09, ecart: 40, larg: 8.6, nb: 42, sch: 7, nat: 2, sv: .64, derive: 1.18, sauts: 2, plaques: 5, amp: 2.6, nouveau: "On n'y voit goutte : suivez la trace de l'ouvreur" },
     { type: "combine", lieu: "couchant", titre: "Le combiné final", f: 2.08, nb: 20, sch: 4, nat: 3, sv: .56, derive: 1.25, vagues: [5, 12], pasV: 27, sauts: 3, plaques: 6, verglas: 3, nouveau: "Tout à la fois, puis un slalom : visez le podium" },
@@ -71,7 +71,7 @@
     let Ld = 0;
     /* Hors-piste : les ampoules à prélever, en guirlandes qui traversent la pente ; les sapins et les rochers juste à côté. */
     if (p.doses) {
-      let q = 44, x = 0, sens = mir, k = 0, gu = 0; while (k < p.doses) { const nb = 3 + Math.floor(h() * 2), but = sens * (2.8 + h() * 4.2) * (p.large || 1); for (let a = 0; a < nb && k < p.doses; a++, k++) { x += (but - x) * (a ? .34 : .5); s.D.push({ z: q, x, or: a === nb - 1, i: k }); q += 15 + (p.pasD || 0) + h() * 3; } q += 25 + h() * 7 + (p.nat && (gu = (gu || 0) + 1) % 4 === 0 ? 22 : 0); sens = -sens; }
+      let q = 44, x = 0, sens = mir, k = 0, gu = 0; while (k < p.doses) { const nb = 3 + Math.floor(h() * 2), but = sens * (p.pasD ? 2.5 + h() * 1.7 : 2.8 + h() * 4.2); for (let a = 0; a < nb && k < p.doses; a++, k++) { x += (but - x) * (p.pasD ? .85 : a ? .34 : .5); s.D.push({ z: q, x, or: a === nb - 1, i: k }); q += 15 + (p.pasD || 0) + h() * 3; } q += 25 + h() * 7 + (p.nat && (gu = (gu || 0) + 1) % 4 === 0 ? 22 : 0); sens = -sens; }
       Ld = Math.round(q + 24); const D = s.D, chemin = zz => { let a = 0; while (a < D.length - 1 && D[a + 1].z < zz) a++; const u = D[a], v = D[Math.min(a + 1, D.length - 1)]; return v.z > u.z ? mel(u.x, v.x, borne((zz - u.z) / (v.z - u.z), 0, 1)) : u.x; };
       for (let zz = 30; zz < Ld - 20; zz += (13 + h() * 6) * (p.bois || 1)) { const m = chemin(zz), cote = h() < .5 ? -1 : 1, e = 3.5 + (p.pasD ? 1 : 0) + h() * h() * 8, x1 = m + cote * e; if (Math.abs(x1) < p.demi + 2) s.O.push({ z: zz, x: x1, k: h() < .74 ? "sapin" : "rocher", r: .62, v: Math.floor(h() * 4), h: 3.4 + h() * 2.6 }); }
     }
@@ -118,9 +118,10 @@
     const t = s.mult >= REGL.emballe; if (t && !s.turbo) dit(s, "turbo"); s.turbo = t; if (s.mult !== av) dit(s, "mult", s.mult - av);
   }
   const juste = (s, q) => { q = borne(q, 0, 1); s.precS = (s.precS || 0) + q; s.precN = (s.precN || 0) + 1; return q; }; // la précision d'un geste, sans palier : chaque centième compte
+  const faute = s => { s.fautes = (s.fautes || 0) + 1; };
   const compter = s => { s.mulS += s.mult - 1; s.mulN++; }; // la moyenne se prend sur tous les gestes de la descente
   function tomber(s, k) { const j = s.j; if (j.ch > 0 || j.inv > 0) return; j.ch = REGL.chute; j.chk = k; j.neige = 5; s.C.chute = 1; s.carre = 0; s.st.chutes++; geste(s, -2); j.attente = null; j.h = Math.max(j.h, 0); dit(s, "chute", k); }
-  function crete(s, b, bon) { const j = s.j, e = b.e, pr = juste(s, bon ? 1 - Math.abs(j.lache - .1) / .3 : 0); if (bon) { j.v = Math.min(j.v + (.05 + .8 * pr) * e, 30); j.eq = Math.min(1, j.eq + .24); s.st.amortis++; s.propres++; geste(s, net(j)); j.sec = -.5 * e; dit(s, "amorti", net(j)); } else if (j.app) { j.v *= 1 - .17 * e; j.eq -= .36 * e; j.sec = e; j.vy = 1.6 * e; j.h = Math.max(j.h, .02); s.sales++; if (e > .5) geste(s, -1); dit(s, "secousse", e); } else { j.v *= 1 - .075 * e; j.eq -= .1 * e; j.sec = .5 * e; s.sales++; } compter(s); if (j.eq <= 0) { j.eq = .7; tomber(s, "bosse"); } }
+  function crete(s, b, bon) { const j = s.j, e = b.e, pr = juste(s, bon ? 1 - Math.abs(j.lache - .1) / .3 : 0); if (bon) { j.v = Math.min(j.v + (.05 + .8 * pr) * e, 30); j.eq = Math.min(1, j.eq + .24); s.st.amortis++; s.propres++; geste(s, net(j)); j.sec = -.5 * e; dit(s, "amorti", net(j)); } else if (j.app) { j.v *= 1 - .17 * e; j.eq -= .36 * e; j.sec = e; j.vy = 1.6 * e; j.h = Math.max(j.h, .02); s.sales++; faute(s); if (e > .5) geste(s, -1); dit(s, "secousse", e); } else { j.v *= 1 - .075 * e; j.eq -= .1 * e; j.sec = .5 * e; s.sales++; } compter(s); if (j.eq <= 0) { j.eq = .7; tomber(s, "bosse"); } }
   // Un coup de bâton : t, l'instant de l'appui après le vert. Un appui hors des trois temps gâche le coup suivant : marteler ne sert à rien.
   function coup(s, t) {
     let i = -1; COUPS.forEach((c, k) => { if (i < 0 && !s.coups[k] && Math.abs(t - c) <= REGL.coup[1]) i = k; }); if (i < 0) { s.brouille = 1; dit(s, "coup", { i: -1, q: -1 }); return; }
@@ -134,7 +135,7 @@
     const j = s.j, e = Math.abs(j.bal); s.airT = j.air; j.air = j.h = j.vy = 0; j.nat = null; j.repose = 0; j.w = 0; s.pireDer = 0;
     if (e > REGL.travers) { tomber(s, "equilibre"); j.ch = Math.min(j.ch, .95); s.repart = 9; }
     else if (e <= REGL.parfaite) { s.st.receptions = (s.st.receptions || 0) + 1; j.pousseR = (j.pousseR || 0) + 1.7 * (1 - .4 * e / REGL.parfaite); j.elan = Math.max(j.elan, .7); j.sec = -.6; geste(s, 1, 0); compter(s); s.C.saut = 1.5; dit(s, "reception", { nat: 1, q: 1 }); }
-    else { const x = (e - REGL.parfaite) / (REGL.travers - REGL.parfaite); j.v *= 1 - .03 - .11 * x; j.sec = .35 + .5 * x; s.C.sec = (s.C.sec || 0) + .5; geste(s, x > .5 ? -1 : 0); dit(s, "reception", { nat: 1, q: x > .5 ? -1 : 0 }); }
+    else { const x = (e - REGL.parfaite) / (REGL.travers - REGL.parfaite); j.v *= 1 - .03 - .11 * x; j.sec = .35 + .5 * x; s.C.sec = (s.C.sec || 0) + .5; geste(s, x > .5 ? -1 : 0); faute(s); dit(s, "reception", { nat: 1, q: x > .5 ? -1 : 0 }); }
   }
   function unPas(s) {
     const dt = PAS, j = s.j, p = s.p; if (s.fini) return; s.t += dt;
@@ -190,7 +191,7 @@
       else if (d >= -REGL.rude && d <= q.larg) { q.ok = 1; s.st.portes++; const glisse = s.pireDer > .6; s.pireDer = 0; s.tPorte = 0; s.relOk = 1; if (s.tLache < REGL.relance[0]) { s.carre = Math.max(s.carre, s.cLache || 0); relancer(s, -s.tLache); }
         if (d < 0) { q.touche = 1; j.v *= .8; j.sec = .7; s.sales++; geste(s, -1); dit(s, "rude", q); }
         else if (d < p.ras) { q.ras = 1; s.st.ras++; s.propres++; if (d < REGL.touche) q.touche = 1; const pr = juste(s, q.touche ? .3 : 1 - .75 * (d - REGL.touche) / (p.ras - REGL.touche)); geste(s, q.touche ? 0 : 1, pr); dit(s, "ras", q); }
-        else if (glisse) { s.sales++; geste(s, -1); dit(s, "glisse", q); } else { s.propres++; dit(s, "porte", q); } if (d < 0 || d >= p.ras) juste(s, d < 0 ? 0 : .2 * (1 - (d - p.ras) / (q.larg - p.ras))); compter(s); }
+        else if (glisse) { s.sales++; geste(s, -1); dit(s, "glisse", q); } else { s.propres++; dit(s, "porte", q); } if (d < 0 || d > (p.tolere || 1.35) * p.ras) faute(s); if (d < 0 || d >= p.ras) juste(s, d < 0 ? 0 : .2 * (1 - (d - p.ras) / (q.larg - p.ras))); compter(s); }
       else if (d < 0 && d > -REGL.rude - p.fourche && j.air <= 0) { q.ok = 1; s.st.portes++; q.touche = 2; tomber(s, "fourche"); compter(s); }
       else rater(s, q); ecart(s, q, sol); }
     for (const q of s.P) if (!q.vu && j.z >= q.z) { if (j.z > q.z + q.l) q.vu = 2; else if (Math.abs(j.x - q.x) < q.r && j.air <= 0 && j.ch <= 0) { q.vu = 1; j.pousseR = (j.pousseR || 0) + 3.4; j.elan = 1; s.st.plaques = (s.st.plaques || 0) + 1; s.C.rel += 3; geste(s, 1, 1 - Math.abs(j.x - q.x) / q.r); juste(s, 1 - .6 * Math.abs(j.x - q.x) / q.r); compter(s); dit(s, "plaque", q); } if (q.vu === 2) { juste(s, 0); compter(s); } }
@@ -199,7 +200,7 @@
     else {
       for (const b of s.S) if (!b.fait && b.z <= j.z) { b.fait = 1; const v = borne((j.v - 10) / 18, 0, 1.15), bon = frais(j); juste(s, bon ? 1 - Math.abs(j.lache - .1) / .3 : 0); s.court = bon; j.vy = (1.1 + 3.1 * v) * (bon ? .4 : j.app ? 1 : .8); j.h = .03; j.air = .001; if (bon) { s.st.amortis++; s.propres++; geste(s, net(j)); s.C.saut = 2; } else s.sales++; dit(s, "saut", bon); }
       for (const b of s.B) if (!b.fait && b.z <= j.z) { b.fait = 1; b.e = b.plein ? .8 : .5 + .5 * Math.cos(6.2832 * (j.x / b.l - b.ph)); if (b.e < .22) { s.propres++; geste(s, 1); compter(s); j.v = Math.min(j.v + .2, 30); dit(s, "creux"); } else if (j.air > 0) compter(s); else j.attente = { k: "bosse", t: REGL.tard, b }; }
-      for (const b of s.D) if (!b.vu && b.z <= j.z) { b.vu = 1; if (Math.abs(j.x - b.x) < (p.prise || 1.15)) { b.pris = 1; s.pris = (s.pris || 0) + 1; s.propres++; { const pr = juste(s, 1 - Math.abs(j.x - b.x) / (p.prise || 1.15)); geste(s, Math.abs(j.x - b.x) < .5 ? 1 : 0, pr); } s.tPorte = 0; s.relOk = 1; if (s.tLache < REGL.relance[0]) { s.carre = Math.max(s.carre, s.cLache || 0); relancer(s, -s.tLache); } dit(s, "dose", b); } else { s.sales++; geste(s, -1); } compter(s); }
+      for (const b of s.D) if (!b.vu && b.z <= j.z) { b.vu = 1; if (Math.abs(j.x - b.x) < (p.prise || 1.15)) { b.pris = 1; s.pris = (s.pris || 0) + 1; s.propres++; { const pr = juste(s, 1 - Math.abs(j.x - b.x) / (p.prise || 1.15)); geste(s, Math.abs(j.x - b.x) < .5 ? 1 : 0, pr); } s.tPorte = 0; s.relOk = 1; if (s.tLache < REGL.relance[0]) { s.carre = Math.max(s.carre, s.cLache || 0); relancer(s, -s.tLache); } dit(s, "dose", b); } else { s.sales++; faute(s); geste(s, -1); } compter(s); }
       for (const b of s.O) if (!b.vu && b.z <= j.z) { b.vu = 1; const d = Math.abs(j.x - b.x); if (d < b.r) { b.tape = 1; tomber(s, b.k); } else if (d < b.r + .75 && j.v > 7) { s.froles = (s.froles || 0) + 1; dit(s, "frole"); } }
     }
     if (j.z >= s.L) { s.tt -= borne((j.z - s.L) / Math.max(1, j.v * Math.cos(j.a)), 0, PAS); /* l'instant exact du passage, entre deux pas */ s.fin = .001; j.attente = null; dit(s, "arrivee"); juger(s); }
@@ -276,12 +277,13 @@
   }
   const POIDS = [.5, .15, .2, .15], note = s => { const q = bilanPoints(s); return Math.max(0, POIDS[0] * q.g + POIDS[1] * q.mult + POIDS[2] * q.prec + POIDS[3] * q.b); }; // chrono, multiplicateur, précision, bonus
   /* La descente sans faute, skiée une fois par le guide au ras des piquets, sans en toucher, donne l'étalon de la note : elle vaut 2 500, quel que soit le niveau. Mieux faire reste possible, jusqu'à 3 000. */
-  const PARFAITS = {}; function parfait(n) { if (PARFAITS[n]) return PARFAITS[n]; const s = creer(n, 0, {}); let k = 0; while (!s.fini && k++ < 90000) { if (s.inter) { suivante(s); continue; } const c = conseil(s, { ras: .8, leve: .12, net: .2 }); s.dir = c.dir; s.app = c.app; unPas(s); s.evt.length = 0; } return PARFAITS[n] = Math.max(.3, note(s)); }
+  const PARFAITS = {}; function parfait(n) { if (PARFAITS[n]) return PARFAITS[n]; const s = creer(n, 0, {}); let k = 0; while (!s.fini && k++ < 90000) { if (s.inter) { suivante(s); continue; } const c = conseil(s, { ras: .75, leve: .12, net: .2 }); s.dir = c.dir; s.app = c.app; unPas(s); s.evt.length = 0; } return PARFAITS[n] = Math.max(.3, note(s)); }
   // La racine : arriver à temps en passant ses portes, même larges, mène à la troisième étoile ; le ras, l'œuf et les centièmes font le reste.
   function score(s) {
+    // passe : une porte manquée se paie deux fois, au chrono et aux points. fautes : piquet bousculé, porte prise large, ampoule laissée, bosse ou réception ratée.
     const p = s.p, m = p.manches || 1, dix = v => Math.round(v * p.coef / 10) * 10, av = p.doses ? borne((s.pris || 0) / s.but, 0, 1) : borne(s.st.portes / (s.G.length * m), 0, 1), vif = dix(Math.min(940, 560 * av + 380 * Math.min(1, s.mulS / plein(s.gestes, 1))));
-    if (!s.fin && !s.fini || !s.reussi) return vif; let v = REGL.base + 1500 * Math.pow(note(s) / parfait(s.n), .42); if (v > 2250 && v < 2500) { const u = (v - 2250) / 250, k = p.haut || .3; v = 2250 + 250 * u * (k + (1 - k) * u ** 4); } // haut : au-dessus de l'or, le platine se mérite davantage ; l'or et le sans-faute ne bougent pas
-    return Math.max(vif, dix(Math.min(3000, v)));
+    if (!s.fin && !s.fini || !s.reussi) return vif; const passe = s.G.length ? 1 - (s.manqT || 0) / (s.G.length * m) : 1; let v = REGL.base + 1500 * Math.pow(note(s) / parfait(s.n), .42) * passe ** 3;  if (v > 2250 && v < 2500) { const u = (v - 2250) / 250, k = p.haut || .3; v = 2250 + 250 * u * (k + (1 - k) * u ** (p.raide || 4)); } // haut : au-dessus de l'or, le platine se mérite davantage ; l'or et le sans-faute ne bougent pas
+    if (s.fautes || s.manqT || s.st.chutes) v = Math.min(v, 2430); return Math.max(vif, dix(Math.min(3000, v))); // une vraie erreur coûte la quatrième étoile
   }
 
   // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de l'arrivée si l'on continue au même rythme (le vrai bilan, sur une copie). À l'arrivée, c'est le score.

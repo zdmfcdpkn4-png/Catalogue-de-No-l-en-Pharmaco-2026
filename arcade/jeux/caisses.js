@@ -91,8 +91,8 @@
 
   /* ----- les points ----- */
   // Une seule échelle : avant l'objectif, moins de 720 ; à l'objectif, 1 000 au moins ; ensuite chaque réussite rapproche de 3 000, sans jamais y buter.
-  // Au premier quai, l'échelle se resserre au-dessus de 2 250 : la quatrième étoile s'y mérite, les trois premières n'y perdent rien.
-  const haute = (p, v) => p.n > 0 || v < 2250 ? v : 2250 + (v - 2250) * 0.6;
+  // Aux deux premiers quais, l'échelle se resserre au-dessus de 2 250 : la quatrième étoile s'y mérite, les trois premières n'y perdent rien.
+  const haute = (p, v) => p.n > 1 || v < 2250 ? v : 2250 + (v - 2250) * [0.6, 0.85][p.n];
   const valeur = (p, brut, obj) => (obj ? Math.min(3000, haute(p, 1000 + p.K * (Math.sqrt(Math.max(1, brut / p.Rm)) - 1))) : 720 * (1 - Math.exp(-brut / (1.25 * p.Rm)))) * p.coef;
   function payer(s, brut) { s.brut += brut; const v = arr10(valeur(s.p, s.brut, s.obj)), g = Math.max(0, v - s.pts); s.pts += g; return g; }
   const avance = s => s.obj ? 1 : Math.min(0.99, s.fait / s.p.but), score = s => s.pts;

@@ -44,8 +44,8 @@
   const NIVEAUX = [
     { titre: "Le gymnase, la Recrue", court: "la Recrue", lieu: "gymnase", mode: "match", adv: ["recrue"], but: 4, eux: 6, d: 0, prime: 0.845 },
     { titre: "La réserve, les bacs", court: "les bacs", lieu: "reserve", mode: "bacs", but: 8, sur: 13, d: 1.2, prime: 0.79, nouveau: "Un bac s'allume : amenez-y le viseur" },
-    { titre: "Le toit, la Magasinière", court: "le toit au couchant", lieu: "toit", mode: "match", adv: ["magasin"], but: 5, eux: 6, d: 2.6, prime: 0.63, vent: 0.6, nouveau: "Le vent emporte le volant : visez à contre-courant" },
-    { titre: "Le flux laminaire, l'Aseptique", court: "le flux laminaire", lieu: "zac", mode: "match", adv: ["aseptique"], but: 5, eux: 6, d: 3.4, prime: 0.57, feinte: 1, x: { err: 2.5, v: 1.22 }, nouveau: "La feinte : visez, il part, changez puis levez" },
+    { titre: "Le toit, la Magasinière", court: "le toit au couchant", lieu: "toit", mode: "match", adv: ["magasin"], but: 4, eux: 7, d: 2.6, prime: 0.63, vent: 0.6, nouveau: "Le vent emporte le volant : visez à contre-courant" },
+    { titre: "Le flux laminaire, l'Aseptique", court: "le flux laminaire", lieu: "zac", mode: "match", adv: ["aseptique"], but: 4, eux: 6, d: 3.4, prime: 0.57, feinte: 1, x: { err: 2.5, v: 1.22 }, nouveau: "La feinte : visez, il part, changez puis levez" },
     { titre: "L'amphi, la dictée du Coach", court: "la dictée", lieu: "amphi", mode: "dictee", adv: ["coach"], but: 8, sur: 16, d: 4.2, prime: 0.77, nouveau: "Le coup est dicté : l'instant et la visée le choisissent" },
     { titre: "Lumière noire, la Veilleuse", court: "la lumière noire", lieu: "nuit", mode: "match", adv: ["veilleuse"], but: 6, eux: 9, d: 3, prime: 0.46, feinte: 1, nouveau: "Elle smashe : remontez le volant au ras du sol" },
     { titre: "Le jardin d'hiver, en double", court: "le jardin d'hiver", lieu: "serre", mode: "match", adv: ["pervenche", "if"], but: 5, eux: 5, d: 7.6, prime: 0.36, duo: 1, feinte: 1, nouveau: "À deux : posez le doigt du côté où le volant tombe" },
