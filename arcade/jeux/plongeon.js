@@ -15,7 +15,7 @@
   // per : durée d'un balancement de l'appel ; sens : degrés d'erreur à l'entrée par seconde d'erreur, selon la difficulté de la figure (1 à 5) ;
   // df : largeur des fenêtres selon la difficulté ; etire : allongement du vol au plus, pour qu'une longue suite reste lisible (jamais d'arrêt).
   const REG = {
-    g: 4.6, fen: 0.075, bon: 0.31, per: 1.15, rebonds: 6, choix: 10, choixVite: 5, sens: [105, 125, 150, 180, 215], df: [1.15, 1.04, 0.92, 0.82, 0.74], etire: 1.24, pure: 7, serie: 4, serieMax: 5,
+    g: 4.6, fen: 0.075, bon: 0.31, per: 1.15, rebonds: 6, choix: 10, choixVite: 5, sens: [105, 125, 150, 180, 215], df: [1.15, 1.04, 0.92, 0.82, 0.74], etire: 1.24, pile: 0.88, pure: 7, serie: 4, serieMax: 5,
     eau: 1.55, jury: 2.9, eauVite: 0.85, juryVite: 0.75, plusTemps: 3, plusMax: 18, plat: 40,
   };
   // Les figures. n : tours ; p : g groupé, c carpé, t tendu ; d : 1 face à l'eau, -1 dos à l'eau ; r : 1 en avant, -1 en arrière ; df : difficulté en pastilles ; co : coefficient ;
@@ -40,21 +40,21 @@
   // Les niveaux. h : hauteur du départ (m) ; app : tremplin, dalle ou rocher ; nb : plongeons ; prof : fond annoncé (m) ;
   // jeu : la règle du niveau ; obj : points à réunir, max : total exceptionnel, tous deux étalonnés par simulation ; k : place à obtenir.
   const NIVEAUX = [
-    { titre: "Tremplin de 1 m : l'initiation", court: "le tremplin de 1 m", lieu: "ecole", app: "tremplin", h: 1, prof: 4, nb: 6, obj: 217, max: 555 },
-    { titre: "Tremplin de 3 m : le bain-marie", court: "le bain-marie", lieu: "bain", app: "tremplin", h: 3, prof: 5, nb: 5, obj: 250, max: 560, nouveau: "Plus haut, plus d'air : des figures à deux tours" },
-    { titre: "Plateforme de 10 m : la vrille", court: "la plateforme de 10 m", lieu: "olympique", app: "dalle", h: 10, prof: 5, nb: 5, jeu: "vrille", obj: 285, max: 625, nouveau: "La vrille : glissez de côté, une demi-vrille par geste" },
-    { titre: "Synchronisé sur le toit de la PUI", court: "le synchronisé", lieu: "toit", app: "tremplin", h: 3, prof: 5, nb: 5, jeu: "synchro", obj: 308, max: 560, nouveau: "À deux : chaque geste en même temps que l'autre" },
-    { titre: "L'éprouvette géante, à la montre", court: "l'éprouvette géante", lieu: "eprouvette", app: "tremplin", h: 4, prof: 9, nb: 99, jeu: "chrono", duree: 60, obj: 850, max: 1540, nouveau: "Le plus de points en 60 s, entrée pure : + 3 s" },
-    { titre: "Haut vol de 18 m : la falaise", court: "la falaise", lieu: "falaise", app: "rocher", h: 18, prof: 14, nb: 5, jeu: "vent", obj: 328, max: 580, nouveau: "Le vent : glissez contre la rafale, avant l'entrée" },
-    { titre: "La grotte bleue", court: "la grotte bleue", lieu: "grotte", app: "rocher", h: 9, prof: 12, nb: 5, jeu: "lumiere", obj: 380, max: 680, nouveau: "Partez à l'anneau doré, puis finissez dans le noir" },
-    { titre: "Finale de nuit : 10 m", court: "la finale de nuit", lieu: "nuit", app: "dalle", h: 10, prof: 5, nb: 5, jeu: "vrille", k: 3, obj: 346, max: 635, nouveau: "Cinq adversaires, trois places : dosez le risque" },
-    { titre: "Le couchant : deux figures par vol", court: "le couchant", lieu: "couchant", app: "rocher", h: 20, prof: 14, nb: 5, jeu: "chaine", obj: 366, max: 615, nouveau: "L'enchaînement : deux positions dans le même vol" },
-    { titre: "Synchronisé de nuit : 10 m", court: "le duo de nuit", lieu: "nuit", app: "dalle", h: 10, prof: 5, nb: 5, jeu: "synchro", k: 2, obj: 352, max: 610, nouveau: "À deux et face aux autres duos : deux places" },
-    { titre: "La tournée des hauteurs", court: "les trois hauteurs", lieu: "olympique", app: "tremplin", h: 1, hs: [1, 3, 10, 3, 10], prof: 5, nb: 5, jeu: "tournee", obj: 334, max: 515, nouveau: "Une hauteur différente à chaque plongeon" },
-    { titre: "Grande finale au tirage au sort", court: "la grande finale", lieu: "nuit", app: "dalle", h: 10, prof: 5, nb: 6, jeu: "sort", k: 1, obj: 432, max: 705, nouveau: "Vrille, vent ou enchaînement : tiré au sort" },
+    { titre: "Tremplin de 1 m : l'initiation", court: "le tremplin de 1 m", lieu: "ecole", app: "tremplin", h: 1, prof: 4, nb: 6, obj: 203, max: 570 },
+    { titre: "Tremplin de 3 m : le bain-marie", court: "le bain-marie", lieu: "bain", app: "tremplin", h: 3, prof: 5, nb: 5, obj: 234, max: 575, nouveau: "Plus haut, plus d'air : des figures à deux tours" },
+    { titre: "Plateforme de 10 m : la vrille", court: "la plateforme de 10 m", lieu: "olympique", app: "dalle", h: 10, prof: 5, nb: 5, jeu: "vrille", obj: 266, max: 655, nouveau: "La vrille : glissez de côté, une demi-vrille par geste" },
+    { titre: "Synchronisé sur le toit de la PUI", court: "le synchronisé", lieu: "toit", app: "tremplin", h: 3, prof: 5, nb: 5, jeu: "synchro", obj: 284, max: 570, nouveau: "À deux : chaque geste en même temps que l'autre" },
+    { titre: "L'éprouvette géante, à la montre", court: "l'éprouvette géante", lieu: "eprouvette", app: "tremplin", h: 4, prof: 9, nb: 99, jeu: "chrono", duree: 60, obj: 790, max: 1680, nouveau: "Le plus de points en 60 s, entrée pure : + 3 s" },
+    { titre: "Haut vol de 18 m : la falaise", court: "la falaise", lieu: "falaise", app: "rocher", h: 18, prof: 14, nb: 5, jeu: "vent", obj: 304, max: 590, nouveau: "Le vent : glissez contre la rafale, avant l'entrée" },
+    { titre: "La grotte bleue", court: "la grotte bleue", lieu: "grotte", app: "rocher", h: 9, prof: 12, nb: 5, jeu: "lumiere", obj: 346, max: 725, nouveau: "Partez à l'anneau doré, puis finissez dans le noir" },
+    { titre: "Finale de nuit : 10 m", court: "la finale de nuit", lieu: "nuit", app: "dalle", h: 10, prof: 5, nb: 5, jeu: "vrille", k: 3, obj: 326, max: 660, nouveau: "Cinq adversaires, trois places : dosez le risque" },
+    { titre: "Le couchant : deux figures par vol", court: "le couchant", lieu: "couchant", app: "rocher", h: 20, prof: 14, nb: 5, jeu: "chaine", obj: 346, max: 645, nouveau: "L'enchaînement : deux positions dans le même vol" },
+    { titre: "Synchronisé de nuit : 10 m", court: "le duo de nuit", lieu: "nuit", app: "dalle", h: 10, prof: 5, nb: 5, jeu: "synchro", k: 2, obj: 334, max: 645, nouveau: "À deux et face aux autres duos : deux places" },
+    { titre: "La tournée des hauteurs", court: "les trois hauteurs", lieu: "olympique", app: "tremplin", h: 1, hs: [1, 3, 10, 3, 10], prof: 5, nb: 5, jeu: "tournee", obj: 314, max: 555, nouveau: "Une hauteur différente à chaque plongeon" },
+    { titre: "Grande finale au tirage au sort", court: "la grande finale", lieu: "nuit", app: "dalle", h: 10, prof: 5, nb: 6, jeu: "sort", k: 1, obj: 404, max: 745, nouveau: "Vrille, vent ou enchaînement : tiré au sort" },
   ];
   const SUITE = [5, 7, 6, 4, 8, 9, 10, 11];   // au-delà des niveaux dessinés, la tournée reprend, plus relevée à chaque fois
-  const DUR = { sens: 0.026, haut: 0.05, fen: 0.985, suite: 1.05, plafond: 2.2 };
+  const DUR = { sens: 0.026, haut: 0.05, fen: 0.985, suite: 1.065, plafond: 2.2 };
   function tour(n) {
     n = Math.max(0, Math.floor(n) || 0);
     const M = NIVEAUX.length, i = n < M ? n : SUITE[(n - M) % SUITE.length], c = NIVEAUX[i], t = Object.assign({}, c), sup = Math.max(0, n - M + 1);
@@ -64,10 +64,11 @@
     return t;
   }
   const melange = g => () => { g = g + 0x6D2B79F5 | 0; let x = Math.imul(g ^ g >>> 15, 1 | g); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+  // À armes égales : tout ce qui se tire (élan, tempo, rafales, règle du jour, points des adversaires) dépend du niveau et du rang du plongeon, jamais de la partie ni du joueur.
   function creer(n, graine) {
-    const T = tour(n), al = melange(Math.floor(graine || 1)), s = {
-      n, T, al, t: 0, acc: 0, tp: 0, phase: "choix", i: 0, h: T.h, app: T.app, cartes: [], sel: 0, conseil: 0, fig: null, tier: 0, av: 0, jeu: null, tenu: false, total: 0, serie: 0, reste: T.duree || 0, plus: 0, vol: null, notes: [], dernier: null,
-      evt: [], fini: false, reussi: false, place: 0, stats: { plongeons: 0, pures: 0, serie: 0, tours: 0, meilleur: 0, hauteur: 0 },
+    const T = tour(n), gr = Math.floor(graine || 0) + n * 7919 + 127, al = melange(gr), s = {
+      n, T, al, gr, t: 0, acc: 0, tp: 0, phase: "choix", i: 0, h: T.h, app: T.app, cartes: [], sel: 0, conseil: 0, fig: null, tier: 0, av: 0, jeu: null, tenu: false, total: 0, serie: 0, reste: T.duree || 0, plus: 0, vol: null, notes: [], dernier: null,
+      evt: [], pertes: {}, fini: false, reussi: false, place: 0, stats: { plongeons: 0, pures: 0, serie: 0, tours: 0, meilleur: 0, hauteur: 0 },
     };
     if (T.k) {
       // Les adversaires : leurs totaux s'étagent autour de celui qu'il faut dépasser ; chaque plongeon s'écarte un peu de leur moyenne.
@@ -79,8 +80,8 @@
   const cumul = (r, j) => r.pts.slice(0, j).reduce((a, b) => a + b, 0), place = (s, j) => s.riv ? 1 + s.riv.filter(r => cumul(r, j) > s.total).length : 0;
   // La liste du plongeon, selon la hauteur et la règle du niveau, et le conseil du jury : la figure la plus sûre qui suffit à tenir la marque.
   function tirer(s) {
-    const T = s.T; if (T.hs) { s.h = T.hs[s.i % T.hs.length]; s.app = s.h < 5 ? "tremplin" : "dalle"; }
-    s.jeu = T.jeu === "sort" ? ["vrille", "vent", "chaine"][(s.i + Math.floor(s.i / 3) + (s.dep = s.dep === undefined ? Math.floor(s.al() * 3) : s.dep)) % 3] : T.jeu === "tournee" ? (s.h > 5 ? "vrille" : null) : T.jeu;
+    const T = s.T; s.al = melange(s.gr + 104729 * (s.i + 1)); if (T.hs) { s.h = T.hs[s.i % T.hs.length]; s.app = s.h < 5 ? "tremplin" : "dalle"; }
+    s.jeu = T.jeu === "sort" ? ["vrille", "vent", "chaine"][(s.i + Math.floor(s.i / 3) + (s.dep = s.dep === undefined ? s.n % 3 : s.dep)) % 3] : T.jeu === "tournee" ? (s.h > 5 ? "vrille" : null) : T.jeu;
     s.cartes = LISTES[LISTES[s.jeu] ? s.jeu : T.jeu === "chrono" ? "tube" : s.h < 2 ? "bas" : s.h < 6 ? "moyen" : "haut"].map(k => FIG[k]); s.phase = "choix"; s.tp = 0; s.tenu = false;
     const il = T.duree ? T.obj / 15 : Math.max(0, s.cible - s.total) / (T.nb - s.i), i = s.cartes.findIndex(f => f.co * 23 >= il); s.conseil = borne(i < 0 ? 4 : i, 0, T.n < 3 ? 2 : 3); s.sel = s.conseil;
   }
@@ -94,7 +95,7 @@
   const suiteDe = (s, f) => { const q = (f || s.fig).seq; return s.jeu !== "vent" ? q : q.endsWith("e") ? q.slice(0, -1) + "xe" : q + "x"; };
   const creux = (s, i) => s.prem + i * s.per, prochain = s => Math.max(0, Math.ceil((s.tp + s.av - s.prem - s.per * 0.35) / s.per));
   const fenetre = s => REG.fen * s.T.fen * (s.fig ? REG.df[s.fig.df - 1] : 1);
-  const qual = (s, e) => { e = Math.abs(e); const f = fenetre(s), b = f * REG.bon / REG.fen; return e <= f ? 1 : e >= b ? 0 : Math.pow(1 - (e - f) / (b - f), 1.2); };
+  const qual = (s, e) => { e = Math.abs(e); const f = fenetre(s), b = f * REG.bon / REG.fen; return e <= f ? 1 - (1 - REG.pile) * Math.pow(e / f, 1.2) : e >= b ? 0 : REG.pile * Math.pow(1 - (e - f) / (b - f), 1.2); };   // dans la fenêtre, le geste est parfait ; plus près du cœur, il rapporte encore un peu
   // Un geste parfait ne coûte presque rien à l'entrée ; au-delà, chaque dixième de seconde penche le corps.
   const mort = (s, e) => { const f = fenetre(s), a = Math.abs(e); return Math.sign(e) * (0.25 * Math.min(a, f) + Math.max(0, a - f)); };
   // Le programme du vol : l'instant de chaque geste, d'après le temps qu'il faut pour le lire et le faire. Un vol trop court pour la suite s'étire un peu.
@@ -160,10 +161,11 @@
     const v = s.vol, f = s.fig, reste = v.plan.slice(v.ip), bombe = reste.some(a => a.k === "o") && v.pli && s.tenu; for (const a of reste) { a.q = 0; a.e = 9; if (a.k === "o" && !bombe) v.eps -= 40; } v.but = true;
     const eps = bombe ? 90 : borne(v.eps + v.derive + v.flou, -88, 88), E = bombe ? 0.4 : entree(eps), moy = r => { const L = v.plan.filter(a => r.test(a.k)); return L.length ? L.reduce((a, b) => a + b.q, 0) / L.length : -1; }, sync = s.jeu === "synchro";
     const parts = [["Impulsion", v.imp, sync ? 3.5 : 3], ["Figure", moy(/[gcrtvx]/), 2.5], ["Ouverture", moy(/o/), sync ? 1.5 : 2], ["Entrée", E / 10, 2.5]].filter(p => p[1] >= 0), sp = parts.reduce((a, p) => a + p[2], 0), plat = bombe || Math.abs(eps) > REG.plat, manques = v.plan.filter(a => a.q < 0.12).length + (v.imp < 0.12 ? 1 : 0), demi = plat || manques > 1;
-    const base = parts.reduce((a, p) => a + p[1] * p[2], 0) / sp * 10 * (demi ? 0.5 : 1) * Math.max(0.25, 1 - 0.25 * Math.max(0, v.trop - 1));
-    s.notes = [0, 1, 2, 3, 4].map(() => borne(Math.round((base + (s.al() - 0.5) * 1.1) * 2) / 2, 0, 10)); const tri = s.notes.slice().sort((a, b) => a - b), trois = tri[1] + tri[2] + tri[3];
-    const pure = !bombe && Math.abs(eps) <= REG.pure, co = f.co * (v.or ? 1.25 : 1); s.serie = pure ? s.serie + 1 : 0; const bonus = pure && s.serie > 1 ? REG.serie * Math.min(REG.serieMax, s.serie - 1) : 0, pts = Math.round(trois * co * 2) / 2 + bonus;
-    s.total += pts; const st = s.stats; st.plongeons++; if (pure) st.pures++; st.serie = Math.max(st.serie, s.serie); st.tours += f.n; st.meilleur = Math.max(st.meilleur, Math.floor(pts)); st.hauteur = Math.max(st.hauteur, s.h);
+    const co0 = f.co, base = parts.reduce((a, p) => a + p[1] * p[2], 0) / sp * 10 * (demi ? 0.5 : 1) * Math.max(0.25, 1 - 0.25 * Math.max(0, v.trop - 1));
+    // Cinq juges, chacun son œil : l'un regarde surtout l'impulsion, l'autre la figure, l'ouverture, l'entrée, le dernier l'ensemble. Au centième, sans tirage.
+    const oeil = n => { const p = parts.find(q => q[0] === n); return p ? p[1] * 10 * (demi ? 0.5 : 1) : base; }; s.notes = ["Impulsion", "Figure", "Ouverture", "Entrée", ""].map(n => Math.round(borne(base * 0.82 + oeil(n) * 0.18, 0, 10) * 100) / 100); const tri = s.notes.slice().sort((a, b) => a - b), trois = tri[1] + tri[2] + tri[3];
+    const pure = !bombe && Math.abs(eps) <= REG.pure, co = f.co * (v.or ? 1.25 : 1); s.serie = pure ? s.serie + 1 : 0; const bonus = pure && s.serie > 1 ? REG.serie * Math.min(REG.serieMax, s.serie - 1) : 0, pts = Math.round(trois * co * 10) / 10 + bonus;
+    s.total = Math.round((s.total + pts) * 10) / 10; const st = s.stats; st.plongeons++; for (const a of [{ k: "a", q: v.imp, e: v.eImp }].concat(v.plan)) { const L = s.pertes[a.k] = s.pertes[a.k] || [0, 0]; L[0] += (1 - a.q) * co0; L[1] += (1 - a.q) * (a.e > 1 ? 0 : a.e); } if (pure) st.pures++; st.serie = Math.max(st.serie, s.serie); st.tours += f.n; st.meilleur = Math.max(st.meilleur, Math.floor(pts)); st.hauteur = Math.max(st.hauteur, s.h);
     if (s.T.jeu === "chrono" && pure && s.plus < REG.plusMax) { s.plus += REG.plusTemps; s.reste += REG.plusTemps; }
     s.dernier = { eps, bombe, pure, plat, manques, demi, trop: Math.max(0, v.trop - 1), pts, co, bonus, trois, base, parts: parts.map(p => ({ nom: p[0], q: p[1], max: p[2] / sp * 10 })), gicle: bombe ? 1.25 : borne(Math.pow(Math.abs(eps) / 62, 0.8), 0.06, 1.15) }; s.phase = "eau"; s.tp = 0; s.tenu = false; dire(s, "entre", s.dernier);
   }
@@ -569,7 +571,8 @@
   const PALIERS = ["#FFFFFF", "#FFFFFF", "#FFD34D", "#FF9A3C", "#FF7AC0", "#B58CFF"], palier = k => PALIERS[borne(k, 0, 5)], HB = 36;   // HB : hauteur du bandeau
   // Les gestes : le mot qui les dit au doigt puis au clavier, et leur signe de doigt dans la bibliothèque commune (picto).
   const GESTES = { a: ["Touchez", "Espace", "toucher"], g: ["Tenez", "Tenez Espace", "tenir"], r: ["Reposez, tenez", "Espace, tenez", "tenir"], c: ["Glissez en bas, tenez", "Tenez la flèche bas", "bas"], t: ["Glissez en haut", "Flèche haut", "haut"], v: ["Glissez de côté", "Flèche de côté", "cotes"], x: ["Contre le vent", "Flèche contre le vent", "cotes"], o: ["Lâchez", "Relâchez", "lacher"], e: ["Touchez", "Espace", "toucher"] };
-  const VERDICT = q => q >= 1 ? "#FFD34D" : q > 0.5 ? "#5CF0A0" : q > 0.12 ? "#FF9A3C" : "#FF6B52", DFC = ["#3E9B76", "#3E9B76", "#C98A12", "#D8662B", "#C2333A"];
+  const CARNET = {};   // la meilleure note de chaque figure, tant que la page reste ouverte
+  const VERDICT = q => q >= REG.pile ? "#FFD34D" : q > 0.5 ? "#5CF0A0" : q > 0.12 ? "#FF9A3C" : "#FF6B52", DFC = ["#3E9B76", "#3E9B76", "#C98A12", "#D8662B", "#C2333A"];
   // Les quatre signes d'une suite : toucher (rond plein), tenir (rond et sa barre), glisser (flèche), lâcher (rond qui s'ouvre). u : remplissage de la barre ; cote : sens de la rafale.
   function signe(g, k, x, y, r, c, u, cote) {
     g.save(); g.translate(x, y); g.strokeStyle = g.fillStyle = c; g.lineWidth = Math.max(1.5, r * 0.2); g.lineCap = g.lineJoin = "round"; const fl = (dx, dy) => { g.beginPath(); g.moveTo(-dx * r * 0.62, -dy * r * 0.62); g.lineTo(dx * r * 0.62, dy * r * 0.62); g.moveTo(dx * r * 0.62 - (dx + dy) * r * 0.42, dy * r * 0.62 - (dy + dx) * r * 0.42); g.lineTo(dx * r * 0.62, dy * r * 0.62); g.lineTo(dx * r * 0.62 - (dx - dy) * r * 0.42, dy * r * 0.62 - (dy - dx) * r * 0.42); g.stroke(); };
@@ -580,7 +583,7 @@
     else if (k === "o") { for (let i = 0; i < 4; i++) { const a = PI / 4 + i * PI / 2; g.beginPath(); g.arc(Math.cos(a) * r * 0.12, Math.sin(a) * r * 0.12, r * 0.42, a - 0.52, a + 0.52); g.stroke(); const b = i * PI / 2; g.beginPath(); g.moveTo(Math.cos(b) * r * 0.62, Math.sin(b) * r * 0.62); g.lineTo(Math.cos(b) * r * 0.88, Math.sin(b) * r * 0.88); g.stroke(); } } g.restore();
   }
   function jouer(el, opt) {
-    const { cv, ctx, xDe, liberer } = monter(el, H), MEM = opt.memoire || {}, SU = MEM.su || (MEM.su = {}), NOTES = MEM.notes || (MEM.notes = {}), doigt = gestes(MEM, opt.niveau), s = creer(opt.niveau, (Math.random() * 1e9) | 0), T = s.T, NOM = T.lieu, LI = LIEUX[NOM] || {}, TUBE = NOM === "eprouvette";
+    const { cv, ctx, xDe, liberer } = monter(el, H), MEM = opt.memoire || {}, SU = MEM.su || (MEM.su = {}), NOTES = CARNET, doigt = gestes(MEM, opt.niveau), s = creer(opt.niveau), T = s.T, NOM = T.lieu, LI = LIEUX[NOM] || {}, TUBE = NOM === "eprouvette";
     const mm = q => typeof matchMedia === "function" && matchMedia(q).matches, tactile = mm("(pointer: coarse)"), calme = mm("(prefers-reduced-motion: reduce)"), VITE = vite(s);
     if (!LOGO) { LOGO = new Image(); LOGO.src = ICI + "../../img/menu-pharmacogames.webp"; } cv.style.touchAction = "none";
     cv.setAttribute("aria-label", "Le plongeon de haute pureté. " + T.titre + ". Choisissez une figure avec les flèches haut et bas puis Espace, ou les touches 1 à 6. Espace au creux de l'appel. Puis suivez la partition : Espace pour toucher ou tenir, relâchez pour ouvrir, flèches pour les glissés."); if (opt.espion) opt.espion(s);
@@ -813,7 +816,7 @@
       if (mot) { const u = (tv - mot.d) / 0.75; if (u > 1) mot = null; else { const y = 520 - (calme ? 8 : 26 * doux(u)); ctx.save(); ctx.globalAlpha = 1 - Math.max(0, u - 0.6) / 0.4; const l = mot.t.length > 10 ? 17 : 21; ctx.font = "800 " + l + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.strokeStyle = N; ctx.lineWidth = 5; ctx.strokeText(mot.t, 252, y); texte(ctx, mot.t, 252, y, l, mot.c); ctx.restore(); } }
     }
     // Le verdict d'un geste, en un mot : la qualité, ou de quel côté on s'est trompé.
-    const verdict = (e, dit1) => { mot = { t: dit1 || (e.q >= 1 ? "Pile !" : e.q > 0.5 ? "Bien" : e.e < 0 ? "Trop tôt" : "Trop tard"), c: VERDICT(e.q), d: tv }; };
+    const verdict = (e, dit1) => { mot = { t: dit1 || (e.q >= REG.pile ? "Pile !" : e.q > 0.5 ? "Bien" : e.e < 0 ? "Trop tôt" : "Trop tard"), c: VERDICT(e.q), d: tv }; };
 
     // Le bandeau : ce que la salle ne dit pas. Le temps ou le plongeon en cours, les points réunis vers l'objectif, la place en finale.
     function tableau() {
@@ -832,7 +835,7 @@
     let LR = 53, LY = 367; const peinte = toile(1, 1); let cle = "";
     function rangee(g, f, i, k0) {
       const L = 344, h = LR - 5, y = i * LR, c = DFC[f.df - 1]; boite(g, 0, y + 2, L, h, 12, "rgba(20,4,60,.4)"); boite(g, 0, y, L, h, 12, lin(g, 0, y, 0, y + h, ["#FFFDF6", "#EDE4FA"])); g.strokeStyle = i === s.conseil ? "#E08A1E" : c; g.lineWidth = i === s.conseil ? 3 : 1.6; g.stroke();
-      const n = f.nom, best = NOTES[n], ys = LR > 50 ? [15, 29, 41.5] : [11.5, 22.5, 32.5]; texte(g, n, 62, y + ys[0], n.length > 15 ? 14 : 15, N, "left"); texte(g, dit(f), 62, y + ys[1], 9.6, "#5B4A8C", "left"); let x = 62; if (i === s.conseil) { boite(g, x, y + ys[2] - 5.5, 72, 11, 5.5, "#E08A1E"); texte(g, "conseil du jury", x + 36, y + ys[2] + 0.5, 8.6, "#FFFFFF"); x += 78; } if (best) { texte(g, "★ " + virgule(best, 1), x, y + ys[2] + 0.5, 10.5, "#9A6A00", "left"); }
+      const n = f.nom, best = NOTES[n], ys = LR > 50 ? [15, 29, 41.5] : [11.5, 22.5, 32.5]; texte(g, n, 62, y + ys[0], n.length > 15 ? 14 : 15, N, "left"); texte(g, dit(f), 62, y + ys[1], 9.6, "#5B4A8C", "left"); let x = 62; if (i === s.conseil) { boite(g, x, y + ys[2] - 5.5, 72, 11, 5.5, "#E08A1E"); texte(g, "conseil du jury", x + 36, y + ys[2] + 0.5, 8.6, "#FFFFFF"); x += 78; } if (best) { texte(g, "★ " + virgule(best, 2), x, y + ys[2] + 0.5, 10.5, "#9A6A00", "left"); }
       const q = "a" + suiteDe(s, f), dx = Math.min(19.5, 110 / q.length); q.split("").forEach((k, j) => { const X = 296 - (q.length - j - 0.5) * dx; rond(g, X, y + h - 13, 8.6, "#35148A"); signe(g, k, X, y + h - 13, 7.2, k === "x" ? "#9FD8FF" : "#FFFDF6"); });
       texte(g, "x " + virgule(f.co, 1), 320, y + ys[0] + 1, 16, c); for (let j = 0; j < 5; j++) { rond(g, 304 + j * 8, y + h - 13, 3.1, j < f.df ? c : "#CFC4E6"); }
       boite(g, 5, y + 4, 50, h - 8, 8, lin(g, 0, y + 4, 0, y + h, ["#BFE3F7", "#6FBBE4"])); if (k0) { g.save(); g.clip(); figurine(g, f, 30, y + h / 2, 0.42); g.restore(); }
@@ -850,7 +853,10 @@
     function manque() { const v = Math.max(0, Math.ceil((s.cible - s.total + 0.5) * 2) / 2); return v ? "Dernier plongeon : il faut environ " + virgule(v, 1) + " points" : "Dernier plongeon : la place est à vous"; }
 
     // Le geste à reprendre : le moins bon de la suite, et dans quel sens.
-    function conseilDe(D) { const L = [{ k: "a", q: s.vol.imp, e: s.vol.eImp }].concat(s.vol.plan).sort((a, b) => a.q - b.q), g = L[0]; if (g.q >= 1) return "Rien à reprendre : lot libéré"; const n = { a: "l'impulsion", g: "le groupé", r: "la marque du tour", c: "le carpé", t: "le tendu", v: "la vrille", x: "la rafale", o: "l'ouverture", e: "l'entrée" }[g.k]; return "À reprendre : " + n + (g.q < 0.05 && (g.e > 1 || g.k === "x") ? (g.k === "x" ? ", du mauvais côté ou oubliée" : ", oublié" + (/[rvoe]/.test(g.k) ? "e" : "")) : g.e < 0 ? ", trop tôt" : ", trop tard"); }
+    const DITG = { a: "l'impulsion", g: "le groupé", r: "la marque du tour", c: "le carpé", t: "le tendu", v: "la vrille", x: "la rafale", o: "l'ouverture", e: "l'entrée" };
+    // En fin de niveau, la seule chose à travailler : le geste qui a coûté le plus, et dans quel sens.
+    const aTravailler = () => { const L = Object.entries(s.pertes).sort((a, b) => b[1][0] - a[1][0])[0]; if (!L || L[1][0] < 0.4) return "tout est net : visez le cœur doré"; return "à travailler : " + DITG[L[0]] + (L[1][1] > 0.02 ? ", plutôt trop tard" : L[1][1] < -0.02 ? ", plutôt trop tôt" : ""); };
+    function conseilDe(D) { const L = [{ k: "a", q: s.vol.imp, e: s.vol.eImp }].concat(s.vol.plan).sort((a, b) => a.q - b.q), g = L[0]; if (g.q >= REG.pile) return "Rien à reprendre : lot libéré"; const n = DITG[g.k]; return "À reprendre : " + n + (g.q < 0.05 && (g.e > 1 || g.k === "x") ? (g.k === "x" ? ", du mauvais côté ou oubliée" : ", oublié" + (/[rvoe]/.test(g.k) ? "e" : "")) : g.e < 0 ? ", trop tôt" : ", trop tard"); }
 
     /* --- Le jury --- */
     const JURY = [["gelule", "#D8402B", "#FFFBF2"], ["flacon", "#C4622A", "#ECD567"], ["comprime", "#FFFBF2", "#B9A6F0"], ["ampoule", "#8FC7E8", "#FFFFFF"], ["pot", "#3E9B76", "#BFE8D3"]];
@@ -865,10 +871,10 @@
     function jury() {
       const D = s.dernier, t = s.phase === "jury" ? s.tp : 9, u = calme ? 1 : doux(t / 0.3), y0 = 348 + (1 - u) * 300; ctx.save(); ctx.translate(0, y0 - 348);
       boite(ctx, 6, 348, 348, 284, 18, "rgba(38,7,109,.94)"); ctx.strokeStyle = Y; ctx.lineWidth = 2; ctx.stroke(); texte(ctx, comment, 180, 366, comment.length > 28 ? 14 : 16, D.pure ? VERT : Y); const tri = s.notes.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]), garde = tri.slice(1, 4).map(q => q[1]), tr = D.gicle > 0.6;
-      for (let i = 0; i < 5; i++) { const x = 41 + i * 69.5, v = t > 0.3 + i * 0.14, n = s.notes[i], hors = t > 1.15 && !garde.includes(i); ctx.save(); ctx.translate(x, 518); ctx.scale(1.16, 1.16); juge(i, 0, -44, tr, n >= 7); ctx.restore(); if (v) { const e = calme ? 1 : doux((t - 0.3 - i * 0.14) / 0.14); ctx.save(); ctx.translate(x, 404 + (1 - e) * 24);  ctx.strokeStyle = N; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 16); ctx.lineTo(0, 30); ctx.stroke(); boite(ctx, -25, -18, 50, 36, 7, hors ? "#8478AE" : "#FFFDF6"); ctx.stroke(); texte(ctx, virgule(n, 1), 0, 1, 20, hors ? "#D8D0EE" : n >= 8.5 ? "#1E7850" : n < 4 ? "#C93A22" : N); ctx.restore(); } }
+      for (let i = 0; i < 5; i++) { const x = 41 + i * 69.5, v = t > 0.3 + i * 0.14, n = s.notes[i], hors = t > 1.15 && !garde.includes(i); ctx.save(); ctx.translate(x, 518); ctx.scale(1.16, 1.16); juge(i, 0, -44, tr, n >= 7); ctx.restore(); if (v) { const e = calme ? 1 : doux((t - 0.3 - i * 0.14) / 0.14); ctx.save(); ctx.translate(x, 404 + (1 - e) * 24);  ctx.strokeStyle = N; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 16); ctx.lineTo(0, 30); ctx.stroke(); boite(ctx, -25, -18, 50, 36, 7, hors ? "#8478AE" : "#FFFDF6"); ctx.stroke(); texte(ctx, n >= 9.995 ? "10" : virgule(n, 2), 0, 1, 17.5, hors ? "#D8D0EE" : n >= 8.5 ? "#1E7850" : n < 4 ? "#C93A22" : N); ctx.restore(); } }
       ctx.save(); boite(ctx, 8, 512, 344, 118, [0, 0, 16, 16]); ctx.clip(); ctx.fillStyle = lin(ctx, 0, 518, 0, 560, ["#7A5CD0", "#5B3FB0"]); ctx.fillRect(8, 518, 344, 34); for (let i = 0; i < 12; i++) { ctx.fillStyle = "rgba(255,255,255,.05)"; ctx.fillRect(8 + i * 29, 518, 14, 34); } ctx.fillStyle = "#B9A6F0"; ctx.fillRect(8, 513, 344, 7); ctx.restore();       // Ce que chaque partie du plongeon a rapporté : une jauge par part, à la couleur de son verdict.
       { const n = D.parts.length, l = 344 / n; D.parts.forEach((p, i) => { const x = 8 + l * (i + 0.5), w = Math.min(74, l - 14), e = calme ? 1 : doux((t - 0.35 - i * 0.12) / 0.3), c = VERDICT(p.q); texte(ctx, p.nom, x, 528, 10.5, "#FFFFFF"); boite(ctx, x - w / 2, 537, w, 8, 4, "rgba(20,4,60,.55)"); if (p.q > 0.02) boite(ctx, x - w / 2, 537, Math.max(8, w * p.q * e), 8, 4, c); else mots(ctx, "manquée", x, 541.5, 8, "#FFD0C6"); }); }
-      if (t > 1.05) { texte(ctx, "Trois notes : " + virgule(D.trois, 1) + "  x  coefficient " + virgule(D.co, 2).replace(/0$/, "") + (s.vol.or ? " (lumière)" : ""), 180, 569, 12.5, "rgba(255,251,242,.92)"); const e = calme ? 1 : 1 + 0.25 * Math.max(0, 1 - (t - 1.05) / 0.2); ctx.save(); ctx.translate(180, 597); ctx.scale(e, e); texte(ctx, "+ " + virgule(D.pts, D.pts % 1 ? 1 : 0) + " points", 0, 0, 27, D.pure ? VERT : C); ctx.restore(); const bas = D.bonus ? "dont " + D.bonus + " de série : " + s.serie + " entrées pures de suite" : D.bombe ? "Jamais ouvert : lâchez avant l'eau" : D.plat ? "Entrée à plat : note divisée par deux" : D.demi ? "Deux gestes manqués : note divisée par deux" : D.trop ? "Des appuis en trop : la note baisse" : conseilDe(D); texte(ctx, bas, 180, 620, 11, P); } ctx.restore();
+      if (t > 1.05) { texte(ctx, "Trois notes : " + virgule(D.trois, 2) + "  x  coefficient " + virgule(D.co, 2).replace(/0$/, "") + (s.vol.or ? " (lumière)" : ""), 180, 569, 12.5, "rgba(255,251,242,.92)"); const e = calme ? 1 : 1 + 0.25 * Math.max(0, 1 - (t - 1.05) / 0.2); ctx.save(); ctx.translate(180, 597); ctx.scale(e, e); texte(ctx, "+ " + virgule(D.pts, D.pts % 1 ? 1 : 0) + " points", 0, 0, 27, D.pure ? VERT : C); ctx.restore(); const bas = D.record ? "Votre meilleure note pour cette figure : + " + virgule(D.record, 2) : D.bonus ? "dont " + D.bonus + " de série : " + s.serie + " entrées pures de suite" : D.bombe ? "Jamais ouvert : lâchez avant l'eau" : D.plat ? "Entrée à plat : note divisée par deux" : D.demi ? "Deux gestes manqués : note divisée par deux" : D.trop ? "Des appuis en trop : la note baisse" : conseilDe(D); texte(ctx, bas, 180, 620, 11, P); } ctx.restore();
     }
 
     /* --- Les commandes --- */
@@ -902,10 +908,10 @@
     function suivre() {
       for (const e of s.evt.splice(0)) { if (window.PharmacoArcadeSon) { const d = { combo: s.serie, rang: e.q > 0 ? (e.i === undefined ? 1 : e.i + 2) : 0 }; PharmacoArcadeSon.evt(e.k, d); if (e.q >= 1 && (NOMS_G[e.k] || e.k === "depart")) PharmacoArcadeSon.evt("pile", d); }
         if (NOMS_G[e.k] && e.q > 0.5) SU[NOMS_G[e.k]] = (SU[NOMS_G[e.k]] || 0) + 1;
-        if (e.k === "depart") { eauT = -1; duo.fait = 0; film.length = trace.length = 0; combo = s.serie; souffleN = 0; if (der) { const v = s.vol, [x, y] = gravite(v, 0); dep = { dx: der.x - x, dy: der.y - y, pose: der.pose, mains: der.mains }; } if (combo > 1) for (let i = 0; i < Math.min(4, combo); i++) chanter(330 * Math.pow(2, [0, 4, 7, 12][i] / 12), i * 0.06, 0.12, 0.05); vib(e.q >= 1 ? "ok" : "tic"); verdict(e, e.or ? "Vers la lumière !" : ""); if (e.or) mot.c = "#FFD34D"; if (e.q > 0.5) SU.a = (SU.a || 0) + 1; } else if (e.k === "siffle") annoncer(s.jeu === "synchro" ? "Le partenaire est parti sans vous" : "Départ sifflé par le jury", -1);
-        else if (NOMS_G[e.k]) { vib(e.q >= 1 ? "ok" : e.q > 0 ? "tic" : "rate"); verdict(e, e.k === "cote" && !e.juste ? "Mauvais côté" : ""); if (e.q >= 1) chanter(440 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14][Math.min(6, e.i + 1)] / 12), 0, 0.1, 0.05); if (e.k === "cote") souffle = 1.2; }
+        if (e.k === "depart") { eauT = -1; duo.fait = 0; film.length = trace.length = 0; combo = s.serie; souffleN = 0; if (der) { const v = s.vol, [x, y] = gravite(v, 0); dep = { dx: der.x - x, dy: der.y - y, pose: der.pose, mains: der.mains }; } if (combo > 1) for (let i = 0; i < Math.min(4, combo); i++) chanter(330 * Math.pow(2, [0, 4, 7, 12][i] / 12), i * 0.06, 0.12, 0.05); vib(e.q >= REG.pile ? "ok" : "tic"); verdict(e, e.or ? "Vers la lumière !" : ""); if (e.or) mot.c = "#FFD34D"; if (e.q > 0.5) SU.a = (SU.a || 0) + 1; } else if (e.k === "siffle") annoncer(s.jeu === "synchro" ? "Le partenaire est parti sans vous" : "Départ sifflé par le jury", -1);
+        else if (NOMS_G[e.k]) { vib(e.q >= REG.pile ? "ok" : e.q > 0 ? "tic" : "rate"); verdict(e, e.k === "cote" && !e.juste ? "Mauvais côté" : ""); if (e.q >= REG.pile) chanter(440 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14][Math.min(6, e.i + 1)] / 12), 0, 0.1, 0.05); if (e.k === "cote") souffle = 1.2; }
         else if (e.k === "echappe") verdict({ q: 0.3 }, "Reposez le doigt"); else if (e.k === "rate") { vib("rate"); verdict({ q: 0 }, "Manqué"); if (e.quoi === "x") souffle = 1.2; }
-        else if (e.k === "entre") { eauT = 0; const ae = Math.abs(e.eps), ventre = Math.sin(s.fig.r * (s.vol.A + e.eps * RAD)) > 0, L = e.bombe ? "bombe" : e.pure ? "pure" : ae > 52 ? (ventre ? "ventre" : "dos") : ae > 24 ? (e.eps > 0 ? "trop" : "peu") : e.base >= 7 ? "bien" : "moyen"; s.dernier.genre = L; comment = hasard(DITS[L]); { const m = e.trois / 3, n = s.fig.nom; if (m > 5 && m > (NOTES[n] || 0)) NOTES[n] = Math.round(m * 10) / 10; } }
+        else if (e.k === "entre") { eauT = 0; const ae = Math.abs(e.eps), ventre = Math.sin(s.fig.r * (s.vol.A + e.eps * RAD)) > 0, L = e.bombe ? "bombe" : e.pure ? "pure" : ae > 52 ? (ventre ? "ventre" : "dos") : ae > 24 ? (e.eps > 0 ? "trop" : "peu") : e.base >= 7 ? "bien" : "moyen"; s.dernier.genre = L; comment = hasard(DITS[L]); { const m = Math.round(e.trois / 3 * 100) / 100, n = s.fig.nom, av = NOTES[n] || 0; s.dernier.record = av && m > av ? m - av : 0; if (m > 3 && m > av) NOTES[n] = m; } }
         else if (e.k === "jury") { if (s.serie >= 5 && !signee && !VITE && !calme && film.length > 12) { signee = true; rejeu = { t: 0 }; } }
         else if (e.k === "tour") { msg = null; combo = s.serie; der = dep = null; ondes[0] = ondes[1] = null; trace.length = 0; memo = { x: 0, y: 0, th: 0, pose: POSES.debout }; } else if (e.k === "fin") { if (s.reussi) gloire = tv; vib(s.reussi ? "bravo" : "fin"); }
       }
@@ -1014,7 +1020,7 @@
       // Sous 27 images par seconde pendant deux secondes, le décor s'allège ; si cela ne suffit pas, l'image perd un peu de définition. Un appareil limité à 30 garde tout.
       if (maigre < 2) { lent = dt > 0.037 ? lent + dt : Math.max(0, lent - dt * 0.5); if (lent > (eco ? 1.2 : 2) && document.visibilityState !== "hidden") { lent = 0; if (!eco) { eco = true; eauA = im(120, 3); eauB = im(90, 4); } else { maigre++; if (cv.width > 420) { const l = Math.max(420, Math.round(cv.width * 0.76)); cv.width = l; cv.height = Math.round(l * H / W); ctx.setTransform(l / W, 0, 0, l / W, 0, 0); } } } } particules(Math.min(dt, 0.05)); dessiner(Math.min(dt, 0.1));
       if (s.fini && !clos) {
-        clos = true; const st = Object.assign({}, s.stats, { tours: Math.floor(s.stats.tours) }), detail = (s.riv ? rang(s.place) + " sur 6 avec " : "") + virgule(s.total, s.total % 1 ? 1 : 0) + " points" + (s.riv ? "" : " pour " + T.obj) + ", " + pl(st.pures, "entrée pure", "entrées pures") + " sur " + st.plongeons + ", meilleur plongeon " + st.meilleur + (st.pures < 2 ? ". Deux entrées pures de suite : bonus de série" : "");
+        clos = true; const st = Object.assign({}, s.stats, { tours: Math.floor(s.stats.tours) }), detail = (s.riv ? rang(s.place) + " sur 6 avec " : "") + virgule(s.total, s.total % 1 ? 1 : 0) + " points" + (s.riv ? "" : " pour " + T.obj) + ", " + pl(st.pures, "entrée pure", "entrées pures") + " sur " + st.plongeons + " ; " + aTravailler();
         minuterie = setTimeout(() => { arret(); liberer(); retirer(); if (!arrete) opt.onFin({ reussi: s.reussi, score: score(s), detail, stats: st }); }, 2100);
       }
     });
