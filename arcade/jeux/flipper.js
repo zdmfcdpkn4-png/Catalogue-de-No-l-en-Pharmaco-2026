@@ -109,7 +109,7 @@
   };
   const COURT = { etiq: "ÉTIQUETTES", rang: "RAYONS", rampe: "RAMPE", charge: "BILLES LOGÉES", jackpot: "JACKPOT", glace: "FLACONS GIVRÉS", ronde: "RONDE", aimant: "AIMANTS", gauche: "GAUCHE", droite: "DROITE", manege: "PLOTS", tour: "TOURS" };
   // offert : une bille tout juste lancée, que rien n'a encore frappée, compte aussi ; seul le batteur martelé reste refusé.
-  // pv : touches du premier patron, à la place de celles de la table ; etalon : butin de ce niveau seul (les tournées gardent celui de la table).
+  // pv : touches du premier patron, à la place de celles de la table ; etalon : butin de ce niveau seul ; tournee : chrono de la même table dans les tournées.
   // gout : gouttières des côtés, 0 fermées, 1 à clapet (chacune renvoie la bille une fois), 2 ouvertes.
   const DESSINES = [
     { titre: "Le préparatoire", table: "preparatoire", missions: [["etiq", 4]], temps: 98, g: 780, gout: 0, filet: 14, franc: 1 },
@@ -118,7 +118,7 @@
     { titre: "Le stérilisateur", nouveau: "Un trou qui garde la bille : la deuxième libère tout", table: "sterilisateur", missions: [["charge", 2]], temps: 59, g: 820, gout: 1, filet: 10, franc: 1, offert: 1 },
     { titre: "L'automate grippé", nouveau: "Premier patron de table, à l'étage, derrière ses cartons", table: "automate", missions: [["patron", 1]], temps: 110, g: 830, gout: 1, filet: 11, franc: 1 },
     { titre: "La chambre froide", nouveau: "Flacons givrés à briser, et le ventilateur s'en mêle", table: "froid", missions: [["glace", 7]], temps: 96, g: 840, gout: 1, filet: 13, franc: 1 },
-    { titre: "Le quai de livraison", nouveau: "Trois rampes, un tapis roulant, un chariot à l'étage", table: "quai", missions: [["patron", 1], ["rampe", 1]], temps: 68, g: 850, gout: 1, filet: 14, franc: 1, pv: 3, etalon: [2200, 0.3] },
+    { titre: "Le quai de livraison", nouveau: "Trois rampes, un tapis roulant, un chariot à l'étage", table: "quai", missions: [["patron", 1], ["rampe", 1]], temps: 62, tournee: 68, g: 850, gout: 1, filet: 14, franc: 1, pv: 3, etalon: [2200, 0.3] },
     { titre: "La garde de nuit", nouveau: "Lumière coupée, un batteur de plus, une lampe à suivre", table: "nuit", missions: [["ronde", 3]], temps: 76, g: 850, gout: 1, filet: 10, franc: 1 },
     { titre: "Le colis monstre", nouveau: "Deux billes d'entrée, un colis qui finit à deux étages", table: "colis", missions: [["patron", 1]], temps: 86, g: 870, gout: 2, filet: 8, franc: 1 },
     { titre: "L'inventaire général", nouveau: "Trois rampes, deux étages : tout, dans l'ordre voulu", table: "inventaire", missions: [["rang", 1], ["rampe", 1], ["patron", 1]], temps: 80, g: 880, gout: 2, filet: 7, franc: 1 },
@@ -142,7 +142,7 @@
     if (n < DESSINES.length) p = Object.assign({}, DESSINES[n]);
     else {
       const k = n - DESSINES.length + 1, t = TOURNEES[(k - 1) % TOURNEES.length], tour = 2 + Math.floor((k - 1) / TOURNEES.length), d = DESSINES[t[1]];   // tournées sans fin, un peu plus dures à chaque fois
-      p = Object.assign({}, d, { pv: undefined, etalon: undefined, titre: "Tournée " + tour + " : " + t[0], nouveau: undefined, gout: 2, filet: Math.max(5, 9 - 0.2 * k), g: Math.min(1020, d.g + 4 * k), dur: Math.ceil(k / 3),
+      p = Object.assign({}, d, { pv: undefined, etalon: undefined, temps: d.tournee || d.temps, titre: "Tournée " + tour + " : " + t[0], nouveau: undefined, gout: 2, filet: Math.max(5, 9 - 0.2 * k), g: Math.min(1020, d.g + 4 * k), dur: Math.ceil(k / 3),
         missions: d.missions.map(([g, q]) => [g, g === "patron" || g === "charge" ? q : g === "glace" ? Math.min(10, q + Math.ceil(k / 5)) : g === "tour" || g === "manege" ? q + k : q + Math.ceil(k / 10)]) });
     }
     p.n = n; p.base = n < DESSINES.length ? n : TOURNEES[(n - DESSINES.length) % TOURNEES.length][1]; p.combos = p.base > 2; p.dur = p.dur || 0; p.sup = Math.min(40, 22 + 1.5 * n); p.T = TABLES[p.table]; p.S = STRUCT[p.table]; p.coef = 1 + n / 2;
