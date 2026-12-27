@@ -39,11 +39,11 @@
     { type: "pres", lieu: "large", titre: "Le bras de mer contre le vent", f: 1.77, qui: "Remonter le vent en zigzag, en moins de {tq} s", nouveau: "Vent de face : zigzaguez, jamais dans le rouge" },
     { type: "duel", lieu: "port", titre: "Le duel du vieux port", vf: .835, qui: "Passer la ligne devant La Gélule", nouveau: "Un adversaire : ne restez pas dans son vent" },
     { type: "recifs", lieu: "recifs", titre: "Le chenal aux récifs", passe: 6, but: 6, qui: "Sortir du chenal, {but} chocs au plus", nouveau: "Des récifs, et un chenal étroit entre eux" },
-    { type: "vol", lieu: "fjord", titre: "Le catamaran volant", but: 31, qui: "Voler {but} secondes au-dessus de l'eau", nouveau: "Un catamaran à foils : assez vite, il décolle" },
-    { type: "tourne", lieu: "soir", titre: "La brise du soir", f: 1.2, qui: "Rentrer avant le coucher du soleil, en {tq} s", nouveau: "Le vent tourne en route, et des bouées à virer" },
-    { type: "grain", lieu: "grain", titre: "Le grain", but: 14, qui: "Tenir {but} rafales sur {nb}, équipage au rappel", nouveau: "Rafales sur toute la largeur, caisses à la dérive" },
-    { type: "nuit", lieu: "nuit", titre: "La nuit au phare", but: 16, qui: "Allumer {but} balises sur {nb}", nouveau: "La nuit : le phare montre les balises, un instant" },
-    { type: "spi", lieu: "alizes", titre: "Le grand spi", vf: .84, but: 5, qui: "Doubler {but} voiliers avant la ligne", nouveau: "Vent arrière sous spi, caisses à la dérive" },
+    { type: "vol", lieu: "fjord", titre: "Le catamaran volant", but: 20, qui: "Voler {but} secondes au-dessus de l'eau", nouveau: "Un catamaran à foils : assez vite, il décolle" },
+    { type: "tourne", lieu: "soir", titre: "La brise du soir", f: 1.38, qui: "Rentrer avant le coucher du soleil, en {tq} s", nouveau: "Le vent tourne en route, et des bouées à virer" },
+    { type: "grain", lieu: "grain", titre: "Le grain", but: 11, qui: "Tenir {but} rafales sur {nb}, équipage au rappel", nouveau: "Rafales sur toute la largeur, caisses à la dérive" },
+    { type: "nuit", lieu: "nuit", titre: "La nuit au phare", but: 12, qui: "Allumer {but} balises sur {nb}", nouveau: "La nuit : le phare montre les balises, un instant" },
+    { type: "spi", lieu: "alizes", titre: "Le grand spi", vf: .76, but: 4, qui: "Doubler {but} voiliers avant la ligne", nouveau: "Vent arrière sous spi, caisses à la dérive" },
     { type: "regate", lieu: "finale", titre: "La grande régate à six", vf: .99, but: 3, qui: "Finir dans les trois premiers sur six", nouveau: "Cinq bords, quatre grandes bouées, cinq rivaux" },
   ];
   // Après la grande régate, la saison continue : les mêmes épreuves changent de lieu, d'allure, et durcissent doucement.
