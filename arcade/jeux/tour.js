@@ -261,7 +261,7 @@
     const enCours = s.vol || s.t - s.incT < 0.9 || (s.tenue > 0 && !s.reussi), vide = !s.charge && !s.vol && restants(s) <= 0 && !estCroix(s) && s.attente <= 0;
     if (s.finT) { s.finT += PAS; if (s.finT > 1) clore(s); } else if ((s.reste <= 0 || vide) && !enCours) { s.finT = 0.4; s.epuise = vide && s.reste > 0; }
   }
-  const BOUT = [1, 0.9, 0.97, 1, 0.975, 1, 0.915, 0.965, 0.915]; // passé la troisième étoile (2 000), la part des points qui compte encore, par niveau : la quatrième se mérite
+  const BOUT = [1, 0.9, 0.97, 1, 0.975, 1, 0.915, 0.965, 0.92]; // passé la troisième étoile (2 000), la part des points qui compte encore, par niveau : la quatrième se mérite
   const haute = (n, y) => y > 2000 ? 2000 + (y - 2000) * (BOUT[n] || 1) : y;
   // Les primes de fin, l'une après l'autre : au-delà de 2 000, chacune ne verse plus que sa part `BOUT`. Leur somme reste celle affichée.
   const doser = (s, L) => { const c = s.p.coef; let t = s.pts; return L.map(([mot, g]) => { const libre = Math.max(0, 2000 * c - t), v = g > libre ? Math.floor((libre + (g - libre) * (BOUT[2 * s.p.coef - 2] || 1)) / 10 + 1e-6) * 10 : g; t += v; return [mot, v]; }).filter(q => q[1] > 0); };
