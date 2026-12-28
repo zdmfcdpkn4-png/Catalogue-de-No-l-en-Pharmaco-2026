@@ -261,16 +261,20 @@
     const enCours = s.vol || s.t - s.incT < 0.9 || (s.tenue > 0 && !s.reussi), vide = !s.charge && !s.vol && restants(s) <= 0 && !estCroix(s) && s.attente <= 0;
     if (s.finT) { s.finT += PAS; if (s.finT > 1) clore(s); } else if ((s.reste <= 0 || vide) && !enCours) { s.finT = 0.4; s.epuise = vide && s.reste > 0; }
   }
+  const BOUT = [1, 0.9, 0.97, 1, 0.975, 1, 0.915, 0.965, 0.915]; // passé la troisième étoile (2 000), la part des points qui compte encore, par niveau : la quatrième se mérite
+  const haute = (n, y) => y > 2000 ? 2000 + (y - 2000) * (BOUT[n] || 1) : y;
+  // Les primes de fin, l'une après l'autre : au-delà de 2 000, chacune ne verse plus que sa part `BOUT`. Leur somme reste celle affichée.
+  const doser = (s, L) => { const c = s.p.coef; let t = s.pts; return L.map(([mot, g]) => { const libre = Math.max(0, 2000 * c - t), v = g > libre ? Math.floor((libre + (g - libre) * (BOUT[2 * s.p.coef - 2] || 1)) / 10 + 1e-6) * 10 : g; t += v; return [mot, v]; }).filter(q => q[1] > 0); };
   const prime = s => Math.max(Math.round((BAR.prime + (s.p.bon || 0)) * s.p.coef / 10) * 10, 1000 * s.p.coef - s.pts);
   function primes(s) {
     const p = s.p, h = v => Math.ceil(v * p.coef / 10 - 1e-6) * 10, u = s.mort ? 0 : s.reste / p.tr, x = BAR.temps;
     return [p.final ? [pl(s.st.axe, "colis", "colis") + " dans l'axe", h(BAR.apres * Math.min(1, s.st.axe / (s.st.colis * 0.94)))] : ["", 0], ["Temps gardé, " + Math.floor(s.reste) + " s", h(u > 1 ? x + 120 * Math.min(1, u - 1) : x * u)], [s.incidents ? pl(s.incidents, "incident", "incidents") : "Aucun incident", h(BAR.propre[Math.min(s.incidents, 4)])]].filter(q => q[1] > 0);
   }
-  function clore(s) { if (s.fini) return; s.fini = true; if (!s.reussi) return; if (!s.incidents) s.st.sansfaute = 1; s.primes = primes(s); }
+  function clore(s) { if (s.fini) return; s.fini = true; if (!s.reussi) return; if (!s.incidents) s.st.sansfaute = 1; s.primes = doser(s, primes(s)); }
   // Ce que montrent les étoiles pendant la partie : les points acquis, plus la part déjà gagnée des primes attendues au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, les points acquis.
   function enVue(s) {
     if (s.fini) return score(s); const p = s.p, x = s.reussi ? 1 - 0.25 * restants(s) / p.stock : 0.75 * s.avMax;                 // le reste vient avec les derniers colis
-    return Math.min(3000 * p.coef, s.pts + x * primes({ p, st: s.st, mort: s.mort, incidents: s.incidents, reste: Math.max(0, s.reste - (1 - x) * (p.T - 0.6 * p.tr)) }).reduce((a, q) => a + q[1], s.reussi ? 0 : prime(s)));
+    return Math.min(3000 * p.coef, p.coef * haute(2 * p.coef - 2, 1 / p.coef * (s.pts + x * primes({ p, st: s.st, mort: s.mort, incidents: s.incidents, reste: Math.max(0, s.reste - (1 - x) * (p.T - 0.6 * p.tr)) }).reduce((a, q) => a + q[1], s.reussi ? 0 : prime(s)))));
   }
   function pas(s, dt) { s.acc += Math.min(dt, 0.4); let k = 0; while (s.acc >= PAS && !s.fini && k++ < 60) { s.acc -= PAS; unPas(s); } }
   const score = s => Math.min(3000 * s.p.coef, s.pts + (s.primes || []).reduce((a, q) => a + q[1], 0));

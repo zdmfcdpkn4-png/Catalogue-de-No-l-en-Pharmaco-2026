@@ -320,9 +320,11 @@
   const POSE = 0.45;
   function tirer(s, vx, vy) { if (!pret(s)) return false; if (!surface(s.T.p, s.b.x, s.b.y, s.t)) s.sur = [s.b.x, s.b.y]; if (!frapper(s.b, vx, vy)) return false; if (s.tPret < POSE) { s.hatifs++; s.hatifT = 1; } s.tPret = 0; s.coups++; s.coupsT++; s.reste--; s.evts.push({ k: "coup", v: Math.hypot(vx, vy) }); return true; }
   const dix = v => Math.round(v / 10) * 10, vif = t => borne((PTS.tempsTrou - t) / (PTS.tempsTrou - PTS.vif), 0, 1);
+  const PART4 = [0.66, 0.87, 0.85]; // passé la troisième étoile (2 000), la part des points qui compte encore, par niveau : la quatrième se mérite
+  const freinee = (n, y) => y > 2000 ? 2000 + (y - 2000) * (PART4[n] || 1) : y;
   // Un gain : inscrit à sa ligne du bilan, versé aussitôt au score. Tant que le parcours n'est pas bouclé, le score reste sous 1 000 x l'échelle ; le surplus est retenu et versé avec la prime.
   function gagner(s, quoi, v, juste) {
-    const c = s.p.coef; v = juste ? v : dix(v * c); if (v <= 0) return 0; s.parts[quoi] += v; const av = s.score;
+    const c = s.p.coef; v = juste ? v : dix(v * c); if (s.objectif && v > 0) { const libre = Math.max(0, 2000 * c - s.score); if (v > libre) v = dix(libre + (v - libre) * (PART4[2 * s.p.coef - 2] || 1)); } if (v <= 0) return 0; s.parts[quoi] += v; const av = s.score;
     if (s.objectif) s.score = Math.min(3000 * c, s.score + v); else { s.score = Math.min(1000 * c - 10, s.score + v); s.retenu += av + v - s.score; } return s.score - av;
   }
   const primes = (s, trous, reste) => [1000 * s.p.coef - trous, reste * s.p.prix.coup * (1 - Math.min(1, s.hatifs / Math.max(1, s.coups)))];   // la prime d'objectif, puis les coups gardés (avant l'échelle)
@@ -330,7 +332,7 @@
   function enVue(s) {
     if (s.fini || s.objectif) return s.score; const T = s.p.trous, c = s.p.coef, x = Math.min(0.95, (s.trous + (s.b.etat === "dans" ? 0 : 0.7 * s.approche)) / T.length); const cT = s.b.etat === "dans" ? 0 : s.coupsT; let r = s.reste + cT, P = 0; for (let i = 0; i < s.trous; i++) P += T[i].par;
     const k = Math.min(1, (T[0].par + s.coups - cT) / (T[0].par + P)); for (let i = s.trous; i < T.length; i++) r -= Math.max(1, T[i].par * k);   // les coups que prendront les trous restants, au rythme tenu
-    const q = primes(s, dix(s.p.prix.trou * c) * T.length, Math.max(0, r)); return Math.min(3000 * c, s.score + (s.b.etat === "dans" ? 0 : s.approche * 0.7 * s.p.prix.trou * c) + x * (s.retenu + q[0] + dix(q[1] * c)));
+    const q = primes(s, dix(s.p.prix.trou * c) * T.length, Math.max(0, r)); return Math.min(3000 * c, c * freinee(2 * s.p.coef - 2, 1 / c * (s.score + (s.b.etat === "dans" ? 0 : s.approche * 0.7 * s.p.prix.trou * c) + x * (s.retenu + q[0] + dix(q[1] * c)))));
   }
   function payerTrou(s) {                                                      // la balle est au fond : tout ce que ce trou rapporte, et au dernier la prime et les coups gardés
     const P = s.p.prix, nb = s.p.trous.length, av = s.score, L = []; s.objectif = s.trous === nb; if (s.objectif) { s.score += s.retenu; s.retenu = 0; }
