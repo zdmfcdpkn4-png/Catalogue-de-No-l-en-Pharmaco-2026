@@ -4,6 +4,7 @@
 //         node outils/arcade/bobsleigh-etalon.js niveaux [essais]    chaque niveau joué seul par chaque profil : réussite, score, temps, frottements
 //         node outils/arcade/bobsleigh-etalon.js triche [parties]    martèlement, cadence fixe, doigt au hasard, doigt tenu, rien du tout
 //         node outils/arcade/bobsleigh-etalon.js montee [essais] [niveaux : 1,2,3]   ce qui grandit d'un niveau à l'autre, la descente sans faute, avec une puis deux erreurs, quatre profils
+//         node outils/arcade/bobsleigh-etalon.js reel [descentes] [niveaux : 1,2]   pouce réel et débutant réel : réussite, médiane des réussites et des descentes manquées, quatrième étoile
 //         node outils/arcade/bobsleigh-etalon.js score [parties]     chaque « + points » annoncé est exactement ce que gagne le score du haut
 //         node outils/arcade/bobsleigh-etalon.js retard [ms]         un doigt toujours en retard : avec et sans recentrage de la poussée
 //         node outils/arcade/bobsleigh-etalon.js passage             un pilote parfait réussit chaque niveau sans frotter (30 niveaux)
@@ -18,16 +19,20 @@ const PROFILS = {
   adroit: { temps: 0.045, ecart: 0.25, retard: 0.1, vue: 0.3, force: 0.82, main: 9, oubli: 0.01 },
   moyen: { temps: 0.075, ecart: 0.38, retard: 0.16, vue: 0.29, force: 0.66, main: 6.5, oubli: 0.04 },
   maladroit: { temps: 0.11, ecart: 0.46, retard: 0.21, vue: 0.27, force: 0.5, main: 5, oubli: 0.1 },
+  // Débutant réel : une demi-seconde de réaction, un virage sur trois mal pris (il vise à 1,3 m de la ligne), un appui sur six oublié.
+  debutant: { temps: 0.15, ecart: 0.5, retard: 0.5, vue: 0.27, force: 0.5, main: 5, oubli: 0.17, travers: 1 / 3 },
+  // Pouce réel : celui d'etoiles.js (le maladroit, main une fois et quart moins sûre, 80 ms de plus).
+  pouce: { temps: 0.1375, ecart: 0.575, retard: 0.29, vue: 0.27, force: 0.5, main: 5, oubli: 0.125 },
   parfait: { temps: 0, ecart: 0, retard: 0, vue: 0.24, force: 1, main: 60, oubli: 0 },
 };
 function partie(p, n, graine, forme, suivi, elan, piste) {   // piste : graine du jeu quand elle diffère de celle du joueur
-  const s = J.creer(n, piste || J.graine(n), elan, p.memoire), file = []; let prochain = 0, e1 = 0, e2 = 0, ib = -1, visee = 0, i = -1, k = 0; J.partir(s);
+  const s = J.creer(n, piste || J.graine(n), elan, p.memoire), file = []; let ivT = -1, mal = 0, prochain = 0, e1 = 0, e2 = 0, ib = -1, visee = 0, i = -1, k = 0; J.partir(s);
   while (!s.fini && s.t < 400) {
     if (s.i !== i) { i = s.i; ib = -1; file.length = 0; }
     if (s.phase === 'pousse' && s.bt[s.ib]) { if (ib !== s.ib) { ib = s.ib; visee = alea() < p.oubli * forme ? 1e9 : s.bt[ib].t + (p.decale || 0) + gauss() * p.temps * forme; } if (s.tp >= visee) { visee = 1e9; J.appuyer(s, 0); } }
     if (s.phase === 'glisse' && s.tampon === 0 && (s.P.L - s.d) / s.v < 0.02 + p.temps * 0.8 * (graine % 3 - 1)) J.appuyer(s, 0);
     if (s.t >= prochain) {
-      prochain = s.t + 1 / 60; const dt = 1 / 60; e1 += (-e1 * 1.5) * dt + gauss() * p.ecart * forme * Math.sqrt(2 * 1.5 * dt); e2 = e1;
+      prochain = s.t + 1 / 60; const dt = 1 / 60; e1 += (-e1 * 1.5) * dt + gauss() * p.ecart * forme * Math.sqrt(2 * 1.5 * dt); if (p.travers && s.iv !== ivT) { ivT = s.iv; mal = alea() < p.travers ? (alea() < 0.5 ? -1.3 : 1.3) : 0; } e2 = e1 + mal;
       file.push([s.t + p.retard * forme, s.q, s.vq, s.d]); let o = null; while (file.length && file[0][0] <= s.t) o = file.shift(); if (o) k = o;
       if (k) { const P = s.P, d = s.d + s.v * p.vue, but = lire(P.or, d) + e2, pas = (lire(P.or, d + 2) - lire(P.or, d - 2)) / 4 * s.v, a = J.angle(k[1]), f = -s.v * s.v * lire(P.k, s.d + s.v * 0.1) * Math.cos(a) - 9.81 * Math.sin(a);
         const cmd = borne((6 * (but - k[1] - k[2] * p.vue * 0.5) + 3.2 * (pas - k[2]) - f * 0.92 * p.force) / P.E.A, -1, 1), l = p.main * dt; s.cmd += borne(cmd - s.cmd, -l, l); }
@@ -67,8 +72,11 @@ if (MODE === 'montee') {
     const une = [juste(n, [0.3]), juste(n, [0.62]), juste(n, [], 3)], deux = [juste(n, [0.3, 0.7]), juste(n, [0.5], 2)], d = L => L.map(s => (s.reussi ? '' : 'manqué ') + f0(q(s))).join(' '), R = [];
     for (const nom of ['maladroit', 'moyen', 'adroit', 'expert']) { const X = []; for (let i = 0; i < K; i++) { const s = partie(tous[nom], n, 40 + i * 17, forme()); X.push(s.reussi ? q(s) : 0); } const o = X.filter(x => x > 0); R.push(nom + ' ' + pc(o.length, K) + ' ' + (o.length ? f0(o.reduce((a, b) => a + b, 0) / o.length) : '-') + ' (' + f0(100 * o.filter(x => x >= 2250).length / K) + '/' + f0(100 * o.filter(x => x >= 2450).length / K) + ')'); }
     console.log('    sans faute', f0(q(u)) + (u.reussi && !J.fautes(u) ? '' : ' KO'), '| une erreur', d(une), '| deux', d(deux), '|', R.join(' | ')); }
+} else if (MODE === 'reel') {
+  const K = +(process.argv[3] || 100), N = (process.argv[4] || '1,2,3,4,5,6,7,8,9,10').split(',').map(x => x - 1), md = L => L.length ? Math.round(L.sort((a, b) => a - b)[L.length >> 1]) : '-';
+  for (const n of N) { const R = []; for (const nom of ['pouce', 'debutant', 'moyen', 'adroit', 'expert']) { const O = [], M = []; let l = 0, ch = 0; for (let i = 0; i < K; i++) { const s = partie(nom === 'expert' ? EXPERT : PROFILS[nom], n, 40 + i * 17, forme()); (s.reussi ? O : M).push(J.score(s) / s.coef); l += s.eu.l / K; ch += s.chutes / K; } R.push(nom + ' ' + pc(O.length, K) + ' ' + md(O) + (M.length ? ' manqué ' + md(M) : '') + ' (4e ' + pc(O.filter(x => x >= 2450).length, K) + ') dorés ' + l.toFixed(1) + ' ch ' + ch.toFixed(1)); } const u = juste(n); console.log(String(n + 1).padStart(2), J.tour(n).objectif, '\n    sans faute', Math.round(J.score(u) / u.coef), u.reussi ? '' : 'KO', '|', R.join(' | ')); }
 } else if (MODE === 'score') {
-  const K = +(process.argv[3] || 60); let gains = 0, ko = 0, apres = 0; for (let i = 0; i < K; i++) { const n = i % 14, p = [PROFILS.adroit, PROFILS.moyen, PROFILS.maladroit][i % 3], h = [0]; let vu = 0; const s = partie(p, n, 300 + i, 1, s => { const g = s.evt.filter(e => e[0] === 'points').reduce((a, e) => a + (gains++, e[1]), 0), fin = s.fini ? s.gains.reduce((a, x) => a + x[1], 0) : 0; if (J.score(s) - vu !== g + fin) ko++; if (!s.fini && J.score(s) >= 1000 * s.coef) ko++; vu = J.score(s); }); if (s.reussi ? J.score(s) < 1000 * s.coef : J.score(s) >= 1000 * s.coef) ko++; if (J.score(s) > 3000 * s.coef || J.score(s) % 10) ko++; } console.log(K + ' descentes, ' + gains + ' gains annoncés, ' + ko + ' écart(s)'); process.exit(ko ? 1 : 0);
+  const K = +(process.argv[3] || 60); let gains = 0, ko = 0, apres = 0; for (let i = 0; i < K; i++) { const n = i % 14, p = [PROFILS.adroit, PROFILS.moyen, PROFILS.maladroit][i % 3], h = [0]; let vu = 0; const s = partie(p, n, 300 + i, 1, s => { const g = s.evt.filter(e => e[0] === 'points').reduce((a, e) => a + (gains++, e[1]), 0), fin = s.fini ? s.gains.reduce((a, x) => a + x[1], 0) : 0; if (J.score(s) - vu !== g + fin) ko++; if (!s.fini && !s.acquis && J.score(s) >= 1000 * s.coef) ko++; vu = J.score(s); }); if (s.reussi ? J.score(s) < 1000 * s.coef : J.score(s) >= 1000 * s.coef) ko++; if (J.score(s) > 3000 * s.coef || J.score(s) % 10) ko++; } console.log(K + ' descentes, ' + gains + ' gains annoncés, ' + ko + ' écart(s)'); process.exit(ko ? 1 : 0);
 } else if (MODE === 'retard') {
   const ms = +(process.argv[3] || 80) / 1000; for (const nom of ['maladroit', 'moyen', 'adroit']) for (const avec of [false, true]) { let q = 0, r = 0, sc = 0; const K = 40; for (let i = 0; i < K; i++) { const mem = []; for (let n = 0; n < 3; n++) { const s = partie(Object.assign({}, PROFILS[nom], { decale: ms, memoire: avec ? mem : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }), n, 40 + i * 17 + n, 1); if (n === 2) { q += s.qp.reduce((a, b) => a + b, 0) / s.qp.length / K; r += s.reussi / K; sc += J.score(s) / s.coef / K; } } } console.log(nom, avec ? 'mémoire des appuis' : 'mémoire vierge   ', 'poussée', q.toFixed(2), 'réussite', pc(r, 1), 'score', Math.round(sc)); }
 } else if (MODE === 'niveaux') {
