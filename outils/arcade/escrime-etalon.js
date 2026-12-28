@@ -31,6 +31,8 @@ function pilote(p, f, o) {
     if (cle !== vu) {
       vu = cle; const r = Math.max(0.18, p.reac * f + gauss() * p.bruit);
       if (A.etat === 'cherche') poser(s.t + r, s => { if (s.a.etat === 'cherche') J.croix(s, 1); });
+      else if (A.etat === 'arme' && A.att.vrai === 'c') { if (alea() < p.lit) { const fin = s.t + A.att.tele; poser(Math.max(s.t + r, fin - p.avance * 0.5 + gauss() * p.bruit), s => { J.appui(s, 0); J.lacher(s, 0); }); } if (alea() < p.trop) poser(s.t + A.att.tele * 0.4, s => { J.appui(s, 0); J.lacher(s, 0); }); }
+      else if (A.etat === 'fer') { for (let k = 1; k < 9; k++) if (alea() < 0.5 + p.sur / 2) poser(s.t + k * A.fer.per + gauss() * p.bruit * 0.6 - ret * (p.main < 0.3 ? 0.5 : 0), s => { if (s.a.etat === 'fer') { J.appui(s, 0); J.lacher(s, 0); } }); }
       else if (A.etat === 'arme') {
         if (s.moi.cran >= 0) lever(s, s.t + 0.15); const T = A.att, fin = s.t + T.tele, attend = !T.feinte || alea() < p.feinte, base = T.feinte && attend ? s.t + T.change : s.t, vrai = attend ? T.vrai : T.q, autres = { h: 'br', b: 'he', r: 'hb', e: 'bh', v: 'rh' }[vrai], q = alea() < p.lit ? vrai : autres[Math.floor(alea() * autres.length)];
         defendre(s, q, Math.max(base + r * (A.k ? 0.9 : 1), fin - p.avance + gauss() * p.bruit), fin); if (alea() < p.trop) poser(fin - 0.5, s => { J.appui(s, 0); J.lacher(s, 0); });
