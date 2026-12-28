@@ -19,7 +19,7 @@
   // bras : inclinaison au bout du geste ; suit : temps que met le corps à suivre le pouce ; rappel : vitesse à laquelle un écart dû au vent se résorbe seul ; souffle : force des rafales ;
   // tele : à combien de secondes du sol le télémark est au milieu du vert ; pose : sa demi-fenêtre ; limite : équilibre après un contact au ras [écart de départ, ce que le risque y ajoute, vitesse de chute, durée].
   const REG = {
-    g: 9.81, fen: 0.07, nul: 0.29, leve: 0.9, impulsion: 2.5, kp: [0.0026, 0.0046], kt: [0.0072, 0.005], porte: 0.085, nez: 10.5, frotte: 0.03, air: [0.0095, 0.0016],
+    g: 9.81, fen: 0.07, nul: 0.29, leve: 0.9, impulsion: 2.5, kp: [0.0026, 0.0046], kt: [0.0072, 0.005], porte: 0.085, nez: 10.5, frotte: 0.14, air: [0.0095, 0.0016],
     tard: 0.05, coeur: 0.45, bras: 0.9, suit: 0.08, rappel: 0.75, souffle: 1.6, tele: 0.36, pose: 0.11, limite: [0.16, 0.34, 1.7, 0.9], prime: 50, zone: 0.17, approche: 1.4, avance: 0.05, retard: 0.13, choix: 7, vent: 5, calme: [25, 12], depart: 7, tic: 0.45, dernier: 1.5, barres: [0.9, 1, 1.11], secoue: [0.72, 1, 1.3], geste: [1.12, 1, 0.86],
     recep: 1.25, jury: 2.4, rival: 0.45,
   };
@@ -40,7 +40,7 @@
   ];
   // Les tremplins. K : point de construction (m) ; hs : taille du tremplin ; v : vitesse au nez, barre moyenne (m/s) ; lent : cadence du vol à l'écran ; droit : pente de l'élan (degrés).
   const TREMPLINS = {
-    ecole: { K: 45, hs: 54, v: 18.3, lent: 0.74, vite: 1.35, porte: 1, droit: 31 }, normal: { K: 90, hs: 108, v: 25.3, lent: 0.86, vite: 1.75, porte: 1.08, droit: 33 }, grand: { K: 120, hs: 144, v: 29, lent: 0.94, vite: 2, porte: 1.05, droit: 34 }, geant: { K: 200, hs: 238, v: 36.4, lent: 1.06, vite: 2.5, porte: 1.05, droit: 35 },
+    ecole: { K: 45, hs: 54, v: 18.3, lent: 0.74, vite: 0.94, porte: 1, droit: 31 }, normal: { K: 90, hs: 108, v: 25.3, lent: 0.86, vite: 1.31, porte: 1.08, droit: 33 }, grand: { K: 120, hs: 144, v: 29, lent: 0.94, vite: 1.5, porte: 1.05, droit: 34 }, geant: { K: 200, hs: 238, v: 36.4, lent: 1.06, vite: 1.88, porte: 1.05, droit: 35 },
   };
   // obj : l'objectif, en points de saut du niveau 1 (node outils/arcade/sautski-etalon.js buts) ; pour les duels, la note moyenne du rival.
   const NIVEAUX = [
@@ -94,11 +94,11 @@
     const lire = (T, z) => { const u = borne(z / dz, 0, T.length - 1.001), i = Math.floor(u); return mel(T[i], T[i + 1], u - i); };
     c.sol = z => lire(Y0, z); c.pente = z => lire(A0, z); c.dist = z => lire(D0, z); c.zDe = m => { let a = 0, b = c.fin; for (let i = 0; i < 30; i++) { const q = (a + b) / 2; if (c.dist(q) < m) a = q; else b = q; } return (a + b) / 2; };
     // L'élan, mesuré en mètres de piste avant le nez : une table à 10,5 degrés, une courbe, puis la pente droite.
-    const plat = 5 + K * 0.012, courbe = K * 0.32, ang = q => mel(REG.nez, t.droit, doux((q - plat) / courbe)) * RAD, ds = 0.5, EZ = [0], EY = [0]; for (let i = 0; i < 700; i++) { const a = ang(i * ds + ds / 2); EZ.push(EZ[i] - Math.cos(a) * ds); EY.push(EY[i] + Math.sin(a) * ds); }
-    const lireE = (T, q) => { if (q < 0) return T === EZ ? -q * Math.cos(REG.nez * RAD) : q * Math.sin(REG.nez * RAD); const u = Math.min(q / ds, 699), i = Math.floor(u); return mel(T[i], T[i + 1], u - i); };
+    const plat = 5 + K * 0.012, courbe = K * 0.32, ang = q => mel(REG.nez, t.droit, doux((q - plat) / courbe)) * RAD, ds = 0.5, EZ = [0], EY = [0]; for (let i = 0; i < 1000; i++) { const a = ang(i * ds + ds / 2); EZ.push(EZ[i] - Math.cos(a) * ds); EY.push(EY[i] + Math.sin(a) * ds); }
+    const lireE = (T, q) => { if (q < 0) return T === EZ ? -q * Math.cos(REG.nez * RAD) : q * Math.sin(REG.nez * RAD); const u = Math.min(q / ds, 999), i = Math.floor(u); return mel(T[i], T[i + 1], u - i); };
     c.elan = q => ({ z: lireE(EZ, q), y: lireE(EY, q), a: ang(q) });
     const auNez = L => { let q = L, v = REG.depart; while (q > 0) { v += (REG.g * Math.sin(ang(q)) - REG.frotte * REG.g - REG.air[1] * v * v) / 60; q -= v / 60; } return v; };
-    let a = 15, b = 320; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (auNez(m) < t.v) a = m; else b = m; }
+    let a = 15, b = 420; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (auNez(m) < t.v) a = m; else b = m; }
     c.barres = REG.barres.map(k => a * k); c.vitesses = c.barres.map(L => Math.round(auNez(L) * 3.6)); c.haut = c.barres[2] + 6;
     return COLLINES[cle] = c;
   }
@@ -555,9 +555,8 @@
           for (const g of cp) { const xr = g * 0.16; face([[xr - 0.07, a.y + 0.015, a.z], [xr + 0.07, a.y + 0.015, a.z], [xr + 0.07, b.y + 0.015, b.z], [xr - 0.07, b.y + 0.015, b.z]], nez ? "rgba(20,110,80,.7)" : rvb(mix(gl2, [90, 130, 200], 0.4))); face([[g * x0, a.y, a.z], [g * x0, b.y, b.z], [g * x0, b.y + h1, b.z], [g * x0, a.y + h1, a.z]], sous(i % 2 ? mu2 : mur, d), 0.6); face([[g * x0, a.y + h1, a.z], [g * x0, b.y + h1, b.z], [g * x1, b.y + h1, b.z], [g * x1, a.y + h1, a.z]], sous([255, 255, 255], d), 0.5); }
           // Le tremplin-éprouvette : l'élan se prend dans un tube de verre.
           if (NOM === "tube" && LQ[i] > 3.5 && d > 1) { const arc = E => { const A = []; for (let j = 0; j <= 8; j++) { const t = PI * j / 8; A.push(pr([-Math.cos(t) * 1.42, E.y + h1 + Math.sin(t) * 2.5, E.z])); } return A; }, A = arc(b); ctx.strokeStyle = "rgba(235,248,255," + (i % 3 ? 0.45 : 0.95) + ")"; ctx.lineWidth = borne(cam.F / d * (i % 3 ? 0.035 : 0.09), 0.8, 7); ctx.beginPath(); A.forEach((p, j) => ctx[j ? "lineTo" : "moveTo"](p[0], p[1])); ctx.stroke(); if (prof([0, a.y, a.z]) > 0.8) { const B = arc(a); for (const [j, al] of [[0, 0.16], [1, 0.42], [2, 0.6], [3, 0.14], [5, 0.2], [6, 0.5], [7, 0.16]]) poly(ctx, [A[j], A[j + 1], B[j + 1], B[j]], "rgba(225,244,255," + al * 0.55 + ")"); } }
-          // Des fanions sur les bords, et le public en haut du tremplin : ils passent en flèche.
+          // Des fanions sur les bords : ils passent en flèche. Pas de public ici, il cachait le tremplin.
           if (!nez && i % 2 && d < 70) for (const g of cp) { const p = pr([g * 1.36, a.y + h1, a.z]); if (p[2] < 2.2) continue; const k = cam.F / p[2]; ctx.strokeStyle = N; ctx.lineWidth = Math.max(1, k * 0.05); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0], p[1] - 1.25 * k); ctx.stroke(); const fl = calme ? 0 : Math.sin(tv * 9 + i) * 0.1 * k; poly(ctx, [[p[0], p[1] - 1.25 * k], [p[0] + g * 0.75 * k, p[1] - 1.02 * k + fl], [p[0], p[1] - 0.78 * k]], [O, Y, "#5CF0A0", "#8FE3FF"][(i >> 1) % 4]); }
-          if (LQ[i] < 70 && LQ[i] > NEZ + 7 && d > 2.4 && d < 45 && !eco) for (const g of cp) { const t = foule(NOM, (i + (g > 0 ? 3 : 0)) % 6, !calme && Math.sin(tv * 8 + i) > 0 ? 1 : 0), p = pr([g * (V0 + 1.7), a.y - 0.75, a.z]), k = cam.F / Math.max(1, p[2]), l = t.l * k, h = t.h * k; if (p[0] + l / 2 > 0 && p[0] - l / 2 < W && p[2] > 2.4) { ctx.save(); ctx.beginPath(); const e1 = pr([g * x1, a.y + h1, a.z]); ctx.rect(0, 0, W, e1[1]); ctx.clip(); ctx.drawImage(t.c, p[0] - l / 2, p[1] - h, l, h); ctx.restore(); } }
           // Des brins de sapin plantés le long de la trace : la vitesse se lit à leur défilement.
           if (!nez && d < (eco ? 25 : 60)) for (const g of cp) for (let j = 0; j < (eco ? 1 : 2); j++) { const u = j / 2, y = mel(a.y, b.y, u), z = mel(a.z, b.z, u), p = pr([g * 0.78, y + 0.02, z]); if (p[2] < 3.6) continue; const k = cam.F / p[2] * 0.2; ctx.strokeStyle = sous(hex(amb("#2F7A5A")), p[2]); ctx.lineWidth = Math.max(0.8, k * 0.26); ctx.beginPath(); for (const w of [-0.6, 0, 0.6]) { ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0] + w * k, p[1] - k * (1.3 - Math.abs(w) * 0.5)); } ctx.stroke(); }
           const p = pr([-V0, b.y + h1 + 0.1, b.z]), p2 = pr([V0, b.y + h1 + 0.1, b.z]), k = borne(cam.F / d * 0.055, 0.8, 5); if (d > 2) for (const w of [p, p2]) { const c = LQ[i] < 14 ? "#5CF0A0" : LQ[i] < 30 ? Y : LI.nuit ? "#BFD4FF" : "#FFFFFF"; if (LI.nuit && !eco) lueur(ctx, w[0], w[1], k * 5, c, 0.5); rond(ctx, w[0], w[1], k, c); } }]);
