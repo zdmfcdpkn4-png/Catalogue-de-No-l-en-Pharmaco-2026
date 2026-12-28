@@ -85,7 +85,7 @@
     const vi = o.vibre ? o.vibre * secousse(t + l.ph[0]) : 0;
     // Zone critique : des glissés brusques agitent la barre (elle tangue, on le voit) ; deux coups secs de suite et elle rebondit de l'autre côté. Un seul ne fait que tanguer.
     if (o.rebond) { const d = l.cmd - l.trace; l.trace += d * Math.min(1, 10 * dt); l.agite = Math.max(0, l.agite + Math.max(0, Math.abs(d) - 0.55) * 8 * dt - 0.7 * dt); if (l.agite >= 1) { l.agite = 0.35; l.trace = l.cmd; l.vx += (d < 0 ? -1 : 1) * 1.15; l.evt.push("rebond"); } }
-    l.sous += dt; l.vx += (w * w * l.x + REG.main * borne(l.cmd, -1, 1) - REG.frein * (o.glisse ? 0.45 : 1) * l.vx + ho + vi + (o.travers || 0) * l.r) * dt; l.x += l.vx * dt; l.ec += Math.abs(l.x) * dt; l.ecT += dt;
+    l.sous += dt; l.vx += (w * w * l.x + REG.main * borne(l.cmd, -1, 1) - REG.frein * (1 - 0.55 * (o.glisse || 0)) * l.vx + ho + vi + (o.travers || 0) * l.r) * dt; l.x += l.vx * dt; l.ec += Math.abs(l.x) * dt; l.ecT += dt;
     if (Math.abs(l.x) >= 1) { rater(l, "perdu"); return false; } return true;
   }
   // Le sol qui vibre : une secousse brève à chaque étage, toutes les 2,2 s environ, dans un sens puis dans l'autre.
@@ -144,15 +144,15 @@
   // duel (deux échecs éliminent), chrono (cumul de kg en t secondes). part : ce que valent les adversaires, en part des records de l'athlète.
   const DESSINES = [
     { titre: "La réserve", lieu: "reserve", skin: "bidon", mode: "barres", mv: ["ar"], n: 2, e: 4, w: 0.27, w2: 0.23, bande: 0.2, seuil: 0.36, stab: 0.86, bas: 0.7, vol: 2.2, attend: 1, pardon: 1, coup: 0.6, recep: 2.2, soin: 2.5, plafond: 1 },
-    { titre: "Le quai au couchant", nouveau: "L'épaulé-jeté : épaules, jambes, puis bras tendus", lieu: "quai", skin: "bobine", mode: "barres", mv: ["ej"], n: 3, e: 5, w: 0.28, w2: 0.245, bande: 0.2, seuil: 0.14, stab: 0.86, bas: 0.74, vol: 1.6, recep: 1.5 },
-    { titre: "Le gymnase", nouveau: "Premier concours : quatre essais, trois adversaires", lieu: "gymnase", skin: "comp", mode: "concours", mv: ["ar"], e: 4, place: 2, part: [0.92, 0.82, 0.71], vol: 1.25, w: 0.23, w2: 0.2, bande: 0.17, seuil: 0.16, stab: 0.95, bas: 0.7 },
-    { titre: "La chambre froide", nouveau: "Sol givré : la barre dérive plus longtemps", lieu: "froid", skin: "glace", mode: "barres", mv: ["ar"], n: 3, e: 5, glisse: 1, w: 0.17, w2: 0.15, bande: 0.16, seuil: 0.18, stab: 0.9, bas: 0.8 },
-    { titre: "Le duel de la cour", nouveau: "Duel : deux échecs et c'est fini, pour vous comme pour lui", lieu: "cour", skin: "fut", mode: "duel", mv: ["ej"], rival: 0.955, w: 0.25, w2: 0.22, bande: 0.15, seuil: 0.2, stab: 1, bas: 0.78 },
-    { titre: "Le monte-charge", nouveau: "Le plancher tressaute à chaque étage", lieu: "monte", skin: "carton", mode: "barres", mv: ["ar"], n: 4, e: 6, vibre: 4.8, w: 0.215, w2: 0.19, bande: 0.14, seuil: 0.22, stab: 0.96, bas: 0.76 },
-    { titre: "La salle blanche", nouveau: "Barre chargée de travers : retenez le côté lourd", lieu: "blanche", skin: "comprime", mode: "barres", mv: ["ej"], n: 4, e: 6, travers: 0.75, w: 0.142, w2: 0.126, bande: 0.13, seuil: 0.24, stab: 1.04, bas: 0.83 },
-    { titre: "La place sous la neige", nouveau: "Contre la montre, sur la neige qui glisse", lieu: "neige", skin: "meule", mode: "chrono", mv: ["ar", "ej"], t: 72, cumul: 7.3, glisse: 1, w: 0.13, w2: 0.113, bande: 0.125, seuil: 0.25, stab: 1.06, bas: 0.74 },
-    { titre: "Le théâtre", nouveau: "Demi-finale : arraché puis épaulé-jeté, le total compte", lieu: "theatre", skin: "comp", mode: "concours", mv: ["ar", "ej"], e: 3, place: 2, part: [0.96, 0.87, 0.81, 0.75], patience: 8, w: 0.14, w2: 0.122, bande: 0.12, seuil: 0.27, stab: 1.1, bas: 0.76 },
-    { titre: "La finale", nouveau: "Le titre : quatre essais par mouvement, barre de travers", lieu: "arene", skin: "or", mode: "concours", mv: ["ar", "ej"], e: 4, place: 1, travers: 0.45, part: [0.93, 0.89, 0.83, 0.78], patience: 8, w: 0.136, w2: 0.12, bande: 0.115, seuil: 0.3, stab: 1.14, bas: 0.78 },
+    { titre: "Le quai au couchant", nouveau: "L'épaulé-jeté : épaules, jambes, puis bras tendus", lieu: "quai", skin: "bobine", mode: "barres", mv: ["ej"], n: 2, e: 7, w: 0.55, w2: 0.47, bande: 0.28, seuil: 0.3, stab: 0.86, bas: 0.74, vol: 1.6, recep: 2.1, pardon: 1 },
+    { titre: "Le gymnase", nouveau: "Premier concours : quatre essais, trois adversaires", lieu: "gymnase", skin: "comp", mode: "concours", mv: ["ar"], e: 4, place: 2, part: [0.86, 0.77, 0.67], vol: 1.25, w: 0.23, w2: 0.2, bande: 0.17, seuil: 0.16, stab: 0.95, bas: 0.7 },
+    { titre: "La chambre froide", nouveau: "Sol givré : la barre dérive plus longtemps", lieu: "froid", skin: "glace", mode: "barres", mv: ["ar"], n: 3, e: 6, glisse: 0.5, w: 0.4, w2: 0.34, bande: 0.24, seuil: 0.26, stab: 0.75, bas: 0.76, recep: 1.6, coup: 0.6, pardon: 1 },
+    { titre: "Le duel de la cour", nouveau: "Duel : trois échecs et c'est fini, pour vous comme pour lui", lieu: "cour", skin: "fut", mode: "duel", mv: ["ej"], rival: 0.9, vies: 3, w: 0.48, w2: 0.42, bande: 0.26, seuil: 0.28, stab: 0.82, bas: 0.76, vol: 1.4, recep: 1.8, pardon: 1 },
+    { titre: "Le monte-charge", nouveau: "Le plancher tressaute à chaque étage", lieu: "monte", skin: "carton", mode: "barres", mv: ["ar"], n: 4, e: 6, vibre: 3.2, w: 0.41, w2: 0.36, bande: 0.23, seuil: 0.27, stab: 0.79, bas: 0.74, vol: 1.5, recep: 1.8, coup: 0.6, pardon: 1 },
+    { titre: "La salle blanche", nouveau: "Barre chargée de travers : retenez le côté lourd", lieu: "blanche", skin: "comprime", mode: "barres", mv: ["ej"], n: 4, e: 6, travers: 0.5, w: 0.4, w2: 0.35, bande: 0.23, seuil: 0.28, stab: 0.84, bas: 0.77, vol: 1.35, recep: 1.6, pardon: 1 },
+    { titre: "La place sous la neige", nouveau: "Contre la montre, sur la neige qui glisse", lieu: "neige", skin: "meule", mode: "chrono", mv: ["ar", "ej"], t: 72, cumul: 4.4, glisse: 0.4, w: 0.38, w2: 0.33, bande: 0.22, seuil: 0.28, stab: 0.82, bas: 0.7, vol: 1.3, recep: 1.5, pardon: 1 },
+    { titre: "Le théâtre", nouveau: "Demi-finale : arraché puis épaulé-jeté, le total compte", lieu: "theatre", skin: "comp", mode: "concours", mv: ["ar", "ej"], e: 3, place: 2, part: [0.96, 0.87, 0.81, 0.75], patience: 8, w: 0.235, w2: 0.2, bande: 0.155, seuil: 0.28, stab: 1, bas: 0.75, vol: 1.1, recep: 1.1, pardon: 1 },
+    { titre: "La finale", nouveau: "Le titre : quatre essais par mouvement, barre de travers", lieu: "arene", skin: "or", mode: "concours", mv: ["ar", "ej"], e: 4, place: 1, travers: 0.45, part: [0.93, 0.89, 0.83, 0.78], patience: 8, w: 0.235, w2: 0.205, bande: 0.16, seuil: 0.3, stab: 1, bas: 0.76, vol: 1.15, recep: 1.2, pardon: 1 },
   ];
   const TOURNEE = [
     { titre: "Tournée : le double jeté", nouveau: "Deux jetés à la suite sans reposer la barre", lieu: "gymnase", skin: "or", mode: "barres", mv: ["ej"], n: 3, e: 5, jetes: 2 },
@@ -218,9 +218,11 @@
   const mult = s => MULT[s.rangM], reprise = s => s.p.mod > 2 && s.suiteE > 0;   // reprise : après un raté, la charge la plus lourde paie davantage
   // Le score, multiple de 10. Avant l'objectif, chaque barre paie une part de sa valeur, d'autant plus grande que l'objectif vient tôt, sous 1 000 x coef ; l'objectif verse 1 000 x coef, puis le reste. Ensuite, tout est payé aussitôt.
   // Au-delà de 2 250, la montée se resserre (l'or reste facile à garder, le platine rare), puis la valeur compte pour un cinquième après un sans-faute : une barre de plus rapporte toujours, sans crever le plafond.
-  const PAIE = { avant: 0.45, or: 1250, k1: 1030, k2: 1830, haut: 290, p2: 0.2 }, plein = v => { const u = borne((v - PAIE.k1) / (PAIE.k2 - PAIE.k1), 0, 1); return PAIE.or * Math.min(1, v / PAIE.k1) + PAIE.haut * (0.35 * u + 0.65 * Math.pow(u, 3.2)) + PAIE.p2 * Math.max(0, v - PAIE.k2); };
+  const PAIE = { avant: 0.45, or: 1250, k1: 1030, k2: 1830, haut: 290, p2: 0.2 }, plein = v => { const u = borne((v - PAIE.k1) / (PAIE.k2 - PAIE.k1), 0, 1); return PAIE.or * Math.pow(borne(v / PAIE.k1, 0, 1), 0.7) + PAIE.haut * (0.35 * u + 0.65 * Math.pow(u, 3.2)) + PAIE.p2 * Math.max(0, v - PAIE.k2); };
   const amorce = v => v < 850 ? v : 850 + 140 * (1 - Math.exp((850 - v) / 140));   // jamais 1 000 avant l'objectif, sans jamais s'arrêter net
-  const total = (s, ok, brut) => Math.floor((ok ? Math.min(3000, 1000 + plein(brut)) : amorce(PAIE.avant * (s.p.mode === "barres" ? s.p.e / s.p.n : 1) * brut)) * s.p.coef / 10 + 1e-6) * 10;
+  const BOUT = [1, 0.775, 1, 0.805]; // passé la troisième étoile (2 000), la part des points qui compte encore, par niveau : la quatrième se mérite
+  const haute = (n, y) => y > 2000 ? 2000 + (y - 2000) * (BOUT[n] || 1) : y;
+  const total = (s, ok, brut) => Math.floor((ok ? haute(2 * s.p.coef - 2, Math.min(3000, 1000 + plein(brut))) : amorce(PAIE.avant * (s.p.mode === "barres" ? s.p.e / s.p.n : 1) * brut)) * s.p.coef / 10 + 1e-6) * 10;
   const part = p => p.mode === "chrono" ? 0.32 : p.mode === "duel" ? 1 : 4 / (p.e * p.mv.length);
   // Ce qu'une charge promet avant d'être soulevée, puis ce que la manière ajoute : la carte, l'étiquette et le score disent le même nombre.
   function promesse(s, i) { const p = s.p, F = forceDe(p, mvDe(s)), kg = s.options[i], M = mult(s), c = part(p) * M, L = [[kg + " kg" + (M > 1 ? " x" + String(M).replace(".", ",") : ""), valeur(kg / F) * c]]; if (kg > F) L.push(["Record personnel", PTS.record * c]); if (i === 2 && s.rangM === 3) L.push(["Grand coup", PTS.grand]); if (i === 2 && reprise(s)) L.push(["Rattrapage", PTS.reprise]); return L; }

@@ -2,6 +2,7 @@
 // leur première élimination. Profils inventés, pas des mesures sur de vrais joueurs.
 // node outils/arcade/velo-etalon.js [parties par profil] [adroit|moyen|maladroit]   parties complètes, étape par étape (un profil par commande : à lancer en parallèle)
 // node outils/arcade/velo-etalon.js niveaux [courses] [1,2,3] [profils]              chaque étape seule : réussite, place ou temps, durée, points de style, vitesses bien passées
+// node outils/arcade/velo-etalon.js jauge [courses] [niveaux] [profil]               gérer la jauge FORCE paie-t-il ? même adresse, l'un la regarde, l'autre l'ignore ; et ce que vit le maladroit
 // node outils/arcade/velo-etalon.js marteleur [courses] [niveaux]                    ce que gagne celui qui martèle, change de vitesse sans arrêt, garde le même braquet ou ne touche à rien
 // node outils/arcade/velo-etalon.js preuve [courses] [niveaux]                       rien ne se bloque : gestes au hasard, arrêt le plus long doigt posé, course toujours finie
 // node outils/arcade/velo-etalon.js trace <niveau> [profil] [graine]                 une course racontée toutes les deux secondes
@@ -26,13 +27,14 @@ const PROFILS = {
   maladroit: { rea: .45, sx: .62, tv: 1.25, ev: .75, oubli: .28, faux: .015, tard: .55, prudent: .1, panache: 0, tri: .25 },
 };
 function course(p, n, graine, f, mem, log) {
-  const s = J.creer(n, graine, mem || {}), o = { prudent: p.prudent * f, panache: alea() < p.panache, relais: 5.5 + gauss() * 1.2 * f * p.rea * 3, lignes: [0, 1, 2, 3].map(i => i === 3 || (alea() < p.tri ? i !== 1 : alea() < .6)) };
+  const s = J.creer(n, graine, mem || {}), o = { sourd: p.sourd, prudent: p.prudent * f, panache: alea() < p.panache, relais: 5.5 + gauss() * 1.2 * f * p.rea * 3, lignes: [0, 1, 2, 3].map(i => i === 3 || (alea() < p.tri ? i !== 1 : alea() < .6)) };
   let td = 0, tient = true, qt = -1, btn = false, qa = -1, vise = s.but, bx = 0, dv = 0, ev = gauss() * p.ev * f, forcee = -1; s.pire = 0; if (s.p.fixe) { s.vit = alea() < .5 + p.tri * .4 ? 1 : alea() < .5 ? 0 : 2; s.choix = 0; }
   // Une petite erreur : au changement de pente choisi (rang dans la route), deux crans de travers pendant près d'une seconde ; sans changement de pente, une roue lâchée un instant.
   const rate = (p.erreurs || []).map(u => s.T.chg.length ? Math.round(u * (s.T.chg.length - 1)) : u);
   while (!s.fini) {
     if (s.t >= td) {
       td = s.t + p.rea * (.7 + .6 * alea()); if (alea() >= p.oubli * f || s.t < .4) {
+        // Qui ignore la jauge décide comme si ses jambes étaient toujours pleines.
         const c = J.conseil(s, o); if (rate.length) { if (s.T.chg.length) { if (s.jg && s.jg.tot < .8 && rate.includes(s.ic) && !s.p.fixe) c.vit += c.vit > 3 ? -2 : 2; } else if (rate.some(u => s.j.z > u * s.p.L && s.j.z < u * s.p.L + 26)) c.tient = c.btn = false; } bx = bx * .5 + gauss() * p.sx * f * .85; vise = c.x + bx; const e = c.vit + Math.round(ev) - s.vit;
         if (e) { if (!dv) dv = s.t + p.tv * f * (.6 + .8 * alea()); if (s.t >= dv) { J.vitesse(s, e); dv = Math.abs(e) > 1 ? s.t + .12 + p.tv * .15 : 0; ev = gauss() * p.ev * f; } } else dv = 0;
         if (c.tient !== tient && qt < 0) qt = s.t + p.tard * f * (.5 + alea()); if (qt >= 0 && s.t >= qt) { tient = c.tient; qt = -1; } if (c.btn !== btn && qa < 0) qa = s.t + p.tard * f * (.5 + alea()); if (qa >= 0 && s.t >= qa) { btn = c.btn; qa = -1; } if (alea() < p.faux * f) forcee = s.t + 1.4;
@@ -83,6 +85,8 @@ if (require.main === module) {
     console.log(nb, 'gains annoncés suivis,', ko, 'défaut(s)'); process.exitCode = ko ? 1 : 0;
   } else if (MODE === 'niveaux') {
     const K = +(process.argv[3] || 40); for (const n of nivs(process.argv[4], TOUS)) { const p = J.plan(n), L = []; for (const nom of (process.argv[5] || 'maladroit,moyen,adroit').split(',')) { let r = 0, st = 0, ge = 0, pd = 0; const T = [], D = [], S = []; for (let i = 0; i < K; i++) { const s = course(PROFILS[nom], n, graineDe(n), formeDe(), {}); r += s.reussi; T.push(p.tq ? s.t + s.pen : p.type === 'crit' ? s.pts : s.place); D.push(s.t); st += s.style; ge += s.parf; pd += s.pieds || 0; if (s.reussi) S.push(ramene(s)); } T.sort((a, b) => a - b); D.sort((a, b) => a - b); S.sort((a, b) => a - b); const q = u => T[Math.floor(u * (T.length - 1))], part = m => S.length ? Math.round(100 * S.filter(v => v >= m).length / S.length) : 0; L.push(`${nom.slice(0, 5)} ${Math.round(100 * r / K)}% [${[.1, .5, .9].map(u => p.tq ? q(u).toFixed(1) : q(u)).join(' ')}] ${Math.round(D[K >> 1])}s bien passées ${(ge / K).toFixed(1)}${pd ? ' pied ' + (pd / K).toFixed(1) : ''} score ${S.length ? Math.round(S.reduce((a, b) => a + b) / S.length) : '-'} or ${part(2250)}% platine ${part(2450)}%`); } console.log(String(n + 1).padStart(2), p.type.padEnd(8), p.tq || p.but, '|', L.join(' | ')); }
+  } else if (MODE === 'jauge') {
+    const K = +(process.argv[3] || 40), nom = process.argv[5] || 'moyen'; for (const n of nivs(process.argv[4], TOUS)) { const L = [], p = J.plan(n); for (const [dit, q] of [['regarde', PROFILS[nom]], ['ignore', Object.assign({}, PROFILS[nom], { sourd: 1 })], ['maladroit', PROFILS.maladroit]]) { let r = 0, v = 0, ro = 0, tr = 0, t = 0; const T = []; for (let i = 0; i < K; i++) { let av = false; const s = course(q, n, graineDe(n), formeDe(), {}, s => { if (s.rouge) tr += J.PAS; if (s.rouge && !av) ro++; av = s.rouge; }); r += s.reussi; v += ramene(s); t += s.t; T.push(p.tq ? s.t + s.pen : p.type === 'crit' ? s.pts : s.place); } T.sort((a, b) => a - b); L.push(`${dit} ${Math.round(100 * r / K)}% médiane ${p.tq ? T[K >> 1].toFixed(1) : T[K >> 1]} score ${Math.round(v / K)} cuit ${(ro / K).toFixed(1)} fois, ${Math.round(100 * tr / t)}% du temps`); } console.log(String(n + 1).padStart(2), p.type.padEnd(8), '|', L.join(' | ')); }
   } else if (MODE === 'marteleur') {
     const K = +(process.argv[3] || 30); let mal = 0; for (const n of nivs(process.argv[4], [0, 1, 2])) for (const nom in MARTEAUX) { let r = 0, t = 0, mx = 0; for (let i = 0; i < K; i++) { const s = marteler(n, MARTEAUX[nom], graineDe(n)), v = ramene(s); r += s.reussi; t += v; mx = Math.max(mx, v); } const ko = n === 0 && (r / K > .2 || t / K > 1200); if (ko) mal++; console.log(ko ? 'KO' : 'ok', 'niveau', n + 1, nom.padEnd(44), Math.round(100 * r / K) + ' % réussis, points moyens', Math.round(t / K), ', maximum', Math.round(mx)); } process.exit(mal ? 1 : 0);
   } else if (MODE === 'preuve') {

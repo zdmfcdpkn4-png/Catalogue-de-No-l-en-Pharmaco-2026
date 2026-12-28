@@ -112,16 +112,16 @@
   // pv : touches du premier patron, à la place de celles de la table ; etalon : butin de ce niveau seul ; tournee : chrono de la même table dans les tournées.
   // gout : gouttières des côtés, 0 fermées, 1 à clapet (chacune renvoie la bille une fois), 2 ouvertes.
   const DESSINES = [
-    { titre: "Le préparatoire", table: "preparatoire", missions: [["etiq", 4]], temps: 98, g: 780, gout: 0, filet: 14, franc: 1 },
-    { titre: "La réserve", nouveau: "Des cartons à renverser : la rangée vide se relève", table: "reserve", missions: [["rang", 2]], temps: 66, g: 800, gout: 0, filet: 12, franc: 1 },
-    { titre: "Le sas à deux étages", nouveau: "Quatre batteurs, et une rampe qui monte à l'étage", table: "sas", missions: [["rampe", 1], ["etiq", 3]], temps: 98, g: 810, gout: 0, filet: 14, franc: 1 },
-    { titre: "Le stérilisateur", nouveau: "Un trou qui garde la bille : la deuxième libère tout", table: "sterilisateur", missions: [["charge", 2]], temps: 59, g: 820, gout: 1, filet: 10, franc: 1, offert: 1 },
-    { titre: "L'automate grippé", nouveau: "Premier patron de table, à l'étage, derrière ses cartons", table: "automate", missions: [["patron", 1]], temps: 110, g: 830, gout: 1, filet: 11, franc: 1 },
-    { titre: "La chambre froide", nouveau: "Flacons givrés à briser, et le ventilateur s'en mêle", table: "froid", missions: [["glace", 7]], temps: 96, g: 840, gout: 1, filet: 13, franc: 1 },
-    { titre: "Le quai de livraison", nouveau: "Trois rampes, un tapis roulant, un chariot à l'étage", table: "quai", missions: [["patron", 1], ["rampe", 1]], temps: 62, tournee: 68, g: 850, gout: 1, filet: 14, franc: 1, pv: 3, etalon: [2200, 0.3] },
-    { titre: "La garde de nuit", nouveau: "Lumière coupée, un batteur de plus, une lampe à suivre", table: "nuit", missions: [["ronde", 3]], temps: 76, g: 850, gout: 1, filet: 10, franc: 1 },
-    { titre: "Le colis monstre", nouveau: "Deux billes d'entrée, un colis qui finit à deux étages", table: "colis", missions: [["patron", 1]], temps: 86, g: 870, gout: 2, filet: 8, franc: 1 },
-    { titre: "L'inventaire général", nouveau: "Trois rampes, deux étages : tout, dans l'ordre voulu", table: "inventaire", missions: [["rang", 1], ["rampe", 1], ["patron", 1]], temps: 80, g: 880, gout: 2, filet: 7, franc: 1 },
+    { titre: "Le préparatoire", table: "preparatoire", missions: [["etiq", 4]], temps: 140, g: 765, gout: 0, filet: 22, franc: 1 },
+    { titre: "La réserve", nouveau: "Des cartons à renverser : la rangée vide se relève", table: "reserve", missions: [["rang", 2]], temps: 110, g: 760, gout: 0, filet: 12, franc: 1 },
+    { titre: "Le sas à deux étages", nouveau: "Quatre batteurs, et une rampe qui monte à l'étage", table: "sas", missions: [["rampe", 1], ["etiq", 3]], temps: 145, g: 785, gout: 0, filet: 20, franc: 1 },
+    { titre: "Le stérilisateur", nouveau: "Un trou qui garde la bille : la deuxième libère tout", table: "sterilisateur", missions: [["charge", 2]], temps: 100, g: 790, gout: 1, filet: 20, franc: 1, offert: 1 },
+    { titre: "L'automate grippé", nouveau: "Premier patron de table, à l'étage, derrière ses cartons", table: "automate", missions: [["patron", 1]], temps: 165, g: 800, gout: 1, filet: 20, franc: 1 },
+    { titre: "La chambre froide", nouveau: "Flacons givrés à briser, et le ventilateur s'en mêle", table: "froid", missions: [["glace", 7]], temps: 140, g: 805, gout: 1, filet: 20, franc: 1 },
+    { titre: "Le quai de livraison", nouveau: "Trois rampes, un tapis roulant, un chariot à l'étage", table: "quai", missions: [["patron", 1], ["rampe", 1]], temps: 115, tournee: 68, g: 810, gout: 1, filet: 20, franc: 1, pv: 3, etalon: [2200, 0.3] },
+    { titre: "La garde de nuit", nouveau: "Lumière coupée, un batteur de plus, une lampe à suivre", table: "nuit", missions: [["ronde", 3]], temps: 125, g: 800, gout: 1, filet: 20, franc: 1 },
+    { titre: "Le colis monstre", nouveau: "Deux billes d'entrée, un colis qui finit à deux étages", table: "colis", missions: [["patron", 1]], temps: 165, g: 815, gout: 1, filet: 18, franc: 1 },
+    { titre: "L'inventaire général", nouveau: "Trois rampes, deux étages : tout, dans l'ordre voulu", table: "inventaire", missions: [["rang", 1], ["rampe", 1], ["patron", 1]], temps: 100, g: 845, gout: 1, filet: 11, franc: 1 },
     { titre: "L'agitateur magnétique", nouveau: "Trois aimants : ils attrapent, gardent, relancent", table: "aimant", missions: [["aimant", 13]], temps: 72, g: 860, gout: 1, filet: 10, franc: 1 },
     { titre: "L'aiguillage des tubulures", nouveau: "Une rampe, deux sorties : une cible les échange", table: "aiguillage", missions: [["gauche", 2], ["droite", 2]], temps: 85, g: 860, gout: 1, filet: 11, franc: 1 },
     { titre: "La centrifugeuse", nouveau: "Un plateau tourne à l'étage et emporte la bille", table: "centrifugeuse", missions: [["manege", 10], ["rampe", 1]], temps: 85, g: 860, gout: 1, filet: 10, franc: 1 },
@@ -222,8 +222,10 @@
   // (exposant sous 1 aux tables où la multibille se mérite : sinon elle écrase tout le reste).
   const ETALON = [[480, 0.8], [710, 1], [500, 0.65], [11510, 0.5], [830, 0.5], [520, 0.65], [4320, 0.5], [610, 0.65], [2920, 0.5], [940, 0.65], [11970, 0.5], [30680, 0.5], [540, 0.5], [1140, 0.5], [3990, 0.5], [13460, 0.5], [1620, 0.5], [970, 0.5], [37330, 0.65], [47230, 0.8]], unite = p => p.etalon || ETALON[p.base];
   const palier = g => 1150 * (1 - Math.exp(-g)) + 170 * g, AVANCE = 250;
+  const PART4 = [1, 1, 1, 1, 1, 1, 1, 0.9, 0.62]; // passé la troisième étoile (2 000), la part des points qui compte encore, par niveau : la quatrième se mérite
+  const freinee = (n, y) => y > 2000 ? 2000 + (y - 2000) * (PART4[n] || 1) : y;
   // Ce que vaut la partie, avant arrondi : sous 1 000 tant que la mission n'est pas remplie ; ensuite la mission, l'avance sur le chrono et le butin.
-  const vaudrait = s => s.p.coef * (s.reussi ? 1000 + s.avanceP + palier(Math.pow(s.surplus / unite(s.p)[0], unite(s.p)[1])) : 640 * avance(s) + 280 * (1 - Math.exp(-s.pts * 0.12 / 280)));
+  const vaudrait = s => s.p.coef * (s.reussi ? freinee(2 * s.p.coef - 2, 1000 + s.avanceP + palier(Math.pow(s.surplus / unite(s.p)[0], unite(s.p)[1]))) : 640 * avance(s) + 280 * (1 - Math.exp(-s.pts * 0.12 / 280)));
   // Le score avance par dizaines entières ; un choc qui rapporte vaut au moins 10 points, repris sur la suite (touche : l'avance permise, plus large pour un tir annoncé que pour un simple bouchon).
   function verser(s, touche) {
     const c = s.p.coef, e = vaudrait(s) - s.sc; let g = Math.floor(e / 10 + 1e-6) * 10; if (g < 10) g = touche && e > -touche * c ? 10 : 0;

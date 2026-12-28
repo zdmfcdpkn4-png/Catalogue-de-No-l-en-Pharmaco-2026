@@ -42,16 +42,16 @@
   // Les niveaux. mode : match, bacs, dictee, patron, filet, survie ; but : ce qu'il faut réussir ; eux : points qu'on peut laisser ; sur : volants servis ; d : dureté ;
   // vent (m/s) ; flux : le vent tourne en plein échange ; feinte : l'adversaire lit votre bras armé ; or : point d'or à égalité ; x : corrections de la dureté ; prime : poids des primes au score.
   const NIVEAUX = [
-    { titre: "Le gymnase, la Recrue", court: "la Recrue", lieu: "gymnase", mode: "match", adv: ["recrue"], but: 4, eux: 5, d: 0, prime: 0.845 },
+    { titre: "Le gymnase, la Recrue", court: "la Recrue", lieu: "gymnase", mode: "match", adv: ["recrue"], but: 4, eux: 6, d: 0, prime: 0.845 },
     { titre: "La réserve, les bacs", court: "les bacs", lieu: "reserve", mode: "bacs", but: 8, sur: 13, d: 1.2, prime: 0.79, nouveau: "Un bac s'allume : amenez-y le viseur" },
-    { titre: "Le toit, la Magasinière", court: "le toit au couchant", lieu: "toit", mode: "match", adv: ["magasin"], but: 5, eux: 6, d: 2.6, prime: 0.63, vent: 0.6, nouveau: "Le vent emporte le volant : visez à contre-courant" },
-    { titre: "Le flux laminaire, l'Aseptique", court: "le flux laminaire", lieu: "zac", mode: "match", adv: ["aseptique"], but: 5, eux: 6, d: 3.4, prime: 0.57, feinte: 1, x: { err: 2.5, v: 1.22 }, nouveau: "La feinte : visez, il part, changez puis levez" },
+    { titre: "Le toit, la Magasinière", court: "le toit au couchant", lieu: "toit", mode: "match", adv: ["magasin"], but: 4, eux: 7, d: 2.6, prime: 0.63, vent: 0.6, nouveau: "Le vent emporte le volant : visez à contre-courant" },
+    { titre: "Le flux laminaire, l'Aseptique", court: "le flux laminaire", lieu: "zac", mode: "match", adv: ["aseptique"], but: 4, eux: 6, d: 3.4, prime: 0.57, feinte: 1, x: { err: 2.5, v: 1.22 }, nouveau: "La feinte : visez, il part, changez puis levez" },
     { titre: "L'amphi, la dictée du Coach", court: "la dictée", lieu: "amphi", mode: "dictee", adv: ["coach"], but: 8, sur: 16, d: 4.2, prime: 0.77, nouveau: "Le coup est dicté : l'instant et la visée le choisissent" },
-    { titre: "Lumière noire, la Veilleuse", court: "la lumière noire", lieu: "nuit", mode: "match", adv: ["veilleuse"], but: 6, eux: 9, d: 3, prime: 0.46, feinte: 1, nouveau: "Elle smashe : remontez le volant au ras du sol" },
-    { titre: "Le jardin d'hiver, en double", court: "le jardin d'hiver", lieu: "serre", mode: "match", adv: ["pervenche", "if"], but: 5, eux: 5, d: 7.6, prime: 0.36, duo: 1, feinte: 1, nouveau: "À deux : posez le doigt du côté où le volant tombe" },
-    { titre: "La finale, la Championne", court: "la finale", lieu: "arene", mode: "match", adv: ["championne"], but: 7, eux: 7, d: 6.5, prime: 0.425, or: 1, feinte: 1, nouveau: "Sept points, et un point d'or à six partout" },
-    { titre: "Le hangar, le lance-volants", court: "le lance-volants", lieu: "hangar", mode: "patron", but: 16, sur: 40, vies: 4, d: 7, prime: 0.65, nouveau: "Une machine folle : smashs et tendus dans son capot" },
-    { titre: "Le relais au filet", court: "le relais au filet", lieu: "zac", mode: "filet", adv: ["compresse"], but: 7, eux: 6, d: 7.2, prime: 0.515, nouveau: "Tout se joue court : volant trop haut, rabattez-le" },
+    { titre: "Lumière noire, la Veilleuse", court: "la lumière noire", lieu: "nuit", mode: "match", adv: ["veilleuse"], but: 5, eux: 10, d: 2.3, prime: 0.46, feinte: 1, nouveau: "Elle smashe : remontez le volant au ras du sol" },
+    { titre: "Le jardin d'hiver, en double", court: "le jardin d'hiver", lieu: "serre", mode: "match", adv: ["pervenche", "if"], but: 3, eux: 8, d: 4, prime: 0.36, duo: 1, feinte: 1, nouveau: "À deux : posez le doigt du côté où le volant tombe" },
+    { titre: "La finale, la Championne", court: "la finale", lieu: "arene", mode: "match", adv: ["championne"], but: 5, eux: 10, d: 3.4, prime: 0.425, or: 1, feinte: 1, nouveau: "Cinq points, et un point d'or à quatre partout" },
+    { titre: "Le hangar, le lance-volants", court: "le lance-volants", lieu: "hangar", mode: "patron", but: 9, sur: 40, vies: 8, d: 4, prime: 0.65, nouveau: "Une machine folle : smashs et tendus dans son capot" },
+    { titre: "Le relais au filet", court: "le relais au filet", lieu: "zac", mode: "filet", adv: ["compresse"], but: 6, eux: 8, d: 5.6, prime: 0.515, nouveau: "Tout se joue court : volant trop haut, rabattez-le" },
     { titre: "Toit de nuit, l'Inspection", court: "l'Inspection", lieu: "ville", mode: "match", adv: ["audit", "audit2"], but: 6, eux: 6, d: 8.3, prime: 0.42, vent: 0.45, seul: 1, feinte: 1, nouveau: "Seul contre deux : le trou est entre eux, ou au filet" },
     { titre: "L'échange sans fin", court: "l'échange sans fin", lieu: "arene", mode: "survie", adv: ["championne"], but: 30, vies: 3, d: 7.4, prime: 0.48, nouveau: "Elle renvoie tout, de plus en plus vite : tenez" },
   ];
@@ -276,6 +276,11 @@
   function bareme(s) { const T = s.T, b = libre(s), ec = s.reussi && T.duel ? 350 * justesse(s) * Math.max(0, 1 - s.contre / Math.max(1, T.eux - 1)) : 0, x = b + ec, v = s.reussi ? 1000 + (x < 1250 ? x : 1250 + 750 * (1 - Math.exp((1250 - x) / 750))) : Math.min(980, 760 * Math.min(1, s.pour / T.but) + 0.12 * b); return Math.round(v * coef(s.n) / 10) * 10; }
   // Le score est une somme : chaque réussite y verse ce que dit le barème, dix points au moins ; ce que rend verser est exactement ce qui s'affiche. Avant l'objectif, moins de 1 000 x (1 + niveau / 2).
   const score = s => s.sco;
+  // Ce que montrent les étoiles pendant la partie : le score, plus la part déjà gagnée de ce que vaudrait l'arrivée au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, le score aussi.
+  function enVue(s) {
+    if (s.reussi || s.fini || s.ph === "fin") return s.sco; const x = s.vu = Math.min(0.97, Math.max(s.vu || 0, s.pour / s.T.but)), r = Object.create(s); r.reussi = true; r.bonus = s.bonus / Math.max(x, 0.1) + (s.T.mode === "patron" ? 34 * s.vies : 0);
+    return s.sco + x * Math.max(0, bareme(r) - s.sco);
+  }
   function verser(s) { const v = Math.max(s.sco + 10, bareme(s)), n = s.reussi ? v : Math.min(v, Math.floor(99 * coef(s.n)) * 10), g = Math.max(0, n - s.sco); s.sco += g; return g; }
   // Le gain s'écrit sous le mot de la réussite ; à l'objectif, il comprend la prime.
   function payer(s, avant) { const g = verser(s); s.gains = (s.gains || 0) + 1; if (s.mot) { s.mot.g = g; s.mot.prime = s.reussi && !avant ? s.T.duel ? ", prime de victoire" : ", prime d'objectif" : " points"; } }
@@ -321,7 +326,7 @@
   }
   function lancer(s) { if (s.ph === "fiche") phase(s, "pause"); }
   function pas(s, dt) { s.acc += dt; while (s.acc >= PAS && !s.fini) { s.acc -= PAS; unPas(s); } }
-  const COEUR = { TIRAGES, libre, creer, pas, unPas, lancer, tour, score, poser, glisser, lever, armer, genre, coupPret, prise, qualite, ecartS, loinS, allure, prevoir, porter, balle, bonCote, REG, DUR, NIVEAUX, JOUEURS, HW, HWD, HD };
+  const COEUR = { TIRAGES, libre, creer, pas, unPas, lancer, tour, score, enVue, poser, glisser, lever, armer, genre, coupPret, prise, qualite, ecartS, loinS, allure, prevoir, porter, balle, bonCote, REG, DUR, NIVEAUX, JOUEURS, HW, HWD, HD };
 
   /* ================= Le dessin ================= */
   const ICI = (typeof document !== "undefined" && document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, "");
@@ -885,7 +890,7 @@
     }
     // Paliers d'allègement : moins de pixels, ni reflets ni pénombre, joueurs repeints moins souvent. La taille à l'écran ne change pas.
     const FIN = [9, 1.6, 1.25, 1]; function finesse() { const m = Math.min(FIN[E.leger], cv.width / W); if (cv.width > Math.round(W * m) + 1) { cv.width = Math.round(W * m); cv.height = Math.round(H * m); ctx.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0); } }
-    if (!opt.fiche) lancer(s); if (opt.onScore) { direct = 0; opt.onScore(0); }
+    let vue = 0; if (!opt.fiche) lancer(s); if (opt.onScore) { direct = 0; opt.onScore(0); }
     function finir(fin) {
       if (s.reussi) { th.feter(); vib("bravo"); if (!calme) for (let i = 0; i < 60; i++) confettis.push([h() * W, -h() * 300 + 40, TENUES[i % 8], 90 + h() * 90, h() * 6.3]); } else vib("fin");
       const st = s.stats, detail = [T.duel ? (s.reussi ? "Gagné " : "Perdu ") + s.pour + " à " + s.contre + " contre " + (T.adv.length > 1 ? (T.duo ? "Pervenche et If" : "l'Inspection") : JOUEURS[T.adv[0]].nom) : T.mode === "bacs" ? pl(s.pour, "volant", "volants") + " dans les bacs" : T.mode === "dictee" ? pl(s.pour, "coup conforme", "coups conformes") : T.mode === "patron" ? pl(s.pour, "cran vidé", "crans vidés") : pl(s.pour, "frappe tenue", "frappes tenues"), st.smashs ? pl(st.smashs, "smash", "smashs") + (T.duel ? (st.smashs > 1 ? " gagnants" : " gagnant") : "") : "", st.amortis ? pl(st.amortis, "amorti", "amortis") : "", st.feintes ? pl(st.feintes, "feinte", "feintes") : "", st.parfaits ? pl(st.parfaits, "frappe pile", "frappes pile") : ""].filter(Boolean).join(", ");
@@ -894,7 +899,7 @@
     // Temps réel : un appareil lent joue à la même vitesse, par petits pas fixes ; sous 40 images par seconde pendant 2 s, le décor s'allège.
     const arret = boucle(() => {
       const t = performance.now(), dt = Math.min(0.5, Math.max(0, (t - avant) / 1000)); avant = t; if (E.leger < 3 && dt < 0.5) { lent = dt > 0.025 ? lent + dt : Math.max(0, lent - dt * 2); if (lent > (E.leger ? 1.2 : 2)) { lent = 0; PALIER = ++E.leger; } } finesse();
-      if (!clos) { for (let r = dt; r > 0; r -= 1 / 60) { const q = Math.min(r, 1 / 60); commandes(q); pas(s, q); } reagir(); if (opt.onScore) { const v = score(s); if (v > direct) { direct = v; opt.onScore(v); } } if (s.fini) { clos = true; lache(); finir(Math.max(direct, score(s))); } }
+      if (!clos) { for (let r = dt; r > 0; r -= 1 / 60) { const q = Math.min(r, 1 / 60); commandes(q); pas(s, q); } reagir(); if (opt.onScore) { const v = Math.max(direct, score(s)), e = Math.round(enVue(s) / 10) * 10; if (v > direct || e !== vue) { direct = v; vue = e; opt.onScore(v, e); } } if (s.fini) { clos = true; lache(); finir(Math.max(direct, score(s))); } }
       dessiner(Math.min(dt, 0.1)); CAM = REF;
     });
     cv.focus({ preventScroll: true });

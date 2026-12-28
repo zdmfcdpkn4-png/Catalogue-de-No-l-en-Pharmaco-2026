@@ -32,16 +32,16 @@
     lac: { nom: "Élimination sur le lac", larg: 9, adh: .98, libre: 1, riv: 5, but: 2, fissures: 6, vent: 1.16, elim: 1 },
   };
   const NIVEAUX = [
-    { type: "chrono", lieu: "matin", titre: "L'anneau du matin", adh: 1.3, f: 1.195, g: .12 },
-    { type: "duel", lieu: "alpage", titre: "Le duel en couloirs", f: 1.155, g: 0.11, nouveau: "Un rival à côté, et les couloirs se croisent" },
-    { type: "courte", lieu: "halle", tours: 4.5, titre: "La piste courte à quatre", f: 1.175, g: 0.1, nouveau: "La poussée : pleine, glissez vers le haut pour doubler" },
-    { type: "canal", lieu: "canal", fissures: 12, titre: "Le canal entre les saules", f: 1.145, g: .085, nouveau: "Des fissures à laisser passer, ou un tremplin à oser" },
-    { type: "relais", lieu: "halle2", tours: 4, titre: "Le relais de la tournée", f: 1.15, g: 0.075, nouveau: "Lancez l'équipier quand le cercle se ferme" },
-    { type: "poursuite", lieu: "soir", tours: 3, titre: "La poursuite à trois", f: 1.115, g: 0.072, nouveau: "Trois équipiers, un relais chacun, face au vent" },
-    { type: "groupe", lieu: "neige", tours: 5, titre: "Le départ groupé", f: 1.12, g: 0.069, nouveau: "Neuf au départ, des points à chaque sprint" },
-    { type: "nuit", lieu: "nuit", tours: 4, titre: "La nuit des projecteurs", f: 1.032, g: 0.068, nouveau: "La jauge s'éteint dans l'ombre : gardez le rythme" },
-    { type: "fonte", lieu: "fonte", tours: 4, rampes: 1, titre: "La glace qui fond", f: 1.045, g: 0.066, nouveau: "Des flaques à la corde, des tremplins, la glace dérobe" },
-    { type: "courte", lieu: "finale", titre: "La finale du grand gel", f: 1.04, g: 0.063, riv: 4, tours: 7.5, nouveau: "Sept tours et demi, cinq finalistes, deux places" },
+    { type: "chrono", lieu: "matin", titre: "L'anneau du matin", adh: 1.3, f: 1.28, g: .12 },
+    { type: "duel", lieu: "alpage", titre: "Le duel en couloirs", f: 1.23, g: 0.11, nouveau: "Un rival à côté, et les couloirs se croisent" },
+    { type: "courte", lieu: "halle", tours: 4.5, titre: "La piste courte à quatre", f: 1.26, g: 0.1, nouveau: "La poussée : pleine, glissez vers le haut pour doubler" },
+    { type: "canal", lieu: "canal", fissures: 12, titre: "Le canal entre les saules", f: 1.2, g: .09, nouveau: "Des fissures à laisser passer, ou un tremplin à oser" },
+    { type: "relais", lieu: "halle2", tours: 4, titre: "Le relais de la tournée", f: 1.22, g: 0.085, nouveau: "Lancez l'équipier quand le cercle se ferme" },
+    { type: "poursuite", lieu: "soir", tours: 3, titre: "La poursuite à trois", f: 1.165, g: 0.082, nouveau: "Trois équipiers, un relais chacun, face au vent" },
+    { type: "groupe", lieu: "neige", tours: 5, titre: "Le départ groupé", f: 1.21, g: 0.08, nouveau: "Neuf au départ, des points à chaque sprint" },
+    { type: "nuit", lieu: "nuit", tours: 4, titre: "La nuit des projecteurs", f: 1.15, g: 0.08, nouveau: "La jauge s'éteint dans l'ombre : gardez le rythme" },
+    { type: "fonte", lieu: "fonte", tours: 4, rampes: 1, titre: "La glace qui fond", f: 1.17, g: 0.078, nouveau: "Des flaques à la corde, des tremplins, la glace dérobe" },
+    { type: "courte", lieu: "finale", titre: "La finale du grand gel", f: 1.16, g: 0.076, riv: 4, tours: 7.5, nouveau: "Sept tours et demi, cinq finalistes, deux places" },
     { type: "lac", lieu: "lac", fissures: 12, rampes: 1, titre: "Les rescapés du lac", f: 0.97, g: 0.062, nouveau: "Le dernier sort à chaque fanion, vent de face" },
     { type: "chrono", lieu: "aurore", titre: "Le record sous l'aurore", f: 1.045, g: 0.06, tours: 3.5, noir: 1, fissures: 7, rampes: 1, nouveau: "Tout ce que vous savez, de nuit, contre le record" },
   ];
@@ -128,7 +128,11 @@
   // Le multiplicateur, de x1 à x4 : un demi-point par geste parfait ; un geste moyen le garde ; une faute franche le ramène à x1.
   // Le score se gagne à vue : tout passe par ici, en dizaines entières, et l'évènement « points » porte exactement ce que le score du haut vient de gagner. x : en points du premier niveau.
   // Tant que l'objectif n'est pas acquis il reste sous mille : les gains s'amincissent en approchant, sans jamais s'arrêter d'un coup.
-  const encaisser = (s, x) => { const c = s.p.coef, haut = (s.acquis ? 2990 : BAR.plafond) * c, place = haut - s.caisse; s.reste = Math.max(-20 * c, s.reste + x * c * (s.acquis ? 1 : borne(place / c / 200, .12, 1))); const g = Math.min(Math.max(10, Math.round(s.reste / 10) * 10), Math.floor(place / 10) * 10); if (g <= 0) return 0; s.reste -= g; s.caisse += g; return g; };
+  // Objectif tenu, la somme passe par une échelle : des gestes simplement bons mènent à la troisième étoile, un raté coûte un cran, les parfaits font le reste.
+  const COURBE = [[1000, 1000], [1400, 1650], [1850, 2020], [2250, 2270], [2500, 2505], [3000, 2990]], valoir = v => { if (v <= 1000) return v; for (let i = 1; i < COURBE.length; i++) if (v <= COURBE[i][0]) { const [a, y] = COURBE[i - 1], [b, z] = COURBE[i]; return y + (z - y) * (v - a) / (b - a); } return 2990; };
+  const BOUT = [1, 1, 0.94, 1, 1, 1, 0.96, 1, 1, 0.945]; // passé la troisième étoile (2 000), la part des points qui compte encore, par niveau : la quatrième se mérite
+  const haute = (n, y) => y > 2000 ? 2000 + (y - 2000) * (BOUT[n] || 1) : y;
+  const encaisser = (s, x) => { const c = s.p.coef; if (s.acquis) { if (!s.somme0) s.somme0 = s.caisse / c; const a = haute(s.p.n, valoir(s.somme0)); s.somme0 += x; x = haute(s.p.n, valoir(s.somme0)) - a; } const haut = (s.acquis ? 2990 : BAR.plafond) * c, place = haut - s.caisse; s.reste = Math.max(-20 * c, s.reste + x * c * (s.acquis ? 1 : borne(place / c / 200, .12, 1))); const g = Math.min(Math.max(10, Math.round(s.reste / 10) * 10), Math.floor(place / 10) * 10); if (g <= 0) return 0; s.reste -= g; s.caisse += g; return g; };
   const payer = (s, x, mot, fort) => { const g = encaisser(s, x); if (g) dit(s, "points", [g, mot || "", fort ? 1 : 0]); return g; };
   // Un écran, un doigt ou un clavier ont un retard constant : le juge se recentre sur l'écart moyen des dernières poussées. Il n'enlève que le retard ; un geste irrégulier n'y gagne rien.
   const caler = s => { const L = s.retards, C = BAR.cal; while (L.length > C[0]) L.shift(); s.cal = borne(L.reduce((a, b) => a + b, 0) / (L.length + C[1]), C[2], C[3]); };

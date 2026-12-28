@@ -47,24 +47,24 @@
   // Les dix niveaux dessinés. lieu : décor, matière et lumière (LIEUX, plus bas). long : longueur en mètres, de la ligne de tir au premier flacon.
   // pente : dérive en px/s². but : points à atteindre sur 300. obs(m, h) : les obstacles de la manche m (0 à 9), h = hâte des mobiles.
   const DESSINES = [
-    { titre: "La paillasse", lieu: "paillasse", long: 14, but: 80, obs: () => [] },
-    { titre: "La réserve au complet", lieu: "reserve", long: 20, but: 75, nouveau: "20 m, des piles de cartons, puis un transpalette",
+    { titre: "La paillasse", lieu: "paillasse", long: 14, but: 63, obs: () => [] },
+    { titre: "La réserve au complet", lieu: "reserve", long: 20, but: 62, nouveau: "20 m, des piles de cartons, puis un transpalette",
       obs: (m, h) => [...plots([88, 420, 16], [272, 420, 16]), ...(m > 3 ? [{ t: "chariot", y: 330, l: 34, e: 13, amp: 205, v: (.9 + .05 * m) * h }] : [])] },
-    { titre: "La seringue de garde", lieu: "zac", long: 24, but: 70, nouveau: "24 m, une seringue sur son rail, puis un sas qui bat",
+    { titre: "La seringue de garde", lieu: "zac", long: 24, but: 49, nouveau: "24 m, une seringue sur son rail, puis un sas qui bat",
       obs: (m, h) => [{ t: "seringue", y: 372, l: 26, v: 1.4 * (1 + .03 * m) * h }, ...(m > 4 ? [{ t: "porte", y: 520, per: 3.4 / h, part: .7, g: 124 }] : [])] },
-    { titre: "Le couloir en pente", lieu: "couloir", long: 34, but: 70, pente: 60, nouveau: "34 m en dévers, des brancards traversent",
+    { titre: "Le couloir en pente", lieu: "couloir", long: 34, but: 63, pente: 60, nouveau: "34 m en dévers, des brancards traversent",
       obs: (m, h) => [{ t: "joue", y0: 270, y1: 400 }, { t: "chariot", y: 600, l: 42, e: 14, amp: 215, v: .85 * h }, ...(m > 4 ? [{ t: "chariot", y: 430, l: 42, e: 14, amp: 215, v: 1 * h, ph: 1.6 }] : [])] },
-    { titre: "La radiopharmacie", lieu: "radio", long: 26, but: 75, nouveau: "26 m, des pots plombés en chicane, puis un tunnel blindé",
+    { titre: "La radiopharmacie", lieu: "radio", long: 26, but: 71, nouveau: "26 m, des pots plombés en chicane, puis un tunnel blindé",
       obs: (m) => [...(m < 3 ? plots([98, 480], [250, 420]) : m < 6 ? plots([250, 490], [110, 430]) : plots([112, 370], [248, 370])), ...(m > 5 ? [{ t: "tunnel", y0: 510, y1: 560, x: 180, l: 84 }] : [])] },
-    { titre: "La chambre froide négative", lieu: "froid", long: 40, but: 80, nouveau: "40 m, plaques de givre, un pont sur la crevasse",
+    { titre: "La chambre froide négative", lieu: "froid", long: 40, but: 76, nouveau: "40 m, plaques de givre, un pont sur la crevasse",
       obs: (m, h) => [{ t: "givre", y0: 620, y1: 800 }, { t: "pont", y0: 420, y1: 490, l: m < 4 ? 78 : 68, amp: m < 5 ? 0 : 34, v: 1.1 * h }, ...(m > 7 ? [{ t: "givre", y0: 290, y1: 370 }] : [])] },
-    { titre: "Le coffre aux stupéfiants", lieu: "coffre", long: 30, but: 105, nouveau: "30 m resserrés, deux grilles qui se lèvent",
+    { titre: "Le coffre aux stupéfiants", lieu: "coffre", long: 30, but: 60, nouveau: "30 m resserrés, deux grilles qui se lèvent",
       obs: (m, h) => [{ t: "etroit", y0: 400, y1: 560, e: 28 }, { t: "porte", leve: 1, y: 570, per: 3.4 / h, part: .7 }, ...(m > 2 ? [{ t: "porte", leve: 1, y: 390, per: 3.4 / h, part: .7, ph: m > 6 ? -.7 : -.3 }] : [])] },
-    { titre: "Les portoirs tournants", lieu: "labo", long: 36, but: 110, nouveau: "36 m, un manège de portoirs, un agitateur magnétique",
+    { titre: "Les portoirs tournants", lieu: "labo", long: 36, but: 64, nouveau: "36 m, un manège de portoirs, un agitateur magnétique",
       obs: (m, h) => [...ronde(180, 600, 86, .7 * h * (m % 2 ? -1 : 1), m < 5 ? 2 : 3, 12), { t: "aimant", x: m % 2 ? 330 : 30, y: 400, R: 180, f: 260, per: 3.2 }] },
-    { titre: "La garde de nuit", lieu: "nuit", long: 50, but: 135, pente: -42, nouveau: "50 m, un robot, un tunnel, puis une tranchée à sauter",
+    { titre: "La garde de nuit", lieu: "nuit", long: 50, but: 76, pente: -42, nouveau: "50 m, un robot, un tunnel, puis une tranchée à sauter",
       obs: (m, h) => [{ t: "chariot", y: 960, l: 26, e: 15, amp: 200, v: .9 * h }, { t: "tunnel", y0: 480, y1: 530, x: 180, l: 82 }, ...(m > 2 ? [{ t: "tremplin", x: 180, y: 800, l: 64 }, { t: "pont", y0: 630, y1: 750, l: 0 }] : []), ...(m > 6 ? [{ t: "chariot", y: 320, l: 26, e: 15, amp: 200, v: 1.1 * h, ph: 2 }] : [])] },
-    { titre: "Le grand inventaire", lieu: "cryo", long: 60, but: 155, nouveau: "60 m : tapis roulants, porte cryogénique, pont, givre",
+    { titre: "Le grand inventaire", lieu: "cryo", long: 60, but: 72, nouveau: "60 m : tapis roulants, porte cryogénique, pont, givre",
       obs: (m, h) => [{ t: "tapis", y0: 1060, y1: 1180, v: (m % 2 ? -1 : 1) * 90 }, { t: "porte", y: 940, per: 3 / h, part: .62, g: 118 }, { t: "pont", y0: 700, y1: 780, l: 72, amp: m > 4 ? 30 : 0, v: h }, { t: "givre", y0: 420, y1: 580 }, ...(m > 6 ? plots([92, 360], [268, 360]) : [])] },
   ];
   const TOURNEES = [
@@ -128,7 +128,7 @@
   const lotNeuf = f => !f.length || f[f.length - 1] === 10 && (f.length < 2 || f[0] === 10) || (f.length === 2 && f[0] + f[1] === 10);
   // Score du niveau sur l'échelle commune, sans palier : 0, l'objectif (1 000 x coefficient), l'argent (1 500), l'or (2 000), le platine (2 450), puis 300 (3 000).
   // Repères par niveau, d'après l'étalon : l'argent est à portée d'un joueur moyen, l'or récompense sa meilleure partie, le platine demande d'enchaîner les strikes.
-  const ARGENT = [130, 104, 100, 102, 104, 110, 124, 130, 148, 165], OR = [172, 142, 138, 142, 140, 148, 146, 156, 168, 180], PLATINE = [235, 200, 200, 206, 198, 214, 198, 214, 218, 224];
+  const ARGENT = [118, 104, 100, 102, 104, 110, 124, 130, 148, 165], OR = [160, 142, 138, 142, 140, 148, 146, 156, 168, 180], PLATINE = [235, 200, 200, 206, 198, 214, 198, 214, 218, 224];
   // Au premier niveau, la pente reste douce jusqu'à 105 sur 300 : taper au hasard passe parfois l'objectif, mais n'y gagne presque rien de plus. Quand l'objectif monte (tournées), les repères se resserrent dessous 300.
   function courbe(p, pts) {
     const b0 = p.but, i0 = Math.min(p.n, 9), R = 300 - b0, ar = Math.min(Math.max(b0 + 10, ARGENT[i0]), b0 + R * .3), or = Math.min(Math.max(ar + 12, OR[i0]), b0 + R * .6), pl = Math.min(Math.max(or + 12, PLATINE[i0]), b0 + R * .85), P = [[0, 0], [b0, 1000], ...(p.n ? [] : [[105, 1200]]), [ar, 1500], [or, 2000], [pl, 2450], [300, 3000]];

@@ -94,7 +94,7 @@ Trois piliers lisibles : le chrono ou la marque, un multiplicateur de précision
 ## Le pavé : une croix et un à trois boutons (`PharmacoSocle.pave`, 27 décembre)
 Quand l'employer : `FINITION.md`, partie 9. Dessiné dans la toile du jeu, au style de la borne des pastilles, qui s'en sert elle-même.
 ```js
-const pad = PharmacoSocle.pave({ cv, H, directions: 8, boutons: [            // H : la hauteur donnée à monter() ; directions 4 (par défaut) ou 8 ; un à trois boutons
+const pad = PharmacoSocle.pave({ cv, H, directions: 8, boutons: [            // H : la hauteur donnée à monter() ; directions 4 (par défaut) ou 8 ; un à trois boutons, quatre pour le duel (en losange, touches J, K, L et I)
   { mot: "Saute", picto: "sauter", couleur: "jaune" }, { mot: "Vrille", picto: "vriller", couleur: "orange", tenue: 0.8 }],   // tenue : la jauge ronde se remplit seule en 0,8 s
   filtre: g => clos });                                                      // facultatif : rendre vrai avale le geste (partie finie, fiche ouverte)
 const arret = boucle(dt => {
@@ -109,7 +109,7 @@ const arret = boucle(dt => {
 return () => { arret(); pad.liberer(); liberer(); };                         // et pad.liberer() avant onFin
 ```
 - `pad.tenu(i)` : durée de l'appui en cours, en secondes, 0 si levé. `pad.lacher()` : tout rendre. `pad.haut` : ordonnée où commence le pavé, rien d'important dessous (un tiers de la hauteur au plus). `pad.vide()` : oublier les gestes en attente, au début d'un essai.
-- Le premier bouton est le grand, au repos du pouce : l'action principale. Mots de neuf lettres au plus. `picto` : un nom de `PICTOS`, ou une fonction `(ctx, taille)` centrée en 0, 0. Un tableau `boutons` plus court aux premiers niveaux suffit : les places suivent.
+- Le premier bouton est le grand, au repos du pouce : l'action principale. Quatre boutons (le duel, demande du pharmacien) : en losange, tous de même taille ; dans l'ordre, bas, droite, gauche, haut, touches J, K, L et I. Mots de neuf lettres au plus. `picto` : un nom de `PICTOS`, ou une fonction `(ctx, taille)` centrée en 0, 0. Un tableau `boutons` plus court aux premiers niveaux suffit : les places suivent.
 - `e.annule` : le téléphone a repris le toucher (appel, geste du système) ; ne pas compter ce relâché comme un geste du joueur. `e.t` : `performance.now()` de l'appui, pour juger un rythme.
 - `glisse: true` : un doigt glissé au-dessus du pavé dirige aussi. Sans cela, les touchers de l'aire de jeu restent au jeu, qui doit ignorer ce qui tombe sous `pad.haut`. `croix: false` : boutons seuls.
 - Clavier fourni : flèches, ZQSD ou WASD ; J, K, L ; espace et entrée pour le premier bouton. Ne pas les écouter une seconde fois dans le jeu.
@@ -158,10 +158,10 @@ return () => { arret(); pad.liberer(); liberer(); };                         // 
 | escalade (nouveau) | Choisir ses prises, gérer ses forces et son équilibre : bloc, vitesse, falaise, surplomb. |
 | curling (nouveau) | Ajoutés le 24 décembre, 38 bornes en tout. Viser, doser, donner l'effet, balayer ; manches contre un adversaire, plus tactique que rapide. À distinguer du bowling et du minigolf. |
 | gym (nouveau) | Gymnastique : sol, saut, barre fixe, anneaux, poutre, trampoline, un geste par agrès. À distinguer du plongeon (figures dans l'eau) et du twirling. |
-| boxe (nouveau) | Boxe amicale et drôle contre des mascottes gonflables ou des mannequins d'entraînement : lire, esquiver, répondre. Jamais de sang, de blessure ni de personne frappée. |
+| boxe (nouveau) | Assaut à la touche vu de profil entre deux athlètes humains casqués (demande du pharmacien, 27 décembre) : lire le gant qui part, esquiver, enchaîner. Jamais de sang, de blessure ni de K.-O. |
 | caisses (nouveau) | Rangement de caisses qui tombent, création du site : ni le nom, ni les pièces, ni les couleurs, ni la grille, ni la musique du jeu connu de ce genre. À distinguer de tour et d'etageres. |
 | serpent (nouveau) | Le serpent de la coupe d'Hygie : il grandit en ramassant ses flacons ; règles et lieux propres au site. À distinguer de labyrinthe. |
-| duel (nouveau) | Ajouté le 24 décembre, 39 bornes en tout. Duel de profil entre mascottes inventées de la pharmacotechnie, création du site ; ni sang ni personne frappée. À distinguer de boxe (vue des gants, lecture d'un adversaire) : ici distance, sauts, garde et coups propres à chaque mascotte. |
+| duel (nouveau) | Ajouté le 24 décembre, refait le 27 à la demande du pharmacien : duel de profil entre héros humains costumés à super-pouvoirs, tous inventés ; manette à quatre boutons, un bouton par action, combos de deux ou trois boutons affichés pendant le combat (quatre au plus en fin de championnat), pouvoirs et pièces de pharmacie lancés en vrais projectiles, deux niveaux d'entraînement puis un championnat jusqu'à la finale, décors fantastiques. Ni sang ni blessure : les perdants s'assoient, étourdis. À distinguer de boxe : ici distance, sauts, garde, pouvoirs et combos. |
 | escrime (nouveau) | Sports ajoutés le 24 décembre pour les circuits Pro et Élite des coupes, 47 bornes en tout. Escrime de profil : distance, feinte, parade, riposte ; fleurets mouchetés, masques. À distinguer de duel (mascottes, coups variés). |
 | judo (nouveau) | Saisir, déséquilibrer, projeter au bon moment ; mannequins ou mascottes rembourrées, jamais de blessure. À distinguer de boxe et de duel. |
 | hockey (nouveau) | Hockey sur glace vu de derrière et de haut : conduire le palet, passer, feinter, tirer ; la bande sert. À distinguer du handball et du penalty. |
@@ -175,6 +175,7 @@ return () => { arret(); pad.liberer(); liberer(); };                         // 
 
 ## Ce que la salle affiche pour tous les jeux (`arcade/bilan.js`, 24 décembre)
 - **Bandeau** : niveau, objectif, score du niveau en grand, quatre étoiles (1 000, 1 500, 2 000 et 2 450 x coefficient ; la quatrième est le platine) et rival. Le score vient d'`onScore` : appelez-le souvent, en montant pendant la partie, et ne redessinez pas le score dans le jeu.
+- **Version courte pour les coupes** : une borne dont un niveau dépasse deux minutes accepte `court: true` dans `jouer`, et en second argument de `niveau(n, { court })` et `regles(n, { court })` : une minute environ, même échelle de points (modèle : `athletisme.js`).
 - **Les étoiles vivent pendant la partie** (retour du pharmacien, 27 décembre : « elles restent éteintes, puis évoluent à la fin ») : elles se remplissent l'une après l'autre, de gauche à droite, et la jauge du dessous avec elles. Si une part du score n'est versée qu'à l'arrivée (prime d'objectif, temps gagné, sans-faute), passez une seconde valeur : `onScore(v, e)`, où `e = v + avancement x primes attendues au rythme tenu` ; à l'arrivée `e = score`, et si le niveau est manqué `e = v`. Elle monte régulièrement, sans recul brusque. Exposez-la sous `_coeur.enVue(s)` ; modèle : `labyrinthe.js`. Le score affiché, les « + » et le barème ne changent pas. Contrôle : `node outils/arcade/etoiles-vives.js <jeu>`.
 - **Cadre de borne** : lueur aux couleurs de l'image, pied avec les titres des cartes de `regles(n)` (deux ou trois mots chacun), effet vieil écran au choix du joueur.
 - **Rideau** entre niveaux, moins d'une seconde : le jeu ne démarre qu'à l'ouverture.

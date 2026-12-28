@@ -136,19 +136,25 @@
       if (v.a > 0) { const a = ctx.globalAlpha; ctx.globalAlpha = a * v.a; picto(ctx, nom, v.x, v.y, taille || 16, couleur, { vif: true, fond: true }); ctx.globalAlpha = a; }
     };
   }
-  /* --- Le pavé commun : une croix sous le pouce gauche, un à trois boutons ronds sous le droit (demande du pharmacien, 27 décembre), au dessin de la borne des pastilles.
+  /* --- Le pavé commun : une croix sous le pouce gauche, un à quatre boutons ronds sous le droit (demande du pharmacien, 27 décembre ; quatre, en losange comme sur une manette, pour le duel), au dessin de la borne des pastilles.
      Emploi : outils/arcade/CONTRAT.md, « Le pavé ». Banc et planche : outils/arcade/pave-essai.js. Les gestes s'empilent dans les évènements et ne se lisent que dans l'image, par pas(dt).
      La manette, sans dessin ni écran, pour qu'un banc y pose un pouce simulé : elle naît sous le doigt et se laisse entraîner ; cran de 0 à n - 1 dans le sens des aiguilles, 0 en haut, -1 au repos. */
-  const MAN = { mort: 9, traine: 24, prise: 60, bord: 1.4, bord8: .16 };         // zone morte et laisse en pixels de jeu, délai d'une flèche touchée en ms, écart exigé pour changer d'axe (à 4) ou de secteur (à 8, en radians)
+  const MAN = { mort: 9, traine: 24, fleche: 34, prise: 0, biais: .45, bord: 1.4, envers: .6, roule: 17, bord8: .16 };         // zone morte, laisse et recul du centre quand on se pose sur une flèche, en pixels de jeu ; délai d'une flèche touchée en ms, écart exigé pour changer d'axe (à 4) ou de secteur (à 8, en radians)
   const vecteur = (d, n) => { if (d < 0) return [0, 0]; const a = d * TR / n, r = v => Math.round(v * 1e6) / 1e6 || 0; return [r(Math.sin(a)), r(-Math.cos(a))]; };
   const manette = (x, y, t, bras, mort, n) => ({ ox: x, oy: y, x0: x, y0: y, t, d: -1, n: n || 4, bras: bras === undefined ? -1 : bras, mort: mort || MAN.mort });
   const secteur = (dx, dy) => ((Math.round(Math.atan2(dx, -dy) / TR * 8) % 8) + 8) % 8;
   function guider(m, x, y) {                                                     // le doigt a bougé : rend la direction tenue
-    if (m.bras >= 0) { if (Math.hypot(x - m.x0, y - m.y0) < 7) return m.d; m.bras = -1; const v = vecteur(m.d, m.n); m.ox = m.x0 - v[0] * MAN.mort; m.oy = m.y0 - v[1] * MAN.mort; }     // posé sur une flèche dessinée puis glissé : c'est le glissement qui compte
-    let dx = x - m.ox, dy = y - m.oy; const l = Math.hypot(dx, dy); if (l > MAN.traine) { m.ox = x - dx / l * MAN.traine; m.oy = y - dy / l * MAN.traine; dx = x - m.ox; dy = y - m.oy; }
+    if (m.bras >= 0) { if (Math.hypot(x - m.x0, y - m.y0) < 7) return m.d; m.bras = -1; const v = vecteur(m.d, m.n); m.tr = MAN.fleche; m.d0 = m.d; m.ox = m.x0 - v[0] * MAN.fleche; m.oy = m.y0 - v[1] * MAN.fleche; }     // posé sur une flèche dessinée puis glissé : c'est le glissement qui compte
+    // Un petit glissé franc, de côté, depuis la flèche touchée : le pouce roule, il tourne aussitôt.
+    if (m.n === 4 && m.d >= 0 && m.d === m.d0) { const lo = m.d % 2 ? x - m.x0 : y - m.y0, tr = m.d % 2 ? y - m.y0 : x - m.x0; if (Math.abs(tr) >= MAN.roule && Math.abs(lo) < Math.abs(tr) * .5) { m.d = m.d % 2 ? tr > 0 ? 2 : 0 : tr > 0 ? 1 : 3; const v = vecteur(m.d, 4); m.ox = x - v[0] * MAN.traine; m.oy = y - v[1] * MAN.traine; m.tr = 0; } }
+    let dx = x - m.ox, dy = y - m.oy; const l = Math.hypot(dx, dy); const tr = m.tr || MAN.traine; if (l > tr) { m.ox = x - dx / l * tr; m.oy = y - dy / l * tr; dx = x - m.ox; dy = y - m.oy; } m.qx = dx; m.qy = dy;
     if (m.n === 8) { if (Math.hypot(dx, dy) < m.mort) return m.d; if (m.d >= 0) { const e = Math.atan2(dx, -dy) - m.d * TR / 8; if (Math.abs(Math.atan2(Math.sin(e), Math.cos(e))) < TR / 16 + MAN.bord8) return m.d; } return m.d = secteur(dx, dy); }
-    const ax = Math.abs(dx), ay = Math.abs(dy); if (Math.max(ax, ay) < m.mort) return m.d; const f = m.d < 0 ? [1, 1] : m.d % 2 ? [MAN.bord, 1] : [1, MAN.bord]; return m.d = ax * f[0] > ay * f[1] ? (dx > 0 ? 1 : 3) : dy > 0 ? 2 : 0;
+    const ax = Math.abs(dx), ay = Math.abs(dy); if (Math.max(ax, ay) < m.mort) return m.d; const envers = m.d === 1 ? dx < 0 : m.d === 3 ? dx > 0 : m.d === 0 ? dy > 0 : dy < 0, b = envers ? MAN.envers : MAN.bord, f = m.d < 0 ? [1, 1] : m.d % 2 ? [b, 1] : [1, b]; return m.d = ax * f[0] > ay * f[1] ? (dx > 0 ? 1 : 3) : dy > 0 ? 2 : 0;
   }
+  // Où naît la manette : (dx, dy), écart au centre de la croix dessinée. Posé sur une flèche, le doigt vaut aussitôt sa direction ; glissé ensuite vers une autre, il la donne sans se lever.
+  const naitre = (x, y, t, dx, dy, o) => { o = o || {}; const ec = o.ech || 1, ax = Math.abs(dx), ay = Math.abs(dy), l = Math.max(ax, ay), sur = !o.aire && l > 22 * ec && l < 80 * ec && (o.n === 8 || Math.min(ax, ay) < 30 * ec), m = manette(x, y, t, !sur ? -1 : o.n === 8 ? secteur(dx, dy) : ax > ay ? dx > 0 ? 1 : 3 : dy > 0 ? 2 : 0, o.aire ? 14 : 0, o.n); m.vx = dx; m.vy = dy; return m; };
+  // Le pouce penche vers une seconde flèche (à quatre directions) : le jeu peut la préférer quand la première bute sur un mur. -1 s'il vise franchement.
+  const biais = m => { if (!m || m.n === 8 || m.d < 0) return -1; const dx = m.bras >= 0 ? m.vx || 0 : m.qx || 0, dy = m.bras >= 0 ? m.vy || 0 : m.qy || 0, ax = Math.abs(dx), ay = Math.abs(dy); return m.d % 2 ? ay > ax * MAN.biais ? dy > 0 ? 2 : 0 : -1 : ax > ay * MAN.biais ? dx > 0 ? 1 : 3 : -1; };
   const tenir = (m, t) => { if (m.bras >= 0 && m.d < 0 && t - m.t >= MAN.prise) m.d = m.bras; return m.d; };   // flèche touchée et tenue sans glisser : elle vaut direction
 
   const degr = (g, x0, y0, x1, y1, L) => { const q = g.createLinearGradient(x0, y0, x1, y1); L.forEach((c, i) => q.addColorStop(i / (L.length - 1), c)); return q; };
@@ -174,29 +180,28 @@
       if (mot) { let px = b.picto ? 13 : 14; const L = 2 * r - 2; ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; let w = ctx.measureText(mot).width; if (w > L - 10) { px = Math.max(9.5, px * (L - 10) / w); w = Math.min(L - 10, w); } const h = px + 6, my = b.picto ? r * .56 : 0; ctx.fillStyle = N; ctx.beginPath(); ctx.roundRect(-w / 2 - 7, my - h / 2, w + 14, h, h / 2); ctx.fill(); ctx.globalAlpha = a; texte(ctx, mot, 0, my + .8, px, nul ? "#B9A6F0" : C); } ctx.globalAlpha = a;
     }
     if (b.jauge !== undefined && b.jauge !== null) { const R0 = r + 2, u = Math.max(0, Math.min(1, b.jauge)), arc = (p, q, w, s) => { ctx.strokeStyle = s; ctx.lineWidth = w; ctx.lineCap = "butt"; ctx.beginPath(); ctx.arc(0, 0, R0, (p - .25) * TR, (q - .25) * TR); ctx.stroke(); }; arc(0, 1, 7, N); if (b.zone) arc(b.zone[0], b.zone[1], 7, "#3EBE8A"); if (u > 0) arc(0, u, b.zone ? 3.4 : 5, "#FFE34A"); }
-    if (pointe) pointe(); if (o.touche) { const q = r * .72; rond(ctx, N, -q, -q, 9.5); rond(ctx, V, -q, -q, 8); texte(ctx, o.touche, -q, -q + .7, 11, N); } ctx.restore();
+    if (pointe) pointe(); if (o.touche) { const [kx, ky] = o.coin || [-.72, -.72], x = r * kx, y = r * ky; rond(ctx, N, x, y, 9.5); rond(ctx, V, x, y, 8); texte(ctx, o.touche, x, y + .7, 11, N); } ctx.restore();
   }
   // Les places, en pixels de jeu, depuis le bas du tableau : [x, hauteur, rayon] ; le premier bouton est au repos du pouce, les autres en éventail autour.
-  const PLACES = [[], [[285, 95, 51]], [[296, 66, 44], [217, 116, 34]], [[299, 62, 38], [217, 86, 34], [284, 146, 34]]], CROIX = [92, 95];
-  const CLES = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, z: 0, w: 0, d: 1, s: 2, q: 3, a: 3 }, CLES_B = { j: 0, k: 1, l: 2, " ": 0, Enter: 0 };
-  /* pave({ cv, H, directions, boutons, glisse, croix, filtre }) : cv et H, le canevas de monter() et la hauteur du jeu ; directions 4 ou 8 ; boutons, zéro à trois ; croix: false sans croix ;
+  const PLACES = [[], [[285, 95, 51]], [[296, 66, 44], [217, 116, 34]], [[299, 62, 38], [217, 86, 34], [284, 146, 34]], [[268, 44, 35], [322, 96, 35], [214, 96, 35], [268, 148, 35]]], CROIX = [92, 95];
+  const CLES = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, z: 0, w: 0, d: 1, s: 2, q: 3, a: 3 }, CLES_B = { j: 0, k: 1, l: 2, i: 3, " ": 0, Enter: 0 };
+  /* pave({ cv, H, directions, boutons, glisse, croix, filtre }) : cv et H, le canevas de monter() et la hauteur du jeu ; directions 4 ou 8 ; boutons, zéro à quatre ; croix: false sans croix ;
      glisse: true, un doigt glissé sur l'aire de jeu dirige aussi ; filtre(geste), geste { k: "croix" | "appui", b }, rend vrai pour avaler un geste (fiche ouverte, partie finie). */
   function pave(o) {
     const cv = o.cv, H = o.H, n = o.directions === 8 ? 8 : 4, ec = Math.min(1, H / 3 / 192), avec = o.croix !== false, media = q => !!(root.matchMedia && root.matchMedia(q).matches), tactile = media("(pointer: coarse)");
-    const BT = (o.boutons || []).slice(0, 3).map(b => Object.assign({ couleur: "jaune", etat: "pret" }, b)), M = BT.length, PL = (o.places || PLACES[M]).map(p => [360 - (360 - p[0]) * ec, H - p[1] * ec, p[2] * ec]), X0 = CROIX[0] * ec, Y0 = H - CROIX[1] * ec, HAUT = H - 188 * ec, MIL = (M > 1 ? 178 : 184) * ec, LIM = M > 1 ? 94 : 150;
+    const BT = (o.boutons || []).slice(0, 4).map(b => Object.assign({ couleur: "jaune", etat: "pret" }, b)), M = BT.length, PL = (o.places || PLACES[M]).map(p => [360 - (360 - p[0]) * ec, H - p[1] * ec, p[2] * ec]), X0 = CROIX[0] * ec, Y0 = H - CROIX[1] * ec, HAUT = H - 188 * ec, MIL = (M > 1 ? 178 : 184) * ec, LIM = M > 1 ? 94 : 150;
     const etat = BT.map(() => ({ ids: new Set(), clav: new Set(), depuis: 0, duree: 0, h: -9, file: -1, bas: false })), tenues = [], centre = { x: X0, y: Y0 }; let man = null, evts = [], h = 0, mort = false;
-    const P = { x: 0, y: 0, cran: -1, boutons: BT, places: PL, haut: H - 192 * ec, directions: n };
+    const P = { x: 0, y: 0, cran: -1, get second() { return tenues.length ? tenues.length > 1 && n === 4 ? tenues[tenues.length - 2] : -1 : biais(man); }, boutons: BT, places: PL, haut: H - 192 * ec, directions: n };
     const maj = coup => { const q = tenues; let d = -1; if (q.length) { if (n === 4) d = q[q.length - 1]; else { const u = i => q.lastIndexOf(i), dx = u(1) === u(3) ? 0 : u(1) > u(3) ? 1 : -1, dy = u(2) === u(0) ? 0 : u(2) > u(0) ? 1 : -1; d = dx || dy ? secteur(dx, dy) : -1; } } else if (man) d = man.d;
       const c = P.cran; if (d === c && coup === undefined) return; P.cran = d; const v = vecteur(d, n); P.x = v[0]; P.y = v[1]; const e = { k: "cran", d, x: v[0], y: v[1], coup: coup === undefined ? c < 0 && d >= 0 ? d : -1 : coup }; evts.push(e); };
     const presser = (i, id, clavier) => { const E = etat[i]; if (o.filtre && o.filtre({ k: "appui", b: i })) return false; const neuf = !E.bas; (clavier ? E.clav : E.ids).add(id); if (!neuf) return true; E.bas = true; E.depuis = performance.now(); E.duree = 0; E.h = h; if (BT[i].etat === "eteint" && !BT[i].peindre) { evts.push({ k: "refus", b: i }); return true; } E.file = 0; evts.push({ k: "appui", b: i, t: E.depuis }); return true; };
     const quitter = (i, id, clavier, annule) => { const E = etat[i], S = clavier ? E.clav : E.ids; if (!S.delete(id) || E.ids.size || E.clav.size || !E.bas) return; E.bas = false; E.duree = 0; evts.push({ k: "relache", b: i, duree: (performance.now() - E.depuis) / 1000, annule: !!annule }); };
     const point = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * W, (e.clientY - b.top) / b.height * H]; };
     const vise = (q, marge) => { let i0 = -1, d0 = marge; PL.forEach((p, i) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]) - p[2]; if (d < d0) { d0 = d; i0 = i; } }); return i0; };
-    const naitre = (e, q, aire) => { const dx = q[0] - X0, dy = q[1] - Y0, l = Math.max(Math.abs(dx), Math.abs(dy)), sur = !aire && l > 22 * ec && l < 80 * ec && (n === 8 || Math.min(Math.abs(dx), Math.abs(dy)) < 30 * ec), bras = !sur ? -1 : n === 8 ? secteur(dx, dy) : Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 1 : 3 : dy > 0 ? 2 : 0;
-      man = manette(q[0], q[1], performance.now() - (e.pointerType === "mouse" ? 99 : 0), bras, aire ? 14 : 0, n); man.id = e.pointerId; man.aire = aire; tenir(man, performance.now()); maj(); };
+    const poser = (e, q, aire) => { man = naitre(q[0], q[1], performance.now() - (e.pointerType === "mouse" ? 99 : 0), q[0] - X0, q[1] - Y0, { ech: ec, n, aire }); man.id = e.pointerId; man.aire = aire; tenir(man, performance.now()); maj(); };
     const appui = e => {
       const q = point(e), aire = q[1] < HAUT; let i = aire ? -1 : vise(q, 8), croix = i < 0 && avec && (aire ? !!o.glisse : q[0] < MIL); if (!aire && i < 0 && !croix) i = vise(q, M > 1 ? 40 : 999); if (i < 0 && !croix) return;
-      e.preventDefault(); try { cv.focus({ preventScroll: true }); cv.setPointerCapture(e.pointerId); } catch (_) {} if (i >= 0) return void presser(i, e.pointerId); if (o.filtre && o.filtre({ k: "croix" })) return; naitre(e, q, aire);
+      e.preventDefault(); try { cv.focus({ preventScroll: true }); cv.setPointerCapture(e.pointerId); } catch (_) {} if (i >= 0) return void presser(i, e.pointerId); if (o.filtre && o.filtre({ k: "croix" })) return; poser(e, q, aire);
     };
     const bouge = e => { if (man && e.pointerId === man.id) { const q = point(e); guider(man, q[0], q[1]); return maj(); } if (M < 2) return; const i = etat.findIndex(E => E.ids.has(e.pointerId)); if (i < 0) return; const j = vise(point(e), 0); if (j >= 0 && j !== i) { quitter(i, e.pointerId); presser(j, e.pointerId); } };      // d'un bouton à l'autre sans lever le pouce ; hors des boutons, le dernier reste tenu
     const leve = e => { if (man && e.pointerId === man.id) { const b = man.bras >= 0 && man.d < 0 ? man.bras : -1; man = null; maj(b >= 0 ? b : undefined); } etat.forEach((E, i) => quitter(i, e.pointerId, false, e.type === "pointercancel")); };
@@ -213,7 +218,7 @@
     P.regler = (i, c) => Object.assign(BT[i], c); P.lacher = lacher; P.vide = () => { for (const E of etat) E.file = -1; evts = []; };
     P.dessiner = (ctx, dt, q) => {
       if (avec) { const pose = man && !man.aire && man.bras < 0, x = pose ? Math.max(64, Math.min(LIM, man.ox)) : X0, y = pose ? Math.max(Y0 - 25, Math.min(Y0 + 21, man.oy)) : Y0, u = Math.min(1, (dt || 0) * (pose ? 22 : 9)); centre.x += (x - centre.x) * u; centre.y += (y - centre.y) * u; croixPave(ctx, centre.x, centre.y, q && q.cran !== undefined ? q.cran : P.cran, n === 8, ec); }      // elle va sous le pouce sans saut, puis revient
-      const conseil = b => b.etat === "conseille" ? 1 : 0; BT.map((b, i) => i).sort((i, j) => conseil(BT[i]) - conseil(BT[j])).forEach(i => { const b = BT[i], E = etat[i], p = PL[i], t = b.tenue ? Object.assign({}, b, { jauge: Math.min(1, P.tenu(i) / b.tenue) }) : b; boutonPave(ctx, p[0], p[1], p[2], t, h - E.h < .14 || E.bas && !b.rebond, { touche: tactile || b.peindre ? "" : "JKL"[i] }); });
+      const conseil = b => b.etat === "conseille" ? 1 : 0; BT.map((b, i) => i).sort((i, j) => conseil(BT[i]) - conseil(BT[j])).forEach(i => { const b = BT[i], E = etat[i], p = PL[i], t = b.tenue ? Object.assign({}, b, { jauge: Math.min(1, P.tenu(i) / b.tenue) }) : b; boutonPave(ctx, p[0], p[1], p[2], t, h - E.h < .14 || E.bas && !b.rebond, { touche: tactile || b.peindre ? "" : "JKLI"[i], coin: M === 4 ? [[-.86, .5], [.6, -.86], [-.6, -.86], [-.86, -.5]][i] : null }); });
     };
     P.liberer = () => { if (mort) return; mort = true; for (const [q, k, f] of EV) q.removeEventListener(k, f); };
     return P;
@@ -222,12 +227,12 @@
      à t secondes, pendant d secondes, la croix va au cran ou le bouton b s'enfonce (jauge: true, sa jauge se remplit). Sans mot : la carte porte déjà son titre. Rend ce qui est tenu, { cran, b, u }, pour animer la scène. */
   pave.demo = (ctx, s, q) => {
     const L = q.l || 150, e = L / 360, HD = 192, B = q.boutons || [], n = q.directions === 8 ? 8 : 4, T = q.T || 3, u = s % T, R = { cran: -1, b: -1, u: 0 }; let dc = null, db = null; for (const a of q.suite || []) if (u >= a.t && u < a.t + a.d) { if (a.cran !== undefined) { R.cran = a.cran; dc = a; } else { R.b = a.b; R.u = (u - a.t) / a.d; db = a; } }
-    ctx.save(); ctx.translate(q.x || 0, q.y || 0); ctx.scale(e, e); ctx.fillStyle = "rgba(28,10,86,.9)"; ctx.beginPath(); ctx.roundRect(0, 0, 360, HD, 40); ctx.fill(); const XB = PLACES[Math.min(3, B.length)]; if (q.croix !== false) croixPave(ctx, 92, HD - 95, R.cran, n === 8, 1);
+    ctx.save(); ctx.translate(q.x || 0, q.y || 0); ctx.scale(e, e); ctx.fillStyle = "rgba(28,10,86,.9)"; ctx.beginPath(); ctx.roundRect(0, 0, 360, HD, 40); ctx.fill(); const XB = PLACES[Math.min(4, B.length)]; if (q.croix !== false) croixPave(ctx, 92, HD - 95, R.cran, n === 8, 1);
     const doigt = (x, y) => { if (q.doigt === false) return; rond(ctx, "rgba(255,251,242,.92)", x, y, 21); ctx.strokeStyle = "#5B45B0"; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(x, y, 21, 0, 6.3); ctx.stroke(); };
-    B.slice(0, 3).forEach((b, i) => { const p = XB[i], on = R.b === i, c = Object.assign({}, b); if (on && db.jauge) c.jauge = R.u; boutonPave(ctx, p[0], HD - p[1], p[2], c, on, { nu: true }); });
+    B.slice(0, 4).forEach((b, i) => { const p = XB[i], on = R.b === i, c = Object.assign({}, b); if (on && db.jauge) c.jauge = R.u; boutonPave(ctx, p[0], HD - p[1], p[2], c, on, { nu: true }); });
     if (dc) { const v = vecteur(R.cran, n); doigt(92 + v[0] * 52, HD - 95 + v[1] * 52); } if (db) { const p = XB[R.b]; doigt(p[0] + p[2] * .45, HD - p[1] + p[2] * .6); } ctx.restore(); return R;
   };
-  Object.assign(pave, { MAN, manette, guider, tenir, vecteur, croix: croixPave, bouton: boutonPave });
+  Object.assign(pave, { MAN, manette, naitre, biais, guider, tenir, vecteur, croix: croixPave, bouton: boutonPave });
   // Même épreuve pour tous : une graine fixe par jeu et par niveau. k : numéro du tirage, choisi pour ne pas s'écarter de la médiane (outils/arcade/equite.js).
   function graineNiveau(cle, n, k) { let h = 2166136261; for (const c of cle + "|" + n + "|" + (k || 0)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h = Math.imul(h ^ h >>> 15, 2246822507); return 1 + ((h ^ h >>> 13) >>> 0) % 1000000000; }
   root.PharmacoSocle = { N, C, Y, O, P, V, G, R, B, W, vib, monter, trait, texte, boucle, garder, picto, gestes, PICTOS, pave, graineNiveau };

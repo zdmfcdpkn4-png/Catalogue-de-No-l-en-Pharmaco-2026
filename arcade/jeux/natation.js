@@ -48,15 +48,15 @@
   // tp, mm, bn : temps, multiplicateur moyen et bonus de la course parfaite, qui servent au score seulement ; court : son nom quand le circuit y revient ; k : place à obtenir (sans k : qualification au temps, ligne verte sur l'eau).
   // profil : la course est vue de côté, à travers la vitre du bassin ; la vue ne change jamais en cours de niveau.
   const COURSES = [
-    { titre: "Séries : 110 m crawl", court: "110 m crawl", lieu: "ecole", lb: 55, nages: ["crawl", "crawl"], tq: 60.5, tp: 38.7, mm: 3.35, bn: 8.5, pr: 0.969 },
-    { titre: "Séries : 114 m brasse", court: "114 m brasse", lieu: "bain", lb: 38, profil: 1, nages: ["brasse", "brasse", "brasse"], tq: 59, tp: 40.5, mm: 3.39, bn: 9, pr: 0.966, nouveau: "La brasse, vue de côté : tenez, relâchez, laissez glisser" },
-    { titre: "Demi-finale : 120 m dos", court: "120 m dos", lieu: "terrasse", lb: 40, nages: ["dos", "dos", "dos"], tq: 69, tp: 43.4, mm: 3.53, bn: 10, pr: 0.848, k: 3, nouveau: "Le dos : gardez le doigt sur la bulle qui se balance" },
-    { titre: "Finale : 126 m papillon", court: "126 m papillon", lieu: "olympique", lb: 42, profil: 1, nages: ["papillon", "papillon", "papillon"], tq: 59.5, tp: 44.9, mm: 3.44, bn: 10.5, pr: 0.971, k: 3, nouveau: "Le papillon, vu de côté : deux temps rapprochés, une pause" },
-    { titre: "Séries : 176 m quatre nages", court: "176 m 4 nages", lieu: "froid", lb: 44, nages: ["papillon", "dos", "brasse", "crawl"], tq: 85, tp: 61.8, mm: 3.63, bn: 13, pr: 0.938, air: 1.15, nouveau: "Une nage par longueur, dans une eau à 4 °C" },
-    { titre: "Le relais de brigade, 4 x 44 m", court: "le relais", lieu: "olympique", lb: 44, relais: 1, nages: ["dos", "brasse", "papillon", "crawl"], tq: 84, tp: 61.7, mm: 3.48, bn: 12, pr: 0.917, k: 3, nouveau: "Le relais : partez quand la main touche, jamais avant" },
-    { titre: "Eau libre : la traversée du lac", court: "le lac", lieu: "lac", libre: { L: 185, bouees: 8, meduses: 0, courants: 0 }, tq: 88, tp: 83.4, mm: 2.6, bn: 7, pr: 0.909, k: 4, nouveau: "Le doigt donne le cap ; plus haut, plus vite" },
-    { titre: "Finale de nuit : 240 m crawl", court: "240 m crawl", lieu: "nuit", lb: 60, profil: 1, nages: ["crawl", "crawl", "crawl", "crawl"], tq: 105, tp: 82.1, mm: 3.64, bn: 15, pr: 0.967, k: 2, sprint: 20, nouveau: "Quatre longueurs, et la cadence monte sur 20 m" },
-    { titre: "Le bain de glace : 220 m brasse", court: "le bain de glace", lieu: "froid", lb: 55, nages: ["brasse", "brasse", "brasse", "brasse"], tq: 95, tp: 76.8, mm: 3.7, bn: 13.5, pr: 0.968, k: 2, air: 1.4, nouveau: "Eau glacée : le souffle file bien plus vite" },
+    { titre: "Séries : 110 m crawl", court: "110 m crawl", lieu: "ecole", lb: 55, nages: ["crawl", "crawl"], tq: 62.4, tp: 38.7, mm: 3.35, bn: 8.5, pr: 0.969 },
+    { titre: "Séries : 114 m brasse", court: "114 m brasse", lieu: "bain", lb: 38, profil: 1, nages: ["brasse", "brasse", "brasse"], tq: 63.5, tp: 40.5, mm: 3.39, bn: 9, pr: 0.966, nouveau: "La brasse, vue de côté : tenez, relâchez, laissez glisser" },
+    { titre: "Demi-finale : 120 m dos", court: "120 m dos", lieu: "terrasse", lb: 40, nages: ["dos", "dos", "dos"], tq: 80.5, tp: 43.4, mm: 3.53, bn: 10, pr: 0.848, k: 3, nouveau: "Le dos : gardez le doigt sur la bulle qui se balance" },
+    { titre: "Finale : 126 m papillon", court: "126 m papillon", lieu: "olympique", lb: 42, profil: 1, nages: ["papillon", "papillon", "papillon"], tq: 63, tp: 44.9, mm: 3.44, bn: 10.5, pr: 0.971, k: 3, nouveau: "Le papillon, vu de côté : deux temps rapprochés, une pause" },
+    { titre: "Séries : 176 m quatre nages", court: "176 m 4 nages", lieu: "froid", lb: 44, nages: ["papillon", "dos", "brasse", "crawl"], tq: 98, tp: 61.8, mm: 3.63, bn: 13, pr: 0.938, air: 1.15, nouveau: "Une nage par longueur, dans une eau à 4 °C" },
+    { titre: "Le relais de brigade, 4 x 44 m", court: "le relais", lieu: "olympique", lb: 44, relais: 1, nages: ["dos", "brasse", "papillon", "crawl"], tq: 95, tp: 61.7, mm: 3.48, bn: 12, pr: 0.917, k: 3, nouveau: "Le relais : partez quand la main touche, jamais avant" },
+    { titre: "Eau libre : la traversée du lac", court: "le lac", lieu: "lac", libre: { L: 185, bouees: 8, meduses: 0, courants: 0 }, tq: 93, tp: 83.4, mm: 2.6, bn: 7, pr: 0.909, k: 4, nouveau: "Le doigt donne le cap ; plus haut, plus vite" },
+    { titre: "Finale de nuit : 240 m crawl", court: "240 m crawl", lieu: "nuit", lb: 60, profil: 1, nages: ["crawl", "crawl", "crawl", "crawl"], tq: 129, tp: 82.1, mm: 3.64, bn: 15, pr: 0.967, k: 2, sprint: 20, nouveau: "Quatre longueurs, et la cadence monte sur 20 m" },
+    { titre: "Le bain de glace : 220 m brasse", court: "le bain de glace", lieu: "froid", lb: 55, nages: ["brasse", "brasse", "brasse", "brasse"], tq: 121, tp: 76.8, mm: 3.7, bn: 13.5, pr: 0.968, k: 2, air: 1.4, nouveau: "Eau glacée : le souffle file bien plus vite" },
     { titre: "Eau libre : la baie au couchant", court: "la baie", lieu: "baie", libre: { L: 200, bouees: 10, meduses: 10, courants: 4 }, tq: 106, tp: 92.6, mm: 2.82, bn: 8, pr: 0.928, k: 3, nouveau: "Des courants de travers et des méduses" },
     { titre: "Finale du relais, 6 x 40 m", court: "le relais de nuit", lieu: "nuit", lb: 40, relais: 1, profil: 1, nages: ["papillon", "dos", "brasse", "crawl", "papillon", "crawl"], tq: 102, tp: 81.3, mm: 3.58, bn: 16.5, pr: 0.918, k: 1, sprint: 12, nouveau: "Six relais au lieu de quatre, une seule brigade sur la première marche" },
     { titre: "Grande finale : l'ordre au hasard", court: "l'ordre au hasard", lieu: "nuit", lb: 40, hasard: 6, tq: 103, tp: 83.9, mm: 3.66, bn: 17, pr: 0.935, k: 1, sprint: 12, nouveau: "Six longueurs, la nage tirée au sort à chaque mur" },
@@ -314,11 +314,12 @@
   // Le score : la part du chrono, multipliée par le multiplicateur moyen de la course, plus les bonus de risque ; puis tout est ramené
   // à l'échelle commune. Qualification au plus juste et sans éclat : 1 000 points, fois le coefficient du niveau ; course parfaite : 2 500.
   // La course parfaite de chaque niveau est mesurée par simulation : tp (temps), mm (multiplicateur moyen), bn (bonus).
+  // Une course dans le vert mène à la troisième étoile et un raté coûte un cran ; de 2 250 à la course parfaite (2 500), la pente se raidit : la quatrième se mérite.
+  const COURBE = [[1000, 1000], [1200, 1500], [1600, 1850], [2250, 2250]], valoir = v => { if (v >= 2500) return v; if (v > 2250) return 2250 + 250 * Math.pow((v - 2250) / 250, 2); for (let i = 1; i < 4; i++) if (v <= COURBE[i][0]) { const [a, x] = COURBE[i - 1], [b, y] = COURBE[i]; return x + (y - x) * Math.max(0, v - a) / (b - a); } };
   function score(s) {
     const coef = 1 + s.n / 2, T = s.T; if (!s.reussi) return Math.round((600 * fait(s) / s.total + Math.min(100, s.gestes / 5) + s.prime) * coef / 10) * 10;
     const chrono = borne((s.cible - s.tA) / Math.max(1, s.cible - T.tp), 0, 1), mult = borne((moyenne(s) - 1) / (T.mm - 1), 0, 1.1), bonus = borne(s.bonus / T.bn, 0, 1), fin = borne((precision(s) - 0.3) / (T.pr - 0.3), 0, 1.1);
-    // De l'or (2 250) à la course parfaite (2 500), la pente se raidit : le platine se mérite, l'argent et l'or ne bougent pas.
-    const brut = 1000 * (1 + 0.35 * Math.pow(chrono, 1.7)) * (1 + 0.5 * Math.pow(mult, 1.4)) + 60 * bonus + 260 * Math.pow(fin, 2) + s.prime, v = brut > 2250 && brut < 2500 ? 2250 + 250 * Math.pow((brut - 2250) / 250, 2) : brut; return Math.round(Math.min(3000, v) * coef / 10) * 10;
+    const brut = 1000 * (1 + 0.35 * Math.pow(chrono, 1.7)) * (1 + 0.5 * Math.pow(mult, 1.4)) + 60 * bonus + 260 * Math.pow(fin, 2) + s.prime, v = valoir(brut); return Math.round(Math.min(3000, v) * coef / 10) * 10;
   }
 
   // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de l'arrivée si l'on continue au même rythme (le vrai bilan, sur une copie). À l'arrivée, c'est le score.

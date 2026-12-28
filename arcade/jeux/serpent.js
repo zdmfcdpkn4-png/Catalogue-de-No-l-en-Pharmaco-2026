@@ -28,7 +28,7 @@
     { titre: "L'officine du matin", objectif: "12 flacons, puis le tour de la coupe", theme: 0, genre: "cueillir", but: 12, nb: 3, v: 106, L0: 12, gain: 2, coupe: [165, 250], O: [] },
     { titre: "L'ordonnance du comptoir", objectif: "15 flacons dans l'ordre, puis la coupe", nouveau: "Les flacons sont numérotés : 1, 2, 3...", theme: 1, genre: "ordre", but: 15, listes: [3, 4, 4, 4], v: 120, L0: 14, gain: 3, coupe: [165, 160], O: [rond(70, 330, 17, "mortier"), rond(260, 330, 17, "mortier")] },
     { titre: "Le jardin des simples", objectif: "3 plantes, une coupe, et encore une fois", nouveau: "Faites le tour des plantes pour les cueillir", theme: 2, genre: "encercler", but: 6, actes: 2, nb: 2, v: 122, L0: 34, gain: 4, coupe: [165, 300], plantes: [[70, 150], [262, 160], [72, 440], [258, 440], [165, 176], [165, 432]], O: [pave(165, 88, 92, 13, "haie", { bas: 1 }), pave(40, 290, 58, 13, "haie", { bas: 1 }), pave(290, 300, 58, 13, "haie", { bas: 1 })] },
-    { titre: "Les tubes pneumatiques", objectif: "20 flacons en deux salles, deux coupes", nouveau: "Plongez dans un tube, sortez dans l'autre salle", theme: 3, genre: "cueillir", but: 20, actes: 2, nb: 2, v: 132, L0: 15, gain: 4, coupe: [165, 150], salles: 292, O: [pave(165, 292, 330, 14, "vitre")], trous: [[62, 420, 0], [62, 172, 0], [268, 172, 1], [268, 420, 1]] },
+    { titre: "Les tubes pneumatiques", objectif: "18 flacons en deux salles, deux coupes", nouveau: "Plongez dans un tube, sortez dans l'autre salle", theme: 3, genre: "cueillir", but: 18, actes: 2, nb: 2, v: 124, L0: 13, gain: 4, coupe: [165, 150], salles: 292, O: [pave(165, 292, 330, 14, "vitre")], trous: [[62, 420, 0], [62, 172, 0], [268, 172, 1], [268, 420, 1]] },
     { titre: "Les flacons en cavale", objectif: "Rattraper 16 flacons à pattes, deux coupes", nouveau: "Ils détalent : coincez-les ou encerclez-les", theme: 4, genre: "cueillir", but: 16, actes: 2, nb: 3, cavale: 60, v: 126, L0: 22, gain: 4, coupe: [165, 300], O: [pave(78, 180, 54, 34, "caisse"), pave(254, 206, 54, 34, "caisse"), pave(84, 424, 54, 34, "caisse"), pave(252, 410, 54, 34, "caisse")] },
     { titre: "La chambre froide", objectif: "22 flacons sur le verglas, deux coupes", nouveau: "Ça glisse : tournez plus tôt que d'habitude", theme: 5, genre: "cueillir", but: 22, actes: 2, nb: 3, glace: 1, v: 130, L0: 18, gain: 4, coupe: [165, 292], O: [rond(84, 178, 14, "glacon"), rond(250, 196, 14, "glacon"), rond(76, 402, 14, "glacon"), rond(262, 424, 14, "glacon")] },
     { titre: "Le serpent d'en face", objectif: "22 flacons avant lui, deux coupes", nouveau: "Un rival : coupez-lui la route, il en rend deux", theme: 6, genre: "cueillir", but: 22, actes: 2, nb: 3, rival: { v: 81, but: 30 }, v: 130, L0: 18, gain: 3, coupe: [165, 292], O: [rond(56, 292, 13, "borne"), rond(274, 292, 13, "borne")] },
@@ -39,7 +39,7 @@
     { titre: "La grande coupe d'Hygie", objectif: "6 tours dans le sens des flèches", nouveau: "6 flacons, un tour ; à la fin, la lumière saute", theme: 11, genre: "finale", but: 6, noir: 4, parTour: 6, nb: 3, v: 142, L0: 38, gain: 3, coupe: [165, 292], rc: 38, pilons: 2, O: [] },
   ];
   // Par niveau : secondes données, durée d'un parcours sans faute, ses parts de beaux gestes, retard qui fait perdre toute la prime de rapidité (mesurés par l'étalon, commande « montee »).
-  const MESURES = [[66, 21, 112, 12], [84, 38, 90, 36], [110, 20, 172, 8], [92, 41, 195, 32], [128, 43, 150, 34], [104, 40, 196, 32], [110, 42, 182, 34], [130, 53, 170, 42], [140, 49, 254, 44], [140, 80, 116, 74], [180, 34, 195, 24], [150, 77, 313, 60]]; DESSINES.forEach((p, i) => { [p.temps, p.tv, p.st0, p.tw] = MESURES[i]; });
+  const MESURES = [[66, 21, 112, 12], [100, 38, 90, 36], [60, 20, 172, 8], [92, 41, 195, 32], [128, 43, 150, 34], [104, 40, 196, 32], [110, 42, 182, 34], [130, 53, 170, 42], [140, 49, 254, 44], [140, 80, 116, 74], [180, 34, 195, 24], [150, 77, 313, 60]]; DESSINES.forEach((p, i) => { [p.temps, p.tv, p.st0, p.tw] = MESURES[i]; });
   const SUITE = [5, 7, 4, 9, 3, 6, 8, 10, 1, 11], COURTS = ["L'officine", "L'ordonnance", "Le jardin des simples", "Les tubes", "Les flacons en cavale", "La chambre froide", "Le rival", "La bibliothèque", "La grande mue", "Les passerelles", "L'enseigne", "La grande coupe"], SURNOMS = ["bis", "ter", "en rappel", "dose double", "sans filet"];
   // Au-delà des douze lieux, on y revient plus vite, avec moins de temps et une règle de plus.
   // actes : combien de fois la coupe s'éveille ; par : ce qu'il faut réussir entre deux coupes ; k0 : ce que vaut une part, pour qu'un parcours sans faute rapporte BAR.avant à tous les niveaux.
@@ -123,12 +123,25 @@
     const c = s.p.coef; if (style) s.style += u; if (s.reussi) return 0;
     const g = Math.min(Math.max(10, Math.round(u * s.p.k0 * c * (1 - s.pre / BAR.plafond) / 10) * 10), Math.max(0, Math.ceil(1000 * c / 10) * 10 - 10 - s.pts)); s.pts += g; s.pre = s.pts / c; return g;
   }
+  const BOUT = [1, 1, 0.96, 0.88, 1, 1, 1, 1, 0.93]; // passé la troisième étoile (2 000), la part des points qui compte encore, par niveau : la quatrième se mérite
+  const haute = (n, y) => y > 2000 ? 2000 + (y - 2000) * (BOUT[n] || 1) : y;
+  // Les primes de fin, l'une après l'autre : au-delà de 2 000, chacune ne verse plus que sa part `BOUT`. Leur somme reste celle affichée.
+  const doser = (s, L) => { const c = s.p.coef; let t = s.pts; return L.map(([mot, g]) => { const libre = Math.max(0, 2000 * c - t), v = g > libre ? Math.floor((libre + (g - libre) * (BOUT[s.p.n] || 1)) / 10 + 1e-6) * 10 : g; t += v; return [mot, v]; }).filter(q => q[1] > 0); };
   const score = s => Math.min(3000 * s.p.coef, s.pts + (s.primes || []).reduce((a, q) => a + q[1], 0));
   function finir(s, panne) { if (s.fini) return; s.fini = true; s.panne = panne || ""; dire(s, "fin", s.q.x, s.q.y, s.reussi); }
+  const prime = s => Math.max(Math.round(BAR.prime * s.p.coef / 10) * 10, 1000 * s.p.coef - s.pts);
+  function primes(s) {
+    const p = s.p, h = v => Math.ceil(v * p.coef / 10 - 1e-6) * 10, u = Math.max(0, 1 - (s.t - p.tv) / p.tw), st = s.style / p.st0;
+    return [["Rapidité, " + Math.round(s.t) + " s", h(BAR.temps * (Math.min(1.1, u)))], [s.chocs ? s.chocs + (s.chocs > 1 ? " chocs" : " choc") : "Aucun choc", h(BAR.propre[Math.min(s.chocs, 7)])], ["Séries et beaux gestes", h(BAR.style * Math.min(1, st))]].filter(q => q[1] > 0);
+  }
+  // Ce que montrent les étoiles pendant la partie : les points acquis, plus la part déjà gagnée des primes attendues au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, les points acquis.
+  function enVue(s) {
+    if (s.fini || s.reussi) return score(s); const p = s.p, x = avance(s), e = { p, pts: s.pts, t: s.t + (1 - x) * (p.tv + 0.3 * p.tw), chocs: s.chocs, style: s.style / Math.max(x, 0.1) };
+    return p.coef * haute(p.n, (s.pts + x * primes(e).reduce((a, q) => a + q[1], prime(e))) / p.coef);
+  }
   function gagne(s) {
-    const p = s.p, h = v => Math.ceil(v * p.coef / 10 - 1e-6) * 10, u = Math.max(0, 1 - (s.t - p.tv) / p.tw), st = s.style / p.st0; s.reussi = true; if (p.genre !== "enseigne") s.st.tours++;
-    const g = Math.max(Math.round(BAR.prime * p.coef / 10) * 10, 1000 * p.coef - s.pts); s.pts += g;
-    s.primes = [["Rapidité, " + Math.round(s.t) + " s", h(BAR.temps * (Math.min(1.1, u)))], [s.chocs ? s.chocs + (s.chocs > 1 ? " chocs" : " choc") : "Aucun choc", h(BAR.propre[Math.min(s.chocs, 7)])], ["Séries et beaux gestes", h(BAR.style * Math.min(1, st))]].filter(q => q[1] > 0);
+    const p = s.p; s.reussi = true; if (p.genre !== "enseigne") s.st.tours++;
+    const g = prime(s); s.pts += g; s.primes = doser(s, primes(s));
     dire(s, "gagne", s.coupe.x, s.coupe.y, g); finir(s);
   }
   function grandir(s, k) { s.q.L += k * AN; s.st.longueur = Math.max(s.st.longueur, Math.round(s.q.L / AN)); }
@@ -268,7 +281,7 @@
     if (r.repit <= 0 && mordAutre(s.q.P, Math.floor(s.q.l / PAS), r.x, r.y, 12.5) && hyp(r.x - s.q.x, r.y - s.q.y) > 16) { r.m = r.a = r.va = angle(r.m + Math.PI * 0.8); r.etourdi = 1.3; r.repit = 2.4; const k = Math.min(2, r.fait); r.fait -= k; r.L = Math.max(10 * AN, r.L - 3 * AN); const g = payer(s, PT.route, true); s.coupes = (s.coupes || 0) + 1; for (let i = 0; i < k; i++) semer(s); dire(s, "coupe", r.x, r.y, { k, g }); }
     for (const f of s.F.slice()) if (!f.or && f.t > 0.3 && hyp(f.x - r.x, f.y - r.y) < 17) { s.F.splice(s.F.indexOf(f), 1); r.fait++; r.L = Math.min(34 * AN, r.L + AN); dire(s, "vole", f.x, f.y, r.fait); if (r.fait >= s.p.rival.but && !s.quota) finir(s, "Le rival est servi le premier"); }
   }
-  const coeur = { TIRAGES, tirage, BAR, payer, LX, LY, DT, AN, PAS, RG, PT, RT, FERME, FIGURES, plan, creer, pas, unPas, score, avance, orienter, bondir, ou, enlace, epais, flairer, libre, contact, mord, longueurCoupe, eveille, mulberry, serpent, angle, gene, DESSINES };
+  const coeur = { TIRAGES, tirage, BAR, payer, LX, LY, DT, AN, PAS, RG, PT, RT, FERME, FIGURES, plan, creer, pas, unPas, score, enVue, avance, orienter, bondir, ou, enlace, epais, flairer, libre, contact, mord, longueurCoupe, eveille, mulberry, serpent, angle, gene, DESSINES };
   if (typeof PharmacoSocle === "undefined") { if (typeof module !== "undefined") module.exports = coeur; return; }
 
   /* ================= Le dessin ================= */
@@ -589,10 +602,10 @@
     // Cadence : sous 40 images par seconde pendant deux secondes, un cran de moins ; rendu si l'image n'y gagne rien (téléphone bridé à 30).
     let avant = 0, imgs = 0, cumul = 0, avantCran = 0; const cadence = d => { if (ALLEGE.fige || !decor || clos || d > 0.5 || document.hidden) { imgs = cumul = 0; return; } imgs++; cumul += d; if (cumul < 2) return; const ips = imgs / cumul; imgs = cumul = 0; if (avantCran && ips < avantCran * 1.12) { ALLEGE.cran--; ALLEGE.fige = true; avantCran = 0; return; } avantCran = 0; if (ips >= 40) return; if (ALLEGE.cran < 2) { ALLEGE.cran++; avantCran = ips; } else ALLEGE.fige = true; };
     const vieillir = (L, dt, m) => { for (const e of L) e.t += dt; for (let i = L.length - 1; i >= 0; i--) if (L[i].t > (m || L[i].d || L[i].m)) L.splice(i, 1); };
-    const annonceScore = v => { v = Math.min(v, 3000 * p.coef); if (v === dit) return; dit = v; if (opt.onScore) try { opt.onScore(v); } catch (e) { } };
+    let vue = -1; const annonceScore = (v, e) => { v = Math.min(v, 3000 * p.coef); e = Math.round((e || v) / 10) * 10; if (v === dit && e === vue) return; dit = v; vue = e; if (opt.onScore) try { opt.onScore(v, e); } catch (e) { } };
     const arret = boucle(borneT => {
       const ici = performance.now(), d = avant ? (ici - avant) / 1000 : borneT, dt = d > 0.5 ? borneT : d; avant = ici; cadence(d); horl += dt; secousse -= dt; ravi -= dt; cligne = horl % 4.3 < 0.13 ? 1 : 0;
-      if (!clos && decor) { if (souris && !touches.size) { if (s.parti || souris.vu) viser(); else souris.vu = 1; } if (ralenti > 0) ralenti -= dt; pas(s, dt * (ralenti > 0 && !calme ? 0.4 : 1)); for (const e of s.evts) { if (JOUE[e.k]) JOUE[e.k](e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k === "pris" && e.v.or ? "doree" : e.k, { combo: s.serie }); } s.evts.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: s.fini || s.reussi || !(s.reste > 0) ? 99 : s.reste }); annonceScore(s.pts); if (s.fini) finir(); } else if (clos) { tFin += dt; while (vuP < (s.primes || []).length && (calme || tFin > 0.7 + vuP * 0.4)) { const v = s.primes[vuP++][1]; plus += v; vib("tic"); annonceScore(dit + v); } }
+      if (!clos && decor) { if (souris && !touches.size) { if (s.parti || souris.vu) viser(); else souris.vu = 1; } if (ralenti > 0) ralenti -= dt; pas(s, dt * (ralenti > 0 && !calme ? 0.4 : 1)); for (const e of s.evts) { if (JOUE[e.k]) JOUE[e.k](e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k === "pris" && e.v.or ? "doree" : e.k, { combo: s.serie }); } s.evts.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: s.fini || s.reussi || !(s.reste > 0) ? 99 : s.reste }); annonceScore(s.pts, coeur.enVue(s)); if (s.fini) finir(); } else if (clos) { tFin += dt; while (vuP < (s.primes || []).length && (calme || tFin > 0.7 + vuP * 0.4)) { const v = s.primes[vuP++][1]; plus += v; vib("tic"); annonceScore(dit + v, coeur.enVue(s)); } }
       for (const b of bosses) b.d += 260 * dt; for (let i = bosses.length - 1; i >= 0; i--) if (bosses[i].d > q.l) bosses.splice(i, 1);
       for (const e of bouts) { e.vy += 420 * dt; e.x += e.vx * dt; e.y += e.vy * dt; e.r += e.w * dt; } vieillir(bouts, dt); vieillir(bulles, dt, 1.1); vieillir(ondes, dt); vieillir(feux, dt); dessiner(dt);
     });
