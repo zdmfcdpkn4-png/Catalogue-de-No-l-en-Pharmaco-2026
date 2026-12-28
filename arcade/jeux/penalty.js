@@ -315,7 +315,8 @@
     if (s.fini) return s.total; const L = s.L, u = L.mode === "seance" ? (s.buts + s.eux.filter(x => x !== "but").length) / (L.manche + 1) : (L.mode === "chrono" ? s.cibles : s.haut) / L.but, x = s.obj ? 1 : Math.min(0.95, u), y = L.mode === "chrono" ? x : Math.min(1, s.issues.length / (L.manche || L.tirs));
     return Math.min(3000 * L.coef, s.total + (s.obj ? 0 : x * 1000 * L.coef) + (impeccable(s) ? x * y * sansFaute(s) : 0));
   }
-  function finir(s, r) { s.bouquet = 0; if (r && impeccable(s)) { s.gain = 0; encaisser(s, sansFaute(s), "Sans faute", 1); s.bouquet = s.gain; s.evt.push("impeccable"); } s.fini = true; s.reussi = r; s.phase = "fin"; if (s.L.mode === "seance") s.evt.push(r ? "victoire" : "defaite"); }
+  // Un vrai sans-faute vaut toujours la quatrième étoile, même quand la séance se gagne en peu de tirs.
+  function finir(s, r) { s.bouquet = 0; if (r && impeccable(s)) { s.gain = 0; encaisser(s, Math.max(sansFaute(s), Math.ceil(2460 * s.L.coef / 10) * 10 - s.total), "Sans faute", 1); s.bouquet = s.gain; s.evt.push("impeccable"); } s.fini = true; s.reussi = r; s.phase = "fin"; if (s.L.mode === "seance") s.evt.push(r ? "victoire" : "defaite"); }
   function suite(s) {
     const L = s.L;
     if (L.mode === "seance") { const r = arbitre(s), M = L.manche; if (r < 0 && !s.acquis) return finir(s, false); if (r > 0 && !s.acquis) { s.acquis = true; s.gain = 0; s.dit = []; atteindre(s); s.lot = s.gain; s.evt.push("acquis"); } // gagnée d'avance : les tirs restants se jouent pour les points

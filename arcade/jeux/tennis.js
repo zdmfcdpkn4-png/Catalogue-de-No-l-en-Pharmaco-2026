@@ -388,6 +388,7 @@
       const PM = T.boss ? 5 : T.jeux * T.pts, c = Math.max(1, s.coups), st = s.stats, Q = 0.38 * s.bil.piles / c + 0.17 * s.justes / c + 0.25 * Math.pow(Math.max(0, 1 - s.perdus / (T.boss ? T.pv[1] : PM)), 1.3) + 0.14 * borne((T.ref - s.tr) / (T.ref * 0.55), 0, 1) + 0.22 * (s.bil.fin || 0) / c + 0.07 * borne((s.multS || 0) / c - 1, 0, 3) / 3 + 0.05 * Math.min(1, (st.aces + st.amortis + st.volees + st.lobs) / PM);
       // Passé la troisième étoile (2 000), seule compte la part `bout` du niveau : la quatrième se mérite.
       const w = 1000 + 1545 * Q; v = s.reussi ? Math.min(w, 2000) + (T.bout || 1) * Math.max(0, w - 2000) : Math.min(980, 980 * st.points / (T.boss ? T.pv[0] : PM));
+      if (T.bout && s.reussi && !s.perdus && s.bil.piles >= s.coups) v = Math.max(v, 2460); // un vrai sans-faute vaut toujours la quatrième étoile
     } return Math.round(v * coef(s.n) / 10) * 10;
   }
   // Le score est une somme : chaque réussite y verse ce que dit le barème, dix points au moins ; ce que rend verser est exactement ce qui s'affiche. Avant l'objectif, moins de 1 000 x (1 + niveau / 2).

@@ -89,6 +89,10 @@
     if (s.reussi) { const g = Math.min(Math.max(10, arr10(u * s.p.k0 * c * 0.5)), Math.ceil(BAR.apres * c / 10) * 10 - s.apres); s.apres += g; s.pts += g; return g; }
     s.parts += u; const g = Math.min(Math.max(10, arr10(u * s.p.k0 * c * (1 - s.pre / BAR.plafond))), Math.max(0, Math.ceil(1000 * c / 10) * 10 - 10 - s.pts)); s.pts += g; s.pre = s.pts / c; return g;
   }
+  const BOUT = [1, 0.96, 1, 0.95, 1, 0.91, 0.91]; // passé la troisième étoile (2 000), la part des points qui compte encore, par niveau : la quatrième se mérite
+  const haute = (n, y) => y > 2000 ? 2000 + (y - 2000) * (BOUT[n] || 1) : y;
+  // Les primes de fin, l'une après l'autre : au-delà de 2 000, chacune ne verse plus que sa part `BOUT`. Leur somme reste celle affichée.
+  const doser = (s, L) => { const c = s.p.coef; let t = s.pts; return L.map(([mot, g]) => { const libre = Math.max(0, 2000 * c - t), v = g > libre ? Math.floor((libre + (g - libre) * (BOUT[s.p.n] || 1)) / 10 + 1e-6) * 10 : g; t += v; return [mot, v]; }).filter(q => q[1] > 0); };
   const score = s => Math.min(3000 * s.p.coef, s.pts + (s.primes || []).reduce((a, q) => a + q[1], 0));
   // Les primes de fin sont entières à partir de huit renvois (onze au premier niveau) : un plateau posé là ou agité au hasard, qu'un seul comprimé chanceux ferait gagner, n'en tire presque rien.
   const prime = s => Math.max(arr10((BAR.prime + (s.p.genre === "percer" ? 0 : 60)) * s.p.coef), 1000 * s.p.coef - s.pts);
@@ -99,7 +103,7 @@
   // Ce que montrent les étoiles pendant la partie : les points acquis, plus la part déjà gagnée des primes attendues au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, les points acquis.
   function enVue(s) {
     if (s.fini) return score(s); const p = s.p, x = s.reussi ? 1 : Math.min(0.99, avance(s)), y = Math.max(x, 0.1);
-    return Math.min(3000 * p.coef, s.pts + x * primes({ p, renvois: s.renvois / y, perdus: s.perdus, rouges: s.rouges, tOk: s.reussi ? s.tOk : s.t + (1 - x) * (p.tv + 0.3 * p.tw), style: s.style / y }).reduce((a, q) => a + q[1], s.reussi ? 0 : prime(s)));
+    return Math.min(3000 * p.coef, p.coef * haute(p.n, 1 / p.coef * (s.pts + x * primes({ p, renvois: s.renvois / y, perdus: s.perdus, rouges: s.rouges, tOk: s.reussi ? s.tOk : s.t + (1 - x) * (p.tv + 0.3 * p.tw), style: s.style / y }).reduce((a, q) => a + q[1], s.reussi ? 0 : prime(s)))));
   }
 
   function filer(b, min) {                                                       // jamais à l'horizontale, jamais tout à fait à la verticale
@@ -170,7 +174,7 @@
     else { s.cinq = 0; dire(s, "range", o.x, YP, { ok: 0, coul: o.coul, c }); }
   }
   function entrer(s, d) { const q = garnir(s, plaquette(d)); q.y = -40; q.vers = d.y; s.plaq.push(q); return q; }
-  function fin(s, reussi, panne) { if (s.fini) return; s.fini = true; s.panne = panne || ""; if (reussi) s.primes = primes(s); dire(s, "fin", s.x, YP, reussi); }
+  function fin(s, reussi, panne) { if (s.fini) return; s.fini = true; s.panne = panne || ""; if (reussi) s.primes = doser(s, primes(s)); dire(s, "fin", s.x, YP, reussi); }
 
   function unPas(s) {
     if (s.fini) return; const p = s.p, dt = DT; if (!s.attend) { s.t += dt; s.reste -= dt; }

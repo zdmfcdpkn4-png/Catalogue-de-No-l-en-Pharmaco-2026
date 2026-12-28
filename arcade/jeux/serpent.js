@@ -123,6 +123,10 @@
     const c = s.p.coef; if (style) s.style += u; if (s.reussi) return 0;
     const g = Math.min(Math.max(10, Math.round(u * s.p.k0 * c * (1 - s.pre / BAR.plafond) / 10) * 10), Math.max(0, Math.ceil(1000 * c / 10) * 10 - 10 - s.pts)); s.pts += g; s.pre = s.pts / c; return g;
   }
+  const BOUT = [1, 1, 0.96, 0.88, 1, 1, 1, 1, 0.93]; // passé la troisième étoile (2 000), la part des points qui compte encore, par niveau : la quatrième se mérite
+  const haute = (n, y) => y > 2000 ? 2000 + (y - 2000) * (BOUT[n] || 1) : y;
+  // Les primes de fin, l'une après l'autre : au-delà de 2 000, chacune ne verse plus que sa part `BOUT`. Leur somme reste celle affichée.
+  const doser = (s, L) => { const c = s.p.coef; let t = s.pts; return L.map(([mot, g]) => { const libre = Math.max(0, 2000 * c - t), v = g > libre ? Math.floor((libre + (g - libre) * (BOUT[s.p.n] || 1)) / 10 + 1e-6) * 10 : g; t += v; return [mot, v]; }).filter(q => q[1] > 0); };
   const score = s => Math.min(3000 * s.p.coef, s.pts + (s.primes || []).reduce((a, q) => a + q[1], 0));
   function finir(s, panne) { if (s.fini) return; s.fini = true; s.panne = panne || ""; dire(s, "fin", s.q.x, s.q.y, s.reussi); }
   const prime = s => Math.max(Math.round(BAR.prime * s.p.coef / 10) * 10, 1000 * s.p.coef - s.pts);
@@ -133,11 +137,11 @@
   // Ce que montrent les étoiles pendant la partie : les points acquis, plus la part déjà gagnée des primes attendues au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, les points acquis.
   function enVue(s) {
     if (s.fini || s.reussi) return score(s); const p = s.p, x = avance(s), e = { p, pts: s.pts, t: s.t + (1 - x) * (p.tv + 0.3 * p.tw), chocs: s.chocs, style: s.style / Math.max(x, 0.1) };
-    return s.pts + x * primes(e).reduce((a, q) => a + q[1], prime(e));
+    return p.coef * haute(p.n, (s.pts + x * primes(e).reduce((a, q) => a + q[1], prime(e))) / p.coef);
   }
   function gagne(s) {
     const p = s.p; s.reussi = true; if (p.genre !== "enseigne") s.st.tours++;
-    const g = prime(s); s.pts += g; s.primes = primes(s);
+    const g = prime(s); s.pts += g; s.primes = doser(s, primes(s));
     dire(s, "gagne", s.coupe.x, s.coupe.y, g); finir(s);
   }
   function grandir(s, k) { s.q.L += k * AN; s.st.longueur = Math.max(s.st.longueur, Math.round(s.q.L / AN)); }
