@@ -44,7 +44,7 @@
     { court: "le skeleton", titre: "Skeleton, tête la première", objectif: "Passer 3 radars sur 6 à la vitesse affichée", nouveau: "Au ras de la glace, six radars qui réclament de la vitesse", but: { r: 3 },
       regle: ["À plat ventre sur une ampoule, le menton au ras de la glace.", "Chaque radar affiche sa vitesse : sortez vite du virage."],
       ms: [{ eng: "skel", lieu: "gorge", a: 1.55, rv: 0.9, ra: [0, 2, 3, 5, 7, 9], tr: [76, [70, 42], 44, [-60, 38], 30, [110, 40], 50, [-85, 40], 46, [60, 38], 26, [-120, 40], 54, [65, 38], 28, [-75, 42], 50, [55, 40], 26, [-140, 42], 80] }] },
-    { court: "le bob à quatre", titre: "Le pilulier à quatre", objectif: "Embarquer 3 équipiers et finir en moins de 62 s", nouveau: "Quatre cases, quatre équipiers : quatre embarquements", but: { t: 62, e: 3 },
+    { court: "le bob à quatre", titre: "Le pilulier à quatre", objectif: "Embarquer 3 équipiers et finir en moins de 68 s", nouveau: "Quatre cases, quatre équipiers : quatre embarquements", but: { t: 68, e: 3 },
       regle: ["Lourd, lent à répondre, mais lancé, plus rien ne le freine.", "Braquez tôt : il vire une fraction de seconde plus tard."],
       ms: [{ eng: "quatre", lieu: "stade", a: 1.45, tr: [84, [-70, 48], 44, [90, 47], 42, [-60, 45], 36, [125, 47], 52, [-105, 45], 46, [70, 47], 42, [-80, 45], 46, [140, 48], 50, [-65, 46], 80] }] },
     { court: "la nuit", titre: "La piste de nuit", objectif: "Mettre 3 secteurs sur 6 au vert", nouveau: "Nuit noire : six secteurs, deux radars, onze virages", but: { s: 3 },
@@ -153,10 +153,10 @@
     const T = tour(n), S = { n, T, h: hasard((graine || 1) * 7919 + n * 31), t: 0, tot: 0, temps: [], evt: [], msg: "", msgT: -9, msgC: 0, fini: false, reussi: false, eu: { r: 0, s: 0, l: 0, c: 0, e: 0 }, pris: 0, prime: 0, frot: 0, chutes: 0, serie: 0, qp: [], onl: 0, onT: 0, ecS: 0, caisse: 0, resteP: 0, acquis: false, gains: [], bon: 0, retards: retards || [], cal: 0, turbo: 0, mu: elan ? 1.5 : 1, just: 0, canons: 0, stats: { virages: 0, dores: 0, serie: 0, poussees: 0, pointe: 0, retournes: 0 } };
     S.obj = T.ms.reduce((a, M, i) => a + refs(T, i), 0); S.coef = 1 + S.n / 2; S.ref = null; S.guide = seul ? null : guide(T);
     if (T.riv) S.riv = RIVAUX.map(r => ({ nom: r.nom, c: r.c, t: T.ms.map((M, i) => refs(T, i) * T.riv * r.d * (1 + (S.h() - 0.5) * 0.008)) }));
-    S.rail = [4, 3, 2.2, 1, 0.3, 0.4, 0.6, 0.35, 0.22, 0.36][n] || 0; S.tol = REG.tol * ([1.9, 1.6, 1.5, 1.2][n] || 1); S.aide = n < 4 ? 17 : n < 6 ? 28 : Math.max(0, 17 - 1.35 * n); caler(S); descente(S, 0); S.phase = "fiche"; return S;
+    S.rail = [4, 3, 2.2, 2.5, 0.3, 0.4, 0.6, 0.35, 0.22, 0.36][n] || 0; S.tol = REG.tol * ([1.9, 1.6, 1.5, 1.2][n] || 1); S.aide = n < 4 ? 17 : n < 6 ? 28 : Math.max(0, 17 - 1.35 * n); caler(S); descente(S, 0); S.phase = "fiche"; return S;
   }
   // Le multiplicateur monte d'un demi-point à chaque geste parfait de suite (virage doré, départ canon), de x1 à x4 ; un choc lui retire un point et demi.
-  const monter05 = m => Math.min(4, m + 0.5), baisser = s => { s.mu = Math.max(1, s.mu - 1.5); }, dernier = (T, i, j, v) => i === T.ms.length - 1 && j >= v - 2, CHUTE = 1.5, SEUL = 6, TENU = [0.12, 0.2, 0.35];
+  const monter05 = m => Math.min(4, m + 0.5), baisser = s => { s.mu = Math.max(1, s.mu - 1.5); }, dernier = (T, i, j, v) => i === T.ms.length - 1 && j >= v - 2, CHUTE = 1.5, SEUL = 6, TENU = [0.25, 0.2, 0.35], SUBI = 0.75;
   // Les points, comptés pour le niveau 1. style : tous les gestes d'une descente sans faute ; vise : ce que l'objectif demande, payé pas à pas ; quart : un intermédiaire ; plafond : le plus haut avant l'objectif ;
   // manque : une descente manquée vaut au moins base, plus part selon ce qui est fait de l'objectif ; enRoute : part des lignes d'arrivée quand la prime est tombée en course (le style qui suit s'y ajoute) ; prime : l'objectif ; chrono, soin (selon les fautes), ligne (écart à la ligne dorée), depart : les lignes de l'arrivée ; cal : recentrage de la poussée.
   const BAR = { style: 400, vise: 320, quart: 40, plafond: 990, manque: [280, 600], enRoute: [0.76, 0.76, 0.765, 0.84, 0.84], prime: 200, chrono: 420, soin: [400, 270, 180, 100, 40], ligne: 390, depart: 310, cal: [12, 5, -0.03, 0.09] };
@@ -220,10 +220,12 @@
     for (const q of s.cris) if (!q.vu && s.d >= q.d) { q.vu = s.phase === "glisse" && Math.abs(s.q - lire(s.P.or, q.d)) < 1 ? 1 : -1; if (q.vu > 0) { s.pris++; s.turbo = Math.max(s.turbo, 0.3); s.evt.push(["cristal"]); gagner(s, 1, "Cristal "); } }
     const P1 = s.P, w = P1.vir[s.iv]; if (w && s.d > w.a) { s.vc.n++; if (s.phase === "glisse" && s.net > 0.5) s.vc.t++; if (s.cmd * w.s > 0.08) s.vc.m++; else if (s.cmd * w.s < -0.08) s.vc.x++; }
     if (w && s.d > w.b + 6) {
-      const c = s.vc, u = c.t / Math.max(1, c.n), propre = !c.f && !c.ch; s.iv++; s.vc = { n: 0, t: 0, f: 0, m: 0, x: 0 }; w.u = u; const tenu = s.n > 2 || c.m > TENU[s.n] * c.n && c.m > 2 * c.x;   // aux trois premiers niveaux, où la ligne est large, un virage ne se dore que si l'on y braque de son côté, même par petites touches, et deux fois plus que du mauvais
+      const c = s.vc, u = c.t / Math.max(1, c.n), propre = !c.f && !c.ch; s.iv++; s.vc = { n: 0, t: 0, f: 0, m: 0, x: 0 }; w.u = u; const subi = s.n > 1 && s.phase === "glisse" && c.m + c.x < 0.1 * c.n, tenu = s.n > 2 ? !subi : !subi && c.m > TENU[s.n] * c.n && c.m > 2.5 * c.x;   // aux trois premiers niveaux, où la ligne est large, un virage ne se dore que si l'on y braque de son côté, même par petites touches, et deux fois et demie plus que du mauvais
      
+      // À partir du niveau 3, un virage passé sans jamais braquer se paie en vitesse : ne rien faire ne suffit pas.
+      if (subi) s.v = Math.max(6, s.v * SUBI);
       const der = dernier(s.T, s.i, s.iv - 1, P1.vir.length); if (propre) { s.stats.virages++; s.serie++; if (s.serie > s.eu.c) { s.eu.c = s.serie; viser(s, "c"); } s.stats.serie = Math.max(s.stats.serie, s.serie); } else s.serie = 0;
-      if (propre && u > 0.5 && tenu) { s.eu.l++; s.stats.dores++; s.turbo = 0.55; s.mu = monter05(s.mu); dire(s, der ? "Final doré !" : "Doré, turbo !", 1); s.evt.push(["dore"]); gagner(s, (der ? 3.5 : 3) * s.mu); viser(s, "l"); } else if (propre) { dire(s, tenu ? "Propre" : "Propre : braquez pour dorer", 0); s.evt.push(["propre"]); gagner(s, s.mu); }
+      if (propre && u > 0.5 && tenu) { s.eu.l++; s.stats.dores++; s.turbo = 0.55; s.mu = monter05(s.mu); dire(s, der ? "Final doré !" : "Doré, turbo !", 1); s.evt.push(["dore"]); gagner(s, (der ? 3.5 : 3) * s.mu); viser(s, "l"); } else if (propre) { dire(s, subi ? "Virage subi : braquez !" : tenu ? "Propre" : "Propre : braquez pour dorer", 0); s.evt.push(["propre"]); gagner(s, s.mu); }
       if (dernier(s.T, s.i, s.iv, P1.vir.length) && !s.double) { s.double = 1; s.evt.push(["final"]); }
     }
     const r = P1.ra[s.ir]; if (r && s.d >= r.d) { s.ir++; const v = Math.floor(s.v * 3.6), ok = v >= r.v; s.flash = { t: s.t, ok, v }; if (ok) s.eu.r++; dire(s, v + " km/h" + (ok ? " : radar content !" : " : il en fallait " + r.v), ok ? 1 : -1); s.evt.push([ok ? "radar" : "rate"]); if (ok) { gagner(s, 2 * s.mu); viser(s, "r"); } s.ok = (s.ok || []).concat(ok); }
