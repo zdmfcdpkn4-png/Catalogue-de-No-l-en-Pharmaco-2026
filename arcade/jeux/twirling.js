@@ -86,8 +86,10 @@
   const score = s => s.pts;
   // Le score se gagne à vue, par dizaines entières. Avant l'objectif, chaque figure paie (avant : sa réussite, puis sa qualité) et le total reste sous 1 000 ; l'objectif atteint complète
   // jusqu'à 1 000 ; ensuite chaque figure paie sa réussite et son style. Le style des figures d'avant l'objectif est une prime nommée, versée au salut. net : un numéro sans faute, sans tour ajouté.
-  const verser = (s, v, max) => { const c = s.p.coef; s.du = Math.max(-20 * c, s.du + v * c); const g = Math.max(0, Math.min(Math.max(10, arr10(s.du)), Math.floor(((max || 3000) * c - s.pts) / 10) * 10)); s.du -= g; s.pts += g; return g; };
-  const style = s => Math.max(0, Math.min(arr10(s.p.eloge * s.report * s.p.coef), 3000 * s.p.coef - s.pts));   // la prime versée au salut
+  const BOUT = [1, 1, 0.93]; // passé la troisième étoile (2 000), la part des points qui compte encore, par niveau : la quatrième se mérite
+  const haute = (n, y) => y > 2000 ? 2000 + (y - 2000) * (BOUT[n] || 1) : y;
+  const verser = (s, v, max) => { const c = s.p.coef, y = s.pts / c; v = y < 2000 ? haute(s.p.n, y + v) - y : v * (BOUT[s.p.n] || 1); s.du = Math.max(-20 * c, s.du + v * c); const g = Math.max(0, Math.min(Math.max(10, arr10(s.du)), Math.floor(((max || 3000) * c - s.pts) / 10) * 10)); s.du -= g; s.pts += g; return g; };
+  const style = s => Math.max(0, Math.min(arr10(s.pts < 2000 * s.p.coef ? haute(s.p.n, s.pts / s.p.coef + s.p.eloge * s.report) * s.p.coef - s.pts : s.p.eloge * s.report * s.p.coef * (BOUT[s.p.n] || 1)), 3000 * s.p.coef - s.pts));   // la prime versée au salut
   // Ce que montrent les étoiles pendant la partie : le score, plus la part déjà gagnée de ce que vaudrait l'arrivée au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, le score aussi.
   const enVue = s => { if (s.pris >= s.p.cible) return s.pts + style(s); if (s.fini) return s.pts; const x = s.pris / s.p.cible; return s.pts + x * (1000 * s.p.coef - s.pts + style(s)); };
   const saluer = s => { const g = style(s); s.report = 0; if (g > 0) { s.pts += g; s.gains.push(["Style du début", g]); } };

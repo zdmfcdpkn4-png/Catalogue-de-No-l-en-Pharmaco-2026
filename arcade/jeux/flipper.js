@@ -222,8 +222,10 @@
   // (exposant sous 1 aux tables où la multibille se mérite : sinon elle écrase tout le reste).
   const ETALON = [[480, 0.8], [710, 1], [500, 0.65], [11510, 0.5], [830, 0.5], [520, 0.65], [4320, 0.5], [610, 0.65], [2920, 0.5], [940, 0.65], [11970, 0.5], [30680, 0.5], [540, 0.5], [1140, 0.5], [3990, 0.5], [13460, 0.5], [1620, 0.5], [970, 0.5], [37330, 0.65], [47230, 0.8]], unite = p => p.etalon || ETALON[p.base];
   const palier = g => 1150 * (1 - Math.exp(-g)) + 170 * g, AVANCE = 250;
+  const PART4 = [1, 1, 1, 1, 1, 1, 1, 0.9, 0.62]; // passé la troisième étoile (2 000), la part des points qui compte encore, par niveau : la quatrième se mérite
+  const freinee = (n, y) => y > 2000 ? 2000 + (y - 2000) * (PART4[n] || 1) : y;
   // Ce que vaut la partie, avant arrondi : sous 1 000 tant que la mission n'est pas remplie ; ensuite la mission, l'avance sur le chrono et le butin.
-  const vaudrait = s => s.p.coef * (s.reussi ? 1000 + s.avanceP + palier(Math.pow(s.surplus / unite(s.p)[0], unite(s.p)[1])) : 640 * avance(s) + 280 * (1 - Math.exp(-s.pts * 0.12 / 280)));
+  const vaudrait = s => s.p.coef * (s.reussi ? freinee(2 * s.p.coef - 2, 1000 + s.avanceP + palier(Math.pow(s.surplus / unite(s.p)[0], unite(s.p)[1]))) : 640 * avance(s) + 280 * (1 - Math.exp(-s.pts * 0.12 / 280)));
   // Le score avance par dizaines entières ; un choc qui rapporte vaut au moins 10 points, repris sur la suite (touche : l'avance permise, plus large pour un tir annoncé que pour un simple bouchon).
   function verser(s, touche) {
     const c = s.p.coef, e = vaudrait(s) - s.sc; let g = Math.floor(e / 10 + 1e-6) * 10; if (g < 10) g = touche && e > -touche * c ? 10 : 0;

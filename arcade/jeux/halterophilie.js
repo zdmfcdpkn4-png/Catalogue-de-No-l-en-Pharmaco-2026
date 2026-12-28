@@ -220,7 +220,9 @@
   // Au-delà de 2 250, la montée se resserre (l'or reste facile à garder, le platine rare), puis la valeur compte pour un cinquième après un sans-faute : une barre de plus rapporte toujours, sans crever le plafond.
   const PAIE = { avant: 0.45, or: 1250, k1: 1030, k2: 1830, haut: 290, p2: 0.2 }, plein = v => { const u = borne((v - PAIE.k1) / (PAIE.k2 - PAIE.k1), 0, 1); return PAIE.or * Math.pow(borne(v / PAIE.k1, 0, 1), 0.7) + PAIE.haut * (0.35 * u + 0.65 * Math.pow(u, 3.2)) + PAIE.p2 * Math.max(0, v - PAIE.k2); };
   const amorce = v => v < 850 ? v : 850 + 140 * (1 - Math.exp((850 - v) / 140));   // jamais 1 000 avant l'objectif, sans jamais s'arrêter net
-  const total = (s, ok, brut) => Math.floor((ok ? Math.min(3000, 1000 + plein(brut)) : amorce(PAIE.avant * (s.p.mode === "barres" ? s.p.e / s.p.n : 1) * brut)) * s.p.coef / 10 + 1e-6) * 10;
+  const BOUT = [1, 0.775, 1, 0.805]; // passé la troisième étoile (2 000), la part des points qui compte encore, par niveau : la quatrième se mérite
+  const haute = (n, y) => y > 2000 ? 2000 + (y - 2000) * (BOUT[n] || 1) : y;
+  const total = (s, ok, brut) => Math.floor((ok ? haute(2 * s.p.coef - 2, Math.min(3000, 1000 + plein(brut))) : amorce(PAIE.avant * (s.p.mode === "barres" ? s.p.e / s.p.n : 1) * brut)) * s.p.coef / 10 + 1e-6) * 10;
   const part = p => p.mode === "chrono" ? 0.32 : p.mode === "duel" ? 1 : 4 / (p.e * p.mv.length);
   // Ce qu'une charge promet avant d'être soulevée, puis ce que la manière ajoute : la carte, l'étiquette et le score disent le même nombre.
   function promesse(s, i) { const p = s.p, F = forceDe(p, mvDe(s)), kg = s.options[i], M = mult(s), c = part(p) * M, L = [[kg + " kg" + (M > 1 ? " x" + String(M).replace(".", ",") : ""), valeur(kg / F) * c]]; if (kg > F) L.push(["Record personnel", PTS.record * c]); if (i === 2 && s.rangM === 3) L.push(["Grand coup", PTS.grand]); if (i === 2 && reprise(s)) L.push(["Rattrapage", PTS.reprise]); return L; }
