@@ -139,7 +139,7 @@
   const FENETRE = { parfait: 0.05, bien: 0.11, moyen: 0.18, large: 0.27 };
   function descente(S, i) {
     const M = S.T.ms[i], P1 = piste(M), t = []; let u = 0.4; for (const b of P1.E.bt) { u += b[1]; t.push({ g: b[0], t: u, q: -1 }); }
-    S.i = i; Object.assign(S, { P: P1, M, d: 0, v: 0, q: 0, vq: 0, br: 0, cmd: 0, bt: t, ib: 0, tp: 0, phase: "pret", mur: 0, haut: 0, sauf: 0, tm: -9, g: 1, net: 0, ecart: 0, iv: 0, vc: { n: 0, t: 0, f: 0, m: 0 }, ir: 0, is: 0, ts: 0, tm0: 0, dans: null, tampon: M.tampon ? 0 : -1, equipe: M.eng === "quatre" ? 0 : -1, chute: 0, inter: 0 });
+    S.i = i; Object.assign(S, { P: P1, M, d: 0, v: 0, q: 0, vq: 0, br: 0, cmd: 0, bt: t, ib: 0, tp: 0, phase: "pret", mur: 0, haut: 0, sauf: 0, tm: -9, g: 1, net: 0, ecart: 0, iv: 0, vc: { n: 0, t: 0, f: 0, m: 0, x: 0 }, ir: 0, is: 0, ts: 0, tm0: 0, dans: null, tampon: M.tampon ? 0 : -1, equipe: M.eng === "quatre" ? 0 : -1, chute: 0, inter: 0 });
     // Aux trois premiers niveaux, un cristal attend sur la ligne dorée au milieu des lignes droites : on le prend en passant à moins d'un mètre, il pousse un peu.
     S.cris = S.n < 3 ? P1.vir.slice(1).map((w, j) => ({ d: (P1.vir[j].b + w.a) / 2, vu: 0 })) : [];
     const ns = M.se || 3; S.sect = Array.from({ length: ns }, (_, j) => ({ d: P1.L * (j + 1) / ns, r: 0 })); S.ref = refs(S.T, i); return S;
@@ -156,7 +156,7 @@
     S.rail = [4, 3, 2.2, 1, 0.3, 0.4, 0.6, 0.35, 0.22, 0.36][n] || 0; S.tol = REG.tol * ([1.9, 1.6, 1.5, 1.2][n] || 1); S.aide = n < 4 ? 17 : n < 6 ? 28 : Math.max(0, 17 - 1.35 * n); caler(S); descente(S, 0); S.phase = "fiche"; return S;
   }
   // Le multiplicateur monte d'un demi-point à chaque geste parfait de suite (virage doré, départ canon), de x1 à x4 ; un choc lui retire un point et demi.
-  const monter05 = m => Math.min(4, m + 0.5), baisser = s => { s.mu = Math.max(1, s.mu - 1.5); }, dernier = (T, i, j, v) => i === T.ms.length - 1 && j >= v - 2, CHUTE = 1.5, SEUL = 6, TENU = 0.55;
+  const monter05 = m => Math.min(4, m + 0.5), baisser = s => { s.mu = Math.max(1, s.mu - 1.5); }, dernier = (T, i, j, v) => i === T.ms.length - 1 && j >= v - 2, CHUTE = 1.5, SEUL = 6, TENU = [0.12, 0.2, 0.35];
   // Les points, comptés pour le niveau 1. style : tous les gestes d'une descente sans faute ; vise : ce que l'objectif demande, payé pas à pas ; quart : un intermédiaire ; plafond : le plus haut avant l'objectif ;
   // manque : une descente manquée vaut au moins base, plus part selon ce qui est fait de l'objectif ; enRoute : part des lignes d'arrivée quand la prime est tombée en course (le style qui suit s'y ajoute) ; prime : l'objectif ; chrono, soin (selon les fautes), ligne (écart à la ligne dorée), depart : les lignes de l'arrivée ; cal : recentrage de la poussée.
   const BAR = { style: 400, vise: 320, quart: 40, plafond: 990, manque: [280, 600], enRoute: [0.76, 0.76, 0.765, 0.84, 0.84], prime: 200, chrono: 420, soin: [400, 270, 180, 100, 40], ligne: 390, depart: 310, cal: [12, 5, -0.03, 0.09] };
@@ -218,9 +218,9 @@
   // Ce qu'on franchit : cristaux, virages, radars, secteurs.
   function repere(s, d0) {
     for (const q of s.cris) if (!q.vu && s.d >= q.d) { q.vu = s.phase === "glisse" && Math.abs(s.q - lire(s.P.or, q.d)) < 1 ? 1 : -1; if (q.vu > 0) { s.pris++; s.turbo = Math.max(s.turbo, 0.3); s.evt.push(["cristal"]); gagner(s, 1, "Cristal "); } }
-    const P1 = s.P, w = P1.vir[s.iv]; if (w && s.d > w.a) { s.vc.n++; if (s.phase === "glisse" && s.net > 0.5) s.vc.t++; if (s.cmd * w.s > 0.08) s.vc.m++; }
+    const P1 = s.P, w = P1.vir[s.iv]; if (w && s.d > w.a) { s.vc.n++; if (s.phase === "glisse" && s.net > 0.5) s.vc.t++; if (s.cmd * w.s > 0.08) s.vc.m++; else if (s.cmd * w.s < -0.08) s.vc.x++; }
     if (w && s.d > w.b + 6) {
-      const c = s.vc, u = c.t / Math.max(1, c.n), propre = !c.f && !c.ch; s.iv++; s.vc = { n: 0, t: 0, f: 0, m: 0 }; w.u = u; const tenu = s.n > 2 || c.m > TENU * c.n;   // aux trois premiers niveaux, où la ligne est large, un virage ne se dore que si l'on y braque de son côté
+      const c = s.vc, u = c.t / Math.max(1, c.n), propre = !c.f && !c.ch; s.iv++; s.vc = { n: 0, t: 0, f: 0, m: 0, x: 0 }; w.u = u; const tenu = s.n > 2 || c.m > TENU[s.n] * c.n && c.m > 2 * c.x;   // aux trois premiers niveaux, où la ligne est large, un virage ne se dore que si l'on y braque de son côté, même par petites touches, et deux fois plus que du mauvais
      
       const der = dernier(s.T, s.i, s.iv - 1, P1.vir.length); if (propre) { s.stats.virages++; s.serie++; if (s.serie > s.eu.c) { s.eu.c = s.serie; viser(s, "c"); } s.stats.serie = Math.max(s.stats.serie, s.serie); } else s.serie = 0;
       if (propre && u > 0.5 && tenu) { s.eu.l++; s.stats.dores++; s.turbo = 0.55; s.mu = monter05(s.mu); dire(s, der ? "Final doré !" : "Doré, turbo !", 1); s.evt.push(["dore"]); gagner(s, (der ? 3.5 : 3) * s.mu); viser(s, "l"); } else if (propre) { dire(s, tenu ? "Propre" : "Propre : braquez pour dorer", 0); s.evt.push(["propre"]); gagner(s, s.mu); }
