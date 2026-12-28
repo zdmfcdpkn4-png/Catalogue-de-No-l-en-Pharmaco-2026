@@ -47,7 +47,7 @@
   const ECH = [1.013, 1.033, .992, .948, .984, 1.059, .934, 1.035, 1.098, .982, .953, .977, .965, 1.095, .981, .895, .922];
   const BAT = [.6, .58, .56, .55, .54, .53, .52, .51, .5, .49, .48, .47];
   const NIVEAUX = [
-    { titre: "L'école de glisse", objectif: but => "Totaliser " + but + " marques en 5 pierres", lieu: "ecole", genre: "cible", pierres: 5, but: 6, tremble: .5, ligne: 1, special: "miroir" },
+    { titre: "L'école de glisse", objectif: but => "Totaliser " + but + " marques en 5 pierres", lieu: "ecole", genre: "cible", pierres: 5, but: 7, tremble: .5, ligne: 1, special: "miroir" },
     { titre: "La garde à contourner", objectif: but => "Totaliser " + but + " marques sans toucher la garde", nouveau: "Une garde : contournez-la au balai", lieu: "cour", genre: "garde", pierres: 7, but: 8, fen: 1.35, tremble: .6, ligne: .85, special: "miroir" },
     { titre: "Premier match au village", objectif: () => "Battre Placide Compresse en 2 bouts", nouveau: "Un adversaire, et une glace qui penche vers le bord", lieu: "village", genre: "match", adv: "compresse", bouts: 2, pierres: 3, dx: .42, dd: 1.33, tremble: .7, ligne: .8, special: "miroir" },
     { titre: "La double sortie", objectif: but => "Totaliser " + but + " marques en vidant la maison", nouveau: "Chaleur pleine : une pierre lestée qui pousse tout", lieu: "zac", genre: "sortie", pierres: 8, but: 14, tremble: .8, ligne: .8, special: "leste" },
@@ -853,7 +853,7 @@
         const y1 = v0 ? pierreL()[1] : q ? q.y : 0, x1 = v0 ? pierreL()[0] : q ? q.x : 0, vq = v0 ? 0 : q && s.phase === "glisse" && !q.hors ? q.vy : 0, eq = s.tour ? s.tour.eq : 0, libre2 = !v0 && (s.phase !== "glisse" || q.touche || q.hors || s.perdu);
         if (v0 || s.phase === "glisse" && s.t < .15 && (e.eq !== eq || !e.vis || Math.abs(e.y - y1) > 3)) { if (!e.vis || e.eq !== eq || Math.abs(e.y - y1) > 4) { e.y = y1 + (v0 ? 1.5 : .55); e.x = x1; e.w = 0; e.v = 0; } e.joie = e.tri = e.jb = 0; } e.eq = eq; e.vis = suit || s.phase === "pose" || e.vis && s.phase === "compte";
         if (v0) { vers(e, "y", y1 + (s.phase === "elan" ? 1.3 : 2.2) + (e.c > 0 ? .1 : 0), 3); vers(e, "x", s.x0, 3); e.v = s.phase === "elan" ? 1.6 : 0; }
-        else if (!libre2) { const but = y1 + .55 + (e.c > 0 ? .1 : 0), av = e.y; e.y += vq * dt + (but - e.y) * Math.min(1, dt * 7); e.v = Math.max(0, (e.y - av) / Math.max(dt, .001)); e.x = x1 + (e.x - x1) * Math.exp(-dt * 12); }
+        else if (!libre2) { const but = y1 + .55 + (e.c > 0 ? .1 : 0), av = e.y; e.y += vq * dt + (but - e.y) * Math.min(1, dt * 7); e.v = Math.max(0, (e.y - av) / Math.max(dt, .001)); e.x = x1 + (e.x - x1) * Math.exp(-dt * (e.eq ? 9 : 12)); }
         else { e.v *= Math.exp(-dt * (s.phase === "glisse" ? 2.4 : 5)); if (e.y < T + 1.4) e.y += e.v * dt; else e.v = 0; }
         if (e.eq && !libre2 && y1 > 3 && y1 < T - 1 && (e.act -= 0) < .05) { e.cT++; e.act = .3 + (e.c > 0 ? .06 : 0); }
         e.act = Math.max(0, e.act - dt); vers(e, "gl", Math.min(1, e.v / 1.6), 5); e.pas += dt * (.35 * Math.min(1, e.v) + .16 * e.v); const lim = LX + .05, bx = e.x + e.c * 1.05; vers(e, "dx", bx > lim ? lim - bx : bx < -lim ? -lim - bx : 0, 8);
