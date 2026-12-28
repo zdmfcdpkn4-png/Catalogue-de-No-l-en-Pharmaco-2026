@@ -43,8 +43,8 @@
   // bat : temps entre deux fermetures de l'anneau (s) ; fen : largeur des fenêtres de rythme ; aide : le jeu montre le bouton utile ; special : ce que donne une chaleur pleine, une fois par bout (miroir, leste, gel) ; dx, dd : écarts de l'adversaire ; k : échelle du score.
   // pen : la glace penche un peu vers le bord d'où l'on part (m/s²) ; tirer tout droit et laisser faire ne suffit plus.
   // portes : une porte sur la glace, à franchir ; bon : un bonus posé dans la maison, à recouvrir ; or : la troisième pierre du bout compte double ; double : la dernière aussi.
-  // ECH : échelle de la part libre par niveau, réglée par curling-etalon.js montee (sans faute vers 2 500).
-  const ECH = [1.013, 1.033, .992, .948, .984, 1.059, .934, 1.035, 1.098, .982, .953, 1.021];
+  // ECH : échelle de la part libre par niveau, réglée par curling-etalon.js montee (sans faute vers 2 500). Les cinq dernières valeurs : les étapes de la tournée, qui reviennent en boucle.
+  const ECH = [1.013, 1.033, .992, .948, .984, 1.059, .934, 1.035, 1.098, .982, .953, .977, .965, 1.095, .981, .895, .922];
   const BAT = [.6, .58, .56, .55, .54, .53, .52, .51, .5, .49, .48, .47];
   const NIVEAUX = [
     { titre: "L'école de glisse", objectif: but => "Totaliser " + but + " marques en 5 pierres", lieu: "ecole", genre: "cible", pierres: 5, but: 6, tremble: .5, ligne: 1, special: "miroir" },
@@ -58,7 +58,7 @@
     { titre: "La surfaceuse de garde", objectif: but => "Totaliser " + but + " marques en 10 pierres", nouveau: "Un robot traverse la glace : choisissez l'instant", lieu: "cour", genre: "cible", robot: true, portes: true, bon: true, neige: 2, pierres: 10, but: 16, mu: .92, tremble: 1, ligne: .6, special: "miroir" },
     { titre: "Des bouts à voler sous l'aurore", objectif: () => "Battre le commandant Lyo en 2 bouts de 5 pierres", nouveau: "Il a la dernière pierre ; la vôtre compte double", lieu: "aurore", genre: "match", adv: "lyo", bouts: 2, pierres: 5, vol: true, double: true, neige: 2, dx: .36, dd: 1.19, tremble: 1, ligne: .55, special: "gel" },
     { titre: "La revanche de Placide", objectif: () => "Battre Placide en 3 bouts, malgré son avance", nouveau: "Deux pierres adverses sont déjà dans la maison", lieu: "village", genre: "match", adv: "compresse", bouts: 3, pierres: 3, avance: true, or: true, dx: .3, dd: .94, tremble: 1.1, ligne: .55, special: "leste" },
-    { titre: "La grande finale", objectif: () => "Battre Dame Étalon en 3 bouts de 4 pierres", nouveau: "La meilleure joueuse du pays, une glace un peu vive", lieu: "arene", genre: "match", adv: "etalon", bouts: 3, pierres: 4, portes: true, double: true, neige: 2, mu: .92, dx: .29, dd: .9, tremble: 1.1, ligne: .5, special: "miroir", marteau: 1 },
+    { titre: "La grande finale", objectif: () => "Battre Dame Étalon en 3 bouts de 4 pierres", nouveau: "La meilleure joueuse du pays, une glace un peu vive", lieu: "arene", genre: "match", adv: "etalon", bouts: 3, pierres: 4, portes: true, double: true, neige: 2, mu: .92, dx: .2, dd: .65, tremble: 1.1, ligne: .5, special: "miroir" },
   ];
   // Après la finale : la tournée, des matchs plus durs dont les règles se combinent.
   const TOURNEE = [
@@ -71,8 +71,8 @@
   function plan(n) {
     let p;
     if (n < NIVEAUX.length) p = { ...NIVEAUX[n] };
-    else { const k = n - NIVEAUX.length, t = TOURNEE[k % TOURNEE.length], d = Math.pow(.96, k); p = { genre: "match", bouts: 3, pierres: 4, tremble: Math.min(1.6, 1.15 + .03 * k), ligne: .5, dx: Math.max(.1, .28 * d), dd: Math.max(.35, .9 * d), marteau: 1, objectif: () => "Battre " + ADV[t.adv].nom + " en 3 bouts de 4 pierres", ...t }; }
-    p = { mu: 1, fant: true, neige: 0, bosses: 0, bouts: 1, bat: BAT[Math.min(n, BAT.length - 1)], fen: Math.max(.85, 1.3 - .06 * n), aide: n < 3, pen: n > 1 ? .07 : 0, ...p }; p.k = ECH[n] || 1; p.objectif = p.objectif(p.but); p.coef = 1 + n / 2; return p;
+    else { const k = n - NIVEAUX.length, t = TOURNEE[k % TOURNEE.length], d = Math.pow(.96, k); p = { genre: "match", bouts: 3, pierres: 4, tremble: Math.min(1.6, 1.15 + .03 * k), ligne: .5, dx: Math.max(.1, .2 * d), dd: Math.max(.35, .65 * d), objectif: () => "Battre " + ADV[t.adv].nom + " en 3 bouts de 4 pierres", ...t }; }
+    p = { mu: 1, fant: true, neige: 0, bosses: 0, bouts: 1, bat: BAT[Math.min(n, BAT.length - 1)], fen: Math.max(.85, 1.3 - .06 * n), aide: n < 3, pen: n > 1 ? .07 : 0, ...p }; p.k = ECH[n < ECH.length ? n : 12 + (n - 12) % 5]; p.objectif = p.objectif(p.but); p.coef = 1 + n / 2; return p;
   }
 
   /* ----- La glace ----- */
@@ -175,7 +175,7 @@
   /* ----- La partie ----- */
   const place = (x, y, eq) => ({ x, y, vx: 0, vy: 0, e: 0, m: 1, rot: ((x * 7 + y * 3) % 6), w: 0, eq, pose: true });
   // Même épreuve pour tous : numéro du tirage par niveau, médian en difficulté (outils/arcade/equite.js) ; 0 au-delà.
-  const TIRAGES = [2, 3, 3, 11, 8, 1, 5, 6, 6, 4, 10, 5];
+  const TIRAGES = [2, 3, 3, 11, 8, 1, 5, 6, 6, 4, 10, 2];
   // rnd : l'épreuve (glace, neige, robot, côté de départ), la même pour tous ; ra : l'adversaire, le partenaire et le bras du clavier, au hasard. Sans reac, une seule suite.
   function creer(n, graine, mem, elan, reac, lecon) {
     const p = plan(n), rnd = alea(graine), s = { n, p, rnd, ra: reac ? alea(reac) : rnd, mem: mem || {}, ev: [], P: [], neige: [], bosses: [], gel: [], robot: null, file: [], bout: 0, sc: [0, 0], marteau: p.marteau || 0, phase: "intro", t: 0, temps: 0, pts: 0, lance: 0, mult: elan ? 1.5 : 1, brut: 0, bonus: 0, utiles: 0, sco: 0, objectif: false, office: 0, suiteJ: 0,
@@ -516,7 +516,7 @@
     let B = mv(mv(B0, B1, e), B2, q), H = nor(mv(mv(H0, H1, e), [0, .12, 1], q)), C = add(B, H, OS.dos), F = [a, 1, .001];
     const po = R(.03, -.04, .34), lib = add(C, [.2, .5, -.1], 1), pend = add(C, [.26, .08, -.46], 1), mD = mv(mv(po, lib, l), pend, q);
     const T1 = mv(mv(R(-1.12, -.12, .04), R(-1.22, -.62, .04), e), [sx - .82, sy - .62, .04], q), h1 = mv(add(C, mv([-.4, .1, -.24], [-.52, .08, -.14], e), 1), add(C, [-.26, .24, -.1], 1), q), di = nor(sous(h1, T1)), M = add(T1, di, 1.25);
-    const gG = mv(mv(R(-.62, mel(-.3, -.62, u), 0), R(-.52, -.5, 0), doux(e * 1.6)), [sx - .43, sy - .82, 0], q), gD = mv(mv(hk, R(-.26, -1.82, .02), e), [sx - .15, sy - 1.02, 0], q);
+    const gG = mv(mv(R(-.62, mel(-.3, -.62, u), 0), R(-.52, -.5, 0), doux(e * 1.6)), [sx - .43, sy - .82, 0], q), gD = mv(mv(hk, R(-.26, -1.76, .02), e), [sx - .15, sy - 1.02, 0], q);
     return { B, H, F, pi: [[gG[0], gG[1], gG[2], -.12], [gD[0], gD[1], gD[2], .12, 1.1 * (1 - q) * Math.max(e, .7)]], ma: [h1, mD], ge: [mv(mv([-.45, .7, .8], [-.4, .5, .9], e), [-.15, 1, .1], q), mv(mv([.12, .45, -1], [.15, .1, -1], e), [.15, 1, .1], q)], co: [[-.4, -.5, -.6], mv([.5, -.3, -.5], [.3, -.4, -.8], q)], T: T1, M, wT: [.96, .28], re: [a, 1, mel(-.12, -.02, q) + .12 * e], dBal: .1 };
   }
 
@@ -841,7 +841,7 @@
     // Ce que fait l'équipe pendant dt : elle court à côté de la pierre, frotte à chaque appui, freine, se redresse et réagit.
     function animer(dt) {
       const q = s.q, v0 = avantL(), vers = (o, k, b, w) => { o[k] += (b - o[k]) * (calme ? 1 : 1 - Math.exp(-dt * w)); };
-      if (v0) { if (!LA.pret) { LA.e = 0; LA.u = s.phase === "pense" ? .5 : 0; LA.an = 0; } LA.pret = LA.on = true; vers(LA, "u", s.phase === "tire" ? s.u : s.phase === "elan" ? LA.u : s.phase === "pense" ? .5 : 0, 9); LA.e = s.phase === "elan" ? doux(s.el.t / s.el.te * 1.15) : LA.e * Math.exp(-dt * 12); LA.l = LA.d = 0; LA.xh = s.x0; if (s.phase !== "elan") LA.y1 = pierreL()[1]; vers(LA, "an", ((s.phase === "elan" ? s.el.xv : s.phase === "tire" ? s.xv : s.x0) - s.x0) / T, 13); const S1 = pierreL(); LA.x = S1[0]; LA.y = S1[1]; LA.t = 0; if (s.phase === "elan") LA.v = 0; }
+      if (v0) { if (!LA.pret) { LA.e = 0; LA.u = s.phase === "pense" ? .5 : 0; LA.an = 0; } LA.pret = LA.on = true; vers(LA, "u", s.phase === "tire" ? s.u : s.phase === "elan" ? LA.u : s.phase === "pense" ? .5 : 0, 9); LA.e = s.phase === "elan" ? doux(s.el.t / s.el.te * 1.15) : LA.e * Math.exp(-dt * 12); LA.l = LA.d = 0; LA.xh = s.x0; if (s.phase !== "elan") LA.y1 = pierreL()[1]; vers(LA, "an", ((s.phase === "elan" ? s.el.xv : s.phase === "tire" ? s.xv : s.x0) - s.x0) / T, s.phase === "elan" ? 7 : 13); const S1 = pierreL(); LA.x = S1[0]; LA.y = S1[1]; LA.t = 0; if (s.phase === "elan") LA.v = 0; }
       else if (LA.on) { LA.pret = false; LA.t = (LA.t || 0) + dt; LA.e = 1; vers(LA, "l", 1, 9); LA.y += LA.v * dt; LA.x += LA.v * LA.an * dt; LA.v *= Math.exp(-dt * 1.5); LA.d = doux((LA.t - .7) / .9); if (s.phase !== "glisse") LA.on = false; } else LA.pret = false;
       const suit = v0 || s.phase === "glisse" && !q.office; humT += dt;
       { // Le capitaine : il plante son balai où il faut viser, s'écarte quand la pierre arrive, et réagit.
@@ -859,7 +859,7 @@
         e.act = Math.max(0, e.act - dt); vers(e, "gl", Math.min(1, e.v / 1.6), 5); e.pas += dt * (.35 * Math.min(1, e.v) + .16 * e.v); const lim = LX + .05, bx = e.x + e.c * 1.05; vers(e, "dx", bx > lim ? lim - bx : bx < -lim ? -lim - bx : 0, 8);
         vers(e, "w", libre2 || v0 ? 0 : e.act > 0 ? 1 : .42, e.act > 0 ? 12 : 6); const r = e.act <= 0 ? 0 : s.der && !e.eq && s.fr.c === e.c ? 1 : 0; vers(e, "lat", r, 8);
         { let n = Math.max(1, Math.ceil(dt / .01)), h = dt / n; for (; n--;) { e.cv += ((e.cT * 2 - e.co) * 420 - e.cv * 38) * h; e.co += e.cv * h; } }     // un appui, un aller-retour : un ressort bien amorti le rattrape, sans à-coup
-        vers(e, "jb", s.phase === "pose" && humeur === 2 && !eq && humT > .1 ? 1 : 0, 9); vers(e, "joie", e.jb, 7); vers(e, "tri", s.phase === "pose" && humeur < 0 && humT > .1 ? 1 : 0, 6);
+        vers(e, "jb", s.phase === "pose" && humeur === 2 && !eq && humT > .1 ? 1 : 0, 9); vers(e, "joie", e.jb, 6.3); vers(e, "tri", s.phase === "pose" && humeur < 0 && humT > .1 ? 1 : 0, 6);
         let al = 1; if (mienne()) { const h = P(e.x + e.c + e.dx, e.y - .1), k = h[2], cache = (X, Y2, ma) => { if (Y2 < e.y) return; const m = P(X, Y2); if (Math.abs(m[0] - h[0]) < ma * k && m[1] > h[1] - 1.5 * k && m[1] < h[1] + 8) al = .4; }; if (repX != null) cache(repX, repY, .68); for (const z of s.P) if (z !== q && !z.hors) cache(z.x, z.y, .5); } vers(e, "al", al, 8);
       }
     }
@@ -1042,7 +1042,7 @@
   const regles = n => { if (n < REGLES.length) return REGLES[n].map(k => RG[k]); const p = plan(n), L = []; if (p.mu < .95) L.push("vif"); if (!p.fant) L.push("oeil"); if (p.neige) L.push("neige"); if (p.bosses) L.push("bosse"); if (p.mixte) L.push("pilon"); if (p.portes) L.push("portes"); if (p.bon) L.push("bonus"); return (L.length ? L : ["deux"]).slice(0, 2).map(k => RG[k]); };
 
   PharmacoArcadeNiveaux.curling = {
-    stats: [{ cle: "pastilles", nom: "Pierres sur la pastille" }, { cle: "sorties", nom: "Pierres sorties" }, { cle: "doubles", nom: "Doubles sorties" }, { cle: "voles", nom: "Bouts volés" }, { cle: "matchs", nom: "Matchs gagnés" }, { cle: "serie", nom: "Plus longue série utile", max: 1 }, { cle: "primes", nom: "Portes et étoiles réussies" }],
+    stats: [{ cle: "pastilles", nom: "Pierres sur la pastille" }, { cle: "sorties", nom: "Pierres sorties" }, { cle: "voles", nom: "Bouts volés" }, { cle: "matchs", nom: "Matchs gagnés" }, { cle: "serie", nom: "Plus longue série utile", max: 1 }, { cle: "primes", nom: "Portes et étoiles réussies" }],
     niveau: n => { const p = plan(n), v = { titre: p.titre, objectif: p.objectif }; if (p.nouveau) v.nouveau = p.nouveau; return v; },
     regles, jouer, _coeur: coeur,
   };
