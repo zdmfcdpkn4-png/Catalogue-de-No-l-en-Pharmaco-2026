@@ -49,7 +49,7 @@ Ce qui reste imparfait : platine trop facile pour l'adroit au vélo (5 et 8, et 
 
 Reprises du 27 décembre : voile 7, des risées tirées au même endroit (un rappel comptait jusqu'à onze fois) sont séparées ; voile 8, une rafale perdue ne compte plus deux fautes ; chariots, la mêlée des 150 premiers mètres ne compte plus d'accroc, le 6 est plus dur que le 5 ; bobsleigh, le temps d'un retournement resté seul n'est plus payé deux fois ; saut à ski 3 et 7, la référence du sans-faute est relevée.
 
-Bobsleigh, 28 décembre (le pharmacien perdait son étoile à l'arrivée) : la ligne du tableau ci-dessus est périmée. Niveau 1 sans chrono, prime versée en course quand l'objectif n'a ni temps ni place, descente manquée payée de 280 à 860 selon ce qui est fait. À partir du niveau 3, un virage passé sans jamais braquer perd un quart de sa vitesse : ne rien faire gagnait aux niveaux 3, 5 et 6. Réussite du pouce réel, du débutant réel et des petites touches, niveaux 1 à 10 : `node outils/arcade/bobsleigh-etalon.js reel`.
+Bobsleigh, 28 décembre (le pharmacien perdait son étoile à l'arrivée) : la ligne du tableau ci-dessus est périmée. Niveau 1 sans chrono, prime versée en course quand l'objectif n'a ni temps ni place, descente manquée payée de 280 à 860 selon ce qui est fait. À partir du niveau 3, un virage passé sans jamais braquer perd un quart de sa vitesse : ne rien faire gagnait aux niveaux 3, 5 et 6. Des niveaux 3 à 5, un virage surtout braqué à contresens en perd un peu : le doigt au hasard gagnait 9 fois sur 10 au 3 et au 5. Réussite du pouce réel, du débutant réel et des petites touches, niveaux 1 à 10 : `node outils/arcade/bobsleigh-etalon.js reel`.
 
 ## Mesurées seulement, jeu inchangé
 
