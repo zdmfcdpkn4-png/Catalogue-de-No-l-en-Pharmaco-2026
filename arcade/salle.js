@@ -201,15 +201,15 @@ async function jouer() {
 let quitterNoel = null;
 async function souvenir() {
   const b = $("#ja-jouer"); vient = true; b.disabled = true; b.textContent = "Mise sous tension…"; let ok = true;
-  try { await Promise.all([script("PharmacoJeux", "jeux.js"), script("PharmacoRegles", "arcade/regles.js"), script("PharmacoSouvenir", "arcade/souvenir.js"), mise()]); } catch (e) { ok = false; }
+  try { await Promise.all([script("PharmacoJeux", "jeux.js"), script("PharmacoRegles", "arcade/regles.js"), script("PharmacoSouvenir", "arcade/souvenir.js"), script("PharmacoMondes", "arcade/souvenir-mondes.js"), mise()]); } catch (e) { ok = false; }
   vient = false; b.disabled = false; b.textContent = "Jouer"; if (!ok) { $("#ja-sco").textContent = "Le jeu n'a pas pu se charger : réessayez."; return; } if (absent() || partie) return;
   const ici = partie = { noel: 1 }, z = $("#ja-hs"), zone = $("#ja-zone"); musique();
-  PharmacoSouvenir.ouvrir({ z, jeux: JEUX, h, prudent, fermer, viser, clavier: f => { clavier = f; }, lancer: (n, titre, fin, niv) => PharmacoBilan.rideau({ sur: niv ? "Niveau" : "Noël", gros: niv ? niv.n + 1 : "2026", mot: h(titre) }, () => {
-    if (partie !== ici) return; z.classList.remove("vu"); z.innerHTML = ""; document.documentElement.style.overflow = ""; document.documentElement.classList.add("eg-plein"); zone.classList.add("jeu", "noel"); $("#ja-info").innerHTML = niv ? "<b>Niveau " + (niv.n + 1) + " : " + h(titre) + "</b>Objectif : " + h(niv.objectif) : "<b>" + h(titre) + "</b>Noël 2026, hors classement";
+  PharmacoSouvenir.ouvrir({ z, jeux: JEUX, h, prudent, fermer, viser, clavier: f => { clavier = f; }, lancer: (n, titre, fin, niv) => PharmacoBilan.rideau({ sur: "Niveau", gros: niv.n + 1, mot: h(niv.lieu) }, () => {
+    if (partie !== ici) return; z.classList.remove("vu"); z.innerHTML = ""; document.documentElement.style.overflow = ""; document.documentElement.classList.add("eg-plein"); zone.classList.add("jeu", "noel"); $("#ja-info").innerHTML = "<b>Niveau " + (niv.n + 1) + " : " + h(niv.lieu) + "</b>Objectif : " + h(niv.objectif);
     // Un niveau pose ses réglages dans jeux.js, comme niveau() ; nettoyer() les rend. Son tableau final est passé d'un geste : le bilan de la salle suit.
-    if (niv) { zone.classList.add("niv"); const C = PharmacoJeux._coeur[niv.cle], avant = {}; Object.keys(niv.regles).forEach(k => (avant[k] = C[k])); Object.assign(C, niv.regles); rendreReglages = () => Object.assign(C, avant); } if (oterCadre) oterCadre(); oterCadre = PharmacoBilan.cadre(zone, { gestes: [], sym: sym(SOUVENIR), tube });
+    zone.classList.add("niv"); { const C = PharmacoJeux._coeur[niv.cle], avant = {}; Object.keys(niv.regles).forEach(k => (avant[k] = C[k])); Object.assign(C, niv.regles); rendreReglages = () => Object.assign(C, avant); } if (oterCadre) oterCadre(); oterCadre = PharmacoBilan.cadre(zone, { gestes: [], sym: sym(SOUVENIR), tube });
     let fini = false; const clore = (...x) => { if (fini) return; fini = true; quitterNoel = null; zone.classList.remove("noel", "niv"); nettoyer(); if (partie === ici) { fin(...x); musique(); } };
-    musique(); direMix(); sonner("preparer", n, 0); sonner("debut", n, 0); const arret = PharmacoJeux[n](zone, Object.assign({ fiche: !niv || niv.fiche, titre, onFin: (note, bilan, brut) => clore(note, bilan, brut) }, niv ? { duree: niv.duree } : {}));
+    musique(); direMix(); sonner("preparer", n, 0); sonner("debut", n, 0); const arret = niv.partir(zone, () => PharmacoJeux[n](zone, { fiche: niv.fiche, titre, duree: niv.duree, onFin: (note, bilan, brut) => clore(note, bilan, brut) }));
     stop = () => { fini = true; quitterNoel = null; zone.classList.remove("noel", "niv"); arret(); }; quitterNoel = () => { arret(); clore(); };
   }) });
 }
