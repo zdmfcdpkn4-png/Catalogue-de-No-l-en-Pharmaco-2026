@@ -66,7 +66,7 @@ const INIT = (t, jour) => { const D = Date, d = t - D.now(); Date = class extend
   }
   // Le 6 janvier : la salle se pose, lit le vrai serveur, et un score déposé y entre.
   const v = await ouvrir('2027-01-06T00:05:00+01:00', '/');
-  ok(v.vu.salle && v.vu.bornes === arcade.salle.jeux.size && v.vu.grille && appels.includes('GET 200 '), 'le 6 janvier à 0 h 05 : salle posée, ' + v.vu.bornes + ' bornes, tableau lu au vrai serveur, calendrier du concours toujours là (' + appels.join(',') + ')');
+  ok(v.vu.salle && v.vu.bornes === arcade.salle.jeux.size + 1 && v.vu.grille && appels.includes('GET 200 '), 'le 6 janvier à 0 h 05 : salle posée, ' + v.vu.bornes + ' bornes (celles du serveur et la borne souvenir, hors classement), tableau lu au vrai serveur, calendrier du concours toujours là (' + appels.join(',') + ')');
   const p = await depuisPage(v.page, PARTIE), s = await depuisPage(v.page, SCORE), g = await depuisPage(v.page);
   ok(p.s === 200 && s.s === 200 && JSON.stringify(g.j.t.bowling) === '[["CAM",2500,1,2]]' && JSON.stringify(g.j.g) === '[["CAM",1,1]]', 'le 6 : partie et score acceptés, tableau et grand chelem servis (' + JSON.stringify(g.j) + ')');
   ok(!v.errs.length, 'le 6 : aucune erreur de page ' + v.errs.join(' ; '));
