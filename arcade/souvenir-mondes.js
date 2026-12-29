@@ -3,8 +3,10 @@
    par la gamme du monde (clair, moyen et sombre gardent leur ordre) et un paysage est posé derrière l'action ; dès que le jeu passe à ses personnages, à ses
    objets et à ses compteurs, tout redevient d'origine. Le cœur du jeu (règles, tailles, trajectoires) n'est jamais touché ici.
    PharmacoMondes.MONDES : [{ nom, mur, sol, … }], neuf mondes, du niveau 2 au niveau 10.
-   PharmacoMondes.jouer(jeu, monde, zone, calme, lancer) : lancer() démarre le jeu dans zone et rend sa fonction d'arrêt ; rend une fonction d'arrêt qui
+   PharmacoMondes.jouer(jeu, monde, zone, calme, lancer, plus) : lancer() démarre le jeu dans zone et rend sa fonction d'arrêt ; rend une fonction d'arrêt qui
    ôte l'habillage. monde : 0 à 8. PharmacoMondes.vignette(monde) : une petite image du paysage (adresse data:), pour les boutons.
+   plus, facultatif (souvenir-jeux.js, tennis et minigolf) : { geste(nom, arguments), sol(ctx), mots, teintes, oter() } : chaque geste de dessin lui est montré, sol
+   peint au sol sous l'action, mots et teintes remplacent des étiquettes et des couleurs, oter est appelé à la fin de la partie.
    PharmacoMondes.vu : ce que l'habillage a trouvé dans la partie en cours (pour le banc). */
 (() => {
   const W = 360, HS = 300, TAU = 6.2832;
@@ -175,11 +177,11 @@
   };
   const P2 = typeof CanvasRenderingContext2D === "undefined" ? null : CanvasRenderingContext2D.prototype, GESTES = ["fillRect", "strokeRect", "fill", "stroke", "drawImage", "fillText", "roundRect", "translate"], vu = {};
   // Habille un contexte : calque peint à part (numéro n), ou toile principale (n = -1).
-  function vetir(ctx, G, D, J, n, calme, horloge) {
+  function vetir(ctx, G, D, J, n, calme, horloge, plus) {
     const principal = n < 0, prop = k => Object.getOwnPropertyDescriptor(P2, k), pose = { fillStyle: "", strokeStyle: "" }, murs = (principal ? J.murs : J.calque) || []; let on = principal ? !J.debut : true, image = -1, faits = [], rangs = {}, fini = false;
     // Nouvelle image : le jeu recommence par son fond, dès la première couleur posée. Un calque repeint repart de zéro (repartir).
     const repartir = () => { faits = []; rangs = {}; fini = false; on = !(principal && J.debut); }, neuf = () => { if (principal && image !== horloge.n) { image = horloge.n; repartir(); } };
-    for (const k of ["fillStyle", "strokeStyle"]) { const d = prop(k); Object.defineProperty(ctx, k, { configurable: true, get() { return d.get.call(ctx); }, set(v) { neuf(); pose[k] = v; d.set.call(ctx, on || v === J.bord ? G.versCss(v) : v); } }); }
+    for (const k of ["fillStyle", "strokeStyle"]) { const d = prop(k); Object.defineProperty(ctx, k, { configurable: true, get() { return d.get.call(ctx); }, set(v) { neuf(); if (plus && plus.teintes && plus.teintes[v]) v = plus.teintes[v]; pose[k] = v; d.set.call(ctx, on || v === J.bord ? G.versCss(v) : v); } }); }
     for (const k of ["createLinearGradient", "createRadialGradient"]) ctx[k] = function (...a) { neuf(); const d = P2[k].apply(ctx, a), aj = d.addColorStop; d.addColorStop = (u, c) => aj.call(d, u, on ? G.versCss(c) : c); return d; };
     // Le paysage : cadré par le bas, jamais déformé. Rien que des drawImage : le tracé en cours du jeu n'est pas dérangé.
     const etat = f => { ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; ctx.shadowColor = "rgba(0,0,0,0)"; f(); ctx.restore(); };
@@ -187,17 +189,18 @@
     const voler = () => { if (!J.air || calme) return; const [y0, y1] = J.air, h = y1 - y0 + 20, t = performance.now() / 1000, v = D.v; etat(() => { ctx.globalAlpha = 0.6; for (const [x, y, k, p] of D.grains) { const X = ((x + (v[2] * t + 9 * Math.sin(t * 0.7 + p)) * k) % 400 + 400) % 400 - 20, Y = ((y + v[1] * t * k) % h + h) % h + y0 - 10, q = (D.m === 5 ? 16 : 3.2 * v[3]) * k; if (Y > y0 + q && Y < y1 - q) P2.drawImage.call(ctx, D.grain, X - q / 2, Y - q / 2, q, q); } }); };
     for (const k of GESTES) { const brut = P2[k], coul = /^stroke/.test(k) ? "strokeStyle" : "fillStyle";
       ctx[k] = function (...a) {
-        neuf(); if (fini && !J.reprise) return brut.apply(ctx, a);
+        neuf(); if (plus) { if (plus.geste) plus.geste(k, a); if (k === "fillText" && plus.mots && plus.mots[a[0]]) a[0] = plus.mots[a[0]]; } if (fini && !J.reprise) return brut.apply(ctx, a);
         const r = rangs[k] = (rangs[k] || 0) + 1, no = k === "drawImage" && a[0] && a[0].noMonde !== undefined ? a[0].noMonde : -1, ok = ([g, t]) => g === k && t(a, pose[coul], ctx.lineWidth, r, no);
         if (principal && J.debut && !fini && !on && ok(J.debut)) on = true;
         if (principal && fini && ok(J.reprise)) { on = true; fini = false; ctx[coul] = pose[coul]; }
         const ici = murs.filter((m, i) => !faits[i] && (on || !principal) && ok(m[0]) && (faits[i] = 1)); if (ici.length) vu.mur = (vu.mur || 0) + 1;
         ici.forEach(m => m[7] && paysage(m)); if (k === "drawImage" && on && a[0] instanceof HTMLImageElement && a[3] >= 300) a[0] = teinter(a[0], G); const v = brut.apply(ctx, a); ici.forEach(m => m[7] || paysage(m));
-        if (principal && on && J.fin.some(ok)) { on = false; fini = true; vu.fin = (vu.fin || 0) + 1; voler(); }
+        if (principal && on && J.fin.some(ok)) { on = false; fini = true; vu.fin = (vu.fin || 0) + 1; voler(); if (plus && plus.sol) plus.sol(ctx); }
         return v;
       };
     }
-    return { repartir, oter: () => { for (const k of [...GESTES, "fillStyle", "strokeStyle", "createLinearGradient", "createRadialGradient"]) delete ctx[k]; } };
+    if (plus && plus.mots) ctx.measureText = m => P2.measureText.call(ctx, plus.mots[m] || m);
+    return { repartir, oter: () => { for (const k of [...GESTES, "measureText", "fillStyle", "strokeStyle", "createLinearGradient", "createRadialGradient"]) delete ctx[k]; } };
   }
   // Une image chargée (le couloir du septum) : repeinte une fois dans la gamme du monde.
   const TEINTES = new WeakMap();
@@ -206,14 +209,14 @@
     let c = img; try { const t = document.createElement("canvas"); t.dataset.monde = 1; t.width = img.naturalWidth; t.height = img.naturalHeight; const g = t.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, t.width, t.height), p = d.data; for (let i = 0; i < p.length; i += 4) { const q = G.versRgb(p[i], p[i + 1], p[i + 2]); p[i] = q[0]; p[i + 1] = q[1]; p[i + 2] = q[2]; } g.putImageData(d, 0, 0); c = t; } catch (e) {}
     TEINTES.set(img, { G, c }); return c;
   }
-  function jouer(jeu, m, zone, calme, lancer) {
+  function jouer(jeu, m, zone, calme, lancer, plus) {
     const J = JEUX[jeu]; if (!J || !P2 || !MONDES[m]) return lancer();
     const G = gamme(MONDES[m], J.eau), D = preparer(m), horloge = { n: 0 }, creer = document.createElement, propre = Object.prototype.hasOwnProperty.call(document, "createElement"); let n = 0, vivant = true; for (const k in vu) delete vu[k];
     // Les fonds que le jeu peint à part : reconnus à leur largeur au premier getContext, numérotés dans l'ordre, habillés s'ils font partie du décor.
     document.createElement = function (nom, o) { const e = creer.call(document, nom, o); if (String(nom).toLowerCase() === "canvas") e.getContext = function (t, q) { const c = HTMLCanvasElement.prototype.getContext.call(e, t, q); if (e.habit) e.habit.repartir(); else if (vivant && c && t === "2d" && !e.dataset.monde && e.noMonde === undefined && e.width >= 340) { e.noMonde = n++; if (!J.fonds || J.fonds(e, e.noMonde)) e.habit = vetir(c, G, D, J, e.noMonde, calme, horloge); } return c; }; return e; };
     // La toile du jeu ne paraît qu'après la fiche de départ : on la guette à chaque image, avant que le jeu y dessine. Partie finie, toile ôtée : on range tout.
-    let cv = null, oter = () => {}, arret; const finir = () => { if (!vivant) return; vivant = false; oter(); if (propre) document.createElement = creer; else delete document.createElement; };
-    const guetter = () => { if (!cv && (cv = zone.querySelector("canvas.pj-cv"))) oter = vetir(HTMLCanvasElement.prototype.getContext.call(cv, "2d"), G, D, J, -1, calme, horloge).oter; };
+    let cv = null, oter = () => {}, arret; const finir = () => { if (!vivant) return; vivant = false; oter(); if (plus && plus.oter) plus.oter(); if (propre) document.createElement = creer; else delete document.createElement; };
+    const guetter = () => { if (!cv && (cv = zone.querySelector("canvas.pj-cv"))) oter = vetir(HTMLCanvasElement.prototype.getContext.call(cv, "2d"), G, D, J, -1, calme, horloge, plus).oter; };
     const tour = () => { if (!vivant) return; horloge.n++; guetter(); if (cv && !cv.isConnected) return finir(); requestAnimationFrame(tour); }; requestAnimationFrame(tour);
     try { arret = lancer(); guetter(); } catch (e) { finir(); throw e; }
     return () => { finir(); if (arret) arret(); };

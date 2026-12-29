@@ -307,14 +307,16 @@
   // De nuit : toujours six trous, ceux du lieu puis ceux des deux lieux d'avant, et un budget qui se resserre à chaque niveau.
   const TOURNEES = LIEUX.map((L, k) => TROUS[k].concat(...[1, 2].map(d => LIEUX[(k + NB - d) % NB].trous.map(t => Object.assign({}, t, { nom: t.nom + ", reprise" })))).filter((t, i, A) => A.findIndex(q => q.nom.replace(", reprise", "") === t.nom.replace(", reprise", "")) === i).slice(0, 6));
   function plan(n) {
-    const tour = Math.floor(n / NB), L = LIEUX[n % NB], de = (tour ? TOURNEES : TROUS)[n % NB], trous = tour % 2 ? de.map(miroir) : de, par = trous.reduce((a, t) => a + t.par, 0), coups = tour ? Math.round(par * Math.max(0.5, 0.9 - 0.035 * (n - NB))) : par + L.marge;
+    const tour = Math.floor(n / NB), L = LIEUX[n % NB], de = (tour ? TOURNEES : TROUS)[n % NB], trous = tour % 2 ? de.map(miroir) : de, par = trous.reduce((a, t) => a + t.par, 0), coups = tour ? Math.round(par * Math.max(0.5, 1.15 - 0.05 * (n - NB))) : par + L.marge;
     // Ce que rapporte chaque chose à ce niveau. Un coup de trop coûte ce que vaut un coup gardé (COUP) : un sans-faute dépasse 2 500, deux coups perdus laissent l'or.
     const nb = trous.length, prix = { trou: PTS.trous / nb, un: PTS.uns / nb, or: PTS.or / trous.reduce((a, t) => a + (t.or || []).length, 0), temps: PTS.temps / nb, coup: tour ? Math.min(190, 1080 / Math.max(1, coups - 0.42 * par)) : COUP[n] };
     return { n, tour, L, trous, par, coups, prix, coef: 1 + n / 2, nuit: tour > 0, vue: Math.max(70, 190 - 12 * n), titre: tour ? "Nuit : " + L.titre.replace(/^(La|Le|Les|L')\s?/, (m) => m.toLowerCase()) : L.titre, nouveau: tour === 1 && n === NB ? "Le parcours recommence de nuit, en miroir" : tour ? "" : L.nouveau || "" };
   }
   const terrainDe = (n, i) => { const v = Math.floor(n / NB), c = (v % 2) + (v ? "n" : "") + "/" + n % NB + "/" + i; let T = CACHE.get(c); if (!T) { T = terrain(plan(n).trous[i], LIEUX[n % NB]); CACHE.set(c, T); if (CACHE.size > 8 && typeof window !== "undefined") CACHE.delete(CACHE.keys().next().value); } return T; };
   function creer(n, memoire) { const p = plan(n), s = { p, n, i: 0, t: 0, temps: 0, coups: 0, coupsT: 0, reste: p.coups, trous: 0, carte: [], or: 0, uns: 0, plouf: 0, bas: 0, secours: memoire && memoire.secours || 0, score: 0, retenu: 0, parts: { trous: 0, prime: 0, coups: 0, uns: 0, or: 0, temps: 0, chemin: 0 }, tTrou: 0, tPret: 0, hatifs: 0, hatifT: 0, evts: [], pause: 0, fini: false, reussi: false, acc: 0 }; installer(s, 0); return s; }
-  function installer(s, i) { s.i = i; s.T = terrainDe(s.n, i); s.b = balle(s.T); s.sur = [s.b.x, s.b.y]; s.coupsT = 0; s.gel = (s.T.p.or || []).map(o => o.slice()); s.penT = 0; s.approche = 0; s.tTrou = s.temps; s.tPret = 0; s.hatifT = 0; }
+  // Le trou rétrécit d'un niveau à l'autre, de 14 à 11,5 de rayon (conseil transmis par le pharmacien, 30 décembre) : la physique et le dessin lisent la même valeur.
+  const rayonTrou = n => Math.max(11.5, 14 - 0.28 * n);
+  function installer(s, i) { REG.RT = rayonTrou(s.n); s.i = i; s.T = terrainDe(s.n, i); s.b = balle(s.T); s.sur = [s.b.x, s.b.y]; s.coupsT = 0; s.gel = (s.T.p.or || []).map(o => o.slice()); s.penT = 0; s.approche = 0; s.tTrou = s.temps; s.tPret = 0; s.hatifT = 0; }
   const pret = s => !s.fini && s.pause <= 0 && s.b.etat === "pose" && s.reste > 0;
   // Un coup parti moins de POSE secondes après l'arrêt de la balle n'a pas été visé : le trou compte, mais ni la vitesse, ni le trou en un, ni ce coup au partage des coups gardés. Marteler ne paie pas.
   const POSE = 0.45;
