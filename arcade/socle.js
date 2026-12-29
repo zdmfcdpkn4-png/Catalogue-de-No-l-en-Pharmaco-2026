@@ -48,6 +48,23 @@
     return () => { vivant = false; };
   }
   const GARDES = ["selectstart", "contextmenu", "copy", "cut", "paste", "dragstart"], STYLES_GARDE = ["userSelect", "webkitUserSelect", "webkitTouchCallout"];
+  // Pendant une partie, la page ne bouge pas, quels que soient le nombre de doigts et l'endroit touché : ni défilement, ni zoom à deux doigts,
+  // ni rebond (demande du pharmacien, 29 décembre). Un doigt seul sur un bouton garde son clic. Les évènements de pointeur des jeux continuent d'arriver.
+  const PAGE_G = ["touchstart", "touchmove", "gesturestart", "gesturechange"], FIGE = ["touchAction", "overscrollBehavior"];
+  const figer = () => {
+    const D = document, st = D.documentElement.style, avant = FIGE.map(k => st[k]), opt = { capture: true, passive: false }; let poses = 0, fini = false;
+    const non = e => {
+      if (e.touches) poses = e.touches.length;
+      // Partie finie : l'écran de résultats répond tout de suite ; seul un geste à plusieurs doigts commencé en jeu reste retenu.
+      if (fini && (e.type === "touchstart" || poses < 2)) { if (poses < 2) oter(); return; }
+      if (e.cancelable && !(poses < 2 && e.touches && e.target.closest && e.target.closest("button,a,input,select,textarea,label"))) e.preventDefault();
+    };
+    const leve = e => { poses = e.touches.length; if (fini && !poses) oter(); };
+    const oter = () => { PAGE_G.forEach(t => D.removeEventListener(t, non, opt)); ["touchend", "touchcancel"].forEach(t => D.removeEventListener(t, leve, true)); };
+    PAGE_G.forEach(t => D.addEventListener(t, non, opt)); ["touchend", "touchcancel"].forEach(t => D.addEventListener(t, leve, true)); FIGE.forEach(k => { st[k] = "none"; });
+    // En fin de partie, les doigts encore posés sont tenus jusqu'à ce qu'ils se lèvent.
+    return () => { fini = true; FIGE.forEach((k, i) => { st[k] = avant[i]; }); if (!poses) oter(); };
+  };
   const garder = el => {
     const avant = STYLES_GARDE.map(k => el.style[k]), non = e => e.preventDefault();
     STYLES_GARDE.forEach(k => { el.style[k] = "none"; });
@@ -58,8 +75,9 @@
     const tact = e => { if (e.cancelable && e.target && e.target.classList && e.target.classList.contains("pj-cv")) e.preventDefault(); };
     const TACT_G = ["touchstart", "touchend"], OPT_G = { capture: true, passive: false };
     TACT_G.forEach(t => el.addEventListener(t, tact, OPT_G));
+    const rouvrir = figer();
     let rendu = false;
-    return () => { if (rendu) return; rendu = true; TACT_G.forEach(t => el.removeEventListener(t, tact, OPT_G)); GARDES.forEach(t => el.removeEventListener(t, non, true)); STYLES_GARDE.forEach((k, i) => { el.style[k] = avant[i]; }); };
+    return () => { if (rendu) return; rendu = true; rouvrir(); TACT_G.forEach(t => el.removeEventListener(t, tact, OPT_G)); GARDES.forEach(t => el.removeEventListener(t, non, true)); STYLES_GARDE.forEach((k, i) => { el.style[k] = avant[i]; }); };
   };
   /* --- Les pictogrammes communs (demande du pharmacien, 26 décembre) : un même sens a le même signe dans toute la salle, et un signe ne veut dire qu'une chose.
      Dessins au trait sur une grille de 24, préparés une fois par taille et par couleur, puis collés. Planche : outils/arcade/pictos-planche.js.
