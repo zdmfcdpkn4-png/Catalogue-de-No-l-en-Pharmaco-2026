@@ -9,7 +9,7 @@
 .ja.ja-salle{margin:14px 0 22px}.ja .salle{border-radius:22px;border:4px solid var(--n);box-shadow:6px 6px 0 rgba(38,7,109,.22)}
 .eg-vue-enq>.ja-salle{display:none}
 .ja .regle{max-width:62ch;margin:0 auto;padding:0 18px 20px;text-align:center;font-size:.95rem;color:#D9CEF7}
-#ja-jeu{display:none}html.eg-plein #ja-jeu{display:block}#ja-jeu .eg-ill{position:fixed;background:#FFFBF2}#ja-zone .pj-fin{opacity:0!important;animation:none!important}
+#ja-jeu{display:none}html.eg-plein #ja-jeu{display:block}#ja-jeu .eg-ill{position:fixed;background:#FFFBF2}#ja-zone:not(.noel) .pj-fin{opacity:0!important;animation:none!important}
 #ja-jeu .eg-jbar{align-items:center;gap:14px;color:#FFFBF2;font-size:.95rem;line-height:1.2}#ja-jeu .eg-jbar b{display:block;color:#ECD567}#ja-jeu .eg-jbar button{min-height:44px;padding:4px 20px;border:0;border-radius:99px;background:var(--j);color:var(--n);font-weight:800}
 .ja #ja-hs.attend h2{animation:ja-at 1s steps(2) infinite}@keyframes ja-at{50%{opacity:.45}}.ja #ja-hs .err{color:#FFB3A6}
 .ja .salle{position:relative;overflow:hidden;background:#1A0550;border-block:4px solid var(--n);color:var(--c)}
@@ -97,7 +97,7 @@
 @keyframes ja-cl{50%{background:var(--o)}}
 .ja #ja-hs .jgo{margin-top:14px}
 .ja #ja-hs :focus-visible{outline-color:var(--c)}
-.ja #ja-zone .pj-fin{opacity:0!important;animation:none!important}
+.ja #ja-zone:not(.noel) .pj-fin{opacity:0!important;animation:none!important}
 @media(prefers-reduced-motion:reduce){.ja #ja-hs li.moi{animation:none}
 .ja .hs{transition:none}
 }
@@ -200,3 +200,9 @@
 .ja .dm{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;background:#12032F}.ja .dm .jr{flex:1;min-height:0;margin:0;padding:0}.ja .dm canvas{display:block;width:100%;height:100%;object-fit:cover;background:#E9E1FB}.ja .dm b{padding:.28em 0 .34em;background:#26076D;color:var(--j);font:400 .86em/1 var(--ti);text-align:center;animation:ja-dm 1s steps(1) infinite}@keyframes ja-dm{60%{color:transparent}}
 .ja #ja-hs .jf-lo{display:block;margin:0 auto 14px}
 @media(max-width:620px){#ja-jeu .eg-jbar:has(.bl-hud) button{flex:none;width:44px;padding:0;font-size:0}#ja-jeu .eg-jbar:has(.bl-hud) button::before{content:"✕";font-size:1.25rem}}
+/* Borne souvenir : menu des jeux du concours (souvenir.js). */
+.ja .hs em{font-style:normal;text-align:center;color:var(--j)}html.eg-plein:has(#ja-zone.noel){touch-action:none;overscroll-behavior:none}
+.ja .sv-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin:14px 0}
+.ja .sv-g button{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:128px;padding:10px 6px;border:2px solid var(--l);border-radius:16px;background:rgba(14,2,41,.72);color:var(--c);font:600 .86rem/1.18 "Bricolage Grotesque",sans-serif;cursor:pointer}
+.ja .sv-g button:active{transform:translateY(2px)}.ja .sv-g .sy{width:46px;height:46px;padding:6px;border-radius:50%;background:var(--r);box-sizing:border-box;flex:none}.ja .sv-g span{flex:1;display:grid;place-items:center}.ja .sv-g small{font:400 .95rem/1 var(--ti);color:var(--j)}
+@media(hover:hover){.ja .sv-g button:hover{border-color:var(--j)}}
