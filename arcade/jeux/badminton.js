@@ -52,7 +52,7 @@
     { titre: "La finale, la Championne", court: "la finale", lieu: "arene", mode: "match", adv: ["championne"], but: 5, eux: 10, d: 3.4, prime: 0.425, or: 1, feinte: 1, nouveau: "Cinq points, et un point d'or à quatre partout" },
     { titre: "Le hangar, le lance-volants", court: "le lance-volants", lieu: "hangar", mode: "patron", but: 9, sur: 40, vies: 8, d: 4, prime: 0.65, nouveau: "Une machine folle : smashs et tendus dans son capot" },
     { titre: "Le relais au filet", court: "le relais au filet", lieu: "zac", mode: "filet", adv: ["compresse"], but: 6, eux: 8, d: 5.6, prime: 0.515, nouveau: "Tout se joue court : volant trop haut, rabattez-le" },
-    { titre: "Toit de nuit, l'Inspection", court: "l'Inspection", lieu: "ville", mode: "match", adv: ["audit", "audit2"], but: 6, eux: 6, d: 8.3, prime: 0.42, vent: 0.45, seul: 1, feinte: 1, nouveau: "Seul contre deux : le trou est entre eux, ou au filet" },
+    { titre: "Toit de nuit, l'Inspection", court: "l'Inspection", lieu: "ville", mode: "match", adv: ["audit", "audit2"], but: 6, eux: 8, d: 7.3, prime: 0.42, vent: 0.45, seul: 1, feinte: 1, nouveau: "Seul contre deux : le trou est entre eux, ou au filet" },
     { titre: "L'échange sans fin", court: "l'échange sans fin", lieu: "arene", mode: "survie", adv: ["championne"], but: 30, vies: 3, d: 7.4, prime: 0.48, nouveau: "Elle renvoie tout, de plus en plus vite : tenez" },
   ];
   const SUITE = [3, 1, 7, 4, 6, 8, 5, 9, 10, 2, 11];   // au-delà des niveaux dessinés, la tournée reprend dans cet ordre, plus dure à chaque étape
@@ -78,7 +78,7 @@
   const alea = s => { let t = s.graine = s.graine + 0x6D2B79F5 | 0; t = Math.imul(t ^ t >>> 15, 1 | t); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   // À armes égales : tout ce qui vient d'en face (volants, vent, coups, fautes) se tire d'après la graine du niveau, le rang du point et celui de la frappe : pareil pour tous et à
   // chaque essai. De votre côté, le même geste donne la même frappe. TIRAGES : le tirage retenu à chaque niveau (outils/arcade/equite.js).
-  const TIRAGES = [6, 3, 8, 5, 5, 6, 2, 0, 3, 6, 4, 0];
+  const TIRAGES = [6, 3, 8, 5, 5, 6, 2, 0, 3, 6, 5, 0];
   const fige = (s, k, f) => { const g = s.graine; let h = Math.imul(s.base + (s.T.duel ? s.pour + s.contre : s.T.mode === "survie" ? s.pour + 211 * s.vies : s.servis) * 613 + s.ech * (s.T.duel ? 31 : 0) + k * 104729, 0x9E3779B1); h ^= h >>> 15; s.graine = Math.imul(h, 0x85EBCA6B) | 0; const v = f(); s.graine = g; return v; };
   const gauss = s => (alea(s) + alea(s) + alea(s) + alea(s) - 2) * 1.7;
   const joueur = (id, x, z, v, qui) => ({ id, x, z, hx: x, hz: z, cx: x, cz: z, vx: 0, vz: 0, v, y: 0, attend: 0, saut: null, geste: null, qui: qui || null, humeur: 0, arme: -9 });
