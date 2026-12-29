@@ -19,7 +19,7 @@ const TEINTES = ["#EC7739", "#ECD567", "#E5B4D9", "#7FC8E8", "#B9A6F0"];
 const SPIRALE = '<svg viewBox="-100 -100 200 200" aria-hidden="true">' + Array.from({ length: 6 }, (_, b) => { const pt = (t, k) => { const r = 9 + 88 * t, a = b * Math.PI / 3 + 3.5 * Math.pow(t, .7) + k * (1 - t * .5); return (r * Math.cos(a)).toFixed(1) + " " + (r * Math.sin(a)).toFixed(1); }, T = Array.from({ length: 17 }, (_, i) => i / 16); return '<path d="M' + T.map(t => pt(t, 0)).join("L") + "L" + T.reverse().map(t => pt(t, .3 * Math.sin(Math.PI * t) + .03)).join("L") + 'Z" fill="' + ["#FFE27A", "#A488FF", "#F2A9DF"][b % 3] + '" fill-opacity=".9"/>'; }).join("") + "</svg>";
 const COMETE = '<svg viewBox="-100 -100 200 200" aria-hidden="true" fill="none">' + [["#FFE27A", 0], ["#F2A9DF", Math.PI]].map(([k, a0]) => Array.from({ length: 12 }, (_, i) => { const a = a0 + i * .19, b = a + .192, pt = z => (92 * Math.cos(z)).toFixed(1) + " " + (92 * Math.sin(z)).toFixed(1); return '<path d="M' + pt(a) + "A92 92 0 0 1 " + pt(b) + '" stroke="' + k + '" stroke-width="' + (8 - i * .55).toFixed(1) + '" stroke-opacity="' + (.95 * Math.pow(1 - i / 12, 1.3)).toFixed(2) + '"/>'; }).join("")).join("") + "</svg>";
 // La borne souvenir ferme l'anneau ; elle n'est pas dans JEUX, donc ni au grand chelem, ni aux coupes, ni aux statistiques.
-const SOUVENIR = { n: "noel2026", t: "Pharmacogames de Noël 2026", p: "Les jeux du concours, comme en décembre.", d: '<path d="M12 1.5l5 6.500h-2.600l4 5h-2.900l4.500 5.500H4l4.500-5.500H5.600l4-5H7z" fill="#3FA37A"/><path d="M10.300 18.500h3.400V22h-3.400z" fill="#EC7739"/><circle cx="10.500" cy="11" r="1" fill="#ECD567"/><circle cx="13.600" cy="15.200" r="1" fill="#ECD567"/>' };
+const SOUVENIR = { n: "noel2026", t: "Pharmacogames de Noël 2026", p: "Les jeux du concours, et dix niveaux chacun.", d: '<path d="M12 1.5l5 6.500h-2.600l4 5h-2.900l4.500 5.500H4l4.500-5.500H5.600l4-5H7z" fill="#3FA37A"/><path d="M10.300 18.500h3.400V22h-3.400z" fill="#EC7739"/><circle cx="10.500" cy="11" r="1" fill="#ECD567"/><circle cx="13.600" cy="15.200" r="1" fill="#ECD567"/>' };
 const L = JEUX.concat(SOUVENIR), bornes = JEUX.length;
 const N = L.length, PAS = 360 / N, mod = (a, n) => ((a % n) + n) % n;
 
@@ -198,14 +198,16 @@ async function jouer() {
 let quitterNoel = null;
 async function souvenir() {
   const b = $("#ja-jouer"); vient = true; b.disabled = true; b.textContent = "Mise sous tension…"; let ok = true;
-  try { await Promise.all([script("PharmacoJeux", "jeux.js"), script("PharmacoSouvenir", "arcade/souvenir.js"), mise()]); } catch (e) { ok = false; }
+  try { await Promise.all([script("PharmacoJeux", "jeux.js"), script("PharmacoRegles", "arcade/regles.js"), script("PharmacoSouvenir", "arcade/souvenir.js"), mise()]); } catch (e) { ok = false; }
   vient = false; b.disabled = false; b.textContent = "Jouer"; if (!ok) { $("#ja-sco").textContent = "Le jeu n'a pas pu se charger : réessayez."; return; } if (absent() || partie) return;
   const ici = partie = { noel: 1 }, z = $("#ja-hs"), zone = $("#ja-zone"); musique();
-  PharmacoSouvenir.ouvrir({ z, jeux: JEUX, h, calme, prudent, fermer, clavier: f => { clavier = f; }, lancer: (n, titre, fin) => PharmacoBilan.rideau({ sur: "Noël", gros: "2026", mot: h(titre) }, () => {
-    if (partie !== ici) return; z.classList.remove("vu"); z.innerHTML = ""; document.documentElement.style.overflow = ""; document.documentElement.classList.add("eg-plein"); zone.classList.add("jeu", "noel"); $("#ja-info").innerHTML = "<b>" + h(titre) + "</b>Noël 2026, hors classement"; if (oterCadre) oterCadre(); oterCadre = PharmacoBilan.cadre(zone, { gestes: [], sym: sym(SOUVENIR), tube });
-    let fini = false; const clore = (...x) => { if (fini) return; fini = true; quitterNoel = null; zone.classList.remove("noel"); nettoyer(); if (partie === ici) { fin(...x); musique(); } };
-    musique(); direMix(); sonner("preparer", n, 0); sonner("debut", n, 0); const arret = PharmacoJeux[n](zone, { fiche: true, titre, onFin: (note, bilan) => clore(note, bilan) });
-    stop = () => { fini = true; quitterNoel = null; zone.classList.remove("noel"); arret(); }; quitterNoel = () => { arret(); clore(); };
+  PharmacoSouvenir.ouvrir({ z, jeux: JEUX, h, prudent, fermer, viser, clavier: f => { clavier = f; }, lancer: (n, titre, fin, niv) => PharmacoBilan.rideau({ sur: niv ? "Niveau" : "Noël", gros: niv ? niv.n + 1 : "2026", mot: h(titre) }, () => {
+    if (partie !== ici) return; z.classList.remove("vu"); z.innerHTML = ""; document.documentElement.style.overflow = ""; document.documentElement.classList.add("eg-plein"); zone.classList.add("jeu", "noel"); $("#ja-info").innerHTML = niv ? "<b>Niveau " + (niv.n + 1) + " : " + h(titre) + "</b>Objectif : " + h(niv.objectif) : "<b>" + h(titre) + "</b>Noël 2026, hors classement";
+    // Un niveau pose ses réglages dans jeux.js, comme niveau() ; nettoyer() les rend. Son tableau final est passé d'un geste : le bilan de la salle suit.
+    if (niv) { zone.classList.add("niv"); const C = PharmacoJeux._coeur[niv.cle], avant = {}; Object.keys(niv.regles).forEach(k => (avant[k] = C[k])); Object.assign(C, niv.regles); rendreReglages = () => Object.assign(C, avant); } if (oterCadre) oterCadre(); oterCadre = PharmacoBilan.cadre(zone, { gestes: [], sym: sym(SOUVENIR), tube });
+    let fini = false; const clore = (...x) => { if (fini) return; fini = true; quitterNoel = null; zone.classList.remove("noel", "niv"); nettoyer(); if (partie === ici) { fin(...x); musique(); } };
+    musique(); direMix(); sonner("preparer", n, 0); sonner("debut", n, 0); const arret = PharmacoJeux[n](zone, Object.assign({ fiche: !niv || niv.fiche, titre, onFin: (note, bilan, brut) => clore(note, bilan, brut) }, niv ? { duree: niv.duree } : {}));
+    stop = () => { fini = true; quitterNoel = null; zone.classList.remove("noel", "niv"); arret(); }; quitterNoel = () => { arret(); clore(); };
   }) });
 }
 const quitter = () => { if (!partie && !$("#ja-hs").innerHTML) return; if (stop) stop(); if (finPd) finPd(); fermer(); };
@@ -261,7 +263,7 @@ function niveau() {
   } });
 }
 // Le tableau final commun (note sur 10) est passé d'un geste : l'écran d'arcade le remplace.
-const obs = new MutationObserver(() => { const f = $("#ja-zone:not(.noel) .pj-fin"); if (f && !f._vu) { f._vu = 1; setTimeout(() => f.click(), 560); } }); obs.observe($("#ja-zone"), { childList: true });
+const obs = new MutationObserver(() => { const f = $("#ja-zone:not(.noel) .pj-fin,#ja-zone.niv .pj-fin"); if (f && !f._vu) { f._vu = 1; setTimeout(() => f.click(), 560); } }); obs.observe($("#ja-zone"), { childList: true });
 function bilanNiveau(ok, pts, detail, dur, stats) {
   if (partie.coupe) { const f = partie.coupe; partie = { cp: 1 }; musique(); return f({ reussi: ok, pts, detail }); }
   const moi = partie, n = moi.n, record = marquer(moi.g.n, n, pts); moi.total += pts; if (!ok) return finPartie(false, detail, pts); const z = $("#ja-hs"), M = gagnee(pts, n); moi.stats[M[3]] = (moi.stats[M[3]] || 0) + 1; moi.elan = M[0] >= .8; z.classList.add("vu"); document.documentElement.style.overflow = "hidden"; musique();
