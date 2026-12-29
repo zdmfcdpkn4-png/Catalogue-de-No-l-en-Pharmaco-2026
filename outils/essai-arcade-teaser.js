@@ -22,7 +22,7 @@ const HORLOGE = t => { const D = Date, d = t - D.now(); Date = class extends D {
   v = await ouvrir(tel, '/?teaser=essai&noel=non', Date.UTC(2027, 0, 2, 11)); let e = v.p.locator('.jc-une.at');
   dit(await e.count() === 1 && await e.isVisible(), 'essai : l\'affiche est habillée et visible');
   const txt = await e.innerText();
-  dit(/Salle d'arcade/.test(txt) && /6 janvier/.test(txt) && /47\s*bornes/.test(txt) && /13\s*coupes/.test(txt), 'titre, date, 47 bornes et 13 coupes');
+  dit(/Salle d'arcade/.test(txt) && /6 janvier/.test(txt) && /48\s*bornes/.test(txt) && /13\s*coupes/.test(txt), 'titre, date, 48 bornes et 13 coupes');
   dit(await e.locator('a').count() === 0 && await e.evaluate(x => x.tagName) === 'DIV', 'aucun lien : simple annonce');
   const h = async () => v.p.evaluate(() => [...document.querySelectorAll('.at-h b')].map(b => b.textContent).join(':'));
   const h1 = await h(); dit(/^03:11:59:5\d$/.test(h1), 'décompte du 2 janvier à midi : 3 j 11 h 59 min (' + h1 + ')');
@@ -43,7 +43,7 @@ const HORLOGE = t => { const D = Date, d = t - D.now(); Date = class extends D {
   // 5. Coupures et mouvement réduit.
   v = await ouvrir(tel, '/?teaser=essai&arcade=non&noel=non'); dit(await v.p.locator('.jc-une').count() === 0, '?arcade=non coupe tout'); await v.c.close();
   v = await ouvrir({ ...tel, reducedMotion: 'reduce' }, '/?teaser=essai&noel=non');
-  dit(await v.p.evaluate(() => getComputedStyle(document.querySelector('.at-t b')).animationName === 'none' && document.querySelector('[data-n="47"]').textContent === '47'), 'mouvement réduit : néon fixe, chiffres posés'); await v.c.close();
+  dit(await v.p.evaluate(() => getComputedStyle(document.querySelector('.at-t b')).animationName === 'none' && document.querySelector('[data-n="48"]').textContent === '48'), 'mouvement réduit : néon fixe, chiffres posés'); await v.c.close();
   v = await ouvrir({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 }, '/?teaser=essai&noel=non', Date.UTC(2027, 0, 2, 11)); await v.p.waitForTimeout(1200);
   await v.p.locator('.jc-une.at').screenshot({ path: path.join(out, 'teaser-ordi.png') }); await v.p.screenshot({ path: path.join(out, 'page-ordi.png') }); await v.c.close();
   await br.close(); srv.close(); console.log(ok + ' / ' + (ok + ko) + ' contrôles réussis'); process.exit(ko ? 1 : 0);
