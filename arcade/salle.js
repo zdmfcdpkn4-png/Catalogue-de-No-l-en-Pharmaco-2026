@@ -20,7 +20,10 @@ const SPIRALE = '<svg viewBox="-100 -100 200 200" aria-hidden="true">' + Array.f
 const COMETE = '<svg viewBox="-100 -100 200 200" aria-hidden="true" fill="none">' + [["#FFE27A", 0], ["#F2A9DF", Math.PI]].map(([k, a0]) => Array.from({ length: 12 }, (_, i) => { const a = a0 + i * .19, b = a + .192, pt = z => (92 * Math.cos(z)).toFixed(1) + " " + (92 * Math.sin(z)).toFixed(1); return '<path d="M' + pt(a) + "A92 92 0 0 1 " + pt(b) + '" stroke="' + k + '" stroke-width="' + (8 - i * .55).toFixed(1) + '" stroke-opacity="' + (.95 * Math.pow(1 - i / 12, 1.3)).toFixed(2) + '"/>'; }).join("")).join("") + "</svg>";
 // La borne souvenir ferme l'anneau ; elle n'est pas dans JEUX, donc ni au grand chelem, ni aux coupes, ni aux statistiques.
 const SOUVENIR = { n: "noel2026", t: "Pharmacogames de Noël 2026", p: "Les jeux du concours, et dix niveaux chacun.", d: '<path d="M12 1.5l5 6.500h-2.600l4 5h-2.900l4.500 5.500H4l4.500-5.500H5.600l4-5H7z" fill="#3FA37A"/><path d="M10.300 18.500h3.400V22h-3.400z" fill="#EC7739"/><circle cx="10.500" cy="11" r="1" fill="#ECD567"/><circle cx="13.600" cy="15.200" r="1" fill="#ECD567"/>' };
-const L = JEUX.concat(SOUVENIR), bornes = JEUX.length;
+// Interrupteur : false retire la borne de l'anneau (ni affiche, ni souvenir.js). Éteint à la demande du pharmacien (29 décembre : pas de publication
+// de la borne le 31) ; true pour l'allumer. Le banc l'allume par window.PharmacoBorneNoel = true.
+const BORNE_NOEL = false;
+const L = BORNE_NOEL || window.PharmacoBorneNoel === true ? JEUX.concat(SOUVENIR) : JEUX, bornes = JEUX.length;
 const N = L.length, PAS = 360 / N, mod = (a, n) => ((a % n) + n) % n;
 
 // Palmarès : vingt lignes par borne au plus, les cinq premières sur l'écran de la borne, [initiales, score, niveau], en points d'arcade (même échelle pour tous, niveaux.js).
