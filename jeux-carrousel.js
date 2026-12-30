@@ -69,7 +69,7 @@
     const c = cleEnv(); ranger(c, file(c).concat(Object.assign({ id: Array.from(crypto.getRandomValues(new Uint8Array(9)), v => v.toString(36).padStart(2, "0")).join(""), jeu }, o)).slice(-20)); return envoyer();
   };
   // Envoi des parties (demande de la session parente, 30 décembre) : chacune attend sur l'appareil, au nom de qui l'a jouée (vingt au plus), et n'en sort qu'à la
-  // réponse du serveur. Coupure ou erreur 5xx : renvoyée à la partie suivante ou à la prochaine lecture du tableau. Refus 4xx : abandonnée.
+  // réponse du serveur. Coupure ou erreur 5xx : renvoyée à la partie suivante ou à la prochaine lecture du tableau. Code périmé (401) : gardée jusqu'à la prochaine connexion. Autre refus 4xx, donc de la partie elle-même : abandonnée.
   // id, le même à chaque renvoi : si seule la réponse s'est perdue, le serveur reconnaît la partie et ne la compte pas deux fois.
   const memoire = {}, cleEnv = () => (acces().cle ? acces().cle("pm-arcade-envoi") : "pm-arcade-envoi"), file = c => { if (memoire[c]) return memoire[c]; try { const L = JSON.parse(localStorage.getItem(c)); return Array.isArray(L) ? L : []; } catch (e) { return []; } };
   const ranger = (c, L) => { try { L.length ? localStorage.setItem(c, JSON.stringify(L)) : localStorage.removeItem(c); delete memoire[c]; } catch (e) { memoire[c] = L; } };
@@ -77,8 +77,8 @@
     const m = joueur(), code = acces() && acces().code(); if (!commun || !m || !code) return; const c = cleEnv();
     for (let x; (x = file(c)[0]) && joueur() && joueur().pseudo === m.pseudo;) {
       let r; try { r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined, body: JSON.stringify(Object.assign({ action: "partie", code, prenom: m.pseudo }, x, INI() ? { initiales: INI() } : {})) }); } catch (e) { return; }
-      if (r.status >= 500) return; ranger(c, file(c).filter(y => y.id !== x.id));
-      const j = await r.json().catch(() => ({})); if (Array.isArray(j.g)) G = j.g;
+      const j = await r.json().catch(() => ({})); if (r.status >= 500 || r.status === 401 || j.error === "avenir") return; ranger(c, file(c).filter(y => y.id !== x.id));
+      if (Array.isArray(j.g)) G = j.g;
     }
   }
   let envoi = Promise.resolve(); const envoyer = () => (envoi = envoi.then(vider).catch(() => {})); // un envoi à la fois
