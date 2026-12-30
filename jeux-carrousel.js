@@ -9,7 +9,7 @@
    la partie (0 aucune, 1 bronze, 2 argent, 3 or, 4 platine ; facultative, absente = 0) ; ni nom ni pseudo.
    POST { code, prenom, jeu, score, niveau, initiales, medaille } -> 200 { t }, 401 code, 403 avenir (avant le 6 janvier) ou joueur (sans fiche),
    400 jeu, score, initiales ou prises (initiales d'un autre joueur). Score : multiple de 10, 3 000 x (1 + n/2) au plus par niveau joué (n = 0 au premier).
-   POST { action: "partie", code, prenom, jeu, score, niveau, duree, stats: { clé: entier }, initiales? } -> 200 { g } : à chaque partie finie ;
+   POST { action: "partie", code, prenom, jeu, score, niveau, duree, stats: { clé: entier }, initiales?, id? } -> 200 { g } : à chaque partie finie ; id déjà reçu : rien n'est recompté ;
    statistiques du joueur (clés du jeu, plus quatre communes à toutes les bornes : mbr, mar, mor, mpl, niveaux médaillés), et grand chelem g (dix premiers : initiales, points, bornes jouées). Points : somme sur les 47 bornes du meilleur
    niveau atteint par le joueur, dix au plus par borne, 470 au plus ; à égalité, la plus grande somme de meilleurs scores. Un joueur qui n'a
    encore jamais donné d'initiales n'y paraît pas.
@@ -31,6 +31,7 @@
   async function lire() {
     frais = false; if (!commun) T = siens(); let r = await fetch(API, { cache: "no-store" }); const j = r.ok ? await r.json().catch(() => null) : null;
     if (j && j.t) { commun = frais = true; T = j.t; G = Array.isArray(j.g) ? j.g : []; C = Array.isArray(j.c) ? j.c : []; B = Array.isArray(j.b) ? j.b : []; S7 = j.w && Array.isArray(j.w.j) ? j.w : null; } // une panne passagère ne renvoie pas les scores sur l'appareil
+    if (frais) envoyer(); // parties restées sur l'appareil
     if (r.ok) noter(r); else { r = await fetch("/api/enigme", { cache: "no-store" }); if (r.ok) noter(r); } // une page 404 gardée en cache donnerait une vieille heure
   }
   const scores = {
@@ -64,9 +65,23 @@
   scores.partie = (jeu, o) => {
     const S = mesStats(), x = S[jeu] || (S[jeu] = { p: 0, t: 0, b: 0, n: 0, s: 0, d: [], k: {} }); x.p++; x.t += o.duree; x.b = Math.max(x.b, o.score); x.n = Math.max(x.n, o.niveau); x.s += o.score; x.d = x.d.concat(o.score).slice(-20);
     for (const c in o.stats) { const v = x.k[c] || (x.k[c] = [0, 0]); v[0] += o.stats[c]; v[1] = Math.max(v[1], o.stats[c]); } try { localStorage.setItem(cleSt(), JSON.stringify(S)); } catch (e) {}
-    const m = joueur(), code = acces() && acces().code(); if (commun && m && code) return fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.assign({ action: "partie", code, prenom: m.pseudo, jeu }, o, INI() ? { initiales: INI() } : {})) }).then(r => r.json()).then(j => { if (Array.isArray(j.g)) G = j.g; }).catch(() => {});
-    return Promise.resolve();
+    if (!joueur()) return Promise.resolve();
+    const c = cleEnv(); ranger(c, file(c).concat(Object.assign({ id: Array.from(crypto.getRandomValues(new Uint8Array(9)), v => v.toString(36).padStart(2, "0")).join(""), jeu }, o)).slice(-20)); return envoyer();
   };
+  // Envoi des parties (demande de la session parente, 30 décembre) : chacune attend sur l'appareil, au nom de qui l'a jouée (vingt au plus), et n'en sort qu'à la
+  // réponse du serveur. Coupure ou erreur 5xx : renvoyée à la partie suivante ou à la prochaine lecture du tableau. Refus 4xx : abandonnée.
+  // id, le même à chaque renvoi : si seule la réponse s'est perdue, le serveur reconnaît la partie et ne la compte pas deux fois.
+  const memoire = {}, cleEnv = () => (acces().cle ? acces().cle("pm-arcade-envoi") : "pm-arcade-envoi"), file = c => { if (memoire[c]) return memoire[c]; try { const L = JSON.parse(localStorage.getItem(c)); return Array.isArray(L) ? L : []; } catch (e) { return []; } };
+  const ranger = (c, L) => { try { L.length ? localStorage.setItem(c, JSON.stringify(L)) : localStorage.removeItem(c); delete memoire[c]; } catch (e) { memoire[c] = L; } };
+  async function vider() {
+    const m = joueur(), code = acces() && acces().code(); if (!commun || !m || !code) return; const c = cleEnv();
+    for (let x; (x = file(c)[0]) && joueur() && joueur().pseudo === m.pseudo;) {
+      let r; try { r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined, body: JSON.stringify(Object.assign({ action: "partie", code, prenom: m.pseudo }, x, INI() ? { initiales: INI() } : {})) }); } catch (e) { return; }
+      if (r.status >= 500) return; ranger(c, file(c).filter(y => y.id !== x.id));
+      const j = await r.json().catch(() => ({})); if (Array.isArray(j.g)) G = j.g;
+    }
+  }
+  let envoi = Promise.resolve(); const envoyer = () => (envoi = envoi.then(vider).catch(() => {})); // un envoi à la fois
 
   scores.statsServeur = async () => {
     const m = joueur(), code = acces() && acces().code(); if (!commun || !m || !code) return null;
