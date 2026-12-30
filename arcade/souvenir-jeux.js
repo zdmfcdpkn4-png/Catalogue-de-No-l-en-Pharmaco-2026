@@ -190,10 +190,19 @@
   // Un seul montage à la fois : le précédent rend toujours ses tables avant que le suivant pose les siennes.
   let oterDernier = null;
   function monter(jeu, n, coeur) {
-    if (oterDernier) oterDernier(); const x = n < 1 || n > 9 ? null : jeu === "tennis" ? tennis(n, coeur.REGL_TENNIS) : jeu === "minigolf" ? minigolf(n, coeur.REGL_MINIGOLF, coeur) : jeu === "bowling" && window.PharmacoSouvenirBowling ? { jeu: PharmacoSouvenirBowling.jouer(n, coeur), oter() {} } : null; if (!x) return null;
+    if (oterDernier) oterDernier(); const x = n < 1 || n > 9 ? null : jeu === "tennis" ? tennis(n, coeur.REGL_TENNIS) : jeu === "minigolf" ? minigolf(n, coeur.REGL_MINIGOLF, coeur) : jeu === "bowling" && window.PharmacoSouvenirBowling ? { jeu: PharmacoSouvenirBowling.jouer(n, coeur), oter() {} } : window.PharmacoSouvenirTerrains ? PharmacoSouvenirTerrains.monter(jeu, n, coeur) : null; if (!x) return null;
     const o = x.oter, une = () => { if (oterDernier !== une) return; oterDernier = null; o(); }; x.oter = oterDernier = une; return x;
   }
   // Ce que le rideau et le bilan disent du niveau en plus du décor (l'adversaire du tennis), et ce qui change d'un niveau à l'autre.
   const sous = (jeu, n) => (jeu === "tennis" && n ? "contre " + ADVERSAIRES.nom[n - 1] : ""), DUR = { tennis: "L'automate lit plus tôt, anticipe mieux, se trompe moins, et s'adapte entre deux points", minigolf: "Cinq trous neufs à chaque niveau, des obstacles de plus en plus vifs, un trou plus étroit", bowling: "Une piste plus longue à chaque niveau, de nouveaux obstacles, des flacons disposés autrement" };
-  window.PharmacoSouvenirJeux = { monter, sous, DUR, ADVERSAIRES, PARCOURS, RT, automate, parcours, gains, YJ };
+  if (window.PharmacoSouvenirTerrains) Object.assign(DUR, PharmacoSouvenirTerrains.DUR);
+  // Avant la partie, chrono pas encore lancé : ce que ce niveau a de nouveau (x.dit). Rend une fonction qui retire la fiche.
+  function annoncer(zone, titre, dit, lancer) {
+    const d = document.createElement("div"), b = document.createElement("button"), h = document.createElement("b"); let fait = false; d.className = "pj-fiche"; d.style.cssText = "position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;width:calc(100vw - 28px);max-width:420px;margin:0;padding:22px 18px 20px;box-shadow:0 0 0 100vmax rgba(18,3,58,.55);border:3px solid #ECD567;border-radius:20px;background:#26076D;color:#FFFBF2;text-align:center;font-weight:700;font-size:1.02rem;line-height:1.35;font-family:inherit";
+    h.textContent = titre; h.style.cssText = "display:block;margin-bottom:12px;color:#ECD567;font-size:1.4rem;line-height:1.15"; d.append(h); for (const m of dit) { const p = document.createElement("p"); p.textContent = m.replace(/ ([:;!?])/g, "\u00a0$1"); p.style.cssText = "margin:0 0 8px;text-wrap:balance"; d.append(p); }
+    b.type = "button"; b.textContent = "Touchez pour jouer"; b.style.cssText = "margin-top:10px;padding:10px 22px;border:0;border-radius:999px;background:#ECD567;color:#26076D;font:inherit;font-weight:800;cursor:pointer"; d.append(b); zone.innerHTML = ""; zone.append(d);
+    const oter = () => { fait = true; document.removeEventListener("keydown", touche, true); d.remove(); }, aller = () => { if (!fait && performance.now() - t0 > 350) { oter(); lancer(); } }, t0 = performance.now(), touche = e => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); e.stopPropagation(); aller(); } };
+    d.addEventListener("click", aller); document.addEventListener("keydown", touche, true); b.focus({ preventScroll: true }); return () => { if (!fait) oter(); };
+  }
+  window.PharmacoSouvenirJeux = { annoncer, monter, sous, DUR, ADVERSAIRES, PARCOURS, RT, automate, parcours, gains, YJ };
 })();
