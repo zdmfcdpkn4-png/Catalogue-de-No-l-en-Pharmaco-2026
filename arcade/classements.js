@@ -11,7 +11,7 @@ window.PharmacoClassements = (pan, scores, o) => {
   const JEUX = window.PharmacoArcadeJeux, T = Object.fromEntries(JEUX.map(g => [g.n, g.t])), h = x => String(x).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";"), fr = n => Number(n).toLocaleString("fr-FR");
   const pl = (n, un, des) => fr(n) + " " + (n > 1 ? des || un + "s" : un), som = L => L.reduce((t, v) => t + v, 0), img = n => '<img src="arcade/ecrans/' + n + '.webp" alt="" loading="lazy" width="46" height="46">';
   // Couleur et symbole des six disciplines, dans l'ordre du serveur (DISCIPLINES, api/arcade.js).
-  const ALLURE = [["#7FC8E8", "M12 2v20M3.500 7l17 10M20.500 7l-17 10"], ["#7FE3D8", "M2 9c3-3 5-3 7 0s5 3 7 0 4-2 6-1M2 16c3-3 5-3 7 0s5 3 7 0 4-2 6-1"], ["#EC7739", "M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"], ["#F2A7C3", "M12 3a9 9 0 100 18 9 9 0 000-18M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"], ["#ECD567", "M12 4a8 8 0 100 16 8 8 0 000-16M12 9a3 3 0 100 6 3 3 0 000-6M12 1v5M12 18v5M1 12h5M18 12h5"], ["#B9A6F0", "M9 3h6M10 3v6L4 20h16L14 9V3M7 15h10"]];
+  const ALLURE = window.PharmacoClassements.couleurs.map((k, i) => [k, ["M12 2v20M3.500 7l17 10M20.500 7l-17 10", "M2 9c3-3 5-3 7 0s5 3 7 0 4-2 6-1M2 16c3-3 5-3 7 0s5 3 7 0 4-2 6-1", "M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12", "M12 3a9 9 0 100 18 9 9 0 000-18M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18", "M12 4a8 8 0 100 16 8 8 0 000-16M12 9a3 3 0 100 6 3 3 0 000-6M12 1v5M12 18v5M1 12h5M18 12h5", "M9 3h6M10 3v6L4 20h16L14 9V3M7 15h10"][i]]);
   const icone = i => '<svg class="cl-ic" viewBox="0 0 24 24" fill="none" stroke="' + ALLURE[i][0] + '" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + ALLURE[i][1] + '"/></svg>';
   let K = null, D = [], ou = {}, JO = [], vue = "ensemble", dis = 0, tri = 0, borne = "", bad = 0, dernier = ""; const ouverts = new Set();
   // Ligne d'un joueur telle que servie : [initiales, points par discipline, médailles, bornes, coupes, meilleur niveau, disciplines jouées, au bronze, à l'or, records].
@@ -20,7 +20,7 @@ window.PharmacoClassements = (pan, scores, o) => {
 
   /* ---------- Médailles et badges ---------- */
   const MD = [["platine", "#7FE3D8"], ["or", "#ECD567"], ["argent", "#C9CFE0"], ["bronze", "#C98B52"]];
-  const medailles = m => '<div class="cl-md">' + MD.map(([n], i) => '<span><i class="arc-m" data-m="' + n.slice(0, 2) + '"></i><b>' + fr(m[i]) + "</b> " + n + "</span>").join("") + "</div>";
+  const medailles = m => '<div class="cl-md">' + MD.map(([n], i) => '<span><i class="arc-m" data-m="' + n.slice(0, 2) + '" aria-hidden="true"></i><b>' + fr(m[i]) + "</b> " + n + "</span>").join("") + "</div>";
   const BADGES = [["Premier flacon", "Jouer une première borne", x => x.nb, 1, "1", 3], ["Touche-à-tout", "Jouer au moins une borne de chaque discipline", x => x.c1, 6, "6", 3], ["Tour de salle", "Jouer les " + JEUX.length + " bornes", x => x.nb, JEUX.length, String(JEUX.length), 1], ["Polyvalence", "Un brevet de bronze (niveau 3) dans chaque discipline", x => x.c3, 6, "3", 2], ["Spécialités réunies", "Un brevet d'or (niveau 8) dans chaque discipline", x => x.c8, 6, "8", 1], ["Dose maximale", "Atteindre le niveau 10 sur une borne", x => x.haut, 10, "10", 2], ["Au-delà du titre", "Atteindre le niveau 12 sur une borne", x => x.haut, 12, "12", 0], ["Haute pureté", "Gagner dix médailles de platine", x => x.m[0], 10, "98", 0], ["Lot de référence", "Tenir le record d'au moins une borne ; il se perd avec le record", x => x.rec, 1, "n° 1", 1], ["Collection de coupes", "Finir cinq coupes différentes et y inscrire ses initiales", x => x.c, 5, "5", 2]];
   // Bouchon serti : jupe crantée, disque nuit, chiffre de la règle.
   const DENTS = Array.from({ length: 48 }, (_, i) => { const a = i * Math.PI / 24, r = i % 2 ? 46 : 42; return (50 + r * Math.cos(a)).toFixed(1) + "," + (48 + r * Math.sin(a)).toFixed(1); }).join(" ");
@@ -98,3 +98,5 @@ window.PharmacoClassements = (pan, scores, o) => {
   pan.addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.cle; if (k) { e.target.open ? ouverts.add(k) : ouverts.delete(k); dernier = ""; } }, true);
   return { dessiner };
 };
+// Couleur des disciplines, dans l'ordre de scores.classements().q ([[nom, [bornes]]]) : lue aussi par module.js.
+window.PharmacoClassements.couleurs = ["#7FC8E8", "#7FE3D8", "#EC7739", "#F2A7C3", "#ECD567", "#B9A6F0"];
