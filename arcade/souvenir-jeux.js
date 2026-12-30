@@ -6,7 +6,8 @@
    un peu son jeu selon les derniers points (forme, huit dixièmes de niveau au plus).
    Minigolf : neuf parcours de cinq trous (PARCOURS), un trou de plus en plus étroit, des points selon le par. Un trou manqué de loin élargit un peu le
    suivant, un trou bien joué le resserre ; jamais pendant un coup.
-   PharmacoSouvenirJeux.monter(jeu, n, C) : n de 1 à 9 ; rend null (autre jeu), ou { options, geste, sol, mots, teintes, oter }, voir souvenir-mondes.js.
+   PharmacoSouvenirJeux.monter(jeu, n, C) : n de 1 à 9 ; rend null (autre jeu), ou { options, geste, sol, mots, teintes, oter }, voir souvenir-mondes.js ;
+   bowling : { jeu } , une partie à lancer à la place de celle de jeux.js (souvenir-bowling.js).
    Banc et tableau de suivi, sans navigateur : node outils/arcade/souvenir-etalon.js tennis|minigolf. */
 (() => {
   const borne = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = 2 * Math.PI, doux = u => { u = borne(u, 0, 1); return u * u * (3 - 2 * u); };
@@ -189,10 +190,10 @@
   // Un seul montage à la fois : le précédent rend toujours ses tables avant que le suivant pose les siennes.
   let oterDernier = null;
   function monter(jeu, n, coeur) {
-    if (oterDernier) oterDernier(); const x = n < 1 || n > 9 ? null : jeu === "tennis" ? tennis(n, coeur.REGL_TENNIS) : jeu === "minigolf" ? minigolf(n, coeur.REGL_MINIGOLF, coeur) : null; if (!x) return null;
+    if (oterDernier) oterDernier(); const x = n < 1 || n > 9 ? null : jeu === "tennis" ? tennis(n, coeur.REGL_TENNIS) : jeu === "minigolf" ? minigolf(n, coeur.REGL_MINIGOLF, coeur) : jeu === "bowling" && window.PharmacoSouvenirBowling ? { jeu: PharmacoSouvenirBowling.jouer(n, coeur), oter() {} } : null; if (!x) return null;
     const o = x.oter, une = () => { if (oterDernier !== une) return; oterDernier = null; o(); }; x.oter = oterDernier = une; return x;
   }
   // Ce que le rideau et le bilan disent du niveau en plus du décor (l'adversaire du tennis), et ce qui change d'un niveau à l'autre.
-  const sous = (jeu, n) => (jeu === "tennis" && n ? "contre " + ADVERSAIRES.nom[n - 1] : ""), DUR = { tennis: "L'automate lit plus tôt, anticipe mieux, se trompe moins, et s'adapte entre deux points", minigolf: "Cinq trous neufs à chaque niveau, des obstacles de plus en plus vifs, un trou plus étroit" };
+  const sous = (jeu, n) => (jeu === "tennis" && n ? "contre " + ADVERSAIRES.nom[n - 1] : ""), DUR = { tennis: "L'automate lit plus tôt, anticipe mieux, se trompe moins, et s'adapte entre deux points", minigolf: "Cinq trous neufs à chaque niveau, des obstacles de plus en plus vifs, un trou plus étroit", bowling: "Une piste plus longue à chaque niveau, de nouveaux obstacles, des flacons disposés autrement" };
   window.PharmacoSouvenirJeux = { monter, sous, DUR, ADVERSAIRES, PARCOURS, RT, automate, parcours, gains, YJ };
 })();
