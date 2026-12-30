@@ -695,13 +695,13 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
   }
   function selectionBrute() {
     const G = donnees.groupes, P = G.principal, R = G.restreint;
-    if (groupeVu === "restreint" && R) return { joueurs: R.joueurs.map(f => Object.assign({ k: "r:" + f.cle, gr: "Restreint" }, f)), liste: R.liste, nonInscrits: R.nonInscrits, votes: R.votes, bul: R.bul || [], anonymes: false, brigades: false };
+    if (groupeVu === "restreint" && R) return { joueurs: R.joueurs.map(f => Object.assign({ k: "r:" + f.cle, gr: "Restreint" }, f)), liste: R.liste, nonInscrits: R.nonInscrits, votes: R.votes, bul: R.bul || [], arc: [["r", R.arc || {}]], anonymes: false, brigades: false };
     if (groupeVu === "tous" && R) {
       const L = P.joueurs.map(f => Object.assign({ k: "p:" + f.cle, gr: R.joueurs.some(x => x.aussi && x.cle === f.cle) ? "Les deux" : "Principal" }, f))
         .concat(R.joueurs.filter(f => !f.aussi).map(f => Object.assign({ k: "r:" + f.cle, gr: "Restreint" }, f)));
-      return { joueurs: L, liste: P.liste + R.liste - (R.aussi || 0), nonInscrits: [...new Set(P.nonInscrits.concat(R.nonInscrits))].sort((a, b) => a.localeCompare(b, "fr")), votes: P.votes.concat(R.votes), bul: (P.bul || []).concat(R.bul || []), anonymes: true, brigades: true, tous: true };
+      return { joueurs: L, liste: P.liste + R.liste - (R.aussi || 0), nonInscrits: [...new Set(P.nonInscrits.concat(R.nonInscrits))].sort((a, b) => a.localeCompare(b, "fr")), votes: P.votes.concat(R.votes), bul: (P.bul || []).concat(R.bul || []), arc: [["p", P.arc || {}], ["r", R.arc || {}]], anonymes: true, brigades: true, tous: true };
     }
-    return { joueurs: P.joueurs.map(f => Object.assign({ k: "p:" + f.cle, gr: "Principal" }, f)), liste: P.liste, nonInscrits: P.nonInscrits, votes: P.votes, bul: P.bul || [], anonymes: true, brigades: true };
+    return { joueurs: P.joueurs.map(f => Object.assign({ k: "p:" + f.cle, gr: "Principal" }, f)), liste: P.liste, nonInscrits: P.nonInscrits, votes: P.votes, bul: P.bul || [], arc: [["p", P.arc || {}]], anonymes: true, brigades: true };
   }
   // Période choisie et période de comparaison (précédente de même durée, même période 7 jours plus tôt, ou choisie).
   function bornes(debut) {
@@ -778,7 +778,8 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
 
   /* ---------- Petits graphiques en HTML ---------- */
   const barresH = (L, plafond) => { const max = plafond || Math.max(1, ...L.map(x => x.v)); return '<div class="tdb-hb">' + L.map(x => '<span class="l">' + (x.porte ? '<button type="button" class="tdb-lien" data-porte="' + x.porte + '">' + h(x.l) + "</button>" : h(x.l)) + '</span><span class="p"' + tip(x.tip || "<b>" + h(x.l) + "</b><br>" + x.txt, x.l + " : " + x.txt) + '><i style="width:' + (100 * x.v / max).toFixed(1) + "%" + (x.c ? ";background:" + x.c : "") + '"></i></span><span class="v">' + h(x.txt) + "</span>").join("") + "</div>"; };
-  const colonnes = (L, cls) => { const max = Math.max(1, ...L.map(x => x.v)); return '<div class="tdb-cols' + (cls ? " " + cls : "") + '">' + L.map((x, k) => '<div' + tip(x.tip, x.l + " : " + x.v) + '><em>' + (x.v ? h(x.txt || x.v) : "") + '</em><i style="height:' + (100 * x.v / max).toFixed(1) + "%;--k:" + k + '"></i><span>' + h(x.l) + "</span></div>").join("") + "</div>"; };
+  // « arc » (salle d'arcade) : la hauteur est prise sur la place restante, étiquettes déduites ; en simple pourcentage, les plus hautes colonnes s'écrasent à la même taille.
+  const colonnes = (L, cls) => { const max = Math.max(1, ...L.map(x => x.v)); return '<div class="tdb-cols' + (cls ? " " + cls : "") + '">' + L.map((x, k) => '<div' + tip(x.tip, x.l + " : " + x.v) + '><em>' + (x.v ? h(x.txt || x.v) : "") + '</em><i style="height:' + (cls === "arc" ? "calc((100% - 42px) * " + (x.v / max).toFixed(3) + ");flex:none" + (x.v ? "" : ";min-height:0") : (100 * x.v / max).toFixed(1) + "%") + ";--k:" + k + '"></i><span>' + h(x.l) + "</span></div>").join("") + "</div>"; };
   const repere = (lab, val, sous, cls) => '<div class="tdb-rep' + (cls ? " " + cls : "") + '"><span class="lab">' + h(lab) + "</span><b>" + val + "</b><small>" + sous + "</small></div>";
   const seg = (attr, L, actif, label) => '<div class="tdb-seg" role="group" aria-label="' + h(label) + '">' + L.map(x => '<button type="button" ' + attr + '="' + x[0] + '" aria-pressed="' + (actif === x[0]) + '">' + h(x[1]) + "</button>").join("") + "</div>";
 
@@ -792,18 +793,18 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     const A = arcade, note = "Toutes les fiches ensemble, administrateur compris. Chiffres d'équipe : aucun nom, aucun temps de jeu par personne.";
     const J = Object.keys(A.jours).filter(d => dans(d, P)).sort();
     if (!A.joueurs) return sec("🕹️", "Salle d'arcade", note, '<p class="tdb-vide">Aucune partie pour l\'instant.</p>', i, "arcade");
-    const T = J.reduce((t, d) => ({ p: t.p + A.jours[d].p, t: t.t + A.jours[d].t }), { p: 0, t: 0 }), B = {};
+    const T = J.reduce((t, d) => { const x = A.jours[d], su = x.t !== null; return { p: t.p + x.p, t: t.t + (su ? x.t : 0), q: t.q + (su ? x.p : 0), tu: t.tu + (su ? 0 : 1) }; }, { p: 0, t: 0, q: 0, tu: 0 }), B = {};
     J.forEach(d => Object.entries(A.jours[d].b || {}).forEach(([n, v]) => { B[n] = (B[n] || 0) + v; }));
     const toutes = (window.PharmacoArcadeJeux || []).map(g => g.n), L = (toutes.length ? toutes : Object.keys(A.jeux)).map(n => ({ n, l: titreArc(n), v: B[n] || 0 })).sort((a, b) => b.v - a.v || a.l.localeCompare(b.l, "fr"));
     const ligne = x => ({ l: x.l, v: x.v, txt: pl(x.v, "partie", "parties") }), haut = L.filter(x => x.v).slice(0, 8), jamais = L.filter(x => !x.v), bas = L.filter(x => x.v && !haut.includes(x)).slice(-5).reverse(), max = haut.length ? haut[0].v : 1;
     const S = suite(J.map(d => Object.assign({ d }, A.jours[d])), { p: 0, t: 0, j: 0 }), pas = Math.ceil(S.length / 12);
     const choisi = arcB && A.jeux[arcB] ? [A.jeux[arcB]] : Object.values(A.jeux), N = Array.from({ length: 10 }, (_, k) => choisi.reduce((t, x) => t + x.n[k], 0)), tous = choisi.reduce((t, x) => t + x.j, 0);
     return sec("🕹️", "Salle d'arcade", note,
-      '<div class="tdb-reps">' + repere("Joueurs venus", nb(A.joueurs), "depuis l'ouverture") + repere("Parties", nb(T.p), "sur la période") + repere("Temps de jeu", heures(T.t), T.p ? "soit " + Math.round(T.t / T.p) + " s par partie" : "sur la période") + repere("Bornes jouées", L.filter(x => x.v).length, "sur " + (A.bornes || L.length) + ", sur la période") + "</div>"
-      + '<h4 class="tdb-h4">Parties par jour</h4>' + (S.length ? colonnes(S.map((x, k) => ({ l: k % pas ? "" : court(x.d), v: x.p, txt: S.length > 16 ? "" : String(x.p), tip: "<b>" + date(x.d) + "</b><br>" + pl(x.p, "partie", "parties") + "<br>" + pl(x.j, "joueur", "joueurs") + "<br>" + heures(x.t) }))) : '<p class="tdb-vide">Aucune partie sur la période.</p>')
+      '<div class="tdb-reps">' + repere("Joueurs venus", nb(A.joueurs), "depuis l'ouverture") + repere("Parties", nb(T.p), "sur la période") + repere("Temps de jeu", T.q ? heures(T.t) : "–", (T.q ? "soit " + Math.round(T.t / T.q) + " s par partie" : "sur la période") + (T.tu ? ", hors " + pl(T.tu, "jour", "jours") + " à moins de trois joueurs" : "")) + repere("Bornes jouées", L.filter(x => x.v).length, "sur " + (A.bornes || L.length) + ", sur la période") + "</div>"
+      + '<h4 class="tdb-h4">Parties par jour</h4>' + (S.length ? colonnes(S.map((x, k) => ({ l: k % pas ? "" : court(x.d), v: x.p, txt: S.length > 16 ? "" : String(x.p), tip: "<b>" + date(x.d) + "</b><br>" + pl(x.p, "partie", "parties") + "<br>" + pl(x.j, "joueur", "joueurs") + (x.t ? "<br>" + heures(x.t) : x.t === null ? "<br>Temps masqué : moins de trois joueurs" : "") })), "arc") : '<p class="tdb-vide">Aucune partie sur la période.</p>')
       + '<div class="tdb-grille g2b"><div><h4 class="tdb-h4">Bornes les plus jouées</h4>' + (haut.length ? barresH(haut.map(ligne), max) : '<p class="tdb-vide">Aucune.</p>') + '</div><div><h4 class="tdb-h4">Bornes délaissées</h4>' + (bas.length ? barresH(bas.map(ligne), max) : "") + (jamais.length ? '<p class="tdb-note">Jamais jouées sur la période (' + jamais.length + ") : " + h(jamais.map(x => x.l).join(", ")) + ".</p>" : bas.length ? "" : '<p class="tdb-vide">Aucune.</p>') + "</div></div>"
       + '<h4 class="tdb-h4">Où s\'arrête-t-on ?</h4><p class="tdb-note">Part des joueurs qui ont atteint chaque niveau, depuis l\'ouverture (un joueur compte une fois par borne).</p><div class="tdb-outils"><label for="tdbArc">Borne</label><select id="tdbArc"><option value="">Toutes les bornes</option>' + Object.keys(A.jeux).sort((a, b) => titreArc(a).localeCompare(titreArc(b), "fr")).map(n => '<option value="' + h(n) + '"' + (n === arcB ? " selected" : "") + ">" + h(titreArc(n)) + "</option>").join("") + "</select></div>"
-      + colonnes(N.map((v, k) => ({ l: String(k + 1), v: pc(v, tous), txt: pc(v, tous) + " %", tip: "<b>Niveau " + (k + 1) + "</b><br>" + v + " sur " + tous })))
+      + colonnes(N.map((v, k) => ({ l: String(k + 1), v: pc(v, tous), txt: pc(v, tous) + " %", tip: "<b>Niveau " + (k + 1) + "</b><br>" + v + " sur " + tous })), "arc")
       + '<h4 class="tdb-h4">Modération des initiales</h4><p class="tdb-note">« Effacer » retire ces initiales et leurs scores du tableau ; « Refuser » les interdit aussi pour la suite. Sans retour possible.</p>'
       + (A.initiales.length ? '<ul class="tdb-puces tdb-ini">' + A.initiales.map(x => '<li><button type="button" class="tdb-lien" data-ini="' + h(x[0]) + '">' + h(x[0]) + " (" + x[1] + ")</button></li>").join("") + "</ul>" : '<p class="tdb-vide">Aucune initiale au tableau.</p>')
       + '<div class="tdb-outils"><input id="tdbIni" class="tdb-cherche" maxlength="3" size="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC" aria-label="Trois initiales"><button class="tdb-btn disc" type="button" data-a="arc-effacer">Effacer</button><button class="tdb-btn disc" type="button" data-a="arc-refuser">Refuser</button><span id="tdbIniM" role="status"></span></div>'
@@ -902,6 +903,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
         q.lances++; if (Number.isFinite(x[2])) q.notes.push(x[2]); q.durees.push(...x[3]); q.libres += (f.libres || {})[n] || 0;
       }
     });
+    const ARC = S.arc.flatMap(([g, T]) => Object.entries(T).filter(([d]) => parJour[d]).map(([, x]) => ({ g, n: x[0], t: x[1], o: x[2] }))); ARC.forEach(x => { mods.arcade += x.n; }); // salle d'arcade : totaux du serveur, jamais par joueur
     if (S.anonymes) JA.forEach(x => { if (!parJour[x.d]) return; parJour[x.d].cx += x.an.c; parJour[x.d].anon += x.an.c; MODULES.forEach((m, i) => { mods[m[0]] += x.an.m[i]; }); app.t += x.an.a[0]; app.o += x.an.a[1]; });
     S.votes.forEach(t => { const d = jourDe(t); if (parJour[d]) parJour[d].votes++; });
     const PJ = jours.map(d => Object.assign(parJour[d], { n: parJour[d].actifs.size }));
@@ -979,6 +981,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
       // Modules croisés avec l'appareil ou le groupe (joueurs identifiés seulement : les appareils anonymes ne disent pas quel module va avec quel appareil).
       const MA = MODULES.map(m => ({ m, t: 0, o: 0, p: 0, r: 0 }));
       F.forEach(f => Object.entries(f.cx || {}).forEach(([d, x]) => { if (!dans(d, P)) return; x[1].forEach(c => { const e = MA.find(z => z.m[0] === c); if (!e) return; if (x[2].includes("t")) e.t++; if (x[2].includes("o")) e.o++; if (f.gr === "Restreint") e.r++; else e.p++; }); }));
+      ARC.forEach(x => { const e = MA.find(z => z.m[0] === "arcade"); e.t += x.t; e.o += x.o; e[x.g] += x.n; });
       if (!S.tous) modVue = modVue === "groupe" ? "app" : modVue;
       const parGr = S.tous && modVue === "groupe";
       const SR = parGr ? [["p", "Groupe principal", "#5B3CC4"], ["r", "Groupe restreint", "#0E9F87"]] : [["t", "Téléphone", "#5B3CC4"], ["o", "Ordinateur", "#E8702A"]];
@@ -1268,7 +1271,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     cal += "</div>";
     const H = new Array(24).fill(0);
     for (const [kk, v] of Object.entries(f.ah || {})) if (dans(kk.slice(0, 10), P)) H[Number(kk.slice(11))] += v;
-    const MO = MODULES.map(c => [c, Object.entries(f.cx || {}).filter(([d, x]) => dans(d, P) && x[1].includes(c[0])).length]);
+    const MO = MODULES.filter(c => c[0] !== "arcade").map(c => [c, Object.entries(f.cx || {}).filter(([d, x]) => dans(d, P) && x[1].includes(c[0])).length]);
     const jT = Object.entries(f.cx || {}).filter(([d, x]) => dans(d, P) && x[2].includes("t")).length, jO = Object.entries(f.cx || {}).filter(([d, x]) => dans(d, P) && x[2].includes("o")).length;
     const PO = Object.entries(f.portes || {}).sort((a, b) => Number(a[0]) - Number(b[0]));
     const ECT = (D.epreuves || {}).casse || [];
