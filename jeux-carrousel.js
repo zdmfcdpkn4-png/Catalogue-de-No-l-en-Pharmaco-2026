@@ -22,7 +22,7 @@
 (() => {
   if (/[?&]arcade=non\b/.test(location.search)) return;
   const ANNONCE = Date.UTC(2026, 11, 31, 23), OUVRE = Date.UTC(2027, 0, 5, 23), API = "/api/arcade", CLE = "pm-arcade-scores", NB = 20;
-  let T = {}, G = [], C = [], B = [], S7 = null, commun = false, frais = false, ecart = null, demande = 0, une = null, annonce = false, ouvert = false, pose = false;
+  let T = {}, G = [], C = [], B = [], S7 = null, K = null, commun = false, frais = false, ecart = null, demande = 0, une = null, annonce = false, ouvert = false, pose = false;
   const q = s => document.querySelector(s), acces = () => window.PharmacoAcces, joueur = () => (acces() && acces().identite && acces().identite()) || null;
   const siens = () => { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) { return {}; } };
 
@@ -30,13 +30,13 @@
   const noter = r => { const d = Date.parse(r.headers.get("date") || ""); if (d) ecart = d - Date.now(); };
   async function lire() {
     frais = false; if (!commun) T = siens(); let r = await fetch(API, { cache: "no-store" }); const j = r.ok ? await r.json().catch(() => null) : null;
-    if (j && j.t) { commun = frais = true; T = j.t; G = Array.isArray(j.g) ? j.g : []; C = Array.isArray(j.c) ? j.c : []; B = Array.isArray(j.b) ? j.b : []; S7 = j.w && Array.isArray(j.w.j) ? j.w : null; } // une panne passagère ne renvoie pas les scores sur l'appareil
+    if (j && j.t) { commun = frais = true; T = j.t; G = Array.isArray(j.g) ? j.g : []; C = Array.isArray(j.c) ? j.c : []; B = Array.isArray(j.b) ? j.b : []; S7 = j.w && Array.isArray(j.w.j) ? j.w : null; K = j.k && Array.isArray(j.k.j) ? j.k : null; } // une panne passagère ne renvoie pas les scores sur l'appareil
     if (frais) envoyer(); // parties restées sur l'appareil
     if (r.ok) noter(r); else { r = await fetch("/api/enigme", { cache: "no-store" }); if (r.ok) noter(r); } // une page 404 gardée en cache donnerait une vieille heure
   }
   const scores = {
     lire, commun: () => commun, frais: () => frais, // frais : la dernière lecture du serveur a réussi
-     grand: () => G, brigades: () => B, semaine: () => S7, joueur, table: n => (Array.isArray(T[n]) ? T[n] : []),
+     grand: () => G, brigades: () => B, semaine: () => S7, classements: () => K, joueur, table: n => (Array.isArray(T[n]) ? T[n] : []),
     // Rend true, ou le motif du refus.
     async deposer(jeu, score, niveau, initiales, medaille) {
       if (!commun) { const L = siens(); L[jeu] = (L[jeu] || []).concat([[initiales, score, niveau, medaille || 0]]).sort((a, b) => b[1] - a[1]).slice(0, NB); try { localStorage.setItem(CLE, JSON.stringify(L)); } catch (e) {} T = L; return true; }
@@ -48,7 +48,7 @@
   };
 
   // Statistiques (demande du pharmacien, 23 décembre) : chaque partie finie est comptée sur l'appareil, et au serveur pour un joueur connecté.
-  // Par jeu : p parties, t secondes, b meilleur score, n meilleur niveau, s somme des scores, d vingt derniers scores, k { clé: [somme, meilleur] }.
+  // Par jeu : p parties, t secondes, b meilleur score, n meilleur niveau, s somme des scores, e parties finies à chaque niveau (dix, le dernier regroupe la suite), d vingt derniers scores, k { clé: [somme, meilleur] }.
   const cleSt = () => (joueur() && acces().cle ? acces().cle("pm-arcade-stats") : "pm-arcade-stats"), mesStats = () => { try { return JSON.parse(localStorage.getItem(cleSt())) || {}; } catch (e) { return {}; } };
   // Initiales de sa dernière entrée au tableau, rangées par joueur (sur un poste partagé, celles du précédent ne sont pas les siennes) ; sans joueur connecté, celles de l'appareil.
   const cleIni = () => (joueur() && acces().cle ? acces().cle("pm-arcade-ini") : "pm-arcade-ini"), INI = () => { try { return JSON.parse(localStorage.getItem(cleIni())) || ""; } catch (e) { return ""; } };
@@ -63,7 +63,7 @@
   scores.garderCoupes = v => { try { localStorage.setItem(cleCp(), JSON.stringify(v)); } catch (e) {} };
   scores.championnat = () => C;
   scores.partie = (jeu, o) => {
-    const S = mesStats(), x = S[jeu] || (S[jeu] = { p: 0, t: 0, b: 0, n: 0, s: 0, d: [], k: {} }); x.p++; x.t += o.duree; x.b = Math.max(x.b, o.score); x.n = Math.max(x.n, o.niveau); x.s += o.score; x.d = x.d.concat(o.score).slice(-20);
+    const S = mesStats(), x = S[jeu] || (S[jeu] = { p: 0, t: 0, b: 0, n: 0, s: 0, d: [], k: {} }); x.p++; x.e = x.e || new Array(10).fill(0); x.e[Math.min(10, o.niveau) - 1]++; x.t += o.duree; x.b = Math.max(x.b, o.score); x.n = Math.max(x.n, o.niveau); x.s += o.score; x.d = x.d.concat(o.score).slice(-20);
     for (const c in o.stats) { const v = x.k[c] || (x.k[c] = [0, 0]); v[0] += o.stats[c]; v[1] = Math.max(v[1], o.stats[c]); } try { localStorage.setItem(cleSt(), JSON.stringify(S)); } catch (e) {}
     if (!joueur()) return Promise.resolve();
     const c = cleEnv(); ranger(c, file(c).concat(Object.assign({ id: Array.from(crypto.getRandomValues(new Uint8Array(9)), v => v.toString(36).padStart(2, "0")).join(""), jeu }, o)).slice(-20)); return envoyer();
@@ -88,8 +88,11 @@
     const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "stats", code, prenom: m.pseudo }) }), j = r.ok ? await r.json().catch(() => null) : null;
     // i, facultatif : ses initiales, pour repérer ses lignes sur un appareil où il ne les a jamais saisies.
     if (j && /^[A-Z0-9]{3}$/.test(j.i) && joueur() && joueur().pseudo === m.pseudo) try { localStorage.setItem(cleIni(), JSON.stringify(j.i)); } catch (e) {}
+    if (j) { H = j.h && typeof j.h === "object" ? j.h : null; deQui = m.pseudo; }
     return j && j.s && typeof j.s === "object" ? j.s : null;
   };
+  // Progression du joueur par semaine (champ h de l'action stats), pour arcade/classements.js ; rien pour un autre joueur du même appareil.
+  let H = null, deQui = ""; scores.historique = () => (joueur() && joueur().pseudo === deQui ? H : null);
 
   /* ---------- Ouverture ---------- */
   // Rien n'est demandé tant que l'appareil se croit loin du 1er janvier ; ensuite l'heure du serveur décide seule, relue à chacune des deux dates.
@@ -118,7 +121,7 @@
     if (!ouvert || !q("#pharmacogames")) return;
     if (!page) { page = document.createElement("section"); page.id = "arcade"; page.className = "arc"; page.hidden = true; page.setAttribute("aria-label", "Salle d'arcade"); q("#pharmacogames").insertAdjacentElement("afterend", page); vuePage(); }
     if (pose || page.hidden) return; pose = true; const y = scrollY; // la page, encore vide, est trop courte pour défiler jusqu'à elle : on y revient une fois remplie
-    try { await Promise.all([feuille("arcade/salle.css"), feuille("arcade/module.css"), charge("PharmacoArcadeJeux", "arcade/donnees.js"), charge("PharmacoArcade", "arcade/niveaux.js"), charge("PharmacoSalle", "arcade/salle.js"), charge("PharmacoArcadeModule", "arcade/module.js")]); window.PharmacoArcadeModule(page, scores); if (!page.hidden && scrollY === y) page.scrollIntoView({ block: "start" }); } catch (e) { pose = false; page.innerHTML = '<p class="arc-ko" role="alert">La salle n\'a pas pu se charger : la connexion a peut-être flanché.</p><div class="arc-bt"><button type="button" style="min-height:44px">Réessayer</button></div>'; page.querySelector("button").onclick = e => { e.target.disabled = true; e.target.textContent = "Chargement…"; ouvrir(); }; }
+    try { await Promise.all([feuille("arcade/salle.css"), feuille("arcade/module.css"), feuille("arcade/classements.css"), charge("PharmacoClassements", "arcade/classements.js").catch(() => {}), charge("PharmacoArcadeJeux", "arcade/donnees.js"), charge("PharmacoArcade", "arcade/niveaux.js"), charge("PharmacoSalle", "arcade/salle.js"), charge("PharmacoArcadeModule", "arcade/module.js")]); window.PharmacoArcadeModule(page, scores); if (!page.hidden && scrollY === y) page.scrollIntoView({ block: "start" }); } catch (e) { pose = false; page.innerHTML = '<p class="arc-ko" role="alert">La salle n\'a pas pu se charger : la connexion a peut-être flanché.</p><div class="arc-bt"><button type="button" style="min-height:44px">Réessayer</button></div>'; page.querySelector("button").onclick = e => { e.target.disabled = true; e.target.textContent = "Chargement…"; ouvrir(); }; }
   }
   // La page Pharmacogames n'existe qu'une fois son serveur joint (enigme.js).
   const vue = new MutationObserver(() => { if (!q("#pharmacogames")) return; vue.disconnect(); ouvrir(); if (annonce) affiche(); }); vue.observe(document.body, { childList: true, subtree: true });
