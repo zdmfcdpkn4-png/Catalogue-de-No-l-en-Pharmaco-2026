@@ -138,10 +138,23 @@ function groupe(joueurs, noms, votes, cx, an) {
   };
 }
 
+// Salle d'arcade : chiffres d'équipe seulement (règle du pharmacien, 30 décembre). Le module « arcade » est retiré des visites de
+// chaque joueur et rendu en totaux par jour : [joueurs, sur téléphone, sur ordinateur].
+function sansArcade(joueurs, compte = () => true) {
+  const T = {};
+  for (const f of joueurs) f.cx = Object.fromEntries(Object.entries(f.cx).map(([d, x]) => {
+    if (!x[1].includes('arcade')) return [d, x];
+    if (compte(f)) { const y = T[d] || (T[d] = [0, 0, 0]); y[0]++; if (x[2].includes('t')) y[1]++; if (x[2].includes('o')) y[2]++; }
+    return [d, [x[0], x[1].filter(m => m !== 'arcade'), ...x.slice(2)]];
+  }));
+  return T;
+}
+
 function calculer({ joueurs, liste, votes, journal, restreint, joueursR, votesR, admin }, auj) {
   const an = admin ? norm(String(admin).trim()) : '';
   const J = connexions(journal, 'j'), Jr = connexions(journal, 'r');
   const sortie = { auj, epreuves: epreuves(), journal: { allume: journalAllume() }, groupes: { principal: groupe(joueurs, liste, votes, cle => J[cle], an) } };
+  sortie.groupes.principal.arc = sansArcade(sortie.groupes.principal.joueurs);
   // Groupe restreint : ses fiches, plus celles de la liste principale qui y comptent aussi (même fiche, comme api/enigme.js).
   if (restreint) {
     const aussi = c => Boolean(joueurs[c].l) && restreint.aussi.some(x => norm(x) === norm(joueurs[c].l));
@@ -149,6 +162,7 @@ function calculer({ joueurs, liste, votes, journal, restreint, joueursR, votesR,
     for (const c of Object.keys(joueurs)) if (aussi(c) && !F[c]) F[c] = joueurs[c];
     const G = groupe(F, restreint.noms.concat(restreint.aussi), votesR, cle => (joueursR[cle] ? Jr[cle] : unir(J[cle], Jr[cle])), an);
     G.joueurs.forEach(f => { f.b = null; f.aussi = !joueursR[f.cle] || undefined; }); // pas de brigade dans ce groupe
+    G.arc = sansArcade(G.joueurs, f => !f.aussi); // une fiche commune aux deux groupes compte au principal
     G.aussi = restreint.aussi.length; // noms de la liste principale comptés dans les deux listes
     sortie.groupes.restreint = G;
   }
