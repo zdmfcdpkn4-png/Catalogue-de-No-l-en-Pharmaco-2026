@@ -194,7 +194,7 @@
     const o = x.oter, une = () => { if (oterDernier !== une) return; oterDernier = null; o(); }; x.oter = oterDernier = une; return x;
   }
   // Ce que le rideau et le bilan disent du niveau en plus du décor (l'adversaire du tennis), et ce qui change d'un niveau à l'autre.
-  const sous = (jeu, n) => (jeu === "tennis" && n ? "contre " + ADVERSAIRES.nom[n - 1] : ""), DUR = { tennis: "L'automate lit plus tôt, anticipe mieux, se trompe moins, et s'adapte entre deux points", minigolf: "Cinq trous neufs à chaque niveau, des obstacles de plus en plus vifs, un trou plus étroit", bowling: "Une piste plus longue à chaque niveau, de nouveaux obstacles, des flacons disposés autrement" };
+  const sous = (jeu, n) => { const q = n && window.PharmacoSouvenirTerrains && PharmacoSouvenirTerrains.SOUS[jeu]; return jeu === "tennis" && n ? "contre " + ADVERSAIRES.nom[n - 1] : q ? q(n) : ""; }, DUR = { tennis: "L'automate lit plus tôt, anticipe mieux, se trompe moins, et s'adapte entre deux points", minigolf: "Cinq trous neufs à chaque niveau, des obstacles de plus en plus vifs, un trou plus étroit", bowling: "Une piste plus longue à chaque niveau, de nouveaux obstacles, des flacons disposés autrement" };
   if (window.PharmacoSouvenirTerrains) Object.assign(DUR, PharmacoSouvenirTerrains.DUR);
   // Avant la partie, chrono pas encore lancé : ce que ce niveau a de nouveau (x.dit). Rend une fonction qui retire la fiche.
   function annoncer(zone, titre, dit, lancer) {

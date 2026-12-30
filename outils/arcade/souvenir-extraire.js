@@ -1,6 +1,7 @@
-// Borne souvenir : fabrique neuf copies de jeux (arcade/souvenir-flipper.js, -velo, -biathlon, -tir, -basket, -haies, -tour, -twirling, -seringue) à partir de
+// Borne souvenir : fabrique treize copies de jeux (arcade/souvenir-flipper.js, -velo, -biathlon, -tir, -basket, -haies, -tour, -twirling, -seringue, -volley, -penalty,
+// -badminton, -handball) à partir de
 // jeux.js, qui n'est que lu. Dans ces jeux du concours le terrain est écrit en dur ; la copie le reçoit en paramètre (TERRAIN : arcade/souvenir-terrains.js pour
-// les trois premiers, arcade/souvenir-variantes.js pour les autres), le reste du jeu est repris mot pour mot.
+// les trois premiers, arcade/souvenir-variantes.js pour les six suivants, arcade/souvenir-adversaires.js pour les quatre derniers), le reste du jeu est repris mot pour mot.
 // Usage : node outils/arcade/souvenir-extraire.js [verifier]   (verifier : les fichiers du dépôt sont-ils ceux que ce script produirait ?)
 const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..', '..'), src = fs.readFileSync(R + '/jeux.js', 'utf8'), lignes = src.split('\n');
 const ligne = t => { const L = lignes.map((l, i) => (l.includes(t) ? i : -1)).filter(i => i >= 0); if (!L.length) throw Error('introuvable : ' + t); return L[0]; };
@@ -12,7 +13,7 @@ const AIDES = [lignes[ligne('  const N = "#26076D"')], '  const W = 360, H = 480
 const ICI = '  const ICI = "";';
 const fichier = (nom, titre, aides, corps) => `/* Fichier produit par outils/arcade/souvenir-extraire.js à partir de jeux.js : ne pas le modifier à la main.
    ${titre} de la borne souvenir, niveaux 2 à 10 : le jeu du concours, mot pour mot, sauf son terrain, reçu en paramètre.
-   PharmacoSouvenirCopies.${nom}(TERRAIN) rend un jeu neuf { ${nom}(element, options), _coeur } ; TERRAIN : le terrain (${/flipper|velo|biathlon/.test(nom) ? 'arcade/souvenir-terrains.js' : 'arcade/souvenir-variantes.js'}). */
+   PharmacoSouvenirCopies.${nom}(TERRAIN) rend un jeu neuf { ${nom}(element, options), _coeur } ; TERRAIN : le terrain (${/flipper|velo|biathlon/.test(nom) ? 'arcade/souvenir-terrains.js' : /volley|penalty|badminton|handball/.test(nom) ? 'arcade/souvenir-adversaires.js' : 'arcade/souvenir-variantes.js'}). */
 (root => {
 ${aides.join('\n')}
   root.PharmacoSouvenirCopies = root.PharmacoSouvenirCopies || {};
@@ -118,7 +119,51 @@ let q = changer(bloc('seringue'), [
   ['dxF = s.releve > 0 || e.zone < 1 ? 0 : s.cx - e.cx, dyF = s.releve > 0 || e.zone < 1 ? 0 : s.cy - e.cy;', 'lieu = TERRAIN.deux(s.serie) ? TERRAIN.autre(s) : [s.cx, s.cy], dxF = s.releve > 0 || e.zone < 1 ? 0 : lieu[0] - e.cx, dyF = s.releve > 0 || e.zone < 1 ? 0 : lieu[1] - e.cy;'],
   [': "À côté…") + (e.zone >= 2', ': e.pare || "À côté…") + (e.zone >= 2'],
 ]);
+/* --- Le volley : TERRAIN.nom, .teinte ; .place(t) où l'automate attend ; .lenteur(s, base) son temps de lecture ; .but(s, b1, b2, natif) où il vise ; .tendu : son goût des balles rapides ; .gene(s, x) ce qui le rend maladroit, la poche retombant en x --- */
+let vo = changer(bloc('volley'), [
+  ['if (!b) { s.avise = 268; s.avu = -1; return; }', 'if (!b) { s.avise = TERRAIN.place(s.t); s.avu = -1; return; }'], ['s.aquand = s.t + RVO.reflexe; }', 's.aquand = s.t + TERRAIN.lenteur(s, RVO.reflexe); }'],
+  ['if (p.x < VO_FX + VO_FE) { s.avise = 268; return; }', 'if (p.x < VO_FX + VO_FE) { s.avise = TERRAIN.place(s.t); return; }'],
+  ['but = s.h() < RVO.malice && Math.abs(b2 - s.x) > Math.abs(b1 - s.x) ? b2 : b1, v', 'but = TERRAIN.but(s, b1, b2, s.h() < RVO.malice && Math.abs(b2 - s.x) > Math.abs(b1 - s.x) ? b2 : b1), v'],
+  ['      if (q.x < VO_FX && Math.abs(q.x - but) < ecart) { ecart = Math.abs(q.x - but); mieux = a; }', '      const e = Math.abs(q.x - but) + TERRAIN.tendu * q.t; if (q.x < VO_FX && e < ecart) { ecart = e; mieux = a; }'],
+  ['g * RVO.erreur * v / RVO.frappe;', 'g * RVO.erreur * TERRAIN.gene(s, p.x) * v / RVO.frappe;'],
+  ['-RVO.robot * dt, RVO.robot * dt);', '-RVO.robot * TERRAIN.elan(s) * dt, RVO.robot * TERRAIN.elan(s) * dt);'], ['"Faute de l\'automate !"', '"Faute de " + TERRAIN.nom + " !"'], ['texte(ctx, "AUTOMATE", 227', 'texte(ctx, TERRAIN.nom.toUpperCase(), 227'], ['" · Automate " + s.contre', '" · " + TERRAIN.nom + " " + s.contre'],
+  ['      ctx.fillStyle = vif ? Y : V; ctx.beginPath(); ctx.arc(x, cy, VO_RJ, 0, 6.3); ctx.fill(); ctx.stroke();\n      ctx.fillStyle = C; ctx.beginPath(); ctx.arc(x - 3', '      ctx.fillStyle = vif ? Y : TERRAIN.teinte; ctx.beginPath(); ctx.arc(x, cy, VO_RJ, 0, 6.3); ctx.fill(); ctx.stroke();\n      ctx.fillStyle = C; ctx.beginPath(); ctx.arc(x - 3'],
+  ['ctx.arc(x - 3 + ex, cy - 1 + ey, 4, 0, 6.3); ctx.fill();\n', 'ctx.arc(x - 3 + ex, cy - 1 + ey, 4, 0, 6.3); ctx.fill(); TERRAIN.coiffe(ctx, x, cy, VO_RJ);\n'],
+  ['    const s = creerVolley(), media', '    const s = creerVolley(); if (opt.espion) opt.espion(s); const media'],
+]);
+/* --- Le penalty : TERRAIN.lire(s, v) ce que le gardien comprend du tir ; .taille(s) la pince ; .barre(s, v) les flacons qui font barrage ; .fond et .coiffe au dessin --- */
+let pe = changer(bloc('penalty'), [
+  ['gz: borne(z, 14, PN.HAUT - 10) };\n    s.phase = "vol";', 'gz: borne(z, 14, PN.HAUT - 10) };\n    TERRAIN.lire(s, s.tir, RP, PN);\n    s.phase = "vol";'],
+  ['<= RP.rg + PN.RB) v.issue = "arret";', '<= TERRAIN.taille(s.t, RP.rg) + PN.RB) v.issue = "arret";'],
+  ['      v.t += dt;\n', '      v.t += dt; if (TERRAIN.barre(s, v, PN)) { v.issue = "mur"; v.T = v.t; v.portee = TERRAIN.mur.u; }\n'],
+  ['s.kx = 180 + RP.amp * Math.sin(s.pat);\n', 's.kx = 180 + RP.amp * Math.sin(s.pat); s.kv = Math.cos(s.pat);\n'],
+  ['const x = s.kx, y = PN.SOL - s.kz, rg = RP.rg;', 'const x = s.kx, y = PN.SOL - s.kz, rg = TERRAIN.taille(s.t, RP.rg);'],
+  ['ctx.fillStyle = vif ? Y : V; ctx.beginPath(); ctx.arc(x, y, rg,', 'ctx.fillStyle = vif ? Y : TERRAIN.teinte; ctx.beginPath(); ctx.arc(x, y, rg,'],
+  ['ctx.arc(x + 5, y - 2, 2.6, 0, 6.3); ctx.fill();\n', 'ctx.arc(x + 5, y - 2, 2.6, 0, 6.3); ctx.fill(); TERRAIN.coiffe(ctx, x, y, rg);\n'],
+  ['arret: "Intercepté par l\'automate"', 'arret: "Intercepté par " + TERRAIN.nom, mur: "Dans le barrage…"'], ['r === "arret" || r === "poteau"', 'r === "arret" || r === "mur" || r === "poteau"'],
+  ['      automate(issue === "arret");\n', '      automate(issue === "arret"); TERRAIN.fond(ctx, s, PN, issue === "mur");\n'],
+  ['    let clos = false, minuterie = 0, prise = null', '    if (opt.espion) opt.espion(s);\n    let clos = false, minuterie = 0, prise = null'],
+]);
+/* --- Le badminton : TERRAIN.base où l'automate attend ; .coup(s, haut, natif) le coup choisi ; .bruit(s, type, r) ce qui le gêne --- */
+let ba = changer(bloc('badminton'), [
+  ['BD_A = 268,', 'BD_A = TERRAIN.base,'], ['if (b.n !== s.avu) { s.avu = b.n; s.aquand = s.t + RBD.reflexe;', 'if (b.n !== s.avu) { s.avu = b.n; s.aquand = s.t + TERRAIN.lenteur(b, RBD.reflexe);'],
+  ['        const type = haut && s.h() < RBD.malice ? "smash" : s.h() < (s.x < 70 ? 0.7 : s.x > 115 ? 0.25 : 0.5) ? "amorti" : "degage";', '        const type = haut && s.h() < RBD.malice ? "smash" : TERRAIN.coup(s, s.h() < (s.x < 70 ? 0.7 : s.x > 115 ? 0.25 : 0.5) ? "amorti" : "degage");'],
+  ['RBD.course * Math.abs(s.acible - s.ax) / 100, qmax', 'RBD.course * Math.abs(s.acible - s.ax) / 100 + TERRAIN.bruit(s, b, r), qmax'],
+  ['"Point pour l\'automate"', '"Point pour " + TERRAIN.nom'], ['texte(ctx, "AUTOMATE", x0 + l - 36', 'texte(ctx, TERRAIN.nom.toUpperCase(), x0 + l - 36'],
+  ['trait(ctx, 2.2); ctx.fillStyle = V; ctx.beginPath(); ctx.roundRect(x - 10, BD_SOL - 24, 30, 19, 5); ctx.fill(); ctx.stroke();', 'trait(ctx, 2.2); ctx.fillStyle = TERRAIN.teinte; ctx.beginPath(); ctx.roundRect(x - 10, BD_SOL - 24, 30, 19, 5); ctx.fill(); ctx.stroke();'],
+  ['        raquette(rx, ry, ra, e >= 0 && e < 0.5, false);\n', '        raquette(rx, ry, ra, e >= 0 && e < 0.5, false); TERRAIN.coiffe(ctx, x + 12, BD_SOL - 18, 9);\n'],
+]);
+/* --- Le tir en suspension : TERRAIN.mur(n, natif) combien de défenseurs ; .poste(i, nb, c, ecart) leur place ; .avance(i, nb) jusqu'où ils sortent ; .gardien(s, n) ce que fait le gardien ; .dessus au dessin --- */
+let ha = changer(bloc('handball'), [
+  ['nb = n < RHB.trois ? 2 : 3, base', 'nb = TERRAIN.mur(n, n < RHB.trois ? 2 : 3), base'], ['y: zoneHB(x0) + 0.35, z: 0,', 'y: zoneHB(x0) + 0.35 + TERRAIN.avance(i, nb), z: 0,'],
+  ['amp: RHB.glisseN * n * (0.6 + 0.8 * s.h()),', 'amp: (TERRAIN.glisse + RHB.glisseN * n) * (0.6 + 0.8 * s.h()),'],
+  ['const sort = s.h() < RHB.sortie0 + RHB.sortieN * n, gy', 'const sort = TERRAIN.sort(s, s.h() < RHB.sortie0 + RHB.sortieN * n), gy'],
+  ['const NUMS = ["3", "5", "8"];', 'const NUMS = ["3", "5", "8", "11"];'], ['const o = { maillot: O, short: "#3B2A7A", num: NUMS[i]', 'const o = { maillot: TERRAIN.teinte, short: "#3B2A7A", num: NUMS[i]'],
+  ['        if (ph === "fiche" && !clos) fiche();\n', '        if (ph === "fiche" && !clos) fiche(); else if (!clos) TERRAIN.dessus(ctx, s);\n'],
+]);
 const F = { flipper: fichier('flipper', 'Le flipper', AIDES.concat(lignes[ligne('  const SEG = ')], fonction('chiffre'), fonction('goutte')), f), velo: fichier('velo', 'Le vélo', AIDES.concat(fonction('goutte')), v), biathlon: fichier('biathlon', 'Le biathlon', AIDES, b),
   tir: fichier('tir', 'La hotte', AIDES.concat(ICI, lignes[ligne('  const REGL = { elan')]), t), basket: fichier('basket', 'Le basket', AIDES.concat(ICI, fonction('goutte')), k2), haies: fichier('haies', 'Le sprint', AIDES, h),
-  tour: fichier('tour', 'La tour', AIDES, r), twirling: fichier('twirling', 'La parade', AIDES, w), seringue: fichier('seringue', 'Le septum', AIDES, q) };
+  tour: fichier('tour', 'La tour', AIDES, r), twirling: fichier('twirling', 'La parade', AIDES, w), seringue: fichier('seringue', 'Le septum', AIDES, q),
+  volley: fichier('volley', 'Le volley', AIDES.concat(lignes[ligne('  const SEG = ')], fonction('chiffre')), vo), penalty: fichier('penalty', 'Le penalty', AIDES.concat(ICI), pe),
+  badminton: fichier('badminton', 'Le badminton', AIDES.concat(lignes[ligne('  const SEG = ')], fonction('chiffre'), fonction('goutte')), ba), handball: fichier('handball', 'Le tir en suspension', AIDES.concat(fonction('goutte')), ha) };
 let faux = 0; for (const n in F) { const p = R + '/arcade/souvenir-' + n + '.js'; if (process.argv[2] === 'verifier') { const ok = fs.existsSync(p) && fs.readFileSync(p, 'utf8') === F[n]; if (!ok) faux++; console.log(n, ok ? 'à jour' : 'À REFAIRE'); } else { fs.writeFileSync(p, F[n]); console.log(n, Math.round(F[n].length / 1024) + ' ko'); } } process.exit(faux ? 1 : 0);
