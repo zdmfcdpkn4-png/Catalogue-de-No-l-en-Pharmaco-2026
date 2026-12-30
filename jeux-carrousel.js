@@ -22,25 +22,26 @@
 (() => {
   if (/[?&]arcade=non\b/.test(location.search)) return;
   const ANNONCE = Date.UTC(2026, 11, 31, 23), OUVRE = Date.UTC(2027, 0, 5, 23), API = "/api/arcade", CLE = "pm-arcade-scores", NB = 20;
-  let T = {}, G = [], C = [], B = [], S7 = null, commun = false, ecart = null, demande = 0, une = null, annonce = false, ouvert = false, pose = false;
+  let T = {}, G = [], C = [], B = [], S7 = null, commun = false, frais = false, ecart = null, demande = 0, une = null, annonce = false, ouvert = false, pose = false;
   const q = s => document.querySelector(s), acces = () => window.PharmacoAcces, joueur = () => (acces() && acces().identite && acces().identite()) || null;
   const siens = () => { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) { return {}; } };
 
   /* ---------- Heure et scores ---------- */
   const noter = r => { const d = Date.parse(r.headers.get("date") || ""); if (d) ecart = d - Date.now(); };
   async function lire() {
-    let r = await fetch(API, { cache: "no-store" }); const j = r.ok ? await r.json().catch(() => null) : null;
-    if (j && j.t) { commun = true; T = j.t; G = Array.isArray(j.g) ? j.g : []; C = Array.isArray(j.c) ? j.c : []; B = Array.isArray(j.b) ? j.b : []; S7 = j.w && Array.isArray(j.w.j) ? j.w : null; } else if (!commun) T = siens(); // une panne passagère ne renvoie pas les scores sur l'appareil
+    frais = false; if (!commun) T = siens(); let r = await fetch(API, { cache: "no-store" }); const j = r.ok ? await r.json().catch(() => null) : null;
+    if (j && j.t) { commun = frais = true; T = j.t; G = Array.isArray(j.g) ? j.g : []; C = Array.isArray(j.c) ? j.c : []; B = Array.isArray(j.b) ? j.b : []; S7 = j.w && Array.isArray(j.w.j) ? j.w : null; } // une panne passagère ne renvoie pas les scores sur l'appareil
     if (r.ok) noter(r); else { r = await fetch("/api/enigme", { cache: "no-store" }); if (r.ok) noter(r); } // une page 404 gardée en cache donnerait une vieille heure
   }
   const scores = {
-    lire, commun: () => commun, grand: () => G, brigades: () => B, semaine: () => S7, joueur, table: n => (Array.isArray(T[n]) ? T[n] : []),
+    lire, commun: () => commun, frais: () => frais, // frais : la dernière lecture du serveur a réussi
+     grand: () => G, brigades: () => B, semaine: () => S7, joueur, table: n => (Array.isArray(T[n]) ? T[n] : []),
     // Rend true, ou le motif du refus.
     async deposer(jeu, score, niveau, initiales, medaille) {
       if (!commun) { const L = siens(); L[jeu] = (L[jeu] || []).concat([[initiales, score, niveau, medaille || 0]]).sort((a, b) => b[1] - a[1]).slice(0, NB); try { localStorage.setItem(CLE, JSON.stringify(L)); } catch (e) {} T = L; return true; }
       const m = joueur(), code = acces() && acces().code(); if (!m || !code) return "joueur";
       const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, prenom: m.pseudo, jeu, score, niveau, initiales, medaille: medaille || 0 }) }), j = await r.json().catch(() => ({}));
-      if (r.ok && j.t) { T = j.t; return true; }
+      if (r.ok && j.t) { T = j.t; try { localStorage.setItem(cleIni(), JSON.stringify(initiales)); } catch (e) {} return true; }
       return r.status === 401 || j.error === "joueur" ? "joueur" : j.error === "initiales" || j.error === "prises" ? j.error : "serveur";
     },
   };
@@ -48,8 +49,13 @@
   // Statistiques (demande du pharmacien, 23 décembre) : chaque partie finie est comptée sur l'appareil, et au serveur pour un joueur connecté.
   // Par jeu : p parties, t secondes, b meilleur score, n meilleur niveau, s somme des scores, d vingt derniers scores, k { clé: [somme, meilleur] }.
   const cleSt = () => (joueur() && acces().cle ? acces().cle("pm-arcade-stats") : "pm-arcade-stats"), mesStats = () => { try { return JSON.parse(localStorage.getItem(cleSt())) || {}; } catch (e) { return {}; } };
-  const INI = () => { try { return JSON.parse(localStorage.getItem("pm-arcade-ini")) || ""; } catch (e) { return ""; } }; // celles de sa dernière entrée au tableau
+  // Initiales de sa dernière entrée au tableau, rangées par joueur (sur un poste partagé, celles du précédent ne sont pas les siennes) ; sans joueur connecté, celles de l'appareil.
+  const cleIni = () => (joueur() && acces().cle ? acces().cle("pm-arcade-ini") : "pm-arcade-ini"), INI = () => { try { return JSON.parse(localStorage.getItem(cleIni())) || ""; } catch (e) { return ""; } };
   scores.stats = mesStats; scores.initiales = INI;
+  // Meilleur niveau d'une borne : celui de l'appareil ou celui du serveur (parties jouées ailleurs, relues à l'arrivée et au changement de joueur), le plus haut des deux.
+  let NIV = {}, qui = "";
+  scores.niveau = n => Math.max((mesStats()[n] || { n: 0 }).n, joueur() && joueur().pseudo === qui && NIV[n] || 0);
+  scores.niveaux = async () => { const m = joueur(), s = await scores.statsServeur().catch(() => null); if (!s || !m) return; qui = m.pseudo; NIV = {}; for (const k in s) NIV[k] = Number(s[k] && s[k].n) || 0; };
   // Coupes et championnat (arcade/coupe.js) : progression gardée sur l'appareil, par joueur ; le total d'une coupe se dépose comme un score.
   const cleCp = () => (joueur() && acces().cle ? acces().cle("pm-arcade-coupes") : "pm-arcade-coupes");
   scores.coupes = () => { try { return JSON.parse(localStorage.getItem(cleCp())) || {}; } catch (e) { return {}; } };
@@ -95,7 +101,7 @@
     if (!ouvert || !q("#pharmacogames")) return;
     if (!page) { page = document.createElement("section"); page.id = "arcade"; page.className = "arc"; page.hidden = true; page.setAttribute("aria-label", "Salle d'arcade"); q("#pharmacogames").insertAdjacentElement("afterend", page); vuePage(); }
     if (pose || page.hidden) return; pose = true; const y = scrollY; // la page, encore vide, est trop courte pour défiler jusqu'à elle : on y revient une fois remplie
-    try { await Promise.all([feuille("arcade/salle.css"), feuille("arcade/module.css"), charge("PharmacoArcadeJeux", "arcade/donnees.js"), charge("PharmacoArcade", "arcade/niveaux.js"), charge("PharmacoSalle", "arcade/salle.js"), charge("PharmacoArcadeModule", "arcade/module.js")]); window.PharmacoArcadeModule(page, scores); if (!page.hidden && scrollY === y) page.scrollIntoView({ block: "start" }); } catch (e) { pose = false; page.innerHTML = '<p class="arc-ko">La salle n\'a pas pu se charger. Rechargez la page dans un instant.</p>'; }
+    try { await Promise.all([feuille("arcade/salle.css"), feuille("arcade/module.css"), charge("PharmacoArcadeJeux", "arcade/donnees.js"), charge("PharmacoArcade", "arcade/niveaux.js"), charge("PharmacoSalle", "arcade/salle.js"), charge("PharmacoArcadeModule", "arcade/module.js")]); window.PharmacoArcadeModule(page, scores); if (!page.hidden && scrollY === y) page.scrollIntoView({ block: "start" }); } catch (e) { pose = false; page.innerHTML = '<p class="arc-ko" role="alert">La salle n\'a pas pu se charger : la connexion a peut-être flanché.</p><div class="arc-bt"><button type="button" style="min-height:44px">Réessayer</button></div>'; page.querySelector("button").onclick = e => { e.target.disabled = true; e.target.textContent = "Chargement…"; ouvrir(); }; }
   }
   // La page Pharmacogames n'existe qu'une fois son serveur joint (enigme.js).
   const vue = new MutationObserver(() => { if (!q("#pharmacogames")) return; vue.disconnect(); ouvrir(); if (annonce) affiche(); }); vue.observe(document.body, { childList: true, subtree: true });
