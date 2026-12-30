@@ -51,13 +51,18 @@ window.PharmacoArcadeModule = function (page, scores) {
     return "<h3>Brigades à l'arcade</h3><p>Moyenne au grand chelem, par membre qui a joué</p>" + '<ol class="br">' + B.map((x, k) => "<li" + (x[0] === la ? ' class="moi"' : "") + "><i>" + (k + 1) + "</i>" + dessinB(x[0]) + "<b>" + h(nomB(x[0])) + (x[0] === la ? '<span class="sr"> (la vôtre)</span>' : "") + "<small>" + x[2] + (x[2] > 1 ? " joueurs" : " joueur") + "</small></b><em>" + dec(x[1]) + "</em></li>").join("") + "</ol>";
   }
   const records = () => '<div class="gr">' + JEUX.map(g => { const x = scores.table(g.n)[0]; return '<button type="button" data-n="' + g.n + '"' + (x && moi(x[0]) ? ' class="moi"' : "") + '><img src="' + image(g.n) + '" alt="" loading="lazy" width="46" height="46"><span>' + (x ? "<b>" + ini(x[0]) + " " + fr(x[1]) + "</b>" : '<b class="li">À prendre</b>') + g.t + "</span></button>"; }).join("") + "</div>";
+  const coupes = () => { const C = scores.championnat(); return "<h3>Championnat des coupes</h3><p>Somme des meilleurs totaux sur les treize coupes</p>" + (C.length ? barres(C, x => x[1], C[0][1], x => fr(x[1])) : vide("Aucune coupe courue pour l'instant.")); };
+  // Classements (arcade/classements.js, session statistiques) : facultatif. Sans ce fichier, ou si le serveur n'envoie pas k, le palmarès ci-dessous reste.
+  let CL = null; try { CL = window.PharmacoClassements ? window.PharmacoClassements(pan, scores, { nomB, dessinB, semaine, coupes }) : null; } catch (e) { console.error(e); }
+  const enCL = () => Boolean(CL && scores.commun() && scores.classements());
   function dessiner() {
-    const C = scores.championnat(), ko = t => '<div class="arc-ko" role="status">' + t + '<div class="arc-bt"><button type="button" data-a="relire">Réessayer</button></div></div>', R = (t, p) => '<section class="rec"><h3>' + t + "</h3><p>" + p + "</p>" + records() + "</section></div>";
+    const ko = t => '<div class="arc-ko" role="status">' + t + '<div class="arc-bt"><button type="button" data-a="relire">Réessayer</button></div></div>', R = (t, p) => '<section class="rec"><h3>' + t + "</h3><p>" + p + "</p>" + records() + "</section></div>";
     // Serveur jamais joint : rien de l'équipe n'est affirmé (ni place libre, ni brigade absente), seuls restent les scores de l'appareil.
     if (!scores.commun()) { pan.innerHTML = ko("Le tableau de l'équipe ne répond pas. Vous pouvez jouer : les scores restent sur cet appareil.") + '<div class="arc-g">' + R("Les scores de cet appareil", "Touchez une borne pour voir le détail"); return; }
-    pan.innerHTML = (scores.frais() ? "" : ko("Le tableau de l'équipe ne répond pas : voici le dernier relevé reçu."))
+    const etat = scores.frais() ? "" : ko("Le tableau de l'équipe ne répond pas : voici le dernier relevé reçu."); if (enCL()) try { CL.dessiner(etat); return; } catch (e) { console.error(e); CL = null; } // un défaut des classements rend le palmarès simple
+    pan.innerHTML = etat
       + '<div class="arc-g"><section class="nuit"><h3>Grand chelem</h3><p>Meilleur niveau sur chaque borne, ' + SUR + " points au plus</p>" + chelem() + "</section>"
-      + '<section class="cl"><h3>Championnat des coupes</h3><p>Somme des meilleurs totaux sur les treize coupes</p>' + (C.length ? barres(C, x => x[1], C[0][1], x => fr(x[1])) : vide("Aucune coupe courue pour l'instant.")) + "</section>"
+      + '<section class="cl">' + coupes() + "</section>"
       + '<section class="cl">' + (semaine() || vide("Le classement de la semaine n'est pas disponible.")) + "</section>" + '<section class="cl">' + (brigades() || "<h3>Brigades à l'arcade</h3>" + vide("Aucune brigade n'a encore joué.")) + "</section>"
       + R("Les records, borne par borne", "Touchez une borne pour voir ses vingt meilleurs scores")
       + '<p class="arc-p arc-l">Le concours de Noël garde son propre palmarès, inchangé : <a href="#vote">Palmarès 2026</a>.</p>';
@@ -68,7 +73,8 @@ window.PharmacoArcadeModule = function (page, scores) {
     const A = window.PharmacoAcces, code = A && A.code && A.code(); if (!window.PharmacoParticipants) await new Promise((ok, ko) => { const e = document.createElement("script"); e.src = "participants.js"; e.onload = ok; e.onerror = ko; document.head.append(e); });
     if (!code) { noms = null; return; } const r = await fetch("/api/enigme", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }) }), j = r.ok ? await r.json() : null; if (j && Array.isArray(j.brigades)) window.PharmacoParticipants.maj(j.brigades);
   })().catch(() => { noms = null; }));
-  const redessiner = () => { if (pan.hidden) return; const y = scrollY, f = pan.contains(document.activeElement) && document.activeElement.dataset, s = f && (f.n ? '[data-n="' + f.n + '"]' : f.a ? '[data-a="' + f.a + '"]' : ""); dessiner(); if (s && pan.querySelector(s)) pan.querySelector(s).focus({ preventScroll: true }); scrollTo({ top: y, behavior: "instant" }); };
+  const redessiner = () => { if (pan.hidden) return; if (enCL()) { dessiner(); return; } // les classements gardent eux-mêmes foyer et lignes dépliées
+    const y = scrollY, f = pan.contains(document.activeElement) && document.activeElement.dataset, s = f && (f.n ? '[data-n="' + f.n + '"]' : f.a ? '[data-a="' + f.a + '"]' : ""); dessiner(); if (s && pan.querySelector(s)) pan.querySelector(s).focus({ preventScroll: true }); scrollTo({ top: y, behavior: "instant" }); };
   async function palmares(encore) { if (!encore) dessiner(); await scores.lire().catch(() => {}); redessiner(); if (scores.brigades().length) { await lireNoms(); redessiner(); } }
   const niveaux = () => scores.niveaux().then(() => { salle.rafraichir(); redessiner(); }, () => {}); niveaux(); // parties jouées sur un autre appareil : compteur et brevets de la salle
   addEventListener("pharmaco-joueur", () => { noms = null; niveaux(); if (!pan.hidden && !page.hidden) palmares(); });
