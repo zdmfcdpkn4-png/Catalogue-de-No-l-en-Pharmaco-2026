@@ -1,12 +1,5 @@
 CLAUDE.md
 outils
 atelier
-arcade/souvenir.js
-arcade/souvenir-mondes.js
-arcade/souvenir-jeux.js
-arcade/souvenir-bowling.js
-arcade/souvenir-terrains.js
-arcade/souvenir-flipper.js
-arcade/souvenir-velo.js
-arcade/souvenir-biathlon.js
+arcade/souvenir*.js
 arcade/ecrans/noel2026.webp
