@@ -12,7 +12,7 @@
 //   POST { action: "partie", code, prenom, jeu, score, niveau, duree, stats, initiales? } -> 200 { g } : une partie finie,
 //           comptée dans les statistiques du joueur, dans sa semaine et dans la journée de la salle (d : par jour, joueurs venus,
 //           parties, secondes, parties par borne ; aucun nom, demande du pharmacien, 30 décembre).
-//   POST { action: "stats", code, prenom } -> 200 { s } : les statistiques du joueur connecté, lecture seule.
+//   POST { action: "stats", code, prenom } -> 200 { s, i? } : les statistiques du joueur connecté et ses initiales s'il en a, lecture seule.
 //   Refus : 401 `code` ; 403 `avenir` (avant le 6 janvier 2027, heure de Paris) ; 403 `joueur` (pas de fiche) ; 400 `jeu`,
 //           `score`, `initiales`, `prises` (initiales déjà portées par un autre joueur), `partie`.
 // Qui joue : le code d'équipe ou celui du groupe restreint, et le pseudo d'une fiche existante. La salle est commune aux deux
@@ -72,28 +72,39 @@ function ecrireSalle(S, etag) {
   const opts = { access: 'private', contentType: 'application/json', cacheControlMaxAge: 60 };
   return put(FILE, JSON.stringify(S), etag ? { ...opts, ifMatch: etag } : { ...opts, allowOverwrite: false });
 }
-// Lecture, modification, écriture conditionnelle ; reprise si un autre joueur a écrit entre-temps.
-async function modifier(fn) {
+// Lecture, modification, écriture conditionnelle ; reprise si une autre instance a écrit entre-temps. Les demandes arrivées
+// pendant une écriture sont regroupées dans la suivante (30 décembre : sur quinze parties finies au même instant, quatre se
+// perdaient). fn peut être rejouée sur un magasin relu : elle ne touche qu'à S. Elle rend { fin } (rien à écrire) ou { ok }.
+const attente = []; let ecrit = false;
+const modifier = fn => new Promise((ok, ko) => { attente.push({ fn, ok, ko }); if (!ecrit) vider(); });
+async function vider() {
+  ecrit = true;
+  while (attente.length) { const lot = attente.splice(0, 50); try { await traiter(lot); } catch (e) { lot.forEach(x => x.ko(e)); } }
+  ecrit = false;
+}
+async function traiter(lot) {
   for (let essai = 0; ; essai++) {
-    const { S, etag } = await lireSalle(), r = fn(S);
-    if (r && r.fin) return r.fin(S);
-    try { await ecrireSalle(S, etag); return r && r.ok ? r.ok(S) : S; } catch (e) { if (essai >= 5) throw e; await new Promise(f => setTimeout(f, 40 + Math.floor(Math.random() * 120))); }
+    const { S, etag } = await lireSalle(), R = lot.map(x => x.fn(S));
+    try { if (R.some(r => !r.fin)) await ecrireSalle(S, etag); } catch (e) { if (essai >= 11) throw e; await new Promise(f => setTimeout(f, 40 + Math.random() * 120 * Math.min(essai + 1, 6))); continue; }
+    lot.forEach((x, i) => { try { x.ok((R[i].fin || R[i].ok)(S)); } catch (e) { x.ko(e); } }); return;
   }
 }
 
-// La fiche du joueur : lue dans les fichiers du concours, jamais écrite. Gardée dix minutes par instance. Rend { k, b } : sa clé
-// et sa brigade (null dans le groupe restreint), ou null.
+// La fiche du joueur : lue dans les fichiers du concours, jamais écrite. Gardée dix minutes par instance. Rend { k, b, u } : sa clé,
+// sa brigade (null dans le groupe restreint) et l'empreinte de son nom de liste, qui ne change pas avec le pseudo ; ou null.
 const connus = new Map();
 async function cleJoueur(pseudo, G) {
   const cle = norm(pseudo), k = (G ? 'r:' : '') + cle, vu = connus.get(k);
   if (vu && Date.now() - vu.t < 600000) return vu.v;
   const lire = async f => { const r = await get(f, LECTURE); return r && r.statusCode === 200 ? JSON.parse((await new Response(r.stream).text()) || '{}') : {}; };
   const brigade = j => (Number.isInteger(j.b) && j.b >= 0 && j.b < 10 ? j.b : null);
+  const nom = j => (typeof j.l === 'string' && j.l ? digest(norm(j.l.trim())).toString('hex').slice(0, 16) : '');
   let v = null;
   if (G) {
-    if ((await lire(Restreint.FILE_JOUEURS))[cle]) v = { k: 'r:' + cle, b: null };
-    else { const j = (await lire('enigme.json'))[cle]; if (j && typeof j.l === 'string' && G.aussi.some(x => norm(x) === norm(j.l))) v = { k: cle, b: brigade(j) }; } // fiche principale qui compte aussi dans le groupe
-  } else { const j = (await lire('enigme.json'))[cle]; if (j) v = { k: cle, b: brigade(j) }; }
+    const r = (await lire(Restreint.FILE_JOUEURS))[cle];
+    if (r) v = { k: 'r:' + cle, b: null, u: nom(r) && 'r:' + nom(r) };
+    else { const j = (await lire('enigme.json'))[cle]; if (j && typeof j.l === 'string' && G.aussi.some(x => norm(x) === norm(j.l))) v = { k: cle, b: brigade(j), u: nom(j) }; } // fiche principale qui compte aussi dans le groupe
+  } else { const j = (await lire('enigme.json'))[cle]; if (j) v = { k: cle, b: brigade(j), u: nom(j) }; }
   if (v) connus.set(k, { t: Date.now(), v });
   return v;
 }
@@ -116,11 +127,21 @@ const vue = (S, jour) => ({ t: tables(S), g: grand(S), c: championnat(S), b: bri
 const refusee = (S, i) => REFUS.includes(i) || S.x.includes(i);
 // Initiales déjà portées par un autre joueur, sur sa fiche ou sur une ligne d'un tableau.
 const prise = (S, i, k) => Object.entries(S.j).some(([q, x]) => q !== k && x.i === i) || Object.values(S.t).some(L => L.some(x => x[0] === i && x[4] !== k));
-const fiche = (S, q) => { const f = S.j[q.k] || (S.j[q.k] = { i: '', s: {}, c: {} }); if (q.b === null) delete f.b; else f.b = q.b; return f; };
+const fiche = (S, q) => { const f = S.j[q.k] || (S.j[q.k] = { i: '', s: {}, c: {} }); if (q.b === null) delete f.b; else f.b = q.b; if (q.u) f.u = q.u; return f; };
+// Pseudo changé (possible à tout moment aux Pharmacogames) : la fiche de la salle, rangée au pseudo, suit la personne (u). Un
+// pseudo libéré puis repris par quelqu'un d'autre ne lui donne pas les chiffres du premier, mis de côté sous « ~ » jusqu'à son retour.
+const sienne = (S, q) => { const f = S.j[q.k]; if (!q.u || (f && (!f.u || f.u === q.u))) return q.k; return Object.keys(S.j).find(c => S.j[c].u === q.u) || null; };
+const suivre = (S, q) => {
+  const de = sienne(S, q); if (de === q.k) return;
+  const bouger = (a, b) => { S.j[b] = S.j[a]; delete S.j[a]; for (const L of Object.values(S.t)) for (const x of L) if (x[4] === a) x[4] = b; };
+  if (S.j[q.k]) bouger(q.k, '~' + S.j[q.k].u); if (de) bouger(de, q.k);
+};
 // Tableau de bord : par borne, parties, secondes, joueurs venus et joueurs ayant atteint chaque niveau de 1 à 10 ; par jour, S.d.
+// Un temps de jeu n'est servi (sinon null) que s'il réunit trois joueurs au moins : à un ou deux, ce serait celui d'une personne.
+const MINI = 3, temps = x => ({ ...x, t: x.j >= MINI ? x.t : null });
 const relever = S => { const J = {}; for (const x of Object.values(S.j)) for (const [n, v] of Object.entries(x.s || {})) { if (!estBorne(n)) continue; const y = J[n] || (J[n] = { p: 0, t: 0, j: 0, n: new Array(SUR).fill(0) }); y.p += v.p || 0; y.t += v.t || 0; y.j++; for (let i = 0; i < Math.min(SUR, v.n || 0); i++) y.n[i]++; }
   const I = {}; for (const L of Object.values(S.t)) for (const x of L) I[x[0]] = (I[x[0]] || 0) + 1; for (const x of Object.values(S.j)) if (x.i && !I[x.i]) I[x.i] = 0;
-  return { joueurs: Object.values(S.j).filter(x => Object.keys(x.s || {}).length).length, bornes: SALLE.jeux ? SALLE.jeux.size : null, jours: S.d, jeux: J, initiales: Object.entries(I).sort((a, b) => a[0].localeCompare(b[0])), refus: S.x }; };
+  return { joueurs: Object.values(S.j).filter(x => Object.keys(x.s || {}).length).length, bornes: SALLE.jeux ? SALLE.jeux.size : null, jours: Object.fromEntries(Object.entries(S.d).map(([d, x]) => [d, temps(x)])), jeux: Object.fromEntries(Object.entries(J).map(([n, x]) => [n, temps(x)])), initiales: Object.entries(I).sort((a, b) => a[0].localeCompare(b[0])), refus: S.x }; };
 
 const handler = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -157,7 +178,7 @@ const handler = async (req, res) => {
     const qui = PRENOM.test(pseudo) ? await cleJoueur(pseudo, G) : null, k = qui && qui.k;
     if (!qui) return res.status(403).json({ error: 'joueur' });
 
-    if (b.action === 'stats') return res.status(200).json({ s: ((await lireSalle()).S.j[k] || {}).s || {} });
+    if (b.action === 'stats') { const S = (await lireSalle()).S, f = S.j[sienne(S, qui)] || {}; return res.status(200).json({ s: f.s || {}, ...(f.i ? { i: f.i } : {}) }); }
 
     const jeu = typeof b.jeu === 'string' ? b.jeu : '', coupe = estCoupe(jeu);
     if (!coupe && !estBorne(jeu)) return res.status(400).json({ error: 'jeu' });
@@ -171,6 +192,7 @@ const handler = async (req, res) => {
       if (coupe || !entier(b.duree, 0, DUREE_MAX) || (b.stats !== undefined && (typeof b.stats !== 'object' || b.stats === null || Array.isArray(b.stats)))) return res.status(400).json({ error: 'partie' });
       const cles = clesDe(jeu), st = Object.entries(b.stats || {}).filter(([c, v]) => cles.includes(c) && entier(v, 0, 1e6));
       return res.status(200).json(await modifier(S => {
+        suivre(S, qui);
         if (!S.j[k] && Object.keys(S.j).length >= MAX_JOUEURS) return { fin: () => ({ g: grand(S) }) };
         const f = fiche(S, qui), x = f.s[jeu] || (f.s[jeu] = { p: 0, t: 0, b: 0, n: 0, s: 0, d: [], k: {} });
         if (ini && !refusee(S, ini) && !prise(S, ini, k)) f.i = ini;
@@ -187,6 +209,7 @@ const handler = async (req, res) => {
     if (!ini) return res.status(400).json({ error: 'initiales' });
     const med = entier(b.medaille, 0, 4) ? b.medaille : 0;
     const r = await modifier(S => {
+      suivre(S, qui);
       if (refusee(S, ini)) return { fin: () => ({ refus: 'initiales' }) };
       if (prise(S, ini, k)) return { fin: () => ({ refus: 'prises' }) };
       if (!S.j[k] && Object.keys(S.j).length >= MAX_JOUEURS) return { fin: () => vue(S, jour) };
@@ -202,5 +225,6 @@ const handler = async (req, res) => {
   }
 };
 handler.maintenant = () => new Date(); // remplaçable par le banc d'essai
+handler.oublier = () => connus.clear(); // fiches gardées dix minutes, oubliées par le banc d'essai
 handler.salle = SALLE;
 module.exports = handler;
