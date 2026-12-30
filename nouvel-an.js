@@ -6,7 +6,9 @@
      d'artifice et des cotillons en plein écran (.na-feu, sans prise sur les touchers, retiré à la fin).
    - Du 1er janvier à l'ouverture de la salle d'arcade : un minuteur bombe (.na-b) accroché sous l'affiche d'annonce que
      jeux-carrousel.js pose et qu'arcade-teaser.js habille (div.jc-une[data-etat="annonce"]). Il remplace à l'affichage le décompte de
-     cette affiche (.at-r) ; la mèche se consume avec le temps qui reste. À zéro il explose en cotillons. Qui n'était pas là voit, à sa
+     cette affiche (.at-r) ; la mèche se consume avec le temps qui reste. Ballon de verre plein de cotillons sur un socle de flacon serti
+     (31 décembre) : il tombe et rebondit à l'arrivée, respire, suit sa mèche des yeux, siffle dans une langue de belle-mère ; il gonfle et
+     tremble sur les dix dernières secondes, puis éclate en morceaux de verre et en cotillons. Qui n'était pas là voit, à sa
      première visite dans les 48 h, les cinq dernières secondes rejouées puis l'explosion, une fois par appareil, et seulement quand
      l'affiche « ouverte » (a.jc-une) est posée : c'est donc le serveur qui décide de l'ouverture, l'horloge de l'appareil ne sert qu'au décompte.
    - Pancarte ou bombe présente : le menu reste au-dessus de l'annonce, de la citation et des rappels (order), pour garder le premier écran.
@@ -53,8 +55,9 @@
     + '<path d="M22 14v8C22 27 6 28 6 40v52a9 9 0 0 0 9 9h34a9 9 0 0 0 9-9V40c0-12-16-13-16-18v-8Z" fill="#D9D3FF" fill-opacity=".3" stroke="#EDE6FF" stroke-width="2.200" stroke-linejoin="round"/>'
     + '<path d="M9 44q12-5 23 0t23 0v47a7 7 0 0 1-7 7H16a7 7 0 0 1-7-7Z" fill="url(#naOr)"/><path d="M9 44q12-5 23 0t23 0" fill="none" stroke="#FFF6D6" stroke-width="1.600"/>'
     + '<g fill="#FFFBE8">' + [[17, 0], [46, .9], [31, 1.7]].map(([x, r]) => '<circle class="na-bu" cx="' + x + '" cy="93" r="2" style="--r:' + r + 's"/>').join("") + "</g>"
-    + '<rect x="9.500" y="53" width="45" height="38" rx="4" fill="#FFFBF2" stroke="' + ENCRE + '" stroke-width="1.600"/><text x="32" y="84.500" text-anchor="middle" font-family="Lilita One,sans-serif" font-size="35" fill="' + ENCRE + '">' + n + "</text>"
-    + '<path d="M12.500 42v7" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>'
+    + '<rect x="9.500" y="53" width="45" height="38" rx="4" fill="#FFFBF2" stroke="' + ENCRE + '" stroke-width="1.600"/><text x="32" y="87" text-anchor="middle" font-family="Lilita One,sans-serif" font-size="33" fill="' + ENCRE + '">' + n + "</text>"
+    + '<rect x="9.500" y="53" width="45" height="6" rx="3" fill="' + ["#FF7AB8", "#5FE0E6", "#FF8A3D", "#B48CFF"][k] + '"/>'
+    + '<path d="M22 14v8C22 27 6 28 6 40v52a9 9 0 0 0 9 9h34a9 9 0 0 0 9-9V40c0-12-16-13-16-18v-8Z" fill="url(#naVe)"/><path d="M11.500 50V41q0-7 9-11" fill="none" stroke="#fff" stroke-width="2.800" stroke-linecap="round" opacity=".85"/><path d="M13 97h38" stroke="#FFF1C9" stroke-width="1.800" stroke-linecap="round" opacity=".7"/>'
     + '<rect x="19" y="5" width="26" height="11" rx="2" fill="url(#naAl)" stroke="' + ENCRE + '" stroke-width="1.500"/><path d="M24 6v9M29 6v9M35 6v9M40 6v9" stroke="#8E8AA6" stroke-width="1"/>'
     + '<g class="na-cap"><rect x="17" y="-2" width="30" height="8" rx="3" fill="' + ["#FF7AB8", "#5FE0E6", "#FF8A3D", "#B48CFF"][k] + '" stroke="' + ENCRE + '" stroke-width="1.600"/><path d="M21 .8h12" stroke="#fff" stroke-width="1.500" stroke-linecap="round" opacity=".8"/></g></svg>';
   const CHAPEAU = c => '<path d="M20 2L35 36Q20 43 5 36Z" fill="' + c + '" stroke="' + ENCRE + '" stroke-width="2" stroke-linejoin="round"/><path d="M15.500 13l9.500 3M11.500 22l17 5.500M8 31l19 6.500" stroke="#FFF6DD" stroke-width="2.600" stroke-linecap="round"/><path d="M20 3l-5-4M20 3V-4M20 3l5-4M20 3l-6 2M20 3l6 2" stroke="#FFD84A" stroke-width="2.400" stroke-linecap="round"/><circle cx="20" cy="2.500" r="3" fill="#FFF1C9" stroke="' + ENCRE + '" stroke-width="1.200"/>';
@@ -72,7 +75,10 @@
     + '<linearGradient id="naOr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE98A"/><stop offset=".6" stop-color="#F6B93C"/><stop offset="1" stop-color="#D98A12"/></linearGradient>'
     + '<linearGradient id="naAl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A9A5BD"/><stop offset=".35" stop-color="#fff"/><stop offset="1" stop-color="#9A96B0"/></linearGradient>'
     + '<linearGradient id="naTr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF7AB8" stop-opacity="0"/><stop offset=".6" stop-color="#FFB03D"/><stop offset="1" stop-color="#FFF6C2"/></linearGradient>'
-    + '<radialGradient id="naBo" cx=".34" cy=".28" r=".85"><stop offset="0" stop-color="#8D6BE8"/><stop offset=".38" stop-color="#43209C"/><stop offset="1" stop-color="#150440"/></radialGradient>'
+    + '<radialGradient id="naBo" cx=".36" cy=".26" r=".9"><stop offset="0" stop-color="#C9B5FF"/><stop offset=".4" stop-color="#7C57DE"/><stop offset="1" stop-color="#2A0F78"/></radialGradient>'
+    + '<linearGradient id="naLi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9468F5"/><stop offset=".55" stop-color="#6D3BD6"/><stop offset="1" stop-color="#47209F"/></linearGradient>'
+    + '<linearGradient id="naSo" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B97A12"/><stop offset=".28" stop-color="#FFF0A8"/><stop offset=".6" stop-color="#F2B838"/><stop offset="1" stop-color="#9A5F08"/></linearGradient>'
+    + '<linearGradient id="naVe" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".2" stop-color="#fff" stop-opacity="0"/><stop offset=".72" stop-color="#26076D" stop-opacity="0"/><stop offset="1" stop-color="#26076D" stop-opacity=".5"/></linearGradient>'
     + '<radialGradient id="naFl"><stop offset="0" stop-color="#FFF6C2"/><stop offset=".4" stop-color="#FFB03D" stop-opacity=".75"/><stop offset="1" stop-color="#FF5A2A" stop-opacity="0"/></radialGradient></defs></svg>';
 
   /* ---------- Bombe ---------- */
@@ -81,18 +87,32 @@
   const chiffres = v => [...deux(v)].map((c, i) => '<g transform="translate(' + i * 15 + ' 0) scale(1.400)">' + Object.keys(SEG).map(k => '<path d="' + SEG[k] + '"' + (CAR[c].includes(k) ? ' class="on"' : "") + "/>").join("") + "</g>").join("");
   // La mèche part du goulot : elle brûle par le bout libre, la flamme recule vers la bombe.
   const MECHE = "M180 66C186 40 214 36 220 52 226 68 250 62 246 40 243 24 222 14 200 16 176 18 160 10 146 12";
-  const BOMBE = '<svg class="na-bs" viewBox="0 0 280 238" aria-hidden="true"><ellipse cx="140" cy="230" rx="84" ry="7" fill="' + ENCRE + '" opacity=".25"/>'
-    + '<path d="M104 214q-26 2-24 15h36ZM176 214q26 2 24 15h-36Z" fill="#FF7AB8" stroke="' + ENCRE + '" stroke-width="3" stroke-linejoin="round"/>'
-    + '<path d="' + MECHE + '" fill="none" stroke="#B9A98A" stroke-width="3" stroke-dasharray="2 5" opacity=".7"/><path class="na-me" d="' + MECHE + '" fill="none" stroke="' + ENCRE + '" stroke-width="9" stroke-linecap="round"/><path class="na-me" d="' + MECHE + '" fill="none" stroke="#FFF1C9" stroke-width="4.500" stroke-linecap="round"/>'
-    + '<g transform="rotate(26 140 138)"><rect x="120" y="42" width="40" height="22" rx="5" fill="url(#naAl)" stroke="' + ENCRE + '" stroke-width="3.500"/></g>'
-    + '<circle cx="140" cy="138" r="84" fill="url(#naBo)" stroke="' + ENCRE + '" stroke-width="4"/><path d="M76 116C82 92 98 76 116 70" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".55"/><circle cx="71" cy="131" r="4" fill="#fff" opacity=".55"/>'
-    + '<g transform="translate(58 14) rotate(-27 40 50) scale(1.500)">' + CHAPEAU("#FF7AB8") + "</g>"
-    + '<g class="na-ye"><ellipse cx="122" cy="102" rx="11" ry="13" fill="#fff" stroke="' + ENCRE + '" stroke-width="2.500"/><ellipse cx="160" cy="102" rx="11" ry="13" fill="#fff" stroke="' + ENCRE + '" stroke-width="2.500"/><circle cx="126" cy="100" r="5" fill="' + ENCRE + '"/><circle cx="164" cy="100" r="5" fill="' + ENCRE + '"/><circle cx="128" cy="98" r="1.700" fill="#fff"/><circle cx="166" cy="98" r="1.700" fill="#fff"/></g>'
-    + '<path d="M110 86l19 2M172 84l-19 4" stroke="#FFD84A" stroke-width="4.500" stroke-linecap="round"/>'
-    + '<rect x="48" y="122" width="184" height="62" rx="11" fill="#ECD567" stroke="' + ENCRE + '" stroke-width="3.500"/><rect class="na-ecr" x="56" y="129" width="168" height="48" rx="6" fill="#1B0B4B"/>'
-    + [0, 1, 2, 3].map(i => '<g class="na-n" transform="translate(' + (62.5 + i * 42) + ' 133)"></g><text x="' + (77 + i * 42) + '" y="173" text-anchor="middle">' + ["jours", "h", "min", "s"][i] + "</text>" + (i ? '<g class="na-pt"><circle cx="' + (56.6 + i * 42) + '" cy="141" r="1.900"/><circle cx="' + (56.6 + i * 42) + '" cy="150" r="1.900"/></g>' : "")).join("")
-    + '<path d="M118 196q22 17 44 0-4 19-22 19t-22-19Z" fill="#FF7AB8" stroke="' + ENCRE + '" stroke-width="3" stroke-linejoin="round"/><path d="M121 198q19 11 38 0" stroke="#fff" stroke-width="4" fill="none"/>'
-    + '<g class="na-fla"><circle r="21" fill="url(#naFl)"/><g class="na-eti">' + Array.from({ length: 8 }, (_, i) => '<path transform="rotate(' + (i * 45 + 10) + ')" d="M0-7V' + (i % 2 ? -15 : -20) + '" stroke="' + (i % 2 ? "#FF8A3D" : "#FF5A2A") + '" stroke-width="2.600" stroke-linecap="round"/>').join("") + '</g><circle r="5.500" fill="#FFF6C2" stroke="#FF8A3D" stroke-width="2.500"/></g></svg>';
+  // Ballon de verre plein de cotillons, posé sur un socle de flacon serti : ni pieds ni corps noir, pour ne ressembler à aucune bombe de jeu connue.
+  // .na-ent arrivée (tombe et rebondit), .na-co respiration, .na-vag et .na-cf liquide et cotillons, .na-pu regard, .na-lb langue de belle-mère.
+  const SOUS = [[86, 158, 0], [104, 186, 1], [186, 190, 2], [196, 160, 0], [92, 122, 2], [188, 120, 1], [140, 122, 0], [112, 204, 2], [170, 204, 0], [74, 140, 1], [206, 138, 2], [128, 190, 1]];
+  const BOMBE = '<svg class="na-bs" viewBox="0 0 280 238" aria-hidden="true"><clipPath id="naCl"><circle cx="140" cy="138" r="80"/></clipPath><ellipse class="na-om" cx="140" cy="231" rx="86" ry="6.500" fill="' + ENCRE + '" opacity=".28"/>'
+    + '<path d="M88 207h104l9 20q1 5-5 5H84q-6 0-5-5Z" fill="url(#naSo)" stroke="' + ENCRE + '" stroke-width="3.500" stroke-linejoin="round"/><path d="' + Array.from({ length: 11 }, (_, i) => "M" + (92 + i * 9.6) + " 212l" + ((i - 5) * .75).toFixed(1) + " 15").join("") + '" stroke="#8A5A08" stroke-width="1.800" opacity=".55"/><path d="M90 211h100" stroke="#FFF6D6" stroke-width="2.500" stroke-linecap="round" opacity=".85"/>'
+    + '<g class="na-ent"><g transform="translate(0 -5)"><g class="na-co">'
+    + '<path d="' + MECHE + '" fill="none" stroke="#B08A3A" stroke-width="3" stroke-dasharray="2 5" opacity=".6"/><path class="na-me" d="' + MECHE + '" fill="none" stroke="' + ENCRE + '" stroke-width="9.500" stroke-linecap="round"/><path class="na-me" d="' + MECHE + '" fill="none" stroke="#FFF1C9" stroke-width="5.500" stroke-linecap="round"/><path class="na-tr" d="' + MECHE + '" fill="none" stroke="#E5487F" stroke-width="5.500"/>'
+    + '<g transform="rotate(26 140 138)"><rect x="121" y="45" width="38" height="20" rx="4" fill="url(#naAl)" stroke="' + ENCRE + '" stroke-width="3.200"/><path d="M127 47v16M133 47v16M147 47v16M153 47v16" stroke="#8E8AA6" stroke-width="1.500"/><rect x="117" y="37" width="46" height="11" rx="4.500" fill="#5FE0E6" stroke="' + ENCRE + '" stroke-width="3.200"/><path d="M123 41h20" stroke="#fff" stroke-width="2.400" stroke-linecap="round" opacity=".9"/></g>'
+    + '<circle cx="140" cy="138" r="82" fill="url(#naBo)"/>'
+    + '<g clip-path="url(#naCl)"><path class="na-vag b" d="M-60 88q20-9 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0V230H-60Z" fill="#B48CFF" opacity=".5"/><path class="na-vag" d="M-60 94q20 9 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0V230H-60Z" fill="url(#naLi)"/>'
+    + [0, 1, 2].map(k => '<g class="na-cf" style="--k:' + k + '">' + SOUS.filter(a => a[2] === k).map(([x, y], i) => i % 2 ? '<circle cx="' + x + '" cy="' + y + '" r="4" fill="' + COUL[(k * 2 + i) % 6] + '"/>' : '<rect x="' + (x - 5) + '" y="' + (y - 3.5) + '" width="10" height="7" rx="1.500" transform="rotate(' + (x * 7) % 90 + " " + x + " " + y + ')" fill="' + COUL[(k * 2 + i) % 6] + '"/>').join("") + "</g>").join("")
+    + [[96, 0], [152, 1.3], [184, 2.2], [120, 3]].map(([x, d]) => '<circle class="na-bb" cx="' + x + '" cy="208" r="3" fill="none" stroke="#FFF1FA" stroke-width="1.600" style="--r:' + d + 's"/>').join("")
+    + '<path d="M60 138a80 80 0 0 0 160 0 92 74 0 0 1-160 0Z" fill="#12033A" opacity=".22"/></g>'
+    + '<circle cx="140" cy="138" r="82" fill="none" stroke="' + ENCRE + '" stroke-width="4.500"/><circle cx="140" cy="138" r="77.500" fill="none" stroke="#fff" stroke-width="2" opacity=".28"/>'
+    + '<path d="M73 116C80 92 97 76 118 69" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".78"/><circle cx="70" cy="131" r="4" fill="#fff" opacity=".75"/><path d="M186 82q18 14 24 34" fill="none" stroke="#FFE98A" stroke-width="4" stroke-linecap="round" opacity=".65"/>'
+    + '<g transform="translate(58 14) rotate(-27 40 50) scale(1.500)"><g class="na-hat">' + CHAPEAU("#FF7AB8") + '<path d="M20 4L6 36q4 3 8 4Z" fill="#fff" opacity=".28"/></g></g>'
+    + '<g class="na-ye"><ellipse cx="121" cy="100" rx="12" ry="14" fill="#fff" stroke="' + ENCRE + '" stroke-width="2.800"/><ellipse cx="161" cy="100" rx="12" ry="14" fill="#fff" stroke="' + ENCRE + '" stroke-width="2.800"/><g class="na-pu"><circle cx="122" cy="101" r="6.200" fill="' + ENCRE + '"/><circle cx="162" cy="101" r="6.200" fill="' + ENCRE + '"/><circle cx="124.500" cy="98" r="2.200" fill="#fff"/><circle cx="164.500" cy="98" r="2.200" fill="#fff"/></g></g>'
+    + '<path class="na-so" d="M108 83q10-7 21-2" fill="none" stroke="' + ENCRE + '" stroke-width="5" stroke-linecap="round"/><path class="na-so d" d="M153 81q11-5 21 2" fill="none" stroke="' + ENCRE + '" stroke-width="5" stroke-linecap="round"/>'
+    + '<g class="na-lb"><path d="M160 200h62q12 0 12 8t-9 7-6-9" fill="none" stroke="' + ENCRE + '" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/><path d="M160 200h62q12 0 12 8t-9 7-6-9" fill="none" stroke="#5FE0E6" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><path d="M166 200h58" stroke="#FFF1C9" stroke-width="7" stroke-dasharray="6 9"/></g>'
+    + '<path class="na-rire" d="M122 192q18 9 36 0-3 17-18 17t-18-17Z" fill="#8E1550" stroke="' + ENCRE + '" stroke-width="3" stroke-linejoin="round"/><path class="na-rire" d="M128 205q12-7 24 0-5 4-12 4t-12-4Z" fill="#FF7AB8"/><ellipse class="na-peur" cx="140" cy="199" rx="8" ry="9" fill="#8E1550" stroke="' + ENCRE + '" stroke-width="3"/>'
+    + '<path class="na-su" d="M202 88q6 9 0 13-7-3 0-13Z" fill="#BFEFFF" stroke="' + ENCRE + '" stroke-width="1.800"/><path class="na-su b" d="M84 92q6 9 0 13-7-3 0-13Z" fill="#BFEFFF" stroke="' + ENCRE + '" stroke-width="1.800"/>'
+    + '<rect x="50" y="127" width="184" height="62" rx="11" fill="' + ENCRE + '" opacity=".35"/><rect x="48" y="122" width="184" height="62" rx="11" fill="url(#naOr)" stroke="' + ENCRE + '" stroke-width="3.500"/><path d="M58 126h164" stroke="#FFFBE8" stroke-width="2.600" stroke-linecap="round" opacity=".9"/>'
+    + '<rect class="na-ecr" x="56" y="130" width="168" height="48" rx="6" fill="#1B0B4B" stroke="' + ENCRE + '" stroke-width="2"/><path d="M57 178h166" stroke="#FFF1C9" stroke-width="1.500" stroke-linecap="round" opacity=".6"/>'
+    + [0, 1, 2, 3].map(i => '<g class="na-n" transform="translate(' + (62.5 + i * 42) + ' 134)"></g><text x="' + (77 + i * 42) + '" y="173.500" text-anchor="middle">' + ["jours", "h", "min", "s"][i] + "</text>" + (i ? '<g class="na-pt"><circle cx="' + (56.6 + i * 42) + '" cy="142" r="1.900"/><circle cx="' + (56.6 + i * 42) + '" cy="151" r="1.900"/></g>' : "")).join("")
+    + '<path d="M62 131h44l-22 46H62a5 5 0 0 1-5-5v-36a5 5 0 0 1 5-5Z" fill="#fff" opacity=".07"/>' + [[52.3, 126.5], [227.7, 126.5], [52.3, 179.7], [227.7, 179.7]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="2.100" fill="#FFF6D6" stroke="#7A5207" stroke-width="1"/>').join("")
+    + '<g class="na-fla"><circle class="na-hal" r="24" fill="url(#naFl)"/><g class="na-eti">' + Array.from({ length: 10 }, (_, i) => '<path transform="rotate(' + (i * 36 + 10) + ')" d="M0-6L1.600-' + (i % 2 ? 15 : 22) + 'L-1.600-' + (i % 2 ? 15 : 22) + 'Z" fill="' + (i % 2 ? "#FFD84A" : "#FF6A2A") + '"/>').join("") + '</g>' + [[-22, 0], [-10, .35], [6, .7], [18, 1.05], [-3, 1.3]].map(([x, d], i) => '<circle class="na-br" r="' + (i % 2 ? 1.7 : 2.3) + '" fill="' + (i % 2 ? "#FFF1C9" : "#FF8A3D") + '" style="--x:' + x + "px;--r:" + d + 's"/>').join("") + '<circle r="6" fill="#FFFBE8" stroke="#FFB03D" stroke-width="2.500"/></g></g></g></g></svg>';
 
   const CSS = `@font-face{font-family:"Lilita One";src:url(fonts/lilita-one-latin-400-normal.woff2);font-display:swap}
 .na-defs{position:absolute}
@@ -123,17 +143,36 @@
 .jc-une[hidden]+.na-b{display:none}
 .na-b{position:relative;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,270px) minmax(0,1fr);align-items:center;gap:4px 16px;max-width:60ch;margin:14px 0 0;padding:12px 16px 12px 10px;border:3px solid #26076D;border-radius:20px;color:#26076D;text-align:left;font:600 .9rem/1.3 var(--display,sans-serif);box-shadow:5px 5px 0 var(--shadow,#0003);isolation:isolate;
  background:radial-gradient(circle at 26% 54%,#FFF6D6 0 22%,#FFF6D600 60%),repeating-conic-gradient(from 4deg at 26% 54%,#FFE27A 0 12deg,#FFCF5C 12deg 24deg)}
-.na-b::before,.na-b::after{content:"";position:absolute;top:-21px;width:7px;height:23px;border:2.5px solid #26076D;border-radius:5px;background:#ECD567}.na-b::before{left:17%}.na-b::after{right:17%}
+.na-b::before,.na-b::after{content:"";position:absolute;top:-22px;width:8px;height:25px;border:2.5px solid #26076D;border-radius:6px;background:linear-gradient(90deg,#B97A12,#FFF0A8 45%,#E3A92B)}.na-b::before{left:17%}.na-b::after{right:17%}
 .na-bs{display:block;width:100%;height:auto;overflow:visible}
 .na-bs text{font:700 10.500px/1 var(--display,sans-serif);fill:#D9CCFF}
-.na-n path{fill:#ffffff14}.na-n path.on{fill:#FFE98A;stroke:#FFE98A;stroke-width:.6;stroke-linejoin:round}.na-pt{fill:#FFE98A}.na-b.tic .na-pt{opacity:.25}
-.na-eti{animation:naEti .36s steps(1) infinite}
-.na-ye{transform-box:fill-box;transform-origin:50% 60%;animation:naCil 5s infinite}
+.na-n path{fill:#ffffff12}.na-n path.on{fill:#FFF3B0;stroke:#FFB03D;stroke-opacity:.6;stroke-width:1;paint-order:stroke;stroke-linejoin:round}.na-pt{fill:#FFE98A}.na-b.tic .na-pt{opacity:.25}
+.na-bs *{transform-box:fill-box}.na-bs [transform],.na-bs .na-fla *{transform-box:view-box}
+.na-ent,.na-co{transform-origin:50% 100%}.na-b.la .na-ent{animation:naPose 1.1s both}.na-b.la .na-om{transform-origin:50% 50%;animation:naOmb 1.1s both}
+.na-co{animation:naResp 3.4s ease-in-out infinite}
+.na-vag{animation:naVag 3.6s linear infinite}.na-vag.b{animation-duration:5.4s;animation-direction:reverse}
+.na-cf{transform-origin:50% 50%;animation:naDer calc(5s + var(--k)*1.7s) ease-in-out calc(var(--k)*-1.300s) infinite alternate}
+.na-bb{opacity:0;animation:naBb 4s ease-in var(--r) infinite}
+.na-hat{transform-origin:50% 100%;animation:naHat 1.7s ease-in-out infinite alternate}
+.na-ye{transform-origin:50% 60%;animation:naCil 4.6s infinite}.na-pu{animation:naReg 9s ease-in-out infinite}
+.na-so{transform-origin:50% 100%;animation:naSou 9s ease-in-out infinite;transition:transform .3s}
+.na-lb{transform-origin:0 0;opacity:0;animation:naLan 9s infinite}
+.na-peur,.na-su{opacity:0}
+.na-eti{animation:naEti .3s steps(1) infinite}.na-hal{animation:naHal .7s ease-in-out infinite alternate}
+.na-br{opacity:0;animation:naBr 1.6s cubic-bezier(.3,0,.8,.6) var(--r) infinite}
 .na-bt small{display:block;font:700 .7rem/1.2 var(--mono,monospace);letter-spacing:.06em;text-transform:uppercase}
 .na-bt b{display:block;margin:4px 0 6px;font:400 1.6rem/1.04 "Lilita One",var(--display,sans-serif);text-wrap:balance}
 .na-bt span{display:block;text-wrap:balance;font:600 .92rem/1.35 var(--display,system-ui)}
-.na-b.vif .na-bs{animation:naTr .25s ease-in-out infinite}.na-b.vif .na-ecr{fill:#B3122A}
-.na-b.fini{display:block;padding:14px 16px;text-align:center}.na-b.fini .na-bs{display:none}.na-b.fini .na-bt b{font-size:2rem}
+.na-b.vif .na-co{animation:naTr .22s linear infinite}.na-b.vif .na-ent{animation:none;transform:scale(var(--g,1));transition:transform .5s cubic-bezier(.3,1.8,.5,1)}
+.na-b.vif .na-ecr{fill:#B3122A}.na-b.vif .na-lb{animation:none}.na-b.vif .na-rire{opacity:0}.na-b.vif .na-peur{opacity:1}.na-b.vif .na-pu{animation:none;transform:translate(3px,-5px)}
+.na-b.vif .na-so{animation:none;transform:translateY(-4px) rotate(-16deg)}.na-b.vif .na-so.d{transform:translateY(-4px) rotate(16deg)}.na-b.vif .na-su{animation:naSu .9s ease-in infinite}.na-b.vif .na-su.b{animation-delay:.45s}
+.na-b.vif .na-vag,.na-b.vif .na-cf{animation-duration:1s}
+.na-b.gonfle .na-ent{transform:scale(1.24);transition:transform .7s cubic-bezier(.5,0,.9,.4)}
+.na-pan{position:absolute;inset:0;overflow:visible;pointer-events:none;z-index:2}.na-pan>*{position:absolute;left:var(--ox);top:var(--oy)}
+.na-ecl{width:30px;height:36px;margin:-18px -15px;background:linear-gradient(135deg,#EFE7FF,#8A5BF0 55%,#43209C);clip-path:var(--p);animation:naJet var(--t) cubic-bezier(.12,.7,.45,1) both}
+.na-pan svg{width:60px;height:72px;margin:-36px -30px;overflow:visible;animation:naJet 1.5s cubic-bezier(.12,.7,.45,1) both}
+.na-ecla{width:300px;height:300px;margin:-150px;border-radius:50%;background:radial-gradient(circle,#fff 0 16%,#FFF1A8 32%,#FFB03D88 50%,#FF7AB800 70%);animation:naEcla .6s ease-out both}
+.na-b.fini{display:grid;grid-template-columns:minmax(0,1fr);place-content:center;transition:min-height .7s cubic-bezier(.4,0,.2,1);padding:14px 16px;text-align:center}.na-b.fini .na-tm{display:none}.na-b.fini .na-bt b{font-size:2rem}
 .na-b.fini.saute{animation:naSaute .55s ease-out both}
 .na-onde{position:absolute;left:50%;top:50%;z-index:-1;width:150px;height:150px;margin:-75px;border-radius:50%;border:12px solid #FF8A3D;opacity:0;animation:naOnde .8s ease-out both;pointer-events:none}
 .na-veille,.na-veille *{animation-play-state:paused!important}
@@ -155,15 +194,30 @@
 @keyframes naPet{50%{opacity:.15}}
 @keyframes naEti{50%{transform:rotate(22deg) scale(.82)}}
 @keyframes naCil{0%,92%,100%{transform:none}95%{transform:scaleY(.1)}}
-@keyframes naTr{25%{transform:translate(-2px,1px) rotate(-1deg)}75%{transform:translate(2px,-1px) rotate(1deg)}}
-@keyframes naSaute{0%{transform:scale(.7)}60%{transform:scale(1.06)}}
+@keyframes naTr{25%{transform:translate(-2px,0) rotate(-1.300deg)}75%{transform:translate(2px,0) rotate(1.300deg)}}
+@keyframes naPose{0%{transform:translateY(-120px) rotate(-9deg);opacity:0}12%{opacity:1}38%{transform:none}48%{transform:scale(1.100,.86)}64%{transform:translateY(-22px) scale(.97,1.040) rotate(3deg)}80%{transform:scale(1.040,.95)}91%{transform:translateY(-4px)}100%{transform:none}}
+@keyframes naOmb{0%{transform:scale(.4);opacity:.1}38%,48%{transform:scale(1.080);opacity:.34}64%{transform:scale(.84);opacity:.2}100%{transform:none}}
+@keyframes naResp{0%,100%{transform:none}50%{transform:scale(1.018,.982)}}
+@keyframes naVag{to{transform:translateX(80px)}}
+@keyframes naDer{from{transform:translate(-5px,5px) rotate(-5deg)}to{transform:translate(6px,-7px) rotate(7deg)}}
+@keyframes naBb{0%{opacity:0;transform:none}12%{opacity:.9}70%{opacity:.8;transform:translate(4px,-84px)}85%,100%{opacity:0;transform:translate(0,-104px)}}
+@keyframes naHat{from{transform:rotate(-3.500deg)}to{transform:rotate(4deg)}}
+@keyframes naReg{0%,16%{transform:none}20%,42%{transform:translate(4px,-6px)}46%,54%{transform:translate(-4px,3px)}58%,100%{transform:none}}
+@keyframes naSou{0%,16%,46%,100%{transform:none}21%,42%{transform:translateY(-5px)}}
+@keyframes naLan{0%,62%{opacity:0;transform:scaleX(.05)}63%{opacity:1;transform:scaleX(.1)}67%{transform:scaleX(1.080)}69%,75%{transform:scaleX(1)}80%{opacity:1;transform:scaleX(.1)}81%,100%{opacity:0;transform:scaleX(.05)}}
+@keyframes naHal{from{transform:scale(.82);opacity:.75}to{transform:scale(1.120)}}
+@keyframes naBr{0%{opacity:1;transform:none}25%{transform:translate(calc(var(--x)*.6),-9px)}100%{opacity:0;transform:translate(var(--x),40px)}}
+@keyframes naSu{0%{opacity:0;transform:none}20%{opacity:1}100%{opacity:0;transform:translateY(26px)}}
+@keyframes naJet{0%{opacity:1;transform:rotate(0)}60%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--a))}}
+@keyframes naEcla{0%{opacity:0;transform:scale(.2)}20%{opacity:1}100%{opacity:0;transform:scale(1.700)}}
+@keyframes naSaute{0%{transform:scale(.96)}35%{transform:scale(1.035) rotate(.6deg)}65%{transform:scale(.99) rotate(-.4deg)}}
 @keyframes naOnde{0%{opacity:1;transform:scale(.2)}100%{opacity:0;transform:scale(3.4)}}
 @media(prefers-reduced-motion:reduce){.na-ban,.na-ban *,.na-b,.na-b *{animation:none!important}.na-bq{opacity:.75}.na-bu{opacity:.8}.na-bu:nth-child(1){translate:0 -34px}.na-bu:nth-child(2){translate:0 -44px}.na-vol{left:50%;transform:translateX(-58%)}}
 @media print{.na-ban,.na-fan,.na-ch,.na-feu,.na-b{display:none!important}}`;
 
   let stylee = false;
   const styler = () => { if (stylee) return; stylee = true; const s = document.createElement("style"); s.textContent = CSS; document.head.appendChild(s); document.body.insertAdjacentHTML("beforeend", DEF); };
-  const io = "IntersectionObserver" in window ? new IntersectionObserver(E => E.forEach(e => { e.target.classList.toggle("na-veille", !e.isIntersecting); if (e.isIntersecting && e.target === bombe) battre(); }), { rootMargin: "60px 0px" }) : null;
+  const io = "IntersectionObserver" in window ? new IntersectionObserver(E => E.forEach(e => { e.target.classList.toggle("na-veille", !e.isIntersecting); if (e.isIntersecting && e.target === bombe) { bombe.classList.add("la"); battre(); } }), { rootMargin: "60px 0px" }) : null;
 
   /* ---------- Feu d'artifice et cotillons (canevas, retiré à la fin) ---------- */
   // bouquets : [instant en ms, x, y (parts de l'écran), nombre d'étincelles] ; pluie : cotillons tombant du haut ; gerbe : cotillons projetés d'un point.
@@ -234,12 +288,12 @@
     const ouverte = a.dataset.etat === "ouverte";
     if (bombe) {
       if (a.nextElementSibling !== bombe) a.insertAdjacentElement("afterend", bombe);
-      if (ouverte && !fini && !attend) { if (calme) return oter(); fin = Math.min(fin, Date.now() + REJEU * 1000); battre(); } // le serveur a ouvert avant l'horloge de l'appareil
+      if (ouverte && !fini && !attend) { if (calme || (!boum && lire(CLE_BOUM))) return oter(); fin = Math.min(fin, Date.now() + REJEU * 1000); battre(); } // le serveur a ouvert avant l'horloge de l'appareil
       if (ouverte && fini) setTimeout(oter, 6000);
       return;
     }
     if (ouverte && (calme || lire(CLE_BOUM) || Date.now() > OUVRE + RATTRAPAGE)) return;
-    if (!ouverte && fini) return;
+    if (!ouverte && (fini || (!boum && Date.now() >= OUVRE))) return; // heure passée, affiche pas encore « ouverte » : on attend le rattrapage
     styler();
     bombe = document.createElement("div"); bombe.className = "na-b"; bombe.setAttribute("role", "group"); bombe.setAttribute("aria-label", "Minuteur : ouverture de la salle d'arcade");
     bombe.innerHTML = '<div class="na-tm" role="timer">' + BOMBE + '</div><div class="na-bt"><small>Minuteur du nouvel an</small><b>Mèche allumée, ne pas désamorcer</b><span>La salle d\'arcade ouvre ' + quand() + ". Effet attendu : cotillons.</span></div>";
@@ -257,7 +311,8 @@
     [Math.floor(r / 86400), Math.floor(r / 3600) % 24, Math.floor(r / 60) % 60, r % 60].forEach((v, i) => { const g = bombe.querySelectorAll(".na-n")[i]; if (g.dataset.v !== String(v)) { g.dataset.v = v; g.innerHTML = chiffres(v); } });
     bombe.classList.toggle("tic", r % 2 === 1 && !calme); bombe.classList.toggle("vif", r <= 10);
     const m = bombe.querySelectorAll(".na-me"), l = m[0].getTotalLength(), k = Math.max(0.04, Math.min(1, r * 1000 / (OUVRE - FETE))), p = m[0].getPointAtLength(l * k);
-    m.forEach(e => e.setAttribute("stroke-dasharray", (l * k).toFixed(1) + " 999")); q(".na-fla", bombe).setAttribute("transform", "translate(" + p.x.toFixed(1) + " " + p.y.toFixed(1) + ")");
+    m.forEach(e => e.setAttribute("stroke-dasharray", (l * k).toFixed(1) + " 999")); q(".na-tr", bombe).setAttribute("stroke-dasharray", "4 6 ".repeat(Math.floor(l * k / 10)) + "0 999");
+    bombe.style.setProperty("--g", (1 + Math.max(0, 10 - r) * 0.011).toFixed(3)); q(".na-fla", bombe).setAttribute("transform", "translate(" + p.x.toFixed(1) + " " + p.y.toFixed(1) + ")");
     const j = Math.floor(r / 86400), h = Math.floor(r / 3600) % 24, dit = "Ouverture de la salle d'arcade dans " + (j ? j + (j > 1 ? " jours " : " jour ") : "") + (j || h ? h + " h " : "") + (r < 60 ? "moins d'une minute" : Math.floor(r / 60) % 60 + " min");
     if (dit !== lu) { lu = dit; q(".na-tm", bombe).setAttribute("aria-label", dit); }
   }
@@ -268,13 +323,28 @@
     if (!bombe.classList.contains("na-veille") && !document.hidden) dessiner(r);
     tic = setTimeout(battre, Math.max(60, (fin - Date.now()) % 1000 + 5));
   }
+  // À zéro : elle gonfle, puis éclate (éclats de verre, chapeau et capsule qui volent, cotillons).
   function exploser() {
     fini = true; const b = q(".na-bs", bombe).getBoundingClientRect(), vue = b.width > 0 && b.bottom > 0 && b.top < innerHeight && !document.hidden && !occupe();
     if (vue && !boum) garder(CLE_BOUM); // pas vue : rejouée à la prochaine visite
-    bombe.classList.remove("vif", "tic"); bombe.classList.add("fini");
+    if (!vue || calme) return eclater(false);
+    dessiner(0); bombe.classList.add("gonfle"); setTimeout(() => eclater(true), 720);
+  }
+  function eclater(fort) {
+    if (!bombe) return;
+    const b = q(".na-bs", bombe).getBoundingClientRect(), R = bombe.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height * 0.57;
+    bombe.classList.remove("vif", "tic", "gonfle"); bombe.classList.add("fini");
     q(".na-tm", bombe).setAttribute("aria-label", "Salle d'arcade libérée");
     q(".na-bt", bombe).innerHTML = "<small>Résultat du contrôle</small><b>Boum : lot libéré !</b><span>Aucun blessé, beaucoup de cotillons. La salle d'arcade est ouverte.</span>";
-    if (vue && !calme) { bombe.classList.add("saute"); bombe.insertAdjacentHTML("beforeend", '<i class="na-onde"></i>'); feu([[0, (b.left + b.width / 2) / innerWidth, Math.max(.05, (b.top + b.height / 2) / innerHeight), 60], [900, .25, .2, 36], [1700, .75, .24, 36]], 0, [b.left + b.width / 2, b.top + b.height / 2]); try { if (window.PharmacoVibre) window.PharmacoVibre("boum"); } catch (e) { /* rien */ } }
+    if (fort) {
+      bombe.classList.add("saute"); bombe.style.minHeight = Math.round(R.height) + "px"; // la carte garde sa hauteur le temps de l'explosion, puis se referme
+      const al = (m, n) => m + Math.random() * (n - m), N = 14, vol = (g, d) => "--x:" + Math.round(Math.cos(g) * d) + "px;--y:" + Math.round(Math.sin(g) * d + 40) + "px;--a:" + Math.round(al(-420, 420)) + "deg";
+      const formes = ["polygon(50% 0,100% 80%,10% 100%)", "polygon(0 20%,90% 0,60% 100%)", "polygon(20% 0,100% 35%,70% 100%,0 70%)"];
+      bombe.insertAdjacentHTML("beforeend", '<i class="na-onde"></i><div class="na-pan" aria-hidden="true" style="--ox:' + Math.round(x - R.left) + "px;--oy:" + Math.round(y - R.top) + 'px"><i class="na-ecla"></i>' + Array.from({ length: N }, (_, i) => '<i class="na-ecl" style="--p:' + formes[i % 3] + ";--t:" + al(0.8, 1.3).toFixed(2) + "s;" + vol(i / N * 6.283 + al(-.2, .2), al(110, 220)) + '"></i>').join("") + chapeau("na-cvo", "#FF7AB8").replace("<svg", '<svg style="' + vol(-2, 230) + '"') + "</div>");
+      feu([[0, x / innerWidth, Math.max(.05, y / innerHeight), 60], [900, .25, .2, 36], [1700, .75, .24, 36]], 0, [x, y]);
+      setTimeout(() => { const v = bombe && q(".na-pan", bombe); if (v) v.remove(); if (bombe) bombe.style.minHeight = "0px"; }, 1900);
+      try { if (window.PharmacoVibre) window.PharmacoVibre("boum"); } catch (e) { /* rien */ }
+    }
     const a = q(".hero .jc-une"); if (a && a.dataset.etat === "ouverte") setTimeout(oter, 6000);
   }
 
