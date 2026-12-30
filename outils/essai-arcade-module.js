@@ -23,7 +23,7 @@ let n = 0; const ko = [], ok = (c, m, d) => { n++; if (!c) { ko.push(m); console
 
 async function serveur() {
   semer(); const avant = store.get('enigme.json').body; le('2027-01-05T23:59:00+01:00'); ok((await post({ code: A, tableau: true })).j.joueurs === 0, 'tableau de bord : lisible avant l\'ouverture, vide'); ok((await partie('Dora', 'ski', 1, 1000)).s === 403, 'avant le 6 : partie refusée');
-  le('2027-01-06T09:00:00+01:00'); let v = await lire(); ok(eg(v, { t: {}, g: [], c: [], b: [], w: { d: '2027-01-04', j: [], a: [] } }), 'le 6 : tout vide, semaine du lundi 4', v);
+  le('2027-01-06T09:00:00+01:00'); let v = await lire(); ok(eg({ ...v, k: undefined }, { t: {}, g: [], c: [], b: [], w: { d: '2027-01-04', j: [], a: [] } }), 'le 6 : tout vide, semaine du lundi 4', v);
   await partie('Dora', 'ski', 4, 5000, 'DOR', 90); await partie('Dora', 'ski', 2, 2000, 'DOR', 30); await partie('Elio', 'surf', 12, 9000, 'ELI', 100); await partie('Fanny', 'ski', 1, 500, undefined, 20);
   v = await lire(); ok(eg(v.w.j, [['ELI', 10, 1], ['DOR', 4, 1]]), 'semaine : meilleur niveau par borne, dix au plus, sans initiales absent', v.w);
   ok(eg(v.b, [[2, 10, 1], [1, 4, 1], [0, 1, 1]]), 'brigades : moyenne des membres qui ont joué', v.b);
