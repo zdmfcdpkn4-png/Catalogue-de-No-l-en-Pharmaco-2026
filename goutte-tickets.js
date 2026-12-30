@@ -126,7 +126,7 @@
   // porte un casse-tête (jours de SEANCES dans casse-tete-sapin.js, à garder accordés) : rouge battante « à résoudre » (jour
   // dans le champ « casse » de l'état), verte cochée « fini », violette à loupe sans état (pas de joueur, serveur muet, dépôts
   // clos après le 30). Légende sous le sapin. Les pastilles sont reposées à chaque réécriture du sapin.
-  const CT = [1, 6, 11, 15, 20, 25], FIN_CT = n => n === 25 ? 35 : 30; // le 25 reste ouvert jusqu'au 4 janvier (jour 35)
+  const CT = [1, 6, 11, 15, 20, 25], FIN_CT = n => 35; // toutes les séances restent ouvertes jusqu'au 4 janvier (jour 35 ; demande du pharmacien, 30 décembre)
   const LOUPE = '<path d="M-1.500 -1.500m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0M1.600 1.600L5.500 5.500"/>', COCHE = '<path d="M-5 0.500L-1.500 4L5 -3.500"/>';
   // Blind test (demande du pharmacien, 17 décembre) : même repère sur les gouttes arrivées qui en portent un (jours de SEANCES dans
   // blind-test-sapin.js, à garder accordés ; les quatre séances restent ouvertes jusqu'au 4 janvier, jour 35), toujours à la note de

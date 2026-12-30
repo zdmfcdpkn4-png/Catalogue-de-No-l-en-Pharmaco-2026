@@ -110,7 +110,7 @@ const INIT = ([t, qui, jour]) => {
   let r = await post({ code: C, prenom: 'Camille' }), p = porte(r.j, 14);
   ok(p.etat === 'ouverte' && p.type === 'qcm' && p.quiz && p.quiz.i === 1 && p.quiz.nb === 5 && p.etape && p.etape.i === 1 && p.etape.nb === 2 && p.etape.quoi === 'quiz', 'mixte ouverte : étape 1 sur 2, servie comme une case de questions (question 1 sur 5)');
   ok(p.question === undefined && p.options === undefined && p.bonne === undefined, 'énoncé et propositions sous scellé tant que le chrono n\'est pas lancé');
-  ok(p.titre === 'Mixte factice' && p.jusqu === '2026-12-30' && p.mixte === true, 'titre de la porte, annonce de la prolongation du jeu, drapeau « mixte »');
+  ok(p.titre === 'Mixte factice' && p.jusqu === '2027-01-04' && p.mixte === true, 'titre de la porte, annonce de la prolongation du jeu, drapeau « mixte »');
   r = await post({ code: C, prenom: 'Camille', n: 14, action: 'libre' });
   ok(r.s === 400, 'pas d\'essai libre pendant l\'étape des questions');
   r = await post({ code: C, prenom: 'Camille', n: 14, jeton: 'abc', score: 5, brut: 10 });
@@ -184,7 +184,7 @@ const INIT = ([t, qui, jour]) => {
   ok(p.etat === 'close' && p.type === 'duo' && p.mixte && p.jeux.length === 2 && p.jeux[0].type === 'quiz' && p.jeux[1].type === 'jeu', 'mixte close : la case puis le jeu');
   ok(p.jeux[0].qs.length === 5 && p.jeux[0].qs.every((x, i) => x.bonne === BONNES[i] && x.explication && x.question) && p.jeux[0].qs[4].rep === 1 && p.jeux[0].qs[4].pts === 0 && p.jeux[0].qs[0].pts === 2 * B, 'case close : énoncés, solutions, explications, réponses et points par question');
   ok(p.jeux[0].pts === 8 * B && p.jeux[1].pts === 10 * B && p.jeux[1].rang === 1 && p.jeux[1].sur === 2 && p.pts === 18 * B, 'Camille : 16 points de questions + 20 au jeu (rang 1 sur 2) = 36');
-  ok(p.cours === undefined && p.jusqu === '2026-12-30', 'tout joué : aucun jeu restant (pas de « cours »), prolongation annoncée');
+  ok(p.cours === undefined && p.jusqu === '2027-01-04', 'tout joué : aucun jeu restant (pas de « cours »), prolongation annoncée');
   const lc = ligne(r.j, 'Camille');
   ok(lc.pq === 20 + 8 * B && lc.pj === 20 + 10 * B + porte(r.j, 15).pts && lc.pq + lc.pj + lc.pe === lc.pts, 'classement : la case de la mixte va aux questions (pq), le jeu aux jeux (pj) ; pq + pj + pe = pts');
   r = await post({ code: C, prenom: 'Sacha' }); p = porte(r.j, 14);
@@ -231,15 +231,15 @@ const INIT = ([t, qui, jour]) => {
   r = await post({ code: C, prenom: 'Camille' });
   ok(porte(r.j, 15).jeux[1].rang === 2 && porte(r.j, 15).pts === 2 * B, 'Camille recule au jeu 2 de la porte double');
 
-  // Finale du 25 : jamais prolongée (son J+5 tombe le 30).
+  // Finale du 25 : jamais prolongée (elle ferme le 4 janvier, comme la prolongation).
   le('2026-12-30T10:00:00+01:00');
   r = await post({ code: C, prenom: 'Camille' });
   ok(porte(r.j, 25).etat === 'ouverte' && porte(r.j, 25).cours === undefined, 'le 30 : finale encore ouverte normalement, pas de prolongation');
-  le('2026-12-31T00:30:00+01:00');
+  le('2027-01-05T00:30:00+01:00');
   r = await post({ code: C, prenom: 'Noa', n: 14, action: 'ouvrir' });
-  ok(r.s === 403 && r.j.error === 'close', 'le 31 : jeu de la mixte clos');
+  ok(r.s === 403 && r.j.error === 'close', 'le 5 janvier : jeu de la mixte clos');
   r = await post({ code: C, prenom: 'Noa' });
-  ok(porte(r.j, 14).cours === undefined && porte(r.j, 25).cours === undefined, 'le 31 : plus de « cours »');
+  ok(porte(r.j, 14).cours === undefined && porte(r.j, 25).cours === undefined, 'le 5 janvier : plus de « cours »');
 
   // Relecture (code d'administration) : tout visible.
   r = await post({ code: CODE_ADMIN });
@@ -251,7 +251,7 @@ const INIT = ([t, qui, jour]) => {
   r = await post({ code: C, prenom: 'Noa', n: 14, action: 'ouvrir' });
   const r0 = r; r = await post({ code: C, prenom: 'Noa' });
   ok(r0.s === 403 && r0.j.error === 'close' && porte(r.j, 14).cours === undefined, 'finJeux(0) : comportement d\'avant, mixte close refusée');
-  enigme.finJeux(30);
+  enigme.finJeux(35);
 
   // ---- La page, à 390 px et 1280 px.
   const { chromium } = require('playwright');

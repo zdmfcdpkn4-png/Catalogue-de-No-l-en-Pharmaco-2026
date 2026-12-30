@@ -87,7 +87,7 @@ const INIT = t => { const D = Date, d = t - D.now(); Date = class extends D { co
   ok(!v.o || !/grille fausse/.test(v.o.info || ''), 'le 17 : plus d\'avis sur les casse-tête (l\'avis du vote de la Hype du 17 peut rester)');
   le('2026-12-31T10:00:00+01:00');
   const e31 = JSON.stringify(await etat('Sacha')); le('2027-01-05T10:00:00+01:00');
-  ok(e31 === '[25]' && JSON.stringify(await etat('Sacha')) === '[]', 'serveur : le 31, seule la séance du 25 reste (ouverte jusqu\'au 4 janvier) ; le 5 janvier, plus rien (' + e31 + ')');
+  ok(e31 === '[1,6,11,15,20,25]' && JSON.stringify(await etat('Sacha')) === '[]', 'serveur : le 31, les six séances restent (ouvertes jusqu\'au 4 janvier) ; le 5 janvier, plus rien (' + e31 + ')');
   console.log(res.filter(Boolean).length + ' sur ' + res.length);
   await br.close(); server.close(); process.exit(res.every(Boolean) ? 0 : 1);
 })();

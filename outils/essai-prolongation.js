@@ -58,13 +58,13 @@ const INIT = ([t, qui, jour]) => {
   for (const qui of ['Camille', 'Sacha']) await post({ code: C, prenom: qui, action: 'sapin', jours: [1] });
   await partie('Camille', 1, 120, 8); await partie('Sacha', 1, 60, 5);
   let r = await post({ code: C, prenom: 'Camille' });
-  ok(porte(r.j, 1).etat === 'ouverte' && porte(r.j, 1).jusqu === '2026-12-30' && porte(r.j, 1).pts === undefined, 'porte 1 ouverte : « jusqu » annonce le 30 décembre, aucun point avant le premier classement');
+  ok(porte(r.j, 1).etat === 'ouverte' && porte(r.j, 1).jusqu === '2027-01-04' && porte(r.j, 1).pts === undefined, 'porte 1 ouverte : « jusqu » annonce le 4 janvier, aucun point avant le premier classement');
   ok(porte(r.j, 2).jusqu === undefined, 'porte 2 (questions) : pas de prolongation annoncée');
 
   // Jour 10 : la porte 1 est classée (close depuis le 8) et reste jouable.
   le('2026-12-10T10:00:00+01:00');
   r = await post({ code: C, prenom: 'Camille' });
-  ok(porte(r.j, 1).etat === 'close' && porte(r.j, 1).pts === 10 * B && porte(r.j, 1).rang === 1 && porte(r.j, 1).sur === 2 && porte(r.j, 1).jusqu === '2026-12-30', 'jour 10 : porte 1 classée, Camille première sur 2 (' + porte(r.j, 1).pts + ' points), encore jouable');
+  ok(porte(r.j, 1).etat === 'close' && porte(r.j, 1).pts === 10 * B && porte(r.j, 1).rang === 1 && porte(r.j, 1).sur === 2 && porte(r.j, 1).jusqu === '2027-01-04', 'jour 10 : porte 1 classée, Camille première sur 2 (' + porte(r.j, 1).pts + ' points), encore jouable');
   r = await post({ code: C, prenom: 'Sacha' });
   ok(porte(r.j, 1).pts === B, 'Sacha dernier sur 2 : ' + B + ' points');
   r = await post({ code: C, prenom: 'Dominique' });
@@ -110,7 +110,7 @@ const INIT = ([t, qui, jour]) => {
     const passer = page.locator('.pl-cer button', { hasText: 'Passer' }); if (await passer.count()) await passer.first().click().catch(() => {});
     await page.locator('#egGrid .eg-cell[data-n="1"]').click(); await page.waitForTimeout(800);
     const txt = await page.locator('#egPanel').innerText();
-    ok(/Porte déjà classée/.test(txt) && /30 décembre/.test(txt) && /provisoire/.test(txt), nom + ' : porte 1 classée, annonce de la prolongation et points provisoires');
+    ok(/Porte déjà classée/.test(txt) && /4 janvier/.test(txt) && /provisoire/.test(txt), nom + ' : porte 1 classée, annonce de la prolongation et points provisoires');
     ok(await page.locator('#egPlay').innerText() === 'Lancer la tentative 2 sur 2', nom + ' : bouton de la seconde tentative, classée');
     await page.screenshot({ path: path.join(outDir, nom + '-1-prolongee.png'), fullPage: false });
     await page.locator('#egPlay').click(); await page.waitForTimeout(300);
@@ -123,20 +123,23 @@ const INIT = ([t, qui, jour]) => {
   }
   await br.close();
 
-  // Jour 30 : dernier jour. Jour 31 : tout est clos, la solution du casse-tête sort.
-  le('2026-12-30T22:00:00+01:00');
+  // Jour 35 (4 janvier) : dernier jour. Jour 36 : tout est clos, la solution du casse-tête sort.
+  le('2027-01-04T22:00:00+01:00');
   await post({ code: C, prenom: 'Sacha', action: 'sapin', jours: [3] });
   r = await post({ code: C, prenom: 'Sacha', n: 3, action: 'ouvrir' });
-  ok(r.s === 200 && r.j.jeton, 'le 30 au soir : la porte 3 se joue encore');
+  ok(r.s === 200 && r.j.jeton, 'le 4 janvier au soir : la porte 3 se joue encore');
   le('2026-12-31T00:30:00+01:00');
-  r = await post({ code: C, prenom: 'Camille', n: 3, action: 'ouvrir' });
-  ok(r.s === 403 && r.j.error === 'close', 'le 31 : jeux d\'adresse clos');
-  r = await post({ code: C, prenom: 'Camille' });
-  ok(porte(r.j, 1).jusqu === undefined && r.j.portes.filter(p => p.etat === 'close').length === 23 && porte(r.j, 24).etat === 'ouverte' && porte(r.j, 25).etat === 'ouverte' && porte(r.j, 25).ferme === '2027-01-04' && porte(r.j, 25).jusqu === undefined, 'le 31 : plus de prolongation annoncée, 23 portes closes, les 24 et 25 ouvertes jusqu\'au 4 janvier');
-  r = await post({ code: C, prenom: 'Camille', action: 'casse', grille: 'ballotin', pose: sol });
-  ok(r.s === 403 && r.j.error === 'close', 'le 31 : dépôt de casse-tête refusé');
   r = await post({ code: C, prenom: 'Sacha', action: 'casse', grille: 'ballotin' });
-  ok(r.j.casse.etat === 'close' && r.j.casse.verdict.solution && r.j.casse.verdict.juste === false, 'le 31 : la solution du casse-tête est montrée');
+  ok(r.j.casse.etat === 'ouverte' && !(r.j.casse.verdict && r.j.casse.verdict.solution), 'le 31 : casse-tête encore ouvert, pas de solution');
+  le('2027-01-05T00:30:00+01:00');
+  r = await post({ code: C, prenom: 'Camille', n: 3, action: 'ouvrir' });
+  ok(r.s === 403 && r.j.error === 'close', 'le 5 janvier : jeux d\'adresse clos');
+  r = await post({ code: C, prenom: 'Camille' });
+  ok(porte(r.j, 1).jusqu === undefined && r.j.portes.filter(p => p.etat === 'close').length === 25 && porte(r.j, 25).ferme === '2027-01-04' && porte(r.j, 25).jusqu === undefined, 'le 5 janvier : plus de prolongation annoncée, les 25 portes closes');
+  r = await post({ code: C, prenom: 'Camille', action: 'casse', grille: 'ballotin', pose: sol });
+  ok(r.s === 403 && r.j.error === 'close', 'le 5 janvier : dépôt de casse-tête refusé');
+  r = await post({ code: C, prenom: 'Sacha', action: 'casse', grille: 'ballotin' });
+  ok(r.j.casse.etat === 'close' && r.j.casse.verdict.solution && r.j.casse.verdict.juste === false, 'le 5 janvier : la solution du casse-tête est montrée');
 
   // Sans prolongation (réglage des bancs d'avant) : la porte classée refuse toute tentative.
   enigme.finJeux(0); le('2026-12-10T10:00:00+01:00');
