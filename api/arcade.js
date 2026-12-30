@@ -12,7 +12,7 @@
 //   POST { action: "partie", code, prenom, jeu, score, niveau, duree, stats, initiales? } -> 200 { g } : une partie finie,
 //           comptée dans les statistiques du joueur, dans sa semaine et dans la journée de la salle (d : par jour, joueurs venus,
 //           parties, secondes, parties par borne ; aucun nom, demande du pharmacien, 30 décembre).
-//   POST { action: "stats", code, prenom } -> 200 { s } : les statistiques du joueur connecté, lecture seule.
+//   POST { action: "stats", code, prenom } -> 200 { s, i? } : les statistiques du joueur connecté et ses initiales s'il en a, lecture seule.
 //   Refus : 401 `code` ; 403 `avenir` (avant le 6 janvier 2027, heure de Paris) ; 403 `joueur` (pas de fiche) ; 400 `jeu`,
 //           `score`, `initiales`, `prises` (initiales déjà portées par un autre joueur), `partie`.
 // Qui joue : le code d'équipe ou celui du groupe restreint, et le pseudo d'une fiche existante. La salle est commune aux deux
@@ -178,7 +178,7 @@ const handler = async (req, res) => {
     const qui = PRENOM.test(pseudo) ? await cleJoueur(pseudo, G) : null, k = qui && qui.k;
     if (!qui) return res.status(403).json({ error: 'joueur' });
 
-    if (b.action === 'stats') { const S = (await lireSalle()).S; return res.status(200).json({ s: (S.j[sienne(S, qui)] || {}).s || {} }); }
+    if (b.action === 'stats') { const S = (await lireSalle()).S, f = S.j[sienne(S, qui)] || {}; return res.status(200).json({ s: f.s || {}, ...(f.i ? { i: f.i } : {}) }); }
 
     const jeu = typeof b.jeu === 'string' ? b.jeu : '', coupe = estCoupe(jeu);
     if (!coupe && !estBorne(jeu)) return res.status(400).json({ error: 'jeu' });
