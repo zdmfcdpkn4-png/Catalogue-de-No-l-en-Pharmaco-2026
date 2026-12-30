@@ -24,7 +24,7 @@ const Restreint = require('./_restreint.js');
 const FILE_JOUEURS = 'enigme.json', FILE_LISTE = 'participants.json', FILE_VOTES = 'votes.json', FILE_JOURNAL = 'frequentation.json';
 // Pharmadoku et blind test (demande du pharmacien, 21 décembre) : ajoutés en fin de liste, les compteurs anonymes déjà gardés
 // étant rangés par rang de module.
-const MODULES = ['catalogue', 'sapin', 'pharmacogames', 'enquete', 'palmares', 'podcast', 'pharmadoku', 'blind'];
+const MODULES = ['catalogue', 'sapin', 'pharmacogames', 'enquete', 'palmares', 'podcast', 'pharmadoku', 'blind', 'arcade']; // arcade : la salle d'arcade, à partir du 6 janvier 2027 (demande du pharmacien, 30 décembre)
 // Banderole de rappel (rappel.js), joueur identifié seulement : vue à l'écran, déroulée, étiquette suivie (goutte, porte,
 // carnet de brigade, vote de la Hype). Oui ou non par jour, comme les modules.
 const RAPPEL = ['vu', 'ouvert', 'goutte', 'porte', 'brigade', 'hype'];

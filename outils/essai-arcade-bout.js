@@ -66,7 +66,10 @@ const INIT = (t, jour) => { const D = Date, d = t - D.now(); Date = class extend
   }
   // Le 6 janvier : la salle se pose, lit le vrai serveur, et un score déposé y entre.
   const v = await ouvrir('2027-01-06T00:05:00+01:00', '/');
-  ok(v.vu.salle && v.vu.bornes === arcade.salle.jeux.size && v.vu.grille && appels.includes('GET 200 '), 'le 6 janvier à 0 h 05 : salle posée, ' + v.vu.bornes + ' bornes (celles du serveur ; la borne souvenir est éteinte, BORNE_NOEL de salle.js), tableau lu au vrai serveur, calendrier du concours toujours là (' + appels.join(',') + ')');
+  ok(!v.vu.salle && v.vu.grille && !v.vu.fichiers, 'le 6 : la page Pharmacogames garde son calendrier, sans la salle');
+  await v.page.click('.pm a[data-page="arcade"]'); await v.page.waitForSelector('#ja-salle', { timeout: 9000 }).catch(() => {}); await v.page.waitForTimeout(800);
+  Object.assign(v.vu, await v.page.evaluate(() => ({ salle: Boolean(document.querySelector('#arcade #ja-salle')), bornes: document.querySelectorAll('#ja-salle .it').length })));
+  ok(v.vu.salle && v.vu.bornes === arcade.salle.jeux.size + 1 && appels.includes('GET 200 '), 'le 6 janvier à 0 h 05 : la pastille mène à la page Arcade, salle posée, ' + v.vu.bornes + ' bornes (celles du serveur et la borne rétro), tableau lu au vrai serveur (' + appels.join(',') + ')');
   const p = await depuisPage(v.page, PARTIE), s = await depuisPage(v.page, SCORE), g = await depuisPage(v.page);
   ok(p.s === 200 && s.s === 200 && JSON.stringify(g.j.t.bowling) === '[["CAM",2500,1,2]]' && JSON.stringify(g.j.g) === '[["CAM",1,1]]', 'le 6 : partie et score acceptés, tableau et grand chelem servis (' + JSON.stringify(g.j) + ')');
   ok(!v.errs.length, 'le 6 : aucune erreur de page ' + v.errs.join(' ; '));

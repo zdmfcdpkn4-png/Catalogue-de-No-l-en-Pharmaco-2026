@@ -2,23 +2,27 @@
 // Rien d'ici n'entre dans les points, le classement ni le palmarès : le magasin est un fichier séparé (arcade.json) et ce
 // fichier ne fait que LIRE les fiches des joueurs (enigme.json, enigme-restreint.json) pour savoir qui joue.
 // Contrat arrêté avec la session de la salle (en tête de jeux-carrousel.js) :
-//   GET  -> 200 { t, g, c } : t, par jeu, vingt lignes au plus [initiales, score, niveau, médaille] ; g, grand chelem (dix
+//   GET  -> 200 { t, g, c, b, w } : t, par jeu, vingt lignes au plus [initiales, score, niveau, médaille] ; g, grand chelem (dix
 //           premiers : [initiales, points, bornes jouées]) ; c, championnat des coupes (dix premiers : [initiales, somme des
-//           meilleurs totaux, coupes courues]). Ni nom ni pseudo. 403 `avenir` avant l'ouverture.
+//           meilleurs totaux, coupes courues]) ; b, brigades ([numéro, moyenne au grand chelem de ses membres qui ont joué, leur
+//           nombre]) ; w, classement de la semaine { d: lundi, j: dix premiers [initiales, points, bornes], a: les trois premiers
+//           de la semaine passée }. Ni nom ni pseudo. 403 `avenir` avant l'ouverture.
 //   POST { code, prenom, jeu, score, niveau, initiales, medaille } -> 200 { t, g, c } : une entrée au tableau d'une borne ou
 //           d'une coupe (jeu « coupe-<id> », niveau = circuit 1 à 3).
 //   POST { action: "partie", code, prenom, jeu, score, niveau, duree, stats, initiales? } -> 200 { g } : une partie finie,
-//           comptée dans les statistiques du joueur.
+//           comptée dans les statistiques du joueur, dans sa semaine et dans la journée de la salle (d : par jour, joueurs venus,
+//           parties, secondes, parties par borne ; aucun nom, demande du pharmacien, 30 décembre).
 //   POST { action: "stats", code, prenom } -> 200 { s } : les statistiques du joueur connecté, lecture seule.
 //   Refus : 401 `code` ; 403 `avenir` (avant le 6 janvier 2027, heure de Paris) ; 403 `joueur` (pas de fiche) ; 400 `jeu`,
-//           `score`, `initiales`, `partie`.
+//           `score`, `initiales`, `prises` (initiales déjà portées par un autre joueur), `partie`.
 // Qui joue : le code d'équipe ou celui du groupe restreint, et le pseudo d'une fiche existante. La salle est commune aux deux
 // groupes ; une fiche du groupe restreint y est rangée à part (préfixe « r: »), pour qu'un même pseudo ne se confonde pas.
 // Limites connues, acceptées : le score est calculé par la page (falsifiable par qui s'en donne la peine), et le code d'équipe
 // avec un pseudo ne prouve pas l'identité. Seules les bornes sont gardées : multiple de 10, plafond par niveau, durée.
 // Initiales : trois lettres ou chiffres ; une petite liste refusée (REFUS, complétée par l'administration), et l'administration
 // peut effacer des initiales ou les lignes d'un joueur : POST { code: administration, effacer: { initiales } | { joueur, groupe },
-// refuser: [...], lire: true }.
+// refuser: [...], lire: true, tableau: true }. « tableau » sert le tableau de bord (tableau.js) : des chiffres d'équipe seulement,
+// jamais le temps de jeu d'une personne (choix proposé au pharmacien et retenu avec la maquette, 30 décembre).
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -57,12 +61,12 @@ const entier = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 
 const LECTURE = { access: 'private', useCache: false, headers: { 'accept-encoding': 'identity' } };
 const etiquette = e => (typeof e === 'string' ? e.replace(/^W\//, '') : e);
-const vide = () => ({ j: {}, t: {}, x: [] });
+const vide = () => ({ j: {}, t: {}, x: [], d: {} });
 async function lireSalle() {
   const r = await get(FILE, LECTURE);
   if (!r || r.statusCode !== 200) return { S: vide(), etag: null };
   const S = JSON.parse((await new Response(r.stream).text()) || 'null') || vide();
-  return { S: { j: S.j || {}, t: S.t || {}, x: Array.isArray(S.x) ? S.x : [] }, etag: etiquette(r.blob.etag) };
+  return { S: { j: S.j || {}, t: S.t || {}, x: Array.isArray(S.x) ? S.x : [], d: S.d || {} }, etag: etiquette(r.blob.etag) };
 }
 function ecrireSalle(S, etag) {
   const opts = { access: 'private', contentType: 'application/json', cacheControlMaxAge: 60 };
@@ -77,17 +81,19 @@ async function modifier(fn) {
   }
 }
 
-// La fiche du joueur : lue dans les fichiers du concours, jamais écrite. Gardée dix minutes par instance.
+// La fiche du joueur : lue dans les fichiers du concours, jamais écrite. Gardée dix minutes par instance. Rend { k, b } : sa clé
+// et sa brigade (null dans le groupe restreint), ou null.
 const connus = new Map();
 async function cleJoueur(pseudo, G) {
   const cle = norm(pseudo), k = (G ? 'r:' : '') + cle, vu = connus.get(k);
   if (vu && Date.now() - vu.t < 600000) return vu.v;
   const lire = async f => { const r = await get(f, LECTURE); return r && r.statusCode === 200 ? JSON.parse((await new Response(r.stream).text()) || '{}') : {}; };
-  let v = '';
+  const brigade = j => (Number.isInteger(j.b) && j.b >= 0 && j.b < 10 ? j.b : null);
+  let v = null;
   if (G) {
-    if ((await lire(Restreint.FILE_JOUEURS))[cle]) v = 'r:' + cle;
-    else { const j = (await lire('enigme.json'))[cle]; if (j && typeof j.l === 'string' && G.aussi.some(x => norm(x) === norm(j.l))) v = cle; } // fiche principale qui compte aussi dans le groupe
-  } else if ((await lire('enigme.json'))[cle]) v = cle;
+    if ((await lire(Restreint.FILE_JOUEURS))[cle]) v = { k: 'r:' + cle, b: null };
+    else { const j = (await lire('enigme.json'))[cle]; if (j && typeof j.l === 'string' && G.aussi.some(x => norm(x) === norm(j.l))) v = { k: cle, b: brigade(j) }; } // fiche principale qui compte aussi dans le groupe
+  } else { const j = (await lire('enigme.json'))[cle]; if (j) v = { k: cle, b: brigade(j) }; }
   if (v) connus.set(k, { t: Date.now(), v });
   return v;
 }
@@ -98,23 +104,38 @@ const grand = S => Object.values(S.j).filter(x => x.i).map(x => { const B = Obje
   .filter(x => x[2] > 0).sort((a, b) => b[1] - a[1] || b[3] - a[3]).slice(0, NB_G).map(x => x.slice(0, 3));
 const championnat = S => Object.values(S.j).filter(x => x.i && x.c && Object.keys(x.c).length).map(x => [x.i, Object.values(x.c).reduce((t, v) => t + v, 0), Object.keys(x.c).length])
   .sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, NB_G);
-const vue = S => ({ t: tables(S), g: grand(S), c: championnat(S) });
+// Brigades : moyenne au grand chelem des membres qui ont joué au moins une borne.
+const brigades = S => { const B = {}; for (const x of Object.values(S.j)) { const L = Object.entries(x.s || {}).filter(([n]) => estBorne(n)); if (!Number.isInteger(x.b) || !L.length) continue; const y = B[x.b] || (B[x.b] = [0, 0]); y[0] += L.reduce((t, [, v]) => t + Math.min(SUR, v.n || 0), 0); y[1]++; }
+  return Object.entries(B).map(([b, [t, n]]) => [Number(b), Math.round(10 * t / n) / 10, n]).sort((a, b) => b[1] - a[1] || a[0] - b[0]); };
+// Semaine, du lundi au dimanche, heure de Paris : même compte que le grand chelem, sur les seules parties de la semaine. Chaque
+// joueur garde ses deux dernières semaines (w : { lundi: { borne: niveau } }).
+const lundi = (jour, n = 0) => { const d = new Date(jour + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7 - 7 * n); return d.toISOString().slice(0, 10); };
+const rangs = (S, l, nb) => Object.values(S.j).filter(x => x.i && x.w && x.w[l]).map(x => { const L = Object.values(x.w[l]); return [x.i, L.reduce((t, v) => t + Math.min(SUR, v), 0), L.length]; }).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, nb);
+const semaine = (S, jour) => ({ d: lundi(jour), j: rangs(S, lundi(jour), NB_G), a: rangs(S, lundi(jour, 1), 3) });
+const vue = (S, jour) => ({ t: tables(S), g: grand(S), c: championnat(S), b: brigades(S), w: semaine(S, jour) });
 const refusee = (S, i) => REFUS.includes(i) || S.x.includes(i);
-const fiche = (S, k) => S.j[k] || (S.j[k] = { i: '', s: {}, c: {} });
+// Initiales déjà portées par un autre joueur, sur sa fiche ou sur une ligne d'un tableau.
+const prise = (S, i, k) => Object.entries(S.j).some(([q, x]) => q !== k && x.i === i) || Object.values(S.t).some(L => L.some(x => x[0] === i && x[4] !== k));
+const fiche = (S, q) => { const f = S.j[q.k] || (S.j[q.k] = { i: '', s: {}, c: {} }); if (q.b === null) delete f.b; else f.b = q.b; return f; };
+// Tableau de bord : par borne, parties, secondes, joueurs venus et joueurs ayant atteint chaque niveau de 1 à 10 ; par jour, S.d.
+const relever = S => { const J = {}; for (const x of Object.values(S.j)) for (const [n, v] of Object.entries(x.s || {})) { if (!estBorne(n)) continue; const y = J[n] || (J[n] = { p: 0, t: 0, j: 0, n: new Array(SUR).fill(0) }); y.p += v.p || 0; y.t += v.t || 0; y.j++; for (let i = 0; i < Math.min(SUR, v.n || 0); i++) y.n[i]++; }
+  const I = {}; for (const L of Object.values(S.t)) for (const x of L) I[x[0]] = (I[x[0]] || 0) + 1; for (const x of Object.values(S.j)) if (x.i && !I[x.i]) I[x.i] = 0;
+  return { joueurs: Object.values(S.j).filter(x => Object.keys(x.s || {}).length).length, bornes: SALLE.jeux ? SALLE.jeux.size : null, jours: S.d, jeux: J, initiales: Object.entries(I).sort((a, b) => a[0].localeCompare(b[0])), refus: S.x }; };
 
 const handler = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET' && req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return res.status(405).json({ error: 'methode' }); }
   if (!ready()) return res.status(503).json({ error: 'indisponible' });
-  const ouvert = PARIS.format(handler.maintenant()) >= OUVRE;
+  const jour = PARIS.format(handler.maintenant()), ouvert = jour >= OUVRE;
   try {
-    if (req.method === 'GET') return ouvert ? res.status(200).json(vue((await lireSalle()).S)) : res.status(403).json({ error: 'avenir', ouvre: OUVRE });
+    if (req.method === 'GET') return ouvert ? res.status(200).json(vue((await lireSalle()).S, jour)) : res.status(403).json({ error: 'avenir', ouvre: OUVRE });
     let b = {};
     try { if (req.body && typeof req.body === 'object') b = req.body; } catch (e) { /* corps illisible */ }
 
     // Administration : relire, effacer des initiales ou les lignes d'un joueur, compléter la liste refusée. À toute date.
     if (memeCode(b.code, process.env.ADMIN_CODE)) {
-      if (b.lire === true) { const S = (await lireSalle()).S; return res.status(200).json({ ok: true, joueurs: Object.keys(S.j).length, lignes: Object.values(S.t).reduce((t, L) => t + L.length, 0), refus: S.x, ...vue(S) }); }
+      if (b.lire === true) { const S = (await lireSalle()).S; return res.status(200).json({ ok: true, joueurs: Object.keys(S.j).length, lignes: Object.values(S.t).reduce((t, L) => t + L.length, 0), refus: S.x, ...vue(S, jour) }); }
+      if (b.tableau === true) return res.status(200).json({ ok: true, ...relever((await lireSalle()).S) });
       const R = Array.isArray(b.refuser) ? b.refuser.map(x => String(x).toUpperCase()) : null, E = b.effacer && typeof b.effacer === 'object' ? b.effacer : null;
       const ini = E && typeof E.initiales === 'string' ? E.initiales.toUpperCase() : '', qui = E && typeof E.joueur === 'string' ? (E.groupe ? 'r:' : '') + norm(E.joueur.trim()) : '';
       if ((R && R.some(x => !INITIALES.test(x))) || (E && !ini && !qui) || (ini && !INITIALES.test(ini)) || (!R && !E)) return res.status(400).json({ error: 'administration' });
@@ -133,8 +154,8 @@ const handler = async (req, res) => {
     if (!memeCode(b.code, process.env.VOTE_CODE) && !G) return res.status(401).json({ error: 'code' });
     if (!ouvert) return res.status(403).json({ error: 'avenir', ouvre: OUVRE });
     const pseudo = typeof b.prenom === 'string' ? b.prenom.trim().replace(/’/g, "'") : '';
-    const k = PRENOM.test(pseudo) ? await cleJoueur(pseudo, G) : '';
-    if (!k) return res.status(403).json({ error: 'joueur' });
+    const qui = PRENOM.test(pseudo) ? await cleJoueur(pseudo, G) : null, k = qui && qui.k;
+    if (!qui) return res.status(403).json({ error: 'joueur' });
 
     if (b.action === 'stats') return res.status(200).json({ s: ((await lireSalle()).S.j[k] || {}).s || {} });
 
@@ -151,10 +172,13 @@ const handler = async (req, res) => {
       const cles = clesDe(jeu), st = Object.entries(b.stats || {}).filter(([c, v]) => cles.includes(c) && entier(v, 0, 1e6));
       return res.status(200).json(await modifier(S => {
         if (!S.j[k] && Object.keys(S.j).length >= MAX_JOUEURS) return { fin: () => ({ g: grand(S) }) };
-        const f = fiche(S, k), x = f.s[jeu] || (f.s[jeu] = { p: 0, t: 0, b: 0, n: 0, s: 0, d: [], k: {} });
-        if (ini && !refusee(S, ini)) f.i = ini;
+        const f = fiche(S, qui), x = f.s[jeu] || (f.s[jeu] = { p: 0, t: 0, b: 0, n: 0, s: 0, d: [], k: {} });
+        if (ini && !refusee(S, ini) && !prise(S, ini, k)) f.i = ini;
         x.p++; x.t += b.duree; x.b = Math.max(x.b, b.score); x.n = Math.max(x.n, b.niveau); x.s += b.score; x.d = x.d.concat(b.score).slice(-20);
         for (const [c, v] of st) { const y = x.k[c] || (x.k[c] = [0, 0]); y[0] += v; y[1] = Math.max(y[1], v); }
+        const l = lundi(jour), w = f.w || (f.w = {}), s = w[l] || (w[l] = {}); s[jeu] = Math.max(s[jeu] || 0, b.niveau);
+        for (const c of Object.keys(w).sort().slice(0, -2)) delete w[c];
+        const d = S.d[jour] || (S.d[jour] = { j: 0, p: 0, t: 0, b: {} }); if (f.v !== jour) { d.j++; f.v = jour; } d.p++; d.t += b.duree; d.b[jeu] = (d.b[jeu] || 0) + 1;
         return { ok: () => ({ g: grand(S) }) };
       }));
     }
@@ -163,14 +187,15 @@ const handler = async (req, res) => {
     if (!ini) return res.status(400).json({ error: 'initiales' });
     const med = entier(b.medaille, 0, 4) ? b.medaille : 0;
     const r = await modifier(S => {
-      if (refusee(S, ini)) return { fin: () => ({ refus: true }) };
-      if (!S.j[k] && Object.keys(S.j).length >= MAX_JOUEURS) return { fin: () => vue(S) };
-      const f = fiche(S, k); f.i = ini;
+      if (refusee(S, ini)) return { fin: () => ({ refus: 'initiales' }) };
+      if (prise(S, ini, k)) return { fin: () => ({ refus: 'prises' }) };
+      if (!S.j[k] && Object.keys(S.j).length >= MAX_JOUEURS) return { fin: () => vue(S, jour) };
+      const f = fiche(S, qui); f.i = ini;
       if (coupe) f.c[jeu.slice(6)] = Math.max(f.c[jeu.slice(6)] || 0, b.score);
       S.t[jeu] = (S.t[jeu] || []).concat([[ini, b.score, b.niveau, med, k]]).sort((a, c) => c[1] - a[1]).slice(0, NB);
-      return { ok: () => vue(S) };
+      return { ok: () => vue(S, jour) };
     });
-    return r.refus ? res.status(400).json({ error: 'initiales' }) : res.status(200).json(r);
+    return r.refus ? res.status(400).json({ error: r.refus }) : res.status(200).json(r);
   } catch (e) {
     console.error('arcade', e);
     return res.status(500).json({ error: 'serveur' });

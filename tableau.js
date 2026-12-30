@@ -31,6 +31,7 @@
     ["catalogue", "Catalogue", "#5B3CC4"], ["sapin", "Sapin", "#0E9F87"], ["pharmacogames", "Pharmacogames", "#E8702A"],
     ["enquete", "Enquête", "#2F7FD0"], ["palmares", "Palmarès", "#B8860B"], ["podcast", "Podcast", "#C0398A"],
     ["pharmadoku", "Pharmadoku", "#6B8E23"], ["blind", "Blind test", "#C8402F"], // demande du pharmacien, 21 décembre : comptés à partir de ce jour-là
+    ["arcade", "Arcade", "#7A5230"], // salle d'arcade, ouverte le 6 janvier 2027 (demande du pharmacien, 30 décembre)
   ];
   // Couleurs des cinq brigades (celles de participants.js).
   const BRIG = ["#4FB286", "#5AA9E6", "#F2A0C4", "#ECD567", "#EC7739"];
@@ -40,7 +41,7 @@
   const MEEPLE = "M50 4c-9 0-16 7-16 16 0 6 3 11 8 14-14 3-34 12-36 20-1 5 6 14 10 13 6-1 13-6 19-8-3 11-13 26-13 33 0 3 2 4 5 4h16c2 0 3-1 4-3l3-10 3 10c1 2 2 3 4 3h16c3 0 5-1 5-4 0-7-10-22-13-33 6 2 13 7 19 8 4 1 11-8 10-13-2-8-22-17-36-20 5-3 8-8 8-14 0-9-7-16-16-16z";
   const meepleSimple = c => '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="' + MEEPLE + '" fill="' + c + '" stroke="#26076D" stroke-width="6" stroke-linejoin="round"/></svg>';
 
-  let code = "", donnees = null, tri = "presence", source = "", racine = null, avant = null, profilVu = "";
+  let code = "", donnees = null, arcade = null, arcB = "", tri = "presence", source = "", racine = null, avant = null, profilVu = "";
   const KEY_JOUEUR = "pharmacotechnie-enigme-2026"; // mémoire d'enigme.js : le joueur connecté sur l'appareil (lue, jamais écrite)
   const profil = () => { let m = {}; try { m = JSON.parse(localStorage.getItem(KEY_JOUEUR) || "{}") || {}; } catch (e) {} return m && typeof m.code === "string" && m.code && typeof m.prenom === "string" && m.prenom ? { code: m.code, prenom: m.prenom } : null; };
 
@@ -211,6 +212,7 @@
 .tdb-cols i{display:block;width:72%;max-width:44px;background:var(--serie);border-radius:6px 6px 0 0;min-height:2px;transform-origin:bottom}
 .tdb-cols em{font-style:normal;font-size:11.5px;color:var(--doux);font-variant-numeric:tabular-nums}
 .tdb-cols span{font-size:11.5px;color:var(--doux);white-space:nowrap;border-top:1px solid #C9BEDF;width:100%;text-align:center;padding-top:3px}
+.tdb-ini{margin-bottom:10px}.tdb-hb+.tdb-note{margin-top:10px}
 .tdb-btn.petit{padding:5px 12px;font-size:13px;box-shadow:0 2px 0 var(--v);margin-left:auto}
 .tdb tr.inactif td{color:#9A90B3}
 @media(min-width:900px){.tdb-grille.g3e{grid-template-columns:1.1fr 1fr 1fr}}
@@ -780,6 +782,53 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
   const repere = (lab, val, sous, cls) => '<div class="tdb-rep' + (cls ? " " + cls : "") + '"><span class="lab">' + h(lab) + "</span><b>" + val + "</b><small>" + sous + "</small></div>";
   const seg = (attr, L, actif, label) => '<div class="tdb-seg" role="group" aria-label="' + h(label) + '">' + L.map(x => '<button type="button" ' + attr + '="' + x[0] + '" aria-pressed="' + (actif === x[0]) + '">' + h(x[1]) + "</button>").join("") + "</div>";
 
+  /* Salle d'arcade (demande du pharmacien, 30 décembre) : chiffres d'équipe seulement, servis par /api/arcade au code
+     d'administration ({ tableau: true }), sans nom ni temps de jeu d'une personne. Parties par jour et bornes jouées suivent la
+     période ; joueurs venus et niveaux atteints sont comptés depuis l'ouverture. Modération : effacer des initiales du tableau, ou
+     les effacer et les refuser à l'avenir ; second appui pour confirmer. */
+  const heures = s => (s < 3600 ? Math.round(s / 60) + " min" : nb(Math.round(s / 3600)) + " h");
+  const titreArc = n => { const g = (window.PharmacoArcadeJeux || []).find(x => x.n === n); return g ? g.t : n; };
+  function sectionArcade(P, i) {
+    const A = arcade, note = "Toutes les fiches ensemble, administrateur compris. Chiffres d'équipe : aucun nom, aucun temps de jeu par personne.";
+    const J = Object.keys(A.jours).filter(d => dans(d, P)).sort();
+    if (!A.joueurs) return sec("🕹️", "Salle d'arcade", note, '<p class="tdb-vide">Aucune partie pour l\'instant.</p>', i, "arcade");
+    const T = J.reduce((t, d) => ({ p: t.p + A.jours[d].p, t: t.t + A.jours[d].t }), { p: 0, t: 0 }), B = {};
+    J.forEach(d => Object.entries(A.jours[d].b || {}).forEach(([n, v]) => { B[n] = (B[n] || 0) + v; }));
+    const toutes = (window.PharmacoArcadeJeux || []).map(g => g.n), L = (toutes.length ? toutes : Object.keys(A.jeux)).map(n => ({ n, l: titreArc(n), v: B[n] || 0 })).sort((a, b) => b.v - a.v || a.l.localeCompare(b.l, "fr"));
+    const ligne = x => ({ l: x.l, v: x.v, txt: pl(x.v, "partie", "parties") }), haut = L.filter(x => x.v).slice(0, 8), jamais = L.filter(x => !x.v), bas = L.filter(x => x.v && !haut.includes(x)).slice(-5).reverse(), max = haut.length ? haut[0].v : 1;
+    const S = suite(J.map(d => Object.assign({ d }, A.jours[d])), { p: 0, t: 0, j: 0 }), pas = Math.ceil(S.length / 12);
+    const choisi = arcB && A.jeux[arcB] ? [A.jeux[arcB]] : Object.values(A.jeux), N = Array.from({ length: 10 }, (_, k) => choisi.reduce((t, x) => t + x.n[k], 0)), tous = choisi.reduce((t, x) => t + x.j, 0);
+    return sec("🕹️", "Salle d'arcade", note,
+      '<div class="tdb-reps">' + repere("Joueurs venus", nb(A.joueurs), "depuis l'ouverture") + repere("Parties", nb(T.p), "sur la période") + repere("Temps de jeu", heures(T.t), T.p ? "soit " + Math.round(T.t / T.p) + " s par partie" : "sur la période") + repere("Bornes jouées", L.filter(x => x.v).length, "sur " + (A.bornes || L.length) + ", sur la période") + "</div>"
+      + '<h4 class="tdb-h4">Parties par jour</h4>' + (S.length ? colonnes(S.map((x, k) => ({ l: k % pas ? "" : court(x.d), v: x.p, txt: S.length > 16 ? "" : String(x.p), tip: "<b>" + date(x.d) + "</b><br>" + pl(x.p, "partie", "parties") + "<br>" + pl(x.j, "joueur", "joueurs") + "<br>" + heures(x.t) }))) : '<p class="tdb-vide">Aucune partie sur la période.</p>')
+      + '<div class="tdb-grille g2b"><div><h4 class="tdb-h4">Bornes les plus jouées</h4>' + (haut.length ? barresH(haut.map(ligne), max) : '<p class="tdb-vide">Aucune.</p>') + '</div><div><h4 class="tdb-h4">Bornes délaissées</h4>' + (bas.length ? barresH(bas.map(ligne), max) : "") + (jamais.length ? '<p class="tdb-note">Jamais jouées sur la période (' + jamais.length + ") : " + h(jamais.map(x => x.l).join(", ")) + ".</p>" : bas.length ? "" : '<p class="tdb-vide">Aucune.</p>') + "</div></div>"
+      + '<h4 class="tdb-h4">Où s\'arrête-t-on ?</h4><p class="tdb-note">Part des joueurs qui ont atteint chaque niveau, depuis l\'ouverture (un joueur compte une fois par borne).</p><div class="tdb-outils"><label for="tdbArc">Borne</label><select id="tdbArc"><option value="">Toutes les bornes</option>' + Object.keys(A.jeux).sort((a, b) => titreArc(a).localeCompare(titreArc(b), "fr")).map(n => '<option value="' + h(n) + '"' + (n === arcB ? " selected" : "") + ">" + h(titreArc(n)) + "</option>").join("") + "</select></div>"
+      + colonnes(N.map((v, k) => ({ l: String(k + 1), v: pc(v, tous), txt: pc(v, tous) + " %", tip: "<b>Niveau " + (k + 1) + "</b><br>" + v + " sur " + tous })))
+      + '<h4 class="tdb-h4">Modération des initiales</h4><p class="tdb-note">« Effacer » retire ces initiales et leurs scores du tableau ; « Refuser » les interdit aussi pour la suite. Sans retour possible.</p>'
+      + (A.initiales.length ? '<ul class="tdb-puces tdb-ini">' + A.initiales.map(x => '<li><button type="button" class="tdb-lien" data-ini="' + h(x[0]) + '">' + h(x[0]) + " (" + x[1] + ")</button></li>").join("") + "</ul>" : '<p class="tdb-vide">Aucune initiale au tableau.</p>')
+      + '<div class="tdb-outils"><input id="tdbIni" class="tdb-cherche" maxlength="3" size="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC" aria-label="Trois initiales"><button class="tdb-btn disc" type="button" data-a="arc-effacer">Effacer</button><button class="tdb-btn disc" type="button" data-a="arc-refuser">Refuser</button><span id="tdbIniM" role="status"></span></div>'
+      + (A.refus.length ? '<p class="tdb-note">Déjà refusées : ' + h(A.refus.join(", ")) + ".</p>" : ""), i, "arcade");
+  }
+  // Lecture de la salle : facultative, une panne ou une salle sans aucune partie avant son ouverture ne montre rien.
+  async function lireArcade(c) {
+    try {
+      const r = await fetch("/api/arcade", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: c, tableau: true }) }), j = r.ok ? await r.json() : null;
+      if (!j || !j.jours || !j.jeux || (!j.joueurs && donnees && donnees.auj < "2027-01-06")) return null;
+      if (!window.PharmacoArcadeJeux) await new Promise(ok => { const e = document.createElement("script"); e.src = "arcade/donnees.js"; e.onload = e.onerror = ok; document.head.appendChild(e); });
+      return j;
+    } catch (e) { return null; }
+  }
+  async function moderer(quoi, b) {
+    const x = racine.querySelector("#tdbIni"), m = racine.querySelector("#tdbIniM"), ini = x.value.trim().toUpperCase();
+    if (!/^[A-Z0-9]{3}$/.test(ini)) { m.textContent = "Trois lettres ou chiffres."; x.focus(); return; }
+    if (b.dataset.sur !== ini) { racine.querySelectorAll('[data-a^="arc-"]').forEach(y => { delete y.dataset.sur; y.textContent = y.dataset.a === "arc-refuser" ? "Refuser" : "Effacer"; }); b.dataset.sur = ini; b.textContent = "Confirmer : " + (quoi === "refuser" ? "refuser " : "effacer ") + ini; m.textContent = ""; return; }
+    b.disabled = true; let ok = false;
+    try { const r = await fetch("/api/arcade", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ code }, quoi === "refuser" ? { refuser: [ini] } : { effacer: { initiales: ini } })) }); ok = r.ok; } catch (e) {}
+    if (!racine) return; if (!ok) { b.disabled = false; m.textContent = "Le serveur n'a pas répondu : rien n'est changé, réessayez."; return; }
+    arcade = await lireArcade(code) || arcade; if (!racine) return; garderPlace(() => rendu(false)); const n = racine.querySelector("#tdbIniM"); if (n) n.textContent = ini + quoit(quoi);
+  }
+  const quoit = q => (q === "refuser" ? " : effacées et refusées." : " : effacées du tableau.");
+
   // Nuage de points : un point par joueur (points confondus regroupés, taille selon leur nombre), droite des moindres carrés.
   function nuage(pts, lx, ly) {
     if (pts.length < 2) return '<p class="tdb-vide">Pas assez de joueurs avec ces deux mesures sur la période.</p>';
@@ -1039,6 +1088,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
 
     // Pharmadoku et blind test (demande du pharmacien, 21 décembre).
     s += pharmadoku(F, P, inscritsFin, i++) + blind(F, P, inscritsFin, i++);
+    if (arcade) s += sectionArcade(P, i++);
 
     // Joueurs (nominatif) : recherche, brigade, actifs seulement, tri ; une ligne ouvre la fiche du joueur.
     const cles = { presence: "jours de présence", connexions: "connexions", actions: "actions", portes: "portes", note: "note moyenne", pharmadoku: "grilles de Pharmadoku justes", blind: "airs reconnus au blind test", derniere: "dernière activité", nom: "nom" };
@@ -1070,6 +1120,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     c.innerHTML = s;
     const brancher = (id, ev, f) => { const x = racine.querySelector("#" + id); if (x) x.addEventListener(ev, () => f(x)); };
     const refaire = () => { garderPrefs(); garderPlace(() => rendu(false)); };
+    brancher("tdbArc", "change", x => { arcB = x.value; refaire(); });
     brancher("tdbTri", "change", x => { tri = x.value; refaire(); });
     brancher("tdbPer", "change", x => { periode = x.value; if (periode === "perso" && !du) { du = P.a; au = P.b; } refaire(); });
     brancher("tdbCmp", "change", x => { cmp = x.value; if (cmp === "perso" && !cdu) { const Q = P.avant || { a: ajoute(P.a, -P.n), b: ajoute(P.a, -1) }; cdu = Q.a; cau = Q.b; } refaire(); });
@@ -1381,7 +1432,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     if (r && r.status === 401) { code = ""; return porte("Code inconnu.", true); }
     if (r && r.status === 403) { code = ""; return porte("Ce profil n'ouvre pas le tableau : connectez-vous avec le profil de l'administrateur.", true); }
     if (!r || !r.ok || !j) return porte(r && r.status === 503 ? (j && j.error === "profil-config" ? "Profil de l'administrateur pas encore déclaré sur le serveur (variable ADMIN_JOUEUR)." : "Le serveur du tableau n'est pas configuré.") : "Le serveur ne répond pas. Réessayez dans un instant.", true);
-    code = c; donnees = j; profilVu = simple(P.prenom); cacheJ = new Map();
+    code = c; donnees = j; profilVu = simple(P.prenom); cacheJ = new Map(); arcade = await lireArcade(c); if (!racine) return;
     try { localStorage.setItem(TEMOIN, profilVu); } catch (e) {}
     window.dispatchEvent(new Event("pm-tdb"));
     rendu(anim);
@@ -1391,7 +1442,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     if (!racine) return;
     const P = profil();
     if (donnees && (!P || simple(P.prenom) !== profilVu)) {
-      code = ""; donnees = null; vue = null; fermerPanneau();
+      code = ""; donnees = null; arcade = null; vue = null; fermerPanneau();
       porte(P ? "Profil changé : le code est redemandé." : "Profil déconnecté : connectez-vous de nouveau pour revoir le tableau.", true);
     } else if (!donnees && Boolean(corps().querySelector("#tdbCode")) !== Boolean(P)) porte();
   }
@@ -1429,6 +1480,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
       if (go) { e.preventDefault(); fermerSections(false); aller(go.getAttribute("data-go")); return; }
       if (feuille && !feuille.hidden && !t.closest(".tdb-feuille,.tdb-sect")) fermerSections(false);
       if (filtresOuverts && !t.closest(".tdb-filtres")) { const f = racine.querySelector(".tdb-filtres"), fb = f && f.querySelector(".tdb-fbtn"); if (fb && getComputedStyle(fb).display !== "none") { filtresOuverts = false; f.classList.add("replie"); fb.setAttribute("aria-expanded", "false"); } }
+      const ab = t.closest("[data-ini]"); if (ab) { const x = racine.querySelector("#tdbIni"); x.value = ab.dataset.ini; x.focus(); return; }
       const pli = t.closest("[data-pli]");
       if (pli) return basculer(pli.getAttribute("data-pli"));
       const fi = t.closest("[data-fiche]");
@@ -1446,6 +1498,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
       const a = t.closest("[data-a]");
       if (!a) return;
       const q = a.dataset.a;
+      if (q === "arc-effacer" || q === "arc-refuser") return moderer(q.slice(4), a);
       if (q === "maj") { if (code) charger(code, false); else porte(); }
       if (q === "csv") exporter();
       if (q === "haut") racine.scrollTo({ top: 0, behavior: doux() ? "smooth" : "auto" });

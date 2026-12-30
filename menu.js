@@ -1,4 +1,4 @@
-/* Menu des quatre pages : catalogue, sapin de l'Avent, Pharmacogames, palmarès, et pastille « Pharmacomeeple »
+/* Menu des pages : catalogue, sapin de l'Avent, Pharmacogames, palmarès, salle d'arcade (montrée quand sa page existe, à partir du 6 janvier), et pastille « Pharmacomeeple »
    (la fiche du joueur) posée à part, en haut à droite de l'en-tête.
    Propre au site Vercel. Quatre boutons ronds remplacent les boutons d'accès de l'en-tête : chacun reprend le logo
    de la pharmacotechnie (le P et sa fleur de gouttes), recoloré selon la page et coiffé d'un accessoire.
@@ -25,11 +25,14 @@
     enquete: '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><g transform="rotate(-8 74 72)"><path d="M82 80L93 91" fill="none" stroke="#FFFBF2" stroke-width="14" stroke-linecap="round"/><circle cx="72" cy="70" r="14" fill="none" stroke="#FFFBF2" stroke-width="7"/><path d="M82 80L93 91" fill="none" stroke="#26076D" stroke-width="9" stroke-linecap="round"/><path d="M83.5 81.5L92 90" fill="none" stroke="#C9A24B" stroke-width="4" stroke-linecap="round"/><circle cx="72" cy="70" r="14" fill="#C9A24B" stroke="#26076D" stroke-width="2.8"/><circle cx="72" cy="70" r="9" fill="#DDF1EE" stroke="#26076D" stroke-width="2.2"/><path d="M66.5 67a6.5 6.5 0 0 1 5-3.6" fill="none" stroke="#FFFBF2" stroke-width="2.2" stroke-linecap="round"/></g></svg>',
     // un meeple coiffé d'une charlotte : le joueur
     pharmacomeeple: '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><g transform="translate(58 56) scale(.4)"><path d="M50 4c-9 0-16 7-16 16 0 6 3 11 8 14-14 3-34 12-36 20-1 5 6 14 10 13 6-1 13-6 19-8-3 11-13 26-13 33 0 3 2 4 5 4h16c2 0 3-1 4-3l3-10 3 10c1 2 2 3 4 3h16c3 0 5-1 5-4 0-7-10-22-13-33 6 2 13 7 19 8 4 1 11-8 10-13-2-8-22-17-36-20 5-3 8-8 8-14 0-9-7-16-16-16z" fill="none" stroke="#FFFBF2" stroke-width="22" stroke-linejoin="round"/><path d="M50 4c-9 0-16 7-16 16 0 6 3 11 8 14-14 3-34 12-36 20-1 5 6 14 10 13 6-1 13-6 19-8-3 11-13 26-13 33 0 3 2 4 5 4h16c2 0 3-1 4-3l3-10 3 10c1 2 2 3 4 3h16c3 0 5-1 5-4 0-7-10-22-13-33 6 2 13 7 19 8 4 1 11-8 10-13-2-8-22-17-36-20 5-3 8-8 8-14 0-9-7-16-16-16z" fill="#ECD567" stroke="#26076D" stroke-width="8" stroke-linejoin="round"/><path d="M29 21C23 3 37-9 50-9s27 12 21 30c-13-6-29-6-42 0z" fill="#BFE3F2" stroke="#26076D" stroke-width="7" stroke-linejoin="round"/></g></svg>',
+    // un manche de borne au pied du P : la salle d'arcade
+    arcade: '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path d="M74 80V60" fill="none" stroke="#FFFBF2" stroke-width="12" stroke-linecap="round"/><circle cx="74" cy="57" r="8.500" fill="none" stroke="#FFFBF2" stroke-width="7"/><rect x="56" y="77" width="40" height="16" rx="5" fill="#ECD567" stroke="#FFFBF2" stroke-width="8"/><path d="M74 80V60" fill="none" stroke="#26076D" stroke-width="5" stroke-linecap="round"/><circle cx="74" cy="57" r="8" fill="#EC7739" stroke="#26076D" stroke-width="2.800"/><rect x="56" y="77" width="40" height="16" rx="5" fill="#ECD567" stroke="#26076D" stroke-width="2.800"/><circle cx="88" cy="85" r="3" fill="#E5B4D9" stroke="#26076D" stroke-width="1.800"/></svg>',
     // le P couronné
     vote: '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><g transform="translate(39 11) rotate(-10) scale(1.08)"><path d="M-17 9V-7l8.5 8L0-11l8.5 12L17-7V9z" fill="none" stroke="#FFFBF2" stroke-width="7" stroke-linejoin="round"/><path d="M-17 9V-7l8.5 8L0-11l8.5 12L17-7V9z" fill="#ECD567" stroke="#26076D" stroke-width="2.6" stroke-linejoin="round"/><circle cx="-17" cy="-8" r="2.6" fill="#EC7739" stroke="#26076D" stroke-width="1.6"/><circle cx="0" cy="-12" r="2.6" fill="#EC7739" stroke="#26076D" stroke-width="1.6"/><circle cx="17" cy="-8" r="2.6" fill="#EC7739" stroke="#26076D" stroke-width="1.6"/></g></svg>',
   };
   // Le dos de chaque jeton, visible quand il se retourne : l'accessoire de la page, en grand.
   const DOS = {
+    arcade: '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path d="M46 64V34" fill="none" stroke="#26076D" stroke-width="9" stroke-linecap="round"/><circle cx="46" cy="29" r="13" fill="#EC7739" stroke="#26076D" stroke-width="4.500"/><rect x="18" y="58" width="64" height="24" rx="8" fill="#ECD567" stroke="#26076D" stroke-width="4.500"/><circle cx="69" cy="70" r="5" fill="#E5B4D9" stroke="#26076D" stroke-width="3"/></svg>',
     catalogue: '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><g transform="translate(21 20) scale(.58)"><path d="M50 4c-9 0-16 7-16 16 0 6 3 11 8 14-14 3-34 12-36 20-1 5 6 14 10 13 6-1 13-6 19-8-3 11-13 26-13 33 0 3 2 4 5 4h16c2 0 3-1 4-3l3-10 3 10c1 2 2 3 4 3h16c3 0 5-1 5-4 0-7-10-22-13-33 6 2 13 7 19 8 4 1 11-8 10-13-2-8-22-17-36-20 5-3 8-8 8-14 0-9-7-16-16-16z" fill="#EC7739" stroke="#26076D" stroke-width="7" stroke-linejoin="round"/></g></svg>',
     sapin: '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><rect x="44" y="76" width="12" height="11" rx="2" fill="#A9440F" stroke="#26076D" stroke-width="4"/><path d="M50 20L65 42H58L71 60H62L76 79H24L38 60H29L42 42H35Z" fill="#3E9B76" stroke="#26076D" stroke-width="4" stroke-linejoin="round"/><path d="M50 8L53.2 15.3L61 16.1L55.1 21.3L56.8 29L50 25L43.2 29L44.9 21.3L39 16.1L46.8 15.3Z" fill="#ECD567" stroke="#26076D" stroke-width="3" stroke-linejoin="round"/></svg>',
     pharmacogames: '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><g transform="rotate(12 50 50)"><rect x="26" y="26" width="48" height="48" rx="11" fill="#ECD567" stroke="#26076D" stroke-width="4.5"/><circle cx="38" cy="38" r="4.6" fill="#26076D"/><circle cx="62" cy="38" r="4.6" fill="#26076D"/><circle cx="50" cy="50" r="4.6" fill="#26076D"/><circle cx="38" cy="62" r="4.6" fill="#26076D"/><circle cx="62" cy="62" r="4.6" fill="#26076D"/></g></svg>',
@@ -50,6 +53,8 @@
     // ruban : tant que la page n'est pas ouverte, une rubalise barre le jeton et le clic ne mène nulle part (le jeton fait son tour, c'est tout).
     // vers : zone de la page à rejoindre une fois arrivé (le bloc de l'enquête, dessiné plus tard par enquete.js) ; sans elle, on reste en haut des Pharmacogames.
     { id: "enquete", href: "#enquete", vers: "#egEnquete", t: "Enquête", s: "Par brigade", sel: "#pharmacogames", img: "menu-enquete.webp", fond: "#9CCFCB", pancarte: "Dossier sous scellé", ouvre: "2026-12-03", ruban: true },
+    // tard : bouton absent, sans place réservée, tant que sa page n'existe pas (jeux-carrousel.js la pose le 6 janvier 2027, à l'heure du serveur).
+    { id: "arcade", href: "#arcade", t: "Arcade", s: "48 bornes à jouer", sel: "#arcade", img: "menu-pharmacogames.webp", fond: "#7FC8E8", tard: true },
     { id: "vote", href: "#vote", t: "Palmarès", s: "Votez pour votre jeu", sel: "#vote", img: "menu-palmares.webp", fond: "#F2E39A", pancarte: "Jury sous hotte", ouvre: "2026-12-08T06:00" },
     // plein : la face est une image entière (autocollant détouré, avec son propre contour), sans logo ni accessoire.
     // haut : pastille à part, en haut à droite de l'en-tête (dans le coin libre sur ordinateur ; sous le titre quand l'écran est trop étroit pour l'aligner avec lui). Elle mène à la fiche d'identification du joueur.
@@ -158,11 +163,14 @@ html{overflow-x:hidden}body{overflow-x:clip}
 @media(min-width:861px) and (max-width:1100px){.pm:not(.pm-haut) .pm-d{width:68px;height:68px}.pm:not(.pm-haut) b{padding:2px 3px;font-size:.62rem;white-space:normal;hyphens:manual}.pm:not(.pm-haut) small,.pm:not(.pm-haut) .pm-s i{display:none}.pm:not(.pm-haut) .pm-s{max-width:70px;padding:2px 4px 3px;font-size:.54rem}}
 @media(min-width:1101px) and (max-width:1279px){.pm:not(.pm-haut) b{padding:2px 4px;font-size:.84rem}.pm:not(.pm-haut) small{font-size:.58rem}}
 .pm a[hidden]{display:none}
+/* Six pièces quand la salle d'arcade est ouverte : plus serrées sur ordinateur, deux rangées de trois au-dessous. */
+@media(min-width:721px){.pm:has(a[data-page="arcade"]:not([hidden])){grid-template-columns:repeat(6,minmax(0,1fr));gap:14px 4px}.pm:has(a[data-page="arcade"]:not([hidden])) .pm-d{width:76px;height:76px}.pm:has(a[data-page="arcade"]:not([hidden])) b{font-size:.84rem;padding:2px 5px}.pm:has(a[data-page="arcade"]:not([hidden])) small{font-size:.56rem}}
 @media(max-width:720px){.pm{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 10px;max-width:480px}}
 @media(max-width:360px){.pm b{font-size:.86rem;padding:2px 6px}}
 /* Téléphone : haut de page resserré, les quatre jetons sur une ligne, sans sous-titre ni motif sous « Bientôt disponible » ;
    encadrés d'introduction et de citation (index.html) en texte plus petit et marges réduites. */
 @media(max-width:560px){.hero .hero-in{padding-top:18px;padding-bottom:18px;gap:10px 34px}.hero .lead{margin-top:12px;padding:8px 11px;border-width:2.5px;box-shadow:4px 4px 0 var(--shadow);font-size:.84rem;line-height:1.4}.hero .pensee{margin-top:10px;padding:7px 11px 8px;border-width:2.5px;box-shadow:4px 4px 0 var(--shadow)}.hero .pensee figcaption{font-size:.68rem}.hero .pensee blockquote{margin-top:3px;font-size:.9rem;line-height:1.25}.hero .pensee .src{margin-top:3px;font-size:.74rem}.hero .pensee .src a{font-size:.68rem}.pm{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 3px;max-width:none;margin-top:18px}.pm a{gap:5px}.pm-d{width:56px;height:56px}.pm:not(.pm-haut) b{padding:1px 2px;font-size:.69rem;letter-spacing:-.01em;line-height:1.15;white-space:normal;hyphens:manual}.pm small{display:none}.pm-s{max-width:62px;margin-top:1px;padding:2px 3px 3px;font-size:.5rem;letter-spacing:0;border-width:1.5px;border-radius:6px}.pm-s i{display:none}.ind{padding-top:14px}.pm.pm-haut{margin:12px 0 0}.pm-haut a{column-gap:10px}.pm-haut .pm-d{width:50px;height:50px}.pm-haut b{font-size:.84rem}.pm-haut .pm-s{max-width:none}}
+@media(max-width:560px){.pm:has(a[data-page="arcade"]:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 3px}}
 @media(max-width:350px){.pm{gap:8px 2px}.pm-d{width:50px;height:50px}.pm:not(.pm-haut) b{font-size:.6rem;padding:1px}.pm-s{max-width:54px;font-size:.46rem}.pm-haut .pm-d{width:50px;height:50px}.pm-haut b{font-size:.84rem;padding:1px 0 1px 4px}}
 /* Téléphone et tablette : la pastille Pharmacomeeple monte sur la ligne du titre, à droite de « ludique ! » ; dessous, une seule
    rangée alignée à droite (libellé et appel pour un visiteur ; pseudo, « Déconnexion » et « Tableau de bord » pour un joueur).
@@ -233,7 +241,7 @@ mask:conic-gradient(from 0deg,#000 20deg 76deg,rgba(0,0,0,.45) 92deg,#000 104deg
   const nav = document.createElement("nav");
   nav.className = "pm";
   nav.setAttribute("aria-label", "Les pages du site");
-  const bouton = p => '<a href="' + p.href + '" data-page="' + p.id + '"' + (p.sel && !q(p.sel) ? ' class="att"' : "") + (p.ruban && attendu(p) ? ' data-ferme="1" aria-disabled="true"' : "") + '><span class="pm-d" style="--fond:' + p.fond + '">'
+  const bouton = p => '<a href="' + p.href + '" data-page="' + p.id + '"' + (p.tard && !q(p.sel) ? " hidden" : p.sel && !q(p.sel) ? ' class="att"' : "") + (p.ruban && attendu(p) ? ' data-ferme="1" aria-disabled="true"' : "") + '><span class="pm-d" style="--fond:' + p.fond + '">'
     + '<span class="pm-o"></span><span class="pm-j"><span class="pm-f' + (p.plein ? " plein" : "") + '"><img src="img/' + p.img + '" alt="" width="224" height="224" decoding="async">' + (p.plein ? "" : PLUS[p.id]) + "</span>" + TRANCHE
     + '<span class="pm-v" style="--fond:' + p.fond + '">' + DOS[p.id] + "</span></span>" + (p.ruban && attendu(p) ? '<span class="pm-r"></span>' : "") + "</span><b>" + p.t + "</b><small>" + p.s + "</small>" + (attendu(p) ? '<em class="pm-s">' + (p.pancarte || "Bientôt disponible") + (p.bientot ? "<i>" + p.bientot + "</i>" : "") + "</em>" : "") + (signale(p) ? '<em class="pm-go">' + appel(p) + ' <i aria-hidden="true">➜</i></em>' : "") + "</a>";
   nav.innerHTML = PAGES.filter(p => !p.haut).map(bouton).join("");
@@ -324,7 +332,7 @@ mask:conic-gradient(from 0deg,#000 20deg 76deg,rgba(0,0,0,.45) 92deg,#000 104deg
   }
   const liens = [...nav.querySelectorAll("a"), ...haut.querySelectorAll("a")];
   // Barre du bas : chaque pièce actionne celle de l'en-tête, qui garde seule les règles de navigation (recalage, enquête, catalogue).
-  const COURT = { catalogue: "Catalogue", sapin: "Sapin", pharmacogames: "Games", enquete: "Enquête", vote: "Palmarès" };
+  const COURT = { catalogue: "Catalogue", sapin: "Sapin", pharmacogames: "Games", enquete: "Enquête", arcade: "Arcade", vote: "Palmarès" };
   const bas = document.createElement("nav");
   bas.className = "pmb";
   bas.setAttribute("aria-label", "Les pages du site, en bas de l'écran");
@@ -350,7 +358,7 @@ mask:conic-gradient(from 0deg,#000 20deg 76deg,rgba(0,0,0,.45) 92deg,#000 104deg
   window.addEventListener("hashchange", rendre);
   if (window.IntersectionObserver) new IntersectionObserver(L => { const x = L[L.length - 1]; document.documentElement.classList.toggle("pmb-on", !x.isIntersecting && x.boundingClientRect.bottom <= 0); }).observe(nav);
 
-  const page = () => (location.hash === "#sapin" ? "sapin" : location.hash === "#vote" ? "vote" : location.hash === "#pharmacomeeple" ? "pharmacomeeple" : location.hash === "#enquete" ? "enquete" : location.hash === "#pharmacogames" || location.hash === "#enigme" ? "pharmacogames" : "catalogue");
+  const page = () => (location.hash === "#sapin" ? "sapin" : location.hash === "#vote" ? "vote" : location.hash === "#arcade" && q("#arcade") ? "arcade" : location.hash === "#pharmacomeeple" ? "pharmacomeeple" : location.hash === "#enquete" ? "enquete" : location.hash === "#pharmacogames" || location.hash === "#enigme" ? "pharmacogames" : "catalogue");
   const TITRE = document.title;
   function repere() {
     let ici = page();
@@ -360,7 +368,7 @@ mask:conic-gradient(from 0deg,#000 20deg 76deg,rgba(0,0,0,.45) 92deg,#000 104deg
     // Lecteurs d'écran : titre d'onglet propre à la page, et zone principale posée sur la section affichée (le catalogue a son « main »).
     const P = PAGES.find(p => p.id === page());
     document.title = (P.id === "catalogue" ? "" : P.t.replace(/\u00AD/g, "") + " · ") + TITRE;
-    ["#avent", "#pharmacogames", "#vote"].forEach(s => { const e = q(s); if (e) { if (s === P.sel) e.setAttribute("role", "main"); else e.removeAttribute("role"); } });
+    ["#avent", "#pharmacogames", "#arcade", "#vote"].forEach(s => { const e = q(s); if (e) { if (s === P.sel) e.setAttribute("role", "main"); else e.removeAttribute("role"); } });
   }
   // Le bouton du catalogue ramène aux fiches, pas seulement en haut de page.
   nav.addEventListener("click", e => {

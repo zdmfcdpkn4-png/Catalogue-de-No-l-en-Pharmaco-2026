@@ -13,17 +13,17 @@ const $ = s => racine.querySelector(s) || ecrans.querySelector(s), calme = match
 const lire = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
 const garder = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const borne = (x, a, b) => Math.max(a, Math.min(b, x)), fr = n => Number(n).toLocaleString("fr-FR"), h = x => String(x).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";");
-const absent = () => page.hidden || page.classList.contains("eg-vue-enq") || !racine.isConnected;
+const absent = () => page.hidden || page.classList.contains("arc-pal") || !racine.isConnected; // arc-pal : l'onglet Palmarès (module.js) masque la salle
 const TEINTES = ["#EC7739", "#ECD567", "#E5B4D9", "#7FC8E8", "#B9A6F0"];
 // Spirale et traînées : dessins repris tels quels de vote-carrousel.js.
 const SPIRALE = '<svg viewBox="-100 -100 200 200" aria-hidden="true">' + Array.from({ length: 6 }, (_, b) => { const pt = (t, k) => { const r = 9 + 88 * t, a = b * Math.PI / 3 + 3.5 * Math.pow(t, .7) + k * (1 - t * .5); return (r * Math.cos(a)).toFixed(1) + " " + (r * Math.sin(a)).toFixed(1); }, T = Array.from({ length: 17 }, (_, i) => i / 16); return '<path d="M' + T.map(t => pt(t, 0)).join("L") + "L" + T.reverse().map(t => pt(t, .3 * Math.sin(Math.PI * t) + .03)).join("L") + 'Z" fill="' + ["#FFE27A", "#A488FF", "#F2A9DF"][b % 3] + '" fill-opacity=".9"/>'; }).join("") + "</svg>";
 const COMETE = '<svg viewBox="-100 -100 200 200" aria-hidden="true" fill="none">' + [["#FFE27A", 0], ["#F2A9DF", Math.PI]].map(([k, a0]) => Array.from({ length: 12 }, (_, i) => { const a = a0 + i * .19, b = a + .192, pt = z => (92 * Math.cos(z)).toFixed(1) + " " + (92 * Math.sin(z)).toFixed(1); return '<path d="M' + pt(a) + "A92 92 0 0 1 " + pt(b) + '" stroke="' + k + '" stroke-width="' + (8 - i * .55).toFixed(1) + '" stroke-opacity="' + (.95 * Math.pow(1 - i / 12, 1.3)).toFixed(2) + '"/>'; }).join("")).join("") + "</svg>";
 // La borne souvenir ferme l'anneau ; elle n'est pas dans JEUX, donc ni au grand chelem, ni aux coupes, ni aux statistiques.
 const SOUVENIR = { n: "noel2026", t: "Pharmacogames de Noël 2026", p: "Les jeux du concours, et dix niveaux chacun.", d: '<path d="M12 1.5l5 6.500h-2.600l4 5h-2.900l4.500 5.500H4l4.500-5.500H5.600l4-5H7z" fill="#3FA37A"/><path d="M10.300 18.500h3.400V22h-3.400z" fill="#EC7739"/><circle cx="10.500" cy="11" r="1" fill="#ECD567"/><circle cx="13.600" cy="15.200" r="1" fill="#ECD567"/>' };
-// Interrupteur : false retire la borne de l'anneau (ni affiche, ni souvenir.js). Éteint à la demande du pharmacien (29 décembre : pas de publication
-// de la borne le 31) ; true pour l'allumer. Le banc l'allume par window.PharmacoBorneNoel = true.
-const BORNE_NOEL = false;
-const L = BORNE_NOEL || window.PharmacoBorneNoel === true ? JEUX.concat(SOUVENIR) : JEUX, bornes = JEUX.length;
+// Interrupteur : false retire la borne de l'anneau (ni affiche, ni souvenir.js). Allumée pour l'ouverture du 6 janvier (accord du pharmacien, 29 et
+// 30 décembre) ; le banc l'éteint par window.PharmacoBorneNoel = false. Ses fichiers sont encore écartés du déploiement par .vercelignore.
+const BORNE_NOEL = true;
+const L = BORNE_NOEL && window.PharmacoBorneNoel !== false ? JEUX.concat(SOUVENIR) : JEUX, bornes = JEUX.length;
 const N = L.length, PAS = 360 / N, mod = (a, n) => ((a % n) + n) % n;
 
 // Palmarès : vingt lignes par borne au plus, les cinq premières sur l'écran de la borne, [initiales, score, niveau], en points d'arcade (même échelle pour tous, niveaux.js).
@@ -55,6 +55,7 @@ function derouler(e0, a0) {
   FOND.forEach(f => { f[0].style.transform = "translate3d(" + (-mod(fond * f[1] / N, 1) * f[4]).toFixed(1) + "px,0,0)" + (f[0].className === "re" ? " scaleY(-1)" : ""); });
   fd.style.transform = "translate3d(0," + (-e0 * 14).toFixed(2) + "%,0)"; sol.style.transform = "scaleY(" + (1 + e0 * .42).toFixed(3) + ")";
 }
+let suivi = null; // module.js : prévenu de la borne de face
 let w = 1, r = 1, P = 1, Y = 0, recul = 0, pos = lire("pm-arcade-pos", 4), but = pos, raf = 0, vu = -1, dernier = 0, prise = null, tb = null;
 function taille() {
   const l = s.clientWidth, h = s.clientHeight; if (!l) return; w = Math.min(l * .47, (h - 92) / 2.02, 210); r = w * (l < 600 ? 1.2 : 1.36) / 2 / Math.tan(Math.PI / N); P = w * 7;
@@ -81,7 +82,7 @@ function dessiner() {
 }
 function encadre() {
   const i = mod(Math.round(but), N), g = L[i], cache = Boolean(tb && tb.secret); $("#ja-nom").classList.toggle("att", cache); $("#ja-ph").style.visibility = $("#ja-sco").style.visibility = cache ? "hidden" : ""; if (cache) { vu = -1; return; }
-  if (i === vu) return; vu = i;
+  if (i === vu) return; vu = i; if (suivi) suivi(g.n, g === SOUVENIR);
   $("#ja-nom").textContent = g.t; $("#ja-ph").textContent = g.p; if (g === SOUVENIR) { $("#ja-sco").textContent = "Hors classement, pour le plaisir"; return; } const [x] = table(g.n); $("#ja-sco").textContent = x ? "Record à battre : " + fr(x[1]) + ", par " + x[0] : "Aucun record : la place est libre";
 }
 const poser = () => { pos = but = mod(but, N); garder("pm-arcade-pos", pos); };
@@ -166,7 +167,7 @@ function musique() {
   if (!oui && mus.src) { mus.pos = (mus.ctx.currentTime - mus.t0) % mus.buf.duration; mus.src.stop(); mus.src.disconnect(); mus.src = null; }
 }
 $("#ja-son").onclick = () => { veut = !(veut && eveille()); garder("pm-arcade-son", veut ? 1 : 2); if (veut) eveiller(); bouton(); musique(); };
-["pointerup", "touchend", "click", "keydown"].forEach(y => document.addEventListener(y, e => { if (!veut || absent() && !e.target.closest?.('a[href$="#pharmacogames"]') || e.target.closest?.("#ja-son")) return; eveiller(); musique(); }, { capture: true, passive: true }));
+["pointerup", "touchend", "click", "keydown"].forEach(y => document.addEventListener(y, e => { if (!veut || absent() && !e.target.closest?.('a[href$="#arcade"]') || e.target.closest?.("#ja-son")) return; eveiller(); musique(); }, { capture: true, passive: true }));
 document.addEventListener("visibilitychange", musique); setInterval(() => { if (mus.ctx) musique(); }, 700); bouton();
 
 // Moteur sonore des parties (son.js, facultatif : sans lui, ou sans ambiance pour la borne, rien ne change). Le bouton de la barre du jeu passe par quatre états ;
@@ -369,7 +370,7 @@ async function resultat(g, score, niv, med) {
   z.querySelectorAll(".ini button").forEach(b => b.onclick = () => { ici = +b.parentNode.dataset.k; I[ici] = mod(I[ici] + +b.dataset.d, ABC.length); jingle("cran"); maj(); });
   const valider = async () => {
     if (part) return; part = true; const i = I.map(x => ABC[x]).join(""), b = $("#ja-ok"); garder("pm-arcade-ini", i); b.disabled = true; b.textContent = "Envoi…"; let r; try { r = await scores.deposer(g.n, score, niv, i, med || 0); } catch (e) { r = "serveur"; }
-    if (partie !== moi) return; if (r !== true) { part = false; b.disabled = false; b.textContent = "Réessayer"; $("#ja-err").textContent = r === "initiales" ? "Ces initiales ne sont pas acceptées : choisissez-en d'autres." : r === "joueur" ? "Fiche non reconnue : reconnectez-vous, puis rejouez." : "Le serveur ne répond pas : votre score n'est pas encore inscrit."; return; }
+    if (partie !== moi) return; if (r !== true) { part = false; b.disabled = false; b.textContent = "Réessayer"; $("#ja-err").textContent = r === "initiales" ? "Ces initiales ne sont pas acceptées : choisissez-en d'autres." : r === "prises" ? "Un autre joueur porte déjà ces initiales : changez une lettre." : r === "joueur" ? "Fiche non reconnue : reconnectez-vous, puis rejouez." : "Le serveur ne répond pas : votre score n'est pas encore inscrit."; return; }
     jingle("valide"); clavier = null; rafraichir(); const T2 = table(g.n), k = T2.findIndex(x => x[0] === i && x[1] === score); tableau(g, tete + (k < 0 ? '<p class="rg">Votre meilleur score reste devant</p>' : '<p class="rg">' + (k ? k + 1 + "e au palmarès !" : "Nouveau record de la " + (g.c ? "coupe" : "borne") + " !") + "</p>"), k, hors);
   };
   $("#ja-ok").onclick = valider; $("#ja-non").onclick = () => { clavier = null; tableau(g, tete, null, hors); };
@@ -412,9 +413,13 @@ async function coupes(circuit) {
     lancer: (g, n, o, fin) => { partie = { g, n, total: 0, memoire: {}, stats: {}, t: 0, elan: o.elan, titre: o.titre, dire: o.dire, coupe: fin, suite: true }; const moi = partie, x = o.titre.match(/\d+/); sonner("preparer", g.n, n); leverRideau(0, h(g.t), () => { if (partie !== moi) return; g.n === "pharmadoku" ? enquete() : niveau(); }, x && x[0]); }, inscrire: (g, total, c, med) => { partie = null; resultat(Object.assign(g, { rejouer: () => coupes(c - 1) }), total, c, med); } });
 }
 $("#ja-cp").onclick = () => coupes();
-addEventListener("pharmaco-joueur", () => { regle(); if (!partie) rafraichir(); if (retenu && scores.joueur() && !partie) { const r = retenu; retenu = null; resultat(r.g, r.score, r.niv, r.med); } });
+addEventListener("pharmaco-joueur", () => { regle(); if (!partie) rafraichir(); if (retenu && scores.joueur() && !partie) { const r = retenu; retenu = null; location.hash = "#arcade"; setTimeout(() => resultat(r.g, r.score, r.niv, r.med), 80); } });
 document.addEventListener("keydown", e => { if (clavier && !e.ctrlKey && !e.metaKey && !e.altKey) clavier(e); });
 
 taille(); dessiner(); rafraichir(); etait = absent(); if (!etait) io.observe(s);
-return { aller: n => { const i = L.findIndex(g => g.n === n); if (i >= 0) aller(i); } };
+// module.js : amener une borne de face (d'un tour de vortex si « tour »), suivre la borne de face, ouvrir les statistiques.
+return {
+  aller: (n, tour) => { const i = L.findIndex(g => g.n === n); if (i < 0 || partie || mod(Math.round(but), N) === i) return; if (tour && !calme) { tb = null; but = i; vortex(2, 1900, .8, true); } else aller(i); },
+  suivre: f => { suivi = f; const g = L[mod(Math.round(but), N)]; f(g.n, g === SOUVENIR); }, statistiques, retro: L.includes(SOUVENIR), rafraichir,
+};
 };

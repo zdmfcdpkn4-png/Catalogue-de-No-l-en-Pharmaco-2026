@@ -42,7 +42,7 @@ const check = (nom, ok, d) => { n++; if (!ok) ko++; console.log((ok ? 'OK   ' : 
 
   le('2027-01-06T00:00:30+01:00');
   let r = await lire();
-  check('6 janvier à minuit, heure de Paris : la salle se lit, vide', r.s === 200 && JSON.stringify(r.j) === '{"t":{},"g":[],"c":[]}', r);
+  check('6 janvier à minuit, heure de Paris : la salle se lit, vide', r.s === 200 && JSON.stringify([r.j.t, r.j.g, r.j.c, r.j.b, r.j.w.j]) === '[{},[],[],[],[]]', r);
   r = await post({ ...S1, code: 'faux' }); check('mauvais code : 401', r.s === 401 && r.j.error === 'code', r);
   r = await post({ ...S1, prenom: 'Inconnu' }); check('pseudo sans fiche : 403 joueur', r.s === 403 && r.j.error === 'joueur', r);
   r = await post({ ...S1, code: R, prenom: 'Albator2' }); check('groupe restreint, pseudo sans fiche : 403 joueur', r.s === 403 && r.j.error === 'joueur', r);
