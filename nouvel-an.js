@@ -1,9 +1,10 @@
 /* Nouvel an du site (demande du pharmacien, 30 décembre). Simple affichage : aucun appel serveur, aucun son.
-   - Le 1er janvier 2027 seulement, heure de Paris : une pancarte de nuit sous le titre de l'accueil (.na-ban), dans l'esprit de la
+   - Du 1er au 4 janvier 2027 au soir, heure de Paris : une pancarte de nuit sous le titre de l'accueil (.na-ban), dans l'esprit de la
      banderole de Noël : « Bonne année » en ampoules, « 2027 » en quatre flacons qui pétillent et dont les capsules sautent, un message
      du jour, le meeple du joueur identifié (PharmacoAcces, lecture seule ; sinon un meeple doré) à cheval sur une fusée-seringue ;
-     des fanions en haut de page (.na-fan), des chapeaux pointus sur les pièces du menu (.na-ch), et une fois par appareil un feu
-     d'artifice et des cotillons en plein écran (.na-feu, sans prise sur les touchers, retiré à la fin).
+     des fanions en haut de page (.na-fan), des chapeaux pointus sur les pièces du menu (.na-ch), et une fois par jour et par appareil
+     un spectacle en plein écran (.na-feu, sans prise sur les touchers, retiré à la fin) : feux d'artifice, feux de Bengale, cotillons,
+     serpentins. Le même moteur anime en continu le ciel de la pancarte (.na-ciel), entre deux serpentins et deux feux de Bengale.
    - Du 1er janvier à l'ouverture de la salle d'arcade : un minuteur bombe (.na-b) accroché sous l'affiche d'annonce que
      jeux-carrousel.js pose et qu'arcade-teaser.js habille (div.jc-une[data-etat="annonce"]). Il remplace à l'affichage le décompte de
      cette affiche (.at-r) ; la mèche se consume avec le temps qui reste. Ballon de verre plein de cotillons sur un socle de flacon serti
@@ -19,7 +20,8 @@
   "use strict";
   // Instant où la bombe saute : le 6 janvier 2027 à 0 h, heure de Paris. À garder accordé avec OUVRE dans jeux-carrousel.js et arcade-teaser.js.
   const OUVRE = Date.UTC(2027, 0, 5, 23);
-  const FETE = Date.UTC(2026, 11, 31, 23), FIN_FETE = FETE + 864e5, RATTRAPAGE = 48 * 36e5, REJEU = 5;
+  const FETE = Date.UTC(2026, 11, 31, 23), FIN_FETE = Date.UTC(2027, 0, 4, 23), // du 1er au 4 janvier au soir (demande du pharmacien, 31 décembre)
+     RATTRAPAGE = 48 * 36e5, REJEU = 5;
   const voulu = new URLSearchParams(location.search).get("nouvelan");
   if (voulu === "non") return;
   const essai = voulu === "essai" || voulu === "essai-boum", boum = voulu === "essai-boum";
@@ -27,6 +29,7 @@
   const q = (s, r) => (r || document).querySelector(s), deux = n => String(n).padStart(2, "0");
   const lire = k => { try { return localStorage.getItem(k); } catch (e) { return "1"; } }, garder = k => { try { localStorage.setItem(k, "1"); } catch (e) { /* sans mémoire */ } };
   const CLE_FEU = "pm-nouvelan-feu", CLE_BOUM = "pm-nouvelan-boum";
+  const cleFeu = () => CLE_FEU + "-" + (Math.floor((Date.now() - FETE) / 864e5) + 1); // une fois par jour de fête
   const accueil = () => !location.hash || location.hash === "#";
   const COUL = ["#FFD84A", "#FF7AB8", "#5FE0E6", "#FFF1C9", "#B48CFF", "#FF8A3D"];
   const ENCRE = "#26076D";
@@ -121,6 +124,13 @@
 .na-ban::before{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;opacity:.8;background-image:radial-gradient(1.4px 1.4px at 10% 20%,#fff 99%,transparent),radial-gradient(1.2px 1.2px at 28% 58%,#FFE9A8 99%,transparent),radial-gradient(1.6px 1.6px at 52% 9%,#fff 99%,transparent),radial-gradient(1.2px 1.2px at 74% 46%,#fff 99%,transparent),radial-gradient(1.5px 1.5px at 90% 24%,#FFE9A8 99%,transparent),radial-gradient(1.3px 1.3px at 5% 74%,#fff 99%,transparent)}
 .na-bq{position:absolute;z-index:-1;width:112px;height:112px;opacity:0;animation:naBouq 5.4s ease-out var(--r) infinite}
 .na-bq:nth-of-type(1){left:-22px;top:112px}.na-bq:nth-of-type(2){right:-20px;top:104px}.na-bq:nth-of-type(3){left:calc(50% - 56px);top:104px}
+.na-mot,.na-an{will-change:transform}
+.na-ciel{position:absolute;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
+.na-bg{position:absolute;bottom:12px;width:24px;height:60px;overflow:visible;pointer-events:none}.na-bg:nth-of-type(1){left:22px}.na-bg:nth-of-type(2){right:22px}
+.na-ru{position:absolute;z-index:-1;top:-6px;width:26px;height:123px;overflow:visible;transform-origin:50% 0;animation:naRu 3.4s ease-in-out infinite alternate;pointer-events:none}.na-ru:nth-of-type(3){left:8px}.na-ru:nth-of-type(4){right:8px;animation-delay:-1.700s}
+/* Appareil lent : ne restent animés que le ciel, la fusée et les capsules */
+.na-lent :is(.na-l,.na-bu,.na-ru,.na-gb,.na-ec path){animation:none}
+.na-gb{animation:naEti .3s steps(1) infinite}
 .na-mot{display:block;width:min(100%,500px);height:auto;margin:0 auto;overflow:visible}
 .na-l{animation:naBat 4.2s steps(1) calc(var(--k)*-.7s) infinite}
 .na-an{display:flex;justify-content:center;gap:clamp(6px,2.4vw,14px);margin:2px 0 0}
@@ -179,11 +189,12 @@
 /* Menu au premier écran : l'annonce, puis la citation et les rappels passent dessous */
 .hero-in>div:has(>.na-ban,>.na-b){display:flex;flex-direction:column}
 .hero-in>div:has(>.na-ban,>.na-b)>:is(.jc-une,.na-b){order:1}.hero-in>div:has(>.na-ban,>.na-b)>:is(.pensee,.rp,.vk-une){order:2}
-@media(max-width:560px){.na-ban{padding:63px 10px 12px;border-radius:18px}.na-txt{font-size:.92rem}.na-vol{width:176px;height:48px}.na-av{left:103px;width:27px;height:27px}.na-av+.na-cv{left:106px;top:-11px;width:15px;height:18px}}
+@media(max-width:560px){.na-ru{width:15px;height:71px}.na-bg{width:20px;height:50px}.na-bg:nth-of-type(1){left:16px}.na-bg:nth-of-type(2){right:16px}.na-ban{padding:63px 10px 12px;border-radius:18px}.na-txt{font-size:.92rem}.na-vol{width:176px;height:48px}.na-av{left:103px;width:27px;height:27px}.na-av+.na-cv{left:106px;top:-11px;width:15px;height:18px}}
 @media(max-width:560px),(min-width:861px) and (max-width:1010px){.na-b{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;padding:10px 12px 14px;background:radial-gradient(circle at 50% 40%,#FFF6D6 0 26%,#FFF6D600 62%),repeating-conic-gradient(from 4deg at 50% 40%,#FFE27A 0 12deg,#FFCF5C 12deg 24deg)}.na-bs{width:min(100%,270px)}}
-/* Ordinateur, le 1er janvier : la poche surprise monte à côté de la pancarte, sinon elle couvre le menu */
+/* Ordinateur, tant que la pancarte est là : la poche surprise monte à côté de la pancarte, sinon elle couvre le menu */
 @media(min-width:1011px){.hero-in:has(>div>.na-ban)>.bagzone{align-self:start}}
 @keyframes naEntre{from{opacity:0;transform:translateY(-10px) scale(.97)}}
+@keyframes naRu{from{transform:rotate(-5deg) scaleY(.94)}to{transform:rotate(6deg) scaleY(1.050)}}
 @keyframes naBat{0%,66%{opacity:1}67%,99%{opacity:.5}}
 @keyframes naBouq{0%{opacity:0;transform:scale(.1)}8%{opacity:1}32%{opacity:.75;transform:scale(1)}48%,100%{opacity:0;transform:translateY(12px) scale(1.06)}}
 @keyframes naCap{0%{transform:none}3%{transform:translateY(2px)}10%{transform:translate(7px,-22px) rotate(48deg)}15%{transform:translate(10px,-18px) rotate(120deg)}24%{transform:translateY(0) rotate(360deg)}100%{transform:rotate(360deg)}}
@@ -219,42 +230,119 @@
   const styler = () => { if (stylee) return; stylee = true; const s = document.createElement("style"); s.textContent = CSS; document.head.appendChild(s); document.body.insertAdjacentHTML("beforeend", DEF); };
   const io = "IntersectionObserver" in window ? new IntersectionObserver(E => E.forEach(e => { e.target.classList.toggle("na-veille", !e.isIntersecting); if (e.isIntersecting && e.target === bombe) { bombe.classList.add("la"); battre(); } }), { rootMargin: "60px 0px" }) : null;
 
-  /* ---------- Feu d'artifice et cotillons (canevas, retiré à la fin) ---------- */
-  // bouquets : [instant en ms, x, y (parts de l'écran), nombre d'étincelles] ; pluie : cotillons tombant du haut ; gerbe : cotillons projetés d'un point.
-  function feu(bouquets, pluie, gerbe) {
-    if (calme || q(".na-feu")) return;
-    const c = document.createElement("canvas"), x = c.getContext("2d"); if (!x) return;
-    c.className = "na-feu"; c.setAttribute("aria-hidden", "true");
-    const W = innerWidth, H = innerHeight, D = Math.min(1.5, devicePixelRatio || 1); c.width = W * D; c.height = H * D; x.scale(D, D); document.body.appendChild(c);
-    const al = (a, b) => a + Math.random() * (b - a), P = [], B = bouquets.slice();
-    const cot = (px, py, vx, vy, r) => P.push({ k: 1, x: px, y: py, vx, vy, r, v: 1, d: 0.16, a: al(0, 6), w: al(-7, 7), c: COUL[Math.floor(al(0, COUL.length))], l: al(5, 9) });
-    for (let i = 0; i < pluie; i++) cot(al(0, W), al(-40, -10), al(-25, 25), al(70, 130), al(0, 4));
-    if (gerbe) for (let i = 0; i < 80; i++) { const g = al(-Math.PI, 0), v = al(180, 620); cot(gerbe[0], gerbe[1], Math.cos(g) * v, Math.sin(g) * v, 0); }
-    let t = 0, avant = performance.now();
-    const pas = n => {
-      const d = Math.min(0.05, (n - avant) / 1000); avant = n; t += d;
-      while (B.length && B[0][0] <= t * 1000) { const [, bx, by, nb] = B.shift(), k = Math.floor(al(0, COUL.length)), V = Math.min(W, 700) * 0.42; for (let i = 0; i < nb; i++) { const g = i / nb * 6.283, v = V * al(0.55, 1); P.push({ k: 0, x: bx * W, y: by * H, vx: Math.cos(g) * v, vy: Math.sin(g) * v, v: 1, d: al(0.5, 0.75), r: 0, c: i % 3 ? COUL[k] : "#FFF6D6" }); } }
-      x.clearRect(0, 0, W, H);
+  /* ---------- Moteur de fête : fusées, bouquets, feux de Bengale, cotillons, serpentins (canevas) ---------- */
+  const al = (a, b) => a + Math.random() * (b - a), une = L => L[Math.floor(Math.random() * L.length)];
+  const VIF = ["#FFD84A", "#FF7AB8", "#5FE0E6", "#B48CFF", "#FF8A3D", "#7CF29A"];
+  function moteur(x, W, H) {
+    const P = [], E = [], MAX = 900;
+    const met = p => { if (P.length < MAX) P.push(p); };
+    const cotillon = (px, py, vx, vy, r) => met({ k: 1, x: px, y: py, vx, vy, r: r || 0, v: 1, d: 0.15, a: al(0, 6), w: al(-7, 7), c: une(COUL), l: al(5, 9) });
+    const serpentin = (px, py, vx, vy, r) => met({ k: 2, x: px, y: py, vx, vy, r: r || 0, v: 1.3, d: 0.17, a: al(0, 6), w: al(2.5, 4.5), c: une(VIF), l: Math.round(al(11, 17)), e: al(7, 11) });
+    // Bouquets : boule, couronne, saule qui retombe, crépitant, double couleur.
+    function bouquet(px, py, R, n, genre) {
+      const g = genre || une(["boule", "boule", "couronne", "saule", "crepite", "double"]), c = une(VIF), c2 = une(VIF);
+      met({ k: 5, x: px, y: py, vx: 0, vy: 0, v: 1, d: 3.6, r: 0, c, l: R * 0.9 });
+      for (let i = 0; i < n; i++) {
+        const t = i / n * 6.283 + al(-0.05, 0.05), v = R * 2.1 * (g === "couronne" ? 0.9 : g === "double" ? (i % 2 ? 0.95 : 0.5) : al(0.35, 1));
+        met({ k: 0, x: px, y: py, vx: Math.cos(t) * v, vy: Math.sin(t) * v * (g === "couronne" ? 0.55 : 1), r: 0, v: 1, d: g === "saule" ? 0.38 : al(0.6, 0.85), c: g === "saule" ? "#FFD27A" : g === "double" ? (i % 2 ? c : c2) : i % 5 ? c : "#FFF6D6", g: g === "saule" ? 1.5 : 1, t: g === "saule" ? 0.13 : 0.07, z: g === "crepite" });
+      }
+    }
+    const fusee = (px, py, haut, R, n, genre) => met({ k: 3, x: px, y: py, vx: al(-14, 14), vy: -Math.sqrt(2 * 260 * Math.max(20, py - haut)), r: 0, v: 1, d: 0, c: "#FFE9A8", R, n, genre });
+    // Feu de Bengale : lueur de couleur, gerbe d'étincelles et fumée tant qu'il brûle.
+    const bengale = (px, py, c, ech, duree, retard) => E.push({ x: px, y: py, c, e: ech, t: duree, r: retard || 0, q: 0, f: 0 });
+    // Lueurs peintes une fois par couleur, puis recopiées : bien moins cher qu'un dégradé à chaque image.
+    const LUEUR = {}, lueur = c => { if (LUEUR[c]) return LUEUR[c]; const k = document.createElement("canvas"), y = k.getContext("2d"); k.width = k.height = 64; const h = y.createRadialGradient(32, 32, 0, 32, 32, 32); h.addColorStop(0, c); h.addColorStop(1, c + "00"); y.fillStyle = h; y.fillRect(0, 0, 64, 64); return (LUEUR[c] = k); };
+    const halo = (px, py, R, c, o) => { x.globalAlpha = o; x.drawImage(lueur(c), px - R, py - R, 2 * R, 2 * R); };
+    function pas(d) {
+      x.clearRect(0, 0, W, H); x.lineCap = "round"; x.lineJoin = "round";
+      for (let i = E.length - 1; i >= 0; i--) {
+        const e = E[i]; if (e.r > 0) { e.r -= d; continue; }
+        e.t -= d; if (e.t <= 0) { E.splice(i, 1); continue; }
+        const f = Math.min(1, e.t), u = e.e;
+        halo(e.x, e.y - 10 * u, 62 * u * al(0.92, 1.05), e.c, 0.6 * f); halo(e.x, e.y - 6 * u, 17 * u, "#FFFFFF", 0.95 * f);
+        for (e.q += d * 70 * f; e.q > 1; e.q--) { const g = -1.571 + al(-0.42, 0.42), v = al(60, 190) * u; met({ k: 0, x: e.x, y: e.y - 4 * u, vx: Math.cos(g) * v, vy: Math.sin(g) * v, r: 0, v: al(0.6, 1), d: al(1, 1.6), c: Math.random() < 0.4 ? "#FFF6D6" : e.c, g: 2.2, t: 0.05 }); }
+        for (e.f += d * 3; e.f > 1; e.f--) met({ k: 4, x: e.x + al(-4, 4), y: e.y - 26 * u, vx: al(-9, 9), vy: al(-34, -20) * u, r: 0, v: 1, d: 0.42, c: e.c, l: 9 * u });
+      }
       for (let i = P.length - 1; i >= 0; i--) {
         const p = P[i]; if (p.r > 0) { p.r -= d; continue; }
-        p.v -= p.d * d; const f = Math.exp(-(p.k ? 1.1 : 1.7) * d); p.vx *= f; p.vy = p.vy * f + (p.k ? 170 : 70) * d; p.x += p.vx * d; p.y += p.vy * d;
-        if (p.v <= 0 || p.y > H + 20) { P.splice(i, 1); continue; }
+        p.v -= p.d * d;
+        if (p.k === 3) {
+          p.vy += 260 * d; p.x += p.vx * d; p.y += p.vy * d;
+          x.globalAlpha = 0.9; x.strokeStyle = p.c; x.lineWidth = 2.2; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x - p.vx * 0.09, p.y - p.vy * 0.09); x.stroke();
+          if (Math.random() < 0.5) met({ k: 0, x: p.x, y: p.y, vx: al(-12, 12), vy: al(10, 40), r: 0, v: 0.6, d: 1.5, c: "#FFB03D", g: 1, t: 0.03 });
+          if (p.vy > -26) { P.splice(i, 1); bouquet(p.x, p.y, p.R, p.n, p.genre); }
+          continue;
+        }
+        if (p.v <= 0 || p.y > H + 130) { P.splice(i, 1); if (p.z && p.y < H) for (let n = 0; n < 2; n++) met({ k: 0, x: p.x, y: p.y, vx: al(-40, 40), vy: al(-40, 40), r: 0, v: 0.5, d: 1.7, c: "#FFFFFF", g: 1, t: 0.04 }); continue; }
+        if (p.k === 5) { halo(p.x, p.y, p.l, p.c, p.v * 0.5); continue; }
+        const f = Math.exp(-(p.k === 0 ? 1.9 : p.k === 4 ? 0.4 : 1.1) * d); p.vx *= f; p.vy = p.vy * f + (p.k === 0 ? 62 * p.g : p.k === 4 ? 0 : p.k === 2 ? 130 : 165) * d; p.x += p.vx * d; p.y += p.vy * d;
+        if (p.k === 4) { p.l += 13 * d; halo(p.x, p.y, p.l, p.c, p.v * 0.17); continue; }
         x.globalAlpha = Math.min(1, p.v * 2); x.fillStyle = x.strokeStyle = p.c;
-        if (p.k) { p.a += p.w * d; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.scale(1, Math.cos(p.a * 1.7)); x.fillRect(-p.l / 2, -p.l / 3, p.l, p.l * 0.66); x.restore(); }
-        else { x.lineWidth = 2.4; x.lineCap = "round"; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x - p.vx * 0.07, p.y - p.vy * 0.07); x.stroke(); }
+        if (p.k === 0) { x.lineWidth = 2.5; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x - p.vx * p.t, p.y - p.vy * p.t); x.stroke(); continue; }
+        p.a += p.w * d;
+        if (p.k === 1) { const c = Math.cos(p.a), n = Math.sin(p.a), q2 = Math.cos(p.a * 1.7), w = p.l / 2, h = p.l / 3 * q2; x.beginPath(); x.moveTo(p.x - w * c + h * n, p.y - w * n - h * c); x.lineTo(p.x + w * c + h * n, p.y + w * n - h * c); x.lineTo(p.x + w * c - h * n, p.y + w * n + h * c); x.lineTo(p.x - w * c - h * n, p.y - w * n + h * c); x.fill(); continue; }
+        // serpentin : ruban en tire-bouchon, envers plus sombre
+        for (const [e, c, o] of [[5.2, ENCRE, 0.35], [3.8, p.c, 1], [1.2, "#FFFFFF", 0.55]]) { x.globalAlpha = Math.min(1, p.v * 2) * o; x.strokeStyle = c; x.lineWidth = e; x.beginPath(); for (let n = 0; n <= p.l * 2; n++) { const t = p.a + n * 0.62, X = p.x + Math.sin(t) * p.e * (0.5 + n / p.l * 0.35), Y = p.y - n * 4.6 - Math.cos(t) * 4; n ? x.lineTo(X, Y) : x.moveTo(X, Y); } x.stroke(); }
       }
-      if (t < 12 && (P.length || B.length)) requestAnimationFrame(pas); else c.remove();
-    };
-    requestAnimationFrame(pas);
+      x.globalAlpha = 1;
+      return P.length + E.length;
+    }
+    return { cotillon, serpentin, bouquet, fusee, bengale, pas };
   }
+  const toile = (W, H, max) => { const c = document.createElement("canvas"), x = c.getContext("2d"), D = Math.min(max, devicePixelRatio || 1); if (!x) return null; c.width = Math.round(W * D); c.height = Math.round(H * D); x.scale(D, D); c.setAttribute("aria-hidden", "true"); return [c, x]; };
+  // Spectacle en plein écran. programme : [[instant en ms, m => …], …] dans l'ordre ; le calque s'efface quand tout est retombé.
+  function spectacle(programme) {
+    if (calme || q(".na-feu")) return;
+    const W = innerWidth, H = innerHeight, T = toile(W, H, 1.5); if (!T) return;
+    const [c, x] = T, m = moteur(x, W, H), file = programme(W, H); c.className = "na-feu"; document.body.appendChild(c);
+    let t = 0, avant = performance.now();
+    const tour = n => { const d = Math.max(0, Math.min(0.05, (n - avant) / 1000)); avant = n; t += d; while (file.length && file[0][0] <= t * 1000) file.shift()[1](m); if ((m.pas(d) || file.length) && t < 16) requestAnimationFrame(tour); else c.remove(); };
+    requestAnimationFrame(tour);
+  }
+  // Le grand spectacle : feux de Bengale aux deux coins, fusées, canons à serpentins, pluie de cotillons, bouquet final.
+  const grand = (W, H) => {
+    const R = Math.min(W, 640) * 0.24, L = [[0, m => { m.bengale(W * 0.09, H - 6, "#FF4A5E", 1.7, 9.5); m.bengale(W * 0.91, H - 6, "#4BE08A", 1.7, 9.5); for (let i = 0; i < 46; i++) m.cotillon(al(0, W), al(-40, -10), al(-25, 25), al(70, 130), al(0, 7)); for (let i = 0; i < 9; i++) m.serpentin(al(0, W), al(-30, -10), al(-20, 20), al(60, 110), al(0, 6)); }]];
+    [[400, .3, .22], [1300, .72, .16], [2300, .5, .28], [3300, .2, .32], [4200, .82, .26], [5200, .42, .15], [6000, .64, .3]].forEach(([t, px, py], i) => L.push([t, m => m.fusee(W * px, H, H * py, R, 60, ["boule", "couronne", "saule", "double", "crepite", "saule", "couronne"][i])]));
+    [[1800, 0], [4700, 1]].forEach(([t, k]) => L.push([t, m => { for (let i = 0; i < 6; i++) { const s = k ? -1 : 1; m.serpentin(k ? W + 6 : -6, H * 0.72, s * al(120, 520), al(-560, -330)); for (let n = 0; n < 4; n++) m.cotillon(k ? W : 0, H * 0.72, s * al(100, 560), al(-620, -260)); } }]));
+    [[7400, .24, .24], [7900, .76, .2], [8500, .5, .14]].forEach(([t, px, py], i) => L.push([t, m => m.fusee(W * px, H, H * py, R * 1.2, 72, i === 2 ? "saule" : "double")]));
+    return L.sort((a, b) => a[0] - b[0]);
+  };
   const occupe = () => { const H = document.documentElement.classList; return H.contains("eg-plein") || H.contains("bt-plein-on") || H.contains("pl-cer-on") || Boolean(q("#egTime,.eg-ill.jeu,.ct-plein")); };
   function ouvrirFeu() {
-    if (calme || !ban || !accueil() || document.hidden || occupe() || (!essai && lire(CLE_FEU)) || (essai && ouvrirFeu.vu)) return;
-    ouvrirFeu.vu = true; if (!essai) garder(CLE_FEU);
-    feu([[300, .28, .2, 40], [1300, .74, .16, 44], [2300, .5, .3, 48], [3400, .2, .34, 40], [4300, .82, .32, 44], [5300, .48, .16, 56]], 60);
+    if (calme || !ban || !accueil() || document.hidden || occupe() || (!essai && lire(cleFeu())) || (essai && ouvrirFeu.vu)) return;
+    ouvrirFeu.vu = true; if (!essai) garder(cleFeu());
+    spectacle(grand);
   }
 
-  /* ---------- Pancarte du 1er janvier ---------- */
+  // Ciel de la pancarte : fusées, cotillons, serpentins et feux de Bengale en continu, vingt-cinq images par seconde au plus, à l'arrêt hors de l'écran.
+  // Appareil lent (moins de 34 images par seconde mesurées sur deux secondes) : ciel réduit de moitié et ampoules, bulles, serpentins fixes (.na-lent).
+  function ciel() {
+    if (calme || !ban) return;
+    let W = 0, H = 0, m = null, c = null, avant = performance.now() + 800, // après l'entrée de la pancarte
+       suite = 0.3, lent = false, vus = 0, t0 = 0, pluie = 0, ruban = 1.5, k = 0;
+    const tour = n => {
+      if (!ban) return; requestAnimationFrame(tour);
+      vus++; if (q(".na-feu")) t0 = 0; else if (!t0 || n - t0 > 2000) { if (t0 && n - t0 < 2600 && vus / (n - t0) * 1000 < 34 && m && !lent) { lent = true; ban.classList.add("na-lent"); } t0 = n; vus = 0; }
+      if (n - avant < (lent ? 62 : 38)) return; const d = Math.min(0.08, (n - avant) / 1000); avant = n;
+      if (document.hidden || ban.classList.contains("na-veille") || ban.closest(".pm-veille") || occupe()) return;
+      if (ban.clientWidth !== W || ban.clientHeight !== H) { // première image, rotation, bouton apparu : toile refaite à la taille
+        W = ban.clientWidth; H = ban.clientHeight; const T = W && H && toile(W, H, 1.25); if (!T) return; if (c) c.remove();
+        c = T[0]; c.className = "na-ciel"; ban.prepend(c); const R = c.getBoundingClientRect(); m = moteur(T[1], W, H);
+        ban.querySelectorAll(".na-bg").forEach((b, i) => m.bengale(b.getBoundingClientRect().left - R.left + b.getBoundingClientRect().width / 2, b.getBoundingClientRect().top - R.top + b.getBoundingClientRect().height * 0.37, i ? "#4BE08A" : "#FF4A5E", W < 480 ? 0.7 : 1, 1e9));
+      }
+      if ((suite -= d) <= 0) { suite = al(0.9, 1.7) * (lent ? 1.8 : 1); const px = [0.14, 0.84, 0.5, 0.26, 0.72][k++ % 5] + al(-0.06, 0.06); m.fusee(W * px, H * 0.8, H * al(0.12, 0.42), Math.min(W, 520) * al(0.13, 0.19), lent ? 18 : 28); }
+      if ((pluie -= d) <= 0) { pluie = lent ? 0.7 : 0.35; m.cotillon(al(0, W), -8, al(-14, 14), al(30, 60)); }
+      if ((ruban -= d) <= 0) { ruban = al(2.6, 4.2) * (lent ? 2 : 1); m.serpentin(al(0.05, 0.95) * W, -6, al(-12, 12), al(30, 55)); }
+      m.pas(d);
+    };
+    requestAnimationFrame(tour);
+  }
+  // Feu de Bengale : tube de papier planté dans son socle ; l'étoile dessinée suffit en mouvement réduit, le ciel y ajoute lueur, gerbe et fumée.
+  const TUBE = c => '<svg class="na-bg" viewBox="0 0 24 60" aria-hidden="true"><g transform="translate(12 22)"><g class="na-gb">' + Array.from({ length: 11 }, (_, i) => '<path transform="rotate(' + (i * 17 - 85) + ')" d="M0-5V' + (i % 2 ? -24 : -17) + '" stroke="' + (i % 3 ? c : "#FFF6D6") + '" stroke-width="2" stroke-linecap="round"/>').join("") + '</g></g><rect x="6.500" y="22" width="11" height="31" rx="1.500" fill="#3B2A6E" stroke="' + ENCRE + '" stroke-width="1.800"/><rect x="6.500" y="31" width="11" height="13" fill="' + c + '"/><path d="M6.500 31h11M6.500 44h11" stroke="#FFE98A" stroke-width="1.800"/><path d="M9 25v26" stroke="#fff" stroke-width="1.600" opacity=".4"/><ellipse cx="12" cy="22" rx="5.500" ry="2.600" fill="#FFFBE8" stroke="' + c + '" stroke-width="1.600"/><path d="M2 51h20l2 8H0Z" fill="url(#naOr)" stroke="' + ENCRE + '" stroke-width="1.800" stroke-linejoin="round"/></svg>';
+  // Serpentin suspendu : ruban en tire-bouchon, un brin dessus, un brin dessous.
+  const RUBAN = (c, s) => { let a = "", b = ""; for (let i = 0; i < 8; i++) { const y = i * 17; a += "M4 " + (y + 2) + "Q15 " + (y + 14) + " 26 " + (y + 9); b += "M26 " + (y + 9) + "Q15 " + (y + 7) + " 4 " + (y + 19); } return '<svg class="na-ru" viewBox="0 0 30 142" aria-hidden="true"><path d="' + b + '" fill="none" stroke="' + s + '" stroke-width="5" stroke-linecap="round"/><path d="' + a + '" fill="none" stroke="' + c + '" stroke-width="6.500" stroke-linecap="round"/><path d="' + a + '" fill="none" stroke="#fff" stroke-width="1.500" stroke-linecap="round" opacity=".5"/></svg>'; };
+
+  /* ---------- Pancarte, du 1er au 4 janvier ---------- */
   let ban = null, fan = null;
   const jour = () => essai || (Date.now() >= FETE && Date.now() < FIN_FETE);
   function pancarte() {
@@ -262,7 +350,7 @@
     const hero = q(".hero"), ancre = q(".hero .pensee"); if (ban || !hero || !ancre) return;
     styler();
     ban = document.createElement("div"); ban.className = "na-ban"; ban.setAttribute("role", "group"); ban.setAttribute("aria-label", "Bonne année 2027 ! Lot 2027 libéré : 365 doses de bonne humeur, une par jour.");
-    ban.innerHTML = '<div class="na-vol" aria-hidden="true"><div>' + FUSEE + '<span class="na-av">' + MEEPLE + "</span>" + chapeau("na-cv", "#5FE0E6") + "</div></div>" + bouquet("#FFD84A", 0.4) + bouquet("#FF7AB8", 2.2) + bouquet("#5FE0E6", 3.9)
+    ban.innerHTML = '<div class="na-vol" aria-hidden="true"><div>' + FUSEE + '<span class="na-av">' + MEEPLE + "</span>" + chapeau("na-cv", "#5FE0E6") + "</div></div>" + TUBE("#FF4A5E") + TUBE("#4BE08A") + RUBAN("#FF7AB8", "#A8327A") + RUBAN("#5FE0E6", "#1F8A98") + (calme ? '<div class="na-bqs">' + bouquet("#FFD84A", 0.4) + bouquet("#FF7AB8", 2.2) + bouquet("#5FE0E6", 3.9) + "</div>" : "")
       + mot("BONNE ANNÉE") + '<div class="na-an" aria-hidden="true">' + [..."2027"].map(flacon).join("") + '</div><p class="na-txt" aria-hidden="true">Lot 2027 libéré : 365 doses de bonne humeur, une par jour.</p><p class="na-sig" aria-hidden="true">Péremption : 31/12/2027, zéro reliquat</p><button type="button" class="na-voir" hidden>Une mèche brûle plus bas</button>';
     ancre.parentNode.insertBefore(ban, ancre);
     q(".na-voir", ban).addEventListener("click", () => { const a = q(".jc-une"); if (a) a.scrollIntoView({ block: "start", behavior: calme ? "auto" : "smooth" }); });
@@ -273,6 +361,7 @@
     let fil = "M0 4"; for (let i = 0; i < 5; i++) fil += "q120 16 240 0"; fan.innerHTML = '<svg viewBox="0 0 1200 32" preserveAspectRatio="xMidYMin slice">' + f + '<path d="' + fil + '" fill="none" stroke="' + ENCRE + '" stroke-width="1.800"/></svg>';
     hero.appendChild(fan);
     if (io) io.observe(ban);
+    ciel();
     try {
       const A = window.PharmacoAcces, qui = A && A.identite && A.identite();
       if (qui && qui.avatar && A.dessin) A.dessin(qui.avatar, qui.brigade).then(s => { const v = ban && q(".na-av", ban); if (v && typeof s === "string" && s.indexOf("<svg") >= 0) v.innerHTML = s; }).catch(() => { /* meeple doré */ });
@@ -338,10 +427,10 @@
     q(".na-bt", bombe).innerHTML = "<small>Résultat du contrôle</small><b>Boum : lot libéré !</b><span>Aucun blessé, beaucoup de cotillons. La salle d'arcade est ouverte.</span>";
     if (fort) {
       bombe.classList.add("saute"); bombe.style.minHeight = Math.round(R.height) + "px"; // la carte garde sa hauteur le temps de l'explosion, puis se referme
-      const al = (m, n) => m + Math.random() * (n - m), N = 14, vol = (g, d) => "--x:" + Math.round(Math.cos(g) * d) + "px;--y:" + Math.round(Math.sin(g) * d + 40) + "px;--a:" + Math.round(al(-420, 420)) + "deg";
+      const N = 14, vol = (g, d) => "--x:" + Math.round(Math.cos(g) * d) + "px;--y:" + Math.round(Math.sin(g) * d + 40) + "px;--a:" + Math.round(al(-420, 420)) + "deg";
       const formes = ["polygon(50% 0,100% 80%,10% 100%)", "polygon(0 20%,90% 0,60% 100%)", "polygon(20% 0,100% 35%,70% 100%,0 70%)"];
       bombe.insertAdjacentHTML("beforeend", '<i class="na-onde"></i><div class="na-pan" aria-hidden="true" style="--ox:' + Math.round(x - R.left) + "px;--oy:" + Math.round(y - R.top) + 'px"><i class="na-ecla"></i>' + Array.from({ length: N }, (_, i) => '<i class="na-ecl" style="--p:' + formes[i % 3] + ";--t:" + al(0.8, 1.3).toFixed(2) + "s;" + vol(i / N * 6.283 + al(-.2, .2), al(110, 220)) + '"></i>').join("") + chapeau("na-cvo", "#FF7AB8").replace("<svg", '<svg style="' + vol(-2, 230) + '"') + "</div>");
-      feu([[0, x / innerWidth, Math.max(.05, y / innerHeight), 60], [900, .25, .2, 36], [1700, .75, .24, 36]], 0, [x, y]);
+      spectacle((W, H) => [[0, m => { m.bouquet(x, y, Math.min(W, 640) * 0.24, 54, "boule"); for (let i = 0; i < 80; i++) { const g = al(-Math.PI, 0), v = al(180, 620); m.cotillon(x, y, Math.cos(g) * v, Math.sin(g) * v); } for (let i = 0; i < 9; i++) { const g = al(-2.6, -0.5), v = al(260, 560); m.serpentin(x, y, Math.cos(g) * v, Math.sin(g) * v); } }], [900, m => m.fusee(W * .25, H, H * .2, 90, 40, "couronne")], [1700, m => m.fusee(W * .75, H, H * .24, 90, 40, "saule")]]);
       setTimeout(() => { const v = bombe && q(".na-pan", bombe); if (v) v.remove(); if (bombe) bombe.style.minHeight = "0px"; }, 1900);
       try { if (window.PharmacoVibre) window.PharmacoVibre("boum"); } catch (e) { /* rien */ }
     }
