@@ -48,7 +48,7 @@ async function jouer(prenom, porte, brut) {
   r = await post({ code: C, prenom: 'Albator', detail: true });
   const E = r.j.epreuves, par = id => E.find(e => e.id === id), de = p => r.j.classement.find(x => x.p === p);
   check('le 8 : jeu du 1er, casse-tête du 1er et case du 2, dans l\'ordre des jours', E.map(e => e.id).join(' ') === 'p1 c1 p2', E.map(e => e.id));
-  check('jeu du 1er : famille adresse, 20 points au plus, provisoire jusqu\'au 30', par('p1').f === 'j' && par('p1').max === 20 && par('p1').statut === 'provisoire' && par('p1').clos === '2026-12-30' && par('p1').porte === 1 && typeof par('p1').titre === 'string', par('p1'));
+  check('jeu du 1er : famille adresse, 20 points au plus, provisoire jusqu\'au 4 janvier', par('p1').f === 'j' && par('p1').max === 20 && par('p1').statut === 'provisoire' && par('p1').clos === '2027-01-04' && par('p1').porte === 1 && typeof par('p1').titre === 'string', par('p1'));
   check('casse-tête du 1er : 9 points au plus, provisoire ; case du 2 : close, 20 points', par('c1').f === 'c' && par('c1').max === 9 && par('c1').statut === 'provisoire' && par('p2').f === 'q' && par('p2').statut === 'close' && par('p2').max === 20, [par('c1'), par('p2')]);
   const a = de('Albator'), b = de('Brubru'), c = de('Clo');
   check('Albator au jeu : 1er sur 2, meilleur brut 90, 20 points, 2 tentatives', a.ev.p1.r === 1 && a.ev.p1.sur === 2 && a.ev.p1.b === 90 && a.ev.p1.p === 20 && a.ev.p1.t === 2, a.ev.p1);
@@ -65,7 +65,7 @@ async function jouer(prenom, porte, brut) {
   le('2026-12-31T10:00:00+01:00');
   r = await post({ code: C, prenom: 'Albator', detail: true });
   const F = r.j.epreuves;
-  check('le 31 : jeu et casse-tête du 1er clos, portes 24 et 25 absentes', F.find(e => e.id === 'p1').statut === 'close' && F.find(e => e.id === 'c1').statut === 'close' && !F.some(e => e.porte === 24 || e.porte === 25) && F.some(e => e.id === 'p12-1' && e.f === 'q') && F.some(e => e.id === 'p12-2' && e.f === 'j'), F.map(e => e.id + ':' + e.statut).join(' '));
+  check('le 31 : jeu et casse-tête du 1er encore provisoires (ouverts jusqu\'au 4 janvier), portes 24 et 25 absentes', F.find(e => e.id === 'p1').statut === 'provisoire' && F.find(e => e.id === 'c1').statut === 'provisoire' && !F.some(e => e.porte === 24 || e.porte === 25) && F.some(e => e.id === 'p12-1' && e.f === 'q') && F.some(e => e.id === 'p12-2' && e.f === 'j'), F.map(e => e.id + ':' + e.statut).join(' '));
   le('2027-01-05T10:00:00+01:00');
   r = await post({ code: C, prenom: 'Albator', detail: true });
   check('le 5 janvier : la finale en deux jeux et la case du 24 paraissent', r.j.epreuves.some(e => e.id === 'p25-1' && e.f === 'j') && r.j.epreuves.some(e => e.id === 'p25-2') && r.j.epreuves.some(e => e.id === 'p24' && e.f === 'q') && r.j.epreuves.every(e => e.statut === 'close'), r.j.epreuves.filter(e => e.jour >= 24));

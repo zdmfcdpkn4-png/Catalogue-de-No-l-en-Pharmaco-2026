@@ -120,7 +120,7 @@ const etatSeance = (n, jour) => (jour < n ? 'avenir' : jour <= finSeance(n) ? 'o
 // reste jouable en tentatives classées jusqu'au 30 décembre au soir, comme le dépôt d'un casse-tête ; les points des jeux, donnés
 // au rang, sont recalculés à chaque partie tardive : le classement peut bouger jusqu'au bout. Les questions gardent J+DELAI,
 // l'enquête J+2. La solution d'un casse-tête ne sort qu'après la fin des dépôts. Les bancs écrits avant l'annulent (handler.delai).
-let FIN_JEUX = 30;
+let FIN_JEUX = 35; // d'abord 30 ; porté au 4 janvier au soir, clôture commune (demande du pharmacien, 30 décembre)
 const tardif = (n, jour) => Boolean(FIN_JEUX) && etatDe(n, jour) === 'close' && jour <= FIN_JEUX;
 const prolongee = (q, jour) => (q.type === 'jeu' || q.type === 'duo') && tardif(q.n, jour);
 // Libération retenue (demande du pharmacien, 7 décembre) : le mardi 8 décembre, premiers points, classement et cérémonie ne
