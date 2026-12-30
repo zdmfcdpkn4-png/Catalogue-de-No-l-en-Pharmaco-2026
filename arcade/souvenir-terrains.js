@@ -160,11 +160,11 @@
 
   const COPIES = { flipper: ["REGL_FLIPPER", table, n => [DIT_FLIP[n - 1]]], velo: ["REGL_VELO", etape, n => ETAPES[n - 1].dit], biathlon: ["REGL_BIATHLON", piste, n => PISTES[n - 1].dit] }, TABLESF = { labyrinthe: [labyrinthe, DIT_LABY], pastilles: [pastilles, DIT_PAST], etageres: [etageres, DIT_ETAG] };
   // Un jeu copié, terrain en place : ses réglages sont ceux que porte jeux.js à cet instant (ceux du niveau, déjà posés par la salle).
-  function copie(jeu, n, coeur) { const [cle, faire] = COPIES[jeu], K = window.PharmacoSouvenirCopies; if (!K || !K[jeu]) return null; const api = K[jeu](faire(n)); Object.assign(api._coeur[cle], coeur[cle]); return api; }
+  function copie(jeu, n, coeur) { const [cle, faire] = COPIES[jeu], K = window.PharmacoSouvenirCopies; if (!K || !K[jeu]) return null; const q = faire(n), api = K[jeu](q); Object.assign(api._coeur[cle], coeur[cle], q.regl); return api; }
   function monter(jeu, n, coeur) {
     if (n < 1 || n > 9) return null; if (TABLESF[jeu]) { const [f, D] = TABLESF[jeu]; return Object.assign({ dit: [D[n - 1]] }, f(n, coeur)); } if (!COPIES[jeu]) return null; const api = copie(jeu, n, coeur); if (!api) return null;
     return { dit: COPIES[jeu][2](n), oter() {}, jeu: (el, opt) => { const rendre = PharmacoSocle.garder(el), stop = api[jeu](el, Object.assign({}, opt, { onFin: (...a) => { rendre(); opt.onFin(...a); } })); return () => { rendre(); stop(); }; } };
   }
   const DUR = { labyrinthe: "Une salle neuve à chaque niveau, puis des portes et des germes de plus", pastilles: "Un sas neuf à chaque niveau, plus de rayonnages et plus de germes", etageres: "Un rayonnage neuf à chaque niveau, puis des trappes", flipper: "Une table neuve à chaque niveau", velo: "Une étape neuve à chaque niveau : pavés, vent, cols", biathlon: "Une piste neuve à chaque niveau : poudreuse, murs, vent qui tourne" };
-  window.PharmacoSouvenirTerrains = { monter, copie, E, DUR, SALLES, SAS, RAYONS, TABLES, ETAPES, PISTES };
+  window.PharmacoSouvenirTerrains = { monter, copie, COPIES, E, DUR, SALLES, SAS, RAYONS, TABLES, ETAPES, PISTES };
 })();

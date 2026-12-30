@@ -1,5 +1,6 @@
-// Borne souvenir : fabrique arcade/souvenir-flipper.js, souvenir-velo.js et souvenir-biathlon.js à partir de jeux.js, qui n'est que lu. Dans ces trois jeux du
-// concours le terrain est écrit en dur ; la copie le reçoit en paramètre (TERRAIN, voir arcade/souvenir-terrains.js), le reste du jeu est repris mot pour mot.
+// Borne souvenir : fabrique neuf copies de jeux (arcade/souvenir-flipper.js, -velo, -biathlon, -tir, -basket, -haies, -tour, -twirling, -seringue) à partir de
+// jeux.js, qui n'est que lu. Dans ces jeux du concours le terrain est écrit en dur ; la copie le reçoit en paramètre (TERRAIN : arcade/souvenir-terrains.js pour
+// les trois premiers, arcade/souvenir-variantes.js pour les autres), le reste du jeu est repris mot pour mot.
 // Usage : node outils/arcade/souvenir-extraire.js [verifier]   (verifier : les fichiers du dépôt sont-ils ceux que ce script produirait ?)
 const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..', '..'), src = fs.readFileSync(R + '/jeux.js', 'utf8'), lignes = src.split('\n');
 const ligne = t => { const L = lignes.map((l, i) => (l.includes(t) ? i : -1)).filter(i => i >= 0); if (!L.length) throw Error('introuvable : ' + t); return L[0]; };
@@ -8,9 +9,10 @@ const fonction = nom => { const i = lignes.findIndex(l => l.startsWith('  functi
 const entre = (a, b) => lignes.slice(ligne(a), ligne(b) + 1).join('\n');
 const changer = (t, L) => { for (const [a, b, n = 1] of L) { const k = t.split(a).length - 1; if (k !== n) throw Error(k + ' fois au lieu de ' + n + ' : ' + a.slice(0, 90)); t = t.split(a).join(b); } return t; };
 const AIDES = [lignes[ligne('  const N = "#26076D"')], '  const W = 360, H = 480;', '  const vib = n => { try { if (root.PharmacoVibre) root.PharmacoVibre(n); } catch (e) {} };', lignes[ligne('  const borne = (v, a, b)')], fonction('monter'), lignes[ligne('  const trait = (ctx, w)')], fonction('texte'), fonction('bandeau'), fonction('flacon'), fonction('boucle')];
+const ICI = '  const ICI = "";';
 const fichier = (nom, titre, aides, corps) => `/* Fichier produit par outils/arcade/souvenir-extraire.js à partir de jeux.js : ne pas le modifier à la main.
    ${titre} de la borne souvenir, niveaux 2 à 10 : le jeu du concours, mot pour mot, sauf son terrain, reçu en paramètre.
-   PharmacoSouvenirCopies.${nom}(TERRAIN) rend un jeu neuf { ${nom}(element, options), _coeur } ; TERRAIN : le terrain (arcade/souvenir-terrains.js). */
+   PharmacoSouvenirCopies.${nom}(TERRAIN) rend un jeu neuf { ${nom}(element, options), _coeur } ; TERRAIN : le terrain (${/flipper|velo|biathlon/.test(nom) ? 'arcade/souvenir-terrains.js' : 'arcade/souvenir-variantes.js'}). */
 (root => {
 ${aides.join('\n')}
   root.PharmacoSouvenirCopies = root.PharmacoSouvenirCopies || {};
@@ -50,5 +52,73 @@ b = changer(b, [
   ['q.ventF = cfg.vent * q.vent * (', 'q.ventF = cfg.vent * q.vent * TERRAIN.souffle(q.tt, q.k) * ('],
 ]);
 const i = b.indexOf('        // La piste damée : la neige, ses stries, sa lisière dans l\'ombre.'), k = b.indexOf('\n', b.indexOf('ctx.fillStyle = teinte("piste"', i)); b = b.slice(0, k) + '\n        if (TERRAIN.piste && !anneau()) TERRAIN.piste(ctx, ex, ey, s, calme);' + b.slice(k);
-const F = { flipper: fichier('flipper', 'Le flipper', AIDES.concat(lignes[ligne('  const SEG = ')], fonction('chiffre'), fonction('goutte')), f), velo: fichier('velo', 'Le vélo', AIDES.concat(fonction('goutte')), v), biathlon: fichier('biathlon', 'Le biathlon', AIDES, b) };
+/* --- La hotte : TERRAIN.pluie(REGL) la file des particules ; TERRAIN.bouger(s, g, dt) à chaque pas ; TERRAIN.eclater(s, g) quand une particule cède ; TERRAIN.germe et .dessus au dessin --- */
+let t = entre('  const TOTAL = 40;', '  const noteTir = ') + '\n' + fonction('tir'); { const p = fonction('pluie'); t = changer(t, [['  // Même pluie de particules pour tout le monde : le hasard est tiré d\'une graine fixe.\n' + p + '\n', '']]); }
+t = changer(t, [
+  ['const TOTAL = 40;', 'const TOTAL = TERRAIN.total;'], ['file: pluie()', 'file: TERRAIN.pluie(REGL)'],
+  ['k: g.k, v: REGL.chute + s.t * REGL.acc }); }', 'k: g.k, v: (REGL.chute + s.t * REGL.acc) * (g.lent || 1), sorte: g.sorte, pv: g.pv || 1, pv0: g.pv || 1, prime: g.prime || 0, onde: g.onde || 34, choc: -9 }); }'],
+  ['      g.y += g.v * dt;\n', '      g.y += g.v * dt; TERRAIN.bouger(s, g, dt);\n'], ['Math.sin(g.ph + g.y / 34)', 'Math.sin(g.ph + g.y / g.onde)'],
+  ['{ t.mort = g.mort = true; s.touches++;', '{ t.mort = true; if (--g.pv > 0) { g.choc = s.t; break; } g.mort = true; TERRAIN.eclater(s, g); s.touches++;'],
+  ['const pts = pointsTir(g.y, s.serie);', 'const pts = pointsTir(g.y, s.serie) + g.prime;'],
+  ['    const s = creerTir(), calme', '    const s = creerTir(); if (opt.espion) opt.espion(s); const calme'],
+  ['      ctx.restore();\n    }\n    // Les séries :', '      ctx.restore(); TERRAIN.germe(ctx, g, s.t);\n    }\n    // Les séries :'],
+  ['      for (const g of s.germes) germe(g);\n', '      for (const g of s.germes) germe(g);\n      TERRAIN.dessus(ctx, s, calme);\n'],
+]);
+t += '\n  Object.assign(api, { tir }); Object.assign(api._coeur, { REGL, creerTir, pasTir, noteTir, pointsTir });';
+/* --- Le basket : TERRAIN.allure(t) le pas du pilulier, .course(t, T) ce qu'il parcourt en T secondes ; .vent(t), .derive(t, T) ; .or : un comprimé doré tous les n ; .defendre(s, b) les gants --- */
+let k2 = changer(bloc('basket'), [
+  ['s.pvx = s.dir * vitesseBasket(s);', 's.pvx = s.dir * vitesseBasket(s) * TERRAIN.allure(s.t);'], ['+ vitesseBasket(s) * T) %', '+ vitesseBasket(s) * TERRAIN.course(s.t, T)) %'],
+  ['      return { vx: (x - RBK.x0) / T, T, x };', '      const xv = x - TERRAIN.derive(s.t, T); return { vx: (xv - RBK.x0) / T, T, x: xv };'],
+  ['b.age += dt; b.vy += RBK.g * dt;', 'b.age += dt; b.vx += TERRAIN.vent(s.t) * dt; b.vy += RBK.g * dt;'],
+  ['touche: false, age: 0, ok: false });', 'touche: false, age: 0, ok: false, or: TERRAIN.dore(s.lances) });'],
+  ['pts = (direct ? 3 : 2) + bonus;', 'pts = (direct ? 3 : 2) + bonus + (b.or ? 3 : 0);'],
+  ['        // Les parois du pilulier (deux côtés et le fond)', '        TERRAIN.defendre(s, b, RBK);\n        // Les parois du pilulier (deux côtés et le fond)'],
+  ['        // La visée : le début de la trajectoire seulement', '        TERRAIN.dessus(ctx, s, calme, pret, echelle);\n        // La visée : le début de la trajectoire seulement'],
+]);
+/* --- Le sprint : TERRAIN.parcours(RH, longueur) la file des obstacles ; .sol(x) multiplie la vitesse ; .bouger(s, dt) ce qui roule ; .obstacle et .sols au dessin --- */
+let h = changer(bloc('haies'), [
+  ['file: parcoursHaies(graine, (RH.vmax', 'file: TERRAIN.parcours(RH, (RH.vmax'], ['s.v = RH.v0 + s.elan;', 's.v = (RH.v0 + s.elan) * TERRAIN.sol(s.x);'],
+  ['    let o = s.file[s.suivant];\n', '    TERRAIN.bouger(s, HA_PAS);\n    let o = s.file[s.suivant];\n'],
+  ['      const renverse = o.touche && !o.tete,', '      if (TERRAIN.obstacle(ctx, o, x, s, calme)) return;\n      const renverse = o.touche && !o.tete,'],
+  ['pastille(o.bas ? "SAUT BREF" : "MAINTENIR"', 'pastille(o.mot || (o.bas ? "SAUT BREF" : "MAINTENIR")'], [': HA_MOTS[s.dernier.k], P);', ': s.dernier.aie || HA_MOTS[s.dernier.k], P);'],
+  ['      decor(cam);\n', '      decor(cam); TERRAIN.sols(ctx, cam, s, calme);\n'],
+  ['    if (opt.essai) opt.essai(s);', '    if (opt.essai || opt.espion) (opt.essai || opt.espion)(s);'],
+]);
+/* --- La tour : TERRAIN.gabarits [largeur, hauteur, sorte] ; .palan(phase) le va-et-vient ; .vent(t), .derive(t, T) ; .secousse(t, n) ; .boite et .dessus au dessin --- */
+let r = changer(bloc('tour'), [
+  ['const TR_GAB = [[74, 30], [62, 26], [80, 28], [58, 32], [68, 26], [56, 30], [76, 28], [64, 32]];', 'const TR_GAB = TERRAIN.gabarits;'], ['h: g[1], lot: i + 1 };', 'h: g[1], lot: i + 1, sorte: g[2] || "" };'],
+  ['180 + RTR.amp * Math.sin(s.phase + allureTour(s) * (avance || 0));', '180 + RTR.amp * TERRAIN.palan(s.phase + allureTour(s) * (avance || 0));'],
+  ['return n ? centresTour(s)[n - 1] + deversTour(s, n, avance) : 180; };', 'return (n ? centresTour(s)[n - 1] + deversTour(s, n, avance) : 180) - (avance ? TERRAIN.derive(s.t, avance) : 0); };'],
+  ['        m += b.w * b.h; mx += b.w * b.h * xs[j];', '        const p = b.w * b.h * (b.sorte === "lourd" ? 2.6 : 1); m += p; mx += p * xs[j];'],
+  ['      let dx = b.x - cibleTour(s);\n', '      let dx = b.x - cibleTour(s); if (b.sorte === "givre" && Math.abs(dx) > RTR.parfait) dx *= 1.35;   // une boîte givrée glisse encore un peu\n'],
+  ['      const pts = parfait ? 100 : RTR.base + Math.round(RTR.prime * Math.max(0, 1 - (Math.abs(dx) - RTR.parfait) / RTR.tol));', '      const pts = (parfait ? 100 : RTR.base + Math.round(RTR.prime * Math.max(0, 1 - (Math.abs(dx) - RTR.parfait) / RTR.tol))) * (b.sorte === "or" ? 2 : 1);'],
+  ['lot: b.lot,', 'lot: b.lot, sorte: b.sorte,', 3], ['s.souple += (visee - s.souple)', 's.souple += (visee + TERRAIN.secousse(s.t, n) - s.souple)'],
+  ['      if (b) { b.v += RTR.g * dt;', '      if (b) { b.x += TERRAIN.vent(s.t) * dt; b.v += RTR.g * dt;'],
+  ['Math.max(8, b.w - 34), 2.5);\n        ctx.restore();', 'Math.max(8, b.w - 34), 2.5);\n        if (b.sorte) TERRAIN.boite(ctx, b);\n        ctx.restore();'],
+  ['"+100 · Pose parfaite !"', '"+" + ev.pts + " · Pose parfaite !"'],
+  ['        // Le niveau à bulle : il dit', '        TERRAIN.dessus(ctx, s, calme);\n        // Le niveau à bulle : il dit'],
+]);
+/* --- La parade : TERRAIN.choree(duree, RTW) la chorégraphie [{ t, m, b, f }] ; .figure(b, e) change la courbe du lancer ; .dessus(ctx, s, t) au dessin --- */
+let w = changer(bloc('twirling'), [
+  ['const choree = choreeTwirling(duree, graine);', 'const choree = TERRAIN.choree(duree, RTW);'], ['b.bombe = b.m === e.m ? (e.m ? 16 : -16) : 0;', 'b.bombe = b.m === e.m ? (e.m ? 16 : -16) : 0; TERRAIN.figure(b, e, T);'],
+  ['        // Les annonces : l\'entrée des spatules, les combos.\n', '        if (!clos) TERRAIN.dessus(ctx, s, t);\n        // Les annonces : l\'entrée des spatules, les combos.\n'],
+]);
+/* --- Le septum : TERRAIN.placer(s, n, RSG) le trajet du flacon ; .pare(s, x, y) ce qui arrête la seringue (un mot, ou rien) ; .deux(serie) deux flacons à piquer tour à tour, .autre(s) la place du second ; .dessus au dessin --- */
+let q = changer(bloc('seringue'), [
+  ['s.vent = n.vent + n.raf * Math.sin(s.phv);\n', 's.vent = n.vent + n.raf * Math.sin(s.phv); TERRAIN.placer(s, n, RSG);\n'], ['const s = { t: 0, acc: 0, serie: 0,', 'const s = { t: 0, acc: 0, serie: 0, cote: 0,'],
+  ['d = Math.hypot(x - s.cx, y - s.cy), pts', 'pare = TERRAIN.pare(s, x, y), d = pare ? 999 : Math.hypot(x - s.cx, y - s.cy), pts'],
+  ['zone, serie: s.serie, ser: n.ser });', 'zone, serie: s.serie, ser: n.ser, k: s.cote });'],
+  ['cx: s.cx, cy: s.cy, ser: n.ser }; s.evT = s.t; s.vol = null;', 'cx: s.cx, cy: s.cy, ser: n.ser, pare }; s.evT = s.t; s.vol = null;\n          if (TERRAIN.deux(s.serie)) { s.cote = 1 - s.cote; placerSeringue(s); }'],
+  ['r: s.r, serie: s.serie };', 'r: s.r, serie: s.serie, k: s.cote };'], ['s.serie++; s.releve', 's.serie++; s.cote = 0; s.releve'],
+  ['      return { x: c.ev.cx - (c.ev.x - c.ev.ax), y: c.ev.cy };', '      if (TERRAIN.pare(c, c.ev.cx, c.ev.cy, true)) return null;\n      return { x: c.ev.cx - (c.ev.x - c.ev.ax), y: c.ev.cy };'],
+  ['      const flaconCible = (x, y, r, serie, alpha) => {', '      let vuC = 0;                                                                                     // le flacon dessiné : 0 ou 1, quand il y en a deux\n      const flaconCible = (x, y, r, serie, alpha) => {'],
+  ['der.serie === serie && der.zone > 0', 'der.serie === serie && der.k === vuC && der.zone > 0'], ['if (p.serie === serie && p.zone >= 1)', 'if (p.serie === serie && p.k === vuC && p.zone >= 1)'],
+  ['          const u = 1 - s.releve / RSG.releve, k = u * u * 330;\n', '          const u = 1 - s.releve / RSG.releve, k = u * u * 330; vuC = s.ancien.k;\n'],
+  ['          flaconCible(s.cx, s.cy, s.r, s.serie, 1);\n        }\n        // La manche', '          if (TERRAIN.deux(s.serie)) { const a = TERRAIN.autre(s); vuC = 1 - s.cote; flaconCible(a[0], a[1], s.r, s.serie, 0.6); }\n          vuC = s.cote; flaconCible(s.cx, s.cy, s.r, s.serie, 1);\n        }\n        TERRAIN.dessus(ctx, s, calme);\n        // La manche'],
+  ['dxF = s.releve > 0 || e.zone < 1 ? 0 : s.cx - e.cx, dyF = s.releve > 0 || e.zone < 1 ? 0 : s.cy - e.cy;', 'lieu = TERRAIN.deux(s.serie) ? TERRAIN.autre(s) : [s.cx, s.cy], dxF = s.releve > 0 || e.zone < 1 ? 0 : lieu[0] - e.cx, dyF = s.releve > 0 || e.zone < 1 ? 0 : lieu[1] - e.cy;'],
+  [': "À côté…") + (e.zone >= 2', ': e.pare || "À côté…") + (e.zone >= 2'],
+]);
+const F = { flipper: fichier('flipper', 'Le flipper', AIDES.concat(lignes[ligne('  const SEG = ')], fonction('chiffre'), fonction('goutte')), f), velo: fichier('velo', 'Le vélo', AIDES.concat(fonction('goutte')), v), biathlon: fichier('biathlon', 'Le biathlon', AIDES, b),
+  tir: fichier('tir', 'La hotte', AIDES.concat(ICI, lignes[ligne('  const REGL = { elan')]), t), basket: fichier('basket', 'Le basket', AIDES.concat(ICI, fonction('goutte')), k2), haies: fichier('haies', 'Le sprint', AIDES, h),
+  tour: fichier('tour', 'La tour', AIDES, r), twirling: fichier('twirling', 'La parade', AIDES, w), seringue: fichier('seringue', 'Le septum', AIDES, q) };
 let faux = 0; for (const n in F) { const p = R + '/arcade/souvenir-' + n + '.js'; if (process.argv[2] === 'verifier') { const ok = fs.existsSync(p) && fs.readFileSync(p, 'utf8') === F[n]; if (!ok) faux++; console.log(n, ok ? 'à jour' : 'À REFAIRE'); } else { fs.writeFileSync(p, F[n]); console.log(n, Math.round(F[n].length / 1024) + ' ko'); } } process.exit(faux ? 1 : 0);
