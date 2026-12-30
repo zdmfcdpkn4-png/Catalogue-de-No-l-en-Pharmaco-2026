@@ -9,9 +9,10 @@
 //           de la semaine passée }. Ni nom ni pseudo. 403 `avenir` avant l'ouverture.
 //   POST { code, prenom, jeu, score, niveau, initiales, medaille } -> 200 { t, g, c } : une entrée au tableau d'une borne ou
 //           d'une coupe (jeu « coupe-<id> », niveau = circuit 1 à 3).
-//   POST { action: "partie", code, prenom, jeu, score, niveau, duree, stats, initiales? } -> 200 { g } : une partie finie,
+//   POST { action: "partie", code, prenom, jeu, score, niveau, duree, stats, initiales?, id? } -> 200 { g } : une partie finie,
 //           comptée dans les statistiques du joueur, dans sa semaine et dans la journée de la salle (d : par jour, joueurs venus,
-//           parties, secondes, parties par borne ; aucun nom, demande du pharmacien, 30 décembre).
+//           parties, secondes, parties par borne ; aucun nom, demande du pharmacien, 30 décembre). id : tiré au hasard par la page, le même quand elle
+//           renvoie une partie après une coupure ; déjà reçu, il ne compte pas deux fois (z : les quarante derniers de la fiche).
 //   POST { action: "stats", code, prenom } -> 200 { s, i? } : les statistiques du joueur connecté et ses initiales s'il en a, lecture seule.
 //   Refus : 401 `code` ; 403 `avenir` (avant le 6 janvier 2027, heure de Paris) ; 403 `joueur` (pas de fiche) ; 400 `jeu`,
 //           `score`, `initiales`, `prises` (initiales déjà portées par un autre joueur), `partie`.
@@ -191,11 +192,14 @@ const handler = async (req, res) => {
     if (b.action === 'partie') {
       if (coupe || !entier(b.duree, 0, DUREE_MAX) || (b.stats !== undefined && (typeof b.stats !== 'object' || b.stats === null || Array.isArray(b.stats)))) return res.status(400).json({ error: 'partie' });
       const cles = clesDe(jeu), st = Object.entries(b.stats || {}).filter(([c, v]) => cles.includes(c) && entier(v, 0, 1e6));
+      const id = typeof b.id === 'string' && /^[a-z0-9]{12,24}$/.test(b.id) ? b.id : '';
       return res.status(200).json(await modifier(S => {
         suivre(S, qui);
+        if (id && S.j[k] && (S.j[k].z || []).includes(id)) return { fin: () => ({ g: grand(S) }) };
         if (!S.j[k] && Object.keys(S.j).length >= MAX_JOUEURS) return { fin: () => ({ g: grand(S) }) };
         const f = fiche(S, qui), x = f.s[jeu] || (f.s[jeu] = { p: 0, t: 0, b: 0, n: 0, s: 0, d: [], k: {} });
         if (ini && !refusee(S, ini) && !prise(S, ini, k)) f.i = ini;
+        if (id) f.z = (f.z || []).concat(id).slice(-40);
         x.p++; x.t += b.duree; x.b = Math.max(x.b, b.score); x.n = Math.max(x.n, b.niveau); x.s += b.score; x.d = x.d.concat(b.score).slice(-20);
         for (const [c, v] of st) { const y = x.k[c] || (x.k[c] = [0, 0]); y[0] += v; y[1] = Math.max(y[1], v); }
         const l = lundi(jour), w = f.w || (f.w = {}), s = w[l] || (w[l] = {}); s[jeu] = Math.max(s[jeu] || 0, b.niveau);
