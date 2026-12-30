@@ -70,7 +70,7 @@ window.PharmacoArcadeModule = function (page, scores) {
   })().catch(() => { noms = null; }));
   const redessiner = () => { if (pan.hidden) return; const y = scrollY, f = pan.contains(document.activeElement) && document.activeElement.dataset, s = f && (f.n ? '[data-n="' + f.n + '"]' : f.a ? '[data-a="' + f.a + '"]' : ""); dessiner(); if (s && pan.querySelector(s)) pan.querySelector(s).focus({ preventScroll: true }); scrollTo({ top: y, behavior: "instant" }); };
   async function palmares(encore) { if (!encore) dessiner(); await scores.lire().catch(() => {}); redessiner(); if (scores.brigades().length) { await lireNoms(); redessiner(); } }
-  const niveaux = () => scores.niveaux().then(salle.rafraichir, () => {}); niveaux(); // parties jouées sur un autre appareil : compteur et brevets de la salle
+  const niveaux = () => scores.niveaux().then(() => { salle.rafraichir(); redessiner(); }, () => {}); niveaux(); // parties jouées sur un autre appareil : compteur et brevets de la salle
   addEventListener("pharmaco-joueur", () => { noms = null; niveaux(); if (!pan.hidden && !page.hidden) palmares(); });
 
   // Les vingt scores d'une borne, dans une fenêtre du navigateur (Échap la ferme).

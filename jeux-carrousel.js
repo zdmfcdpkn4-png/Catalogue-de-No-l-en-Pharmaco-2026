@@ -17,7 +17,7 @@
    (1 Espoirs, 2 Pro, 3 Élite), score multiple de 10, 9 000, 24 000 et 52 500 au plus (3, 4 et 5 épreuves) ; rendu dans t comme une borne, hors grand chelem. Le GET rend aussi
    b, brigades : [[numéro, moyenne au grand chelem, membres qui ont joué], …], et w, la semaine : { d: lundi, j: [[initiales, points, bornes], …], a: trois premiers
    de la semaine passée } ; c, championnat de l'équipe : [["ABC", 45210, 6], …], dix premiers : initiales, somme des meilleurs totaux du joueur sur les treize coupes, coupes courues.
-   POST { action: "stats", code, prenom } -> 200 { s } : les statistiques du joueur connecté, de même forme que sur l'appareil (scores.partie) ;
+   POST { action: "stats", code, prenom } -> 200 { s, i? } : ses initiales i, s'il en a, et les statistiques du joueur connecté, de même forme que sur l'appareil (scores.partie) ;
    lecture seule. Toute autre réponse : la page des statistiques garde celles de l'appareil et le dit. */
 (() => {
   if (/[?&]arcade=non\b/.test(location.search)) return;
@@ -71,6 +71,8 @@
   scores.statsServeur = async () => {
     const m = joueur(), code = acces() && acces().code(); if (!commun || !m || !code) return null;
     const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "stats", code, prenom: m.pseudo }) }), j = r.ok ? await r.json().catch(() => null) : null;
+    // i, facultatif : ses initiales, pour repérer ses lignes sur un appareil où il ne les a jamais saisies.
+    if (j && /^[A-Z0-9]{3}$/.test(j.i) && joueur() && joueur().pseudo === m.pseudo) try { localStorage.setItem(cleIni(), JSON.stringify(j.i)); } catch (e) {}
     return j && j.s && typeof j.s === "object" ? j.s : null;
   };
 
