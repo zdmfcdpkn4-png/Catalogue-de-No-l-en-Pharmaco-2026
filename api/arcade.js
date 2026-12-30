@@ -2,18 +2,20 @@
 // Rien d'ici n'entre dans les points, le classement ni le palmarès : le magasin est un fichier séparé (arcade.json) et ce
 // fichier ne fait que LIRE les fiches des joueurs (enigme.json, enigme-restreint.json) pour savoir qui joue.
 // Contrat arrêté avec la session de la salle (en tête de jeux-carrousel.js) :
-//   GET  -> 200 { t, g, c, b, w } : t, par jeu, vingt lignes au plus [initiales, score, niveau, médaille] ; g, grand chelem (dix
+//   GET  -> 200 { t, g, c, b, w, k } : t, par jeu, vingt lignes au plus [initiales, score, niveau, médaille] ; g, grand chelem (dix
 //           premiers : [initiales, points, bornes jouées]) ; c, championnat des coupes (dix premiers : [initiales, somme des
 //           meilleurs totaux, coupes courues]) ; b, brigades ([numéro, moyenne au grand chelem de ses membres qui ont joué, leur
 //           nombre]) ; w, classement de la semaine { d: lundi, j: dix premiers [initiales, points, bornes], a: les trois premiers
-//           de la semaine passée }. Ni nom ni pseudo. 403 `avenir` avant l'ouverture.
+//           de la semaine passée } ; k, classements du Palmarès (arcade/classements.js, lot 1 accepté le 30 décembre) : voir classer.
+//           Ni nom ni pseudo, ni temps de jeu ni nombre de parties d'une personne. 403 `avenir` avant l'ouverture.
 //   POST { code, prenom, jeu, score, niveau, initiales, medaille } -> 200 { t, g, c } : une entrée au tableau d'une borne ou
 //           d'une coupe (jeu « coupe-<id> », niveau = circuit 1 à 3).
 //   POST { action: "partie", code, prenom, jeu, score, niveau, duree, stats, initiales?, id? } -> 200 { g } : une partie finie,
 //           comptée dans les statistiques du joueur, dans sa semaine et dans la journée de la salle (d : par jour, joueurs venus,
 //           parties, secondes, parties par borne ; aucun nom, demande du pharmacien, 30 décembre). id : tiré au hasard par la page, le même quand elle
 //           renvoie une partie après une coupure ; déjà reçu, il ne compte pas deux fois (z : les quarante derniers de la fiche).
-//   POST { action: "stats", code, prenom } -> 200 { s, i? } : les statistiques du joueur connecté et ses initiales s'il en a, lecture seule.
+//   POST { action: "stats", code, prenom } -> 200 { s, i?, h? } : les statistiques du joueur connecté, ses initiales s'il en a et
+//           son historique par semaine { lundi: [total au grand chelem, parties] }, lecture seule.
 //   Refus : 401 `code` ; 403 `avenir` (avant le 6 janvier 2027, heure de Paris) ; 403 `joueur` (pas de fiche) ; 400 `jeu`,
 //           `score`, `initiales`, `prises` (initiales déjà portées par un autre joueur), `partie`.
 // Qui joue : le code d'équipe ou celui du groupe restreint, et le pseudo d'une fiche existante. La salle est commune aux deux
@@ -124,7 +126,32 @@ const brigades = S => { const B = {}; for (const x of Object.values(S.j)) { cons
 const lundi = (jour, n = 0) => { const d = new Date(jour + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7 - 7 * n); return d.toISOString().slice(0, 10); };
 const rangs = (S, l, nb) => Object.values(S.j).filter(x => x.i && x.w && x.w[l]).map(x => { const L = Object.values(x.w[l]); return [x.i, L.reduce((t, v) => t + Math.min(SUR, v), 0), L.length]; }).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, nb);
 const semaine = (S, jour) => ({ d: lundi(jour), j: rangs(S, lundi(jour), NB_G), a: rangs(S, lundi(jour, 1), 3) });
-const vue = (S, jour) => ({ t: tables(S), g: grand(S), c: championnat(S), b: brigades(S), w: semaine(S, jour) });
+// Six disciplines, qui partagent les bornes sans recouvrement : la somme des six points fait le grand chelem. Seule liste, servie à la page.
+const DISCIPLINES = [
+  ['Neige et glace', 'ski bobsleigh sautski patinage hockey curling biathlon'], ['Eaux', 'natation plongeon kayak surf voile aviron'],
+  ['Stade et agrès', 'haies halterophilie athletisme velo escalade seringue gym twirling'], ['Ballons et raquettes', 'basket handball penalty volley rugby tennis badminton'],
+  ['Duels et visée', 'boxe judo escrime duel arc tir bowling minigolf'], ['Paillasse et réserve', 'flipper labyrinthe etageres pastilles tour blisters gelule chariots caisses serpent pharmadoku'],
+].map(([nom, b]) => [nom, b.split(' ')]);
+// Classements du Palmarès. q : disciplines ; j : joueurs qui ont des initiales, du premier au dernier du grand chelem [initiales, points par
+// discipline, médailles [platine, or, argent, bronze], bornes jouées, coupes courues, meilleur niveau, disciplines où il a joué, a le bronze, a
+// l'or, records tenus] ; e : par borne, toute l'équipe [meilleur niveau, joueurs, brevets de bronze, d'argent, d'or] ; b : brigades [numéro,
+// moyenne par discipline] ; d : quatorze derniers jours joués [jour, parties] ; n : [joueurs venus, parties].
+const classer = S => {
+  const E = {}, B = {}, J = [], tenus = {}; for (const [n, L] of Object.entries(S.t)) if (estBorne(n) && L[0]) tenus[L[0][4]] = (tenus[L[0][4]] || 0) + 1;
+  for (const [cle, x] of Object.entries(S.j)) {
+    const N = {}, s = x.s || {}; for (const n of Object.keys(s)) if (estBorne(n) && s[n].n) N[n] = s[n].n; const L = Object.values(N); if (!L.length) continue;
+    for (const [n, v] of Object.entries(N)) { const y = E[n] || (E[n] = [0, 0, 0, 0, 0]); y[0] = Math.max(y[0], v); y[1]++; [3, 5, 8].forEach((q, i) => { if (v >= q) y[2 + i]++; }); }
+    const d = DISCIPLINES.map(([, b]) => b.reduce((t, n) => t + Math.min(SUR, N[n] || 0), 0)), large = q => DISCIPLINES.filter(([, b]) => b.some(n => N[n] >= q)).length;
+    if (Number.isInteger(x.b)) { const y = B[x.b] || (B[x.b] = [0, DISCIPLINES.map(() => 0)]); y[0]++; d.forEach((v, i) => { y[1][i] += v; }); }
+    if (!x.i) continue;
+    const m = ['mpl', 'mor', 'mar', 'mbr'].map(c => Object.values(s).reduce((t, y) => t + ((y.k && y.k[c] || [0])[0] || 0), 0));
+    J.push([x.i, d, m, L.length, Object.keys(x.c || {}).length, Math.max(...L), large(1), large(3), large(8), tenus[cle] || 0, Object.values(s).reduce((t, y) => t + (y.b || 0), 0)]);
+  }
+  const som = L => L.reduce((t, v) => t + v, 0), D = Object.keys(S.d).sort();
+  return { q: DISCIPLINES, j: J.sort((a, b) => som(b[1]) - som(a[1]) || b[10] - a[10]).map(x => x.slice(0, 10)), e: E, b: Object.entries(B).map(([b, [n, d]]) => [Number(b), d.map(v => Math.round(10 * v / n) / 10)]),
+    d: D.slice(-14).map(d => [d, S.d[d].p]), n: [Object.values(S.j).filter(x => Object.keys(x.s || {}).length).length, D.reduce((t, d) => t + S.d[d].p, 0)] };
+};
+const vue = (S, jour) => ({ t: tables(S), g: grand(S), c: championnat(S), b: brigades(S), w: semaine(S, jour), k: classer(S) });
 const refusee = (S, i) => REFUS.includes(i) || S.x.includes(i);
 // Initiales déjà portées par un autre joueur, sur sa fiche ou sur une ligne d'un tableau.
 const prise = (S, i, k) => Object.entries(S.j).some(([q, x]) => q !== k && x.i === i) || Object.values(S.t).some(L => L.some(x => x[0] === i && x[4] !== k));
@@ -140,7 +167,7 @@ const suivre = (S, q) => {
 // Tableau de bord : par borne, parties, secondes, joueurs venus et joueurs ayant atteint chaque niveau de 1 à 10 ; par jour, S.d.
 // Un temps de jeu n'est servi (sinon null) que s'il réunit trois joueurs au moins : à un ou deux, ce serait celui d'une personne.
 const MINI = 3, temps = x => ({ ...x, t: x.j >= MINI ? x.t : null });
-const relever = S => { const J = {}; for (const x of Object.values(S.j)) for (const [n, v] of Object.entries(x.s || {})) { if (!estBorne(n)) continue; const y = J[n] || (J[n] = { p: 0, t: 0, j: 0, n: new Array(SUR).fill(0) }); y.p += v.p || 0; y.t += v.t || 0; y.j++; for (let i = 0; i < Math.min(SUR, v.n || 0); i++) y.n[i]++; }
+const relever = S => { const J = {}; for (const x of Object.values(S.j)) for (const [n, v] of Object.entries(x.s || {})) { if (!estBorne(n)) continue; const y = J[n] || (J[n] = { p: 0, t: 0, j: 0, n: new Array(SUR).fill(0), e: new Array(SUR).fill(0) }); (v.e || []).forEach((q, i) => { y.e[i] += q; }); y.p += v.p || 0; y.t += v.t || 0; y.j++; for (let i = 0; i < Math.min(SUR, v.n || 0); i++) y.n[i]++; }
   const I = {}; for (const L of Object.values(S.t)) for (const x of L) I[x[0]] = (I[x[0]] || 0) + 1; for (const x of Object.values(S.j)) if (x.i && !I[x.i]) I[x.i] = 0;
   return { joueurs: Object.values(S.j).filter(x => Object.keys(x.s || {}).length).length, bornes: SALLE.jeux ? SALLE.jeux.size : null, jours: Object.fromEntries(Object.entries(S.d).map(([d, x]) => [d, temps(x)])), jeux: Object.fromEntries(Object.entries(J).map(([n, x]) => [n, temps(x)])), initiales: Object.entries(I).sort((a, b) => a[0].localeCompare(b[0])), refus: S.x }; };
 
@@ -179,7 +206,7 @@ const handler = async (req, res) => {
     const qui = PRENOM.test(pseudo) ? await cleJoueur(pseudo, G) : null, k = qui && qui.k;
     if (!qui) return res.status(403).json({ error: 'joueur' });
 
-    if (b.action === 'stats') { const S = (await lireSalle()).S, f = S.j[sienne(S, qui)] || {}; return res.status(200).json({ s: f.s || {}, ...(f.i ? { i: f.i } : {}) }); }
+    if (b.action === 'stats') { const S = (await lireSalle()).S, f = S.j[sienne(S, qui)] || {}; return res.status(200).json({ s: f.s || {}, ...(f.i ? { i: f.i } : {}), ...(f.h ? { h: f.h } : {}) }); }
 
     const jeu = typeof b.jeu === 'string' ? b.jeu : '', coupe = estCoupe(jeu);
     if (!coupe && !estBorne(jeu)) return res.status(400).json({ error: 'jeu' });
@@ -188,7 +215,8 @@ const handler = async (req, res) => {
     if (ini && !INITIALES.test(ini)) return res.status(400).json({ error: 'initiales' });
 
     // Une partie finie : statistiques du joueur (par jeu : p parties, t secondes, b meilleur score, n meilleur niveau, s somme
-    // des scores, d vingt derniers scores, k { clé: [somme, meilleur] }). Les coupes n'y entrent pas.
+    // des scores, d vingt derniers scores, e parties finies à chaque niveau de 1 à 10 et plus, k { clé: [somme, meilleur] }), et
+    // h, par semaine : [total au grand chelem, parties], soixante semaines. Les coupes n'y entrent pas.
     if (b.action === 'partie') {
       if (coupe || !entier(b.duree, 0, DUREE_MAX) || (b.stats !== undefined && (typeof b.stats !== 'object' || b.stats === null || Array.isArray(b.stats)))) return res.status(400).json({ error: 'partie' });
       const cles = clesDe(jeu), st = Object.entries(b.stats || {}).filter(([c, v]) => cles.includes(c) && entier(v, 0, 1e6));
@@ -201,9 +229,12 @@ const handler = async (req, res) => {
         if (ini && !refusee(S, ini) && !prise(S, ini, k)) f.i = ini;
         if (id) f.z = (f.z || []).concat(id).slice(-40);
         x.p++; x.t += b.duree; x.b = Math.max(x.b, b.score); x.n = Math.max(x.n, b.niveau); x.s += b.score; x.d = x.d.concat(b.score).slice(-20);
+        x.e = x.e || new Array(SUR).fill(0); x.e[Math.min(SUR, b.niveau) - 1]++;
         for (const [c, v] of st) { const y = x.k[c] || (x.k[c] = [0, 0]); y[0] += v; y[1] = Math.max(y[1], v); }
         const l = lundi(jour), w = f.w || (f.w = {}), s = w[l] || (w[l] = {}); s[jeu] = Math.max(s[jeu] || 0, b.niveau);
         for (const c of Object.keys(w).sort().slice(0, -2)) delete w[c];
+        const h = f.h || (f.h = {}), y = h[l] || (h[l] = [0, 0]); y[0] = Object.entries(f.s).reduce((t, [n, v]) => t + (estBorne(n) ? Math.min(SUR, v.n || 0) : 0), 0); y[1]++;
+        for (const c of Object.keys(h).sort().slice(0, -60)) delete h[c];
         const d = S.d[jour] || (S.d[jour] = { j: 0, p: 0, t: 0, b: {} }); if (f.v !== jour) { d.j++; f.v = jour; } d.p++; d.t += b.duree; d.b[jeu] = (d.b[jeu] || 0) + 1;
         return { ok: () => ({ g: grand(S) }) };
       }));
@@ -230,5 +261,5 @@ const handler = async (req, res) => {
 };
 handler.maintenant = () => new Date(); // remplaçable par le banc d'essai
 handler.oublier = () => connus.clear(); // fiches gardées dix minutes, oubliées par le banc d'essai
-handler.salle = SALLE;
+handler.salle = SALLE; handler.disciplines = DISCIPLINES;
 module.exports = handler;

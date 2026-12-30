@@ -419,7 +419,7 @@ document.addEventListener("keydown", e => { if (clavier && !e.ctrlKey && !e.meta
 taille(); dessiner(); rafraichir(); etait = absent(); if (!etait) io.observe(s);
 // module.js : amener une borne de face (d'un tour de vortex si « tour »), suivre la borne de face, ouvrir les statistiques.
 return {
-  aller: (n, tour) => { const i = L.findIndex(g => g.n === n); if (i < 0 || partie || mod(Math.round(but), N) === i) return; if (tour && !calme) { tb = null; but = i; vortex(2, 1900, .8, true); } else aller(i); },
+  aller: (n, tour) => { const i = L.findIndex(g => g.n === n); if (i < 0 || partie || mod(Math.round(but), N) === i) return; if (tour && !calme) { tb = null; but = i; vortex(2, 1900, .8, true); } else { tb = null; aller(i); } }, // un tour en cours s'efface devant la borne demandée
   suivre: f => { suivi = f; const g = L[mod(Math.round(but), N)]; f(g.n, g === SOUVENIR); }, statistiques, retro: L.includes(SOUVENIR), rafraichir,
 };
 };
