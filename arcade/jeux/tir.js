@@ -124,7 +124,10 @@
   const loin = z => borne((z - 300) / 270, 0, 1);
   const gagner = (s, z, poids) => { const u = loin(z), q = 0.5 * u + 0.5 * Math.min(1, (s.serie - 1) / BO.serie); s.bonus += BO.unite * q * poids; return q; };
   const coef = s => 1 + s.p.n / 2;
-  const score = s => { const av = s.reussi ? 1 : s.avMax = Math.max(s.avMax || 0, Math.min(1, avance(s))); return Math.min(3000 * coef(s), Math.floor(coef(s) * (1000 * av + Math.min(2000, s.reussi ? s.bonus : 0.8 * s.bonus)) / 10) * 10); };
+  // Le score, à l'unité près (demande du pharmacien, 31 décembre : un score en proportion de ce qu'on fait, sans marche) : l'objectif au prorata, et les neuf dixièmes des points et des primes de fin déjà méritées ;
+  // la réussite paie le reste. Il ne redescend jamais (s.vu), même niveau manqué.
+  const garde = s => BO.vies * borne(1 - s.fuites / 4, 0, 1) + BO.precision * borne((precision(s) - s.p.prec) / 0.3, 0, 1);
+  const score = s => { const av = Math.min(1, avance(s)), v = s.reussi ? 1000 + Math.min(2000, s.bonus) : 1000 * av + 0.9 * Math.min(2000, s.bonus + av * garde(s)); return s.vu = Math.max(s.vu || 0, Math.min(3000 * coef(s), Math.floor(coef(s) * v + 1e-6))); };
   const avance = s => s.p.patron ? (s.patron ? borne(1 - s.patron.pv / s.patron.pv0, 0, 1) : 0) : s.tues / Math.max(1, s.total);
   const ouverte = e => e.cyc % 2.5 > 1.15;                                      // la cuirasse d'une spore : fermée 1,15 s, ouverte 1,35 s
 
@@ -224,7 +227,7 @@
     K.forEach((e, i) => { e.rang = i; e.but = pl[(d + i * m) % 3]; e.bz = 400 + s.h() * 70; e.voile = 0.75; }); P.melange = 5.2; evt(s, "melange", 0, 430);
   }
   const precision = s => s.utiles / Math.max(1, s.gouttes);
-  function gagne(s) { if (s.fini) return; if (s.p.patron) { s.patron.pv = 0; s.st.patrons++; } s.bonus += BO.vies * borne(1 - s.fuites / 4, 0, 1) + BO.precision * borne((precision(s) - s.p.prec) / 0.3, 0, 1); s.reussi = true; s.fini = true; evt(s, "gagne", 0, 300); }
+  function gagne(s) { if (s.fini) return; if (s.p.patron) { s.patron.pv = 0; s.st.patrons++; } s.bonus += garde(s); s.reussi = true; s.fini = true; evt(s, "gagne", 0, 300); }
 
   /* ----- Un pas de temps fixe ----- */
   const paleOuverte = (s, x) => { const u = ((x / 88 + s.pale) % 1 + 1) % 1; return u > 0.36; };   // une pale couvre 36 % de chaque tranche de 88 unités, et défile
