@@ -201,10 +201,14 @@
   const vuRival = (s, r) => { const q = rival(s, r, s.t - r.decal), u = r.rep === undefined ? 1 : (s.t - r.rep) / 2.2; if (u < 1 && q.etat === "ski") q.d += 1.7 * Math.sin(Math.PI * u); return q; };
 
   const dire = (s, m, c) => { s.msg = m; s.msgT = s.t; s.msgC = c; };   // c : 1 bien, 0 neutre, -1 faute
-  // Le score n'a qu'un total : ce qui s'affiche est ce qui s'ajoute à la barre du haut, dix points au moins, multiplié par la série. Au-delà de 900 (ramenés au niveau 1), chaque geste rapporte un peu moins.
-  const coefDe = s => 1 + s.n / 2, ajouter = (s, p, mot) => { p = Math.min(p, 3000 * coefDe(s) - s.pts); if (p <= 0) return; s.pts += p; s.tGain = s.t; s.src[mot] = (s.src[mot] || 0) + p; s.gains.push({ p, m: mot }); };
+  // Le score n'a qu'un total : ce qui s'affiche est ce qui s'ajoute à la barre du haut, un point au moins, multiplié par la série. Au-delà de 900 (ramenés au niveau 1), chaque geste rapporte un peu moins.
+  const coefDe = s => 1 + s.n / 2, ajouter = (s, p, mot) => { p = Math.min(p, 3000 * coefDe(s) - s.pts); if (p <= 0) return; s.pts += p; s.tGain = s.t; if (!s.fini) noter(s, crediter(s, 1), mot); };
+  const noter = (s, p, mot) => { if (p <= 0) return; s.src[mot] = (s.src[mot] || 0) + p; s.gains.push({ p, m: mot }); };
+  // Le compte du haut (demande du pharmacien, 31 décembre : un score en proportion de ce qu'on fait, sans marche) : à chaque réussite, il rejoint les neuf dixièmes de ce que vaut déjà la course, avance au
+  // chrono comprise ; l'arrivée paie le reste. s.pts : le barème ; s.vu : le score du haut, à l'unité près. Il ne redescend jamais, même course perdue.
+  const PART = 0.9; function crediter(s, mini) { const d = Math.max(mini, Math.floor(s.fini ? s.pts : PART * prevoir(s, 1)) - (s.vu || 0)); if (d > 0) s.vu = (s.vu || 0) + d; return Math.max(0, d); }
   const effectif = s => s.rouge ? Math.max(1, s.mult / 2) : s.mult;
-  const beau = (s, pts, mot, muet) => { const c = coefDe(s), v = pts * effectif(s), p = s.pts / c; s.total = (s.total || 0) + v; const x = v * 900 / s.T.gm * (p > 900 ? Math.exp((900 - p) / 200) : 1) * c + s.reste, g = Math.max(10, Math.round(x / 10) * 10); s.reste = borne(x - g, -10, 10); ajouter(s, g, mot); if (!muet) dire(s, mot, 1); };
+  const beau = (s, pts, mot, muet) => { const c = coefDe(s), v = pts * effectif(s), p = s.pts / c; s.total = (s.total || 0) + v; const x = v * 900 / s.T.gm * (p > 900 ? Math.exp((900 - p) / 200) : 1) * c + s.reste, g = Math.max(10, Math.round(x)); s.reste = borne(x - g, -10, 10); ajouter(s, g, mot); if (!muet) dire(s, mot, 1); };
   // Le score ne reste jamais longtemps immobile : si rien n'est tombé depuis un moment, une réussite plus modeste compte aussi (un tir lâché souffle posé, un terrain franchi, un tour purgé). Un bon joueur n'en voit presque pas.
   const relancePts = (s, mot, dep) => { if (s.t - (s.tGain || 0) > (dep || 3)) beau(s, 1, mot, 1); };
   // La série : chaque geste vert de suite compte un, une cible touchée aussi. À 3, 6 et 10, un palier : le multiplicateur (x2, x3, x4), une vraie vitesse en plus et des points. Il se perd un par un.
@@ -434,7 +438,7 @@
       // Le relais : l'équipier part avec l'élan qu'on lui donne, et un cœur au repos.
       const q = s.jete ? s.jeteQ : 0; s.equipier++; s.L++; s.foncesL = 0; s.d = 0; s.x = 0.9; s.pouls = 98; s.eff = 0; s.rouge = false; s.jete = 0; s.v = q >= 1 ? 6.6 : q > 0.5 ? 5.4 : 4.4; reprendre(s, 0); s.evt.push("relais"); if (q < 1) beau(s, 6, "Relais passé");
     } else if (fin === "a" && reste <= 0) {
-      s.arrivee = true; s.tA = moment(s) + reste / Math.max(1, vit(s)) - (s.jete && s.jeteQ >= 1 ? 0.15 : 0); s.fini = true; s.phase = "fin"; s.place = place(s); s.reussi = s.tA <= s.cible; if (s.reussi) { const c = coefDe(s); ajouter(s, 1000 * c, "Qualifié"); ajouter(s, Math.max(10, Math.round(avanceP(s) * c / 10) * 10), "Avance " + virgule(s.cible - s.tA, 2) + " s"); } if (s.T.k && s.place === 1) s.stats.victoires = 1; s.evt.push("arrivee");
+      s.arrivee = true; s.tA = moment(s) + reste / Math.max(1, vit(s)) - (s.jete && s.jeteQ >= 1 ? 0.15 : 0); s.fini = true; s.phase = "fin"; s.place = place(s); s.reussi = s.tA <= s.cible; if (s.reussi) { const c = coefDe(s); ajouter(s, 1000 * c); const av = Math.round(avanceP(s) * c); ajouter(s, av); const du = crediter(s, 0), q = Math.round(du * 1000 * c / (1000 * c + av)); noter(s, q, "Qualifié"); noter(s, du - q, "Avance " + virgule(s.cible - s.tA, 2) + " s"); } if (s.T.k && s.place === 1) s.stats.victoires = 1; s.evt.push("arrivee");
     }
   }
   function unPas(s) {
@@ -456,12 +460,15 @@
   function pas(s, dt) { s.acc += dt; while (s.acc >= PAS && !s.fini) { s.acc -= PAS; unPas(s); } }
   // Le score est la somme de ce qui s'est affiché : les gestes de la course (900 environ, fois le coefficient du niveau, pour une course sans défaut), puis à l'arrivée 1 000 pour la
   // qualification et le chrono. Un seul total, celui de la barre du haut ; il ne peut que monter.
-  const score = s => s.pts;
+  const score = s => s.vu || 0;
   // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de l'arrivée si l'on continue au même rythme (le vrai bilan, sur une copie). À l'arrivée, c'est le score.
   const auBout = (x, a, typ) => x + (1 - a) * (a > 0.02 ? mel(typ, x / a, a) : typ);   // x acquis au bout de la part a de la partie : le total attendu ; typ, celui d'une bonne partie ordinaire
-  function enVue(s) {
-    if (s.fini || s.phase === "fiche") return s.pts; const c = coefDe(s), a = borne(avance(s) / s.T.suite.length, 0, 1), f = Object.assign({}, s, { pts: auBout(s.pts, a, 600 * c) + 1000 * c, tA: auBout(moment(s), a, s.cible - 0.35 * s.T.av) });
-    return s.pts + a * (Math.min(3000 * c, f.pts + avanceP(f) * c) - s.pts);
+  const enVue = s => s.fini || s.phase === "fiche" ? score(s) : prevoir(s, 0);
+  // juste : 1 pour le compte du haut ; une course en retard sur la qualification y vaut d'autant moins, et qui se laisse porter n'y gagne presque rien ; 0 pour les étoiles.
+  function prevoir(s, juste) {
+    const c = coefDe(s), der = juste && s.phase === "ski" && s.L === s.T.suite.length - 1 && !(s.pen > 0), a = borne((der ? s.L + borne(s.d / pisteDe(s, s.L).L, 0, 1) : avance(s)) / s.T.suite.length, 0, 1), f = Object.assign({}, s, { pts: auBout(s.pts, a, 600 * c) + 1000 * c, tA: auBout(moment(s), a, s.cible - 0.35 * s.T.av) });
+    if (juste) { const v = auBout(s.total || 0, a, 0.67 * s.T.gm) * 900 / s.T.gm; f.pts = (v > 900 ? 900 + 200 * Math.log(1 + (v - 900) / 200) : v) * c + 1000 * c; }   // les gestes au-delà de 900 rapportent de moins en moins
+    return s.pts + a * (Math.min(3000 * c, f.pts + avanceP(f) * c) * (juste ? mel(1, Math.exp(-4 * Math.max(0, f.tA / s.cible - 1)), a) * borne((s.total || 0) / (s.T.gm * Math.max(a, 0.02)) / 0.15, 0, 1) : 1) - s.pts);
   }
   // À la fin : ce qui a le plus rapporté, et une seule chose à travailler, celle qui a coûté le plus de secondes (estimées).
   const FAMILLES = [["Tir", /centre|Touché|éclair|ordre|Cinq|Duel|effac|calme|Souffle|près|lâché/], ["Gestes", /franchi|stand|purgé|chemin|Pile|Juste|canon|Jeté|Relais/], ["Paliers", /LANC|TURBO|COM/], ["Descentes", /Bascule|Relevé|quilibre|Rattrapé/], ["Dépassements", /Doublé|déborde/]];
@@ -1247,7 +1254,7 @@
         }
         if (s.jete && jeteV < s.tJete - 1 && s.phase === "ski") jeteV = tv; if (!s.jete) jeteV = -9;
         if (s.phase !== "feux" && !s.fini) noter(); if (window.PharmacoArcadeSon) { const q = s.phase === "tir" && s.st, h = q ? Math.floor(q.phb / 6.2832) : 0; if (q && h !== haleine && q.damp < 0.5) PharmacoArcadeSon.evt("expire", { force: borne(0.4 + (s.pouls - 100) / 150, 0.4, 0.9) }); haleine = h; } if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ fatigue: s.phase === "tir" ? 0 : borne((s.pouls - 110) / 80, 0, 1), vitesse: s.phase === "ski" ? vit(s) : 0 });
-        if (opt.onScore) { const v = score(s), en = Math.round(enVue(s) / 10) * 10; if (v !== direct || en !== vueE) { direct = v; vueE = en; opt.onScore(v, en); } }
+        if (opt.onScore) { const v = score(s), en = Math.round(enVue(s)); if (v !== direct || en !== vueE) { direct = v; vueE = en; opt.onScore(v, en); } }
         if (s.fini) {
           clos = true; garderT(); if (s.reussi) gloire = tv; const e = s.tA - s.cible, st = Object.assign({}, s.stats, { metres: Math.round(s.stats.metres), pointe: Math.round(s.stats.pointe) }), tot = s.tirs.length * 5;
           const detail = (!s.arrivee ? (s.elimine ? "Éliminé au tir " + s.tirs.length : "Hors délai") : (T.k ? rang(s.place) + " en " : "") + duree(s.tA) + ", " + (s.reussi ? virgule(-e, 2) + " s d'avance" : "à " + virgule(e, 2) + " s de la qualification")) + ", " + st.bouchons + " cibles sur " + tot + (s.mouches ? ", " + pl(s.mouches, "plein centre", "pleins centres") : "") + (s.anneaux ? ", " + pl(s.anneaux, "tour de pénalité", "tours de pénalité") : "");
