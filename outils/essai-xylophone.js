@@ -39,11 +39,20 @@ const TEMOIN = () => {
   // de clic ou de clavier reste suspendu, et resume() ne répond que pendant un tel évènement, pas un instant après.
   let geste = false;
   ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(e => window.addEventListener(e, v => { if (!v.isTrusted) return; geste = true; setTimeout(() => { geste = false; }, 0); }, true));
+  // Pannes de Safari simulées (signalement du 25 décembre) : __fige, l'horloge du contexte rend toujours la même
+  // valeur alors que son état reste « running » (__degel : suspendre la relance, parade connue) ; __sourd, le contexte
+  // reste suspendu même dans un geste ; __lent, l'horloge ne démarre qu'après ce délai. __figer(degel) fige les
+  // contextes ouverts, __pannes règle ceux qui seront créés ensuite.
+  window.__ctxs = []; window.__pannes = {};
   window.AudioContext = class extends A {
-    constructor(o) { super(o); if (!geste) { this.__bloque = true; super.suspend(); } }
-    get state() { return this.__bloque ? 'suspended' : super.state; }
-    resume() { if (this.__bloque && !geste) return new Promise(() => {}); this.__bloque = false; return super.resume(); }
+    constructor(o) { super(o); window.__ctxs.push(this); this.__ne = performance.now(); Object.assign(this, window.__pannes); if (!geste) { this.__bloque = true; super.suspend(); } }
+    get state() { return this.__bloque || this.__sourd ? 'suspended' : super.state; }
+    get currentTime() { return this.__fige !== undefined ? this.__fige : this.__lent && performance.now() - this.__ne < this.__lent ? 0 : super.currentTime; }
+    suspend() { if (this.__degel) this.__fige = undefined; return super.suspend(); }
+    resume() { if (this.__sourd || (this.__bloque && !geste)) return new Promise(() => {}); this.__bloque = false; return super.resume(); }
   };
+  window.__etats = () => window.__ctxs.map(c => Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'state').get.call(c)); // l'état réel, sans la simulation
+  window.__figer = degel => window.__ctxs.forEach(c => { if (c.state !== 'closed') { c.__fige = c.currentTime; c.__degel = Boolean(degel); } });
   let type = 'auto';
   Object.defineProperty(navigator, 'audioSession', { configurable: true, value: { get type() { return type; }, set type(v) { type = v; window.__seances.push(v); } } });
   window.__lames = []; window.__mail = [];
@@ -153,6 +162,61 @@ const wav = (f32, sr) => {
   ok(await page.evaluate(() => { const p = PharmacoXylophone._partition([[30, 1], [null, 1], [120, .5], [60]], 120); return p.coups.map(c => c.m + '@' + c.t).join() === '54@0,108@1,60@1.25' && p.duree === 1.75; }), 'partition : silence respecté, hauteurs hors étendue ramenées par octaves, durée absente = un temps');
   ok(await page.evaluate(() => { const L = n => PharmacoXylophone._partition(n, 100).coups.map(c => c.l).join(''); return L([[60, 1], [62, 1], [64, 1]]) === '135' && L([[60, 1], [84, 1], [72, 1]]) === '074' && L(Array.from({ length: 25 }, (_, i) => [60 + i, 1])).length === 25; }), 'lames : petit ambitus centré, grand ambitus réparti sur les huit lames');
   ok(errs.length === 0, 'parcours prévu : aucune erreur de page' + (errs.length ? ' : ' + errs.join(' | ') : ''));
+  await ctx.close();
+
+  /* ---------- Son bloqué : horloge audio figée, contexte qui ne se réveille pas (signalement du 25 décembre) ---------- */
+  const etat = page => page.evaluate(() => ({ t: document.querySelector('.xy-etat').textContent, bl: document.querySelector('.xy').classList.contains('bloque'), vis: document.querySelector('.xy-etat').getBoundingClientRect().height > 0, joue: document.querySelector('.xy').classList.contains('joue') }));
+  const ctxs = page => page.evaluate(() => window.__etats());
+  // 1. Horloge figée dès le départ, état « running » : la lecture est arrêtée sans être décomptée, « Écouter » revient.
+  ({ ctx, page, errs } = await ouvrir(TEL));
+  await page.evaluate(() => { window.__pannes = { __fige: 0 }; });
+  await page.click('.xy-btn'); await page.waitForTimeout(300);
+  b = await btn(page);
+  ok(b.d && /Écoute en cours/.test(b.t), 'horloge figée : la lecture croit partir (état « running »)');
+  await page.waitForTimeout(900); b = await btn(page); let e = await etat(page);
+  ok(b.go && !b.d && /Écouter/.test(b.t) && e.bl && e.vis && !e.joue && /Le son est bloqué : touchez « Écouter »/.test(e.t), 'horloge figée 0,6 s : lecture arrêtée, bouton « Écouter » mis en avant, « Le son est bloqué : touchez « Écouter ». »');
+  ok((await fins(page)).length === 0 && (await page.evaluate(() => window.__seances.slice(-1)[0])) === 'playback', 'panne : pas de fin de lecture annoncée, séance audio gardée « playback » pour la reprise');
+  await page.screenshot({ path: path.join(dossier, 'telephone-son-bloque.png') });
+  await page.waitForTimeout(1200); b = await btn(page);
+  ok(b.go && (await page.evaluate(() => window.__ctxs.length)) === 1, 'parade sans toucher (suspendre, reprendre) restée sans effet : le bouton reste, pas de boucle');
+  await page.evaluate(() => { window.__pannes = {}; });
+  await page.click('.xy-btn'); await page.waitForTimeout(300); b = await btn(page); e = await etat(page);
+  let cs = await ctxs(page);
+  ok(cs.length === 2 && cs[0] === 'closed' && cs[1] === 'running' && b.d && /^Écoute en cours/.test(b.t) && !e.bl, 'toucher « Écouter » : contexte fermé, contexte neuf ouvert dans le geste, la lecture repart (' + cs.join(', ') + ')');
+  await fin(page, 1); F = await fins(page); b = await btn(page);
+  ok(F.length === 1 && F[0].lecture === 1 && F[0].restantes === 2 && b.t === 'Réécouter (2)', 'la lecture en panne n\'est pas décomptée : première lecture, deux réécoutes intactes');
+  ok((await page.evaluate(() => window.__seances.slice(-1)[0])) === 'auto' && errs.length === 0, 'séance audio rendue à la fin, aucune erreur de page' + (errs.length ? ' : ' + errs.join(' | ') : ''));
+  // 2. Horloge figée en cours d'air, que suspendre puis reprendre relance : l'air repart seul, sans toucher.
+  await page.click('#choix button:nth-child(1)'); await page.waitForTimeout(700); // un lecteur neuf : la parade n'est tentée qu'une fois par lecteur
+  await page.evaluate(() => window.__figer(true)); await page.waitForTimeout(400);
+  ok((await btn(page)).d, 'horloge figée en cours d\'air : rien avant 0,6 s');
+  await fin(page, 2); F = await fins(page); cs = await ctxs(page);
+  ok(F[1].lecture === 1 && F[1].restantes === 2 && cs.length === 2 && cs[1] === 'running', 'panne en cours d\'air levée par la parade : l\'air repart seul sur le même contexte, sans toucher, et n\'est compté qu\'une fois');
+  // 3. Seconde panne du même lecteur : la parade n'est plus tentée, le bouton attend le toucher.
+  await page.click('.xy-btn'); await page.waitForTimeout(500);
+  await page.evaluate(() => window.__figer(true)); await page.waitForTimeout(1400); b = await btn(page); e = await etat(page);
+  ok(b.go && e.bl && (await fins(page)).length === 2, 'seconde panne du même lecteur : pas de reprise automatique, « Écouter » attend le toucher');
+  await page.click('.xy-btn'); await fin(page, 3); F = await fins(page); cs = await ctxs(page);
+  ok(F[2].lecture === 2 && F[2].restantes === 1 && cs.length === 3 && cs[1] === 'closed' && cs[2] === 'running', 'toucher : troisième contexte, la réécoute est jouée et comptée une fois');
+  await ctx.close();
+  // 4. Contexte qui ne se réveille pas, même dans un geste : le second toucher en ouvre un autre.
+  ({ ctx, page, errs } = await ouvrir(TEL));
+  await page.evaluate(() => { window.__pannes = { __sourd: true }; window.__x.jouer(); window.__pannes = {}; }); await page.waitForTimeout(500);
+  await page.click('.xy-btn'); await page.waitForTimeout(600); b = await btn(page); e = await etat(page);
+  ok(b.go && !e.bl && /Touchez « Écouter »/.test(e.t) && (await page.evaluate(() => window.__ctxs.length)) === 1, 'contexte sourd : un premier toucher ne lance rien, le bouton reste');
+  await page.click('.xy-btn'); await page.waitForTimeout(300); b = await btn(page); cs = await ctxs(page);
+  ok(cs.length === 2 && cs[0] === 'closed' && b.d && /^Écoute en cours/.test(b.t), 'second toucher : contexte neuf, la lecture part');
+  await fin(page, 1); ok((await fins(page))[0].lecture === 1 && errs.length === 0, 'contexte sourd : lecture menée à son terme, aucune erreur de page' + (errs.length ? ' : ' + errs.join(' | ') : ''));
+  await ctx.close();
+  // 5. Sortie lente à s'ouvrir (horloge qui ne démarre qu'après 1 s) : déclarée en panne une fois, puis tolérée.
+  ({ ctx, page, errs } = await ouvrir(TEL));
+  await page.evaluate(() => { window.__pannes = { __lent: 1300 }; });
+  await page.click('.xy-btn'); await page.waitForTimeout(1000); b = await btn(page);
+  ok(b.go, 'sortie lente (1,3 s) : première lecture déclarée en panne à 0,6 s');
+  await page.waitForTimeout(1300); await page.click('.xy-btn'); await page.waitForTimeout(1900); b = await btn(page);
+  ok(b.d && /^Écoute en cours/.test(b.t), 'sortie lente : après une panne le délai passe à 1,5 s, la lecture suivante n\'est pas coupée');
+  await fin(page, 1); F = await fins(page);
+  ok(F.length === 1 && F[0].lecture === 1 && errs.length === 0, 'sortie lente : l\'air finit par jouer, pas de panne sans fin');
   await ctx.close();
 
   /* ---------- Mailloche réaliste (demande du pharmacien, 13 décembre) ---------- */
