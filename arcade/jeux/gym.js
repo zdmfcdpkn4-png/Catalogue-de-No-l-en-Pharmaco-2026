@@ -42,6 +42,8 @@
   // Par niveau. tol : largeur des fenêtres ; perte : ce que coûte au flux une figure manquée ou une chute (0 : rien ; négatif, aux deux premiers : il monte quand même un peu) ;
   // sans : la prime « Sans accroc » ; ronde : le temps entre deux flèches de la ronde.
   const REG = { tol: [1.6, 1.4, 1.4, 1.6, 1.45, 1.4, 1.72, 1.52, 1.04, 1.5], perte: [-0.4, -0.4, 0, 1, 1, 1, 1, 0, 1, 0.2], sans: [20, 20, 40], ronde: [0, 0, 0, 0, 0, 0, 0.9] };
+  // L'aide des premiers niveaux (1 à AIDE) : un anneau lumineux se referme sur la gymnaste et sur la touche à presser. Rien au score : seulement de quoi lire le rythme.
+  const AIDE = 4;
   const DUR = { fen: 0.955, niv: 0.014 };
   // Dans un concours : ce que vaut une unité de barème à chaque agrès, pour que les quatre pèsent autant.
   const POIDS = { tramp: 1.23, saut: 2.15, poutre: 1.11, barre: 0.77, sol: 0.75, anneaux: 1.14, arcons: 0.99, portoirs: 0.77 };
@@ -189,7 +191,8 @@
   function finir(s) { const M = s.m, reste = M.R.t - M.R.D; M.redo = 0; for (const p of M.R.st) if (p.q === null) p.q = 0; if (!M.R.chute) noter(s); if (s.j < s.prog.length - 1) { s.j++; lancer(s, borne(reste, 0, 0.05)); } else if (libre0(s) && !M.lib) inventer(s); else planter(s); }
   // La prime « Sans accroc » : aucun geste manqué ni chute de toute la partie ; annoncée à chaque note, versée à la dernière réception.
   const SANS = s => (REG.sans[s.n] || 90) * s.T.c, dernier0 = s => s.i >= s.nb - 1 && s.seg >= s.T.segs.length - 1;
-  function planter(s) { const M = s.m, q = M.R.chute ? 0 : M.lib ? M.lib.q : M.qR, ok = q >= 0.93; s.phase = "plantee"; s.tp = 0; if (!M.R.chute && !M.lib) { M.ph = "tenue"; M.t = 0; } M.q = q; if (ok && s.T.f.pose) s.stats.plantees++; const E = s.faites.flatMap(e => e.ec); s.ecart = E.length ? E.reduce((x, y) => x + y, 0) / E.length : null; if (dernier0(s) && !s.accroc) { s.sans = compter(s, SANS(s)); dire(s, "sans", { pts: s.sans }); } s.passes.push(s.pts); dire(s, "plante", { q, ok, pts: s.total }); }
+  function planter(s) { const M = s.m, q = M.R.chute ? 0 : M.lib ? M.lib.q : M.qR, ok = q >= 0.93; s.phase = "plantee"; s.tp = 0; if (!M.R.chute && !M.lib) { M.ph = "tenue"; M.t = 0; } M.q = q; if (ok && s.T.f.pose) s.stats.plantees++; const E = s.faites.flatMap(e => e.ec); s.ecart = E.length ? E.reduce((x, y) => x + y, 0) / E.length : null; if (dernier0(s) && !s.accroc) { s.sans = compter(s, SANS(s)); dire(s, "sans", { pts: s.sans }); } s.passes.push(s.pts); s.annonce = { q, ok, pts: s.total }; if (!finale(s)) annoncer0(s); }
+  const annoncer0 = s => { const a = s.annonce; s.annonce = null; if (a) dire(s, "plante", a); };
   const libre0 = s => s.T.f.impro && (s.T.segs.length < 2 || s.seg === s.T.segs.length - 1);
   // Le final libre : huit temps au sol ; n'importe quel geste, jamais deux fois de suite le même, deux fois au plus chacun.
   function inventer(s) { const M = s.m, q = M.R.chute ? 0 : M.qR; M.ph = "tenue"; M.t = 0; M.q = q; M.lib = { q }; M.vus = {}; M.derg = ""; M.fg = LIBRE; const R0 = M.R = nouvelle(0); R0.val = VAL[4] * s.u * 1.2; R0.neuve = 1; R0.x = FLUX[palier(s) - 1]; R0.db = 1; R0.W = 8; for (let i = 0; i < 8; i++) geste(s, R0, "*", 1.3 + 0.46 * i); R0.D = 1.3 + 0.46 * 7 + 0.35; dire(s, "libre"); }
@@ -199,6 +202,10 @@
   function voler(M, dt, t, t1, cle) { const r = Math.max(0.05, t1 - 0.14 - t), v = Math.max(0.05, t1 - 0.22 - t); const vise = (M.cib - M[cle]) / r * (M.forme === "g" ? 1.6 : M.forme === "c" ? 1.4 : 1.12), vt = (M.vr - M.tau) / v * 1.3, li = 1 - Math.exp(-dt * 22); M.omR = (M.cleR === cle && t > (M.tR || 0) ? M.omR || 0 : 0); M.omT = M.cleR === cle && t > (M.tR || 0) ? M.omT || 0 : 0; M.cleR = cle; M.tR = t; M.omR += (vise - M.omR) * li; M.omT += (vt - M.omT) * li; M[cle] += borne(M.omR * dt, M.cib < M[cle] ? M.cib - M[cle] : 0, Math.max(0, M.cib - M[cle])); M.tau += borne(M.omT * dt, 0, Math.max(0, M.vr - M.tau)); M.serre = M.cib - M[cle] > 0.45 && t1 - t > 0.16 || !M.f.n && t - M.tF < 0.5 && t1 - t > 0.2; M.ouvert = !M.serre && M[cle] > 1; }
   // Ce que fait chaque signe au corps : g et d le lancent, b et h le ferment ou l'allongent, V le vrille.
   function former(M, p, t) { const F = M.fg.F; if (!(p.q > 0) || p.opt) return; if (p.s === "g" || p.s === "d") { if (F.n || !M.fg.sq.includes("E")) { M.cib += TOUR; M.f.n++; if (M.f.n < 2) M.sr = p.s === "d" ? 1 : -1; } if (M.forme === "t" && F.f !== "t") M.forme = F.f; } else if (p.s === "b") M.forme = F.f === "c" ? "c" : "g"; else if (p.s === "h") { M.forme = "t"; if (F.e) { M.ecart = 1; M.forme = "c"; } } else if (p.s === "V") { const k = (M.fg.sq.match(/V/g) || []).length; M.nv += F.v / k; M.vr = M.nv * PI; M.forme = "t"; } M.tF = t; }
+  // Une courbe qui part de p0 à la vitesse v0 et arrive en p1 à la vitesse v1, en T secondes ; rend la place et la vitesse à la fraction u.
+  const courber = (p0, v0, p1, v1, T, u) => { const u2 = u * u, u3 = u2 * u; return [(2 * u3 - 3 * u2 + 1) * p0 + (u3 - 2 * u2 + u) * T * v0 + (3 * u2 - 2 * u3) * p1 + (u3 - u2) * T * v1, (6 * u2 - 6 * u) * (p0 - p1) / T + (3 * u2 - 4 * u + 1) * v0 + (3 * u2 - 2 * u) * v1]; };
+  // La durée de la sortie qu'on regarde (barre fixe) ; zéro partout ailleurs, après une chute ou un final libre.
+  const finale = s => s.a === "barre" && s.m && s.m.ph === "tenue" && !s.m.lib ? AGRES.barre.TE + AGRES.barre.TS : 0;
   const sortie = (s, M) => s.T.f.pose && s.j >= s.prog.length - 1, dure = M => M.fg.d >= 3 && M.f.n > 0;
   const AGRES = {
     /* Trampoline. D'abord le tempo : on rebondit, chaque appui juste au creux de la toile fait monter, et rien ne peut échouer. Le joueur lance la figure quand il veut ;
@@ -239,13 +246,14 @@
     },
     /* Saut : la course part seule ; l'élan sur la planche, un second sur la table, puis la figure. */
     saut: {
-      X0: -12.5, T1: 0.46,
-      deb(s, M) { Object.assign(M, { ph: "pret", t: 0, x: this.X0, v: 0, y: 0, th: 0, tau: 0, sr: 1, f: F0(1, "t"), mode: "pieds", pris: 0, qP: 1, qT: 1 }); },
-      fig(s, M, X) { const R0 = M.R; M.Tc = 0.4 + 1.6 / s.vit; M.ph = "pret"; M.t = 0; geste(s, R0, "A", M.Tc); geste(s, R0, "A", M.Tc + this.T1); const u = X.sq.length > 2 ? enchainer(s, M, X.sq.slice(2), M.Tc + this.T1 + 0.34, { sans: 1 }) : M.Tc + this.T1 + 0.34; R0.D = u + 0.46; M.Tf = R0.D - M.Tc - this.T1; if (sortie(s, M)) geste(s, R0, "P", R0.D - 0.02); },
+      // La course, en mètres et en secondes : plus longue aux premiers niveaux, le temps de voir venir la planche.
+      T1: 0.46, course: s => s.n < AIDE ? [-22, 3] : [-12.5, 1.6],
+      deb(s, M) { Object.assign(M, { ph: "pret", t: 0, X0: this.course(s)[0], x: this.course(s)[0], v: 0, y: 0, th: 0, tau: 0, sr: 1, f: F0(1, "t"), mode: "pieds", pris: 0, qP: 1, qT: 1 }); },
+      fig(s, M, X) { const R0 = M.R; M.Tc = 0.4 + this.course(s)[1] / s.vit; M.ph = "pret"; M.t = 0; geste(s, R0, "A", M.Tc); geste(s, R0, "A", M.Tc + this.T1); const u = X.sq.length > 2 ? enchainer(s, M, X.sq.slice(2), M.Tc + this.T1 + 0.34, { sans: 1 }) : M.Tc + this.T1 + 0.34; R0.D = u + 0.46; M.Tf = R0.D - M.Tc - this.T1; if (sortie(s, M)) geste(s, R0, "P", R0.D - 0.02); },
       pas(s, M, dt) {
         const A = this, R0 = M.R, t = R0.t; M.t += dt;
         if (M.ph === "pret") { if (t > 0.4) { M.ph = "course"; M.t = 0; } }
-        else if (M.ph === "course") { const u = borne((t - 0.4) / (M.Tc - 0.4), 0, 1.2); M.v = 3 + 6 * doux(u * 1.3); M.x = A.X0 * (1 - (0.45 * u + 0.55 * u * u)); }
+        else if (M.ph === "course") { const u = borne((t - 0.4) / (M.Tc - 0.4), 0, 1.2); M.v = 3 + 6 * doux(u * 1.3); M.x = M.X0 * (1 - (0.45 * u + 0.55 * u * u)); }
         else if (M.ph === "vol1") { const u = borne((t - M.tP) / Math.max(0.12, M.Tc + A.T1 - M.tP), 0, 1); M.x = mel(M.xP, 1.35, u); M.y = 1.3 * Math.sin(u * PI * 0.62); M.th = PI * 0.92 * doux(u); if (t >= M.Tc + A.T1) { M.ph = "vol2"; M.t = 0; M.th = PI; M.cib += TOUR; M.xT = 1.35; M.pris = 1; M.H = 0.5 + 0.13 * M.fg.d; dire(s, "table", { q: 1 }); } }
         else if (M.ph === "vol2") { const u = borne((t - R0.D) / M.Tf + 1, 0, 1), p = R0.st[R0.st.length - 1]; M.t = u * M.Tf; M.x = M.xT + 3.4 * u; M.y = 1.32 * (1 - u) + 4 * M.H * u * (1 - u); voler(M, dt, t, R0.D, "th"); if (u >= 1 && t >= R0.D + (p.s === "P" && p.q === null ? p.b : 0)) A.poser(s, M); }
         else if (M.ph === "refus" && M.t > 0.75) { M.qR = 0; R0.D = R0.t; finir(s); M.ph = "refus"; }
@@ -272,16 +280,25 @@
     },
     /* Barre fixe : l'élan au bon moment du grand tour, la figure en vol, et le bleu pour rattraper la barre. */
     barre: {
-      ZONE: 2.3, REPRISE: 3.75,
+      // R : du bras tendu au centre du corps. ZONE et REPRISE : où elle lâche, où elle reprend ; choisis pour que le vol prolonge le tour sans rupture de vitesse.
+      ZONE: 1.95, REPRISE: 4.05, R: 1.16, elan: u => u - 0.6 * Math.sin(PI * u) * (1 - u) / PI,
       deb(s, M) { Object.assign(M, { ph: "haut", t: 0, th: PI + 0.02, w: 0, a0: PI, f: F0(1, "g"), forme: "g", tau: 0, nv: 0, sal: 0, sr: -1 }); },
-      fig(s, M, X) { const R0 = M.R, dep = M.ph === "haut" || M.ph === "chute"; M.a0 = dep ? PI : this.REPRISE; M.th = M.a0; M.Ts = (dep ? 1.7 : 1.25) / s.vit; M.aE = this.ZONE + TOUR; M.ph = "tour"; M.t = 0; M.sal = 0; M.tau = 0; M.manque = 0; geste(s, R0, "A", M.Ts); const u = enchainer(s, M, X.sq.slice(1, -1), M.Ts + 0.32); M.Tv = u + 0.44 - M.Ts; geste(s, R0, "P", M.Ts + M.Tv).b *= s.n < 9 ? 1.35 : 1; R0.D = M.Ts + M.Tv; },
+      fig(s, M, X) { const R0 = M.R, dep = M.ph === "haut" || M.ph === "chute"; M.a0 = dep ? PI : this.REPRISE; M.th = M.a0; M.Ts = (dep ? 1.7 : 1.25) / s.vit; M.aE = this.ZONE + TOUR; M.ph = "tour"; M.t = 0; M.sal = 0; M.tau = 0; M.manque = 0; M.dep = dep; geste(s, R0, "A", M.Ts); const u = enchainer(s, M, X.sq.slice(1, -1), M.Ts + 0.32); M.Tv = u + 0.44 - M.Ts; geste(s, R0, "P", M.Ts + M.Tv).b *= s.n < 9 ? 1.35 : 1; R0.D = M.Ts + M.Tv; },
       pas(s, M, dt) {
         const R0 = M.R, t = R0.t; M.t += dt;
-        if (M.ph === "tour") { const u = t / M.Ts, D = M.aE - M.a0, f = M.a0 + D * u, v0 = M.th; M.th = f + 0.35 * Math.sin(f) - 0.35 * mel(Math.sin(M.a0), Math.sin(M.aE), Math.min(1, u)); M.w = (M.th - v0) / dt; if (M.manque && M.th >= M.aE + this.REPRISE - this.ZONE) { M.manque = 0; R0.D = t; M.qR = 0; repartir(s); } }
-        else if (M.ph === "vol") { M.uV = (t - M.tL) / (M.Ts + M.Tv - M.tL); voler(M, dt, t, R0.D, "sal"); const p = R0.st[R0.st.length - 1]; if (p.q !== null) { if (p.q <= 0) { chuter(s, "Barre manquée"); return; } M.ph = "tour"; M.t = 0; M.repris = s.t; R0.D = R0.t; finir(s); } }
+        if (M.ph === "tour") { const u = t / M.Ts, D = M.aE - M.a0, f = M.a0 + D * (M.dep ? this.elan(u) : u), v0 = M.th; M.th = f + 0.35 * Math.sin(f) - 0.35 * mel(Math.sin(M.a0), Math.sin(M.aE), Math.min(1, u)); M.w = (M.th - v0) / dt; if (M.manque && M.th >= M.aE + this.REPRISE - this.ZONE) { M.manque = 0; R0.D = t; M.qR = 0; repartir(s); } }
+        else if (M.ph === "vol") {
+          // Le vol part à la vitesse du lâcher et arrive à celle du tour suivant. La rotation commence dès le lâcher et vise tous les saltos encore possibles : elle ne s'arrête jamais en route.
+          const T = M.Ts + M.Tv - M.tL, u = M.uV = (t - M.tL) / T, k = Math.min(1.12, u), a = M.th0, b = this.REPRISE, w0 = M.w0, w1 = 2.7, R = this.R, L = M.fg.sq.slice(1).split("").filter((q, i) => { const p = R0.st[i + 1]; return p && (q === "g" || q === "d") && p.q === null; }).length;
+          [M.px, M.vx] = courber(R * Math.sin(a), R * Math.cos(a) * w0, R * Math.sin(b), R * Math.cos(b) * w1, T, k); [M.py, M.vy] = courber(-R * Math.cos(a), R * Math.sin(a) * w0, -R * Math.cos(b), R * Math.sin(b) * w1, T, k); M.py -= 4 * k * (1 - k) * Math.max(0, 0.69 * T - 1.15);   // un long vol ne sort pas du cadre
+          const fin = b + TOUR * Math.max(M.f.n + L, Math.ceil((M.ang - b) / TOUR - 0.02)), d = Math.max(0.07, R0.D - t); if (t < R0.D) { M.om += ((fin - M.ang) * 6 / d / d - (4 * M.om + 2 * w1) / d) * dt; M.ang += M.om * dt; } else M.ang += w1 * dt * (k < 1.12 ? 1 : 0);
+          const dv = Math.max(0.07, R0.D - 0.22 - t); if (M.vr > M.tau && t < R0.D - 0.22) { M.omT += ((M.vr - M.tau) * 6 / dv / dv - 4 * M.omT / dv) * dt; M.tau += Math.max(0, M.omT * dt); } else M.omT = 0; M.serre = M.f.n > 0 && M.forme !== "t" && R0.D - t > 0.36;
+          const p = R0.st[R0.st.length - 1]; if (p.q !== null && t >= R0.D - 0.01) { if (p.q <= 0) { chuter(s, "Barre manquée"); return; } M.ph = "tour"; M.t = 0; M.repris = s.t; R0.D = R0.t; finir(s); } }
       },
-      apres(s, M, p) { if (p.s === "A") { if (p.q <= 0) { M.manque = 1; M.R.k = 99; } else { M.ph = "vol"; M.t = 0; M.uV = 0; M.th0 = angle(M.th); M.tL = M.R.t; dire(s, "envol", { q: p.q }); } } else if (p.s !== "P") former(M, p, M.R.t); },
+      apres(s, M, p) { if (p.s === "A") { if (p.q <= 0) { M.manque = 1; M.R.k = 99; } else { M.ph = "vol"; M.t = 0; M.uV = 0; M.th0 = M.ang = angle(M.th); M.w0 = M.om = borne(M.w, 2, 4.5); M.omT = 0; M.tL = M.R.t; dire(s, "envol", { q: p.q }); } } else if (p.s !== "P") former(M, p, M.R.t); },
       repos: 0.95,
+      // La sortie, après la dernière reprise : un dernier tour d'élan (TE), puis la figure du bouquet en grand jusqu'au tapis (TS). Rien à jouer, aucun point : on la regarde.
+      TE: 0.95, TS: 1.3, LACHER: TOUR + 1.25,
     },
     /* Sol : une diagonale ; l'élan à chaque appui, puis le sens de la figure. */
     sol: {
@@ -344,7 +361,7 @@
     s.t += dt; s.tp += dt; const M = s.m, A = AGRES[s.a];
     if (s.phase === "entracte") { if (s.tp > 3.2) suite(s); return; }
     if (s.phase === "carte") { M.t = (M.t || 0) + dt; if (s.plein) { if (s.tp - s.plein > 0.35) partir(s); } else if (s.tp > s.limite) { while (s.prog.length < voulu(s)) s.prog.push(conseil(s)); s.plein = s.tp; s.auto = 1; dire(s, "choix", { auto: 1 }); } return; }
-    if (s.phase === "plantee") { M.t += dt; if (s.tp > (M.ph === "chute" ? A.repos : 1)) { s.phase = "note"; s.tp = 0; dire(s, "note"); } return; }
+    if (s.phase === "plantee") { M.t += dt; const fi = finale(s); if (s.annonce && s.tp >= fi) annoncer0(s); if (s.tp > (M.ph === "chute" ? A.repos : 1 + fi)) { s.phase = "note"; s.tp = 0; dire(s, "note"); } return; }
     if (s.phase === "note") { M.t += dt; if (s.tp > 1.6 + 0.22 * s.faites.length) apresNote(s); return; }
     if (M.ph === "chute") { M.t += dt; if (M.encore) { if (M.t > 0.8 * A.repos) { M.encore = 0; relever(s, M); repartir(s); } return; } if (M.t > A.repos) { if (s.j < s.prog.length - 1) { s.j++; relever(s, M); lancer(s, 0); } else if (libre0(s) && !M.lib) inventer(s); else planter(s); } return; }
     if (s.pret) { M.t += dt; if (s.tp > DEPART) demarrer(s); return; }
@@ -693,7 +710,7 @@
         if (vu.neuf) lancerChute(vu, 2, 0.5, 2.5); tomber(vu.ch, dt, 0.22); return releve(vu.ch, M, { sol: 0.22, cap: 0 });
       },
       avant(g, P, s, M) {
-        const z = 0.62; quad(g, P, [[-14, 0.02, -z], [1, 0.02, -z], [1, 0.02, z], [-14, 0.02, z]], "#D6336C"); quad(g, P, [[-14, 0.021, -z], [1, 0.021, -z], [1, 0.021, -z + 0.07], [-14, 0.021, -z + 0.07]], "#FFFFFF"); quad(g, P, [[-14, 0.021, z - 0.07], [1, 0.021, z - 0.07], [1, 0.021, z], [-14, 0.021, z]], "#FFFFFF"); for (let x = -13; x < 0; x++) { const a = P([x, 0.02, -z + 0.08]), b = P([x, 0.02, x % 5 ? -0.2 : z]); if (a[3] < 0.5) continue; ligne(g, [a, b], "rgba(255,255,255,.75)", 1.6); if (x % 2 === 0) { const c = P([x + 0.5, 0.02, 0.12]); g.save(); g.translate(c[0], c[1]); g.scale(1, 0.45); mots(g, -x + " m", 0, 0, c[2] * 0.36, "rgba(255,255,255,.85)"); g.restore(); } }
+        const z = 0.62, d0 = Math.floor((M.X0 || -12.5) - 1); quad(g, P, [[d0, 0.02, -z], [1, 0.02, -z], [1, 0.02, z], [d0, 0.02, z]], "#D6336C"); quad(g, P, [[d0, 0.021, -z], [1, 0.021, -z], [1, 0.021, -z + 0.07], [d0, 0.021, -z + 0.07]], "#FFFFFF"); quad(g, P, [[d0, 0.021, z - 0.07], [1, 0.021, z - 0.07], [1, 0.021, z], [d0, 0.021, z]], "#FFFFFF"); for (let x = d0 + 1; x < 0; x++) { const a = P([x, 0.02, -z + 0.08]), b = P([x, 0.02, x % 5 ? -0.2 : z]); if (a[3] < 0.5) continue; ligne(g, [a, b], "rgba(255,255,255,.75)", 1.6); if (x % 2 === 0) { const c = P([x + 0.5, 0.02, 0.12]); g.save(); g.translate(c[0], c[1]); g.scale(1, 0.45); mots(g, -x + " m", 0, 0, c[2] * 0.36, "rgba(255,255,255,.85)"); g.restore(); } }
         tapis(g, P, 2.35, 8.6, -1.5, 1.5, 0.22, BLEU); const m = P([5.3, 0.225, 0]); g.save(); g.translate(m[0], m[1]); g.scale(1, 0.32); mots(g, "RÉCEPTION", 0, 0, m[2] * 0.72, "rgba(255,255,255,.4)"); g.restore();
         // La planche : le tremplin et sa zone de lâcher.
         const d = M.ph === "course" && M.R ? Math.abs(M.R.t - M.Tc) : 9, f = M.ph === "course" ? qual(d, 0.06, 0.35) : 0, pl0 = M.ph === "vol1" && M.t < 0.12 ? 0.1 : 0; quad(g, P, [[-0.85, 0.03, -0.45], [0.5, 0.03, -0.45], [0.5, 0.03, 0.45], [-0.85, 0.03, 0.45]], "rgba(20,6,60,.4)"); g.strokeStyle = N; g.lineWidth = 2; g.lineJoin = "round"; const y1 = 0.26 - pl0; quad(g, P, [[-0.85, 0.05, -0.42], [0.5, y1, -0.42], [0.5, 0.05, -0.42]], "#8A5324"); g.stroke(); quad(g, P, [[-0.85, 0.05, -0.42], [0.5, y1, -0.42], [0.5, y1, 0.42], [-0.85, 0.05, 0.42]], "#F2C98B"); g.stroke(); const Yp = x => mel(0.05, y1, (x + 0.85) / 1.35); quad(g, P, [[-0.3, Yp(-0.3) + 0.01, -0.42], [0.3, Yp(0.3) + 0.01, -0.42], [0.3, Yp(0.3) + 0.01, 0.42], [-0.3, Yp(-0.3) + 0.01, 0.42]], melC("#3E9B76", "#A8FFD0", f)); const c = P([0, 0.2, 0]); if (f > 0) lueur(g, c[0], c[1], 90, VERT, 0.6 * f); const bat = M.ph === "course" || M.ph === "pret"; if (bat) { const h = 12 + 4 * Math.sin(s.t * 6); poly(g, [[c[0] - 11, c[1] - 34 - h], [c[0] + 11, c[1] - 34 - h], [c[0], c[1] - 18 - h]], VERT); g.strokeStyle = N; g.lineWidth = 2; g.stroke(); }
@@ -720,17 +737,25 @@
       signes() {},
     },
     barre: {
-      cam: (s, M) => ({ x: 0.15, y: 2.75, z: 0, D: 8.3, yaw: 0.44, h: 2.1, Y: 286 }), vite: 5, jury: [-4.3, 2.6], R: 1.12,
+      cam: (s, M, vu) => ({ x: finale(s) && M.t > AGRES.barre.TE && vu.der ? 0.15 + 0.6 * Math.max(0, vu.der.x) : 0.15, y: 2.75, z: 0, D: 8.3, yaw: 0.44, h: 2.1, Y: 286 }), vite: 5, jury: [-4.3, 2.6],
       corps(s, M, dt, vu) {
-        const r = this.R; if (M.ph === "haut") return { pose: PZ.tendu, anc: "mains", x: 0, y: BARRE, th: -PI + 0.03 * Math.sin(s.t * 3), cap: 0 };
-        if (M.ph === "tour" || M.ph === "bout") { const a = angle(M.th), b = Math.exp(-Math.pow((a + 0.35) / 0.55, 2)), c = Math.exp(-Math.pow((a - 0.55) / 0.6, 2)); return { pose: melP(melP(PZ.tendu, PZ.arc, b), PZ.creux, c), anc: "mains", x: 0, y: BARRE, th: -M.th, cap: 0, raid: 30, mine: vu.t - (vu.pris || -9) < 0.6 ? "joie" : "" }; }
-        if (M.ph === "vol") { const u = borne(M.uV || 0, 0, 1.1), a = M.th0, b = 3.75, x0 = Math.sin(a) * r, y0 = -Math.cos(a) * r, x1 = Math.sin(b) * r, y1 = -Math.cos(b) * r, n = M.fg.F.n, h = 0.5 + 0.22 * n, serre = M.serre || M.nv && M.tau < M.nv * PI - 0.05; return { pose: serre ? VUES.tramp.forme({ f: M.forme, v: M.nv, e: 0 }, M.tau, false) : PZ.pend, tau: M.tau, anc: "cg", x: mel(x0, x1, u), y: BARRE + mel(y0, y1, u) + 4 * h * u * (1 - u), th: -(mel(a, b, doux(u)) + (M.sal || 0)), cap: 0, raid: 26 }; }
+        if (M.ph === "haut") return { pose: PZ.tendu, anc: "mains", x: 0, y: BARRE, th: -PI + 0.03 * Math.sin(s.t * 3), cap: 0 };
+        // Le tour : cambrée avant le bas, puis le coup de pied qui la relance.
+        const tour = th => { const a = angle(th), b = Math.exp(-Math.pow((a + 0.35) / 0.55, 2)), c = Math.exp(-Math.pow((a - 0.55) / 0.6, 2)); return { pose: melP(melP(PZ.tendu, PZ.arc, b), PZ.creux, c), anc: "mains", x: 0, y: BARRE, th: -th, cap: 0, raid: 30, mine: vu.t - (vu.pris || -9) < 0.6 ? "joie" : "" }; };
+        if (M.ph === "tour" || M.ph === "bout") return tour(M.th);
+        if (M.ph === "vol") return { pose: M.serre || M.nv && M.tau < M.nv * PI - 0.05 ? VUES.tramp.forme({ f: M.forme, v: M.nv, e: 0 }, M.tau, false) : M.uV < 0.6 ? melP(PZ.tendu, PZ.ouvert, doux(M.uV / 0.3)) : PZ.pend, tau: M.tau, anc: "cg", x: M.px || 0, y: BARRE + (M.py || 0), th: -(M.ang || 0), cap: 0, raid: 22 };
+        if (finale(s)) {
+          const B = AGRES.barre, F = M.fg.F, n = Math.max(1, F.n), R = B.R, t = M.t, sol = 0.3, a = B.LACHER, w1 = 4.2; if (t < B.TE) return tour(courber(B.REPRISE, 2.7, a, w1, B.TE, t / B.TE)[0]);
+          const q = t - B.TE, u = q / B.TS, bon = M.q >= 0.55, x0 = R * Math.sin(a), vx = 1.15, xS = x0 + vx * B.TS, y0 = BARRE - R * Math.cos(a), vy = R * Math.sin(a) * w1, g = 2 * (y0 + vy * B.TS - sol - 1.03) / B.TS / B.TS;
+          if (u < 1) { const vr = F.v ? F.v * PI * doux((u - 0.14) / 0.62) : 0, serre = F.f !== "t" && u > 0.1 && u < 0.7 || F.v && u > 0.14 && u < 0.72; return { pose: serre ? VUES.tramp.forme({ f: F.f, v: F.v, e: 0 }, vr, false) : PZ.ouvert, tau: vr, anc: "cg", x: x0 + vx * q, y: y0 + vy * q - g * q * q / 2, th: -courber(a - TOUR, w1, TOUR * n, 2, B.TS, u)[0], cap: 0, raid: 24, mine: u > 0.75 ? "joie" : "" }; }
+          const p = q - B.TS; return { pose: p < 0.14 ? PZ.amorti : p < 0.34 ? PZ.pile : bon ? PZ.salut : PZ.vacille, anc: "pieds", x: xS + (bon ? 0 : 0.3 * doux(p / 0.35)), y: sol, th: 0, tau: F.v % 2 ? PI : 0, cap: 0, raid: 24, mine: bon ? "joie" : "oh" };
+        }
         if (M.ph === "tenue") return descendre(M, vu, 0.3, 0, -0.5, 0); if (vu.neuf) lancerChute(vu, M.vx === undefined ? -1.4 : borne(M.vx * 0.9, -3.5, 3.5), M.vy === undefined ? 0 : borne(M.vy * 0.6, -2, 3), -3); tomber(vu.ch, dt, 0.3); M.vx = undefined; vu.ch.x = borne(vu.ch.x, -1.6, 1.6); return releve(vu.ch, M, { sol: 0.3, cap: 0 });
       },
       avant(g, P, s, M) { tapis(g, P, -3.3, 3.3, -1.5, 1.5, 0.3, BLEU); const z = 1.25; for (const x of [-2.1, 2.1]) { const a = P([0, BARRE, z]), b = P([x, 0.02, 2.2]); ligne(g, [a, b], "rgba(20,6,60,.65)", 1.4); } tube(g, P, [0, 0, z], [0, BARRE + 0.06, z], 0.05, "#C9D2E6"); mortier(g, P, 3.9, 0.6); },
       entre(g, P, s, M) {
         // La barre plie sous le corps qui passe en bas et vibre à la reprise ; elle s'allume quand il faut la rattraper.
-        const p1 = M.R && M.R.st[M.R.st.length - 1], f = M.ph === "vol" && p1 && p1.t !== null ? qual(M.R.t - p1.t, 0.07, 0.45) : 0, vib0 = M.repris !== undefined && s.t - M.repris < 0.5 ? 0.05 * Math.sin((s.t - M.repris) * 42) * Math.exp(-7 * (s.t - M.repris)) : 0, vi = BARRE - (M.ph === "tour" ? 0.09 * Math.max(0, Math.cos(M.th)) : 0) + vib0, Q = [1.25, 0.6, 0, -0.6, -1.25].map(z => [0, BARRE + (vi - BARRE) * (1 - Math.pow(z / 1.25, 2)), z]); for (let i = 0; i < 4; i++) tube(g, P, Q[i], Q[i + 1], 0.026, melC("#F0F4FA", OR, f)); if (f > 0) { const p = P([0, BARRE, 0]); lueur(g, p[0], p[1], 40 + 60 * f, OR, 0.8 * f); }
+        const p1 = M.R && M.R.st[M.R.st.length - 1], f = M.ph === "vol" && p1 && p1.t !== null ? qual(M.R.t - p1.t, 0.07, 0.45) : 0, vib0 = M.repris !== undefined && s.t - M.repris < 0.5 ? 0.05 * Math.sin((s.t - M.repris) * 42) * Math.exp(-7 * (s.t - M.repris)) : 0, lz = finale(s) && M.t < AGRES.barre.TE ? courber(AGRES.barre.REPRISE, 2.7, AGRES.barre.LACHER, 4.2, AGRES.barre.TE, M.t / AGRES.barre.TE)[0] : M.ph === "tour" ? M.th : PI, vi = BARRE - 0.09 * Math.max(0, Math.cos(lz)) + vib0, Q = [1.25, 0.6, 0, -0.6, -1.25].map(z => [0, BARRE + (vi - BARRE) * (1 - Math.pow(z / 1.25, 2)), z]); for (let i = 0; i < 4; i++) tube(g, P, Q[i], Q[i + 1], 0.026, melC("#F0F4FA", OR, f)); if (f > 0) { const p = P([0, BARRE, 0]); lueur(g, p[0], p[1], 40 + 60 * f, OR, 0.8 * f); }
       },
       apres(g, P) { const z = -1.25; tube(g, P, [0, 0.02, z], [0, BARRE + 0.06, z], 0.05, "#DDE4F2"); const p = P([0, BARRE + 0.08, z]); rond(g, p[0], p[1], 5, "#D6336C"); g.strokeStyle = N; g.lineWidth = 2; g.stroke(); for (const x of [-2.3, 2.3]) ligne(g, [P([0, BARRE, z]), P([x, 0.02, -2.1])], "rgba(20,6,60,.7)", 1.6); }, sol: 0.3, ys: () => 0.31,
       signes() {},
@@ -841,6 +866,15 @@
     if (p.dirs) signe0(g, FLECHES[p.dirs[Math.min(3, p.n)]], x, y, R0 * 0.86); else signe0(g, p.s, x, y, p.s === "l" ? R0 * 0.86 : R0); if (p.dirs) for (let i = 0; i < 4; i++) rond(g, x - 13.5 + i * 9, y + R0 + 7, 2.8, i < p.n ? VERT : "rgba(255,255,255,.4)"); x += R0 + 29;
     for (let i = k + 1, v = 0; i < L.length && x < (o.max || 344); i++, v++) { const q = L[i]; if (o.noir || o.canon && !(q.t !== null && q.t - o.t < 0.95)) break; signe0(g, q.s, x, y, 11.5, { pale: v > 0 }); x += 28; }
   }
+  /* --- L'aide des premiers niveaux : l'anneau se referme en AVANCE secondes ; il entre dans la bande verte quand le geste devient bon, il est doré à l'instant juste. --- */
+  const AVANCE = 0.9, LARGE = 1.15, bonne = p => p.f + 0.4 * (p.b - p.f);   // bonne : l'écart au-delà duquel un geste n'est plus « Bien » (voir qual)
+  function anneauAide(g, x, y, r, d, p) {
+    const k = r * LARGE / AVANCE, e = Math.max(5, bonne(p) * k), a0 = g.globalAlpha, a = d < 0 ? borne(1 + d / p.b, 0, 1) : borne((AVANCE - d) / 0.15, 0, 1); if (!a) return; const pile = Math.abs(d) <= p.f; g.save(); g.globalAlpha = a0 * a;
+    g.strokeStyle = "rgba(92,240,160,.3)"; g.lineWidth = e + 7; rond(g, x, y, r + e / 2); g.stroke(); g.strokeStyle = "rgba(92,240,160,.7)"; g.lineWidth = e; rond(g, x, y, r + e / 2); g.stroke();
+    const q = r + Math.max(0, d) * k, ct = pile ? OR : "#FFFFFF"; if (!LEGER) { g.strokeStyle = voile(ct, 0.35); g.lineWidth = pile ? 17 : 13; rond(g, x, y, q); g.stroke(); } g.strokeStyle = N; g.lineWidth = pile ? 9.5 : 7.5; rond(g, x, y, q); g.stroke(); g.strokeStyle = ct; g.lineWidth = pile ? 6.5 : 4.5; g.stroke(); g.restore();
+  }
+  // Une touche à viser sans rythme : la croix qui rattrape l'équilibre, ou la touche d'après, à peine marquée.
+  const cible0 = (g, x, y, r, c, a) => { g.strokeStyle = voile(c, a); g.lineWidth = a > 0.5 ? 5 : 3; rond(g, x, y, r); g.stroke(); };
   /* ================= La partie ================= */
   // Le mot de chaque bouton, selon l'agrès et le moment.
   const MOTS = { tramp: ["Saute", "Vrille", "Pose"], saut: ["Appuie", "Vrille", "Pose"], poutre: ["Saute", "Vrille", "Pose"], barre: ["Lâche", "Vrille", "Attrape"], sol: ["Saute", "Vrille", "Pose"], anneaux: ["Hisse", "Relie", "Tiens"], arcons: ["Décale", "Vrille", "Pose"], portoirs: ["Lâche", "Vrille", "Attrape"] };
@@ -908,7 +942,7 @@
         } else if (e.k === "chute") { annoncer(e.dit, -1); vib("rate"); juge = { d: tv, pile: false, bien: false }; poudre(pieds(), 12, 1.6); choc = calme ? 0 : 0.2; } else if (e.k === "faute") { annoncer(e.dit, -1); vib("rate"); } else if (e.k === "tot") { eclat = { q: 0.2, d: tv, mot: e.tempo > 1 ? "Lancez d'abord" : e.tempo ? "Attendez le creux" : "Attendez l'anneau" }; } else if (e.k === "faux") { eclat = { q: 0.2, d: tv, mot: "Autre signe" }; vib("rate"); }
         else if (e.k === "envol" || e.k === "planche" || e.k === "table") { if (s.a === "tramp" && e.q > 0) jaillir(s.m.h); if (e.q >= 0.9) poudre(e.k === "table" || agrippe() ? mains() : pieds(), 10, 1.7); }
         else if (e.k === "palier") { fluxT = tv; if (e.monte) vib("ok"); } else if (e.k === "atteint") annoncer("Objectif atteint !", 2);
-        else if (e.k === "plante") { if (e.ok) { joieT = tv; annoncer("Passage : " + mille(e.pts) + " points", 2); vib("bravo"); son("serie", 10); onde = { p: s.a === "tramp" || s.nbf ? pieds() : [vu.S ? vu.S.bassin[0] : 0, V0().sol, 0], d: tv + (agrippe() || s.a === "poutre" ? 0.5 : 0) }; poudre(pieds(), 24, 2.4); juge = { d: tv, pile: true, bien: true }; } }
+        else if (e.k === "plante") { if (e.ok) { joieT = tv; annoncer("Passage : " + mille(e.pts) + " points", 2); vib("bravo"); son("serie", 10); onde = { p: s.a === "tramp" || s.nbf ? pieds() : [vu.S ? vu.S.bassin[0] : 0, V0().sol, 0], d: tv + (agrippe() && s.a !== "barre" || s.a === "poutre" ? 0.5 : 0) }; poudre(pieds(), 24, 2.4); juge = { d: tv, pile: true, bien: true }; } }
         else if (e.k === "entracte") vib("ok"); else if (e.k === "fin") { if (s.reussi) joieT = tv + 1; vib(s.reussi ? "bravo" : "fin"); }
       }
       const v = score(s); if (v !== direct) { direct = v; if (opt.onScore) opt.onScore(v); }
@@ -949,18 +983,18 @@
       V.avant(ctx, P, s, M, vu); if (s.duo) { const D = V.corps(s, M, dt, vuD, true); D.pose = suivre(vuD.c, D.pose, dt, D.raid || 20); D.t = TENUES.duo; D.S = squelette(D); D.q = queue(vuD.q, D.S, dt); ombre(ctx, P, D.S, TOILE, [0.05, 0.02], 0.4); V.voiler(ctx, P, 1.5, 2.9, M, () => gymnaste(ctx, P, D)); if (vu.fin2) vu.fin2(); }
       if (s.a !== "tramp" && !(s.a === "poutre" && M.ph !== "chute")) ombre(ctx, P, A.S, (V.ys || (() => 0.02))(A.S.bassin[0]), LI.lu, LI.om); else if (s.a === "poutre") ombre(ctx, P, A.S, 0.26, LI.lu, LI.om * 0.8); V.entre(ctx, P, s, M, vu); if (s.a === "tramp") ombre(ctx, P, A.S, TOILE + 0.01, [0.05, 0.02], 0.5);
       // La trace de la figure : un ruban qui suit les pieds, doré quand le flux monte.
-      const tr = s.a === "tramp" && s.phase === "jeu", cb = tr ? AGRES.tramp.combo(s) : 0; if (tr) elancer(P, M, A.S, cb, dt); const vol = /vol/.test(M.ph) || tr && M.ph === "tempo" && !M.sol && (cb > 0 || M.h > 0.5) || s.a === "barre" && M.ph === "tour" || s.a === "portoirs" && M.ph === "bal" || s.a === "sol" && M.vol || s.a === "arcons" && M.ph === "tourne"; if (vol && !eco && s.phase === "jeu" && (s.a !== "tramp" && s.a !== "saut" || tr && (cb > 0 || M.ph === "tempo") || M.pris && (M.nv || M.forme === "t"))) { const f = A.S.jambe[0][3], g0 = A.S.jambe[1][3]; traces.push([(f[0] + g0[0]) / 2, (f[1] + g0[1]) / 2, (f[2] + g0[2]) / 2]); } else traces.shift(); while (traces.length > 13 + 3 * cb) traces.shift(); if (traces.length > 2) { ctx.lineCap = "round"; const c = tr ? VIFS[cb] : palier(s) > 2 ? OR : "#FFFFFF"; for (let i = 1; i < traces.length; i++) { ctx.strokeStyle = voile(c, (tr ? 0.75 : 0.6) * i / traces.length); ctx.lineWidth = (10 + 3 * cb) * i / traces.length; ctx.beginPath(); const a = P(traces[i - 1]), b = P(traces[i]); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } }
+      const tr = s.a === "tramp" && s.phase === "jeu", cb = tr ? AGRES.tramp.combo(s) : 0; if (tr) elancer(P, M, A.S, cb, dt); const vol = /vol/.test(M.ph) || tr && M.ph === "tempo" && !M.sol && (cb > 0 || M.h > 0.5) || s.a === "barre" && M.ph === "tour" || s.a === "portoirs" && M.ph === "bal" || s.a === "sol" && M.vol || s.a === "arcons" && M.ph === "tourne" || finale(s) > M.t; if (vol && !eco && (s.phase === "jeu" || s.phase === "plantee" && finale(s)) && (s.a !== "tramp" && s.a !== "saut" || tr && (cb > 0 || M.ph === "tempo") || M.pris && (M.nv || M.forme === "t"))) { const f = A.S.jambe[0][3], g0 = A.S.jambe[1][3]; traces.push([(f[0] + g0[0]) / 2, (f[1] + g0[1]) / 2, (f[2] + g0[2]) / 2]); } else traces.shift(); while (traces.length > 13 + 3 * cb) traces.shift(); if (traces.length > 2) { ctx.lineCap = "round"; const c = tr ? VIFS[cb] : palier(s) > 2 ? OR : "#FFFFFF"; for (let i = 1; i < traces.length; i++) { ctx.strokeStyle = voile(c, (tr ? 0.75 : 0.6) * i / traces.length); ctx.lineWidth = (10 + 3 * cb) * i / traces.length; ctx.beginPath(); const a = P(traces[i - 1]), b = P(traces[i]); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } }
       // Le corps répond au geste : un liseré doré, vert ou rouge, un quart de seconde.
       if (eclat && tv - eclat.d < 0.24 && s.phase === "jeu") A.halo = COULQ(eclat.q); if (opt.cadre) opt.cadre(P, A.S, s, s.a === "poutre" && M.ph !== "chute" && M.ph !== "tenue" ? POUTRE : V.sol); A.mine = A.mine || ""; if (V.voiler) V.voiler(ctx, P, 0, 0, M, () => gymnaste(ctx, P, A)); else gymnaste(ctx, P, A); V.apres(ctx, P, s, M, vu); if (LI.avant) LI.avant(ctx, P, tv, calme);
       if (onde && tv > onde.d && tv - onde.d < 0.7) { const u = (tv - onde.d) / 0.7, p = P(onde.p); const f = onde.f || 1; ctx.strokeStyle = voile(onde.c || OR, 0.9 * (1 - u)); ctx.lineWidth = 7 * f * (1 - u) + 1; ell(ctx, p[0], p[1], 20 + 110 * f * doux(u), 7 + 36 * f * doux(u)); ctx.stroke(); if (!calme && !onde.c) lueur(ctx, p[0], p[1], 120, OR, 0.5 * Math.sin(PI * u)); }
       grains = grains.filter(q => (q.t += dt) < q.d); for (const q of grains) { q.vx *= Math.exp(-3 * dt); q.vy = q.vy * Math.exp(-3 * dt) - 0.6 * dt; q.x += q.vx * dt; q.y += q.vy * dt; const p = P([q.x, q.y, q.z]), u = q.t / q.d; rond(ctx, p[0], p[1], q.r * p[2] * (0.7 + 1.5 * u), voile(q.c, 0.75 * (1 - u))); }
       if (LI.soir) { ctx.fillStyle = lin(ctx, W, 56, 0, H, ["rgba(255,140,70,.16)", "rgba(80,20,110,.14)"]); ctx.fillRect(0, 56, W, H); }
-      if (s.phase === "jeu" && !clos) V.signes(ctx, P, s, M, vu);
+      if (s.phase === "jeu" && !clos) V.signes(ctx, P, s, M, vu); if (enJeu() && !clos) aideScene(P);
       // Les points s'envolent de la gymnaste vers le bandeau.
       volees = volees.filter(q => tv - q.d < 0.9); for (const q of volees) { const u = (tv - q.d) / 0.9, k = doux((u - 0.3) / 0.7), xm = s.a === "tramp" ? 240 : 316, x = borne(mel(q.x, xm, k), 34, xm) /* au trampoline, ils passent à gauche du panneau de vitesse */, y = mel(q.y - (calme ? 0 : 16 * doux(u * 3)), 74, k), px = mel(23, 14, k); ctx.globalAlpha = 1 - doux((u - 0.85) / 0.15); ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.strokeStyle = N; ctx.lineWidth = 5.5; ctx.strokeText("+" + mille(q.v), x, y); ctx.fillStyle = q.c; ctx.fillText("+" + mille(q.v), x, y); ctx.globalAlpha = 1; }
       if (clos && s.reussi && !calme) for (let i = 0; i < 44; i++) { const u = (tv * 0.32 + i * 0.137) % 1, x = (i * 53 + 18 * Math.sin(tv * 2 + i)) % W; ctx.save(); ctx.translate(x, 56 + u * 520); ctx.rotate(tv * 3 + i); ctx.fillStyle = PUBLIC[i % 8]; ctx.fillRect(-3.5, -2, 7, 4); ctx.restore(); }
       ctx.restore(); tableau(dt);
-      if (fiche) dessinerFiche(); else if (clos) bilan(); else if (s.phase === "entracte") classement(); else if (s.phase === "carte") dessinerCarte(); else if (s.phase === "note") dessinerNote(); else { ctx.fillStyle = "#1C0A56"; ctx.fillRect(0, pad.haut, W, H - pad.haut); reglerPave(); bande(); pad.dessiner(ctx, dt); }
+      if (fiche) dessinerFiche(); else if (clos) bilan(); else if (s.phase === "entracte") classement(); else if (s.phase === "carte") dessinerCarte(); else if (s.phase === "note") dessinerNote(); else { ctx.fillStyle = "#1C0A56"; ctx.fillRect(0, pad.haut, W, H - pad.haut); reglerPave(); bande(); pad.dessiner(ctx, dt); aidePave(); }
       if (msg && tv - msg.d < (msg.c === 2 ? 1.5 : 1.1) && !clos && (s.phase === "jeu" || s.phase === "plantee")) pastille(msg.t, 76, msg.t.length > 30 ? 14 : 17, msg.c === 2 ? Y : msg.c < 0 ? "#B02E1A" : "rgba(38,7,109,.92)", msg.c === 2 ? N : C);
     }
     // Le tempo : la figure qui vient, et le bouton pour la lancer. Pendant une figure, un bouton plus petit enchaîne la suivante.
@@ -980,7 +1014,7 @@
       const M = s.m, X = M.fg || s.prog[s.j], R0 = M.R, y0 = pad.haut - 78; boite(ctx, 5, y0, 350, 75, 16, "rgba(38,7,109,.95)"); ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.lineWidth = 1.5; ctx.stroke(); if (!X) return; if (M.ph === "tempo") return tempo(y0); if (s.pret) return depart(y0);
       if (s.a === "tramp" && s.phase === "jeu" && !M.lib && s.j < s.prog.length - 1 && M.ph !== "chute") { const b = BL(); bouton(b[0], b[1], b[2], b[3], M.arme ? "Enchaîné" : "Enchaîner", M.arme ? "#FFD45C" : "#C9BDF0", 14, M.arme); }
       const mal = eclat && tv - eclat.d < 0.55, db = R0 && R0.db > 1; texte(ctx, X.nom + (db ? " x" + R0.db : ""), 15, y0 + 14, X.nom.length > 20 ? 12.5 : 14, db ? OR : C, "left"); if (R0 && R0.val) { const plein = dix(R0.val * R0.db * R0.x); texte(ctx, "+" + mille(R0.gn || 0) + " points", 345, y0 + 14, 13, R0.pts >= plein * 0.9 ? OR : Y, "right"); }
-      if (s.phase === "plantee" || !R0 || M.ph === "chute") { const ok = s.phase === "plantee" && M.q >= 0.93; texte(ctx, M.ph === "chute" ? "On se relève…" : ok ? "Réception plantée" : M.q >= 0.5 ? "Un petit pas" : "Réception à revoir", 180, y0 + 46, 18, ok ? OR : C); return; }
+      if (s.phase === "plantee" || !R0 || M.ph === "chute") { const ok = s.phase === "plantee" && M.q >= 0.93; if (finale(s) > M.t) { texte(ctx, M.t < AGRES.barre.TE ? "Dernier élan…" : "La sortie !", 180, y0 + 46, 18, C); return; } texte(ctx, M.ph === "chute" ? "On se relève…" : ok ? "Réception plantée" : M.q >= 0.5 ? "Un petit pas" : "Réception à revoir", 180, y0 + 46, 18, ok ? OR : C); return; }
       const k = R0.k, p = R0.st[k]; if (p && p.s === "E") { bulle(p, R0, y0); return; } partition(ctx, { st: R0.st, k, t: R0.t, y: y0 + 49, r: 17, noir: T.f.noir, canon: s.duo && s.i > 0 });
       if (!p) { const Z = s.prog[s.j + 1]; if (Z && !M.lib) { texte(ctx, "Ensuite", 345, y0 + 31, 11, P, "right"); suiteDe(ctx, Z.sq, 335 - (Z.sq.length - 1) * 23, y0 + 52, 10, 23); } }
       if (mal) etiquette(ctx, eclat.mot, s.a === "tramp" ? 142 : 62, y0 - 11, 13.5, COULQ(eclat.q), N);
@@ -989,6 +1023,19 @@
     function bulle(p, R0, y0) {
       const y = y0 + 40, X = 150, M = s.m; boite(ctx, 40, y - 13, 220, 26, 13, lin(ctx, 0, y - 13, 0, y + 13, ["#D8FF9A", "#9BE05A", "#6DB83C"])); ctx.strokeStyle = N; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = "rgba(38,7,109,.24)"; ctx.fillRect(X - 32, y - 12, 64, 24); ctx.beginPath(); ctx.moveTo(X - 32, y - 12); ctx.lineTo(X - 32, y + 12); ctx.moveTo(X + 32, y - 12); ctx.lineTo(X + 32, y + 12); ctx.stroke(); const b = X + borne(M.phi / 0.66, -1, 1) * 92, ok = Math.abs(M.phi) < 0.2; ell(ctx, b, y, 18, 9.5, ok ? "#FFFFFF" : "#FFD0C6"); ctx.stroke(); picto(ctx, "equilibre", 23, y, 14, C, { vif: !ok });
       if (!ok) { const g = M.phi > 0 ? "g" : "d"; signe0(ctx, T.f.miroir ? (g === "g" ? "d" : "g") : g, M.phi > 0 ? 56 : 244, y, 11); } boite(ctx, 40, y + 19, 220, 8, 4, "rgba(255,255,255,.18)"); if (p.u > 0.02) boite(ctx, 40, y + 19, 220 * p.u, 8, 4, OR); R0.st.slice(1, 5).forEach((q, i) => signe0(ctx, q.s, 279 + (i % 3) * 25, i > 2 ? y + 21 : y - 3, 10));
+    }
+    // L'aide des premiers niveaux. Sur la gymnaste : l'anneau et le signe du geste, du côté où il faut pousser. Sur le pavé : le même anneau, sur la touche.
+    const aide = () => s.n < AIDE && s.phase === "jeu" && !s.pret && !clos && s.m.ph !== "chute" ? attendu(s) : null, FEN = () => ({ f: 0.15 - 0.07 * s.m.h, b: 0.42 });
+    const touche = q => { const i = FLECHES.indexOf(q), b = i < 0 ? pad.places[BOUTONS.indexOf(BOUT[q] || q)] : null; if (b) return [b[0], b[1] + 2, b[2] + 4]; const v = pave.vecteur(i, 4); return [pad.centre.x + 52 * v[0], pad.centre.y + 52 * v[1], 27]; };
+    const penche = () => Math.abs(s.m.phi) < 0.2 ? "" : s.m.phi > 0 ? "g" : "d";
+    function aideScene(P) {
+      const a = aide(); if (!a || a.tempo || !vu.S) return; const R = 44, p = P(vu.S.bassin), x = borne(p[0], R + 34, W - R - 34), y = borne(p[1], 62 + R + (a.g === "h" ? 40 : 8), pad.haut - 84 - R - 24), sg = a.dans === null ? a.p.s === "E" && s.m.ph === "marche" ? penche() : "" : a.g; if (!sg || a.dans !== null && a.dans > AVANCE) return;
+      if (a.dans === null) cible0(ctx, x, y, R, "#FFFFFF", 0.75); else anneauAide(ctx, x, y, R, a.dans, a.p); const i = FLECHES.indexOf(sg), v = i < 0 ? [0.72, 0.72] : pave.vecteur(i, 4); signe0(ctx, sg, x + v[0] * (R + 7), y + v[1] * (R + (i === 0 ? 20 : 7)), 17, { plein: i < 0 ? 0 : "#C9BBF6" });
+    }
+    function aidePave() {
+      const a = aide(); if (!a) return; if (a.dans === null) { const q = a.p.s === "E" && s.m.ph === "marche" && penche(); if (q) cible0(ctx, ...touche(q), "#FFFFFF", 0.95); return; }
+      const suiv = a.tempo ? null : s.m.R.st.slice(s.m.R.k + 1).find(q => !q.opt); if (suiv && suiv.t !== null && suiv.t - s.m.R.t < 1.2 && (BOUT[suiv.s] || suiv.s) !== a.g) cible0(ctx, ...touche(suiv.s), "#FFFFFF", 0.45);
+      if (a.dans <= AVANCE) anneauAide(ctx, ...touche(a.g), a.dans, a.tempo ? FEN() : a.p);
     }
     function dessinerCarte() {
       const u = calme ? 1 : doux(s.tp / 0.22), n = voulu(s), co = s.plein ? null : conseil(s), reste = borne(1 - s.tp / s.limite, 0, 1); ctx.fillStyle = "rgba(20,5,60," + 0.62 * u + ")"; ctx.fillRect(0, 57, W, H); ctx.save(); ctx.globalAlpha = u; ctx.translate(0, (1 - u) * 16);
