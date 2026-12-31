@@ -140,7 +140,7 @@
   const VOLE = { flocon: [1, 24, -6, 1.5, "#ffffff"], reflet: [0, -5, 5, 1.6, "#fff3c4"], feuille: [2, 20, 9, 5, "#d98a3a"], bulle: [1, -24, 4, 3.4, "#ffffff"], sable: [0, 5, 52, 1.3, "#fff0c8"], pluie: [0, 170, -18, 1, "#9fd8ff"], braise: [1, -28, 7, 1.7, "#ffb347"], etoile: [0, 7, -16, 1.4, "#ffffff"], or: [2, 22, 6, 2, "#ffd45c"] };
   const toile = (l, h, k) => { const c = document.createElement("canvas"); c.dataset.monde = 1; c.width = Math.round(l * k); c.height = Math.round(h * k); const g = c.getContext("2d"); g.scale(k, k); return [c, g]; };
   function preparer(m, cote) {
-    const [scene, g] = toile(W, HS, 2.5); PEINDRE[m](g, alea(77 + m * 13));
+    const [scene, g] = toile(W, HS, 2.5); PEINDRE[m](g, alea(77 + m * 13)); g.globalAlpha = 0.8; LUMIERE[m](g, W, HS, alea(57 + m)); g.globalAlpha = 1;
     const [semis, q] = toile(W, 480, 2), r = alea(5 + m), P = []; for (let i = 0; P.length < 34 && i < 900; i++) { const x = 8 + r() * (W - 16), y = 46 + r() * 428; if (P.every(p => Math.hypot(p[0] - x, p[1] - y) > 50)) P.push([x, y]); }
     P.forEach(([x, y], i) => { q.save(); q.translate(x, y); q.rotate(r() * TAU); q.scale(0.9 + r() * 0.5, 0.9 + r() * 0.5); MOTIF[m](q, i); q.restore(); });
     const v = VOLE[MONDES[m].vole], [grain, e] = toile(16, 16, 3); e.translate(8, 8);
@@ -148,11 +148,9 @@
     const r2 = alea(31 + m), grains = Array.from({ length: 20 }, () => [r2() * 420, r2() * 520, 0.6 + r2() * 0.8, r2() * TAU]);
     // Matière, lumière, accessoires : peints à la première demande, à la taille de la zone, puis gardés le temps de la partie.
     const memo = {}, garde = (cle, f) => memo[cle] || (memo[cle] = f());
-    const sol = (l, h, y0, yh) => garde("s" + [l, h, y0, yh], () => { const [c, g] = toile(l, h, 2), k = yh === undefined ? () => 1 : y => Math.max(0.35, Math.min(1, (y0 + y - yh) / (y0 + h - yh))); MATIERE[m](g, l, h, alea(91 + m * 7 + l), k); return c; });
-    const resille = () => garde("r", () => { const [c, g] = toile(360, 312, 2); RESILLE(g, 360, 312, alea(13)); return c; });
-    const lumiere = (l, h) => garde("l" + [l, h], () => { const [c, g] = toile(l, h, 1.5); LUMIERE[m](g, l, h, alea(57 + m)); return c; });
+    const sol = (l, h, y0, yh, a) => garde("s" + [l, h, y0, yh, a], () => { const [c, g] = toile(l, h, 1.25); g.globalAlpha = a; const k = yh === undefined ? () => 1 : y => Math.max(0.35, Math.min(1, (y0 + y - yh) / (y0 + h - yh))); MATIERE[m](g, l, h, alea(91 + m * 7 + l), k); if (m === 3) RESILLE(g, l, h, alea(13)); LUMIERE[m](g, l, h, alea(57 + m)); return c; });
     const objet = i => garde("o" + i, () => { const [c, g] = toile(64, 72, 2.5); g.translate(32, 66); ACCESSOIRES[m][i % 3](g); return c; });
-    return { scene, semis, grain, grains, v, m, sol, resille, lumiere, objet };
+    return { scene, semis, grain, grains, v, m, sol, objet };
   }
   // --- Le terrain lui-même change d'un niveau à l'autre (demande du pharmacien, 31 décembre : « diversifier encore plus les niveaux ») ---
   // Trois calques, peints une fois par partie, posés avant les personnages : la matière du sol (neige, sable ridé, mousse, sable des fonds et ses reflets,
@@ -205,9 +203,9 @@
       for (let i = 0; i < l * h / 700; i++) { const x = r() * l, y = r() * h; etoile4(g, x, y, (1.5 + r() * 2) * k(y), "rgba(255,226,140,.8)"); }
     },
   ];
-  // Les reflets de la surface sur le fond marin : une résille claire qui dérive lentement (fonds marins seulement).
+  // Les reflets de la surface sur le fond marin : une résille claire (fonds marins seulement).
   const RESILLE = (g, l, h, r) => { g.strokeStyle = "rgba(255,255,255,.22)"; g.lineJoin = "round"; for (let j = 0; j < h / 26 + 1; j++) for (let i = 0; i < l / 30 + 1; i++) { const x = i * 30 + (j % 2) * 15 + (r() - 0.5) * 8, y = j * 26 + (r() - 0.5) * 8, q = 11 + r() * 4; g.lineWidth = 1 + r() * 1.4; g.beginPath(); for (let a = 0; a <= 6; a++) { const u = a * TAU / 6 + r() * 0.3; g.lineTo(x + Math.cos(u) * q, y + Math.sin(u) * q * 0.8); } g.stroke(); } };
-  // LUMIERE[m](g, l, h, r) : la lumière du lieu sur l x h ; vignette plus soutenue sur les bords, le centre du jeu reste lisible.
+  // LUMIERE[m](g, l, h, r) : la lumière du lieu sur l x h (paysage et matière du sol) ; plus soutenue sur les bords, le centre reste lisible.
   const voile = (g, l, h, c, a) => { const d = g.createRadialGradient(l / 2, h / 2, Math.min(l, h) * 0.32, l / 2, h / 2, Math.hypot(l, h) * 0.62); d.addColorStop(0, rgba(c, 0)); d.addColorStop(1, rgba(c, a)); g.fillStyle = d; g.fillRect(0, 0, l, h); };
   const rais = (g, l, h, xs, c, a, pente) => { g.save(); g.globalCompositeOperation = "lighter"; for (const x of xs) { const d = g.createLinearGradient(0, 0, 0, h); d.addColorStop(0, rgba(c, a)); d.addColorStop(1, rgba(c, 0)); g.fillStyle = d; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 34, 0); g.lineTo(x + 34 + pente * h, h); g.lineTo(x - 30 + pente * h, h); g.closePath(); g.fill(); } g.restore(); };
   const LUMIERE = [
@@ -260,29 +258,29 @@
   const a4 = (x, y, l, h) => (a => a[0] === x && a[1] === y && a[2] === l && (h === undefined || a[3] === h)), plein = a => a[1] === 0 && a[2] === 0 && a[3] === W, N = "#26076D";
   const JEUX = {
     bowling: { murs: [[["fill", (a, c, l, k) => k === 2], 0, 66, W, 508, 0.8]], fin: [["stroke", (a, c, l) => l === 3 && c === "#EC7739"]], air: [66, 574] },
-    tennis: { murs: [[["fillText", a => a[0] === "QUARANTAINE"], 0, 0, W, 480, 0.85, "semis"]], sols: [[["fillText", a => a[0] === "QUARANTAINE"], 14, 39, 332, 441, 0.6], [["fillRect", a4(64, 180, 232, 162)], 34, 100, 292, 322, 0.85]], fin: [["fillText", a => a[0] === "VOUS"]], air: [39, 480], lum: [39, 480] },
+    tennis: { murs: [[["fillText", a => a[0] === "QUARANTAINE"], 0, 0, W, 480, 0.85, "semis"]], sols: [[["fillRect", a4(64, 180, 232, 162)], 34, 100, 292, 322, 0.85]], fin: [["fillText", a => a[0] === "VOUS"]], air: [39, 480] },
     tir: { calque: [[["fillRect", (a, c, l, k) => a4(52, 86, 256, 302)(a) && k > 2], 52, 86, 256, 302, 0.82]], fin: [["drawImage", plein]], air: [86, 388] },
     flipper: { calque: [[["translate", a => a[0] === 180 && a[1] === 238], 0, 49, W, 511, 0.6, "", 1]], fin: [["drawImage", plein]], air: [110, 470] },
-    labyrinthe: { calque: [[["fillRect", (a, c, l, k) => k === 271], 0, 0, W, 480, 0.55, "semis"]], fin: [["drawImage", plein]] },
-    basket: { calque: [[["fillRect", (a, c, l, k) => a[0] === 0 && a[1] === 0 && a[2] === W && k === 2], 0, 39, W, 261, 0.9]], fin: [["drawImage", plein]], air: [39, 298] },
-    penalty: { murs: [[["fillRect", a => a[0] === 0 && a[1] >= 185 && a[1] < 200 && a[2] === W], 0, 39, W, 151, 1, "", 1]], fin: [["roundRect", a => a[0] === -8 && a[1] === -9]], air: [39, 190] },
-    volley: { murs: [[["fillRect", a4(14, 130, 332, 196)], 14, 39, 332, 285, 1]], fin: [["fillText", a => a[0] === "VOUS"]], air: [39, 322] },
-    haies: { murs: [[["fillRect", a => a[0] === 0 && a[1] === 262 && a[2] === W], 0, 39, W, 223, 1]], fin: [["stroke", (a, c, l) => l === 3 && c === N]], air: [39, 262] },
-    etageres: { murs: [[["fillRect", (a, c, l, k) => a[0] === 0 && a[1] === 39 && a[2] === W], 0, 39, W, 366, 0.62]], fin: [["fillText", a => a[0] === "LOT URGENT"]], air: [39, 405] },
-    pastilles: { murs: [[["drawImage", (a, c, l, k) => k === 1], 0, 39, W, 322, 0.8, "semis"]], fin: [["drawImage", (a, c, l, k) => k === 1]] },
-    twirling: { murs: [[["fillRect", a4(46, 72, 268, 326)], 0, 39, W, 361, 1]], fin: [["roundRect", a => a[0] === 10 && a[1] === 447]], air: [39, 398] },
-    tour: { murs: [[["fillRect", (a, c, l, k) => k === 1], 0, 39, W, 441, 0.9]], fin: [["translate", () => true], ["roundRect", a => a[2] === 150 && a[3] === 7]], air: [39, 440] },
-    seringue: { murs: [[["drawImage", (a, c, l, k) => a[1] === 0 && a[2] === 39 && a[3] === W], 0, 39, W, 353, 0.6]], fin: [["fillRect", a => a[0] === 0 && a[1] === 392 && a[2] === W]], air: [39, 392] },
-    minigolf: { bord: "#1F5E48", murs: [[["strokeRect", () => true], 0, 0, W, 480, 0.5, "semis"]], fin: [["strokeRect", () => true]] },
-    badminton: { murs: [[["fillRect", a4(0, 150, W, 176)], 0, 39, W, 283, 1]], fin: [["fillText", a => a[0] === "VOUS" || a[0] === "AUTOMATE"]], air: [39, 322] },
+    labyrinthe: { calque: [[["fillRect", a => a[2] === 192 && a[3] === 192], 0, 0, W, 480, 0.55, "semis", 1]], sol: [[0, 39, W, 441, 0.42]], fin: [["drawImage", plein]] },
+    basket: { calque: [[["fillRect", (a, c, l, k) => a[0] === 0 && a[1] === 0 && a[2] === W && k === 2], 0, 39, W, 261, 0.9]], fin: [["drawImage", plein]], air: [39, 298], sol: [[0, 338, W, 92, 0.55, 180]] },
+    penalty: { murs: [[["fillRect", a => a[0] === 0 && a[1] >= 185 && a[1] < 200 && a[2] === W], 0, 39, W, 151, 1, "", 1]], fin: [["roundRect", a => a[0] === -8 && a[1] === -9]], air: [39, 190], sol: [[0, 190, W, 262, 0.5, 40]] },
+    volley: { murs: [[["fillRect", a4(14, 130, 332, 196)], 14, 39, 332, 285, 1]], fin: [["fillText", a => a[0] === "VOUS"]], air: [39, 322], sol: [[14, 297, 332, 27, 0.6]] },
+    haies: { murs: [[["fillRect", a => a[0] === 0 && a[1] === 262 && a[2] === W], 0, 39, W, 223, 1]], fin: [["stroke", (a, c, l) => l === 3 && c === N]], air: [39, 262], sol: [[0, 262, W, 38, 0.6, 150]] },
+    etageres: { murs: [[["fillRect", (a, c, l, k) => a[0] === 0 && a[1] === 39 && a[2] === W], 0, 39, W, 366, 0.62]], fin: [["fillText", a => a[0] === "LOT URGENT"]], air: [39, 405], sol: [[0, 378, W, 27, 0.55]] },
+    pastilles: { murs: [[["drawImage", (a, c, l, k) => k === 1], 0, 39, W, 322, 0.8, "semis"]], sols: [[["drawImage", (a, c, l, k) => k === 1], 0, 39, W, 322, 0.5]], fin: [["drawImage", (a, c, l, k) => k === 1]] },
+    twirling: { murs: [[["fillRect", a4(46, 72, 268, 326)], 0, 39, W, 361, 1]], fin: [["roundRect", a => a[0] === 10 && a[1] === 447]], air: [39, 398], sol: [[0, 352, W, 46, 0.6, 250]], bords: [[26, 396, 26, 0, 0], [334, 396, 26, 1, 2]] },
+    tour: { murs: [[["fillRect", (a, c, l, k) => k === 1], 0, 39, W, 441, 0.9]], fin: [["translate", () => true], ["roundRect", a => a[2] === 150 && a[3] === 7]], air: [39, 440], sol: [[0, 400, W, 40, 0.6, 300]], bords: [[22, 438, 30, 0, 1], [338, 438, 30, 1, 0]] },
+    seringue: { murs: [[["drawImage", (a, c, l, k) => a[1] === 0 && a[2] === 39 && a[3] === W], 0, 39, W, 353, 0.6]], fin: [["fillRect", a => a[0] === 0 && a[1] === 392 && a[2] === W]], air: [39, 392], sol: [[0, 318, W, 74, 0.5, 230]] },
+    minigolf: { bord: "#1F5E48", murs: [[["strokeRect", () => true], 0, 0, W, 480, 0.5, "semis"]], sols: [[["strokeRect", () => true], 0, 39, W, 441, 0.55]], fin: [["strokeRect", () => true]] },
+    badminton: { murs: [[["fillRect", a4(0, 150, W, 176)], 0, 39, W, 283, 1]], fin: [["fillText", a => a[0] === "VOUS" || a[0] === "AUTOMATE"]], air: [39, 322], sol: [[0, 297, W, 26, 0.6]] },
     halterophilie: { fonds: (c, n) => n === 0, murs: [[["drawImage", plein], 0, 39, W, 250, 0.9]], fin: [["drawImage", plein]], air: [39, 250] },
-    handball: { fonds: (c, n) => n % 4 === 0, murs: [[["fillRect", a4(0, 89, W, 3.5)], 0, 39, W, 50, 1, "", 1, { cy: 0.8 }]], calqueSols: [[["fill", (a, c, l, k) => k === 1], 0, 131, W, 409, 0.8, -1160]], fin: [["fillRect", a4(0, 89, W, 3.5)]], lum: [39, 540], bords: [[14, 176, 34, 0, 0], [348, 178, 36, 1, 1], [30, 168, 24, 0, 2]] },
+    handball: { fonds: (c, n) => n % 4 === 0, murs: [[["fillRect", a4(0, 89, W, 3.5)], 0, 39, W, 50, 1, "", 1, { cy: 0.8 }]], calqueSols: [[["fill", (a, c, l, k) => k === 1], 0, 131, W, 409, 0.8, -1160]], fin: [["fillRect", a4(0, 89, W, 3.5)]], bords: [[14, 176, 34, 0, 0], [348, 178, 36, 1, 1], [30, 168, 24, 0, 2]] },
     velo: { debut: ["drawImage", (a, c, l, k, n) => n === 0], murs: [[["drawImage", (a, c, l, k, n) => n === 0], 0, 96, W, 250, 1]], fin: [["stroke", (a, c, l) => l === 2 && c === "rgba(255,251,242,.3)"]], air: [96, 330] },
     biathlon: { fonds: c => c.width === 720 || c.width === 1440, debut: ["drawImage", (a, c, l, k, n) => n >= 0], murs: [[["drawImage", (a, c, l, k, n) => n === 0], 0, 96, W, 250, 1]], fin: [["stroke", (a, c, l) => l === 1 && c === "rgba(122,99,201,.22)"], ["drawImage", (a, c, l, k, n) => n > 4 && a[3] === W]], air: [96, 330] },
     // La natation : au niveau 1, la halle du concours ; ensuite, un bassin en plein air dans le lieu du niveau (le mur de la halle laisse place au paysage,
     // en miroir une fois sur deux pour se raccorder), des accessoires sur la plage du fond, la matière du lieu au fond du bassin.
     natation: { eau: 1, calque: [0, 1].map(i => [["fillRect", (a, c, l, k, n, cv) => cv.width === 1440 && a4(0, 52, 720, 12)(a)], i * 360, 0, 360, 52, 1, "", 1, { cy: 0.8, flip: i }]),
-      calqueBords: [["fillRect", (a, c, l, k, n, cv) => cv.width === 1440 && a4(0, 61.5, 720, 2.5)(a)], [[182, 62, 22, 0, 0], [362, 62, 20, 1, 1], [542, 62, 22, 0, 2], [14, 62, 18, 1, 1]]], lum: [96, 404],
+      calqueBords: [["fillRect", (a, c, l, k, n, cv) => cv.width === 1440 && a4(0, 61.5, 720, 2.5)(a)], [[182, 62, 22, 0, 0], [362, 62, 20, 1, 1], [542, 62, 22, 0, 2], [14, 62, 18, 1, 1]]],
       sols: [[["fillRect", a => a[0] === 0 && a[2] === W && Math.abs(a[1] - 330.2) < 1], 0, 330, W, 42, 0.95, 261.5]], fin: [["stroke", (a, c, l) => l > 8 && c === N], ["fillRect", a4(0, 372, W, 32)]], reprise: ["fillRect", a4(0, 262, W, 110)] },
   };
   const P2 = typeof CanvasRenderingContext2D === "undefined" ? null : CanvasRenderingContext2D.prototype, GESTES = ["fillRect", "strokeRect", "fill", "stroke", "drawImage", "fillText", "roundRect", "translate"], vu = {};
@@ -297,14 +295,15 @@
     const etat = f => { ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; ctx.shadowColor = "rgba(0,0,0,0)"; f(); ctx.restore(); };
     // o (facultatif) : { clip : rayons d'une fenêtre arrondie, flip : en miroir, zoom, cx et cy : où cadrer dans le paysage, de 0 (gauche, haut) à 1 (droite, bas) }.
     const paysage = ([, x, y, l, h, a, s, , o]) => etat(() => { ctx.globalAlpha = a; const c = s ? D.semis : D.scene, hs = s ? 480 : HS, k = Math.max(l / W, h / hs) * (o && o.zoom || 1), sl = l / k, sh = h / k, e = c.width / W;
-      if (o) { if (o.clip) { ctx.beginPath(); P2.roundRect.call(ctx, x, y, l, h, o.clip); ctx.clip(); } if (o.flip) { ctx.translate(2 * x + l, 0); ctx.scale(-1, 1); } P2.drawImage.call(ctx, c, (W - sl) * (o.cx === undefined ? 0.5 : o.cx) * e, (hs - sh) * (o.cy === undefined ? 1 : o.cy) * e, sl * e, sh * e, x, y, l, h); return; }
+      if (o) { if (o.clip) { const z = new Path2D(); z.roundRect(x, y, l, h, o.clip); ctx.clip(z); } if (o.flip) { ctx.translate(2 * x + l, 0); ctx.scale(-1, 1); } P2.drawImage.call(ctx, c, (W - sl) * (o.cx === undefined ? 0.5 : o.cx) * e, (hs - sh) * (o.cy === undefined ? 1 : o.cy) * e, sl * e, sh * e, x, y, l, h); return; }
       P2.drawImage.call(ctx, c, (W - sl) / 2 * e, (s ? y : hs - sh) * e, sl * e, Math.min(sh, hs - (s ? y : 0)) * e, x, y, l, s ? Math.min(sh, hs - y) * k : h); });
     // La matière du sol : [repère, x, y, largeur, hauteur, force, horizon (perspective, facultatif)], posée juste après le geste repéré, sous les lignes du jeu.
-    const matiere = ([, x, y, l, h, a, yh]) => etat(() => { ctx.beginPath(); P2.rect.call(ctx, x, y, l, h); ctx.clip(); ctx.globalAlpha = a; P2.drawImage.call(ctx, D.sol(l, h, y, yh), x, y, l, h);
-      if (D.m === 3) { const t = calme ? 0 : performance.now() / 1000, u = (t * 6) % 360, w = (t * 3.4) % 312; ctx.globalAlpha = a * 0.9; for (let i = -1; i < Math.ceil(l / 360) + 1; i++) for (let j = -1; j < Math.ceil(h / 312) + 1; j++) P2.drawImage.call(ctx, D.resille(), x + i * 360 + u - 360, y + j * 312 + w - 312, 360, 312); } });
-    // La lumière du lieu et les accessoires de bord, juste avant les personnages : lum [y0, y1] (sinon air), bords [[x, y pied, taille, miroir, numéro]].
-    const ambiance = () => { const z = J.lum || J.air; if (z) etat(() => { ctx.globalAlpha = 1; P2.drawImage.call(ctx, D.lumiere(W, z[1] - z[0]), 0, z[0], W, z[1] - z[0]); });
-      if (J.bords) poserBords(J.bords); };
+    // Un seul drawImage, sans découpe : la toile de matière a la taille exacte de la zone (les reflets des fonds marins y sont peints, fixes).
+    const matiere = ([, x, y, l, h, a, yh]) => etat(() => P2.drawImage.call(ctx, D.sol(l, h, y, yh, a), x, y, l, h));
+    // Les accessoires de bord, juste avant les personnages : bords [[x, y pied, taille, miroir, numéro]]. La lumière du lieu est peinte une fois pour toutes
+    // dans le paysage et dans la matière du sol : aucune image de plus par trame.
+    // sol : la matière posée en fin de fond, quand le jeu peint son terrain d'un seul calque : [x, y, largeur, hauteur, force, horizon].
+    const ambiance = () => { (J.sol || []).forEach(q => matiere([0, ...q])); if (J.bords) poserBords(J.bords); };
     const poserBords = L => etat(() => { for (const [x, y, q, f, i] of L) { const k = q / 40; ctx.translate(x, y); ctx.scale(f ? -k : k, k); P2.drawImage.call(ctx, D.objet(i || 0), -32, -66, 64, 72); ctx.scale(f ? -1 / k : 1 / k, 1 / k); ctx.translate(-x, -y); } });
     const voler = () => { if (!J.air || calme) return; const [y0, y1] = J.air, h = y1 - y0 + 20, t = performance.now() / 1000, v = D.v; etat(() => { ctx.globalAlpha = 0.6; for (const [x, y, k, p] of D.grains) { const X = ((x + (v[2] * t + 9 * Math.sin(t * 0.7 + p)) * k) % 400 + 400) % 400 - 20, Y = ((y + v[1] * t * k) % h + h) % h + y0 - 10, q = (D.m === 5 ? 16 : 3.2 * v[3]) * k; if (Y > y0 + q && Y < y1 - q) P2.drawImage.call(ctx, D.grain, X - q / 2, Y - q / 2, q, q); } }); };
     for (const k of GESTES) { const brut = P2[k], coul = /^stroke/.test(k) ? "strokeStyle" : "fillStyle";
