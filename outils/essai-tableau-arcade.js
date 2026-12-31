@@ -11,7 +11,7 @@ const fake = {
 };
 const blobId = require.resolve('@vercel/blob', { paths: [R] }); require.cache[blobId] = { id: blobId, filename: blobId, loaded: true, exports: fake };
 const arcade = require(path.join(R, 'api/arcade.js')), stats = require(path.join(R, 'api/stats.js'));
-arcade.toutOuvert = true; // le calendrier des libérations a son banc : essai-arcade-lots.js
+arcade.toutOuvert = true; let lots = false; // le calendrier des libérations a son banc (essai-arcade-lots.js) ; ici, seul son affichage est contrôlé
 let simule = 0; arcade.maintenant = stats.maintenant = () => new Date(simule); const le = iso => { simule = new Date(iso).getTime(); };
 const pose = (f, o) => store.set(f, { body: JSON.stringify(o), etag: 'e' + (++etagN) }), C = 'poche-1234', A = 'administration-factice';
 const NOMS = Array.from({ length: 24 }, (_, i) => 'Essai' + String.fromCharCode(97 + i)), JEUX = [...arcade.salle.jeux.keys()];
@@ -48,7 +48,7 @@ async function format(QUI, b) {
   const m = x => QUI + ' ' + x, W = (p, ms) => p.waitForTimeout(ms), txt = (p, s) => p.textContent(s).then(x => x.replace(/[\u00a0\u202f]/g, ' '));
   const ouvrir = async () => {
     const p = await ctx.newPage(); p.on('pageerror', e => ok(false, m('erreur de page : ' + e.message)));
-    await p.addInitScript(([dec, j]) => { window.PharmacoArcadeToutOuvert = true; const D = Date, f = D.now.bind(D); window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(f() + dec); } static now() { return f() + dec; } }; localStorage.setItem('pharmacotechnie-enigme-2026', JSON.stringify({ code: 'poche-1234', prenom: j, jour: new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date()) })); }, [simule - Date.now(), NOMS[0]]);
+    await p.addInitScript(([dec, j, lots]) => { if (!lots) window.PharmacoArcadeToutOuvert = true; const D = Date, f = D.now.bind(D); window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(f() + dec); } static now() { return f() + dec; } }; localStorage.setItem('pharmacotechnie-enigme-2026', JSON.stringify({ code: 'poche-1234', prenom: j, jour: new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date()) })); }, [simule - Date.now(), NOMS[0], lots]);
     await p.goto(base + '/#tableau-de-bord'); await p.waitForSelector('#tdbCode', { timeout: 9000 }); await p.fill('#tdbCode', A); await p.keyboard.press('Enter'); await p.waitForSelector('.ta-vues', { timeout: 9000 }); await W(p, 900); return p;
   };
   const large = p => p.evaluate(() => { const r = document.querySelector('.tdb'), B = r.querySelector('.tdb-boite').getBoundingClientRect(); return r.scrollWidth <= r.clientWidth && document.documentElement.scrollWidth <= innerWidth && [...r.querySelectorAll('.tdb-corps .tdb-sec,.ta-reps,.ta-vues,.ta-b,.tdb-tuile')].every(e => { const x = e.getBoundingClientRect(); return !x.width || (x.left >= B.left - 1 && x.right <= B.right + 1 && (e.matches('.tdb-sec') || e.scrollWidth <= e.clientWidth + 1)); }); });
@@ -58,6 +58,11 @@ async function format(QUI, b) {
   // Avant l'ouverture : le concours d'abord, la vue arcade dit la date.
   vider(); le('2027-01-05T18:00:00+01:00'); let p = await ouvrir(); ok(await p.getAttribute('[data-volet="concours"]', 'aria-pressed') === 'true' && await p.$('#tdb-s-joueurs'), m('avant le 6 : le concours d\'office'));
   await p.click('[data-volet="arcade"]'); ok(/ouvre le mercredi 6 janvier 2027/.test(await txt(p, '.tdb-corps')) && await p.evaluate(() => document.activeElement.dataset.volet === 'arcade'), m('avant le 6 : la vue arcade dit la date, le foyer suit')); ok(/atelier des tournois true/.test(await txt(p, '#tdb-s-tournois')), m('avant le 6, sans partie : les tournois se préparent déjà, avec le code en mémoire')); await p.evaluate(() => localStorage.removeItem('pm-tdb-prefs')); await p.close();
+
+  // Bornes libérées par lots : le 9 janvier, neuf ouvertes ; les autres attendent, sans passer pour délaissées.
+  vider(); lots = true; const O9 = ['bowling', 'flipper', 'blisters', 'pastilles', 'ski', 'bobsleigh', 'sautski', 'hockey', 'patinage']; le('2027-01-09T12:00:00+01:00'); for (let i = 0; i < 4; i++) for (const x of O9.slice(0, 7)) await partie(i, x, 3 + i); p = await ouvrir();
+  const G = await txt(p, '.tdb-corps'), J0 = await p.evaluate(() => document.querySelector('.ta-al>div').textContent); ok(/^2 Jamais jouées/.test(J0), m('lots : jamais jouées, parmi les seules bornes ouvertes'), J0); ok(/Bornes jouées7 \/ 9/.test(G) && /9 bornes ouvertes sur 47/.test(G), m('lots : bornes jouées sur bornes ouvertes')); ok(/Eaux ?pas encore ouverte/.test(G) && /Neige et glace ?2,4 par borne, 5 bornes/.test(G), m('lots : moyennes sur les bornes ouvertes'), await txt(p, '.ta-dl'));
+  await p.click('[data-ta="tout"]'); const Z = await p.evaluate(() => [...document.querySelectorAll('#taB .ta-b')].map(e => /Ouvre le/.test(e.textContent))); ok(Z.length === 47 && Z.indexOf(true) === 9 && Z.slice(9).every(Boolean), m('lots : les bornes fermées en fin de grille, avec leur date')); await p.click('#taB [data-borne="caisses"]'); ok(/elle ouvre le 24 janvier/.test(await txt(p, '.tdb-pan')), m('lots : fiche d\'une borne fermée')); await p.evaluate(() => localStorage.removeItem('pm-tdb-prefs')); await p.close(); lots = false;
 
   // Salle vivante.
   await peupler(); le('2027-01-16T18:00:00+01:00'); plus = null; p = await ouvrir(); const T = (await appel({ code: A, tableau: true })).j;

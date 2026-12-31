@@ -12,7 +12,7 @@ window.PharmacoTableauArcade = o => {
   const MINI = 3, COUL = ["#7FC8E8", "#7FE3D8", "#EC7739", "#F2A7C3", "#ECD567", "#B9A6F0"]; // six disciplines, mêmes couleurs que arcade/classements.js
   const SEUIL_DUR = 0.5, SEUIL_FACILE = 0.5, SEUIL_REJOUE = 1.5; // réglages des signaux, à revoir sur des parties réelles
   const SIG = {
-    nul: ["Jamais jouées", "Aucune partie depuis l'ouverture.", "Jamais jouée"],
+    nul: ["Jamais jouées", "Ouvertes depuis un jour au moins, aucune partie.", "Jamais jouée"],
     dure: ["Trop dures ?", "Moins d'un joueur sur deux atteint le niveau 3.", "Trop dure ?"],
     facile: ["Trop faciles ?", "Un joueur sur deux ou plus au niveau 10.", "Trop facile ?"],
     quittee: ["Essayées, peu rejouées", "Moins de 1,5 partie par joueur.", "Peu rejouée"],
@@ -22,9 +22,11 @@ window.PharmacoTableauArcade = o => {
     p: ["parties jouées", (a, b) => b.p - a.p], m: ["les moins jouées", (a, b) => a.p - b.p], j: ["joueurs", (a, b) => (b.su ? b.x.j : 0) - (a.su ? a.x.j : 0)],
     d: ["les plus dures", (a, b) => (a.su ? a.r3 : 9) - (b.su ? b.r3 : 9)], t: ["nom", () => 0],
   };
-  let A = null, P = null, L = [], tri = "p", dis = -1, sig = "", cherche = "", tout = false, voile = false, racine = null;
+  let A = null, P = null, L = [], tri = "p", dis = -1, sig = "", cherche = "", tout = false, voile = false, racine = null, jourJ = "";
 
   /* ---------- Relevé ---------- */
+  // Bornes libérées par lots (table PharmacoArcadeLots, arcade/donnees.js) : date d'ouverture d'une borne, et si elle est encore fermée au jour du serveur.
+  const ouvreLe = n => (window.PharmacoArcadeToutOuvert || !window.PharmacoArcadeDate ? "" : window.PharmacoArcadeDate(n)), clair = d => Number(d.slice(8)) + (Number(d.slice(8)) === 1 ? "er" : "") + " " + ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"][d.slice(5, 7) - 1];
   const joursP = () => Object.keys(A.jours).filter(d => dans(d, P)).sort(), sur = d => A.jours[d].j >= MINI; // journée assez fréquentée pour être détaillée
   function relever() {
     voile = joursP().length > 0 && !joursP().some(sur); // aucune journée détaillable sur la période : parties par borne masquées, et non nulles
@@ -32,17 +34,17 @@ window.PharmacoTableauArcade = o => {
     const vues = Q.flatMap(([, B], i) => B.map(n => [n, i])), connues = new Set(vues.map(x => x[0]));
     JEUX.map(g => g.n).concat(Object.keys(A.jeux)).forEach(n => { if (!connues.has(n)) { connues.add(n); vues.push([n, -1]); } });
     return vues.map(([n, i]) => {
-      const x = A.jeux[n] || { p: 0, j: 0 }, su = x.j >= MINI && Array.isArray(x.n), b = { n, i, x, su, d: i < 0 ? "" : Q[i][0], k: i < 0 ? "#C9BEDF" : COUL[i % 6], t: T[n] ? T[n].t : n, ph: T[n] ? T[n].p : "" };
+      const x = A.jeux[n] || { p: 0, j: 0 }, su = x.j >= MINI && Array.isArray(x.n), b = { n, i, x, su, d: i < 0 ? "" : Q[i][0], k: i < 0 ? "#C9BEDF" : COUL[i % 6], t: T[n] ? T[n].t : n, ph: T[n] ? T[n].p : "", o: ouvreLe(n) }; b.f = b.o > jourJ; // f : encore fermée
       b.p = su ? som(J.map(d => (A.jours[d].b || {})[n] || 0)) : 0; b.r3 = su ? x.n[2] / x.j : null; b.r10 = su ? x.n[9] / x.j : null; b.rj = su ? x.p / x.j : null;
-      b.s = !x.p ? "nul" : !su ? "" : b.r3 < SEUIL_DUR ? "dure" : b.r10 >= SEUIL_FACILE ? "facile" : b.rj < SEUIL_REJOUE ? "quittee" : "";
+      b.s = b.f || (!x.p && b.o === jourJ) ? "" : !x.p ? "nul" : !su ? "" : b.r3 < SEUIL_DUR ? "dure" : b.r10 >= SEUIL_FACILE ? "facile" : b.rj < SEUIL_REJOUE ? "quittee" : "";
       return b;
     });
   }
-  const triees = () => { const q = simple(cherche).trim(); return L.filter(b => (dis < 0 || b.i === dis) && (!sig || b.s === sig) && (!q || simple(b.t).includes(q))).sort((a, b) => TRIS[tri][1](a, b) || parT(a, b)); };
+  const triees = () => { const q = simple(cherche).trim(); return L.filter(b => (dis < 0 || b.i === dis) && (!sig || b.s === sig) && (!q || simple(b.t).includes(q))).sort((a, b) => a.f - b.f || (a.f ? a.o.localeCompare(b.o) : 0) || TRIS[tri][1](a, b) || parT(a, b)); }; // les bornes fermées toujours en fin
 
   /* ---------- Morceaux ---------- */
   const img = b => '<img src="arcade/ecrans/' + b.n + '.webp" alt="" loading="lazy" decoding="async">';
-  const combien = b => (b.su ? "<b>" + (voile ? "Parties masquées" : pl(b.p, "partie", "parties")) + "</b>, " + pl(b.x.j, "joueur", "joueurs") : b.x.p ? "Moins de trois joueurs" : "Aucun joueur");
+  const combien = b => (b.f ? "Ouvre le " + clair(b.o) : b.su ? "<b>" + (voile ? "Parties masquées" : pl(b.p, "partie", "parties")) + "</b>, " + pl(b.x.j, "joueur", "joueurs") : b.x.p ? "Moins de trois joueurs" : "Aucun joueur");
   const carte = b => '<button type="button" class="ta-b' + (b.x.p ? "" : " nul") + '" data-borne="' + h(b.n) + '" style="--k:' + b.k + '">' + img(b) + "<span><strong>" + h(b.t) + '</strong><span class="c">' + combien(b) + "</span>"
     + (b.su ? '<span class="ta-e" aria-hidden="true">' + b.x.n.map(v => '<i class="' + (v ? "" : "z") + '" style="height:' + pc(v, b.x.j) + '%"></i>').join("") + '</span><span class="ta-sr">' + pc(b.x.n[2], b.x.j) + " % des joueurs ont atteint le niveau 3.</span>" : "")
     + (b.s ? '<span class="ta-s" data-s="' + b.s + '">' + SIG[b.s][2] + "</span>" : "") + "</span></button>";
@@ -66,21 +68,21 @@ window.PharmacoTableauArcade = o => {
 
   /* ---------- La vue ---------- */
   function sections(donnees, periode, i, auj) {
-    A = donnees; P = periode;
+    A = donnees; P = periode; jourJ = auj;
     if (!A) return sec("🕹️", "Salle d'arcade", "", '<p class="tdb-off">Le serveur de la salle n\'a pas répondu : aucun chiffre à montrer. « Actualiser », en bas du tableau, le redemande.</p>', i, "a-bornes");
     if (!A.joueurs) return sec("🕹️", "Salle d'arcade", "", '<p class="tdb-vide">' + (auj < "2027-01-06" ? "La salle ouvre le mercredi 6 janvier 2027 à 0 h. Les chiffres paraîtront avec les premières parties." : "Aucune partie pour l'instant.") + "</p>", i, "a-bornes");
     L = relever();
-    const J = joursP(), S = J.filter(d => A.jours[d].t !== null), t = som(S.map(d => A.jours[d].t)), q = som(S.map(d => A.jours[d].p)), mu = J.length - S.length, mj = J.filter(d => !sur(d)).length, jouees = L.filter(b => b.x.p).length;
-    const D = (A.q || []).map(([nom, B], k) => ({ nom, k, n: B.length, p: som(L.filter(b => b.i === k).map(b => b.p)) })).sort((a, b) => b.p / b.n - a.p / a.n), mx = Math.max(0.1, ...D.map(d => d.p / d.n));
+    const J = joursP(), S = J.filter(d => A.jours[d].t !== null), t = som(S.map(d => A.jours[d].t)), q = som(S.map(d => A.jours[d].p)), mu = J.length - S.length, mj = J.filter(d => !sur(d)).length, jouees = L.filter(b => b.x.p).length, ouvertes = L.filter(b => !b.f || b.x.p).length;
+    const D = (A.q || []).map(([nom, B], k) => ({ nom, k, n: L.filter(b => b.i === k && !b.f).length, p: som(L.filter(b => b.i === k).map(b => b.p)) })), moy = d => (d.n ? d.p / d.n : -1); D.sort((a, b) => moy(b) - moy(a)); const mx = Math.max(0.1, ...D.map(moy));
     const masque = mj ? " " + (mj === J.length ? "Sur cette période, aucune journée n'a réuni trois joueurs : les parties par borne sont masquées." : pl(mj, "journée", "journées") + " à moins de trois joueurs, non " + (mj > 1 ? "comptées" : "comptée") + " borne par borne.") : "";
     let s = '<div class="ta-reps">' + tuile("t2", "Joueurs venus", nb(A.joueurs), "depuis l'ouverture") + tuile("t3", "Parties", nb(som(J.map(d => A.jours[d].p))), "sur la période")
-      + tuile("t4", "Temps de jeu", q ? heures(t) : "–", (q ? Math.round(t / q) + " s par partie" : "sur la période") + (mu ? ", hors " + pl(mu, "jour", "jours") + " à moins de trois joueurs" : "")) + tuile("t5", "Bornes jouées", jouees + '<span class="ta-sur"> / ' + L.length + "</span>", "depuis l'ouverture") + "</div>";
+      + tuile("t4", "Temps de jeu", q ? heures(t) : "–", (q ? Math.round(t / q) + " s par partie" : "sur la période") + (mu ? ", hors " + pl(mu, "jour", "jours") + " à moins de trois joueurs" : "")) + tuile("t5", "Bornes jouées", jouees + '<span class="ta-sur"> / ' + ouvertes + "</span>", ouvertes < L.length ? pl(ouvertes, "borne ouverte", "bornes ouvertes") + " sur " + L.length : "depuis l'ouverture") + "</div>";
     s += sec("🔎", "À surveiller", "Des bornes à revoir ou à mettre en avant, d'après toutes les parties depuis l'ouverture. Trop dure, trop facile et peu rejouée : à partir de trois joueurs. Un toucher ouvre la fiche.", suivi(), i++, "a-suivi");
     s += sec("🕹️", "Les " + L.length + " bornes", "Parties de la période. Petites barres : part des joueurs arrivés à chaque niveau, de 1 à 10, depuis l'ouverture." + masque,
       (D.length ? '<div class="ta-ch" role="group" aria-label="Discipline"><button type="button" data-ta="dis" data-d="-1" aria-pressed="' + (dis < 0) + '">Toutes</button>' + A.q.map(([n], k) => '<button type="button" data-ta="dis" data-d="' + k + '" aria-pressed="' + (dis === k) + '" style="--k:' + COUL[k % 6] + '"><i></i>' + h(n) + "</button>").join("") + "</div>" : "")
       + '<div class="ta-o"><label for="taTri">Trier par</label><select id="taTri">' + Object.entries(TRIS).map(([k, x]) => '<option value="' + k + '"' + (k === tri ? " selected" : "") + ">" + x[0] + "</option>").join("") + '</select><input type="search" id="taQ" placeholder="Chercher une borne" aria-label="Chercher une borne" value="' + h(cherche) + '"></div><div id="taB">' + grille() + "</div>", i++, "a-bornes");
     s += '<div class="tdb-grille g2">' + sec("📈", "Parties par jour", "Toute la salle, administrateur compris.", parJour(d => A.jours[d].p, x => { const y = A.jours[x.d]; return pl(x.v, "partie", "parties") + (y ? "<br>" + (y.j >= MINI ? pl(y.j, "joueur", "joueurs") + (y.t ? "<br>" + heures(y.t) : "") : "Moins de trois joueurs, temps masqué") : ""); }), i++, "a-jours")
-      + (D.length ? sec("⚖️", "Par discipline", "Parties par borne en moyenne, sur la période : les disciplines n'ont pas toutes le même nombre de bornes.", voile ? '<p class="tdb-vide">Masqué : aucune journée de la période n\'a réuni trois joueurs.</p>' : '<div class="ta-dl">' + D.map(d => '<div style="--k:' + COUL[d.k % 6] + '"><i></i><span>' + h(d.nom) + "</span><em>" + dec(d.p / d.n, 1) + " par borne, " + pl(d.n, "borne", "bornes") + '</em><div class="p"><u style="width:' + (100 * d.p / d.n / mx).toFixed(1) + '%"></u></div></div>').join("") + "</div>", i++, "a-dis") : "") + "</div>";
+      + (D.length ? sec("⚖️", "Par discipline", "Parties par borne en moyenne, sur la période : seules les bornes ouvertes comptent, et une borne ouverte plus tard a eu moins de temps pour être jouée.", voile ? '<p class="tdb-vide">Masqué : aucune journée de la période n\'a réuni trois joueurs.</p>' : '<div class="ta-dl">' + D.map(d => '<div style="--k:' + COUL[d.k % 6] + '"><i></i><span>' + h(d.nom) + "</span><em>" + (d.n ? dec(moy(d), 1) + " par borne, " + pl(d.n, "borne", "bornes") : "pas encore ouverte") + '</em><div class="p"><u style="width:' + (100 * Math.max(0, moy(d)) / mx).toFixed(1) + '%"></u></div></div>').join("") + "</div>", i++, "a-dis") : "") + "</div>";
     const H = Array.isArray(A.heures) && A.heures.length === 24 && som(A.heures) ? A.heures : null, C = Array.isArray(A.coupes) ? A.coupes : null, bloc = [];
     if (H) bloc.push(sec("🕒", "À quelle heure joue-t-on ?", "Parties finies à chaque heure (heure de Paris), tous les jours réunis depuis l'ouverture.", colonnes(H.map((v, k) => ({ l: k % 6 ? "\u00a0" : k + " h", v, txt: "", tip: "<b>" + k + " h</b><br>" + pl(v, "partie", "parties") })), "arc"), i++, "a-heures"));
     if (C) { const V = C.filter(x => x[1]).sort((a, b) => b[1] - a[1]), peu = C.filter(x => x[1] === null).length, zero = C.filter(x => x[1] === 0).length;
@@ -94,17 +96,17 @@ window.PharmacoTableauArcade = o => {
 
   /* ---------- Fiche d'une borne ---------- */
   function phrase(b) {
-    const x = b.x; if (!x.p) return "Personne n'y a encore joué depuis l'ouverture. À mettre en avant, ou son affiche n'attire pas.";
+    const x = b.x; if (b.f) return "Encore fermée : elle ouvre le " + clair(b.o) + " à 0 h."; if (!x.p) return "Personne n'y a encore joué. À mettre en avant, ou son affiche n'attire pas.";
     if (!b.su) return "Moins de trois joueurs depuis l'ouverture : parties, niveaux et durée restent masqués, pour ne désigner personne.";
     const c = x.n.slice(1).map((v, k) => [x.n[k] - v, k + 1]).sort((a, z) => z[0] - a[0])[0], a = (v, n) => (v ? v + " sur " + x.j + (v > 1 ? " ont" : " a") : "aucun n'a") + " atteint le niveau " + n;
     return (b.s === "dure" ? "Borne peut-être trop dure. " : b.s === "facile" ? "Borne peut-être trop facile. " : b.s === "quittee" ? "Borne essayée, mais peu rejouée. " : "") + "Sur " + x.j + " joueurs, " + a(x.n[2], 3) + ", " + a(x.n[9], 10) + "."
       + (c[0] > 1 ? " Le plus gros décrochage est au niveau " + c[1] + " : " + c[0] + " joueurs n'ont pas atteint le suivant." : "");
   }
   function fiche(n) {
-    const b = L.find(x => x.n === n), O = triees(), k = O.findIndex(x => x.n === n); if (!b) return; const x = b.x, r = 1 + L.filter(y => y.p > b.p).length, av = O[k - 1], ap = k < 0 ? null : O[k + 1];
+    const b = L.find(x => x.n === n), O = triees(), k = O.findIndex(x => x.n === n); if (!b) return; const x = b.x, r = 1 + L.filter(y => y.p > b.p).length, nO = L.filter(y => !y.f).length, av = O[k - 1], ap = k < 0 ? null : O[k + 1];
     const nav = (y, t) => '<button type="button" class="tdb-btn disc" ' + (y ? 'data-borne="' + h(y.n) + '" aria-label="' + t + " : " + h(y.t) + '"' : "disabled") + ">" + t + "</button>";
-    o.panneau('<header class="tdb-pan-t ta-ft" style="--bc:' + b.k + '">' + img(b) + '<div class="id"><h2>' + h(b.t) + "</h2><p>" + h([b.d, b.ph].filter(Boolean).join(". ")) + '</p></div><button type="button" class="tdb-pan-x" aria-label="Fermer">×</button></header><div class="tdb-pan-c ta-f"><p class="ta-lire">' + h(phrase(b)) + "</p>"
-      + (b.su ? '<div class="tdb-reps r4">' + repere("Parties", voile ? "–" : nb(b.p), voile ? "masquées sur la période" : b.p ? r + (r > 1 ? "e" : "re") + " sur " + L.length + ", sur la période" : "sur la période") + repere("Joueurs", x.j, pc(x.j, A.joueurs) + " % des joueurs venus") + repere("Parties par joueur", dec(b.rj, 1), "depuis l'ouverture") + repere("Durée d'une partie", Math.round(x.t / x.p) + " s", "en moyenne") + "</div>"
+    o.panneau('<header class="tdb-pan-t ta-ft" style="--bc:' + b.k + '">' + img(b) + '<div class="id"><h2>' + h(b.t) + "</h2><p>" + h([b.d, b.ph].filter(Boolean).join(". ") + (b.o && !b.f ? " Ouverte le " + clair(b.o) + "." : "")) + '</p></div><button type="button" class="tdb-pan-x" aria-label="Fermer">×</button></header><div class="tdb-pan-c ta-f"><p class="ta-lire">' + h(phrase(b)) + "</p>"
+      + (b.su ? '<div class="tdb-reps r4">' + repere("Parties", voile ? "–" : nb(b.p), voile ? "masquées sur la période" : b.p ? r + (r > 1 ? "e" : "re") + " sur " + nO + ", sur la période" : "sur la période") + repere("Joueurs", x.j, pc(x.j, A.joueurs) + " % des joueurs venus") + repere("Parties par joueur", dec(b.rj, 1), "depuis l'ouverture") + repere("Durée d'une partie", Math.round(x.t / x.p) + " s", "en moyenne") + "</div>"
         + '<h4 class="tdb-h4">Parties par jour</h4>' + parJour(d => (sur(d) ? (A.jours[d].b || {})[n] || 0 : null), y => (y.v === null ? "Moins de trois joueurs dans la salle : masqué" : pl(y.v, "partie", "parties"))) + (joursP().some(d => !sur(d)) ? '<p class="tdb-note">Les journées à moins de trois joueurs dans la salle sont masquées.</p>' : "")
         + '<div class="tdb-grille g2b"><div><h4 class="tdb-h4">Joueurs arrivés à chaque niveau</h4>' + colonnes(x.n.map((v, q) => ({ l: String(q + 1), v, txt: String(v), tip: "<b>Niveau " + (q + 1) + "</b><br>" + v + " sur " + x.j + ", " + pc(v, x.j) + " %" })), "arc") + '</div><div><h4 class="tdb-h4">Niveau où finissent les parties</h4>' + colonnes((x.e || []).map((v, q) => ({ l: String(q + 1), v, txt: String(v), tip: "<b>Niveau " + (q + 1) + (q === 9 ? " et au-delà" : "") + "</b><br>" + pl(v, "partie", "parties") })), "arc") + '</div></div><p class="tdb-note">Niveaux : depuis l\'ouverture. Un arrêt choisi par le joueur compte comme une fin de partie.</p>' : "")
       + '</div><footer class="tdb-pan-p">' + nav(av, "Précédente") + nav(ap, "Suivante") + "</footer>", b.t);
