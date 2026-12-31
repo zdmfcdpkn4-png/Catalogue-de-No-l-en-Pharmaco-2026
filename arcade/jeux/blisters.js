@@ -701,7 +701,7 @@
     cv.addEventListener("pointerdown", bas); cv.addEventListener("pointermove", bouge); cv.addEventListener("pointerup", leve); cv.addEventListener("pointercancel", perdu); window.addEventListener("keydown", appui); window.addEventListener("keyup", relache); window.addEventListener("blur", lache);
     const retirer = () => { window.removeEventListener("keydown", appui); window.removeEventListener("keyup", relache); window.removeEventListener("blur", lache); };
 
-    let vue = -1; const annonceScore = (v, e) => { v = Math.min(v, 3000 * p.coef); e = Math.round(e || v); if (v === dit && e === vue) return; dit = v; vue = e; if (opt.onScore) try { opt.onScore(v, e); } catch (e) {} };
+    let vue = -1; const annonceScore = (v, e) => { v = Math.min(v, 3000 * p.coef); e = Math.floor((e || v) / 10) * 10; if (v === dit && e === vue) return; dit = v; vue = e; if (opt.onScore) try { opt.onScore(v, e); } catch (e) {} };
     function finir() {
       clos = true; lache(); vib(s.reussi ? "bravo" : "fin"); const st = s.st, d = [], pl = (k, a, b) => k + " " + (k > 1 ? b : a);
       if (!s.reussi) d.push(s.panne, "objectif à " + Math.floor(100 * avance(s)) + " %"); d.push(pl(st.alveoles, "alvéole percée", "alvéoles percées")); if (st.serie > 2) d.push("série de " + st.serie + " sans plateau"); if (st.traits) d.push(pl(st.traits, "plaquette vidée d'un trait", "plaquettes vidées d'un trait")); if (st.visees) d.push(pl(st.visees, "tir direct dans l'or", "tirs directs dans l'or")); if (s.reussi && !s.perdus) d.push("aucun comprimé perdu"); if (s.reussi) d.push("pour gagner plus : " + (s.perdus ? "aucun comprimé perdu" : s.style < 0.6 * p.st0 ? "visez l'or et videz d'un trait" : "allez plus vite"));

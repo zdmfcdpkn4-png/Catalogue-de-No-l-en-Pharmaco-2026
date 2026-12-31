@@ -135,7 +135,7 @@
   ];
   const CIBLE_PATRON = { automate: "Abattre l'automate", colis: "Ouvrir le colis monstre", chariot: "arrêter le chariot", coffre: "Ouvrir le coffre" };
   const TOURNEES = ["le préparatoire", "la réserve", "le sas", "l'autoclave", "l'automate", "le froid", "le quai", "la nuit", "le colis", "l'inventaire", "l'aimant", "l'aiguillage", "la rotation", "le tourniquet", "la pesée", "le coffre", "les matières", "le monte-charge", "le coup de feu", "la libération"].map((x, i) => [x, i]);
-  const arr10 = v => Math.round(v / 10) * 10, maj1 = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const maj1 = t => t.charAt(0).toUpperCase() + t.slice(1);
   function plan(n) {
     n = Math.max(0, Math.floor(n) || 0);
     let p;
