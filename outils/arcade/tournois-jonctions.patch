@@ -1,0 +1,142 @@
+diff --git a/api/arcade.js b/api/arcade.js
+index 0590b34..3e85c18 100644
+--- a/api/arcade.js
++++ b/api/arcade.js
+@@ -32,6 +32,7 @@ const fs = require('fs');
+ const path = require('path');
+ const { get, put } = require('@vercel/blob');
+ const Restreint = require('./_restreint.js');
++const Tournois = require('./_tournois.js'); // tournois à poules et élimination (31 décembre) : clé facultative o du magasin
+ 
+ const FILE = 'arcade.json';
+ const OUVRE = '2027-01-06'; // la salle ouvre le 6 janvier, tous les jeux du concours clos ; l'annonce du 1er est une simple affiche
+@@ -70,7 +71,7 @@ async function lireSalle() {
+   const r = await get(FILE, LECTURE);
+   if (!r || r.statusCode !== 200) return { S: vide(), etag: null };
+   const S = JSON.parse((await new Response(r.stream).text()) || 'null') || vide();
+-  return { S: { j: S.j || {}, t: S.t || {}, x: Array.isArray(S.x) ? S.x : [], d: S.d || {} }, etag: etiquette(r.blob.etag) };
++  return { S: { j: S.j || {}, t: S.t || {}, x: Array.isArray(S.x) ? S.x : [], d: S.d || {}, ...(S.o ? { o: S.o } : {}) }, etag: etiquette(r.blob.etag) };
+ }
+ function ecrireSalle(S, etag) {
+   const opts = { access: 'private', contentType: 'application/json', cacheControlMaxAge: 60 };
+@@ -154,7 +155,7 @@ const classer = (S, jour) => {
+   return { q: DISCIPLINES, j: J.sort((a, b) => som(b[1]) - som(a[1]) || b[10] - a[10]).map(x => [...x.slice(0, 10), x[11], R.map((l, n) => rang(x[12], n))]), r: R, e: E,
+     d: D.slice(-14).map(d => [d, S.d[d].p]), n: [Object.values(S.j).filter(x => Object.keys(x.s || {}).length).length, D.reduce((t, d) => t + S.d[d].p, 0)] };
+ };
+-const vue = (S, jour) => ({ t: tables(S), g: grand(S), c: championnat(S), w: semaine(S, jour), q: DISCIPLINES });
++const vue = (S, jour) => ({ t: tables(S), g: grand(S), c: championnat(S), w: semaine(S, jour), q: DISCIPLINES, ...(S.o ? { o: Tournois.vue(S, handler.maintenant()) } : {}) });
+ // Détails de chaque joueur (k) : pour un joueur connecté seulement (choix du pharmacien, 31 décembre), jamais dans la lecture publique.
+ const vueJoueur = (S, jour) => ({ ...vue(S, jour), k: classer(S, jour) });
+ const refusee = (S, i) => REFUS.includes(i) || S.x.includes(i);
+@@ -189,6 +190,13 @@ const handler = async (req, res) => {
+     // Administration : relire, effacer des initiales ou les lignes d'un joueur, compléter la liste refusée. À toute date.
+     if (memeCode(b.code, process.env.ADMIN_CODE)) {
+       if (b.lire === true) { const S = (await lireSalle()).S; return res.status(200).json({ ok: true, joueurs: Object.keys(S.j).length, lignes: Object.values(S.t).reduce((t, L) => t + L.length, 0), refus: S.x, ...vueJoueur(S, jour) }); }
++      // Tournois : { tournoi: { faire: "lire" | "creer" | "modifier" | "publier" | "retirer-annonce" | "inscrits" | "tirer" | "poules" | "supprimer", … } }.
++      if (b.tournoi && typeof b.tournoi === 'object') {
++        const date = handler.maintenant(); if (b.tournoi.faire === 'lire') return res.status(200).json(Tournois.lireTout((await lireSalle()).S, date));
++        const id = crypto.randomBytes(5).toString('hex'), graine = crypto.randomInt(2 ** 32);
++        const r = await modifier(S => { const x = Tournois.administrer(S, b.tournoi, date, OUVRE, id, graine); return x.e ? { fin: () => x } : { ok: () => ({ ...Tournois.lireTout(S, date), ...x.ok }) }; });
++        return r.e ? res.status(400).json({ error: r.e }) : res.status(200).json(r);
++      }
+       if (b.tableau === true) return res.status(200).json({ ok: true, ...relever((await lireSalle()).S) });
+       const R = Array.isArray(b.refuser) ? b.refuser.map(x => String(x).toUpperCase()) : null, E = b.effacer && typeof b.effacer === 'object' ? b.effacer : null;
+       const ini = E && typeof E.initiales === 'string' ? E.initiales.toUpperCase() : '', qui = E && typeof E.joueur === 'string' ? (E.groupe ? 'r:' : '') + norm(E.joueur.trim()) : '';
+@@ -214,6 +222,18 @@ const handler = async (req, res) => {
+     if (b.action === 'salle') return res.status(200).json(vueJoueur((await lireSalle()).S, jour));
+     if (b.action === 'stats') { const S = (await lireSalle()).S, f = S.j[sienne(S, qui)] || {}; return res.status(200).json({ s: f.s || {}, ...(f.i ? { i: f.i } : {}), ...(f.h ? { h: f.h } : {}) }); }
+ 
++    // Tournois : lecture (« tournois »), puis inscription, retrait, essai lancé, résultat (api/_tournois.js).
++    if (b.action === 'tournois') { const S = (await lireSalle()).S; return res.status(200).json({ o: Tournois.vue(S, handler.maintenant(), Tournois.uidDe(qui)) }); }
++    if (Tournois.ACTIONS.includes(b.action)) {
++      const date = handler.maintenant(), i = b.initiales === undefined ? '' : String(b.initiales).toUpperCase(); if (i && !INITIALES.test(i)) return res.status(400).json({ error: 'initiales' });
++      const r = await modifier(S => {
++        suivre(S, qui);
++        if (b.action === 'inscrire' && !(S.j[k] && S.j[k].i) && i) { if (refusee(S, i)) return { fin: () => ({ e: 'initiales' }) }; if (prise(S, i, k)) return { fin: () => ({ e: 'prises' }) }; if (S.j[k] || Object.keys(S.j).length < MAX_JOUEURS) fiche(S, qui).i = i; }
++        const x = Tournois.joueur(S, b, qui, date); return x.e ? { fin: () => x } : { ok: () => ({ o: Tournois.vue(S, date, Tournois.uidDe(qui)), ...(x.ok === true ? {} : x.ok) }) };
++      });
++      return r.e ? res.status(400).json({ error: r.e }) : res.status(200).json(r);
++    }
++
+     const jeu = typeof b.jeu === 'string' ? b.jeu : '', coupe = estCoupe(jeu);
+     if (!coupe && !estBorne(jeu)) return res.status(400).json({ error: 'jeu' });
+     if (!entier(b.niveau, 1, coupe ? CIRCUITS.length : NIV_MAX) || !entier(b.score, 0, plafond(jeu, b.niveau)) || b.score % 10) return res.status(400).json({ error: 'score' });
+diff --git a/arcade/module.js b/arcade/module.js
+index d4ce879..ede70d3 100644
+--- a/arcade/module.js
++++ b/arcade/module.js
+@@ -16,6 +16,9 @@ window.PharmacoArcadeModule = function (page, scores) {
+   const q = s => page.querySelector(s), tete = q(".arc-tete"), pan = q("#arc-palmares"), salle = window.PharmacoSalle(tete, scores), O = [...page.querySelectorAll(".arc-ong [role=tab]")];
+   const S = q("#ja-salle"); S.setAttribute("role", "tabpanel"); S.setAttribute("aria-labelledby", "arc-o-jouer"); S.removeAttribute("aria-label");
+ 
++  /* ---------- Tournois construits par l'administration (tournois.js) : rien tant qu'aucun n'est annoncé, rien non plus si le fichier manque ---------- */
++  [["link", { rel: "stylesheet", href: "arcade/tournois.css" }], ["script", { src: "arcade/tournois.js", onload: () => window.PharmacoTournois(tete, salle, scores) }]].forEach(([t, o]) => document.head.append(Object.assign(document.createElement(t), o)));
++
+   /* ---------- Les deux entrées ---------- */
+   let derniere = "ski"; const A = q(".arc-a"), R = q(".arc-b");
+   if (!salle.retro) q(".arc-deux").hidden = true;
+diff --git a/arcade/salle.js b/arcade/salle.js
+index 42064df..396fc59 100644
+--- a/arcade/salle.js
++++ b/arcade/salle.js
+@@ -408,9 +408,16 @@ async function coupes(circuit) {
+   const b = $("#ja-cp"); if (partie || vient || b.disabled) return; b.disabled = true; let ok = true;
+   try { await Promise.all([script("PharmacoCoupes", "arcade/coupe.js"), script("PharmacoRegles", "arcade/regles.js"), mise(), document.getElementById("cp-css") || new Promise(f => { const l = document.createElement("link"); l.id = "cp-css"; l.rel = "stylesheet"; l.href = "arcade/coupe.css"; l.onload = l.onerror = f; document.head.append(l); })]); } catch (e) { ok = false; }
+   b.disabled = false; if (partie || absent()) return; if (!ok) { b.textContent = "Indisponible : réessayez"; setTimeout(() => (b.textContent = "Coupes et championnat"), 2600); return; }
+-  partie = { cp: 1 }; musique(); const moteur = g => PharmacoArcadeNiveaux[g.n];
+-  PharmacoCoupes.ouvrir({ z: $("#ja-hs"), jeux: JEUX, h, sym, calme, prudent, charger, moteur, atteint, fermer, disque: k => disque(MD[4 - k]), clavier: f => { clavier = f; }, lire: scores.coupes, garder: scores.garderCoupes, equipe: scores.commun() ? scores.championnat : null, circuit: typeof circuit === "number" ? circuit : null,
+-    lancer: (g, n, o, fin) => { partie = { g, n, total: 0, memoire: {}, stats: {}, t: 0, elan: o.elan, titre: o.titre, dire: o.dire, coupe: fin, suite: true }; const moi = partie, x = o.titre.match(/\d+/); sonner("preparer", g.n, n); leverRideau(0, h(g.t), () => { if (partie !== moi) return; g.n === "pharmadoku" ? enquete() : niveau(); }, x && x[0]); }, inscrire: (g, total, c, med) => { partie = null; resultat(Object.assign(g, { rejouer: () => coupes(c - 1) }), total, c, med); } });
++  partie = { cp: 1 }; musique();
++  PharmacoCoupes.ouvrir(Object.assign(preter(), { lire: scores.coupes, garder: scores.garderCoupes, equipe: scores.commun() ? scores.championnat : null, circuit: typeof circuit === "number" ? circuit : null,
++    inscrire: (g, total, c, med) => { partie = null; resultat(Object.assign(g, { rejouer: () => coupes(c - 1) }), total, c, med); } }));
++}
++// Ce que la salle prête aux coupes et aux tournois (tournois.js) : son écran, ses jeux, et le lanceur d'une épreuve isolée.
++const preter = () => ({ z: $("#ja-hs"), jeux: JEUX, h, sym, calme, prudent, charger, moteur: g => PharmacoArcadeNiveaux[g.n], atteint, fermer, disque: k => disque(MD[4 - k]), clavier: f => { clavier = f; },
++    lancer: (g, n, o, fin) => { partie = { g, n, total: 0, memoire: {}, stats: {}, t: 0, elan: o.elan, titre: o.titre, dire: o.dire, coupe: fin, suite: true }; const moi = partie, x = o.titre.match(/\d+/); sonner("preparer", g.n, n); leverRideau(0, h(g.t), () => { if (partie !== moi) return; g.n === "pharmadoku" ? enquete() : niveau(); }, x && x[0]); } });
++async function epreuves(f) {
++  if (partie || vient) return; partie = { cp: 1 }; try { await Promise.all([script("PharmacoRegles", "arcade/regles.js"), mise()]); } catch (e) { partie = null; return; }
++  if (absent()) { partie = null; return; } musique(); f(preter());
+ }
+ $("#ja-cp").onclick = () => coupes();
+ addEventListener("pharmaco-joueur", () => { regle(); if (!partie) rafraichir(); if (retenu && scores.joueur() && !partie) { const r = retenu; retenu = null; location.hash = "#arcade"; setTimeout(() => resultat(r.g, r.score, r.niv, r.med), 80); } });
+@@ -420,6 +427,6 @@ taille(); dessiner(); rafraichir(); etait = absent(); if (!etait) io.observe(s);
+ // module.js : amener une borne de face (d'un tour de vortex si « tour »), suivre la borne de face, ouvrir les statistiques.
+ return {
+   aller: (n, tour) => { const i = L.findIndex(g => g.n === n); if (i < 0 || partie || mod(Math.round(but), N) === i) return; if (tour && !calme) { tb = null; but = i; vortex(2, 1900, .8, true); } else { tb = null; aller(i); } }, // un tour en cours s'efface devant la borne demandée
+-  suivre: f => { suivi = f; const g = L[mod(Math.round(but), N)]; f(g.n, g === SOUVENIR); }, statistiques, retro: L.includes(SOUVENIR), rafraichir,
++  suivre: f => { suivi = f; const g = L[mod(Math.round(but), N)]; f(g.n, g === SOUVENIR); }, statistiques, epreuves, retro: L.includes(SOUVENIR), rafraichir,
+ };
+ };
+diff --git a/tableau.js b/tableau.js
+index f8869ef..9ddd4a9 100644
+--- a/tableau.js
++++ b/tableau.js
+@@ -879,6 +879,11 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
+     return '<section class="tdb-sec' + (ferme ? " ferme" : "") + '" id="tdb-s-' + cle + '" style="--i:' + (i || 0) + '"><h3><button type="button" class="tdb-pli" data-pli="' + cle + '" aria-expanded="' + !ferme + '" aria-controls="tdb-c-' + cle + '"><i aria-hidden="true"' + avecIcone(cle) + ">" + icone_ + "</i><span>" + h(titre) + '</span><span class="lotn" aria-hidden="true">' + lot + '</span><span class="chev" aria-hidden="true"></span></button></h3><div class="tdb-sc" id="tdb-c-' + cle + '">' + (note ? '<p class="tdb-note">' + note + "</p>" : "") + corps + "</div></section>";
+   };
+ 
++  // Tournois de l'arcade (demande du pharmacien, 31 décembre) : tout est dans arcade/tournois-admin.js, chargé après le code d'administration.
++  function monterTournois() {
++    const b = racine.querySelector("#tdbTournois"), charge = (nom, src) => (window[nom] ? Promise.resolve() : new Promise((ok, ko) => { const e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = ko; document.head.appendChild(e); }));
++    if (b) Promise.all([charge("PharmacoArcadeJeux", "arcade/donnees.js"), charge("PharmacoTournoisAdmin", "arcade/tournois-admin.js")]).then(() => window.PharmacoTournoisAdmin(b, () => code), () => { b.innerHTML = '<p class="tdb-vide">Les tournois n\'ont pas pu se charger.</p>'; });
++  }
+   function rendu(anim) {
+     const D = donnees;
+     if (!D.groupes.restreint) groupeVu = "principal";
+@@ -1093,6 +1098,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
+     // Pharmadoku et blind test (demande du pharmacien, 21 décembre).
+     s += pharmadoku(F, P, inscritsFin, i++) + blind(F, P, inscritsFin, i++);
+     if (arcade) s += sectionArcade(P, i++);
++    s += sec("🏆", "Tournois de l'arcade", "Poules puis élimination directe : vous construisez, les joueurs voient l'annonce quand vous la publiez, le serveur tient les dates et les résultats.", '<div id="tdbTournois"></div>', i++, "tournois");
+ 
+     // Joueurs (nominatif) : recherche, brigade, actifs seulement, tri ; une ligne ouvre la fiche du joueur.
+     const cles = { presence: "jours de présence", connexions: "connexions", actions: "actions", portes: "portes", note: "note moyenne", pharmadoku: "grilles de Pharmadoku justes", blind: "airs reconnus au blind test", derniere: "dernière activité", nom: "nom" };
+@@ -1121,7 +1127,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
+     vue = { F, P, D, journal, S, debut };
+     const c = corps();
+     c.classList.toggle("tdb-anim", Boolean(anim));
+-    c.innerHTML = s;
++    c.innerHTML = s; monterTournois();
+     const brancher = (id, ev, f) => { const x = racine.querySelector("#" + id); if (x) x.addEventListener(ev, () => f(x)); };
+     const refaire = () => { garderPrefs(); garderPlace(() => rendu(false)); };
+     brancher("tdbArc", "change", x => { arcB = x.value; refaire(); });
