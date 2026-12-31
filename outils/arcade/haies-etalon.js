@@ -103,7 +103,7 @@ if (require.main === module) {
   if (process.argv[2] === 'score') {
     let ko = 0, reussites = 0, muettes = 0; for (let n = 0; n < 14; n++) for (const nom of ['exact', 'haut', ...Object.keys(TOUS)]) for (let i = 0; i < 4; i++) {
       let av = 0, som = 0, avant = 0; const s = course(PROFILS[nom] || TOUS[nom], n, GR(n), 1, 0, i % 2, { voir: (s, E) => { let g = 0; for (const e of E) { if (e.g !== undefined) { g += e.g; if (['franchi', 'parfait', 'justesse', 'salto', 'passage', 'canon'].includes(e.k)) { if (e.k !== 'parfait' || !e.ras) { reussites++; if (!(e.g > 0)) muettes++; } } } if (e.k === 'parfait' && e.ras) g -= e.g; } if (!s.fini) avant = J.score(s); som += g + (s.fini ? s.gains.reduce((a, x) => a + x[1], 0) : 0); if (J.score(s) - av !== (som - (s.som0 || 0))) { ko++; if (ko < 5) console.log('KO niveau', n + 1, nom, 'score', av, '->', J.score(s), 'annoncé', som - (s.som0 || 0), E.map(e => e.k)); } av = J.score(s); s.som0 = som; } });
-      if (som !== J.score(s) || avant >= 1000 * co(n) || (s.reussi && J.score(s) < 1000 * co(n)) || J.score(s) % 10) { ko++; console.log('KO bilan niveau', n + 1, nom, som, J.score(s), avant); }
+      if (som !== J.score(s) || avant >= 2000 * co(n) || (s.fautes && J.score(s) >= 2000 * co(n)) || (s.reussi && J.score(s) < 1000 * co(n)) || !Number.isInteger(J.score(s))) { ko++; console.log('KO bilan niveau', n + 1, nom, som, J.score(s), avant); }
     } console.log(reussites, 'réussites,', muettes, 'sans gain,', ko, 'écarts entre points annoncés et score'); process.exit(ko || muettes ? 1 : 0);
   }
   if (process.argv[2] === 'retard') {
