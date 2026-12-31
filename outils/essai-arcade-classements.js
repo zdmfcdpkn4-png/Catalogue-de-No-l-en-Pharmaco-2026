@@ -1,7 +1,6 @@
 // Banc des classements de l'arcade (arcade/classements.js, champ k de GET /api/arcade) et des deux mesures (historique par semaine, niveau de fin) :
 // vrai serveur sur un magasin simulé, puis vraie page. Fiches et codes factices, banque non ouverte.
 // Usage : node outils/essai-arcade-classements.js <dossier des captures> [serveur|tel|ipad|ordi|calme]
-// Tant que la lecture des détails n'est pas posée dans jeux-carrousel.js (session contenu), le banc l'applique à la volée et le dit.
 const http = require('http'), fs = require('fs'), path = require('path'), R = path.join(__dirname, '..'), OUT = process.argv[2] || require('os').tmpdir(), QUOI = process.argv[3];
 fs.mkdirSync(OUT, { recursive: true });
 Object.assign(process.env, { VOTE_CODE: 'poche-1234', BLOB_READ_WRITE_TOKEN: 'x', ADMIN_CODE: 'administration-factice' });
@@ -12,6 +11,7 @@ const fake = {
 };
 const blobId = require.resolve('@vercel/blob', { paths: [R] }); require.cache[blobId] = { id: blobId, filename: blobId, loaded: true, exports: fake };
 const arcade = require(path.join(R, 'api/arcade.js')); let simule = 0; arcade.maintenant = () => new Date(simule); const le = iso => { simule = Date.parse(iso); };
+arcade.toutOuvert = true; // le calendrier des libérations a son banc : essai-arcade-lots.js
 const pose = (f, o) => store.set(f, { body: JSON.stringify(o), etag: 'e' + (++etagN) }), lu = () => JSON.parse(store.get('arcade.json').body);
 const NOMS = ['Camille', 'Dora', 'Elio', 'Fanny', 'Gaston', 'Hugo'], semer = () => { store.clear(); arcade.oublier(); pose('enigme.json', Object.fromEntries(NOMS.map((p, i) => [p.toLowerCase(), { p, l: p, b: i % 3, a: [1, 2, 3], r: {}, s: {} }]))); };
 const appel = (method, body) => new Promise(ok => arcade({ method, body }, { status(c) { this.c = c; return this; }, json(o) { ok({ s: this.c || 200, j: JSON.parse(JSON.stringify(o)) }); }, setHeader() {} }));
@@ -45,15 +45,7 @@ async function serveur() {
   le('2027-01-18T00:00:10+01:00'); k = (await voir()).j.k; ok(k.r.length === 2, 'lundi minuit, heure de Paris : la semaine finie compte', k.r); le('2027-01-17T23:59:50+01:00'); ok((await voir()).j.k.r.length === 1, 'dimanche soir : pas encore'); le('2027-06-02T10:00:00+02:00'); ok((await voir()).j.k.r.length === 12, 'douze semaines au plus');
 }
 
-const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' }; let volee = false;
-const remplacer = (s, a, b) => { if (s.split(a).length !== 2) throw new Error('raccord : repère introuvable, ' + a.slice(0, 60)); volee = true; return s.replace(a, () => b); };
-function raccord(u, s) { // lecture des détails par le joueur connecté : posée à la volée tant que jeux-carrousel.js ne demande pas « action: "salle" »
-  if (u !== '/jeux-carrousel.js' || s.includes('"salle"')) return s;
-  s = remplacer(s, 'let r = await fetch(API, { cache: "no-store" }); const j = r.ok', 'const m = joueur(), code = m && acces().code && acces().code(); let r = code ? await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "salle", code, prenom: m.pseudo }) }).catch(() => null) : null; if (!r || !r.ok) r = await fetch(API, { cache: "no-store" }); const j = r.ok');
-  s = remplacer(s, 'Array.isArray(j.k.j) ? j.k : null; }', 'Array.isArray(j.k.j) ? j.k : null; Q = Array.isArray(j.q) ? j.q : []; pourQui = K && m ? m.pseudo : ""; }');
-  s = remplacer(s, 'K = null, commun', 'K = null, Q = [], pourQui = "", commun');
-  return remplacer(s, 'classements: () => K,', 'classements: () => (joueur() && joueur().pseudo === pourQui ? K : null), disciplines: () => Q,');
-}
+const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 let panne = false; const srv = http.createServer(async (q, s) => {
   const u = decodeURIComponent(q.url.split('?')[0]); s.setHeader('Date', new Date(simule).toUTCString());
   if (u.startsWith('/api/')) {
@@ -61,7 +53,7 @@ let panne = false; const srv = http.createServer(async (q, s) => {
     if (u === '/api/arcade') return panne ? s.status(500).json({}) : arcade(q, s); if (u === '/api/votes') return s.status(200).json(q.method === 'GET' ? { ready: true } : { votes: [] });
     if (u === '/api/enigme') return q.method === 'GET' ? s.status(200).json({ ready: true }) : q.body && Object.keys(q.body).join() === 'code' ? s.status(200).json({ classement: [], portes: [], brigades: [{ b: 0, n: 2, titre: 'Les Essoreurs' }] }) : s.status(503).json({}); return s.status(404).json({});
   }
-  const f = path.join(R, u === '/' ? 'index.html' : u); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': TY[path.extname(f)] || 'application/octet-stream' }); if (/^\/(jeux-carrousel|arcade\/module)\.js$/.test(u)) return s.end(raccord(u, fs.readFileSync(f, 'utf8'))); fs.createReadStream(f).pipe(s);
+  const f = path.join(R, u === '/' ? 'index.html' : u); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': TY[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s);
 });
 const peupler = async () => {
   semer(); const J = [...arcade.salle.jeux.keys()]; let g = 7; const al = () => (g = g * 16807 % 2147483647) / 2147483647;
@@ -71,7 +63,7 @@ const peupler = async () => {
 async function navigateur(QUI) {
   const { chromium } = require('playwright'), b = await chromium.launch(), calme = QUI === 'calme', F = { tel: [390, 844], calme: [360, 740], ipad: [820, 1180], ordi: [1280, 900] }[QUI]; await new Promise(r => srv.listen(0, r));
   const ctx = await b.newContext({ viewport: { width: F[0], height: F[1] }, deviceScaleFactor: 2, hasTouch: QUI !== 'ordi', isMobile: QUI === 'tel' || calme, reducedMotion: calme ? 'reduce' : 'no-preference' });
-  const page = async joueur => { const p = await ctx.newPage(); p.on('pageerror', e => ok(false, QUI + ' erreur de page : ' + e.message)); await p.addInitScript(([dec, j]) => { const D = Date, f = D.now.bind(D); window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(f() + dec); } static now() { return f() + dec; } }; localStorage.clear(); if (j) { localStorage.setItem('pharmacotechnie-enigme-2026', JSON.stringify({ code: 'poche-1234', prenom: j, jour: new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date()) })); localStorage.setItem('pm-arcade-ini', JSON.stringify(j.slice(0, 3).toUpperCase())); } }, [simule - Date.now(), joueur || '']); await p.goto('http://127.0.0.1:' + srv.address().port + '/#arcade'); await p.waitForSelector('#ja-salle', { timeout: 9000 }); await p.waitForTimeout(900); return p; };
+  const page = async joueur => { const p = await ctx.newPage(); p.on('pageerror', e => ok(false, QUI + ' erreur de page : ' + e.message)); await p.addInitScript(([dec, j]) => { window.PharmacoArcadeToutOuvert = true; const D = Date, f = D.now.bind(D); window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(f() + dec); } static now() { return f() + dec; } }; localStorage.clear(); if (j) { localStorage.setItem('pharmacotechnie-enigme-2026', JSON.stringify({ code: 'poche-1234', prenom: j, jour: new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date()) })); localStorage.setItem('pm-arcade-ini', JSON.stringify(j.slice(0, 3).toUpperCase())); } }, [simule - Date.now(), joueur || '']); await p.goto('http://127.0.0.1:' + srv.address().port + '/#arcade'); await p.waitForSelector('#ja-salle', { timeout: 9000 }); await p.waitForTimeout(900); return p; };
   const W = (p, ms) => p.waitForTimeout(ms), txt = (p, s) => p.textContent(s).then(x => x.replace(/[\u00a0\u202f]/g, ' ')), sain = async (p, m) => { ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), QUI + ' ' + m + ' : pas de débordement'); const L = await p.evaluate(() => [...document.querySelectorAll('.cla button,.cla summary')].filter(e => e.offsetParent && (e.offsetHeight < 44 || e.offsetWidth < 44)).map(e => e.outerHTML.slice(0, 90))); ok(!L.length, QUI + ' ' + m + ' : cibles de 44 px', L.slice(0, 3)); const R = await p.evaluate(() => [...document.querySelectorAll('.cla .cl-t b,.cla .cl-pod b,.cla summary b,.cla summary em,.cla .cl-bd b,.cla .cl-pt>span')].filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map(e => e.textContent)); ok(!R.length, QUI + ' ' + m + ' : textes entiers', R.slice(0, 4)); };
   const calmer = p => p.evaluate(() => (window.PharmacoEffets ? new Promise(ok => setTimeout(ok, 950)) : 0)); // arcade/effets.js, facultatif : les nombres défilent 0,7 s après chaque changement de vue
   const photo = async (p, m) => { await p.evaluate(() => document.querySelectorAll('.cla img').forEach(i => { i.loading = 'eager'; })); await W(p, 300); await p.locator('#arc-palmares').screenshot({ path: path.join(OUT, QUI + '-' + m + '.png') }); };
@@ -97,6 +89,6 @@ async function navigateur(QUI) {
   const s = lu().j.dora.s, j = Object.keys(s).sort((a, c) => s[c].p - s[a].p)[0]; await p.click('[data-b=' + j + ']'); await p.click('[data-k=fins] summary'); await W(p, 200); const FI = await txt(p, '[data-k=fins]'); ok(s[j].p < 3 ? /troisième partie/.test(FI) : FI.includes('sur ' + s[j].p), QUI + ' niveaux de fin : toutes les parties comptées', FI); await p.evaluate(() => document.querySelector('[data-k=fins]').scrollIntoView({ block: 'center' })); await W(p, 600); await p.screenshot({ path: path.join(OUT, QUI + '-fins.png') }); ok(await p.evaluate(() => { const e = document.querySelector('dialog.as'); return e.scrollWidth <= e.clientWidth; }), QUI + ' statistiques : pas de débordement');
   // Déconnexion sur un appareil qui a déjà lu les détails : ils s'effacent.
   await p.keyboard.press('Escape'); await p.evaluate(() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); PharmacoAcces.oublier(); dispatchEvent(new Event('pharmaco-joueur')); }); await W(p, 1200); await p.evaluate(() => document.querySelector('#arc-o-pal').click()); await W(p, 900); ok(!(await p.$('.cla')) && await p.$('#arc-palmares .gr'), QUI + ' déconnexion : plus de détails');
-  await ctx.close(); await b.close(); srv.close(); if (volee) console.log('raccord appliqué à la volée : pas encore posé dans jeux-carrousel.js');
+  await ctx.close(); await b.close(); srv.close();
 }
 (async () => { if (!QUOI || QUOI === 'serveur') await serveur(); if (QUOI && QUOI !== 'serveur') await navigateur(QUOI); console.log((n - ko.length) + ' / ' + n + ' contrôles'); process.exit(ko.length ? 1 : 0); })().catch(e => { console.log('ARRÊT', e.message.split('\n').slice(0, 3).join(' ')); process.exit(1); });

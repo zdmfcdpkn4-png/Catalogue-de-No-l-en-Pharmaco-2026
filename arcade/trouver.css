@@ -32,3 +32,7 @@
 @media(hover:hover){.arc .arc-tl li button:hover{background:var(--vv);filter:brightness(1.12)}}
 @media(max-width:560px){.arc-lf{padding:3px 16px 8px}}
 @media(prefers-reduced-motion:reduce){.arc .arc-tl button{transition:none}}
+/* Libération par lots : bouton du prochain lot, calendrier, bornes sous scellés */
+.arc .arc-ca{margin-top:8px}.arc .arc-cl{width:min(94vw,540px);height:auto;max-height:90vh;max-height:90dvh;padding-bottom:16px}.arc .arc-cl .arc-lh{padding-right:4px}.arc .arc-cl .arc-lh h3{min-width:0;font-size:clamp(1.15rem,5.200vw,1.6rem);text-wrap:balance}.arc .arc-cl ol{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;list-style:none;margin:10px 0 0;padding:2px}
+.arc .arc-cl li{display:grid;grid-template-columns:6.2em minmax(0,1fr);gap:10px;align-items:baseline;padding:8px 12px;border-radius:12px;margin-bottom:6px;background:rgba(255,255,255,.09);line-height:1.3}.arc .arc-cl li b{display:inline;font:400 1.05rem/1.2 var(--ti)}.arc .arc-cl li.oui{background:rgba(127,227,168,.22)}.arc .arc-cl li.ici{box-shadow:inset 0 0 0 2px #FFE27A}
+.ja .bo.clos{--k:#7D6FB5}.ja .bo.clos .hs{opacity:1;color:#D9CCFA}.ja .bo.clos :is(.co,.ba,.fr){filter:saturate(.45) brightness(.82)}

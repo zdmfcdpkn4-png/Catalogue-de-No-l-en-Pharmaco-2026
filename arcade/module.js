@@ -8,16 +8,19 @@
 window.PharmacoArcadeModule = function (page, scores) {
   "use strict";
   const h = x => String(x).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";"), fr = n => Number(n).toLocaleString("fr-FR");
-  const JEUX = window.PharmacoArcadeJeux, SUR = 10 * JEUX.length, bornes = n => n + (n > 1 ? " bornes" : " borne"), image = n => "arcade/ecrans/" + n + ".webp";
+  const JEUX = window.PharmacoArcadeJeux, TOUS = window.PharmacoArcadeTous || JEUX, JOUR = window.PharmacoArcadeJour || "", LOTS = window.PharmacoArcadeLots || [], SUITE = JOUR ? LOTS.filter(x => x[0] > JOUR) : [], VITRINE = (JEUX.find(g => g.n === "ski") || JEUX[0]).n, SUR = 10 * JEUX.length, bornes = n => n + (n > 1 ? " bornes" : " borne"), clair = d => Number(d.slice(8)) + (d.slice(5, 7) === "01" ? " janvier" : "/" + d.slice(5, 7)), image = n => "arcade/ecrans/" + n + ".webp";
   page.innerHTML = '<div class="arc-tete"><h2 class="sr">La salle d\'arcade</h2><div class="arc-ong"><div role="tablist" aria-label="La salle d\'arcade" style="display:contents"><button type="button" role="tab" id="arc-o-jouer" aria-controls="ja-salle" aria-selected="true">Jouer</button><button type="button" role="tab" id="arc-o-pal" aria-controls="arc-palmares" aria-selected="false" tabindex="-1">Scores</button></div><button type="button" id="arc-o-stats" aria-haspopup="dialog">Mes statistiques</button></div>'
-    + '<div class="arc-deux"><button type="button" class="arc-a" aria-pressed="false"><img src="' + image("ski") + '" alt="" width="74" height="74"><span><b>Les bornes classées</b><small><span class="lg">' + JEUX.length + ' jeux, 13 coupes, un tableau pour toute l\'équipe</span><span class="ct">' + JEUX.length + ' jeux, tableau d\'équipe</span></small></span></button><button type="button" class="arc-b" aria-pressed="false"><img src="' + image("noel2026") + '" alt="" width="74" height="74"><span><b>La borne rétro</b><small><span class="lg">Les 21 jeux du concours, dix niveaux chacun, hors classement</span><span class="ct">Noël 2026, sans classement</span></small></span></button></div>'
-    + '<button type="button" class="arc-tr arc-vc" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/></svg>Trouver une borne<small>' + JEUX.length + ' jeux</small></button></div>'
+    + '<div class="arc-deux"><button type="button" class="arc-a" aria-pressed="false"><img src="' + image(VITRINE) + '" alt="" width="74" height="74"><span><b>Les bornes classées</b><small><span class="lg">' + (SUITE.length ? JEUX.length + ' bornes libérées sur ' + TOUS.length + ', un tableau pour toute l\'équipe' : JEUX.length + ' jeux, 13 coupes, un tableau pour toute l\'équipe') + '</span><span class="ct">' + JEUX.length + (SUITE.length ? ' sur ' + TOUS.length + ', tableau d\'équipe' : ' jeux, tableau d\'équipe') + '</span></small></span></button><button type="button" class="arc-b" aria-pressed="false"><img src="' + image("noel2026") + '" alt="" width="74" height="74"><span><b>La borne rétro</b><small><span class="lg">Les 21 jeux du concours, dix niveaux chacun, hors classement</span><span class="ct">Noël 2026, sans classement</span></small></span></button></div>'
+    + '<button type="button" class="arc-tr arc-vc" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/></svg>Trouver une borne<small>' + JEUX.length + ' jeux</small></button>' + (SUITE.length ? '<button type="button" class="arc-tr arc-vc arc-ca" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="5" width="17" height="15.500" rx="2.500"/><path d="M3.500 10h17M8 2.500V6M16 2.500V6"/></svg>Prochain lot : ' + clair(SUITE[0][0]) + '<small>' + bornes(SUITE[0][1].length) + '</small></button>' : '') + '</div>'
     + '<div id="arc-palmares" class="arc-pan" role="tabpanel" aria-labelledby="arc-o-pal" hidden></div>';
   const q = s => page.querySelector(s), tete = q(".arc-tete"), pan = q("#arc-palmares"), salle = window.PharmacoSalle(tete, scores), O = [...page.querySelectorAll(".arc-ong [role=tab]")];
   const S = q("#ja-salle"); S.setAttribute("role", "tabpanel"); S.setAttribute("aria-labelledby", "arc-o-jouer"); S.removeAttribute("aria-label");
 
+  /* ---------- Tournois construits par l'administration (tournois.js) : rien tant qu'aucun n'est annoncé, rien non plus si le fichier manque ---------- */
+  [["link", { rel: "stylesheet", href: "arcade/tournois.css" }], ["script", { src: "arcade/tournois.js", onload: () => window.PharmacoTournois(tete, salle, scores) }]].forEach(([t, o]) => document.head.append(Object.assign(document.createElement(t), o)));
+
   /* ---------- Les deux entrées ---------- */
-  let derniere = "ski"; const A = q(".arc-a"), R = q(".arc-b");
+  let derniere = VITRINE; const A = q(".arc-a"), R = q(".arc-b");
   if (!salle.retro) q(".arc-deux").hidden = true;
   salle.suivre((n, retro) => { if (!retro) derniere = n; A.setAttribute("aria-pressed", String(!retro)); R.setAttribute("aria-pressed", String(retro)); });
   const calme = matchMedia("(prefers-reduced-motion:reduce)").matches, versSalle = () => q("#ja-salle").scrollIntoView({ block: "center", behavior: calme ? "auto" : "smooth" });
@@ -38,7 +41,7 @@ window.PharmacoArcadeModule = function (page, scores) {
   const net = t => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " "), LI = document.createElement("dialog");
   LI.className = "arc-d arc-tl"; LI.setAttribute("aria-labelledby", "arc-lt"); page.append(LI); let choix = "";
   LI.innerHTML = '<div class="arc-lh"><h3 id="arc-lt">Trouver une borne</h3><button type="button" class="arc-vv" aria-label="Fermer">✕</button></div><input type="search" aria-label="Chercher une borne" placeholder="Un jeu, un sport, un mot : ski, puzzle…" autocomplete="off" enterkeyhint="search"><div class="arc-lf" role="group" aria-label="Filtrer les bornes"></div><p class="arc-ln" role="status"></p><ul></ul>';
-  const lq = s => LI.querySelector(s), champ = lq("input"), familles = () => { const C = window.PharmacoClassements && window.PharmacoClassements.couleurs || []; return scores.disciplines().map(([nom, B], i) => ({ nom, B, k: /^#[0-9A-F]{6}$/i.test(C[i]) ? C[i] : "#B9A6F0" })); };
+  const lq = s => LI.querySelector(s), champ = lq("input"), familles = () => { const C = window.PharmacoClassements && window.PharmacoClassements.couleurs || []; return scores.disciplines().map(([nom, B], i) => ({ nom, B, k: /^#[0-9A-F]{6}$/i.test(C[i]) ? C[i] : "#B9A6F0" })).filter(f => f.B.length); }; // une discipline sans borne libérée attend son lot
   function lister() {
     const F = familles(), de = n => F.find(f => f.B.includes(n)), jamais = JEUX.filter(g => !scores.niveau(g.n)), M = net(champ.value).split(" ").filter(Boolean);
     const L = JEUX.filter(g => (!choix || (choix === "jamais" ? jamais.includes(g) : (de(g.n) || {}).nom === choix)) && (t => M.every(m => t.includes(" " + m)))(" " + net([g.t, g.p, g.n, MOTS[g.n] || "", (de(g.n) || {}).nom || ""].join(" "))));
@@ -57,6 +60,13 @@ window.PharmacoArcadeModule = function (page, scores) {
     const f = e.target.closest("[data-f]"), b = e.target.closest("[data-n]"); if (b) return amener(b.dataset.n); if (!f) return;
     choix = f.dataset.f; champ.value = ""; const x = lq(".arc-lf").scrollLeft; lister(); lq(".arc-lf").scrollLeft = x; lq("ul").scrollTop = 0; [...LI.querySelectorAll("[data-f]")].find(y => y.dataset.f === choix).focus({ preventScroll: true });
   });
+
+  /* ---------- Calendrier des libérations : dates et nombre de bornes ; les titres ne sont dits qu'une fois le lot libéré ---------- */
+  if (SUITE.length) {
+    const CA = document.createElement("dialog"); CA.className = "arc-d arc-tl arc-cl"; CA.setAttribute("aria-labelledby", "arc-ct"); page.append(CA);
+    CA.innerHTML = '<div class="arc-lh"><h3 id="arc-ct">Calendrier des libérations</h3><button type="button" class="arc-vv" aria-label="Fermer">✕</button></div><p class="arc-ln">Un nouveau lot tous les deux jours, à 0 h. Une coupe s\'ouvre dès que toutes ses épreuves sont libérées.</p><ol>' + LOTS.map(([d, B], i) => { const oui = d <= JOUR; return '<li class="' + (oui ? "oui" : d === SUITE[0][0] ? "ici" : "") + '"><b>' + clair(d) + "</b><span>" + (oui ? B.map(n => (TOUS.find(g => g.n === n) || {}).t).filter(Boolean).concat(i ? [] : ["la borne rétro"]).map(h).join(", ") : bornes(B.length) + (d === SUITE[0][0] ? " : le prochain lot" : " sous scellés")) + "</span></li>"; }).join("") + "</ol>";
+    q(".arc-ca").onclick = () => { CA.showModal(); const li = CA.querySelector(".ici"), ol = CA.querySelector("ol"); ol.scrollTop = li.offsetTop - ol.offsetTop - ol.clientHeight / 2 + li.offsetHeight / 2; }; CA.addEventListener("click", e => { if (e.target === CA || e.target.closest("button")) CA.close(); });
+  }
 
   /* ---------- Onglets ---------- */
   function onglet(k, foyer) {

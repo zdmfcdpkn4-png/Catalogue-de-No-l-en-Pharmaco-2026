@@ -48,3 +48,22 @@ window.PharmacoArcadeJeux = [
  {"n": "aviron", "t": "Le huit des spatules", "a": 1, "st": [{"cle":"metres","nom":"Mètres ramés"},{"cle":"parfaits","nom":"Coups parfaits"},{"cle":"serie","nom":"Plus longue série","max":1},{"cle":"canons","nom":"Départs canon"},{"cle":"passages","nom":"Bateaux doublés"},{"cle":"victoires","nom":"Courses gagnées"}], "p": "Tenez, lâchez dans le vert : tout l'équipage suit !", "d": "<path d=\"M2 20.500c2.400-1.800 4.600-1.800 7 0s4.600 1.800 7 0 3.800-1.700 6-.4\" stroke=\"#3F8FC4\"/><path d=\"M1.500 13.500h21c-1.800 2.600-4.300 3.700-7.500 3.700H8.500c-3 0-5.500-1.300-7-3.700z\" fill=\"#EC7739\"/><path d=\"M8 13l1.600-4.600 5 1.200\"/><circle cx=\"8.800\" cy=\"4.800\" r=\"2.300\" fill=\"#B9A6F0\"/><path d=\"M14.600 9.600l-8.800 8.600\"/><ellipse cx=\"4.600\" cy=\"19.300\" rx=\"2.700\" ry=\"1.500\" transform=\"rotate(-44 4.600 19.300)\" fill=\"#ECD567\"/>"},
  {"n": "pharmadoku", "t": "Pharmadoku", "st": [{"cle":"affaires","nom":"Affaires résolues"}], "p": "Une affaire neuve à chaque partie : qui a fait le coup ?", "d": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" fill=\"#FFFBF2\"/><path d=\"M9 3v18M15 3v18M3 9h18M3 15h18\" stroke-width=\"1.2\"/><circle cx=\"6\" cy=\"12\" r=\"2\" fill=\"#EC7739\"/><circle cx=\"12\" cy=\"6\" r=\"2\" fill=\"#ECD567\"/><circle cx=\"18\" cy=\"18\" r=\"2\" fill=\"#E5B4D9\"/>"}
 ];
+
+// Libération par lots (demande du pharmacien, 31 décembre) : quatre bornes et la borne rétro le 6 janvier, puis cinq tous les deux jours, à 0 h, heure de
+// Paris ; coupe par coupe, pour que chaque lot en ouvre au moins une. Seule table des dates : la page, les coupes et api/arcade.js la lisent ici.
+window.PharmacoArcadeLots = [
+  ["2027-01-06", "bowling flipper blisters pastilles"],
+  ["2027-01-08", "ski bobsleigh sautski hockey patinage"],
+  ["2027-01-10", "labyrinthe gelule minigolf arc curling"],
+  ["2027-01-12", "natation kayak surf aviron voile"],
+  ["2027-01-14", "volley badminton tennis handball basket"],
+  ["2027-01-16", "penalty rugby velo escalade biathlon"],
+  ["2027-01-18", "tir boxe duel escrime judo"],
+  ["2027-01-20", "haies halterophilie athletisme gym twirling"],
+  ["2027-01-22", "plongeon seringue etageres tour chariots"],
+  ["2027-01-24", "caisses serpent pharmadoku"],
+].map(([d, b]) => [d, b.split(" ")]);
+window.PharmacoArcadeTous = window.PharmacoArcadeJeux;
+window.PharmacoArcadeDate = n => (window.PharmacoArcadeLots.find(x => x[1].includes(n)) || [""])[0];
+// Ne garde dans PharmacoArcadeJeux que les bornes libérées à cette date (AAAA-MM-JJ) ; sans date : toutes (pages d'essai, tableau de bord).
+window.PharmacoArcadeOuvrir = jour => { window.PharmacoArcadeJour = jour || ""; window.PharmacoArcadeJeux = window.PharmacoArcadeTous.filter(g => !jour || window.PharmacoArcadeDate(g.n) <= jour); };
