@@ -150,7 +150,7 @@
   // Même épreuve pour tous : numéro du tirage retenu par niveau, médian en difficulté (node outils/arcade/equite.js bobsleigh choisir) ; 0 au-delà.
   const TIRAGES = [];
   function creer(n, graine, elan, retards, seul) {
-    const T = tour(n), S = { n, T, h: hasard((graine || 1) * 7919 + n * 31), t: 0, tot: 0, temps: [], evt: [], msg: "", msgT: -9, msgC: 0, fini: false, reussi: false, eu: { r: 0, s: 0, l: 0, c: 0, e: 0 }, pris: 0, prime: 0, frot: 0, chutes: 0, serie: 0, qp: [], onl: 0, onT: 0, ecS: 0, caisse: 0, resteP: 0, acquis: false, gains: [], bon: 0, retards: retards || [], cal: 0, turbo: 0, mu: elan ? 1.5 : 1, just: 0, canons: 0, stats: { virages: 0, dores: 0, serie: 0, poussees: 0, pointe: 0, retournes: 0 } };
+    const T = tour(n), S = { n, T, h: hasard((graine || 1) * 7919 + n * 31), t: 0, tot: 0, temps: [], evt: [], msg: "", msgT: -9, msgC: 0, fini: false, reussi: false, eu: { r: 0, s: 0, l: 0, c: 0, e: 0 }, pris: 0, prime: 0, frot: 0, chutes: 0, serie: 0, qp: [], onl: 0, onT: 0, ecS: 0, caisse: 0, vu: 0, resteP: 0, acquis: false, gains: [], bon: 0, retards: retards || [], cal: 0, turbo: 0, mu: elan ? 1.5 : 1, just: 0, canons: 0, stats: { virages: 0, dores: 0, serie: 0, poussees: 0, pointe: 0, retournes: 0 } };
     S.obj = T.ms.reduce((a, M, i) => a + refs(T, i), 0); S.coef = 1 + S.n / 2; S.ref = null; S.guide = seul ? null : guide(T);
     if (T.riv) S.riv = RIVAUX.map(r => ({ nom: r.nom, c: r.c, t: T.ms.map((M, i) => refs(T, i) * T.riv * r.d * (1 + (S.h() - 0.5) * 0.008)) }));
     S.rail = [4, 3, 2.2, 2.5, 0.4, 0.4, 0.6, 0.35, 0.22, 0.36][n] || 0; S.tol = REG.tol * ([1.9, 1.6, 1.5, 1.2][n] || 1); S.aide = n < 4 ? 17 : n < 6 ? 28 : Math.max(0, 17 - 1.35 * n); caler(S); descente(S, 0); S.phase = "fiche"; return S;
@@ -160,15 +160,19 @@
   // Les points, comptés pour le niveau 1. style : tous les gestes d'une descente sans faute ; vise : ce que l'objectif demande, payé pas à pas ; quart : un intermédiaire ; plafond : le plus haut avant l'objectif ;
   // manque : une descente manquée vaut au moins base, plus part selon ce qui est fait de l'objectif ; enRoute : part des lignes d'arrivée quand la prime est tombée en course (le style qui suit s'y ajoute) ; prime : l'objectif ; chrono, soin (selon les fautes), ligne (écart à la ligne dorée), depart : les lignes de l'arrivée ; cal : recentrage de la poussée.
   const BAR = { style: 400, vise: 320, quart: 40, plafond: 990, manque: [280, 600], enRoute: [0.76, 0.76, 0.765, 0.84, 0.84], prime: 200, chrono: 420, soin: [400, 270, 180, 100, 40], ligne: 390, depart: 310, cal: [12, 5, -0.03, 0.09] };
-  // Seule porte d'entrée des points : ce qui est rendu est exactement ce que gagne le score du haut. Avant l'objectif les gains s'amincissent près de mille.
+  // Seule porte d'entrée du barème (s.caisse) ; le score du haut, s.vu, le suit (crediter). Avant l'objectif les gains s'amincissent près de mille.
   // Objectif tenu, la somme passe par une échelle : des gestes simplement bons mènent à la troisième étoile, un raté coûte un cran, les parfaits font le reste.
   const COURBE = [[1000, 1000], [1400, 1650], [1850, 2020], [2250, 2270], [2500, 2505], [3000, 2990]], valoir = v => { if (v <= 1000) return v; for (let i = 1; i < COURBE.length; i++) if (v <= COURBE[i][0]) { const [a, y] = COURBE[i - 1], [b, z] = COURBE[i]; return y + (z - y) * (v - a) / (b - a); } return 2990; };
-  const encaisser = (s, x) => { const c = s.coef; if (s.acquis) { if (!s.somme0) s.somme0 = s.caisse / c; const a = valoir(s.somme0); s.somme0 += x; x = valoir(s.somme0) - a; } const haut = (s.acquis ? 2990 : BAR.plafond) * c, place = haut - s.caisse; s.resteP = Math.max(-20 * c, s.resteP + x * c * (s.acquis ? 1 : borne(place / c / 200, 0.12, 1))); const g = Math.min(Math.max(10, Math.round(s.resteP / 10) * 10), Math.floor(place / 10) * 10); if (g <= 0) return 0; s.resteP -= g; s.caisse += g; return g; };
+  const encaisser = (s, x) => { const c = s.coef; if (s.acquis) { if (!s.somme0) s.somme0 = s.caisse / c; const a = valoir(s.somme0); s.somme0 += x; x = valoir(s.somme0) - a; } const haut = (s.acquis ? 2990 : BAR.plafond) * c, place = haut - s.caisse; s.resteP = Math.max(-20 * c, s.resteP + x * c * (s.acquis ? 1 : borne(place / c / 200, 0.12, 1))); const g = Math.min(Math.max(1, Math.round(s.resteP)), Math.floor(place)); if (g <= 0) return 0; s.resteP -= g; s.caisse += g; return g; };
+  // Le compte du haut (demande du pharmacien, 31 décembre : un score en proportion de ce qu'on fait, sans marche) : à chaque geste, il rejoint les neuf dixièmes de ce que vaut déjà la descente,
+  // chrono, soin et ligne compris ; l'arrivée paie le reste. À l'unité près, il ne redescend jamais, même objectif manqué.
+  const PART = 0.9;
+  function crediter(s, mot) { const d = Math.floor(s.fini ? s.caisse : PART * prevoir(s).tenu) - s.vu; if (d <= 0) return 0; s.vu += d; if (!s.fini) s.evt.push(["points", d, mot || ""]); return d; }
   // Un geste réussi, u unités ; un intermédiaire, x points. mot : ce qui s'écrit avec le gain.
-  const payer = (s, x, mot) => { if (s.guide) { const g = encaisser(s, x); if (g) s.evt.push(["points", g, mot || ""]); } }, gagner = (s, u, mot) => { s.bon += u; if (s.guide) payer(s, u * BAR.style / s.guide.bon, mot); };
+  const payer = (s, x, mot) => { if (s.guide) { encaisser(s, x); crediter(s, mot); } }, gagner = (s, u, mot) => { s.bon += u; if (s.guide) payer(s, u * BAR.style / s.guide.bon, mot); };
   // Ce que l'objectif demande et qui se compte. Sans temps ni place à tenir, il est acquis en pleine course, pour de bon : la prime tombe aussitôt.
   const COMPTES = ["l", "r", "s", "c", "e"], direct = T => !T.but.t && !T.but.p, compte = s => COMPTES.filter(k => s.T.but[k]), tient = s => compte(s).every(k => s.eu[k] >= s.T.but[k]);
-  function viser(s, k) { const b = s.T.but[k]; if (!b || !s.guide || s.acquis) return; if (s.eu[k] <= b) payer(s, BAR.vise / b / compte(s).length); if (direct(s.T) && tient(s)) { s.acquis = true; s.resteP = 0; s.prime = encaisser(s, Math.max(BAR.prime, 1000 - s.caisse / s.coef)); s.fete = s.t; s.evt.push(["points", s.prime, "Objectif "], ["objectif"]); dire(s, "Objectif tenu !", 1); } }
+  function viser(s, k) { const b = s.T.but[k]; if (!b || !s.guide || s.acquis) return; if (s.eu[k] <= b) payer(s, BAR.vise / b / compte(s).length); if (direct(s.T) && tient(s)) { s.acquis = true; s.resteP = 0; s.prime = encaisser(s, Math.max(BAR.prime, 1000 - s.caisse / s.coef)); s.fete = s.t; crediter(s, "Objectif "); s.evt.push(["objectif"]); dire(s, "Objectif tenu !", 1); } }
   // La part de l'objectif déjà faite, de 0 à 1 : ce que paie une descente manquée.
   function avancement(s) { const b = s.T.but, L = compte(s).map(k => Math.min(1, s.eu[k] / b[k])); if (b.t) L.push(s.arrivee ? borne(1 - (s.tot - b.t) / (0.3 * b.t), 0, 1) : 0); if (b.p) L.push(s.arrivee ? borne(1 - 0.2 * (s.place - b.p), 0, 1) : 0); return L.reduce((x, y) => x + y, 0) / Math.max(1, L.length); }
   // Le pilote soigneux du jeu descend une fois le niveau, sans faute : ses gestes, son temps et sa ligne donnent l'échelle des points.
@@ -207,7 +211,7 @@
     const P1 = s.P, d0 = s.d; s.tot += dt; s.tm0 += dt; s.sauf = Math.max(0, s.sauf - dt);
     const r = glisser(s, dt, (c, vh, grand) => { const w = s.vc; if (s.t - (s.tf || -9) > 0.45) { s.frot++; w.f++; s.serie = 0; baisser(s); dire(s, grand ? "Tout en haut !" : "Ça frotte", -1); } s.tf = s.t; s.evt.push(["frotte", c, vh]); });
     // Bien trop lent : la descente s'arrête là, personne ne reste coincé en piste.
-    if (s.tot > s.obj * 1.75) { s.phase = "fin"; s.fini = true; s.motif = "délai"; s.reussi = s.acquis; solder(s); s.evt.push(["fin"]); return; }
+    if (s.tot > s.obj * 1.75) { s.phase = "fin"; s.fini = true; s.motif = "délai"; s.reussi = s.acquis; cloturer(s); s.evt.push(["fin"]); return; }
     if (s.turbo > 0) { s.turbo -= dt; s.v += REG.turbo * dt; } if (s.haut > 0.06) s.risque = 1; else if (s.risque && s.haut <= 0 && Math.abs(s.q) < 3.7) { s.risque = 0; if (s.just++ < 3) { s.evt.push(["justesse"]); gagner(s, s.mu, "De justesse ! "); } }
     if (s.leger) s.v -= s.leger * P1.M.a * dt; if (r === "verse") return verser(s);
     s.onT += dt; s.ecS += Math.abs(s.ecart) * dt; if (s.net > 0.5) s.onl += dt; if (s.v * 3.6 > s.stats.pointe) s.stats.pointe = Math.floor(s.v * 3.6);
@@ -237,14 +241,15 @@
     s.temps.push(s.tot - s.temps.reduce((a, b) => a + b, 0)); s.evt.push(["arrivee"]);
     if (s.i < s.T.ms.length - 1) { s.phase = "entre"; s.tp = 0; return; }
     s.phase = "fin"; s.fini = true; s.arrivee = true; const b = s.T.but; if (s.riv) { const r = s.riv.map(x => x.t.reduce((a, c) => a + c, 0)); s.place = 1 + r.filter(x => x < s.tot).length; }
-    const T = { t: () => s.tot <= b.t, r: () => s.eu.r >= b.r, e: () => s.eu.e >= b.e, s: () => s.eu.s >= b.s, l: () => s.eu.l >= b.l, c: () => s.eu.c >= b.c, p: () => s.place <= b.p }; s.reussi = s.acquis || Object.keys(b).every(k => T[k]()); solder(s); s.evt.push(["fin"]);
+    const T = { t: () => s.tot <= b.t, r: () => s.eu.r >= b.r, e: () => s.eu.e >= b.e, s: () => s.eu.s >= b.s, l: () => s.eu.l >= b.l, c: () => s.eu.c >= b.c, p: () => s.place <= b.p }; s.reussi = s.acquis || Object.keys(b).every(k => T[k]()); cloturer(s); s.evt.push(["fin"]);
   }
   function pas(s, dt) { s.reste = (s.reste || 0) + Math.min(dt, 0.25); while (s.reste >= PAS && !s.fini) { s.reste -= PAS; petit(s, PAS); } if (s.fini) s.reste = 0; }
-  // L'arrivée, ligne à ligne : la somme de s.gains est le bond du score du haut.
+  // L'arrivée, ligne à ligne : la somme de s.gains est le bond du score du haut. Chaque ligne garde sa part de ce qui restait à verser.
+  function cloturer(s) { solder(s); const tot = s.gains.reduce((a, x) => a + x[1], 0), du = crediter(s); let r = du; s.gains.forEach((x, i) => { const v = i === s.gains.length - 1 ? r : Math.min(r, Math.round(du * x[1] / (tot || 1))); x[1] = v; r -= v; }); s.gains = s.gains.filter(x => x[1] > 0); }
   function solder(s) {
     if (!s.guide) return; const g = s.guide, G = s.gains, f = fautes(s), k = s.prime ? BAR.enRoute[Math.min(4, s.n)] : 1, plus = (m, x) => { if (x > 0) { const v = encaisser(s, x * (s.acquis ? k : 1)); if (v) G.push([m, v]); } };
     // Manqué : la descente vaut ce qui a été réussi, sous mille.
-    if (!s.reussi) { const p = avancement(s), v = Math.round(borne(BAR.manque[0] + BAR.manque[1] * p, 0, 860) * s.coef / 10) * 10 - s.caisse; if (v > 0) { s.caisse += v; G.push([(s.arrivee ? "Descente finie, objectif à " : "Objectif à ") + Math.round(100 * p) + " %", v]); } return; }
+    if (!s.reussi) { const p = avancement(s), v = Math.round(borne(BAR.manque[0] + BAR.manque[1] * p, 0, 860) * s.coef) - s.caisse; if (v > 0) { s.caisse += v; G.push([(s.arrivee ? "Descente finie, objectif à " : "Objectif à ") + Math.round(100 * p) + " %", v]); } return; }
     if (!s.acquis) { s.acquis = true; s.resteP = 0; plus(s.riv ? "Première place" : "Objectif tenu", Math.max(BAR.prime, 1000 - s.caisse / s.coef)); }
     // Un retournement resté seul se paie à la ligne des accrocs : le temps qu'il a coûté n'est pas compté une seconde fois.
     const seul = s.chutes === 1, tc = s.tot - (seul ? SEUL : 0); plus((seul ? "Chrono, chute déduite : " : "Chrono : ") + virg(tc, 1) + " s", BAR.chrono * borne((g.t * 1.12 - tc) / (g.t * 0.12), 0, 1.2));
@@ -252,7 +257,7 @@
     plus("Ligne dorée : " + Math.round(100 * s.ecS / s.onT) + " cm d'écart", BAR.ligne * borne((g.ecart + 0.13 - s.ecS / s.onT) / 0.13, 0, 1));
     plus("Poussée", BAR.depart * borne((s.qp.reduce((a, b) => a + b, 0) / s.qp.length - 0.4) / 0.6, 0, 1));
   }
-  const score = s => s.caisse;
+  const score = s => s.vu;
   // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de l'arrivée si l'on continue au même rythme (le vrai bilan, sur une copie). À l'arrivée, c'est le score.
   // Prévision honnête : objectif hors de portée, elle retombe aux points acquis ; pas encore en bonne voie, elle reste sous mille.
   const auBout = (x, a, typ) => x + (1 - a) * (a > .02 ? mel(typ, x / a, a) : typ);   // x acquis au bout de la part a du parcours : le total attendu ; typ, celui d'un bon parcours ordinaire
@@ -265,9 +270,18 @@
     return v;
   }
   function enVue(s) {
-    if (s.fini || !s.guide) return s.caisse; const g = s.guide, L = s.T.ms.map(M => piste(M).L), i = s.i + (s.phase === "entre" ? 1 : 0), a = borne((L.slice(0, i).reduce((x, y) => x + y, 0) + (s.phase === "entre" ? 0 : Math.max(0, Math.min(s.d || 0, L[s.i])))) / L.reduce((x, y) => x + y, 0), 0, 1), w = voie(s, a); if (!w) return s.caisse;
+    if (s.fini || !s.guide) return s.vu; const p = prevoir(s), w = voie(s, p.a); if (!w) return s.caisse; return w > 1 ? p.e : Math.max(s.caisse, Math.min(p.e, 990 * s.coef));
+  }
+  // e : la descente au rythme tenu, objectif supposé atteint ; tenu : la même, moins ce que l'objectif perd s'il file. C'est elle que le score suit.
+  function prevoir(s) {
+    const g = s.guide, L = s.T.ms.map(M => piste(M).L), i = s.i + (s.phase === "entre" ? 1 : 0), a = borne((L.slice(0, i).reduce((x, y) => x + y, 0) + (s.phase === "entre" ? 0 : Math.max(0, Math.min(s.d || 0, L[s.i])))) / L.reduce((x, y) => x + y, 0), 0, 1);
     const f = Object.assign({}, s, { gains: [], reussi: true, tot: auBout(s.tot, a, g.t * 1.05), onT: s.onT || 1, ecS: s.onT ? s.ecS : g.ecart + 0.07, qp: s.qp.length ? s.qp : [0.8] });
-    solder(f); const e = s.caisse + a * (f.caisse - s.caisse); return w > 1 ? e : Math.max(s.caisse, Math.min(e, 990 * s.coef));
+    const v = s.caisse - (s.prime || 0) * (1 - a); /* la prime d'un objectif tenu tôt se verse au fil de la descente */ solder(f); return { a, e: s.caisse + a * (f.caisse - s.caisse), tenu: v + a * (f.caisse * tenue(s, a, f.tot) - v) };
+  }
+  // De 1, objectif en bonne voie, à 0 : la part de l'objectif qu'on atteindra à ce rythme, et le retard sur le temps à tenir.
+  function tenue(s, a, tot) {
+    if (s.acquis) return 1; const b = s.T.but, lim = b.t || (b.p ? s.riv.map(x => x.t.reduce((y, z) => y + z, 0)).sort((x, y) => x - y)[b.p - 1] : 0); let k = lim ? mel(1, Math.exp(-4 * Math.max(0, tot / lim - 1)), a) : 1;
+    for (const q of compte(s)) k = Math.min(k, borne(auBout(q === "c" ? Math.max(s.eu.c, s.serie) : s.eu[q], a, b[q]) / b[q], 0, 1)); return k;
   }
 
   /* ================= Le dessin ================= */
@@ -723,7 +737,7 @@ void main(){ vec3 r=normalize(cf+cr*X.x+cu*X.y); float az=atan(r.x,r.z)/6.28318,
         if (somme) { const p = ecran(au(MP, 0, 1.3, 0)) || [180, 330]; sauts.push({ m: motG + "+" + somme, x: borne(p[0], 80, 280), y: borne(p[1], 190, 430) - (motG ? 26 : 0), px: tonG ? 26 : 20, c: tonG ? OR : motG ? "#8FE3FF" : C, t: tv }); }
         if (s.phase === "glisse" && !calme && iq < 5 && Math.random() < dt * s.v * 0.9) givre(1, Math.random() < 0.5 ? 1 : -1, 0.3, 1.1, BL); if (s.phase === "glisse" && !calme && Math.abs(s.br) > 0.55 && Math.random() < dt * 40) givre(1, Math.sign(s.br), 0.35, 2.2, BL); if (s.dans && Math.random() < dt * 50) givre(2, Math.random() < 0.5 ? 1 : -1, 0.35, 4, ["#9AD8FF", "#E8F8FF"]);
         if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ serie: s.serie, vitesse: s.v });
-        if (s.phase !== "fiche" && opt.onScore) { const v = score(s), en = Math.round(enVue(s) / 10) * 10; if (v !== direct || en !== vueE) { direct = v; vueE = en; opt.onScore(v, en); } }
+        if (s.phase !== "fiche" && opt.onScore) { const v = score(s), en = Math.round(enVue(s)); if (v !== direct || en !== vueE) { direct = v; vueE = en; opt.onScore(v, en); } }
         if (s.fini) { clos = true; lache(); if (s.reussi && !calme) for (let i = 0; i < 70; i++) confettis.push([Math.random() * W, 40 - Math.random() * 260, 0, 170 + Math.random() * 150, Math.random() * 6, [O, Y, G, P, "#8FE3FF", C][i % 6]]); const st = Object.assign({}, s.stats), d = (manque() ? manque() + ". " : "") + resume() + (s.stats.dores && !T.but.l ? ", " + pl(s.stats.dores, "virage doré", "virages dorés") : "") + (s.frot ? ", " + pl(s.frot, "frottement", "frottements") : ", sans frotter") + (s.chutes ? ", " + pl(s.chutes, "retournement", "retournements") : ""); minuterie = setTimeout(() => { arret(); liberer(); retirer(); jeter(); if (!arrete) opt.onFin({ reussi: s.reussi, score: score(s), detail: d, stats: st }); }, s.gains.length ? 4200 : s.riv ? 2400 : 1700); }
       } else if (!s.motif) { s.d = Math.min(P1.m - 60, s.d + s.v * dt); s.v = Math.max(0, s.v - 6 * dt); s.q *= Math.max(0, 1 - 2 * dt); }
       for (let i = grains.length - 1; i >= 0; i--) { const b = grains[i]; b.t += dt; if (b.t > b.vie) { grains.splice(i, 1); continue; } b.v[1] -= 9 * dt; for (let k = 0; k < 3; k++) b.p[k] += b.v[k] * dt; }
