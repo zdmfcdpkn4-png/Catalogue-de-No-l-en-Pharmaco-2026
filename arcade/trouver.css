@@ -20,3 +20,15 @@
 @media(max-width:560px){.arc-lf{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:3px 16px;scrollbar-width:none}.arc-lf::-webkit-scrollbar{display:none}.arc .arc-lf button{flex:none}}
 @media(max-height:500px){.arc .arc-tl{height:96vh;height:96dvh;overflow:auto;display:block}.arc .arc-tl ul{overflow:visible}}
 .arc-tl:not([open]){display:none!important}
+/* Verre teinté (repères de module.css), la couleur de la discipline reste en liseré */
+.arc .arc-lf button{border:0;padding:7px 14px 8px;background:var(--vv);box-shadow:inset 0 0 0 2px var(--k,rgba(222,208,255,.55)),0 4px 0 var(--av),0 5px 0 1px #12032F;transition:transform .12s,box-shadow .12s}.arc .arc-lf button[aria-pressed=true]{color:#1A0550;background:radial-gradient(130% 75% at 50% -22%,rgba(255,255,255,.9),rgba(255,255,255,0) 66%),var(--k,#FFE27A);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.7),0 4px 0 var(--av),0 5px 0 1px #12032F}
+.arc-lf{gap:12px 10px;padding-bottom:7px}
+.arc .arc-tl ul{gap:14px 12px}.arc .arc-tl li button{border:0;border-radius:16px;background:var(--vv);box-shadow:inset 0 0 0 2px var(--k,rgba(222,208,255,.55)),0 4px 0 var(--av),0 5px 0 1px #12032F;transition:transform .12s,box-shadow .12s}
+.arc .arc-tl :is(li,.arc-lf) button:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px var(--k,#B9A6F0),0 1px 0 var(--av)}
+.arc-tl li img{box-shadow:0 0 0 2px #12032F}
+.arc-tl input{border:0;box-shadow:inset 0 3px 6px rgba(38,7,109,.4),inset 0 0 0 1.5px #B9A6F0,0 1.5px 0 rgba(222,208,255,.5)}
+.arc-em{background:linear-gradient(#4A22B0,#1A0550);box-shadow:inset 0 2px 0 rgba(222,208,255,.6),0 5px 0 #12032F}
+.arc-mo li i,.arc-em li i{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.75),0 2px 0 var(--ar)}
+@media(hover:hover){.arc .arc-tl li button:hover{background:var(--vv);filter:brightness(1.12)}}
+@media(max-width:560px){.arc-lf{padding:3px 16px 8px}}
+@media(prefers-reduced-motion:reduce){.arc .arc-tl button{transition:none}}
