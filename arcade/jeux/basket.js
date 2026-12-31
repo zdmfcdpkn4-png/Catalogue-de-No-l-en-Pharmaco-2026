@@ -297,12 +297,14 @@
     if (!s.g && !enJeu(s) && (s.sonne || restants(s) <= 0 && !s.dunk)) { if (p.rival) while (s.repondu < p.nb) s.adv += p.rep[s.repondu++]; s.fini = true; s.reussi = s.pts >= but(s); }
   }
   function pas(s, dt) { s.acc += dt; while (s.acc >= PAS && !s.fini) { s.acc -= PAS; unPas(s); } }
-  // Le score, le seul que le joueur voit, par dizaines : 1 000 x coefficient à l'objectif (une part q des paniers, sans lâcher pile), 1 500 à mi-chemin du sans-raté, 2 000 si tout rentre, 2 450 si tout rentre pile, temps et précision en plus.
+  // Le score, le seul que le joueur voit, à l'unité : 1 000 x coefficient à l'objectif (une part q des paniers, sans lâcher pile), 1 500 à mi-chemin du sans-raté, 2 000 si tout rentre, 2 450 si tout rentre pile, temps et précision en plus.
   // valeur : ce que valent tant de paniers, avant comme après l'objectif, sans palier ; le « + » de chaque panier est la différence, au point près. bonus, à la fin d'un niveau réussi : [temps gardé, précision].
-  const PAL = [1, 1.5, 2, 2.45], valeur = (p, pts) => { const B = p.pal; let i = 1; while (i < 3 && pts > B[i]) i++; return Math.round((pts < B[0] ? pts / B[0] : PAL[i - 1] + (PAL[i] - PAL[i - 1]) * (pts - B[i - 1]) / (B[i] - B[i - 1])) * 100 * p.coef) * 10; };
-  const bonus = s => s.fini && s.reussi ? [REG.tempsMax * borne((s.bonusT - 0.1) / (REG.vite - 0.1), 0, 1.1), REG.fin * s.fin / Math.max(1, s.nfin)].map(u => Math.round(u * 100 * s.p.coef) * 10) : [0, 0];
+  const PAL = [1, 1.5, 2, 2.45], valeur = (p, pts) => { const B = p.pal; let i = 1; while (i < 3 && pts > B[i]) i++; return Math.round((pts < B[0] ? pts / B[0] : PAL[i - 1] + (PAL[i] - PAL[i - 1]) * (pts - B[i - 1]) / (B[i] - B[i - 1])) * 1000 * p.coef); };
+  const bonus = s => s.fini && s.reussi ? [REG.tempsMax * borne((s.bonusT - 0.1) / (REG.vite - 0.1), 0, 1.1), REG.fin * s.fin / Math.max(1, s.nfin)].map(u => Math.round(u * 1000 * s.p.coef)) : [0, 0];
   function score(s) { const q = bonus(s); return Math.min(3000 * s.p.coef, valeur(s.p, s.pts) + q[0] + q[1]); }
-  const coeur = { REG, NIV, DUR, PAS, plan, parfait, propre, marque, posP, creer, lieuTir, tirDe, suivant, presser, viser, deviation, lever, abandonner, visee, instant, hauteur, course, main, tir, essai, banque, obstacle, heurte, partir, feinter, claquer, claquable, peutTirer, enJeu, estOr, unPas, pas, score, valeur, bonus, but, gDe, tolere, claquerTouche, restants, recentrer };
+  // Pour les étoiles : le score, plus la part déjà gagnée du temps gardé et de la précision, versés au dernier ballon.
+  const enVue = s => { const v = score(s), p = s.p; if (s.fini) return v; const x = borne(s.i / p.nb, 0, 1) * borne(s.pts / but(s), 0, 1); return v + x * 1000 * p.coef * (0.6 * REG.tempsMax * borne((s.reste / p.T - 0.1) / (REG.vite - 0.1), 0, 1.1) + REG.fin * s.fin / Math.max(1, s.nfin)); };
+  const coeur = { enVue, REG, NIV, DUR, PAS, plan, parfait, propre, marque, posP, creer, lieuTir, tirDe, suivant, presser, viser, deviation, lever, abandonner, visee, instant, hauteur, course, main, tir, essai, banque, obstacle, heurte, partir, feinter, claquer, claquable, peutTirer, enJeu, estOr, unPas, pas, score, valeur, bonus, but, gDe, tolere, claquerTouche, restants, recentrer };
 
   /* ================= Le dessin et les commandes (navigateur seulement) ================= */
   const ICI = (typeof document !== "undefined" && document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, "");
@@ -953,7 +955,7 @@
         if (!clos) {
           auClavier(dt); if (!depart && s.g && s.g.lache === null && !clavier) abandonner(s); const av = Math.ceil(s.reste); pas(s, dt * lent); if (s.parti && !s.sonne && s.reste < 5 && Math.ceil(s.reste) < av) { son("coeur"); bat = 1; }
           for (const e of s.evts) { if (JOUE[e.k]) JOUE[e.k](e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k === "panier" ? (e.b.dunk ? "smash" : e.b.or || e.b.fin1 ? "parOr" : e.direct ? "net" : e.planche ? "parPlanche" : "panier") : e.k === "feinte" && !e.oui ? "mefie" : e.k, { combo: s.serie, force: /^(arceau|planche|sol)$/.test(e.k) ? (e.v || 3) / 6 : 0.6 }); } s.evts.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: s.fini ? 99 : s.reste });
-          const v = score(s); if (v !== direct) { direct = v; if (opt.onScore) try { opt.onScore(v); } catch (e) {} } if (s.fini) finir();
+          const v = score(s), e = Math.round(enVue(s)); if (v !== direct || e !== vue) { direct = v; vue = e; if (opt.onScore) try { opt.onScore(v, e); } catch (e) {} } if (s.fini) finir();
         }
         else { tFin += dt; for (const b of s.balles) { b.fin = (b.fin || 0) + dt; volBalle(s, b, s.t, Math.min(dt, 0.02)); } for (let i = s.balles.length - 1; i >= 0; i--) if (s.balles[i].fin > 2.2) s.balles.splice(i, 1); s.evts.length = 0; }
         for (const b of s.balles) { tourner(b, dt * lent); if (b.feu && !b.fin && !calme && !allege) { const q = ecran(b); traine.push({ x: q[0] + (Math.random() - 0.5) * 5, y: q[1], r: REG.r * q[2] * 0.8, t: 0 }); } } filet(dt * lent);
