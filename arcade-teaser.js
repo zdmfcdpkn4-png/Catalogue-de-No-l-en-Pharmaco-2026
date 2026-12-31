@@ -37,9 +37,9 @@
   function habiller(e) {
     if (!e || e.dataset.at || e.tagName === "A" || e.dataset.etat !== "annonce") return; e.dataset.at = "1";
     if (!style) { const s = document.createElement("style"); s.textContent = CSS; document.head.append(s); style = true; }
-    e.classList.add("at"); e.setAttribute("role", "group"); e.setAttribute("aria-label", "Annonce : une salle d'arcade ouvre le 6 janvier");
+    e.classList.add("at"); e.setAttribute("role", "group"); e.setAttribute("aria-label", "Annonce : une salle d'arcade ouvre le 6 janvier, 5 bornes d'abord, puis 5 de plus tous les deux jours jusqu'au 24 janvier");
     e.innerHTML = '<div class="at-b">' + BORNE("#FF4FB4", 0) + BORNE("#FFE27A", .5) + BORNE("#37C8FF", 1) + '</div>'
-      + '<div class="at-t"><small>Prochainement</small><b>Salle d\'arcade</b><span>Le concours se termine, pas la partie. Lot en quarantaine : libération le 6 janvier.</span></div>'
+      + '<div class="at-t"><small>Prochainement</small><b>Salle d\'arcade</b><span>Le concours se termine, pas la partie. Libération par lots : 5 bornes le 6 janvier, puis 5 de plus tous les deux jours, jusqu\'au 24.</span></div>'
       + '<div class="at-c"><span><b data-n="48">48</b> bornes</span><span><b data-n="13">13</b> coupes</span><span><b data-n="0">0</b> ordonnance</span></div>'
       + '<div class="at-r"><p>Libération du lot dans</p><div class="at-h" aria-hidden="true"><span><b data-u="j">00</b><i>jours</i></span><span><b data-u="h">00</b><i>heures</i></span><span><b data-u="m">00</b><i>min</i></span><span><b data-u="s">00</b><i>sec</i></span></div><p class="at-p">Préparez vos pièces</p></div>';
     const U = {}; e.querySelectorAll("[data-u]").forEach(b => { U[b.dataset.u] = b; });
