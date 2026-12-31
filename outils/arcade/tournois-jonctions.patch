@@ -107,36 +107,3 @@ index 42064df..396fc59 100644
 +  suivre: f => { suivi = f; const g = L[mod(Math.round(but), N)]; f(g.n, g === SOUVENIR); }, statistiques, epreuves, retro: L.includes(SOUVENIR), rafraichir,
  };
  };
-diff --git a/tableau.js b/tableau.js
-index f8869ef..9ddd4a9 100644
---- a/tableau.js
-+++ b/tableau.js
-@@ -879,6 +879,11 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
-     return '<section class="tdb-sec' + (ferme ? " ferme" : "") + '" id="tdb-s-' + cle + '" style="--i:' + (i || 0) + '"><h3><button type="button" class="tdb-pli" data-pli="' + cle + '" aria-expanded="' + !ferme + '" aria-controls="tdb-c-' + cle + '"><i aria-hidden="true"' + avecIcone(cle) + ">" + icone_ + "</i><span>" + h(titre) + '</span><span class="lotn" aria-hidden="true">' + lot + '</span><span class="chev" aria-hidden="true"></span></button></h3><div class="tdb-sc" id="tdb-c-' + cle + '">' + (note ? '<p class="tdb-note">' + note + "</p>" : "") + corps + "</div></section>";
-   };
- 
-+  // Tournois de l'arcade (demande du pharmacien, 31 décembre) : tout est dans arcade/tournois-admin.js, chargé après le code d'administration.
-+  function monterTournois() {
-+    const b = racine.querySelector("#tdbTournois"), charge = (nom, src) => (window[nom] ? Promise.resolve() : new Promise((ok, ko) => { const e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = ko; document.head.appendChild(e); }));
-+    if (b) Promise.all([charge("PharmacoArcadeJeux", "arcade/donnees.js"), charge("PharmacoTournoisAdmin", "arcade/tournois-admin.js")]).then(() => window.PharmacoTournoisAdmin(b, () => code), () => { b.innerHTML = '<p class="tdb-vide">Les tournois n\'ont pas pu se charger.</p>'; });
-+  }
-   function rendu(anim) {
-     const D = donnees;
-     if (!D.groupes.restreint) groupeVu = "principal";
-@@ -1093,6 +1098,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
-     // Pharmadoku et blind test (demande du pharmacien, 21 décembre).
-     s += pharmadoku(F, P, inscritsFin, i++) + blind(F, P, inscritsFin, i++);
-     if (arcade) s += sectionArcade(P, i++);
-+    s += sec("🏆", "Tournois de l'arcade", "Poules puis élimination directe : vous construisez, les joueurs voient l'annonce quand vous la publiez, le serveur tient les dates et les résultats.", '<div id="tdbTournois"></div>', i++, "tournois");
- 
-     // Joueurs (nominatif) : recherche, brigade, actifs seulement, tri ; une ligne ouvre la fiche du joueur.
-     const cles = { presence: "jours de présence", connexions: "connexions", actions: "actions", portes: "portes", note: "note moyenne", pharmadoku: "grilles de Pharmadoku justes", blind: "airs reconnus au blind test", derniere: "dernière activité", nom: "nom" };
-@@ -1121,7 +1127,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
-     vue = { F, P, D, journal, S, debut };
-     const c = corps();
-     c.classList.toggle("tdb-anim", Boolean(anim));
--    c.innerHTML = s;
-+    c.innerHTML = s; monterTournois();
-     const brancher = (id, ev, f) => { const x = racine.querySelector("#" + id); if (x) x.addEventListener(ev, () => f(x)); };
-     const refaire = () => { garderPrefs(); garderPlace(() => rendu(false)); };
-     brancher("tdbArc", "change", x => { arcB = x.value; refaire(); });
