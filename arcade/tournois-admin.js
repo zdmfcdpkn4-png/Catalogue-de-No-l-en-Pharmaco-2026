@@ -81,9 +81,9 @@ window.PharmacoTournoisAdmin = (() => {
     if (q === "relire") { mot = null; dessiner(); return lire(); } if (q === "neuf") { F = neuf(); mot = null; dessiner(); return document.getElementById("tnaNom").focus(); } if (q === "fermer") { F = null; mot = null; return dessiner(); }
     if (q === "modifier") { F = { id: t.id, nom: t.nom, d: t.d, dp: t.dp, dt: t.dt, np: t.np, q: t.q, b: [...t.bornes], f: [...t.finales], nb: t.nb, nf: t.nf }; prevu = Math.max(4, Math.min(40, t.n || prevu)); mot = null; dessiner(); return document.getElementById("tnaNom").focus(); }
     if (q === "defaire") { delete poules[t.id]; return dessiner(); }
-    if (q === "poules") return faire({ faire: "poules", id: t.id, poules: poules[t.id].l }, "Poules enregistrées.");
+    if (q === "poules") return faire({ faire: "poules", id: t.id, poules: poules[t.id].l }, "Poules enregistrées. " + (t.phase === "brouillon" ? "Chaque joueur sera prévenu à l'accueil à la publication." : "Chaque joueur en est prévenu à l'accueil."));
     if (q === "supprimer" && sur !== q + t.id) { sur = q + t.id; return dessiner(); }
-    faire({ faire: q, id: t.id }, { publier: "Annonce publiée : le tournoi est visible sur la page Arcade.", "retirer-annonce": "Annonce retirée : le tournoi redevient un brouillon.", tirer: "Nouveau tirage fait.", supprimer: "Tournoi supprimé." }[q]);
+    faire({ faire: q, id: t.id }, { publier: "Annonce publiée : le tournoi est visible sur la page Arcade, et chaque joueur inscrit est prévenu à l'accueil.", "retirer-annonce": "Annonce retirée : le tournoi redevient un brouillon.", tirer: "Nouveau tirage fait.", supprimer: "Tournoi supprimé." }[q]);
   }
   function revoir() { document.getElementById("tnaA").innerHTML = /^\d{4}-\d\d-\d\d$/.test(F.d) && F.b.length ? resume(F) : "<p>Choisissez une date et au moins une borne.</p>"; document.getElementById("tnaNo").textContent = prevu; document.getElementById("tnaM").textContent = ""; }
   function saisir(e) {

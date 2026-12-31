@@ -5,9 +5,9 @@
   /* ================= Le cœur ================= */
   const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]], PAS = 1 / 120;          // haut, droite, bas, gauche
   const RA = { allure: 4.6, fige: 4, abri: 2, arret: 0.8, contact: 0.6, avance: 4, serie: 1.2, uv: 3.6, sablier: 8, glu: 6, vies: 5, viesMax: 6, porte: 1.6, frein: 0.55, colle: 0.6, relance: 3.5 };
-  // Le barème, à multiplier par le coefficient du niveau. En jeu : étiquettes, étapes de la suite, germes éliminés, séries ; 850 au plus avant la fin. Salle finie : la prime d'objectif
+  // Le barème, à multiplier par le coefficient du niveau. En jeu : étiquettes, étapes de la suite, germes éliminés, séries (850), et au prorata de la salle les neuf dixièmes des primes qui s'annoncent. Salle finie : la prime d'objectif
   // (le strict nécessaire donne 1 000), puis les primes nommées. Sans faute : 2 500 ; plus vite encore, un peu plus.
-  const BAR = { etiq: 450, etape: 200, elim: 60, serie: 140, temps: 600, record: 200, propre: [400, 385, 370, 180, 0], traite: 180, menage: 120 }, PALIERS = [10, 20, 35, 50];
+  const BAR = { etiq: 450, etape: 200, elim: 60, serie: 140, temps: 625, record: 200, propre: [400, 385, 370, 180, 0], traite: 180, menage: 120 }, PALIERS = [10, 20, 35, 50];
   const coef = n => 1 + n / 2;
   // Les germes : le pisteur suit la trace, l'embusqué vise devant, le vagabond erre, le sporulé dort puis sprinte,
   // le biofilm laisse une traînée qui colle, le résistant se remet très vite du bionettoyage.
@@ -215,7 +215,7 @@
     const s = { n: Math.max(0, Math.floor(n) || 0), D, P, NE, NC, NR, NK, NT, off: [-NC, 1, NC, -1], t: 0, acc: 0, duree: D.duree, duree0: D.duree, hasard,
       grille: new Uint8Array(NT), flux: new Int8Array(NT).fill(-1), objets: new Uint8Array(NT), glu: new Float32Array(NT), tp: new Int32Array(NT).fill(-1),
       bouches: [], badge: false, aBadge: false, reste: 0, total: 0, etiq: 0, prises: 0, elimines: 0, bonus: 0, serie: 0, serieMax: 0, tRam: -9,
-      num: new Uint8Array(NT), phase: -1, nP: 0, fP: 0, suivant: 1, colis: -1, porte: false, relance: 0, courant: 0, allumes: 0, etapes: 0, faites: 0, elimP: 0, pts: 0, paye: { etiq: 0, etape: 0, elim: 0, serie: 0 }, paliers: 0, primes: null,
+      num: new Uint8Array(NT), phase: -1, nP: 0, fP: 0, suivant: 1, colis: -1, porte: false, relance: 0, courant: 0, allumes: 0, etapes: 0, faites: 0, elimP: 0, pts: 0, vu: 0, paye: { etiq: 0, etape: 0, elim: 0, serie: 0 }, paliers: 0, primes: null,
       vies: Math.max(1, Math.min(RA.viesMax, vies || RA.vies)) + (n < 6 ? 2 : 0), viesD: RA.vies + (n < 6 ? 2 : 0), fige: 0,   // deux tenues de plus jusqu'à la salle 6, pour qui débute
       abri: 0, arret: 0, fini: false, reussi: false, cause: "", evts: [], germes: [] };
     const paires = {}, FL = { "^": 0, ">": 1, "v": 2, "<": 3 }, OBJ = { ".": 1, o: 2, u: 3, g: 4, c: 5, B: 6 };
@@ -262,10 +262,16 @@
   // Le flux d'air : il porte dans son sens, freine à contresens, ne change rien de travers.
   function vent(s, i, d) { let f = s.flux[i]; if (f < 0) f = s.flux[i + s.off[d]]; return f < 0 ? 1 : f === d ? RA.porte : f === (d + 2) % 4 ? RA.frein : 1; }
   function renvoi(g, attente) { g.c = g.o.c; g.r = g.o.r; g.d = -1; g.p = 0; g.attente = attente; g.fige = 0; g.mode = 0; g.tm = 0; }
-  // Le seul compteur de points. Chaque sorte de gain est versée au fil de l'eau : ce qui est dû moins ce qui est déjà versé, sans perte d'arrondi. Rend ce qui vient d'être gagné.
-  const verse = (s, quoi, part) => { const v = Math.floor(BAR[quoi] * Math.min(1, part) * coef(s.n) / 10 + 1e-6) * 10 - s.paye[quoi]; s.paye[quoi] += v; s.pts += v; return v; };
+  // Le barème de chaque sorte de gain (s.pts, sans arrondi) : ce qui est dû moins ce qui est déjà inscrit. Rend ce que vient de gagner le score affiché.
+  const verse = (s, quoi, part) => { const v = BAR[quoi] * Math.min(1, part) * coef(s.n) - s.paye[quoi]; s.paye[quoi] += v; s.pts += v; return verser(s); };
+  // Le score affiché et rendu (s.vu), à l'unité près (demande du pharmacien, 31 décembre : un score en proportion de ce qu'on fait, sans marche) : à chaque geste utile, il rejoint les neuf dixièmes de ce que vaut
+  // déjà la salle, objectif, temps et propreté compris ; la fin paie le reste. Il ne redescend jamais, même salle manquée.
+  const PART = 0.9;
+  function verser(s) { const d = Math.floor(s.fini ? total(s) : PART * enVue(s)) - s.vu; if (d <= 0) return 0; s.vu += d; return d; }
+  // Ce que la fin paie vraiment : chaque prime garde sa part de ce qui restait à verser. « En jeu », les lignes et le score rendu font une seule somme.
+  function solder(s) { const L = s.primes, tot = L.reduce((a, q) => a + q[1], 0), du = verser(s); s.dues = L.map(q => q.slice()); let r = du; L.forEach((q, i) => { const v = i === L.length - 1 ? r : Math.min(r, Math.round(du * q[1] / (tot || 1))); q[1] = v; r -= v; }); s.primes = L.filter(q => q[1] > 0); }
   function eliminer(s, g, comment) {
-    const p = pos(g), ph = (s.D.suite || [])[s.phase]; renvoi(g, 3); s.elimines++; let v = verse(s, "elim", s.elimines / (s.D.eli || 5)); if (s.elimines > (s.D.eli || 5) && s.elimines <= (s.D.eli || 5) + 5) { v = 10; s.pts += v; }
+    const p = pos(g), ph = (s.D.suite || [])[s.phase]; renvoi(g, 3); s.elimines++; let v = verse(s, "elim", s.elimines / (s.D.eli || 5)); if (s.elimines > (s.D.eli || 5) && s.elimines <= (s.D.eli || 5) + 5) { s.pts += 10; v = verser(s); }
     const but = ph && ph.k === "elim"; if (but) v += etape(s); evt(s, { k: "elim", e: g.e, x: p[0], y: p[1], par: comment, pts: v }); if (but) avance(s);
   }
   const etape = s => { s.faites++; return verse(s, "etape", s.faites / s.etapes); };
@@ -273,7 +279,7 @@
   // La suite : la phase commence, ses objets se posent, le chrono s'allonge.
   function phase(s) {
     const L = s.D.suite || []; s.phase++; const q = L[s.phase];
-    if (!q) { s.fini = true; s.reussi = true; s.cause = "lot"; s.primes = primes(s); evt(s, { k: "lot" }); return; }
+    if (!q) { s.fini = true; s.reussi = true; s.cause = "lot"; s.primes = primes(s); solder(s); evt(s, { k: "lot" }); return; }
     s.nP = q.nb || q.pts.length; s.fP = 0; s.duree += q.plus; s.duree0 = s.duree - s.t; s.relance = 0; const rendue = s.phase === 0 && s.vies < s.viesD; if (rendue) s.vies++; evt(s, { k: "suite", quoi: q.k, nb: s.nP, plus: q.plus, rendue });
     if (q.k === "ordre") { s.suivant = 1; q.pts.forEach((x, i) => { const k = caseDe(s, x); s.objets[k] = 7; s.num[k] = i + 1; }); } else if (q.k !== "elim") poser(s);
     ici(s);
@@ -392,13 +398,13 @@
   function pas(s, dt) { s.acc += dt; while (s.acc >= PAS && !s.fini) { s.acc -= PAS; unPas(s); } }
   // La fin de la salle : la prime d'objectif, toujours la même pour un niveau, puis ce qui distingue un beau passage. Une petite erreur ne coûte pas l'or.
   function primes(s) {
-    const D = s.D, c = coef(s.n), tb = D.tb, u = (s.t - tb[0]) / (tb[1] - tb[0]), h = v => Math.ceil(v * c / 10 - 1e-6) * 10, f = v => Math.floor(v * c / 10 + 1e-6) * 10;
-    return [["Prime d'objectif", 1000 * c - f(BAR.etiq) - f(BAR.etape)], ["Temps gagné", h(u < 0 ? BAR.temps + Math.min(BAR.record, -u * BAR.record * 2) : BAR.temps * Math.max(0, 1 - Math.pow(u, 1.25)))],
+    const D = s.D, c = coef(s.n), tb = D.tb, u = (s.t - tb[0]) / (tb[1] - tb[0]), h = v => v * c;
+    return [["Prime d'objectif", h(1000 - BAR.etiq - BAR.etape)], ["Temps gagné", h(u < 0 ? BAR.temps + Math.min(BAR.record, -u * BAR.record * 2) : BAR.temps * Math.max(0, 1 - u))],
       [s.prises ? pl(s.prises, "contamination", "contaminations") : "Sans contamination", h(BAR.propre[Math.min(s.prises, BAR.propre.length - 1)])], ["Germes éliminés", h(BAR.menage * Math.min(1, s.elimines / D.eli))], ["Plus longue série, " + s.serieMax, h(BAR.traite * Math.min(1, s.serieMax / D.ser))]].filter(q => q[1] > 0);
   }
   const pl = (k, un, des) => k + " " + (k > 1 ? des : un);
   // Les points de la salle en cours, puis, une fois finie, avec ses primes.
-  const enCours = s => s.pts;
+  const enCours = s => s.vu - (s.primes || []).reduce((a, q) => a + q[1], 0);
   // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée des primes si l'on continue au même rythme. À l'arrivée, c'est le score.
   function enVue(s) {
     if (s.primes || s.fini) return score(s);
@@ -406,7 +412,7 @@
     const e = s.etapes ? Math.min(1, (s.faites + (s.etiq < s.total ? 0 : 0.85 * Math.min(1, (s.t - s.vuT) * s.etapes / (0.3 * tm)))) / s.etapes) : 1, p = s.etapes ? 0.5 * s.etiq / s.total + 0.5 * e : s.etiq / s.total;
     return s.pts + p * primes({ n: s.n, D: s.D, t: s.t + 0.6 * (1 - p) * tm, prises: s.prises, elimines: s.elimines, serieMax: s.serieMax }).reduce((a, q) => a + q[1], 0);
   }
-  const score = s => Math.min(3000 * coef(s.n), s.pts + (s.primes || []).reduce((a, q) => a + q[1], 0));
+  const total = s => Math.min(3000 * coef(s.n), s.pts + (s.primes || []).reduce((a, q) => a + q[1], 0)), score = s => s.vu;
   // Ce que le jeton doit viser maintenant : étiquette, badge, disjoncteur, le bon flacon, le colis, ou le sas quand il le porte.
   const vise = (s, i) => { const o = s.objets[i]; return o === 1 || o === 6 || o === 8 || o === 9 || o === 7 && (!s.num[i] || s.num[i] === s.suivant) || s.porte && i === s.dep.e * s.NK + s.dep.c + s.dep.r * s.NC || (o === 2 || o === 3) && s.phase >= 0 && s.D.suite[s.phase] && s.D.suite[s.phase].k === "elim" && s.fige <= 0; };
   // Pour les bancs : la direction du plus court chemin du jeton vers l'étiquette (ou le badge) la plus proche, passe-plats compris.
@@ -1109,17 +1115,17 @@
         ctx.fillStyle = "rgba(38,7,109,.94)"; ctx.beginPath(); ctx.roundRect(40, y0, 280, h, 18); ctx.fill();
         texte(ctx, s.reussi ? "Lot complet !" : s.cause === "temps" ? "Chrono écoulé" : "Plus de tenue stérile", 180, y0 + 32, 24, Y);
         if (!L.length) texte(ctx, pl(s.etiq, "étiquette", "étiquettes") + " sur " + s.total + (s.etapes ? ", " + pl(s.faites, "étape", "étapes") + " sur " + s.etapes : ""), 180, y0 + 66, 14, C);
-        else { texte(ctx, "En jeu", 58, y0 + 62, 13, C, "left"); texte(ctx, String(s.pts), 302, y0 + 62, 13, C, "right"); L.forEach((q, i) => { if (i >= vuP) return; texte(ctx, q[0], 58, y0 + 82 + i * 20, 13, C, "left"); texte(ctx, "+" + q[1], 302, y0 + 82 + i * 20, 13.5, Y, "right"); }); }
+        else { texte(ctx, "En jeu", 58, y0 + 62, 13, C, "left"); texte(ctx, String(enCours(s)), 302, y0 + 62, 13, C, "right"); L.forEach((q, i) => { if (i >= vuP) return; texte(ctx, q[0], 58, y0 + 82 + i * 20, 13, C, "left"); texte(ctx, "+" + q[1], 302, y0 + 82 + i * 20, 13.5, Y, "right"); }); }
       }
     }
-    let annonce = -1, vue = -1; const annoncer = (v, e) => { e = Math.round((e || v) / 10) * 10; if ((v !== annonce || e !== vue) && typeof opt.onScore === "function") { annonce = v; vue = e; opt.onScore(Math.min(v, 3000 * coef(s.n)), e); } };
+    let annonce = -1, vue = -1; const annoncer = (v, e) => { e = Math.floor((e || v) / 10) * 10; if ((v !== annonce || e !== vue) && typeof opt.onScore === "function") { annonce = v; vue = e; opt.onScore(Math.min(v, 3000 * coef(s.n)), e); } };
     const arret = boucle(dt => {
       if (!clos && !fiche && !attente) {
         pas(s, dt); annoncer(enCours(s), s.reussi || !s.fini ? enVue(s) : 0); if (root.PharmacoArcadeSon) root.PharmacoArcadeSon.etat({ chrono: s.fini ? 99 : s.duree - s.t });
         if (s.fini) {
           clos = true; ancre = null; tFin = tv;
           if (s.reussi) memoire.vies = tenues(s);
-          const c = coef(s.n), du = k => ((s.primes || []).find(q => q[0].startsWith(k)) || [0, 0])[1] / c, M = s.reussi ? [["gagnez du temps", BAR.temps - du("Temps")], ["éliminez plus de germes figés", (BAR.menage - du("Germes")) * 1.4], ["ramassez d'une traite", (BAR.traite - du("Plus")) * 1.4], ["évitez les germes", BAR.propre[0] - (s.prises > 4 ? 0 : BAR.propre[s.prises])]].sort((a, b) => b[1] - a[1])[0] : [0, 0];
+          const c = coef(s.n), du = k => ((s.dues || []).find(q => q[0].startsWith(k)) || [0, 0])[1] / c, M = s.reussi ? [["gagnez du temps", BAR.temps - du("Temps")], ["éliminez plus de germes figés", (BAR.menage - du("Germes")) * 1.4], ["ramassez d'une traite", (BAR.traite - du("Plus")) * 1.4], ["évitez les germes", BAR.propre[0] - (s.prises > 4 ? 0 : BAR.propre[s.prises])]].sort((a, b) => b[1] - a[1])[0] : [0, 0];
           const detail = pl(s.etiq, "étiquette", "étiquettes") + " sur " + s.total + (!s.reussi && s.etapes ? ", " + pl(s.faites, "étape", "étapes") + " sur " + s.etapes : "") + (s.elimines ? ", " + pl(s.elimines, "germe éliminé", "germes éliminés") : "") + (s.prises ? ", " + pl(s.prises, "contamination", "contaminations") : s.reussi ? ", sans contamination" : "") + (s.reussi ? ", " + Math.max(0, Math.floor(s.duree - s.t)) + " s d'avance" + (M[1] > 40 ? ", pour gagner plus : " + M[0] : "") : s.cause === "temps" ? ", chrono écoulé" : ", plus de tenue stérile");
           const R = { reussi: s.reussi, score: score(s), detail, stats: { etiquettes: s.etiq, germes: s.elimines, prises: s.prises, serie: s.serieMax, propres: s.reussi && !s.prises ? 1 : 0 } };
           minuterie = setTimeout(() => { rendu = true; arret(); liberer(); retirer(); annoncer(R.score); opt.onFin(R); }, s.reussi ? 2900 : 1500);

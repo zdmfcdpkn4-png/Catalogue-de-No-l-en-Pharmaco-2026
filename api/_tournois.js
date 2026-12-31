@@ -103,7 +103,11 @@ function voir(S, id, T, J, uid, admin) {
   if (R.tours) v.tours = R.tours.map(t => ({ nom: t.nom, borne: t.borne, du: t.du, au: t.au, clos: t.clos, m: t.D.map(d => ({ a: ini(d.a), b: ini(d.b), x: d.x && (t.clos || d.a === uid || admin) ? d.x[0] : null, y: d.y && (t.clos || d.b === uid || admin) ? d.y[0] : null, ja: Boolean(d.x), jb: Boolean(d.y), g: d.g ? (d.g === d.a ? 'a' : 'b') : null, ff: d.ff, moi: uid ? (d.a === uid ? 'a' : d.b === uid ? 'b' : '') : '' })) }));
   if (R.podium) v.podium = R.podium.map(L => L.map(ini));
   if (R.phase === 'tour') { v.t = R.t; v.tour = { nom: R.tours[R.t].nom, au: R.tours[R.t].au }; }
-  if (uid) { v.moi = Boolean(T.i[uid]); v.jouer = aJouer(T, R, uid, J); }
+  if (uid) {
+    v.moi = Boolean(T.i[uid]); v.jouer = aJouer(T, R, uid, J);
+    // Sa poule, pour lui seul : dès qu'elle est composée à la main ; un tirage au sort bouge à chaque inscription et ne se dit qu'au premier jour.
+    const p = R.phase === 'poules' || R.phase === 'inscriptions' && R.main ? R.P.findIndex(P => P.includes(uid)) : -1; if (p >= 0) v.poule = { n: p + 1, avec: R.P[p].filter(u => u !== uid).map(ini).sort() };
+  }
   if (!uid && !admin) { delete v.poules; delete v.tours; delete v.inscrits; } // visiteur : l'annonce, la phase et le podium ; le parcours de chacun est réservé aux joueurs connectés (choix du pharmacien, 31 décembre)
   if (admin) Object.assign(v, { e: T.e, dp: T.dp, np: T.np, main: R.main, repris: R.repris || false, modifiable: T.e === 'b' || J.vrai < T.d });
   return v;
@@ -134,7 +138,7 @@ function joueur(S, b, q, date) {
   const cle = String(b.epreuve), L = T.a && T.a[uid] && Object.hasOwn(T.a[uid], cle) ? T.a[uid][cle] : null, i = L ? L.indexOf(b.jeton) : -1;
   if (i < 0) return { ok: { deja: true } }; // déjà rendu, ou inconnu : rien ne change, la page cesse de renvoyer
   if (cle !== (R.phase === 'tour' ? 't' + R.t : R.phase === 'poules' && /^p\d$/.test(cle) ? cle : '')) return { e: 'close' };
-  if (!entier(b.score, 0, plafond(cle[0] === 'p' ? T.nb : T.nf)) || b.score % 10) return { e: 'score' };
+  if (!entier(b.score, 0, plafond(cle[0] === 'p' ? T.nb : T.nf))) return { e: 'score' };
   L[i] = b.score; return { ok: {} };
 }
 

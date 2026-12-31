@@ -88,7 +88,7 @@
   // h : l'épreuve (vent, zones, suites, cibles, ballon et étiquette d'or), la même pour tous, tir par tir ; r : le gardien, le tireur d'en face et l'écart d'un lâcher imprécis, au hasard : une séance ne s'apprend pas par cœur.
   function creer(n, graine, memoire, elan, reac) {
     const G0 = graine || 20261224, parcours = i => hasard(G0 + 104729 * i | 0);
-    const L = tour(n), s = { n, L, h: parcours(0), r: hasard((reac || G0) ^ 0x5bd1e995), parcours, total: 0, obj: false, luc: [0, 0], cotes: [], vus: [], eq: L.equipe ? { r: [0, 1, 2].map(k => Math.ceil(((L.manche || L.tirs) - k) / 3)), q: 0 } : null, doublet: null, feinte: null, fe: null, mefie: false, acquis: false, gain: 0, fautes: 0, t: 0, acc: 0, i: 0, phase: "place", tp: 0, tenu: -1, vx: 0, vy: 1.3, ix: 0, iy: 0, type: "tendu", tir: null, g: null, b: null, issues: [], eux: [], buts: 0, lucarnes: 0, parfaits: 0, serie: 0, serieMax: 0, arrets: 0, cibles: 0, primes: 0, pts: 0, haut: 0, mult: elan ? 1.5 : 1, multMax: elan ? 1.5 : 1, zones: null, fant: null, dor: null, seq: null, si: 0,
+    const L = tour(n), s = { n, L, h: parcours(0), r: hasard((reac || G0) ^ 0x5bd1e995), parcours, total: 0, verse: 0, obj: false, luc: [0, 0], cotes: [], vus: [], eq: L.equipe ? { r: [0, 1, 2].map(k => Math.ceil(((L.manche || L.tirs) - k) / 3)), q: 0 } : null, doublet: null, feinte: null, fe: null, mefie: false, acquis: false, gain: 0, fautes: 0, t: 0, acc: 0, i: 0, phase: "place", tp: 0, tenu: -1, vx: 0, vy: 1.3, ix: 0, iy: 0, type: "tendu", tir: null, g: null, b: null, issues: [], eux: [], buts: 0, lucarnes: 0, parfaits: 0, serie: 0, serieMax: 0, arrets: 0, cibles: 0, primes: 0, pts: 0, haut: 0, mult: elan ? 1.5 : 1, multMax: elan ? 1.5 : 1, zones: null, fant: null, dor: null, seq: null, si: 0,
       restant: L.temps || 0, rab: 0, or: null, cible: null, mur: null, vent: 0, bx: 0, adv: null, gants: null, evt: [], fini: false, reussi: false, secours: memoire && memoire.secours || 0, prime: memoire && memoire.prime || 0, secouru: 0, dit: [] };
     placer(s); return s;
   }
@@ -223,16 +223,18 @@
     return "but";
   }
   const gagne = s => s.L.mode === "seance" ? s.reussi || s.acquis : (s.L.mode === "chrono" ? s.cibles : s.haut) >= s.L.but;
-  // Le score est la somme exacte des gains affichés, chacun multiple de 10 : rien n'est repris, rien n'est ajouté en silence.
+  // Le score est la somme exacte des gains affichés, à l'unité : rien n'est repris, rien n'est ajouté en silence.
   const score = s => s.total;
   // Ce que vaut une prime k, en points du score : multiplicateur, échelle du niveau, moitié en mort subite.
-  const points = (s, k) => { const L = s.L, sub = L.mode === "seance" && s.issues.length + s.eux.length - (s.adv ? 1 : 0) >= 2 * L.manche ? 0.5 : 1; return Math.round(k * s.mult * PLEIN / L.ref * sub * L.coef / 10) * 10; };
-  // Avant l'objectif, le total reste sous 1 000 x coefficient ; ensuite, sous 3 000 x.
+  const points = (s, k) => { const L = s.L, sub = L.mode === "seance" && s.issues.length + s.eux.length - (s.adv ? 1 : 0) >= 2 * L.manche ? 0.5 : 1; return Math.round(k * s.mult * PLEIN / L.ref * sub * L.coef); };
+  // Les 1 000 points de l'objectif se gagnent but après but (demande du pharmacien, 31 décembre : un score en proportion de ce qu'on fait, sans marche) : chacun en verse la part du chemin qu'il fait (verse), le dernier paie le reste.
+  // À la séance, buts et arrêts font le chemin, et la victoire garde PART. Avant l'objectif, les primes restent sous 990 x coefficient ; ensuite, le tout sous 3 000 x. Un niveau manqué garde tout.
+  const PART = 0.85, chemin = s => { const L = s.L; return L.mode === "seance" ? PART * Math.min(1, (s.buts + s.arrets) / (L.manche + 1)) : Math.min(1, (L.mode === "chrono" ? s.cibles : s.haut) / L.but); };
   // Passé la troisième étoile (2 000), un but ne rapporte plus que la part `bout` du niveau : la quatrième se mérite, le « + » affiché reste ce qui entre au score.
   const freiner = (L, p, total) => { const libre = Math.max(0, 2000 * L.coef - total); return p > libre ? libre + (p - libre) * (L.bout || 1) : p; };
-  const encaisser = (s, p, mot, plein) => { p = Math.max(0, Math.min(plein ? p : freiner(s.L, p, s.total), (s.obj ? 3000 : 990) * s.L.coef - s.total)); p = Math.floor(p / 10 + 1e-6) * 10; s.total += p; s.gain += p; s.dit.push([mot, p]); };
+  const encaisser = (s, p, mot, plein) => { p = Math.floor(Math.max(0, Math.min(plein || !s.obj ? p : freiner(s.L, p, s.total), s.obj ? 3000 * s.L.coef - s.total : plein ? p : 990 * s.L.coef - s.total + s.verse)) + 1e-6); s.total += p; s.gain += p; s.dit.push([mot, p]); };
   const primer = (s, k, mot) => { s.primes += k * s.mult; encaisser(s, points(s, k), mot); }, grimper = (s, k) => { s.mult = Math.min(4, s.mult + 0.5 * k); s.multMax = Math.max(s.multMax, s.mult); }, baisser = s => { s.mult = Math.max(1, s.mult - 0.5); }; // un raté coûte un cran, jamais tout
-  const atteindre = s => { if (!s.obj && gagne(s)) { s.obj = true; s.avantObj = s.total; encaisser(s, 1000 * s.L.coef, s.L.mode === "seance" ? "Séance gagnée" : "Objectif atteint"); } };
+  const atteindre = s => { if (s.obj) return; const g = gagne(s), d = Math.round(1000 * s.L.coef * (g ? 1 : chemin(s))) - s.verse; if (g) { s.obj = true; s.avantObj = s.total; } if (d <= 0) return; s.verse += d; encaisser(s, d, g ? s.L.mode === "seance" ? "Séance gagnée" : "Objectif atteint" : "Vers l'objectif", 1); };
   // Le plus que l'on puisse encore réunir en r tirs, et le tir décisif : celui qui donne la victoire ou l'élimination.
   const espoir = (s, r) => ({ zones: 3, or: 3, fantome: 2 })[s.L.idee] ? r * (s.L.idee === "fantome" ? 2 : 3) : s.L.idee === "suite" ? r + 4 * Math.floor((s.si + r) / 3) : r;
   function decisif(s) {
@@ -263,7 +265,7 @@
     const pl0 = q.cible ? 1 - Math.hypot(x - s.cible.x, y - s.cible.y) / (s.cible.r + 0.12) : L.mode === "chrono" ? 0 : borne((Math.abs(x) - 2.6) / (LG - 2.6), 0, 1); // au ras du poteau, ou au cœur de la cible
     const l = enLucarne(s, x, y); if (l) { q.lucarne = 1; q.beau = 1; if (q.nom === "But") q.nom = "Lucarne"; plus(L.mode === "chrono" ? 10 : l, "Lucarne"); } else if (L.mode !== "chrono" && Math.abs(x) > 2.65) { if (q.nom === "But") q.nom = "Petit filet"; plus(PTS.filet, "Petit filet"); }
     if (L.mode !== "chrono") { if (s.or && Math.hypot(x - s.or.x, y - s.or.y) < s.or.r + 0.1) { q.or = q.beau = 1; q.nom = "Étiquette"; plus(PTS.or, "Étiquette d'or"); } if (!s.vus.includes(signe(v.type, x, y))) plus(PTS.varie, "Frappe inédite"); }
-    if (pl0 > 0.1) plus(Math.round(8 * pl0), "Placement");
+    if (pl0 > 0.1) plus(8 * pl0, "Placement");
     if (v.feinte) plus(PTS.feinte, "Feinte"); if (s.doublet && s.doublet.but) { q.double = 1; plus(PTS.double, "Doublé"); }
     if (v.parf) { plus(PTS.parfait, "Lâcher au vert"); if (v.pile) plus(PTS.pile, "Pile au cœur"); }
     q.k = q.lot.reduce((a, e) => a + e[0], 0); return q;
@@ -271,7 +273,7 @@
   // La cible mobile, là où elle sera quand le ballon arrivera : l'annonce et le compte se font sur cette place.
   const cibleA = (s, parf) => { const c = s.cible, T = TIRS[s.type].T * Math.pow(s.L.d / 11, 0.55) * (parf ? 0.94 : 1); return Object.assign({}, c, { x: c.cx + c.amp * Math.sin(c.p + c.w * (REG.frappe + T)) }); };
   // Le gain total d'un but : ses primes, puis celle de l'objectif s'il l'atteint, sous les mêmes plafonds que le score.
-  function gainDe(s, q) { let p = 0; const c = s.L.coef, mode = s.L.mode, pose = (k, obj) => { p += Math.floor(Math.max(0, Math.min(freiner(s.L, k, s.total + p), (obj ? 3000 : 990) * c - s.total - p)) / 10 + 1e-6) * 10; }; for (const [k, mot] of q.lot) pose(points(s, k), s.obj); if (!s.obj && mode !== "seance" && (mode === "chrono" ? s.cibles + (q.cible ? 1 : 0) : Math.max(s.haut, s.pts + q.val)) >= s.L.but) pose(1000 * c, true); return p; }
+  function gainDe(s, q) { const f = Object.assign({}, s, { dit: [], gain: 0, buts: s.buts + 1, cibles: s.cibles + (q.cible ? 1 : 0), haut: Math.max(s.haut, s.pts + q.val) }); for (const [k, mot] of q.lot) primer(f, k, mot); atteindre(f); return f.gain; }
   // L'annonce : ce que gagnera exactement le score si l'on lâche maintenant (au vert, tant que l'aiguille n'y est pas passée) ; ou ce qui empêche le but.
   function annonce(s) {
     const L = s.L, X = s.vx, Y0 = s.vy, x = X + s.vent, y = Math.max(RB, Y0 - L.lourd * (Y0 > 0.6 ? 1 : 0)), j = juger({ tir: { XA: x, YA: y } }); if (j !== "but") return { non: j === "dessus" || j === "barre" ? "Trop haut" : "Trop au bord" };
@@ -308,15 +310,15 @@
     if (i !== j) return 0; if (a !== b) return a > b ? 1 : -1; return i >= M + 9 ? 1 : 0;
   }
   const impeccable = s => (s.n < 1 || (s.piles || 0) >= (s.L.coeurs || 0.75) * s.issues.length) && !s.fautes && !s.ternes && s.issues.length > 0 && s.parfaits === s.issues.length && s.eux.length === s.arrets + (s.oufs || 0);
-  const sansFaute = s => Math.round(SANS * s.L.coef / 10) * 10;
+  const sansFaute = s => Math.round(SANS * s.L.coef);
   // Ce que montrent les étoiles pendant la partie : le score, plus la part déjà gagnée de ce que vaudrait l'arrivée au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, le score aussi.
   // Le chemin : buts ou doses sur l'objectif ; à la séance, buts marqués et tirs adverses manqués sur ce qu'il faut pour l'emporter.
   function enVue(s) {
     if (s.fini) return s.total; const L = s.L, u = L.mode === "seance" ? (s.buts + s.eux.filter(x => x !== "but").length) / (L.manche + 1) : (L.mode === "chrono" ? s.cibles : s.haut) / L.but, x = s.obj ? 1 : Math.min(0.95, u), y = L.mode === "chrono" ? x : Math.min(1, s.issues.length / (L.manche || L.tirs));
-    return Math.min(3000 * L.coef, s.total + (s.obj ? 0 : x * 1000 * L.coef) + (impeccable(s) ? x * y * sansFaute(s) : 0));
+    return Math.min(3000 * L.coef, s.total + (s.obj ? 0 : Math.max(0, x * 1000 * L.coef - s.verse)) + (impeccable(s) ? x * y * sansFaute(s) : 0));
   }
   // Un vrai sans-faute vaut toujours la quatrième étoile, même quand la séance se gagne en peu de tirs.
-  function finir(s, r) { s.bouquet = 0; if (r && impeccable(s)) { s.gain = 0; encaisser(s, Math.max(sansFaute(s), Math.ceil(2460 * s.L.coef / 10) * 10 - s.total), "Sans faute", 1); s.bouquet = s.gain; s.evt.push("impeccable"); } s.fini = true; s.reussi = r; s.phase = "fin"; if (s.L.mode === "seance") s.evt.push(r ? "victoire" : "defaite"); }
+  function finir(s, r) { s.bouquet = 0; if (r && impeccable(s)) { s.gain = 0; encaisser(s, Math.max(sansFaute(s), Math.ceil(2460 * s.L.coef) - s.total), "Sans faute", 1); s.bouquet = s.gain; s.evt.push("impeccable"); } s.fini = true; s.reussi = r; s.phase = "fin"; if (s.L.mode === "seance") s.evt.push(r ? "victoire" : "defaite"); }
   function suite(s) {
     const L = s.L;
     if (L.mode === "seance") { const r = arbitre(s), M = L.manche; if (r < 0 && !s.acquis) return finir(s, false); if (r > 0 && !s.acquis) { s.acquis = true; s.gain = 0; s.dit = []; atteindre(s); s.lot = s.gain; s.evt.push("acquis"); } // gagnée d'avance : les tirs restants se jouent pour les points
@@ -373,7 +375,7 @@
   }
   function finDefense(s, issue) {
     const v = s.tir, b = s.b; v.issue = issue; s.eux.push(issue === "but" ? "but" : "rate"); if (issue !== "but" && issue !== "arret") s.oufs = (s.oufs || 0) + 1; s.phase = "bilan"; s.tp = 0; b.vx = v.X / v.T; b.vy = 0; b.vz = s.L.d / v.T; const c = Math.sign(b.x) || 1;
-    if (issue === "arret") { s.arrets++; s.dit = []; const g = s.gants, d = Math.hypot(b.x - g.hx, b.y - g.hy); v.capte = d < 0.32; primer(s, PTS.arret, "Arrêt"); if (v.capte) primer(s, PTS.nette, "Ballon capté"); grimper(s, 1); b.vx = c * 3; b.vy = 2.5; b.vz = -4; } else if (/poteau|barre/.test(issue)) b.vz = -4;
+    if (issue === "arret") { s.arrets++; s.dit = []; const g = s.gants, d = Math.hypot(b.x - g.hx, b.y - g.hy); v.capte = d < 0.32; primer(s, PTS.arret, "Arrêt"); if (v.capte) primer(s, PTS.nette, "Ballon capté"); grimper(s, 1); atteindre(s); b.vx = c * 3; b.vy = 2.5; b.vz = -4; } else if (/poteau|barre/.test(issue)) b.vz = -4;
     s.evt.push(issue === "but" ? "encaisse" : issue === "arret" ? "sauve" : "ouf");
   }
   function pas(s, dt) { s.acc += Math.min(dt, 0.1); while (s.acc >= PAS && !s.fini) { s.acc -= PAS; unPas(s); } }
@@ -898,7 +900,7 @@
       if (!clos && depart) {
         guider(dt); const av = s.phase; pas(s, td); if (!geste && s.phase === "vise") { s.tp = 0; s.restant = L.temps || 0; } if (s.phase === "place" && av !== "place") { trace = []; tireur = 0; choc = null; etiquettes = []; if (L.glisse) souris = null; } if (s.phase === "elan" && av !== "elan") { trace = []; choc = null; etiquettes = []; message = { t: "À vos gants !", c: "#7CF0B4", d: tv, y: 100 }; }
         tireur = s.tenu >= 0 ? Math.min(1, tireur + dt / 0.85) : s.phase === "vise" ? Math.max(0, tireur - dt * 2) : 1; if (s.phase === "vol") { trace.push([s.b.x, s.b.y, s.b.z]); if (trace.length > 13) trace.shift(); tour0 += td * (v.dev ? Math.sign(v.dev) * 19 : 11); } else if (s.phase === "bilan" && !(v && v.capte)) { trace.shift(); tour0 += td * 3; } else if (s.phase === "place") tour0 *= 0.9;
-        for (const e of s.evt.splice(0)) reagir(e); if (s.mult !== multVu) { if (s.mult > multVu) multT = tv; multVu = s.mult; } if (L.mode === "chrono" && geste && s.restant > 0 && s.restant <= 5 && Math.ceil(s.restant) !== bat) { bat = Math.ceil(s.restant); son("coeur"); } const p = Math.max(direct, score(s)), e = Math.round(enVue(s) / 10) * 10; if (p > direct || e !== vue) { direct = p; vue = e; if (opt.onScore) opt.onScore(p, e); }
+        for (const e of s.evt.splice(0)) reagir(e); if (s.mult !== multVu) { if (s.mult > multVu) multT = tv; multVu = s.mult; } if (L.mode === "chrono" && geste && s.restant > 0 && s.restant <= 5 && Math.ceil(s.restant) !== bat) { bat = Math.ceil(s.restant); son("coeur"); } const p = Math.max(direct, score(s)), e = Math.round(enVue(s)); if (p > direct || e !== vue) { direct = p; vue = e; if (opt.onScore) opt.onScore(p, e); }
         if (s.fini) { clos = true; prise = null; for (const k in touches) delete touches[k]; mem.secours = s.secours; mem.prime = s.prime; minuterie = setTimeout(() => { arret(); liberer(); retirer(); if (!arrete) opt.onFin({ reussi: s.reussi, score: score(s), detail: detail(s), stats: { buts: s.buts, lucarnes: s.lucarnes, parfaits: s.parfaits, serie: s.serieMax, arrets: s.arrets, seances: L.mode === "seance" && s.reussi ? 1 : 0 } }); }, 1700); }
       }
       for (let i = grains.length - 1; i >= 0; i--) { grains[i].t += dt; if (grains[i].t >= grains[i].d) grains.splice(i, 1); }

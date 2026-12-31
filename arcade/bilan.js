@@ -27,14 +27,14 @@ window.PharmacoBilan = (() => {
     // Titre trop long pour la barre (téléphone) : « Niveau 3 » devient « Nv 3 », puis les lettres rétrécissent, jamais sous 10,5 px ; au besoin, deux lignes.
     const ti = el.querySelector(".bl-qui b"), deborde = () => ti.clientWidth && ti.scrollWidth > ti.clientWidth, ajuster = () => { if (!deborde()) return; ti.title = ti.title || ti.textContent; ti.textContent = ti.textContent.replace(/^Niveau /, "Nv "); if (deborde()) ti.style.fontSize = Math.max(10.5, Math.floor(parseFloat(getComputedStyle(ti).fontSize) * ti.clientWidth / ti.scrollWidth * 10) / 10 - .1) + "px"; if (deborde()) { ti.style.whiteSpace = "normal"; ti.style.lineHeight = "1.02"; } }; ajuster(); if (document.fonts) document.fonts.ready.then(ajuster); let lon = 1; // refait quand la police arrive, et quand le score gagne un chiffre : il prend alors de la place au titre
     const rejoue = (e, c) => { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); };
-    const peindre = () => { pend = 0; if (!el.contains(sc)) return; const d = but - vu; vu = calme || Math.abs(d) < 12 ? but : vu + d * .3; sc.textContent = fr(vu / 10) === "0" && vu < 5 ? "0" : fr(Math.round(vu / 10) * 10); if (sc.textContent.length > lon) { lon = sc.textContent.length; ajuster(); } if (vu !== but) pend = requestAnimationFrame(peindre); };
+    const peindre = () => { pend = 0; if (!el.contains(sc)) return; const d = but - vu; vu = calme || Math.abs(d) < 2 ? but : vu + d * .3; sc.textContent = fr(Math.round(vu)); if (sc.textContent.length > lon) { lon = sc.textContent.length; ajuster(); } if (vu !== but) pend = requestAnimationFrame(peindre); };
     return { dire(t) { if (D.innerHTML !== t) D.innerHTML = t; }, maj(v, e) {
       const cap = 3000 * o.coef; v = Math.max(0, Math.min(cap, Number(v) || 0)); e = Math.max(v, Math.min(cap, Number(e) || 0)); if (v === but && e === vise) return;
       vise = e; jauge(A, e); jauge(J, v); const r = rang(v, o.coef);
       M.forEach((m, k) => { const bas = k ? S[k - 1] : 0, f = k < r ? 1 : Math.min(.9, Math.max(0, Math.floor((e - bas) / (S[k] - bas) * 20) / 20)); if (f !== F[k]) { F[k] = f; m.style.setProperty("--f", f); m.classList.toggle("on", f === 1); } });
       if (r > haute) { haute = r; rejoue(M[r - 1], "bl-pop"); if (!moteur("etoile", r)) note(DO[r - 1], 0, .22, .08); }
       if (v === but) return; const g = v - but, t = performance.now(); but = v; el.classList.toggle("bl-ok", rang(v, o.coef) > 0);
-      if (g >= 60 * o.coef && t - der > 250 && !calme) { der = t; rejoue(sc, "bl-pop"); el.querySelectorAll("em").forEach(x => x.remove()); const e = document.createElement("em"); e.textContent = "+" + fr(Math.round(g / 10) * 10); sc.parentNode.append(e); setTimeout(() => e.remove(), 800); }
+      if (g >= 60 * o.coef && t - der > 250 && !calme) { der = t; rejoue(sc, "bl-pop"); el.querySelectorAll("em").forEach(x => x.remove()); const e = document.createElement("em"); e.textContent = "+" + fr(Math.round(g)); sc.parentNode.append(e); setTimeout(() => e.remove(), 800); }
       if (!pend) pend = requestAnimationFrame(peindre); } };
   }
 
@@ -83,7 +83,7 @@ window.PharmacoBilan = (() => {
     if (o.suite && o.suite.cartes) PharmacoRegles.animer(z, o.suite.cartes, calme); z.scrollTop = 0;
     const p = z.querySelector(".bl-pts span"), b = z.querySelector("#ja-cont"), c = z.querySelector(".bl"), t0 = performance.now(); let fini = calme, palier = 0;
     const allume = allumer(z, r, 620, presque), finir = () => { if (fini) return; fini = true; allume(); p.textContent = fr(o.pts); c.classList.add("bl-fini"); }; if (calme) c.classList.add("bl-fini");
-    const compter = t => { if (fini || !p.isConnected) return; const k = Math.max(0, Math.min(1, (t - t0 - 230) / 620)), v = o.pts * (1 - Math.pow(1 - k, 3)); p.textContent = fr(Math.round(v / 10) * 10); const q = Math.floor(k * 6); if (q > palier && o.pts) { palier = q; note(293.66 * Math.pow(2, [0, 2, 5, 7, 9, 12, 14][q] / 12), 0, .05, .05, "square"); } if (k < 1) requestAnimationFrame(compter); };
+    const compter = t => { if (fini || !p.isConnected) return; const k = Math.max(0, Math.min(1, (t - t0 - 230) / 620)), v = o.pts * (1 - Math.pow(1 - k, 3)); p.textContent = fr(Math.round(v)); const q = Math.floor(k * 6); if (q > palier && o.pts) { palier = q; note(293.66 * Math.pow(2, [0, 2, 5, 7, 9, 12, 14][q] / 12), 0, .05, .05, "square"); } if (k < 1) requestAnimationFrame(compter); };
     requestAnimationFrame(compter); if (!calme) { note(o.ok ? 392 : 220, 0, .14, .12, "sawtooth"); if (!o.ok) note(165, .16, .4, .12, "sawtooth"); setTimeout(() => { if (c.isConnected) finir(); }, 700 + r * 210 + 120); }
     // Un appui n'importe où finit le comptage ; le premier tiers de seconde est ignoré, un joueur qui tape encore ne doit rien sauter.
     c.addEventListener("click", e => { if (!fini && performance.now() - t0 > 330) { finir(); if (e.target.closest(".jgo") && performance.now() - t0 < 900) { e.stopPropagation(); e.preventDefault(); } } }, true);

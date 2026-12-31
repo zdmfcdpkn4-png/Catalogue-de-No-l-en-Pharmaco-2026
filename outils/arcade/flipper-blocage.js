@@ -17,7 +17,7 @@ function eprouver(k, n) {
         if (!isFinite(b.x + b.y)) r.sorties++; if (!b.lane && !b.rampe && b.y < 470 && b.y > 115 - s.M.E && (b.x < 10 || b.x > 328)) r.sorties++; if (!b.lane && b.y > 115 - s.M.E && b.x > 330) r.traverse++;
         const d = der.get(b); if (b.pret || b.bloquee || b.puits || !d || Math.hypot(b.x - d[0], b.y - d[1]) > 30) der.set(b, [b.x, b.y, s.t]); else if (s.t - d[2] > r.max) { r.max = s.t - d[2]; r.ou = { f, x: Math.round(b.x), y: Math.round(b.y), i }; }
       }
-      const v = J.score(s); if (v < av || v % 10) r.decroit++; av = v;
+      const v = J.score(s); if (v < av || v % 1) r.decroit++; av = v;
     }
     r.parties++; r.figees += !s.fini; r.sorties += s.echappees; r.pousses += s.debloques; r.t += s.joue; r.multi += s.st.multibilles;
   }

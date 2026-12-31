@@ -144,10 +144,15 @@
   }
   const dire = (s, k, q) => { if (s.evt.length < 40) s.evt.push(Object.assign({ k, x: s.x, y: s.y }, q)); };
   const mult = s => s.m;
-  // Le score se gagne à vue, par dizaines entières : ce que rend marquer est exactement ce que le score du haut vient de prendre. v : valeur à l'échelle du niveau 1 ; base : part fixe, en course seulement.
-  const marquer = (s, v, base) => { const c = s.p.coef; s.style += v; s.reste = Math.max(-25 * c, s.reste + (v * PART + (base || 0)) * c); const g = Math.max(0, Math.min(Math.max(10, Math.round(s.reste / 10) * 10), Math.floor((990 * c - s.pts) / 10) * 10)); s.reste -= g; s.pts += g; return g; };
+  // Le score se gagne à vue, à l'unité près (s.pts : le barème ; s.vu : le score du haut) : ce que rend marquer est exactement ce que le score du haut vient de prendre. v : valeur à l'échelle du niveau 1 ; base : part fixe, en course seulement.
+  const marquer = (s, v, base) => { const c = s.p.coef; s.style += v; s.reste = Math.max(-25 * c, s.reste + (v * PART + (base || 0)) * c); const g = Math.max(0, Math.min(Math.max(1, Math.round(s.reste)), Math.floor(990 * c - s.pts))); s.reste -= g; s.pts += g; return crediter(s, 1); };
+  // Le compte du haut (demande du pharmacien, 31 décembre : un score en proportion de ce qu'on fait, sans marche) : à chaque réussite, un point au moins, il rejoint les neuf dixièmes de ce que vaut déjà la
+  // livraison, chocs, gestes et avance compris ; l'arrivée paie le reste. Il ne redescend jamais, même livraison perdue, et reste sous 2 000 (x coefficient) avant la ligne : un choc peut encore venir.
+  const VERSE = .9; function crediter(s, mini) { const d = Math.max(mini, Math.floor(s.fini ? s.pts : Math.min(1980 * s.p.coef, VERSE * prevoir(s))) - (s.vu || 0)); if (d > 0) s.vu = (s.vu || 0) + d; return Math.max(0, d); }
   const chrono = s => PTS.chrono * borne((s.p.temps - s.t) / s.ref.avance, 0, 1.1) * Math.min(1.1, s.cumul / Math.max(1, s.st.franchis + s.fautes) / s.ref.moy);
-  const score = s => s.pts;
+  const score = s => s.vu || 0;
+  // La part des gestes, de 0 à .75 : au carré du style ; un parcours sans choc mais sans style part de plus bas, pour rejoindre celui qui n'a qu'un choc.
+  const gestes = (style, f) => { const q = .6 * Math.min(1.25, Math.pow(style / 860, 2)); return f || style >= 720 ? q : Math.max(0, Math.min(q, .42 - .0018 * (720 - style))); };
   // Un écran ou un doigt ont un retard constant : le juge se recentre sur l'écart moyen des derniers gestes, dans des bornes étroites. La dispersion, elle, reste entière.
   const biais = s => borne(s.retards.reduce((a, b) => a + b, 0) / (s.retards.length + CAL[1]), CAL[2], CAL[3]);
   const ecart = s => s.p.temps * (s.ref.T[Math.min(s.ref.T.length - 1, Math.floor(s.x / 50))] || 0) / s.ref.t - s.t;                    // secondes d'avance (+) ou de retard (-) sur l'horaire
@@ -307,14 +312,21 @@
     s.fini = true; s.reussi = ok; s.cause = cause; const [a, b] = defi(s);
     if (ok) {                                                                       // chaque prime de l'arrivée a son nom et ses points, dont la somme est exactement ce que gagne le score
       if (!s.fautes) s.net = 1; if (a >= b) s.defi = 1; const c = s.p.coef; let cible = s.pts;
-      const prime = (nom, v) => { cible = Math.min((s.fautes ? 1990 : 3000) * c, cible + v * c); const g = Math.floor(cible / 10 + 1e-6) * 10 - s.pts; if (g > 0) { s.pts += g; s.gains.push([nom, g]); } };
-      const [base, large] = bande(s.fautes, s.ref.nb); prime("Objectif", 1000 - s.pts / c); prime(s.fautes ? pl(s.fautes, "choc", "chocs") : "Sans choc", base - 1000); prime("Gestes", large * .6 * Math.min(1.25, Math.pow(s.style / 860, 2))); prime("Avance", large * .2 * chrono(s) / PTS.chrono); if (s.defi) prime("Défi", large * .2);
+      const prime = (nom, v) => { cible = Math.min((s.fautes ? 1990 : 3000) * c, cible + v * c); const g = Math.floor(cible + 1e-6) - s.pts; if (g > 0) { s.pts += g; s.gains.push([nom, g]); } };
+      const [base, large] = bande(s.fautes, s.ref.nb); prime("Objectif", 1000 - s.pts / c); prime(s.fautes ? pl(s.fautes, "choc", "chocs") : "Sans choc", base - 1000); prime("Gestes", large * gestes(s.style, s.fautes)); prime("Avance", large * .2 * chrono(s) / PTS.chrono); if (s.defi) prime("Défi", large * .2);
+      const tot = s.gains.reduce((u, g) => u + g[1], 0), du = crediter(s, 0); let r = du; s.gains.forEach((g, i) => { const v = i === s.gains.length - 1 ? r : Math.min(r, Math.round(du * g[1] / (tot || 1))); g[1] = v; r -= v; }); s.gains = s.gains.filter(g => g[1] > 0); // chaque prime garde sa part de ce qui restait à verser
     }
     s.st.metres = Math.floor(Math.min(s.x, s.p.long) / M); dire(s, ok ? "arrivee" : "perdu");
   }
   // Où en est la partie pour les étoiles du bandeau : ce que vaudrait l'arrivée au rythme tenu, versé au fil du parcours. Le score, lui, ne change pas. Un choc fait descendre l'aiguille en douceur (s.vus).
+  // Ce que vaut la livraison pour le compte du haut : le bilan de l'arrivée, chocs et gestes au rythme tenu, moins le retard sur l'heure ; heurter plus d'un obstacle sur deux ne rapporte presque plus.
+  function prevoir(s) {
+    const u = borne(s.x / s.p.long, 0, 1); if (u < .01) return s.pts; const c = s.p.coef, part = Math.max(.12, u), f = Math.min(s.ref.nb, s.fautes + (1 - u) * s.fautes / Math.max(.25, u)), T = s.ref.T[Math.min(s.ref.T.length - 1, Math.floor(s.x / 50))] || .1, t = s.t * s.ref.t / Math.max(1, T), [base, large] = bande(f, s.ref.nb), [a, b] = defi(s);
+    const avance = borne((s.p.temps - t) / s.ref.avance, 0, 1.1) * Math.min(1.1, s.cumul / Math.max(1, s.st.franchis + s.fautes) / s.ref.moy), q = gestes(Math.min(960, s.style / part), s.fautes) + .2 * avance + (a >= b ? .2 : 0);
+    return s.pts + u * ((base + large * q) * c * mel(.3, 1, borne((.75 - f / s.ref.nb) / .33, 0, 1)) * mel(1, Math.exp(-4 * Math.max(0, t / s.p.temps - 1)), u) - s.pts);
+  }
   function enVue(s) {
-    const v = s.pts; if (s.fini) return v; const u = borne(s.x / s.p.long, 0, 1); if (u < .01) return v;
+    const v = score(s); if (s.fini) return v; const u = borne(s.x / s.p.long, 0, 1); if (u < .01) return v;
     const [base, large] = bande(s.vus, s.ref.nb), T = s.ref.T[Math.min(s.ref.T.length - 1, Math.floor(s.x / 50))] || .1, [a, b] = defi(s);
     const avance = borne((s.p.temps - s.t * s.ref.t / Math.max(1, T)) / s.ref.avance, 0, 1.1) * Math.min(1.1, s.cumul / Math.max(1, s.st.franchis + s.fautes) / s.ref.moy), q = .6 * Math.min(1.25, Math.pow(s.style / 860 / Math.max(.15, u), 2)) + .2 * avance + (a >= b ? .2 : 0);
     return Math.max(v, u * Math.min(s.vus >= 1 ? 1990 : 3000, base + large * q) * s.p.coef);
@@ -960,7 +972,7 @@ function damier() {
     cadrer(1); avantI = performance.now();
     const arret = boucle(() => {
       const dt = cadence(); horl += dt; secousse -= dt; if (fiche) ficheT += dt; else if (!clos) {
-        pas(s, dt); mot(); if (!calme && s.sol && !s.arret && s.attente <= 0 && horl - zoneVue.p > .1) { zoneVue.p = horl; gerbe(s.x - 14, s.y + 2, 1 + (vite() > .5 ? 1 : 0), 60, [LIEUX[ici].clair ? "rgba(90,70,150,.45)" : "rgba(255,255,255,.5)"]); } for (const e of s.evt) { if (JOUE[e.k]) JOUE[e.k](e); sonner(e); } s.evt.length = 0; const v = score(s), e = s.fini ? v : Math.round(enVue(s) / 10) * 10; if (v !== dit || e !== ditE) { dit = v; ditE = e; if (opt.onScore) try { opt.onScore(v, e); } catch (_) {} } if (s.fini) finir();
+        pas(s, dt); mot(); if (!calme && s.sol && !s.arret && s.attente <= 0 && horl - zoneVue.p > .1) { zoneVue.p = horl; gerbe(s.x - 14, s.y + 2, 1 + (vite() > .5 ? 1 : 0), 60, [LIEUX[ici].clair ? "rgba(90,70,150,.45)" : "rgba(255,255,255,.5)"]); } for (const e of s.evt) { if (JOUE[e.k]) JOUE[e.k](e); sonner(e); } s.evt.length = 0; const v = score(s), e = s.fini ? v : Math.round(enVue(s)); if (v !== dit || e !== ditE) { dit = v; ditE = e; if (opt.onScore) try { opt.onScore(v, e); } catch (_) {} } if (s.fini) finir();
       } else { tFin += dt; if (s.reussi) suite(dt); }
       const bond = s.x - sX > 60; sX += (s.x - sX) * (bond && s.arret > 0 ? Math.min(1, dt * 5) : bond ? Math.min(1, dt * 12) : 1); chaud += ((s.m >= 3 && !clos ? s.m - 2 : 0) / 2 - chaud) * Math.min(1, dt * 3);
       for (const e of grains) { e.t += dt; e.vy += 460 * dt; e.x += (e.vx - s.v * k0 * cs * .6) * dt; e.y += (e.vy + s.v * .2) * dt; } while (grains.length && grains[0].t > .7) grains.shift();

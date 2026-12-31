@@ -39,7 +39,7 @@
   const TOURNEES = [["Le matin, à contre-vent", 0, { vent: { a: 300, per: 6, y0: 230, y1: 440 }, pv: 2, but: 24 }], ["Le tri à trois cases", 1, { cases: 3, but: 18 }], ["Le tapis en surrégime", 2, { tapis: { v: 10.5, tous: 8, grille: [3, 2] }, but: 7 }], ["La chambre froide dans le noir", 3, { nuit: 1, but: 24 }],
     ["Le semainier venté", 4, { but: 5, vent: { a: 240, per: 7, y0: 240, y1: 440 } }], ["La hotte à double comprimé", 5, { depart: 2, but: 28, fournees: 1 }], ["Le lot rappelé, seconde vague", 6, { pv: 2, but: 24, fournees: 1 }], ["La panne, suite et fin", 7, { but: 33, depart: 2, fournees: 1 }], ["L'électroaimant emballé", 8, { but: 29, fournees: 1 }], ["La conditionneuse contre-attaque", 9, { machine: { pv: 5, amp: 52, per: 7, pond: 5, rebut: 4.4 } }]];
   const OBJ = { percer: k => "Percer " + k + " alvéoles", ranger: k => "Ranger " + k + " pastilles dans la bonne case", vider: k => "Vider " + k + " plaquettes avant la trappe", jours: k => "Finir " + k + " jours, dans l'ordre", machine: k => "Arrêter les " + k + " têtes de scellage" };
-  const arr10 = v => Math.round(v / 10) * 10, bornes = (v, a, b) => v < a ? a : v > b ? b : v;
+  const bornes = (v, a, b) => v < a ? a : v > b ? b : v;
   function plan(n) {
     n = Math.max(0, Math.floor(n) || 0);
     let p;
@@ -52,7 +52,7 @@
       if (plus.pv) p.plaq = B.plaq.map(q => Object.assign({}, q, q.piege ? {} : { pv: 2 }));
     }
     if (n >= DESSINES.length) { const k = p.but / DESSINES[TOURNEES[(n - DESSINES.length) % TOURNEES.length][1]].but; p.tv *= k; p.tw *= k; p.st0 *= k; p.U *= k; p.temps = Math.round(p.temps * k); }
-    p.n = n; p.coef = 1 + n / 2; p.k0 = -BAR.plafond * Math.log(1 - BAR.avant / BAR.plafond) / p.U; p.cases = p.cases || 1; p.chute = p.chute || 0.4; p.objectif = OBJ[p.genre](p.but);
+    p.n = n; p.coef = 1 + n / 2; p.k0 = -BAR.plafond * Math.log(1 - BAR.avant / BAR.plafond) / p.U * (n ? 1.03 : 1.22); p.cases = p.cases || 1; p.chute = p.chute || 0.4; p.objectif = OBJ[p.genre](p.but);
     return p;
   }
   const mulberry = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -67,7 +67,7 @@
   const tirage = n => typeof PharmacoSocle !== "undefined" && PharmacoSocle.graineNiveau ? PharmacoSocle.graineNiveau("blisters", n, TIRAGES[n]) : 1 + n;
   function creer(p, graine) {
     const g0 = graine || tirage(p.n), flux = k => mulberry(g0 + k * 7919), s = { p, h: flux(0), hb: flux(1), hp: flux(2), ho: flux(3), ht: flux(4), t: 0, reste: p.temps, x: LX / 2, cx: LX / 2, dir: 0, vk: 0, larg: p.larg, vies: p.vies, billes: [], plaq: [], past: [], evts: [],
-      fait: 0, pts: 0, pre: 0, apres: 0, parts: 0, style: 0, primes: null, fournee: 1, suite: 0, directs: 0, serie: 0, volee: 0, vides: 0, touches: 0, cinq: 0, fini: false, reussi: false, panne: "", perdus: 0, echap: 0, jour: 0, rouges: 0, largeT: 0, collantT: 0, perceT: 0, filet: 0, orT: 2, or: null, spawn: 3, gel: 0, nbGel: 0, venta: 0, aimantOn: 0, acc: 0, renvois: 0,
+      fait: 0, pts: 0, vu: 0, pre: 0, apres: 0, parts: 0, style: 0, primes: null, fournee: 1, suite: 0, directs: 0, serie: 0, volee: 0, vides: 0, touches: 0, cinq: 0, fini: false, reussi: false, panne: "", perdus: 0, echap: 0, jour: 0, rouges: 0, largeT: 0, collantT: 0, perceT: 0, filet: 0, orT: 2, or: null, spawn: 3, gel: 0, nbGel: 0, venta: 0, aimantOn: 0, acc: 0, renvois: 0,
       st: { alveoles: 0, plaquettes: 0, traits: 0, visees: 0, rangees: 0, serie: 0 } };
     for (const d of p.plaq) s.plaq.push(garnir(s, plaquette(d)));
     if (p.machine) s.machine = { x: LX / 2, y: 58, dw: 112, bas: 86, t: 0, pondT: 2.2, rebutT: 4, lane: 0, tetes: [-74, 0, 74].map(dx => ({ dx, pv: p.machine.pv, max: p.machine.pv, choc: -9 })) };
@@ -83,22 +83,30 @@
   const ouvrable = (s, q, a) => a.pv > 0 && (!q.jours || a.c === s.jour);
   const vivantes = s => s.plaq.reduce((n, q) => n + (q.piege ? 0 : q.A.reduce((k, a) => k + (a.pv > 0), 0)), 0);
   const avance = s => { const m = s.machine; if (m) { const T = m.tetes.reduce((a, t) => a + t.max, 0); return m.tetes.reduce((a, t) => a + t.max - t.pv, 0) / T; } return Math.min(1, (s.p.genre === "jours" ? s.sousJour || 0 : s.fait) / s.p.but); };
-  // Le seul compteur de points. Chaque réussite rapporte, un peu moins à mesure qu'on approche de 1 000, jamais atteint avant l'objectif ; pendant la prolongation, un peu encore. Rend ce qui est gagné.
+  // Le barème (s.pts, sans arrondi). Chaque réussite rapporte, un peu moins à mesure qu'on approche de 1 000 ; pendant la prolongation, un peu encore. Rend ce que gagne le score affiché.
   function payer(s, u, style) {
     const c = s.p.coef; if (style) s.style += u;
-    if (s.reussi) { const g = Math.min(Math.max(10, arr10(u * s.p.k0 * c * 0.5)), Math.ceil(BAR.apres * c / 10) * 10 - s.apres); s.apres += g; s.pts += g; return g; }
-    s.parts += u; const g = Math.min(Math.max(10, arr10(u * s.p.k0 * c * (1 - s.pre / BAR.plafond))), Math.max(0, Math.ceil(1000 * c / 10) * 10 - 10 - s.pts)); s.pts += g; s.pre = s.pts / c; return g;
+    if (s.reussi) { const g = Math.min(u * s.p.k0 * c * 0.5, BAR.apres * c - s.apres); s.apres += g; s.pts += g; return verser(s); }
+    s.parts += u; const g = u * s.p.k0 * c * Math.max(0, 1 - s.pre / BAR.plafond); s.pts += g; s.pre = s.pts / c; return verser(s);
   }
+  // Le score affiché et rendu (s.vu), à l'unité près (demande du pharmacien, 31 décembre : un score en proportion de ce qu'on fait, sans marche) : à chaque réussite, il rejoint les neuf dixièmes de ce que vaut
+  // déjà l'atelier, objectif, rapidité et propreté comprises ; la fin paie le reste. Il ne redescend jamais, même niveau manqué.
+  // La part promise de l'objectif et des primes s'ouvre avec les renvois du joueur (`adresse`) : un plateau immobile, ou agité au hasard, n'en touche presque rien.
+  const PART = 0.9, adresse = (s, k) => Math.pow(Math.min(1, s.renvois / ((s.p.n ? 8 : 11) * (k || 1))), 2);
+  function verser(s) { const d = Math.floor(s.fini ? total(s) : PART * (s.pts + (enVue(s) - s.pts) * adresse(s, 0.75))) - s.vu; if (d <= 0) return 0; s.vu += d; return d; }
   const BOUT = [1, 0.96, 1, 0.95, 1, 0.91, 0.91]; // passé la troisième étoile (2 000), la part des points qui compte encore, par niveau : la quatrième se mérite
   const haute = (n, y) => y > 2000 ? 2000 + (y - 2000) * (BOUT[n] || 1) : y;
-  // Les primes de fin, l'une après l'autre : au-delà de 2 000, chacune ne verse plus que sa part `BOUT`. Leur somme reste celle affichée.
-  const doser = (s, L) => { const c = s.p.coef; let t = s.pts; return L.map(([mot, g]) => { const libre = Math.max(0, 2000 * c - t), v = g > libre ? Math.floor((libre + (g - libre) * (BOUT[s.p.n] || 1)) / 10 + 1e-6) * 10 : g; t += v; return [mot, v]; }).filter(q => q[1] > 0); };
-  const score = s => Math.min(3000 * s.p.coef, s.pts + (s.primes || []).reduce((a, q) => a + q[1], 0));
+  // Les primes de fin, l'une après l'autre : au-delà de 2 000, chacune ne verse plus que sa part `BOUT`. 
+  const doser = (s, L) => { const c = s.p.coef; let t = s.pts; return L.map(([mot, g]) => { const libre = Math.max(0, 2000 * c - t), v = g > libre ? libre + (g - libre) * (BOUT[s.p.n] || 1) : g; t += v; return [mot, v]; }).filter(q => q[1] > 0); };
+  const total = s => Math.min(3000 * s.p.coef, s.pts + (s.primes || []).reduce((a, q) => a + q[1], 0)), score = s => s.vu;
+  // Ce que la fin paie vraiment : chaque prime garde sa part de ce qui restait à verser. Le score d'avant les primes, leurs lignes et le score rendu font une seule somme.
+  function solder(s) { const L = s.primes, tot = L.reduce((a, q) => a + q[1], 0), du = verser(s); let r = du; L.forEach(q => { q[1] = Math.min(r, Math.floor(du * q[1] / Math.max(tot, du, 1))); r -= q[1]; }); if (r > L.length || !L.length) L.unshift(["Objectif atteint", r]); else L[0][1] += r; s.primes = L.filter(q => q[1] > 0); }   // jamais plus que sa prime : le surplus revient à l'objectif
+  const avantPrimes = s => s.vu - (s.primes || []).reduce((a, q) => a + q[1], 0);
   // Les primes de fin sont entières à partir de huit renvois (onze au premier niveau) : un plateau posé là ou agité au hasard, qu'un seul comprimé chanceux ferait gagner, n'en tire presque rien.
-  const prime = s => Math.max(arr10((BAR.prime + (s.p.genre === "percer" ? 0 : 60)) * s.p.coef), 1000 * s.p.coef - s.pts);
+  const prime = s => Math.max((BAR.prime + (s.p.genre === "percer" ? 0 : 60)) * s.p.coef, 1000 * s.p.coef - s.pts);
   function primes(s) {
-    const p = s.p, k = Math.pow(Math.min(1, s.renvois / (p.n ? 8 : 11)), 2), h = v => Math.ceil(v * k * p.coef / 10 - 1e-6) * 10, f = s.perdus + (s.rouges >> 2);
-    return [["Rapidité, " + Math.round(s.tOk) + " s", h(BAR.temps * bornes(1 - (s.tOk - p.tv) / p.tw, 0, 1.1))], [f ? f + (f > 1 ? " maladresses" : " maladresse") : "Aucun comprimé perdu", h(BAR.propre[Math.min(f, BAR.propre.length - 1)])], ["Beaux tirs", h(BAR.style * Math.min(1, s.style / p.st0))]].filter(q => q[1] > 0);
+    const p = s.p, k = adresse(s), h = v => v * k * p.coef, f = s.perdus + (s.rouges >> 2), fp = Math.min(s.perdus + s.rouges / 4, BAR.propre.length - 1), i = Math.floor(fp), pr = BAR.propre;
+    return [["Rapidité, " + Math.round(s.tOk) + " s", h(BAR.temps * bornes(1 - (s.tOk - p.tv) / p.tw, 0, 1.1))], [f ? f + (f > 1 ? " maladresses" : " maladresse") : "Aucun comprimé perdu", h(pr[i] + (fp - i) * ((pr[i + 1] || 0) - pr[i]))], ["Beaux tirs", h(BAR.style * Math.min(1, s.style / p.st0))]].filter(q => q[1] > 0);
   }
   // Ce que montrent les étoiles pendant la partie : les points acquis, plus la part déjà gagnée des primes attendues au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, les points acquis.
   function enVue(s) {
@@ -174,7 +182,7 @@
     else { s.cinq = 0; dire(s, "range", o.x, YP, { ok: 0, coul: o.coul, c }); }
   }
   function entrer(s, d) { const q = garnir(s, plaquette(d)); q.y = -40; q.vers = d.y; s.plaq.push(q); return q; }
-  function fin(s, reussi, panne) { if (s.fini) return; s.fini = true; s.panne = panne || ""; if (reussi) s.primes = doser(s, primes(s)); dire(s, "fin", s.x, YP, reussi); }
+  function fin(s, reussi, panne) { if (s.fini) return; s.fini = true; s.panne = panne || ""; if (reussi) { s.primes = doser(s, primes(s)); solder(s); } dire(s, "fin", s.x, YP, reussi); }
 
   function unPas(s) {
     if (s.fini) return; const p = s.p, dt = DT; if (!s.attend) { s.t += dt; s.reste -= dt; }
@@ -254,13 +262,13 @@
     /* l'objectif et la fin */
     if (!s.reussi && avance(s) >= 0.9999) {
       const g = prime(s), r = Math.max(0, s.reste); s.pts += g; s.reussi = true; s.tOk = s.t;
-      dire(s, "reussi", LX / 2, 260, { r: Math.floor(r), g }); s.reste = p.genre === "percer" ? RG.prolonge : 1.1;
+      dire(s, "reussi", LX / 2, 260, { r: Math.floor(r), g: verser(s) }); s.reste = p.genre === "percer" ? RG.prolonge : 1.1;
     }
     if (s.reussi && p.genre === "percer" && !vivantes(s)) { dire(s, "net", LX / 2, 200, payer(s, PT.net)); return fin(s, true); }
     if (s.reste <= 0) return fin(s, s.reussi, s.reussi ? "" : "temps écoulé");
   }
   function pas(s, dt) { s.acc = Math.min(s.acc + dt, 0.5); while (s.acc >= DT && !s.fini) { s.acc -= DT; unPas(s); } }
-  const coeur = { TIRAGES, tirage, BAR, LX, YT, YP, YF, RB, RA, LIGNE, plan, creer, unPas, pas, lancer, visee, score, enVue, avance, monde, ouvrable, vivantes, angleDe, mulberry, RG, PT, NB: DESSINES.length };
+  const coeur = { TIRAGES, tirage, BAR, LX, YT, YP, YF, RB, RA, LIGNE, plan, creer, unPas, pas, lancer, visee, score, avantPrimes, enVue, avance, monde, ouvrable, vivantes, angleDe, mulberry, RG, PT, NB: DESSINES.length };
   if (typeof module !== "undefined" && module.exports) { module.exports = coeur; return; }
 
   /* ================= Le dessin ================= */
@@ -693,7 +701,7 @@
     cv.addEventListener("pointerdown", bas); cv.addEventListener("pointermove", bouge); cv.addEventListener("pointerup", leve); cv.addEventListener("pointercancel", perdu); window.addEventListener("keydown", appui); window.addEventListener("keyup", relache); window.addEventListener("blur", lache);
     const retirer = () => { window.removeEventListener("keydown", appui); window.removeEventListener("keyup", relache); window.removeEventListener("blur", lache); };
 
-    let vue = -1; const annonceScore = (v, e) => { v = Math.min(v, 3000 * p.coef); e = Math.round((e || v) / 10) * 10; if (v === dit && e === vue) return; dit = v; vue = e; if (opt.onScore) try { opt.onScore(v, e); } catch (e) {} };
+    let vue = -1; const annonceScore = (v, e) => { v = Math.min(v, 3000 * p.coef); e = Math.floor((e || v) / 10) * 10; if (v === dit && e === vue) return; dit = v; vue = e; if (opt.onScore) try { opt.onScore(v, e); } catch (e) {} };
     function finir() {
       clos = true; lache(); vib(s.reussi ? "bravo" : "fin"); const st = s.st, d = [], pl = (k, a, b) => k + " " + (k > 1 ? b : a);
       if (!s.reussi) d.push(s.panne, "objectif à " + Math.floor(100 * avance(s)) + " %"); d.push(pl(st.alveoles, "alvéole percée", "alvéoles percées")); if (st.serie > 2) d.push("série de " + st.serie + " sans plateau"); if (st.traits) d.push(pl(st.traits, "plaquette vidée d'un trait", "plaquettes vidées d'un trait")); if (st.visees) d.push(pl(st.visees, "tir direct dans l'or", "tirs directs dans l'or")); if (s.reussi && !s.perdus) d.push("aucun comprimé perdu"); if (s.reussi) d.push("pour gagner plus : " + (s.perdus ? "aucun comprimé perdu" : s.style < 0.6 * p.st0 ? "visez l'or et videz d'un trait" : "allez plus vite"));
@@ -707,7 +715,7 @@
       const ici = performance.now(), d = avant ? (ici - avant) / 1000 : borne, dt = d > 0.5 ? borne : d; avant = ici; cadence(d); horl += dt; secousse -= dt;
       if (fiche) ficheT += dt; else if (!clos && decor) {
         pas(s, dt); for (const e of s.evts) { if (e.k === "range" && e.v.ok) { recolte.push(e.v.coul); if (recolte.length > 14) recolte.shift(); } if (JOUE[e.k]) JOUE[e.k](e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k === "range" && !e.v.ok ? "mauvaise" : e.k, { combo: s.serie, cote: (e.x || 180) / 180 - 1 }); } s.evts.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: s.fini || s.reussi || !(s.reste > 0) ? 99 : s.reste });
-        annonceScore(s.pts, coeur.enVue(s)); if (s.fini) finir();
+        annonceScore(avantPrimes(s), coeur.enVue(s)); if (s.fini) finir();
       } else if (clos) tFin += dt;
       if (clos) while (vuP < (s.primes || []).length && (calme || tFin > 0.5 + vuP * 0.4)) { const v = s.primes[vuP++][1]; plus += v; vib("tic"); annonceScore(dit + v, coeur.enVue(s)); }
       for (const e of eclatsBouts) { e.vy += 460 * dt; e.x += e.vx * dt; e.y += e.vy * dt; e.r += e.w * dt; } vieillir(eclatsBouts, dt); vieillir(bulles, dt, 1.1); vieillir(ondes, dt); vieillir(feux, dt); vieillir(envols, dt, 0.8);

@@ -49,7 +49,7 @@ const check = (nom, ok, d) => { n++; if (!ok) ko++; console.log((ok ? 'OK   ' : 
   r = await post({ ...S1, code: R, prenom: 'Albator2' }); check('groupe restreint, pseudo sans fiche : 403 joueur', r.s === 403 && r.j.error === 'joueur', r);
   r = await post({ ...S1, jeu: 'belote' }); check('jeu inconnu : 400 jeu', r.s === 400 && r.j.error === 'jeu', r);
   r = await post({ ...S1, jeu: 'coupe-belote' }); check('coupe inconnue : 400 jeu', r.s === 400 && r.j.error === 'jeu', r);
-  for (const [nom, o] of [['score non multiple de 10', { score: 2505 }], ['score au-dessus du plafond du niveau 1 (3 000)', { score: 3010 }], ['score négatif', { score: -10 }], ['niveau 0', { niveau: 0 }], ['niveau 31', { niveau: 31 }], ['score en texte', { score: '2500' }]]) { r = await post({ ...S1, ...o }); check(nom + ' : 400 score', r.s === 400 && r.j.error === 'score', r); }
+  for (const [nom, o] of [['score non entier', { score: 2505.5 }], ['score au-dessus du plafond du niveau 1 (3 000)', { score: 3010 }], ['score négatif', { score: -10 }], ['niveau 0', { niveau: 0 }], ['niveau 31', { niveau: 31 }], ['score en texte', { score: '2500' }]]) { r = await post({ ...S1, ...o }); check(nom + ' : 400 score', r.s === 400 && r.j.error === 'score', r); }
   r = await post({ ...S1, niveau: 2, score: 7500 }); check('niveau 2 : plafond 7 500 (3 000 puis 4 500) accepté', r.s === 200, r);
   r = await post({ ...S1, niveau: 2, score: 7510 }); check('niveau 2 : 7 510 refusé', r.s === 400 && r.j.error === 'score', r);
   for (const i of ['AB', 'ABCD', 'A-B', 'élu', '']) { r = await post({ ...S1, initiales: i }); check('initiales « ' + i + ' » : 400 initiales', r.s === 400 && r.j.error === 'initiales', r); }

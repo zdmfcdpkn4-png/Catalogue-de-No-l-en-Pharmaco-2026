@@ -45,7 +45,7 @@ function creerJoueur(s, p, centre, voulu) {
 // fautes : rangs des balles (épreuve) ou des points (match) que le joueur laisse passer. Au passage, on vérifie chaque gain : ce qui s'affiche est ce que la barre a pris, et toute réussite se voit.
 function jouer(n, p, centre, fautes, elan) {
   const s = C.creer(n, (H() * 1e9) | 0, elan), f = creerJoueur(s, p, centre); let S = 0, P = 0; s.lag = LAG; s.faux = 0; C.lancer(s);
-  while (!s.fini && s.tr < 600) { const m = s.mot; C.unPas(s); const g = C.score(s) - S, u = s.stats.points - P; S += g; P += u; if (g || u) { const vu = s.T.eps ? s.evt.filter(e => e.nom === 'vol').reduce((a, e) => a + e.g, 0) : s.mot !== m && s.mot.g || 0; if (vu !== g || !g || !s.reussi && S >= 1000 * (1 + n / 2)) s.faux++; } s.evt.length = 0; if (fautes && fautes.includes(s.joues)) continue; f(); }
+  while (!s.fini && s.tr < 600) { const m = s.mot; C.unPas(s); const g = C.score(s) - S, u = s.stats.points - P; S += g; P += u; if (g || u) { const vu = s.T.eps ? s.evt.filter(e => e.nom === 'vol').reduce((a, e) => a + e.g, 0) : s.mot !== m && s.mot.g || 0; if (vu !== g || !g || !Number.isInteger(S)) s.faux++; } s.evt.length = 0; if (fautes && fautes.includes(s.joues)) continue; f(); }
   return s;
 }
 // Les tricheurs : marteler à cadence fixe ou au hasard, avec ou sans glissés ; ne jamais courir mais lever juste ; garder le doigt posé sans jamais lever.

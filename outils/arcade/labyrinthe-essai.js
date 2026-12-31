@@ -43,11 +43,11 @@ let n = 0, ko = 0; const ok = (c, m) => { n++; if (!c) { ko++; console.log('KO',
   await p.waitForTimeout(4000); await cap('salle1');
   await p.waitForFunction(() => L.fins > 0, null, { timeout: 100000 }).catch(() => { }); await p.evaluate(h => clearInterval(h), pilote); e = await etat();
   ok(e.fins === 1, 'onFin appelé une fois'); const R1 = e.R || {};
-  ok(R1.reussi === true && R1.score >= 1000 && R1.score <= 3000 && R1.score % 10 === 0, 'salle 1 réussie, score entre 1 000 et 3 000, multiple de 10 : ' + JSON.stringify(R1));
-  ok(e.plus === R1.score, 'la somme des « + » affichés est le score rendu : ' + e.plus + ' et ' + R1.score); ok(e.avant < 1000, 'sous 1 000 avant la fin de la salle : ' + e.avant); ok(e.sc.length >= 23 + e.etapes, 'chaque étiquette et chaque étape fait monter le score du haut : ' + e.sc.length);
+  ok(R1.reussi === true && R1.score >= 1000 && R1.score <= 3000 && R1.score % 1 === 0, 'salle 1 réussie, score entre 1 000 et 3 000, entier : ' + JSON.stringify(R1));
+  ok(e.plus === R1.score, 'la somme des « + » affichés est le score rendu : ' + e.plus + ' et ' + R1.score); ok(e.avant >= 0.7 * R1.score && e.avant < R1.score, 'la fin ne paie que le reste, 30 % au plus : ' + e.avant + ' avant'); ok(e.sc.length >= 23 + e.etapes, 'chaque étiquette et chaque étape fait monter le score du haut : ' + e.sc.length);
   ok(typeof R1.detail === 'string' && R1.detail.length > 10 && !/\u2014|\/ ?10/.test(R1.detail), 'détail sans tiret cadratin ni note sur 10');
   ok(R1.stats && ['etiquettes', 'germes', 'prises', 'serie', 'propres'].every(k => Number.isInteger(R1.stats[k]) && R1.stats[k] >= 0) && R1.stats.etiquettes === 23, 'statistiques entières, 23 étiquettes');
-  ok(e.sc.length > 20 && e.sc.every((v, i) => v % 10 === 0 && (!i || v > e.sc[i - 1])) && e.sc[e.sc.length - 1] === R1.score, 'onScore : points croissants, multiples de 10, le dernier égal au score rendu (' + e.sc.length + ' annonces)');
+  ok(e.sc.length > 20 && e.sc.every((v, i) => v % 1 === 0 && (!i || v >= e.sc[i - 1])) && e.sc[e.sc.length - 1] === R1.score, 'onScore : points croissants, entiers, le dernier égal au score rendu (' + e.sc.length + ' annonces)');
   ok(e.memoire.vies >= 5, 'la mémoire garde les tenues : ' + JSON.stringify(e.memoire));
   await p.waitForTimeout(400); ok((await etat()).fins === 1, 'onFin pas rappelé');
   // 4. Une salle manquée : chrono écoulé sans bouger ; puis plus de tenue.
@@ -72,7 +72,7 @@ let n = 0, ko = 0; const ok = (c, m) => { n++; if (!c) { ko++; console.log('KO',
   }
   if (fait('fins')) {
   // 7. Une salle entière en accéléré à chaque niveau dessiné : l'automate (aveugle aux germes) finit ou échoue, sans erreur.
-  for (let k = 0; k < 10; k++) { await lancer(k, false, { vies: 6 }); await avancer(400, true); await p.waitForTimeout(3300); e = await etat(); ok(e.fins === 1 && e.R.score % 10 === 0 && e.R.score <= 3000 * (1 + k / 2), 'salle ' + (k + 1) + ' menée au bout : ' + (e.R ? (e.R.reussi ? 'réussie ' : 'manquée ') + e.R.score : 'sans résultat')); }
+  for (let k = 0; k < 10; k++) { await lancer(k, false, { vies: 6 }); await avancer(400, true); await p.waitForTimeout(3300); e = await etat(); ok(e.fins === 1 && e.R.score % 1 === 0 && e.R.score <= 3000 * (1 + k / 2), 'salle ' + (k + 1) + ' menée au bout : ' + (e.R ? (e.R.reussi ? 'réussie ' : 'manquée ') + e.R.score : 'sans résultat')); }
   // 7 bis. Chaque sorte d'étape de la suite, montrée : flacons, germes à éliminer, ordre, disjoncteurs, colis.
   for (const [k, ph, nom] of [[0, 0, 'flacons'], [2, 0, 'elim'], [3, 0, 'ordre'], [7, 1, 'colis']]) { await lancer(k, false); await p.evaluate(ph => { const C = PharmacoArcadeNiveaux.labyrinthe._coeur, s = L.s; for (let t = 0; t < 900 && !s.fini && s.phase < ph; t += 0.1) { s.vies = 5; s.duree = s.t + 60; s.j.veut = C.cap(s); C.pas(s, 0.1); } }, ph); await avancer(1.2, true); await p.waitForTimeout(700); ok(await p.evaluate(ph => L.s.phase === ph, ph), 'la suite commence : ' + nom); await cap('suite-' + nom); await p.evaluate(() => L.arret()); }
   // 8. Mouvement réduit : la salle se joue sans erreur.

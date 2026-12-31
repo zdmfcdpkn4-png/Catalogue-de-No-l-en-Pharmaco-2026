@@ -17,7 +17,7 @@
   const NOMS = ["Direct", "Crochet", "Uppercut", "Reculer", "Se baisser", "Garde"];
   const REG = {
     pas: 1 / 120, esq: 0.6, pile: 0.12, tard: 0.07, repriseEsq: 0.5, jab: 0.2, upper: 0.36, sonne: 0.34, toc: 0.34, tampon: 0.26, charge: 0.9, zone: [0.55, 0.9], trop: 1.25, tenir: 1,
-    nette: 0.34, rafale: 0.24, repos: 2.1, relance: [0.54, 0.48, 0.42], relPile: 0.055, relLarge: 0.17, feinte: 0.8, sansFaute: 2800, serie: 0.03, serieMax: 4, melee: 0.55, patience: 14,
+    nette: 0.34, rafale: 0.24, repos: 2.1, relance: [0.54, 0.48, 0.42], relPile: 0.055, relLarge: 0.17, feinte: 0.8, sansFaute: 2800, serie: 0.03, serieMax: 4, melee: 0.55, patience: 14, nuance: [22, 0.5, 1],
   };
   const PARADE = { g: 4, d: 3, b: 4, v: 3, r: 5 };
   // Un geste de la partition : D, C, U ; U~ tenu puis lâché ; Db au corps (même bouton) ; « !B » : l'adversaire riposte, on se baisse.
@@ -64,7 +64,7 @@
   // Le brut de l'objectif, par niveau : c'est lui qui règle la difficulté d'un gala, sans toucher aux meilleurs scores (outils/arcade/etoiles.js pouce).
   const SEUIL = [800, 720, 760, 820, 775, 810, 780, 660, 530, 530, 650, 900, 1200];
   function valeur(v, n, e) {
-    const [o, u, k, z] = PALIERS[Math.min(n, PALIERS.length - 1)], T = [[0, 0], [n < 13 ? SEUIL[n] : Math.min(1900, 1200 + 150 * (n - 12)), 1000], [o, 2250], [u + e, 2430], [k + e, 2445], [z + e, 2510], [REG.sansFaute + e, 2700], [4000, 3000]];
+    const [o, u, k, z] = PALIERS[Math.min(n, PALIERS.length - 1)], T = [[0, 0], [n < 13 ? SEUIL[n] : Math.min(1900, 1200 + 150 * (n - 12)), 1000], [o, 2250], [u + e, 2395], [k + e, 2436], [k + e + (z - k) / 13, 2450], [z + e, 2510], [REG.sansFaute + e, 2700], [4000, 3000]];
     for (let i = 1; i < T.length; i++) if (v <= T[i][0]) { const [a, x] = T[i - 1], [b, y] = T[i]; return x + (y - x) * (v - a) / (b - a); } return 3000;
   }
   const VUS = {}; function connus(n) { if (VUS[n]) return VUS[n]; const V1 = []; for (let k = 0; k <= Math.min(n, 9); k++) for (const R1 of tour(k).lignes) for (const e of R1) if (e.co.g.length > 1 && !V1.includes(e.co)) V1.push(e.co); return VUS[n] = V1; }
@@ -73,7 +73,7 @@
 
   function creer(n, _, mem, elan) { void mem; // pas de hasard : à armes égales
     const L = tour(n), s = {
-      n, L, coef: L.coef, bt: L.bt.filter(g => !L.lecons.includes(g) || !n && !g), t: 0, evt: [], score: 0, brut: 0, elan: elan ? L.elan : 0, vrac: 0, but: 1000 * L.coef, reussi: false, fini: false, rep: 0, i: -1, fait: 0,
+      n, L, coef: L.coef, bt: L.bt.filter(g => !L.lecons.includes(g) || !n && !g), t: 0, evt: [], score: 0, brut: 0, fin: 0, nfin: 0, elan: elan ? L.elan : 0, vrac: 0, but: 1000 * L.coef, reussi: false, fini: false, rep: 0, i: -1, fait: 0,
       moi: { act: "", ta: 0, duree: 0, main: "d", vise: "", esq: null, zig: 0, bloque: 0, garde: false, tg: 0, leve: false, charge: 0, tampon: null },
       a: { etat: "repos", te: 0, dur: n ? REG.repos + 0.4 : 1.6, pause: 0, att: null, suite: [], combo: L.lignes[0][0].co, k: 0, vu: [], propre: true, juste: true, cible: "", milieu: 0, ouvertures: 0, ecole: false, tw: 0, essais: 0, passe: false, style: 0, der: null, final: false, tHit: 0, libre: false, rel: 0 },
       corps: [{ pv: 1, max: 1 }], chaine: 0, chaineN: 0, lies: 0, relances: 0, variantes: 0, serie: elan ? 2 : 0, serieBest: 0, nets: 0, coups: 0, file: 0, fileMax: 0, contres: 0, enchaine: 0, demandes: 0, esquives: 0, tardives: 0, propres: 0, subis: 0, subisRep: 0, faux: 0, tocs: 0, lues: 0, trompes: 0,
@@ -83,9 +83,11 @@
   const dit = (s, e, q) => s.evt.push([e, q]), reste = s => borne(1 - s.score / (2500 * s.coef), 0, 1);
   // melee : au deuxième gant lancé dans une garde fermée, les gains baissent, jusqu'à ce que des échanges sans faute l'effacent. Marteler ne paie pas ; une erreur isolée ne coûte rien de plus.
   const melee = s => 1 / (1 + REG.melee * Math.max(0, s.vrac - 1));
-  function gagner(s, cle, u, raison, fois) { // le seul endroit où le score monte : « + points » et score du haut ne font qu'un
-    const q = VAUT[cle], avant = s.score; s.brut += (q[0] + q[1] * borne(u === undefined ? 1 : u, 0, 1)) * (fois || 1) * s.L.k * (1 + REG.serie * Math.min(REG.serieMax, s.serie)) * (s.a.final ? 2 : 1) * melee(s);
-    s.score = Math.min(3000 * s.coef, Math.max(avant + 10, Math.round(valeur(s.brut / s.coef, s.n, s.elan) * s.coef / 10) * 10)); s.corps.forEach(c => { c.pv = Math.max(0.02, reste(s)); }); s.chaine += s.score - avant; dit(s, "gain", { v: s.score - avant, raison, fort: cle === "fini", cle }); if (avant < s.but && s.score >= s.but) dit(s, "objectif");
+  // La précision moyenne des gestes, même au cœur de leur fenêtre parfaite, nuance le total de quelques points : deux parties sans faute ne finissent pas à égalité. Elle ne fait jamais franchir l'objectif ni une étoile (SEUILS).
+  const SEUILS = [0, 1000, 1500, 2000, 2250, 2450, 3000], nuancer = (v, s) => { const [k, a, b] = REG.nuance, t = s.nfin ? 2 * borne((s.fin / s.nfin - a) / (b - a), 0, 1) - 1 : 0; return v + t * Math.min(k, 0.9 * Math.min(...SEUILS.map(q => Math.abs(v - q)))); };
+  function gagner(s, cle, u, raison, fois, m) { // le seul endroit où le score monte : « + points » et score du haut ne font qu'un. m : la précision du moment, de 0 à 1, même au cœur de la fenêtre parfaite ; un rien, qui départage deux parties sans faute
+    const q = VAUT[cle], avant = s.score; if (m !== undefined) { s.fin += borne(m, 0, 1); s.nfin++; } s.brut += (q[0] + q[1] * borne(u === undefined ? 1 : u, 0, 1)) * (fois || 1) * s.L.k * (1 + REG.serie * Math.min(REG.serieMax, s.serie)) * (s.a.final ? 2 : 1) * melee(s);
+    s.score = Math.min(3000 * s.coef, Math.max(avant + 1, Math.round(nuancer(valeur(s.brut / s.coef, s.n, s.elan), s) * s.coef))); s.corps.forEach(c => { c.pv = Math.max(0.02, reste(s)); }); s.chaine += s.score - avant; dit(s, "gain", { v: s.score - avant, raison, fort: cle === "fini", cle }); if (avant < s.but && s.score >= s.but) dit(s, "objectif");
   }
   function preparer(s) {
     const A = s.a, L = s.L; let R1 = L.lignes[s.rep]; s.i++;
@@ -103,12 +105,12 @@
   function arriver(s) {
     const A = s.a, M = s.moi, q = A.att.q, u = age(s, q), esq = u <= s.L.esq + (A.te - A.att.tele), gard = !esq && M.garde && (q === "g" || q === "d"); if (!esq && !gard && A.te < A.att.tele + (s.n < 2 ? 0.13 : REG.tard)) return;
     A.der = { q, issue: esq ? "esquive" : gard ? "garde" : "touche", t: s.t };
-    if (esq) { const f = A.ecole ? A.essais ? 0.36 : 0.79 : 1 - dedans(u, REG.pile, s.L.esq); s.esquives++; if (f >= 0.8) { s.contres++; dit(s, "parfait", q); } else { if (f < 0.35) s.tardives++; dit(s, "esquive", q); } gagner(s, "esquive", f, f >= 0.8 ? "Pile !" : f > 0.35 ? "Esquivé" : "Un peu tôt"); suivre(s, true); }
-    else if (gard) { dit(s, "garde", q); gagner(s, "garde", 0, "Bloqué"); suivre(s, true); } else recevoir(s);
+    if (esq) { const f = A.ecole ? A.essais ? 0.36 : 0.79 : 1 - dedans(u, REG.pile, s.L.esq); s.esquives++; if (f >= 0.8) { s.contres++; dit(s, "parfait", q); } else { if (f < 0.35) s.tardives++; dit(s, "esquive", q); } gagner(s, "esquive", f, f >= 0.8 ? "Pile !" : f > 0.35 ? "Esquivé" : "Un peu tôt", 1, A.ecole ? 1 - A.tw / 2 : 1 - u / s.L.esq); suivre(s, true); }
+    else if (gard) { dit(s, "garde", q); gagner(s, "garde", 0, "Bloqué", 1, 1 - M.tg); suivre(s, true); } else recevoir(s);
   }
   function rafale(s) { // trois petits coups ; la garde doit tenir jusqu'au dernier
     const A = s.a, M = s.moi, j = Math.floor(A.te / REG.rafale); if (A.te < (s.n < 5 ? 0.12 : REG.tard) || j < A.coup) return; if (!M.garde) { A.der = { q: "r", issue: "touche", t: s.t }; return recevoir(s); } if (!A.coup) A.nette = M.tg <= REG.nette + REG.tard; A.coup = j + 1; dit(s, "garde", "r");
-    if (A.coup >= 3) { A.der = { q: "r", issue: "garde", t: s.t }; s.esquives++; if (A.nette) { s.contres++; dit(s, "nette"); } gagner(s, "rafale", A.nette ? 1 : 0, A.nette ? "Parade nette" : "Rafale bloquée"); suivre(s, true); }
+    if (A.coup >= 3) { A.der = { q: "r", issue: "garde", t: s.t }; s.esquives++; if (A.nette) { s.contres++; dit(s, "nette"); } gagner(s, "rafale", A.nette ? 1 : 0, A.nette ? "Parade nette" : "Rafale bloquée", 1, 1.4 - M.tg); suivre(s, true); }
   }
   function suivre(s, ok) { const A = s.a; if (A.milieu) { A.milieu = 0; A.vu[A.k++] = "bien"; A.etat = "ouvert"; A.te = A.teO; A.tHit = s.t; return avancer(s); } if (A.suite.length) lancer(s); else if (ok) ouvrir(s); }
   function recevoir(s) {
@@ -129,21 +131,21 @@
   function armer(s, g, v) { const M = s.moi; if (g === 2) M.act = "u"; else M.act = M.main = M.main === "g" ? "d" : "g"; M.vise = g === 1 ? M.act : g ? "" : v || ""; M.ta = 0; M.duree = g === 2 ? REG.upper : REG.jab; } // le bras change à chaque coup
   function relancer(s, b) {
     const A = s.a, M = s.moi, e = Math.abs(A.te - REG.relance[A.rel]); if (A.te < 0.16) return; armer(s, b); if (b !== boutonRel(s) || e > REG.relLarge) { dit(s, "relRate", A.te < REG.relance[A.rel] ? "tot" : "tard"); return lacherPrise(s); }
-    const u = 1 - dedans(e, REG.relPile, REG.relLarge); s.coups++; s.file++; s.fileMax = Math.max(s.fileMax, s.file); s.relances++; s.chaineN++; A.der = { q: M.act, issue: "coup", t: s.t }; dit(s, b === 2 ? "uppercut" : "direct", { q: M.act, v: M.vise, combo: A.k + A.rel + 1, u, rel: 1 }); gagner(s, "relance", u, u >= 0.75 ? "Relance pile !" : "Relance"); A.rel++; A.te = 0; if (A.rel >= s.L.relances) lacherPrise(s); else dit(s, "relance", A.rel);
+    const u = 1 - dedans(e, REG.relPile, REG.relLarge); s.coups++; s.file++; s.fileMax = Math.max(s.fileMax, s.file); s.relances++; s.chaineN++; A.der = { q: M.act, issue: "coup", t: s.t }; dit(s, b === 2 ? "uppercut" : "direct", { q: M.act, v: M.vise, combo: A.k + A.rel + 1, u, rel: 1 }); gagner(s, "relance", u, u >= 0.75 ? "Relance pile !" : "Relance", 1, 1 - e / REG.relLarge); A.rel++; A.te = 0; if (A.rel >= s.L.relances) lacherPrise(s); else dit(s, "relance", A.rel);
   }
   function avancer(s) {
     const A = s.a, g = A.combo.g[A.k], L = s.L;
-    if (!g) { if (A.juste) { if (A.combo.g.length > 1) { const u = 1 - dedans(A.te / A.dur, 0.25, 0.95); s.enchaine++; dit(s, "enchaine", A.combo); gagner(s, "fini", u, (A.libre ? "Variante : " : "") + A.combo.nom + (u > 0.7 && !A.libre ? " éclair !" : " !"), A.combo.appuis * (A.libre ? 0.6 : 1)); } } else A.propre = false; A.cible = ""; A.te = 0; if (A.juste && A.combo.g.length > 1 && L.relances) { A.etat = "relance"; A.rel = 0; dit(s, "relance", 0); } else lacherPrise(s); return clore(s); }
+    if (!g) { if (A.juste) { if (A.combo.g.length > 1) { const u = 1 - dedans(A.te / A.dur, 0.25, 0.95); s.enchaine++; dit(s, "enchaine", A.combo); gagner(s, "fini", u, (A.libre ? "Variante : " : "") + A.combo.nom + (u > 0.7 && !A.libre ? " éclair !" : " !"), A.combo.appuis * (A.libre ? 0.6 : 1), 1 - A.te / A.dur); } } else A.propre = false; A.cible = ""; A.te = 0; if (A.juste && A.combo.g.length > 1 && L.relances) { A.etat = "relance"; A.rel = 0; dit(s, "relance", 0); } else lacherPrise(s); return clore(s); }
     if (lire[g].esq) { A.milieu = 1; A.teO = A.te; A.cible = ""; A.etat = "gonfle"; A.te = 0; A.att = { q: lire[g].esq, tele: L.tele2 + 0.12, feinte: false }; s.moi.zig = 0; return dit(s, "riposte", lire[g].esq); } viser(s);
   }
-  function porter(s, c, u0) { const A = s.a, cle = vautGeste(c), u = u0 === undefined ? lien(s, c) : u0; if (A.k && u0 === undefined && u >= 0.75) s.lies++; A.tHit = s.t; s.chaineN++; A.vu[A.k++] = u >= 0.75 ? "pile" : "bien"; s.coups++; s.file++; s.fileMax = Math.max(s.fileMax, s.file); A.der = { q: s.moi.act, issue: "coup", t: s.t }; dit(s, c.g === 2 ? "uppercut" : "direct", { q: s.moi.act, v: s.moi.vise, combo: A.k, tenu: c.tenu, u }); gagner(s, cle, u, c.tenu ? (u >= 1 ? "Plein gaz" : "Chargé") : c.v ? "Au corps" : NOMS[c.g]); avancer(s); }
+  function porter(s, c, u0, m0) { const A = s.a, m = m0 === undefined ? 1 - (A.ecole ? A.tw : s.t - A.tHit) : m0, cle = vautGeste(c), u = u0 === undefined ? lien(s, c) : u0; if (A.k && u0 === undefined && u >= 0.75) s.lies++; A.tHit = s.t; s.chaineN++; A.vu[A.k++] = u >= 0.75 ? "pile" : "bien"; s.coups++; s.file++; s.fileMax = Math.max(s.fileMax, s.file); A.der = { q: s.moi.act, issue: "coup", t: s.t }; dit(s, c.g === 2 ? "uppercut" : "direct", { q: s.moi.act, v: s.moi.vise, combo: A.k, tenu: c.tenu, u }); gagner(s, cle, u, c.tenu ? (u >= 1 ? "Plein gaz" : "Chargé") : c.v ? "Au corps" : NOMS[c.g], 1, m); avancer(s); }
   function frapper(s, g) {
     const A = s.a, M = s.moi, c = lire[A.combo.g[A.k]]; if (M.charge > 0) return; if (g === c.g) { armer(s, g, c.v); if (c.tenu) { M.charge = 1e-6; M.act = ""; dit(s, "charge"); return; } return porter(s, c); }
     const co = variante(s, g); if (co) { changer(s, co); return frapper(s, g); } if (A.ecole) return essayer(s); armer(s, g); rater(s, "bouton");
   }
   const essayer = s => { s.a.essais++; dit(s, "essaie"); }; // leçon : un autre bouton ne coûte rien, le partenaire attend
   function rater(s, q) { const A = s.a; s.faux++; s.file = 0; A.vu[A.k++] = "non"; A.juste = A.propre = false; dit(s, "faux", q); avancer(s); }
-  function relacher(s) { const M = s.moi, u = M.charge / REG.charge, z = REG.zone; M.charge = 0; M.act = "u"; M.ta = 0; M.duree = REG.upper; M.vise = ""; if (s.a.etat !== "ouvert") return; porter(s, lire[s.a.combo.g[s.a.k]], u < z[0] ? 0.6 * u / z[0] : u > z[1] ? 0.4 : 1); }
+  function relacher(s) { const M = s.moi, u = M.charge / REG.charge, z = REG.zone; M.charge = 0; M.act = "u"; M.ta = 0; M.duree = REG.upper; M.vise = ""; if (s.a.etat !== "ouvert") return; porter(s, lire[s.a.combo.g[s.a.k]], u < z[0] ? 0.6 * u / z[0] : u > z[1] ? 0.4 : 1, 1 - 2 * Math.abs(u - (z[0] + z[1]) / 2) / (z[1] - z[0])); }
   /* --- Les gestes --- */
   function defendre(s, g) {
     const M = s.moi, A = s.a, att = A.etat === "gonfle" && !A.att.feinte; if (M.bloque > 0) return; if (A.etat === "ouvert") { if (A.ecole) essayer(s); return; } if (A.ecole && A.etat === "gonfle" && A.te >= A.att.tele * 0.5 && g !== PARADE[A.att.q]) return essayer(s);
@@ -154,7 +156,7 @@
   function appui(s, g) {
     const M = s.moi, A = s.a; if (s.fini || !s.bt.includes(g)) return; if (A.etat === "repos") { if (A.te > 0.5) A.te = Math.max(A.te, A.dur - 0.25); return; } if (g > 2) return defendre(s, g);
     M.garde = false; if (M.bloque > 0) return; if (A.etat === "ouvert") return frapper(s, g); if (A.etat === "relance") return relancer(s, g); if (A.ecole && A.etat === "gonfle") return A.te >= A.att.tele * 0.5 ? essayer(s) : undefined;
-    if (A.att && A.att.feinte && !A.lue && !A.trompe && (A.etat === "feinte" || A.etat === "gonfle" && A.te > 0.2) && !g) { A.lue = true; s.lues++; s.contres++; armer(s, 0); dit(s, "lue", M.act); gagner(s, "lue", 0, "Feinte lue"); A.etat = "feinte"; A.te = 0; A.dur = 0.42; return; }
+    if (A.att && A.att.feinte && !A.lue && !A.trompe && (A.etat === "feinte" || A.etat === "gonfle" && A.te > 0.2) && !g) { A.lue = true; s.lues++; s.contres++; armer(s, 0); dit(s, "lue", M.act); gagner(s, "lue", 0, "Feinte lue", 1, 1 - A.te / 0.8); A.etat = "feinte"; A.te = 0; A.dur = 0.42; return; }
     if (A.etat === "recule" || A.etat === "feinte" || A.etat === "garde" && (A.te < 0.3 || A.ecole)) return; // un appui de trop dans l'élan ne coûte rien
     M.tampon = { g, t: s.t }; if (A.etat === "gonfle" && !A.suite.length && !A.milieu && age(s, A.att.q) < s.L.esq && A.te > A.att.tele - 0.35) return; // parti un peu tôt : gardé pour l'ouverture
     s.tocs++; s.vrac++; s.file = 0; A.propre = false; M.bloque = REG.toc; armer(s, g); M.tampon = null; dit(s, "toc", M.act); // garde fermée : le gant rebondit, et l'on ne peut plus rien faire un instant
@@ -688,7 +690,7 @@
 
     // Le compte en direct : ce que rapporte l'échange en cours, touche après touche ; il s'efface quand le suivant commence.
     function compteur(dt) {
-      montre = chaine.v < montre ? chaine.v : Math.min(chaine.v, montre + Math.max(8, (chaine.v - montre) * (1 - Math.exp(-16 * dt)))); const a = chaine.fin > 0 ? 1 - borne((tv - chaine.fin) / 0.3, 0, 1) : 1; if (!chaine.v || a <= 0 || clos && tv - clos > 0.6) return; const k = calme ? 1 : 1 + 0.22 * Math.max(0, 1 - (tv - chaine.t) / 0.16), t = "+" + fr(Math.round(montre / 10) * 10);
+      montre = chaine.v < montre ? chaine.v : Math.min(chaine.v, montre + Math.max(8, (chaine.v - montre) * (1 - Math.exp(-16 * dt)))); const a = chaine.fin > 0 ? 1 - borne((tv - chaine.fin) / 0.3, 0, 1) : 1; if (!chaine.v || a <= 0 || clos && tv - clos > 0.6) return; const k = calme ? 1 : 1 + 0.22 * Math.max(0, 1 - (tv - chaine.t) / 0.16), t = "+" + fr(Math.round(montre));
       ctx.save(); ctx.globalAlpha = a; ctx.translate(16, 126 - (calme ? 0 : 14 * (1 - a))); ctx.scale(k, k); ctx.font = "800 27px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.strokeStyle = N; ctx.lineWidth = 7; ctx.strokeText(t, 0, 0); texte(ctx, t, 0, 0, 27, Y, "left"); if (chaine.n) { const l = chaine.n + (chaine.n > 1 ? " touches" : " touche"); ctx.font = "800 13px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.lineWidth = 4; ctx.strokeText(l, 1, 21); texte(ctx, l, 1, 21, 13, C, "left"); } ctx.restore();
     }
 

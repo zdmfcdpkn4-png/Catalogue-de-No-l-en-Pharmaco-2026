@@ -27,7 +27,7 @@ function preparer(p, m, d, soin) {
   return C.sort((a, b) => Math.abs(a.a) - Math.abs(b.a) || a.dx - b.dx)[Math.floor(alea() * Math.min(3, C.length))];
 }
 function niveau(n, [sig, ignore, reac, soin], jeu) {
-  const p = J.plan(n), feuille = [], hj = jeu || alea; let h = 0, score = 0, vise = 0, duree = 0, coupe = false, lancers = 0, perdus = 0;
+  const p = J.plan(n), feuille = [], hj = jeu || alea; let h = 0, score = 0, vise = 0, duree = 0, vis = 0, coupe = false, lancers = 0, perdus = 0;
   for (let m = 0; m < 10 && !coupe; m++) {
     const f = feuille[m] = []; let d = PLEIN.slice();
     while (!J.mancheFinie(f, m)) {
@@ -39,7 +39,7 @@ function niveau(n, [sig, ignore, reac, soin], jeu) {
       ta = essais[0]; if (regarde && p.manches[m].some(o => !fixe(o))) for (const z of essais.slice(0, 16)) { const s = rouler(p, m, d, x, v.a * p.ampA, v.e, h + tp + z + gauss() * sig * .5, 60); if (J.tombes(s)) { ta = z; break; } }   // il attend que la voie se libère
       ta = Math.max(.05, ta + gauss() * sig); vise += tp + ta; duree += tp + ta; h += tp + ta; if (vise > p.temps) { coupe = true; break; }
       const s = rouler(p, m, d, x, Math.sin((ta + LAT) * wa + fa) * p.ampA, v.e, h); h = s.ts; duree += s.t; lancers++; if (!J.tombes(s)) perdus++;
-      f.push(J.tombes(s)); score = J.scorer(Object.assign({}, p, { but: but(p) }), score, J.total(feuille), J.tombes(s)); s.quilles.forEach((q, j) => { if (q.la && q.tombee) d[j] = false; });
+      f.push(J.tombes(s)); vis += (s.vise || 0) * J.tombes(s); score = J.scorer(Object.assign({}, p, { but: but(p) }), score, J.total(feuille), J.tombes(s), vis); s.quilles.forEach((q, j) => { if (q.la && q.tombee) d[j] = false; });
     }
   }
   const pts = J.total(feuille); return { reussi: pts >= but(p), pts, score, duree: duree + 1, coupe, lancers, perdus, strikes: feuille.reduce((s, f, i) => s + J.marques(f, i === 9).filter(v => v === 'X').length, 0) };
@@ -67,8 +67,8 @@ function marteau() {
   for (const c of [.08, .15, .25, .4, .55, .7, .9, 1.2, 1.7, 2.3, 0, -1]) {
     let r = 0; const D = c > 0 ? Math.ceil(K / 10) : K;
     for (let i = 0; i < D; i++) {
-      const p = J.plan(0), F = []; let h = alea() * 9, sc = 0; const tap = () => c > 0 ? c + (alea() - .5) * .03 : c ? .05 + alea() * 1.5 : .05 + alea() * .4;
-      for (let m = 0; m < 10; m++) { const f = F[m] = []; let d = PLEIN.slice(); while (!J.mancheFinie(f, m)) { if (J.lotNeuf(f)) d = PLEIN.slice(); const a = tap() * 2.5 + alea() * 6.2832, b = tap() * 3.6 + alea() * 6.2832, s = rouler(p, m, d, 180 + Math.sin(a) * p.ampX, Math.sin(b) * p.ampA, 0, h); h = s.ts; f.push(J.tombes(s)); sc = J.scorer(p, sc, J.total(F), J.tombes(s)); s.quilles.forEach((q, j) => { if (q.la && q.tombee) d[j] = false; }); } }
+      const p = J.plan(0), F = []; let h = alea() * 9, sc = 0, vis = 0; const tap = () => c > 0 ? c + (alea() - .5) * .03 : c ? .05 + alea() * 1.5 : .05 + alea() * .4;
+      for (let m = 0; m < 10; m++) { const f = F[m] = []; let d = PLEIN.slice(); while (!J.mancheFinie(f, m)) { if (J.lotNeuf(f)) d = PLEIN.slice(); const a = tap() * 2.5 + alea() * 6.2832, b = tap() * 3.6 + alea() * 6.2832, s = rouler(p, m, d, 180 + Math.sin(a) * p.ampX, Math.sin(b) * p.ampA, 0, h); h = s.ts; f.push(J.tombes(s)); vis += (s.vise || 0) * J.tombes(s); sc = J.scorer(p, sc, J.total(F), J.tombes(s), vis); s.quilles.forEach((q, j) => { if (q.la && q.tombee) d[j] = false; }); } }
       const pts = J.total(F); if (pts >= but(p)) r++; haut = Math.max(haut, sc); if (sc > 1200) plus++; L.push(pts);
     }
     const t = r / D; pire = Math.max(pire, t); R += r; N += D; console.log('  ', c > 0 ? 'cadence ' + c + ' s' : c ? 'au hasard, lent' : 'au hasard, vite', ':', Math.round(100 * t) + ' % de premiers niveaux réussis');
