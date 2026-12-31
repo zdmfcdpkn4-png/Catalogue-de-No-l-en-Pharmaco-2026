@@ -22,21 +22,23 @@
 (() => {
   if (/[?&]arcade=non\b/.test(location.search)) return;
   const ANNONCE = Date.UTC(2026, 11, 31, 23), OUVRE = Date.UTC(2027, 0, 5, 23), API = "/api/arcade", CLE = "pm-arcade-scores", NB = 20;
-  let T = {}, G = [], C = [], S7 = null, K = null, commun = false, frais = false, ecart = null, demande = 0, une = null, annonce = false, ouvert = false, pose = false;
+  let T = {}, G = [], C = [], S7 = null, K = null, Q = [], pourQui = "", commun = false, frais = false, ecart = null, demande = 0, une = null, annonce = false, ouvert = false, pose = false;
   const q = s => document.querySelector(s), acces = () => window.PharmacoAcces, joueur = () => (acces() && acces().identite && acces().identite()) || null;
   const siens = () => { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) { return {}; } };
 
   /* ---------- Heure et scores ---------- */
   const noter = r => { const d = Date.parse(r.headers.get("date") || ""); if (d) ecart = d - Date.now(); };
+  // Un joueur connecté reçoit en plus k, les détails de chaque joueur (action salle) ; un visiteur, ou un refus, la lecture publique.
   async function lire() {
-    frais = false; if (!commun) T = siens(); let r = await fetch(API, { cache: "no-store" }); const j = r.ok ? await r.json().catch(() => null) : null;
-    if (j && j.t) { commun = frais = true; T = j.t; G = Array.isArray(j.g) ? j.g : []; C = Array.isArray(j.c) ? j.c : []; S7 = j.w && Array.isArray(j.w.j) ? j.w : null; K = j.k && Array.isArray(j.k.j) ? j.k : null; } // une panne passagère ne renvoie pas les scores sur l'appareil
+    frais = false; if (!commun) T = siens(); const m = joueur(), code = m && acces().code && acces().code(); let r = code ? await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "salle", code, prenom: m.pseudo }) }).catch(() => null) : null; if (!r || !r.ok) r = await fetch(API, { cache: "no-store" });
+    const j = r.ok ? await r.json().catch(() => null) : null;
+    if (j && j.t) { commun = frais = true; T = j.t; G = Array.isArray(j.g) ? j.g : []; C = Array.isArray(j.c) ? j.c : []; S7 = j.w && Array.isArray(j.w.j) ? j.w : null; K = j.k && Array.isArray(j.k.j) ? j.k : null; Q = Array.isArray(j.q) ? j.q : []; pourQui = K && m ? m.pseudo : ""; } // une panne passagère ne renvoie pas les scores sur l'appareil
     if (frais) envoyer(); // parties restées sur l'appareil
     if (r.ok) noter(r); else { r = await fetch("/api/enigme", { cache: "no-store" }); if (r.ok) noter(r); } // une page 404 gardée en cache donnerait une vieille heure
   }
   const scores = {
     lire, commun: () => commun, frais: () => frais, // frais : la dernière lecture du serveur a réussi
-     grand: () => G, semaine: () => S7, classements: () => K, joueur, table: n => (Array.isArray(T[n]) ? T[n] : []),
+     grand: () => G, semaine: () => S7, classements: () => (joueur() && joueur().pseudo === pourQui ? K : null), disciplines: () => Q, joueur, table: n => (Array.isArray(T[n]) ? T[n] : []),
     // Rend true, ou le motif du refus.
     async deposer(jeu, score, niveau, initiales, medaille) {
       if (!commun) { const L = siens(); L[jeu] = (L[jeu] || []).concat([[initiales, score, niveau, medaille || 0]]).sort((a, b) => b[1] - a[1]).slice(0, NB); try { localStorage.setItem(CLE, JSON.stringify(L)); } catch (e) {} T = L; return true; }
