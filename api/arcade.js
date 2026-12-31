@@ -41,6 +41,8 @@ const COMMUNES = ['mbr', 'mar', 'mor', 'mpl']; // niveaux médaillés, communs �
 const CIRCUITS = [9000, 24000, 52500]; // total d'une coupe au plus : 3, 4 et 5 épreuves
 const REFUS = ['CON', 'CUL', 'PUT', 'BIT', 'SEX', 'NAZ', 'KKK', 'FDP', 'NTM', 'PED', 'ZOB', 'SUC', 'FUC', 'FUK', 'ASS', 'CUM', 'FAG', 'NIG'];
 const INITIALES = /^[A-Z0-9]{3}$/, PRENOM = /^[\p{L}\p{N}][\p{L}\p{N} .'_-]{0,23}$/u;
+// Heure de Paris, de 0 à 23.
+const HEURE = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', hourCycle: 'h23' });
 const PARIS = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' });
 
 // Les bornes et les coupes se lisent dans les fichiers de la salle, pour qu'il n'y ait qu'une liste (arcade/donnees.js : champ
@@ -48,9 +50,9 @@ const PARIS = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' });
 // S'ils manquaient au déploiement, le serveur accepterait tout nom bien formé plutôt que de refuser toute la salle.
 const SALLE = (() => {
   const lire = f => fs.readFileSync(path.join(__dirname, '..', 'arcade', f), 'utf8');
-  const o = { jeux: null, coupes: null, dates: new Map(), series: new Map() };
+  const o = { jeux: null, coupes: null, noms: [], dates: new Map(), series: new Map() };
   try { const w = {}; new Function('window', lire('donnees.js'))(w); if (Array.isArray(w.PharmacoArcadeJeux) && w.PharmacoArcadeJeux.length) o.jeux = new Map(w.PharmacoArcadeJeux.map(x => [x.n, (x.st || []).map(s => s.cle)])); for (const [d, B] of w.PharmacoArcadeLots || []) for (const n of B) o.dates.set(n, d); } catch (e) { console.error('arcade : bornes illisibles', e && e.message); }
-  try { const c = lire('coupe.js'), i = c.indexOf('const COUPES = ['), bloc = i < 0 ? '' : c.slice(i, c.indexOf('\n  ];', i)), ids = [...bloc.matchAll(/\bid: "([a-z]+)"/g)].map(m => m[1]); if (ids.length) o.coupes = new Set(ids); for (const C of new Function('return [' + bloc.slice(bloc.indexOf('[') + 1) + ']')()) o.series.set(C.id, [0, 1, 2].map(k => C.e.concat(C.plus.slice(0, k)))); } catch (e) { console.error('arcade : coupes illisibles', e && e.message); }
+  try { const c = lire('coupe.js'), i = c.indexOf('const COUPES = ['), bloc = i < 0 ? '' : c.slice(i, c.indexOf('\n  ];', i)), ids = [...bloc.matchAll(/\bid: "([a-z]+)"/g)].map(m => m[1]); if (ids.length) o.coupes = new Set(ids); for (const C of new Function('return [' + bloc.slice(bloc.indexOf('[') + 1) + ']')()) { o.noms.push([C.id, C.nom]); o.series.set(C.id, [0, 1, 2].map(k => C.e.concat(C.plus.slice(0, k)))); } } catch (e) { console.error('arcade : coupes illisibles', e && e.message); }
   return o;
 })();
 const estBorne = n => (SALLE.jeux ? SALLE.jeux.has(n) : /^[a-z]{3,20}$/.test(n));
@@ -75,7 +77,7 @@ async function lireSalle() {
   const r = await get(FILE, LECTURE);
   if (!r || r.statusCode !== 200) return { S: vide(), etag: null };
   const S = JSON.parse((await new Response(r.stream).text()) || 'null') || vide();
-  return { S: { j: S.j || {}, t: S.t || {}, x: Array.isArray(S.x) ? S.x : [], d: S.d || {}, ...(S.o ? { o: S.o } : {}) }, etag: etiquette(r.blob.etag) };
+  return { S: { j: S.j || {}, t: S.t || {}, x: Array.isArray(S.x) ? S.x : [], d: S.d || {}, ...(S.o ? { o: S.o } : {}), ...(Array.isArray(S.h) ? { h: S.h } : {}) }, etag: etiquette(r.blob.etag) };
 }
 function ecrireSalle(S, etag) {
   const opts = { access: 'private', contentType: 'application/json', cacheControlMaxAge: 60 };
@@ -180,7 +182,10 @@ const suivre = (S, q) => {
 const MINI = 3, temps = ({ b, n, e, ...x }) => (x.j >= MINI ? { ...x, ...(b && { b }), ...(n && { n }), ...(e && { e }) } : { ...x, t: null });
 const relever = S => { const J = {}; for (const x of Object.values(S.j)) for (const [n, v] of Object.entries(x.s || {})) { if (!estBorne(n)) continue; const y = J[n] || (J[n] = { p: 0, t: 0, j: 0, n: new Array(SUR).fill(0), e: new Array(SUR).fill(0) }); (v.e || []).forEach((q, i) => { y.e[i] += q; }); y.p += v.p || 0; y.t += v.t || 0; y.j++; for (let i = 0; i < Math.min(SUR, v.n || 0); i++) y.n[i]++; }
   const I = {}; for (const L of Object.values(S.t)) for (const x of L) I[x[0]] = (I[x[0]] || 0) + 1; for (const x of Object.values(S.j)) if (x.i && !I[x.i]) I[x.i] = 0;
-  return { joueurs: Object.values(S.j).filter(x => Object.keys(x.s || {}).length).length, bornes: SALLE.jeux ? SALLE.jeux.size : null, jours: Object.fromEntries(Object.entries(S.d).map(([d, x]) => [d, temps(x)])), jeux: Object.fromEntries(Object.entries(J).map(([n, x]) => [n, temps(x)])), q: DISCIPLINES, initiales: Object.entries(I).sort((a, b) => a[0].localeCompare(b[0])), refus: S.x }; };
+  const venus = Object.values(S.j).filter(x => Object.keys(x.s || {}).length).length;
+  // Coupes : joueurs ayant déposé un total, null à un ou deux ; heures : rien tant que la salle n'a pas reçu trois joueurs.
+  const coupes = SALLE.noms.map(([id, nom]) => { const n = Object.values(S.j).filter(x => x.c && id in x.c).length; return [nom, n && n < MINI ? null : n]; });
+  return { joueurs: venus, ...(coupes.length ? { coupes } : {}), ...(S.h && venus >= MINI ? { heures: S.h } : {}), bornes: SALLE.jeux ? SALLE.jeux.size : null, jours: Object.fromEntries(Object.entries(S.d).map(([d, x]) => [d, temps(x)])), jeux: Object.fromEntries(Object.entries(J).map(([n, x]) => [n, temps(x)])), q: DISCIPLINES, initiales: Object.entries(I).sort((a, b) => a[0].localeCompare(b[0])), refus: S.x }; };
 
 const handler = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -268,6 +273,8 @@ const handler = async (req, res) => {
         const h = f.h || (f.h = {}), y = h[l] || (h[l] = [0, 0, 0]); y[0] = Object.entries(f.s).reduce((t, [n, v]) => t + (estBorne(n) ? Math.min(SUR, v.n || 0) : 0), 0); y[1]++; y[2] = Object.values(f.s).reduce((t, v) => t + (v.b || 0), 0);
         for (const c of Object.keys(h).sort().slice(0, -60)) delete h[c];
         const d = S.d[jour] || (S.d[jour] = { j: 0, p: 0, t: 0, b: {} }); if (f.v !== jour) { d.j++; f.v = jour; } d.p++; d.t += b.duree; d.b[jeu] = (d.b[jeu] || 0) + 1;
+        // Heures de jeu de l'équipe (accord du pharmacien, 31 décembre) : vingt-quatre totaux de parties, sans date ni joueur.
+        const H = S.h || (S.h = new Array(24).fill(0)); H[Number(HEURE.format(handler.maintenant()))]++;
         return { ok: () => ({ g: grand(S) }) };
       }));
     }
