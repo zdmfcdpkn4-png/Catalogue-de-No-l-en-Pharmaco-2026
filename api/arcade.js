@@ -15,7 +15,7 @@
 //           parties, secondes, parties par borne ; aucun nom, demande du pharmacien, 30 décembre). id : tiré au hasard par la page, le même quand elle
 //           renvoie une partie après une coupure ; déjà reçu, il ne compte pas deux fois (z : les quarante derniers de la fiche).
 //   POST { action: "stats", code, prenom } -> 200 { s, i?, h? } : les statistiques du joueur connecté, ses initiales s'il en a et
-//           son historique par semaine { lundi: [total au grand chelem, parties] }, lecture seule.
+//           son historique par semaine { lundi: [total au grand chelem, parties, somme des records] }, lecture seule.
 //   Refus : 401 `code` ; 403 `avenir` (avant le 6 janvier 2027, heure de Paris) ; 403 `joueur` (pas de fiche) ; 400 `jeu`,
 //           `score`, `initiales`, `prises` (initiales déjà portées par un autre joueur), `partie`.
 // Qui joue : le code d'équipe ou celui du groupe restreint, et le pseudo d'une fiche existante. La salle est commune aux deux
@@ -134,9 +134,12 @@ const DISCIPLINES = [
 ].map(([nom, b]) => [nom, b.split(' ')]);
 // Classements du Palmarès. q : disciplines ; j : joueurs qui ont des initiales, du premier au dernier du grand chelem [initiales, points par
 // discipline, médailles [platine, or, argent, bronze], bornes jouées, coupes courues, meilleur niveau, disciplines où il a joué, a le bronze, a
-// l'or, records tenus] ; e : par borne, toute l'équipe [meilleur niveau, joueurs, brevets de bronze, d'argent, d'or] ; b : brigades [numéro,
-// moyenne par discipline] ; d : quatorze derniers jours joués [jour, parties] ; n : [joueurs venus, parties].
-const classer = S => {
+// l'or, records tenus, bornes menées au niveau 10 (médailles d'iridium), rang à la fin de chaque semaine de r (null : pas encore joué)] ; e : par borne, toute l'équipe [meilleur niveau, joueurs, brevets de bronze, d'argent, d'or] ; b : brigades [numéro,
+// moyenne par discipline] ; d : quatorze derniers jours joués [jour, parties] ; n : [joueurs venus, parties] ; r : lundis des
+// douze dernières semaines finies depuis l'ouverture, vide la première. Un rang passé est recalculé parmi les joueurs classés aujourd'hui,
+// avec la même règle d'égalité que le classement (somme des records).
+const classer = (S, jour) => {
+  const R = [], H = []; for (let i = 12; i > 0; i--) if (lundi(jour, i) >= lundi(OUVRE)) R.push(lundi(jour, i));
   const E = {}, B = {}, J = [], tenus = {}; for (const [n, L] of Object.entries(S.t)) if (estBorne(n) && L[0]) tenus[L[0][4]] = (tenus[L[0][4]] || 0) + 1;
   for (const [cle, x] of Object.entries(S.j)) {
     const N = {}, s = x.s || {}; for (const n of Object.keys(s)) if (estBorne(n) && s[n].n) N[n] = s[n].n; const L = Object.values(N); if (!L.length) continue;
@@ -145,13 +148,16 @@ const classer = S => {
     if (Number.isInteger(x.b)) { const y = B[x.b] || (B[x.b] = [0, DISCIPLINES.map(() => 0)]); y[0]++; d.forEach((v, i) => { y[1][i] += v; }); }
     if (!x.i) continue;
     const m = ['mpl', 'mor', 'mar', 'mbr'].map(c => Object.values(s).reduce((t, y) => t + ((y.k && y.k[c] || [0])[0] || 0), 0));
-    J.push([x.i, d, m, L.length, Object.keys(x.c || {}).length, Math.max(...L), large(1), large(3), large(8), tenus[cle] || 0, Object.values(s).reduce((t, y) => t + (y.b || 0), 0)]);
+    J.push([x.i, d, m, L.length, Object.keys(x.c || {}).length, Math.max(...L), large(1), large(3), large(8), tenus[cle] || 0, Object.values(s).reduce((t, y) => t + (y.b || 0), 0), L.filter(v => v >= SUR).length]);
+    const h = Object.entries(x.h || {}).sort(); H.push(R.map(l => { const y = h.filter(z => z[0] <= l).pop(); return y ? y[1] : null; })); J[J.length - 1].push(H.length - 1);
   }
+  // Rang d'une ligne à la fin de la semaine n : ceux qui avaient plus de points, ou autant et une plus grande somme de records.
+  const rang = (i, n) => { const y = H[i][n]; return y && 1 + H.filter((z, q) => z[n] && (z[n][0] - y[0] || (z[n][2] || 0) - (y[2] || 0) || i - q) > 0).length; };
   const som = L => L.reduce((t, v) => t + v, 0), D = Object.keys(S.d).sort();
-  return { q: DISCIPLINES, j: J.sort((a, b) => som(b[1]) - som(a[1]) || b[10] - a[10]).map(x => x.slice(0, 10)), e: E, b: Object.entries(B).map(([b, [n, d]]) => [Number(b), d.map(v => Math.round(10 * v / n) / 10)]),
+  return { q: DISCIPLINES, j: J.sort((a, b) => som(b[1]) - som(a[1]) || b[10] - a[10]).map(x => [...x.slice(0, 10), x[11], R.map((l, n) => rang(x[12], n))]), r: R, e: E, b: Object.entries(B).map(([b, [n, d]]) => [Number(b), d.map(v => Math.round(10 * v / n) / 10)]),
     d: D.slice(-14).map(d => [d, S.d[d].p]), n: [Object.values(S.j).filter(x => Object.keys(x.s || {}).length).length, D.reduce((t, d) => t + S.d[d].p, 0)] };
 };
-const vue = (S, jour) => ({ t: tables(S), g: grand(S), c: championnat(S), b: brigades(S), w: semaine(S, jour), k: classer(S) });
+const vue = (S, jour) => ({ t: tables(S), g: grand(S), c: championnat(S), b: brigades(S), w: semaine(S, jour), k: classer(S, jour) });
 const refusee = (S, i) => REFUS.includes(i) || S.x.includes(i);
 // Initiales déjà portées par un autre joueur, sur sa fiche ou sur une ligne d'un tableau.
 const prise = (S, i, k) => Object.entries(S.j).some(([q, x]) => q !== k && x.i === i) || Object.values(S.t).some(L => L.some(x => x[0] === i && x[4] !== k));
@@ -233,7 +239,7 @@ const handler = async (req, res) => {
         for (const [c, v] of st) { const y = x.k[c] || (x.k[c] = [0, 0]); y[0] += v; y[1] = Math.max(y[1], v); }
         const l = lundi(jour), w = f.w || (f.w = {}), s = w[l] || (w[l] = {}); s[jeu] = Math.max(s[jeu] || 0, b.niveau);
         for (const c of Object.keys(w).sort().slice(0, -2)) delete w[c];
-        const h = f.h || (f.h = {}), y = h[l] || (h[l] = [0, 0]); y[0] = Object.entries(f.s).reduce((t, [n, v]) => t + (estBorne(n) ? Math.min(SUR, v.n || 0) : 0), 0); y[1]++;
+        const h = f.h || (f.h = {}), y = h[l] || (h[l] = [0, 0, 0]); y[0] = Object.entries(f.s).reduce((t, [n, v]) => t + (estBorne(n) ? Math.min(SUR, v.n || 0) : 0), 0); y[1]++; y[2] = Object.values(f.s).reduce((t, v) => t + (v.b || 0), 0);
         for (const c of Object.keys(h).sort().slice(0, -60)) delete h[c];
         const d = S.d[jour] || (S.d[jour] = { j: 0, p: 0, t: 0, b: {} }); if (f.v !== jour) { d.j++; f.v = jour; } d.p++; d.t += b.duree; d.b[jeu] = (d.b[jeu] || 0) + 1;
         return { ok: () => ({ g: grand(S) }) };
