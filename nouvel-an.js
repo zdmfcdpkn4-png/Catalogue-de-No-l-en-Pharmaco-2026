@@ -4,6 +4,9 @@
      bouton haut-parleur dans la pancarte (.na-son), choix gardé sous pm-nouvelan-son ; Web Audio, fichier chargé au premier geste ; elle se
      tait onglet masqué, hors de l'accueil, pendant un jeu, une question, un air du blind test, une cérémonie, la musique du vote ou le
      générique de l'enquête ; témoin window.PharmacoNouvelAnSon.
+   - Bruitages (même demande), synthétisés dans le navigateur, sans fichier, sous le même bouton et après le même premier geste : sifflement
+     et détonation des fusées du spectacle en plein écran et de l'explosion (pas du ciel de la pancarte, qui tire sans arrêt), bouchon des
+     canons à cotillons, tic-tac de la bombe sur ses dix dernières secondes, éclat de verre et bouchon à l'explosion (bruit).
    - Du 1er au 4 janvier 2027 au soir, heure de Paris : une pancarte de nuit sous le titre de l'accueil (.na-ban), dans l'esprit de la
      banderole de Noël : « Bonne année » en ampoules, « 2027 » en quatre flacons qui pétillent et dont les capsules sautent, un message
      du jour, le meeple du joueur identifié (PharmacoAcces, lecture seule ; sinon un meeple doré) à cheval sur une fusée-seringue ;
@@ -245,13 +248,14 @@
   /* ---------- Moteur de fête : fusées, bouquets, feux de Bengale, cotillons, serpentins (canevas) ---------- */
   const al = (a, b) => a + Math.random() * (b - a), une = L => L[Math.floor(Math.random() * L.length)];
   const VIF = ["#FFD84A", "#FF7AB8", "#5FE0E6", "#B48CFF", "#FF8A3D", "#7CF29A"];
-  function moteur(x, W, H) {
+  function moteur(x, W, H, son) {
     const P = [], E = [], MAX = 900;
     const met = p => { if (P.length < MAX) P.push(p); };
     const cotillon = (px, py, vx, vy, r) => met({ k: 1, x: px, y: py, vx, vy, r: r || 0, v: 1, d: 0.15, a: al(0, 6), w: al(-7, 7), c: une(COUL), l: al(5, 9) });
     const serpentin = (px, py, vx, vy, r) => met({ k: 2, x: px, y: py, vx, vy, r: r || 0, v: 1.3, d: 0.17, a: al(0, 6), w: al(2.5, 4.5), c: une(VIF), l: Math.round(al(11, 17)), e: al(7, 11) });
     // Bouquets : boule, couronne, saule qui retombe, crépitant, double couleur.
     function bouquet(px, py, R, n, genre) {
+      if (son) bruit("boum");
       const g = genre || une(["boule", "boule", "couronne", "saule", "crepite", "double"]), c = une(VIF), c2 = une(VIF);
       met({ k: 5, x: px, y: py, vx: 0, vy: 0, v: 1, d: 3.6, r: 0, c, l: R * 0.9 });
       for (let i = 0; i < n; i++) {
@@ -259,7 +263,7 @@
         met({ k: 0, x: px, y: py, vx: Math.cos(t) * v, vy: Math.sin(t) * v * (g === "couronne" ? 0.55 : 1), r: 0, v: 1, d: g === "saule" ? 0.38 : al(0.6, 0.85), c: g === "saule" ? "#FFD27A" : g === "double" ? (i % 2 ? c : c2) : i % 5 ? c : "#FFF6D6", g: g === "saule" ? 1.5 : 1, t: g === "saule" ? 0.13 : 0.07, z: g === "crepite" });
       }
     }
-    const fusee = (px, py, haut, R, n, genre) => met({ k: 3, x: px, y: py, vx: al(-14, 14), vy: -Math.sqrt(2 * 260 * Math.max(20, py - haut)), r: 0, v: 1, d: 0, c: "#FFE9A8", R, n, genre });
+    const fusee = (px, py, haut, R, n, genre) => { if (son) bruit("siffle"); met({ k: 3, x: px, y: py, vx: al(-14, 14), vy: -Math.sqrt(2 * 260 * Math.max(20, py - haut)), r: 0, v: 1, d: 0, c: "#FFE9A8", R, n, genre }); };
     // Feu de Bengale : lueur de couleur, gerbe d'étincelles et fumée tant qu'il brûle.
     const bengale = (px, py, c, ech, duree, retard) => E.push({ x: px, y: py, c, e: ech, t: duree, r: retard || 0, q: 0, f: 0 });
     // Lueurs peintes une fois par couleur, puis recopiées : bien moins cher qu'un dégradé à chaque image.
@@ -306,7 +310,7 @@
   function spectacle(programme) {
     if (calme || q(".na-feu")) return;
     const W = innerWidth, H = innerHeight, T = toile(W, H, 1.5); if (!T) return;
-    const [c, x] = T, m = moteur(x, W, H), file = programme(W, H); c.className = "na-feu"; document.body.appendChild(c);
+    const [c, x] = T, m = moteur(x, W, H, true), file = programme(W, H); c.className = "na-feu"; document.body.appendChild(c);
     let t = 0, avant = performance.now();
     const tour = n => { const d = Math.max(0, Math.min(0.05, (n - avant) / 1000)); avant = n; t += d; while (file.length && file[0][0] <= t * 1000) file.shift()[1](m); if ((m.pas(d) || file.length) && t < 16) requestAnimationFrame(tour); else c.remove(); };
     requestAnimationFrame(tour);
@@ -315,7 +319,7 @@
   const grand = (W, H) => {
     const R = Math.min(W, 640) * 0.24, L = [[0, m => { m.bengale(W * 0.09, H - 6, "#FF4A5E", 1.7, 9.5); m.bengale(W * 0.91, H - 6, "#4BE08A", 1.7, 9.5); for (let i = 0; i < 46; i++) m.cotillon(al(0, W), al(-40, -10), al(-25, 25), al(70, 130), al(0, 7)); for (let i = 0; i < 9; i++) m.serpentin(al(0, W), al(-30, -10), al(-20, 20), al(60, 110), al(0, 6)); }]];
     [[400, .3, .22], [1300, .72, .16], [2300, .5, .28], [3300, .2, .32], [4200, .82, .26], [5200, .42, .15], [6000, .64, .3]].forEach(([t, px, py], i) => L.push([t, m => m.fusee(W * px, H, H * py, R, 60, ["boule", "couronne", "saule", "double", "crepite", "saule", "couronne"][i])]));
-    [[1800, 0], [4700, 1]].forEach(([t, k]) => L.push([t, m => { for (let i = 0; i < 6; i++) { const s = k ? -1 : 1; m.serpentin(k ? W + 6 : -6, H * 0.72, s * al(120, 520), al(-560, -330)); for (let n = 0; n < 4; n++) m.cotillon(k ? W : 0, H * 0.72, s * al(100, 560), al(-620, -260)); } }]));
+    [[1800, 0], [4700, 1]].forEach(([t, k]) => L.push([t, m => { bruit("pop"); for (let i = 0; i < 6; i++) { const s = k ? -1 : 1; m.serpentin(k ? W + 6 : -6, H * 0.72, s * al(120, 520), al(-560, -330)); for (let n = 0; n < 4; n++) m.cotillon(k ? W : 0, H * 0.72, s * al(100, 560), al(-620, -260)); } }]));
     [[7400, .24, .24], [7900, .76, .2], [8500, .5, .14]].forEach(([t, px, py], i) => L.push([t, m => m.fusee(W * px, H, H * py, R * 1.2, 72, i === 2 ? "saule" : "double")]));
     return L.sort((a, b) => a[0] - b[0]);
   };
@@ -367,18 +371,32 @@
     else if (!doit && src) { taire(); try { dispatchEvent(new Event("pm-nouvelan-son")); } catch (e) { /* rien */ } }
     const bt = ban && q(".na-son", ban); if (bt) bt.setAttribute("aria-pressed", String(Boolean(veut && ac && ac.state === "running")));
   }
+  // Bruitages : petits sons de synthèse, chacun avec son enveloppe. Rien sans geste préalable (contexte endormi), ni son coupé, ni onglet masqué.
+  function bruit(n, f) {
+    if (!veut || !ac || ac.state !== "running" || document.hidden) return;
+    try {
+      const t = ac.currentTime, C = window.PharmacoNouvelAnBruits = window.PharmacoNouvelAnBruits || {}; C[n] = (C[n] || 0) + 1;
+      const note = (type, f0, f1, v, d, dt) => { const o = ac.createOscillator(), g = ac.createGain(), a = t + (dt || 0); o.type = type; o.frequency.setValueAtTime(f0, a); o.frequency.exponentialRampToValueAtTime(f1, a + d); g.gain.setValueAtTime(v, a); g.gain.exponentialRampToValueAtTime(0.0001, a + d); o.connect(g); g.connect(ac.destination); o.start(a); o.stop(a + d + 0.02); };
+      const souffle = (v, d, fr, dt) => { const N = Math.ceil(ac.sampleRate * d), b = ac.createBuffer(1, N, ac.sampleRate), a = b.getChannelData(0); for (let i = 0; i < N; i++) a[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / N, 2); const s0 = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); fl.type = "bandpass"; fl.frequency.value = fr; fl.Q.value = 0.7; g.gain.value = v; s0.buffer = b; s0.connect(fl); fl.connect(g); g.connect(ac.destination); s0.start(t + (dt || 0)); };
+      if (n === "siffle") note("sine", 650, 2100, 0.03, 0.7);
+      else if (n === "boum") { note("sine", 150, 45, 0.16, 0.35); souffle(0.14, 0.9, 2400); }
+      else if (n === "pop") { note("triangle", 520, 170, 0.12, 0.12); souffle(0.1, 0.16, 1500); }
+      else if (n === "tic") note("square", f || 1300, f || 1300, 0.035, 0.05);
+      else if (n === "eclat") { note("triangle", 600, 150, 0.18, 0.14); note("sine", 170, 45, 0.2, 0.45); souffle(0.2, 0.6, 1300); for (let i = 0; i < 9; i++) note("sine", al(2600, 5200), al(2200, 4200), 0.045, al(0.12, 0.3), 0.08 + i * al(0.04, 0.08)); }
+    } catch (e) { /* pas de son */ }
+  }
   function eveiller() {
-    if (!veut || !ban) return;
+    if (!veut || !(ban || bombe)) return;
     try {
       const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
       if (!ac) { ac = new C(); gain = ac.createGain(); gain.gain.value = VOL; gain.connect(ac.destination); }
       if (ac.state !== "running") { const r = ac.resume(); if (r && r.then) r.then(accorder, () => { /* refusé */ }); }
       const m = ac.createBufferSource(); m.buffer = ac.createBuffer(1, 1, 22050); m.connect(ac.destination); m.start(); // tampon muet : Safari n'éveille le son que dans le geste
-      if (!charge) { charge = true; fetch(ZIK).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, ko) => { const p = ac.decodeAudioData(b, ok, ko); if (p && p.catch) p.catch(ko); })).then(b => { tampon = b; accorder(); }).catch(() => { charge = false; }); }
+      if (ban && !charge) { charge = true; fetch(ZIK).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, ko) => { const p = ac.decodeAudioData(b, ok, ko); if (p && p.catch) p.catch(ko); })).then(b => { tampon = b; accorder(); }).catch(() => { charge = false; }); }
     } catch (e) { /* pas de son */ }
     accorder();
   }
-  ["click", "touchend", "keydown"].forEach(n => document.addEventListener(n, e => { if (ban && veut && !(e.target && e.target.closest && e.target.closest(".na-son"))) eveiller(); }, true));
+  ["click", "touchend", "keydown"].forEach(n => document.addEventListener(n, e => { if ((ban || bombe) && veut && !(e.target && e.target.closest && e.target.closest(".na-son"))) eveiller(); }, true));
   setInterval(accorder, 700);
   const jour = () => essai || (Date.now() >= FETE && Date.now() < FIN_FETE);
   function pancarte() {
@@ -437,6 +455,7 @@
   function dessiner(r) {
     [Math.floor(r / 86400), Math.floor(r / 3600) % 24, Math.floor(r / 60) % 60, r % 60].forEach((v, i) => { const g = bombe.querySelectorAll(".na-n")[i]; if (g.dataset.v !== String(v)) { g.dataset.v = v; g.innerHTML = chiffres(v); } });
     bombe.classList.toggle("tic", r % 2 === 1 && !calme); bombe.classList.toggle("vif", r <= 10);
+    if (r > 0 && r <= 10 && r !== dessiner.r && !calme) { dessiner.r = r; bruit("tic", r % 2 ? 1500 : 1150); }
     const m = bombe.querySelectorAll(".na-me"), l = m[0].getTotalLength(), k = Math.max(0.04, Math.min(1, r * 1000 / (OUVRE - FETE))), p = m[0].getPointAtLength(l * k);
     m.forEach(e => e.setAttribute("stroke-dasharray", (l * k).toFixed(1) + " 999")); q(".na-tr", bombe).setAttribute("stroke-dasharray", "4 6 ".repeat(Math.floor(l * k / 10)) + "0 999");
     bombe.style.setProperty("--g", (1 + Math.max(0, 10 - r) * 0.011).toFixed(3)); q(".na-fla", bombe).setAttribute("transform", "translate(" + p.x.toFixed(1) + " " + p.y.toFixed(1) + ")");
@@ -464,6 +483,7 @@
     q(".na-tm", bombe).setAttribute("aria-label", "Salle d'arcade libérée");
     q(".na-bt", bombe).innerHTML = "<small>Résultat du contrôle</small><b>Boum : lot libéré !</b><span>Aucun blessé, beaucoup de cotillons. La salle d'arcade est ouverte.</span>";
     if (fort) {
+      bruit("eclat");
       bombe.classList.add("saute"); bombe.style.minHeight = Math.round(R.height) + "px"; // la carte garde sa hauteur le temps de l'explosion, puis se referme
       const N = 14, vol = (g, d) => "--x:" + Math.round(Math.cos(g) * d) + "px;--y:" + Math.round(Math.sin(g) * d + 40) + "px;--a:" + Math.round(al(-420, 420)) + "deg";
       const formes = ["polygon(50% 0,100% 80%,10% 100%)", "polygon(0 20%,90% 0,60% 100%)", "polygon(20% 0,100% 35%,70% 100%,0 70%)"];
