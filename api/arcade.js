@@ -2,7 +2,7 @@
 // Rien d'ici n'entre dans les points, le classement ni le palmarès : le magasin est un fichier séparé (arcade.json) et ce
 // fichier ne fait que LIRE les fiches des joueurs (enigme.json, enigme-restreint.json) pour savoir qui joue.
 // Contrat arrêté avec la session de la salle (en tête de jeux-carrousel.js) :
-//   GET  -> 200 { t, g, c, b, w, k } : t, par jeu, vingt lignes au plus [initiales, score, niveau, médaille] ; g, grand chelem (dix
+//   GET  -> 200 { t, g, c, w, q } : t, par jeu, vingt lignes au plus [initiales, score, niveau, médaille] ; g, grand chelem (dix
 //           premiers : [initiales, points, bornes jouées]) ; c, championnat des coupes (dix premiers : [initiales, somme des
 //           meilleurs totaux, coupes courues]) ; w, classement de la semaine { d: lundi, j: dix premiers [initiales, points, bornes], a: les trois premiers
 //           de la semaine passée } ; q, les six disciplines [[nom, [bornes]], …].

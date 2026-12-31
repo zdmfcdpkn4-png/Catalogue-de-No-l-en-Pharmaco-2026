@@ -1,7 +1,6 @@
 // Banc des classements de l'arcade (arcade/classements.js, champ k de GET /api/arcade) et des deux mesures (historique par semaine, niveau de fin) :
 // vrai serveur sur un magasin simulé, puis vraie page. Fiches et codes factices, banque non ouverte.
 // Usage : node outils/essai-arcade-classements.js <dossier des captures> [serveur|tel|ipad|ordi|calme]
-// Tant que la lecture des détails n'est pas posée dans jeux-carrousel.js (session contenu), le banc l'applique à la volée et le dit.
 const http = require('http'), fs = require('fs'), path = require('path'), R = path.join(__dirname, '..'), OUT = process.argv[2] || require('os').tmpdir(), QUOI = process.argv[3];
 fs.mkdirSync(OUT, { recursive: true });
 Object.assign(process.env, { VOTE_CODE: 'poche-1234', BLOB_READ_WRITE_TOKEN: 'x', ADMIN_CODE: 'administration-factice' });
@@ -45,15 +44,7 @@ async function serveur() {
   le('2027-01-18T00:00:10+01:00'); k = (await voir()).j.k; ok(k.r.length === 2, 'lundi minuit, heure de Paris : la semaine finie compte', k.r); le('2027-01-17T23:59:50+01:00'); ok((await voir()).j.k.r.length === 1, 'dimanche soir : pas encore'); le('2027-06-02T10:00:00+02:00'); ok((await voir()).j.k.r.length === 12, 'douze semaines au plus');
 }
 
-const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' }; let volee = false;
-const remplacer = (s, a, b) => { if (s.split(a).length !== 2) throw new Error('raccord : repère introuvable, ' + a.slice(0, 60)); volee = true; return s.replace(a, () => b); };
-function raccord(u, s) { // lecture des détails par le joueur connecté : posée à la volée tant que jeux-carrousel.js ne demande pas « action: "salle" »
-  if (u !== '/jeux-carrousel.js' || s.includes('"salle"')) return s;
-  s = remplacer(s, 'let r = await fetch(API, { cache: "no-store" }); const j = r.ok', 'const m = joueur(), code = m && acces().code && acces().code(); let r = code ? await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "salle", code, prenom: m.pseudo }) }).catch(() => null) : null; if (!r || !r.ok) r = await fetch(API, { cache: "no-store" }); const j = r.ok');
-  s = remplacer(s, 'Array.isArray(j.k.j) ? j.k : null; }', 'Array.isArray(j.k.j) ? j.k : null; Q = Array.isArray(j.q) ? j.q : []; pourQui = K && m ? m.pseudo : ""; }');
-  s = remplacer(s, 'K = null, commun', 'K = null, Q = [], pourQui = "", commun');
-  return remplacer(s, 'classements: () => K,', 'classements: () => (joueur() && joueur().pseudo === pourQui ? K : null), disciplines: () => Q,');
-}
+const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 let panne = false; const srv = http.createServer(async (q, s) => {
   const u = decodeURIComponent(q.url.split('?')[0]); s.setHeader('Date', new Date(simule).toUTCString());
   if (u.startsWith('/api/')) {
@@ -61,7 +52,7 @@ let panne = false; const srv = http.createServer(async (q, s) => {
     if (u === '/api/arcade') return panne ? s.status(500).json({}) : arcade(q, s); if (u === '/api/votes') return s.status(200).json(q.method === 'GET' ? { ready: true } : { votes: [] });
     if (u === '/api/enigme') return q.method === 'GET' ? s.status(200).json({ ready: true }) : q.body && Object.keys(q.body).join() === 'code' ? s.status(200).json({ classement: [], portes: [], brigades: [{ b: 0, n: 2, titre: 'Les Essoreurs' }] }) : s.status(503).json({}); return s.status(404).json({});
   }
-  const f = path.join(R, u === '/' ? 'index.html' : u); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': TY[path.extname(f)] || 'application/octet-stream' }); if (/^\/(jeux-carrousel|arcade\/module)\.js$/.test(u)) return s.end(raccord(u, fs.readFileSync(f, 'utf8'))); fs.createReadStream(f).pipe(s);
+  const f = path.join(R, u === '/' ? 'index.html' : u); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': TY[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s);
 });
 const peupler = async () => {
   semer(); const J = [...arcade.salle.jeux.keys()]; let g = 7; const al = () => (g = g * 16807 % 2147483647) / 2147483647;
@@ -97,6 +88,6 @@ async function navigateur(QUI) {
   const s = lu().j.dora.s, j = Object.keys(s).sort((a, c) => s[c].p - s[a].p)[0]; await p.click('[data-b=' + j + ']'); await p.click('[data-k=fins] summary'); await W(p, 200); const FI = await txt(p, '[data-k=fins]'); ok(s[j].p < 3 ? /troisième partie/.test(FI) : FI.includes('sur ' + s[j].p), QUI + ' niveaux de fin : toutes les parties comptées', FI); await p.evaluate(() => document.querySelector('[data-k=fins]').scrollIntoView({ block: 'center' })); await W(p, 600); await p.screenshot({ path: path.join(OUT, QUI + '-fins.png') }); ok(await p.evaluate(() => { const e = document.querySelector('dialog.as'); return e.scrollWidth <= e.clientWidth; }), QUI + ' statistiques : pas de débordement');
   // Déconnexion sur un appareil qui a déjà lu les détails : ils s'effacent.
   await p.keyboard.press('Escape'); await p.evaluate(() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); PharmacoAcces.oublier(); dispatchEvent(new Event('pharmaco-joueur')); }); await W(p, 1200); await p.evaluate(() => document.querySelector('#arc-o-pal').click()); await W(p, 900); ok(!(await p.$('.cla')) && await p.$('#arc-palmares .gr'), QUI + ' déconnexion : plus de détails');
-  await ctx.close(); await b.close(); srv.close(); if (volee) console.log('raccord appliqué à la volée : pas encore posé dans jeux-carrousel.js');
+  await ctx.close(); await b.close(); srv.close();
 }
 (async () => { if (!QUOI || QUOI === 'serveur') await serveur(); if (QUOI && QUOI !== 'serveur') await navigateur(QUOI); console.log((n - ko.length) + ' / ' + n + ' contrôles'); process.exit(ko.length ? 1 : 0); })().catch(e => { console.log('ARRÊT', e.message.split('\n').slice(0, 3).join(' ')); process.exit(1); });
