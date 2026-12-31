@@ -5,7 +5,7 @@
    PharmacoTournois(tete, salle, scores) : tete, l'en-tête de la page (module.js) ; salle.epreuves(f), l'écran et le lanceur des bornes (salle.js). */
 window.PharmacoTournois = function (tete, salle, scores) {
   "use strict";
-  const API = "/api/arcade", JEUX = window.PharmacoArcadeJeux, h = x => String(x).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";"), fr = n => Number(n).toLocaleString("fr-FR");
+  const API = "/api/arcade", JEUX = window.PharmacoArcadeTous || window.PharmacoArcadeJeux, h = x => String(x).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";"), fr = n => Number(n).toLocaleString("fr-FR");
   const jeu = n => JEUX.find(g => g.n === n) || { n, t: n }, image = n => "arcade/ecrans/" + n + ".webp", s = (n, mot) => n + " " + mot + (n > 1 ? "s" : ""), dem = v => String(v).replace(".5", "½").replace(/^0½/, "½");
   const jour = d => new Date(d + "T12:00:00Z").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).replace(/ 1 /, " 1er "), veille = d => new Date(Date.parse(d + "T12:00:00Z") - 864e5).toISOString().slice(0, 10);
   const boite = document.createElement("section"), D = document.createElement("dialog"); boite.className = "tn"; boite.hidden = true; boite.setAttribute("aria-label", "Tournoi"); tete.append(boite); D.className = "arc-d tn-d"; tete.parentNode.append(D);

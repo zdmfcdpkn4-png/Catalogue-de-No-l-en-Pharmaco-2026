@@ -159,6 +159,7 @@ function reglages(c, J, OUVRE) {
   if (!entier(c.dp, 3, 21) || !entier(c.dt, 2, 14)) return 'duree';
   if (!entier(c.np, 1, 8) || !entier(c.q, 1, 4) || c.np * Math.max(c.q, c.np === 1 ? 2 : 1) > QUALIFIES) return 'poules';
   if (!B(c.b, 1, 5) || new Set(c.b).size !== c.b.length || !B(c.f, 4, 4)) return 'bornes';
+  if ([...c.b, ...c.f].some(n => module.exports.ouvre(n) > c.d)) return 'fermee'; // borne pas encore libérée au premier jour
   if (!entier(c.nb, 1, 10) || !entier(c.nf, 1, 10)) return 'niveau';
   return { n: nom, d: c.d, dp: c.dp, dt: c.dt, np: c.np, q: c.q, b: c.b, f: c.f, nb: c.nb, nf: c.nf };
 }
@@ -186,4 +187,4 @@ function administrer(S, t, date, OUVRE, id, graine) {
   }
   return { e: 'faire' };
 }
-module.exports = { vue, joueur, oublier, administrer, lireTout, ACTIONS, BORNES, uidDe, calculer, places, plus, jours };
+module.exports = { vue, joueur, oublier, administrer, lireTout, ACTIONS, BORNES, uidDe, calculer, places, plus, jours, ouvre: () => '' }; // ouvre : date de libération d'une borne, fournie par api/arcade.js

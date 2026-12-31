@@ -28,7 +28,7 @@ window.PharmacoTableauArcade = o => {
   const joursP = () => Object.keys(A.jours).filter(d => dans(d, P)).sort(), sur = d => A.jours[d].j >= MINI; // journée assez fréquentée pour être détaillée
   function relever() {
     voile = joursP().length > 0 && !joursP().some(sur); // aucune journée détaillable sur la période : parties par borne masquées, et non nulles
-    const JEUX = window.PharmacoArcadeJeux || [], T = Object.fromEntries(JEUX.map(g => [g.n, g])), J = joursP().filter(sur), Q = A.q || [];
+    const JEUX = window.PharmacoArcadeTous || window.PharmacoArcadeJeux || [], T = Object.fromEntries(JEUX.map(g => [g.n, g])), J = joursP().filter(sur), Q = A.q || [];
     const vues = Q.flatMap(([, B], i) => B.map(n => [n, i])), connues = new Set(vues.map(x => x[0]));
     JEUX.map(g => g.n).concat(Object.keys(A.jeux)).forEach(n => { if (!connues.has(n)) { connues.add(n); vues.push([n, -1]); } });
     return vues.map(([n, i]) => {

@@ -10,7 +10,7 @@
    POST { code, prenom, jeu, score, niveau, initiales, medaille } -> 200 { t }, 401 code, 403 avenir (avant le 6 janvier) ou joueur (sans fiche),
    400 jeu, score, initiales ou prises (initiales d'un autre joueur). Score : multiple de 10, 3 000 x (1 + n/2) au plus par niveau joué (n = 0 au premier).
    POST { action: "partie", code, prenom, jeu, score, niveau, duree, stats: { clé: entier }, initiales?, id? } -> 200 { g } : à chaque partie finie ; id déjà reçu : rien n'est recompté ;
-   statistiques du joueur (clés du jeu, plus quatre communes à toutes les bornes : mbr, mar, mor, mpl, niveaux médaillés), et grand chelem g (dix premiers : initiales, points, bornes jouées). Points : somme sur les 47 bornes du meilleur
+   statistiques du joueur (clés du jeu, plus quatre communes à toutes les bornes : mbr, mar, mor, mpl, niveaux médaillés), et grand chelem g (dix premiers : initiales, points, bornes jouées). Points : somme sur les 47 bornes (celles déjà libérées, arcade/donnees.js) du meilleur
    niveau atteint par le joueur, dix au plus par borne, 470 au plus ; à égalité, la plus grande somme de meilleurs scores. Un joueur qui n'a
    encore jamais donné d'initiales n'y paraît pas.
    Coupes (arcade/coupe.js) : le total d'une coupe se dépose par le même POST, jeu "coupe-<id>" (treize identifiants, champ id de COUPES), niveau = circuit
@@ -27,6 +27,8 @@
   const siens = () => { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) { return {}; } };
 
   /* ---------- Heure et scores ---------- */
+  // Date du jour à Paris, d'après l'heure du serveur : c'est elle qui libère les lots (arcade/donnees.js).
+  const jour = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(Date.now() + (ecart || 0));
   const noter = r => { const d = Date.parse(r.headers.get("date") || ""); if (d) ecart = d - Date.now(); };
   // Un joueur connecté reçoit en plus k, les détails de chaque joueur (action salle) ; un visiteur, ou un refus, la lecture publique.
   async function lire() {
@@ -37,7 +39,7 @@
     if (r.ok) noter(r); else { r = await fetch("/api/enigme", { cache: "no-store" }); if (r.ok) noter(r); } // une page 404 gardée en cache donnerait une vieille heure
   }
   const scores = {
-    lire, commun: () => commun, frais: () => frais, // frais : la dernière lecture du serveur a réussi
+    lire, jour, commun: () => commun, frais: () => frais, // frais : la dernière lecture du serveur a réussi
      grand: () => G, semaine: () => S7, classements: () => (joueur() && joueur().pseudo === pourQui ? K : null), disciplines: () => Q, joueur, table: n => (Array.isArray(T[n]) ? T[n] : []),
     // Rend true, ou le motif du refus.
     async deposer(jeu, score, niveau, initiales, medaille) {
@@ -123,7 +125,7 @@
     if (!ouvert || !q("#pharmacogames")) return;
     if (!page) { page = document.createElement("section"); page.id = "arcade"; page.className = "arc"; page.hidden = true; page.setAttribute("aria-label", "Salle d'arcade"); q("#pharmacogames").insertAdjacentElement("afterend", page); vuePage(); }
     if (pose || page.hidden) return; pose = true; const y = scrollY; // la page, encore vide, est trop courte pour défiler jusqu'à elle : on y revient une fois remplie
-    try { await Promise.all([feuille("arcade/salle.css"), feuille("arcade/module.css"), feuille("arcade/classements.css"), feuille("arcade/trouver.css"), charge("PharmacoClassements", "arcade/classements.js").catch(() => {}), charge("PharmacoEffets", "arcade/effets.js").catch(() => {}), charge("PharmacoArcadeJeux", "arcade/donnees.js"), charge("PharmacoArcade", "arcade/niveaux.js"), charge("PharmacoSalle", "arcade/salle.js"), charge("PharmacoArcadeModule", "arcade/module.js")]); window.PharmacoArcadeModule(page, scores); if (!page.hidden && scrollY === y) page.scrollIntoView({ block: "start" }); } catch (e) { pose = false; page.innerHTML = '<p class="arc-ko" role="alert">La salle n\'a pas pu se charger : la connexion a peut-être flanché.</p><div class="arc-bt"><button type="button" style="min-height:44px">Réessayer</button></div>'; page.querySelector("button").onclick = e => { e.target.disabled = true; e.target.textContent = "Chargement…"; ouvrir(); }; }
+    try { await Promise.all([feuille("arcade/salle.css"), feuille("arcade/module.css"), feuille("arcade/classements.css"), feuille("arcade/trouver.css"), charge("PharmacoClassements", "arcade/classements.js").catch(() => {}), charge("PharmacoEffets", "arcade/effets.js").catch(() => {}), charge("PharmacoArcadeJeux", "arcade/donnees.js"), charge("PharmacoArcade", "arcade/niveaux.js"), charge("PharmacoSalle", "arcade/salle.js"), charge("PharmacoArcadeModule", "arcade/module.js")]); window.PharmacoArcadeOuvrir(window.PharmacoArcadeToutOuvert ? "" : jour()); window.PharmacoArcadeModule(page, scores); if (!page.hidden && scrollY === y) page.scrollIntoView({ block: "start" }); } catch (e) { pose = false; page.innerHTML = '<p class="arc-ko" role="alert">La salle n\'a pas pu se charger : la connexion a peut-être flanché.</p><div class="arc-bt"><button type="button" style="min-height:44px">Réessayer</button></div>'; page.querySelector("button").onclick = e => { e.target.disabled = true; e.target.textContent = "Chargement…"; ouvrir(); }; }
   }
   // La page Pharmacogames n'existe qu'une fois son serveur joint (enigme.js).
   const vue = new MutationObserver(() => { if (!q("#pharmacogames")) return; vue.disconnect(); ouvrir(); if (annonce) affiche(); }); vue.observe(document.body, { childList: true, subtree: true });
@@ -140,7 +142,7 @@
     const p = q(".hero .pensee"), etat = ouvert ? "ouverte" : "annonce"; if (!p || !q("#pharmacogames") || (une && une.dataset.etat === etat)) return;
     if (!une) { const s = document.createElement("style"); s.textContent = CSS; document.head.append(s); }
     const e = document.createElement(ouvert ? "a" : "div"); e.className = "jc-une"; e.dataset.etat = etat; if (ouvert) e.href = "#arcade"; e.hidden = !accueil();
-    e.innerHTML = "<i>" + ["#EC7739", "#ECD567", "#E5B4D9"].map(BORNE).join("") + "</i><span><b>" + (ouvert ? "La salle d'arcade est ouverte</b>Le concours est fini, pas la partie : quarante-huit bornes à faire chauffer.</span><em>Jouer</em>" : "Une salle d'arcade en préparation</b>Libération du lot le 6 janvier : quarante-huit bornes pour continuer à jouer après le concours.</span><em>6 janv.</em>");
+    e.innerHTML = "<i>" + ["#EC7739", "#ECD567", "#E5B4D9"].map(BORNE).join("") + "</i><span><b>" + (ouvert ? "La salle d'arcade est ouverte</b>Le concours est fini, pas la partie : " + (jour() < "2027-01-24" ? "cinq nouvelles bornes tous les deux jours, jusqu'au 24 janvier." : "quarante-huit bornes à faire chauffer.") + "</span><em>Jouer</em>" : "Une salle d'arcade en préparation</b>Libération par lots : cinq bornes le 6 janvier, puis cinq de plus tous les deux jours, jusqu'au 24.</span><em>6 janv.</em>");
     if (une) une.replaceWith(e); else p.insertAdjacentElement("afterend", e); une = e;
   }
   guetter();

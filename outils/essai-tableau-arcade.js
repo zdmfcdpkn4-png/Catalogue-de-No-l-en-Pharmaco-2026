@@ -11,6 +11,7 @@ const fake = {
 };
 const blobId = require.resolve('@vercel/blob', { paths: [R] }); require.cache[blobId] = { id: blobId, filename: blobId, loaded: true, exports: fake };
 const arcade = require(path.join(R, 'api/arcade.js')), stats = require(path.join(R, 'api/stats.js'));
+arcade.toutOuvert = true; // le calendrier des libérations a son banc : essai-arcade-lots.js
 let simule = 0; arcade.maintenant = stats.maintenant = () => new Date(simule); const le = iso => { simule = new Date(iso).getTime(); };
 const pose = (f, o) => store.set(f, { body: JSON.stringify(o), etag: 'e' + (++etagN) }), C = 'poche-1234', A = 'administration-factice';
 const NOMS = Array.from({ length: 24 }, (_, i) => 'Essai' + String.fromCharCode(97 + i)), JEUX = [...arcade.salle.jeux.keys()];
@@ -47,7 +48,7 @@ async function format(QUI, b) {
   const m = x => QUI + ' ' + x, W = (p, ms) => p.waitForTimeout(ms), txt = (p, s) => p.textContent(s).then(x => x.replace(/[\u00a0\u202f]/g, ' '));
   const ouvrir = async () => {
     const p = await ctx.newPage(); p.on('pageerror', e => ok(false, m('erreur de page : ' + e.message)));
-    await p.addInitScript(([dec, j]) => { const D = Date, f = D.now.bind(D); window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(f() + dec); } static now() { return f() + dec; } }; localStorage.setItem('pharmacotechnie-enigme-2026', JSON.stringify({ code: 'poche-1234', prenom: j, jour: new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date()) })); }, [simule - Date.now(), NOMS[0]]);
+    await p.addInitScript(([dec, j]) => { window.PharmacoArcadeToutOuvert = true; const D = Date, f = D.now.bind(D); window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(f() + dec); } static now() { return f() + dec; } }; localStorage.setItem('pharmacotechnie-enigme-2026', JSON.stringify({ code: 'poche-1234', prenom: j, jour: new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date()) })); }, [simule - Date.now(), NOMS[0]]);
     await p.goto(base + '/#tableau-de-bord'); await p.waitForSelector('#tdbCode', { timeout: 9000 }); await p.fill('#tdbCode', A); await p.keyboard.press('Enter'); await p.waitForSelector('.ta-vues', { timeout: 9000 }); await W(p, 900); return p;
   };
   const large = p => p.evaluate(() => { const r = document.querySelector('.tdb'), B = r.querySelector('.tdb-boite').getBoundingClientRect(); return r.scrollWidth <= r.clientWidth && document.documentElement.scrollWidth <= innerWidth && [...r.querySelectorAll('.tdb-corps .tdb-sec,.ta-reps,.ta-vues,.ta-b,.tdb-tuile')].every(e => { const x = e.getBoundingClientRect(); return !x.width || (x.left >= B.left - 1 && x.right <= B.right + 1 && (e.matches('.tdb-sec') || e.scrollWidth <= e.clientWidth + 1)); }); });

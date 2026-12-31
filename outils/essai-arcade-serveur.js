@@ -13,6 +13,7 @@ const fake = {
 const blobId = require.resolve('@vercel/blob', { paths: [repo] });
 require.cache[blobId] = { id: blobId, filename: blobId, loaded: true, exports: fake };
 const enigme = require(path.join(repo, 'api/enigme.js')), h = require(path.join(repo, 'api/arcade.js'));
+h.toutOuvert = true; // le calendrier des libérations a son banc : essai-arcade-lots.js
 let simule = 0; enigme.maintenant = h.maintenant = () => new Date(simule);
 const le = iso => { simule = new Date(iso).getTime(); };
 const C = 'poche-1234', R = 'sapin-4242', A = process.env.ADMIN_CODE;

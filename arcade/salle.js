@@ -23,14 +23,17 @@ const SOUVENIR = { n: "noel2026", t: "Pharmacogames de Noël 2026", p: "Les jeux
 // Interrupteur : false retire la borne de l'anneau (ni affiche, ni souvenir.js). Allumée pour l'ouverture du 6 janvier (accord du pharmacien, 29 et
 // 30 décembre) ; le banc l'éteint par window.PharmacoBorneNoel = false. Ses fichiers sont encore écartés du déploiement par .vercelignore.
 const BORNE_NOEL = true;
-const L = BORNE_NOEL && window.PharmacoBorneNoel !== false ? JEUX.concat(SOUVENIR) : JEUX, bornes = JEUX.length;
+// Libération par lots : l'anneau montre les bornes libérées, puis celles du prochain lot, sous scellés (ni titre ni image : la surprise reste entière).
+const JOUR = window.PharmacoArcadeJour, PROCHAIN = JOUR ? window.PharmacoArcadeLots.find(x => x[0] > JOUR) : null, enClair = d => Number(d.slice(8)) + " " + ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"][d.slice(5, 7) - 1];
+const SCELLES = PROCHAIN ? PROCHAIN[1].map((_, i) => ({ n: "scelle" + i, t: "Sous scellés", p: "Libération du lot le " + enClair(PROCHAIN[0]) + ", à 0 h.", clos: PROCHAIN[0] })) : [];
+const L = JEUX.concat(SCELLES, BORNE_NOEL && window.PharmacoBorneNoel !== false ? SOUVENIR : []), bornes = JEUX.length;
 const N = L.length, PAS = 360 / N, mod = (a, n) => ((a % n) + n) % n;
 
 // Palmarès : vingt lignes par borne au plus, les cinq premières sur l'écran de la borne, [initiales, score, niveau], en points d'arcade (même échelle pour tous, niveaux.js).
 const NB = 5, PAL = 20, ARC = PharmacoArcade, table = n => (scores.table(n) || []).slice(0, PAL);
 
 const sym = g => '<svg class="sy" viewBox="0 0 24 24" aria-hidden="true">' + (g.d || '<path d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="4.500" y="11" width="15" height="10" rx="2.500" fill="#FFFBF2"/>') + "</svg>";
-const lignes = g => g === SOUVENIR ? "<b>Noël 2026</b><em>Les jeux d'origine, hors classement</em>" : "<b>Meilleurs scores</b>" + Array.from({ length: NB }, (_, k) => { const x = table(g.n)[k]; return "<span><i>" + (k + 1) + "</i><i>" + (x ? h(x[0]) : "···") + "</i><i>" + (x ? fr(x[1]) : "") + "</i></span>"; }).join("");
+const lignes = g => g.clos ? "<b>En quarantaine</b><em>Libération le " + enClair(g.clos) + "</em>" : g === SOUVENIR ? "<b>Noël 2026</b><em>Les jeux d'origine, hors classement</em>" : "<b>Meilleurs scores</b>" + Array.from({ length: NB }, (_, k) => { const x = table(g.n)[k]; return "<span><i>" + (k + 1) + "</i><i>" + (x ? h(x[0]) : "···") + "</i><i>" + (x ? fr(x[1]) : "") + "</i></span>"; }).join("");
 // Brevets d'une borne et grand chelem (idées retenues par le pharmacien, 23 décembre) : d'après le meilleur niveau atteint par le joueur.
 const BREVETS = [[8, "d'or", "or"], [5, "d'argent", "ar"], [3, "de bronze", "br"]], brevet = n => BREVETS.find(b => n >= b[0]) || null, SUR = 10;
 const atteint = n => scores.niveau(n), chelem = () => JEUX.reduce((t, g) => t + Math.min(SUR, atteint(g.n)), 0), nbBrevets = () => JEUX.filter(g => brevet(atteint(g.n))).length;
@@ -38,13 +41,13 @@ const medaille = b => '<svg class="md ' + (b ? b[2] : "sans") + '" viewBox="0 0 
 // Médaille de chaque niveau réussi (conseils du pharmacien, 24 décembre) : part d'un score parfait de 2 500 points x le coefficient du niveau.
 const MD = [[.98, "Platine", "pl", "mpl"], [.8, "Or", "or", "mor"], [.6, "Argent", "ar", "mar"], [0, "Bronze", "br", "mbr"]], seuil = (m, n) => Math.ceil(m[0] * 250 * ARC.coef(n)) * 10, gagnee = (pts, n) => MD.find(m => pts >= seuil(m, n));
 const disque = m => '<svg class="md ' + m[2] + '" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.500"/><circle cx="12" cy="12" r="7.500" fill="none" stroke-width="1.200" opacity=".6"/><path d="M12 6.800l1.600 3.300 3.600.5-2.600 2.500.6 3.600-3.200-1.700-3.200 1.700.6-3.600-2.600-2.500 3.600-.5z" fill="#FFFBF2" stroke="none"/></svg>';
-const ecran = g => '<img alt="" draggable="false" loading="lazy" src="arcade/ecrans/' + g.n + '.webp"><div class="hs">' + lignes(g) + "</div>";
+const ecran = g => (g.clos ? "" : '<img alt="" draggable="false" loading="lazy" src="arcade/ecrans/' + g.n + '.webp">') + '<div class="hs">' + lignes(g) + "</div>";
 const piece = g => '<div class="co cg"><i>' + sym(g) + '</i></div><div class="co cd"><i>' + sym(g) + '</i></div><div class="do"></div><div class="to"></div><div class="ec"><div>' + ecran(g) + '</div></div><div class="fr"><b>' + g.t + '</b></div><div class="pu"><i class="ma"></i><i class="p1"></i><i class="p2"></i><i class="p3"></i></div><div class="ba"><div class="mo">' + sym(g) + '</div><div class="fe"></div><i class="bv"></i></div><div class="om"></div>';
 
 $("#ja-scene").innerHTML = '<div class="sc sA" tabindex="0" role="group" aria-roledescription="carrousel" aria-label="Jeux : flèches pour tourner, Entrée pour jouer"><div class="fd"><i class="mu"></i><i class="pf"></i><i class="cl"></i></div><div class="sol"><i class="re"></i></div><div class="neon">La salle d\'arcade</div><div class="m"><i class="sp">' + SPIRALE + '</i><i class="cm">' + COMETE + '</i></div><div class="lu"><i></i></div></div>';
 const s = $(".sc"), m = $(".m"), sp = $(".sp"), cm = $(".cm");
 m.style.transformStyle = "flat";
-const pieces = L.map((g, i) => { const e = document.createElement("div"); e.className = "it bo"; e.style.setProperty("--k", TEINTES[i % 5]); e.innerHTML = piece(g); e.dataset.i = i; m.append(e); const c = e.children; e._ = { cg: c[0], cd: c[1], do: c[2], to: c[3], av: [c[4], c[5], c[6], c[7]], om: c[8], hs: e.querySelector(".hs"), vus: {} }; return e; });
+const pieces = L.map((g, i) => { const e = document.createElement("div"); e.className = "it bo" + (g.clos ? " clos" : ""); e.style.setProperty("--k", TEINTES[i % 5]); e.innerHTML = piece(g); e.dataset.i = i; m.append(e); const c = e.children; e._ = { cg: c[0], cd: c[1], do: c[2], to: c[3], av: [c[4], c[5], c[6], c[7]], om: c[8], hs: e.querySelector(".hs"), vus: {} }; return e; });
 
 // Décor en profondeur (arcade/decor, dessiné par outils/propositions/jeux-carrousel/decor.js) : mur flou au loin et son reflet, colonnes à
 // mi-distance, lueurs tout près. Chaque plan défile à sa vitesse [élément, tours d'image par tour d'anneau, hauteur, largeur/hauteur de l'image].
@@ -55,8 +58,9 @@ function derouler(e0, a0) {
   FOND.forEach(f => { f[0].style.transform = "translate3d(" + (-mod(fond * f[1] / N, 1) * f[4]).toFixed(1) + "px,0,0)" + (f[0].className === "re" ? " scaleY(-1)" : ""); });
   fd.style.transform = "translate3d(0," + (-e0 * 14).toFixed(2) + "%,0)"; sol.style.transform = "scaleY(" + (1 + e0 * .42).toFixed(3) + ")";
 }
+let vient = false; const libre = g => Boolean(g.clos && scores.jour && scores.jour() >= g.clos), motJouer = g => (libre(g) ? "Lever les scellés" : g.clos ? "Le " + enClair(g.clos) : "Jouer"); // libre : minuit est passé page ouverte
 let suivi = null; // module.js : prévenu de la borne de face
-let w = 1, r = 1, P = 1, Y = 0, recul = 0, pos = lire("pm-arcade-pos", 4), but = pos, raf = 0, vu = -1, dernier = 0, prise = null, tb = null;
+let w = 1, r = 1, P = 1, Y = 0, recul = 0, pos = lire("pm-arcade-pos", Math.min(4, JEUX.length - 1)), but = pos, raf = 0, vu = -1, dernier = 0, prise = null, tb = null;
 function taille() {
   const l = s.clientWidth, h = s.clientHeight; if (!l) return; w = Math.min(l * .47, (h - 92) / 2.02, 210); r = w * (l < 600 ? 1.2 : 1.36) / 2 / Math.tan(Math.PI / N); P = w * 7;
   FOND.forEach(f => { f[4] = Math.round(h * f[2] * f[3]); f[0].style.width = l + f[4] + "px"; f[0].style.backgroundSize = f[4] + "px 100%"; });
@@ -83,7 +87,7 @@ function dessiner() {
 function encadre() {
   const i = mod(Math.round(but), N), g = L[i], cache = Boolean(tb && tb.secret); $("#ja-nom").classList.toggle("att", cache); $("#ja-ph").style.visibility = $("#ja-sco").style.visibility = cache ? "hidden" : ""; if (cache) { vu = -1; return; }
   if (i === vu) return; vu = i; if (suivi) suivi(g.n, g === SOUVENIR);
-  $("#ja-nom").textContent = g.t; $("#ja-ph").textContent = g.p; if (g === SOUVENIR) { $("#ja-sco").textContent = "Hors classement, pour le plaisir"; return; } const [x] = table(g.n); $("#ja-sco").textContent = x ? "Record à battre : " + fr(x[1]) + ", par " + x[0] : "Aucun record : la place est libre";
+  const j = $("#ja-jouer"); if (!vient) { j.disabled = Boolean(g.clos) && !libre(g); j.textContent = motJouer(g); } $("#ja-rg").hidden = Boolean(g.clos); $("#ja-nom").textContent = g.t; $("#ja-ph").textContent = g.p; if (g.clos) { $("#ja-sco").textContent = "Borne en quarantaine : patience"; return; } if (g === SOUVENIR) { $("#ja-sco").textContent = "Hors classement, pour le plaisir"; return; } const [x] = table(g.n); $("#ja-sco").textContent = x ? "Record à battre : " + fr(x[1]) + ", par " + x[0] : "Aucun record : la place est libre";
 }
 const poser = () => { pos = but = mod(but, N); garder("pm-arcade-pos", pos); };
 function image(t) {
@@ -129,7 +133,7 @@ function lacher(e) {
 }
 addEventListener("pointerup", lacher); addEventListener("pointercancel", lacher);
 $("#ja-prec").onclick = () => aller(Math.round(but) - 1); $("#ja-suiv").onclick = () => aller(Math.round(but) + 1);
-$("#ja-hasard").onclick = () => { if (tb) return hater(); const i = mod(Math.round(but), N); let j; do j = Math.floor(Math.random() * N); while (j === i); but = j; vortex(2, 2300, .8, true); };
+$("#ja-hasard").onclick = () => { if (tb) return hater(); const i = mod(Math.round(but), N); let j; do j = Math.floor(Math.random() * N); while (j === i || L[j].clos); but = j; vortex(2, 2300, .8, true); };
 $("#ja-jouer").onclick = () => jouer();
 const plein = () => /eg-plein/.test(document.documentElement.className);
 const ro = new ResizeObserver(() => { if (!plein() && s.clientWidth) { taille(); dessiner(); } }); ro.observe(s);
@@ -190,9 +194,8 @@ const nettoyer = () => { sonner("fin"); if (rendreReglages) rendreReglages(); re
 const fermer = () => { if (window.PharmacoBilan) PharmacoBilan.couper(); nettoyer(); clearTimeout(attente); partie = null; $("#ja-hs").classList.remove("vu"); $("#ja-hs").innerHTML = ""; document.documentElement.style.overflow = ""; dispatchEvent(new Event("resize")); taille(); dessiner(); rafraichir(); musique(); if (!absent()) s.focus({ preventScroll: true }); };
 const script = (nom, src) => (window[nom] ? Promise.resolve() : new Promise((ok, ko) => { const e = document.createElement("script"); e.src = src; e.onload = () => (window[nom] ? ok() : ko()); e.onerror = ko; document.head.append(e); }));
 const charger = g => (g.n === "pharmadoku" ? script("PharmacoCasseTete", "casse-tete.js").then(() => script("PharmadokuThemes", "arcade/themes.js")).then(() => script("PharmadokuGenerateur", "arcade/generateur.js")).then(() => (window.PharmacoArcadeNiveaux && PharmacoArcadeNiveaux.pharmadoku) || new Promise((ok, ko) => { const e = document.createElement("script"); e.src = "arcade/jeux/pharmadoku.js"; e.onload = ok; e.onerror = ko; document.head.append(e); })) : script("PharmacoJeux", "jeux.js").then(() => g.a && script("PharmacoSocle", "arcade/socle.js").then(() => PharmacoArcadeNiveaux[g.n] || new Promise((ok, ko) => { const e = document.createElement("script"); e.src = "arcade/jeux/" + g.n + ".js"; e.onload = () => (PharmacoArcadeNiveaux[g.n] ? ok() : ko()); e.onerror = ko; document.head.append(e); }))));
-let vient = false;
 async function jouer() {
-  if (tb && tb.secret) return hater(); const g = L[mod(Math.round(but), N)]; if (partie || vient) return; if (tb) { tb = null; poser(); dessiner(); } if (g === SOUVENIR) return souvenir();
+  if (tb && tb.secret) return hater(); const g = L[mod(Math.round(but), N)]; if (partie || vient) return; if (tb) { tb = null; poser(); dessiner(); } if (g.clos) { if (libre(g)) location.reload(); return; } if (g === SOUVENIR) return souvenir();
   const b = $("#ja-jouer"); vient = true; b.disabled = true; b.textContent = "Mise sous tension…"; let ok = true;
   try { await Promise.all([charger(g), script("PharmacoRegles", "arcade/regles.js"), mise()]); } catch (e) { ok = false; }
   vient = false; b.disabled = false; b.textContent = "Jouer"; if (!ok) { $("#ja-sco").textContent = "Le jeu n'a pas pu se charger : réessayez."; return; } if (absent()) return;
@@ -226,7 +229,7 @@ function avantPartie(lancer) {
 }
 // Bouton « Règles » : les niveaux déjà atteints et le suivant ; au-delà, la surprise reste entière.
 async function voirRegles() {
-  const b = $("#ja-rg"), g = L[mod(Math.round(but), N)]; if (partie || vient || b.disabled || (tb && tb.secret)) return; b.disabled = true; let ok = true;
+  const b = $("#ja-rg"), g = L[mod(Math.round(but), N)]; if (g.clos || partie || vient || b.disabled || (tb && tb.secret)) return; b.disabled = true; let ok = true;
   try { await Promise.all([charger(g), script("PharmacoRegles", "arcade/regles.js")]); } catch (e) { ok = false; } b.disabled = false; if (partie || absent()) return;
   if (!ok || !reglesDe(g)) { b.textContent = ok ? "Règles : au début de la partie" : "Règles indisponibles : réessayez"; setTimeout(() => (b.textContent = "Règles"), 2600); return; }
   partie = { rg: 1 }; const fin = () => { clavier = null; fermer(); }, haut = Math.max(1, atteint(g.n)); let n = 0;
@@ -413,7 +416,7 @@ async function coupes(circuit) {
     inscrire: (g, total, c, med) => { partie = null; resultat(Object.assign(g, { rejouer: () => coupes(c - 1) }), total, c, med); } }));
 }
 // Ce que la salle prête aux coupes et aux tournois (tournois.js) : son écran, ses jeux, et le lanceur d'une épreuve isolée.
-const preter = () => ({ z: $("#ja-hs"), jeux: JEUX, h, sym, calme, prudent, charger, moteur: g => PharmacoArcadeNiveaux[g.n], atteint, fermer, disque: k => disque(MD[4 - k]), clavier: f => { clavier = f; },
+const preter = () => ({ z: $("#ja-hs"), jeux: window.PharmacoArcadeTous || JEUX, ouvre: n => { const d = JOUR ? window.PharmacoArcadeDate(n) : ""; return d > JOUR ? d : ""; }, h, sym, calme, prudent, charger, moteur: g => PharmacoArcadeNiveaux[g.n], atteint, fermer, disque: k => disque(MD[4 - k]), clavier: f => { clavier = f; },
     lancer: (g, n, o, fin) => { partie = { g, n, total: 0, memoire: {}, stats: {}, t: 0, elan: o.elan, titre: o.titre, dire: o.dire, coupe: fin, suite: true }; const moi = partie, x = o.titre.match(/\d+/); sonner("preparer", g.n, n); leverRideau(0, h(g.t), () => { if (partie !== moi) return; g.n === "pharmadoku" ? enquete() : niveau(); }, x && x[0]); } });
 async function epreuves(f) {
   if (partie || vient) return; partie = { cp: 1 }; try { await Promise.all([script("PharmacoRegles", "arcade/regles.js"), mise()]); } catch (e) { partie = null; return; }

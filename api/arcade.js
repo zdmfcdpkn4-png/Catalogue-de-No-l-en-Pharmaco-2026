@@ -48,13 +48,17 @@ const PARIS = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' });
 // S'ils manquaient au déploiement, le serveur accepterait tout nom bien formé plutôt que de refuser toute la salle.
 const SALLE = (() => {
   const lire = f => fs.readFileSync(path.join(__dirname, '..', 'arcade', f), 'utf8');
-  const o = { jeux: null, coupes: null };
-  try { const w = {}; new Function('window', lire('donnees.js'))(w); if (Array.isArray(w.PharmacoArcadeJeux) && w.PharmacoArcadeJeux.length) o.jeux = new Map(w.PharmacoArcadeJeux.map(x => [x.n, (x.st || []).map(s => s.cle)])); } catch (e) { console.error('arcade : bornes illisibles', e && e.message); }
-  try { const c = lire('coupe.js'), i = c.indexOf('const COUPES = ['), bloc = i < 0 ? '' : c.slice(i, c.indexOf('\n  ];', i)), ids = [...bloc.matchAll(/\bid: "([a-z]+)"/g)].map(m => m[1]); if (ids.length) o.coupes = new Set(ids); } catch (e) { console.error('arcade : coupes illisibles', e && e.message); }
+  const o = { jeux: null, coupes: null, dates: new Map(), series: new Map() };
+  try { const w = {}; new Function('window', lire('donnees.js'))(w); if (Array.isArray(w.PharmacoArcadeJeux) && w.PharmacoArcadeJeux.length) o.jeux = new Map(w.PharmacoArcadeJeux.map(x => [x.n, (x.st || []).map(s => s.cle)])); for (const [d, B] of w.PharmacoArcadeLots || []) for (const n of B) o.dates.set(n, d); } catch (e) { console.error('arcade : bornes illisibles', e && e.message); }
+  try { const c = lire('coupe.js'), i = c.indexOf('const COUPES = ['), bloc = i < 0 ? '' : c.slice(i, c.indexOf('\n  ];', i)), ids = [...bloc.matchAll(/\bid: "([a-z]+)"/g)].map(m => m[1]); if (ids.length) o.coupes = new Set(ids); for (const C of new Function('return [' + bloc.slice(bloc.indexOf('[') + 1) + ']')()) o.series.set(C.id, [0, 1, 2].map(k => C.e.concat(C.plus.slice(0, k)))); } catch (e) { console.error('arcade : coupes illisibles', e && e.message); }
   return o;
 })();
 const estBorne = n => (SALLE.jeux ? SALLE.jeux.has(n) : /^[a-z]{3,20}$/.test(n));
 const estCoupe = n => /^coupe-[a-z]{3,20}$/.test(n) && (SALLE.coupes ? SALLE.coupes.has(n.slice(6)) : true);
+// Libération par lots (arcade/donnees.js) : une borne ne s'enregistre qu'à partir de sa date, un circuit de coupe qu'une fois toutes ses épreuves libérées.
+const ouvre = n => (handler.toutOuvert ? '' : SALLE.dates.get(n) || ''), ouvreCoupe = (id, circuit) => ((SALLE.series.get(id) || [])[circuit - 1] || []).map(ouvre).sort().pop() || '';
+const disciplines = jour => DISCIPLINES.map(([nom, B]) => [nom, B.filter(n => ouvre(n) <= jour)]);
+Tournois.ouvre = n => ouvre(n);
 const clesDe = n => COMMUNES.concat(SALLE.jeux && SALLE.jeux.get(n) ? SALLE.jeux.get(n) : []);
 const plafond = (jeu, niveau) => (jeu.startsWith('coupe-') ? CIRCUITS[niveau - 1] : 3000 * (niveau + niveau * (niveau - 1) / 4)); // somme de 3000 x (1 + n/2), n de 0 à niveau - 1
 
@@ -152,10 +156,10 @@ const classer = (S, jour) => {
   // Rang d'une ligne à la fin de la semaine n : ceux qui avaient plus de points, ou autant et une plus grande somme de records.
   const rang = (i, n) => { const y = H[i][n]; return y && 1 + H.filter((z, q) => z[n] && (z[n][0] - y[0] || (z[n][2] || 0) - (y[2] || 0) || i - q) > 0).length; };
   const som = L => L.reduce((t, v) => t + v, 0), D = Object.keys(S.d).sort();
-  return { q: DISCIPLINES, j: J.sort((a, b) => som(b[1]) - som(a[1]) || b[10] - a[10]).map(x => [...x.slice(0, 10), x[11], R.map((l, n) => rang(x[12], n))]), r: R, e: E,
+  return { q: disciplines(jour), j: J.sort((a, b) => som(b[1]) - som(a[1]) || b[10] - a[10]).map(x => [...x.slice(0, 10), x[11], R.map((l, n) => rang(x[12], n))]), r: R, e: E,
     d: D.slice(-14).map(d => [d, S.d[d].p]), n: [Object.values(S.j).filter(x => Object.keys(x.s || {}).length).length, D.reduce((t, d) => t + S.d[d].p, 0)] };
 };
-const vue = (S, jour) => ({ t: tables(S), g: grand(S), c: championnat(S), w: semaine(S, jour), q: DISCIPLINES, ...(S.o ? { o: Tournois.vue(S, handler.maintenant()) } : {}) });
+const vue = (S, jour) => ({ t: tables(S), g: grand(S), c: championnat(S), w: semaine(S, jour), q: disciplines(jour), ...(S.o ? { o: Tournois.vue(S, handler.maintenant()) } : {}) });
 // Détails de chaque joueur (k) : pour un joueur connecté seulement (choix du pharmacien, 31 décembre), jamais dans la lecture publique.
 const vueJoueur = (S, jour) => ({ ...vue(S, jour), k: classer(S, jour) });
 const refusee = (S, i) => REFUS.includes(i) || S.x.includes(i);
@@ -238,6 +242,7 @@ const handler = async (req, res) => {
     const jeu = typeof b.jeu === 'string' ? b.jeu : '', coupe = estCoupe(jeu);
     if (!coupe && !estBorne(jeu)) return res.status(400).json({ error: 'jeu' });
     if (!entier(b.niveau, 1, coupe ? CIRCUITS.length : NIV_MAX) || !entier(b.score, 0, plafond(jeu, b.niveau)) || b.score % 10) return res.status(400).json({ error: 'score' });
+    const libre = coupe ? ouvreCoupe(jeu.slice(6), b.niveau) : ouvre(jeu); if (libre > jour) return res.status(403).json({ error: 'avenir', ouvre: libre });
     const ini = b.initiales === undefined ? '' : String(b.initiales).toUpperCase();
     if (ini && !INITIALES.test(ini)) return res.status(400).json({ error: 'initiales' });
 
@@ -288,5 +293,6 @@ const handler = async (req, res) => {
 };
 handler.maintenant = () => new Date(); // remplaçable par le banc d'essai
 handler.oublier = () => connus.clear(); // fiches gardées dix minutes, oubliées par le banc d'essai
+handler.toutOuvert = false; // vrai dans les bancs qui ne jouent pas le calendrier
 handler.salle = SALLE; handler.disciplines = DISCIPLINES;
 module.exports = handler;
