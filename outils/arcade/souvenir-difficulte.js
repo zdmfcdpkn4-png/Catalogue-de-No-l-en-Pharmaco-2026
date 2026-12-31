@@ -23,8 +23,8 @@ function bilan() {
     console.log(String(n).padStart(3) + '  objectif ' + String(c).padStart(5) + '  réussite ' + NOMS.map(p => pc(part(m[p], c))).join(' ') + ' %   excellence ' + String(h).padStart(5) + '  ' + NOMS.map(p => pc(part(m[p], h))).join(' ') + ' %   médianes ' + NOMS.map(p => String(m[p][10]).padStart(5)).join(' ')); } }
 }
 // Objectif d'un niveau : le score médian d'un joueur dont l'adresse monte d'un pas égal d'un niveau à l'autre, de FORCE[0] au premier niveau à FORCE[1] au dixième
-// (0 débutant, 1 moyen, 2 bon, 3 très bon). Quatrième étoile : une partie sur dix du très bon, une fois et demie l'objectif au moins, sous le plafond du jeu.
-const FORCE = (process.env.FORCE || '0.75,2.6').split(',').map(Number), ECART = 1.5, FIN = { tennis: 1, volley: 1, bowling: 1, basket: 1, twirling: 1, labyrinthe: 1, etageres: 5, seringue: 10, tir: 10, flipper: 10, pastilles: 10, minigolf: 10, tour: 10, badminton: 10, penalty: 10 };
+// (0 débutant, 1 moyen, 2 bon, 3 très bon). Quatrième étoile : une partie sur dix du très bon, l'objectif et un huitième au moins, sous le plafond du jeu.
+const FORCE = (process.env.FORCE || '0.5,2.5').split(',').map(Number), ECART = 1.12, FIN = { tennis: 1, volley: 1, bowling: 5, basket: 1, twirling: 1, labyrinthe: 1, etageres: 5, seringue: 10, tir: 10, flipper: 10, pastilles: 10, minigolf: 10, tour: 10, badminton: 10, penalty: 10 };
 const MAXI = { bowling: 300, tir: 1145, labyrinthe: 1000, penalty: 1500, seringue: 1800 };
 function viser(j, m, n) {
   const med = NOMS.map(p => Math.max(1, m[p][10])); for (let i = 1; i < 4; i++) med[i] = Math.max(med[i], med[i - 1]); const f = FORCE[0] + (FORCE[1] - FORCE[0]) * n / 9, i = Math.min(2, Math.floor(f)), u = f - i, pas = FIN[j] || 50, rond = x => Math.round(x / pas) * pas;

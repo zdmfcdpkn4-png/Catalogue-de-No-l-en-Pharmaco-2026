@@ -7,6 +7,7 @@ const { NOMS: PROFILS, quatre } = require('./souvenir-joueurs.js'), J = require(
 let g = 7; const alea = () => { g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.7; Math.random = alea;
 const moy = L => L.reduce((a, x) => a + x, 0) / (L.length || 1), pc = x => Math.round(100 * x) + ' %', OUT = {};
 const T = quatre({ adroit: { retard: 0.16, bruit: 8, main: 520, effet: 0.7, recentre: true }, moyen: { retard: 0.26, bruit: 17, main: 380, effet: 0.2, recentre: true }, maladroit: { retard: 0.36, bruit: 24, main: 300, effet: 0, recentre: false } });
+T['très bon'].effet = 0.8; // au-delà d'un, il viserait hors de sa raquette
 function match(p, n) {
   const C = J.REGL_TENNIS, s = J.creerTennis(1 + Math.floor(alea() * 1e9)); let vu = null, quand = 0, but = 180;
   const A = n ? S.automate(n, C, () => [s.balle.x, s.balle.y], (M, compter) => { M.ax = s.ax; M.px = s.x; if (s.pour + s.contre !== M.pour + M.contre) compter(s.pour, s.contre); if (M.b && (!s.balle || s.balle.vy > 0)) M.b = null; }) : null, V0 = 300;
