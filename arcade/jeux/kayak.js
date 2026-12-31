@@ -184,8 +184,9 @@
   /* ----- l'eau, les rochers, les portes ----- */
   const Wm = {}, Wa = {};
   const pente = (T, z) => (lire(T.yw, z + .5) - lire(T.yw, z - .5));
-  function pas(s) {
-    if (s.fini) return; const dt = PAS, k = s.k, T = s.T, p = s.p; if (s.dep > 0) { s.dep -= dt; if (s.dep <= 0) { s.dep = 0; dire(s, "depart"); } return; }
+  function pas(s) { if (s.fini) return; unPas(s); verser(s); }
+  function unPas(s) {
+    const dt = PAS, k = s.k, T = s.T, p = s.p; if (s.dep > 0) { s.dep -= dt; if (s.dep <= 0) { s.dep = 0; dire(s, "depart"); } return; }
     s.t += dt; k.anim += dt; k.c += dt; for (const q of ["turbo", "rejet", "choc", "frein", "berge"]) if (k[q] > 0) k[q] = Math.max(0, k[q] - (q === "frein" ? .8 : 1) * dt); if (k.c > 1.5 && !k.premier) { k.premier = true; s.pips = 0; }
     const z0 = k.z, u0 = k.u, w = champ(T, k.x, k.z, Wm), ve = w.ve;
     // L'allure : celle de l'eau, plus l'élan des coups, plus ce que rend la pente.
@@ -242,14 +243,20 @@
   const finesse = s => s.nc ? s.fin / s.nc : 0;
   // Au-dessus de 1 000 : tous les coups dans le vert mènent à la troisième étoile ; un raté coûte un cran ; le centre de l'anneau et le ras font le reste.
   const COURBE = [[1000, 1000], [1250, 1550], [1720, 1980], [2250, 2260], [2560, 2510], [3100, 3000]], valoir = v => { for (let i = 1; i < COURBE.length; i++) if (v <= COURBE[i][0]) { const [a, x] = COURBE[i - 1], [b, y] = COURBE[i]; return x + (y - x) * (v - a) / (b - a); } return 3000; };
-  function score(s) {
-    const c = s.p.coef, p = s.p; if (!s.reussi) return Math.round((600 * borne(s.k.z / s.L, 0, 1) + Math.min(300, s.gestes * .5)) * c / 10) * 10;
-    const ch = Math.max(0, (s.cible - s.tA) / Math.max(1, s.cible - p.tp)), mu = borne((moyenne(s) - 1) / (p.mm - 1), 0, 1.1), bo = borne(s.bonus / p.bn, 0, 1.1), b = 1000 + 720 * Math.min(1.12, Math.pow(ch, 1.6)) + 300 * mu + 160 * bo + 400 * finesse(s); return Math.round(valoir(b) * c / 10) * 10;
+  // s.vu : le score affiché et rendu, à l'unité près (demande du pharmacien, 31 décembre : un score en proportion de ce qu'on fait, sans marche). Les mètres descendus paient un peu, et chaque coup,
+  // chaque porte le porte aux neuf dixièmes de ce que vaut déjà la descente, chrono et finesse compris ; l'arrivée paie le reste. Il ne redescend jamais, même descente perdue.
+  const PART = .9, score = s => s.vu || 0, suivi = s => borne((finesse(s) - .03) / .045, 0, 1); // l'anneau est-il suivi ? porté par le courant ou en martelant : 0
+  function verser(s) { const q = s.nc + s.bonus * 1e4 + s.nets * 1e7, v = bareme(s); s.vu = Math.max(s.vu || 0, Math.floor(s.fini || q === s.compte ? v : Math.max(v, PART * enVue(s, 1)))); s.compte = q; }
+  function bareme(s) {
+    const c = s.p.coef, p = s.p; if (!s.reussi) return Math.round((600 * borne(s.k.z / s.L, 0, 1) * suivi(s) + 300 * (1 - Math.exp(-s.gestes / 600))) * c);
+    const ch = Math.max(0, (s.cible - s.tA) / Math.max(1, s.cible - p.tp)), mu = borne((moyenne(s) - 1) / (p.mm - 1), 0, 1.1), bo = borne(s.bonus / p.bn, 0, 1.1), b = 1000 + 720 * Math.min(1.12, Math.pow(ch, 1.6)) + 300 * mu + 160 * bo + 400 * finesse(s); return Math.round(valoir(b) * c);
   }
   // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de l'arrivée si l'on continue au même rythme (le vrai bilan, sur une copie). À l'arrivée, c'est le score.
   const auBout = (x, a, typ) => x + (1 - a) * (a > 0.02 ? mel(typ, x / a, a) : typ);   // x acquis au bout de la part a de la partie : le total attendu ; typ, celui d'une bonne partie ordinaire
-  function enVue(s) {
-    const v = score(s); if (s.fini) return v; const p = s.p, a = borne(s.k.z / s.L, 0, 1); return v + a * (score(Object.assign({}, s, { reussi: true, tA: auBout(moment(s), a, mel(p.tp, s.cible, .5)), bonus: auBout(s.bonus, a, p.bn * .6) })) - v);
+  // juste : 1 pour le compte du haut ; une descente en retard sur le temps à battre y vaut d'autant moins, et des coups au hasard n'y gagnent rien.
+  function enVue(s, juste) {
+    const v = bareme(s); if (s.fini) return Math.max(v, score(s)); const p = s.p, a = borne(s.k.z / s.L, 0, 1), f = Object.assign({}, s, { reussi: true, tA: auBout(moment(s), a, mel(p.tp, s.cible, .5)), bonus: auBout(s.bonus, a, p.bn * .6) });
+    return v + a * (bareme(f) * (juste ? mel(1, Math.exp(-4 * Math.max(0, f.tA / s.cible - 1)), a) * suivi(s) : 1) - v);
   }
   const avancer = (s, dt) => { s.acc = Math.min(.25, s.acc + dt); while (s.acc >= PAS) { s.acc -= PAS; pas(s); } };
 
@@ -792,7 +799,7 @@
     let DEC = null, gd = null; const NET = [9, 2, 2, 1.6, 1.4], densite = () => { const c = ALLEGE.cran, m = Math.min(NET[c], cv.width / W); if (cv.width > Math.round(W * m) + 1) { cv.width = Math.round(W * m); cv.height = Math.round(H * m); gh.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0); } if (FIN[c] < cv.width / W - .05) { const w = Math.round(W * FIN[c]), h = Math.round((H - HAUT) * FIN[c]); if (!DEC || DEC.width !== w) { DEC = toile(w, h); gd = DEC.getContext("2d", { alpha: false }); gd.setTransform(w / W, 0, 0, w / W, 0, -HAUT * w / W); } } else DEC = null; };
     const stop = boucle(() => {
       const t = performance.now(), dv = (t - tV) / 1000, dt = Math.min(.25, dv); tV = t; if (dv > 1) return; horl += dt; lentT = dv > .025 ? lentT + dv : Math.max(0, lentT - dv * 2); if (lentT > 1.6 && ALLEGE.cran < 4) { ALLEGE.cran = Math.min(4, ALLEGE.cran + (dv > .055 ? 2 : 1)); PALIER = Math.max(PALIER, ALLEGE.cran); lentT = 0; pq = plaque(RES[ALLEGE.cran]); filets.length = [84, 48, 26, 18, 14][ALLEGE.cran]; } densite();
-      const ra = lent > 0 ? .5 : 1; if (!regle) { barre(dt); if (s.fini) { finT += dt; derive(dt); } else { avancer(s, dt * ra); silhouette(); } lent -= dt; } ecouter(); const sc = score(s); const en = regle ? 0 : s.fini ? Math.max(dernier, sc) : Math.round(enVue(s) / 10) * 10; if (!regle && (sc > dernier || en !== vueE)) { dernier = Math.max(dernier, sc); vueE = en; if (o.onScore) o.onScore(dernier, en); } if (window.PharmacoArcadeSon && PharmacoArcadeSon.etat) PharmacoArcadeSon.etat({ serie: s.serie, chrono: s.fini ? 99 : borne(s.cible - moment(s), 0, 99), vitesse: k.V, fatigue: 1 - s.o2 / 100, puissance: borne(s.pips / 4 + (k.turbo > 0 ? 1 : 0), 0, 1), ecart: borne(k.lean, -1, 1) });
+      const ra = lent > 0 ? .5 : 1; if (!regle) { barre(dt); if (s.fini) { finT += dt; derive(dt); } else { avancer(s, dt * ra); silhouette(); } lent -= dt; } ecouter(); const sc = score(s); const en = regle ? 0 : s.fini ? Math.max(dernier, sc) : Math.round(enVue(s)); if (!regle && (sc > dernier || en !== vueE)) { dernier = Math.max(dernier, sc); vueE = en; if (o.onScore) o.onScore(dernier, en); } if (window.PharmacoArcadeSon && PharmacoArcadeSon.etat) PharmacoArcadeSon.etat({ serie: s.serie, chrono: s.fini ? 99 : borne(s.cible - moment(s), 0, 99), vitesse: k.V, fatigue: 1 - s.o2 / 100, puissance: borne(s.pips / 4 + (k.turbo > 0 ? 1 : 0), 0, 1), ecart: borne(k.lean, -1, 1) });
       // Entre deux pas du cœur, le dessin avance d'une fraction : la vitesse à l'écran reste continue.
       reste = s.fini || s.dep > 0 ? 0 : s.acc; const zg = k.z, ug = k.u, xg = k.x; if (reste) { k.z += k.V * reste; k.u += k.vu * reste; k.x = T.c(k.z) + k.u; }
       tS += dt; if (tS > (ALLEGE.cran > 1 ? .085 : .05) && !regle) { tS = 0; const net = k.bain > 0 || k.air || k.V < 2.4, sh = Math.sin(k.h), ch = Math.cos(k.h); for (const c of [-1, 1]) sillage.push({ c, x: k.x - sh * 1.35 + ch * c * .2, z: k.z - ch * 1.35 - sh * c * .2, ox: ch * c, t: 0, d: .8, n: hz() * 9, a: borne(vif, .2, 1.2), coupe: net }); if (vif > .5 && !net && !calme) jet(k.x + (hz() - .5) * .5, k.z + 1.2, k.y + .1, 2, 1.6 + vif); }
