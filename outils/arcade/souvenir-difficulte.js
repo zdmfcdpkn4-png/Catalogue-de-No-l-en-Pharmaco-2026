@@ -30,7 +30,7 @@ const FORCE = (process.env.FORCE || '0.5,2.5').split(',').map(Number), ECART = 1
 // Tennis : quatre points du troisième au dixième niveau, l'automate se chargeant de la montée (l'échelle, de 0 à 9 points, est trop courte pour plus fin).
 const FIXE = { volley: { 0: 3 }, tennis: [3, 3, 4, 4, 4, 4, 4, 4, 4, 4] };
 // Jeux au terrain comparable d'un niveau à l'autre : l'objectif ne redescend jamais (moyenne des niveaux qui se croisent, le jeu durcissant de lui-même).
-const MONTE = ['bowling', 'tennis', 'minigolf', 'halterophilie', 'natation'];
+const MONTE = ['bowling', 'tennis', 'minigolf'];
 function monter(L, pas) { const B = []; for (const v of L) { B.push([v, 1]); while (B.length > 1 && B[B.length - 2][0] > B[B.length - 1][0]) { const [a, n] = B.pop(), [b, m] = B.pop(); B.push([(a * n + b * m) / (n + m), n + m]); } } return B.flatMap(([v, n]) => Array(n).fill(Math.round(v / pas) * pas)); }
 const MAXI = { bowling: 300, tir: 1145, labyrinthe: 1000, penalty: 1500, seringue: 1800 };
 function viser(j, m, n) {
