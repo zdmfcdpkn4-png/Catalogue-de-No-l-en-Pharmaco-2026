@@ -7,6 +7,7 @@
    ôte l'habillage. monde : 0 à 8. PharmacoMondes.vignette(monde) : une petite image du paysage (adresse data:), pour les boutons.
    plus, facultatif (souvenir-jeux.js, tennis et minigolf) : { geste(nom, arguments), sol(ctx), mots, teintes, oter() } : chaque geste de dessin lui est montré, sol
    peint au sol sous l'action, mots et teintes remplacent des étiquettes et des couleurs, oter est appelé à la fin de la partie.
+   Bords de l'action (BORD, COUCHES, bandes, talus) : voir plus bas ; PharmacoMondes.talus n'existe que pendant une partie d'un jeu à talus (appelé par sa copie).
    PharmacoMondes.vu : ce que l'habillage a trouvé dans la partie en cours (pour le banc). */
 (() => {
   const W = 360, HS = 300, TAU = 6.2832;
@@ -251,16 +252,149 @@
      g => { g.lineCap = "round"; g.strokeStyle = "#26076D"; g.lineWidth = 7; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -28); g.arc(6, -28, 6, Math.PI, 0); g.stroke(); g.strokeStyle = "#fffbf2"; g.lineWidth = 4; g.stroke(); g.save(); g.clip(); g.restore(); g.strokeStyle = "#d8402b"; g.lineWidth = 4; g.setLineDash([3, 4]); g.stroke(); g.setLineDash([]); },
      g => { contour(g, 1.6); forme(g, "#ffd45c", () => g.arc(0, -12, 11, 0, TAU)); forme(g, "#ec7739", () => g.rect(-3, -26, 6, 4)); g.fillStyle = "rgba(255,255,255,.6)"; g.beginPath(); g.ellipse(-4, -16, 3, 2, -0.5, 0, TAU); g.fill(); g.strokeStyle = "rgba(216,64,43,.7)"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-10, -10); g.quadraticCurveTo(0, -5, 10, -10); g.stroke(); }],
   ];
+  // --- Les bords de l'action (demande du pharmacien, 31 décembre : six jeux n'avaient que la lumière du lieu) : rigoles et margelles du bowling, caisse et
+  // tablier du flipper, bas-côtés et talus du vélo et du biathlon, estrade de l'haltérophilie, plan de travail et cadre du tir. Dessin seul : ni terrain, ni
+  // vitesse, ni taille d'objet. Tout est peint une fois par partie sur des toiles gardées ; à l'image, un seul drawImage par couche. Le vélo et le biathlon
+  // n'en ont aucun de plus : deux de leurs plans qui défilent (le bord de la route, le premier plan) sont échangés contre ceux du lieu, de même taille, donc à
+  // la vitesse du jeu ; leur talus reçoit un seul remplissage de plus, ancré au sol (talus, appelé par les copies).
+  // BORD : dessus éclairé, dessous dans l'ombre, trait, trois teintes vives, puis le fond de la rigole (sombre, moyen, reflet).
+  const BORD = [
+    ["#ffffff", "#b4d0ee", "#5d86bd", ["#8fc7e8", "#d8402b", "#ffffff"], ["#2c5f9c", "#6fa9dc", "#eaf8ff"]],
+    ["#ffe6b0", "#dba266", "#9c6236", ["#ff8f6a", "#fffbf2", "#5fc3c0"], ["#256a80", "#48a9b2", "#fff6df"]],
+    ["#86b85c", "#4c6e2e", "#2c4a1e", ["#d8402b", "#ffd45c", "#d98a3a"], ["#1f3f24", "#3b7550", "#c3e8a0"]],
+    ["#eedca4", "#8fae92", "#2a7d86", ["#ff7f7a", "#f5a3d0", "#ffb35c"], ["#08324c", "#146a84", "#a8ecea"]],
+    ["#f8d08a", "#c98646", "#7c4420", ["#c9774a", "#f58fb0", "#3b8a5e"], ["#6e3a1c", "#a9683a", "#f6cf95"]],
+    ["#5f59be", "#2c2674", "#17124c", ["#ff6fb4", "#5fe3f0", "#ffd45c"], ["#120d40", "#2a2370", "#5fe3f0"]],
+    ["#7d4d47", "#3a1c20", "#1e0a10", ["#ff7a30", "#ffd05c", "#ff9a5c"], ["#5a160c", "#d8501e", "#ffd76a"]],
+    ["#b9beea", "#6a70b0", "#363b7c", ["#5fe3f0", "#ffd45c", "#ec7739"], ["#10143a", "#343a80", "#c6caee"]],
+    ["#fff4e2", "#dfae88", "#8a4a3c", ["#d8402b", "#ffd45c", "#3e9b76"], ["#541320", "#9c2c34", "#ffd45c"]],
+  ];
+  const pente = (g, y0, y1, ...t) => { const d = g.createLinearGradient(0, y0, 0, y1); t.forEach((c, i) => d.addColorStop(i / (t.length - 1), c)); return d; };
+  const tracer = (g, P) => { g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
+  const accessoire = (g, m, i, x, y, q, f) => { g.save(); g.translate(x, y); g.scale(f && !(m === 5 && i % 3 === 2) ? -q / 40 : q / 40, q / 40); ACCESSOIRES[m][i % 3](g); g.restore(); };
+  // La tuile de talus : le grain du lieu en coupe, qui se raccorde à elle-même dans les deux sens. Transparente : la couleur du dessous reste celle du jeu.
+  const TL = 480, TH = 240, tuile = m => {
+    const [c, g] = toile(TL, TH, 2), r = alea(211 + m * 17), [ht, bs, tr, vif] = BORD[m];
+    const pose = (x, y, f) => { for (const dx of [-TL, 0, TL]) for (const dy of [-TH, 0, TH]) if (x + dx > -50 && x + dx < TL + 50 && y + dy > -50 && y + dy < TH + 50) { g.save(); g.translate(x + dx, y + dy); f(); g.restore(); } };
+    if (m === 5) { // un mur de quai : assises de pierre, joints sombres, arêtes éclairées
+      for (let j = 0; j < 12; j++) for (let i = 0; i < 12; i++) { const v = r(); pose(i * 40 + (j % 2) * 20, j * 20, () => { g.fillStyle = v < 0.3 ? "rgba(255,255,255,.07)" : v < 0.6 ? "rgba(10,6,40,.12)" : "rgba(95,227,240,.05)"; g.fillRect(1, 1, 38, 18); g.fillStyle = "rgba(10,6,40,.34)"; g.fillRect(0, 18.6, 40, 1.4); g.fillRect(38.6, 0, 1.4, 20); g.fillStyle = "rgba(200,200,255,.16)"; g.fillRect(1, 0.6, 37, 1); }); }
+    } else {
+      for (let i = 0; i < 34; i++) { const x = r() * TL, y = r() * TH, a = 18 + r() * 24, b = 4 + r() * 5; pose(x, y, () => { g.fillStyle = rgba(tr, 0.2); g.beginPath(); g.ellipse(3, 3, a, b, 0, 0, TAU); g.fill(); g.fillStyle = rgba(ht, 0.3); g.beginPath(); g.ellipse(0, 0, a, b, 0, 0, TAU); g.fill(); }); }
+      const pas = [48, 16, 48, 24, 20, 0, 30, 48, 48][m]; g.lineCap = "round"; for (let y = pas / 2, j = 0; y < TH; y += pas, j++) { const ph = r() * TAU, n = 3 + j % 3; for (const [q, d] of [[rgba(tr, 0.26), 0], [rgba(ht, 0.3), 1.8]]) { g.strokeStyle = q; g.lineWidth = 1.6; g.beginPath(); for (let x = 0; x <= TL; x += 5) { const v = y + d + 3 * Math.sin(x * TAU * n / TL + ph) + 1.4 * Math.sin(x * TAU * n * 3 / TL); x ? g.lineTo(x, v) : g.moveTo(x, v); } g.stroke(); } }
+    }
+    for (let i = 0; i < 40; i++) { const x = r() * TL, y = r() * TH, q = 1.6 + r() * 3; if (m !== 5) pose(x, y, () => { g.fillStyle = rgba(tr, 0.42); g.beginPath(); g.ellipse(0.8, 1, q * 1.3, q * 0.85, 0, 0, TAU); g.fill(); g.fillStyle = rgba(bs, 0.95); g.beginPath(); g.ellipse(0, 0, q * 1.3, q * 0.85, 0, 0, TAU); g.fill(); g.fillStyle = rgba(ht, 0.6); g.beginPath(); g.ellipse(-q * 0.3, -q * 0.3, q * 0.6, q * 0.3, 0, 0, TAU); g.fill(); }); }
+    const P = []; for (let i = 0; P.length < 20 && i < 600; i++) { const x = r() * TL, y = r() * TH; if (P.every(p => Math.hypot(Math.min(Math.abs(p[0] - x), TL - Math.abs(p[0] - x)), Math.min(Math.abs(p[1] - y), TH - Math.abs(p[1] - y))) > 52)) P.push([x, y]); }
+    P.forEach(([x, y], i) => { const a = r() * TAU, q = 0.5 + r() * 0.3; pose(x, y, () => { g.globalAlpha = 0.85; g.rotate(m === 5 ? 0 : a); g.scale(q, q); MOTIF[m](g, i); }); });
+    if (m === 0 || m === 7 || m === 8) for (let i = 0; i < 40; i++) { const x = r() * TL, y = r() * TH, q = 1.4 + r() * 2; pose(x, y, () => etoile4(g, 0, 0, q, m === 8 ? "rgba(255,205,90,.9)" : "rgba(255,255,255,.85)")); }
+    return c;
+  };
+  // Le motif de la tuile, à l'échelle des 360 points du jeu ; (x, y) : son ancrage.
+  const enTuile = (g, c, x, y) => { const p = g.createPattern(c, "repeat"); p.setTransform(new DOMMatrix([0.5, 0, 0, 0.5, x || 0, y || 0])); return p; };
+  // Ce qui pousse ou se dresse au bord de la route, pied au sol en (x, y), hauteur h.
+  const GRAND = [
+    (g, x, y, h, i) => sapin(g, x, y, h, "#2f6a7c", "#ffffff"),
+    (g, x, y, h, i) => palmier(g, x, y, h * 1.2, i % 2 ? 1 : -1),
+    (g, x, y, h, i) => arbre(g, x, y, h * 1.12, "#5b4028", "#3c7a4a", "#5fa05f"),
+    (g, x, y, h, i) => accessoire(g, 3, i % 2 ? 2 : 0, x, y, h * (i % 2 ? 0.85 : 0.95)),
+    (g, x, y, h, i) => accessoire(g, 4, 0, x, y, h * 0.8, i % 2),
+    (g, x, y, h, i) => { if (i % 2) return accessoire(g, 5, 0, x, y, h * 0.8); const l = 42, r = alea(7 + i); contour(g, 1.6); forme(g, i % 4 ? "#46248e" : "#5a35a6", () => g.rect(x - l / 2, y - h, l, h)); for (let v = y - h + 7; v < y - 12; v += 11) for (let u = x - l / 2 + 6; u < x + l / 2 - 7; u += 10) { g.fillStyle = r() < 0.55 ? ["#ffe08a", "#8ee6f5", "#ff9fd0"][Math.floor(r() * 3)] : "rgba(20,12,70,.5)"; g.fillRect(u, v, 5.5, 6); } forme(g, BORD[5][3][Math.floor(i / 2) % 3], () => g.roundRect(x - 13, y - 9, 26, 4, 2)); },
+    (g, x, y, h, i) => { if (i % 3 === 1) return accessoire(g, 6, 0, x, y, h * 1.05); contour(g, 1.6); [[-20, 0.45], [20, 0.4], [-8, 0.8], [9, 0.62]].forEach(([d, k], j) => { forme(g, ["#4a1e26", "#5a2a30", "#35131c", "#45202a"][j], () => g.rect(x + d - 8, y - h * k, 16, h * k)); g.fillStyle = "#7d4d47"; g.fillRect(x + d - 7, y - h * k + 1, 14, 3); }); g.strokeStyle = "#ff8a3a"; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x - 4, y - h * 0.62); g.lineTo(x - 9, y - h * 0.4); g.lineTo(x - 3, y - h * 0.22); g.lineTo(x - 7, y); g.stroke(); },
+    (g, x, y, h, i) => { contour(g, 1.6); if (i % 3 === 0) { g.beginPath(); g.moveTo(x - 10, y); g.lineTo(x, y - h * 0.45); g.lineTo(x + 10, y); g.stroke(); g.save(); g.translate(x, y - h * 0.52); g.rotate(-0.6); forme(g, "#e6e8fa", () => { g.arc(0, 0, h * 0.26, 0, Math.PI); g.closePath(); }); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -h * 0.2); g.stroke(); forme(g, "#ec7739", () => g.arc(0, -h * 0.22, 3, 0, TAU)); g.restore(); } else for (const [d, k, a, c] of [[-11, 0.5, -0.28, "#7ad0d8"], [10, 0.42, 0.3, "#b9a6f0"], [0, 0.78, 0.04, i % 2 ? "#8fd8f0" : "#c9b8ff"]]) { g.save(); g.translate(x + d, y); g.rotate(a); forme(g, c, () => { g.moveTo(-6, 0); g.lineTo(-7, -h * k * 0.7); g.lineTo(0, -h * k); g.lineTo(7, -h * k * 0.7); g.lineTo(6, 0); g.closePath(); }); g.fillStyle = "rgba(255,255,255,.4)"; g.fillRect(-4, -h * k * 0.68, 3, h * k * 0.6); g.restore(); } },
+    (g, x, y, h, i) => { sapin(g, x, y, h, "#1f6a4c", i % 2 ? "" : "#fff4e2"); for (let j = 0; j < 8; j++) { const u = j / 7; disque(g, x + h * 0.24 * (1 - u * 0.7) * Math.sin(j * 2.4 + i), y - h * (0.18 + 0.62 * u), 2, ["#ffd45c", "#ff7a5c", "#8ee6f5", "#f7a8e0"][(i + j) % 4]); } etoile4(g, x, y - h, 6, "#ffe07a"); },
+  ];
+  // Le bord de la route (plan de 720 x h qui défile en boucle) : le sol du lieu à partir de y0, et ce qui s'y dresse.
+  const BAS_COTE = (m, l, h, y0, D) => {
+    const [c, g] = toile(l, h, 2), r = alea(317 + m * 11), [ht, bs, tr] = BORD[m], dos = x => y0 + 5 * Math.sin(x / l * TAU * 3), sol = () => { g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= l; x += 4) g.lineTo(x, dos(x)); g.lineTo(l, h); g.closePath(); };
+    sol(); g.fillStyle = pente(g, y0 - 6, h, ht, bs); g.fill(); g.save(); g.translate(0, 0); g.scale(1.5, 1); g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= l; x += 4) g.lineTo(x / 1.5, dos(x)); g.lineTo(l / 1.5, h); g.closePath(); g.fillStyle = enTuile(g, D.tuile(), 0, y0); g.globalAlpha = 0.6; g.fill(); g.restore();
+    g.strokeStyle = rgba(tr, 0.5); g.lineWidth = 1.2; g.beginPath(); for (let x = 0; x <= l; x += 4) x ? g.lineTo(x, dos(x)) : g.moveTo(x, dos(x)); g.stroke();
+    const n = 10, L = []; for (let i = 0; i < n; i++) { L.push([i * l / n + r() * 18, y0 + 6 + r() * 9, 58 + r() * 40, i, 1]); L.push([(i + 0.52) * l / n + r() * 14, y0 + 12 + r() * 8, 22 + r() * 10, i + Math.floor(r() * 3), 0]); }
+    L.sort((a, b) => a[1] - b[1]).forEach(([x, y, q, i, gd]) => { for (const d of [-l, 0, l]) if (x + d > -80 && x + d < l + 80) { g.fillStyle = rgba(tr, 0.28); g.beginPath(); g.ellipse(x + d, y, q * (gd ? 0.24 : 0.42), 3, 0, 0, TAU); g.fill(); if (gd) GRAND[m](g, x + d, y, q, i); else accessoire(g, m, i, x + d, y, q, i % 2); } });
+    return c;
+  };
+  // Entre le bord de la route et les cimes : les mêmes silhouettes au loin, petites et voilées (les lieux sans neige n'ont plus de sapins blancs).
+  const LOINTAIN = (m, l, h, y0) => {
+    const [c, g] = toile(l, h, 2), r = alea(631 + m * 7), [ht, bs, tr] = BORD[m], col = x => y0 + 14 * Math.sin(x / l * TAU * 2) + 8 * Math.sin(x / l * TAU * 5 + 1), voilee = MONDES[m].mur[1];
+    const L = []; for (let i = 0; i < 26; i++) { const x = i * l / 26 + r() * 18; L.push([x, col(x) + 5 + r() * 20, 24 + r() * 18, i]); }
+    g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= l; x += 4) g.lineTo(x, col(x)); g.lineTo(l, h); g.closePath(); g.fillStyle = pente(g, y0 - 20, h, bs, tr); g.fill();
+    L.sort((a, b) => a[1] - b[1]).forEach(([x, y, q, i]) => { for (const d of [-l, 0, l]) if (x + d > -50 && x + d < l + 50) GRAND[m](g, x + d, y, q, m === 5 ? i * 2 : i); });
+    g.globalCompositeOperation = "source-atop"; g.fillStyle = rgba(voilee, 0.5); g.fillRect(0, 0, l, h); return c;
+  };
+  // Le premier plan, devant la route : une levée de terre, de neige ou de sable, et ce qui y affleure. creux : hauteur moyenne du dos.
+  const DEVANT = (m, l, h, creux, D) => {
+    const [c, g] = toile(l, h, 2), r = alea(419 + m * 5), [ht, bs, tr] = BORD[m], dos = x => creux + 7 * Math.sin(x / l * TAU * 4) + 4 * Math.sin(x / l * TAU * 9 + 2);
+    for (let i = 0; i < 24; i++) { const x = i * l / 24 + r() * 16, y = dos(x) + 4; if (i % 3 === 0) { const q = 11 + r() * 4; accessoire(g, m, Math.floor(r() * 3), Math.max(16, Math.min(l - 16, x)), dos(Math.max(16, Math.min(l - 16, x))) + 3, q, i % 2); } else if (m !== 5) { g.strokeStyle = m === 6 ? "#ff8a3a" : m === 7 ? "#8fd8f0" : m === 8 ? "#3e9b76" : tr; g.lineWidth = 1.5; g.lineCap = "round"; g.beginPath(); for (const a of [-0.7, -0.25, 0.2, 0.65]) { g.moveTo(x, y); g.lineTo(x + Math.sin(a) * (6 + r() * 4), y - Math.cos(a) * (7 + r() * 4)); } g.stroke(); } }
+    g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= l; x += 3) g.lineTo(x, dos(x)); g.lineTo(l, h); g.closePath(); g.fillStyle = pente(g, creux - 10, h, ht, bs); g.fill(); g.save(); g.clip(); g.scale(1.5, 1); g.globalAlpha = 0.75; g.fillStyle = enTuile(g, D.tuile(), 0, 0); g.fillRect(0, 0, l, h); g.restore();
+    g.strokeStyle = rgba(tr, 0.7); g.lineWidth = 1.4; g.beginPath(); for (let x = 0; x <= l; x += 3) x ? g.lineTo(x, dos(x)) : g.moveTo(x, dos(x)); g.stroke();
+    return c;
+  };
+  // Un dépôt du lieu (neige, sable, mousse, cendre, dorure) le long d'une arête, de (x0, y0) à (x1, y1) : bosses inégales de hauteur q, à gauche du sens de la marche.
+  const depot = (g, m, x0, y0, x1, y1, q, r) => {
+    const [ht, , tr] = BORD[m], L = Math.hypot(x1 - x0, y1 - y0), b = [0]; while (b[b.length - 1] < L) b.push(b[b.length - 1] + q * (2 + r() * 4)); const k = L / b[b.length - 1];
+    g.save(); g.translate(x0, y0); g.rotate(Math.atan2(y1 - y0, x1 - x0)); const dos = () => { g.beginPath(); g.moveTo(0, 0); for (let i = 1; i < b.length; i++) { const u = b[i - 1] * k, v = b[i] * k, h = q * (0.7 + 0.35 * Math.min(3, (v - u) / q / 1.6) * (0.7 + 0.3 * Math.sin(i * 2.3))); g.bezierCurveTo(u + (v - u) * 0.12, -h * 1.15, v - (v - u) * 0.12, -h * 1.15, v, i < b.length - 1 ? -q * 0.62 : 0); } };
+    dos(); g.lineTo(L, q * 0.35); g.lineTo(0, q * 0.35); g.closePath(); g.fillStyle = ht; g.fill(); g.fillStyle = rgba(tr, 0.22); g.fillRect(0, -q * 0.12, L, q * 0.47); dos(); g.strokeStyle = rgba(tr, 0.7); g.lineWidth = 1; g.stroke(); g.restore();
+  };
+  // COUCHES[nom](g, m, D) : une couche peinte une fois, dans le repère du jeu (360 de large).
+  const COUCHES = {
+    // Bowling : les rigoles prennent le lit du lieu, une margelle les borde, quelques accessoires s'y tiennent. Même perspective que souvenir-bowling.js (proj).
+    abords: (g, m, D) => {
+      const P = window.PharmacoSouvenirBowling.piste(m + 1), HB = 574, G = 46, DR = 314, loin = (P.long - 18) / 28, PD = 1446 * (P.L / 346) ** 0.4, HW = P.dep + 48 + 30 * loin, HT = 66 - 36 * loin, PK = (HB - 80) / (1 - PD / (PD + HW - HT)), BAS = HW + 40;
+      const proj = (x, y) => { const s = PD / Math.max(60, PD + HW - y); return [180 + (x - 180) * s, HB - PK * (1 - s), s]; }, r = alea(521 + m), [ht, bs, tr, vif, [f0, f1, f2]] = BORD[m], N1 = 40, yk = k => BAS - (BAS - HT) * k / N1;
+      for (const c of [-1, 1]) {
+        const X = c < 0 ? G : DR, bande = (a, b, on) => { const p = []; for (let k = 0; k <= N1; k++) p.push(proj(X + c * a, yk(k))); for (let k = N1; k >= 0; k--) p.push(proj(X + c * (b + (on ? 4 * Math.sin(k * 1.1 + c) + 2.4 * Math.sin(k * 2.7) : 0)), yk(k))); tracer(g, p); };
+        // La margelle, son arête éclairée, son bord irrégulier.
+        bande(16, 48, 1); g.fillStyle = pente(g, 80, HB, bs, ht); g.fill(); g.save(); g.clip(); g.globalAlpha = 0.8; g.fillStyle = enTuile(g, D.tuile(), c * 40, 0); g.fillRect(0, 0, W, HB); g.restore(); g.strokeStyle = rgba(tr, 0.75); g.lineWidth = 1.4; g.lineJoin = "round"; g.stroke();
+        // La rigole : un lit plus sombre que la piste, creusé au milieu, des reflets couchés dans le sens de la course.
+        bande(0, 16); g.fillStyle = pente(g, 80, HB, f0, f0); g.fill(); bande(3, 13); g.fillStyle = pente(g, 80, HB, f0, f1); g.fill(); g.lineCap = "round";
+        for (let i = 0; i < 26; i++) { const y = HT + (BAS - HT) * (i + r() * 0.6) / 26, d = 4.5 + r() * 7, l = 10 + r() * 18, a = proj(X + c * d, y), b = proj(X + c * (d + (r() - 0.5) * 2), y + l); g.strokeStyle = rgba(i % 3 ? f2 : m === 6 ? "#fff0a0" : f2, i % 3 ? 0.35 : 0.6); g.lineWidth = (i % 3 ? 1.4 : 2) * a[2]; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+        bande(0, 3.4); g.fillStyle = "rgba(20,8,50,.5)"; g.fill(); { const a = proj(X + c * 16, BAS), b = proj(X + c * 16, HT); g.strokeStyle = rgba(ht, 0.9); g.lineWidth = 2; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+        // Les accessoires : du fond vers nous, tournés vers la piste, jamais sur la rigole.
+        [[0.86, 40, 34], [0.6, 42, 38], [0.34, 44, 42], [0.13, 42, 40]].forEach(([u, d, q], i) => { const p = proj(X + c * d, HT + (BAS - HT) * (1 - u)); g.fillStyle = rgba(tr, 0.35); g.beginPath(); g.ellipse(p[0], p[1], q * 0.36 * p[2], 3 * p[2], 0, 0, TAU); g.fill(); accessoire(g, m, i + (c > 0 ? 1 : 0), p[0], p[1], q * p[2], c > 0); });
+      }
+    },
+    // Flipper : la caisse autour du plateau. Hors du plateau seulement : les rails, les cartons et la bille restent à eux.
+    caisse: (g, m, D) => {
+      const T = [[10, 110], [70, 49], [290, 49], [350, 110], [350, 410], [256, 488], [240, 560], [120, 560], [104, 488], [10, 410]], [ht, bs, tr] = BORD[m], r = alea(613 + m), z = new Path2D(); z.rect(0, 47, W, 513); T.forEach(([x, y], i) => i ? z.lineTo(x, y) : z.moveTo(x, y)); z.closePath();
+      g.save(); g.clip(z, "evenodd"); g.fillStyle = pente(g, 47, 560, tr, bs, tr); g.fillRect(0, 47, W, 513); g.globalAlpha = 0.8; g.fillStyle = enTuile(g, D.tuile(), 0, 60); g.fillRect(0, 47, W, 513); g.globalAlpha = 1;
+      g.fillStyle = pente(g, 400, 560, rgba(tr, 0), rgba(tr, 0.6)); g.fillRect(0, 400, W, 160);
+      for (const [a, b] of [[8, 9], [7, 8], [3, 4], [4, 5], [5, 6], [9, 0], [0, 1], [2, 3]]) depot(g, m, T[a][0], T[a][1], T[b][0], T[b][1], 7, r);
+      for (const [x, q, i, f] of [[27, 50, 0, 0], [59, 34, 1, 0], [333, 50, 1, 1], [301, 34, 2, 1]]) { g.fillStyle = "rgba(18,3,58,.4)"; g.beginPath(); g.ellipse(x, 521, q * 0.36, 3, 0, 0, TAU); g.fill(); accessoire(g, m, i, x, 522, q, f); }
+      g.restore();
+    },
+    // Haltérophilie : la lisse et le parquet autour de l'estrade, ses deux ailes de caoutchouc, sa tranche en frise. Le bois du centre reste nu.
+    estrade: (g, m, D) => {
+      const [ht, bs, tr, vif] = BORD[m], r = alea(709 + m), E = [[26, 421], [334, 421], [356, 443], [356, 451], [4, 451], [4, 443]], z = new Path2D(); z.rect(0, 416, W, 84); E.forEach(([x, y], i) => i ? z.lineTo(x, y) : z.moveTo(x, y)); z.closePath();
+      g.save(); g.clip(z, "evenodd"); g.fillStyle = pente(g, 416, 456, bs, ht); g.fillRect(0, 416, W, 84); g.globalAlpha = 0.8; g.fillStyle = enTuile(g, D.tuile(), 0, 416); g.fillRect(0, 416, W, 84); g.globalAlpha = 1; g.fillStyle = pente(g, 416, 424, "rgba(7,1,28,.5)", "rgba(7,1,28,0)"); g.fillRect(0, 416, W, 8); g.restore();
+      for (const A of [[[26, 421], [104, 421], [94, 443], [4, 443]], [[256, 421], [334, 421], [356, 443], [266, 443]]]) { g.save(); tracer(g, A); g.clip(); g.globalAlpha = 0.55; g.fillStyle = pente(g, 421, 443, bs, ht); g.fillRect(0, 421, W, 22); g.globalAlpha = 0.8; g.scale(1, 0.5); g.fillStyle = enTuile(g, D.tuile(), 0, 0); g.fillRect(0, 842, W, 44); g.restore(); }
+      depot(g, m, 0, 383, W, 383, 4, r); g.fillStyle = pente(g, 443, 451, tr, tr); g.fillRect(4, 443, 352, 8); for (let i = 0; i < 22; i++) { const x = 12 + i * 16; g.fillStyle = vif[i % 3]; g.beginPath(); if (i % 2) g.arc(x, 447.2, 2.1, 0, TAU); else { g.moveTo(x - 5, 447.2); g.lineTo(x, 444.6); g.lineTo(x + 5, 447.2); g.lineTo(x, 449.8); g.closePath(); } g.fill(); } depot(g, m, 4, 443.6, 356, 443.6, 2.2, r);
+      accessoire(g, m, 0, 42, 430, 15); accessoire(g, m, 1, 318, 430, 15, 1);
+    },
+    // Tir : le plan de travail hors du champ stérile, le bas des vitres.
+    paillasse: (g, m, D) => {
+      const [ht, bs, tr] = BORD[m], r = alea(811 + m); g.save(); tracer(g, [[52, 388], [308, 388], [352, 452], [8, 452]]); g.clip(); g.globalAlpha = 0.6; g.fillStyle = pente(g, 388, 452, bs, ht); g.fillRect(0, 388, W, 64); g.globalAlpha = 0.75; g.scale(1, 0.6); g.fillStyle = enTuile(g, D.tuile(), 0, 0); g.fillRect(0, 640, W, 120); g.restore();
+      const [c, q] = toile(W, 452, 2); for (const V of [[[8, 47], [52, 86], [52, 388], [8, 452]], [[352, 47], [308, 86], [308, 388], [352, 452]]]) { tracer(q, V); q.fillStyle = rgba(ht, 0.55); q.fill(); q.fillStyle = enTuile(q, D.tuile(), 0, 0); q.fill(); } q.globalCompositeOperation = "destination-in"; q.fillStyle = pente(q, 250, 430, "rgba(0,0,0,0)", "rgba(0,0,0,.7)"); q.fillRect(0, 0, W, 452); g.drawImage(c, 0, 0, W, 452);
+      depot(g, m, 8, 452, 52, 388, 5, r); depot(g, m, 308, 388, 352, 452, 5, r);
+    },
+    cadre: (g, m, D) => { const r = alea(907 + m), [, bs] = BORD[m]; for (const x of [0, 352]) { g.fillStyle = rgba(bs, 0.6); g.fillRect(x, 47, 8, 405); g.save(); g.beginPath(); g.rect(x, 47, 8, 405); g.clip(); g.globalAlpha = 0.8; g.fillStyle = enTuile(g, D.tuile(), 0, 0); g.fillRect(x, 47, 8, 405); g.restore(); } depot(g, m, W, 47, 0, 47, 3, r); },
+  };
+  // Les bords s'ajoutent à ce que preparer a peint : même règle, peints à la première demande puis gardés le temps de la partie. couche : une couche de bord, de y0 à
+  // y0 + h, finesse k ; bande : un plan qui défile, à la place d'un plan du jeu ([peintre, largeur, hauteur, réglage]).
+  const garnir = D => {
+    const memo = {}, garde = (cle, f) => memo[cle] || (memo[cle] = f()), m = D.m; D.tuile = () => garde("tuile", () => tuile(m));
+    D.couche = (nom, y0, h, k) => garde(nom, () => { const [c, g] = toile(W, h, k || 2); g.translate(0, -y0); COUCHES[nom](g, m, D); return c; });
+    D.bande = (no, [peintre, l, h, y]) => garde(no, () => ({ cote: BAS_COTE, loin: LOINTAIN, devant: DEVANT })[peintre](m, l, h, y, D)); return D;
+  };
   // --- Où poser quoi, jeu par jeu. Un repère : [geste de dessin, test(arguments, couleur posée, épaisseur du trait, rang du geste dans l'image, numéro du calque)].
   // murs : [repère, x, y, largeur, hauteur, opacité, « semis » pour une vue de dessus, avant] ; calque : le même, dans le fond peint à part par le jeu.
   // bord : une couleur du décor que le jeu repeint par-dessus tout, toujours dans la gamme.
   // debut, fin, reprise : quand le jeu commence, cesse et reprend la peinture du fond ; fonds : les calques qui en font partie (les autres restent d'origine).
+  // couches (toile du jeu), calqueCouches (fond peint à part) : [repère, nom dans COUCHES, y, hauteur, avant, finesse] : une couche de bord, posée au geste repéré.
+  // bandes : { numéro du calque : [peintre, largeur, hauteur, réglage] }, un plan qui défile échangé contre celui du lieu. talus : le jeu copié appelle talus.
   const a4 = (x, y, l, h) => (a => a[0] === x && a[1] === y && a[2] === l && (h === undefined || a[3] === h)), plein = a => a[1] === 0 && a[2] === 0 && a[3] === W, N = "#26076D";
   const JEUX = {
-    bowling: { murs: [[["fill", (a, c, l, k) => k === 2], 0, 66, W, 508, 0.8]], fin: [["stroke", (a, c, l) => l === 3 && c === "#EC7739"]], air: [66, 574] },
+    bowling: { murs: [[["fill", (a, c, l, k) => k === 2], 0, 66, W, 508, 0.8]], couches: [[["fill", (a, c, l, k) => k === 4], "abords", 66, 508]], fin: [["stroke", (a, c, l) => l === 3 && c === "#EC7739"]], air: [66, 574] },
     tennis: { murs: [[["fillText", a => a[0] === "QUARANTAINE"], 0, 0, W, 480, 0.85, "semis"]], sols: [[["fillRect", a4(64, 180, 232, 162)], 34, 100, 292, 322, 0.85]], fin: [["fillText", a => a[0] === "VOUS"]], air: [39, 480] },
-    tir: { calque: [[["fillRect", (a, c, l, k) => a4(52, 86, 256, 302)(a) && k > 2], 52, 86, 256, 302, 0.82]], fin: [["drawImage", plein]], air: [86, 388] },
-    flipper: { calque: [[["translate", a => a[0] === 180 && a[1] === 238], 0, 49, W, 511, 0.6, "", 1]], fin: [["drawImage", plein]], air: [110, 470] },
+    tir: { calque: [[["fillRect", (a, c, l, k) => a4(52, 86, 256, 302)(a) && k > 2], 52, 86, 256, 302, 0.82]], calqueCouches: [[["fillRect", a4(52, 300, 256, 88)], "paillasse", 39, 413], [["fillRect", a => a[0] === 0 && a[1] === 452 && a[2] === W], "cadre", 39, 413, 1]], fin: [["drawImage", plein]], air: [86, 388] },
+    flipper: { calque: [[["translate", a => a[0] === 180 && a[1] === 238], 0, 49, W, 511, 0.6, "", 1]], calqueCouches: [[["stroke", (a, c, l) => l === 8], "caisse", 47, 513, 1]], fin: [["drawImage", plein]], air: [110, 470] },
     labyrinthe: { calque: [[["fillRect", a => a[2] === 192 && a[3] === 192], 0, 0, W, 480, 0.55, "semis", 1]], sol: [[0, 39, W, 441, 0.42]], fin: [["drawImage", plein]] },
     basket: { calque: [[["fillRect", (a, c, l, k) => a[0] === 0 && a[1] === 0 && a[2] === W && k === 2], 0, 39, W, 261, 0.9]], fin: [["drawImage", plein]], air: [39, 298], sol: [[0, 338, W, 92, 0.55, 180]] },
     penalty: { murs: [[["fillRect", a => a[0] === 0 && a[1] >= 185 && a[1] < 200 && a[2] === W], 0, 39, W, 151, 1, "", 1]], fin: [["roundRect", a => a[0] === -8 && a[1] === -9]], air: [39, 190], sol: [[0, 190, W, 262, 0.5, 40]] },
@@ -273,10 +407,10 @@
     seringue: { murs: [[["drawImage", (a, c, l, k) => a[1] === 0 && a[2] === 39 && a[3] === W], 0, 39, W, 353, 0.6]], fin: [["fillRect", a => a[0] === 0 && a[1] === 392 && a[2] === W]], air: [39, 392], sol: [[0, 318, W, 74, 0.5, 230]] },
     minigolf: { bord: "#1F5E48", murs: [[["strokeRect", () => true], 0, 0, W, 480, 0.5, "semis"]], sols: [[["strokeRect", () => true], 0, 39, W, 441, 0.55]], fin: [["strokeRect", () => true]] },
     badminton: { murs: [[["fillRect", a4(0, 150, W, 176)], 0, 39, W, 283, 1]], fin: [["fillText", a => a[0] === "VOUS" || a[0] === "AUTOMATE"]], air: [39, 322], sol: [[0, 297, W, 26, 0.6]] },
-    halterophilie: { fonds: (c, n) => n === 0, murs: [[["drawImage", plein], 0, 39, W, 250, 0.9]], fin: [["drawImage", plein]], air: [39, 250] },
+    halterophilie: { fonds: (c, n) => n === 0, murs: [[["drawImage", plein], 0, 39, W, 250, 0.9]], calqueCouches: [[["stroke", (a, c, l) => l === 2 && c === N], "estrade", 372, 128, 1, 3]], fin: [["drawImage", plein]], air: [39, 250] },
     handball: { fonds: (c, n) => n % 4 === 0, murs: [[["fillRect", a4(0, 89, W, 3.5)], 0, 39, W, 50, 1, "", 1, { cy: 0.8 }]], calqueSols: [[["fill", (a, c, l, k) => k === 1], 0, 131, W, 409, 0.8, -1160]], fin: [["fillRect", a4(0, 89, W, 3.5)]], bords: [[14, 176, 34, 0, 0], [348, 178, 36, 1, 1], [30, 168, 24, 0, 2]] },
-    velo: { debut: ["drawImage", (a, c, l, k, n) => n === 0], murs: [[["drawImage", (a, c, l, k, n) => n === 0], 0, 96, W, 250, 1]], fin: [["stroke", (a, c, l) => l === 2 && c === "rgba(255,251,242,.3)"]], air: [96, 330] },
-    biathlon: { fonds: c => c.width === 720 || c.width === 1440, debut: ["drawImage", (a, c, l, k, n) => n >= 0], murs: [[["drawImage", (a, c, l, k, n) => n === 0], 0, 96, W, 250, 1]], fin: [["stroke", (a, c, l) => l === 1 && c === "rgba(122,99,201,.22)"], ["drawImage", (a, c, l, k, n) => n > 4 && a[3] === W]], air: [96, 330] },
+    velo: { talus: 1, bandes: { 2: ["loin", 720, 308, 236], 3: ["cote", 720, 308, 268], 4: ["devant", 720, 40, 22] }, debut: ["drawImage", (a, c, l, k, n) => n === 0], murs: [[["drawImage", (a, c, l, k, n) => n === 0], 0, 96, W, 250, 1]], fin: [["stroke", (a, c, l) => l === 2 && c === "rgba(255,251,242,.3)"]], air: [96, 330] },
+    biathlon: { talus: 1, bandes: { 2: ["loin", 720, 308, 224], 3: ["cote", 720, 308, 254], 4: ["devant", 720, 44, 20] }, calqueSols: [[["fillRect", a4(0, 178, W, 130)], 0, 178, W, 130, 0.7, 150]], fonds: c => c.width === 720 || c.width === 1440, debut: ["drawImage", (a, c, l, k, n) => n >= 0], murs: [[["drawImage", (a, c, l, k, n) => n === 0], 0, 96, W, 250, 1]], fin: [["stroke", (a, c, l) => l === 1 && c === "rgba(122,99,201,.22)"], ["drawImage", (a, c, l, k, n) => n > 4 && a[3] === W]], air: [96, 330] },
     // La natation : au niveau 1, la halle du concours ; ensuite, un bassin en plein air dans le lieu du niveau (le mur de la halle laisse place au paysage,
     // en miroir une fois sur deux pour se raccorder), des accessoires sur la plage du fond, la matière du lieu au fond du bassin.
     natation: { eau: 1, calque: [0, 1].map(i => [["fillRect", (a, c, l, k, n, cv) => cv.width === 1440 && a4(0, 52, 720, 12)(a)], i * 360, 0, 360, 52, 1, "", 1, { cy: 0.8, flip: i }]),
@@ -286,9 +420,9 @@
   const P2 = typeof CanvasRenderingContext2D === "undefined" ? null : CanvasRenderingContext2D.prototype, GESTES = ["fillRect", "strokeRect", "fill", "stroke", "drawImage", "fillText", "roundRect", "translate"], vu = {};
   // Habille un contexte : calque peint à part (numéro n), ou toile principale (n = -1).
   function vetir(ctx, G, D, J, n, calme, horloge, plus) {
-    const principal = n < 0, prop = k => Object.getOwnPropertyDescriptor(P2, k), pose = { fillStyle: "", strokeStyle: "" }, murs = (principal ? J.murs : J.calque) || [], sols = (principal ? J.sols : J.calqueSols) || [], cb = !principal && J.calqueBords; let on = principal ? !J.debut : true, image = -1, faits = [], faitsS = [], rangs = {}, fini = false;
+    const principal = n < 0, prop = k => Object.getOwnPropertyDescriptor(P2, k), pose = { fillStyle: "", strokeStyle: "" }, murs = (principal ? J.murs : J.calque) || [], sols = (principal ? J.sols : J.calqueSols) || [], cb = !principal && J.calqueBords, couches = (principal ? J.couches : J.calqueCouches) || []; let on = principal ? !J.debut : true, image = -1, faits = [], faitsS = [], faitsC = [], rangs = {}, fini = false;
     // Nouvelle image : le jeu recommence par son fond, dès la première couleur posée. Un calque repeint repart de zéro (repartir).
-    const repartir = () => { faits = []; faitsS = []; rangs = {}; fini = false; on = !(principal && J.debut); }, neuf = () => { if (principal && image !== horloge.n) { image = horloge.n; repartir(); } };
+    const repartir = () => { faits = []; faitsS = []; faitsC = []; rangs = {}; fini = false; on = !(principal && J.debut); }, neuf = () => { if (principal && image !== horloge.n) { image = horloge.n; repartir(); } };
     for (const k of ["fillStyle", "strokeStyle"]) { const d = prop(k); Object.defineProperty(ctx, k, { configurable: true, get() { return d.get.call(ctx); }, set(v) { neuf(); if (plus && plus.teintes && plus.teintes[v]) v = plus.teintes[v]; pose[k] = v; d.set.call(ctx, on || v === J.bord ? G.versCss(v) : v); } }); }
     for (const k of ["createLinearGradient", "createRadialGradient"]) ctx[k] = function (...a) { neuf(); const d = P2[k].apply(ctx, a), aj = d.addColorStop; d.addColorStop = (u, c) => aj.call(d, u, on ? G.versCss(c) : c); return d; };
     // Le paysage : cadré par le bas, jamais déformé. Rien que des drawImage : le tracé en cours du jeu n'est pas dérangé.
@@ -305,15 +439,16 @@
     // sol : la matière posée en fin de fond, quand le jeu peint son terrain d'un seul calque : [x, y, largeur, hauteur, force, horizon].
     const ambiance = () => { (J.sol || []).forEach(q => matiere([0, ...q])); if (J.bords) poserBords(J.bords); };
     const poserBords = L => etat(() => { for (const [x, y, q, f, i] of L) { const k = q / 40; ctx.translate(x, y); ctx.scale(f ? -k : k, k); P2.drawImage.call(ctx, D.objet(i || 0), -32, -66, 64, 72); ctx.scale(f ? -1 / k : 1 / k, 1 / k); ctx.translate(-x, -y); } });
+    const poserCouches = (ok, avant) => couches.forEach((q, i) => { if (faitsC[i] || !q[4] !== !avant || !(on || !principal) || !ok(q[0])) return; faitsC[i] = 1; vu.bord = (vu.bord || 0) + 1; etat(() => P2.drawImage.call(ctx, D.couche(q[1], q[2], q[3], q[5]), 0, q[2], W, q[3])); });
     const voler = () => { if (!J.air || calme) return; const [y0, y1] = J.air, h = y1 - y0 + 20, t = performance.now() / 1000, v = D.v; etat(() => { ctx.globalAlpha = 0.6; for (const [x, y, k, p] of D.grains) { const X = ((x + (v[2] * t + 9 * Math.sin(t * 0.7 + p)) * k) % 400 + 400) % 400 - 20, Y = ((y + v[1] * t * k) % h + h) % h + y0 - 10, q = (D.m === 5 ? 16 : 3.2 * v[3]) * k; if (Y > y0 + q && Y < y1 - q) P2.drawImage.call(ctx, D.grain, X - q / 2, Y - q / 2, q, q); } }); };
     for (const k of GESTES) { const brut = P2[k], coul = /^stroke/.test(k) ? "strokeStyle" : "fillStyle";
       ctx[k] = function (...a) {
-        neuf(); if (plus) { if (plus.geste) plus.geste(k, a); if (k === "fillText" && plus.mots && plus.mots[a[0]]) a[0] = plus.mots[a[0]]; } if (fini && !J.reprise) return brut.apply(ctx, a);
+        neuf(); if (plus) { if (plus.geste) plus.geste(k, a); if (k === "fillText" && plus.mots && plus.mots[a[0]]) a[0] = plus.mots[a[0]]; } const bd = J.bandes && k === "drawImage" && J.bandes[a[0].noMonde]; if (bd && (bd[0] !== "loin" || D.m % 8)) { a[0] = D.bande(a[0].noMonde, bd); vu.bande = (vu.bande || 0) + 1; } if (fini && !J.reprise) return brut.apply(ctx, a);
         const r = rangs[k] = (rangs[k] || 0) + 1, no = k === "drawImage" && a[0] && a[0].noMonde !== undefined ? a[0].noMonde : -1, ok = ([g, t]) => g === k && t(a, pose[coul], ctx.lineWidth, r, no, ctx.canvas);
         if (principal && J.debut && !fini && !on && ok(J.debut)) on = true;
         if (principal && fini && ok(J.reprise)) { on = true; fini = false; ctx[coul] = pose[coul]; }
         const ici = murs.filter((m, i) => !faits[i] && (on || !principal) && ok(m[0]) && (faits[i] = 1)); if (ici.length) vu.mur = (vu.mur || 0) + 1;
-        ici.forEach(m => m[7] && paysage(m)); if (k === "drawImage" && on && a[0] instanceof HTMLImageElement && a[3] >= 300) a[0] = teinter(a[0], G); const v = brut.apply(ctx, a); ici.forEach(m => m[7] || paysage(m)); sols.forEach((m, i) => { if (!faitsS[i] && (on || !principal) && ok(m[0])) { faitsS[i] = 1; vu.sol = (vu.sol || 0) + 1; matiere(m); } }); if (cb && !faitsS.b && ok(cb[0])) { faitsS.b = 1; poserBords(cb[1]); }
+        ici.forEach(m => m[7] && paysage(m)); poserCouches(ok, true); if (k === "drawImage" && on && a[0] instanceof HTMLImageElement && a[3] >= 300) a[0] = teinter(a[0], G); const v = brut.apply(ctx, a); ici.forEach(m => m[7] || paysage(m)); poserCouches(ok, false); sols.forEach((m, i) => { if (!faitsS[i] && (on || !principal) && ok(m[0])) { faitsS[i] = 1; vu.sol = (vu.sol || 0) + 1; matiere(m); } }); if (cb && !faitsS.b && ok(cb[0])) { faitsS.b = 1; poserBords(cb[1]); }
         if (principal && on && J.fin.some(ok)) { on = false; fini = true; vu.fin = (vu.fin || 0) + 1; ambiance(); voler(); if (plus && plus.sol) plus.sol(ctx); }
         return v;
       };
@@ -321,6 +456,11 @@
     if (plus && plus.mots) ctx.measureText = m => P2.measureText.call(ctx, plus.mots[m] || m);
     return { repartir, oter: () => { for (const k of [...GESTES, "measureText", "fillStyle", "strokeStyle", "createLinearGradient", "createRadialGradient"]) delete ctx[k]; } };
   }
+  // Le talus d'une route ou d'une piste : pts, son profil à l'écran ; (x, y), l'écran d'un point fixe du sol, pour que le grain défile avec lui ; d, sous la piste ; bas.
+  const brutF = P2 && Object.getOwnPropertyDescriptor(P2, "fillStyle").set, brutS = P2 && Object.getOwnPropertyDescriptor(P2, "strokeStyle").set;
+  const talus = D => { let p = null, vuCtx = null; const [, , tr] = BORD[D.m], M = new DOMMatrix([0.5, 0, 0, 0.5, 0, 0]); return (ctx, pts, x, y, d, bas) => {
+    if (vuCtx !== ctx) { p = ctx.createPattern(D.tuile(), "repeat"); vuCtx = ctx; } M.e = x % TL; M.f = y % TH; p.setTransform(M); const z = new Path2D(), l = new Path2D(); pts.forEach(([u, v], i) => { if (i) { z.lineTo(u, v + d); l.lineTo(u, v + d); } else { z.moveTo(u, v + d); l.moveTo(u, v + d); } }); z.lineTo(pts[pts.length - 1][0], bas); z.lineTo(pts[0][0], bas); z.closePath();
+    ctx.save(); brutF.call(ctx, p); P2.fill.call(ctx, z); brutS.call(ctx, rgba(tr, 0.55)); ctx.lineWidth = 2; P2.stroke.call(ctx, l); ctx.restore(); vu.talus = (vu.talus || 0) + 1; }; };
   // Une image chargée (le couloir du septum) : repeinte une fois dans la gamme du monde.
   const TEINTES = new WeakMap();
   function teinter(img, G) {
@@ -328,18 +468,19 @@
     let c = img; try { const t = document.createElement("canvas"); t.dataset.monde = 1; t.width = img.naturalWidth; t.height = img.naturalHeight; const g = t.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, t.width, t.height), p = d.data; for (let i = 0; i < p.length; i += 4) { const q = G.versRgb(p[i], p[i + 1], p[i + 2]); p[i] = q[0]; p[i + 1] = q[1]; p[i + 2] = q[2]; } g.putImageData(d, 0, 0); c = t; } catch (e) {}
     TEINTES.set(img, { G, c }); return c;
   }
+  const api = { MONDES, JEUX, jouer, vignette: m => vignette(m), vu };
   function jouer(jeu, m, zone, calme, lancer, plus) {
     const J = JEUX[jeu]; if (!J || !P2 || !MONDES[m]) return lancer();
-    const G = gamme(MONDES[m], J.eau), D = preparer(m), horloge = { n: 0 }, creer = document.createElement, propre = Object.prototype.hasOwnProperty.call(document, "createElement"); let n = 0, vivant = true; for (const k in vu) delete vu[k];
+    const G = gamme(MONDES[m], J.eau), D = garnir(preparer(m)), horloge = { n: 0 }, creer = document.createElement, propre = Object.prototype.hasOwnProperty.call(document, "createElement"); let n = 0, vivant = true; for (const k in vu) delete vu[k]; if (J.talus) api.talus = talus(D);
     // Les fonds que le jeu peint à part : reconnus à leur largeur au premier getContext, numérotés dans l'ordre, habillés s'ils font partie du décor.
     document.createElement = function (nom, o) { const e = creer.call(document, nom, o); if (String(nom).toLowerCase() === "canvas") e.getContext = function (t, q) { const c = HTMLCanvasElement.prototype.getContext.call(e, t, q); if (e.habit) e.habit.repartir(); else if (vivant && c && t === "2d" && !e.dataset.monde && e.noMonde === undefined && e.width >= 340) { e.noMonde = n++; if (!J.fonds || J.fonds(e, e.noMonde)) e.habit = vetir(c, G, D, J, e.noMonde, calme, horloge); } return c; }; return e; };
     // La toile du jeu ne paraît qu'après la fiche de départ : on la guette à chaque image, avant que le jeu y dessine. Partie finie, toile ôtée : on range tout.
-    let cv = null, oter = () => {}, arret; const finir = () => { if (!vivant) return; vivant = false; oter(); if (plus && plus.oter) plus.oter(); if (propre) document.createElement = creer; else delete document.createElement; };
+    let cv = null, oter = () => {}, arret; const finir = () => { if (!vivant) return; vivant = false; if (J.talus) delete api.talus; oter(); if (plus && plus.oter) plus.oter(); if (propre) document.createElement = creer; else delete document.createElement; };
     const guetter = () => { if (!cv && (cv = zone.querySelector("canvas.pj-cv"))) oter = vetir(HTMLCanvasElement.prototype.getContext.call(cv, "2d"), G, D, J, -1, calme, horloge, plus).oter; };
     const tour = () => { if (!vivant) return; horloge.n++; guetter(); if (cv && !cv.isConnected) return finir(); requestAnimationFrame(tour); }; requestAnimationFrame(tour);
     try { arret = lancer(); guetter(); } catch (e) { finir(); throw e; }
     return () => { finir(); if (arret) arret(); };
   }
   const VIG = []; const vignette = m => { if (!VIG[m]) { const [c, g] = toile(72, 60, 2); g.scale(0.2, 0.2); PEINDRE[m](g, alea(77 + m * 13)); VIG[m] = c.toDataURL("image/webp", 0.8); } return VIG[m]; };
-  window.PharmacoMondes = { MONDES, JEUX, jouer, vignette, vu };
+  window.PharmacoMondes = api;
 })();
