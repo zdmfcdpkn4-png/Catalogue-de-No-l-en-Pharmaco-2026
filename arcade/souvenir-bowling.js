@@ -117,7 +117,7 @@
       const rendre = garder(el), duree = opt.duree || 150, { cv, ctx, liberer } = monter(el, HB), calme = matchMedia("(prefers-reduced-motion:reduce)").matches, trait = w => { ctx.strokeStyle = N; ctx.lineWidth = w; ctx.lineJoin = ctx.lineCap = "round"; };
       cv.setAttribute("aria-label", "Bowling des flacons, piste de " + P.long + " mètres. " + P.dit.join(". ") + ". Appuyez ou tapez Espace pour fixer la position, puis l'angle. Flèches gauche et droite, ou boutons du bas : effet.");
       const COUL = [O, Y, ROSE, V, Y, O, V, ROSE, O, Y], debout = Array(10).fill(true), feuille = [], flaques = [], eclats = [], ages = [], logo = new Image(); logo.src = "img/menu-pharmacogames.webp";
-      let phase = "fiche", serie = 1, aTerre = 0, t = 0, reste = duree, posX = 180, angle = 0, effet = 0, sim = null, annonce = "", annonceT = 0, clos = false, horsTemps = false, horloge = 0, obs = P.obs(0), pose = P.pose(0), secousse = 0, pique0 = 0, aide = 0, bilanS = 0, fx = null, fxT = 0, fxMot = "", confettis = [], min = 0;
+      let phase = opt.fiche === false ? "position" : "fiche", serie = 1, aTerre = 0, t = 0, reste = duree, posX = 180, angle = 0, effet = 0, sim = null, annonce = "", annonceT = 0, clos = false, horsTemps = false, horloge = 0, obs = P.obs(0), pose = P.pose(0), secousse = 0, pique0 = 0, aide = 0, bilanS = 0, fx = null, fxT = 0, fxMot = "", confettis = [], min = 0;
       const actif = () => phase === "position" || phase === "angle";
       function agir() {
         if (clos) return; if (phase === "fiche") { if (t > 0.5) { phase = "position"; t = 0; vib("tic"); } return; }
