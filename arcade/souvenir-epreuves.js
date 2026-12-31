@@ -8,7 +8,7 @@
    Rien n'est tiré au sort d'une partie à l'autre dans ce fichier, rien ne s'adapte au joueur.
    Étalon : node outils/arcade/souvenir-epreuves-etalon.js natation|halterophilie. */
 (() => {
-  const T = window.PharmacoSouvenirTerrains, A = window.PharmacoSouvenirAdversaires, { EQUIPE, coiffe, nom } = A, TAU = 2 * Math.PI, borne = (v, a, b) => Math.max(a, Math.min(b, v));
+  const T = window.PharmacoSouvenirTerrains, { EQUIPE, coiffe, nom } = window.PharmacoSouvenirEquipe, TAU = 2 * Math.PI, borne = (v, a, b) => Math.max(a, Math.min(b, v));
   const N = "#26076D", C = "#FFFBF2", Y = "#ECD567", O = "#EC7739", V = "#B9A6F0", R = "#D8402B", G = "#3E9B76", B = "#8FC7E8", VERT = "#5FE0A8";
   const police = (c, px) => { c.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; };
   const mot = (c, m, x, y, px, fond, coul) => { police(c, px); const l = c.measureText(m).width + 12, h = px + 6; c.fillStyle = fond; c.beginPath(); c.roundRect(x - l / 2, y - h / 2, l, h, h / 2); c.fill(); c.fillStyle = coul; c.fillText(m, x, y + 0.5); return l; };
@@ -17,20 +17,20 @@
   /* ================= La natation ================= */
   // t : temps du champion sur 100 m, en s ; allure : positif, il part fort puis faiblit ; négatif, il garde tout pour la fin ; 0, régulier.
   // L : longueurs de 25 m. zones [sorte, de, à] en mètres depuis le mur du départ, les mêmes à l'aller et au retour :
-  //  froid : l'air part deux fois plus vite ; feuille : on ne peut pas respirer dessous ; bulle : un souffle y vaut presque double ; jet : un coup parfait y est
-  //  bien plus fort, un coup manqué perdu. courant : m/s vers la droite, donc avec le nageur à l'aller, contre lui au retour ; sous l'eau, on ne le sent pas.
+  //  froid : l'air part deux fois plus vite ; feuille : on ne peut pas respirer dessous ; bulle : un souffle y vaut le double ; jet : un coup parfait y est
+  //  bien plus fort, un coup manqué vaut moitié. courant : m/s vers la droite, donc avec le nageur à l'aller, contre lui au retour ; sous l'eau, on ne le sent pas.
   // relais : longueurs au bout desquelles un équipier attend ; lumiere : s par longueur, l'allure de la lumière au fond du bassin ; o2 : multiplie ce que nager coûte d'air ;
   // glisse : multiplie le frein de l'eau en coulée ; froidNom : ce que dit le panneau.
   const BASSINS = [
-    { style: "Il part comme un canon, puis faiblit.", dit: "Une plaque d'eau glacée : l'air y part deux fois plus vite. Respirez juste avant.", t: 58.5, allure: 0.26, L: 4, zones: [["froid", 10.5, 15.5]] },
-    { style: "Il flâne, puis finit très fort.", dit: "Le courant vous porte à l'aller et vous freine au retour. Sous l'eau, il ne freine pas : prolongez la coulée.", t: 58, allure: -0.26, L: 4, courant: 0.2 },
-    { style: "Toujours la même allure, du début à la fin.", dit: "Des nénuphars : impossible de respirer dessous. Prenez l'air avant.", t: 56.5, allure: 0, L: 4, zones: [["feuille", 8.5, 12], ["feuille", 14.5, 18]] },
-    { style: "Il part vite, à l'aise en eau profonde.", dit: "Cinq longueurs, et l'air file. Respirez dans les colonnes de bulles : le souffle y vaut presque double.", t: 56.8, allure: 0.16, L: 5, o2: 1.3, zones: [["bulle", 8.5, 11], ["bulle", 15, 17.5]] },
-    { style: "Sa caravane accélère à chaque passage.", dit: "Un relais à trois : au bout des longueurs 2 et 4, touchez la plaque dans le vert, votre équipier plonge, réserve pleine.", t: 54.8, allure: -0.18, L: 6, relais: [1, 3], courant: 0.15 },
-    { style: "Réglé sur la lumière, il ne lâche rien.", dit: "Une lumière file au fond du bassin. À chaque mur touché devant elle : une prime.", t: 55.8, allure: 0, L: 5, zones: [["feuille", 11, 14.5]], lumiere: 14.1 },
-    { style: "Il explose au départ, puis se consume.", dit: "Des jets montent du fond : un coup parfait dans le jet vous propulse, un coup manqué est perdu.", t: 54.9, allure: 0.3, L: 5, zones: [["jet", 8, 10.5], ["froid", 11.5, 14.5], ["jet", 15.5, 18]], froidNom: "EAU BRÛLANTE" },
-    { style: "Il plane loin, et revient sur la fin.", dit: "En apesanteur, la coulée dure bien plus longtemps. Attendez le vert, et gardez de l'air.", t: 53.2, allure: -0.2, L: 5, glisse: 0.62, o2: 1.1, zones: [["bulle", 11.5, 14]], lumiere: 13.5 },
-    { style: "Rapide et régulier. Il ne fait aucune faute.", dit: "Le grand relais : six longueurs, trois nageurs, un courant, l'eau glacée, des jets et la lumière.", t: 53.3, allure: 0, L: 6, relais: [1, 3], courant: 0.15, zones: [["jet", 8, 10.5], ["froid", 12, 16]], lumiere: 13.5 },
+    { style: "Il part comme un canon, puis faiblit.", dit: "Eau glacée : l'air file deux fois plus vite. Respirez juste avant.", t: 58.5, allure: 0.26, L: 4, zones: [["froid", 10.5, 15.5]] },
+    { style: "Il flâne, puis finit très fort.", dit: "Le courant freine au retour, pas sous l'eau : prolongez la coulée.", t: 58, allure: -0.26, L: 4, courant: 0.2 },
+    { style: "Toujours la même allure, du début à la fin.", dit: "Impossible de respirer sous les nénuphars. Prenez l'air avant.", t: 56.5, allure: 0, L: 4, zones: [["feuille", 8.5, 12], ["feuille", 14.5, 18]] },
+    { style: "Il part vite, à l'aise en eau profonde.", dit: "Cinq longueurs. Respirez dans les bulles : l'air y vaut double.", t: 56.8, allure: 0.16, L: 5, o2: 1.3, zones: [["bulle", 8.5, 11], ["bulle", 15, 17.5]] },
+    { style: "Sa caravane accélère à chaque passage.", dit: "Relais à trois : touchez la plaque dans le vert, l'équipier plonge.", t: 54.8, allure: -0.18, L: 6, relais: [1, 3], courant: 0.15 },
+    { style: "Réglé sur la lumière, il ne lâche rien.", dit: "Une lumière file au fond. Un mur touché devant elle : une prime.", t: 55.8, allure: 0, L: 5, zones: [["feuille", 11, 14.5]], lumiere: 14.1 },
+    { style: "Il explose au départ, puis se consume.", dit: "Un coup parfait dans un jet vous propulse, un coup raté vaut moitié.", t: 54.9, allure: 0.3, L: 5, zones: [["jet", 8, 10.5], ["froid", 11.5, 14.5], ["jet", 15.5, 18]], froidNom: "EAU BRÛLANTE" },
+    { style: "Il plane loin, et revient sur la fin.", dit: "En apesanteur, la coulée dure. Attendez le vert, gardez de l'air.", t: 53.2, allure: -0.2, L: 5, glisse: 0.62, o2: 1.1, zones: [["bulle", 11.5, 14]], lumiere: 13.5 },
+    { style: "Rapide et régulier. Il ne fait aucune faute.", dit: "Grand relais : courant, eau glacée, jets et lumière, tout à la fois.", t: 53.3, allure: 0, L: 6, relais: [1, 3], courant: 0.15, zones: [["jet", 8, 10.5], ["froid", 12, 16]], lumiere: 13.5 },
   ];
   const ANCIENS = [{ nom: "Comprimé", c: "#8FD6AE", allure: 0 }, { nom: "Sirop", c: "#D9A6E0", allure: 0.1 }];
   function bassin(n) {
@@ -45,10 +45,10 @@
       // allure a : vitesse 1 + a au départ, 1 - a à l'arrivée ; la distance est nulle au départ et entière au temps t.
       rival: (i, tc, D) => { const q = rivaux[i], u = Math.min(1, tc / q.t); return D * (u + (q.allure * Math.sin(Math.PI * u)) / Math.PI); },
       relais: L => !!Q.relais && Q.relais.includes(L), courant: () => 0, air: s => (Q.o2 || 1) * (dans(s, "froid") ? 2.1 : 1), couvert: s => (dans(s, "feuille") ? "sous les feuilles, pas d'air" : ""),
-      souffle: (s, geste) => { const z = dans(s, "bulle"); if (!z) return 1; if (neuf(s, z)) geste(s, "Bulle d'air", 6); return 1.8; },
+      souffle: (s, geste) => { const z = dans(s, "bulle"); if (!z) return 1; if (neuf(s, z)) geste(s, "Bulle d'air", 6); return 2; },
       jet: (s, parfait, geste) => { const z = dans(s, "jet"); if (!z) return 1; if (!parfait) return 0.5; if (neuf(s, z)) geste(s, "Jet pris", 6); return 1.6; },
       passer: (s, geste) => { if (Q.lumiere && s.tc + s.penal < Q.lumiere * s.L) geste(s, "Devant la lumière", 10); },
-      arriver: (s, geste) => { if (Q.lumiere && s.tA < Q.lumiere * Q.L) geste(s, "Devant la lumière", 10); if (s.tA < rivaux[0].t) geste(s, rivaux[0].nom + " battu", 25); },
+      arriver: (s, geste) => { if (Q.lumiere && s.tA < Q.lumiere * Q.L) geste(s, "Devant la lumière", 10); if (s.tA < rivaux[0].t) geste(s, rivaux[0].nom + " battu", Math.min(25, Math.ceil((rivaux[0].t - s.tA) * 8))); },
       ...(Q.courant && { courant: s => (s.L % 2 ? -Q.courant : Q.courant) }),
       ecart: (s, dj, ou) => { if (s.arrivee) return ""; const e = ou(0) - dj; return " · " + rivaux[0].nom + (Math.abs(e) < 0.3 ? " à côté" : e > 0 ? " devant, " + virgule(e, 1) + " m" : " derrière, " + virgule(-e, 1) + " m"); },
       // Ce que dit le pupitre : [phrase, bonne nouvelle].
@@ -95,17 +95,18 @@
   // pousse(t, essai) : ce qui bouscule la barre au maintien, t depuis le verrouillage ; charge : multiplie toutes les barres ; consigne : au maintien.
   const HOULE = 2.4;
   const CONCOURS = [
-    { style: "Très fort au squat, il s'enrhume sur l'arraché.", dit: "Un mouvement neuf, l'arraché : du sol au bout des bras, d'un seul trait.", mv: ["A", "S", "T"], kg: [60, 130, 150] },
-    { style: "Il lève léger, mais propre.", dit: "La houle berce la barre au verrouillage : à gauche, à droite, toujours au même rythme. Et deux développés de suite.", mv: [["D", 2], "S", "T"], kg: [55, 120, 160], pousse: t => -1.05 * Math.sin(TAU * t / HOULE), effet: "houle", consigne: "Suivez la houle, barre immobile" },
-    { style: "Solide partout, sans éclat.", dit: "Un mouvement neuf, l'épaulé-jeté : la barre aux épaules, relâchez, puis rappuyez pour la jeter en l'air.", mv: ["E", "S", "T"], kg: [85, 140, 160] },
-    { style: "Il s'économise au début et finit fort.", dit: "La pyramide : une répétition de plus à chaque barre. Trois barres par manche.", mv: [["D", [1, 2, 3]], ["S", [1, 2, 3]], ["T", [2, 3, 4]]], barres: 3, kg: [50, 120, 150], temps: 1.05 },
-    { style: "Il ne craint pas la chaleur. Vous, si.", dit: "Quatre manches sous le soleil : la fatigue ne redescend presque plus. Soignez chaque dose.", mv: ["D", "A", "S", "T"], barres: 3, kg: [50, 65, 120, 150], temps: 1.2, regl: { repos: 0.003, effort: 0.1, usure: 0.13 }, effet: "soleil" },
-    { style: "Il brille aux deux mouvements techniques.", dit: "Sur le toit, le vent pousse la barre du même côté pendant tout le maintien. Regardez la manche à air, poussez contre.", mv: ["A", "E", "S"], kg: [70, 90, 130], pousse: (t, k) => (k % 2 ? 1 : -1) * 0.6 * Math.min(1, t / 0.5), effet: "vent", consigne: "Poussez contre le vent, barre immobile" },
-    { style: "Il lève vite, avant de se brûler.", dit: "La barre est brûlante : elle ne se tient presque pas au bout. Relâchez dès le trait doré.", mv: ["E", ["S", 3], ["T", 2]], kg: [90, 140, 170], regl: { tient0: 0.62, repit: 1.15 }, effet: "braise" },
-    { style: "Il déplace des planètes, lentement.", dit: "En apesanteur, les barres sont énormes et tout flotte. La barre dérive longtemps : corrigez tôt, puis freinez.", mv: ["A", "S", "E"], charge: 2, kg: [160, 300, 200], regl: { g: 6, vmax: 1.35, w0: 0.6, w1: 1.7, main: 2.8, frein: 0.75, houle1: 0.5 }, effet: "flotte", consigne: "Tout flotte : corrigez tôt, freinez" },
-    { style: "Il sait tout faire, et il ne tremble pas.", dit: "Le grand total : les cinq mouvements, une manche chacun, et le vent du réveillon.", mv: ["D", "A", "E", "S", "T"], barres: 3, kg: [50, 65, 75, 110, 150], temps: 1.35, pousse: (t, k) => (k % 2 ? 1 : -1) * 0.4 * Math.min(1, t / 0.5), effet: "vent", consigne: "Poussez contre le vent, barre immobile" },
+    { style: "Très fort au squat, il s'enrhume sur l'arraché.", dit: "L'arraché : du sol au bout des bras, d'un seul trait.", mv: ["A", "S", "T"], kg: [60, 130, 150] },
+    { style: "Il lève léger, mais propre.", dit: "La houle pousse à gauche, puis à droite. Compensez en rythme.", mv: [["D", 2], "S", "T"], kg: [55, 120, 160], pousse: t => -1.05 * Math.sin(TAU * t / HOULE), effet: "houle", consigne: "Suivez la houle, barre immobile" },
+    { style: "Solide partout, sans éclat.", dit: "L'épaulé-jeté : relâchez aux épaules, puis rappuyez pour jeter.", mv: ["E", "S", "T"], kg: [85, 140, 160] },
+    { style: "Il s'économise au début et finit fort.", dit: "La pyramide : une répétition de plus à chaque barre.", mv: [["D", [1, 2, 3]], ["S", [1, 2, 3]], ["T", [2, 3, 4]]], barres: 3, kg: [50, 120, 150], temps: 1.05 },
+    { style: "Il ne craint pas la chaleur. Vous, si.", dit: "Quatre manches, et la fatigue reste. Soignez chaque dose.", mv: ["D", "A", "S", "T"], barres: 3, kg: [50, 65, 120, 150], temps: 1.2, regl: { repos: 0.003, effort: 0.1, usure: 0.13 }, effet: "soleil" },
+    { style: "Il brille aux deux mouvements techniques.", dit: "Le vent pousse d'un côté. Regardez la manche à air, poussez contre.", mv: ["A", "E", "S"], kg: [70, 90, 130], pousse: (t, k) => (k % 2 ? 1 : -1) * 0.6 * Math.min(1, t / 0.5), effet: "vent", consigne: "Poussez contre le vent, barre immobile" },
+    { style: "Il lève vite, avant de se brûler.", dit: "Barre brûlante : relâchez dès le trait doré.", mv: ["E", ["S", 3], ["T", 2]], kg: [90, 140, 170], regl: { tient0: 0.62, repit: 1.15 }, effet: "braise" },
+    { style: "Il déplace des planètes, lentement.", dit: "Des barres énormes, et tout flotte. Corrigez tôt, puis freinez.", mv: ["A", "S", "E"], charge: 2, kg: [160, 300, 200], regl: { g: 6, vmax: 1.35, w0: 0.6, w1: 1.7, main: 2.8, frein: 0.75, houle1: 0.5 }, effet: "flotte", consigne: "Tout flotte : corrigez tôt, freinez" },
+    { style: "Il sait tout faire, et il ne tremble pas.", dit: "Les cinq mouvements, une manche chacun, et du vent.", mv: ["D", "A", "E", "S", "T"], barres: 3, kg: [50, 65, 75, 110, 150], temps: 1.35, pousse: (t, k) => (k % 2 ? 1 : -1) * 0.4 * Math.min(1, t / 0.5), effet: "vent", consigne: "Poussez contre le vent, barre immobile" },
   ];
-  const PRIME = { manche: 60, total: 150 };
+  // Le duel paie au kilo d'avance (à charge ordinaire) : DUEL.manche points par kilo au-dessus de sa barre, DUEL.total par kilo au-dessus de son total, sans dépasser max.
+  const DUEL = { manche: 2, maxManche: 80, total: 1.5, maxTotal: 150 };
   function concours(n) {
     const Q = CONCOURS[n - 1], F = Q.charge || 1, E = { s: null }, qui = nom(n);
     // La partie suivie dit quel étage de l'épaulé-jeté, quelle marche de la pyramide est en cours.
@@ -115,7 +116,7 @@
       return m; });
     const total = Q.kg.reduce((a, b) => a + b, 0), bat = (s, i) => s.records[i] > Q.kg[i];
     return { mv, temps: Q.temps || 1, regl: () => Object.assign({ plafond: 9000 }, Q.barres && { barres: Q.barres }, Q.regl), suivre: s => (E.s = s), pousse: s => (Q.pousse ? Q.pousse(s.sous, s.essai) : 0), consigne: Q.consigne || "Tenez la barre immobile",
-      juger: (s, dernier) => { const gagne = (nom, p) => { s.points += p; s.primeDuel += p; s.journal.push({ mv: "duel", bon: true, charge: 0, gain: p, nom }); s.duelT = s.t; s.duel = nom + " +" + p; }; if (bat(s, s.mv)) { s.duels++; gagne("Manche gagnée", PRIME.manche); } if (dernier && s.records.reduce((a, b) => a + b, 0) > total) gagne("Total battu", PRIME.total); },
+      juger: (s, dernier) => { const gagne = (nom, p) => { s.points += p; s.primeDuel += p; s.journal.push({ mv: "duel", bon: true, charge: 0, gain: p, nom }); s.duelT = s.t; s.duel = nom + " +" + p; }; if (bat(s, s.mv)) { s.duels++; gagne("Manche gagnée", Math.min(DUEL.maxManche, Math.round(DUEL.manche * (s.records[s.mv] - Q.kg[s.mv]) / F))); } const plus = s.records.reduce((a, b) => a + b, 0) - total; if (dernier && plus > 0) gagne("Total battu", Math.min(DUEL.maxTotal, Math.round(DUEL.total * plus / F))); },
       ligne: s => { const p = mv[s.mv].pyramide; return (p ? " · " + p[0] + ", " + p[1] + ", puis " + p[2] + " fois · " + qui + " : " : " · " + qui + " a levé ") + Q.kg[s.mv] + " kg"; },
       dessus: (c, s, tv, calme) => {
         const t = calme ? 0 : tv, i = s.mv, bien = bat(s, i), X = 304, y = 72, tx = 335;
@@ -131,8 +132,9 @@
       final: (c, s) => { const a = s.records.reduce((x, y) => x + y, 0) > total; mot(c, a ? "Duel gagné : " + qui + " a levé " + total + " kg" : qui + " garde le duel : " + total + " kg", 180, 318, 12, a ? G : "rgba(38,7,109,.92)", C); } };
   }
 
-  const dire = (n, L) => [EQUIPE[n - 1][0] + ". " + L[n - 1].style, L[n - 1].dit], contre = n => "contre " + EQUIPE[n - 1][0].replace(/^Le /, "le ");
-  T.COPIES.natation = ["REGL_NATATION", bassin, n => dire(n, BASSINS)]; T.SOUS.natation = contre; T.DUR.natation = "Un bassin neuf et un rival plus rapide à chaque niveau, puis plus de longueurs et des relais";
-  T.COPIES.halterophilie = ["REGL_HALTEROPHILIE", concours, n => dire(n, CONCOURS)]; T.SOUS.halterophilie = contre; T.DUR.halterophilie = "Un concours neuf et un rival à battre à chaque niveau : mouvements, séries, manches";
-  window.PharmacoSouvenirEpreuves = { BASSINS, CONCOURS, PRIME };
+  // Un jeu peut être livré sans l'autre : l'ôter de LIVRES et de la liste des copies de salle.js. Sans sa copie, il garde le jeu du concours, réglages et décor du niveau.
+  const LIVRES = ["natation", "halterophilie"], dire = (n, L) => [EQUIPE[n - 1][0] + ". " + L[n - 1].style, L[n - 1].dit];
+  const M = { natation: ["REGL_NATATION", bassin, BASSINS, "Un bassin neuf et un rival plus rapide à chaque niveau, puis plus de longueurs et des relais"], halterophilie: ["REGL_HALTEROPHILIE", concours, CONCOURS, "Un concours neuf et un rival à battre à chaque niveau : mouvements, séries, manches"] };
+  for (const j of LIVRES) { const [cle, faire, L, dur] = M[j]; T.COPIES[j] = [cle, faire, n => dire(n, L)]; T.DUR[j] = dur; T.SOUS[j] = n => ((window.PharmacoSouvenirCopies || {})[j] ? "contre " + EQUIPE[n - 1][0].replace(/^Le /, "le ") : ""); }
+  window.PharmacoSouvenirEpreuves = { BASSINS, CONCOURS };
 })();
