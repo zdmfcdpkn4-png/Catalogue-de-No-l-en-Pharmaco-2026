@@ -23,7 +23,7 @@ window.PharmacoTournoisAdmin = (() => {
   }
   async function lire() { if (!lecture) lecture = envoyer({ faire: "lire" }).then(r => { lecture = null; if (r.e && !E) mot = { t: r.e, ko: true }; dessiner(); }); return lecture; }
   const lundi = d => { for (let k = 7; ; k++) { const x = plus(d, k); if (new Date(x + "T12:00:00Z").getUTCDay() === 1) return x; } };
-  const neuf = () => ({ id: "", nom: "", d: lundi(E.jour < "2027-01-06" ? "2027-01-06" : E.jour), dp: 7, dt: 7, np: 3, q: 2, b: ["arc", "curling", "patinage"], f: ["sautski", "bobsleigh", "velo", "chariots"], nb: 2, nf: 3, pf: false });
+  const neuf = () => ({ id: "", nom: "", d: lundi(E.jour < "2027-01-06" ? "2027-01-06" : E.jour), dp: 7, dt: 7, np: 3, q: 2, b: ["arc", "curling", "badminton"], f: ["sautski", "bobsleigh", "velo", "chariots"], nb: 2, nf: 3, pf: false });
 
   // Ce que donnera le tournoi pour n joueurs : même calcul que le serveur (api/_tournois.js, poules et nbQualifies), le banc le vérifie.
   function apercu(f, n) {

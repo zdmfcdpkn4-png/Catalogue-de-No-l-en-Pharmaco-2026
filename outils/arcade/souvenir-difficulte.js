@@ -28,9 +28,11 @@ function bilan() {
 const FORCE = (process.env.FORCE || '0.5,2.5').split(',').map(Number), ECART = 1.06, FIN = { tennis: 1, volley: 1, bowling: 5, basket: 1, twirling: 1, labyrinthe: 1, etageres: 5, seringue: 10, tir: 10, flipper: 10, pastilles: 10, minigolf: 10, tour: 10, badminton: 10, penalty: 10 };
 // Volley, niveau 1 : trois points gagnés plutôt que deux (choix du pharmacien, 31 décembre, avec le bowling à 80 points).
 // Tennis : quatre points du troisième au dixième niveau, l'automate se chargeant de la montée (l'échelle, de 0 à 9 points, est trop courte pour plus fin).
-const FIXE = { volley: { 0: 3 }, tennis: [3, 3, 4, 4, 4, 4, 4, 4, 4, 4] };
+// Natation, niveaux 4 à 10 : échelonnés pour le joueur moyen (demande du pharmacien, 31 décembre), qui passe de deux parties réussies sur trois au niveau 3 à une
+// sur deux au 4, puis descend par marches égales jusqu'à une sur vingt au 10 (il tombait à une sur cinq dès le 4, à rien au 7).
+const FIXE = { volley: { 0: 3 }, tennis: [3, 3, 4, 4, 4, 4, 4, 4, 4, 4], natation: { 3: 1340, 4: 1630, 5: 1650, 6: 1460, 7: 1600, 8: 1690, 9: 1720 } };
 // Jeux au terrain comparable d'un niveau à l'autre : l'objectif ne redescend jamais (moyenne des niveaux qui se croisent, le jeu durcissant de lui-même).
-const MONTE = ['bowling', 'tennis', 'minigolf', 'halterophilie', 'natation'];
+const MONTE = ['bowling', 'tennis', 'minigolf'];
 function monter(L, pas) { const B = []; for (const v of L) { B.push([v, 1]); while (B.length > 1 && B[B.length - 2][0] > B[B.length - 1][0]) { const [a, n] = B.pop(), [b, m] = B.pop(); B.push([(a * n + b * m) / (n + m), n + m]); } } return B.flatMap(([v, n]) => Array(n).fill(Math.round(v / pas) * pas)); }
 const MAXI = { bowling: 300, tir: 1145, labyrinthe: 1000, penalty: 1500, seringue: 1800 };
 function viser(j, m, n) {

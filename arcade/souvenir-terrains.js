@@ -52,7 +52,7 @@
     ["...#...#...",".#...#...#.",".##..#..##.","...#...#...","....###....","#.#.....#.#","....###....","...........","#...#.#...#","##.......##"],
     ["...#...#...","...#...#...","#.........#","#.#######.#","..#.....#..","....#.#....",".##.....##.","...........","#..##.##..#","##.......##"]
   ];
-  const DIT_PAST = ["Un grand sas presque vide : la mousse porte loin", "Les étagères forment deux couloirs", "Un pilier au centre : tournez autour", "Un troisième germe rôde dès le départ", "Le rayonnage se resserre au milieu", "Des alcôves : attention à ne pas s'y enfermer", "Un quatrième germe dans un sas compartimenté", "Des recoins partout, la mousse porte moins", "Le grand rangement : cinq germes en liberté"];
+  const DIT_PAST = ["Un grand sas presque vide : la mousse porte loin", "Les étagères forment deux couloirs", "Un pilier au centre : tournez autour", "Un troisième germe rôde dès le départ", "Le rayonnage se resserre au milieu", "Des alcôves : attention à ne pas s'y enfermer", "Un sas compartimenté : peu de passages entre les rangs", "Un quatrième germe, et des recoins partout", "Le grand rangement : un long rayonnage barre le sas"];
   function pastilles(n, C) {
     const a = poser(C.E_PLAN, SAS[n - 1]), libre = [[1, 0], [9, 0], [5, SAS[n - 1][0][5] === "." ? 0 : 1], [0, 3], [10, 3]].filter(([c, r]) => SAS[n - 1][r][c] === "."), b = poser(C.E_RODEURS, libre.slice(0, [2, 2, 2, 3, 3, 3, 4, 4, 5][n - 1]));
     return { oter: () => { a(); b(); } };

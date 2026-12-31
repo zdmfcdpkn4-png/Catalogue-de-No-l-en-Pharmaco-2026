@@ -6,8 +6,8 @@ const path = require('path'), fs = require('fs'), http = require('http'), R = pa
 const ATTENTE = +(process.argv[4] || 2.5) * 1000, QUI = process.argv[5] || 'tel', TOUCHE = process.argv[6] !== 'sans', { chromium } = require('playwright'), { execFileSync } = require('child_process');
 if (!OUT || !JEUX.length) { console.log('usage : souvenir-planche.js <dossier> <jeu[,jeu…]> [secondes] [tel|ordi]'); process.exit(1); }
 fs.mkdirSync(OUT, { recursive: true });
-const COPIES = ['flipper', 'velo', 'biathlon', 'tir', 'basket', 'haies', 'tour', 'twirling', 'seringue', 'volley', 'penalty', 'badminton', 'handball'];
-const SCRIPTS = ['jeux.js', 'arcade/donnees.js', 'arcade/niveaux.js', 'arcade/socle.js', 'arcade/souvenir.js', 'arcade/souvenir-mondes.js', 'arcade/souvenir-terrains.js', 'arcade/souvenir-variantes.js', 'arcade/souvenir-adversaires.js', 'arcade/souvenir-jeux.js', 'arcade/souvenir-bowling.js'].concat(COPIES.map(k => 'arcade/souvenir-' + k + '.js'));
+const COPIES = ['flipper', 'velo', 'biathlon', 'tir', 'basket', 'haies', 'tour', 'twirling', 'seringue', 'volley', 'penalty', 'badminton', 'handball', 'natation', 'halterophilie'];
+const SCRIPTS = ['jeux.js', 'arcade/donnees.js', 'arcade/niveaux.js', 'arcade/socle.js', 'arcade/souvenir.js', 'arcade/souvenir-mondes.js', 'arcade/souvenir-terrains.js', 'arcade/souvenir-variantes.js', 'arcade/souvenir-adversaires.js', 'arcade/souvenir-epreuves.js', 'arcade/souvenir-jeux.js', 'arcade/souvenir-bowling.js'].concat(COPIES.map(k => 'arcade/souvenir-' + k + '.js'));
 const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#FFFBF2;font-family:sans-serif}#z{display:none}#zone{width:100%}</style></head><body><div id="z"></div><div id="zone"></div>'
   + SCRIPTS.map(s => '<script src="/' + s + '"></script>').join('') + '</body></html>';
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg' };
