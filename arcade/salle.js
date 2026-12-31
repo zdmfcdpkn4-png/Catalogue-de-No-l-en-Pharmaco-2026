@@ -408,9 +408,16 @@ async function coupes(circuit) {
   const b = $("#ja-cp"); if (partie || vient || b.disabled) return; b.disabled = true; let ok = true;
   try { await Promise.all([script("PharmacoCoupes", "arcade/coupe.js"), script("PharmacoRegles", "arcade/regles.js"), mise(), document.getElementById("cp-css") || new Promise(f => { const l = document.createElement("link"); l.id = "cp-css"; l.rel = "stylesheet"; l.href = "arcade/coupe.css"; l.onload = l.onerror = f; document.head.append(l); })]); } catch (e) { ok = false; }
   b.disabled = false; if (partie || absent()) return; if (!ok) { b.textContent = "Indisponible : réessayez"; setTimeout(() => (b.textContent = "Coupes et championnat"), 2600); return; }
-  partie = { cp: 1 }; musique(); const moteur = g => PharmacoArcadeNiveaux[g.n];
-  PharmacoCoupes.ouvrir({ z: $("#ja-hs"), jeux: JEUX, h, sym, calme, prudent, charger, moteur, atteint, fermer, disque: k => disque(MD[4 - k]), clavier: f => { clavier = f; }, lire: scores.coupes, garder: scores.garderCoupes, equipe: scores.commun() ? scores.championnat : null, circuit: typeof circuit === "number" ? circuit : null,
-    lancer: (g, n, o, fin) => { partie = { g, n, total: 0, memoire: {}, stats: {}, t: 0, elan: o.elan, titre: o.titre, dire: o.dire, coupe: fin, suite: true }; const moi = partie, x = o.titre.match(/\d+/); sonner("preparer", g.n, n); leverRideau(0, h(g.t), () => { if (partie !== moi) return; g.n === "pharmadoku" ? enquete() : niveau(); }, x && x[0]); }, inscrire: (g, total, c, med) => { partie = null; resultat(Object.assign(g, { rejouer: () => coupes(c - 1) }), total, c, med); } });
+  partie = { cp: 1 }; musique();
+  PharmacoCoupes.ouvrir(Object.assign(preter(), { lire: scores.coupes, garder: scores.garderCoupes, equipe: scores.commun() ? scores.championnat : null, circuit: typeof circuit === "number" ? circuit : null,
+    inscrire: (g, total, c, med) => { partie = null; resultat(Object.assign(g, { rejouer: () => coupes(c - 1) }), total, c, med); } }));
+}
+// Ce que la salle prête aux coupes et aux tournois (tournois.js) : son écran, ses jeux, et le lanceur d'une épreuve isolée.
+const preter = () => ({ z: $("#ja-hs"), jeux: JEUX, h, sym, calme, prudent, charger, moteur: g => PharmacoArcadeNiveaux[g.n], atteint, fermer, disque: k => disque(MD[4 - k]), clavier: f => { clavier = f; },
+    lancer: (g, n, o, fin) => { partie = { g, n, total: 0, memoire: {}, stats: {}, t: 0, elan: o.elan, titre: o.titre, dire: o.dire, coupe: fin, suite: true }; const moi = partie, x = o.titre.match(/\d+/); sonner("preparer", g.n, n); leverRideau(0, h(g.t), () => { if (partie !== moi) return; g.n === "pharmadoku" ? enquete() : niveau(); }, x && x[0]); } });
+async function epreuves(f) {
+  if (partie || vient) return; partie = { cp: 1 }; try { await Promise.all([script("PharmacoRegles", "arcade/regles.js"), mise()]); } catch (e) { partie = null; return; }
+  if (absent()) { partie = null; return; } musique(); f(preter());
 }
 $("#ja-cp").onclick = () => coupes();
 addEventListener("pharmaco-joueur", () => { regle(); if (!partie) rafraichir(); if (retenu && scores.joueur() && !partie) { const r = retenu; retenu = null; location.hash = "#arcade"; setTimeout(() => resultat(r.g, r.score, r.niv, r.med), 80); } });
@@ -420,6 +427,6 @@ taille(); dessiner(); rafraichir(); etait = absent(); if (!etait) io.observe(s);
 // module.js : amener une borne de face (d'un tour de vortex si « tour »), suivre la borne de face, ouvrir les statistiques.
 return {
   aller: (n, tour) => { const i = L.findIndex(g => g.n === n); if (i < 0 || partie || mod(Math.round(but), N) === i) return; if (tour && !calme) { tb = null; but = i; vortex(2, 1900, .8, true); } else { tb = null; aller(i); } }, // un tour en cours s'efface devant la borne demandée
-  suivre: f => { suivi = f; const g = L[mod(Math.round(but), N)]; f(g.n, g === SOUVENIR); }, statistiques, retro: L.includes(SOUVENIR), rafraichir,
+  suivre: f => { suivi = f; const g = L[mod(Math.round(but), N)]; f(g.n, g === SOUVENIR); }, statistiques, epreuves, retro: L.includes(SOUVENIR), rafraichir,
 };
 };

@@ -16,6 +16,9 @@ window.PharmacoArcadeModule = function (page, scores) {
   const q = s => page.querySelector(s), tete = q(".arc-tete"), pan = q("#arc-palmares"), salle = window.PharmacoSalle(tete, scores), O = [...page.querySelectorAll(".arc-ong [role=tab]")];
   const S = q("#ja-salle"); S.setAttribute("role", "tabpanel"); S.setAttribute("aria-labelledby", "arc-o-jouer"); S.removeAttribute("aria-label");
 
+  /* ---------- Tournois construits par l'administration (tournois.js) : rien tant qu'aucun n'est annoncé, rien non plus si le fichier manque ---------- */
+  [["link", { rel: "stylesheet", href: "arcade/tournois.css" }], ["script", { src: "arcade/tournois.js", onload: () => window.PharmacoTournois(tete, salle, scores) }]].forEach(([t, o]) => document.head.append(Object.assign(document.createElement(t), o)));
+
   /* ---------- Les deux entrées ---------- */
   let derniere = "ski"; const A = q(".arc-a"), R = q(".arc-b");
   if (!salle.retro) q(".arc-deux").hidden = true;
