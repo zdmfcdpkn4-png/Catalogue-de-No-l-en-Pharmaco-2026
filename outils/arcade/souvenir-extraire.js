@@ -1,7 +1,8 @@
-// Borne souvenir : fabrique treize copies de jeux (arcade/souvenir-flipper.js, -velo, -biathlon, -tir, -basket, -haies, -tour, -twirling, -seringue, -volley, -penalty,
-// -badminton, -handball) à partir de
+// Borne souvenir : fabrique quinze copies de jeux (arcade/souvenir-flipper.js, -velo, -biathlon, -tir, -basket, -haies, -tour, -twirling, -seringue, -volley, -penalty,
+// -badminton, -handball, -natation, -halterophilie) à partir de
 // jeux.js, qui n'est que lu. Dans ces jeux du concours le terrain est écrit en dur ; la copie le reçoit en paramètre (TERRAIN : arcade/souvenir-terrains.js pour
-// les trois premiers, arcade/souvenir-variantes.js pour les six suivants, arcade/souvenir-adversaires.js pour les quatre derniers), le reste du jeu est repris mot pour mot.
+// les trois premiers, arcade/souvenir-variantes.js pour les six suivants, arcade/souvenir-adversaires.js pour les quatre suivants,
+// arcade/souvenir-epreuves.js pour les deux derniers), le reste du jeu est repris mot pour mot.
 // Usage : node outils/arcade/souvenir-extraire.js [verifier]   (verifier : les fichiers du dépôt sont-ils ceux que ce script produirait ?)
 const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..', '..'), src = fs.readFileSync(R + '/jeux.js', 'utf8'), lignes = src.split('\n');
 const ligne = t => { const L = lignes.map((l, i) => (l.includes(t) ? i : -1)).filter(i => i >= 0); if (!L.length) throw Error('introuvable : ' + t); return L[0]; };
@@ -13,7 +14,7 @@ const AIDES = [lignes[ligne('  const N = "#26076D"')], '  const W = 360, H = 480
 const ICI = '  const ICI = "";';
 const fichier = (nom, titre, aides, corps) => `/* Fichier produit par outils/arcade/souvenir-extraire.js à partir de jeux.js : ne pas le modifier à la main.
    ${titre} de la borne souvenir, niveaux 2 à 10 : le jeu du concours, mot pour mot, sauf son terrain, reçu en paramètre.
-   PharmacoSouvenirCopies.${nom}(TERRAIN) rend un jeu neuf { ${nom}(element, options), _coeur } ; TERRAIN : le terrain (${/flipper|velo|biathlon/.test(nom) ? 'arcade/souvenir-terrains.js' : /volley|penalty|badminton|handball/.test(nom) ? 'arcade/souvenir-adversaires.js' : 'arcade/souvenir-variantes.js'}). */
+   PharmacoSouvenirCopies.${nom}(TERRAIN) rend un jeu neuf { ${nom}(element, options), _coeur } ; TERRAIN : le terrain (${/flipper|velo|biathlon/.test(nom) ? 'arcade/souvenir-terrains.js' : /natation|halterophilie/.test(nom) ? 'arcade/souvenir-epreuves.js' : /volley|penalty|badminton|handball/.test(nom) ? 'arcade/souvenir-adversaires.js' : 'arcade/souvenir-variantes.js'}). */
 (root => {
 ${aides.join('\n')}
   root.PharmacoSouvenirCopies = root.PharmacoSouvenirCopies || {};
@@ -161,9 +162,95 @@ let ha = changer(bloc('handball'), [
   ['const NUMS = ["3", "5", "8"];', 'const NUMS = ["3", "5", "8", "11"];'], ['const o = { maillot: O, short: "#3B2A7A", num: NUMS[i]', 'const o = { maillot: TERRAIN.teinte, short: "#3B2A7A", num: NUMS[i]'],
   ['        if (ph === "fiche" && !clos) fiche();\n', '        if (ph === "fiche" && !clos) fiche(); else if (!clos) TERRAIN.dessus(ctx, s);\n'],
 ]);
+/* --- La natation : TERRAIN.longueurs, .temps (part de la durée en plus) ; .rival(i, tc, bassin) la distance d'un concurrent ; .courant(s) m/s ; .air(s), .couvert(s), .souffle(s) la réserve d'air ;
+   .jet(s, parfait) l'élan d'un coup ; .relais(L) un équipier attend au bout de la longueur L ; .passer, .arriver aux murs ; .eau, .noms, .haut, .consigne au dessin --- */
+let na = changer(bloc('natation'), [
+  ['bassin: 25, longueurs: 4,', 'bassin: 25, longueurs: TERRAIN.longueurs,'],
+  ['const NA_RIVAUX = [{ nom: "Gélule", t: 55.5 }, { nom: "Comprimé", t: 60 }, { nom: "Sirop", t: 67 }];', 'const NA_RIVAUX = TERRAIN.rivaux;'],
+  ['const lap = NA_RIVAUX[i].t / RNA.longueurs, k = Math.floor(Math.max(0, tc) / lap); return k >= RNA.longueurs ? { L: RNA.longueurs - 1, d: RNA.bassin, fini: true } : { L: k, d: RNA.bassin * (Math.max(0, tc) - k * lap) / lap, fini: false }; };',
+    'const D = TERRAIN.rival(i, Math.max(0, tc), RNA.bassin * RNA.longueurs), k = Math.floor(D / RNA.bassin + 1e-9); return k >= RNA.longueurs ? { L: RNA.longueurs - 1, d: RNA.bassin, fini: true } : { L: k, d: D - k * RNA.bassin, fini: false }; };'],
+  ['const creerNatation = graine => ({ t: 0,', 'const creerNatation = graine => ({ equipier: 0, passages: [], relais: false, vus: {}, t: 0,'],
+  ['s.v += q * s.eff * RNA.elan * Math.max(0, 1 - s.v / RNA.vlim);', 's.v += q * s.eff * RNA.elan * TERRAIN.jet(s, parfait && !premier, gesteNa) * Math.max(0, 1 - s.v / RNA.vlim);'],
+  ['      if (s.L < RNA.longueurs - 1) {\n        const parfaite', '      if (s.L < RNA.longueurs - 1 && !TERRAIN.relais(s.L)) {\n        const parfaite'],
+  ['s.touche = { dm, parfaite }; s.phase = "allonge";', 's.touche = { dm, parfaite }; s.relais = s.L < RNA.longueurs - 1; s.phase = "allonge";'],
+  ['    const arriveeNa = (s, reste) => {\n', `    // Le relais : la main touche la plaque, l'équipier plonge, réserve pleine. Bonne touche, bon plongeon ; sans touche, il part à froid.
+    const relayerNa = s => {
+      const ok = !!(s.relais && s.touche), nette = ok && s.touche.parfaite; s.passages.push(nette ? 2 : ok ? 1 : 0); if (!ok) fauteNa(s, "relais oublié"); s.d = RNA.bassin; finLongueurNa(s); if (!ok) s.lg.faute = false;
+      s.L++; s.d = 0; s.v = 0; s.o2 = 100; s.equipier++; s.relais = false; s.touche = null; s.tenu = null; s.tete = false; s.depuisResp = 0; s.nets = 0; s.c = 9; s.bras = -1; s.serie = 0;
+      s.vEntree = nette ? RNA.vPlongeon : ok ? (RNA.vPlongeon + RNA.vPlongeonMin) / 2 : RNA.vPlongeonMin; s.phase = "vol"; s.minuteur = RNA.vol * (ok ? 1 : 1.8);
+      if (nette) gesteNa(s, "Relais parfait", RNA.gCulbute); s.journal.push({ t: s.t, type: "mur", L: s.L, tc: s.tc, relais: true }); TERRAIN.passer(s, gesteNa);
+    };
+    const arriveeNa = (s, reste) => {
+` ],
+  ['      s.ptsTemps = RNA.kT * Math.max(0, RNA.ref - s.tA);\n', '      TERRAIN.arriver(s, gesteNa); s.ptsTemps = RNA.kT * Math.max(0, RNA.ref - s.tA);\n'],
+  ['s.d = RNA.volDist * (1 - Math.max(0, s.minuteur) / RNA.vol);', 's.d = RNA.volDist * (1 - Math.min(1, Math.max(0, s.minuteur) / RNA.vol));'],
+  ['s.tenu.fait = true; s.tete = true; s.resp++; s.o2 = Math.min(100, s.o2 + RNA.respGain); s.v *= 1 - RNA.respCout;', 's.tenu.fait = true; s.tete = true; s.resp++; const couvert = TERRAIN.couvert(s); if (couvert) { s.journal.push({ t: s.t, type: "couvert" }); fauteNa(s, couvert); } else s.o2 = Math.min(100, s.o2 + RNA.respGain * TERRAIN.souffle(s, gesteNa)); s.v *= 1 - RNA.respCout;'],
+  ['const trois = s.depuisResp === 3 && s.nets >= 3;', 'const trois = !couvert && s.depuisResp === 3 && s.nets >= 3;'],
+  ['s.o2 -= RNA.o2Nage * dt;', 's.o2 -= RNA.o2Nage * TERRAIN.air(s) * dt;'],
+  ['        const avant = s.d; s.d += s.v * dt;\n        if (s.o2', '        const avant = s.d; s.d += Math.max(0.1, s.v + TERRAIN.courant(s)) * dt;\n        if (s.o2'],
+  ['          if (s.d >= RNA.bassin - RNA.mur) { s.chocs++;', '          if (s.d >= RNA.bassin - RNA.mur) if (TERRAIN.relais(s.L)) { s.chocs++; relayerNa(s); } else { s.chocs++;'],
+  ['s.journal.push({ t: s.t, type: "mur", L: s.L, tc: s.tc });', 's.journal.push({ t: s.t, type: "mur", L: s.L, tc: s.tc }); TERRAIN.passer(s, gesteNa);'],
+  ['        if (s.d >= RNA.bassin - RNA.allonge) arriveeNa(', '        if (s.d >= RNA.bassin - RNA.allonge) if (s.relais) relayerNa(s); else arriveeNa('],
+  ['{ s.D = duree; s.acc', '{ s.D = duree * TERRAIN.temps; s.acc'],
+  ['const duree = opt.duree || 90, {', 'const base = opt.duree || 90, duree = Math.round(base * TERRAIN.temps), {'], ['pasNatation(s, dt, duree);', 'pasNatation(s, dt, base);'],
+  ['BONNETS = [R, G, P];', 'BONNETS = TERRAIN.rivaux.map(q => q.c), vire = () => s.L < RNA.longueurs - 1 && !TERRAIN.relais(s.L);'],
+  ['s.L < DER ?', 'vire() ?', 7],
+  ['const BONNET = Y, MAILLOT', 'const EQUIPE = [Y, P, O], MAILLOT'], ['ctx.fillStyle = BONNET; ctx.beginPath(); ctx.arc(0, 0, 6.6, haute', 'ctx.fillStyle = EQUIPE[(s.equipier + (attend ? 1 : 0)) % 3]; ctx.beginPath(); ctx.arc(0, 0, 6.6, haute'],
+  ['      function nageur() {\n', `      // Au bout d'une longueur de relais, l'équipier suivant attend sur le plot.
+      let attend = false;
+      const equipier = () => { if (!TERRAIN.relais(s.L) || LB - s.d > 11 || s.phase === "vol" || clos) return; attend = true; ctx.save(); ctx.translate(ex(-0.55), YS - 27); ctx.scale(KN, KN); posePlot(LB - s.d < 4); ctx.restore(); attend = false; };
+      function nageur() {
+        equipier();
+` ],
+  ['const u = 1 - Math.max(0, s.minuteur) / RNA.vol, h =', 'const u = 1 - Math.min(1, Math.max(0, s.minuteur) / RNA.vol), h ='],
+  ['        for (let i = 2; i >= 0; i--) rival(i);\n', '        for (let i = 2; i >= 0; i--) rival(i);\n        if (!clos) for (let i = 2; i >= 0; i--) { const f = COULOIRS[2 - i], q = rivalNa(i, s.parti ? s.tc : -1), X = s.parti ? fx(wxDe(q.L, Math.max(q.d, 1.2)), f) : fx(-0.18, f); if (X > -20 && X < W + 20) TERRAIN.nom(ctx, i, X, fy(f) - (s.parti ? 0 : 24 * f), f * 0.82, q, s.parti); }\n'],
+  ['if (x > -70 && x < W + 70) { trait(ctx, 1.4); ctx.fillStyle = Y;', 'if (TERRAIN.plaque && x > -70 && x < W + 70) { trait(ctx, 1.4); ctx.fillStyle = Y;'],
+  ['pastille(m + " m", x, YF + 17,', 'pastille(m + " m", x, YF + 25,'],
+  ['        tranche(0, -1); tranche(LB, 1);\n', '        TERRAIN.eau(ctx, { ex, s, tv, calme, YS, YF, W, LB, xv, pastille, clos });\n        tranche(0, -1); tranche(LB, 1);\n'],
+  ['"LONGUEURS", 180, 8', '"LONGUEURS", 140 - (DER - 3) * 10.5 + (DER * 21 + 17) / 2, 8'],
+  ['140 + i * 21, 15.5', '140 - (DER - 3) * 10.5 + i * 21, 15.5'], ['148.5 + i * 21, 20.5', '148.5 - (DER - 3) * 10.5 + i * 21, 20.5'],
+  ['"100 m crawl · 4 longueurs de 25 m"', 'NA_TOTAL + " m crawl · " + RNA.longueurs + " longueurs de 25 m"'],
+  ['"/4 · " + (vire() ? "virage" : "arrivée")', '"/" + RNA.longueurs + " · " + (vire() ? "virage" : s.L < DER ? "relais" : "arrivée")'],
+  ['if (s.parti) texte(ctx, rang(place) + " sur 4",', 'if (s.parti) texte(ctx, rang(place) + " sur 4" + TERRAIN.ecart(s, dj, i => { const q = rivalNa(i, s.tc); return q.L * LB + q.d; }),'],
+  ['        for (let i = 2; i >= 0; i--) { const q = rivalNa(i, s.parti ? s.tc : 0)', '        TERRAIN.haut(ctx, s, px, y0, hc * 4);\n        for (let i = 2; i >= 0; i--) { const q = rivalNa(i, s.parti ? s.tc : 0)'],
+  ['"4 LONGUEURS · 3 VIRAGES · BARRIÈRE À " + Math.round(duree) + " S"', 'RNA.longueurs + " LONGUEURS · " + TERRAIN.entete + " · BARRIÈRE À " + Math.round(duree) + " S"'],
+  ['"Le 100 mètres bain-marie", 196, 141', '"Le " + NA_TOTAL + " mètres bain-marie", 196, 141'],
+  ['Trois concurrents à battre !"', '" + TERRAIN.rivaux[0].nom + " est à battre !"'],
+  ['        else t = "Un bras après l\'autre, dans le vert";\n', '        else t = "Un bras après l\'autre, dans le vert";\n        if (!clos && s.phase === "nage" && !mur) { const q = TERRAIN.consigne(s); if (q) { t = q[0]; coul = q[1] ? "#8FF0C4" : ROSE; } }\n'],
+  ['"Dernier mur : préparez la touche"', '(s.L < DER ? "Le relais approche : préparez la touche" : "Dernier mur : préparez la touche")'],
+  ['t = "Réaction : " + virgule(s.reac, 2) + " s"; coul = s.reac <= RNA.reacBonne ? "#8FF0C4" : C;', 'if (s.equipier) { const k = s.passages[s.passages.length - 1]; t = k === 2 ? "Relais parfait : votre équipier file" : k ? "Relais passé : air plein, on repart" : "Relais sans touche : départ à froid"; coul = k === 2 ? "#8FF0C4" : k ? C : ROSE; } else { t = "Réaction : " + virgule(s.reac, 2) + " s"; coul = s.reac <= RNA.reacBonne ? "#8FF0C4" : C; }'],
+  ['          else if (e.type === "souffle")', '          else if (e.type === "couvert") vib("rate");\n          else if (e.type === "souffle")'],
+]);
+/* --- L'haltérophilie : TERRAIN.mv les mouvements (une manche chacun) ; .temps (part de la durée en plus) ; .suivre(s) la partie en cours ; .pousse(s) ce qui bouscule la barre au maintien ;
+   .juger(s, dernier) le duel avec le rival en fin de manche ; .ligne, .verbe, .consigne, .dessus au dessin --- */
+let hl = bloc('halterophilie'); { const i = hl.indexOf('    const HA_MV = ['), j = hl.indexOf('}];', i); if (i < 0 || j < 0) throw Error('HA_MV'); hl = hl.slice(0, i) + '    const HA_MV = TERRAIN.mv;' + hl.slice(j + 3); }
+hl = changer(hl, [
+  ['      return { t: 0, acc: 0, h, phase: "fiche",', '      return TERRAIN.suivre({ duels: 0, primeDuel: 0, t: 0, acc: 0, h, phase: "fiche",'], ['parfaits: 0, journal: [], fini: false };\n    };', 'parfaits: 0, journal: [], fini: false });\n    };'],
+  ['manques: [0, 0, 0], records: [0, 0, 0],', 'manques: HA_MV.map(() => 0), records: HA_MV.map(() => 0),'], ['s => s.records[0] + s.records[1] + s.records[2];', 's => s.records.reduce((a, b) => a + b, 0);'],
+  ['const mancheHalt = duree => duree / HA_MV.length;', 'const mancheHalt = duree => duree * TERRAIN.temps / HA_MV.length;'],
+  ['    const finManche = s => {\n', '    const finManche = s => {\n      TERRAIN.juger(s, s.mv >= HA_MV.length - 1);\n'],
+  ['- RHA.frein * s.vx + houleHalt(s)) * dt;', '- RHA.frein * s.vx + houleHalt(s) + TERRAIN.pousse(s)) * dt;'],
+  ['            s.y = m.bas; s.chocs++;\n', '            s.y = m.bas; if (m.bas < 0.5) s.chocs++;\n'],
+  ['const duree = opt.duree || 120, {', 'const duree = opt.duree || 120, TOT = duree * TERRAIN.temps, {'], ['s.t / duree * 10', 's.t / TOT * 10'], ['duree - s.t, duree);', 'TOT - s.t, TOT);'],
+  ['ligne(m.nom + " : " + m.reps', 'ligne(m.nom + (m.etages ? " à " + String(s.charge).replace(".", ",") + " kg : épaulez, puis jetez" : " : " + m.reps'],
+  ['String(s.charge).replace(".", ",") + " kg" + (rec ? " · record "', 'String(s.charge).replace(".", ",") + " kg") + (rec ? " · record "'],
+  ['"Répétition " + n + " : rappuyez et tenez, sans vous presser"', '(m.etages ? "Barre aux épaules : rappuyez et tenez pour jeter" : "Répétition " + n + " : rappuyez et tenez, sans vous presser")'],
+  ['(m.id === "terre" ? "Tirez" : "Poussez")', '(m.etages && s.rep ? "Jetez" : m.id === "terre" ? "Tirez" : "Poussez")'],
+  ['" s de chrono", 180, 203, 11, N);', '" s" + TERRAIN.ligne(s), 180, 203, 10.4, N);'],
+  ['texte(ctx, m.reps + " fois de suite",', 'texte(ctx, m.etages ? "épaulé, puis jeté" : m.pyramide ? "une de plus à chaque barre" : m.reps + " fois de suite",'],
+  ['ctx.roundRect((xa + xb) / 2 - 34, y - 9, 68, 17, 8.5);', '{ const l = m.pyramide ? 124 : m.etages ? 88 : 68; ctx.roundRect((xa + xb) / 2 - l / 2, y - 9, l, 17, 8.5); }'],
+  ['m.nom + (m.reps > 1 ? " ×" + m.reps : "")', 'm.nom + (m.reps > 1 && !m.etages ? " ×" + m.reps : "")'], ['m.court + " ×" + m.reps + " · barre "', 'm.court + (m.etages ? "" : " ×" + m.reps) + " · barre "'],
+  ['pastille("Répétition " + s.rep + " sur " + m.reps,', 'pastille(m.etages ? "Épaulé ! Maintenant, le jeté" : "Répétition " + s.rep + " sur " + m.reps,'],
+  ['texte(ctx, s.points + (s.points > 1 ? " points" : " point") + " · total " + kg + " kg", 180, 272, 16, C); }', 'texte(ctx, s.points + (s.points > 1 ? " points" : " point") + " · total " + kg + " kg", 180, 272, 16, C); TERRAIN.final(ctx, s); }'],
+  ['"Tenez la barre immobile : "', 'TERRAIN.consigne + " : "'],
+  ['        ctx.restore();\n        if (ph === "fiche" && !clos) fiche();\n', '        if (!clos && ph !== "fiche") TERRAIN.dessus(ctx, s, tv, calme, s.charge);\n        ctx.restore();\n        if (ph === "fiche" && !clos) fiche();\n'],
+  ['", squat " + kg(s.records[1]) + ", soulevé de terre " + kg(s.records[2]) + ")', '")'], ['" (développé " + kg(s.records[0])', '" (" + HA_MV.map((m, i) => m.nom.toLowerCase() + " " + kg(s.records[i])).join(", ")'],
+  ['"total des 3 records"', '"total des records"'],
+]);
 const F = { flipper: fichier('flipper', 'Le flipper', AIDES.concat(lignes[ligne('  const SEG = ')], fonction('chiffre'), fonction('goutte')), f), velo: fichier('velo', 'Le vélo', AIDES.concat(fonction('goutte')), v), biathlon: fichier('biathlon', 'Le biathlon', AIDES, b),
   tir: fichier('tir', 'La hotte', AIDES.concat(ICI, lignes[ligne('  const REGL = { elan')]), t), basket: fichier('basket', 'Le basket', AIDES.concat(ICI, fonction('goutte')), k2), haies: fichier('haies', 'Le sprint', AIDES, h),
   tour: fichier('tour', 'La tour', AIDES, r), twirling: fichier('twirling', 'La parade', AIDES, w), seringue: fichier('seringue', 'Le septum', AIDES, q),
   volley: fichier('volley', 'Le volley', AIDES.concat(lignes[ligne('  const SEG = ')], fonction('chiffre')), vo), penalty: fichier('penalty', 'Le penalty', AIDES.concat(ICI), pe),
-  badminton: fichier('badminton', 'Le badminton', AIDES.concat(lignes[ligne('  const SEG = ')], fonction('chiffre'), fonction('goutte')), ba), handball: fichier('handball', 'Le tir en suspension', AIDES.concat(fonction('goutte')), ha) };
+  badminton: fichier('badminton', 'Le badminton', AIDES.concat(lignes[ligne('  const SEG = ')], fonction('chiffre'), fonction('goutte')), ba), handball: fichier('handball', 'Le tir en suspension', AIDES.concat(fonction('goutte')), ha),
+  natation: fichier('natation', 'La natation', AIDES, na), halterophilie: fichier('halterophilie', "L'haltérophilie", AIDES.concat(fonction('goutte')), hl) };
 let faux = 0; for (const n in F) { const p = R + '/arcade/souvenir-' + n + '.js'; if (process.argv[2] === 'verifier') { const ok = fs.existsSync(p) && fs.readFileSync(p, 'utf8') === F[n]; if (!ok) faux++; console.log(n, ok ? 'à jour' : 'À REFAIRE'); } else { fs.writeFileSync(p, F[n]); console.log(n, Math.round(F[n].length / 1024) + ' ko'); } } process.exit(faux ? 1 : 0);
