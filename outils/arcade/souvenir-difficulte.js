@@ -2,7 +2,8 @@
 // outils/arcade/souvenir-mesures.json (vingt et un quantiles par joueur, de 0 à 100 % par pas de 5). Joueurs inventés, pas de vrais joueurs.
 // Usage : node outils/arcade/souvenir-difficulte.js mesurer <jeu,jeu|tous> [niveaux 1,2..|tous]   mesure (trois calculs à la fois, FILES pour changer) ;
 //         node outils/arcade/souvenir-difficulte.js bilan <jeu,jeu|tous>                          réussite de chaque joueur aux objectifs en place ;
-//         node outils/arcade/souvenir-difficulte.js proposer <jeu,jeu|tous>                       objectifs calculés d'après les mesures (rien n'est écrit).
+//         node outils/arcade/souvenir-difficulte.js proposer <jeu,jeu|tous>                       objectifs calculés d'après les mesures (rien n'est écrit) ;
+//         node outils/arcade/souvenir-difficulte.js appliquer <jeu,jeu|tous>                      les mêmes, écrits dans CIBLES et HAUTS de arcade/souvenir.js.
 const path = require('path'), fs = require('fs'), os = require('os'), { execFile } = require('child_process'), R = path.join(__dirname, '..', '..'), F = path.join(__dirname, 'souvenir-mesures.json');
 const [, , quoi = 'bilan', jj = 'tous', nn = 'tous'] = process.argv; global.window = global.window || {}; require(R + '/arcade/souvenir.js'); const S = window.PharmacoSouvenir, { NOMS } = require('./souvenir-joueurs.js');
 const JEUX = jj === 'tous' ? Object.keys(S.JEUX) : jj.split(','), NIV = nn === 'tous' ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : nn.split(',').map(Number), lire = () => { try { return JSON.parse(fs.readFileSync(F)); } catch (e) { return {}; } };
@@ -23,13 +24,22 @@ function bilan() {
     console.log(String(n).padStart(3) + '  objectif ' + String(c).padStart(5) + '  réussite ' + NOMS.map(p => pc(part(m[p], c))).join(' ') + ' %   excellence ' + String(h).padStart(5) + '  ' + NOMS.map(p => pc(part(m[p], h))).join(' ') + ' %   médianes ' + NOMS.map(p => String(m[p][10]).padStart(5)).join(' ')); } }
 }
 // Objectif d'un niveau : le score médian d'un joueur dont l'adresse monte d'un pas égal d'un niveau à l'autre, de FORCE[0] au premier niveau à FORCE[1] au dixième
-// (0 débutant, 1 moyen, 2 bon, 3 très bon). Quatrième étoile : une partie sur dix du très bon, l'objectif et un huitième au moins, sous le plafond du jeu.
-const FORCE = (process.env.FORCE || '0.5,2.5').split(',').map(Number), ECART = 1.12, FIN = { tennis: 1, volley: 1, bowling: 5, basket: 1, twirling: 1, labyrinthe: 1, etageres: 5, seringue: 10, tir: 10, flipper: 10, pastilles: 10, minigolf: 10, tour: 10, badminton: 10, penalty: 10 };
+// (0 débutant, 1 moyen, 2 bon, 3 très bon). Quatrième étoile : une partie sur dix du très bon, l'objectif et un seizième au moins, sous le plafond du jeu.
+const FORCE = (process.env.FORCE || '0.5,2.5').split(',').map(Number), ECART = 1.06, FIN = { tennis: 1, volley: 1, bowling: 5, basket: 1, twirling: 1, labyrinthe: 1, etageres: 5, seringue: 10, tir: 10, flipper: 10, pastilles: 10, minigolf: 10, tour: 10, badminton: 10, penalty: 10 };
+// Volley, niveau 1 : trois points gagnés plutôt que deux (choix du pharmacien, 31 décembre, avec le bowling à 80 points).
+// Tennis : quatre points du troisième au dixième niveau, l'automate se chargeant de la montée (l'échelle, de 0 à 9 points, est trop courte pour plus fin).
+const FIXE = { volley: { 0: 3 }, tennis: [3, 3, 4, 4, 4, 4, 4, 4, 4, 4] };
+// Jeux au terrain comparable d'un niveau à l'autre : l'objectif ne redescend jamais (moyenne des niveaux qui se croisent, le jeu durcissant de lui-même).
+const MONTE = ['bowling', 'tennis', 'minigolf', 'halterophilie', 'natation'];
+function monter(L, pas) { const B = []; for (const v of L) { B.push([v, 1]); while (B.length > 1 && B[B.length - 2][0] > B[B.length - 1][0]) { const [a, n] = B.pop(), [b, m] = B.pop(); B.push([(a * n + b * m) / (n + m), n + m]); } } return B.flatMap(([v, n]) => Array(n).fill(Math.round(v / pas) * pas)); }
 const MAXI = { bowling: 300, tir: 1145, labyrinthe: 1000, penalty: 1500, seringue: 1800 };
 function viser(j, m, n) {
   const med = NOMS.map(p => Math.max(1, m[p][10])); for (let i = 1; i < 4; i++) med[i] = Math.max(med[i], med[i - 1]); const f = FORCE[0] + (FORCE[1] - FORCE[0]) * n / 9, i = Math.min(2, Math.floor(f)), u = f - i, pas = FIN[j] || 50, rond = x => Math.round(x / pas) * pas;
-  const c = Math.max(pas, rond(med[i] * Math.pow(med[i + 1] / med[i], u))), h = Math.max(rond(Math.max(m['très bon'][18], m.bon[18])), rond(c * ECART), c + pas); return [c, Math.min(h, MAXI[j] || 1e9)];
+  const c = (FIXE[j] || {})[n] || Math.max(pas, rond(med[i] * Math.pow(med[i + 1] / med[i], u))), h = Math.max(rond(Math.max(m['très bon'][18], m.bon[18])), Math.floor(c * ECART / pas) * pas, c + pas); return [c, Math.min(h, MAXI[j] || 1e9)];
 }
-function proposer() { const M = lire(), C = {}, H = {}; for (const j of JEUX) { if (!M[j]) continue; const L = M[j].map((m, n) => viser(j, m, n)); C[j] = L.map(x => x[0]); H[j] = L.map(x => x[1]); console.log(j.padEnd(14) + 'avant ' + S.CIBLES[j].join(' ') + '\n' + ''.padEnd(14) + 'après ' + C[j].join(' ') + '\n' + ''.padEnd(14) + 'excel. ' + H[j].join(' ') + '   (avant ' + S.HAUTS[j].join(' ') + ')\n' + ''.padEnd(14) + 'réussite au 1er, 4e, 7e, 10e : ' + [0, 3, 6, 9].map(n => NOMS.map(p => Math.round(100 * part(M[j][n][p], C[j][n]))).join('/')).join('   ')); } return { C, H }; }
+function proposer() { const M = lire(), C = {}, H = {}; for (const j of JEUX) { if (!M[j]) continue; const L = M[j].map((m, n) => viser(j, m, n)), pas = FIN[j] || 50; C[j] = L.map(x => x[0]); if (MONTE.includes(j)) C[j] = monter(C[j], pas); H[j] = L.map((x, n) => Math.max(x[1], Math.floor(C[j][n] * ECART / pas) * pas, C[j][n] + pas)); console.log(j.padEnd(14) + 'avant ' + S.CIBLES[j].join(' ') + '\n' + ''.padEnd(14) + 'après ' + C[j].join(' ') + '\n' + ''.padEnd(14) + 'excel. ' + H[j].join(' ') + '   (avant ' + S.HAUTS[j].join(' ') + ')\n' + ''.padEnd(14) + 'réussite au 1er, 4e, 7e, 10e : ' + [0, 3, 6, 9].map(n => NOMS.map(p => Math.round(100 * part(M[j][n][p], C[j][n]))).join('/')).join('   ')); } return { C, H }; }
+function appliquer() {
+  const { C, H } = proposer(), f = R + '/arcade/souvenir.js'; let t = fs.readFileSync(f, 'utf8'); for (const [nom, N] of [['CIBLES', C], ['HAUTS', H]]) for (const j in N) { const re = new RegExp('(const ' + nom + ' = \\{[^\\n]*?\\b' + j + ': )\\[[^\\]]*\\]'); if (!re.test(t)) throw Error(nom + ' ' + j); t = t.replace(re, (_, a) => a + '[' + N[j].join(', ') + ']'); } fs.writeFileSync(f, t);
+}
 module.exports = { part, lire, S, NOMS };
-if (require.main === module) ({ mesurer, bilan, proposer })[quoi]();
+if (require.main === module) ({ mesurer, bilan, proposer, appliquer })[quoi]();
