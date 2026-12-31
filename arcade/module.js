@@ -38,7 +38,7 @@ window.PharmacoArcadeModule = function (page, scores) {
   const net = t => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " "), LI = document.createElement("dialog");
   LI.className = "arc-d arc-tl"; LI.setAttribute("aria-labelledby", "arc-lt"); page.append(LI); let choix = "";
   LI.innerHTML = '<div class="arc-lh"><h3 id="arc-lt">Trouver une borne</h3><button type="button" class="arc-vv" aria-label="Fermer">✕</button></div><input type="search" aria-label="Chercher une borne" placeholder="Un jeu, un sport, un mot : ski, puzzle…" autocomplete="off" enterkeyhint="search"><div class="arc-lf" role="group" aria-label="Filtrer les bornes"></div><p class="arc-ln" role="status"></p><ul></ul>';
-  const lq = s => LI.querySelector(s), champ = lq("input"), familles = () => { const K = scores.classements(), C = window.PharmacoClassements && window.PharmacoClassements.couleurs || []; return K && Array.isArray(K.q) ? K.q.map(([nom, B], i) => ({ nom, B, k: /^#[0-9A-F]{6}$/i.test(C[i]) ? C[i] : "#B9A6F0" })) : []; };
+  const lq = s => LI.querySelector(s), champ = lq("input"), familles = () => { const C = window.PharmacoClassements && window.PharmacoClassements.couleurs || []; return scores.disciplines().map(([nom, B], i) => ({ nom, B, k: /^#[0-9A-F]{6}$/i.test(C[i]) ? C[i] : "#B9A6F0" })); };
   function lister() {
     const F = familles(), de = n => F.find(f => f.B.includes(n)), jamais = JEUX.filter(g => !scores.niveau(g.n)), M = net(champ.value).split(" ").filter(Boolean);
     const L = JEUX.filter(g => (!choix || (choix === "jamais" ? jamais.includes(g) : (de(g.n) || {}).nom === choix)) && (t => M.every(m => t.includes(" " + m)))(" " + net([g.t, g.p, g.n, MOTS[g.n] || "", (de(g.n) || {}).nom || ""].join(" "))));
@@ -83,7 +83,7 @@ window.PharmacoArcadeModule = function (page, scores) {
   }
   const records = () => '<div class="gr">' + JEUX.map(g => { const x = scores.table(g.n)[0]; return '<button type="button" data-n="' + g.n + '"' + (x && moi(x[0]) ? ' class="moi"' : "") + '><img src="' + image(g.n) + '" alt="" loading="lazy" width="46" height="46"><span>' + (x ? "<b>" + ini(x[0]) + " " + fr(x[1]) + "</b>" : '<b class="li">À prendre</b>') + g.t + "</span></button>"; }).join("") + "</div>";
   const coupes = () => { const C = scores.championnat(); return "<h3>Championnat des coupes</h3><p>Somme des meilleurs totaux sur les treize coupes</p>" + (C.length ? barres(C, x => x[1], C[0][1], x => fr(x[1])) : vide("Aucune coupe courue pour l'instant.")); };
-  // Classements (arcade/classements.js, session statistiques) : facultatif. Sans ce fichier, ou si le serveur n'envoie pas k, le palmarès ci-dessous reste.
+  // Classements (arcade/classements.js, session statistiques) : facultatif. Sans ce fichier, ou sans joueur connecté (le serveur n'envoie alors pas k), le palmarès ci-dessous reste.
   let CL = null; try { CL = window.PharmacoClassements ? window.PharmacoClassements(pan, scores, { semaine, coupes }) : null; } catch (e) { console.error(e); }
   const enCL = () => Boolean(CL && scores.commun() && scores.classements());
   function dessiner() {
@@ -91,7 +91,7 @@ window.PharmacoArcadeModule = function (page, scores) {
     // Serveur jamais joint : rien de l'équipe n'est affirmé (aucune place libre annoncée), seuls restent les scores de l'appareil.
     if (!scores.commun()) { pan.innerHTML = ko("Le tableau de l'équipe ne répond pas. Vous pouvez jouer : les scores restent sur cet appareil.") + '<div class="arc-g">' + R("Les scores de cet appareil", "Touchez une borne pour voir le détail"); return; }
     const etat = scores.frais() ? "" : ko("Le tableau de l'équipe ne répond pas : voici le dernier relevé reçu."); if (enCL()) try { CL.dessiner(etat); return; } catch (e) { console.error(e); CL = null; } // un défaut des classements rend le palmarès simple
-    pan.innerHTML = etat
+    pan.innerHTML = etat + (CL && !scores.joueur() ? '<div class="arc-ko arc-cx">Connectez-vous pour voir les disciplines, les médailles et les badges.<div class="arc-bt"><button type="button" data-a="connecter">Me connecter</button></div></div>' : "")
       + '<div class="arc-g"><section class="nuit"><h3>Grand chelem</h3><p>Meilleur niveau sur chaque borne, ' + SUR + " points au plus</p>" + chelem() + "</section>"
       + '<section class="cl">' + coupes() + "</section>"
       + '<section class="cl" style="grid-column:1/-1">' + (semaine() || vide("Le classement de la semaine n'est pas disponible.")) + "</section>"
@@ -109,6 +109,7 @@ window.PharmacoArcadeModule = function (page, scores) {
   D.addEventListener("click", e => { if (e.target === D) D.close(); });
   pan.addEventListener("click", e => {
     const re = e.target.closest('[data-a="relire"]'); if (re) { re.textContent = "Lecture…"; re.setAttribute("aria-disabled", "true"); palmares(true).then(niveaux); return; }
+    if (e.target.closest('[data-a="connecter"]')) { location.hash = "#pharmacomeeple"; return; }
     const b = e.target.closest("button[data-n]"); if (!b) return; const g = JEUX.find(x => x.n === b.dataset.n), T = scores.table(g.n);
     D.setAttribute("aria-label", "Meilleurs scores : " + g.t);
     D.innerHTML = '<h3>' + g.t + "</h3>" + (T.length ? "<ol>" + T.map((x, k) => { const m = MED[4 - x[3]]; return "<li" + moi(x[0]) + "><i>" + (k + 1) + "</i><b>" + ini(x[0]) + "</b><small>niveau " + Number(x[2]) + (m ? ", " + m[0].toLowerCase() : "") + "</small><em>" + fr(x[1]) + "</em></li>"; }).join("") + "</ol>" : vide("Aucun score : le premier sera le bon.")) + '<div class="arc-bt"><button type="button" data-a="jouer">Jouer à cette borne</button><button type="button" data-a="fermer">Fermer</button></div>';
