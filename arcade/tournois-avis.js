@@ -1,6 +1,6 @@
-/* Avis de poule à l'accueil (demande du pharmacien, 31 décembre) : un joueur connecté placé dans la poule d'un tournoi publié en est informé
+/* Avis à l'accueil (demandes du pharmacien, 31 décembre) : tour d'élimination à jouer, défi à relever (api/_defis.js), et avis de poule : un joueur connecté placé dans la poule d'un tournoi publié en est informé
    au-dessus de l'affiche de la salle d'arcade, avec un lien vers son tournoi. Un brouillon ne prévient personne. L'avis part quand ses essais
-   de poule sont joués, à la fin des poules, ou s'il se retire. Chargé par jeux-carrousel.js, seulement si un tournoi est annoncé ou en poules.
+   de poule sont joués, à la fin des poules, ou s'il se retire. Chargé par jeux-carrousel.js, seulement si un tournoi est annoncé ou en cours, ou si un défi est ouvert.
    Le serveur décide de tout (action « tournois », lecture seule) : rien n'est gardé sur l'appareil. */
 window.PharmacoTournoisAvis = (() => {
   "use strict";
@@ -8,25 +8,30 @@ window.PharmacoTournoisAvis = (() => {
   const jour = d => new Date(d + "T12:00:00Z").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).replace(/ 1 /, " 1er "), suite = L => (L.length > 1 ? L.slice(0, -1).join(", ") + " et " : "") + L[L.length - 1];
   const CSS = `.tn-av{display:grid;gap:10px;width:100%;max-width:58ch;margin:18px 0 0;font:600 .92rem/1.3 var(--display,sans-serif)}.tn-av[hidden]{display:none}
 .tn-av a{display:flex;align-items:center;gap:12px;min-height:44px;padding:12px 14px;border:4px solid #26076D;border-radius:18px;color:#26076D;background:#FFF3B8;box-shadow:6px 6px 0 var(--shadow,#0003);text-decoration:none}
-.tn-av b{display:block;margin-bottom:3px;font:400 1.25rem/1.05 "Lilita One",var(--display,sans-serif);text-wrap:balance}.tn-av span{flex:1;min-width:0;overflow-wrap:anywhere}.tn-av svg{flex:none;width:34px}
+.tn-av b{display:block;margin-bottom:3px;font:400 1.25rem/1.05 "Lilita One",var(--display,sans-serif);text-wrap:balance}.tn-av .tn-to{margin:0 0 2px;font:800 1em/1.3 var(--display,sans-serif)}.tn-av span{flex:1;min-width:0;overflow-wrap:anywhere}.tn-av svg{flex:none;width:34px}
 .tn-av em{flex:none;padding:10px 14px 11px;border-radius:13px;font:400 1.08rem/1 "Lilita One",var(--display,sans-serif);color:#fff;background:#26076D}.tn-av a:focus-visible{outline:3px solid #EC7739;outline-offset:4px}@media(max-width:380px){.tn-av svg{display:none}}`;
   const COUPE = '<svg viewBox="0 0 34 38" aria-hidden="true"><path d="M8 7H3c0 8 3 11 8 12M26 7h5c0 8-3 11-8 12" fill="none" stroke="#7A4306" stroke-width="3"/><path d="M7 3h20v10c0 7-4 11-10 11S7 20 7 13z" fill="#E3A92B" stroke="#7A4306" stroke-width="2"/><path d="M15 24h4v6h-4z" fill="#7A4306"/><path d="M9 30h16v5H9z" fill="#26076D"/></svg>';
   let el = null, numero = 0, der = 0;
+  const quand = t => { const d = new Date(t), o = { timeZone: "Europe/Paris" }; return d.toLocaleDateString("fr-FR", { ...o, weekday: "long", day: "numeric", month: "long" }).replace(/ 1 /, " 1er ") + " à " + d.toLocaleTimeString("fr-FR", { ...o, hour: "numeric", minute: "2-digit" }).replace(":", " h "); }, reste = t => t.jouer.reduce((a, e) => a + e.reste, 0), encore = n => "Encore " + n + " essai" + (n > 1 ? "s" : "") + " à jouer, jusqu'au ";
+  // Élimination : le duel du joueur au tour en cours (petite finale comprise), s'il lui reste des essais, ou s'il passe le tour sans jouer.
+  const duel = t => { const T = t.phase === "tour" && t.tours && t.tours[t.t]; if (!T) return null; const pf = T.pf && T.pf.moi, d = pf ? T.pf : T.m.find(x => x.moi); return d && (!d.b || reste(t)) ? { nom: pf ? "Petite finale" : T.nom, au: T.au, contre: d.b && (d.moi === "a" ? d.b : d.a) } : null; };
   function texte(t) {
+    const d = duel(t); if (d) return "<b class=\"tn-to\">" + h(d.nom) + "</b>" + (d.contre ? (d.contre === "???" ? "" : "Contre " + h(d.contre) + ". ") + encore(reste(t)) + jour(d.au) + " au soir." : "Vous passez ce tour sans jouer. Le suivant commence après le " + jour(d.au) + ".");
     const P = t.poule, A = P ? P.avec.filter(i => i !== "???") : [], ou = P ? "Vous êtes en poule " + P.n + (A.length ? " avec " + suite(A.map(h)) : "") + ". " : "";
     if (t.phase === "inscriptions") return (ou || "Vous participez : votre poule sera fixée au premier jour. ") + "Premier essai le " + jour(t.d) + ".";
-    const n = t.jouer.reduce((a, e) => a + e.reste, 0); return ou + "Encore " + n + " essai" + (n > 1 ? "s" : "") + " à jouer, jusqu'au " + jour(t.finP) + " au soir.";
+    return ou + encore(reste(t)) + jour(t.finP) + " au soir.";
   }
   async function lire() {
-    const no = ++numero, A = window.PharmacoAcces, m = A && A.identite && A.identite(), code = m && A.code && A.code(); der = Date.now(); let L = [];
+    const no = ++numero, A = window.PharmacoAcces, m = A && A.identite && A.identite(), code = m && A.code && A.code(); der = Date.now(); let L = [], F = [];
     if (code) try {
       const r = await fetch("/api/arcade", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "tournois", code, prenom: m.pseudo }) }); if (r.status >= 500) return;
-      const j = r.ok ? await r.json() : {}; L = (j.o || []).filter(t => t.moi && (t.phase === "inscriptions" || t.phase === "poules" && t.jouer.some(e => e.reste))).sort((a, b) => (a.d < b.d ? -1 : 1));
+      const j = r.ok ? await r.json() : {}; L = (j.o || []).filter(t => t.moi && (t.phase === "inscriptions" || t.phase === "poules" && reste(t) || duel(t))).sort((a, b) => (a.d < b.d ? -1 : 1));
+      F = (j.f && j.f.L || []).filter(d => !d.fini && d.reste && d.recu); // défis à relever
     } catch (e) { return; } // panne passagère : l'avis déjà affiché reste
-    if (no !== numero) return; const p = q(".hero .jc-une") || q(".hero .pensee"); if (!p || !L.length && !el) return;
+    if (no !== numero) return; const p = q(".hero .jc-une") || q(".hero .pensee"); if (!p || !L.length && !F.length && !el) return;
     if (!el) { const s = document.createElement("style"); s.textContent = CSS; document.head.append(s); el = document.createElement("div"); el.className = "tn-av"; el.setAttribute("role", "status"); }
     if (!el.isConnected) p.insertAdjacentElement(p.matches(".jc-une") ? "beforebegin" : "afterend", el);
-    el.innerHTML = L.map(t => '<a href="#arcade">' + COUPE + "<span><b>" + h(t.nom) + "</b>" + texte(t) + "</span><em>" + (t.phase === "poules" ? "Jouer" : "Voir") + "</em></a>").join(""); voir();
+    el.innerHTML = L.map(t => '<a href="#arcade">' + COUPE + "<span><b>" + h(t.nom) + "</b>" + texte(t) + "</span><em>" + (reste(t) ? "Jouer" : "Voir") + "</em></a>").concat(F.map(d => '<a href="#arcade">' + COUPE + "<span><b>" + (d.contre === "???" ? "Un défi vous attend" : h(d.contre) + (d.echelle ? " vise votre place" : " vous défie")) + "</b>" + (d.echelle ? "Défi d'échelle. " : "") + encore(d.reste) + quand(d.fin) + ".</span><em>Jouer</em></a>")).join(""); voir();
   }
   const voir = () => { if (el) el.hidden = !accueil() || !el.firstChild; };
   addEventListener("pharmaco-joueur", () => { if (el) el.innerHTML = ""; voir(); lire(); });

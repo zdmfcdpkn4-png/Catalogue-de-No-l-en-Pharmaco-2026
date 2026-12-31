@@ -11,6 +11,7 @@
 //   puis deuxième, puis troisième essai, puis meilleure tête de série. Un absent perd ; deux absents : la meilleure tête de série passe.
 //   Tirage : deux joueurs d'une même poule ne se retrouvent pas au premier tour quand c'est possible.
 // uid : empreinte du nom de liste (elle suit un changement de pseudo), à défaut la clé de la fiche ; jamais servie à la page.
+const Defis = require('./_defis.js');
 const ESSAIS = 3, MIN = 4, MAX = 64, QUALIFIES = 16, STOCK = 12, GRACE = 30 * 60000;
 // Bornes au tirage fixe commun (PharmacoSocle.graineNiveau) : la même épreuve pour tous. Le banc vérifie cette liste contre arcade/jeux/.
 const BORNES = 'arc badminton blisters bobsleigh caisses chariots curling escalade etageres haies halterophilie patinage penalty sautski seringue serpent tour velo voile'.split(' ');
@@ -69,20 +70,22 @@ function calculer(T, jour) {
   const tete = new Map(S.map((x, i) => [x.u, i])), m = 2 ** nt, L = places(m).map(x => S[x - 1] || null), duel = [];
   for (let i = 0; i < m; i += 2) duel.push(L[i] && L[i + 1] && tete.get(L[i].u) > tete.get(L[i + 1].u) ? [L[i + 1], L[i]] : [L[i] || L[i + 1], L[i] ? L[i + 1] : null]);
   for (const x of duel) if (x[1] && x[0].p === x[1].p) { const y = duel.filter(y => y !== x && y[1] && y[1].p !== x[0].p && y[0].p !== x[1].p).sort((a, b) => Math.abs(tete.get(a[1].u) - tete.get(x[1].u)) - Math.abs(tete.get(b[1].u) - tete.get(x[1].u)))[0]; if (y) [x[1], y[1]] = [y[1], x[1]]; }
-  let M = duel.map(([a, b]) => [a.u, b && b.u]); R.tours = []; R.phase = 'fini';
+  let M = duel.map(([a, b]) => [a.u, b && b.u]); R.tours = []; R.phase = 'fini'; let M3 = null; // petite finale : les deux perdants des demi-finales, s'ils sont deux
+  const perdant = d => (d.g === d.a ? d.b : d.a);
   for (let t = 0; t < nt; t++) {
     const du = plus(finP, 1 + t * T.dt), au = plus(du, T.dt - 1), clos = jour > au, rang = nt - 1 - t;
-    const D = M.map(([a, b]) => {
+    const dueler = ([a, b]) => {
       const x = essais(T, a, 't' + t), y = b && essais(T, b, 't' + t), d = { a, b, x, y, g: null, ff: false };
       if (!b) d.g = a; else if (clos) { d.ff = !x || !y; const c = x && y ? [0, 1, 2].reduce((r, i) => r || (x[i] || 0) - (y[i] || 0), 0) : x ? 1 : y ? -1 : 0; d.g = c > 0 ? a : c < 0 ? b : tete.get(a) < tete.get(b) ? a : b; }
       return d;
-    });
-    R.tours.push({ nom: TOURS[rang], borne: T.f[rang], du, au, clos, D });
+    }, D = M.map(dueler);
+    R.tours.push({ nom: TOURS[rang], borne: T.f[rang], du, au, clos, D, ...(M3 && !rang ? { P: dueler(M3) } : {}) });
     if (!clos) { R.phase = 'tour'; R.t = t; return R; }
     if (t < nt - 1) M = Array.from({ length: D.length / 2 }, (_, i) => [D[2 * i].g, D[2 * i + 1].g]);
+    if (T.pf && rang === 1) { const X = D.map(perdant).filter(Boolean); if (X.length === 2) M3 = X; }
   }
-  const perdant = d => (d.g === d.a ? d.b : d.a), der = R.tours[nt - 1].D[0];
-  R.podium = [[der.g], [perdant(der)], nt > 1 ? R.tours[nt - 2].D.map(perdant).filter(Boolean) : []];
+  const der = R.tours[nt - 1].D[0], P3 = R.tours[nt - 1].P;
+  R.podium = P3 ? [[der.g], [perdant(der)], [P3.g], [perdant(P3)]] : [[der.g], [perdant(der)], nt > 1 ? R.tours[nt - 2].D.map(perdant).filter(Boolean) : []];
   return R;
 }
 
@@ -91,16 +94,17 @@ function aJouer(T, R, uid, J) {
   const un = (cle, borne, niveau) => { const L = (T.a && T.a[uid] && T.a[uid][cle]) || [], x = essais(T, uid, cle); return { cle, borne, niveau, reste: ESSAIS - L.length, mieux: x ? x[0] : null }; };
   if (!T.i[uid] || J.vrai !== J.jeu && (R.phase === 'poules' ? J.vrai > R.finP : R.phase === 'tour' && J.vrai > R.tours[R.t].au)) return [];
   if (R.phase === 'poules') return T.b.map((b, e) => un('p' + e, b, T.nb));
-  if (R.phase === 'tour') { const t = R.tours[R.t], d = t.D.find(x => x.a === uid || x.b === uid); return d && d.b ? [un('t' + R.t, t.borne, T.nf)] : []; }
+  if (R.phase === 'tour') { const t = R.tours[R.t], d = t.D.concat(t.P || []).find(x => x.a === uid || x.b === uid); return d && d.b ? [un('t' + R.t, t.borne, T.nf)] : []; }
   return [];
 }
 
 // Vue d'un tournoi, en initiales. Pendant un tour, le score de l'adversaire reste caché (« a joué » ou non) : l'ordre de passage n'avantage personne.
 function voir(S, id, T, J, uid, admin) {
   const R = calculer(T, J.jeu), ini = u => (u ? iniDe(S, T, u) : null), tirage = admin || R.phase !== 'inscriptions';
-  const v = { id, nom: T.n, phase: R.phase, d: T.d, finP: R.finP, fin: R.fin, dt: T.dt, bornes: T.b, finales: T.f, nb: T.nb, nf: T.nf, q: T.q, n: R.n, inscrits: Object.keys(T.i).map(ini).sort(), essais: ESSAIS };
+  const v = { id, nom: T.n, phase: R.phase, d: T.d, finP: R.finP, fin: R.fin, dt: T.dt, bornes: T.b, finales: T.f, nb: T.nb, nf: T.nf, pf: Boolean(T.pf), q: T.q, n: R.n, inscrits: Object.keys(T.i).map(ini).sort(), essais: ESSAIS };
   if (tirage && R.phase !== 'annule' && R.n) v.poules = R.P.map((P, p) => ({ q: R.qualifies[p], l: (R.rangs ? R.rangs[p] : P.map(u => ({ u, v: 0, s: 0, j: 0 }))).map(x => [ini(x.u), x.v, x.s, x.j, uid && x.u === uid ? 1 : 0]) }));
-  if (R.tours) v.tours = R.tours.map(t => ({ nom: t.nom, borne: t.borne, du: t.du, au: t.au, clos: t.clos, m: t.D.map(d => ({ a: ini(d.a), b: ini(d.b), x: d.x && (t.clos || d.a === uid || admin) ? d.x[0] : null, y: d.y && (t.clos || d.b === uid || admin) ? d.y[0] : null, ja: Boolean(d.x), jb: Boolean(d.y), g: d.g ? (d.g === d.a ? 'a' : 'b') : null, ff: d.ff, moi: uid ? (d.a === uid ? 'a' : d.b === uid ? 'b' : '') : '' })) }));
+  const duel = (d, clos) => ({ a: ini(d.a), b: ini(d.b), x: d.x && (clos || d.a === uid || admin) ? d.x[0] : null, y: d.y && (clos || d.b === uid || admin) ? d.y[0] : null, ja: Boolean(d.x), jb: Boolean(d.y), g: d.g ? (d.g === d.a ? 'a' : 'b') : null, ff: d.ff, moi: uid ? (d.a === uid ? 'a' : d.b === uid ? 'b' : '') : '' });
+  if (R.tours) v.tours = R.tours.map(t => ({ nom: t.nom, borne: t.borne, du: t.du, au: t.au, clos: t.clos, m: t.D.map(d => duel(d, t.clos)), ...(t.P ? { pf: duel(t.P, t.clos) } : {}) }));
   if (R.podium) v.podium = R.podium.map(L => L.map(ini));
   if (R.phase === 'tour') { v.t = R.t; v.tour = { nom: R.tours[R.t].nom, au: R.tours[R.t].au }; }
   if (uid) {
@@ -145,6 +149,7 @@ function joueur(S, b, q, date) {
 // Effacer une personne (administration, ou fiche restée longtemps sans jouer) : avant le premier jour, son inscription disparaît ; ensuite sa place
 // devient anonyme, scores compris, pour que ni le tirage ni les résultats des autres ne bougent. uid : f.u, à défaut la clé de sa fiche.
 function oublier(S, uid, date) {
+  Defis.oublier(S, uid);
   for (const T of Object.values(S.o || {})) {
     if (!T.i[uid]) continue; if (jours(date).vrai < T.d) { delete T.i[uid]; continue; }
     let k = 1; while (T.i['~' + k]) k++; const x = '~' + k, ch = u => (u === uid ? x : u);
@@ -165,7 +170,7 @@ function reglages(c, J, OUVRE) {
   if (!B(c.b, 1, 5) || new Set(c.b).size !== c.b.length || !B(c.f, 4, 4)) return 'bornes';
   if (c.b.some(n => module.exports.ouvre(n) > c.d) || c.f.some(n => module.exports.ouvre(n) > plus(c.d, c.dp))) return 'fermee'; // borne pas encore libérée au premier jour des poules, ou de l'élimination (au plus tôt : le nombre de tours dépend des inscriptions)
   if (!entier(c.nb, 1, 10) || !entier(c.nf, 1, 10)) return 'niveau';
-  return { n: nom, d: c.d, dp: c.dp, dt: c.dt, np: c.np, q: c.q, b: c.b, f: c.f, nb: c.nb, nf: c.nf };
+  return { n: nom, d: c.d, dp: c.dp, dt: c.dt, np: c.np, q: c.q, b: c.b, f: c.f, nb: c.nb, nf: c.nf, ...(c.pf === true ? { pf: true } : {}) };
 }
 function administrer(S, t, date, OUVRE, id, graine) {
   const J = jours(date), O = S.o || (S.o = {}), T = typeof t.id === 'string' && Object.hasOwn(O, t.id) ? O[t.id] : null, qui = i => { const e = Object.entries(S.j).find(([, f]) => f.i && f.i === i); return e && { k: e[0], u: e[1].u }; };
@@ -174,7 +179,7 @@ function administrer(S, t, date, OUVRE, id, graine) {
   if (t.faire === 'supprimer') { delete O[t.id]; return { ok: {} }; }
   if (t.faire === 'publier' && J.vrai >= T.d) return { e: 'date' };
   if (T.e === 'p' && J.vrai >= T.d) return { e: 'commence' }; // un tournoi commencé ne se modifie plus : seulement supprimer
-  if (t.faire === 'modifier') { const c = reglages(t.conf, J, OUVRE); if (typeof c === 'string') return { e: c }; if (c.np !== T.np) delete T.m; Object.assign(T, c); return { ok: {} }; }
+  if (t.faire === 'modifier') { const c = reglages(t.conf, J, OUVRE); if (typeof c === 'string') return { e: c }; if (c.np !== T.np) delete T.m; delete T.pf; Object.assign(T, c); return { ok: {} }; }
   if (t.faire === 'publier') { T.e = 'p'; return { ok: {} }; }
   if (t.faire === 'retirer-annonce') { T.e = 'b'; return { ok: {} }; }
   if (t.faire === 'tirer') { delete T.m; T.g = graine; return { ok: {} }; }

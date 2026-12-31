@@ -1,6 +1,6 @@
 /* Tournois de l'arcade (arcade/tournois.js). Boutons et reliefs : variables de la session design (--vj doré, --vv violet, --vc clair, --oj… au repos, --bj… enfoncés). */
 .tn{margin-top:14px;display:grid;gap:12px}.tn[hidden]{display:none}
-.tn article{padding:16px;border:3px solid var(--n);border-radius:20px;background:radial-gradient(90% 120% at 15% 0,#5A2BC0,#1A0550);color:#FFFBF2}
+.tn article{padding:16px;border:3px solid var(--n);border-radius:20px;background:#1A0550 radial-gradient(90% 120% at 15% 0,#5A2BC0,#1A0550);color:#FFFBF2}
 .tn h3{margin:2px 0 6px;font:400 1.6rem/1.1 var(--ti);color:#FFE27A;letter-spacing:0;text-transform:none}.tn p{margin:0;max-width:62ch}.tn .tn-p{font-weight:800;color:#D9CEF7}.tn-m:empty{display:none}.tn .tn-m{margin-top:10px;color:#FFE27A}
 .tn ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
 .tn article li{display:grid;grid-template-columns:46px 1fr auto;gap:10px;align-items:center;padding:8px;border-radius:14px;background:rgba(255,255,255,.09)}.tn li img{width:46px;height:50px;object-fit:cover;border-radius:8px}.tn li b{display:block;font:400 1.1rem/1.15 var(--ti)}.tn li small{display:block;margin-top:2px;font-size:.88rem;line-height:1.25}
@@ -16,4 +16,9 @@
 .arc .arc-d .tn-pd{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 16px;padding:0;text-align:center}.arc .arc-d .tn-pd li{display:block;padding:10px 4px;border:2px solid var(--n);border-radius:12px;font-size:.88rem;background:#fff;color:#26076D}.arc .arc-d .tn-pd li:first-child{background:#ECD567}.tn-pd b{display:block;font:400 1.3rem/1.15 var(--ti)}
 .tn-r{margin:0 0 12px;padding-left:1.2em}.tn-r li{margin-bottom:6px}.tn-f{display:flex;gap:10px;margin:14px 0}.tn-f input{width:5em;min-height:48px;padding:4px 10px;border:3px solid var(--n);border-radius:12px;font:400 1.5rem/1 var(--ti);text-transform:uppercase;text-align:center}
 .ja #ja-hs>.tn-e{width:min(620px,100%)}.tn-e p{max-width:46ch;margin:0 auto 12px;font:600 1.05rem/1.4 "Bricolage Grotesque",sans-serif}.ja #ja-hs .tn-e .gr{font-family:var(--ti);margin:.1em auto}.tn-e .tn-s{color:#FF9BD8}.tn-e .tn-m{color:#FFE27A}
+.tn-pf h4{min-height:0!important}
+.df-t{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}.df-t .tn-b{margin:0}.tn article.df li p{margin:0}.tn .df h4{margin:14px 0 0;font:400 1.1rem/1.2 var(--ti);color:#FFE27A;letter-spacing:0;text-transform:none}.df-a{display:flex;flex-direction:column;gap:6px}
+.tn article .fi{grid-template-columns:46px 1fr}.tn .fi b{display:inline}
+.df-f{display:grid;gap:12px;margin:12px 0}.df-f label{font-weight:800}.df-f select{display:block;width:100%;min-height:48px;margin-top:4px;padding:6px 10px;border:3px solid var(--n);border-radius:12px;background:#fff;color:#26076D;font:inherit;font-size:16px}
+.arc .arc-d .df-e{list-style:none;margin:12px 0;padding:0;display:grid;gap:6px}.arc .arc-d .df-e li{display:grid;grid-template-columns:2.4em 1fr auto;gap:10px;align-items:center;min-height:62px;padding:5px 10px 9px 12px;border:2px solid var(--n);border-radius:12px;background:#fff;color:#26076D}.arc .arc-d .df-e li.moi{background:#F8EFC0}.df-e b{font:400 1.2rem/1 var(--ti)}.df-e small{font-size:.86rem}
 @media(max-width:420px){.tn article{padding:14px 12px}.tn article li{grid-template-columns:40px 1fr auto;gap:8px}.tn li img{width:40px;height:44px}.arc .tn li .tn-j{padding:8px 14px}}

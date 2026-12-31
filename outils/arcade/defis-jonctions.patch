@@ -1,0 +1,83 @@
+diff --git a/api/arcade.js b/api/arcade.js
+index cf8419d..e296439 100644
+--- a/api/arcade.js
++++ b/api/arcade.js
+@@ -32,6 +32,7 @@ const fs = require('fs');
+ const path = require('path');
+ const { get, put } = require('@vercel/blob');
+ const Restreint = require('./_restreint.js');
++const Defis = require('./_defis.js'); // défis entre deux joueurs et échelle (31 décembre) : clé facultative f du magasin
+ const Tournois = require('./_tournois.js'); // tournois à poules et élimination (31 décembre) : clé facultative o du magasin
+ 
+ const FILE = 'arcade.json';
+@@ -77,7 +78,7 @@ async function lireSalle() {
+   const r = await get(FILE, LECTURE);
+   if (!r || r.statusCode !== 200) return { S: vide(), etag: null };
+   const S = JSON.parse((await new Response(r.stream).text()) || 'null') || vide();
+-  return { S: { j: S.j || {}, t: S.t || {}, x: Array.isArray(S.x) ? S.x : [], d: S.d || {}, ...(S.o ? { o: S.o } : {}), ...(Array.isArray(S.h) ? { h: S.h } : {}) }, etag: etiquette(r.blob.etag) };
++  return { S: { j: S.j || {}, t: S.t || {}, x: Array.isArray(S.x) ? S.x : [], d: S.d || {}, ...(S.o ? { o: S.o } : {}), ...(S.f ? { f: S.f } : {}), ...(Array.isArray(S.h) ? { h: S.h } : {}) }, etag: etiquette(r.blob.etag) };
+ }
+ function ecrireSalle(S, etag) {
+   const opts = { access: 'private', contentType: 'application/json', cacheControlMaxAge: 60 };
+@@ -161,9 +162,11 @@ const classer = (S, jour) => {
+   return { q: disciplines(jour), j: J.sort((a, b) => som(b[1]) - som(a[1]) || b[10] - a[10]).map(x => [...x.slice(0, 10), x[11], R.map((l, n) => rang(x[12], n))]), r: R, e: E,
+     d: D.slice(-14).map(d => [d, S.d[d].p]), n: [Object.values(S.j).filter(x => Object.keys(x.s || {}).length).length, D.reduce((t, d) => t + S.d[d].p, 0)] };
+ };
+-const vue = (S, jour) => ({ t: tables(S), g: grand(S), c: championnat(S), w: semaine(S, jour), q: disciplines(jour), ...(S.o ? { o: Tournois.vue(S, handler.maintenant()) } : {}) });
++const vue = (S, jour) => ({ t: tables(S), g: grand(S), c: championnat(S), w: semaine(S, jour), q: disciplines(jour), ...(S.o ? { o: Tournois.vue(S, handler.maintenant()) } : {}), ...(Defis.ouverts(S, handler.maintenant()) ? { y: 1 } : {}) }); // y : un défi attend quelqu'un
+ // Détails de chaque joueur (k) : pour un joueur connecté seulement (choix du pharmacien, 31 décembre), jamais dans la lecture publique.
+ const vueJoueur = (S, jour) => ({ ...vue(S, jour), k: classer(S, jour) });
++// Tournois (o), défis et échelle (f) d'un joueur connecté.
++const pour = (S, date, uid) => ({ o: Tournois.vue(S, date, uid), f: Defis.vue(S, date, uid, Tournois) });
+ const refusee = (S, i) => REFUS.includes(i) || S.x.includes(i);
+ // Initiales déjà portées par un autre joueur, sur sa fiche ou sur une ligne d'un tableau.
+ const prise = (S, i, k) => Object.entries(S.j).some(([q, x]) => q !== k && x.i === i) || Object.values(S.t).some(L => L.some(x => x[0] === i && x[4] !== k));
+@@ -233,13 +236,13 @@ const handler = async (req, res) => {
+     if (b.action === 'stats') { const S = (await lireSalle()).S, f = S.j[sienne(S, qui)] || {}; return res.status(200).json({ s: f.s || {}, ...(f.i ? { i: f.i } : {}), ...(f.h ? { h: f.h } : {}) }); }
+ 
+     // Tournois : lecture (« tournois »), puis inscription, retrait, essai lancé, résultat (api/_tournois.js).
+-    if (b.action === 'tournois') { const S = (await lireSalle()).S; return res.status(200).json({ o: Tournois.vue(S, handler.maintenant(), Tournois.uidDe(qui)) }); }
+-    if (Tournois.ACTIONS.includes(b.action)) {
++    if (b.action === 'tournois') { const S = (await lireSalle()).S; return res.status(200).json(pour(S, handler.maintenant(), Tournois.uidDe(qui))); }
++    if (Tournois.ACTIONS.includes(b.action) || Defis.ACTIONS.includes(b.action)) {
+       const date = handler.maintenant(), i = b.initiales === undefined ? '' : String(b.initiales).toUpperCase(); if (i && !INITIALES.test(i)) return res.status(400).json({ error: 'initiales' });
+       const r = await modifier(S => {
+         suivre(S, qui);
+-        if (b.action === 'inscrire' && !(S.j[k] && S.j[k].i) && i) { if (refusee(S, i)) return { fin: () => ({ e: 'initiales' }) }; if (prise(S, i, k)) return { fin: () => ({ e: 'prises' }) }; if (S.j[k] || Object.keys(S.j).length < MAX_JOUEURS) fiche(S, qui).i = i; }
+-        const x = Tournois.joueur(S, b, qui, date); return x.e ? { fin: () => x } : { ok: () => ({ o: Tournois.vue(S, date, Tournois.uidDe(qui)), ...(x.ok === true ? {} : x.ok) }) };
++        if (['inscrire', 'defier', 'rejoindre'].includes(b.action) && !(S.j[k] && S.j[k].i) && i) { if (refusee(S, i)) return { fin: () => ({ e: 'initiales' }) }; if (prise(S, i, k)) return { fin: () => ({ e: 'prises' }) }; if (S.j[k] || Object.keys(S.j).length < MAX_JOUEURS) fiche(S, qui).i = i; }
++        const x = Defis.ACTIONS.includes(b.action) ? Defis.agir(S, b, qui, date, Tournois) : Tournois.joueur(S, b, qui, date); return x.e ? { fin: () => x } : { ok: () => ({ ...pour(S, date, Tournois.uidDe(qui)), ...(x.ok === true ? {} : x.ok) }) };
+       });
+       return r.e ? res.status(400).json({ error: r.e }) : res.status(200).json(r);
+     }
+diff --git a/jeux-carrousel.js b/jeux-carrousel.js
+index 88c6ac8..823ff09 100644
+--- a/jeux-carrousel.js
++++ b/jeux-carrousel.js
+@@ -22,7 +22,7 @@
+ (() => {
+   if (/[?&]arcade=non\b/.test(location.search)) return;
+   const ANNONCE = Date.UTC(2026, 11, 31, 23), OUVRE = Date.UTC(2027, 0, 5, 23), API = "/api/arcade", CLE = "pm-arcade-scores", NB = 20;
+-  let T = {}, G = [], C = [], S7 = null, K = null, Q = [], O = [], pourQui = "", commun = false, frais = false, ecart = null, demande = 0, une = null, annonce = false, ouvert = false, pose = false;
++  let T = {}, G = [], C = [], S7 = null, K = null, Q = [], O = [], Y = 0, pourQui = "", commun = false, frais = false, ecart = null, demande = 0, une = null, annonce = false, ouvert = false, pose = false;
+   const q = s => document.querySelector(s), acces = () => window.PharmacoAcces, joueur = () => (acces() && acces().identite && acces().identite()) || null;
+   const siens = () => { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) { return {}; } };
+ 
+@@ -34,7 +34,7 @@
+   async function lire() {
+     frais = false; if (!commun) T = siens(); const m = joueur(), code = m && acces().code && acces().code(); let r = code ? await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "salle", code, prenom: m.pseudo }) }).catch(() => null) : null; if (!r || !r.ok) r = await fetch(API, { cache: "no-store" });
+     const j = r.ok ? await r.json().catch(() => null) : null;
+-    if (j && j.t) { commun = frais = true; T = j.t; G = Array.isArray(j.g) ? j.g : []; C = Array.isArray(j.c) ? j.c : []; S7 = j.w && Array.isArray(j.w.j) ? j.w : null; K = j.k && Array.isArray(j.k.j) ? j.k : null; Q = Array.isArray(j.q) ? j.q : []; O = Array.isArray(j.o) ? j.o : []; pourQui = K && m ? m.pseudo : ""; } // une panne passagère ne renvoie pas les scores sur l'appareil
++    if (j && j.t) { commun = frais = true; T = j.t; G = Array.isArray(j.g) ? j.g : []; C = Array.isArray(j.c) ? j.c : []; S7 = j.w && Array.isArray(j.w.j) ? j.w : null; K = j.k && Array.isArray(j.k.j) ? j.k : null; Q = Array.isArray(j.q) ? j.q : []; O = Array.isArray(j.o) ? j.o : []; Y = j.y; pourQui = K && m ? m.pseudo : ""; } // une panne passagère ne renvoie pas les scores sur l'appareil
+     if (frais) envoyer(); // parties restées sur l'appareil
+     if (r.ok) noter(r); else { r = await fetch("/api/enigme", { cache: "no-store" }); if (r.ok) noter(r); } // une page 404 gardée en cache donnerait une vieille heure
+   }
+@@ -144,7 +144,7 @@
+     const e = document.createElement(ouvert ? "a" : "div"); e.className = "jc-une"; e.dataset.etat = etat; if (ouvert) e.href = "#arcade"; e.hidden = !accueil();
+     e.innerHTML = "<i>" + ["#EC7739", "#ECD567", "#E5B4D9"].map(BORNE).join("") + "</i><span><b>" + (ouvert ? "La salle d'arcade est ouverte</b>Le concours est fini, pas la partie : " + (jour() < "2027-01-24" ? "cinq nouvelles bornes tous les deux jours, jusqu'au 24 janvier." : "quarante-huit bornes à faire chauffer.") + "</span><em>Jouer</em>" : "Une salle d'arcade en préparation</b>Libération par lots : cinq bornes le 6 janvier, puis cinq de plus tous les deux jours, jusqu'au 24.</span><em>6 janv.</em>");
+     if (une) une.replaceWith(e); else p.insertAdjacentElement("afterend", e); une = e;
+-    if (ouvert && O.some(t => t.phase === "inscriptions" || t.phase === "poules")) charge("PharmacoTournoisAvis", "arcade/tournois-avis.js").then(() => window.PharmacoTournoisAvis(), () => {}); // avis au joueur placé dans une poule
++    if (ouvert && (Y || O.some(t => ["inscriptions", "poules", "tour"].includes(t.phase)))) charge("PharmacoTournoisAvis", "arcade/tournois-avis.js").then(() => window.PharmacoTournoisAvis(), () => {}); // avis au joueur attendu dans un tournoi ou défié
+   }
+   guetter();
+ })();
