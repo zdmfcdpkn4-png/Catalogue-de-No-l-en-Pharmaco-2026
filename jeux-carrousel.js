@@ -8,7 +8,7 @@
    GET  -> 200 { t: { bowling: [["ABC", 12000, 5], …], … }, g: [["ABC", 87, 14], …] } : vingt lignes par jeu au plus, triées ; initiales, score, niveau, puis meilleure médaille de
    la partie (0 aucune, 1 bronze, 2 argent, 3 or, 4 platine ; facultative, absente = 0) ; ni nom ni pseudo.
    POST { code, prenom, jeu, score, niveau, initiales, medaille } -> 200 { t }, 401 code, 403 avenir (avant le 6 janvier) ou joueur (sans fiche),
-   400 jeu, score, initiales ou prises (initiales d'un autre joueur). Score : multiple de 10, 3 000 x (1 + n/2) au plus par niveau joué (n = 0 au premier).
+   400 jeu, score, initiales ou prises (initiales d'un autre joueur). Score : entier (à l'unité depuis le 31 décembre, pour que deux essais ne finissent pas à égalité), 3 000 x (1 + n/2) au plus par niveau joué (n = 0 au premier).
    POST { action: "partie", code, prenom, jeu, score, niveau, duree, stats: { clé: entier }, initiales?, id? } -> 200 { g } : à chaque partie finie ; id déjà reçu : rien n'est recompté ;
    statistiques du joueur (clés du jeu, plus quatre communes à toutes les bornes : mbr, mar, mor, mpl, niveaux médaillés), et grand chelem g (dix premiers : initiales, points, bornes jouées). Points : somme sur les 47 bornes (celles déjà libérées, arcade/donnees.js) du meilleur
    niveau atteint par le joueur, dix au plus par borne, 470 au plus ; à égalité, la plus grande somme de meilleurs scores. Un joueur qui n'a
@@ -22,7 +22,7 @@
 (() => {
   if (/[?&]arcade=non\b/.test(location.search)) return;
   const ANNONCE = Date.UTC(2026, 11, 31, 23), OUVRE = Date.UTC(2027, 0, 5, 23), API = "/api/arcade", CLE = "pm-arcade-scores", NB = 20;
-  let T = {}, G = [], C = [], S7 = null, K = null, Q = [], pourQui = "", commun = false, frais = false, ecart = null, demande = 0, une = null, annonce = false, ouvert = false, pose = false;
+  let T = {}, G = [], C = [], S7 = null, K = null, Q = [], O = [], pourQui = "", commun = false, frais = false, ecart = null, demande = 0, une = null, annonce = false, ouvert = false, pose = false;
   const q = s => document.querySelector(s), acces = () => window.PharmacoAcces, joueur = () => (acces() && acces().identite && acces().identite()) || null;
   const siens = () => { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) { return {}; } };
 
@@ -34,7 +34,7 @@
   async function lire() {
     frais = false; if (!commun) T = siens(); const m = joueur(), code = m && acces().code && acces().code(); let r = code ? await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "salle", code, prenom: m.pseudo }) }).catch(() => null) : null; if (!r || !r.ok) r = await fetch(API, { cache: "no-store" });
     const j = r.ok ? await r.json().catch(() => null) : null;
-    if (j && j.t) { commun = frais = true; T = j.t; G = Array.isArray(j.g) ? j.g : []; C = Array.isArray(j.c) ? j.c : []; S7 = j.w && Array.isArray(j.w.j) ? j.w : null; K = j.k && Array.isArray(j.k.j) ? j.k : null; Q = Array.isArray(j.q) ? j.q : []; pourQui = K && m ? m.pseudo : ""; } // une panne passagère ne renvoie pas les scores sur l'appareil
+    if (j && j.t) { commun = frais = true; T = j.t; G = Array.isArray(j.g) ? j.g : []; C = Array.isArray(j.c) ? j.c : []; S7 = j.w && Array.isArray(j.w.j) ? j.w : null; K = j.k && Array.isArray(j.k.j) ? j.k : null; Q = Array.isArray(j.q) ? j.q : []; O = Array.isArray(j.o) ? j.o : []; pourQui = K && m ? m.pseudo : ""; } // une panne passagère ne renvoie pas les scores sur l'appareil
     if (frais) envoyer(); // parties restées sur l'appareil
     if (r.ok) noter(r); else { r = await fetch("/api/enigme", { cache: "no-store" }); if (r.ok) noter(r); } // une page 404 gardée en cache donnerait une vieille heure
   }
@@ -144,6 +144,7 @@
     const e = document.createElement(ouvert ? "a" : "div"); e.className = "jc-une"; e.dataset.etat = etat; if (ouvert) e.href = "#arcade"; e.hidden = !accueil();
     e.innerHTML = "<i>" + ["#EC7739", "#ECD567", "#E5B4D9"].map(BORNE).join("") + "</i><span><b>" + (ouvert ? "La salle d'arcade est ouverte</b>Le concours est fini, pas la partie : " + (jour() < "2027-01-24" ? "cinq nouvelles bornes tous les deux jours, jusqu'au 24 janvier." : "quarante-huit bornes à faire chauffer.") + "</span><em>Jouer</em>" : "Une salle d'arcade en préparation</b>Libération par lots : cinq bornes le 6 janvier, puis cinq de plus tous les deux jours, jusqu'au 24.</span><em>6 janv.</em>");
     if (une) une.replaceWith(e); else p.insertAdjacentElement("afterend", e); une = e;
+    if (ouvert && O.some(t => t.phase === "inscriptions" || t.phase === "poules")) charge("PharmacoTournoisAvis", "arcade/tournois-avis.js").then(() => window.PharmacoTournoisAvis(), () => {}); // avis au joueur placé dans une poule
   }
   guetter();
 })();

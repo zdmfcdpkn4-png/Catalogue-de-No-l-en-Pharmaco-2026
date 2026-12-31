@@ -335,7 +335,7 @@
     if (pts) { s.fait += pts; s.serie++; s.brut = (s.brut || 0) + brut; if (N) s.rattrape = 1; s.stats.points++; s.stats.echange = Math.max(s.stats.echange, s.serie); s.parf = b && b.prec > 0.7 ? s.parf + 1 : 0; s.or += 0.6 * Math.min(12, s.parf) + brut * (Math.sqrt(s.mult) - 1) + (b ? b.prec || 0 : 0) * 4.5 + (b && b.q === 2 && b.zones ? 3 * visee(b) : 0); ev(s, "bien", p.x, p.y || 0, p.z, pts > 2 ? 1 : 0); }
     else { s.perdus++; s.parf = 0; s.bil[pourquoi] = (s.bil[pourquoi] || 0) + 1; s.serie = 0; s.mult = 1; dire(s, pourquoi, -1, p); ev(s, "perdu", p.x, 0, p.z, 1); if (e.type === "survie") { s.paliers = Math.max(0, (s.paliers || 0) - 2); T.tv = T.tv0 * e.v * (1 + 0.022 * s.paliers); } }
     if (!s.atteint && s.fait >= T.but) { s.atteint = s.reussi = true; ev(s, "jeu", 0, 1, 0, 2); s.or += s.reste * 0.6; if (N) s.or = 0; ev(s, "palier", 0, 1, 0, 0, s.reste > 1 ? "Objectif atteint, " + s.reste + " balles d'avance" : "Objectif atteint !"); }
-    if (pts) { const g = verser(s); ev(s, "vol", p.x, (p.y || 0) + 0.4, p.z, pts, s.atteint && !avant ? "Prime d'objectif" : s.parf > 1 ? pourquoi.replace(/parfait/i, x => x + " x" + s.parf) : pourquoi); s.evt[s.evt.length - 1].g = g; }
+    if (pts) { const g = verser(s); ev(s, "vol", p.x, (p.y || 0) + 0.4, p.z, pts, s.atteint && !avant ? "Objectif atteint" : s.parf > 1 ? pourquoi.replace(/parfait/i, x => x + " x" + s.parf) : pourquoi); s.evt[s.evt.length - 1].g = g; }
     if (s.or3) { s.or3 = 0; if (orDe(s)) ev(s, "palier", 0, 1, 0, 0, "3 balles d'or : x" + s.orN + " !"); }
     let max = 0; T.eps.forEach(([k, n], i) => { max += EPREUVES[k].max * (i < s.manche ? 0 : i > s.manche ? n : n - e.tirs); }); if (s.reste <= 0 || !s.atteint && s.fait + max + 3 * 14 * EPREUVES[T.eps[T.eps.length - 1][0]].max < T.but) { clore(s); return true; }
     if (frappe) return false; for (const j of s.nous) j.humeur = 0; phase(s, "encore"); s.pause = e.type === "radar" ? 0.7 : e.type === "survie" ? 0.9 : pts ? T.pause : T.pause + 0.15; if (e.tirs >= e.n) { s.pause = 0.45; s.suite = 1; } return true;
@@ -379,21 +379,25 @@
   }
 
   /* --- Les points --- */
-  // Réussir de justesse vaut 1 000 x (1 + niveau / 2) ; la qualité des coups, le multiplicateur et l'écart font le reste, jusqu'à 3 000. Manqué : moins de 1 000.
+  // Réussir de justesse vaut 1 000 x (1 + niveau / 2) ; la qualité des coups, le multiplicateur et l'écart font le reste, jusqu'à 3 000.
+  // Cette somme se gagne balle après balle (demande du pharmacien, 31 décembre : un score en proportion de ce qu'on fait, sans marche) : chaque point verse la part du chemin qu'il fait vers l'objectif, au rythme tenu (PART), le dernier paie le reste. Un niveau manqué garde tout.
+  const PART = 0.94;
+  // chemin : la part déjà faite, de 0 à 1. Au match, les points gagnés et les jeux acquis comptent chacun pour moitié ; contre le boss, la barre entamée.
+  const chemin = s => { const T = s.T; return s.reussi ? 1 : borne(T.eps ? (s.brut || 0) / T.but : T.boss ? 1 - s.pv[0] / T.pv[0] : 0.5 * Math.min(1, s.stats.points / (T.jeux * T.pts)) + 0.5 * (s.jeux[0] * T.pts + (s.finJeu ? 0 : Math.min(s.pour, T.pts - 1))) / (T.jeux * T.pts), 0, 1); };
   const justesse = s => borne((s.justes / Math.max(1, s.coups) - 0.4) / 0.5, 0.05, 1);
   function bareme(s) {
-    const T = s.T; let v; if (T.eps) { const r = Math.max(0, s.fait - T.but + 0.35 * s.or * (s.atteint ? 1 : 0)) / (T.top - T.but), x = 1640 * Math.pow(Math.min(1, r), 0.85) + 1640 * Math.max(0, r - 1); v = s.reussi ? s.rattrape ? 1000 + 620 * Math.sqrt(borne(((s.brut || 0) / T.but - 0.4) / 0.75, 0, 1)) + Math.min(80, 6 * (s.bil.fin || 0)) : 1000 + (x < 1250 ? x : 1250 + 750 * (1 - Math.exp((1250 - x) / 750))) : Math.min(980, 940 * (s.brut || 0) / T.but); }
+    const T = s.T, u = chemin(s), k = s.reussi ? 1 : PART * u, z = Math.max(u, 0.05); let v; if (T.eps) { const r = (Math.max(0, s.fait - T.but) * (s.reussi ? 1 : 0) + 0.35 * s.or / z) / (T.top - T.but), x = 1640 * Math.pow(Math.min(1, r), 0.85) + 1640 * Math.max(0, r - 1); v = s.reussi && s.rattrape ? 1000 + 620 * Math.sqrt(borne(((s.brut || 0) / T.but - 0.4) / 0.75, 0, 1)) + 100 * (1 - Math.exp(-(s.bil.fin || 0) / 10)) : 1000 + (x < 1250 ? x : 1250 + 750 * (1 - Math.exp((1250 - x) / 750))); }
     else {
       // Un match : la part de frappes pile, les frappes justes, les points perdus, le temps, le multiplicateur tenu et les beaux points font la prime de victoire, jusqu'à 1 500 et un peu plus.
-      const PM = T.boss ? 5 : T.jeux * T.pts, c = Math.max(1, s.coups), st = s.stats, Q = 0.38 * s.bil.piles / c + 0.17 * s.justes / c + 0.25 * Math.pow(Math.max(0, 1 - s.perdus / (T.boss ? T.pv[1] : PM)), 1.3) + 0.14 * borne((T.ref - s.tr) / (T.ref * 0.55), 0, 1) + 0.22 * (s.bil.fin || 0) / c + 0.07 * borne((s.multS || 0) / c - 1, 0, 3) / 3 + 0.05 * Math.min(1, (st.aces + st.amortis + st.volees + st.lobs) / PM);
+      const PM = T.boss ? 5 : T.jeux * T.pts, c = Math.max(1, s.coups), st = s.stats, Q = 0.38 * s.bil.piles / c + 0.17 * s.justes / c + 0.25 * Math.pow(Math.max(0, 1 - s.perdus / (T.boss ? T.pv[1] : PM)), 1.3) + 0.14 * borne((T.ref - s.tr / z) / (T.ref * 0.55), 0, 1) + 0.22 * (s.bil.fin || 0) / c + 0.07 * borne((s.multS || 0) / c - 1, 0, 3) / 3 + 0.05 * Math.min(1, (st.aces + st.amortis + st.volees + st.lobs) / PM);
       // Passé la troisième étoile (2 000), seule compte la part `bout` du niveau : la quatrième se mérite.
-      const w = 1000 + 1545 * Q; v = s.reussi ? Math.min(w, 2000) + (T.bout || 1) * Math.max(0, w - 2000) : Math.min(980, 980 * st.points / (T.boss ? T.pv[0] : PM));
-      if (T.bout && s.reussi && !s.perdus && s.bil.piles >= s.coups) v = Math.max(v, 2460); // un vrai sans-faute vaut toujours la quatrième étoile
-    } return Math.round(v * coef(s.n) / 10) * 10;
+      const w = 1000 + 1545 * Q; v = Math.min(w, 2000) + (T.bout || 1) * Math.max(0, w - 2000);
+      if (T.bout && s.reussi && !s.perdus && s.bil.piles >= s.coups) v = Math.max(v, 2452 + 40 * borne((s.bil.fin || 0) / c, 0, 1)); // un vrai sans-faute vaut toujours la quatrième étoile, un peu plus s'il est plus précis
+    } return Math.round(k * v * coef(s.n));
   }
-  // Le score est une somme : chaque réussite y verse ce que dit le barème, dix points au moins ; ce que rend verser est exactement ce qui s'affiche. Avant l'objectif, moins de 1 000 x (1 + niveau / 2).
+  // Le score est une somme : chaque réussite y verse ce que dit le barème, à l'unité ; ce que rend verser est exactement ce qui s'affiche.
   const score = s => s.sco;
-  function verser(s) { const v = Math.max(s.sco + 10, bareme(s)), n = s.reussi ? v : Math.min(v, Math.floor(99 * coef(s.n)) * 10), g = Math.max(0, n - s.sco); s.sco += g; return g; }
+  function verser(s) { const g = Math.max(1, bareme(s) - s.sco); s.sco += g; return g; }
   function clore(s) { if (s.ph === "fin") return; phase(s, "fin"); s.v = null; for (const p of s.nous) p.humeur = s.reussi ? 1 : -1; for (const p of s.O) p.humeur = s.reussi ? -1 : 1; ev(s, "clos", 0, 1, -6, s.reussi ? 1 : 0); }
   // Le match : 1 gagné, -1 perdu ; la balle de match, la balle de jeu : pour vous (1), contre vous (-1), les deux (2, à 40 partout).
   const issue = s => s.pv ? s.pv[0] <= 0 ? 1 : s.pv[1] <= 0 ? -1 : 0 : s.jeux[0] >= s.T.jeux ? 1 : s.jeux[1] >= s.T.perd ? -1 : 0, cote2 = (a, b) => a && b ? 2 : a ? 1 : b ? -1 : 0, balleJeu = s => s.T.eps || s.pv ? 0 : cote2(s.pour >= s.T.pts - 1, s.contre >= s.T.pts - 1), balle = s => s.T.eps ? 0 : s.pv ? cote2(s.pv[0] <= 2, s.pv[1] <= 1) : cote2(s.pour >= s.T.pts - 1 && s.jeux[0] >= s.T.jeux - 1, s.contre >= s.T.pts - 1 && s.jeux[1] >= s.T.perd - 1);
@@ -982,7 +986,7 @@
       // Entre deux points, le score en grand.
       if (!s.pv && (s.ph === "res" && s.tp > 0.25 || /^ser/.test(s.ph) && !s.lance && s.tp < 0.5) && s.joues) { const g = T.pts > 4 ? [s.pour + "", s.contre + ""] : s.finJeu ? [s.jeux[0] + "", s.jeux[1] + ""] : [COMPTE[Math.min(3, s.pour)], COMPTE[Math.min(3, s.contre)]]; crier(g[0], 128, 84, 44, Y); crier(":", 180, 80, 30, "#FFFFFF"); crier(g[1], 232, 84, 44, "#FF9C86"); }
     }
-    function motVif() { const m = s.mot; if (!m || clos) return; const t = s.tr - m.t0, d = m.c === 0 ? 0.6 : m.c === 2 ? 0.95 : 0.8; if (t > d || t < 0) return; const p = pt3(m.x, m.y, m.z), e = calme ? 1 : t < 0.12 ? 0.6 + 4.2 * t : 1.1 - Math.min(0.1, (t - 0.12) * 0.8); ctx.save(); ctx.globalAlpha = borne((d - t) * 6, 0, 1); crier(m.t, p[0], borne(p[1] - (calme ? 0 : 10 * t), 142, 590), m.c === 2 ? 28 : m.c < 0 ? 25 : 21, m.c === 2 ? "#FFE27A" : m.c === 1 ? "#5CF0A0" : m.c < 0 ? "#FF9C86" : "#FFFFFF", e); if (m.g) crier("+" + m.g + (s.reussi ? ", prime de victoire" : " points"), borne(p[0], s.reussi ? 120 : 70, W - (s.reussi ? 120 : 70)), borne(p[1] - (calme ? 0 : 10 * t), 142, 590) + 30, 21, "#5CF0A0", e); ctx.restore(); }
+    function motVif() { const m = s.mot; if (!m || clos) return; const t = s.tr - m.t0, d = m.c === 0 ? 0.6 : m.c === 2 ? 0.95 : 0.8; if (t > d || t < 0) return; const p = pt3(m.x, m.y, m.z), e = calme ? 1 : t < 0.12 ? 0.6 + 4.2 * t : 1.1 - Math.min(0.1, (t - 0.12) * 0.8); ctx.save(); ctx.globalAlpha = borne((d - t) * 6, 0, 1); crier(m.t, p[0], borne(p[1] - (calme ? 0 : 10 * t), 142, 590), m.c === 2 ? 28 : m.c < 0 ? 25 : 21, m.c === 2 ? "#FFE27A" : m.c === 1 ? "#5CF0A0" : m.c < 0 ? "#FF9C86" : "#FFFFFF", e); if (m.g) crier("+" + m.g + (s.reussi ? ", victoire" : " points"), borne(p[0], s.reussi ? 120 : 70, W - (s.reussi ? 120 : 70)), borne(p[1] - (calme ? 0 : 10 * t), 142, 590) + 30, 21, "#5CF0A0", e); ctx.restore(); }
     // Le multiplicateur de rallye, aux pieds de votre joueur ; il saute quand il monte.
     function multiplicateur() { if (s.mult !== multV) { if (s.mult > multV) multT = th.tv(); multV = s.mult; } if (s.mult <= 1 || clos || s.ph === "res") return; const a = s.R, sg = a.x > 0.6 ? -1 : 1, p = pt3(a.x + sg * 1.25, 0.2, a.z), e = calme ? 1 : 1 + 0.5 * Math.max(0, 1 - (th.tv() - multT) * 3); crier("x" + String(s.mult).replace(".", ","), borne(p[0], 26, W - 26), borne(p[1], 60, H - 16), 14 + 3 * (s.mult - 1), s.mult >= 4 ? "#FFD23E" : "#8FE3FF", e); }
     /* --- Les coups au choix : des boutons au dessin du pavé commun, tout en bas, hors du chemin du joueur ; un appui choisit le coup de la frappe suivante, un second l'annule --- */

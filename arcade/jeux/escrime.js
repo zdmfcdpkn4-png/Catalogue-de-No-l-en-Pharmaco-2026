@@ -15,7 +15,7 @@
   const REG = {
     pas: 1 / 120, def: 0.6, pile: 0.21, tard: 0.07, memoire: 0.45, charge: 0.9, trop: 1.3, croix: 0.24, lie: 0.14, coeur: 0.2, change: 0.36, tampon: 0.28, repos: 2.3, fin: 1.25, taille: 0.36, pouls: [0.86, 0.58], bat: 0.07, large: 0.15,
     marche: 112, elan: 900, garde: 218, loin: 292, pres: 132, bout: 470, mur: 545, sonne: 0.5, toc: 0.36,
-    sansFaute: 2440, prime: 120, seuil: 0.7, multi: [0, 2, 4, 7], recul: 1,
+    sansFaute: 2440, prime: 120, nuance: [30, 0.52, 0.86], seuil: 0.7, multi: [0, 2, 4, 7], recul: 1,
   };
   // Mes coups : b le bouton, v la direction (h, b la ligne ; a, on avance), tenu puis lâché ; portée depuis ma garde, instant de l'impact, durée, élan vers l'avant.
   const CRAN = { h: 0, a: 1, b: 2, r: 3 }, lire = {}, COUPS = { J: { b: 0, act: "j", portee: 208, frappe: 0.17, duree: 0.46 }, O: { b: 1, act: "f", tenu: true, portee: 274, frappe: 0.2, duree: 0.66 }, P: { b: 2, act: "bat", portee: 226, frappe: 0.13, duree: 0.36 } };
@@ -69,7 +69,7 @@
   }
   function naitre(L, elan) {
     return {
-      n: L.n, L, coef: L.coef, t: 0, evt: [], score: 0, but: 1000 * L.coef, reussi: false, fini: false, vies: L.tient, rep: 0, i: -1, fait: 0, serie: elan ? 2 : 0, serieBest: 0, arme: L.armes ? L.armes[0] : "fleuret", xm: -118, xa: 118, remise: false,
+      n: L.n, L, coef: L.coef, t: 0, evt: [], score: 0, tot: 0, fin: 0, nfin: 0, but: 1000 * L.coef, reussi: false, fini: false, vies: L.tient, rep: 0, i: -1, fait: 0, serie: elan ? 2 : 0, serieBest: 0, arme: L.armes ? L.armes[0] : "fleuret", xm: -118, xa: 118, remise: false,
       moi: { act: "", ta: 0, duree: 0, lig: "", cran: -1, der: -1, tLeve: -9, tCran: -9, def: null, zig: 0, bloque: 0, charge: 0, tampon: null, dir: null, c: null, v: 0, el: null },
       a: { etat: "repos", te: 0, dur: REG.repos + 0.4, ph: L.lignes[0][0], k: -1, jeton: null, att: null, vu: [], propre: true, touche: false, der: null, final: false, v: 0, el: null, reac: "", tReac: -9 },
       nets: 0, touches: 0, ripostes: 0, parades: 0, feintes: 0, fleches: 0, file: 0, fileMax: 0, enchaine: 0, tardives: 0, propres: 0, subis: 0, subisRep: 0, faux: 0, tocs: 0, fins: 0, piles: 0, trompes: 0, ratees: 0, courts: 0, sorties: 0, oses: 0, lies: 0, colis: 0, renvois: 0, bras: 0, croissants: 0, vientPare: false,
@@ -77,9 +77,12 @@
   }
   const dit = (s, e, q) => s.evt.push([e, q]), equipier = s => s.L.relais ? EQUIPE[s.rep % 3] : null, cleAdv = s => s.L.adv[(s.L.adv.length === 2 ? Math.max(0, s.fait) : s.rep) % s.L.adv.length], ecart = s => s.xa - s.xm, styleDe = s => STYLES[cleAdv(s)];
   const zoneDe = s => { const E = equipier(s), z = s.L.zone; return E && E.zone ? [z[0] - E.zone, Math.min(0.99, z[1] + E.zone / 2)] : z; }, vitesse = s => ARMES[s.arme].charge * (equipier(s) && equipier(s).charge || 1), pileDe = s => REG.pile + (equipier(s) && equipier(s).pile || 0);
-  function gagner(s, cle, u, raison, fois) { // le seul endroit où le score monte : « + points » et score du haut ne font qu'un
+  // tot : les points gagnés, sans arrondi. La précision moyenne des gestes, même au cœur de leur fenêtre parfaite, les nuance de quelques points : deux parties sans faute ne finissent pas à égalité. Elle ne fait jamais franchir l'objectif ni une étoile (SEUILS).
+  const SEUILS = [0, 1000, 1500, 2000, 2250, 2450, 3000], nuancer = (v, s) => { const [k, a, b] = REG.nuance, t = s.nfin ? 2 * borne((s.fin / s.nfin - a) / (b - a), 0, 1) - 1 : 0; return v + t * Math.min(k, 0.9 * Math.min(...SEUILS.map(q => Math.abs(v - q)))); };
+  function crediter(s, x) { const avant = s.score; s.tot += x; s.score = Math.max(avant, Math.min(3000 * s.coef, Math.max(avant + (x > 0 ? 1 : 0), Math.round(nuancer(s.tot / s.coef, s) * s.coef)))); return s.score - avant; }
+  function gagner(s, cle, u, raison, fois, m) { // le seul endroit où le score monte : « + points » et score du haut ne font qu'un
     const q = VAUT[cle], x = (q[0] + q[1] * borne(u === undefined ? 1 : u, 0, 1)) * (fois || 1) * (s.a.final ? 1.6 : 1); if (s.brut !== undefined) { s.brut += x; return 0; }
-    const v = Math.round(x * s.L.k / 10) * 10, avant = s.score; s.score = Math.min(3000 * s.coef, s.score + v); dit(s, "gain", { v: s.score - avant, raison, cle, u }); if (avant < s.but && s.score >= s.but) dit(s, "objectif"); return s.score - avant;
+    if (m !== undefined) { s.fin += borne(m, 0, 1); s.nfin++; } const avant = s.score, v = crediter(s, x * s.L.k); dit(s, "gain", { v, raison, cle, u }); if (avant < s.but && s.score >= s.but) dit(s, "objectif"); return v;
   }
 
   /* --- Le fil d'une phrase --- */
@@ -106,7 +109,7 @@
     if (q === "c" && !D) { A.der.issue = "rate"; A.propre = false; A.vu[A.k] = "non"; s.file = 0; dit(s, "colisrate"); return suivant(s); } // le colis retombe : rien de cassé, mais la phrase n'est plus sans faute
     if (D && D.cle) {
       const f = D.f; A.der.issue = D.cle; s.vientPare = D.cle === "pare" || D.cle === "esquive"; if (D.cle !== "tient" && D.cle !== "recule") { s.fins++; if (f >= 1) s.piles++; } if (f < 0.35 && D.cle !== "recule") s.tardives++; if (D.cle === "pare" && f >= 0.95) s.parades++; A.vu[A.k] = f >= 0.95 ? "pile" : "bien";
-      if (D.cle === "coupe") s.colis++; dit(s, D.cle === "coupe" ? "coupe" : D.cle === "tient" ? "tenu" : f >= 0.95 ? "parfaite" : D.cle === "pare" ? "pare" : D.cle === "esquive" ? "esquive" : "rompu", { q, cle: D.cle, f, tir: A.att.tir }); const renvoi = A.att.tir && D.cle === "pare" && f >= 0.95; if (renvoi) s.renvois++; if (!A.jeton.puni) gagner(s, renvoi ? "renvoi" : D.cle, f, f >= 0.95 && D.cle !== "tient" ? { pare: A.att.tir ? "Renvoyée !" : "Parade pile !", esquive: "Esquive pile !", coupe: "Coupé net !" }[D.cle] || "Pile !" : D.mot === "Rompu" && f <= 0.35 && D.cle === "rompt" ? "Trop tôt" : A.att.tir && D.cle === "pare" ? "Déviée" : D.mot); M.def = null; return suivant(s);
+      if (D.cle === "coupe") s.colis++; dit(s, D.cle === "coupe" ? "coupe" : D.cle === "tient" ? "tenu" : f >= 0.95 ? "parfaite" : D.cle === "pare" ? "pare" : D.cle === "esquive" ? "esquive" : "rompu", { q, cle: D.cle, f, tir: A.att.tir }); const renvoi = A.att.tir && D.cle === "pare" && f >= 0.95; if (renvoi) s.renvois++; if (!A.jeton.puni) gagner(s, renvoi ? "renvoi" : D.cle, f, f >= 0.95 && D.cle !== "tient" ? { pare: A.att.tir ? "Renvoyée !" : "Parade pile !", esquive: "Esquive pile !", coupe: "Coupé net !" }[D.cle] || "Pile !" : D.mot === "Rompu" && f <= 0.35 && D.cle === "rompt" ? "Trop tôt" : A.att.tir && D.cle === "pare" ? "Déviée" : D.mot, 1, M.def ? 1 - (s.t - M.def.t) / REG.def : undefined); M.def = null; return suivant(s);
     }
     if (D && D.effleure) { A.der.issue = "pare"; A.propre = false; A.vu[A.k] = "non"; M.def = null; dit(s, "effleure", q); return suivant(s); }
     recevoir(s, D ? (D.bord ? "bord" : D.casse ? "casse" : "ligne") : M.act === "j" || M.act === "f" ? "ouverte" : "rien");
@@ -120,7 +123,7 @@
     A.etat = "fin"; A.te = 0; A.dur = REG.fin; A.jeton = null; s.moi.charge = 0; s.moi.dir = null;
   }
   function finir(s) {
-    if (s.fini) return; if (s.nets === s.L.etapes && s.brut === undefined) { const v = Math.round(REG.prime * dedans(s.piles / Math.max(1, s.fins), REG.seuil, 1) * s.coef / 10) * 10, avant = s.score; s.score = Math.min(3000 * s.coef, s.score + v); if (s.score > avant) dit(s, "gain", { v: s.score - avant, raison: "Sans accroc !", cle: "prime", u: 1 }); }
+    if (s.fini) return; if (s.nets === s.L.etapes && s.brut === undefined) { const v = crediter(s, REG.prime * dedans(s.piles / Math.max(1, s.fins), REG.seuil, 1) * s.coef); if (v) dit(s, "gain", { v, raison: "Sans accroc !", cle: "prime", u: 1 }); }
     s.fini = true; s.reussi = s.score >= s.but; dit(s, s.reussi ? "victoire" : "defaite"); // l'objectif atteint reste acquis, même si les touches reçues arrêtent l'assaut
   }
 
@@ -133,13 +136,13 @@
     if (c) return engager(s, c); if (M.dir) { M.dir = null; return rater(s, "croix"); } M.dir = { t: s.t, b }; // bon bouton sans la bonne croix : les deux pouces ne tombent jamais ensemble, on attend la croix un instant
   }
   function engager(s, c) { const M = s.moi; M.dir = null; M.c = c; M.lig = c.v; if (c.tenu) { M.charge = 1e-6; M.act = ""; return dit(s, "charge"); } partir(s, c, 1); }
-  function partir(s, c, u) { const A = s.a, M = s.moi; Object.assign(M, { act: c.act, ta: 0, duree: c.duree, c, lig: c.v, u, frappe: false, el: c.elan ? { d: c.elan, t: 0, T: c.frappe * 1.25 } : null }); A.vif = 1 - dedans(A.te / A.dur, 0.35, 1); A.etat = "geste"; A.te = 0; dit(s, "coup", c); }
+  function partir(s, c, u) { const A = s.a, M = s.moi; Object.assign(M, { act: c.act, ta: 0, duree: c.duree, c, lig: c.v, u, frappe: false, el: c.elan ? { d: c.elan, t: 0, T: c.frappe * 1.25 } : null }); A.vif = 1 - dedans(A.te / A.dur, 0.35, 1); A.vite = 1 - A.te / A.dur; A.etat = "geste"; A.te = 0; dit(s, "coup", c); }
   function impact(s) { // la pointe arrive : trop loin, elle tombe court ; sinon il réagit, ou la touche est donnée
     const A = s.a, M = s.moi, c = M.c, g = A.jeton, ose = g.o.length > 1 && c === g.o[1]; M.frappe = true; if (ecart(s) > c.portee + 14) { s.courts++; dit(s, "court"); return manquer(s); }
     if (c.tenu) { s.fins++; if (M.u >= 1) s.piles++; if (M.u < 0.7) { s.ratees++; if (ose) { dit(s, "faute", "jauge"); return manquer(s); } } } A.vu[A.k] = !c.tenu || M.u >= 0.99 ? "pile" : "bien"; if (c.act === "fl") s.fleches++; if (c.act === "cr") s.croissants++; if (c.act === "bat" || c.act === "lie") dit(s, c.act === "bat" ? "battement" : "liement"); const rip = s.vientPare; s.vientPare = false; if (rip) s.ripostes++; if (ose) s.oses++;
     s.file++; s.fileMax = Math.max(s.fileMax, s.file); const der = A.k === A.ph.j.length - 1, f = c.tenu ? M.u : A.vif; A.der = { q: "ouvert", issue: der ? "coup" : "defend", t: s.t, v: c.v, act: c.act };
     if (der) { s.touches++; A.touche = true; A.el = { d: c.act === "fl" ? 46 : c.act === "cr" ? 60 : 28, t: 0, T: 0.42 }; } dit(s, der ? "touche" : "croise", { act: c.act, v: c.v, u: M.u, k: A.k, der, fente: c.tenu });
-    gagner(s, vautGeste(c), f, c.act === "cr" ? (M.u >= 1 ? "Croissant pile !" : "Croissant") : c.act === "fl" ? "Flèche" : c.tenu ? (M.u >= 1 ? "Fente pile !" : "Fente") : c.act === "bat" ? "Battement" : c.act === "lie" ? "Liement" : rip ? "Riposte" : c.v ? { h: "En haut", b: "En bas", a: "En marchant" }[c.v] : der ? "Touche" : "Attaque"); if (ose) gagner(s, "ose", 1, "Osé !"); suite(s, der);
+    gagner(s, vautGeste(c), f, c.act === "cr" ? (M.u >= 1 ? "Croissant pile !" : "Croissant") : c.act === "fl" ? "Flèche" : c.tenu ? (M.u >= 1 ? "Fente pile !" : "Fente") : c.act === "bat" ? "Battement" : c.act === "lie" ? "Liement" : rip ? "Riposte" : c.v ? { h: "En haut", b: "En bas", a: "En marchant" }[c.v] : der ? "Touche" : "Attaque", 1, A.vite); if (ose) gagner(s, "ose", 1, "Osé !"); suite(s, der);
   }
   // Après un coup qui ne conclut pas : sa réponse se voit. Il pare et repart à l'attaque, rompt hors de portée, change de garde, ou réagit à sa façon.
   function suite(s, der) { const A = s.a, p = A.ph.j[A.k + 1]; if (der) { return clore(s); } A.etat = "suite"; A.te = 0; A.dur = s.L.reaction; A.tReac = s.t; A.reac = p.type === "def" || p.type === "fer" ? "contre" : p.type === "cherche" ? "rompt" : p.o[0].v === "a" || p.o.every(c => c.tenu) ? "rompt" : p.o[0].v ? "change" : styleDe(s)[3]; if (A.reac === "rompt" || A.reac === "saute") A.el = { d: 34, t: 0, T: 0.3 }; dit(s, "reac", A.reac); }
@@ -148,7 +151,7 @@
   // Le bras de fer : les deux lames sont bloquées, un battement régulier, et un appui par battement, sur l'instant juste. Trois poussées justes de plus que lui, et il cède ; deux de retard, et c'est vous.
   function pousser(s) {
     const A = s.a, F = A.fer, k = Math.max(1, Math.round(A.te / F.per)), e = Math.abs(A.te - k * F.per); if (F.joue >= k) return; F.joue = k; if (e > REG.large) return ceder(s, "contretemps"); s.fins++; if (e <= REG.bat) s.piles++; F.b++; F.tP = s.t; F.bon = true; s.moi.el = { d: 20, t: 0, T: 0.26 }; A.el = { d: 20, t: 0, T: 0.26 };
-    dit(s, "poussee", { b: F.b, pile: e <= REG.bat }); gagner(s, "pousse", 1 - dedans(e, REG.bat, REG.large), e <= REG.bat ? "Pile !" : "Poussé"); if (F.b < 3) return; s.bras++; A.vu[A.k] = "pile"; s.file++; s.fileMax = Math.max(s.fileMax, s.file); A.el = { d: 58, t: 0, T: 0.4 }; dit(s, "fergagne"); gagner(s, "bras", 1, "Il cède !"); suivant(s);
+    dit(s, "poussee", { b: F.b, pile: e <= REG.bat }); gagner(s, "pousse", 1 - dedans(e, REG.bat, REG.large), e <= REG.bat ? "Pile !" : "Poussé", 1, 1 - e / REG.large); if (F.b < 3) return; s.bras++; A.vu[A.k] = "pile"; s.file++; s.fileMax = Math.max(s.fileMax, s.file); A.el = { d: 58, t: 0, T: 0.4 }; dit(s, "fergagne"); gagner(s, "bras", 1, "Il cède !"); suivant(s);
   }
   function ceder(s, q) { const A = s.a, F = A.fer; F.b--; F.tP = s.t; F.bon = false; s.moi.el = { d: -20, t: 0, T: 0.26 }; A.el = { d: -20, t: 0, T: 0.26 }; dit(s, "cede", q); if (F.b > -2) return; A.vu[A.k] = "non"; A.propre = false; s.file = 0; s.moi.el = { d: -64, t: 0, T: 0.4 }; dit(s, "ferperdu"); suivant(s); }
   function rater(s, q) { const A = s.a; s.faux++; s.file = 0; A.propre = false; dit(s, "faute", q); if (s.n < 3 && !A.reprise) { A.reprise = true; return; } s.moi.act = "toc"; s.moi.ta = 0; s.moi.duree = 0.3; manquer(s); } // aux trois premiers niveaux, on peut se reprendre une fois par phrase
@@ -191,7 +194,7 @@
     if (M.act) { M.ta += dt; if (A.etat === "geste" && !M.frappe && M.ta >= M.c.frappe) impact(s); if (s.fini) return; if (M.ta >= M.duree) M.act = ""; } if (M.charge > 0) { M.charge += dt; if (M.charge * vitesse(s) > REG.trop) relacher(s); }
     if (M.dir && s.t - M.dir.t > REG.croix) { const p = M.dir.pare; M.dir = null; if (p) { if (A.etat === "arme") { M.act = "p"; M.lig = ""; M.ta = 0; M.duree = 0.2; dit(s, "sansligne"); } } else if (A.etat === "ouvert") rater(s, "croix"); }
     if (A.etat === "repos") { if (A.te >= A.dur) preparer(s); } else if (A.etat === "place") { if (A.te >= A.dur && (A.ph.j[0].type !== "cherche" || ecart(s) > 250 || A.te > A.dur + 0.8)) suivant(s); }
-    else if (A.etat === "cherche") { if (ecart(s) <= 204) { A.vu[A.k] = "bien"; dit(s, "distance"); gagner(s, "cherche", 1, "Distance"); suivant(s); } else if (A.te >= A.dur) { A.propre = false; A.vu[A.k] = "non"; dit(s, "referme", "loin"); clore(s); } }
+    else if (A.etat === "cherche") { if (ecart(s) <= 204) { A.vu[A.k] = "bien"; dit(s, "distance"); gagner(s, "cherche", 1, "Distance", 1, 1 - A.te / A.dur); suivant(s); } else if (A.te >= A.dur) { A.propre = false; A.vu[A.k] = "non"; dit(s, "referme", "loin"); clore(s); } }
     else if (A.etat === "arme") { if (A.att.change && A.te >= A.att.change) { A.att.change = 0; A.att.q = A.att.vrai; if (M.def) { M.def = null; s.trompes++; } dit(s, "change", A.att.q); } if (A.te >= A.att.tele) arriver(s); }
     else if (A.etat === "ouvert") { if (A.te >= A.dur && !(M.charge > 0) && !M.dir) { A.propre = false; A.vu[A.k] = "non"; dit(s, "referme"); clore(s); } }
     else if (A.etat === "fer") { const F = A.fer; if (A.te > F.k * F.per + REG.large) { const k = F.k++; if (F.joue < k) { F.joue = k; ceder(s, "oubli"); } } }

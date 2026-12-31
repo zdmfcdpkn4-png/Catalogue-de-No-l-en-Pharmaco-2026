@@ -71,7 +71,7 @@
     const T = plan(n), s = {
       n, T, D: T.D, gr: GRAINES[T.i], t: 0, acc: 0, tc: 0, penal: 0, parti: false, faux: 0, reac: null, signal: REG.attente, retards: retards || [], cal: 0,
       d: 0, v: 0, L: T.L, bat: BATEAUX[T.bat], tire: false, pos: 0, tp: 0, posL: 1, Tr: 1, Td: 0.63 / T.vit, qP: 1, coupP: false, retour: false, coups: 0, cad: 1, cadV: 1, glisse: 0,
-      air: 100, pagaille: 0, piles: 0, ens: 0.75, serie: 0, suite: 0, rg: elan ? 1 : 0, mult: elan ? 1.5 : 1, tenue: REG.maintien, tampon: 0, dl: 0, vl: 0, pass: [], ip: 0, mi: 0, crab: 0, maxi: 1, somme: 0, pts: 0, reste: 0, hors: 0, piles: 0, gains: [], fautes: 0, choc: 0, tempo: [], tenues: [], msg: "", msgT: -9, msgC: 0, evt: [], fini: false, reussi: false, arrive: false, tA: 0, place: 0, sprint: false, enl: 0,
+      air: 100, pagaille: 0, piles: 0, ens: 0.75, serie: 0, suite: 0, rg: elan ? 1 : 0, mult: elan ? 1.5 : 1, tenue: REG.maintien, tampon: 0, dl: 0, vl: 0, pass: [], ip: 0, mi: 0, crab: 0, maxi: 1, somme: 0, pts: 0, vu: 0, reste: 0, hors: 0, piles: 0, gains: [], fautes: 0, choc: 0, tempo: [], tenues: [], msg: "", msgT: -9, msgC: 0, evt: [], fini: false, reussi: false, arrive: false, tA: 0, place: 0, sprint: false, enl: 0,
       st: { metres: 0, parfaits: 0, serie: 0, canons: 0, passages: 0, victoires: 0 },
     };
     caler(s);
@@ -107,7 +107,11 @@
   const COURBE = [[1000, 1000], [1250, 1600], [1750, 1970], [2100, 2130], [2510, 2510], [3010, 3000]], valoir = v => { if (v <= 1000) return v; for (let i = 1; i < COURBE.length; i++) if (v <= COURBE[i][0]) { const [a, y] = COURBE[i - 1], [b, z] = COURBE[i]; return y + (z - y) * (v - a) / (b - a); } return 3000; };
   const BOUT = [1, 0.89, 0.92, 1, 1, 0.965]; // passé la troisième étoile (2 000), la part des points qui compte encore, par niveau : la quatrième se mérite
   const haute = (n, y) => y > 2000 ? 2000 + (y - 2000) * (BOUT[n] || 1) : y;
-  function marquer(s, x, mot) { const c = 1 + s.n / 2; if (s.arrive) { if (!s.brut) s.brut = s.pts / c; const a = haute(s.n, valoir(s.brut)); s.brut += x; x = haute(s.n, valoir(s.brut)) - a; } s.reste = Math.max(-25 * c, s.reste + x * c); const p = Math.max(10, Math.round(s.reste / 10) * 10), max = s.arrive ? 3000 * c : 990 * c, q = Math.min(p, Math.floor((max - s.pts) / 10) * 10); if (q <= 0) return 0; s.reste -= q; s.pts += q; s.evt.push({ t: "points", p: q, mot: mot || "" }); return q; }
+  function marquer(s, x, mot) { const c = 1 + s.n / 2; if (s.arrive) { if (!s.brut) s.brut = s.pts / c; const a = haute(s.n, valoir(s.brut)); s.brut += x; x = haute(s.n, valoir(s.brut)) - a; } s.reste = Math.max(-25 * c, s.reste + x * c); const max = s.arrive ? 3000 * c : 990 * c, q = Math.min(Math.max(1, Math.round(s.reste)), Math.floor(max - s.pts)); if (q > 0) { s.reste -= q; s.pts += q; } return s.arrive ? Math.max(0, q) : verser(s, mot); }
+  // Le compte du haut (demande du pharmacien, 31 décembre : un score en proportion de ce qu'on fait, sans marche) : à chaque geste, il rejoint les neuf dixièmes de ce que vaut déjà la course,
+  // place, chrono et précision compris ; l'arrivée paie le reste. s.pts : le barème ; s.vu : le score affiché et rendu, à l'unité près. Il ne redescend jamais, même course perdue.
+  function verser(s, mot) { const d = Math.floor(s.fini ? s.pts : PART * enVue(s)) - s.vu; if (d <= 0) return 0; s.vu += d; s.evt.push({ t: "points", p: d, mot: mot || "" }); return d; }
+  const PART = 0.9;
   const gain = (s, pts, mot) => { const p = marquer(s, pts, mot); if (mot) { dire(s, mot, 2, p); s.evt.push({ t: "bonus", mot }); } };
   // Un écran, un doigt ou un clavier ont un retard constant : le juge se recentre peu à peu sur l'écart moyen des derniers gestes. Il n'enlève que le retard ; un geste irrégulier n'y gagne rien.
   const caler = s => { const L = s.retards; while (L.length > REG.cal[0]) L.shift(); s.cal = borne(L.reduce((a, b) => a + b, 0) / (L.length + REG.cal[1]), REG.cal[2], REG.cal[3]); };
@@ -180,20 +184,22 @@
   const phaseHoule = (s, z) => z * 0.42 - s.tc * 0.35;   // la houle vient de derrière : elle berce les bateaux, sans plus
   const battement = s => { const u = s.d / s.L; return u < 0.2 ? 1 : u < 0.38 ? 0 : u < 0.55 ? 1 : u < 0.68 ? 2 : u < 0.82 ? 1 : 2; };
   function solder(s) { const c = 1 + s.n / 2, a = marquer(s, Math.max(BAREME.place, 1000 - s.pts / c)), av = Math.max(0, s.cible - s.tA), b = av > 0 ? marquer(s, BAREME.chrono * Math.pow(av / (s.cible - s.T.tp), BAREME.pente)) : 0; s.gains = [[rang(s.place) + " sur " + (s.riv.length + 1), a], ["Avance : " + vig(av, 2) + " s", b]]; const r = s.hors, q = r < BAREME.regulier.length ? marquer(s, BAREME.regulier[r]) : 0; if (q) s.gains.push([r ? pl(r, "coup", "coups") + " hors du vert" : "Tous dans le vert", q]); const pr = s.piles / Math.max(1, s.coups - 1), z = pr > 0.55 ? marquer(s, BAREME.precision * Math.min(1, (pr - 0.55) / 0.3)) : 0; if (z) s.gains.push(["Précision " + Math.round(100 * pr) + " %", z]); }
+  // Ce que l'arrivée paie vraiment : chaque ligne garde sa part de ce qui restait à verser ; leur somme est exactement ce que gagne le score.
+  function repartir(s) { const tot = s.gains.reduce((a, x) => a + x[1], 0), du = verser(s); let r = du; s.gains.forEach((x, i) => { const v = i === s.gains.length - 1 ? r : Math.min(r, Math.round(du * x[1] / (tot || 1))); x[1] = v; r -= v; }); s.gains = s.gains.filter((x, i) => !i || x[1] > 0); }
   function finir(s, arrive) {
     s.arrive = true; s.fini = true; s.tire = false; s.tampon = 0; s.tA = arrive ? moment(s) : 999; s.place = place(s); s.reussi = arrive && s.place <= s.T.k; if (s.reussi && s.place === 1) s.st.victoires++;
     // L'arrivée : la place obtenue, puis chaque centième d'avance sur le bateau qu'il fallait battre.
-    if (s.reussi) solder(s);
+    if (s.reussi) { solder(s); repartir(s); }
     s.evt.push({ t: s.reussi ? "gagne" : "perdu" });
   }
   // Ce qu'attend la course, et dans combien de temps : l'étalon et les encouragements s'en servent.
   function attendu(s) { return !s.parti ? { t: "depart", dans: s.signal - s.t } : s.tire ? { t: "lacher", dans: s.Td - s.tp } : { t: "reprendre", dans: s.Tr - s.tp }; }
-  // Le score : ce que les gestes, la place et le chrono ont ajouté, rien d'autre. Il ne redescend jamais, ne fait aucun saut caché, et reste sous mille points (x coefficient) tant que la place n'est pas acquise.
-  const score = s => s.pts;
+  // Le score : ce que les gestes, la place et le chrono ont ajouté, rien d'autre. Il ne redescend jamais, ne fait aucun saut caché, et une course perdue de peu vaut presque une course gagnée de peu : seule la médaille demande la place.
+  const score = s => s.vu;
   // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de l'arrivée si l'on continue au même rythme (le vrai bilan, sur une copie). À l'arrivée, c'est le score.
   const auBout = (x, a, typ) => x + (1 - a) * (a > 0.02 ? mel(typ, x / a, a) : typ);   // x acquis au bout de la part a de la partie : le total attendu ; typ, celui d'une bonne partie ordinaire
   function enVue(s) {
-    if (s.fini) return s.pts; const a = borne(s.d / s.L, 0, 1), f = Object.assign({}, s, { evt: [], gains: [], arrive: true, reussi: true, place: Math.min(place(s), s.T.k), tA: auBout(moment(s), a, mel(s.T.tp, s.cible, 0.6)), pts: Math.min(990 * (1 + s.n / 2), auBout(s.pts, a, 600 * (1 + s.n / 2))) });
+    if (s.fini) return s.vu; const a = borne(s.d / s.L, 0, 1), f = Object.assign({}, s, { evt: [], gains: [], arrive: true, reussi: true, place: Math.min(place(s), s.T.k), tA: auBout(moment(s), a, mel(s.T.tp, s.cible, 0.6)), pts: Math.min(990 * (1 + s.n / 2), auBout(s.pts, a, 600 * (1 + s.n / 2))) });
     solder(f); return s.pts + a * (f.pts - s.pts);
   }
   // Trois petits défis par course, pour le plaisir : ni point, ni récompense gardée. vu(s) : relevé en route ; fin(s) : à l'arrivée.
@@ -670,7 +676,7 @@
       const n = performance.now(), dv = (n - tV) / 1000, dt = Math.min(0.25, dv); tV = n; if (dv > 1) return; t += dt; lentT = dv > 0.026 ? lentT + dv : Math.max(0, lentT - dv * 2); if (lentT > (ALLEGE.cran ? 1 : 1.6) && ALLEGE.cran < 3) { ALLEGE.cran++; lentT = 0; pq = plaque(RES[ALLEGE.cran]); alleger(); }
       const r = dt * (lent > 0 ? 0.45 : 1); lent -= dt; if (s.fini) { finT += dt; s.v *= Math.exp(-r * 0.35); s.d += s.v * r; s.dl += (s.d - s.dl) * Math.min(1, r * 3); s.tc += r; s.pos = mel(s.pos, 0.3, Math.min(1, r * 2)); } else pas(s, r);
       secoue = Math.max(0, secoue - dt); eclat = Math.max(0, eclat - dt * 1.8); viser(Math.min(dt, 0.05)); tS += r; if (tS > 0.09 && s.v > 0.8) { tS = 0; trace("moi", V.x - Math.sin(V.h) * s.bat.long / 2, V.z - s.bat.long / 2, borne(s.v / 7, 0.25, 0.95), s.rg ? TEINTES[s.rg] : "#FFFFFF", s.serie >= REG.serie); }
-      const proj = camera(cam), sc = score(s); V.pm = proj(V.x, 0.2, V.z - s.bat.long * 0.25); V.pr = proj(V.x, 1.4, V.z + s.bat.long * 0.45); if (o.cadre) mesurer(proj); const en = Math.round(enVue(s) / 10) * 10; if (sc > dernier || en !== vueE) { dernier = Math.max(dernier, sc); vueE = en; if (o.onScore) o.onScore(dernier, en); }
+      const proj = camera(cam), sc = score(s); V.pm = proj(V.x, 0.2, V.z - s.bat.long * 0.25); V.pr = proj(V.x, 1.4, V.z + s.bat.long * 0.45); if (o.cadre) mesurer(proj); const en = Math.round(enVue(s)); if (sc > dernier || en !== vueE) { dernier = Math.max(dernier, sc); vueE = en; if (o.onScore) o.onScore(dernier, en); }
       g.clearRect(0, 0, W, H); g.save(); g.beginPath(); g.rect(0, HAUT, W, H - HAUT); g.clip(); const fx = 180 - F.w / 2 - Math.tan(cam.lac - LAC) * FOC * 0.8; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "low"; g.drawImage(F.c, fx, HAUT, F.w, F.h);
       if (!o.aveugle) peindreEau(pq, cam, { L, dl, axe: z => axe(s, z), t: calme ? t * 0.35 : t, fil: null, raf: RAF, houle: T.houle ? { k: 0.42, w: s.tc * 0.35 - Math.PI } : null, solx: L.astre ? fx + F.ax : null }); g.drawImage(pq.c, 0, YH, W, pq.h * W / pq.w);
       eaux(proj, r); scene(proj, r); particules(proj, r); meteo(r); if (eclat > 0) { const q = proj(V.x, 0.6, V.z); if (q) lueur(q[0], q[1], 150, "#FFE08A", 0.5 * eclat); } ecouter(proj); g.restore();

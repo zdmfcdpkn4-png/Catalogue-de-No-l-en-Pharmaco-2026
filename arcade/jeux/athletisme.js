@@ -104,7 +104,7 @@
   function conseil(s, ici) { const C1 = ici ? s.m.comptes : s.comptes; let n = "", v = ici ? 1.5 : 3; for (const k in C1) if (C1[k].perte > v) { v = C1[k].perte; n = k; } if (!n) return ""; if (n === "Foulées") return "gardez un rythme régulier, un pouce puis l'autre : l'anneau suit vos appuis"; if (n === "Passage" && s.m.type === "perche") n = "Passage2"; if (n === "Appel" && s.m.type === "perche") n = "Butoir"; if (n === "Lâcher" && s.m.type === "marteau") return "levez au point bas du dernier tour"; if (n === "Angle" && s.m.type === "longueur") return "levez le doigt quand la jauge est au vert"; return CONSEILS[n] || ""; }
   const rapport = s => { let n = "", v = 0; for (const k in s.comptes) if (s.comptes[k].plus > v) { v = s.comptes[k].plus; n = k; } return n && [n, v]; };
   /* Le score est une simple addition : ce qui s'envole à l'écran est exactement ce que gagne le score du haut (retour du pharmacien, 27 décembre), avant comme après l'objectif.
-     v : à l'échelle du niveau 1 ; rendu : les points vraiment gagnés, une fois l'échelle, le coefficient et l'arrondi à la dizaine passés. */
+     v : à l'échelle du niveau 1 ; rendu : les points vraiment gagnés, une fois l'échelle, le coefficient et l'arrondi à l'unité passés. */
   function gagner(s, v, mot, o) { if (s.rodage || !(v > 0)) return 0; const avant = score(s); o = o || {}; s.brut += v; s.m.pts += v; const d = score(s) - avant; if (d && !o.muet) s.gains.push(Object.assign({ v: d, mot, t: s.t }, o)); return d; }
   function juge(s, q, poids, raison, net1) { // net1 : la finesse d'un geste parfait, de 0 (au bord du « pile ») à 1 (au centième)
     const a = s.a, av = s.mult; a.qs.push(q); s.gestes++; if (q === 1) s.fins += 0.5 + 0.5 * (net1 === undefined ? 1 : net1); s.mult = q === 1 ? Math.min(4, s.mult + 0.5) : q < FAUTE ? 1 : s.mult; if (q === 1) { s.parfaits++; s.serie++; s.serieMax = Math.max(s.serieMax, s.serie); } else if (q < 0.4) s.serie = 0;
@@ -123,7 +123,7 @@
     a.r = r; a.fini = true; m.essais.push(r); phase(s, "marque");
   }
   // Le total de chacun, en points du score : les épreuves finies seulement, sauf si tout.
-  const ptsN = (s, v) => Math.floor(v * echelle(s) * s.p.coef / 10 + 1e-6) * 10;
+  const ptsN = (s, v) => Math.floor(v * echelle(s) * s.p.coef + 1e-6);
   function classement(s, tout) {
     const L = [{ moi: true, nom: "Vous", v: score(s) }]; if (s.p.riv) RIVAUX.forEach((R, i) => L.push({ i, nom: R.nom, v: ptsN(s, s.manches.reduce((x, m, k) => x + (tout || k < s.k || k === s.k && m.fini ? m.riv[i].pts : 0), 0)) })); return L.sort((a, b) => b.v - a.v || (a.moi ? -1 : b.moi ? 1 : 0));
   }
@@ -133,7 +133,7 @@
   /* Le score : le total du décathlon. Chaque épreuve vaut 250 environ, sans faute, à l'échelle du premier niveau : 57 pour les gestes (multiplicateur compris), 182 pour la performance.
      Tout s'additionne, rien ne se fige, rien n'est versé d'un coup à la fin : le niveau est réussi à 1 000 x coefficient, et les étoiles s'allument au passage. */
   const GESTES = 57, MARQUE = 182, echelle = s => s.p.ech, finesse = s => s.gestes ? s.fins / s.gestes : 0;
-  const score = s => Math.min(3000 * s.p.coef, Math.floor(s.brut * echelle(s) * s.p.coef / 10 + 1e-6) * 10), enVue = s => score(s);
+  const score = s => Math.min(3000 * s.p.coef, Math.floor(s.brut * echelle(s) * s.p.coef + 1e-6)), enVue = s => score(s);
   function detail(s) { const L = [pl(s.manches.filter(m => m.best !== null && !mieux(m.type, m.min, m.best)).length, "épreuve aux minima", "épreuves aux minima")]; if (s.p.riv) L.push(rgt(rang(s, true)) + " du classement"); if (s.records) L.push(pl(s.records, "record personnel", "records personnels")); L.push(pl(s.parfaits, "geste parfait", "gestes parfaits")); const c = conseil(s); return L.join(", ") + (c ? ". Conseil : " + c : ""); }
   function finManche(s) { s.m.fini = 1; s.m.gain = score(s) - s.m.s0; if (s.k < s.manches.length - 1) { s.k++; s.m = s.manches[s.k]; s.a = null; s.lieu = s.p.lieux[s.k]; ouvrir(s); } else { s.reussi = score(s) >= 1000 * s.p.coef; phase(s, "fin"); s.fini = true; s.evt.push(s.reussi ? "victoire" : "defaite"); } }
   // Encore un essai ? Au saut et au lancer : seulement si le premier est nul. Aux barres : tant que l'on passe, trois au plus ; une seule seconde chance sur la première.
@@ -1224,7 +1224,7 @@
     let moyD = 0.0167; const arret = boucle(borneDt => {
       const ici = performance.now(), d = avant ? (ici - avant) / 1000 : Math.max(0, borneDt), reste = d > 0.5 ? Math.max(0, borneDt) : d, dt = reste + retard; retard = 0; avant = ici; moyD += (Math.min(dt, 0.12) - moyD) * 0.08; lents = moyD > 0.0365 ? lents + dt : Math.max(0, lents - 2 * dt); if (lents > 1) { lents = 0; if (!leger) leger = mem.leger = true; else if (!mem.gros) mem.gros = true; } if (mem.gros && cv.width > W * 1.6) { cv.width = W * 1.6; cv.height = H * 1.6; g.setTransform(1.6, 0, 0, 1.6, 0, 0); } /* cadence moyenne : un téléphone bridé à 30 garde tout ; sous 27, le décor s'allège, puis le dessin perd un peu de finesse */ tv += dt; finesse3.leger = leger; ola = Math.max(0, ola - dt); saut = Math.max(0, saut - 4 * dt); allure(dt);
       if (!clos) {
-        appliquer(); pas(s, reste * vit); for (const e of s.evt.splice(0)) reagir(e); const v = score(s); const en = Math.round(enVue(s) / 10) * 10; if (v > direct || en !== vueE) { direct = Math.max(direct, v); vueE = en; if (opt.onScore) opt.onScore(direct, en); }
+        appliquer(); pas(s, reste * vit); for (const e of s.evt.splice(0)) reagir(e); const v = score(s); const en = Math.round(enVue(s)); if (v > direct || en !== vueE) { direct = Math.max(direct, v); vueE = en; if (opt.onScore) opt.onScore(direct, en); }
         if (bat && s.phase === "essai" && s.a.ph === "course" && tv - bat > 0.45) { bat = tv; if (window.PharmacoBilan && PharmacoBilan.coeur) PharmacoBilan.coeur(); } if (s.phase !== "essai") bat = 0; if (window.PharmacoArcadeSon && PharmacoArcadeSon.etat) PharmacoArcadeSon.etat({ serie: s.serie, chrono: 99, vitesse: s.a && s.a.v || 0 });
         if (s.fini) { clos = true; tFin = tv; garderR(); minuterie = setTimeout(finir, 4200); }
       }

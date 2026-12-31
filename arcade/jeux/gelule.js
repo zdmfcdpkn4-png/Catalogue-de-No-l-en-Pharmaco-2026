@@ -196,7 +196,7 @@
   // À armes égales : chaque niveau a son tracé, le même pour tous et à chaque essai. Ces tracés ont été choisis parmi douze à vingt-quatre,
   // au plus près de la difficulté moyenne du niveau (gelule-etalon.js graines). Une autre graine ne sert qu'aux bancs.
   const GRAINES = [5, 4, 11, 23, 8, 24, 14, 9, 24, 9, 5, 3, 2, 3, 7, 1, 7, 5, 7, 6, 3, 1, 7, 6];
-  const PARFAIT = [[22715, 43.8], [25228, 38.2], [14333, 50.6], [19035, 47.2], [20543, 55.9], [20102, 61.1], [24462, 64.5], [24889, 56.8], [22223, 62.2], [29866, 70.7], [28598, 57.7], [19321, 57.9], [25342, 50.5], [26330, 56.9], [17852, 55.9], [27732, 57.0], [23664, 44.0], [26739, 50.9], [28578, 50.3], [31146, 40.4], [21205, 45.3], [23275, 38.7], [25602, 43.2], [24276, 46.6]];
+  const PARFAIT = [[22715, 43.8], [25228, 38.2], [13167, 50.6], [19012, 47.2], [20522, 55.9], [20102, 61.1], [24462, 64.5], [24749, 56.8], [22173, 62.2], [29840, 70.7], [28558, 57.7], [18712, 57.9], [25305, 50.5], [26242, 56.9], [17852, 55.9], [27732, 57.0], [23645, 44.0], [26713, 50.9], [28514, 50.3], [31146, 40.4], [20866, 45.3], [23275, 38.7], [25602, 43.2], [24276, 46.6]];
   function creer(n, graine, o) {
     const T = tour(n), h = hasard((graine || GRAINES[T.n] || 1 + T.n) * 7919 + n * 31), { E, M, FG, REL, L } = semer(T, h), F = E.filter(e => e.g === "f"), axe = tracer(T, L, h, F, FG, REL, E.filter(e => "pwva".includes(e.g)));
     // Le meilleur brut possible, série comprise.
@@ -221,9 +221,9 @@
     s.chaine++; s.stats.serie = Math.max(s.stats.serie, s.chaine); s.evt.push(["serie", s.chaine]); if (s.plein > 0) return; if (++s.cran < REG.monte[s.rang]) return; s.cran = 0;
     if (s.rang < 3) { s.rang++; s.evt.push(["rang", s.rang]); } else { s.plein = REG.tplein; s.evt.push(["plein"]); }
   }
-  // L'ordonnance remplie paie sur-le-champ : le score passe à 1 000, puis toute l'adresse déjà montrée ; la suite rapporte plein tarif, et le niveau est acquis.
+  // L'ordonnance remplie : le niveau est acquis. Ses mille points ont été gagnés geste après geste ; il ne reste à verser que la part de l'enveloppe, quand elle est exigée.
   function remplir(s) { if (s.prime || s.T.but.e || !Object.keys(s.T.but).every(k => s.eu[k] >= s.T.but[k])) return; primer(s); s.evt.push(["rempli"]); }
-  function primer(s) { const dit = (c, m) => s.evt.push(["pts", c, compte(s, c), s.x, s.y, m, 1]); s.prime = 1; dit("objectif", "Objectif"); s.prime = 2; dit("adresse", "Adresse"); }
+  function primer(s) { const dit = (c, m) => s.evt.push(["pts", c, compte(s, c), s.x, s.y, m, 1]); s.prime = 2; dit("objectif", "Objectif"); }
   // Un gain sans série, au fil de l'eau (sillage, gouttes) : mêmes comptes, annonces regroupées à l'image.
   const grappille = (s, c, v, x, y, mot) => { const m = mult(s); let g = 0; if (mot) g = verser(s, [[c, v]], m); else { s.brut += v; g = compte(s, c); s.brut += v * (m - 1); g += compte(s, "serie"); } s.evt.push(["pts", c, g, x, y, mot || "", m]); };
   const casse = s => { const a = s.rang; s.chaine = 0; s.cran = 0; s.genres = []; if (s.plein > 0) { s.plein = 0; s.evt.push(["pleinfin"]); } else s.rang = Math.max(0, a - 1); if (s.rang < a) { s.cassees++; s.evt.push(["casse", a, s.rang]); } };
@@ -344,12 +344,12 @@
   }
   // Le ralenti des grands moments étire le temps du jeu, pas celui de l'écran.
   function pas(s, dt) { dt = Math.min(dt, 0.25); const z = s.n === 0 && s.phase === "vol" && !s.eu.d && s.E.find(e => e.g === "z" && !e.fait); s.lent = !!z && s.d > z.a - s.v * 0.5 && s.d < z.b; if (s.ral > 0) { s.ral -= dt; dt *= 0.36; } else if (s.lent) dt *= 0.42; s.reste = (s.reste || 0) + dt; while (s.reste >= PAS && !s.fini) { s.reste -= PAS; petit(s, PAS); } if (s.fini) s.reste = 0; }
-  // Points. En vol, chaque réussite paie tout de suite : l'objectif (VOL[0]) à mesure qu'on le remplit, le trajet (VOL[1]) et l'adresse (PLEIN pour un pilote parfait, un peu plus
-  // généreuse au début du vol : les premiers gestes, encore sans multiplicateur, se voient aussi au score). Tant que l'ordonnance n'est pas remplie, la somme se tasse sous 1 000 : un niveau
-  // manqué n'allume donc jamais d'étoile. Remplie, elle porte le score à 1 000 plus toute l'adresse, 3 000 au plafond. Avec une exigence d'enveloppe, elle ne se juge qu'à l'arrivée.
-  const VOL = [330, 40], PLEIN = 1520, adresse = s => PLEIN * Math.pow(s.brut / s.ref[0], 0.8);
-  function valeur(s) { const b = s.T.but, L = Object.keys(b).filter(k => k !== "e"); if (s.prime) return (1 + s.n / 2) * Math.min(3000, 1000 + (s.prime > 1 ? adresse(s) : 0)); let a = VOL[1] * borne(s.d / s.L, 0, 1) + adresse(s); for (const k of L) a += VOL[0] / L.length * Math.min(1, s.eu[k] / b[k]); return (1 + s.n / 2) * (a > 600 ? 600 + 390 * (1 - Math.exp((600 - a) / 390)) : a); }
-  const score = s => Math.round(Math.max(s.vu, valeur(s)) / 10) * 10;
+  // Points (demande du pharmacien, 31 décembre : un score en proportion de ce qu'on fait, sans marche). En vol, chaque réussite paie tout de suite et plein tarif : l'objectif (VOL[0]) à mesure
+  // qu'on le remplit, le trajet (VOL[1]) et l'adresse (PLEIN pour un pilote parfait, un peu plus généreuse au début du vol : les premiers gestes, encore sans multiplicateur, se voient aussi au
+  // score). Ordonnance remplie : 1 000 plus l'adresse, 3 000 au plafond ; manquée de peu, presque autant, mais sans étoile. Avec une exigence d'enveloppe, VOL[2] ne se verse qu'à l'arrivée.
+  const VOL = [960, 40, 100], PLEIN = 1520, adresse = s => PLEIN * Math.pow(s.brut / s.ref[0], 0.8);
+  function valeur(s) { const b = s.T.but, L = Object.keys(b).filter(k => k !== "e"); let a = 1000; if (!s.prime) { a = VOL[1] * borne(s.d / s.L, 0, 1); for (const k of L) a += (VOL[0] - (b.e ? VOL[2] : 0)) / L.length * Math.min(1, s.eu[k] / b[k]); } return (1 + s.n / 2) * Math.min(3000, a + adresse(s)); }
+  const score = s => Math.round(Math.max(s.vu, valeur(s)));
   // Ce que montrent les étoiles pendant la partie : le score, plus la part déjà gagnée de ce que vaudrait l'arrivée au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, le score aussi.
   function enVue(s) {
     if (s.fini) return score(s); const b = s.T.but, L = Object.keys(b).filter(k => k !== "e"), u = borne(s.d / s.L, 0, 1), x = (s.prime ? 0.45 : 0.95) * (0.6 * u + 0.4 * (L.length ? L.reduce((a, k) => a + Math.min(1, s.eu[k] / b[k]), 0) / L.length : u)), r = Object.create(s), v = valeur(s); r.prime = 2; r.brut = s.brut / Math.max(u, 0.1);
@@ -829,7 +829,7 @@
     function cri() { const u = (tv - rangT) / 1.05; if (u > 1 || s.phase !== "vol") return; const k = calme ? 1 : u < 0.12 ? 0.6 + 0.5 * doux(u / 0.12) : 1.1 - 0.1 * doux((u - 0.12) / 0.15), M1 = s.M[s.im], y = M1 && M1.dit && (!M1.t0 || s.t - M1.t0 < 0.45) ? 168 : 122, px = 33 * Math.min(1, 13 / rangM.length); ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; const l = Math.max(ctx.measureText(rangM).width, rangS.length * 9) + 34; ctx.save(); ctx.translate(180, y + 12); ctx.scale(k, k); ctx.fillStyle = "rgba(30,6,84,.86)"; ctx.beginPath(); ctx.roundRect(-l / 2, -34, l, rangS ? 66 : 44, 18); ctx.fill(); mot(rangM, 0, -11, px, rangC); if (rangS) mot(rangS, 0, 17, 16, C); ctx.restore(); }
 
     /* --- D'où viennent les points : chaque gain part de l'endroit où il a lieu, dit sa raison, puis rejoint le total ; chaque perte rejoint sa jauge --- */
-    // seaux : ce qui attend d'être annoncé, par cause, au point près ; on annonce des dizaines entières, le reste patiente. La somme des annonces est donc le score.
+    // seaux : ce qui attend d'être annoncé, par cause, au point près ; on annonce des points entiers, le reste patiente. La somme des annonces est donc le score.
     const NOMC = { grain: "Gouttes", flacon: "Flacons d'or", sillage: "Sillage", crete: "Grande vague", enveloppe: "Enveloppe gardée", objectif: "Objectif", adresse: "Adresse", temps: "Vitesse", trajet: "Trajet" }, FILE = { grain: 1, flacon: 1, sillage: 1, crete: 1 }, RICHE = { flacon: 1, tout: 1, seme: 1, secret: 1 };
     const seaux = {}, vols = [], traits = [], bat = {}, pertes = {}; let etiq = null, dite = 0, posee = 0, cass = null, cote = 1, coteT = -9, fant = 100, pastT = -9, msgVu = -9, trajetVu = 0, euVu = Object.assign({}, s.eu), petiteT = null; s.dites = [];
     const ecran = (x, y) => { const p = P3(s.d, x, y); return p ? [borne(p[0], 20, W - 20), borne(p[1], 60, H - 60)] : [G0[0], G0[1]]; };
@@ -838,7 +838,7 @@
     function etiqueter(o) { if (etiq && etiq.perte && !o.perte && tv - etiq.t < 0.5) { if (o.v) lancerVol(o.v, o.x, o.y, o.c); return; } if (etiq && !etiq.parti) envoler(etiq); etiq = Object.assign(o, { t: tv }); }
     const envoler = q => { if (q.parti) return; q.parti = 1; if (!q.perte && q.v) { if (calme) posee += q.v; else lancerVol(q.v, q.X === undefined ? q.x : q.X, q.Z === undefined ? q.y : q.Z, q.c); } };
     // Un gain porte toujours son chiffre : sous 10 points, il attend d'en réunir dix.
-    function annoncer(cause, mot1, x, y, riche) { const b = seaux[cause], a = Math.floor((b.v + 1e-6) / 10) * 10; b.v -= a; b.t0 = 0; dite += a; if (a) s.dites.push([mot1 || NOMC[cause], a]); if (!a) return; const p = ecran(x, y); etiqueter({ mot: mot1 || NOMC[cause], v: a, x: p[0], y: p[1], c: riche || RICHE[cause] ? OR : VERT }); }
+    function annoncer(cause, mot1, x, y, riche) { const b = seaux[cause], a = b.v < 10 - 1e-6 ? 0 : Math.floor(b.v + 1e-6); b.v -= a; b.t0 = 0; dite += a; if (a) s.dites.push([mot1 || NOMC[cause], a]); if (!a) return; const p = ecran(x, y); etiqueter({ mot: mot1 || NOMC[cause], v: a, x: p[0], y: p[1], c: riche || RICHE[cause] ? OR : VERT }); }
     function compter(e) {
       if (e[0] === "pts") { const b = seaux[e[1]] || (seaux[e[1]] = { v: 0, t0: 0 }); b.v += e[2]; b.x = e[3]; b.y = e[4]; b.t = tv; if (FILE[e[1]] && !e[5]) { if (!b.t0) b.t0 = tv; } else if (!s.fini) annoncer(e[1], e[5], e[3], e[4], e[7]); }
       else if (e[0] === "perte") { const b = pertes[e[1]] || (pertes[e[1]] = { q: 0, t0: 0 }); b.q += e[2]; b.x = e[3]; b.y = e[4]; b.mot = e[5]; b.t = tv; if (!b.t0) b.t0 = tv; }
@@ -852,7 +852,7 @@
       Object.keys(T.but).filter(k => k !== "e").forEach((k, i) => { if (s.eu[k] > euVu[k]) { euVu[k] = s.eu[k]; bat[k] = tv; } });
       if (s.msgT !== msgVu) { msgVu = s.msgT; etiqueter({ mot: s.msg, v: 0, x: G0[0], y: G0[1], c: s.msgC > 0 ? VERT : s.msgC < 0 ? "#FFA45C" : C }); }
       // Le trajet paie aussi : par petites sommes, dites en haut, près de la bande, quand rien d'autre ne parle.
-      const b = seaux.trajet; if (b && b.v >= 30 * (1 + n / 2) && (!etiq || etiq.parti) && !s.fini) { const a = Math.floor(b.v / 10) * 10; b.v -= a; dite += a; posee += a; s.dites.push(["Trajet", a]); petiteT = { v: a, t: tv }; }
+      const b = seaux.trajet; if (b && b.v >= 30 * (1 + n / 2) && (!etiq || etiq.parti) && !s.fini) { const a = Math.floor(b.v); b.v -= a; dite += a; posee += a; s.dites.push(["Trajet", a]); petiteT = { v: a, t: tv }; }
       if (etiq && !etiq.parti && tv - etiq.t > (etiq.perte ? 0.95 : etiq.v ? 0.5 : 0.6)) envoler(etiq); for (let i = vols.length - 1; i >= 0; i--) if (tv - vols[i].t > 0.42) { posee += vols[i].v; vols.splice(i, 1); }
     }
     const chiffre = q => (q.perte ? "\u2212" : "+") + q.v;
@@ -867,7 +867,7 @@
     const FAMC = [["Prime d'objectif", "objectif"], ["Adresse", "adresse"], ["Trajet", "trajet"], ["Anneaux", "porte"], ["Pleins centres", "centre"], ["Doses", "dose", "parfaite"], ["Vagues", "vague"], ["Valves", "valve", "grande"], ["Bonnes branches", "fourche"], ["Sillage", "sillage"], ["Surprises", "iris", "crete", "piste", "grain", "flacon", "tout", "secret", "rebond", "seme", "objet"], ["Frôlés", "frole"], ["Cocktails", "cocktail"], ["Série", "serie"], [costume ? "Dose gardée" : "Enveloppe", "enveloppe"], ["Vitesse", "temps"]];
     let bil = null; function etablir() {
       const tot = score(s); let L = FAMC.map(f => [f[0], f.slice(1).reduce((a, c) => a + (s.cau[c] || 0), 0)]).filter(x => x[1] > 0.5).sort((a, b) => b[1] - a[1]); if (L.length > 7) { const q = L.splice(6); L.push(["Le reste", q.reduce((a, x) => a + x[1], 0)]); }
-      let reste = tot; const R0 = L.map(x => { const a = Math.floor(x[1] / 10) * 10; reste -= a; return a; }); L.map((x, i) => [x[1] - R0[i], i]).sort((a, b) => b[0] - a[0]).forEach(x => { if (reste > 0) { R0[x[1]] += 10; reste -= 10; } }); L = L.map((x, i) => [x[0], R0[i]]).filter(x => x[1]);
+      let reste = tot; const R0 = L.map(x => { const a = Math.floor(x[1]); reste -= a; return a; }); L.map((x, i) => [x[1] - R0[i], i]).sort((a, b) => b[0] - a[0]).forEach(x => { if (reste > 0) { R0[x[1]]++; reste--; } }); L = L.map((x, i) => [x[0], R0[i]]).filter(x => x[1]);
       const nomP = { choc: "Chocs", acide: "Acide", dose: "Doses à côté", rattrape: "Rattrapé", detour: "Détours" }, D = Object.keys(s.per).map(k => [nomP[k], Math.round(s.per[k])]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0] + " : " + (costume ? "dose" : "enveloppe") + " \u2212" + x[1]); if (s.cassees) D.push("Série cassée " + s.cassees + " fois");
       const st = s.stats, mq = Object.keys(T.but).find(k => k !== "e" && s.eu[k] < T.but[k]), con = s.motif === "vide" ? "Esquivez d'abord ce qui est cerclé d'orange." : mq ? { p: "Suivez la petite flèche vers l'anneau suivant.", d: "Un toucher bref, quand le trait épais arrive.", w: "Entrez au milieu du creux de la vague.", t: "Restez collé au globule doré.", f: "Regardez le symbole en haut avant la fourche.", v: "Passez quand la valve est cerclée d'or." }[mq] : T.but.e && s.env < T.but.e ? "Évitez l'acide : l'enveloppe devait tenir." : st.portes > 3 && st.centres < st.portes * 0.5 ? "Visez le petit cercle doré au cœur des anneaux." : s.cassees > 2 ? "Moins de fautes : la série multiplie tout." : st.doses > 1 && st.parfaites < st.doses * 0.6 ? "Ouvrez pile au trait épais : la dose paie plus." : (s.per.choc || 0) > 8 ? "Esquivez d'abord ce qui est cerclé d'orange." : (s.per.dose || 0) > 0 ? "N'ouvrez que dans un anneau vert." : s.cassees ? "Moins de fautes : la série multiplie tout." : !st.froles && s.E.some(e => e.g === "b" || e.g === "i") ? "Frôlez les obstacles sans les toucher." : "Très propre : tenez la série encore plus longtemps.";
       return { L, D, con, t: tv, mx: Math.max(1, ...L.map(x => x[1])) };
@@ -964,7 +964,7 @@
           const h = HAUT[e[0]]; if (h) onde = { t: tv, x: e[1] === undefined ? s.x : e[1], y: e[2] === undefined ? s.y : e[2], c: h[0], k: h[1] };
           if (e[0] === "porte" || e[0] === "frole") vib("tic"); else if (e[0] === "centre" || e[0] === "vague" || e[0] === "valve" || e[0] === "bon" || e[0] === "porteur") vib("ok"); else if (e[0] === "dose") { memo.gTouche = 1; vib("ok"); grener(22, [OR, "#FF9A5A", C], 1.6); } else if (e[0] === "parfaite") { vib("bravo"); grener(40, [OR, "#FF9A5A", C, "#FF8CC8"], 3); if (!calme) feuR = tv; memo.gTouche = 1; } else if (e[0] === "perdu" || e[0] === "acide") { vib("rate"); grener(12, ["#A9A4C6", "#7A6C96"], 1.6); } else if (e[0] === "choc") { vib("coup"); secoue = 0.3; } else if (e[0] === "brule") vib("tic"); else if (e[0] === "ratee") vib("rate"); else if (e[0] === "fin") vib(s.reussi ? "bravo" : "fin");
         }
-        if (s.phase !== "fiche" && opt.onScore) { const v = Math.max(direct, s.fini ? score(s) : dite), e = Math.round(enVue(s) / 10) * 10; if (v > direct || e !== vue) { direct = v; vue = e; opt.onScore(v, e); } }
+        if (s.phase !== "fiche" && opt.onScore) { const v = Math.max(direct, s.fini ? score(s) : dite), e = Math.round(enVue(s)); if (v > direct || e !== vue) { direct = v; vue = e; opt.onScore(v, e); } }
         if (s.fini) { clos = true; lache(); const st = Object.assign({}, s.stats), d = bilan() + (st.centres ? ", " + pl(st.centres, "plein centre", "pleins centres") : "") + (st.parfaites ? ", " + pl(st.parfaites, "dose parfaite", "doses parfaites") : "") + ", " + (costume ? "dose" : "enveloppe") + " à " + Math.ceil(s.env) + " %"; s.dites.push(["Arrivée", score(s) - dite]); dite = score(s); bil = s.bil = etablir(); cv.setAttribute("aria-label", "Bilan. " + bil.L.map(x => x[0] + " " + x[1]).join(", ") + ". " + bil.D.join(", ") + ". " + bil.con);
           passer = () => { if (tv - bil.t < 0.8) return; passer = null; clearTimeout(minuterie); arret(); liberer(); retirer(); if (!arrete) opt.onFin({ reussi: s.reussi, score: score(s), detail: d, stats: st }); }; minuterie = setTimeout(() => { if (passer) { bil.t = -99; passer(); } }, 4600); if (s.reussi) soin = tv; }
       } else { s.v += ((s.reussi ? T.v * 1.3 : T.v * 0.25) - s.v) * Math.min(1, 3 * dt); s.d += s.v * dt; s.t += dt; }

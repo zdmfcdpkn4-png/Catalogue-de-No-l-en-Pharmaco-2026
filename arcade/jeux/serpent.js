@@ -79,7 +79,7 @@
   const tirage = n => typeof PharmacoSocle !== "undefined" && PharmacoSocle.graineNiveau ? PharmacoSocle.graineNiveau("serpent", n, TIRAGES[n]) : 1 + n;   // mêmes flacons pour tous, à chaque essai
   function creer(p, graine, mem) {
     const h = mulberry(graine === undefined ? tirage(p.n) : graine), q = serpent(DEBUT, p.L0 * AN, p.v);
-    const s = { p, h, q, t: 0, reste: p.temps, attente: 0, parti: false, fini: false, reussi: false, panne: "", F: [], fait: 0, quota: false, tours: 0, eveil: 0, tour: 0, serie: 0, serieT: -9, pts: 0, pre: 0, style: 0, primes: null, chocs: 0, evts: [], O: p.O.slice(), mues: [], tEnl: 0, dernier: 0, pris: 0, orT: 9, frT: 0, neufs: 0, haut: 0,
+    const s = { p, h, q, t: 0, reste: p.temps, attente: 0, parti: false, fini: false, reussi: false, panne: "", F: [], fait: 0, quota: false, tours: 0, eveil: 0, tour: 0, serie: 0, serieT: -9, pts: 0, vu: 0, pre: 0, style: 0, primes: null, chocs: 0, evts: [], O: p.O.slice(), mues: [], tEnl: 0, dernier: 0, pris: 0, orT: 9, frT: 0, neufs: 0, haut: 0,
       st: { flacons: 0, filets: 0, tours: 0, froles: 0, serie: 0, longueur: p.L0 } };
     s.coupe = { x: p.coupe[0], y: p.coupe[1], r: p.rc || 13, k: "coupe" };
     if (p.genre === "ordre") { s.liste = 0; ordonnance(s); }
@@ -118,32 +118,39 @@
   function figure(s) { s.A = FIGURES[s.p.figures[s.fig]].map(([x, y]) => ({ x, y, on: 0 })); s.allumees = 0; dire(s, "figure", 165, 200, s.fig); }
   const longueurCoupe = s => Math.ceil((FERME * (s.coupe.r + 17)) / AN);          // anneaux qu'il faut pour en faire le tour sans se serrer
   const avance = s => { const p = s.p; if (s.reussi) return 1; if (p.genre === "enseigne") return Math.min(0.99, (s.fig + 0.8 * s.haut) / p.but); if (p.genre === "finale") return Math.min(0.99, (s.tours + 0.55 * Math.min(1, s.cueillis / p.parTour)) / p.but); return Math.min(1, s.fait / p.but) * 0.84 + 0.12 * s.tours / p.actes; };
-  // Le seul compteur de points. Chaque réussite rapporte, un peu moins à mesure qu'on approche de 1 000, jamais atteint avant l'objectif. Rend ce qui est gagné.
+  // Le barème (s.pts, sans arrondi). Chaque réussite rapporte, un peu moins à mesure qu'on approche de 1 000. Rend ce que gagne le score affiché.
   function payer(s, u, style) {
     const c = s.p.coef; if (style) s.style += u; if (s.reussi) return 0;
-    const g = Math.min(Math.max(10, Math.round(u * s.p.k0 * c * (1 - s.pre / BAR.plafond) / 10) * 10), Math.max(0, Math.ceil(1000 * c / 10) * 10 - 10 - s.pts)); s.pts += g; s.pre = s.pts / c; return g;
+    s.pts += u * s.p.k0 * c * Math.max(0, 1 - s.pre / BAR.plafond); s.pre = s.pts / c; return verser(s);
   }
+  // Le score affiché et rendu (s.vu), à l'unité près (demande du pharmacien, 31 décembre : un score en proportion de ce qu'on fait, sans marche) : à chaque réussite, il rejoint les neuf dixièmes de ce que vaut
+  // déjà le niveau, objectif et primes compris ; la fin paie le reste. Il ne redescend jamais, même niveau manqué.
+  const PART = 0.9;
+  function verser(s) { const d = Math.floor(s.primes ? total(s) : PART * enVue(s)) - s.vu; if (d <= 0) return 0; s.vu += d; return d; }
   const BOUT = [1, 1, 0.96, 0.88, 1, 1, 1, 1, 0.93]; // passé la troisième étoile (2 000), la part des points qui compte encore, par niveau : la quatrième se mérite
   const haute = (n, y) => y > 2000 ? 2000 + (y - 2000) * (BOUT[n] || 1) : y;
-  // Les primes de fin, l'une après l'autre : au-delà de 2 000, chacune ne verse plus que sa part `BOUT`. Leur somme reste celle affichée.
-  const doser = (s, L) => { const c = s.p.coef; let t = s.pts; return L.map(([mot, g]) => { const libre = Math.max(0, 2000 * c - t), v = g > libre ? Math.floor((libre + (g - libre) * (BOUT[s.p.n] || 1)) / 10 + 1e-6) * 10 : g; t += v; return [mot, v]; }).filter(q => q[1] > 0); };
-  const score = s => Math.min(3000 * s.p.coef, s.pts + (s.primes || []).reduce((a, q) => a + q[1], 0));
+  // Les primes de fin, l'une après l'autre : au-delà de 2 000, chacune ne verse plus que sa part `BOUT`. 
+  const doser = (s, L) => { const c = s.p.coef; let t = s.pts; return L.map(([mot, g]) => { const libre = Math.max(0, 2000 * c - t), v = g > libre ? libre + (g - libre) * (BOUT[s.p.n] || 1) : g; t += v; return [mot, v]; }).filter(q => q[1] > 0); };
+  const total = s => Math.min(3000 * s.p.coef, s.pts + (s.primes || []).reduce((a, q) => a + q[1], 0)), score = s => s.vu;
   function finir(s, panne) { if (s.fini) return; s.fini = true; s.panne = panne || ""; dire(s, "fin", s.q.x, s.q.y, s.reussi); }
-  const prime = s => Math.max(Math.round(BAR.prime * s.p.coef / 10) * 10, 1000 * s.p.coef - s.pts);
+  const prime = s => Math.max(BAR.prime * s.p.coef, 1000 * s.p.coef - s.pts);
   function primes(s) {
-    const p = s.p, h = v => Math.ceil(v * p.coef / 10 - 1e-6) * 10, u = Math.max(0, 1 - (s.t - p.tv) / p.tw), st = s.style / p.st0;
+    const p = s.p, h = v => v * p.coef, u = Math.max(0, 1 - (s.t - p.tv) / p.tw), st = s.style / p.st0;
     return [["Rapidité, " + Math.round(s.t) + " s", h(BAR.temps * (Math.min(1.1, u)))], [s.chocs ? s.chocs + (s.chocs > 1 ? " chocs" : " choc") : "Aucun choc", h(BAR.propre[Math.min(s.chocs, 7)])], ["Séries et beaux gestes", h(BAR.style * Math.min(1, st))]].filter(q => q[1] > 0);
   }
   // Ce que montrent les étoiles pendant la partie : les points acquis, plus la part déjà gagnée des primes attendues au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, les points acquis.
   function enVue(s) {
-    if (s.fini || s.reussi) return score(s); const p = s.p, x = avance(s), e = { p, pts: s.pts, t: s.t + (1 - x) * (p.tv + 0.3 * p.tw), chocs: s.chocs, style: s.style / Math.max(x, 0.1) };
+    if (s.fini || s.reussi) return score(s); const p = s.p, a = avance(s), x = Math.min(0.96, a * (1 + 0.12 * a)), e = { p, pts: s.pts, t: s.t + (1 - x) * (p.tv + 0.3 * p.tw), chocs: s.chocs, style: s.style / Math.max(x, 0.1) };
     return p.coef * haute(p.n, (s.pts + x * primes(e).reduce((a, q) => a + q[1], prime(e))) / p.coef);
   }
   function gagne(s) {
     const p = s.p; s.reussi = true; if (p.genre !== "enseigne") s.st.tours++;
     const g = prime(s); s.pts += g; s.primes = doser(s, primes(s));
-    dire(s, "gagne", s.coupe.x, s.coupe.y, g); finir(s);
+    dire(s, "gagne", s.coupe.x, s.coupe.y, solder(s, g)); finir(s);
   }
+  // Ce que la fin paie vraiment : chaque prime garde sa part de ce qui restait à verser. Le score d'avant les primes, leurs lignes et le score rendu font une seule somme.
+  function solder(s, g) { const L = s.primes, tot = g + L.reduce((a, q) => a + q[1], 0), du = verser(s); let r = du; L.forEach(q => { q[1] = Math.min(r, Math.round(du * q[1] / tot)); r -= q[1]; }); s.primes = L.filter(q => q[1] > 0); return r; }
+  const avantPrimes = s => s.vu - (s.primes || []).reduce((a, q) => a + q[1], 0);
   function grandir(s, k) { s.q.L += k * AN; s.st.longueur = Math.max(s.st.longueur, Math.round(s.q.L / AN)); }
   function perdre(s, k) { s.q.L -= k * AN; if (s.q.L < RG.mort * AN) { s.q.L = RG.mort * AN; finir(s, "Plus assez d'anneaux"); } }
 
@@ -281,7 +288,7 @@
     if (r.repit <= 0 && mordAutre(s.q.P, Math.floor(s.q.l / PAS), r.x, r.y, 12.5) && hyp(r.x - s.q.x, r.y - s.q.y) > 16) { r.m = r.a = r.va = angle(r.m + Math.PI * 0.8); r.etourdi = 1.3; r.repit = 2.4; const k = Math.min(2, r.fait); r.fait -= k; r.L = Math.max(10 * AN, r.L - 3 * AN); const g = payer(s, PT.route, true); s.coupes = (s.coupes || 0) + 1; for (let i = 0; i < k; i++) semer(s); dire(s, "coupe", r.x, r.y, { k, g }); }
     for (const f of s.F.slice()) if (!f.or && f.t > 0.3 && hyp(f.x - r.x, f.y - r.y) < 17) { s.F.splice(s.F.indexOf(f), 1); r.fait++; r.L = Math.min(34 * AN, r.L + AN); dire(s, "vole", f.x, f.y, r.fait); if (r.fait >= s.p.rival.but && !s.quota) finir(s, "Le rival est servi le premier"); }
   }
-  const coeur = { TIRAGES, tirage, BAR, payer, LX, LY, DT, AN, PAS, RG, PT, RT, FERME, FIGURES, plan, creer, pas, unPas, score, enVue, avance, orienter, bondir, ou, enlace, epais, flairer, libre, contact, mord, longueurCoupe, eveille, mulberry, serpent, angle, gene, DESSINES };
+  const coeur = { TIRAGES, tirage, BAR, payer, LX, LY, DT, AN, PAS, RG, PT, RT, FERME, FIGURES, plan, creer, pas, unPas, score, avantPrimes, enVue, avance, orienter, bondir, ou, enlace, epais, flairer, libre, contact, mord, longueurCoupe, eveille, mulberry, serpent, angle, gene, DESSINES };
   if (typeof PharmacoSocle === "undefined") { if (typeof module !== "undefined") module.exports = coeur; return; }
 
   /* ================= Le dessin ================= */
@@ -602,10 +609,10 @@
     // Cadence : sous 40 images par seconde pendant deux secondes, un cran de moins ; rendu si l'image n'y gagne rien (téléphone bridé à 30).
     let avant = 0, imgs = 0, cumul = 0, avantCran = 0; const cadence = d => { if (ALLEGE.fige || !decor || clos || d > 0.5 || document.hidden) { imgs = cumul = 0; return; } imgs++; cumul += d; if (cumul < 2) return; const ips = imgs / cumul; imgs = cumul = 0; if (avantCran && ips < avantCran * 1.12) { ALLEGE.cran--; ALLEGE.fige = true; avantCran = 0; return; } avantCran = 0; if (ips >= 40) return; if (ALLEGE.cran < 2) { ALLEGE.cran++; avantCran = ips; } else ALLEGE.fige = true; };
     const vieillir = (L, dt, m) => { for (const e of L) e.t += dt; for (let i = L.length - 1; i >= 0; i--) if (L[i].t > (m || L[i].d || L[i].m)) L.splice(i, 1); };
-    let vue = -1; const annonceScore = (v, e) => { v = Math.min(v, 3000 * p.coef); e = Math.round((e || v) / 10) * 10; if (v === dit && e === vue) return; dit = v; vue = e; if (opt.onScore) try { opt.onScore(v, e); } catch (e) { } };
+    let vue = -1; const annonceScore = (v, e) => { v = Math.min(v, 3000 * p.coef); e = Math.floor((e || v) / 10) * 10; if (v === dit && e === vue) return; dit = v; vue = e; if (opt.onScore) try { opt.onScore(v, e); } catch (e) { } };
     const arret = boucle(borneT => {
       const ici = performance.now(), d = avant ? (ici - avant) / 1000 : borneT, dt = d > 0.5 ? borneT : d; avant = ici; cadence(d); horl += dt; secousse -= dt; ravi -= dt; cligne = horl % 4.3 < 0.13 ? 1 : 0;
-      if (!clos && decor) { if (souris && !touches.size) { if (s.parti || souris.vu) viser(); else souris.vu = 1; } if (ralenti > 0) ralenti -= dt; pas(s, dt * (ralenti > 0 && !calme ? 0.4 : 1)); for (const e of s.evts) { if (JOUE[e.k]) JOUE[e.k](e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k === "pris" && e.v.or ? "doree" : e.k, { combo: s.serie }); } s.evts.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: s.fini || s.reussi || !(s.reste > 0) ? 99 : s.reste }); annonceScore(s.pts, coeur.enVue(s)); if (s.fini) finir(); } else if (clos) { tFin += dt; while (vuP < (s.primes || []).length && (calme || tFin > 0.7 + vuP * 0.4)) { const v = s.primes[vuP++][1]; plus += v; vib("tic"); annonceScore(dit + v, coeur.enVue(s)); } }
+      if (!clos && decor) { if (souris && !touches.size) { if (s.parti || souris.vu) viser(); else souris.vu = 1; } if (ralenti > 0) ralenti -= dt; pas(s, dt * (ralenti > 0 && !calme ? 0.4 : 1)); for (const e of s.evts) { if (JOUE[e.k]) JOUE[e.k](e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k === "pris" && e.v.or ? "doree" : e.k, { combo: s.serie }); } s.evts.length = 0; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ chrono: s.fini || s.reussi || !(s.reste > 0) ? 99 : s.reste }); annonceScore(coeur.avantPrimes(s), coeur.enVue(s)); if (s.fini) finir(); } else if (clos) { tFin += dt; while (vuP < (s.primes || []).length && (calme || tFin > 0.7 + vuP * 0.4)) { const v = s.primes[vuP++][1]; plus += v; vib("tic"); annonceScore(dit + v, coeur.enVue(s)); } }
       for (const b of bosses) b.d += 260 * dt; for (let i = bosses.length - 1; i >= 0; i--) if (bosses[i].d > q.l) bosses.splice(i, 1);
       for (const e of bouts) { e.vy += 420 * dt; e.x += e.vx * dt; e.y += e.vy * dt; e.r += e.w * dt; } vieillir(bouts, dt); vieillir(bulles, dt, 1.1); vieillir(ondes, dt); vieillir(feux, dt); dessiner(dt);
     });
