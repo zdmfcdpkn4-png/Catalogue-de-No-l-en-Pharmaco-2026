@@ -172,7 +172,8 @@ const suivre = (S, q) => {
 };
 // Tableau de bord : par borne, parties, secondes, joueurs venus et joueurs ayant atteint chaque niveau de 1 à 10 ; par jour, S.d.
 // Un temps de jeu n'est servi (sinon null) que s'il réunit trois joueurs au moins : à un ou deux, ce serait celui d'une personne.
-const MINI = 3, temps = x => ({ ...x, t: x.j >= MINI ? x.t : null });
+// De même, le détail d'une journée par borne (b) et les niveaux d'une borne (n, e) ne partent qu'à partir de trois joueurs.
+const MINI = 3, temps = ({ b, n, e, ...x }) => (x.j >= MINI ? { ...x, ...(b && { b }), ...(n && { n }), ...(e && { e }) } : { ...x, t: null });
 const relever = S => { const J = {}; for (const x of Object.values(S.j)) for (const [n, v] of Object.entries(x.s || {})) { if (!estBorne(n)) continue; const y = J[n] || (J[n] = { p: 0, t: 0, j: 0, n: new Array(SUR).fill(0), e: new Array(SUR).fill(0) }); (v.e || []).forEach((q, i) => { y.e[i] += q; }); y.p += v.p || 0; y.t += v.t || 0; y.j++; for (let i = 0; i < Math.min(SUR, v.n || 0); i++) y.n[i]++; }
   const I = {}; for (const L of Object.values(S.t)) for (const x of L) I[x[0]] = (I[x[0]] || 0) + 1; for (const x of Object.values(S.j)) if (x.i && !I[x.i]) I[x.i] = 0;
   return { joueurs: Object.values(S.j).filter(x => Object.keys(x.s || {}).length).length, bornes: SALLE.jeux ? SALLE.jeux.size : null, jours: Object.fromEntries(Object.entries(S.d).map(([d, x]) => [d, temps(x)])), jeux: Object.fromEntries(Object.entries(J).map(([n, x]) => [n, temps(x)])), q: DISCIPLINES, initiales: Object.entries(I).sort((a, b) => a[0].localeCompare(b[0])), refus: S.x }; };
