@@ -134,18 +134,17 @@ const DISCIPLINES = [
 ].map(([nom, b]) => [nom, b.split(' ')]);
 // Classements du Palmarès. q : disciplines ; j : joueurs qui ont des initiales, du premier au dernier du grand chelem [initiales, points par
 // discipline, médailles [platine, or, argent, bronze], bornes jouées, coupes courues, meilleur niveau, disciplines où il a joué, a le bronze, a
-// l'or, records tenus, bornes menées au niveau 10 (médailles d'iridium), rang à la fin de chaque semaine de r (null : pas encore joué)] ; e : par borne, toute l'équipe [meilleur niveau, joueurs, brevets de bronze, d'argent, d'or] ; b : brigades [numéro,
-// moyenne par discipline] ; d : quatorze derniers jours joués [jour, parties] ; n : [joueurs venus, parties] ; r : lundis des
+// l'or, records tenus, bornes menées au niveau 10 (médailles d'iridium), rang à la fin de chaque semaine de r (null : pas encore joué)] ; e : par borne, toute l'équipe [meilleur niveau, joueurs, brevets de bronze, d'argent, d'or] ;
+// d : quatorze derniers jours joués [jour, parties] ; n : [joueurs venus, parties] ; r : lundis des
 // douze dernières semaines finies depuis l'ouverture, vide la première. Un rang passé est recalculé parmi les joueurs classés aujourd'hui,
 // avec la même règle d'égalité que le classement (somme des records).
 const classer = (S, jour) => {
   const R = [], H = []; for (let i = 12; i > 0; i--) if (lundi(jour, i) >= lundi(OUVRE)) R.push(lundi(jour, i));
-  const E = {}, B = {}, J = [], tenus = {}; for (const [n, L] of Object.entries(S.t)) if (estBorne(n) && L[0]) tenus[L[0][4]] = (tenus[L[0][4]] || 0) + 1;
+  const E = {}, J = [], tenus = {}; for (const [n, L] of Object.entries(S.t)) if (estBorne(n) && L[0]) tenus[L[0][4]] = (tenus[L[0][4]] || 0) + 1;
   for (const [cle, x] of Object.entries(S.j)) {
     const N = {}, s = x.s || {}; for (const n of Object.keys(s)) if (estBorne(n) && s[n].n) N[n] = s[n].n; const L = Object.values(N); if (!L.length) continue;
     for (const [n, v] of Object.entries(N)) { const y = E[n] || (E[n] = [0, 0, 0, 0, 0]); y[0] = Math.max(y[0], v); y[1]++; [3, 5, 8].forEach((q, i) => { if (v >= q) y[2 + i]++; }); }
     const d = DISCIPLINES.map(([, b]) => b.reduce((t, n) => t + Math.min(SUR, N[n] || 0), 0)), large = q => DISCIPLINES.filter(([, b]) => b.some(n => N[n] >= q)).length;
-    if (Number.isInteger(x.b)) { const y = B[x.b] || (B[x.b] = [0, DISCIPLINES.map(() => 0)]); y[0]++; d.forEach((v, i) => { y[1][i] += v; }); }
     if (!x.i) continue;
     const m = ['mpl', 'mor', 'mar', 'mbr'].map(c => Object.values(s).reduce((t, y) => t + ((y.k && y.k[c] || [0])[0] || 0), 0));
     J.push([x.i, d, m, L.length, Object.keys(x.c || {}).length, Math.max(...L), large(1), large(3), large(8), tenus[cle] || 0, Object.values(s).reduce((t, y) => t + (y.b || 0), 0), L.filter(v => v >= SUR).length]);
@@ -154,7 +153,7 @@ const classer = (S, jour) => {
   // Rang d'une ligne à la fin de la semaine n : ceux qui avaient plus de points, ou autant et une plus grande somme de records.
   const rang = (i, n) => { const y = H[i][n]; return y && 1 + H.filter((z, q) => z[n] && (z[n][0] - y[0] || (z[n][2] || 0) - (y[2] || 0) || i - q) > 0).length; };
   const som = L => L.reduce((t, v) => t + v, 0), D = Object.keys(S.d).sort();
-  return { q: DISCIPLINES, j: J.sort((a, b) => som(b[1]) - som(a[1]) || b[10] - a[10]).map(x => [...x.slice(0, 10), x[11], R.map((l, n) => rang(x[12], n))]), r: R, e: E, b: Object.entries(B).map(([b, [n, d]]) => [Number(b), d.map(v => Math.round(10 * v / n) / 10)]),
+  return { q: DISCIPLINES, j: J.sort((a, b) => som(b[1]) - som(a[1]) || b[10] - a[10]).map(x => [...x.slice(0, 10), x[11], R.map((l, n) => rang(x[12], n))]), r: R, e: E,
     d: D.slice(-14).map(d => [d, S.d[d].p]), n: [Object.values(S.j).filter(x => Object.keys(x.s || {}).length).length, D.reduce((t, d) => t + S.d[d].p, 0)] };
 };
 const vue = (S, jour) => ({ t: tables(S), g: grand(S), c: championnat(S), b: brigades(S), w: semaine(S, jour), k: classer(S, jour) });
