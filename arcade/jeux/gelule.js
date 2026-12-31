@@ -196,7 +196,7 @@
   // À armes égales : chaque niveau a son tracé, le même pour tous et à chaque essai. Ces tracés ont été choisis parmi douze à vingt-quatre,
   // au plus près de la difficulté moyenne du niveau (gelule-etalon.js graines). Une autre graine ne sert qu'aux bancs.
   const GRAINES = [5, 4, 11, 23, 8, 24, 14, 9, 24, 9, 5, 3, 2, 3, 7, 1, 7, 5, 7, 6, 3, 1, 7, 6];
-  const PARFAIT = [[22715, 43.8], [25228, 38.2], [14333, 50.6], [19035, 47.2], [20543, 55.9], [20102, 61.1], [24462, 64.5], [24889, 56.8], [22223, 62.2], [29866, 70.7], [28598, 57.7], [19321, 57.9], [25342, 50.5], [26330, 56.9], [17852, 55.9], [27732, 57.0], [23664, 44.0], [26739, 50.9], [28578, 50.3], [31146, 40.4], [21205, 45.3], [23275, 38.7], [25602, 43.2], [24276, 46.6]];
+  const PARFAIT = [[22715, 43.8], [25228, 38.2], [13167, 50.6], [19012, 47.2], [20522, 55.9], [20102, 61.1], [24462, 64.5], [24749, 56.8], [22173, 62.2], [29840, 70.7], [28558, 57.7], [18712, 57.9], [25305, 50.5], [26242, 56.9], [17852, 55.9], [27732, 57.0], [23645, 44.0], [26713, 50.9], [28514, 50.3], [31146, 40.4], [20866, 45.3], [23275, 38.7], [25602, 43.2], [24276, 46.6]];
   function creer(n, graine, o) {
     const T = tour(n), h = hasard((graine || GRAINES[T.n] || 1 + T.n) * 7919 + n * 31), { E, M, FG, REL, L } = semer(T, h), F = E.filter(e => e.g === "f"), axe = tracer(T, L, h, F, FG, REL, E.filter(e => "pwva".includes(e.g)));
     // Le meilleur brut possible, série comprise.
