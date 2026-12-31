@@ -1,0 +1,30 @@
+diff --git a/jeux-carrousel.js b/jeux-carrousel.js
+index ee8f0e3..6c467d7 100644
+--- a/jeux-carrousel.js
++++ b/jeux-carrousel.js
+@@ -22,7 +22,7 @@
+ (() => {
+   if (/[?&]arcade=non\b/.test(location.search)) return;
+   const ANNONCE = Date.UTC(2026, 11, 31, 23), OUVRE = Date.UTC(2027, 0, 5, 23), API = "/api/arcade", CLE = "pm-arcade-scores", NB = 20;
+-  let T = {}, G = [], C = [], S7 = null, K = null, Q = [], pourQui = "", commun = false, frais = false, ecart = null, demande = 0, une = null, annonce = false, ouvert = false, pose = false;
++  let T = {}, G = [], C = [], S7 = null, K = null, Q = [], O = [], pourQui = "", commun = false, frais = false, ecart = null, demande = 0, une = null, annonce = false, ouvert = false, pose = false;
+   const q = s => document.querySelector(s), acces = () => window.PharmacoAcces, joueur = () => (acces() && acces().identite && acces().identite()) || null;
+   const siens = () => { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) { return {}; } };
+ 
+@@ -34,7 +34,7 @@
+   async function lire() {
+     frais = false; if (!commun) T = siens(); const m = joueur(), code = m && acces().code && acces().code(); let r = code ? await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "salle", code, prenom: m.pseudo }) }).catch(() => null) : null; if (!r || !r.ok) r = await fetch(API, { cache: "no-store" });
+     const j = r.ok ? await r.json().catch(() => null) : null;
+-    if (j && j.t) { commun = frais = true; T = j.t; G = Array.isArray(j.g) ? j.g : []; C = Array.isArray(j.c) ? j.c : []; S7 = j.w && Array.isArray(j.w.j) ? j.w : null; K = j.k && Array.isArray(j.k.j) ? j.k : null; Q = Array.isArray(j.q) ? j.q : []; pourQui = K && m ? m.pseudo : ""; } // une panne passagère ne renvoie pas les scores sur l'appareil
++    if (j && j.t) { commun = frais = true; T = j.t; G = Array.isArray(j.g) ? j.g : []; C = Array.isArray(j.c) ? j.c : []; S7 = j.w && Array.isArray(j.w.j) ? j.w : null; K = j.k && Array.isArray(j.k.j) ? j.k : null; Q = Array.isArray(j.q) ? j.q : []; O = Array.isArray(j.o) ? j.o : []; pourQui = K && m ? m.pseudo : ""; } // une panne passagère ne renvoie pas les scores sur l'appareil
+     if (frais) envoyer(); // parties restées sur l'appareil
+     if (r.ok) noter(r); else { r = await fetch("/api/enigme", { cache: "no-store" }); if (r.ok) noter(r); } // une page 404 gardée en cache donnerait une vieille heure
+   }
+@@ -144,6 +144,7 @@
+     const e = document.createElement(ouvert ? "a" : "div"); e.className = "jc-une"; e.dataset.etat = etat; if (ouvert) e.href = "#arcade"; e.hidden = !accueil();
+     e.innerHTML = "<i>" + ["#EC7739", "#ECD567", "#E5B4D9"].map(BORNE).join("") + "</i><span><b>" + (ouvert ? "La salle d'arcade est ouverte</b>Le concours est fini, pas la partie : " + (jour() < "2027-01-24" ? "cinq nouvelles bornes tous les deux jours, jusqu'au 24 janvier." : "quarante-huit bornes à faire chauffer.") + "</span><em>Jouer</em>" : "Une salle d'arcade en préparation</b>Libération par lots : cinq bornes le 6 janvier, puis cinq de plus tous les deux jours, jusqu'au 24.</span><em>6 janv.</em>");
+     if (une) une.replaceWith(e); else p.insertAdjacentElement("afterend", e); une = e;
++    if (ouvert && O.some(t => t.phase === "inscriptions" || t.phase === "poules")) charge("PharmacoTournoisAvis", "arcade/tournois-avis.js").then(() => window.PharmacoTournoisAvis(), () => {}); // avis au joueur placé dans une poule
+   }
+   guetter();
+ })();
