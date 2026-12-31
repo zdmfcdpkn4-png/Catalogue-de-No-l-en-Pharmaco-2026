@@ -4,7 +4,7 @@
 // Magasin, clé facultative o : { id: T }. T : { n nom, e 'b' (brouillon) ou 'p' (publié), d premier jour des poules, dp jours de poules,
 //   dt jours par tour, np poules voulues, q qualifiés par poule, b bornes des poules, f bornes de l'élimination (finale, demi-finales, quarts,
 //   huitièmes), nb niveau des poules, nf niveau de l'élimination, g graine du tirage, i inscrits { uid: { k, i } }, m poules composées à la
-//   main [[uid]] ou absent, a essais { uid: { clé: [score, ou jeton d'un essai lancé] } } }. Clés d'une épreuve : p0, p1… (poules), t0, t1… (tours).
+//   main [[uid]] ou absent, r ordre figé du tirage (absent d'ordinaire), a essais { uid: { clé: [score, ou jeton d'un essai lancé] } } }. Clés d'une épreuve : p0, p1… (poules), t0, t1… (tours).
 // Tout le reste (tirage, classements, tableau, vainqueur) se calcule à la lecture d'après la date : aucune tâche planifiée, personne à relancer.
 // Règles : trois essais par épreuve, le meilleur compte, un essai lancé compte même interrompu. Poules : sur chaque borne, une victoire par
 //   adversaire battu, une demie à égalité ; puis total des scores, somme des deuxièmes essais, tirage au sort. Élimination : meilleur score ;
@@ -24,14 +24,15 @@ const hasard = g => { let a = g >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; 
 const melanger = (L, g) => { const r = hasard(g), M = [...L]; for (let i = M.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [M[i], M[j]] = [M[j], M[i]]; } return M; };
 
 const uidDe = q => q.u || q.k;
-const ficheDe = (S, uid, x) => S.j[uid] || Object.values(S.j).find(f => f.u && f.u === uid) || (x && S.j[x.k]) || null;
-const iniDe = (S, T, uid) => { const f = ficheDe(S, uid, T.i[uid]); return f ? f.i || '???' : '???'; }; // initiales effacées par la modération : plus servies
+const ficheDe = (S, uid) => Object.values(S.j).find(f => f.u && f.u === uid) || (S.j[uid] && !S.j[uid].u ? S.j[uid] : null); // jamais par le pseudo gardé à l'inscription : il a pu changer de mains
+const rangee = T => T.r || Object.keys(T.i).sort(); // ordre d'entrée dans le tirage ; r le fige quand une place devient anonyme
+const iniDe = (S, T, uid) => { const f = ficheDe(S, uid); return f ? f.i || '???' : '???'; }; // initiales effacées par la modération : plus servies
 
 // Meilleurs essais, du plus haut au plus bas ; un essai lancé jamais rendu vaut 0. null : aucun essai lancé.
 const essais = (T, uid, cle) => { const L = T.a && T.a[uid] && T.a[uid][cle]; return L && L.length ? L.map(v => (typeof v === 'number' ? v : 0)).sort((a, b) => b - a) : null; };
 
 function poules(T) {
-  const U = Object.keys(T.i).sort(), n = U.length;
+  const U = rangee(T), n = U.length;
   if (T.m) {
     const vus = new Set(), M = T.m.map(P => P.filter(u => T.i[u] && !vus.has(u) && vus.add(u))).filter(P => P.length);
     if (M.length) for (const u of U) if (!vus.has(u)) M.reduce((a, b) => (b.length < a.length ? b : a)).push(u); // inscrit après la composition : la poule la moins remplie
@@ -59,7 +60,7 @@ function calculer(T, jour) {
   const { P, main, repris } = poules(T), Q = nbQualifies(T, P.map(x => x.length)), N = Q.reduce((a, b) => a + b, 0), nt = nbTours(N);
   Object.assign(R, { main, repris, qualifies: Q, nt, fin: plus(finP, nt * T.dt), P });
   if (n < MIN) { if (jour >= T.d && T.e === 'p') R.phase = 'annule'; return R; }
-  const ordre = melanger(Object.keys(T.i).sort(), T.g ^ 0x5bd1e995), tir = u => ordre.indexOf(u);
+  const ordre = melanger(rangee(T), T.g ^ 0x5bd1e995), tir = u => ordre.indexOf(u);
   R.rangs = P.map(x => classer(T, x, tir));
   if (T.e === 'b' || jour < T.d) return R;
   if (jour <= finP) { R.phase = 'poules'; return R; }
@@ -137,6 +138,16 @@ function joueur(S, b, q, date) {
   L[i] = b.score; return { ok: {} };
 }
 
+// Effacer une personne (administration, ou fiche restée longtemps sans jouer) : avant le premier jour, son inscription disparaît ; ensuite sa place
+// devient anonyme, scores compris, pour que ni le tirage ni les résultats des autres ne bougent. uid : f.u, à défaut la clé de sa fiche.
+function oublier(S, uid, date) {
+  for (const T of Object.values(S.o || {})) {
+    if (!T.i[uid]) continue; if (jours(date).vrai < T.d) { delete T.i[uid]; continue; }
+    let k = 1; while (T.i['~' + k]) k++; const x = '~' + k, ch = u => (u === uid ? x : u);
+    T.r = rangee(T).map(ch); if (T.m) T.m = T.m.map(P => P.map(ch)); T.i[x] = { k: '' }; delete T.i[uid]; if (T.a && T.a[uid]) { T.a[x] = T.a[uid]; delete T.a[uid]; }
+  }
+}
+
 // ---------- Administration : { tournoi: { faire, id, … } } avec le code d'administration ----------
 const candidats = S => [...new Set(Object.values(S.j).map(f => f.i).filter(Boolean))].sort();
 const lireTout = (S, date) => { const J = jours(date); return { ok: true, jour: J.vrai, bornes: BORNES, tours: TOURS, essais: ESSAIS, candidats: candidats(S), tournois: Object.entries(S.o || {}).map(([id, T]) => voir(S, id, T, J, null, true)).sort((a, b) => (a.d < b.d ? 1 : -1)) }; };
@@ -175,4 +186,4 @@ function administrer(S, t, date, OUVRE, id, graine) {
   }
   return { e: 'faire' };
 }
-module.exports = { vue, joueur, administrer, lireTout, ACTIONS, BORNES, uidDe, calculer, places, plus, jours };
+module.exports = { vue, joueur, oublier, administrer, lireTout, ACTIONS, BORNES, uidDe, calculer, places, plus, jours };
