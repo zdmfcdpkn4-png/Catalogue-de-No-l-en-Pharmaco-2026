@@ -94,8 +94,8 @@
     const il = T.duree ? T.obj / 9 : Math.max(0, T.obj * 1.15 - s.score) / (T.nb - s.i), i = s.prix.findIndex(c => c * 30 >= il), m = s.dernier ? s.dernier.trois / 3 : 7, plaf = m > 6.5 ? s.cartes.length - 2 : m > 3.5 ? 2 : 1; s.conseil = borne(i < 0 ? 4 : i, 0, Math.min(plaf, s.cartes.length - 2)); s.sel = s.conseil;
   }
   const dire = (s, k, o) => s.evt.push(Object.assign({ k }, o));
-  // Le seul compte de points : ce qui s'ajoute ici est ce que la salle affiche, à la dizaine ; l'évènement porte exactement ce que le score du haut a gagné.
-  function gagner(s, x, quoi, i) { if (x <= 0) return 0; s.total += x; const n = Math.min(3000 * s.T.c, Math.floor(s.total / 10 + 1e-6) * 10), d = n - s.score; s.score = n; if (d) dire(s, "gain", { v: d, quoi, i }); return d; }
+  // Le seul compte de points : ce qui s'ajoute ici est ce que la salle affiche, à l'unité ; l'évènement porte exactement ce que le score du haut a gagné.
+  function gagner(s, x, quoi, i) { if (x <= 0) return 0; s.total += x; const n = Math.min(3000 * s.T.c, Math.floor(s.total + 1e-6)), d = n - s.score; s.score = n; if (d) dire(s, "gain", { v: d, quoi, i }); return d; }
   function choisir(s, i) {
     if (s.phase !== "choix") return; s.tier = borne(i, 0, s.cartes.length - 1); s.sel = s.tier; s.fig = s.cartes[s.tier]; s.co = s.prix[s.tier]; s.phase = "appel"; s.tp = 0; s.dos = -1; s.trop = 0; s.gains = 0;
     // L'appel : un balancement après l'autre ; l'anneau se referme à chaque creux. En duo, le partenaire part au deuxième. Dans la grotte, un seul creux sur plusieurs est doré.
