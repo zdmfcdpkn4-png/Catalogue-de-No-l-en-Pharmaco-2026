@@ -15,14 +15,14 @@
    encore jamais donné d'initiales n'y paraît pas.
    Coupes (arcade/coupe.js) : le total d'une coupe se dépose par le même POST, jeu "coupe-<id>" (treize identifiants, champ id de COUPES), niveau = circuit
    (1 Espoirs, 2 Pro, 3 Élite), score multiple de 10, 9 000, 24 000 et 52 500 au plus (3, 4 et 5 épreuves) ; rendu dans t comme une borne, hors grand chelem. Le GET rend aussi
-   b, brigades : [[numéro, moyenne au grand chelem, membres qui ont joué], …], et w, la semaine : { d: lundi, j: [[initiales, points, bornes], …], a: trois premiers
+   w, la semaine : { d: lundi, j: [[initiales, points, bornes], …], a: trois premiers
    de la semaine passée } ; c, championnat de l'équipe : [["ABC", 45210, 6], …], dix premiers : initiales, somme des meilleurs totaux du joueur sur les treize coupes, coupes courues.
    POST { action: "stats", code, prenom } -> 200 { s, i? } : ses initiales i, s'il en a, et les statistiques du joueur connecté, de même forme que sur l'appareil (scores.partie) ;
    lecture seule. Toute autre réponse : la page des statistiques garde celles de l'appareil et le dit. */
 (() => {
   if (/[?&]arcade=non\b/.test(location.search)) return;
   const ANNONCE = Date.UTC(2026, 11, 31, 23), OUVRE = Date.UTC(2027, 0, 5, 23), API = "/api/arcade", CLE = "pm-arcade-scores", NB = 20;
-  let T = {}, G = [], C = [], B = [], S7 = null, K = null, commun = false, frais = false, ecart = null, demande = 0, une = null, annonce = false, ouvert = false, pose = false;
+  let T = {}, G = [], C = [], S7 = null, K = null, commun = false, frais = false, ecart = null, demande = 0, une = null, annonce = false, ouvert = false, pose = false;
   const q = s => document.querySelector(s), acces = () => window.PharmacoAcces, joueur = () => (acces() && acces().identite && acces().identite()) || null;
   const siens = () => { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) { return {}; } };
 
@@ -30,13 +30,13 @@
   const noter = r => { const d = Date.parse(r.headers.get("date") || ""); if (d) ecart = d - Date.now(); };
   async function lire() {
     frais = false; if (!commun) T = siens(); let r = await fetch(API, { cache: "no-store" }); const j = r.ok ? await r.json().catch(() => null) : null;
-    if (j && j.t) { commun = frais = true; T = j.t; G = Array.isArray(j.g) ? j.g : []; C = Array.isArray(j.c) ? j.c : []; B = Array.isArray(j.b) ? j.b : []; S7 = j.w && Array.isArray(j.w.j) ? j.w : null; K = j.k && Array.isArray(j.k.j) ? j.k : null; } // une panne passagère ne renvoie pas les scores sur l'appareil
+    if (j && j.t) { commun = frais = true; T = j.t; G = Array.isArray(j.g) ? j.g : []; C = Array.isArray(j.c) ? j.c : []; S7 = j.w && Array.isArray(j.w.j) ? j.w : null; K = j.k && Array.isArray(j.k.j) ? j.k : null; } // une panne passagère ne renvoie pas les scores sur l'appareil
     if (frais) envoyer(); // parties restées sur l'appareil
     if (r.ok) noter(r); else { r = await fetch("/api/enigme", { cache: "no-store" }); if (r.ok) noter(r); } // une page 404 gardée en cache donnerait une vieille heure
   }
   const scores = {
     lire, commun: () => commun, frais: () => frais, // frais : la dernière lecture du serveur a réussi
-     grand: () => G, brigades: () => B, semaine: () => S7, classements: () => K, joueur, table: n => (Array.isArray(T[n]) ? T[n] : []),
+     grand: () => G, semaine: () => S7, classements: () => K, joueur, table: n => (Array.isArray(T[n]) ? T[n] : []),
     // Rend true, ou le motif du refus.
     async deposer(jeu, score, niveau, initiales, medaille) {
       if (!commun) { const L = siens(); L[jeu] = (L[jeu] || []).concat([[initiales, score, niveau, medaille || 0]]).sort((a, b) => b[1] - a[1]).slice(0, NB); try { localStorage.setItem(CLE, JSON.stringify(L)); } catch (e) {} T = L; return true; }
