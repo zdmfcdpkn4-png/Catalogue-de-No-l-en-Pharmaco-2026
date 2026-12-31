@@ -201,9 +201,11 @@
   function chuter(s, mot) { s.chutes++; s.ici = (s.ici || 0) + 1; manquer(s, mot, { eau: "à l'eau !", filet: "au filet !", bac: "au bac !" }[genre(s)]); s.acquis -= s.fait * dDe(s.poste); s.prec -= s.precP; s.precP = 0; s.g = { e: "chute", t: 0 }; s.tampon = false; phase(s, "chute"); s.xch = s.x; ev(s, "chute"); }
   const genre = s => M(s).eau ? "eau" : s.poste.a > 0.15 ? "filet" : "bac";   // où l'on tombe
   function manquer(s, mot, sous) { s.tb *= 0.5; s.turbo = 0; s.mult = 1; s.serie = 0; s.cad = 0; s.net = false; s.vif = 0; dire(s, mot, -1, sous); ev(s, "rate"); }
-  /* Le score en direct. Chaque réussite le fait monter aussitôt, par dizaines : la répétition, l'épreuve d'un trait, le temps d'une zone. Sous la barre des 1 000 tant que le bouton n'est pas atteint.
-     Une prise refaite après une chute rapporte encore dix points : rien n'est jamais figé. v : points au coefficient 1. */
-  function payer(s, v) { if (s.T.fmt !== "parcours" || s.reussi) return; const c = 1 + s.n / 2; s.live = Math.min(Math.floor(99 * c) * 10, s.live + Math.max(10, Math.round(v * c / 10) * 10)); }
+  /* Le score en direct (demande du pharmacien, 31 décembre : un score en proportion de ce qu'on fait, sans marche). À chaque réussite (la répétition, l'épreuve d'un trait, le temps d'une zone), il rejoint
+     les neuf dixièmes de ce que vaut déjà le parcours, justesse, traits et temps compris ; le bouton paie le reste. Il ne redescend jamais, même parcours manqué. Une prise refaite après une chute
+     rapporte encore un point au moins : rien n'est jamais figé. */
+  function payer(s) { if (s.T.fmt !== "parcours" || s.reussi) return; const c = 1 + s.n / 2, [a, F] = acquisDe(s); s.live = Math.min(Math.floor(3000 * c), Math.max(s.live + 1, Math.floor(PART * a * F * c))); }
+  const PART = 0.9;
   // La répétition est jugée au contact : la caisse sous les pieds, le ballon sur la cible.
   function valider(s) {
     const g = s.g, p = s.poste, m = M(s); g.juge = true; if (m.seul) return ponctuer(s, g.q); if (g.q < 0) return;
@@ -213,7 +215,7 @@
   // Le poids du score (aux niveaux 1 à 5, un geste simplement juste vaut un peu plus) : la justesse, amplifiée par le multiplicateur (divisé par deux dans le rouge).
   const PTS = [0.08, 0.46, 1], force = s => 0.4 + 0.6 * ((rouge(s) ? Math.max(1, s.mult / 2) : s.mult) - 1) / 3;
   function compter(s, k, q) {
-    if (k <= 0) return; s.fait += k; s.somme += k; s.st.reps += k; s.serie += k; s.st.serie = Math.max(s.st.serie, s.serie); if (s.T.fmt === "parcours") { for (let j = 1; j <= k; j++) s.mag[s.i + ":" + (s.fait - j)] = 1; if (s.T.f.turbo && q === 2 && !s.turbo) { s.tb = Math.min(1, s.tb + (M(s).tenu ? 0.07 : 0.17)); if (s.tb >= 0.999) { s.tb = 0; s.turbo = 5; dire(s, "Turbo !", 2); ev(s, "turbo"); } } } if (q === 2) { s.np += k; s.st.parfaits += k; s.mult = Math.min(4, s.mult + 0.5); if (s.T.fmt === "parcours" && !M(s).tenu && s.poste.mv !== "pont" && ++s.duo >= 2) { s.duo = 0; s.moins++; s.temps = Math.max(0, s.temps - 1); ev(s, "moins"); } } else if (s.poste.mv !== "pont") s.duo = 0; const w = k * dDe(s.poste); s.acquis += w; const pr = w * (s.T.fmt !== "parcours" ? REG.pts[q] : q === 1 && s.n < 5 ? 0.78 : PTS[q]) * force(s); if (s.T.fmt === "parcours") { const vu = s.loin[s.i] || 0, neuf = Math.max(0, s.fait - vu); s.loin[s.i] = Math.max(vu, s.fait); payer(s, neuf ? (540 * neuf * dDe(s.poste) + 230 * pr) / s.T.poids : 0); } s.prec += pr; s.precP += pr; for (let j = 0; j < k; j++) s.pile.push(pr / k);
+    if (k <= 0) return; s.fait += k; s.somme += k; s.st.reps += k; s.serie += k; s.st.serie = Math.max(s.st.serie, s.serie); if (s.T.fmt === "parcours") { for (let j = 1; j <= k; j++) s.mag[s.i + ":" + (s.fait - j)] = 1; if (s.T.f.turbo && q === 2 && !s.turbo) { s.tb = Math.min(1, s.tb + (M(s).tenu ? 0.07 : 0.17)); if (s.tb >= 0.999) { s.tb = 0; s.turbo = 5; dire(s, "Turbo !", 2); ev(s, "turbo"); } } } if (q === 2) { s.np += k; s.st.parfaits += k; s.mult = Math.min(4, s.mult + 0.5); if (s.T.fmt === "parcours" && !M(s).tenu && s.poste.mv !== "pont" && ++s.duo >= 2) { s.duo = 0; s.moins++; s.temps = Math.max(0, s.temps - 1); ev(s, "moins"); } } else if (s.poste.mv !== "pont") s.duo = 0; const w = k * dDe(s.poste); s.acquis += w; const pr = w * (s.T.fmt !== "parcours" ? REG.pts[q] : q === 1 && s.n < 5 ? 0.78 : PTS[q]) * force(s); if (s.T.fmt === "parcours") { s.loin[s.i] = Math.max(s.loin[s.i] || 0, s.fait); } s.prec += pr; s.precP += pr; payer(s); for (let j = 0; j < k; j++) s.pile.push(pr / k);
   }
   function ponctuer(s, q) {
     if (s.poste.mv === "tope") { s.fait = 1; s.acquis += MV.tope.d; if (q > 0) { s.extra += 0.02; s.mult = Math.min(4, s.mult + 0.5); s.SS[1 - s.qui] = 1; dire(s, "Main dans la main !", 2); ev(s, "rep", 2); } else { s.SS[1 - s.qui] = Math.min(1, s.SS[1 - s.qui] + 0.1); dire(s, q === 0 ? "Passé" : s.g.tot ? "Trop tôt" : "Trop tard", q === 0 ? 0 : -1); ev(s, q === 0 ? "rep" : "rate", 0); if (q < 0) s.temps += 0.6; } return; }
@@ -227,11 +229,11 @@
   }
   // La porte d'une zone : le temps qu'on y a gagné devient des points.
   function cloreZone(s) {
-    const T = s.T, i = s.zi, p = s.L.slice(T.Z[i], T.Z[i + 1]).reduce((a, e) => a + poids(e), 0), dern = i + 2 === T.Z.length, t = s.temps - (i ? s.zt[i - 1] : 0) - (dern ? BOUT : 0), ref = (T.limite - BOUT) / (T.riv ? 1.35 : 1) * p / T.poids, u = borne((ref - t) / (ref - p * 0.88), 0, 1); s.zt[i] = s.temps; s.zi++; s.gz += u * p / T.poids; s.plusT = borne(s.gz, 0, 1); if (T.Z.length > 2) { if (u > 0.02) payer(s, 90 * u * p / T.poids); ev(s, "zone", i); s.zd = [i, t, ref - t]; }
+    const T = s.T, i = s.zi, p = s.L.slice(T.Z[i], T.Z[i + 1]).reduce((a, e) => a + poids(e), 0), dern = i + 2 === T.Z.length, t = s.temps - (i ? s.zt[i - 1] : 0) - (dern ? BOUT : 0), ref = (T.limite - BOUT) / (T.riv ? 1.35 : 1) * p / T.poids, u = borne((ref - t) / (ref - p * 0.88), 0, 1); s.zt[i] = s.temps; s.zi++; s.gz += u * p / T.poids; s.plusT = borne(s.gz, 0, 1); if (T.Z.length > 2) { if (u > 0.02) payer(s); ev(s, "zone", i); s.zd = [i, t, ref - t]; }
   }
   const JUSTE = 1070, TRAIT = 170, ZONE = 260, ECLAT = 340, FINESSE = 60;
   function finirPoste(s) {
-    const p = s.poste, T = s.T; if (p.mv === "grimpe" && s.ph === "poste" && T.tour) { s.alt = 0.1 + GRAVIR0 * p.n; s.xl = s.x; s.acquis = T.poids; s.st.obstacles++; s.st.secondes = s.moins; if (s.net) { s.trait += poids(p); if (s.np >= p.n * 0.6) s.or[s.i] = 1; } return franchir(s); } if (p.mv === "grimpe" && s.ph === "poste") { s.g = { e: "libre", t: 0 }; phase(s, "descente"); return; } /* on se laisse glisser jusqu'au sol */ if (!M(s).seul) { s.acquis += 0.9; s.st.obstacles++; s.st.secondes = s.moins; const tr = s.net && s.fait >= p.n && (!M(s).obs || s.propre !== false); if (p.osee) { s.extra += 0.02; s.oses++; } if (tr) { payer(s, 90 * poids(p) / T.poids); s.st.traits++; if (s.np >= p.n * 0.6) s.or[s.i] = 1; s.trait += poids(p); dire(s, M(s).obs ? "Franchi !" : "D'un trait !", 2); s.mult = Math.min(4, s.mult + 0.5); ev(s, "trait"); } }
+    const p = s.poste, T = s.T; if (p.mv === "grimpe" && s.ph === "poste" && T.tour) { s.alt = 0.1 + GRAVIR0 * p.n; s.xl = s.x; s.acquis = T.poids; s.st.obstacles++; s.st.secondes = s.moins; if (s.net) { s.trait += poids(p); if (s.np >= p.n * 0.6) s.or[s.i] = 1; } return franchir(s); } if (p.mv === "grimpe" && s.ph === "poste") { s.g = { e: "libre", t: 0 }; phase(s, "descente"); return; } /* on se laisse glisser jusqu'au sol */ if (!M(s).seul) { s.acquis += 0.9; s.st.obstacles++; s.st.secondes = s.moins; const tr = s.net && s.fait >= p.n && (!M(s).obs || s.propre !== false); if (p.osee) { s.extra += 0.02; s.oses++; } if (tr) { s.st.traits++; if (s.np >= p.n * 0.6) s.or[s.i] = 1; s.trait += poids(p); payer(s); dire(s, M(s).obs ? "Franchi !" : "D'un trait !", 2); s.mult = Math.min(4, s.mult + 0.5); ev(s, "trait"); } }
     if (T.fmt === "echelle" && p.fin) { s.st.cloches++; ev(s, "cloche", 1); dire(s, "Échelon " + T.rangs[p.tour] + " !", 2); }
     if (p.mv === "tope") { s.SS[s.qui] = s.S; s.qui = 1 - s.qui; s.S = Math.min(s.cap, s.SS[s.qui]); s.x += 1.1; }
     s.groupe = M(s).gr || s.groupe; s.g = { e: "libre", t: 0 }; if (p.fin) { if (T.fmt === "tours") s.toursF = p.tour + 1; if (T.fmt === "finale") eliminer(s); if (s.fini || s.ph === "sorti") return; }
@@ -334,21 +336,26 @@
   // La finesse : l'écart moyen à l'instant juste ; deux séries de « Parfait ! » ne se valent pas tout à fait.
   const finesse = s => s.nfn ? FINESSE * borne((s.fn / s.nfn - 0.6) / 0.35, 0, 1) : 0;
   /* Au-dessus de l'or, le platine se mérite davantage : la tranche qui va de l'or (2 250, inchangé) au parcours sans faute de chaque niveau (HAUT, mesuré par l'étalon, ramené à 2 500) monte lentement, puis vite, surtout aux quatre premiers niveaux. */
-  const HAUT = [2590, 2600, 2565, 2548, 2597, 2612, 2598, 2553, 2540, 2533, 2535, 2509], PENTE = 0.45, serrer = (v, n) => { const h = HAUT[n] || 2510; if (v <= 2250) return v; if (v >= h) return 2500 + v - h; const u = (v - 2250) / (h - 2250); const p = n < 4 ? 0.25 : PENTE; return 2250 + 250 * u * (p + (1 - p) * Math.pow(u, n < 2 ? 14 : n < 4 ? 8 : 5)); };
+  const HAUT = [2590, 2600, 2565, 2548, 2597, 2612, 2598, 2553, 2540, 2533, 2535, 2509], PENTE = 0.45, serrer = (v, n) => { const h = HAUT[n] || 2510; if (v <= 2250) return v; if (v >= h) return 2500 + v - h; const u = (v - 2250) / (h - 2250); const p = n < 4 ? 0.36 : PENTE; return 2250 + 250 * u * (p + (1 - p) * Math.pow(u, n < 2 ? 14 : n < 4 ? 8 : 5)); };
   function score(s) {
     if (s.T.fmt === "parcours" && !s.reussi) return s.live;
-    const c = 1 + s.n / 2, w = REF(s), pr = borne(s.prec / w / 0.97, 0, 1.12), tr = borne(s.T.fmt === "rythme" ? s.trait / 5 : s.trait / w, 0, 1), a = s.T.fmt === "rythme" ? s.somme / s.T.but : s.T.fmt === "tours" ? s.acquis / w : s.acquis / w; let v;
+    const c = 1 + s.n / 2, w = REF(s), pr = borne(s.prec / w / 0.97, 0, 1.12), tr = borne(s.T.fmt === "rythme" ? s.trait / 5 : s.trait / w, 0, 1); let v;
     const pt = s.T.fmt === "fenetres" ? s.bonusT / 5 * 1.5 : s.T.fmt === "rythme" ? borne((s.somme / s.T.but - 1) / 0.55, 0, 1) : s.plusT;
-    if (s.T.fmt === "parcours" && s.reussi) v = 1000 + JUSTE * borne(s.prec / w / s.T.j, 0, 1.05) + TRAIT * tr + ZONE * borne(s.plusT, 0, 1) + ECLAT * Math.min(0.25, s.extra) + finesse(s), v = serrer(v, s.n); else if (s.reussi || s.gagne) v = 1000 + 1500 * (0.62 * pr + 0.17 * tr + 0.21 * borne(pt, 0, 1) + Math.min(0.2, s.extra)); else v = Math.min(990, 700 * borne(a, 0, 1) + 290 * Math.min(1, pr)); return Math.min(3000 * c, Math.round(v * c / 10) * 10);
+    if (s.T.fmt === "parcours" && s.reussi) v = 1000 + JUSTE * borne(s.prec / w / s.T.j, 0, 1.05) + TRAIT * tr + ZONE * borne(s.plusT, 0, 1) + ECLAT * Math.min(0.25, s.extra) + finesse(s), v = serrer(v, s.n); else if (s.reussi || s.gagne) v = 1000 + 1500 * (0.62 * pr + 0.17 * tr + 0.21 * borne(pt, 0, 1) + Math.min(0.2, s.extra)); else { const [q, F] = acquisDe(s); v = PART * q * F; } return Math.min(3000 * c, Math.max(s.live || 0, Math.round(v * c)));
   }
-  /* Ce que voient les étoiles pendant la partie : le score en cours, plus la part déjà gagnée des primes de l'arrivée, au rythme tenu jusqu'ici. Au bouton, c'est le score ; niveau manqué, le score en cours.
-     Le barème n'en dépend pas. L'avancée est celle du meilleur passage : une chute ne fait pas reculer les étoiles. */
-  function enVue(s) {
-    const v = score(s); if (s.fini || s.reussi) return v; const c = 1 + s.n / 2, T = s.T, w = REF(s); if (!(s.acquis > 0)) return v; let a, F;
+  // Où en est le parcours, et ce qu'il vaudrait au bout si l'on continue au même rythme : [part faite, points au coefficient 1]. L'avancée est celle du meilleur passage : une chute ne la fait pas reculer.
+  function acquisDe(s) {
+    const T = s.T, w = REF(s); let a, F; if (!(s.acquis > 0)) return [0, 0];
     if (T.fmt === "parcours") {
       a = 0; s.L.forEach((e, i) => { a += i < s.i || s.passe ? poids(e) : (s.loin[i] || 0) * dDe(e); }); a = borne(a / T.poids, 0, 1); const f = borne(s.acquis / T.poids, 0.02, 1), ref = (T.limite - BOUT) / (T.riv ? 1.35 : 1), t = s.temps / Math.max(0.05, a), u = borne((ref - t) / (ref - T.poids * 0.88), 0, 1);
       F = serrer(1000 + JUSTE * borne(s.prec / T.poids / f / T.j, 0, 1.05) + TRAIT * borne(s.trait / T.poids / f, 0, 1) + ZONE * u + ECLAT * Math.min(0.25, s.extra + (s.chutes ? 0.045 : 0.135)) + finesse(s), s.n);
     } else { a = borne(s.acquis / w, 0, 1); F = 1000 + 1500 * (0.62 * borne(s.prec / s.acquis / 0.97, 0, 1.12) + 0.17 * borne(s.trait / s.acquis, 0, 1) + 0.1); }
+    return [a, F];
+  }
+  /* Ce que voient les étoiles pendant la partie : le score en cours, plus la part déjà gagnée des primes de l'arrivée, au rythme tenu jusqu'ici. Au bouton, c'est le score ; niveau manqué, le score en cours.
+     Une chute ne fait pas reculer les étoiles. */
+  function enVue(s) {
+    const v = score(s); if (s.fini || s.reussi) return v; const c = 1 + s.n / 2, [a, F] = acquisDe(s);
     return Math.max(v, Math.round(v + a * (F * c - v)));
   }
   /* ================= Le dessin : outils ================= */
