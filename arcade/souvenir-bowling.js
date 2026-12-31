@@ -1,8 +1,8 @@
 /* La borne souvenir : le bowling des niveaux 2 à 10 (demande du pharmacien, 30 décembre, d'après une note de conseils qu'il a jointe). Le niveau 1 reste le
    jeu du concours ; ici, les mêmes gestes (fixer la position, puis l'angle ; deux boutons d'effet), les mêmes flacons et le même comptage sur 300, mais :
    une piste qui s'allonge de 20 à 46 m, des obstacles propres à chaque décor qui se compliquent au fil des dix séries, des sols qui changent la course de la
-   boule, des dispositions de flacons de plus en plus ouvertes, une ligne de visée de plus en plus courte. Après deux séries ratées, la visée s'allonge un peu ;
-   après deux séries pleines, elle raccourcit (entre deux séries seulement). Aucun hasard dans la course de la boule ni dans les chocs.
+   boule, des dispositions de flacons de plus en plus ouvertes, une ligne de visée de plus en plus courte. La visée ne
+   s'adapte pas au joueur (règle de la salle, 31 décembre). Aucun hasard dans la course de la boule ni dans les chocs.
    Le cœur (pistes, obstacles, physique) est séparé du dessin : node outils/arcade/souvenir-etalon.js bowling. jeux.js n'est pas modifié ; son comptage
    (_coeur.cumulBowling, marquesBowling, brutBowling, noteBowling) est repris tel quel.
    PharmacoSouvenirBowling.jouer(n, coeur) : n de 1 à 9 ; rend une fonction (element, { duree, onFin }) qui démarre la partie et rend sa fonction d'arrêt. */
@@ -219,7 +219,7 @@
       // La suite : second tir, série suivante (nouveaux obstacles, nouvelle disposition), ou fin. L'aide à la visée ne bouge qu'ici.
       function suite() {
         const f = feuille[serie - 1], der = serie === SERIES, redresser = () => { aTerre = 0; debout.fill(true); flaques.length = 0; }; if (horsTemps) return finir();
-        if (!der) { if (!(aTerre < 10 && f.length === 1)) { bilanS = aTerre === 10 ? Math.max(1, bilanS + 1) : aTerre < 6 ? Math.min(-1, bilanS - 1) : 0; if (bilanS <= -2) { aide = Math.min(0.24, aide + 0.12); bilanS = 0; } else if (bilanS >= 2) { aide = Math.max(-0.08, aide - 0.06); bilanS = 0; } serie++; redresser(); obs = P.obs(serie - 1); pose = P.pose(serie - 1); } }
+        if (!der) { if (!(aTerre < 10 && f.length === 1)) { bilanS = aTerre === 10 ? Math.max(1, bilanS + 1) : aTerre < 6 ? Math.min(-1, bilanS - 1) : 0; if (bilanS <= -2 || bilanS >= 2) { bilanS = 0; } serie++; redresser(); obs = P.obs(serie - 1); pose = P.pose(serie - 1); } }
         else { if (f.length === 3 || (f.length === 2 && f[0] < 10 && f[0] + f[1] < 10)) return finir(); if (aTerre === 10) redresser(); }
         phase = "position"; t = 0;
       }

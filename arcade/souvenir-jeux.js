@@ -2,10 +2,10 @@
    niveau 1 reste le jeu du concours. jeux.js n'est pas modifié : le temps d'une partie, ses tables de réglages exposées (_coeur.REGL_TENNIS, REGL_MINIGOLF
    et MG_PLANS) reçoivent ce qui suit, puis sont rendues.
    Tennis : neuf adversaires, du « régulier » à la « légende » (table ADVERSAIRES). L'automate lit la balle après un temps de réaction, la suit puis l'anticipe,
-   apprend les rebonds, place mieux sa spatule, se trompe de moins en moins et finit par viser loin de vous. Entre deux points seulement, il hausse ou baisse
-   un peu son jeu selon les derniers points (forme, huit dixièmes de niveau au plus).
-   Minigolf : neuf parcours de cinq trous (PARCOURS), un trou de plus en plus étroit, des points selon le par. Un trou manqué de loin élargit un peu le
-   suivant, un trou bien joué le resserre ; jamais pendant un coup.
+   apprend les rebonds, place mieux sa spatule, se trompe de moins en moins et finit par viser loin de vous. Son niveau ne dépend pas du score (règle de la salle,
+   31 décembre : la forme, qui l'ajustait d'après les derniers points, est retirée).
+   Minigolf : neuf parcours de cinq trous (PARCOURS), un trou de plus en plus étroit, des points selon le par. Le rayon du trou ne dépend que du niveau
+   (le coup de pouce d'après les trous finis est retiré le 31 décembre, même règle).
    PharmacoSouvenirJeux.monter(jeu, n, C) : n de 1 à 9 ; rend null (autre jeu), ou { options, geste, sol, mots, teintes, oter }, voir souvenir-mondes.js ;
    bowling : { jeu } , une partie à lancer à la place de celle de jeux.js (souvenir-bowling.js).
    Banc et tableau de suivi, sans navigateur : node outils/arcade/souvenir-etalon.js tennis|minigolf. */
@@ -35,7 +35,7 @@
     // Une balle part vers lui, vitesse (vx, vy) : il ne la lira qu'après son temps de réaction, avec l'erreur tirée pour ce coup.
     const part = (vx, vy) => { const [x, y] = source(M); M.b = { x, y, vx, vy }; lit = M.t + P.reac * (0.8 + 0.4 * Math.random()); const k = ouvre(vx, vy) / P.v0, f = Math.random() < P.faute; M.err = f ? (Math.random() < 0.5 ? -1 : 1) * (M.demi + DEMIJ + 6 + 22 * Math.random()) : borne(gauss() * P.ecart * k, -60, 60); M.effet = f ? 0 : P.effet * (0.6 + 0.4 * Math.random()); M.suivi.coups++; if (f) M.suivi.fautes++; };
     // Le point s'achève : sur les cinq derniers, il hausse ou baisse un peu son jeu, sans à-coup.
-    const compter = (pour, contre) => { if (pour + contre <= M.pour + M.contre) { M.pour = pour; M.contre = contre; return; } derniers.push(pour > M.pour ? 1 : -1); if (derniers.length > 5) derniers.shift(); M.pour = pour; M.contre = contre; M.forme += borne(derniers.reduce((a, x) => a + x, 0) / 5 - M.forme, -0.3, 0.3); P = auNiveau(borne(n + 0.8 * M.forme, 1, 9)); };
+    const compter = (pour, contre) => { if (pour + contre <= M.pour + M.contre) { M.pour = pour; M.contre = contre; return; } derniers.push(pour > M.pour ? 1 : -1); if (derniers.length > 5) derniers.shift(); M.pour = pour; M.contre = contre; }; // Le niveau de l'automate ne bouge pas avec le score : les parties restent comparables (règle de la salle, 31 décembre).
     function avancer() {
       M.t += PAS; if (relire) relire(M, compter); const b = M.b; libre = !b; if (!b) return;
       if (M.t >= lit) {
@@ -143,7 +143,8 @@
   // Les points d'un trou selon l'écart au par : trou en un, trois sous le par… Les mots, eux, sont ceux du jeu.
   const GAINS = { un: 400, e: [[-3, 380], [-2, 330], [-1, 260], [0, 190], [1, 130], [2, 85], [3, 55], [4, 35]], fond: 20 }, gains = par => Array.from({ length: 12 }, (_, i) => { const c = i + 1; if (c === 1) return GAINS.un; const g = GAINS.e.find(q => q[0] === c - par); return g ? g[1] : c - par < -3 ? 380 : GAINS.fond; });
   // Le coup de pouce : ce que le trou courant gagne ou perd de rayon, d'après les trous finis.
-  const pouce = s => borne(s.carte.reduce((a, c, i) => { const e = c - s.plans[i].par; return a + (e >= 2 ? 0.7 : e < 0 ? -0.35 : 0); }, 0), -0.7, 1.6);
+  // Retiré le 31 décembre (règle de la salle : rien ne s'adapte au joueur) : le rayon reste celui du niveau.
+  const pouce = () => 0;
   const onde = (t, per, ph) => Math.sin(TAU * t / per + (ph || 0)), bouffee = (t, per) => 0.5 + 0.5 * borne(1.5 * onde(t, per), -1, 1);
   // Part rétractée d'une porte : 0 fermée, 1 ouverte ; elle coulisse en un quart de seconde environ.
   const ouverte = (q, t) => { const u = ((t + q[5]) / q[4]) % 1, o = q[6]; return u < o ? doux(Math.min(u, o - u) * q[4] / 0.35) : 0; };
@@ -194,7 +195,7 @@
     const o = x.oter, une = () => { if (oterDernier !== une) return; oterDernier = null; o(); }; x.oter = oterDernier = une; return x;
   }
   // Ce que le rideau et le bilan disent du niveau en plus du décor (l'adversaire du tennis), et ce qui change d'un niveau à l'autre.
-  const sous = (jeu, n) => { const q = n && window.PharmacoSouvenirTerrains && PharmacoSouvenirTerrains.SOUS[jeu]; return jeu === "tennis" && n ? "contre " + ADVERSAIRES.nom[n - 1] : q ? q(n) : ""; }, DUR = { tennis: "L'automate lit plus tôt, anticipe mieux, se trompe moins, et s'adapte entre deux points", minigolf: "Cinq trous neufs à chaque niveau, des obstacles de plus en plus vifs, un trou plus étroit", bowling: "Une piste plus longue à chaque niveau, de nouveaux obstacles, des flacons disposés autrement" };
+  const sous = (jeu, n) => { const q = n && window.PharmacoSouvenirTerrains && PharmacoSouvenirTerrains.SOUS[jeu]; return jeu === "tennis" && n ? "contre " + ADVERSAIRES.nom[n - 1] : q ? q(n) : ""; }, DUR = { tennis: "L'automate lit plus tôt, anticipe mieux, se trompe moins", minigolf: "Cinq trous neufs à chaque niveau, des obstacles de plus en plus vifs, un trou plus étroit", bowling: "Une piste plus longue à chaque niveau, de nouveaux obstacles, des flacons disposés autrement" };
   if (window.PharmacoSouvenirTerrains) Object.assign(DUR, PharmacoSouvenirTerrains.DUR);
   // Avant la partie, chrono pas encore lancé : ce que ce niveau a de nouveau (x.dit). Rend une fonction qui retire la fiche.
   function annoncer(zone, titre, dit, lancer) {
