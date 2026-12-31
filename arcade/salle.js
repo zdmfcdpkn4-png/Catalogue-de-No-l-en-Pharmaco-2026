@@ -252,7 +252,7 @@ function niveauPropre(A) {
   document.documentElement.classList.add("eg-plein"); $("#ja-zone").classList.add("jeu"); musique(); direMix(); sonner("debut", g.n, n);
   barre((partie.titre ? partie.titre + " : " : "Niveau " + (n + 1) + " : ") + h(V.titre), h(V.objectif), partie.total);
   const arret = A.jouer($("#ja-zone"), { niveau: n, fiche: !partie.suite && !A.regles, memoire: partie.memoire, elan: Boolean(partie.elan), court, onScore: (v, e) => { if (!fini && partie === moi && bandeau) { bandeau.maj(v, e); bandeau.dire(direRival(moi.total + borne(Math.round(Number(v) || 0), 0, 3000 * ARC.coef(n)))); } }, onFin: R => {
-    if (fini || partie !== moi) return; fini = true; rendre(); const max = 3000 * ARC.coef(n), pts = Math.round(borne(Number(R.score) || 0, 0, max) / 10) * 10, S = moi.stats; moi.t += (performance.now() - t0) / 1000;
+    if (fini || partie !== moi) return; fini = true; rendre(); const max = 3000 * ARC.coef(n), pts = Math.round(borne(Number(R.score) || 0, 0, max)), S = moi.stats; moi.t += (performance.now() - t0) / 1000;
     (A.stats || []).forEach(d => { const v = Math.max(0, Math.round(Number(R.stats && R.stats[d.cle]) || 0)); S[d.cle] = d.max ? Math.max(S[d.cle] || 0, v) : (S[d.cle] || 0) + v; });
     const s = A.niveau(n + 1); nettoyer(); bilanNiveau(Boolean(R.reussi), pts, h(R.detail || ""), { titre: h(s.titre), texte: h(s.nouveau || s.objectif) }, (A.stats || []).map(d => [d.nom, Math.max(0, Math.round(Number(R.stats && R.stats[d.cle]) || 0))]).filter(x => x[1]));
   } });
@@ -357,7 +357,7 @@ function releve(moi, avant, detail, pts, choisie) {
     "<dl>" + [["Niveau atteint", n + 1, mieux(n + 1, avant.n)], ["Temps de jeu", temps(moi.t), ""]].concat(st).map((l, k) => '<div style="--q:' + k + '"><dt>' + l[0] + "</dt><dd>" + l[2] + l[1] + "</dd></div>").join("") + "</dl>" + (but ? '<p class="suite">Objectif manqué : ' + h(but) + "</p>" : "") + '<p class="suite">Dernier niveau : ' + fr(pts) + " points" + (detail ? ". " + detail : "") + '</p><div class="jgo"><button type="button" id="ja-cont">Voir le palmarès</button></div></div>';
   jingle(moi.brevet ? "brevet" : total > 0 && deja && total > avant.b ? "record" : "");
   const voir = () => { clavier = null; resultat(g, total, n + 1, meilleure(moi)); }; prudent($("#ja-cont"), voir); $("#ja-cont").focus({ preventScroll: true }); z.scrollTop = 0; clavier = e => { if (e.key === "Escape") voir(); };
-  if (calme || !total) return; const e = $("#ja-tot"), t0 = performance.now(), pas = t => { if (!e.isConnected) return; const p = borne((t - t0) / 900, 0, 1); e.textContent = fr(Math.round(total * (1 - Math.pow(1 - p, 3)) / 10) * 10); if (p < 1) requestAnimationFrame(pas); }; requestAnimationFrame(pas);
+  if (calme || !total) return; const e = $("#ja-tot"), t0 = performance.now(), pas = t => { if (!e.isConnected) return; const p = borne((t - t0) / 900, 0, 1); e.textContent = fr(Math.round(total * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(pas); }; requestAnimationFrame(pas);
 }
 const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"; let clavier = null;
 let retenu = null; // score d'un visiteur parti se connecter : ses initiales lui sont demandées à son retour

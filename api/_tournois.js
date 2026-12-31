@@ -138,7 +138,7 @@ function joueur(S, b, q, date) {
   const cle = String(b.epreuve), L = T.a && T.a[uid] && Object.hasOwn(T.a[uid], cle) ? T.a[uid][cle] : null, i = L ? L.indexOf(b.jeton) : -1;
   if (i < 0) return { ok: { deja: true } }; // déjà rendu, ou inconnu : rien ne change, la page cesse de renvoyer
   if (cle !== (R.phase === 'tour' ? 't' + R.t : R.phase === 'poules' && /^p\d$/.test(cle) ? cle : '')) return { e: 'close' };
-  if (!entier(b.score, 0, plafond(cle[0] === 'p' ? T.nb : T.nf)) || b.score % 10) return { e: 'score' };
+  if (!entier(b.score, 0, plafond(cle[0] === 'p' ? T.nb : T.nf))) return { e: 'score' };
   L[i] = b.score; return { ok: {} };
 }
 

@@ -8,7 +8,7 @@
    GET  -> 200 { t: { bowling: [["ABC", 12000, 5], …], … }, g: [["ABC", 87, 14], …] } : vingt lignes par jeu au plus, triées ; initiales, score, niveau, puis meilleure médaille de
    la partie (0 aucune, 1 bronze, 2 argent, 3 or, 4 platine ; facultative, absente = 0) ; ni nom ni pseudo.
    POST { code, prenom, jeu, score, niveau, initiales, medaille } -> 200 { t }, 401 code, 403 avenir (avant le 6 janvier) ou joueur (sans fiche),
-   400 jeu, score, initiales ou prises (initiales d'un autre joueur). Score : multiple de 10, 3 000 x (1 + n/2) au plus par niveau joué (n = 0 au premier).
+   400 jeu, score, initiales ou prises (initiales d'un autre joueur). Score : entier (à l'unité depuis le 31 décembre, pour que deux essais ne finissent pas à égalité), 3 000 x (1 + n/2) au plus par niveau joué (n = 0 au premier).
    POST { action: "partie", code, prenom, jeu, score, niveau, duree, stats: { clé: entier }, initiales?, id? } -> 200 { g } : à chaque partie finie ; id déjà reçu : rien n'est recompté ;
    statistiques du joueur (clés du jeu, plus quatre communes à toutes les bornes : mbr, mar, mor, mpl, niveaux médaillés), et grand chelem g (dix premiers : initiales, points, bornes jouées). Points : somme sur les 47 bornes (celles déjà libérées, arcade/donnees.js) du meilleur
    niveau atteint par le joueur, dix au plus par borne, 470 au plus ; à égalité, la plus grande somme de meilleurs scores. Un joueur qui n'a
