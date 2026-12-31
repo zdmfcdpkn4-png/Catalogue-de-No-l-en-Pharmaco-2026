@@ -77,7 +77,7 @@
   const gauss = s => (alea(s) + alea(s) + alea(s) + alea(s) - 2) * 1.7, joueur = (id, x, z, v) => ({ id, x, z, hx: x, hz: z, cx: x, cz: z, vx: 0, vz: 0, v, y: 0, pose: "pret", fin: 0, cote: 1 });
   function creer(n, graine, elan, retards) {   // retards : les derniers écarts du joueur au lever, repris d'un niveau à l'autre
     const T = tour(n), s = {
-      retards: retards || [], cal: 0,
+      retards: retards || [], cal: 0, tenues: [],
       n, T, graine: (Math.abs(Math.floor(graine || 1)) | 0) || 7, t: 0, tr: 0, acc: 0, ph: "fiche", tp: 0, b: null, vol: null, sg: 1, choix: -1, por: 0, opt: [], tir: null, mire: { x: 0, z: 3.6 }, cible: { x: 0, z: 3.6 }, vise: 0,
       pour: T.depart || 0, contre: T.depart || 0, corde: 0, faits: [], serie: 0, pile: 0, arme: false, mult: elan ? 1.5 : 1, bonus: 0, sco: 0, ech: 0, qR: -1, tempo: 0, hC: [], hO: [], tenu: false, saute: null, ap: -1, vent: 0, or: 0, zone: null, si: 0,
       mot: null, evt: [], fini: false, reussi: false, varies: {}, stats: { points: 0, smashs: 0, feintes: 0, contres: 0, parfaits: 0, serie: 0 },
@@ -159,9 +159,11 @@
     if (T.bloc) { const aspire = s.ap >= 0 && s.ap !== i && !s.lit; s.bloque = { t: s.t + T.rc + (aspire ? 0.16 : 0) + (s.qR === 2 ? 0.05 : 0), x: B[0] * 0.97 + gauss(s) * 0.12 }; if (aspire) s.CO.forEach(p => { p.leurre = s.t; }); } placerDefense(s, o); phase(s, "elan");
   }
   function viser(s, x, z) { const m = s.mire; if (Math.hypot(x - m.x, z - m.z) > 0.001) s.vise += Math.hypot(x - m.x, z - m.z); m.x = borne(x, -HW - 0.12, HW + 0.12); m.z = borne(z, s.T.coups > 1 ? 1 : 2.3, HD + 0.15); }
+  // Cinq appuis de suite tenus aussi longtemps, à trois centièmes près : c'est une machine, ou un doigt qui bat la mesure sans regarder ; la durée d'une passe, elle, change à chaque fois. La frappe part alors molle.
+  const mecanique = s => { const L = s.tenues; return L.length === 5 && Math.max(...L) - Math.min(...L) < 0.03; };
   // Lever le doigt : frappe pendant le saut, contre pendant l'attaque adverse, rien sinon.
   function lacher(s) {
-    s.tenu = false; if (s.ph === "saut") { if (s.tp < REG.saut * REG.tot) return false; frapper(s); return true; }
+    if (s.tenu) { s.tenues.push(s.tr - s.tenuT); if (s.tenues.length > 5) s.tenues.shift(); } s.tenu = false; if (s.ph === "saut") { if (s.tp < REG.saut * REG.tot) return false; frapper(s); return true; }
     if (s.ph === "monte" && s.choix >= 0) { const q = s.opt[s.choix].qui; dire(s, "Tenez !", 0, { x: q.x, y: 2.5, z: q.z }); return false; }
     if (s.ph === "elan") { dire(s, "Tenez !", 0, { x: s.elan.o.qui.x, y: 2.5, z: s.elan.o.qui.z }); return false; }
     if (s.ph === "passA" && s.T.contre && !s.saute) { const e = s.vol.t - s.vol.T - s.cal; if (e < -0.45) return false; s.saute = { e }; const c = s.contreur; geste(s, c, "contre", 0.6); c.saut = { t: s.t, d: 0.62, h: 0.85 }; ev(s, "saut", c.x, 0, c.z); return true; } return false;
@@ -187,7 +189,7 @@
   const allure = s => { if (s.ph === "saut") { const u = ecartSaut(s) / 0.2; return mel(0.95, REG.ral, Math.exp(-u * u)); } if (s.ph === "passA" && s.T.contre && s.tenu && !s.saute) { const u = (s.vol.t - s.vol.T) / 0.2; return mel(1, 0.5, Math.exp(-u * u)); } return s.ph === "vol" && s.tir.fort && !s.calme && s.tr - s.tir.tr0 < REG.fige ? 0.16 : 1; };
   const NOMS = { ligne: "Ligne !", diagonale: "Diagonale !", feinte: "Feinte !", lob: "Lob !", blockout: "Block-out !", smash: "Smash !", arriere: "Arrière !" };
   function frapper(s, oublie) {
-    const T = s.T, E = s.elan, o = E.o, a = o.qui, e = ecartSaut(s) - s.cal, tot = e < 0; if (!oublie && Math.abs(e) < 0.16) { s.retards.push(e + s.cal); caler(s); } let q = oublie || s.appuis > 2 || s.tr - s.tenuT < 0.25 ? 0 : qualite(s, e), genre = coupDe(s, s.cible.x, s.cible.z); if (s.qR === 0 || !s.appuis) q = Math.min(q, 1); const de = [s.b[0], s.b[1], s.b[2]];
+    const T = s.T, E = s.elan, o = E.o, a = o.qui, e = ecartSaut(s) - s.cal, tot = e < 0; if (!oublie && Math.abs(e) < 0.16) { s.retards.push(e + s.cal); caler(s); } const mec = !oublie && mecanique(s); let q = oublie || mec || s.appuis > 2 || s.tr - s.tenuT < 0.25 ? 0 : qualite(s, e), genre = coupDe(s, s.cible.x, s.cible.z); if (s.qR === 0 || !s.appuis) q = Math.min(q, 1); const de = [s.b[0], s.b[1], s.b[2]];
     if (q === 0) genre = !oublie && tot && T.coups > 1 ? "feinte" : genre === "feinte" ? "feinte" : "molle"; const sup = s.arme && q > 0; if (q > 0) s.arme = false; const barre = genre === "barre" || genre === "molle" && couvreMur(s, s.cible.x, s.cible.z);
     // Où elle tombe : dispersion, frappe longue quand on lève un peu tard, feinte ramenée derrière le filet.
     const D = REG.disp[q] * (genre === "feinte" ? 0.7 : 1); let tx = s.cible.x + gauss(s) * D, tz = s.cible.z + gauss(s) * D; if (genre === "feinte") tz = borne(tz, 0.8, REG.court - 0.15); else if (q === 1 && !tot) tz += 0.35; if (genre === "molle") tz = Math.max(2.2, tz);
@@ -199,7 +201,7 @@
     if (barre && !sup) { r.res = "contre"; r.fin = Tr * -de[2] / (tz - de[2]); } else if (genre === "blockout") { r.res = "blockout"; r.fin = Tr * -de[2] / (tz - de[2]); } else if (Math.abs(tx) > HW + 0.06 || tz > HD + 0.06) r.res = "dehors";
     else defendre(s, r); for (const p of s.CO) if (p.z < 1.1 && Math.abs(p.x - de[0]) < 1.9) { p.saut = { t: s.t - 0.16, d: 0.66, h: 0.8 }; geste(s, p, "contre", 0.55); }
     r.lu = !r.sup && r.res === "defendu" && s.hC.slice(-2).filter(c => c === coup).length > 1; s.hC.push(coup); if (q === 2) { s.pile++; s.mult = Math.min(4, s.mult + 0.5); if (s.pile >= REG.sup) { s.pile = 0; s.arme = true; r.armer = 1; } } else s.pile = 0;
-    dire(s, oublie ? "Trop tard" : sup ? "Super smash !" : q === 2 ? "Pile !" : tot ? (q ? "Un peu tôt" : genre === "feinte" ? "Feinte" : "Trop tôt") : q ? "Un peu tard" : "Trop tard", sup ? 2 : q === 2 ? 1 : q ? 0 : genre === "feinte" ? 0 : -1, { x: a.x, y: a.y - 0.45, z: a.z });
+    dire(s, oublie ? "Trop tard" : mec ? "Lisez la passe" : sup ? "Super smash !" : q === 2 ? "Pile !" : tot ? (q ? "Un peu tôt" : genre === "feinte" ? "Feinte" : "Trop tôt") : q ? "Un peu tard" : "Trop tard", sup ? 2 : q === 2 ? 1 : q ? 0 : genre === "feinte" ? 0 : -1, { x: a.x, y: a.y - 0.45, z: a.z });
     a.pose = "tir"; a.tirT = s.tr; a.fin = s.t + 0.5; a.chute = { t: s.t, y: a.y }; s.tenu = false; phase(s, "vol"); ev(s, "frappe", ...de, sup ? 3 : q); return true;
   }
   const couvreMur = (s, x, z) => { const B = s.elan.B, xn = auFilet({ x: B[0], z: B[2] }, x, z); return murs(s).some(([u, v]) => xn > u + 0.08 && xn < v - 0.08) && z < REG.loin; };
