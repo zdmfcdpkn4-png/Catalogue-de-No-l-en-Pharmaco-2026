@@ -277,7 +277,7 @@
   }
   function clore(s) { if (s.fini) return; s.fini = true; if (!s.reussi) return; if (!s.incidents) s.st.sansfaute = 1; s.primes = doser(s, primes(s)); solder(s); }
   // Ce que la fin paie vraiment : chaque prime garde sa part de ce qui restait à verser. Le score d'avant les primes, leurs lignes et le score rendu font une seule somme.
-  function solder(s) { const L = s.primes, tot = L.reduce((a, q) => a + q[1], 0), du = verser(s); let r = du; if (!L.length && du) L.push(["Tour libérée", 1]); L.forEach((q, i) => { const v = i === L.length - 1 ? r : Math.min(r, Math.round(du * q[1] / (tot || 1))); q[1] = v; r -= v; }); s.primes = L.filter(q => q[1] > 0); }
+  function solder(s) { const L = s.primes, tot = L.reduce((a, q) => a + q[1], 0), du = verser(s); let r = du; L.forEach(q => { q[1] = Math.min(r, Math.floor(du * q[1] / Math.max(tot, du, 1))); r -= q[1]; }); if (r > L.length || !L.length) L.unshift(["Objectif tenu", r]); else L[0][1] += r; s.primes = L.filter(q => q[1] > 0); }   // jamais plus que sa prime : le surplus revient à l'objectif
   const avantPrimes = s => s.vu - (s.primes || []).reduce((a, q) => a + q[1], 0);
   // Ce que montrent les étoiles pendant la partie : les points acquis, plus la part déjà gagnée des primes attendues au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, les points acquis.
   function enVue(s) {

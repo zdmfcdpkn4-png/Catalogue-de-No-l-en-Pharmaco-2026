@@ -92,15 +92,15 @@
   // Le score affiché et rendu (s.vu), à l'unité près (demande du pharmacien, 31 décembre : un score en proportion de ce qu'on fait, sans marche) : à chaque réussite, il rejoint les neuf dixièmes de ce que vaut
   // déjà l'atelier, objectif, rapidité et propreté comprises ; la fin paie le reste. Il ne redescend jamais, même niveau manqué.
   // La part promise de l'objectif et des primes s'ouvre avec les renvois du joueur (`adresse`) : un plateau immobile, ou agité au hasard, n'en touche presque rien.
-  const PART = 0.9, adresse = s => Math.pow(Math.min(1, s.renvois / (s.p.n ? 8 : 11)), 2);
-  function verser(s) { const d = Math.floor(s.fini ? total(s) : PART * (s.pts + (enVue(s) - s.pts) * adresse(s))) - s.vu; if (d <= 0) return 0; s.vu += d; return d; }
+  const PART = 0.9, adresse = (s, k) => Math.pow(Math.min(1, s.renvois / ((s.p.n ? 8 : 11) * (k || 1))), 2);
+  function verser(s) { const d = Math.floor(s.fini ? total(s) : PART * (s.pts + (enVue(s) - s.pts) * adresse(s, 0.75))) - s.vu; if (d <= 0) return 0; s.vu += d; return d; }
   const BOUT = [1, 0.96, 1, 0.95, 1, 0.91, 0.91]; // passé la troisième étoile (2 000), la part des points qui compte encore, par niveau : la quatrième se mérite
   const haute = (n, y) => y > 2000 ? 2000 + (y - 2000) * (BOUT[n] || 1) : y;
   // Les primes de fin, l'une après l'autre : au-delà de 2 000, chacune ne verse plus que sa part `BOUT`. 
   const doser = (s, L) => { const c = s.p.coef; let t = s.pts; return L.map(([mot, g]) => { const libre = Math.max(0, 2000 * c - t), v = g > libre ? libre + (g - libre) * (BOUT[s.p.n] || 1) : g; t += v; return [mot, v]; }).filter(q => q[1] > 0); };
   const total = s => Math.min(3000 * s.p.coef, s.pts + (s.primes || []).reduce((a, q) => a + q[1], 0)), score = s => s.vu;
   // Ce que la fin paie vraiment : chaque prime garde sa part de ce qui restait à verser. Le score d'avant les primes, leurs lignes et le score rendu font une seule somme.
-  function solder(s) { const L = s.primes, tot = L.reduce((a, q) => a + q[1], 0), du = verser(s); let r = du; if (!L.length && du) L.push(["Objectif atteint", 1]); L.forEach((q, i) => { const v = i === L.length - 1 ? r : Math.min(r, Math.round(du * q[1] / (tot || 1))); q[1] = v; r -= v; }); s.primes = L.filter(q => q[1] > 0); }
+  function solder(s) { const L = s.primes, tot = L.reduce((a, q) => a + q[1], 0), du = verser(s); let r = du; L.forEach(q => { q[1] = Math.min(r, Math.floor(du * q[1] / Math.max(tot, du, 1))); r -= q[1]; }); if (r > L.length || !L.length) L.unshift(["Objectif atteint", r]); else L[0][1] += r; s.primes = L.filter(q => q[1] > 0); }   // jamais plus que sa prime : le surplus revient à l'objectif
   const avantPrimes = s => s.vu - (s.primes || []).reduce((a, q) => a + q[1], 0);
   // Les primes de fin sont entières à partir de huit renvois (onze au premier niveau) : un plateau posé là ou agité au hasard, qu'un seul comprimé chanceux ferait gagner, n'en tire presque rien.
   const prime = s => Math.max((BAR.prime + (s.p.genre === "percer" ? 0 : 60)) * s.p.coef, 1000 * s.p.coef - s.pts);
