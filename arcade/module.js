@@ -1,6 +1,6 @@
 /* Page « Arcade » (demande du pharmacien, 30 décembre, d'après la maquette) : le module de la salle, chargé par jeux-carrousel.js à la première
-   visite, à partir du 6 janvier 2027. Trois onglets : Jouer (deux entrées, les bornes classées et la borne rétro, puis la salle, salle.js),
-   Palmarès (grand chelem, semaine, coupes, brigades, records des bornes) et Mes statistiques (stats.js, ouvert par-dessus la salle).
+   visite, à partir du 6 janvier 2027. Jouer (deux entrées, les bornes classées et la borne rétro, « Trouver une borne », le mode d'emploi, la salle, salle.js),
+   Scores (classements.js s'il est là ; sinon grand chelem, semaine, coupes, brigades, records des bornes) et Mes statistiques (stats.js, ouvert par-dessus la salle).
    Le palmarès du concours (page Palmarès) n'est ni lu ni changé. Lecture seule : aucune écriture d'ici.
 
    PharmacoArcadeModule(page, scores) : page, la section #arcade posée par jeux-carrousel.js ; scores, son lecteur (grand, championnat, brigades,
@@ -9,8 +9,9 @@ window.PharmacoArcadeModule = function (page, scores) {
   "use strict";
   const h = x => String(x).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";"), fr = n => Number(n).toLocaleString("fr-FR"), dec = n => String(n).replace(".", ",");
   const JEUX = window.PharmacoArcadeJeux, SUR = 10 * JEUX.length, bornes = n => n + (n > 1 ? " bornes" : " borne"), image = n => "arcade/ecrans/" + n + ".webp";
-  page.innerHTML = '<div class="arc-tete"><h2 class="sr">La salle d\'arcade</h2><div class="arc-ong"><div role="tablist" aria-label="La salle d\'arcade" style="display:contents"><button type="button" role="tab" id="arc-o-jouer" aria-controls="ja-salle" aria-selected="true">Jouer</button><button type="button" role="tab" id="arc-o-pal" aria-controls="arc-palmares" aria-selected="false" tabindex="-1">Palmarès</button></div><button type="button" id="arc-o-stats" aria-haspopup="dialog">Mes statistiques</button></div>'
-    + '<div class="arc-deux"><button type="button" class="arc-a" aria-pressed="false"><img src="' + image("ski") + '" alt="" width="74" height="74"><span><b>Les bornes classées</b><small>' + JEUX.length + ' jeux, 13 coupes, un tableau pour toute l\'équipe</small></span></button><button type="button" class="arc-b" aria-pressed="false"><img src="' + image("noel2026") + '" alt="" width="74" height="74"><span><b>La borne rétro</b><small>Les 21 jeux du concours, dix niveaux chacun, hors classement</small></span></button></div></div>'
+  page.innerHTML = '<div class="arc-tete"><h2 class="sr">La salle d\'arcade</h2><div class="arc-ong"><div role="tablist" aria-label="La salle d\'arcade" style="display:contents"><button type="button" role="tab" id="arc-o-jouer" aria-controls="ja-salle" aria-selected="true">Jouer</button><button type="button" role="tab" id="arc-o-pal" aria-controls="arc-palmares" aria-selected="false" tabindex="-1">Scores</button></div><button type="button" id="arc-o-stats" aria-haspopup="dialog">Mes statistiques</button></div>'
+    + '<div class="arc-deux"><button type="button" class="arc-a" aria-pressed="false"><img src="' + image("ski") + '" alt="" width="74" height="74"><span><b>Les bornes classées</b><small><span class="lg">' + JEUX.length + ' jeux, 13 coupes, un tableau pour toute l\'équipe</span><span class="ct">' + JEUX.length + ' jeux, tableau d\'équipe</span></small></span></button><button type="button" class="arc-b" aria-pressed="false"><img src="' + image("noel2026") + '" alt="" width="74" height="74"><span><b>La borne rétro</b><small><span class="lg">Les 21 jeux du concours, dix niveaux chacun, hors classement</span><span class="ct">Noël 2026, sans classement</span></small></span></button></div>'
+    + '<button type="button" class="arc-tr arc-vc" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/></svg>Trouver une borne<small>' + JEUX.length + ' jeux</small></button></div>'
     + '<div id="arc-palmares" class="arc-pan" role="tabpanel" aria-labelledby="arc-o-pal" hidden></div>';
   const q = s => page.querySelector(s), tete = q(".arc-tete"), pan = q("#arc-palmares"), salle = window.PharmacoSalle(tete, scores), O = [...page.querySelectorAll(".arc-ong [role=tab]")];
   const S = q("#ja-salle"); S.setAttribute("role", "tabpanel"); S.setAttribute("aria-labelledby", "arc-o-jouer"); S.removeAttribute("aria-label");
@@ -21,6 +22,41 @@ window.PharmacoArcadeModule = function (page, scores) {
   salle.suivre((n, retro) => { if (!retro) derniere = n; A.setAttribute("aria-pressed", String(!retro)); R.setAttribute("aria-pressed", String(retro)); });
   const calme = matchMedia("(prefers-reduced-motion:reduce)").matches, versSalle = () => q("#ja-salle").scrollIntoView({ block: "center", behavior: calme ? "auto" : "smooth" });
   A.onclick = () => { salle.aller(derniere, true); versSalle(); }; R.onclick = () => { salle.aller("noel2026", true); versSalle(); };
+
+  /* ---------- Mode d'emploi (choix du pharmacien, 31 décembre) : trois phrases à la première visite, ensuite repliées sous la salle ---------- */
+  const EMPLOI = "<ol>" + ["Choisissez une borne et jouez autant que vous voulez : les niveaux durcissent.", "Un bon score ? Connectez-vous, signez de trois initiales : vous voilà au tableau de l'équipe.", "Chaque niveau atteint rapporte un point au grand chelem, dix au plus par borne."].map((x, k) => "<li><i aria-hidden=\"true\">" + (k + 1) + "</i><span>" + x + "</span></li>").join("") + "</ol>";
+  const ranger = () => S.insertAdjacentHTML("afterend", '<details class="arc-em"><summary>L\'arcade, mode d\'emploi</summary>' + EMPLOI + "</details>");
+  let vu = false; try { vu = localStorage.getItem("pm-arcade-emploi") === "vu"; } catch (e) {}
+  if (vu) ranger(); else {
+    tete.insertAdjacentHTML("beforeend", '<section class="arc-mo" aria-label="Mode d\'emploi"><h3>L\'arcade, mode d\'emploi</h3>' + EMPLOI + '<button type="button" class="arc-vj">C\'est parti</button></section>');
+    q(".arc-mo button").onclick = () => { try { localStorage.setItem("pm-arcade-emploi", "vu"); } catch (e) {} q(".arc-mo").remove(); ranger(); q("#ja-jouer").focus({ preventScroll: true }); versSalle(); };
+  }
+
+  /* ---------- Trouver une borne : recherche, disciplines du serveur (celles des classements), « Jamais jouées » ---------- */
+  // Mots qu'on taperait pour un jeu et que ni son titre ni sa phrase ne contiennent ; un jeu ajouté sans ligne ici se trouve par son titre.
+  const MOTS = { bowling: "quilles boule", flipper: "bille pinball", tennis: "raquette balle", labyrinthe: "maze fantômes", basket: "ballon panier", penalty: "football foot but gardien ballon", volley: "ballon volleyball", haies: "course saut", etageres: "échelles plateforme", pastilles: "bombes explosion", twirling: "bâton danse rythme", tour: "empiler équilibre", seringue: "parcours obstacles", minigolf: "golf balle trou", halterophilie: "haltères poids musculation", handball: "ballon but", velo: "cyclisme course", biathlon: "ski tir carabine neige", natation: "piscine nager crawl", tir: "vaisseau espace microbes", badminton: "raquette volant", plongeon: "piscine tremplin saut", athletisme: "stade course saut lancer", blisters: "casse-briques balle raquette", gelule: "tube corps", chariots: "course karting voiture", ski: "neige slalom", kayak: "canoë rivière eau", sautski: "saut à ski neige", bobsleigh: "luge glace", surf: "vagues mer eau", escalade: "grimper mur", curling: "glace pierre balai", caisses: "puzzle blocs rangement", boxe: "combat gants", serpent: "snake", duel: "combat baston", gym: "gymnastique agrès", judo: "combat arts martiaux", escrime: "épée combat", arc: "tir cible flèches", rugby: "ballon mêlée", patinage: "patins vitesse", voile: "bateau mer vent", hockey: "glace palet patins", aviron: "bateau rame eau", pharmadoku: "logique sudoku enquête casse-tête réflexion" };
+  const net = t => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " "), LI = document.createElement("dialog");
+  LI.className = "arc-d arc-tl"; LI.setAttribute("aria-labelledby", "arc-lt"); page.append(LI); let choix = "";
+  LI.innerHTML = '<div class="arc-lh"><h3 id="arc-lt">Trouver une borne</h3><button type="button" class="arc-vv" aria-label="Fermer">✕</button></div><input type="search" aria-label="Chercher une borne" placeholder="Un jeu, un sport, un mot : ski, puzzle…" autocomplete="off" enterkeyhint="search"><div class="arc-lf" role="group" aria-label="Filtrer les bornes"></div><p class="arc-ln" role="status"></p><ul></ul>';
+  const lq = s => LI.querySelector(s), champ = lq("input"), familles = () => { const K = scores.classements(), C = window.PharmacoClassements && window.PharmacoClassements.couleurs || []; return K && Array.isArray(K.q) ? K.q.map(([nom, B], i) => ({ nom, B, k: /^#[0-9A-F]{6}$/i.test(C[i]) ? C[i] : "#B9A6F0" })) : []; };
+  function lister() {
+    const F = familles(), de = n => F.find(f => f.B.includes(n)), jamais = JEUX.filter(g => !scores.niveau(g.n)), M = net(champ.value).split(" ").filter(Boolean);
+    const L = JEUX.filter(g => (!choix || (choix === "jamais" ? jamais.includes(g) : (de(g.n) || {}).nom === choix)) && (t => M.every(m => t.includes(" " + m)))(" " + net([g.t, g.p, g.n, MOTS[g.n] || "", (de(g.n) || {}).nom || ""].join(" "))));
+    const puce = (v, t, n, k) => '<button type="button" data-f="' + h(v) + '" aria-pressed="' + (choix === v) + '"' + (k ? ' style="--k:' + k + '"' : "") + ">" + h(t) + " " + n + "</button>";
+    lq(".arc-lf").innerHTML = puce("", "Toutes", JEUX.length) + (jamais.length && jamais.length < JEUX.length ? puce("jamais", "Jamais jouées", jamais.length) : "") + F.map(f => puce(f.nom, f.nom, f.B.length, f.k)).join("");
+    lq(".arc-ln").textContent = L.length ? bornes(L.length) + (L.length > 1 ? " : touchez-en une pour l'amener devant vous." : " : touchez-la pour l'amener devant vous.") : "Aucune borne à ce nom. Essayez un mot plus court, ou « Toutes ».";
+    lq("ul").innerHTML = L.map(g => { const n = scores.niveau(g.n), f = de(g.n); return '<li><button type="button" data-n="' + g.n + '"' + (f ? ' style="--k:' + f.k + '"' : "") + '><img src="' + image(g.n) + '" alt="" loading="lazy" width="46" height="46"><span><b>' + g.t + "</b>" + (n ? "Niveau " + n : "Jamais jouée").replace(/ /g, "\u00a0") + "</span></button></li>"; }).join("");
+  }
+  q(".arc-tr").onclick = () => { champ.value = ""; choix = ""; lister(); LI.showModal(); lq("ul").scrollTop = 0; if (matchMedia("(hover:hover)").matches) champ.focus(); };
+  champ.addEventListener("input", () => { if (choix && champ.value.trim()) choix = ""; lister(); lq("ul").scrollTop = 0; }); // on cherche toujours dans toute la salle
+  LI.addEventListener("close", () => { lq("ul").textContent = ""; });
+  const amener = n => { LI.close(); salle.aller(n); versSalle(); q("#ja-jouer").focus({ preventScroll: true }); };
+  champ.addEventListener("keydown", e => { if (e.key !== "Enter") return; e.preventDefault(); const B = LI.querySelectorAll("li button"); if (B.length === 1) amener(B[0].dataset.n); else champ.blur(); });
+  LI.addEventListener("click", e => {
+    if (e.target === LI || e.target.closest(".arc-lh button")) return LI.close();
+    const f = e.target.closest("[data-f]"), b = e.target.closest("[data-n]"); if (b) return amener(b.dataset.n); if (!f) return;
+    choix = f.dataset.f; champ.value = ""; const x = lq(".arc-lf").scrollLeft; lister(); lq(".arc-lf").scrollLeft = x; lq("ul").scrollTop = 0; [...LI.querySelectorAll("[data-f]")].find(y => y.dataset.f === choix).focus({ preventScroll: true });
+  });
 
   /* ---------- Onglets ---------- */
   function onglet(k, foyer) {
@@ -80,7 +116,7 @@ window.PharmacoArcadeModule = function (page, scores) {
   addEventListener("pharmaco-joueur", () => { noms = null; niveaux(); if (!pan.hidden && !page.hidden) palmares(); });
 
   // Les vingt scores d'une borne, dans une fenêtre du navigateur (Échap la ferme).
-  const D = document.createElement("dialog"); D.className = "arc-d"; page.append(D);
+  const D = document.createElement("dialog"); D.className = "arc-d"; LI.before(D);
   D.addEventListener("click", e => { if (e.target === D) D.close(); });
   pan.addEventListener("click", e => {
     const re = e.target.closest('[data-a="relire"]'); if (re) { re.textContent = "Lecture…"; re.setAttribute("aria-disabled", "true"); palmares(true).then(niveaux); return; }
