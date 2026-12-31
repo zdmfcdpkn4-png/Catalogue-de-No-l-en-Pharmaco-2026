@@ -8,7 +8,7 @@
   const { W, monter, boucle, texte, vib, N, C, Y, O, P, V, gestes } = PharmacoSocle;
   const H = 640, PAS = 1 / 120, BL = 1.45, BH = 1.5, BLEUE = 14, ZF = -3.4, ZB = 27, RC = 2.6;   // demi-largeur et hauteur du but, ligne bleue, bande du fond, bande du bas, rayon des coins
   const borne = (v, a, b) => Math.max(a, Math.min(b, v)), mel = (a, b, u) => a + (b - a) * u, doux = u => { u = borne(u, 0, 1); return u * u * (3 - 2 * u); }, dist = Math.hypot;
-  const pl = (k, un, des) => k + " " + (k > 1 ? des : un), virg = v => String(Math.round(v * 10) / 10).replace(".", ","), dix = v => Math.round(v / 10) * 10;
+  const pl = (k, un, des) => k + " " + (k > 1 ? des : un), virg = v => String(Math.round(v * 10) / 10).replace(".", ",");
 
   /* ================= Le cœur ================= */
   // XM, YM : jusqu'où va le viseur ; vol : durée du tir (posé, foudroyant) ; feu : palet de feu, plus vite ; mou, tot : levé plus de « tot » secondes avant la passe, le tir part mou ; rp : rayon du palet ; vu : le vert montré il y a moins de « vu » secondes compte encore, le temps que le geste arrive ; serieFeu : buts d'affilée qui l'allument ; TX, TZ : place du tireur ;
@@ -81,7 +81,7 @@
   function creer(n, graine, elan, retards) {   // retards : les derniers écarts du joueur sur l'anneau, repris d'un niveau à l'autre
     const T = tour(n), s = {
       n, T, T0: T, graine: 0, base: graine || (T.n < GRAINES.length ? GRAINES[T.n] : 100 + T.n) * 7919, nc: 0, simple: 0, retards: retards || [], cal: 0, peine: 0, TB: T, parts: {}, couts: { arret: 0, bloc: 0, perdu: 0, rate: 0, siffle: 0 }, tirs: 0, orange: 0, lente: 0, ecartT: 0, angle: 0, t: 0, tr: 0, acc: 0, ph: "donne", tp: 0, tv: 0, att: -1, ie: 0, je: 0, be: 0, joues: 0, fr: "poignet", rev: false, genres: [], pano: [], panos: 0, log: [], dx: 0, buts: 0, total: 0, eux: 0, rates: 0, reste: T.temps || 0, geste: false, G: null, D: [], cote: -1, mate: 0, bt: 1, cb: 1, nb: 0,
-      v: { X: 0, Y: 0.72, ox: 0, oy: 0, rx: 0, ry: 0.72, on: false, arm: 0 }, file: null, tir: null, res: null, or: 0, doree: false, recu: false, feinte: 0, mult: elan ? 1.5 : 1, serie: 0, pts: 0, brut: 0, faits: [], lui: [], mem: { c: 0, k: 0 }, cible: -1, tc: 0, cx: 0, cdir: 0, ct: 9, z: REG.TZ, L: 0, pan: 0, pp: 1, evt: [], fini: false, reussi: false, atteint: false, b: { x: 0, y: 0.05, z: 6 }, gains: [],
+      v: { X: 0, Y: 0.72, ox: 0, oy: 0, rx: 0, ry: 0.72, on: false, arm: 0 }, file: null, tir: null, res: null, or: 0, doree: false, recu: false, feinte: 0, mult: elan ? 1.5 : 1, serie: 0, pts: 0, brut: 0, prime: 0, faits: [], lui: [], mem: { c: 0, k: 0 }, cible: -1, tc: 0, cx: 0, cdir: 0, ct: 9, z: REG.TZ, L: 0, pan: 0, pp: 1, evt: [], fini: false, reussi: false, atteint: false, b: { x: 0, y: 0.05, z: 6 }, gains: [],
       stats: { buts: 0, parfaits: 0, reprises: 0, dribbles: 0, bandes: 0, serie: 0 },
     };
     caler(s); semer(s, 900); if (T.duel) { const L = Array.from({ length: T.nb }, (_, i) => i < T.eux); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(alea(s) * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } s.lui = L; }
@@ -186,14 +186,14 @@
     if (!s.mate || s.ph !== "vise" && s.ph !== "donne" || s.T.reprise) return false; s.geste = true; const b = crosseDe(s, s.cote); s.passe = { t: 0, T: REG.passe, de: s.cote }; s.cote = -s.cote; s.bt = REG.passe + 0.12 + s.T.prem * 0.36; s.file = null; s.mou = false; ev(s, "passe", b.x, 0.1, b.z); phase(s, "passe"); return true;
   }
   /* --- Le résultat d'une action --- */
-  // Le score du haut est un seul total, multiple de 10 : chaque réussite le fait monter aussitôt d'exactement ce qui est annoncé.
-  // Avant l'objectif, un but verse une part de sa valeur (RESERVE), sous 1 000 x coefficient ; le reste, mis en réserve, est versé d'un coup par la prime d'objectif, annoncée et nommée. Après, tout est versé aussitôt.
+  // Le score du haut est un seul total, à l'unité : chaque réussite le fait monter aussitôt d'exactement ce qui est annoncé.
+  // La prime d'objectif se répartit sur les buts qui y mènent (demande du pharmacien, 31 décembre : un score en proportion de ce qu'on fait, sans marche) : chaque but en verse sa part, le dernier la complète. Un niveau manqué garde tout.
   // brut : tout ce qui est gagné. PROPRE : le brut, niveau par niveau, de qui marque tous ses buts dans le vert, sans foudroyant ni frappe spéciale : il vaut 2 080. Au-dessus, seule la justesse paie, jusqu'au sans faute.
-  const RESERVE = 0.33, PROPRE = [2165, 1863, 2119, 1853, 1659, 1746, 1817, 1835, 1767, 1522, 1600, 1685], paliers = i => [[0, 0], [1000, 1130], [PROPRE[i] * 0.76, 1700], [PROPRE[i], 2080], [2560, 2440], [2600, 2505], [3095, 3000], [9999, 3000]];
+  const PROPRE = [2165, 1863, 2119, 1853, 1659, 1746, 1817, 1835, 1767, 1522, 1600, 1685], paliers = i => [[0, 0], [1000, 1130], [PROPRE[i] * 0.76, 1700], [PROPRE[i], 2080], [2560, 2440], [2600, 2505], [3095, 3000], [9999, 3000]];
   const valeur = (v, i) => { const PALIERS = paliers(i); for (let i = 1; i < PALIERS.length; i++) if (v <= PALIERS[i][0]) { const [a, x] = PALIERS[i - 1], [b, y] = PALIERS[i]; return x + (y - x) * (v - a) / (b - a); } return 3000; };
   function verser(s, v) {
-    const c = coef(s), a = s.pts, plein = 3000 * c; s.brut += v; if (s.atteint) s.pts = Math.min(plein, Math.max(a + 10, dix(valeur(s.brut / c, s.T0.i) * c)));
-    else { const reste = Math.max(1, s.T0.but - s.buts), haut = dix(980 * c) - 10 * reste - a; s.pts = a + Math.max(10, Math.min(haut, dix(v * RESERVE * s.T0.nb / s.T0.but))); } return s.pts - a;
+    const c = coef(s), a = s.pts; s.brut += v; if (!s.atteint) s.prime = primeObjectif(s, s.brut, Math.min(1, s.buts / s.T0.but));
+    s.pts = Math.max(a, Math.min(3000 * c, Math.round(valeur((s.brut + s.prime) / c, s.T0.i) * c))); return s.pts - a;
   }
   // R : { raison: points avant multiplicateur }. Les parts continues (justesse du temps, angle, vitesse) séparent deux bons joueurs.
   function compter(s, base, R, x, y) {
@@ -216,7 +216,7 @@
       if (T.geant && g) { const q = Math.min(3, Math.floor(s.be / T.geant)); if (q > g.perte) { g.perte = q; ev(s, "perte", g.x, 1.3, 0.3, PIECES[q]); } }
     }
     if (s.serie === REG.serieFeu) ev(s, "feu", x, y, 0); if (s.T0.duel) s.faits.push(1);
-    if (assez(s) && !s.atteint) { s.atteint = s.dec = true; ev(s, "objectif", 0, 1, 0, verser(s, primeObjectif(s, s.brut))); }
+    if (assez(s) && !s.atteint) { s.atteint = s.dec = true; ev(s, "objectif", 0, 1, 0, 0); }
     phase(s, "res");
   }
   // Ce qui a coûté le plus cher, et la seule chose à travailler la prochaine fois.
@@ -225,7 +225,7 @@
     { L.push([(1 - s.stats.parfaits / n) * 5, "Levez quand l'anneau touche le viseur : foudroyant"]); L.push([s.stats.parfaits ? s.ecartT / s.stats.parfaits * 3.4 : 0, "Levez plus près du contact de l'anneau"]); L.push([s.lente / n * 3.6, "Tirez au premier anneau : le temps restant rapporte"]); L.push([(1 - s.angle / but) * 1.6, "Visez plus près du poteau : plus de points"]); L.push([s.simple * 1.6, "Passez avant de tirer : le palet doré rapporte plus"]); }
     return L.sort((a, b) => b[0] - a[0])[0][1];
   }
-  const apport = s => { const L = Object.keys(s.parts).filter(k => NOMS[k] || k === "avance").sort((a, b) => s.parts[b] - s.parts[a]); return L.slice(0, 2).map(k => (k === "avance" ? "Temps restant" : NOMS[k]) + " " + dix(s.parts[k])); }, cout = s => { const c = s.couts, a = c.arret + c.bloc, L = []; if (a) L.push(pl(a, "arrêt", "arrêts")); if (c.perdu) L.push(pl(c.perdu, "palet perdu", "palets perdus")); if (c.rate) L.push(c.rate + " à côté"); if (c.siffle) L.push(pl(c.siffle, "trop tard", "trop tard")); return L; };
+  const apport = s => { const av = s.parts.avance || 0, q = (s.pts - av) / (Object.keys(s.parts).reduce((a, k) => a + s.parts[k], 0) - av || 1), v = k => Math.round(k === "avance" ? av : s.parts[k] * q), L = Object.keys(s.parts).filter(k => NOMS[k] || k === "avance").sort((a, b) => v(b) - v(a)); return L.slice(0, 2).map(k => (k === "avance" ? "Temps restant" : NOMS[k]) + " " + v(k)); }, cout = s => { const c = s.couts, a = c.arret + c.bloc, L = []; if (a) L.push(pl(a, "arrêt", "arrêts")); if (c.perdu) L.push(pl(c.perdu, "palet perdu", "palets perdus")); if (c.rate) L.push(c.rate + " à côté"); if (c.siffle) L.push(pl(c.siffle, "trop tard", "trop tard")); return L; };
   function rater(s, quoi, dit) {
     const g = s.serie; s.serie = 0; s.peine = Math.min(1, s.peine + 0.5); s.rates++; s.joues++; s.log.push(0); s.couts[quoi]++; if (quoi !== "rate") multi(s, quoi === "perdu" || quoi === "siffle" ? -REG.perd[1] : -REG.perd[0]); else multi(s, -0.5); s.res = quoi; if (g >= REG.serieFeu) ev(s, "eteint", 0, 0, 0); if (dit) ev(s, "raison", 0, 1.9, 0, dit); if (s.T0.duel) s.faits.push(0);
     if (s.T0.match && s.rates >= 2) { s.rates = 0; s.eux++; ev(s, "encaisse", 0, 1.9, 0, s.eux); } phase(s, "res");
@@ -236,7 +236,7 @@
     ev(s, "arret", x, y, 0.3); if (s.mou) s.couts.tot = (s.couts.tot || 0) + 1; const lu = s.lu; s.lu = 0; rater(s, "arret", lu ? "Il a vu venir : changez de coin" : s.tir.mou ? s.mou ? "Trop tôt : levez sur la passe" : "Pas armé : gardez le doigt posé" : s.G.E.con);
   }
   const conclure = (s, ok) => { s.fini = true; s.reussi = ok; ev(s, ok ? "siffle" : "siffle", 0, 1, 0, ok ? 1 : 0); };
-  const tempsGarde = (s, reste) => dix(170 * coef(s) * borne(reste / (0.4 * s.T0.temps), 0, 1)), primeObjectif = (s, brut) => Math.max(150 * coef(s), 1000 * coef(s) - brut);
+  const tempsGarde = (s, reste) => 170 * coef(s) * borne(reste / (0.4 * s.T0.temps), 0, 1), primeObjectif = (s, brut, u) => Math.max(150 * coef(s) * u, 960 * coef(s) * u - 0.95 * brut);   // u : la part de l'objectif déjà faite ; même sous la base, un but mieux tiré vaut toujours un peu plus
   function suite(s) {
     const T0 = s.T0; if (T0.match && s.eux >= T0.eux) return conclure(s, false); if (!s.atteint && s.buts + restent(s) < T0.but) return conclure(s, false); if (s.reste <= 0) return conclure(s, assez(s));
     if (restent(s) <= 0) { const a = tempsGarde(s, s.reste); if (assez(s) && a > 0) { s.parts.avance = verser(s, a); ev(s, "avance", 0, 1, 0, s.parts.avance); } return conclure(s, assez(s)); }
@@ -286,8 +286,8 @@
   // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de l'arrivée si l'on continue au même rythme (le vrai bilan, sur une copie). À l'arrivée, c'est le score.
   const auBout = (x, a, typ) => x + (1 - a) * (a > 0.02 ? mel(typ, x / a, a) : typ);   // x acquis au bout de la part a de la partie : le total attendu ; typ, celui d'une bonne partie ordinaire
   function enVue(s) {
-    if (s.fini) return s.pts; const T0 = s.T0, a = borne((s.joues + (s.ph === "res" ? 0 : s.ph === "vol" ? 0.6 : 0.3 * Math.min(1, (s.tp || 0) / 2))) / T0.nb, 0, 1), f = Object.assign({}, s, { atteint: true, brut: auBout(s.brut, a, 1300 * coef(s)) });
-    verser(f, (s.atteint ? 0 : primeObjectif(s, f.brut * T0.but / T0.nb)) + tempsGarde(s, T0.temps - auBout(T0.temps - s.reste, a, 0.85 * T0.temps))); return s.pts + a * Math.max(0, f.pts - s.pts);
+    if (s.fini) return s.pts; const T0 = s.T0, a = borne((s.joues + (s.ph === "res" ? 0 : s.ph === "vol" ? 0.6 : 0.3 * Math.min(1, (s.tp || 0) / 2))) / T0.nb, 0, 1), f = Object.assign({}, s, { atteint: true, brut: auBout(s.brut, a, 1300 * coef(s)) }); if (!s.atteint) f.prime = primeObjectif(s, f.brut * T0.but / T0.nb, 1);
+    verser(f, tempsGarde(s, T0.temps - auBout(T0.temps - s.reste, a, 0.85 * T0.temps))); return s.pts + a * Math.max(0, f.pts - s.pts);
   }
   const GAIN = 0.021;   // mètres de cage par point de doigt : une course du pouce de 65 points va du milieu au poteau
   const COEUR = { GAIN, FRAPPES, CHOIX, frappeDe, arme, large, haut, sensDe, conseillee, choisir, restent, nomEtape, REG, PTS, NOMS, DUR, NIVEAUX, GARDIENS, CIBLES, REPERES, BL, BH, PAS, ECH, RCIB, tour, creer, pas, viser, centrer, tirer, feinter, passer, juge, couleur, trous, pile, pose, formes, ouverture, crosseDe, score, enVue, coef, conseil, apport, cout, GRAINES, assez, enFeu, xmax, panneauY };
@@ -846,7 +846,7 @@
         else if (nom === "feu") { dire("Palet de feu !", T0.pano ? 0.75 : 0, 1.95, 0, "#FF9A4E", 24, 1.1); gerbe(s.b.x, 0.1, s.b.z, 16, 0, 0, 2.6, ["#FF6A2B", "#FFD64A"]); vib("boum"); } else if (nom === "eteint") { gerbe(s.b.x, 0.2, s.b.z, 8, 0, 0, 1, "#9A8FC0"); }
         else if (nom === "perte") { pieces.push({ n: q, x: x + (q === "bouclier" ? -0.9 : q === "mitaine" ? 0.9 : 0), y: q === "casque" ? 1.6 : 0.9, z: 0.4, vx: (q === "bouclier" ? -1.6 : q === "mitaine" ? 1.6 : 0.5), vy: 3.6, a: 0, t: 0, d: 1.4 }); dire(q === "casque" ? "Il perd son casque !" : q === "mitaine" ? "Il perd sa mitaine !" : "Il perd son bouclier !", 0, 1.98, 0, OR, 21, 1.3); if (!calme) secousse = 0.5; vib("boum"); }
         else if (nom === "perdu") { gerbe(x, 0, z, 14, 0, 0, 2.8); dire("Palet perdu", 0, 2.02, 0, "#FFB3A1", 25, 0.9); if (!calme) secousse = 0.3; vib("rate"); } else if (nom === "encaisse") { annonce = { t: 0, a: "Ils marquent", b: q + " sur " + T0.eux, c: "#FFB3A1" }; vib("rate"); } else if (nom === "or") annonce = { t: 0, a: "Les " + q + " derniers palets", b: "moitié de points en plus", c: OR };
-        else if (nom === "objectif") annonce = { t: 0, a: "Objectif atteint +" + q, b: restent(s) > 1 ? "réserve versée, tout compte plein" : "réserve versée", c: "#5CF0A0" }; else if (nom === "avance") dire("Temps restant +" + q, 0, 1.9, 0, "#7CF2B4", 19, 1.6); else if (nom === "dehors") dire("Trop tard", 0, 2.02, 0, "#FFB3A1", 25, 0.9); else if (nom === "mult") { if (q > 0) batM = 1; }
+        else if (nom === "objectif") annonce = { t: 0, a: "Objectif atteint", b: restent(s) > 1 ? "chaque but compte encore" : "", c: "#5CF0A0" }; else if (nom === "avance") dire("Temps restant +" + q, 0, 1.9, 0, "#7CF2B4", 19, 1.6); else if (nom === "dehors") dire("Trop tard", 0, 2.02, 0, "#FFB3A1", 25, 0.9); else if (nom === "mult") { if (q > 0) batM = 1; }
       }
     }
     /* --- Une image --- */
@@ -888,7 +888,7 @@
     const arret = boucle(() => {
       const t = performance.now(), dt = Math.min(0.5, Math.max(0, (t - avant) / 1000)); avant = t; if (leger < 3 && dt < 0.5 && tv > 0.4) { lent = dt > 0.0357 ? lent + dt : Math.max(0, lent - dt * 2); if (lent > (leger ? 1.4 : 2)) { lent = 0; PALIER = ++leger; } } finesse(); tv += dt; if (tv > garde) { garde = tv + 1.5; if (purge(DEC.ciel) || purge(DEC.sol.c)) { for (const k in PEINTS) if (PEINTS[k] === DEC) { delete PEINTS[k]; ORDRE.splice(ORDRE.indexOf(k), 1); } DEC = lieu(T0.lieu, T0.hw, false, logoPret ? logo : null); FIXE = null; } }
       if (!clos && !fiche) {
-        commandes(dt); if (ralenti > 0) ralenti -= dt; allure += ((ralenti > 0 ? 0.3 : 1) - allure) * (1 - Math.exp(-dt * (ralenti > 0 ? 14 : 7))); pas(s, dt * allure); reagir(); const reste = s.geste && !s.fini ? s.reste : 99, fin = reste > 0 && reste <= 5; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ serie: s.serie, chrono: reste, puissance: s.ph === "vise" && s.v.on ? borne(1 - s.bt / 0.8, 0, 1) : 0 }); if (fin && tv - batC > 0.97) { batC = tv; son("coeur"); } if (!calme) rouge += ((fin ? 1 - reste * 0.14 : 0) - rouge) * Math.min(1, dt * 4); if (opt.onScore && tv - dernier > 0.05) { const v = score(s); const en = Math.round(enVue(s) / 10) * 10; if (v > direct || en !== vueE) { direct = Math.max(direct, v); vueE = en; dernier = tv; opt.onScore(direct, en); } }
+        commandes(dt); if (ralenti > 0) ralenti -= dt; allure += ((ralenti > 0 ? 0.3 : 1) - allure) * (1 - Math.exp(-dt * (ralenti > 0 ? 14 : 7))); pas(s, dt * allure); reagir(); const reste = s.geste && !s.fini ? s.reste : 99, fin = reste > 0 && reste <= 5; if (window.PharmacoArcadeSon) PharmacoArcadeSon.etat({ serie: s.serie, chrono: reste, puissance: s.ph === "vise" && s.v.on ? borne(1 - s.bt / 0.8, 0, 1) : 0 }); if (fin && tv - batC > 0.97) { batC = tv; son("coeur"); } if (!calme) rouge += ((fin ? 1 - reste * 0.14 : 0) - rouge) * Math.min(1, dt * 4); if (opt.onScore && tv - dernier > 0.05) { const v = score(s); const en = Math.round(enVue(s)); if (v > direct || en !== vueE) { direct = Math.max(direct, v); vueE = en; dernier = tv; opt.onScore(direct, en); } }
         if (s.fini) {
           clos = true; lache(); const st = s.stats; if (s.reussi) { fete = 2; sirene = 1.4; vib("bravo"); if (!calme) for (let i = 0; i < 60; i++) confettis.push([h() * W, 40 - h() * 300, [O, P, V, Y, "#5FBF97"][i % 5], 100 + h() * 90, h() * 6.3]); } else vib("fin"); if (opt.onScore) opt.onScore(score(s), enVue(s));
           const detail = [bilan(), st.parfaits ? pl(st.parfaits, "tir foudroyant", "tirs foudroyants") : "", st.reprises ? pl(st.reprises, "reprise", "reprises") : "", st.dribbles ? pl(st.dribbles, "feinte", "feintes") : "", st.bandes ? pl(st.bandes, "but par la bande", "buts par la bande") : "", s.panos ? pl(s.panos, "panoplie", "panoplies") : "", st.serie > 1 ? "série de " + st.serie : ""].filter(Boolean).join(", ");
