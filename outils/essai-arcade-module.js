@@ -23,11 +23,11 @@ let n = 0; const ko = [], ok = (c, m, d) => { n++; if (!c) { ko.push(m); console
 
 async function serveur() {
   semer(); const avant = store.get('enigme.json').body; le('2027-01-05T23:59:00+01:00'); ok((await post({ code: A, tableau: true })).j.joueurs === 0, 'tableau de bord : lisible avant l\'ouverture, vide'); ok((await partie('Dora', 'ski', 1, 1000)).s === 403, 'avant le 6 : partie refusée');
-  le('2027-01-06T09:00:00+01:00'); let v = await lire(); ok(eg({ ...v, k: undefined }, { t: {}, g: [], c: [], b: [], w: { d: '2027-01-04', j: [], a: [] } }), 'le 6 : tout vide, semaine du lundi 4', v);
+  le('2027-01-06T09:00:00+01:00'); let v = await lire(); ok(eg({ ...v, k: undefined }, { t: {}, g: [], c: [], w: { d: '2027-01-04', j: [], a: [] } }), 'le 6 : tout vide, semaine du lundi 4', v);
   await partie('Dora', 'ski', 4, 5000, 'DOR', 90); await partie('Dora', 'ski', 2, 2000, 'DOR', 30); await partie('Elio', 'surf', 12, 9000, 'ELI', 100); await partie('Fanny', 'ski', 1, 500, undefined, 20);
   v = await lire(); ok(eg(v.w.j, [['ELI', 10, 1], ['DOR', 4, 1]]), 'semaine : meilleur niveau par borne, dix au plus, sans initiales absent', v.w);
-  ok(eg(v.b, [[2, 10, 1], [1, 4, 1], [0, 1, 1]]), 'brigades : moyenne des membres qui ont joué', v.b);
-  await partie('Camille', 'ski', 3, 3000, 'CAM'); await partie('Camille', 'surf', 2, 1500, 'CAM'); v = await lire(); ok(eg(v.b.find(x => x[0] === 0), [0, 3, 2]), 'brigade à deux membres : (1 + 5) / 2', v.b);
+  ok(v.b === undefined, 'classement individuel : aucune brigade servie');
+  await partie('Camille', 'ski', 3, 3000, 'CAM'); await partie('Camille', 'surf', 2, 1500, 'CAM');
   let S = lu('arcade.json'); ok(eg(S.d, { '2027-01-06': { j: 4, p: 6, t: 360, b: { ski: 4, surf: 2 } } }), 'journée datée : joueurs, parties, secondes, bornes', S.d);
   le('2027-01-06T23:59:30+01:00'); await partie('Dora', 'ski', 1, 100, 'DOR'); le('2027-01-07T00:00:30+01:00'); await partie('Dora', 'ski', 1, 100, 'DOR'); S = lu('arcade.json'); ok(S.d['2027-01-06'].j === 4 && S.d['2027-01-06'].p === 7 && S.d['2027-01-07'].j === 1, 'minuit de Paris sépare les journées, un joueur compte une fois', S.d);
   le('2027-01-11T08:00:00+01:00'); await partie('Fanny', 'ski', 2, 900, 'FAN'); v = await lire(); ok(v.w.d === '2027-01-11' && eg(v.w.j, [['FAN', 2, 1]]) && eg(v.w.a, [['ELI', 10, 1], ['CAM', 5, 2], ['DOR', 4, 1]]), 'lundi : semaine remise à zéro, la passée gardée', v.w); ok(v.g[0][0] === 'ELI' && v.g.length === 4, 'le grand chelem, lui, continue', v.g);
@@ -56,7 +56,7 @@ async function serveur() {
   // Visites de l'arcade : jamais par personne dans le tableau de bord.
   { semer(); pose('frequentation.json', { '2027-01-25': { j: { dora: { c: 2, m: ['sapin', 'arcade'], a: 'to', h: 0 }, elio: { c: 1, m: ['arcade'], a: 't', h: 0 } } } }); const x = await appel(stats, 'POST', { action: 'stats', admin: A, profil: { code: C, prenom: 'Camille' } }), P = x.j.groupes.principal; ok(x.s === 200 && eg(P.arc, { '2027-01-25': [2, 2, 1] }) && !JSON.stringify(P.joueurs).includes('arcade') && P.joueurs.find(f => f.cle === 'dora').cx['2027-01-25'][0] === 2, 'visites de l\'arcade : total du jour, aucun nom', P.arc); }
   // Ancien magasin (sans d ni w) : lu sans erreur.
-  pose('arcade.json', { j: { dora: { i: 'DOR', s: { ski: { p: 1, t: 9, b: 10, n: 2, s: 10, d: [10], k: {} } }, c: {} } }, t: {}, x: [] }); v = await lire(); ok(eg(v.g, [['DOR', 2, 1]]) && eg(v.w.j, []) && eg(v.b, []), 'magasin d\'avant ce module : lu tel quel', v); await partie('Dora', 'ski', 1, 100, 'DOR'); ok(lu('arcade.json').j.dora.b === 1, 'la brigade s\'ajoute à la partie suivante');
+  pose('arcade.json', { j: { dora: { i: 'DOR', s: { ski: { p: 1, t: 9, b: 10, n: 2, s: 10, d: [10], k: {} } }, c: {} } }, t: {}, x: [] }); v = await lire(); ok(eg(v.g, [['DOR', 2, 1]]) && eg(v.w.j, []), 'magasin d\'avant ce module : lu tel quel', v); await partie('Dora', 'ski', 1, 100, 'DOR'); ok(lu('arcade.json').j.dora.b === 1, 'la brigade s\'ajoute à la partie suivante');
 }
 
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg' };

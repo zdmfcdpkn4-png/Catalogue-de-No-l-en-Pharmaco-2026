@@ -4,8 +4,7 @@
 // Contrat arrêté avec la session de la salle (en tête de jeux-carrousel.js) :
 //   GET  -> 200 { t, g, c, b, w, k } : t, par jeu, vingt lignes au plus [initiales, score, niveau, médaille] ; g, grand chelem (dix
 //           premiers : [initiales, points, bornes jouées]) ; c, championnat des coupes (dix premiers : [initiales, somme des
-//           meilleurs totaux, coupes courues]) ; b, brigades ([numéro, moyenne au grand chelem de ses membres qui ont joué, leur
-//           nombre]) ; w, classement de la semaine { d: lundi, j: dix premiers [initiales, points, bornes], a: les trois premiers
+//           meilleurs totaux, coupes courues]) ; w, classement de la semaine { d: lundi, j: dix premiers [initiales, points, bornes], a: les trois premiers
 //           de la semaine passée } ; k, classements du Palmarès (arcade/classements.js, lot 1 accepté le 30 décembre) : voir classer.
 //           Ni nom ni pseudo, ni temps de jeu ni nombre de parties d'une personne. 403 `avenir` avant l'ouverture.
 //   POST { code, prenom, jeu, score, niveau, initiales, medaille } -> 200 { t, g, c } : une entrée au tableau d'une borne ou
@@ -118,9 +117,6 @@ const grand = S => Object.values(S.j).filter(x => x.i).map(x => { const B = Obje
   .filter(x => x[2] > 0).sort((a, b) => b[1] - a[1] || b[3] - a[3]).slice(0, NB_G).map(x => x.slice(0, 3));
 const championnat = S => Object.values(S.j).filter(x => x.i && x.c && Object.keys(x.c).length).map(x => [x.i, Object.values(x.c).reduce((t, v) => t + v, 0), Object.keys(x.c).length])
   .sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, NB_G);
-// Brigades : moyenne au grand chelem des membres qui ont joué au moins une borne.
-const brigades = S => { const B = {}; for (const x of Object.values(S.j)) { const L = Object.entries(x.s || {}).filter(([n]) => estBorne(n)); if (!Number.isInteger(x.b) || !L.length) continue; const y = B[x.b] || (B[x.b] = [0, 0]); y[0] += L.reduce((t, [, v]) => t + Math.min(SUR, v.n || 0), 0); y[1]++; }
-  return Object.entries(B).map(([b, [t, n]]) => [Number(b), Math.round(10 * t / n) / 10, n]).sort((a, b) => b[1] - a[1] || a[0] - b[0]); };
 // Semaine, du lundi au dimanche, heure de Paris : même compte que le grand chelem, sur les seules parties de la semaine. Chaque
 // joueur garde ses deux dernières semaines (w : { lundi: { borne: niveau } }).
 const lundi = (jour, n = 0) => { const d = new Date(jour + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7 - 7 * n); return d.toISOString().slice(0, 10); };
@@ -156,7 +152,7 @@ const classer = (S, jour) => {
   return { q: DISCIPLINES, j: J.sort((a, b) => som(b[1]) - som(a[1]) || b[10] - a[10]).map(x => [...x.slice(0, 10), x[11], R.map((l, n) => rang(x[12], n))]), r: R, e: E,
     d: D.slice(-14).map(d => [d, S.d[d].p]), n: [Object.values(S.j).filter(x => Object.keys(x.s || {}).length).length, D.reduce((t, d) => t + S.d[d].p, 0)] };
 };
-const vue = (S, jour) => ({ t: tables(S), g: grand(S), c: championnat(S), b: brigades(S), w: semaine(S, jour), k: classer(S, jour) });
+const vue = (S, jour) => ({ t: tables(S), g: grand(S), c: championnat(S), w: semaine(S, jour), k: classer(S, jour) });
 const refusee = (S, i) => REFUS.includes(i) || S.x.includes(i);
 // Initiales déjà portées par un autre joueur, sur sa fiche ou sur une ligne d'un tableau.
 const prise = (S, i, k) => Object.entries(S.j).some(([q, x]) => q !== k && x.i === i) || Object.values(S.t).some(L => L.some(x => x[0] === i && x[4] !== k));
