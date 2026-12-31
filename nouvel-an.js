@@ -1,4 +1,9 @@
-/* Nouvel an du site (demande du pharmacien, 30 décembre). Simple affichage : aucun appel serveur, aucun son.
+/* Nouvel an du site (demande du pharmacien, 30 décembre). Simple affichage : aucun appel serveur.
+   - Musique de la pancarte (demande du pharmacien, 31 décembre ; audio/nouvel-an-fete.mp3, extrait de 29,9 s fourni par lui) : en boucle,
+     volume 0,3, activée d'office ; elle part au premier geste que le navigateur accepte, à l'accueil seulement, tant que la pancarte est là ;
+     bouton haut-parleur dans la pancarte (.na-son), choix gardé sous pm-nouvelan-son ; Web Audio, fichier chargé au premier geste ; elle se
+     tait onglet masqué, hors de l'accueil, pendant un jeu, une question, un air du blind test, une cérémonie, la musique du vote ou le
+     générique de l'enquête ; témoin window.PharmacoNouvelAnSon.
    - Du 1er au 4 janvier 2027 au soir, heure de Paris : une pancarte de nuit sous le titre de l'accueil (.na-ban), dans l'esprit de la
      banderole de Noël : « Bonne année » en ampoules, « 2027 » en quatre flacons qui pétillent et dont les capsules sautent, un message
      du jour, le meeple du joueur identifié (PharmacoAcces, lecture seule ; sinon un meeple doré) à cheval sur une fusée-seringue ;
@@ -186,6 +191,13 @@
 .na-b.fini.saute{animation:naSaute .55s ease-out both}
 .na-onde{position:absolute;left:50%;top:50%;z-index:-1;width:150px;height:150px;margin:-75px;border-radius:50%;border:12px solid #FF8A3D;opacity:0;animation:naOnde .8s ease-out both;pointer-events:none}
 .na-veille,.na-veille *{animation-play-state:paused!important}
+.na-son{position:absolute;right:34px;top:10px;z-index:6;display:grid;place-items:center;width:36px;height:36px;padding:0;border:2px solid rgba(236,213,103,.8);border-radius:50%;background:linear-gradient(#34187E,#1B0B4B);color:#FFF6DD;cursor:pointer;box-shadow:0 3px 0 #0E0530,inset 0 1px 0 rgba(255,255,255,.25)}
+.na-son::after{content:"";position:absolute;inset:-6px}
+.na-son:active{transform:translateY(2px);box-shadow:0 1px 0 #0E0530}
+.na-son svg{width:20px;height:20px}
+.na-son .on{display:none}
+.na-son[aria-pressed="true"]{background:linear-gradient(#FFE98A,#F6C83C);color:#26076D;border-color:#FFF6DD}
+.na-son[aria-pressed="true"] .on{display:inline}.na-son[aria-pressed="true"] .off{display:none}
 /* Menu au premier écran : l'annonce, puis la citation et les rappels passent dessous */
 .hero-in>div:has(>.na-ban,>.na-b){display:flex;flex-direction:column}
 .hero-in>div:has(>.na-ban,>.na-b)>:is(.jc-une,.na-b){order:1}.hero-in>div:has(>.na-ban,>.na-b)>:is(.pensee,.rp,.vk-une){order:2}
@@ -344,14 +356,38 @@
 
   /* ---------- Pancarte, du 1er au 4 janvier ---------- */
   let ban = null, fan = null;
+  // Musique : Web Audio seul (boucle sans blanc), contexte éveillé dans le geste même, fichier chargé à ce moment seulement.
+  const CLE_SON = "pm-nouvelan-son", ZIK = "audio/nouvel-an-fete.mp3", VOL = 0.3;
+  let ac = null, gain = null, tampon = null, src = null, charge = false, veut = true;
+  try { veut = localStorage.getItem(CLE_SON) !== "0"; } catch (e) { /* sans mémoire : activée */ }
+  const taire = () => { if (src) { try { src.stop(); } catch (e) { /* rien */ } src = null; } window.PharmacoNouvelAnSon = false; };
+  function accorder() {
+    const doit = veut && ban && tampon && ac && ac.state === "running" && accueil() && !document.hidden && !occupe() && !window.PharmacoVoteSon && !window.PharmacoJeuxSon && !window.PharmacoBlindSon && !q(".enq-gen");
+    if (doit && !src) { src = ac.createBufferSource(); src.buffer = tampon; src.loop = true; src.connect(gain); src.start(); window.PharmacoNouvelAnSon = true; try { dispatchEvent(new Event("pm-nouvelan-son")); } catch (e) { /* rien */ } }
+    else if (!doit && src) { taire(); try { dispatchEvent(new Event("pm-nouvelan-son")); } catch (e) { /* rien */ } }
+    const bt = ban && q(".na-son", ban); if (bt) bt.setAttribute("aria-pressed", String(Boolean(veut && ac && ac.state === "running")));
+  }
+  function eveiller() {
+    if (!veut || !ban) return;
+    try {
+      const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      if (!ac) { ac = new C(); gain = ac.createGain(); gain.gain.value = VOL; gain.connect(ac.destination); }
+      if (ac.state !== "running") { const r = ac.resume(); if (r && r.then) r.then(accorder, () => { /* refusé */ }); }
+      const m = ac.createBufferSource(); m.buffer = ac.createBuffer(1, 1, 22050); m.connect(ac.destination); m.start(); // tampon muet : Safari n'éveille le son que dans le geste
+      if (!charge) { charge = true; fetch(ZIK).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, ko) => { const p = ac.decodeAudioData(b, ok, ko); if (p && p.catch) p.catch(ko); })).then(b => { tampon = b; accorder(); }).catch(() => { charge = false; }); }
+    } catch (e) { /* pas de son */ }
+    accorder();
+  }
+  ["click", "touchend", "keydown"].forEach(n => document.addEventListener(n, e => { if (ban && veut && !(e.target && e.target.closest && e.target.closest(".na-son"))) eveiller(); }, true));
+  setInterval(accorder, 700);
   const jour = () => essai || (Date.now() >= FETE && Date.now() < FIN_FETE);
   function pancarte() {
-    if (!jour()) { if (ban) { ban.remove(); fan.remove(); document.querySelectorAll(".na-ch").forEach(e => e.remove()); ban = fan = null; } return; }
+    if (!jour()) { if (ban) { taire(); ban.remove(); fan.remove(); document.querySelectorAll(".na-ch").forEach(e => e.remove()); ban = fan = null; } return; }
     const hero = q(".hero"), ancre = q(".hero .pensee"); if (ban || !hero || !ancre) return;
     styler();
     ban = document.createElement("div"); ban.className = "na-ban"; ban.setAttribute("role", "group"); ban.setAttribute("aria-label", "Bonne année 2027 ! Lot 2027 libéré : 365 doses de bonne humeur, une par jour.");
     ban.innerHTML = '<div class="na-vol" aria-hidden="true"><div>' + FUSEE + '<span class="na-av">' + MEEPLE + "</span>" + chapeau("na-cv", "#5FE0E6") + "</div></div>" + TUBE("#FF4A5E") + TUBE("#4BE08A") + RUBAN("#FF7AB8", "#A8327A") + RUBAN("#5FE0E6", "#1F8A98") + (calme ? '<div class="na-bqs">' + bouquet("#FFD84A", 0.4) + bouquet("#FF7AB8", 2.2) + bouquet("#5FE0E6", 3.9) + "</div>" : "")
-      + mot("BONNE ANNÉE") + '<div class="na-an" aria-hidden="true">' + [..."2027"].map(flacon).join("") + '</div><p class="na-txt" aria-hidden="true">Lot 2027 libéré : 365 doses de bonne humeur, une par jour.</p><p class="na-sig" aria-hidden="true">Péremption : 31/12/2027, zéro reliquat</p><button type="button" class="na-voir" hidden>Une mèche brûle plus bas</button>';
+      + mot("BONNE ANNÉE") + '<div class="na-an" aria-hidden="true">' + [..."2027"].map(flacon).join("") + '</div><p class="na-txt" aria-hidden="true">Lot 2027 libéré : 365 doses de bonne humeur, une par jour.</p><p class="na-sig" aria-hidden="true">Péremption : 31/12/2027, zéro reliquat</p><button type="button" class="na-voir" hidden>Une mèche brûle plus bas</button><button type="button" class="na-son" aria-pressed="false" aria-label="Musique du nouvel an"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 9.500h3.800L12.500 5v14l-5.200-4.500H3.500Z" fill="currentColor" stroke="currentColor" stroke-width="1.200" stroke-linejoin="round"/><g class="on" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15.500 9.200a4 4 0 0 1 0 5.600"/><path d="M18 6.500a8 8 0 0 1 0 11"/></g><path class="off" d="M15.500 9.500l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>';
     ancre.parentNode.insertBefore(ban, ancre);
     q(".na-voir", ban).addEventListener("click", () => { const a = q(".jc-une"); if (a) a.scrollIntoView({ block: "start", behavior: calme ? "auto" : "smooth" }); });
     const regler = () => { if (!ban) return; const w = ban.clientWidth; ban.style.setProperty("--w", w + 20 + "px"); ban.style.setProperty("--d", Math.max(8, (w + 240) / 62).toFixed(1) + "s"); };
@@ -361,6 +397,8 @@
     let fil = "M0 4"; for (let i = 0; i < 5; i++) fil += "q120 16 240 0"; fan.innerHTML = '<svg viewBox="0 0 1200 32" preserveAspectRatio="xMidYMin slice">' + f + '<path d="' + fil + '" fill="none" stroke="' + ENCRE + '" stroke-width="1.800"/></svg>';
     hero.appendChild(fan);
     if (io) io.observe(ban);
+    q(".na-son", ban).addEventListener("click", () => { veut = !veut; try { localStorage.setItem(CLE_SON, veut ? "1" : "0"); } catch (e) { /* sans mémoire */ } if (veut) eveiller(); accorder(); });
+    accorder();
     ciel();
     try {
       const A = window.PharmacoAcces, qui = A && A.identite && A.identite();

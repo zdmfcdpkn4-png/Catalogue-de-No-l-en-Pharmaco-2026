@@ -4,7 +4,7 @@
 // node outils/essai-nouvel-an.js "$PWD" <dossier des captures> [dossier de fichiers servis à la place de ceux du dépôt]
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const R = path.resolve(process.argv[2] || path.join(__dirname, '..')), OUT = process.argv[3] || require('os').tmpdir(), SUR = process.argv[4]; fs.mkdirSync(OUT, { recursive: true });
-const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
+const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg' };
 const TEMOIN = `(()=>{const j=new URLSearchParams(location.search).get('joueur');window.PharmacoAcces={identite:()=>j?{pseudo:'Essai',avatar:[1],brigade:1}:null,code:()=>'',cle:k=>k,oublier(){},joueurs:()=>Promise.resolve([]),dessin:()=>Promise.resolve('<svg data-moi="1" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#BFE3F2" stroke="#26076D" stroke-width="2"/><circle cx="20" cy="14" r="6" fill="#3E9B76"/><path d="M8 32q12-22 24 0z" fill="#3E9B76"/></svg>')};
 const s=document.createElement('section');s.id='pharmacogames';s.hidden=true;document.body.appendChild(s);const v=document.createElement('section');v.id='vote';v.hidden=true;document.body.appendChild(v);})();`;
 const serveur = () => new Promise(ok => { const e = { t: Date.now(), t0: Date.now() }; const srv = http.createServer((q, s) => {
@@ -19,7 +19,7 @@ const TEL = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }, J =
 let ok = 0, ko = 0; const t = (c, m) => { c ? ok++ : ko++; console.log((c ? 'ok  ' : 'KO  ') + m); };
 (async () => {
   const b = await chromium.launch();
-  t(!/\bfetch\b|XMLHttpRequest|sendBeacon|Audio/.test(fs.readFileSync(path.join(R, 'nouvel-an.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')), 'le fichier n\'appelle aucun serveur et ne joue aucun son');
+  { const src = fs.readFileSync(path.join(R, 'nouvel-an.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''); t(!/XMLHttpRequest|sendBeacon|\/api\//.test(src) && (src.match(/\bfetch\(/g) || []).length === 1 && /fetch\(ZIK\)/.test(src), 'le fichier n\'appelle aucun serveur : une seule lecture, celle de sa musique'); }
   // Une page neuve : horloge de l'appareil et du serveur au même instant, sauf t2 (serveur). mem : clés déjà posées sur l'appareil.
   const ouvrir = async (adresse, quand, opts, mem, t2) => {
     const S = await serveur(); S.e.t = t2 || quand; S.e.t0 = Date.now();
@@ -65,6 +65,17 @@ let ok = 0, ko = 0; const t = (c, m) => { c ? ok++ : ko++; console.log((c ? 'ok 
     async () => { const v = await ouvrir('?rappel=non', J(2027, 0, 6, 8)), p = v.p; await p.waitForSelector('.na-b', { timeout: 20000 }); t(await v.n('a.jc-une + .na-b') === 1 && /^00:00:00:0[2-5]$/.test(await h(p)), 'le 6 au matin, jamais vue : rattrapage à cinq secondes, sous l\'affiche ouverte'); await p.evaluate(() => document.querySelector('.na-b').scrollIntoView({ block: 'center', behavior: 'instant' })); await p.waitForSelector('.na-b.fini', { timeout: 9000 }).catch(() => {}); t(await v.n('.na-b.fini') === 1, 'rattrapage : elle saute une fois sous les yeux'); await p.waitForSelector('.na-b', { state: 'detached', timeout: 9000 }).catch(() => {}); t(!await v.n('.na-b') && await v.n('a.jc-une') === 1, 'rattrapage : bombe retirée, affiche intacte'); await v.fin(); },
     async () => { const v = await ouvrir('?rappel=non', J(2027, 0, 8, 8)); await v.p.waitForSelector('a.jc-une', { timeout: 20000 }); await v.p.waitForTimeout(400); t(!await v.n('.na-b'), 'le 8 : plus de rattrapage'); await v.fin(); },
     async () => { const v = await ouvrir('?rappel=non', J(2027, 0, 5, 22), 0, 0, J(2027, 0, 5, 23, 1)), p = v.p; await p.waitForSelector('.na-b', { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(500); t(await v.n('a.jc-une + .na-b') === 1 && /^00:00:00:0[0-5]$/.test(await h(p)), 'appareil en retard d\'une heure : le serveur décide, la bombe suit'); await v.fin(); },
+    // Musique de la pancarte
+    async () => { const v = await ouvrir('?rappel=non', PREMIER, 0, PASFEU), p = v.p; await p.waitForSelector('.na-son', { timeout: 20000 });
+      t(await p.evaluate(() => document.querySelector('.na-son').getAttribute('aria-pressed') === 'false' && !window.PharmacoNouvelAnSon), 'musique : muette avant tout geste');
+      await p.locator('.na-txt').click({ force: true }); const joue = () => p.waitForFunction(() => window.PharmacoNouvelAnSon === true, null, { timeout: 8000 }).then(() => true, () => false), tait = () => p.waitForFunction(() => !window.PharmacoNouvelAnSon, null, { timeout: 4000 }).then(() => true, () => false);
+      t(await joue() && await p.evaluate(() => document.querySelector('.na-son').getAttribute('aria-pressed') === 'true'), 'musique : elle part au premier geste, bouton sonore');
+      await p.evaluate(() => { location.hash = '#vote'; }); t(await tait(), 'musique : elle se tait hors de l\'accueil');
+      await p.evaluate(() => { location.hash = ''; }); t(await joue(), 'musique : elle reprend à l\'accueil');
+      await p.evaluate(() => { window.PharmacoVoteSon = true; }); t(await tait(), 'musique : elle se tait pendant la musique du vote'); await p.evaluate(() => { window.PharmacoVoteSon = false; }); await joue();
+      await p.locator('.na-son').click(); t(await tait() && await p.evaluate(() => localStorage.getItem('pm-nouvelan-son') === '0' && document.querySelector('.na-son').getAttribute('aria-pressed') === 'false'), 'musique : le bouton la coupe, choix gardé');
+      await p.locator('.na-son').click(); t(await joue() && await p.evaluate(() => localStorage.getItem('pm-nouvelan-son') === '1'), 'musique : le bouton la relance');
+      await v.fin(); },
     // Coupures, essais, mouvement réduit
     async () => { const v = await ouvrir('?rappel=non&nouvelan=non', PREMIER); await v.p.waitForSelector('.jc-une.at', { timeout: 20000 }); t(!await v.n('.na-ban,.na-b,.na-ch') && await v.p.locator('.at-r').isVisible(), '?nouvelan=non : rien, l\'affiche garde son décompte'); await v.fin(); },
     async () => { const v = await ouvrir('?rappel=non&arcade=non', PREMIER, 0, PASFEU); t(await v.n('.na-ban') === 1 && !await v.n('.na-b') && await v.p.locator('.na-voir').isHidden(), '?arcade=non : pancarte seule, sans bouton vers la bombe'); await v.fin(); },
