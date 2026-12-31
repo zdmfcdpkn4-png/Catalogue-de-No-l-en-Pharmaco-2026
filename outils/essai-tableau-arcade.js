@@ -30,13 +30,14 @@ async function peupler() {
 }
 
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg' };
-let panne = false, plus = null; const srv = http.createServer(async (q, s) => {
+let panne = false, plus = null, tournois = true; const srv = http.createServer(async (q, s) => {
   const u = decodeURIComponent(q.url.split('?')[0]); s.setHeader('Date', new Date(simule).toUTCString());
   if (u.startsWith('/api/')) {
     let d = ''; for await (const c of q) d += c; try { q.body = d ? JSON.parse(d) : undefined; } catch (e) {} s.status = c => { s.statusCode = c; return s; }; s.json = o => { s.setHeader('content-type', 'application/json'); s.end(JSON.stringify(plus && q.body && q.body.tableau ? Object.assign({}, o, plus) : o)); };
     if (u === '/api/arcade') return panne ? s.status(503).json({}) : arcade(q, s); if (u === '/api/stats') return stats(q, s); if (u === '/api/votes') return s.status(200).json(q.method === 'GET' ? { ready: true } : { votes: [] });
     if (u === '/api/enigme') return q.method === 'GET' ? s.status(200).json({ ready: true }) : s.status(503).json({}); return s.status(404).json({});
   }
+  if (u === '/arcade/tournois-admin.js') { if (!tournois) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': 'text/javascript' }); return s.end('window.PharmacoTournoisAdmin=(el,code)=>{el.textContent="atelier des tournois "+(code()==="administration-factice");};'); } // doublure : le vrai fichier a son banc (essai-arcade-tournois.js)
   const f = path.join(R, u === '/' ? 'index.html' : u); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': TY[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s);
 });
 
@@ -55,7 +56,7 @@ async function format(QUI, b) {
 
   // Avant l'ouverture : le concours d'abord, la vue arcade dit la date.
   vider(); le('2027-01-05T18:00:00+01:00'); let p = await ouvrir(); ok(await p.getAttribute('[data-volet="concours"]', 'aria-pressed') === 'true' && await p.$('#tdb-s-joueurs'), m('avant le 6 : le concours d\'office'));
-  await p.click('[data-volet="arcade"]'); ok(/ouvre le mercredi 6 janvier 2027/.test(await txt(p, '.tdb-corps')) && await p.evaluate(() => document.activeElement.dataset.volet === 'arcade'), m('avant le 6 : la vue arcade dit la date, le foyer suit')); await p.evaluate(() => localStorage.removeItem('pm-tdb-prefs')); await p.close();
+  await p.click('[data-volet="arcade"]'); ok(/ouvre le mercredi 6 janvier 2027/.test(await txt(p, '.tdb-corps')) && await p.evaluate(() => document.activeElement.dataset.volet === 'arcade'), m('avant le 6 : la vue arcade dit la date, le foyer suit')); ok(/atelier des tournois true/.test(await txt(p, '#tdb-s-tournois')), m('avant le 6, sans partie : les tournois se préparent déjà, avec le code en mémoire')); await p.evaluate(() => localStorage.removeItem('pm-tdb-prefs')); await p.close();
 
   // Salle vivante.
   await peupler(); le('2027-01-16T18:00:00+01:00'); plus = null; p = await ouvrir(); const T = (await appel({ code: A, tableau: true })).j;
@@ -83,8 +84,9 @@ async function format(QUI, b) {
   ok(/parties par borne sont masquées/.test(await txt(p, '.tdb-corps')) && await p.evaluate(() => [...document.querySelectorAll('#taB .c b')].every(e => e.textContent === 'Parties masquées') && !document.querySelector('.ta-dl')), m('une seule personne ce jour-là : aucun chiffre par borne ni par discipline'), await p.evaluate(() => [document.querySelector('.tdb-sous').textContent, document.querySelector('#tdb-s-a-bornes .tdb-note').textContent, [...document.querySelectorAll('#taB .c')].slice(0, 4).map(e => e.textContent), [...document.querySelectorAll('.ta-dl em')].map(e => e.textContent)])); ok(/Temps de jeu–/.test(await txt(p, '.ta-reps')), m('une seule personne : temps masqué'));
   await p.selectOption('#tdbPer', 'tout'); await W(p, 200); await photo(p, 'arcade'); await p.close();
 
-  // Champs facultatifs, puis panne de la salle.
-  plus = { heures: Array.from({ length: 24 }, (_, k) => (k > 6 ? k : 0)), coupes: [['Coupe des neiges', 6], ['Coupe des eaux', null], ['Coupe du stade', 0]] }; p = await ouvrir(); const K = await txt(p, '#tdb-s-a-coupes'); ok(await p.$('#tdb-s-a-heures') && /neiges6 joueurs/.test(K) && /Moins de trois joueurs : 1 coupe/.test(K) && !/eaux/.test(K), m('heures et coupes, dès que le serveur les sert'), K); ok(await large(p), m('avec ces blocs, rien ne déborde')); plus = null;
+  // Champs facultatifs, tournois absents, puis panne de la salle.
+  tournois = false;
+  plus = { heures: Array.from({ length: 24 }, (_, k) => (k > 6 ? k : 0)), coupes: [['Coupe des neiges', 6], ['Coupe des eaux', null], ['Coupe du stade', 0]] }; p = await ouvrir(); const K = await txt(p, '#tdb-s-a-coupes'); ok(await p.$('#tdb-s-a-heures') && /neiges6 joueurs/.test(K) && /Moins de trois joueurs : 1 coupe/.test(K) && !/eaux/.test(K), m('heures et coupes, dès que le serveur les sert'), K); ok(await large(p), m('avec ces blocs, rien ne déborde')); plus = null; ok(!(await p.$('#tdb-s-tournois')), m('sans le fichier des tournois : pas de section, pas d\'erreur')); tournois = true;
   await p.click('[data-volet="concours"]'); await p.waitForSelector('#tdb-s-joueurs'); ok(!/À surveiller/.test(await txt(p, '.tdb-corps')) && (await p.$$('#tdb-s-joueurs tbody tr')).length === 23, m('concours : ses sections, sans l\'arcade')); await p.close();
   panne = true; p = await ouvrir(); ok(await p.$('#tdb-s-joueurs'), m('le dernier choix de vue est gardé ; la panne de la salle ne gêne pas le concours')); await p.click('[data-volet="arcade"]'); ok(/n'a pas répondu/.test(await txt(p, '.tdb-corps')) && !/Jamais jouées/.test(await txt(p, '.tdb-corps')), m('panne : dite, rien de faux n\'est affirmé')); panne = false; await p.click('[data-a="maj"]'); await p.waitForSelector('#taB', { timeout: 6000 }).catch(() => {}); ok(await p.$('#taB'), m('« Actualiser » ramène les chiffres')); await ctx.close();
 }

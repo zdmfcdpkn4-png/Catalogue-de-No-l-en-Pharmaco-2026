@@ -847,12 +847,12 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
 
   /* ---------- Mise en page ---------- */
   // Sections : repliables (choix gardé sur l'appareil), numérotées comme des lots, reprises dans le sommaire.
-  const COURT = { reperes: "Repères", freq: "Connexions", modules: "Modules", modapp: "Modules croisés", appareils: "Appareils", concours: "Concours", rythme: "Semaine", retour: "Retour", cohortes: "Cohortes", assiduite: "Assiduité", podium: "Podium", comparaison: "Comparaison", correlation: "Corrélations", chaleur: "Horaires", inscriptions: "Inscriptions", jeux: "Jeux", portes: "Portes", brigades: "Brigades", joueurs: "Joueurs", attente: "Non inscrits", rappel: "Banderole", centrifugeuse: "Vote", pharmadoku: "Pharmadoku", blind: "Blind test", "a-suivi": "À surveiller", "a-bornes": "Bornes", "a-jours": "Par jour", "a-dis": "Disciplines", "a-heures": "Heures", "a-coupes": "Coupes", "a-mod": "Modération" };
+  const COURT = { reperes: "Repères", freq: "Connexions", modules: "Modules", modapp: "Modules croisés", appareils: "Appareils", concours: "Concours", rythme: "Semaine", retour: "Retour", cohortes: "Cohortes", assiduite: "Assiduité", podium: "Podium", comparaison: "Comparaison", correlation: "Corrélations", chaleur: "Horaires", inscriptions: "Inscriptions", jeux: "Jeux", portes: "Portes", brigades: "Brigades", joueurs: "Joueurs", attente: "Non inscrits", rappel: "Banderole", centrifugeuse: "Vote", pharmadoku: "Pharmadoku", blind: "Blind test", "a-suivi": "À surveiller", "a-bornes": "Bornes", "a-jours": "Par jour", "a-dis": "Disciplines", "a-heures": "Heures", "a-coupes": "Coupes", "a-mod": "Modération", "tournois": "Tournois" };
   let SOMM = [], vue = null;
   // Icônes en relief (img/tdb/<identifiant>.svg, dessinées par la session Design) : décoratives, chargées à l'ouverture
   // du tableau seulement ; ICONES ne liste que les fichiers livrés. Sans fichier, ou s'il ne se charge pas, l'emoji reste.
   const ICONES = new Set(["reperes", "freq", "modules", "modapp", "appareils", "concours", "rythme", "retour", "cohortes", "assiduite", "podium", "comparaison", "correlation", "chaleur", "inscriptions", "jeux", "portes", "brigades", "joueurs", "attente", "t-inscrits", "t-connexions", "t-actifs", "t-actions", "t-portes", "fiche-joueur", "fiche-porte", "cadenas"]);
-  const DESSIN = { "a-suivi": "reperes", "a-bornes": "jeux", "a-jours": "freq", "a-dis": "comparaison", "a-heures": "chaleur", "a-coupes": "podium", "a-mod": "cadenas" }; // vue arcade : icônes déjà livrées
+  const DESSIN = { "a-suivi": "reperes", "a-bornes": "jeux", "a-jours": "freq", "a-dis": "comparaison", "a-heures": "chaleur", "a-coupes": "podium", "a-mod": "cadenas", "tournois": "podium" }; // vue arcade : icônes déjà livrées
   Object.keys(DESSIN).forEach(k => ICONES.add(k));
   const icone = (cle, emoji) => (ICONES.has(cle) ? '<img class="tdb-img" src="img/tdb/' + (DESSIN[cle] || cle) + '.svg" alt="" decoding="async" draggable="false"><span class="tdb-emo">' + emoji + "</span>" : emoji);
   const avecIcone = cle => (ICONES.has(cle) ? ' class="img"' : "");
@@ -876,10 +876,13 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     const auj = donnees.auj, P = bornes(OUVRE_ARC), L = PERIODES.filter(x => x[0] !== "dec" || periode === "dec").map(x => (x[0] === "tout" ? ["tout", "Depuis l'ouverture"] : x));
     SOMM = []; vue = null;
     const sections = arc ? arc.sections(arcade, P, 0, auj) : sec("🕹️", "Salle d'arcade", "", '<p class="tdb-off">Cette vue n\'a pas pu se charger. Fermez le tableau et rechargez la page.</p>', 0, "a-bornes");
-    // Emplacement prévu : section « Tournois de l'arcade » (session tournois), à ajouter à la suite de « sections », même sans aucune partie.
+    // Tournois de l'arcade (demande du pharmacien, 31 décembre ; session tournois) : tout est dans arcade/tournois-admin.js, visible même
+    // avant l'ouverture et sans aucune partie, pour en préparer un d'avance. Sans ce fichier, pas de section.
+    const tournois = window.PharmacoTournoisAdmin ? sec("🏆", "Tournois de l'arcade", "Poules puis élimination directe : vous construisez, les joueurs voient l'annonce quand vous la publiez, le serveur tient les dates et les résultats.", '<div id="tdbTournois"></div>', 6, "tournois") : "";
     const c = corps(); c.classList.toggle("tdb-anim", Boolean(anim));
     c.innerHTML = vues() + barre((L.find(x => x[0] === periode) || L[0])[1] + (periode === "perso" ? " : " + plage(P) : ""), '<div class="tdb-f1" id="tdbF1"><label class="tdb-per">Période <select id="tdbPer">' + L.map(x => '<option value="' + x[0] + '"' + (x[0] === periode ? " selected" : "") + ">" + x[1] + "</option>").join("") + "</select></label>"
-      + (periode === "perso" ? '<span class="tdb-dates"><label>du <input type="date" id="tdbDu" value="' + P.a + '" max="' + auj + '"></label> <label>au <input type="date" id="tdbAu" value="' + P.b + '" max="' + auj + '"></label></span>' : "") + "</div>" + sommaire() + "</div>") + sections;
+      + (periode === "perso" ? '<span class="tdb-dates"><label>du <input type="date" id="tdbDu" value="' + P.a + '" max="' + auj + '"></label> <label>au <input type="date" id="tdbAu" value="' + P.b + '" max="' + auj + '"></label></span>' : "") + "</div>" + sommaire() + "</div>") + sections + tournois;
+    if (tournois) window.PharmacoTournoisAdmin(racine.querySelector("#tdbTournois"), () => code);
     brancher("tdbPer", "change", x => { periode = x.value; if (periode === "perso" && !du) { du = P.a; au = P.b; } refaire(); });
     [["tdbDu", v => { du = v; }], ["tdbAu", v => { au = v; }]].forEach(([id, f]) => brancher(id, "change", x => { if (ISO.test(x.value)) { f(x.value); refaire(); } }));
     if (arc) arc.brancher(racine);
@@ -1440,7 +1443,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     if (r && r.status === 401) { code = ""; return porte("Code inconnu.", true); }
     if (r && r.status === 403) { code = ""; return porte("Ce profil n'ouvre pas le tableau : connectez-vous avec le profil de l'administrateur.", true); }
     if (!r || !r.ok || !j) return porte(r && r.status === 503 ? (j && j.error === "profil-config" ? "Profil de l'administrateur pas encore déclaré sur le serveur (variable ADMIN_JOUEUR)." : "Le serveur du tableau n'est pas configuré.") : "Le serveur ne répond pas. Réessayez dans un instant.", true);
-    code = c; donnees = j; profilVu = simple(P.prenom); cacheJ = new Map(); [arcade] = await Promise.all([lireArcade(c), charge("PharmacoTableauArcade", "tableau-arcade.js")]); if (!racine) return;
+    code = c; donnees = j; profilVu = simple(P.prenom); cacheJ = new Map(); [arcade] = await Promise.all([lireArcade(c), charge("PharmacoTableauArcade", "tableau-arcade.js"), charge("PharmacoTournoisAdmin", "arcade/tournois-admin.js")]); if (!racine) return;
     if (!arc && window.PharmacoTableauArcade) arc = window.PharmacoTableauArcade({ h, nb, pl, pc, dec, sec, tip, colonnes, repere, barresH, suite, court, date, simple, dans, panneau, aller });
     if (!volet) volet = donnees.auj >= OUVRE_ARC ? "arcade" : "concours";
     try { localStorage.setItem(TEMOIN, profilVu); } catch (e) {}
