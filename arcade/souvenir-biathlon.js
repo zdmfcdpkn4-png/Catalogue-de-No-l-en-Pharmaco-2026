@@ -597,8 +597,8 @@
         }
         // La piste damée : la neige, ses stries, sa lisière dans l'ombre.
         ctx.fillStyle = teinte("piste", 0, YR - 30, 0, BAS, 0, "#FFFFFF", 0.5, "#F1ECFB", 1, "#DDD3F2"); ctx.beginPath(); ctx.moveTo(pts[0][0], BAS); for (const p of pts) ctx.lineTo(p[0], p[1] - 3); ctx.lineTo(pts[pts.length - 1][0], BAS); ctx.closePath(); ctx.fill();
-        if (TERRAIN.piste && !anneau()) TERRAIN.piste(ctx, ex, ey, s, calme);
         if (root.PharmacoMondes && root.PharmacoMondes.talus) root.PharmacoMondes.talus(ctx, pts, XR - dv * S, YR + altBi(xv) * S * EX, 22, BAS);
+        if (TERRAIN.piste && !anneau()) TERRAIN.piste(ctx, ex, ey, s, calme);
         ctx.strokeStyle = "rgba(122,99,201,.5)"; ctx.lineWidth = 1.2; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1] - 3) : ctx.moveTo(p[0], p[1] - 3)); ctx.stroke();
         ctx.strokeStyle = "rgba(122,99,201,.22)"; ctx.lineWidth = 1; ctx.beginPath(); const ref = anneau() ? dv : xv; for (let i = Math.ceil((ref - 3.4) * 2); i / 2 <= ref + 6.2; i++) { const wx = anneau() ? s.x : i / 2, X = XR + (i / 2 - ref) * S, Yj = anneau() ? YR : ey(wx); ctx.moveTo(X, Yj + 3); ctx.lineTo(X - 7, Yj + 16); } ctx.stroke();
         if (!anneau() && s.x > BI_LONG - 11) { const X = ex(BI_LONG), Yl = ey(BI_LONG); for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? N : C; ctx.beginPath(); ctx.moveTo(X - i * 1.6, Yl - 2 + i * 4); ctx.lineTo(X + 5 - i * 1.6, Yl - 2 + i * 4); ctx.lineTo(X + 3.4 - i * 1.6, Yl + 2 + i * 4); ctx.lineTo(X - 1.6 - i * 1.6, Yl + 2 + i * 4); ctx.closePath(); ctx.fill(); } }

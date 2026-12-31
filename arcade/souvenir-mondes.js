@@ -7,6 +7,7 @@
    ôte l'habillage. monde : 0 à 8. PharmacoMondes.vignette(monde) : une petite image du paysage (adresse data:), pour les boutons.
    plus, facultatif (souvenir-jeux.js, tennis et minigolf) : { geste(nom, arguments), sol(ctx), mots, teintes, oter() } : chaque geste de dessin lui est montré, sol
    peint au sol sous l'action, mots et teintes remplacent des étiquettes et des couleurs, oter est appelé à la fin de la partie.
+   Bords de l'action (BORD, COUCHES, bandes, talus) : voir plus bas ; PharmacoMondes.talus n'existe que pendant une partie d'un jeu à talus (appelé par sa copie).
    PharmacoMondes.vu : ce que l'habillage a trouvé dans la partie en cours (pour le banc). */
 (() => {
   const W = 360, HS = 300, TAU = 6.2832;
@@ -150,11 +151,7 @@
     const memo = {}, garde = (cle, f) => memo[cle] || (memo[cle] = f());
     const sol = (l, h, y0, yh, a) => garde("s" + [l, h, y0, yh, a], () => { const [c, g] = toile(l, h, 1.25); g.globalAlpha = a; const k = yh === undefined ? () => 1 : y => Math.max(0.35, Math.min(1, (y0 + y - yh) / (y0 + h - yh))); MATIERE[m](g, l, h, alea(91 + m * 7 + l), k); if (m === 3) RESILLE(g, l, h, alea(13)); LUMIERE[m](g, l, h, alea(57 + m)); return c; });
     const objet = i => garde("o" + i, () => { const [c, g] = toile(64, 72, 2.5); g.translate(32, 66); ACCESSOIRES[m][i % 3](g); return c; });
-    const tuileM = () => garde("tuile", () => tuile(m)), D = { scene, semis, grain, grains, v, m, sol, objet, tuile: tuileM };
-    // Une couche de bord (COUCHES), de y0 à y0 + h ; une bande qui défile, à la place d'un plan du jeu ([peintre, largeur, hauteur, réglage]).
-    D.couche = (nom, y0, h, k) => garde("c" + nom, () => { const [c, g] = toile(W, h, k || 2); g.translate(0, -y0); COUCHES[nom](g, m, D); return c; });
-    D.bande = (no, [peintre, l, h, y]) => garde("b" + no, () => ({ cote: BAS_COTE, loin: LOINTAIN, devant: DEVANT })[peintre](m, l, h, y, D));
-    return D;
+    return { scene, semis, grain, grains, v, m, sol, objet };
   }
   // --- Le terrain lui-même change d'un niveau à l'autre (demande du pharmacien, 31 décembre : « diversifier encore plus les niveaux ») ---
   // Trois calques, peints une fois par partie, posés avant les personnages : la matière du sol (neige, sable ridé, mousse, sable des fonds et ses reflets,
@@ -300,7 +297,7 @@
     (g, x, y, h, i) => arbre(g, x, y, h * 1.12, "#5b4028", "#3c7a4a", "#5fa05f"),
     (g, x, y, h, i) => accessoire(g, 3, i % 2 ? 2 : 0, x, y, h * (i % 2 ? 0.85 : 0.95)),
     (g, x, y, h, i) => accessoire(g, 4, 0, x, y, h * 0.8, i % 2),
-    (g, x, y, h, i) => { if (i % 2) return accessoire(g, 5, 0, x, y, h * 0.8); const l = 42, r = alea(7 + i); contour(g, 1.6); forme(g, i % 4 ? "#46248e" : "#5a35a6", () => g.rect(x - l / 2, y - h, l, h)); for (let v = y - h + 7; v < y - 12; v += 11) for (let u = x - l / 2 + 6; u < x + l / 2 - 7; u += 10) { g.fillStyle = r() < 0.55 ? ["#ffe08a", "#8ee6f5", "#ff9fd0"][Math.floor(r() * 3)] : "rgba(20,12,70,.5)"; g.fillRect(u, v, 5.5, 6); } forme(g, BORD[5][3][(i / 2) % 3], () => g.roundRect(x - 13, y - 9, 26, 4, 2)); },
+    (g, x, y, h, i) => { if (i % 2) return accessoire(g, 5, 0, x, y, h * 0.8); const l = 42, r = alea(7 + i); contour(g, 1.6); forme(g, i % 4 ? "#46248e" : "#5a35a6", () => g.rect(x - l / 2, y - h, l, h)); for (let v = y - h + 7; v < y - 12; v += 11) for (let u = x - l / 2 + 6; u < x + l / 2 - 7; u += 10) { g.fillStyle = r() < 0.55 ? ["#ffe08a", "#8ee6f5", "#ff9fd0"][Math.floor(r() * 3)] : "rgba(20,12,70,.5)"; g.fillRect(u, v, 5.5, 6); } forme(g, BORD[5][3][Math.floor(i / 2) % 3], () => g.roundRect(x - 13, y - 9, 26, 4, 2)); },
     (g, x, y, h, i) => { if (i % 3 === 1) return accessoire(g, 6, 0, x, y, h * 1.05); contour(g, 1.6); [[-20, 0.45], [20, 0.4], [-8, 0.8], [9, 0.62]].forEach(([d, k], j) => { forme(g, ["#4a1e26", "#5a2a30", "#35131c", "#45202a"][j], () => g.rect(x + d - 8, y - h * k, 16, h * k)); g.fillStyle = "#7d4d47"; g.fillRect(x + d - 7, y - h * k + 1, 14, 3); }); g.strokeStyle = "#ff8a3a"; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x - 4, y - h * 0.62); g.lineTo(x - 9, y - h * 0.4); g.lineTo(x - 3, y - h * 0.22); g.lineTo(x - 7, y); g.stroke(); },
     (g, x, y, h, i) => { contour(g, 1.6); if (i % 3 === 0) { g.beginPath(); g.moveTo(x - 10, y); g.lineTo(x, y - h * 0.45); g.lineTo(x + 10, y); g.stroke(); g.save(); g.translate(x, y - h * 0.52); g.rotate(-0.6); forme(g, "#e6e8fa", () => { g.arc(0, 0, h * 0.26, 0, Math.PI); g.closePath(); }); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -h * 0.2); g.stroke(); forme(g, "#ec7739", () => g.arc(0, -h * 0.22, 3, 0, TAU)); g.restore(); } else for (const [d, k, a, c] of [[-11, 0.5, -0.28, "#7ad0d8"], [10, 0.42, 0.3, "#b9a6f0"], [0, 0.78, 0.04, i % 2 ? "#8fd8f0" : "#c9b8ff"]]) { g.save(); g.translate(x + d, y); g.rotate(a); forme(g, c, () => { g.moveTo(-6, 0); g.lineTo(-7, -h * k * 0.7); g.lineTo(0, -h * k); g.lineTo(7, -h * k * 0.7); g.lineTo(6, 0); g.closePath(); }); g.fillStyle = "rgba(255,255,255,.4)"; g.fillRect(-4, -h * k * 0.68, 3, h * k * 0.6); g.restore(); } },
     (g, x, y, h, i) => { sapin(g, x, y, h, "#1f6a4c", i % 2 ? "" : "#fff4e2"); for (let j = 0; j < 8; j++) { const u = j / 7; disque(g, x + h * 0.24 * (1 - u * 0.7) * Math.sin(j * 2.4 + i), y - h * (0.18 + 0.62 * u), 2, ["#ffd45c", "#ff7a5c", "#8ee6f5", "#f7a8e0"][(i + j) % 4]); } etoile4(g, x, y - h, 6, "#ffe07a"); },
@@ -378,6 +375,13 @@
       depot(g, m, 8, 452, 52, 388, 5, r); depot(g, m, 308, 388, 352, 452, 5, r);
     },
     cadre: (g, m, D) => { const r = alea(907 + m), [, bs] = BORD[m]; for (const x of [0, 352]) { g.fillStyle = rgba(bs, 0.6); g.fillRect(x, 47, 8, 405); g.save(); g.beginPath(); g.rect(x, 47, 8, 405); g.clip(); g.globalAlpha = 0.8; g.fillStyle = enTuile(g, D.tuile(), 0, 0); g.fillRect(x, 47, 8, 405); g.restore(); } depot(g, m, W, 47, 0, 47, 3, r); },
+  };
+  // Les bords s'ajoutent à ce que preparer a peint : même règle, peints à la première demande puis gardés le temps de la partie. couche : une couche de bord, de y0 à
+  // y0 + h, finesse k ; bande : un plan qui défile, à la place d'un plan du jeu ([peintre, largeur, hauteur, réglage]).
+  const garnir = D => {
+    const memo = {}, garde = (cle, f) => memo[cle] || (memo[cle] = f()), m = D.m; D.tuile = () => garde("tuile", () => tuile(m));
+    D.couche = (nom, y0, h, k) => garde(nom, () => { const [c, g] = toile(W, h, k || 2); g.translate(0, -y0); COUCHES[nom](g, m, D); return c; });
+    D.bande = (no, [peintre, l, h, y]) => garde(no, () => ({ cote: BAS_COTE, loin: LOINTAIN, devant: DEVANT })[peintre](m, l, h, y, D)); return D;
   };
   // --- Où poser quoi, jeu par jeu. Un repère : [geste de dessin, test(arguments, couleur posée, épaisseur du trait, rang du geste dans l'image, numéro du calque)].
   // murs : [repère, x, y, largeur, hauteur, opacité, « semis » pour une vue de dessus, avant] ; calque : le même, dans le fond peint à part par le jeu.
@@ -467,7 +471,7 @@
   const api = { MONDES, JEUX, jouer, vignette: m => vignette(m), vu };
   function jouer(jeu, m, zone, calme, lancer, plus) {
     const J = JEUX[jeu]; if (!J || !P2 || !MONDES[m]) return lancer();
-    const G = gamme(MONDES[m], J.eau), D = preparer(m), horloge = { n: 0 }, creer = document.createElement, propre = Object.prototype.hasOwnProperty.call(document, "createElement"); let n = 0, vivant = true; for (const k in vu) delete vu[k]; if (J.talus) api.talus = talus(D);
+    const G = gamme(MONDES[m], J.eau), D = garnir(preparer(m)), horloge = { n: 0 }, creer = document.createElement, propre = Object.prototype.hasOwnProperty.call(document, "createElement"); let n = 0, vivant = true; for (const k in vu) delete vu[k]; if (J.talus) api.talus = talus(D);
     // Les fonds que le jeu peint à part : reconnus à leur largeur au premier getContext, numérotés dans l'ordre, habillés s'ils font partie du décor.
     document.createElement = function (nom, o) { const e = creer.call(document, nom, o); if (String(nom).toLowerCase() === "canvas") e.getContext = function (t, q) { const c = HTMLCanvasElement.prototype.getContext.call(e, t, q); if (e.habit) e.habit.repartir(); else if (vivant && c && t === "2d" && !e.dataset.monde && e.noMonde === undefined && e.width >= 340) { e.noMonde = n++; if (!J.fonds || J.fonds(e, e.noMonde)) e.habit = vetir(c, G, D, J, e.noMonde, calme, horloge); } return c; }; return e; };
     // La toile du jeu ne paraît qu'après la fiche de départ : on la guette à chaque image, avant que le jeu y dessine. Partie finie, toile ôtée : on range tout.

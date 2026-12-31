@@ -55,7 +55,8 @@ b = changer(b, [
   ['q.ventF = cfg.vent * q.vent * (', 'q.ventF = cfg.vent * q.vent * TERRAIN.souffle(q.tt, q.k) * ('],
 ]);
 const i = b.indexOf('        // La piste damée : la neige, ses stries, sa lisière dans l\'ombre.'), k = b.indexOf('\n', b.indexOf('ctx.fillStyle = teinte("piste"', i)); b = b.slice(0, k) + '\n        if (TERRAIN.piste && !anneau()) TERRAIN.piste(ctx, ex, ey, s, calme);' + b.slice(k);
-b = changer(b, [['        ctx.strokeStyle = "rgba(122,99,201,.5)"; ctx.lineWidth = 1.2; ctx.beginPath(); pts.forEach(', '        if (root.PharmacoMondes && root.PharmacoMondes.talus) root.PharmacoMondes.talus(ctx, pts, XR - dv * S, YR + altBi(xv) * S * EX, 22, BAS);\n        ctx.strokeStyle = "rgba(122,99,201,.5)"; ctx.lineWidth = 1.2; ctx.beginPath(); pts.forEach(']]);
+// Le talus passe sous les marques de la piste (poudreuse, avertissement), qui restent lisibles.
+b = changer(b, [['        if (TERRAIN.piste && !anneau()) TERRAIN.piste(ctx, ex, ey, s, calme);', '        if (root.PharmacoMondes && root.PharmacoMondes.talus) root.PharmacoMondes.talus(ctx, pts, XR - dv * S, YR + altBi(xv) * S * EX, 22, BAS);\n        if (TERRAIN.piste && !anneau()) TERRAIN.piste(ctx, ex, ey, s, calme);']]);
 /* --- La hotte : TERRAIN.pluie(REGL) la file des particules ; TERRAIN.bouger(s, g, dt) à chaque pas ; TERRAIN.eclater(s, g) quand une particule cède ; TERRAIN.germe et .dessus au dessin --- */
 let t = entre('  const TOTAL = 40;', '  const noteTir = ') + '\n' + fonction('tir'); { const p = fonction('pluie'); t = changer(t, [['  // Même pluie de particules pour tout le monde : le hasard est tiré d\'une graine fixe.\n' + p + '\n', '']]); }
 t = changer(t, [
