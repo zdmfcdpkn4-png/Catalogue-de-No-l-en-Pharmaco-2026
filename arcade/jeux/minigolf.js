@@ -313,7 +313,7 @@
     return { n, tour, L, trous, par, coups, prix, coef: 1 + n / 2, nuit: tour > 0, vue: Math.max(70, 190 - 12 * n), titre: tour ? "Nuit : " + L.titre.replace(/^(La|Le|Les|L')\s?/, (m) => m.toLowerCase()) : L.titre, nouveau: tour === 1 && n === NB ? "Le parcours recommence de nuit, en miroir" : tour ? "" : L.nouveau || "" };
   }
   const terrainDe = (n, i) => { const v = Math.floor(n / NB), c = (v % 2) + (v ? "n" : "") + "/" + n % NB + "/" + i; let T = CACHE.get(c); if (!T) { T = terrain(plan(n).trous[i], LIEUX[n % NB]); CACHE.set(c, T); if (CACHE.size > 8 && typeof window !== "undefined") CACHE.delete(CACHE.keys().next().value); } return T; };
-  function creer(n, memoire) { const p = plan(n), s = { p, n, i: 0, t: 0, temps: 0, coups: 0, coupsT: 0, reste: p.coups, trous: 0, carte: [], or: 0, uns: 0, plouf: 0, bas: 0, secours: memoire && memoire.secours || 0, score: 0, retenu: 0, parts: { trous: 0, prime: 0, coups: 0, uns: 0, or: 0, temps: 0, chemin: 0 }, tTrou: 0, tPret: 0, hatifs: 0, hatifT: 0, evts: [], pause: 0, fini: false, reussi: false, acc: 0 }; installer(s, 0); return s; }
+  function creer(n, memoire) { const p = plan(n), s = { p, n, i: 0, t: 0, temps: 0, coups: 0, coupsT: 0, reste: p.coups, trous: 0, carte: [], or: 0, uns: 0, plouf: 0, bas: 0, secours: memoire && memoire.secours || 0, score: 0, du: 0, parts: { trous: 0, prime: 0, coups: 0, uns: 0, or: 0, temps: 0, chemin: 0 }, tTrou: 0, tPret: 0, hatifs: 0, hatifT: 0, evts: [], pause: 0, fini: false, reussi: false, acc: 0 }; installer(s, 0); return s; }
   // Le trou rétrécit d'un niveau à l'autre, de 14 à 11,5 de rayon (conseil transmis par le pharmacien, 30 décembre) : la physique et le dessin lisent la même valeur.
   const rayonTrou = n => Math.max(11.5, 14 - 0.28 * n);
   function installer(s, i) { REG.RT = rayonTrou(s.n); s.i = i; s.T = terrainDe(s.n, i); s.b = balle(s.T); s.sur = [s.b.x, s.b.y]; s.coupsT = 0; s.gel = (s.T.p.or || []).map(o => o.slice()); s.penT = 0; s.approche = 0; s.tTrou = s.temps; s.tPret = 0; s.hatifT = 0; }
@@ -321,25 +321,28 @@
   // Un coup parti moins de POSE secondes après l'arrêt de la balle n'a pas été visé : le trou compte, mais ni la vitesse, ni le trou en un, ni ce coup au partage des coups gardés. Marteler ne paie pas.
   const POSE = 0.45;
   function tirer(s, vx, vy) { if (!pret(s)) return false; if (!surface(s.T.p, s.b.x, s.b.y, s.t)) s.sur = [s.b.x, s.b.y]; if (!frapper(s.b, vx, vy)) return false; if (s.tPret < POSE) { s.hatifs++; s.hatifT = 1; } s.tPret = 0; s.coups++; s.coupsT++; s.reste--; s.evts.push({ k: "coup", v: Math.hypot(vx, vy) }); return true; }
-  const dix = v => Math.round(v / 10) * 10, vif = t => borne((PTS.tempsTrou - t) / (PTS.tempsTrou - PTS.vif), 0, 1);
+  const vif = t => borne((PTS.tempsTrou - t) / (PTS.tempsTrou - PTS.vif), 0, 1);
   const PART4 = [0.66, 0.87, 0.85]; // passé la troisième étoile (2 000), la part des points qui compte encore, par niveau : la quatrième se mérite
   const freinee = (n, y) => y > 2000 ? 2000 + (y - 2000) * (PART4[n] || 1) : y;
-  // Un gain : inscrit à sa ligne du bilan, versé aussitôt au score. Tant que le parcours n'est pas bouclé, le score reste sous 1 000 x l'échelle ; le surplus est retenu et versé avec la prime.
+  // Un gain : inscrit à sa ligne du bilan, au point près. s.du : la somme des lignes, le barème ; le score affiché et rendu (s.score) la suit par `verser`.
   function gagner(s, quoi, v, juste) {
-    const c = s.p.coef; v = juste ? v : dix(v * c); if (s.objectif && v > 0) { const libre = Math.max(0, 2000 * c - s.score); if (v > libre) v = dix(libre + (v - libre) * (PART4[2 * s.p.coef - 2] || 1)); } if (v <= 0) return 0; s.parts[quoi] += v; const av = s.score;
-    if (s.objectif) s.score = Math.min(3000 * c, s.score + v); else { s.score = Math.min(1000 * c - 10, s.score + v); s.retenu += av + v - s.score; } return s.score - av;
+    const c = s.p.coef; v = Math.round(juste ? v : v * c); if (s.objectif && v > 0) { const libre = Math.max(0, 2000 * c - s.du); if (v > libre) v = Math.round(libre + (v - libre) * (PART4[2 * s.p.coef - 2] || 1)); } v = Math.min(v, 3000 * c - s.du); if (v > 0) { s.parts[quoi] += v; s.du += v; }
   }
+  // Le compte du haut (demande du pharmacien, 31 décembre : un score en proportion de ce qu'on fait, sans marche) : à chaque trou et à chaque gélule, il rejoint les neuf dixièmes de ce que vaut déjà le parcours,
+  // prime et coups gardés compris ; le dernier trou paie le reste. Il ne redescend jamais, même parcours manqué. Au bilan, les lignes font exactement le score.
+  const PART = 0.9;
+  function verser(s, part) { const d = (s.objectif ? s.du : Math.floor((part || PART) * enVue(s, 0.8))) - s.score; if (d > 0) { s.score += d; return d; } if (s.objectif) { s.parts.prime -= d; s.du = s.score; } return 0; }
   const primes = (s, trous, reste) => [1000 * s.p.coef - trous, reste * s.p.prix.coup * (1 - Math.min(1, s.hatifs / Math.max(1, s.coups)))];   // la prime d'objectif, puis les coups gardés (avant l'échelle)
   // Ce que montrent les étoiles pendant la partie : le score, plus la part déjà gagnée de ce que vaudrait l'arrivée au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, le score aussi.
-  function enVue(s) {
+  function enVue(s, garde) {                                                   // garde : la part des coups gardés que l'on promet déjà (le compte du haut est prudent : ils peuvent encore se perdre)
     if (s.fini || s.objectif) return s.score; const T = s.p.trous, c = s.p.coef, x = Math.min(0.95, (s.trous + (s.b.etat === "dans" ? 0 : 0.7 * s.approche)) / T.length); const cT = s.b.etat === "dans" ? 0 : s.coupsT; let r = s.reste + cT, P = 0; for (let i = 0; i < s.trous; i++) P += T[i].par;
     const k = Math.min(1, (T[0].par + s.coups - cT) / (T[0].par + P)); for (let i = s.trous; i < T.length; i++) r -= Math.max(1, T[i].par * k);   // les coups que prendront les trous restants, au rythme tenu
-    const q = primes(s, dix(s.p.prix.trou * c) * T.length, Math.max(0, r)); return Math.min(3000 * c, c * freinee(2 * s.p.coef - 2, 1 / c * (s.score + (s.b.etat === "dans" ? 0 : s.approche * 0.7 * s.p.prix.trou * c) + x * (s.retenu + q[0] + dix(q[1] * c)))));
+    const q = primes(s, Math.round(s.p.prix.trou * c) * T.length, Math.max(0, r)); return Math.min(3000 * c, c * freinee(2 * s.p.coef - 2, 1 / c * (s.du + (s.b.etat === "dans" ? 0 : s.approche * 0.7 * s.p.prix.trou * c) + x * (q[0] + q[1] * c * (garde || 1)))));
   }
   function payerTrou(s) {                                                      // la balle est au fond : tout ce que ce trou rapporte, et au dernier la prime et les coups gardés
-    const P = s.p.prix, nb = s.p.trous.length, av = s.score, L = []; s.objectif = s.trous === nb; if (s.objectif) { s.score += s.retenu; s.retenu = 0; }
+    const P = s.p.prix, nb = s.p.trous.length; s.objectif = s.trous === nb;
     gagner(s, "trous", P.trou); if (!s.hatifT) { if (s.coupsT <= 1) gagner(s, "uns", P.un); gagner(s, "temps", P.temps * vif(s.temps - s.tTrou)); }
-    if (s.objectif) { const q = primes(s, s.parts.trous, s.reste); gagner(s, "prime", q[0], true); gagner(s, "coups", q[1]); } return s.score - av;
+    if (s.objectif) { const q = primes(s, s.parts.trous, s.reste); gagner(s, "prime", q[0], true); gagner(s, "coups", q[1]); } return verser(s);
   }
   function unPas(s) {
     if (s.fini) return; s.t += PAS; const b = s.b; if (pret(s)) s.tPret += PAS;
@@ -350,12 +353,12 @@
       return;
     }
     if (!s.attend) s.temps += PAS; const avant = b.etat; physique(s.T, b, s.t, s.evts);
-    s.gel.forEach((o, i) => { if (o && prise(b, o)) { s.gel[i] = null; s.or++; s.evts.push({ k: "or", x: o[0], y: o[1], z: o[2] || 7, pts: gagner(s, "or", s.p.prix.or * (s.hatifT ? 0.4 : 1)) }); } });
+    s.gel.forEach((o, i) => { if (o && prise(b, o)) { s.gel[i] = null; s.or++; s.evts.push({ k: "or", x: o[0], y: o[1], z: o[2] || 7, pts: (gagner(s, "or", s.p.prix.or * (s.hatifT ? 0.4 : 1)), verser(s)) }); } });
     if (b.etat === "dans") { s.trous++; s.carte.push([s.coupsT, s.T.p.par]); if (s.coupsT <= 1) { s.uns++; if (s.secours < PTS.secours) { s.secours++; } } if (s.coupsT < s.T.p.par) s.bas++; s.pause = 1.5; s.evts.push({ k: "fini", coups: s.coupsT, par: s.T.p.par, pts: payerTrou(s) }); }
     else if (b.etat === "perdu") { s.plouf++; if (s.secours > 0) { s.secours--; s.evts.push({ k: "bouee" }); } else { s.reste = Math.max(0, s.reste - 1); s.coups++; s.coupsT++; s.evts.push({ k: "penalite" }); } s.pause = 0.95; }
     else if (b.etat === "pose" && avant !== "pose") { const C = chemin(s.T, b.clefs), d0 = C(...s.T.p.d), d = C(b.x, b.y); s.approche = Math.max(s.approche, d < 1e8 ? borne(1 - d / d0, 0, 1) : 0); if (s.reste <= 0) perduTout(s); }
   }
-  const perduTout = s => { s.fini = true; s.reussi = false; s.evts.push({ k: "vide", pts: gagner(s, "chemin", s.approche * 0.7 * s.p.prix.trou) }); };
+  const perduTout = s => { const pts = verser(s, 1); s.fini = true; s.reussi = false; s.evts.push({ k: "vide", pts }); };   // le chemin fait vers le trou compte aussi
   function pas(s, dt) { s.acc += dt; while (s.acc >= PAS && !s.fini) { s.acc -= PAS; unPas(s); } }
   const score = s => s.score;
   const mot = (c, par) => c <= 1 ? "Trou en un !" : c <= par - 2 ? "Deux de moins !" : c === par - 1 ? "Un de moins !" : c === par ? "Dans le par" : "+" + (c - par) + " sur le par";
@@ -955,7 +958,7 @@
       if (fiche) ficheT += dt; else if (S.pret && !fini) {
         const b = s.b, x = b.x, y = b.y; if (clavier && pret(s)) { for (const k in tc) { tc[k] += dt; const v = tc[k] < 0.25 ? 0.25 : tc[k] < 0.8 ? 0.8 : 1.9; if (k === "ArrowLeft") angle += v * dt; else if (k === "ArrowRight") angle -= v * dt; else if (k === "ArrowUp") force = Math.min(REG.vmax, force + 210 * dt); else if (k === "ArrowDown") force = Math.max(REG.vmin + 15, force - 210 * dt); } auClavier(); } else if (clavier) vise = null; else if (depuis && pret(s)) mesurer();
         pas(s, dt); if (b === s.b) { const dx = b.x - x, dy = b.y - y, l = Math.hypot(dx, dy); if (l > 0.01 && l < 90) { const a = l / REG.R; tourne(A1, -dy / l, dx / l, a); tourne(A2, -dy / l, dx / l, a); tourne(A3, -dy / l, dx / l, a); } if (b.etat === "roule" || b.etat === "vol") { trace.push([b.x, b.y, b.z + 4]); if (trace.length > 14) trace.shift(); const M = s.T.zones.find(z => lire(z.D, b.x, b.y) < 0), m = M ? M.m : s.T.m; if (b.etat === "roule" && POUSSIERE[m] && l > 1.2 && Math.random() < 0.5) gerbe(b.x, b.y, b.z + 1, 2, 22, POUSSIERE[m], { m: 0.4 }); } else trace.shift(); }
-        const E = s.evts.splice(0); for (const e of E) { if (suites[e.k]) suites[e.k](e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k, { force: Math.min(1, 0.3 + (e.v || 90) / 300) }); } if (E.length || s.b.etat === "pose") { const v = score(s), e = Math.round(enVue(s) / 10) * 10; if (v !== dernier || e !== vue) { dernier = v; vue = e; opt.onScore && opt.onScore(v, e); } }
+        const E = s.evts.splice(0); for (const e of E) { if (suites[e.k]) suites[e.k](e); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k, { force: Math.min(1, 0.3 + (e.v || 90) / 300) }); } if (E.length || s.b.etat === "pose") { const v = score(s), e = Math.round(enVue(s)); if (v !== dernier || e !== vue) { dernier = v; vue = e; opt.onScore && opt.onScore(v, e); } }
         if (s.fini) finir();
       } else if (fini) tFin += dt;
       // Le trou suivant se prépare pendant que le joueur réfléchit : quelques millisecondes par image.
