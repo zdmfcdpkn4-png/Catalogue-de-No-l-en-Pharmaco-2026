@@ -56,7 +56,7 @@
   // Même épreuve pour tous : numéro du tirage retenu par niveau, médian en difficulté (node outils/arcade/equite.js arc choisir) ; 0 au-delà.
   const TIRAGES = [2, 9, 10, 3, 1, 12, 13, 12, 9, 0, 13, 11, 1, 11, 0, 12, 12, 6, 2, 4, 6, 9, 10];
   function creer(n, graine, elan) {
-    const T = Object.assign({}, tour(n)), h = hasard((graine || 1) * 7919 + n * 104729), s = { n, T, h, t: 0, phase: "pret", tp: 0, k: 0, vague: -1, C: [], P: [], mult: elan ? 1.5 : 1, score: 0, tenu: false, ten: 0, ax: 0, ay: 0.02, pose: false, ta: 0, w: 0, wv: 0, ox: 0, vx: 0, vol: null, res: null, reste: REG.premiere, oisif: 0, serie: 0, manches: 0, perdues: 0, nf: T.nb, fait: 0, file: 0, coeurs: T.coeurs || 0, palier: 0, rang: 0, tc: 0, parti: false, sp: null, choix: "", sansVent: 0, atteint: false, or0: T.dore ? 1.5 + 2 * h() : 0, vite: false, fini: false, reussi: false, evt: [], st: { coeurs: 0, serie: 0, loin: 0, calmes: 0, sur: 0, oses: 0, mille: 0 } };
+    const T = Object.assign({}, tour(n)), h = hasard((graine || 1) * 7919 + n * 104729), s = { n, T, h, t: 0, phase: "pret", tp: 0, k: 0, vague: -1, C: [], P: [], mult: elan ? 1.5 : 1, score: 0, base: 0, tenu: false, ten: 0, ax: 0, ay: 0.02, pose: false, ta: 0, w: 0, wv: 0, ox: 0, vx: 0, vol: null, res: null, reste: REG.premiere, oisif: 0, serie: 0, manches: 0, perdues: 0, nf: T.nb, fait: 0, file: 0, coeurs: T.coeurs || 0, palier: 0, rang: 0, tc: 0, parti: false, sp: null, choix: "", sansVent: 0, atteint: false, or0: T.dore ? 1.5 + 2 * h() : 0, vite: false, fini: false, reussi: false, evt: [], st: { coeurs: 0, serie: 0, loin: 0, calmes: 0, sur: 0, oses: 0, mille: 0 } };
     s.nv = 0; s.ph0 = h() * 6.28; s.vent0 = h() < 0.5 ? -1 : 1; semer(s); s.wv = s.w; bouger(s); return s;
   }
   const dit = (s, k, v) => { s.evt.push([k, v]); };
@@ -102,9 +102,9 @@
   const dore = s => { if (!s.T.dore) return { on: false, dans: 99 }; const [cy, du] = s.T.dore, a = s.t - s.or0, u = ((a % cy) + cy) % cy; return a < 0 ? { on: false, dans: -a } : u < du ? { on: true, dans: du - u } : { on: false, dans: cy - u }; };
   // La cible qui fait avancer l'objectif (couleur attendue, ballon d'or) ; ailleurs, toutes conviennent.
   const attendue = (s, c) => s.T.jeu === "trois" ? c.d === s.ordre[s.rang] : s.T.jeu === "ballons" ? !!c.or : true;
-  // Part du chemin fait vers le palier suivant, au score même du bandeau.
-  const verse = s => { const P = s.T.paliers, a = s.palier ? P[s.palier - 1] : 0, b = P[s.palier]; return b ? borne((s.score / s.T.coef - a) / (b - a), 0, 1) : 1; };
-  const derniere = s => !s.T.chrono && s.k === s.nf - 1, avance = s => { const T = s.T, k = T.but[0], n = T.but[1]; return borne(k === "manches" ? s.manches / n : k === "rang" ? s.score / ((1000 - T.prime) * T.coef) : k === "palier" && s.palier < n ? (s.palier + 0.99 * verse(s)) / n : (k === "palier" ? s.palier : s.fait) / n, 0, 1); }, gagne = s => avance(s) >= 1;
+  // Part du chemin fait vers le palier suivant, aux points gagnés par les flèches (s.base), sans la part promise de l'objectif.
+  const verse = s => { const P = s.T.paliers, a = s.palier ? P[s.palier - 1] : 0, b = P[s.palier]; return b ? borne((s.base / s.T.coef - a) / (b - a), 0, 1) : 1; };
+  const derniere = s => !s.T.chrono && s.k === s.nf - 1, avance = s => { const T = s.T, k = T.but[0], n = T.but[1]; return borne(k === "manches" ? s.manches / n : k === "rang" ? s.base / ((1000 - T.prime) * T.coef) : k === "palier" && s.palier < n ? (s.palier + 0.99 * verse(s)) / n : (k === "palier" ? s.palier : s.fait) / n, 0, 1); }, gagne = s => avance(s) >= 1;
   const allume = T => T.dur ? 2.7 : 3.2;
   const roule = (T, t) => { if (!T.roule) return [0, 0]; const [a, p] = T.roule, u = T.r0 ? doux((t - T.r0) / 4) : 1, q = (t - (T.r0 || 0)) / p * 6.2832; return [a * u * Math.sin(q), a * u * 6.2832 / p * Math.cos(q)]; }; // le chariot démarre en douceur
   // La flèche dont dépend le niveau : la dernière, le dernier cœur, ou celle qui peut atteindre l'objectif.
@@ -160,12 +160,16 @@
     if (cote && ve * q.dx > 0 && Math.abs(q.dx) > Math.abs(ve) * 0.4 && Math.abs(ve) > 0.05) return "Vent"; return cote ? q.dx > 0 ? "Trop à droite" : "Trop à gauche" : q.dy > 0 ? "Trop haut" : "Trop bas";
   }
   /* Le score du bandeau, et lui seul : tout gain passe par ici. v : points au niveau 1 ; R : le résultat affiché (la flèche, la manche), dont pts reçoit
-     exactement ce que le score a gagné. Une flèche qui marque rapporte 10 au moins ; un flacon périmé ne reprend jamais la première étoile. */
+     exactement ce que le score a gagné, à l'unité près. Un flacon périmé ne reprend jamais la première étoile.
+     s.base : les points des flèches, sans arrondi ; s.score, affiché et rendu, y ajoute au prorata de l'objectif les neuf dixièmes de sa prime (demande du pharmacien, 31 décembre :
+     un score en proportion de ce qu'on fait, sans marche) : manquer d'une flèche vaut presque réussir d'une flèche. */
   // PROPRE : ce que vaut, avant échelle, une partie tout à l'orange (elle vaut 2 050) et une partie sans faute (2 520) ; au-dessus de 1 000 seulement, l'objectif et la prime ne bougent pas.
   const PROPRE = [[1852, 2795], [2050, 3090], [1924, 2782], [2050, 2666], [1736, 2421], [2050, 3299], [1599, 2820], [2050, 2892], [2050, 2823], [2050, 2775], [2050, 2844], [2050, 2863], [2050, 2844], [2050, 2887], [2050, 2804], [2050, 3229], [2050, 2739], [1105, 2788], [1255, 2224], [2050, 2939], [2050, 2713], [2050, 3107], [2050, 2970]], echelle = (T, v) => { const Q = PROPRE[T.n]; if (!Q || v <= 1000) return v; const L = [[1000, 1000], [Q[0], 2050], [Q[1], 2520], [Q[1] + 480, 3000]]; for (let i = 1; i < 4; i++) if (v <= L[i][0]) return L[i - 1][1] + (L[i][1] - L[i - 1][1]) * (v - L[i - 1][0]) / (L[i][0] - L[i - 1][0]); return 3000; };
-  function marquer(s, v, R) { const C = s.T.coef, a = s.score; s.brut = Math.max(s.atteint ? 1000 : 0, (s.brut || 0) + v); const n = Math.round(echelle(s.T, s.brut) * C / 10) * 10; s.score = borne(v > 0 ? Math.max(a + 10, n) : Math.min(a, n), s.atteint ? 1000 * C : 0, 3000 * C); R.pts += s.score - a; return s.score - a; }
+  function marquer(s, v, R) { const C = s.T.coef; s.brut = Math.max(s.atteint ? 1000 : 0, (s.brut || 0) + v); const n = echelle(s.T, s.brut) * C; s.base = borne(v > 0 ? Math.max(s.base, n) : Math.min(s.base, n), s.atteint ? 1000 * C : 0, 3000 * C); return suivre(s, R, v > 0 ? 1 : -1); }
+  const PART = 0.9;
+  function suivre(s, R, sens) { const C = s.T.coef, a = s.score, n = Math.round(s.base + (s.atteint ? 0 : PART * avance(s) * s.T.prime * C)); s.score = borne(sens > 0 ? Math.max(a, n) : Math.min(a, n), 0, 3000 * C); R.pts += s.score - a; return s.score - a; }
   // L'objectif vient d'être rempli : une prime fixe, comprise dans le « + » de la flèche et nommée ; elle mène toujours à la première étoile (1 000).
-  function acquis(s, R) { s.atteint = true; const x = s.score / s.T.coef, av = s.T.but[0] === "rang" ? Math.min(400, 0.5 * Math.max(0, x - 1000 + s.T.prime)) : 0; /* à la finale, l'avance sur la première rivale compte aussi */ R.prime = marquer(s, Math.max(s.T.prime + av, 1000 - x), R); R.avance = av > 0; dit(s, "atteint"); }
+  function acquis(s, R) { s.atteint = true; const x = s.base / s.T.coef, av = s.T.but[0] === "rang" ? Math.min(400, 0.5 * Math.max(0, x - 1000 + s.T.prime)) : 0; /* à la finale, l'avance sur la première rivale compte aussi */ R.prime = marquer(s, Math.max(s.T.prime + av, 1000 - x), R); R.avance = av > 0; dit(s, "atteint"); }
   // Ce que la flèche plantée (ou perdue : zone -1) fait à l'objectif du niveau. Une règle pour tous : seuls l'orange et le cœur comptent et font tomber la cible.
   function objectif(s, c, zone, x, f, brut) {
     const T = s.T, k = T.but[0], bon = zone === 0 || zone === 1, avant = gagne(s), R = s.res; let plus = 0, vaut = 0; brut = brut || 0;
@@ -175,15 +179,15 @@
     else if (k === "seq" && c) { if (c.d === s.ordre[s.rang] && !bon) { /* la bonne couleur, trop au bord : elle reste debout */ } else if (c.d !== s.ordre[s.rang]) { s.rompue = true; dit(s, "rompue"); } else { vaut = 1; if (++s.rang === 3) { plus = 1; brut += REG.ordre * s.mult; R.mots.unshift("Séquence !"); s.nf++; dit(s, "sequence"); dit(s, "rendue", 1); } } }
     else if (k === "rang") vaut = bon;
     if (k === "palier") vaut = bon; const v = brut * T.pt + (plus || vaut ? T.pas : 0); R.brut = brut; R.compte = !!(plus || vaut); if (v) marquer(s, v, R);
-    if (T.paliers) while (s.palier < T.paliers.length && s.score >= T.paliers[s.palier] * T.coef) { s.palier++; s.nf += T.rend; dit(s, "palier", s.palier); dit(s, "rendue", T.rend); }
-    if (plus) { s.fait++; dit(s, "fait", s.fait); } if (!avant && gagne(s) && k !== "rang") acquis(s, R);
+    if (T.paliers) while (s.palier < T.paliers.length && s.base >= T.paliers[s.palier] * T.coef) { s.palier++; s.nf += T.rend; dit(s, "palier", s.palier); dit(s, "rendue", T.rend); }
+    if (plus) { s.fait++; dit(s, "fait", s.fait); } if (v) suivre(s, R, 1); if (!avant && gagne(s) && k !== "rang") acquis(s, R);
   }
   const CORPS = { bouchon: [1.12, 1.12, 1.12], paille: [1.2, 1.2, 1.2], etiquette: [1.3, 1.5, 1.35], poche: [1.2, 1.35, 1.7], flacon: [1.25, 2, 1.5], perime: [1.25, 2, 1.5], ballon: [1.18, 1.25, 1.35], lampe: [1.12, 1.12, 1.12] };
   // Le multiplicateur : un cran de plus au cœur, un demi-cran à l'orange, un cran de moins au-delà, et retombe à x1 sur un raté.
   function monter(s, zone) { const a = s.mult; s.mult = zone === 0 ? Math.min(REG.multMax, a + 0.5) : zone === 1 ? Math.min(REG.multMax, a + 0.25) : Math.max(1, a - 0.5); if (s.mult === REG.multMax && a < REG.multMax && !s.special) { s.special = true; s.sp = s.T.vent ? ["large", "double", "vent"] : ["large", "double"]; dit(s, "choix", s.sp); } }
   function touche(s, c, q) {
     const f = s.vol, T = s.T; let zone = REG.zones.findIndex(r => q.r <= r), brut = 0, mots = [], x = 1, mille = 0; if (f.sp === "large" && zone < 0 && q.r <= 1.3) zone = 3;
-    if (c.g === "perime") { s.res = { c, q, zone: -2, pts: 0, mots: ["Périmé !"] }; marquer(s, REG.perime, s.res); s.mult = 1; s.serie = 0; c.fait = s.t; planter(s, c, q); if (T.but[0] === "flacon" && s.fait && !gagne(s)) s.fait--; return finVol(s, "perime"); }
+    if (c.g === "perime") { s.res = { c, q, zone: -2, pts: 0, mots: ["Périmé !"] }; marquer(s, REG.perime, s.res); s.mult = 1; s.serie = 0; c.fait = s.t; planter(s, c, q); if (T.but[0] === "flacon" && s.fait && !gagne(s)) { s.fait--; suivre(s, s.res, -1); } return finVol(s, "perime"); }
     if (zone < 0) { brut = REG.corps; mots.push("Au bord"); } else { const mi = zone === 0 && q.r <= REG.mille[0] && f.sp !== "large"; if (mi) { mille = 1; s.st.mille++; } brut = (REG.pts[zone] + (zone === 0 ? REG.mille[1] * Math.max(0, 1 - q.r / REG.zones[0]) : 0)) * c.val * (f.or ? REG.triple : 1) * (f.vite ? REG.vite : 1); if (f.or) mots.push("Flèche d'or"); if (c.or) mots.push("Ballon d'or"); if (!c.lum) { brut /= 2; mots.push("Éteinte"); } }
     for (const a of f.an) if (a) x *= 2; if (x > 1) { mots.push(x > 2 ? "Double anneau" : "À travers"); s.st.oses++; } if (f.sp === "double") { brut *= 2; mots.push("Flèche double"); }
     const pres = s.P.find(p => p.c === c && !p.rival && Math.hypot(p.dx - q.dx, p.dy - q.dy) < 0.085); let bonus = 0; if (pres && zone >= 0) { bonus += REG.sur; mots.push("Flèche sur flèche"); s.st.sur++; }
@@ -239,7 +243,7 @@
   function anneau(s, c, a) { const q = a.q; return [mel(s.ox, c.x0, q), mel(REG.oeil, c.y0, q) + 4 * cloche(c.z) * q * (1 - q) + a.amp * Math.sin((s.t - s.t0) / a.per * 6.2832 + a.ph)]; }
   const pas = (s, dt) => { s.acc = (s.acc || 0) + dt; let g = 0; while (s.acc >= PAS && g++ < 60) { s.acc -= PAS; if (!s.fini) pas1(s); } if (g >= 60) s.acc = 0; };
   // Le total de chaque rival de la finale, à la flèche où l'on en est. Il accélère avec les volées lointaines, qui valent plus.
-  const RIVAUX = [["Dame Ampoule", 1], ["Maître Bouchon", 0.8], ["Petit Cachet", 0.55]], rang = s => 1 + RIVAUX.filter(r => (1000 - s.T.prime) * s.T.coef * r[1] * Math.pow(Math.min(1, (s.k + (s.phase === "impact" ? 1 : 0)) / s.T.nb), 1.5) > s.score).length;
+  const RIVAUX = [["Dame Ampoule", 1], ["Maître Bouchon", 0.8], ["Petit Cachet", 0.55]], rang = s => 1 + RIVAUX.filter(r => (1000 - s.T.prime) * s.T.coef * r[1] * Math.pow(Math.min(1, (s.k + (s.phase === "impact" ? 1 : 0)) / s.T.nb), 1.5) > s.base).length;
   // La distance moyenne au centre des pleins cœurs, dite au bilan ; elle est déjà payée flèche par flèche.
   const score = s => s.score, precision = s => s.st.coeurs ? Math.max(0, s.pile) / s.st.coeurs : 0;
 
