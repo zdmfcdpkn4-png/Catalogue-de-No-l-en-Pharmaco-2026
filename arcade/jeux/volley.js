@@ -121,7 +121,7 @@
   /* --- Vos gestes --- */
   // Le doigt guide le réceptionneur dès que la poche vient, ou va venir, chez vous.
   const guidable = s => /servA|recoit|recA|passA|vol|pause/.test(s.ph);
-  function guider(s, x, z) { if (!guidable(s)) return false; s.R.cx = borne(x, -HW - 0.5, HW + 0.5); s.R.cz = borne(z, -HD - 0.6, -0.6); s.R.guide = 1; return true; }
+  function guider(s, x, z) { if (!guidable(s)) return false; s.joue = 1; s.R.cx = borne(x, -HW - 0.5, HW + 0.5); s.R.cz = borne(z, -HD - 0.6, -0.6); s.R.guide = 1; return true; }
   function recevoir(s) {
     const v = s.vol; let r = s.R, d = Math.hypot(r.x - v.b[0], r.z - v.b[2]); for (const p of s.nous) { const e = Math.hypot(p.x - v.b[0], p.z - v.b[2]) + 0.55; if (p !== s.R && e < d && e < 1.1) { d = e; r = p; } }
     if (d > REG.rs) return tomber(s, -1, v.type === "service" ? "Ace…" : v.type === "soutien" ? "Contré !" : v.type === "feinteA" ? "Feinté !" : "Au sol…", v.type);
@@ -145,6 +145,7 @@
   }
   // Poser le doigt : i, l'attaquant choisi (-1 : aucun en particulier). Avant la passe, il choisit ; ensuite, il reprend la main sur celui qui s'élance.
   function appuyer(s, i) {
+    s.joue = 1;
     if (s.ph === "fiche") return false; s.tenu = true; s.tenuT = s.tr; if (/monte|elan|saut/.test(s.ph)) s.appuis++; if (s.ph === "monte") { s.choix = i >= 0 ? i : s.choix >= 0 ? s.choix : parDefaut(s); s.tempo = s.vol.T - s.vol.t; placerAppui(s, s.opt[s.choix]); ev(s, "choix", s.opt[s.choix].x, 0, s.opt[s.choix].z); } return true;
   }
   const parDefaut = s => { let m = 0, e = -9; s.opt.forEach((o, i) => { const v = Math.min(3, ...s.CO.map(p => Math.abs(p.x - o.x))) - (o.id === "ar" ? 0.6 : 0); if (v > e + 0.01) { e = v; m = i; } }); return m; };
@@ -258,21 +259,24 @@
   function issue(T, pour, contre, corde, nb) { if (T.corde) return corde >= T.but ? 1 : corde <= -T.eux || nb >= T.lim ? -1 : 0; if (T.ecart) { const m = Math.max(pour, contre), d = pour - contre; return m >= T.but && Math.abs(d) >= T.ecart || m >= T.but + 3 ? (d > 0 ? 1 : -1) : 0; } return pour >= T.but ? 1 : contre >= T.eux ? -1 : 0; }
   const etat = s => issue(s.T, s.pour, s.contre, s.corde, s.faits.length), balle = s => s.ph === "fiche" ? 0 : issue(s.T, s.pour + 1, s.contre, s.corde + 1, s.faits.length + 1) > 0 ? 1 : issue(s.T, s.pour, s.contre + 1, s.corde - 1, s.faits.length + 1) < 0 ? -1 : 0;
   // Le score est une seule somme : chaque point gagné y verse ce qu'il annonce sous son mot. La qualité des coups et le multiplicateur font la part libre.
-  // Avant la victoire : 480 pour le chemin fait et un quart de la part libre, toujours sous 1 000. Au point de la victoire, la prime complète : 1 000, toute la part libre et l'écart. Le tout fois l'échelle.
+  // Une victoire vaut 1 000, toute la part libre et l'écart. Cette somme se gagne point après point (demande du pharmacien, 31 décembre : un score en proportion de ce qu'on fait, sans marche) :
+  // chaque point verse la part du chemin qu'il fait vers la victoire (PART), le dernier paie le reste. Un match perdu garde tout ce qu'il a gagné ; sans un seul geste, rien ne se verse. Le tout fois l'échelle.
+  const PART = 0.96;
   const BOUT = [1, 0.88, 0.82, 0.76, 0.88, 0.86, 0.82, 0.88, 0.79, 0.77]; // passé la troisième étoile (2 000), la part des points qui compte encore, par niveau : la quatrième se mérite
-  function libre(s) {
+  function libre(s, u) {   // u : la part du chemin déjà faite ; la qualité des coups est comptée au rythme tenu
     const T = s.T, n = s.stats.points, b = Math.max(0, s.bonus - REG.pts.base * n) * REG.ech * (ECH[s.n] || 1) / (T.corde ? 5 : Math.max(4.2, (T.but - (T.depart || 0)) * (T.zones || T.double || T.seq || T.or ? 0.72 : 1)));
-    return b + (s.reussi ? 45 * Math.max(0, (T.corde ? 0 : T.ecart ? s.pour - s.contre - 1 : T.eux - s.contre)) : 0);
+    return b / Math.max(0.05, u || 1) + 45 * Math.max(0, (T.corde ? 0 : T.ecart ? s.pour - s.contre - 1 : T.eux - s.contre));
   }
+  const plein = (s, l) => { const w = 1000 + (l < 1200 ? l : 1200 + 800 * (1 - Math.exp((1200 - l) / 900))); return Math.min(w, 2000) + (BOUT[s.n] || 1) * Math.max(0, w - 2000); };   // ce que vaut une victoire
   function verser(s) {
-    const T = s.T, l = libre(s), u = T.corde ? borne(s.corde / T.but, 0, 1) * 0.5 + borne(s.stats.points / 10, 0, 1) * 0.5 : (s.pour - (T.depart || 0)) / (T.but - (T.depart || 0)), av = s.sco;
-    const w = 1000 + (l < 1200 ? l : 1200 + 800 * (1 - Math.exp((1200 - l) / 900))), v = s.reussi ? Math.min(w, 2000) + (BOUT[s.n] || 1) * Math.max(0, w - 2000) : Math.min(990, 480 * Math.min(1, u) + 0.24 * l); s.sco = Math.min((s.reussi ? 3000 : 990) * coef(s.n), Math.max(av + (s.gagnant > 0 ? 10 : 0), Math.round(v * coef(s.n) / 10) * 10)); return s.sco - av;
+    const T = s.T, u = s.reussi ? 1 : borne(T.corde ? borne(s.corde / T.but, 0, 1) * 0.5 + borne(s.stats.points / 10, 0, 1) * 0.5 : (s.pour - (T.depart || 0)) / (T.but - (T.depart || 0)), 0, 1), l = libre(s, u), av = s.sco;
+    const w = plein(s, l), k = s.reussi ? 1 : PART * u; if (s.gagnant > 0 && s.joue) s.sco = Math.max(av, Math.min(3000 * coef(s.n), Math.max(av + 1, Math.round(w * k * coef(s.n))))); return s.sco - av;
   }
   const score = s => s.sco;
   // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de la prime de victoire si l'on continue au même rythme. À la fin, c'est le score.
   function enVue(s) {
-    const T = s.T, d = T.depart || 0; if (s.dernier || s.fini || !s.stats.points) return s.sco; const u = T.corde ? borne(s.corde / T.but, 0, 1) * 0.7 + borne(s.stats.points / 10, 0, 1) * 0.3 : borne((s.pour - d) / (T.but - d), 0, 1), l = libre(s) + 45 * Math.max(0, T.corde ? 0 : T.ecart ? s.pour - s.contre - 1 : T.eux - s.contre);
-    return s.sco + u * Math.max(0, (1000 + (l < 1200 ? l : 1200 + 800 * (1 - Math.exp((1200 - l) / 900)))) * coef(s.n) - s.sco);
+    const T = s.T, d = T.depart || 0; if (s.dernier || s.fini || !s.stats.points) return s.sco; const u = T.corde ? borne(s.corde / T.but, 0, 1) * 0.7 + borne(s.stats.points / 10, 0, 1) * 0.3 : borne((s.pour - d) / (T.but - d), 0, 1), l = libre(s);
+    return s.sco + u * Math.max(0, plein(s, l) * coef(s.n) - s.sco);
   }
   /* --- Un pas de temps --- */
   function bouger(s, p, dt) {

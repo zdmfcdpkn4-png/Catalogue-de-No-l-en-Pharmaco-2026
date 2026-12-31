@@ -47,7 +47,7 @@ function partie(p, n, graine, o) {
       if (SANS) { s.retards.length = 0; s.cal = 0; } if (ph === 'saut' && s.tp >= Math.max(leve, 0.21)) { if (!der) der = s.tr + DOIGT; if (s.tr >= der) { J.lacher(s); der = 0; } } else der = 0;
     }
     if (ph === 'passA' && s.tenu && vol.t >= quand + DOIGT * 0.6) J.lacher(s);
-    const av = J.score(s), nf = s.faits.length; J.pas(s, 1 / 120); if (s.faits.length !== nf) { const g = J.score(s) - av; if ((s.mot.g || 0) !== g || s.gagnant > 0 && !g && av < 3000 * (1 + n / 2) || !s.reussi && J.score(s) >= 1000 * (1 + n / 2)) s.faux = (s.faux || 0) + 1; }   // le « + » annoncé est le gain du score, et un point gagné le fait toujours monter
+    const av = J.score(s), nf = s.faits.length; J.pas(s, 1 / 120); if (s.faits.length !== nf) { const g = J.score(s) - av; if ((s.mot.g || 0) !== g || s.gagnant > 0 && !g && av < 3000 * (1 + n / 2) || !Number.isInteger(J.score(s))) s.faux = (s.faux || 0) + 1; }   // le « + » annoncé est le gain du score, et un point gagné le fait toujours monter
     if ([...(s.b || []), ...s.nous.concat(s.O).flatMap(q => [q.x, q.z, q.y])].some(v => !Number.isFinite(v) || Math.abs(v) > 16)) throw Error('position folle, niveau ' + (n + 1) + ', phase ' + s.ph);
   }
   s.max = Math.max(max, s.tr - debut); if (!s.fini) throw Error('match sans fin, niveau ' + (n + 1) + ', phase ' + s.ph); return s;
