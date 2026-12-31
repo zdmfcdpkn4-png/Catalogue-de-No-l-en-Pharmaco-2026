@@ -13,7 +13,7 @@ if (process.env.SVE) {
     console.log(JSON.stringify(OUT));
   };
 } else {
-  global.window = {}; for (const f of ['terrains', 'variantes', 'adversaires', 'epreuves']) require(R + '/arcade/souvenir-' + f + '.js'); require(R + '/arcade/souvenir.js');
+  global.window = {}; for (const f of ['terrains', 'variantes', 'adversaires', 'epreuves']) require(R + '/arcade/souvenir-' + f + '.js'); for (const f of ['natation', 'halterophilie']) require(R + '/arcade/souvenir-' + f + '.js'); require(R + '/arcade/souvenir.js');
   const { execFile } = require('child_process'), S = window.PharmacoSouvenir, Q = window.PharmacoSouvenirEpreuves, T = window.PharmacoSouvenirTerrains, L = nn === 'tous' ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : nn.split(',').map(Number), a = (x, n) => String(typeof x === 'number' ? Math.round(x * 10) / 10 : x).padStart(n);
   // Trois niveaux à la fois, imprimés dans l'ordre.
   const LU = {}, file = L.slice(); let act = 0;

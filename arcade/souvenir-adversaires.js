@@ -121,5 +121,6 @@
 
   const M = { volley: ["REGL_VOLLEY", volley, VOLLEY, "Un adversaire neuf à chaque niveau, avec son style et son point faible"], badminton: ["REGL_BADMINTON", badminton, BADMINTON, "Un adversaire neuf à chaque niveau, avec son style et son point faible"], penalty: ["REGL_PENALTY", penalty, PENALTY, "Un gardien neuf à chaque niveau, avec son style et son point faible"], handball: ["REGL_HANDBALL", defense, DEFENSES, "Une défense neuve à chaque niveau, avec sa faille"] };
   for (const j in M) { const [cle, faire, L, dur] = M[j]; T.COPIES[j] = [cle, faire, n => (j === "handball" ? [L[n - 1].nom[0].toUpperCase() + L[n - 1].nom.slice(1) + ". " + L[n - 1].style, "Point faible : " + L[n - 1].faible] : dire(n, L))]; T.DUR[j] = dur; T.SOUS[j] = j === "handball" ? n => "face à " + L[n - 1].nom : n => "contre " + EQUIPE[n - 1][0].replace(/^Le /, "le "); }
-  window.PharmacoSouvenirAdversaires = { VOLLEY, BADMINTON, PENALTY, DEFENSES, EQUIPE, coiffe, nom };
+  window.PharmacoSouvenirAdversaires = { VOLLEY, BADMINTON, PENALTY, DEFENSES };
+  window.PharmacoSouvenirEquipe = { EQUIPE, coiffe, nom }; // les mêmes automates nagent et soulèvent (souvenir-epreuves.js)
 })();
