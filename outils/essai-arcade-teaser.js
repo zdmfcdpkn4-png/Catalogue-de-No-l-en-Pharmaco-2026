@@ -24,6 +24,7 @@ const HORLOGE = t => { const D = Date, d = t - D.now(); Date = class extends D {
   const txt = await e.innerText();
   dit(/Salle d'arcade/.test(txt) && /6 janvier/.test(txt) && /48\s*bornes/.test(txt) && /13\s*coupes/.test(txt), 'titre, date, 48 bornes et 13 coupes');
   dit(await e.locator('a').count() === 0 && await e.evaluate(x => x.tagName) === 'DIV', 'aucun lien : simple annonce');
+  dit(/5 bornes le 6 janvier/.test(txt) && /tous les deux jours/.test(txt) && /24/.test(txt), 'calendrier annoncé : 5 bornes le 6, puis 5 tous les deux jours jusqu\'au 24');
   const h = async () => v.p.evaluate(() => [...document.querySelectorAll('.at-h b')].map(b => b.textContent).join(':'));
   const h1 = await h(); dit(/^03:11:59:5\d$/.test(h1), 'décompte du 2 janvier à midi : 3 j 11 h 59 min (' + h1 + ')');
   await v.p.waitForTimeout(2100); dit(await h() !== h1, 'le décompte avance');
