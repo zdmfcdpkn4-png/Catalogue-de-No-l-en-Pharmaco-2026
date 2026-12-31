@@ -41,7 +41,7 @@
   const MEEPLE = "M50 4c-9 0-16 7-16 16 0 6 3 11 8 14-14 3-34 12-36 20-1 5 6 14 10 13 6-1 13-6 19-8-3 11-13 26-13 33 0 3 2 4 5 4h16c2 0 3-1 4-3l3-10 3 10c1 2 2 3 4 3h16c3 0 5-1 5-4 0-7-10-22-13-33 6 2 13 7 19 8 4 1 11-8 10-13-2-8-22-17-36-20 5-3 8-8 8-14 0-9-7-16-16-16z";
   const meepleSimple = c => '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="' + MEEPLE + '" fill="' + c + '" stroke="#26076D" stroke-width="6" stroke-linejoin="round"/></svg>';
 
-  let code = "", donnees = null, arcade = null, arcB = "", tri = "presence", source = "", racine = null, avant = null, profilVu = "";
+  let code = "", donnees = null, arcade = null, arc = null, volet = "", tri = "presence", source = "", racine = null, avant = null, profilVu = "";
   const KEY_JOUEUR = "pharmacotechnie-enigme-2026"; // mémoire d'enigme.js : le joueur connecté sur l'appareil (lue, jamais écrite)
   const profil = () => { let m = {}; try { m = JSON.parse(localStorage.getItem(KEY_JOUEUR) || "{}") || {}; } catch (e) {} return m && typeof m.code === "string" && m.code && typeof m.prenom === "string" && m.prenom ? { code: m.code, prenom: m.prenom } : null; };
 
@@ -354,6 +354,11 @@ a.tdb-tuile:hover .tdb-go{opacity:1;transform:translate(2px,2px)}
 /* Retour en haut */
 .tdb-haut{position:fixed;right:18px;bottom:18px;z-index:1001;width:46px;height:46px;border-radius:50%;border:3px solid var(--v);background:var(--j);color:var(--v);font:800 20px/1 Urbanist,sans-serif;box-shadow:0 3px 0 var(--v);cursor:pointer}
 .tdb-haut[hidden]{display:none}
+/* Deux vues : concours et salle d'arcade */
+.ta-vues{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 14px;background:var(--carte);border:2px solid var(--v);border-radius:16px;padding:5px;box-shadow:0 4px 0 var(--v)}
+.ta-vues button{border:0;border-radius:11px;background:none;color:var(--v);font:800 16px/1.2 "Bricolage Grotesque",Urbanist,sans-serif;min-height:48px;padding:4px 6px;cursor:pointer}
+.ta-vues button[aria-pressed=true]{background:var(--v);color:#fff}
+.ta-vues small{display:block;font:500 12.5px/1.2 Urbanist,system-ui,sans-serif}
 /* Icônes en relief */
 .tdb .img>.tdb-emo{display:none}
 .tdb-img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
@@ -390,6 +395,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
    bouton « Sections » remplace le sommaire défilant. */
 .tdb-fbtn{display:none}
 @media(max-width:600px){
+.tdb-boite{padding-bottom:84px} /* place des deux boutons flottants sous « Actualiser » */
 .tdb-filtres{margin:0 -4px 14px;padding:6px 8px;border-radius:14px;gap:8px}
 .tdb-fbtn{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;border:0;background:none;color:var(--v);font:inherit;text-align:left;cursor:pointer;padding:2px 2px}
 .tdb-fbtn svg{width:20px;height:20px;flex:none}
@@ -596,7 +602,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     pharmadoku: ["Grilles de Pharmadoku justes", f => f.m.ctJ], blind: ["Airs reconnus au blind test", f => f.m.btJ],
   };
   const ISO = /^\d{4}-\d{2}-\d{2}$/, PREFS = "pm-tdb-prefs"; // filtres, tris et sections repliées : confort de l'appareil, sans aucun nom
-  const garderPrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify({ groupeVu, periode, du, au, cmp, cdu, cau, tri, source, axeX, axeY, modVue, plis, avecMoi })); } catch (e) {} };
+  const garderPrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify({ groupeVu, periode, du, au, cmp, cdu, cau, tri, source, axeX, axeY, modVue, plis, avecMoi, volet })); } catch (e) {} };
   function reprendre() {
     if (prefsLues) return;
     prefsLues = true;
@@ -618,6 +624,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     if (o.modVue === "app" || o.modVue === "groupe") modVue = o.modVue;
     if (Array.isArray(o.plis)) plis = o.plis.filter(x => typeof x === "string").slice(0, 40);
     avecMoi = o.avecMoi === true;
+    if (o.volet === "concours" || o.volet === "arcade") volet = o.volet;
   }
   const nbJours = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5) + 1;
   const dans = (d, P) => P && d >= P.a && d <= P.b;
@@ -779,44 +786,19 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
   /* ---------- Petits graphiques en HTML ---------- */
   const barresH = (L, plafond) => { const max = plafond || Math.max(1, ...L.map(x => x.v)); return '<div class="tdb-hb">' + L.map(x => '<span class="l">' + (x.porte ? '<button type="button" class="tdb-lien" data-porte="' + x.porte + '">' + h(x.l) + "</button>" : h(x.l)) + '</span><span class="p"' + tip(x.tip || "<b>" + h(x.l) + "</b><br>" + x.txt, x.l + " : " + x.txt) + '><i style="width:' + (100 * x.v / max).toFixed(1) + "%" + (x.c ? ";background:" + x.c : "") + '"></i></span><span class="v">' + h(x.txt) + "</span>").join("") + "</div>"; };
   // « arc » (salle d'arcade) : la hauteur est prise sur la place restante, étiquettes déduites ; en simple pourcentage, les plus hautes colonnes s'écrasent à la même taille.
-  const colonnes = (L, cls) => { const max = Math.max(1, ...L.map(x => x.v)); return '<div class="tdb-cols' + (cls ? " " + cls : "") + '">' + L.map((x, k) => '<div' + tip(x.tip, x.l + " : " + x.v) + '><em>' + (x.v ? h(x.txt || x.v) : "") + '</em><i style="height:' + (cls === "arc" ? "calc((100% - 42px) * " + (x.v / max).toFixed(3) + ");flex:none" + (x.v ? "" : ";min-height:0") : (100 * x.v / max).toFixed(1) + "%") + ";--k:" + k + '"></i><span>' + h(x.l) + "</span></div>").join("") + "</div>"; };
+  const colonnes = (L, cls) => { const max = Math.max(1, ...L.map(x => x.v)); return '<div class="tdb-cols' + (cls ? " " + cls : "") + '">' + L.map((x, k) => '<div' + tip(x.tip, x.l + " : " + x.v) + '><em>' + (x.v || x.m ? h(x.txt || x.v) : "") + '</em><i style="height:' + (cls === "arc" ? "calc((100% - 42px) * " + (x.v / max).toFixed(3) + ");flex:none" + (x.v ? "" : ";min-height:0") : (100 * x.v / max).toFixed(1) + "%") + ";--k:" + k + '"></i><span>' + h(x.l) + "</span></div>").join("") + "</div>"; };
   const repere = (lab, val, sous, cls) => '<div class="tdb-rep' + (cls ? " " + cls : "") + '"><span class="lab">' + h(lab) + "</span><b>" + val + "</b><small>" + sous + "</small></div>";
   const seg = (attr, L, actif, label) => '<div class="tdb-seg" role="group" aria-label="' + h(label) + '">' + L.map(x => '<button type="button" ' + attr + '="' + x[0] + '" aria-pressed="' + (actif === x[0]) + '">' + h(x[1]) + "</button>").join("") + "</div>";
 
-  /* Salle d'arcade (demande du pharmacien, 30 décembre) : chiffres d'équipe seulement, servis par /api/arcade au code
-     d'administration ({ tableau: true }), sans nom ni temps de jeu d'une personne. Parties par jour et bornes jouées suivent la
-     période ; joueurs venus et niveaux atteints sont comptés depuis l'ouverture. Modération : effacer des initiales du tableau, ou
-     les effacer et les refuser à l'avenir ; second appui pour confirmer. */
-  const heures = s => (s < 3600 ? Math.round(s / 60) + " min" : nb(Math.round(s / 3600)) + " h");
-  const titreArc = n => { const g = (window.PharmacoArcadeJeux || []).find(x => x.n === n); return g ? g.t : n; };
-  function sectionArcade(P, i) {
-    const A = arcade, note = "Toutes les fiches ensemble, administrateur compris. Chiffres d'équipe : aucun nom, aucun temps de jeu par personne.";
-    const J = Object.keys(A.jours).filter(d => dans(d, P)).sort();
-    if (!A.joueurs) return sec("🕹️", "Salle d'arcade", note, '<p class="tdb-vide">Aucune partie pour l\'instant.</p>', i, "arcade");
-    const T = J.reduce((t, d) => { const x = A.jours[d], su = x.t !== null; return { p: t.p + x.p, t: t.t + (su ? x.t : 0), q: t.q + (su ? x.p : 0), tu: t.tu + (su ? 0 : 1) }; }, { p: 0, t: 0, q: 0, tu: 0 }), B = {};
-    J.forEach(d => Object.entries(A.jours[d].b || {}).forEach(([n, v]) => { B[n] = (B[n] || 0) + v; }));
-    const toutes = (window.PharmacoArcadeJeux || []).map(g => g.n), L = (toutes.length ? toutes : Object.keys(A.jeux)).map(n => ({ n, l: titreArc(n), v: B[n] || 0 })).sort((a, b) => b.v - a.v || a.l.localeCompare(b.l, "fr"));
-    const ligne = x => ({ l: x.l, v: x.v, txt: pl(x.v, "partie", "parties") }), haut = L.filter(x => x.v).slice(0, 8), jamais = L.filter(x => !x.v), bas = L.filter(x => x.v && !haut.includes(x)).slice(-5).reverse(), max = haut.length ? haut[0].v : 1;
-    const S = suite(J.map(d => Object.assign({ d }, A.jours[d])), { p: 0, t: 0, j: 0 }), pas = Math.ceil(S.length / 12);
-    const choisi = arcB && A.jeux[arcB] ? [A.jeux[arcB]] : Object.values(A.jeux), N = Array.from({ length: 10 }, (_, k) => choisi.reduce((t, x) => t + x.n[k], 0)), tous = choisi.reduce((t, x) => t + x.j, 0), FN = N.map((_, k) => choisi.reduce((t, x) => t + ((x.e || [])[k] || 0), 0)), finies = FN.reduce((a, b) => a + b, 0);
-    return sec("🕹️", "Salle d'arcade", note,
-      '<div class="tdb-reps">' + repere("Joueurs venus", nb(A.joueurs), "depuis l'ouverture") + repere("Parties", nb(T.p), "sur la période") + repere("Temps de jeu", T.q ? heures(T.t) : "–", (T.q ? "soit " + Math.round(T.t / T.q) + " s par partie" : "sur la période") + (T.tu ? ", hors " + pl(T.tu, "jour", "jours") + " à moins de trois joueurs" : "")) + repere("Bornes jouées", L.filter(x => x.v).length, "sur " + (A.bornes || L.length) + ", sur la période") + "</div>"
-      + '<h4 class="tdb-h4">Parties par jour</h4>' + (S.length ? colonnes(S.map((x, k) => ({ l: k % pas ? "" : court(x.d), v: x.p, txt: S.length > 16 ? "" : String(x.p), tip: "<b>" + date(x.d) + "</b><br>" + pl(x.p, "partie", "parties") + "<br>" + pl(x.j, "joueur", "joueurs") + (x.t ? "<br>" + heures(x.t) : x.t === null ? "<br>Temps masqué : moins de trois joueurs" : "") })), "arc") : '<p class="tdb-vide">Aucune partie sur la période.</p>')
-      + '<div class="tdb-grille g2b"><div><h4 class="tdb-h4">Bornes les plus jouées</h4>' + (haut.length ? barresH(haut.map(ligne), max) : '<p class="tdb-vide">Aucune.</p>') + '</div><div><h4 class="tdb-h4">Bornes délaissées</h4>' + (bas.length ? barresH(bas.map(ligne), max) : "") + (jamais.length ? '<p class="tdb-note">Jamais jouées sur la période (' + jamais.length + ") : " + h(jamais.map(x => x.l).join(", ")) + ".</p>" : bas.length ? "" : '<p class="tdb-vide">Aucune.</p>') + "</div></div>"
-      + '<h4 class="tdb-h4">Où s\'arrête-t-on ?</h4><p class="tdb-note">Part des joueurs qui ont atteint chaque niveau, depuis l\'ouverture (un joueur compte une fois par borne).</p><div class="tdb-outils"><label for="tdbArc">Borne</label><select id="tdbArc"><option value="">Toutes les bornes</option>' + Object.keys(A.jeux).sort((a, b) => titreArc(a).localeCompare(titreArc(b), "fr")).map(n => '<option value="' + h(n) + '"' + (n === arcB ? " selected" : "") + ">" + h(titreArc(n)) + "</option>").join("") + "</select></div>"
-      + colonnes(N.map((v, k) => ({ l: String(k + 1), v: pc(v, tous), txt: pc(v, tous) + " %", tip: "<b>Niveau " + (k + 1) + "</b><br>" + v + " sur " + tous })), "arc")
-      + (finies ? '<p class="tdb-note" style="margin-top:14px">Niveau où finissent les parties, arrêts choisis compris (' + pl(finies, "partie", "parties") + ", depuis l'ouverture ; 10 : dixième niveau et au-delà).</p>" + colonnes(FN.map((v, k) => ({ l: String(k + 1), v, txt: String(v), tip: "<b>Niveau " + (k + 1) + "</b><br>" + pl(v, "partie", "parties") + ", " + pc(v, finies) + " %" })), "arc") : "")
-      + '<h4 class="tdb-h4">Modération des initiales</h4><p class="tdb-note">« Effacer » retire ces initiales et leurs scores du tableau ; « Refuser » les interdit aussi pour la suite. Sans retour possible.</p>'
-      + (A.initiales.length ? '<ul class="tdb-puces tdb-ini">' + A.initiales.map(x => '<li><button type="button" class="tdb-lien" data-ini="' + h(x[0]) + '">' + h(x[0]) + " (" + x[1] + ")</button></li>").join("") + "</ul>" : '<p class="tdb-vide">Aucune initiale au tableau.</p>')
-      + '<div class="tdb-outils"><input id="tdbIni" class="tdb-cherche" maxlength="3" size="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC" aria-label="Trois initiales"><button class="tdb-btn disc" type="button" data-a="arc-effacer">Effacer</button><button class="tdb-btn disc" type="button" data-a="arc-refuser">Refuser</button><span id="tdbIniM" role="status"></span></div>'
-      + (A.refus.length ? '<p class="tdb-note">Déjà refusées : ' + h(A.refus.join(", ")) + ".</p>" : ""), i, "arcade");
-  }
-  // Lecture de la salle : facultative, une panne ou une salle sans aucune partie avant son ouverture ne montre rien.
+  /* Salle d'arcade : sa vue est dans tableau-arcade.js (demande du pharmacien, 31 décembre), d'après les chiffres d'équipe que
+     /api/arcade sert au code d'administration ({ tableau: true }). La modération des initiales reste ici. */
+  const charge = (nom, src) => (window[nom] ? Promise.resolve() : new Promise(ok => { const e = document.createElement("script"); e.src = src; e.onload = e.onerror = ok; document.head.appendChild(e); }));
+  // Lecture de la salle : facultative, une panne est dite dans sa vue et ne gêne pas celle du concours.
   async function lireArcade(c) {
     try {
       const r = await fetch("/api/arcade", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: c, tableau: true }) }), j = r.ok ? await r.json() : null;
-      if (!j || !j.jours || !j.jeux || (!j.joueurs && donnees && donnees.auj < "2027-01-06")) return null;
-      if (!window.PharmacoArcadeJeux) await new Promise(ok => { const e = document.createElement("script"); e.src = "arcade/donnees.js"; e.onload = e.onerror = ok; document.head.appendChild(e); });
+      if (!j || !j.jours || !j.jeux) return null;
+      await charge("PharmacoArcadeJeux", "arcade/donnees.js");
       return j;
     } catch (e) { return null; }
   }
@@ -865,12 +847,14 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
 
   /* ---------- Mise en page ---------- */
   // Sections : repliables (choix gardé sur l'appareil), numérotées comme des lots, reprises dans le sommaire.
-  const COURT = { reperes: "Repères", freq: "Connexions", modules: "Modules", modapp: "Modules croisés", appareils: "Appareils", concours: "Concours", rythme: "Semaine", retour: "Retour", cohortes: "Cohortes", assiduite: "Assiduité", podium: "Podium", comparaison: "Comparaison", correlation: "Corrélations", chaleur: "Horaires", inscriptions: "Inscriptions", jeux: "Jeux", portes: "Portes", brigades: "Brigades", joueurs: "Joueurs", attente: "Non inscrits", rappel: "Banderole", centrifugeuse: "Vote", pharmadoku: "Pharmadoku", blind: "Blind test" };
+  const COURT = { reperes: "Repères", freq: "Connexions", modules: "Modules", modapp: "Modules croisés", appareils: "Appareils", concours: "Concours", rythme: "Semaine", retour: "Retour", cohortes: "Cohortes", assiduite: "Assiduité", podium: "Podium", comparaison: "Comparaison", correlation: "Corrélations", chaleur: "Horaires", inscriptions: "Inscriptions", jeux: "Jeux", portes: "Portes", brigades: "Brigades", joueurs: "Joueurs", attente: "Non inscrits", rappel: "Banderole", centrifugeuse: "Vote", pharmadoku: "Pharmadoku", blind: "Blind test", "a-suivi": "À surveiller", "a-bornes": "Bornes", "a-jours": "Par jour", "a-dis": "Disciplines", "a-heures": "Heures", "a-coupes": "Coupes", "a-mod": "Modération" };
   let SOMM = [], vue = null;
   // Icônes en relief (img/tdb/<identifiant>.svg, dessinées par la session Design) : décoratives, chargées à l'ouverture
   // du tableau seulement ; ICONES ne liste que les fichiers livrés. Sans fichier, ou s'il ne se charge pas, l'emoji reste.
   const ICONES = new Set(["reperes", "freq", "modules", "modapp", "appareils", "concours", "rythme", "retour", "cohortes", "assiduite", "podium", "comparaison", "correlation", "chaleur", "inscriptions", "jeux", "portes", "brigades", "joueurs", "attente", "t-inscrits", "t-connexions", "t-actifs", "t-actions", "t-portes", "fiche-joueur", "fiche-porte", "cadenas"]);
-  const icone = (cle, emoji) => (ICONES.has(cle) ? '<img class="tdb-img" src="img/tdb/' + cle + '.svg" alt="" decoding="async" draggable="false"><span class="tdb-emo">' + emoji + "</span>" : emoji);
+  const DESSIN = { "a-suivi": "reperes", "a-bornes": "jeux", "a-jours": "freq", "a-dis": "comparaison", "a-heures": "chaleur", "a-coupes": "podium", "a-mod": "cadenas" }; // vue arcade : icônes déjà livrées
+  Object.keys(DESSIN).forEach(k => ICONES.add(k));
+  const icone = (cle, emoji) => (ICONES.has(cle) ? '<img class="tdb-img" src="img/tdb/' + (DESSIN[cle] || cle) + '.svg" alt="" decoding="async" draggable="false"><span class="tdb-emo">' + emoji + "</span>" : emoji);
   const avecIcone = cle => (ICONES.has(cle) ? ' class="img"' : "");
   const sec = (emoji, titre, note, corps, i, cle) => {
     const icone_ = icone(cle, emoji);
@@ -879,7 +863,32 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     return '<section class="tdb-sec' + (ferme ? " ferme" : "") + '" id="tdb-s-' + cle + '" style="--i:' + (i || 0) + '"><h3><button type="button" class="tdb-pli" data-pli="' + cle + '" aria-expanded="' + !ferme + '" aria-controls="tdb-c-' + cle + '"><i aria-hidden="true"' + avecIcone(cle) + ">" + icone_ + "</i><span>" + h(titre) + '</span><span class="lotn" aria-hidden="true">' + lot + '</span><span class="chev" aria-hidden="true"></span></button></h3><div class="tdb-sc" id="tdb-c-' + cle + '">' + (note ? '<p class="tdb-note">' + note + "</p>" : "") + corps + "</div></section>";
   };
 
+  /* ---------- Deux vues : le concours et la salle d'arcade (choix du pharmacien, 31 décembre) ---------- */
+  const OUVRE_ARC = "2027-01-06"; // jour d'ouverture de la salle : la vue arcade s'affiche d'office à partir de là, sauf choix gardé sur l'appareil
+  const vues = () => '<div class="ta-vues" role="group" aria-label="Vue du tableau">' + [["concours", "Concours de Noël", "portes, joueurs, votes"], ["arcade", "Salle d'arcade", "bornes, équipe entière"]].map(x => '<button type="button" data-volet="' + x[0] + '" aria-pressed="' + (volet === x[0]) + '">' + x[1] + "<small>" + x[2] + "</small></button>").join("") + "</div>";
+  const sommaire = () => '<nav class="tdb-somm" aria-label="Sommaire du tableau">' + SOMM.map(x => '<a href="#tdb-s-' + x[0] + '" data-go="' + x[0] + '"><i aria-hidden="true"' + avecIcone(x[0]) + ">" + x[1] + "</i>" + h(x[2]) + "</a>").join("")
+    + '<span class="tdb-somm-a"><button type="button" data-a="replier">Tout replier</button><button type="button" data-a="deplier">Tout déplier</button></span></nav>';
+  const barre = (resume, corps) => '<div class="tdb-filtres' + (filtresOuverts ? "" : " replie") + '"><button type="button" class="tdb-fbtn" data-a="filtres" aria-expanded="' + filtresOuverts + '" aria-controls="tdbF1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5h17l-6.5 7.5v5.5l-4 2v-7.5z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><b>Filtres</b><span class="tdb-fres">' + h(resume) + '</span><span class="chev" aria-hidden="true"></span></button>' + corps;
+  const brancher = (id, ev, f) => { const x = racine.querySelector("#" + id); if (x) x.addEventListener(ev, () => f(x)); };
+  const refaire = () => { garderPrefs(); garderPlace(() => rendu(false)); };
+  function changerVue(v) { if (v === volet) return; volet = v; garderPrefs(); rendu(false); const b = racine.querySelector('[data-volet="' + v + '"]'); if (b) b.focus({ preventScroll: true }); }
+  function renduArcade(anim) {
+    const auj = donnees.auj, P = bornes(OUVRE_ARC), L = PERIODES.filter(x => x[0] !== "dec" || periode === "dec").map(x => (x[0] === "tout" ? ["tout", "Depuis l'ouverture"] : x));
+    SOMM = []; vue = null;
+    const sections = arc ? arc.sections(arcade, P, 0, auj) : sec("🕹️", "Salle d'arcade", "", '<p class="tdb-off">Cette vue n\'a pas pu se charger. Fermez le tableau et rechargez la page.</p>', 0, "a-bornes");
+    // Emplacement prévu : section « Tournois de l'arcade » (session tournois), à ajouter à la suite de « sections », même sans aucune partie.
+    const c = corps(); c.classList.toggle("tdb-anim", Boolean(anim));
+    c.innerHTML = vues() + barre((L.find(x => x[0] === periode) || L[0])[1] + (periode === "perso" ? " : " + plage(P) : ""), '<div class="tdb-f1" id="tdbF1"><label class="tdb-per">Période <select id="tdbPer">' + L.map(x => '<option value="' + x[0] + '"' + (x[0] === periode ? " selected" : "") + ">" + x[1] + "</option>").join("") + "</select></label>"
+      + (periode === "perso" ? '<span class="tdb-dates"><label>du <input type="date" id="tdbDu" value="' + P.a + '" max="' + auj + '"></label> <label>au <input type="date" id="tdbAu" value="' + P.b + '" max="' + auj + '"></label></span>' : "") + "</div>" + sommaire() + "</div>") + sections;
+    brancher("tdbPer", "change", x => { periode = x.value; if (periode === "perso" && !du) { du = P.a; au = P.b; } refaire(); });
+    [["tdbDu", v => { du = v; }], ["tdbAu", v => { au = v; }]].forEach(([id, f]) => brancher(id, "change", x => { if (ISO.test(x.value)) { f(x.value); refaire(); } }));
+    if (arc) arc.brancher(racine);
+    racine.querySelector(".tdb-sous").textContent = "Salle d'arcade · chiffres d'équipe, aucun nom · " + (P.a === P.b ? date(P.a) : "du " + date(P.a) + " au " + date(P.b));
+    remplirSections();
+  }
+
   function rendu(anim) {
+    if (volet === "arcade") return renduArcade(anim);
     const D = donnees;
     if (!D.groupes.restreint) groupeVu = "principal";
     const S = selection(), JA = D.journal && D.journal.jours ? D.journal.jours : [];
@@ -917,7 +926,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
 
     // Barre des filtres, puis le sommaire (placé à la fin, quand on connaît les sections).
     const resume = [D.groupes.restreint ? (GROUPES.find(x => x[0] === groupeVu) || [, ""])[1] : "Principal", periode === "perso" ? plage(P) : (PERIODES.find(x => x[0] === periode) || [, ""])[1], P.avant ? "vs " + plage(P.avant) : "", aMoi() ? (avecMoi ? "avec mon profil" : "sans mon profil") : ""].filter(Boolean).join(" · ");
-    s += '<div class="tdb-filtres' + (filtresOuverts ? "" : " replie") + '"><button type="button" class="tdb-fbtn" data-a="filtres" aria-expanded="' + filtresOuverts + '" aria-controls="tdbF1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5h17l-6.5 7.5v5.5l-4 2v-7.5z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><b>Filtres</b><span class="tdb-fres">' + h(resume) + '</span><span class="chev" aria-hidden="true"></span></button><div class="tdb-f1" id="tdbF1">'
+    s += vues() + barre(resume, '<div class="tdb-f1" id="tdbF1">'
       + (D.groupes.restreint ? seg("data-gr", GROUPES, groupeVu, "Groupe") : '<span class="tdb-pastille">Groupe principal</span>')
       + '<label class="tdb-per">Période <select id="tdbPer">' + PERIODES.map(x => '<option value="' + x[0] + '"' + (x[0] === periode ? " selected" : "") + ">" + x[1] + "</option>").join("") + "</select></label>"
       + (periode === "perso" ? '<span class="tdb-dates"><label>du <input type="date" id="tdbDu" value="' + P.a + '" max="' + D.auj + '"></label> <label>au <input type="date" id="tdbAu" value="' + P.b + '" max="' + D.auj + '"></label></span>' : "")
@@ -926,7 +935,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
       + (aMoi() ? '<label class="tdb-case tdb-moi" title="Décochée : votre fiche, votre vote et votre nom dans la liste sont sortis des statistiques. Les compteurs sans nom du journal (appareils non identifiés, heures de connexion) gardent vos visites."><input type="checkbox" id="tdbMoi"' + (avecMoi ? " checked" : "") + "> Compter mon profil</label>" : "")
       + "</div>"
       + '<p class="tdb-cmp">' + (P.a === P.b ? jourSem(P.a) + " " + date(P.a) : "du " + date(P.a) + " au " + date(P.b)) + " · " + pl(P.n, "jour", "jours") + (P.avant ? " · comparé au " + plage(P.avant) : cmp !== "aucune" && periode === "tout" && cmp !== "perso" ? " · pas de comparaison « depuis le début »" : cmp === "perso" ? " · choisissez les dates de comparaison" : "") + (aMoi() ? (avecMoi ? " · votre profil compté" : " · sans votre profil") : "") + "</p>"
-      + "%%SOMMAIRE%%</div>";
+      + "%%SOMMAIRE%%</div>");
 
     // Bulletin du lot : la période en une phrase.
     const pic = PJ.reduce((a, x) => (x.n > (a ? a.n : 0) ? x : a), null);
@@ -1092,7 +1101,6 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
 
     // Pharmadoku et blind test (demande du pharmacien, 21 décembre).
     s += pharmadoku(F, P, inscritsFin, i++) + blind(F, P, inscritsFin, i++);
-    if (arcade) s += sectionArcade(P, i++);
 
     // Joueurs (nominatif) : recherche, brigade, actifs seulement, tri ; une ligne ouvre la fiche du joueur.
     const cles = { presence: "jours de présence", connexions: "connexions", actions: "actions", portes: "portes", note: "note moyenne", pharmadoku: "grilles de Pharmadoku justes", blind: "airs reconnus au blind test", derniere: "dernière activité", nom: "nom" };
@@ -1115,16 +1123,12 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     if (S.nonInscrits.length) s += sec("📋", "Pas encore inscrits", pl(S.nonInscrits.length, "nom de la liste", "noms de la liste") + " sans fiche (" + nom(groupeVu) + ").", '<ul class="tdb-puces">' + S.nonInscrits.map(n => "<li>" + h(n) + "</li>").join("") + "</ul>", i++, "attente");
 
     // Sommaire : une pastille par section, puis tout replier ou tout déplier.
-    s = s.replace("%%SOMMAIRE%%", '<nav class="tdb-somm" aria-label="Sommaire du tableau">' + SOMM.map(x => '<a href="#tdb-s-' + x[0] + '" data-go="' + x[0] + '"><i aria-hidden="true"' + avecIcone(x[0]) + ">" + x[1] + "</i>" + h(x[2]) + "</a>").join("")
-      + '<span class="tdb-somm-a"><button type="button" data-a="replier">Tout replier</button><button type="button" data-a="deplier">Tout déplier</button></span></nav>');
+    s = s.replace("%%SOMMAIRE%%", sommaire());
 
     vue = { F, P, D, journal, S, debut };
     const c = corps();
     c.classList.toggle("tdb-anim", Boolean(anim));
     c.innerHTML = s;
-    const brancher = (id, ev, f) => { const x = racine.querySelector("#" + id); if (x) x.addEventListener(ev, () => f(x)); };
-    const refaire = () => { garderPrefs(); garderPlace(() => rendu(false)); };
-    brancher("tdbArc", "change", x => { arcB = x.value; refaire(); });
     brancher("tdbTri", "change", x => { tri = x.value; refaire(); });
     brancher("tdbPer", "change", x => { periode = x.value; if (periode === "perso" && !du) { du = P.a; au = P.b; } refaire(); });
     brancher("tdbCmp", "change", x => { cmp = x.value; if (cmp === "perso" && !cdu) { const Q = P.avant || { a: ajoute(P.a, -P.n), b: ajoute(P.a, -1) }; cdu = Q.a; cau = Q.b; } refaire(); });
@@ -1436,7 +1440,9 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
     if (r && r.status === 401) { code = ""; return porte("Code inconnu.", true); }
     if (r && r.status === 403) { code = ""; return porte("Ce profil n'ouvre pas le tableau : connectez-vous avec le profil de l'administrateur.", true); }
     if (!r || !r.ok || !j) return porte(r && r.status === 503 ? (j && j.error === "profil-config" ? "Profil de l'administrateur pas encore déclaré sur le serveur (variable ADMIN_JOUEUR)." : "Le serveur du tableau n'est pas configuré.") : "Le serveur ne répond pas. Réessayez dans un instant.", true);
-    code = c; donnees = j; profilVu = simple(P.prenom); cacheJ = new Map(); arcade = await lireArcade(c); if (!racine) return;
+    code = c; donnees = j; profilVu = simple(P.prenom); cacheJ = new Map(); [arcade] = await Promise.all([lireArcade(c), charge("PharmacoTableauArcade", "tableau-arcade.js")]); if (!racine) return;
+    if (!arc && window.PharmacoTableauArcade) arc = window.PharmacoTableauArcade({ h, nb, pl, pc, dec, sec, tip, colonnes, repere, barresH, suite, court, date, simple, dans, panneau, aller });
+    if (!volet) volet = donnees.auj >= OUVRE_ARC ? "arcade" : "concours";
     try { localStorage.setItem(TEMOIN, profilVu); } catch (e) {}
     window.dispatchEvent(new Event("pm-tdb"));
     rendu(anim);
@@ -1485,6 +1491,8 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
       if (feuille && !feuille.hidden && !t.closest(".tdb-feuille,.tdb-sect")) fermerSections(false);
       if (filtresOuverts && !t.closest(".tdb-filtres")) { const f = racine.querySelector(".tdb-filtres"), fb = f && f.querySelector(".tdb-fbtn"); if (fb && getComputedStyle(fb).display !== "none") { filtresOuverts = false; f.classList.add("replie"); fb.setAttribute("aria-expanded", "false"); } }
       const ab = t.closest("[data-ini]"); if (ab) { const x = racine.querySelector("#tdbIni"); x.value = ab.dataset.ini; x.focus(); return; }
+      const vo = t.closest("[data-volet]"); if (vo) return changerVue(vo.dataset.volet);
+      if (volet === "arcade" && arc && arc.clic(t)) return;
       const pli = t.closest("[data-pli]");
       if (pli) return basculer(pli.getAttribute("data-pli"));
       const fi = t.closest("[data-fiche]");
