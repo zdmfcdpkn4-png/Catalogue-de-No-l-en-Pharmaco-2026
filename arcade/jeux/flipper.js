@@ -224,12 +224,13 @@
   const palier = g => 1150 * (1 - Math.exp(-g)) + 170 * g, AVANCE = 250;
   const PART4 = [1, 1, 1, 1, 1, 1, 1, 0.9, 0.62]; // passé la troisième étoile (2 000), la part des points qui compte encore, par niveau : la quatrième se mérite
   const freinee = (n, y) => y > 2000 ? 2000 + (y - 2000) * (PART4[n] || 1) : y;
-  // Ce que vaut la partie, avant arrondi : sous 1 000 tant que la mission n'est pas remplie ; ensuite la mission, l'avance sur le chrono et le butin.
-  const vaudrait = s => s.p.coef * (s.reussi ? freinee(2 * s.p.coef - 2, 1000 + s.avanceP + palier(Math.pow(s.surplus / unite(s.p)[0], unite(s.p)[1]))) : 640 * avance(s) + 280 * (1 - Math.exp(-s.pts * 0.12 / 280)));
-  // Le score avance par dizaines entières ; un choc qui rapporte vaut au moins 10 points, repris sur la suite (touche : l'avance permise, plus large pour un tir annoncé que pour un simple bouchon).
+  // Ce que vaut la partie, avant arrondi : tant que la mission n'est pas remplie, les neuf dixièmes de ce que vaudrait la table finie à cet instant, au prorata de la mission (une table manquée de peu vaut presque une table réussie de peu), et les chocs un peu ; ensuite la mission, l'avance sur le chrono et le butin.
+  const avanceDe = (s, r) => AVANCE * Math.max(0, Math.min(1, 1.25 * r / s.p.temps)), PART = 0.9;
+  const vaudrait = s => { const a = avance(s), v = freinee(2 * s.p.coef - 2, 1000 + (s.reussi ? s.avanceP : avanceDe(s, s.reste)) + palier(Math.pow(s.surplus / unite(s.p)[0], unite(s.p)[1]))); return s.p.coef * (s.reussi ? v : PART * a * v + (1 - a) * 280 * (1 - Math.exp(-s.pts * 0.12 / 280))); };
+  // Le score avance à l'unité près ; un choc qui rapporte vaut au moins 10 points, repris sur la suite (touche : l'avance permise, plus large pour un tir annoncé que pour un simple bouchon).
   function verser(s, touche) {
-    const c = s.p.coef, e = vaudrait(s) - s.sc; let g = Math.floor(e / 10 + 1e-6) * 10; if (g < 10) g = touche && e > -touche * c ? 10 : 0;
-    g = Math.max(0, Math.min(g, (s.reussi ? 3000 : 990) * c - s.sc)); s.sc += g; return g;
+    const c = s.p.coef, e = vaudrait(s) - s.sc; let g = Math.floor(e + 1e-6); if (g < 10) g = touche && e > -touche * c ? 10 : 0;
+    g = Math.max(0, Math.min(g, 3000 * c - s.sc)); s.sc += g; return g;
   }
   const score = s => s.sc, net = s => s.sc - s.primes;                          // net : le score sans les primes de mission, pour l'étiquette d'un tir qui la remplit
   const enJeu = s => s.billes.filter(b => !b.bloquee).length;
@@ -241,7 +242,7 @@
         s.st.missions++; s.reste = Math.min(s.reste + RF.prime, s.p.temps + 10); if (!s.faits.every((v, j) => v >= s.p.missions[j][1])) evt(s, "mission", x, y, g);
         if (!s.reussi && s.faits.every((v, j) => v >= s.p.missions[j][1])) {
           // La prime entière de la mission, l'avance sur le chrono, puis la même prolongation pour tous, plus longue à chaque niveau.
-          const o = 1000 * s.p.coef - s.sc, r = s.reste - RF.prime; s.reussi = true; s.sc += o; s.avanceP = AVANCE * Math.max(0, Math.min(1, 1.25 * r / s.p.temps)); const a = verser(s); s.primes += o + a;
+          let o = Math.max(0, Math.ceil(1000 * s.p.coef) - s.sc); const r = s.reste - RF.prime; s.reussi = true; s.sc += o; s.avanceP = avanceDe(s, r); let a = verser(s); s.primes += o + a; if (!o) { o = a; a = 0; }
           s.reste = s.p.sup; s.filetT = Math.max(s.filetT, 5); evt(s, "reussi", x, y, [o, a]);
         }
       }
@@ -1058,7 +1059,7 @@ e(-9, r * 0.86, teinte(c, -0.35)); e(-10.5, r * 0.84, c); });
       choc: e => { gerbe(e.x, e.y, Math.min(8, 2 + e.v), 90); if (horl - tic > 0.09) { tic = horl; vib("tic"); if (e.v < 9) son(e.v - 1); } },
       servie: () => {}, lance: () => vib("coup"),
       filet: () => { annoncer(s.multi ? "Bille sauvée" : "Le filet la rattrape", "#8FC7E8"); vib("ok"); }, perdue: () => { annoncer(s.reussi ? "Bille perdue" : s.stock > 0 ? "Bille perdue" : "Plus de bille", O); vib("rate"); },
-      mission: e => { bulle(e.x, e.y, "Mission remplie, +10 s", "#7BE0B0"); vib("ok"); }, reussi: e => { annoncer("Mission accomplie +" + e.v[0], "#7BE0B0"); if (e.v[1]) bulle(AXE, 300, "Avance et premiers tirs +" + e.v[1], "#7BE0B0"); vib("bravo"); gerbe(AXE, 250, 40, 260); eclat(AXE, 391, "#7BE0B0", 1.1); },
+      mission: e => { bulle(e.x, e.y, "Mission remplie, +10 s", "#7BE0B0"); vib("ok"); }, reussi: e => { annoncer("Mission accomplie" + (e.v[0] ? " +" + e.v[0] : ""), "#7BE0B0"); if (e.v[1]) bulle(AXE, 300, "Avance et premiers tirs +" + e.v[1], "#7BE0B0"); vib("bravo"); gerbe(AXE, 250, 40, 260); eclat(AXE, 391, "#7BE0B0", 1.1); },
       porte: e => { vib("tic"); gerbe(e.x, e.y, 3, 70); }, bascule: () => vib("tic"), portes: e => { annoncer("Toutes les portes : +" + e.v, "#7BE0B0"); vib("ok"); gerbe(e.x, e.y, 18, 160); }, etiq: e => bulle(e.x, e.y, "Étiquetée +" + e.v, CR), lot: e => { annoncer("Lot étiqueté : +" + e.v); gerbe(e.x, e.y, 20, 170); }, rang: e => { annoncer("Rayon vidé : +" + e.v); vib("ok"); gerbe(e.x, e.y, 20, 170); },
       cible: e => gerbe(e.x, e.y, 5, 110), rampe: e => { eclat(e.x, e.y, "#8FE0E8", 0.7); annoncer("Rampe : +" + e.v, "#8FE0E8"); vib("ok"); }, charge: e => { annoncer("Bille logée, " + e.v[0] + " sur " + e.v[1] + " : +" + e.v[2], P); vib("coup"); son(e.v[0] * 2); }, verrou: e => { if (e.v[0] < e.v[1]) annoncer("Rampe " + e.v[0] + " sur " + e.v[1], P); }, multi: () => { annoncer("Multibille !", P); vib("bravo"); eclat(AXE, 150, P, 1); if (!calme) secousse = 0.25; },
       jackpot: e => { const n = ["", "Jackpot", "Double jackpot", "Triple jackpot"][e.v[1]]; bulle(e.x, e.y, "+" + e.v[0], Y); annoncer(n + " +" + e.v[0], Y); vib("bravo"); gerbe(e.x, e.y, 26, 210); eclat(e.x, e.y, Y, 0.8); son(3 + 2 * e.v[1]); geler(0.045); },
