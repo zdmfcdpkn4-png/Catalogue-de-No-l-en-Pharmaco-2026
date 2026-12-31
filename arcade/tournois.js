@@ -36,7 +36,7 @@ window.PharmacoTournois = function (tete, salle, scores) {
     let p = "", b = "", ph = "";
     if (t.phase === "inscriptions") {
       ph = "Inscriptions ouvertes"; p = "Des poules à partir du " + jour(t.d) + ", puis une élimination directe. Trois essais par épreuve, quand vous voulez. " + (t.n ? "Déjà " + s(t.n, "inscrit") + "." : "Soyez la première inscription.");
-      b = !moi() ? '<a class="tn-j" href="#pharmacomeeple">Me connecter pour m\'inscrire</a>' : t.moi ? '<span class="tn-in">Vous êtes inscrit au tournoi</span>' + bt("desister", t.id, "Me retirer", "tn-c") : bt("inscrire", t.id, "Je m'inscris");
+      b = !moi() ? '<a class="tn-j" href="#pharmacomeeple">Me connecter pour m\'inscrire</a>' : t.moi ? '<span class="tn-in">Vous participez au tournoi</span>' + bt("desister", t.id, "Me retirer", "tn-c") : bt("inscrire", t.id, "Je m'inscris");
     } else if (t.phase === "poules") { ph = "Phase de poules"; p = t.moi ? "Jouez " + (t.bornes.length > 1 ? "les " + t.bornes.length + " bornes" : "la borne") + " jusqu'au " + jour(t.finP) + " au soir." : "Poules jusqu'au " + jour(t.finP) + "."; }
     else if (t.phase === "tour") {
       const T = t.tours ? t.tours[t.t] : t.tour, d = T.m && T.m.find(x => x.moi); ph = T.nom;
