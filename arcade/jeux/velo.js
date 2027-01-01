@@ -331,10 +331,11 @@
   function solder(s, T1) {
     const p = s.p;
     const G = s.gains, e = n => n + (n > 1 ? "e" : "er"), vg = v => v.toFixed(2).replace(".", ","), plus = (mot, x) => { if (x > 0) { const g = encaisser(s, x); if (g) G.push([mot, g]); } };
+    const file = p.type === "equipe" ? 320 : 0; // en équipe, la file fait le temps à elle quatre : une part du chrono passe au braquet, qui ne dépend que de vous
     const [rg, rt, rb] = REF[p.i], du = v => .8 + .2 * v, part = 100 * s.bonB / Math.max(.1, s.roule), net = Math.round(part); acquerir(s, p.tq ? "Temps tenu" : p.type === "crit" ? "Objectif : " + p.but + " points" : "Objectif : dans les " + p.but);
-    if (p.tq) plus(vg(p.tq - T1) + " s d'avance", (BAR.place + BAR.chrono + BAR.bras) * (.45 + .55 * avance(s))); else plus(p.type === "crit" ? s.pts + " points de sprint" : e(s.place) + " de l'étape", BAR.place * du(avance(s)));
+    if (p.tq) plus(vg(p.tq - T1) + " s d'avance", (BAR.place + BAR.chrono + BAR.bras - file) * (.45 + .55 * avance(s))); else plus(p.type === "crit" ? s.pts + " points de sprint" : e(s.place) + " de l'étape", BAR.place * du(avance(s)));
     if (!p.tq) plus("Chrono : " + vg(T1) + " s", (BAR.chrono + (p.tr[p.tr.length - 1][1] >= 3 ? BAR.bras : 0)) * borne(1 - (T1 - rt) / (.06 * rt), 0, 1.4)); /* au sommet, personne ne lève les bras : le chrono le paie */ const u = Math.min(1, s.style / rg); plus("Beaux gestes : " + Math.round(100 * u) + " %", (BAR.soin + (p.fixe ? BAR.braquet : 0)) * borne((u - .5) / .5, 0, 1));
-    if (!p.fixe) plus("Bon braquet : " + net + " % du temps", BAR.braquet * borne((part / 100 / rb - .4) / .6, 0, 1)); const q = Math.max(0, s.ecarts - (REF[p.i][3] || 0)); plus(q ? pl(q, "petit écart", "petits écarts") : "Conduite propre", BAR.net[q] || 0); if (s.bras) plus("Bras levés", BAR.bras);
+    if (!p.fixe) plus("Bon braquet : " + net + " % du temps", (BAR.braquet + file) * borne((part / 100 / rb - .4) / .6, 0, 1)); const q = Math.max(0, s.ecarts - (REF[p.i][3] || 0)); plus(q ? pl(q, "petit écart", "petits écarts") : "Conduite propre", BAR.net[q] || 0); if (s.bras) plus("Bras levés", BAR.bras);
   }
   // Ce que l'arrivée paie vraiment : chaque ligne garde sa part de ce qui restait à verser ; leur somme est exactement ce que gagne le score.
   function repartir(s) { const tot = s.gains.reduce((a, x) => a + x[1], 0), du = crediter(s, 0); let r = du; s.gains.forEach((x, i) => { const v = i === s.gains.length - 1 ? r : Math.min(r, Math.round(du * x[1] / (tot || 1))); x[1] = v; r -= v; }); s.gains = s.gains.filter(x => x[1] > 0); }

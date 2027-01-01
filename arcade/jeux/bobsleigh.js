@@ -153,7 +153,7 @@
     const T = tour(n), S = { n, T, h: hasard((graine || 1) * 7919 + n * 31), t: 0, tot: 0, temps: [], evt: [], msg: "", msgT: -9, msgC: 0, fini: false, reussi: false, eu: { r: 0, s: 0, l: 0, c: 0, e: 0 }, pris: 0, prime: 0, frot: 0, chutes: 0, serie: 0, qp: [], onl: 0, onT: 0, ecS: 0, caisse: 0, vu: 0, resteP: 0, acquis: false, gains: [], bon: 0, retards: retards || [], cal: 0, turbo: 0, mu: elan ? 1.5 : 1, just: 0, canons: 0, stats: { virages: 0, dores: 0, serie: 0, poussees: 0, pointe: 0, retournes: 0 } };
     S.obj = T.ms.reduce((a, M, i) => a + refs(T, i), 0); S.coef = 1 + S.n / 2; S.ref = null; S.guide = seul ? null : guide(T);
     if (T.riv) S.riv = RIVAUX.map(r => ({ nom: r.nom, c: r.c, t: T.ms.map((M, i) => refs(T, i) * T.riv * r.d * (1 + (S.h() - 0.5) * 0.008)) }));
-    S.rail = [4, 3, 2.2, 2.5, 0.4, 0.4, 0.6, 0.35, 0.22, 0.36][n] || 0; S.tol = REG.tol * ([1.9, 1.6, 1.5, 1.2][n] || 1); S.aide = n < 4 ? 17 : n < 6 ? 28 : Math.max(0, 17 - 1.35 * n); caler(S); descente(S, 0); S.phase = "fiche"; return S;
+    S.rail = [4, 3, 2.2, 2.5, 1.5, 1.4, 1.8, 0.6, 0.7, 0.6][n] || 0; S.tol = REG.tol * ([1.9, 1.6, 1.5, 1.2, 1.1, 1.2, 1.2, 1, 1.05, 1.05][n] || 1); S.aide = n < 4 ? 17 : n < 6 ? 28 : Math.max(0, 17 - 1.35 * n); caler(S); descente(S, 0); S.phase = "fiche"; return S;
   }
   // Le multiplicateur monte d'un demi-point à chaque geste parfait de suite (virage doré, départ canon), de x1 à x4 ; un choc lui retire un point et demi.
   const monter05 = m => Math.min(4, m + 0.5), baisser = s => { s.mu = Math.max(1, s.mu - 1.5); }, dernier = (T, i, j, v) => i === T.ms.length - 1 && j >= v - 2, CHUTE = 1.5, SEUL = 6, TENU = [0.25, 0.2, 0.35], SUBI = 0.75, CONTRE = [0, 0, 0.92, 0.85, 0.78];
