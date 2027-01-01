@@ -16,17 +16,17 @@ const J = PharmacoArcadeNiveaux.gelule._coeur, { REG } = J;
 let g = 11; const alea = () => { g = (g + 0x6D2B79F5) | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, gauss = () => (alea() + alea() + alea() + alea() - 2) * 1.732;
 // Un joueur : ecart : erreur de placement (unités du tunnel) ; retard : temps de réaction (s) ; vue : avance avec laquelle il s'engage (s) ; main : vitesse
 // du doigt ; temps : erreur d'instant à l'ouverture (s) ; piege : part des pièges où il tombe ; oubli : part des étapes mal lues ; courant : part du
-// courant qu'il oublie de compenser ; bord : sait jouer sur l'allure devant les valves.
+// courant qu'il oublie de compenser ; bord : sait jouer sur l'allure devant les valves ; turbo : secondes qu'il met à lancer la réserve une fois pleine (TURBO=non : personne ne s'en sert).
 const PROFILS = {
-  expert: { ecart: 0.08, retard: 0.06, vue: 1.15, main: 11, temps: 0.03, piege: 0.01, oubli: 0.005, courant: 0.06, bord: 0.9 },
-  adroit: { ecart: 0.17, retard: 0.1, vue: 1.05, main: 9, temps: 0.06, piege: 0.03, oubli: 0.02, courant: 0.15, bord: 0.7 },
-  moyen: { ecart: 0.33, retard: 0.18, vue: 0.85, main: 6.5, temps: 0.13, piege: 0.12, oubli: 0.07, courant: 0.4, bord: 0.2 },
-  maladroit: { ecart: 0.47, retard: 0.27, vue: 0.72, main: 5, temps: 0.2, piege: 0.27, oubli: 0.14, courant: 0.7, bord: 0 },
+  expert: { ecart: 0.08, retard: 0.06, vue: 1.15, main: 11, temps: 0.03, piege: 0.01, oubli: 0.005, courant: 0.06, bord: 0.9, turbo: 0.1 },
+  adroit: { ecart: 0.17, retard: 0.1, vue: 1.05, main: 9, temps: 0.06, piege: 0.03, oubli: 0.02, courant: 0.15, bord: 0.7, turbo: 0.8 },
+  moyen: { ecart: 0.33, retard: 0.18, vue: 0.85, main: 6.5, temps: 0.13, piege: 0.12, oubli: 0.07, courant: 0.4, bord: 0.2, turbo: 2.5 },
+  maladroit: { ecart: 0.47, retard: 0.27, vue: 0.72, main: 5, temps: 0.2, piege: 0.27, oubli: 0.14, courant: 0.7, bord: 0, turbo: 5 },
   // Le pouce réel, durci d'après l'essai du pharmacien du 27 décembre (« beaucoup trop dur dès le premier niveau », là où le moyen simulé réussissait toujours) : il regarde un anneau à la fois,
   // le découvre 0,3 à 0,5 s après avoir passé le précédent (GENE=0.35 de plus quand la gélule le cache, comme avant), vise à un quart du rayon près, se corrige une fois, perd un dixième de seconde,
   // ne voit pas une étape sur six, laisse passer une ouverture sur quatre et touche à 0,2 s près.
-  pouce: { ecart: 0.24, rel: 0.25, retard: 0.1, decouvre: [0.3 + +(process.env.GENE || 0), 0.5 + +(process.env.GENE || 0)], vue: 9, main: 3.6, temps: 0.2, piege: 0.25, oubli: 0.17, oubliz: 0.25, courant: 0.7, bord: 0 },
-  parfait: { ecart: 0, retard: 0, vue: 1.3, main: 14, temps: 0, piege: 0, oubli: 0, courant: 0, bord: 0 },
+  pouce: { ecart: 0.24, rel: 0.25, retard: 0.1, decouvre: [0.3 + +(process.env.GENE || 0), 0.5 + +(process.env.GENE || 0)], vue: 9, main: 3.6, temps: 0.2, piege: 0.25, oubli: 0.17, oubliz: 0.25, courant: 0.7, bord: 0, turbo: 3 },
+  parfait: { ecart: 0, retard: 0, vue: 1.3, main: 14, temps: 0, piege: 0, oubli: 0, courant: 0, bord: 0, turbo: 0 },
 };
 // La place à viser pour un élément, vue par le joueur.
 function place(s, e, p, E, tm) {
@@ -54,6 +54,7 @@ function partie(p, n, graine, forme, q0) {
       let vis = null; while (file.length && file[0][0] <= s.t) vis = file.shift(); if (vis) s.vis = vis;
       if (s.vis) { const dx = s.vis[1] - s.tx, dy = s.vis[2] - s.ty, l = Math.hypot(dx, dy), q = Math.min(l, p.main / 30); if (l > 0.01) { s.tx += dx / l * q; s.ty += dy / l * q; } }
     }
+    if (s.res >= 1 && process.env.TURBO !== 'non') { if (s.tq === undefined) s.tq = s.t + p.turbo * (0.6 + 0.8 * alea()); if (s.t >= s.tq) { J.turbo(s); s.tq = undefined; } }
     if (s.bul > 0 && s.t - s.ev.t0 > 1 + p.retard * 4) J.ouvrir(s);
     const z = J.zoneIci(s, s.d); if (z) { const E = er(z); if (!E.tape && !(E.oubli && z.ok) && (z.ok || E.piege) && s.d >= z.c + E.t * s.v * (z.gloire ? 0.8 : 1)) { E.tape = 1; J.ouvrir(s); } }
     J.pas(s, 1 / 60); if (s.evt.some(e => e[0] === 'choc')) { const e = s.E.find(e => e.touche && !e.dit); if (e) e.dit = 1; (s.motsChoc = s.motsChoc || []).push(s.msg + ' x ' + s.x.toFixed(2) + ' ' + s.y.toFixed(2) + (e ? ' ' + (e.k || e.g) + ' passage ' + e.px.toFixed(2) + ' ' + e.py.toFixed(2) + ' rencontre ' + (e.m - s.d).toFixed(1) : '')); } for (const e of s.evt) if (e[0] === 'pts') { const B = s.seaux = s.seaux || {}, b = B[e[1]] = (B[e[1]] || 0) + e[2]; if (e[5] && e[1] !== 'arrivee') { s.mots = (s.mots || 0) + 1; if (b < 10 - 1e-6) (s.muets = s.muets || []).push(e[5] + ' ' + b.toFixed(1)); B[e[1]] = b % 10; } } s.evt.length = 0;
@@ -65,7 +66,7 @@ const forme = () => Math.max(0.6, 1 + gauss() * 0.17), MODE = process.argv[2];
 function triche(m, n, graine) {
   const s = J.creer(n, graine), R = s.T.R; J.partir(s); let q = 0, dx = 0, dy = 0;
   while (!s.fini && s.t < 400) {
-    if (s.t >= q) { q = s.t + [0.12, 0.25, 0.15, 0.12, 9e9, 1][m] * (m === 1 ? 1 : 0.5 + alea()); if (m === 0) { s.tx += gauss() * 0.7; s.ty += gauss() * 0.7; if (alea() < 0.5) J.ouvrir(s); } if (m === 1) J.ouvrir(s); if (m === 2) { s.tx = (alea() * 2 - 1) * R; s.ty = (alea() * 2 - 1) * R; if (alea() < 0.4) J.ouvrir(s); } if (m === 3) { dx = Math.floor(alea() * 3) - 1; dy = Math.floor(alea() * 3) - 1; if (alea() < 0.3) J.ouvrir(s); } }
+    if (s.t >= q) { q = s.t + [0.12, 0.25, 0.15, 0.12, 9e9, 1][m] * (m === 1 ? 1 : 0.5 + alea()); if (m === 0) { s.tx += gauss() * 0.7; s.ty += gauss() * 0.7; if (alea() < 0.5) J.ouvrir(s); if (alea() < 0.05) J.turbo(s); } if (m === 1) J.ouvrir(s); if (m === 2) { s.tx = (alea() * 2 - 1) * R; s.ty = (alea() * 2 - 1) * R; if (alea() < 0.4) J.ouvrir(s); } if (m === 3) { dx = Math.floor(alea() * 3) - 1; dy = Math.floor(alea() * 3) - 1; if (alea() < 0.3) J.ouvrir(s); } }
     if (m === 3) { s.tx += dx * 4.5 / 60; s.ty += dy * 4.5 / 60; } if (m === 5) { s.tx = R * 0.55 * Math.cos(s.t * 3); s.ty = R * 0.55 * Math.sin(s.t * 3); }
     J.pas(s, 1 / 60); s.evt.length = 0;
   }
@@ -96,7 +97,7 @@ if (MODE === 'parfait') {
 } else if (MODE === 'passage') {
   const K = +(process.argv[3] || 60); let ch = 0, brule = 0, pire = {}, tot = 0, court = 0, pts = 0; const [de, a] = (process.argv[4] || '1-24').split('-'); for (let n = de - 1; n < a; n++) for (let i = 0; i < K; i++) { const s = J.creer(n, 3 + i * 29); const q = partie(PROFILS.parfait, n, 3 + i * 29, 1); tot++; pts += J.score(q) / (1 + n / 2); ch += q.chocs; if (process.env.VOIR && q.chocs) console.log(n + 1, i, q.motsChoc); if (q.chocs) pire[n + 1] = (pire[n + 1] || 0) + q.chocs; if (q.env < 99.9 && !q.chocs) brule++; if (!q.reussi) { court++; pire['r' + (n + 1)] = (pire['r' + (n + 1)] || 0) + 1; } } console.log(tot + ' tracés, pilote parfait : score moyen ramené au niveau 1 ' + Math.round(pts / tot) + ', ' + ch + ' chocs, ' + brule + ' brûlures, ' + court + ' échecs', JSON.stringify(pire)); process.exit(ch + court > 0 ? 1 : 0);
 } else if (MODE === 'bloque') {
-  const K = +(process.argv[3] || 600); let mal = 0, long = 0, arret = 0; for (let i = 0; i < K; i++) { const s = J.creer(i % 24, 5 + i * 7), R = s.T.R; J.partir(s); while (!s.fini && s.t < 400) { if (alea() < 0.08) { s.tx = (alea() * 4 - 2) * R; s.ty = (alea() * 4 - 2) * R; } if (alea() < 0.02) J.ouvrir(s); s.env = Math.max(s.env, 40); J.pas(s, 1 / 60); s.evt.length = 0; if (s.d > (s.dm || 0) + 0.01) { s.dm = s.d; s.dt = s.t; } arret = Math.max(arret, s.t - (s.dt || 0)); const ex = s.four ? J.ECART(R, s.d - s.four.e.m) : 0; if (![s.x, s.y, s.d, s.v, J.score(s)].every(Number.isFinite) || Math.hypot(s.x, s.y) > R - REG.RC + 0.01 + ex) mal++; } if (s.t >= 400) mal++; long = Math.max(long, s.t); } console.log(K + ' parties au hasard : ' + mal + ' anomalies, plus longue attente sans avancer (hoquet ou rebond) ' + arret.toFixed(1) + ' s, plus longue partie ' + Math.round(long) + ' s'); process.exit(mal || arret > 3 ? 1 : 0);
+  const K = +(process.argv[3] || 600); let mal = 0, long = 0, arret = 0; for (let i = 0; i < K; i++) { const s = J.creer(i % 24, 5 + i * 7), R = s.T.R; J.partir(s); while (!s.fini && s.t < 400) { if (alea() < 0.08) { s.tx = (alea() * 4 - 2) * R; s.ty = (alea() * 4 - 2) * R; } if (alea() < 0.02) J.ouvrir(s); if (alea() < 0.02) J.turbo(s); s.env = Math.max(s.env, 40); J.pas(s, 1 / 60); s.evt.length = 0; if (s.d > (s.dm || 0) + 0.01) { s.dm = s.d; s.dt = s.t; } arret = Math.max(arret, s.t - (s.dt || 0)); const ex = s.four ? J.ECART(R, s.d - s.four.e.m) : 0; if (![s.x, s.y, s.d, s.v, J.score(s)].every(Number.isFinite) || Math.hypot(s.x, s.y) > R - REG.RC + 0.01 + ex) mal++; } if (s.t >= 400) mal++; long = Math.max(long, s.t); } console.log(K + ' parties au hasard : ' + mal + ' anomalies, plus longue attente sans avancer (hoquet ou rebond) ' + arret.toFixed(1) + ' s, plus longue partie ' + Math.round(long) + ' s'); process.exit(mal || arret > 3 ? 1 : 0);
 } else {
   const K = +(MODE || 200);
   for (const nom of ['maladroit', 'moyen', 'adroit']) {
