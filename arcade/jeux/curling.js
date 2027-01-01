@@ -45,7 +45,7 @@
   // pen : la glace penche un peu vers le bord d'où l'on part (m/s²) ; tirer tout droit et laisser faire ne suffit plus.
   // portes : une porte sur la glace, à franchir ; bon : un bonus posé dans la maison, à recouvrir ; or : la troisième pierre du bout compte double ; double : la dernière aussi.
   // ECH : échelle de la part libre par niveau, réglée par curling-etalon.js montee (sans faute vers 2 500). Les cinq dernières valeurs : les étapes de la tournée, qui reviennent en boucle.
-  const ECH = [1.013, 1.033, .992, .948, .984, 1.04, .934, 1.035, 1.06, .982, .953, .977, .965, 1.095, .981, .895, .922];
+  const ECH = [1.013, 1.033, .992, .948, 1.028, 1.04, .934, 1.051, 1.124, .982, .953, .997, 1.004, 1.095, 1.001, .931, .978];
   const BAT = [.6, .58, .56, .55, .54, .53, .52, .51, .5, .49, .48, .47];
   const NIVEAUX = [
     { titre: "L'école de glisse", objectif: but => "Totaliser " + but + " marques en 5 pierres", lieu: "ecole", genre: "cible", pierres: 5, but: 8, tremble: .5, ligne: 1, special: "miroir" },
