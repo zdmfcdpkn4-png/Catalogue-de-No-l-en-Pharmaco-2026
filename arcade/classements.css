@@ -52,3 +52,5 @@
 /* compétitions : l'échelle, une place par ligne (les tournois reprennent le podium) */
 .arc .cla .cl-ec{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}.arc .cla .cl-ec>li{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;min-height:48px;margin:0;padding:4px 12px 4px 9px;border-radius:0;border-top:1px solid rgba(185,166,240,.3)}.cl-ec>li>span:first-child{text-align:center;font-variant-numeric:tabular-nums}.cl-ec b{font:400 1.2rem/1.1 var(--ti)}
 .arc .cla .cl-ec>li.moi{border-radius:10px;color:#2B1400;background:var(--vj,#ECD567);border-color:transparent}.cla .cl-ec>.moi small{color:inherit}
+/* compétitions : meeples et pseudos (arbre.js) */
+.arc .cla .cl-ec>li:has(.tb-av){grid-template-columns:40px 42px 1fr auto}.cl-ec .tb-av{display:block;width:42px;height:42px}.cl-ec .tb-av svg,.cl-pod .tb-av svg{display:block;width:100%;height:100%}.cl-pod .tb-av{display:block;width:clamp(52px,15vw,72px);height:clamp(52px,15vw,72px);margin:0 auto 4px}.cla .cl-pod b.pn{font-size:1.15rem;overflow-wrap:anywhere}

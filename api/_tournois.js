@@ -29,6 +29,10 @@ const ficheDe = (S, uid) => Object.values(S.j).find(f => f.u && f.u === uid) || 
 const rangee = T => T.r || Object.keys(T.i).sort(); // ordre d'entrée dans le tirage ; r le fige quand une place devient anonyme
 const iniDe = (S, T, uid) => { const f = ficheDe(S, uid); return f ? f.i || '???' : '???'; }; // initiales effacées par la modération : plus servies
 
+// Inscriptions : des volontaires seulement (demande du pharmacien, 1er janvier). Elles ferment le soir de cloture(T), c jours avant le premier jour. L'administration
+// invite, chacun répond : T.v { uid: 1 invité, 0 « pas cette fois » } ; seul T.i, rempli par les joueurs eux-mêmes, compte.
+const cloture = T => plus(T.d, -(T.c || 1));
+
 // Meilleurs essais, du plus haut au plus bas ; un essai lancé jamais rendu vaut 0. null : aucun essai lancé.
 const essais = (T, uid, cle) => { const L = T.a && T.a[uid] && T.a[uid][cle]; return L && L.length ? L.map(v => (typeof v === 'number' ? v : 0)).sort((a, b) => b - a) : null; };
 
@@ -50,6 +54,11 @@ function classer(T, P, rangTirage) {
     for (const [u, x] of E) if (x) { const m = M[u]; m.j++; m.s += x[0]; m.d += x[1] || 0; for (const [w, y] of E) if (w !== u) m.v += !y || x[0] > y[0] ? 1 : x[0] === y[0] ? .5 : 0; }
   });
   return L.sort((a, b) => b.v - a.v || b.s - a.s || b.d - a.d || rangTirage(a.u) - rangTirage(b.u));
+}
+// Une poule en grille : bornes gagnées par a, puis par b, sur celles que l'un des deux a jouées (même compte que classer) ; null avant.
+function face(T, a, b) {
+  const R = [0, 0, 0]; T.b.forEach((_, e) => { const x = essais(T, a, 'p' + e), y = essais(T, b, 'p' + e); if (!x && !y) return; R[2]++; const c = !y ? 1 : !x ? 0 : x[0] > y[0] ? 1 : x[0] === y[0] ? .5 : 0; R[0] += c; R[1] += 1 - c; });
+  return R[2] ? R.slice(0, 2) : null;
 }
 // Places d'un tableau de m : 1 contre m, 2 contre m - 1, les deux premières têtes de série dans deux moitiés.
 const places = m => { let L = [1]; while (L.length < m) L = L.flatMap((x, i) => (i % 2 ? [L.length * 2 + 1 - x, x] : [x, L.length * 2 + 1 - x])); return L; };
@@ -101,35 +110,37 @@ function aJouer(T, R, uid, J) {
 // Vue d'un tournoi, en initiales. Pendant un tour, le score de l'adversaire reste caché (« a joué » ou non) : l'ordre de passage n'avantage personne.
 function voir(S, id, T, J, uid, admin) {
   const R = calculer(T, J.jeu), ini = u => (u ? iniDe(S, T, u) : null), tirage = admin || R.phase !== 'inscriptions';
-  const v = { id, nom: T.n, phase: R.phase, d: T.d, finP: R.finP, fin: R.fin, dt: T.dt, bornes: T.b, finales: T.f, nb: T.nb, nf: T.nf, pf: Boolean(T.pf), q: T.q, n: R.n, inscrits: Object.keys(T.i).map(ini).sort(), essais: ESSAIS };
-  if (tirage && R.phase !== 'annule' && R.n) v.poules = R.P.map((P, p) => ({ q: R.qualifies[p], l: (R.rangs ? R.rangs[p] : P.map(u => ({ u, v: 0, s: 0, j: 0 }))).map(x => [ini(x.u), x.v, x.s, x.j, uid && x.u === uid ? 1 : 0]) }));
+  const v = { id, nom: T.n, phase: R.phase, d: T.d, finP: R.finP, fin: R.fin, dt: T.dt, bornes: T.b, finales: T.f, nb: T.nb, nf: T.nf, pf: Boolean(T.pf), q: T.q, n: R.n, inscrits: Object.keys(T.i).map(ini).sort(), essais: ESSAIS, clot: cloture(T), ferme: J.vrai > cloture(T) };
+  if (tirage && R.phase !== 'annule' && R.n) v.poules = R.P.map((P, p) => ({ q: R.qualifies[p], l: (R.rangs ? R.rangs[p] : P.map(u => ({ u, v: 0, s: 0, j: 0 }))).map((x, i, L) => [ini(x.u), x.v, x.s, x.j, uid && x.u === uid ? 1 : 0, L.map(y => (y === x ? null : face(T, x.u, y.u)))]) }));
   const duel = (d, clos) => ({ a: ini(d.a), b: ini(d.b), x: d.x && (clos || d.a === uid || admin) ? d.x[0] : null, y: d.y && (clos || d.b === uid || admin) ? d.y[0] : null, ja: Boolean(d.x), jb: Boolean(d.y), g: d.g ? (d.g === d.a ? 'a' : 'b') : null, ff: d.ff, moi: uid ? (d.a === uid ? 'a' : d.b === uid ? 'b' : '') : '' });
   if (R.tours) v.tours = R.tours.map(t => ({ nom: t.nom, borne: t.borne, du: t.du, au: t.au, clos: t.clos, m: t.D.map(d => duel(d, t.clos)), ...(t.P ? { pf: duel(t.P, t.clos) } : {}) }));
   if (R.podium) v.podium = R.podium.map(L => L.map(ini));
   if (R.phase === 'tour') { v.t = R.t; v.tour = { nom: R.tours[R.t].nom, au: R.tours[R.t].au }; }
   if (uid) {
-    v.moi = Boolean(T.i[uid]); v.jouer = aJouer(T, R, uid, J);
+    v.moi = Boolean(T.i[uid]); if (T.v && uid in T.v && !v.moi) v.invite = T.v[uid]; v.jouer = aJouer(T, R, uid, J);
     // Sa poule, pour lui seul : dès qu'elle est composée à la main ; un tirage au sort bouge à chaque inscription et ne se dit qu'au premier jour.
     const p = R.phase === 'poules' || R.phase === 'inscriptions' && R.main ? R.P.findIndex(P => P.includes(uid)) : -1; if (p >= 0) v.poule = { n: p + 1, avec: R.P[p].filter(u => u !== uid).map(ini).sort() };
   }
   if (!uid && !admin) { delete v.poules; delete v.tours; delete v.inscrits; } // visiteur : l'annonce, la phase et le podium ; le parcours de chacun est réservé aux joueurs connectés (choix du pharmacien, 31 décembre)
-  if (admin) Object.assign(v, { e: T.e, dp: T.dp, np: T.np, main: R.main, repris: R.repris || false, modifiable: T.e === 'b' || J.vrai < T.d });
+  if (admin) Object.assign(v, { invites: Object.entries(T.v || {}).filter(([u]) => !T.i[u]).map(([u, x]) => [ini(u), x]).filter(x => x[0] !== '???').sort(), c: T.c || 1, e: T.e, dp: T.dp, np: T.np, main: R.main, repris: R.repris || false, modifiable: T.e === 'b' || J.vrai < T.d });
   return v;
 }
 const vue = (S, date, uid) => { const J = jours(date); return Object.entries(S.o || {}).filter(([, T]) => T.e === 'p').map(([id, T]) => voir(S, id, T, J, uid)).sort((a, b) => (a.d < b.d ? 1 : -1)); };
 
-// ---------- Joueur : actions « tournois » (lecture), « inscrire », « desister », « essai » (lancé), « resultat » ----------
+// ---------- Joueur : actions « tournois » (lecture), « inscrire », « decliner » (pas cette fois), « desister », « essai » (lancé), « resultat » ----------
 // Chaque fonction rend { e: motif } (rien à écrire) ou { ok: réponse }. Elle ne touche qu'à S : elle peut être rejouée.
-const ACTIONS = ['inscrire', 'desister', 'essai', 'resultat'];
+const ACTIONS = ['inscrire', 'decliner', 'desister', 'essai', 'resultat'];
 function joueur(S, b, q, date) {
   const J = jours(date), T = S.o && typeof b.tournoi === 'string' && Object.hasOwn(S.o, b.tournoi) ? S.o[b.tournoi] : null, uid = uidDe(q);
   if (!T || T.e !== 'p') return { e: 'tournoi' };
+  if (b.action === 'decliner') { if (J.vrai >= T.d) return { e: 'close' }; if (!T.i[uid]) (T.v || (T.v = {}))[uid] = 0; return { ok: true }; }
   if (b.action === 'inscrire' || b.action === 'desister') {
     if (J.vrai >= T.d) return { e: 'close' };
     if (b.action === 'desister') { delete T.i[uid]; return { ok: true }; }
     const f = S.j[q.k]; if (!f || !f.i) return { e: 'initiales' };
+    if (!T.i[uid] && J.vrai > cloture(T)) return { e: 'cloture' };
     if (!T.i[uid] && Object.keys(T.i).length >= MAX) return { e: 'complet' };
-    T.i[uid] = { k: q.k }; return { ok: true };
+    T.i[uid] = { k: q.k }; if (T.v) delete T.v[uid]; return { ok: true };
   }
   if (typeof b.jeton !== 'string' || !/^[a-z0-9]{12,24}$/.test(b.jeton)) return { e: 'jeton' };
   const R = calculer(T, J.jeu);
@@ -151,7 +162,7 @@ function joueur(S, b, q, date) {
 function oublier(S, uid, date) {
   Defis.oublier(S, uid);
   for (const T of Object.values(S.o || {})) {
-    if (!T.i[uid]) continue; if (jours(date).vrai < T.d) { delete T.i[uid]; continue; }
+    if (T.v) delete T.v[uid]; if (!T.i[uid]) continue; if (jours(date).vrai < T.d) { delete T.i[uid]; continue; }
     let k = 1; while (T.i['~' + k]) k++; const x = '~' + k, ch = u => (u === uid ? x : u);
     T.r = rangee(T).map(ch); if (T.m) T.m = T.m.map(P => P.map(ch)); T.i[x] = { k: '' }; delete T.i[uid]; if (T.a && T.a[uid]) { T.a[x] = T.a[uid]; delete T.a[uid]; }
   }
@@ -166,28 +177,29 @@ function reglages(c, J, OUVRE) {
   if (!nom || nom.length > 40) return 'nom';
   if (typeof c.d !== 'string' || !JOUR.test(c.d) || plus(c.d, 0) !== c.d || c.d <= J.vrai || c.d < OUVRE || c.d > plus(J.vrai, 366)) return 'date';
   if (!entier(c.dp, 3, 21) || !entier(c.dt, 2, 14)) return 'duree';
+  if (c.c !== undefined && !entier(c.c, 1, 14) || plus(c.d, -(c.c || 1)) < J.vrai) return 'cloture';
   if (!entier(c.np, 1, 8) || !entier(c.q, 1, 4) || c.np * Math.max(c.q, c.np === 1 ? 2 : 1) > QUALIFIES) return 'poules';
   if (!B(c.b, 1, 5) || new Set(c.b).size !== c.b.length || !B(c.f, 4, 4)) return 'bornes';
   if (c.b.some(n => module.exports.ouvre(n) > c.d) || c.f.some(n => module.exports.ouvre(n) > plus(c.d, c.dp))) return 'fermee'; // borne pas encore libérée au premier jour des poules, ou de l'élimination (au plus tôt : le nombre de tours dépend des inscriptions)
   if (!entier(c.nb, 1, 10) || !entier(c.nf, 1, 10)) return 'niveau';
-  return { n: nom, d: c.d, dp: c.dp, dt: c.dt, np: c.np, q: c.q, b: c.b, f: c.f, nb: c.nb, nf: c.nf, ...(c.pf === true && c.d >= Defis.OUVRE ? { pf: true } : {}) };
+  return { n: nom, d: c.d, c: c.c || 1, dp: c.dp, dt: c.dt, np: c.np, q: c.q, b: c.b, f: c.f, nb: c.nb, nf: c.nf, ...(c.pf === true && c.d >= Defis.OUVRE ? { pf: true } : {}) };
 }
 function administrer(S, t, date, OUVRE, id, graine) {
   const J = jours(date), O = S.o || (S.o = {}), T = typeof t.id === 'string' && Object.hasOwn(O, t.id) ? O[t.id] : null, qui = i => { const e = Object.entries(S.j).find(([, f]) => f.i && f.i === i); return e && { k: e[0], u: e[1].u }; };
   if (t.faire === 'creer') { const c = reglages(t.conf, J, OUVRE); if (typeof c === 'string') return { e: c }; if (Object.keys(O).length >= STOCK) return { e: 'stock' }; O[id] = { ...c, e: 'b', g: graine, i: {} }; return { ok: { id } }; }
   if (!T) return { e: 'tournoi' };
   if (t.faire === 'supprimer') { delete O[t.id]; return { ok: {} }; }
-  if (t.faire === 'publier' && J.vrai >= T.d) return { e: 'date' };
+  if (t.faire === 'publier' && J.vrai >= T.d) return { e: 'date' }; if (t.faire === 'publier' && J.vrai > cloture(T)) return { e: 'cloture' };
   if (T.e === 'p' && J.vrai >= T.d) return { e: 'commence' }; // un tournoi commencé ne se modifie plus : seulement supprimer
   if (t.faire === 'modifier') { const c = reglages(t.conf, J, OUVRE); if (typeof c === 'string') return { e: c }; if (c.np !== T.np) delete T.m; delete T.pf; Object.assign(T, c); return { ok: {} }; }
   if (t.faire === 'publier') { T.e = 'p'; return { ok: {} }; }
   if (t.faire === 'retirer-annonce') { T.e = 'b'; return { ok: {} }; }
   if (t.faire === 'tirer') { delete T.m; T.g = graine; return { ok: {} }; }
-  if (t.faire === 'inscrits') { // liste complète voulue : ajoute et retire
-    if (!Array.isArray(t.liste) || t.liste.length > MAX) return { e: 'inscrits' }; const N = {};
-    for (const i of t.liste) { const q = qui(i); if (!q) return { e: 'inscrits' }; N[uidDe(q)] = { k: q.k }; }
-    T.i = N; return { ok: {} };
+  if (t.faire === 'inviter') { // jamais d'inscription d'office : une invitation, que chacun accepte ou non ; qui a dit « pas cette fois » n'est pas relancé
+    if (!Array.isArray(t.qui) || !t.qui.length || t.qui.length > 400) return { e: 'inscrits' }; const L = t.qui.map(qui); if (L.some(q => !q)) return { e: 'inscrits' };
+    const V = T.v || (T.v = {}); for (const q of L) { const u = uidDe(q); if (!T.i[u] && !(u in V)) V[u] = 1; } return { ok: {} };
   }
+  if (t.faire === 'retirer') { const q = qui(t.qui); if (!q) return { e: 'inscrits' }; const u = uidDe(q); delete T.i[u]; if (T.v && T.v[u] === 1) delete T.v[u]; return { ok: {} }; }
   if (t.faire === 'poules') {
     if (!Array.isArray(t.poules) || !t.poules.length || t.poules.length > T.np || !t.poules.every(Array.isArray)) return { e: 'poules' };
     const M = t.poules.map(P => P.map(i => { const q = qui(i); return q && T.i[uidDe(q)] ? uidDe(q) : null; })), L = M.flat();
@@ -196,4 +208,4 @@ function administrer(S, t, date, OUVRE, id, graine) {
   }
   return { e: 'faire' };
 }
-module.exports = { vue, joueur, oublier, administrer, lireTout, ACTIONS, BORNES, uidDe, calculer, places, plus, jours, ouvre: () => '' }; // ouvre : date de libération d'une borne, fournie par api/arcade.js
+module.exports = { vue, joueur, oublier, administrer, lireTout, cloture, ACTIONS, BORNES, uidDe, calculer, places, plus, jours, ouvre: () => '' }; // ouvre : date de libération d'une borne, fournie par api/arcade.js

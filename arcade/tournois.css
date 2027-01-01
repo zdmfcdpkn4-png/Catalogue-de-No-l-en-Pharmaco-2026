@@ -49,3 +49,13 @@
 @media(max-width:420px){.tn article{padding:11px 11px 13px}.arc .tn li .tn-j,.arc .tn li .tn-c{padding:7px 12px 8px}}
 @media(max-width:360px){.arc .df-t .tn-b button,.arc .df-s button{font-size:.84rem;padding-inline:6px}.tn article.df li:not(.fi){grid-template-columns:40px 1fr}.tn article.df .df-a{grid-column:1/-1;flex-direction:row}.arc .tn .df-a button{flex:1}}
 .tn article:not(.df){position:relative}.tn article:not(.df)>.tn-b:has(>.tn-c:only-child){position:absolute;right:14px;top:12px;margin:0}.tn article:not(.df):has(>.tn-b>.tn-c:only-child) :is(.tn-p,h3){padding-right:132px}
+/* ---------- Meeples (1er janvier) : duel du moment, volontaires, défis, échelle ; le tournoi lui-même est dans arbre.css ---------- */
+.tn .tb-av svg,.tn-d .tb-av svg{display:block;width:100%;height:100%}.tb-av{display:block;flex:none}
+.tn-vs{display:flex;align-items:center;gap:12px;margin-top:10px}.tn-vs span:not(.tb-av){display:flex;align-items:center;gap:8px;min-width:0}.tn-vs .tb-av{width:58px;height:58px}.tn-vs b{font:400 1.15rem/1.1 var(--ti);overflow-wrap:anywhere}.tn-vs i{padding:3px 7px 4px;border-radius:9px;background:#12032F;color:#FFE27A;font:400 .9rem/1 var(--ti)}
+.tn-vi{display:flex;flex-wrap:wrap;row-gap:4px;align-items:center;margin:10px 0 0 8px}.tn-vi .tb-av{width:42px;height:42px;margin-left:-8px}.tn-vi b{margin-left:8px}
+.tn-vl{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(82px,1fr))!important;gap:12px 6px!important;margin:14px 0!important;padding:0!important;list-style:none}.arc .tn-vl li{display:block;min-height:0;padding:0;border:0;background:none;box-shadow:none;text-align:center}.tn-vl .tb-av{width:62px;height:62px;margin:0 auto 3px}.arc .tn-vl b{display:block;font:400 1rem/1.1 var(--ti);overflow-wrap:anywhere}
+.df-m{position:relative;display:block;width:60px;height:56px}.tn article .df-m img{width:42px;height:46px}.df-m .tb-av{position:absolute;right:0;bottom:-2px;width:38px;height:38px}.tn article.df li{grid-template-columns:60px 1fr auto}.tn article .fi.fi{grid-template-columns:60px 1fr}
+.arc .arc-d .df-e li:has(.tb-av){grid-template-columns:2em 44px 1fr auto}.df-e .tb-av{width:44px;height:44px}
+.arc .arc-d.tn-d.gr{width:min(96vw,1180px);max-height:94vh;max-height:94dvh}.arc-d.gr .tn-co>details{margin-top:18px}
+@media(max-width:600px){.arc .arc-d.tn-d.gr{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0;padding:12px 14px}}
+@media(max-width:360px){.tn article.df li:not(.fi){grid-template-columns:60px 1fr}}
