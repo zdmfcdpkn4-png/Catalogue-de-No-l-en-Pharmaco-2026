@@ -1,5 +1,5 @@
 diff --git a/api/arcade.js b/api/arcade.js
-index cf8419d..e3c2555 100644
+index 3c32e708..b3045378 100644
 --- a/api/arcade.js
 +++ b/api/arcade.js
 @@ -32,6 +32,7 @@ const fs = require('fs');
@@ -19,19 +19,11 @@ index cf8419d..e3c2555 100644
  }
  function ecrireSalle(S, etag) {
    const opts = { access: 'private', contentType: 'application/json', cacheControlMaxAge: 60 };
-@@ -120,6 +121,23 @@ async function cleJoueur(pseudo, G) {
-   return v;
+@@ -137,6 +138,15 @@ async function visages(S) {
+   return G;
  }
  
-+// Pseudo et meeple de ceux qui jouent un tournoi, l'échelle ou un défi avec ce joueur (accord du pharmacien, 1er janvier) : joueurs connectés et administration
-+// seulement, rangés aux initiales. Lus dans les fiches du concours, gardés dix minutes par instance ; à défaut, la page montre les initiales seules.
-+let fiches = { t: 0, M: new Map() };
-+async function lireFiches() {
-+  if (Date.now() - fiches.t < 600000) return fiches.M;
-+  const M = new Map(), lire = async f => { const r = await get(f, LECTURE); return r && r.statusCode === 200 ? JSON.parse((await new Response(r.stream).text()) || '{}') : {}; }, u = j => (typeof j.l === 'string' && j.l ? digest(norm(j.l.trim())).toString('hex').slice(0, 16) : '');
-+  for (const [f, x] of [['enigme.json', ''], [Restreint.FILE_JOUEURS, 'r:']]) for (const [k, j] of Object.entries(await lire(f))) if (j && typeof j.p === 'string') M.set(x + (u(j) || k), [j.p, Array.isArray(j.a) ? j.a : null]);
-+  fiches = { t: Date.now(), M }; return M;
-+}
++// Les mêmes, pour les tournois et les défis : limités à ceux qui jouent avec ce joueur (tous pour l'administration, uid nul).
 +async function gens(S, uid) {
 +  if (!Defis.ouvert(handler.maintenant())) return undefined; // avant le 25 janvier : ni pseudo ni meeple, et la page garde son premier affichage
 +  let M; try { M = await lireFiches(); } catch (e) { return {}; }
@@ -43,20 +35,20 @@ index cf8419d..e3c2555 100644
  // Vues servies : les tableaux, sans la clé du joueur ; le grand chelem et le championnat, recalculés à la lecture.
  const tables = S => Object.fromEntries(Object.entries(S.t).map(([n, L]) => [n, L.map(x => x.slice(0, 4))]));
  const grand = S => Object.values(S.j).filter(x => x.i).map(x => { const B = Object.entries(x.s || {}).filter(([n]) => estBorne(n)); return [x.i, B.reduce((t, [, v]) => t + Math.min(SUR, v.n || 0), 0), B.length, B.reduce((t, [, v]) => t + (v.b || 0), 0)]; })
-@@ -161,9 +179,11 @@ const classer = (S, jour) => {
+@@ -178,9 +188,11 @@ const classer = (S, jour) => {
    return { q: disciplines(jour), j: J.sort((a, b) => som(b[1]) - som(a[1]) || b[10] - a[10]).map(x => [...x.slice(0, 10), x[11], R.map((l, n) => rang(x[12], n))]), r: R, e: E,
      d: D.slice(-14).map(d => [d, S.d[d].p]), n: [Object.values(S.j).filter(x => Object.keys(x.s || {}).length).length, D.reduce((t, d) => t + S.d[d].p, 0)] };
  };
 -const vue = (S, jour) => ({ t: tables(S), g: grand(S), c: championnat(S), w: semaine(S, jour), q: disciplines(jour), ...(S.o ? { o: Tournois.vue(S, handler.maintenant()) } : {}) });
 +const vue = (S, jour) => ({ t: tables(S), g: grand(S), c: championnat(S), w: semaine(S, jour), q: disciplines(jour), ...(S.o ? { o: Tournois.vue(S, handler.maintenant()) } : {}), ...(Defis.ouverts(S, handler.maintenant()) ? { y: 1 } : {}) }); // y : un défi attend quelqu'un
  // Détails de chaque joueur (k) : pour un joueur connecté seulement (choix du pharmacien, 31 décembre), jamais dans la lecture publique.
- const vueJoueur = (S, jour) => ({ ...vue(S, jour), k: classer(S, jour) });
+ const vueJoueur = (S, jour, g) => ({ ...vue(S, jour), k: { ...classer(S, jour), ...(g ? { g } : {}) } });
 +// Tournois (o), défis et échelle (f) d'un joueur connecté.
 +const pour = (S, date, uid) => ({ o: Tournois.vue(S, date, uid), f: Defis.vue(S, date, uid, Tournois) });
  const refusee = (S, i) => REFUS.includes(i) || S.x.includes(i);
  // Initiales déjà portées par un autre joueur, sur sa fiche ou sur une ligne d'un tableau.
  const prise = (S, i, k) => Object.entries(S.j).some(([q, x]) => q !== k && x.i === i) || Object.values(S.t).some(L => L.some(x => x[0] === i && x[4] !== k));
-@@ -185,7 +205,7 @@ const relever = S => { const J = {}; for (const x of Object.values(S.j)) for (co
+@@ -202,7 +214,7 @@ const relever = S => { const J = {}; for (const x of Object.values(S.j)) for (co
    const venus = Object.values(S.j).filter(x => Object.keys(x.s || {}).length).length;
    // Coupes : joueurs ayant déposé un total, null à un ou deux ; heures : rien tant que la salle n'a pas reçu trois joueurs.
    const coupes = SALLE.noms.map(([id, nom]) => { const n = Object.values(S.j).filter(x => x.c && id in x.c).length; return [nom, n && n < MINI ? null : n]; });
@@ -65,7 +57,7 @@ index cf8419d..e3c2555 100644
  
  const handler = async (req, res) => {
    res.setHeader('Cache-Control', 'no-store');
-@@ -202,9 +222,10 @@ const handler = async (req, res) => {
+@@ -219,9 +231,10 @@ const handler = async (req, res) => {
        if (b.lire === true) { const S = (await lireSalle()).S; return res.status(200).json({ ok: true, joueurs: Object.keys(S.j).length, lignes: Object.values(S.t).reduce((t, L) => t + L.length, 0), refus: S.x, ...vueJoueur(S, jour) }); }
        // Tournois : { tournoi: { faire: "lire" | "creer" | "modifier" | "publier" | "retirer-annonce" | "inscrits" | "tirer" | "poules" | "supprimer", … } }.
        if (b.tournoi && typeof b.tournoi === 'object') {
@@ -78,7 +70,7 @@ index cf8419d..e3c2555 100644
          return r.e ? res.status(400).json({ error: r.e }) : res.status(200).json(r);
        }
        if (b.tableau === true) return res.status(200).json({ ok: true, ...relever((await lireSalle()).S) });
-@@ -233,14 +254,15 @@ const handler = async (req, res) => {
+@@ -250,14 +263,15 @@ const handler = async (req, res) => {
      if (b.action === 'stats') { const S = (await lireSalle()).S, f = S.j[sienne(S, qui)] || {}; return res.status(200).json({ s: f.s || {}, ...(f.i ? { i: f.i } : {}), ...(f.h ? { h: f.h } : {}) }); }
  
      // Tournois : lecture (« tournois »), puis inscription, retrait, essai lancé, résultat (api/_tournois.js).
@@ -98,17 +90,8 @@ index cf8419d..e3c2555 100644
        return r.e ? res.status(400).json({ error: r.e }) : res.status(200).json(r);
      }
  
-@@ -299,7 +321,7 @@ const handler = async (req, res) => {
-   }
- };
- handler.maintenant = () => new Date(); // remplaçable par le banc d'essai
--handler.oublier = () => connus.clear(); // fiches gardées dix minutes, oubliées par le banc d'essai
-+handler.oublier = () => { connus.clear(); fiches.t = 0; }; // fiches gardées dix minutes, oubliées par le banc d'essai
- handler.toutOuvert = false; // vrai dans les bancs qui ne jouent pas le calendrier
- handler.salle = SALLE; handler.disciplines = DISCIPLINES;
- module.exports = handler;
 diff --git a/jeux-carrousel.js b/jeux-carrousel.js
-index 88c6ac8..823ff09 100644
+index 88c6ac82..823ff091 100644
 --- a/jeux-carrousel.js
 +++ b/jeux-carrousel.js
 @@ -22,7 +22,7 @@

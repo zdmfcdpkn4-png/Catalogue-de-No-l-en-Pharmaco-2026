@@ -79,7 +79,7 @@ window.PharmacoArcadeModule = function (page, scores) {
   /* ---------- Palmarès ---------- */
   const MED = [["Platine", "pl"], ["Or", "or"], ["Argent", "ar"], ["Bronze", "br"]];
   const vide = t => '<p class="arc-v">' + t + "</p>", moi = i => i && i === scores.initiales() ? ' class="moi"' : "";
-  const ini = i => h(i) + (moi(i) ? '<span class="sr"> (vous)</span>' : "");
+  const ini = i => (enCL() ? CL.qui(i) : h(i)) + (moi(i) ? '<span class="sr"> (vous)</span>' : "");
   // Les cinq premiers, puis la ligne du joueur s'il est classé plus loin (le serveur envoie dix lignes).
   const barres = (L, val, max, dit) => "<ol>" + L.map((x, k) => [x, k]).filter(([x, k]) => k < 5 || moi(x[0])).map(([x, k]) => "<li" + moi(x[0]) + "><i>" + (k + 1) + "</i><b>" + ini(x[0]) + '</b><span class="ba" aria-hidden="true"><u style="width:' + Math.max(3, Math.round(100 * val(x) / Math.max(1, max))) + '%"></u></span><em>' + dit(x) + "</em></li>").join("") + "</ol>";
   function chelem() {
@@ -89,7 +89,7 @@ window.PharmacoArcadeModule = function (page, scores) {
   }
   function semaine() {
     const S = scores.semaine(); if (!S) return ""; const d = new Date(S.d + "T12:00:00Z").toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" });
-    return "<h3>La semaine du " + d + "</h3><p>Même compte que le grand chelem, remis à zéro chaque lundi</p>" + (S.j.length ? barres(S.j, x => x[1], S.j[0][1], x => fr(x[1])) : vide("Aucune partie cette semaine.")) + (S.a && S.a.length ? '<p class="arc-p">Semaine passée : ' + S.a.map((x, k) => (k ? "" : "<b>") + h(x[0]) + (k ? "" : "</b>")).join(", ") + "</p>" : "");
+    return "<h3>La semaine du " + d + "</h3><p>Même compte que le grand chelem, remis à zéro chaque lundi</p>" + (S.j.length ? barres(S.j, x => x[1], S.j[0][1], x => fr(x[1])) : vide("Aucune partie cette semaine.")) + (S.a && S.a.length ? '<p class="arc-p">Semaine passée : ' + S.a.map((x, k) => (k ? "" : "<b>") + h(enCL() ? CL.nom(x[0]) : x[0]) + (k ? "" : "</b>")).join(", ") + "</p>" : "");
   }
   const records = () => '<div class="gr">' + JEUX.map(g => { const x = scores.table(g.n)[0]; return '<button type="button" data-n="' + g.n + '"' + (x && moi(x[0]) ? ' class="moi"' : "") + '><img src="' + image(g.n) + '" alt="" loading="lazy" width="46" height="46"><span>' + (x ? "<b>" + ini(x[0]) + " " + fr(x[1]) + "</b>" : '<b class="li">À prendre</b>') + g.t + "</span></button>"; }).join("") + "</div>";
   const coupes = () => { const C = scores.championnat(); return "<h3>Championnat des coupes</h3><p>Somme des meilleurs totaux sur les treize coupes</p>" + (C.length ? barres(C, x => x[1], C[0][1], x => fr(x[1])) : vide("Aucune coupe courue pour l'instant.")); };
