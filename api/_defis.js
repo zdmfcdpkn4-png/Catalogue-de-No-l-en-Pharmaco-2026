@@ -1,16 +1,17 @@
 // Défis de la salle d'arcade et échelle permanente (demandes du pharmacien, 31 décembre), à part des tournois. Clé facultative f du magasin arcade.json :
-// { L: défis, e: échelle, de la première à la dernière place (uid) }. Aucune tâche planifiée : un délai passé se constate à la lecture (regler).
+// { L: défis, e: échelle, de la première à la dernière place (uid), v: volontaires aux défis (uid) }. Aucune tâche planifiée : un délai passé se constate à la lecture (regler).
 // Défi d = { id, a: qui défie, b: qui est défié, j: borne, n: niveau, c: créé, f: fin, ea, eb: essais (jeton lancé, puis score), r?: 1 défi d'échelle,
 // z?: terminé, g?: 'a' | 'b' | '', x?: motif sans vainqueur, k?: 1 échelle mise à jour }. Heures en millisecondes. uid : comme dans _tournois.js.
 // Défi : 48 heures, trois essais chacun, le meilleur compte, puis le deuxième, puis le troisième. Il faut que les deux aient joué, sinon personne ne gagne.
+// Volontaires seulement (demande du pharmacien, 1er janvier) : il faut participer pour défier comme pour être défié ; qui arrête finit ses défis en cours. L'échelle a sa propre entrée.
 // Échelle : sept jours (congés, repos), borne tirée au sort ; qui ne joue pas perd, à égalité la place ne change pas. Gagné : on prend la place, les autres descendent d'un rang.
 const crypto = require('crypto');
 const OUVRE = '2027-01-25'; // date du pharmacien (1er janvier) : avant, ni défi, ni échelle, ni petite finale, rien ne se voit
 const H = 3600e3, ESSAIS = 3, DELAI = 48 * H, DELAI_E = 168 * H, GRACE = H / 2, REPOS = 168 * H, GARDE = 336 * H, ENVOIS = 3, RECUS = 5, ECART = 3, NIV_E = 2, MAX = 400;
-const ACTIONS = ['defier', 'retirer', 'rejoindre', 'quitter', 'essai-defi', 'resultat-defi'];
+const ACTIONS = ['participer', 'cesser', 'defier', 'retirer', 'rejoindre', 'quitter', 'essai-defi', 'resultat-defi'];
 const PARIS = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' });
 const entier = (v, min, max) => Number.isInteger(v) && v >= min && v <= max, plafond = n => 3000 * (1 + (n - 1) / 2);
-const base = S => { const F = S.f || (S.f = {}); if (!Array.isArray(F.L)) F.L = []; if (!Array.isArray(F.e)) F.e = []; return F; };
+const base = S => { const F = S.f || (S.f = {}); if (!Array.isArray(F.L)) F.L = []; if (!Array.isArray(F.e)) F.e = []; if (!Array.isArray(F.v)) F.v = []; return F; };
 const uidDe = q => q.u || q.k, notes = L => L.map(v => (typeof v === 'number' ? v : 0)).sort((a, b) => b - a);
 const complet = L => L.length === ESSAIS && L.every(v => typeof v === 'number');
 
@@ -51,7 +52,7 @@ function vue(S, date, uid, T) {
     if (d.z) return { ...v, fini: d.z, lui: Y.length ? Y[0] : null, issue: d.x || (d.g === m ? 'gagne' : 'perdu') };
     return { ...v, reste: t <= d.f ? ESSAIS - M.length : 0, lui: Y.length > 0, retrait: !d.r && !d.eb.length };
   }).sort((a, b) => (a.fini || 0) - (b.fini || 0) || a.fin - b.fin);
-  return { moi: nom(uid) === '???' ? '' : nom(uid), L: L.filter(d => !d.fini).concat(L.filter(d => d.fini).reverse().slice(0, 6)), joueurs: [...N].filter(([u]) => u !== uid).map(x => x[1]).sort(), bornes: T.BORNES.filter(n => T.ouvre(n) <= jour), essais: ESSAIS,
+  return { moi: nom(uid) === '???' ? '' : nom(uid), L: L.filter(d => !d.fini).concat(L.filter(d => d.fini).reverse().slice(0, 6)), volontaire: F.v.includes(uid), joueurs: [...N].filter(([u]) => u !== uid && F.v.includes(u)).map(x => x[1]).sort(), bornes: T.BORNES.filter(n => T.ouvre(n) <= jour), essais: ESSAIS,
     echelle: F.e.map(u => ({ i: nom(u), moi: u === uid, occupe: pris(F, u), defi: u !== uid && !visable(F, uid, u, t) && N.has(u) })) };
 }
 
@@ -59,7 +60,9 @@ function vue(S, date, uid, T) {
 function agir(S, b, q, date, T) {
   if (!ouvert(date)) return { e: 'avenir' };
   const t = +date, F = regler(S, t), uid = uidDe(q), f = S.j[q.k];
-  if (b.action === 'defier' || b.action === 'rejoindre') if (!f || !f.i) return { e: 'initiales' };
+  if (['participer', 'defier', 'rejoindre'].includes(b.action)) if (!f || !f.i) return { e: 'initiales' };
+  if (b.action === 'participer') { if (!F.v.includes(uid)) F.v.push(uid); return { ok: {} }; }
+  if (b.action === 'cesser') { F.v = F.v.filter(u => u !== uid); return { ok: {} }; }
   if (b.action === 'rejoindre') { if (!F.e.includes(uid)) F.e.push(uid); return { ok: {} }; }
   if (b.action === 'quitter') { for (const d of F.L) if (d.r && !d.z && (d.a === uid || d.b === uid)) Object.assign(d, { z: t, g: '', x: 'depart', k: 1 }); F.e = F.e.filter(u => u !== uid); return { ok: {} }; }
   if (b.action === 'defier') {
@@ -67,6 +70,7 @@ function agir(S, b, q, date, T) {
     if (!cible || cible === uid) return { e: 'adversaire' }; if (F.L.length >= MAX || !libres.length) return { e: 'complet' };
     const neuf = x => { F.L.push({ id: crypto.randomBytes(5).toString('hex'), a: uid, b: cible, c: t, ea: [], eb: [], ...x }); return { ok: {} }; };
     if (b.echelle === true) { const e = visable(F, uid, cible, t); return e ? { e } : neuf({ r: 1, j: libres[crypto.randomInt(libres.length)], n: NIV_E, f: t + DELAI_E }); }
+    if (!F.v.includes(uid)) return { e: 'volontaire' }; if (!F.v.includes(cible)) return { e: 'adversaire' };
     if (!libres.includes(b.borne) || !entier(b.niveau, 1, 10)) return { e: 'borne' };
     const O = F.L.filter(d => !d.r && !d.z), paire = d => d.a === uid && d.b === cible || d.a === cible && d.b === uid;
     if (O.some(paire)) return { e: 'deja' }; if (O.filter(d => d.a === uid).length >= ENVOIS) return { e: 'envois' }; if (O.filter(d => d.b === cible).length >= RECUS) return { e: 'recus' };
@@ -86,7 +90,7 @@ function agir(S, b, q, date, T) {
   L[i] = b.score; if (complet(d.ea) && complet(d.eb)) { terminer(d, t); regler(S, t); } return { ok: {} };
 }
 // Fiche effacée : ses défis et sa place partent avec elle.
-function oublier(S, uid) { if (S.f) { const F = base(S); F.L = F.L.filter(d => d.a !== uid && d.b !== uid); F.e = F.e.filter(u => u !== uid); } }
+function oublier(S, uid) { if (S.f) { const F = base(S); F.L = F.L.filter(d => d.a !== uid && d.b !== uid); F.e = F.e.filter(u => u !== uid); F.v = F.v.filter(u => u !== uid); } }
 // Tableau de bord : totaux d'équipe, sans initiales ; null s'ils ne réunissent pas trois joueurs (à un ou deux, ce serait le relevé d'une personne).
 function relever(S, date) {
   const F = regler({ j: {}, f: JSON.parse(JSON.stringify(S.f || {})) }, +date), D = F.L.filter(d => !d.r), E = F.L.filter(d => d.r), des = L => new Set(L.flatMap(d => [d.a, d.b])).size, n = (L, f) => (des(L) >= 3 ? f(L) : null);

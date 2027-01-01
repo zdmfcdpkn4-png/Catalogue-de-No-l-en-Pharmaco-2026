@@ -1,5 +1,5 @@
 diff --git a/api/arcade.js b/api/arcade.js
-index cf8419dd..a4b61a27 100644
+index cf8419dd..18baf1d0 100644
 --- a/api/arcade.js
 +++ b/api/arcade.js
 @@ -32,6 +32,7 @@ const fs = require('fs');
@@ -35,7 +35,7 @@ index cf8419dd..a4b61a27 100644
 +async function gens(S, uid) {
 +  if (!Defis.ouvert(handler.maintenant())) return undefined; // avant le 25 janvier : ni pseudo ni meeple, et la page garde son premier affichage
 +  let M; try { M = await lireFiches(); } catch (e) { return {}; }
-+  const V = uid === null ? null : new Set([uid, ...Object.values(S.o || {}).filter(T => T.e === 'p').flatMap(T => Object.keys(T.i)), ...(S.f ? [...(S.f.e || []), ...(S.f.L || []).filter(d => d.a === uid || d.b === uid).flatMap(d => [d.a, d.b])] : [])]), G = {};
++  const V = uid === null ? null : new Set([uid, ...Object.values(S.o || {}).filter(T => T.e === 'p').flatMap(T => Object.keys(T.i)), ...(S.f ? [...(S.f.e || []), ...(S.f.v || []), ...(S.f.L || []).filter(d => d.a === uid || d.b === uid).flatMap(d => [d.a, d.b])] : [])]), G = {};
 +  for (const [k, f] of Object.entries(S.j)) { const u = f.u || k; if (f.i && (!V || V.has(u)) && M.has(u)) G[f.i] = M.get(u); }
 +  return G;
 +}
@@ -90,7 +90,7 @@ index cf8419dd..a4b61a27 100644
          suivre(S, qui);
 -        if (b.action === 'inscrire' && !(S.j[k] && S.j[k].i) && i) { if (refusee(S, i)) return { fin: () => ({ e: 'initiales' }) }; if (prise(S, i, k)) return { fin: () => ({ e: 'prises' }) }; if (S.j[k] || Object.keys(S.j).length < MAX_JOUEURS) fiche(S, qui).i = i; }
 -        const x = Tournois.joueur(S, b, qui, date); return x.e ? { fin: () => x } : { ok: () => ({ o: Tournois.vue(S, date, Tournois.uidDe(qui)), ...(x.ok === true ? {} : x.ok) }) };
-+        if (['inscrire', 'defier', 'rejoindre'].includes(b.action) && !(S.j[k] && S.j[k].i) && i) { if (refusee(S, i)) return { fin: () => ({ e: 'initiales' }) }; if (prise(S, i, k)) return { fin: () => ({ e: 'prises' }) }; if (S.j[k] || Object.keys(S.j).length < MAX_JOUEURS) fiche(S, qui).i = i; }
++        if (['inscrire', 'participer', 'rejoindre'].includes(b.action) && !(S.j[k] && S.j[k].i) && i) { if (refusee(S, i)) return { fin: () => ({ e: 'initiales' }) }; if (prise(S, i, k)) return { fin: () => ({ e: 'prises' }) }; if (S.j[k] || Object.keys(S.j).length < MAX_JOUEURS) fiche(S, qui).i = i; }
 +        const x = Defis.ACTIONS.includes(b.action) ? Defis.agir(S, b, qui, date, Tournois) : Tournois.joueur(S, b, qui, date); return x.e ? { fin: () => x } : { ok: () => ({ ...pour(S, date, Tournois.uidDe(qui)), ...(x.ok === true ? {} : x.ok), S }) };
        });
 +      if (r.S) { r.gens = await gens(r.S, Tournois.uidDe(qui)); delete r.S; }
