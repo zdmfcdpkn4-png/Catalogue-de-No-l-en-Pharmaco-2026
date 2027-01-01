@@ -3,7 +3,7 @@
    qui prête son serveur (demander) et son lanceur d'épreuves (jouer) : PharmacoDefis(tete, outils) rend { recevoir }, appelé à chaque lecture. */
 window.PharmacoDefis = function (tete, outils) {
   "use strict";
-  const { demander, jouer, scores, jeu, image, h, fr, s, DIT } = outils;
+  const { demander, jouer, partager, scores, jeu, image, h, fr, s, DIT } = outils;
   const boite = document.createElement("section"), D = document.createElement("dialog"); boite.className = "tn"; boite.hidden = true; boite.setAttribute("aria-label", "Défis et échelle"); tete.append(boite); D.className = "arc-d tn-d"; tete.parentNode.append(D);
   let V = null, vue = "", occupe = false, sur = "", tout = false;
   const quand = t => { const d = new Date(t), o = { timeZone: "Europe/Paris" }; return d.toLocaleDateString("fr-FR", { ...o, weekday: "long", day: "numeric", month: "long" }).replace(/ 1 /, " 1er ") + " à " + d.toLocaleTimeString("fr-FR", { ...o, hour: "numeric", minute: "2-digit" }).replace(":", " h "); };
@@ -29,7 +29,7 @@ window.PharmacoDefis = function (tete, outils) {
   // L'action part, la réponse porte tout l'état ; un refus se dit sur place.
   async function agir(corps, ou) {
     if (occupe) return false; occupe = true; const r = await demander(corps); occupe = false; sur = "";
-    if (!r.e && r.f) { V = r.f; return true; } const m = MOTS[r.e] || DIT.serveur, z = ou && D.open && D.querySelector(".tn-m"); if (z) z.textContent = m; else dessiner(m); return false;
+    if (!r.e && r.f) { V = r.f; partager(V); return true; } const m = MOTS[r.e] || DIT.serveur, z = ou && D.open && D.querySelector(".tn-m"); if (z) z.textContent = m; else dessiner(m); return false;
   }
 
   /* ---------- Lancer un défi ---------- */

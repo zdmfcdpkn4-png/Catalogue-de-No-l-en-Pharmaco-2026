@@ -21,9 +21,10 @@ window.PharmacoTournois = function (tete, salle, scores) {
   // Résultats pas encore reçus par le serveur : gardés sur l'appareil, au nom du joueur, et renvoyés à la visite suivante.
   const cle = () => (window.PharmacoAcces && PharmacoAcces.cle ? PharmacoAcces.cle("pm-arcade-tournois") : "pm-arcade-tournois"), file = () => { try { const x = JSON.parse(localStorage.getItem(cle())); return Array.isArray(x) ? x : []; } catch (e) { return []; } }, ranger = x => { try { x.length ? localStorage.setItem(cle(), JSON.stringify(x.slice(-12))) : localStorage.removeItem(cle()); } catch (e) {} };
   async function vider() { let der = {}; for (const x of file()) { const r = await demander(Object.assign({ action: "resultat" }, x)); if (r.e === "serveur" || r.e === "joueur") return r; ranger(file().filter(y => y.jeton !== x.jeton)); der = r; } return der; }
+  const partager = f => { recu = f; window.PharmacoCompetitions = { tournois: L, defis: f || null }; dispatchEvent(new Event("pm-competitions")); }; // lu par l'onglet des scores (classements.js)
   async function lire() {
     let r; if (moi() && code()) { await vider(); r = await demander({ action: "tournois" }); } else r = await fetch(API, { cache: "no-store" }).then(x => (x.ok ? x.json() : { e: "serveur" })).catch(() => ({ e: "serveur" }));
-    if (r.e && L.length) return false; L = Array.isArray(r.o) ? r.o : []; dessiner(); if (defis) defis.recevoir(r.f); recu = r.f; window.PharmacoCompetitions = { tournois: L, defis: r.f || null }; dispatchEvent(new Event("pm-competitions")); return !r.e; // lu par l'onglet des scores (classements.js)
+    if (r.e && (L.length || recu)) return false; L = Array.isArray(r.o) ? r.o : []; dessiner(); if (defis) defis.recevoir(r.f); partager(r.f); return !r.e;
   }
 
   /* ---------- Encadré ---------- */
@@ -111,8 +112,8 @@ window.PharmacoTournois = function (tete, salle, scores) {
     if (a === "voir") fenetre(t); if (a === "inscrire") inscrire(t); if (a === "jouer") jouer({ nom: t.nom, essais: t.essais, corps: { tournoi: t.id }, lancer: "essai", rendre: "resultat" }, t.jouer.find(x => x.cle === b.dataset.e));
     if (a === "desister" && !occupe) { occupe = true; const r = await demander({ action: "desister", tournoi: t.id }); occupe = false; if (!r.e) { L = r.o || L; dessiner(); } dire(t.id, r.e ? DIT[r.e] || DIT.serveur : "Vous n'êtes plus inscrit."); }
   });
-  addEventListener("pharmaco-joueur", () => { L = []; dessiner(); lire(); }); document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - der > 60000) { der = Date.now(); lire(); } }); let der = Date.now(); lire();
+  addEventListener("pharmaco-joueur", () => { L = []; recu = null; dessiner(); lire(); }); document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - der > 60000) { der = Date.now(); lire(); } }); let der = Date.now(); lire();
   // Défis et échelle (defis.js) : même serveur, même lanceur d'épreuves ; rien si le fichier manque.
-  document.head.append(Object.assign(document.createElement("script"), { src: "arcade/defis.js", onload: () => { defis = window.PharmacoDefis(tete, { demander, jouer, scores, jeu, image, h, fr, s, DIT }); defis.recevoir(recu); } }));
+  document.head.append(Object.assign(document.createElement("script"), { src: "arcade/defis.js", onload: () => { defis = window.PharmacoDefis(tete, { demander, jouer, partager, scores, jeu, image, h, fr, s, DIT }); defis.recevoir(recu); } }));
   return { lire };
 };
