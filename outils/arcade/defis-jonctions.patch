@@ -1,5 +1,5 @@
 diff --git a/api/arcade.js b/api/arcade.js
-index cf8419dd..18baf1d0 100644
+index cf8419d..e3c2555 100644
 --- a/api/arcade.js
 +++ b/api/arcade.js
 @@ -32,6 +32,7 @@ const fs = require('fs');
@@ -65,19 +65,20 @@ index cf8419dd..18baf1d0 100644
  
  const handler = async (req, res) => {
    res.setHeader('Cache-Control', 'no-store');
-@@ -202,9 +222,9 @@ const handler = async (req, res) => {
+@@ -202,9 +222,10 @@ const handler = async (req, res) => {
        if (b.lire === true) { const S = (await lireSalle()).S; return res.status(200).json({ ok: true, joueurs: Object.keys(S.j).length, lignes: Object.values(S.t).reduce((t, L) => t + L.length, 0), refus: S.x, ...vueJoueur(S, jour) }); }
        // Tournois : { tournoi: { faire: "lire" | "creer" | "modifier" | "publier" | "retirer-annonce" | "inscrits" | "tirer" | "poules" | "supprimer", … } }.
        if (b.tournoi && typeof b.tournoi === 'object') {
 -        const date = handler.maintenant(); if (b.tournoi.faire === 'lire') return res.status(200).json(Tournois.lireTout((await lireSalle()).S, date));
 +        const date = handler.maintenant(); if (b.tournoi.faire === 'lire') { const S = (await lireSalle()).S; return res.status(200).json({ ...Tournois.lireTout(S, date), gens: await gens(S, null) }); }
++        if (b.tournoi.faire === 'formats') return res.status(200).json({ formats: Tournois.formats(b.tournoi.conf) });
          const id = crypto.randomBytes(5).toString('hex'), graine = crypto.randomInt(2 ** 32);
 -        const r = await modifier(S => { const x = Tournois.administrer(S, b.tournoi, date, OUVRE, id, graine); return x.e ? { fin: () => x } : { ok: () => ({ ...Tournois.lireTout(S, date), ...x.ok }) }; });
 +        const r = await modifier(S => { const x = Tournois.administrer(S, b.tournoi, date, OUVRE, id, graine); return x.e ? { fin: () => x } : { ok: () => ({ ...Tournois.lireTout(S, date), ...x.ok, S }) }; }); if (r.S) { r.gens = await gens(r.S, null); delete r.S; }
          return r.e ? res.status(400).json({ error: r.e }) : res.status(200).json(r);
        }
        if (b.tableau === true) return res.status(200).json({ ok: true, ...relever((await lireSalle()).S) });
-@@ -233,14 +253,15 @@ const handler = async (req, res) => {
+@@ -233,14 +254,15 @@ const handler = async (req, res) => {
      if (b.action === 'stats') { const S = (await lireSalle()).S, f = S.j[sienne(S, qui)] || {}; return res.status(200).json({ s: f.s || {}, ...(f.i ? { i: f.i } : {}), ...(f.h ? { h: f.h } : {}) }); }
  
      // Tournois : lecture (« tournois »), puis inscription, retrait, essai lancé, résultat (api/_tournois.js).
@@ -97,7 +98,7 @@ index cf8419dd..18baf1d0 100644
        return r.e ? res.status(400).json({ error: r.e }) : res.status(200).json(r);
      }
  
-@@ -299,7 +320,7 @@ const handler = async (req, res) => {
+@@ -299,7 +321,7 @@ const handler = async (req, res) => {
    }
  };
  handler.maintenant = () => new Date(); // remplaçable par le banc d'essai
@@ -107,7 +108,7 @@ index cf8419dd..18baf1d0 100644
  handler.salle = SALLE; handler.disciplines = DISCIPLINES;
  module.exports = handler;
 diff --git a/jeux-carrousel.js b/jeux-carrousel.js
-index 88c6ac82..823ff091 100644
+index 88c6ac8..823ff09 100644
 --- a/jeux-carrousel.js
 +++ b/jeux-carrousel.js
 @@ -22,7 +22,7 @@

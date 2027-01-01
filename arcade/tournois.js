@@ -9,13 +9,14 @@ window.PharmacoTournois = function (tete, salle, scores) {
   const jeu = n => JEUX.find(g => g.n === n) || { n, t: n }, image = n => "arcade/ecrans/" + n + ".webp", s = (n, mot) => n + " " + mot + (n > 1 ? "s" : "");
   const jour = d => new Date(d + "T12:00:00Z").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).replace(/ 1 /, " 1er "), veille = d => new Date(Date.parse(d + "T12:00:00Z") - 864e5).toISOString().slice(0, 10);
   const boite = document.createElement("section"), D = document.createElement("dialog"); boite.className = "tn"; boite.hidden = true; boite.setAttribute("aria-label", "Tournoi"); tete.append(boite); D.className = "arc-d tn-d"; tete.parentNode.append(D);
-  let L = [], occupe = false, vu = "", defis = null, recu = null;
+  const direct = t => Boolean(t.mode && t.mode.md === "direct");
+  let L = [], retrait = "", occupe = false, vu = "", defis = null, recu = null, gens0 = {};
 
   /* ---------- Serveur ---------- */
   const moi = () => scores.joueur(), code = () => window.PharmacoAcces && PharmacoAcces.code && PharmacoAcces.code();
   async function demander(corps) {
     const m = moi(), c = code(); if (!m || !c) return { e: "joueur" };
-    try { const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined, body: JSON.stringify(Object.assign({ code: c, prenom: m.pseudo }, corps)) }), j = await r.json().catch(() => ({})); Ar.recevoir(j.gens); return r.ok ? j : { e: r.status >= 500 ? "serveur" : r.status === 401 ? "joueur" : j.error || "serveur" }; } catch (e) { return { e: "serveur" }; }
+    try { const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined, body: JSON.stringify(Object.assign({ code: c, prenom: m.pseudo }, corps)) }), j = await r.json().catch(() => ({})); Ar.recevoir(j.gens); if (j.gens) gens0 = j.gens; return r.ok ? j : { e: r.status >= 500 ? "serveur" : r.status === 401 ? "joueur" : j.error || "serveur" }; } catch (e) { return { e: "serveur" }; }
   }
   let Ar = { nom: i => i, meeple: () => "", poser() {}, recevoir() {}, actif: () => false }; // le dessin du tournoi (arbre.js) ; sans lui, les initiales
   const DIT = { cloture: "Les inscriptions sont closes.", joueur: "Connectez-vous avec votre fiche pour jouer un tournoi.", serveur: "Le serveur ne répond pas : réessayez dans un instant.", close: "Cette phase est close.", essais: "Vos trois essais sont joués.", complet: "Le tournoi est complet.", initiales: "Ces initiales ne conviennent pas.", prises: "Ces initiales sont déjà prises.", tournoi: "Ce tournoi n'est plus à l'affiche." };
@@ -37,8 +38,8 @@ window.PharmacoTournois = function (tete, salle, scores) {
   function carte(t) {
     let p = "", b = "", ph = "";
     if (t.phase === "inscriptions") {
-      ph = "Inscriptions ouvertes"; p = (t.invite === 1 ? "<b>Vous êtes invité à ce tournoi.</b> " : "") + (t.poule ? "Vous êtes en <b>poule " + t.poule.n + "</b> avec " + t.poule.avec.map(i => h(Ar.nom(i))).join(", ") + ". " : "") + "Des poules à partir du " + jour(t.d) + ", puis une élimination directe. Trois essais par épreuve, quand vous voulez. " + (t.ferme ? "Les inscriptions sont closes : " + s(t.n, "volontaire") + "." : Ar.actif() ? "Inscriptions jusqu'au " + jour(t.clot) + " au soir, pour les volontaires." : t.n ? "Déjà " + s(t.n, "inscrit") + "." : "Soyez la première inscription.");
-      b = !moi() ? '<a class="tn-j" href="#pharmacomeeple">Me connecter pour m\'inscrire</a>' : t.moi ? '<span class="tn-in">Vous participez au tournoi</span>' + bt("desister", t.id, "Me retirer", "tn-c") : t.ferme ? "" : bt("inscrire", t.id, "Je m'inscris") + (t.invite === 1 ? bt("decliner", t.id, "Pas cette fois", "tn-c") : "");
+      ph = "Inscriptions ouvertes"; p = (retrait === t.id ? "<b>Le tirage est fait : partir libère votre place, sans retour possible.</b> " : "") + (t.invite === 1 ? "<b>Vous êtes invité à ce tournoi.</b> " : "") + (t.poule ? "Vous êtes en <b>poule " + t.poule.n + "</b> avec " + t.poule.avec.map(i => h(Ar.nom(i))).join(", ") + ". " : "") + (direct(t) ? "Une élimination directe à partir du " + jour(t.d) + "." : "Des poules à partir du " + jour(t.d) + ", puis une élimination directe.") + " Trois essais par épreuve, quand vous voulez. " + (t.ferme ? "Les inscriptions sont closes : " + s(t.n, "volontaire") + "." : Ar.actif() ? "Inscriptions jusqu'au " + jour(t.clot) + " au soir, pour les volontaires." : t.n ? "Déjà " + s(t.n, "inscrit") + "." : "Soyez la première inscription.");
+      b = !moi() ? '<a class="tn-j" href="#pharmacomeeple">Me connecter pour m\'inscrire</a>' : t.moi ? '<span class="tn-in">Vous participez au tournoi</span>' + bt("desister", t.id, retrait === t.id ? "Confirmer mon départ" : "Me retirer", "tn-c") : t.ferme ? "" : bt("inscrire", t.id, "Je m'inscris") + (t.invite === 1 ? bt("decliner", t.id, "Pas cette fois", "tn-c") : "");
     } else if (t.phase === "poules") { ph = "Phase de poules"; p = t.moi ? "Jouez " + (t.bornes.length > 1 ? "les " + t.bornes.length + " bornes" : "la borne") + " jusqu'au " + jour(t.finP) + " au soir." : "Poules jusqu'au " + jour(t.finP) + "."; }
     else if (t.phase === "tour") {
       const T = t.tours ? t.tours[t.t] : t.tour, P3 = T.pf && T.pf.moi ? T.pf : null, d = P3 || T.m && T.m.find(x => x.moi); ph = P3 ? "Petite finale" : T.nom;
@@ -46,7 +47,7 @@ window.PharmacoTournois = function (tete, salle, scores) {
       else p = d ? "Vous êtes exempt de ce tour : rendez-vous au suivant." : (t.moi ? "Votre parcours s'arrête là. " : "") + "Tour en cours jusqu'au " + jour(T.au) + ".";
     } else if (t.phase === "fini") { ph = "Terminé"; p = "<b>" + h(Ar.nom(t.podium[0][0])) + "</b> remporte le tournoi devant " + h(Ar.nom(t.podium[1][0])) + "."; }
     else { ph = "Annulé"; p = "Il fallait au moins quatre joueurs."; }
-    return '<article><p class="tn-p">' + ph + "</p><h3>" + h(t.nom) + "</h3><p>" + p + "</p>" + visages(t) + (t.jouer && t.jouer.length ? "<ul>" + t.jouer.map(e => epreuve(t, e)).join("") + "</ul>" : "") + '<div class="tn-b">' + b + (t.poules || t.phase === "inscriptions" ? bt("voir", t.id, t.phase === "inscriptions" ? Ar.actif() ? "Inscrits et règlement" : "Le règlement" : t.tours ? "Le tableau" : "Les poules", "tn-c") : "") + '</div><p class="tn-m" role="status"></p></article>';
+    return '<article><p class="tn-p">' + ph + "</p><h3>" + h(t.nom) + "</h3><p>" + p + "</p>" + visages(t) + (t.phase === "inscriptions" && Ar.actif() && moi() ? '<div class="tn-b">' + bt("salle", t.id, t.tirage && !t.tirage.main && t.tirage.P.length > 1 ? "Voir le tirage au sort" : t.tirage ? "Voir la répartition" : "Entrer dans la salle d'inscription") + "</div>" : "") + (t.jouer && t.jouer.length ? "<ul>" + t.jouer.map(e => epreuve(t, e)).join("") + "</ul>" : "") + '<div class="tn-b">' + b + (t.poules || t.phase === "inscriptions" ? bt("voir", t.id, t.phase === "inscriptions" ? Ar.actif() ? "Inscrits et règlement" : "Le règlement" : t.tours ? "Le tableau" : "Les poules", "tn-c") : "") + '</div><p class="tn-m" role="status"></p></article>';
   }
   function dessiner() {
     const C = enCours(), F = finis(), M = C.concat(C.length ? [] : F.slice(0, 1)), R = F.filter(t => !M.includes(t) && t.phase === "fini"); boite.hidden = !M.length; if (!M.length) { boite.innerHTML = ""; return; }
@@ -66,10 +67,10 @@ window.PharmacoTournois = function (tete, salle, scores) {
 
   /* ---------- Poules et tableau ---------- */
   function fenetre(t) {
-    const REG = '<details' + (t.phase === "inscriptions" ? " open" : "") + '><summary>Le règlement</summary><ul class="tn-r"><li>Trois essais par épreuve, le meilleur compte. Un essai lancé compte, même interrompu.</li><li>Même borne, même niveau, même parcours pour tous. L\'entraînement sur la borne est libre.</li><li>Poules (' + t.bornes.map(n => h(jeu(n).t)).join(", ") + ", niveau " + t.nb + ") : une victoire par adversaire battu sur chaque borne. À égalité, le total des scores départage.</li><li>Élimination, niveau " + t.nf + " : le meilleur score passe. À égalité, le deuxième essai, puis le troisième, puis la meilleure place en poule.</li><li>Qui ne joue pas laisse passer l'autre.</li>" + (t.pf ? "<li>Petite finale : les deux perdants des demi-finales se disputent la troisième place, aux dates et sur la borne de la finale.</li>" : "") + "</ul></details>";
+    const REG = '<details' + (t.phase === "inscriptions" ? " open" : "") + '><summary>Le règlement</summary><ul class="tn-r"><li>Trois essais par épreuve, le meilleur compte. Un essai lancé compte, même interrompu.</li><li>Même borne, même niveau, même parcours pour tous. L\'entraînement sur la borne est libre.</li>' + (direct(t) ? "" : "<li>Poules (" + t.bornes.map(n => h(jeu(n).t)).join(", ") + ", niveau " + t.nb + ") : une victoire par adversaire battu sur chaque borne. À égalité, le total des scores départage.</li>") + "<li>Élimination, niveau " + t.nf + " : le meilleur score passe. À égalité, le deuxième essai, puis le troisième, puis " + (direct(t) ? "l'ordre du tirage" : "la meilleure place en poule") + ".</li><li>Qui ne joue pas laisse passer l'autre.</li>" + (Ar.actif() ? "<li>Le tirage est fait par le serveur à la clôture et ne change plus. Un départ ensuite laisse la place vide.</li>" : "") + (t.pf ? "<li>Petite finale : les deux perdants des demi-finales se disputent la troisième place, aux dates et sur la borne de la finale.</li>" : "") + "</ul></details>";
     if (!Ar.actif()) return avant(t, REG);
-    D.setAttribute("aria-label", t.nom); D.classList.toggle("gr", t.phase !== "inscriptions"); const y = D.open && vu === t.id && D.querySelector(".tn-co") ? D.querySelector(".tn-co").scrollTop : 0;
-    D.innerHTML = '<div class="arc-lh"><h3>' + h(t.nom) + '</h3><button type="button" class="arc-vv" aria-label="Fermer">✕</button></div><div class="tn-co">' + (t.phase === "inscriptions" ? volontaires(t) : t.poules && Ar.html ? Ar.html(t) : "") + REG + "</div>";
+    D.setAttribute("aria-label", t.nom); D.classList.toggle("gr", t.phase !== "inscriptions" || Boolean(t.tirage)); const y = D.open && vu === t.id && D.querySelector(".tn-co") ? D.querySelector(".tn-co").scrollTop : 0;
+    D.innerHTML = '<div class="arc-lh"><h3>' + h(t.nom) + '</h3><button type="button" class="arc-vv" aria-label="Fermer">✕</button></div><div class="tn-co">' + (t.phase === "inscriptions" && !t.tirage ? volontaires(t) : (t.tirage && moi() ? '<div class="tn-b" style="margin:0 0 14px">' + bt("salle", t.id, t.tirage.main || t.tirage.P.length < 2 ? "Revoir la répartition" : "Revoir le tirage au sort") + "</div>" : "") + (Ar.html && (t.poules || t.tours) ? Ar.html(t) : "")) + REG + "</div>";
     D.querySelector(".arc-vv").onclick = () => D.close(); vu = t.id; if (!D.open) D.showModal(); Ar.poser(D); D.querySelector(".tn-co").scrollTop = y;
   }
   // Premier affichage, en initiales, jusqu'au 25 janvier (date tenue par le serveur) : à retirer ensuite.
@@ -83,7 +84,12 @@ window.PharmacoTournois = function (tete, salle, scores) {
     D.querySelector(".arc-vv").onclick = () => D.close(); vu = t.id; if (!D.open) D.showModal();
     const ta = D.querySelector(".tn-ta"); if (ta && t.phase === "tour") ta.scrollLeft = ta.children[t.t].offsetLeft - 12;
   }
-  D.addEventListener("click", e => { if (e.target === D) D.close(); });
+  D.addEventListener("click", e => { if (e.target === D) D.close(); const b = e.target.closest('[data-t="salle"]'), t = b && L.find(x => x.id === b.dataset.id); if (t) { D.close(); ouvrirSalle(t, true); } });
+  // La fenêtre animée des inscriptions et du tirage (inscriptions.js), chargée au premier toucher.
+  function ouvrirSalle(t, rejouer) {
+    const agir = async (action, plus) => { const r = await demander({ action, tournoi: t.id, ...plus }); if (r.e) return r; L = r.o || L; partager(r.f || recu); dessiner(); return { t: L.find(x => x.id === t.id), gens: r.gens }; };
+    const ouvrir = () => window.PharmacoInscriptions.ouvrir({ t, gens: gens0, agir, rejouer }); window.PharmacoInscriptions ? ouvrir() : document.head.append(Object.assign(document.createElement("script"), { src: "arcade/inscriptions.js", onload: ouvrir, onerror() { this.remove(); dire(t.id, DIT.serveur); } }));
+  }
 
   /* ---------- Inscription ---------- */
   function initiales(t, mot) {
@@ -129,7 +135,9 @@ window.PharmacoTournois = function (tete, salle, scores) {
     const b = e.target.closest("button[data-t]"), t = b && L.find(x => x.id === b.dataset.id); if (!t) return; const a = b.dataset.t;
     if (a === "voir") fenetre(t); if (a === "inscrire") inscrire(t); if (a === "jouer") jouer({ nom: t.nom, essais: t.essais, corps: { tournoi: t.id }, lancer: "essai", rendre: "resultat" }, t.jouer.find(x => x.cle === b.dataset.e));
     if (a === "decliner" && !occupe) { occupe = true; const r = await demander({ action: "decliner", tournoi: t.id }); occupe = false; if (!r.e) { L = r.o || L; dessiner(); } dire(t.id, r.e ? DIT[r.e] || DIT.serveur : "C'est noté. Vous pouvez encore changer d'avis jusqu'à la clôture."); }
-    if (a === "desister" && !occupe) { occupe = true; const r = await demander({ action: "desister", tournoi: t.id }); occupe = false; if (!r.e) { L = r.o || L; dessiner(); } dire(t.id, r.e ? DIT[r.e] || DIT.serveur : "Vous n'êtes plus inscrit."); }
+    if (a !== "desister") retrait = ""; if (a === "salle") return ouvrirSalle(t);
+    if (a === "desister" && t.ferme && Ar.actif() && retrait !== t.id) { retrait = t.id; dessiner(); const x = boite.querySelector('[data-t="desister"]'); if (x) x.focus(); return; }
+    if (a === "desister" && !occupe) { retrait = ""; occupe = true; const r = await demander({ action: "desister", tournoi: t.id }); occupe = false; if (!r.e) { L = r.o || L; dessiner(); } dire(t.id, r.e ? DIT[r.e] || DIT.serveur : "Vous n'êtes plus inscrit."); }
   });
   addEventListener("pharmaco-joueur", () => { L = []; recu = null; dessiner(); lire(); }); document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - der > 60000) { der = Date.now(); lire(); } }); let der = Date.now();
   // Défis et échelle (defis.js) : même serveur, même lanceur d'épreuves ; rien si le fichier manque.

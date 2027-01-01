@@ -19,7 +19,7 @@ window.PharmacoArbre = (() => {
   /* ---------- Les tours, ceux à venir compris ---------- */
   const places = m => { let L = [1]; while (L.length < m) L = L.flatMap((x, i) => (i % 2 ? [L.length * 2 + 1 - x, x] : [x, L.length * 2 + 1 - x])); return L; }; // même tableau que le serveur
   function etapes(t) {
-    const Q = (t.poules || []).map(p => Math.min(p.q, p.l.length)), N = Q.reduce((a, b) => a + b, 0), R = t.tours ? t.tours.map((r, i) => ({ ...r, court: i === t.t && t.phase === "tour" })) : []; if (!R.length && N < 2) return [];
+    const Q = (t.poules || []).map(p => Math.min(p.q, p.l.length)), N = Q.reduce((a, b) => a + b, 0) || t.mode && t.mode.N || 0, R = t.tours ? t.tours.map((r, i) => ({ ...r, court: i === t.t && t.phase === "tour" })) : []; if (!R.length && (N < 2 || !Q.length)) return [];
     const nt = Math.ceil(Math.log2(R.length ? R[0].m.length * 2 : N));
     for (let i = R.length; i < nt; i++) {
       const rang = nt - 1 - i, du = plus(t.finP, 1 + i * t.dt), r = { borne: t.finales[rang], du, au: plus(du, t.dt - 1), m: Array.from({ length: 2 ** rang }, () => ({ a: null, b: null })) };
@@ -65,7 +65,7 @@ window.PharmacoArbre = (() => {
       + (grille ? (x[5] || []).map((c, j) => '<td class="cx"><span class="' + (i === j ? "x" : !c ? "" : c[0] > c[1] ? "v" : c[0] < c[1] ? "d" : "") + '">' + (i === j || !c ? "" : dem(c[0]) + "-" + dem(c[1])) + "</span></td>").join("") : "") + '<td class="vi">' + dem(x[1]) + "</td></tr>").join("") + "</tbody></table></section>";
   }
   const frise = (t, R) => {
-    const ici = t.phase === "poules" ? 0 : t.phase === "tour" ? 1 + t.t : t.phase === "fini" ? 99 : -1, F = [{ n: "Poules", b: t.bornes[0], d: t.d, a: t.finP }].concat(R.map(r => ({ n: ETAPES[r.rang], b: r.borne, d: r.du, a: r.au })));
+    const sans = t.mode && t.mode.md === "direct" ? 1 : 0, ici = t.phase === "poules" ? 0 : t.phase === "tour" ? 1 - sans + t.t : t.phase === "fini" ? 99 : -1, F = (sans ? [] : [{ n: "Poules", b: t.bornes[0], d: t.d, a: t.finP }]).concat(R.map(r => ({ n: ETAPES[r.rang], b: r.borne, d: r.du, a: r.au })));
     return '<ol class="tb-fr">' + F.map((f, i) => '<li class="' + (i < ici ? "f" : i === ici ? "ic" : "") + '"><img src="arcade/ecrans/' + jeu(f.b).n + '.webp" alt="" width="56" height="56" loading="lazy"><b>' + f.n + (i === ici ? '<span class="tb-sr"> (en cours)</span>' : "") + "</b><span>" + periode(f.d, f.a) + "</span></li>").join("") + "</ol>";
   };
   function podium(t) {
@@ -81,8 +81,10 @@ window.PharmacoArbre = (() => {
     return '<div class="tb' + (o && o.clair ? " clair" : "") + '" data-arbre="' + k + '">' + frise(t, R) + (t.podium ? podium(t) : "") + (t.phase === "tour" || t.phase === "fini" ? A + Q : Q + (A ? '<h4 class="tb-h">Le tableau à remplir</h4>' + A : "")) + "</div>";
   }
   // Aperçu du constructeur : f ses réglages, T les tailles de poule prévues, q les qualifiés par poule.
-  const plan = (f, T, q) => html({ phase: "brouillon", bornes: f.b, finales: f.f, d: f.d, finP: plus(f.d, f.dp - 1), dt: f.dt, pf: f.pf, poules: T.map(n => ({ q: Math.min(q, n), l: Array(n).fill(null) })) }, { clair: true });
+  const plan = (f, T, q, n) => (T.length ? avecPoules(f, T, q) : html({ phase: "brouillon", mode: { md: "direct", N: n }, bornes: f.b, finales: f.f, d: f.d, finP: plus(f.d, -1), dt: f.dt, pf: f.pf, poules: [], tours: sansPoules(f, n) }, { clair: true })), avecPoules = (f, T, q) => html({ phase: "brouillon", bornes: f.b, finales: f.f, d: f.d, finP: plus(f.d, f.dp - 1), dt: f.dt, pf: f.pf, poules: T.map(n => ({ q: Math.min(q, n), l: Array(n).fill(null) })) }, { clair: true });
 
+  // Sans poules : le premier tour pour n joueurs, exempts compris.
+  const sansPoules = (f, n) => { const nt = Math.ceil(Math.log2(n)), L = places(2 ** nt); return [{ borne: f.f[nt - 1], du: f.d, au: plus(f.d, f.dt - 1), m: Array.from({ length: 2 ** (nt - 1) }, (_, k) => (Math.max(L[2 * k], L[2 * k + 1]) > n ? { a: null, un: 1 } : { a: null, b: null })) }]; };
   const ro = window.ResizeObserver ? new ResizeObserver(E => E.forEach(e => { const el = e.target, w = el.clientWidth, v = VUS.get(el); if (v && v.w !== w) { v.w = w; arbre(el, v.R); } })) : null;
   function remplir(el) {
     for (const x of el.querySelectorAll(".tb-av[data-av]")) { const i = x.dataset.av; if (!i || x.dataset.ok) continue; x.dataset.ok = 1; if (D.has(i)) continue; const g = G[i], A = window.PharmacoAcces; if (g && g[1] && A && A.dessin) A.dessin(g[1]).then(s => { D.set(i, s); x.innerHTML = s; }, () => {}); }
