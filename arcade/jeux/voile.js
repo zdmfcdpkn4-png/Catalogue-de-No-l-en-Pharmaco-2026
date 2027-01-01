@@ -34,7 +34,7 @@
     regate: { legs: [{ l: 170, v: 0 }, { l: 150, v: 1.4 }, { l: 200, v: PI }, { l: 170, v: .1 }, { l: 170, v: 1.8 }], V0: 11, demi: 18, ecart: 36, amp: 8, g: 1, riv: 5 },
   };
   const NIVEAUX = [
-    { type: "risees", lieu: "lagon", titre: "Le lagon du matin", but: 6, qui: "Prendre {but} risées, les taches sombres sur l'eau" },
+    { type: "risees", lieu: "lagon", titre: "Le lagon du matin", but: 8, qui: "Prendre {but} risées, les taches sombres sur l'eau" },
     { type: "bouees", lieu: "baie", titre: "La première bouée", but: 6, qui: "Virer {but} bouées sur {nb}, du côté de la flèche", nouveau: "Des bouées à virer, au plus près" },
     { type: "pres", lieu: "large", titre: "Le bras de mer contre le vent", f: 1.77, qui: "Remonter le vent en zigzag, en moins de {tq} s", nouveau: "Vent de face : zigzaguez, jamais dans le rouge" },
     { type: "duel", lieu: "port", titre: "Le duel du vieux port", vf: .835, qui: "Passer la ligne devant La Gélule", nouveau: "Un adversaire : ne restez pas dans son vent" },
